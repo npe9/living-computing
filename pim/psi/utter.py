@@ -4,13 +4,20 @@ Utterance Selection Mechanism (IFS No.48, `natural-lang/simpos/
 utter.tar.Z`, ICOT 1992): an ESP application for SIMPOS alone
 (docs/apps_plan.md §4), run on kl0 with the SIMPOS stand-ins.  OURS.
 
-    python3 -I psi/utter.py run [--upto STAGE] [--png DIR] [--report]
+    python3 -I psi/utter.py run [--route ROUTE] [--upto STAGE] [--png DIR] [--report]
         USAGE's session: the debugger from the system menu,
         `:start(#tt_top_level).`, the situation file sit_go.txt, the
         initial utterance current_goal_and_plan (USAGE 1-4.2); prints
         where it stopped and the text of Utter's windows and of the
         debugger's (--report: as one JSON line, for psi/test_utter.py;
-        --png DIR: a screen per stage)
+        --png DIR: a screen per stage; on --route repair only the
+        turn's screen, utter_5_repair_turn.png)
+        ROUTE (ROUTES below): held (the default: the held templates as
+        held), repair (OURS, owner decision (b) 2026-12-10: the held
+        slip repaired, Eval passed on; see repair_source()), control
+        (the held source of knowledge_evaluater compiled by espc with
+        no change: the check that espc's class behaves as the held one
+        on this session, psi/test_utter.py)
 
 Where it stops (psi/readme/utter.md): the first turn runs through
 analysis, plan recognition, belief revision, planning and utterance
@@ -23,6 +30,17 @@ variable as the less (TM-388 pp.67-68, PRINTED; kl0.Machine.
 _unbound_least), so the generator's input is empty, and it stops in the
 held fts##estimate @274: sort_est_vector/2 reads element 0 of the empty
 estimate vector (`vector_element index 0 of 0`).
+
+The opt-in route `--route repair` (owner decision (b), 2026-12-10,
+psi/readme/utter.md "Decision (b): the repair route"): the class
+tour##knowledge_evaluater is compiled by psi/espc.py from its held
+source (soc_IF.esp) with evaluate_node/3 passing Eval on to
+evaluate_node_internal/3 (OURS repair; that the authors meant it is
+INFERENCE), and replaces the held template.  So on that route the whole
+class is espc's code, not ICOT's (OURS); every other class is still the
+held one.  It runs past fts##estimate, writes fts's sentence structures
+for four nodes, and stops at KL0 row blt e5 (fts##cts @4da, CTS.esp:196
+`list(Value)`): a kl0.py row, an owner question for kl0.py's owner.
 
 The code run is ICOT's own compiled objects, not our compilation: the
 four package template files PTF/qxt.ptf, fts.ptf, sancho2.ptf and
@@ -119,18 +137,67 @@ def login_com_text(held):
     return held.replace(last, last + ',\n        ' + DEFINE)
 
 
-def install(m):
-    """INSTALL 2-3 on machine M"""
+def install(m, route='held'):
+    """INSTALL 2-3 on machine M; on ROUTE repair or control, the class
+    knowledge_evaluater recompiled (recompile_evaluater)"""
     import chal
     import mendels
     import simpos_fs as FS
     import txtstrct
     m.lib.load_held(list(PACKAGES))
+    if route in ('repair', 'control'):
+        recompile_evaluater(m.lib, route == 'repair')
     for d, name, txt in source_files():
         txtstrct.put_file(m, d, name, txt)
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
+
+
+# ------------------------------------------------- the repair route (decision b)
+ROUTES = ('held', 'repair', 'control')
+EVALUATER = 'tour##knowledge_evaluater'
+# soc_IF.esp:113, 115 and 122 (HELD): evaluate_node/3's call and the two
+# clause heads of evaluate_node_internal/2.  The repair (OURS) adds Eval
+# to all three, so the call passes evaluate_knowledge/2's result on and
+# clause 1's `Eval > #fts_generator!threshold` compares it (the held
+# code compares a new variable: psi/readme/utter.md FINDING).
+SLIP = 'evaluate_node_internal(Node,AvoidConn)'
+REPAIRED = 'evaluate_node_internal(Node,AvoidConn,Eval)'
+
+
+def evaluater_source():
+    """the held text of class knowledge_evaluater (soc_IF.esp:103-..,
+    up to its `end.`), read in memory"""
+    t = text('source/Tour/soc_IF.esp')
+    a = t.index('class knowledge_evaluater has')
+    return t[a:t.index('\nend.', a) + len('\nend.')]
+
+
+def repair_source(src):
+    """SRC with the slip repaired (OURS): Eval added at the three sites"""
+    assert src.count(SLIP) == 3, 'soc_IF.esp: the slip moved (%d sites)' % src.count(SLIP)
+    return src.replace(SLIP, REPAIRED)
+
+
+def recompile_evaluater(lib, repair=True):
+    """Replace the held template of knowledge_evaluater by espc's
+    compilation of its held source, repaired (REPAIR, the repair route:
+    OURS) or as held (the control route).  The other packages' classes
+    it names (#fts_generator, #inf_graph) are resolved to the loaded
+    tour classes."""
+    import espc
+    src = evaluater_source()
+    if repair:
+        src = repair_source(src)
+    known = {cid.split('##', 1)[1]: cid for cid in lib.templates if cid.startswith('tour##')}
+    ts, failed = espc.compile_text(src, 'tour', known, path='soc_IF.esp knowledge_evaluater')
+    assert not failed and len(ts) == 1 and not ts[0].refusals, (failed, [t.refusals for t in ts])
+    assert ts[0].id == EVALUATER, ts[0].id
+    del lib.templates[EVALUATER]
+    lib.packages['tour']['classes'].remove(EVALUATER)
+    lib.add(ts[0])
+    return ts[0]
 
 
 # ---------------------------------------------------------------- the session
@@ -168,9 +235,9 @@ def script(upto=None):
     return out
 
 
-def run(upto=None):
-    """Run the session (knov.run's form).  -> (session, stop, {stage:
-    frame rows})"""
+def run(upto=None, route='held'):
+    """Run the session (knov.run's form) on ROUTE (ROUTES).  -> (session,
+    stop, {stage: frame rows})"""
     import simpos_live as SL
     import tutorial
     import kl0 as K
@@ -181,7 +248,7 @@ def run(upto=None):
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
-    install(sess.m)
+    install(sess.m, route)
     frames = {}
     pending = list(marks)
     state = {'i': 0}
@@ -261,7 +328,11 @@ def main(argv):
     if argv and argv[0] == 'run':
         import tutorial
         upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
-        sess, stop, frames = run(upto)
+        route = argv[argv.index('--route') + 1] if '--route' in argv else 'held'
+        if route not in ROUTES:
+            print('route: one of %s' % ', '.join(ROUTES))
+            return 2
+        sess, stop, frames = run(upto, route)
         print('stop:', stop)
         where = sess.psi.where(12)
         pm, db = window_texts(sess)
@@ -281,8 +352,13 @@ def main(argv):
         if '--png' in argv:
             out = argv[argv.index('--png') + 1]
             os.makedirs(out, exist_ok=True)
-            for i, (name, rows) in enumerate(frames.items()):
-                tutorial.png(rows, os.path.join(out, 'utter_%d_%s.png' % (i + 1, name)))
+            if route == 'repair':
+                # the turn's screen only (the stages before it are the
+                # held route's, utter_1..4)
+                tutorial.png(frames['turn'], os.path.join(out, 'utter_5_repair_turn.png'))
+            else:
+                for i, (name, rows) in enumerate(frames.items()):
+                    tutorial.png(rows, os.path.join(out, 'utter_%d_%s.png' % (i + 1, name)))
         return 0
     print(__doc__)
     return 2

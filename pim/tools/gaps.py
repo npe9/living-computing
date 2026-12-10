@@ -356,7 +356,7 @@ ORDER = [
     ('Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first): the Librarian\'s other natures '
      '(S2), then the tutorial steps left in recreation_plan.md §1.2', ['REC-S1', 'REC-S2', 'REC-S3']),
     ('The SIMPOS-only applications already running, to their manuals\' end: txtstrct\'s structure display, '
-     'utter past the knowledge_evaluater stop (owner decision, psi/readme/utter.md), knov\'s XX figures',
+     'utter\'s repair route past KL0 row blt e5 (a kl0.py row, psi/readme/utter.md), knov\'s XX figures',
      ['APP-E:txtstrct', 'APP-E:utter']),
     ('PIMOS sweep: the one-row stops (apps_plan.md §2 item 1), then E1 speed for the undetermined rows',
      ['APP-S:rodin', 'APP-S:mmi']),

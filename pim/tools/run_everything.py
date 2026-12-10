@@ -351,11 +351,11 @@ def build():
                   'generator fts2/5, then stops in the held fts##estimate @274: vector_element index 0 of 0 '
                   '(EST2.esp sort_est_vector/2 on an empty estimate vector; the held knowledge_evaluater '
                   'compares an unbound variable, the less by TM-388 p.67, so only the root is evaluated)')
-            nxt = ('owner decision: the held program ends here (an exception on the PSI); recommended: an '
-                   'opt-in OURS route that passes Eval on (the held slip, psi/readme/utter.md "The stop: '
-                   'owner question"); a scratch run with the comparison\'s other outcome (unbound as the greater, no '
-                   'source) reached KL0 row blt e5 '
-                   '(fts##cts @4da)')
+            st += ('; opt-in OURS --route repair (owner decision (b), 2026-12-10: knowledge_evaluater '
+                   'recompiled from its held source with Eval passed on) writes the generator\'s input for '
+                   'four nodes and stops at KL0 row blt e5 (fts##cts @4da, CTS.esp:196 list(Value))')
+            nxt = ('kl0.py owner question: the row blt e5 (list/1, three held sites), then the repair route '
+                   'again (psi/readme/utter.md "Decision (b): the repair route")')
         if name == 'disc':
             # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
             cls = 'PARTIAL'
