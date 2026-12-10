@@ -21,8 +21,20 @@ attribute icons := [];
 :add_icon(Class, icon, Path, Id) :-
         integer(Id), Is = Class!icons, not_member(Id, Is), !,
         Class!icons := [{Id, Path}|Is];
+% GOG (IFS No.52, 2026-12-10): the same file registered again under its
+% own Id succeeds and changes nothing.  CGS_MAIN.ESP:100-103 registers
+% "gog.icon" as icon 3 for the GOG menu, and DISPB1.ESP:142-145 registers
+% it as icon 3 again for every board, `( :add_icon(..., "gog.icon", 3), !
+% ; :add_icon(..., ">sys>user>cgs>gog.icon", 3) )`: the held program
+% relies on one of the two succeeding.  INFERENCE (from that use and
+% ICOTEXT's: an Id taken by another file still fails)
+:add_icon(Class, icon, Path, Id) :-
+        integer(Id), string(Path, _, _), same_file(Id, Path, Class!icons), !;
 
 local
+
+same_file(Id, Path, [{Id, P}|_]) :- !, string(P, _, _), equal_string(P, Path);
+same_file(Id, Path, [_|T]) :- same_file(Id, Path, T);
 
 not_member(_, []) :- !;
 not_member(Id, [{Id, _}|_]) :- !, fail;

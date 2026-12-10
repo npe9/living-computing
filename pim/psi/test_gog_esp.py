@@ -1,0 +1,218 @@
+"""GOG, the Go playing game system (sequential version; IFS No.52,
+exper-apps/simpos/gog-esp.tar.Z, ICOT 1992-93) on kl0 with the SIMPOS
+stand-ins: psi/gog_esp.py, docs/apps_plan.md §4, psi/readme/gog_esp.md.
+
+The route (OPERATION.e 3, 5, 6.1, HELD): the system menu, CGS, DEMO,
+start, a click on the centre point.  The black stone is placed; the stop
+is the move list window's get_text_window/2 (pmacs_window, not stood
+in).
+
+Only ASCII fragments and counts are pinned (the archive's text is not in
+the repository).
+
+Injections, OBSERVED 2026-12-10 (tools/injections/gog_esp.json, all 21
+caught as documented; "past LIMIT": the session over its 120 s):
+  bit_operators_structures: test_bit_operators, test_route
+  when_macro_plain: test_compile, test_route, test_when_macro
+  by_macro_not_evaluated: test_by_macro_counter, test_route
+  xor_string_elements_not_lowered: test_compile, test_route, test_xor_string_elements
+  time_plus_minus: test_time_plus
+  check_class_id_always_0: test_check_class_id
+  get_a_code_fails: test_route
+  expand_goals_refuses_all: test_route
+  add_icon_same_file_fails: test_route
+  draw_line_5_missing: test_route
+  draw_line_style_0_refused: test_route
+  draw_rectangle_5_missing: test_route
+  putf_3_missing: test_route
+  putf_s_past_args_refused: test_route
+  putf_s_width_precision_refused: test_route
+  read_with_click_4_missing: test_route (past LIMIT)
+  see_buffer_missing: test_route
+  multi_column_menu_read_missing: test_route (past LIMIT)
+  get_inside_units_not_delegated: test_route
+  clock_never_stops: test_route (past LIMIT)
+  suuji2_font_not_placed: test_route
+Not proven: mendels_simpos keeping m.loaded_ids (readme).
+"""
+import json
+import os
+import subprocess
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
+
+import gog_esp  # noqa: E402
+
+LIMIT = 120      # s for a whole session (about 12 s measured, 2026-12-10)
+_RUN = {}
+
+
+def session():
+    """(stop, report) of the whole session, run once in a child process
+    killed after LIMIT s (psi/test_fuzclust.py's form)"""
+    if 'run' not in _RUN:
+        args = [sys.executable, '-I', os.path.join(HERE, 'gog_esp.py'), 'run', '--report']
+        try:
+            p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
+        except subprocess.TimeoutExpired:
+            _RUN['run'] = ('timeout', {})
+            return _RUN['run']
+        stop, rep = None, {}
+        for line in p.stdout.splitlines():
+            if line.startswith('stop: '):
+                stop = line[6:]
+            elif line.startswith('report: '):
+                rep = json.loads(line[8:])
+        _RUN['run'] = (stop, rep)
+    return _RUN['run']
+
+
+def live():
+    import simpos_live as SL
+    sess = SL.Session(SL.Screen(None))
+    sess.m.reset()
+    return sess.m
+
+
+def compiled(text):
+    import espc
+    import kl0 as K
+    ts, failed = espc.compile_text(text, 'user')
+    assert not failed, failed
+    return ts, K.Machine(espc.library(ts))
+
+
+class Compile(unittest.TestCase):
+    def test_compile(self):
+        ts, rep = gog_esp.compile_package()
+        # cgscmp.com's list (HELD): 230 sources, 227 classes; LOGOUT.ESP,
+        # MONDAIZU.ESP, DISPPBMS.esp not read (kanji or a `$` the reader
+        # does not take: open), heap_time compiled twice (the later kept)
+        self.assertEqual(len(ts), 227)
+        self.assertEqual(len(rep['dropped']), 3)
+        self.assertEqual((rep['failed'], len(rep['replaced'])), ({}, 1))
+        self.assertEqual(len(rep['refused']), 24)
+
+
+class Session(unittest.TestCase):
+    def test_route(self):
+        stop, rep = session()
+        # OPERATION.e 3, 5, 6.1: DEMO, start, a click on the centre point:
+        # the stone is placed (black, "1st move black"), both clocks drawn,
+        # then the move list (information_disp_window, a pmacs_window) is
+        # asked for its text window, not stood in
+        self.assertEqual(stop, 'simpos: send cgs##information_disp_window:get_text_window/2 '
+                         '(no primary in the held classes; stand-in ancestors '
+                         'simpos##pmacs_window)')
+        self.assertEqual(rep['where'][:2], ['cgs##display_board3 @38b', 'cgs##read_move @96'])
+        self.assertEqual(rep['stages'], ['menu', 'cgs', 'demo', 'start', 'move'])
+        # OBSERVED 2026-12-10 (docs/simpos/screens/gog_esp_1-5): the
+        # system menu, the GOG menu, the demo's board and windows, the
+        # clocks and "1st move black", the stone on the centre
+        self.assertEqual(rep['dots'], {'menu': 107547, 'cgs': 104560, 'demo': 153025,
+                                       'start': 167892, 'move': 168560})
+
+
+class Units(unittest.TestCase):
+    def test_when_macro(self):
+        # TM-388 p.74 (PRINTED): `ve(X,N) => E when vector_element(X,N,E)`;
+        # in a body the `when` goal goes before the goal holding the
+        # pattern, in a head after the body
+        import kl0 as K
+        ts, m = compiled("""macro_bank mb has
+ve(X, N) => E when vector_element(X, N, E);
+end.
+class t with_macro mb has
+:b(C, V, E) :- E = ve(V, 1);
+:h(C, V, ve(V, 2));
+end.""")
+        v = K.Vec([K.Atom('a'), K.Atom('b'), K.Atom('c')])
+        self.assertEqual(repr(K.call_class_method(m, 'user##t', 'b', [v, K.Var()])[0][1]), 'b')
+        self.assertEqual(repr(K.call_class_method(m, 'user##t', 'h', [v, K.Var()])[0][1]), 'c')
+
+    def test_by_macro_counter(self):
+        # GOG location.macro's form (HELD; TM-388 p.73-74 PRINTED: `Pat =>
+        # Exp by Bank :- Body`, the body run at expansion on the bank's
+        # slots): loc(init(N)) sets the counter, loc(K) takes K places
+        import kl0 as K
+        ts, m = compiled("""macro_bank lc has
+attribute counter := 0;
+loc(Num) => Location by Macro :- !, location(Num, Macro, Location);
+local
+location(init(Num), Macro, 0) :- !, integer(Num), Macro!counter := Num;
+location(Num, Macro, Location) :- integer(Num), !,
+    Location = Macro!counter, Macro!counter := Location + Num;
+end.
+class t with_macro lc has
+:a(C, L) :- L = [loc(init(10)), loc(2), loc(3), loc(1)];
+end.""")
+        self.assertEqual(repr(K.call_class_method(m, 'user##t', 'a', [K.Var()])[0][0]),
+                         '[0,10,12,15]')
+
+    def test_bit_operators(self):
+        # program-e.tex:7197-7201 (PRINTED): \/ or, xor, << shift_left;
+        # GOG LATEN.ESP:302, 370's forms
+        import kl0 as K
+        ts, m = compiled("""class t has
+:a(C, Kd, S, Z) :- Mk = 3 << S, Z = (Kd \\/ Mk) xor Mk;
+:k(C, Z) :- Z = (5 \\/ 2) xor (1 << 3);
+end.""")
+        self.assertEqual(K.call_class_method(m, 'user##t', 'a', [0x1f0, 8, K.Var()])[0][2],
+                         0x0f0)
+        self.assertEqual(K.call_class_method(m, 'user##t', 'k', [K.Var()])[0][0], 15)
+
+    def test_float_reader(self):
+        # the data reader (gett/2; the joseki files): program-e.tex:256-258
+        # (PRINTED) D.D and D.D^Exp
+        import esp_reader
+        import kl0 as K
+        (t,) = esp_reader.read_terms(K, '[a, 0.2, 1.5^2, -2.1, 51.2^-1].')
+        self.assertEqual(repr(t), '[a,0.2,150,-2.1,5.12]')
+        kinds = []
+        while isinstance(t, K.Cons):
+            kinds.append(type(K.deref(t.args[0])).__name__)
+            t = K.deref(t.args[1])
+        self.assertEqual(kinds, ['Atom'] + ['Flt'] * 4)
+
+    def test_xor_string_elements(self):
+        # the lowered local (OURS loop over string_element, xor/3,
+        # set_string_element): the path mark cleared by xoring a string
+        # with itself (LATEN.ESP:47)
+        import kl0 as K
+        ts, m = compiled("""class t has
+:a(C, S) :- xor_string_elements(S, 0, 3, S, 0);
+end.""")
+        s = K.Str('abc')
+        K.call_class_method(m, 'user##t', 'a', [s])
+        self.assertEqual(list(s.codes()), [0, 0, 0])
+
+    def test_time_plus(self):
+        import kl0 as K
+        m = live()
+        a, b = K.make_instance(m, 'simpos##time'), K.make_instance(m, 'simpos##time')
+        m.set_slot(a, 'count', 1500)
+        m.set_slot(b, 'count', 250)
+        out = K.Var()
+        self.assertEqual(len(list(m.solve_send(a, 'plus', [b, out, a]))), 1)
+        self.assertEqual(m.get_slot(K.deref(out), 'count'), 1750)
+
+    def test_check_class_id(self):
+        # Info 8 only for a class load/2 loaded in this session
+        import kl0 as K
+        m = live()
+        lib = K.ClassRef('simpos##library')
+        info = K.Var()
+        m.loaded_ids = {'cgs##cgs_main'}
+        list(m.solve_send(lib, 'check_class_id', [K.Atom('cgs##cgs_main'), info, lib]))
+        self.assertEqual(K.deref(info), 8)
+        info = K.Var()
+        list(m.solve_send(lib, 'check_class_id', [K.Atom('cgs##other'), info, lib]))
+        self.assertEqual(K.deref(info), 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

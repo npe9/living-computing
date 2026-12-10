@@ -49,6 +49,19 @@ instance
         :getl(B, S),
         :write_lines(W, S);
 
+% :putf(W, Format, Args), :putf(W, Format) -- GOG (IFS No.52,
+% 2026-12-10): the demo's information windows (taikyoku_info_window, with
+% this nature and as_output, TAI_INFO_WNDW.ESP:13-19; DISPBIG.ESP
+% display_settei_info, 48 uses in DS_A_A.ESP).  The formatted text
+% (standard_io_buffer putf/3) at the cursor, as standard_io_window.esp's
+% putf/3 (its labels).
+% INTERPOLATED, LABEL: INFERENCE (selectors USAGE window.md §2.4; bodies OURS)
+:putf(W, F, A) :-
+        :create(#standard_io_buffer, B), :putf(B, F, A),
+        :text_string(B, S), :write_lines(W, S);
+% LABEL: INFERENCE (putf/3 with no arguments, OURS)
+:putf(W, F) :- :putf(W, F, []);
+
 % :draw_cursor(W) -- the text cursor shown.  Not drawn here (as_output's
 % "NOT STOOD IN: the text cursor drawn"): it succeeds.
 % LABEL: INTERPOLATED (selector USAGE window.md, SCREENSHOT IPSJ 36239

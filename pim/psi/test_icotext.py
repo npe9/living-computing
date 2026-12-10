@@ -134,7 +134,12 @@ class Units(unittest.TestCase):
         p = K.Str('user:x.icon')
         icon = K.Atom('icon')
         self.assertEqual(len(list(m.solve_send(cls, 'add_icon', [icon, p, 3, cls]))), 1)
-        self.assertEqual(len(list(m.solve_send(cls, 'add_icon', [icon, p, 3, cls]))), 0)
+        # the same file again under its own id succeeds and changes nothing
+        # (GOG, 2026-12-10, window_subsystem.esp); an id taken by another
+        # file still fails
+        self.assertEqual(len(list(m.solve_send(cls, 'add_icon', [icon, p, 3, cls]))), 1)
+        q = K.Str('user:y.icon')
+        self.assertEqual(len(list(m.solve_send(cls, 'add_icon', [icon, q, 3, cls]))), 0)
         self.assertEqual(len(list(m.solve_send(cls, 'add_icon', [icon, p, 4, cls]))), 1)
 
     def test_close_takes_off(self):

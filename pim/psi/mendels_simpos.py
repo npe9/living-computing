@@ -565,6 +565,11 @@ def install(models, K):
                 i = K.Atom('%s##%s' % (K.deref(i.args[1]).name, K.deref(i.args[2]).name))
             if not isinstance(i, K.Atom):
                 raise K.Refusal('simpos', 'library_utility load/2: id %r' % (i,))
+            # GOG (2026-12-10): the id is loaded in this session, for
+            # library check_class_id/3 (librarian_simpos.py; OURS)
+            if not hasattr(m, 'loaded_ids'):
+                m.loaded_ids = set()
+            m.loaded_ids.add(i.name)
             v = K.Str('')
             v.text = 'Loading %s...' % i.name
             out.append(v)

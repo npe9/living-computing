@@ -239,7 +239,16 @@ class Census(unittest.TestCase):
         # move from "boot_process:wait/1 not in the stand-in" to "would
         # suspend: process suspend/2 on post: the process is not under the
         # supervisor" (held CSP code sends process wait/1: USAGE)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10955, 280))
+        # GOG (2026-12-10; row by row against the commit before): 10 rows
+        # more, all inherited new stand-in methods: as_input_buffer read/2,
+        # read_with_click/3,4, see_buffer/2 on csp_schedule_rule_temporary_
+        # superior_window (refused, get/2 to a slot constant);
+        # get_inside_units/3 on csp_eyecon (success); draw_line/5,6,7 and
+        # draw_rectangle/5,7 on csp_boot_redio_back_window (4 success, 1
+        # failure).  21 rows of the remote_csp_* classes move past "time
+        # plus/3 not in the stand-in" (now stood in): 18 to later refusals
+        # (unbound receiver, slot constant), 3 to the step limit
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10965, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -255,7 +264,9 @@ class Census(unittest.TestCase):
         # GRAPE past the title window (above, test_totals' 22 rows):
         # 3,829 / 1,368 / 5,731 (post/1 a success; the 20 refusing
         # inherited rows and wait/1's would-suspend refused)
-        self.assertEqual(dict(out), {'success': 3829, 'failure': 1368, 'refused': 5731, 'step limit': 26,
+        # GOG (above, test_totals' 10 new and 21 moved rows): 3,834 / 1,369
+        # / 5,732, step limit 29
+        self.assertEqual(dict(out), {'success': 3834, 'failure': 1369, 'refused': 5732, 'step limit': 29,
                                      'exception': 1})
 
     def test_categories(self):
@@ -305,7 +316,9 @@ class Census(unittest.TestCase):
         # artefact +7, simpos +4
         # GRAPE past the title window (2026-12-10, test_totals): artefact
         # +23, run +1, standin -2
-        self.assertEqual(dict(cats), {'run': 5198, 'artefact': 5342, 'standin': 189, 'machine': 8,
+        # GOG (2026-12-10, test_totals): run +6, artefact +25, standin -21
+        # (time plus/3 stood in)
+        self.assertEqual(dict(cats), {'run': 5204, 'artefact': 5367, 'standin': 168, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

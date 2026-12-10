@@ -1,0 +1,45 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `as_input_buffer`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §1.3 row as_input_buffer, "reads
+% input made in inferior windows (superior side)", PROSE TM-115 p41;
+% PRINTED WINCS p12 my_window1, a superior frame with as_superior and
+% as_input_buffer; 4 held uses).  GOG (IFS No.52, 2026-12-10): the
+% demo's parent window go_disp_window (GO_D_W.ESP:11-18: with
+% click_information, with_icon, as_superior, as_input_buffer,
+% inferior_window), whose inferiors (the board, the menu) are
+% with_superior_input_buffer: DISPBIG.ESP:353-358 waits on it with
+% read_with_click/4 and see_buffer/2, then sends input_process/4 to the
+% inferior the input came from.
+%
+% Model: an inferior whose input_to is `superior` already puts its input,
+% {Source, Data, Code, X, Y}, in its superior's buffer (basic_window.esp
+% delivered/5, OURS); this mixin reads that buffer as as_mouse_input.esp
+% reads a window's own.  Each method is labelled.
+
+class as_input_buffer has
+
+instance
+
+% :read(W, ^Code) -- the next input's data (as as_input.esp's read/2).
+% LABEL: INTERPOLATED (selector PRINTED-INTERFACE TM-125 p18; body OURS)
+:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
+
+% :read_with_click(W, ^Source, ^Code, ^Click), :read_with_click(W, ^Code,
+% ^Click) -- the next input with the window it came from and the click
+% (as_mouse_input.esp's, read on this superior's buffer).
+% INTERPOLATED, LABEL: INFERENCE (selectors USAGE GOG DISPBIG.ESP:355, MENU_D_W.ESP:40;
+% the source an inferior, TM-115 p41 PROSE; body OURS)
+:read_with_click(W, Code, Click) :- :read_with_click(W, _, Code, Click);
+:read_with_click(W, Source, Code, Click) :-
+        :get(W!buffer, {Source, Code, Click, _, _});
+
+% :see_buffer(W, ^Data) -- the oldest input's data, left in the buffer;
+% fails at once when there is none.  DISPBIG.ESP:353-358 reads clicks in a
+% repeat loop until `:see_buffer(W, _)` fails ("mada nyuryoku ari ?", is
+% there input left?), keeping the last; DISPBIG.ESP:156-159 abort_check/1
+% sees before it reads.  INFERENCE (from those uses; the peek is stream
+% try_to_see/2's, stream.esp); body OURS.
+% INTERPOLATED, LABEL: INFERENCE (the body OURS)
+:see_buffer(W, Data) :- :try_to_see(W!buffer, {_, Data, _, _, _});
+
+end.

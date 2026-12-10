@@ -1,0 +1,203 @@
+{
+ "about": "psi/readme/gog_esp.md (GOG, gog_esp, IFS No.52, 2026-12-10): the espc, reader, model and stand-in rules the GOG demo needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_gog_esp.py"
+ ],
+ "injections": [
+  {
+   "name": "bit_operators_structures",
+   "file": "psi/espc.py",
+   "old": "        if f in BITOPS and len(args) == 2:\n            return ('arith'",
+   "new": "        if False and f in BITOPS and len(args) == 2:\n            return ('arith'",
+   "expect": [
+    "test_bit_operators",
+    "test_route"
+   ]
+  },
+  {
+   "name": "when_macro_plain",
+   "file": "psi/espc.py",
+   "old": "            if t[1] == '=>' and not tails and [k for k, _ in inner] == ['when']:",
+   "new": "            if False and t[1] == '=>' and not tails and [k for k, _ in inner] == ['when']:",
+   "expect": [
+    "test_compile",
+    "test_route",
+    "test_when_macro"
+   ]
+  },
+  {
+   "name": "by_macro_not_evaluated",
+   "file": "psi/espc.py",
+   "old": "                    out = self.evaluator.apply(exp, plain[1], b, t[-1] if isinstance(t[-1], int) else 0)",
+   "new": "                    out = None",
+   "expect": [
+    "test_by_macro_counter",
+    "test_route"
+   ]
+  },
+  {
+   "name": "xor_string_elements_not_lowered",
+   "file": "psi/espc.py",
+   "old": "        cd = self.cdef = dict(cd)\n        lowered(cd)\n",
+   "new": "        cd = self.cdef = dict(cd)\n",
+   "expect": [
+    "test_compile",
+    "test_route",
+    "test_xor_string_elements"
+   ]
+  },
+  {
+   "name": "time_plus_minus",
+   "file": "psi/standin/time.esp",
+   "old": "        Sum!count := Time!count + Interval!count;",
+   "new": "        Sum!count := Time!count - Interval!count;",
+   "expect": [
+    "test_time_plus"
+   ]
+  },
+  {
+   "name": "check_class_id_always_0",
+   "file": "psi/librarian_simpos.py",
+   "old": "        info = 8 if cid in getattr(m, 'loaded_ids', ()) else 0",
+   "new": "        info = 0",
+   "expect": [
+    "test_check_class_id"
+   ]
+  },
+  {
+   "name": "get_a_code_fails",
+   "file": "psi/librarian_simpos.py",
+   "old": "        return m.proceed() if found is not None and found.primaries else m.fail()",
+   "new": "        return m.fail()",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "expand_goals_refuses_all",
+   "file": "psi/librarian_simpos.py",
+   "old": "        why = macro_form(m.x[0])\n",
+   "new": "        why = 'any'\n",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "add_icon_same_file_fails",
+   "file": "psi/standin/window_subsystem.esp",
+   "old": "        integer(Id), string(Path, _, _), same_file(Id, Path, Class!icons), !;",
+   "new": "        fail;",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "draw_line_5_missing",
+   "file": "psi/standin/as_graphics.esp",
+   "old": ":draw_line(W, X1, Y1, X2, Y2) :- :draw_line(W, X1, Y1, X2, Y2, 1, solid, exclusive_or);\n",
+   "new": "",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "draw_line_style_0_refused",
+   "file": "psi/standin/as_graphics.esp",
+   "old": ":draw_line(W, X1, Y1, X2, Y2, Wd, 0, Op) :- !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);\n",
+   "new": "",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "draw_rectangle_5_missing",
+   "file": "psi/standin/as_graphics.esp",
+   "old": ":draw_rectangle(W, X, Y, Wd, Ht) :- :draw_rectangle(W, X, Y, Wd, Ht, 1, solid, exclusive_or);\n",
+   "new": "",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "putf_3_missing",
+   "file": "psi/standin/as_standard_io_window.esp",
+   "old": ":putf(W, F, A) :-\n        :create(#standard_io_buffer, B), :putf(B, F, A),\n        :text_string(B, S), :write_lines(W, S);\n",
+   "new": "",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "putf_s_past_args_refused",
+   "file": "psi/apps_simpos.py",
+   "old": "            elif d == 's' and n is None and k >= len(args):",
+   "new": "            elif False and d == 's' and n is None and k >= len(args):",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "putf_s_width_precision_refused",
+   "file": "psi/apps_simpos.py",
+   "old": "            if d == 's' and re.fullmatch(r'\\d+\\.\\d+', ps) and k < len(args):",
+   "new": "            if False and d == 's' and re.fullmatch(r'\\d+\\.\\d+', ps) and k < len(args):",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "read_with_click_4_missing",
+   "file": "psi/standin/as_input_buffer.esp",
+   "old": ":read_with_click(W, Source, Code, Click) :-\n        :get(W!buffer, {Source, Code, Click, _, _});",
+   "new": ":read_with_click(W, Source, Code, Click) :- fail;",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "see_buffer_missing",
+   "file": "psi/standin/as_input_buffer.esp",
+   "old": ":see_buffer(W, Data) :- :try_to_see(W!buffer, {_, Data, _, _, _});\n",
+   "new": "",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "multi_column_menu_read_missing",
+   "file": "psi/standin/standard_multi_column_menu.esp",
+   "old": ":read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});",
+   "new": ":read(W, Code) :- fail;",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "get_inside_units_not_delegated",
+   "file": "psi/standin/standard_io_window.esp",
+   "old": ":get_inside_units(W, UX, UY) :- inner(W, I), !, :get_inside_units(I, UX, UY);\n:get_inside_units(_, 1, 1);\n",
+   "new": "",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "clock_never_stops",
+   "file": "psi/gog_esp.py",
+   "old": "CLOCK_TICKS = 2",
+   "new": "CLOCK_TICKS = 10 ** 9",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "suuji2_font_not_placed",
+   "file": "psi/gog_esp.py",
+   "old": "FONT_FILES = ('suuji.font', 'suuji2.font')",
+   "new": "FONT_FILES = ('suuji.font',)",
+   "expect": [
+    "test_route"
+   ]
+  }
+ ]
+}

@@ -81,6 +81,15 @@ attribute count := 0;
         :new(#time, Interval),
         Interval!count := Time!count - Time0!count;
 
+% GOG (IFS No.52, 2026-12-10): plus/3, the sum of the receiver and an
+% interval, a new time (classes.tsv row time: plus/3; HELD-SOURCE callers
+% DISPTAI.ESP:79-82 `:plus(Obj!ningen_time, Tmi, Tm3)` with Tmi from
+% minus/3 just before, a player's time used so far; TSKCLOCK.ESP:65, 68).
+% INTERPOLATED (the inverse of minus/3 above; body OURS)
+:plus(Time, Interval, Sum) :-
+        :new(#time, Sum),
+        Sum!count := Time!count + Interval!count;
+
 % INTERPOLATED (P5b step 3) from the held source caller gog-kl1
 % ESP/LOGOUT.ESP:163 `:get_value(Time,Ji,Fun,Byou,Milli)` (hours, minutes,
 % seconds, milliseconds), the inverse of set_value/5 above.  For the held

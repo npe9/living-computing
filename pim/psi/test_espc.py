@@ -1718,11 +1718,14 @@ end.'''
         ts, failed = espc.compile_text(self.T, 'user')
         self.assertEqual(failed, {})
         (t,) = ts
-        self.assertEqual([(r[0][0], r[1]) for r in t.refusals], [('d', 'macro rule')])
+        # `cond(X) => X :- true` was refused ('macro rule') until the
+        # rule body was run at expansion (GOG, 2026-12-10, TM-388 p.73-74)
+        self.assertEqual([(r[0][0], r[1]) for r in t.refusals], [])
         m = K.Machine(espc.library(ts))
         got = {sel: K.call_class_method(m, 'user##t', sel, [K.Var()])
-               for sel in ('a', 'b', 'c', 'e')}
-        self.assertEqual(repr(got), "{'a': [[5]], 'b': [[{2,5}]], 'c': [[99]], 'e': [[8]]}")
+               for sel in ('a', 'b', 'c', 'd', 'e')}
+        self.assertEqual(repr(got), "{'a': [[5]], 'b': [[{2,5}]], 'c': [[99]], 'd': [[1]], "
+                         "'e': [[8]]}")
 
     def test_kappa2(self):
         # espc.py check kappa2, 2026-11-24.  Before with_macro: 335 of 739
@@ -2208,7 +2211,9 @@ class Standins(unittest.TestCase):
                 'standard_temporary_window')] + [
             # GRAPE past the title window (2026-12-10): tree_window's
             # pane and the menu process's table
-            'simpos##window_without_label', 'simpos##search_table']))
+            'simpos##window_without_label', 'simpos##search_table',
+            'simpos##as_input_buffer', 'simpos##standard_multi_column_menu',  # GOG (2026-12-10)
+        ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
         # (e_string's and name's sorts, refused at partition/4's

@@ -374,6 +374,13 @@ attribute text_cursor := on;
 :get_inside_size(W, Wd, Ht) :- P = W!pane, P \== 0, P!surface == 0, !,
         Wd = P!iw, Ht = P!ih;
 :get_inside_size(W, Wd, Ht) :- inside_size(W, Wd, Ht);
+% GOG (IFS No.52, 2026-12-10): get_inside_units/3, DISPCLOCK.ESP:85 on the
+% demo's clock window.  The inferior form's (basic_window.esp's: the units
+% set, else 1 dot each, TM-125 Table 1); a top window's the default, 1 dot
+% each (OURS: no set_inside_units/3 reaches a top window here).
+% INTERPOLATED, LABEL: INFERENCE (selector USAGE window.md §2.1; handed to the form, OURS)
+:get_inside_units(W, UX, UY) :- inner(W, I), !, :get_inside_units(I, UX, UY);
+:get_inside_units(_, 1, 1);
 
 % MENDELS's title screen (2026-11-27; title.esp:73-95, run by the
 % mendel_title process while the method editor's process waits):

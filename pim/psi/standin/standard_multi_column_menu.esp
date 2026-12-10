@@ -1,0 +1,33 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_multi_column_menu`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the
+% class is lost (docs/simpos/subsystems/window.md §1.6, the multi-column
+% menus; esp_census row standard_multi_column_menu).  GOG (IFS No.52,
+% 2026-12-10): the GOG menu, CGS_MAIN.ESP:89-111 make_menu/2, made with
+% nature([with_icon]), position(0,0), font, title, label_font, icon(3) and
+% items_list (a list of columns, each a list of items, the first a
+% heading), then sent activate/1, read/2, deactivate/1 and kill/1
+% (CGS_MAIN.ESP:79-84).
+%
+% THE NATURE LIST IS INFERENCE: standard_menu's (this directory, window.md's
+% prefix `standard_`: labelled, bordered, single select) with
+% as_multiple_column, multi_column_menu's column layout.  read/2 as
+% standard_menu's (OURS, its labels).
+
+class standard_multi_column_menu has
+
+nature
+        with_label,
+        with_border,
+        as_menu,
+        as_multiple_column,
+        as_single_select,
+        as_mouse_input,
+        inferior_window;
+
+instance
+
+% :read(W, ^Code) -- as standard_menu.esp's read/2 (its labels).
+% LABEL: INTERPOLATED (RECONSTRUCTED-FROM-MANUAL, TM-125 p18 5.6; the buffer OURS)
+:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
+
+end.
