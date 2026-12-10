@@ -449,6 +449,24 @@ def run(upto=None, route='start'):
     return sess, stop, frames
 
 
+def theory_files(m, name='pred'):
+    """[[file, version, first line]] of ras:THEORY>NAME, in its order"""
+    import kl0 as K
+    import simpos_fs as FS
+    d = m.fs_walk(_theory_dir(m), name)
+    out = []
+    t = K.deref(m.get_slot(d, 'entries')) if d is not None else K.NIL
+    while isinstance(t, K.Cons):
+        e = K.deref(t.args[0])
+        f = K.deref(e.args[1])
+        if f.cid == 'simpos##binary_file':
+            c = K.deref(m.get_slot(f, 'contents'))
+            first = FS.text_of(c.codes()).split('\n')[0] if isinstance(c, K.Str) else ''
+            out.append([K.deref(e.args[0]).text, int(m.get_slot(f, 'version')), first])
+        t = K.deref(t.args[1])
+    return out
+
+
 def where(sess):
     import disc
     return disc.where(sess)
@@ -464,7 +482,7 @@ def main(argv):
         if '--report' in argv:
             import json
             dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
-            r = dict(stages=list(frames), where=where(sess), dots=dots)
+            r = dict(stages=list(frames), where=where(sess), dots=dots, theory=theory_files(sess.m))
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:
