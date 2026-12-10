@@ -84,7 +84,7 @@ labelled, in `multi_pe.md` §1-§3.
 | Rungs M5 (PIMOS on N PEs) and M6 (MGTP/N) | long runners, **not in the suite and not re-run on this tree for this study**; they need the link checkpoint (`~/pim-checkpoints/`) | `ref/pimm/m5_boot.py`, `m6_mgtpn.py` |
 | PDSS V2.52.20 (C KL1-B emulator, Micro PIMOS, a sibling dialect) | ported and passing; single process | `ref/pdss/README.md` |
 | KLIC 2.002 with its shared-memory and distributed runtimes, `shmtest/`, `disttest/` | HELD (`nonlocal/klic-2.002.tgz`, ICOT Free Software); the sequential build works on arm64 (recipe `docs/pkl1/klic_oracle/README.md`, rebuilt for this study) | §3.3 |
-| KLIC 3.002 (1997) and 3.001 | HELD: `nonlocal/icot-other/pub/klic/v3.0/klic-3.002.tgz` (`ICOT_OTHER_MANIFEST.md`:1547) and `nonlocal/ifs/symbolic-proc/KLIC-New/klic-3.001.tgz`; not built | §3.3 |
+| KLIC 3.002 (1997) and 3.001 | HELD: `nonlocal/icot-other/pub/klic/v3.0/klic-3.002.tgz` (`ICOT_OTHER_MANIFEST.md`:1547) and `nonlocal/ifs/symbolic-proc/KLIC-New/klic-3.001.tgz`. 3.002 BUILT on arm64 2026-12-10 (S1): sequential, distributed over `shm` (sound), shared memory (unsound on arm64); `ref/klic_par/README.md` | §3.3 "C1 result" |
 | VPIM (PSL), TM-1044 | HELD-SOURCE; the PSL toolchain, the VPIM KL1-B compiler and every VPIM-built PIMOS object are LOST | `other_pims.md` §2.6 |
 | The held microcode `pimm.MEkbn` (Pseudo PIM/m) and its packet routines | held, read in part (the U3e packet probes) | `ref/pu/STATE.md` |
 | Bluespec mesh and NU (`PimMesh.bsv`, `PimNU*.bsv`) | bench models (MODEL choices), not wired to the core | `environment_audit.md` A rows; `multi_pe.md` M7 |
@@ -408,7 +408,8 @@ runtime proves unsound on arm64.
 **Risks.**
 - The 2.002 shared-memory runtime is old and untested off SPARC and Alpha.
 - The memory ordering may be wrong on arm64.
-- KLIC 3.002 has not been built here at all, not even sequentially.
+- KLIC 3.002 had not been built here at all (true until S1; see "C1
+  result" below).
 
 Recommended order (INFERENCE from the above): first 3.002's distributed
 runtime over `shm` (one lock file to write); then 3.002's shared-memory
@@ -423,6 +424,43 @@ runtime (five macros, from its i386 variant); 2.002 only if 3.002 fails.
   unchanged.
 - KLIC's `export_table.c`, `import_table.c` and the `wec_*` tests are also
   a held C reference for Route A's tables.
+
+**C1 result (S1, 2026-12-10; MEASURED; recipe and full tables in
+`ref/klic_par/README.md`).** KLIC 3.002 was built from the held archive
+on this host (arm64, clang) by `ref/klic_par/build.sh` (OURS: a
+hand-written Configure output, `lock_arm64.c`, and a patch to held source
+committed under the ICOT Free Software terms with its NO WARRANTY text),
+and checked by `ref/klic_par/check.py` against `cmpdir/`:
+- **Sequential:** all 22 `test/` programs match.
+- **Distributed runtime over `shm` (no PVM), C1 MET.** The 14 `disttest/`
+  protocol tests and `slife` match on 1, 2, 4, 8 and 16 workers, 30
+  times each, plus `read`/`throw`/`unify` (2,430 of 2,430 runs); nqueen
+  12/13/14 print 14200/73712/365596 at every worker count, and the
+  61-line `nq13.kl1` printed 73712 in 150 of 150 runs. Load average
+  7-60 from other agents' jobs. The only new piece was the lock
+  (`s_lock`/`s_unlock`/`store_barrier` on `__atomic`, acquire/release).
+  Dropping the lock makes 47 of 48 check runs hang or fail; an empty
+  `store_barrier` is not caught (the 10 ms polling timer covers it).
+- **Speed (load average 31-55, so `-p16` is oversubscribed).** nqueen 14:
+  3.75 s on 1 worker, 1.95 s on 2, 1.11 s on 4, 0.80 s on 8 (4.7x).
+  nq13: 0.64 s, 0.17 s on 8 (3.8x); at load about 7, 0.56 s and 0.12 s
+  (4.6x). Each worker is a `fork`ed process; `-pN` adds a mostly idle
+  parent.
+- **Shared-memory runtime (`shmtest`): builds, faster (nq14 0.46 s on 8,
+  6.5x), but UNSOUND on arm64.** `vector_built` and `vector_built_2`
+  hang or die ("out of range", "perpetual suspending goals") in about
+  1 run in 5 at 2-8 workers (33 of 2,430 soak runs, all in these two
+  tests). Making every lock operation sequentially consistent, or
+  compiling at `-O0`, does not change the rate, so the fault is outside
+  the five ported macros: an unfenced shared publication that SPARC and
+  i386 ordering hid, or a race in the held runtime (INFERENCE). Stopped
+  there, per the time box; the shrunk case is `shmtest/vector_built -p2`.
+- **For Route A:** `export_table.c`, `import_table.c`, `ge_*.c` and the
+  `wec_*`, `unify_exrefs`, `t0thr*` tests now run and pass here, so they
+  are a checked C reference and ready-made protocol oracles. The `shm`
+  transport needs its polling timer: with `-noitimer`, nq13 hung and
+  `wec_exhaust_2` did not match its answer (within 30 s), so a wake-up sent to an idle
+  PE can be lost (a design point for S4's inbound queues).
 
 **PDSS.** About 61M RPS on one core (§2.2), a C KL1-B interpreter running
 Micro PIMOS. It has no parallel runtime, so it is a single-PE baseline
@@ -451,7 +489,7 @@ reaches that rate on this host.
 |---|---|---|---|---|---|
 | A native PIM/m KL1-B, threads | yes, unmodified objects | PIMOS apps with `@node` (MGTP/N, E6 rows) and ported KLIC programs | about 20-60M RPS per PE thread (INFERENCE from PDSS); placement-bound | 4 / 9-12 agent-runs | moderate |
 | B VPIM from PSL | only after an OURS compiler back end and object set | same, once PIMOS runs | unknown; VPIM was not written for speed (its README) | 6-10 / 15-30+ | very high |
-| C KLIC parallel (3.002 first) | no | KLIC programs (nq13, shmtest, disttest) | about 700M RPS per core sequential (MEASURED, 2.002); parallel unmeasured | 1-2 / 1-2 | low-moderate (an old runtime) |
+| C KLIC parallel (3.002 first) | no | KLIC programs (nq13, shmtest, disttest) | about 700M RPS per core sequential (MEASURED, 2.002); parallel MEASURED (S1): nq14 4.7x on 8 workers, distributed runtime | done (S1) | low-moderate (an old runtime) |
 | PDSS | Micro PIMOS only | no | about 61M RPS, 1 core (MEASURED) | 0 (done) | none |
 
 ## 5. The smallest credible demo
@@ -488,7 +526,7 @@ What it does not claim:
 | Stage | What | Oracle | Size |
 |---|---|---|---|
 | S0 | Re-run `m5_boot.py` and `m6_mgtpn.py` on current master. Port nq13 (and 12, 14) into PIMOS and pin it on `pimm_pe.py` for 1, 2, 4 PEs under both quotas | M5/M6 pins; `73712` | 0.5 |
-| S1 (in parallel with S2) | KLIC spike (C1): 3.002 distributed over `shm`, then shared memory | `disttest/cmpdir`, `shmtest/cmpdir`, nq12-14 | 1-2 |
+| S1 (in parallel with S2) | KLIC spike (C1): 3.002 distributed over `shm`, then shared memory. **DONE 2026-12-10** for the distributed runtime (C1 met); the shared-memory runtime is unsound on arm64 (§3.3 "C1 result") | `disttest/cmpdir`, `shmtest/cmpdir`, nq12-14 | 1-2 |
 | S2 | Native emulator, one PE (A1): image exporter, the KL1-B interpreter, GC, FEP bridge; deterministic | the 21 KLIC oracle programs identical to `oracle_suite_results.json` (output, instructions, reductions) | 3-4 |
 | S3 | Native N PEs, deterministic: the `pimm_pe.py` protocol port; randomized-schedule option | M1-M4 checks byte-identical; M5/M6 and S0 pins identical | 2-3 |
 | S4 | Threads: per-PE threads, inbound queues, quiescence detector, per-PE clocks, the FEP on PE 0's thread; priorities per PE | answer-level oracles under 20+ random schedules and real threads; WEC conserved at quiescence | 2-3 |
