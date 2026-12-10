@@ -432,6 +432,7 @@ def install(models, K):
             m.x[0] = K.Atom(class_id(m, 0, 'get_class_object/3'))
         return get_class_object_atom(m)
 
+    get_class_object.__wrapped__ = get_class_object_atom
     models[(L, 'class', 'get_class_object', 3)] = get_class_object
 
     check_info_atom = models[(L, 'class', 'check_info', 3)]
@@ -452,6 +453,7 @@ def install(models, K):
             m.x[0] = K.Atom(cur)
         return check_info_atom(m)
 
+    check_info.__wrapped__ = check_info_atom
     models[(L, 'class', 'check_info', 3)] = check_info
 
     def check3(m):
