@@ -773,11 +773,13 @@ Re-pinned with `pypy3 -I ref/pimm/oracle_suite.py --run
 Old pin against new, every field but `wall`:
 - 76 runs differ only in `csp`: 408 console entries, each a `C 0f..`
   word (a tagged heap address) at the same instruction count, its value
-  moved by about 4.12M (224 distinct deltas, all near prio's 4,121,196).
-  These are 70 PDSS programs and 6 port injections.
+  moved by 4,114,868 to 4,129,409 (224 distinct deltas; prio's is
+  4,121,196). These are 70 PDSS programs and 6 port injections.
 - 6 differ in `detail` and `stop`, only by the address inside the
-  refusal: prio, s_kl1cmp, t_b_pri_pro, t_b_pri_s, t_g_logic,
-  t_b_arith@put.
+  refusal: prio, t_b_pri_pro, t_b_pri_s, t_g_logic, t_b_arith@put
+  (moved by 4,121,196 to 4,126,886), and s_kl1cmp, whose refused word
+  `(23, ..)` moved by 10,188.
+- `wall` differs in all 147 (not judged).
 - Nothing else moved. Outcome, instructions, goal instructions,
   reductions, msec, output, exact, window, line_at, deadlocks and the
   PDSS fields are identical in all 147 (DEADLOCK 25, DIFFERS 14,

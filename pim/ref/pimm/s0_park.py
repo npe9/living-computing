@@ -25,7 +25,9 @@ EXPECTED (OBSERVED 2026-12-10, PyPy, PROMPT.pkl ae5b1415.., HEAD 4846c62d):
           WATCH event, at instruction 839,508,369 (rsc_left -2): the
           Listener's grant of 100M resource (man_env.kl1:78, 50M
           reductions) spent.  The same with heap limit 50M and 20M
-          (4 and 10 collections): 168-237 s on a loaded host.
+          (10 collections at 20M; not counted at 50M): 168-237 s on a
+          loaded host.  Exit status checks the outcome, the stop's
+          kind and the WATCH count, not these numbers.
   --rule  three WATCH events (839,508,369; 1,671,347,082; 2,500,174,374:
           one a grant), the rule reporting resource_low at each, and the
           query ends: `73712` (disttest/cmpdir/nqueen13.out) with the
@@ -35,10 +37,15 @@ EXPECTED (OBSERVED 2026-12-10, PyPy, PROMPT.pkl ae5b1415.., HEAD 4846c62d):
           lacks on this route.  The --rule run is also this test's
           injection: pimm.py given the rule makes plain mode fail.
 
-WHY NO HELD-ROUTE RUN MEETS IT (2026-12-10).  The smallest grant in the
-held routes is the Listener's 100M resource (debugger/listener/
-man_env.kl1:78, 2 a reduction: 50M reductions); a shell job gets
-1,000,000,000 (shell/main/job.kl1:209, tos.kl1:135).  The largest
+WHY NO HELD-ROUTE RUN MEETS IT (2026-12-10).  The literal grants in the
+held PIMOS source (every add_resource in pimos.tar.Z, grepped): 100M
+resource, the Listener's (debugger/listener/man_env.kl1:78, 2 a
+reduction: 50M reductions) and the profiler's; 1,000,000,000 for a shell
+job (shell/main/job.kl1:209, tos.kl1:135); larger ones (2^32-1,
+2^62-1, 2^63-1);
+add_resource(100000) only in comments (kernel/init/init.kl1:87).  The
+rest are amounts a user sets (a job's or the Listener's resource
+option).  The largest
 Listener query of the 138 oracle-suite programs is mastermind's
 1,525,963 reductions (docs/oracle_suite_results.json); the longest run
 is s_kl1cmp's 105M instructions (a refusal), and MENDELS's longest tape
