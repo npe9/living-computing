@@ -120,7 +120,19 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % `exit` from parts_title, so its read_window/2 leaves the parts phase).
 % LABEL: INFERENCE (the meaning from MENDELS win_class.esp:61 and cal
 % ctree.esp:153; the body OURS)
-:input_data(S, Source, Data, Code, X, Y) :- :put(S!buffer, {Source, Data, Code, X, Y});
+% CAL in ESP (2026-12-10): the entry is a copy (freeze/2 then melt/2, as
+% as_menu.esp impure_items/2), made of the values the arguments have
+% when it is put.  The held cal2.12 ctree.esp:219-221 redisplay/1 puts an
+% entry from inside CAL's failure-driven top-level loop (control.esp
+% get_term_forcatcher/2, `repeat ... T == halt`), so the loop's
+% backtracking undoes the binding of the window variable put in it; the
+% context tree's process reads the entry afterwards.  On the PSI a
+% bound variable put in a structure is its value (OURS reading; this
+% model keeps the variable, a kl0.py question in psi/readme/cal_esp.md).
+% LABEL: OURS (the copy)
+:input_data(S, Source, Data, Code, X, Y) :-
+        freeze({Source, Data, Code, X, Y}, F), melt(F, E),
+        :put(S!buffer, E);
 
 local
 

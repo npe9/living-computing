@@ -126,6 +126,28 @@ def named_call(m):
     return m.run_combined(co, meth, None)
 
 
+def get_atom_token(m):
+    """:get_atom_token(#symbolizer, Atom, ^Token) -- the atom's token, an
+    integer.  USAGE: cal2.12 smplx212.slv:722, bool212.slv:264,
+    bool_m212.slv:248, bool_w212.slv:251 make a variable of a constraint
+    `(T, X)` from it and order the polynomial's terms by it
+    (requirements.tsv row symbolizer get_atom_token/3, also icotext 11,
+    kappa2 4 uses).  The ESP manual (program-e.tex:7173-7179, PRINTED, as
+    kl0._collate cites it) compares atoms "assuming that they are
+    integers": an atom is a number.  Body OURS: the atom's place in kl0's
+    atom table (the order atoms were first made in this run, 1 up), as
+    SIMPOS numbers an atom when it is interned (INFERENCE).  For this
+    session only (installed by install()); it belongs in kl0.py, a
+    question for its owner (psi/readme/cal_esp.md).
+    LABEL: INFERENCE (selector USAGE; the number OURS)"""
+    import kl0 as K
+    a = K.deref(m.x[0])
+    if not isinstance(a, K.Atom):
+        raise K.Refusal('simpos', 'get_atom_token/3 of %r' % (a,))
+    n = 1 + list(K.Atom.table).index(a.name)
+    return m.proceed() if m.unify(m.x[1], n) else m.fail()
+
+
 def sources():
     """cal2.12's ESP files (.esp, .slv), in name order (OURS order: the
     INSTALL catalogues *.esp then *.slv, step 9, and no class is defined
@@ -188,6 +210,7 @@ def install(m):
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
     mendels.substitute_font(m, 'kanji_cal.font', 'kanji_16.font')
+    m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = get_atom_token
     m.models[(PACKAGE + '##context_control_menu', 'class',
               NAMED_CALL[1][1:NAMED_CALL[1].index('(')], 3)] = named_call
 
@@ -198,9 +221,31 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'cal_item': (977, 637),
     'cal_window': (270, 220),       # inside the CAL window (cal_esp_2_cal.png)
 }
+# users_manual.tex ch. 3 (HELD): the keyboard cursor is in the CAL window
+# (step 5; here a click selects it, OURS: this model selects the window
+# shown last, the context tree's); Fig. 1's goal; then the linear solver's
+# example session, ch. 7 "Examples" (lines 2121-2165, PRINTED there), goal
+# by goal, after ch. 3's `solver(smplx).` (the solver whose cprint/4
+# writes the answers; it also clears the context tree to its root).  The
+# transcript's first goal starts `smplx:clear`; the held smplx212.slv has
+# no clear/4 (its class methods: init, positive, negative, max, min,
+# normalize, cprint, constr), so it is left out (FINDING: the transcript
+# is of an earlier smplx; OURS route change).  After each answer CAL writes "? " and reads a key: ";" asks for
+# another solution (ch. 3 "Goal Sequence"); RETURN, any other key, ends
+# it (OURS key choice); ch. 3 Fig. 3's halt. ends CAL.
+def goal(stage, text):
+    return (stage, ['type ' + text, 'key enter', 'quiet', 'key enter', 'quiet'])
+
+
 SESSION = [('select', ['click l %d %d' % POS['cal_window'], 'quiet']),
-           ('fig1', ['type alg:x^2+y^2 = 2.', 'key enter', 'quiet']),
-           ('more', ['key enter', 'quiet'])]
+           goal('fig1', 'alg:x^2+y^2 = 2.'),
+           ('solver', ['type solver(smplx).', 'key enter', 'quiet']),
+           goal('smplx_constr', 'smplx:y=< -x+5, smplx:9>=x+3*y.'),
+           goal('smplx_max1', 'smplx:max(x+2*y).'),
+           goal('smplx_max2', 'smplx:max(2*x+y).'),
+           goal('smplx_min', 'smplx:min(x+y).'),
+           goal('smplx_max3', 'smplx:max(x+y).'),
+           ('halt', ['type halt.', 'key enter', 'quiet'])]
 ROUTES = {'start': SESSION}
 
 
@@ -228,7 +273,8 @@ def run(upto=None, route='start'):
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
     install(sess.m)
-    frames = {}
+    frames, texts = {}, {}
+    sess.cal_texts = texts
     pending = list(marks)
     state = {'i': 0}
 
@@ -236,6 +282,7 @@ def run(upto=None, route='start'):
         while pending and pending[0][0] <= state['i']:
             name = pending.pop(0)[1]
             frames[name] = list(sess.dev.frame.rows)
+            texts[name] = window_texts(sess.m)
             say('stage %s' % name)
         while state['i'] < len(events):
             ev = events[state['i']]
@@ -244,12 +291,59 @@ def run(upto=None, route='start'):
                 return inp.quiet(ev[0])
             inp.take(ev)
         while pending:
-            frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
+            name = pending.pop(0)[1]
+            frames[name] = list(sess.dev.frame.rows)
+            texts[name] = window_texts(sess.m)
         return None
     stop = sess.run(next_batch)
     while pending:
-        frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
+        name = pending.pop(0)[1]
+        frames[name] = list(sess.dev.frame.rows)
+        texts[name] = window_texts(sess.m)
     return sess, stop, frames
+
+
+WINDOWS = {'cal': PACKAGE + '##cal_window'}
+
+
+def window_texts(m):
+    """{'cal': text}: the text of the CAL window (a pmacs_window: its interpreter's
+    original buffer, read from the buffer's slots without running the
+    machine, so it can be read between inputs: standin/
+    editor_text_buffer.esp's gap buffer, `buf` with the gap at gap ..
+    gap_end, `length` codes in all); a window not on the coordinator's
+    list (killed, or not made yet) is left out.  OURS"""
+    import kl0 as K
+    import knov
+    out = {}
+    found = []
+    todo = [K.deref(m.get_slot(K.ClassRef('simpos##coordinator'), 'windows'))]
+    while todo:
+        t = todo.pop()
+        while isinstance(t, K.Cons):
+            w = K.deref(t.args[0])
+            t = K.deref(t.args[1])
+            if isinstance(w, K.Instance):
+                found.append(w)
+                try:
+                    todo.append(K.deref(m.get_slot(w, 'shown_inferiors')))
+                except Exception:
+                    pass
+    for key, cid in WINDOWS.items():
+        for w in found:
+            if w.cid != cid or key in out:
+                continue
+            try:
+                b = K.deref(m.get_slot(K.deref(m.get_slot(w, 'interpreter')), 'original_buffer'))
+                buf = K.deref(m.get_slot(b, 'buf'))
+                gap, end = K.deref(m.get_slot(b, 'gap')), K.deref(m.get_slot(b, 'gap_end'))
+                n = K.deref(m.get_slot(b, 'length'))
+            except Exception:
+                continue
+            codes = buf.codes() if isinstance(buf, K.Str) else []
+            codes = (codes[:gap] + codes[end:])[:n]
+            out[key] = knov.jis_text(codes)
+    return out
 
 
 def where(sess):
@@ -267,7 +361,7 @@ def main(argv):
         if '--report' in argv:
             import json
             dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
-            r = dict(stages=list(frames), where=where(sess), dots=dots)
+            r = dict(stages=list(frames), where=where(sess), dots=dots, texts=sess.cal_texts)
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:
