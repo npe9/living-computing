@@ -825,6 +825,30 @@ suite at the end.
     dereference flag.
   - Next: get_list's lundf COND; GVARP / ALLOC (environment register);
     get_short_constant (the pool string form).
+- Status (2026-12-10, sixth milestone, `ref/psi3/README.md` "Sixth
+  milestone"):
+  - Census 590 / 550 equal / 40 STOP -> 736 / **736 equal / 0 differ / 0
+    FINDING / 0 STOP**. SYNTHETIC 712/712 and NtoSFL 22/22 unchanged.
+  - get_list 0 -> 40/40 (owner decision 2026-12-10, the recommended
+    option: find the evidence first). 002c's ALU reads MDR2 as it stood
+    before the word. That is MEASURED on image 2 by `ref/psi3/alu_old.py`:
+    the rival "the ALU sees the same word's S1 load" moves a pinned KL1
+    run on six MDR2 words (1da1 is 002c's shape) and on 40 of the 61
+    such words executed. The S stage loads MDR2 := R(10 | EMO1) = R12,
+    carried from enqueue_goal_external (the one KL1 entry with OS1F 2 and
+    ODSF 1), nano-scoped: INFERENCE. "The ALU sees the heap top" is
+    refuted (`glist_alu_new` DIFFERs).
+  - get_variable_p 146/146 (new) with Y traced from the model's frame;
+    its address R10 + y is OURS and not discriminated.
+  - DBGF: breakpoint / GEVC (PRINTED, thesis p.143 / p.113); 0452 /
+    0456 run with the bit cleared (INFERENCE, word-scoped).
+  - get_short_constant is read, not run. The code area's address against
+    the heap decides 0242's sign arm: open.
+  - `psi/kl0.py`: a refused before- or after-demon refuses loud
+    (`with_refused_demons`, the brief's recommended option).
+  - Decision 18 numbered (below).
+  - Next: allocate's run (the environment register), unify_variable_t,
+    get_short_constant's code area.
 
 ## Decisions (owner, 2026-12-05, in-session)
 
@@ -1003,6 +1027,19 @@ suite at the end.
     readings (`ap_*`), pimf's `f4.apply_1aa6` matches it, and the runs go
     on: boot0 1680 -> 1878, boot/0 126 -> 1805 (ref/pu/readme/f4.md,
     fourteenth milestone).
+
+18. **`psi/kl0.py` traps `illegal_input` for a non-number operand of blt
+    40-49** (owner, 2026-12-10, "recommended", on the F6 fourth
+    milestone's FINDING: an unbound operand of subtract /
+    subtract_constant / divide_constant, where kl0.py refused and the held
+    words take 682c with W16 2). `kl0.Machine._num` replaces `_int` in the
+    ten handlers. An integer is returned as before, a float keeps the
+    refusal, and anything else raises `kl0.Trapped('illegal_input')`,
+    code 2. **Status (F6 fifth milestone):** done. The 16 FINDING are
+    equal. It is MEASURED for an unbound operand of 8 kinds (12
+    SYNTHETIC cells). The name, blt 44 / 47 and bound non-numbers are
+    INFERENCE (`ref/psi3/README.md` "Owner decision: an unbound operand
+    of blt 40-49"). Numbered at the sixth milestone.
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
