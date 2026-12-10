@@ -10,7 +10,7 @@
 % THE NATURE LIST IS INFERENCE: that of
 % essential_scrolling_menu_with_superior_input_buffer.esp (whose head
 % has the sources) without with_superior_input_buffer, which the name
-% leaves out.  It has no method of its own.
+% leaves out.  Its one method, read/2, is GRAPE's (below).
 
 class essential_scrolling_menu has
 
@@ -20,5 +20,15 @@ nature
         as_single_select,
         as_mouse_input,
         inferior_window;
+
+instance
+
+% :read(M, ^Code) -- GRAPE (fuzclust, 2026-12-09): decide_pro.ctl:21-24,
+% the problem menus (`:activate(MENU), :read(MENU, Code)`); init.ctl:36
+% on a standard_scrolling_menu.  The item_id of the next item chosen.
+% INTERPOLATED (selector and arguments USAGE window.md §8 the scrolling
+% menus' read/2; body standard_menu.esp's, OURS)
+% LABEL: INFERENCE (USAGE; the body OURS)
+:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
 
 end.

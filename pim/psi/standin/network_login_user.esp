@@ -1,0 +1,24 @@
+% SCAFFOLDING stand-in for SIMPOS's class `network_login_user`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of it
+% is printed or held.  GRAPE (fuzclust, IFS No.29, 2026-12-09).
+%
+% USAGE (HELD-SOURCE callers, the fuzclust archive): init.ctl:31-32
+% set_init_cdntor/1 `(:login_user_list(#network_login_user, Member, nil);
+% Member = [])`, then each element `{Node, User}` made a menu item
+% "Node::User" (:43-46); decide_par.ctl:121-122 the same with its own
+% fallback; send.mes:102 (no fallback).  So login_user_list/3 gives the
+% users logged in on the network's other PSIs as {Node, User} pairs, and
+% the held callers expect it may fail.
+%
+% Here there is no network (fuzclust README 2: GRAPE "can be run without
+% network"): the list is empty.
+% LABEL: INFERENCE (the form USAGE; the empty list: one PSI alone, OURS)
+
+class network_login_user has
+
+% :login_user_list(Class, ^Members, Arg3) -- INTERPOLATED (selector and
+% arguments USAGE, init.ctl:31; body OURS: no network, no other user)
+% LABEL: INFERENCE
+:login_user_list(_, [], _);
+
+end.

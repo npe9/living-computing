@@ -166,6 +166,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/utter.md`](readme/utter.md) | 211 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09) |
 | [`readme/disc.md`](readme/disc.md) | 194 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; past the unbound create (OURS) and the menu width (INFERENCE), owner decisions 2026-12-09, to the display, chapter and paragraph typed (2026-12-09) |
 | [`readme/icotext.md`](readme/icotext.md) | 150 | ICOTEXT (IFS No.46), the sixth: compiles whole; all windows opened, the main menu's sentence input to the dictionary question; stops at LAX (not held for PSI, owner decision open) |
+| [`readme/fuzclust.md`](readme/fuzclust.md) | 134 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; stops at the first datagram port (owner decision open) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 214 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
@@ -322,6 +323,15 @@ window's 文入力 asks for the dictionary and `y` goes to LAX, which is not
 held for PSI (the archive's own BUGS says so): the stop, an open owner
 decision. Page: [`readme/icotext.md`](readme/icotext.md); test
 `test_icotext.py`.
+
+**GRAPE** (fuzclust, IFS No.29, 2026-12-09), the seventh: the archive
+compiles whole (79 classes; its held 32-bit fonts converted to the
+device's layout). From "GRAPE system" (HELD item) the coordinator menu
+("me" alone: no network), the problem menu, a problem typed and the
+participant menu (one participant); then GRAPE's sender opens a datagram
+port (`ndatagram`, the network, not stood in): the stop, an open owner
+decision. Page: [`readme/fuzclust.md`](readme/fuzclust.md); test
+`test_fuzclust.py`.
 
 **Open items** (espc's silent drops, unnamed KL0 opcodes, the after-demon
 order, the class `class`, the library and symbolizer, unwitnessed

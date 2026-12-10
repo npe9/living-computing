@@ -122,6 +122,9 @@ attribute superior := 0, x := 0, y := 0, w := 0, h := 0, sized := no,
           placed := no;
 % put at the mouse when shown with no position (temporary_window.esp: yes)
 attribute at_mouse := no;
+% GRAPE (2026-12-09): the border's width in dots, 2 by default (TM-125
+% p15, window.md §3.2 set_border_width/2)
+attribute border_width := 2;
 % kl1graph (2026-12-02), OURS: the name set_name/2 gave (0: none)
 attribute name := 0;
 % the sash flags, off without the sash mixins (labeled_sash.esp: on);
@@ -307,6 +310,15 @@ attribute drawings := [];
 % or font/1 gave, 0 when none was given (the device's default; OURS).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-112 p16; the 0 OURS)
 :get_font(W, F) :- F = W!font;
+
+% :set_border_width(W, D) -- GRAPE (fuzclust,
+% 2026-12-09): g_menu_pro.ctl:26, g_menu_par.ctl:24, 75, start.talk:31
+% set 2 on their windows.  The border's width in dots, 2 by default
+% (get_border_width/2 stays labeled_sash.esp's).
+% INTERPOLATED (selector PRINTED-INTERFACE TM-125 p15 "set border_width",
+% window.md §3.2; body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the bodies OURS)
+:set_border_width(W, D) :- integer(D), W!border_width := D;
 
 % INTERPOLATED (selector USAGE window.md §2.2 (W,out|show|...), the four
 % permissions TM-125 p6; body OURS): kept (an inferior draws in its top
@@ -620,7 +632,7 @@ left(W) :- :remove_inferior(W!superior, W);
 
 % the border, label and margin in dots (see the head)
 insets(W, L, T, R, B) :-
-        flag(W!border_flag, 2, Bo), flag(W!margin_flag, 1, M),
+        flag(W!border_flag, W!border_width, Bo), flag(W!margin_flag, 1, M),
         label_height(W, Lh),
         L = Bo + M, R = Bo + M, T = Bo + Lh + M, B = Bo + M;
 

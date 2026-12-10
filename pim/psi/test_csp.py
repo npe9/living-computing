@@ -209,7 +209,19 @@ class Census(unittest.TestCase):
         # set_icon/2 on csp_boot_choice_parent_window, 2 new rows (close/1
         # refused at deactivate/1, the class's natures not loaded;
         # set_icon/2 success); no row changes
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10525, 279))
+        # GRAPE (fuzclust, 2026-12-09, row by row against 30397203,
+        # variable names normalised): 324 new rows (221 success, 49
+        # failure, 54 refused).  312 are the stand-in multiple_select_
+        # scrolling_menu's: the inherited methods of the three held CSP
+        # menus built on it (csp_mbreaked_menu, csp_spying_menu,
+        # csp_inspecting_menu) and of csp_break_scrolling_menu (no rows
+        # before, its nature not loaded); 12 are basic_window
+        # set_border_width/2 (8), standard_editor word_processor_mode/2 (2)
+        # and standard_io_window putf/3, putf/2 on the classes built on
+        # them.  12 held methods that refused at the missing class now run
+        # (7 success, 5 failure: get_on_items/2, state_off/1, ...); no other
+        # row changes outcome
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10849, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -221,7 +233,7 @@ class Census(unittest.TestCase):
         # DISC (above): 3,530 / 1,296 / 5,656
         # DISC's owner decisions (above): 3,544 / 1,296 / 5,656
         # ICOTEXT (above): 3,545 / 1,296 / 5,657
-        self.assertEqual(dict(out), {'success': 3545, 'failure': 1296, 'refused': 5657, 'step limit': 26,
+        self.assertEqual(dict(out), {'success': 3773, 'failure': 1350, 'refused': 5699, 'step limit': 26,
                                      'exception': 1})
 
     def test_categories(self):
@@ -265,8 +277,10 @@ class Census(unittest.TestCase):
         # run +14
         # ICOTEXT (2026-12-09): the 2 rows of test_totals, run +1,
         # artefact +1
-        self.assertEqual(dict(cats), {'run': 4842, 'artefact': 5285, 'standin': 192, 'machine': 8,
-                                      'simpos': 40, 'files': 129, 'opcode': 29})
+        # GRAPE (fuzclust, 2026-12-09): the 324 rows of test_totals: run
+        # +282, artefact +27, simpos +16, standin -1
+        self.assertEqual(dict(cats), {'run': 5124, 'artefact': 5312, 'standin': 191, 'machine': 8,
+                                      'simpos': 56, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),

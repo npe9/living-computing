@@ -2174,6 +2174,7 @@ class Machine:
         if depth > 50:
             raise Refusal('slot init', 'slot %s of %s: initialisation nested over 50 deep' % (e.name, e.owner))
         sub.codes, sub.class_slots, sub.init_depth = self.codes, self.class_slots, depth + 1
+        self.share_device(sub)
         v = Var()
         run = sub.solve_send(ClassRef(q), 'new', [v, ClassRef(q)])
         try:
@@ -2181,7 +2182,20 @@ class Machine:
                 raise InitFailed(e)
         finally:
             run.close()
+            self.share_device(sub, back=True)
         return deref(v)
+
+    def share_device(self, sub, back=False):
+        """A slot's initialisation runs on a sub-machine (OURS): it draws on
+        and loads fonts into this machine's screen device (psi/windev.py,
+        an attribute of the machine), not a second one.  GRAPE (2026-12-09):
+        grape_font's class slots `font := F :- :create(#font, ...)` load
+        their fonts there, and the fonts' ids must be the main screen's."""
+        if back:
+            if getattr(self, 'windev', None) is None and getattr(sub, 'windev', None) is not None:
+                self.windev = sub.windev
+        elif getattr(self, 'windev', None) is not None:
+            sub.windev = self.windev
 
     def init_value(self, e):
         """Run slot entry E's initialisation predicate (arity 1, value in
@@ -2195,6 +2209,7 @@ class Machine:
             raise Refusal('slot init', 'slot %s of %s: initialisation nested over 50 deep' % (e.name, e.owner))
         sub = Machine(self.lib, self.rows, max_steps=self.max_steps)
         sub.codes, sub.class_slots, sub.init_depth = self.codes, self.class_slots, depth + 1
+        self.share_device(sub)
         v = Var()
         run = sub.solve(Syn('%s slot %s init' % (e.owner, e.name),
                             [('call', e.owner, p.offset), ('halt',)]), [v])
@@ -2203,6 +2218,7 @@ class Machine:
                 raise InitFailed(e)
         finally:
             run.close()
+            self.share_device(sub, back=True)
         val = resolve(v)
         if has_var(val):
             raise Refusal('slot init unbound', 'slot %s of %s: value %r' % (e.name, e.owner, val))
