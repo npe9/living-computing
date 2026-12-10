@@ -303,7 +303,7 @@ HAND = [
     ('DEC-inside-size-units', 'SIMPOS stand-ins', 'get_inside_size/3 units of a scrolling menu (disc stop 2, items_entry/4)',
      'BUILD', 'dots (OURS); decided (owner 2026-12-09): search the window manual first; if it is silent, '
      'scrolling menus return characters (INFERENCE from the held caller)',
-     'a TM-125 / window-manual statement of the units (cf. row SPOT-basic_window_get_inside_size_3)',
+     'a TM-125 / window-manual statement of the units (TM-125 PDF p10 as_inside and Figure 5 name the parts, not the units)',
      'psi/readme/disc.md', 'get_inside_size of a scrolling menu'),
     ('DEC-raise-4ef2', 'boot', 'F4 raise: the exception table at 4ef2 ([R0c + R01]) has no held writer',
      'BUILD', 'none (raise not taken); decided (owner 2026-12-09): search for a held writer first; if none, '
@@ -341,8 +341,6 @@ ORDER = [
     ('Boot register rows a held routine can lay (BUILD): run the held CSP\'s initialize / syspara_init for '
      'peno, (10 : 42), pmp_pes and wpkbb/wpkbl; 32d2 backed by a table-format reading against make_builtin_table',
      ['BOOT-03', 'BOOT-08', 'BOOT-09', 'BOOT-10', 'BOOT-06']),
-    ('Stand-in citations the spot check failed: re-cite from the held manuals (cheap; '
-     'docs/simpos/standin_spotcheck_2026-12-09.tsv)', ['@SPOT']),
     ('PROMPT.pkl rebuilt, MENDELS\'s tape re-recorded (stand-ins on its path changed since), then MENDELS\'s '
      'next step: a net that ends (psi/MENDELS_STATE.md "Next")', ['INF-prompt-pkl', 'APP-S:mendels']),
     ('U4b stage 2 (goal-argument and structure writes: the write-only CU adapter), then stage 3 '

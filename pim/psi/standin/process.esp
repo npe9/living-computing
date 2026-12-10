@@ -182,7 +182,8 @@
     % from pe_number_table @bd-bf; get_pe_process/4 @112-119 alike);
     % the body is the inverse of get_number/3 above through the printed
     % class slot instance_array ("Relates a process to its
-    % context_number", TM-100 Fig. 3.1, PDF p7).  OURS: an element that
+    % context_number", TM-100 Fig. 3.1, PDF p7-8: the slot ends PDF p7,
+    % its comment tops PDF p8).  OURS: an element that
     % holds no process instance (never filed, 0) fails.
     :get_process(Class, Process, N) :-
         vector_element(#process!instance_array, N, Process),

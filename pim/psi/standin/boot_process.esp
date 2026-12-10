@@ -141,9 +141,18 @@ class boot_process has
     % method release_core/1 (@1cf), and NO held cell of the eleven
     % packages sends release_core/1 (sweep of the compiled cells,
     % 2026-11-25): its sender is lost SIMPOS.  So the request `release`
-    % is read as: the boot process, the supervisor's own process (TM-100
-    % p13, TR-056 p21), performs :release_core on the requesting process,
-    % which a process cannot do to itself once dormant (INTERPOLATED).
+    % is read as: the boot process performs :release_core on the
+    % requesting process, which a process cannot do to itself once
+    % dormant.  No held page says so (INFERENCE from the one held send):
+    % the pages describe the boot process only as the process "the
+    % multiple process environment in SIMPOS is initiated on" (TM-100
+    % PDF p6, folio 4), made by the hardware before the supervisor knows
+    % it, then under the supervisor's control acting "exactly as an
+    % ordinary process" (TM-100 PDF p13, folio 11; TR-056 PDF p21,
+    % folio 19); none calls it the supervisor's own process, and none
+    % names a request (re-checked 2026-12-09, spot check row).
+    % LABEL: INFERENCE (from the held send; TM-100 PDF p6 the boot
+    % process's role)
     % That the boot process does it at once, in the caller's process,
     % rather than queueing it for its own, is OURS (no request queue is
     % printed).  Any other request is unwitnessed and refuses loudly:
