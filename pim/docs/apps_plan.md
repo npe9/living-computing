@@ -390,8 +390,10 @@ source, on stand-in classes. Ordered:
    part (2026-12-09; `docs/run_everything_plan.md` §1 has their class);
    the next is the first row of the line after them. GRAPE (No.29),
    GOG (No.52) and PAPYRUS (No.23, 2026-12-10, `psi/readme/papyrus.md`:
-   the held .pak files run, Load to the first superclass prompt; stop at
-   a class made at run time from a term) run in part. Kappa-II (12 MB, four archives) is last:
+   the held .pak files run; manual 3.9 step 1 (the definition window's
+   compiles, the default logic) and step 2 (Load, structure mode, the
+   Prover call) to "Proving start ..."; stop at pmi 31 in nj_prover, a
+   kl0.py owner question) run in part. Kappa-II (12 MB, four archives) is last:
    it is also the database the PIMOS-side Kappa-P (13) was built
    beside (`icot_databases.md` §3).
 

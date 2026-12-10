@@ -10,6 +10,7 @@
    "old": "            K._RECORDS[r['id']] = r",
    "new": "            pass",
    "expect": [
+    "test_manual_route",
     "test_route"
    ]
   },
@@ -19,6 +20,7 @@
    "old": "input_shared(W, Os, I) :- W!superior \\== 0, shares_input(Os), !,",
    "new": "input_shared(W, Os, I) :- fail, W!superior \\== 0, shares_input(Os), !,",
    "expect": [
+    "test_manual_route",
     "test_route"
    ]
   },
@@ -28,6 +30,7 @@
    "old": ":typed(W, Code) :- O = W!key_owner, O \\== 0, O!killed == 0, keys_read(W, O), !,",
    "new": ":typed(W, Code) :- fail, O = W!key_owner, O \\== 0, O!killed == 0, keys_read(W, O), !,",
    "expect": [
+    "test_manual_route",
     "test_route"
    ]
   },
@@ -55,6 +58,7 @@
    "new": "    pass",
    "expect": [
     "test_library_utility_check",
+    "test_manual_route",
     "test_route"
    ]
   },
@@ -65,6 +69,7 @@
    "new": "    pass",
    "expect": [
     "test_library_utility_make_package",
+    "test_manual_route",
     "test_route"
    ]
   },
@@ -74,6 +79,7 @@
    "old": ":set_unparsing_operator(A, P) :- A!operators := P;",
    "new": ":set_unparsing_operatorX(A, P) :- A!operators := P;",
    "expect": [
+    "test_manual_route",
     "test_route"
    ]
   },
@@ -84,6 +90,7 @@
    "new": "        set_text(m, b, text(m, b) + write(K, m.x[0], None))",
    "expect": [
     "test_buffer_unparsing_pool",
+    "test_manual_route",
     "test_route"
    ]
   },
@@ -93,7 +100,9 @@
    "old": ":set_region(B, S, E, Kind, R) :-",
    "new": ":set_regionX(B, S, E, Kind, R) :-",
    "expect": [
+    "test_manual_route",
     "test_region",
+    "test_region_type",
     "test_route"
    ]
   },
@@ -103,6 +112,7 @@
    "old": "attribute border_flag := on, margin_flag := on;",
    "new": "attribute border_flag := off, margin_flag := off;",
    "expect": [
+    "test_manual_route",
     "test_route"
    ]
   },
@@ -121,6 +131,7 @@
    "old": "float(X, F) :- integer_to_floating_point(X, F);",
    "new": "float(X, X);",
    "expect": [
+    "test_manual_route",
     "test_mathematical_functions_max",
     "test_route"
    ]
@@ -141,8 +152,8 @@
    "old": "            src = class_term_text(K, K.deref(has.args[1]).name, text)",
    "new": "            raise K.Refusal('simpos', 'class term')",
    "expect": [
-    "test_route",
-    "test_manual_route"
+    "test_manual_route",
+    "test_route"
    ]
   },
   {
@@ -151,8 +162,8 @@
    "old": "            if cur in hits:\n                return cur",
    "new": "            if cur in hits and False:\n                return cur",
    "expect": [
-    "test_route",
-    "test_manual_route"
+    "test_manual_route",
+    "test_route"
    ]
   },
   {
@@ -161,8 +172,8 @@
    "old": "            m.x[0] = K.Atom(class_id(m, 0, 'get_class_object/3'))",
    "new": "            pass",
    "expect": [
-    "test_route",
-    "test_manual_route"
+    "test_manual_route",
+    "test_route"
    ]
   },
   {
@@ -198,8 +209,8 @@
    "old": "    models[(U, 'instance', 'term_to_string', 3)] = term_to_string",
    "new": "    pass",
    "expect": [
-    "test_term_string",
-    "test_manual_route"
+    "test_manual_route",
+    "test_term_string"
    ]
   },
   {
@@ -208,8 +219,8 @@
    "old": "    models[(U, 'instance', 'string_to_term', 3)] = string_to_term",
    "new": "    pass",
    "expect": [
-    "test_term_string",
-    "test_manual_route"
+    "test_manual_route",
+    "test_term_string"
    ]
   },
   {
@@ -227,7 +238,8 @@
    "old": "                return unquoted(t.args[1])",
    "new": "                return t",
    "expect": [
-    "test_manual_route"
+    "test_manual_route",
+    "test_route"
    ]
   },
   {
@@ -245,8 +257,8 @@
    "old": ":set_read_only_mode(B) :- B!read_only := on;",
    "new": ":set_read_only_mode_x(B) :- B!read_only := on;",
    "expect": [
-    "test_region_type",
-    "test_manual_route"
+    "test_manual_route",
+    "test_region_type"
    ]
   },
   {
@@ -255,8 +267,8 @@
    "old": ":get_type(R, T) :- T = R!type;",
    "new": ":get_type_x(R, T) :- T = R!type;",
    "expect": [
-    "test_region_type",
-    "test_manual_route"
+    "test_manual_route",
+    "test_region_type"
    ]
   },
   {
@@ -330,6 +342,23 @@
    "expect": [
     "test_library_utility_package",
     "test_manual_route"
+   ]
+  },
+  {
+   "name": "keys_not_to_waiting_inferior",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":typed(W, Code) :- waiting_inferior(W, O), !,",
+   "new": ":typed(W, Code) :- fail, waiting_inferior(W, O), !,",
+   "tests": [
+    "psi/test_papyrus.py",
+    "psi/test_knov.py"
+   ],
+   "expect": [
+    "test_ends",
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_infer_contra_modify",
+    "test_verification"
    ]
   }
  ]

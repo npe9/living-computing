@@ -2,38 +2,65 @@
 papyrus.tar.Z, ICOT 1992) on kl0 with the SIMPOS stand-ins: psi/papyrus.py,
 docs/apps_plan.md §4, psi/readme/papyrus.md.
 
-The route (manual 3.1 and 3.9 2(a), HELD): the system menu, PAPYRUS (the
-PROOF EDITOR, manual Fig. 4), Load, the theorem name `implication`, the
-theorem `a=>(a=>b)=>b` (drawn as goal 1, `a=>(a=>b)=>b.`, as the manual
-prints it), "filter class(system(nj)) does not exist" (HELD: system_filter
-holds mu only), "Create type definition.Nature >>", RETURN (manual 3.9
-2(a)iv).  The stop: the held papyrus##papyrus_library makes the type
-definition class at run time from a class TERM (`:catalogue(UT,
-[use_package(P), Term], _)`, demo/DATA_BASE/library.esp.1:135-139), which
-the held Librarian copy hands to make_class_template_from_internal_format/4,
-whose model takes source text only (psi/librarian_simpos.py).
+The routes (psi/readme/papyrus.md): `start`, papyrus.init's logic
+system(nj): Load, the theorem drawn as goal 1, the two definition classes
+made from class terms, "undefined type : true", "Error : apply(true,...)"
+(the held nj data is not read).  `manual`, manual 3.9 steps 1-2: the
+definition window's compiles of implication_logic, the default logic,
+Load, structure mode, the right click on goal 1, Prover, DO IT, "Proving
+start ..."; the stop: pmi 31 in the held nj_prover (no kl0 row).
 
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it (a checkout
 with no docs/nonlocal/ifs) the session tests are skipped.
 
 Injections, OBSERVED 2026-12-10 (tools/injections/papyrus.json, all
-13 caught as documented):
-  records_not_entered: test_route
-  superior_input_not_shared: test_route
-  keys_not_to_clicked_window: test_route
+35 caught as documented):
+  records_not_entered: test_manual_route, test_route
+  superior_input_not_shared: test_manual_route, test_route
+  keys_not_to_clicked_window: test_manual_route, test_route
   keys_without_a_reader (with psi/test_knov.py): test_ends,
-    test_fig_4_13_hypotheses, test_fig_4_15_atms, test_infer_contra_modify,
-    test_verification (all KNOV's)
-  library_utility_check_missing: test_library_utility_check, test_route
-  make_package_missing: test_library_utility_make_package, test_route
-  accessor_unparsing_missing: test_route
-  buffer_ignores_unparsing_pool: test_buffer_unparsing_pool, test_route
-  set_region_missing: test_region, test_route
-  sash_flags_off: test_route
+    test_fig_4_13_hypotheses, test_fig_4_15_atms,
+    test_infer_contra_modify, test_verification
+  library_utility_check_missing: test_library_utility_check,
+    test_manual_route, test_route
+  make_package_missing: test_library_utility_make_package,
+    test_manual_route, test_route
+  accessor_unparsing_missing: test_manual_route, test_route
+  buffer_ignores_unparsing_pool: test_buffer_unparsing_pool,
+    test_manual_route, test_route
+  set_region_missing: test_manual_route, test_region, test_region_type,
+    test_route
+  sash_flags_off: test_manual_route, test_route
   cascade_remove_at_fails: test_cascade_index
-  max_answers_integer: test_mathematical_functions_max, test_route
-  esp_operator_pool_not_a_pool: test_buffer_unparsing_pool, test_esp_operator_pool
+  max_answers_integer: test_manual_route, test_mathematical_functions_max,
+    test_route
+  esp_operator_pool_not_a_pool: test_buffer_unparsing_pool,
+    test_esp_operator_pool
+  class_term_not_written: test_manual_route, test_route
+  catalogue_current_ignored: test_manual_route, test_route
+  get_class_object_term_not_read: test_manual_route, test_route
+  check_info_bare_name_kept: test_manual_route
+  session_class_no_class_id: test_manual_route
+  no_rule_class: test_manual_route
+  term_to_string_missing: test_manual_route, test_term_string
+  string_to_term_missing: test_manual_route, test_term_string
+  get_class_names_missing: test_manual_route
+  backquote_kept: test_manual_route, test_route
+  reader_lpar_ignored: test_manual_route
+  read_only_mode_missing: test_manual_route, test_region_type
+  region_type_missing: test_manual_route, test_region_type
+  inside_of_start_included: test_region_type
+  right_click_not_routed: test_manual_route
+  mouse_r_in_editor_table: test_manual_route
+  cell_at_row_off: test_manual_route
+  shared_buffer_not_read: test_manual_route
+  own_key_not_first: test_manual_route
+  read_with_code_missing: test_manual_route
+  package_not_kept: test_library_utility_package, test_manual_route
+  keys_not_to_waiting_inferior (with psi/test_knov.py): test_ends,
+    test_fig_4_13_hypotheses, test_fig_4_15_atms,
+    test_infer_contra_modify, test_verification
 """
 import json
 import os
