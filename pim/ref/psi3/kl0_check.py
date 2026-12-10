@@ -156,7 +156,7 @@ def shape(idx, v, pre, vars=None):
         return (sh(b),)
     if form == 'c16':
         return ('imm<0' if v & 0x8000 else 'imm>=0',)
-    if form in ('x', 'x_reg', 'x_c8', 'x_c16_tag', 'x_tag0'):
+    if form in ('x', 'x_reg', 'x_c8', 'x_c16_tag', 'x_tag0', 'x_env'):
         return (sh(a),)
     if form == 'xy_imm':
         return tuple(sh(r) for r in (a, b))
@@ -171,6 +171,7 @@ class Sample(tuple):
     chain length).  Taken when the trace calls, since the workload goes on
     to bind and unbind the same Var objects (fourth milestone)."""
     vars = {}
+    env = (False, None, None)     # sixth milestone: (one frame, Y before, Y after)
 
 
 def var_state(t):
@@ -199,13 +200,18 @@ def workload():
 
         def tr(code, c):
             if pending:
-                p, s0 = pending.pop()
+                p, s0, (e0, y0) = pending.pop()
                 s = Sample(p + (dict(self.x), (code.id, c[0]) == (p[0], p[1] + 1)))
                 s1 = var_states(p[4], s0)
                 s.vars = {r: (s0[r], s1[r]) for r in s0}
+                # sixth milestone: Y traced (the environment's permanent
+                # variables before and after, and whether it is one frame)
+                s.env = (e0 is not None and e0 is self.env, y0,
+                         list(self.env.y) if self.env is not None else None)
                 out.append(s)
             if c[1] in (0x20, 0x21) and isinstance(c[3], int):
-                pending.append(((code.id, c[0], c[1], c[3], dict(self.x)), var_states(self.x)))
+                pending.append(((code.id, c[0], c[1], c[3], dict(self.x)), var_states(self.x),
+                                (self.env, list(self.env.y) if self.env is not None else None)))
         self.trace = tr
     kl0.Machine.__init__ = init
     try:
@@ -235,6 +241,7 @@ def workload():
 VAR_AREA = 0x40000000
 TRAIL_TOP = 0x60000000
 HEAP_TOP = 0x50000000     # fifth milestone: R02, where get_list builds its cell (OURS)
+ENV_BASE = 0x48000000     # sixth milestone: R10, the environment get_variable_p writes in (OURS)
 BOUNDARY = {'above': 0, 'below': M32}     # the cell is above / below the boundary
 # Sixth milestone: each unbound tag's boundary register, read from the held
 # compares (0012 lundf: MAR1 - YR, YR := R12 at 0026; 0014 gundf: MAR1 - XR,
@@ -252,7 +259,7 @@ TAG_ARMS = [(kl0_pu.GUNDF, None), (kl0_pu.LUNDF, None)]
 DEREF_FORMS = ('xy_imm', 'x_c8', 'x_c16_tag', 'x_tag0')     # the forms that use kl0_pu.sderef
 
 
-def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None):
+def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, env=None):
     """-> ('equal' | 'DIFFER' | 'STOP' | 'FINDING', detail, words); VARS
     (Sample.vars): with an unbound variable that the model binds, the
     instruction runs in every arm of ARMS and is equal only if each is;
@@ -270,7 +277,7 @@ def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None):
     unbound = [r for r, (s0, s1) in vars.items() if s0[0] is None and r in ops]
     binds = [r for r in unbound if vars[r][1][0] == 'bound']
     if not unbound or not kl0_pu.S_DEREF or form not in DEREF_FORMS:
-        return run_one(cell_tag, v, pre, post, went_on, flags, vars)
+        return run_one(cell_tag, v, pre, post, went_on, flags, vars, env=env)
     arms = ARMS if binds and kl0_pu.S_BIND else TAG_ARMS
     res = [(arm, run_one(cell_tag, v, pre, post, went_on, flags, vars, arm)) for arm in arms]
     for lab in ('STOP', 'DIFFER', 'FINDING'):
@@ -296,7 +303,7 @@ def model_pre(pre, vars):
     return out
 
 
-def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=None):
+def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=None, env=None):
     """-> ('equal' | 'DIFFER' | 'STOP' | 'FINDING', detail, words)
 
     A run that reaches kl0_pu.LEAVE stops there: 'fail' is equal when the
@@ -333,7 +340,27 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
                     # variable to a new list cell at the heap top (R02, OURS)
                     want_mem[VAR_AREA + w[1]] = (kl0_pu.LIST_TAG, HEAP_TOP)
         else:
-            pu.vars[w] = ('bound', proj(s0[1]))
+            # sixth milestone: a bound variable keeps its cell too (the
+            # register word {ref, cell} of x_reg / x_env)
+            pu.vars[w] = ('bound', proj(s0[1]), VAR_AREA + w[1])
+    if kl0_pu.FORMS0.get(sysidat.index('pmi' if cell_tag == 0x20 else 'blt', v >> 24),
+                         (None,))[0] == 'x_env':
+        # sixth milestone: get_variable_p Y, A.  Y traced: the model's Y
+        # after the instruction (Sample.env) must be A's term, and the
+        # held words must write A's register word at Y's cell (kl0_pu
+        # ENV_REG + Y_OFFSET + y; R10 := ENV_BASE, OURS) and nothing else
+        a, b = (v >> 16) & 255, (v >> 8) & 255
+        one, _y0, y1 = env or (False, None, None)
+        if not one or y1 is None or b >= len(y1):
+            return 'STOP', 'Y%d not traced (no one frame across the instruction)' % b, 0
+        if y1[b] is not pre.get(a):
+            return 'DIFFER', "the model's Y%d after the instruction is not A%02x" % (b, a), 0
+        pu.r[kl0_pu.ENV_REG] = (0, ENV_BASE)
+        w = proj(y1[b])
+        u = pu.vars.get(w)
+        if u is not None:
+            w = (kl0_pu.REGVAR_TAG, u[1] if u[0] == 'unbound' else u[2])
+        want_mem[(ENV_BASE + kl0_pu.Y_OFFSET + b) & M32] = w
     if arm is not None:
         pu.undf_tag = arm[0]
     if arm is not None and arm[1]:
@@ -400,7 +427,10 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
             ' '.join('[%x] %s' % (a, fmtw(d)) for a, d in sorted(want_mem.items())) or 'nothing'))
     if arm is not None and arm[1] == 'below' and pu.r.get(0x1f) != (0, TRAIL_TOP + 1):
         diffs.append('trail top R1f %r' % (pu.r.get(0x1f),))
-    if not diffs and want_mem:
+    if not diffs and want_mem and env is not None and kl0_pu.FORMS0.get(
+            sysidat.index('pmi' if cell_tag == 0x20 else 'blt', v >> 24), (None,))[0] == 'x_env':
+        words += ' -> Y written'
+    elif not diffs and want_mem:
         words += ' -> ' + ('bind + trail' if arm and arm[1] == 'below' else 'bind')
     if diffs:
         return 'DIFFER', '; '.join(diffs[:3]), n
@@ -440,7 +470,8 @@ def census(samples=None):
         if idx not in kl0_pu.FORMS0 or r['run'] >= SAMPLES_PER_SHAPE:
             continue
         r['run'] += 1
-        res, det, n = run_sample(ct, v, pre, post, went_on, vars=smp_vars)
+        res, det, n = run_sample(ct, v, pre, post, went_on, vars=smp_vars,
+                                 env=getattr(smp, 'env', None))
         r[res] += 1
         if res != 'equal':
             r['details'][res + ' ' + det] += 1
@@ -873,6 +904,10 @@ PINNED = {
     'pmi 2a GLIST': (40, 40, 0, 0, 0, 1, 1, '4/above 002c 0034 002a -> bind | 4/below 002c 0034'
                      ' 002a 002b -> bind + trail | 5/above 002c 0032 -> bind | 5/below 002c 0032'
                      ' 0033 -> bind + trail'),
+    # sixth milestone, new kind: get_variable_p ('x_env'): 146 run of 2,289
+    # executed (8 shapes), all equal: 0450 0451 write A's register word at
+    # Y's cell (R10 + y, OURS) and end; Y traced from the model's frame
+    'pmi 20 GVARP': (146, 146, 0, 0, 0, 8, 8, '0450 0451 -> Y written'),
     'pmi 26 GNIL': (25, 25, 0, 0, 0, 3, 3, '0020 0021 / ' + ' | '.join(
         '%d/%s 0024 %s 002d%s' % (t, b, '0014' if t == 4 else '0012',
                                   ' -> bind' if b == 'above' else ' 002e -> bind + trail')
@@ -913,7 +948,7 @@ SYNTH_REFUSED_PINNED = {}
 # (psi/test_kl0.py test_census: up_down_icon code/4, scsi_common_if
 # create/3, /4, list_index_buffer get_partial_contents/4); of the 4 new
 # samples with a form, one pmi 21 GVART (equal)
-PINNED_TOTAL = (24883, 98, 3398)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835)
+PINNED_TOTAL = (24883, 98, 5687)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289)
 # fifth milestone: get_list @59 now has a form; its A5 is unbound (write
 # mode; lockstep now gives the PU the sample's unbound variables, as
 # run_one).  In the carried state MDR2 holds the previous instruction's
@@ -1031,6 +1066,12 @@ INJECTIONS = {
     'glist_002c_cnd1_off': lambda: kl0_pu.KL0_WORDS['CND1_WORDS'].discard(0x002c),
     'glist_002c_borrow': lambda: PU.CND1_MODE.update({0x002c: 'borrow'}),
     'seq_seed_off': lambda: globals().update(SEQ_ARM=None),
+    # sixth milestone: get_variable_p (kl0_pu 'x_env', NONVAR_TEST_WORDS 0450,
+    # REGVAR_BOUND)
+    'gvarp_form_off': lambda: kl0_pu.FORMS0.pop(0x020),
+    'gvarp_deref': lambda: setattr(kl0_pu, 'X_ENV_DEREF', True),
+    'gvarp_nonvar_off': lambda: kl0_pu.NONVAR_TEST_WORDS.discard(0x0450),
+    'regvar_bound_off': lambda: setattr(kl0_pu, 'REGVAR_BOUND', False),
     # sixth milestone: DBGF words run (kl0_pu.DBGF_RUN_WORDS)
     'dbgf_raise': lambda: kl0_pu.DBGF_RUN_WORDS.clear(),
     # fifth milestone: get_variable_t (kl0_pu 'x_reg', NONVAR_TEST_WORDS)
@@ -1189,6 +1230,10 @@ INJ_OBSERVED = {
     'glist_002c_borrow': 'pmi 2a GLIST, glist arms',
     'seq_seed_off': 'seq',
     'dbgf_raise': '',       # no held sample reaches 0452 / 0456 (only the rivals below do)
+    'gvarp_form_off': 'pmi 20 GVARP, total',
+    'gvarp_deref': 'pmi 20 GVARP',
+    'gvarp_nonvar_off': 'pmi 20 GVARP',
+    'regvar_bound_off': 'pmi 20 GVARP',
 }
 
 

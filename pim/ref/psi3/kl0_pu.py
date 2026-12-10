@@ -399,6 +399,34 @@ REGVAR_TAG = KL0_REF
 # NONVAR_TEST_WORDS).  Injection 'nonvar_test_off' (the old STOP),
 # 'nonvar_as_gundf' (rival: the test true, 0456).
 NONVAR_TEST_WORDS = {0x0454}
+# Sixth milestone: get_variable_p Y, A (pmi 20, GVARP, start 0450; ACF 4,
+# DFF 0, ODPF 2, OS1F 4, ODSF 0).  The words (held; ref/pu's generic
+# decode): 0450 COND := MDR1's tag is 4 (CNDF 9 EM1 4, as 0454); 0451
+# [MAR1] := MDR1 (CCF 10), end unless COND (JMPF 1 EM3 3, as 0455); 0452
+# / 0453 (gundf, DBGF) MDR1 := {1, 1}, [MAR1] := MDR1.  So the S stage
+# leaves A[x] in MDR1 as get_variable_t's 'x_reg' (the register word, no
+# dereference; a variable as {ref 6, its cell}) and Y's cell in MAR1:
+# 'x_env' (OURS, with that support).  Y's cell is ENV_REG + Y_OFFSET + y:
+#   ENV_REG R10: allocate's 0461 writes XR, R10 := {ref, R1d + YR}, the
+#     new frame, and 0465 R1d := {ref, XR} (INFERENCE: R10 names the
+#     environment; R1d is the stack top it was made from).  The KL1 A
+#     stage's goal-record address is R10 + the operand too (ref/pu
+#     setup.R_REC, 'arg_x'): the same register, another ACF (INFERENCE).
+#   Y_OFFSET 0: OURS (the frame's header is below R10: 0461-0468 write
+#     [MAR1++] from R1d, before R10 = R1d + YR).
+# Neither is discriminated: kl0.py has no addresses, the harness sets R10
+# (kl0_check.ENV_BASE), and a write-then-read pair on one Y uses the same
+# ACF 4 both ways.  What is: the word written (the register word as it
+# stands, Y traced from the model's frame, kl0_check Sample.env) and that
+# nothing else is written.  Injections: 'gvarp_form_off', 'gvarp_deref'
+# (rival: the S stage dereferences A first), 'gvarp_nonvar_off' (0450 not
+# in NONVAR_TEST_WORDS).
+NONVAR_TEST_WORDS |= {0x0450}
+FORMS0[0x020] = ('x_env', None, ())
+REGVAR_BOUND = True     # a bound variable's register word too (injection 'regvar_bound_off')
+X_ENV_DEREF = False     # injection 'gvarp_deref': the S stage dereferences A first
+ENV_REG = 0x10
+Y_OFFSET = 0
 NONVAR_AS = None        # injection 'nonvar_as_gundf': the opaque word's tag read as this
 VAR_TAGS = (4, 5, 6, 7)
 
@@ -578,20 +606,31 @@ def setup0(pu, idx):
     if form == 'x':
         pu.wr[mekbn.MDR1] = operand(pu, 'x')
         return start
-    if form == 'x_reg':
+    if form in ('x_reg', 'x_env'):
         # get_variable_t (fifth milestone, REGVAR_TAG above): no
         # dereference; a variable is the register word {ref, its cell}
         w = operand(pu, 'x')
         v = pu.vars.get(w)
         if v is not None:
-            if v[0] != 'unbound':
+            # sixth milestone: a bound variable is its register word too,
+            # {ref, its cell} (the same reading; the harness gives it a cell)
+            cell = v[1] if v[0] == 'unbound' else (v[2] if len(v) > 2 and REGVAR_BOUND else None)
+            if cell is None:
                 raise S.SStageUnknown('%s on a bound variable: its register word (a ref to'
                                       ' its cell) has no cell here' % st.mnemonic(idx))
-            pu.regvar[(REGVAR_TAG, v[1])] = w
-            w = (REGVAR_TAG, v[1])
+            pu.regvar[(REGVAR_TAG, cell)] = w
+            w = (REGVAR_TAG, cell)
         elif NONVAR_AS is not None and isinstance(w, tuple) and w[0] == OPAQUE:
             w = (NONVAR_AS, w[1])
+        if form == 'x_env' and X_ENV_DEREF:     # injection 'gvarp_deref' (rival)
+            w = sderef(pu, operand(pu, 'x'))
         pu.wr[mekbn.MDR1] = w
+        if form == 'x_env':
+            # get_variable_p (sixth milestone, ENV_REG above): MAR1 := Y's cell
+            e = pu.r.get(ENV_REG)
+            if e is None or PU.is_stale(e):
+                raise S.SStageUnknown('%s: no environment register (R%02x)' % (st.mnemonic(idx), ENV_REG))
+            pu.wr[mekbn.MAR1] = (0, (e[1] + Y_OFFSET + pu.ir_field('y')) & M32)
         return start
     if form == 'c8_mdr1':           # injection only: the operands the other way round
         pu.wr[mekbn.MDR2] = operand(pu, 'x')
