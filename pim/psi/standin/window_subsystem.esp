@@ -1,0 +1,31 @@
+% SCAFFOLDING stand-in for SIMPOS's class `window_subsystem`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3; §8 the row window_subsystem:
+% c:add_icon/4 10U, c:system_font/2 8U; §3.6 Icons: glyphs in a font file
+% registered with add_icon, USAGE kappa2 FMP.ESP:41).  ICOTEXT (IFS
+% No.46), 2026-12-09: utls.esp:14-22 get_free_icon_id/3 tries
+% `:add_icon(#window_subsystem, icon, Path, ID)` with ID 2, 3, ... until
+% one succeeds, then set_icon/2 on the window (window_test.esp:16, 34:
+% "user:ict4>KI>BUNKATU>bunkatu.icon", a file the archive does not hold).
+
+class window_subsystem has
+
+attribute icons := [];
+
+% :add_icon(Class, icon, Path, Id) -- INTERPOLATED (selector and
+% arguments USAGE window.md §8 c:add_icon/4, utls.esp:19; body OURS): Id
+% is registered for the glyph file Path when no icon has Id yet.  The
+% file is not read: no icon is drawn (with_icon.esp), and ICOTEXT's
+% bunkatu.icon is not held, so a missing file is not an error (OURS).
+% LABEL: INFERENCE
+:add_icon(Class, icon, Path, Id) :-
+        integer(Id), Is = Class!icons, not_member(Id, Is), !,
+        Class!icons := [{Id, Path}|Is];
+
+local
+
+not_member(_, []) :- !;
+not_member(Id, [{Id, _}|_]) :- !, fail;
+not_member(Id, [_|T]) :- not_member(Id, T);
+
+end.

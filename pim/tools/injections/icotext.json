@@ -1,0 +1,30 @@
+{
+  "about": "psi/readme/icotext.md (ICOTEXT, IFS No.46, 2026-12-09): the kl0, compiler and stand-in rules the ICOTEXT session needed; re-run by tools/inject_run.py",
+  "tests": ["psi/test_icotext.py"],
+  "injections": [
+    {"name": "class_slot_is_not_instance", "file": "psi/kl0.py",
+     "old": "                if e.slot.init[0] == 'is':\n                    # `slot is Class` in the class part",
+     "new": "                if e.slot.init[0] == 'is_off':\n                    # `slot is Class` in the class part",
+     "expect": ["test_class_slot_is", "test_route"]},
+    {"name": "struct_arith_refused", "file": "psi/espc.py",
+     "old": "        if k == 'slot' or k == 'arith' and not ground(v):",
+     "new": "        if k == 'slot':",
+     "expect": ["test_compile", "test_head_struct_arith", "test_route"]},
+    {"name": "font_name_no_default_type", "file": "psi/standin/font.esp",
+     "old": "        :append(#string, [Name, \".font\"], Full),",
+     "new": "        Full = Name,",
+     "expect": ["test_font_name_without_type", "test_route"]},
+    {"name": "add_icon_missing", "file": "psi/standin/window_subsystem.esp",
+     "old": ":add_icon(Class, icon, Path, Id) :-",
+     "new": ":add_icon_off(Class, icon, Path, Id) :-",
+     "expect": ["test_add_icon", "test_route"]},
+    {"name": "popup_window_missing", "file": "psi/standin/popup_window.esp",
+     "old": "nature\n        basic_window;",
+     "new": "nature\n        as_mouse_input;",
+     "expect": ["test_route"]},
+    {"name": "close_not_deactivate", "file": "psi/standin/with_icon.esp",
+     "old": ":close(W) :- :deactivate(W);",
+     "new": ":close(W) :- true;",
+     "expect": ["test_close_takes_off", "test_route"]}
+  ]
+}

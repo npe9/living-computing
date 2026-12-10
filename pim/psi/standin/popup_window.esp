@@ -1,0 +1,27 @@
+% SCAFFOLDING stand-in for SIMPOS's class `popup_window`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class body
+% is lost (docs/simpos/subsystems/window.md §0.3, §1.2).  ICOTEXT (IFS
+% No.46), 2026-12-09: the base class of kei_bun_menu.esp:8-16
+% kei_bunsetu_menu (labeled_sash, as_multiple_column, as_single_select,
+% as_on_off_menu, as_mouse_input, popup_window).
+%
+% THE MANUALS: TM-125 p11 [10] (window.md §1.2): a temporary window that
+% stays when the mouse leaves it (PROSE); WINCS p5, p7-8: one of the three
+% base classes (inferior_window, popup_window, temporary_window).
+% THE NATURE LIST IS INFERENCE, as temporary_window.esp's (basic_window's
+% body, shown at the mouse when no position was given); since the stand-
+% in's temporary_window does not take a window off when the mouse leaves
+% either (temporary_window.esp NOT STOOD IN), the two differ only in name
+% here (OURS).  as_temporary_window is not a stand-in: an unknown nature
+% compiles to nothing, as in temporary_window.esp.
+
+class popup_window has
+
+nature
+        basic_window;
+
+instance
+
+attribute at_mouse := yes;
+
+end.

@@ -1325,7 +1325,13 @@ class Structure(unittest.TestCase):
         # head temporary, cut_and_fail/0, add/3, subtract/3: 1,908
         # compared, 297 exact (time_graph_window black_paint/1 and
         # half_gray/1 refused -> exact); no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1908, 297))
+        # ICOTEXT (2026-12-09; row by row against hoist_slots without
+        # 'arith'): an expression inside a structure unified with a bound
+        # variable evaluated first: 1,908 -> 2,114 compared, 297 -> 300
+        # exact (scroll and scale draw_title/8, profiler_icon_image_lib
+        # test/1 refused -> exact: the held cells evaluate it first too);
+        # no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (2114, 300))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1940,7 +1946,12 @@ end.'''
         # agree: the call by name is blt 66), column_unnest/5, /7, /8
         # refused -> compared (moves and environment), make_outschema_cu/6
         # refused -> clause order, and 7 $or$ rows of them compared
-        self.assertEqual((c['pred compared'], c['pred exact']), (19527, 1998))
+        # ICOTEXT (2026-12-09; row by row against hoist_slots without
+        # 'arith'): 184 rows change, 19,527 -> 19,711 compared, 1,998 ->
+        # 2,000 exact (kappaPCM_replace_format create_replace_format/6,
+        # kappaLUU_as_index_loader write_isr/3's $or$ refused -> exact);
+        # no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (19711, 2000))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1984,8 +1995,12 @@ end.'''
         # crosswise (6 and 7 arguments).  14 -> 15 with CHAL (2026-12-08,
         # against aae9fed4): kappaICM_table get_table_option/3, refused
         # before, now compiled; its $or$ #3 (5 arguments) pairs with the
-        # held #3 (2): the held code numbers its $or$s otherwise
-        self.assertEqual(c['$or$ paired with another arity'], 15)
+        # held #3 (2): the held code numbers its $or$s otherwise.  15 -> 17
+        # with ICOTEXT's expression inside a structure (2026-12-09, against
+        # hoist_slots without 'arith'): the LUU index and record loaders'
+        # get_next_lpn/5 $or$ #2, refused before, now compiled; it pairs
+        # with the held #2 of another arity, as their #1 above
+        self.assertEqual(c['$or$ paired with another arity'], 17)
         # the held cells witness two of the key macros' values (espc.py
         # key_constant): KMACS2.ESP `:command(Self,mouse#r,kappa_menu)` is
         # exact only with mouse#r the atom named `mouse#r`, and DUMP.ESP
@@ -2177,7 +2192,12 @@ class Standins(unittest.TestCase):
                 'esp_macro_expander_for_compiler', 'editor_yank_buffer',
                 'named_yank_buffer_subsystem')] + [
             # the MENDELS TSL-edges step (2026-12-04): tsl_interf.esp's sets
-            'simpos##set']))
+            'simpos##set'] + [
+            # ICOTEXT (2026-12-09, psi/readme/icotext.md)
+            'simpos##' + n for n in (
+                'standard_popup_menu', 'popup_window', 'standard_popup_choice_window',
+                'with_icon', 'temporary_multiple_select_menu', 'window_subsystem',
+                'choice_window')]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
         # (e_string's and name's sorts, refused at partition/4's

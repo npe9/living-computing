@@ -205,7 +205,11 @@ class Census(unittest.TestCase):
         # basic_window methods get_inside_dots/3 and get_font/2 of the seven
         # pimmcsp window classes built on it; no row changes outcome (299
         # differ only in a fresh variable's name)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10523, 279))
+        # ICOTEXT (2026-12-09, row by row): with_icon's close/1 and
+        # set_icon/2 on csp_boot_choice_parent_window, 2 new rows (close/1
+        # refused at deactivate/1, the class's natures not loaded;
+        # set_icon/2 success); no row changes
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10525, 279))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -216,7 +220,8 @@ class Census(unittest.TestCase):
         # later (window_pane graphics_refused/2, standin)
         # DISC (above): 3,530 / 1,296 / 5,656
         # DISC's owner decisions (above): 3,544 / 1,296 / 5,656
-        self.assertEqual(dict(out), {'success': 3544, 'failure': 1296, 'refused': 5656, 'step limit': 26,
+        # ICOTEXT (above): 3,545 / 1,296 / 5,657
+        self.assertEqual(dict(out), {'success': 3545, 'failure': 1296, 'refused': 5657, 'step limit': 26,
                                      'exception': 1})
 
     def test_categories(self):
@@ -258,7 +263,9 @@ class Census(unittest.TestCase):
         # run +138, artefact +12, standin +2, files +9
         # DISC's owner decisions (2026-12-09): the 14 rows of test_totals,
         # run +14
-        self.assertEqual(dict(cats), {'run': 4841, 'artefact': 5284, 'standin': 192, 'machine': 8,
+        # ICOTEXT (2026-12-09): the 2 rows of test_totals, run +1,
+        # artefact +1
+        self.assertEqual(dict(cats), {'run': 4842, 'artefact': 5285, 'standin': 192, 'machine': 8,
                                       'simpos': 40, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

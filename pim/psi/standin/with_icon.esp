@@ -1,0 +1,35 @@
+% SCAFFOLDING stand-in for SIMPOS's class `with_icon`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.4 the row with_icon:
+% "the window can be closed to an icon", USAGE, 8 held uses; §4.3).
+% ICOTEXT (IFS No.46), 2026-12-09: the first nature of kei_super_win.esp
+% keitaiso_super_window (and imi_super, kkr_super_win); kei_main.esp
+% :323-332 goal/1 activates the morpheme windows and then closes the
+% superior to its icon (`:close(Class!super_win)`), and read_loop/1 waits
+% on it for `open` and `close` (:127-141).
+%
+% THE MANUALS say only that a window with this nature closes to an icon
+% (window.md §4.3, kappa's before:/after:close demons, USAGE).  close/1
+% here takes the window off the screen (basic_window's deactivate/1) and
+% draws no icon: no icon of the period is held (window.md §4.3 "No icon
+% appears in the video", SCREENSHOT negative).  OURS.
+
+class with_icon has
+
+instance
+
+attribute icon := 0;
+
+% :close(W) -- INTERPOLATED (selector and argument USAGE window.md §8
+% close/1 "close to an icon", kei_main.esp:331; body OURS: off the screen,
+% no icon drawn)
+% LABEL: INFERENCE
+:close(W) :- :deactivate(W);
+
+% :set_icon(W, Id) -- INTERPOLATED (selector and arguments USAGE window.md
+% §3.2 set_icon/2 "icon glyph for with_icon, an id registered with
+% window_subsystem:add_icon/4"; utls.esp:16; body OURS: kept, not drawn)
+% LABEL: INFERENCE
+:set_icon(W, Id) :- W!icon := Id;
+
+end.
