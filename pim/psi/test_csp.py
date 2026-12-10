@@ -256,7 +256,16 @@ class Census(unittest.TestCase):
         # recenter/1 on fep_editor and pimos_window_editor (refused, a slot
         # constant); as_output get_cursor_position/3 on
         # csp_boot_redio_back_window (success)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10973, 280))
+        # PAPYRUS (2026-12-10; row by row against e4342c6c): 23 rows more,
+        # all inherited new stand-in methods, all success, none gone:
+        # as_menu background/2 (7) and enable_menu_help_click/1 (3);
+        # pmacs_window get_label_height/2, set_echo_font/2,
+        # get_unparsing_operator/2, set_unparsing_operator/2 (3 each);
+        # with_bell beep/1 (1).  114 rows stop later: they stopped at
+        # standard_io_buffer get_unparsing_operator/2 (not in the stand-in),
+        # now refused further on (80 no slot, 28 a slot constant receiver,
+        # 6 no method)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10996, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -275,6 +284,7 @@ class Census(unittest.TestCase):
         # GOG (above, test_totals' 10 new and 21 moved rows): 3,834 / 1,369
         # / 5,732, step limit 29
         # GOG's game (above, the 8 new rows): 3,835 / 1,369 / 5,739
+        # PAPYRUS (above, the 23 new rows, all success): 3,858 / 1,369 / 5,739
         # F6 fifth milestone (owner decision 2026-12-10, kl0.py: a
         # non-number operand of blt 40-49 traps 'illegal_input', W16 2, as
         # the held syspsi words): 31 rows refused 'unbound argument' ->
@@ -284,8 +294,12 @@ class Census(unittest.TestCase):
         # csp_dummy_master_pe init/3, pseudo_pe_process initiate/4); row by
         # row against the tree before it, nothing else moved.  Re-observed
         # on the tree merged with GOG's game (row by row, the rule restored
-        # in-process): the same 31 rows, 3,835 / 1,369 / 5,708, exception 32
-        self.assertEqual(dict(out), {'success': 3835, 'failure': 1369, 'refused': 5708, 'step limit': 29,
+        # in-process): the same 31 rows, 3,835 / 1,369 / 5,708, exception 32.
+        # Re-observed on the tree merged with PAPYRUS (row by row against
+        # master f695f4ad's kl0.py, 2026-12-10): the same 31 rows and
+        # nothing else (kl0's other owner decisions of 2026-12-10 move no
+        # row): 3,858 / 1,369 / 5,708, exception 32
+        self.assertEqual(dict(out), {'success': 3858, 'failure': 1369, 'refused': 5708, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -339,15 +353,18 @@ class Census(unittest.TestCase):
         # (time plus/3 stood in)
         # GOG's game (2026-12-10, test_totals): run +1, artefact +4,
         # standin +3
+        # PAPYRUS (2026-12-10, test_totals): run +23 (the new rows),
+        # standin -114 and artefact +114 (the rows past standard_io_buffer
+        # get_unparsing_operator/2, now stood in)
         # F6 fifth milestone (kl0.py's illegal_input trap; the 31 rows of
         # test_totals): artefact -> run, 31 (with GOG's game, measured on
-        # the merged tree)
-        self.assertEqual(dict(cats), {'run': 5236, 'artefact': 5340, 'standin': 171, 'machine': 8,
+        # the merged tree; again with PAPYRUS's)
+        self.assertEqual(dict(cats), {'run': 5259, 'artefact': 5454, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
-                         [('simpos##standard_io_buffer:get_unparsing_operator/2', 114)])
+                         [('pimmcsp##csp_eyecon:graphics_refused/2', 8)])
         # the machine rows: the built-ins (no model attached in the census:
         # they refuse as before).  Step 2 had area_address/3's 10 << 28 too
         # (141 rows), which kl0's 32-bit shift_left runs since step 3
@@ -364,7 +381,10 @@ class Census(unittest.TestCase):
         # (baseline 1,759 of 1,784)
         # (P5b step 2: 2,063 of 2,032; step 3, 2026-12-02: rows that stop
         # later meet more of them)
-        self.assertEqual(S.supplied(self.m, self.rows), (2090, 2057))
+        # PAPYRUS (2026-12-10): (2,176, 2,143), the 114 rows past
+        # get_unparsing_operator/2 meeting more 'no slot' / 'no method'
+        # stops (80 + 6) a pimmcsp subclass supplies
+        self.assertEqual(S.supplied(self.m, self.rows), (2176, 2143))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by

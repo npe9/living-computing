@@ -29,10 +29,48 @@ attribute buffer := 0;
 % :putt(A, Term) -- INTERPOLATED (selector USAGE EDIT.esp:27; window.md
 % §2.4 putt/2 "write a term"); body OURS: the term's text inserted at the
 % buffer's point.
+% PAPYRUS (2026-12-10): with an unparsing pool set (below), written with
+% its operators (term_text/4 on the accessor reads its slot `operators`,
+% kl0 input_pool).
 % LABEL: INFERENCE (the body OURS)
+:putt(A, T) :- A!operators \== 0, !,
+        :term_text(#pmacs_window, A, T, S),
+        :insert_string(A!buffer, S), :redisplay(A!buffer);
 :putt(A, T) :-
         :term_text(#pmacs_window, 0, T, S),
         :insert_string(A!buffer, S), :redisplay(A!buffer);
+
+% PAPYRUS (IFS No.23, 2026-12-10): the accessor's unparsing and parsing
+% operator pools.  INTERPOLATED (selectors USAGE: the held papyrus##
+% pmacs_pretty_printer gives its output accessor the window's unparsing
+% pool, `:get_unparsing_operator(From,Op), :set_unparsing_operator(To,Op)`,
+% demo/EDITOR/pmacs_pretty.esp.1:20-23, 51-53, and papyrus##pretty_printer
+% sends its output get_unparsing_operator/2 and set_parsing_operator/2,
+% EDITOR/pretty.esp.1:29 and five more); bodies OURS: the unparsing pool
+% kept in the slot putt/2's writer reads.
+% LABEL: INFERENCE (USAGE; bodies OURS)
+attribute operators := 0, parsing_operators := 0;
+% INTERPOLATED (USAGE pmacs_pretty.esp.1:51-53; body OURS)
+:set_unparsing_operator(A, P) :- A!operators := P;
+% INTERPOLATED (USAGE pretty.esp.1:345, 353; body OURS)
+:get_unparsing_operator(A, P) :- P = A!operators;
+% INTERPOLATED (USAGE pretty.esp.1:29; body OURS)
+:set_parsing_operator(A, P) :- A!parsing_operators := P;
+% INTERPOLATED (set_parsing_operator/2's reader; body OURS)
+:get_parsing_operator(A, P) :- P = A!parsing_operators;
+
+% INTERPOLATED (selectors USAGE pretty.esp.1:67, 93, 143, 171: putl/2 a
+% line and its newline, putl/1 a newline, putb/3 the first Size
+% characters; bodies OURS, pmacs_window.esp's)
+% LABEL: INFERENCE (USAGE; bodies OURS)
+:putl(A, L) :- :insert_string(A!buffer, L), :putl(A);
+% INTERPOLATED (USAGE pretty.esp.1:143; body OURS): a newline
+:putl(A) :- new_line(L), :insert_string(A!buffer, L), :redisplay(A!buffer);
+% INTERPOLATED (USAGE pretty.esp.1:93; body OURS): the first N characters
+:putb(A, S, N) :- substring(S, 0, N, T), :insert_string(A!buffer, T), :redisplay(A!buffer);
+% INTERPOLATED (selector USAGE pmacs_pretty.esp.1:25-27; body OURS):
+% nothing is held open
+:close_output(_);
 
 % :putf(A, Format) -- INTERPOLATED (selector USAGE EDIT.esp:28; window.md
 % §2.4 putf/2); body OURS: a format with no `\` directive inserted as it
@@ -43,6 +81,7 @@ attribute buffer := 0;
 
 local
 
+new_line(L) :- new_string(L, 1, 16), set_string_element(L, 0, 10);
 plain(F) :- string(F, N, _), plain(F, 0, N);
 plain(_, N, N) :- !;
 plain(F, I, N) :- string_element(F, I, C), C \== 92, plain(F, I + 1, N);

@@ -114,6 +114,14 @@ attribute fails_back := 0;
 % LABEL: INFERENCE (from the held senders; the slot HELD)
 :set_editor(I, Editor) :- I!editor := Editor;
 
+% :get_editor(I, ^Editor) -- PAPYRUS (IFS No.23, 2026-12-10): the held
+% papyrus##editor_interpret_process goal/1 asks the window's interpreter
+% for its editor before command_interpret/1 (demo/EDITOR/
+% editor_inter.esp.1:21-25).  INTERPOLATED (selector and arguments USAGE
+% papyrus; the getter of set_editor/2 and the slot above; body OURS).
+% LABEL: INFERENCE (the slot HELD, the getter USAGE)
+:get_editor(I, Editor) :- Editor = I!editor;
+
 % :next_input(I, X) -- pmacs.md §4.5 (2026-11-27), OURS selector: the
 % next input, waited for (the window's read_with_prompt/3 reads its line
 % this way, inside the command that sent it); a window's datum is X's

@@ -1,0 +1,16 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `as_choice`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class body is lost.  A nature of 4 held classes (papyrus 3, kappa2;
+% classes.tsv, evidence tier A).
+%
+% THE MANUAL: TM-125 p11 (4.2, 2) mixin classes): as_choice "the basic
+% function as a choice window; manages the choice items".  The choice
+% items' protocol is not printed there and no route here reaches a choice
+% window, so the mixin adds nothing yet: a send it should answer is
+% refused loudly as not stood in.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p11, the name and role only;
+% empty)
+
+class as_choice has
+
+end.

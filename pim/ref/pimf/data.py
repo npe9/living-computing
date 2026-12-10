@@ -83,6 +83,14 @@ def get_integer_3840(m):
             k = (INT | 1, k[1])                 # injection: PDSS's register MRB
         m.setM(w[1], k)
         return
+    if kind == 'hook' and 'gi_hook_off' not in pimf.INJECTED:
+        # F4 fourteenth milestone (OBSERVED, ipl:boot0 1766, 40 held words):
+        # a hooked variable through one REFo, bound and its goal woken as
+        # get_atom's / get_bound_value's (unify.bind_hook).  Injection
+        # 'gi_hook_off'
+        import unify
+        unify.bind_hook(m, w, refs, k)
+        return
     if kind == 'value' and w[0] & ~1 == INT and w[1] == k[1]:
         # PIM/m's single-reference collection (OBSERVED, held only: VPIM
         # has no MRB collection): one REFo to the integer, MRB off, its

@@ -36,6 +36,8 @@ attribute text := 0, position := 0;
 
 % MENDELS (2026-11-27): the operator pool (0 until asked for).
 attribute operators := 0;
+% the pool putt writes with, once set (PAPYRUS 2026-12-10, below)
+attribute unparsing_operators := 0;
 
 % :get_parsing_operator(B, ^Pool) -- INTERPOLATED (selector and arguments
 % USAGE MENDELS extern.esp:99-102, flat_data.esp:50-60 (the pool then
@@ -54,6 +56,18 @@ attribute operators := 0;
 % USAGE MENDELS io_win.esp:154, window.md §2.4; body OURS): the pool kept.
 % LABEL: INFERENCE (USAGE; the body OURS)
 :set_parsing_operator(B, P) :- B!operators := P;
+
+% :get_unparsing_operator(B, ^Pool), :set_unparsing_operator(B, Pool) --
+% INTERPOLATED (selectors and arguments USAGE PAPYRUS 2026-12-10: the held
+% papyrus##pretty_printer gives its temporary buffer, a standard_io_buffer,
+% its output window's pool, demo/EDITOR/pretty.esp.1:24-26, 190-192).  As
+% pmacs_window.esp's: the buffer's own once set, the parsing pool before.
+% LABEL: INFERENCE (body OURS)
+:get_unparsing_operator(B, P) :- B!unparsing_operators \== 0, !, P = B!unparsing_operators;
+:get_unparsing_operator(B, P) :- :get_parsing_operator(B, P);
+% INTERPOLATED (selector USAGE pmacs_pretty.esp.1:51-53; body OURS)
+% LABEL: INFERENCE (the setter of the pool above; body OURS)
+:set_unparsing_operator(B, P) :- B!unparsing_operators := P;
 
 % :putl(B) -- a newline: putl/2 with the empty line (psi/
 % mendels_simpos.py: the newline before the line, none on an empty

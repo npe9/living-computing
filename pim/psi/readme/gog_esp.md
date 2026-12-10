@@ -223,6 +223,13 @@ through a game: DEMO, start, a black move, a white move, black's pass,
 7. pmacs_window `get_text_window/2` is stood in as the window's own text
    window (INFERENCE). Done, see above.
 
+8. [yes] starts the game again (TM-388 p.43's OR combination on held
+   code): keep (owner, 2026-12-10, the recommended option; recorded by
+   the PAPYRUS milestone).
+10. First-argument indexing in espc is its own later milestone (owner,
+    2026-12-10, the recommended option; recorded by the PAPYRUS
+    milestone).
+
 Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
 
 - Item 7: a combined method's primary that espc refused at compile is
@@ -240,13 +247,13 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
 
 ## Open decisions (recommendation first)
 
-8. **[yes] starts the game again** (TM-388 p.43's OR combination on held
+8. (Taken 2026-12-10: keep, see above.) **[yes] starts the game again** (TM-388 p.43's OR combination on held
    code, see the verdict). Recommend keeping it, since it is the printed
    semantics. Reaching OPERATION.e 7's [exit] would then mean playing on
    through the replay. The alternative is to treat a cut in a primary as
    cutting the later primaries, which TM-388 p.43 does not say.
 9. Taken 2026-12-10 (option (a), above).
-10. **espc has no first-argument indexing** (its header: "the held code
+10. (Taken 2026-12-10: its own milestone, see above.) **espc has no first-argument indexing** (its header: "the held code
     indexes"). So espc-compiled fact tables and the stand-ins' list
     helpers leave choice points that the PSI's code would not. While
     chasing decision 8, the `fail` first reached the stand-ins' list

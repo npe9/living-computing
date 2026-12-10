@@ -12,7 +12,7 @@ rank	class	who	kind	segments	first_start	arms	reason
 11	GAP	pimf	switch_on_non_atom	3	199575045	REFx,ATOMx,ATOMo,- x3	switch_on_non_atom: a chain of 2
 12	GAP	ref/pu	set_vector_element	2	249835	REFo,VECTo,INTo,- x2	0e02: select d (WRBF clear) with EM1 1d: not decided (EM1 under 10 or over 1f, or used by another field)
 13	GAP	pimf	get_value	2	76600026	REFo,REFo,REFo,REFo x2	unify TAG:V (var) with TAG:V (hook): not run
-14	GAP	pimf	?	1	0	LISTo,-,LISTo,- x1	no instruction at ADDR: None
+14	GAP	pimf	proceed	1	0	LISTo,-,LISTo,- x1	the packet arm: 30 cells in the ring (more than one packet), not run
 15	GAP	pimf	b_string	1	4117	REFo,REFo,REFo,REFo x1	b_string: operand TAG:V (unbound, or a chain)
 16	GAP	pimf	wait	1	13600073	REFx,ATOMx,REFx,ATOMx x1	wait: chain [(7, N)...] to TAG:V
 17	GAP	pimf	read_variable	1	158500005	REFx,ATOMx,LISTo,- x1	read_variable: a REFo to TAG:V

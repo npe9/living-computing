@@ -128,6 +128,20 @@ R_QHEAD, R_QTAIL, R_FREE, R_FREE2, R_REC, R_HP = 0x17, 0x18, 0x19, 0x1a, 0x1b, 0
 
 M32 = 0xffffffff
 
+# The A stage's R04 (the next instruction cell).  HELD: every harness
+# writes {COD, pc + 1}.  A_STAGE_NEXT {pc: cell} is an OURS exception,
+# empty (inert) except where ref/pu/f4_count.py lays owner decision 17's
+# cells: the apply D-code at 2f1 goes on to the proceed laid at 212, not
+# to 2f2 (raise's D-code cell), because the held apply (1aa6-1ad4) ends
+# with R04 left as the A stage set it.  pimf (Machine.step), f4_count's
+# loop and routine_check's held PU all take it from here.
+A_STAGE_NEXT = {}
+
+
+def a_stage_r04(pc):
+    """the A stage's R04 for the instruction at pc"""
+    return (COD, A_STAGE_NEXT.get(pc, (pc + 1) & M32))
+
 
 def fmt(w):
     if w is None or isinstance(w, bool):

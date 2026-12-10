@@ -1,0 +1,14 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `reshape_notifier`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class body is lost.  A nature of 33 held classes in 8 programs
+% (papyrus 2; classes.tsv, evidence tier A; named in TM-364).  By its name
+% and TM-364 (INFERENCE) a window told when it is reshaped.  The window
+% system here reshapes nothing after creation (basic_window.esp
+% has_been_reshaped/1, OURS), so the mixin adds nothing: the methods the
+% census lists on its instances (activate/1, get_size/3, set_position/3,
+% set_size/3) are basic_window's, which the window keeps.
+% LABEL: INFERENCE (the name; empty)
+
+class reshape_notifier has
+
+end.

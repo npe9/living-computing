@@ -609,9 +609,11 @@ def mhook_cases(g):
 
 # OBSERVED 2026-12-08: every case 'equal' but these
 # (the fifth milestone's MAR2 free made soc_refo_atom equal)
+# (fourteenth milestone: smv_refo_unbound and smv_mh_o, held-stop at 32d2,
+# now equal with f4_count's 'smv_mhook_r19' reading and heap.marked's
+# REFo arm)
 ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held words trap (6c21)
                'rvwd_listx_atomx': 'held-stop',  # an ATOMx element: the same trap (35c5; tenth milestone)
-               'smv_refo_unbound': 'held-stop',  # 32d2 select d with EM1 09: not decided (ref/pu)
                'wmv_refx_unbound': 'held-stop',  # ODPF 0 on a REFx: the immediate's row not run
                'gat_atom_eq': 'held-stop',       # ODPF 4 on the atom held directly: row entry UNKNOWN
                'gbv_refo_int_refo_var': 'held-stop',  # 0d42 frees, then 1946 CNDF 1 (ref/pu)
@@ -624,7 +626,6 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'pv_100': 'held-stop',            # put_vector of 100: (10 : c) empty, the refill stops at 3364
                'eex_walk_c2_absent': 'held-stop',   # the key in no entry: 4c59 -> 4c38 -> 4c3b, the
                'eex_walk_c3_absent': 'held-stop',
-               'smv_mh_o': 'held-stop',          # 32d2, as through a REFo to an unbound variable
                'pmv_mh_x': 'held-stop',          # ODPF 0 on a REFx: the row not run
                'wmv_mh_x': 'held-stop'}   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
 ARMS_N = 291            # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
@@ -795,7 +796,11 @@ INJECT = {
     'pimf:mhook_guard_off': ('sona_mh_o', 'sona_mh_x', 'sonl_mh_o', 'sonl_mh_x', 'wait_mh_o', 'wait_mh_x',
                              'watom_mh_o', 'watom_mh_x', 'wint_mh_o', 'wint_mh_x'),
     'pimf:rv_mhook_off': ('rv_mh_o',),
-    'pimf:mhook_marked_off': ('pmv_mh_o', 'smv_mh_x', 'wmv_mh_o'),
+    'pimf:mhook_marked_off': ('pmv_mh_o', 'smv_mh_o', 'smv_mh_x', 'smv_refo_unbound', 'wmv_mh_o'),
+    # F4 fourteenth milestone: set_marked_value through a REFo (32d2)
+    'pimf:smv_mhook_o_off': ('smv_mh_o', 'smv_refo_unbound'),
+    'pimf:smv_unbound_o_off': ('smv_refo_unbound',),
+    'setup:smv_mhook_r19_off': ('smv_mh_o', 'smv_refo_unbound'),
     'pimf:walk_r03_plain': ('eex_walk_c2k0', 'eex_walk_c3k0', 'eex_walk_c3k1', 'eex_walk_c4k0',
                             'eex_walk_c4k1', 'eex_walk_c4k2'),
     'pimf:walk_r03_fifth': ('eex_walk_c2k0', 'eex_walk_c2k1', 'eex_walk_c3k0', 'eex_walk_c4k0',
@@ -846,6 +851,8 @@ def inject(name):
         F.NO_PECXY[0] = True
     elif n == 'pop32_plain_off':
         F.F4_OFF.add('pop32_plain')
+    elif n == 'smv_mhook_r19_off':
+        F.F4_OFF.add('smv_mhook_r19')
     else:
         raise SystemExit('f4_arms: no injection %s' % name)
 

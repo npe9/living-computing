@@ -127,7 +127,8 @@ def new_atom_defer(m):
         raise Unreached('new_atom: the D-code %s is not a COD word (4ef5), not run' % fmt(code))
     nxt = m.R(0x1b)
     link = m.M(nxt[1])
-    if link[0] == ATOM:
+    refill = link == pimf.NIL and 'new_atom_refill_off' not in pimf.INJECTED
+    if link[0] == ATOM and not refill:
         raise Unreached('new_atom: the R1b refill (3349) not run')
     g = m.R(0x10)
     a = g[1]
@@ -145,15 +146,69 @@ def new_atom_defer(m):
     m.setA(m.x, (REF, v))
     m.setM(a + 1, (REF, v))
     m.setM(a + 12, code)
+    if 'new_atom_cell13_off' not in pimf.INJECTED:
+        # F4 fourteenth milestone (OBSERVED, boot/0 1057: a fresh refill
+        # record, cell 13 {INT, 0} before): 4ed8 / 4ed9 [a + 13] := R12.
+        # Every record before was a reused goal's, whose cell 13 already
+        # held R12.  Injection 'new_atom_cell13_off'
+        m.setM(a + 13, m.R(0x12))
     m.setM(a + 14, (VECT3o, b))
     m.setM(a + 15, m.M(ATOM_WAITERS))
     m.setM(ATOM_WAITERS, (HOOK_TAG, a))
     m.setR(0x10, nxt)       # R1b's word whole, its tag too (boot0 913: {VECT0x, ..})
-    m.setR(0x1b, link)
+    if refill:
+        # F4 fourteenth milestone (OBSERVED, ipl:boot/0 1057, 231 held
+        # words): R1b's last record taken, its link nil: the refill
+        # (3350 -> 336b-3375, pimf.refill_records), as create_shoen's.
+        # Injection 'new_atom_refill_off' (the old raise)
+        pimf.refill_records(m)
+    else:
+        m.setR(0x1b, link)
     crr = m.R(0x15)
     m.setR(0x15, (crr[0], (crr[1] - 1) & M32))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
     m.setR(3, (INT, M32))
+
+
+@routine('supply_atom_number')
+def supply_atom_number_1e5c(m):
+    """supply_atom_number(X, Y, ^Done) (22:B9 x y z; F4 fourteenth
+    milestone, OBSERVED at ipl:boot0 1733, top:go1/4's (512, 15872), 98
+    held words, the same writes as u3e_atom.py's supply_1 probe): the
+    empty-supply arm (1e64 on (10 : 68)'s tag, START's {INT, 0}):
+      (10 : 68) := {ATOM, X} (the next atom), (10 : 69) := {INT, Y} (the
+        count) (1e6d-1e6f);
+      the waiters at (10 : 67) (new_atom's deferred goals, chained through
+        cell 15) each pushed by its priority (1e70-1e76 -> 4d1a, as
+        shoen._push_prio; their entry already holding goals here);
+      (10 : 67) := [], A[z] := {INT, 0} (Done bound at once: 1e77 / 1e78).
+    The full-supply arm 1e65 (a second block held, Done a fresh variable
+    hooked at (10 : 67), u3e_atom's supply_2) and X / Y not integers are
+    NOT run.  Contract: pimm.py i_supply_atom_number; the PIMOS sources'
+    atom_number_server.  Injection 'supply_atom_off', 'supply_wake_off'"""
+    if 'supply_atom_off' in pimf.INJECTED:
+        raise Unreached('supply_atom_number: not modelled (injection)')
+    x, y = m.A(m.x), m.A(m.y)
+    if x[0] != INT or y[0] != INT:
+        raise Unreached('supply_atom_number: X %s, Y %s not integers, not run' % (fmt(x), fmt(y)))
+    cur = m.M(0xa0000068)
+    if cur[0] & ~1 == ATOM:
+        raise Unreached('supply_atom_number: (10 : 68) %s, the full-supply arm 1e65 not run'
+                        % fmt(cur))
+    m.setM(0xa0000068, (ATOM, x[1]))
+    m.setM(0xa0000069, (INT, y[1]))
+    import shoen
+    w = m.M(ATOM_WAITERS)
+    while w != pimf.NIL:
+        if w[0] != HOOK_TAG:
+            raise Unreached('supply_atom_number: a waiter %s, not run' % fmt(w))
+        g = w[1]
+        w = m.M(g + 15)
+        if 'supply_wake_off' not in pimf.INJECTED:
+            shoen._push_prio(m, g)
+    m.setM(ATOM_WAITERS, pimf.NIL)
+    m.setA(m.z, (INT, 0))
+    m.setR(3, (INT, 2))         # 0d88's R03 := 2 (the second operand's loader), left
 
 
 @routine('display_console')
