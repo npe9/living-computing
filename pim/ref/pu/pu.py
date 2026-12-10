@@ -496,6 +496,19 @@ GSET_SHIFT_WORDS.update(HALT_SHIFT_WORDS)
 # frame is dropped at the end.  Off (injection 'end_pending_off'): STOP
 # 1150 at 4c15 'end with 1 return(s) pending'.
 END_PENDING_FRAMES = {0x4cc2}
+# F4 ninth milestone (2026-12-09, ref/pu/readme/f4.md "ninth milestone"):
+# a zero word reached by a return is executed as a no-operation, every field
+# 0 (no source, no destination, no ALU, JMPF 0 = the next word).  65fd 'MDR1
+# <- W18 | call 65e8' returns to 65fe (zero), and 65ff 'R0e <- 0 | return'
+# ends the FEP command hand-off (scsi_command's 65f5 arm).  INFERENCE
+# (word-scoped; each field's 0 is its 'none' value in the words run
+# elsewhere); 43 of image 2's 3077 call words are followed by a zero word.
+# Its ALU result is {0, 0}, as pu.py computes for 65ff / 6601 (no ALU field
+# set): 65ff's jr (FAMD2_JR_WORDS, the previous word's result) is then 0 and
+# 60b7 goes to 6000 -> 60b8.  NOT discriminated from an ALU latch keeping
+# 65ec's a0015c00 (its low four bits are 0 too).  Filled by f4_count (F4_STROP 'zero_nop'), empty here: other zero words
+# still raise.
+ZERO_NOP_WORDS = set()
 SHIFT_AMOUNT_OVERRIDE = {}      # injections only: {upc: a shift_left amount in place of the word's}
 # U3e twelfth step: S1 select 0 ('dr', rassy's sc1f/7 name for select 0,
 # HELD-SOURCE) is DR, the phase-1 register "that is the interface when
@@ -3250,6 +3263,14 @@ class PU:
             raise Trap(upc, 'illegal-instruction trap')
         x = self.img[upc]
         if not x:
+            if upc in ZERO_NOP_WORDS:
+                return {'cycle': len(self.trace), 'micro_pc': upc, 'microword': x,
+                        'reg_reads': [], 'wr': {}, 'reg_writes': [], 'mem_reads': [],
+                        'mem_writes': [], 'cond': self.cond, 'cond_cycle': self.cond_cycle,
+                        'tdar': self.tdar, 'mcf': None, 'flags': {}, 'alf': self.alf,
+                        'alf_ovf': self.alf_ovf, 'sregw': [], 'alu_res': (0, 0),
+                        'alu_seen': None, 'ir_pull': None, 'push': None, 'pop': False,
+                        'next': upc + 1}
             raise Unmodelled(upc, 'zero microinstruction')
         self._upc = upc
         self._lc_dec = bool(bit(x, 18)) and field(x, 'EM1') == 0x10

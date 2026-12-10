@@ -134,6 +134,9 @@ python3 -I psi/test_csp_ipl.py
 echo "=== PSI side: u3e past idle, what the held CSP sends at and after start (start_pimos 20c / 200, the goal and read packets, halt_check's answers) ==="
 python3 -I psi/test_csp_after_start.py
 
+echo "=== PSI side: F4 ninth milestone (decision 13), the held CSP's send_to_FEP reads the firmware's two FEP command packets; where its device side stops ==="
+python3 -I psi/test_csp_to_fep.py
+
 echo "=== PSI side: P5b step 5, the held CSP makes its pseudo PE processes (pseudo_multi_psi create/8) up to physical word 5; csp_pe_state's font ==="
 python3 -I psi/test_csp_pmp.py
 

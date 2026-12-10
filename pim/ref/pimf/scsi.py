@@ -291,9 +291,165 @@ def simple_outputs(m):
 def scsi_command_6030(m):
     """scsi_command(SCSI, {Unit, LUN, CDB, Length, Dir, Data, DataPos},
     ^NewData, ^TransferredLength, ^ID, ^Result, ^NewSCSI): classified
-    only (see the header)"""
+    (see the header); the accepted TEST UNIT READY to the FEP runs
+    fep_command (F4 ninth milestone) when the network table is laid"""
     c = command_class(m)
+    if c == ('accepted',) and 0xa1 in m.s.mem and 'scsi_fep_off' not in pimf.INJECTED:
+        return fep_command(m)
     raise Unreached('scsi_command: %s (not modelled)' % ' '.join(str(x) for x in c))
+
+
+# -- F4 ninth milestone (2026-12-09, decision 13 "Held path"): the accepted
+# command handed to the FEP (unit 7), OBSERVED on the held words at boot0's
+# instruction 377 (f4_count, 576 words: 6030-6073 the checks, 61f4-6201 the
+# pool's pop, 6074-608d the record, 608e-609e the three goals (3320, 3d6a,
+# the third with R1b's refill 3380), 60a3-60a9 the vector freed (626e,
+# 6281: 33b7 / 33b8), 60b6 -> 65f5 -> 6662 / 666a -> 468d (the packet
+# builder: the first packet) -> 6671 -> 65fd (the record onto (10 : 5c)),
+# 60b7 -> 6000 -> 60b8 -> 6605 -> 667d / 668f -> 468d (the second packet),
+# 60b9 -> 6017 -> 60aa / 60b5 (the end)).  The layout has no contract:
+# every cell below is what the held words write (OBSERVED, one case: TEST
+# UNIT READY, unit 7, LUN 0, CDB of 5 zero bytes, Length 0, Direction 0,
+# DataPos 0, the 7-vector long and MRB off); any other command raises.
+#   the record (off (10 : 5d), 61f4-6201; W19 := {ATOMx, rec}):
+#     c00 {ATOM, 0} (6074's {ATOMo, R06}), c01 {ATOM, 0}, c02 {INT, 5}
+#     (EM1 5), c03 R13, c04 / c05 / c06 the three goals {HOOK, goal}
+#     (6096 / 609a / 609e), c07 Data, c08 R12, c09 Unit, c0a LUN, c0b {INT, 0}, c0c the
+#     CDB's byte count + 1 (607e after 60fe's count 5: the + 1 NOT
+#     discriminated, one CDB length run), c0d Length, c0e Direction, c0f
+#     DataPos, c10 {INT, 0} (EM1 0), c11 {INT, 0} (6083 'as1_2 and YR':
+#     NOT discriminated), c12 / c13 {INT, 0}, c14 {INT, c} (EM1 c), c15
+#     {INT, 0}, c17.. the CDB string's body words (608c-608d); c16 not
+#     written.  The vector's elements are written back dereferenced (6039-
+#     606b).
+#   the goals (3d6a-3d78, as merger_vector's): each a new variable off R19
+#     and a record off R1b, {GOAL, 2}, a1 {ATOM, 0}, a2 {REFo, var},
+#     {COD, 210}, {INT, ffffffff}, R13, a15 {ATOM, 0}; crr - 1, R16 + 1
+#     each; NOT enqueued (they wait in the record for the reply).  NewData,
+#     TransferredLength and Result are the three variables, ID {INT, rec},
+#     NewSCSI the SCSI operand.
+#   the vector freed (MRB off): its body (7 cells) onto (10 : 7), then its
+#     header onto (10 : 3), each pushed with the list head's tag.
+#   the two packets to the host (PE -1's entry, [a1] - 4: f4_count's
+#     F4_STROP 'fep_pkt_*'): 00 ff 1d 06 c0 00 00 (c0: the IDENTIFY message
+#     of LUN 0, INFERENCE) and 00 ff 1d 02 00 07 00 00 00 00, one byte a
+#     word at the entry's write pointer, the first | 100, the last | 180
+#     (the held CSP's write_packet layout; its read_receive_buffer reads
+#     them back at the entry, the marks not tested there: psi/csp_to_fep.py); (10 : 2c) := ff, (10 : 2e) := 7, (10 :
+#     2f) := the write pointer's cell; R03 := the second packet's start -
+#     8 (the byte loop's lc, 4764 / 66a4 / 66a7).  The bytes are OBSERVED
+#     constants of this one command, not a CDB encoding (NOT modelled).
+#   the record onto (10 : 5c) (65e8-65ed: {ATOMx, rec}, its c00 := the old
+#     head); R0e := {INT, 0}; R04 := pc + 3, the next instruction pc + 2.
+FEP_UNIT = 7
+HOST_FIRST, HOST_LAST = 0x100, 0x180
+FEP_PACKETS = ((0x00, 0xff, 0x1d, 0x06, 0xc0, 0x00, 0x00),
+               (0x00, 0xff, 0x1d, 0x02, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00))
+CMD_LIST, DONE_LIST = 0xa000005d, 0xa000005c
+NCAB = 0xa1
+
+
+def _make_goal(m, var):
+    """a {COD, 210} goal off R1b holding the variable (3d6a-3d78)"""
+    head = m.R(0x1b)
+    a = head[1]
+    link = m.M(a)
+    if link[0] == pimf.ATOM:
+        pimf.refill_records(m)          # 3d74 -> 3380
+    else:
+        m.setR(0x1b, link)
+    m.setM(a, (pimf.GOAL, 2))
+    m.setM(a + 1, (pimf.ATOM, 0))
+    m.setM(a + 2, (REF, var))
+    m.setM(a + 12, (pimf.COD, 0x210))
+    m.setM(a + 13, (INT, M32))
+    m.setM(a + 14, m.R(0x13))
+    m.setM(a + 15, (pimf.ATOM, 0))
+    crr = m.R(0x15)
+    m.setR(0x15, (crr[0], (crr[1] - 1) & M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+    return head
+
+
+def _push(m, head, cell):
+    h = m.M(head)
+    m.setM(cell, h)
+    m.setM(head, (h[0], cell))
+
+
+def _host_packet(m, bs):
+    """one packet into the host's entry (468d-46ce, 4755-4765, 473b-4745)"""
+    entry = (m.M(NCAB)[1] - 4) & M32
+    start, limit, wp = m.M(entry)[1], m.M(entry + 1)[1], m.M(entry + 2)[1]
+    if limit - wp < 0x50 or not start <= wp:
+        raise Unreached('scsi_command: the host entry has no room (469e arm, not run)')
+    m.setM(0xa000002c, (INT, 0xff))
+    m.setM(0xa000002f, (INT, entry + 2))
+    for i, b in enumerate(bs):
+        mark = HOST_FIRST if i == 0 else HOST_LAST if i == len(bs) - 1 else 0
+        m.setM(wp + i, (INT, b | mark))
+    m.setM(0xa000002e, (INT, 7))
+    m.setM(entry + 2, (INT, wp + len(bs)))
+    return wp
+
+
+def fep_command(m):
+    from vector import vector_parts, string_parts
+    v = _sderef(m, m.A(m.y))
+    base, n = vector_parts(m, v)
+    e = [_sderef(m, m.M(base + i)) for i in range(7)]
+    cdb = e[2]
+    _size, clen = string_parts(m, cdb)
+    cdesc = m.M(cdb[1])
+    words = [m.M(cdb[1] + 1 + k) for k in range(cdesc[1] & 0xffffff)]
+    shape = (e[0], e[1], e[3], e[4], e[6], clen, [w[1] for w in words])
+    if v[0] != pimf.VECT or n != 7 or 'scsi_fep_any' not in pimf.INJECTED and \
+            shape != ((INT, FEP_UNIT), (INT, 0), (INT, 0), (INT, 0), (INT, 0), 5, [0, 0]):
+        raise Unreached('scsi_command: accepted %s, only TEST UNIT READY to the FEP run'
+                        % ' '.join(fmt(w) for w in e))
+    for i in range(7):
+        m.setM(base + i, e[i])
+    rec_w = m.M(CMD_LIST)
+    rec = rec_w[1]
+    if rec_w[0] & ~1 == pimf.ATOM:
+        raise Unreached('scsi_command: the command-record pool (10 : 5d) empty')
+    m.setM(CMD_LIST, m.M(rec))
+    fields = {0: (pimf.ATOM, 0), 1: (pimf.ATOM, 0), 2: (INT, 5), 3: m.R(0x13), 7: e[5],
+              8: m.R(0x12), 9: e[0], 0xa: e[1], 0xb: (INT, 0), 0xc: (INT, clen + 1),
+              0xd: e[3], 0xe: e[4], 0xf: e[6], 0x10: (INT, 0), 0x11: (INT, 0),
+              0x12: (INT, 0), 0x13: (INT, 0), 0x14: (INT, 0xc), 0x15: (INT, 0)}
+    for k, w in fields.items():
+        m.setM(rec + k, w)
+    for k, w in enumerate(words):
+        m.setM(rec + 0x17 + k, w)
+    outs = []
+    for k in range(3):
+        var = m.pop1()
+        tag = REF if 'scsi_fep_goal_ref' in pimf.INJECTED else pimf.HOOK
+        m.setM(rec + 4 + k, (tag, _make_goal(m, var)[1]))
+        outs.append((REF, var))
+    w4 = m.M(m.pc + 1)[1]
+    tl, ident, result, newobj = w4 >> 24 & 255, w4 >> 16 & 255, w4 >> 8 & 255, w4 & 255
+    obj = m.A(m.x)
+    m.setA(m.z, outs[0])
+    m.setA(tl, outs[1])
+    m.setA(ident, (INT, rec))
+    m.setA(result, outs[2])
+    m.setA(newobj, obj)
+    if v[0] & 1 == 0:
+        h = m.M(v[1])
+        _push(m, 0xa0000000 + n, h[1])
+        _push(m, 0xa0000003, v[1])
+    else:
+        raise Unreached('scsi_command: the vector MRB on (not freed), not run')
+    _host_packet(m, FEP_PACKETS[0])
+    _push(m, DONE_LIST, rec)
+    m.setM(DONE_LIST, (pimf.ATOMx, rec))
+    wp2 = _host_packet(m, FEP_PACKETS[1])
+    m.setR(3, (INT, wp2 - (len(FEP_PACKETS[1]) - 2)))
+    m.setR(0xe, (INT, 0))
+    m.setR(4, (pimf.COD, m.pc + 3))
+    m.npc = m.pc + 2
 
 
 def _new_scsi(m, reg, last):

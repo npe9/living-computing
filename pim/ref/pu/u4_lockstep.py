@@ -421,7 +421,7 @@ PINNED = {
     # 'sweep', all identical
     # F5 second batch (2026-12-09): the pkt group's words in too (MODE 7;
     # 21454 / 2101 / 46321 with blt and fam alone, F4 fifth)
-    'sweep_on': (21510, 2045, '7fff', 46492),        # F4 eighth: create_shoen's 156c / 171c / 1699 / 16ec in the fam group (was (21508, 2047, '7fff', 46490)); F4 seventh: 4c08, 4ce4-4ce5, 320c-3210, 0ab8 in the fam group (was (21501, 2054, '7fff', 46470)); 46471 before F4 fifth (248b)
+    'sweep_on': (21514, 2041, '7fff', 46501),        # F4 ninth: the packet builder's 46be / 46ca (fam shift) and 46c6 / 66ab (fam CND1) run (was (21510, 2045, '7fff', 46492)); F4 eighth: create_shoen's 156c / 171c / 1699 / 16ec in the fam group (was (21508, 2047, '7fff', 46490)); F4 seventh: 4c08, 4ce4-4ce5, 320c-3210, 0ab8 in the fam group (was (21501, 2054, '7fff', 46470)); 46471 before F4 fifth (248b)
     # F5 second batch: u3e_packet.PROBES (F3 (C), the packet group: each a copy
     # of u3e's state at 1157, OURS order, with PACKET_* admitted, MODE 4), in
     # name order event_arm, event_arm_c9, poll, poll_empty, receive,
@@ -433,9 +433,9 @@ PINNED = {
     # applied): u3e's boot that starts it (23910 words), the 257 matched
     # instructions (2033 words, f4_count.F4_PINNED), the held words alone on
     # the stop (136 words)
-    'f4_count': (27030, 0, None, 3002),     # F4 eighth: + the pool's cells, pecx / pecy, 3f1 as pokes (was 2950); F4 seventh: 377 matched, played up to instruction 369's 3439 (CUTS_PINNED; was (26098, 1, '4c08', 2287), decision 11's 266)
+    'f4_count': (27030, 0, None, 3012),     # F4 ninth: + the network table's 10 cells as pokes (was 3002); F4 eighth: + the pool's cells, pecx / pecy, 3f1 as pokes (was 2950); F4 seventh: 377 matched, played up to instruction 369's 3439 (CUTS_PINNED; was (26098, 1, '4c08', 2287), decision 11's 266)
     # ipl:boot/0: the boot (23910) and 27 instructions (264 words, 0da3's ADF 3)
-    'f4_boot': (24597, 0, None, 763),       # F4 eighth: create_shoen's held words alone at 27 (423), pecx / pecy, the pool, 3f1 (was (24174, 0, None, 707)); decision 11: code 210's two cells laid (was 705)
+    'f4_boot': (24597, 0, None, 773),       # F4 ninth: + the network table's 10 cells (was 763); F4 eighth: create_shoen's held words alone at 27 (423), pecx / pecy, the pool, 3f1 (was (24174, 0, None, 707)); decision 11: code 210's two cells laid (was 705)
     # f4_segments.SEG_PINNED's 13 segments (F4 fourth milestone, merged
     # 74c8c8c2; MODEL-STARTED: projected copies, every cell a poke), in start
     # order 0, 60, 100, 300, 942, 1282, 2000, 2980, 21088, 30000, 61000,
@@ -996,9 +996,13 @@ def finish(r):
 #                TDAR only for JMPF 0 EM1 2d
 #   deref_imm    pu.DEREF_IMM_WORDS (F4 seventh: 34a1's imm row, read_variable on a
 #                VECTo element); PimKl1Pu.bsv stops there ('imm row: read, not run')
+#   zero_nop     pu.ZERO_NOP_WORDS (F4 ninth: 65fe, the zero word scsi_command's
+#                FEP hand-off returns to, run as a no-operation); PimKl1Pu.bsv
+#                stops on every zero word (sb(3)).  Not reached by a played run
+#                yet (f4_count is cut at 3439 before boot0's 377).
 # Reached since the seventh milestone by f4_count (instruction 369, read_atom)
 # and f4_seg.00 / .01 / .03 (segments 0, 74, 185: the carried run).
-BSV_UNMIRRORED = ('deref_setup', 'deref_imm')
+BSV_UNMIRRORED = ('deref_setup', 'deref_imm', 'zero_nop')
 # the runs cut, OBSERVED 2026-12-09: label -> (upc, use)
 # F4 eighth: the copies renumbered by one (f4_seg.00 is now the pool init)
 CUTS_PINNED = {'f4_count': ('3439', 'deref_setup'), 'f4_seg.01': ('3439', 'deref_setup'),
@@ -1054,6 +1058,8 @@ def install():
         if getattr(r, 'cut', None):
             return oeval(self, upc)     # BSV_UNMIRRORED: the rest of the run not played
         self._bsv_cut = None
+        if 'zero_nop' in BSV_UNMIRRORED and upc in PU.ZERO_NOP_WORDS:
+            self._bsv_cut = 'zero_nop'
         if getattr(r, 'pending', None) is not None:
             uncommitted(self, r)
         undo = (len(r.words), len(r.expect), r.pokes, r.init, dict(r.kinds))

@@ -8,9 +8,9 @@ rank	class	who	kind	segments	first_start	arms	reason
 7	GAP	pimf	set_vector_element	36	5243	VECT3x,-,INTo,- x11; VECT2x,-,INTo,- x5; VECTx,-,INTo,- x4; VECT4x,-,INTo,- x3; VECT5x,-,INTo,- x3; VECT6x,-,INTo,- x2; VECT1x,-,INTo,- x2; REFx,VECTx,INTo,- x2; REFo,REFo,INTo,- x1; REFx,VECT2x,INTo,- x1; REFx,VECT4x,INTo,- x1; REFx,VECT3x,INTo,- x1	set_vector_element on TAG:V
 8	GAP	pimf	raise	35	193120484	INTo,-,ATOMo,- x35	raise: accepted (not modelled)
 9	GAP	pimf	set_marked_value	28	200651937	REFo,REFo,REFx,REFx x9; REFx,STRGx,REFx,REFx x5; REFo,REFo,REFo,REFo x4; INTo,-,REFo,REFo x2; ATOMo,-,REFo,REFo x1; ATOMo,-,REFx,REFx x1; REFx,VDESC,REFx,REFx x1; REFx,REFx,REFx,REFx x1; ATOMo,-,REFx,STRGx x1; VECT2x,-,REFo,REFo x1; REFo,VECT2x,REFo,REFo x1; REFx,INTx,REFx,REFx x1	set_marked_value of TAG:V
-10	GAP	pimf	write_marked_value	25	234399	REFx,MOD,VECTx,- x5; REFx,STRGx,VECT2x,- x5; COD,-,REFx,VDESC x2; COD,-,REFo,REFo x2; REFx,REFx,VECT5x,- x2; REFx,REFx,VECT4o,- x1; REFx,LISTx,LISTo,- x1; REFx,MOD,VECT1x,- x1; REFx,STRGx,ATOMo,- x1; REFx,REFx,LISTx,- x1; REFx,STRGx,VECT3x,- x1; REFx,REFx,VECT2x,- x1; REFx,REFx,LISTo,- x1; REFx,STRGx,REFx,ATOMx x1	write_marked_value of TAG:V
-11	GAP	pimf	get_value	24	1028	REFo,REFo,REFo,REFo x15; REFo,REFo,REFx,REFx x5; REFo,REFo,REFo,MHOOK x2; REFo,REFo,REFo,REFx x1; REFx,REFx,REFx,VDESC x1	unify TAG:V (var) with TAG:V (hook): not run
-12	GAP	pimf	get_value	23	3334	REFo,REFo,REFo,REFo x16; REFx,REFx,REFo,REFo x4; REFo,REFo,REFx,REFx x2; REFx,REFx,REFx,REFx x1	unify TAG:V (var) with TAG:V (var): not run
+10	GAP	pimf	get_value	27	0	REFo,REFo,REFo,REFo x20; REFx,REFx,REFo,REFo x4; REFo,REFo,REFx,REFx x2; REFx,REFx,REFx,REFx x1	unify TAG:V (var) with TAG:V (var): not run
+11	GAP	pimf	write_marked_value	25	234399	REFx,MOD,VECTx,- x5; REFx,STRGx,VECT2x,- x5; COD,-,REFx,VDESC x2; COD,-,REFo,REFo x2; REFx,REFx,VECT5x,- x2; REFx,REFx,VECT4o,- x1; REFx,LISTx,LISTo,- x1; REFx,MOD,VECT1x,- x1; REFx,STRGx,ATOMo,- x1; REFx,REFx,LISTx,- x1; REFx,STRGx,VECT3x,- x1; REFx,REFx,VECT2x,- x1; REFx,REFx,LISTo,- x1; REFx,STRGx,REFx,ATOMx x1	write_marked_value of TAG:V
+12	GAP	pimf	get_value	24	1028	REFo,REFo,REFo,REFo x15; REFo,REFo,REFx,REFx x5; REFo,REFo,REFo,MHOOK x2; REFo,REFo,REFo,REFx x1; REFx,REFx,REFx,VDESC x1	unify TAG:V (var) with TAG:V (hook): not run
 13	GAP	pimf	wait_vector	23	200745312	REFo,VECTx,REFo,VECTx x12; REFx,VECTx,REFx,VECTx x9; REFo,VECTx,REFo,REFo x1; REFo,VECTx,REFo,STRGx x1	wait_vector through TAG:V, not run
 14	GAP	pimf	wait	20	513241	REFx,MOD,REFx,MOD x11; REFx,LISTx,STRGx,- x5; REFx,MOD,REFo,REFo x3; REFx,VECTx,ATOMo,- x1	wait: chain [(7, N)] to TAG:V
 15	GAP	ref/pu	set_vector_element	20	193116488	REFo,VECT4o,INTo,- x11; REFo,VECT1o,INTo,- x6; REFo,VECT2o,INTo,- x2; REFo,VECT6o,INTo,- x1	501b: JMPF 8 conditional goto with no usable condition
@@ -29,21 +29,21 @@ rank	class	who	kind	segments	first_start	arms	reason
 28	GAP	ref/pu	suspend	13	200717565	INTo,-,-,- x5; VECT3x,-,-,- x4; REFo,LISTo,-,- x1; REFx,ATOMx,-,- x1; LISTo,-,-,- x1; REFo,REFo,-,- x1	1c3e: JMPF 1 EM bit 2: multiway, low-bit source UNKNOWN
 29	GAP	pimf	put_structured_constant	12	193104313	INTo,-,-,- x4; REFx,REFx,-,- x3; REFo,STRGx,-,- x1; VECT4x,-,-,- x1; REFx,ATOMx,-,- x1; MOD,-,-,- x1; REFo,INTo,-,- x1	put_structured_constant of TAG:V: the MRB-off arm not run
 30	GAP	ref/pu	switch_on_non_integer	11	193124116	LISTo,-,LISTo,- x9; VECT5o,-,LISTx,- x2	2442: CNDF 7 EM1 1e: flag MRP, value not given
-31	GAP	pimf	scsi_command	10	0	INTo,-,VECTo,- x7; INTo,-,VECTx,- x3	scsi_command: accepted (not modelled)
-32	GAP	pimf	new_vector	9	2918	REFo,REFo,REFo,REFo x7; REFo,INTo,INTo,- x2	new_vector of TAG:V
-33	GAP	ref/pu	new_atom	9	60764	INTo,-,LISTx,- x8; ATOMo,-,ATOMo,- x1	4e8a: CNDF 1 (condition not known)
-34	GAP	pimf	put_marked_variable	9	193106692	INTo,-,STRGo,- x2; REFo,REFo,LISTo,- x2; REFx,REFx,LISTo,- x1; INTo,-,STRGx,- x1; ATOMo,-,INTo,- x1; VECT3x,-,REFo,VECT2o x1; VECT2o,-,ATOMo,- x1	put_marked_variable: no routine
-35	GAP	pimf	wait_value	9	193116381	REFo,STRGx,STRGx,- x4; ATOMo,-,ATOMo,- x2; VECT3x,-,VECT3x,- x1; REFo,REFo,STRGx,- x1; REFo,STRGo,STRGx,- x1	wait_value: TAG:V vs TAG:V not run
-36	GAP	pimf	set_vector_element	9	193118352	REFo,VECTo,INTo,- x5; VECT1o,-,INTo,- x2; REFo,VECT1o,INTo,- x1; VECT6o,-,INTo,- x1	set_vector_element: deref reaches TAG:V, not run
-37	GAP	pimf	b_add	8	516267	REFo,REFo,INTo,- x7; INTo,-,REFo,REFo x1	b_add: operand TAG:V
-38	GAP	pimf	get_nil	8	193108010	REFo,REFo,VECT2x,- x2; REFo,REFo,INTo,- x2; REFx,REFx,VECT2x,- x1; REFo,REFx,INTo,- x1; REFo,REFo,ATOMo,- x1; REFo,REFo,VECT4o,- x1	get_nil: TAG:V (merger) through ['TAG:V', 'TAG:V'], not run
-39	GAP	pimf	switch_on_non_atom	8	200838234	REFx,VECT3x,REFo,REFo x4; REFx,STRGx,ATOMo,- x3; REFx,VECT2x,REFx,VECT2x x1	switch_on_non_atom: a REFx to TAG:V, not run
-40	GAP	pimf	set_marked_value	8	201066767	REFx,REFx,REFo,MHOOK x7; INTo,-,REFx,REFx x1	set_marked_value: deref reaches TAG:V, not run
-41	GAP	ref/pu	otherwise	7	65880	REFx,REFx,-,- x2; LISTo,-,-,- x1; REFo,REFo,-,- x1; INTo,-,-,- x1; REFx,STRGx,-,- x1; STRGx,-,-,- x1	1c3e: JMPF 1 EM bit 2: multiway, low-bit source UNKNOWN
-42	GAP	pimf	create_shoen	7	193102595	INTo,-,INTo,- x6; VECT2x,-,VECT2x,- x1	create_shoen: no routine
-43	GAP	pimf	new_vector	7	193104427	INTo,-,REFo,REFo x3; INTo,-,STRGx,- x2; INTo,-,VECTo,- x1; INTo,-,REFx,INTx x1	new_vector size 80: the arm not run
-44	GAP	pimf	wait_atom[04]	7	200711612	REFo,REFo,STRGx,- x2; REFo,MHOOK,REFo,MHOOK x2; VECT2x,-,VECT2x,- x1; REFo,REFo,REFx,STRGx x1; LISTo,-,REFo,MHOOK x1	wait_atom: fail arm not run (TAG:V)
-45	GAP	pimf	wait_vector_N[02]	7	200731060	REFo,ATOMo,REFo,ATOMo x5; REFo,ATOMx,REFo,ATOMx x2	wait_vector_N through TAG:V to TAG:V, not run
+31	GAP	pimf	new_vector	9	2918	REFo,REFo,REFo,REFo x7; REFo,INTo,INTo,- x2	new_vector of TAG:V
+32	GAP	ref/pu	new_atom	9	60764	INTo,-,LISTx,- x8; ATOMo,-,ATOMo,- x1	4e8a: CNDF 1 (condition not known)
+33	GAP	pimf	put_marked_variable	9	193106692	INTo,-,STRGo,- x2; REFo,REFo,LISTo,- x2; REFx,REFx,LISTo,- x1; INTo,-,STRGx,- x1; ATOMo,-,INTo,- x1; VECT3x,-,REFo,VECT2o x1; VECT2o,-,ATOMo,- x1	put_marked_variable: no routine
+34	GAP	pimf	wait_value	9	193116381	REFo,STRGx,STRGx,- x4; ATOMo,-,ATOMo,- x2; VECT3x,-,VECT3x,- x1; REFo,REFo,STRGx,- x1; REFo,STRGo,STRGx,- x1	wait_value: TAG:V vs TAG:V not run
+35	GAP	pimf	set_vector_element	9	193118352	REFo,VECTo,INTo,- x5; VECT1o,-,INTo,- x2; REFo,VECT1o,INTo,- x1; VECT6o,-,INTo,- x1	set_vector_element: deref reaches TAG:V, not run
+36	GAP	pimf	b_add	8	516267	REFo,REFo,INTo,- x7; INTo,-,REFo,REFo x1	b_add: operand TAG:V
+37	GAP	pimf	get_nil	8	193108010	REFo,REFo,VECT2x,- x2; REFo,REFo,INTo,- x2; REFx,REFx,VECT2x,- x1; REFo,REFx,INTo,- x1; REFo,REFo,ATOMo,- x1; REFo,REFo,VECT4o,- x1	get_nil: TAG:V (merger) through ['TAG:V', 'TAG:V'], not run
+38	GAP	pimf	switch_on_non_atom	8	200838234	REFx,VECT3x,REFo,REFo x4; REFx,STRGx,ATOMo,- x3; REFx,VECT2x,REFx,VECT2x x1	switch_on_non_atom: a REFx to TAG:V, not run
+39	GAP	pimf	set_marked_value	8	201066767	REFx,REFx,REFo,MHOOK x7; INTo,-,REFx,REFx x1	set_marked_value: deref reaches TAG:V, not run
+40	GAP	ref/pu	otherwise	7	65880	REFx,REFx,-,- x2; LISTo,-,-,- x1; REFo,REFo,-,- x1; INTo,-,-,- x1; REFx,STRGx,-,- x1; STRGx,-,-,- x1	1c3e: JMPF 1 EM bit 2: multiway, low-bit source UNKNOWN
+41	GAP	pimf	create_shoen	7	193102595	INTo,-,INTo,- x6; VECT2x,-,VECT2x,- x1	create_shoen: no routine
+42	GAP	pimf	new_vector	7	193104427	INTo,-,REFo,REFo x3; INTo,-,STRGx,- x2; INTo,-,VECTo,- x1; INTo,-,REFx,INTx x1	new_vector size 80: the arm not run
+43	GAP	pimf	wait_atom[04]	7	200711612	REFo,REFo,STRGx,- x2; REFo,MHOOK,REFo,MHOOK x2; VECT2x,-,VECT2x,- x1; REFo,REFo,REFx,STRGx x1; LISTo,-,REFo,MHOOK x1	wait_atom: fail arm not run (TAG:V)
+44	GAP	pimf	wait_vector_N[02]	7	200731060	REFo,ATOMo,REFo,ATOMo x5; REFo,ATOMx,REFo,ATOMx x2	wait_vector_N through TAG:V to TAG:V, not run
+45	GAP	pimf	scsi_command	6	376	INTo,-,VECTx,- x3; INTo,-,VECTo,- x3	scsi_command: accepted TAG:V TAG:V TAG:V TAG:V TAG:V TAG:V TAG:V, only TEST UNIT READY to the FEP run
 46	GAP	pimf	wait_nil	6	617	REFo,REFo,INTo,- x5; REFo,REFo,REFo,REFo x1	wait_nil: fail arm not run (TAG:V)
 47	GAP	pimf	switch_on_non_integer	6	967	REFx,VECTx,REFx,VECTx x4; REFx,VECT4x,REFx,VECT4x x1; REFx,VECT5x,REFx,VECT5x x1	switch_on_non_integer: chain [(7, N)] to TAG:V
 48	GAP	pimf	switch_on_constant	6	2678	REFo,ATOMx,REFo,ATOMx x3; REFo,ATOMx,REFx,REFx x2; REFx,ATOMx,REFx,ATOMx x1	switch_on_constant through TAG:V to TAG:V, not run
