@@ -153,14 +153,21 @@ class Session(unittest.TestCase):
         # (get_obj.grape:62-65), the confirm menu's next state
         # クラスタリング, the clustering menu's 類以度クラスタリング and the
         # range menu's いいえ (cliant.grape:219-266): the participant
-        # reports fuzzy_clustering(20) and the coordinator's syncronizer
-        # stops at get_atom_string/3 on it (syncer.grape:103-107: the
-        # first clause has no cut; send/4's cut_and_fail backtracks into
-        # the second; a kl0.py refusal, open decision 4 of the readme)
+        # reports fuzzy_clustering(20) to the coordinator's syncronizer,
+        # which stopped at get_atom_string/3 on it until owner decision 4
+        # (2026-12-10, "do recommended": kl0.py's get_atom_string/3 fails
+        # on a structure, INFERENCE from syncer.grape:103-107, whose first
+        # clause has no cut and whose send/4 cut_and_fail backtracks into
+        # the second).  Now the loop goes on and the data manager is asked
+        # for the average tree: datamng.grape:508 make_average_tree/1
+        # sends create_average_tree/3 to #average_tree, a class no held
+        # GRAPE member defines (only senders: datamng.grape:181 (comment),
+        # :508; tool.graph's average_tree_message/2), so it resolves to
+        # SIMPOS and stops there.  Screens unchanged (the dots below)
         stop, rep = session('self')
-        self.assertEqual(stop, 'built-in: symbolizer get_atom_string/3 on {fuzzy_clustering,20}')
-        self.assertEqual(rep['where'][:3], ['user##syncronizer @151', 'user##syncronizer @109',
-                                            'user##syncronizer:goal/1 @4'])
+        self.assertEqual(stop, 'simpos: send simpos##average_tree:create_average_tree/3 (class class not loaded)')
+        self.assertEqual(rep['where'][:3], ['user##data_mnger @90c', 'user##data_mnger @934',
+                                            'user##data_mnger @be'])
         self.assertEqual(rep['ports'], ['psi::ctlsender', 'psi::ctlrcver', 'psi::sender',
                                         'psi::rcver'])
         self.assertEqual(rep['stages'], ['menu', 'grape', 'me', 'new', 'problem', 'multi', 'own',

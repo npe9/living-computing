@@ -456,10 +456,25 @@ class ClassRef:
 
 
 class Instance:
-    __slots__ = ('cid', 'slots')
+    """An object.  `serial` is its creation order (OURS), the key two
+    objects are compared by (Machine._collate, owner decision 2026-12-10).
+    An instance unpickled from a checkpoint made before the serial existed
+    gets one when first compared (Instance.order)."""
+    __slots__ = ('cid', 'slots', 'serial')
+    _next = [0]
 
     def __init__(self, cid, slots):
         self.cid, self.slots = cid, slots
+        self.serial = Instance._next[0]
+        Instance._next[0] += 1
+
+    def order(self):
+        try:
+            return self.serial
+        except AttributeError:
+            self.serial = Instance._next[0]
+            Instance._next[0] += 1
+            return self.serial
 
     def __repr__(self):
         return '<%s>' % self.cid
@@ -1133,6 +1148,13 @@ class Machine:
                 raise Refusal('simpos', 'send %s:%s/%d (no primary in the held classes; stand-in ancestors %s)'
                               % (cid, name, arity, ' '.join(partial)))
             if m is None:
+                # every primary espc refused at compile (with_refused):
+                # say so, rather than 'no method'
+                for c in co.order:
+                    for k, con, det in getattr(self.lib.templates.get(c), 'refusals', None) or ():
+                        if k == (name, arity, 0x25 if section == 'class' else 0x35):
+                            raise Refusal('compile', '%s %s:%s/%d: the primary of %s was refused at compile '
+                                          '(%s: %s)' % (section, cid, name, arity, c, con, det))
                 # not in the class's own table: a method of class `class`
                 # (not held, other than new/2), or one a mixin leaves to
                 # the class it is mixed into
@@ -1189,8 +1211,8 @@ class Machine:
         """TM-388 §3.4: b1..bn, (p1;...;pk;fail), a.. as synthetic code."""
         before = m.before if m else []
         after = m.after if m else []
-        primaries = [('class', None)] if prim == ('new',) else list(m.primaries)
-        if not before and not after and len(primaries) == 1 and primaries[0][0] != 'class':
+        primaries = [('class', None)] if prim == ('new',) else self.with_refused(co, m)
+        if not before and not after and len(primaries) == 1 and primaries[0][0] not in ('class', 'refused'):
             cid, p = primaries[0]
             self.enter_pred(p)
             self.pc = (self.code(cid), p.offset)
@@ -1207,7 +1229,8 @@ class Machine:
             if len(primaries) > 1:
                 ops.append(('try', None) if k == 0 else (('retry', None) if k + 1 < len(primaries) else ('trust',)))
             ops.append(('restore', n))
-            ops.append(('new', co.id) if cid == 'class' else ('call', cid, p.offset))
+            ops.append(('new', co.id) if cid == 'class' else ('refuse', p) if cid == 'refused'
+                       else ('call', cid, p.offset))
             jumps.append(len(ops))
             ops.append(('jump', None))
         for k in range(len(primaries) - 1):
@@ -1219,9 +1242,40 @@ class Machine:
         ops.append(('return',))
         self.pc = (Syn('%s:%s/%d' % (co.id, m.selector[0] if m else 'new', n), ops), 0)
 
+    def with_refused(self, co, m):
+        """M's primaries, with a ('refused', detail) entry in the place of
+        each class (in co.order) whose primary for the selector espc
+        refused at compile (gog_esp readme item 7, owner decision
+        2026-12-10 "do recommended"; OURS).  Before, the combined method
+        ran without it, so a call that reached it failed silently (GOG's
+        board execute/1 with xor_string_elements refused).  Reaching the
+        entry, first or on backtracking, refuses loud ('compile'); a
+        primary before it that answers still answers.  Held classes have
+        no compile refusals.  A refused before- or after-demon is still
+        left out silently (none met)."""
+        kind = 0x25 if m.section == 'class' else 0x35
+        own = {c for c, _p in m.primaries}
+        refused = {}
+        for c in co.order:
+            for k, con, det in getattr(self.lib.templates.get(c), 'refusals', None) or ():
+                if k[:2] == m.selector and k[2] == kind and c not in own:
+                    refused[c] = '%s %s:%s/%d: the primary of %s was refused at compile (%s: %s)' % (
+                        m.section, co.id, m.selector[0], m.selector[1], c, con, det)
+        if not refused:
+            return list(m.primaries)
+        out = []
+        for c in co.order:
+            if c in refused:
+                out.append(('refused', refused[c]))
+            out += [(cid, p) for cid, p in m.primaries if cid == c]
+        out += [(cid, p) for cid, p in m.primaries if cid not in co.order]
+        return out
+
     def syn(self, code, off):
         op = code.ops[off]
         k = op[0]
+        if k == 'refuse':
+            raise Refusal('compile', op[1])
         if k == 'save':
             self.env = Frame(op[1], self.env, self.cont, len(self.stack))
             for i in range(op[1]):
@@ -1431,11 +1485,16 @@ class Machine:
         first clause asks the string of a state's name and whose second
         gives black: the TSL graph's states are the automaton's node
         numbers, tsl_interf.esp state/2 and graph_data/4, so the held
-        graph is drawn only if the first clause fails on a number).  Any
-        other non-atom is still refused (kl1graph's pinned stop,
-        test_kl1graph)."""
+        graph is drawn only if the first clause fails on a number).  A
+        STRUCTURE given fails too (owner decision 2026-12-10, "do
+        recommended"; INFERENCE from HELD-SOURCE GRAPE syncer.grape:103-107
+        rewrite_state_menu/2, whose second clause asks the string of
+        fuzzy_clustering(R) and whose loop goes on only if that fails;
+        fuzclust's `--route self`, and kl1graph's queue_window draw/4 on
+        first(pred), which was pinned as this refusal).  Any other
+        non-atom (an object, a list cell, a float) is still refused."""
         a = deref(self.x[0])
-        if isinstance(a, Str) or (isinstance(a, int) and not isinstance(a, bool)):
+        if isinstance(a, (Str, Vec)) or (isinstance(a, int) and not isinstance(a, bool)):
             return self.fail()
         if not isinstance(a, Atom):
             raise Refusal('unbound argument' if isinstance(a, Var) else 'built-in',
@@ -3378,9 +3437,19 @@ class Machine:
         they are integers ... atom names are not compared": the atom
         numbers are not modelled here, so two atoms are ordered by name
         (OURS: an order of atoms in an answer is this one, not SIMPOS's).
-        Integers and floats as _ordered; an instance, a class or an
-        unbound variable with anything refuses."""
+        Integers and floats as _ordered; a class or an unbound variable
+        with anything refuses.
+        Two objects (owner decision 2026-12-10, "do recommended"; GOG's
+        `--route score`, SHIKATSU.ESP:1004-1008 sort_fcd2/5's tie break
+        `Ste>=Ste0` on two `ten` objects): by creation order, as an
+        address order would give.  INFERENCE: the printed order (TM-388
+        p.67-68) lists no objects and the held firmware's non-integer path
+        is not executed; the tie break only needs some fixed order.  An
+        object with any other term still refuses."""
         x, y = deref(x), deref(y)
+        if isinstance(x, Instance) and isinstance(y, Instance):
+            a, b = x.order(), y.order()
+            return (a > b) - (a < b)
 
         def rank(t):
             for cls, r in Machine._RANK:

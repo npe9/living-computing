@@ -1,0 +1,41 @@
+{
+ "about": "Owner decisions 2026-12-10 (\"do recommended\") in psi/kl0.py: two objects compare by creation order (psi/readme/gog_esp.md decision 9), symbolizer get_atom_string/3 fails on a structure (psi/readme/fuzclust.md decision 4), a primary refused at compile refuses loud (gog_esp readme item 7). Expected sets OBSERVED (ref/psi3/README.md, the readmes). Re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_espc.py::Language",
+  "psi/test_gog_esp.py",
+  "psi/test_fuzclust.py",
+  "psi/test_kl1graph.py"
+ ],
+ "injections": [
+  {
+   "name": "objects_unordered",
+   "file": "psi/kl0.py",
+   "old": "        if isinstance(x, Instance) and isinstance(y, Instance):\n            a, b = x.order(), y.order()",
+   "new": "        if False and isinstance(x, Instance) and isinstance(y, Instance):\n            a, b = x.order(), y.order()"
+  },
+  {
+   "name": "objects_reverse_order",
+   "file": "psi/kl0.py",
+   "old": "            a, b = x.order(), y.order()\n            return (a > b) - (a < b)",
+   "new": "            a, b = y.order(), x.order()\n            return (a > b) - (a < b)"
+  },
+  {
+   "name": "atom_string_structure_refused",
+   "file": "psi/kl0.py",
+   "old": "        if isinstance(a, (Str, Vec)) or (isinstance(a, int) and not isinstance(a, bool)):",
+   "new": "        if isinstance(a, Str) or (isinstance(a, int) and not isinstance(a, bool)):"
+  },
+  {
+   "name": "refused_primary_silent",
+   "file": "psi/kl0.py",
+   "old": "        if not refused:\n            return list(m.primaries)",
+   "new": "        if True:\n            return list(m.primaries)"
+  },
+  {
+   "name": "all_refused_as_no_method",
+   "file": "psi/kl0.py",
+   "old": "                        if k == (name, arity, 0x25 if section == 'class' else 0x35):",
+   "new": "                        if False:"
+  }
+ ]
+}

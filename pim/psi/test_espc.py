@@ -447,6 +447,46 @@ end.''')
             ok('ge', K.Var(), K.Var())
         self.assertTrue(ok('ne', K.Atom('buffer'), K.Atom('abort')))
         self.assertFalse(ok('ne', K.Atom('abort'), K.Atom('abort')))
+        # two objects (owner decision 2026-12-10, "do recommended"; GOG's
+        # score route, SHIKATSU.ESP:1008): by creation order (INFERENCE:
+        # the tie break only needs some fixed order; kl0 _collate).  An
+        # object with anything else is still refused
+        o1, o2 = K.Instance('user##t', []), K.Instance('user##t', [])
+        self.assertTrue(ok('lt', o1, o2))
+        self.assertFalse(ok('lt', o2, o1))
+        self.assertTrue(ok('ge', o2, o1))
+        self.assertTrue(ok('ge', o1, o1))
+        self.assertFalse(ok('lt', o1, o1))
+        with self.assertRaises(K.Refusal):
+            ok('ge', o1, 3)
+
+    def test_refused_primary_loud(self):
+        # gog_esp readme item 7 (owner decision 2026-12-10, "do
+        # recommended"): a primary espc refused at compile is in its place
+        # in the combined method as a loud refusal ('compile'), where
+        # before the method ran without it and a call reaching it failed
+        # silently.  p's own primary answers first (TM-388 p.43, the
+        # primaries ORed in the class order); backtracking reaches q's.
+        # A selector whose every primary was refused says so too
+        ts, failed = espc.compile_text('''class q has
+:m(C, X) :- divide(6, 2, X);
+:k(C, X) :- divide(6, 2, X);
+end.
+class p has
+nature q;
+:m(C, p);
+end.''', 'user')
+        self.assertEqual(failed, {})
+        m = K.Machine(espc.library(ts))
+        sols = m.solve_send(K.ClassRef('user##p'), 'm', [K.Var(), K.ClassRef('user##p')])
+        self.assertTrue(next(sols))
+        with self.assertRaises(K.Refusal) as e:
+            next(sols)
+        self.assertEqual(e.exception.cause, 'compile')
+        self.assertIn('the primary of user##q was refused at compile (built-in divide/3', e.exception.detail)
+        with self.assertRaises(K.Refusal) as e:
+            list(m.solve_send(K.ClassRef('user##p'), 'k', [K.Var(), K.ClassRef('user##p')]))
+        self.assertEqual(e.exception.cause, 'compile')
 
     def test_frozen(self):
         # MENDELS's census-30 gaps (2026-12-01): frozen(X, _) is blt 04,
