@@ -335,4 +335,13 @@ function Bool wAlfOvf(Rdg m, Bit#(16) u);
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
 
+// pu.ALF_LESS_ZERO_WORDS
+function Bool wAlfLessZero(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ ALF_LESS_ZERO_WORDS base
+  Bool blt = False;  // @ ALF_LESS_ZERO_WORDS blt
+  Bool fam = case (u) 'h1020: True; default: False; endcase;  // @ ALF_LESS_ZERO_WORDS fam
+  Bool pkt = False;  // @ ALF_LESS_ZERO_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
 endpackage

@@ -707,6 +707,10 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (!isValid(alfOvf)) s = s | sb(42);
         c = cvOf(fromMaybe(False, alfOvf));
       end
+      else if (em1 == 8 && wAlfLessZero(rdg, upc) && la == alf) begin  // pu.ALF_LESS_ZERO_WORDS (F4 13th)
+        if (!isValid(alfOvf)) s = s | sb(42);                  // alf_less_zero: sign XOR overflow
+        c = cvOf((la.v.v[31] == 1) != fromMaybe(False, alfOvf));
+      end
       else c = CPoison;                                      // not ALF_LATCHED
     end
     else if ((cnd == 7 && free && em1 == 'h0d) || (cnd == 6 && free)) begin   // lc_zero / lc_one
