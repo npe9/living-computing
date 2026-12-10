@@ -26,6 +26,9 @@ WHAT IS HELD AND WHAT IS STOOD IN
   refuses a non-integer where the KL1 form dereferences.
 - CARRIED, WORD-SCOPED (second milestone): the multiply and divide
   routines' words take their image-2 twins' readings (KL0_WORDS).
+  Fourth milestone: CCF 1a (rassy 'unify_write mar1 mdr2') read as a
+  write at 0012 / 0014 only (UNIFY_WRITE_WORDS), and their CNDF 1 as
+  carry; the S-stage dereference stand-in (sderef) and get_nil's form.
 - OURS: the S stage (FORMS0 below), the instruction register (the KL0
   cell's tag and value, cell tag 0x20 pmi / 0x21 blt), and the
   projection of psi/kl0.py's terms to (tag, value) words (kl0_check.py).
@@ -249,6 +252,58 @@ def edr_words(img):
     f = mekbn.field
     return [a for a, x in enumerate(img) if f(x, 'EM1') in EDR_EM1 and
             (f(x, 'DSTF') in EDR_DSTF_SC1F or f(x, 'SC1F') in EDR_DSTF_SC1F)]
+# Fourth milestone (2026-12-10): get_integer on an unbound variable, the
+# bind.  GINT 0026 case_branches on TGT 5280 column 6 (7 - TDPF 1): tag 5
+# -> 0012, tag 4 -> 0014 (third milestone, MEASURED).  The KL0 tag names
+# are pimmcsp##kl0_tag's (docs/simpos/layers/KL0.md 2; the pairing by
+# symbol order is INFERENCE): 4 gundf, 5 lundf, 6 ref, 7 hook, 0a flt
+# (0a is also the float pool cell's tag and NtoSFL's stamp, MEASURED, a
+# seventh anchor).  So column 6 sends both unbound tags to a bind, a ref
+# to the trap 6c07 (a ref must not survive the S stage's dereference),
+# and a hook to a COL test.
+GUNDF, LUNDF, KL0_REF = 4, 5, 6
+# The words (held, syspsi; field values ref/pu's generic decode):
+#   0026  XR := R13 (SC1F 13, SD1F 1), YR := R12 (SC2F 12, SD2F 1), the
+#         compare MDR1 - MDR2, case_branch 0010 | TDAR
+#   0012  (lundf) CCF 1a, MAR1 := R1f (SC1F 1f, SD1F 6), ALU MAR1 - YR
+#         (AS1F 6, AS2F 1, ALF 1), CNDF 1, goto 002d
+#   0014  (gundf) the same with ALU MAR1 - XR (AS1F 3, AS2F 2)
+#   002d  end if COND
+#   002e  CCF 16 (write_stack ++ mar1 mdr1), R1f := MAR1 + 1 (DSTF 1f,
+#         AS1F 2 AS2F 2, EM2 1), end
+# rassy names CCF 1a 'unify_write mar1 mdr2' (pu.CCF_NAMES, HELD-SOURCE).
+# READING (INFERENCE, word-scoped to 0012 / 0014, UNIFY_WRITE_WORDS): a
+# write of MDR2 at the OLD MAR1, as CCF 12 'write mar1 mdr2' (KL1's bind,
+# get_bound_value 3880 and get_atom 3801, is CCF 12 after the same ODPF 4
+# set-up: setup.S_CHAIN_ODPF4).  The same word loads MAR1 := R1f, so the
+# write must use the MAR1 the word found.  What 'unify' adds to a write is
+# NOT decided here: GINT's case_branch has already found the cell unbound,
+# so "write" and "write only if the cell is still unbound" give the same
+# result on this path; any side effect not on the PU's registers or memory
+# (rassy's TRB: undo 05, reset_TRB 06, read_TRB_top 07) is not modelled.
+# syspsi has 201 words of CCF 18-1b, image 2's KL1 code 0 of 18-1a (ref/pu
+# u3d.md "U3d fourth step"): KL0 binds through unify_write, KL1 through
+# write (MEASURED counts; why: INFERENCE, KL0 backtracks).  This does NOT
+# decide ref/pu's 203a CCF 1b (MC-OPEN-1, image 2's ECR cells).
+# Injections: 'uw_off' (STOP), rivals 'uw_mdr1' (data MDR1), 'uw_keep_tag'
+# (the cell keeps its tag), 'uw_new_mar1' (the address the word loads).
+UNIFY_WRITE_WORDS = {0x0012, 0x0014}
+UW_RULE = 'mdr2'
+# 0012 / 0014's CNDF 1: 'carry' (a >= b unsigned, as pu.CND1_WORDS): the
+# cell at or above the boundary (YR = R12 for lundf, XR = R13 for gundf)
+# ends at 002d; below it, 002e pushes MDR1 (the cell's own word, its
+# address) on the stack at R1f and steps R1f: the WAM's conditional trail
+# (a binding older than the choice point is trailed).  INFERENCE: carry
+# for the WAM's direction; psi/kl0.py trails every binding (Machine.bind),
+# so the model does NOT decide carry against borrow (injection
+# 'gint_cnd1_borrow' moves only the per-arm trail pin).  R12 / R13 read as
+# the local / global boundaries, R1f as the trail top: OURS names.
+KL0_WORDS['CND1_WORDS'] |= {0x0012, 0x0014}
+# get_nil (pmi 26, GNIL, start 0020; setup0's 'x_tag0'): its own row and
+# get_integer's bind rows (fourth milestone).  GNIL_OTHER_ROW: KL1's
+# setup.ODPF0_OTHER_ROW (injection 'gnil_row_entry': 0, the entry)
+FORMS0[0x026] = ('x_tag0', None, ())
+GNIL_OTHER_ROW = 4
 TAG_CNDF = (8, 9, 0xa, 0xb, 0xc, 0xd, 0xe, 0xf)   # pu.COND_RULES' tag tests
 OPAQUE = 0x3f          # kl0_check.Proj's word for a term with no decided KL0 form
 # injection switches (kl0_check.py --inject)
@@ -267,6 +322,12 @@ class KL0PU(PU.PU):
         self.img = st.psi if STORE == 'psi' else st.kl1_wcs
         self.tgt = NoTGT() if KL0_TGT is None else pu_sysinit.tgt(st, KL0_TGT)
         self.reached = None
+        # the S-stage dereference stand-in (sderef): opaque word -> ('unbound',
+        # cell address) | ('bound', the word the chain reaches); set by the
+        # harness from the model's variables (kl0_check.py); undf_tag: the
+        # tag an unbound cell is given (GUNDF or LUNDF, an arm of the run)
+        self.vars = {}
+        self.undf_tag = LUNDF
         if SEED_STALE:
             for n in range(32):
                 self.w.setdefault(n, PU.STALE)
@@ -289,11 +350,30 @@ class KL0PU(PU.PU):
         carried = [(name, PU.__dict__[name]) for name, ws in KL0_WORDS.items() if upc in ws]
         for name, ws in carried:
             ws.add(upc)
+        uw = upc in UNIFY_WRITE_WORDS and UW_RULE
+        had = PU.CCF_RASSY.get(0x1a)
+        if uw:
+            PU.CCF_RASSY[0x1a] = ('write', mekbn.MAR1, mekbn.MDR2, False)
         try:
             c = PU.PU.evaluate(self, upc)
         finally:
             for name, ws in carried:
                 ws.discard(upc)
+            if uw:          # word-scoped: ref/pu's table as it was
+                if had is None:
+                    PU.CCF_RASSY.pop(0x1a, None)
+                else:
+                    PU.CCF_RASSY[0x1a] = had
+        if uw and uw != 'mdr2':
+            # the rival readings (injections): the same write, otherwise read
+            (a, d), = c['mem_writes']
+            if uw == 'mdr1':
+                d = self.wr[mekbn.MDR1]
+            elif uw == 'keep_tag':
+                d = (self.wr[mekbn.MDR1][0], d[1])
+            elif uw == 'new_mar1':
+                a = c['wr'][mekbn.MAR1][1]
+            c['mem_writes'] = [(a, d)]
         if mekbn.field(self.img[upc], 'CNDF') in TAG_CNDF:
             seen = [v for _, v in c['reg_reads']] + list((c['alu_seen'] or ())[:2]) + \
                 [getattr(self, 's1_seen', None)]
@@ -341,22 +421,30 @@ def setup0(pu, idx):
         pu.cond, pu.cond_cycle = S_COND, 'S'
         return start
     if form == 'x_c8':
-        d1 = operand(pu, 'x')
-        if d1[0] != imm:
-            raise S.SStageUnknown('%s on tag %02x: only an integer operand is run' % (
-                st.mnemonic(idx), d1[0]))
+        d1 = sderef(pu, operand(pu, 'x'))
+        if d1[0] != imm and d1[0] not in UNDF_TAGS_RUN:
+            raise S.SStageUnknown('%s on tag %02x: only an integer operand or an unbound'
+                                  ' variable is run' % (st.mnemonic(idx), d1[0]))
         pu.wr[mekbn.MDR1] = d1
         pu.wr[mekbn.MDR2] = (nc['EMO2'], (v >> 8) & 255)
         # COND := the operand's tag is the immediate's (INFERENCE: as
         # 's_odpf3_xy' / ODPF3_XY_COND; 11a1's JMPF e tests a condition
-        # no earlier word of the routine forms)
-        pu.cond, pu.cond_cycle = S_COND, 'S'
+        # no earlier word of the routine forms).  Fourth milestone: an
+        # unbound variable's cell gives COND false (the same reading)
+        pu.cond, pu.cond_cycle = S_COND if d1[0] == imm else not S_COND, 'S'
         return start
     if form == 'x_c16_tag':
-        d1 = operand(pu, 'x')
-        if d1[0] != nc['EMO2']:
-            raise S.SStageUnknown('%s on tag %02x: only an integer operand is run (a variable'
-                                  ' binds through memory)' % (st.mnemonic(idx), d1[0]))
+        d1 = sderef(pu, operand(pu, 'x'))
+        if d1[0] in UNDF_TAGS_RUN and S_BIND:
+            # fourth milestone: an unbound variable (ODPF 4, as KL1's
+            # S_CHAIN_ODPF4 for get_bound_value / wait_integer: MAR1 := the
+            # variable's cell, MDR1 := the cell's word, TDAR from its tag;
+            # OURS, with support: 0012 / 0014 write at MAR1 and 002e pushes
+            # MDR1, so MDR1 must name the cell)
+            pu.wr[mekbn.MAR1] = (0, d1[1])
+        elif d1[0] != nc['EMO2']:
+            raise S.SStageUnknown('%s on tag %02x: only an integer operand or an unbound'
+                                  ' variable is run' % (st.mnemonic(idx), d1[0]))
         c = v & 0xffff
         if C16_SIGNED and c & 0x8000:
             c -= 0x10000
@@ -364,6 +452,27 @@ def setup0(pu, idx):
         pu.wr[mekbn.MDR2] = (nc['EMO2'], c & M32)
         pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
         return start
+    if form == 'x_tag0':
+        # get_nil A (fourth milestone; OURS, with support).  Nano-code ODPF
+        # 0 with the tag immediate EMO2 1 (atom), TDPF 1: KL1's ODPF 0 rule
+        # (setup 's_odpf0': the entry when A's tag is the immediate's, else
+        # entry | 4 with TDAR from the TGT, column 7 - TDPF; INFERENCE as
+        # that rule).  The held words agree with it: 0020 (the entry) tests
+        # MDR1's value for zero and ends or fails (0021 / 0022); 0024
+        # (entry | 4) makes MDR2 := {atom, 0} (TGIF 2 EM1 1, ALU 0 + 0, ADF
+        # 5) and case_branches on 0010 | TDAR, get_integer's rows: so nil
+        # is atom 0 (INFERENCE; kl0_check.Proj projects kl0.NIL so) and an
+        # unbound A binds through 0012 / 0014.
+        d1 = sderef(pu, operand(pu, 'x'))
+        pu.wr[mekbn.MDR1] = d1
+        if d1[0] == nc['EMO2']:
+            return start
+        if d1[0] not in UNDF_TAGS_RUN or not S_BIND:
+            raise S.SStageUnknown('%s on tag %02x: only an atom or an unbound variable is run'
+                                  % (st.mnemonic(idx), d1[0]))
+        pu.wr[mekbn.MAR1] = (0, d1[1])
+        pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
+        return start | GNIL_OTHER_ROW
     if form == 'c16':
         c = v & 0xffff
         if C16_SIGNED and c & 0x8000:
@@ -371,16 +480,56 @@ def setup0(pu, idx):
         pu.wr[mekbn.MDR1] = (nc['EMO2'], c & M32)
         return start
     if form == 'xy_imm':
-        d1, d2 = operand(pu, 'x'), operand(pu, 'y')
+        d1, d2 = sderef(pu, operand(pu, 'x')), sderef(pu, operand(pu, 'y'))
         pu.wr[mekbn.MDR1], pu.wr[mekbn.MDR2] = d1, d2
         ok = all(d[0] & ~1 == imm & ~1 for d in (d1, d2))
+        if not ok and all(d[0] & ~1 == imm & ~1 or d[0] in UNDF_TAGS_RUN for d in (d1, d2)):
+            # fourth milestone: an unbound variable's cell, the twin's rule
+            # (setup 's_odpf3_xy'): start | 4, COND false (INFERENCE as the
+            # twin).  1124 / 1134 / ... test the tag for flt 0a and bflt 1a
+            # and otherwise take the exception 682c with W16 2
+            pu.cond, pu.cond_cycle = not S_COND, 'S'
+            return start | 1 << XY_SHIFT
         if not ok:
             raise S.SStageUnknown('%s on tags %02x, %02x: the S stage dereferences (DFF %d);'
-                                  ' a KL0 dereference is not modelled' % (
+                                  ' a KL0 dereference of this word is not modelled' % (
                                       st.mnemonic(idx), d1[0], d2[0], nc['DFF']))
         pu.cond, pu.cond_cycle = S_COND, 'S'
         return start
     raise S.SStageUnknown('form %s' % form)
+
+
+# The S-stage dereference (fourth milestone), a stand-in (OURS, as
+# ref/pu's setup.deref): the thesis says the S stage follows reference
+# words until the tag is not a reference (printed p.137, DOCUMENTED for
+# the S stage, not how the registers hold a variable).  A register's word
+# for a variable stays the opaque word (kl0_check.Proj); pu.vars says what
+# its chain reaches at the instruction (the model's variable at that
+# moment): a bound variable gives the word of its value, an unbound one
+# its cell (setup0's x_c16_tag).  Used by the forms whose nano-code
+# dereferences: DFF 2 (add, subtract, add / subtract / multiply / divide
+# _constant, multiply, divide: xy_imm, x_c8) and ODPF 4 (get_integer, as
+# KL1's ODPF 4 entries, DFF 0 there too).  Not used by 'x' / 'y' (put_value,
+# get_variable: whether those dereference is open).  Injection
+# 'sderef_off' (S_DEREF False: the first three milestones' refusal).
+S_DEREF = True
+S_BIND = True           # injection 'gint_bind_off': the unbound arm refused
+
+
+# An unbound variable's chain ends at its cell, whose word sderef gives
+# for the arithmetic forms (xy_imm, x_c8): (pu.undf_tag, the cell).  The
+# forms run such a word on the not-integer arm (UNDF_TAGS_RUN); an opaque
+# word (vector, instance, string, ...) is still refused.
+UNDF_TAGS_RUN = (GUNDF, LUNDF)
+
+
+def sderef(pu, w):
+    v = pu.vars.get(w) if S_DEREF else None
+    if v is not None and v[0] == 'bound':
+        return v[1]
+    if v is not None and v[0] == 'unbound':
+        return (pu.undf_tag, v[1])
+    return w
 
 
 def operand(pu, which):

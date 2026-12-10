@@ -22,9 +22,28 @@ committed (the tools print rows at run time and pin counts and a digest).
 Files: `sysidat.py` (the decode table), `kl0_pu.py` (the KL0 PU: ref/pu's
 `PU` on syspsi, unchanged, plus the KL0 S-stage stand-in), `kl0_check.py`
 (the harness). Nothing in `ref/pu/` was changed. `psi/kl0.py` was changed
-once, by owner decision 6 (third milestone: integers trap as the firmware).
+by owner decisions 6 and 7 (third milestone) and not since.
 
-## Current state (2026-12-08, third milestone)
+## Current state (2026-12-10, fourth milestone)
+
+- **Census**: 550 samples run, **492 equal, 0 differ, 16 FINDING, 42
+  STOP** (was 562 / 435 / 0 / 0 / 127 on master fbc81b48). 11 kinds.
+- **get_integer 47/47** (was 7/47): the 40 unbound variables bind on the
+  held words, through rassy's `unify_write` (CCF 1a, read as a write,
+  word-scoped to 0012 / 0014; INFERENCE) and the conditional trail push
+  002e, in four arms each (gundf / lundf, above / below the boundary).
+- **S-stage dereference** (a stand-in, OURS as ref/pu's `setup.deref`):
+  a variable bound to an integer when the instruction ran gives its
+  value: add 61/61, add_constant 48/48 (were 40 each).
+- **FINDING (16)**: an unbound operand of subtract (10),
+  subtract_constant (5) and divide_constant (1). `psi/kl0.py` refuses
+  ("unbound argument"); the held words take the exception 682c with W16
+  2. An owner decision ("Fourth milestone" below); kl0.py is unchanged.
+- **New kind get_nil** (pmi 26) 25/25; nil is atom 0 (INFERENCE).
+- SYNTHETIC sweep 712/712 equal and NtoSFL 22/22, unchanged. 52
+  injections, 50 caught.
+
+## State at the third milestone (2026-12-08)
 
 - **Decision 6 done** ("Third milestone" below): `psi/kl0.py`'s
   integers follow the held words. A result outside [-2^31, 2^31) traps
@@ -202,7 +221,8 @@ the SYNTHETIC pins. The full observed set of every injection is
 caught (`no_scope_guard` and `div_alf_ovf_false` move nothing). Since the
 third milestone (2026-12-08): 41 injections, 39 caught
 (`no_scope_guard`, `ntos_cnd1_borrow`); `div_alf_ovf_false` is now caught
-("Third milestone").
+("Third milestone"). Since the fourth milestone (2026-12-10): 52
+injections, 50 caught; the 11 new ones are in "Fourth milestone".
 
 | Injection | What it plants | Moves (observed) |
 |---|---|---|
@@ -607,7 +627,7 @@ As measured at the third milestone; since decision 7 the pin is 22 equal, 0 FIND
   `ntos_cnd1_borrow` (1e90's carry read as a borrow) is NOT
   discriminated.
 
-### get_integer 7/47 (what STOPs it)
+### get_integer 7/47 (what STOPs it; run at the fourth milestone: 47/47)
 
 The 40 STOPs are A[x] unbound: kl0.py binds a variable, and the held
 words would bind it in memory. GINT 0026 case_branches on TGT 5280
@@ -676,6 +696,156 @@ readings.
 | `of_int_sign_lost` | the sign dropped | test_float_ties |
 | `add_half_away` | float addition rounds as blt 6c (the control) | test_float_ties |
 
+## Fourth milestone (2026-12-10)
+
+### Census before / after (`--suite`, pinned)
+
+| | master fbc81b48 | fourth milestone |
+|---|---|---|
+| samples run | 562 | 550 |
+| equal | 435 | **492** |
+| differ | 0 | 0 |
+| FINDING | 0 | **16** |
+| STOP | 127 | **42** (GVART's opaque words only) |
+| kinds with a form | 10 | 11 (+ get_nil) |
+
+(The brief's 559 / 432 was the third milestone's; Utter's rows had
+moved master to 562 / 435 before this milestone.) Row by row: GINT 7 ->
+47 equal of 47; ADD 40 -> 61 of 61; ADDcnst 40 -> 48 of 48; SUB 10 STOP
+-> 10 FINDING; SUBcnst 5 STOP -> 5 FINDING; DIVcnst 1 STOP -> 1
+FINDING; GNIL new, 25 of 25. PVALT 196 -> 159 run and GVART 5 -> 4
+shapes are the shape correction below, not a change in any run.
+
+### Variables at the instruction (`Sample.vars`)
+
+`workload()` kept `dict(self.x)`, a shallow copy: a variable's binding
+was read after the whole workload, so all 666 get_integer variables
+showed as `var-bound` (bound by the instruction itself). The trace now
+records each variable's state when the instruction runs and when the
+next one does. MEASURED: all 666 GINT variables are unbound at the
+instruction and bound to an integer after it (chain length 1); the 21
+ADD and 8 ADDcnst `var-bound` operands are bound to an integer before
+it; the 10 SUB, 5 SUBcnst and 1 DIVcnst variables are unbound. Shapes now
+use this state, so PVALT's 88 `var` and 79 `var-bound` samples are 164
+unbound at put_value_t (one shape, capped at 40) and 3 bound (196 -> 159
+run), and GVART's two variable shapes are one.
+
+### The KL0 tag names, a second witness
+
+GINT's TGT column 6 (third milestone, MEASURED) sends tags 4 and 5 to a
+bind, 6 to the trap 6c07, 7 to a COL test. `pimmcsp##kl0_tag`'s
+pairing (layers/KL0.md 2, INFERENCE by symbol order) names them gundf,
+lundf, ref, hook, and 0a flt (the float tag measured from ptfdump's pool
+cell and NtoSFL's stamp). Two independent readings agree on 4-7 and 0a.
+Also: add's not-integer arm 1134 / 1124 tests 0a (to 4074 / 4000-) and
+then 1a (bflt) before the exception.
+
+### get_integer's bind (`kl0_pu.UNIFY_WRITE_WORDS`)
+
+| Word | Fields (ref/pu's generic decode) | Reading |
+|---|---|---|
+| 0026 | SC1F 13 -> SD1F 1, SC2F 12 -> SD2F 1, MDR1 - MDR2, CNDF 5, JMPF 3 | XR := R13, YR := R12; case_branch 0010 \| TDAR |
+| 0012 (lundf) | CCF 1a, SC1F 1f -> SD1F 6, MAR1 - YR (AS1F 6 AS2F 1, ALF 1), CNDF 1, goto 002d | [old MAR1] := MDR2; MAR1 := R1f; COND := carry |
+| 0014 (gundf) | the same with MAR1 - XR (AS1F 3 AS2F 2) | the same, against R13 |
+| 002d | end if COND | |
+| 002e | CCF 16 (write_stack ++ mar1 mdr1), R1f := MAR1 + 1 (DSTF 1f) | [R1f] := the cell's word; R1f + 1 |
+
+- **CCF 1a** (rassy: `unify_write mar1 mdr2`, HELD-SOURCE name) is read
+  as a write of MDR2 at the MAR1 the word found, as CCF 12. Label:
+  INFERENCE, word-scoped to 0012 / 0014. Support: KL1's bind after the
+  same ODPF 4 set-up (`get_bound_value` 3880, `get_atom` 3801) is CCF
+  12; syspsi has 201 words of CCF 18-1b, image 2's KL1 code none of
+  18-1a (MEASURED; KL0 backtracks, KL1 does not: INFERENCE).
+- **What this does not decide**: GINT's case_branch has already found the
+  cell unbound, so "write" and "write only if still unbound" agree here.
+  Any effect off the PU's registers and memory (rassy's TRB: undo,
+  reset_TRB, read_TRB_top) is not modelled. ref/pu's open CCF 1b at
+  203a (MC-OPEN-1, image 2's ECR cells) is NOT settled by this.
+- **The trail**: 0012 / 0014's CNDF 1 is read as carry (a >= b, as
+  `pu.CND1_WORDS`): a cell at or above the boundary ends at 002d, one
+  below it is pushed at R1f (002e): the WAM's conditional trail. R12 /
+  R13 as the local / global boundaries and R1f as the trail top are OURS
+  names. `psi/kl0.py` trails every binding (`Machine.bind`): a declared
+  difference with no effect on an answer, not a FINDING. carry against
+  borrow is NOT decided by the model: the rival `gint_cnd1_borrow` is
+  caught only against the WAM direction the arms expect.
+- **S stage (OURS, with support)**: as KL1's ODPF 4 entries
+  (`setup.S_CHAIN_ODPF4`), MAR1 := the variable's cell, MDR1 := the
+  cell's word (gundf or lundf, the cell), TDAR from its tag. Support:
+  0012 / 0014 write at MAR1, and 002e pushes MDR1 after MAR1 was
+  reloaded, so MDR1 must name the cell.
+- **Arms**: `kl0.Var` has no address, no gundf / lundf and no boundary.
+  Each binding sample runs four times (tag 4 / 5, the cell above /
+  below R12 = R13), cells at 40000000 + serial, trail top 60000000
+  (OURS). Equal only if all four bind the cell to the model's value and
+  write nothing else but, below the boundary, the trail push and R1f + 1.
+  All 40 GINT samples run (of 666) and the 19 GNIL samples do.
+
+### The S-stage dereference (`kl0_pu.sderef`)
+
+A stand-in, OURS, as ref/pu's `setup.deref` (the thesis printed p.137:
+the S stage follows references; DOCUMENTED that it is done there, not
+how a register holds a variable). A register's word for a variable stays
+opaque; sderef gives what its chain reached at the instruction: a bound
+variable its value's word, an unbound one its cell. Used by the forms
+whose nano-code dereferences (DFF 2: xy_imm, x_c8; ODPF 4: GINT; ODPF
+0: GNIL). Not by put_value_t / get_variable_t (whether they dereference
+is open; GVART's 42 STOPs stay).
+
+### FINDING: an unbound operand of an arithmetic built-in
+
+| Kind | Samples | Held words | kl0.py |
+|---|---|---|---|
+| blt 41 SUB `41000400` (`paragraph##icon_button` @68) | 10 | 1134 (start \| 4, COND false) 1135-1138 -> 682c, W16 2 | Refusal 'unbound argument' |
+| blt 46 SUBcnst `46020107`, `46020100` | 5 | 11a7 11ab 11ac 1143 -> 682c, W16 2 | the same |
+| blt 49 DIVcnst `49020201` | 1 | 11b1 11b3 11b4 -> 682c, W16 2 | the same |
+
+The not-integer arm tests the tag for flt (0a) and bflt (1a) and
+otherwise writes W16 := 2 and enters the exception. Both tags 4 and 5
+give it. xy_imm's start | 4 with COND false is KL1's `s_odpf3_xy` rule
+(INFERENCE, the twin); x_c8's COND false likewise. **Owner decision**
+(not covered by decision 6, which is about 32-bit results): should
+`psi/kl0.py` raise `kl0.Trapped` (code 2) for a non-number operand of
+blt 40-49, as it does for overflow? Recommendation: yes, as decision 6
+(the firmware's exception, code 2; the kind name, e.g.
+`illegal_argument`, INFERENCE until a PIMOS / SIMPOS source names code
+2). It would turn the 16 FINDING equal and change the census rows whose
+methods refuse there; MENDELS and the SIMPOS apps need their tests
+re-run.
+
+### get_nil (pmi 26, form `x_tag0`)
+
+Nano-code ODPF 0, tag immediate atom (EMO2 1), TDPF 1. KL1's ODPF 0 rule
+(`setup` `s_odpf0`): the entry when the operand's tag is the immediate's,
+else entry | 4 with TDAR (INFERENCE as that rule). The held words fit it:
+0020 tests MDR1's value for zero, 0021 ends, 0022 fails; 0024 (= entry
+| 4) makes MDR2 := {atom, 0} (TGIF 2 EM1 1, ALU 0 + 0) and case_branches
+on 0010 | TDAR, get_integer's rows. So nil is atom 0 (INFERENCE), and
+`Proj` projects `kl0.NIL` so. 25 of 25 equal: 3 nil and 3 bound to nil
+(0020 0021), 19 unbound (0024, then 0012 / 0014, four arms each).
+
+### Injections (`--injections`, OBSERVED 2026-12-10)
+
+52 injections, 50 caught (`no_scope_guard`, `ntos_cnd1_borrow` as
+before). Every set re-observed; GNIL joins the sets of the injections
+that move get_integer's rows (`kl1_store`, `start_low15`, `int_tag1`,
+`tgt_*`, `mul_cnd1_off`), and `leave_off` now also moves SUB, SUBcnst
+and DIVcnst (the FINDING runs leave by 682c). New:
+
+| Injection | What it plants | Moves (observed) | Outcome |
+|---|---|---|---|
+| `uw_off` | CCF 1a not modelled | GNIL, GINT | STOP (needed) |
+| `uw_mdr1` | rival: the data MDR1 | GNIL, GINT | DIFFER: the cell gets its own word |
+| `uw_keep_tag` | rival: the cell keeps its tag | GNIL, GINT | DIFFER |
+| `uw_new_mar1` | rival: the address the word loads (R1f) | GNIL, GINT | DIFFER: the bind lands on the trail |
+| `gint_cnd1_off` | 0012 / 0014's carry not carried | GNIL, GINT | STOP |
+| `gint_cnd1_borrow` | rival: borrow | GNIL, GINT | DIFFER: the trail on the other arm (the WAM direction, not kl0.py) |
+| `sderef_off` | no dereference stand-in | ADD, SUB, ADDcnst, SUBcnst, DIVcnst, GNIL, GINT | STOP |
+| `gint_bind_off` | the unbound arm refused | GNIL, GINT | STOP |
+| `gnil_row_entry` | get_nil's other row the entry | GNIL | DIFFER: the 19 unbound fail |
+| `nil_serial` | nil projected as any other atom | GNIL | DIFFER: nil fails at 0020; the bind is {atom, 0} |
+| `undf_as_ref` | rival: the unbound cell tagged 6 (ref) | GNIL, GINT | STOP: column 6 sends ref to the trap 6c07 (6c81, CCF 0e) |
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
@@ -699,21 +869,31 @@ readings.
 - ref/pu's generic field rules on syspsi words (DSTF 9/a/b, AS1F 4,
   ALF, TGIF 2, CNDF 7 EM1 09, CNDF 9, the conditional end). They are
   discriminated on KL0 by the injections above, where they move a pin.
+- Fourth milestone: CCF 1a as a write of MDR2 at the old MAR1, and
+  carry at 0012 / 0014 (word-scoped); the KL0 tags gundf 4, lundf 5, ref
+  6, hook 7 (kl0_tag's pairing with GINT's column 6); get_integer's and
+  get_nil's unbound set-up (KL1's ODPF 4 / ODPF 0 rules); nil = atom 0;
+  the not-integer start of xy_imm and x_c8 (COND false). OURS: the
+  dereference stand-in, cell and trail addresses, the boundary arms.
 
 ## Next
 
 - Environment and choice-point frames (Y registers in memory: GVARP,
-  PVALP, ALLOC, PROC, TRYM, RETRYM) and the S-stage dereference (DFF 2
-  / 3), with KL0's ref / undef tags. GINT's column 6 now names candidates
-  (third milestone): tags 4 / 5 bind (`unify_write`), 6 traps, 7 tests
-  COL. Running a bind needs CCF 1b's rule. Tag 6 going to the trap 6c07
-  matches KL1, where a REF reaching 2401 is the 6c07 trap
-  (`ref/pu/readme/u3e.md`): support for 6 being KL0's ref tag.
+  PVALP, ALLOC, PROC, TRYM, RETRYM). Read, not run (fourth milestone):
+  GVARP 0450 tests A's tag for gundf (CNDF 9 EM1 4), 0451 writes [MAR1]
+  := MDR1 and ends otherwise, 0452-0453 write another word for a gundf;
+  GVART 0454 the same with A[y]. So a KL0 register can hold a gundf
+  word, and how the S stage presents a variable in a register (its own
+  cell's word, or a ref) decides GVART's 42 STOPs and GVARP. The A
+  stage's address for Y (ACF 4) needs the environment register.
+- Owner decision (fourth milestone): kl0.py's unbound operand of blt
+  40-49 (FINDING, W16 2).
+- More kinds: get_short_constant (pmi 29, 44 samples, all binding a
+  string or list), get_list (pmi 2a, 1835, all unbound: a structure in
+  write mode), unify_*, the jumps (JNLST, JNC).
 - Float arithmetic ties (blt 40-43 on floats, negation): kl0.py's
   `Flt.of` still rounds half to even, OURS and unmeasured; the held
   float routines (4000-, 40ea-, 4145-) are not run to the end.
 - A longer lockstep: `draw_box/7` continues with `get_list` @59 and
   `unify_*`.
-- The float routines (4000-, 40ea-, 4145-) executed against kl0.py's
-  float add / multiply / divide (they need more carried readings).
 - sysinit's init microcode (5000-523f) on the PU: what it writes.
