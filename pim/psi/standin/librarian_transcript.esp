@@ -13,6 +13,7 @@
 % `ended/1` (OURS) finishes a line left open when the command ends.
 class librarian_transcript has
 
+% INTERPOLATED (selector OURS, body OURS): one for the pane W.
 :create(Class, W, T) :- :new(Class, T), T!window := W;
 
 instance
@@ -24,16 +25,21 @@ attribute window := 0, pending := "";
 % ` end.` (a putf/3 with no newline after it, following `Saving
 % <id>...`'s putl, ds_bep.esp:2096-2103) ends its own line instead of
 % starting the next command's
+% INTERPOLATED (selector HELD COPY, the held library_utility's output call; body OURS).
 :putl(T, S) :- !,
         :append(#string, [T!pending, S], L),
         T!pending := "",
         :putl(T!window, L);
+% INTERPOLATED (selector HELD COPY, the held library_utility's output call; body OURS).
 :putf(T, F, A) :- !,
         :create(#standard_io_buffer, B), :putf(B, F, A),
         :text_string(B, S), kept(T, S);
+% INTERPOLATED (selector HELD COPY, the held library_utility's output call; body OURS).
 :putt(T, X) :- string(X, _, _), !, kept(T, X);
 :putt(T, X) :- !, :putt(T!window, X);
+% INTERPOLATED (selector HELD COPY, the held library_utility's output call; body OURS).
 :flash(_) :- !;
+% INTERPOLATED (selector OURS, body OURS): the open line finished.
 :ended(T) :- T!pending == "", !;
 :ended(T) :- :putl(T, "");
 

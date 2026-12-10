@@ -53,7 +53,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (135 files with methods) | 1039 | 28 | 54 | 0 | 69 | 516 | 190 | 0 | 4 | 0 | 178 | 0 | block 1004, group 29, header 6 |
+| ESP stand-ins (135 files with methods) | 1039 | 28 | 54 | 0 | 69 | 522 | 190 | 0 | 4 | 0 | 172 | 0 | block 1010, group 29 |
 | Python models | 152 | 2 | 1 | 0 | 10 | 77 | 27 | 0 | 0 | 0 | 35 | 0 | LABELS 97, docstring 38, module 17 |
 
 56 of the 191 stand-in files define no method of their own (natures and slots only).
@@ -410,7 +410,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-librarian | librarian: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/librarian.esp` |
 | SI-librarian_catalogue | librarian_catalogue: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/librarian_catalogue.esp` |
 | SI-librarian_commands | librarian_commands: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/librarian_commands.esp` |
-| SI-librarian_transcript | librarian_transcript: 6 of 6 methods not PRINTED/HELD | RECONSTRUCT | OURS 6 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/librarian_transcript.esp` |
+| SI-librarian_transcript | librarian_transcript: 6 of 6 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 6 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/librarian_transcript.esp` |
 | SI-library_utility | library_utility: 2 of 5 methods not PRINTED/HELD | RECONSTRUCT | HELD 3, INTERPOLATED 1, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/library_utility.esp` |
 | SI-list | list: 17 of 17 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 16, READ 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/list.esp` |
 | SI-list_bucket | list_bucket: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/list_bucket.esp` |

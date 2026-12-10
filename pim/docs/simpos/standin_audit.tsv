@@ -371,13 +371,13 @@ psi/standin/librarian.esp	79	librarian:goal/1	INTERPOLATED	block	yes
 psi/standin/librarian_catalogue.esp	29	librarian_catalogue:add_class_name/2	INTERPOLATED	block	-
 psi/standin/librarian_catalogue.esp	34	librarian_catalogue:add_file_name/2	INTERPOLATED	block	-
 psi/standin/librarian_catalogue.esp	40	librarian_catalogue:add_discordant_class/2	INTERPOLATED	block	-
-psi/standin/librarian_commands.esp	37	librarian_commands:class command/3	OURS	block	-
-psi/standin/librarian_transcript.esp	16	librarian_transcript:class create/3	OURS	header	-
-psi/standin/librarian_transcript.esp	27	librarian_transcript:putl/2	OURS	header	-
-psi/standin/librarian_transcript.esp	31	librarian_transcript:putf/3	OURS	header	-
-psi/standin/librarian_transcript.esp	34	librarian_transcript:putt/2	OURS	header	-
-psi/standin/librarian_transcript.esp	36	librarian_transcript:flash/1	OURS	header	-
-psi/standin/librarian_transcript.esp	37	librarian_transcript:ended/1	OURS	header	-
+psi/standin/librarian_commands.esp	38	librarian_commands:class command/3	OURS	block	-
+psi/standin/librarian_transcript.esp	17	librarian_transcript:class create/3	INTERPOLATED	block	-
+psi/standin/librarian_transcript.esp	29	librarian_transcript:putl/2	INTERPOLATED	block	-
+psi/standin/librarian_transcript.esp	34	librarian_transcript:putf/3	INTERPOLATED	block	-
+psi/standin/librarian_transcript.esp	38	librarian_transcript:putt/2	INTERPOLATED	block	-
+psi/standin/librarian_transcript.esp	41	librarian_transcript:flash/1	INTERPOLATED	block	-
+psi/standin/librarian_transcript.esp	43	librarian_transcript:ended/1	INTERPOLATED	block	-
 psi/standin/library_utility.esp	29	library_utility:class create/2	INFERENCE	block	-
 psi/standin/library_utility.esp	41	library_utility:set_output/2	HELD	block	-
 psi/standin/library_utility.esp	48	library_utility:load/2	HELD	block	-

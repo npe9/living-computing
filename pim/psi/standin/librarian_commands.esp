@@ -34,6 +34,7 @@ class librarian_commands has
 % :command(#librarian_commands, L, Command) -- OURS (selector and the
 % dispatch): Command (the Command pane's item id) run for the Librarian L.
 % LABEL: OURS
+% INTERPOLATED (selector OURS, body OURS): psi/readme/simpos_tools.md §2.
 :command(_, L, execute) :- !, execute(L);
 :command(_, L, load) :- !, load(L);
 :command(_, L, save) :- !, save(L);
