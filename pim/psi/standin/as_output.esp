@@ -74,6 +74,13 @@ attribute output := yes, text_rows := [], col := 0, row := 0;
 % INFERENCE, see the head)
 :move_cursor(W, X, Y) :- W!col := X, W!row := Y;
 
+% INTERPOLATED (selector PRINTED-INTERFACE TM-125 p16, window.md §2.3 with
+% move_cursor/3; body OURS): the cursor's column X and row Y, as
+% move_cursor/3 sets them.  GOG (2026-12-10) reads X on its information
+% window's text window (DISPB3.ESP:231: a new line only when X is not 0).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the body OURS)
+:get_cursor_position(W, X, Y) :- X = W!col, Y = W!row;
+
 % INTERPOLATED (selector PRINTED-INTERFACE TM-125 p16; body OURS): the
 % characters from the cursor to the end of the line deleted.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16 clear_line/1; the body OURS)

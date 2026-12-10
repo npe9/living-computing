@@ -8,9 +8,10 @@ stand-ins.  OURS.
         the 208 files cgscmp.com names (fxds/1, in its order) compiled by
         psi/espc.py into the package `cgs`; the dropped, failed and
         refused items listed
-    python3 -I psi/gog_esp.py run [--upto STAGE] [--png DIR] [--report]
+    python3 -I psi/gog_esp.py run [--route end|score] [--upto STAGE] [--png DIR] [--report]
         OPERATION.e: [CGS] from the system menu, then the GOG menu
-        (SESSION below); prints where it stopped (--report: one JSON
+        (ROUTES below: `end` a game to [end] [yes], the default; `score`
+        both players passing); prints where it stopped (--report: one JSON
         line, for psi/test_gog_esp.py; --png DIR: a screen per stage,
         gog_esp_N_STAGE.png)
 
@@ -214,19 +215,33 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'demo': (65, 84),               # the GOG menu's DEMO (gog_esp_2_cgs.png)
     'start': (970, 616),            # the demo's Menu window, start (gog_esp_3_demo.png)
     'tengen': (385, 478),           # the board's centre point (gog_esp_3_demo.png)
+    'hoshi': (589, 274),            # the upper right star point (gog_esp_3_demo.png)
+    'pass': (965, 616),             # the Menu window's pass (gog_esp_4_start.png)
+    'end': (959, 648),              # the Menu window's end (gog_esp_4_start.png)
+    'yes': (827, 605),              # Really?'s yes (gog_esp_9_end.png)
 }
-# OPERATION.e 3, 5, 6.1 (HELD): [DEMO] from the GOG menu; [start] (the
-# setup left as it is: black man, white man, 19, no handicap); a stone
-# placed by a click on a point (the centre, OURS choice)
+# OPERATION.e 3, 5, 6.1, 6.3, 6.4 (HELD): [DEMO] from the GOG menu; [start]
+# (the setup left as it is: black man, white man, 19, no handicap); a
+# stone placed by a click on a point (black on the centre, white on the
+# upper right star point: OURS choices); [pass] (black); [end], "The
+# confirmation window will be displayed. Select [yes]." 
 SESSION = [('demo', ['click l %d %d' % POS['demo'], 'quiet']),
            ('start', ['click l %d %d' % POS['start'], 'quiet']),
-           ('move', ['click l %d %d' % POS['tengen'], 'quiet'])]
+           ('move', ['click l %d %d' % POS['tengen'], 'quiet']),
+           ('white', ['click l %d %d' % POS['hoshi'], 'quiet']),
+           ('pass', ['click l %d %d' % POS['pass'], 'quiet']),
+           ('end', ['click l %d %d' % POS['end'], 'quiet']),
+           ('yes', ['click l %d %d' % POS['yes'], 'quiet'])]
+# OPERATION.e 6.3's other half: both players pass in turn, and the game is
+# over (`--route score`): the stages to the first pass, then white's pass
+SCORE = SESSION[:5] + [('pass2', ['click l %d %d' % POS['pass'], 'quiet'])]
+ROUTES = {'end': SESSION, 'score': SCORE}
 
 
-def script(upto=None):
-    """[(stage, lines)] of the session (simpos_live script lines)"""
+def script(upto=None, route='end'):
+    """[(stage, lines)] of the session ROUTE (simpos_live script lines)"""
     out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
-           ('cgs', ['click l %d %d' % POS['cgs_item'], 'quiet'])] + SESSION
+           ('cgs', ['click l %d %d' % POS['cgs_item'], 'quiet'])] + ROUTES[route]
     if upto:
         names = [n for n, _ in out]
         if upto in names:
@@ -234,13 +249,13 @@ def script(upto=None):
     return out
 
 
-def run(upto=None):
+def run(upto=None, route='end'):
     """Run the session (fuzclust.run's form).  -> (session, stop, {stage:
     frame rows})"""
     import simpos_live as SL
     import tutorial
     events, t, pos, marks = [], 0, None, []
-    for name, lines in script(upto):
+    for name, lines in script(upto, route):
         ev, t, pos = tutorial.compile_lines(lines, t, pos)
         events += ev
         marks.append((len(events), name))
@@ -272,33 +287,112 @@ def run(upto=None):
     return sess, stop, frames
 
 
-# The demo's chess clock (CH_CLOCK.ESP:32-47, HELD) is a process looping
-# `wait(Obj)` (an alarm_watch on_at/2 one second on, then wait/1) and a
-# redraw of both clock faces.  The alarm_watch stand-in has no clock: its
-# wait/1 returns at once, so the loop never yields and the session never
-# reaches its next input.  OURS, for this session only: an alarm_watch
-# fires CLOCK_TICKS times (the faces drawn that often, the seconds hands
-# moved), then its wait/1 is process wait/1 on the calling process with no
-# post to come: the clock stops, and the session goes on to its input.
-# No real time is modelled (open decision: a virtual clock the driver
-# advances per stage).
-CLOCK_TICKS = 2
+# The demo's chess clock (CH_CLOCK.ESP:32-62, HELD) is a process looping
+# `wait(Obj)` (its time one second on, an alarm_watch on_at/2 at it, then
+# the watch's wait/1) and a redraw of both clock faces (TSKCLOCK.ESP:57-61
+# reads the present time, `:now(#time,..)`).  The alarm_watch stand-in has
+# no clock (its wait/1 returns at once), so the loop never yields.
+# THE VIRTUAL CLOCK (OURS, owner decision 1, 2026-12-10: "a virtual clock
+# that the driver advances one tick per input"):
+#   - the present time is time's class slot `clock` (time.esp now/2), in
+#     milliseconds, 0 at the start;
+#   - each input batch the driver gives (an idle moment: every process
+#     waits, and the bridge's idle hook gives the session's next events)
+#     is one tick: the clock goes TICK_MS on, and every watch whose
+#     process waits is woken with the printed stream put/2 on a stream of
+#     its own (TM-100 Fig. 3.6), put by the same idle interrupt as the
+#     input;
+#   - an alarm_watch's wait/1 returns at once when the time it was set at
+#     (on_at/2) has come; else its process gets on the watch's stream (the
+#     printed get/2, which suspends it) until the next tick.
+# A tick is never queued for a watch that is not waiting: a later wait/1
+# reads the time, so a loop that fell behind catches up at once.  Nor for
+# a watch whose process is no longer suspended (chess_clock close/1
+# terminates its process, CH_CLOCK.ESP:52-54: the printed resume/2 then
+# fails, and so would the put).
+TICK_MS = 1000
+STREAMS = 4                     # watch streams, made before the run
 
 
 def clock_model(m):
     import kl0 as K
-    ticks = {}
+    T = K.ClassRef('simpos##time')
+    m.set_slot(T, 'clock', 0)
+    free = [K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])[0][0]
+            for _ in range(STREAMS)]
+    streams, waiting = {}, []
+    state = {'hooked': None, 'ticks': 0}
 
-    def wait(m):
-        w = K.deref(m.x[0])
-        n = ticks.get(id(w), 0)
-        if n < CLOCK_TICKS:
-            ticks[id(w)] = n + 1
-            return m.proceed()
-        p = m.get_slot(K.ClassRef('simpos##process'), 'current')
-        m.x[0] = p
-        return m.dispatch(p, 'wait', 1)
+    def hook(mm):
+        puts = state['hooked'](mm)
+        if puts:
+            state['ticks'] += 1
+            mm.set_slot(T, 'clock', K.deref(mm.get_slot(T, 'clock')) + TICK_MS)
+            puts = list(puts) + [(s, K.Atom("tick")) for s, p in waiting
+                                 if K.deref(mm.get_slot(p, "status")) == K.Atom("suspended")]
+            del waiting[:]
+        return puts
+
+    def wait(mm):
+        if mm.idle_hook is not hook:
+            state['hooked'], mm.idle_hook = mm.idle_hook, hook
+        w = K.deref(mm.x[0])
+        a = K.deref(mm.get_slot(w, 'alarm'))
+        due = K.deref(mm.get_slot(a, 'count')) if isinstance(a, K.Instance) else 0
+        if due <= K.deref(mm.get_slot(T, 'clock')):
+            return mm.proceed()
+        if id(w) not in streams:
+            if not free:
+                raise K.Refusal('not stood in', 'gog_esp clock: more than %d alarm_watches wait'
+                                % STREAMS)
+            streams[id(w)] = (w, free.pop(0))
+        s = streams[id(w)][1]
+        waiting.append((s, mm.running_process()))
+        mm.x[0], mm.x[1] = K.Var(), s          # :get(S, Tick), the receiver last
+        return mm.dispatch(s, 'get', 2)
     m.models[('simpos##alarm_watch', 'instance', 'wait', 1)] = wait
+    m.clock_state = state
+
+
+def info_text(sess):
+    """the text of the demo's information window (the move list: an
+    information_disp_window inside the board's base), read from its text
+    buffer; None when there is none.  The window is found as the outer
+    window of an inferior form below the coordinator's windows (OURS)."""
+    import kl0 as K
+    import knov
+    m = sess.m
+    seen, todo = set(), _items(m.get_slot(K.ClassRef('simpos##coordinator'), 'windows'))
+    while todo:
+        w = todo.pop()
+        if not isinstance(w, K.Instance) or id(w) in seen:
+            continue
+        seen.add(id(w))
+        for name in ('inferiors', 'outer'):
+            try:
+                v = K.deref(m.get_slot(w, name))
+            except Exception:
+                continue
+            todo += [K.deref(x) for x in _items(v)] if name == 'inferiors' else [v]
+        if w.cid == 'cgs##information_disp_window':
+            b = K.deref(m.get_slot(K.deref(m.get_slot(w, 'interpreter')), 'original_buffer'))
+            m.reset()
+            v = K.Var()
+            for _ in m.solve_send(b, 'contents', [v, b]):
+                return knov.jis_text(K.resolve(v).codes())
+    return None
+
+
+def _items(t):
+    import kl0 as K
+    out = []
+    t = K.deref(t)
+    while isinstance(t, K.Cons):
+        out.append(K.deref(t.args[0]))
+        t = K.deref(t.args[1])
+    if isinstance(t, K.Instance):
+        out.append(t)
+    return out
 
 
 def where(sess):
@@ -310,12 +404,16 @@ def main(argv):
     if argv and argv[0] == 'run':
         import tutorial
         upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
-        sess, stop, frames = run(upto)
+        route = argv[argv.index('--route') + 1] if '--route' in argv else 'end'
+        sess, stop, frames = run(upto, route)
         print('stop:', stop)
         if '--report' in argv:
             import json
             dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
-            r = dict(stages=list(frames), where=where(sess), dots=dots)
+            cs = sess.m.clock_state
+            r = dict(stages=list(frames), where=where(sess), dots=dots, ticks=cs['ticks'],
+                     clock=sess.m.get_slot(__import__('kl0').ClassRef('simpos##time'), 'clock'),
+                     info=info_text(sess))
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:

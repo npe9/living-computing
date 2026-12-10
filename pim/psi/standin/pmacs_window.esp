@@ -841,6 +841,20 @@ attribute name := 0;
 % Figure 5; handed to the form, OURS)
 :get_inside_size(Window, Iw, Ih) :- inner(Window, I), !, :get_inside_size(I, Iw, Ih);
 :get_inside_size(Window, _, _) :- :not_stood_in(Window, get_inside_size_of_a_top_pmacs_window);
+% :get_text_window(W, T) -- GOG (IFS No.52, 2026-12-10).  INTERPOLATED
+% (selector USAGE gog-esp DISPB1.ESP:217, DISPB3.ESP:52,64,230,
+% DISPLAY_KIFU.ESP:156, KIFU_EDITOR.ESP:49; window.md §3 row
+% get_text_window/2 UNSPECIFIED; body OURS).  GOG asks its information
+% window (a cgs_pmacs_window inside the board's base) for its text window,
+% then sends that get_inside_size/3 (a line count, DISPB3:53),
+% get_cursor_position/3 (column 0 or not, DISPB3:231) and clear/1
+% (DISPB3:65).  Here T is the window's own text pane: the inferior form
+% its text buffer is drawn in (THE INFERIOR FORM below).  A top
+% pmacs_window's is not stood in (refused loudly).
+% LABEL: INFERENCE (owner decision 7, 2026-12-10: "stand in pmacs_window
+% get_text_window/2 as the window's own text window")
+:get_text_window(Window, T) :- inner(Window, I), !, T = I;
+:get_text_window(Window, _) :- :not_stood_in(Window, get_text_window_of_a_top_pmacs_window);
 
 % OURS: the inferior form (0: none, a top window); where the input goes
 % (`self`; with_superior_input_buffer.esp's `superior` comes first in a

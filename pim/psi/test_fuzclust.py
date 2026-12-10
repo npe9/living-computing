@@ -147,24 +147,35 @@ class Session(unittest.TestCase):
         # decision 2 option (b), 2026-12-10), the knowledge tree window
         # (tree_window, its menu process waiting on wait/1 until posted)
         # and the input window's question; an object typed ("rice", OURS
-        # text) is drawn as a node of the tree, and every process waits
-        # for the next input (the tree window's on its stream_set)
+        # text) is drawn as a node of the tree.  Then the input the held
+        # screens name (MENDELS scripted input's rule): `end` (the message
+        # window's dispmsg.grape:21), `yes` to 以上でよろしいですか?
+        # (get_obj.grape:62-65), the confirm menu's next state
+        # クラスタリング, the clustering menu's 類以度クラスタリング and the
+        # range menu's いいえ (cliant.grape:219-266): the participant
+        # reports fuzzy_clustering(20) and the coordinator's syncronizer
+        # stops at get_atom_string/3 on it (syncer.grape:103-107: the
+        # first clause has no cut; send/4's cut_and_fail backtracks into
+        # the second; a kl0.py refusal, open decision 4 of the readme)
         stop, rep = session('self')
-        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is '
-                         'suspended')
-        self.assertEqual(rep['where'][:4], ['simpos##process:suspend/2 + dispatcher @4',
-                                            'simpos##stream_set @63', 'simpos##stream_set @2e',
-                                            'user##tree_window @36e'])
+        self.assertEqual(stop, 'built-in: symbolizer get_atom_string/3 on {fuzzy_clustering,20}')
+        self.assertEqual(rep['where'][:3], ['user##syncronizer @151', 'user##syncronizer @109',
+                                            'user##syncronizer:goal/1 @4'])
         self.assertEqual(rep['ports'], ['psi::ctlsender', 'psi::ctlrcver', 'psi::sender',
                                         'psi::rcver'])
         self.assertEqual(rep['stages'], ['menu', 'grape', 'me', 'new', 'problem', 'multi', 'own',
-                                         'do_it', 'object'])
-        # OBSERVED 2026-12-10 (docs/simpos/screens/fuzclust_7-10): the
+                                         'do_it', 'object', 'end', 'yes', 'cluster', 'fuzzy',
+                                         'range'])
+        # OBSERVED 2026-12-10 (docs/simpos/screens/fuzclust_7-15): the
         # participant menu (with "psi :"), the item on (reversed), the
-        # main window, knowledge tree and input window, then "rice" in
-        # the tree
-        self.assertEqual({k: rep['dots'][k] for k in ('multi', 'own', 'do_it', 'object')},
-                         {'multi': 109847, 'own': 115052, 'do_it': 94352, 'object': 95613})
+        # main window, knowledge tree and input window, "rice" in the
+        # tree, "以上でよろしいですか? (yes/no)", the confirm menu, the
+        # clustering menu, the range menu, the range menu closed
+        self.assertEqual({k: rep['dots'][k] for k in ('multi', 'own', 'do_it', 'object', 'end',
+                                                      'yes', 'cluster', 'fuzzy', 'range')},
+                         {'multi': 109847, 'own': 115052, 'do_it': 94352, 'object': 95613,
+                          'end': 96452, 'yes': 123689, 'cluster': 124515, 'fuzzy': 123574,
+                          'range': 122623})
 
 
 class Units(unittest.TestCase):

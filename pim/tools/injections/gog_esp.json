@@ -11,7 +11,8 @@
    "new": "        if False and f in BITOPS and len(args) == 2:\n            return ('arith'",
    "expect": [
     "test_bit_operators",
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -22,6 +23,7 @@
    "expect": [
     "test_compile",
     "test_route",
+    "test_score_route",
     "test_when_macro"
    ]
   },
@@ -32,7 +34,8 @@
    "new": "                    out = None",
    "expect": [
     "test_by_macro_counter",
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -43,6 +46,7 @@
    "expect": [
     "test_compile",
     "test_route",
+    "test_score_route",
     "test_xor_string_elements"
    ]
   },
@@ -52,6 +56,7 @@
    "old": "        Sum!count := Time!count + Interval!count;",
    "new": "        Sum!count := Time!count - Interval!count;",
    "expect": [
+    "test_route",
     "test_time_plus"
    ]
   },
@@ -79,7 +84,8 @@
    "old": "        why = macro_form(m.x[0])\n",
    "new": "        why = 'any'\n",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -88,7 +94,8 @@
    "old": "        integer(Id), string(Path, _, _), same_file(Id, Path, Class!icons), !;",
    "new": "        fail;",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -97,7 +104,8 @@
    "old": ":draw_line(W, X1, Y1, X2, Y2) :- :draw_line(W, X1, Y1, X2, Y2, 1, solid, exclusive_or);\n",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -106,7 +114,8 @@
    "old": ":draw_line(W, X1, Y1, X2, Y2, Wd, 0, Op) :- !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);\n",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -115,7 +124,8 @@
    "old": ":draw_rectangle(W, X, Y, Wd, Ht) :- :draw_rectangle(W, X, Y, Wd, Ht, 1, solid, exclusive_or);\n",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -124,7 +134,8 @@
    "old": ":putf(W, F, A) :-\n        :create(#standard_io_buffer, B), :putf(B, F, A),\n        :text_string(B, S), :write_lines(W, S);\n",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -133,7 +144,8 @@
    "old": "            elif d == 's' and n is None and k >= len(args):",
    "new": "            elif False and d == 's' and n is None and k >= len(args):",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -142,7 +154,8 @@
    "old": "            if d == 's' and re.fullmatch(r'\\d+\\.\\d+', ps) and k < len(args):",
    "new": "            if False and d == 's' and re.fullmatch(r'\\d+\\.\\d+', ps) and k < len(args):",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -151,7 +164,8 @@
    "old": ":read_with_click(W, Source, Code, Click) :-\n        :get(W!buffer, {Source, Code, Click, _, _});",
    "new": ":read_with_click(W, Source, Code, Click) :- fail;",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -160,7 +174,8 @@
    "old": ":see_buffer(W, Data) :- :try_to_see(W!buffer, {_, Data, _, _, _});\n",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -169,7 +184,8 @@
    "old": ":read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});",
    "new": ":read(W, Code) :- fail;",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -178,16 +194,8 @@
    "old": ":get_inside_units(W, UX, UY) :- inner(W, I), !, :get_inside_units(I, UX, UY);\n:get_inside_units(_, 1, 1);\n",
    "new": "",
    "expect": [
-    "test_route"
-   ]
-  },
-  {
-   "name": "clock_never_stops",
-   "file": "psi/gog_esp.py",
-   "old": "CLOCK_TICKS = 2",
-   "new": "CLOCK_TICKS = 10 ** 9",
-   "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -196,7 +204,133 @@
    "old": "FONT_FILES = ('suuji.font', 'suuji2.font')",
    "new": "FONT_FILES = ('suuji.font',)",
    "expect": [
+    "test_route",
+    "test_score_route"
+   ]
+  },
+  {
+   "name": "clock_wait_never_yields",
+   "file": "psi/gog_esp.py",
+   "old": "        if due <= K.deref(mm.get_slot(T, 'clock')):",
+   "new": "        if True or due <= K.deref(mm.get_slot(T, 'clock')):",
+   "expect": [
+    "test_route",
+    "test_score_route"
+   ]
+  },
+  {
+   "name": "clock_tick_not_put",
+   "file": "psi/gog_esp.py",
+   "old": "puts = list(puts) + [(s, K.Atom(\"tick\")) for s, p in waiting\n",
+   "new": "puts = list(puts) + [(s, K.Atom(\"tick\")) for s, p in waiting[:0]\n",
+   "expect": [
     "test_route"
+   ]
+  },
+  {
+   "name": "clock_time_not_advanced",
+   "file": "psi/gog_esp.py",
+   "old": "mm.set_slot(T, 'clock', K.deref(mm.get_slot(T, 'clock')) + TICK_MS)",
+   "new": "mm.set_slot(T, 'clock', K.deref(mm.get_slot(T, 'clock')) + 0)",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "get_text_window_missing",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": ":get_text_window(Window, T) :- inner(Window, I), !, T = I;",
+   "new": ":get_text_window_x(Window, T) :- inner(Window, I), !, T = I;",
+   "expect": [
+    "test_route",
+    "test_score_route"
+   ]
+  },
+  {
+   "name": "get_cursor_position_missing",
+   "file": "psi/standin/as_output.esp",
+   "old": ":get_cursor_position(W, X, Y) :- X = W!col, Y = W!row;",
+   "new": ":get_cursor_position_x(W, X, Y) :- X = W!col, Y = W!row;",
+   "expect": [
+    "test_route",
+    "test_score_route"
+   ]
+  },
+  {
+   "name": "execute_command_missing",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":execute_command(Editor, X) :- :command(Editor, X, M),",
+   "new": ":execute_command_x(Editor, X) :- :command(Editor, X, M),",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "next_line_adds_no_line",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        :insert_code(B, 10), !;\nexecuted(Editor, M) :- :refute(Editor, M, {}), !;",
+   "new": "        fail, :insert_code(B, 10), !;\nexecuted(Editor, M) :- :refute(Editor, M, {}), !;",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "control_l_unbound",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":command(Editor, control#\"l\", recenter);",
+   "new": "",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "terminate_suspended_missing",
+   "file": "psi/standin/process.esp",
+   "old": "    :terminate(Process) :- :status(Process, suspended, dormant), ! ;",
+   "new": "    :terminate(Process) :- :status(Process, suspended, dormant), !, fail ;",
+   "expect": [
+    "test_route",
+    "test_terminate_release"
+   ]
+  },
+  {
+   "name": "release_missing",
+   "file": "psi/standin/process.esp",
+   "old": "    :release(Process) :- :status(Process, dormant, on_release),",
+   "new": "    :release_x(Process) :- :status(Process, dormant, on_release),",
+   "expect": [
+    "test_route",
+    "test_terminate_release"
+   ]
+  },
+  {
+   "name": "backslash_escapes_in_strings",
+   "file": "asm/simpos_census/esplex.py",
+   "old": "                if text[j] == '\\n':\n                    line += 1\n                buf.append(text[j])",
+   "new": "                if c == '\"' and text[j] == '\\\\' and j + 1 < n:\n                    buf.append(text[j:j + 2])\n                    j += 2\n                    continue\n                if text[j] == '\\n':\n                    line += 1\n                buf.append(text[j])",
+   "expect": [
+    "test_backslash_string",
+    "test_compile"
+   ]
+  },
+  {
+   "name": "fe_code_not_read",
+   "file": "asm/simpos_census/esplex.py",
+   "old": "        if b == 0xfe and mode == 'a' and i + 1 < n",
+   "new": "        if False and b == 0xfe and mode == 'a' and i + 1 < n",
+   "expect": [
+    "test_compile",
+    "test_fe_code"
+   ]
+  },
+  {
+   "name": "fe_code_not_mapped",
+   "file": "psi/espc.py",
+   "old": "    if esplex.PUA_7E + 0x21 <= ord(c) < esplex.PUA_7E + 0x7f:",
+   "new": "    if False and esplex.PUA_7E + 0x21 <= ord(c) < esplex.PUA_7E + 0x7f:",
+   "expect": [
+    "test_compile",
+    "test_fe_code"
    ]
   }
  ]
