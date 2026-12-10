@@ -747,3 +747,43 @@ the two commands of `bsv/README.md` "The lockstep from a saved machine":
   was not rewritten (it carries the port injections, not re-run here).
 - The four MENDELS tapes re-recorded from it are byte-identical
   (`psi/readme/mendels_drives.md` "TSL [7] mdl and [8] save").
+
+**The pin re-pinned (2026-12-10).** The pin of 64b4b6d9 (2026-12-05)
+came from the e234 checkpoint. Since the 2026-12-09 rebuild, refusal
+texts and console words carry other heap addresses (prio's
+`(6, 3844652127)` is now `(6, 3848773323)`). The cause is **the
+checkpoint, not pimm.py 87ec38d5** (floats, 2026-12-07). Bisect, prio
+from PROMPT.pkl:
+- the pin's own tree (64b4b6d9; its pimm.py is 87ec38d5's parent's, no
+  pimm.py commit between) on today's PROMPT.pkl gives `(6, 3848773323)`,
+  the same as HEAD. The run-time code does not move it.
+- LINK.pkl and PROMPT.pkl rebuilt on the 64b4b6d9 tree (the recipe
+  above, CPython, 1087 s) are byte-identical to the 2026-12-09 pair built
+  on d14ac64a (sha256 0f15d680.., ae5b1415..). So 87ec38d5 does not act
+  through the build either.
+- So the move came with the remake itself. e234 had been built by an
+  older pimm.py, and the boot was not re-run under 64b4b6d9's `put_list`
+  MRB change (the paragraph "`put_list`'s MRB off" above) or what came
+  before it. Which of those moved it was not separated (e234's commit is
+  not recorded).
+
+Re-pinned with `pypy3 -I ref/pimm/oracle_suite.py --run
+~/pim-checkpoints/PROMPT.pkl DIR --jobs 6` over all 138 programs and the
+9 port injections (641 s, load average 25-50), then `--summary DIR`.
+Old pin against new, every field but `wall`:
+- 76 runs differ only in `csp`: 408 console entries, each a `C 0f..`
+  word (a tagged heap address) at the same instruction count, its value
+  moved by about 4.12M (224 distinct deltas, all near prio's 4,121,196).
+  These are 70 PDSS programs and 6 port injections.
+- 6 differ in `detail` and `stop`, only by the address inside the
+  refusal: prio, s_kl1cmp, t_b_pri_pro, t_b_pri_s, t_g_logic,
+  t_b_arith@put.
+- Nothing else moved. Outcome, instructions, goal instructions,
+  reductions, msec, output, exact, window, line_at, deadlocks and the
+  PDSS fields are identical in all 147 (DEADLOCK 25, DIFFERS 14,
+  MATCHES 57, MATCHES-NORMALIZED 3, STOPS 39, as before).
+- A second run of all 147, with `allow_shoen_resource_report` watched
+  for `ref/pimm/s0_park.py`, was identical to the first in every judged
+  field but `wall`.
+- `ref/native/fep_bridge.py`'s STALE table is empty now: 21 of 21 KLIC
+  and 117 of 117 PDSS programs are IDENTICAL to the new pin.

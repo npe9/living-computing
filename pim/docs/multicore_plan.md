@@ -544,6 +544,32 @@ labelled OURS:
     Bluespec lockstep pins (`lockstep_shoen3` "resource: reported
     again"). So on `pimm.py` alone (the oracle suite's route) a query of
     more than 50M reductions still parks. That is **open**.
+  - **Reached on `pimm.py` alone, 2026-12-10** (`ref/pimm/s0_park.py`,
+    opt-in, PROMPT.pkl): nq13 by the oracle suite's route parks at
+    839,510,974 instructions, 976 goals waiting, after one allow that
+    leaves the Listener's shoen started, out and with goals parked.
+    With rule (1) applied to `pimm.Machine` in that process only, the
+    query ends with `73712` and 153,117,248 Listener reductions, S0's
+    one-PE pin exactly. No held-route run reaches it today: the
+    smallest held grant is the Listener's (50M reductions; a shell job
+    gets 1,000,000,000 resource, `shell/main/job.kl1`:209); the largest
+    oracle-suite query is 1.5M reductions, and every allow in the 147
+    oracle-suite runs was watched (the case never arises; see
+    `docs/oracle_suite.md` "The pin re-pinned (2026-12-10)"). MENDELS
+    (18M instructions at most) and the SIMPOS apps are judged by grant
+    size only, not watched.
+  - **Recommendation: keep the rule PE-only.** VPIM's
+    `f_AllowShoenResourceReport_Sub` (`vpim/src/functions/
+    f_shoen_control.psl.c`) reports `resource_report_allowed`, clears
+    the flag and supplies foster parents; it does not report
+    `resource_low` again. The rule stands in for the missing ready-queue
+    priorities, so `pimm.py` (the firmware-order oracle for F4 and
+    `ref/pu`, pinned by `lockstep_shoen3`) should get priorities, not
+    the rule. Until then `s0_park.py` shows the gap.
+  - The route's heap: with ifs_sweep's 50M-cell limit the `--rule` run
+    ends `heap full` (memory's end, after 4 collections) at 887M
+    instructions; `s0_park.py` uses 20M (27 collections). A long query on
+    the oracle suite's route would meet this too (open, OURS limit).
 - **2 and 4 PEs, quota 1: a foster parent's `%request_resource` waited
   for ever.** It had come while reports were disallowed. The PE now
   supplies, or reports for, the foster parents still asking after
