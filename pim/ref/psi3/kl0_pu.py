@@ -29,6 +29,10 @@ WHAT IS HELD AND WHAT IS STOOD IN
   Fourth milestone: CCF 1a (rassy 'unify_write mar1 mdr2') read as a
   write at 0012 / 0014 only (UNIFY_WRITE_WORDS), and their CNDF 1 as
   carry; the S-stage dereference stand-in (sderef) and get_nil's form.
+  Fifth milestone: get_list's 002a / 0032 join UNIFY_WRITE_WORDS and 0034
+  CND1_WORDS; get_variable_t's 'x_reg' (a register holds a variable as
+  {ref 6, its cell}, read from put_variable's words) and
+  NONVAR_TEST_WORDS {0454}.
 - OURS: the S stage (FORMS0 below), the instruction register (the KL0
   cell's tag and value, cell tag 0x20 pmi / 0x21 blt), and the
   projection of psi/kl0.py's terms to (tag, value) words (kl0_check.py).
@@ -128,8 +132,9 @@ FORMS0 = {
     # no KL1 twin (OURS, with support): get_variable_t's words 0454-0457
     # write DSTF a = A[y] from AS1F 4 = MDR1, so the S stage must leave
     # A[x] in MDR1 (KL1's 'x' form, b_shift_left: ODPF 2, OS1F 4; ODSF
-    # 2 there, 0 here)
-    0x021: ('x', None, ()),
+    # 2 there, 0 here).  Fifth milestone: 'x_reg', the same with a
+    # variable presented as {REGVAR_TAG, its cell} (see REGVAR_TAG)
+    0x021: ('x_reg', None, ()),     # fifth milestone: 'x' with a variable as {ref, cell}
     # add_constant / subtract_constant (OURS, with support): 11a1 / 11a7
     # are ADD's / SUB's first word (MDR1 +/- MDR2, CNDF 7 EM1 09, result
     # to A[z]), so the S stage must leave A[x] in MDR1 and the constant
@@ -299,6 +304,30 @@ UW_RULE = 'mdr2'
 # 'gint_cnd1_borrow' moves only the per-arm trail pin).  R12 / R13 read as
 # the local / global boundaries, R1f as the trail top: OURS names.
 KL0_WORDS['CND1_WORDS'] |= {0x0012, 0x0014}
+# Fifth milestone: get_list (pmi 2a, GLIST, start 0028), write mode.
+# Nano-code ODPF 0 with the tag immediate EMO2 2 and TDPF 1, as get_nil:
+# 'x_tag0' (KL1's ODPF 0 rule, INFERENCE as for get_nil), so tag 2 is the
+# list tag (INFERENCE; 0028, the entry, makes SR := {6, MDR1}, a ref to
+# the list cell).  An unbound A takes entry | 4 = 002c (rassy: MDR2 :=
+# {2, gr} (TGIF 1 EM1 2, SC1F 2 = R02 'gr'), YR := cfpp (R13), COND :=
+# carry(MAR1 - MDR2), case_branch on 0030 | TDAR): get_list's own rows.
+#   0034 (gundf): COND := carry(MAR1 - YR), goto 002a, a copy of 0012's
+#     compare without its write: CND1_WORDS (carry, as 0012; INFERENCE).
+#   002a: unify_write mar1 mdr2, MAR1 := R1f, end if COND (as 0012 / 002d):
+#     UNIFY_WRITE_WORDS (INFERENCE, as 0012 / 0014); 002b pushes MDR1 at
+#     R1f and steps it (as 002e).
+#   0032 (lundf): unify_write mar1 mdr2, MAR1 := R1f, end if COND: the
+#     COND 002c formed, carry(MAR1 - old MDR2), and MDR2 was not set by
+#     the S stage (KL1's ODPF 0 rule sets MDR1 and MAR1 only).  Whether
+#     the ALU sees the MDR2 its own word loads (the heap top) is NOT
+#     decided: the lundf arms STOP there (GLIST_LUNDF below).
+# The bound word is {2, R02} (R02 'gr' read as the heap top where the
+# list cell is built: OURS name, the value OURS: kl0_check.HEAP_TOP).
+# Injections: 'glist_form_off', 'glist_uw_off', 'glist_cnd1_borrow'.
+FORMS0[0x02a] = ('x_tag0', None, ())
+UNIFY_WRITE_WORDS |= {0x002a, 0x0032}
+KL0_WORDS['CND1_WORDS'] |= {0x0034}
+LIST_TAG = 2
 # get_nil (pmi 26, GNIL, start 0020; setup0's 'x_tag0'): its own row and
 # get_integer's bind rows (fourth milestone).  GNIL_OTHER_ROW: KL1's
 # setup.ODPF0_OTHER_ROW (injection 'gnil_row_entry': 0, the entry)
@@ -311,6 +340,35 @@ STORE = 'psi'          # 'kl1_store': the KL1 configuration (image 2 under 6800)
 TWIN_CHECK = True
 C16_SIGNED = True      # put_integer's immediate sign-extended (INFERENCE, as psi/kl0.py)
 S_COND = True          # the S stage's COND when the tag test passes ('s_cond_false')
+# Fifth milestone: get_variable_t (GVART, start 0454) and how a register
+# holds a variable.  The words that make a variable write its register
+# word with the stamp TGIF 2 EM1 6 (rassy: 'to_DST 6'), a ref, to the
+# cell's address: put_variable_t 0811 / 0812 (A[x], A[y] := {6, MDR1}
+# after 080f made {MDR1, MAR1} := {4, the cell} and 0810 pushed it),
+# put_variable_p 0c00 and put_unsafe_value 0c14 (A[x] := {6, MDR1}).  The
+# cell's own word is {gundf 4, the cell} (080f).  So a register holds an
+# unbound variable as {ref, its cell} (READ from the held words, not
+# run: INFERENCE that every register variable the census meets was made
+# so; unify_variable_t could leave a cell's raw word, which no sample
+# says).  GVART's routine 0454 A[y] := MDR1, COND := MDR1's tag is 4;
+# 0455 ends unless COND; 0456 (a DBGF word, not modelled) rewrites A[y].
+# 'x_reg': MDR1 := A[x] as the register holds it, with no dereference
+# (OURS, with that support); a variable gives {REGVAR_TAG, its cell}.
+# Injections: 'regvar_gundf' (rival: the cell's own word, tag 4: every
+# variable sample reaches the DBGF word 0456), 'regvar_lundf' (rival, tag
+# 5: copied as 6 is, NOT discriminated by GVART).
+REGVAR_TAG = KL0_REF
+# The same routine's 0454 on a bound non-variable (a vector, an
+# instance, a string: Proj's opaque word): its tag is none of the
+# variable tags 4-7 (gundf, lundf, ref, hook; kl0_tag's pairing and GINT's
+# column 6, fourth milestone), so a tag test against one of them is
+# false whatever the KL0 tag of the term is (INFERENCE, word-scoped to
+# NONVAR_TEST_WORDS).  Injection 'nonvar_test_off' (the old STOP),
+# 'nonvar_as_gundf' (rival: the test true, 0456).
+NONVAR_TEST_WORDS = {0x0454}
+NONVAR_AS = None        # injection 'nonvar_as_gundf': the opaque word's tag read as this
+VAR_TAGS = (4, 5, 6, 7)
+
 XY_SHIFT = 2           # the ODPF 3 start modification bit (setup.ODPF3_SHIFT)
 
 
@@ -328,6 +386,7 @@ class KL0PU(PU.PU):
         # tag an unbound cell is given (GUNDF or LUNDF, an arm of the run)
         self.vars = {}
         self.undf_tag = LUNDF
+        self.regvar = {}        # x_reg: the register word presented -> the variable's opaque word
         if SEED_STALE:
             for n in range(32):
                 self.w.setdefault(n, PU.STALE)
@@ -377,6 +436,13 @@ class KL0PU(PU.PU):
         if mekbn.field(self.img[upc], 'CNDF') in TAG_CNDF:
             seen = [v for _, v in c['reg_reads']] + list((c['alu_seen'] or ())[:2]) + \
                 [getattr(self, 's1_seen', None)]
+            x = self.img[upc]
+            if upc in NONVAR_TEST_WORDS and mekbn.field(x, 'CNDF') == 9 \
+                    and mekbn.field(x, 'EM1') in VAR_TAGS and NONVAR_AS is None \
+                    and not any(isinstance(v, tuple) and v in self.vars for v in seen):
+                # a non-variable's opaque word: the test against a variable
+                # tag is false (fifth milestone; pu's rule compares 3f)
+                return c
             if any(isinstance(v, tuple) and v[0] == OPAQUE for v in seen):
                 raise PU.Unmodelled(upc, 'CNDF %x tag test on an opaque word (a term whose'
                                     ' KL0 tag is not decided)' % mekbn.field(self.img[upc], 'CNDF'))
@@ -414,6 +480,21 @@ def setup0(pu, idx):
         return start
     if form == 'x':
         pu.wr[mekbn.MDR1] = operand(pu, 'x')
+        return start
+    if form == 'x_reg':
+        # get_variable_t (fifth milestone, REGVAR_TAG above): no
+        # dereference; a variable is the register word {ref, its cell}
+        w = operand(pu, 'x')
+        v = pu.vars.get(w)
+        if v is not None:
+            if v[0] != 'unbound':
+                raise S.SStageUnknown('%s on a bound variable: its register word (a ref to'
+                                      ' its cell) has no cell here' % st.mnemonic(idx))
+            pu.regvar[(REGVAR_TAG, v[1])] = w
+            w = (REGVAR_TAG, v[1])
+        elif NONVAR_AS is not None and isinstance(w, tuple) and w[0] == OPAQUE:
+            w = (NONVAR_AS, w[1])
+        pu.wr[mekbn.MDR1] = w
         return start
     if form == 'c8_mdr1':           # injection only: the operands the other way round
         pu.wr[mekbn.MDR2] = operand(pu, 'x')
@@ -471,6 +552,12 @@ def setup0(pu, idx):
             raise S.SStageUnknown('%s on tag %02x: only an atom or an unbound variable is run'
                                   % (st.mnemonic(idx), d1[0]))
         pu.wr[mekbn.MAR1] = (0, d1[1])
+        # fifth milestone (get_list's 002c reads the old MDR2 in its ALU):
+        # the registers the rule does not set are not known (STALE: a
+        # decisive use raises)
+        for r in (mekbn.MDR2, mekbn.XR):
+            if pu.wr.get(r) is None:
+                pu.wr[r] = PU.STALE
         pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
         return start | GNIL_OTHER_ROW
     if form == 'c16':
@@ -506,11 +593,18 @@ def setup0(pu, idx):
 # for a variable stays the opaque word (kl0_check.Proj); pu.vars says what
 # its chain reaches at the instruction (the model's variable at that
 # moment): a bound variable gives the word of its value, an unbound one
-# its cell (setup0's x_c16_tag).  Used by the forms whose nano-code
-# dereferences: DFF 2 (add, subtract, add / subtract / multiply / divide
-# _constant, multiply, divide: xy_imm, x_c8) and ODPF 4 (get_integer, as
-# KL1's ODPF 4 entries, DFF 0 there too).  Not used by 'x' / 'y' (put_value,
-# get_variable: whether those dereference is open).  Injection
+# its cell (setup0's x_c16_tag).  Used by the arithmetic forms (add,
+# subtract, add / subtract / multiply / divide _constant, multiply,
+# divide: xy_imm, x_c8), ODPF 4 (get_integer, as KL1's ODPF 4 entries) and
+# ODPF 0 (get_nil, get_list).  Fifth milestone correction: DFF is NOT a
+# dereference flag.  Over the 471 decode entries DFF 2 is every entry that
+# writes one A register (the puts, get_variable_t, unify_variable_t, the
+# built-ins with one output: PATOM, PINT, ADD, NtoSFL, ...), DFF 3 the
+# ones that write two (put_variable_t, the *ext / DIVwREM built-ins), DFF 0
+# none (get_*, unify_*_p, the calls), DFF 1 ALLOC / CALL / DEALOC and kin
+# (MEASURED, sysidat --table all; INFERENCE: DFF names the destinations).
+# So which forms dereference is OURS here, not read from DFF.  Not used
+# by 'x' / 'y' / 'x_reg' (put_value, get_variable_t).  Injection
 # 'sderef_off' (S_DEREF False: the first three milestones' refusal).
 S_DEREF = True
 S_BIND = True           # injection 'gint_bind_off': the unbound arm refused
