@@ -32,7 +32,8 @@ LABELS = {
     ('simpos##library', 'class', 'check_info', 3):
         'INTERPOLATED (kl0\'s library_check_info, psi/kl0.py, wrapped: kind template_file now succeeds for a '
         'class whose template file Save wrote, HELD COPY ds_bep.esp load_one_sub/4 `:check_info(#library,'
-        'Class_id,template_file)` before `Loading <id>...`; every other answer kl0\'s, OURS wrapper)',
+        'Class_id,template_file)` before `Loading <id>...`; every other answer kl0\'s; OURS wrapper, put in the '
+        'machine\'s own model table when Save first writes a template file there, templates_seen/1)',
     ('simpos##library', 'class', 'abolish', 2):
         'INTERPOLATED (selector HELD COPY ds_bep.esp load_one_sub/4 `(:abolish(#library,Class_id),!;true)` '
         'before a load, and abolish/1\'s loop; body OURS: the class taken out of the machine\'s library, its '
@@ -308,7 +309,18 @@ def install(models, K):
         m.set_slot(f, 'contents', s)
         m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(name), f]), m.get_slot(d, 'entries')))
         e['saved'] = v
+        templates_seen(m)
         return m.proceed()
+
+    def templates_seen(m):
+        """from the first template file Save writes on, this machine's
+        library check_info/3 is library_check_info below (a copy of the
+        model table for this machine only: kl0's table, and every other
+        session's, keep kl0's own check_info)"""
+        key = ('simpos##library', 'class', 'check_info', 3)
+        if m.models.get(key) is not library_check_info:
+            m.models = dict(m.models)
+            m.models[key] = library_check_info
 
     old_check_info = models[('simpos##library', 'class', 'check_info', 3)]
 
@@ -586,7 +598,6 @@ def install(models, K):
         assert k not in models, 'tools_simpos: %r is modelled already' % (k,)
         assert k in LABELS, 'tools_simpos: %r has no label' % (k,)
         models[k] = f
-    # the one model this module wraps rather than adds (LABELS): kl0's
-    # library check_info/3 answers as before except for a template file
-    # Save wrote
-    models[(L, 'class', 'check_info', 3)] = library_check_info
+    # the one model this module wraps rather than adds (LABELS), kl0's
+    # library check_info/3, is put in a machine's own model table by
+    # templates_seen/1 when Save writes a template file there, not here

@@ -342,6 +342,8 @@ psi/standin/essential_scrolling_menu.esp	32	essential_scrolling_menu:read/2	INFE
 psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp	51	essential_scrolling_menu_with_superior_input_buffer:clear/1	INTERPOLATED	block	-
 psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp	86	essential_scrolling_menu_with_superior_input_buffer:get_inside_size/3	INFERENCE	block	yes
 psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp	93	essential_scrolling_menu_with_superior_input_buffer:get_inside_units/3	INFERENCE	block	-
+psi/standin/file_manipulator.esp	98	file_manipulator:goal/1	INTERPOLATED	block	-
+psi/standin/file_type.esp	32	file_type:goal/1	INTERPOLATED	block	-
 psi/standin/font.esp	30	font:class create/3	INTERPOLATED	block	-
 psi/standin/font.esp	45	font:pathname/2	INTERPOLATED	block	-
 psi/standin/frozen_term.esp	18	frozen_term:class freeze/3	INTERPOLATED	block	-
@@ -369,6 +371,13 @@ psi/standin/librarian.esp	79	librarian:goal/1	INTERPOLATED	block	yes
 psi/standin/librarian_catalogue.esp	29	librarian_catalogue:add_class_name/2	INTERPOLATED	block	-
 psi/standin/librarian_catalogue.esp	34	librarian_catalogue:add_file_name/2	INTERPOLATED	block	-
 psi/standin/librarian_catalogue.esp	40	librarian_catalogue:add_discordant_class/2	INTERPOLATED	block	-
+psi/standin/librarian_commands.esp	37	librarian_commands:class command/3	OURS	block	-
+psi/standin/librarian_transcript.esp	16	librarian_transcript:class create/3	OURS	header	-
+psi/standin/librarian_transcript.esp	27	librarian_transcript:putl/2	OURS	header	-
+psi/standin/librarian_transcript.esp	31	librarian_transcript:putf/3	OURS	header	-
+psi/standin/librarian_transcript.esp	34	librarian_transcript:putt/2	OURS	header	-
+psi/standin/librarian_transcript.esp	36	librarian_transcript:flash/1	OURS	header	-
+psi/standin/librarian_transcript.esp	37	librarian_transcript:ended/1	OURS	header	-
 psi/standin/library_utility.esp	29	library_utility:class create/2	INFERENCE	block	-
 psi/standin/library_utility.esp	41	library_utility:set_output/2	HELD	block	-
 psi/standin/library_utility.esp	48	library_utility:load/2	HELD	block	-
@@ -1061,6 +1070,8 @@ psi/windev.py	0	bitmap_display:class surface/2	OURS	module	-
 psi/windev.py	0	bitmap_display:class surface/5	OURS	module	-
 psi/kl0.py	0	boot_process:class create/3	PRINTED	docstring	yes
 psi/mendels_simpos.py	0	character:class is_special/2	INFERENCE	LABELS	-
+psi/tools_simpos.py	0	class_descriptor:check_info/2	INTERPOLATED	LABELS	-
+psi/tools_simpos.py	0	class_descriptor:write_class_template/1	INTERPOLATED	LABELS	yes
 psi/simpos_files.py	0	date_time:get_string/3	INTERPOLATED	LABELS	-
 psi/kl0.py	0	debugger:class read_goal/4	OURS	docstring	yes
 psi/kl0.py	0	debugger:class variable_lines/3	OURS	docstring	yes
@@ -1075,8 +1086,22 @@ psi/simpos_files.py	0	directory:delete_with_wildcard/3	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	directory:expunge/1	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	directory:find/4	INFERENCE	LABELS	yes
 psi/librarian_simpos.py	0	esp_macro_expander:expand_goals/3	INTERPOLATED	docstring	-
+psi/tools_simpos.py	0	file_manipulator:class appended/3	RECONSTRUCTED-FROM-MANUAL	LABELS	-
+psi/tools_simpos.py	0	file_manipulator:class copied/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/tools_simpos.py	0	file_manipulator:class dump_lines/3	RECONSTRUCTED-FROM-MANUAL	LABELS	-
+psi/tools_simpos.py	0	file_manipulator:class home/2	OURS	LABELS	-
+psi/tools_simpos.py	0	file_manipulator:class listing/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/tools_simpos.py	0	file_manipulator:class made_directory/3	INFERENCE	LABELS	yes
+psi/tools_simpos.py	0	file_manipulator:class parent_path/3	INFERENCE	LABELS	yes
+psi/tools_simpos.py	0	file_manipulator:class renamed/3	RECONSTRUCTED-FROM-MANUAL	LABELS	-
+psi/tools_simpos.py	0	file_manipulator:class word_count/5	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/tools_simpos.py	0	file_manipulator:class yes/2	INFERENCE	LABELS	-
 psi/simpos_files.py	0	file_utility:class copy/3	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	librarian:class load_held/1	OURS	docstring	-
+psi/tools_simpos.py	0	librarian_commands:class class_lines/2	OURS	LABELS	-
+psi/tools_simpos.py	0	librarian_commands:class package_lines/2	OURS	LABELS	-
+psi/tools_simpos.py	0	librarian_commands:class type_is/3	OURS	LABELS	-
+psi/tools_simpos.py	0	library:class abolish/2	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class abolish_class_object/2	INTERPOLATED	docstring	-
 psi/kl0.py	0	library:class assign/1	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class catalogue_class/2	INTERPOLATED	docstring	-
@@ -1087,9 +1112,11 @@ psi/librarian_simpos.py	0	library:class check_package/2	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class check_package/3	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class compile/2	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class get_a_code/7	INTERPOLATED	docstring	-
+psi/tools_simpos.py	0	library:class get_class_descriptor/6	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class get_class_id_in_package/6	INTERPOLATED	docstring	-
 psi/kl0.py	0	library:class get_class_object/3	INTERPOLATED	docstring	-
 psi/apps_simpos.py	0	library:class make_class_object/2	INTERPOLATED	LABELS	-
+psi/tools_simpos.py	0	library:class make_class_template/2	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class make_class_template_from_internal_format/4	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class register/2	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class source/3	OURS	docstring	-
@@ -1113,6 +1140,7 @@ psi/apps_simpos.py	0	pmacs_window:class term_of_line/6	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_text/4	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_text/6	INFERENCE	LABELS	-
 psi/kl0.py	0	process:class give_way/1	OURS	docstring	-
+psi/tools_simpos.py	0	process:catch/5	INTERPOLATED	LABELS	-
 psi/kl0.py	0	process:exterminate/1	OURS	docstring	-
 psi/mendels_simpos.py	0	process:refute_in/5	INFERENCE	LABELS	-
 psi/kl0.py	0	process:suspend/2	OURS	docstring	-
@@ -1158,3 +1186,7 @@ psi/mendels_simpos.py	0	symbolizer:class is_object/2	INFERENCE	LABELS	-
 psi/simpos_files.py	0	time:get_string/2	INTERPOLATED	LABELS	-
 psi/mendels_simpos.py	0	wildcard:class string/4	INFERENCE	LABELS	-
 psi/kl0.py	0	world:root_path/3	INTERPOLATED	docstring	yes
+psi/librarian_simpos.py	0	library_utility:make_package/3	INTERPOLATED	docstring	-
+psi/tools_simpos.py	0	library_utility:mumble/3	INTERPOLATED	LABELS	-
+psi/tools_simpos.py	0	library_utility:remove_discordant_class/2	INTERPOLATED	LABELS	-
+psi/tools_simpos.py	0	library_utility:use_package/2	INTERPOLATED	LABELS	-

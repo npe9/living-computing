@@ -124,7 +124,10 @@ packages" is mapped to Info).
   its file's own operators parses (CHAL's bool, alg, long). OURS.
 - `psi/tools_simpos.py` wraps one existing model, the library's
   `check_info/3`: for `template_file` it succeeds when Save wrote one;
-  otherwise kl0's answer is unchanged.
+  otherwise kl0's answer is unchanged. The wrapper goes into one
+  machine's own copy of the model table, when Save first writes a
+  template file on that machine (`templates_seen`). kl0's shared table,
+  and so the stand-in audit's row for kl0's check_info, are unchanged.
 - `run_tests.sh`: the test added after test_chal.
 
 ## 4. Open decisions (recommendation first)
