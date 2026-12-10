@@ -59,7 +59,7 @@ labelled clause; "module": the Python module's own grade line.
 47 of the 171 stand-in files define no method of their own (natures and slots only).
 
 Spot check of the cited pages (`docs/simpos/standin_spotcheck_2026-12-09.tsv`; a sample of
-44 methods whose label cites a manual page, chosen by `standin_audit.py --sample`): PASS 44.
+45 methods whose label cites a manual page, chosen by `standin_audit.py --sample`): PASS 45.
 Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026-11-24.md`.
 
 ## The rows
