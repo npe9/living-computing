@@ -434,6 +434,26 @@ def install(models, K):
 
     models[(L, 'class', 'get_class_object', 3)] = get_class_object
 
+    check_info_atom = models[(L, 'class', 'check_info', 3)]
+
+    def check_info(m):
+        """:check_info(#library, Name, Kind) with a bare Name that the
+        class being catalogued has -- PAPYRUS (IFS No.23, 2026-12-10):
+        the held copy sends it with the bare class name right after
+        catalogue_class/2 named the class with its package (ds_bep.esp:
+        2720-2727), and PAPYRUS's definition window makes one name in
+        three packages (system_macro, system_type, system_ext
+        ##implication_logic, manual 3.9 1(a)).  INFERENCE (as entry_named):
+        the name is that class; else kl0's check_info/3 as before (kl0
+        library_check_info, another agent's file; this model wraps it)."""
+        t = K.deref(m.x[0])
+        cur = getattr(m, 'catalogue_current', None)
+        if isinstance(t, K.Atom) and '##' not in t.name and cur and cur.split('##', 1)[1] == t.name:
+            m.x[0] = K.Atom(cur)
+        return check_info_atom(m)
+
+    models[(L, 'class', 'check_info', 3)] = check_info
+
     def check3(m):
         """:check(UT, [ClassId, ...], ^[InfoList, ...]) -- PAPYRUS (IFS
         No.23, 2026-12-10).  INTERPOLATED (selector and arguments USAGE

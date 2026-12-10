@@ -121,8 +121,9 @@ def login_com_text(held):
     return held.replace(anchor, anchor + ',\n           ' + MENU_ITEM)
 
 
-def install(m):
-    """INSTALL 1-8 on machine M"""
+def install(m, rule=False):
+    """INSTALL 1-8 on machine M; RULE: manual 3.9 1(b)'s expansion rule
+    class too (rule_class)"""
     import chal
     import fuzclust
     import mendels
@@ -142,13 +143,53 @@ def install(m):
             K.SIMPOS_MODELS[(r['id'], 'class', 'package_name', 2)] = package_name
             K.SIMPOS_MODELS[(r['id'], 'class', 'class_id', 2)] = class_id
 
+    # a class made in the session (the classes PAPYRUS makes from terms,
+    # librarian_simpos make_class_template_from_internal_format/4, and the
+    # rule class) answers class_id/2 and package_name/2 too, whatever its
+    # natures (OURS: these two are every class's, see package_name)
+    add = m.lib.add
+
+    def added(t, *a, **kw):
+        r = add(t, *a, **kw)
+        K.SIMPOS_MODELS[(t.id, 'class', 'package_name', 2)] = package_name
+        K.SIMPOS_MODELS[(t.id, 'class', 'class_id', 2)] = class_id
+        return r
+    m.lib.add = added
+
     for d, name, txt in text_files():
         txtstrct.put_file(m, d, name, txt)
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
+    if rule:
+        rule_class(m)
     for name in FONTS:
         fuzclust.place_font(m, name + '.font', fuzclust.f822_of(archive()['FONT/%s.font.1' % name]))
+
+
+RULE_NAME = 'implication_logic'                  # manual 3.9 1(a)iii E (PRINTED)
+
+
+def rule_class(m):
+    """Manual 3.9 1(b): "Define the expansion rule class of the
+    intuitionism implication logic", the class system_pr_ref##
+    implication_logic (PRINTED, manual p28-29: `use_package(system_pr_ref).
+    class implication_logic has ... end.`).  The text is the held
+    demo/RULE/implication_i.esp.1, the same definition under the name
+    implication_i (HELD; the manual's printed copy differs only in the
+    name, read from the page image, and in OCR noise), with the manual's
+    class name.  The manual does not say how the class is defined (the
+    Librarian's Catalogue would do it); here it is compiled by psi/espc.py
+    into system_pr_ref and put in the library before login, as the .pak
+    files are (OURS time and route)."""
+    import espc
+    txt = text(archive()['RULE/implication_i.esp.1'])
+    assert txt.count('class implication_i has') == 1, 'RULE/implication_i.esp: the class line moved'
+    txt = txt.replace('class implication_i has', 'class %s has' % RULE_NAME)
+    ts, failed = espc.compile_text(txt, 'system_pr_ref', path='RULE/implication_i.esp')
+    if failed or len(ts) != 1 or ts[0].refusals:
+        raise espc.CompileRefusal('papyrus', 'the rule class: %r %r' % (failed, [t.refusals for t in ts]))
+    m.lib.add(ts[0])
 
 
 def package_name(m):
@@ -214,8 +255,20 @@ STEP1 = [('definition', ['click l 80 375', 'quiet']),
                         'type system', 'key enter', 'quiet', 'type implication_logic', 'key enter', 'quiet',
                         'key enter', 'quiet']),
          ('type_macro', ['type implication_logic', 'key enter', 'quiet']),
-         ('type_done', ['key enter', 'quiet'])]
+         ('type_done', ['key enter', 'quiet']),
+         ('ext_mode', ['click l 40 46', 'quiet', 'click l 50 94', 'quiet']),
+         ('ext_file', ['click l 250 200', 'quiet', 'type me:demo>EXT>implication_i.ext', 'key enter', 'quiet',
+                       'type system', 'key enter', 'quiet', 'type implication_logic', 'key enter', 'quiet',
+                       'key enter', 'quiet']),
+         ('ext_done', ['key enter', 'quiet']),
+         ('definition_exit', ['click l 40 206', 'quiet']),
+         ('setup', ['click l 60 327', 'quiet', 'click l 60 327', 'quiet']),
+         ('setup_default', ['click l 110 371', 'quiet']),
+         ('setup_logic', ['click l 240 40', 'quiet', 'type implication_logic', 'key enter', 'quiet']),
+         ('setup_macro', ['click l 240 54', 'quiet', 'type implication_logic', 'key enter', 'quiet']),
+         ('setup_do_it', ['click l 40 194', 'quiet'])] + SESSION
 ROUTES = {'start': SESSION, 'manual': STEP1}
+RULE_ROUTES = ('manual',)
 
 
 def script(upto=None, route='start'):
@@ -241,7 +294,7 @@ def run(upto=None, route='start'):
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
-    install(sess.m)
+    install(sess.m, rule=route in RULE_ROUTES)
     frames = {}
     pending = list(marks)
     state = {'i': 0}

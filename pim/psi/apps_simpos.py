@@ -32,6 +32,17 @@ LABELS = {
         'turned into a menu item\'s string by symbolizer get_atom_string/3 and read back as the class name, '
         ':124-130; library_utility get_classes/4 answers ids, mendels_simpos.py); body OURS: the names '
         '(without the package) of the classes of Package in kl0\'s library, in its order; kind `all` only',
+    ('simpos##library_utility', 'instance', 'term_to_string', 3):
+        'INTERPOLATED (selector and arguments USAGE: PAPYRUS papyrus##papyrus_default_set_up_window '
+        'get_logic_string/2, demo/EDITOR/set_up_window.esp.1:80-86, 116-118 `:term_to_string(Lib,{User,Logic},'
+        'String)` for the setup window\'s fields; the inverse of string_to_term/3 below, :163-169); body OURS: '
+        'the text standard_output_file putt/2 writes (simpos_files.unparse), so {system,nj} is `system(nj)`, '
+        'as PAPYRUS prints a logic elsewhere ("filter class(system(nj))", OBSERVED)',
+    ('simpos##library_utility', 'instance', 'string_to_term', 3):
+        'INTERPOLATED (selector and arguments USAGE: PAPYRUS set_up_window.esp.1:163-169, 202-204 '
+        '`:string_to_term(Lib,String,Term)` on a field\'s text, then set_logic_name/2 etc.); body OURS: the one '
+        'term of the text read by psi/esp_reader.py (mendels_simpos.read_one, the system operators), a `.` '
+        'not needed; a text with no term, or one that does not read, fails (INFERENCE)',
     ('simpos##library_utility', 'class', 'retract_all', 4):
         'INTERPOLATED (as assert/3, tour_pri.esp:67 `:retract_all(#library_utility,tt_belief_system,Name,'
         'Arity)`); body OURS: every asserted fact of Name/Arity taken out (the source clauses kept, OURS); '
@@ -555,7 +566,32 @@ def install(models, K):
             out = K.Cons(K.Atom(c.split('##', 1)[1]), out)
         return m.proceed() if m.unify(m.x[2], out) else m.fail()
 
+    def term_to_string(m):
+        """:term_to_string(UT, Term, ^String) -- LABELS"""
+        import simpos_files
+        s = K.Str('')
+        s.set_codes(esp_reader.text_codes(K, simpos_files.unparse(K, m.x[0], who='library_utility')))
+        return m.proceed() if m.unify(m.x[1], s) else m.fail()
+
+    def string_to_term(m):
+        """:string_to_term(UT, String, ^Term) -- LABELS"""
+        import mendels_simpos
+        import simpos_fs
+        st = K.deref(m.x[0])
+        if not isinstance(st, K.Str):
+            raise K.Refusal('unbound argument' if isinstance(st, K.Var) else 'simpos',
+                            'library_utility string_to_term/3 on %r' % (st,))
+        try:
+            r = mendels_simpos.read_one(K, simpos_fs.text_of(st.codes()))
+        except ValueError:
+            return m.fail()
+        if r is None:
+            return m.fail()
+        return m.proceed() if m.unify(m.x[1], r[0]) else m.fail()
+
     U = 'simpos##library_utility'
+    models[(U, 'instance', 'term_to_string', 3)] = term_to_string
+    models[(U, 'instance', 'string_to_term', 3)] = string_to_term
     models[(U, 'instance', 'get_class_names', 4)] = get_class_names
     models[(U, 'class', 'assert', 3)] = asserted(False)
     models[(U, 'class', 'asserta', 3)] = asserted(True)

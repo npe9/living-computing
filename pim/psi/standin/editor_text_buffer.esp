@@ -154,6 +154,19 @@ attribute regions := [];
 % INTERPOLATED (USAGE goal_op.esp.1:86, 96; body OURS): a region taken out
 :remove_region(B, R) :- without_region(B!regions, R, Rs), B!regions := Rs;
 
+% PAPYRUS (IFS No.23, 2026-12-10): :set_read_only_mode(B),
+% :reset_read_only_mode(B).  INTERPOLATED (selectors USAGE: the held
+% papyrus##my_file_load sets the proof buffer read-only when the theorem
+% is entered and structure mode starts (manual 3.9 2(a)viii; demo/EDITOR/
+% my_changer.esp.1:57, 65, 194, my_delete.esp.1:66-68 reset it around an
+% edit and set it again; buffer_lemma.esp.1:15 has an after-demon on
+% reset_read_only_mode/1); bodies OURS: the mode is kept and nothing is
+% refused by it here (no key reaches the proof buffer on the route).
+% LABEL: INFERENCE (USAGE; the bodies OURS)
+attribute read_only := off;
+:set_read_only_mode(B) :- B!read_only := on;
+:reset_read_only_mode(B) :- B!read_only := off;
+
 % INTERPOLATED from putb/4 @18e, @1a2 (USAGE): the point to P (OURS: kept
 % inside the text).
 :move_to(B, P) :- 0 =< P, P =< B!length, !, B!point := P;
