@@ -115,12 +115,28 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # (build_pool) scsi_command's held words take the accepted path for unit 7
 # (the FEP) into the packet builder 468d and stop at 46be (shift_left):
 # the seventh milestone's "device" stop at 61fe was the unbuilt pool.
-F4_PINNED = {'matched': 377, 'words': 3162, 'kinds': 64, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 377, 'e0003a82', 'scsi_command'),
-             'held': 'STOP 46be: ALU operation shift_left'}
-F4_BOOT_PINNED = {'matched': 27, 'words': 264, 'kinds': 18, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 27, 'e0003cc1', 'create_shoen'),
-                  'held': '423 words, A 0,1 written'}
+# F4 ninth milestone (2026-12-09, decision 13 "Held path"): the held
+# initialize's network table laid (net_words), the packet builder's readings
+# (F4_STROP 'fep_pkt_*', 'zero_nop') and pimf's FEP command (scsi.fep_command):
+# scsi_command's 576 held words hand test_unit_ready to the FEP (two packets
+# at the host entry 30000008..30000018), 377 -> 378; the stop is get_value
+# unifying two unbound variables (A0 := NewData's variable and another), which
+# pimf does not run; the held words alone stop at 2e0f (the case_branch on
+# the second variable's row: the TDAR it reads is not decided).
+# Before: 377, 3162 words, 64 kinds, stop scsi_command, held 'STOP 46be'.
+F4_PINNED = {'matched': 378, 'words': 3738, 'kinds': 65, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('pimf', 378, 'e0003a84', 'get_value'),
+             'held': 'STOP 2e0f: JMPF 3 case_branch without a set-up in the word before'}
+# F4 ninth milestone (2026-12-09): pimf's create_shoen (ref/pimf/shoen.py,
+# OBSERVED at this one instance) matches the held words' 423; boot/0 27 ->
+# 33, the stop is proceed at 201 (the new shoen's goal, dispatched under
+# the child's foster parent C: pimf's 'another foster parent', the 2250
+# arm).  end_diff 2: pimf's proceed writes a000b800 / e0004b68 before it
+# raises (the stop's own instruction, not compared).
+# Before: 27, 264 words, 18 kinds, stop create_shoen, held '423 words'.
+F4_BOOT_PINNED = {'matched': 33, 'words': 736, 'kinds': 20, 'order_diff': None, 'end_diff': 2,
+                  'stop': ('pimf', 33, '00000201', 'proceed'),
+                  'held': 'STOP 2224: end with 1 return(s) pending'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -168,18 +184,37 @@ INJECT = {
     'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
-    'order_skip': {'matched': 377, 'order_diff': 0},
+    'order_skip': {'matched': 378, 'order_diff': 0},
     # F4 eighth milestone: create_shoen's readings, form and decision 12's
     # D-code cell, on ipl:boot/0 (the held words alone at 27; OBSERVED)
-    'off_cs_cnd1': {'_boot': True, 'matched': 27, 'held': 'STOP 1699: CNDF 1 (condition not known)'},
-    'off_cs_shift': {'_boot': True, 'matched': 27, 'held': 'STOP 156c: ALU operation shift_left'},
-    'off_cs_adf3': {'_boot': True, 'matched': 27, 'held': 'STOP 1fc5: ADF 3'},
-    'off_cs_sub1': {'_boot': True, 'matched': 27, 'held': 'STOP 1f63: ALU operation sub_with_one'},
-    'off_cs_pull': {'_boot': True, 'matched': 27, 'held': '423 words, A 5,6 written'},
-    'off_create_shoen': {'_boot': True, 'matched': 27, 'held': "STOP 'no set-up form for create_shoen'"},
+    'off_cs_cnd1': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
+    'off_cs_shift': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
+    'off_cs_adf3': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
+    'off_cs_sub1': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
+    'off_cs_pull': {'_boot': True, 'matched': 27, 'stop': ('DIFF', 27, 'e0003cc1', 'create_shoen'), 'end_diff': 1},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
+    'off_create_shoen': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
     'dcode_apply_unlaid': {'_boot': True, 'matched': 27,
                            'held': 'STOP 4ef3: ALU input from a read of memory never written (AS1F 4, AS2F 1)'},
     'scsi_pool_unbuilt': {'matched': 377, 'held': 'STOP 61fe: ALU input from a read of memory never written (AS1F 4, AS2F 1)'},
+    # F4 ninth milestone (OBSERVED): the network table, the packet builder's
+    # readings, the zero word and pimf's FEP command each left out / wrong
+    'net_unlaid': {'matched': 377, 'stop': ('pimf', 377, 'e0003a82', 'scsi_command'),
+                   'held': 'STOP 46bf: ALU input from a read of memory never written (AS1F 6, AS2F 3)'},
+    'off_fep_pkt_shift': {'matched': 377, 'stop': ('ref/pu', 377, 'e0003a82', 'scsi_command'), 'end_diff': 21},
+    'off_fep_pkt_cnd1': {'matched': 377, 'stop': ('ref/pu', 377, 'e0003a82', 'scsi_command'), 'end_diff': 20},
+    'off_zero_nop': {'matched': 377, 'stop': ('ref/pu', 377, 'e0003a82', 'scsi_command'), 'end_diff': 11},
+    'pimf_scsi_fep_off': {'matched': 377, 'stop': ('pimf', 377, 'e0003a82', 'scsi_command'),
+                          'held': '576 words, A 0,2,4,9 written'},
+    # F4 ninth (OBSERVED): pimf's create_shoen off (the old stop), and E1's
+    # weight not subtracted (15a3-15a5: a000c401 differs)
+    'pimf_create_shoen_off': {'_boot': True, 'matched': 27, 'stop': ('pimf', 27, 'e0003cc1', 'create_shoen'),
+                              'held': '423 words, A 0,1 written'},
+    # R03 off: NOT caught on boot/0 (the refill sets -1 after it); the three
+    # sweep segments 193102595 / 602 / 789 catch it (DIFF r 3)
+    'pimf_create_shoen_r03_off': {'_boot': True, 'matched': 33, 'stop': ('pimf', 33, '00000201', 'proceed')},
+    'pimf_create_shoen_no_weight': {'_boot': True, 'matched': 27, 'stop': ('DIFF', 27, 'e0003cc1', 'create_shoen'),
+                                    'end_diff': 1},
+    'pimf_scsi_fep_goal_ref': {'matched': 377, 'stop': ('DIFF', 377, 'e0003a82', 'scsi_command'), 'end_diff': 3},
     'peno_unlaid': {'matched': 83, 'stop': ('pimf', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 0},
     'pimf_big_off': {'matched': 51, 'stop': ('pimf', 51, 'e0002358', 'new_string'), 'end_diff': 0},
     'pimf_big_r1f': {'matched': 51, 'stop': ('DIFF', 51, 'e0002358', 'new_string'), 'end_diff': 0},
@@ -408,7 +443,37 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('cs_shift', {0x156c, 0x171c}, 'GSET_SHIFT_WORDS'),
             ('cs_adf3', {0x1fc5, 0x1f78}, 'ADF3_WORDS'),
             ('cs_sub1', {0x1f63}, 'SUB_WITH_ONE_WORDS'),
-            ('cs_pull', {0x16ec}, 'PULL_WRBF_WORDS'))
+            ('cs_pull', {0x16ec}, 'PULL_WRBF_WORDS'),
+            # F4 ninth milestone (2026-12-09, decision 13 "Held path"):
+            # scsi_command's FEP hand-off (unit 7: 65f5 -> 6671 -> 468d, the
+            # packet builder) with the held CSP initialize's network words
+            # laid (net_words).  468f-469b (10 : 2c) := the target byte ff;
+            # 469c-469d peno 0 against ff (not this PE: 46bd); 46bd MDR2 :=
+            # ff sign-extended (-1); 46be 'MAR1 <- as1_2 shift_left YR' = -1
+            # << 2 (GSET_SHIFT_WORDS, rassy's name HELD-SOURCE), with MDR2 :=
+            # [a1] pmp_ncab (30000004), so 46bf MAR1 := 30000000: PE -1's
+            # entry, the FIRST entry of the held init's table (start
+            # 30000008, limit 30001808, write / read pointers): the amount
+            # and the sign discriminated by the address landing on it.
+            # 46c5 XR := limit - wp (1800); 46c6 'alu <- XR - YR' (YR = 50
+            # from 46d5) CNDF 1 = carry (CND1_WORDS: room >= 50): 46c7's
+            # jump to 469e (the full-buffer arm, NOT run) not taken.  46ca
+            # 'MDR2 <- as1_2 shift_left YR' = 1 << 8 = 100, the head mark
+            # (shift_left as 46be), written at the packet's first byte (46cb);
+            # the tail mark 180 comes from 473e (R0c).  The held CSP's
+            # read_receive_buffer reads both packets at that entry
+            # (psi/csp_to_fep.py): the entry discriminated; the marks
+            # NOT (it reads the words between the pointers whatever their
+            # marks), 46ca's amount only by write_packet's own 100.
+            # 66ab XR := R03 - 2, CNDF 1 (CND1_WORDS) before 66ac's copy
+            # loop: NOT discriminated (R03 as modelled is the write pointer
+            # counted down by 4764's lc, so the carry holds either way).
+            # 65fe, the zero word 65fd's call returns to: a no-operation
+            # (pu.ZERO_NOP_WORDS, INFERENCE), so 65ff's jr is 0 and 60b7 goes
+            # to 6000 -> 60b8 (family D's dispatch).  All word-scoped.
+            ('fep_pkt_shift', {0x46be, 0x46ca}, 'GSET_SHIFT_WORDS'),
+            ('fep_pkt_cnd1', {0x46c6, 0x66ab}, 'CND1_WORDS'),
+            ('zero_nop', {0x65fe}, 'ZERO_NOP_WORDS'))
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -562,6 +627,26 @@ def build_pool(p):
     return n
 
 
+# The network table (F4 ninth milestone, decision 13 "Held path"): [a1]
+# pmp_ncab := 30000004, [a2] pmp_ncas := 1800 and the two entries
+# 30000000-30000007 (PE -1's, the host's: start 30000008, limit 30001808,
+# write / read pointers 30000008; PE 0's: 30001808, 30003008, 30001808,
+# 30001808) [a2 is already u3e's PARAMS' 1800], as the held CSP initialize (csp_sys_init init_reg/3) writes
+# them: psi/csp_after_start.NET_INIT, pinned by check_deliver ('init's
+# network words').  HELD values, OURS placement (u3e's start lacks them);
+# the physical alias of a1 / a2 / area 3 onto PE 0's words INFERENCE (as
+# u3e_packet.py's probes).  First reader on boot0: scsi_command's packet
+# builder 46be ([a1]) at instruction 377, which writes the FEP command's two
+# packets at the host entry's write pointer.  Injection 'net_unlaid'.
+NO_NET = [False]
+
+
+def net_words():
+    sys.path.insert(0, os.path.join(PIM, 'psi'))
+    import csp_after_start as A
+    return {a: (0, v) for a, v in A.NET_INIT.items()}
+
+
 # Code 210 (owner decision 11, 2026-12-09; ref/pu/readme/boot_assumptions.md):
 # the merger's vector / out_input goal is {COD, 210} (3d6d's immediate) and
 # no held source gives what lies at 210, so pimm.py's $merger_unify code is
@@ -625,6 +710,12 @@ def start(pred):
         for a, v in pecxy_words().items():
             assert a not in p.mem, 'the u3e state already holds %x' % a
             p.mem[a] = v
+    if not NO_NET[0]:
+        for a, v in net_words().items():
+            # [a2] pmp_ncas: u3e's PARAMS already lay 1800 (the same value)
+            assert a not in p.mem or RU.plain(p.mem[a])[1] == v[1], \
+                'the u3e state already holds %x' % a
+            p.mem[a] = p.mem.get(a, v)
     if not NO_POOL[0]:
         POOL_RUN[0] = build_pool(p)
     del p.trace[:]
@@ -890,7 +981,9 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'collect_v3_off', 'wmv_int_off', 'prs_other_reg_off', 'read_refx_atomic_off',
            'two_ref_off', 'crr_tag_goal', 'walk_r03_plain', 'wait_unbound_off',
            'put_int_no_sign', 'merger_vect_off', 'enq_slit_bit18', 'eex_slit_label',
-           'proceed_empty_off', 'collect_v6_off', 'put_vector_off'):
+           'proceed_empty_off', 'collect_v6_off', 'put_vector_off', 'scsi_fep_off',
+           'scsi_fep_goal_ref', 'create_shoen_off', 'create_shoen_no_weight',
+           'create_shoen_r03_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -912,6 +1005,13 @@ def _inj_dcode():
     """decision 12's D-code cell 3f1 not laid: create_shoen's 4ef3 reads
     a word never written"""
     NO_DCODE[0] = True
+
+
+@injection('net_unlaid')
+def _inj_net():
+    """the held initialize's network table not laid: 46be reads [a1]
+    never written (the eighth milestone's held stop)"""
+    NO_NET[0] = True
 
 
 @injection('peno_unlaid')
@@ -1297,7 +1397,11 @@ def injections():
 # hand-off into the packet builder stops at 46be instead of 4690 (another
 # family's word-scoped readings carry it on).  Those two FAIL lines, and no
 # other, are expected; any other FAIL line fails the check.
-FAMILY_MOVED = {'synth_scsi': ("'scsi_command': (41, 0, 37, 380)", "STOP ref/pu STOP 46be")}
+# F4 ninth milestone (2026-12-09): with F4's packet-builder readings on too
+# (46be shift_left, 'fep_pkt_shift'), the synthetic unit-7 case, which lays
+# no network table, runs one word further: 380 -> 381 distinct words, stop
+# 46be -> 46bf (the read of [a1] pmp_ncab, never written there).
+FAMILY_MOVED = {'synth_scsi': ("'scsi_command': (41, 0, 37, 381)", "STOP ref/pu STOP 46bf")}
 FAMILY_RUNNERS = ('synth_check', 'synth_scsi', 'synth_code', 'synth_shoen', 'synth_data',
                   'synth_float')
 
