@@ -344,13 +344,18 @@ def build():
                   'once each (the manual prints XX: no oracle)')
             nxt = 'hypothesis Save and the debug inference mode not driven: psi/readme/knov.md'
         if name == 'utter':
-            # 2026-12-09 (psi/readme/utter.md, psi/test_utter.py)
+            # 2026-12-09 (psi/readme/utter.md, psi/test_utter.py); re-run 2026-12-10
             cls = 'PARTIAL'
             st = ('the held fts/qxt/sancho2/tour.ptf run USAGE 1-4.2 on kl0 with the stand-ins; the first '
-                  'turn runs to its utterances (RUNS-NO-ORACLE: no printed dialogue), then stops in the '
-                  'held knowledge_evaluater: less_than on an unbound variable its source leaves there')
-            nxt = ('owner decision: the PSI less_than on an unbound operand (psi/readme/utter.md FINDING); '
-                   'then fts (blt e5 next)')
+                  'turn runs to its utterances (RUNS-NO-ORACLE: no printed dialogue) and into the surface '
+                  'generator fts2/5, then stops in the held fts##estimate @274: vector_element index 0 of 0 '
+                  '(EST2.esp sort_est_vector/2 on an empty estimate vector; the held knowledge_evaluater '
+                  'compares an unbound variable, the less by TM-388 p.67, so only the root is evaluated)')
+            nxt = ('owner decision: the held program ends here (an exception on the PSI); recommended: an '
+                   'opt-in OURS route that passes Eval on (the held slip, psi/readme/utter.md "The stop: '
+                   'owner question"); a scratch run with the comparison\'s other outcome (unbound as the greater, no '
+                   'source) reached KL0 row blt e5 '
+                   '(fts##cts @4da)')
         if name == 'disc':
             # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
             cls = 'PARTIAL'

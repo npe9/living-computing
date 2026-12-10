@@ -59,6 +59,40 @@ USAGE 1-4.2:
    PSI it is an exception (INFERENCE). The cause is the empty input,
    which comes from the held slip below.
 
+## The stop: owner question (2026-12-10)
+
+Re-run 2026-12-10 (`python3 -I psi/utter.py run`, about 4 s): the stop
+is still `built-in: vector_element index 0 of 0` in fts##estimate @274,
+after fts2/5's five traces (Verdict, step 6). It is not a gap in our
+model. Every step to it is held code or printed: the held for/3 in
+EST2.esp:350-352 (`for(N,_,N):- !,fail; for(I,I,_); for(I,J,N):-
+for(I+1,J,N);`) gives J = 0 for `for(0,J,N-1)` with N = 0, and the
+empty vector comes from the held slip (FINDING below) under TM-388's
+printed order. On the PSI this would be a vector-index exception
+(INFERENCE), which the debugger reports. So the held program, as held,
+ends here on this situation.
+
+Options:
+- (a) Stop here. Utter stays PARTIAL, and its end is the held program's
+  own exception. Nothing to change.
+- (b) An opt-in OURS route that repairs the slip: `evaluate_node/3`
+  passes `Eval` on to `evaluate_node_internal`, as the knowledge table
+  reached only through clause 1 suggests the authors meant (INFERENCE).
+  The held-code route stays the default and stays pinned; the repaired
+  route is labelled OURS and drives the generator further.
+- (c) Unbound as the greater (no source). Not offered as a fix. A
+  scratch run (the `unbound_greatest` injection applied, then restored,
+  `cmp` clean) went past the estimate, wrote fts's sentence structures
+  for four nodes (`good('申請'(...)) ti(...)`, `'休み'(銀行) ti(...)`,
+  ...) and stopped at KL0 row `blt e5` (fts##cts @4da). That is
+  evidence of what lies behind the slip, not a route.
+
+**Recommendation: (b)**, an opt-in route beside the held one. It keeps
+the held behaviour as the default, labels the one-line repair OURS, and
+reaches the surface generator's output, which is what the application
+is for. The next KL0 row it needs is probably blt e5 (as in the (c)
+scratch run; not measured on (b)).
+
 ## FINDING: the knowledge evaluator compares a fresh variable (HELD)
 
 `source/Tour/soc_IF.esp:111-116` (class `knowledge_evaluater`, held
