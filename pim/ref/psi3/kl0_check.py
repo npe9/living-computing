@@ -40,13 +40,19 @@ serial) (tag 1 = atom, an anchor; the number OURS).  Any other term
 (variable, list, vector, string, object, ...) -> (0x3f, a serial): an
 opaque word with no KL0 meaning, the same object the same word.  A
 register the model never set is STALE in the PU (any decisive use
-raises).
+raises).  Fourth milestone: nil -> (1, 0) (get_nil's words, INFERENCE);
+a variable's register word stays opaque, and what its chain reaches when
+the instruction ran (Sample.vars) is given to the S-stage dereference
+stand-in (kl0_pu.sderef): a bound variable its value's word, an unbound
+one a cell at VAR_AREA + its serial, tagged gundf 4 or lundf 5 (ARMS).
 
 COMPARED, per sample
 - every A register (0..31) the model holds after the instruction, as
   projected, against the PU's; and every register the PU wrote;
-- no memory written (KL0 put_value / put_integer / add / subtract write
-  none in the model);
+- memory: none written (KL0 put_value / put_integer / add / subtract
+  write none in the model), except, since the fourth milestone, the
+  binding of an unbound variable (get_integer, get_nil) at its cell and,
+  on an arm below the boundary, the trail push (run_sample's ARMS);
 - the held routine reached its end word with no micro return pending.
 Agreement by construction: the operand ROUTING into MDR1 / MDR2 is the
 stand-in's (kl0_pu.FORMS0, OURS); what the held words decide is the
@@ -60,7 +66,9 @@ equal / DIFFER (a compared field differs; printed with the field) / STOP
 (the stand-in or the PU refuses; printed with the reason) / NO FORM (a
 kind with no set-up form: not run) / FINDING (the held words differ from
 psi/kl0.py where kl0.py's answer is out of the machine's range: a 32-bit
-overflow) / REFUSED (SYNTHETIC only: kl0.py refuses the operands; the
+overflow; since the fourth milestone also where kl0.py refuses, e.g. an
+unbound operand of add, and the held words take the exception with a
+code in W16) / REFUSED (SYNTHETIC only: kl0.py refuses the operands; the
 held words' answer is printed).  A run that reaches the fail word or
 the exception entry (kl0_pu.LEAVE) stops there and is judged against
 whether the model went on to the next cell, failed, or trapped
@@ -92,6 +100,7 @@ M32 = 0xffffffff
 OPAQUE = 0x3f
 INT_TAG, ATOM_TAG = 0, 1
 SAMPLES_PER_SHAPE = 40
+NIL_ZERO = True        # injection 'nil_serial': nil projected as any other atom
 
 
 class Proj(object):
@@ -107,12 +116,21 @@ class Proj(object):
             if not -(1 << 31) <= t < (1 << 31):
                 return None
             return (INT_TAG, t & M32)
+        if t is kl0.NIL and NIL_ZERO:
+            # fourth milestone: nil is atom 0 (INFERENCE from get_nil's held
+            # words, kl0_pu 'x_tag0': 0020 tests the value for zero, 0024
+            # binds {atom, 0}); every other atom's serial is 1 or more
+            return (ATOM_TAG, 0)
         tag = ATOM_TAG if isinstance(t, kl0.Atom) else OPAQUE
         k = self.ids.setdefault(id(t), (len(self.ids) + 1, t))[0]
         return (tag, k)
 
 
-def shape_of(t):
+def shape_of(t, state=None):
+    """STATE: the variable's state when the instruction ran (Sample.vars);
+    without it a variable's binding is read now, after the whole workload
+    (the first three milestones' shapes: 'var-bound' then meant bound by
+    the end, which for get_integer was the instruction's own bind)."""
     if isinstance(t, bool):
         return 'other'
     if isinstance(t, int):
@@ -120,22 +138,50 @@ def shape_of(t):
     if isinstance(t, kl0.Atom):
         return 'atom'
     if isinstance(t, kl0.Var):
+        if state is not None:
+            return 'var' if state[0] is None else 'var-bound'
         return 'var-bound' if t.ref is not None else 'var'
     return type(t).__name__.lower()
 
 
-def shape(idx, v, pre):
+def shape(idx, v, pre, vars=None):
     a, b = (v >> 16) & 255, (v >> 8) & 255
     form = kl0_pu.FORMS0.get(idx, (None,))[0]
+    vars = vars or {}
+
+    def sh(r):
+        return shape_of(pre[r], vars[r][0] if r in vars else None) if r in pre else 'unset'
     if form == 'y':
-        return (shape_of(pre[b]) if b in pre else 'unset',)
+        return (sh(b),)
     if form == 'c16':
         return ('imm<0' if v & 0x8000 else 'imm>=0',)
-    if form in ('x', 'x_c8', 'x_c16_tag'):
-        return (shape_of(pre[a]) if a in pre else 'unset',)
+    if form in ('x', 'x_c8', 'x_c16_tag', 'x_tag0'):
+        return (sh(a),)
     if form == 'xy_imm':
-        return tuple(shape_of(pre[r]) if r in pre else 'unset' for r in (a, b))
+        return tuple(sh(r) for r in (a, b))
     return ()
+
+
+class Sample(tuple):
+    """A workload sample (code id, offset, cell tag, value, pre, post,
+    went_on) with .vars: {register: (state at the instruction, state at
+    the next)} for each register whose pre-state term is a kl0.Var; a
+    state is (None,) unbound or ('bound', the term the chain reaches,
+    chain length).  Taken when the trace calls, since the workload goes on
+    to bind and unbind the same Var objects (fourth milestone)."""
+    vars = {}
+
+
+def var_state(t):
+    n = 0
+    while isinstance(t, kl0.Var) and t.ref is not None:
+        t, n = t.ref, n + 1
+    return (None,) if isinstance(t, kl0.Var) else ('bound', t, n)
+
+
+def var_states(x, regs=None):
+    return {r: var_state(t) for r, t in x.items()
+            if isinstance(t, kl0.Var) and (regs is None or r in regs)}
 
 
 def workload():
@@ -152,10 +198,13 @@ def workload():
 
         def tr(code, c):
             if pending:
-                p = pending.pop()
-                out.append(p + (dict(self.x), (code.id, c[0]) == (p[0], p[1] + 1)))
+                p, s0 = pending.pop()
+                s = Sample(p + (dict(self.x), (code.id, c[0]) == (p[0], p[1] + 1)))
+                s1 = var_states(p[4], s0)
+                s.vars = {r: (s0[r], s1[r]) for r in s0}
+                out.append(s)
             if c[1] in (0x20, 0x21) and isinstance(c[3], int):
-                pending.append((code.id, c[0], c[1], c[3], dict(self.x)))
+                pending.append(((code.id, c[0], c[1], c[3], dict(self.x)), var_states(self.x)))
         self.trace = tr
     kl0.Machine.__init__ = init
     try:
@@ -165,7 +214,72 @@ def workload():
     return out
 
 
-def run_sample(cell_tag, v, pre, post, went_on=True, flags=None):
+# Fourth milestone: variables.  A variable's register word stays opaque
+# (Proj); the S-stage dereference stand-in (kl0_pu.sderef) is told what
+# its chain reaches when the instruction runs (Sample.vars): a bound
+# variable gives its value's word, an unbound one a cell at VAR_AREA + the
+# opaque serial (OURS addresses).  An instruction that binds an unbound
+# variable (get_integer) is run in four ARMS: the cell's tag gundf (4) or
+# lundf (5), and the cell above or below the boundary register 0012 / 0014
+# compare it with (R12 / R13; kl0.Var has no address, no local / global
+# and no choice-point boundary, so neither is the model's: OURS, and every
+# arm must agree).  Compared besides the registers: memory.  The model's
+# binding (the variable bound by the next instruction, Sample.vars) must
+# be written at the cell, and nothing else, except on a 'below' arm the
+# trail push the held words make: [TRAIL_TOP] := the cell's own word,
+# R1f := TRAIL_TOP + 1.  psi/kl0.py trails every binding (Machine.bind),
+# the held words only below the boundary: a declared difference with no
+# effect on an answer (a binding above the boundary is newer than the
+# choice point and is undone with its cells).
+VAR_AREA = 0x40000000
+TRAIL_TOP = 0x60000000
+BOUNDARY = {'above': 0, 'below': M32}     # R12 = R13: the cell is above / below it
+ARMS = [(t, b) for t in (kl0_pu.GUNDF, kl0_pu.LUNDF) for b in ('above', 'below')]
+# an unbound variable the instruction does not bind (an arithmetic
+# operand): the two tags only, no boundary
+TAG_ARMS = [(kl0_pu.GUNDF, None), (kl0_pu.LUNDF, None)]
+DEREF_FORMS = ('xy_imm', 'x_c8', 'x_c16_tag', 'x_tag0')     # the forms that use kl0_pu.sderef
+
+
+def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None):
+    """-> ('equal' | 'DIFFER' | 'STOP' | 'FINDING', detail, words); VARS
+    (Sample.vars): with an unbound variable that the model binds, the
+    instruction runs in every arm of ARMS and is equal only if each is;
+    with one it does not bind, in each arm of TAG_ARMS."""
+    vars = vars or {}
+    idx = sysidat.index('pmi' if cell_tag == 0x20 else 'blt', v >> 24)
+    form = kl0_pu.FORMS0.get(idx, (None,))[0]
+    ops = ((v >> 16) & 255, (v >> 8) & 255) if form == 'xy_imm' else ((v >> 16) & 255,)
+    unbound = [r for r, (s0, s1) in vars.items() if s0[0] is None and r in ops]
+    binds = [r for r in unbound if vars[r][1][0] == 'bound']
+    if not unbound or not kl0_pu.S_DEREF or form not in DEREF_FORMS:
+        return run_one(cell_tag, v, pre, post, went_on, flags, vars)
+    arms = ARMS if binds and kl0_pu.S_BIND else TAG_ARMS
+    res = [(arm, run_one(cell_tag, v, pre, post, went_on, flags, vars, arm)) for arm in arms]
+    for lab in ('STOP', 'DIFFER', 'FINDING'):
+        bad = [(a, r) for a, r in res if r[0] == lab]
+        if bad:
+            (t, b), r = bad[0]
+            return lab, 'arm %s: %s' % (arm_name((t, b)), r[1]), r[2]
+    return 'equal', 'arms ' + ' | '.join('%s %s' % (arm_name(a), r[1][len('words '):])
+                                         for a, r in res), res[0][1][2]
+
+
+def arm_name(arm):
+    return '%d/%s' % arm if arm[1] else '%d' % arm[0]
+
+
+def model_pre(pre, vars):
+    """The registers as they were at the instruction: each variable the
+    sample's state says was unbound is a fresh kl0.Var, a bound one its
+    value (the workload's Var objects have moved on since)."""
+    out = dict(pre)
+    for r, (s0, _s1) in (vars or {}).items():
+        out[r] = kl0.Var() if s0[0] is None else s0[1]
+    return out
+
+
+def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=None):
     """-> ('equal' | 'DIFFER' | 'STOP' | 'FINDING', detail, words)
 
     A run that reaches kl0_pu.LEAVE stops there: 'fail' is equal when the
@@ -188,6 +302,24 @@ def run_sample(cell_tag, v, pre, post, went_on=True, flags=None):
         if w is None:
             return 'STOP', 'A%02x not projectable (%s)' % (r, shape_of(t)), 0
         pu.an[r] = w
+    want_mem = {}
+    for r, (s0, s1) in (vars or {}).items():
+        w = pu.an[r]
+        if w[0] != OPAQUE:
+            continue
+        if s0[0] is None:
+            pu.vars[w] = ('unbound', VAR_AREA + w[1])
+            if s1[0] == 'bound':
+                want_mem[VAR_AREA + w[1]] = proj(s1[1])
+        else:
+            pu.vars[w] = ('bound', proj(s0[1]))
+    if arm is not None:
+        pu.undf_tag = arm[0]
+    if arm is not None and arm[1]:
+        pu.r[0x12] = pu.r[0x13] = (0, BOUNDARY[arm[1]])
+        pu.r[0x1f] = (0, TRAIL_TOP)
+        if arm[1] == 'below':
+            want_mem.update({TRAIL_TOP + i: (arm[0], a) for i, a in enumerate(sorted(want_mem))})
     try:
         idx, start, n = kl0_pu.run(pu, cell_tag, v)
     except S.SStageUnknown as e:
@@ -216,6 +348,16 @@ def run_sample(cell_tag, v, pre, post, went_on=True, flags=None):
         if big:
             return 'FINDING', 'held words take the exception (%04x); the model computes' \
                 ' %d, beyond 32 bits' % (at, post[big[0]]), n
+        if not went_on:
+            # fourth milestone: did the model refuse?  (kl0.Refusal, e.g. an
+            # unbound operand of add: kl0.py has no answer, the held words
+            # raise an exception with a code in W16)
+            m = model_op(cell_tag, v, model_pre(pre, vars))
+            if m[0] == 'REFUSED':
+                code = pu.w.get(16)
+                code = code[1] if isinstance(code, tuple) and len(code) == 2 else code
+                return 'FINDING', 'kl0.py refuses (%s); the held words take the exception' \
+                    ' (%04x), W16 %r' % (m[1].split(':')[0], at, code), n
         return 'DIFFER', 'held words take the exception (%04x)' % at, n
     if not went_on and post is not None:
         return 'DIFFER', 'held words end, the model did not go on (failed)', n
@@ -227,8 +369,15 @@ def run_sample(cell_tag, v, pre, post, went_on=True, flags=None):
             got = None
         if want != got:
             diffs.append('A%02x model %s PU %s' % (r, fmtw(want), fmtw(got)))
-    if pu.writes or pu.mem:
-        diffs.append('memory written %r' % (pu.writes[:2],))
+    got_mem = {a: d for _, a, d in pu.writes}
+    if got_mem != want_mem or len(pu.writes) != len(got_mem):
+        diffs.append('memory: held words write %s, the model %s' % (
+            ' '.join('[%x] %s' % (a, fmtw(d)) for _, a, d in pu.writes[:3]) or 'nothing',
+            ' '.join('[%x] %s' % (a, fmtw(d)) for a, d in sorted(want_mem.items())) or 'nothing'))
+    if arm is not None and arm[1] == 'below' and pu.r.get(0x1f) != (0, TRAIL_TOP + 1):
+        diffs.append('trail top R1f %r' % (pu.r.get(0x1f),))
+    if not diffs and want_mem:
+        words += ' -> ' + ('bind + trail' if arm and arm[1] == 'below' else 'bind')
     if diffs:
         return 'DIFFER', '; '.join(diffs[:3]), n
     return 'equal', 'words %s' % words, n
@@ -242,16 +391,18 @@ def census(samples=None):
     """-> {(idx, shape): row}; row: dict(n, run, equal, DIFFER, STOP, first, detail)"""
     samples = samples if samples is not None else workload()
     rows = collections.OrderedDict()
-    for cid, off, ct, v, pre, post, went_on in samples:
+    for smp in samples:
+        cid, off, ct, v, pre, post, went_on = smp
+        smp_vars = getattr(smp, 'vars', {})
         idx = sysidat.index('pmi' if ct == 0x20 else 'blt', v >> 24)
-        key = (idx, shape(idx, v, pre))
+        key = (idx, shape(idx, v, pre, smp_vars))
         r = rows.setdefault(key, dict(n=0, run=0, equal=0, DIFFER=0, STOP=0, FINDING=0, first='%s@%x' % (cid, off),
                                       details=collections.Counter(), words=collections.Counter()))
         r['n'] += 1
         if idx not in kl0_pu.FORMS0 or r['run'] >= SAMPLES_PER_SHAPE:
             continue
         r['run'] += 1
-        res, det, n = run_sample(ct, v, pre, post, went_on)
+        res, det, n = run_sample(ct, v, pre, post, went_on, vars=smp_vars)
         r[res] += 1
         if res != 'equal':
             r['details'][res + ' ' + det] += 1
@@ -618,22 +769,46 @@ def float_state(rows):
 MUL_WORDS = '11ad 11ae 1412 1413 1414 141a 141b 141c 141d'
 PINNED = {
     # Utter's less_than with an unbound operand (2026-12-09): 70 -> 71
-    # run, 28 -> 29 equal (the census rows that run on, below)
-    'pmi 21 GVART': (71, 29, 0, 0, 42, 5, 1, '0454 0455'),
-    'pmi a3 PVALT': (196, 196, 0, 0, 0, 6, 6, '0c02'),
+    # run, 28 -> 29 equal (the census rows that run on, below).  Fourth
+    # milestone: shapes from each variable's state at the instruction
+    # (Sample.vars): 'var' and 'var-bound' (bound by the workload's end)
+    # are one shape, 5 -> 4; the 42 STOPs are unchanged (opaque words)
+    'pmi 21 GVART': (71, 29, 0, 0, 42, 4, 1, '0454 0455'),
+    # fourth milestone: 196 -> 159 run, the same shape correction: the 88
+    # 'var' and 76 'var-bound' samples (none bound when put_value_t ran)
+    # are one shape 'var' of 164, capped at 40; 3 bound now 'var-bound'
+    'pmi a3 PVALT': (159, 159, 0, 0, 0, 6, 6, '0c02'),
     'pmi a7 PINT': (42, 42, 0, 0, 0, 2, 2, '0806'),
-    'blt 40 ADD': (61, 40, 0, 0, 21, 2, 1, '1120 1121'),
-    'blt 41 SUB': (11, 1, 0, 0, 10, 2, 1, '1130 1131'),
-    'blt 45 ADDcnst': (48, 40, 0, 0, 8, 2, 1, '11a1 11a2'),
-    'blt 46 SUBcnst': (45, 40, 0, 0, 5, 2, 1, '11a7 11a8'),
+    # fourth milestone (the S-stage dereference stand-in, kl0_pu.sderef):
+    # a variable bound to an integer when the instruction ran dereferences
+    # to it: ADD 40 -> 61 equal (21 'var-bound,int'), ADDcnst 40 -> 48 (8)
+    'blt 40 ADD': (61, 61, 0, 0, 0, 2, 2, '1120 1121'),
+    # fourth milestone: an UNBOUND operand: kl0.py refuses ('unbound
+    # argument'); the held words take 1134-1138 (tag tests for flt 0a and
+    # bflt 1a fail) and the exception 682c with W16 2: FINDING (10, SUB;
+    # 5, SUBcnst via 11a7 11ab 11ac 1143; 1, DIVcnst via 11b1 11b3 11b4).
+    # Owner decision listed in README.md "Fourth milestone"
+    'blt 41 SUB': (11, 1, 0, 10, 0, 2, 1, '1130 1131'),
+    'blt 45 ADDcnst': (48, 48, 0, 0, 0, 2, 2, '11a1 11a2'),
+    'blt 46 SUBcnst': (45, 40, 0, 5, 0, 2, 1, '11a7 11a8'),
     # second milestone.  Utter (2026-12-09): 16 -> 18 run, all equal;
     # MEASURED against 2ab4c87a, the 2 new samples are pimmcsp##state_pe
     # @260 and @265 (one more each), the class whose stop/3 and run/3 run
     # past blt 63 since it is a row (psi/test_kl0.py test_census)
     'blt 48 MULcnst': (18, 18, 0, 0, 0, 1, 1, MUL_WORDS + ' 141e / ' + MUL_WORDS +
                        ' 141f 1420 1426 1427 1428 1402 1424 1425 142b 142c 142d 142e 142f 1430'),
-    'blt 49 DIVcnst': (23, 22, 0, 0, 1, 2, 1, '7 paths, sha1 b9344429b89a'),
-    'pmi 27 GINT': (47, 7, 0, 0, 40, 2, 1, '0026 0018 / 0026 0018 0019 -> fail'),
+    'blt 49 DIVcnst': (23, 22, 0, 1, 0, 2, 1, '7 paths, sha1 b9344429b89a'),
+    # fourth milestone: the 40 unbound samples bind (UNIFY_WRITE_WORDS),
+    # equal in all four arms: 0026 0014 (gundf) / 0012 (lundf) 002d, and
+    # 002e's trail push below the boundary.  7/47 -> 47/47.  The three
+    # paths: '0026 0018', '0026 0018 0019 -> fail', and the arms line
+    'pmi 27 GINT': (47, 47, 0, 0, 0, 2, 2, '3 paths, sha1 b6d04b185079'),
+    # fourth milestone, new kind: get_nil ('x_tag0'): 3 nil and 3 bound to
+    # nil (0020 0021), 19 unbound bound to nil through 0024 and GINT's rows
+    'pmi 26 GNIL': (25, 25, 0, 0, 0, 3, 3, '0020 0021 / ' + ' | '.join(
+        '%d/%s 0024 %s 002d%s' % (t, b, '0014' if t == 4 else '0012',
+                                  ' -> bind' if b == 'above' else ' 002e -> bind + trail')
+        for t in (4, 5) for b in ('above', 'below'))),
 }
 # the SYNTHETIC sweep (--synth): {'kind cell': {label: count}}, with the
 # equal cases' sub-counts (not labels): 'of which trap W16 n' (the model
@@ -670,7 +845,7 @@ SYNTH_REFUSED_PINNED = {}
 # (psi/test_kl0.py test_census: up_down_icon code/4, scsi_common_if
 # create/3, /4, list_index_buffer get_partial_contents/4); of the 4 new
 # samples with a form, one pmi 21 GVART (equal)
-PINNED_TOTAL = (24883, 98, 1538)     # executed, kinds executed, executed with a form
+PINNED_TOTAL = (24883, 98, 1563)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25)
 PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 32, 32,
                'STOP @59: pmi 2a GLIST, no set-up form')]
 
@@ -733,6 +908,26 @@ INJECTIONS = {
     # the EDR count's probe: special registers 22 / 23 (istr, which syspsi
     # reads) in place of 30 / 31 must find words
     'edr_em1_shift': lambda: setattr(kl0_pu, 'EDR_EM1', (0x22, 0x23)),
+    # fourth milestone: variables (kl0_pu.UNIFY_WRITE_WORDS, sderef, x_tag0)
+    'uw_off': lambda: setattr(kl0_pu, 'UW_RULE', None),
+    # rivals of the CCF 1a reading: the data MDR1 (the cell's own word),
+    # the cell keeping its tag, the address the same word loads (R1f)
+    'uw_mdr1': lambda: setattr(kl0_pu, 'UW_RULE', 'mdr1'),
+    'uw_keep_tag': lambda: setattr(kl0_pu, 'UW_RULE', 'keep_tag'),
+    'uw_new_mar1': lambda: setattr(kl0_pu, 'UW_RULE', 'new_mar1'),
+    'gint_cnd1_off': lambda: kl0_pu.KL0_WORDS['CND1_WORDS'].difference_update({0x0012, 0x0014}),
+    # rival: 0012 / 0014's carry read as a borrow (the trail on the other
+    # arm; caught against the WAM direction the arms expect, not kl0.py)
+    'gint_cnd1_borrow': lambda: PU.CND1_MODE.update({0x0012: 'borrow', 0x0014: 'borrow'}),
+    'sderef_off': lambda: setattr(kl0_pu, 'S_DEREF', False),
+    'gint_bind_off': lambda: setattr(kl0_pu, 'S_BIND', False),
+    'gnil_row_entry': lambda: setattr(kl0_pu, 'GNIL_OTHER_ROW', 0),
+    'nil_serial': lambda: globals().update(NIL_ZERO=False),
+    # rival of the unbound cell's word: tag 6 (ref) in place of gundf /
+    # lundf, which column 6 sends to the trap 6c07
+    'undf_as_ref': lambda: setattr(kl0_pu, 'UNDF_TAGS_RUN', (kl0_pu.KL0_REF,)) or
+    globals().update(ARMS=[(kl0_pu.KL0_REF, b) for b in ('above', 'below')],
+                     TAG_ARMS=[(kl0_pu.KL0_REF, None)]),
 }
 
 
@@ -747,7 +942,7 @@ def pin_state(rows):
     paths = collections.defaultdict(set)
     for (idx, sh), r in rows.items():
         for d in r['words']:
-            paths[idx].add(d[len('words '):])
+            paths[idx].add(d.split(' ', 1)[1])     # 'words ...' or 'arms ...'
     return {name(i): (k['run'], k['equal'], k['DIFFER'], k['FINDING'], k['STOP'], k['shapes'],
                       k['shapes_equal'], fmt_paths(paths[i]))
             for i, k in sorted(kinds.items())}, (s['executed'], s['kinds_executed'], s['formed'])
@@ -773,25 +968,25 @@ def fmt_paths(ps):
 # (no case's rounding add differs under it):
 # the pin keys each injection moves ('' = none).
 INJ_OBSERVED = {
-    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, floats',
-    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, floats',
+    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 26 GNIL, pmi 27 GINT, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, floats',
+    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, floats',
     'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, seq, total, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth pmi 27 GINT 27010201, synth refused, floats',
     'opd_xy_swap': 'pmi 21 GVART, pmi a3 PVALT, pmi a7 PINT, floats',
     'c16_unsigned': 'pmi a7 PINT, synth pmi 27 GINT 2700ffff',
-    'int_tag1': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 27 GINT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'int_tag1': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'twin_off_put_value_as_integer': 'pmi a3 PVALT',
     'opd_b_is_x': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD 40010302, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
     's_cond_false': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
     'c8_in_mdr1': 'blt 45 ADDcnst, blt 46 SUBcnst, seq, synth blt 46 SUBcnst 46020107',
     'no_scope_guard': '',
     'opaque_guard_off': 'pmi 21 GVART',
-    'tgt_52c0': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
-    'tgt_col_tdpf': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
-    'tgt_none': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'tgt_52c0': 'pmi 26 GNIL, pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'tgt_col_tdpf': 'pmi 26 GNIL, pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'tgt_none': 'pmi 26 GNIL, pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'cnd5_ne': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
-    'leave_off': 'pmi 27 GINT, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'leave_off': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 27 GINT, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
-    'mul_cnd1_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, floats',
+    'mul_cnd1_off': 'blt 48 MULcnst, pmi 26 GNIL, pmi 27 GINT, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, floats',
     'mul_shift_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
     'mul_jr_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
     'div_prior_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, floats',
@@ -814,6 +1009,20 @@ INJ_OBSERVED = {
     'ntos_cnd1_borrow': '',
     'model_round_half_even': 'floats',
     'edr_em1_shift': 'edr',
+    # fourth milestone (2026-12-10): every set re-observed; the new kind
+    # GNIL joins the sets that move get_integer's rows, leave_off moves the
+    # unbound-operand FINDINGs, and these are new
+    'uw_off': 'pmi 26 GNIL, pmi 27 GINT',
+    'uw_mdr1': 'pmi 26 GNIL, pmi 27 GINT',
+    'uw_keep_tag': 'pmi 26 GNIL, pmi 27 GINT',
+    'uw_new_mar1': 'pmi 26 GNIL, pmi 27 GINT',
+    'gint_cnd1_off': 'pmi 26 GNIL, pmi 27 GINT',
+    'gint_cnd1_borrow': 'pmi 26 GNIL, pmi 27 GINT',
+    'sderef_off': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT',
+    'gint_bind_off': 'pmi 26 GNIL, pmi 27 GINT',
+    'gnil_row_entry': 'pmi 26 GNIL',
+    'nil_serial': 'pmi 26 GNIL',
+    'undf_as_ref': 'pmi 26 GNIL, pmi 27 GINT',
 }
 
 
