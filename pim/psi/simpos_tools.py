@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """Drives of SIMPOS's tools rebuilt 2026-12-10 (OURS): the file
-manipulator, the Librarian's user side (Execute, Load, Save, Classes,
-Info) and the spooler manipulator, each started from the system menu on
-the live path's stand-in SIMPOS (tools/simpos_live.py, as psi/tutorial.py
-and psi/chal.py drive it).  The programs are psi/standin/
-file_manipulator.esp, librarian.esp + librarian_commands.esp,
-spooler_manipulator.esp; their models psi/tools_simpos.py; the page
-psi/readme/simpos_tools.md.
+manipulator and the Librarian's user side (Execute, Save, Load, Classes,
+Info), each started from the system menu on the live path's stand-in
+SIMPOS (tools/simpos_live.py, as psi/tutorial.py and psi/chal.py drive
+it).  The programs are psi/standin/file_manipulator.esp (+ file_type.esp)
+and librarian.esp + librarian_commands.esp; their models
+psi/tools_simpos.py; the page psi/readme/simpos_tools.md; the test
+psi/test_simpos_files.py.  The spooler is not built.
 
     python3 -I psi/simpos_tools.py files [--png DIR]
     python3 -I psi/simpos_tools.py librarian [--png DIR]
-    python3 -I psi/simpos_tools.py spooler [--png DIR]
 
 The held package the Librarian drive catalogues and loads is CHAL (IFS
 No.15, kbms-clp/simpos/chal.tar.Z, read in memory only; nothing from the
@@ -181,9 +180,17 @@ def pane_history(m, w):
     return out
 
 
+# a file in the home directory whose name is in capitals (OURS), as the
+# printed listing's INSTLCGS.COM.1 (IPSJ 36239 p7): it sorts before the
+# small letters
+NOTE = ('NOTES.TXT', 'Files put here by psi/simpos_tools.py.')
+HOME_ROWS = ['NOTES.TXT.1', 'boot.init.1', 'chal>', 'login.com.1', 'usercom.init.1']
+
+
 def chal_placed(m):
     for n, t in chal_files().items():
         place(m, CHAL_DIR, n, t)
+    place(m, FS.ME, *NOTE)
 
 
 # -- the file manipulator drive (coordinates MEASURED on the drawn
@@ -229,7 +236,7 @@ def files_plan():
     with3 = chal_rows(['meet3.cal'])
     return [
         ('1_open', menu('file')),
-        ('2_chal', ['click l 155 %d' % (ROW0 + 32), 'quiet']),
+        ('2_chal', [row_click('chal>', HOME_ROWS, 155), 'quiet']),
         ('3_popup', [row_click('meeting.cal.1', rows), 'quiet']),
         ('4_describe', ['click l 270 %d' % (ROW0 + 16 * (1 + rows.index('meeting.cal.1')) + 28 + 16 * 5), 'quiet']),
         ('5_word_count', popup('meeting.cal.1', rows, 'word count')),
@@ -237,9 +244,11 @@ def files_plan():
         ('7_rename', popup('meet2.cal.1', with2, 'rename', 'meet3.cal')),
         ('8_delete', popup('meet3.cal.1', with3, 'delete', 'yes')),
         ('9_dump', popup('meeting.cal.1', rows, 'dump')),
-        ('10_type', popup('menu.esp.1', rows, 'type')),
-        ('11_parent', ['click l 150 88', 'quiet'] + command('parent')),
-        ('12_make', command('make', 'home', 'work')),
+        ('10_parent', command('parent')),
+        # type shows our own NOTES.TXT (not a held file: the screenshot
+        # is committed)
+        ('11_type', popup('NOTES.TXT.1', HOME_ROWS, 'type', x=155)),
+        ('12_make', ['click l 150 88', 'quiet'] + command('make', 'home', 'work')),
         ('13_abort', command('abort', 'home')),
     ]
 

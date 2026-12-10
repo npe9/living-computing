@@ -21,9 +21,22 @@ as a user would (psi/simpos_tools.py; psi/readme/simpos_tools.md).  OURS.
    Classes and Info list the package.  `Input Class Name.` and the `@ `
    line are TM-134 p71's.
 
-Injections, OBSERVED (tools/injections/simpos_tools.json, run with
-tools/inject_run.py; each restored, `git diff` clean after):
-  see the injection file's `observed` fields (recorded 2026-12-10).
+Injections, OBSERVED 2026-12-10 (tools/injections/simpos_tools.json,
+run with tools/inject_run.py, which restores each by reversing the
+patch; 13 caught, as documented):
+  popup_rename_copy_swapped: dialogue, disk_effects, popup_is_printed
+  command_column_no_make: command_column_is_printed
+  listing_unsorted: abort_ends_it, dialogue, disk_effects, listing_order, popup_is_printed, type_opens_pmacs
+  copy_not_entered: dialogue, disk_effects
+  yes_refused: dialogue, disk_effects
+  word_count_lines: dialogue
+  abort_keeps_windows: abort_ends_it
+  type_titled_pmacs: type_opens_pmacs
+  transcript_line_left_open: dialogue
+  template_not_saved: dialogue, save_wrote_template_and_load_read_it
+  load_not_from_template: save_wrote_template_and_load_read_it
+  classes_every_package: dialogue
+  librarian_commands_unhooked: catalogued_with_objects, dialogue, question_is_printed, save_wrote_template_and_load_read_it
 """
 import os
 import sys
@@ -43,7 +56,9 @@ SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'printed', 'listings',
 def printed(group):
     """the lines after `% items: GROUP` up to the next comment line"""
     out, on = [], False
-    for line in open(SCREENS).read().split('\n'):
+    with open(SCREENS) as f:
+        text_ = f.read()
+    for line in text_.split('\n'):
         line = line.rstrip('\n')
         if line.startswith('%'):
             on = line == '%% items: %s' % group
@@ -127,14 +142,15 @@ class Files(unittest.TestCase):
         d = files()
         pop = K.deref(d['m'].get_slot(d['F'], 'popup'))
         self.assertEqual(labels(pop.args[1]), printed('popup'))
-        self.assertEqual(text(pop.args[0]), 'menu.esp.1')
+        self.assertEqual(text(pop.args[0]), 'NOTES.TXT.1')
 
     def test_listing_order(self):
         # the last listing is the home directory after make
         d = files()
         cols = items(d['m'].get_slot(d['F'], 'columns'))
         self.assertEqual(labels(cols[0]),
-                         [FS.ME, 'boot.init.1', 'chal>', 'login.com.1', 'usercom.init.1', 'work>'])
+                         [FS.ME] + S.HOME_ROWS + ['work>'])
+        self.assertEqual(S.HOME_ROWS[0], 'NOTES.TXT.1')
         rows = S.chal_rows()
         self.assertEqual(rows, sorted(rows, key=lambda s: [ord(c) for c in s]))
         self.assertIn('meeting.cal.1', rows)
@@ -159,7 +175,7 @@ class Files(unittest.TestCase):
         m = d['m']
         w = m.get_slot(K.ClassRef('simpos##file_type'), 'last')
         self.assertTrue(isinstance(w, K.Instance), 'type opened no window')
-        self.assertEqual(text(m.get_slot(w, 'title')), S.CHAL_DIR + '>menu.esp.1')
+        self.assertEqual(text(m.get_slot(w, 'title')), FS.ME + '>NOTES.TXT.1')
 
     def test_abort_ends_it(self):
         # the manipulator's two windows drawn before abort, paper after;

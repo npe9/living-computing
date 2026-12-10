@@ -1,7 +1,7 @@
 """kl0 models (Python) for the SIMPOS tools rebuilt 2026-12-10: the file
-manipulator (psi/standin/file_manipulator.esp), the Librarian's further
-commands (psi/standin/librarian_commands.esp) and the spooler
-(psi/standin/spooler_manipulator.esp).  Stand-ins, NOT SIMPOS: the
+manipulator (psi/standin/file_manipulator.esp) and the Librarian's
+further commands (psi/standin/librarian_commands.esp).  Stand-ins, NOT
+SIMPOS: the
 programs are lost.  Each model's grade is in LABELS; the class bodies
 they serve label themselves.  Installed from the end of
 psi/apps_simpos.py install() (one line; psi/kl0.py is not edited).

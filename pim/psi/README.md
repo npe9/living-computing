@@ -100,10 +100,11 @@ local as `pmpsi`).
 
 What to do:
 - **The system menu**: the right button twice on the background (the
-  PSI's mouse#rr). `debugger`, `pmacs`, `librarian` and `Login PIMOS`
-  work; `Pseudo Multi-PSI` starts (not examined here). `file`, `shell`,
-  `spooler`, `pattern editor` and `(Pseudo)Multi-PSI Installer` have no
-  stand-in class (`library get_class_object/3: ... is not loaded`): the
+  PSI's mouse#rr). `debugger`, `pmacs`, `librarian`, `file` (the file
+  manipulator, 2026-12-10, [`readme/simpos_tools.md`](readme/simpos_tools.md))
+  and `Login PIMOS` work; `Pseudo Multi-PSI` starts (not examined here).
+  `shell`, `spooler`, `pattern editor` and `(Pseudo)Multi-PSI Installer`
+  have no stand-in class (`library get_class_object/3: ... is not loaded`): the
   click is refused, shown in the title bar, and taken back (the session
   replays from boot without it). Each item clicked headless after both
   starts, 2026-12-08.
@@ -161,6 +162,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/mendels_execute_plan.md`](readme/mendels_execute_plan.md) | 694 | MENDELS: the execute and simulation plan, E0-E4 (2026-12-03) |
 | [`readme/pmacs_program.md`](readme/pmacs_program.md) | 415 | The Pmacs program and the tutorial typed in it (P1, T5, T7; 2026-12-03): the swept window, typing and saving (a gap buffer), Fig. 6-3 as printed (hidden-part saves), the process form (Fig. 6-4), the Librarian's Print |
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 213 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
+| [`readme/simpos_tools.md`](readme/simpos_tools.md) | 144 | SIMPOS tools (2026-12-10): the file manipulator from the system menu (list, open, copy, rename, delete, describe, word count, dump, type in Pmacs) and the Librarian's Execute/Save/Load/Classes/Info, CHAL catalogued, saved and loaded through the UI |
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 329 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
@@ -285,6 +287,16 @@ loaded at run time, and both meetings print the README's solutions
 (RUNS-MATCHES as sets; the listed differences are the atom order, the
 clock, the pathname and a line break). Page:
 [`readme/chal.md`](readme/chal.md); test `test_chal.py`.
+
+**SIMPOS tools** (2026-12-10): the file manipulator (system menu `file`)
+lists a directory as IPSJ 36239 p7 prints it, opens directories, and a
+file's pop-up (the printed eleven items) copies, renames, deletes,
+describes, counts words, dumps, or shows it in a Pmacs window; the
+Librarian's Execute catalogues the held CHAL package through the held
+library_utility, Save writes its template file, Load makes the class
+from it again, Classes and Info list packages. Labelled stand-ins.
+Page: [`readme/simpos_tools.md`](readme/simpos_tools.md); test
+`test_simpos_files.py`.
 
 **TXTSTRCT** (IFS No.49, 2026-12-08), the second: in CTX's window
 make_txt and make_wmdata run from the held example (the .init is the
