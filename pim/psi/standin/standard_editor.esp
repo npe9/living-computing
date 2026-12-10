@@ -236,15 +236,7 @@ attribute wp_mode := 1;
 % INTERPOLATED (selector HELD, body OURS): see THE COMMANDS.
 :backward_character(Editor) :- buffer(Editor, B), :backward_character(B);
 % INTERPOLATED (selector OURS, body OURS): see THE COMMANDS.
-% GOG (2026-12-10): on the last line, a new empty line is added at the end
-% and the point goes there (Emacs's next-line at the end of the buffer).
-% LABEL: INFERENCE (gog-esp DISPB3.ESP:56, init_info/2: `do_editor(Sp,
-% control#"n",Edt)` commented "kuuhaku gyou wo tukuru", make empty lines,
-% in a window whose buffer ends at the cursor)
-:next_line(Editor) :- buffer(Editor, B), :column(B, C), :next_line(B, C), !;
-:next_line(Editor) :-
-        buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E),
-        :insert_code(B, 10);
+:next_line(Editor) :- buffer(Editor, B), :column(B, C), :next_line(B, C);
 % INTERPOLATED (selector OURS, body OURS): see THE COMMANDS.
 :previous_line(Editor) :- buffer(Editor, B), :column(B, C), :previous_line(B, C);
 % INTERPOLATED (selector HELD, body OURS): see THE COMMANDS.
@@ -543,7 +535,12 @@ attribute wp_mode := 1;
 % the command INPUT is bound to in the editor's table (command/3) is run,
 % as the interpreter runs a typed key; one that fails beeps
 % (command_failed/2), as there.  An input no table binds (a string, a
-% prefix key) is not stood in (refused loudly).
+% prefix key) is not stood in (refused loudly).  C-n given this way on
+% the last line adds an empty line at the end and goes there (executed/2
+% below; INFERENCE: DISPB3.ESP:56 do_editor(Sp,control#"n",Edt) is
+% commented "kuuhaku gyou wo tukuru", make empty lines, in a window whose
+% buffer ends at the cursor; Emacs's next-line at the end of the buffer).
+% A typed C-n is unchanged: it stops at the last line (window M10).
 % LABEL: INFERENCE (the key form from GOG's uses; the dispatch the
 % interpreter's, OURS)
 :execute_command(Editor, X) :- :command(Editor, X, M), M \== control_x, M \== control_c,
@@ -551,6 +548,7 @@ attribute wp_mode := 1;
 :execute_command(Editor, _) :- :not_stood_in(Editor, execute_command_of_an_unbound_input);
 % :recenter(Editor) -- C-l: the window drawn again (Emacs's recenter; the
 % point's line is not moved to the middle, OURS).
+% INTERPOLATED (selector OURS, body OURS): the binding of C-l above.
 % LABEL: INFERENCE (gog-esp DISPB3.ESP:57 `:execute_command(Edt,
 % control#"l")` commented "sai hyouji", display again)
 :recenter(Editor) :- :refresh(Editor!window);
@@ -563,6 +561,10 @@ local
 
 buffer(Editor, B) :- :current_buffer(Editor, B);
 
+executed(Editor, next_line) :- :next_line(Editor), !;
+executed(Editor, next_line) :-
+        buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E),
+        :insert_code(B, 10), !;
 executed(Editor, M) :- :refute(Editor, M, {}), !;
 executed(Editor, M) :- :command_failed(Editor, M);
 

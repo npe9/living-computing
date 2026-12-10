@@ -248,7 +248,15 @@ class Census(unittest.TestCase):
         # failure).  21 rows of the remote_csp_* classes move past "time
         # plus/3 not in the stand-in" (now stood in): 18 to later refusals
         # (unbound receiver, slot constant), 3 to the step limit
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10965, 280))
+        # GOG's game (2026-12-10; row by row against the commit before):
+        # 8 rows more, all inherited new stand-in methods, none changed:
+        # pmacs_window get_text_window/2 on fep_window,
+        # pimos_physical_window and fep_monitor_window (refused, a top
+        # window: not_stood_in); standard_editor execute_command/2 and
+        # recenter/1 on fep_editor and pimos_window_editor (refused, a slot
+        # constant); as_output get_cursor_position/3 on
+        # csp_boot_redio_back_window (success)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10973, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -266,7 +274,8 @@ class Census(unittest.TestCase):
         # inherited rows and wait/1's would-suspend refused)
         # GOG (above, test_totals' 10 new and 21 moved rows): 3,834 / 1,369
         # / 5,732, step limit 29
-        self.assertEqual(dict(out), {'success': 3834, 'failure': 1369, 'refused': 5732, 'step limit': 29,
+        # GOG's game (above, the 8 new rows): 3,835 / 1,369 / 5,739
+        self.assertEqual(dict(out), {'success': 3835, 'failure': 1369, 'refused': 5739, 'step limit': 29,
                                      'exception': 1})
 
     def test_categories(self):
@@ -318,7 +327,9 @@ class Census(unittest.TestCase):
         # +23, run +1, standin -2
         # GOG (2026-12-10, test_totals): run +6, artefact +25, standin -21
         # (time plus/3 stood in)
-        self.assertEqual(dict(cats), {'run': 5204, 'artefact': 5367, 'standin': 168, 'machine': 8,
+        # GOG's game (2026-12-10, test_totals): run +1, artefact +4,
+        # standin +3
+        self.assertEqual(dict(cats), {'run': 5205, 'artefact': 5371, 'standin': 171, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

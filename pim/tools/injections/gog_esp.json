@@ -11,7 +11,8 @@
    "new": "        if False and f in BITOPS and len(args) == 2:\n            return ('arith'",
    "expect": [
     "test_bit_operators",
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -22,6 +23,7 @@
    "expect": [
     "test_compile",
     "test_route",
+    "test_score_route",
     "test_when_macro"
    ]
   },
@@ -32,7 +34,8 @@
    "new": "                    out = None",
    "expect": [
     "test_by_macro_counter",
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -43,6 +46,7 @@
    "expect": [
     "test_compile",
     "test_route",
+    "test_score_route",
     "test_xor_string_elements"
    ]
   },
@@ -52,6 +56,7 @@
    "old": "        Sum!count := Time!count + Interval!count;",
    "new": "        Sum!count := Time!count - Interval!count;",
    "expect": [
+    "test_route",
     "test_time_plus"
    ]
   },
@@ -79,7 +84,8 @@
    "old": "        why = macro_form(m.x[0])\n",
    "new": "        why = 'any'\n",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -88,7 +94,8 @@
    "old": "        integer(Id), string(Path, _, _), same_file(Id, Path, Class!icons), !;",
    "new": "        fail;",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -97,7 +104,8 @@
    "old": ":draw_line(W, X1, Y1, X2, Y2) :- :draw_line(W, X1, Y1, X2, Y2, 1, solid, exclusive_or);\n",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -106,7 +114,8 @@
    "old": ":draw_line(W, X1, Y1, X2, Y2, Wd, 0, Op) :- !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);\n",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -115,7 +124,8 @@
    "old": ":draw_rectangle(W, X, Y, Wd, Ht) :- :draw_rectangle(W, X, Y, Wd, Ht, 1, solid, exclusive_or);\n",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -124,7 +134,8 @@
    "old": ":putf(W, F, A) :-\n        :create(#standard_io_buffer, B), :putf(B, F, A),\n        :text_string(B, S), :write_lines(W, S);\n",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -133,7 +144,8 @@
    "old": "            elif d == 's' and n is None and k >= len(args):",
    "new": "            elif False and d == 's' and n is None and k >= len(args):",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -142,7 +154,8 @@
    "old": "            if d == 's' and re.fullmatch(r'\\d+\\.\\d+', ps) and k < len(args):",
    "new": "            if False and d == 's' and re.fullmatch(r'\\d+\\.\\d+', ps) and k < len(args):",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -151,7 +164,8 @@
    "old": ":read_with_click(W, Source, Code, Click) :-\n        :get(W!buffer, {Source, Code, Click, _, _});",
    "new": ":read_with_click(W, Source, Code, Click) :- fail;",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -160,7 +174,8 @@
    "old": ":see_buffer(W, Data) :- :try_to_see(W!buffer, {_, Data, _, _, _});\n",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -169,7 +184,8 @@
    "old": ":read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});",
    "new": ":read(W, Code) :- fail;",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -178,7 +194,8 @@
    "old": ":get_inside_units(W, UX, UY) :- inner(W, I), !, :get_inside_units(I, UX, UY);\n:get_inside_units(_, 1, 1);\n",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -187,7 +204,8 @@
    "old": "FONT_FILES = ('suuji.font', 'suuji2.font')",
    "new": "FONT_FILES = ('suuji.font',)",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -196,7 +214,8 @@
    "old": "        if due <= K.deref(mm.get_slot(T, 'clock')):",
    "new": "        if True or due <= K.deref(mm.get_slot(T, 'clock')):",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -218,21 +237,13 @@
    ]
   },
   {
-   "name": "clock_ticks_dormant",
-   "file": "psi/gog_esp.py",
-   "old": "if K.deref(mm.get_slot(p, \"status\")) == K.Atom(\"suspended\")]",
-   "new": "if True]",
-   "expect": [
-    "test_route"
-   ]
-  },
-  {
    "name": "get_text_window_missing",
    "file": "psi/standin/pmacs_window.esp",
    "old": ":get_text_window(Window, T) :- inner(Window, I), !, T = I;",
    "new": ":get_text_window_x(Window, T) :- inner(Window, I), !, T = I;",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -241,7 +252,8 @@
    "old": ":get_cursor_position(W, X, Y) :- X = W!col, Y = W!row;",
    "new": ":get_cursor_position_x(W, X, Y) :- X = W!col, Y = W!row;",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -256,8 +268,8 @@
   {
    "name": "next_line_adds_no_line",
    "file": "psi/standin/standard_editor.esp",
-   "old": "        buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E),\n        :insert_code(B, 10);",
-   "new": "        buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E), fail,\n        :insert_code(B, 10);",
+   "old": "        :insert_code(B, 10), !;\nexecuted(Editor, M) :- :refute(Editor, M, {}), !;",
+   "new": "        fail, :insert_code(B, 10), !;\nexecuted(Editor, M) :- :refute(Editor, M, {}), !;",
    "expect": [
     "test_route"
    ]

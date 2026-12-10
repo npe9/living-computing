@@ -11,29 +11,42 @@ pass; the stop is `>=` on two objects in the life-and-death analysis.
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
-Injections, OBSERVED 2026-12-10 (tools/injections/gog_esp.json, all 21
-caught as documented; "past LIMIT": the session over its 120 s):
-  bit_operators_structures: test_bit_operators, test_route
-  when_macro_plain: test_compile, test_route, test_when_macro
-  by_macro_not_evaluated: test_by_macro_counter, test_route
-  xor_string_elements_not_lowered: test_compile, test_route, test_xor_string_elements
-  time_plus_minus: test_time_plus
+Injections, OBSERVED 2026-12-10 (tools/injections/gog_esp.json, all 33
+caught as documented):
+  bit_operators_structures: test_bit_operators, test_route, test_score_route
+  when_macro_plain: test_compile, test_route, test_score_route, test_when_macro
+  by_macro_not_evaluated: test_by_macro_counter, test_route, test_score_route
+  xor_string_elements_not_lowered: test_compile, test_route, test_score_route, test_xor_string_elements
+  time_plus_minus: test_route, test_time_plus
   check_class_id_always_0: test_check_class_id
   get_a_code_fails: test_route
-  expand_goals_refuses_all: test_route
-  add_icon_same_file_fails: test_route
-  draw_line_5_missing: test_route
-  draw_line_style_0_refused: test_route
-  draw_rectangle_5_missing: test_route
-  putf_3_missing: test_route
-  putf_s_past_args_refused: test_route
-  putf_s_width_precision_refused: test_route
-  read_with_click_4_missing: test_route (past LIMIT)
-  see_buffer_missing: test_route
-  multi_column_menu_read_missing: test_route (past LIMIT)
-  get_inside_units_not_delegated: test_route
-  clock_never_stops: test_route (past LIMIT)
-  suuji2_font_not_placed: test_route
+  expand_goals_refuses_all: test_route, test_score_route
+  add_icon_same_file_fails: test_route, test_score_route
+  draw_line_5_missing: test_route, test_score_route
+  draw_line_style_0_refused: test_route, test_score_route
+  draw_rectangle_5_missing: test_route, test_score_route
+  putf_3_missing: test_route, test_score_route
+  putf_s_past_args_refused: test_route, test_score_route
+  putf_s_width_precision_refused: test_route, test_score_route
+  read_with_click_4_missing: test_route, test_score_route
+  see_buffer_missing: test_route, test_score_route
+  multi_column_menu_read_missing: test_route, test_score_route
+  get_inside_units_not_delegated: test_route, test_score_route
+  suuji2_font_not_placed: test_route, test_score_route
+  clock_wait_never_yields: test_route, test_score_route
+  clock_tick_not_put: test_route
+  clock_time_not_advanced: test_route
+  get_text_window_missing: test_route, test_score_route
+  get_cursor_position_missing: test_route, test_score_route
+  execute_command_missing: test_route
+  next_line_adds_no_line: test_route
+  control_l_unbound: test_route
+  terminate_suspended_missing: test_route, test_terminate_release
+  release_missing: test_route, test_terminate_release
+  backslash_escapes_in_strings: test_backslash_string, test_compile
+  fe_code_not_read: test_compile, test_fe_code
+  fe_code_not_mapped: test_compile, test_fe_code
+Not proven: the clock's guard on a suspended waiter (readme).
 Not proven: mendels_simpos keeping m.loaded_ids (readme).
 """
 import json

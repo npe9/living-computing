@@ -177,8 +177,12 @@ through a game: DEMO, start, a black move, a white move, black's pass,
     refused loudly.
   - C-l is bound to `recenter/1`, which draws the window again
     (INFERENCE, "sai hyouji").
-  - C-n on the last line adds an empty line (INFERENCE, DISPB3.ESP:56
-    "kuuhaku gyou wo tukuru", make empty lines; Emacs's next-line).
+  - C-n given through execute_command/2 on the last line adds an empty
+    line (INFERENCE, DISPB3.ESP:56 "kuuhaku gyou wo tukuru", make empty
+    lines; Emacs's next-line). A typed C-n still stops at the last line,
+    so window M10's pins (test_win_m10_scroll) stay as they were.
+  - pmacs.md §5 gains the execute_command/2 row, and §7 item 6 is
+    narrowed to the string form.
 - **process `terminate/1` and `release/1`** (selectors PRINTED-INTERFACE
   TM-225 p6; bodies INFERENCE from the held pimmcsp##pseudo_pe_process).
   A suspended or ready process becomes dormant; release makes it
@@ -258,32 +262,49 @@ primary was refused, stays open. kl0.py is another agent's file.
 ## Injections
 
 Run by `python3 tools/inject_run.py tools/injections/gog_esp.json`, 2026-12-10:
-all 21 caught as documented (OBSERVED). A failed `test_route` on the three
-marked "past LIMIT" is the session run out of its 120 s.
+all 33 caught as documented (OBSERVED). `test_score_route` replays the first
+five stages, so an injection that breaks them fails it too.
 
 | injection | file | failed (OBSERVED) |
 |---|---|---|
-| bit_operators_structures | `psi/espc.py` | test_bit_operators, test_route |
-| when_macro_plain | `psi/espc.py` | test_compile, test_route, test_when_macro |
-| by_macro_not_evaluated | `psi/espc.py` | test_by_macro_counter, test_route |
-| xor_string_elements_not_lowered | `psi/espc.py` | test_compile, test_route, test_xor_string_elements |
-| time_plus_minus | `psi/standin/time.esp` | test_time_plus |
+| bit_operators_structures | `psi/espc.py` | test_bit_operators, test_route, test_score_route |
+| when_macro_plain | `psi/espc.py` | test_compile, test_route, test_score_route, test_when_macro |
+| by_macro_not_evaluated | `psi/espc.py` | test_by_macro_counter, test_route, test_score_route |
+| xor_string_elements_not_lowered | `psi/espc.py` | test_compile, test_route, test_score_route, test_xor_string_elements |
+| time_plus_minus | `psi/standin/time.esp` | test_route, test_time_plus |
 | check_class_id_always_0 | `psi/librarian_simpos.py` | test_check_class_id |
 | get_a_code_fails | `psi/librarian_simpos.py` | test_route |
-| expand_goals_refuses_all | `psi/librarian_simpos.py` | test_route |
-| add_icon_same_file_fails | `psi/standin/window_subsystem.esp` | test_route |
-| draw_line_5_missing | `psi/standin/as_graphics.esp` | test_route |
-| draw_line_style_0_refused | `psi/standin/as_graphics.esp` | test_route |
-| draw_rectangle_5_missing | `psi/standin/as_graphics.esp` | test_route |
-| putf_3_missing | `psi/standin/as_standard_io_window.esp` | test_route |
-| putf_s_past_args_refused | `psi/apps_simpos.py` | test_route |
-| putf_s_width_precision_refused | `psi/apps_simpos.py` | test_route |
-| read_with_click_4_missing | `psi/standin/as_input_buffer.esp` | test_route (past LIMIT) |
-| see_buffer_missing | `psi/standin/as_input_buffer.esp` | test_route |
-| multi_column_menu_read_missing | `psi/standin/standard_multi_column_menu.esp` | test_route (past LIMIT) |
-| get_inside_units_not_delegated | `psi/standin/standard_io_window.esp` | test_route |
-| clock_never_stops | `psi/gog_esp.py` | test_route (past LIMIT) |
-| suuji2_font_not_placed | `psi/gog_esp.py` | test_route |
+| expand_goals_refuses_all | `psi/librarian_simpos.py` | test_route, test_score_route |
+| add_icon_same_file_fails | `psi/standin/window_subsystem.esp` | test_route, test_score_route |
+| draw_line_5_missing | `psi/standin/as_graphics.esp` | test_route, test_score_route |
+| draw_line_style_0_refused | `psi/standin/as_graphics.esp` | test_route, test_score_route |
+| draw_rectangle_5_missing | `psi/standin/as_graphics.esp` | test_route, test_score_route |
+| putf_3_missing | `psi/standin/as_standard_io_window.esp` | test_route, test_score_route |
+| putf_s_past_args_refused | `psi/apps_simpos.py` | test_route, test_score_route |
+| putf_s_width_precision_refused | `psi/apps_simpos.py` | test_route, test_score_route |
+| read_with_click_4_missing | `psi/standin/as_input_buffer.esp` | test_route, test_score_route |
+| see_buffer_missing | `psi/standin/as_input_buffer.esp` | test_route, test_score_route |
+| multi_column_menu_read_missing | `psi/standin/standard_multi_column_menu.esp` | test_route, test_score_route |
+| get_inside_units_not_delegated | `psi/standin/standard_io_window.esp` | test_route, test_score_route |
+| suuji2_font_not_placed | `psi/gog_esp.py` | test_route, test_score_route |
+| clock_wait_never_yields | `psi/gog_esp.py` | test_route, test_score_route |
+| clock_tick_not_put | `psi/gog_esp.py` | test_route |
+| clock_time_not_advanced | `psi/gog_esp.py` | test_route |
+| get_text_window_missing | `psi/standin/pmacs_window.esp` | test_route, test_score_route |
+| get_cursor_position_missing | `psi/standin/as_output.esp` | test_route, test_score_route |
+| execute_command_missing | `psi/standin/standard_editor.esp` | test_route |
+| next_line_adds_no_line | `psi/standin/standard_editor.esp` | test_route |
+| control_l_unbound | `psi/standin/standard_editor.esp` | test_route |
+| terminate_suspended_missing | `psi/standin/process.esp` | test_route, test_terminate_release |
+| release_missing | `psi/standin/process.esp` | test_route, test_terminate_release |
+| backslash_escapes_in_strings | `asm/simpos_census/esplex.py` | test_backslash_string, test_compile |
+| fe_code_not_read | `asm/simpos_census/esplex.py` | test_compile, test_fe_code |
+| fe_code_not_mapped | `psi/espc.py` | test_compile, test_fe_code |
+
+Not proven: the clock's guard that ticks only a suspended waiter
+(`clock_ticks_dormant`, NOT caught when injected: on this route no
+terminated clock is still waiting when a tick comes). It is kept, since
+the printed resume/2 fails on a dormant process.
 
 Not proven: `mendels_simpos` keeping `m.loaded_ids` (removing it leaves
 every test passing; the session starts the package once, so check_class_id/3
