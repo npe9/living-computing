@@ -500,6 +500,8 @@ def merger_close(m, ref):
         := {VECT0x, rec}); the output bound to [] (3c80 -> 3d80 -> 3c96 ->
         09fa), its hooked goals woken as get_bound_value's (bind_hook /
         bind_mhook: OBSERVED here an MHOOK ring, 0aa9-0b1f).
+    The output arm for an unbound variable (the output := [] directly) is
+    NOT observed (1753's output was hooked).
     Only the count reaching 0 is run; another foster parent (3c4d's
     compare with R13), a count above 1, the slit / istr arm: raise.
     Injection 'merger_close_off' (the old raise), 'merger_close_r16_off'"""
