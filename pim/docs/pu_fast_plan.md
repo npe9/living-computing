@@ -869,6 +869,23 @@ suite at the end.
     **Status (F4 eighth milestone):** ipl:boot/0's create_shoen runs to
     its end on the held words (423 words; f4_count pins it); the pimf
     routine and raise's pimf arm are not yet written (ref/pu/readme/f4.md).
+    **F4 ninth:** pimf's create_shoen written (OBSERVED, matched at boot/0's
+    27 and three sweep segments); boot/0 27 -> 33; raise's arm still not.
+13. **The FEP reply on the held path** (owner, 2026-12-09, "Held path";
+    option 1 of f4.md's eighth milestone §4): boot0's scsi_command at 377
+    (test_unit_ready to unit 7, the FEP) goes through the firmware's own
+    packet builder into the held CSP's network buffer, the held CSP's
+    pseudo_scsi_handler reads it, and the reply comes back by the
+    firmware's receive path (multi-packet queue -> CSP -> read buffer ->
+    46eb), the existing answerer (`ref/pimm/fep.py` Fep.command, which
+    `psi/fep_bridge.py` inherits) giving the status; no second answerer.
+    **Status (F4 ninth milestone):** the held network table laid
+    (`f4_count.net_words`, a boot_assumptions row); the held words write
+    both command packets and pimf matches them (`ref/pimf/scsi.py`
+    fep_command), boot0 377 -> 378; the held CSP reads the two packets
+    back (`psi/csp_to_fep.py`) and stops before the device: pseudo_scsi
+    initialize/1 refuses in kl0 (a ptf constant). No reply is made yet;
+    boot0 does not wait on it before its new stop (ref/pu/readme/f4.md).
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 

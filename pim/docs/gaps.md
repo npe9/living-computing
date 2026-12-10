@@ -12,7 +12,7 @@ the source file has the detail.
 
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
-| boot | 7 | 0 | 8 | 15 |
+| boot | 8 | 0 | 8 | 16 |
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 0 | 2 | 1 | 3 |
@@ -25,7 +25,7 @@ the source file has the detail.
 | fonts | 0 | 2 | 1 | 3 |
 | not held | 0 | 0 | 70 | 70 |
 | infrastructure | 1 | 0 | 0 | 1 |
-| **all** | **172** | **161** | **101** | **434** |
+| **all** | **173** | **161** | **101** | **435** |
 
 ## What next, in order (across tracks)
 
@@ -65,7 +65,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 
 ## The rows
 
-### boot (15)
+### boot (16)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -83,6 +83,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-12 | [a4] pecx := {INT, 1}, [a5] pecy := {INT, 1} (the mesh's width and height) | BUILD | OURS, laid by `f4_count.pecxy_words()` = `psi/csp_after_start.INIT_PECX...; path: F4 counted run and the segments laid from its start | the original producer: the CSP's initialize (held, not run on this route) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-13 | the SCSI command-record pool: [d4] = [d5] := {INT, 0}, then the held pool init 6342 run on the boot state (its memory writes kept: (10 :... | ACQUIRE | OURS, laid by `f4_count.build_pool()` (synth_scsi's POOL_INIT / POOL_D4...; path: F4 counted run and the segments | the original producer: START 2062 -> 6323 (held; u3e's boot stops START at 2062) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-14 | D-code table 3f1 := {COD, 2f1} (index f1 = the CSP's `apply`; decision 12) | ACQUIRE | OURS, laid by `f4_count.DCODE_APPLY` (owner decision 12, 2026-12-09, "s...; path: F4 counted run, ipl:boot/0's create_shoen (held words alone) and th... | the original producer: none held: PMPSI.DIR holds only pimm.MEkbn, sysidat, sysinit, syspsi; kl1kp.kbn and pimm_patch.com not held; VPIM's D-code loader (`_On_Symmetry_lo... | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-15 | the network table: [a1] pmp_ncab := 30000004, [a2] pmp_ncas := 1800; PE -1's (the host's) entry 30000000-30000003 := 30000008, 30001808,... | BUILD | OURS, laid by `f4_count.net_words()` = `psi/csp_after_start.NET_INIT` (...; path: F4 counted run (boot0, from instruction 377) and the segments laid... | the original producer: the CSP's initialize (held, not run on this route) | `ref/pu/readme/boot_assumptions.md` |
 | DEC-raise-4ef2 | F4 raise: the exception table at 4ef2 ([R0c + R01]) has no held writer | BUILD | none (raise not taken); decided (owner 2026-12-09): search for a held writer first; if none, a least-committal OURS table with a boot_assumptions.md row and an injection | a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs | `ref/pu/readme/f4.md` |
 
 ### microcode (38)
@@ -121,7 +122,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | MC-F4-7 | F4 sweep stop #7: set_vector_element (36 segments; pimf) | BUILD | GAP: set_vector_element on TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
 | MC-F4-8 | F4 sweep stop #8: raise (35 segments; pimf) | BUILD | GAP: raise: accepted (not modelled) | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
 | MC-F4-9 | F4 sweep stop #9: set_marked_value (28 segments; pimf) | BUILD | GAP: set_marked_value of TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-10 | F4 sweep stop #10: write_marked_value (25 segments; pimf) | BUILD | GAP: write_marked_value of TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-10 | F4 sweep stop #10: get_value (27 segments; pimf) | BUILD | GAP: unify TAG:V (var) with TAG:V (var): not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
 | REC-M1 | M1 Real-machine firmware beyond the Pseudo PIM/m image | RECONSTRUCT | verdict partial; today: image 2 on ref/pu and the Bluespec PU, one PE. | none beyond the held image. Multi-PE is deferred by the owner (memory "pim priorities: Multi-PSI deferred"). | `docs/recreation_plan.md` |
 | REC-M2 | M2 `pimm_patch.com` | ACQUIRE | verdict not; today: the patch step is skipped. | none. Record its absence. | `docs/recreation_plan.md` |
 | REC-M3 | M3 PIM/m network packet format and routing | RECONSTRUCT | verdict partial; today: `PimMesh.bsv` (MODEL). | from TR-715, labelled sibling INFERENCE, when multi-PE starts. | `docs/recreation_plan.md` |
