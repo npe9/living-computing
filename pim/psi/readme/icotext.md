@@ -115,10 +115,87 @@ Methods and rules:
    for PSI. Options:
    - (a) stop here, as now;
    - (b) port LAX from IFS No.37's CESP source (morphana: OBJECT/*.esp,
-     SOURCE/sample) onto the stand-ins, and look for SAX's ESP form;
+     SOURCE/sample) onto the stand-ins, and look for SAX's ESP form.
+     CHOSEN 2026-12-09. Examined 2026-12-10 ("Option (b) examined"):
+     SAX is not held in ESP, so the port can only move the stop to the
+     first SAX call; the port's cost is listed there. Not yet done:
+     the owner may confirm the port at that cost, or choose (c) for
+     SAX;
    - (c) an OURS stand-in for the five classes that answers the
      archive's sample sentence. That is not ICOT code, so the analysis
      would be OURS.
+
+## Option (b) examined (2026-12-10)
+
+The owner chose option (b) on 2026-12-09: port LAX from IFS No.37 and
+look for SAX in ESP. This pass did the search and a compile census. It
+did **not** port LAX. The stop is unchanged, and no stand-in was added.
+
+**SAX: not held in ESP.**
+- Every tar archive under `docs/nonlocal/` was searched by content: 364
+  archives, 34,364 members. The patterns were `lax_sax`, `sax_starter`,
+  `rdg_v2[0-9]`, `laxinf`, `saxobj` and `get_lex_obj`.
+- The hits are ICOTEXT's own files, and one other: IFS No.44's
+  `natural-lang/cesp/sdiv.tar.Z`, `src/laxsdiV31.esp`. Its lines that
+  call `:get_lex_obj(#lax##object_inf, "source", LEX)` and
+  `get_sem_obj/3` are commented out (`%!V31`). sdiv's INSTALL tells the
+  user to skip `lax##object_inf`, `laxobj##select` and
+  `sax_data_change` ("Skip this class and continue").
+- IFS No.41 (`natural-lang/unix/synana.tar.Z`) holds SAX only as
+  Prolog: `PARSER/spr24.pl`, `PARSER/sax` (a Prolog loader) and the
+  grammar `GRAM/*.pl` / `.dcg`. There is no class and no ESP.
+- `rdg_v23.dcg` (INSTALL 2 (3)) and `rdg_v26_4` are not held. synana
+  has `GRAM/new_rdg_t2.dcg` and `DIC/1002v03.dcg`.
+- So ICOTEXT would stop at its first SAX call even with LAX ported.
+  That call is `:conv(#sax##lax_sax, Data, Sax_In)` in ki_main_test.esp
+  analyze2/5 and ki_h3.esp. It comes right after LAX's lexs/3, sems/3,
+  `laxobj##select` select/3, link_keitai and sax_data_change, all inside
+  analyze/6.
+
+**LAX: the held version is not the one ICOTEXT calls.**
+- morphana (IFS 37, 1992) has a class-method interface (README §5):
+  `:lexs(#laxsys##lex_interpreter, Sentence, ^R, LEX)` and
+  `:sems(Class, R, ^RR, SemType, LEX)`, on an intermediate dictionary
+  opened with `:open(#laxsys##imf_dictionary, ^LEX, Dictname, MdifDir)`
+  or made with `:start(#laxsys##lax_trans, ...)`.
+- ICOTEXT and sdiv use a later form: `:get_lex_obj(#lax##laxinf, Name,
+  ^Lex)`, then `:lexs(Lex, Sentence, ^R)` and `:sems(Sem, R, ^RR)` on
+  instances. sdiv also uses `:create(#laxobj##lex_engine, "standard",
+  LEX)` (execV3.esp:151).
+- No held archive has `laxinf`, `object_inf` or `lex_engine`. A port
+  would need an OURS adapter, as the brief foresaw. `laxobj##select`
+  (OBJECT/select.esp) is held under the name ICOTEXT uses.
+
+**The compile census** (espc, in memory, INSTALL's order: _simpos,
+macro.esp, lax_macro.esp, OBJECT, _source; package from each file's
+`use_package`):
+- laxobj: 4 of 5 classes compile. `convert` needs the macro bank `strs`.
+- laxsys: 5 of 24 compile. Nineteen need the banks `lax_env`, `strs` or
+  `file_macro`.
+- Those banks are package lax's (macro.esp, lax_macro.esp). The lax
+  package does not compile: espc stops with `KeyError: 'Ins'` in to_reg
+  (an inline goal's object, ClauseCompiler.inline). That is an espc bug,
+  since it should refuse, not crash. It is the first thing a port must
+  fix.
+- macro.esp maps CESP onto a package `cesp` (`#cesp##string`
+  convert_to_16/3, `#cesp##symbolizer`, `standard_out`/`standard_in`
+  files). INSTALL 1 builds lax on the environment `cesp`. No `cesp`
+  package for SIMPOS is held, so it would be OURS.
+- The intermediate dictionary is a set of files (cat, cid, ent_i, fea,
+  rev, sav, sem, sid, trie_i, upd; README §4). They are written through
+  fixrec_file / hash_files / bfiles. INSTALL 2 (2) translates
+  `src/source.lax` (672 KB, held in the ICOTEXT archive) into them.
+
+**Cost, as found.** To bring ICOTEXT from the LAX stop to the SAX stop,
+a port needs all of the following:
+- the espc fix;
+- an OURS `cesp` compatibility package;
+- the file classes;
+- a full LAX translation of a 672 KB dictionary on kl0;
+- the laxinf adapter.
+
+The gain is a few steps: the morphological result and the link and
+data-change steps, then the SAX stop. Open decision 1 is updated below.
 
 ## Screens
 
