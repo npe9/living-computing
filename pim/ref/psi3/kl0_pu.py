@@ -328,6 +328,39 @@ FORMS0[0x02a] = ('x_tag0', None, ())
 UNIFY_WRITE_WORDS |= {0x002a, 0x0032}
 KL0_WORDS['CND1_WORDS'] |= {0x0034}
 LIST_TAG = 2
+# Sixth milestone (2026-12-10): get_list's lundf COND.  002c loads MDR2 :=
+# {2, R02} on the S1 bus (SD1F 5) and forms COND := carry(MAR1 - MDR2) in
+# the same word; 0032 (lundf) ends on that COND or pushes the trail (0033,
+# as 002e).  Two readings, each word- or nano-scoped:
+# (1) The ALU reads MDR2 as it stood before the word (ref/pu's rule for
+#     every ALU input).  MEASURED on image 2 by alu_old.py: the rival "the
+#     ALU sees the S1 load", one word at a time, moves a pinned KL1 run on
+#     six image-2 words that load MDR2 on S1 and read it in the ALU (1da1,
+#     MDR2 := R07 with COND zero on MDR2 and YR, is 002c's shape; 1da2,
+#     3322, 3324, 334e, 3390), and on none it leaves the 'old' reading
+#     wrong.  PRINTED support: the thesis p.126 (psi_microword.md 3b), the
+#     E stage's two phases run concurrently.  Carried to syspsi 002c:
+#     INFERENCE (the same PU).  So 002c's COND is on the MDR2 the S stage
+#     left, not the heap top.  002c's CNDF 1 joins CND1_WORDS (carry, as
+#     0012 / 0034).  Injection 'glist_alu_new' (rival: MDR2 = the heap top).
+# (2) What the S stage leaves in MDR2: R(10 | EMO1) = R12.  GLIST's
+#     nano-code differs from get_nil's in OS1F 2, ODSF 1 and EMO1 2.  The
+#     one KL1 entry with OS1F 2 and ODSF 1 is enqueue_goal_external (ODPF
+#     0, EMO1 5; it differs in ACF, DFF, TDPF and EMO1's value), whose form
+#     (ref/pu setup.LABEL_ODSF_MDR2_EMO1) loads R(10 | EMO1) into MDR2:
+#     carried here, nano-scoped to OS1F 2 / ODSF 1 (INFERENCE; KL1's own
+#     value there was not discriminated).  Support from the words: 0012,
+#     get_integer's lundf row, compares the cell with R12 (YR := R12 at
+#     0026); 002c loads only R13 (YR, for 0034's gundf compare), so
+#     nothing else in get_list's routine supplies the lundf boundary R12.
+#     The harness gives R12 and R13 opposite sides of the cell on every
+#     arm (kl0_check.BOUNDARY), so R12, R13 and R02 are told apart.
+#     Injections: 'glist_mdr2_stale' (no load: the fifth milestone's
+#     STOP), 'glist_mdr2_r02' (R(EMO1), no 10), 'glist_mdr2_r13'.
+KL0_WORDS['CND1_WORDS'] |= {0x002c}
+GLIST_OS1F_ODSF = (2, 1)
+GLIST_MDR2 = lambda emo1: 0x10 | emo1     # noqa: E731 (an injection replaces it)
+ALU_NEW_WORDS = set()   # injection 'glist_alu_new': {0x002c}
 # get_nil (pmi 26, GNIL, start 0020; setup0's 'x_tag0'): its own row and
 # get_integer's bind rows (fourth milestone).  GNIL_OTHER_ROW: KL1's
 # setup.ODPF0_OTHER_ROW (injection 'gnil_row_entry': 0, the entry)
@@ -404,6 +437,17 @@ class KL0PU(PU.PU):
             raise PU.Unmodelled(upc, 'KL1_SCOPED: a ref/pu rule scoped to image 2\'s word'
                                 ' %04x; syspsi holds other code there' % upc)
         return PU.PU.step(self, upc)
+
+    def alu(self, upc, x, old):
+        if upc in ALU_NEW_WORDS:
+            # injection 'glist_alu_new' (rival of GLIST reading (1)): the ALU
+            # sees the value this word's S1 bus loads (SD1F 5: MDR2)
+            v = self.s1_seen
+            if v is not None and mekbn.field(x, 'TGIF') & 1 and not PU.is_stale(v):
+                v = (self.stamp_tag(x), v[1])
+            old = dict(old)
+            old[mekbn.field(x, 'SD1F')] = v
+        return PU.PU.alu(self, upc, x, old)
 
     def evaluate(self, upc):
         carried = [(name, PU.__dict__[name]) for name, ws in KL0_WORDS.items() if upc in ws]
@@ -558,6 +602,9 @@ def setup0(pu, idx):
         for r in (mekbn.MDR2, mekbn.XR):
             if pu.wr.get(r) is None:
                 pu.wr[r] = PU.STALE
+        if (nc['OS1F'], nc['ODSF']) == GLIST_OS1F_ODSF and GLIST_MDR2 is not None:
+            # sixth milestone: get_list's S stage loads MDR2 (GLIST_MDR2 above)
+            pu.wr[mekbn.MDR2] = pu.r.get(GLIST_MDR2(nc['EMO1']), PU.STALE)
         pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
         return start | GNIL_OTHER_ROW
     if form == 'c16':
