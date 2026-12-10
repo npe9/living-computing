@@ -81,7 +81,8 @@ labelled, in `multi_pe.md` §1-§3.
 | One-PE reference: 190 instruction handlers, a LIFO ready queue **without priorities** | OURS model of held binaries | `ref/pimm/pimm.py` (docstring, lines 16-17) |
 | N-PE reference: separate memories, one FIFO channel per ordered pair of PEs, messages decoded at a goal switch, round-robin with a quota | OURS scaffolding on PRINTED rules | `ref/pimm/pimm_pe.py`; `multi_pe.md` §3 |
 | Rungs M1-M4 | in `run_tests.sh` (lines 182-188: `m1_gc`, `m2_read`, `m3_gc`, `m4_shoen`) | `multi_pe.md` §5 |
-| Rungs M5 (PIMOS on N PEs) and M6 (MGTP/N) | long runners, **not in the suite and not re-run on this tree for this study**; they need the link checkpoint (`~/pim-checkpoints/`) | `ref/pimm/m5_boot.py`, `m6_mgtpn.py` |
+| Rungs M5 (PIMOS on N PEs) and M6 (MGTP/N) | long runners, not in the suite; they need the link checkpoint (`~/pim-checkpoints/`). **Re-run at S0 (2026-12-10):** both had been broken on N > 1 PEs since the merger replacement of 2026-12-01 (a merger input, and a merger input's tail, met an external cell); fixed in `pimm_pe.py` (OURS, `multi_pe.md` §3). Now `m5 boot: PASS (12 runs)` in 74 s and `m6 mgtpn: PASS (8 runs)` in 95 s from its cache (PyPy), every M6 run `unsat`, the M6 pins re-pinned (the one-PE run moved too, with the merger) | `ref/pimm/m5_boot.py`, `m6_mgtpn.py` |
+| KLIC's placed N-queens in PIMOS (S0) | `disttest/nq13.kl1` ported (OURS, two edits) and run from the prompt on 1, 2 and 4 PEs under quotas 1 and 1,000,000: `73712` every time, 153,117,248 reductions; nq12 (`14200`) and nq8 likewise; nq14 (`365596`) once on 4 PEs; 19 runs pinned and judged again in the suite | `ref/pimm/s0_nq.py`, `docs/s0_nq_results.json`; §6.1 |
 | PDSS V2.52.20 (C KL1-B emulator, Micro PIMOS, a sibling dialect) | ported and passing; single process | `ref/pdss/README.md` |
 | KLIC 2.002 with its shared-memory and distributed runtimes, `shmtest/`, `disttest/` | HELD (`nonlocal/klic-2.002.tgz`, ICOT Free Software); the sequential build works on arm64 (recipe `docs/pkl1/klic_oracle/README.md`, rebuilt for this study) | §3.3 |
 | KLIC 3.002 (1997) and 3.001 | HELD: `nonlocal/icot-other/pub/klic/v3.0/klic-3.002.tgz` (`ICOT_OTHER_MANIFEST.md`:1547) and `nonlocal/ifs/symbolic-proc/KLIC-New/klic-3.001.tgz`; not built | §3.3 |
@@ -218,8 +219,8 @@ the label `multi_pe.md` gives it.
 
 **Risks, from held evidence.**
 1. **Speed-up depends on placement.** At M5, `sample9` on 4 PEs ran
-   10,182,092 instructions on PE 0 and 459 on each other PE: PIMOS itself
-   runs on PE 0. Only programs written with `@node` (MGTP/N, nq13, the E6
+   10,129,873 instructions on PE 0 and 453 on each other PE (S0 re-run,
+   2026-12-10; 10,182,092 and 459 at M5): PIMOS itself runs on PE 0. Only programs written with `@node` (MGTP/N, nq13, the E6
    rows) spread work. This is KL1-on-PIM/m as designed, not a defect, but
    the demo must pick placed programs.
 2. **No priorities.** The ready queue is LIFO without priorities
@@ -242,8 +243,9 @@ the label `multi_pe.md` gives it.
      raised);
    - the module fetch as a copy;
    - relative node numbers inside a shoen.
-5. **Message volume.** The 6-PE MGTP/N query sends 44,623 `%read`s at
-   quota 1,000,000 and 105,050 at quota 1. Read-heavy programs will be
+5. **Message volume.** The 6-PE MGTP/N query sends 44,391 `%read`s at
+   quota 1,000,000 and 81,924 at quota 1 (S0 re-run; 44,623 and 105,050
+   at M6). Read-heavy programs will be
    bound by queue throughput, not reduction speed. The queues must be
    cheap, and a batching delivery is allowed by the slit-check rule.
 6. **Port divergence.** About 9K lines of a model that is still moving
@@ -487,7 +489,7 @@ What it does not claim:
 
 | Stage | What | Oracle | Size |
 |---|---|---|---|
-| S0 | Re-run `m5_boot.py` and `m6_mgtpn.py` on current master. Port nq13 (and 12, 14) into PIMOS and pin it on `pimm_pe.py` for 1, 2, 4 PEs under both quotas | M5/M6 pins; `73712` | 0.5 |
+| S0 | **Done 2026-12-10** (§6.1). Re-run `m5_boot.py` and `m6_mgtpn.py` on current master. Port nq13 (and 12, 14) into PIMOS and pin it on `pimm_pe.py` for 1, 2, 4 PEs under both quotas | M5/M6 pins; `73712` | 0.5 |
 | S1 (in parallel with S2) | KLIC spike (C1): 3.002 distributed over `shm`, then shared memory | `disttest/cmpdir`, `shmtest/cmpdir`, nq12-14 | 1-2 |
 | S2 | Native emulator, one PE (A1): image exporter, the KL1-B interpreter, GC, FEP bridge; deterministic | the 21 KLIC oracle programs identical to `oracle_suite_results.json` (output, instructions, reductions) | 3-4. **Done 2026-12-10** (`ref/native/README.md`): Rust, 21 of 21 identical in every judged field (prio's refusal text names a heap address the pin has from an older pimm.py or checkpoint; today's pimm.py and the binary agree, whole traces identical); 30.8M instr/s over the 21 against pimm.py PyPy's 1.55M, wall against wall (20x; medians of 3). The 117 PDSS programs identical too (46 to the pin, 71 to today's pimm.py: the pin's addresses are older) |
 | S3 | Native N PEs, deterministic: the `pimm_pe.py` protocol port; randomized-schedule option | M1-M4 checks byte-identical; M5/M6 and S0 pins identical | 2-3 |
@@ -500,6 +502,116 @@ checkpoint (`~/pim-checkpoints/`) and minutes per run. S2-S4 are new code
 outside `ref/pimm/`, for example `ref/native/` (OURS). They do not touch
 the Python model or the other agents' trees (`ref/pu`, `ref/pimf`, `bsv`,
 `psi`).
+
+### 6.1 S0 results (MEASURED, 2026-12-10)
+
+**M5 and M6 on current master.** Neither ran on more than one PE. The
+merger replacement (2026-12-01) made `pimm.py`'s merger the firmware's,
+which refuses a merger input unified with anything but a plain variable,
+and an input whose tail is not one; on 2+ PEs both meet an external cell.
+Its re-pin had run `m5_boot.py --n 1` only. `pimm_pe.py` now unifies the
+external cell with the input by `%unify` to its owner (OURS,
+`multi_pe.md` §3 "A merger input and an external cell"). M5 then passes
+(12 runs). M6 passes with every run `unsat`; only its (Ncalc, reductions)
+pins moved, the one-PE run's too (663,360 to 658,576 reductions, the
+merger's own change), and they are re-pinned: 6 PEs 28 / 1,615,889
+(quota 1) and 21 / 585,215 (quota 1,000,000). The observed failures
+before the fix are the injection for it: 46 FAIL lines in M5, every
+N > 1 query of M6 refused.
+
+**nq13 in PIMOS** (`ref/pimm/s0_nq.py`). The held `disttest/nq13.kl1`
+is read from `klic-2.002.tgz` at run time (ICOT Free Software, NO
+WARRANTY; in git). Two edits, each in the port's header, OURS:
+`:- public main/0.`, and `@lower_priority` as `@priority($,-1)`, the
+oracle suite's mapping. Placement is unchanged: PIMOS's own
+`@node(Num mod NNodes)` and `current_node/2`. `io:outstream` is the
+oracle suite's klicshim. nq12 is `disttest/nqueen.kl1` with 12 (KLIC's
+Makefile runs it so), with argv and `klicio` replaced; nq8 is the same
+with 8, a run of seconds.
+
+Two model bugs were met on the way, both in the resource path. Both
+are fixed in `PE.i_allow_shoen_resource_report` (`pimm_pe.py`) and
+labelled OURS:
+- **One PE: nq13 parked for ever after 50M reductions.** That is the
+  Listener's grant of 100M (`task_mon.kl1`). The LIFO ready queue has no
+  priorities, so it ran the Listener's monitor only after the new grant
+  was spent. Its `allow_resource_report` therefore came after the shoen
+  ran out, and nothing reported `resource_low` again. The PE now reports
+  it at once for a started shoen that is out with goals parked.
+  - This is scaffolding for the missing priorities. On PIM/m the
+    monitor would run first.
+  - It is kept out of `pimm.Machine`, whose park-then-allow order the
+    Bluespec lockstep pins (`lockstep_shoen3` "resource: reported
+    again"). So on `pimm.py` alone (the oracle suite's route) a query of
+    more than 50M reductions still parks. That is **open**.
+- **2 and 4 PEs, quota 1: a foster parent's `%request_resource` waited
+  for ever.** It had come while reports were disallowed. The PE now
+  supplies, or reports for, the foster parents still asking after
+  `allow_resource_report` (VPIM's order).
+
+Only nq13 meets either bug; nq12 and nq8 never spend the grant.
+OBSERVED, nq13:
+- with neither fix: 3 FAIL lines on 1 PE under each quota (answer, goals
+  left, reductions), and 5 on 2 and 4 PEs at quota 1;
+- with the first fix only: 4 on 2 and 4 PEs at quota 1.
+
+Results, nq13 (pins in `docs/s0_nq_results.json`; wall time is the
+query's, six runs at once on a loaded host):
+
+| N | quota | answer | Listener reductions | reductions per PE | instructions per PE | goals per node | wall |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 73712 | 153,117,248 | 153,121,658 | 2,539,409,245 | 132 | 388 s |
+| 1 | 1,000,000 | 73712 | 153,117,248 | the same | the same | 132 | 399 s |
+| 2 | 1 | 73712 | 153,117,248 | 77,736,627 / 75,385,968 | 1,289,071,964 / 1,250,341,790 | 66 / 66 | 366 s |
+| 2 | 1,000,000 | 73712 | 153,117,248 | 77,736,641 / 75,451,724 | 1,289,072,110 / 1,250,670,570 | 66 / 66 | 343 s |
+| 4 | 1 | 73712 | 153,117,248 | 39,119,158 / 37,837,655 / 38,617,938 / 37,548,313 | 648,685,797 / 627,558,149 / 640,388,451 / 622,783,641 | 33 each | 367 s |
+| 4 | 1,000,000 | 73712 | 153,117,247 | 39,119,173 / 37,871,307 / 38,651,600 / 37,580,798 | 648,685,982 / 627,726,409 / 640,556,761 / 622,946,066 | 33 each | 334 s |
+
+- **Parallelism, in work not in time.** The reductions split almost
+  evenly: on 4 PEs each PE does 24.5-25.5% of them, on 2 PEs 49-51%. The
+  132 two-row goals go 66/66 and 33/33/33/33, the DERIVED placement
+  (`Num mod N`, node 0's share run locally at the lower priority). Wall
+  time does not fall, because `pimm_pe.py` runs the PEs in turn in one
+  process. That speed-up is S4's to measure.
+- **Communication is small.** On 4 PEs at quota 1,000,000: 99 throws,
+  1,124 `%read`s and 3,474 `%request_resource`s for 153M reductions.
+  This contrasts with MGTP/N (§3.1 risk 5).
+- **Answer-level oracle.** The Listener's reduction count is the same on
+  every N and quota, to within one. The DERIVED count of the held
+  clauses (153,116,107: one reduction per clause committed, by a Python
+  walk of the same search that gives 92, 724, 14,200, 73,712 and
+  365,596 solutions for 8, 10, 12, 13 and 14) is a lower bound. The
+  1,141 more are `merge`, `sumNR`, `main` and the shim (INFERENCE, not
+  counted).
+- **Determinism and the collector.** A second run of nq12 gave
+  identical pins. nq12 on 2 PEs with `heap_limit` 4M cells (15 and 13
+  collections) gave the same instructions and reductions as with 8M (6
+  and 5). The pins do not depend on when the collector runs.
+- **nq14** (`nqueen.kl1` with 14, `cmpdir` 365596) ran once, on 4 PEs at
+  quota 1,000,000. It gave `365596` in 2,981 s (about 50 minutes) with
+  968,818,695 Listener reductions. Reductions per PE were 238,362,953 /
+  244,913,701 / 242,979,370 / 242,927,089, with 39 goals a node and
+  16,146,548,205 instructions. It is pinned beside the others.
+- nq12 and nq8 are pinned the same way (`14200`, 25,753,118 Listener
+  reductions, 56-68 s a run; `92`, 39,938). The 18 runs take 8 minutes,
+  six at once.
+- The suite runs `s0_nq.py --check` (under a second). It checks the held
+  files by sha256 and each port edit against its held line, and judges
+  every pinned run again: answer, stop, nothing left waiting, the shoen
+  tables, the placement, every PE reducing, the DERIVED floor and the
+  pins. Ten mutations of each pinned 4-PE run must each fail the judge.
+  `--run` stays opt-in: it needs the 1.1 GB checkpoint and minutes.
+
+Live injections (`S0_INJECT`, OBSERVED, the runner's header has the
+detail). Each was run on nq12 with N=4 under both quotas:
+- every `@node` made local: 5 FAIL lines a run (the placement, a PE that
+  did not reduce, and three pins);
+- `current_node` giving one node: the same 5;
+- each goal's count one high: 1 (the answer, `14310`). Every pin holds.
+
+On nq13 (N=4, quota 1,000,000) the local-placement injection gives the
+same 5 lines. In every one of these runs the answer stays right, as KL1
+says it must.
 
 ## 7. Owner decisions needed
 
@@ -568,6 +680,16 @@ runs beside them.
   - VPIM `src/primitives/p_opecode_table.psl.c`: `#CONST_define Name 0xNNN`;
   - VPIM `src/**`: directive forms counted after stripping `/* */`
     comments.
+- **S0 (2026-12-10).** M5 and M6 re-run with `pypy3 ref/pimm/m5_boot.py
+  ~/pim-checkpoints/LINK.pkl --quota 1 --quota 1000000` and `pypy3
+  ref/pimm/m6_mgtpn.py ~/pim-checkpoints/LINK.pkl` (`M5_CACHE`,
+  `M6_CACHE` in scratch). The nq runs: `pypy3 ref/pimm/s0_nq.py --run
+  ~/pim-checkpoints/LINK.pkl --prog nq13 --prog nq12 --prog nq8 --jobs 6
+  --json OUT`, one forked process per (program, N, quota), six at once,
+  on this host with a load average of about 18 from other agents' jobs;
+  nq14 the same with `--prog nq14 --n 4 --quota 1000000`. The pins are
+  `docs/s0_nq_results.json`, judged again by `s0_nq.py --check` in
+  `run_tests.sh`.
 - **Instructions per reduction.**
   `docs/oracle_suite_results.json` `programs[*].goal_instructions /
   reductions`.

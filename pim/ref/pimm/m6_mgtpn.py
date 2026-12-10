@@ -85,6 +85,17 @@ Ncalc / Listener reductions (PINS): 6 PEs 33 / 2,406,271 (quota 1),
 worker 29 / 663,360 on 1 PE, 663,584 and 661,556 on 2.  The print: 18
 / 385,832.
 
+Re-run 2026-12-10 (S0, docs/multicore_plan.md 6; pypy3, 338 s with
+the compiles, 95 s from M6_CACHE): every N > 1 query first stopped
+`refused: merger: the input's tail (51, ..) is not a plain variable`
+(the merger replacement of 2026-12-01 meets an EXREFx tail on 2+ PEs);
+with pimm_pe.PE.merger_tail_other and merger_bind (OURS) every run is
+unsat again and every structural check passes, and the pins moved,
+the one-PE run's too (the merger's own change): Ncalc / reductions
+6 PEs 28 / 1,615,889 (quota 1), 21 / 585,215; 5 PEs 26 / 1,278,064,
+21 / 591,326; one worker 29 / 658,576 on 1 PE, 658,575 and 658,796
+on 2.  Re-pinned (PINS).  The injections below are of 2026-11-26.
+
 Observed fault injections (M6_INJECT, the runner from M6_CACHE):
   - local (every @node on PE 0), on (6,1,5) and (2,1,1): 12 FAIL lines
     (placement, no worker reduces, pins: 31 / 1,989,309 and 29 /
@@ -380,10 +391,15 @@ RUNS = [(6, 1, 5), (5, 0, 4), (1, 0, 0), (2, 1, 1)]
 # the model is deterministic, so these pin it; KL1 does not fix them
 # (the master's `alternatively` races the step's test against the next
 # step's J, and merge/2 orders the candidates as they come)
-PINS = {(6, 1, 5, 1): (33, 2406271), (6, 1, 5, 1000000): (21, 587072),
-        (5, 0, 4, 1): (26, 1278086), (5, 0, 4, 1000000): (21, 594582),
-        (1, 0, 0, 1): (29, 663360), (1, 0, 0, 1000000): (29, 663360),
-        (2, 1, 1, 1): (29, 663584), (2, 1, 1, 1000000): (29, 661556)}
+# Re-pinned 2026-12-10 (S0): the merger replacement (2026-12-01) moved
+# every run, the one-PE run too (663,360 -> 658,576), and N > 1 needed
+# pimm_pe's merger input / merger tail with an external cell; before:
+# (33, 2406271), (21, 587072), (26, 1278086), (21, 594582), (29, 663360)
+# twice, (29, 663584), (29, 661556)
+PINS = {(6, 1, 5, 1): (28, 1615889), (6, 1, 5, 1000000): (21, 585215),
+        (5, 0, 4, 1): (26, 1278064), (5, 0, 4, 1000000): (21, 591326),
+        (1, 0, 0, 1): (29, 658576), (1, 0, 0, 1000000): (29, 658576),
+        (2, 1, 1, 1): (29, 658575), (2, 1, 1, 1000000): (29, 658796)}
 
 
 def typed_axioms(goal):
