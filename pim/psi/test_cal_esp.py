@@ -1,0 +1,252 @@
+"""CAL in ESP, the constraint logic programming language CAL version 2.12
+(IFS No.19, kbms-clp/simpos/cal-esp.tar.Z, ICOT 1992) on kl0 with the
+SIMPOS stand-ins: psi/cal_esp.py, docs/apps_plan.md §4,
+psi/readme/cal_esp.md.
+
+The route (cal_man/users_manual.tex ch. 3 and ch. 7 "Examples", HELD): the
+system menu, CAL (the CAL window "CAL ver2.12 (solver: alg)" with `?-`,
+manual Fig. 2; the context tree and current context windows), a click in
+the CAL window (OURS), Fig. 1's goal `alg:x^2+y^2 = 2.` (answered
+`y^2 = -x^2 + 2`; Fig. 1 prints `x^2 = 2-y^2`: the order of the two
+variables, from kl0's atom order, differs), `solver(smplx).`, then the
+manual's linear-solver session without its `smplx:clear` (not a method of
+the held smplx212.slv: FINDING): max = 7 at x = 3, y = 2; max = +inf;
+min = -inf; max = 5 (the printed `y = 5-x, -3+x >= 0` as the slack form
+x = 1/2*'$VAR'(2)+3, y = -1/2*'$VAR'(2)+2); `halt.` (Fig. 3), every CAL
+window gone.  The run ends there: the CAL process exterminates itself
+(control.esp goal/1).
+
+Only ASCII fragments and counts are pinned (the archive's text is not in
+the repository).  The archive is read in memory; without it the session
+tests are skipped.
+
+Injections, OBSERVED 2026-12-10 (tools/injections/cal_esp.json, all
+13 caught as documented):
+  catch5_missing: test_catch_5, test_fig_1_goal, test_fig_2_prompt, test_halt, test_linear_session, test_route, test_solver_smplx
+  pixel_size_missing: test_fig_1_goal, test_halt, test_inside_pixel_size, test_linear_session, test_route, test_solver_smplx
+  copy_not_kept: test_graphics_copy_and_clear, test_route
+  graphics_clear_keeps_drawings: test_route
+  io_position_manipulator_refused: test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
+  io_parsing_pool_missing: test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
+  input_position_missing: test_route
+  pmacs_read_missing: test_route
+  input_data_not_copied: test_halt, test_linear_session, test_route, test_solver_smplx
+  manipulator_size_full: test_fig_1_goal, test_halt, test_linear_session, test_manipulator_options, test_route, test_solver_smplx
+  manipulator_position_ignored: test_fig_1_goal, test_halt, test_linear_session, test_route, test_solver_smplx
+  atom_token_not_modelled: test_halt, test_linear_session, test_route
+  named_call_not_modelled: test_fig_1_goal, test_halt, test_linear_session, test_route, test_solver_smplx
+"""
+import json
+import os
+import subprocess
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
+sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
+sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
+
+LIMIT = 180      # s for the whole session (about 8 s measured, 2026-12-10)
+_RUN = {}
+
+
+def have_archive():
+    try:
+        import cal_esp
+        cal_esp.archive()
+        return True
+    except Exception:
+        return False
+
+
+def session():
+    """(stop, report) of the session, run once in a child process killed
+    after LIMIT s (psi/test_papyrus.py's form)"""
+    if 'start' not in _RUN:
+        args = [sys.executable, '-I', os.path.join(HERE, 'cal_esp.py'), 'run', '--report']
+        try:
+            p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
+        except subprocess.TimeoutExpired:
+            _RUN['start'] = ('timeout', {})
+            return _RUN['start']
+        stop, rep = None, {}
+        for line in p.stdout.splitlines():
+            if line.startswith('stop: '):
+                stop = line[6:]
+            elif line.startswith('report: '):
+                rep = json.loads(line[8:])
+        _RUN['start'] = (stop, rep)
+    return _RUN['start']
+
+
+def live():
+    import simpos_live as SL
+    sess = SL.Session(SL.Screen(None))
+    sess.m.reset()
+    return sess.m
+
+
+def answer(text, goal):
+    """the text the CAL window shows after GOAL's input line, up to the
+    next prompt"""
+    i = text.index(goal + '\n')
+    j = text.find('?- ', i)
+    return text[i + len(goal) + 1:j if j >= 0 else None]
+
+
+@unittest.skipUnless(have_archive(), 'the CAL archive is not on disk')
+class Session(unittest.TestCase):
+    def test_route(self):
+        stop, rep = session()
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> has ended')
+        self.assertEqual(rep['stages'], ['menu', 'cal', 'select', 'fig1', 'solver', 'smplx_constr',
+                                         'smplx_max1', 'smplx_max2', 'smplx_min', 'smplx_max3',
+                                         'halt'])
+        # the CAL process ends itself after halt. (control.esp goal/1)
+        self.assertEqual(rep['where'][:2], ['simpos##process:exterminate/1 + dispatcher @4',
+                                            'contrainte##cal @51'])
+        # OBSERVED 2026-12-10 (docs/simpos/screens/cal_esp_1-11): the system
+        # menu with CAL; the CAL window with ?- and the context tree and
+        # current context windows; the goals and their answers; halt.
+        self.assertEqual(rep['dots'], {'menu': 107539, 'cal': 117922, 'select': 118091,
+                                       'fig1': 119880, 'solver': 119843,
+                                       'smplx_constr': 124801, 'smplx_max1': 125645,
+                                       'smplx_max2': 125707, 'smplx_min': 125815,
+                                       'smplx_max3': 126733, 'halt': 100517})
+
+    def test_fig_2_prompt(self):
+        _stop, rep = session()
+        self.assertEqual(rep['texts']['cal']['cal'], '?- \n')
+
+    def test_fig_1_goal(self):
+        _stop, rep = session()
+        t = rep['texts']['fig1']['cal']
+        self.assertEqual(answer(t, 'alg:x^2+y^2 = 2.'), '\n\n    y^2 = -x^2 + 2\n? \n\n 0msec yes\n\n')
+
+    def test_solver_smplx(self):
+        _stop, rep = session()
+        self.assertEqual(answer(rep['texts']['solver']['cal'], 'solver(smplx).'), '\n\nyes\n')
+
+    def test_linear_session(self):
+        # ch. 7 "Examples": the printed answers (the values; the line forms
+        # and the slack variables of the held 2.12 code differ)
+        _stop, rep = session()
+        t = rep['texts']['smplx_max3']['cal']
+        a = answer(t, 'smplx:max(x+2*y).')
+        self.assertTrue(a.startswith('\n\nmax = 7\n\n x = 3\n y = 2\n'), a)
+        self.assertIn('max = +inf', answer(t, 'smplx:max(2*x+y).'))
+        self.assertIn('min = -inf', answer(t, 'smplx:min(x+y).'))
+        a = answer(t, 'smplx:max(x+y).')
+        self.assertTrue(a.startswith("\n\nmax = 5\n\n x = 1/2*'$VAR'(2)+3\n y = -1/2*'$VAR'(2)+2\n"), a)
+
+    def test_halt(self):
+        # Fig. 3: "all windows created by CAL system are varnished"
+        _stop, rep = session()
+        self.assertEqual(rep['texts']['halt'], {})
+
+
+@unittest.skipUnless(have_archive(), 'the CAL archive is not on disk')
+class Install(unittest.TestCase):
+    def test_compile(self):
+        import cal_esp
+        ts, rep = cal_esp.compile_package()
+        self.assertEqual(len(cal_esp.sources()), 40)
+        self.assertEqual((len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused'])),
+                         (45, 0, 0, 2))
+        self.assertEqual({r[0] for r in rep['refused']}, {'contrainte##graph'})
+
+    def test_named_call_rewritten(self):
+        import cal_esp
+        t = cal_esp.held_text('cal2.12/ccmenu.esp')
+        self.assertNotIn(cal_esp.NAMED_CALL[0], t)
+        self.assertIn(cal_esp.NAMED_CALL[1], t)
+
+    def test_login_com(self):
+        import cal_esp
+        held = ('package :- user .\n'
+                '{"(Pseudo)Multi-PSI Installer",user##multi_psi_installer}')
+        out = cal_esp.login_com_text(held)
+        self.assertIn('package :- contrainte .', out)
+        self.assertIn('{"CAL", contrainte##cal}', out)
+
+
+class Units(unittest.TestCase):
+    """the stand-ins and models CAL needed, on a live machine"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m = live()
+
+    def run_goal(self, text):
+        """solve the ESP body TEXT in a class compiled for the test; True
+        when it succeeds (the bindings checked in the body itself)"""
+        import espc
+        import kl0 as K
+        Units.n = getattr(Units, 'n', 0) + 1
+        name = 'cal_esp_unit%d' % Units.n
+        src = 'class %s has\n:go(_) :- %s;\nend.\n' % (name, text)
+        ts, failed = espc.compile_text(src, 'user')
+        self.assertFalse(failed, failed)
+        for t in ts:
+            self.m.lib.add(t)
+        self.m.reset()
+        return len(K.call_class_method(self.m, 'user##' + name, 'go', [], limit=1)) > 0
+
+    def test_get_atom_token(self):
+        import cal_esp
+        import kl0 as K
+        self.m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = cal_esp.get_atom_token
+        self.assertTrue(self.run_goal(
+            ':get_atom_token(#symbolizer, x, T), integer(T), '
+            ':get_atom_token(#symbolizer, x, T2), T == T2'))
+        n = 1 + list(K.Atom.table).index('x')
+        self.assertTrue(self.run_goal(':get_atom_token(#symbolizer, x, %d)' % n))
+
+    def test_manipulator_options(self):
+        # position(manipulator): at the mouse when shown; size(manipulator):
+        # 0 x 0 (no sweep), so a program's own minimum applies
+        self.assertTrue(self.run_goal(
+            ':create(#essential_window, [size(manipulator), position(manipulator)], W), '
+            ':get_size(W, 0, 0)'))
+
+    def test_inside_pixel_size(self):
+        self.assertTrue(self.run_goal(
+            ':create(#essential_window, [size(200, 100)], W), '
+            ':get_inside_pixel_size(W, X, Y), :get_inside_size(W, X, Y), X > 0, Y > 0'))
+
+    def test_graphics_copy_and_clear(self):
+        self.assertTrue(self.run_goal(
+            ':create(#essential_window, [size(200, 100)], S), '
+            ':create(#essential_window, [size(200, 100)], V), '
+            ':draw_line(S, 0, 0, 10, 10), '
+            ':copy(V, S, 0, 0, 0, 0, 50, 50, copy), '
+            'V!drawings = [[copied, S, 0, 0] | _], '
+            ':clear(V), V!drawings == []'))
+
+    def test_io_window_position_and_pool(self):
+        self.assertTrue(self.run_goal(
+            ':create(#standard_io_window, [size(400, 300), position(manipulator)], W), '
+            ':get_position(W, X, Y), integer(X), integer(Y), '
+            ':get_position(W, X, Y), '
+            ':get_parsing_operator(W, P), :get_parsing_operator(W, P2), P == P2'))
+
+    def test_io_window_placed_position(self):
+        self.assertTrue(self.run_goal(
+            ':create(#standard_io_window, [position(30, 40)], W), :get_position(W, 30, 40)'))
+
+    def test_catch_5(self):
+        self.assertTrue(self.run_goal(
+            ':self(#process, P), :catch(P, "top", #list, create, {L}), L \\== 0'))
+
+    def test_input_data_copied(self):
+        # a binding undone after the put does not reach the entry read
+        self.assertTrue(self.run_goal(
+            ':create(#standard_superior_window, [], W), '
+            '( X = 7, :input_data(W, W, X, c, 0, 0), fail ; true ), '
+            ':read(W, S, D, C, _, _), S == W, D == 7, C == c'))
+
+
+if __name__ == '__main__':
+    unittest.main()

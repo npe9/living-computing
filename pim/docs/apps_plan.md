@@ -391,7 +391,12 @@ source, on stand-in classes. Ordered:
    the next is the first row of the line after them. GRAPE (No.29),
    GOG (No.52) and PAPYRUS (No.23, 2026-12-10, `psi/readme/papyrus.md`:
    the held .pak files run, Load to the first superclass prompt; stop at
-   a class made at run time from a term) run in part. Kappa-II (12 MB, four archives) is last:
+   a class made at run time from a term) run in part. CAL in ESP (No.19,
+   2026-12-10, `psi/readme/cal_esp.md`) runs `cal2.12/` from the system
+   menu to `halt.`: Fig. 1's goal and the manual's linear-solver session
+   as printed (RUNS-MATCHES); its census row also counts the CAL
+   debugger (`deb2.12/`, not run), which holds most of the row's missing
+   classes (`cal2.12/` alone: 5/3). Kappa-II (12 MB, four archives) is last:
    it is also the database the PIMOS-side Kappa-P (13) was built
    beside (`icot_databases.md` §3).
 
