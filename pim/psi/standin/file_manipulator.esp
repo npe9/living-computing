@@ -76,6 +76,9 @@
 %     command RECONSTRUCTED-FROM-MANUAL (IPSJ 36239 p7), the words OURS;
 %   - copy to fdd, pattern search, to whiteboard answer `<item>: not
 %     stood in.` (OURS): no floppy, search dialogue or whiteboard here;
+%   - the instance slots `columns` and `popup` (the newest menu's
+%     items and the newest pop-up's title and items, kept for
+%     psi/test_simpos_files.py): OURS;
 %   - the class slots `count` and `last` (the newest manipulator, for
 %     psi/test_simpos_files.py): OURS.
 
@@ -88,7 +91,7 @@ attribute count := 0, last := 0;
 instance
 
 attribute path := 0, rows := [], menu := 0, text := 0, title := 0,
-          position := 0;
+          position := 0, columns := 0, popup := 0;
 
 % :goal(F) -- INTERPOLATED (selector PRINTED TM-100 Fig. 3.3, as_program's
 % goal; body RECONSTRUCTED-FROM-MANUAL / OURS, see the head).
@@ -129,12 +132,13 @@ listed(F) :-
         F!rows := Rows,
         row_items(Rows, 1, Items),
         [X, Y] = F!position,
-        :create(#librarian_command_menu, [{position, X, Y}, {items_list, [
-                [{F!path, no_select, path, ""} | Items],
-                [{"abort", string, abort, ""},
-                 {"parent", string, parent, ""},
-                 {"refresh", string, refresh, ""},
-                 {"make", string, make, ""}]]}], M),
+        Columns = [[{F!path, no_select, path, ""} | Items],
+                   [{"abort", string, abort, ""},
+                    {"parent", string, parent, ""},
+                    {"refresh", string, refresh, ""},
+                    {"make", string, make, ""}]],
+        F!columns := Columns,
+        :create(#librarian_command_menu, [{position, X, Y}, {items_list, Columns}], M),
         :set_title(M, F!title),
         old_menu(F),
         F!menu := M,
@@ -168,7 +172,7 @@ row(F, directory, _, Full) :- !,
         F!path := Full,
         listed(F);
 row(F, file, Label, Full) :-
-        :create(#standard_popup_menu, [{title, Label}, {items_list, [
+        Ops = [
                 {"delete", string, delete, ""},
                 {"rename", string, rename, ""},
                 {"copy", string, copy, ""},
@@ -179,7 +183,9 @@ row(F, file, Label, Full) :-
                 {"dump", string, dump, ""},
                 {"word count", string, word_count, ""},
                 {"pattern search", string, pattern_search, ""},
-                {"to whiteboard", string, to_whiteboard, ""}]}], P),
+                {"to whiteboard", string, to_whiteboard, ""}],
+        F!popup := {Label, Ops},
+        :create(#standard_popup_menu, [{title, Label}, {items_list, Ops}], P),
         :activate(P),
         :read(P, Op),
         :kill(P),

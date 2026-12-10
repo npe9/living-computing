@@ -59,9 +59,9 @@ execute(L) :-
         :getl(T, Line),
         term_of(Line, Term),
         listed(Term, List),
-        transcribed(L, T),
+        transcribed(L, T, O),
         run_items(List, L),
-        untranscribed(L),
+        untranscribed(L, O),
         :putl(T, "- - - - - - - -");
 
 % the line typed read as a term, as as_standard_io_window gett/2 reads
@@ -107,8 +107,8 @@ file_items(F, T, []) :-
         :append(#string, ["File ", F, " not found."], S),
         :putl(T, S);
 
-transcribed(L, T) :- :create(#librarian_transcript, T, O), :set_output(L!utility, O);
-untranscribed(L) :- :set_output(L!utility, L!sink);
+transcribed(L, T, O) :- :create(#librarian_transcript, T, O), :set_output(L!utility, O);
+untranscribed(L, O) :- :ended(O), :set_output(L!utility, L!sink);
 
 % Load: `Input Class Name.`, `@ `, the class loaded from its template by
 % the held load/2 (`Loading <id>...`).
@@ -120,9 +120,9 @@ load(L) :-
         asked(T, "Input Class Name.", Name),
         :enter_atom(#symbolizer, Atom, Name),
         local_node,
-        transcribed(L, T),
+        transcribed(L, T, O),
         :load(L!utility, [Atom]),
-        untranscribed(L),
+        untranscribed(L, O),
         :putl(T, "- - - - - - - -");
 
 % the library environment's node_name `"my_node"` (a local load; the
@@ -141,9 +141,9 @@ save(L) :-
         T = L!text,
         asked(T, "Input Class Name.", Name),
         :enter_atom(#symbolizer, Atom, Name),
-        transcribed(L, T),
+        transcribed(L, T, O),
         :save(L!utility, [Atom]),
-        untranscribed(L),
+        untranscribed(L, O),
         :putl(T, "- - - - - - - -");
 
 % Classes: the catalogued classes, one line each, package by package.

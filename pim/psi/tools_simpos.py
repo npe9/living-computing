@@ -68,11 +68,43 @@ LABELS = {
         'OURS (selector and body: the last `.` part of a file name, a version number aside, equals the '
         'type given; librarian.md §5.1 "a file of type com")',
     ('simpos##librarian_commands', 'class', 'class_lines', 2):
-        'OURS (selector and body: the Classes command\'s lines, `<package>: <class> ...` per package of '
-        'the classes catalogued or loaded beside the system\'s, in name order)',
+        'OURS (selector and body: the Classes command\'s lines, `Package: <name>` then one indented '
+        'class name a line, for each package a class was catalogued into this session (the user\'s, '
+        'not the boot-loaded ones), in name order)',
     ('simpos##librarian_commands', 'class', 'package_lines', 2):
         'OURS (selector and body: the Info command\'s lines, `Package: <name> (<n> classes)` per package, '
         'name order, the system\'s own packages simpos and spec_ds left out)',
+    # the file manipulator (psi/standin/file_manipulator.esp; its head
+    # gives the sources)
+    ('simpos##file_manipulator', 'class', 'home', 2):
+        'OURS (selector and body: the directory the manipulator lists first, the user\'s home '
+        '>sys>user>pmpsi, psi/simpos_fs.py ME)',
+    ('simpos##file_manipulator', 'class', 'listing', 3):
+        'RECONSTRUCTED-FROM-MANUAL (IPSJ 36239 p7 SCREENSHOT: one file a line as NAME.TYPE.VERSION in '
+        'character-code order) + INFERENCE (a directory as `NAME>`, no held page shows one); the rows '
+        '{Label, FullName, file|directory} OURS',
+    ('simpos##file_manipulator', 'class', 'parent_path', 3):
+        'INFERENCE (TM-134 p71 names `parent`; the directory above, `>` at the top); body OURS',
+    ('simpos##file_manipulator', 'class', 'renamed', 3):
+        'RECONSTRUCTED-FROM-MANUAL (IPSJ 114016 rename "change the file name"); body OURS: the name '
+        'changed in the same directory, the version kept unless a file of that name has it, a name '
+        'holding > * ? : or a space refused',
+    ('simpos##file_manipulator', 'class', 'copied', 3):
+        'RECONSTRUCTED-FROM-MANUAL (IPSJ 114016 copy; TM-229 p8); body OURS: a new version of the '
+        'destination, a name in the same directory or a full path, with the source\'s codes',
+    ('simpos##file_manipulator', 'class', 'appended', 3):
+        'RECONSTRUCTED-FROM-MANUAL (IPSJ 114016 append "merge files"); body OURS: a new version of the '
+        'destination holding its newest version\'s codes then the source\'s',
+    ('simpos##file_manipulator', 'class', 'made_directory', 3):
+        'INFERENCE (TM-134 p71 names `make`); body OURS: a directory of that name in the listed one',
+    ('simpos##file_manipulator', 'class', 'word_count', 5):
+        'RECONSTRUCTED-FROM-MANUAL (IPSJ 36239 p7, TM-229 p8 name word count); the counts OURS: '
+        'newline-ended lines, blank-separated words, characters (codes)',
+    ('simpos##file_manipulator', 'class', 'dump_lines', 3):
+        'RECONSTRUCTED-FROM-MANUAL (IPSJ 114016 dump "output in hexadecimal"); form OURS: the first 64 '
+        '16-bit codes, eight a line after the byte offset',
+    ('simpos##file_manipulator', 'class', 'yes', 2):
+        'INFERENCE (kappa2 KFILMP.ESP read_yes_with_message, :915-925, a Y or y); OURS: y or yes, any case',
 }
 
 SYSTEM_PACKAGES = ('simpos', 'spec_ds')
@@ -119,11 +151,13 @@ def install(models, K):
 
     def class_lines(m):
         """:class_lines(#librarian_commands, ^Lines) -- LABELS"""
+        user = {c.split('##', 1)[0] for c in getattr(m, 'catalogue', {}) if '##' in c}
         lines = []
         for p, cs in sorted(by_package(m).items()):
-            if p in SYSTEM_PACKAGES or not cs:
+            if p in SYSTEM_PACKAGES or p not in user:
                 continue
-            lines.append('%s: %s' % (p, ' '.join(cs)))
+            lines.append('Package: %s' % p)
+            lines.extend('    %s' % c for c in cs)
         return m.proceed() if m.unify(m.x[0], string_list(m, lines)) else m.fail()
 
     def package_lines(m):
@@ -550,6 +584,7 @@ def install(models, K):
 
     for k, f in new.items():
         assert k not in models, 'tools_simpos: %r is modelled already' % (k,)
+        assert k in LABELS, 'tools_simpos: %r has no label' % (k,)
         models[k] = f
     # the one model this module wraps rather than adds (LABELS): kl0's
     # library check_info/3 answers as before except for a template file

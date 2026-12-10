@@ -12,8 +12,8 @@
 %     SIMPOS's text window; the held cil Pmacs's find_file/2 is how a
 %     file chosen in a directory listing is visited, ds_edt.esp:915,
 %     standin/standard_editor.esp);
-%   - the window's title, the file's full name, its place (40, 40) or
-%     the swept one, and 640 x 480 dots: OURS;
+%   - the window's title, the file's full name, its place (560, 60)
+%     and 680 x 440 dots: OURS;
 %   - the class slot `last` (the newest window, for the tests): OURS.
 
 class file_type has

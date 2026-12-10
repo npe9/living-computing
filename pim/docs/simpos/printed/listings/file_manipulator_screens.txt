@@ -1,0 +1,45 @@
+% The file manipulator's screens as printed, the legible text only,
+% transcribed by eye 2026-12-10 from page images (psi/readme/simpos_tools.md).
+% Read by psi/test_simpos_files.py: the lines after `% items:` are compared
+% with what the stand-in draws.  «?» marks a reading not certain.
+%
+% IPSJ 36239 p7 (SIMPOS 2.50 screen, dated 08-Sep-86 Monday 15:54:04).
+% A window titled `file_manipulator` (title partly illegible), a bordered
+% path line `>sys>user>ogs`«?» above the listing, the listing one file a
+% line (the part not under the pop-up):
+%     INSTLCGS.COM.1
+%     INSTLCMN.COM.1
+%     INSTLOTH.COM.1
+%     SOURCE.DAT.1
+%     ...
+%     login.cmd.2«?»
+%     m_newsmp.dat.1«?»
+%     m_init.dat.1
+% Over it a pop-up titled with one file's name (`..t_meiten.dat.1`«?»),
+% its items, in this order:
+% items: popup
+delete
+rename
+copy
+copy to fdd
+append
+describe
+type
+dump
+word count
+pattern search
+to whiteboard
+%
+% TM-134 PDF p71 (Fig. 6-4, SIMPOS 1.00, Jul 1985).  A window titled
+% `file_manipulator_1`, a name ending `.1` on its first line, and a column
+% of commands at its right, in this order:
+% items: commands
+abort
+parent
+refresh
+make
+% In the same figure, the `<< Librarian Text >>` pane (librarian.md §4.5):
+% items: librarian
+Printed.
+Input Class Name.
+@ hypocycloid_drawer

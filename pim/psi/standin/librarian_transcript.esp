@@ -9,20 +9,36 @@
 % :1482-1500, :1666-1688); the pane, a debugger_window, combines two
 % putf/3 primaries (its own and as_standard_io_window's), so the held
 % save/2's failure-driven loop (ds_bep.esp:285-287) would write a
-% putf/3's text twice through it.  This class has one of each.
+% putf/3's text twice through it.  This class has one of each.  Its
+% `ended/1` (OURS) finishes a line left open when the command ends.
 class librarian_transcript has
 
 :create(Class, W, T) :- :new(Class, T), T!window := W;
 
 instance
 
-attribute window := 0;
+attribute window := 0, pending := "";
 
-:putl(T, S) :- !, :putl(T!window, S);
+% a line is passed on when it ends: text written with putf/3 or putt/2
+% is kept until a putl/2 (or ended/1) finishes the line, so the copy's
+% ` end.` (a putf/3 with no newline after it, following `Saving
+% <id>...`'s putl, ds_bep.esp:2096-2103) ends its own line instead of
+% starting the next command's
+:putl(T, S) :- !,
+        :append(#string, [T!pending, S], L),
+        T!pending := "",
+        :putl(T!window, L);
 :putf(T, F, A) :- !,
         :create(#standard_io_buffer, B), :putf(B, F, A),
-        :text_string(B, S), :putt(T!window, S);
+        :text_string(B, S), kept(T, S);
+:putt(T, X) :- string(X, _, _), !, kept(T, X);
 :putt(T, X) :- !, :putt(T!window, X);
 :flash(_) :- !;
+:ended(T) :- T!pending == "", !;
+:ended(T) :- :putl(T, "");
+
+local
+
+kept(T, S) :- :append(#string, [T!pending, S], P), T!pending := P;
 
 end.
