@@ -82,7 +82,7 @@ labelled, in `multi_pe.md` §1-§3.
 | N-PE reference: separate memories, one FIFO channel per ordered pair of PEs, messages decoded at a goal switch, round-robin with a quota | OURS scaffolding on PRINTED rules | `ref/pimm/pimm_pe.py`; `multi_pe.md` §3 |
 | Rungs M1-M4 | in `run_tests.sh` (lines 182-188: `m1_gc`, `m2_read`, `m3_gc`, `m4_shoen`) | `multi_pe.md` §5 |
 | Rungs M5 (PIMOS on N PEs) and M6 (MGTP/N) | long runners, not in the suite; they need the link checkpoint (`~/pim-checkpoints/`). **Re-run at S0 (2026-12-10):** both had been broken on N > 1 PEs since the merger replacement of 2026-12-01 (a merger input, and a merger input's tail, met an external cell); fixed in `pimm_pe.py` (OURS, `multi_pe.md` §3). Now `m5 boot: PASS (12 runs)` in 74 s and `m6 mgtpn: PASS (8 runs)` in 95 s from its cache (PyPy), every M6 run `unsat`, the M6 pins re-pinned (the one-PE run moved too, with the merger) | `ref/pimm/m5_boot.py`, `m6_mgtpn.py` |
-| KLIC's placed N-queens in PIMOS (S0) | `disttest/nq13.kl1` ported (OURS, two edits) and run from the prompt on 1, 2 and 4 PEs under quotas 1 and 1,000,000: `73712` every time, 153,117,248 reductions; nq12 (`14200`) and nq8 likewise; 18 runs pinned and judged again in the suite | `ref/pimm/s0_nq.py`, `docs/s0_nq_results.json`; §6.1 |
+| KLIC's placed N-queens in PIMOS (S0) | `disttest/nq13.kl1` ported (OURS, two edits) and run from the prompt on 1, 2 and 4 PEs under quotas 1 and 1,000,000: `73712` every time, 153,117,248 reductions; nq12 (`14200`) and nq8 likewise; nq14 (`365596`) once on 4 PEs; 19 runs pinned and judged again in the suite | `ref/pimm/s0_nq.py`, `docs/s0_nq_results.json`; §6.1 |
 | PDSS V2.52.20 (C KL1-B emulator, Micro PIMOS, a sibling dialect) | ported and passing; single process | `ref/pdss/README.md` |
 | KLIC 2.002 with its shared-memory and distributed runtimes, `shmtest/`, `disttest/` | HELD (`nonlocal/klic-2.002.tgz`, ICOT Free Software); the sequential build works on arm64 (recipe `docs/pkl1/klic_oracle/README.md`, rebuilt for this study) | §3.3 |
 | KLIC 3.002 (1997) and 3.001 | HELD: `nonlocal/icot-other/pub/klic/v3.0/klic-3.002.tgz` (`ICOT_OTHER_MANIFEST.md`:1547) and `nonlocal/ifs/symbolic-proc/KLIC-New/klic-3.001.tgz`; not built | §3.3 |
@@ -587,6 +587,11 @@ query's, six runs at once on a loaded host):
   identical pins. nq12 on 2 PEs with `heap_limit` 4M cells (15 and 13
   collections) gave the same instructions and reductions as with 8M (6
   and 5). The pins do not depend on when the collector runs.
+- **nq14** (`nqueen.kl1` with 14, `cmpdir` 365596) ran once, on 4 PEs at
+  quota 1,000,000. It gave `365596` in 2,981 s (about 50 minutes) with
+  968,818,695 Listener reductions. Reductions per PE were 238,362,953 /
+  244,913,701 / 242,979,370 / 242,927,089, with 39 goals a node and
+  16,146,548,205 instructions. It is pinned beside the others.
 - nq12 and nq8 are pinned the same way (`14200`, 25,753,118 Listener
   reductions, 56-68 s a run; `92`, 39,938). The 18 runs take 8 minutes,
   six at once.

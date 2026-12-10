@@ -42,7 +42,8 @@ time, never copied).
   nq14    nqueen.kl1 with 14, oracle cmpdir/nqueen14.out, 365596: about
           969M reductions (DERIVED), about 40 minutes a run under PyPy;
           run once, N=4 quota 1,000,000 (`--prog nq14 --n 4 --quota
-          1000000`), not by default.
+          1000000`), not by default: 365596, 968,818,695 Listener
+          reductions, 2,981 s (OBSERVED 2026-12-10), pinned.
 
 THE RESOURCE PATH.  nq13 spends the Listener's grant of 100M resource
 (debugger/listener/man_env.kl1:78, 50M reductions) and asks again; nq12
