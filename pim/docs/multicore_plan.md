@@ -700,9 +700,18 @@ says it must.
 (KLIC 3.002 parallel) spike beside it, which widens decision 8 for this
 sidequest; the native emulator is written in Rust; the demo may compare
 with printed rates and with the DERIVED 256-PE ceiling, each labelled.
-Still open: items 4 (target host) and 6 (name) below; whether the
-sidequest runs ahead of the SIMPOS and microcode work is moot while it
-runs beside them.
+Also decided (owner, 2026-12-10, "yes to all recommended"):
+- item 4: the demo runs on this host, 1-16 threads, with rows past 12 threads
+  labelled (12 performance cores); a larger Linux server stays optional;
+- item 6: the name is "PIM/m on multi-core", because "VPIM" names ICOT's own
+  separate system;
+- S4's stale-hook fix (a parked goal woken by a leftover hook) is to be ported
+  into `pimm.py` as its own change, re-verified against the Bluespec
+  lockstep, M1-M6 and the 21 KLIC oracle programs;
+- KLIC over MPI is not pursued, because it only adds something across
+  several hosts.
+Whether the sidequest runs ahead of the SIMPOS and microcode work is moot
+while it runs beside them.
 
 
 1. **Route A as the recommendation**, and whether it may start before the
