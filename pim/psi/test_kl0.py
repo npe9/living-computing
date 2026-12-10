@@ -1738,7 +1738,15 @@ class Census(unittest.TestCase):
         # up_down_icon code/4 refused -> success; scsi_common_if create/3
         # and create/4 refused -> failure; list_index_buffer
         # get_partial_contents/4 stops later (second/2 on a slot constant)
-        self.assertEqual(out, {'refused': 183, 'success': 332, 'failure': 14, 'step limit': 1})
+        # F6 fifth milestone (owner decision 2026-12-10: a non-number
+        # operand of blt 40-49 traps illegal_input, W16 2, as the held
+        # syspsi words; row by row against the tree before it): 18 rows
+        # refused 'unbound argument' -> exception, all paragraph icons:
+        # get_code/4 (subtract, 10) and draw/6 (subtract 5, divide_with_
+        # remainder 2, divide_constant 1) - the rows ref/psi3's 16 FINDING
+        # samples came from
+        self.assertEqual(out, {'refused': 165, 'success': 332, 'failure': 14, 'step limit': 1,
+                               'exception': 18})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)
         (r,) = [r for r in rows if r[:3] == ('pimmcsp##pseudo_csp_csbreak_address_table',
@@ -1816,7 +1824,10 @@ class Census(unittest.TestCase):
             # code/4, scsi_common_if create/3, /4) run on: 'unbound
             # argument' 30 -> 27; get_partial_contents/4 stays 'built-in'
             # (less_than -> second/2 on a slot constant)
-            'receiver a slot constant': 9, 'unbound argument': 27})
+            # F6 fifth milestone (kl0.py's illegal_input trap): the 18
+            # rows of the census above leave 'unbound argument' for an
+            # exception: 27 -> 9
+            'receiver a slot constant': 9, 'unbound argument': 9})
             # step 3n: pmi 36 rowed: its 3 rows succeed (the count above)
             # step 3g: pmi c3 (retry) witnessed: pe_registers
             # register_type/3 succeeds (its unbound first argument takes

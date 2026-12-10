@@ -29,8 +29,10 @@ knowledge tree and the input window; an object typed there is drawn as
 a node of the tree (open decision 2, option (b), 2026-12-10). With the
 input the held screens name (`end`, `yes`, then the confirm, clustering
 and range menus), the participant reports fuzzy_clustering(20) to the
-coordinator, whose syncronizer STOPS at get_atom_string/3 on that
-structure (a kl0.py refusal: open decision 4).**
+coordinator. Its syncronizer's get_atom_string/3 on that structure
+fails (owner decision 4, 2026-12-10), the loop goes on, and the data
+manager STOPS sending create_average_tree/3 to #average_tree, a class
+no held GRAPE member defines.**
 
 - **Compile.** Every source under src/ (INSTALL 2.2 "Catalogue> *.*")
   goes into package user: 79 classes. Nothing is dropped, failed or
@@ -202,14 +204,24 @@ one object typed. What each step needed, in the order the run met it:
     (fuzclust_13) and the range menu's いいえ (fuzclust_14), so the
     report is fuzzy_clustering(20) (cliant.grape:245-266). Nothing new
     was stood in for these steps; the clicks are OURS positions.
-    - **Where it stops now** (fuzclust_15): `built-in: symbolizer
-      get_atom_string/3 on {fuzzy_clustering,20}`, at user##syncronizer
-      @151. syncer.grape:103-107 rewrite_state_menu/2's first clause
-      (`fuzzy_clustering(R)`, set_title) has no cut. send/4's
-      `cut_and_fail` (:123-125) backtracks into the second clause, which
-      asks get_atom_string/3 of the structure. The held program goes on
-      only if that fails, as kl0.py already makes it fail on a string or
-      an integer. kl0.py refuses other non-atoms (open decision 4).
+    - **Where it stopped until owner decision 4** (fuzclust_15):
+      `built-in: symbolizer get_atom_string/3 on {fuzzy_clustering,20}`,
+      at user##syncronizer @151. syncer.grape:103-107
+      rewrite_state_menu/2's first clause (`fuzzy_clustering(R)`,
+      set_title) has no cut. send/4's `cut_and_fail` (:123-125)
+      backtracks into the second clause, which asks get_atom_string/3 of
+      the structure. The held program goes on only if that fails.
+    - **Where it stops now** (2026-12-10, decision 4 taken: kl0.py's
+      get_atom_string/3 fails on a structure, as on a string or an
+      integer, INFERENCE): `simpos: send
+      simpos##average_tree:create_average_tree/3 (class class not
+      loaded)`, at user##data_mnger @90c (@934, @be, its goal/1).
+      datamng.grape:508 make_average_tree/1 sends
+      `:create_average_tree(#average_tree,"average",AverageTree)`; no
+      held member defines class average_tree (the other mentions are
+      datamng.grape:181, a comment, and tool.graph's
+      average_tree_message/2), so the name resolves to SIMPOS. Not gone
+      further. The screens are unchanged (the pinned dots).
 - **Where it stopped before the object phase's end.** `would suspend: no process is ready`: every GRAPE
   process waits for input (the cliant at getl/2 for the next object, the
   tree window and its menu process on their streams, system_control on
@@ -290,13 +302,12 @@ Methods and rules:
    grape_font's font2 has none was not examined. Options: (a) leave it
    (recommended: it changes no behaviour); (b) hand set_font/2 to a
    form made later.
-4. **get_atom_string/3 given a structure** (open; the change is in
-   kl0.py, so it is for kl0.py's owner). Options:
-   - (a) fail, as on a string or an integer. Recommended (INFERENCE from
-     HELD syncer.grape:103-107, whose loop goes on only if it fails).
-     kl1graph's pinned stop (test_kl1graph) is the other non-atom case
-     and would move with it.
-   - (b) keep the refusal: the self route stops at the coordinator.
+4. **get_atom_string/3 given a structure.** DECIDED 2026-12-10, option
+   (a): it fails, as on a string or an integer (INFERENCE from HELD
+   syncer.grape:103-107, whose loop goes on only if it fails); done in
+   kl0.py `symbolizer_get_atom_string` (a vector; an object, a list cell
+   or a float is still refused). The self route's new stop is above;
+   kl1graph's pinned stop moved with it (psi/readme/kl1graph.md).
 
 ## Screens
 
@@ -368,3 +379,18 @@ caught as documented:
 
 Not proven: waiting_queue remove_frame/2. Planted as a no-op, no test
 failed; neither route resumes a process through a stale hook.
+
+The owner decisions of 2026-12-10 in kl0.py (decision 9, item 7, and
+fuzclust's decision 4) have their own spec,
+`tools/injections/kl0_owner_2026_12_10.json` (tests: test_espc.py
+Language, test_gog_esp.py, test_fuzclust.py, test_kl1graph.py), run
+2026-12-10 by `python3 tools/inject_run.py`: 5/5 caught as documented
+(OBSERVED):
+
+| injection | failed (OBSERVED) |
+|---|---|
+| objects_unordered (two objects refused again) | test_compare_floats, test_score_route |
+| objects_reverse_order (later object first) | test_compare_floats (the score route stops in the same place either way) |
+| atom_string_structure_refused | test_replay (kl1graph), test_self_route (fuzclust) |
+| refused_primary_silent (the refused primary left out) | test_refused_primary_loud |
+| all_refused_as_no_method | test_refused_primary_loud |
