@@ -404,6 +404,45 @@ VAR_TAGS = (4, 5, 6, 7)
 
 XY_SHIFT = 2           # the ODPF 3 start modification bit (setup.ODPF3_SHIFT)
 
+# Sixth milestone: what DBGF does (bit 63; pu.py raises 'DBGF set').
+# PRINTED: the thesis's PSI-III microinstruction (Fig. 3-25, p.143) has
+# DBGF "as PSI-II", whose DBGF (p.113) is "as PSI-I, breakpoint or GEVC
+# increment, chosen by a control flag", and PSI-I's (p.74) "set breakpoint
+# or increment evaluation counters GEVC1/2" (docs/psi_microword.md 1-3).
+# So DBGF does not name a data-path operation: with breakpoints off (no
+# console debugger) the word's other fields run, and a GEVC count, if
+# selected, is not on the PU's registers or memory (INFERENCE: the thesis
+# lists DBGF as one field beside the others).  MEASURED (kl0_pu.py
+# --counts): DBGF is set in 86 syspsi words, 82 of them with no data-path
+# field set (6ac6-6ade, 7fd0-7ffb among them: filler / trap targets); the
+# four others are 03fc, 0452, 0456 and 1586 (0452 and 0456 are
+# get_variable_p / _t's gundf arms).  Image 2's 57 have no data-path
+# field set.  Read: 0452 (GVARP) and 0456
+# (GVART) are the arms a register holding a raw gundf word takes, which
+# put_variable's words never make (a register holds {ref 6, its cell},
+# fifth milestone), so a breakpoint on an arm that should not be reached
+# (an assertion) fits (INFERENCE).  Word-scoped: DBGF_RUN_WORDS run with
+# bit 63 cleared, each recorded in pu.dbgf_hits.  0456 makes A[y] := {1,
+# EM2 2} (AS1F 3 with AS2F 0: the constant EM2, ref/pu's rule), 0452 MDR1
+# := {1, 1} for 0453's write.  Injection 'dbgf_raise' (the set emptied:
+# pu.py's raise, the fifth milestone's state); 'regvar_gundf' and
+# 'nonvar_as_gundf' now run 0456 to its end and DIFFER instead of STOP.
+DBGF_RUN_WORDS = {0x0452, 0x0456}
+
+
+class _DbgfClear(object):
+    """IMG with bit 63 of one word cleared (DBGF_RUN_WORDS)."""
+
+    def __init__(self, img, a):
+        self.img, self.a = img, a
+
+    def __getitem__(self, k):
+        x = self.img[k]
+        return x & ~(1 << 63) if k == self.a else x
+
+    def __len__(self):
+        return len(self.img)
+
 
 class KL0PU(PU.PU):
     def __init__(self):
@@ -420,6 +459,7 @@ class KL0PU(PU.PU):
         self.vars = {}
         self.undf_tag = LUNDF
         self.regvar = {}        # x_reg: the register word presented -> the variable's opaque word
+        self.dbgf_hits = []     # DBGF words run (DBGF_RUN_WORDS)
         if SEED_STALE:
             for n in range(32):
                 self.w.setdefault(n, PU.STALE)
@@ -429,6 +469,19 @@ class KL0PU(PU.PU):
         self.scoped = _SCOPED[0]
 
     def step(self, upc):
+        if upc in DBGF_RUN_WORDS and self.img[upc] >> 63 & 1:
+            # sixth milestone: DBGF (DBGF_RUN_WORDS above) is a breakpoint /
+            # GEVC count, not modelled; the word's other fields run
+            self.dbgf_hits.append(upc)
+            img = self.img
+            self.img = _DbgfClear(img, upc)
+            try:
+                return self.step_kl0(upc)
+            finally:
+                self.img = img
+        return self.step_kl0(upc)
+
+    def step_kl0(self, upc):
         if upc in LEAVE:
             self.reached = (LEAVE[upc], upc)
             self.mstk = []
@@ -711,6 +764,13 @@ def counts():
     print('populated KL0 entries %d; with an exact nano twin in KL1 (ACF..EMO1 and the start'
           ' form) %d, of them with a KL1 set-up form %d' % (len(pop), len(tw), len(formed)))
     print('entries with add_constant\'s nano-code but MAF: %s' % ' '.join('%03x' % i for i in same))
+    f = mekbn.field
+    ops = ('SD1F', 'SD2F', 'AS1F', 'AS2F', 'ALF', 'ADF', 'DSTF', 'CNDF', 'TGIF', 'CCF', 'MCF')
+    for name, img in (('syspsi', st.psi), ('image 2', st.kl1_wcs[:SHARED_LO])):
+        d = [a for a, x in enumerate(img) if x >> 63 & 1]
+        live = [a for a in d if any(f(img[a], k) for k in ops)]
+        print('DBGF words, %s: %d, with a data-path field set %d: %s' % (
+            name, len(d), len(live), ' '.join('%04x' % a for a in live)))
     for what, lo, hi, off in TWIN_RANGES:
         print('%s %04x-%04x against image 2 %04x-: %s' % (what, lo, hi, lo + off,
                                                           twin_compare(st, lo, hi, off)))

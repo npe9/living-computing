@@ -1031,6 +1031,8 @@ INJECTIONS = {
     'glist_002c_cnd1_off': lambda: kl0_pu.KL0_WORDS['CND1_WORDS'].discard(0x002c),
     'glist_002c_borrow': lambda: PU.CND1_MODE.update({0x002c: 'borrow'}),
     'seq_seed_off': lambda: globals().update(SEQ_ARM=None),
+    # sixth milestone: DBGF words run (kl0_pu.DBGF_RUN_WORDS)
+    'dbgf_raise': lambda: kl0_pu.DBGF_RUN_WORDS.clear(),
     # fifth milestone: get_variable_t (kl0_pu 'x_reg', NONVAR_TEST_WORDS)
     'regvar_gundf': lambda: setattr(kl0_pu, 'REGVAR_TAG', kl0_pu.GUNDF),
     'regvar_lundf': lambda: setattr(kl0_pu, 'REGVAR_TAG', kl0_pu.LUNDF),
@@ -1169,10 +1171,10 @@ INJ_OBSERVED = {
     'glist_cnd1_off': 'pmi 2a GLIST, glist arms',
     'glist_cnd1_borrow': 'pmi 2a GLIST, glist arms',
     'glist_list_tag_atom': 'pmi 2a GLIST, glist arms',
-    'regvar_gundf': 'pmi 21 GVART',
+    'regvar_gundf': 'pmi 21 GVART',     # sixth milestone: DIFFER at 0456 (A[y] := {1, 2}), was STOP
     'regvar_lundf': '',
     'nonvar_test_off': 'pmi 21 GVART',
-    'nonvar_as_gundf': 'pmi 21 GVART',
+    'nonvar_as_gundf': 'pmi 21 GVART',  # sixth milestone: DIFFER at 0456, was STOP
     'gvart_form_x': 'pmi 21 GVART',
     # sixth milestone (2026-12-10): 18 sets re-observed.  Every injection
     # that moves get_list's arms now also moves the GLIST row (it was all
@@ -1186,6 +1188,7 @@ INJ_OBSERVED = {
     'glist_002c_cnd1_off': 'pmi 2a GLIST, seq, glist arms',
     'glist_002c_borrow': 'pmi 2a GLIST, glist arms',
     'seq_seed_off': 'seq',
+    'dbgf_raise': '',       # no held sample reaches 0452 / 0456 (only the rivals below do)
 }
 
 
