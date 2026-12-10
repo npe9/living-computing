@@ -197,7 +197,10 @@ TIMER_CELLS = (0x10, 0x3a)
 # arms are not modelled (an 'equal' there would be circular); pimf names
 # the class VPIM's checks give and raises Unreached with it, and
 # synth_shoen.py compares the class with the held words' exit (family
-# (D)'s class-equal).
+# (D)'s class-equal).  Exception since the F4 ninth milestone: create_shoen
+# (below, at the end) is modelled from the held words' layout at ONE
+# instance (OBSERVED, its circularity stated there), because the counted
+# boot/0 run needs it to go on.
 #   HELD-SOURCE  VPIM klb_body_blt_shoen.psl.c: kblt_b_start_shoen
 #                (751-...), kblt_b_add_shoen_resource (1143-...),
 #                kblt_b_allow_shoen_resource_report (1260-...): the
@@ -258,3 +261,181 @@ def raise_1adc(m):
 def system_timer_2152(m):
     raise Unreached('system_timer: the hardware timer registers (plain cells %s) not modelled'
                     % ' / '.join('%x' % c for c in TIMER_CELLS))
+
+
+# -- create_shoen (F4 ninth milestone, 2026-12-09; ref/pu/readme/f4.md
+# "ninth milestone").  The layout is OBSERVED on the held words at ONE
+# instance: ipl:boot/0's instruction 27 (e0003cc1, 22:e0040506 00:00010001,
+# 423 held words, f4_count --boot), MinPrio 0, MaxPrio ffffffff, ExcepMask
+# ffffffff, peno 0, every bucket and the parent's child ring empty.  So an
+# 'equal' on that instance is the held words read back (circular for the
+# values where two inputs coincide: MinPrio / peno / 0, MaxPrio /
+# ExcepMask).  The cell NAMES are PIMM.PARAM's (HELD: behtb / behmsk the
+# export hash table, betb the export entries, bihtb / bihmsk the import
+# hash table, wtcsu the weight; u3_goals.PARAM_PLAIN); the reading of the
+# two tables as an export / import pair with weights is INFERENCE.  Every
+# arm the instance did not take raises Unreached.
+BEHTB, BEHMSK, BETB, BIHTB, BIHMSK, WTCSU = 0xa8, 0xa9, 0xaa, 0xac, 0xad, 0xc1
+SHOEN_FREE = 0xa000000a     # (10 : a): 32-cell blocks, the shoen record (3354-3363)
+BE_FREE = 0xa000001c        # (10 : 1c): the export entries' free list (1f46-1f4d)
+BI_FREE = 0xa000001e        # (10 : 1e): the import entries' free list (1f48-1f4d)
+DCODE_APPLY_CELL = 0x3f1    # [300 + f1] (decision 12; 4eef-4ef4)
+INTX, ATOMX, STRGX = 0x01, 0x03, 0x0f       # OBSERVED tags (pu: INTx, ATOMx, STRGx)
+CDESC = 0x25
+SHOEN_CELLS = 24            # S+0 .. S+17 written
+BLOCK_DESC = 0x05000008     # 1720 'MDR2 <- R0c' (SC2F c, an immediate: u3_goals' rassy note): OBSERVED value
+
+
+def _r1b_pop(m):
+    """a record off R1b (334a-334f): R1b := its link; a link of nil
+    refills (3350 -> 336b-3375, pimf.refill_records) at once"""
+    a = m.R(0x1b)[1]
+    link = m.M(a)
+    if link == pimf.NIL:
+        pimf.refill_records(m)
+    elif link[0] == pimf.ATOM:
+        raise Unreached('create_shoen: an R1b link %s not run' % fmt(link))
+    else:
+        m.setR(0x1b, link)
+    return a
+
+
+def _free_pop(m, cell, what):
+    head = m.M(cell)
+    if head[0] != REF:
+        raise Unreached('create_shoen: %s free list %s (its refill) not run' % (what, fmt(head)))
+    m.setM(cell, m.M(head[1]))
+    return head[1]
+
+
+def _bucket(m, table, mask, key, what):
+    b = (m.M(table)[1] + (key & m.M(mask)[1])) & M32
+    if m.M(b) != pimf.NIL:
+        raise Unreached('create_shoen: %s bucket %08x not empty (the chain walk) not run' % (what, b))
+    return b
+
+
+@routine('create_shoen')
+def create_shoen_1694(m):
+    """create_shoen(MinPrio, MaxPrio, ExcepMask, Code, Argv, ^Report,
+    ^Shoen) (22:E0, the registers of the second cell; pimm.py
+    i_create_shoen has the PIMOS sources).  OBSERVED at one instance
+    (above): a 32-cell block S off (10 : a) (24 cells written); two
+    16-cell blocks A, B off R1b ({CDESC, R0c}, eight 0s: A's bit peno set);
+    the child's foster-parent record C off R1b; an export entry E1 at
+    [behtb] + (S & [behmsk]) and an import entry E2 at [bihtb] +
+    (id & [bihmsk]), id = peno << 24 | (E1 - [betb]); a variable off R19
+    (Report); S linked into the parent R13's child ring; the goal
+    apply(Code, Argv) G off R1b, code [3f1], priority MaxPrio, R13 := C,
+    pushed on MaxPrio's goal-stack entry (enqueue_goal_with_priority's run
+    arm).  Report := {REF, the variable}, Shoen := {REF, S}; R16 + 1."""
+    r7 = m.M(m.pc + 1)[1]
+    regs = [r7 >> 24, r7 >> 16 & 255, r7 >> 8 & 255, r7 & 255]
+    lo, hi, mask = (m.A(r) for r in (m.x, m.y, m.z))
+    for w, n in ((lo, 'MinPrio'), (hi, 'MaxPrio'), (mask, 'ExcepMask')):
+        if w is None or w[0] != INT:
+            raise Unreached('create_shoen: %s %s (the dereference / suspension arms) not run' % (n, fmt(w)))
+    if lo[1] > hi[1]:
+        raise Unreached('create_shoen: MinPrio above MaxPrio (1699) not run')
+    if 'create_shoen_off' in pimf.INJECTED:
+        raise Unreached('create_shoen: not modelled (injection)')
+    code, argv = m.A(regs[0]), m.A(regs[1])
+    peno = m.M(PENO)
+    if peno != (INT, 0):
+        raise Unreached('create_shoen: peno %s (the bitmap word / bit) not run' % fmt(peno))
+    parent = m.R(0x13)
+    e, cur = pimf.prio_entry(m, hi[1]), pimf.prio_entry(m, m.R(0x12)[1])
+    sh = m.M(pimf.GSESH_CELL)[1]
+    if m.s.w1f[1] & pimf.PSTR_HIGH_PRIO or e == cur or m.M(e) != pimf.NIL \
+            or (hi[1] >> sh) < (m.R(0x12)[1] & M32) >> sh:
+        raise Unreached('create_shoen: the goal stack not in the run arm (4d1a-4d2c)')
+    dcode = m.M(DCODE_APPLY_CELL)
+    if dcode[0] != pimf.COD:
+        raise Unreached('create_shoen: [3f1] %s not a COD word (4ef5) not run' % fmt(dcode))
+    wn = (pimf.ATOM, lo[1])             # W1a {VECT4x, MinPrio}: tag 2 OBSERVED
+    w10 = pimf.NIL                      # W10 {VECT4x, 0}
+    # 16a0-16a3, 16ec-16ef: the operands; 3354-3363 the shoen block
+    s = _free_pop(m, SHOEN_FREE, 'the shoen')
+    m.setR(0x1f, (REF, m.R(0x1f)[1]))   # 3363 R1f := {VECT6o, R1f}: tag 6 OBSERVED
+    m.setM(s + 1, (INT, 1))
+    m.setM(s + 2, (INT, 0))
+    m.setM(s + 3, (INT, 0))
+    blocks = []
+    for _k in range(2):                 # 171f-1726: {CDESC, R0c}, eight {INT, 0}
+        a = _r1b_pop(m)
+        m.setM(a, (CDESC, BLOCK_DESC))
+        for i in range(1, 9):
+            m.setM(a + i, (INT, 0))
+        blocks.append(a)
+    a_blk, b_blk = blocks
+    m.setM(s + 2, (STRGX, a_blk))
+    m.setM(s + 4, (pimf.FPREC, parent[1]))
+    var = m.pop1()                      # 3320-3323: Report
+    # R03: 1723 / 3321 'R03 <- as1_3' leave {INT, 0} (OBSERVED: three
+    # sweep segments where R1b needs no refill, 193102595 / 602 / 789; the
+    # refill below then sets -1, as at boot/0's 27)
+    if 'create_shoen_r03_off' not in pimf.INJECTED:
+        m.setR(3, (INT, 0))
+    m.setM(s + 7, (REF, var))
+    m.setM(a_blk + 1, (INT, m.M(a_blk + 1)[1] | 1))     # 1568-156e: bit peno (0)
+    m.setM(s + 8, (STRGX, b_blk))
+    for i, w in enumerate(((INT, 0), w10, (INT, 0), (INT, 0), (INT, 0), (INT, 0),
+                           mask, hi, wn) + ((INT, 0),) * 6):
+        m.setM(s + 9 + i, w)
+    # 1f53-1f78: the export entry
+    b1 = _bucket(m, BEHTB, BEHMSK, s, 'the export')
+    e1 = _free_pop(m, BE_FREE, 'the export entries\'')
+    m.setM(e1, (REF, s))
+    m.setM(e1 + 1, (INT, 0))
+    m.setM(e1 + 2, (INT, 0))
+    m.setM(e1 + 3, m.M(b1))
+    m.setM(b1, (REF, e1))
+    ident = ((peno[1] << 24) + e1 - m.M(BETB)[1]) & M32     # 1717-171e
+    m.setM(s, (INT, ident))
+    wt = m.M(WTCSU)[1]
+    if 'create_shoen_no_weight' not in pimf.INJECTED:
+        m.setM(e1 + 1, (INT, (m.M(e1 + 1)[1] - wt) & M32))     # 15a3-15a8
+    m.setM(e1 + 2, (INT, (m.M(e1 + 2)[1] - 1) & M32))
+    # 176d-1776: S into the parent's child ring (empty: [R13 + 5] = R13)
+    old = m.M(parent[1] + 5)
+    if old != (pimf.FPREC, parent[1]):
+        raise Unreached('create_shoen: the parent\'s child ring %s not empty, not run' % fmt(old))
+    m.setM(parent[1] + 5, (REF, s))
+    m.setM(s + 6, old)
+    m.setM(parent[1] + 4, (REF, s))
+    m.setM(s + 5, (pimf.FPREC, parent[1]))
+    m.setR(0x16, (INT, m.R(0x16)[1] + 1))      # 1744-1745
+    # 1f5e-1f78: the import entry
+    b2 = _bucket(m, BIHTB, BIHMSK, ident, 'the import')
+    e2 = _free_pop(m, BI_FREE, 'the import entries\'')
+    m.setM(e2, (INTX, ident))
+    m.setM(e2 + 1, (INT, wt))
+    m.setM(e2 + 2, (INT, 1))
+    m.setM(e2 + 4, m.M(b2))
+    m.setM(b2, (REF, e2))
+    # 1746-175b: the child's foster-parent record C
+    c = _r1b_pop(m)
+    m.setM(e2 + 3, (pimf.FPREC, c))
+    for i, w in enumerate(((ATOMX, e2), (INT, 0x104), pimf.NIL, (INT, 1),
+                           (pimf.FPREC, c), (pimf.FPREC, c), (INT, M32), w10,
+                           (INT, 0), hi, wn, pimf.NIL, (INT, 0), (INT, 0), w10, lo)):
+        m.setM(c + i, w)
+    # 175c-176c, 4eef-4ef4, 4d1a-4d2c: the goal apply(Code, Argv)
+    g = _r1b_pop(m)
+    m.setM(g, (pimf.GOAL, 2))
+    m.setM(g + 1, code)
+    m.setM(g + 2, argv)
+    m.setM(g + 12, dcode)
+    m.setM(g + 13, hi)
+    m.setM(g + 14, (pimf.FPREC, c))
+    m.setM(g + 15, m.M(e))
+    m.setM(e, (pimf.HOOK, g))
+    m.setM(pimf.HPR, (REF, e))
+    m.setM(e + 1, (REF, cur))
+    m.setM(cur + 2, (REF, e))
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
+    m.s.flags['slit_check'] = True
+    m.setA(regs[2], (REF, var))
+    m.setA(regs[3], (REF, s))
+    m.setR(4, (pimf.COD, m.pc + 2))      # OBSERVED: R04 = the next instruction (two cells)
+    m.npc = m.pc + 2

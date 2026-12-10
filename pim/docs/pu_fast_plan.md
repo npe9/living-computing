@@ -869,6 +869,8 @@ suite at the end.
     **Status (F4 eighth milestone):** ipl:boot/0's create_shoen runs to
     its end on the held words (423 words; f4_count pins it); the pimf
     routine and raise's pimf arm are not yet written (ref/pu/readme/f4.md).
+    **F4 ninth:** pimf's create_shoen written (OBSERVED, matched at boot/0's
+    27 and three sweep segments); boot/0 27 -> 33; raise's arm still not.
 13. **The FEP reply on the held path** (owner, 2026-12-09, "Held path";
     option 1 of f4.md's eighth milestone §4): boot0's scsi_command at 377
     (test_unit_ready to unit 7, the FEP) goes through the firmware's own
