@@ -433,11 +433,24 @@ class PsiSide:
             return [(self.fe_in, to_str32(raw)) for raw in got]
         m.idle_hook = idle
         m.reset()
-        try:
-            any(True for _ in m.solve_send(self.prog, 'invoke', [self.prog]))
-        except K.Refusal as e:
-            return e
-        return None
+        run = m.solve_send(self.prog, 'invoke', [self.prog])
+        while True:
+            try:
+                any(True for _ in run)
+            except (K.Refusal, K.Raised) as e:
+                # the shell and the debugger (psi/simpos_shell.py, OURS,
+                # 2026-12-10): with m.error_hook set, an error in a
+                # debugger's or shell's process puts up SIMPOS's error
+                # window in that process and the run goes on; otherwise as
+                # before (a Refusal ends the run, Raised propagates)
+                hook = getattr(m, 'error_hook', None)
+                if hook is not None and hook(m, e):
+                    run = m.error_resume(m)
+                    continue
+                if isinstance(e, K.Refusal):
+                    return e
+                raise
+            return None
 
     def where(self, depth=12):
         """Where the PSI stopped: the instruction and its continuations

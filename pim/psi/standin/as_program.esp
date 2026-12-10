@@ -97,4 +97,16 @@
         set_vector_element(Entry, 0, Program),
         set_vector_element(Entry, 1, invoke) ;
 
+    % ---- the shell (2026-12-10, standin/shell.esp): not in the figure.
+    % :get_arguments(Program, Args) -- the shell command line's arguments,
+    % a list of strings (an option `-t` two strings, sign then name).
+    % LABEL: INTERPOLATED (selector and result USAGE kappa2 utility/tool/
+    % LDTPR.SHELL:24, :80-88, CCTPR.SHELL:29-31; docs/simpos/subsystems/
+    % shell.md §2.1, §3.3; body OURS: the arguments the shell gave the
+    % process, standin/shell_command.esp; [] for a program no shell
+    % started)
+    :get_arguments(Program, Args) :-
+        :self(#process, P),
+        :arguments_of(#shell_command, P, Args) ;
+
     end.

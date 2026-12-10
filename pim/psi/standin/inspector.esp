@@ -1,0 +1,58 @@
+% SCAFFOLDING stand-in for SIMPOS's class `inspector`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/shell.md §2.9, §5.4.5).  The debugger
+% (2026-12-10).
+%
+% USAGE: `:create(#inspector, I)` (cal-esp deb2.12/pmod.esp:686),
+% `:inspect(I, Obj)` (kappa2 user_if/pb/pcn.esp:4835).
+% RECONSTRUCTED-FROM-MANUAL (TM-229 p7 = IPSJ 36239 p6, PROSE and
+% SCREENSHOT): called from the debugger, it returns control to it; it
+% shows slot values; structured data's elements are shown as a menu, and
+% selecting one descends into it; the 2.50 screen titles it `Inspector`
+% with the object as the subtitle (`$window@1:4087FC`) and a slot list of
+% name and value, and a Command pane with `exit` among its items.
+% OURS: the window is one pop-up menu (temporary_menu.esp) titled
+% `Inspector`: the object's `$class` as a line that cannot be chosen
+% (no heap address: kl0 has none), one item per slot `name = value`, then
+% `exit`; choosing a slot whose value is an object shows that object, any
+% other slot shows the same object again; `exit`, or the mouse leaving
+% the menu, returns to the caller.  Not stood in: changing a value,
+% `parameters`, `break`, `from_WB`, the Memory pane.
+
+class inspector has
+
+% LABEL: INFERENCE (USAGE above; the body OURS)
+:create(Class, I) :- :new(Class, I);
+
+% :slot_items(#inspector, Object, ^Items) is a model (psi/simpos_shell.py)
+
+instance
+
+% :inspect(I, Obj) -- the inspector on Obj until exit
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-229 p7, IPSJ 36239 p6; the menu form
+% OURS, see the head)
+:inspect(I, Obj) :-
+        :slot_items(#inspector, Obj, Slots),
+        :goal_text(#debugger, Obj, Head),
+        items(Slots, 1, Is),
+        :create(#standard_popup_menu,
+                [{title, "Inspector"},
+                 {items_list, [{Head, no_select, 0, ""} | Is]}], M),
+        :show(M), :read(M, C),
+        went(I, Obj, Slots, C);
+
+local
+
+items([], _, [{"exit", 0, exit, ""}]) :- !;
+items([[L, _, _] | Ss], K, [{L, 0, K, ""} | Is]) :- items(Ss, K + 1, Is);
+
+went(_, _, _, exit) :- !;
+went(_, _, _, abort) :- !;
+went(I, Obj, Slots, K) :- nth(Slots, K, [_, V, object]), !, :inspect(I, V);
+went(I, Obj, _, _) :- :inspect(I, Obj);
+
+nth([X | _], 1, X) :- !;
+nth([_ | Xs], K, X) :- nth(Xs, K - 1, X);
+
+
+end.

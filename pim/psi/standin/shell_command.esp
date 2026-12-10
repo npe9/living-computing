@@ -1,0 +1,70 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The shell (2026-12-10, standin/shell.esp): the
+% program a shell command's process is activated with.  It makes the
+% command's program, runs it (as_program invoke/1, TM-100 p11, PRINTED)
+% and, when it has ended, tells the shell (post/1, process.esp).
+%
+% INFERENCE: a command runs in a new process (shell.md §5.1 row c), with
+% the shell's streams (§5.3.4), and the shell waits for it to end before
+% its next prompt (§7 item 9).  The process keeps the command's arguments
+% for get_arguments/2 (as_program.esp; USAGE kappa2 LDTPR.SHELL:24,
+% CCTPR.SHELL:29-31).  OURS class name and representation.
+
+class shell_command has
+
+nature as_program;
+
+% OURS: [[Process, Arguments], ...], the commands started
+attribute table := [];
+
+% :create(#shell_command, Name, Program_class, Arguments, Shell_process, ^C)
+% (Name the command's name as typed, an atom)
+% LABEL: OURS
+:create(Class, Name, Program_class, Args, Parent, C) :-
+        :new(Class, C),
+        C!name := Name,
+        C!program_class := Program_class,
+        C!arguments := Args,
+        C!parent := Parent;
+
+% :arguments_of(#shell_command, Process, ^Arguments) -- the arguments of
+% the command Process runs; [] for a process no shell started (OURS)
+% LABEL: OURS
+:arguments_of(Class, P, Args) :- found(Class!table, P, Args), !;
+:arguments_of(_, _, []);
+
+instance
+
+% OURS representation (see the head)
+attribute name := 0, program_class := 0, arguments := [], parent := 0;
+
+% :goal(C) -- the command's program made and run, then the shell told
+% LABEL: INFERENCE (see the head)
+:goal(C) :-
+        :self(#process, P),
+        #shell_command!table := [[P, C!arguments] | #shell_command!table],
+        :create(C!program_class, Program),
+        ran(Program),
+        :post(C!parent);
+
+% :error_in(C, P, Lines) -- an error in the command's process (the error
+% hook, psi/simpos_shell.py): the error window (shell.md §6.1) with one
+% recovery, then the shell told and the process killed.
+% LABEL: OURS (the one item, INFERENCE from TM-181 p5's `Kill this
+% process`; a command has no top level to return to)
+:error_in(C, P, Lines) :-
+        :atom_text(#shell, C!name, Name),
+        :show(#error_window, Name, P, Lines,
+              [{"Kill this process", 0, kill, ""}], _),
+        :post(C!parent),
+        :exterminate(P);
+
+local
+
+ran(Program) :- :invoke(Program), !;
+ran(_);
+
+found([[P0, A] | _], P, A) :- P0 == P, !;
+found([_ | T], P, A) :- found(T, P, A);
+
+end.

@@ -1,0 +1,706 @@
+#!/usr/bin/env python3
+"""SIMPOS's shell and debugger rebuilt from the held manuals
+(docs/simpos/subsystems/shell.md §5.3, §5.4, §6.1; owner 2026-11-27:
+"It's okay to reverse engineer the apps from the manuals that we have").
+SIMPOS's own shell and debugger are lost.  This module is the Python side:
+the kl0 models the stand-ins psi/standin/shell*.esp, debugger.esp,
+inspector.esp and error_window.esp send to, the error hook that turns an
+uncaught error in a debugger's or shell's process into the error window,
+and the two scripted sessions with their screens.  Installed by kl0.py
+through psi/apps_simpos.py's install (one additive line there).
+
+    python3 -I psi/simpos_shell.py run shell|debugger [--png DIR] [--report]
+
+Each model carries its grade in LABELS: RECONSTRUCTED-FROM-MANUAL (the
+manual page it follows), INFERENCE (interpolated), OURS (invented to fill
+a gap).  The sessions are OURS drives of the screens the manuals print.
+"""
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+for _p in (HERE, os.path.join(HERE, '..', 'tools'), os.path.join(HERE, '..', 'ref', 'pimm'),
+           os.path.join(HERE, '..', 'asm')):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+LABELS = {
+    ('simpos##shell', 'class', 'parse_line', 3):
+        'RECONSTRUCTED-FROM-MANUAL (the command line: TM-786 p5 `$ call simshow##simshow`, PRINTED; '
+        'cil INSTALL:18 `call cil_install`; kwic-esp INSTALL:91-99 `$ alias dtc yourei_v2##'
+        'dbDeclTableCompiler.` / `$ dtc +s { ltbroot:source>kwic>standard.decl.`; the words as '
+        'get_arguments/2 delivers them, USAGE kappa2 LDTPR.SHELL:80-88 and kwic v2_tool.mac:82-89, '
+        'shell.md §3.3: an option `+s` / `-t` two strings, sign then name, `&name` two strings, '
+        '`{ file` the standard input; the last `.` ends the line and is optional, INFERENCE: TM-786 '
+        'and cil print none, kwic one); the command vector and `help` OURS',
+    ('simpos##shell', 'class', 'class_object', 3):
+        'INFERENCE (a command names its class as Pkg##Class or a bare class, TM-786 p5, cil '
+        'INSTALL:18, shell.md §3.2; the bare name resolved by the library\'s rule, kl0 '
+        'lib_class_named, as the debugger\'s `#c`); fails for a class not loaded (OURS)',
+    ('simpos##shell', 'class', 'atom_text', 3):
+        'OURS (an atom\'s or a string\'s text for the shell\'s messages)',
+    ('simpos##debugger', 'class', 'super_command', 3):
+        'INFERENCE (the debugger\'s settings typed as goals: `trace.`, `notrace.`, `spy(Sel).`, '
+        '`nospy(Sel).`, `inspect(Var).`; the 2.x debugger set them from its menus, TM-181 p4 '
+        '(Method Step Skip Leap Fail Retry No trace), TM-126 p6 (state window, Spy Points), '
+        '`simpos.wmv@129-137` (Set Spy, Inspector), and the CAL copy types its super-commands in '
+        'goal form, cal-esp deb2.12/purs.esp:975-1021: the typed form OURS); `X := W.` read as the '
+        'macro expander\'s error RECONSTRUCTED-FROM-MANUAL TM-181 p5 (`Error found by '
+        'esp_macro_expander:` / blank / `illegal slot assignment: A := A`; every variable printed '
+        '`A`, INFERENCE from that one printed case)',
+    ('simpos##debugger', 'class', 'goal_text', 3):
+        'RECONSTRUCTED-FROM-MANUAL (the goal in a trace line: TM-181 p4 `:test($my_window)`, '
+        '`:putl($standard_io_window,"Pmacs ...")`: an object `$class`, a long string its first '
+        'five characters and ` ...` (INFERENCE from that one case), no spaces after commas; an '
+        'unbound variable `A`, `B`, ... in order, INFERENCE from Giho 8609 p16 '
+        '`location_element(loc@1:25C066,A)`)',
+    ('simpos##debugger', 'class', 'trace_answer', 3):
+        'RECONSTRUCTED-FROM-MANUAL (the leash answers typed after ` ? `: TM-181 p4-5 `step`, '
+        '`skip_predicate`, `no_trace`; `leap`, `fail` from the 2.x command menu TM-181 p4 and the CAL '
+        'manual debug.tex:153-172; `skip`, `notrace` and an empty line (step) OURS)',
+    ('simpos##error_window', 'class', 'closed', 2):
+        'OURS (the error hook\'s guard: an error while a process\'s error window is up stops the run)',
+    ('simpos##inspector', 'class', 'slot_items', 3):
+        'RECONSTRUCTED-FROM-MANUAL (the inspector\'s slot list, name and value, an object '
+        '`$class`: IPSJ 36239 p6 screen, TM-229 p7 "structured data\'s elements are shown as a '
+        'menu; selecting one descends"); the slots in the class object\'s order (OURS)',
+}
+
+# ------------------------------------------------------------------ parsing
+
+
+def parse_command(text):
+    """The shell line TEXT -> (kind, fields) (LABELS parse_line/3):
+    ('empty',), ('help',), ('alias',), ('alias', name, class),
+    ('call', class, args, stdin), ('command', name, args, stdin),
+    ('error', message).  stdin None or the path after `{`."""
+    t = text.strip()
+    if t.endswith('.') and not t.endswith('..'):
+        t = t[:-1].rstrip()
+    if not t:
+        return ('empty',)
+    words = t.split()
+    head, rest = words[0], words[1:]
+    if head == 'help' and not rest:
+        return ('help',)
+    if head == 'alias':
+        if not rest:
+            return ('alias',)
+        if len(rest) != 2:
+            return ('error', 'alias: give a name and a class')
+        return ('alias', rest[0], rest[1])
+    args, stdin, i = [], None, 0
+    while i < len(rest):
+        w = rest[i]
+        if w == '{':
+            if i + 1 >= len(rest):
+                return ('error', '{: give a file')
+            stdin = rest[i + 1]
+            i += 2
+            continue
+        if w.startswith('{') and len(w) > 1:
+            stdin = w[1:]
+        elif w[0] in '+-&' and len(w) > 1:
+            args += [w[0], w[1:]]
+        else:
+            args.append(w)
+        i += 1
+    if head == 'call':
+        if not args:
+            return ('error', 'call: give a class')
+        return ('call', args[0], args[1:], stdin)
+    return ('command', head, args, stdin)
+
+
+SUPER = [
+    (re.compile(r'^\s*(trace|notrace)\s*\.\s*$'), lambda m: (m.group(1),)),
+    (re.compile(r'^\s*(spy|nospy)\s*\(\s*([a-z][A-Za-z0-9_]*)\s*\)\s*\.\s*$'),
+     lambda m: (m.group(1), m.group(2))),
+    (re.compile(r'^\s*nospy\s*\.\s*$'), lambda m: ('nospy_all',)),
+    (re.compile(r'^\s*inspect\s*\(\s*([A-Z_][A-Za-z0-9_]*)\s*\)\s*\.\s*$'),
+     lambda m: ('inspect', m.group(1))),
+]
+SLOT_ASSIGN = re.compile(r'^\s*([A-Z_][A-Za-z0-9_]*)\s*:=\s*(.+?)\s*\.\s*$')
+VAR = re.compile(r'(?<![A-Za-z0-9_#$"])([A-Z_][A-Za-z0-9_]*)')
+
+
+def super_command(text):
+    """A debugger line that is a setting, or the macro error of TM-181 p5
+    (LABELS super_command/3), else None"""
+    for rx, f in SUPER:
+        m = rx.match(text)
+        if m:
+            return f(m)
+    m = SLOT_ASSIGN.match(text)
+    if m:
+        expr = '%s := %s' % (m.group(1), m.group(2))
+        return ('macro_error', ['Error found by esp_macro_expander:', '',
+                                'illegal slot assignment: ' + VAR.sub('A', expr)])
+    return None
+
+
+ANSWERS = {'step': 'step', '': 'step', 'skip_predicate': 'skip', 'skip': 'skip', 'leap': 'leap',
+           'no_trace': 'no_trace', 'notrace': 'no_trace', 'fail': 'fail'}
+
+
+# ------------------------------------------------------------------ models
+
+
+def jis_codes(K, text):
+    """TEXT as SIMPOS string codes: ASCII as kl0 codes it, any other
+    character its JIS code (EUC-JP less the high bits; the inverse of
+    psi/knov.py jis_text, OURS)"""
+    out = []
+    for c in text:
+        if ord(c) < 128:
+            out += K._decode(c)
+            continue
+        try:
+            b = c.encode('euc_jp')
+        except UnicodeEncodeError:
+            b = b''
+        out.append(((b[0] & 0x7f) << 8) | (b[1] & 0x7f) if len(b) == 2 else 0x2129)
+    return out
+
+
+def install(models, K):
+    """Add the models to kl0's SIMPOS_MODELS (receiver last in m.x)."""
+    import simpos_fs
+
+    def text_of(m, i, what):
+        s = K.deref(m.x[i])
+        if not isinstance(s, K.Str):
+            raise K.Refusal('unbound argument' if isinstance(s, K.Var) else 'simpos',
+                            '%s of %r' % (what, s))
+        return simpos_fs.text_of(s.codes())
+
+    def mkstr(text):
+        s = K.Str('')
+        if all(ord(c) < 128 for c in text):
+            s.text = text
+        else:
+            s.set_codes(jis_codes(K, text))
+        return s
+
+    def plist(items):
+        out = K.NIL
+        for x in reversed(items):
+            out = K.Cons(x, out)
+        return out
+
+    def parse_line(m):
+        """:parse_line(#shell, Line, ^Command) -- LABELS"""
+        c = parse_command(text_of(m, 0, 'shell parse_line/3'))
+        kind = c[0]
+        if kind in ('empty', 'help', 'alias') and len(c) == 1:
+            t = K.Vec([K.Atom(kind)])
+        elif kind == 'alias':
+            t = K.Vec([K.Atom('alias'), K.Atom(c[1]), K.Atom(c[2])])
+        elif kind == 'error':
+            t = K.Vec([K.Atom('error'), mkstr(c[1])])
+        else:
+            t = K.Vec([K.Atom(kind), K.Atom(c[1]), plist([mkstr(a) for a in c[2]]),
+                       0 if c[3] is None else mkstr(c[3])])
+        return m.proceed() if m.unify(m.x[1], t) else m.fail()
+
+    def class_object(m):
+        """:class_object(#shell, Name, ^Class) -- LABELS"""
+        a = K.deref(m.x[0])
+        if not isinstance(a, K.Atom):
+            return m.fail()
+        try:
+            cid = m.lib_class_named(a.name)
+        except K.Refusal:
+            return m.fail()
+        if cid is None:
+            return m.fail()
+        return m.proceed() if m.unify(m.x[1], K.ClassRef(cid)) else m.fail()
+
+    def atom_text(m):
+        """:atom_text(#shell, Atom, ^String) -- LABELS"""
+        a = K.deref(m.x[0])
+        t = a.name if isinstance(a, K.Atom) else (simpos_fs.text_of(a.codes()) if isinstance(a, K.Str)
+                                                    else str(a))
+        return m.proceed() if m.unify(m.x[1], mkstr(t)) else m.fail()
+
+    def super_command3(m):
+        """:super_command(#debugger, Line, ^Command) -- LABELS"""
+        c = super_command(text_of(m, 0, 'debugger super_command/3'))
+        if c is None:
+            return m.fail()
+        if c[0] == 'macro_error':
+            t = K.Vec([K.Atom('macro_error'), plist([mkstr(x) for x in c[1]])])
+        else:
+            t = K.Vec([K.Atom(c[0])] + [K.Atom(x) for x in c[1:]])
+        return m.proceed() if m.unify(m.x[1], t) else m.fail()
+
+    def term_text(t, names, depth=0):
+        t = K.deref(t)
+        if depth > 7:
+            return '...'
+        if isinstance(t, K.Instance):
+            return '$' + t.cid.split('##', 1)[-1]
+        if isinstance(t, K.ClassRef):
+            return '#' + t.cid.split('##', 1)[-1]
+        if isinstance(t, K.Var):
+            for v, n in names:
+                if v is t:
+                    return n
+            n = chr(ord('A') + len(names)) if len(names) < 26 else '_%d' % len(names)
+            names.append((t, n))
+            return n
+        if isinstance(t, K.SlotConstant):
+            return str(int(t))
+        if isinstance(t, K.Str):
+            import knov
+            s = knov.jis_text(t.codes())
+            return '"%s"' % (s if len(s) <= 5 else s[:5] + ' ...')
+        if isinstance(t, K.Atom):
+            return '[]' if t == K.NIL else t.name
+        if isinstance(t, K.Vec):
+            return '{%s}' % ','.join(term_text(a, names, depth + 1) for a in t.args)
+        if isinstance(t, K.Cons):
+            items = []
+            while isinstance(t, K.Cons):
+                items.append(term_text(t.args[0], names, depth + 1))
+                t = K.deref(t.args[1])
+            return '[%s%s]' % (','.join(items), '' if t == K.NIL else '|' + term_text(t, names, depth + 1))
+        return str(t)
+
+    def goal_text(m):
+        """:goal_text(#debugger, Goal, ^String) -- LABELS; Goal
+        {send, Selector, Receiver, {Args}}"""
+        g = K.deref(m.x[0])
+        names = []
+        if isinstance(g, K.Vec) and len(g.args) == 4:
+            sel, recv, args = (K.deref(a) for a in g.args[1:])
+            parts = [term_text(recv, names)] + [term_text(a, names) for a in
+                                                 (args.args if isinstance(args, K.Vec) else [])]
+            s = ':%s(%s)' % (sel.name, ','.join(parts))
+        else:
+            s = term_text(g, names)
+        return m.proceed() if m.unify(m.x[1], mkstr(s)) else m.fail()
+
+    def trace_answer(m):
+        """:trace_answer(#debugger, Line, ^Answer) -- LABELS"""
+        a = ANSWERS.get(text_of(m, 0, 'debugger trace_answer/3').strip().rstrip('.').strip(), 'step')
+        return m.proceed() if m.unify(m.x[1], K.Atom(a)) else m.fail()
+
+    def slot_items(m):
+        """:slot_items(#inspector, Object, ^Items) -- LABELS: [[Line,
+        Value, Kind], ...], Line `name = value`, Kind object or data"""
+        o = K.deref(m.x[0])
+        out = []
+        if isinstance(o, K.Instance):
+            co = m.lib.build(o.cid)
+            for e in co.instance_slots:
+                name = e.slot.name
+                try:
+                    v = m.get_slot(o, name)
+                except K.Refusal:
+                    continue
+                kind = K.Atom('object' if isinstance(v, K.Instance) else 'data')
+                out.append(plist([mkstr('%s = %s' % (name, term_text(v, []))), v, kind]))
+        return m.proceed() if m.unify(m.x[1], plist(out)) else m.fail()
+
+    models[('simpos##shell', 'class', 'parse_line', 3)] = parse_line
+    models[('simpos##shell', 'class', 'class_object', 3)] = class_object
+    models[('simpos##shell', 'class', 'atom_text', 3)] = atom_text
+    models[('simpos##debugger', 'class', 'super_command', 3)] = super_command3
+    models[('simpos##debugger', 'class', 'goal_text', 3)] = goal_text
+    models[('simpos##debugger', 'class', 'trace_answer', 3)] = trace_answer
+    models[('simpos##inspector', 'class', 'slot_items', 3)] = slot_items
+
+    def error_closed(m):
+        """:closed(#error_window, Process) -- LABELS: the error hook may
+        take Process's next error"""
+        p = K.deref(m.x[0])
+        m.error_busy = getattr(m, 'error_busy', set()) - {id(p)}
+        return m.proceed()
+    models[('simpos##error_window', 'class', 'closed', 2)] = error_closed
+
+
+# ------------------------------------------------------------------ the error hook
+#
+# OURS mechanism, RECONSTRUCTED-FROM-MANUAL behaviour.  kl0 stops the whole
+# machine at an error it does not model (a Refusal) or at an exception no
+# handler takes (Raised: no situation stack is modelled, TR-285 p10).  On
+# SIMPOS an error in a process puts up the error window, whose menu
+# offers the recoveries (TM-181 p5: "the applicable recovery methods are
+# shown as a menu, so the user recovers by menu selection only"; shell.md
+# §6.1).  With the hook on (enable(m)), an error in a process whose root
+# program is a debugger, a shell or a shell command abandons that
+# process's computation and runs, in the same process,
+# :error_occurred(#error_window, Process, Root, Lines)
+# (standin/error_window.esp), which never returns; any other process's
+# error stops the run as before.  Off by default: the other sessions'
+# pinned stops are unchanged.
+
+HOOKED = ('simpos##debugger', 'simpos##shell', 'simpos##shell_command')
+
+
+def error_lines(e, width=58):
+    import kl0 as K
+    if isinstance(e, K.Refusal):
+        text = '%s: %s' % (e.cause, e.detail)
+    else:
+        text = 'exception: %s' % (getattr(e, 'info', e),)
+    out = []
+    for word in text.split(' '):
+        if out and len(out[-1]) + 1 + len(word) <= width:
+            out[-1] += ' ' + word
+        else:
+            while len(word) > width:
+                out.append(word[:width])
+                word = word[width:]
+            out.append(word)
+    return out
+
+
+def root_program(m, p):
+    """the last element of P's invocation stack (the program the process
+    was activated with)"""
+    import kl0 as K
+    try:
+        stack = K.resolve(m.get_slot(m.get_slot(p, 'invocation_stack'), 'elements'))
+    except Exception:
+        return None
+    last = None
+    while isinstance(stack, K.Cons):
+        last = K.deref(stack.args[0])
+        stack = K.deref(stack.args[1])
+    return last
+
+
+def error_hook(m, e):
+    """-> True when the error window was put up in the faulting process
+    (the machine's registers then run it), else False"""
+    import kl0 as K
+    if not getattr(m, 'error_windows', False):
+        return False
+    if isinstance(e, K.Refusal) and e.cause == 'would suspend':
+        # every process waits and no input comes: the end of a run, not
+        # an error in a process
+        return False
+    p = K.deref(m.running_process())
+    if not isinstance(p, K.Instance):
+        return False
+    root = root_program(m, p)
+    if not isinstance(root, K.Instance) or root.cid not in HOOKED:
+        return False
+    busy = getattr(m, 'error_busy', set())
+    if id(p) in busy:
+        # an error while that process's error window is up: stop as
+        # before (OURS: no error window for the error window)
+        return False
+    m.error_busy = busy | {id(p)}
+    lines = K.NIL
+    for ln in reversed(error_lines(e)):
+        s = K.Str('')
+        s.text = ln
+        lines = K.Cons(s, lines)
+    m.errors_shown = getattr(m, 'errors_shown', []) + [(root.cid, error_lines(e))]
+    m.reset()
+    recv = K.ClassRef('simpos##error_window')
+    for i, a in enumerate([p, root, lines, recv]):
+        m.x[i] = a
+    m.cont = ('halt',)
+    m.b0 = 0
+    m.pc = None
+    m.dispatch(recv, 'error_occurred', 4)
+    return True
+
+
+def resume(m):
+    """kl0's solve loop (kl0 _solve_send) from the registers as they are"""
+    import kl0 as K
+    dec = m.dec
+    while True:
+        pc = m.pc
+        if pc is None:
+            return
+        if pc == ('halt',):
+            yield True
+            m.fail()
+            continue
+        m.steps += 1
+        if m.steps > m.max_steps:
+            raise K.StepLimit(m.steps)
+        d = dec.get(pc) if m.trace is None else None
+        if d is not None:
+            d()
+        else:
+            m.exec1()
+
+
+def enable(m):
+    """turn the error window on for machine M (fep_bridge.PsiSide.run asks
+    m.error_hook)"""
+    m.error_windows = True
+    m.error_hook = error_hook
+    m.error_resume = resume
+
+
+# ------------------------------------------------------------------ the sessions
+#
+# OURS drives.  Each puts its programs on the machine, then runs a script
+# of simpos_live lines (psi/utter.py's form) and keeps the screen after
+# each stage.
+
+KAPPA = 'kbms-clp/simpos/kappa2.tar.Z'
+LDTPR = 'kappa2/utility/tool/LDTPR.SHELL'
+# the held kappa2 login.com:96 line, the one command this session needs
+# (kappa2/login.com:87-101's form; the other eleven name classes not built)
+TRANSIENT = "shell_transient :-\n    [\n     {loading,              'kappa##kappaLDT_process'}\n    ].\n"
+
+# TM-181 p4's my_window (docs/simpos/printed/listings/TM-181_p04_screenshot.esp,
+# LOW CONFIDENCE: the right half of each line is hidden by another window).
+# RECONSTRUCTED-FROM-MANUAL: the class name, create/2 making a
+# standard_io_window titled with the kanji for "kanji window" and
+# activating it, the slot `window`, test/1 writing to it the line TM-181
+# p4 shows in that window (Pmacs ... kana-kanji conversion ...).
+# INFERENCE: the hidden argument parts (size, position, title, putl as
+# the write).  OURS: the listing's two fonts as test_11 and the
+# substitute kanji_16 (psi/mendels.py install_fonts), the window's place.
+MY_WINDOW = '''class my_window has
+:create(Class, Obj) :- !,
+    :new(Class, Obj),
+    :create(#font, "font:test_11.font", Font),
+    :create(#font, "font:kanji_16.font", Font2),
+    :create(#standard_io_window,
+       [{size, {ch, 30}, {ch, 3}},
+        {position, 40, 560}],
+     Window),
+    :set_font(Window, Font2), :set_label_font(Window, Font2),
+    :set_title(Window, "漢字ウインドウ"),
+    :activate(Window),
+    Obj!window := Window;
+instance
+  attribute window;
+  :test(Obj) :- !,
+    :putl(Obj!window,
+      "Pmacsのカナ漢字変換で入力した。");
+end.
+'''
+
+SYSTEM_MENU = (640, 560)
+POS = {                         # MEASURED on the drawn screens (--png)
+    'debugger_item': (730, 589),
+    'shell_item': (730, 652),
+    'debugger_window': (960, 240),
+    'shell_window': (300, 200),
+}
+ERR_ITEM = {'cancel': (852, 633), 'cancel2': (1107, 852), 'kill': (852, 680)}           # MEASURED on the drawn screens (--png)
+INSPECT_ITEM = {'window': (1112, 284), 'exit2': (985, 808)}
+
+
+def kappa_templates():
+    """kappa##kappaLDT_process compiled from the held LDTPR.SHELL"""
+    import espc
+    import ifs_sweep as X
+    f = dict(X.archive(KAPPA))
+    d, nerr = espc.parse_text(espc.esplex.decode(f[LDTPR])[0], LDTPR)
+    ts, failed = espc.compile_classes(d, 'kappa')
+    assert not nerr and not failed, (nerr, failed)
+    return ts
+
+
+def install_session(m, which):
+    """the session's programs on machine M"""
+    import chal
+    import espc
+    import mendels
+    import simpos_fs as FS
+    if not hasattr(m, 'catalogue'):
+        m.catalogue = {}
+    if which == 'shell':
+        ts = kappa_templates()
+        f = chal.file_entry(m, 'login.com')
+        chal.set_text(m, f, FS.text_of(m.get_slot(f, 'contents').codes()) + '\n' + TRANSIENT)
+    else:
+        ts, failed = espc.compile_text(MY_WINDOW, 'user')
+        assert not failed, failed
+    for t in ts:
+        m.lib.add(t)
+        m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
+    mendels.install_fonts(m)
+    enable(m)
+
+
+def typed(text):
+    return ['type ' + text, 'key enter', 'quiet']
+
+
+def script(which):
+    """[(stage, lines)]"""
+    menu = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
+    if which == 'shell':
+        return menu + [
+            ('shell', ['click l %d %d' % POS['shell_item'], 'quiet']),
+            ('help', typed('help')),
+            # TM-786 p5's form, on a held command class
+            ('call', typed('call kappa##kappaLDT_process')),
+            # the login file's shell_transient (kappa2 login.com:96)
+            ('transient', typed('loading')),
+            # kwic-esp INSTALL:91-92's form
+            ('alias', typed('alias ld kappa##kappaLDT_process.') + typed('ld -t 16.') + typed('alias')),
+            # TM-786 p5's own line (simshow is not held) and kwic's dtc
+            # line with no alias made
+            ('missing', typed('call simshow##simshow') + typed('dtc +s { ltbroot:source>kwic>standard.decl.')),
+            # the arguments read and a file as the standard input: the held
+            # program gets as far as kappa's database class, which is not
+            # built, and the error window comes up for the command
+            ('command_error', typed('loading -s 0 -t 8 employee { me:login.com')),
+            ('kill', ['click l %d %d' % ERR_ITEM['kill'], 'quiet']),
+            # the shell's window selected again: the shell goes on
+            ('after', ['click l %d %d' % POS['shell_window'], 'quiet'] + typed('loading')),
+        ]
+    return menu + [
+        ('debugger', ['click l %d %d' % POS['debugger_item'], 'quiet']),
+        # TM-181 p4's dialogue
+        ('create', typed(':create(#my_window,W).')),
+        ('trace', typed('trace.')),
+        ('call_port', typed(':test(W).')),
+        ('exit_port', typed('step')),
+        ('no_trace', typed('no_trace')),
+        # TM-181 p5's error window
+        ('macro_error', typed('X := W.')),
+        ('cancel', ['click l %d %d' % ERR_ITEM['cancel'], 'quiet']),
+        # the inspector (IPSJ 36239 p6)
+        # the debugger's window selected again (a left click in it)
+        ('inspect', ['click l %d %d' % POS['debugger_window'], 'quiet'] + typed('inspect(W).')),
+        ('descend', ['click l %d %d' % INSPECT_ITEM['window'], 'quiet']),
+        ('inspect_exit', ['click l %d %d' % INSPECT_ITEM['exit2'], 'quiet']),
+        # a spy point (TM-229 p7)
+        ('spy', typed('spy(test).') + typed(':test(W).')),
+        ('leap', typed('leap')),
+        # an error the goal meets: the error window by the hook
+        ('run_error', typed(':no_such_method(W).')),
+        ('run_cancel', ['click l %d %d' % ERR_ITEM['cancel2'], 'quiet']),
+        ('after', ['click l %d %d' % POS['debugger_window'], 'quiet'] + typed(':test(W).')),
+    ]
+
+
+def run(which, upto=None):
+    """Run a session.  -> (session, stop, {stage: frame rows})"""
+    import simpos_live as SL
+    import tutorial
+    import kl0 as K
+    events, t, pos, marks = [], 0, None, []
+    stages = script(which)
+    if upto:
+        names = [n for n, _ in stages]
+        stages = stages[:names.index(upto) + 1]
+    for name, lines in stages:
+        ev, t, pos = tutorial.compile_lines(lines, t, pos)
+        events += ev
+        marks.append((len(events), name))
+    inp = SL.Input()
+    sess = SL.Session(SL.Screen(None))
+    install_session(sess.m, which)
+    frames = {}
+    pending = list(marks)
+    state = {'i': 0}
+
+    def next_batch():
+        while pending and pending[0][0] <= state['i']:
+            frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
+        while state['i'] < len(events):
+            ev = events[state['i']]
+            state['i'] += 1
+            if ev[1] == 'Q':
+                return inp.quiet(ev[0])
+            inp.take(ev)
+        while pending:
+            frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
+        return None
+    made, orig = {}, K.new_instance
+
+    def recording(lib, cid, m=None):
+        inst = orig(lib, cid, m)
+        if cid in ('simpos##shell_window', 'simpos##debugger_window', 'simpos##error_window',
+                   'simpos##standard_popup_menu', 'simpos##standard_io_window'):
+            made.setdefault(cid.split('##')[1], []).append(inst)
+        return inst
+    K.new_instance = recording
+    try:
+        stop = sess.run(next_batch)
+    finally:
+        K.new_instance = orig
+    while pending:
+        frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
+    sess.made = made
+    return sess, stop, frames
+
+
+def window_texts(sess):
+    """{class: [[title, text], ...]} of the windows made (text: the
+    history, oldest first); for the pop-up menus [title, item labels...]"""
+    import kl0 as K
+    import knov
+    m = sess.m
+
+    def jt(s):
+        s = K.deref(s)
+        return knov.jis_text(s.codes()) if isinstance(s, K.Str) else ''
+    out = {}
+    for cls, ws in getattr(sess, 'made', {}).items():
+        for w in ws:
+            if cls == 'standard_popup_menu':
+                items = []
+                t = K.deref(m.get_slot(w, 'items'))
+                while isinstance(t, K.Cons):
+                    items.append(jt(K.deref(t.args[0]).args[0]))
+                    t = K.deref(t.args[1])
+                out.setdefault(cls, []).append([jt(m.get_slot(w, 'title'))] + items)
+                continue
+            try:
+                h = K.deref(m.get_slot(w, 'history'))
+                title = jt(m.get_slot(w, 'title'))
+            except K.Refusal:
+                continue
+            parts = []
+            while isinstance(h, K.Cons):
+                e = K.deref(h.args[0])
+                if isinstance(e, K.Str):
+                    parts.append(knov.jis_text(e.codes()))
+                elif isinstance(e, int) and not isinstance(e, bool):
+                    parts.append(knov.jis_text([e]))
+                h = K.deref(h.args[1])
+            out.setdefault(cls, []).append([title, ''.join(reversed(parts))])
+    return out
+
+
+def main(argv):
+    if len(argv) >= 2 and argv[0] == 'run' and argv[1] in ('shell', 'debugger'):
+        import json
+        import tutorial
+        which = argv[1]
+        upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
+        sess, stop, frames = run(which, upto)
+        texts = window_texts(sess)
+        if '--report' in argv:
+            print('stop: %s' % (stop,))
+            print('report: ' + json.dumps({'windows': texts, 'stages': list(frames),
+                                           'errors': getattr(sess.m, 'errors_shown', [])},
+                                          ensure_ascii=False))
+            return 0
+        print('stop:', stop)
+        for cls, ws in texts.items():
+            for i, w in enumerate(ws):
+                print('-- %s %d --' % (cls, i))
+                print(w if cls == 'standard_popup_menu' else '[%s]\n%s' % tuple(w))
+        if '--png' in argv:
+            out = argv[argv.index('--png') + 1]
+            os.makedirs(out, exist_ok=True)
+            prefix = 'simpos_shell' if which == 'shell' else 'simpos_debugger'
+            for i, (name, rows) in enumerate(frames.items()):
+                tutorial.png(rows, os.path.join(out, '%s_%d_%s.png' % (prefix, i + 1, name)))
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

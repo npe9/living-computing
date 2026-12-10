@@ -659,3 +659,6 @@ def install(models, K):
     models[(C, 'instance', 'putf', 3)] = putf3
     models[(C, 'instance', 'putc', 2)] = putc2
     models[(C, 'instance', 'text_string', 2)] = text_string
+    # the shell and the debugger (2026-12-10): their models (psi/simpos_shell.py)
+    import simpos_shell
+    simpos_shell.install(models, K)

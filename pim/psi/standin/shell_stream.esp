@@ -1,0 +1,61 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The shell (2026-12-10, standin/shell.esp): the
+% standard input and output a shell command's process gets.
+%
+% USAGE (docs/simpos/subsystems/shell.md §5.3.4): a command program asks
+% its process for `:standard_input(P,In)`, `:standard_output(P,Out)`; stdin
+% and stdout are redirectable streams; it writes with putf/3 (kappa2
+% LDTPR.SHELL:35 `:putf(Stdout, "loading [-t NUM] [-s NUM] TableName\n",
+% [])`, KSTPR.SHELL:136 `:putf(File,"\q.\n",[R])`), reads with getl/2 and
+% gett/2 (KSTPR.SHELL:31-48), and at its end closes both, each in
+% `(..., !; true)` (LDTPR.SHELL:43-56).  `{ file` makes the file the
+% standard input (kwic-esp INSTALL:92, shell.md §3.3, INFERENCE).
+% Model, OURS: the output goes to the shell's window; the input is the
+% window, or the file given by `{`; close_input/1 and close_output/1 mark
+% the stream closed (a closed stream still writes: OURS, nothing held
+% writes after closing).  OURS class name.
+
+class shell_stream has
+
+% :create(#shell_stream, Window, Input, ^S) -- OURS: Input 0 (the window)
+% or a standard_input_file.
+% LABEL: OURS
+:create(Class, Window, Input, S) :-
+        :new(Class, S),
+        S!window := Window,
+        S!input := Input;
+
+instance
+
+% OURS representation (see the head)
+attribute window := 0, input := 0, input_closed := no, output_closed := no;
+
+% the writes (USAGE above): to the window, as the debugger's window writes
+% them (debugger_window.esp putf/3, putt/2, new_line/1)
+% (each once: the window's class combines its natures' clauses, and a
+% second solution would write the text again; OURS cut)
+% LABEL: INFERENCE (selectors USAGE, shell.md §5.3.4; the window as the
+% output, OURS)
+:putf(S, F, A) :- :putf(S!window, F, A), !;
+:putf(S, F) :- :putf(S!window, F, []), !;
+:putl(S, L) :- :putl(S!window, L), !;
+:putt(S, T) :- :putt(S!window, T), !;
+:new_line(S) :- :new_line(S!window), !;
+% LABEL: OURS (each write is drawn at once)
+:flash(_);
+
+% the reads (USAGE above): the file given by `{`, else the window
+% LABEL: INFERENCE (selectors USAGE KSTPR.SHELL:31-48; the redirection
+% shell.md §3.3; the body OURS)
+:getl(S, L) :- S!input == 0, !, :getl(S!window, L);
+:getl(S, L) :- :getl(S!input, L);
+:gett(S, T) :- S!input \== 0, :gett(S!input, T);
+
+% close_input/1, close_output/1 (USAGE LDTPR.SHELL:47-48)
+% LABEL: INFERENCE (selectors USAGE; the body OURS: marked closed, a file
+% closed)
+:close_input(S) :- S!input \== 0, !, :close_input(S!input), S!input_closed := yes;
+:close_input(S) :- S!input_closed := yes;
+:close_output(S) :- S!output_closed := yes;
+
+end.
