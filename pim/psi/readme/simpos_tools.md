@@ -56,7 +56,7 @@ What it does now (the drive, `simpos_files_<n>_<step>.png` in
 | 6-8 | copy, rename, delete | `Copy to > meet2.cal`, `Success !`; `Rename to > meet3.cal`, `Renamed !`; `Delete: meet3.cal.1 ? (yes/no) > yes`, `Deleted !`; the listing redrawn after each |
 | 9 | dump | eight lines `0000: 2173 ...` (the first 64 codes; `%` is 0x2173 in the file's codes) |
 | 10 | parent | back to the home directory |
-| 11 | type | `NOTES.TXT.1` (ours, not a held file) in a Pmacs window titled with its full name, `Read! ...` in its echo line; it is Pmacs, so it edits and C-x C-z closes it |
+| 11 | type | `NOTES.TXT.1` (ours, not a held file) in a Pmacs window titled with its full name, `Read! ...` in its echo line; Pmacs's command loop runs in it (editing there is not driven by this test) |
 | 12 | make | `Directory Name > work`, `Made !`, `work>` listed |
 | 13 | abort | the manipulator's two windows taken away; the Pmacs window stays (its own process) |
 
