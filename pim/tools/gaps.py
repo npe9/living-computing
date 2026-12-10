@@ -312,7 +312,8 @@ HAND = [
      'programs identical at 30.8M instr/s (pimm.py PyPy 1.55M, 20x); N PEs native deterministic (S3 done '
      '2026-12-10): pimm_pe.py ported with S0\'s rules, M1-M4 byte-identical and trace-identical, M5/M6 PASS, '
      'S0\'s nq13 pins (73712 on 1/2/4 PEs) identical in every field, 13-23x pimm_pe.py PyPy on one thread; '
-     'no threads yet (S4); KLIC 2.002 and 3.002 parallel runtimes held, not built',
+     'no threads yet (S4); KLIC 3.002 distributed runtime over shm built and checked on 1-16 '
+     'workers (S1, ref/klic_par; not PIMOS)',
      'a native threaded emulator whose deterministic mode reproduces the M1-M6 pins, then PIMOS on '
      '1-16 threads printing nq13 73712 and MGTP/N unsat (plan stages S0-S5)',
      'docs/multicore_plan.md', 'Recommendation: Route A'),
