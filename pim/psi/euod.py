@@ -228,6 +228,7 @@ def install(m):
     txtstrct.directory(m, HOME + '>THEORY')         # README: THEORY (no theory data held)
     import kl0 as K
     dotted_names(m)
+    K.SIMPOS_MODELS[(PACKAGE + '##kk_qsort', 'class', 'quick_sort', 3)] = quick_sort
     K.SIMPOS_MODELS[(PACKAGE + '##euodhilos_theory', 'class', 'directory', 2)] = theory_names
     K.SIMPOS_MODELS[(PACKAGE + '##euodhilos_theory', 'class', 'make_theory_directory', 2)] = \
         make_theory_directory
@@ -286,6 +287,33 @@ def theory_names(m):
     return m.proceed() if m.unify(m.x[0], lst) else m.fail()
 
 
+def quick_sort(m):
+    """:quick_sort(#kk_qsort, List, ^Sorted) -- the lost app class
+    (euod_esp/kk_qsort.esp, its callers and labels): Sorted is List in
+    ascending order, a string by its character codes, an atom by its name
+    (INFERENCE from the name and DEF/def.esp:2397; the order OURS), a
+    duplicate kept.  Anything else in the list refuses."""
+    import kl0 as K
+    out = []
+    t = K.deref(m.x[0])
+    while isinstance(t, K.Cons):
+        x = K.deref(t.args[0])
+        if isinstance(x, K.Str):
+            key = tuple(x.codes())
+        elif isinstance(x, K.Atom):
+            key = tuple(ord(c) for c in x.name)
+        else:
+            raise K.Refusal('simpos', 'kk_qsort quick_sort/3 of %r (not a string or atom)' % (x,))
+        out.append((key, x))
+        t = K.deref(t.args[1])
+    if t is not K.NIL:
+        raise K.Refusal('simpos', 'kk_qsort quick_sort/3: not a list')
+    lst = K.NIL
+    for _k, x in reversed(sorted(out, key=lambda kx: kx[0])):
+        lst = K.Cons(x, lst)
+    return m.proceed() if m.unify(m.x[1], lst) else m.fail()
+
+
 def make_theory_directory(m):
     """:make_theory_directory(#euodhilos_theory, Name) -- ras:THEORY>Name
     made (OURS, euod_esp/euodhilos.esp)"""
@@ -310,11 +338,17 @@ SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
     'euod_item': (977, 637),
     'new': (60, 28),                # the LOGIC menu's ** new ** (euod_2_euod.png)
-    'syntax': (45, 309),            # the function menu's SYNTAX (euod_4_name.png)
+    'syntax': (45, 309),
+    'inference_rule': (80, 325),
+    # the rule name menu's first item (position(250,100), ruled2.esp:307)
+    'rule_new': (310, 128),            # the function menu's SYNTAX (euod_4_name.png)
     'syntax_text': (600, 200),      # inside SYNTAX's text pane (euod_5_syntax.png)
     'save': (288, 31),              # SYNTAX's menu: save, make, test (euod_5_syntax.png)
     'make': (354, 31),
     'test': (420, 31),
+    # inside the Syntax_Test window (size(600,350), position(250,0),
+    # def.esp:624; the click brings the keys to it, OURS as for the name)
+    'test_text': (550, 300),
 }
 # The syntax typed: the 1989 slides' example (89jSLD11.pdf p105, 構文記述,
 # PRINTED), line for line, with two changes (OURS): the implication sign
@@ -347,7 +381,23 @@ SESSION = [('new', ['click l %d %d' % POS['new'], 'quiet']),
            ('type_syntax', ['click l %d %d' % POS['syntax_text'], 'quiet'] +
             [x for ln in SYNTAX for x in ('type ' + ln, 'key enter')] + ['quiet']),
            ('save', ['click l %d %d' % POS['save'], 'quiet']),
-           ('make', ['click l %d %d' % POS['make'], 'quiet'])]
+           ('make', ['click l %d %d' % POS['make'], 'quiet']),
+           # test (DEF/def.esp:717-722 test_parser/1 -> ras_syntax_test,
+           # :609-675): "Input an expression", the p105 example string
+           # (⊃ typed as ">", as in the syntax); "Input its syntax", an
+           # empty line: every nonterminal it parses as (test_it/3 :655-657)
+           ('test', ['click l %d %d' % POS['test'], 'quiet']),
+           ('expression', ['click l %d %d' % POS['test_text'], 'quiet', 'type A&(A>B)', 'key enter', 'quiet']),
+           ('all_syntax', ['key enter', 'quiet']),
+           # "exit" ends the test loop (test_loop/2 :646), then the next
+           # function of the p106 menu
+           ('test_exit', ['type exit', 'key enter', 'quiet']),
+           # the first click selects the function menu's window (it was
+           # not the selected one), the second chooses the item (OURS, as
+           # observed: one click reaches has_been_selected/1 only)
+           ('inference_rule', ['click l %d %d' % POS['inference_rule'], 'quiet',
+                               'click l %d %d' % POS['inference_rule'], 'quiet']),
+           ('rule_new', ['click l %d %d' % POS['rule_new'], 'quiet'])]
 ROUTES = {'start': SESSION}
 
 

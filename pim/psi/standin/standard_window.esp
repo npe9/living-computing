@@ -1,0 +1,31 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_window`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6, the plain windows;
+% census row standard_window, tier A, five programs: cil, euod, kappa2,
+% kwic-esp, utter).  EUODHILOS (IFS No.28, 2026-12-10): an inference rule
+% window's icon bar, RULED/ruled2.esp:104 create_icon_window/3
+% `:create(#standard_window,[label_flag(off),size(36*N+2,38),
+% position(0,0),font(Icon),permission(out),border_width(1),
+% margin(0,0,0,0),nature([with_superior_input_buffer])],Icon_window)`,
+% then set_name/2 and erase_cursor/1.
+%
+% THE NATURE LIST IS INFERENCE: no composite's list is printed (window.md
+% §1.6).  From the name: standard_ (a label and a border, window.md's
+% prefix table) on the plain window; essential_window.esp's list, as
+% standard_temporary_window.esp is the temporary one.  It has no method
+% of its own.
+% LABEL: INFERENCE (the composition; every body the natures')
+
+class standard_window has
+
+nature
+        labeled_sash,
+        as_scroll,
+        as_output,
+        as_graphics,
+        as_markers,
+        as_input,
+        as_mouse_input,
+        inferior_window;
+
+end.
