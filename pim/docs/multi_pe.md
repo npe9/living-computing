@@ -1020,3 +1020,24 @@ Not reached at M6, open:
   p. 57 version, not held).
 - The runner is not in the suite (minutes, and the checkpoint).
 
+**M5 and M6 re-run, and KLIC's nq13 placed (S0 of the multicore
+sidequest, 2026-12-10;** `multicore_plan.md` §6.1 has the figures).
+Both runners had been broken on more than one PE since the merger
+replacement of 2026-12-01. A merger input, and a merger input's tail,
+met an external cell, and the firmware's merger refuses both. The PE
+now unifies them by `%unify` (§3, "A merger input and an external
+cell"). M5 passes, and M6 passes with its pins re-pinned. Then
+`ref/pimm/s0_nq.py` ran KLIC 2.002's `disttest/nq13.kl1`, ported into
+PIMOS with two edits, on 1, 2 and 4 PEs under both quotas. It gives
+`73712` every time, with the 132 goals placed `Num mod N` and the
+reductions split evenly over the PEs. That run found two resource-path
+bugs, both fixed and OURS:
+- `pimm.py` `allow_shoen_resource_report`: a shoen that ran out while
+  its reports were disallowed, with goals parked on it, now reports
+  `resource_low` again;
+- `PE.i_allow_shoen_resource_report`: foster parents still asking are
+  supplied, or reported for, after the allow (VPIM's order).
+
+Without them a long query (more than the Listener's grant of 100M, i.e.
+50M reductions) parked for ever.
+

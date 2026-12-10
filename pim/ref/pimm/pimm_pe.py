@@ -630,6 +630,22 @@ class PE(pimm.Machine):
             self.ran('resource_low for a foster parent')
             pimm.Machine.report(self, sh, REPORT_RESOURCE_LOW)
 
+    def i_allow_shoen_resource_report(self, pc, x, y, z, c16):
+        """pimm.py's, then the foster parents still asking are supplied,
+        or resource_low reported for them (VPIM
+        f_AllowShoenResourceReport_Sub "then supplies any foster parent
+        still asking").  S0 (2026-12-10): without it a request that came
+        while reports were disallowed and the shoen had no supply unit
+        waited for ever (nq13 on 2 and 4 PEs, quota 1, after about 150M
+        and 110M reductions: the Listener's grant of 100M, task_mon.kl1,
+        spent before its monitor ran)."""
+        h = self.deref(self.reg[x])
+        nxt = pimm.Machine.i_allow_shoen_resource_report(self, pc, x, y, z, c16)
+        if h[0] == SHREC and h[1] in self.homes and self.homes[h[1]]['req']:
+            self.ran('foster parents asking after allow_resource_report')
+            self.supply(h[1])
+        return nxt
+
     def i_shoen_statistics(self, pc, x, y, z, c16):
         """pimm.py's, and with foster parents (VPIM f_ShoenStatistics_Sub):
         10 at once, %ask_statistics to each, and {9, H, L} when every

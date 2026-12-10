@@ -1,0 +1,2144 @@
+{
+ "about": "S0 pins (docs/multicore_plan.md 6): ref/pimm/s0_nq.py --run on pimm_pe.py from LINK.pkl, OBSERVED (pypy3, heap_limit 8M cells a PE), written by s0_nq.py --pin and judged again by s0_nq.py --check; seconds, setup_seconds and rss_gb are wall-clock measurements, never compared.",
+ "runs": {
+  "[\"nq12\", 1, 1000000]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    12
+   ],
+   "goals_per_node": [
+    110
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    425010809
+   ],
+   "listener_reductions": 25753119,
+   "messages": {},
+   "paths": {
+    "modules kept at a collection": 14
+   },
+   "placed": [],
+   "placed_codes": 13,
+   "reductions": [
+    25757345
+   ],
+   "rss_gb": 2.3,
+   "seconds": 64,
+   "setup_seconds": 16,
+   "stop": "nothing left to run, 932 goals waiting",
+   "tables": [
+    [
+     0,
+     0
+    ]
+   ],
+   "tables_before": [
+    [
+     0,
+     0
+    ]
+   ],
+   "waiting": 0,
+   "window": "14200\n 25753119 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq12\", 1, 1]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    12
+   ],
+   "goals_per_node": [
+    110
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    425010809
+   ],
+   "listener_reductions": 25753119,
+   "messages": {},
+   "paths": {
+    "modules kept at a collection": 14
+   },
+   "placed": [],
+   "placed_codes": 13,
+   "reductions": [
+    25757345
+   ],
+   "rss_gb": 2.63,
+   "seconds": 68,
+   "setup_seconds": 14,
+   "stop": "nothing left to run, 932 goals waiting",
+   "tables": [
+    [
+     0,
+     0
+    ]
+   ],
+   "tables_before": [
+    [
+     0,
+     0
+    ]
+   ],
+   "waiting": 0,
+   "window": "14200\n 25753119 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq12\", 2, 1000000]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    6,
+    5
+   ],
+   "goals_per_node": [
+    55,
+    55
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    210295307,
+    214837772
+   ],
+   "listener_reductions": 25753118,
+   "messages": {
+    "answer_value": 490,
+    "read": 490,
+    "ready": 1,
+    "release": 490,
+    "request_resource": 394,
+    "supply_resource": 394,
+    "supply_wtc": 1,
+    "terminated": 1,
+    "throw": 55,
+    "unify": 55
+   },
+   "paths": {
+    "answer at once": 484,
+    "answer, import kept": 490,
+    "black ID imported again": 85,
+    "black entry again": 87,
+    "black entry reclaimed": 385,
+    "black export": 471,
+    "code sent by its module": 58,
+    "foster parent asks for resource": 394,
+    "goal to a foster parent": 54,
+    "level 1 list": 490,
+    "level 1 vector": 1,
+    "merger input to external cell": 4,
+    "module fetched": 2,
+    "module numbered": 2,
+    "modules kept at a collection": 13,
+    "reply record": 7,
+    "resource supplied": 394,
+    "throw from a shoen": 57,
+    "variable to external cell": 8,
+    "white ID came home": 1,
+    "white ID passed on": 1
+   },
+   "placed": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "placed_codes": 20,
+   "reductions": [
+    12744716,
+    13037056
+   ],
+   "rss_gb": 2.68,
+   "seconds": 59,
+   "setup_seconds": 15,
+   "stop": "nothing left to run, 940 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "14200\n 25753118 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq12\", 2, 1]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    6,
+    5
+   ],
+   "goals_per_node": [
+    55,
+    55
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    210295307,
+    214719432
+   ],
+   "listener_reductions": 25753118,
+   "messages": {
+    "answer_value": 715,
+    "read": 715,
+    "ready": 14,
+    "release": 715,
+    "request_resource": 400,
+    "supply_resource": 400,
+    "supply_wtc": 14,
+    "terminated": 14,
+    "throw": 55,
+    "unify": 55
+   },
+   "paths": {
+    "answer at once": 714,
+    "answer, import kept": 715,
+    "black entry reclaimed": 625,
+    "black export": 611,
+    "code sent by its module": 58,
+    "foster parent asks for resource": 400,
+    "goal to a foster parent": 41,
+    "level 1 list": 715,
+    "level 1 vector": 1,
+    "merger input to external cell": 4,
+    "module fetched": 2,
+    "module numbered": 2,
+    "modules kept at a collection": 13,
+    "reply record": 2,
+    "resource supplied": 400,
+    "throw from a shoen": 57,
+    "variable to external cell": 8,
+    "white ID came home": 1,
+    "white ID passed on": 1
+   },
+   "placed": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "placed_codes": 19,
+   "reductions": [
+    12744716,
+    13013388
+   ],
+   "rss_gb": 2.53,
+   "seconds": 65,
+   "setup_seconds": 15,
+   "stop": "nothing left to run, 940 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "14200\n 25753118 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq12\", 4, 1000000]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    3,
+    2,
+    2,
+    2
+   ],
+   "goals_per_node": [
+    27,
+    28,
+    28,
+    27
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    102595609,
+    110528683,
+    107756129,
+    104309069
+   ],
+   "listener_reductions": 25753118,
+   "messages": {
+    "answer_value": 880,
+    "read": 880,
+    "ready": 3,
+    "release": 880,
+    "request_resource": 593,
+    "supply_resource": 593,
+    "supply_wtc": 3,
+    "terminated": 3,
+    "throw": 83,
+    "unify": 83
+   },
+   "paths": {
+    "answer at once": 878,
+    "answer, import kept": 880,
+    "black ID imported again": 92,
+    "black entry again": 302,
+    "black entry reclaimed": 519,
+    "black export": 820,
+    "code sent by its module": 92,
+    "foster parent asks for resource": 593,
+    "goal to a foster parent": 80,
+    "level 1 list": 880,
+    "level 1 vector": 3,
+    "merger input to external cell": 12,
+    "module fetched": 6,
+    "module numbered": 2,
+    "modules kept at a collection": 11,
+    "reply record": 5,
+    "resource supplied": 593,
+    "throw from a shoen": 89,
+    "variable to external cell": 24,
+    "white ID came home": 3,
+    "white ID passed on": 3
+   },
+   "placed": [
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2
+   ],
+   "placed_codes": 17,
+   "reductions": [
+    6217658,
+    6703256,
+    6538361,
+    6333796
+   ],
+   "rss_gb": 4.87,
+   "seconds": 56,
+   "setup_seconds": 15,
+   "stop": "nothing left to run, 956 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "14200\n 25753118 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq12\", 4, 1]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    3,
+    2,
+    2,
+    2
+   ],
+   "goals_per_node": [
+    27,
+    28,
+    28,
+    27
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    102595609,
+    110467828,
+    107701434,
+    104251604
+   ],
+   "listener_reductions": 25753118,
+   "messages": {
+    "answer_value": 1079,
+    "read": 1079,
+    "ready": 20,
+    "release": 1079,
+    "request_resource": 599,
+    "supply_resource": 599,
+    "supply_wtc": 20,
+    "terminated": 20,
+    "throw": 83,
+    "unify": 83
+   },
+   "paths": {
+    "answer at once": 1078,
+    "answer, import kept": 1079,
+    "black entry again": 50,
+    "black entry reclaimed": 880,
+    "black export": 927,
+    "code sent by its module": 92,
+    "foster parent asks for resource": 599,
+    "goal to a foster parent": 63,
+    "level 1 list": 1079,
+    "level 1 vector": 3,
+    "merger input to external cell": 12,
+    "module fetched": 6,
+    "module numbered": 2,
+    "modules kept at a collection": 11,
+    "reply record": 4,
+    "resource supplied": 599,
+    "throw from a shoen": 89,
+    "variable to external cell": 24,
+    "white ID came home": 3,
+    "white ID passed on": 3
+   },
+   "placed": [
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2
+   ],
+   "placed_codes": 17,
+   "reductions": [
+    6217658,
+    6691085,
+    6527422,
+    6322303
+   ],
+   "rss_gb": 4.42,
+   "seconds": 63,
+   "setup_seconds": 14,
+   "stop": "nothing left to run, 956 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "14200\n 25753118 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq13\", 1, 1000000]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    69
+   ],
+   "goals_per_node": [
+    132
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    2539409245
+   ],
+   "listener_reductions": 153117248,
+   "messages": {},
+   "paths": {
+    "modules kept at a collection": 71
+   },
+   "placed": [],
+   "placed_codes": 13,
+   "reductions": [
+    153121658
+   ],
+   "rss_gb": 2.59,
+   "seconds": 399,
+   "setup_seconds": 14,
+   "stop": "nothing left to run, 932 goals waiting",
+   "tables": [
+    [
+     0,
+     0
+    ]
+   ],
+   "tables_before": [
+    [
+     0,
+     0
+    ]
+   ],
+   "waiting": 0,
+   "window": "73712\n 153117248 reductions\n 3 msec\n\n[4] "
+  },
+  "[\"nq13\", 1, 1]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    69
+   ],
+   "goals_per_node": [
+    132
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    2539409245
+   ],
+   "listener_reductions": 153117248,
+   "messages": {},
+   "paths": {
+    "modules kept at a collection": 71
+   },
+   "placed": [],
+   "placed_codes": 13,
+   "reductions": [
+    153121658
+   ],
+   "rss_gb": 2.6,
+   "seconds": 388,
+   "setup_seconds": 15,
+   "stop": "nothing left to run, 932 goals waiting",
+   "tables": [
+    [
+     0,
+     0
+    ]
+   ],
+   "tables_before": [
+    [
+     0,
+     0
+    ]
+   ],
+   "waiting": 0,
+   "window": "73712\n 153117248 reductions\n 3 msec\n\n[4] "
+  },
+  "[\"nq13\", 2, 1000000]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    35,
+    32
+   ],
+   "goals_per_node": [
+    66,
+    66
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    1289072110,
+    1250670570
+   ],
+   "listener_reductions": 153117248,
+   "messages": {
+    "answer_value": 647,
+    "read": 647,
+    "ready": 1,
+    "release": 647,
+    "request_resource": 2297,
+    "supply_resource": 2297,
+    "supply_wtc": 1,
+    "terminated": 1,
+    "throw": 66,
+    "unify": 66
+   },
+   "paths": {
+    "answer at once": 624,
+    "answer, import kept": 647,
+    "black ID imported again": 98,
+    "black entry again": 110,
+    "black entry reclaimed": 507,
+    "black export": 616,
+    "code sent by its module": 69,
+    "foster parent asks for resource": 2297,
+    "goal to a foster parent": 65,
+    "level 1 list": 647,
+    "level 1 vector": 1,
+    "merger input to external cell": 4,
+    "module fetched": 2,
+    "module numbered": 2,
+    "modules kept at a collection": 69,
+    "reply record": 24,
+    "resource supplied": 2297,
+    "resource_low for a foster parent": 2,
+    "throw from a shoen": 68,
+    "variable to external cell": 8,
+    "white ID came home": 1,
+    "white ID passed on": 1
+   },
+   "placed": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "placed_codes": 42,
+   "reductions": [
+    77736641,
+    75451724
+   ],
+   "rss_gb": 2.63,
+   "seconds": 343,
+   "setup_seconds": 15,
+   "stop": "nothing left to run, 940 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "73712\n 153117248 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq13\", 2, 1]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    35,
+    31
+   ],
+   "goals_per_node": [
+    66,
+    66
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    1289071964,
+    1250341790
+   ],
+   "listener_reductions": 153117248,
+   "messages": {
+    "answer_value": 924,
+    "read": 924,
+    "ready": 16,
+    "release": 924,
+    "request_resource": 2303,
+    "supply_resource": 2303,
+    "supply_wtc": 16,
+    "terminated": 16,
+    "throw": 66,
+    "unify": 66
+   },
+   "paths": {
+    "answer at once": 922,
+    "answer, import kept": 924,
+    "black entry reclaimed": 811,
+    "black export": 795,
+    "code sent by its module": 69,
+    "foster parent asks for resource": 2303,
+    "foster parents asking after allow_resource_report": 3,
+    "goal to a foster parent": 50,
+    "level 1 list": 924,
+    "level 1 vector": 1,
+    "merger input to external cell": 4,
+    "module fetched": 2,
+    "module numbered": 2,
+    "modules kept at a collection": 68,
+    "reply record": 3,
+    "resource supplied": 2303,
+    "resource_low for a foster parent": 1,
+    "throw from a shoen": 68,
+    "variable to external cell": 8,
+    "white ID came home": 1,
+    "white ID passed on": 1
+   },
+   "placed": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "placed_codes": 41,
+   "reductions": [
+    77736627,
+    75385968
+   ],
+   "rss_gb": 2.99,
+   "seconds": 366,
+   "setup_seconds": 14,
+   "stop": "nothing left to run, 940 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "73712\n 153117248 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq13\", 4, 1000000]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    17,
+    16,
+    16,
+    15
+   ],
+   "goals_per_node": [
+    33,
+    33,
+    33,
+    33
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    648685982,
+    627726409,
+    640556761,
+    622946066
+   ],
+   "listener_reductions": 153117247,
+   "messages": {
+    "answer_value": 1124,
+    "read": 1124,
+    "ready": 3,
+    "release": 1124,
+    "request_resource": 3474,
+    "supply_resource": 3474,
+    "supply_wtc": 3,
+    "terminated": 3,
+    "throw": 99,
+    "unify": 99
+   },
+   "paths": {
+    "answer at once": 1096,
+    "answer, import kept": 1124,
+    "black ID imported again": 103,
+    "black entry again": 370,
+    "black entry reclaimed": 673,
+    "black export": 1042,
+    "code sent by its module": 108,
+    "foster parent asks for resource": 3474,
+    "goal to a foster parent": 96,
+    "level 1 list": 1124,
+    "level 1 vector": 3,
+    "merger input to external cell": 12,
+    "module fetched": 6,
+    "module numbered": 2,
+    "modules kept at a collection": 66,
+    "reply record": 31,
+    "resource supplied": 3474,
+    "resource_low for a foster parent": 3,
+    "throw from a shoen": 105,
+    "variable to external cell": 24,
+    "white ID came home": 3,
+    "white ID passed on": 3
+   },
+   "placed": [
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3
+   ],
+   "placed_codes": 28,
+   "reductions": [
+    39119173,
+    37871307,
+    38651600,
+    37580798
+   ],
+   "rss_gb": 5.17,
+   "seconds": 334,
+   "setup_seconds": 14,
+   "stop": "nothing left to run, 956 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "73712\n 153117247 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq13\", 4, 1]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    17,
+    15,
+    16,
+    15
+   ],
+   "goals_per_node": [
+    33,
+    33,
+    33,
+    33
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    648685797,
+    627558149,
+    640388451,
+    622783641
+   ],
+   "listener_reductions": 153117248,
+   "messages": {
+    "answer_value": 1386,
+    "read": 1386,
+    "ready": 18,
+    "release": 1386,
+    "request_resource": 3483,
+    "supply_resource": 3483,
+    "supply_wtc": 18,
+    "terminated": 18,
+    "throw": 99,
+    "unify": 99
+   },
+   "paths": {
+    "answer at once": 1353,
+    "answer, import kept": 1386,
+    "black entry again": 34,
+    "black entry reclaimed": 1170,
+    "black export": 1201,
+    "code sent by its module": 108,
+    "foster parent asks for resource": 3483,
+    "foster parents asking after allow_resource_report": 2,
+    "goal to a foster parent": 81,
+    "level 1 list": 1386,
+    "level 1 vector": 3,
+    "merger input to external cell": 12,
+    "module fetched": 6,
+    "module numbered": 2,
+    "modules kept at a collection": 65,
+    "reply record": 36,
+    "resource supplied": 3483,
+    "resource_low for a foster parent": 2,
+    "throw from a shoen": 105,
+    "variable to external cell": 24,
+    "white ID came home": 3,
+    "white ID passed on": 3
+   },
+   "placed": [
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3
+   ],
+   "placed_codes": 29,
+   "reductions": [
+    39119158,
+    37837655,
+    38617938,
+    37548313
+   ],
+   "rss_gb": 5.13,
+   "seconds": 367,
+   "setup_seconds": 14,
+   "stop": "nothing left to run, 956 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "73712\n 153117248 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq8\", 1, 1000000]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    0
+   ],
+   "goals_per_node": [
+    42
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    706442
+   ],
+   "listener_reductions": 39939,
+   "messages": {},
+   "paths": {
+    "modules kept at a collection": 2
+   },
+   "placed": [],
+   "placed_codes": 10,
+   "reductions": [
+    44146
+   ],
+   "rss_gb": 2.47,
+   "seconds": 0,
+   "setup_seconds": 15,
+   "stop": "nothing left to run, 932 goals waiting",
+   "tables": [
+    [
+     0,
+     0
+    ]
+   ],
+   "tables_before": [
+    [
+     0,
+     0
+    ]
+   ],
+   "waiting": 0,
+   "window": "92\n 39939 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq8\", 1, 1]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    0
+   ],
+   "goals_per_node": [
+    42
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    706442
+   ],
+   "listener_reductions": 39939,
+   "messages": {},
+   "paths": {
+    "modules kept at a collection": 2
+   },
+   "placed": [],
+   "placed_codes": 10,
+   "reductions": [
+    44146
+   ],
+   "rss_gb": 2.43,
+   "seconds": 0,
+   "setup_seconds": 15,
+   "stop": "nothing left to run, 932 goals waiting",
+   "tables": [
+    [
+     0,
+     0
+    ]
+   ],
+   "tables_before": [
+    [
+     0,
+     0
+    ]
+   ],
+   "waiting": 0,
+   "window": "92\n 39939 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq8\", 2, 1000000]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    0,
+    0
+   ],
+   "goals_per_node": [
+    21,
+    21
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    392883,
+    319091
+   ],
+   "listener_reductions": 39938,
+   "messages": {
+    "answer_value": 148,
+    "read": 148,
+    "ready": 1,
+    "release": 148,
+    "supply_wtc": 1,
+    "terminated": 1,
+    "throw": 21,
+    "unify": 21
+   },
+   "paths": {
+    "answer at once": 147,
+    "answer, import kept": 148,
+    "black ID imported again": 26,
+    "black entry again": 26,
+    "black entry reclaimed": 111,
+    "black export": 136,
+    "code sent by its module": 24,
+    "goal to a foster parent": 20,
+    "level 1 list": 148,
+    "level 1 vector": 1,
+    "merger input to external cell": 4,
+    "module fetched": 2,
+    "module numbered": 2,
+    "modules kept at a collection": 2,
+    "reply record": 2,
+    "throw from a shoen": 23,
+    "variable to external cell": 8,
+    "white ID came home": 1,
+    "white ID passed on": 1
+   },
+   "placed": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "placed_codes": 11,
+   "reductions": [
+    24699,
+    20506
+   ],
+   "rss_gb": 2.5,
+   "seconds": 0,
+   "setup_seconds": 15,
+   "stop": "nothing left to run, 940 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "92\n 39938 reductions\n 5 msec\n\n[4] "
+  },
+  "[\"nq8\", 2, 1]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    0,
+    0
+   ],
+   "goals_per_node": [
+    21,
+    21
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    392878,
+    314966
+   ],
+   "listener_reductions": 39938,
+   "messages": {
+    "answer_value": 189,
+    "read": 189,
+    "ready": 8,
+    "release": 189,
+    "supply_wtc": 8,
+    "terminated": 8,
+    "throw": 21,
+    "unify": 21
+   },
+   "paths": {
+    "answer at once": 188,
+    "answer, import kept": 189,
+    "black entry reclaimed": 159,
+    "black export": 151,
+    "code sent by its module": 24,
+    "goal to a foster parent": 13,
+    "level 1 list": 189,
+    "level 1 vector": 1,
+    "merger input to external cell": 4,
+    "module fetched": 2,
+    "module numbered": 2,
+    "modules kept at a collection": 2,
+    "reply record": 2,
+    "throw from a shoen": 23,
+    "variable to external cell": 8,
+    "white ID came home": 1,
+    "white ID passed on": 1
+   },
+   "placed": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "placed_codes": 11,
+   "reductions": [
+    24698,
+    19681
+   ],
+   "rss_gb": 2.49,
+   "seconds": 0,
+   "setup_seconds": 15,
+   "stop": "nothing left to run, 940 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "92\n 39938 reductions\n 5 msec\n\n[4] "
+  },
+  "[\"nq8\", 4, 1000000]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "goals_per_node": [
+    10,
+    11,
+    11,
+    10
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    242693,
+    174004,
+    152522,
+    145117
+   ],
+   "listener_reductions": 39938,
+   "messages": {
+    "answer_value": 270,
+    "read": 270,
+    "ready": 3,
+    "release": 270,
+    "supply_wtc": 3,
+    "terminated": 3,
+    "throw": 32,
+    "unify": 32
+   },
+   "paths": {
+    "answer at once": 269,
+    "answer, import kept": 270,
+    "black ID imported again": 16,
+    "black entry again": 88,
+    "black entry reclaimed": 146,
+    "black export": 233,
+    "code sent by its module": 41,
+    "goal to a foster parent": 29,
+    "level 1 list": 270,
+    "level 1 vector": 3,
+    "merger input to external cell": 12,
+    "module fetched": 6,
+    "module numbered": 2,
+    "modules kept at a collection": 2,
+    "reply record": 4,
+    "throw from a shoen": 38,
+    "variable to external cell": 24,
+    "white ID came home": 3,
+    "white ID passed on": 3
+   },
+   "placed": [
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2
+   ],
+   "placed_codes": 11,
+   "reductions": [
+    15368,
+    11160,
+    9804,
+    9352
+   ],
+   "rss_gb": 2.72,
+   "seconds": 0,
+   "setup_seconds": 14,
+   "stop": "nothing left to run, 956 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "92\n 39938 reductions\n 4 msec\n\n[4] "
+  },
+  "[\"nq8\", 4, 1]": {
+   "accounting": [],
+   "anomalies": [],
+   "collections": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "goals_per_node": [
+    10,
+    11,
+    11,
+    10
+   ],
+   "heap_limit": 8388608,
+   "injected": 0,
+   "instructions": [
+    242688,
+    171799,
+    150652,
+    143167
+   ],
+   "listener_reductions": 39938,
+   "messages": {
+    "answer_value": 288,
+    "read": 288,
+    "ready": 18,
+    "release": 288,
+    "supply_wtc": 18,
+    "terminated": 18,
+    "throw": 32,
+    "unify": 32
+   },
+   "paths": {
+    "answer at once": 287,
+    "answer, import kept": 288,
+    "black entry again": 18,
+    "black entry reclaimed": 221,
+    "black export": 235,
+    "code sent by its module": 41,
+    "goal to a foster parent": 14,
+    "level 1 list": 288,
+    "level 1 vector": 3,
+    "merger input to external cell": 12,
+    "module fetched": 6,
+    "module numbered": 2,
+    "modules kept at a collection": 2,
+    "reply record": 4,
+    "throw from a shoen": 38,
+    "variable to external cell": 24,
+    "white ID came home": 3,
+    "white ID passed on": 3
+   },
+   "placed": [
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2,
+    3,
+    1,
+    2
+   ],
+   "placed_codes": 11,
+   "reductions": [
+    15367,
+    10719,
+    9430,
+    8962
+   ],
+   "rss_gb": 2.71,
+   "seconds": 0,
+   "setup_seconds": 14,
+   "stop": "nothing left to run, 956 goals waiting",
+   "tables": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "tables_before": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "waiting": 0,
+   "window": "92\n 39938 reductions\n 4 msec\n\n[4] "
+  }
+ }
+}
