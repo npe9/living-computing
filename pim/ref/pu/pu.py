@@ -862,6 +862,16 @@ SPECIAL_DST_WORDS = {0x0f21, 0x0f2a, 0x0f2e, 0x0f31, 0x0f32, 0x0f33}
 SPECIAL_DST_WRBF_WORDS = {0x1da2}
 SPECIAL_DST_SAME_WORDS = set()   # injection 'mul_jr_same_alu': the word's own result there
 MULTIWAY_JR_WORDS = {0x1da3}
+# F4 twelfth milestone (2026-12-10): the packet type dispatch 4848 (goto
+# 4800 | jr) takes FIVE bits of JR at MULTIWAY_JR5_WORDS (INFERENCE,
+# word-scoped): its table 4800-481f has 32 entries, 4820 is the loop's
+# code, and the entries past 480f are handlers (4811 -> 13bf, 481d ->
+# 6400, 481e -> 42f4, 481f -> 4215), unreachable with '& f'.  VPIM's
+# _NW_ numbering (str_int_cl_packet.psl.c: 0 throw_goal, 3 start, 17
+# request_resource, HELD-SOURCE for the protocol, not the layout) gives
+# the start handler's reply type 11.  Inert outside F4 (f4_count fills
+# it); injection 'off_pk_dispatch5' (f4_count: & f, 4801 -> 148b).
+MULTIWAY_JR5_WORDS = set()
 SPECIAL_REGS ={0x10: 'jr', 0x18: 'wcs0', 0x19: 'wcs1', 0x1a: 'wcs2', 0x1b: 'wcs3',
                 0x1c: 'gevc_low', 0x1d: 'gevc_high', 0x1e: 'mcr', 0x1f: 'msr'}
 # U3 third step (2026-11-27): alf_high (rassy position 7) is formed from the
@@ -3791,7 +3801,7 @@ class PU:
                 jr = self.sreg.get('jr')
                 if jr is None or is_stale(jr) or is_poison(jr):
                     raise Unmodelled(upc, 'JMPF 1 goto jr with no JR value')
-                target |= (jr[1] + RULES['multiway_jr_add']) & 15
+                target |= (jr[1] + RULES['multiway_jr_add']) & (31 if upc in MULTIWAY_JR5_WORDS else 15)
             elif kind == 'jump' and em & 4:
                 # S2b: a multiway, low target bits ORed in at run time
                 # from a source not identified (INFERRED, inference doc 2.2)

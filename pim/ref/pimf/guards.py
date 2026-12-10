@@ -492,7 +492,6 @@ def switch_on_constant_2425(m):
     m.jump(else_label(m))
 
 
-@routine('switch_on_non_vector')
 def switch_on_non_vector_2401(m):
     """two cells: a vector VECTn: A[y] := n, R02 := it, on to pc + 2;
     anything else held directly: to pc + 2 + the second cell; a REF to an
@@ -569,3 +568,14 @@ def switch_on_non_vector_2401(m):
     if w[0] in (VECT0, VECT0 | 1, VECT, VECT | 1):
         raise Unreached('switch_on_non_vector on %s' % fmt(w))
     m.jump(m.pc + 2 + sx16(m.M(m.pc + 1)[1]))
+
+
+@routine('switch_on_non_vector')
+def switch_on_non_vector_w10(m):
+    """switch_on_non_vector, and W10 := A[x] after it (F4 twelfth milestone:
+    OBSERVED at ipl:boot/0 121, read by add_shoen_resource's send 46bc,
+    the next instruction; as hash_on_constant's, Machine.w10)"""
+    try:
+        switch_on_non_vector_2401(m)
+    finally:
+        m.w10 = m.A(m.x)

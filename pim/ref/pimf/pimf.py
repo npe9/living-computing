@@ -548,7 +548,7 @@ def execute_4cc0(m):
     if m.s.flags.get('slit_check'):
         return execute_slit(m)
     crr = m.R(0x15)
-    m.setR(0x15, (GOAL, (crr[1] - 2) & M32))
+    m.setR(0x15, (crr[0], (crr[1] - 2) & M32))
     m.jump(m.label())
 
 
@@ -830,7 +830,7 @@ def execute_slit(m, code=None):
     else:
         m.setR(0x1b, link)
     crr = m.R(0x15)
-    m.setR(0x15, (GOAL, (crr[1] - 2 + 1) & M32))
+    m.setR(0x15, (crr[0], (crr[1] - 2 + 1) & M32))   # the tag kept (F4 twelfth: an INT crr, boot/0 124)
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
     m.jump(CELL_201, INT)
 
@@ -850,6 +850,9 @@ def proceed_slit(m):
     current entry's cell is written only when it is left).  VPIM
     f_HigherPriorityGoal + i_DequeueNewGoal (HELD-SOURCE for the algorithm)."""
     pstr = m.s.w1f[1]
+    if pstr == 1 << 20:
+        # F4 twelfth milestone: the packet event arm (shoen.packet_event_arm)
+        return shoen.packet_event_arm(m)
     if pstr & PSTR_PROCEED_TESTED:
         raise Unreached('proceed: pstr %08x, an event arm of 21d8-21ed not run' % pstr)
     if not pstr & PSTR_HIGH_PRIO:
