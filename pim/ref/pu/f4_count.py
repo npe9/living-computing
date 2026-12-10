@@ -58,7 +58,10 @@ WHAT IT DOES NOT DO.  The device: a SCSI command that waits on the FEP
 is past the stop (scsi_command's answer arrives through the 1a0 mailbox,
 not modelled).  The atom supply past u3e 475 (decision 5): the held
 boot0 order runs the first new_atom at pimm.py's 61255
-(u3e_atom.ORDER_PINNED); this run stops long before it (F4_PINNED).
+(u3e_atom.ORDER_PINNED); in pimf's order (which differs from pimm.py's
+from instruction 102) this run reaches it at 896 (ipl_loader:
+set_ipl_atoms/3, before any supply_atom_number) and stops there: the
+supply cell holds START's {INT, 0}, the slow arm (F4_PINNED).
 SEGMENTS (F4 third milestone; ref/pu/f4_segments.py, ref/pu/readme/f4.md):
     --segments [--jobs J --out DIR] START...   one line per segment: a start on
                       pimm.py's census route, MODEL-STARTED (decision 1)
@@ -124,9 +127,17 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # pimf does not run; the held words alone stop at 2e0f (the case_branch on
 # the second variable's row: the TDAR it reads is not decided).
 # Before: 377, 3162 words, 64 kinds, stop scsi_command, held 'STOP 46be'.
-F4_PINNED = {'matched': 378, 'words': 3738, 'kinds': 65, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 378, 'e0003a84', 'get_value'),
-             'held': 'STOP 2e0f: JMPF 3 case_branch without a set-up in the word before'}
+# F4 tenth milestone (2026-12-09): get_value on two unbound variables (0950's
+# set-up, 'gv_vv_cts'; pimf unify var-var) and on a hooked and an unbound one
+# (pimf unify hook-var): 378 -> 896; the stop is the first new_atom
+# (ipl_loader:set_ipl_atoms/3), whose supply cell (10 : 68) holds START
+# 20b4's {INT, 0}: the slow arm 1e54 -> 4e4f (the builtin table 32d2, the
+# goal deferred), which pimf does not run; the held words alone stop at 4e8a
+# (decision 8's readings not applied here).  supply_atom_number has not run.
+# Before: 378, 3738 words, 65 kinds, stop get_value, held 'STOP 2e0f'.
+F4_PINNED = {'matched': 896, 'words': 23967, 'kinds': 79, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('pimf', 896, 'e0002bb4', 'new_atom'),
+             'held': 'STOP 4e8a: CNDF 1 (condition not known)'}
 # F4 ninth milestone (2026-12-09): pimf's create_shoen (ref/pimf/shoen.py,
 # OBSERVED at this one instance) matches the held words' 423; boot/0 27 ->
 # 33, the stop is proceed at 201 (the new shoen's goal, dispatched under
@@ -134,9 +145,19 @@ F4_PINNED = {'matched': 378, 'words': 3738, 'kinds': 65, 'order_diff': 102, 'end
 # arm).  end_diff 2: pimf's proceed writes a000b800 / e0004b68 before it
 # raises (the stop's own instruction, not compared).
 # Before: 27, 264 words, 18 kinds, stop create_shoen, held '423 words'.
-F4_BOOT_PINNED = {'matched': 33, 'words': 736, 'kinds': 20, 'order_diff': None, 'end_diff': 2,
-                  'stop': ('pimf', 33, '00000201', 'proceed'),
-                  'held': 'STOP 2224: end with 1 return(s) pending'}
+# F4 tenth milestone (2026-12-09): the dispatch under another foster parent
+# (pimf.other_foster_parent; 2215's frame dropped at the end, 'fp_frame'):
+# the apply goal parked on C's queue, 33 -> 44; the stop is start_shoen
+# (shoen:control's start), accepted (pimf has no arm past the check).
+# ^Shoen is {SHREC, S} since 'pop32_plain' (3363 leaves the 32-cell pop's
+# S1 value unstamped, as 3346): with the stamp it was {REFo, S}, an INT when
+# dereferenced, and both sides took illegal_input (held 'STOP 1927').  The
+# held words alone go on through 2c05 ('ss_old_tdar', as 3d8a) and a wake,
+# and stop at 1464 (an ALU constant with EM1 and EM2 both in use).
+# Before: 33, 736 words, 20 kinds, stop proceed at 201, held 'STOP 2224'.
+F4_BOOT_PINNED = {'matched': 44, 'words': 950, 'kinds': 25, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 44, 'e0003d8b', 'start_shoen'),
+                  'held': 'STOP 1464: ALU constant: EM1 and EM2 both in use (field UNKNOWN)'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -184,7 +205,7 @@ INJECT = {
     'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
-    'order_skip': {'matched': 378, 'order_diff': 0},
+    'order_skip': {'matched': 896, 'order_diff': 0},
     # F4 eighth milestone: create_shoen's readings, form and decision 12's
     # D-code cell, on ipl:boot/0 (the held words alone at 27; OBSERVED)
     'off_cs_cnd1': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
@@ -211,9 +232,27 @@ INJECT = {
                               'held': '423 words, A 0,1 written'},
     # R03 off: NOT caught on boot/0 (the refill sets -1 after it); the three
     # sweep segments 193102595 / 602 / 789 catch it (DIFF r 3)
-    'pimf_create_shoen_r03_off': {'_boot': True, 'matched': 33, 'stop': ('pimf', 33, '00000201', 'proceed')},
+    'pimf_create_shoen_r03_off': {'_boot': True, 'matched': 44, 'stop': ('pimf', 44, 'e0003d8b', 'start_shoen')},
     'pimf_create_shoen_no_weight': {'_boot': True, 'matched': 27, 'stop': ('DIFF', 27, 'e0003cc1', 'create_shoen'),
                                     'end_diff': 1},
+    # F4 tenth milestone (OBSERVED): 0950's set-up left out (the ninth
+    # milestone's held stop), pimf's var-var and hook-var arms off / the
+    # other direction, and pimf's new_atom taking the fast arm on an INT
+    'off_gv_vv_cts': {'matched': 378, 'stop': ('ref/pu', 378, 'e0003a84', 'get_value'), 'end_diff': 1},
+    'pimf_gv_var_var_off': {'matched': 378, 'stop': ('pimf', 378, 'e0003a84', 'get_value'),
+                            'held': '16 words, A none written'},
+    'pimf_gv_var_var_swap': {'matched': 378, 'stop': ('DIFF', 378, 'e0003a84', 'get_value'), 'end_diff': 2},
+    'pimf_gv_hook_var_off': {'matched': 381, 'stop': ('pimf', 381, 'e0003a87', 'get_value'),
+                             'held': '25 words, A none written'},
+    'pimf_gv_hook_var_swap': {'matched': 381, 'stop': ('DIFF', 381, 'e0003a87', 'get_value'), 'end_diff': 2},
+    'off_fp_frame': {'_boot': True, 'matched': 33, 'stop': ('ref/pu', 33, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_fp_park_off': {'_boot': True, 'matched': 33, 'stop': ('pimf', 33, '00000201', 'proceed'),
+                         'held': '116 words, A none written'},
+    'off_pop32_plain': {'_boot': True, 'matched': 27, 'stop': ('DIFF', 27, 'e0003cc1', 'create_shoen'), 'end_diff': 3},
+    'pimf_shoen_ref': {'_boot': True, 'matched': 27, 'stop': ('DIFF', 27, 'e0003cc1', 'create_shoen'), 'end_diff': 3},
+    'off_ss_old_tdar': {'_boot': True, 'matched': 44,
+                        'held': 'STOP 2c05: JMPF 3 case_branch without a set-up in the word before'},
+    'pimf_new_atom_slow_off': {'matched': 896, 'stop': ('ref/pu', 896, 'e0002bb4', 'new_atom'), 'end_diff': 2},
     'pimf_scsi_fep_goal_ref': {'matched': 377, 'stop': ('DIFF', 377, 'e0003a82', 'scsi_command'), 'end_diff': 3},
     'peno_unlaid': {'matched': 83, 'stop': ('pimf', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 0},
     'pimf_big_off': {'matched': 51, 'stop': ('pimf', 51, 'e0002358', 'new_string'), 'end_diff': 0},
@@ -473,7 +512,62 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # to 6000 -> 60b8 (family D's dispatch).  All word-scoped.
             ('fep_pkt_shift', {0x46be, 0x46ca}, 'GSET_SHIFT_WORDS'),
             ('fep_pkt_cnd1', {0x46c6, 0x66ab}, 'CND1_WORDS'),
-            ('zero_nop', {0x65fe}, 'ZERO_NOP_WORDS'))
+            ('zero_nop', {0x65fe}, 'ZERO_NOP_WORDS'),
+            # F4 tenth milestone (2026-12-09): get_value on two unbound
+            # variables (boot0 instruction 378, scsi:command_executer/2;
+            # 16 held words).  0c10's set-up (CNDF 7 EM1 33: case_tag_setup
+            # mdr2 1, column 6, A[y]'s cell) and 0800's case_branch on it:
+            # UNDF row 0950, a JMPF 1 'end if' (0800's CNDF 2: MAR1 - YR
+            # zero, the same variable) whose CNDF 7 EM1 3a is read as
+            # case_tag_setup mdr1 5 (column 2, MDR1 = A[x]'s cell) for
+            # 2e0f, the JMPF 3 case_branch 0951 jumps to (J1_CNDF_WORDS:
+            # a JMPF 1 word's CNDF forms its own set-up, as 1ef6 / 297a;
+            # rassy's special_jump/8 is keyed on EM3, not CNDF, and prints
+            # the word's own CNDF beside the jump, HELD-SOURCE; that the
+            # hardware forms it INFERENCE, word-scoped).  Support: the
+            # twin rows 0952 / 0954 / 0956 are JMPF 0 words with the same
+            # CNDF 7 EM1 3a followed by 'jump 2e0f', and 0990 (the same
+            # set-up, JMPF 0, get_value's hook-var arm at 381) runs with no
+            # new reading; the 2e00 table's rows match column 2's bytes (00
+            # UNDF, 01 / 02 EUNDF, 03 HOOK, .. 0b-0d the 2e0b-2e0e traps,
+            # 0e the rest).  UNDF row 2e00 -> 2e6f: [A[x]'s cell] := {REFo,
+            # A[y]'s cell}.  Discriminated by the run (pimf's var-var arm
+            # compared at 378); the ninth milestone's TDAR from 0c10 (16:
+            # 2e10 -> 2e7a, a variable bound to its own address) is wrong.
+            ('gv_vv_cts', {0x0950}, 'J1_CNDF_WORDS'),
+            # F4 tenth milestone: the dispatch of a goal whose foster parent
+            # is not R13 (ipl:boot/0 instruction 33, proceed at 201: the new
+            # shoen's apply goal under its foster parent C).  2214 compares
+            # the goal's cell 14 with R13; 2215 'call 2250 if not' (R06 := 0)
+            # parks the goal on C's queue (229c-229f: [C + 2] := {HOOKo, g},
+            # [g + 15] := C's old queue) and goes back into the dispatch
+            # loop by a jump (22a4 -> 220e -> 2210 -> 21b5, the empty arm,
+            # -> 2211), not a return; the next goal's foster parent is R13,
+            # so 2215 does not call and the instruction ends at 2224 with
+            # 2215's frame (return 2216) unused.  Dropped at the end
+            # (END_PENDING_FRAMES, as 4cc2 / 4ce0; INFERENCE, word-scoped:
+            # the 32-word MSTK with its own address register)
+            ('fp_frame', {0x2216}, 'END_PENDING_FRAMES'),
+            # create_shoen's 32-cell record S (1e3b-style pop 3354-3363,
+            # boot/0 instruction 27): 3355 / 3360 form W1c = {SHREC, S}
+            # (TGIF 2, EM1 38), and 3363 (TGIF 3, SD1F 2, SC1F d = W1c) is
+            # 3346's 32-cell twin: its S1 value goes to MDR1 / MAR1 WITHOUT
+            # the EM2 stamp (TGIF3_S1_PLAIN_WORDS, INFERENCE as 3346),
+            # R1f's stamp stays.  create_shoen's ^Shoen (176c := W15 :=
+            # MDR1) is then {SHREC, S}, which start_shoen accepts (VPIM
+            # kblt_b_start_shoen: a SHREC); with the stamp it was {REFo, S},
+            # whose dereference is S's cell 0, an INT (illegal_input on
+            # both sides).  Discriminated: start_shoen at 44 accepts.
+            # The other 32-cell pop on the route (boot0's new_string at 51)
+            # stamps MDR1 itself: no boot0 pin moves
+            ('pop32_plain', {0x3363}, 'TGIF3_S1_PLAIN_WORDS'),
+            # start_shoen's unify (2c00-2c09, then 2c04 / 2c05, boot/0 44):
+            # 2c05 is a JMPF 3 case_branch whose own CNDF 7 EM1 31 is a
+            # case_tag_setup (mdr2 0) for the next case_branch (2c12); it
+            # branches on 2c04's set-up (mdr1 0, column 7), as 3d8a
+            # (CASE_OLD_TDAR_WORDS, INFERENCE, word-scoped).  Discriminated
+            # only by the held words going on (to 1464), not compared
+            ('ss_old_tdar', {0x2c05}, 'CASE_OLD_TDAR_WORDS'))
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -983,7 +1077,8 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'put_int_no_sign', 'merger_vect_off', 'enq_slit_bit18', 'eex_slit_label',
            'proceed_empty_off', 'collect_v6_off', 'put_vector_off', 'scsi_fep_off',
            'scsi_fep_goal_ref', 'create_shoen_off', 'create_shoen_no_weight',
-           'create_shoen_r03_off'):
+           'create_shoen_r03_off', 'gv_var_var_off', 'gv_var_var_swap', 'gv_hook_var_off',
+           'gv_hook_var_swap', 'new_atom_slow_off', 'fp_park_off', 'shoen_ref'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

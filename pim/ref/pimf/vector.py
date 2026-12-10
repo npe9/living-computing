@@ -390,9 +390,10 @@ def put_vector_N_famb(m):
 #   8         31c5 falls to 31c6 -> 3340, (10 : 8), {VDESC, body}
 #   9 .. 16   31c4 -> 334d, a 16-cell goal record off R1b, {VDESC, body}
 #   17 .. 32  31c3 -> 3356, (10 : a), as new_string's 17-32 class; cell 0
-#             and R02 {REFo, body}, whatever the head word's tag: OBSERVED
-#             on ref/pu's readings (the 3356-3363 pop leaves REFo where
-#             333d / 3340 stamp VDESC), not understood (FINDING, f4.md)
+#             and R02 {VDESC, body} (F4 tenth milestone: 3363 leaves the
+#             pop's S1 value unstamped, 'pop32_plain', as 3346; the ninth's
+#             {REFo, body} was 3363's EM2 stamp, the FINDING it raised is
+#             resolved by that reading)
 #   33 ..     31c1 / 31c2: NOT run (pv_100: (10 : c) empty, the refill
 #             stops ref/pu at 3364)
 # Injection 'put_vector_off' (all raise), 'pv_class_7' (every size by the
@@ -414,7 +415,10 @@ def _pv_body(m, n):
         m.setR(0x1b, nxt)
         return h[1], VDESC
     if 17 <= n <= 32:
-        return _pop_big(m, 0xa), REF
+        # F4 tenth milestone: VDESC, as the other classes, since 3363 leaves
+        # the pop's S1 value (the caller's MAR1 tag) unstamped (f4_count
+        # 'pop32_plain'); injection 'pv_big_ref' (the old REFo)
+        return _pop_big(m, 0xa), (REF if 'pv_big_ref' in pimf.INJECTED else VDESC)
     raise Unreached('put_vector of %d: the size class not run' % n)
 
 

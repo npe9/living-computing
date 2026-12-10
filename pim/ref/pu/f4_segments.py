@@ -109,8 +109,8 @@ SEG_LIMIT = 20000               # instructions per segment (a START-LIMIT past i
 # inside the carried run's reach (0..101, where pimf's order is
 # pimm.py's), so the gate compares their pc sequences with it.
 SEG_PINNED = {
-    0: (0, 378, 'GAP', 'pimf', 'get_value'),                # = the carried run (gate); 9th: the FEP command (was 377 scsi_command); 7th: the slit event's arms, code 210 run, put_vector (was 266 enqueue_goal)
-    60: (74, 304, 'GAP', 'pimf', 'get_value'),           # = the carried run from 74 (gate; 9th was 303 scsi_command; 7th, was 192 enqueue_goal)
+    0: (0, 896, 'GAP', 'pimf', 'new_atom'),                 # = the carried run (gate); 10th: get_value var-var / hook-var, to the first new_atom's slow arm (was 378 get_value); 9th: the FEP command (was 377 scsi_command); 7th: the slit event's arms, code 210 run, put_vector (was 266 enqueue_goal)
+    60: (74, 822, 'GAP', 'pimf', 'new_atom'),            # = the carried run from 74 (gate; 10th was 304 get_value; 9th was 303 scsi_command; 7th, was 192 enqueue_goal)
     300: (366, 5, 'START-LIMIT', 'pimf', 'otherwise'),      # past suspend on a REFx variable (4th)
     942: (942, 62, 'GAP', 'pimf', 'get_bound_value'),       # the two-noting suspend, read_eagerly's walk (6th): boot0's stop
     1282: (1282, 101, 'GAP', 'pimf', 'collect_vector'),     # through collect_value / wait arms (4th)
@@ -124,9 +124,9 @@ SEG_PINNED = {
     30000: (30514, 7145, 'GAP', 'pimf', 'new_string'),      # past switch_on_constant's else (4th), the marked moves (5th)
     69924: (69924, 110, 'GAP', 'pimf', 'switch_on_non_vector'),  # past get_atom (5th)
     100: (104, 17, 'GAP', 'pimf', 'put_reused_structure'),  # past switch_on_non_vector (4th), the MHOOK projection (6th)
-    61000: (61113, 141, 'GAP', 'ref/pu', 'new_atom'),       # 4e8a, the atom supply (decision 8)
+    61000: (61113, 141, 'GAP', 'pimf', 'new_atom'),         # the atom supply (decision 8): 10th, pimf stops on (10 : 68) {INT, 0} (was ref/pu 4e8a)
     233500: (233586, 31, 'GAP', 'pimf', 'put_reused_structure'),  # past wait_vector_N on a REF (4th), write_marked_value (5th), MHOOK (6th)
-    185: (185, 196, 'GAP', 'pimf', 'get_value'),          # 9th: was 195 scsi_command; through the MHOOK projection (6th; was 18), the slit arms (7th; was 84)
+    185: (185, 714, 'GAP', 'pimf', 'new_atom'),           # 10th: was 196 get_value; 9th: was 195 scsi_command; through the MHOOK projection (6th; was 18), the slit arms (7th; was 84)
     455: (455, 119, 'GAP', 'pimf', 'new_string'),           # through the MHOOK projection (6th; was 12)
     60000: (60013, 216, 'GAP', 'pimf', 'wait_nil'),         # through the MHOOK projection (6th; was 50)
     3353: (3353, 12, 'GAP', 'pimf', 'get_bound_value'),     # a merger output hooked (multi_hook_dup_ok's)
@@ -142,11 +142,14 @@ SEG_PINNED = {
 # OBSERVED 2026-12-09, 367 s wall at --jobs 8): 'spread' = the
 # 201 starts of sweep_starts() (195 goal starts); 'distinct' = the first
 # goal start of every goal code the route starts (1501: all of them)
-SWEEP_PINNED = {'segments': 195, 'GAP': 129, 'DIFF': 62, 'START-LIMIT': 4, 'matched': 156718,
+# The tenth milestone's (OBSERVED 2026-12-09, 388 s wall at --jobs 8; the
+# seventh's values were spread 195 / 129 / 62 / 4 / 156,718, distinct
+# 1,151 / 239 / 111 / 89,213, 209 rows):
+SWEEP_PINNED = {'segments': 195, 'GAP': 128, 'DIFF': 63, 'START-LIMIT': 4, 'matched': 157489,
                 'top': ('switch_on_non_atom: a REFx to a value, not run', 26),
-                'distinct': 1501, 'd_GAP': 1151, 'd_DIFF': 239, 'd_START-LIMIT': 111,
-                'd_matched': 89213, 'd_rows': 209,
-                'd_top': ('get_bound_value: the merger\'s other foster parent (3de7)', 70)}
+                'distinct': 1501, 'd_GAP': 1100, 'd_DIFF': 283, 'd_START-LIMIT': 118,
+                'd_matched': 101360, 'd_rows': 213,
+                'd_top': ('switch_on_non_atom: 2442 CNDF 7 EM1 1e, flag MRP', 44)}
 GATE_END = 102                  # the carried run's pcs equal pimm.py's below this (f4.md)
 INJECTED = set()
 # --segments-injections: each breaks one projected field; the pinned
@@ -154,15 +157,18 @@ INJECTED = set()
 PROJ_INJECT = {
     'args_shift': (60, 100, 185, 455, 942, 985, 1282, 2000, 2980, 3353, 17429, 21088, 30000, 60000, 61000, 69924, 233500, 516267),  # A[i] := pimm.py's A[i + 1] (60 added, F4 seventh: it now runs 74 -> 303)
     'r15_int': (100, 185, 455, 942, 2980, 17429, 21088, 30000, 60000, 61000, 67565, 69924),   # crr keeps the boot's INT tag
-    'no_ready': (100, 300, 942, 1282, 2980, 60000, 61000, 67565, 69924, 233500),  # no ready chain: the idle goal reached
+    'no_ready': (60, 100, 185, 300, 942, 1282, 2980, 60000, 61000, 67565, 69924, 233500),  # 10th: + 60, 185 (they reach further)
+     # no ready chain: the idle goal reached
     'free_tags_boot': (1282, 61000, 69924),          # R19 / R1a keep the boot's REFo tag
     # pimf's REFx arms (guards.refx_value, F4 third milestone)
     'refx_mrb_off': (185, 455, 21088, 30000, 67565, 233500, 516267),          # the arms raise again (wait, switch_on_non_list)
     'refx_mrb_keep': (185, 455, 67565, 233500),                      # A[x] := the value, its MRB not set
     # F4 fourth milestone (each arm's own cases: ref/pu/f4_arms.py)
-    'wait_ref_off': (942, 2980, 17429, 233500, 516267),                       # the guards raise on a REF again
+    'wait_ref_off': (0, 60, 185, 942, 2980, 17429, 233500, 516267),  # 10th: + 0, 60, 185
+                          # the guards raise on a REF again
     'soc_else_off': (21088, 30000),                  # switch_on_constant's else arm raises again
-    'kept_free': (2980, 60000),                            # an MRB-on value freed through a REFo
+    'kept_free': (0, 60, 185, 2980, 60000),  # 10th: + 0, 60, 185
+                               # an MRB-on value freed through a REFo
     'suspend_refx_off': (300,),                      # suspend raises on a REFx variable again
     'suspend_refx_hooko': (300,),                    # the hook word without the REFx's MRB
     # F4 fifth milestone, the hook projection (OBSERVED 2026-12-08)
@@ -179,6 +185,7 @@ PROJ_INJECT = {
     'proj_single_back_off': (),                      # 1c8d's back pointer: f4_arms only
     'notes_stale_keep': (),                          # a reused record address: not seen in the sweep
     'fp_root_keep': (185, 942, 985, 2980, 60000),                   # {FPREC, 0} not taken as R13: 3de7 again
+    'fp_child_keep': (),                             # a child shoen's {FPREC, s} kept: the sweep's 3de7 rows (not in the pinned segments)
     # pimf's MHOOK arms (each also in f4_arms.py)
     'suspend_stack_off': (942,),
     'mhook_wake_off': (942,),
@@ -187,7 +194,7 @@ PROJ_INJECT = {
     # pimf arms of the fifth milestone (each also in f4_arms.py)
     'gv_free_off': (516267,),
     'reduction_end_suspf_off': (17429,),
-    'free_stamp_r19': (2980, 60000, 516267),
+    'free_stamp_r19': (60, 185, 2980, 60000, 516267),  # 10th: + 60, 185
 }
 PIMF_INJECT = ('refx_mrb_off', 'refx_mrb_keep', 'wait_ref_off', 'soc_else_off', 'kept_free',
                'suspend_refx_off', 'suspend_refx_hooko', 'gv_free_off', 'reduction_end_suspf_off',
@@ -226,7 +233,17 @@ class View:
             return None if v is ABSENT else v
         if LOAD <= a < self.img_hi or self.heap_lo <= a < self.heap_hi:
             v = dict.get(self.pm, a)
-            if v == FP_ROOT and self.fp_root is not None:
+            if self.fp_root is not None and (v == FP_ROOT or v is not None and v[0] == FP_ROOT[0]
+                                             and 'fp_child_keep' not in INJECTED):
+                # F4 tenth milestone (OURS): any pimm.py shoen's {FPREC, s}
+                # too, a child shoen's (the distinct sweep's 70 "another
+                # foster parent (3de7)" rows, from 193,106,748 on: mergers
+                # made inside pimm.py's child shoens).  The projection puts
+                # every goal under the one foster parent R13 (cell 14), so
+                # its mergers' word 2 must name it too; the firmware's own
+                # child foster parents (create_shoen's C, the 2250 dispatch)
+                # are run on ipl:boot/0, not projected.  Injection
+                # 'fp_child_keep' (the old: only {FPREC, 0})
                 # F4 sixth milestone (OURS): pimm.py's root shoen {FPREC, 0}
                 # (a merger record's word 2, pimm.merge) is the boot's one
                 # foster parent, R13's record (segments 942, 985, 2980 and

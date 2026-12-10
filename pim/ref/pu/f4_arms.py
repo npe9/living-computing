@@ -35,6 +35,12 @@ vector (sve_*x: pimf-stop, the real states copy; f4.md), get_value's REFo
 free against a hooked variable (gv_refo_listo_mh, gv_mh_refo_listo).
 OBSERVED 2026-12-09: 276 cases, 260 equal, 11 held-stop, 5 pimf-stop; 74
 injections, each failing only its pinned cases.
+The tenth's (f4.md "F4, tenth milestone"): read_variable_without_deref's
+column-5 table under a shared structure (rvwd_listx_strgo .. _atomx;
+atomx held-stop, the trap), get_value on two variables (gv_vv, gv_vv_same,
+gv_hook_var, gv_var_hook); pv_17 / pv_32 now {VDESC, body}.
+OBSERVED 2026-12-09: 291 cases, 274 equal, 12 held-stop, 5 pimf-stop; 84
+injections, each failing only its pinned cases.
 """
 import os
 import re
@@ -319,7 +325,14 @@ def cases():
                          ('rvwd_listx_int', LISTx, (INT, 0)), ('rvwd_listx_atom', LISTx, (ATOM, 5)),
                          ('rvwd_listx_intx', LISTx, (INT | 1, 3)),
                          ('rvwd_listx_vect3o', LISTx, (vect(3), c3)), ('rvwd_listx_vecto', LISTx, (VECT, c3)),
-                         ('rvwd_listx_vect1o', LISTx, (vect(1), c3))):
+                         ('rvwd_listx_vect1o', LISTx, (vect(1), c3)),
+                         # F4 tenth milestone: the column-5 table's other rows
+                         # (pimf structs._rvwd_row)
+                         ('rvwd_listx_strgo', LISTx, (STRG, c3)), ('rvwd_listx_strgx', LISTx, (STRGx, c3)),
+                         ('rvwd_listx_vect0o', LISTx, (0x10, c3)), ('rvwd_listx_vect0x', LISTx, (0x11, c3)),
+                         ('rvwd_listx_vectx', LISTx, (VECT | 1, c3)), ('rvwd_listx_flto', LISTx, (0x30, 9)),
+                         ('rvwd_listx_mod', LISTx, (0x27, c3)), ('rvwd_listx_cod', LISTx, (COD, c3)),
+                         ('rvwd_listx_atomx', LISTx, (ATOM | 1, 5))):
         out.append(case(nm, ins('read_variable_without_deref', 3), {3: (INT, 0)},
                         {c4: cell, c1: (UNDF, 0), c2: (INT, 6)}, r={2: (sp, c4)}))
     # get_value's wake: A0 a REFo to {HOOKo, g}, g's link nil, cell 13 R12
@@ -328,6 +341,16 @@ def cases():
     rec[g] = (pimf.GOAL, 2)
     rec[g + 12] = (COD, PC)
     rec[g + 15] = ST.NIL
+    # F4 tenth milestone: get_value on two variables (boot0 378 / 381)
+    out += [
+        case('gv_vv', ins('get_value', 0, 1), {0: (REF, c1), 1: (REF, c2)},
+             {c1: (UNDF, 0), c2: (UNDF, 0)}),
+        case('gv_vv_same', ins('get_value', 0, 1), {0: (REF, c1), 1: (REF, c1)}, {c1: (UNDF, 0)}),
+        case('gv_hook_var', ins('get_value', 0, 1), {0: (REF, c1), 1: (REF, c2)},
+             {**rec, c1: (HOOK, g), c2: (UNDF, 0)}),
+        case('gv_var_hook', ins('get_value', 0, 1), {0: (REF, c1), 1: (REF, c2)},
+             {**rec, c1: (UNDF, 0), c2: (HOOK, g)}),
+    ]
     out += [
         case('gv_var_refx_list', ins('get_value', 0, 1), {0: (REF, c1), 1: (REFx, c2)},
              {c1: (UNDF, 0), c2: (LIST, c3)}),
@@ -587,6 +610,7 @@ def mhook_cases(g):
 # OBSERVED 2026-12-08: every case 'equal' but these
 # (the fifth milestone's MAR2 free made soc_refo_atom equal)
 ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held words trap (6c21)
+               'rvwd_listx_atomx': 'held-stop',  # an ATOMx element: the same trap (35c5; tenth milestone)
                'smv_refo_unbound': 'held-stop',  # 32d2 select d with EM1 09: not decided (ref/pu)
                'wmv_refx_unbound': 'held-stop',  # ODPF 0 on a REFx: the immediate's row not run
                'gat_atom_eq': 'held-stop',       # ODPF 4 on the atom held directly: row entry UNKNOWN
@@ -603,7 +627,7 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'smv_mh_o': 'held-stop',          # 32d2, as through a REFo to an unbound variable
                'pmv_mh_x': 'held-stop',          # ODPF 0 on a REFx: the row not run
                'wmv_mh_x': 'held-stop'}   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
-ARMS_N = 278
+ARMS_N = 291            # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
 
 
 def run():
@@ -679,7 +703,8 @@ INJECT = {
     'pimf:collect_listx_off': ('clist_listx',),
     'pimf:get_nil_off': ('get_nil_refo',),
     'pimf:put_atom_none': ('put_atom_a0',),
-    'pimf:rvwd_marked_off': ('rvwd_listx_listo', 'rvwd_listx_refo', 'rvwd_listx_vect1o',
+    'pimf:rvwd_marked_off': ('rvwd_listx_flto', 'rvwd_listx_listo', 'rvwd_listx_mod', 'rvwd_listx_refo',
+                             'rvwd_listx_strgo', 'rvwd_listx_vect0x', 'rvwd_listx_vect1o',
                              'rvwd_listx_vect3o', 'rvwd_listx_vecto'),
     'pimf:gv_wake_off': ('gv_hook_then_mh', 'gv_mh', 'gv_mh_mid', 'gv_mh_refo_listo', 'gv_refo_listo_mh',
                          'gv_mh_other_older',
@@ -693,7 +718,7 @@ INJECT = {
     'setup:soc_no_deref': ('soc_refo_atom', 'soc_refo_int', 'soc_refo_int_nomatch',
                            'soc_refo_unbound', 'soc_refx_atom', 'soc_refx_int_nomatch',
                            'soc_refx_unbound'),
-    'pimf:rvwd_no_writeback': ('rvwd_listx_listo', 'rvwd_listx_refo', 'rvwd_listx_vect1o',
+    'pimf:rvwd_no_writeback': ('rvwd_listx_listo', 'rvwd_listx_refo', 'rvwd_listx_strgo', 'rvwd_listx_vect1o',
                                'rvwd_listx_vect3o', 'rvwd_listx_vecto'),
     'pimf:rvwd_deref': ('rvwd_listo_refo_bound',),
     'pimf:wvn_mrb_alt_off': ('wvn4_vect3x_mismatch', 'wvn_vect3x_mismatch'),
@@ -731,9 +756,21 @@ INJECT = {
                             'smv_strgx', 'smv_vect1o', 'smv_vect1x', 'smv_vect2o', 'smv_vect2x',
                             'smv_vect3o', 'smv_vect4o', 'smv_vect5o', 'smv_vect6o', 'smv_vecto',
                             'smv_vectx'),
-    'pimf:rvwd_more_off': ('rvwd_listx_atom', 'rvwd_listx_int', 'rvwd_listx_vect1o',
-                           'rvwd_listx_vect3o', 'rvwd_listx_vecto'),
+    'pimf:rvwd_more_off': ('rvwd_listx_atom', 'rvwd_listx_cod', 'rvwd_listx_flto', 'rvwd_listx_int',
+                           'rvwd_listx_mod', 'rvwd_listx_strgo', 'rvwd_listx_strgx', 'rvwd_listx_vect0o',
+                           'rvwd_listx_vect0x', 'rvwd_listx_vect1o', 'rvwd_listx_vect3o',
+                           'rvwd_listx_vecto', 'rvwd_listx_vectx'),
     'pimf:rvwd_vect_off': ('rvwd_listx_vect1o', 'rvwd_listx_vect3o', 'rvwd_listx_vecto'),
+    # F4 tenth milestone: get_value on two variables
+    'pimf:gv_var_var_off': ('gv_vv', 'gv_vv_same'),
+    'pimf:gv_var_var_swap': ('gv_vv',),
+    'pimf:gv_vv_same_off': ('gv_vv_same',),
+    'pimf:gv_hook_var_off': ('gv_hook_var',),
+    'pimf:gv_hook_var_swap': ('gv_hook_var',),
+    'pimf:gv_var_hook_off': ('gv_var_hook',),
+    # F4 tenth milestone: only the arms before the column-5 table
+    'pimf:rvwd_table_off': ('rvwd_listx_cod', 'rvwd_listx_flto', 'rvwd_listx_mod', 'rvwd_listx_strgo',
+                            'rvwd_listx_strgx', 'rvwd_listx_vect0o', 'rvwd_listx_vect0x', 'rvwd_listx_vectx'),
     'pimf:watom_hooked_off': ('watom_refx_hooked',),
     'pimf:suspend_hooked_off': ('suspend_hooked_o', 'suspend_hooked_x'),
     'pimf:hook_chain2_off': ('gbv_wake_chain2',),
@@ -776,6 +813,8 @@ INJECT = {
                             'pv_16', 'pv_17', 'pv_32'),
     'pimf:pv_class_7': ('pv_8', 'pv_9', 'pv_10', 'pv_11', 'pv_12', 'pv_13', 'pv_14', 'pv_16',
                         'pv_17', 'pv_32'),
+    'pimf:pv_big_ref': ('pv_17', 'pv_32'),             # tenth milestone: the old {REFo, body}
+    'f4:pop32_plain_off': ('pv_17', 'pv_32'),          # 3363 stamping EM2 06 again
     'pimf:sonl_refo_listx_off': ('sonl_refo_listx',),
     'pimf:cval_seventh_off': ('cval_vect0o', 'cval_refo_mhook'),
     'pimf:gv_free_hook_off': ('gv_refo_listo_mh', 'gv_mh_refo_listo'),
@@ -805,6 +844,8 @@ def inject(name):
         F.F4_OFF.add('mid_unlink_s2')
     elif n == 'pecxy_unlaid':
         F.NO_PECXY[0] = True
+    elif n == 'pop32_plain_off':
+        F.F4_OFF.add('pop32_plain')
     else:
         raise SystemExit('f4_arms: no injection %s' % name)
 
