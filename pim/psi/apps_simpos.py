@@ -26,6 +26,12 @@ LABELS = {
         'body OURS: the first asserted fact that unifies with Clause taken out, Clause left unified with it; '
         'none: fails; one solution only (every held caller cuts after it, tour_bel.esp:612); the source '
         'clauses of the class are not retracted (OURS)',
+    ('simpos##library_utility', 'instance', 'get_class_names', 4):
+        'INTERPOLATED (selector and arguments USAGE: PAPYRUS papyrus##data_base_manipulator set_class_items/2, '
+        'demo/DATA_BASE/manipulator.esp.1:752-763 `:get_class_names(Utility,Package,all,List)`, each element '
+        'turned into a menu item\'s string by symbolizer get_atom_string/3 and read back as the class name, '
+        ':124-130; library_utility get_classes/4 answers ids, mendels_simpos.py); body OURS: the names '
+        '(without the package) of the classes of Package in kl0\'s library, in its order; kind `all` only',
     ('simpos##library_utility', 'class', 'retract_all', 4):
         'INTERPOLATED (as assert/3, tour_pri.esp:67 `:retract_all(#library_utility,tt_belief_system,Name,'
         'Arity)`); body OURS: every asserted fact of Name/Arity taken out (the source clauses kept, OURS); '
@@ -442,6 +448,13 @@ def install(models, K):
     # -- library_utility assert/asserta/retract/retract_all (utter) -------
     def dyn_class(m, what):
         c = K.deref(m.x[0])
+        if (isinstance(c, K.Vec) and len(c.args) == 3 and K.deref(c.args[0]) == K.Atom('##')
+                and isinstance(K.deref(c.args[1]), K.Atom) and isinstance(K.deref(c.args[2]), K.Atom)):
+            # PAPYRUS (2026-12-10): the class as the term Package##Name
+            # (papyrus_library assert_data/4 with the id the definition
+            # compiler builds, demo/DATA_BASE/compile.esp.1), read as the
+            # id 'Package##Name' (INFERENCE, as library get_class_object/3)
+            c = K.Atom('%s##%s' % (K.deref(c.args[1]).name, K.deref(c.args[2]).name))
         if not isinstance(c, K.Atom):
             raise K.Refusal('unbound argument' if isinstance(c, K.Var) else 'simpos',
                             'library_utility %s on %r' % (what, c))
@@ -449,6 +462,33 @@ def install(models, K):
         if cid is None:
             raise K.Refusal('simpos', 'library_utility %s: class %s is not loaded' % (what, c.name))
         return cid
+
+    # the back-quote `` as an atom: espc's name, and the held compiler's
+    # (the JIS code 2146 twice, papyrus.pak.1's symbol table, MEASURED)
+    BACKQUOTE = ('``', '<2146><2146>')
+
+    def unquoted(t):
+        """T with each ``(X) in it read as X.  PAPYRUS (IFS No.23,
+        2026-12-10): the held papyrus_library assert_data/4 and
+        retract_data/4 send `:assert(Class,Name,``(data(``(L),``(R))))`
+        (demo/DATA_BASE/library.esp.1:190-201); ``(T) suppresses every
+        macro in T (TM-388 p.71, PRINTED), so the inner ``(L) reaches
+        assert/3 as the structure ``(L) (in the held compiled code too).
+        INFERENCE: SIMPOS's assert/3 expanded the clause's macros as a
+        compile does, the inner ``(L) giving L unexpanded (else no lookup
+        `:data(Sigma,true,T)`, demo/CC/cc_main.esp.1:167, could find what
+        was asserted).  OURS: a copy is made only where a ``(X) is found"""
+        t = K.deref(t)
+        if isinstance(t, K.Vec):
+            f = K.deref(t.args[0])
+            if len(t.args) == 2 and isinstance(f, K.Atom) and f.name in BACKQUOTE:
+                return unquoted(t.args[1])
+            el = [unquoted(a) for a in t.args]
+            return t if all(a is K.deref(b) for a, b in zip(el, t.args)) else K.Vec(el)
+        if isinstance(t, K.Cons):
+            h, r = unquoted(t.args[0]), unquoted(t.args[1])
+            return t if (h is K.deref(t.args[0]) and r is K.deref(t.args[1])) else K.Cons(h, r)
+        return t
 
     def dyn_key(m, cid, t, what):
         t = K.deref(t)
@@ -468,8 +508,9 @@ def install(models, K):
             """:assert(a)(#library_utility, Class, Clause) -- LABELS"""
             what = 'asserta/3' if front else 'assert/3'
             cid = dyn_class(m, what)
-            key = dyn_key(m, cid, m.x[1], what)
-            e = ('fact', K.copy_fresh(m.x[1], {}, True))
+            clause = unquoted(m.x[1])
+            key = dyn_key(m, cid, clause, what)
+            e = ('fact', K.copy_fresh(clause, {}, True))
             st = K.dynamic_store(m.lib).setdefault(key, [])
             st.insert(0, e) if front else st.append(e)
             return m.proceed()
@@ -478,13 +519,14 @@ def install(models, K):
     def retract3(m):
         """:retract(#library_utility, Class, Clause) -- LABELS"""
         cid = dyn_class(m, 'retract/3')
-        key = dyn_key(m, cid, m.x[1], 'retract/3')
+        clause = unquoted(m.x[1])
+        key = dyn_key(m, cid, clause, 'retract/3')
         st = K.dynamic_store(m.lib).get(key, [])
         for i, e in enumerate(st):
             if e[0] != 'fact':
                 continue
             mark = len(m.trail)
-            if m.unify(m.x[1], K.copy_fresh(e[1], {}, True)):
+            if m.unify(clause, K.copy_fresh(e[1], {}, True)):
                 del st[i]
                 return m.proceed()
             while len(m.trail) > mark:
@@ -502,7 +544,19 @@ def install(models, K):
             st[(cid, name.name, n)] = [e for e in st[(cid, name.name, n)] if e[0] != 'fact']
         return m.proceed()
 
+    def get_class_names(m):
+        """:get_class_names(UT, Package, all, ^Names) -- LABELS"""
+        p, kind = K.deref(m.x[0]), K.deref(m.x[1])
+        if not isinstance(p, K.Atom) or not (isinstance(kind, K.Atom) and kind.name == 'all'):
+            raise K.Refusal('unbound argument' if isinstance(p, K.Var) else 'simpos',
+                            'library_utility get_class_names/4 on %r, %r' % (p, kind))
+        out = K.NIL
+        for c in reversed([c for c in m.lib.templates if c.split('##', 1)[0] == p.name]):
+            out = K.Cons(K.Atom(c.split('##', 1)[1]), out)
+        return m.proceed() if m.unify(m.x[2], out) else m.fail()
+
     U = 'simpos##library_utility'
+    models[(U, 'instance', 'get_class_names', 4)] = get_class_names
     models[(U, 'class', 'assert', 3)] = asserted(False)
     models[(U, 'class', 'asserta', 3)] = asserted(True)
     models[(U, 'class', 'retract', 3)] = retract3

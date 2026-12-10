@@ -1173,6 +1173,19 @@ line_typed(Window, B, From, N) :-
         line_key(Window, B, From, N, X);
 % the next key: the interpreter's, or, in the inferior form, the
 % superior's buffer's (see getl/2)
+% PAPYRUS (IFS No.23, 2026-12-10): an inferior form whose window is not a
+% with_superior_input_buffer keeps a buffer of its own (basic_window.esp
+% delivered/5 puts its clicks there; typed/2 its keys while it is the
+% clicked window and a reader waits), so its keys are read from that
+% buffer.  Before, it read its superior's buffer and passed over the
+% clicks it took there: the held papyrus##data_base_window's reference
+% pane (a pmacs_window made with superior(Sup) only, demo/DATA_BASE/
+% reference.esp.1:322-323, its own process at `TYPE >`, :44-76) took the
+% main menu's picks meant for data_base_manipulator's read/3
+% (manipulator.esp.1:94-98) and lost them.  INFERENCE (TM-125 p11: only a
+% with_superior_input_buffer window shares its superior's buffer; TM-125
+% p18 the keys are the selected window's)
+next_key(Window, X) :- inner(Window, I), I!input_to \== superior, !, own_key(I, X);
 next_key(Window, X) :- inner(Window, _), !, superior_key(Window!superior, X);
 next_key(Window, X) :- :next_input(Window!interpreter, X);
 % kl1graph (2026-12-02, OURS): a superior that puts its input in its own
@@ -1181,6 +1194,8 @@ next_key(Window, X) :- :next_input(Window!interpreter, X);
 superior_key(S, X) :- S!input_to == superior, S!superior \== 0, !, superior_key(S!superior, X);
 superior_key(S, X) :- :read(S, _, _, C, _, _), key_or_command(C), !, X = C;
 superior_key(S, X) :- superior_key(S, X);
+own_key(I, X) :- :get(I!buffer, {_, _, C, _, _}), key_or_command(C), !, X = C;
+own_key(I, X) :- own_key(I, X);
 key_code(Window, C) :- next_key(Window, X), integer(X), !, C = X;
 key_or_command(C) :- integer(C), !;
 key_or_command('mouse#ll');

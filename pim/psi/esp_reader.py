@@ -372,11 +372,16 @@ def tokens_ops(text):
         mt = TOKEN_OPS.match(text, i)
         if not mt:
             raise ValueError('reader: cannot read %r at %d' % (text[i:i + 20], i))
+        spaced = i > 0 and text[i - 1].isspace()
         i = mt.end()
         k = mt.lastgroup
         if k == 'ws':
             continue
         v = mt.group(k)
+        if k == 'punct' and v == '(' and spaced:
+            # a `(` after white space (OpReader.primary_p: a prefix
+            # operator's argument, not its argument list)
+            k = 'lpar'
         if (k in ('num', 'flt') and v.startswith('-') and out
                 and (out[-1][0] in ('atom', 'qatom', 'var', 'num', 'flt', 'str')
                      or out[-1][1] in (')', ']', '}'))):
@@ -473,7 +478,16 @@ class OpReader(Reader):
         if k in ('atom', 'sym') and v in self.ops:
             defs = self.ops[v]
             nxt = self.t[self.i + 1] if self.i + 1 < len(self.t) else ('eof', None)
-            if k == 'atom' and nxt[1] == '(':
+            # PAPYRUS (IFS No.23, 2026-12-10): a prefix operator, white
+            # space, then `(` is the operator applied to a bracketed term,
+            # not a functional term: KNOWN-PLAINTEXT the held demo/TYPE/
+            # *.def files (`define (=>):prop->prop->prop.`), which the held
+            # papyrus##definition_compiler reads with gett/2 and takes only
+            # as define(L:R) (demo/DATA_BASE/compile.esp.1:427-475); before,
+            # `(define(=>)):(...)`.  INFERENCE (Prolog's rule) that SIMPOS's
+            # reader made the difference; with no space, or for a name that
+            # is not a prefix operator, a functional term as before
+            if k == 'atom' and nxt[1] == '(' and not (nxt[0] == 'lpar' and 'prefix' in defs):
                 return Reader.primary(self), 0
             pre = defs.get('prefix')
             if pre is not None and pre[0] <= maxp and self.can_start(nxt):

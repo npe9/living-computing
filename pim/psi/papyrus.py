@@ -140,6 +140,7 @@ def install(m):
         for r in P.parse_bytes(data)[2]:
             K._RECORDS[r['id']] = r
             K.SIMPOS_MODELS[(r['id'], 'class', 'package_name', 2)] = package_name
+            K.SIMPOS_MODELS[(r['id'], 'class', 'class_id', 2)] = class_id
 
     for d, name, txt in text_files():
         txtstrct.put_file(m, d, name, txt)
@@ -167,6 +168,27 @@ def package_name(m):
     return m.proceed() if m.unify(m.x[0], K.Atom(c.cid.split('##', 1)[0])) else m.fail()
 
 
+def class_id(m):
+    """:class_id(Class, ^Id) -- the id of a class, the atom
+    'Package##Name'.  For this session only (OURS, installed by install()
+    on the held papyrus classes, so a class made at run time with one of
+    them as its nature inherits it): the held papyrus##editor_cc
+    assert_data/6 sends it to the theorem's type definition class it has
+    just made and passes the answer to papyrus_library assert_data/4 as
+    the class (demo/EDITOR/editor_cc.esp.1:245-248), which sends it on as
+    library_utility assert/3's class (demo/DATA_BASE/library.esp.1:
+    190-191).  A method of every class, as package_name/2; it belongs in
+    kl0.py, another agent's file while this is written (2026-12-10).
+    LABEL: INFERENCE (selector USAGE; the answer an atom with its
+    package, as library_utility's class names are given elsewhere,
+    `'system_type##mu'`, library.esp.1:69)"""
+    import kl0 as K
+    c = K.deref(m.x[1])
+    if not isinstance(c, K.ClassRef):
+        raise K.Refusal('simpos', 'class_id/2 of %r' % (c,))
+    return m.proceed() if m.unify(m.x[0], K.Atom(c.cid)) else m.fail()
+
+
 # ---------------------------------------------------------------- the session
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
@@ -175,8 +197,25 @@ POS = {                         # MEASURED on the drawn screens (--png)
 SESSION = [('load', ['click l 45 298', 'quiet']),
            ('name', ['click l 400 820', 'quiet', 'type implication', 'key enter', 'quiet']),
            ('theorem', ['type a=>(a=>b)=>b', 'key enter', 'quiet']),
-           ('superclass_stop', ['key enter', 'quiet'])]
-ROUTES = {'start': SESSION}
+           ('type_class', ['key enter', 'quiet']),
+           ('ext_class', ['key enter', 'quiet']),
+           ('type_a', ['type prop', 'key enter', 'quiet']),
+           ('type_b', ['type prop', 'key enter', 'quiet'])]
+STEP1 = [('definition', ['click l 80 375', 'quiet']),
+         ('macro_mode', ['click l 40 62', 'quiet']),
+         ('macro_compile', ['click l 50 94', 'quiet']),
+         ('macro_file', ['click l 250 200', 'quiet', 'type me:demo>MACRO>implication_i.mac', 'key enter', 'quiet']),
+         ('macro_user', ['type system', 'key enter', 'quiet']),
+         ('macro_class', ['type implication_logic', 'key enter', 'quiet']),
+         ('macro_nature', ['key enter', 'quiet']),
+         ('macro_done', ['key enter', 'quiet']),
+         ('type_mode', ['click l 40 30', 'quiet', 'click l 50 94', 'quiet']),
+         ('type_file', ['click l 250 200', 'quiet', 'type me:demo>TYPE>implication_i.def', 'key enter', 'quiet',
+                        'type system', 'key enter', 'quiet', 'type implication_logic', 'key enter', 'quiet',
+                        'key enter', 'quiet']),
+         ('type_macro', ['type implication_logic', 'key enter', 'quiet']),
+         ('type_done', ['key enter', 'quiet'])]
+ROUTES = {'start': SESSION, 'manual': STEP1}
 
 
 def script(upto=None, route='start'):

@@ -155,6 +155,7 @@ def install(models, K):
         cid = '%s##%s' % (pkg, name)
         if cid not in state(m) and cid not in m.lib.templates:
             return m.fail()
+        m.catalogue_current = cid
         if cid not in state(m):
             # utter (2026-12-09): a class loaded from a held package
             # template (tour##tt_belief_system, tour.ptf) catalogued again
@@ -171,6 +172,7 @@ def install(models, K):
         Class_name))`); body OURS: an empty entry for the class."""
         cid = class_id(m, 0, 'catalogue_class/2')
         state(m).setdefault(cid, dict(text=None, file=None, version=None, object=False))
+        m.catalogue_current = cid
         return m.proceed()
 
     def entry_named(m, name):
@@ -185,6 +187,17 @@ def install(models, K):
             own = [c for c in hits if c.startswith(USER_PACKAGE + '##')]
             if len(own) == 1:
                 return own[0]
+            # PAPYRUS (2026-12-10): the class the held copy has just named
+            # with its package (get_class_id_in_package/6 or
+            # catalogue_class/2, ds_bep.esp:2720-2723) before it sends
+            # check_info/3 and make_class_template_from_internal_format/4
+            # with the bare name (:2727, :2867).  INFERENCE: SIMPOS's
+            # library resolved that bare name in the package being
+            # catalogued (cap_type##implication and cap_ext##implication
+            # are both catalogued in one PAPYRUS session)
+            cur = getattr(m, 'catalogue_current', None)
+            if cur in hits:
+                return cur
             raise K.Refusal('simpos', 'library: %s names %s' % (name, ' '.join(hits)))
         return hits[0] if hits else None
 
@@ -204,14 +217,25 @@ def install(models, K):
         if cid is None:
             raise K.Refusal('simpos', 'make_class_template_from_internal_format/4: %s not catalogued' % name)
         d = K.deref(m.x[1])
-        text = None
+        text = has = None
         if isinstance(d, K.Vec) and len(d.args) == 2:
             has = K.deref(d.args[1])
             if isinstance(has, K.Vec) and len(has.args) == 3:
                 text = K.deref(has.args[2])
-        if not isinstance(text, K.Str):
+        if isinstance(text, K.Str):
+            src = source_text(text)
+        elif text is not None and isinstance(K.deref(has.args[1]), K.Atom):
+            # PAPYRUS (IFS No.23, 2026-12-10, owner decision 1): a class
+            # made at run time as a TERM (papyrus_library
+            # create_data_class/4, demo/DATA_BASE/library.esp.1:135-163,
+            # `:catalogue(UT,[use_package(P),Term],_)`).  The term is
+            # written back as ESP source text (class_term_text, OURS) and
+            # then goes the way a catalogued file's text goes
+            src = class_term_text(K, K.deref(has.args[1]).name, text)
+            text = K.Str('')
+            text.set_codes([ord(c) for c in src])
+        else:
             raise K.Refusal('simpos', 'make_class_template_from_internal_format/4 on %r' % (d,))
-        src = source_text(text)
         defs, nerr = espc.parse_text(src, cid)
         if nerr or len(defs) != 1:
             return m.fail()
@@ -390,6 +414,26 @@ def install(models, K):
 
     models[(L, 'class', 'check_class_id', 3)] = check_class_id
 
+    get_class_object_atom = models[(L, 'class', 'get_class_object', 3)]
+
+    def get_class_object(m):
+        """:get_class_object(#library, Id, ^Class) with the id the term
+        '##'(Package, Name) -- PAPYRUS (IFS No.23, 2026-12-10).
+        INTERPOLATED (USAGE: the held papyrus##papyrus_library
+        copy_data_class/5, demo/DATA_BASE/library.esp.1:208,
+        `:get_class_object(#library,Package##Class,Origin)`, and
+        papyrus##editor_cc, which sends it with the class it has just
+        made from a term, the read `Package##Class` a '##' term, not an
+        atom); body OURS: the term is the class id 'Package##Name' and
+        goes on as kl0's atom form (kl0 library_get_class_object, which
+        is another agent's file; this model wraps it)."""
+        t = K.deref(m.x[0])
+        if isinstance(t, K.Vec) and len(t.args) == 3 and K.deref(t.args[0]) == K.Atom('##'):
+            m.x[0] = K.Atom(class_id(m, 0, 'get_class_object/3'))
+        return get_class_object_atom(m)
+
+    models[(L, 'class', 'get_class_object', 3)] = get_class_object
+
     def check3(m):
         """:check(UT, [ClassId, ...], ^[InfoList, ...]) -- PAPYRUS (IFS
         No.23, 2026-12-10).  INTERPOLATED (selector and arguments USAGE
@@ -541,6 +585,62 @@ def install(models, K):
     models[(L, 'class', 'catalogued', 2)] = catalogued
     models[(L, 'class', 'compile', 2)] = compile_
     models[(L, 'class', 'source', 3)] = source
+
+
+# the section words of a class definition read as infix operators between
+# its parts (`... ; local :- dynamic(data/2); end`, read as
+# {local, Before, After}); OURS from the term the held reader gives
+SECTIONS = ('instance', 'local')
+
+
+def class_term_text(K, name, body):
+    """The ESP source text of the class NAME whose definition, read as a
+    term, is BODY (the third argument of {class, {has, Name, Body}}).
+    PAPYRUS (IFS No.23, 2026-12-10, owner decision 1).  OURS throughout:
+    SIMPOS's library made its internal format from the term directly
+    (lost); here the term is written back as text, a part per line and
+    `;` after each (the held layout, library.esp.1:148-154), a section word
+    (`instance`, `local`) on a line of its own, the atom `end` last as
+    `end.`; each part written by psi/simpos_files.unparse (the ESP system
+    operators at priority 1200; every variable named A, B, ..., as putt/2
+    names them, once for the whole class: a clause's variables are its
+    own either way)."""
+    import simpos_files
+
+    parts = []
+
+    def walk(t):
+        t = K.deref(t)
+        if isinstance(t, K.Vec) and len(t.args) == 2 and K.deref(t.args[0]) == K.Atom(';'):
+            # `X ;` right before a section word reads as a one-argument `;`
+            # (the term given: `{;, {:-, ...}}` before `local`)
+            walk(t.args[1])
+            return
+        if isinstance(t, K.Vec) and len(t.args) == 3 and isinstance(K.deref(t.args[0]), K.Atom):
+            f = K.deref(t.args[0]).name
+            if f == ';':
+                walk(t.args[1])
+                walk(t.args[2])
+                return
+            if f in SECTIONS:
+                walk(t.args[1])
+                parts.append(f)
+                walk(t.args[2])
+                return
+        parts.append(t)
+
+    walk(body)
+    if not parts or not (isinstance(parts[-1], K.Atom) and parts[-1].name == 'end'):
+        raise K.Refusal('simpos', 'library: class term %s does not end with `end`' % name)
+    names = simpos_files.putt_names(K, body, [])
+    lines = ['class %s has' % name]
+    for p in parts[:-1]:
+        if isinstance(p, str):
+            lines.append(p)
+        else:
+            lines.append('    %s;' % simpos_files.unparse(K, p, 1200, 'library', names))
+    lines.append('end.')
+    return '\n'.join(lines) + '\n'
 
 
 def simpos_text(s):
