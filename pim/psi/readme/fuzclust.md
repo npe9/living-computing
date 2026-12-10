@@ -26,8 +26,11 @@ the 単数 (single) route STOPS at its first send, to an empty party; the
 one-PSI party (複数 with this node) starts the participant, which gets
 the problem through the loopback and opens its main window, the
 knowledge tree and the input window; an object typed there is drawn as
-a node of the tree, and the session WAITS for the next object (every
-process waiting for input: open decision 2, option (b), 2026-12-10).**
+a node of the tree (open decision 2, option (b), 2026-12-10). With the
+input the held screens name (`end`, `yes`, then the confirm, clustering
+and range menus), the participant reports fuzzy_clustering(20) to the
+coordinator, whose syncronizer STOPS at get_atom_string/3 on that
+structure (a kl0.py refusal: open decision 4).**
 
 - **Compile.** Every source under src/ (INSTALL 2.2 "Catalogue> *.*")
   goes into package user: 79 classes. Nothing is dropped, failed or
@@ -187,7 +190,27 @@ one object typed. What each step needed, in the order the run met it:
      knowledge tree, beside the small boxes of the empty nodes
      tool.graph:487-497 makes first; the input window
      shows `>rice` and the next `>`.
-- **Where it stops.** `would suspend: no process is ready`: every GRAPE
+10. **The end of the object phase** (2026-12-10, scripted input as in
+    MENDELS: only what the held screens name). The message window's help
+    lists `end :終了したい時。` (dispmsg.grape:21, drawn in fuzclust_9),
+    so `end` is typed. get_obj.grape:62-65 asks 以上でよろしいですか?
+    (yes/no), and `yes` is typed (fuzclust_11). The participant sends
+    obj/end, and the confirm menu (cliant.grape:219-235) offers the next
+    state, クラスタリング, with その他 (fuzclust_12). The 保存 item, a
+    no_select item with an unbound code, goes with delete_item(MENU,obj)
+    by unification. Then the clustering menu's 類以度クラスタリング
+    (fuzclust_13) and the range menu's いいえ (fuzclust_14), so the
+    report is fuzzy_clustering(20) (cliant.grape:245-266). Nothing new
+    was stood in for these steps; the clicks are OURS positions.
+    - **Where it stops now** (fuzclust_15): `built-in: symbolizer
+      get_atom_string/3 on {fuzzy_clustering,20}`, at user##syncronizer
+      @151. syncer.grape:103-107 rewrite_state_menu/2's first clause
+      (`fuzzy_clustering(R)`, set_title) has no cut. send/4's
+      `cut_and_fail` (:123-125) backtracks into the second clause, which
+      asks get_atom_string/3 of the structure. The held program goes on
+      only if that fails, as kl0.py already makes it fail on a string or
+      an integer. kl0.py refuses other non-atoms (open decision 4).
+- **Where it stopped before the object phase's end.** `would suspend: no process is ready`: every GRAPE
   process waits for input (the cliant at getl/2 for the next object, the
   tree window and its menu process on their streams, system_control on
   a click). That is the session waiting for the user, not a failure. The
@@ -267,6 +290,13 @@ Methods and rules:
    grape_font's font2 has none was not examined. Options: (a) leave it
    (recommended: it changes no behaviour); (b) hand set_font/2 to a
    form made later.
+4. **get_atom_string/3 given a structure** (open; the change is in
+   kl0.py, so it is for kl0.py's owner). Options:
+   - (a) fail, as on a string or an integer. Recommended (INFERENCE from
+     HELD syncer.grape:103-107, whose loop goes on only if it fails).
+     kl1graph's pinned stop (test_kl1graph) is the other non-atom case
+     and would move with it.
+   - (b) keep the refusal: the self route stops at the coordinator.
 
 ## Screens
 
@@ -285,6 +315,12 @@ Route 2 (`--route self`; its first five screens are 1-5):
    "題名 : lunch", the message window), the knowledge tree window with
    its menu, and the input window's question;
 10. `fuzclust_10_object`: "rice" typed: its node drawn in the tree.
+11. `fuzclust_11_end`: `end` typed; 以上でよろしいですか? (yes/no);
+12. `fuzclust_12_yes`: `yes`; the input window closed, the confirm menu
+    (クラスタリング, その他);
+13. `fuzclust_13_cluster`: the clustering menu (類以度クラスタリング, 終了);
+14. `fuzclust_14_fuzzy`: the range menu レンジ設定 (はい, いいえ);
+15. `fuzclust_15_range`: いいえ; the menu closed, the stop.
 
 The message window's own text is in the default font where it was set
 to grape_16 before the window had an inner form. That is OURS look and
