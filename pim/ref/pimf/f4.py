@@ -199,3 +199,75 @@ def enqueue_goal_to_processor_4c67(m):
     m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & pimf.M32))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
     m.jump(m.pc + 2)
+
+
+@routine('apply')
+def apply_1aa6(m):
+    """apply(Code, Argv) (22:F1 x y; F4 fourteenth milestone, the OURS
+    D-code at 2f1, owner decision 17).
+
+    Contract (VPIM kblt_b_apply / i_AllocApplyGoal, klb_body_blt_cont.psl.c
+    66-484, HELD-SOURCE): Code dereferenced, a code; Argv dereferenced, a
+    vector whose size is the code's arity (else the arity exception); a
+    goal record of that arity, its foster parent the current one, its code
+    Code, its arguments Argv's elements AS STORED (s_GetVectElementPosReg,
+    no dereference: PDSS's blt_b_apply dereferences each, the held words
+    and VPIM do not), pushed on the goal stack (f_PushGoalToStack), the
+    fork counter + 1.  PDSS (blt_system.c blt_b_apply) also frees Argv's
+    block when its MRB is off (FreeVector), as the held words do; VPIM
+    does not.
+
+    The cell layout and the registers are the held words' (OBSERVED at two
+    instances: ipl:boot/0 126, Argv VECT0; ipl:boot0 1680, Argv VECT4o):
+    a 16-cell record G off R1b (3349); [G + 13] := R12 (the current
+    priority), [G + 14] := R13, [G + 12] := Code, [G] := {GOAL, n}, [G + 1
+    ..] := the elements; G pushed on R14 at the current priority (4d1a:
+    [G + 15] := R14, R14 := {HOOK, G}); R15 - 1, R16 + 1; R03 := {GOAL, 0}
+    (19f8 R03 := {GOAL, n}, the record's word 0, TGIF 2 EM 3c; the copy
+    loop 1a0b-1a0d counts it down to 0: OBSERVED at n 0 and 4).  Argv's body freed
+    onto (10 : n) (30b4 -> 3095-3098) when its MRB is off and n > 0.
+    Every other shape raises Unreached: an unbound or non-code Code, a
+    long or MRB-on Argv, the arity mismatch (1b2a), pstr non-zero (1aae /
+    1ac7's event arms), another priority (4d1a's other arms)."""
+    if 'apply_off' in pimf.INJECTED:
+        raise Unreached('apply: not modelled (injection)')
+    code, argv = m.A(m.x), m.A(m.y)
+    if code is None or code[0] != pimf.COD:
+        raise Unreached('apply: Code %s (the dereference / exception arms) not run' % fmt(code))
+    t = argv[0] if argv else None
+    if t is None or t & 1 or not pimf.VECT0 <= t <= pimf.VECT0 + 12:
+        raise Unreached('apply: Argv %s (long, MRB on, unbound or not a vector) not run'
+                        % fmt(argv))
+    n = (t - pimf.VECT0) >> 1
+    head = m.M(code[1] - 2)
+    if head[0] != pimf.PREDH or head[1] >> 24 != n:
+        raise Unreached('apply: the predicate header %s against %d arguments (1b2a) not run'
+                        % (fmt(head), n))
+    if m.s.w1f[1]:
+        raise Unreached('apply: pstr %x (1aaf / 1ac8, the event arms) not run' % m.s.w1f[1])
+    import shoen
+    g = shoen._r1b_pop(m)
+    prio = m.R(0x12)
+    m.setM(g + 13, (INT, 0) if 'apply_prio_r12' in pimf.INJECTED else prio)
+    m.setM(g + 14, m.R(0x13))
+    m.setM(g + 12, code)
+    m.setM(g + 15, pimf.NIL)
+    m.setM(g, (pimf.GOAL, n))
+    args = [m.M(argv[1] + i) for i in range(n)]
+    if 'apply_args_rev' in pimf.INJECTED:
+        args.reverse()
+    for i, w in enumerate(args):
+        m.setM(g + 1 + i, w)
+    m.setR(3, (pimf.GOAL, 0))
+    if n and 'apply_free_off' not in pimf.INJECTED:
+        fl = 0xa0000000 + n
+        old = m.M(fl)
+        m.setM(argv[1], (pimf.VECT0x, old[1]))
+        m.setM(fl, (pimf.VECT0x, argv[1]))
+    top = m.R(0x14)
+    m.setM(g + 15, top)
+    m.setR(0x14, (pimf.HOOK, g))
+    if 'apply_crr_off' not in pimf.INJECTED:
+        crr = m.R(0x15)
+        m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] + 1))
