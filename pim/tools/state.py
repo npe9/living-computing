@@ -354,7 +354,8 @@ MENDELS_NEXT = [
     ('tsl_save.json', 'TSL [7] mdl and [8] save (manual.j:266-267, 2026-12-09): after graph, mdl writes the'
      ' automaton as the MDL object \'$current\' (state $e1; TEMP>$current.mdl) and expands it'
      ' (mendels_tsl_mdl.png); exit; the Top Menu\'s tsl twice (the first click only selects the window, the OURS'
-     ' coordinator rule); the TSL title\'s save, `file name>` pnet.tsl (OURS): USER>pnet.tsl holds the domain'
+     ' coordinator rule, PRINTED for SIMPOS 1.0 by TM-112 p10, later releases unsettled: mendels_drives.md'
+     ' "The selecting click: the manuals searched"); the TSL title\'s save, `file name>` pnet.tsl (OURS): USER>pnet.tsl holds the domain'
      ' line, `*: save end` (mendels_tsl_save.png).  tsl_save.json 258 exchanges (tsl.json\'s 253, then 5 empty),'
      ' PIMOS not asked again; test_mendels_drive SAVE, 36 actions.  PROMPT.pkl rebuilt 2026-12-09 and the four'
      ' tapes re-recorded, byte-identical; psi/readme/mendels_drives.md "TSL [7] mdl and [8] save"'),

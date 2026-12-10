@@ -588,7 +588,9 @@ The method names are not printed. No held program uses a `do_` method. INFERENCE
 - In 1.0 a program could read only from the **selected** window. A click in an unselected window goes to the window
   manager: a single left click selects that window, and anything else is ignored (TM-115 p111; TM-112 p9-10, PROSE).
   "The next release" was to allow reading from unselected windows (TM-115 p111). The held programs read mouse
-  events from any window they own (USAGE), so follow that.
+  events from any window they own (USAGE), so follow that. Whether a later release also passed the selecting click
+  on to the window is not printed in any held page (searched 2026-12-10, psi/readme/mendels_drives.md "The selecting
+  click: the manuals searched"); the stand-in keeps the 1.0 rule (OURS, the owner's 2026-12-09 decision).
 - Mouse clicks go to the shown window under the mouse cursor (TM-126 p7; TM-225 p11, PROSE TRANSLATION).
 - Keyboard input goes to the selected window (§4.1).
 - Kana-kanji conversion happens below the window system, in the keyboard handler, so any program that reads the

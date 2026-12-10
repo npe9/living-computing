@@ -1938,7 +1938,10 @@ test_mendels_drive.SAVE (36 actions), tape psi/mendels_tapes/tsl_save.json.
   "the first one only selects"). The second enters the tsl phase with no
   `Change phase ?`. A single click leaves the save click to open
   `Change phase ?` instead. Whether SIMPOS passed a selecting click on
-  to the window is not settled by a held page (an open question).
+  to the window: see "The selecting click: the manuals searched" at the
+  end of this page (the rule is PRINTED for SIMPOS 1.0; the later
+  releases are not settled, so the OURS rule stays, as the owner's
+  2026-12-09 decision).
 - PIMOS is not asked again: tsl_save.json is tsl.json's 253 exchanges and
   5 empty ones (one per extra idle moment), PIMOS 10,304,511
   instructions as EDGES.
@@ -1962,3 +1965,60 @@ OBSERVED (3 of 3 caught, as documented):
 MENDELS's §4 is now driven to its end on all three routes but for the
 spc pane (a TSL formula: the manual names none) and the closed PIMOS
 windows left on the PSI (mendels_execute_plan.md "The port net", Open).
+
+## The selecting click: the manuals searched (2026-12-10)
+
+The owner (2026-12-09): search the manuals first; if they do not settle
+it, keep the OURS select-only rule and record it. The question: when a
+click selects (raises) a window that was not selected, does SIMPOS pass
+that click on to the window as well?
+
+What the held pages say (each page image read):
+- **PRINTED, SIMPOS 1.0 (May 1985).** TM-112 PDF p9-10 (folios 5-6),
+  §3.1 "Selecting windows": "A click of the mouse in a window may have
+  two different meanings: 1. if the window is the currently selected
+  window, the click will be a message to the font editor. 2. if the
+  window is not the currently selected window, the click will be a
+  message to the window manager. If it is a single left click, the
+  window manager will select this window as the new currently selected
+  window. Otherwise, the window manager will simply ignore the message."
+  The exercise after it ("Select each window at least twice. Try ... to
+  avoid sending any message to the font editor when doing it") confirms
+  that the selecting click does not reach the program. TM-115 PDF p111
+  (folio 106, §7.3.1) states the same limitation ("it is not possible
+  for a program to read an input from a window which is not selected")
+  and adds: "The next release of the window system will allow the user
+  to read from a window which is not selected."
+- **PROSE, the later releases, not decisive.** TM-126 PDF p7 (June
+  1985): when the mouse cursor is on a window fully visible on the
+  screen, the click goes to that window. TM-225 PDF p11 (folio 10,
+  August 1986) §6 (3): keyboard input goes to the one selected window,
+  which "the user can change freely with the mouse"; mouse input goes to
+  the window under the mouse marker. Neither says whether the click that
+  changes the selection is delivered too. TM-883 PDF p16 (May 1990,
+  PIMOS quick manual §3.6): "click the left button on the CSP command
+  window to select it, then type Control-C". This is the same two-step
+  use, but it is silent on the click itself.
+- **Searched, no rule found.** OCR of the held TR/TM and FGCS PDFs
+  (`tools/ocr_grep.py`: "(not|un) selected window", "select(s) the
+  window", selected/click in English, 選択/クリック, セレクト/クリック).
+  Also the text members of all 364 held archives (34,165 members:
+  `has_been_selected|select_notifier`, "first click|selecting
+  click|click ... unselected", クリック...選択). The hits are
+  select_notifier users (paragraph p_vwin.esp, kappa2 pbwin.esp and
+  basewin.esp, UIWIN.DOC) and application manuals (argus-v, sme). None
+  states what the window system does with the selecting click. The
+  SIMPOS window system's own source is not held.
+
+**Result.** The OURS rule (standin/coordinator.esp clicked/4: the first
+click on an unselected window only selects it) is the printed rule of
+SIMPOS 1.0. Whether the later release that MENDELS ran on (1992) still
+consumed the click is not printed: TM-115's "next release" and TM-225's
+"mouse input goes to the window under the marker" leave it open. Per
+the owner's 2026-12-09 decision the rule stays (OURS, with the 1.0 basis
+PRINTED), and SAVE keeps its two clicks. No frame, tape or test moved.
+
+One difference from TM-112 is noted but not changed (a stand-in, which
+another agent owns): coordinator.esp double_clicked/4 *selects* an
+unselected window on a double click. TM-112 p10 says the window manager
+ignores any click on an unselected window that is not a single left one.
