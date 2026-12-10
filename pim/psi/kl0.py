@@ -2936,6 +2936,40 @@ class Machine:
         else:
             self.pc = (code, off + 2 + c)
 
+    # F6 sixth milestone: the papyrus opcodes with no row (kl0_opcodes.tsv
+    # e5, e9, f3, pmi 31; the held mnemonic table's jmpULST, jmpUAMC,
+    # jmpIIDT, GVCT1)
+    def op_if_list(self, code, off, a, b, c, v):
+        if b:
+            raise Refusal('operand', '%s @%x: blt e5 %02x %02x %02x: only a zero second byte is witnessed'
+                          % (code.id, off, a, b, c))
+        if isinstance(deref(self.x[a]), Cons):
+            self.nxt(code, off)
+        else:
+            self.pc = (code, off + 2 + c)
+
+    def op_if_atomic(self, code, off, a, b, c, v):
+        if b:
+            raise Refusal('operand', '%s @%x: blt e9 %02x %02x %02x: only a zero second byte is witnessed'
+                          % (code.id, off, a, b, c))
+        t = deref(self.x[a])
+        if isinstance(t, (int, Atom, Flt)) and not isinstance(t, bool):
+            self.nxt(code, off)
+        else:
+            self.pc = (code, off + 2 + c)
+
+    def op_if_not_identical(self, code, off, a, b, c, v):
+        if self.identical(a, b):
+            self.pc = (code, off + 2 + c)
+        else:
+            self.nxt(code, off)
+
+    def op_get_vector_1(self, code, off, a, b, c, v):
+        if b or c:
+            raise Refusal('operand', '%s @%x: pmi 31 %02x %02x %02x: only zero second and third bytes '
+                          'are witnessed' % (code.id, off, a, b, c))
+        self.nxt(code, off) if self.get_struct(a, 'vec', 1) else self.fail()
+
     def op_if_atom(self, code, off, a, b, c, v):
         # blt e0 (step 3i): as e1 with atom/1's test (paragraph as_pred.esp
         # :419 and :421); [] counts as an atom (NIL is an Atom: INFERENCE)
