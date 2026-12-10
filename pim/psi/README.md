@@ -100,8 +100,9 @@ local as `pmpsi`).
 
 What to do:
 - **The system menu**: the right button twice on the background (the
-  PSI's mouse#rr). `debugger`, `pmacs`, `librarian` and `Login PIMOS`
-  work; `Pseudo Multi-PSI` starts (not examined here). `file`, `shell`,
+  PSI's mouse#rr). `debugger`, `pmacs`, `librarian`, `shell` (since
+  2026-12-10) and `Login PIMOS`
+  work; `Pseudo Multi-PSI` starts (not examined here). `file`,
   `spooler`, `pattern editor` and `(Pseudo)Multi-PSI Installer` have no
   stand-in class (`library get_class_object/3: ... is not loaded`): the
   click is refused, shown in the title bar, and taken back (the session
@@ -171,6 +172,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/fuzclust.md`](readme/fuzclust.md) | 228 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant opens its window, then stops (a drawn window given a superior) |
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 318 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10) |
 | [`readme/papyrus.md`](readme/papyrus.md) | 267 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; the PROOF EDITOR, Load, a theorem drawn as goal 1; stops where a class is made at run time from a term (2026-12-10) |
+| [`readme/simpos_shell.md`](readme/simpos_shell.md) | 146 | The SIMPOS shell and debugger rebuilt from the held manuals: commands, tracer, spy, inspector, error window (2026-12-10) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 216 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 215 | Open items |
 
@@ -349,6 +351,17 @@ classes the census counted missing are all in papyrus.pak. The stop: the
 first superclass RETURN makes the type-definition class at run time from a
 class term, which the Librarian model does not take (an open decision).
 Page: [`readme/papyrus.md`](readme/papyrus.md); test `test_papyrus.py`.
+
+**The shell and the debugger** (2026-12-10), rebuilt from the held
+manuals (shell.md §5.3-§6.1): the system menu's `shell` gives `shell_1`
+with the `$ ` prompt, `call Pkg##Class` (TM-786 p5), `alias` (kwic's
+INSTALL), the login file's `shell_transient` (kappa2), arguments and
+`{ file` as get_arguments/2 delivers them, each command in its own
+process; the debugger gains TM-181 p4-5's tracer (`trace.`, `(N)1 CALL>
+... ? step`), spy points, the inspector, and SIMPOS's error window (TM-181
+p5's `X := W.` word for word; an error a goal meets, by an opt-in error
+hook). Page: [`readme/simpos_shell.md`](readme/simpos_shell.md); test
+`test_simpos_shell.py`.
 
 **Open items** (espc's silent drops, unnamed KL0 opcodes, the after-demon
 order, the class `class`, the library and symbolizer, unwitnessed

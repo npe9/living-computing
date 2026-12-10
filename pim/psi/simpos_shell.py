@@ -635,8 +635,9 @@ def run(which, upto=None):
 
 
 def window_texts(sess):
-    """{class: [[title, text], ...]} of the windows made (text: the
-    history, oldest first); for the pop-up menus [title, item labels...]"""
+    """{class: [[title, text], ...]} of the windows made, the text read
+    from the window's history as the screen shows it; for the pop-up
+    menus [title, item labels...]"""
     import kl0 as K
     import knov
     m = sess.m
@@ -664,9 +665,13 @@ def window_texts(sess):
             while isinstance(h, K.Cons):
                 e = K.deref(h.args[0])
                 if isinstance(e, K.Str):
-                    parts.append(knov.jis_text(e.codes()))
+                    t = knov.jis_text(e.codes())
+                    # a write that does not end its line (a prompt, putt/2,
+                    # putf/3 with its own \n) or a putl/2 (OURS reading:
+                    # the history does not say which wrote it)
+                    parts.append(t if t.endswith((' ', '\n')) else t + '\n')
                 elif isinstance(e, int) and not isinstance(e, bool):
-                    parts.append(knov.jis_text([e]))
+                    parts.append('\n' if e == 0x0d else knov.jis_text([e]))
                 h = K.deref(h.args[1])
             out.setdefault(cls, []).append([title, ''.join(reversed(parts))])
     return out

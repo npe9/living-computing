@@ -98,6 +98,7 @@ psi/standin/as_program.esp	48	as_program:resign/1	PRINTED	block	yes
 psi/standin/as_program.esp	58	as_program:resign_core/1	PRINTED	block	yes
 psi/standin/as_program.esp	64	as_program:invoke/1	PRINTED	block	yes
 psi/standin/as_program.esp	95	as_program:entry_of_invoke/2	INTERPOLATED	block	yes
+psi/standin/as_program.esp	108	as_program:get_arguments/2	INTERPOLATED	block	-
 psi/standin/as_resource.esp	48	as_resource:assign/1	INTERPOLATED	block	-
 psi/standin/as_resource.esp	53	as_resource:assigned/1	INTERPOLATED	block	-
 psi/standin/as_resource.esp	60	as_resource:resign/1	INTERPOLATED	block	-
@@ -257,7 +258,8 @@ psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	53	date_time:get_count/3	INTERPOLATED	block	-
 psi/standin/date_time.esp	59	date_time:set_count/3	INTERPOLATED	block	-
 psi/standin/date_time.esp	70	date_time:get_value/8	INTERPOLATED	block	-
-psi/standin/debugger.esp	67	debugger:goal/1	INTERPOLATED	block	-
+psi/standin/debugger.esp	73	debugger:goal/1	INTERPOLATED	block	-
+psi/standin/debugger.esp	99	debugger:error_in/3	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/debugger_window.esp	17	debugger_window:putt/2	INTERPOLATED	block	-
 psi/standin/debugger_window.esp	32	debugger_window:new_line/1	INTERPOLATED	block	-
 psi/standin/debugger_window.esp	38	debugger_window:putf/3	INTERPOLATED	block	-
@@ -336,6 +338,8 @@ psi/standin/editor_text_buffer.esp	462	editor_text_buffer:drawn/2	OURS	block	-
 psi/standin/editor_yank_buffer.esp	22	editor_yank_buffer:class get_named_yank/3	INTERPOLATED	block	-
 psi/standin/editor_yank_buffer.esp	27	editor_yank_buffer:class add_named_yank/3	INTERPOLATED	block	-
 psi/standin/editor_yank_buffer.esp	36	editor_yank_buffer:assign/1	INTERPOLATED	block	-
+psi/standin/error_window.esp	35	error_window:class show/6	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/error_window.esp	59	error_window:class error_occurred/4	OURS	block	-
 psi/standin/esp_macro_expander.esp	31	esp_macro_expander:expand_definition/5	INTERPOLATED	block	-
 psi/standin/esp_operator_pool.esp	20	esp_operator_pool:class create/2	INTERPOLATED	block	-
 psi/standin/essential_scrolling_menu.esp	32	essential_scrolling_menu:read/2	INFERENCE	block	-
@@ -358,6 +362,8 @@ psi/standin/hash_index.esp	78	hash_index:get_keys/2	INTERPOLATED	block	-
 psi/standin/hash_index.esp	86	hash_index:count/2	INTERPOLATED	block	-
 psi/standin/inferior_io_form.esp	74	inferior_io_form:put_line/2	INFERENCE	block	-
 psi/standin/inferior_io_form.esp	90	inferior_io_form:put_codes/2	INFERENCE	block	yes
+psi/standin/inspector.esp	25	inspector:class create/2	INFERENCE	block	-
+psi/standin/inspector.esp	34	inspector:inspect/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/labeled_sash.esp	38	labeled_sash:set_label_flag/2	INFERENCE	block	yes
 psi/standin/labeled_sash.esp	43	labeled_sash:set_border_flag/2	INFERENCE	block	yes
 psi/standin/labeled_sash.esp	48	labeled_sash:set_margin_flag/2	INFERENCE	block	-
@@ -672,6 +678,24 @@ psi/standin/set.esp	30	set:class create/3	INTERPOLATED	block	-
 psi/standin/set.esp	39	set:add/2	INTERPOLATED	block	-
 psi/standin/set.esp	41	set:clear/1	INTERPOLATED	block	-
 psi/standin/set.esp	44	set:get_contents/2	INTERPOLATED	block	-
+psi/standin/shell.esp	59	shell:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/shell.esp	75	shell:top_level/1	OURS	block	-
+psi/standin/shell.esp	82	shell:error_in/3	INFERENCE	block	yes
+psi/standin/shell_command.esp	23	shell_command:class create/6	OURS	block	-
+psi/standin/shell_command.esp	33	shell_command:class arguments_of/3	OURS	block	-
+psi/standin/shell_command.esp	43	shell_command:goal/1	INFERENCE	block	-
+psi/standin/shell_command.esp	55	shell_command:error_in/3	OURS	block	yes
+psi/standin/shell_stream.esp	23	shell_stream:class create/4	OURS	block	-
+psi/standin/shell_stream.esp	39	shell_stream:putf/3	INFERENCE	block	-
+psi/standin/shell_stream.esp	41	shell_stream:putf/2	INFERENCE	block	-
+psi/standin/shell_stream.esp	43	shell_stream:putl/2	INFERENCE	block	-
+psi/standin/shell_stream.esp	45	shell_stream:putt/2	INFERENCE	block	-
+psi/standin/shell_stream.esp	47	shell_stream:new_line/1	INFERENCE	block	-
+psi/standin/shell_stream.esp	49	shell_stream:flash/1	OURS	block	-
+psi/standin/shell_stream.esp	54	shell_stream:getl/2	INFERENCE	block	-
+psi/standin/shell_stream.esp	57	shell_stream:gett/2	INFERENCE	block	-
+psi/standin/shell_stream.esp	62	shell_stream:close_input/1	INFERENCE	block	-
+psi/standin/shell_stream.esp	65	shell_stream:close_output/1	INFERENCE	block	-
 psi/standin/sound_generator.esp	17	sound_generator:class get/2	INTERPOLATED	block	-
 psi/standin/sound_generator.esp	28	sound_generator:play/2	INTERPOLATED	block	-
 psi/standin/standard_choice_window.esp	77	standard_choice_window:class create/3	INTERPOLATED	block	-
@@ -1062,7 +1086,10 @@ psi/windev.py	0	bitmap_display:class surface/5	OURS	module	-
 psi/kl0.py	0	boot_process:class create/3	PRINTED	docstring	yes
 psi/mendels_simpos.py	0	character:class is_special/2	INFERENCE	LABELS	-
 psi/simpos_files.py	0	date_time:get_string/3	INTERPOLATED	LABELS	-
+psi/simpos_shell.py	0	debugger:class goal_text/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/kl0.py	0	debugger:class read_goal/4	OURS	docstring	yes
+psi/simpos_shell.py	0	debugger:class super_command/3	INFERENCE	LABELS	yes
+psi/simpos_shell.py	0	debugger:class trace_answer/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/kl0.py	0	debugger:class variable_lines/3	OURS	docstring	yes
 psi/apps_simpos.py	0	directory:class change_directory/3	INFERENCE	LABELS	-
 psi/apps_simpos.py	0	directory:class current_directory/3	INFERENCE	LABELS	-
@@ -1074,8 +1101,10 @@ psi/apps_simpos.py	0	directory:class retrieve_with_wildcard/4	INTERPOLATED	LABEL
 psi/simpos_files.py	0	directory:delete_with_wildcard/3	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	directory:expunge/1	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	directory:find/4	INFERENCE	LABELS	yes
+psi/simpos_shell.py	0	error_window:class closed/2	OURS	LABELS	-
 psi/librarian_simpos.py	0	esp_macro_expander:expand_goals/3	INTERPOLATED	docstring	-
 psi/simpos_files.py	0	file_utility:class copy/3	INTERPOLATED	LABELS	-
+psi/simpos_shell.py	0	inspector:class slot_items/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/librarian_simpos.py	0	librarian:class load_held/1	OURS	docstring	-
 psi/librarian_simpos.py	0	library:class abolish_class_object/2	INTERPOLATED	docstring	-
 psi/kl0.py	0	library:class assign/1	INTERPOLATED	docstring	-
@@ -1116,6 +1145,9 @@ psi/kl0.py	0	process:class give_way/1	OURS	docstring	-
 psi/kl0.py	0	process:exterminate/1	OURS	docstring	-
 psi/mendels_simpos.py	0	process:refute_in/5	INFERENCE	LABELS	-
 psi/kl0.py	0	process:suspend/2	OURS	docstring	-
+psi/simpos_shell.py	0	shell:class atom_text/3	OURS	LABELS	-
+psi/simpos_shell.py	0	shell:class class_object/3	INFERENCE	LABELS	yes
+psi/simpos_shell.py	0	shell:class parse_line/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/simpos_files.py	0	standard_input_file:end_of_input/1	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	standard_input_file:getb/3	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	standard_input_file:getc/2	INTERPOLATED	LABELS	-
