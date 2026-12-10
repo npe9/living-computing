@@ -871,6 +871,57 @@ EDGES_EXCHANGES = 253
 EDGES_INSTRUCTIONS = 10304511
 EDGES_LIVE_STOP = 'would suspend: no process is ready: <simpos##process> is suspended'
 
+# TSL [7] mdl and [8] save (manual.j:266-267, 2026-12-09; psi/readme/
+# mendels_drives.md "TSL [7] mdl and [8] save"), replayed on tsl_save.json
+# (PIMOS live from PROMPT.pkl, route doc, with SAVE).  After the doit
+# step's `ok.`: graph (row 0, as EDGES), mdl (row 1: tsl_interf.esp
+# graphic/5 :144-154 writes the automaton as the MDL object '$current',
+# state '$e1', TEMP>$current.mdl/.kl1/.med, and expands it on the
+# graphic pane), exit (row 2).  [8]: the Top Menu's tsl, given TWICE: the
+# first click only selects the Top Menu window (the status band's box
+# basic_window/4, OBSERVED), by the OURS coordinator rule "the first click
+# on a window not selected only selects it" (standin/coordinator.esp
+# clicked/4, pmacs.md §4.6), since no window is selected after the
+# display menu closes; the second enters the tsl phase with no `Change
+# phase ?` (OBSERVED).  Then the TSL window's save (tsl_input.esp
+# save_command/0 :274-282): `file name>` at the system window
+# (open_file/3 :1087-1095), the OURS name pnet.tsl, the domain line
+# written to USER>pnet.tsl (write_string, no newline: the held code's),
+# `*: save end` (system_io.esp:407), and tsl_input waits again.  PIMOS
+# is not asked: the instruction count is EDGES's, the tape tsl.json's
+# 253 exchanges and 5 empty ones (OBSERVED).  Injections OBSERVED
+# 2026-12-09 (tools/injections/mendels_save.json): drive_tsl_clicked_once
+# and drive_picks_graph_not_mdl fail test_save_live and test_save_steps;
+# first_click_not_only_selects (coordinator clicked/4) fails test_save_steps
+SAVE = EDGES_DOIT + [('popup', 0), ('popup', 1), ('popup', 2),
+                     ('top', 'tsl'), ('top', 'tsl'), ('tsltitle', 'save'), ('type', 'pnet.tsl')]
+SAVE_STEPS = [
+    (SAVE[:31], 'waits: mendel##tsl_interface',
+     ('20019e950eb543f24b2aba797cb52633a60e94db24c7132ce2fef3922d09a708', 159837),
+     os.path.join(SCREENS, 'mendels_tsl_mdl.png')),
+    # exit after mdl: the same frame as EDGES's exit after graph
+    (SAVE[:32], EDGES_STOP, EDGES_STEPS[-1][2], None),
+    # the first tsl click: only the status band's box (basic_window/4)
+    (SAVE[:33], EDGES_STOP,
+     ('4f577f855a9496cb52dce4ac2132c78c21b397dc62037ffc5cfe6504b254883f', 154129), None),
+    (SAVE[:34], 'waits: mendel##mendel_window < mendel##tsl_input',
+     ('f3aa9778bceaaddb097cff521ef5d79d95c8797f1cf8ebbb8df4158f71103fbb', 154845), None),
+    (SAVE[:35], 'waits: mendel##system_io < mendel##tsl_input',
+     ('824653cd82cbe70f6e93e20a1bb6b9ff071c6d7ca395f0472f593070a75cde1f', 153791), None),
+    (SAVE, 'waits: mendel##mendel_window < mendel##tsl_input',
+     ('d45c07b1ee9654ebc7c18200e037160010cc2843b1a3e061a7bb8867bdc18207', 154300),
+     os.path.join(SCREENS, 'mendels_tsl_save.png')),
+]
+SAVE_WRITTEN = {
+    'pnet.tsl.1': (52, "domain(['t1(example1,1)'])"),
+    '$current.mdl.1': (360, "object  '$current'([],[],[]);<000a><000a>dec<000a>        fmethods([]);<000a>"
+                            "        states(['$e1'],['$e1']);<000a>        slots([]);<000a>        ports([]);"
+                            "<000a><000a>body<000a>        example1([],[],[]);<000a><000a>meth<000a><000a>junk"
+                            "<000a><000a><000a>end."),
+    '$current.med.1': (24, '[],[],[],[].'),
+}
+SAVE_EXCHANGES = 258
+
 # each click's stop (signature, frame), OBSERVED: the `Change phase ?`
 # menu open (mendel_main waits for it); Yes: the tsl phase, tsl_input
 # waits for a pick (Top Menu's tsl inverted); `** empty **`: its menu
@@ -1622,6 +1673,43 @@ class Drives(unittest.TestCase):
         self.assertIn(('<', 50, 1, 'tableau'), io)
         # no answer to tableau_exit on the main ESP device
         self.assertFalse([x for x in io[io.index(('>', 50, 0, 'tableau_exit')):] if x[0] == '<' and x[1] == 50])
+
+    def test_save_steps(self):
+        # TSL [7] mdl and [8] save (SAVE's comment), replayed on
+        # tsl_save.json: each prefix's stop and frame, the screens, and
+        # what mdl and save wrote
+        for acts, stop, frame, png in SAVE_STEPS:
+            with self.subTest(n=len(acts)):
+                sig, given, psi = D.run(acts, D.SAVE_TAPE)
+                self.assertEqual((sig, given), (stop, len(acts)))
+                self.assertIsNone(psi.diverged)
+                self.assertEqual(psi.unanswered, [])
+                fr = windev.device(psi.m).frame
+                self.assertEqual((windev.pbm_sha256(fr), fr.count()), frame)
+                if png:
+                    with open(png, 'rb') as f:
+                        self.assertEqual(windev.png_bytes(fr), f.read())
+        got = {n.split('>')[-1]: (sz, t) for n, sz, t in written(psi.m)}
+        for k, v in SAVE_WRITTEN.items():
+            self.assertEqual(got[k], v, k)
+        self.assertEqual([n for n in got if n.startswith('pnet.')], ['pnet.tsl.1'])
+
+    def test_save_live(self):
+        # tsl_save.json, PIMOS live from PROMPT.pkl with SAVE: tsl.json's
+        # 253 exchanges, then only empty ones; PIMOS ran no further
+        with open(D.SAVE_TAPE) as f:
+            tape = json.load(f)
+        with open(D.EDGES_TAPE) as f:
+            tsl = json.load(f)
+        self.assertEqual(tape['route'], 'doc')
+        self.assertEqual([tuple(a) for a in tape['actions']], SAVE)
+        self.assertEqual(len(tape['exchanges']), SAVE_EXCHANGES)
+        self.assertEqual(tape['exchanges'][:EDGES_EXCHANGES], tsl['exchanges'])
+        self.assertEqual(tape['exchanges'][EDGES_EXCHANGES:],
+                         [{'from_psi': [], 'to_psi': []}] * (SAVE_EXCHANGES - EDGES_EXCHANGES))
+        r = tape['result']
+        self.assertEqual((r['instructions'], r['stop']), (EDGES_INSTRUCTIONS, EDGES_LIVE_STOP))
+        self.assertEqual((r['screen']['sha256'], r['screen']['dots']), SAVE_STEPS[-1][2])
 
     def test_execute_route(self):
         # the execute route's setup (mendels.row_for), apart from the doc

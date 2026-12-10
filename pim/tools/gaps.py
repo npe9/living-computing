@@ -310,10 +310,12 @@ HAND = [
      'a least-committal OURS table with a boot_assumptions.md row and an injection',
      'a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs', 'ref/pu/readme/f4.md',
      'exception table no held source writes'),
-    ('INF-prompt-pkl', 'infrastructure', 'PROMPT.pkl (PIMOS at the shell prompt) not on this machine', 'BUILD',
-     'none: MENDELS\'s tape (psi/mendels_tapes/doc.json) replays the last recording; not re-recorded since',
-     'the machine saved at the shell prompt again (bsv/README.md "The lockstep from a saved machine"), then tools/mendels_retape.py and the oracle suite --run',
-     'psi/readme/live_speed.md', 'PROMPT.pkl'),
+    ('INF-prompt-pkl', 'infrastructure', 'PROMPT.pkl (PIMOS at the shell prompt) has no durable home', 'BUILD',
+     'rebuilt 2026-12-09 from master d14ac64a (docs/oracle_suite.md "The checkpoint"): the four MENDELS tapes '
+     're-recorded byte-identical, oracle_suite --run 138 of 138 outcomes and instruction counts as pinned; '
+     'kept in a session scratchpad only (1.2 GB)',
+     'a durable place for the checkpoint and its LINK.pkl (owner decision: disk is near full)',
+     'docs/oracle_suite.md', 'The checkpoint'),
 ]
 
 
@@ -341,8 +343,9 @@ ORDER = [
     ('Boot register rows a held routine can lay (BUILD): run the held CSP\'s initialize / syspara_init for '
      'peno, (10 : 42), pmp_pes and wpkbb/wpkbl; 32d2 backed by a table-format reading against make_builtin_table',
      ['BOOT-03', 'BOOT-08', 'BOOT-09', 'BOOT-10', 'BOOT-06']),
-    ('PROMPT.pkl rebuilt, MENDELS\'s tape re-recorded (stand-ins on its path changed since), then MENDELS\'s '
-     'next step: a net that ends (psi/MENDELS_STATE.md "Next")', ['INF-prompt-pkl', 'APP-S:mendels']),
+    ('PROMPT.pkl a durable home (owner decision); MENDELS\'s last open items: the closed PIMOS windows left '
+     'on the PSI, a TSL formula in the spc pane (the manual names none: an owner decision) '
+     '(psi/MENDELS_STATE.md "Next")', ['INF-prompt-pkl', 'APP-S:mendels']),
     ('U4b stage 2 (goal-argument and structure writes: the write-only CU adapter), then stage 3 '
      '(split-phase read, the Bluespec S stage)', ['U4-2', 'U4-3']),
     ('Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first): the Librarian\'s other natures '

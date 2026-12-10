@@ -1869,6 +1869,9 @@ more was tried and dropped: set_order_reversed (add/2 puts the element
 first) is NOT caught, since this graph has one method and one state, so
 no order shows; the OURS order stays undiscriminated.
 
+[7]'s mdl and [8] save: done 2026-12-09 (tape tsl_save.json; the
+section "TSL [7] mdl and [8] save" below).
+
 ## kanji_16 drawn (2026-12-09)
 
 `font:kanji_16.font` is now a real 16-dot JIS font (`psi/kanji_font.py`;
@@ -1891,3 +1894,58 @@ followed from the cell:
   (491, 29), fell on the method editor title's `slots` in test_11's
   cells; `slots` is now x 708-788, so the drive clicks (748, 29) and
   reaches the same stop.
+
+## TSL [7] mdl and [8] save (2026-12-09)
+
+PROMPT.pkl was rebuilt first (docs/oracle_suite.md "The checkpoint"),
+and the four tapes re-recorded from it by tools/mendels_retape.py
+(`--pin` for tsl, execute, port): doc.json 251, tsl.json 253,
+execute.json 324, port.json 308 exchanges, each **identical byte for
+byte**. The stand-ins changed since the last recording (kanji_16,
+editor_text_buffer, coordinator, the queues) changed nothing PIMOS sees.
+
+Then manual.j §4 (3) [7]-[8] (:266-267), the last tsl steps not driven:
+test_mendels_drive.SAVE (36 actions), tape psi/mendels_tapes/tsl_save.json.
+
+- [7] "a menu appears; pick as you like": after graph (EDGES), mdl (the
+  display menu's row 1). tsl_interf.esp graphic/5 (:144-154) rebuilds the
+  net, sets the automaton as edge data, writes it as the MDL object
+  `'$current'` (TEMP>$current.mdl, `states(['$e1'],['$e1'])`, body
+  `example1([],[],[])`; .kl1 and .med beside it) and expands it: the
+  graphic pane shows the state `$e1` over example1
+  (mendels_tsl_mdl.png). The menu comes back; exit restores the net, the
+  same frame as EDGES's exit.
+- [8] "to save only the TSL text to another file, pick save in the TSL
+  window and type a file name": the Top Menu's tsl, then the TSL title's
+  save. tsl_input.esp save_command/0 (:274-282) asks `file name>` on the
+  system window (open_file/3 :1087-1095); the OURS name `pnet.tsl` is
+  typed; the domain line is written to USER>pnet.tsl
+  (`domain(['t1(example1,1)'])`, no newline: write_string, the held
+  code's) and `*: save end` (system_io.esp:407) shown
+  (mendels_tsl_save.png); tsl_input waits for the next pick.
+- The Top Menu's tsl is clicked TWICE (OBSERVED). After the display menu
+  closes no window is selected, and the first click only selects the
+  Top Menu window (the status band's box `basic_window/4`) by the OURS
+  coordinator rule (standin/coordinator.esp clicked/4, pmacs.md §4.6:
+  "the first one only selects"). The second enters the tsl phase with no
+  `Change phase ?`. A single click leaves the save click to open
+  `Change phase ?` instead. Whether SIMPOS passed a selecting click on
+  to the window is not settled by a held page (an open question).
+- PIMOS is not asked again: tsl_save.json is tsl.json's 253 exchanges and
+  5 empty ones (one per extra idle moment), PIMOS 10,304,511
+  instructions as EDGES.
+
+Tests: test_mendels_drive test_save_steps (each prefix's stop and frame,
+the two screens, the files written) and test_save_live (the tape).
+Injections (tools/injections/mendels_save.json, tools/inject_run.py),
+OBSERVED (3 of 3 caught, as documented):
+
+| injection | failed |
+|---|---|
+| drive_tsl_clicked_once (the selecting click dropped) | test_save_live, test_save_steps |
+| drive_picks_graph_not_mdl (row 0 for row 1) | test_save_live, test_save_steps |
+| first_click_not_only_selects (coordinator clicked/4 passes the first click on) | test_save_steps |
+
+MENDELS's §4 is now driven to its end on all three routes but for the
+spc pane (a TSL formula: the manual names none) and the closed PIMOS
+windows left on the PSI (mendels_execute_plan.md "The port net", Open).
