@@ -182,21 +182,143 @@
    ]
   },
   {
-   "name": "clock_never_stops",
-   "file": "psi/gog_esp.py",
-   "old": "CLOCK_TICKS = 2",
-   "new": "CLOCK_TICKS = 10 ** 9",
-   "expect": [
-    "test_route"
-   ]
-  },
-  {
    "name": "suuji2_font_not_placed",
    "file": "psi/gog_esp.py",
    "old": "FONT_FILES = ('suuji.font', 'suuji2.font')",
    "new": "FONT_FILES = ('suuji.font',)",
    "expect": [
     "test_route"
+   ]
+  },
+  {
+   "name": "clock_wait_never_yields",
+   "file": "psi/gog_esp.py",
+   "old": "        if due <= K.deref(mm.get_slot(T, 'clock')):",
+   "new": "        if True or due <= K.deref(mm.get_slot(T, 'clock')):",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "clock_tick_not_put",
+   "file": "psi/gog_esp.py",
+   "old": "puts = list(puts) + [(s, K.Atom(\"tick\")) for s, p in waiting\n",
+   "new": "puts = list(puts) + [(s, K.Atom(\"tick\")) for s, p in waiting[:0]\n",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "clock_time_not_advanced",
+   "file": "psi/gog_esp.py",
+   "old": "mm.set_slot(T, 'clock', K.deref(mm.get_slot(T, 'clock')) + TICK_MS)",
+   "new": "mm.set_slot(T, 'clock', K.deref(mm.get_slot(T, 'clock')) + 0)",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "clock_ticks_dormant",
+   "file": "psi/gog_esp.py",
+   "old": "if K.deref(mm.get_slot(p, \"status\")) == K.Atom(\"suspended\")]",
+   "new": "if True]",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "get_text_window_missing",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": ":get_text_window(Window, T) :- inner(Window, I), !, T = I;",
+   "new": ":get_text_window_x(Window, T) :- inner(Window, I), !, T = I;",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "get_cursor_position_missing",
+   "file": "psi/standin/as_output.esp",
+   "old": ":get_cursor_position(W, X, Y) :- X = W!col, Y = W!row;",
+   "new": ":get_cursor_position_x(W, X, Y) :- X = W!col, Y = W!row;",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "execute_command_missing",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":execute_command(Editor, X) :- :command(Editor, X, M),",
+   "new": ":execute_command_x(Editor, X) :- :command(Editor, X, M),",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "next_line_adds_no_line",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E),\n        :insert_code(B, 10);",
+   "new": "        buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E), fail,\n        :insert_code(B, 10);",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "control_l_unbound",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":command(Editor, control#\"l\", recenter);",
+   "new": "",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "terminate_suspended_missing",
+   "file": "psi/standin/process.esp",
+   "old": "    :terminate(Process) :- :status(Process, suspended, dormant), ! ;",
+   "new": "    :terminate(Process) :- :status(Process, suspended, dormant), !, fail ;",
+   "expect": [
+    "test_route",
+    "test_terminate_release"
+   ]
+  },
+  {
+   "name": "release_missing",
+   "file": "psi/standin/process.esp",
+   "old": "    :release(Process) :- :status(Process, dormant, on_release),",
+   "new": "    :release_x(Process) :- :status(Process, dormant, on_release),",
+   "expect": [
+    "test_route",
+    "test_terminate_release"
+   ]
+  },
+  {
+   "name": "backslash_escapes_in_strings",
+   "file": "asm/simpos_census/esplex.py",
+   "old": "                if text[j] == '\\n':\n                    line += 1\n                buf.append(text[j])",
+   "new": "                if c == '\"' and text[j] == '\\\\' and j + 1 < n:\n                    buf.append(text[j:j + 2])\n                    j += 2\n                    continue\n                if text[j] == '\\n':\n                    line += 1\n                buf.append(text[j])",
+   "expect": [
+    "test_backslash_string",
+    "test_compile"
+   ]
+  },
+  {
+   "name": "fe_code_not_read",
+   "file": "asm/simpos_census/esplex.py",
+   "old": "        if b == 0xfe and mode == 'a' and i + 1 < n",
+   "new": "        if False and b == 0xfe and mode == 'a' and i + 1 < n",
+   "expect": [
+    "test_compile",
+    "test_fe_code"
+   ]
+  },
+  {
+   "name": "fe_code_not_mapped",
+   "file": "psi/espc.py",
+   "old": "    if esplex.PUA_7E + 0x21 <= ord(c) < esplex.PUA_7E + 0x7f:",
+   "new": "    if False and esplex.PUA_7E + 0x21 <= ord(c) < esplex.PUA_7E + 0x7f:",
+   "expect": [
+    "test_compile",
+    "test_fe_code"
    ]
   }
  ]

@@ -2,10 +2,11 @@
 exper-apps/simpos/gog-esp.tar.Z, ICOT 1992-93) on kl0 with the SIMPOS
 stand-ins: psi/gog_esp.py, docs/apps_plan.md §4, psi/readme/gog_esp.md.
 
-The route (OPERATION.e 3, 5, 6.1, HELD): the system menu, CGS, DEMO,
-start, a click on the centre point.  The black stone is placed; the stop
-is the move list window's get_text_window/2 (pmacs_window, not stood
-in).
+The route (OPERATION.e 3, 5, 6.1, 6.3, 6.4, HELD): the system menu, CGS,
+DEMO, start, black on the centre, white on the upper right star point,
+black's pass, [end], [yes]; the game starts again (TM-388 p.43, the
+primaries ORed) and every process waits.  `--route score`: both players
+pass; the stop is `>=` on two objects in the life-and-death analysis.
 
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
@@ -51,24 +52,25 @@ LIMIT = 120      # s for a whole session (about 12 s measured, 2026-12-10)
 _RUN = {}
 
 
-def session():
-    """(stop, report) of the whole session, run once in a child process
-    killed after LIMIT s (psi/test_fuzclust.py's form)"""
-    if 'run' not in _RUN:
-        args = [sys.executable, '-I', os.path.join(HERE, 'gog_esp.py'), 'run', '--report']
+def session(route='end'):
+    """(stop, report) of the whole session ROUTE, run once in a child
+    process killed after LIMIT s (psi/test_fuzclust.py's form)"""
+    if route not in _RUN:
+        args = [sys.executable, '-I', os.path.join(HERE, 'gog_esp.py'), 'run', '--report',
+                '--route', route]
         try:
             p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
         except subprocess.TimeoutExpired:
-            _RUN['run'] = ('timeout', {})
-            return _RUN['run']
+            _RUN[route] = ('timeout', {})
+            return _RUN[route]
         stop, rep = None, {}
         for line in p.stdout.splitlines():
             if line.startswith('stop: '):
                 stop = line[6:]
             elif line.startswith('report: '):
                 rep = json.loads(line[8:])
-        _RUN['run'] = (stop, rep)
-    return _RUN['run']
+        _RUN[route] = (stop, rep)
+    return _RUN[route]
 
 
 def live():
@@ -89,32 +91,58 @@ def compiled(text):
 class Compile(unittest.TestCase):
     def test_compile(self):
         ts, rep = gog_esp.compile_package()
-        # cgscmp.com's list (HELD): 230 sources, 227 classes; LOGOUT.ESP,
-        # MONDAIZU.ESP, DISPPBMS.esp not read (kanji or a `$` the reader
-        # does not take: open), heap_time compiled twice (the later kept)
+        # cgscmp.com's list (HELD): 230 sources, 227 classes, every item
+        # read (2026-12-10: LOGOUT.ESP and MONDAIZU.ESP by the one-backslash
+        # string, DISPPBMS.esp by the 0xFE code; 3 dropped before), heap_time
+        # compiled twice (the later kept); 17 refused (24 before: the
+        # three files' predicates, convert_teban/2 among them, compile)
         self.assertEqual(len(ts), 227)
-        self.assertEqual(len(rep['dropped']), 3)
+        self.assertEqual(len(rep['dropped']), 0)
         self.assertEqual((rep['failed'], len(rep['replaced'])), ({}, 1))
-        self.assertEqual(len(rep['refused']), 24)
+        self.assertEqual(len(rep['refused']), 17)
 
 
 class Session(unittest.TestCase):
     def test_route(self):
         stop, rep = session()
-        # OPERATION.e 3, 5, 6.1: DEMO, start, a click on the centre point:
-        # the stone is placed (black, "1st move black"), both clocks drawn,
-        # then the move list (information_disp_window, a pmacs_window) is
-        # asked for its text window, not stood in
-        self.assertEqual(stop, 'simpos: send cgs##information_disp_window:get_text_window/2 '
-                         '(no primary in the held classes; stand-in ancestors '
-                         'simpos##pmacs_window)')
-        self.assertEqual(rep['where'][:2], ['cgs##display_board3 @38b', 'cgs##read_move @96'])
-        self.assertEqual(rep['stages'], ['menu', 'cgs', 'demo', 'start', 'move'])
-        # OBSERVED 2026-12-10 (docs/simpos/screens/gog_esp_1-5): the
+        # OPERATION.e 3, 5, 6.1, 6.3, 6.4: DEMO, start, black on the centre,
+        # white on the upper right star point, black passes, end, yes.
+        # After yes the board is cleared and a new game starts ("1st move
+        # black"): select(start)'s `fail` (MAIN_O_P.ESP:47) backtracks into
+        # the second primary of get_items_list/3 (TM-388 p.43, the
+        # primaries ORed), and execute/1 runs again.  Every process then
+        # waits: the main one for a click, the new clock for its tick
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(rep['where'][3:5], ['cgs##chess_clock @67', 'cgs##chess_clock:goal/1 @4'])
+        self.assertEqual(rep['stages'], ['menu', 'cgs', 'demo', 'start', 'move', 'white', 'pass',
+                                         'end', 'yes'])
+        # OBSERVED 2026-12-10 (docs/simpos/screens/gog_esp_1-9): the
         # system menu, the GOG menu, the demo's board and windows, the
-        # clocks and "1st move black", the stone on the centre
+        # clocks and "1st move black", the black stone, the white stone,
+        # black's pass, "Really?", the cleared board
         self.assertEqual(rep['dots'], {'menu': 107547, 'cgs': 104560, 'demo': 153025,
-                                       'start': 167892, 'move': 168560})
+                                       'start': 167892, 'move': 168546, 'white': 168760,
+                                       'pass': 169240, 'end': 169125, 'yes': 170588})
+        # the virtual clock: one tick (1000 ms) per input batch after the
+        # clock started (owner decision 1, 2026-12-10)
+        self.assertEqual((rep['ticks'], rep['clock']), (5, 5000))
+        # the move list (the information window's text buffer, through
+        # get_text_window/2 and the editor's C-n / DEL / C-p of init_info)
+        self.assertEqual(rep['info'], '1st move black \n2nd move white \n3rd move black pass \n'
+                         '4th move white \n\n1st move black \n')
+
+    def test_score_route(self):
+        stop, rep = session('score')
+        # OPERATION.e 6.3: both players pass, "the game is over": GOG's
+        # life-and-death analysis sorts candidate points, and two `ten`
+        # objects reach `>=` (SHIKATSU.ESP:1004-1008, sort_fcd2/5's tie
+        # break); kl0 refuses a comparison of two objects (the printed
+        # order, TM-388 p.67-68, lists none): open decision, the readme
+        self.assertEqual(stop, 'built-in: not_less_than on <cgs##ten>, <cgs##ten>')
+        self.assertEqual(rep['where'][:3], ['cgs##shikatsu @12d1', 'cgs##shikatsu @1298',
+                                            'cgs##shikatsu @1254'])
+        self.assertEqual(rep['stages'], ['menu', 'cgs', 'demo', 'start', 'move', 'white', 'pass',
+                                         'pass2'])
 
 
 class Units(unittest.TestCase):
@@ -212,6 +240,40 @@ end.""")
         info = K.Var()
         list(m.solve_send(lib, 'check_class_id', [K.Atom('cgs##other'), info, lib]))
         self.assertEqual(K.deref(info), 0)
+
+    def test_backslash_string(self):
+        # a backslash in a string is a character (PRINTED: a quote in a
+        # string is doubled, program-e.tex:6762; HELD: LOGOUT.ESP:115
+        # `Sc2="\";`, MONDAIZU.ESP:122 `#"\"`)
+        from espc import esplex
+        toks = [t[:2] for t in esplex.tokenize('a("\\", #"\\", "x""y").')]
+        self.assertIn(('str', '\\'), toks)
+        self.assertIn(('str', 'x"y'), toks)
+        self.assertEqual(sum(1 for t in toks if t[0] == 'str'), 3)
+
+    def test_fe_code(self):
+        # 0xFE and a printing byte outside ESC $ is one character, code
+        # 0x7Exx (INFERENCE, DISPPBMS.esp:80-90)
+        from espc import esplex
+        import espc
+        text, bad = esplex.jis_decode(b'#"\xfe"",#"\xfe!".')
+        self.assertEqual(bad, 0)
+        toks = [t[:2] for t in esplex.tokenize(text)]
+        strs = [v for k, v in toks if k == 'str']
+        self.assertEqual([espc.jis_code(v) for v in strs], [0x7e22, 0x7e21])
+
+    def test_terminate_release(self):
+        # process terminate/1 and release/1 (CH_CLOCK.ESP:52-54): a
+        # suspended process becomes dormant, then on_release
+        import kl0 as K
+        m = live()
+        p = K.make_instance(m, 'simpos##process')
+        m.set_slot(p, 'status', K.Atom('suspended'))
+        self.assertEqual(len(list(m.solve_send(p, 'terminate', [p]))), 1)
+        self.assertEqual(K.deref(m.get_slot(p, 'status')), K.Atom('dormant'))
+        m.set_slot(p, 'context', K.Atom('nil'))
+        self.assertEqual(len(list(m.solve_send(p, 'release', [p]))), 1)
+        self.assertEqual(K.deref(m.get_slot(p, 'status')), K.Atom('on_release'))
 
 
 if __name__ == '__main__':

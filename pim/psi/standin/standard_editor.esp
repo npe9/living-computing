@@ -177,6 +177,8 @@ attribute wp_mode := 1;
 :command(Editor, control#"e", end_of_line);
 :command(Editor, control#"d", delete_character);
 :command(Editor, control#"k", kill_line);
+% GOG (2026-12-10): C-l, recenter/1 below (INFERENCE, see there)
+:command(Editor, control#"l", recenter);
 :command(Editor, key#del, delete_backward_character);
 :command(Editor, key#bs, delete_backward_character);
 :command(Editor, key#right, forward_character);
@@ -234,7 +236,15 @@ attribute wp_mode := 1;
 % INTERPOLATED (selector HELD, body OURS): see THE COMMANDS.
 :backward_character(Editor) :- buffer(Editor, B), :backward_character(B);
 % INTERPOLATED (selector OURS, body OURS): see THE COMMANDS.
-:next_line(Editor) :- buffer(Editor, B), :column(B, C), :next_line(B, C);
+% GOG (2026-12-10): on the last line, a new empty line is added at the end
+% and the point goes there (Emacs's next-line at the end of the buffer).
+% LABEL: INFERENCE (gog-esp DISPB3.ESP:56, init_info/2: `do_editor(Sp,
+% control#"n",Edt)` commented "kuuhaku gyou wo tukuru", make empty lines,
+% in a window whose buffer ends at the cursor)
+:next_line(Editor) :- buffer(Editor, B), :column(B, C), :next_line(B, C), !;
+:next_line(Editor) :-
+        buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E),
+        :insert_code(B, 10);
 % INTERPOLATED (selector OURS, body OURS): see THE COMMANDS.
 :previous_line(Editor) :- buffer(Editor, B), :column(B, C), :previous_line(B, C);
 % INTERPOLATED (selector HELD, body OURS): see THE COMMANDS.
@@ -525,6 +535,25 @@ attribute wp_mode := 1;
 % (and not a character): a beep and a message (OURS words).
 % INTERPOLATED (selector and body OURS): see THE COMMANDS.
 :undefined_key(Editor, _) :- :beep(Editor!window), :message(Editor, "Undefined key");
+% :execute_command(Editor, Input) -- GOG (IFS No.52, 2026-12-10).
+% INTERPOLATED (selector and arguments USAGE gog-esp DISPB3.ESP:56-59,
+% init_info/2: `:execute_command(Edt,control#"l")`, and `control#"n"`,
+% `key#del`, `control#"p"` through do_editor/3 :258-261; window.md §3 row
+% execute_command/2; pmacs.md §5 item 6 leaves the M-x string form open):
+% the command INPUT is bound to in the editor's table (command/3) is run,
+% as the interpreter runs a typed key; one that fails beeps
+% (command_failed/2), as there.  An input no table binds (a string, a
+% prefix key) is not stood in (refused loudly).
+% LABEL: INFERENCE (the key form from GOG's uses; the dispatch the
+% interpreter's, OURS)
+:execute_command(Editor, X) :- :command(Editor, X, M), M \== control_x, M \== control_c,
+        M \== escape, !, executed(Editor, M);
+:execute_command(Editor, _) :- :not_stood_in(Editor, execute_command_of_an_unbound_input);
+% :recenter(Editor) -- C-l: the window drawn again (Emacs's recenter; the
+% point's line is not moved to the middle, OURS).
+% LABEL: INFERENCE (gog-esp DISPB3.ESP:57 `:execute_command(Edt,
+% control#"l")` commented "sai hyouji", display again)
+:recenter(Editor) :- :refresh(Editor!window);
 % :command_failed(Editor, Method) -- OURS selector: a command that
 % failed: a beep (OURS).
 % INTERPOLATED (selector and body OURS): see THE COMMANDS.
@@ -533,6 +562,9 @@ attribute wp_mode := 1;
 local
 
 buffer(Editor, B) :- :current_buffer(Editor, B);
+
+executed(Editor, M) :- :refute(Editor, M, {}), !;
+executed(Editor, M) :- :command_failed(Editor, M);
 
 killed(_, P, E, E) :- E > P, !;
 killed(B, P, _, To) :- :end_of_buffer(B, L), P < L, value(P + 1, To);

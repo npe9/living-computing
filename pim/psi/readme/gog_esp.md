@@ -17,22 +17,44 @@ Labels as in `tools/agent_rules.md`.
 ## Verdict
 
 **RUNS-NO-ORACLE from OPERATION.e's start ("CGS" in the system menu)
-through DEMO and start to the first move.** The 19x19 board, the setup
-and Menu windows, and the two clocks are drawn. "1st move black" is
-shown. A click on the centre point places the black stone with its
-last-move mark (`gog_esp_5_move.png`). After that the session **STOPS**:
-the move list window is asked for its text window, which is not stood
-in.
+through a game: DEMO, start, a black move, a white move, black's pass,
+[end] and [yes] (OPERATION.e 3, 5, 6.1, 6.3, 6.4).**
+
+- The 19x19 board, the setup and Menu windows and the two clocks are drawn.
+  The clocks run on a virtual clock (owner decision 1 below).
+- Each move is placed with its last-move mark. The move list (the
+  information window) reads "1st move black", "2nd move white", "3rd move
+  black pass", "4th move white".
+- [end] shows "Really?". [yes] clears the board, and a new game starts
+  ("1st move black").
+  - The game starts again because of the held code under TM-388 p.43:
+    select(start)'s `fail` (MAIN_O_P.ESP:45-47, meant to go back to its
+    `repeat`) backtracks into the second primary of demo_taikyoku's
+    get_items_list/3. A combined method ORs its primaries, `(p1;p2;..;
+    fail)`, and a cut in one primary is local to it. DISPBIG's primary
+    answered first; DISPTAI's is tried now, and execute/1 runs on with it.
+  - INFERENCE: the PSI did the same, since it is the printed combination
+    applied to held code.
+  - The route **STOPS** there, waiting for a click (every process waits),
+    because OPERATION.e 7's [exit] is in the setup menu, which this replay
+    does not show.
+- `--route score` (OPERATION.e 6.3, both players pass) **STOPS** in GOG's
+  life-and-death analysis: `Ste>=Ste0` on two `ten` objects
+  (SHIKATSU.ESP:1004-1008, sort_fcd2/5's tie break). kl0 refuses to compare
+  two objects (open decision 9).
 
 ## What runs
 
 - **Compile.** `cgscmp.com`'s list, in order (HELD), gives 227 classes.
-  - LOGOUT.ESP, MONDAIZU.ESP and DISPPBMS.esp are not read: kanji or a
-    `$` in a place the reader does not take (open).
+  - Every item is read (2026-12-10). LOGOUT.ESP and MONDAIZU.ESP have
+    one-backslash strings, and DISPPBMS.esp has 0xFE codes (the reader,
+    below).
   - heap_time is compiled twice, and the later copy is kept.
-  - 24 predicates are refused, each named by `gog_esp.py compile`. Among
-    them: `divide/3` and `convert_teban/2` have no witnessed opcode, and
-    the joseki learning tool (gakushu) is refused.
+  - 17 predicates are refused (24 before the three files were read), each
+    named by `gog_esp.py compile`. Among them: `divide/3` has no witnessed
+    opcode, so the joseki learning tool (gakushu) is refused; the `keypad#`
+    and `bytes#` constant macros have no held value table (in_window,
+    se_sound, se_window).
 - **Install** (INSTALL.e, HELD):
   - The package goes in `>sys>user>cgs`, with the CGS item on the
     system menu (login.com).
@@ -43,14 +65,18 @@ in.
     `font_13` by `test_11`.
 - **The session** (`psi/gog_esp.py run`, screens below). The positions
   are MEASURED on the drawn screens. The steps are OPERATION.e 3, 5 and
-  6.1:
+  6.1, 6.3 and 6.4:
   - menu: the system menu;
   - CGS: the GOG menu;
   - DEMO: the demo's board and windows;
   - start: the setup is left as it is (black man, white man, 19, no
     handicap); the menu turns to pass, save, end and etc, and the clocks
     and "1st move black" appear;
-  - a click on the centre: the stone is placed.
+  - a click on the centre: the black stone is placed;
+  - a click on the upper right star point: the white stone (6.1);
+  - [pass]: black passes (6.3);
+  - [end], then [yes] (6.4): see the verdict.
+  - `--route score`: the first five, then white's [pass] (6.3).
 
 ## Rules and stand-ins added (labels)
 
@@ -79,6 +105,24 @@ in.
   clear".
 - **The data reader's floats** `D.D` and `D.D^Exp` (program-e.tex:256-258,
   PRINTED). They are in the held joseki.dat.
+
+- **A backslash in a string is a character** (2026-12-10). Before, it
+  escaped the next character.
+  - PRINTED: program-e.tex:6762, "The double quotation in the string is
+    doubled".
+  - HELD: LOGOUT.ESP:113-115 `Sc2="/"; .. Sc2="\";` and MONDAIZU.ESP:121-122
+    `#"/"`, `#"\"`.
+  - MEASURED over the 2,656 ESP files of the census rows: the tokens of 16
+    change. In each, the old reading ran a string ending `\"` on past its
+    clause (gog-esp, gog-kl1, kwic-esp, kappa2, papyrus, euod, colodex,
+    cbcdss; listed in `asm/simpos_census/esplex.py`).
+- **0xFE and a printing byte is one character**, code 0x7Exx, JIS row 94,
+  a user-defined row (INFERENCE; DISPPBMS.esp:80-90 pairs these codes with
+  the box-drawing row in its comments).
+  - Before, it was read as U+3013 plus an ASCII byte, so `#"\xfe""` ran on.
+  - It is carried as U+E000 plus the low byte (OURS), and espc's
+    `jis_code` maps it back.
+  - Only DISPPBMS.esp changes (MEASURED, same files).
 
 ### Python models
 
@@ -119,38 +163,81 @@ in.
 - **standard_io_window `get_inside_units/3`.** The inferior form's value;
   a top window's is 1 dot each (INFERENCE; DISPCLOCK.ESP:85).
 - **time `plus/3`** (INTERPOLATED; the inverse of minus/3; DISPTAI.ESP:79-82).
+- **pmacs_window `get_text_window/2`** (owner decision 7, INFERENCE). An
+  inferior pmacs_window's text window is its own text pane: the inferior
+  form its buffer is drawn in. For a top window it is refused loudly.
+  GOG sends get_inside_size/3, get_cursor_position/3 and clear/1 to it
+  (DISPB3.ESP:52-65, 230).
+- **as_output `get_cursor_position/3`** (PRINTED-INTERFACE TM-125 p16;
+  body OURS): the column and row move_cursor/3 sets.
+- **standard_editor.**
+  - `execute_command/2` (INFERENCE; DISPB3.ESP:56-59 init_info/2). It
+    runs the command the input is bound to, as the interpreter runs a
+    typed key, and beeps when the command fails. An unbound input is
+    refused loudly.
+  - C-l is bound to `recenter/1`, which draws the window again
+    (INFERENCE, "sai hyouji").
+  - C-n on the last line adds an empty line (INFERENCE, DISPB3.ESP:56
+    "kuuhaku gyou wo tukuru", make empty lines; Emacs's next-line).
+- **process `terminate/1` and `release/1`** (selectors PRINTED-INTERFACE
+  TM-225 p6; bodies INFERENCE from the held pimmcsp##pseudo_pe_process).
+  A suspended or ready process becomes dormant; release makes it
+  on_release and gives back its context. chess_clock close/1 sends both
+  (CH_CLOCK.ESP:52-54).
 
 ### For this session only (`gog_esp.py`, OURS)
 
-- **The clock.** The demo's chess clock (CH_CLOCK.ESP:32-47, HELD) is a
-  process that loops: an `alarm_watch` one second on, then a redraw.
-  - The alarm_watch stand-in has no clock, so the loop never yielded.
-  - Here an alarm_watch fires `CLOCK_TICKS` (2) times. After that its
-    `wait/1` is process `wait/1` with no post to come.
+- **The virtual clock** (owner decision 1, 2026-12-10). The demo's chess
+  clock (CH_CLOCK.ESP:32-62, HELD) loops: an `alarm_watch` one second on,
+  then a redraw that reads `:now(#time,..)`.
+  - The present time is time's class slot `clock`, in ms, 0 at the start.
+  - Each input batch the driver gives is one tick: the time goes 1000 on,
+    and each watch whose process waits is woken by the printed stream
+    `put/2` on a stream of its own, in the same idle interrupt as the
+    input.
+  - A watch's `wait/1` returns at once when its time has come; otherwise
+    the process `get/2`s on its stream.
+  - A tick goes only to a waiting watch whose process is still suspended.
+    After `terminate/1` the printed `resume/2` fails, and so would the put.
+  - The route gives 5 ticks, so the clock reads 5000 ms.
+
+## Owner decisions (2026-12-10, the recommended options taken)
+
+1. The clock: a virtual clock that the driver advances one tick per input
+   (OURS). Done, see above.
+2. kanji_28 and font_13: keep the substitution.
+3. `\s` past the arguments writes nothing: keep.
+4. Line style 0 is solid: keep.
+5. xor_string_elements/5's local loop: keep.
+6. One macro bank instance per compile unit: keep.
+7. pmacs_window `get_text_window/2` is stood in as the window's own text
+   window (INFERENCE). Done, see above.
+
+Earlier item 7, the loud refusal in kl0.py when a combined method's
+primary was refused, stays open. kl0.py is another agent's file.
 
 ## Open decisions (recommendation first)
 
-1. **The clock** (`CLOCK_TICKS`). Recommend a virtual clock that the
-   driver advances per stage (one tick per input), in place of two ticks
-   then stopped.
-2. **The fonts kanji_28 and font_13** are not held. Recommend keeping the
-   substitution until a font file is found.
-3. **`\s` with no argument writes nothing.** Recommend keeping it, and
-   checking against a printed putf description if one turns up.
-4. **Line style `0` is solid.** Recommend keeping it. No held source
-   numbers the styles.
-5. **xor_string_elements/5's argument order and its lowering.** No
-   witnessed opcode. Recommend keeping the loop until a held cell shows
-   the built-in.
-6. **One macro bank instance per compile unit.** Recommend keeping it.
-7. **A refused primary in a combined method makes the method fail
-   silently** (kl0.py). The `xor_string_elements` refusal showed it: the
-   board's `execute/1` failed with no message. Recommend a loud refusal
-   in kl0.py. That file belongs to another agent now, so it is not done
-   here.
-8. **The next stop: `get_text_window/2` on a pmacs_window** (the move
-   list, display_board3). Recommend standing it in as the window's own
-   text window.
+8. **[yes] starts the game again** (TM-388 p.43's OR combination on held
+   code, see the verdict). Recommend keeping it, since it is the printed
+   semantics. Reaching OPERATION.e 7's [exit] would then mean playing on
+   through the replay. The alternative is to treat a cut in a primary as
+   cutting the later primaries, which TM-388 p.43 does not say.
+9. **`>=` on two objects** (`--route score`, SHIKATSU.ESP:1008). The printed
+   order (TM-388 p.67-68) lists no objects, and the held firmware's
+   non-integer path is not executed. Options:
+   - (a) compare objects by creation order, as an address order would
+     (INFERENCE). Recommended: the tie break only needs some fixed order.
+   - (b) keep the refusal.
+   Either way, the change is in kl0.py, so it is for kl0.py's owner.
+10. **espc has no first-argument indexing** (its header: "the held code
+    indexes"). So espc-compiled fact tables and the stand-ins' list
+    helpers leave choice points that the PSI's code would not. While
+    chasing decision 8, the `fail` first reached the stand-ins' list
+    helpers (as_menu appended/3 and others). Adding cuts to those changed
+    nothing on GOG's route, so they were left as they were (a CSP step pin
+    moved by them). Recommend first-argument indexing in espc as its own
+    milestone.
 
 ## Screens
 
@@ -162,6 +249,11 @@ in.
 - `gog_esp_4_start.png`: the clocks, "1st move black", the menu's pass,
   save, end and etc.
 - `gog_esp_5_move.png`: the black stone on the centre point.
+- `gog_esp_6_white.png`: the white stone on the upper right star point.
+- `gog_esp_7_pass.png`: black's pass, the move list "3rd move black pass",
+  "4th move white", the clocks moved.
+- `gog_esp_8_end.png`: "Really?" (yes, no).
+- `gog_esp_9_yes.png`: the board cleared, "1st move black" again.
 
 ## Injections
 
