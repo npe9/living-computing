@@ -256,6 +256,12 @@ pub struct SysCtx {
     pub sent: PyDict<i64, i64>,
     pub anomalies: Vec<PV>,
     pub placed: Vec<(usize, usize, u32)>,
+    /// the nodes of enqueue_goal_to_processor placements made by code
+    /// of a module not among the loaded ones (a program compiled at the
+    /// prompt): what s0_nq.py's hook on that instruction counts
+    pub prog: Vec<usize>,
+    /// how many modules the System was made with (pimm_pe's System.mods)
+    pub loaded_mods: usize,
     pub pes: Vec<*mut Machine>,
     /// deliveries with two or more messages waiting on one channel (m6's count)
     pub multi: u64,
@@ -490,6 +496,11 @@ impl Machine {
             self.record(READY, code, &args, None)?;
         } else {
             self.throw(k, code, &args, None)?;
+        }
+        let base = self.module_base(COD, self.load + code)?;
+        let nl = self.ctx().loaded_mods;
+        if !self.p().mods[..nl.min(self.p().mods.len())].contains(&Some(base)) {
+            self.ctx().prog.push(k);
         }
         Ok(Next::Jump(pc + 2))
     }
@@ -1775,6 +1786,8 @@ impl System {
             sent: PyDict::new(),
             anomalies: vec![],
             placed: vec![],
+            prog: vec![],
+            loaded_mods: mods.len(),
             pes: vec![],
             multi: 0,
             inject: 0,
@@ -1925,5 +1938,55 @@ impl System {
             }
         }
         bad
+    }
+}
+
+// ---- S0's rules (pimm_pe.py blob 9eb40d3a, 2026-12-10) ----------------------
+impl Machine {
+    /// PE.merger_bind: a merger input unified with an external cell
+    /// sends the cell's owner %unify with the input exported (OURS)
+    pub fn pe_merger_bind(&mut self, strm: W, x: W) -> R<()> {
+        let v = self.deref(x);
+        if self.is_ex(v) {
+            self.ran("merger input to external cell");
+            return self.send_unify(v.v, strm);
+        }
+        self.merger_bind_base(strm, x)
+    }
+
+    /// PE.merger_tail_other: a merger input's tail an external cell is
+    /// unified with the input cell, as merger_bind does (OURS)
+    pub fn pe_merger_tail_other(&mut self, tref: W, c: u32, cell: W) -> R<Option<W>> {
+        if !is_ex_tag(cell.t) {
+            return self.merger_tail_other_base(cell);
+        }
+        self.ran("merger tail an external cell");
+        self.send_unify(tref.v, w(REF | tref.t & 1, c))?;
+        Ok(None)
+    }
+
+    /// PE.i_allow_shoen_resource_report: pimm.py's, then (1) a started
+    /// shoen out of resource with goals parked reports resource_low at
+    /// once (OURS scaffolding for the queue without priorities), and
+    /// (2) the foster parents still asking are supplied (VPIM's order)
+    pub fn pe_allow_shoen_resource_report(&mut self, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> R<crate::machine::Next> {
+        let h = self.deref(self.reg[x as usize]);
+        let nxt = crate::instr::allow_shoen_resource_report_base(self, pc, x, y, z, c16)?;
+        if h.t != SHREC {
+            return Ok(nxt);
+        }
+        let sh = h.v;
+        if self.get(sh + SH_STATUS).v == STARTED && self.rsc_left(sh) <= 0 && self.get(sh + SH_GOAL).v != 0
+            && self.get(sh + SH_RSC_FLAGS).v & RSC_REPORT_DISALLOWED == 0 {
+            self.ran("resource_low again after allow_resource_report");
+            let f = self.get(sh + SH_RSC_FLAGS).v | RSC_REPORT_DISALLOWED;
+            self.put(sh + SH_RSC_FLAGS, w(INT, f))?;
+            self.report_base(sh, Some(REPORT_RESOURCE_LOW), None)?;
+        }
+        if self.p().homes.get(&sh).map(|h| !h.req.is_empty()).unwrap_or(false) {
+            self.ran("foster parents asking after allow_resource_report");
+            self.supply(sh)?;
+        }
+        Ok(nxt)
     }
 }

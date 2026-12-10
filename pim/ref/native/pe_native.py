@@ -509,10 +509,14 @@ def get(s, srv):
     s.log.extend(unpv(x) for x in sj['log_new'])
     s.anomalies.extend(unpv(x) for x in sj['anomalies_new'])
     s.placed.extend(tuple(x) for x in sj['placed_new'])
+    if sj['prog_new']:
+        for f in PROG_HOOKS:
+            f(sj['prog_new'])
     return j['result'], sj
 
 
 _missing = object()
+PROG_HOOKS = []     # called with the nodes of the run's program placements (SysCtx.prog)
 
 
 def setattr_if(o, k, v):
@@ -608,12 +612,12 @@ def pe_get(pe, pj):
             tally[pe.pe] = tally.get(pe.pe, 0) + pj['tally']
     tr = pe.tr
     if tr is not None:
-        if hasattr(tr, 'instructions') and hasattr(tr, '__class__') and tr.__class__.__name__ == 'GoTrace':
+        if hasattr(tr, 'native'):
+            tr.native(pj)
+        elif isinstance(tr, list) and hasattr(tr, 'instructions'):     # longrun_ipl.GoTrace, s0_nq's Terse
             tr.instructions += pj['instructions']
             for line in pj['csp_new']:
                 list.append(tr, line)
-        elif hasattr(tr, 'native'):
-            tr.native(pj)
 
 
 # ---- the exceptions ------------------------------------------------------------
@@ -750,3 +754,19 @@ def patch_m6(m6):
         r['lifo_fired'] = s._nat.get('lifo_fired', 0)
         return r
     m6.query = query
+
+
+def patch_s0(s0):
+    """s0_nq.py's runs on the native System: its drive loop (m6's) native,
+    and the program placements its hook on enqueue_goal_to_processor
+    counts (a list in one_run's closure) given from SysCtx.prog"""
+    import m6_mgtpn as m6
+    patch_m6(m6)
+
+    def prog_list():
+        f = pimm_pe.PE.i_enqueue_goal_to_processor
+        code = getattr(f, '__code__', None)
+        if code is None or 'prog' not in code.co_freevars:
+            raise RuntimeError('pe_native: s0_nq.one_run\'s placement hook not installed')
+        return f.__closure__[code.co_freevars.index('prog')].cell_contents
+    PROG_HOOKS.append(lambda ks: prog_list().extend(ks))

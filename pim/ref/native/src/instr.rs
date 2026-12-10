@@ -1859,7 +1859,28 @@ pub fn code_module(m: &Machine, a: u32) -> Option<u32> {
 }
 
 impl Machine {
+    /// pimm.py's merger_bind; on a PE, pimm_pe.py's (pe.rs)
     pub fn merger_bind(&mut self, strm: W, x: W) -> R<()> {
+        if self.multi {
+            return self.pe_merger_bind(strm, x);
+        }
+        self.merger_bind_base(strm, x)
+    }
+
+    /// merger_message's unbound tail when it is not a plain variable:
+    /// refused on one machine; a PE takes an external cell (pe.rs)
+    pub fn merger_tail_other(&mut self, tref: W, c: u32, cell: W) -> R<Option<W>> {
+        if self.multi {
+            return self.pe_merger_tail_other(tref, c, cell);
+        }
+        self.merger_tail_other_base(cell)
+    }
+
+    pub fn merger_tail_other_base(&mut self, cell: W) -> R<Option<W>> {
+        unimpl(format!("merger: the input's tail {} is not a plain variable: not read on the firmware", cell.repr()))
+    }
+
+    pub fn merger_bind_base(&mut self, strm: W, x: W) -> R<()> {
         let mut c = strm.v;
         let rec = self.get(c).v;
         let mut v = self.deref(x);
@@ -1961,7 +1982,7 @@ impl Machine {
         if Machine::unbound(tref) {
             let cell = self.get(tref.v);
             if cell.t != UNDF {
-                return unimpl(format!("merger: the input's tail {} is not a plain variable: not read on the firmware", cell.repr()));
+                return self.merger_tail_other(tref, c, cell);
             }
             self.put(tref.v, w(REF | tref.t & 1, c))?;
             return Ok(None);
@@ -2318,7 +2339,14 @@ fn add_shoen_resource(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u3
     Ok(Next::Jump(pc + 2))
 }
 
-fn allow_shoen_resource_report(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+fn allow_shoen_resource_report(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> Res {
+    if m.multi {
+        return m.pe_allow_shoen_resource_report(pc, x, y, z, c16);
+    }
+    allow_shoen_resource_report_base(m, pc, x, y, z, c16)
+}
+
+pub(crate) fn allow_shoen_resource_report_base(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
     m.builtin("allow_shoen_resource_report", &[x, y], &[], None, |m, v| {
         let h = v[0];
         if h.t != SHREC {

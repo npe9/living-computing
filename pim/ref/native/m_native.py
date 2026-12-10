@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A pimm_pe.py rung check run with the native System (OURS, S3).
 
-    python3 ref/native/m_native.py NAME [ARGS ...]     NAME: m1_gc, m2_read, m3_gc, m4_shoen, m5_boot, m6_mgtpn
+    python3 ref/native/m_native.py NAME [ARGS ...]     NAME: m1_gc, m2_read, m3_gc, m4_shoen, m5_boot, m6_mgtpn, s0_nq
     python3 ref/native/m_native.py --diff NAME OUTDIR  both ways, stdout compared byte for byte
 
 The check is ref/pimm/NAME.py itself, unchanged (for m5_boot and
@@ -30,6 +30,8 @@ def run(name, args):
         pe_native.patch_m5(mod)
     elif name == 'm6_mgtpn':
         pe_native.patch_m6(mod)
+    elif name == 's0_nq':
+        pe_native.patch_s0(mod)
     t0 = time.time()
     code = mod.main([name + '.py'] + args)
     sys.stdout.flush()

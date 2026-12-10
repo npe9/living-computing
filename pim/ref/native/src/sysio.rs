@@ -108,6 +108,7 @@ pub struct Pre {
     pub log: usize,
     pub anomalies: usize,
     pub placed: usize,
+    pub prog: usize,
     pub multi: u64,
 }
 
@@ -382,6 +383,7 @@ pub fn pre(sys: &System) -> Pre {
     p.log = sys.ctx.log.len();
     p.anomalies = sys.ctx.anomalies.len();
     p.placed = sys.ctx.placed.len();
+    p.prog = sys.ctx.prog.len();
     p.multi = sys.ctx.multi;
     p
 }
@@ -572,11 +574,12 @@ pub fn dump_get(sys: &System, pre: &Pre, result: &str) -> (String, Vec<u8>) {
         }
     }
     let sysj = format!(
-        "{{\"queues\":[{}],\"sent\":{},\"mod_home\":{},\"log_new\":{},\"anomalies_new\":{},\"placed_new\":{},\"multi\":{},\"lifo_fired\":{}}}",
+        "{{\"queues\":[{}],\"sent\":{},\"mod_home\":{},\"log_new\":{},\"anomalies_new\":{},\"placed_new\":{},\"prog_new\":{},\"multi\":{},\"lifo_fired\":{}}}",
         qs.join(","), list(c.sent.iter(), |(k_, v)| format!("[{},{}]", k_, v)),
         list(c.mod_home.iter(), |x| x.map(|v| v.to_string()).unwrap_or("null".into())),
         list(c.log[pre.log..].iter(), |x| x.json()), list(c.anomalies[pre.anomalies..].iter(), |x| x.json()),
         list(c.placed[pre.placed..].iter(), |(a, b, x)| format!("[{},{},{}]", a, b, x)),
+        list(c.prog[pre.prog..].iter(), |k| k.to_string()),
         c.multi - pre.multi, c.lifo_fired);
     let js = format!("{{\"result\":{},\"sys\":{},\"pes\":[{}]}}", result, sysj, pes.join(","));
     (js, bin)

@@ -9,11 +9,12 @@ and every INFERENCE/OURS rule of pimm.py is carried as it is. An
 instruction pimm.py refuses, this refuses with the same text; one this
 port does not have stops the run loud ("Not ported" below).
 
-Ported from pimm.py blob `9643c2a9c01d2eaee8d1befa194a40bd83ea42a1` and
+Ported from pimm.py blob `5efa23ca5f83809014c6b724e5b2aa92a9478b6a` (S2 ported
+`9643c2a9`; S0 added only the `merger_tail_other` hook, ported) and
 pimm_gc.py blob `9793ad1cb3f7107349d5d1b8b2a0b24d8a072305`. A change
 to either needs the same change here; `tracediff.py` finds where they
 part. N PEs (S3): pimm_pe.py blob
-`22418f70d19af02774beb86e05f45badcc854194`, "N PEs" below;
+`9eb40d3abfeab409d72c061119025160a29d046d` (with S0's four rules), "N PEs" below;
 `pe_tracediff.py` finds where they part.
 
 ## Results (2026-12-10)
@@ -256,7 +257,7 @@ statistics read the shoen's count), `display_console`'s S lines dropped
 ## N PEs (S3, 2026-12-10)
 
 `src/pe.rs` is a port of `ref/pimm/pimm_pe.py` (blob
-`22418f70d19af02774beb86e05f45badcc854194`): a `System` of N `Machine`s
+`9eb40d3abfeab409d72c061119025160a29d046d` (with S0's four rules)): a `System` of N `Machine`s
 run by one deterministic round-robin loop in pimm_pe.py's order (each
 PE in turn, PE 0 first, `quota` goal switches a turn; a PE's messages
 delivered at its goal switch, the lower-numbered sender first, FIFO per
@@ -284,35 +285,39 @@ own server and sends its System whole. For M5 and M6 the drive loop
 native too (`serve.rs` `drive`), the FEP served over the same pipe.
 
 **Results.** Each rung on pimm_pe.py and on the native System, stdout
-compared (M1-M4 under CPython, `cmp`; M5/M6 under PyPy with the
-`Ns`/`rss` timing fields masked):
+compared (M1-M4 under CPython, `m_native.py --diff`; M5/M6 under PyPy
+with the `Ns`/`rss` timing fields masked), after S0 (master 4846c62d,
+pimm_pe.py `9eb40d3a`) was merged and its four rules ported:
 
-| rung | native runs | result |
-|---|---|---|
-| M1 `m1_gc.py` | 20 | byte-identical (`m1 gc: PASS (20 runs)`) |
-| M2 `m2_read.py` | 144 | byte-identical (`m2 read: PASS (52 runs)`) |
-| M3 `m3_gc.py` | 260 | byte-identical (`m3 gc: PASS (36 runs)`) |
-| M4 `m4_shoen.py` | 390 | byte-identical (`m4 shoen: PASS (80 runs)`) |
-| M5 `m5_boot.py` (N = 1, 2, 4) | 10 drives | identical, 187 lines: the same instructions per PE, messages, windows, stops and the same FAIL lines |
-| M6 `m6_mgtpn.py` (N = 6, 5, 1, 2) | 4 drives + 2 forked queries | identical, 23 lines, the same FAIL lines |
+| rung | result |
+|---|---|
+| M1 `m1_gc.py` | byte-identical (`m1 gc: PASS (20 runs)`) |
+| M2 `m2_read.py` | byte-identical (`m2 read: PASS (52 runs)`) |
+| M3 `m3_gc.py` | byte-identical (`m3 gc: PASS (36 runs)`) |
+| M4 `m4_shoen.py` | byte-identical (`m4 shoen: PASS (80 runs)`) |
+| M5 `m5_boot.py --quota 1 --quota 1000000` | `m5 boot: PASS (12 runs)` on both; identical, 196 lines (instructions per PE, messages, windows, stops) |
+| M6 `m6_mgtpn.py` | `m6 mgtpn: PASS (8 runs)` on both; identical, 56 lines; every pin (Ncalc, reductions) met, the 1-PE run's 658,576 |
+| S0 `s0_nq.py --run --prog nq13` (N = 1, 2, 4; quota 1, 1,000,000) | `s0 nq: PASS (6 runs)`: `73712` each, 153,117,248 Listener reductions (153,117,247 on 4 PEs at quota 1,000,000); every recorded field equal to `docs/s0_nq_results.json` (reductions and instructions per PE, messages, placements, goals per node, paths, tables, window) but the seconds and rss |
+| S0 `--prog nq12`, `--prog nq8` | `PASS (6 runs)` each, every field equal to the pins |
 
-M5 and M6 FAIL on master on pimm_pe.py itself, and the native System
-fails the same way: on N > 1 the boot stops at 7,548,487 instructions
-on PE 0 with `refused: merger input unified with a variable goals wait
-on ((50, 1)): not read on the firmware` (pimm.py's merger, 2026-12-01),
-so M5's N = 2, 4 rows and M6's N = 6, 5, 2 setups never reach the
-prompt; M6's N = 1 queries give Ncalc 29 and 658,576 reductions where
-the pin has 663,360. Their pins are therefore not reached on either
-side; "identical" is to today's pimm_pe.py. At PIMOS scale the other
-PEs run 5 instructions each before that refusal, so M5/M6 on N > 1 are
-not yet multi-PE workloads: the protocol's coverage (messages, the
-tables, WEC, the shoen across PEs, collections with exports) is M1-M4's.
-S0 (re-running M5/M6 and pinning nq13) had not merged when this was
-measured, so nq13 was not run.
+Before S0 merged, M5 and M6 failed on master on pimm_pe.py itself (the
+N > 1 boot refused at 7,548,487 instructions: `merger input unified
+with a variable goals wait on ((50, 1))`), and the native System failed
+identically (187 and 23 lines). S0's rules (pimm_pe.py's merger_bind
+and merger_tail_other with an external cell, and the two rules of
+i_allow_shoen_resource_report) are in `src/pe.rs`'s last block; pimm.py's
+new merger_tail_other hook is `Machine::merger_tail_other`, refusing as
+before on one machine. For `s0_nq.py`, whose hook on
+enqueue_goal_to_processor counts the program's own placements, the
+native System records them (`SysCtx.prog`, by the hook's own test:
+the placing code's module not among the loaded ones) and
+`pe_native.patch_s0` gives them to the hook's list.
 
 `pe_tracediff.py` compares whole traces, every line after its PE:
-the N = 2 boot to that refusal is IDENTICAL (7,548,492 instructions,
-320 MB), and so are M1 (4,350 instructions over 20 Systems), M2
+PIMOS on 4 PEs with qsort typed, after S0, is IDENTICAL (10,483,877
+instructions: 10,481,956 on PE 0 and 578, 647, 696 on the others), the
+N = 2 boot to the refusal before S0 was IDENTICAL too (7,548,492
+instructions, 320 MB), and so are M1 (4,350 instructions over 20 Systems), M2
 (18,648, 53), M3 (16,324, 37) and M4 (33,946, 80) with every PE of
 every System they make traced (`--check`; the bench's pokes between
 runs are in both files, in order). **No divergence was found:** the
@@ -358,29 +363,45 @@ the end) leave M3's and M4's whole traces identical (not reached);
 (`pe_tracediff.py --check`: m3_gc from line 8,245, m4_shoen from
 11,142) but nothing the rungs print.
 
-**Speed** (`pe_speed.py`, PyPy 3, 2026-12-10, one run each, other
-agents' jobs on the machine). PIMOS booted from LINK.pkl's slim
-machine on N PEs, APP's lines typed, the drive loop timed:
+S0's rules, injected the same way (a private copy, 2026-12-10, after
+the merge): pimm_pe's merger_bind rule dropped makes M5 FAIL (24 FAIL
+lines, the prompt on 2 and 4 PEs refused at the merger as before S0);
+the allow rule (2) dropped (foster parents still asking not supplied)
+makes nq13 FAIL on 2 and 4 PEs at quota 1 (7 FAIL lines each: no
+answer, foster parents left, 61 goals left, the pins), as S0 recorded
+for pimm_pe.py.
 
-| PEs | app | instructions | pimm_pe.py s | M instr/s | native wall s | native run s | M instr/s (wall) | wall ratio |
-|---|---|---|---|---|---|---|---|---|
-| 1 | prompt | 8,558,059 | 5.01 | 1.71 | 0.83 | 0.18 | 10.3 | 6.0x |
-| 2 | prompt | 7,548,492 | 1.82 | 4.15 | 0.57 | 0.05 | 13.3 | 3.2x |
-| 4 | prompt | 7,548,534 | 1.69 | 4.48 | 0.91 | 0.05 | 8.3 | 1.8x |
-| 1 | sample9 | 10,127,992 | 5.22 | 1.94 | 1.15 | 0.27 | 8.8 | 4.5x |
-| 1 | qsort | 10,480,392 | 4.87 | 2.15 | 1.01 | 0.26 | 10.3 | 4.8x |
-| 2 | qsort | 7,548,492 | 1.67 | 4.52 | 0.46 | 0.05 | 16.5 | 3.7x |
-| 4 | qsort | 7,548,534 | 1.70 | 4.45 | 0.70 | 0.05 | 10.8 | 2.4x |
+**Speed** (2026-12-10, PyPy 3 for the Python side, other agents' jobs
+on the machine). nq13 is the N-PE workload: each run in a forked
+process, PIMOS booted and the port compiled, then the goal run to
+`73712` under the m6 drive loop; the time is that drive (s0_nq.py's
+`seconds`). pimm_pe.py's are the pins' (`docs/s0_nq_results.json`, S0's
+runs); the native ones are this binary's, 3 runs at a time:
 
-The native wall is mostly the shim: the System's state put before the
-drive and got after it (the whole memory of every PE the first time,
-78-91% of the wall). The emulator's own time ("native run s") is
-37-48M instr/s on one PE, as S2's (36.7M run time; the 21 KLIC
-programs re-run on this binary: 21 of 21 IDENTICAL, 36.0M). The N > 1
-rows are PE 0's boot to the refusal, an instruction mix pimm_pe.py
-itself runs at 4.5M/s, so they are not a measure of N-PE work; S4's
-threads are where N-PE speed is measured. For M1-M4 the native runs
-are a few thousand instructions and the rungs' time is Python's.
+| PEs | quota | Listener reductions | pimm_pe.py s | native s | ratio |
+|---|---|---|---|---|---|
+| 1 | 1 | 153,117,248 | 647 | 29 | 22x |
+| 1 | 1,000,000 | 153,117,248 | 638 | 28 | 23x |
+| 2 | 1 | 153,117,248 | 625 | 28 | 22x |
+| 2 | 1,000,000 | 153,117,248 | 566 | 37 | 15x |
+| 4 | 1 | 153,117,248 | 600 | 46 | 13x |
+| 4 | 1,000,000 | 153,117,247 | 561 | 44 | 13x |
+
+The native time includes the shim: a forked run starts its own server
+and sends every PE's memory whole once, and the get after the run
+brings back every cell it changed; that is what grows with N here, not
+the emulation (one thread runs all PEs, so N PEs do the same work
+in about the same time). The whole of `s0_nq.py --run --prog nq13`
+(6 runs) took 85 s wall natively. Where a run is short the transfer
+dominates: M6's queries on 6 PEs take 30 s natively against 22 s on
+pimm_pe.py (each query is a fork that sends 6 PEs whole), while its
+whole check takes 201 s against 470 s; M5 (12 runs) 74 s against
+156 s. The emulator alone runs 37-48M instr/s on one PE (`pe_speed.py`
+"native run s"), as S2's (the 21 KLIC programs re-run on this binary:
+21 of 21 IDENTICAL, 36.0M instr/s run time against S2's 36.7M).
+`pe_speed.py` gives the per-boot table (PIMOS to the prompt or an app,
+both ways). For M1-M4 the native runs are a few thousand instructions
+and the rungs' time is Python's.
 
 ## For S4 (threads)
 
