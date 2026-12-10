@@ -57,7 +57,8 @@ The table.  u3e's firmware-order run stops at 475 in new_atom's slow arm:
     integer 3000, pimscsi scsi_device a7 3100 (twice), and the integer
     3201 (12801) at a class-header-like cell of many classes (version-
     like, not an address: INFERENCE), counted.
-  No held writer of 3000-33ff (or of 32d2) is found.  Searched: the three
+  No held writer of 3000-33ff (or of 32d2) is found (the second pass below
+  widens the search).  Searched: the three
   microcode images and sysinit by immediate; the CSP, FEP, SCSI and util
   packages by constant; the decompiled IPL (asm/kl1decomp.py, every
   module) and the PIMOS KL1 source (pimos.tar.Z) for 3000-33ff literals;
@@ -105,7 +106,32 @@ above entry(); the checks:
     there by design (the firmware defers the atom).
 apply_blttbl(p, on) is the hook for another run (F4) to apply both.
 
-INJECTIONS (--inject NAME), OBSERVED 2026-12-08, each fails only the
+Second pass (2026-12-10; ref/pu/readme/u3e.md "F3 (C) leftovers, second
+pass"): the table's held names, and the search widened.
+  - csp_constants also scans get_integer (pmi 27) and hash keys: one more
+    hit, csp_halt_interrupt @73e get_integer 3000, the halt code in
+    halt_check/4's switch (1000, 1001, 3000), not an address.
+  - table_macro (HELD-SOURCE): pimmcsp##csp_cstrace_macro, the
+    compile-time macros csp_cstrace_handler is built with, names 3000
+    klb_instruction_type_table_base, 32c0 kl1_instruction_type_table_base
+    and 33ff kl1_instruction_type_table_end (the reader's three
+    put_integers), and 16 one-bit instruction types: proceed_type 1 ..
+    apply_type 80 (is_apply's 80) .. body_builtin_type 1000,
+    guard_builtin_type 2000, other_klb_type 4000, reserved_type 8000.  So
+    bits 15..0 of an entry are the instruction's type flag (INFERENCE from
+    the names: the value is not read by new_atom's path).
+  - param_step_table (HELD-SOURCE): PIMM.PARAM's "Console Break Control
+    Table" section gives step_control_table 16'3000, "Step Control
+    Table"; the CSP's csbreak address table puts it at offset 72 (the
+    (10 : 72) cell, INFERENCE as the other (10 : N) names); no image-2
+    word names that cell by immediate.  A base, not the contents.
+  - two_stores: 32d2 is also an image-2 microword (set_marked_value's
+    select-d word that F4's fourteenth milestone read as R19); 4e84 reads
+    memory 3200 + opcode.  Two stores, one number: the question is
+    unchanged.  Image 1 equals syspsi 0..57ff (checked).
+
+INJECTIONS (--inject NAME), OBSERVED 2026-12-08 (re-run 2026-12-10 with the
+second pass's checks: 20 of 20 caught, sets unchanged), each fails only the
 checks named:
   - blt_index_plus1: the fact pairs read one index high.  Fails:
     csp_names, rule_table.
@@ -137,6 +163,13 @@ checks named:
   - dcode_imm_unrotated: 4eec / 4ef0's immediate not byte-rotated.
     Fails: dcode_table.
   - unread_bit16: bit 16 among the varied fields.  Fails: undetermined.
+  - const_no_getint (2026-12-10): get_integer left out.  Fails:
+    csp_constants.
+  - macro_pairs_shifted (2026-12-10): the macro constants paired one
+    clause off.  Fails: table_macro.
+  - param_key_word (2026-12-10): step_control_word read for the table.
+    Fails: param_step_table.
+  - wcs_img1 (2026-12-10): 32d2 looked up in image 1.  Fails: two_stores.
 """
 import os
 import sys
@@ -312,15 +345,27 @@ CONST_PINNED = {('pimmcsp', 'pimmcsp##csp_cstrace_handler', 0x16b): 0x3000,
                 ('pimmcsp', 'pimmcsp##csp_cstrace_handler', 0x16d): 0x32c0,
                 ('pimmcsp', 'pimmcsp##csp_halt_interrupt', 0x726): 0x3000,
                 ('pimscsi', 'pimscsi##scsi_device', 0x42b): 0x3100,
-                ('pimscsi', 'pimscsi##scsi_device', 0x462): 0x3100}
+                ('pimscsi', 'pimscsi##scsi_device', 0x462): 0x3100,
+                # second pass: get_integer 3000 in halt_check/4's switch on the
+                # halt code (1000 trace_begin, 1001 synchronized_gc, 3000):
+                # a halt code, not an address
+                ('pimmcsp', 'pimmcsp##csp_halt_interrupt', 0x73e): 0x3000}
 V3201_PINNED = 54
 
 
 def csp_constants():
+    """integer cells, put_integer (a7) and, since the second pass
+    (2026-12-10), get_integer (pmi 27, the compiled-fact shape) and hash
+    keys in 3000-33ff."""
     hits, n3201 = {}, 0
     for pkg in ('pimfep', 'pimscsi', 'pimmcsp', 'pimmutil', 'mpsicspR'):
         for c in ptfdump.parse(pkg)[2]:
             for n, t, lo, v in ptfdump.cells(c)[0]:
+                if t == 0xa0:
+                    for key, _a, _b in v[2]:
+                        if key and isinstance(key[2], int) and LO <= key[2] <= HI:
+                            hits[(pkg, c['id'], n)] = key[2]
+                    continue
                 if not isinstance(v, int):
                     continue
                 if t == 0 and LO <= v <= HI:
@@ -330,7 +375,113 @@ def csp_constants():
                         hits[(pkg, c['id'], n)] = v
                 elif t in (0x20, 0x21) and v >> 24 == 0xa7 and LO <= v & 0xffff <= HI:
                     hits[(pkg, c['id'], n)] = v & 0xffff
+                elif t == 0x20 and v >> 24 in GETINT_OPS and LO <= v & 0xffff <= HI:
+                    hits[(pkg, c['id'], n)] = v & 0xffff
     return hits, n3201
+
+
+GETINT_OPS = [0x27]                     # injection const_no_getint: []
+
+
+# ---- the table's held names (second pass, 2026-12-10) ----
+#
+# csp_cstrace_macro is a compile-time macro table (expand/7, a 27-key hash):
+# each clause names a constant whose text is in the class's trailer, in
+# clause order ('# 16 "3000"' = radix 16).  csp_cstrace_handler is compiled
+# with it.  HELD-SOURCE names and values.
+MACRO_PINNED = [
+    ('op_get_constant', 0x3b8), ('op_get_integer', 0x3b9), ('op_get_nil', 0x3ba),
+    ('op_get_value', 0x3bc), ('op_get_bound_value', 0x3bd), ('op_get_atom0', 0x3c0),
+    ('op_get_atom31', 0x3df), ('op_diff_invoker_type', 0x20),
+    ('klb_instruction_type_table_base', 0x3000), ('kl1_instruction_type_table_base', 0x32c0),
+    ('kl1_instruction_type_table_end', 0x33ff),
+    ('proceed_type', 0x1), ('execute_type', 0x2), ('execute_external_type', 0x4),
+    ('enqueue_goal_type', 0x8), ('enqueue_goal_with_priority_type', 0x10),
+    ('enqueue_goal_to_processor_type', 0x20), ('enqueue_goal_external_type', 0x40),
+    ('apply_type', 0x80), ('suspend_type', 0x100), ('otherwise_type', 0x200),
+    ('read_eagerly_type', 0x400), ('body_unification_type', 0x800),
+    ('body_builtin_type', 0x1000), ('guard_builtin_type', 0x2000),
+    ('other_klb_type', 0x4000), ('reserved_type', 0x8000)]
+MACRO_SHIFT = [0]                       # injection macro_pairs_shifted
+
+
+def table_macro():
+    """[(name, value)] of csp_cstrace_macro in clause order."""
+    import re
+    c, cs = cls('pimmcsp', 'pimmcsp##csp_cstrace_macro')
+    names = [ptfdump.show(c, cell).split(', ')[1] for cell in cs
+             if ptfdump.show(c, cell).startswith('pmi-atom get r0, ')]
+    tr = ' '.join(ptfdump.trailer(c, ptfdump.cells(c)[1]))
+    vals = [int(d, int(r)) for r, d in re.findall(r'# (\d+) "([0-9A-Fa-f]+)"', tr)]
+    k = MACRO_SHIFT[0]
+    return list(zip(names, vals[k:] + vals[:k]))
+
+
+def param_text():
+    """PIMM.PARAM (two-byte JIS, read as EUC-JP, NFKC) as lines."""
+    import unicodedata
+    sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
+    import psdpim
+    d = psdpim.member('SYSTEM.DIR/PIMM.PARAM')
+    out, i = bytearray(), 0
+    while i < len(d) - 1:
+        a, b = d[i], d[i + 1]
+        if 0x21 <= a < 0x7f and 0x21 <= b < 0x7f:
+            out += bytes([a | 0x80, b | 0x80])
+            i += 2
+        else:
+            if a in (0, 10, 13):
+                out += b'\n'
+            i += 1
+    return [ln.strip() for ln in unicodedata.normalize('NFKC', out.decode('euc-jp', 'replace')).split('\n')
+            if ln.strip()]
+
+
+PARAM_KEY = ['step_control_table']      # injection param_key_word: step_control_word
+
+
+def param_step_table():
+    """(PIMM.PARAM's value line and comment for the step control table, the
+    CSP csbreak address table's offset for it, image-2 words whose S2
+    immediate is that (10 : N) cell)."""
+    import re
+    ls = param_text()
+    i = [k for k, ln in enumerate(ls) if ln.startswith('(' + PARAM_KEY[0])]
+    line = ls[i[0]] if i else None
+    note = ls[i[0] + 1] if i else None
+    sect = [ln for ln in ls[:i[0]] if 'Table' in ln][-1:] if i else []
+    m = re.search(r"16.([0-9A-Fa-f]+)\)", line or '')
+    val = int(m.group(1), 16) if m else None
+    c, cs = cls('pimmcsp', 'pimmcsp##csp_csbreak_address_table')
+    off = None
+    for a, b in zip(cs, cs[1:]):
+        if ptfdump.show(c, a) == 'pmi-atom get r0, ' + PARAM_KEY[0] and b[1] == 0x20 and b[3] >> 24 == 0x27:
+            off = b[3] & 0xffff
+    img = mekbn.Firmware().img2
+    named = []
+    for a, x in enumerate(img):
+        sc = mekbn.field(x, 'SC2F')
+        if x and mekbn.field(x, 'SD2F') and 8 <= sc <= 0xc and off is not None \
+                and PU.sc2_imm_rassy(x, sc) in (off, PU.param_base() + off):
+            named.append(a)
+    return val, (note or '').strip('% '), (sect[0] if sect else '').strip('% '), off, named
+
+
+PARAM_PINNED = (0x3000, 'Step Control Table', 'Console Break Control Table', 0x72, [])
+
+# 32d2 is also an image-2 microword address (F4's SEL_D_LOW_R_WORDS reading,
+# set_marked_value's select-d word): the WCS word and the memory cell are
+# different stores.  4e84's S2 immediate 3200 is a memory address (MAR1 :=
+# 3200 + the opcode at 4e85-4e86; the CSP reads it with get(mm, ..)).
+WCS_32D2_PINNED = (0x0996bbe0820025b2, 0x3200)
+WCS_IMAGE = ['img2']                    # injection wcs_img1
+
+
+def two_stores():
+    fw = mekbn.Firmware()
+    img = getattr(fw, WCS_IMAGE[0])
+    x = img[0x4e84]
+    return img[0x32d2], PU.sc2_imm_rassy(fw.img2[0x4e84], mekbn.field(x, 'SC2F')), fw.img1 == mekbn.syspsi()[:len(fw.img1)]
 
 
 # ---- the pseudo machine's drain ----
@@ -717,6 +868,28 @@ def checks(verbose=False):
     got, order = pmp_drain()
     ok = got == DRAIN_PINNED and order[:2] == ['selector unlock_buffer/1', 'selector send_to_PE/2']
     res.append(('pmp_drain', ok, 'execute/4 device arm: %s' % ' -> '.join(order)))
+    # second pass (2026-12-10): the table's held names
+    mac = table_macro()
+    d = dict(mac)
+    ok = mac == MACRO_PINNED and d.get('apply_type') == BLT_APPLY_V \
+        and (d.get('klb_instruction_type_table_base'), d.get('kl1_instruction_type_table_end'),
+             d.get('kl1_instruction_type_table_base')) == (lo, hi, first)
+    res.append(('table_macro', ok, 'csp_cstrace_macro: %d macros; klb_instruction_type_table_base %s,'
+                ' kl1_instruction_type_table_base %s .. _end %s; apply_type %s (= is_apply\'s %x),'
+                ' body_builtin_type %s' % (len(mac), *('%x' % d[k] if k in d else '-' for k in (
+                    'klb_instruction_type_table_base', 'kl1_instruction_type_table_base',
+                    'kl1_instruction_type_table_end', 'apply_type')), BLT_APPLY_V,
+                    '%x' % d['body_builtin_type'] if 'body_builtin_type' in d else '-')))
+    got = param_step_table()
+    res.append(('param_step_table', got == PARAM_PINNED,
+                'PIMM.PARAM %s: %s 16\'%s (%s); CSP csbreak offset %s; image-2 words naming that'
+                ' cell: %s' % (got[2], PARAM_KEY[0], '-' if got[0] is None else '%x' % got[0], got[1],
+                               '-' if got[3] is None else '%x' % got[3], got[4] or 'none')))
+    w, imm, img1 = two_stores()
+    ok = (w, imm) == WCS_32D2_PINNED and img1
+    res.append(('two_stores', ok, 'WCS 32d2 = %016x (set_marked_value\'s select d word, F4); 4e84\'s'
+                ' memory immediate %s; image 1 = syspsi 0..57ff: %s'
+                % (w, '-' if imm is None else '%x' % imm, img1)))
     res += entry_checks(verbose)
     return res
 
@@ -808,6 +981,11 @@ INJECT = {
     'csp_mask_ff': lambda: CSP_MASK.__setitem__(0, 0xff),
     'dcode_imm_unrotated': lambda: IMM_RAW.__setitem__(0, True),
     'unread_bit16': lambda: UNREAD_EXTRA.append(('bit16', lambda c: (c[0], c[1] ^ 0x10000))),
+    # second pass (2026-12-10)
+    'const_no_getint': lambda: GETINT_OPS.clear(),
+    'macro_pairs_shifted': lambda: MACRO_SHIFT.__setitem__(0, 1),
+    'param_key_word': lambda: PARAM_KEY.__setitem__(0, 'step_control_word'),
+    'wcs_img1': lambda: WCS_IMAGE.__setitem__(0, 'img1'),
 }
 
 

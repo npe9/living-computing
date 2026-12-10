@@ -193,51 +193,73 @@ named):
     returns and 11f1 reads memory never written; off (jmpf8_4258_off),
     STOP 4258 again.
   - STOP 11f9: JMPF 9 'call if cond' on 11f8's CNDF 7 EM1 03 (not
-    decided: the next item).
+    decided in the pinned probe: see c9_ovf below).
+  - c9_ovf (F3 (C) leftovers, second pass, 2026-12-10; its own check,
+    NOT in PROBES or admitted(), so the Bluespec lockstep's 'pkt' pin and
+    the mirrored word sets do not move): 11f8's EM is 0c00, so EM1 (bits
+    15-10) is 03 (the extraction re-checked after F4's 1020 EM1 20 / 08
+    correction), rassy position 3 'cond alf_overflow' (HELD-SOURCE name),
+    on 11f7's set_alf add (11f4-11f7: MAR1 := W15 + 6, MDR1 := [C + 6] +
+    W1d, the packet's quota; 11f8 writes it back).  Read as pu.ALF_OVF_WORDS
+    reads 101f and 1329 (the signed overflow of the latched add;
+    INFERENCE, word-scoped, C9_OVF_WORDS): 101e-101f is the same shape
+    (CCF 10, CNDF 7 EM1 03, and 1020 -> 1033 calls the same 1035 that
+    11f9 calls).  11f9 is rassy's JMPF 9 arm 'call' 'if cond' to 1035
+    (mekbn --dis prints its own label 'return bit0').  The run: 0 +
+    7effffff, no overflow, 11f9 not taken, 11fc calls 159d (C + c += the
+    quota), 11fe-122e and the request send 4693-4696: 447 words, STOP
+    4697 (MCF EM1 0a, a word F4 reads in its own group, not admitted
+    here).  NOT discriminated: the overflow's value (one instance, no
+    overflow); only "a decided COND, false here" (c9_ovf_off: STOP 11f9;
+    c9_ovf_taken: 11f9 calls 1035, 413 words).
   NOT discriminated: (10 : 9)'s value other than its low half all ones
   (0 against any single bit: the same run; ffff returns at 4839:
   cell9_ffff); the shift amounts at 41fc / 424a / 424e; wpkbb's value.
 
 INJECTIONS (--inject NAME), OBSERVED 2026-12-07 (re-run after the event arm
-past 4828; 2026-12-08 two added, 4258), 28 of 28 caught, each fails only the checks named (sub1_4704_plain
-now plains every PACKET_SUB1_WORDS word):
+past 4828; 2026-12-08 two added, 4258; 2026-12-10 all re-run with c9_ovf,
+two added), 30 of 30 caught, each fails only the checks named (sub1_4704_plain
+now plains every PACKET_SUB1_WORDS word; it changes event_arm_c9's writes,
+not its words or stop, so c9_ovf does not fail):
   - no_net_words: net_words, receive_after_start_net, receive_wrap,
-    receive_ahead, poll, poll_empty, event_arm, event_arm_c9
+    receive_ahead, poll, poll_empty, event_arm, event_arm_c9, c9_ovf
   - entry_46ec: receive, receive_after_start_net, receive_wrap,
     receive_ahead
   - skip_start_net: receive_after_start_net, receive_wrap, receive_ahead,
-    event_arm, event_arm_c9
+    event_arm, event_arm_c9, c9_ovf
   - rpkb_swap: receive, receive_after_start_net, receive_wrap,
-    receive_ahead, event_arm, event_arm_c9
+    receive_ahead, event_arm, event_arm_c9, c9_ovf
   - guard_bit_18: guard
   - callers_jumps_only: callers, poll_callers
   - routine_imm_em1: routine, bit19_writers
   - peno_unlaid: receive_after_start_net, receive_wrap, receive_ahead,
-    poll, poll_empty, event_arm, event_arm_c9
+    poll, poll_empty, event_arm, event_arm_c9, c9_ovf
   - cnd1_46f1_borrow: receive_after_start_net, receive_wrap,
-    receive_ahead, event_arm, event_arm_c9
+    receive_ahead, event_arm, event_arm_c9, c9_ovf
   - j1_46fb_4707_off: receive_after_start_net, receive_wrap,
-    receive_ahead, event_arm, event_arm_c9
+    receive_ahead, event_arm, event_arm_c9, c9_ovf
   - adf3_46fe_off: receive_after_start_net, receive_wrap, receive_ahead,
-    event_arm, event_arm_c9
+    event_arm, event_arm_c9, c9_ovf
   - sub1_4704_plain: event_arm, event_arm_c9
-  - shift_035f_off: poll, poll_empty, event_arm, event_arm_c9
-  - event_21df_off: event_arm, event_arm_c9
+  - shift_035f_off: poll, poll_empty, event_arm, event_arm_c9, c9_ovf
+  - event_21df_off: event_arm, event_arm_c9, c9_ovf
   - wpkb_unlaid: start_in_order, receive_after_start_net, receive_wrap,
-    receive_ahead, event_arm, event_arm_c9
-  - start_clears_off: event_arm_c9
-  - dr_4828_off: event_arm, event_arm_c9
-  - istr_bit15: event_arm, event_arm_c9
-  - s2imm_4829_off: event_arm, event_arm_c9
-  - cnd1_4832_off: event_arm, event_arm_c9
-  - cell9_ffff: event_arm_c9
-  - jr_4847_off: event_arm_c9
-  - jr_dispatch_off: event_arm_c9
-  - exsw02_off: event_arm_c9
-  - sr_mcf30_off: event_arm_c9
-  - shift_41fb_16: event_arm_c9
-  - jmpf8_4258_off (2026-12-08): event_arm_c9 (STOP 4258 again)
-  - jmpf8_4258_not (2026-12-08): event_arm_c9 (343 words, STOP 11f1)
+    receive_ahead, event_arm, event_arm_c9, c9_ovf
+  - start_clears_off: event_arm_c9, c9_ovf
+  - dr_4828_off: event_arm, event_arm_c9, c9_ovf
+  - istr_bit15: event_arm, event_arm_c9, c9_ovf
+  - s2imm_4829_off: event_arm, event_arm_c9, c9_ovf
+  - cnd1_4832_off: event_arm, event_arm_c9, c9_ovf
+  - cell9_ffff: event_arm_c9, c9_ovf
+  - jr_4847_off: event_arm_c9, c9_ovf
+  - jr_dispatch_off: event_arm_c9, c9_ovf
+  - exsw02_off: event_arm_c9, c9_ovf
+  - sr_mcf30_off: event_arm_c9, c9_ovf
+  - shift_41fb_16: event_arm_c9, c9_ovf
+  - jmpf8_4258_off (2026-12-08): event_arm_c9, c9_ovf (STOP 4258 again)
+  - jmpf8_4258_not (2026-12-08): event_arm_c9, c9_ovf (343 words, STOP 11f1)
+  - c9_ovf_off (2026-12-10): c9_ovf (STOP 11f9 again, 396 words)
+  - c9_ovf_taken (2026-12-10): c9_ovf (11f9 calls 1035: 413 words)
 """
 import contextlib
 import copy
@@ -319,6 +341,12 @@ PACKET_MCF_FLAGS = {(0x0a, 0x17): ('exsw02', True), (0x02, 0x17): ('exsw02', Fal
 PACKET_FLAG_CONDS = {0x17: 'exsw02'}
 CND1_46F1_MODE = ['carry']
 SUB1_PLAIN = [False]
+# 11f8 'cond alf_overflow' (docstring "c9_ovf"): pu.ALF_OVF_WORDS only while
+# the c9_ovf check runs (not admitted(): the lockstep's pkt group stays)
+C9_OVF_WORDS = {0x11f8}
+C9_OVF_TAKEN = [False]        # injection: 11f8's COND forced true
+# (words, stop, 11f9 taken, 11f7's latch a / b, overflow)
+C9_OVF_PINNED = (447, '4697: MCF with EM1 0a', False, ('00:00000000', '00:7effffff'), False)
 
 _STATE = {}
 NO_NET = [False]              # injections
@@ -662,6 +690,33 @@ def start_in_order():
     return m, st, tuple(writes)
 
 
+def c9_ovf():
+    """event_arm_c9 with 11f8's alf_overflow read (C9_OVF_WORDS): (words,
+    stop, whether 11f9 called 1035, 11f7's latched inputs, the overflow)."""
+    add = C9_OVF_WORDS - PU.ALF_OVF_WORDS
+    old_commit = PU.PU.commit
+    seen = {}
+
+    def commit(self, c):
+        if c['micro_pc'] == 0x11f7 and c.get('alf') is not None:
+            seen['latch'] = c['alf']
+            seen['ovf'] = c.get('alf_ovf')
+        if c['micro_pc'] == 0x11f8 and C9_OVF_TAKEN[0]:
+            c = dict(c, cond=True)
+        return old_commit(self, c)
+    PU.ALF_OVF_WORDS.update(add)
+    PU.PU.commit = commit
+    try:
+        words, stop, _s, trace = probe('event_arm_c9')
+    finally:
+        PU.ALF_OVF_WORDS.difference_update(add)
+        PU.PU.commit = old_commit
+    taken = any(a == 0x11f9 and b == 0x1035 for a, b in zip(trace, trace[1:]))
+    latch = seen.get('latch')
+    ab = tuple(fmt(v) for v in latch[:2]) if latch else None
+    return words, stop, taken, ab, seen.get('ovf')
+
+
 def checks(verbose=False):
     out = []
     got = routine()
@@ -707,6 +762,11 @@ def checks(verbose=False):
                 '%04x' % u for u in trace if u not in (0x46fd, 0x46fe, 0x470c, 0x470d))))
             if pin is None or not ok:
                 out.append(('  ' + nm + ' got', True, repr((words, stop, summary))))
+    got = c9_ovf()
+    out.append(('c9_ovf', got == C9_OVF_PINNED,
+                'event_arm_c9 with 11f8 alf_overflow (11f7 latch %s + %s, overflow %s): 11f9 %s,'
+                ' %d words, stop %s' % ((got[3] or ('-', '-')) + (got[4],
+                                       'calls 1035' if got[2] else 'not taken', got[0], got[1]))))
     return out
 
 
@@ -739,6 +799,8 @@ INJECT = {
     'shift_41fb_16': lambda: PU.SHIFT_AMOUNT_OVERRIDE.__setitem__(0x41fb, 16),
     'jmpf8_4258_off': lambda: PACKET_JMPF8_TAG0_WORDS.clear(),
     'jmpf8_4258_not': lambda: TAG0_NOT.__setitem__(0, True),
+    'c9_ovf_off': lambda: C9_OVF_WORDS.clear(),
+    'c9_ovf_taken': lambda: C9_OVF_TAKEN.__setitem__(0, True),
 }
 
 

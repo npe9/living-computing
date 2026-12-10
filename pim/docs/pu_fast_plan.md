@@ -499,6 +499,41 @@ suite at the end.
     - The pseudo drain arm is read: the OURS hop is clause 1 without
       unlock_buffer/1. It is not run (the process and stream are not
       stood in).
+    - **Second pass (2026-12-10, `ref/pu/readme/u3e.md` "F3 (C)
+      leftovers, second pass").**
+      - Item 1, the table's writer: **closed as not held**, with the
+        search recorded. 32d2 in F4's fourteenth milestone is a WCS
+        microword (set_marked_value), not this memory cell; the
+        question is unchanged.
+        - The held names: the CSP's macros make 3000 / 32c0 / 33ff the
+          KL1-B instruction type table, and each entry's bits 15..0 an
+          instruction-type flag (apply_type 80 = is_apply's 80;
+          body_builtin_type 1000). PIMM.PARAM's Console Break Control
+          Table has step_control_table 16'3000 (HELD-SOURCE).
+        - Searched with no writer: 5 CSP-side packages (433 classes,
+          268,233 cells, get_integer and hash keys now included); 367
+          archives and 34,875 members plus 2,847 loose files (ASCII and
+          ESP two-byte forms); images 1 and 2, syspsi, sysinit and
+          sysidat; about 1,611 OCR'd PDFs; VPIM (238 files: a counter,
+          no table).
+        - Likely writer (INFERENCE): boot.init's patch step,
+          `pmpsi:pimm_patch.com` (not held).
+        - VPIM's trace argument patterns confirm new_atom's 'o' (20 of
+          31 exact). The counts of 8 built-ins differ: a FINDING, none
+          is laid.
+      - Item 2, 11f9: 11f8 is EM1 03 (re-checked), `cond alf_overflow`
+        on 11f7's add, read as 101f / 1329 (INFERENCE, word-scoped, in
+        its own check `c9_ovf`). The run goes on to STOP 4697 (447
+        words). The value is NOT discriminated.
+        - Injections: `c9_ovf_off` (STOP 11f9), `c9_ovf_taken` (calls
+          1035, 413 words).
+        - Not admitted to the lockstep's pkt group; that is for F5.
+      - Item 3, the drain: not needed on F4's route, whose packets stay
+        in the PE's own ring. The hop is still used for CSP -> PE packets
+        (u3e_packet, FEP replies); the held drain belongs to P5b.
+      - Open: lay 32d2's bits 15..0 as body_builtin_type 1000. It is not
+        read on any run, and F4 lays the same cell. Recommended at F4's
+        next pin move, not now.
   - Still open past 1150: 4cc7 / 4ccd, the lowest entry's empty arm,
     `prio` past its rejoin, `switch_on_constant` on a REF.
 - **Progress, family (D), first milestone (2026-12-06, SYNTHETIC;
