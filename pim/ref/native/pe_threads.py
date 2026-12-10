@@ -126,6 +126,8 @@ def job_nq(blob, loaded, prog, n, quota):
     wrap_drive(m6)
     p = s0.PROGRAMS[prog]
     r = s0.one_run(blob, loaded, p, n, quota)
+    if 'error' in r:            # PIMOS's boot or the port's compile failed (s0_nq.one_run)
+        return dict(bad=['setup failed: %s' % r['error'][:400]])
     bad = s0.judge(r, p, n, None)
     out, red = s0.output(r, p)
     return dict(bad=bad + ['WEC %s' % x for x in LAST.get('wec', [])], answer=out, listener=red,
@@ -310,22 +312,46 @@ def run_all(jobs, budget, blob, loaded):
 # PE_NATIVE_INJECT name (src/quiet.rs Q_*), a patch is made in a private
 # copy of the crate under WORK (never in ref/native/src).  The workload:
 # (what, N, runs), every run on threads.  OBSERVED is written after the
-# run (AGENTS.md): how many of the runs the checks caught.
+# run (AGENTS.md): how many of the runs the checks caught, and how.
+# OBSERVED 2026-12-10 (load 11-17, a budget of 16 busy threads):
+#   none            0 of 6
+#   lost_wake       6 of 6, each the watchdog's stall (every PE asleep,
+#                   the count at 7), during PIMOS's boot
+#   racy_count      6 of 6: 5 the stall, 1 a run that ended early (the
+#                   count reached 0 with 32 goals waiting, in the boot)
+#   no_quiet_wait   6 of 6, the answer wrong or missing
+#   wec_not_halved  0 of 6 on nq12, and 0 of 6 on M6 (6 PEs): NOT REACHED.
+#                   Its path ('black ID passed on, half its WEC') is in
+#                   none of S0's pinned runs; S3's M3 catches it
+#                   (pe_inject.py)
+#   wec_read_kept   6 of 6: 'more WEC returned than given' anomalies, then
+#                   a %read refused at a released export, no answer
+#   stale_wake      2 of 24 (runs 1 and 19), each the spin report (one PE,
+#                   50M goal switches with no reduction, its ready queue
+#                   one goal in a cycle), Result missing; 2 of 16 before
+#                   the fix (b7728874).  Probabilistic: a goal suspended on
+#                   two or more variables must be parked, and one of them
+#                   bound, before the shoen's release
 INJECTIONS = {
-    'none': ('', ('nq12', 8, 6), None),
-    'lost_wake': ('lost_wake', ('nq12', 8, 6), None),
-    'racy_count': ('racy_count', ('nq12', 8, 6), None),
-    'no_quiet_wait': ('no_quiet_wait', ('nq12', 8, 6), None),
+    'none': ('', ('nq12', 8, 6), '0 of 6'),
+    'lost_wake': ('lost_wake', ('nq12', 8, 6), '6 of 6, stall'),
+    'racy_count': ('racy_count', ('nq12', 8, 6), '6 of 6: 5 stall, 1 ended early'),
+    'no_quiet_wait': ('no_quiet_wait', ('nq12', 8, 6), '6 of 6, answer'),
     # a black ID passed on with all but one of its WEC (pe_inject.py's)
     'wec_not_halved': (('src/pe.rs',
                         '            let half = wec >> 1;\n            self.imp_mut(cell.v)?.wec = Some(wec - half);',
                         '            let half = wec - 1;\n            self.imp_mut(cell.v)?.wec = Some(wec - half);'),
-                       ('nq12', 8, 6), None),
+                       ('nq12', 8, 6), '0 of 6, NOT REACHED (M6: 0 of 6 too)'),
+    # a %read of a black import sends half its WEC but keeps all of it
+    'wec_read_kept': (('src/pe.rs',
+                       '                let half = wec >> 1;\n                ent.wec = Some(wec - half);',
+                       '                let half = wec >> 1;\n                ent.wec = Some(wec);'),
+                      ('nq12', 8, 6), '6 of 6, WEC anomalies'),
     # S4's fix to the park undone: a stale hook wakes a parked goal
     'stale_wake': (('src/machine.rs',
                     'if st & 3 == SUSPENDED && self.parked(g, st) {',
                     'if st & 3 == SUSPENDED && false && self.parked(g, st) {'),
-                   ('m6', 6, 24), None),
+                   ('m6', 6, 24), '2 of 24, spin'),
 }
 
 
@@ -389,7 +415,7 @@ def injections(argv, blob, loaded):
         caught = [k for k, r in sorted(res.items()) if r['bad']]
         how = {}
         for k in caught:
-            b = res[k]['bad'][0]
+            b = ' | '.join(res[k]['bad'])       # the cause may be on any line (a spin after 'Result None')
             key = 'HANG' if b.startswith('HANG') else 'stall' if 'stalled' in b else 'spin' if 'no reduction' in b \
                 else 'WEC' if 'WEC' in b else 'answer' if b.startswith('answer') else b[:60]
             how[key] = how.get(key, 0) + 1
