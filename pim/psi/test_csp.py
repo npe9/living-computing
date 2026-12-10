@@ -265,7 +265,21 @@ class Census(unittest.TestCase):
         # standard_io_buffer get_unparsing_operator/2 (not in the stand-in),
         # now refused further on (80 no slot, 28 a slot constant receiver,
         # 6 no method)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10996, 280))
+        # CAL in ESP (2026-12-10; row by row against master 220bcd2c's
+        # stand-ins, variable names normalised): 21 rows more, all
+        # inherited new stand-in methods, none gone: basic_window
+        # get_inside_pixel_size/3 (12, success); standard_io_window
+        # get_parsing_operator/2 and set_parsing_operator/2 (csp_eyecon,
+        # success); pmacs_window read/2 (3) and standard_editor
+        # move_to_input_position/1 (2), refused (a slot constant
+        # receiver); as_graphics copy/9 (1, exception: subtract on an
+        # unbound operand); process catch/5 (1, refused, unbound
+        # receiver).  4 rows changed: csp_eyecon get_position/3 refused
+        # (not_stood_in) -> success (a top window not drawn yet answers its
+        # position); pimos_local_login_requester initiate/1, goal/1,
+        # invoke/1 move past get_position/3 to directory retrieve/3 (no
+        # file system mounted)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11017, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -299,8 +313,10 @@ class Census(unittest.TestCase):
         # master f695f4ad's kl0.py, 2026-12-10): the same 31 rows and
         # nothing else (kl0's other owner decisions of 2026-12-10 move no
         # row): 3,858 / 1,369 / 5,708, exception 32
-        self.assertEqual(dict(out), {'success': 3858, 'failure': 1369, 'refused': 5708, 'step limit': 29,
-                                     'exception': 32})
+        # CAL in ESP (above, test_totals' 21 new and 4 changed rows):
+        # 3,873 / 1,369 / 5,713, exception 33
+        self.assertEqual(dict(out), {'success': 3873, 'failure': 1369, 'refused': 5713, 'step limit': 29,
+                                     'exception': 33})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -359,8 +375,10 @@ class Census(unittest.TestCase):
         # F6 fifth milestone (kl0.py's illegal_input trap; the 31 rows of
         # test_totals): artefact -> run, 31 (with GOG's game, measured on
         # the merged tree; again with PAPYRUS's)
-        self.assertEqual(dict(cats), {'run': 5259, 'artefact': 5454, 'standin': 57, 'machine': 8,
-                                      'simpos': 60, 'files': 129, 'opcode': 29})
+        # CAL in ESP (2026-12-10, test_totals' 21 new and 4 changed rows):
+        # run +16, artefact +6, files +3 (directory retrieve/3), standin -4
+        self.assertEqual(dict(cats), {'run': 5275, 'artefact': 5460, 'standin': 53, 'machine': 8,
+                                      'simpos': 60, 'files': 132, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
