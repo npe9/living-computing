@@ -321,3 +321,18 @@ the printed resume/2 fails on a dormant process.
 Not proven: `mendels_simpos` keeping `m.loaded_ids` (removing it leaves
 every test passing; the session starts the package once, so check_class_id/3
 gives 0 either way; `test_check_class_id` sets the ids itself).
+
+The owner decisions of 2026-12-10 in kl0.py (decision 9, item 7, and
+fuzclust's decision 4) have their own spec,
+`tools/injections/kl0_owner_2026_12_10.json` (tests: test_espc.py
+Language, test_gog_esp.py, test_fuzclust.py, test_kl1graph.py), run
+2026-12-10 by `python3 tools/inject_run.py`: 5/5 caught as documented
+(OBSERVED):
+
+| injection | failed (OBSERVED) |
+|---|---|
+| objects_unordered (two objects refused again) | test_compare_floats, test_score_route |
+| objects_reverse_order (later object first) | test_compare_floats (the score route stops in the same place either way) |
+| atom_string_structure_refused | test_replay (kl1graph), test_self_route (fuzclust) |
+| refused_primary_silent (the refused primary left out) | test_refused_primary_loud |
+| all_refused_as_no_method | test_refused_primary_loud |

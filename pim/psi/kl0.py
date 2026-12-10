@@ -468,6 +468,14 @@ class Instance:
         self.serial = Instance._next[0]
         Instance._next[0] += 1
 
+    def __setstate__(self, state):
+        # unpickled (a checkpoint): the counter moves past a restored
+        # serial, so an object made after the restore is later than it
+        for k, v in (state[1] if isinstance(state, tuple) else state).items():
+            setattr(self, k, v)
+        if 'serial' in (state[1] if isinstance(state, tuple) else state):
+            Instance._next[0] = max(Instance._next[0], self.serial + 1)
+
     def order(self):
         try:
             return self.serial
