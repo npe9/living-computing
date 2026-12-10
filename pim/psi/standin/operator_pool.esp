@@ -20,6 +20,11 @@ instance
 % OURS representation: the operators added, newest first ([[Op, Type,
 % Priority], ...]).
 attribute operators := [];
+% PAPYRUS (2026-12-10, OURS): the names remove_operator/2 took out, newest
+% first, so that operator/4, is_prefix/2 and is_infix/2 (psi/
+% apps_simpos.py, Python models) drop a system operator taken out; the
+% reader (kl0 input_pool) does not read it
+attribute removed := [];
 
 % INTERPOLATED (selector and arguments USAGE MENDELS extern.esp:100-102;
 % the three after the pool as the ESP declaration's, docs/simpos/layers/
@@ -36,7 +41,8 @@ attribute operators := [];
 % LABEL: INFERENCE (as add_operator/4)
 :remove_operator(P, Op) :-
         all_without(P!operators, Op, Os),
-        P!operators := Os;
+        P!operators := Os,
+        P!removed := [Op | P!removed];
 
 local
 

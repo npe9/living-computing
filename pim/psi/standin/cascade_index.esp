@@ -1,0 +1,65 @@
+% SCAFFOLDING stand-in for SIMPOS's class `cascade_index`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost and no page printing it was found (docs/simpos/required/
+% classes.tsv names tr0061 for it; TR-061's 13 pages have no text layer
+% and were not read for it, 2026-12-10: open); window.md §1.6 files it with the
+% menus by name only; finds.md puts the *_index classes in one "pool"
+% subsystem, INFERENCE).  It is a simpos## class of the held papyrus.pak
+% (classes.tsv evidence tier A).
+% PAPYRUS (IFS No.23), 2026-12-10: the held papyrus##editor_macro_pool
+% (demo/EDITOR/macro_pool.esp.1, the held source of the held class) makes
+% three with `:create(#cascade_index, Pool, 20)` (:10-12) beside two
+% monogyny_list_index, then sends them `:add_at(Pool, Object, Key)`
+% (:39, 59-60), `:remove(Pool, Object, Key)` (:70, 99) and
+% `:remove_at(Pool, List, Key)`, whose List is then sent get_contents/2
+% (:87-89).  So (INFERENCE): an index whose objects under one key are
+% cascaded into a list: list_index's interface (TR-056 p8, the object
+% before the key; standin/list_index.esp) with several objects at a key,
+% remove_at/3 answering the key's list (a `list`, standin/list.esp) and
+% taking the key out.  The size (20) is kept and not used (OURS: no
+% hashing is modelled).  Keys match as list_index's do (equal_key/2:
+% strings by their contents, anything else by unification).
+% LABEL: INTERPOLATED (selectors and argument order USAGE papyrus; bodies
+% OURS).
+
+class cascade_index has
+
+% INTERPOLATED (USAGE macro_pool.esp.1:10 `:create(#cascade_index,Pool1,
+% Size)`; body OURS): an empty index
+:create(Class, I, Size) :- :new(Class, I), I!size := Size;
+
+instance
+
+% OURS representation: [{Key, List}, ...], a `list` per key, oldest first
+attribute entries := [], size := 0;
+
+% INTERPOLATED (USAGE macro_pool.esp.1:39, 59-60; body OURS): Object added
+% at the end of Key's list, the list made at the first object
+:add_at(I, Object, Key) :- key_list(I, Key, L), !, :add_last(L, Object);
+:add_at(I, Object, Key) :-
+        :create(#list, L), :add_last(L, Object),
+        append(I!entries, [{Key, L}], E), I!entries := E;
+
+% INTERPOLATED (the list_index selector; body OURS): Key's list
+:get_at(I, L, Key) :- key_list(I, Key, L);
+
+% INTERPOLATED (USAGE macro_pool.esp.1:87-89; body OURS): Key's list,
+% the key taken out; fails when Key has none (the held caller's `;
+% true` reads it so)
+:remove_at(I, L, Key) :- without(I!entries, Key, L, E), !, I!entries := E;
+
+% INTERPOLATED (USAGE macro_pool.esp.1:70, 99; body OURS): Object taken
+% out of Key's list (list's remove/2: fails when it is not there)
+:remove(I, Object, Key) :- key_list(I, Key, L), :remove(L, Object);
+
+local
+key_list(I, Key, L) :- found(I!entries, Key, L);
+found([{K, L} | _], Key, L) :- equal_key(K, Key), !;
+found([_ | E], Key, L) :- found(E, Key, L);
+without([{K, L} | E], Key, L, E) :- equal_key(K, Key), !;
+without([X | E0], Key, L, [X | E]) :- without(E0, Key, L, E);
+equal_key(K, Key) :- string(K, _, _), string(Key, _, _), !, equal_string(K, Key);
+equal_key(K, K);
+append([], L, L);
+append([X | A], B, [X | C]) :- append(A, B, C);
+end.

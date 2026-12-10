@@ -79,11 +79,13 @@ class pmacs_window has
         :new(Editor_class, Editor),
         Window!editor := Editor,
         Editor!window := Window,
-        :new_buffer(#editor_text_buffer, "", Buffer),
+        buffer_class(Options, Buffer_class),
+        :new_buffer(Buffer_class, "", Buffer),
         :create(#editor_command_interpreter, Window, Editor, Buffer, I),
         Window!interpreter := I,
         options(Window, Options),
-        inferior_made(Window, Options);
+        inferior_made(Window, Options),
+        input_shared(Window, Options, I);
 % INTERPOLATED from: kwic-esp src/inEditor1.esp:151 and mendels
 % comp_win.esp:54-62 `:create(#pmacs_window, Opts, _, W)` (held IFS
 % source; Opts with `nature([with_superior_input_buffer])` and
@@ -152,6 +154,8 @@ attribute hidden_part := no;
 % CHAL (2026-12-08): the operator pool get_parsing_operator/2 makes (0:
 % none asked for, OURS)
 attribute operators := 0;
+% the pool putt writes with, once set (PAPYRUS 2026-12-10, below)
+attribute unparsing_operators := 0;
 % KNOV (OURS representation): off after unquote_atom/1 (below)
 attribute quote_atom := on;
 % KNOV (OURS representation): set_input_position/1's point, -1 none
@@ -491,6 +495,17 @@ attribute x := 0, y := 0, width := 0, height := 0,
 :get_size(Window, W, H) :- inner(Window, I), !, :get_size(I, W, H);
 :get_size(Window, W, H) :-
         W = Window!width, H = Window!height;
+% PAPYRUS (IFS No.23, 2026-12-10): the held papyrus##main_editor_window
+% splits its text window's height less the label between two windows
+% (demo/EDITOR/main_window.esp.1:184-187).  :get_label_height(W, ^H) --
+% INTERPOLATED (selector USAGE papyrus and MENDELS graph_mode.esp:58,
+% labeled_sash.esp's): an inferior window's is its inferior form's
+% (labeled_sash.esp: 0 when its label is off, as papyrus's
+% label_flag(off) asks); a top window's is the pane's label strip, the
+% label font's line plus 4 (window_pane.esp's layout; OURS).
+% LABEL: INFERENCE (body OURS)
+:get_label_height(Window, H) :- inner(Window, I), !, :get_label_height(I, H);
+:get_label_height(Window, H) :- metrics(Window!label_font, _, Ch), H = Ch + 4;
 % INTERPOLATED from: window.md §2.1 reshape/5 `(W,X,Y,Wd,Ht)`, "move and
 % resize at once" (USAGE cal-esp cpwindow.esp:85).  Window M7: a size in
 % dots also sets the text size to the cells of the window's font that
@@ -542,6 +557,14 @@ attribute x := 0, y := 0, width := 0, height := 0,
 % drawn as before (one font per window here).
 % LABEL: INFERENCE (the body OURS)
 :set_label_font(Window, F) :- Window!label_font := F;
+% PAPYRUS (IFS No.23, 2026-12-10): `:set_echo_font(TextWindow, Font)`
+% (demo/EDITOR/main_window.esp.1:42, the held main_editor_window) on a
+% window made with echo_area_pmacs(on).  INTERPOLATED (selector USAGE
+% papyrus; body OURS): the echo area's font, kept; the echo line is drawn
+% by the pmacs display in the device's font (not changed: OURS).
+% LABEL: INFERENCE (body OURS)
+:set_echo_font(Window, F) :- Window!echo_font := F;
+attribute echo_font := 0;
 % OURS: the font set_label_font/2 gave (0: none)
 attribute label_font := 0;
 % INTERPOLATED from: window.md §2.1 activate/1 (TM-125 p16).  Window M4:
@@ -674,6 +697,25 @@ attribute label_font := 0;
 :get_parsing_operator(Window, P) :- :create(#operator_pool, P), Window!operators := P;
 % LABEL: INTERPOLATED (the setter of the pool above; body OURS)
 :set_parsing_operator(Window, P) :- Window!operators := P;
+
+% PAPYRUS (IFS No.23, 2026-12-10): the held papyrus##pretty_printer asks
+% its output window for the pool it writes with and gives it to its
+% temporary buffer (demo/EDITOR/pretty.esp.1:190-192 set_operator/2), then
+% asks the pool is_prefix/2, is_infix/2 and operator/4 (pretty.esp.1:
+% 344-355, 391-397); its windows are given papyrus's own pool with
+% set_unparsing_operator/2 (EDITOR/window.esp.1:74-79).
+% :get_unparsing_operator(W, ^Pool), :set_unparsing_operator(W, Pool) --
+% INTERPOLATED (selectors and arguments USAGE papyrus, above; window.md
+% §3 lists the parsing pair).  The unparsing pool is the window's own
+% once set; before that it is the parsing pool (INFERENCE: one pool until
+% the program gives a second; body OURS).  putt/2 writes with the
+% unparsing pool once set (psi/apps_simpos.py window_written).
+% LABEL: INFERENCE (body OURS)
+:get_unparsing_operator(Window, P) :- Window!unparsing_operators \== 0, !, P = Window!unparsing_operators;
+:get_unparsing_operator(Window, P) :- :get_parsing_operator(Window, P);
+% INTERPOLATED (selector USAGE pmacs_pretty.esp.1:51-53; body OURS)
+% LABEL: INFERENCE (the setter of the pool above; body OURS)
+:set_unparsing_operator(Window, P) :- Window!unparsing_operators := P;
 
 % :putb(W, String, Len) -- the first Len characters, no newline (USAGE
 % window.md §2.4 putb/3, cal-esp deb2.12/pmod.esp:68).  At the end of the
@@ -909,6 +951,58 @@ option_class([_|Options], Class) :- option_class(Options, Class);
 
 editor_option(Option, _) :- unbound(Option), !, fail;
 editor_option({editor, Class}, Class);
+
+% PAPYRUS (IFS No.23, 2026-12-10): the buffer's class, the first
+% `buffer_class(Class)` option, else editor_text_buffer.  INTERPOLATED
+% (the option USAGE: the held papyrus##main_editor_window makes its text
+% window with `buffer_class(#proof_buffer)`, demo/EDITOR/main_window.esp.1
+% :25-34, and proof_buffer has simpos##editor_text_buffer as its last
+% nature, BUFFER/buffer_main.esp.1:5-10; the held main_text_window then
+% sends the window's current buffer proof_buffer's set_width/2,
+% text_window.esp.1:152-156).  The option's meaning: INFERENCE from the
+% name and that use; body OURS.
+% PAPYRUS (IFS No.23, 2026-12-10): a window made in a superior with the
+% option nature([with_superior_input_buffer]) has its command loop read
+% the superior's input buffer, as with_pmacs_window.esp's
+% create_with_input/4 (txtstrct) does: TM-125 p11 with_superior_input_buffer
+% "to share the input buffer with its own superior window".  The held
+% papyrus##main_editor_window makes its text window so (demo/EDITOR/
+% main_window.esp.1:25-34), and its main menu (a with_superior_input_buffer
+% in the same superior) gives the chosen item's id there, which the text
+% window's editor binds with `:command(Editor, Code, main_menuN)`
+% (EDITOR/installer.esp.1:159-185, the held main_menu_key_assign).
+% LABEL: INFERENCE (TM-125 p11; body OURS, txtstrct's)
+% The buffer is the one the superior's own input reaches: a superior that
+% shares its superior's buffer passes it on (basic_window.esp
+% owner_of_buffer/2's rule; the held main_editor_window is itself a
+% with_superior_input_buffer in proof_editor_window, OBSERVED 2026-12-10).
+input_shared(W, Os, I) :- W!superior \== 0, shares_input(Os), !,
+        buffer_owner(W!superior, O), I!input := O!buffer;
+input_shared(_, _, _);
+
+buffer_owner(S, O) :- S!input_to == superior, S!superior \== 0, !, buffer_owner(S!superior, O);
+buffer_owner(S, S);
+
+shares_input(Os) :- unbound(Os), !, fail;
+shares_input([O | _]) :- nature_shares(O), !;
+shares_input([_ | Os]) :- shares_input(Os);
+
+nature_shares(O) :- unbound(O), !, fail;
+nature_shares({'nature', Ns}) :- member_of(with_superior_input_buffer, Ns);
+
+member_of(X, L) :- unbound(L), !, fail;
+member_of(X, [X | _]) :- !;
+member_of(X, [_ | L]) :- member_of(X, L);
+
+buffer_class(Options, Class) :- option_buffer(Options, Class), !;
+buffer_class(_, #editor_text_buffer);
+
+option_buffer(Options, _) :- unbound(Options), !, fail;
+option_buffer([Option | _], Class) :- buffer_option(Option, Class), !;
+option_buffer([_ | Options], Class) :- option_buffer(Options, Class);
+
+buffer_option(Option, _) :- unbound(Option), !, fail;
+buffer_option({buffer_class, Class}, Class);
 
 buffer(Window, B) :- I = Window!interpreter, B = I!original_buffer;
 

@@ -1,0 +1,139 @@
+{
+ "about": "psi/readme/papyrus.md (PAPYRUS, IFS No.23, 2026-12-10): the stand-ins, models and installation the PAPYRUS Load route needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_papyrus.py"
+ ],
+ "injections": [
+  {
+   "name": "records_not_entered",
+   "file": "psi/papyrus.py",
+   "old": "            K._RECORDS[r['id']] = r",
+   "new": "            pass",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "superior_input_not_shared",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "input_shared(W, Os, I) :- W!superior \\== 0, shares_input(Os), !,",
+   "new": "input_shared(W, Os, I) :- fail, W!superior \\== 0, shares_input(Os), !,",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "keys_not_to_clicked_window",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":typed(W, Code) :- O = W!key_owner, O \\== 0, O!killed == 0, keys_read(W, O), !,",
+   "new": ":typed(W, Code) :- fail, O = W!key_owner, O \\== 0, O!killed == 0, keys_read(W, O), !,",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "keys_without_a_reader",
+   "file": "psi/standin/basic_window.esp",
+   "old": "keys_read(_, O) :- read_from(O);",
+   "new": "keys_read(_, _);",
+   "tests": [
+    "psi/test_papyrus.py",
+    "psi/test_knov.py"
+   ],
+   "expect": [
+    "test_ends",
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_infer_contra_modify",
+    "test_verification"
+   ]
+  },
+  {
+   "name": "library_utility_check_missing",
+   "file": "psi/librarian_simpos.py",
+   "old": "    models[('simpos##library_utility', 'instance', 'check', 3)] = check3",
+   "new": "    pass",
+   "expect": [
+    "test_library_utility_check",
+    "test_route"
+   ]
+  },
+  {
+   "name": "make_package_missing",
+   "file": "psi/librarian_simpos.py",
+   "old": "    models[('simpos##library_utility', 'instance', 'make_package', 3)] = make_package3",
+   "new": "    pass",
+   "expect": [
+    "test_library_utility_make_package",
+    "test_route"
+   ]
+  },
+  {
+   "name": "accessor_unparsing_missing",
+   "file": "psi/standin/standard_output_text_buffer_accessor.esp",
+   "old": ":set_unparsing_operator(A, P) :- A!operators := P;",
+   "new": ":set_unparsing_operatorX(A, P) :- A!operators := P;",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "buffer_ignores_unparsing_pool",
+   "file": "psi/mendels_simpos.py",
+   "old": "        set_text(m, b, text(m, b) + write(K, m.x[0], unparsing_ops(m, b)))",
+   "new": "        set_text(m, b, text(m, b) + write(K, m.x[0], None))",
+   "expect": [
+    "test_buffer_unparsing_pool",
+    "test_route"
+   ]
+  },
+  {
+   "name": "set_region_missing",
+   "file": "psi/standin/editor_text_buffer.esp",
+   "old": ":set_region(B, S, E, Kind, R) :-",
+   "new": ":set_regionX(B, S, E, Kind, R) :-",
+   "expect": [
+    "test_region",
+    "test_route"
+   ]
+  },
+  {
+   "name": "sash_flags_off",
+   "file": "psi/standin/sash.esp",
+   "old": "attribute border_flag := on, margin_flag := on;",
+   "new": "attribute border_flag := off, margin_flag := off;",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "cascade_remove_at_fails",
+   "file": "psi/standin/cascade_index.esp",
+   "old": ":remove_at(I, L, Key) :- without(I!entries, Key, L, E), !, I!entries := E;",
+   "new": ":remove_at(I, L, Key) :- fail, without(I!entries, Key, L, E), !, I!entries := E;",
+   "expect": [
+    "test_cascade_index"
+   ]
+  },
+  {
+   "name": "max_answers_integer",
+   "file": "psi/standin/mathematical_functions.esp",
+   "old": "float(X, F) :- integer_to_floating_point(X, F);",
+   "new": "float(X, X);",
+   "expect": [
+    "test_mathematical_functions_max",
+    "test_route"
+   ]
+  },
+  {
+   "name": "esp_operator_pool_not_a_pool",
+   "file": "psi/standin/esp_operator_pool.esp",
+   "old": "nature operator_pool;",
+   "new": "",
+   "expect": [
+    "test_buffer_unparsing_pool",
+    "test_esp_operator_pool"
+   ]
+  }
+ ]
+}

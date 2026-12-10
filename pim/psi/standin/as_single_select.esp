@@ -1,0 +1,16 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `as_single_select`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class body is lost.  A nature of 48 held classes in 10 programs
+% (papyrus 14; classes.tsv, evidence tier A), and of nine menu stand-ins
+% here, where it was left opaque (essential_scrolling_menu_with_superior_
+% input_buffer.esp: the menus pick one item already).
+%
+% THE MANUAL: TM-125 p11 (4.2, 2) mixin classes): as_single_select "the
+% function of single select".  The single selection (one item answered
+% per pick) is as_menu.esp's own (OURS there), so this mixin adds nothing.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p11; empty: the function is
+% as_menu's here)
+
+class as_single_select has
+
+end.

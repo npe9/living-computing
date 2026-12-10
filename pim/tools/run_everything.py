@@ -383,6 +383,15 @@ def build():
                   'on before it is given a superior (not stood in); 単数 gives an empty party (held), '
                   'refused at its first send')
             nxt = 'standard_io_window set_superior/2 of a drawn window (psi/readme/fuzclust.md)'
+        if name == 'papyrus':
+            # 2026-12-10 (psi/readme/papyrus.md, psi/test_papyrus.py)
+            cls = 'PARTIAL'
+            st = ('ICOT\'s own compiled packages (the ten held .pak files) run on kl0; from "PAPYRUS" '
+                  '(OURS item) the PROOF EDITOR (manual Fig. 4), Load, the theorem name and a=>(a=>b)=>b, '
+                  'drawn as goal 1 as manual 3.9 prints it (RUNS-NO-ORACLE); stops at the first superclass '
+                  'RETURN: the type-definition class made at run time from a class term, which the '
+                  'Librarian model does not take')
+            nxt = 'a class made at run time from a term (owner decision 1, psi/readme/papyrus.md)'
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
                         'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc') else 'RUNS-NO-ORACLE',

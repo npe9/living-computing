@@ -135,6 +135,25 @@ attribute buf := 0, gap := 0, gap_end := 0;
 % region (OURS: one per buffer).
 :input_region(B, R) :- R = B!region;
 
+% PAPYRUS (IFS No.23, 2026-12-10): :set_region(B, Start, End, Kind,
+% ^Region) and :remove_region(B, Region).  INTERPOLATED (selectors and
+% arguments USAGE: the held papyrus##pdl_printer marks each printed goal's
+% text `:set_region(Buffer,Start,End,transparence,Region)` and keeps the
+% Region in the goal (demo/EDITOR/pdl_print.esp.1:236-239, stack_goal.esp.1:
+% 197); goal_op.esp.1:85-86, 95-96 later `:remove_region(Buffer,Region)`;
+% requirements.tsv rows set_region/5, remove_region/2 "unknown"); bodies
+% OURS: a buffer_region (this stand-in's class) at Start .. End, kept in
+% the buffer's list; Kind is kept and not drawn (`transparence`, INFERENCE:
+% a region that is not shown).
+% LABEL: INFERENCE (USAGE; bodies OURS)
+attribute regions := [];
+% INTERPOLATED (USAGE pdl_print.esp.1:238; body OURS): a region made
+:set_region(B, S, E, Kind, R) :-
+        :create(#buffer_region, R), :set_position(R, S, E),
+        B!regions := [{R, Kind} | B!regions];
+% INTERPOLATED (USAGE goal_op.esp.1:86, 96; body OURS): a region taken out
+:remove_region(B, R) :- without_region(B!regions, R, Rs), B!regions := Rs;
+
 % INTERPOLATED from putb/4 @18e, @1a2 (USAGE): the point to P (OURS: kept
 % inside the text).
 :move_to(B, P) :- 0 =< P, P =< B!length, !, B!point := P;
@@ -443,6 +462,11 @@ attribute lines := 0, low := 0, low_for := 0;
 :drawn(B, D) :- value(B!length + 1, L), B!low := L, B!low_for := D;
 
 local
+
+% remove_region/2: the list less R (R not there: the list as it is, OURS)
+without_region([], _, []) :- !;
+without_region([{R0, _} | Rs], R, Rs) :- R0 == R, !;
+without_region([X | Rs0], R, [X | Rs]) :- without_region(Rs0, R, Rs);
 
 % window M10: the pool (OURS, see THE BUFFER POOL)
 % a name not in the pool, "buffer-<n>" from n up (OURS, see create/4)
