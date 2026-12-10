@@ -435,13 +435,14 @@ attribute drawings := [];
 % inferior without as_input (MENDELS's graphic, win_class.esp:94-104)
 % reads the buffer it shares (OURS placement).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18; giving way OURS)
-% :input_buffer(W, ^B) -- OURS (selector and body): the buffer W's input
-% goes to (its own, or the superior's it shares), for as_input.esp read/2.
-% LABEL: OURS
-:input_buffer(W, B) :- owner_of_buffer(W, O), B = O!buffer, B \== 0;
 :read_sense(W, Code) :- owner_of_buffer(W, O),
         :try_to_get(O!buffer, {_, Data, _, _, _}), !, Code = Data;
 :read_sense(_, '$$nil') :- :give_way(#process);
+% :input_buffer(W, ^B) -- OURS (selector and body): the buffer W's input
+% goes to (its own, or the superior's it shares), for as_input.esp read/2.
+% INTERPOLATED (selector and body OURS): see the note above.
+% LABEL: OURS
+:input_buffer(W, B) :- owner_of_buffer(W, O), B = O!buffer, B \== 0;
 
 % :clear_buffer(W) -- the MENDELS marker stop (2026-11-30).  INTERPOLATED
 % (selector USAGE MENDELS marker.esp:115, 416 on the graphic window, as
@@ -523,6 +524,15 @@ attribute drawings := [];
 % first and waits no longer while the rest arrive).
 :typed(W, Code) :- O = W!key_owner, O \== 0, O!killed == 0, keys_read(W, O), !,
         W!key_sticky := O, delivered(O, Code, Code, nil, nil);
+% PAPYRUS (2026-12-10, OURS, the same rule): with no key owner, a
+% reader waiting on an inferior's own buffer (a pmacs window's inferior
+% form reads its own buffer, pmacs_window.esp next_key/2: KNOV's
+% hypotheses line, typed with its main menu's reader waiting on this
+% window's buffer) takes the key before this window's, and becomes the
+% key owner (the keys after it follow, as above, until the next click)
+:typed(W, Code) :- waiting_inferior(W, O), !,
+        W!key_owner := O, W!key_sticky := O,
+        delivered(O, Code, Code, nil, nil);
 :typed(W, Code) :- delivered(W, Code, Code, nil, nil);
 % INTERPOLATED (selector and body OURS): left_click, the left button on a
 % selected top window: to the window under it, deepest first (see the
@@ -866,8 +876,16 @@ keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0;
 % reader in the stream's waiting_queue)
 keys_read(W, O) :- W!key_sticky == O, !;
 keys_read(_, O) :- read_from(O);
+read_from(O) :- B = O!buffer, B == 0, !, fail;
 read_from(O) :- B = O!buffer, Q = B!waiting_queue, :empty(Q), !, fail;
 read_from(_);
+
+% an inferior (deepest last) with a buffer of its own a process waits on
+waiting_inferior(W, O) :- W!has_inferiors == yes, waiting_among(W!inferiors, O);
+waiting_among([I | _], O) :- waiting_in(I, O), !;
+waiting_among([_ | Is], O) :- waiting_among(Is, O);
+waiting_in(I, I) :- I!input_to \== superior, read_from(I), !;
+waiting_in(I, O) :- waiting_inferior(I, O);
 
 top_of(W, T) :- W!superior \== 0, !, top_of(W!superior, T);
 top_of(W, W);

@@ -38,10 +38,15 @@ attribute start := 0, finish := 0;
 % from the +1); the size finish - start.
 % LABEL: INFERENCE (USAGE; the bodies OURS)
 attribute type := transparence;
+% INTERPOLATED (selector USAGE as_region.esp.1, see above; body OURS)
 :get_type(R, T) :- T = R!type;
+% INTERPOLATED (selector USAGE as_region.esp.1, see above; body OURS)
 :set_type(R, T) :- R!type := T;
+% INTERPOLATED (selector USAGE as_region.esp.1, see above; body OURS)
 :inside_of(R, P) :- R!start < P, P =< R!finish;
+% INTERPOLATED (selector USAGE as_region.esp.1, see above; body OURS)
 :get_size(R, N) :- N = R!finish - R!start;
+% INTERPOLATED (selector USAGE as_region.esp.1, see above; body OURS)
 :set_start_position(R, P) :- R!start := P;
 
 end.

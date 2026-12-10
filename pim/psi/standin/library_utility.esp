@@ -93,6 +93,7 @@ attribute output := 0;
 % USER_PACKAGE, INFERENCE there).
 % LABEL: INFERENCE (the SIMPOS 7 pair from its one held caller)
 :set_package(UT, Package) :- UT!package := Package;
+% INTERPOLATED (selector USAGE manipulator.esp.1:752-780, see above; body OURS)
 :get_package(UT, Package) :- UT!package \== 0, !, Package = UT!package;
 :get_package(_, user);
 % OURS representation: the package set_package/2 gave (0: none)

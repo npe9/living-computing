@@ -265,7 +265,12 @@ class Census(unittest.TestCase):
         # standard_io_buffer get_unparsing_operator/2 (not in the stand-in),
         # now refused further on (80 no slot, 28 a slot constant receiver,
         # 6 no method)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10996, 280))
+        # PAPYRUS's second milestone (2026-12-10; row by row against
+        # f695f4ad, nothing changed or gone): 16 rows more, inherited new
+        # stand-in methods: basic_window input_buffer/2 (12, failure: these
+        # windows have no buffer) and as_superior read_with_code/3 (4,
+        # refused: get/2 on the buffer, a slot constant)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11012, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -285,7 +290,9 @@ class Census(unittest.TestCase):
         # / 5,732, step limit 29
         # GOG's game (above, the 8 new rows): 3,835 / 1,369 / 5,739
         # PAPYRUS (above, the 23 new rows, all success): 3,858 / 1,369 / 5,739
-        self.assertEqual(dict(out), {'success': 3858, 'failure': 1369, 'refused': 5739, 'step limit': 29,
+        # PAPYRUS's second milestone (above, 16 new rows): 3,858 / 1,381 /
+        # 5,743 (input_buffer/2 12 failures, read_with_code/3 4 refused)
+        self.assertEqual(dict(out), {'success': 3858, 'failure': 1381, 'refused': 5743, 'step limit': 29,
                                      'exception': 1})
 
     def test_categories(self):
@@ -342,7 +349,9 @@ class Census(unittest.TestCase):
         # PAPYRUS (2026-12-10, test_totals): run +23 (the new rows),
         # standin -114 and artefact +114 (the rows past standard_io_buffer
         # get_unparsing_operator/2, now stood in)
-        self.assertEqual(dict(cats), {'run': 5228, 'artefact': 5485, 'standin': 57, 'machine': 8,
+        # PAPYRUS's second milestone (2026-12-10, test_totals): run +12
+        # (input_buffer/2), artefact +4 (read_with_code/3)
+        self.assertEqual(dict(cats), {'run': 5240, 'artefact': 5489, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

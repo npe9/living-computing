@@ -134,6 +134,203 @@
     "test_buffer_unparsing_pool",
     "test_esp_operator_pool"
    ]
+  },
+  {
+   "name": "class_term_not_written",
+   "file": "psi/librarian_simpos.py",
+   "old": "            src = class_term_text(K, K.deref(has.args[1]).name, text)",
+   "new": "            raise K.Refusal('simpos', 'class term')",
+   "expect": [
+    "test_route",
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "catalogue_current_ignored",
+   "file": "psi/librarian_simpos.py",
+   "old": "            if cur in hits:\n                return cur",
+   "new": "            if cur in hits and False:\n                return cur",
+   "expect": [
+    "test_route",
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "get_class_object_term_not_read",
+   "file": "psi/librarian_simpos.py",
+   "old": "            m.x[0] = K.Atom(class_id(m, 0, 'get_class_object/3'))",
+   "new": "            pass",
+   "expect": [
+    "test_route",
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "check_info_bare_name_kept",
+   "file": "psi/librarian_simpos.py",
+   "old": "            m.x[0] = K.Atom(cur)\n        return check_info_atom(m)",
+   "new": "            pass\n        return check_info_atom(m)",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "session_class_no_class_id",
+   "file": "psi/papyrus.py",
+   "old": "        K.SIMPOS_MODELS[(t.id, 'class', 'class_id', 2)] = class_id",
+   "new": "        pass",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "no_rule_class",
+   "file": "psi/papyrus.py",
+   "old": "    if rule:\n        rule_class(m)",
+   "new": "    if rule and False:\n        rule_class(m)",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "term_to_string_missing",
+   "file": "psi/apps_simpos.py",
+   "old": "    models[(U, 'instance', 'term_to_string', 3)] = term_to_string",
+   "new": "    pass",
+   "expect": [
+    "test_term_string",
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "string_to_term_missing",
+   "file": "psi/apps_simpos.py",
+   "old": "    models[(U, 'instance', 'string_to_term', 3)] = string_to_term",
+   "new": "    pass",
+   "expect": [
+    "test_term_string",
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "get_class_names_missing",
+   "file": "psi/apps_simpos.py",
+   "old": "    models[(U, 'instance', 'get_class_names', 4)] = get_class_names",
+   "new": "    pass",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "backquote_kept",
+   "file": "psi/apps_simpos.py",
+   "old": "                return unquoted(t.args[1])",
+   "new": "                return t",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "reader_lpar_ignored",
+   "file": "psi/esp_reader.py",
+   "old": "and not (nxt[0] == 'lpar' and 'prefix' in defs):",
+   "new": "and not (False and 'prefix' in defs):",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "read_only_mode_missing",
+   "file": "psi/standin/editor_text_buffer.esp",
+   "old": ":set_read_only_mode(B) :- B!read_only := on;",
+   "new": ":set_read_only_mode_x(B) :- B!read_only := on;",
+   "expect": [
+    "test_region_type",
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "region_type_missing",
+   "file": "psi/standin/buffer_region.esp",
+   "old": ":get_type(R, T) :- T = R!type;",
+   "new": ":get_type_x(R, T) :- T = R!type;",
+   "expect": [
+    "test_region_type",
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "inside_of_start_included",
+   "file": "psi/standin/buffer_region.esp",
+   "old": ":inside_of(R, P) :- R!start < P, P =< R!finish;",
+   "new": ":inside_of(R, P) :- R!start =< P, P =< R!finish;",
+   "expect": [
+    "test_region_type"
+   ]
+  },
+  {
+   "name": "right_click_not_routed",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":right_click(W, X, Y) :- under(W, X, Y, U), U \\== W, !, source(U, S), :right_click(S, X, Y);",
+   "new": ":right_click(W, X, Y) :- fail;",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "mouse_r_in_editor_table",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":command(Editor, control#\"c\", control_c);\n",
+   "new": ":command(Editor, control#\"c\", control_c);\n:command(Editor, mouse#r, show_menu);\n",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "cell_at_row_off",
+   "file": "psi/standin/inferior_io_form.esp",
+   "old": "cells(Y - Y0, Ch, Row);",
+   "new": "cells(Y - Y0 + Ch, Ch, Row);",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "shared_buffer_not_read",
+   "file": "psi/standin/as_input.esp",
+   "old": ":read(W, Code) :- :input_buffer(W, B), !, :get(B, {_, Code, _, _, _});",
+   "new": ":read(W, Code) :- fail, :input_buffer(W, B), !, :get(B, {_, Code, _, _, _});",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "own_key_not_first",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "next_key(Window, X) :- inner(Window, I), I!input_to \\== superior, !, own_key(I, X);",
+   "new": "next_key(Window, X) :- fail, inner(Window, I), I!input_to \\== superior, !, own_key(I, X);",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "read_with_code_missing",
+   "file": "psi/standin/as_superior.esp",
+   "old": ":read_with_code(S, Data, Code) :- :get(S!buffer, {_, Data, Code, _, _});",
+   "new": ":read_with_code_x(S, Data, Code) :- :get(S!buffer, {_, Data, Code, _, _});",
+   "expect": [
+    "test_manual_route"
+   ]
+  },
+  {
+   "name": "package_not_kept",
+   "file": "psi/standin/library_utility.esp",
+   "old": ":set_package(UT, Package) :- UT!package := Package;",
+   "new": ":set_package(UT, Package);",
+   "expect": [
+    "test_library_utility_package",
+    "test_manual_route"
+   ]
   }
  ]
 }

@@ -1188,7 +1188,10 @@ line_typed(Window, B, From, N) :-
 % main menu's picks meant for data_base_manipulator's read/3
 % (manipulator.esp.1:94-98) and lost them.  INFERENCE (TM-125 p11: only a
 % with_superior_input_buffer window shares its superior's buffer; TM-125
-% p18 the keys are the selected window's)
+% p18 the keys are the selected window's).  MENDELS's test_sys_refused
+% now puts the line's keys in the form's own buffer (it put them in the
+% superior's); a with_superior_input_buffer window (MENDELS's system
+% window, mendel_pmacs) still reads the superior's.
 next_key(Window, X) :- inner(Window, I), I!input_to \== superior, !, own_key(I, X);
 next_key(Window, X) :- inner(Window, _), !, superior_key(Window!superior, X);
 next_key(Window, X) :- :next_input(Window!interpreter, X);

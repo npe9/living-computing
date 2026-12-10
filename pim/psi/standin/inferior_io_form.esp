@@ -96,6 +96,7 @@ instance
 % cursor_with_mouse then goal_with_cursor).  Row 0 is the inside's top
 % row; a form scrolled by fed/1 is not accounted for (OURS: the row on
 % the screen).  Fails outside the inside.
+% INTERPOLATED (selector and body OURS): see the note above.
 % LABEL: OURS
 :cell_at(W, X, Y, Row, Col) :-
         :inside_rectangle(W, X0, Y0, Iw, Ih),

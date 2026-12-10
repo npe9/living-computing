@@ -126,7 +126,7 @@ class Session(unittest.TestCase):
             'goal_select', 'prover', 'prover_do_it'])
         self.assertEqual(rep['where'][:3], ['papyrus##nj_prover @278', 'papyrus##call_nj @60',
                                             'papyrus##my_prover @1a3'])
-        # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_9-40)
+        # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_9-17, a selection)
         self.assertEqual(rep['dots'], {
             'menu': 107722, 'papyrus': 154665, 'definition': 165789, 'macro_mode': 165711,
             'macro_compile': 161057, 'macro_file': 162300, 'macro_user': 162712,
