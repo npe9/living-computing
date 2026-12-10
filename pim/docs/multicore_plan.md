@@ -439,28 +439,34 @@ and checked by `ref/klic_par/check.py` against `cmpdir/`:
   61-line `nq13.kl1` printed 73712 in 150 of 150 runs. Load average
   7-60 from other agents' jobs. The only new piece was the lock
   (`s_lock`/`s_unlock`/`store_barrier` on `__atomic`, acquire/release).
-  Dropping the lock makes 47 of 48 check runs hang or fail; an empty
+  Dropping the lock makes 47 of 50 check runs hang or fail; an empty
   `store_barrier` is not caught (the 10 ms polling timer covers it).
 - **Speed (load average 31-55, so `-p16` is oversubscribed).** nqueen 14:
   3.75 s on 1 worker, 1.95 s on 2, 1.11 s on 4, 0.80 s on 8 (4.7x).
   nq13: 0.64 s, 0.17 s on 8 (3.8x); at load about 7, 0.56 s and 0.12 s
   (4.6x). Each worker is a `fork`ed process; `-pN` adds a mostly idle
-  parent.
+  parent. `-p16` is slower than `-p8` (also at load 6.5); cause not
+  investigated (INFERENCE: 17 processes on 12P+4E cores, static
+  placement, spin-waits).
 - **Shared-memory runtime (`shmtest`): builds, faster (nq14 0.46 s on 8,
   6.5x), but UNSOUND on arm64.** `vector_built` and `vector_built_2`
   hang or die ("out of range", "perpetual suspending goals") in about
   1 run in 5 at 2-8 workers (33 of 2,430 soak runs, all in these two
   tests). Making every lock operation sequentially consistent, or
-  compiling at `-O0`, does not change the rate, so the fault is outside
-  the five ported macros: an unfenced shared publication that SPARC and
+  compiling at `-O0`, does not change the rate. That rules out too-weak
+  ordering at the ported macros, not a logic slip in our `n_lock`; the
+  other candidates are an unfenced shared publication that SPARC and
   i386 ordering hid, or a race in the held runtime (INFERENCE). Stopped
   there, per the time box; the shrunk case is `shmtest/vector_built -p2`.
+  Next step, not run: build it `-arch x86_64` and run under Rosetta 2
+  (x86-64 store ordering) to split the two.
 - **For Route A:** `export_table.c`, `import_table.c`, `ge_*.c` and the
   `wec_*`, `unify_exrefs`, `t0thr*` tests now run and pass here, so they
   are a checked C reference and ready-made protocol oracles. The `shm`
   transport needs its polling timer: with `-noitimer`, nq13 hung and
-  `wec_exhaust_2` did not match its answer (within 30 s), so a wake-up sent to an idle
-  PE can be lost (a design point for S4's inbound queues).
+  `wec_exhaust_2` did not match its answer (within 30 s). Reading
+  (INFERENCE): a wake-up sent to an idle PE can be lost, and the poll
+  recovers it (a design point for S4's inbound queues).
 
 **PDSS.** About 61M RPS on one core (§2.2), a C KL1-B interpreter running
 Micro PIMOS. It has no parallel runtime, so it is a single-PE baseline
@@ -509,8 +515,8 @@ prompt, with their printed answers."
    reductions. Beside it: PIM/m's printed 385,832 reductions in 2,367 ms
    on the same configuration (`INSTALL.j`).
 4. **The table.** For each N: wall time, reductions and RPS. Beside them:
-   - the same nq13 on KLIC (Route C, sequential, and shared memory if C1
-     succeeded);
+   - the same nq13 on KLIC (Route C: sequential, and the distributed
+     runtime over `shm`, which met C1; §3.3 "C1 result");
    - PIM/m's printed per-PE rates and the DERIVED 256-PE ceiling, each
      labelled as what it is (§2.1).
 

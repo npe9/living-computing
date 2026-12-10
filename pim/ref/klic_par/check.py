@@ -37,11 +37,13 @@ suspending goals"), about 1 in 5 at 2-8 workers: the shared-memory
 runtime is unsound on arm64 (README.md).
 
 Injections, OBSERVED (private copies; --workers 2,8 --test-reps 1
---nq13-reps 5 --reps 1 --no-nq14 --timeout 20, 48 runs each):
+--nq13-reps 5 --reps 1 --no-nq14 --timeout 20, 50 runs each):
   dist s_lock returns at once    47 FAIL (all but unify 1000/2000, t0thr2 -p2)
   dist store_barrier empty        0 FAIL (not caught; see README.md)
   shm  s_lock empty              17 FAIL (every -p8 run hangs; -p2 passes)
-  shm  klic_barrier empty         1 FAIL (vector_built -p8, "out of range")
+  shm  klic_barrier empty         1 FAIL (vector_built -p8, "out of range");
+                                 NOT discriminating: the un-injected build
+                                 fails that test the same way ~1 in 5
 """
 import argparse, json, os, re, signal, subprocess, sys, time
 

@@ -24,8 +24,10 @@ test programs checked against its own printed answers (`cmpdir/`).
 
 ## What is OURS
 
-Everything in this directory except `COPYRIGHT` and `COPYRIGHT-JIPDEC`
-(KLIC 3.002's own licence files, copied unchanged, as its terms require):
+Our work, except: `COPYRIGHT` and `COPYRIGHT-JIPDEC` (KLIC 3.002's own
+licence files, copied unchanged, as its terms require); the diff's
+context and removed lines and the template lines in the two `.in`
+files, which are held KLIC text under the same terms:
 
 | File | What |
 |---|---|
@@ -92,9 +94,13 @@ scratch, and its timings depend on the machine's load.
 `-O`. Wall time is the median of 5 runs, launch to exit, from
 `check.py`; "resp" is the program's own "Response time" median. The
 host's 1-minute load average was **31-55** during these runs (other
-agents' jobs), so the machine was already oversubscribed: `-p16` (17
-processes) competes with about 40 runnable jobs on 16 cores, and its
-numbers measure that contention, not KLIC. Read the 1-8 worker rows.
+agents' jobs). The distributed runtime is slower at `-p16` than at
+`-p8`; that was so at load 6.5 too (nq13 0.206 s against 0.121 s;
+nq12 0.227 s against 0.041 s), so it is not only the load. The cause
+was not investigated. Candidates (INFERENCE): 17 processes on 12
+performance + 4 efficiency cores with static `mod NNodes` placement
+(the slowest core bounds the run), spin-waits, and the 10 ms polling
+timer. The shared-memory runtime held 5.1-7.0x at `-p16`.
 
 Distributed runtime over `shm` (`disttest`, sound):
 
@@ -130,18 +136,18 @@ under a load average of about 40.
 
 Each was a private copy of this directory, built and run with
 `check.py --workers 2,8 --test-reps 1 --nq13-reps 5 --reps 1 --no-nq14
---timeout 20` (48 runs: 15 programs x 2, read/throw/unify x 2 args,
+--timeout 20` (50 runs: 15 programs x 2, read/throw/unify x 2 args,
 nqueen 12/13 x 2, nq13 x 10):
 
 | Injection | Observed |
 |---|---|
-| A: dist `s_lock` returns at once (no lock) | 47 of 48 FAIL: every protocol test, nqueen and nq13 hang (TIMEOUT), most printing "illegal exp record" or "Error in check_decode_stack"; only `unify` 1000/2000 and `t0thr2 -p2` passed |
+| A: dist `s_lock` returns at once (no lock) | 47 of 50 FAIL: every protocol test, nqueen and nq13 hang (TIMEOUT), most printing "illegal exp record" or "Error in check_decode_stack"; only `unify` 1000/2000 and `t0thr2 -p2` passed |
 | B: dist `store_barrier` empty | 0 FAIL: NOT caught. `store_barrier` orders only `sendsig`'s wake-up flags; the buffer itself is under the lock, and the 10 ms interval timer (`-I10000`) polls anyway |
-| C: shm `s_lock` empty | 17 FAIL: every `-p8` run hangs (10 protocol tests, nqueen 12/13, 5 nq13); every `-p2` run passes |
-| D: shm `klic_barrier` empty | 1 FAIL: `vector_built -p8`, "Fatal Error: out of range (in unknown method of data object of class "vector")" |
+| C: shm `s_lock` empty | 17 of 50 FAIL: every `-p8` run hangs (10 protocol tests, nqueen 12/13, 5 nq13); every `-p2` run passes |
+| D: shm `klic_barrier` empty | 1 of 50 FAIL: `vector_built -p8`, "Fatal Error: out of range (in unknown method of data object of class "vector")". NOT discriminating: the un-injected build fails that test the same way about 1 run in 5 |
 
-D's failure is the same one the unpatched shared-memory runtime shows
-under load, which is why the next section's probes were made.
+So A and C prove the checks see a missing lock; B and D are not caught
+above the shared-memory runtime's own failure rate.
 
 ## The shared-memory runtime: what failed (time-boxed, not fixed)
 
@@ -159,17 +165,22 @@ these two programs (33 of 2,430 runs); the other 13 protocol tests,
 nqueen 12/13 and nq13 always matched.
 
 Reading (INFERENCE): stronger ordering at the lock and barrier sites
-does not help, and neither does stopping the compiler's reordering, so
-the fault is not in our five macros as such. It is either a shared
-write published with no barrier at all (safe on SPARC and i386, whose
-stores are seen in order; the held Configure warns the INTEL variant
-"has been not tested on parallel computers yet"), or a race in the held
-runtime. The failing tests pass a vector to another PE with `@node` and
-read and update it there (`vector_element`, `set_vector_element`).
-Next step if wanted: run it on x86-64 (stores seen in order) to split
-"weak ordering" from "held race"; if x86-64 passes, put a release
-fence before each shared publication in `shm_*.c`, `gg_shvar.c` and
-`gmvv.c` and bisect.
+does not change the rate, and neither does stopping the compiler's
+reordering. That rules out too-weak ordering at those sites. It does
+not rule out a logic slip in our `n_lock` port, nor a shared write
+published with no barrier at all (safe on SPARC and i386, whose stores
+are seen in order; the held Configure warns the INTEL variant "has been
+not tested on parallel computers yet"), nor a race in the held runtime.
+The failing tests pass a vector to another PE with `@node` and read and
+update it there (`vector_element`, `set_vector_element`).
+
+Next step if wanted (not run, per the time box): the ARM64 branch is
+plain `__atomic` C, so the same tree should build with `cc -arch x86_64`
+and run under Rosetta 2 on this host (`arch -x86_64 /usr/bin/true`
+works), which gives x86-64 store ordering. A pass there points at weak
+ordering (then fence each shared publication in `shm_*.c`,
+`gg_shvar.c`, `gmvv.c` and bisect); a fail points at our `n_lock` or a
+held race.
 
 The distributed runtime over `shm` passes its own `vector_built` tests
 in all 150 soak runs, so C1 stands on it.
@@ -185,5 +196,6 @@ in all 150 soak runs, so C1 stands on it.
   `mmap`ed block, a wake-up by writing the target's `heaplimit0`) is a
   working model of PE-to-PE messaging on one host. It needs the polling
   timer: with `-noitimer`, nq13 hung at `-p2` and `-p8` (5 of 5 runs
-  observed) and `wec_exhaust_2 -p8` did not match its answer within 30 s, so a
-  wake-up written while a PE is idle can be missed.
+  observed) and `wec_exhaust_2 -p8` did not match its answer within 30 s.
+  Reading (INFERENCE): a wake-up written while a PE is idle can be
+  missed, and the timer's poll is what recovers it.
