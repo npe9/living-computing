@@ -239,9 +239,13 @@ SESSION = [('load', ['click l 45 298', 'quiet']),
            ('name', ['click l 400 820', 'quiet', 'type implication', 'key enter', 'quiet']),
            ('theorem', ['type a=>(a=>b)=>b', 'key enter', 'quiet']),
            ('type_class', ['key enter', 'quiet']),
-           ('ext_class', ['key enter', 'quiet']),
-           ('type_a', ['type prop', 'key enter', 'quiet']),
-           ('type_b', ['type prop', 'key enter', 'quiet'])]
+           ('ext_class', ['key enter', 'quiet'])]
+# the logic system(nj) (papyrus.init): its held type data is not read
+# (papyrus.md FINDING), so the one prompt is for `true`, then the error
+TRUE = [('type_true', ['type prop', 'key enter', 'quiet'])]
+# the logic implication_logic (manual 3.9 1(c)): a then b (manual 2(a))
+AB = [('type_a', ['type prop', 'key enter', 'quiet']),
+      ('type_b', ['type prop', 'key enter', 'quiet'])]
 STEP1 = [('definition', ['click l 80 375', 'quiet']),
          ('macro_mode', ['click l 40 62', 'quiet']),
          ('macro_compile', ['click l 50 94', 'quiet']),
@@ -265,12 +269,11 @@ STEP1 = [('definition', ['click l 80 375', 'quiet']),
          ('setup', ['click l 60 327', 'quiet', 'click l 60 327', 'quiet']),
          ('setup_default', ['click l 110 371', 'quiet']),
          ('setup_logic', ['click l 240 40', 'quiet', 'type implication_logic', 'key enter', 'quiet']),
-         ('setup_macro', ['click l 240 54', 'quiet', 'type implication_logic', 'key enter', 'quiet']),
-         ('setup_do_it', ['click l 40 194', 'quiet'])] + SESSION
+         ('setup_do_it', ['click l 40 194', 'quiet'])]
 PROVE = [('goal_select', ['click r 300 54', 'quiet']),
          ('prover', ['click l 58 478', 'quiet']),
          ('prover_do_it', ['click l 205 567', 'quiet'])]
-ROUTES = {'start': SESSION, 'manual': STEP1 + PROVE}
+ROUTES = {'start': SESSION + TRUE, 'manual': STEP1 + SESSION + AB + PROVE}
 RULE_ROUTES = ('manual',)
 
 

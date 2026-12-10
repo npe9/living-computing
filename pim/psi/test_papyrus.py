@@ -91,23 +91,53 @@ def live():
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')
 class Session(unittest.TestCase):
     def test_route(self):
-        stop, rep = session()
-        self.assertTrue(stop.startswith('simpos: make_class_template_from_internal_format/4 on '
-                                        '{class,{has,implication,{local,{;,{nature,{##,system_type,nj}}'),
-                        stop)
+        # the logic system(nj) of papyrus.init: Load makes the theorem's
+        # type and ext definition classes from class terms (owner decision
+        # 1, 2026-12-10), then asks a type for `true`, then "Error :
+        # apply(true,a=>(a=>b)=>b)": the held nj type data is not read
+        # (papyrus.md FINDING); the editor then waits for a key
+        stop, rep = session('start')
+        self.assertTrue(stop.startswith('would suspend: no process is ready'), stop)
         self.assertEqual(rep['stages'], ['menu', 'papyrus', 'load', 'name', 'theorem',
-                                         'superclass_stop'])
-        where = rep['where']
-        self.assertIn('papyrus##papyrus_library @1d1', where)
-        self.assertIn('papyrus##my_file_load @5c0', where)
-        # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_1-6): the system
-        # menu with PAPYRUS, the PROOF EDITOR, "- load - Theorem Name >>",
-        # the name typed and <NEW-THEOREM>, goal 1 `a=>(a=>b)=>b.` and
-        # "filter class(system(nj)) does not exist.Create type
-        # definition.Nature >>", RETURN
+                                         'type_class', 'ext_class', 'type_true'])
+        self.assertIn('simpos##editor_command_interpreter @8c', rep['where'])
+        # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_1-8)
         self.assertEqual(rep['dots'], {'menu': 107722, 'papyrus': 154665, 'load': 155316,
                                        'name': 156678, 'theorem': 161195,
-                                       'superclass_stop': 161023})
+                                       'type_class': 161060, 'ext_class': 160696,
+                                       'type_true': 159843})
+
+    def test_manual_route(self):
+        # manual 3.9 step 1 (owner decision 2): the definition window
+        # compiles implication_logic's macro, type and extract ("compile
+        # succeed."), the setup sets it the default logic; step 2: Load,
+        # the theorem, a: prop, b: prop, structure mode; the right click
+        # on goal 1, Prover, DO IT, "Proving start ..."; the stop: pmi 31
+        # (no kl0 row; F6's file) at the first cell of the held
+        # nj_prover's trans_parameter/2, `trans_parameter({N1},A1)`
+        stop, rep = session('manual')
+        self.assertEqual(stop, 'opcode: pmi 31 (papyrus##nj_prover @278)')
+        self.assertEqual(rep['stages'], [
+            'menu', 'papyrus', 'definition', 'macro_mode', 'macro_compile', 'macro_file',
+            'macro_user', 'macro_class', 'macro_nature', 'macro_done', 'type_mode',
+            'type_file', 'type_macro', 'type_done', 'ext_mode', 'ext_file', 'ext_done',
+            'definition_exit', 'setup', 'setup_default', 'setup_logic', 'setup_do_it',
+            'load', 'name', 'theorem', 'type_class', 'ext_class', 'type_a', 'type_b',
+            'goal_select', 'prover', 'prover_do_it'])
+        self.assertEqual(rep['where'][:3], ['papyrus##nj_prover @278', 'papyrus##call_nj @60',
+                                            'papyrus##my_prover @1a3'])
+        # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_9-40)
+        self.assertEqual(rep['dots'], {
+            'menu': 107722, 'papyrus': 154665, 'definition': 165789, 'macro_mode': 165711,
+            'macro_compile': 161057, 'macro_file': 162300, 'macro_user': 162712,
+            'macro_class': 163475, 'macro_nature': 164365, 'macro_done': 167075,
+            'type_mode': 165421, 'type_file': 167939, 'type_macro': 168908,
+            'type_done': 167024, 'ext_mode': 168239, 'ext_file': 168801, 'ext_done': 167024,
+            'definition_exit': 157370, 'setup': 155295, 'setup_default': 161221,
+            'setup_logic': 159591, 'setup_do_it': 154665, 'load': 155316, 'name': 156678,
+            'theorem': 161480, 'type_class': 160966, 'ext_class': 159885, 'type_a': 161194,
+            'type_b': 161194, 'goal_select': 161194, 'prover': 160259,
+            'prover_do_it': 161699})
 
 
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')
@@ -197,6 +227,44 @@ class Units(unittest.TestCase):
         self.assertTrue(self.run_goal(
             ':new_buffer(#editor_text_buffer, "", B), :set_region(B, 0, 0, transparence, R), '
             ':position(R, 0, 0), :remove_region(B, R)'))
+
+
+    def test_term_string(self):
+        # library_utility term_to_string/3, string_to_term/3 (the setup
+        # window's fields)
+        self.assertTrue(self.run_goal(
+            ':create(#library_utility, U), :term_to_string(U, {system, nj}, S), '
+            'equal_string(S, "system(nj)"), :string_to_term(U, "implication_logic", T), '
+            'T == implication_logic, :string_to_term(U, "{20}", V), V = {20}'))
+
+    def test_library_utility_package(self):
+        self.assertTrue(self.run_goal(
+            ':create(#library_utility, U), :get_package(U, user), '
+            ':set_package(U, system_macro), :get_package(U, system_macro)'))
+
+    def test_region_type(self):
+        # as_region's selectors: the type, inside_of (start excluded,
+        # finish included), the size
+        self.assertTrue(self.run_goal(
+            ':new_buffer(#editor_text_buffer, "", B), :set_read_only_mode(B), '
+            ':reset_read_only_mode(B), :set_region(B, 2, 5, transparence, R), '
+            ':get_type(R, transparence), :set_type(R, reverse), :get_type(R, reverse), '
+            ':inside_of(R, 3), :inside_of(R, 5), \\+ :inside_of(R, 2), '
+            '\\+ :inside_of(R, 6), :get_size(R, 3)'))
+
+    def test_class_term_text(self):
+        # librarian_simpos class_term_text/3: a class term back to text
+        import kl0 as K
+        import librarian_simpos as L
+        A = K.Atom
+        # `nature a instance p(x) :- true; end`: the section word an
+        # infix operator between what comes before and after it
+        body = K.Vec([A('instance'), K.Vec([A('nature'), A('a')]),
+                      K.Vec([A(';'), K.Vec([A(':-'), K.Vec([A('p'), A('x')]), A('true')]),
+                             A('end')])])
+        txt = L.class_term_text(K, A('c'), body)
+        self.assertEqual(txt.splitlines(), ['class c has', '    nature a;', 'instance',
+                                            '    p(x):-true;', 'end.'])
 
 
 if __name__ == '__main__':
