@@ -42,6 +42,19 @@ attribute elements := [];
 % INTERPOLATED from: tsl_interf.esp graphic/5 (`:get_contents(Method,
 % M_contents)`).
 :get_contents(Set, L) :- L = Set!elements;
+% EUODHILOS (IFS No.28, 2026-12-10): BUP/bup.esp:814-815 `:create(#set,
+% Set), :put_contents(Set,[Hfunc,Bfunc])`, and the parser class the
+% generator writes sends it too (bup.esp:1797).  The contents replaced by
+% the list's elements, each once (INFERENCE: as create/3 adds a list, and
+% as list's put_contents/2 replaces; body OURS).
+% LABEL: INTERPOLATED (selector USAGE euod; the meaning INFERENCE)
+:put_contents(Set, L) :- Set!elements := [], add_all(Set, L);
+% EUODHILOS (2026-12-10): BUP/bup.esp:817, :825 `( :in(Set,Hfunc), ...`
+% and :1176 `( :in(Group,Key), ...` (cal-esp sends it too, census row
+% set in/2): succeeds when X is an element (INFERENCE, membership, as
+% add/2 tests it; body OURS).
+% LABEL: INTERPOLATED (selector USAGE euod, cal-esp; the meaning INFERENCE)
+:in(Set, X) :- in(X, Set!elements);
 
 local
 

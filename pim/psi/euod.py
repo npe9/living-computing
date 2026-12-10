@@ -227,9 +227,37 @@ def install(m):
         place_file(m, HOME + '>Font', name, f822_of(archive()['Font/' + name]))
     txtstrct.directory(m, HOME + '>THEORY')         # README: THEORY (no theory data held)
     import kl0 as K
+    dotted_names(m)
     K.SIMPOS_MODELS[(PACKAGE + '##euodhilos_theory', 'class', 'directory', 2)] = theory_names
     K.SIMPOS_MODELS[(PACKAGE + '##euodhilos_theory', 'class', 'make_theory_directory', 2)] = \
         make_theory_directory
+
+
+def dotted_names(m):
+    """`syntax..` read as `syntax` on machine M: the held generator reads
+    the theory's syntax as "ras:THEORY>Name>syntax.." (BUP/bup.esp:376,
+    DEF/def.esp:792) after save_syntax/1 has written "ras:THEORY>Name>
+    syntax" (DB/db1.esp:1180).  A file name is an identifier, an extension
+    and a version (TR-524 PDF p9, PRINTED), "If only an identifier and an
+    extension are specified in opening a file, its latest version is
+    retrieved"; so `syntax..` is the identifier syntax with the extension
+    and the version empty, the latest version (INFERENCE).  kl0's fs_walk
+    reads `x..` as a name of its own.  For this session only (OURS, M
+    flagged): a path component ending `..` is walked as the identifier.
+    It belongs in kl0.py fs_walk, another agent's file while this is
+    written (2026-12-10); an open item of psi/readme/euod.md."""
+    import kl0 as K
+    if not getattr(K.Machine.fs_walk, 'euod_dotted', False):
+        plain = K.Machine.fs_walk
+
+        def fs_walk(self, node, rest):
+            if rest and getattr(self, 'euod_dotted', False):
+                rest = '>'.join(c[:-2] if c.endswith('..') and len(c) > 2 and not c.endswith('...')
+                                else c for c in rest.split('>'))
+            return plain(self, node, rest)
+        fs_walk.euod_dotted = True
+        K.Machine.fs_walk = fs_walk
+    m.euod_dotted = True
 
 
 def _theory_dir(m):
@@ -282,9 +310,44 @@ SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
     'euod_item': (977, 637),
     'new': (60, 28),                # the LOGIC menu's ** new ** (euod_2_euod.png)
+    'syntax': (45, 309),            # the function menu's SYNTAX (euod_4_name.png)
+    'syntax_text': (600, 200),      # inside SYNTAX's text pane (euod_5_syntax.png)
+    'save': (288, 31),              # SYNTAX's menu: save, make, test (euod_5_syntax.png)
+    'make': (354, 31),
+    'test': (420, 31),
 }
+# The syntax typed: the 1989 slides' example (89jSLD11.pdf p105, 構文記述,
+# PRINTED), line for line, with two changes (OURS): the implication sign
+# "⊃" is typed ">" (the printed sign is not on the keyboard; EUODHILOS
+# makes such symbols with its font editor and software keyboard, README),
+# and the rows the slide elides (its "⋮" after `formula3 --> basic_formula;`)
+# are two rules for basic_formula, the letters A and B of the slide's own
+# example string "A&(A⊃B)" (p105, 文字列表現); and the last rule and the
+# operator line end in "." where the slide has ";": the generator reads the
+# file as two terms with gett/2, the rules (joined by ";") and then the
+# `operator` declaration (read_initiate/3 BUP/bup.esp:332-353,
+# gen_struct/2 :529-541, gen_symdat/2 :899; INFERENCE that a term ends
+# with "." as the held key_as file is written, putt/2 then ".",
+# DB/db3.esp:388-389).
+SYNTAX = ['formula --> formula, ">", formula1;',
+          'formula --> formula1;',
+          'formula1 --> formula1, "|", formula2;',
+          'formula1 --> formula2;',
+          'formula2 --> formula2, "&", formula3;',
+          'formula2 --> formula3;',
+          'formula3 --> "(", formula, ")";',
+          'formula3 --> "~", formula3;',
+          'formula3 --> basic_formula;',
+          'basic_formula --> "A";',
+          'basic_formula --> "B".',
+          'operator ">", "|", "&", "~".']
 SESSION = [('new', ['click l %d %d' % POS['new'], 'quiet']),
-           ('name', ['click l 400 260', 'quiet', 'type pred', 'key enter', 'quiet'])]
+           ('name', ['click l 400 260', 'quiet', 'type pred', 'key enter', 'quiet']),
+           ('syntax', ['click l %d %d' % POS['syntax'], 'quiet']),
+           ('type_syntax', ['click l %d %d' % POS['syntax_text'], 'quiet'] +
+            [x for ln in SYNTAX for x in ('type ' + ln, 'key enter')] + ['quiet']),
+           ('save', ['click l %d %d' % POS['save'], 'quiet']),
+           ('make', ['click l %d %d' % POS['make'], 'quiet'])]
 ROUTES = {'start': SESSION}
 
 

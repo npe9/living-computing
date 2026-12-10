@@ -251,6 +251,14 @@ def jis_code(c):
     the JIS X 0208 code (EUC-JP bytes less 0x8080) otherwise."""
     if c.isascii() and c.isalnum():
         return 0x2300 | ord(c)
+    if c == '\n':
+        # A line break inside a string literal (EUODHILOS, IFS No.28,
+        # 2026-12-10: BUP/bup.esp:170-174 and the other class texts its
+        # parser generator writes with putl/2, a `"class ",C," has` string
+        # running over lines): code 10, the PSI text's line end (INFERENCE:
+        # editor_text_buffer.esp's lines end at 10, key#lf; simpos_fs
+        # text_of reads 10 as a line break).  Before, refused.
+        return 10
     if c in _PUNCT_INV:
         return 0x2100 | _PUNCT_INV[c]
     if esplex.PUA_7E + 0x21 <= ord(c) < esplex.PUA_7E + 0x7f:
