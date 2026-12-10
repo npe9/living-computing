@@ -184,9 +184,18 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # packets in the ring (the resource exchange, 1681 held words), refused
 # before any write.
 # Before: 1680, 31259 words, 92 kinds, stop 2f1 (unlaid, decision 15).
-F4_PINNED = {'matched': 1878, 'words': 34382, 'kinds': 96, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 1878, '00000201', 'proceed'),
-             'held': '1681 words, A none written'}
+# F4 fifteenth milestone (2026-12-10): pimf runs the seven packets (several
+# per event, the short supply 1392-1397, %supply_resource's distribution
+# to a waiting child 1060-106c), allow_shoen_resource_report's arm, the
+# switch to a running child foster parent (2263-2279, the save and load)
+# and a goal's cell 14 through a VECT3o (new_atom's deferred goal);
+# 1878 -> 1947.  The stop: that deferred goal's code cell 2d2 (decision 8's
+# 3d2 {COD, 2d2}), never written, as boot_assumptions row 3d2 intends (an
+# owner question, as 2f1 was).
+# Before: 1878, 34382 words, 96 kinds, stop the packet arm (seven packets).
+F4_PINNED = {'matched': 1947, 'words': 36826, 'kinds': 97, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('pimf', 1947, '000002d2', '?'),
+             'held': 'STOP the instruction cell 000002d2 never written'}
 # F4 ninth milestone (2026-12-09): pimf's create_shoen (ref/pimf/shoen.py,
 # OBSERVED at this one instance) matches the held words' 423; boot/0 27 ->
 # 33, the stop is proceed at 201 (the new shoen's goal, dispatched under
@@ -218,9 +227,13 @@ F4_PINNED = {'matched': 1878, 'words': 34382, 'kinds': 96, 'order_diff': 102, 'e
 # pushed on the current entry (385), new_atom's R1b refill (1057), to the
 # same packet-arm stop as boot0's; 126 -> 1805.
 # Before: 126, 3348 words, 35 kinds, stop 2f1.
-F4_BOOT_PINNED = {'matched': 1805, 'words': 33538, 'kinds': 94, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 1805, '00000201', 'proceed'),
-                  'held': '1681 words, A none written'}
+# F4 fifteenth milestone: the same packets, allow_shoen_resource_report,
+# the child foster parent switch, to the same stop as boot0's (2d2);
+# 1805 -> 1973.
+# Before: 1805, 33538 words, 94 kinds, stop the packet arm.
+F4_BOOT_PINNED = {'matched': 1973, 'words': 37065, 'kinds': 98, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 1973, '000002d2', '?'),
+                  'held': 'STOP the instruction cell 000002d2 never written'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -268,7 +281,7 @@ INJECT = {
     'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
-    'order_skip': {'matched': 1878, 'order_diff': 0},
+    'order_skip': {'matched': 1947, 'order_diff': 0},
     # F4 eighth milestone: create_shoen's readings, form and decision 12's
     # D-code cell, on ipl:boot/0 (the held words alone at 27; OBSERVED)
     'off_cs_cnd1': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
@@ -527,6 +540,34 @@ INJECT = {
     'pimf_merger_vect_push_off@boot': {'_boot': True, 'matched': 385, 'stop': ('pimf', 385, 'e00039d2', 'get_bound_value'), 'end_diff': 0},
     'pimf_new_atom_refill_off@boot': {'_boot': True, 'matched': 1057, 'stop': ('pimf', 1057, 'e0002bb4', 'new_atom'), 'end_diff': 0},
     'pimf_new_atom_cell13_off@boot': {'_boot': True, 'matched': 1057, 'stop': ('DIFF', 1057, 'e0002bb4', 'new_atom'), 'end_diff': 1},
+    # F4 fifteenth milestone (the seven packets, allow_shoen_resource_report,
+    # the child foster parent switch): each caught on both entries
+    'pimf_pk_multi_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_pk_multi_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_pk_ring_more_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 4},
+    'pimf_pk_ring_more_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 4},
+    'pimf_pk_append_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 26},
+    'pimf_pk_append_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 26},
+    'pimf_pk_short_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 46},
+    'pimf_pk_short_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 46},
+    'pimf_pk_short_flag_off': {'matched': 1878, 'stop': ('DIFF', 1878, '00000201', 'proceed'), 'end_diff': 16},
+    'pimf_pk_short_flag_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('DIFF', 1805, '00000201', 'proceed'), 'end_diff': 16},
+    'pimf_sr_distribute_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 49},
+    'pimf_sr_distribute_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 49},
+    'pimf_sr_dist_flag_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 47},
+    'pimf_sr_dist_flag_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 47},
+    'pimf_allow_arm_off': {'matched': 1886, 'stop': ('pimf', 1886, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 0},
+    'pimf_allow_arm_off@boot': {'_boot': True, 'matched': 1813, 'stop': ('pimf', 1813, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 0},
+    'pimf_allow_state_off': {'matched': 1886, 'stop': ('DIFF', 1886, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
+    'pimf_allow_state_off@boot': {'_boot': True, 'matched': 1813, 'stop': ('DIFF', 1813, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
+    'pimf_allow_report_added': {'matched': 1886, 'stop': ('DIFF', 1886, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
+    'pimf_allow_report_added@boot': {'_boot': True, 'matched': 1813, 'stop': ('DIFF', 1813, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
+    'pimf_fp_switch_off': {'matched': 1941, 'stop': ('pimf', 1941, 'e00045a9', 'otherwise'), 'end_diff': 3},
+    'pimf_fp_switch_off@boot': {'_boot': True, 'matched': 1877, 'stop': ('pimf', 1877, 'e0004534', 'suspend'), 'end_diff': 7},
+    'pimf_fp_switch_nosave': {'matched': 1941, 'stop': ('DIFF', 1941, 'e00045a9', 'otherwise'), 'end_diff': 1},
+    'pimf_fp_switch_nosave@boot': {'_boot': True, 'matched': 1877, 'stop': ('DIFF', 1877, 'e0004534', 'suspend'), 'end_diff': 1},
+    'pimf_fp_vect3o_off': {'matched': 1946, 'stop': ('pimf', 1946, 'e0004421', 'suspend'), 'end_diff': 4},
+    'pimf_fp_vect3o_off@boot': {'_boot': True, 'matched': 1972, 'stop': ('pimf', 1972, 'e00045cb', 'proceed'), 'end_diff': 1},
     'pimf_strop_low_first': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_strop_r03_zero': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_to_proc_cell13_off': {'_mode': '--to-processor', 'synth': 'caught'},
@@ -1610,7 +1651,12 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'merger_close_off', 'merger_close_r16_off', 'gi_hook_off', 'import_hash_noshift',
            'ss_packet_ident_old', 'asr_parent_req_off', 'asr_parent_pending_off',
            'fp_load_low_off', 'merger_vect_push_off', 'new_atom_refill_off',
-           'new_atom_cell13_off', 'smv_unbound_o_off', 'merge_refill_r03'):
+           'new_atom_cell13_off', 'smv_unbound_o_off', 'merge_refill_r03',
+           # F4 fifteenth milestone (the seven packets, allow, the child switch)
+           'pk_multi_off', 'pk_ring_more_off', 'pk_append_off', 'pk_short_off',
+           'pk_short_flag_off', 'sr_distribute_off', 'sr_dist_flag_off', 'allow_arm_off',
+           'allow_state_off', 'allow_report_added', 'fp_switch_off', 'fp_switch_nosave',
+           'fp_vect3o_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

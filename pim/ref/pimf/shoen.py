@@ -999,8 +999,9 @@ def _supply_pe(m, s, fp, w10, what):
 
 
 FP_REQ_PENDING = 0x20000    # [fp + 1] |= 20000 (1058): a resource request outstanding
-FP_CHILD_REQ = 0x2000000    # [fp + 1] bit 25: a child shoen waits for resource (1392-1396;
-                            # VPIM _FP_CHILD_RSC_REQ_FLAG, HELD-SOURCE name)
+FP_CHILD_REQ = 0x2000000    # [fp + 1] bit 25: set at 1392-1396 (fp short while a child
+                            # waits), tested and cleared at 1063-1065; read as VPIM's
+                            # _FP_CHILD_RSC_REQ_FLAG (INFERENCE from the behaviour)
 
 
 def _supply_short(m, s, fp, blk, q, what):
@@ -1109,8 +1110,12 @@ def allow_report_arm(m, s):
     words 133e-1349): allow_shoen_resource_report(Shoen, ^New) on a shoen
     S in the resource_low wait (S + 1 = 200): resource_report_allowed (7)
     on the Report stream (1577-1593; the tail an unbound variable: bound,
-    no goal woken, 2c00-2c38), S + 1 := 0 (1342-1347: the wait / report-
-    disallowed state reset), then S + 8's PE bitmap scanned for PEs to
+    no goal woken, 2c00-2c38), S + 1's bit 200 cleared (1342-1347: MDR1
+    and not YR; the same bit 1384-1385 sets when %request_resource
+    reports resource_low), so S + 1 bit 200 (SH_WAIT_RES) reads as VPIM's
+    report-disallowed flag (_RSC_REP_DISALLOWED, which VPIM's allow
+    resets; FINDING, INFERENCE; clear-bit vs write-zero NOT discriminated:
+    S + 1 was 200 exactly), then S + 8's PE bitmap scanned for PEs to
     supply (134c-1369, VPIM f_Send_IntClMsg_SupplyResource_
     ToResourceRequestFPs_Sub): none set here, word 1 written 0; A[y] :=
     S (^New).  VPIM f_AllowShoenResourceReport_Sub (HELD-SOURCE for the
@@ -1135,7 +1140,8 @@ def allow_report_arm(m, s):
     m.setM(s + 7, (REF, v1))
     m.setM(rep[1], (pimf.LIST, c))
     if 'allow_state_off' not in pimf.INJECTED:
-        m.setM(s + 1, (INT, 0))
+        st = m.M(s + 1)
+        m.setM(s + 1, (st[0], st[1] & ~SH_WAIT_RES))
     m.setM(blk[1] + 1, (INT, 0))
     m.setR(2, (blk[0], blk[1] + 1))     # the scan's word (OBSERVED, 1356 -> 1349)
     m.setR(3, (INT, 0x1f))              # OBSERVED (the scan's count, not decoded)
@@ -1153,7 +1159,6 @@ def allow_report_arm(m, s):
 # shape raises Unreached.
 FP_REQ = 0x20000            # C + 1: a resource request outstanding (1006-1008, 104d-1058)
 FP_RES_STOPPED = 0x100      # C + 1: stopped for resource (1024-1026)
-FP_FLAG_1063 = 0x2000000    # C + 1: tested by 1063-1064 (not set: return)
 
 
 def _push_prio(m, g):
@@ -1221,7 +1226,7 @@ def _pk_supply_resource(m, a):
     st = m.M(c + 1)[1]
     if st & 0x30000 != FP_REQ or m.s.flags.get('sw00'):
         raise Unreached('%%supply_resource: C + 1 %08x (1004 / 1006), not run' % st)
-    if m.M(c + 0xb) != pimf.NIL or (st & FP_FLAG_1063 and 'sr_distribute_off' in pimf.INJECTED):
+    if m.M(c + 0xb) != pimf.NIL or (st & FP_CHILD_REQ and 'sr_distribute_off' in pimf.INJECTED):
         raise Unreached('%%supply_resource: C + b %s, C + 1 %08x, not run' % (fmt(m.M(c + 0xb)), st))
     _ring_done(m, a + PK_LEN[NW_SUPPLY_RESOURCE])
     if 'sr_flag_off' not in pimf.INJECTED:
@@ -1260,7 +1265,7 @@ def _pk_supply_resource(m, a):
         m.setM(c + 1, (INT, st | FP_REQ))
         if 'sr_rerequest_off' not in pimf.INJECTED:
             _send_request(m, m.M(up[1]))
-    elif st & FP_FLAG_1063:
+    elif st & FP_CHILD_REQ:
         _distribute(m, c, st)
 
 
@@ -1281,7 +1286,7 @@ def _distribute(m, c, st):
     child).  Injections 'sr_distribute_off' (the old raise),
     'sr_dist_flag_off' (bit 25 left set)"""
     if 'sr_dist_flag_off' not in pimf.INJECTED:
-        m.setM(c + 1, (INT, st & ~FP_FLAG_1063))
+        m.setM(c + 1, (INT, st & ~FP_CHILD_REQ))
     link = m.M(c + 5)
     n = 0
     while link != (pimf.FPREC, c):
