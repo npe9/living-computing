@@ -239,6 +239,12 @@ def is_int(v):
 @routine('allow_shoen_resource_report')
 def allow_shoen_resource_report(m):
     """allow_shoen_resource_report(Shoen, ^New)"""
+    sh = m.A(m.x)
+    if is_shrec(sh) and m.s.mem.get(sh[1] + 1) == (INT, SH_WAIT_RES) \
+            and 'allow_arm_off' not in pimf.INJECTED:
+        # F4 fifteenth milestone: the arm for a shoen in the resource_low
+        # wait (S + 1 = 200), peeked without a read, as add_shoen_resource's
+        return allow_report_arm(m, sh[1])
     classify(m, [(m.x, is_shrec, 0)])
 
 
@@ -640,11 +646,22 @@ def fp_load(m, fp):
     m.setR(0x15, (INT, (t - q) & M32))
 
 
+RP_TAG = 2                  # 42ec writes rp := {02, end - 1} (OBSERVED, F4 fifteenth milestone)
+
+
 def _ring_done(m, end):
-    """42e3-42f3: the packet read to `end`; the ring empty, so wp := rpkbb,
-    rp := rpkbb - 1, pstr bit 20 cleared, R01 := 0"""
+    """42e3-42f3: the packet read to `end`: rp := {02, end - 1} (42ec);
+    the ring empty (42ed), so wp := rpkbb, rp := rpkbb - 1, pstr bit 20
+    cleared, R01 := 0 (42ee-42f2).  F4 fifteenth milestone (OBSERVED,
+    boot0 1878 / boot/0 1805, the seven packets): with packets left
+    (42ed -> 42f3) only rp moves, and pstr bit 20 stays set, so the arm's
+    loop takes the next packet.  Injection 'pk_ring_more_off' (the old
+    raise)"""
     if m.M(RPKBWP)[1] != end:
-        raise Unreached('the packet arm: the ring not empty after a packet (42ed), not run')
+        if 'pk_ring_more_off' in pimf.INJECTED:
+            raise Unreached('the packet arm: the ring not empty after a packet (42ed), not run')
+        m.setM(RPKBRP, (RP_TAG, (end - 1) & M32))
+        return
     b = m.M(RPKBB_C)[1]
     m.setM(RPKBWP, (INT, b))
     m.setM(RPKBRP, (INT, (b - 1) & M32))
@@ -802,13 +819,24 @@ def packet_event_arm(m):
         # checked before any write: the stop leaves the state as it was
         raise Unreached('the packet arm: type %s (4800 + it), not run' % fmt(ty0))
     a0 = (m.M(RPKBRP)[1] + 1) & M32
-    if m.M(RPKBWP)[1] != a0 + PK_LEN.get(ty0[1], 13):
-        # F4 fourteenth milestone: more than one packet in the ring (boot0
-        # 1878, boot/0 1805: seven packets, the resource exchange, 1681 held
-        # words; f4.md fourteenth milestone section 4), checked before any
-        # write
+    if m.M(RPKBWP)[1] != a0 + PK_LEN.get(ty0[1], 13) and 'pk_multi_off' in pimf.INJECTED:
+        # F4 fourteenth milestone's stop (boot0 1878, boot/0 1804-1805)
         raise Unreached('the packet arm: %d cells in the ring (more than one packet), not run'
                         % ((m.M(RPKBWP)[1] - a0) & M32))
+    # F4 fifteenth milestone: several packets in the ring (boot0 1878,
+    # boot/0 1805: two on entry, five more sent into the own ring while
+    # they run, the resource exchange).  Every packet on entry is checked
+    # (framed 100 .. 180, a known type) before any write, so a stop
+    # leaves the state as it was
+    a1 = a0
+    while a1 != m.M(RPKBWP)[1]:
+        t = m.M(a1 + 2)
+        n1 = PK_LEN.get(t[1], 0) if t else 0
+        if not n1 or m.M(a1) != (INT, 0x100) or m.M(a1 + n1 - 1) != (INT, PACKET_END) \
+                or a1 + n1 > m.M(RPKBWP)[1]:
+            raise Unreached('the packet arm: a packet at %08x (type %s) in the ring, not run'
+                            % (a1, fmt(t)))
+        a1 = (a1 + n1) & M32
     m.setM(g[1], (pimf.VECT0x, r1b[1]))
     crr = m.R(0x15)
     m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & M32))
@@ -822,7 +850,7 @@ def packet_event_arm(m):
         if m.M(a) != (INT, 0x100) or m.M(a + PK_LEN.get(ty, 13) - 1) != (INT, PACKET_END):
             raise Unreached('the packet arm: a packet at %08x not framed 100 .. 180, not run' % a)
         h = PK_HANDLERS.get(ty)
-        if h is None or n > 4:
+        if h is None or n > 15:
             raise Unreached('the packet arm: type %x (4800 + %x), not run' % (ty, ty))
         c9 = m.M(CELL9)
         m.setM(CELL9, (c9[0], c9[1] + 1))
@@ -924,15 +952,19 @@ def _supply_pe(m, s, fp, w10, what):
         raise Unreached('%s: %%supply_resource to another PE, not run' % what)
     q = m.M(QUOTA_C)[1]
     lim = m.M(s + 0x12)[1] | m.M(s + 0x13)[1] << 32
-    if sx32(m.M(s + 0xb)[1]) >= sx32(q) or lim >> 63 or lim < q \
-            or sx32(m.M(fp + 6)[1]) < sx32(q):
+    if sx32(m.M(s + 0xb)[1]) >= sx32(q) or lim >> 63 or lim < q:
         raise Unreached('%s: S + b %s, the limit %x, fp + 6 %s against the quota %x: not run'
                         % (what, fmt(m.M(s + 0xb)), lim, fmt(m.M(fp + 6)), q))
+    if sx32(m.M(fp + 6)[1]) < sx32(q):
+        return _supply_short(m, s, fp, blk, q, what)
     m.setM(s + 9, (INT, 0))
     _sub64(m, s + 0x12, q)
     _sub64(m, fp + 0xc, q)
     wp, rp = m.M(RPKBWP), m.M(RPKBRP)
-    if (rp[1] + 1) & M32 != wp[1]:
+    if (rp[1] + 1) & M32 != wp[1] and 'pk_append_off' in pimf.INJECTED:
+        # F4 fifteenth milestone (OBSERVED, the seven packets): a send into
+        # a ring that still holds packets appends at wp (4693-4745), as
+        # _send_request's.  Injection 'pk_append_off' (the old raise)
         raise Unreached('%s: the receive ring not empty, not run' % what)
     sid = m.M(s)
     wt = m.M(WTCSU_C)[1]
@@ -967,6 +999,32 @@ def _supply_pe(m, s, fp, w10, what):
 
 
 FP_REQ_PENDING = 0x20000    # [fp + 1] |= 20000 (1058): a resource request outstanding
+FP_CHILD_REQ = 0x2000000    # [fp + 1] bit 25: a child shoen waits for resource (1392-1396;
+                            # VPIM _FP_CHILD_RSC_REQ_FLAG, HELD-SOURCE name)
+
+
+def _supply_short(m, s, fp, blk, q, what):
+    """F4 fifteenth milestone (OBSERVED, the seven packets' third, a
+    %request_resource with S given resource): 134c-1391 as _supply_pe's,
+    but fp + 6 below the quota at 1391 -> 1392-1397: S + 9 := 0, fp + 1
+    |= bit 25 (the child request flag, VPIM f_DistributeFPResource_Sub's
+    _FP_CHILD_RSC_REQ_FLAG: set when the foster parent runs short while
+    a child shoen waits), then 104a-104e: fp's own request already
+    pending (fp + 1 bit 17) -> return, no send; S's PE bit stays set (1369
+    writes it back), so the PE is supplied later, by %supply_resource's
+    distribution (1060-106c).  VPIM f_DistributeShoenResource (HELD-SOURCE
+    for the algorithm).  The not-pending arm (104f, a send) is NOT run
+    here: it raises.  Injection 'pk_short_off' (the old raise),
+    'pk_short_flag_off' (bit 25 not set)"""
+    st = m.M(fp + 1)
+    if 'pk_short_off' in pimf.INJECTED or not st[1] & FP_REQ_PENDING:
+        raise Unreached('%s: fp + 6 %s below the quota %x with fp + 1 %s (1391 -> 1392), not run'
+                        % (what, fmt(m.M(fp + 6)), q, fmt(st)))
+    m.setM(s + 9, (INT, 0))
+    if 'pk_short_flag_off' not in pimf.INJECTED:
+        m.setM(fp + 1, (st[0], st[1] | FP_CHILD_REQ))
+    m.setR(2, (blk[0], blk[1] + 2))     # 136b, as _supply_pe's
+    m.setR(3, (INT, 0x3f))
 
 
 def _request_parent(m, fp, w10, what):
@@ -1041,6 +1099,47 @@ def add_shoen_resource_arm(m, s):
     m.setA(m.y, (SHREC, s))
     m.setR(4, (pimf.COD, m.pc + 2))
     m.npc = m.pc + 2
+
+
+REPORT_RESOURCE_REPORT_ALLOWED = 7     # asm/pimm_layout.py (VPIM _RSC_REP_ALLOWED_REP)
+
+
+def allow_report_arm(m, s):
+    """F4 fifteenth milestone (OBSERVED, boot0 1886 / boot/0 1813, 70 held
+    words 133e-1349): allow_shoen_resource_report(Shoen, ^New) on a shoen
+    S in the resource_low wait (S + 1 = 200): resource_report_allowed (7)
+    on the Report stream (1577-1593; the tail an unbound variable: bound,
+    no goal woken, 2c00-2c38), S + 1 := 0 (1342-1347: the wait / report-
+    disallowed state reset), then S + 8's PE bitmap scanned for PEs to
+    supply (134c-1369, VPIM f_Send_IntClMsg_SupplyResource_
+    ToResourceRequestFPs_Sub): none set here, word 1 written 0; A[y] :=
+    S (^New).  VPIM f_AllowShoenResourceReport_Sub (HELD-SOURCE for the
+    algorithm).  R13 is S's foster parent (no load / save, as
+    add_shoen_resource's).  A set PE bit (a supply from here) is NOT run:
+    it raises.  Injections 'allow_arm_off' (classify's old stop),
+    'allow_state_off' (S + 1 left 200), 'allow_report_added' (message 5)"""
+    fp = m.M(s + 4)
+    blk = m.M(s + 8)
+    rep = m.M(s + 7)
+    if fp != m.R(0x13) or rep[0] != REF or m.M(rep[1]) != (UNDF, 0):
+        raise Unreached('allow_shoen_resource_report: R13 %s, S + 4 %s, the Report tail %s: not run'
+                        % (fmt(m.R(0x13)), fmt(fp), fmt(rep)))
+    bits = [m.M(blk[1] + 1 + i)[1] for i in range(8)]
+    if any(bits):
+        raise Unreached('allow_shoen_resource_report: the PE bitmap %s (a supply), not run' % bits)
+    v1 = m.pop1()
+    c = m.pop2()
+    m.setM(c, (INT, REPORT_RESOURCE_REPORT_ALLOWED if 'allow_report_added' not in pimf.INJECTED
+               else REPORT_RESOURCE_ADDED))
+    m.setM(c + 1, (REF, v1))
+    m.setM(s + 7, (REF, v1))
+    m.setM(rep[1], (pimf.LIST, c))
+    if 'allow_state_off' not in pimf.INJECTED:
+        m.setM(s + 1, (INT, 0))
+    m.setM(blk[1] + 1, (INT, 0))
+    m.setR(2, (blk[0], blk[1] + 1))     # the scan's word (OBSERVED, 1356 -> 1349)
+    m.setR(3, (INT, 0x1f))              # OBSERVED (the scan's count, not decoded)
+    m.setA(m.y, (SHREC, s))
 
 
 # -- %supply_resource (F4 thirteenth milestone; ref/pu/readme/f4.md
@@ -1122,7 +1221,7 @@ def _pk_supply_resource(m, a):
     st = m.M(c + 1)[1]
     if st & 0x30000 != FP_REQ or m.s.flags.get('sw00'):
         raise Unreached('%%supply_resource: C + 1 %08x (1004 / 1006), not run' % st)
-    if m.M(c + 0xb) != pimf.NIL or st & FP_FLAG_1063:
+    if m.M(c + 0xb) != pimf.NIL or (st & FP_FLAG_1063 and 'sr_distribute_off' in pimf.INJECTED):
         raise Unreached('%%supply_resource: C + b %s, C + 1 %08x, not run' % (fmt(m.M(c + 0xb)), st))
     _ring_done(m, a + PK_LEN[NW_SUPPLY_RESOURCE])
     if 'sr_flag_off' not in pimf.INJECTED:
@@ -1161,6 +1260,37 @@ def _pk_supply_resource(m, a):
         m.setM(c + 1, (INT, st | FP_REQ))
         if 'sr_rerequest_off' not in pimf.INJECTED:
             _send_request(m, m.M(up[1]))
+    elif st & FP_FLAG_1063:
+        _distribute(m, c, st)
+
+
+def _distribute(m, c, st):
+    """F4 fifteenth milestone (OBSERVED, the seven packets' fourth): C + 6
+    not below the quota after the supply (1032 -> 1060) and C + 1 bit 25
+    set (1063-1064: a child shoen waits for resource, set by
+    _supply_short): the bit cleared (1065), then C's child shoens walked
+    from its right child link C + 5 (1065 -> 1069) through each shoen's
+    right brother link S + 6 (1067-1069), each SHREC given the quota
+    (1066 -> 134c, _supply_pe), until the link is C itself (106a-106c).
+    VPIM f_DistributeFPResource_Sub (HELD-SOURCE for the algorithm:
+    reset _FP_CHILD_RSC_REQ_FLAG, walk the right child / right brother
+    links until the foster parent, f_DistributeShoenResource each).
+    C + 5 / S + 6 (right) vs C + 4 / S + 5 (left) NOT discriminated (one
+    child, both links equal: the immediates' fields read as 5 and 6,
+    INFERENCE); VPIM's break when C runs short mid-walk is NOT run (one
+    child).  Injections 'sr_distribute_off' (the old raise),
+    'sr_dist_flag_off' (bit 25 left set)"""
+    if 'sr_dist_flag_off' not in pimf.INJECTED:
+        m.setM(c + 1, (INT, st & ~FP_FLAG_1063))
+    link = m.M(c + 5)
+    n = 0
+    while link != (pimf.FPREC, c):
+        if link is None or link[0] != SHREC or n:
+            raise Unreached('%%supply_resource: the child link %s (1069) at child %d, not run'
+                            % (fmt(link), n))
+        _supply_pe(m, link[1], c, m.w10, '%supply_resource')
+        link = m.M(link[1] + 6)
+        n += 1
 
 
 PK_HANDLERS[NW_SUPPLY_RESOURCE] = _pk_supply_resource
