@@ -564,12 +564,266 @@ def macro_subst(t, b, fresh):
     return t
 
 
+# GOG (IFS No.52, 2026-12-10): a macro rule whose expansion is computed by
+# its own body, run at compile time on the bank's own state:
+# location.macro:19-30,
+#     loc(Num) => Location by Macro :- !, location(Num, Macro, Location);
+#   local
+#     location(init(Num), Macro, 0) :- !, integer(Num), Macro!counter := Num;
+#     location(Num, Macro, Location) :- integer(Num), !,
+#         Location = Macro!counter, Macro!counter := Location + Num;
+# PRINTED, the rule form `Pattern => Expansion by Bank :- Body` (TM-388
+# §3.7, the macro bank, p.68-71: the body runs when the rule is applied,
+# `by` names the macro bank instance, whose slots it may read and set).
+# INFERENCE: one bank instance per compile unit (Unit.bank's cache), its
+# slots initialised from the bank's attribute part, expansions applied in
+# source order; a body that fails leaves the rule not applied (as `when`).
+# OURS: the evaluator, which knows only what these bodies use (conjunction,
+# !, true, integer/1, =/2, :=/2 on a bank slot, + - * and the bank's local
+# predicates) and refuses anything else, with ground matched arguments.
+class MacroVar:
+    __slots__ = ('ref', 'name')
+
+    def __init__(self, name):
+        self.ref, self.name = None, name
+
+
+def mderef(t):
+    while isinstance(t, MacroVar) and t.ref is not None:
+        t = t.ref
+    return t
+
+
+class MacroEval:
+    """A bank instance's state and the evaluator of its rule bodies."""
+    LIMIT = 10000
+
+    def __init__(self, bank, banks):
+        self.bank = bank
+        self.state = {}
+        self.locals = collections.defaultdict(list)
+        for n in bank.banks:
+            d = banks.get(n)
+            if d is None:
+                continue
+            for sec in ('class', 'instance'):
+                for s in d['slots'][sec]:
+                    self.state.setdefault(s['name'], None if s['init'] is None else self.value(s['init']))
+            for c in d['clauses']:
+                if c['kind'] == 'local':
+                    self.locals[(c['name'], len(c['head']))].append(c)
+        self.steps = 0
+
+    def value(self, t):
+        v = self.term(t, {})
+        if not self.ground(v):
+            raise CompileRefusal('macro rule', 'bank %s slot value %r' % (self.bank.name, t))
+        return v
+
+    def term(self, t, env):
+        """parse tree -> evaluator term (int, ('a', name), MacroVar, ('c', f, args))"""
+        k = t[0]
+        if k == 'num':
+            try:
+                return int(t[1])
+            except ValueError:
+                raise CompileRefusal('macro rule', 'number %r in a macro body' % (t[1],))
+        if k == 'atom':
+            return ('a', t[1])
+        if k == 'var':
+            if t[1] == '_':
+                return MacroVar('_')
+            if t[1] not in env:
+                env[t[1]] = MacroVar(t[1])
+            return env[t[1]]
+        if k == 'cmp':
+            return ('c', t[1], tuple(self.term(a, env) for a in t[2]))
+        raise CompileRefusal('macro rule', '%s term in a macro body' % (k,))
+
+    def ground(self, v):
+        v = mderef(v)
+        if isinstance(v, MacroVar):
+            return False
+        if isinstance(v, tuple) and v[0] == 'c':
+            return all(self.ground(a) for a in v[2])
+        return True
+
+    def tree(self, v, line):
+        """evaluator term -> parse tree (ground only)"""
+        v = mderef(v)
+        if isinstance(v, bool) or isinstance(v, MacroVar):
+            raise CompileRefusal('macro rule', 'bank %s: the expansion is not ground' % self.bank.name)
+        if isinstance(v, int):
+            return ['num', str(v), line]
+        if v[0] == 'a':
+            return ['atom', v[1], line]
+        if v[0] == 'c':
+            return ['cmp', v[1], [self.tree(a, line) for a in v[2]], line]
+        raise CompileRefusal('macro rule', 'bank %s: expansion %r' % (self.bank.name, v))
+
+    def unify(self, a, b, trail):
+        a, b = mderef(a), mderef(b)
+        if a is b:
+            return True
+        if isinstance(a, MacroVar):
+            a.ref = b
+            trail.append(a)
+            return True
+        if isinstance(b, MacroVar):
+            b.ref = a
+            trail.append(b)
+            return True
+        if isinstance(a, int) or isinstance(b, int):
+            return type(a) is type(b) and a == b
+        if a[0] != b[0]:
+            return False
+        if a[0] == 'c':
+            return (a[1] == b[1] and len(a[2]) == len(b[2])
+                    and all(self.unify(x, y, trail) for x, y in zip(a[2], b[2])))
+        return a == b
+
+    @staticmethod
+    def undo(trail, n=0):
+        while len(trail) > n:
+            trail.pop().ref = None
+
+    def slot(self, t):
+        """`Bank!Slot` -> slot name, the bank variable bound to this bank"""
+        o, s = mderef(t[2][0]), mderef(t[2][1])
+        if o != ('bank', self.bank.name) or not (isinstance(s, tuple) and s[0] == 'a'):
+            raise CompileRefusal('macro rule', 'bank %s: slot access %r' % (self.bank.name, t))
+        if s[1] not in self.state:
+            raise CompileRefusal('macro rule', 'bank %s has no slot %s' % (self.bank.name, s[1]))
+        return s[1]
+
+    def arith(self, t):
+        t = mderef(t)
+        if isinstance(t, int):
+            return t
+        if isinstance(t, tuple) and t[0] == 'c':
+            if t[1] == '!' and len(t[2]) == 2:
+                v = self.state[self.slot(t)]
+                if not isinstance(v, int):
+                    raise CompileRefusal('macro rule', 'bank %s: slot value %r' % (self.bank.name, v))
+                return v
+            if t[1] in ('+', '-', '*') and len(t[2]) == 2:
+                x, y = self.arith(t[2][0]), self.arith(t[2][1])
+                return x + y if t[1] == '+' else x - y if t[1] == '-' else x * y
+            if t[1] == '-' and len(t[2]) == 1:
+                return -self.arith(t[2][0])
+        raise CompileRefusal('macro rule', 'bank %s: arithmetic on %r' % (self.bank.name, t))
+
+    def read(self, t):
+        """an operand of =/2: a slot read is its value"""
+        d = mderef(t)
+        if isinstance(d, tuple) and d[0] == 'c' and d[1] == '!' and len(d[2]) == 2:
+            return self.state[self.slot(d)]
+        return t
+
+    @staticmethod
+    def conj(t):
+        t = mderef(t)
+        if isinstance(t, tuple) and t[0] == 'c' and t[1] == ',' and len(t[2]) == 2:
+            return MacroEval.conj(t[2][0]) + MacroEval.conj(t[2][1])
+        return [t]
+
+    def goals(self, gs, i, frame, trail, depth):
+        if i == len(gs):
+            yield
+            return
+        g = mderef(gs[i])
+        if g == ('a', '!'):
+            yield from self.goals(gs, i + 1, frame, trail, depth)
+            frame['cut'] = True
+            return
+        for _ in self.call(g, trail, depth):
+            yield from self.goals(gs, i + 1, frame, trail, depth)
+            if frame['cut']:
+                return
+
+    def call(self, g, trail, depth):
+        self.steps += 1
+        if self.steps > self.LIMIT or depth > 200:
+            raise CompileRefusal('macro rule', 'bank %s: body over %d steps' % (self.bank.name, self.LIMIT))
+        if g == ('a', 'true'):
+            yield
+            return
+        if not (isinstance(g, tuple) and g[0] == 'c'):
+            raise CompileRefusal('macro rule', 'bank %s: goal %r' % (self.bank.name, g))
+        f, args = g[1], g[2]
+        if f == 'integer' and len(args) == 1:
+            if isinstance(mderef(args[0]), int) and not isinstance(mderef(args[0]), bool):
+                yield
+            return
+        if f == '=' and len(args) == 2:
+            n = len(trail)
+            if self.unify(self.read(args[0]), self.read(args[1]), trail):
+                yield
+            self.undo(trail, n)
+            return
+        if f == ':=' and len(args) == 2:
+            lhs = mderef(args[0])
+            if not (isinstance(lhs, tuple) and lhs[0] == 'c' and lhs[1] == '!' and len(lhs[2]) == 2):
+                raise CompileRefusal('macro rule', 'bank %s: := to %r' % (self.bank.name, lhs))
+            self.state[self.slot(lhs)] = self.arith(args[1])
+            yield
+            return
+        cs = self.locals.get((f, len(args)))
+        if cs is None:
+            raise CompileRefusal('macro rule', 'bank %s: goal %s/%d in a macro body' % (
+                self.bank.name, f, len(args)))
+        frame = {'cut': False}
+        for c in cs:
+            env = {}
+            head = [self.term(h, env) for h in c['head']]
+            body = self.conj(self.term(c['body'], env)) if c['body'] is not None else []
+            n = len(trail)
+            if all(self.unify(h, a, trail) for h, a in zip(head, args)):
+                for _ in self.goals(body, 0, frame, trail, depth + 1):
+                    yield
+                    if frame['cut']:
+                        break
+            self.undo(trail, n)
+            if frame['cut']:
+                return
+
+    def apply(self, exp, body, b, line):
+        """The expansion of a rule `Pat => Exp [by Bank] :- Body` whose
+        pattern matched with bindings B (parse trees) -> parse tree, or
+        None when the body fails"""
+        env = {}
+        for name, t in b.items():
+            v = self.term(t, {})
+            if not self.ground(v):
+                raise CompileRefusal('macro rule', 'bank %s: argument %s not ground' % (self.bank.name, name))
+            env[name] = v
+        out = exp
+        if exp[0] == 'cmp' and exp[1] == 'by' and len(exp[2]) == 2:
+            out, bv = exp[2]
+            if bv[0] != 'var':
+                raise CompileRefusal('macro rule', 'bank %s: by %r' % (self.bank.name, bv))
+            env[bv[1]] = ('bank', self.bank.name)
+        res = self.term(out, env)
+        gs = self.conj(self.term(body, env))
+        trail = []
+        for _ in self.goals(gs, 0, {'cut': False}, trail, 0):
+            t = self.tree(res, line)
+            self.undo(trail)
+            return t
+        return None
+
+
 class MacroBank:
     """The clause-level rules of a bank and its natures, in lookup order."""
     serial = [0]
 
     def __init__(self, name, banks):
         self.name = name
+        self.defs = banks
+        self.evaluator = None
+        # the `when` goals of the goal (or head) being expanded
+        # (ClassCompiler.expand_macros); None outside a clause
+        self.pending = None
         self.rules = collections.defaultdict(list)    # key -> [(pattern, expansion, plain, where)]
         seen = []
 
@@ -598,7 +852,23 @@ class MacroBank:
             t = t[2][0]
         if t[0] == 'cmp' and t[1] in ('=>', '==>') and len(t[2]) == 2:
             pat, exp = t[2]
-            plain = t[1] == '=>' and not tails
+            # GOG (2026-12-10): the tails written after the expansion
+            # (`moji(Id) => Kanji when :get(#kanji_dic, Id, Kanji)`,
+            # `loc(Num) => Location by Macro :- ...`) are read as part of
+            # the expansion term: peeled off here.  Before, such a rule
+            # was taken as plain and its expansion was the structure
+            # when(Kanji, ...): a silent wrong expansion (moji.macro)
+            inner = []
+            while exp[0] == 'cmp' and exp[1] in ('when', 'where', 'with', 'by') and len(exp[2]) == 2:
+                inner.insert(0, (exp[1], exp[2][1]))
+                exp = exp[2][0]
+            plain = t[1] == '=>' and not tails and not inner
+            if t[1] == '=>' and not tails and [k for k, _ in inner] == ['when']:
+                plain = ('when', inner[0][1])
+            elif t[1] == '=>' and tails == [':-'] and [k for k, _ in inner] in ([], ['by']):
+                if inner:
+                    exp = ['cmp', 'by', [exp, inner[0][1]], exp[-1] if isinstance(exp[-1], int) else 0]
+                plain = ('body', r[2][1])
             key = term_key(pat)
             if key is not None:
                 self.rules[key].append((pat, exp, plain, bank))
@@ -628,6 +898,25 @@ class MacroBank:
         for pat, exp, plain, bank in self.rules.get(term_key(t), ()):
             b = {}
             if macro_match(pat, t, b):
+                if isinstance(plain, tuple) and plain[0] == 'body':
+                    if self.evaluator is None:
+                        self.evaluator = MacroEval(self, self.defs)
+                    out = self.evaluator.apply(exp, plain[1], b, t[-1] if isinstance(t[-1], int) else 0)
+                    if out is None:
+                        continue
+                    return self.expand(out, depth + 1)
+                if isinstance(plain, tuple) and plain[0] == 'when':
+                    # TM-388 p.74: the generating goals go before the body
+                    # goal the pattern is in, or after the body for a head
+                    # argument (ClassCompiler.expand_macros places them)
+                    if self.pending is None:
+                        raise CompileRefusal('macro rule', '%s rule with when outside a clause (bank %s)' % (
+                            '%s/%d' % term_key(t)[1:] if term_key(t)[0] == 'cmp' else term_key(t)[-1], bank))
+                    MacroBank.serial[0] += 100
+                    fresh = {}
+                    out = macro_subst(exp, b, fresh)
+                    self.pending.append(macro_subst(plain[1], b, fresh))
+                    return self.expand(out, depth + 1)
                 if not plain:
                     raise CompileRefusal('macro rule', '%s rule with when/where/:- (bank %s)' % (
                         '%s/%d' % term_key(t)[1:] if term_key(t)[0] == 'cmp' else term_key(t)[-1], bank))
@@ -657,6 +946,76 @@ ARITH = ('+', '-', '*', '/')
 # bar_v.esp:333 `N mod 6 = 0` held as `44 00 02 02` and the cell
 # `03000000` (Espc.arith); the register choice OURS
 DIVMOD = ('mod', 'div')
+# GOG (IFS No.52, 2026-12-10): the bit operators.  PRINTED, the same
+# macro table (program-e.tex:7197-7201): `X /\ Y` generates and(X,Y,Z),
+# `X \/ Y` or(X,Y,Z), `X xor Y` xor(X,Y,Z), `X << Y` shift_left(X,Y,Z),
+# `X >> Y` shift_right(X,Y,Z); the instructions those of the built-ins by
+# name (BUILTINS rows and/3 ... shift_right/3: blt 50, 51, 52, 54, 55).
+# Before, espc compiled them as structures: GOG LATEN.ESP:302, 370
+# `Mk=3<<Sk1`, `Kd1=(Kd\/Mk) xor Mk` reached set_string_element/3 as
+# {\/,...} (a silent wrong value until the built-in refused it).  The
+# registers OURS (as divmod_: X and Y read where they are, the result in a
+# fresh register); constants folded at compile time (OURS, 32 bits)
+BITOPS = {'/\\': 0x50, '\\/': 0x51, 'xor': 0x52, '<<': 0x54, '>>': 0x55}
+
+
+# LOWERED (GOG, IFS No.52, 2026-12-10): built-ins with no witnessed
+# opcode that a held program needs, compiled as a local predicate of the
+# class that calls them, a loop of witnessed instructions.  OURS (the
+# compiled form: the PSI's own is a single instruction, not witnessed).
+#   xor_string_elements(Dst, DstPos, Len, Src, SrcPos): element DstPos+I
+#   of the string Dst becomes its exclusive-or with element SrcPos+I of
+#   Src, for I below Len.  INFERENCE: the argument order is
+#   copy_string_elements/5's (BUILTINS, KNOWN-PLAINTEXT kl0_opcodes.tsv
+#   row 35), the operation the name's (blt 52 xor on each element); GOG
+#   calls it 37 times, `xor_string_elements(Key, 0, Lk, Key, 0)` to clear
+#   a string (LATENBRD.ESP:47, a string xor itself is zeros) and
+#   `xor_string_elements(Tm, 0, 361, Tm, ...)` on its 361-point marks.
+#   The loop uses blt 23 string_element, 52 xor, 2b set_string_element.
+LOWERED_TEXT = '''
+class lowered has
+local
+xor_string_elements(_, _, N, _, _) :- N =< 0, !;
+xor_string_elements(D, P, N, S, Q) :-
+        string_element(D, P, A), string_element(S, Q, B),
+        xor(A, B, C), set_string_element(D, P, C),
+        xor_string_elements(D, P + 1, N - 1, S, Q + 1);
+end.
+'''
+_LOWERED = None
+
+
+def lowered(cd):
+    """CD's clauses with the LOWERED locals its bodies call and it does
+    not define itself added (in place)"""
+    global _LOWERED
+    if _LOWERED is None:
+        defs, _n = parse_text(LOWERED_TEXT, '<espc LOWERED>')
+        _LOWERED = collections.defaultdict(list)
+        for c in defs[0]['clauses']:
+            _LOWERED[(c['name'], len(c['head']))].append(c)
+    own = {(c['name'], len(c['head'])) for c in cd['clauses'] if c['section'] == 'local'}
+
+    def calls(t, acc):
+        if t[0] == 'cmp':
+            if (t[1], len(t[2])) in _LOWERED:
+                acc.add((t[1], len(t[2])))
+            for a in t[2]:
+                calls(a, acc)
+        elif t[0] == 'list':
+            for a in t[1]:
+                calls(a, acc)
+            if t[2] is not None:
+                calls(t[2], acc)
+        elif t[0] == 'brace':
+            calls(t[1], acc)
+        return acc
+    want = set()
+    for c in cd['clauses']:
+        if c['body'] is not None:
+            calls(c['body'], want)
+    for k in sorted(want - own):
+        cd['clauses'] = cd['clauses'] + [dict(c) for c in _LOWERED[k]]
 
 
 class Unit:
@@ -776,6 +1135,8 @@ def classify(t, unit):
         if f in ARITH and len(args) == 2:
             return ('arith', f, classify(args[0], unit), classify(args[1], unit))
         if f in DIVMOD and len(args) == 2:
+            return ('arith', f, classify(args[0], unit), classify(args[1], unit))
+        if f in BITOPS and len(args) == 2:
             return ('arith', f, classify(args[0], unit), classify(args[1], unit))
         if f == '-' and len(args) == 1:
             v = classify(args[0], unit)
@@ -1983,12 +2344,20 @@ class ClauseCompiler:
         op, x, y = v[1], v[2], v[3]
         if op == 'neg':
             return self.negate(x, prefer, avoid)
-        if x[0] == 'int' and y[0] == 'int' and op not in DIVMOD:
+        if x[0] == 'int' and y[0] == 'int' and op in BITOPS:
+            val = {'/\\': x[1] & y[1], '\\/': x[1] | y[1], 'xor': x[1] ^ y[1],
+                   '<<': (x[1] << y[1]) & 0xffffffff, '>>': x[1] >> y[1]}[op]
+            if val >= 0x80000000:
+                val -= 0x100000000
+            return self.to_reg(('int', val), prefer)
+        if x[0] == 'int' and y[0] == 'int' and op not in DIVMOD and op not in BITOPS:
             val = {'+': x[1] + y[1], '-': x[1] - y[1], '*': x[1] * y[1],
                    '/': x[1] // y[1] if y[1] else None}[op]
             if val is None:
                 raise CompileRefusal('arithmetic', 'division by zero')
             return self.to_reg(('int', val), prefer)
+        if op in BITOPS:
+            return self.bitop(op, x, y, prefer, avoid)
         if op in DIVMOD:
             return self.divmod_(op, x, y, prefer, avoid)
         if op in ('+', '*') and x[0] == 'int' and y[0] != 'int':
@@ -2045,6 +2414,27 @@ class ClauseCompiler:
             self.consume(y, yr)
             return r
         raise CompileRefusal('arithmetic X%sY' % op, 'on two registers')
+
+    def bitop(self, op, x, y, prefer, avoid):
+        r"""`X /\ Y`, `X \/ Y`, `X xor Y`, `X << Y`, `X >> Y` (BITOPS): blt
+        50/51/52/54/55 X Y Z, Z a fresh register (OURS)"""
+        R = self.R
+        xr = self.to_reg(x, scratch=False)
+        xh = R.holder.get(xr)
+        if not (x[0] == 'var' and xh in (('var', x[1]), ('pvar', x[1]))):
+            R.set(xr, ('val', 'rhs'))
+        yr = self.to_reg(y, scratch=False)
+        yh = R.holder.get(yr)
+        if not (y[0] == 'var' and yh in (('var', y[1]), ('pvar', y[1]))):
+            R.set(yr, ('val', 'rhs'))
+        out = prefer if prefer is not None and R.free(prefer) else R.lowest(avoid)
+        R.set(xr, xh)
+        R.set(yr, yh)
+        self.consume(x, xr)
+        self.consume(y, yr)
+        self.asm.blt(BITOPS[op], xr, yr, out)
+        R.set(out, ('val', 'arith'))
+        return out
 
     def divmod_(self, op, x, y, prefer, avoid):
         """`X mod Y` / `X div Y` (DIVMOD): blt 44 X Y Q and the cell R << 24
@@ -3078,6 +3468,10 @@ class ClassCompiler:
             pd = self.preds[(n, a, 0x11)] = PredDef(n, a, 0x11)
             pd.dynamic = True
             self.locals_.add((n, a))
+        # GOG (2026-12-10): xor_string_elements/5 as a local loop
+        # (LOWERED above), added to a copy of the definition
+        cd = self.cdef = dict(cd)
+        lowered(cd)
         # locals first, so calls can tell them from built-ins
         for it in cd['clauses']:
             if it['section'] == 'local':
@@ -3142,12 +3536,50 @@ class ClassCompiler:
         clause that meets an unmodelled rule is kept with its refusal."""
         cd = dict(cd)
         clauses = []
+
+        def conj(gs, line):
+            out = gs[-1]
+            for g in reversed(gs[:-1]):
+                out = ['cmp', ',', [g, out], line]
+            return out
+
+        def goals(ws, line):
+            # the `when` goals, themselves expanded (TM-388 p.74)
+            return [expand_body(w) for w in ws]
+
+        def expand_body(t):
+            # GOG (2026-12-10): goal by goal, so that a rule's `when` goals
+            # go before the goal its pattern is in (TM-388 p.74,
+            # `p(X,Y) :- q(ve(X,Y))` -> `p(X,Y) :- vector_element(X,Y,Z),
+            # q(Z)`).  The control forms are walked, not expanded
+            if t[0] == 'cmp' and t[1] in (',', ';', '->') and len(t[2]) == 2:
+                return keep_paren(t, ['cmp', t[1], [expand_body(a) for a in t[2]], t[-1]])
+            line = t[-1] if isinstance(t[-1], int) else 0
+            bank.pending = []
+            try:
+                g = bank.expand(t)
+                ws = bank.pending
+            finally:
+                bank.pending = None
+            return conj(goals(ws, line) + [g], line) if ws else g
+
         for it in cd['clauses']:
             it = dict(it)
             try:
-                it['head'] = [bank.expand(a) for a in it['head']]
+                bank.pending = []
+                try:
+                    it['head'] = [bank.expand(a) for a in it['head']]
+                    hw = bank.pending
+                finally:
+                    bank.pending = None
                 if it['body'] is not None:
-                    it['body'] = bank.expand(it['body'])
+                    it['body'] = expand_body(it['body'])
+                if hw:
+                    # a head argument's `when` goals: after the body
+                    # (TM-388 p.74, `p(X,Y,ve(X,Y)) :- q(X,Y)` ->
+                    # `p(X,Y,Z) :- q(X,Y), vector_element(X,Y,Z)`)
+                    ws = goals(hw, 0)
+                    it['body'] = conj(([it['body']] if it['body'] is not None else []) + ws, 0)
             except CompileRefusal as e:
                 it['refusal'] = e
             clauses.append(it)
@@ -3220,11 +3652,21 @@ class ClassCompiler:
         except CompileRefusal as e:
             self.refusals.append(((name, 1, 'slot'), e.construct, e.detail))
             return dict(name=full, flag=flag, init=('const', 0), term=('int', 0))
-        if not ground(v) or v[0] == 'flt':
-            # (a float slot value: not modelled, as before floats were
-            # constants, 2026-11-30)
+        if not ground(v):
             self.refusals.append(((name, 1, 'slot'), 'slot value', 'not a constant'))
             return dict(name=full, flag=flag, init=('const', 0), term=('int', 0))
+        if v[0] == 'flt':
+            # GRAPE (fuzclust, 2026-12-10): a float slot value is a constant
+            # of the template, its term ('flt', word) as a pool float cell
+            # (pool_term above), which kl0.slot_value reads as utter's held
+            # templates' (kl0.py slot_value, `kt := 1.0`).  Before, the slot
+            # was refused and left 0: GRAPE tool.graph:74 `level := 0.0`,
+            # read at :507 and set to Level+1.0, reached draw.graph's
+            # check_set_X/2 as an integer 0 and stopped detect_scaleX/2's
+            # float subtraction.  OURS (the template's form; the value the
+            # source's)
+            term = pool_term(v)
+            return dict(name=full, flag=flag, init=('const', term[1]), term=term)
         term = pool_term(v)
         val = LB._value(term) if term[0] in ('int', 'atom', 'str') else term
         if term[0] == 'int' and val & 0x80000000:

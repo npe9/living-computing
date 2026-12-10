@@ -14,8 +14,12 @@ on/off menu).  The datagrams go through the OURS loopback (owner,
 2026-12-09; psi/standin/sdatagram.esp).  Route 1, 単数 (single) and 実行:
 the party is [] and the first send to it is refused (UNKNOWN).  Route 2
 (--route self), 複数, this node, 実行: the participant runs on this PSI,
-gets the problem through the loopback and opens its window; the stop is a
-drawn window given a superior (readme).
+gets the problem through the loopback and opens its window; its title
+window, drawn before it is shown, is given a superior and drawn again in
+its inferior form (open decision 2 option (b), OURS); the knowledge tree
+opens, "rice" is typed in the input window and drawn as the tree's node;
+the stop is every process waiting for input (readme "Past the title
+window").
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
@@ -37,6 +41,20 @@ tools/injections/fuzclust.json; S = test_route, R = test_self_route):
   size_in_characters_ignored      R
   background_missing              R
   help_font_missing               R
+  surface_drawings_dropped        R
+  surface_superior_refused        R
+  entry_vector_shares_variable    R
+  labeled_superior_no_mouse_input R
+  bare_font_name_not_in_font_dir  R
+  process_wait_missing            R
+  process_post_missing            test_post_counted
+  window_without_label_missing    R
+  read_with_click_missing         R
+  search_table_get_table_missing  R
+  string_search_point_kept        test_string_search
+  string_search_missing           test_string_search, R
+  float_slot_refused              test_compile, test_float_slot, R
+  putc_output_end_not_kept        R
 Not proven: waiting_queue remove_frame/2 (stream_set get/2 leaving the
 other queues) changes nothing these routes show (planted as a no-op, no
 test failed, 2026-12-10).
@@ -90,7 +108,11 @@ class Compile(unittest.TestCase):
         ts, rep = fuzclust.compile_package()
         self.assertEqual(len(ts), 79)
         self.assertEqual((rep['dropped'], rep['failed'], rep['replaced']), ([], {}, []))
-        self.assertEqual(len(rep['refused']), 9)
+        # three slots whose initial value is no constant (sketch_graph's
+        # #sketch_graph!search and two more), each refused and left 0; the
+        # six float slots (tool.graph:74 `level := 0.0`, ...) are
+        # constants since 2026-12-10 (espc, a template float)
+        self.assertEqual(len(rep['refused']), 3)
         self.assertEqual({r[2] for r in rep['refused']}, {'slot value'})
 
 
@@ -120,24 +142,29 @@ class Session(unittest.TestCase):
         # coordinator starts the participant on this PSI (ctl.grape:82-90)
         # and both talk through the OURS loopback: the participant's
         # receiver and sender ports open, it is told the party and the
-        # problem and get_object; it opens its window (the wait message
-        # drawn) and stops when the title window, drawn on before it has a
-        # superior, is given one (standard_io_window set_superior/2 of a
-        # drawn window, not stood in)
+        # problem and get_object.  It opens its main window (the title
+        # window drawn on before it had a superior, then put in it: open
+        # decision 2 option (b), 2026-12-10), the knowledge tree window
+        # (tree_window, its menu process waiting on wait/1 until posted)
+        # and the input window's question; an object typed ("rice", OURS
+        # text) is drawn as a node of the tree, and every process waits
+        # for the next input (the tree window's on its stream_set)
         stop, rep = session('self')
-        self.assertEqual(stop, 'simpos: send simpos##standard_io_window:not_stood_in/2 '
-                         '(not in the stand-in)')
-        self.assertEqual(rep['where'][:3], ['simpos##standard_io_window @23a', 'user##cliant @496',
-                                            'user##cliant @1d7'])
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is '
+                         'suspended')
+        self.assertEqual(rep['where'][:4], ['simpos##process:suspend/2 + dispatcher @4',
+                                            'simpos##stream_set @63', 'simpos##stream_set @2e',
+                                            'user##tree_window @36e'])
         self.assertEqual(rep['ports'], ['psi::ctlsender', 'psi::ctlrcver', 'psi::sender',
                                         'psi::rcver'])
         self.assertEqual(rep['stages'], ['menu', 'grape', 'me', 'new', 'problem', 'multi', 'own',
-                                         'do_it'])
-        # OBSERVED 2026-12-10 (docs/simpos/screens/fuzclust_7-9): the
+                                         'do_it', 'object'])
+        # OBSERVED 2026-12-10 (docs/simpos/screens/fuzclust_7-10): the
         # participant menu (with "psi :"), the item on (reversed), the
-        # wait window
-        self.assertEqual({k: rep['dots'][k] for k in ('multi', 'own', 'do_it')},
-                         {'multi': 109847, 'own': 115052, 'do_it': 99418})
+        # main window, knowledge tree and input window, then "rice" in
+        # the tree
+        self.assertEqual({k: rep['dots'][k] for k in ('multi', 'own', 'do_it', 'object')},
+                         {'multi': 109847, 'own': 115052, 'do_it': 94352, 'object': 95613})
 
 
 class Units(unittest.TestCase):
@@ -200,6 +227,66 @@ class Units(unittest.TestCase):
         for code in (0x2422, 0x3021):
             x, y, gw, gh, _b = f.records[code]
             self.assertEqual([f.bits(x, y, gw, r) << (16 - gw) for r in range(gh)], g[code])
+
+    def test_float_slot(self):
+        # a float slot value is the template's constant (espc, 2026-12-10):
+        # tree_window's `level := 0.0` (tool.graph:74)
+        ts, _rep = fuzclust.compile_package()
+        t = [x for x in ts if x.id == 'user##tree_window'][0]
+        s = [x for x in t.instance_slots if x.name.endswith('level')][0]
+        self.assertEqual(s.init, ('const', 0))
+        import kl0 as K
+        v = K.slot_value(s)
+        self.assertIsInstance(v, K.Flt)
+
+    def test_string_search(self):
+        # editor_text_buffer string_search/3 (get_obj.grape:138-147): the
+        # codes searched for from the point; found, the point just after
+        # them; not found, it fails and the point stays (OURS)
+        import kl0 as K
+        m = live()
+        cls = K.ClassRef('simpos##editor_text_buffer')
+        b = K.Var()
+        self.assertEqual(len(list(m.solve_send(cls, 'create', [b, 256, cls]))), 1)
+        b = K.deref(b)
+
+        def one(name, args):
+            return len(list(m.solve_send(b, name, args + [b])))
+
+        self.assertEqual(one('insert_string', [K.Str('rice<000a>lunch<000a>lunch<000a>')]), 1)
+        self.assertEqual(one('move_to_first', []), 1)
+
+        def codes(t):
+            # the string's codes as GRAPE gets them (symbolizer
+            # string_to_list/3, get_obj.grape:109)
+            sym, out = K.ClassRef('simpos##symbolizer'), K.Var()
+            self.assertEqual(len(list(m.solve_send(sym, 'string_to_list', [out, K.Str(t), sym]))), 1)
+            return K.deref(out)
+
+        self.assertEqual(one('string_search', [0, codes('lunch')]), 1)
+        self.assertEqual(m.get_slot(b, 'point'), 10)
+        self.assertEqual(one('string_search', [0, codes('lunch')]), 1)
+        self.assertEqual(m.get_slot(b, 'point'), 16)
+        self.assertEqual(one('string_search', [0, codes('rice')]), 0)
+        self.assertEqual(m.get_slot(b, 'point'), 16)
+
+    def test_post_counted(self):
+        # process post/1 to a process not suspended is kept; its next
+        # wait/1 takes it and does not suspend (standin/process.esp,
+        # INFERENCE: tool.graph:713-719 posts before the menu process
+        # waits)
+        import kl0 as K
+        m = live()
+        p = K.make_instance(m, 'simpos##process')
+        m.set_slot(p, 'status', K.Atom('active'))
+
+        def one(name):
+            return len(list(m.solve_send(p, name, [p])))
+
+        self.assertEqual(one('post'), 1)
+        self.assertEqual(m.get_slot(p, 'posts'), 1)
+        self.assertEqual(one('wait'), 1)
+        self.assertEqual(m.get_slot(p, 'posts'), 0)
 
     def test_slot_font_on_screen(self):
         # a slot initialised by code runs on a sub-machine that shares the

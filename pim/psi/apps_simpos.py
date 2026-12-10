@@ -206,6 +206,21 @@ def install(models, K):
                 continue
             ps, left, d = mt.groups()
             n = int(ps) if ps.isdigit() else None
+            if d == 's' and re.fullmatch(r'\d+\.\d+', ps) and k < len(args):
+                # GOG (IFS No.52, 2026-12-10): `\W.Ps`, the string cut to P
+                # characters and right-justified in W columns (`<` left).
+                # The held DISPTAI.ESP display_shohi_jikan/2 `:putf(W,
+                # " \s \8.8s\n \s \8.8s", [...])`, the players' clocks.
+                # INFERENCE (from \Nd's justification above and the C
+                # printf form the notation shares); before, refused
+                a = arg(d)
+                if not isinstance(a, K.Str):
+                    raise K.Refusal('simpos', 'putf/3: \\s of %r' % (a,))
+                w, pr = (int(x) for x in ps.split('.'))
+                t = a.text[:pr]
+                out.append(t.ljust(w) if left else t.rjust(w))
+                i = mt.end()
+                continue
             if ps and n is None:
                 raise K.Refusal('simpos', 'putf/3: parameters %r in %r not taken' % (ps, fmt))
             if d == 'n':
@@ -218,6 +233,15 @@ def install(models, K):
                     raise K.Refusal('simpos', 'putf/3: \\d of %r' % (a,))
                 s = str(int(a))
                 out.append(s if n is None else (s.ljust(n) if left else s.rjust(n)))
+            elif d == 's' and n is None and k >= len(args):
+                # GOG (IFS No.52, 2026-12-10): a `\s` past the end of the
+                # argument list writes nothing.  The held DISPBIG.ESP:306
+                # `:putf(W, "\s:\s\s\n", [Label, Value])` (three \s, two
+                # arguments) is on the demo's every start (the setup
+                # information, display_settei_info/1).  INFERENCE from that
+                # held use (the program ran); any other directive with no
+                # argument left is still refused
+                pass
             elif d == 's' and n is None:
                 a = arg(d)
                 if not isinstance(a, K.Str):

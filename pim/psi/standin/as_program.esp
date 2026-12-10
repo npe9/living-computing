@@ -84,7 +84,17 @@
     % the selector's own name.  On the PSI the entry is a code address in
     % the hardware context; here it is the vector {Program, invoke}, which
     % kl0's dispatcher (OURS) runs as :invoke(Program).  The vector is
-    % OURS.
-    :entry_of_invoke(Program, Entry) :- Entry = {Program, invoke} ;
+    % OURS.  GRAPE (2026-12-10, OURS): the vector is made with
+    % set_vector_element/3, which stores Program's VALUE, not a variable
+    % bound to it.  help.grape's system_control:create/2 makes its program
+    % with :new and activates a process on it; its caller then backtracks
+    % (cliant.grape start_ctl/3 `cut_and_fail`), which unbound the variable
+    % a vector built as {Program, invoke} held, and the dispatcher sent
+    % invoke/1 to an unbound receiver.  The process's entry outlives the
+    % caller's backtracking on the PSI (the held program relies on it).
+    :entry_of_invoke(Program, Entry) :-
+        new_heap_vector(Entry, 2),
+        set_vector_element(Entry, 0, Program),
+        set_vector_element(Entry, 1, invoke) ;
 
     end.

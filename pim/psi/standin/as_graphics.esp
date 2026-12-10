@@ -72,8 +72,27 @@ attribute background := white;
 % default, 1 dot and solid (standard_io_window.esp's defaults, TM-125 p17
 % as cited there; OURS that an unbound argument takes it).
 % LABEL: INFERENCE (USAGE; the defaults OURS)
+% GOG (IFS No.52, 2026-12-10): draw_line/5, /6 and /7, the defaults
+% filled in.  PRINTED-INTERFACE TM-125 p17, WINCS p12 (window.md §2.5's
+% row draw_line/5): "Width 1, solid, exclusive-or by default"; /6 is
+% (W, X1, Y1, X2, Y2, Width) in GOG (KE_WINDOW.ESP:453, `...,1)`) and
+% (..., Op) in paragraph (window.md's VARIANT row): an integer is the
+% width, an atom the op; /7 is (..., Width, Style) (KE_WINDOW.ESP:454).
+% The op left out is exclusive-or as /5's (INFERENCE for /6, /7).  GOG
+% draws its board's grid with /5 (DISPBIG2.ESP:111-112).
+% LABEL: INFERENCE (the defaults PRINTED for /5)
+:draw_line(W, X1, Y1, X2, Y2) :- :draw_line(W, X1, Y1, X2, Y2, 1, solid, exclusive_or);
+:draw_line(W, X1, Y1, X2, Y2, Wd) :- integer(Wd), !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, exclusive_or);
+:draw_line(W, X1, Y1, X2, Y2, Op) :- atom(Op), :draw_line(W, X1, Y1, X2, Y2, 1, solid, Op);
+:draw_line(W, X1, Y1, X2, Y2, Wd, St) :- :draw_line(W, X1, Y1, X2, Y2, Wd, St, exclusive_or);
 :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op) :- unbound(Wd), !, :draw_line(W, X1, Y1, X2, Y2, 1, St, Op);
 :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op) :- unbound(St), !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);
+% GOG (IFS No.52, 2026-12-10): the style 0, the demo clock's hands
+% (DISPCLOCK.ESP:210-218 `:draw_line(W, ..., W, 0, exclusive_or)`), is
+% solid.  INFERENCE: a style given by number, 0 the first of TM-785 p40's
+% list (solid, dotted); no held source gives the numbering.
+% LABEL: INFERENCE
+:draw_line(W, X1, Y1, X2, Y2, Wd, 0, Op) :- !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);
 :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op) :- drawing(Wd, Op), !,
         kept(W, [line, X1, Y1, X2, Y2, Wd, Op]);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
@@ -83,6 +102,13 @@ attribute background := white;
 % the outline Line dots wide inward, or filled.
 % LABEL: INFERENCE (the drawing OURS)
 % kl1graph: unbound width or style, as draw_line/8 above (INFERENCE)
+% GOG (IFS No.52, 2026-12-10): draw_rectangle/5 and /7, the defaults
+% filled in as draw_line/5's above (window.md §2.5 row draw_rectangle/5,
+% /7, /8 `W,X,Y,Wd,Ht [,Width,Style [,Op]]`, PRINTED-INTERFACE TM-125 p17;
+% USAGE GOG KE_WINDOW.ESP:349; the demo's clock, DISPCLOCK.ESP).
+% LABEL: INFERENCE (the defaults: draw_line/5's, PRINTED there)
+:draw_rectangle(W, X, Y, Wd, Ht) :- :draw_rectangle(W, X, Y, Wd, Ht, 1, solid, exclusive_or);
+:draw_rectangle(W, X, Y, Wd, Ht, L, St) :- :draw_rectangle(W, X, Y, Wd, Ht, L, St, exclusive_or);
 :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- unbound(L), !, :draw_rectangle(W, X, Y, Wd, Ht, 1, St, Op);
 :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- unbound(St), !, :draw_rectangle(W, X, Y, Wd, Ht, L, solid, Op);
 :draw_rectangle(W, X, Y, Wd, Ht, L, solid, Op) :- drawing(L, Op), !,

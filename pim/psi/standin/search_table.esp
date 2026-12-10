@@ -1,0 +1,38 @@
+% SCAFFOLDING stand-in for SIMPOS's class `search_table`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost; its name is in the ESP manual's TeX (docs/simpos/required/NOTES.md,
+% tier M), its body nowhere.  GRAPE (fuzclust, IFS No.29, 2026-12-10):
+% get_obj.grape:31-33 get_object's slot search_table
+% `:create(#search_table,TABLE), :get_table(TABLE,CHARACTORTABLE,_)`, the
+% character table its normal command (get_obj.grape:106-118) hands to the
+% editor buffer's `:string_search(Ebuf,TABLE,List)`.  The same pair in
+% cal-esp deb2.12/dedit.esp:33, 515-608, sum you_edit.v32:1562-1589 and cil
+% ds_fep.esp:1711-1717 (with set/2 and copy/2), always before
+% string_search/3 or /5 on a text buffer.
+%
+% THE BODIES ARE OURS.  A search table is taken to be the character table
+% a text buffer's string search uses (INFERENCE from the callers: the
+% table is made once, read with get_table/3 and only ever given to
+% string_search).  get_table/3 gives the instance itself as that table
+% (OURS: what it holds is not printed); its third argument, which every
+% held caller leaves `_`, is left unbound.  set/2 and copy/2 (cil only)
+% and the buffer's string_search are not stood in (refused loudly when
+% sent).
+% LABEL: INFERENCE (the selectors USAGE; the bodies OURS)
+
+class search_table has
+
+% :create(#search_table, ^Table) -- INTERPOLATED (selector and arguments
+% USAGE get_obj.grape:32, dedit.esp:33, you_edit.v32:1562; body OURS).
+% LABEL: INFERENCE (USAGE; the body OURS)
+:create(Class, T) :- :new(Class, T);
+
+instance
+
+% :get_table(Table, ^CharacterTable, _) -- INTERPOLATED (selector and
+% arguments USAGE get_obj.grape:33, dedit.esp:515, you_edit.v32:1563; body
+% OURS): the character table, here the instance itself.
+% LABEL: INFERENCE (USAGE; the body OURS)
+:get_table(T, T, _);
+
+end.

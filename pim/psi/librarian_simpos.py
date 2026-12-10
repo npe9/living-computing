@@ -371,6 +371,96 @@ def install(models, K):
                 m.codes.pop(t.id, None)
         lib.add(t)
 
+    def check_class_id(m):
+        """:check_class_id(#library, Id, ^Info) -- GOG (IFS No.52,
+        2026-12-10).  INTERPOLATED (selector and arguments USAGE
+        librarian.md "check_class_id/3": `(#library, Name, ^Info)`, Info 0
+        not loaded, cal-esp purs.esp:420-422; cil ms_cdn.esp:69-74 "8 =<
+        Info means loaded"; GOG CGS_START.ESP:26-32 `and(I,8,O), O\\==0`
+        then start, else load the class with library_utility load/2 and
+        init_start); body OURS: Info is 8 for a class load/2 has loaded in
+        this session (m.loaded_ids, set by mendels_simpos loading_lines),
+        else 0.  A class catalogued at install (the classes put in the
+        library before login) is not counted as loaded: INFERENCE that a
+        fresh install has run nothing yet (GOG's INSTALL.e 7 then runs
+        init_start itself)."""
+        cid = class_id(m, 0, 'check_class_id/3')
+        info = 8 if cid in getattr(m, 'loaded_ids', ()) else 0
+        return m.proceed() if m.unify(m.x[1], info) else m.fail()
+
+    models[(L, 'class', 'check_class_id', 3)] = check_class_id
+
+    def get_a_code(m):
+        """:get_a_code(#library, Class, Kind, Sort, Name, Arity, ^Code) --
+        GOG (IFS No.52, 2026-12-10).  INTERPOLATED (selector and argument
+        places USAGE librarian.md get_a_code/7: `(#library, ##(Pkg,Class),
+        l, [], Functor, Arity, ^Code)`, "the code of one local (`l`)
+        predicate", cal-esp purs.esp:153; GOG DISPB2.ESP:13-18
+        has_sound/1 `:get_a_code(#library, sound_generator, i, m, play, 2,
+        _)` after check_info(object), "does class sound_generator have
+        the instance method play/2"); body OURS: Kind `i` (instance) or
+        `c` (class) with Sort `m` (method, INFERENCE from the comment)
+        succeeds when the loaded class answers Name/Arity in that
+        section, else fails; Code is left as it is (the code object is
+        not modelled; GOG's one caller passes `_`).  Any other Kind or
+        Sort is refused."""
+        cid = m.lib_class_named(class_id(m, 0, 'get_a_code/7').split('##')[-1]) \
+            if '##' not in class_id(m, 0, 'get_a_code/7') else class_id(m, 0, 'get_a_code/7')
+        kind, sort = K.deref(m.x[1]), K.deref(m.x[2])
+        name, arity = K.deref(m.x[3]), K.deref(m.x[4])
+        if kind not in (K.Atom('i'), K.Atom('c')) or sort != K.Atom('m') or \
+                not isinstance(name, K.Atom) or not isinstance(arity, int):
+            raise K.Refusal('simpos', 'library get_a_code/7 on %r %r %r %r' % (kind, sort, name, arity))
+        if not cid or cid not in m.lib.templates:
+            return m.fail()
+        section = 'instance' if kind == K.Atom('i') else 'class'
+        found = m.lib.send(m.lib.build(cid), section, name.name, arity)
+        return m.proceed() if found is not None and found.primaries else m.fail()
+
+    models[(L, 'class', 'get_a_code', 7)] = get_a_code
+
+    def expand_goals(m):
+        """:expand_goals(Expander, Goals0, ^Goals) -- GOG (IFS No.52,
+        2026-12-10).  INTERPOLATED (selector and arguments USAGE
+        librarian.md's esp_macro_expander row, PRINTED-INTERFACE TM-388
+        p102-105; the held callers read a data file with gett/2 and expand
+        it, GOG TEJYUNGI.ESP:17-22, PLAYSLOT.ESP:52-56, PBM_CMD.ESP:40-44);
+        body OURS: a term with no macro form in it is its own expansion
+        (INFERENCE: the system macros are the operator forms, program-e.tex
+        §7 table, and `#`).  A term holding an operator-functor structure
+        (`X+Y`, `A:=B`, `#C`, `X mod Y`, ...) is refused: the expansion of
+        a macro is not stood in.  GOG's joseki.dat, joseki13ro.dat,
+        joseki9ro.dat hold none (checked: their only symbol is a number's
+        sign)."""
+        seen = []
+
+        def macro_form(t, depth=0):
+            t = K.deref(t)
+            if depth > 100000:
+                return 'over 100000 deep'
+            while isinstance(t, K.Cons):
+                r = macro_form(t.args[0], depth + 1)
+                if r:
+                    return r
+                t = K.deref(t.args[1])
+            if isinstance(t, K.Vec) and t.args:
+                f = K.deref(t.args[0])
+                if isinstance(f, K.Atom) and (f.name in ('mod', 'div') or
+                                              not any(c.isalnum() or c == '_' for c in f.name)):
+                    return f.name
+                for a in t.args[1:]:
+                    r = macro_form(a, depth + 1)
+                    if r:
+                        return r
+            return None
+        del seen
+        why = macro_form(m.x[0])
+        if why:
+            raise K.Refusal('simpos', 'esp_macro_expander expand_goals/3: a macro form %s/.. '
+                            '(the expansion not stood in)' % why)
+        return m.proceed() if m.unify(m.x[1], m.x[0]) else m.fail()
+
+    models[('simpos##esp_macro_expander', 'instance', 'expand_goals', 3)] = expand_goals
     models[(L, 'class', 'get_class_id_in_package', 6)] = get_class_id_in_package
     models[(L, 'class', 'catalogue_class', 2)] = catalogue_class
     models[(L, 'class', 'make_class_template_from_internal_format', 4)] = \

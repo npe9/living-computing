@@ -12,6 +12,9 @@
 % superior_window "the window which can have the sub-windows", TM-125 p8
 % 4.1), standard_superior_window.esp's list (whose head gives the held
 % superiors' lists it follows).  It has no method of its own.
+% GRAPE (2026-12-10): as_mouse_input added.  help.grape:44-47
+% system_control's read loop reads `:read_click_with_position(Window,
+% Code, X, Y)` on main_window's superior_window, this class (USAGE).
 % LABEL: INFERENCE (the composition; every body the natures')
 
 class labeled_superior_window has
@@ -20,6 +23,7 @@ nature
         labeled_sash,
         as_superior,
         as_input,
+        as_mouse_input,
         inferior_window;
 
 end.

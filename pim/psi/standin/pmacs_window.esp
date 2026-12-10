@@ -740,13 +740,18 @@ attribute label_font := 0;
 :putf(Window, F) :- :putf(Window, F, []);
 
 % :putc(W, Code) -- one character at the end of the buffer; :putl(W) --
-% a newline (key#lf, 10, as putl/2 above ends its line).
+% a newline (key#lf, 10, as putl/2 above ends its line).  GRAPE
+% (fuzclust, 2026-12-10): the end of the output is kept, as written/2
+% keeps it, so the line getl/2 reads after a prompt put with putc/2 is the
+% user's text only (get_obj.grape:55-57 `:putc(IWIN,#">"), :getl(IWIN,
+% Input)`; before, the object read ">rice", prompt and all).
 % LABEL: INTERPOLATED (selectors PRINTED Giho 8609 p20 for putc/2, USAGE
 % window.md for putl/1; bodies OURS)
 :putc(Window, C) :-
         buffer(Window, B),
         :end_of_buffer(B, E), :move_to(B, E),
-        :insert_code(B, C), :redisplay(B);
+        :insert_code(B, C), :redisplay(B),
+        :end_of_buffer(B, E1), Window!output_end := E1;
 :putl(Window) :- :putc(Window, 10);
 
 % :clear_buffer(W) -- "discard pending input" (window.md §2.4, USAGE

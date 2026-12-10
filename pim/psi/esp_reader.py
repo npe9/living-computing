@@ -134,6 +134,7 @@ TOKEN = re.compile(r'''
    (?P<ws>\s+|%[^\n]*)
  | (?P<str>"(?:[^"]|"")*")
  | (?P<qatom>'(?:[^']|'')*')
+ | (?P<flt>-?\d+\.\d+(?:\^-?\d+)?)
  | (?P<num>-?\d+(?:'[0-9A-Za-z]+)?)
  | (?P<var>[A-Z_][A-Za-z0-9_]*)
  | (?P<atom>(?:[a-z]|<[0-9a-f]{4}>)(?:[A-Za-z0-9_$]|<[0-9a-f]{4}>)*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?
@@ -273,6 +274,16 @@ class Reader:
         k, v = self.take()
         if k == 'num':
             return number(v)
+        if k == 'flt':
+            # GOG (IFS No.52, 2026-12-10): a floating-point number.
+            # PRINTED, the ESP manual's notation table, ESPtex.tar.Z
+            # program-e.tex:256-258: `integer.decimal^exponent`
+            # (`1.4142  -2.1`, `51.2^8`, `51.2^-4`); KNOWN-PLAINTEXT, the
+            # held joseki.dat
+            # (`[chkpot,[17,9,less,-99],0.2]`), which the held
+            # JOSEKI_BOARD.ESP reads with gett/2.  Single precision as
+            # kl0 Flt (INFERENCE there); before, a syntax error
+            return K.Flt.of(float(v.replace('^', 'e')))
         if k == 'str':
             s = K.Str('')
             s.text = v[1:-1].replace('""', '"')
@@ -332,6 +343,7 @@ TOKEN_OPS = re.compile(r'''
    (?P<ws>\s+|%[^\n]*)
  | (?P<str>"(?:[^"]|"")*")
  | (?P<qatom>'(?:[^']|'')*')
+ | (?P<flt>-?\d+\.\d+(?:\^-?\d+)?)
  | (?P<num>-?\d+(?:'[0-9A-Za-z]+)?)
  | (?P<var>[A-Z_][A-Za-z0-9_]*)
  | (?P<atom>(?:[a-z]|<[0-9a-f]{4}>)(?:[A-Za-z0-9_$]|<[0-9a-f]{4}>)*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?
@@ -365,8 +377,8 @@ def tokens_ops(text):
         if k == 'ws':
             continue
         v = mt.group(k)
-        if (k == 'num' and v.startswith('-') and out
-                and (out[-1][0] in ('atom', 'qatom', 'var', 'num', 'str')
+        if (k in ('num', 'flt') and v.startswith('-') and out
+                and (out[-1][0] in ('atom', 'qatom', 'var', 'num', 'flt', 'str')
                      or out[-1][1] in (')', ']', '}'))):
             out.append(('sym', '-'))
             v = v[1:]
@@ -409,7 +421,7 @@ def op_table(pool):
 class OpReader(Reader):
     """The reader with an operator table (module doc): the standard
     operator-precedence parse, OURS"""
-    START = ('num', 'str', 'qatom', 'var', 'atom', 'sym')
+    START = ('num', 'flt', 'str', 'qatom', 'var', 'atom', 'sym')
 
     def __init__(self, K, toks, ops):
         Reader.__init__(self, K, toks)

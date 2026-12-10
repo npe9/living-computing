@@ -178,6 +178,27 @@ attribute buf := 0, gap := 0, gap_end := 0;
         drop(T, From, Rest),
         find(Rest, From, To, Code, Pos);
 
+% :string_search(B, Table, Pattern) -- GRAPE (fuzclust, 2026-12-10).
+% INTERPOLATED (selector and arguments USAGE: GRAPE get_obj.grape:138-147
+% `:string_search(BUF,TABLE,List)` with List from string_to_list/3, then
+% `:see_current_line(BUF,Line)` compared with the string, and
+% `:next_line(BUF,0)` before searching again; cal-esp dedit.esp:579-609
+% the same selector with a parse_pattern/3 table, then `:mark(Editor)` and,
+% after a second search for ".\n", `:move(Buffer,-1)` to stand before the
+% "."; Table from search_table.esp get_table/3).  Body OURS: Pattern a
+% list of codes is searched for from the point on; found, the point moves
+% to just after the match (dedit's move(Buffer,-1) puts it before the
+% match's last code); not found, it fails and the point stays.  The table
+% is not read (OURS); a pattern that is not a list of codes is refused
+% (not stood in).
+% LABEL: INFERENCE (from the held callers; the body OURS)
+:string_search(B, _, [C | Cs]) :- integer(C), !,
+        text(B, T),
+        drop(T, B!point, Rest),
+        matched(Rest, B!point, [C | Cs], E),
+        B!point := E;
+:string_search(B, _, P) :- :not_stood_in(B, {string_search_pattern, P});
+
 % :see_position(B, From, N, String) -- INTERPOLATED from
 % getl_from_buffer/3 @433: the N codes from From as a new 16-bit string
 % (INFERENCE: the reply's Line, 16-bit as PIMOS's getl expects,
@@ -559,6 +580,14 @@ append([X | R], L, [X | T]) :- append(R, L, T);
 
 drop(L, 0, L) :- !;
 drop([_ | L], N, R) :- drop(L, N - 1, R);
+
+% the end of the first match of Pattern in Text (whose first code is at
+% position P), for string_search/3 (OURS)
+matched(Text, P, Pattern, E) :- prefix(Pattern, Text, P, E), !;
+matched([_ | Text], P, Pattern, E) :- matched(Text, P + 1, Pattern, E);
+
+prefix([], _, P, E) :- !, E = P;
+prefix([C | Cs], [D | Ds], P, E) :- C == D, prefix(Cs, Ds, P + 1, E);
 
 find([C | _], P, To, Code, P) :- P < To, C == Code, !;
 find([_ | Rest], P, To, Code, Pos) :- P + 1 < To, find(Rest, P + 1, To, Code, Pos);

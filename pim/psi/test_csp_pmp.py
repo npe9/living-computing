@@ -95,7 +95,10 @@ class TestPseudoMultiPSI(unittest.TestCase):
         self.assertEqual(r['outcome'], P.STOP)
         self.assertEqual(r['outcome'], 'success')
         # 5369 -> 5375 (2026-12-09): basic_window's inside_in test (DISC)
-        self.assertEqual(r['steps'], 5375)
+        # 5375 -> 5380 (2026-12-10): as_program entry_of_invoke/2 builds
+        # the entry with new_heap_vector/set_vector_element (GRAPE);
+        # OBSERVED: the old {Program, invoke} body gives 5375 again
+        self.assertEqual(r['steps'], 5380)
 
     def test_memory_manager(self):
         r = pmp_run()
