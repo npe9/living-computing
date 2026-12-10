@@ -776,6 +776,30 @@ suite at the end.
     tags 4 / 5 go to `unify_write` (INFERENCE), whose CCF 1b rule is
     undecided.
   - 41 injections, 39 caught; `div_alf_ovf_false` is now discriminated.
+- Status (2026-12-10, fourth milestone, `ref/psi3/README.md` "Fourth
+  milestone"):
+  - Census 562 / 435 equal / 0 differ / 127 STOP (master fbc81b48) ->
+    550 / **492 equal / 0 differ / 16 FINDING / 42 STOP**. SYNTHETIC
+    712/712 and NtoSFL 22/22 unchanged. 52 injections, 50 caught.
+  - get_integer 7/47 -> **47/47**: unbound variables bind on the held
+    words. rassy's `unify_write mar1 mdr2` is CCF 1a (not 1b) and is
+    read as a write of MDR2 at the old MAR1, word-scoped to 0012 / 0014
+    (INFERENCE; the rule on the cell's old contents stays open, and
+    ref/pu's 203a CCF 1b is not settled). 002e is the WAM's conditional
+    trail push (CNDF 1 carry against R12 / R13; kl0.py trails always: a
+    declared difference). Four arms per sample (gundf / lundf x above /
+    below the boundary), all equal.
+  - The KL0 tags 4-7 (gundf, lundf, ref, hook) and 0a (flt): kl0_tag's
+    pairing and GINT's TGT column 6 agree. The harness now records each
+    variable's state at the instruction (it read it after the workload).
+  - S-stage dereference stand-in (OURS): add 61/61, add_constant 48/48.
+    New kind get_nil 25/25 (nil = atom 0, INFERENCE).
+  - FINDING (16): an unbound operand of subtract / subtract_constant /
+    divide_constant: kl0.py refuses, the held words take 682c with W16
+    2. Owner decision (not covered by decision 6); recommended: kl0.py
+    traps with code 2, as for overflow. kl0.py unchanged.
+  - Next: environment frames (GVARP 0450 tests for gundf in a register),
+    get_list, get_short_constant.
 
 ## Decisions (owner, 2026-12-05, in-session)
 

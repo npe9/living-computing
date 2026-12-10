@@ -26,6 +26,9 @@ WHAT IS HELD AND WHAT IS STOOD IN
   refuses a non-integer where the KL1 form dereferences.
 - CARRIED, WORD-SCOPED (second milestone): the multiply and divide
   routines' words take their image-2 twins' readings (KL0_WORDS).
+  Fourth milestone: CCF 1a (rassy 'unify_write mar1 mdr2') read as a
+  write at 0012 / 0014 only (UNIFY_WRITE_WORDS), and their CNDF 1 as
+  carry; the S-stage dereference stand-in (sderef) and get_nil's form.
 - OURS: the S stage (FORMS0 below), the instruction register (the KL0
   cell's tag and value, cell tag 0x20 pmi / 0x21 blt), and the
   projection of psi/kl0.py's terms to (tag, value) words (kl0_check.py).
@@ -348,6 +351,7 @@ class KL0PU(PU.PU):
         for name, ws in carried:
             ws.add(upc)
         uw = upc in UNIFY_WRITE_WORDS and UW_RULE
+        had = PU.CCF_RASSY.get(0x1a)
         if uw:
             PU.CCF_RASSY[0x1a] = ('write', mekbn.MAR1, mekbn.MDR2, False)
         try:
@@ -355,7 +359,11 @@ class KL0PU(PU.PU):
         finally:
             for name, ws in carried:
                 ws.discard(upc)
-            PU.CCF_RASSY.pop(0x1a, None)
+            if uw:          # word-scoped: ref/pu's table as it was
+                if had is None:
+                    PU.CCF_RASSY.pop(0x1a, None)
+                else:
+                    PU.CCF_RASSY[0x1a] = had
         if uw and uw != 'mdr2':
             # the rival readings (injections): the same write, otherwise read
             (a, d), = c['mem_writes']

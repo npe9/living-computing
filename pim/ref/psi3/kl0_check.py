@@ -775,8 +775,8 @@ PINNED = {
     # are one shape, 5 -> 4; the 42 STOPs are unchanged (opaque words)
     'pmi 21 GVART': (71, 29, 0, 0, 42, 4, 1, '0454 0455'),
     # fourth milestone: 196 -> 159 run, the same shape correction: the 88
-    # 'var' and 76 'var-bound' samples (none bound when put_value_t ran)
-    # are one shape 'var' of 164, capped at 40; 3 bound now 'var-bound'
+    # 'var' and 79 'var-bound' samples are 164 unbound when put_value_t ran
+    # (one shape 'var', capped at 40) and 3 bound ('var-bound')
     'pmi a3 PVALT': (159, 159, 0, 0, 0, 6, 6, '0c02'),
     'pmi a7 PINT': (42, 42, 0, 0, 0, 2, 2, '0806'),
     # fourth milestone (the S-stage dereference stand-in, kl0_pu.sderef):
