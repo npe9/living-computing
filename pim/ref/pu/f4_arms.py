@@ -408,6 +408,10 @@ def cases():
     # set_marked_variable (F4 sixth milestone): set_variable's, REFx
     out += [case('smvar', ins('set_marked_variable', 2, 3), {3: (INT, 9)}),
             case('smvar_r0', ins('set_marked_variable', 0, 1), {1: (INT, 9)})]
+    # F4 eighth milestone: current_processor reads peno, pecx, pecy (a4 / a5
+    # laid by f4_count.start from the held initialize: injection pecxy_unlaid)
+    out += [case('cur_proc', ins('current_processor', 0, 1, 2), {}),
+            case('cur_proc_same', ins('current_processor', 3, 3, 3), {})]
     return out
 
 
@@ -599,7 +603,7 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'smv_mh_o': 'held-stop',          # 32d2, as through a REFo to an unbound variable
                'pmv_mh_x': 'held-stop',          # ODPF 0 on a REFx: the row not run
                'wmv_mh_x': 'held-stop'}   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
-ARMS_N = 276
+ARMS_N = 278
 
 
 def run():
@@ -648,6 +652,8 @@ MH_WAKE = ('gat_mh', 'gbv_mh', 'gv_hook_then_mh', 'gv_mh', 'gv_mh_refo_listo', '
 # (OBSERVED 2026-12-08).  'pimf:' names go to pimf.INJECTED, 'setup:' ones
 # switch a set-up reading off.
 INJECT = {
+    # F4 eighth milestone: pecx / pecy not laid (f4_count.pecxy_words)
+    'f4:pecxy_unlaid': ('cur_proc', 'cur_proc_same'),
     'pimf:sona_ref_off': ('sona_mh_o', 'sona_mh_x', 'sona_refo_atom', 'sona_refo_int', 'sona_refo_listo',
                           'sona_refo_unbound', 'sona_refo_vect2x', 'sona_refx_atom',
                           'sona_refx_int', 'sona_refx_vect4x'),
@@ -797,6 +803,8 @@ def inject(name):
         F.F4_OFF.add('soc_cancel_mdr2')
     elif n == 'mid_unlink_s2_off':
         F.F4_OFF.add('mid_unlink_s2')
+    elif n == 'pecxy_unlaid':
+        F.NO_PECXY[0] = True
     else:
         raise SystemExit('f4_arms: no injection %s' % name)
 

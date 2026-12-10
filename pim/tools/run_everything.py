@@ -351,9 +351,32 @@ def build():
                   'held knowledge_evaluater: less_than on an unbound variable its source leaves there')
             nxt = ('owner decision: the PSI less_than on an unbound operand (psi/readme/utter.md FINDING); '
                    'then fts (blt e5 next)')
+        if name == 'disc':
+            # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
+            cls = 'PARTIAL'
+            st = ('compiles whole; INSTALL 3\'s second route runs from the system menu and writes '
+                  'display1.data, display2.data and bunmyaku.view as the held ones (RUNS-MATCHES, one '
+                  'final newline); with the owner\'s decisions of 2026-12-09 (create/3 with an unbound '
+                  'pathname an OURS scratch file; a scrolling menu\'s inside in characters, INFERENCE) '
+                  'on to the display, its chapter and paragraph, waiting for input')
+            nxt = 'the display\'s other commands not driven: psi/readme/disc.md'
+        if name == 'icotext':
+            # 2026-12-09 (psi/readme/icotext.md, psi/test_icotext.py)
+            cls = 'PARTIAL'
+            st = ('compiles whole; from the system menu (OURS item) all windows open and the main menu\'s '
+                  'sentence input runs to the dictionary question (RUNS-NO-ORACLE); stops at the first '
+                  'send to LAX (lax##laxinf), not held for PSI')
+            nxt = 'owner decision: LAX/SAX (psi/readme/icotext.md)'
+        if name == 'fuzclust':
+            # 2026-12-09 (psi/readme/fuzclust.md, psi/test_fuzclust.py)
+            cls = 'PARTIAL'
+            st = ('compiles whole (held fonts converted to f822); from "GRAPE system" the coordinator, '
+                  'problem and participant menus run with one participant (RUNS-NO-ORACLE); stops at the '
+                  'first datagram port (ndatagram get_dgm_port/3, the network, not stood in)')
+            nxt = 'owner decision: the datagram ports, stop or an OURS loopback (psi/readme/fuzclust.md)'
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
-                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov') else 'RUNS-NO-ORACLE',
+                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc') else 'RUNS-NO-ORACLE',
                         [name], files))
 
     # C: catalogue entries with no sweep or census row

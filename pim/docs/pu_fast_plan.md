@@ -853,6 +853,22 @@ suite at the end.
     the goal at 210 is dispatched at 274 and `code210_unlaid` is caught
     (boot0 stops at 275 without it); boot0 runs 266 -> 377 and stops at
     scsi_command (the device: test_unit_ready's command to the FEP).
+12. **The D-code table cell 3f1** (owner, 2026-12-09, "search, then
+    OURS"): raise's 4ef2 read [R0c + R01] is the D-code table
+    [300 + index] (4ef0's immediate 300, the table decision 8 laid 3d2
+    in), index f1 = the CSP blttbl's `apply` (2f1); raise and
+    create_shoen both enqueue an apply goal through it (VPIM's
+    f_Raise_Sub, `f_DcodeEnqueue2OpeWithoutParentInfo_II(BLT_B_APPLY,
+    ..)`). Searched: PMPSI.DIR (pimm.MEkbn, sysidat, sysinit, syspsi),
+    the PIMOS sources, VPIM, PDSS, the CSP listings; no PIM/m writer of
+    300-3ff is held (sysinit's 58e0 block has PSI-III 00:00010400 at
+    3f1; kl1kp.kbn, pimm_patch.com and VPIM's D-code loader are not
+    held). So 3f1 := {COD, 2f1} is laid as OURS in the decision-8 form,
+    the code cell 2f1 itself NOT laid (`f4_count.DCODE_APPLY`, a row in
+    `ref/pu/readme/boot_assumptions.md`, injection `dcode_apply_unlaid`).
+    **Status (F4 eighth milestone):** ipl:boot/0's create_shoen runs to
+    its end on the held words (423 words; f4_count pins it); the pimf
+    routine and raise's pimf arm are not yet written (ref/pu/readme/f4.md).
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
@@ -861,7 +877,7 @@ Three milestones, reported separately:
 | Milestone | Meaning | State |
 |---|---|---|
 | B1 legacy order | u3e's bench boot, pimm.py's order | 1148 of 1157 |
-| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 second milestone: ipl:boot0/0 257 matched, stop get_bound_value (merger input bound to a vector); ipl:boot/0 27 matched (the two-reference chain taken), stop create_shoen; first new_atom near pimm.py's 61,255 not reached by the carried run; third milestone: MODEL-STARTED segments from pimm.py's route, the first start of all 1,501 goal codes (ranked stops `ref/pu/f4_segments_distinct.tsv`), one reaches new_atom 4e8a; fourth milestone: the guards' REF arms and four routines, distinct matched 10,685 -> 26,148, median 1 -> 8; switch_on_constant's set-up form dereferences; fifth milestone: the MAR2 free, the hook chain, get_value's REFo free, the reduction end resets SUSPF, distinct matched 26,148 -> 48,636, median 8 -> 13, top stop the two-noting suspend (1d20); sixth milestone: the two-noting suspend (the MHOOK ring), its wake, read_eagerly's walk, the module walk's R03, set_marked_variable, the root's foster parent; distinct matched 48,636 -> 70,849, median 13 -> 20, START-LIMIT 342 -> 103; top stop switch_on_non_list on a REFo to a LISTx; seventh milestone: the slit event, code 210 dispatched, put_vector (7-32), the middle unlink; ipl:boot0/0 377 matched, stop scsi_command (the device) (ref/pu/readme/f4.md) |
+| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 second milestone: ipl:boot0/0 257 matched, stop get_bound_value (merger input bound to a vector); ipl:boot/0 27 matched (the two-reference chain taken), stop create_shoen; first new_atom near pimm.py's 61,255 not reached by the carried run; third milestone: MODEL-STARTED segments from pimm.py's route, the first start of all 1,501 goal codes (ranked stops `ref/pu/f4_segments_distinct.tsv`), one reaches new_atom 4e8a; fourth milestone: the guards' REF arms and four routines, distinct matched 10,685 -> 26,148, median 1 -> 8; switch_on_constant's set-up form dereferences; fifth milestone: the MAR2 free, the hook chain, get_value's REFo free, the reduction end resets SUSPF, distinct matched 26,148 -> 48,636, median 8 -> 13, top stop the two-noting suspend (1d20); sixth milestone: the two-noting suspend (the MHOOK ring), its wake, read_eagerly's walk, the module walk's R03, set_marked_variable, the root's foster parent; distinct matched 48,636 -> 70,849, median 13 -> 20, START-LIMIT 342 -> 103; top stop switch_on_non_list on a REFo to a LISTx; decision 11 (owner): code 210 laid as OURS `$merger_unify` (boot_assumptions row) and pimf's merger vector arm, ipl:boot0/0 257 -> 266, distinct matched 70,849 -> 70,938; seventh milestone: the slit event, code 210 dispatched, put_vector (7-32), the middle unlink; ipl:boot0/0 266 -> 377 matched, stop scsi_command (the device); distinct matched 70,938 -> 89,213, median 20 -> 23 (ref/pu/readme/f4.md) |
 | B3 historically faithful | stadr's entry, no OURS value on the path | pending the original boot inputs |
 
 Every boot result names its entry: the u3e test bench (regression

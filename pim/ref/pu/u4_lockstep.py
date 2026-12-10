@@ -421,7 +421,7 @@ PINNED = {
     # 'sweep', all identical
     # F5 second batch (2026-12-09): the pkt group's words in too (MODE 7;
     # 21454 / 2101 / 46321 with blt and fam alone, F4 fifth)
-    'sweep_on': (21508, 2047, '7fff', 46490),        # F4 seventh: 4c08, 4ce4-4ce5, 320c-3210, 0ab8 in the fam group (was (21501, 2054, '7fff', 46470)); 46471 before F4 fifth (248b)
+    'sweep_on': (21510, 2045, '7fff', 46492),        # F4 eighth: create_shoen's 156c / 171c / 1699 / 16ec in the fam group (was (21508, 2047, '7fff', 46490)); F4 seventh: 4c08, 4ce4-4ce5, 320c-3210, 0ab8 in the fam group (was (21501, 2054, '7fff', 46470)); 46471 before F4 fifth (248b)
     # F5 second batch: u3e_packet.PROBES (F3 (C), the packet group: each a copy
     # of u3e's state at 1157, OURS order, with PACKET_* admitted, MODE 4), in
     # name order event_arm, event_arm_c9, poll, poll_empty, receive,
@@ -433,9 +433,9 @@ PINNED = {
     # applied): u3e's boot that starts it (23910 words), the 257 matched
     # instructions (2033 words, f4_count.F4_PINNED), the held words alone on
     # the stop (136 words)
-    'f4_count': (27030, 0, None, 2950),     # F4 seventh: 377 matched, played up to instruction 369's 3439 (CUTS_PINNED; was (26098, 1, '4c08', 2287), decision 11's 266)
+    'f4_count': (27030, 0, None, 3002),     # F4 eighth: + the pool's cells, pecx / pecy, 3f1 as pokes (was 2950); F4 seventh: 377 matched, played up to instruction 369's 3439 (CUTS_PINNED; was (26098, 1, '4c08', 2287), decision 11's 266)
     # ipl:boot/0: the boot (23910) and 27 instructions (264 words, 0da3's ADF 3)
-    'f4_boot': (24174, 0, None, 707),       # decision 11: code 210's two cells laid (was 705)
+    'f4_boot': (24597, 0, None, 763),       # F4 eighth: create_shoen's held words alone at 27 (423), pecx / pecy, the pool, 3f1 (was (24174, 0, None, 707)); decision 11: code 210's two cells laid (was 705)
     # f4_segments.SEG_PINNED's 13 segments (F4 fourth milestone, merged
     # 74c8c8c2; MODEL-STARTED: projected copies, every cell a poke), in start
     # order 0, 60, 100, 300, 942, 1282, 2000, 2980, 21088, 30000, 61000,
@@ -454,12 +454,12 @@ PINNED = {
     # added; 100, 942, 2980, 233500 further: the MHOOK projection, 3de7's
     # root foster parent), every word and stop equal; 3498 and 3deb no
     # longer reached.  Before: (70243, 10, '2212,2442,30c1,3364,3498,3deb,4d82,4e8a', 105641)
-    'f4_seg': (80175, 8, '2212,2442,30c1,3364,4d82,4e8a', 112184),   # F4 seventh: segments 0, 74, 185 past 4c08, played up to 3439 (CUTS_PINNED; was (77246, 11, '2212,2442,30c1,3364,4c08,4d82,4e8a', 110195))
+    'f4_seg': (80395, 8, '2212,2442,30c1,3364,4d82,4e8a', 112184),   # F4 eighth: + f4_seg.00, the pool init 6342 (220 words) on its copy of the boot state; F4 seventh: segments 0, 74, 185 past 4c08, played up to 3439 (CUTS_PINNED; was (77246, 11, '2212,2442,30c1,3364,4c08,4d82,4e8a', 110195))
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=2026, psi_run=0)   # F4 seventh (the slit arms, put_vector, the counted run to 3439): 2026; merged with F4 sixth (21 segments, the MHOOK projection): 1986; F5 second batch merged with F4 fifth: 1945; F5 second batch (the pkt probes): 1893; F4 fifth milestone (17 segments, S_TAG_MAR2): 1776; F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=2250, psi_run=0)   # F4 eighth (create_shoen 423 words on boot/0, the SCSI pool init, scsi_command to 46be): 2250; F4 seventh (the slit arms, put_vector, the counted run to 3439): 2026; merged with F4 sixth (21 segments, the MHOOK projection): 1986; F5 second batch merged with F4 fifth: 1945; F5 second batch (the pkt probes): 1893; F4 fifth milestone (17 segments, S_TAG_MAR2): 1776; F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -575,7 +575,11 @@ def mode_of():
     """The MODE bits: group k on when all its words stand in pu.py's sets."""
     if _MODE['pairs'] is None:
         w = parse_words()
-        _MODE['pairs'] = [[(getattr(PU, n), x) for n in w for x in w[n].get(g, ())]
+        # a word two groups share (F4 eighth: create_shoen's 1f63 / 1f78 /
+        # 1fc5 are the packet path's too, the same reading) is on in the
+        # bench when either bit is: a group's bit is judged on its own words
+        _MODE['pairs'] = [[(getattr(PU, n), x) for n in w for x in w[n].get(g, ())
+                           if not any(x in w[n].get(o, ()) for o in MODE_GROUPS if o != g)]
                           for g in MODE_GROUPS]
     sets = [getattr(PU, n) for n, _f in MIRROR]
     sig = tuple(len(s) for s in sets)
@@ -996,8 +1000,9 @@ def finish(r):
 # and f4_seg.00 / .01 / .03 (segments 0, 74, 185: the carried run).
 BSV_UNMIRRORED = ('deref_setup', 'deref_imm')
 # the runs cut, OBSERVED 2026-12-09: label -> (upc, use)
-CUTS_PINNED = {'f4_count': ('3439', 'deref_setup'), 'f4_seg.00': ('3439', 'deref_setup'),
-               'f4_seg.01': ('3439', 'deref_setup'), 'f4_seg.03': ('3439', 'deref_setup')}
+# F4 eighth: the copies renumbered by one (f4_seg.00 is now the pool init)
+CUTS_PINNED = {'f4_count': ('3439', 'deref_setup'), 'f4_seg.01': ('3439', 'deref_setup'),
+               'f4_seg.02': ('3439', 'deref_setup'), 'f4_seg.04': ('3439', 'deref_setup')}
 
 
 def install():

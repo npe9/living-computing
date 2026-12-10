@@ -179,7 +179,8 @@ refusal.
 
 None open. Both of 2026-12-09 are taken (above): (a) follow INSTALL 3
 (3), the unbound create succeeds (OURS); (b) characters for scrolling
-menus (INFERENCE; no printed source found).
+menus (INFERENCE; no printed source found). Both are implemented
+(`docs/gaps.md` rows DEC-disc-create, DEC-inside-size-units).
 
 ## Screens
 

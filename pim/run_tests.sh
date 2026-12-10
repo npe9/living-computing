@@ -109,6 +109,10 @@ python3 -I psi/test_mendels.py
 echo "=== PSI side: kl1graph (IFS No.7, PP), its KL1 half on PIMOS and its ESP half on the PSI (the live run's tape replayed, the live run opt-in) ==="
 python3 -I psi/test_kl1graph.py
 
+echo "=== the gap register and the per-method stand-in audit (tools/gaps.py --check: docs/gaps.md and docs/simpos/standin_audit.tsv equal a fresh run; tools/test_gaps.py) ==="
+python3 tools/gaps.py --check
+python3 tools/test_gaps.py
+
 echo "=== PSI side: the ESP class census per archive (apps_plan.md E5; the committed table equals a fresh run, about 35 s) ==="
 python3 -I psi/esp_census.py --check
 

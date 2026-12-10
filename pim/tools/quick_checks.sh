@@ -1,6 +1,7 @@
 #!/bin/sh
 # The pim checks that run in about a minute: the ten generated-doc checks,
-# the STATE files (tools/state.py --check) and the PSI tests.  Run from anywhere; prints one line per failing check
+# the STATE files (tools/state.py --check), the gap register (tools/gaps.py
+# --check, tools/test_gaps.py) and the PSI tests.  Run from anywhere; prints one line per failing check
 # and a final verdict line.  Output of each check goes to $QC_LOG
 # (default: a mktemp file, printed at the end on failure).
 #
@@ -33,6 +34,8 @@ run python3 ref/pu/check_pu.py
 run python3 ref/pu/check_hash.py
 run python3 ref/pu/u3e_ipl.py
 run python3 tools/state.py --check
+run python3 tools/gaps.py --check
+run python3 tools/test_gaps.py
 run python3 asm/fep_services/savpreds.py --check
 run python3 asm/ptfdump.py --check
 run python3 psi/fepread/check.py
