@@ -221,7 +221,13 @@ class Census(unittest.TestCase):
         # them.  12 held methods that refused at the missing class now run
         # (7 success, 5 failure: get_on_items/2, state_off/1, ...); no other
         # row changes outcome
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10849, 280))
+        # GRAPE's loopback route (2026-12-10, row by row against the tree
+        # before it): 84 rows more.  labeled_superior_window is a
+        # stand-in now, so pimmcsp's csp_boot_choice_parent_window runs
+        # its methods (73 rows for its 1, close/1 among them); and 12 rows
+        # on 8 csp menu and window classes for the new methods they
+        # inherit: item_at/4 (7), set_help_font/2 (4), background/2 (1)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10933, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -233,7 +239,8 @@ class Census(unittest.TestCase):
         # DISC (above): 3,530 / 1,296 / 5,656
         # DISC's owner decisions (above): 3,544 / 1,296 / 5,656
         # ICOTEXT (above): 3,545 / 1,296 / 5,657
-        self.assertEqual(dict(out), {'success': 3773, 'failure': 1350, 'refused': 5699, 'step limit': 26,
+        # GRAPE's loopback route (above): 3,828 / 1,368 / 5,710
+        self.assertEqual(dict(out), {'success': 3828, 'failure': 1368, 'refused': 5710, 'step limit': 26,
                                      'exception': 1})
 
     def test_categories(self):
@@ -279,8 +286,10 @@ class Census(unittest.TestCase):
         # artefact +1
         # GRAPE (fuzclust, 2026-12-09): the 324 rows of test_totals: run
         # +282, artefact +27, simpos +16, standin -1
-        self.assertEqual(dict(cats), {'run': 5124, 'artefact': 5312, 'standin': 191, 'machine': 8,
-                                      'simpos': 56, 'files': 129, 'opcode': 29})
+        # GRAPE's loopback route (2026-12-10, test_totals): run +73,
+        # artefact +7, simpos +4
+        self.assertEqual(dict(cats), {'run': 5197, 'artefact': 5319, 'standin': 191, 'machine': 8,
+                                      'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),

@@ -2201,7 +2201,11 @@ class Standins(unittest.TestCase):
             # GRAPE (fuzclust, 2026-12-09, psi/readme/fuzclust.md)
             'simpos##' + n for n in (
                 'network_login_user', 'standard_scrolling_menu',
-                'multiple_select_scrolling_menu')]))
+                'multiple_select_scrolling_menu')] + [
+            # GRAPE's loopback route (2026-12-10, psi/readme/fuzclust.md)
+            'simpos##' + n for n in (
+                'sdatagram', 'ndatagram', 'labeled_superior_window',
+                'standard_temporary_window')]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
         # (e_string's and name's sorts, refused at partition/4's

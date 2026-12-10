@@ -1,0 +1,29 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_temporary_window`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §0.3, §1.6, the
+% plain windows).  GRAPE (fuzclust, IFS No.29, 2026-12-10): window.net:
+% 66-68 main_window's temp_message_window, matrix.clu:32-36 and
+% input_mat.clu:48-51, each `:create(#standard_temporary_window,
+% [size(ch(C),ch(1)), label_flag(off), ...], W)`, then draw_string/4 and
+% erase_cursor/1 on it.
+%
+% THE NATURE LIST IS INFERENCE: no composite's list is printed (window.md
+% §1.6).  From the name: standard_ (a label and a border, window.md's
+% prefix table) and temporary_ (the base class, §1.2): essential_window.
+% esp's list with temporary_window (as temporary_superior_window.esp
+% has it) in place of inferior_window.  It has no method of its own.
+% LABEL: INFERENCE (the composition; every body the natures')
+
+class standard_temporary_window has
+
+nature
+        labeled_sash,
+        as_scroll,
+        as_output,
+        as_graphics,
+        as_markers,
+        as_input,
+        as_mouse_input,
+        temporary_window;
+
+end.

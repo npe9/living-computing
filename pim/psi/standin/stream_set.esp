@@ -29,12 +29,48 @@ attribute streams := [];
 % INTERPOLATED from: `:add(Set, S)` (initiate_streams/1 @92-9d).
 :add(Set, Stream) :- Set!streams := [Stream|Set!streams];
 
+% :get(Set, ^Object) -- the next object of any stream of the set,
+% waiting while every one is empty.  USAGE (HELD-SOURCE caller): GRAPE
+% msgport.grape:13-19 create_msg_port/4 puts two streams in a set and
+% keeps it as the port, then get_msg/2 (:31-33) sends `:get(Port!port,
+% SMsg)` to it as to a stream (cliant.grape, the participant's input and
+% the receiver's messages).  INTERPOLATED from the printed stream:get/2
+% (TM-100 Fig. 3.6, stream.esp): the process hooked on the waiting queue
+% of EVERY stream of the set and suspended once; the printed resume/2
+% makes it ready on a put to any of them (its `stream(Stream)` branch),
+% and it then leaves the other queues (waiting_queue.esp remove_frame/2,
+% OURS) and takes the object.  The streams are tried in the set's list
+% order, the last added first (OURS).
+% LABEL: INTERPOLATED
+:get(Set, Object) :-
+        :inhibit_interrupt(#process),
+        got(Set, Object),
+        :allow_interrupt(#process);
+
 % INTERPOLATED (above): fails when every stream is empty.
 :try_to_get(Set, _) :-
         any_object(Set!streams),
         :stream_set_object_form_unwitnessed(Set);
 
 local
+
+got(Set, Object) :- taken(Set!streams, Object), !;
+got(Set, Object) :-
+        :self(#process, P),
+        hooked(Set!streams, P),
+        [S|_] = Set!streams,
+        :suspend(P, stream(S)),
+        unhooked(Set!streams, P),
+        got(Set, Object);
+
+taken([S|_], Object) :- :try_to_get(S, Object), !;
+taken([_|L], Object) :- taken(L, Object);
+
+hooked([], _) :- !;
+hooked([S|L], P) :- :hook(S!waiting_queue, P), hooked(L, P);
+
+unhooked([], _) :- !;
+unhooked([S|L], P) :- :remove_frame(S!waiting_queue, P), unhooked(L, P);
 
 any_object([S|_]) :- :try_to_see(S, _), !;
 any_object([_|L]) :- any_object(L);

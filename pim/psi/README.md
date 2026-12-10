@@ -167,8 +167,8 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/knov.md`](readme/knov.md) | 206 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
 | [`readme/utter.md`](readme/utter.md) | 211 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09) |
 | [`readme/disc.md`](readme/disc.md) | 200 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; past the unbound create (OURS) and the menu width (INFERENCE), owner decisions 2026-12-09, to the display, chapter and paragraph typed (2026-12-09) |
-| [`readme/icotext.md`](readme/icotext.md) | 150 | ICOTEXT (IFS No.46), the sixth: compiles whole; all windows opened, the main menu's sentence input to the dictionary question; stops at LAX (not held for PSI, owner decision open) |
-| [`readme/fuzclust.md`](readme/fuzclust.md) | 134 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; stops at the first datagram port (owner decision open) |
+| [`readme/icotext.md`](readme/icotext.md) | 227 | ICOTEXT (IFS No.46), the sixth: compiles whole; all windows opened, the main menu's sentence input to the dictionary question; stops at LAX (not held for PSI); option (b) examined 2026-12-10: SAX not held in ESP, the LAX port costed, not done |
+| [`readme/fuzclust.md`](readme/fuzclust.md) | 228 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant opens its window, then stops (a drawn window given a superior) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 216 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 215 | Open items |
 
@@ -331,9 +331,12 @@ decision. Page: [`readme/icotext.md`](readme/icotext.md); test
 compiles whole (79 classes; its held 32-bit fonts converted to the
 device's layout). From "GRAPE system" (HELD item) the coordinator menu
 ("me" alone: no network), the problem menu, a problem typed and the
-participant menu (one participant); then GRAPE's sender opens a datagram
-port (`ndatagram`, the network, not stood in): the stop, an open owner
-decision. Page: [`readme/fuzclust.md`](readme/fuzclust.md); test
+participant menu. GRAPE's datagrams go through an OURS loopback (owner,
+2026-12-09, option (b)). 単数 gives an empty party (held code) and stops
+at its first send; 複数 with this node starts the participant on this
+PSI, which is told the problem through the loopback and opens its
+window, then stops (a window drawn on before it is given a superior).
+Page: [`readme/fuzclust.md`](readme/fuzclust.md); test
 `test_fuzclust.py`.
 
 **Open items** (espc's silent drops, unnamed KL0 opcodes, the after-demon

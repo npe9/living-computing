@@ -329,7 +329,8 @@ ORDER = [
      'counted run from ipl:boot/0 through the first new_atom (pu_fast_plan.md "Boot milestones")',
      ['MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'DEC-raise-4ef2', 'BOOT-01']),
     ('The SIMPOS-only applications past their owner-decision stops (disc done 2026-12-09): icotext at LAX/SAX '
-     '(psi/readme/icotext.md), fuzclust at the datagram ports (psi/readme/fuzclust.md); then the next '
+     '(psi/readme/icotext.md), fuzclust past its OURS datagram loopback at a drawn window given a '
+     'superior (psi/readme/fuzclust.md); then the next '
      'application by census cost (apps_plan.md §4)', ['APP-E:icotext', 'APP-E:fuzclust']),
     ('Boot register rows a held routine can lay (BUILD): run the held CSP\'s initialize / syspara_init for '
      'peno, (10 : 42), pmp_pes and wpkbb/wpkbl; 32d2 backed by a table-format reading against make_builtin_table',

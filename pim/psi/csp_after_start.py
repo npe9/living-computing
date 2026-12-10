@@ -384,10 +384,18 @@ def where(m):
 # Until 2026-12-06 (second step) both arms stopped at pseudo_pe_process
 # alive/1: a missing stand-in method (simpos##process alive/1, added), not
 # unbuilt PE processes (csp_impl.build() runs create/8 since 2026-12-03).
-WAIT = 'refused simpos: send simpos##stream_set:get/2 (not in the stand-in)'
+# Since GRAPE's loopback (2026-12-10) stream_set get/2 is stood in
+# (standin/stream_set.esp, INTERPOLATED from stream get/2): the CSP's
+# process is hooked on its streams and suspends, and kl0 refuses that wait
+# for a process not under the supervisor (process_suspend), at the same
+# get/2.  Before, the send itself was refused (no method).
+WAIT = ('refused would suspend: process suspend/2 on {stream,<simpos##stream>}: the process is '
+        'not under the supervisor (status dormant), so nothing can resume it')
 GET_PE = 'refused simpos: send simpos##monogyny_hash_index:get_pe/3 (not in the stand-in)'
 # where each stop is (kl0's pc at the refused send): OBSERVED.
-START_AT = {(0x200, True): 'pimmcsp##csp_stream_interface @127',
+# (0x200, True): the wait is inside stream_set get/2 since 2026-12-10
+# (above); its send at pimmcsp##csp_stream_interface @127 was the stop before.
+START_AT = {(0x200, True): 'simpos##stream_set @61',
             (0x20c, True): 'pimmcsp##pseudo_csp_pes_control @153'}
 PACKETS_IPL = (
     '00 00 00 ff 00 00 0f 7f ff ff ff 7e ff ff ff 00 00 00 01 ff ff ff ff 00 00 00 00 ff ff '

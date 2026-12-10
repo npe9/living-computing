@@ -11,9 +11,12 @@ fuzclust.tar.Z`, Fujitsu IIAS 1992): an ESP application for SIMPOS alone
         README 5: "GRAPE system" clicked in the system menu, then the
         session (SESSION below: the cordinator "me", the problem menu's
         新規, a problem typed, 参加者決定 単数 and 実行) to the first
-        datagram port (ndatagram, not stood in); prints where it stopped (--report: one
-        JSON line, for psi/test_fuzclust.py; --png DIR: a screen per
-        stage)
+        send to the empty party (the OURS loopback refuses it);
+        --route self: 複数, this node's own item and 実行 (SELF below),
+        through the loopback datagrams to the participant's window;
+        prints where it stopped (--report: one JSON line, for
+        psi/test_fuzclust.py; --png DIR: a screen per stage, the self
+        route's own from fuzclust_7)
 
 The installation (INSTALL 2, HELD):
   2.1 the fonts and icons of install/ copied to >sys>font and >sys>icon
@@ -25,7 +28,9 @@ The installation (INSTALL 2, HELD):
      psi/disc.py).  The sources have no .esp name (.grape, .graph, .comp,
      .clu, ...): each is ESP (every one opens with `class` after its
      comments; psi/esp_census.py reads them by content too);
-  2.3 the TCP/IP ports: not done (no network here);
+  2.3 the TCP/IP ports: not done (no network here); GRAPE's datagrams
+     (ndatagram, sdatagram) go through an OURS loopback on this PSI
+     (psi/standin/sdatagram.esp; owner decision 2026-12-09, option (b));
   2.4 the menu item `{ "GRAPE system", grape_system }` (HELD,
      install/login.com) added at the end of the menu's second column
      (OURS place), and install/login.com's define `"me" := [ "user:grape"
@@ -223,12 +228,21 @@ SESSION = [('me', ['click l 424 328', 'quiet', 'click l 424 328', 'quiet']),  # 
            ('new', ['click l 434 432', 'quiet', 'click l 434 432', 'quiet']),  # the problem menu's 新規 (new)
            ('problem', ['click l 700 450', 'quiet', ('text', 'lunch'), 'key enter', 'quiet']),  # a problem (OURS text)
            ('single', ['click l 434 450', 'quiet', 'click l 434 504', 'quiet'])]  # 参加者決定 (selected already): 単数 (single), 実行 (do_it)
+# The one-PSI route the held code gives a party (2026-12-10): 複数 (multi),
+# then in the participant menu this node's own item (decide_par.ctl
+# set_menu_user/4's [] clause) and 実行 (do_it).  OURS clicks.
+SELF = SESSION[:3] + [
+    ('multi', ['click l 434 432', 'quiet', 'click l 434 504', 'quiet']),  # 複数 (multi), 実行
+    ('own', ['click l 440 503', 'quiet']),       # the participant menu's "psi :" (on)
+    ('do_it', ['click l 434 450', 'quiet']),     # its 実行 (do_it)
+]
+ROUTES = {'single': SESSION, 'self': SELF}
 
 
-def script(upto=None):
+def script(upto=None, route='single'):
     """[(stage, lines)] of the session (simpos_live script lines)"""
     out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
-           ('grape', ['click l %d %d' % POS['grape_item'], 'quiet'])] + SESSION
+           ('grape', ['click l %d %d' % POS['grape_item'], 'quiet'])] + ROUTES[route]
     if upto:
         names = [n for n, _ in out]
         if upto in names:
@@ -236,13 +250,13 @@ def script(upto=None):
     return out
 
 
-def run(upto=None):
-    """Run the session (disc.run's form).  -> (session, stop, {stage:
-    frame rows})"""
+def run(upto=None, route='single'):
+    """Run the session (disc.run's form) by ROUTE (ROUTES).  -> (session,
+    stop, {stage: frame rows})"""
     import simpos_live as SL
     import tutorial
     events, t, pos, marks = [], 0, None, []
-    for name, lines in script(upto):
+    for name, lines in script(upto, route):
         ev, t, pos = tutorial.compile_lines(lines, t, pos)
         events += ev
         marks.append((len(events), name))
@@ -273,6 +287,22 @@ def run(upto=None):
     return sess, stop, frames
 
 
+def loopback_ports(m):
+    """the addresses with a mailbox in the OURS loopback (psi/standin/
+    sdatagram.esp), the first opened first"""
+    import kl0 as K
+    try:
+        t = m.get_slot(K.ClassRef('simpos##sdatagram'), 'mailboxes')
+    except Exception:
+        return []
+    out = []
+    while isinstance(t, K.Cons):
+        a = K.deref(t.args[0])
+        out.append(a.text if isinstance(a, K.Str) else str(a))
+        t = K.deref(K.deref(t.args[1]).args[1])
+    return out[::-1]
+
+
 def where(sess):
     import disc
     return disc.where(sess)
@@ -282,13 +312,15 @@ def main(argv):
     if argv and argv[0] == 'run':
         import tutorial
         upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
-        sess, stop, frames = run(upto)
+        route = argv[argv.index('--route') + 1] if '--route' in argv else 'single'
+        sess, stop, frames = run(upto, route)
         print('stop:', stop)
         if '--report' in argv:
             import json
             # the dots set on each stage's screen (the screens' drawn content)
             dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
-            r = dict(stages=list(frames), where=where(sess), dots=dots)
+            r = dict(stages=list(frames), where=where(sess), dots=dots,
+                     ports=loopback_ports(sess.m))
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:
@@ -296,8 +328,13 @@ def main(argv):
         if '--png' in argv:
             out = argv[argv.index('--png') + 1]
             os.makedirs(out, exist_ok=True)
-            for i, (name, rows) in enumerate(frames.items()):
-                tutorial.png(rows, os.path.join(out, 'fuzclust_%d_%s.png' % (i + 1, name)))
+            # the single route's screens are 1-6; the self route's own
+            # stages follow them, from 7 (its first five are the same)
+            names = list(frames)
+            own = names if route == 'single' else [n for n in names if n not in dict(script(None, 'single'))]
+            first = 1 if route == 'single' else 7
+            for i, name in enumerate(own):
+                tutorial.png(frames[name], os.path.join(out, 'fuzclust_%d_%s.png' % (first + i, name)))
         return 0
     if argv and argv[0] == 'compile':
         ts, rep = compile_package()
