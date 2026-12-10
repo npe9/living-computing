@@ -38,10 +38,16 @@ through a game: DEMO, start, a black move, a white move, black's pass,
   - The route **STOPS** there, waiting for a click (every process waits),
     because OPERATION.e 7's [exit] is in the setup menu, which this replay
     does not show.
-- `--route score` (OPERATION.e 6.3, both players pass) **STOPS** in GOG's
-  life-and-death analysis: `Ste>=Ste0` on two `ten` objects
-  (SHIKATSU.ESP:1004-1008, sort_fcd2/5's tie break). kl0 refuses to compare
-  two objects (open decision 9).
+- `--route score` (OPERATION.e 6.3, both players pass) gets through
+  GOG's life-and-death sort: `Ste>=Ste0` on two `ten` objects
+  (SHIKATSU.ESP:1004-1008, sort_fcd2/5's tie break) compares them by
+  creation order (owner decision 9, 2026-12-10). It now **STOPS** in the
+  strength analysis, `built-in: integer_to_floating_point on 16` at
+  `cgs##kyoudo_attribute @823` (from update_family, phase_analysis,
+  read_move): the operand is already a float, 16.0 (kl0 prints it as
+  16, and blt 6c's model takes integers only). Which of KYOUDO.ESP's six
+  integer_to_floating_point/2 calls it is was not traced (not gone
+  further).
 
 ## What runs
 
@@ -224,8 +230,20 @@ through a game: DEMO, start, a black move, a white move, black's pass,
     2026-12-10, the recommended option; recorded by the PAPYRUS
     milestone).
 
-Earlier item 7, the loud refusal in kl0.py when a combined method's
-primary was refused, stays open. kl0.py is another agent's file.
+Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
+
+- Item 7: a combined method's primary that espc refused at compile is
+  kept in its place among the primaries as a loud refusal (cause
+  `compile`, naming the class and the refused construct), reached first
+  or on backtracking; a selector whose every primary was refused says
+  so instead of `no method` (kl0.py `Machine.with_refused`, OURS). A
+  refused before- or after-demon is still left out silently (none met).
+  Neither route reaches one: test_route is unchanged, and no census row
+  moved (test_csp, test_kl0, test_espc FEP, row by row).
+- Decision 9 (a): two objects compare by creation order (kl0.py
+  `Machine._collate`, `Instance.serial`; INFERENCE: the tie break only
+  needs some fixed order). An object with any other term still refuses.
+  The score route's new stop is in the verdict.
 
 ## Open decisions (recommendation first)
 
@@ -234,13 +252,7 @@ primary was refused, stays open. kl0.py is another agent's file.
    semantics. Reaching OPERATION.e 7's [exit] would then mean playing on
    through the replay. The alternative is to treat a cut in a primary as
    cutting the later primaries, which TM-388 p.43 does not say.
-9. **`>=` on two objects** (`--route score`, SHIKATSU.ESP:1008). The printed
-   order (TM-388 p.67-68) lists no objects, and the held firmware's
-   non-integer path is not executed. Options:
-   - (a) compare objects by creation order, as an address order would
-     (INFERENCE). Recommended: the tie break only needs some fixed order.
-   - (b) keep the refusal.
-   Either way, the change is in kl0.py, so it is for kl0.py's owner.
+9. Taken 2026-12-10 (option (a), above).
 10. (Taken 2026-12-10: its own milestone, see above.) **espc has no first-argument indexing** (its header: "the held code
     indexes"). So espc-compiled fact tables and the stand-ins' list
     helpers leave choice points that the PSI's code would not. While
@@ -316,3 +328,18 @@ the printed resume/2 fails on a dormant process.
 Not proven: `mendels_simpos` keeping `m.loaded_ids` (removing it leaves
 every test passing; the session starts the package once, so check_class_id/3
 gives 0 either way; `test_check_class_id` sets the ids itself).
+
+The owner decisions of 2026-12-10 in kl0.py (decision 9, item 7, and
+fuzclust's decision 4) have their own spec,
+`tools/injections/kl0_owner_2026_12_10.json` (tests: test_espc.py
+Language, test_gog_esp.py, test_fuzclust.py, test_kl1graph.py), run
+2026-12-10 by `python3 tools/inject_run.py`: 5/5 caught as documented
+(OBSERVED):
+
+| injection | failed (OBSERVED) |
+|---|---|
+| objects_unordered (two objects refused again) | test_compare_floats, test_score_route |
+| objects_reverse_order (later object first) | test_compare_floats (the score route stops in the same place either way) |
+| atom_string_structure_refused | test_replay (kl1graph), test_self_route (fuzclust) |
+| refused_primary_silent (the refused primary left out) | test_refused_primary_loud |
+| all_refused_as_no_method | test_refused_primary_loud |

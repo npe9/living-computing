@@ -161,17 +161,31 @@ Third-party files: on disk only, never committed (the repo is public;
    (:79-94), so `first(pred)` stays as pred's name; result is reduced to
    itself (`result(A,:) :- true | result(A,:)`); and the redraw marks the
    new head again, `first(first(pred))`. queue_window draw/4 (queue.esp
-   :183-190) then asks `get_atom_string` of `first(pred)`: the built-in
-   refuses a structure (`kl1graph_13_stop.png`, the redraw cut after the
-   data). HELD-SOURCE chain; what the real PSI does with a structure
-   there (an illegal-parameter error) is INFERENCE. It does not match
-   Figure 7.2-1, which steps a, b, c three times. 169 exchanges,
-   2,831,779 PIMOS instructions. The live run's final screen equals the
-   replay's byte for byte.
+   :183-190) then asks `get_atom_string` of `first(pred)`
+   (`kl1graph_13_stop.png`, the redraw cut after the data). HELD-SOURCE
+   chain. It does not match Figure 7.2-1, which steps a, b, c three
+   times.
+   - Until 2026-12-10 kl0 refused a structure there (169 exchanges,
+     2,831,779 PIMOS instructions).
+   - Since owner decision 4 of psi/readme/fuzclust.md (2026-12-10,
+     INFERENCE from GRAPE syncer.grape:103-107) get_atom_string/3 fails
+     on a structure. draw/4's `first(Name)` clause fails past its cut
+     (:184, :189); the PSI answers PIMOS's redraw request with
+     fep#abnormal (status 5). PIMOS's `work::window:window1/6` has no
+     clause for `abnormal`: "Reduction failure occurred !!", Job 2 is
+     aborted, and the shell is back at `Shell>>`. Every process then
+     waits. The screen is unchanged. 171 exchanges, the first 169 the
+     2026-12-03 tape's byte for byte; 2,899,024 PIMOS instructions. What
+     the real PSI did with a structure there is still INFERENCE.
+   The live run's final screen equals the replay's byte for byte.
    PIMOS's heap: COMPILED.pkl's heap starts 100,024,655 cells into its
    134,217,728, so the sweep's limit (50M) asked for no collection before
    the memory's end (`heap full` at the first linkline click, OBSERVED);
-   kl1graph's run uses 30M (`kl1graph.HEAP_LIMIT`, OURS).
+   kl1graph's run used 30M (`kl1graph.HEAP_LIMIT`, OURS). On 2026-12-10
+   COMPILED.pkl, remade on master 56089251 (the same 294,020,498 install
+   instructions), arrived after 4 collections with 33,536,189 cells in
+   use, past 30M (the run ended at once); with 40M the memory's end came
+   first. The limit is now 34.15M (OURS), between the two.
 
 ## Against the manual's figures (rendered with gs -dSAFER -dEPSCrop)
 
@@ -316,6 +330,21 @@ exact (none lost); kl0's handler table 183 -> 184 rows (blt 15).
 string, W button position, draw_graph width, superior keys; K2:
 structure/1, the `=:=` arity, the heap limit, the double click, the
 inherited input, the name window's selection, the graph menu's row).
+
+The owner decisions of 2026-12-10 in kl0.py (decision 9, item 7, and
+fuzclust's decision 4) have their own spec,
+`tools/injections/kl0_owner_2026_12_10.json` (tests: test_espc.py
+Language, test_gog_esp.py, test_fuzclust.py, test_kl1graph.py), run
+2026-12-10 by `python3 tools/inject_run.py`: 5/5 caught as documented
+(OBSERVED):
+
+| injection | failed (OBSERVED) |
+|---|---|
+| objects_unordered (two objects refused again) | test_compare_floats, test_score_route |
+| objects_reverse_order (later object first) | test_compare_floats (the score route stops in the same place either way) |
+| atom_string_structure_refused | test_replay (kl1graph), test_self_route (fuzclust) |
+| refused_primary_silent (the refused primary left out) | test_refused_primary_loud |
+| all_refused_as_no_method | test_refused_primary_loud |
 
 ## Next
 

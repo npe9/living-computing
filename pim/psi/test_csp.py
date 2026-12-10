@@ -285,8 +285,22 @@ class Census(unittest.TestCase):
         # / 5,732, step limit 29
         # GOG's game (above, the 8 new rows): 3,835 / 1,369 / 5,739
         # PAPYRUS (above, the 23 new rows, all success): 3,858 / 1,369 / 5,739
-        self.assertEqual(dict(out), {'success': 3858, 'failure': 1369, 'refused': 5739, 'step limit': 29,
-                                     'exception': 1})
+        # F6 fifth milestone (owner decision 2026-12-10, kl0.py: a
+        # non-number operand of blt 40-49 traps 'illegal_input', W16 2, as
+        # the held syspsi words): 31 rows refused 'unbound argument' ->
+        # exception (an unbound operand of add 13, subtract 8, multiply 7,
+        # divide_with_remainder 3; csp_eyecon's draw_* 13, the music
+        # classes 7, performance_meter 3, the create/8 of six csp_* classes,
+        # csp_dummy_master_pe init/3, pseudo_pe_process initiate/4); row by
+        # row against the tree before it, nothing else moved.  Re-observed
+        # on the tree merged with GOG's game (row by row, the rule restored
+        # in-process): the same 31 rows, 3,835 / 1,369 / 5,708, exception 32.
+        # Re-observed on the tree merged with PAPYRUS (row by row against
+        # master f695f4ad's kl0.py, 2026-12-10): the same 31 rows and
+        # nothing else (kl0's other owner decisions of 2026-12-10 move no
+        # row): 3,858 / 1,369 / 5,708, exception 32
+        self.assertEqual(dict(out), {'success': 3858, 'failure': 1369, 'refused': 5708, 'step limit': 29,
+                                     'exception': 32})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -342,7 +356,10 @@ class Census(unittest.TestCase):
         # PAPYRUS (2026-12-10, test_totals): run +23 (the new rows),
         # standin -114 and artefact +114 (the rows past standard_io_buffer
         # get_unparsing_operator/2, now stood in)
-        self.assertEqual(dict(cats), {'run': 5228, 'artefact': 5485, 'standin': 57, 'machine': 8,
+        # F6 fifth milestone (kl0.py's illegal_input trap; the 31 rows of
+        # test_totals): artefact -> run, 31 (with GOG's game, measured on
+        # the merged tree; again with PAPYRUS's)
+        self.assertEqual(dict(cats), {'run': 5259, 'artefact': 5454, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
