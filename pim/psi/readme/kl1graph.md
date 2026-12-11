@@ -402,3 +402,15 @@ under the end of an install run on the pimm.py of before that change.
 the real machine a PIMOS heap limit is a PIMM.PARAM value, not a fixed
 figure (pimm_gc.py's header), so any value between the install's end
 plus the insurance and the memory's end serves.
+
+How narrow that is today (from the same log): the install ends with hp
+at 133,560,771 of the 134,217,728-cell memory, 656,957 cells short of
+a plain `heap full`, so the window for `HEAP_LIMIT` is about 650K cells
+(33,540,285 to 34,193,146). The fourth collection's to-space lands
+above the heap rather than at its base by two cells (the collector's
+`to = base if hp - lo <= lo - base`: 49,995,908 against 49,995,906);
+at the base there would be 100M cells of room. The next pimm.py change
+that allocates more could make the install end in `heap full` or leave
+no valid limit. Open (an owner decision, recommended: the install ends
+with one collection before COMPILED.pkl is saved, an OURS step in
+kl1graph.install only, so the saved heap starts small; not done here).

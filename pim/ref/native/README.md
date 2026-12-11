@@ -20,7 +20,9 @@ back, 2026-12-10: nothing to port here) (S2 ported
 pimm_gc.py blob `9793ad1cb3f7107349d5d1b8b2a0b24d8a072305`. A change
 to either needs the same change here; `tracediff.py` finds where they
 part. N PEs (S3): pimm_pe.py blob
-`9eb40d3abfeab409d72c061119025160a29d046d` (with S0's four rules), "N PEs" below;
+`9eb40d3abfeab409d72c061119025160a29d046d` (with S0's four rules; blob
+`c3418c1bc9037c85e552adba110334aebd0e244b` is it plus the S4 path count,
+2026-12-10, already here), "N PEs" below;
 `pe_tracediff.py` finds where they part.
 
 ## Results (2026-12-10)
