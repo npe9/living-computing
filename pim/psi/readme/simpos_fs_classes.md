@@ -96,3 +96,8 @@ pathname it first binds the fifth argument to the pathname itself
 
 The injections are in `tools/injections/simpos_fs_classes.json`; the
 test's header has the observed results.
+
+The held FEP's write path now runs through these classes. The MENDELS tape
+was re-recorded live from PROMPT.pkl on 2026-12-10
+(`tools/mendels_retape.py`): 251 exchanges, identical to
+`psi/mendels_tapes/doc.json` byte for byte.
