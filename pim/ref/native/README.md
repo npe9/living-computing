@@ -7,7 +7,11 @@ PROMPT checkpoint. It is a port, not a new reading: every instruction
 is pimm.py's `i_*` method, one Rust function each, in the file's order,
 and every INFERENCE/OURS rule of pimm.py is carried as it is. An
 instruction pimm.py refuses, this refuses with the same text; one this
-port does not have stops the run loud ("Not ported" below).
+port does not have stops the run loud ("Not ported" below). One
+departure, deliberate and OURS (S4): a stale hook of a goal parked on a
+stopped or exhausted shoen wakes nothing here (`src/machine.rs`
+bind_base), where pimm.py would wake it; it fired in no deterministic
+run measured ("Threads (S4)" below).
 
 Ported from pimm.py blob `5efa23ca5f83809014c6b724e5b2aa92a9478b6a` (S2 ported
 `9643c2a9`; S0 added only the `merger_tail_other` hook, ported) and
@@ -135,6 +139,10 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `src/sysio.rs`, `src/serve.rs` | a System's state in and out (base, put, get) and the server `pe_native.py` talks to; `drive`, m5_boot's loop |
 | `tests/tiny.rs` | `cargo test`: a program built cell by cell (10! by a guarded loop), a collection, a refusal, `Machine: Send`; no checkpoint (with `src/float.rs`'s held cases, in `tools/quick_checks.sh`) |
 | `tests/pes.rs` | `cargo test`: the same loop on every PE of a System, 20 randomized schedules, `PyDict`'s order, `System: Send` |
+| `src/threads.rs` | S4: the System on OS threads, one a PE (`PE_NATIVE_THREADS=1`), the threaded drive, WEC at each quiescence, the watchdog |
+| `src/quiet.rs` | S4: the inboxes (a FIFO per sender), the quiescence count, the abortable barrier, the `Q_*` injections |
+| `tests/quiet.rs` | `cargo test`: the network and detector alone under N threads, the control and the three `Q_*` faults; no checkpoint |
+| `pe_threads.py` | S4's answer-level checks: seeded and threaded runs judged by answers, the injections, `--speed` |
 | `pe_native.py` | pimm_pe.System.run (and m5/m6's drive loop) on the native System, in-process patches only |
 | `m_native.py` | a rung (m1_gc ... m6_mgtpn) run on it; `--diff` both ways |
 | `pe_tracediff.py` | the N-PE lockstep: whole traces, a line after its PE, the first differing line |
@@ -164,6 +172,10 @@ M5_CACHE=SLIM pypy3 ref/native/pe_tracediff.py ~/pim-checkpoints/LINK.pkl 2 OUT 
 pypy3 ref/native/pe_tracediff.py --check m4_shoen OUT
 python3 ref/native/pe_inject.py BASEDIR WORK
 M5_CACHE=SLIM pypy3 ref/native/pe_speed.py ~/pim-checkpoints/LINK.pkl
+# threads (S4): the matrix, the injections, the speed table
+M5_CACHE=SLIM pypy3 ref/native/pe_threads.py ~/pim-checkpoints/LINK.pkl --what nq8,nq12,m5,m6,nq13 --seeds 20 --threads 20
+M5_CACHE=SLIM pypy3 ref/native/pe_threads.py ~/pim-checkpoints/LINK.pkl --injections WORK [NAME ...]
+M5_CACHE=SLIM pypy3 ref/native/pe_threads.py ~/pim-checkpoints/LINK.pkl --speed --prog nq13 --n 1,2,4,8,16 --reps 3
 ```
 
 The snapshot is about 650 MB and is never committed. `fep_bridge.py`
@@ -403,23 +415,143 @@ whole check takes 201 s against 470 s; M5 (12 runs) 74 s against
 both ways). For M1-M4 the native runs are a few thousand instructions
 and the rungs' time is Python's.
 
-## For S4 (threads)
+## Threads (S4, 2026-12-10)
 
-- A PE's own state is its `Machine` (with `PeState`); what the PEs
-  share is `SysCtx`: the pair queues, `sent`, `log`, `anomalies`,
-  `placed`, `mod_home`. Under threads the queues become one inbound
-  queue a PE (FIFO per sender kept), the counters and logs per PE
-  (merged when read), `mod_home` written once at load.
-- `fetch` (a module copied from its home PE) reads another PE's memory
-  through a raw pointer (`src_pe`) and its `module_id` writes the
-  module's ID there: safe only because one PE runs at a time. S4 needs
-  a request/answer message for it, or the home's module made
-  read-only before the PEs start.
-- The end of a run is "no PE has a goal and no message in flight":
-  under threads that is a quiescence detector (a PE's idle flag plus
-  sent/received counts).
-- The clock is per PE already (instructions per tick); the FEP is PE
-  0's `dev`, so it stays on PE 0's thread with the drive loop's SCSI
-  poll; the alarms are per PE.
-- `System` is marked `Send` (it holds the pointers above); a `Machine`
-  is `Send` without help (`cargo test` asserts both).
+`PE_NATIVE_THREADS=1` runs the System on OS threads, one a PE
+(`src/threads.rs`, `src/quiet.rs`). The deterministic round-robin is
+unchanged and stays the oracle; the threaded mode is the speed mode,
+judged by answers (`pe_threads.py`), since a real schedule moves the
+instructions, the reductions per PE and M6's Ncalc. What changed from
+S3's notes for it:
+
+- **Messages**: one inbox a PE, a FIFO per sender (TR-390 3.1's per
+  pair), taken at each goal switch, lowest sender first. A sender wakes
+  the receiver only if it is asleep, and a PE looks at its inbox under
+  the same lock before it sleeps; there is no poll.
+- **Quiescence**: one count, the PEs not idle plus the messages sent and
+  not yet handled. Only the PE going idle can bring it to 0.
+- **No cross-PE memory access**: a module is fetched by a request to its
+  home PE, answered with a flat image laid into the requester's heap.
+  `mod_home` is a list under a lock; the per-PE records (log, `sent`,
+  anomalies, placements) are merged at the end by a global stamp.
+- **m5_boot's drive**: at quiescence the PEs meet at a barrier; PE 0's
+  thread polls SCSI and asks the FEP; each PE moves its own clock to its
+  own alarm. WEC (with the shoen's WTC) is checked conserved at every
+  quiescence.
+- **A watchdog**: a stall (every PE asleep with the count non-zero) and
+  a spin (50M goal switches on one PE with no reduction, the ready
+  queue's cycle named) stop the run loud.
+- **The ready queue** is still the model's LIFO without priorities (S0's
+  pins assume it); per-PE priorities are not added.
+- **`PE_NATIVE_JITTER=k`**: a seeded yield at sends and before idling,
+  to shake the interleavings.
+
+**A model bug found only under threads, fixed here only** (OURS,
+`src/machine.rs` bind_base). M6 spun on one PE in 2 of 16 threaded runs:
+its ready queue was one goal linked to itself. pimm.py's park
+(`taken_check`) marks a goal parked on a stopped or exhausted shoen
+SUSPENDED, so a hook left from an earlier suspension on two or more
+variables woke it while it was still on the parked list, and the
+shoen's release queued it a second time. Now a SUSPENDED goal found on
+a parked list of its shoen chain is not woken; the PE counts the path
+`a stale hook of a parked goal wakes nothing`. pimm.py and pimm_pe.py
+keep the bug (`ref/pimm` is not edited); this is the one place the
+port departs from them. It fired in no deterministic run measured: M1-M6, S0's
+pins and the 138 oracle-suite programs are identical after it (below),
+and a read-only probe of `pimm.Machine.bind` (`stale_probe.py`) counted 0 such
+wakes in `lockstep_shoen.py`, `lockstep_shoen2.py` and
+`lockstep_shoen3.py --reference` (74, 90 and 230 binds of a hooked
+variable; its positive control: 16, 11 and 36 parks, every one found
+on its parked list by the probe's lookup). Not measured: MENDELS, the
+SIMPOS apps, the `ref/pu`/`ref/pimf` lockstep. VPIM (HELD-SOURCE, `vpim.tar.Z`
+`src/functions/f_reduce_susp_resume.psl.c` f_WakeUpProcess_Sub, the
+MHOOK case, line 1013) wakes a goal waiting on several variables
+through one suspension flag, swapped to EOL by the first wake
+("if not yet awaken"); every later hook finds EOL and wakes nothing.
+So on VPIM a goal is woken once, parked or not (INFERENCE: its
+stopped goals go on the foster parent's list,
+`structures/str_fp_record.psl.c` `_FP_STOPPED_GOALS_OFFSET`, after
+that wake). Whether to port the fix into pimm.py is an owner decision
+(`docs/multicore_plan.md` §7).
+
+**The matrix** (`pe_threads.py --what nq8,nq12,m5,m6,nq13 --seeds 20
+--threads 20 --budget 16`, 1,097 s, load 9-22): 200 runs, 200 PASS, 0
+hangs. Each program has 20 seeded-schedule runs (quota 10, 1000 or
+100000 by seed) and 20 threaded runs (odd ones with jitter), spread
+over N = 1, 2, 4, 8, 16 (M6: 6 PEs). Every run gave its answer (nq8
+`92`, nq12 `14200`, nq13 `73712`, M5 `Shell>> `, M6 `unsat`) and met
+every check of the judge (`pe_threads.py`'s header), WEC included:
+3,800 quiescences WEC-checked. The stale-hook path fired in 3 of the 20
+threaded M6 runs (once each, all `unsat`) and in no seeded M6 run;
+not in any nq run (their judge counts it); M5's runs do not count it.
+
+**Injections** (`pe_threads.py --injections WORK`, OBSERVED, every run
+on threads; the runner's INJECTIONS table has the detail):
+
+| injection | the fault | workload | caught |
+|---|---|---|---|
+| `none` | the control | nq12, 8 PEs, 6 runs | 0 of 6 |
+| `lost_wake` | a sender does not wake a sleeping receiver | the same | 6 of 6, the watchdog's stall |
+| `racy_count` | the count updated as load, yield, store | the same | 6 of 6: 5 stalls, 1 run ended early with 32 goals waiting |
+| `no_quiet_wait` | PE 0 ends the run when it is idle | the same | 6 of 6, the answer |
+| `wec_read_kept` | a `%read` of a black import keeps all its WEC | the same | 6 of 6: the System's `more WEC returned than given` anomalies, then a `%read` refused at a released export, no answer (not the quiescence WEC check: no injection here is caught by that check itself) |
+| `wec_not_halved` | a black ID passed on with all but one of its WEC | the same; M6 too | 0 of 6 each: NOT CAUGHT. The fault conserves WEC (it sends `wec - 1` and keeps 1), so no conservation check or answer sees it; reach under threads not measured (its path is in none of S0's pinned runs). S3's M3 catches it by byte-identical stdout |
+| `stale_wake` | the fix above undone | M6, 6 PEs, 24 runs | 2 of 24, the spin report |
+
+`tests/quiet.rs` (`cargo test`, no checkpoint) drives the network and
+the detector alone with 60 control runs and catches each of the three
+`Q_*` faults.
+
+**The deterministic mode after the fix** (all identical):
+- M1-M4: `m_native.py --diff` IDENTICAL (21, 54, 38, 82 lines).
+- M5 (`--quota 1 --quota 1000000`, `PASS (12 runs)`, 72 lines) and M6
+  (`PASS (8 runs)`, 56 lines): pimm_pe.py and native stdout identical
+  but the seconds.
+- S0: `m_native.py s0_nq --run --prog nq8 --prog nq12 --prog nq13`
+  `PASS (18 runs)`, every recorded field equal to
+  `docs/s0_nq_results.json`.
+- The 21 KLIC programs (`fep_bridge.py`, a snapshot exported from
+  today's pimm.py): 21 of 21 IDENTICAL; all 138 oracle-suite programs
+  (21 KLIC and 117 PDSS) 138 of 138.
+
+**Speed** (`pe_threads.py --speed`, 2026-12-10, one run at a time,
+nothing else of this session's running; other agents' jobs gave a load
+average of 10-21 on the 16 cores, 12 of them performance cores). The
+goal is run on threads to its answer after PIMOS's boot and the port's
+compile; **drive** is the server's own time for the goal (put and get
+excluded), **wall** the drive call's wall time, which adds sending
+every PE's memory to the server and back (it grows with N). nq13,
+quota 1,000,000, 3 runs each (median; the three in brackets), every
+run `73712` (drive and wall each the median of its three):
+
+| PEs (threads) | drive s | wall s | load before/after (median run) | drive speed-up | pimm_pe.py s (S0 pins) | KLIC distributed s (S1) |
+|---|---|---|---|---|---|---|
+| 1 | 18.45 (18.28-19.54) | 21.5 | 19.4 / 17.2 | 1.0x | 638 | 0.638 (1 worker) |
+| 2 | 9.61 (9.49-10.22) | 13.3 | 17.2 / 20.5 | 1.9x | 566 | |
+| 4 | 6.76 (6.28-7.13) | 11.5 | 15.4 / 15.9 | 2.7x | 561 | |
+| 8 | 4.31 (4.03-4.58) | 10.5 | 18.2 / 15.9 | 4.3x | | 0.170 (8 workers) |
+| 16 | 3.02 (2.63-3.85) | 17.0 | 15.9 / 14.0 | 6.1x | | |
+
+nq14 (`365596`, once each, quota 1,000,000; load 10-12):
+
+| PEs (threads) | drive s | wall s | load before/after | drive speed-up | pimm_pe.py s | KLIC distributed s |
+|---|---|---|---|---|---|---|
+| 1 | 112.7 | 129.9 | 12.3 / 9.7 | 1.0x | | 3.749 (1 worker) |
+| 4 | 50.7 | 68.6 | 9.7 / 10.8 | 2.2x | 2,981 (S0's one run) | |
+| 8 | 31.7 | 52.0 | 10.8 / 10.7 | 3.6x | | 0.795 (8 workers) |
+| 16 | 16.2 | 41.0 | 10.7 / 10.8 | 6.9x | | |
+
+- Against pimm_pe.py (one Python process, the PEs in turn): nq13 35x on
+  one thread (638 / 18.45), 83x on 4 (561 / 6.76); nq14 59x on 4.
+- Against KLIC's distributed runtime, the native emulator is about 29x
+  slower on one PE (nq13 18.45 / 0.638) and 25x on 8 (4.31 / 0.170):
+  KLIC compiles KL1 to C; this interprets the held PIMOS objects and
+  runs PIMOS around the goal.
+- The speed-up bends past 8 (12 performance cores, and the other
+  agents' load; not measured further). The Listener's
+  reductions are the same on every N to within one (153,117,248 or
+  ...247; nq14 968,818,696 on 1, ...695 elsewhere, the S0 pin).
+- The wall column is S3's shim, not the emulator: the snapshot of
+  every PE is sent whole and the changed cells brought back, about
+  14 s at 16 PEs. The demo (S5) should keep the System in the server
+  across boot and goal instead.

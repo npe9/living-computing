@@ -25,7 +25,9 @@ served from here (fep_bridge's requests).
 Env: PIMNATIVE_BIN (the binary), PE_NATIVE_TMP (the work directory's
 parent; default the system's), PE_NATIVE_SEED (a randomized schedule,
 native only: src/pe.rs System::run), PE_NATIVE_INJECT (the native
-injections, pe_inject.py).
+injections, pe_inject.py), PE_NATIVE_THREADS=1 (S4: one OS thread a PE,
+src/threads.rs; checked by answers, pe_threads.py), PE_NATIVE_JITTER
+(with threads: a seeded yield at sends and before idling).
 """
 import array
 import ast
@@ -54,7 +56,9 @@ BINARY = os.environ.get('PIMNATIVE_BIN') or os.path.join(HERE, 'target', 'releas
 PRESENT = 1 << 63
 M32 = 0xffffffff
 ABSENT = 0xff
-INJECT = {'local': 1, 'lifo': 2, 'nowake': 4, 'oldwait': 8, 'no_unify': 16, 'node0': 64}
+INJECT = {'local': 1, 'lifo': 2, 'nowake': 4, 'oldwait': 8, 'no_unify': 16, 'node0': 64,
+          # S4 (src/quiet.rs), threads only
+          'lost_wake': 1 << 8, 'racy_count': 1 << 9, 'no_quiet_wait': 1 << 10}
 
 STATS = {'runs': 0, 'native_s': 0.0, 'put_cells': 0, 'get_cells': 0, 'puts': 0}
 
@@ -450,7 +454,9 @@ def put(s):
     j = dict(new=new, pes=pes, sys=dict(
         queues=[[a, b, [[list(w) for w in pk] for pk in q]] for (a, b), q in s.queues.items() if q],
         sent=[[k, v] for k, v in s.sent.items()], mod_home=list(s.mod_home), inject=inj,
-        seed=int(seed) if seed else None))
+        seed=int(seed) if seed else None,
+        threads=os.environ.get('PE_NATIVE_THREADS', '') not in ('', '0'),
+        jitter=int(os.environ['PE_NATIVE_JITTER']) if os.environ.get('PE_NATIVE_JITTER') else None))
     d = srv.dir
     with open(os.path.join(d, 'put.json'), 'w') as f:
         json.dump(j, f)
@@ -675,6 +681,9 @@ def drive(s, dev, quota, limit=10 ** 12):
     STATS['native_s'] += res['secs']
     s._nat['multi'] = s._nat.get('multi', 0) + sj['multi']
     s._nat['lifo_fired'] = sj['lifo_fired']
+    s._nat['quiescences'] = sj.get('quiescences', 0)
+    s._nat['wec_checks'] = sj.get('wec_checks', 0)
+    s._nat['drive_secs'] = res['secs']
     if 'exc' not in res:
         return res['stop']
     e = exception(res['exc'])
