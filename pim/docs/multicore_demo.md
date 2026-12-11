@@ -66,7 +66,8 @@ Options:
 - `--goals cn,nq13,nq12,nq14,mgtp`: the default. With N < 6, `mgtp` is
   skipped and the run says so, because INSTALL.j's run places its
   workers on PEs 1-5.
-- `--det`: the deterministic round-robin instead of threads.
+- `--det`: the deterministic round-robin instead of threads. Run once
+  (`--n 2 --goals cn,nq8 --det`, PASS, `92`).
 - `--window FILE`: the console text.
 - `--json FILE`: the per-step record.
 
@@ -101,7 +102,10 @@ puts the System into the server once, after building it, and then
 drives it with `GO`. `GO` makes no copy before the drive and sends
 none back, only a summary of counts. The window text comes from the
 FEP stand-in, which stays in Python. A goal's wall time is therefore
-its drive plus one pipe round trip.
+its drive plus one pipe round trip. This covers the goals only. The
+one put, which sends the built System to the server before the boot,
+took 0.2-3.9 s per process in the table's runs (MEASURED), and it is
+not in any row.
 
 ## The console (N = 16, 2026-12-10)
 
@@ -146,11 +150,11 @@ Shell>> > compile  > !package work  > nqueen_s0  > util  > mgtpv0  > !exit
  9 msec
 [7] > mgtpv0: main(1,5,3,[...],[...],[...],(1,1,2,YYNN),Result,Ncalc,Delta) .
  Delta =[((0,0,0),p(i({4},i(n({4}),{6}))),...]
- Ncalc = 18
+ Ncalc = 21
  Result = unsat
  YYNN = yes
- 392396 reductions
- 26 msec
+ 572777 reductions
+ 32 msec
 [8]
 ```
 
@@ -167,10 +171,17 @@ there are performance cores, and they are marked †.
 1-minute load average was 58-200 during the runs, against 10-21 for
 S4's runs (S4's numbers are given beside ours). Each row's load is the
 median of its runs' load before the goal. Time on a host this loaded
-is mostly time spent waiting for a core. A one-thread run had about
-half a core: its server process showed about 50% CPU in `ps`. So the
-times below are upper bounds for this host, and S4's lower-load times
-are the better guide to the emulator's speed.
+is mostly time spent waiting for a core. The one-thread nq13 was
+measured under `/usr/bin/time` at load 64-80 (MEASURED):
+- the drive took 31.8 s;
+- the whole process, server included, used 21.5 s user and 0.8 s sys
+  CPU, about 3 s of which was set-up;
+- so the goal itself used about 18-19 s of CPU, S4's 18.45 s.
+
+The `GO` path is therefore not slower than S4's; the rest of the
+drive was waiting for a core. The times below are upper bounds for
+this host, and S4's lower-load times are the better guide to the
+emulator's speed.
 
 **How it was run.** `demo.py --table --reps 3 --mgtp-runs 5` ran 23
 fresh processes, one at a time, and all 23 passed every check.
@@ -181,10 +192,15 @@ fresh processes, one at a time, and all 23 passed every check.
 - **wall**: the Python side's time around the `GO` call. It exceeded
   drive by at most 1.5 ms in every run, because nothing is copied.
   MEASURED.
-- The Listener's reductions were the same in every run: nq13
-  153,117,248 on 1-4 threads and ...247 (or ...246) on 8-16; nq14
-  968,818,696 on 1 thread and ...695 elsewhere. These are S0's pins
-  (MEASURED).
+- The Listener's reductions (MEASURED) moved by at most two between
+  runs:
+  - nq13: 153,117,248 on 1-4 threads and 153,117,247 on 8-16, except
+    one 16-thread run with 153,117,246. That run is outside S0's pins
+    (...248 and ...247) and S4's "within one". It was not investigated
+    (INFERENCE: a shim or merge goal reduced in a different
+    interleaving).
+  - nq14: 968,818,696 on 1 thread and 968,818,695 elsewhere, S0's
+    pins.
 - **RPS**: the Listener's reductions divided by drive. DERIVED.
 
 **nq13** (`disttest/nq13.kl1`, 132 placed goals, answer `73712` in
@@ -246,7 +262,8 @@ for the same work.
 | PIM/m, 6 PEs (`INSTALL.j`) | unsat | 18 | 385,832 | 2,367 ms | about 163K RPS (DERIVED) |
 | this demo, 6 threads, 5 runs (MEASURED) | unsat, 5 of 5 | 23 in each run | 686,365-786,433 (median 706,366) | drive 0.50-0.65 s (median 0.53) | about 1.3M RPS (DERIVED, median reductions / median drive) |
 | the deterministic mode, 6 PEs, quota 1,000,000 (M6 pin, MEASURED) | unsat | 21 | 585,215 | | |
-| the 16-thread demo run above (MEASURED) | unsat | 18 | 392,396 | 0.55 s | |
+| the 16-thread demo run above (MEASURED; workers on PEs 1-5) | unsat | 21 | 572,777 | 0.47 s | |
+| an earlier 16-thread demo run, before the final code (MEASURED) | unsat | 18 | 392,396 | 0.55 s | |
 
 Ncalc and the reductions depend on the schedule. MGTP/N's master races
 each step's test against the next step's job, and merge/2 orders the
@@ -293,7 +310,7 @@ No `pe_native_*`, `m_native_*` or `pim_demo_*` directory was left in
   once on `pimm.py` and saved. From there to `Shell>>` takes 0.3-0.4 s
   on the emulator.
 - **Not PIM/m's schedule.** The ready queue is the model's LIFO with no
-  priorities. MGTP/N's Ncalc differs from the print (23 or 18 against
+  priorities. MGTP/N's Ncalc differs from the print (18 to 23 against
   18 printed; `docs/multi_pe.md` §5 M6).
 - **Not a like-for-like rate against PIM/m.** RPS on placed N-queens is
   not LIPS on `append`. The 256-PE figure is a DERIVED ceiling, not a
@@ -301,8 +318,10 @@ No `pe_native_*`, `m_native_*` or `pim_demo_*` directory was left in
   labelled bound.
 - **Not tuned, and not on a quiet machine.** The emulator interprets
   KL1-B instruction by instruction. KLIC, which compiles KL1 to C, ran
-  the same queens about 25-70 times faster on this host (DERIVED from
-  the two tables' times). The times were taken
+  the same queens about 25-70 times faster on this host. That ratio is
+  DERIVED from the two tables' times, which were taken at different
+  loads: ours at 58-200, KLIC's at 31-55. At comparable load, S4
+  measured 25-29 times. The times were taken
   under a load average of 58-200 from other jobs. The scaling past 8
   threads, and the rows past 12 (†), reflect that load as much as the
   emulator.

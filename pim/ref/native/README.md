@@ -593,4 +593,6 @@ OBSERVED before the fix: one nq8 run on 2 PEs left 2 directories
   they remove at the end, on SIGTERM too.
 
 OBSERVED after the fix: two runs left 0 directories, and so did a run
-whose parent was killed with SIGTERM mid-run.
+whose parent was killed with SIGTERM mid-run. The identity re-checks
+(M1-M6, S0, the 21 KLIC programs) and a `pe_threads.py` nq8 run (one
+seeded, one threaded, PASS) left none either.
