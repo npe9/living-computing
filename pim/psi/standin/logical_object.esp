@@ -1,0 +1,90 @@
+% Stand-in for SIMPOS's class `logical_object` (a nature of
+% logical_file), compiled by psi/espc.py into the package `simpos`.
+% Recreation plan S9 / C4, 2026-12-10.  TR-524 Appendix A, PDF p37
+% (folio 36), docs/simpos/printed/listings/tr0524_p37.esp (right column).
+%
+% PRINTED: the natures only (the body is printed "..."):
+% as_agent_of_physical_object, with_capability,
+% with_internal_communication, with_access_status and remote_object
+% ("%% inherit ROAM %%").  All five are NAMED only; none is stood in.
+%
+% OURS, below: the glue the printed file classes call and TR-524 does not
+% print, local only.  TR-524 p19-21 (prose) has :g_call decide between
+% the local method l_call and a remote one through ROAM; ROAM is lost
+% and only local files are modelled, so g_call is l_call.  There is no
+% file-manager process: send_receive/5 runs the internal method at once
+% in the caller, and submit/6 does the same and wait/3 then succeeds, so
+% an asynchronous add lands in submission order.  Which of the NAMED
+% natures defines each of these is UNKNOWN (the names suggest
+% with_internal_communication for send_receive/submit/wait and
+% as_agent_of_physical_object for interface).
+
+class logical_object has
+
+% PRINTED: (TR-524 PDF p37, App. A): the inheritance declaration.
+nature
+        as_agent_of_physical_object,
+        with_capability,
+        with_internal_communication,
+        with_access_status,
+        remote_object;
+
+% INTERPOLATED (body OURS) the class-part g_call/4 (called PRINTED by logical_file open/5,
+% `:g_call(Class, open, {...}, Node)`): local only, the class's l_call/3.
+% The node is not consulted (a remote pathname is refused earlier, by
+% pathname remote_or_local/6, psi/kl0.py).
+:g_call(Class, Name, Args, Node) :-
+        :l_call(Class, Name, Args) ;
+
+instance
+
+% OURS: the physical object interface/3 gives (0 until the first call).
+attribute physical := 0;
+
+% INTERPOLATED (body OURS) g_call/3 (called PRINTED by binary_file's external methods):
+% local only, the object's l_call/3.
+:g_call(Lobj, Name, Args) :-
+        :l_call(Lobj, Name, Args) ;
+
+% INTERPOLATED (body OURS) send_receive/5 (called PRINTED by local_binary_file and
+% local_logical_file): the internal method run at once (no file manager
+% process, no message); the message type and request mode are not
+% consulted.
+:send_receive(Lobj, OpType, do_read, {Buffer, Marker}, RequestMode) :- !,
+        :do_read(Lobj, Buffer, Marker) ;
+% INTERPOLATED (body OURS) see send_receive/5 just above.
+:send_receive(Lobj, OpType, do_add, {Buffer, Marker}, RequestMode) :- !,
+        :do_add(Lobj, Buffer, Marker) ;
+% INTERPOLATED (body OURS) see send_receive/5 just above.
+:send_receive(Lobj, OpType, do_write, {Buffer, Marker}, RequestMode) :- !,
+        :do_write(Lobj, Buffer, Marker) ;
+% INTERPOLATED (body OURS) see send_receive/5 just above.
+:send_receive(Lobj, OpType, do_open, {OpenMode}, RequestMode) :- !,
+        :do_open(Lobj, OpenMode) ;
+
+% INTERPOLATED (body OURS) submit/6 (called PRINTED by local_binary_file l_call submit_add):
+% run at once, as send_receive/5; MsgID is the method's name and
+% arguments.
+:submit(Lobj, OpType, Method, Args, RequestMode, MsgID) :-
+        :send_receive(Lobj, OpType, Method, Args, RequestMode),
+        MsgID = {Method, Args} ;
+
+% INTERPOLATED (body OURS) wait/3 (called PRINTED by local_binary_file l_call wait): the
+% submitted method has already run (submit/6).
+:wait(Lobj, MsgID, Args) ;
+
+% INTERPOLATED (body OURS) interface/3 (called PRINTED by do_read, do_add, do_open): the
+% physical object (physical_binary_file.esp, OURS), made at the first
+% call; the access status is the OURS atom granted (no capability
+% checking is modelled; TR-524 p15-18 describes it in prose).
+:interface(Lobj, Pfile, Status) :-
+        Lobj!physical \== 0, !,
+        Pfile = Lobj!physical,
+        Status = granted ;
+% INTERPOLATED (body OURS) see interface/3 just above.
+:interface(Lobj, Pfile, Status) :-
+        :create(#physical_binary_file, Pfile, Lobj),
+        Lobj!physical := Pfile,
+        Status = granted ;
+
+end.

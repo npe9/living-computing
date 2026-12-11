@@ -2738,8 +2738,10 @@ class FepStore(unittest.TestCase):
         import simpos_files
         mine = {k for k, f in K.SIMPOS_MODELS.items() if getattr(f, '__module__', '') == 'simpos_files'}
         self.assertEqual(mine, set(simpos_files.LABELS))
+        # since recreation plan S9 / C4 (2026-12-10) also the physical
+        # file's OURS models and the remote_or_local wrapper (INFERENCE)
         for k, v in simpos_files.LABELS.items():
-            self.assertRegex(v, r'^INTERPOLATED \(selector', k)
+            self.assertRegex(v, r'^(INTERPOLATED \(selector|OURS \(the on-disk side|INFERENCE \(wraps)', k)
 
 
 if __name__ == '__main__':

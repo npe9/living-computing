@@ -1,0 +1,125 @@
+% Stand-in for SIMPOS's class `binary_file_accessor` (a nature of
+% binary_file; also the class of an external accessor), compiled by
+% psi/espc.py into the package `simpos`.  Recreation plan S9 / C4,
+% 2026-12-10.  Transcribed from TR-524 Appendix A, PDF p38 (folio 37),
+% docs/simpos/printed/listings/tr0524_p38.esp (left column).
+%
+% PRINTED: the nature file_accessor and the "Higher Level Interface
+% Methods" read_data/2-3, read/2, add_data/2-3, add/1-2, submit_add/2-3,
+% wait/2 (the printed "..." dropped: not printed).
+% HELD-SOURCE (CESP port): the methods a held SIMPOS caller sends that
+% App. A elides, taken from morphana/_simpos/bfiles.esp class
+% binary_file_accessor (ifs/natural-lang/cesp/morphana.tar.Z, 1992; a
+% CESP port of SIMPOS's file classes over UNIX, docs/simpos/subsystems/
+% finds.md §5a.3).  Where the port and TR-524 differ, TR-524 wins: the
+% port's file methods take no request mode (read/3) and its marker slot
+% is `marker`, TR-524's read/4 and `file_marker`.  The held callers:
+% pimfep##pimos_file putb/4 @284-28f and putb_loop/5 @45d-479
+% (request_data_size/2, write_data/2, write_next/1 on the accessor
+% accessor/2 gives) and open_file/4 @38d (go_to_end/1).
+
+class binary_file_accessor has
+
+% PRINTED: (TR-524 PDF p38, App. A): the inheritance declaration.
+nature file_accessor;
+
+instance
+
+%==================================================%
+% Higher Level Interface Methods                   %
+%==================================================%
+% PRINTED: (TR-524 PDF p38, App. A), with one change: the printed body
+% passes `Buffer`, a variable the clause does not bind, on to read_data/3;
+% INFERENCE: String is meant (the head's only argument).
+:read_data(Accessor, String) :- !,
+        :read_data(Accessor, String, immediate) ;
+% PRINTED: (TR-524 PDF p38, App. A)
+:read_data(Accessor, Buffer, RequestMode) :- !,
+        :read(Accessor, RequestMode),
+        :get_data(Accessor, Buffer) ;
+
+% PRINTED: (TR-524 PDF p38, App. A)
+:read(Accessor, RequestMode) :- !,
+        :buffer(Accessor, Buffer),
+        :file_marker(Accessor, Marker),
+        :read(Accessor!file, Buffer, Marker, RequestMode) ;
+
+% PRINTED: (TR-524 PDF p38, App. A; the same method TR-524 PDF p8 prints
+% as its example of an ESP method)
+:add_data(Accessor, String) :- !,
+        :add_data(Accessor, String, immediate) ;
+% PRINTED: (TR-524 PDF p38, App. A)
+:add_data(Accessor, String, RequestMode) :- !,
+        :put_data(Accessor, String),
+        :add(Accessor, RequestMode) ;
+
+% PRINTED: (TR-524 PDF p38, App. A)
+:add(Accessor) :- !,
+        :add(Accessor, immediate) ;
+% PRINTED: (TR-524 PDF p38, App. A; the elided part dropped)
+:add(Accessor, RequestMode) :- !,
+        :file_marker(Accessor, Marker),
+        :add(Accessor!file, Accessor!buffer, Marker,
+                                         RequestMode) ;
+
+% PRINTED: (TR-524 PDF p38, App. A)
+:submit_add(Accessor, MsgID) :- !,
+        :submit_add(Accessor, MsgID, suppress) ;
+% PRINTED: (TR-524 PDF p38, App. A; the elided part dropped)
+:submit_add(Accessor, MsgID, RequestMode) :- !,
+        :submit_add(Accessor!file, Accessor!buffer,
+            Accessor!file_marker, MsgID, RequestMode) ;
+
+% PRINTED: (TR-524 PDF p38, App. A)
+:wait(Accessor, MsgID) :- !,
+        :wait(Accessor!file, Accessor!buffer,
+          Accessor!file_marker, MsgID) ;
+
+% HELD-SOURCE: bfiles.esp:330 (CESP port, bfiles.esp binary_file_accessor file/2,
+% buffer/2, file_marker/2; called PRINTED by read/2 above)
+:file(Accessor, Accessor!file) ;
+% HELD-SOURCE: bfiles.esp:331 (CESP port, bfiles.esp buffer/2)
+:buffer(Accessor, Accessor!buffer) ;
+% HELD-SOURCE: bfiles.esp:332 (CESP port, bfiles.esp file_marker/2; its slot `marker` is
+% TR-524's `file_marker`)
+:file_marker(Accessor, Accessor!file_marker) ;
+
+% HELD-SOURCE: bfiles.esp:364 (CESP port, bfiles.esp request_data_size/2: the buffer's)
+:request_data_size(Accessor, Size) :-
+        :request_data_size(Accessor!buffer, Size) ;
+
+% HELD-SOURCE: bfiles.esp:384 (CESP port, bfiles.esp write_data/2: put the data in the
+% buffer, then write it at the marker)
+:write_data(Accessor, Data) :-
+        :put_data(Accessor, Data),
+        :write(Accessor) ;
+
+% HELD-SOURCE: bfiles.esp:397 (CESP port, bfiles.esp write_next/1: write at the marker,
+% then move the marker past the data)
+:write_next(Accessor) :-
+        :write(Accessor),
+        :increment_position(Accessor!file_marker, Accessor!buffer) ;
+
+% INTERPOLATED (body INFERENCE) write/1 and write/2, made as the printed add/1 and add/2 are
+% (the CESP port's write/1 sends the file write/3, without the request
+% mode TR-524's file methods take).
+:write(Accessor) :- !,
+        :write(Accessor, immediate) ;
+% INTERPOLATED (body INFERENCE) see write/1 just above.
+:write(Accessor, RequestMode) :- !,
+        :write(Accessor!file, Accessor!buffer, Accessor!file_marker,
+                                         RequestMode) ;
+
+% HELD-SOURCE: bfiles.esp:407 (CESP port, bfiles.esp go_to_end/1: the marker to the end
+% of the file), with the port's :end(File, Mark) read as the file's size
+% (INFERENCE: binary_file size/2 is the length in bytes, the marker's
+% unit).
+:go_to_end(Accessor) :-
+        :size(Accessor!file, Size),
+        :set_position(Accessor!file_marker, Size) ;
+
+% HELD-SOURCE: bfiles.esp:422 (CESP port, bfiles.esp reset/1: the marker to the start)
+:reset(Accessor) :-
+        :set_position(Accessor!file_marker, 0) ;
+
+end.

@@ -1,0 +1,46 @@
+% Stand-in for SIMPOS's class `file_accessor` (a nature of
+% binary_file_accessor and logical_file), compiled by psi/espc.py into the
+% package `simpos`.  Recreation plan S9 / C4, 2026-12-10.  Transcribed
+% from TR-524 Appendix A, PDF p38 (folio 37),
+% docs/simpos/printed/listings/tr0524_p38.esp (left column).
+%
+% PRINTED: the class method create/3, the instance attributes file,
+% file_marker and buffer, and put_data/2, get_data/2 (the printed "..."
+% dropped).  TR-524 p12: an accessor is a pair of a buffer and a marker.
+% The printed create/3 stands before `instance` with no class-part
+% keyword (transcriber's note); it is a class method by position.
+
+class file_accessor has
+
+% PRINTED: (TR-524 PDF p38, App. A)
+:create(Class, Accessor, File) :- !,
+        unbound(Accessor),
+        :new(Class, Accessor),
+        :set_accessor(Accessor, File) ;
+
+instance
+
+% PRINTED: (TR-524 PDF p38, App. A): the instance attributes.
+attribute   file, file_marker, buffer ;
+
+% PRINTED: (TR-524 PDF p38, App. A; the elided parts dropped)
+:put_data(Accessor, StringOrVector) :- !,
+        :put_data(Accessor!buffer, StringOrVector) ;
+
+% PRINTED: (TR-524 PDF p38, App. A; the elided parts dropped)
+:get_data(Accessor, StringOrVector) :- !,
+        :get_data(Accessor!buffer, StringOrVector) ;
+
+% HELD-SOURCE: bfiles.esp:315 (CESP port, morphana/_simpos/bfiles.esp binary_file_accessor
+% create/3: the file, a new marker, a new buffer); called PRINTED by
+% create/3 above, its body not printed.  The marker is a
+% binary_file_marker and the buffer a buffer (TR-524 App. A's buffer
+% class; the port's is its own string_buffer).
+:set_accessor(Accessor, File) :-
+        Accessor!file := File,
+        :create(#binary_file_marker, Marker),
+        Accessor!file_marker := Marker,
+        :create(#buffer, Buffer),
+        Accessor!buffer := Buffer ;
+
+end.

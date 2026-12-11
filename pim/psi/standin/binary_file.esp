@@ -1,40 +1,112 @@
-% SCAFFOLDING stand-in for SIMPOS's class `binary_file`, compiled by
-% psi/espc.py into the package `simpos`.  It is NOT SIMPOS.  Step 3l,
-% route step B5 (docs/simpos/boot_route.md).  MINIMAL: a file as the
-% directory's retrieve returns it, with what the held callers on the route
-% ask of it.
+% Stand-in for SIMPOS's class `binary_file`, compiled by psi/espc.py into
+% the package `simpos`.  Re-based 2026-12-10 (recreation plan S9 / C4) on
+% the class as TR-524 prints it: K. Yoshida, "The SIMPOS Distributed File
+% System", ICOT TR-524 (1989), Appendix A, PDF p37 (folio 36),
+% transcribed in docs/simpos/printed/listings/tr0524_p37.esp.
 %
-% PRINTED (TR-524 PDF p37, folio 36, App. A, page image read 2026-11-25):
-% the class head of binary_file, natures remote_binary_file,
-% binary_file_accessor, local_binary_file, p_binary_file, logical_file,
-% with_retrieval, and external methods read/4, add/4, accessor/2,
-% submit_add/5, wait/4, each a :g_call to the remote-or-local file
-% manager.  None of those is stood in (the ROAM layer is lost); the
-% natures are not declared here (OURS: no stand-in exists for them).
-% TR-524 PDF p9 (folio 8): "binary files which are text files".
-% Representation (OURS): name, version, size (bytes), full name, and the
-% contents as a string of 16-bit codes (only for the text files the route
-% reads, psi/simpos_fs.py); 0 otherwise.
+% PRINTED: the class head and its six natures, in the printed order, and
+% the five external methods read/4, add/4, accessor/2, submit_add/5,
+% wait/4, each a :g_call to the file (logical_object.esp has the OURS
+% local-only g_call).  The printed "..." elisions (the class part, and
+% more external methods) are not filled except where a held caller needs
+% a method; each such method is labelled.  Of the natures,
+% remote_binary_file, binary_file_accessor, local_binary_file and
+% logical_file are PRINTED classes stood in beside this one;
+% p_binary_file and with_retrieval are NAMED only (no stand-in: espc
+% compiles an unknown nature to nothing).
+%
+% The nine App. A classes: binary_file, local_binary_file, logical_file,
+% local_logical_file, logical_object (psi/standin/), binary_file_accessor,
+% file_accessor, remote_binary_file, buffer.  psi/test_simpos_fs_classes.py
+% compares their names and methods with the two listing pages.
+%
+% OURS, the on-disk side only (recreation plan §4.4: TR-524 gives the
+% disk format as prose): the slots below the printed part, which hold a
+% file the way psi/simpos_fs.py mounts it, and physical_binary_file.esp
+% (the object :interface/3 gives; psi/simpos_files.py models its reads
+% and writes).  The directory entry, the logical file and the file's
+% internal accessor are one instance (OURS: TR-524 p12 calls the file
+% "internal accessor", `:put_data(File, ...)`; the logical file of Fig. 3
+% is per process, which is not modelled).
 
 class binary_file has
 
+% PRINTED: (TR-524 PDF p37, App. A): the inheritance declaration.
+nature
+        remote_binary_file,
+        binary_file_accessor,
+        local_binary_file,
+        p_binary_file,
+        logical_file,
+        with_retrieval;
+
+% INTERPOLATED (body INFERENCE) make/3, "create and open file" (TR-524 PDF p36 Table 3
+% :make/c; used PRINTED TR-524 PDF p12 `:make(#binary_file, File, Path)`
+% then add_data/2 and close/1).  The open mode, exclusive, is the CESP
+% port's (morphana/_simpos/bfiles.esp make/3, HELD-SOURCE CESP port); the
+% request mode immediate is binary_file_accessor's default (TR-524 PDF
+% p38).  make_only/3 is a model (psi/simpos_files.py).
+:make(Class, File, Pathname) :-
+        :make_only(Class, File, Pathname),
+        :open(File, exclusive, immediate);
+
+% INTERPOLATED (body INFERENCE) open/4 and open/3, open/5 with the defaults: the request mode
+% immediate (TR-524 PDF p38, binary_file_accessor's default), the open
+% mode exclusive (CESP port bfiles.esp open/3).  Held callers: cal-esp
+% deb2.12/init.esp:765, cil ms_mdm.esp:1663 (open/4); cil ms_ist.esp:1984,
+% gog-esp MONDAIZU.ESP:21 (open/3) (docs/simpos/required/per_program).
+:open(Class, File, Pathname, OpenMode) :-
+        :open(Class, File, Pathname, OpenMode, immediate);
+% INTERPOLATED (body INFERENCE) see open/4 just above.
+:open(Class, File, Pathname) :-
+        :open(Class, File, Pathname, exclusive, immediate);
+
 instance
 
-% OURS representation (see the head comment).
+% OURS representation (the on-disk side, recreation plan §4.4): name,
+% version, size (bytes), full name, and the contents as a string of
+% 16-bit codes (psi/simpos_fs.py mounts them; 0 for a file whose
+% contents the model does not hold).
 attribute name := 0, version := 0, size := 0, full_name := 0, contents := 0;
 % Window M10 (OURS): the directory the file is in (psi/simpos_fs.py mount
 % sets it), for a save's new version.  :new_version(File, Contents, New)
-% is a kl0 model (psi/kl0.py Machine.file_new_version, OURS selector):
-% a new binary_file beside File with the next version and the text
-% Contents (TR-524 PDF p9: versions are assigned by the file system and
-% incremented every time a file is newly created).
+% is a kl0 model (psi/kl0.py Machine.file_new_version, OURS selector).
 attribute directory := 0;
-% The FEP store step (2026-11-28, OURS): what the held pimfep##pimos_file's
-% write path keeps (psi/simpos_files.py: make_only/3, open/3, accessor/2,
-% request_data_size/2, write_data/2, write_next/1, close/1 are kl0
-% models): `opened` {Share, Mode} while open (0 when closed), `request`
-% the last request_data_size, `pending` the string write_data gave.
-attribute opened := 0, request := 0, pending := 0;
+% OURS: the open mode while open (0 when closed); physical_binary_file's
+% open/4 sets it, close/1 (a model) clears it.
+attribute opened := 0;
+
+%==================================================%
+% External Methods                                 %
+%==================================================%
+% PRINTED: (TR-524 PDF p37, App. A)
+:read(Lfile, Buffer, Marker, RequestMode) :- !,
+        :g_call(Lfile, read, {Buffer, Marker, RequestMode}) ;
+
+% PRINTED: (TR-524 PDF p37, App. A)
+:add(Lfile, Buffer, Marker, RequestMode) :- !,
+        :g_call(Lfile, add, {Buffer, Marker, RequestMode}) ;
+
+% PRINTED: (TR-524 PDF p37, App. A), with one change: the printed body
+% passes `File`, a variable the clause does not bind, as the file;
+% INFERENCE: Lfile is meant (the head's only file).
+:accessor(Lfile, Accessor) :- !,
+        :create(#binary_file_accessor, Accessor, Lfile) ;
+
+% PRINTED: (TR-524 PDF p37, App. A)
+:submit_add(Lfile, Buffer, Marker, MsgID, RequestMode) :- !,
+        :g_call(Lfile, submit_add, {Buffer, Marker, MsgID, RequestMode}) ;
+
+% PRINTED: (TR-524 PDF p37, App. A)
+:wait(Lfile, Buffer, Marker, MsgID) :- !,
+        :g_call(Lfile, wait, {Buffer, Marker, MsgID}) ;
+
+% INTERPOLATED (body INFERENCE) write/4, the external method for TR-524 PDF p36 Table 3's
+% :write/i, made as the printed read/4 and add/4 are.  Needed by the held
+% pimfep##pimos_file putb/4 @28c-28f (write_data/2, write_next/1 on an
+% accessor; binary_file_accessor.esp).
+:write(Lfile, Buffer, Marker, RequestMode) :- !,
+        :g_call(Lfile, write, {Buffer, Marker, RequestMode}) ;
 
 % :is_directory(File) / :not_directory(File) -- INTERPOLATED from the held
 % call sites pimfep##pimos_file local remove/2 @1d7-1e3 and
@@ -73,7 +145,7 @@ attribute opened := 0, request := 0, pending := 0;
 % `:open(File_object)` before `:create(#standard_input_file,Itap,
 % File_object)`, as held kwic-esp src/expMan.esp:1013-1017 (ANALOGY,
 % standard_input_file.esp's head); body OURS: nothing to open, the text is
-% the file's contents (the FEP store's `opened` is not touched).
+% the file's contents (`opened` is not touched).
 % LABEL: INTERPOLATED (selector HELD COPY; body OURS)
 :open(File);
 

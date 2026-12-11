@@ -1,0 +1,106 @@
+% Stand-in for SIMPOS's class `buffer` (an accessor's buffer), compiled by
+% psi/espc.py into the package `simpos`.  Recreation plan S9 / C4,
+% 2026-12-10.  Transcribed from TR-524 Appendix A, PDF p38 (folio 37),
+% docs/simpos/printed/listings/tr0524_p38.esp (right column).
+%
+% PRINTED: the nature as_remote_object ("%% inherit ROAM %%"; NAMED only,
+% not stood in), the slot data_size (as Buffer!data_size) and the four
+% "Specification of Delivered Attributes" clauses of get_attributes/3 and
+% set_attributes/3.  TR-524 p21: a buffer is an incomplete global object,
+% whose state is delivered as extra information.
+% HELD-SOURCE (CESP port): what file_accessor's printed put_data/2 and
+% get_data/2 and the held pimfep##pimos_file's request_data_size/2 ask of
+% the buffer, from morphana/_simpos/bfiles.esp class string_buffer (the
+% port's buffer; its default 1,984 elements of 16 bits, 3,968 bytes, is
+% the piece pimos_file putb_loop/5 @45d-472 requests, 0xf80 bytes for
+% 0x7c0 characters).  The data is kept as given, not copied into a fixed
+% string (OURS): data_size, in bytes, says how much of it counts.
+
+class buffer has
+
+% PRINTED: (TR-524 PDF p38, App. A): the inheritance declaration.
+nature as_remote_object;
+
+% HELD-SOURCE: bfiles.esp:447 (CESP port, bfiles.esp string_buffer create/2: 1,984
+% elements of 16 bits)
+:create(Class, Buffer) :-
+        :new(Class, Buffer) ;
+
+instance
+
+% PRINTED: (TR-524 PDF p38, App. A): the slot data_size (bytes, as the CESP
+% port's size).  OURS: data (the string), element_size (bits), byte_size
+% (the capacity, bytes); the initial values are the CESP port's.
+attribute data_size := 3968, data := 0, element_size := 16, byte_size := 3968;
+
+%==================================================%
+% Specification of Delivered Attributes            %
+%==================================================%
+% PRINTED: (TR-524 PDF p38, App. A)
+:get_attributes(Buffer, request_input,
+                             [ByteSize, ElementSize]):- !,
+        :get_io_buffer(Buffer, ElementSize, ByteSize) ;
+
+% PRINTED: (TR-524 PDF p38, App. A)
+:set_attributes(Buffer, request_input,
+                             [ByteSize, ElementSize]):- !,
+        :set_io_buffer(Buffer, ElementSize, ByteSize) ;
+
+% PRINTED: (TR-524 PDF p38, App. A)
+:get_attributes(Buffer, reply_input,
+                     [Buffer!data_size, ReadBuffer]):- !,
+        :get_data(Buffer, ReadBuffer) ;
+
+% PRINTED: (TR-524 PDF p38, App. A)
+:set_attributes(Buffer, reply_input,
+                             [DataSize, ReadBuffer]):- !,
+        :copy_data_buffer(Buffer, DataSize, ReadBuffer) ;
+
+% INTERPOLATED (body INFERENCE) get_io_buffer/3 and set_io_buffer/3 (called PRINTED by
+% get/set_attributes above; bodies not printed): the buffer's element
+% size and capacity, as the CESP port's buffer_attribute/3.
+:get_io_buffer(Buffer, Buffer!element_size, Buffer!byte_size) ;
+% INTERPOLATED (body INFERENCE) see get_io_buffer/3 just above.
+:set_io_buffer(Buffer, ElementSize, ByteSize) :-
+        Buffer!element_size := ElementSize,
+        Buffer!byte_size := ByteSize ;
+
+% INTERPOLATED (body INFERENCE) copy_data_buffer/3 (called PRINTED by set_attributes above;
+% body not printed): the data read and its size.
+:copy_data_buffer(Buffer, DataSize, ReadBuffer) :-
+        Buffer!data := ReadBuffer,
+        Buffer!data_size := DataSize ;
+
+% HELD-SOURCE: bfiles.esp:465 (CESP port, bfiles.esp string_buffer put_data/2), changed
+% (INFERENCE): the size becomes the string's own.  The port keeps the
+% earlier size when the string fits, so its add of a short string would
+% write the whole buffer; TR-524 PDF p12 adds "To be, " with add_data/2
+% and no size request, so the size is the string's.
+:put_data(Buffer, String) :-
+        string(String, L, S),
+        Buffer!data := String,
+        Buffer!element_size := S,
+        Buffer!data_size := L * S / 8 ;
+
+% HELD-SOURCE: bfiles.esp:482 (CESP port, bfiles.esp string_buffer get_data/2: the first
+% data_size bytes of the data)
+:get_data(Buffer, String) :-
+        string(Buffer!data, L, S),
+        N = Buffer!data_size * 8 / S,
+        N < L, !,
+        substring(Buffer!data, 0, N, String) ;
+% HELD-SOURCE: bfiles.esp:482 see get_data/2 just above (the whole data).
+:get_data(Buffer, String) :-
+        String = Buffer!data ;
+
+% HELD-SOURCE: bfiles.esp:491 (CESP port, bfiles.esp string_buffer request_data_size/2:
+% the size of the next transfer, failing past the capacity)
+:request_data_size(Buffer, Size) :-
+        Buffer!byte_size >= Size,
+        Buffer!data_size := Size ;
+
+% HELD-SOURCE: bfiles.esp:502 (CESP port, bfiles.esp string_buffer data_size/2; sent by
+% binary_file_marker increment_position/2)
+:data_size(Buffer, Buffer!data_size) ;
+
+end.

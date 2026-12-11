@@ -601,17 +601,24 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 
 **S9. File-system classes.**
 - Layer: S.
-- What: `file`, `file_accessor`, `logical_file`, `local_binary_file`,
-  `binary_file_accessor`, `remote_binary_file`, `as_file`,
-  `directory_file`, `index`.
+- What: TR-524 App. A's nine, `binary_file`, `local_binary_file`,
+  `logical_file`, `local_logical_file`, `logical_object`,
+  `binary_file_accessor`, `file_accessor`, `remote_binary_file`,
+  `buffer` (corrected 2026-12-10: the list here before named `file`,
+  `as_file`, `directory_file` and `index`, which are TM-065 / TR-059 /
+  TR-056 classes, `as_file` NAMED only in App. A).
 - Docs: TR-524 App. A (PRINTED-SOURCE for nine classes, PDF p37ff;
   `printed/classes.tsv`); the CESP port `morphana/_simpos/bfiles.esp`
   (via `finds.md` §5a.3).
 - Completeness: full listings for the class layer. The disk format is
   prose (TR-524).
-- Today: `binary_file.esp` and `directory.esp`, minimal OURS
-  representations over `simpos_fs.py`. The printed classes are not stood
-  in (join of `printed/classes.tsv` against `psi/standin/`, this session).
+- Today (2026-12-10, `psi/readme/simpos_fs_classes.md`): the nine stood
+  in from App. A (PRINTED natures and methods; elided methods a held
+  caller needs from the CESP port, HELD-SOURCE, or INFERENCE); ROAM and
+  the file manager are OURS local-only glue; the on-disk side
+  (`physical_binary_file`, `simpos_fs.py`) stays OURS. `directory.esp`
+  is unchanged (no App. A body; Table 3 names only).
+  `test_simpos_fs_classes.py` runs TR-524's p12-p14 examples.
 - Route / oracle: transcribe the TR-524 classes (local ones; the ROAM
   remote dispatch is stubbed) and put `simpos_fs` under them. The oracle
   is TR-524's printed bodies, plus Pmacs save and find-file unchanged.
@@ -1027,7 +1034,7 @@ for a witness.
 | C1 | `stop_watch.esp` (create only, "not printed") | `program-e.tex:10018-10045` method table; call counter §"Evaluation method" | XS |
 | C2 | `debugger.esp` (listener only, no cal-esp citation) | `cal-esp/deb2.12/` DERIVED SIMPOS debugger, 27 files; `deb_jman/debug.tex` | L |
 | C3 | Librarian catalogue/generate: `psi/librarian.py` OURS, `library_utility.esp` 6 methods | HELD COPY `ds_bep.esp:1777-3518` (`librarian_class_generator`, `librarian_read_term`, 35-method `library_utility`) | M |
-| C4 | `binary_file.esp`, `directory.esp` (OURS representation) | TR-524 App. A printed file classes; `morphana/_simpos/bfiles.esp` | M |
+| C4 | done 2026-12-10: the nine App. A classes stood in (`psi/readme/simpos_fs_classes.md`); `directory.esp` stays INTERPOLATED | TR-524 App. A printed file classes; `morphana/_simpos/bfiles.esp` | M |
 | C5 | `basic_window.esp` (14 PRINTED, 117 OURS labels) | TM-065 pp. 15-16 printed `bare_window`, `with_border`, `with_label`, `window_with_border_and_label` | M |
 | C6 | tutorial run on `pimos_login_requester` | TM-134's own program (A1) | S |
 | C7 | system-menu "garbage collection" absent | TM-1021 (GC modes, area table) | S |
