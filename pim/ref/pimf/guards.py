@@ -370,7 +370,13 @@ def wait_integer_39a0(m):
 @routine('wait_nil')
 def wait_nil_3980(m):
     w = m.A(m.x)
-    if w[0] == REF and m.M(w[1]) == (UNDF, 0) and 'wait_nil_unbound_off' not in pimf.INJECTED:
+    # F4 seventeenth milestone (ipl:boot/0 3073, HELD the same 9 words): the
+    # unbound cell {UNDF, itself} (the merger's new output variable, 3d04)
+    # as well as {UNDF, 0}; injection 'wait_nil_undf_self_off' ((UNDF, 0)
+    # only, the sixteenth's test)
+    if w[0] == REF and (m.M(w[1]) == (UNDF, 0) or m.M(w[1])[0] == UNDF
+                        and 'wait_nil_undf_self_off' not in pimf.INJECTED) \
+            and 'wait_nil_unbound_off' not in pimf.INJECTED:
         # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, HELD 9
         # words 3990-3992 3950 3a38 3a3a 3a33 3a3c 3a41, SUSPF already set
         # on the same variable): one REFo to an unbound variable: noted, to
@@ -419,6 +425,14 @@ def string_3ad7(m):
     """A[y] := the length, A[z] := the element size, from the descriptor
     {CDESC, ..} (as pimm.Machine.string_length; HELD 43)"""
     w = m.A(m.x)
+    if w[0] == INT and 'string_fail_int_off' not in pimf.INJECTED:
+        # F4 seventeenth milestone (ipl:boot/0 3383, HELD 4 words 3ad7-3ada:
+        # 3ad7's CNDF d tag test not STRG, no branch to 3ae1; 3ad9 XR :=
+        # R11, 3ada R04 := XR + 1, end): an INTo held directly is not a
+        # string: the guard fails to the alternative.  Other tags, a REF
+        # operand NOT run.  Injection 'string_fail_int_off' (raised again)
+        fail_alt_plus1(m)
+        return
     if w[0] & ~1 != STRG:
         raise Unreached('string on %s' % fmt(w))
     t, v = m.M(w[1])

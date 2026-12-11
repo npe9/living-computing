@@ -194,7 +194,12 @@ def mark_element_30a9(m):
         raise Unreached('mark_element: position %s' % fmt(i))
     c = element_cell(m, v, i[1])
     w = m.M(c)
-    if w[0] == pimf.ATOM and 'me_atom' in pimf.FOLLOW_WORDS and 'me_atom_off' not in pimf.INJECTED:
+    # F4 seventeenth milestone (ipl:boot/0 3230, HELD the same 6 words 30ad
+    # 3052 3df6-3df7 3e02 3053): an INTo element too (ME_F names every
+    # atomic element); injection 'me_int_off' (the atom alone, the
+    # sixteenth's arm)
+    if (w[0] == pimf.ATOM or w[0] == INT and 'me_int_off' not in pimf.INJECTED) \
+            and 'me_atom' in pimf.FOLLOW_WORDS and 'me_atom_off' not in pimf.INJECTED:
         # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, decision
         # 21's uni_v body, element 0 'normal'; HELD 6 words 30ad 304a
         # 3df6-3df7 3e02 304b): an atom held MRB off is written back as it

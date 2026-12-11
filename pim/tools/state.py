@@ -340,10 +340,17 @@ PU_OPEN = [
      ' idle at 2027, pinned there), an OURS wake on boot/0 (pstr bit 19, slit_check, the FEP\'s TUR'
      ' reply: two type-1d packets, decision 13 bytes), 21d an OURS uni_v body, 212 jump 22f to an'
      ' OURS list unifier (not run; --unifier-cells), apply continuation 212 -> 214, 32d2 bits'
-     ' 15..0 body_builtin 1000 (INFERENCE), 11f8 in the pkt group; boot/0 2216 -> 2986, stop'
-     ' put_reused_structure on a long vector (VECTo size 7, not modelled; the held header writes'
-     ' at 31f5-31f7 look misread: FINDING); OPEN: the interrupt condition and the poll 0353-0366'
-     ' (the real wake), the size-class twins 31b4 / 31b5 / 31b3 / 31b1 (proposed, not adopted)'),
+     ' 15..0 body_builtin 1000 (INFERENCE), 11f8 in the pkt group; boot/0 2216 -> 2986;'
+     ' seventeenth milestone (decisions 23, 24): the 2986 stop was a set-up gap, not a misread'
+     ' header: put_reused_structure\'s ODPF 3 ODSF 1 start on a VECTo held directly loads MAR1 :='
+     ' the vector (S_MAR1_ODPF3_ENTRIES, INFERENCE, entry-scoped), so 31e8-31f3 reuse it in place'
+     ' (R02 := the descriptor); the twins 31b1-31b5 and the allocating arm 31f4-31f7 are not on the'
+     ' route (31f5-31f7\'s MAR2 / MAR1 pairing read, UNDECIDED, not run); collect_vector\'s'
+     ' size-class twins 30c1-30c4 (cv_*, INFERENCE; 30c3 jr NOT discriminated), 354d dropped'
+     ' at the end (wv_str_frame); boot/0 2986 -> 3827, stop new_string on an unbound Length: the'
+     ' body builtin suspends, held STOP 4d82 (the ALU constant, EM2 1 or EM1 4: not discriminated'
+     ' by the path), past it the unwritten builtin entry 32d4 and D-code cell 3d4 (an owner'
+     ' question); OPEN: the interrupt condition and the poll 0353-0366 (decision 24: not read)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

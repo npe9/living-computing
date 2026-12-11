@@ -606,6 +606,17 @@ def merger_output(m, out, w):
         m.setM(o[1], w)
         return
     g = m.M(o[1])
+    if kind == 'hook' and g[0] == MHOOK and o[0] == REF and len(refs) == 1 \
+            and 'merger_out_mhook_off' not in pimf.INJECTED:
+        # F4 seventeenth milestone (ipl:boot/0 3004, get_bound_value on a
+        # merger input, HELD 138 words: 3d35-3d59 bind the old output,
+        # 0a57-0b1f the MHOOK ring's wake, as get_bound_value's
+        # bind_mhook): an output variable with goals hooked through an
+        # MHOOK ring, reached through one REFo, takes the new list and its
+        # goals are woken as bind_mhook wakes them.  Injection
+        # 'merger_out_mhook_off' (raised again)
+        bind_hook(m, o, refs, w)
+        return
     if kind != 'hook' or g[0] != HOOK or o[0] != REF:
         raise Unreached('merger output %s (%s) not run' % (fmt(o), kind))
     m.setM(o[1], w)

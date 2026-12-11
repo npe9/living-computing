@@ -1065,6 +1065,23 @@ S_MAR1_ODSF1 = True
 #     would bind A3 as a variable.
 S_MAR1_ODSF2_ENTRIES = set()
 S_OTHER_ODPF4_ENTRIES = set()
+# F4 seventeenth milestone (owner decision 23; ref/pu/readme/f4.md
+# "seventeenth milestone"), INFERENCE, entry-scoped, inert outside F4:
+#   S_MAR1_ODPF3_ENTRIES: an ODPF 3 entry whose nano-code ODSF is 1 and
+#     whose operand is held directly (no REF followed) and takes the
+#     immediate's own row with its MRB off loads MAR1 with the operand's
+#     value field, the structure's address: S_MAR1_ODSF1's rule (ODSF 1
+#     names MAR1) at ODPF 3.  put_reused_structure is the one ODPF 3
+#     entry with ODSF 1 (census of the decode table: ODSF 2 20, 0 4, 1 1).
+#     Decided at boot/0 instruction 2986 (A0 = {VECTo, h} held directly):
+#     31e8 reads [MAR1] and 31e9 tests it for VDESC (CNDF 9 EM1 0d), so
+#     the reading MAR1 = h makes 31e8-31e9-31f3 read the header and end
+#     (the long vector reused in place, R02 := the descriptor); without it
+#     MAR1 keeps the previous instruction's address and the run takes the
+#     allocating arm 31f4-31f7 (the sixteenth milestone's FINDING 1, whose
+#     header writes looked misread).  VECTx (MRB on) and a REF-reached
+#     vector are NOT run (the existing last-cell rule stays for a REF).
+S_MAR1_ODPF3_ENTRIES = set()
 # U3, third step (2026-11-27): the other side of the tag test reached
 # THROUGH pointers (an operand that is a REF to a variable cell: the
 # suspension's first instruction, switch_on_non_list on an unbound
@@ -1349,6 +1366,9 @@ def setup(pu, name):
         if last is not None:
             pu.wr[mekbn.MAR1] = (0, last)
         code = 0 if data[0] & ~1 == imm & ~1 else 1
+        if last is None and code == 0 and not data[0] & 1 and nc['ODSF'] == 1 \
+                and base(name) in S_MAR1_ODPF3_ENTRIES:
+            pu.wr[mekbn.MAR1] = (0, data[1])        # S_MAR1_ODPF3_ENTRIES (F4 seventeenth)
         if S_TDAR_ODPF3:
             # S_TDAR_ODPF3 (U3d, below): TDAR from the TGT, as ODPF 6
             pu.tdar = ('S', pu.tgt[TDAR_COLUMN(nc['TDPF'])][data[0] & 63])

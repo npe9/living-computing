@@ -1114,6 +1114,30 @@ The new stop is put_reused_structure on a long vector (VECTo, size 7),
 which is not modelled: pimf raises `Unreached` there, and the held
 words' header writes there look misread (a FINDING).
 
+23. **Read 31f5-31f7 before adopting the put_vector twins** (owner,
+    2026-12-11, on the sixteenth milestone's FINDING 1). Before the four
+    size-class twins (31b1 / 31b3 / 31b4 / 31b5) are adopted, read the
+    address / data pairing at 31f5-31f7 (select d, the MAR2 writes) and
+    resolve it; then model long-vector reuse in pimf and carry boot/0 on.
+    A reading that held words cannot settle comes back as an owner
+    question with a recommendation, not as a guess.
+24. **Keep decision 20's hand-set wake for now** (owner, 2026-12-11).
+    pstr bit 19 and slit_check stay set by hand. The `interrupt`
+    condition and the network poll 0353-0366 are not read in the
+    seventeenth milestone. FEP replies stay OURS (decision 13) and are
+    laid, labelled, as the route needs them.
+
+**Status (F4 seventeenth milestone, ref/pu/readme/f4.md):** decision 23
+is resolved as a set-up gap: put_reused_structure's ODPF 3 start did not
+load MAR1 for a vector held directly. With MAR1 := the vector
+(`prs_odsf1_mar1`, INFERENCE), the held words reuse it in place in 3
+words. The twins 31b1-31b5 are not needed and not adopted. The 31f5-31f7
+pairing is read but UNDECIDED, because no route runs it. boot0 stays
+2027. boot/0 goes 2986 -> 3827. The new stop is a body builtin's
+suspension (new_string on an unbound Length). Its held words need 4d82's
+constant, the builtin table's 32d4 and the D-code cell 3d4, none of which
+has a held writer: an owner question.
+
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
 Three milestones, reported separately:

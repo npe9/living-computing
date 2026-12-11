@@ -502,6 +502,19 @@ def _new_string_cell(m, n):
         return m.popn(n)
     if 17 <= n <= 32 and 'new_string_big_off' not in pimf.INJECTED:
         return _pop_big(m, 0xa)
+    if n == 9 and 'new_string_r1b_off' not in pimf.INJECTED:
+        # F4 seventeenth milestone (ipl:boot/0 3646, change_element_size's
+        # new string of 9 cells, HELD 81 words: 1eeb, the size class
+        # 1f07-1f0a -> 1e3c -> 334d-334e): the record off R1b (the 16-cell
+        # goal records), R1b := its link.  Only 9 run (10 .. 16 by the
+        # same class INFERENCE, NOT run; 8 not run); a nil or atom link
+        # (the refill from 334d) raises.  Injection 'new_string_r1b_off'
+        a = m.R(0x1b)
+        link = m.M(a[1])
+        if link == pimf.NIL or link[0] == pimf.ATOM:
+            raise Unreached('new_string: R1b\'s link %s (the refill) not run' % fmt(link))
+        m.setR(0x1b, link)
+        return a[1]
     if n == 4097 and 'new_string_top_off' not in pimf.INJECTED:
         # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, the SCSI
         # driver's 16'4000-byte buffer: 4097 cells, HELD 4178 words 1eeb ..

@@ -74,6 +74,13 @@ def read_variable_34a0(m):
         else:
             m.setA(m.x, t)
             m.setM(sp[1], t)
+            # F4 seventeenth milestone (ipl:boot/0 3711, HELD 6 words 34a0
+            # 34a1 34a2 3498 3499 3450): 34a2 retags R19 VECT0x (TGIF 2) on
+            # this row too, before 3498 / 3499 free the cell, so the freed
+            # cell gets the retagged word (equal before while R19 held
+            # VECT0x; here R19 held a REFo).  Injection 'rv_free_retag_off'
+            if 'rv_free_retag_off' not in pimf.INJECTED:
+                retag_r19(m)
             free_refo(m, c, FREE_STAMP)
     m.setR(2, (sp[0], sp[1] + 1))
 
@@ -192,17 +199,28 @@ def put_reused_structure_31ec(m):
         m.setR(2, (LIST, c))
         return
     if v[0] == VECT and 'prs_long_raise_off' not in pimf.INJECTED:
-        # F4 sixteenth milestone (ipl:boot/0 2986, the stop): a long vector
-        # (VECTo) reused, size z: the held words take 31e8-31f4 31a3, the
-        # size class 31b4 shift_left / 31b5 prior / 31b3 jr / 31b1 goto jr
-        # (twins of put_vector's 320c-3210, NOT adopted), a body of z off
-        # (10 : z) (333d-3346) and 31f5-31f7, which as ref/pu runs them
-        # write [h] := {VDESC, body}, then [h] := {INT, z}, [h + 1] := {INT,
-        # z}: not kbnheap's header layout, so a reading there is wrong (a
-        # FINDING, f4.md "sixteenth milestone").  Not modelled: raise.
-        # Injection 'prs_long_raise_off' (the old two-word arm)
-        raise Unreached('put_reused_structure: a long vector %s reused (size %d), not run'
-                        % (fmt(v), m.z))
+        # F4 seventeenth milestone (owner decision 23; ipl:boot/0 2986): a
+        # long vector (VECTo, MRB off) held directly is reused in place.
+        # The S stage gives MAR1 := h (setup.S_MAR1_ODPF3_ENTRIES,
+        # INFERENCE); the held words 31e8 read [h], 31e9 test it for VDESC
+        # (CNDF 9 EM1 0d) and R02 := it, 31f3 end: A[x] := the vector,
+        # R02 := {VDESC, body}, the next write_* fill the old body (3
+        # words, HELD 2986).  Not run, so raised: a header that is not a
+        # VDESC (the allocating arm 31f4-31f7, whose MAR2 / MAR1 pairing
+        # is UNDECIDED, f4.md "seventeenth milestone"), a size other than
+        # the header's.  Injection 'prs_long_raise_off': the old two-word
+        # arm (R02 := the vector), caught as a DIFF.
+        d = m.M(v[1])
+        if d[0] != VDESC:
+            raise Unreached('put_reused_structure: a long vector %s whose header %s is not a'
+                            ' VDESC (the allocating arm), not run' % (fmt(v), fmt(d)))
+        if m.M(v[1] + 1) != (INT, m.z):
+            raise Unreached('put_reused_structure: a long vector %s of size %s reused as %d,'
+                            ' not run' % (fmt(v), fmt(m.M(v[1] + 1)), m.z))
+        if m.x != m.y:
+            m.setA(m.x, v)
+        m.setR(2, d)
+        return
     if m.x != m.y:
         # F4 second milestone (boot0 instruction 163, HELD: 31ec-31ed):
         # A[x] := the structure reused, as R02
@@ -257,10 +275,25 @@ def set_vector_element_5007(m):
         free_refo(m, refs[0], VECT1)
     new = m.A(m.z)
     old = m.M(base + i[1])
-    m.setM(base + i[1], new)
     ov, orefs = sderef(m, old)
-    if ov is None or len(orefs) > 1:
+    unbound = ov is None and len(orefs) == 1 and old[0] == REF \
+        and 'sve_old_unbound_off' not in pimf.INJECTED
+    if (ov is None and not unbound) or len(orefs) > 1:
         raise Unreached('set_vector_element: old element %s' % fmt(old))
+    m.setM(base + i[1], new)
+    if unbound:
+        # F4 seventeenth milestone (ipl:boot/0 2996, HELD 34 words: 502e
+        # reads the element, 4d70-4d78 read its cell, UNDF, 0df0-0e12 no
+        # write, 500d A[w4] := the element as held): an old element that
+        # is a REFo to an unbound variable is handed back as that REFo,
+        # the variable kept, nothing freed.  A REFx to one, a chain of two
+        # NOT run.  Injection 'sve_old_unbound_off' (raised again)
+        m.setA(w4, old)
+        m.setA(w5, v)
+        short = VECT0 + 2 <= v[0] <= VECT0 + 13 and 'sve_r03_int' not in pimf.INJECTED
+        m.setR(3, (v[0] if short else INT, n))
+        m.jump(m.pc + 2)
+        return
     if orefs:
         if orefs[0][0] != REF:
             raise Unreached('set_vector_element: old element through a REFx')
@@ -303,6 +336,21 @@ def wait_value_38d6(m):
     a = m.A(m.x)
     if v is None or len(refs) > 1 or (refs and not v[0] & 1):
         raise Unreached('wait_value on %s' % fmt(m.A(m.y)))
+    if a[0] & ~1 == STRG and v[0] & ~1 == STRG and not refs \
+            and m.M(a[1]) != m.M(v[1]) and 'wait_value_str_fail_off' not in pimf.INJECTED:
+        # F4 seventeenth milestone (ipl:boot/0 3667, HELD 14 words 38d6 392f
+        # 390a 390f 3910 3548-354a 3536 354b 354c 353f 3543 3546): two
+        # strings held directly whose descriptors differ: the fail exit,
+        # R04 := R11 + 1 (3543 / 3546; 354c's frame dropped, f4_count
+        # wv_str_frame).  Equal descriptors with other words, a REF
+        # operand NOT run.  353f R03 := MDR2 / 24, A[y]'s descriptor's
+        # low 24 bits under its tag (OBSERVED {CDESC, 8}: A[x]'s is 0, so
+        # A[y]'s, not discriminated further).  Injection
+        # 'wait_value_str_fail_off'
+        d = m.M(v[1])
+        m.setR(3, (d[0], d[1] & 0xffffff))
+        fail_alt_plus1(m)
+        return
     if a[0] & ~1 != STRG or v[0] & ~1 != STRG or not same_string(m, a, v):
         raise Unreached('wait_value: %s vs %s not run' % (fmt(a), fmt(v)))
     if refs:

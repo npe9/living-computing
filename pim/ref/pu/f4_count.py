@@ -255,9 +255,18 @@ F4_PINNED = {'matched': 2027, 'words': 37668, 'kinds': 97, 'order_diff': 102, 'e
 # arm, the D-code vector goal at 21d: 2216 -> 2986, stop put_reused_structure
 # on a long vector (VECTo, size 7), not modelled (was ('pimf', 2216,
 # '00000202', '?'), 43693 words, 98 kinds)
-F4_BOOT_PINNED = {'matched': 2986, 'words': 60078, 'kinds': 106, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 2986, 'e0000ef2', 'put_reused_structure'),
-                  'held': 'STOP 31b4: ALU operation shift_left'}
+# F4 seventeenth milestone (owner decisions 23, 24): the sixteenth's stop
+# was a set-up gap (setup.S_MAR1_ODPF3_ENTRIES: MAR1 := the vector, so
+# 31e8-31f3 reuse it in place; the twins 31b1-31b5 and 31f5-31f7 are not
+# on the route), then the route to a body builtin's suspension: new_string
+# on an unbound Length, whose held words stop at 4d82 (the constant) and,
+# past it, read the builtin table's 32d4 and the D-code cell 3d4, neither
+# written (an owner question, f4.md "seventeenth milestone"); 2986 -> 3827
+# (was ('pimf', 2986, 'e0000ef2', 'put_reused_structure'), 60078 words,
+# 106 kinds, held 'STOP 31b4: ALU operation shift_left')
+F4_BOOT_PINNED = {'matched': 3827, 'words': 66126, 'kinds': 113, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 3827, 'e000432a', 'new_string'),
+                  'held': 'STOP 4d82: ALU constant: EM1 and EM2 both in use (field UNKNOWN)'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -650,7 +659,6 @@ INJECT = {
     'pimf_me_atom_off@boot': {'_boot': True, 'matched': 2743, 'stop': ('DIFF', 2743, '00000228', 'mark_element'), 'end_diff': 1},
     'off_me_atom@boot': {'_boot': True, 'matched': 2743, 'stop': ('DIFF', 2743, '00000228', 'mark_element'), 'end_diff': 1},
     'pimf_collect_v5_off@boot': {'_boot': True, 'matched': 2762, 'stop': ('pimf', 2762, 'e0001373', 'collect_vector'), 'end_diff': 0},
-    'pimf_prs_long_raise_off@boot': {'_boot': True, 'matched': 2986, 'stop': ('ref/pu', 2986, 'e0000ef2', 'put_reused_structure'), 'end_diff': 0},
     'off_nr_cnd1@boot': {'_boot': True, 'matched': 2217, 'stop': ('ref/pu', 2217, '00000201', 'proceed'), 'end_diff': 46},
     'off_nr_j1@boot': {'_boot': True, 'matched': 2217, 'stop': ('DIFF', 2217, '00000201', 'proceed'), 'end_diff': 46},
     'off_nr_shift@boot': {'_boot': True, 'matched': 2217, 'stop': ('ref/pu', 2217, '00000201', 'proceed'), 'end_diff': 46},
@@ -664,6 +672,23 @@ INJECT = {
     'off_uv_alf_equal@boot': {'_boot': True, 'matched': 2746, 'stop': ('ref/pu', 2746, '0000022b', 'get_value'), 'end_diff': 0},
     'off_gv_odsf2_mar1@boot': {'_boot': True, 'matched': 2746, 'stop': ('ref/pu', 2746, '0000022b', 'get_value'), 'end_diff': 0},
     'off_gbv_odpf4_other@boot': {'_boot': True, 'matched': 2714, 'stop': ('ref/pu', 2714, 'e0001560', 'get_bound_value'), 'end_diff': 8},
+    # F4 seventeenth milestone (OBSERVED 2026-12-11; off_cv_jr NOT caught: 30c3's jr
+    # reading off gives the same run, so not pinned)
+    'pimf_prs_long_raise_off@boot': {'_boot': True, 'matched': 2986, 'stop': ('DIFF', 2986, 'e0000ef2', 'put_reused_structure'), 'end_diff': 0},
+    'pimf_sve_old_unbound_off@boot': {'_boot': True, 'matched': 2996, 'stop': ('pimf', 2996, 'e0000efc', 'set_vector_element'), 'end_diff': 0},
+    'pimf_merger_out_mhook_off@boot': {'_boot': True, 'matched': 3004, 'stop': ('pimf', 3004, 'e0000f05', 'get_bound_value'), 'end_diff': 3},
+    'pimf_wait_nil_undf_self_off@boot': {'_boot': True, 'matched': 3073, 'stop': ('pimf', 3073, 'e0001597', 'wait_nil'), 'end_diff': 0},
+    'pimf_collect_long_off@boot': {'_boot': True, 'matched': 3179, 'stop': ('pimf', 3179, 'e0000f75', 'collect_vector'), 'end_diff': 0},
+    'pimf_me_int_off@boot': {'_boot': True, 'matched': 3230, 'stop': ('DIFF', 3230, 'e0001616', 'mark_element'), 'end_diff': 1},
+    'pimf_string_fail_int_off@boot': {'_boot': True, 'matched': 3383, 'stop': ('pimf', 3383, 'e0001906', 'string'), 'end_diff': 0},
+    'pimf_new_string_r1b_off@boot': {'_boot': True, 'matched': 3646, 'stop': ('pimf', 3646, 'e0001a24', 'change_element_size'), 'end_diff': 0},
+    'pimf_wait_value_str_fail_off@boot': {'_boot': True, 'matched': 3667, 'stop': ('pimf', 3667, 'e0004360', 'wait_value'), 'end_diff': 0},
+    'pimf_rv_free_retag_off@boot': {'_boot': True, 'matched': 3711, 'stop': ('DIFF', 3711, 'e00019f6', 'read_variable'), 'end_diff': 1},
+    'off_prs_odsf1_mar1@boot': {'_boot': True, 'matched': 2986, 'stop': ('ref/pu', 2986, 'e0000ef2', 'put_reused_structure'), 'end_diff': 0},
+    'off_cv_shift@boot': {'_boot': True, 'matched': 3179, 'stop': ('ref/pu', 3179, 'e0000f75', 'collect_vector'), 'end_diff': 2},
+    'off_cv_prior@boot': {'_boot': True, 'matched': 3179, 'stop': ('ref/pu', 3179, 'e0000f75', 'collect_vector'), 'end_diff': 2},
+    'off_cv_multiway@boot': {'_boot': True, 'matched': 3179, 'stop': ('ref/pu', 3179, 'e0000f75', 'collect_vector'), 'end_diff': 2},
+    'off_wv_str_frame@boot': {'_boot': True, 'matched': 3667, 'stop': ('ref/pu', 3667, 'e0004360', 'wait_value'), 'end_diff': 0},
 }
 
 
@@ -828,6 +853,16 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('pv_jr', {0x320e}, 'SPECIAL_DST_WORDS'),
             ('pv_multiway', {0x3210}, 'MULTIWAY_JR_WORDS'),
             ('pv_s2_imm', {0x320d}, 'S2_IMM_WRBF_WORDS'),
+            # F4 seventeenth milestone (boot/0 instruction 3179, collect_vector
+            # on the long vector put_reused_structure reused at 2986): the
+            # size class of the body freed, the same four words' twins:
+            # 30c1 'xr shift_left' (EM 60c7, EM2 as 320c / 1f07), 30c2
+            # prior (on MDR2, 30c1's result), 30c3 DSTF e EM1 10 = jr,
+            # 30c4 goto 30a0 | jr
+            ('cv_shift', {0x30c1}, 'GSET_SHIFT_WORDS'),
+            ('cv_prior', {0x30c2}, 'PRIOR_WORDS'),
+            ('cv_jr', {0x30c3}, 'SPECIAL_DST_WORDS'),
+            ('cv_multiway', {0x30c4}, 'MULTIWAY_JR_WORDS'),
             # read_variable on an element held as VECTo (instruction 370, the
             # put_vector's long vector read back): 34a1's dereference set-up
             # (EM1 2d, EM2 1e) gives the 'imm' row, 3490 (pu.DEREF_IMM_WORDS;
@@ -928,6 +963,13 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # (END_PENDING_FRAMES, as 4cc2 / 4ce0; INFERENCE, word-scoped:
             # the 32-word MSTK with its own address register)
             ('fp_frame', {0x2216}, 'END_PENDING_FRAMES'),
+            # F4 seventeenth milestone (boot/0 instruction 3667, wait_value on
+            # two strings of different descriptors): 354c calls the compare
+            # loop 353f, which leaves by the fail exit 3543 -> 3546 (R04 :=
+            # R11 + 1, end), not a return: 354c's frame (return 354d)
+            # dropped at the end (END_PENDING_FRAMES, as 4cc2 / 2216;
+            # INFERENCE, word-scoped)
+            ('wv_str_frame', {0x354d}, 'END_PENDING_FRAMES'),
             # create_shoen's 32-cell record S (1e3b-style pop 3354-3363,
             # boot/0 instruction 27): 3355 / 3360 form W1c = {SHREC, S}
             # (TGIF 2, EM1 38), and 3363 (TGIF 3, SD1F 2, SC1F d = W1c) is
@@ -1180,7 +1222,11 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
 # F4 sixteenth milestone: entry-scoped S-stage rules (setup.py, INFERENCE,
 # inert outside F4): name -> (setup set, the entry)
 F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
-            'gbv_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_bound_value')}
+            'gbv_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_bound_value'),
+            # F4 seventeenth milestone (decision 23): put_reused_structure's
+            # own row on a VECTo held directly, MAR1 := its address
+            # (setup.S_MAR1_ODPF3_ENTRIES; boot/0 instruction 2986)
+            'prs_odsf1_mar1': ('S_MAR1_ODPF3_ENTRIES', 'put_reused_structure')}
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -2013,7 +2059,12 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'scsi_goal_order', 'scsi_pool_off', 'gv_hook_chain_free_off', 'gv_atoms_equal_off',
            'gbv_vect_dcode_off', 'new_string_top_off', 'sized_refill4_off', 'sized_refill5_off',
            'suspend_refill_off', 'wait_nil_unbound_off', 'velem_deref_free_off', 'me_atom_off',
-           'collect_v5_off', 'prs_long_raise_off'):
+           'collect_v5_off', 'prs_long_raise_off',
+           # F4 seventeenth milestone (decision 23: the long vector reused in
+           # place, and the route past it)
+           'sve_old_unbound_off', 'merger_out_mhook_off', 'wait_nil_undf_self_off',
+           'collect_long_off', 'me_int_off', 'string_fail_int_off', 'new_string_r1b_off',
+           'wait_value_str_fail_off', 'rv_free_retag_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
