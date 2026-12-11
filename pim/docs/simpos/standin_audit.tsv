@@ -244,6 +244,45 @@ psi/standin/buffer_region.esp	44	buffer_region:set_type/2	INTERPOLATED	block	-
 psi/standin/buffer_region.esp	46	buffer_region:inside_of/2	INTERPOLATED	block	-
 psi/standin/buffer_region.esp	48	buffer_region:get_size/2	INTERPOLATED	block	-
 psi/standin/buffer_region.esp	50	buffer_region:set_start_position/2	INTERPOLATED	block	-
+psi/standin/call_counter.esp	67	call_counter:class initial/1	PRINTED	block	-
+psi/standin/call_counter.esp	74	call_counter:class count_start/1	PRINTED	block	-
+psi/standin/call_counter.esp	77	call_counter:class count_stop/1	PRINTED	block	-
+psi/standin/call_counter.esp	79	call_counter:class count_reset/1	PRINTED	block	-
+psi/standin/call_counter.esp	83	call_counter:class set_process_number/3	PRINTED	block	-
+psi/standin/call_counter.esp	87	call_counter:class set_all_process/2	PRINTED	block	-
+psi/standin/call_counter.esp	89	call_counter:class set_new_process/2	PRINTED	block	-
+psi/standin/call_counter.esp	91	call_counter:class reset_all_process/1	PRINTED	block	-
+psi/standin/call_counter.esp	94	call_counter:class get_process_number_state/3	PRINTED	block	-
+psi/standin/call_counter.esp	96	call_counter:class get_new_process_state/2	PRINTED	block	-
+psi/standin/call_counter.esp	99	call_counter:class set_package/2	PRINTED	block	-
+psi/standin/call_counter.esp	101	call_counter:class get_package/2	PRINTED	block	-
+psi/standin/call_counter.esp	104	call_counter:class set_class/2	PRINTED	block	-
+psi/standin/call_counter.esp	108	call_counter:class set_except/2	PRINTED	block	-
+psi/standin/call_counter.esp	112	call_counter:class show_classes/3	PRINTED	block	-
+psi/standin/call_counter.esp	117	call_counter:class reset_class/1	PRINTED	block	-
+psi/standin/call_counter.esp	120	call_counter:class set_threshold/2	PRINTED	block	-
+psi/standin/call_counter.esp	122	call_counter:class get_threshold/2	PRINTED	block	-
+psi/standin/call_counter.esp	125	call_counter:class set_best/2	PRINTED	block	-
+psi/standin/call_counter.esp	127	call_counter:class get_best/2	PRINTED	block	-
+psi/standin/call_counter.esp	130	call_counter:class set_filename/2	PRINTED	block	-
+psi/standin/call_counter.esp	132	call_counter:class get_filename/2	PRINTED	block	-
+psi/standin/call_counter.esp	137	call_counter:class counting/4	RECONSTRUCTED-FROM-MANUAL	block	-
+psi/standin/call_counter.esp	139	call_counter:class get_predicate_list/3	PRINTED	block	-
+psi/standin/call_counter.esp	141	call_counter:class get_builtin_list/3	PRINTED	block	-
+psi/standin/call_counter.esp	143	call_counter:class predicate_sort_by_count/3	PRINTED	block	-
+psi/standin/call_counter.esp	145	call_counter:class predicate_sort_by_name/3	PRINTED	block	-
+psi/standin/call_counter.esp	147	call_counter:class builtin_sort_by_count/3	PRINTED	block	-
+psi/standin/call_counter.esp	149	call_counter:class builtin_sort_by_name/3	PRINTED	block	-
+psi/standin/call_counter.esp	151	call_counter:class output_predicate/4	PRINTED	block	-
+psi/standin/call_counter.esp	153	call_counter:class output_predicate_with_specification/4	PRINTED	block	-
+psi/standin/call_counter.esp	155	call_counter:class output_builtin/4	PRINTED	block	-
+psi/standin/call_counter.esp	157	call_counter:class predicate_output_to_file/3	PRINTED	block	-
+psi/standin/call_counter.esp	159	call_counter:class predicate_output_to_window/3	PRINTED	block	-
+psi/standin/call_counter.esp	161	call_counter:class predicate_output_to_file_with_specification/3	PRINTED	block	-
+psi/standin/call_counter.esp	163	call_counter:class predicate_output_to_window_with_specification/3	PRINTED	block	-
+psi/standin/call_counter.esp	165	call_counter:class builtin_output_to_file/3	PRINTED	block	-
+psi/standin/call_counter.esp	167	call_counter:class builtin_output_to_window/3	PRINTED	block	-
+psi/standin/call_counter.esp	173	call_counter:goal/1	HELD	block	-
 psi/standin/cascade.esp	24	cascade:class create/3	INTERPOLATED	block	-
 psi/standin/cascade.esp	37	cascade:add_first/3	INTERPOLATED	block	-
 psi/standin/cascade.esp	39	cascade:add_last/3	INTERPOLATED	block	-
@@ -277,31 +316,32 @@ psi/standin/context.esp	114	context:set_entry_point/2	INTERPOLATED	block	-
 psi/standin/context.esp	118	context:activate/1	INTERPOLATED	block	-
 psi/standin/context.esp	123	context:set_priority/2	INTERPOLATED	block	-
 psi/standin/context.esp	135	context:release/1	INTERPOLATED	block	-
-psi/standin/coordinator.esp	193	coordinator:class start/1	OURS	block	-
-psi/standin/coordinator.esp	204	coordinator:class information/3	INTERPOLATED	block	-
-psi/standin/coordinator.esp	212	coordinator:class read_login_file/1	INTERPOLATED	block	yes
-psi/standin/coordinator.esp	223	coordinator:class warp_mouse/3	OURS	block	-
-psi/standin/coordinator.esp	228	coordinator:class mouse_position/3	OURS	block	-
-psi/standin/coordinator.esp	232	coordinator:class event/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	238	coordinator:class select_window/2	OURS	block	-
-psi/standin/coordinator.esp	258	coordinator:class add_window/3	OURS	block	-
-psi/standin/coordinator.esp	273	coordinator:class remove_window/2	OURS	block	-
-psi/standin/coordinator.esp	288	coordinator:class hide_window/2	OURS	block	yes
-psi/standin/coordinator.esp	295	coordinator:class editor_menu/3	OURS	block	-
-psi/standin/coordinator.esp	313	coordinator:class temporary_menu/5	OURS	block	yes
-psi/standin/coordinator.esp	327	coordinator:class take_down_menu/2	OURS	block	-
-psi/standin/coordinator.esp	338	coordinator:class cursor_aside/1	OURS	block	-
-psi/standin/coordinator.esp	348	coordinator:class take_off/2	OURS	block	-
-psi/standin/coordinator.esp	366	coordinator:class take_away/2	OURS	block	-
-psi/standin/coordinator.esp	381	coordinator:class peel/3	OURS	block	-
-psi/standin/coordinator.esp	386	coordinator:class unpeel/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	405	coordinator:class uncover/3	OURS	block	-
-psi/standin/coordinator.esp	425	coordinator:class add_choice/2	OURS	block	-
-psi/standin/coordinator.esp	427	coordinator:class remove_choice/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	435	coordinator:class choice_done/3	OURS	block	-
-psi/standin/coordinator.esp	447	coordinator:class placement/3	OURS	block	-
-psi/standin/coordinator.esp	457	coordinator:class swept/5	OURS	block	-
-psi/standin/coordinator.esp	465	coordinator:class draw_status/1	OURS	block	-
+psi/standin/coordinator.esp	197	coordinator:class start/1	OURS	block	-
+psi/standin/coordinator.esp	208	coordinator:class information/3	INTERPOLATED	block	-
+psi/standin/coordinator.esp	216	coordinator:class read_login_file/1	INTERPOLATED	block	yes
+psi/standin/coordinator.esp	227	coordinator:class warp_mouse/3	OURS	block	-
+psi/standin/coordinator.esp	232	coordinator:class mouse_position/3	OURS	block	-
+psi/standin/coordinator.esp	236	coordinator:class event/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	243	coordinator:class select_window/2	OURS	block	-
+psi/standin/coordinator.esp	263	coordinator:class add_window/3	OURS	block	-
+psi/standin/coordinator.esp	278	coordinator:class remove_window/2	OURS	block	-
+psi/standin/coordinator.esp	293	coordinator:class hide_window/2	OURS	block	yes
+psi/standin/coordinator.esp	300	coordinator:class editor_menu/3	OURS	block	-
+psi/standin/coordinator.esp	318	coordinator:class temporary_menu/5	OURS	block	yes
+psi/standin/coordinator.esp	332	coordinator:class take_down_menu/2	OURS	block	-
+psi/standin/coordinator.esp	343	coordinator:class cursor_aside/1	OURS	block	-
+psi/standin/coordinator.esp	353	coordinator:class take_off/2	OURS	block	-
+psi/standin/coordinator.esp	371	coordinator:class take_away/2	OURS	block	-
+psi/standin/coordinator.esp	386	coordinator:class peel/3	OURS	block	-
+psi/standin/coordinator.esp	391	coordinator:class unpeel/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	410	coordinator:class uncover/3	OURS	block	-
+psi/standin/coordinator.esp	430	coordinator:class add_choice/2	OURS	block	-
+psi/standin/coordinator.esp	432	coordinator:class remove_choice/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	440	coordinator:class choice_done/3	OURS	block	-
+psi/standin/coordinator.esp	452	coordinator:class placement/3	OURS	block	-
+psi/standin/coordinator.esp	462	coordinator:class swept/5	OURS	block	-
+psi/standin/coordinator.esp	470	coordinator:class draw_status/1	OURS	block	-
+psi/standin/coordinator.esp	482	coordinator:class logged_in/2	OURS	block	yes
 psi/standin/coordinator_program.esp	18	coordinator_program:goal/1	INTERPOLATED	block	-
 psi/standin/date_time.esp	38	date_time:class create/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-
@@ -503,6 +543,7 @@ psi/standin/logical_object.esp	53	logical_object:send_receive/5	INTERPOLATED	blo
 psi/standin/logical_object.esp	68	logical_object:submit/6	INTERPOLATED	block	-
 psi/standin/logical_object.esp	74	logical_object:wait/3	INTERPOLATED	block	-
 psi/standin/logical_object.esp	80	logical_object:interface/3	INTERPOLATED	block	yes
+psi/standin/login_program.esp	47	login_program:goal/1	INTERPOLATED	block	-
 psi/standin/marker.esp	19	marker:class create/8	INTERPOLATED	block	-
 psi/standin/mathematical_functions.esp	25	mathematical_functions:class max/3	INFERENCE	block	-
 psi/standin/mathematical_functions.esp	31	mathematical_functions:class min/3	INFERENCE	block	-
@@ -1007,11 +1048,11 @@ psi/standin/standard_output_text_buffer_accessor.esp	73	standard_output_text_buf
 psi/standin/standard_output_text_buffer_accessor.esp	79	standard_output_text_buffer_accessor:putf/2	INFERENCE	block	-
 psi/standin/status_band.esp	52	status_band:class draw/1	OURS	block	-
 psi/standin/status_band.esp	65	status_band:class show_selected/3	OURS	block	-
-psi/standin/stop_watch.esp	17	stop_watch:class create/2	INTERPOLATED	block	-
-psi/standin/stop_watch.esp	43	stop_watch:reset/1	PRINTED	block	-
-psi/standin/stop_watch.esp	45	stop_watch:start/1	PRINTED	block	-
-psi/standin/stop_watch.esp	47	stop_watch:stop/1	PRINTED	block	-
-psi/standin/stop_watch.esp	55	stop_watch:show/2	PRINTED	block	-
+psi/standin/stop_watch.esp	19	stop_watch:class create/2	INTERPOLATED	block	-
+psi/standin/stop_watch.esp	45	stop_watch:reset/1	PRINTED	block	-
+psi/standin/stop_watch.esp	47	stop_watch:start/1	PRINTED	block	-
+psi/standin/stop_watch.esp	49	stop_watch:stop/1	PRINTED	block	-
+psi/standin/stop_watch.esp	57	stop_watch:show/2	PRINTED	block	-
 psi/standin/stream.esp	29	stream:class create/2	PRINTED	block	yes
 psi/standin/stream.esp	39	stream:put/2	PRINTED	block	yes
 psi/standin/stream.esp	50	stream:get/2	PRINTED	block	yes
@@ -1064,13 +1105,13 @@ psi/standin/time.esp	99	time:get_value/5	INTERPOLATED	block	-
 psi/standin/trace.esp	24	trace:class trace/1	INTERPOLATED	block	-
 psi/standin/trap_process.esp	36	trap_process:activate/4	INTERPOLATED	block	-
 psi/standin/user.esp	40	user:class identify/4	INTERPOLATED	block	yes
-psi/standin/user.esp	46	user:class register/4	INTERPOLATED	block	-
-psi/standin/user.esp	54	user:class user/2	INTERPOLATED	block	-
-psi/standin/user.esp	63	user:local_name/2	INTERPOLATED	block	-
-psi/standin/user.esp	71	user:user_password/2	INTERPOLATED	block	-
-psi/standin/user.esp	75	user:initial_mode/2	INTERPOLATED	block	-
-psi/standin/user.esp	79	user:login_password/2	INTERPOLATED	block	-
-psi/standin/user.esp	86	user:passwords/3	INTERPOLATED	block	-
+psi/standin/user.esp	60	user:class register/4	INTERPOLATED	block	-
+psi/standin/user.esp	68	user:class user/2	INTERPOLATED	block	-
+psi/standin/user.esp	77	user:local_name/2	INTERPOLATED	block	-
+psi/standin/user.esp	85	user:user_password/2	INTERPOLATED	block	-
+psi/standin/user.esp	89	user:initial_mode/2	INTERPOLATED	block	-
+psi/standin/user.esp	93	user:login_password/2	INTERPOLATED	block	-
+psi/standin/user.esp	100	user:passwords/3	INTERPOLATED	block	-
 psi/standin/waiting_queue.esp	20	waiting_queue:class create/2	INTERPOLATED	block	-
 psi/standin/waiting_queue.esp	30	waiting_queue:empty/1	INTERPOLATED	block	yes
 psi/standin/waiting_queue.esp	33	waiting_queue:hook/2	INTERPOLATED	block	-

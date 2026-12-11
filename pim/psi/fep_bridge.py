@@ -265,6 +265,21 @@ attribute fe_in := 0, fe_out := 0, fe := 0;
     :create(#stream, Idle), :get(Idle, _);
 end.'''
 
+# T1 (2026-12-10, OURS probe): the boot program for a TYPED login (TM-134
+# folio 62 §6.5 (1), PRINTED: SIMPOS, once up, waits for a user name and a
+# password).  BOOT without its pmpsi login: the coordinator starts with no
+# user (an empty menu, a blank band) and the login program
+# (standin/login_program.esp) is started in a process of its own; the
+# user it logs in is then given to the coordinator (coordinator.esp
+# logged_in/2).  The boot route's BOOT above stays the default.
+BOOT_TYPED = BOOT.replace('''    :create(#pimfep##simpos_user, "pmpsi", "pmpsi", SU),
+    :self(#process, P), :setup_process(SU, P),
+''', '''''').replace('''    :start(#coordinator),
+''', '''    :start(#coordinator),
+    :create(#login_program, LP), :create(#process, P3), :activate(P3, LP),
+''')
+assert BOOT_TYPED.count('login_program') == 1 and 'pmpsi' not in BOOT_TYPED
+
 
 def keys(*lines):
     """Coordinator events for LINES typed, each ended by RETURN (13), as
@@ -354,18 +369,22 @@ class PsiSide:
     system, the boot program BOOT with the login typed, and (window M4)
     the shell's lines typed into PIMOS's console window."""
 
-    def __init__(self, login=('local', 'pimos', ''), shell=(), script=None, max_steps=20000000):
+    def __init__(self, login=('local', 'pimos', ''), shell=(), script=None, max_steps=20000000,
+                 typed_login=False):
         """SCRIPT: the user's events, {'login': [...], 'shell': [...]} in
         the JSON form above (a tape's `script`); by default the login's
-        and the shell's from LOGIN and SHELL."""
-        ts, failed = espc.compile_text(BOOT, 'simpos')
+        and the shell's from LOGIN and SHELL.  TYPED_LOGIN (T1,
+        2026-12-10): boot with BOOT_TYPED, SIMPOS's login typed by the
+        user's events, and the login file also in >sys>user>me
+        (simpos_fs.mount's HOMES)."""
+        ts, failed = espc.compile_text(BOOT_TYPED if typed_login else BOOT, 'simpos')
         if failed:
             raise SystemExit('fep_bridge: the boot program does not compile: %r' % (failed,))
         lib = K.load_six()
         for t in espc.standins() + ts:
             lib.add(t)
         m = K.Machine(lib, max_steps=max_steps)
-        FS.mount(m)
+        FS.mount(m, homes=(FS.ME, FS.ME_UNREGISTERED) if typed_login else (FS.ME,))
         (prog,) = K.call_class_method(m, 'simpos##b3n_boot', 'create', [K.Var()])[0]
         (fi,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
         (fo,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
