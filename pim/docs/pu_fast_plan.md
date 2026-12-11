@@ -1069,6 +1069,51 @@ suite at the end.
     CSP-built start): recorded, the stop (ref/pu/readme/f4.md, fifteenth
     milestone, second part).
 
+(F6's sixth milestone recorded its owner decision, kl0's `illegal_input`
+trap, in its status line above without a number. So the numbers below
+follow 18 directly, and nothing was renumbered.)
+
+19. **Cell 202 := the idle goal** (owner, 2026-12-10, on the F4 second
+    scout's question): an OURS `execute 0` whose label is 202 itself.
+    VPIM's `dcode_idle_goal` (TM-1044 s5) is HELD-SOURCE for the clause;
+    the encoding is OURS. It is not HALT and not proceed. The counted
+    run stops `idle` when it dispatches 202 with no event pending. It is
+    a row in `ref/pu/readme/boot_assumptions.md`. Injections:
+    - `idle_unlaid`: the runs stop at 202 again, never written;
+    - `idle_proceed`: the scout's other form; it is caught by
+      `--unifier-cells`.
+20. **The wake: an OURS boundary** (owner, 2026-12-10). On boot/0's first
+    dispatch of 202, `f4_count.deliver_reply` sets pstr bit 19 and
+    slit_check by hand. It also lays the FEP's TEST UNIT READY reply,
+    whose bytes stay OURS under decision 13: two type-1d packets, status
+    GOOD, then message_in COMMAND COMPLETE, in the frame OBSERVED on the
+    send side. The writes go into the held PU and pimf alike, between two
+    instructions. It is a row. Injections: `wake_off`, `wake_no_slit`,
+    `reply_unlaid`. Not read: the `interrupt` condition and the network
+    poll 0353-0366, which are listed as next (f4.md, sixteenth
+    milestone).
+21. **The D-code unifiers 21d and 212** (owner, 2026-12-10), both OURS
+    bodies:
+    - 21d: VPIM `_Dcode_vect_unifier` uni_v/3, the scout's 17 cells
+      21d-22d.
+    - 212: `jump 22f` and VPIM `_Dcode_list_unifier` at 22f-23b. The
+      body sits at 22f-23b because 213 is decision 18's cell and 22e is
+      named by a held immediate.
+    - Decision 17's apply continuation moves 212 -> 214, a free low
+      cell.
+    - Rows in boot_assumptions. Injections: `unify_vector_unlaid` (boot/0
+      stops at 21d) and `list_unifier_unlaid`. The second is NOT caught
+      by either counted run, because neither unifies two lists. The
+      SYNTHETIC `--unifier-cells` decode catches it.
+22. **Only boot/0 is carried past 202** (owner, 2026-12-10). boot0 stays
+    pinned at 202, now with stop `idle` at 2027.
+
+**Status (F4 sixteenth milestone, ref/pu/readme/f4.md):** decisions
+19-22 are laid. boot0 2027 -> 2027 (stop `idle`). boot/0 2216 -> 2986.
+The new stop is put_reused_structure on a long vector (VECTo, size 7),
+which is not modelled: pimf raises `Unreached` there, and the held
+words' header writes there look misread (a FINDING).
+
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
 Three milestones, reported separately:

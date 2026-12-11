@@ -47,6 +47,7 @@ Injection 'vect_r03_off'.
 import pimf
 from pimf import routine, Unreached, fmt, INT, REF, REFx, UNDF, VDESC, VECT, VECT0, STRG, CDESC
 from guards import sderef, free_refo, fail_alt_plus1
+from state import MHOOK
 
 VECT1 = 0x12
 
@@ -110,6 +111,22 @@ def vector_element_5011(m):
     if not i[1] < n:
         raise Unreached('vector_element: index %d of %d (the exception)' % (i[1], n))
     size_r03(m, v, n)
+    e = m.M(base + i[1])
+    if not v[0] & 1 and e[0] == REF and 'velem_deref_free_off' not in pimf.INJECTED:
+        c = m.M(e[1])
+        if c[0] & ~1 not in (REF, UNDF, pimf.HOOK, MHOOK, pimf.MGHOK):
+            # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, decision
+            # 21's OURS uni_v body at 21d: element 1 of a VECT2o, a REFo to
+            # a VECT5o; HELD 15 words 5011 501a-5020 502d-502e 4d70-4d78
+            # 0df0 0df6 0e0d 0dfb 502f 5012-5013, 0e0d's W1d the scout's
+            # twin, INFERENCE): the element dereferenced in place: the REFo's
+            # cell freed (R19 := {VECT1o, cell}), the element cell := the
+            # value, A[z] := it.  A chain, an unbound element, an MRB-on
+            # vector NOT run.  Injection 'velem_deref_free_off'
+            free_refo(m, e, 0x12)
+            m.setM(base + i[1], c)
+            m.setA(m.z, c)
+            return
     m.setA(m.z, read_or(m, v, base + i[1]))
 
 
@@ -485,6 +502,17 @@ def _new_string_cell(m, n):
         return m.popn(n)
     if 17 <= n <= 32 and 'new_string_big_off' not in pimf.INJECTED:
         return _pop_big(m, 0xa)
+    if n == 4097 and 'new_string_top_off' not in pimf.INJECTED:
+        # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, the SCSI
+        # driver's 16'4000-byte buffer: 4097 cells, HELD 4178 words 1eeb ..
+        # 1f12): the record off the heap top R1f (R1f + n, its tag kept);
+        # the held words touch rec + 400h k (k 0..4) and rec + 1000h first,
+        # then the fill overwrites them (the end state is the fill's).
+        # Only this size run: 33 .. 4096 and the class edges NOT run.
+        # Injection 'new_string_top_off'
+        hp = m.R(0x1f)
+        m.setR(0x1f, (hp[0], (hp[1] + n) & pimf.M32))
+        return hp[1]
     raise Unreached('new_string: a record of %d cells (1eeb, STOP 1f07) not run' % n)
 
 

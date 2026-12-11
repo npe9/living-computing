@@ -194,6 +194,17 @@ def mark_element_30a9(m):
         raise Unreached('mark_element: position %s' % fmt(i))
     c = element_cell(m, v, i[1])
     w = m.M(c)
+    if w[0] == pimf.ATOM and 'me_atom' in pimf.FOLLOW_WORDS and 'me_atom_off' not in pimf.INJECTED:
+        # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, decision
+        # 21's uni_v body, element 0 'normal'; HELD 6 words 30ad 304a
+        # 3df6-3df7 3e02 304b): an atom held MRB off is written back as it
+        # is, its MRB NOT set: family (G)'s FINDING ME_F (synth_data), which
+        # the counted run follows (f4_count F4_FOLLOW 'me_atom'; the family
+        # runners clear FOLLOW_WORDS and keep comparing with the contract).
+        # INTo and the MRB-on atom NOT run.  Injections 'me_atom_off',
+        # f4_count 'off_me_atom'
+        m.setM(c, w)
+        return
     if 'me_off' not in pimf.INJECTED:
         m.setM(c, mrb_on(w))
 

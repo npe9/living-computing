@@ -191,6 +191,18 @@ def put_reused_structure_31ec(m):
         m.setA(m.x, (LIST, c))
         m.setR(2, (LIST, c))
         return
+    if v[0] == VECT and 'prs_long_raise_off' not in pimf.INJECTED:
+        # F4 sixteenth milestone (ipl:boot/0 2986, the stop): a long vector
+        # (VECTo) reused, size z: the held words take 31e8-31f4 31a3, the
+        # size class 31b4 shift_left / 31b5 prior / 31b3 jr / 31b1 goto jr
+        # (twins of put_vector's 320c-3210, NOT adopted), a body of z off
+        # (10 : z) (333d-3346) and 31f5-31f7, which as ref/pu runs them
+        # write [h] := {VDESC, body}, then [h] := {INT, z}, [h + 1] := {INT,
+        # z}: not kbnheap's header layout, so a reading there is wrong (a
+        # FINDING, f4.md "sixteenth milestone").  Not modelled: raise.
+        # Injection 'prs_long_raise_off' (the old two-word arm)
+        raise Unreached('put_reused_structure: a long vector %s reused (size %d), not run'
+                        % (fmt(v), m.z))
     if m.x != m.y:
         # F4 second milestone (boot0 instruction 163, HELD: 31ec-31ed):
         # A[x] := the structure reused, as R02
