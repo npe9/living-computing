@@ -186,8 +186,8 @@ PROJ_INJECT = {
     'soc_else_off': (21088, 30000),                  # switch_on_constant's else arm raises again
     'kept_free': (0, 60, 185, 2980, 60000),  # 10th: + 0, 60, 185
                                # an MRB-on value freed through a REFo
-    'suspend_refx_off': (300,),                      # suspend raises on a REFx variable again
-    'suspend_refx_hooko': (300,),                    # the hook word without the REFx's MRB
+    'suspend_refx_off': (300, 3353),            # 17th: + 3353 (the segment runs past the merger's MHOOK arm)                      # suspend raises on a REFx variable again
+    'suspend_refx_hooko': (300, 3353),          # 17th: + 3353                    # the hook word without the REFx's MRB
     # F4 fifth milestone, the hook projection (OBSERVED 2026-12-08)
     'nohook_absent': (985, 17429),                   # a hooked variable with no goal left: unwritten
     'multi_hook_dup_ok': (3353,),                    # the MHOOK form off: a record per variable (6th)
@@ -201,15 +201,15 @@ PROJ_INJECT = {
     'proj_ring_reverse': (),
     'proj_single_back_off': (),                      # 1c8d's back pointer: f4_arms only
     'notes_stale_keep': (),                          # a reused record address: not seen in the sweep
-    'fp_root_keep': (185, 942, 985, 2980, 60000),                   # {FPREC, 0} not taken as R13: 3de7 again
+    'fp_root_keep': (185, 942, 985, 1282, 2980, 3353, 60000),   # 17th: + 1282, 3353                   # {FPREC, 0} not taken as R13: 3de7 again
     'fp_child_keep': (),                             # a child shoen's {FPREC, s} kept: the sweep's 3de7 rows (not in the pinned segments)
     # pimf's MHOOK arms (each also in f4_arms.py)
     'suspend_stack_off': (0, 60, 185, 942),          # 11th: + 0, 60, 185 (they run past 942's shape)
-    'mhook_wake_off': (0, 60, 185, 942),     # 12th: + 0, 60, 185 (past the packet arm)
-    'mhook_unlink_off': (0, 60, 185, 942),   # 12th: + 0, 60, 185
-    'mhook_free_off': (0, 60, 185, 942),     # 12th: + 0, 60, 185
+    'mhook_wake_off': (0, 60, 185, 942, 3353),     # 17th: + 3353;     # 12th: + 0, 60, 185 (past the packet arm)
+    'mhook_unlink_off': (0, 60, 185, 942, 3353),   # 17th: + 3353;   # 12th: + 0, 60, 185
+    'mhook_free_off': (0, 60, 185, 942, 3353),     # 17th: + 3353;     # 12th: + 0, 60, 185
     # pimf arms of the fifth milestone (each also in f4_arms.py)
-    'gv_free_off': (516267,),
+    'gv_free_off': (1282, 516267),              # 17th: + 1282
     'reduction_end_suspf_off': (0, 60, 185, 17429),   # 12th: + 0, 60, 185
     'free_stamp_r19': (0, 60, 185, 2980, 60000, 516267),  # 11th: + 0; 10th: + 60, 185
 }
