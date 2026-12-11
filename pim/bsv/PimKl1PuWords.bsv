@@ -380,4 +380,13 @@ function Bool wMrbOp(Rdg m, Bit#(16) u);
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
 
+// pu.ALF_EQUAL_WORDS
+function Bool wAlfEqual(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ ALF_EQUAL_WORDS base
+  Bool blt = False;  // @ ALF_EQUAL_WORDS blt
+  Bool fam = case (u) 'h0841: True; default: False; endcase;  // @ ALF_EQUAL_WORDS fam
+  Bool pkt = False;  // @ ALF_EQUAL_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
 endpackage

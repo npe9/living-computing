@@ -648,6 +648,7 @@ INJECT = {
     'pimf_wait_nil_unbound_off@boot': {'_boot': True, 'matched': 2686, 'stop': ('pimf', 2686, 'e0001597', 'wait_nil'), 'end_diff': 0},
     'pimf_velem_deref_free_off@boot': {'_boot': True, 'matched': 2727, 'stop': ('DIFF', 2727, '00000227', 'vector_element'), 'end_diff': 2},
     'pimf_me_atom_off@boot': {'_boot': True, 'matched': 2743, 'stop': ('DIFF', 2743, '00000228', 'mark_element'), 'end_diff': 1},
+    'off_me_atom@boot': {'_boot': True, 'matched': 2743, 'stop': ('DIFF', 2743, '00000228', 'mark_element'), 'end_diff': 1},
     'pimf_collect_v5_off@boot': {'_boot': True, 'matched': 2762, 'stop': ('pimf', 2762, 'e0001373', 'collect_vector'), 'end_diff': 0},
     'pimf_prs_long_raise_off@boot': {'_boot': True, 'matched': 2986, 'stop': ('ref/pu', 2986, 'e0000ef2', 'put_reused_structure'), 'end_diff': 0},
     'off_nr_cnd1@boot': {'_boot': True, 'matched': 2217, 'stop': ('ref/pu', 2217, '00000201', 'proceed'), 'end_diff': 46},
@@ -1196,7 +1197,10 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
 #               GI_F, synth_data.KNOWN_UNEQUAL).  PDSS agrees (SetAll(..,
 #               Mrbof(reg))); VPIM gives INTo (s_TurnMRBoffIfAtomic).  Met
 #               at a reached shape: boot0 instruction 177 (A3 a REFx).
-F4_FOLLOW = ('gi_mrb_reg',)
+#   me_atom     (F4 sixteenth milestone) mark_element on an atom held MRB
+#               off writes it back unmarked (3df6-3e02; family (G)'s ME_F).
+#               Met at boot/0 instruction 2743 (the uni_v body).
+F4_FOLLOW = ('gi_mrb_reg', 'me_atom')
 F4_FORMS = {'string_operation': (None, None), 'enqueue_goal_to_processor': ('label', None),
             'put_vector': ('c16', None),
             # F4 eighth milestone: create_shoen (None, None), as scsi_command's
