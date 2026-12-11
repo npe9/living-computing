@@ -114,6 +114,7 @@ instance
 % of the file), with the port's :end(File, Mark) read as the file's size
 % (INFERENCE: binary_file size/2 is the length in bytes, the marker's
 % unit).
+% LABEL: INTERPOLATED (selector HELD caller and CESP port bfiles.esp:407; body changed, end/2 read as size/2)
 :go_to_end(Accessor) :-
         :size(Accessor!file, Size),
         :set_position(Accessor!file_marker, Size) ;

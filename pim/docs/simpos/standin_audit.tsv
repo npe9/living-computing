@@ -175,22 +175,20 @@ psi/standin/basic_window.esp	575	basic_window:redraw/1	OURS	block	-
 psi/standin/basic_window.esp	582	basic_window:outer_rectangle/5	OURS	block	-
 psi/standin/basic_window.esp	588	basic_window:inside_rectangle/5	OURS	block	-
 psi/standin/basic_window.esp	601	basic_window:clip_inside/5	INFERENCE	block	yes
-psi/standin/binary_file.esp	49	binary_file:class make/3	INTERPOLATED	block	yes
-psi/standin/binary_file.esp	58	binary_file:class open/4	INTERPOLATED	block	yes
-psi/standin/binary_file.esp	61	binary_file:class open/3	INTERPOLATED	block	-
-psi/standin/binary_file.esp	83	binary_file:read/4	PRINTED	block	yes
-psi/standin/binary_file.esp	87	binary_file:add/4	PRINTED	block	yes
-psi/standin/binary_file.esp	93	binary_file:accessor/2	PRINTED	block	yes
-psi/standin/binary_file.esp	97	binary_file:submit_add/5	PRINTED	block	yes
-psi/standin/binary_file.esp	101	binary_file:wait/4	PRINTED	block	yes
-psi/standin/binary_file.esp	108	binary_file:write/4	INTERPOLATED	block	yes
-psi/standin/binary_file.esp	114	binary_file:is_directory/1	INTERPOLATED	block	-
-psi/standin/binary_file.esp	116	binary_file:not_directory/1	INTERPOLATED	block	-
-psi/standin/binary_file.esp	123	binary_file:size/2	INTERPOLATED	block	-
-psi/standin/binary_file.esp	127	binary_file:full_name/2	INTERPOLATED	block	yes
-psi/standin/binary_file.esp	134	binary_file:full_pathname/2	INTERPOLATED	block	-
-psi/standin/binary_file.esp	141	binary_file:is_fdd/1	INTERPOLATED	block	-
-psi/standin/binary_file.esp	150	binary_file:open/1	INTERPOLATED	block	-
+psi/standin/binary_file.esp	54	binary_file:class make/3	INTERPOLATED	block	yes
+psi/standin/binary_file.esp	77	binary_file:read/4	PRINTED	block	yes
+psi/standin/binary_file.esp	81	binary_file:add/4	PRINTED	block	yes
+psi/standin/binary_file.esp	87	binary_file:accessor/2	PRINTED	block	yes
+psi/standin/binary_file.esp	91	binary_file:submit_add/5	PRINTED	block	yes
+psi/standin/binary_file.esp	95	binary_file:wait/4	PRINTED	block	yes
+psi/standin/binary_file.esp	102	binary_file:write/4	INTERPOLATED	block	yes
+psi/standin/binary_file.esp	108	binary_file:is_directory/1	INTERPOLATED	block	-
+psi/standin/binary_file.esp	110	binary_file:not_directory/1	INTERPOLATED	block	-
+psi/standin/binary_file.esp	117	binary_file:size/2	INTERPOLATED	block	-
+psi/standin/binary_file.esp	121	binary_file:full_name/2	INTERPOLATED	block	yes
+psi/standin/binary_file.esp	128	binary_file:full_pathname/2	INTERPOLATED	block	-
+psi/standin/binary_file.esp	135	binary_file:is_fdd/1	INTERPOLATED	block	-
+psi/standin/binary_file.esp	144	binary_file:open/1	INTERPOLATED	block	-
 psi/standin/binary_file_accessor.esp	34	binary_file_accessor:read_data/2	PRINTED	block	yes
 psi/standin/binary_file_accessor.esp	37	binary_file_accessor:read_data/3	PRINTED	block	yes
 psi/standin/binary_file_accessor.esp	42	binary_file_accessor:read/2	PRINTED	block	yes
@@ -209,8 +207,8 @@ psi/standin/binary_file_accessor.esp	93	binary_file_accessor:write_data/2	HELD	b
 psi/standin/binary_file_accessor.esp	99	binary_file_accessor:write_next/1	HELD	block	-
 psi/standin/binary_file_accessor.esp	106	binary_file_accessor:write/1	INTERPOLATED	block	-
 psi/standin/binary_file_accessor.esp	109	binary_file_accessor:write/2	INTERPOLATED	block	-
-psi/standin/binary_file_accessor.esp	117	binary_file_accessor:go_to_end/1	HELD	block	-
-psi/standin/binary_file_accessor.esp	122	binary_file_accessor:reset/1	HELD	block	-
+psi/standin/binary_file_accessor.esp	118	binary_file_accessor:go_to_end/1	INTERPOLATED	block	-
+psi/standin/binary_file_accessor.esp	123	binary_file_accessor:reset/1	HELD	block	-
 psi/standin/binary_file_marker.esp	16	binary_file_marker:class create/2	HELD	block	-
 psi/standin/binary_file_marker.esp	25	binary_file_marker:set_position/2	HELD	block	-
 psi/standin/binary_file_marker.esp	29	binary_file_marker:position/2	HELD	block	-
@@ -231,10 +229,10 @@ psi/standin/buffer.esp	45	buffer:set_attributes/3	PRINTED	block	yes
 psi/standin/buffer.esp	62	buffer:get_io_buffer/3	INTERPOLATED	block	-
 psi/standin/buffer.esp	64	buffer:set_io_buffer/3	INTERPOLATED	block	-
 psi/standin/buffer.esp	70	buffer:copy_data_buffer/3	INTERPOLATED	block	-
-psi/standin/buffer.esp	79	buffer:put_data/2	HELD	block	yes
-psi/standin/buffer.esp	87	buffer:get_data/2	HELD	block	-
-psi/standin/buffer.esp	98	buffer:request_data_size/2	HELD	block	-
-psi/standin/buffer.esp	104	buffer:data_size/2	HELD	block	-
+psi/standin/buffer.esp	80	buffer:put_data/2	INTERPOLATED	block	yes
+psi/standin/buffer.esp	88	buffer:get_data/2	HELD	block	-
+psi/standin/buffer.esp	99	buffer:request_data_size/2	HELD	block	-
+psi/standin/buffer.esp	105	buffer:data_size/2	HELD	block	-
 psi/standin/buffer_region.esp	17	buffer_region:class create/2	INTERPOLATED	block	-
 psi/standin/buffer_region.esp	24	buffer_region:position/3	INTERPOLATED	block	-
 psi/standin/buffer_region.esp	27	buffer_region:set_position/3	INTERPOLATED	block	-
@@ -390,7 +388,7 @@ psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp	93	essential
 psi/standin/file_accessor.esp	16	file_accessor:class create/3	PRINTED	block	yes
 psi/standin/file_accessor.esp	27	file_accessor:put_data/2	PRINTED	block	yes
 psi/standin/file_accessor.esp	31	file_accessor:get_data/2	PRINTED	block	yes
-psi/standin/file_accessor.esp	39	file_accessor:set_accessor/2	HELD	block	-
+psi/standin/file_accessor.esp	40	file_accessor:set_accessor/2	INTERPOLATED	block	-
 psi/standin/font.esp	30	font:class create/3	INTERPOLATED	block	-
 psi/standin/font.esp	45	font:pathname/2	INTERPOLATED	block	-
 psi/standin/frozen_term.esp	18	frozen_term:class freeze/3	INTERPOLATED	block	-

@@ -15,7 +15,8 @@ HELD-SOURCE (CESP port) / INFERENCE / OURS per method).
   docs/simpos/printed/classes.tsv; each stand-in's natures are the
   printed ones, in order; every printed method (class or instance part,
   name and arity counted with the receiver) is in its stand-in, in the
-  same part.  The one printed head this reads differently is listed in
+  same part; the label audit counts PRINTED exactly those
+  (test_audit_printed).  The one printed head this reads differently is listed in
   DEVIATIONS (local_logical_file's class l_call, printed with a lost
   brace).
 - test_printed_examples: TR-524's own in-text examples, PDF p12-p14
@@ -163,6 +164,25 @@ class Names(unittest.TestCase):
                 if (part, name, n2) not in have:
                     missing.append((c, part, name, n))
         self.assertEqual(missing, [])
+
+    def test_audit_printed(self):
+        # the label audit (tools/standin_audit.py) counts PRINTED exactly
+        # the printed methods of the nine, no more and no fewer
+        sys.path.insert(0, os.path.join(PIM, 'tools'))
+        import standin_audit
+        got = set()
+        for r in standin_audit.esp_methods():
+            c, rest = r['id'].split(':', 1)
+            if c in NINE and r['label'] == 'PRINTED' and '(' not in rest:
+                part, sel = ('class', rest[6:]) if rest.startswith('class ') else ('instance', rest)
+                name, n = sel.rsplit('/', 1)
+                got.add((c, part, name, int(n)))
+        want = {(c, part, name, DEVIATIONS.get((c, part, name, n), n))
+                for c in NINE for part, name, n in self.P[c]['methods']}
+        self.assertEqual(sorted(got), sorted(want))
+        # file_accessor's printed instance attributes
+        self.assertEqual(sorted(s.name for s in self.T['file_accessor'].instance_slots),
+                         ['buffer', 'file', 'file_marker'])
 
     def test_printed_count(self):
         # OBSERVED 2026-12-10: the printed methods, per class ((part, name,

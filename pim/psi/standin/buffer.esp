@@ -76,6 +76,7 @@ attribute data_size := 3968, data := 0, element_size := 16, byte_size := 3968;
 % earlier size when the string fits, so its add of a short string would
 % write the whole buffer; TR-524 PDF p12 adds "To be, " with add_data/2
 % and no size request, so the size is the string's.
+% LABEL: INTERPOLATED (selector PRINTED call, file_accessor put_data/2; body the CESP port's bfiles.esp:465 with its size rule changed, INFERENCE)
 :put_data(Buffer, String) :-
         string(String, L, S),
         Buffer!data := String,

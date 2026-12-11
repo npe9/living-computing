@@ -36,6 +36,7 @@ attribute   file, file_marker, buffer ;
 % create/3 above, its body not printed.  The marker is a
 % binary_file_marker and the buffer a buffer (TR-524 App. A's buffer
 % class; the port's is its own string_buffer).
+% LABEL: INTERPOLATED (selector PRINTED call; body assembled from the CESP port's create/3, bfiles.esp:315)
 :set_accessor(Accessor, File) :-
         Accessor!file := File,
         :create(#binary_file_marker, Marker),

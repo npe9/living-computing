@@ -17,17 +17,21 @@ is NAMED only in App. A.
 
 ## The classes, PRINTED vs the rest
 
+Label words as `tools/standin_audit.py` counts them. INTERPOLATED (body
+INFERENCE) means a selector from a printed or held call, with a body
+inferred; INTERPOLATED (body OURS) means local-only glue.
+
 | class | PRINTED | other labels |
 |---|---|---|
-| `binary_file` | 6 natures in order; external read/4, add/4, accessor/2, submit_add/5, wait/4 | accessor/2 passes Lfile where the print has an unbound `File` (INFERENCE); write/4, class make/3, open/4, open/3 (INFERENCE); OURS slots for the on-disk side (name, version, size, full_name, contents, directory, opened); the INTERPOLATED methods kept (is_directory, size, full_name, full_pathname, is_fdd, open/1) |
-| `local_binary_file` | l_call read/add/submit_add/wait; do_add/3, do_read/3 | l_call write, do_write/3 (INFERENCE) |
-| `logical_file` | 8 natures; class open/5 | instance open/3, the held FEP's `:open(File, shared, suppress)` (INFERENCE) |
-| `local_logical_file` | class l_call open; instance l_call open; do_open/2 | the printed head's lost `{` restored (INFERENCE); set_full_pathname/2, mode_type/3 (INFERENCE) |
-| `logical_object` | 5 natures (body printed "...") | g_call/3,4, send_receive/5, submit/6, wait/3, interface/3: OURS, local only, no file-manager process |
-| `binary_file_accessor` | nature file_accessor; read_data/2-3, read/2, add_data/2-3, add/1-2, submit_add/2-3, wait/2 | read_data/2 passes String where the print has an unbound `Buffer` (INFERENCE); file/2, buffer/2, file_marker/2, request_data_size/2, write_data/2, write_next/1, go_to_end/1, reset/1 (HELD-SOURCE CESP port); write/1-2 (INFERENCE) |
-| `file_accessor` | class create/3; attributes file, file_marker, buffer; put_data/2, get_data/2 | set_accessor/2 (HELD-SOURCE CESP port) |
+| `binary_file` | 6 natures in order; external read/4, add/4, accessor/2, submit_add/5, wait/4 (accessor/2 passes Lfile where the print has an unbound `File`, INFERENCE) | write/4, class make/3: INTERPOLATED (body INFERENCE); OURS slots for the on-disk side (name, version, size, full_name, contents, directory, opened); the earlier INTERPOLATED methods kept (is_directory, not_directory, size, full_name, full_pathname, is_fdd, open/1). Class open/4 and open/3 are not stood in: they are not printed, and no route reaches them |
+| `local_binary_file` | l_call read/add/submit_add/wait; do_add/3, do_read/3 | l_call write, do_write/3: INTERPOLATED (body INFERENCE) |
+| `logical_file` | 8 natures; class open/5 | instance open/3 (the held FEP's `:open(File, shared, suppress)`): INTERPOLATED (body INFERENCE) |
+| `local_logical_file` | class l_call open (lost `{` restored, INFERENCE); instance l_call open; do_open/2 | set_full_pathname/2, mode_type/3: INTERPOLATED (body INFERENCE) |
+| `logical_object` | 5 natures (body printed "...") | g_call/3,4, send_receive/5, submit/6, wait/3, interface/3: INTERPOLATED (body OURS), local only, no file-manager process |
+| `binary_file_accessor` | nature file_accessor; read_data/2-3, read/2, add_data/2-3, add/1-2, submit_add/2-3, wait/2 (read_data/2 passes String where the print has an unbound `Buffer`, INFERENCE) | HELD (`HELD-SOURCE: bfiles.esp:N`, CESP port): file/2, buffer/2, file_marker/2, request_data_size/2, write_data/2, write_next/1, reset/1. INTERPOLATED: write/1-2 (body INFERENCE); go_to_end/1 (the port's end/2 read as size/2) |
+| `file_accessor` | class create/3; attributes file, file_marker, buffer; put_data/2, get_data/2 | set_accessor/2: INTERPOLATED (body from the port's create/3) |
 | `remote_binary_file` | set/get_parameters, set/get_returns (read), set/get_buffer_marker | none; never sent (no remote files) |
-| `buffer` | nature as_remote_object; slot data_size; get/set_attributes (4 clauses) | create/2, put_data/2, get_data/2, request_data_size/2, data_size/2 (HELD-SOURCE CESP port, put_data's size changed: INFERENCE); get/set_io_buffer, copy_data_buffer (INFERENCE); OURS slots data, element_size, byte_size |
+| `buffer` | nature as_remote_object; slot data_size; get/set_attributes (4 clauses) | HELD (CESP port): create/2, get_data/2, request_data_size/2, data_size/2. INTERPOLATED: put_data/2 (the port's, with the size rule changed); get/set_io_buffer, copy_data_buffer (body INFERENCE). OURS slots: data, element_size, byte_size |
 
 There are two more stand-ins:
 - `binary_file_marker` is HELD-SOURCE (CESP port). Its name comes from

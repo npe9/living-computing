@@ -40,6 +40,11 @@ nature
         logical_file,
         with_retrieval;
 
+% Not stood in: the class open/4 and open/3 the held callers send
+% (cal-esp deb2.12/init.esp:765, cil ms_mdm.esp:1663; cil ms_ist.esp:1984,
+% gog-esp MONDAIZU.ESP:21): neither is printed and no route here reaches
+% them.
+
 % INTERPOLATED (body INFERENCE) make/3, "create and open file" (TR-524 PDF p36 Table 3
 % :make/c; used PRINTED TR-524 PDF p12 `:make(#binary_file, File, Path)`
 % then add_data/2 and close/1).  The open mode, exclusive, is the CESP
@@ -49,17 +54,6 @@ nature
 :make(Class, File, Pathname) :-
         :make_only(Class, File, Pathname),
         :open(File, exclusive, immediate);
-
-% INTERPOLATED (body INFERENCE) open/4 and open/3, open/5 with the defaults: the request mode
-% immediate (TR-524 PDF p38, binary_file_accessor's default), the open
-% mode exclusive (CESP port bfiles.esp open/3).  Held callers: cal-esp
-% deb2.12/init.esp:765, cil ms_mdm.esp:1663 (open/4); cil ms_ist.esp:1984,
-% gog-esp MONDAIZU.ESP:21 (open/3) (docs/simpos/required/per_program).
-:open(Class, File, Pathname, OpenMode) :-
-        :open(Class, File, Pathname, OpenMode, immediate);
-% INTERPOLATED (body INFERENCE) see open/4 just above.
-:open(Class, File, Pathname) :-
-        :open(Class, File, Pathname, exclusive, immediate);
 
 instance
 
