@@ -344,6 +344,29 @@ class PmacsFeatures(test_espc.Window):
         m, fr = self.feat(*self.mx('set_package', ''))
         self.assertEqual(K.resolve(m.get_slot(self.editor(m), 'package')).text, 'user')
 
+    def test_catalogue_and_save(self):
+        # chal INSTALL:10-11 "Type M-x catalogue_and_save.  System outputs
+        # some messages of cataloguing" (§9.2 row X): a one-class file
+        # visited as a new file (C-x C-f), typed, then M-x
+        # catalogue_and_save: the buffer saved, the file catalogued by the
+        # held library_utility's catalogue/4 with option save, in the
+        # package M-x set_package chose (the process's package for the call)
+        cnt = [C_X, C_F, 'me:cnt.esp', RET, 'class cnt has', RET, 'instance', RET,
+               ':go(C);', RET, 'end.']
+        m, fr = self.feat(*(cnt + self.mx('catalogue_and_save')))
+        self.assertEqual(self.pm_echo(m, fr), 'Catalogued >sys>user>pmpsi>cnt.esp.1')
+        L = K.ClassRef('simpos##library')      # :catalogued(#library, cnt)
+        m.reset()
+        self.assertTrue(any(True for _ in m.solve_send(L, 'catalogued', [K.Atom('cnt'), L])))
+        self.assertTrue(m.catalogue['user##cnt'].get('saved'))     # option save
+        # INSTALL's order: M-x set_package first; the class goes there
+        m, fr = self.feat(*(cnt + self.mx('set_package', 'paragraph') + self.mx('catalogue_and_save')))
+        self.assertEqual(self.pm_echo(m, fr), 'Catalogued >sys>user>pmpsi>cnt.esp.1')
+        self.assertEqual(sorted(c for c in m.catalogue if c.endswith('##cnt')), ['paragraph##cnt'])
+        # a package the library does not know: the held copy fails
+        m, fr = self.feat(*(cnt + self.mx('set_package', 'nosuch') + self.mx('catalogue_and_save')))
+        self.assertEqual(self.pm_echo(m, fr), 'Not catalogued')
+
     # -- §9 row V: state variables -------------------------------------------
     def test_overwrite_mode(self):
         m, fr = self.feat(*(self.mx('set_variable', 'overwrite_mode', '1') + ['XY']))

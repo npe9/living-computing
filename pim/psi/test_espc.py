@@ -2363,8 +2363,9 @@ class Standins(unittest.TestCase):
         # standard_editor written/3 (P1, the Pmacs program, 2026-12-03); 42
         # since standard_editor execute_command/2 (GOG, 2026-12-10); 85 since
         # the documented feature set (pmacs.md §9, 2026-12-11: 42 methods,
-        # and show_menu/1, whose comment now cites §9)
-        self.assertEqual(n, 85)     # the methods whose block cites pmacs.md
+        # and show_menu/1, whose comment now cites §9); 86 since M-x
+        # catalogue_and_save (§9.2 row X, owner decision 1, 2026-12-11)
+        self.assertEqual(n, 86)     # the methods whose block cites pmacs.md
 
     def test_source_check_labels(self):
         # docs/simpos/source_check_2026-11-24.md §5, applied 2026-11-25:

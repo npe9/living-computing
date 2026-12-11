@@ -408,7 +408,10 @@ covers none of these methods.
    items all run since 2026-12-11 (§9.2 row E).
 11. The kana-kanji dictionary and the keyboard handler's conversion
     (IPSJ 114007 §4): not held (§9.3).
-12. `M-x catalogue_and_save` (chal INSTALL): not stood in (§9.3).
+12. `M-x catalogue_and_save` (chal INSTALL): which route SIMPOS took and
+    its "messages of cataloguing". Stood in since 2026-12-11 through the
+    Librarian's library_utility route (§9.2 row X, INFERENCE; owner
+    decision 1); the messages are not held, so the echo words are OURS.
 10. The lost section "Editor manual / PMACS customization / extension by
     program", which classSpec.IO2 cites.
 
@@ -482,7 +485,7 @@ Labels: R = RECONSTRUCTED-FROM-MANUAL, I = INFERENCE, O = OURS (§0).
 | V | state variables | IPSJ §5; HELD overwrite_mode, next_new_line (kappa KMACS.ESP:31-32) | R that they exist and the search-case example; HELD the two names; I their meaning; O the others' names | `set_variable/` (M-x set_variable; O selector); distinguish_case (0), overwrite_mode (0), next_new_line (0), auto_save_interval (0), comment_column (32) | test_search_case, test_overwrite_mode, test_next_new_line, test_auto_save, test_comment | done |
 | K | keyboard macros | IPSJ §5 (the example and "assigned to a key") | R that they exist and can be put on a key; I the keys (Emacs's C-x ( ) e) | C-x (, C-x ), C-x e, M-x bind_keyboard_macro; `start_kbd_macro/`, `end_kbd_macro/`, `call_last_kbd_macro/`, `bind_keyboard_macro/`; interpreter `start_macro/`, `end_macro/`, `call_macro/`, `bind_macro/` | test_keyboard_macro, test_keyboard_macro_on_a_key | done |
 | Q | program macros: a user's editor with its own commands | IPSJ §5 Fig. 3; KWIC classSpec.IO2:2805-2960 | R | a subclass's `:command/3` clauses and methods (§3.1); the harness's m10_feat_editor adds IPSJ's macro example as dot_line on PF1 | test_program_macro (also test_win_m10_cal, test_win_pmacs_delete) | done |
-| X | M-x by name; execute_command/2's held forms | chal INSTALL:5-11; CIL editor.tex:268; HELD kappa2 typewin.esp:303, cil es_trc.esp:765-775 | R (M-x set_size, set_package); I the rest | ESC x; `extended_command/`, `execute_command/` (string, key list, meta code), interpreter `finish/`, `dispatch/`; `set_package/` (`Package Name(user):`, R), `set_size/` (Columns:, Rows:; words O) | test_mx_unknown, test_execute_command_forms, test_set_package, test_menu_set_window_size | done; `Undefined command` (O words) |
+| X | M-x by name; execute_command/2's held forms | chal INSTALL:5-11; CIL editor.tex:268; HELD kappa2 typewin.esp:303, cil es_trc.esp:765-775 | R (M-x set_size, set_package); I the rest | ESC x; `extended_command/`, `execute_command/` (string, key list, meta code), interpreter `finish/`, `dispatch/`; `set_package/` (`Package Name(user):`, R), `set_size/` (Columns:, Rows:; words O), `catalogue_and_save/` (the buffer saved, then the HELD COPY library_utility's catalogue/4 with option `save` on its file, in the package set_package chose, as the process's package for the call; route I, owner decision 1 of 2026-12-11; echo `Catalogued <path>` / `Not catalogued`, O words; the copy's own messages go to a standard_io_window not shown, O) | test_mx_unknown, test_execute_command_forms, test_set_package, test_menu_set_window_size, test_catalogue_and_save | done; `Undefined command` (O words) |
 | F | files | CIL editor.tex:119-125 | R | C-x C-v (`visit_file/`: `Visit File(<name>):`, O words; `Read! <path>`, SCREENSHOT), C-x C-f, C-x C-w, C-x s, C-x C-s | test_visit_file, test_save_c_x_s; test_win_pmacs_live | done |
 | O | C-x o in one-window mode shows the hidden window | CIL editor.tex:98-100 | R; I that the hidden window is the view C-x 1 took away | C-x o; window `show_hidden_view/`, attribute hidden | test_other_window_one_view | done |
 | G | the held region and buffer selectors | HELD sites in §9.1 | HELD selectors; I bodies | `see_region/`, `replace_region/`, `mark_position/`, `mark_whole_buffer/` (also C-x h), `read_only_buffer/`, `toggle_read_only/` (C-x C-q, O), `view_two_windows/` | test_region_selectors, test_read_only, test_view_two_windows | done; read-only refuses typed codes only (I) |
@@ -511,6 +514,8 @@ bind_keyboard_macro and the interpreter's bind_macro), OURS 3 (contents,
 finish, dispatch), INFERENCE 31. Methods that share a comment block with
 the one before (backward_word with forward_word, and so on) are counted
 by the test once, under the first.
+Later the same day: catalogue_and_save/1 (selector OURS, body INFERENCE;
+row X), so the test counts 86.
 
 Screens (2026-12-11, the `feat` harness of test_pmacs.py, made by
 PmacsFeatures.feat and windev.png_bytes; not pinned):
@@ -524,7 +529,6 @@ set_variable's prompt), `pmacs_5_set_package.png` (`Package Name(user):`).
 | capability | source | why not |
 |---|---|---|
 | kana-kanji conversion of a region, sequential or batch selection, next candidate or a menu | IPSJ 114007 §4 | no dictionary is held; the conversion sits in the keyboard handler, which is not held either. romaji_mode/1 and word_processor_mode/1 only switch |
-| `M-x catalogue_and_save` | chal INSTALL:10-11 | what it catalogues and the "messages of cataloguing" are not held; the librarian's library_utility route (librarian.esp) is the likely one. Owner decision 1 below |
 | how the mark and the input start are drawn | KWIC classSpec.doc:1317-1318 | not held (§7 item 4); drawing one would move every Pmacs pin. Owner decision 2 |
 | the input cursor 「 | CIL workspace.tex:201-203 | the cursor is the window system's (window.md); changing it moves every pin. Owner decision 2 |
 | over 100 commands | IPSJ §2 | the count is printed, the list is not; the stand-in binds 78 keys and menu items. each command added belongs to a capability a source names |
@@ -533,7 +537,7 @@ set_variable's prompt), `pmacs_5_set_package.png` (`Package Name(user):`).
 
 `python3 tools/inject_run.py tools/injections/pmacs_features.json`
 (the pim-inject-run skill).
-38 of 38 caught (the full run on the final stand-ins; meta_letters_off, and the five injections reaching test_execute_command_forms, re-run after that case gained its meta-f check, same sets); each line is the planted bug's name, the file, and the cases that failed (every other case passed).
+40 of 40 caught (catalogue_no_set_package and catalogue_without_save added with M-x catalogue_and_save and run alone, with `--only`; the full run on the final stand-ins; meta_letters_off, and the five injections reaching test_execute_command_forms, re-run after that case gained its meta-f check, same sets); each line is the planted bug's name, the file, and the cases that failed (every other case passed).
 One more, the region recase dropping its set_mark_at, was dropped as an equivalent mutant (the recase's
 delete and insert do not move the mark).
 
@@ -577,3 +581,5 @@ delete and insert do not move the mark).
 | romaji_one_way | standard_editor.esp | test_modes |
 | whiteboard_not_put | standard_editor.esp | test_menu_whiteboard |
 | package_default_lost | standard_editor.esp | test_set_package |
+| catalogue_no_set_package | standard_editor.esp | test_catalogue_and_save |
+| catalogue_without_save | standard_editor.esp | test_catalogue_and_save |

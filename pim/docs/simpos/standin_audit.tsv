@@ -985,6 +985,7 @@ psi/standin/standard_editor.esp	1022	standard_editor:from_whiteboard/1	INTERPOLA
 psi/standin/standard_editor.esp	1038	standard_editor:romaji_mode/1	HELD	block	-
 psi/standin/standard_editor.esp	1041	standard_editor:word_processor_mode/1	INTERPOLATED	block	-
 psi/standin/standard_editor.esp	1051	standard_editor:set_package/1	OURS	block	-
+psi/standin/standard_editor.esp	1071	standard_editor:catalogue_and_save/1	OURS	block	-
 psi/standin/standard_input_file.esp	45	standard_input_file:class create/3	OURS	block	-
 psi/standin/standard_input_file.esp	66	standard_input_file:close_input/1	INTERPOLATED	block	-
 psi/standin/standard_input_file.esp	72	standard_input_file:file/2	INTERPOLATED	block	-

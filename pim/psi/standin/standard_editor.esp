@@ -1052,6 +1052,32 @@ attribute typed := 0, last_search := [], package := "user", romaji := 0;
         P0 = Editor!package,
         :read_with_prompt(Editor!window, ["Package Name(", P0, "):"], A),
         chosen_name(A, P0, P), Editor!package := P;
+% :catalogue_and_save(Editor) -- OURS selector (M-x catalogue_and_save,
+% chal INSTALL:10-11: "Type M-x catalogue_and_save.  System outputs some
+% messages of cataloguing", after `M-x set_package` and with the class
+% file in the Pmacs buffer).  The buffer is saved (as C-x s), and the
+% file it is now saved in is catalogued by the HELD COPY of SIMPOS 6.1's
+% library_utility (cil src/ds_bep.esp, psi/librarian_simpos.py, the
+% Librarian's Catalogue route, standin/librarian.esp) with its option
+% `save` (catalogue/4's do_save, ds_bep.esp: the class templates saved),
+% in the package M-x set_package chose: the process's package for the
+% call (the held copy reads it, set_package_and_macro_info/2), put back
+% after.  The copy's messages go to a standard_io_window that is not
+% shown, as the Librarian's do (OURS); the echo line then says
+% `Catalogued <path>` (OURS words), or `Not catalogued` when the copy
+% fails.  The route is INFERENCE from the command's name and chal
+% INSTALL; the words OURS (pmacs.md §9.2 row X).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.2 row X.
+:catalogue_and_save(Editor) :-
+        buffer(Editor, B), saved(Editor, B), F = B!file, F \== 0, !,
+        :full_name(F, Path),
+        :load_held(#librarian),
+        :self(#process, Proc), :get_package(Proc, Old),
+        :enter_atom(#symbolizer, Pack, Editor!package),
+        :set_package(Proc, Pack),
+        catalogued_file(Editor, Path),
+        :set_package(Proc, Old);
+:catalogue_and_save(Editor) :- :message(Editor, "Not catalogued");
 
 local
 
@@ -1194,6 +1220,16 @@ saved(Editor, B) :- F = B!file, F \== 0, !,
         :written(Editor, Full, Full);
 saved(Editor, B) :- P = B!path, P \== 0, !, :write_file(Editor, B, P, _);
 saved(Editor, _) :- :message(Editor, "No file");
+
+% M-x catalogue_and_save (pmacs.md §9.2 row X, OURS): the held copy run
+% on the saved file, its messages to a window not shown
+catalogued_file(Editor, Path) :-
+        :create(#standard_io_window, [{size, {ch, 36}, {ch, 4}}, {position, 440, 500}], S),
+        :create(#spec_ds##library_utility, UT),
+        :set_output(UT, S),
+        :catalogue(UT, [Path], [save], _), !,
+        :append(#string, ["Catalogued ", Path], M), :message(Editor, M);
+catalogued_file(Editor, _) :- :message(Editor, "Not catalogued");
 
 all_saved(_, []);
 all_saved(Editor, [B | Bs]) :- B!modified == 1, B!file \== 0, !,

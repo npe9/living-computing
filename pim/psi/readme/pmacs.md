@@ -71,6 +71,6 @@ default leaves the earlier behaviour unchanged (the state variables are
 0, nothing is narrowed), so no pinned frame moves.
 
 Tests: `psi/test_pmacs.py` (class PmacsFeatures on test_espc's M10
-harness, 36 cases, run_tests.sh). Injections: 
+harness, 37 cases since M-x catalogue_and_save, run_tests.sh). Injections: 
 `tools/injections/pmacs_features.json`, OBSERVED in pmacs.md §9.4.
 

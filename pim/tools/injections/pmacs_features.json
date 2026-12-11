@@ -363,6 +363,24 @@
    "expect": [
     "test_set_package"
    ]
+  },
+  {
+   "name": "catalogue_no_set_package",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        :set_package(Proc, Pack),\n        catalogued_file(Editor, Path),",
+   "new": "        catalogued_file(Editor, Path),",
+   "expect": [
+    "test_catalogue_and_save"
+   ]
+  },
+  {
+   "name": "catalogue_without_save",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        :catalogue(UT, [Path], [save], _), !,",
+   "new": "        :catalogue(UT, [Path], _), !,",
+   "expect": [
+    "test_catalogue_and_save"
+   ]
   }
  ]
 }
