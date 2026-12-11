@@ -7,13 +7,15 @@ PROMPT checkpoint. It is a port, not a new reading: every instruction
 is pimm.py's `i_*` method, one Rust function each, in the file's order,
 and every INFERENCE/OURS rule of pimm.py is carried as it is. An
 instruction pimm.py refuses, this refuses with the same text; one this
-port does not have stops the run loud ("Not ported" below). One
-departure, deliberate and OURS (S4): a stale hook of a goal parked on a
-stopped or exhausted shoen wakes nothing here (`src/machine.rs`
-bind_base), where pimm.py would wake it; it fired in no deterministic
-run measured ("Threads (S4)" below).
+port does not have stops the run loud ("Not ported" below). S4's fix
+(a stale hook of a goal parked on a stopped or exhausted shoen wakes
+nothing, `src/machine.rs` bind_base, OURS) was found here first and
+ported back into pimm.py on 2026-12-10 (blob `54ce597b`, owner decision
+7, `docs/multicore_plan.md` §7), so it is no longer a departure.
 
-Ported from pimm.py blob `5efa23ca5f83809014c6b724e5b2aa92a9478b6a` (S2 ported
+Ported from pimm.py blob `5efa23ca5f83809014c6b724e5b2aa92a9478b6a` (blob
+`54ce597b916a2ce350985cb91ded875482cbaa26` is it plus S4's fix ported
+back, 2026-12-10: nothing to port here) (S2 ported
 `9643c2a9`; S0 added only the `merger_tail_other` hook, ported) and
 pimm_gc.py blob `9793ad1cb3f7107349d5d1b8b2a0b24d8a072305`. A change
 to either needs the same change here; `tracediff.py` finds where they
@@ -455,8 +457,8 @@ variables woke it while it was still on the parked list, and the
 shoen's release queued it a second time. Now a SUSPENDED goal found on
 a parked list of its shoen chain is not woken; the PE counts the path
 `a stale hook of a parked goal wakes nothing`. pimm.py and pimm_pe.py
-keep the bug (`ref/pimm` is not edited); this is the one place the
-port departs from them. It fired in no deterministic run measured: M1-M6, S0's
+kept the bug until 2026-12-10, when the fix was ported into them
+(owner decision 7; pimm_pe.PE counts the same path). It fired in no deterministic run measured: M1-M6, S0's
 pins and the 138 oracle-suite programs are identical after it (below),
 and a read-only probe of `pimm.Machine.bind` (`stale_probe.py`) counted 0 such
 wakes in `lockstep_shoen.py`, `lockstep_shoen2.py` and
@@ -471,8 +473,8 @@ through one suspension flag, swapped to EOL by the first wake
 So on VPIM a goal is woken once, parked or not (INFERENCE: its
 stopped goals go on the foster parent's list,
 `structures/str_fp_record.psl.c` `_FP_STOPPED_GOALS_OFFSET`, after
-that wake). Whether to port the fix into pimm.py is an owner decision
-(`docs/multicore_plan.md` §7).
+that wake). Ported into pimm.py 2026-12-10 (`docs/multicore_plan.md`
+§7 item 7, its re-verification there).
 
 **The matrix** (`pe_threads.py --what nq8,nq12,m5,m6,nq13 --seeds 20
 --threads 20 --budget 16`, 1,097 s, load 9-22): 200 runs, 200 PASS, 0
