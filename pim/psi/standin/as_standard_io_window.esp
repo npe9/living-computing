@@ -62,6 +62,37 @@ instance
 % LABEL: INFERENCE (putf/3 with no arguments, OURS)
 :putf(W, F) :- :putf(W, F, []);
 
+% :unquote_atom(W) -- COGITO (sum, IFS No.45, 2026-12-10): windows.v32:40
+% make_window/2 sends it to every window it creates (nature with_margin,
+% with_label, as_mouse_input, essential_window, as_standard_io_window,
+% inferior_window, with_icon).  The meaning as pmacs_window.esp's
+% (INFERENCE: putt/2 then writes atoms without quotes).  Here it succeeds
+% and changes nothing: this mixin's putt/2 writes through a fresh
+% standard_io_buffer, which reads no window slot (OURS: a no-op; an atom
+% that needs quotes is written quoted).
+% LABEL: INTERPOLATED (selector USAGE sum, knov; the meaning INFERENCE; body OURS, a no-op)
+:unquote_atom(W);
+
+% :getl(W, ^Line) -- COGITO (sum, 2026-12-10): inp.v32 init/3 reads the
+% text name with `:getl(Class!window, TextName)` after writing
+% "TextName>" (and windows.v32 menu/1 reads a number so).  The codes typed
+% up to RETURN, each echoed at the cursor (as gett/2 above), the RETURN
+% not kept, as a new 16-bit string (standard_io_window.esp getl/2's form).
+% LABEL: INTERPOLATED (selector and meaning as standard_io_window.esp's
+% getl/2, USAGE window.md §2.4 "read one line"; body OURS)
+:getl(W, Line) :-
+        line_typed(W, [], Codes),
+        count(Codes, 0, N),
+        new_string(Line, N, 16),
+        fill(Codes, Line, 0);
+
+% :putb(W, String, N) -- COGITO (sum, 2026-12-10): michigo.v32 init_wk/2's
+% second clause `:putb(#michigo!window, "中間言語が...ません。", 35)`.  The
+% first N characters of String at the cursor (pmacs_window.esp's putb/3,
+% its labels).
+% LABEL: INTERPOLATED (selector USAGE window.md §2.4 putb/3, sum; body OURS)
+:putb(W, S, N) :- substring(S, 0, N, T), :write_line(W, T);
+
 % :draw_cursor(W) -- the text cursor shown.  Not drawn here (as_output's
 % "NOT STOOD IN: the text cursor drawn"): it succeeds.
 % LABEL: INTERPOLATED (selector USAGE window.md, SCREENSHOT IPSJ 36239
@@ -103,6 +134,19 @@ typed(W, C, Acc, Codes) :-
         :write(W, C),
         typed(W, [C | Acc], Codes);
 typed(W, _, Acc, Codes) :- typed(W, Acc, Codes);
+
+% getl/2's line (COGITO): the codes up to RETURN, oldest first
+line_typed(W, Acc, Codes) :-
+        :read(W, C),
+        line_typed(W, C, Acc, Codes);
+line_typed(W, 13, Acc, Codes) :- !,
+        :write(W, 10),
+        reversed(Acc, [], Codes);
+line_typed(W, C, Acc, Codes) :-
+        integer(C), !,
+        :write(W, C),
+        line_typed(W, [C | Acc], Codes);
+line_typed(W, _, Acc, Codes) :- line_typed(W, Acc, Codes);
 
 % the last code typed, spaces aside, is `.` (JIS #"." 8485, or ASCII 46)
 ends_term([C | Cs]) :- blank(C), !, ends_term(Cs);

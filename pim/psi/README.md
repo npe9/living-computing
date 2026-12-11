@@ -176,6 +176,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/papyrus.md`](readme/papyrus.md) | 442 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stopped at pmi 31 in nj_prover (2026-12-10), now at pmi c6 on an integer in nj_prover big/2 (2026-12-11) |
 | [`readme/simpos_fs_classes.md`](readme/simpos_fs_classes.md) | 103 | The SIMPOS file classes of TR-524 App. A (S9 / C4, 2026-12-10): nine stood in, PRINTED vs the rest, the OURS physical side, TR-524's p12-p14 examples run |
 | [`readme/simpos_shell.md`](readme/simpos_shell.md) | 146 | The SIMPOS shell and debugger rebuilt from the held manuals: commands, tracer, spy, inspector, error window (2026-12-10) |
+| [`readme/sum.md`](readme/sum.md) | 224 | COGITO (sum, IFS No.45): 109 classes; from the debugger as MAN.j says, the analysis and :eval to `> Success !!` on GOLF (OURS .con route); フレームの表示; extract, edit and wkm stops named; RUNS-NO-ORACLE (2026-12-10) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 216 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 215 | Open items |
 
@@ -395,6 +396,16 @@ process; the debugger gains TM-181 p4-5's tracer (`trace.`, `(N)1 CALL>
 p5's `X := W.` word for word; an error a goal meets, by an opt-in error
 hook). Page: [`readme/simpos_shell.md`](readme/simpos_shell.md); test
 `test_simpos_shell.py`.
+
+**COGITO** (sum, IFS No.45, 2026-12-10): 109 classes compile
+(title.v32 skipped, as INSTALL allows). Started from the debugger with
+MAN.j's line, the Summarizing Program loads GOLF, analyses its 16 simple
+sentences, and the line's `:eval` weighs them, to `> Success !!`; this
+needs an OURS `GOLF.con` (none held: an open decision). 世界知識未登録語の
+抽出 stops on a held slip; the Man-machine Interface at a class not held;
+the World Knowledge Editor at a library_utility method not stood in.
+RUNS-NO-ORACLE (nothing printed). Page: [`readme/sum.md`](readme/sum.md);
+test `test_sum.py`.
 
 **Open items** (espc's silent drops, unnamed KL0 opcodes, the after-demon
 order, the class `class`, the library and symbolizer, unwitnessed

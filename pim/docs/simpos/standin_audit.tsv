@@ -111,8 +111,11 @@ psi/standin/as_standard_io_window.esp	36	as_standard_io_window:putc/2	INTERPOLAT
 psi/standin/as_standard_io_window.esp	45	as_standard_io_window:putt/2	INTERPOLATED	block	-
 psi/standin/as_standard_io_window.esp	59	as_standard_io_window:putf/3	INFERENCE	block	-
 psi/standin/as_standard_io_window.esp	63	as_standard_io_window:putf/2	INFERENCE	block	-
-psi/standin/as_standard_io_window.esp	69	as_standard_io_window:draw_cursor/1	INTERPOLATED	block	-
-psi/standin/as_standard_io_window.esp	79	as_standard_io_window:gett/2	INTERPOLATED	block	-
+psi/standin/as_standard_io_window.esp	74	as_standard_io_window:unquote_atom/1	INTERPOLATED	block	-
+psi/standin/as_standard_io_window.esp	83	as_standard_io_window:getl/2	INTERPOLATED	block	-
+psi/standin/as_standard_io_window.esp	94	as_standard_io_window:putb/3	INTERPOLATED	block	-
+psi/standin/as_standard_io_window.esp	100	as_standard_io_window:draw_cursor/1	INTERPOLATED	block	-
+psi/standin/as_standard_io_window.esp	110	as_standard_io_window:gett/2	INTERPOLATED	block	-
 psi/standin/as_superior.esp	46	as_superior:add_inferior/2	OURS	block	yes
 psi/standin/as_superior.esp	50	as_superior:remove_inferior/2	OURS	block	-
 psi/standin/as_superior.esp	58	as_superior:inferior_shown/2	RECONSTRUCTED-FROM-MANUAL	block	yes
@@ -574,6 +577,10 @@ psi/standin/messenger.esp	53	messenger:class confirm/3	INTERPOLATED	group	-
 psi/standin/monogyny_hash_index.esp	25	monogyny_hash_index:put_at/3	INTERPOLATED	block	-
 psi/standin/monogyny_hash_index.esp	37	monogyny_hash_index:put_contents_with_key/2	INTERPOLATED	block	-
 psi/standin/monogyny_list_index.esp	34	monogyny_list_index:put_at/3	INTERPOLATED	block	-
+psi/standin/multi_column_menu.esp	49	multi_column_menu:set_font/2	INTERPOLATED	block	yes
+psi/standin/multi_column_menu.esp	52	multi_column_menu:set_label_font/2	INTERPOLATED	block	-
+psi/standin/multi_column_menu.esp	55	multi_column_menu:set_title/2	INTERPOLATED	block	-
+psi/standin/multi_column_menu.esp	63	multi_column_menu:set_size/3 (before)	INTERPOLATED	block	yes
 psi/standin/multiple_select_scrolling_menu.esp	33	multiple_select_scrolling_menu:enable_menu_help_click/1	INFERENCE	block	-
 psi/standin/multiple_select_scrolling_menu.esp	40	multiple_select_scrolling_menu:set_help_font/2	INFERENCE	block	-
 psi/standin/multiple_select_scrolling_menu.esp	53	multiple_select_scrolling_menu:item_clicked/3	INFERENCE	block	-
@@ -1300,6 +1307,7 @@ psi/librarian_simpos.py	0	library:class source/3	OURS	docstring	-
 psi/librarian_simpos.py	0	library:class update_class_source_file/4	INTERPOLATED	docstring	-
 psi/apps_simpos.py	0	library_utility:class assert/3	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	library_utility:class asserta/3	INTERPOLATED	LABELS	-
+psi/apps_simpos.py	0	library_utility:class assertz/3	INTERPOLATED	LABELS	-
 psi/mendels_simpos.py	0	library_utility:class loading_lines/3	OURS	LABELS	-
 psi/apps_simpos.py	0	library_utility:class retract/3	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	library_utility:class retract_all/4	INTERPOLATED	LABELS	-

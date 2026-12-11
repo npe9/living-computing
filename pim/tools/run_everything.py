@@ -400,6 +400,16 @@ def build():
                   'RETURN: the type-definition class made at run time from a class term, which the '
                   'Librarian model does not take')
             nxt = 'a class made at run time from a term (owner decision 1, psi/readme/papyrus.md)'
+        if name == 'sum':
+            # 2026-12-10 (psi/readme/sum.md, psi/test_sum.py)
+            cls = 'PARTIAL'
+            st = ('109 classes compile (title.v32 skipped, as INSTALL allows); from the debugger with '
+                  'MAN.j\'s line the Summarizing Program loads GOLF, analyses its 16 simple sentences and '
+                  ':eval weighs them, to > Success !!, on the OURS .con route (no .con held; the held route '
+                  'asks TextName> again); RUNS-NO-ORACLE; 世界知識未登録語の抽出 stops on a held slip '
+                  '(sub.v32 append_string/3), the Man-machine Interface at gen_menu_win (not held), the '
+                  'World Knowledge Editor at library_utility get_class_id_atom_list/4 (not stood in)')
+            nxt = 'the .con route (open decision 1), then get_class_id_atom_list/4 (psi/readme/sum.md)'
         if name == 'euod':
             # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
             cls = 'PARTIAL'
