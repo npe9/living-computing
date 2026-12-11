@@ -285,10 +285,14 @@ attribute background := white;
 % :clear(W) -- INTERPOLATED (selector window.md §2 clear/1 "clear the
 % window", USAGE 35, here util_scroll.esp clear_1/1 on a window with no
 % as_output; body OURS): the drawings forgotten and the window drawn
-% again.  as_output.esp's clear/1 (the text too) comes first in every
+% again, on a window with no text only (basic_window.esp's slot output,
+% yes with as_output): kl0 tries every inherited clause, so on a window
+% with both natures this clause would be a second solution that a held
+% backtrack re-enters (GOG's board: its route ran to timeout, 2026-12-10).
+% as_output.esp's clear/1 (the text too) comes first in every
 % stand-in class that has both natures (as_output before as_graphics).
 % LABEL: INFERENCE (the meaning from the name and the call site; body OURS)
-:clear(W) :- W!drawings := [], :redraw(W);
+:clear(W) :- W!output == no, W!drawings := [], :redraw(W);
 % :draw_filled_ellipse(W, CX, CY, RX, RY, Wd, Pattern, Op) --
 % INTERPOLATED (selector window.md §2.5 TM-785 p40 "draw_filled_ellipse/7"
 % among the centre-first shapes; arity 8 and the arguments USAGE

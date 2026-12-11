@@ -36,6 +36,7 @@ attribute count := 0;
 
 % :new_icon(#window_icon, W, ^I) -- OURS: W's icon, made (basic_window.esp
 % create/3), not shown.
+% INTERPOLATED (selector and body OURS): see the head.
 % LABEL: OURS
 :new_icon(Class, W, I) :-
         title(W, T),
@@ -52,13 +53,20 @@ instance
 attribute owner := 0, armed := no;
 
 % :shown_icon(I) -- OURS: the icon shown, then armed.
+% INTERPOLATED (selector and body OURS): see the head.
+% LABEL: OURS
 :shown_icon(I) :- I!armed := no, :activate(I), !, I!armed := yes;
 
 % the window system's selection of the icon (coordinator.esp
-% select_window/2) and a left click on it once selected (basic_window.esp
-% left_click/3): the window shown again (OURS, see the head)
+% select_window/2): the window shown again (OURS, see the head)
+% INTERPOLATED (selector and body OURS): see the head.
+% LABEL: OURS
 :has_been_selected(I) :- I!armed == yes, !, reopened(I);
 :has_been_selected(_);
+% a left click on the icon once it is selected (basic_window.esp
+% left_click/3): the window shown again (OURS, see the head)
+% INTERPOLATED (selector and body OURS): see the head.
+% LABEL: OURS
 :left_click(I, _, _) :- I!armed == yes, !, reopened(I);
 :left_click(_, _, _);
 

@@ -265,7 +265,12 @@ class Census(unittest.TestCase):
         # standard_io_buffer get_unparsing_operator/2 (not in the stand-in),
         # now refused further on (80 no slot, 28 a slot constant receiver,
         # 6 no method)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10996, 280))
+        # ICOTEXT's semantic-structure window (2026-12-10; row by row against
+        # 3f9f448b's stand-ins): 2 rows more, both inherited new as_graphics
+        # methods on csp_boot_redio_back_window: draw_filled_ellipse/8
+        # (success) and copy/9 (refused, graphics_refused/2: the receiver's
+        # arguments are not ICOTEXT's form); none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10998, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -359,7 +364,9 @@ class Census(unittest.TestCase):
         # F6 fifth milestone (kl0.py's illegal_input trap; the 31 rows of
         # test_totals): artefact -> run, 31 (with GOG's game, measured on
         # the merged tree; again with PAPYRUS's)
-        self.assertEqual(dict(cats), {'run': 5259, 'artefact': 5454, 'standin': 57, 'machine': 8,
+        # ICOTEXT (2026-12-10, test_totals): run +1 (draw_filled_ellipse/8),
+        # artefact +1 (copy/9)
+        self.assertEqual(dict(cats), {'run': 5260, 'artefact': 5455, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

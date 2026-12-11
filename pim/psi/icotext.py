@@ -10,9 +10,12 @@ kl0 with the SIMPOS stand-ins.  OURS.
         dropped, failed and refused items listed
     python3 -I psi/icotext.py run [--upto STAGE] [--png DIR] [--report]
         the session (SESSION below): the system menu's ICOTEXT item, the
-        division window's CLOSE, the main command menu's 文入力 and `y`
+        division window's CLOSE, the semantic-structure window reopened
+        from its icon and the held samples a, g, r drawn (imi_super.esp
+        send_command/3), its CLOSE, the main command menu's 文入力 and `y`
         for the dictionary, to the first send to LAX (not held); prints
-        where it stopped (--report: one JSON line, for psi/test_icotext.py;
+        where it stopped (--report: one JSON line, for psi/test_icotext.py, with the
+        drawn structures and the output pane's lines;
         --png DIR: a screen per stage)
 
 The installation (INSTALL 2, HELD):

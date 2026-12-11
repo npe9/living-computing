@@ -9,7 +9,11 @@ predicates refused, each a variable used before it is bound).  The
 session (psi/icotext.py run): ICOTEXT from the system menu (ict4##ki,
 OURS item); its goal opens the morpheme, semantic and dependency windows,
 closes each to its icon, and leaves the sentence-division window open;
-its CLOSE puts it away, the main window's 文入力 (bun) asks whether the
+its CLOSE puts it away; a click on the semantic window's icon (OURS
+window_icon) shows it again, and the letters a, g, r typed to it draw
+the held imi_sample.esp bun(1), bun(7) (the paper's Fig. 4.12) and
+bun(18) (Fig. 4.6), checked against the held node labels and the
+paper's prose; its menu's CLOSE puts it away; then the main window's 文入力 (bun) asks whether the
 dictionary "source" (init_typ.dat, the archive's init_typ.esp) will do,
 and "y" goes to LAX: `lax##laxinf get_lex_obj/3`, a class this archive
 does not hold (its BUGS, 1994-01-11: ICOTEXT cannot run on PSI-II from
@@ -18,14 +22,23 @@ held route's end; the decision on LAX/SAX is open (readme).
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
-Injections, OBSERVED 2026-12-09 (python3 tools/inject_run.py
-tools/injections/icotext.json; S = test_route):
-  class_slot_is_not_instance  test_class_slot_is, S
-  struct_arith_refused        test_compile, test_head_struct_arith, S
-  font_name_no_default_type   test_font_name_without_type, S
-  add_icon_missing            test_add_icon, S
-  popup_window_missing        S
-  close_not_deactivate        test_close_takes_off, S
+Injections, OBSERVED 2026-12-10 (python3 tools/inject_run.py
+tools/injections/icotext.json; S = test_route; clear_unguarded runs
+psi/test_gog_esp.py test_route too, and only that fails: GOG's route
+times out):
+  class_slot_is_not_instance  test_all_samples_draw, test_class_slot_is, S, test_semantic_samples
+  struct_arith_refused        test_compile, test_head_struct_arith, S, test_semantic_samples
+  font_name_no_default_type   test_font_name_without_type, S, test_semantic_samples
+  add_icon_missing            test_add_icon, test_no_sentence_generated, S, test_semantic_samples
+  popup_window_missing        S, test_semantic_samples
+  close_not_deactivate        test_close_takes_off, test_icon_reopens, S, test_semantic_samples
+  sorted_sequence_descending  test_sorted_sequence
+  math_sin_sign               test_math
+  copy_missing                test_all_samples_draw, test_copy_and_clear, S, test_semantic_samples
+  filled_ellipse_missing      test_all_samples_draw, S, test_semantic_samples
+  icon_not_reopening          test_icon_reopens, test_semantic_samples
+  clear_unguarded             test_gog_esp test_route
+  no_icon_shown               test_icon_reopens, S, test_semantic_samples
 """
 import json
 import os

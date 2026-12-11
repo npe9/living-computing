@@ -2271,6 +2271,7 @@ class Standins(unittest.TestCase):
         'simpos##as_multiple_select', 'simpos##as_choice', 'simpos##with_no_execute_choice_item',
         'simpos##select_notifier', 'simpos##reshape_notifier', 'simpos##esp_operator_pool',
         'simpos##mathematical_functions', 'simpos##cascade_index',
+        'simpos##sorted_sequence', 'simpos##window_icon',                   # ICOTEXT (2026-12-10)
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole

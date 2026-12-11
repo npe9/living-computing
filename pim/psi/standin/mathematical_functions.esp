@@ -46,8 +46,14 @@ class mathematical_functions has
 % LABEL: INFERENCE (the meaning from the names and the call sites; the
 % numerics OURS)
 :sqrt(_Class, X, R) :- float(X, F), F >= 0.0, sqrt_of(F, R);
+% INTERPOLATED (as sqrt/3 above: USAGE imi_draw_win.esp; numerics OURS)
+% LABEL: INFERENCE
 :sin(_Class, X, R) :- float(X, F), reduced(F, G), sin_of(G, R);
+% INTERPOLATED (as sqrt/3 above: USAGE imi_draw_win.esp; numerics OURS)
+% LABEL: INFERENCE
 :cos(_Class, X, R) :- float(X, F), G0 = F + 1.5707963267948966, reduced(G0, G), sin_of(G, R);
+% INTERPOLATED (as sqrt/3 above: USAGE imi_draw_win.esp; numerics OURS)
+% LABEL: INFERENCE
 :atan(_Class, Y, X, R) :- float(Y, FY), float(X, FX), atan2(FY, FX, R);
 
 local
