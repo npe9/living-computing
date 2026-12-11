@@ -792,11 +792,16 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `call_counter.esp` (2026-12-10): the table's 38 selectors; the settings
   (PRINTED defaults) kept and read back, start/stop/reset; the counting
   itself, its lists, sorts and outputs refuse loudly (the interpreter
-  reports no calls). Example 2's selectors disagree with the table in
-  four places (recorded in the file's header).
+  is not wired to the counter). Example 2's selectors disagree with the
+  table in four places (recorded in the file's header). A probe
+  (2026-12-10) with kl0's trace hook and the predicate entry offsets
+  counts Example 2's run as printed (partition/local/4 15,
+  quicksort/local/3 11, quicksort/cmp/3 1); the printed total (81, from
+  the RATE column) is not explained by the three rows (27).
 - Route / oracle: C1. Example 2's printed output (partition/local/4 15,
-  quicksort/local/3 11, quicksort/cmp/3 1) is the oracle for counting
-  when kl0 can report calls (kl0.py: F6's).
+  quicksort/local/3 11, quicksort/cmp/3 1) is the oracle; the counts are
+  reachable (above), the wiring is open (a Python model; the trace hook
+  is shared with mendels.py).
 - Size: XS. Unblocks: the kappa2 SVCTL timer, pimmcsp's load_timer.
 - Verdict: **recreatable**. U2 D4 S1.
 
@@ -1030,7 +1035,7 @@ U×D÷S.
 | 7 | S8 file manipulator | 1.0 | Open in Fig. 6-4; "file handling" for a tutorial; thin documentation, mostly OURS |
 | 8 | S4 debugger in full | 2.4 | DERIVED SIMPOS debugger source plus its 1992 manual, held and unused |
 | 9 | S7 shell | 2.0 | `$ call`; the second (5.0) tutorial |
-| 10 | S24 stop_watch and call counter | 8.0 | ESP manual table; stop_watch done (2026-12-08), call_counter's table stood in without counting (2026-12-10) |
+| 10 | S24 stop_watch and call counter | 8.0 | ESP manual table; stop_watch done (2026-12-08), call_counter's table stood in without counting (2026-12-10; counting open) |
 
 Next, by score: A2 printed examples (6.0, the second tutorial), S23 `#`
 constants (3.0), S10 window mixins (3.0), H2 (3.0), S6 interpreter
@@ -1041,7 +1046,7 @@ for a witness.
 
 | # | Stand-in today | Held specification | Size |
 |---|---|---|---|
-| C1 | DONE: `stop_watch.esp` five methods (2026-12-08); `call_counter.esp` 38 selectors, settings kept, counting refused (2026-12-10) | `program-e.tex:10018-10045` method table; call counter §"Evaluation method" (`program-e.tex:10073-10290`) | XS |
+| C1 | PARTIAL: `stop_watch.esp` five methods (2026-12-08); `call_counter.esp` 38 selectors, settings kept, counting refused (2026-12-10; the trace-hook route counts Example 2 as printed, not wired) | `program-e.tex:10018-10045` method table; call counter §"Evaluation method" (`program-e.tex:10073-10290`) | XS |
 | C2 | `debugger.esp` (listener only, no cal-esp citation) | `cal-esp/deb2.12/` DERIVED SIMPOS debugger, 27 files; `deb_jman/debug.tex` | L |
 | C3 | Librarian catalogue/generate: `psi/librarian.py` OURS, `library_utility.esp` 6 methods | HELD COPY `ds_bep.esp:1777-3518` (`librarian_class_generator`, `librarian_read_term`, 35-method `library_utility`) | M |
 | C4 | `binary_file.esp`, `directory.esp` (OURS representation) | TR-524 App. A printed file classes; `morphana/_simpos/bfiles.esp` | M |

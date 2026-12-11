@@ -453,7 +453,13 @@ S24 in the same test file: `stop_watch` through the ESP manual's Example
 1 sequence (the clock set by hand); `call_counter` (new,
 `standin/call_counter.esp`): the table's 38 selectors, the PRINTED
 defaults, the settings read back, count_stop/1 failing when not started
-(held caller cal-esp purs.esp:375), the counting refusing loudly.
+(held caller cal-esp purs.esp:375), the counting refusing loudly. The
+counting is reachable: a probe with kl0's trace hook (Machine.trace) and
+each code's predicate entry offsets (Code.preds) counts Example 2's run
+on [0,1,2,3,4] as partition/local/4 15, quicksort/local/3 11, quicksort
+(class) 1, the printed rows exactly; not wired (a Python model in a
+shared module; the hook is shared with mendels.py; the printed total, 81
+from the RATE column, is unexplained by the three rows' 27).
 
 ### Injections (OBSERVED 2026-12-10, `tools/injections/tutorial_me.json`, 16 of 16 caught; kill_not_exterminating was missed at first and caught after test_shut_down checked the processes' status)
 

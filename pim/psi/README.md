@@ -262,7 +262,9 @@ against "The create step's drives" and after, in
 and `<< Librarian Text >>`; Catalogue runs the held SIMPOS 6.1
 `library_utility` (`librarian_simpos.py`), Compile reaches `espc.py`.
 `tutorial.py` scripts TM-134 §6.5 (4) for its three classes
-(`tutorial/*.esp`), `test_tutorial.py` pins it. Page:
+(`tutorial/*.esp`), `test_tutorial.py` pins it; `tutorial.py --me`
+(2026-12-10) runs it from the typed `me`/`me` login to `shut down` (T1,
+T6), `test_tutorial_me.py`. Page:
 [`readme/librarian_program.md`](readme/librarian_program.md).
 
 **kl1graph ("PP", IFS No.7)**, the second SIMPOS + PIMOS program: its 12

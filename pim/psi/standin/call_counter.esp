@@ -41,12 +41,18 @@
 % slots and read back; the defaults are PRINTED (package "*", class "*",
 % threshold 1000, best 1000).  start/stop/reset (rows 3-5) keep the
 % counter's state; count_stop/1 fails when not started (the held caller,
-% above).  THE COUNTING ITSELF IS NOT STOOD IN: counting a predicate's
-% calls needs the interpreter (psi/kl0.py, not this class) to report each
-% call, and nothing does; so counting/4 (row 2), the lists (22, 23), the
-% sorts (24-27) and the outputs (30-38) refuse loudly (not_stood_in), as
-% does an instance's goal/1 (the held caller's `:goal(CC)`, the counter's
-% own program, undescribed).
+% above).  THE COUNTING ITSELF IS NOT STOOD IN (yet): counting/4 (row 2),
+% the lists (22, 23), the sorts (24-27) and the outputs (30-38) refuse
+% loudly (not_stood_in), as does an instance's goal/1 (the held caller's
+% `:goal(CC)`, the counter's own program, undescribed).  A route exists
+% (MEASURED 2026-12-10, a probe outside the tree): kl0's trace hook
+% (Machine.trace, called per cell when set) with each code's predicate
+% entry offsets (kl0.Code.preds) counts Example 2's run on [0,1,2,3,4] as
+% partition/local/4 15, quicksort/local/3 11, quicksort (class) 1, the
+% printed three rows exactly.  Not wired in: it needs a Python model in a
+% shared module, the hook is shared with psi/mendels.py, and the printed
+% RATE column implies a total of 81 calls (15 = 18.51%) where the three
+% rows give 27, so what else the total counts is unknown.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (each selector and its meaning, the
 % row cited); the representation and the bodies OURS.
 
