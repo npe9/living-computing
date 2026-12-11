@@ -12,7 +12,7 @@ the source file has the detail.
 
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
-| boot | 10 | 0 | 25 | 35 |
+| boot | 10 | 0 | 29 | 39 |
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
@@ -24,7 +24,7 @@ the source file has the detail.
 | SIMPOS stand-ins | 0 | 159 | 0 | 159 |
 | fonts | 0 | 2 | 1 | 3 |
 | not held | 0 | 0 | 70 | 70 |
-| **all** | **174** | **201** | **118** | **493** |
+| **all** | **174** | **201** | **122** | **497** |
 
 ## What next, in order (across tracks)
 
@@ -64,7 +64,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 
 ## The rows
 
-### boot (35)
+### boot (39)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -102,6 +102,10 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-32 | 3cb := {COD, 2cb} | ACQUIRE | OURS, laid by as 32cb; path: as 32cb | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-33 | code cell 2cb := `jump 245`; cells 245-246 := `b_string 0, 4, 5` with w4 6 (two cells), 247-249 := `get_value 4, 1`, `get_value 5, 2`, `g... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xcb)` (decision 25, jump form); path: F4 counted run from 4206 | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-34 | 4d82's ALU constant = EM2 (1) | ACQUIRE | OURS, laid by `f4_count.F4_STROP` `bb_susp_const` (ALU_CONST_EM2_SHARED...; path: every suspension through 4d80 | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-35 | the READ's reply (F4 twentieth milestone, owner decision 30): every reply now comes from the FEP model ref/pimm/fep.py, driven with each... | ACQUIRE | OURS, laid by `f4_count.fep_answer()` / `data_in_packet()` / `deliver_r...; path: ipl:boot/0: the READ (08 20 00 40 00, LUN 1, Direction 2), at the i... | the original producer: the FEP's real data-in packet (no held sender) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-36 | 32d3 := {INTo, 00111000} (builtin table, index 2d3 new_vector: inputs 1, outputs 1, V 1000) | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xd3)` (decision 25; the CSP's...; path: F4 counted run (ipl:boot/0 from 5128) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-37 | 3d3 := {COD, 2d3} | ACQUIRE | OURS, laid by as 32d3; path: as 32d3 | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-38 | code cell 2d3 := `new_vector 0, 2`, and the A stage at 2d3 sets R04 := {COD, 24d}; cells 24d := `get_value 2, 1`, 24e := proceed | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xd3)` / `start()` (decision 2...; path: not run before the stop 5131 (the goal is not woken) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 | DEC-raise-4ef2 | F4 raise: the exception table at 4ef2 ([R0c + R01]) has no held writer | BUILD | none (raise not taken); decided (owner 2026-12-09): search for a held writer first; if none, a least-committal OURS table with a boot_assumptions.md row and an injection | a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs | `ref/pu/readme/f4.md` |
 
 ### microcode (38)
@@ -130,7 +134,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | MC-OPEN-8 | u3e (10 : 42) = new_vector's size limit (VECTOR_LIMIT: meaning INFERENCE, VPIM; value 800000 OURS), only >= 400 discriminated; JMPF 1 CNDF a condit... | RECONSTRUCT | reading: INFERENCE, OURS | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-9 | u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED (S stage MDR2 := R(10 / EMO1), INFERENCE; thesis p.128 WR set-up), value NOT discriminat... | RECONSTRUCT | reading: ADOPTED, INFERENCE, OURS, not decoded | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-10 | u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW, INFERENCE), NOT discriminated from row 4; TDPF 1's TDAR column 6 discriminated (wai... | RECONSTRUCT | reading: INFERENCE, OURS | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
-| MC-OPEN-11 | F4 (ref/pu/readme/f4.md; INFERENCE, word-scoped, f4_count.F4_*): new_string past 7 cells 1f07 shift_left, 1f08 prior, 1f09 jr, 1f0a goto jr (only t... | RECONSTRUCT | reading: INFERENCE, OURS, not decoded, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
+| MC-OPEN-11 | F4 (ref/pu/readme/f4.md; INFERENCE, word-scoped, f4_count.F4_*): new_string past 7 cells 1f07 shift_left, 1f08 prior, 1f09 jr, 1f0a goto jr (only t... | RECONSTRUCT | reading: INFERENCE, OURS, SYNTHETIC, not decoded, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-F4-1 | F4 sweep stop #1: switch_on_non_atom (44 segments; ref/pu) | BUILD | GAP: 2442: CNDF 7 EM1 1e: flag MRP, value not given | the arm modelled in ref/pu and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
 | MC-F4-2 | F4 sweep stop #2: get_bound_value (44 segments; pimf) | BUILD | GAP: get_bound_value: a ring block not at its variable's head (TAG:V, older chain TAG:V; ref/pu 0ab0's other rows), not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
 | MC-F4-3 | F4 sweep stop #3: collect_vector (41 segments; pimf) | BUILD | GAP: collect_vector of TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |

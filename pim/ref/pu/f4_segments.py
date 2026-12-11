@@ -115,7 +115,7 @@ SEG_PINNED = {
     942: (942, 62, 'GAP', 'pimf', 'get_bound_value'),       # the two-noting suspend, read_eagerly's walk (6th): boot0's stop
     1282: (1282, 1475, 'GAP', 'ref/pu', 'scsi_command'),  # F4 nineteenth: string_operation's f_CopyStringMRB copy (pimf f4.py, 'so_copy_off'), to scsi_command's own MRB-on string copy, whose loop 610b (CNDF 1, JMPF 8 on its own word) is not decided (was (1282, 1135, .., 'string_operation')); F4 eighteenth (decision 25): new_string suspends, the woken D-code string_operation at 240 meets S1 with its MRB on (was (1282, 749, .., 'new_string'));   # F4 seventeenth: past collect_vector's long arm (was (1282, 101, .., 'collect_vector')); through collect_value / wait arms (4th)
     2000: (2023, 735, 'GAP', 'ref/pu', 'scsi_command'),   # F4 nineteenth: the copy, then 610b as 1282 (was (2023, 395, .., 'string_operation')); F4 eighteenth (decision 25): new_string and string_operation suspend, read_variable's REFx-to-STRGx arm (structs, 'read_refx_strg_off'), to the D-code 240's S1 with its MRB on (was (2023, 9, .., 'new_string'): operand a chain)
-    2980: (2980, 267, 'GAP', 'pimf', 'new_vector'),         # past 3de7 (6th: the root's foster parent = R13)
+    2980: (2980, 270, 'GAP', 'pimf', 'b_add'),         # past 3de7 (6th: the root's foster parent = R13); 20th: new_vector suspends (decision 25), put_marked_variable, stop b_add on a REFx (the boot/0 stop's shape) (was 267, new_vector)
     21088: (21088, 6991, 'GAP', 'pimf', 'new_string'),      # the marked moves (5th), 6991 on
     516267: (516267, 765, 'GAP', 'pimf', 'b_add'),          # get_value's REFo free (5th; was 79 DIFF)
     985: (985, 20, 'GAP', 'pimf', 'get_bound_value'),       # a hooked variable, no goal: unbound (5th)

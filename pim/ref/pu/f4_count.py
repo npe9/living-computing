@@ -3250,7 +3250,14 @@ def injections():
 # allow_shoen_resource_report / start_shoen 36 -> 45,
 # calculate_priority_from_current 76 -> 85, raise 52 -> 61, its case 20
 # STOP 4d82 -> STOP 4e8a (CNDF 1: the families do not carry blttbl's 4e8a)
-FAMILY_MOVED = {'synth_scsi': ("'scsi_command': (41, 0, 37, 390), 'scsi_abort': (6, 3, 3, 62)",
+# F4 twentieth milestone: with F4's 62c4 reading (fep_deq_cnd, its own COND
+# tail = head) the GC exit's drain 60d8 no longer runs 62c5 -> 60db into the
+# trap 665f / 6c81: it returns (STOP None), the three goals unchanged
+# (OBSERVED: with off_fep_deq_cnd applied before apply_families it stops at
+# 6c81 again); scsi_command's distinct held words 390 -> 397 (the twentieth's
+# readings on; the case outcomes unchanged)
+FAMILY_MOVED = {'synth_scsi': ("'scsi_command': (41, 0, 37, 397), 'scsi_abort': (6, 3, 3, 62)",
+                               "drain 60d8 of a pending command (STOP None",
                                "STOP ref/pu STOP 46bf"),
                 'synth_check': ("synth_bnb_reclaim_cnd1_borrow 44 cases changed",),
                 'synth_code': ("'new_instruction': (40, 28, 10, 59)",
