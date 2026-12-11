@@ -25,7 +25,7 @@ Injections, OBSERVED 2026-12-10 (tools/injections/cal_esp.json, all
   catch5_missing: test_catch_5, test_fig_1_goal, test_fig_2_prompt, test_halt, test_linear_session, test_route, test_solver_smplx
   pixel_size_missing: test_fig_1_goal, test_halt, test_inside_pixel_size, test_linear_session, test_route, test_solver_smplx
   copy_not_kept: test_graphics_copy_and_clear, test_route
-  graphics_clear_keeps_drawings: test_route
+  tree_clear_keeps_drawings: test_context_tree_drawings
   io_position_manipulator_refused: test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
   io_parsing_pool_missing: test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
   input_position_missing: test_route
@@ -140,10 +140,18 @@ class Session(unittest.TestCase):
         a = answer(t, 'smplx:max(x+y).')
         self.assertTrue(a.startswith("\n\nmax = 5\n\n x = 1/2*'$VAR'(2)+3\n y = -1/2*'$VAR'(2)+2\n"), a)
 
+    def test_context_tree_drawings(self):
+        # the context tree's drawings, one goal's node more each time;
+        # solver(smplx). clears the tree to its root (tree_menu clear/1,
+        # the driver's model): 7 -> 3 (OBSERVED 2026-12-10)
+        _stop, rep = session()
+        self.assertEqual([rep['texts'][k].get('tree_drawings') for k in rep['stages']],
+                         [None, 3, 3, 7, 3, 11, 15, 19, 23, 27, None])
+
     def test_halt(self):
         # Fig. 3: "all windows created by CAL system are varnished"
         _stop, rep = session()
-        self.assertEqual(rep['texts']['halt'], {})
+        self.assertEqual(rep['texts']['halt'], {})  # no CAL window, no tree
 
 
 @unittest.skipUnless(have_archive(), 'the CAL archive is not on disk')

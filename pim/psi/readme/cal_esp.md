@@ -250,6 +250,7 @@ debugger, the file menu).
 `tools/injections/cal_esp.json`, run with `tools/inject_run.py`
 (2026-12-10): 12 injections, all caught; the observed failure sets are the
 file's `expect` lists and `psi/test_cal_esp.py`'s header. Every stand-in
-and model in the table above has one. `graphics_clear_keeps_drawings`,
-`input_position_missing` and `pmacs_read_missing` are caught by the
-route's pins only.
+and model in the table above has one. `input_position_missing` and
+`pmacs_read_missing` are caught only by the route's pins.
+`tree_clear_keeps_drawings` is caught by the context tree's drawings
+count, 7 -> 3 at `solver(smplx).`.

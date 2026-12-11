@@ -361,9 +361,19 @@ def window_texts(m):
             if isinstance(w, K.Instance):
                 found.append(w)
                 try:
-                    todo.append(K.deref(m.get_slot(w, 'shown_inferiors')))
+                    todo.append(K.deref(m.get_slot(w, 'inferiors')))
                 except Exception:
                     pass
+    for w in found:
+        if w.cid == PACKAGE + '##tree_menu' and 'tree_drawings' not in out:
+            try:
+                d = K.deref(m.get_slot(w, 'drawings'))
+            except Exception:
+                continue
+            n = 0
+            while isinstance(d, K.Cons):
+                n, d = n + 1, K.deref(d.args[1])
+            out['tree_drawings'] = n
     for key, cid in WINDOWS.items():
         for w in found:
             if w.cid != cid or key in out:
