@@ -46,6 +46,18 @@ def read_variable_34a0(m):
             m.setA(m.x, v)
             m.setM(sp[1], v)
             retag_r19(m)
+        elif t[0] & ~1 == STRG and 'read_refx_strg_off' not in pimf.INJECTED:
+            # F4 eighteenth milestone (OBSERVED MODEL-STARTED, f4_segments
+            # start 2000 +61, a list's car a REFx to a STRGx, HELD 6 words
+            # 34a0-34a2 349c 349d 3463): 349c 'MDR2 <- MDR1 em2_30' (rassy
+            # [mrb_on, op]) and 3463: A[x] and the cell := the string with
+            # its MRB on, nothing freed, R19 retagged (34a2).  Other
+            # structures through a REFx: NOT run.  Injection
+            # 'read_refx_strg_off'
+            v = (t[0] | 1, t[1])
+            m.setA(m.x, v)
+            m.setM(sp[1], v)
+            retag_r19(m)
         else:
             m.setA(m.x, c)
     else:

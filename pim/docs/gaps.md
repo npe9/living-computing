@@ -12,7 +12,7 @@ the source file has the detail.
 
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
-| boot | 9 | 0 | 15 | 24 |
+| boot | 10 | 0 | 24 | 34 |
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
@@ -24,7 +24,7 @@ the source file has the detail.
 | SIMPOS stand-ins | 0 | 159 | 0 | 159 |
 | fonts | 0 | 2 | 1 | 3 |
 | not held | 0 | 0 | 70 | 70 |
-| **all** | **173** | **201** | **108** | **482** |
+| **all** | **174** | **201** | **117** | **492** |
 
 ## What next, in order (across tracks)
 
@@ -64,7 +64,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 
 ## The rows
 
-### boot (24)
+### boot (34)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -91,6 +91,16 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-21 | the wake: pstr (W1f) bit 19 and slit_check set, and the FEP's TEST UNIT READY reply in PE 0's network area (NET_AT 30001808: two 7-cell p... | BUILD | OURS, laid by `f4_count.deliver_reply()` / `reply_cells()` (owner decis...; path: ipl:boot/0 only, at its first dispatch of 202 (instruction 2216) | the original producer: the FEP's real reply (held CSP / FEP side, not run); the held writer of pstr bit 19 (the `interrupt` condition, the network poll 0353-0366: not read) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-22 | code cells 21d-22d := an OURS body of VPIM `_Dcode_vect_unifier` uni_v/3 (17 cells: try_me_else, switch_on_non_integer, the element loop... | ACQUIRE | OURS, laid by `f4_count.unify_vector_words()` (the F4 second scout's, `...; path: ipl:boot/0, from the D-code goal get_bound_value makes for two shor... | the original producer: the firmware's real D-code body (not held) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-23 | code cell 212 := `jump 22f`; cells 22f-23b := an OURS body of VPIM `_Dcode_list_unifier` (wait_list, read_variable car / cdr of both, col... | ACQUIRE | OURS, laid by `f4_count.list_unifier_words()` (owner decision 21; at 22...; path: NOT reached by either counted run (no run unifies two lists yet) | the original producer: the firmware's real D-code body (not held) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-24 | 32d4 := {INTo, 00211000} (builtin table, index 2d4 new_string: inputs 2, outputs 1, V 1000 as 32d2's) | BUILD | OURS, laid by `f4_count.bb_suspend_words(0xd4)` (owner decision 25, 202...; path: F4 counted run (ipl:boot/0 from 3827) and the segments | the original producer: the CSP's blttbl names 2d4 'newstr'; no held writer of 3200-33ff found | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-25 | 3d4 := {COD, 2d4} (D-code table, new_string) | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xd4)` (decision 25); path: as 32d4 | the original producer: none held (sysinit's blocks hold {00, 0} at 3xx) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-26 | code cell 2d4 := `new_string 0, 1, 3` (22:d4000103), and the A stage at 2d4 sets R04 := {COD, 215}; cells 215 := `get_value 3, 2`, 216 :=... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xd4)` / `start()` (decision 2...; path: F4 counted run from 4045 (the woken goal) | the original producer: none held | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-27 | 32b0 := {INTo, 00221000} (string_operation: inputs 2, outputs 2, V 1000) | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xb0)` (decision 25; the CSP n...; path: F4 counted run from 3853 | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-28 | 3b0 := {COD, 2b0} | ACQUIRE | OURS, laid by as 32b0; path: as 32b0 | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-29 | code cell 2b0 := `jump 240`; cells 240-241 := `string_operation 0, 1, 4` with w4 5 (two cells), 242 := `get_value 4, 2`, 243 := `get_valu... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xb0)` (decision 25 in decisio...; path: F4 counted run from 4047 | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-30 | 32cb := {INTo, 00131000} (b_string: inputs 1, outputs 3, V 1000) | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xcb)` (decision 25; the CSP's...; path: F4 counted run from 4118 | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-31 | 3cb := {COD, 2cb} | ACQUIRE | OURS, laid by as 32cb; path: as 32cb | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-32 | code cell 2cb := `jump 245`; cells 245-246 := `b_string 0, 4, 5` with w4 6 (two cells), 247-249 := `get_value 4, 1`, `get_value 5, 2`, `g... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xcb)` (decision 25, jump form); path: F4 counted run from 4206 | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-33 | 4d82's ALU constant = EM2 (1) | ACQUIRE | OURS, laid by `f4_count.F4_STROP` `bb_susp_const` (ALU_CONST_EM2_SHARED...; path: every suspension through 4d80 | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 | DEC-raise-4ef2 | F4 raise: the exception table at 4ef2 ([R0c + R01]) has no held writer | BUILD | none (raise not taken); decided (owner 2026-12-09): search for a held writer first; if none, a least-committal OURS table with a boot_assumptions.md row and an injection | a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs | `ref/pu/readme/f4.md` |
 
 ### microcode (38)
@@ -119,7 +129,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | MC-OPEN-8 | u3e (10 : 42) = new_vector's size limit (VECTOR_LIMIT: meaning INFERENCE, VPIM; value 800000 OURS), only >= 400 discriminated; JMPF 1 CNDF a condit... | RECONSTRUCT | reading: INFERENCE, OURS | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-9 | u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED (S stage MDR2 := R(10 / EMO1), INFERENCE; thesis p.128 WR set-up), value NOT discriminat... | RECONSTRUCT | reading: ADOPTED, INFERENCE, OURS, not decoded | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-10 | u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW, INFERENCE), NOT discriminated from row 4; TDPF 1's TDAR column 6 discriminated (wai... | RECONSTRUCT | reading: INFERENCE, OURS | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
-| MC-OPEN-11 | F4 (ref/pu/readme/f4.md; INFERENCE, word-scoped, f4_count.F4_*): new_string past 7 cells 1f07 shift_left, 1f08 prior, 1f09 jr, 1f0a goto jr (only t... | RECONSTRUCT | reading: INFERENCE, OURS, not decoded | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
+| MC-OPEN-11 | F4 (ref/pu/readme/f4.md; INFERENCE, word-scoped, f4_count.F4_*): new_string past 7 cells 1f07 shift_left, 1f08 prior, 1f09 jr, 1f0a goto jr (only t... | RECONSTRUCT | reading: INFERENCE, OURS, not decoded, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-F4-1 | F4 sweep stop #1: switch_on_non_atom (44 segments; ref/pu) | BUILD | GAP: 2442: CNDF 7 EM1 1e: flag MRP, value not given | the arm modelled in ref/pu and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
 | MC-F4-2 | F4 sweep stop #2: get_bound_value (44 segments; pimf) | BUILD | GAP: get_bound_value: a ring block not at its variable's head (TAG:V, older chain TAG:V; ref/pu 0ab0's other rows), not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
 | MC-F4-3 | F4 sweep stop #3: collect_vector (41 segments; pimf) | BUILD | GAP: collect_vector of TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |

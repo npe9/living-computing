@@ -350,7 +350,15 @@ PU_OPEN = [
      ' at the end (wv_str_frame); boot/0 2986 -> 3827, stop new_string on an unbound Length: the'
      ' body builtin suspends, held STOP 4d82 (the ALU constant, EM2 1 or EM1 4: not discriminated'
      ' by the path), past it the unwritten builtin entry 32d4 and D-code cell 3d4 (an owner'
-     ' question); OPEN: the interrupt condition and the poll 0353-0366 (decision 24: not read)'),
+     ' question); eighteenth milestone (decision 25, a suspended body built-in): 32xx := the'
+     ' rule table\'s entry (DERIVED, V 1000), 3xx := {COD, 2xx}, 2xx := an OURS instruction,'
+     ' get_value per output (pimm_stubs\' form, reported) and proceed, for new_string (2d4 ->'
+     ' 215), string_operation (2b0 -> 240) and b_string (2cb -> 245); 4d82 constant EM2 1 (NOT'
+     ' discriminated), the built-ins\' frames 1e8b / 3adc / 5410 / 5418 dropped at 4dbc, 572e /'
+     ' 0e02 / 0e10 select d = W1d (INFERENCE, word-scoped), 4e8a skips the parent record for a'
+     ' D-code; boot/0 3827 -> 4411, stop a second scsi_command to the FEP (WRITE(6), CDB 0a 00'
+     ' 00 00 48 00, not modelled); OPEN: the interrupt condition and the poll 0353-0366'
+     ' (decision 24: not read)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md
