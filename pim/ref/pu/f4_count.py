@@ -1761,7 +1761,7 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None):
             if why:
                 out['stop'] = ('start', n, pc, '-', why)
                 break
-        if idle is not None and pc == IDLE_CELL and m.s.mem.get(pc) == EXEC_SELF:
+        if pc == IDLE_CELL and m.s.mem.get(pc) == EXEC_SELF:
             # owner decisions 19, 20, 22: at the idle goal, boot/0's first
             # arrival takes the FEP's reply and the OURS wake; otherwise
             # (boot0, or no event left) the run stops at the idle goal
@@ -1771,7 +1771,7 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None):
             else:
                 out['stop'] = ('idle', n, pc, 'execute',
                                'the idle goal (decision 19), no event pending%s'
-                               % (' (boot0 pinned here, decision 22)' if idle != BOOT_ENTRY else ''))
+                               % (' (boot0 pinned here, decision 22)' if idle == BOOT0_ENTRY else ''))
                 out['stop_pc'] = pc
                 break
         cell = m.s.mem.get(pc)

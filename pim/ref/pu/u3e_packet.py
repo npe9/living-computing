@@ -192,8 +192,9 @@ named):
     Discriminated: read 'goto if not cond' (jmpf8_4258_not), 4259
     returns and 11f1 reads memory never written; off (jmpf8_4258_off),
     STOP 4258 again.
-  - STOP 11f9: JMPF 9 'call if cond' on 11f8's CNDF 7 EM1 03 (not
-    decided in the pinned probe: see c9_ovf below).
+  - STOP 11f9: JMPF 9 'call if cond' on 11f8's CNDF 7 EM1 03 (until
+    2026-12-11; since F4's sixteenth milestone 11f8 is admitted and the
+    pinned probe runs on to c9_ovf's stop 4697, 447 words).
   - c9_ovf (F3 (C) leftovers, second pass, 2026-12-10; its own check,
     NOT in PROBES or admitted(), so the Bluespec lockstep's 'pkt' pin and
     the mirrored word sets do not move): 11f8's EM is 0c00, so EM1 (bits
@@ -258,7 +259,8 @@ not its words or stop, so c9_ovf does not fail):
   - shift_41fb_16: event_arm_c9, c9_ovf
   - jmpf8_4258_off (2026-12-08): event_arm_c9, c9_ovf (STOP 4258 again)
   - jmpf8_4258_not (2026-12-08): event_arm_c9, c9_ovf (343 words, STOP 11f1)
-  - c9_ovf_off (2026-12-10): c9_ovf (STOP 11f9 again, 396 words)
+  - c9_ovf_off (2026-12-10): c9_ovf (STOP 11f9 again, 396 words); since
+    2026-12-11 (11f8 admitted) also event_arm_c9
   - c9_ovf_taken (2026-12-10): c9_ovf (11f9 calls 1035: 413 words)
 """
 import contextlib
@@ -341,8 +343,9 @@ PACKET_MCF_FLAGS = {(0x0a, 0x17): ('exsw02', True), (0x02, 0x17): ('exsw02', Fal
 PACKET_FLAG_CONDS = {0x17: 'exsw02'}
 CND1_46F1_MODE = ['carry']
 SUB1_PLAIN = [False]
-# 11f8 'cond alf_overflow' (docstring "c9_ovf"): pu.ALF_OVF_WORDS only while
-# the c9_ovf check runs (not admitted(): the lockstep's pkt group stays)
+# 11f8 'cond alf_overflow' (docstring "c9_ovf"): pu.ALF_OVF_WORDS while the
+# c9_ovf check runs, and since F4's sixteenth milestone in admitted() too
+# (the lockstep's pkt group and PimKl1PuWords.bsv carry it)
 C9_OVF_WORDS = {0x11f8}
 C9_OVF_TAKEN = [False]        # injection: 11f8's COND forced true
 # (words, stop, 11f9 taken, 11f7's latch a / b, overflow)
@@ -440,7 +443,11 @@ def admitted():
             (PU.SPECIAL_DST_WORDS, PACKET_SPECIAL_DST_WORDS),
             (PU.MULTIWAY_JR_WORDS, PACKET_MULTIWAY_JR_WORDS),
             (PU.MCF_30_SR_WORDS, PACKET_MCF_30_WORDS),
-            (PU.JMPF8_TAG0_WORDS, PACKET_JMPF8_TAG0_WORDS))
+            (PU.JMPF8_TAG0_WORDS, PACKET_JMPF8_TAG0_WORDS),
+            # F4 sixteenth milestone (the F3 (C) second pass's queued item
+            # (b)): 11f8's alf_overflow joins the packet group, so the
+            # lockstep's pkt runs and PimKl1PuWords.bsv carry it
+            (PU.ALF_OVF_WORDS, C9_OVF_WORDS))
     new = [(s, set(w) - s) for s, w in adds]
     old_mode = PU.CND1_MODE.get(0x46f1)
     old_commit = PU.PU.commit
@@ -638,8 +645,12 @@ PINNED = {
     'event_arm': (273, '4833: ALU input from a read of memory never written (AS1F 2, AS2F 0)', (
         '107 reads', '104 writes', (87, 0, 'a0003000', 'a0003056', True),
         ('00:a0003057', '00:a0002fff', '00:30001808', '00:30001808'), '00:00100000')),
-    'event_arm_c9': (396, '11f9: JMPF 9 conditional call with no usable condition', (
-        '140 reads', '129 writes', (87, 6, 'a0003000', 'a0011403', False),
+    # F4 sixteenth milestone: 11f8's alf_overflow admitted (C9_OVF_WORDS),
+    # so the probe runs past 11f9 to c9_ovf's stop 4697 (was 396 words,
+    # '11f9: JMPF 9 conditional call with no usable condition', 140 reads,
+    # 129 writes)
+    'event_arm_c9': (447, '4697: MCF with EM1 0a', (
+        '154 reads', '136 writes', (87, 6, 'a0003000', 'a0011403', False),
         ('00:a0003057', '00:a0002fff', '00:30001808', '00:30001808'), '00:00100000',
         ('a0011400:=01:ff00000f', 'a0011401:=00:7fffffff', 'a0011402:=00:00000001',
          'a0010c03:=06:a0011400', 'a0011404:=02:00000000', 'a0011403:=39:e0004f48'))),
