@@ -129,35 +129,35 @@ attribute running := no, processes := [], new_process := [], package := "*",
 % outputs); not stood in (head comment): each refuses loudly.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (the selectors); the refusal OURS
 :counting(Class, _, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 22; refused (above)
+% PRINTED: row 22 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :get_predicate_list(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 23; refused (above)
+% PRINTED: row 23 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :get_builtin_list(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 24; refused (above)
+% PRINTED: row 24 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :predicate_sort_by_count(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 25; refused (above)
+% PRINTED: row 25 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :predicate_sort_by_name(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 26; refused (above)
+% PRINTED: row 26 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :builtin_sort_by_count(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 27; refused (above)
+% PRINTED: row 27 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :builtin_sort_by_name(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 30; refused (above)
+% PRINTED: row 30 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :output_predicate(Class, _, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 31; refused (above)
+% PRINTED: row 31 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :output_predicate_with_specification(Class, _, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 32; refused (above)
+% PRINTED: row 32 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :output_builtin(Class, _, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 33; refused (above)
+% PRINTED: row 33 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :predicate_output_to_file(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 34; refused (above)
+% PRINTED: row 34 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :predicate_output_to_window(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 35; refused (above)
+% PRINTED: row 35 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :predicate_output_to_file_with_specification(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 36; refused (above)
+% PRINTED: row 36 (the selector; RECONSTRUCTED-FROM-MANUAL); refused (above)
 :predicate_output_to_window_with_specification(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 37 (printed "builtinn output_to_file": the typo mended, INFERENCE); refused (above)
+% PRINTED: row 37 (the selector; RECONSTRUCTED-FROM-MANUAL) (printed "builtinn output_to_file": the typo mended, INFERENCE); refused (above)
 :builtin_output_to_file(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
-% RECONSTRUCTED-FROM-MANUAL: row 38 (printed "predicate_output_to_window", row 34's name, described as the built-in list: the name INFERENCE); refused (above)
+% PRINTED: row 38 (the selector; RECONSTRUCTED-FROM-MANUAL) (printed "predicate_output_to_window", row 34's name, described as the built-in list: the name INFERENCE); refused (above)
 :builtin_output_to_window(Class, _, _) :- :not_stood_in(Class, call_counter_counting);
 
 instance

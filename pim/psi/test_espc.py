@@ -2183,6 +2183,7 @@ class Standins(unittest.TestCase):
             'simpos##menu_with_superior_input_buffer', 'simpos##superior_window',  # DISC (2026-12-09)
             'simpos##common_network', 'simpos##context', 'simpos##coordinator',
             'simpos##coordinator_program', 'simpos##date_time', 'simpos##debugger',
+            'simpos##call_counter', 'simpos##login_program',    # T1, S24 (2026-12-10)
             'simpos##debugger_window', 'simpos##directory',
             'simpos##e_string', 'simpos##editor_command_interpreter', 'simpos##editor_text_buffer',
             'simpos##font', 'simpos##hash_index',

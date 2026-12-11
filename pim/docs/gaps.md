@@ -53,7 +53,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (133 files with methods) | 1071 | 50 | 55 | 0 | 85 | 515 | 190 | 0 | 4 | 0 | 172 | 0 | block 1042, group 29 |
+| ESP stand-ins (133 files with methods) | 1071 | 65 | 55 | 0 | 70 | 515 | 190 | 0 | 4 | 0 | 172 | 0 | block 1042, group 29 |
 | Python models | 129 | 2 | 1 | 0 | 4 | 67 | 24 | 0 | 0 | 0 | 31 | 0 | LABELS 75, docstring 37, module 17 |
 
 55 of the 188 stand-in files define no method of their own (natures and slots only).
@@ -381,7 +381,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-bitmap | bitmap: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/bitmap.esp` |
 | SI-boot_process | boot_process: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/boot_process.esp` |
 | SI-buffer_region | buffer_region: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/buffer_region.esp` |
-| SI-call_counter | call_counter: 16 of 39 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 22, HELD 1, RECONSTRUCTED-FROM-MANUAL 16 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/call_counter.esp` |
+| SI-call_counter | call_counter: 1 of 39 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 37, HELD 1, RECONSTRUCTED-FROM-MANUAL 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/call_counter.esp` |
 | SI-cascade | cascade: 10 of 10 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 10 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/cascade.esp` |
 | SI-cascade_index | cascade_index: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/cascade_index.esp` |
 | SI-choice_window | choice_window: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/choice_window.esp` |

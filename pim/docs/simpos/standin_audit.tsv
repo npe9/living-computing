@@ -216,21 +216,21 @@ psi/standin/call_counter.esp	121	call_counter:class get_best/2	PRINTED	block	-
 psi/standin/call_counter.esp	124	call_counter:class set_filename/2	PRINTED	block	-
 psi/standin/call_counter.esp	126	call_counter:class get_filename/2	PRINTED	block	-
 psi/standin/call_counter.esp	131	call_counter:class counting/4	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	133	call_counter:class get_predicate_list/3	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	135	call_counter:class get_builtin_list/3	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	137	call_counter:class predicate_sort_by_count/3	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	139	call_counter:class predicate_sort_by_name/3	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	141	call_counter:class builtin_sort_by_count/3	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	143	call_counter:class builtin_sort_by_name/3	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	145	call_counter:class output_predicate/4	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	147	call_counter:class output_predicate_with_specification/4	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	149	call_counter:class output_builtin/4	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	151	call_counter:class predicate_output_to_file/3	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	153	call_counter:class predicate_output_to_window/3	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	155	call_counter:class predicate_output_to_file_with_specification/3	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	157	call_counter:class predicate_output_to_window_with_specification/3	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	159	call_counter:class builtin_output_to_file/3	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/call_counter.esp	161	call_counter:class builtin_output_to_window/3	RECONSTRUCTED-FROM-MANUAL	block	-
+psi/standin/call_counter.esp	133	call_counter:class get_predicate_list/3	PRINTED	block	-
+psi/standin/call_counter.esp	135	call_counter:class get_builtin_list/3	PRINTED	block	-
+psi/standin/call_counter.esp	137	call_counter:class predicate_sort_by_count/3	PRINTED	block	-
+psi/standin/call_counter.esp	139	call_counter:class predicate_sort_by_name/3	PRINTED	block	-
+psi/standin/call_counter.esp	141	call_counter:class builtin_sort_by_count/3	PRINTED	block	-
+psi/standin/call_counter.esp	143	call_counter:class builtin_sort_by_name/3	PRINTED	block	-
+psi/standin/call_counter.esp	145	call_counter:class output_predicate/4	PRINTED	block	-
+psi/standin/call_counter.esp	147	call_counter:class output_predicate_with_specification/4	PRINTED	block	-
+psi/standin/call_counter.esp	149	call_counter:class output_builtin/4	PRINTED	block	-
+psi/standin/call_counter.esp	151	call_counter:class predicate_output_to_file/3	PRINTED	block	-
+psi/standin/call_counter.esp	153	call_counter:class predicate_output_to_window/3	PRINTED	block	-
+psi/standin/call_counter.esp	155	call_counter:class predicate_output_to_file_with_specification/3	PRINTED	block	-
+psi/standin/call_counter.esp	157	call_counter:class predicate_output_to_window_with_specification/3	PRINTED	block	-
+psi/standin/call_counter.esp	159	call_counter:class builtin_output_to_file/3	PRINTED	block	-
+psi/standin/call_counter.esp	161	call_counter:class builtin_output_to_window/3	PRINTED	block	-
 psi/standin/call_counter.esp	167	call_counter:goal/1	HELD	block	-
 psi/standin/cascade.esp	24	cascade:class create/3	INTERPOLATED	block	-
 psi/standin/cascade.esp	37	cascade:add_first/3	INTERPOLATED	block	-
