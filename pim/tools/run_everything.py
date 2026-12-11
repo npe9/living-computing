@@ -371,13 +371,16 @@ def build():
                   'on to the display, its chapter and paragraph, waiting for input')
             nxt = 'the display\'s other commands not driven: psi/readme/disc.md'
         if name == 'icotext':
-            # 2026-12-09 (psi/readme/icotext.md, psi/test_icotext.py)
+            # 2026-12-09, 2026-12-10 (psi/readme/icotext.md, psi/test_icotext.py)
             cls = 'PARTIAL'
-            st = ('compiles whole; from the system menu (OURS item) all windows open and the main menu\'s '
-                  'sentence input runs to the dictionary question (RUNS-NO-ORACLE); stops at the first '
-                  'send to LAX (lax##laxinf), not held for PSI')
-            nxt = ('LAX port (option (b), costed 2026-12-10; SAX not held in ESP, so the port reaches the '
-                   'first SAX call): owner to confirm (psi/readme/icotext.md)')
+            st = ('compiles whole; from the system menu (OURS item) all windows open; the semantic-structure '
+                  'window, reopened from its (OURS) icon, draws the held sample structures typed as letters '
+                  '(a, g, r; all 26 draw), the paper\'s prose for Figs. 4.6 and 4.12 matched; no sentence is '
+                  'generated (FINDING: the ict_gen kept takes another input form); the main menu\'s sentence '
+                  'input runs to the dictionary question and stops at the first send to LAX (lax##laxinf), '
+                  'not held for PSI')
+            nxt = ('LAX/SAX parked by the owner 2026-12-10 (option (a)); which ict_gen INSTALL keeps: owner '
+                   '(psi/readme/icotext.md)')
         if name == 'fuzclust':
             # 2026-12-09 (psi/readme/fuzclust.md, psi/test_fuzclust.py)
             cls = 'PARTIAL'

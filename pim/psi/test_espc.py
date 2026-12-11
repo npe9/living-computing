@@ -2198,6 +2198,7 @@ class Standins(unittest.TestCase):
             'simpos##menu_with_superior_input_buffer', 'simpos##superior_window',  # DISC (2026-12-09)
             'simpos##common_network', 'simpos##context', 'simpos##coordinator',
             'simpos##coordinator_program', 'simpos##date_time', 'simpos##debugger',
+            'simpos##call_counter', 'simpos##login_program',    # T1, S24 (2026-12-10)
             'simpos##debugger_window', 'simpos##directory',
             'simpos##e_string', 'simpos##editor_command_interpreter', 'simpos##editor_text_buffer',
             'simpos##font', 'simpos##hash_index',
@@ -2293,6 +2294,7 @@ class Standins(unittest.TestCase):
         # the shell and debugger (2026-12-10, psi/readme/simpos_shell.md)
         'simpos##error_window', 'simpos##inspector', 'simpos##shell', 'simpos##shell_command',
         'simpos##shell_stream', 'simpos##shell_window',
+        'simpos##sorted_sequence', 'simpos##window_icon',                   # ICOTEXT (2026-12-10)
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole

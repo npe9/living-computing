@@ -38,7 +38,21 @@ attribute users := [];
 % password); that a mismatch fails (rather than raises) is INFERENCE: the
 % sender cuts after it (@1e dd) and has no handler.
 :identify(Class, Name, Password, U) :-
-        find(Class!users, Name, Password, U);
+        find(Class!users, Name, Password, U), !;
+% T1 (2026-12-10): the unregistered user.  PRINTED, TM-134 PDF p66
+% (folio 62) §6.5 (1): "an unregistered user types "me" for both [the
+% user name and the password] and CR, and the login as a general user is
+% complete".  So `me`/`me` is accepted when no registered user `me`
+% answers it (the clause above first: a registered `me` keeps its own
+% password, INFERENCE), as a user of the name `me`, rank `general`.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (the behaviour, TM-134 folio 62); the
+% body and the user object made at each such login OURS (a name or a
+% password that is not a string fails, as find/4 does with no users).
+:identify(Class, Name, Password, U) :-
+        string(Name, _, _), string(Password, _, _),
+        equal_string(Name, "me"), equal_string(Password, "me"),
+        :new(Class, U),
+        U!name := Name, U!password := Password, U!initial_mode := general;
 
 % :register(#user, Name, Password, Mode) -- INTERPOLATED (OURS: selector and body): enter
 % a user in the registry (the route's "maintenance -> register", gog-esp

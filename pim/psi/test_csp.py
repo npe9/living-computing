@@ -280,7 +280,12 @@ class Census(unittest.TestCase):
         # 220bcd2c, variable names normalised): 43 rows more, all as_program
         # get_arguments/2 (added for the shell's commands, inherited by every
         # as_program class), all success; none gone, none changed
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11056, 280))
+        # ICOTEXT's semantic-structure window (2026-12-10; row by row against
+        # 3f9f448b's stand-ins): 2 rows more, both inherited new as_graphics
+        # methods on csp_boot_redio_back_window: draw_filled_ellipse/8
+        # (success) and copy/9 (refused, graphics_refused/2: the receiver's
+        # arguments are not ICOTEXT's form); none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11058, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -321,6 +326,8 @@ class Census(unittest.TestCase):
         # input_buffer/2 12 failures, read_with_code/3 4 refused:
         # 3,858 / 1,381 / 5,712, exception 32
         # the shell and debugger (2026-12-10): success +43 (get_arguments/2)
+        # ICOTEXT (2026-12-10): success +1 (draw_filled_ellipse/8), refused +1
+        # (copy/9), the two new rows of test_totals' count above
         # F6 sixth milestone (kl0 rows blt e5, e9, f3, pmi 31; row by row
         # with and without them, 2026-12-10): is_control_command/3 of
         # csp_command_table and csp_command_parser refused -> success; the
@@ -330,7 +337,10 @@ class Census(unittest.TestCase):
         # 2026-12-11): one row refused -> success (3,861 / 5,706)
         # merged with F6 sixth+seventh (2026-12-11), re-observed on the
         # merged tree: refused -> success 3 (the F6 rows above)
-        self.assertEqual(dict(out), {'success': 3904, 'failure': 1381, 'refused': 5710, 'step limit': 29,
+        # merged with origin/master 57eeb9be (ICOTEXT) on the F6 sixth to
+        # eighth branch (2026-12-11), re-observed on the merged tree: the two
+        # ICOTEXT rows (success +1, refused +1) on top of the F6 totals
+        self.assertEqual(dict(out), {'success': 3905, 'failure': 1381, 'refused': 5711, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -395,13 +405,18 @@ class Census(unittest.TestCase):
         # row by row against master 3f9f448b): run +12 (input_buffer/2),
         # artefact +4 (read_with_code/3)
         # the shell and debugger (2026-12-10, test_totals): run +43
+        # ICOTEXT (2026-12-10, test_totals): run +1 (draw_filled_ellipse/8),
+        # artefact +1 (copy/9)
         # F6 sixth milestone (the four kl0 rows, the five rows of
         # test_totals): opcode -> run 2, opcode -> artefact 3
         # F6 seventh milestone (blt f4 / f5 as blt 66 / 67, the row of
         # test_totals): artefact -> run 1
         # merged with F6 sixth+seventh (2026-12-11), re-observed on the
         # merged tree: run +3, artefact +2, opcode -5 (the F6 moves above)
-        self.assertEqual(dict(cats), {'run': 5317, 'artefact': 5461, 'standin': 57, 'machine': 8,
+        # merged with origin/master 57eeb9be (ICOTEXT) on the F6 sixth to
+        # eighth branch (2026-12-11), re-observed on the merged tree: the
+        # ICOTEXT rows (run +1, artefact +1) on top of the F6 categories
+        self.assertEqual(dict(cats), {'run': 5318, 'artefact': 5462, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

@@ -53,6 +53,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TAR = os.path.join(HERE, '..', 'docs', 'nonlocal', 'psdpim.tar.Z')
 
 ME = '>sys>user>pmpsi'          # INFERENCE (module docstring)
+# T1 (2026-12-10): the home of the unregistered user `me` (TM-134 folio
+# 62; standin/user.esp): `me:` is `user:<name>` (the held simpos_user
+# create/4), so `>sys>user>me`.  A typed login's mount (fep_bridge.PsiSide
+# typed_login) puts the held login.com there too: INFERENCE from the held
+# INSTALL line "copy ./INSTALL.DIR/login.com to me:", read as done by
+# the user `me`.  Its define then makes "me" := [ "user:pmpsi" ] (HELD),
+# so the user's files still go to >sys>user>pmpsi.
+ME_UNREGISTERED = '>sys>user>me'
 FONT = '>sys>font'              # OURS (module docstring)
 # HELD placement (psdpim/INSTALL): archive directory -> (target, selector)
 PLACEMENT = [
@@ -141,8 +149,10 @@ def text_of(codes):
     return ''.join('\n' if c == 0x0a else P.ch(c) for c in codes)
 
 
-def mount(m):
-    """Make the tree on machine M (see the module docstring).  -> root."""
+def mount(m, homes=(ME,)):
+    """Make the tree on machine M (see the module docstring).  -> root.
+    HOMES: where `INSTALL.DIR/login.com` is placed (ME by default; T1's
+    typed login adds ME_UNREGISTERED, see there)."""
     import kl0 as K
     dirs = {}
 
@@ -167,7 +177,10 @@ def mount(m):
     root = directory('')
     for p in EMPTY_DIRS:
         directory(p)
-    for path, size, codes in population():
+    files = list(population())   # a copy: population() is cached
+    files += [(h + p[len(ME):], size, codes) for h in homes if h != ME
+              for p, size, codes in files if p == ME + '>login.com']
+    for path, size, codes in files:
         d, base = path.rsplit('>', 1)
         f = K.make_instance(m, 'simpos##binary_file')
         m.set_slot(f, 'name', K.Str(base))
