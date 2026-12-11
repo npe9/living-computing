@@ -109,7 +109,6 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
-    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -141,7 +140,6 @@
     "test_dialogue",
     "test_dynamic_facts",
     "test_repair_output",
-    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -195,6 +193,8 @@
    "old": ":flash(_);\n",
    "new": "",
    "expect": [
+    "test_repair_output",
+    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]

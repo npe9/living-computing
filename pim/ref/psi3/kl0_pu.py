@@ -328,6 +328,39 @@ FORMS0[0x02a] = ('x_tag0', None, ())
 UNIFY_WRITE_WORDS |= {0x002a, 0x0032}
 KL0_WORDS['CND1_WORDS'] |= {0x0034}
 LIST_TAG = 2
+# Sixth milestone (2026-12-10): get_list's lundf COND.  002c loads MDR2 :=
+# {2, R02} on the S1 bus (SD1F 5) and forms COND := carry(MAR1 - MDR2) in
+# the same word; 0032 (lundf) ends on that COND or pushes the trail (0033,
+# as 002e).  Two readings, each word- or nano-scoped:
+# (1) The ALU reads MDR2 as it stood before the word (ref/pu's rule for
+#     every ALU input).  MEASURED on image 2 by alu_old.py: the rival "the
+#     ALU sees the S1 load", one word at a time, moves a pinned KL1 run on
+#     six image-2 words that load MDR2 on S1 and read it in the ALU (1da1,
+#     MDR2 := R07 with COND zero on MDR2 and YR, is 002c's shape; 1da2,
+#     3322, 3324, 334e, 3390), and on none it leaves the 'old' reading
+#     wrong.  PRINTED support: the thesis p.126 (psi_microword.md 3b), the
+#     E stage's two phases run concurrently.  Carried to syspsi 002c:
+#     INFERENCE (the same PU).  So 002c's COND is on the MDR2 the S stage
+#     left, not the heap top.  002c's CNDF 1 joins CND1_WORDS (carry, as
+#     0012 / 0034).  Injection 'glist_alu_new' (rival: MDR2 = the heap top).
+# (2) What the S stage leaves in MDR2: R(10 | EMO1) = R12.  GLIST's
+#     nano-code differs from get_nil's in OS1F 2, ODSF 1 and EMO1 2.  The
+#     one KL1 entry with OS1F 2 and ODSF 1 is enqueue_goal_external (ODPF
+#     0, EMO1 5; it differs in ACF, DFF, TDPF and EMO1's value), whose form
+#     (ref/pu setup.LABEL_ODSF_MDR2_EMO1) loads R(10 | EMO1) into MDR2:
+#     carried here, nano-scoped to OS1F 2 / ODSF 1 (INFERENCE; KL1's own
+#     value there was not discriminated).  Support from the words: 0012,
+#     get_integer's lundf row, compares the cell with R12 (YR := R12 at
+#     0026); 002c loads only R13 (YR, for 0034's gundf compare), so
+#     nothing else in get_list's routine supplies the lundf boundary R12.
+#     The harness gives R12 and R13 opposite sides of the cell on every
+#     arm (kl0_check.BOUNDARY), so R12, R13 and R02 are told apart.
+#     Injections: 'glist_mdr2_stale' (no load: the fifth milestone's
+#     STOP), 'glist_mdr2_r02' (R(EMO1), no 10), 'glist_mdr2_r13'.
+KL0_WORDS['CND1_WORDS'] |= {0x002c}
+GLIST_OS1F_ODSF = (2, 1)
+GLIST_MDR2 = lambda emo1: 0x10 | emo1     # noqa: E731 (an injection replaces it)
+ALU_NEW_WORDS = set()   # injection 'glist_alu_new': {0x002c}
 # get_nil (pmi 26, GNIL, start 0020; setup0's 'x_tag0'): its own row and
 # get_integer's bind rows (fourth milestone).  GNIL_OTHER_ROW: KL1's
 # setup.ODPF0_OTHER_ROW (injection 'gnil_row_entry': 0, the entry)
@@ -366,10 +399,142 @@ REGVAR_TAG = KL0_REF
 # NONVAR_TEST_WORDS).  Injection 'nonvar_test_off' (the old STOP),
 # 'nonvar_as_gundf' (rival: the test true, 0456).
 NONVAR_TEST_WORDS = {0x0454}
+# Sixth milestone: get_variable_p Y, A (pmi 20, GVARP, start 0450; ACF 4,
+# DFF 0, ODPF 2, OS1F 4, ODSF 0).  The words (held; ref/pu's generic
+# decode): 0450 COND := MDR1's tag is 4 (CNDF 9 EM1 4, as 0454); 0451
+# [MAR1] := MDR1 (CCF 10), end unless COND (JMPF 1 EM3 3, as 0455); 0452
+# / 0453 (gundf, DBGF) MDR1 := {1, 1}, [MAR1] := MDR1.  So the S stage
+# leaves A[x] in MDR1 as get_variable_t's 'x_reg' (the register word, no
+# dereference; a variable as {ref 6, its cell}) and Y's cell in MAR1:
+# 'x_env' (OURS, with that support).  Y's cell is ENV_REG + Y_OFFSET + y:
+#   ENV_REG R10: allocate's 0461 writes XR, R10 := {ref, R1d + YR}, the
+#     new frame, and 0465 R1d := {ref, XR} (INFERENCE: R10 names the
+#     environment; R1d is the stack top it was made from).  The KL1 A
+#     stage's goal-record address is R10 + the operand too (ref/pu
+#     setup.R_REC, 'arg_x'): the same register, another ACF (INFERENCE).
+#   Y_OFFSET 0: OURS (the frame's header is below R10: 0461-0468 write
+#     [MAR1++] from R1d, before R10 = R1d + YR).
+# Neither was discriminated at the sixth milestone (kl0.py has no
+# addresses; the harness set R10 := kl0_check.ENV_BASE).  Seventh milestone:
+# both are MEASURED by a run of the held allocate (FORMS0 'alloc' below):
+# its frame is a 4-cell header, then the Y cells, R10 := the first Y cell;
+# kl0_check now lays that frame (alloc_frame) and expects Y's write at the
+# cell allocate's loop laid for y.  Rivals 'gvarp_env_r1d' (R1d) and
+# 'gvarp_y_offset' (+1) DIFFER.  What else is checked: the word written
+# (the register word as it stands, Y traced from the model's frame,
+# kl0_check Sample.env) and that nothing else is written.  Injections: 'gvarp_form_off', 'gvarp_deref'
+# (rival: the S stage dereferences A first), 'gvarp_nonvar_off' (0450 not
+# in NONVAR_TEST_WORDS).
+NONVAR_TEST_WORDS |= {0x0450}
+FORMS0[0x020] = ('x_env', None, ())
+REGVAR_BOUND = True     # a bound variable's register word too (injection 'regvar_bound_off')
+X_ENV_DEREF = False     # injection 'gvarp_deref': the S stage dereferences A first
+ENV_REG = 0x10
+Y_OFFSET = 0
 NONVAR_AS = None        # injection 'nonvar_as_gundf': the opaque word's tag read as this
 VAR_TAGS = (4, 5, 6, 7)
 
 XY_SHIFT = 2           # the ODPF 3 start modification bit (setup.ODPF3_SHIFT)
+
+# Sixth milestone: what DBGF does (bit 63; pu.py raises 'DBGF set').
+# PRINTED: the thesis's PSI-III microinstruction (Fig. 3-25, p.143) has
+# DBGF "as PSI-II", whose DBGF (p.113) is "as PSI-I, breakpoint or GEVC
+# increment, chosen by a control flag", and PSI-I's (p.74) "set breakpoint
+# or increment evaluation counters GEVC1/2" (docs/psi_microword.md 1-3).
+# So DBGF does not name a data-path operation: with breakpoints off (no
+# console debugger) the word's other fields run, and a GEVC count, if
+# selected, is not on the PU's registers or memory (INFERENCE: the thesis
+# lists DBGF as one field beside the others).  MEASURED (kl0_pu.py
+# --counts): DBGF is set in 86 syspsi words, 82 of them with no data-path
+# field set (6ac6-6ade, 7fd0-7ffb among them: filler / trap targets); the
+# four others are 03fc, 0452, 0456 and 1586 (0452 and 0456 are
+# get_variable_p / _t's gundf arms).  Image 2's 57 have no data-path
+# field set.  Read: 0452 (GVARP) and 0456
+# (GVART) are the arms a register holding a raw gundf word takes, which
+# put_variable's words never make (a register holds {ref 6, its cell},
+# fifth milestone), so a breakpoint on an arm that should not be reached
+# (an assertion) fits (INFERENCE).  Word-scoped: DBGF_RUN_WORDS run with
+# bit 63 cleared, each recorded in pu.dbgf_hits.  0456 makes A[y] := {1,
+# EM2 2} (AS1F 3 with AS2F 0: the constant EM2, ref/pu's rule), 0452 MDR1
+# := {1, 1} for 0453's write.  Injection 'dbgf_raise' (the set emptied:
+# pu.py's raise, the fifth milestone's state); 'regvar_gundf' and
+# 'nonvar_as_gundf' now run 0456 to its end and DIFFER instead of STOP.
+DBGF_RUN_WORDS = {0x0452, 0x0456}
+
+# Seventh milestone: the test-and-branch less_than (blt f4 jmpULET, start
+# 1830) and not_less_than (blt f5 jmpILET, 1840): 'xy_br'.  Nano-code ACF 5,
+# DFF 0, ODPF 3, ODSF 2, TDPF 7, EMO2 0, the same in every field as LESST /
+# noLESST (blt 66 / 67) but MAF (MEASURED, sysidat --row).  So add's ODPF 3
+# rule (xy_imm, INFERENCE as the twin): MDR1 := A[x], MDR2 := A[y], start
+# when both are integers.  The integer arm (held words):
+#   1830 (1840) MDR1 - MDR2, CNDF 7 EM1 0a (lt, signed: ref/pu's reading);
+#   1831 (1841) XR := R04, MDR2 := the IR's field (SC2F 1: ref/pu's
+#     RULES['sc2f1_ir'] 'ext_ir', rassy ext_ir/2's field EM2 & 15, a
+#     HELD-SOURCE rule; it gives the cell's low byte c), end if lt (f5: end
+#     unless lt);
+#   1832 R04 := XR + MDR2 + 1 (ALF 3 add_with_one), 1833 end.
+# So 'go on' ends with R04 as it was, and the jump is R04 := R04 + c + 1.
+# R04 is the next cell (KL1's A stage leaves pc + 1 there: ref/pu
+# f4_ahead.md, the same PU; OURS seed BR_PC), so pc + 1 + c + 1 is
+# kl0_opcodes.tsv's `cell + 2 + u8`: the held words agree with the tsv's
+# else target (asm/mekbn's rtl prints SC2F 1 as 'R01'; ref/pu reads it as
+# the IR).
+# The non-integer arm (1834-1839, 184a-1853) is LESST's 102c-1031 and
+# 1046-104f word for word but for branch targets and 1838's XR := R04
+# (MEASURED, kl0_check.py --cmp); it is read, not run (a run reaches 1561,
+# the same-tag case_branch, under three more readings: README "Seventh
+# milestone"), so only two integers are run (BR_INT_ONLY: kl0_check
+# counts the other shapes as not run).  Injections 'br_lt_unsigned' (the
+# lt read unsigned), 'br_ir_c16' (the IR field read as the low 16 bits),
+# 'br_pc_off' (R04 not seeded), 'br_form_off', 'br_all_shapes'.
+# Seventh milestone: allocate n (pmi 5f ALLOC, start 0460; ACF 0, DFF 1,
+# ODPF 1, OS1F 4, ODSF 0, TDPF 0, EMO1 0): 'alloc'.  The held words, run
+# (kl0_check.py census; ref/pu's generic decode, nothing word-scoped):
+#   0460 MAR1 := {VECT2o, R1d} (the stack top), YR := 4 (EM3), MDR1 :=
+#        {VECT2o, MDR1} (the S stage's MDR1), COND := CNDF 7 EM1 14 (rassy
+#        position 20, the flag ref/pu names SUSPF; its KL0 meaning is open);
+#   0461 XR, R10 := {REFo, R1d + 4}, R03 := n (SC2F 1: the IR byte a),
+#        [MAR1++] := {VECT2o, MDR1}; 0462 / 0463 [MAR1++] := R11, MDR1 :=
+#        {UNDF 8 | REFo, R12} by the flag; 0464 [MAR1++] := that; 0465 / 0466
+#        [MAR1++] := R14;
+#   n = 0: 0465 R1d := XR (= R10), end;
+#   n > 0: 0466 MDR1 := {5, XR}, 0467 (a loop on R03) [MAR1++] := {5, the
+#        cell}, 0468 R1d := R10 + n, end.
+# So the frame is a 4-cell header at the old R1d, then n cells each {lundf
+# 5, itself} (a fresh local unbound variable: the fourth milestone's tag
+# 5), R10 := the first of them and R1d := the cell after the last.  So
+# get_variable_p's Y cell y is R10 + y: ENV_REG R10 and Y_OFFSET 0 are now
+# MEASURED on the held words (they were INFERENCE / OURS), and kl0_check
+# derives GVARP's cell from this run (alloc_frame), not from ENV_BASE.
+# The S stage (OURS, with support): MAR2 := R10 (NANO_ODPF1, EMO1 0, ODSF
+# 0: KL1's pop rule; nothing on the path reads MAR2), MDR1 := ALLOC_MDR1,
+# an OURS value: DFF 1 / OS1F 4's source is not decided (the tsv row's
+# "keeps the continuation" suggests the continuation; INFERENCE).  The
+# header's contents (MDR1, R11, R12, R14: seeded by the harness) are not
+# compared, only where it lies.  Injections 'alloc_form_off',
+# 'gvarp_env_r1d' (rival ENV_REG R1d), 'gvarp_y_offset' (rival Y_OFFSET
+# 1), 'alloc_ir_c16' is not needed: n comes through the same IR field as
+# f4's else byte.
+FORMS0[0x05f] = ('alloc', None, ())
+ALLOC_MDR1 = (0, 0x00c0de00)    # OURS: the S stage's MDR1 for allocate (not decided)
+FORMS0[0x1f4] = ('xy_br', None, ())
+FORMS0[0x1f5] = ('xy_br', None, ())
+BR_PC_REG = 0x04
+BR_PC = 0x00001000      # OURS: the next cell's address, R04's seed (injection 'br_pc_off': None)
+
+
+class _DbgfClear(object):
+    """IMG with bit 63 of one word cleared (DBGF_RUN_WORDS)."""
+
+    def __init__(self, img, a):
+        self.img, self.a = img, a
+
+    def __getitem__(self, k):
+        x = self.img[k]
+        return x & ~(1 << 63) if k == self.a else x
+
+    def __len__(self):
+        return len(self.img)
 
 
 class KL0PU(PU.PU):
@@ -387,6 +552,7 @@ class KL0PU(PU.PU):
         self.vars = {}
         self.undf_tag = LUNDF
         self.regvar = {}        # x_reg: the register word presented -> the variable's opaque word
+        self.dbgf_hits = []     # DBGF words run (DBGF_RUN_WORDS)
         if SEED_STALE:
             for n in range(32):
                 self.w.setdefault(n, PU.STALE)
@@ -396,6 +562,19 @@ class KL0PU(PU.PU):
         self.scoped = _SCOPED[0]
 
     def step(self, upc):
+        if upc in DBGF_RUN_WORDS and self.img[upc] >> 63 & 1:
+            # sixth milestone: DBGF (DBGF_RUN_WORDS above) is a breakpoint /
+            # GEVC count, not modelled; the word's other fields run
+            self.dbgf_hits.append(upc)
+            img = self.img
+            self.img = _DbgfClear(img, upc)
+            try:
+                return self.step_kl0(upc)
+            finally:
+                self.img = img
+        return self.step_kl0(upc)
+
+    def step_kl0(self, upc):
         if upc in LEAVE:
             self.reached = (LEAVE[upc], upc)
             self.mstk = []
@@ -404,6 +583,17 @@ class KL0PU(PU.PU):
             raise PU.Unmodelled(upc, 'KL1_SCOPED: a ref/pu rule scoped to image 2\'s word'
                                 ' %04x; syspsi holds other code there' % upc)
         return PU.PU.step(self, upc)
+
+    def alu(self, upc, x, old):
+        if upc in ALU_NEW_WORDS:
+            # injection 'glist_alu_new' (rival of GLIST reading (1)): the ALU
+            # sees the value this word's S1 bus loads (SD1F 5: MDR2)
+            v = self.s1_seen
+            if v is not None and mekbn.field(x, 'TGIF') & 1 and not PU.is_stale(v):
+                v = (self.stamp_tag(x), v[1])
+            old = dict(old)
+            old[mekbn.field(x, 'SD1F')] = v
+        return PU.PU.alu(self, upc, x, old)
 
     def evaluate(self, upc):
         carried = [(name, PU.__dict__[name]) for name, ws in KL0_WORDS.items() if upc in ws]
@@ -481,20 +671,31 @@ def setup0(pu, idx):
     if form == 'x':
         pu.wr[mekbn.MDR1] = operand(pu, 'x')
         return start
-    if form == 'x_reg':
+    if form in ('x_reg', 'x_env'):
         # get_variable_t (fifth milestone, REGVAR_TAG above): no
         # dereference; a variable is the register word {ref, its cell}
         w = operand(pu, 'x')
         v = pu.vars.get(w)
         if v is not None:
-            if v[0] != 'unbound':
+            # sixth milestone: a bound variable is its register word too,
+            # {ref, its cell} (the same reading; the harness gives it a cell)
+            cell = v[1] if v[0] == 'unbound' else (v[2] if len(v) > 2 and REGVAR_BOUND else None)
+            if cell is None:
                 raise S.SStageUnknown('%s on a bound variable: its register word (a ref to'
                                       ' its cell) has no cell here' % st.mnemonic(idx))
-            pu.regvar[(REGVAR_TAG, v[1])] = w
-            w = (REGVAR_TAG, v[1])
+            pu.regvar[(REGVAR_TAG, cell)] = w
+            w = (REGVAR_TAG, cell)
         elif NONVAR_AS is not None and isinstance(w, tuple) and w[0] == OPAQUE:
             w = (NONVAR_AS, w[1])
+        if form == 'x_env' and X_ENV_DEREF:     # injection 'gvarp_deref' (rival)
+            w = sderef(pu, operand(pu, 'x'))
         pu.wr[mekbn.MDR1] = w
+        if form == 'x_env':
+            # get_variable_p (sixth milestone, ENV_REG above): MAR1 := Y's cell
+            e = pu.r.get(ENV_REG)
+            if e is None or PU.is_stale(e):
+                raise S.SStageUnknown('%s: no environment register (R%02x)' % (st.mnemonic(idx), ENV_REG))
+            pu.wr[mekbn.MAR1] = (0, (e[1] + Y_OFFSET + pu.ir_field('y')) & M32)
         return start
     if form == 'c8_mdr1':           # injection only: the operands the other way round
         pu.wr[mekbn.MDR2] = operand(pu, 'x')
@@ -558,6 +759,9 @@ def setup0(pu, idx):
         for r in (mekbn.MDR2, mekbn.XR):
             if pu.wr.get(r) is None:
                 pu.wr[r] = PU.STALE
+        if (nc['OS1F'], nc['ODSF']) == GLIST_OS1F_ODSF and GLIST_MDR2 is not None:
+            # sixth milestone: get_list's S stage loads MDR2 (GLIST_MDR2 above)
+            pu.wr[mekbn.MDR2] = pu.r.get(GLIST_MDR2(nc['EMO1']), PU.STALE)
         pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
         return start | GNIL_OTHER_ROW
     if form == 'c16':
@@ -565,6 +769,23 @@ def setup0(pu, idx):
         if C16_SIGNED and c & 0x8000:
             c -= 0x10000
         pu.wr[mekbn.MDR1] = (nc['EMO2'], c & M32)
+        return start
+    if form == 'alloc':
+        head = pu.r.get(0x10 | nc['EMO1'])
+        if not isinstance(head, tuple):
+            raise S.SStageUnknown('%s: no head register R%02x' % (st.mnemonic(idx), 0x10 | nc['EMO1']))
+        pu.wr[mekbn.MAR2] = (0, head[1])
+        pu.wr[mekbn.MDR1] = ALLOC_MDR1
+        return start
+    if form == 'xy_br':
+        d1, d2 = sderef(pu, operand(pu, 'x')), sderef(pu, operand(pu, 'y'))
+        if not all(d[0] == imm for d in (d1, d2)):
+            raise S.SStageUnknown('%s on tags %02x, %02x: the non-integer arm (LESST\'s words)'
+                                  ' is read, not run' % (st.mnemonic(idx), d1[0], d2[0]))
+        pu.wr[mekbn.MDR1], pu.wr[mekbn.MDR2] = d1, d2
+        if BR_PC is not None:
+            pu.r[BR_PC_REG] = (0, BR_PC)
+        pu.cond, pu.cond_cycle = S_COND, 'S'
         return start
     if form == 'xy_imm':
         d1, d2 = sderef(pu, operand(pu, 'x')), sderef(pu, operand(pu, 'y'))
@@ -664,6 +885,13 @@ def counts():
     print('populated KL0 entries %d; with an exact nano twin in KL1 (ACF..EMO1 and the start'
           ' form) %d, of them with a KL1 set-up form %d' % (len(pop), len(tw), len(formed)))
     print('entries with add_constant\'s nano-code but MAF: %s' % ' '.join('%03x' % i for i in same))
+    f = mekbn.field
+    ops = ('SD1F', 'SD2F', 'AS1F', 'AS2F', 'ALF', 'ADF', 'DSTF', 'CNDF', 'TGIF', 'CCF', 'MCF')
+    for name, img in (('syspsi', st.psi), ('image 2', st.kl1_wcs[:SHARED_LO])):
+        d = [a for a, x in enumerate(img) if x >> 63 & 1]
+        live = [a for a in d if any(f(img[a], k) for k in ops)]
+        print('DBGF words, %s: %d, with a data-path field set %d: %s' % (
+            name, len(d), len(live), ' '.join('%04x' % a for a in live)))
     for what, lo, hi, off in TWIN_RANGES:
         print('%s %04x-%04x against image 2 %04x-: %s' % (what, lo, hi, lo + off,
                                                           twin_compare(st, lo, hi, off)))

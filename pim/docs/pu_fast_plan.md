@@ -860,6 +860,48 @@ suite at the end.
     dereference flag.
   - Next: get_list's lundf COND; GVARP / ALLOC (environment register);
     get_short_constant (the pool string form).
+- Status (2026-12-10, sixth milestone, `ref/psi3/README.md` "Sixth
+  milestone"):
+  - Census 590 / 550 equal / 40 STOP -> 736 / **736 equal / 0 differ / 0
+    FINDING / 0 STOP**. SYNTHETIC 712/712 and NtoSFL 22/22 unchanged.
+  - get_list 0 -> 40/40 (owner decision 2026-12-10, the recommended
+    option: find the evidence first). 002c's ALU reads MDR2 as it stood
+    before the word. That is MEASURED on image 2 by `ref/psi3/alu_old.py`:
+    the rival "the ALU sees the same word's S1 load" moves a pinned KL1
+    run on six MDR2 words (1da1 is 002c's shape) and on 40 of the 61
+    such words executed. The S stage loads MDR2 := R(10 | EMO1) = R12,
+    carried from enqueue_goal_external (the one KL1 entry with OS1F 2 and
+    ODSF 1), nano-scoped: INFERENCE. "The ALU sees the heap top" is
+    refuted (`glist_alu_new` DIFFERs).
+  - get_variable_p 146/146 (new) with Y traced from the model's frame;
+    its address R10 + y is OURS and not discriminated.
+  - DBGF: breakpoint / GEVC (PRINTED, thesis p.143 / p.113); 0452 /
+    0456 run with the bit cleared (INFERENCE, word-scoped).
+  - get_short_constant is read, not run. The code area's address against
+    the heap decides 0242's sign arm: open.
+  - `psi/kl0.py`: a refused before- or after-demon refuses loud
+    (`with_refused_demons`, the brief's recommended option).
+  - Decision 18 numbered (below).
+  - Next: allocate's run (the environment register), unify_variable_t,
+    get_short_constant's code area.
+- Status (2026-12-11, seventh milestone, `ref/psi3/README.md` "Seventh
+  milestone"):
+  - Census 736 / 736 equal -> **955 / 955 equal**, 0 differ / FINDING /
+    STOP; 16 kinds. SYNTHETIC 712 -> 1,112, all equal.
+  - allocate is run on the held words (215 samples): a 4-cell header,
+    then n cells {lundf, itself}, R10 := Y0. So get_variable_p's Y cell
+    R10 + y is MEASURED (was INFERENCE / OURS); GVARP now writes into the
+    cell allocate laid, and the R1d / offset rivals DIFFER.
+  - blt f4 / f5: their non-integer arms are LESST's / noLESST's word for
+    word but for branch targets (MEASURED, `--cmp`). `psi/kl0.py`'s f4 /
+    f5 now compare as blt 66 / 67 (floats by value: blt 66's INFERENCE).
+    The integer arm is run (the else byte from the IR). utter's repair
+    route moves from fts##estimate @359 to blt 39 FRSTloc in qxt.
+  - get_short_constant: run to 0317 / 031a (CCF 18 / 1b not modelled).
+    0242's sign arm binds the younger cell, so the code area must lie
+    below the variable cells (INFERENCE from function): an owner question.
+  - Next: get_short_constant's unify_write, unify_variable_t, the f4
+    non-integer arm.
 
 ## Decisions (owner, 2026-12-05, in-session)
 
@@ -1068,6 +1110,19 @@ suite at the end.
     state (the u3e state pu.py's boot builds, which stands in for the
     CSP-built start): recorded, the stop (ref/pu/readme/f4.md, fifteenth
     milestone, second part).
+
+18. **`psi/kl0.py` traps `illegal_input` for a non-number operand of blt
+    40-49** (owner, 2026-12-10, "recommended", on the F6 fourth
+    milestone's FINDING: an unbound operand of subtract /
+    subtract_constant / divide_constant, where kl0.py refused and the held
+    words take 682c with W16 2). `kl0.Machine._num` replaces `_int` in the
+    ten handlers. An integer is returned as before, a float keeps the
+    refusal, and anything else raises `kl0.Trapped('illegal_input')`,
+    code 2. **Status (F6 fifth milestone):** done. The 16 FINDING are
+    equal. It is MEASURED for an unbound operand of 8 kinds (12
+    SYNTHETIC cells). The name, blt 44 / 47 and bound non-numbers are
+    INFERENCE (`ref/psi3/README.md` "Owner decision: an unbound operand
+    of blt 40-49"). Numbered at the sixth milestone.
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 

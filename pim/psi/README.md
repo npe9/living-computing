@@ -168,7 +168,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/knov.md`](readme/knov.md) | 206 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
-| [`readme/utter.md`](readme/utter.md) | 305 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09); opt-in OURS `--route repair` (decision (b)) to KL0 row blt e5 (2026-12-10) |
+| [`readme/utter.md`](readme/utter.md) | 319 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09); opt-in OURS `--route repair` (decision (b)) past KL0 row blt e5 and blt f4 on floats to blt 39 in qxt (2026-12-11) |
 | [`readme/disc.md`](readme/disc.md) | 200 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; past the unbound create (OURS) and the menu width (INFERENCE), owner decisions 2026-12-09, to the display, chapter and paragraph typed (2026-12-09) |
 | [`readme/icotext.md`](readme/icotext.md) | 227 | ICOTEXT (IFS No.46), the sixth: compiles whole; all windows opened, the main menu's sentence input to the dictionary question; stops at LAX (not held for PSI); option (b) examined 2026-12-10: SAX not held in ESP, the LAX port costed, not done |
 | [`readme/fuzclust.md`](readme/fuzclust.md) | 228 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant opens its window, then stops (a drawn window given a superior) |
@@ -326,7 +326,9 @@ gets an empty input and stops in the held fts##estimate (an index
 outside an empty vector). The opt-in OURS route `--route repair` (owner
 decision (b), 2026-12-10) recompiles knowledge_evaluater with Eval
 passed on; it writes the generator's input for four nodes and stops at
-KL0 row blt e5 (fts##cts @4da, `list(Value)`): a kl0.py question. Page:
+KL0 row blt e5 (fts##cts @4da, `list(Value)`); since the F6 sixth
+milestone's e5 row it stops in fts##estimate @359 (blt f4 if_less_than
+on a float 5: a kl0.py question). Page:
 [`readme/utter.md`](readme/utter.md); test `test_utter.py`.
 
 **DISC** (IFS No.50, 2026-12-09), the fifth: the archive compiles whole

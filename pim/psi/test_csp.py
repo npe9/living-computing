@@ -321,7 +321,16 @@ class Census(unittest.TestCase):
         # input_buffer/2 12 failures, read_with_code/3 4 refused:
         # 3,858 / 1,381 / 5,712, exception 32
         # the shell and debugger (2026-12-10): success +43 (get_arguments/2)
-        self.assertEqual(dict(out), {'success': 3901, 'failure': 1381, 'refused': 5713, 'step limit': 29,
+        # F6 sixth milestone (kl0 rows blt e5, e9, f3, pmi 31; row by row
+        # with and without them, 2026-12-10): is_control_command/3 of
+        # csp_command_table and csp_command_parser refused -> success; the
+        # three command/7 rows stay refused, now on a slot constant (2) and
+        # 'no method' (1) instead of the opcode; with EUODHILOS's row
+        # F6 seventh milestone (kl0.py's blt f4 / f5 compare as blt 66 / 67,
+        # 2026-12-11): one row refused -> success (3,861 / 5,706)
+        # merged with F6 sixth+seventh (2026-12-11), re-observed on the
+        # merged tree: refused -> success 3 (the F6 rows above)
+        self.assertEqual(dict(out), {'success': 3904, 'failure': 1381, 'refused': 5710, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -386,8 +395,14 @@ class Census(unittest.TestCase):
         # row by row against master 3f9f448b): run +12 (input_buffer/2),
         # artefact +4 (read_with_code/3)
         # the shell and debugger (2026-12-10, test_totals): run +43
-        self.assertEqual(dict(cats), {'run': 5314, 'artefact': 5459, 'standin': 57, 'machine': 8,
-                                      'simpos': 60, 'files': 129, 'opcode': 29})
+        # F6 sixth milestone (the four kl0 rows, the five rows of
+        # test_totals): opcode -> run 2, opcode -> artefact 3
+        # F6 seventh milestone (blt f4 / f5 as blt 66 / 67, the row of
+        # test_totals): artefact -> run 1
+        # merged with F6 sixth+seventh (2026-12-11), re-observed on the
+        # merged tree: run +3, artefact +2, opcode -5 (the F6 moves above)
+        self.assertEqual(dict(cats), {'run': 5317, 'artefact': 5461, 'standin': 57, 'machine': 8,
+                                      'simpos': 60, 'files': 129, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
@@ -399,7 +414,8 @@ class Census(unittest.TestCase):
         self.assertEqual(dict(keys['machine']), {'blt 72': 7, 'blt 78': 1})
         # blt e7 (csp_pes get_pe/3 @34c, 9 rows) has a handler since step 3
         # blt 63 (state_pe @114, 2 rows) has a handler since Utter (2026-12-09)
-        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'pmi 31': 5, 'blt 7d': 2})
+        # pmi 31 (5 rows) has a handler since the F6 sixth milestone
+        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'blt 7d': 2})
 
     def test_mixin_artefacts(self):
         # 'no method' and 'no slot' stops: the method or slot is supplied
@@ -411,7 +427,9 @@ class Census(unittest.TestCase):
         # PAPYRUS (2026-12-10): (2,176, 2,143), the 114 rows past
         # get_unparsing_operator/2 meeting more 'no slot' / 'no method'
         # stops (80 + 6) a pimmcsp subclass supplies
-        self.assertEqual(S.supplied(self.m, self.rows), (2176, 2143))
+        # F6 sixth milestone: (2,177, 2,144), csp_command_processor
+        # command/7's new 'no method' stop
+        self.assertEqual(S.supplied(self.m, self.rows), (2177, 2144))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by
@@ -469,8 +487,10 @@ class Scan(unittest.TestCase):
         # 82 since KNOV (2026-12-09): blt 52 and pmi da rows
         # (kl0_opcodes.tsv; 2 cells)
         # 72 since Utter (2026-12-09): pmi 6d (8 cells) and blt 63 (2)
-        self.assertEqual(len(self.s['unnamed']), 72)
-        self.assertEqual(c['pmi 31'], 32)
+        # 32 since the F6 sixth milestone (2026-12-10): pmi 31 get_vector_1
+        # (32 cells), blt e5, e9, f3 (8) (kl0_opcodes.tsv)
+        self.assertEqual(len(self.s['unnamed']), 32)
+        self.assertEqual(c['pmi 31'], 0)
         self.assertEqual(c['pmi f4'], 15)
 
     def test_machine(self):

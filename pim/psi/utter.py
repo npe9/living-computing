@@ -39,8 +39,10 @@ evaluate_node_internal/3 (OURS repair; that the authors meant it is
 INFERENCE), and replaces the held template.  So on that route the whole
 class is espc's code, not ICOT's (OURS); every other class is still the
 held one.  It runs past fts##estimate, writes fts's sentence structures
-for four nodes, and stops at KL0 row blt e5 (fts##cts @4da, CTS.esp:196
-`list(Value)`): a kl0.py row, an owner question for kl0.py's owner.
+for four nodes, passes KL0 row blt e5 (fts##cts @4da, CTS.esp:196
+`list(Value)`; a row since the F6 sixth milestone), runs fts's traces to
+set_connect_mode 11, and stops in fts##estimate @359: blt f4
+if_less_than on a float 5 (kl0.py's if_less_than takes integers only).
 
 The code run is ICOT's own compiled objects, not our compilation: the
 four package template files PTF/qxt.ptf, fts.ptf, sancho2.ptf and

@@ -353,9 +353,11 @@ def build():
                   'compares an unbound variable, the less by TM-388 p.67, so only the root is evaluated)')
             st += ('; opt-in OURS --route repair (owner decision (b), 2026-12-10: knowledge_evaluater '
                    'recompiled from its held source with Eval passed on) writes the generator\'s input for '
-                   'four nodes and stops at KL0 row blt e5 (fts##cts @4da, CTS.esp:196 list(Value))')
-            nxt = ('kl0.py owner question: the row blt e5 (list/1, three held sites), then the repair route '
-                   'again (psi/readme/utter.md "Decision (b): the repair route")')
+                   'four nodes, passes KL0 row blt e5 (F6 sixth milestone) and fts##estimate @359\'s blt f4 '
+                   'on two floats (F6 seventh milestone: f4 compares as blt 66) and stops in qxt##lib @2da, '
+                   'blt 39 (FRSTloc in the held mnemonic table, no kl0_opcodes.tsv row)')
+            nxt = ('kl0.py question: blt 39 FRSTloc (qxt##lib @2da; a witness and a source needed), then the '
+                   'repair route again (psi/readme/utter.md "Decision (b): the repair route")')
         if name == 'disc':
             # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
             cls = 'PARTIAL'

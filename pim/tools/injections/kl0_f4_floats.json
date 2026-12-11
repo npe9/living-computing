@@ -1,0 +1,39 @@
+{
+ "tests": [
+  "psi/test_kl0.py",
+  "psi/test_utter.py::RepairRoute"
+ ],
+ "injections": [
+  {
+   "name": "f4_int_only",
+   "file": "psi/kl0.py",
+   "old": "    def op_if_less_than(self, code, off, a, b, c, v):\n        x, y = self._lt_keys(a, b, 'if_less_than', None)",
+   "new": "    def op_if_less_than(self, code, off, a, b, c, v):\n        x, y = self._int(self.x[a], 'if_less_than'), self._int(self.x[b], 'if_less_than')",
+   "expect": [
+    "test_f4_f5_compare_as_66_67",
+    "test_repair_stop"
+   ]
+  },
+  {
+   "name": "f5_int_only",
+   "file": "psi/kl0.py",
+   "old": "    def op_if_not_less_than(self, code, off, a, b, c, v):\n        x, y = self._lt_keys(a, b, 'if_not_less_than', None)",
+   "new": "    def op_if_not_less_than(self, code, off, a, b, c, v):\n        x, y = self._int(self.x[a], 'if_not_less_than'), self._int(self.x[b], 'if_not_less_than')",
+   "expect": [
+    "test_census",
+    "test_f4_f5_compare_as_66_67"
+   ]
+  },
+  {
+   "name": "f4_float_reversed",
+   "file": "psi/kl0.py",
+   "old": "        x, y = self._lt_keys(a, b, 'if_less_than', None)\n        if x < y:",
+   "new": "        x, y = self._lt_keys(a, b, 'if_less_than', None)\n        if (x > y) if isinstance(x, float) else (x < y):",
+   "expect": [
+    "test_f4_f5_compare_as_66_67",
+    "test_repair_output",
+    "test_repair_stop"
+   ]
+  }
+ ]
+}
