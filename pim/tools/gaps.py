@@ -312,7 +312,10 @@ HAND = [
      'programs identical at 30.8M instr/s (pimm.py PyPy 1.55M, 20x); N PEs native deterministic (S3 done '
      '2026-12-10): pimm_pe.py ported with S0\'s rules, M1-M4 byte-identical and trace-identical, M5/M6 PASS, '
      'S0\'s nq13 pins (73712 on 1/2/4 PEs) identical in every field, 13-23x pimm_pe.py PyPy on one thread; '
-     'no threads yet (S4); KLIC 3.002 distributed runtime over shm built and checked on 1-16 '
+     'OS threads, one a PE (S4 done 2026-12-10): 200 of 200 seeded and threaded runs give their answers '
+     '(nq8/12/13, M5 Shell>>, M6 unsat on 1-16 PEs, WEC checked at every quiescence), nq13 drive 18.5 s on '
+     '1 thread, 4.3 s on 8, 3.0 s on 16 (KLIC distributed 0.64 s / 0.17 s); per-PE priorities not added; '
+     'a stale-hook fix native-only (multicore_plan.md section 7 item 7); KLIC 3.002 distributed runtime over shm built and checked on 1-16 '
      'workers (S1, ref/klic_par; not PIMOS)',
      'a native threaded emulator whose deterministic mode reproduces the M1-M6 pins, then PIMOS on '
      '1-16 threads printing nq13 73712 and MGTP/N unsat (plan stages S0-S5)',
@@ -356,7 +359,7 @@ ORDER = [
     ('Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first): the Librarian\'s other natures '
      '(S2), then the tutorial steps left in recreation_plan.md §1.2', ['REC-S1', 'REC-S2', 'REC-S3']),
     ('The SIMPOS-only applications already running, to their manuals\' end: txtstrct\'s structure display, '
-     'utter past the knowledge_evaluater stop (owner decision, psi/readme/utter.md), knov\'s XX figures',
+     'utter\'s repair route past KL0 row blt e5 (a kl0.py row, psi/readme/utter.md), knov\'s XX figures',
      ['APP-E:txtstrct', 'APP-E:utter']),
     ('PIMOS sweep: the one-row stops (apps_plan.md §2 item 1), then E1 speed for the undetermined rows',
      ['APP-S:rodin', 'APP-S:mmi']),

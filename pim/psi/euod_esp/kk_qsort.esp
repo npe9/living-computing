@@ -1,0 +1,22 @@
+% EUODHILOS (IFS No.28) app class `kk_qsort`: LOST.  The archive's
+% euod.tar.Z holds no definition of it (the INSTALL catalogue's seven
+% directories, grep 2026-12-10); its prefix is the parser generator's
+% (BUP/bup.esp kk_gen_langu_processor, kk_bup, kk_kakko ...).
+%
+% HELD-SOURCE callers, nine, all `:quick_sort(#kk_qsort, In, Sorted)`:
+% RULED/ruled2.esp:300 (a rule editor's names, before make_items_list/4
+% and the "** new **" / "** exit **" items), DEF/def.esp:518 (prover
+% item strings), :2397 (a name's place among a menu's strings, nth/4),
+% PROOF/proof2.esp:124, :2858, :3565, :3588, :3609, :3626 (inference
+% rule, proof, root formula, derived rule and theorem names).
+% INFERENCE (the name, and def.esp:2397, which finds where a new name
+% goes among the strings already in a menu): Sorted is In in ascending
+% order.  The order (character codes, an atom by its name) and keeping
+% duplicates are OURS; the method is a Python model, psi/euod.py
+% quick_sort().
+% LABEL: RECONSTRUCTED (selector and use HELD-SOURCE; meaning INFERENCE;
+% body OURS)
+
+class kk_qsort has
+
+end.

@@ -1,0 +1,211 @@
+% RECONSTRUCTED top level of EUODHILOS (IFS No.28), compiled by psi/euod.py
+% into the package `euodhilos` with the held classes.  It is NOT the held
+% program: the class `euodhilos` that INSTALL 2 names as the system menu's
+% class ("The class name should be "euodhilos"", HELD) is not in the
+% archive (euod.tar.Z holds 156 classes; none is `euodhilos`, nothing
+% held makes the LOGIC menu, and nothing held sends
+% :initialize_theory/1, DB/db3.esp:1246).
+%
+% THE MANUAL: no EUODHILOS manual is held (DOCUMENT: "Please take a
+% contact to IIAS ... for a user manual"; docs/named_not_held.md: 0 of
+% its 15 TR/TMs on disk).  The only printed procedure is T. Minami's
+% R&D symposium slides (1989), docs/nonlocal/lit/web/www.airc.aist.go.jp/
+% Museum/SYMPO/R&D89jp-sld/89jSLD11.pdf (PRINTED, 1989 against the 1992
+% code):
+%   - p106 "EUODHILOSの操作手順": 論理名選択 (the LOGIC menu: the logic
+%     names and **new**) -> 処理選択 (a menu titled with the logic's name:
+%     ACTIVATE, DELETE, RENAME, COPY) -> 部分機能選択 (a menu titled with the
+%     name: FONT, SOFT_KEYBOARD, SYNTAX, INFERENCE_RULE, REWRITE_RULE,
+%     AXIOM, SHEET_OF_THOUGHT);
+%   - p109 (the screen "証明例"): the LOGIC menu ends "** new **",
+%     "** end **"; the function menu has DERIVED_RULE between
+%     REWRITING_RULE and AXIOM (the 1989 screen's spelling REWRITING_RULE
+%     is the one used here, as the held titles " REWRITING_RULE"-style
+%     are).
+% LABEL: RECONSTRUCTED-FROM-MANUAL for the menus and their items (pages
+% above); INFERENCE for the wiring, from the held interfaces, each named
+% below; OURS for what neither shows (each marked).
+
+class euodhilos has
+
+nature  as_program;
+
+instance
+
+% :goal(Obj) -- the LOGIC menu (p106, p109), read until "** end **".
+% The menu is made as the held editors make theirs (essential_scrolling_
+% menu with as_menu_input, ras_prover_definition_editor's
+% create_prover_menu, DEF/def.esp:525; HELD form, INFERENCE that the top
+% level made it so).  The logic names are the directories of ras:THEORY
+% (README: "The "THEORY" directory contains directories each of which
+% contains theory data", HELD).
+:goal(Obj) :-
+    logic_menu(Menu),
+    :activate(Menu),
+    repeat,
+        :read(Menu, Code),
+        logic(Code, Menu),
+    Code == end, !,
+    :deactivate(Menu);
+
+local
+
+logic_menu(Menu) :-
+    theory_names(Names),
+    name_items(Names, Items0),
+    append_items(Items0, [{"** new **",common,new,[],off},
+                          {"** end **",common,end,[],off}], Items),
+    :create(#essential_scrolling_menu,
+            [nature([as_menu_input]),size(ch(16),ch(10)),items_list(Items),
+             title(" LOGIC"),position(0,0)], Menu), !;
+
+% the directory names of ras:THEORY (OURS: the file utility the top level
+% used is not known; the directory stand-in's entries are read)
+theory_names(Names) :-
+    :directory(#euodhilos_theory, Names), !;
+
+name_items([], []) :- !;
+name_items([N|T], [{N,common,N,[],off}|T1]) :- name_items(T, T1);
+
+append_items([], L, L) :- !;
+append_items([H|T], L, [H|T1]) :- append_items(T, L, T1);
+
+logic(end, _) :- !;
+% "** new **": a name is asked (OURS: how is not printed), its directory
+% ras:THEORY>Name made, the logic added to the LOGIC menu and activated:
+% read from its empty directory (the held readers take a missing file as
+% empty, read_syntax/2 DB/db1.esp:1163-1165, get_key_assign/2
+% DB/db3.esp:393-399; read_proof/3 and read_theorem/3 retrieve the
+% directory itself, DB/db1.esp:974-976, so it must exist: INFERENCE).
+% The held databases also take the name `create` as empty
+% (read_syntax/2 DB/db1.esp:1161, create_keyboard/2 DB/db3.esp:342), but
+% read_proof/3 would then retrieve ras:THEORY>create: not used here.
+logic(new, Menu) :-
+    :ask_name(#euodhilos_theory, " NEW LOGIC", Name),
+    :make_theory_directory(#euodhilos_theory, Name),
+    :add_item(Menu, {Name,common,Name,[],off}, 0),
+    :start(#euodhilos_theory, Name, Name), !;
+% a logic name: the process menu (p106: ACTIVATE, DELETE, RENAME, COPY);
+% only ACTIVATE is wired (OURS: the others answer the messenger)
+logic(Name, Menu) :-
+    :create(#temporary_menu, [nature([as_menu_input]),title(Name),
+            items_list([{"ACTIVATE",common,activate,[],off},
+                        {"DELETE",common,delete,[],off},
+                        {"RENAME",common,rename,[],off},
+                        {"COPY",common,copy,[],off}])], PMenu),
+    :show(PMenu),
+    :read(PMenu, Code),
+    process(Code, Name), !;
+logic(_, _) :- !;
+
+process(activate, Name) :- !, :start(#euodhilos_theory, Name, Name);
+process(_, _) :- !, :show(#messenger, " not reconstructed ");
+
+end.
+
+
+% One activated logic (p106 部分機能選択: the function menu titled with
+% its name).  INFERENCE from the held interfaces:
+%   - ras_with_theory_manipulator (DB/db3.esp:1234-1256, HELD): initiate/2
+%     with the name, set_font/2, initialize_theory/1 (creates the
+%     ras_theory_database and reads the theory), get_theory/2;
+%   - the font as the held as_theory_data reads it, ras:Font>font.font
+%     (DEF/def.esp:794, HELD);
+%   - ras_with_portset (DB/db3.esp:845-877, HELD): initialize_portset/1,
+%     activate_process/3 (gives the editor a port connected into the set,
+%     and a process), receive_loop/1 (each message to command/3 until
+%     exit);
+%   - ras_menu_process (DB/db2.esp:224-262, HELD): reads the function menu
+%     in its own process and sends each code as a prf_message on its port;
+%     its `exit` asks "Are you sure to exit from the theory, Name" and
+%     sends exit;
+%   - each editor: :create, :initiate(E, Theory_db), then its own goal in
+%     the process activate_process gives (ras_syntax_editor DEF/def.esp:742,
+%     ras_axiom_editor :63, ras_inference_rule_editor RULED/ruled1.esp:1636,
+%     ras_rewriting_rule_editor :1765, prf_editor PROOF/proof1.esp:1144,
+%     ras_software_keyboard DEF/def.esp:2213, all HELD).
+class euodhilos_theory has
+
+nature  as_program,
+        ras_with_theory_manipulator,
+        ras_with_portset;
+
+% :start(Class, Name, Read_as) -- a process for the logic NAME
+:start(Class, Name, Read_as) :-
+    :new(Class, Obj),
+    :initiate(Obj, Read_as),
+    Obj!logic_name := Name,
+    :create(#process, P),
+    :activate(P, Obj), !;
+
+% :ask_name(Class, Title, ^Name) -- OURS: a pop-up io window, one line
+:ask_name(Class, Title, Name) :-
+    :create(#standard_io_window, [title(Title),size(400,80),position(200,200)], W),
+    :activate(W),
+    :putl(W, "logic name>"),
+    :getl(W, Name),
+    :deactivate(W), !;
+
+% :make_theory_directory(Class, Name) and :directory(Class, ^Names)
+% (ras:THEORY>Name made; the directory names under ras:THEORY) are
+% modelled in psi/euod.py (OURS: the held save_* write their files into
+% ras:THEORY>Name, DB/db1.esp:1180; the file utility the top level used
+% to list and make them is not known)
+
+instance
+
+attribute   logic_name;
+
+:goal(Obj) :-
+    :create(#font, "ras:Font>font.font", Font),
+    :set_font(Obj, Font),
+    :initialize_theory(Obj),
+    :get_theory(Obj, DB),
+    :set_theory_name(DB, Obj!logic_name),
+    :initialize_portset(Obj),
+    function_menu(Obj!logic_name, Font, Menu),
+    :create(#ras_menu_process, MP),
+    :initiate(MP, DB),
+    :set_menu(MP, Menu),
+    :activate(Menu),
+    :activate_process(Obj, MP, _),
+    :receive_loop(Obj),
+    :deactivate(Menu), !;
+
+:command(Obj, Message, Command) :-
+    Command = Message!command,
+    command(Command, Obj), !;
+
+local
+
+% p106/p109's items; the codes OURS (the held editors' class names)
+function_menu(Name, Font, Menu) :-
+    :create(#essential_scrolling_menu,
+            [nature([as_menu_input]),size(ch(20),ch(10)),title(Name),position(0,250),
+             items_list([{"FONT",common,font,[],off},
+                         {"SOFT_KEYBOARD",common,soft_keyboard,[],off},
+                         {"SYNTAX",common,syntax,[],off},
+                         {"INFERENCE_RULE",common,inference_rule,[],off},
+                         {"REWRITING_RULE",common,rewriting_rule,[],off},
+                         {"DERIVED_RULE",common,derived_rule,[],off},
+                         {"AXIOM",common,axiom,[],off},
+                         {"SHEET_OF_THOUGHT",common,sheet_of_thought,[],off},
+                         {"exit",common,exit,[],off}])], Menu), !;
+
+command(exit, _) :- !;
+command(Code, Obj) :-
+    editor_class(Code, Class), !,
+    :get_theory(Obj, DB),
+    :create(Class, E),
+    :initiate(E, DB),
+    :activate_process(Obj, E, _), !;
+command(_, _) :- :show(#messenger, " not reconstructed "), !;
+
+editor_class(syntax, #ras_syntax_editor) :- !;
+editor_class(axiom, #ras_axiom_editor) :- !;
+editor_class(inference_rule, #ras_inference_rule_editor) :- !;
+editor_class(rewriting_rule, #ras_rewriting_rule_editor) :- !;
+editor_class(sheet_of_thought, #prf_editor) :- !;
+editor_class(soft_keyboard, #ras_software_keyboard) :- !;
+
+end.

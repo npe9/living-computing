@@ -1,0 +1,69 @@
+% SCAFFOLDING stand-in for SIMPOS's class `messenger`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
+% `messenger` is printed or held as source; docs/simpos/required/
+% classes.tsv has it at tier A (simpos##messenger is named in the held
+% compiled packages kappa, paragraph and pimfep).  EUODHILOS (IFS No.28),
+% 2026-12-10.
+%
+% USAGE (HELD-SOURCE callers; requirements.tsv rows messenger):
+%   - show/2, class method, 86 sends (euod 68, cil 18): a short message,
+%     and the caller goes on at once: EUODHILOS DEF/def.esp:705
+%     `:show(#messenger," saved ")` after a save; DB/db1.esp:626-641
+%     " Generating the parser and unparser " then " Generated "; cil
+%     INSTALL.esp:24-70 "!!install starting !!" ... "!!ms install end!!"
+%     between the steps of an installation;
+%   - show/3 (cil 6, kappa2 8) with an option list (EUODHILOS DB/db1.esp
+%     :675, commented out: `[font(Font)]`);
+%   - confirm/2 (euod 10, cal-esp 2, fuzclust 2) and confirm/3: a message
+%     the user acknowledges before the caller goes on (EUODHILOS DB/db1.esp
+%     :674 `:confirm(#messenger,Msg), !, fail`, :678 "A parser is not
+%     created").
+% INFERENCE (from those uses): show/2 puts the message in a small window
+% and returns; the next message replaces it (OURS: one window, kept in a
+% class slot); confirm/2 shows the message as the title of a one-item
+% menu and returns when the item is chosen (OURS form).  The window's
+% place and size are OURS.
+% LABEL: INFERENCE (selectors and meaning USAGE; bodies OURS)
+
+class messenger has
+
+% OURS: the window of the last message shown, 0 before the first
+attribute window := 0;
+
+% INTERPOLATED (selector and arguments USAGE: EUODHILOS DEF/def.esp:705,
+% DB/db1.esp:626-641; cil INSTALL.esp:24-70; the head above): the
+% message in a small window; the caller goes on (body OURS)
+:show(Class, Message) :- :show(Class, Message, []);
+
+:show(Class, Message, Options) :-
+        hide(Class!window),
+        string(Message, L, _),
+        :create(#standard_io_window,
+                [title(" MESSAGE"),size(L * 11 + 24, 40),position(400,460)], W),
+        font_option(Options, W),
+        :activate(W),
+        :putl(W, Message),
+        Class!window := W;
+
+% INTERPOLATED (selector and arguments USAGE: EUODHILOS DB/db1.esp:674,
+% :678; the head above): the message as a one-item menu's title,
+% returning when the item is chosen (body OURS)
+:confirm(Class, Message) :- :confirm(Class, Message, []);
+
+:confirm(Class, Message, _) :-
+        :create(#temporary_menu, [nature([as_menu_input]),title(Message),
+                items_list([{"confirm",common,confirm,[],off}])], Menu),
+        :show(Menu),
+        :read(Menu, _);
+
+local
+
+hide(0) :- !;
+hide(W) :- :deactivate(W), !;
+hide(_);
+
+font_option([], _) :- !;
+font_option([font(F)|_], W) :- !, :set_font(W, F);
+font_option([_|L], W) :- font_option(L, W);
+
+end.

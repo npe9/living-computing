@@ -22,8 +22,17 @@ expunge), and expunge/1 empties that list.
 import re
 
 LABELS = {
+    ('simpos##directory', 'instance', 'find_with_wildcard', 3):
+        'INTERPOLATED (selector and order HELD-SOURCE EUODHILOS DB/db1.esp:276-283, 974-985, 1265-1268; '
+        'the element {Fname, _} USAGE; the second element the file object OURS; body OURS)',
     ('simpos##directory', 'instance', 'delete_with_wildcard', 3):
         'INTERPOLATED (selector and order HELD, pimos_directory delete/4 @e8-ef; body OURS)',
+    ('simpos##directory', 'class', 'delete', 3):
+        'INTERPOLATED (selector and order HELD-SOURCE EUODHILOS BUP/bup.esp:163; delete/4 without the full '
+        'pathname INFERENCE; body OURS)',
+    ('simpos##directory', 'class', 'rename', 5):
+        'INTERPOLATED (selector and order HELD-SOURCE EUODHILOS BUP/bup.esp:165; census directory rename/5; '
+        'the meaning INFERENCE; the last two arguments unbound OURS; body OURS)',
     ('simpos##directory', 'class', 'delete', 4):
         'INTERPOLATED (selector and order HELD-SOURCE MENDELS path_name.esp:116, retrieve/4\'s order; TR-524 '
         'Table 3 :delete/i; a miss failing INFERENCE; body OURS)',
@@ -283,6 +292,17 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, q
                 else:
                     s = joined(f, a)
                 return s if prec >= pr else '(%s)' % s
+            if len(el) == 2 and 'postfix' in d:
+                # a postfix operator term, `Clause;` (EUODHILOS, IFS No.28,
+                # 2026-12-10: its parser generator writes each clause of
+                # the class it makes with `:putt(Oclass,{(;),Clause})`,
+                # BUP/bup.esp:1846, :1866, :1946, and catalogues the file;
+                # `;` is the system's xf 1150 operator, the clause end).
+                # INFERENCE, as the prefix case; before, `';'(..)`
+                pr, typ = d['postfix']
+                a = unparse(K, el[1], pr if typ == 'yf' else pr - 1, who, names, ops, quote)
+                s = joined(a, f)
+                return s if prec >= pr else '(%s)' % s
         if len(el) > 1 and isinstance(el[0], K.Atom) and el[0].name != '[]':
             f = el[0].name
             # a functor that is not a plain name is quoted, `'::'(a,b)`
@@ -403,6 +423,28 @@ def install(models, K):
             m.set_slot(d, 'deleted', as_list(gone + (items(old) if isinstance(K.deref(old), K.Cons) else [])))
         return m.proceed() if m.unify(m.x[1], as_list([K.deref(e.args[1]) for e in gone])) else m.fail()
 
+    def find_with_wildcard(m):
+        """:find_with_wildcard(Dir, Wildcard, ^Files) -- EUODHILOS
+        (2026-12-10).  HELD-SOURCE call sites: DB/db1.esp read_derived_rule/3
+        (:276-283, "*.drv"), read_proof/3 (:974-985, "*.prf"), read_theorem
+        (:1265-1268, "*.thm" and "*.thmn"): Dir from retrieve/4 on
+        ras:THEORY>Name, each element taken as {Fname, _} with Fname a file
+        name (`:ident(#name,Fname,Name)`, `:append(#pathname,Dir,Fname,F)`).
+        OURS: the files whose name matches (wildcard_match), newest version
+        once each, in the entries' order; the second element is the file
+        object (not evidenced); [] when none matches."""
+        d = directory(m, 2)
+        pat = string_arg(m, 0, 'find_with_wildcard/3 wildcard')
+        seen, out = set(), []
+        for e in items(m.get_slot(d, 'entries')):
+            node = K.deref(e.args[1])
+            name = K.deref(e.args[0]).text
+            if node.cid == 'simpos##binary_file' and name not in seen and \
+                    wildcard_match(pat, name, m.get_slot(node, 'version')):
+                seen.add(name)
+                out.append(K.Vec([K.Str(name), node]))
+        return m.proceed() if m.unify(m.x[1], as_list(out)) else m.fail()
+
     def class_delete(m):
         """:delete(#directory, Obj, Pathname, FullPathname) -- the MENDELS
         drives (2026-11-30).  HELD-SOURCE call site: MENDELS path_name.esp
@@ -418,6 +460,12 @@ def install(models, K):
         A miss fails (INFERENCE, as retrieve/4's); a directory is refused
         loudly (not stood in)."""
         path = string_arg(m, 1, 'delete/4 pathname')
+        return class_delete_path(m, path, m.x[0], m.x[2])
+
+    def class_delete_path(m, path, obj, fullv):
+        """delete/4's and delete/3's work: PATH's file moved to its
+        directory's deleted list; OBJ unified with it, FULLV (if any) with
+        its full name"""
         node = m.fs_lookup(root(m), path, 0)
         if node is None:
             return m.fail()
@@ -433,7 +481,42 @@ def install(models, K):
         m.set_slot(d, 'deleted', as_list(gone + (items(old) if isinstance(K.deref(old), K.Cons) else [])))
         v = K.Str('')
         v.text = full
-        return m.proceed() if (m.unify(m.x[0], node) and m.unify(m.x[2], v)) else m.fail()
+        return m.proceed() if (m.unify(obj, node) and (fullv is None or m.unify(fullv, v))) else m.fail()
+
+    def class_delete3(m):
+        """:delete(#directory, ^Obj, Pathname) -- EUODHILOS (2026-12-10).
+        HELD-SOURCE call sites: BUP/bup.esp:163, :1056, :1234
+        `( :delete(#directory,_,Fname11),! ; !)` (the old .bak of a
+        generated parser class, before rename/5 makes the .esp the .bak).
+        INFERENCE: delete/4 without the full pathname (class_delete
+        above); a miss fails."""
+        path = string_arg(m, 1, 'delete/3 pathname')
+        return class_delete_path(m, path, m.x[0], None)
+
+    def class_rename(m):
+        """:rename(#directory, From, To, _, _) -- EUODHILOS (2026-12-10).
+        HELD-SOURCE call sites: BUP/bup.esp:165, :1058, :1236 `(
+        :rename(#directory,Fname1,Fname11,_,_),! ; !)`, the generated
+        parser class's .esp kept as .bak before a new one is written.  The
+        selector is in the census (directory rename/5, euod and cil).
+        INFERENCE: the file From is given the name To (its last
+        component), in the directory To names (the same one on every held
+        call); the two last arguments are not used by any held caller and
+        are left unbound (OURS).  A miss fails."""
+        src = string_arg(m, 0, 'rename/5 from')
+        dst = string_arg(m, 1, 'rename/5 to')
+        node = m.fs_lookup(root(m), src, 0)
+        if node is None or node.cid != 'simpos##binary_file':
+            return m.fail()
+        full = m.get_slot(node, 'full_name').text
+        d = m.fs_walk(root(m), full.rsplit('>', 1)[0][1:])
+        new = dst.rsplit('>', 1)[-1].split(':')[-1]
+        keep = [e for e in items(m.get_slot(d, 'entries')) if K.deref(e.args[1]) is not node]
+        dfull = m.get_slot(d, 'full_name').text
+        m.set_slot(node, 'name', K.Str(new))
+        m.set_slot(node, 'full_name', K.Str('%s>%s.%d' % (dfull, new, m.get_slot(node, 'version'))))
+        m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(new), node]), as_list(keep)))
+        return m.proceed()
 
     def expunge(m):
         """:expunge(Dir).  HELD call site: pimos_directory expunge/3
@@ -1007,9 +1090,12 @@ def install(models, K):
         (('simpos##standard_input_file', 'instance', 'getb', 3), input_getb),
         (('simpos##standard_input_file', 'instance', 'getl', 2), input_getl),
         (('simpos##standard_input_file', 'instance', 'end_of_input', 1), input_end),
+        (('simpos##directory', 'instance', 'find_with_wildcard', 3), find_with_wildcard),
         (('simpos##directory', 'instance', 'delete_with_wildcard', 3), delete_with_wildcard),
         (('simpos##directory', 'instance', 'expunge', 1), expunge),
         (('simpos##directory', 'class', 'delete', 4), class_delete),
+        (('simpos##directory', 'class', 'delete', 3), class_delete3),
+        (('simpos##directory', 'class', 'rename', 5), class_rename),
         (('simpos##directory', 'class', 'parent_directory', 5), parent_directory),
         (('simpos##binary_file', 'class', 'make_only', 3), make_only),
         (('simpos##binary_file', 'instance', 'open', 3), file_open),
