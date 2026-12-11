@@ -1039,10 +1039,11 @@ def finish(r):
 #                VECTo element); PimKl1Pu.bsv stops there ('imm row: read, not run')
 #   zero_nop     pu.ZERO_NOP_WORDS (F4 ninth: 65fe, the zero word scsi_command's
 #                FEP hand-off returns to, run as a no-operation); PimKl1Pu.bsv
-#                stops on every zero word (sb(3)).  Not reached by a played run
-#                yet (f4_count is cut at 3439 before boot0's 377).
-# Reached since the seventh milestone by f4_count (instruction 369, read_atom)
-# and f4_seg.00 / .01 / .03 (segments 0, 74, 185: the carried run).
+#                stops on every zero word (sb(3)).
+# F4 fifteenth milestone: deref_setup and deref_imm are mirrored (wDerefSetup,
+# wDerefImm; and 6051's MRB op, wMrbOp), so the runs once cut at 3439
+# (instruction 369, read_atom) now play on to zero_nop's 65fe (boot0 377,
+# scsi_command's FEP hand-off): f4_count, f4_boot, f4_seg.01 / .02 / .04.
 BSV_UNMIRRORED = ('zero_nop',)     # F4 fifteenth: deref_setup / deref_imm mirrored (wDerefSetup, wDerefImm)
 # the runs cut, OBSERVED 2026-12-09: label -> (upc, use)
 # F4 eighth: the copies renumbered by one (f4_seg.00 is now the pool init)
@@ -1626,6 +1627,7 @@ INJECT = {
     'f5_exsw02_jmpf8_off': ('PimKl1Pu.bsv', "|| em1 == 'h17 && rdg[2] == 1))\n", "|| False))\n"),
     # F4 fifteenth milestone: the lifted cut's mirrors
     'f15_deref_setup_off': ('PimKl1Pu.bsv', "|| wDerefSetup(rdg, upc) && em1 == 'h2f))", "|| False))"),
+    'f15_deref_imm_off': ('PimKl1Pu.bsv', "if (wDerefImm(rdg, upc) || wDerefSetup(rdg, upc)) code = 0;", "if (wDerefSetup(rdg, upc)) code = 0;"),
     'f15_mrb_op_off': ('PimKl1Pu.bsv', "else if (alf == 3 && wMrbOp(rdg, upc) &&", "else if (False &&"),
 }
 
