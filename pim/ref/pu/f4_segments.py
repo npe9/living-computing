@@ -178,8 +178,8 @@ PROJ_INJECT = {
      # no ready chain: the idle goal reached
     'free_tags_boot': (1282, 2000, 61000, 69924),    # 18th: + 2000          # R19 / R1a keep the boot's REFo tag
     # pimf's REFx arms (guards.refx_value, F4 third milestone)
-    'refx_mrb_off': (185, 455, 21088, 30000, 67565, 233500, 516267),          # the arms raise again (wait, switch_on_non_list)
-    'refx_mrb_keep': (185, 455, 67565, 233500),                      # A[x] := the value, its MRB not set
+    'refx_mrb_off': (185, 455, 1282, 2000, 21088, 30000, 67565, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);          # the arms raise again (wait, switch_on_non_list)
+    'refx_mrb_keep': (185, 455, 1282, 2000, 67565, 233500),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);                      # A[x] := the value, its MRB not set
     # F4 fourth milestone (each arm's own cases: ref/pu/f4_arms.py)
     'wait_ref_off': (0, 60, 185, 942, 2980, 17429, 233500, 516267),  # 10th: + 0, 60, 185
                           # the guards raise on a REF again
@@ -201,10 +201,10 @@ PROJ_INJECT = {
     'proj_ring_reverse': (),
     'proj_single_back_off': (),                      # 1c8d's back pointer: f4_arms only
     'notes_stale_keep': (),                          # a reused record address: not seen in the sweep
-    'fp_root_keep': (185, 942, 985, 1282, 2980, 3353, 60000),   # 17th: + 1282, 3353                   # {FPREC, 0} not taken as R13: 3de7 again
+    'fp_root_keep': (185, 942, 985, 1282, 2000, 2980, 3353, 60000),   # 19th: + 2000 (they run past the copy / the 4001-cell record);   # 17th: + 1282, 3353                   # {FPREC, 0} not taken as R13: 3de7 again
     'fp_child_keep': (),                             # a child shoen's {FPREC, s} kept: the sweep's 3de7 rows (not in the pinned segments)
     # pimf's MHOOK arms (each also in f4_arms.py)
-    'suspend_stack_off': (0, 60, 185, 942),          # 11th: + 0, 60, 185 (they run past 942's shape)
+    'suspend_stack_off': (0, 60, 185, 455, 942),   # 19th: + 455 (they run past the copy / the 4001-cell record);          # 11th: + 0, 60, 185 (they run past 942's shape)
     'mhook_wake_off': (0, 60, 185, 942, 3353),     # 17th: + 3353;     # 12th: + 0, 60, 185 (past the packet arm)
     'mhook_unlink_off': (0, 60, 185, 942, 3353),   # 17th: + 3353;   # 12th: + 0, 60, 185
     'mhook_free_off': (0, 60, 185, 942, 3353),     # 17th: + 3353;     # 12th: + 0, 60, 185
