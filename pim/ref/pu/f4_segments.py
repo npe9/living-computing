@@ -113,7 +113,7 @@ SEG_PINNED = {
     60: (74, 1953, 'START-LIMIT', 'idle', 'execute'),  # = the carried run from 74 (gate; decision 19: stop 'idle', was 'pimf', '?'; decision 18: to 202, was 1873 GAP 2d2; 15th was 1804 proceed, now 2d2; 14th was 1606 2f1, the merge's refill R03 on the way; 13th was 1605 proceed; 12th was 1518 proceed; 11th was 822 new_atom; 10th was 304 get_value; 9th was 303 scsi_command; 7th, was 192 enqueue_goal)
     300: (366, 5, 'START-LIMIT', 'pimf', 'otherwise'),      # past suspend on a REFx variable (4th)
     942: (942, 62, 'GAP', 'pimf', 'get_bound_value'),       # the two-noting suspend, read_eagerly's walk (6th): boot0's stop
-    1282: (1282, 101, 'GAP', 'pimf', 'collect_vector'),     # through collect_value / wait arms (4th)
+    1282: (1282, 749, 'GAP', 'pimf', 'new_string'),         # F4 seventeenth: past collect_vector's long arm (was (1282, 101, .., 'collect_vector')); through collect_value / wait arms (4th)
     2000: (2023, 9, 'GAP', 'pimf', 'new_string'),           # operand a chain
     2980: (2980, 267, 'GAP', 'pimf', 'new_vector'),         # past 3de7 (6th: the root's foster parent = R13)
     21088: (21088, 6991, 'GAP', 'pimf', 'new_string'),      # the marked moves (5th), 6991 on
@@ -129,7 +129,7 @@ SEG_PINNED = {
     185: (185, 1845, 'START-LIMIT', 'idle', 'execute'),  # decision 19: stop 'idle' (was 'pimf', '?'); decision 18: to 202, was 1765 GAP 2d2; 15th: was 1696 proceed, now 2d2; 14th: was 1498 2f1; 13th: was 1497 proceed (2f1); 12th: was 1410 proceed; 11th: was 714 new_atom; 10th: was 196 get_value; 9th: was 195 scsi_command; through the MHOOK projection (6th; was 18), the slit arms (7th; was 84)
     455: (455, 119, 'GAP', 'pimf', 'new_string'),           # through the MHOOK projection (6th; was 12)
     60000: (60013, 216, 'GAP', 'pimf', 'wait_nil'),         # through the MHOOK projection (6th; was 50)
-    3353: (3353, 12, 'GAP', 'pimf', 'get_bound_value'),     # a merger output hooked (multi_hook_dup_ok's)
+    3353: (3353, 27, 'GAP', 'pimf', 'wait_nil'),            # F4 seventeenth: the merger output's MHOOK arm (was (3353, 12, .., 'get_bound_value')); a merger output hooked (multi_hook_dup_ok's)
 }
 # The sweep's result (pypy3 ref/pu/f4_segments.py --sweep DIR --distinct 3000,
 # then --rank DIR TSV --mode spread / distinct; OBSERVED 2026-12-08 on
