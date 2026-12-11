@@ -314,12 +314,26 @@ def suspend_end(m):
         # milestone, boot0 instruction 102: a later refill record's link
         # is a REFo; u3e's first record's already was VECT0x)
         m.setM(head, (pimf.VECT0x, m.M(head)[1]))
-    m.setR(0x1b, (HOOK, head))
     top = m.R(0x14)
+    if m.s.flags.get('slit_check') and m.s.w1f[1] == shoen.PSTR_PACKET \
+            and 'suspend_arm_off' not in pimf.INJECTED:
+        # F4 owner decision 18 run (OBSERVED, boot/0 2007, an otherwise
+        # that suspends with the packet event left pending by the arm's
+        # budget exit): 2209 -> 339f / 33a0 push the record, 220a-220d R10
+        # := R14, and the slit event goes to 21d5: R10 := the record
+        # popped back off R1b (3349, 334e), then the packet arm from 21d7
+        # (shoen._arm_body; no crr / R16 step, as 216c-2172 are not on
+        # this path).  Injection 'suspend_arm_off' (the plain dispatch)
+        shoen.arm_check(m)
+        return shoen._arm_body(m, (HOOK, head), top, m.R(0x13))
+    m.setR(0x1b, (HOOK, head))
     if top[0] == ATOM:
         return pimf.empty_arm(m)        # F3 (C) continued: the lower entry (HELD 1150.4)
     m.setR(0x10, top)
     dispatch(m, top[1])
+
+
+import shoen  # noqa: E402
 
 
 @routine('suspend')

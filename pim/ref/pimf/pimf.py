@@ -1005,8 +1005,16 @@ def other_foster_parent(m, a):
         # then 2257 on as for an FPREC.  The offset into b (as1_2 at 2252 /
         # 2253) NOT discriminated: 0 here.  Only [b] an FPREC other than R13
         # is run.  Injection 'fp_vect3o_off' (the old stop)
+        # Owner decision 18 (2d2 laid): the next deferred new_atom goal's
+        # [b] IS R13 (OBSERVED, boot0 1948 / boot/0 at the proceed 213): the
+        # held words take the same 2257-2279 path, saving R13's counters
+        # (130d) and loading them back (1312), 59 words.  Run as the switch
+        # with C = R13.  Injection 'fp_vect3o_same_off' (the old raise)
         fp = m.M(fp[1])
-        if fp is None or fp[0] != FPREC or fp == m.R(0x13):
+        if fp is not None and fp == m.R(0x13) and 'fp_vect3o_same_off' in INJECTED:
+            raise Unreached('another foster parent (2250): the VECT3o names R13 %s, not run'
+                            % fmt(fp))
+        if fp is None or fp[0] != FPREC:
             raise Unreached('another foster parent (2250): the VECT3o\'s cell 0 %s, R13 %s, not run'
                             % (fmt(fp), fmt(m.R(0x13))))
     if 'fp_park_off' in INJECTED or fp[0] != FPREC:
