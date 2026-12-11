@@ -168,12 +168,12 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/knov.md`](readme/knov.md) | 206 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
-| [`readme/utter.md`](readme/utter.md) | 305 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09); opt-in OURS `--route repair` (decision (b)) to KL0 row blt e5 (2026-12-10) |
+| [`readme/utter.md`](readme/utter.md) | 376 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09); opt-in OURS `--route repair` (decision (b)) past KL0 rows blt e5, f4 on floats and blt 39 / 2d (locations) through qxt's terms to sancho_driver's missing font:kanji_28.font (2026-12-11) |
 | [`readme/disc.md`](readme/disc.md) | 200 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; past the unbound create (OURS) and the menu width (INFERENCE), owner decisions 2026-12-09, to the display, chapter and paragraph typed (2026-12-09) |
 | [`readme/icotext.md`](readme/icotext.md) | 361 | ICOTEXT (IFS No.46), the sixth: compiles whole; all windows opened; the semantic-structure window, reopened from its (OURS) icon, draws the held samples (a, g, r; all 26 draw; the paper's prose for Figs. 4.6, 4.12 matched; no sentence generated, FINDING); the main menu's sentence input to the dictionary question; stops at LAX (not held for PSI; parked by the owner 2026-12-10) |
 | [`readme/fuzclust.md`](readme/fuzclust.md) | 228 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant opens its window, then stops (a drawn window given a superior) |
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 318 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10) |
-| [`readme/papyrus.md`](readme/papyrus.md) | 442 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stops at pmi 31 in nj_prover (2026-12-10) |
+| [`readme/papyrus.md`](readme/papyrus.md) | 442 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stopped at pmi 31 in nj_prover (2026-12-10), now at pmi c6 on an integer in nj_prover big/2 (2026-12-11) |
 | [`readme/simpos_fs_classes.md`](readme/simpos_fs_classes.md) | 103 | The SIMPOS file classes of TR-524 App. A (S9 / C4, 2026-12-10): nine stood in, PRINTED vs the rest, the OURS physical side, TR-524's p12-p14 examples run |
 | [`readme/simpos_shell.md`](readme/simpos_shell.md) | 146 | The SIMPOS shell and debugger rebuilt from the held manuals: commands, tracer, spy, inspector, error window (2026-12-10) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 216 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
@@ -328,7 +328,14 @@ gets an empty input and stops in the held fts##estimate (an index
 outside an empty vector). The opt-in OURS route `--route repair` (owner
 decision (b), 2026-12-10) recompiles knowledge_evaluater with Eval
 passed on; it writes the generator's input for four nodes and stops at
-KL0 row blt e5 (fts##cts @4da, `list(Value)`): a kl0.py question. Page:
+KL0 row blt e5 (fts##cts @4da, `list(Value)`); since the F6 sixth
+milestone's e5 row it stops in fts##estimate @359 (blt f4 if_less_than
+on a float 5: a kl0.py question); since the F6 seventh and eighth
+milestones (f4 as blt 66; blt 39 first_location, 2d
+set_location_element) it runs through qxt, which writes the turn's
+terms, to tour##sancho_driver, whose font:kanji_28.font no held file
+holds: the turn backtracks and the session idles at the situation menu.
+Page:
 [`readme/utter.md`](readme/utter.md); test `test_utter.py`.
 
 **DISC** (IFS No.50, 2026-12-09), the fifth: the archive compiles whole
@@ -373,8 +380,9 @@ milestone (2026-12-10, owner decisions 1-2): classes made at run time from
 a class term are catalogued; manual 3.9 step 1 (the definition window
 compiles implication_logic, seT up makes it the default logic), then Load,
 structure mode, a right click on goal 1, Prover, DO IT, "Proving start
-...". The stop: pmi 31 (no kl0 row) in the held nj_prover, an owner
-question for kl0.py.
+...". The stop was pmi 31 (no kl0 row) in the held nj_prover; since
+F6's pmi 31 row (merged 2026-12-11) it is pmi c6 switch_on_term on an
+integer in nj_prover big/2 (nj.esp `big(1,_)`), a kl0.py question.
 Page: [`readme/papyrus.md`](readme/papyrus.md); test `test_papyrus.py`.
 
 **The shell and the debugger** (2026-12-10), rebuilt from the held

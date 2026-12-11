@@ -12,7 +12,6 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
-    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -25,7 +24,6 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
-    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -38,7 +36,6 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
-    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -61,7 +58,6 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
-    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -85,14 +81,15 @@
    "old": "return Flt(slot.term[1])",
    "new": "return Flt(0)",
    "expect": [
-    "test_float_slot"
+    "test_float_slot",
+    "test_repair_output"
    ]
   },
   {
    "name": "no_standard_output",
    "file": "psi/standin/debugger.esp",
-   "old": ":self(#process, P), :set_standard_output(P, W), exec(Goal), !,",
-   "new": "exec(Goal), !,",
+   "old": ":self(#process, P), :set_standard_output(P, W), exec(D, Goal), !,",
+   "new": "exec(D, Goal), !,",
    "expect": [
     "test_dialogue",
     "test_repair_output",
@@ -109,7 +106,6 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
-    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -184,6 +180,7 @@
    "old": "        return (0, 1) if xv else (1, 0)",
    "new": "        return (1, 0) if xv else (0, 1)",
    "expect": [
+    "test_dialogue",
     "test_less_than_unbound",
     "test_standard_output",
     "test_stop"
@@ -195,6 +192,8 @@
    "old": ":flash(_);\n",
    "new": "",
    "expect": [
+    "test_repair_output",
+    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]

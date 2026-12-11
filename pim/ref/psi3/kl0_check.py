@@ -100,6 +100,7 @@ M32 = 0xffffffff
 OPAQUE = 0x3f
 INT_TAG, ATOM_TAG = 0, 1
 SAMPLES_PER_SHAPE = 40
+SHAPE_CAP = {0x029: 44}    # eighth milestone: get_short_constant's 44 held samples, every one run
 NIL_ZERO = True        # injection 'nil_serial': nil projected as any other atom
 MODEL_TRAP = True      # injection 'model_trap_off': a held sample's model trap not looked for
 
@@ -156,10 +157,12 @@ def shape(idx, v, pre, vars=None):
         return (sh(b),)
     if form == 'c16':
         return ('imm<0' if v & 0x8000 else 'imm>=0',)
-    if form in ('x', 'x_reg', 'x_c8', 'x_c16_tag', 'x_tag0'):
+    if form in ('x', 'x_reg', 'x_c8', 'x_c16_tag', 'x_tag0', 'x_env', 'x_pool'):
         return (sh(a),)
-    if form == 'xy_imm':
+    if form in ('xy_imm', 'xy_br'):
         return tuple(sh(r) for r in (a, b))
+    if form == 'alloc':
+        return ('n=%d' % a,)
     return ()
 
 
@@ -171,6 +174,8 @@ class Sample(tuple):
     chain length).  Taken when the trace calls, since the workload goes on
     to bind and unbind the same Var objects (fourth milestone)."""
     vars = {}
+    env = (False, None, None)     # sixth milestone: (one frame, Y before, Y after)
+    pool = None     # eighth milestone: get_short_constant's pool constant (repr, kind), as loaded
 
 
 def var_state(t):
@@ -199,13 +204,32 @@ def workload():
 
         def tr(code, c):
             if pending:
-                p, s0 = pending.pop()
+                p, s0, (e0, y0), pool = pending.pop()
                 s = Sample(p + (dict(self.x), (code.id, c[0]) == (p[0], p[1] + 1)))
                 s1 = var_states(p[4], s0)
                 s.vars = {r: (s0[r], s1[r]) for r in s0}
+                # sixth milestone: Y traced (the environment's permanent
+                # variables before and after, and whether it is one frame)
+                s.env = (e0 is not None and e0 is self.env, y0,
+                         list(self.env.y) if self.env is not None else None)
+                s.pool = pool[0] if pool else None
+                if s.pool:
+                    # the binding as it stands now (a string is mutable: the
+                    # workload may set its elements later)
+                    b = var_state(p[4].get((p[3] >> 16) & 255))
+                    s.pool += (repr(b[1]) if b[0] == 'bound' else None,)
                 out.append(s)
+            if c[1] == 0x20 and isinstance(c[3], int) and c[3] >> 24 == 0x29:
+                # eighth milestone: the pool constant get_short_constant loads
+                # (kl0.py's own op_get_constant reads it so)
+                k = code.pool_term(c[0] + kl0.s16(c[3]))
+                pool = [(repr(k), type(k).__name__.lower())]
+            else:
+                pool = []
             if c[1] in (0x20, 0x21) and isinstance(c[3], int):
-                pending.append(((code.id, c[0], c[1], c[3], dict(self.x)), var_states(self.x)))
+                pending.append(((code.id, c[0], c[1], c[3], dict(self.x)), var_states(self.x),
+                                (self.env, list(self.env.y) if self.env is not None else None),
+                                pool))
         self.trace = tr
     kl0.Machine.__init__ = init
     try:
@@ -235,15 +259,29 @@ def workload():
 VAR_AREA = 0x40000000
 TRAIL_TOP = 0x60000000
 HEAP_TOP = 0x50000000     # fifth milestone: R02, where get_list builds its cell (OURS)
-BOUNDARY = {'above': 0, 'below': M32}     # R12 = R13: the cell is above / below it
+ENV_BASE = 0x48000000     # sixth milestone: R10, the environment get_variable_p writes in (OURS)
+BOUNDARY = {'above': 0, 'below': M32}     # the cell is above / below the boundary
+# Sixth milestone: each unbound tag's boundary register, read from the held
+# compares (0012 lundf: MAR1 - YR, YR := R12 at 0026; 0014 gundf: MAR1 - XR,
+# XR := R13; get_list's 0034 gundf: MAR1 - YR, YR := R13 at 002c; 002c's
+# lundf COND: MAR1 - MDR2, MDR2 := R12 by the S stage, kl0_pu.GLIST_MDR2).
+# The other register is set to the other side (until the fifth milestone
+# R12 = R13, which could not tell them apart).  Injection 'boundary_same'.
+ARM_BOUNDARY = {kl0_pu.GUNDF: 0x13, kl0_pu.LUNDF: 0x12}
+SPLIT_BOUNDARY = True
+SEQ_ARM = (kl0_pu.LUNDF, 'above')   # lockstep's seeds (injection 'seq_seed_off': None)
 ARMS = [(t, b) for t in (kl0_pu.GUNDF, kl0_pu.LUNDF) for b in ('above', 'below')]
 # an unbound variable the instruction does not bind (an arithmetic
 # operand): the two tags only, no boundary
 TAG_ARMS = [(kl0_pu.GUNDF, None), (kl0_pu.LUNDF, None)]
-DEREF_FORMS = ('xy_imm', 'x_c8', 'x_c16_tag', 'x_tag0')     # the forms that use kl0_pu.sderef
+DEREF_FORMS = ('xy_imm', 'x_c8', 'x_c16_tag', 'x_tag0', 'x_pool')     # the forms that use kl0_pu.sderef
+# seventh milestone: blt f4 / f5 ('xy_br') run on two integers only; their
+# other shapes are counted, not run (the non-integer arm, LESST's words, is
+# read: kl0_pu 'xy_br').  Injection 'br_all_shapes' runs them (STOP)
+BR_INT_ONLY = True
 
 
-def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None):
+def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, env=None, pool=None):
     """-> ('equal' | 'DIFFER' | 'STOP' | 'FINDING', detail, words); VARS
     (Sample.vars): with an unbound variable that the model binds, the
     instruction runs in every arm of ARMS and is equal only if each is;
@@ -257,13 +295,13 @@ def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None):
         m = model_op(cell_tag, v, model_pre(pre, vars))
         if m[0] == 'TRAP':
             went_on = m
-    ops = ((v >> 16) & 255, (v >> 8) & 255) if form == 'xy_imm' else ((v >> 16) & 255,)
+    ops = ((v >> 16) & 255, (v >> 8) & 255) if form in ('xy_imm', 'xy_br') else ((v >> 16) & 255,)
     unbound = [r for r, (s0, s1) in vars.items() if s0[0] is None and r in ops]
     binds = [r for r in unbound if vars[r][1][0] == 'bound']
     if not unbound or not kl0_pu.S_DEREF or form not in DEREF_FORMS:
-        return run_one(cell_tag, v, pre, post, went_on, flags, vars)
+        return run_one(cell_tag, v, pre, post, went_on, flags, vars, env=env, pool=pool)
     arms = ARMS if binds and kl0_pu.S_BIND else TAG_ARMS
-    res = [(arm, run_one(cell_tag, v, pre, post, went_on, flags, vars, arm)) for arm in arms]
+    res = [(arm, run_one(cell_tag, v, pre, post, went_on, flags, vars, arm, pool=pool)) for arm in arms]
     for lab in ('STOP', 'DIFFER', 'FINDING'):
         bad = [(a, r) for a, r in res if r[0] == lab]
         if bad:
@@ -287,7 +325,8 @@ def model_pre(pre, vars):
     return out
 
 
-def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=None):
+def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=None, env=None,
+            pool=None):
     """-> ('equal' | 'DIFFER' | 'STOP' | 'FINDING', detail, words)
 
     A run that reaches kl0_pu.LEAVE stops there: 'fail' is equal when the
@@ -323,14 +362,58 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
                     # fifth milestone: get_list in write mode binds the
                     # variable to a new list cell at the heap top (R02, OURS)
                     want_mem[VAR_AREA + w[1]] = (kl0_pu.LIST_TAG, HEAP_TOP)
+                if cell_tag == 0x20 and v >> 24 == 0x29:
+                    # eighth milestone: get_short_constant binds A to the pool
+                    # constant: the model's binding must be the constant
+                    # kl0.py's own op_get_constant loads (Sample.pool), and
+                    # the held words write {ref, the pool cell} (kl0_pu
+                    # 'x_pool'; CODE_PC + s16, OURS) at A's cell
+                    if pool is None or pool[2] != pool[0]:
+                        return 'DIFFER', "the model's binding is not the pool constant", 0
+                    want_mem[VAR_AREA + w[1]] = (kl0_pu.KL0_REF, (kl0_pu.CODE_PC + kl0.s16(v)) & M32)
+                    if kl0_pu.GSC_TDAR:
+                        # injection 'gsc_tdar_pool' (the rival): the pool word itself
+                        pu.pool_word = kl0_pu.GSC_POOL_WORD.get(pool[1])
+                        want_mem[VAR_AREA + w[1]] = pu.pool_word
         else:
-            pu.vars[w] = ('bound', proj(s0[1]))
+            # sixth milestone: a bound variable keeps its cell too (the
+            # register word {ref, cell} of x_reg / x_env)
+            pu.vars[w] = ('bound', proj(s0[1]), VAR_AREA + w[1])
+    if kl0_pu.FORMS0.get(sysidat.index('pmi' if cell_tag == 0x20 else 'blt', v >> 24),
+                         (None,))[0] == 'x_env':
+        # sixth milestone: get_variable_p Y, A.  Y traced: the model's Y
+        # after the instruction (Sample.env) must be A's term, and the
+        # held words must write A's register word at Y's cell (kl0_pu
+        # ENV_REG + Y_OFFSET + y; R10 := ENV_BASE, OURS) and nothing else
+        a, b = (v >> 16) & 255, (v >> 8) & 255
+        one, _y0, y1 = env or (False, None, None)
+        if not one or y1 is None or b >= len(y1):
+            return 'STOP', 'Y%d not traced (no one frame across the instruction)' % b, 0
+        if y1[b] is not pre.get(a):
+            return 'DIFFER', "the model's Y%d after the instruction is not A%02x" % (b, a), 0
+        w = proj(y1[b])
+        u = pu.vars.get(w)
+        if u is not None:
+            w = (kl0_pu.REGVAR_TAG, u[1] if u[0] == 'unbound' else u[2])
+        if ALLOC_FRAME:
+            # seventh milestone: the frame is the held allocate's (alloc_frame:
+            # R10, R1d and the Y cells its loop laid), so Y's cell is
+            # MEASURED, not ENV_BASE + Y_OFFSET + y
+            fr = alloc_frame(len(y1))
+            if isinstance(fr, str):
+                return 'STOP', 'allocate %d: %s' % (len(y1), fr), 0
+            pu.r[0x10], pu.r[0x1d] = fr[0], fr[1]
+            want_mem[fr[2][b]] = w
+        else:
+            pu.r[kl0_pu.ENV_REG] = (0, ENV_BASE)
+            want_mem[(ENV_BASE + kl0_pu.Y_OFFSET + b) & M32] = w
+    if kl0_pu.FORMS0.get(sysidat.index('pmi' if cell_tag == 0x20 else 'blt', v >> 24),
+                         (None,))[0] == 'alloc':
+        return run_alloc(v, env)
     if arm is not None:
         pu.undf_tag = arm[0]
     if arm is not None and arm[1]:
-        pu.r[0x12] = pu.r[0x13] = (0, BOUNDARY[arm[1]])
-        pu.r[0x1f] = (0, TRAIL_TOP)
-        pu.r[0x02] = (0, HEAP_TOP)      # fifth milestone: R02 'gr', get_list's heap top (OURS)
+        seed_arm(pu, arm)
         if arm[1] == 'below':
             want_mem.update({TRAIL_TOP + i: (arm[0], a) for i, a in enumerate(sorted(want_mem))})
     try:
@@ -372,6 +455,17 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
                 return 'FINDING', 'kl0.py refuses (%s); the held words take the exception' \
                     ' (%04x), W16 %r' % (m[1].split(':')[0], at, code), n
         return 'DIFFER', 'held words take the exception (%04x)' % at, n
+    if kl0_pu.FORMS0.get(idx, (None,))[0] == 'xy_br':
+        # seventh milestone: a test-and-branch (blt f4 / f5).  The model
+        # goes on (WENT_ON) or jumps to cell + 2 + c; the held words end
+        # with R04 as seeded (pc + 1, kl0_pu.BR_PC) or R04 + R01 + 1
+        got = pu.r.get(kl0_pu.BR_PC_REG)
+        want = (kl0_pu.BR_PC or 0) + (0 if went_on else 1 + (v & 255))
+        if not isinstance(got, tuple) or PU.is_stale(got) or got[1] != want:
+            return 'DIFFER', 'R04 %r, the model %s (%x)' % (
+                got, 'goes on' if went_on else 'jumps', want), n
+        words += ' -> ' + ('go on' if went_on else 'jump')
+        went_on = True
     if not went_on and post is not None:
         return 'DIFFER', 'held words end, the model did not go on (failed)', n
     diffs = []
@@ -393,11 +487,109 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
             ' '.join('[%x] %s' % (a, fmtw(d)) for a, d in sorted(want_mem.items())) or 'nothing'))
     if arm is not None and arm[1] == 'below' and pu.r.get(0x1f) != (0, TRAIL_TOP + 1):
         diffs.append('trail top R1f %r' % (pu.r.get(0x1f),))
-    if not diffs and want_mem:
+    if not diffs and want_mem and env is not None and kl0_pu.FORMS0.get(
+            sysidat.index('pmi' if cell_tag == 0x20 else 'blt', v >> 24), (None,))[0] == 'x_env':
+        words += ' -> Y written'
+    elif not diffs and want_mem:
         words += ' -> ' + ('bind + trail' if arm and arm[1] == 'below' else 'bind')
     if diffs:
         return 'DIFFER', '; '.join(diffs[:3]), n
     return 'equal', 'words %s' % words, n
+
+
+# Seventh milestone: allocate n on the held words (kl0_pu 'alloc').  OURS
+# seeds: R1d (the stack top) STACK_TOP, the old R10 ENV_BASE, and R11, R12,
+# R14 (the registers the header saves) ALLOC_SEEDS.  The flag 0460 tests
+# (CNDF 7 EM1 14, ref/pu's SUSPF; open on KL0) is run both ways and both
+# must agree.  Compared: the model's new frame has n Y variables, each a
+# fresh unbound one; the held words write a 4-cell header at STACK_TOP
+# (contents not compared) and n cells {lundf 5, itself} after it, R10 :=
+# {REFo, the first} and R1d := {REFo, the cell after the last}.
+STACK_TOP = 0x47000000
+ALLOC_SEEDS = {0x11: 0x11000000, 0x12: 0x12000000, 0x14: 0x14000000}
+ALLOC_HEADER = 4
+ALLOC_FRAME = True      # injection 'gvarp_env_ours': GVARP back on ENV_BASE + Y_OFFSET + y
+_FRAMES = {}
+
+
+def alloc_pu(n, flag):
+    pu = kl0_pu.KL0PU()
+    for r in range(32):
+        pu.an[r] = PU.STALE
+    pu.r[0x1d], pu.r[0x10] = (0, STACK_TOP), (0, ENV_BASE)
+    for r, x in ALLOC_SEEDS.items():
+        pu.r[r] = (0, x)
+    pu.flags['SUSPF'] = flag
+    kl0_pu.run(pu, 0x20, 0x5f000000 | (n & 255) << 16)
+    return pu
+
+
+def alloc_check(pu, n):
+    """-> None, or what differs from the frame described above"""
+    got = [(a, d) for _, a, d in pu.writes]
+    want_addr = [STACK_TOP + i for i in range(ALLOC_HEADER + n)]
+    if [a for a, _ in got] != want_addr:
+        return 'writes at %s, not a %d-cell header and %d Y cells at %x' % (
+            ' '.join('%x' % a for a, _ in got[:6]), ALLOC_HEADER, n, STACK_TOP)
+    ys = got[ALLOC_HEADER:]
+    bad = [(a, d) for a, d in ys if d != (kl0_pu.LUNDF, a)]
+    if bad:
+        return 'Y cell [%x] %r, not {lundf, itself}' % bad[0]
+    y0 = STACK_TOP + ALLOC_HEADER
+    if pu.r.get(0x10) != (kl0_pu.KL0_REF, y0) or pu.r.get(0x1d) != (kl0_pu.KL0_REF, y0 + n):
+        return 'R10 %r, R1d %r' % (pu.r.get(0x10), pu.r.get(0x1d))
+    return None
+
+
+def alloc_frame(n):
+    """-> (R10, R1d, [Y cell addresses]) of the held allocate n, or the
+    reason it does not give one"""
+    if n not in _FRAMES:
+        try:
+            pu = alloc_pu(n, False)
+            why = alloc_check(pu, n)
+            _FRAMES[n] = why or (pu.r[0x10], pu.r[0x1d],
+                                 [a for _, a, _d in pu.writes[ALLOC_HEADER:]])
+        except (S.SStageUnknown, PU.Unmodelled) as e:
+            _FRAMES[n] = str(e)
+    return _FRAMES[n]
+
+
+def run_alloc(v, env):
+    n = (v >> 16) & 255
+    _one, _y0, y1 = env or (False, None, None)
+    if y1 is None or len(y1) != n:
+        return 'DIFFER', "the model's new frame has %s Y variables, the cell says %d" % (
+            None if y1 is None else len(y1), n), 0
+    if not all(isinstance(t, kl0.Var) and t.ref is None for t in y1):
+        return 'DIFFER', "the model's new Y variables are not all unbound", 0
+    det = []
+    for flag in (False, True):
+        try:
+            pu = alloc_pu(n, flag)
+        except S.SStageUnknown as e:
+            return 'STOP', 'S stage: %s' % e.args[0], 0
+        except PU.Unmodelled as e:
+            return 'STOP', 'held word %s' % e, getattr(e, 'words', 0)
+        why = alloc_check(pu, n)
+        if why:
+            return 'DIFFER', 'flag %s: %s' % (flag, why), len(pu.cycles)
+        det.append(' '.join('%04x' % c['micro_pc'] for c in pu.cycles))
+    return 'equal', 'words %s -> frame' % det[0], len(pu.cycles)
+
+
+def seed_arm(pu, arm):
+    """The OURS registers of an arm: the boundaries, the trail top, the heap top."""
+    # sixth milestone: the arm's own boundary register (R12 for lundf, R13
+    # for gundf: ARM_BOUNDARY) on the arm's side of the cell, the other one
+    # on the other side, so a word that compares with the wrong one takes
+    # the other arm
+    other = {'above': 'below', 'below': 'above'}[arm[1]]
+    own = ARM_BOUNDARY.get(arm[0]) if SPLIT_BOUNDARY else None
+    for r in (0x12, 0x13):
+        pu.r[r] = (0, BOUNDARY[arm[1] if own in (None, r) else other])
+    pu.r[0x1f] = (0, TRAIL_TOP)
+    pu.r[0x02] = (0, HEAP_TOP)      # fifth milestone: R02 'gr', get_list's heap top (OURS)
 
 
 def fmtw(w):
@@ -416,10 +608,14 @@ def census(samples=None):
         r = rows.setdefault(key, dict(n=0, run=0, equal=0, DIFFER=0, STOP=0, FINDING=0, first='%s@%x' % (cid, off),
                                       details=collections.Counter(), words=collections.Counter()))
         r['n'] += 1
-        if idx not in kl0_pu.FORMS0 or r['run'] >= SAMPLES_PER_SHAPE:
+        if idx not in kl0_pu.FORMS0 or r['run'] >= SHAPE_CAP.get(idx, SAMPLES_PER_SHAPE):
             continue
+        if BR_INT_ONLY and kl0_pu.FORMS0[idx][0] == 'xy_br' and key[1] != ('int', 'int'):
+            r['notrun'] = r.get('notrun', 0) + 1
+            continue        # seventh milestone: the non-integer arm is read, not run
         r['run'] += 1
-        res, det, n = run_sample(ct, v, pre, post, went_on, vars=smp_vars)
+        res, det, n = run_sample(ct, v, pre, post, went_on, vars=smp_vars,
+                                 env=getattr(smp, 'env', None), pool=getattr(smp, 'pool', None))
         r[res] += 1
         if res != 'equal':
             r['details'][res + ' ' + det] += 1
@@ -507,6 +703,11 @@ def lockstep(stretch):
         if w is not None:
             pu.an[r] = w
     matched = 0
+    if SEQ_ARM:
+        # sixth milestone: the OURS registers run_one gives an arm (the
+        # boundaries, trail and heap tops), seeded once, for the PU's
+        # default arm (lundf, the cell above the boundary)
+        seed_arm(pu, SEQ_ARM)
     for smp in stretch:
         cid, off, ct, v, pre, post, went_on = smp
         # fifth milestone: the variables unbound at the instruction
@@ -563,7 +764,7 @@ SYNTH_VALUES = (0, 1, -1, 2, -2, 3, -3, 7, -7, 10, -10, 100, -100, 0x7fff, -0x80
                 65536, -65536, 123456789, -123456789, 0x3fffffff, 0x40000000, 0x7fffffff,
                 -0x7fffffff, -0x80000000)
 SYNTH_PAIRS = (0, 1, -1, 7, -7, 0x7fffffff, -0x80000000, 0x40000000, -0x40000001, 123456789)
-SYNTH_KINDS = (0x140, 0x141, 0x145, 0x146, 0x148, 0x149, 0x027)
+SYNTH_KINDS = (0x140, 0x141, 0x145, 0x146, 0x148, 0x149, 0x027, 0x1f4, 0x1f5)
 
 
 def model_op(ct, v, pre):
@@ -577,9 +778,12 @@ def model_op(ct, v, pre):
     went = []
     m.nxt = lambda code, off, k=1: went.append(k == 1)
     m.fail = lambda: went.append(False)
+    m.pc = None
     a, b, c = (v >> 16) & 255, (v >> 8) & 255, v & 255
     try:
         getattr(m, 'op_' + r['mnemonic'])(None, 0, a, b, c, v)
+        if not went and m.pc == (None, 2 + c):
+            went.append(False)      # seventh milestone: a test-and-branch jumped
     except kl0.Trapped as e:
         return 'TRAP', e.kind
     except kl0.Refusal as e:
@@ -614,7 +818,11 @@ SYNTH_EXTRA = ((0x027, 0x2700ffff, 'held, not reached', 0x027),
                (0x149, 0x49000a00, 'SYNTHETIC cell', 0x149),
                (0x149, 0x49000000, 'SYNTHETIC cell', 0x149),
                (0x142, 0x42010201, 'SYNTHETIC cell', 0x140),
-               (0x143, 0x43010201, 'SYNTHETIC cell', 0x140))
+               (0x143, 0x43010201, 'SYNTHETIC cell', 0x140),
+               # seventh milestone: an else byte and a middle byte not zero
+               # (the held f4 / f5 cells' sweep has c = 0 or 1)
+               (0x1f4, 0xf4000205, 'SYNTHETIC cell', 0x1f4),
+               (0x1f5, 0xf5000209, 'SYNTHETIC cell', 0x1f5))
 
 
 def synth_cells(samples):
@@ -667,7 +875,7 @@ def synth(samples):
         cid, off, ct, _v, pre, post, went_on = smp
         a, b = (v >> 16) & 255, (v >> 8) & 255
         form = kl0_pu.FORMS0[idx][0]
-        cases = [(x,) for x in SYNTH_VALUES] if form != 'xy_imm' else \
+        cases = [(x,) for x in SYNTH_VALUES] if form not in ('xy_imm', 'xy_br') else \
             [(x, y) for x in SYNTH_PAIRS for y in SYNTH_PAIRS]
         key = '%s %08x' % (name(idx), v)
         cnt = out.setdefault(key, collections.Counter())
@@ -788,6 +996,40 @@ def float_state(rows):
     return dict(collections.Counter(r[1] for r in rows)), sorted(r[0] for r in rows if r[1] == 'FINDING')
 
 
+# ---- seventh milestone: the test-and-branch arms against LESST's (--cmp)
+# Each pair of syspsi words (f4 / f5's, blt 66 / 67's) is 'equal', 'target'
+# (they differ in EM 15..0 only: a branch target or a multiway base) or
+# 'other' (any other field).  jmpULET's non-integer arm 1834-1839 against
+# LESST's 102c-1031, jmpILET's 1844-1849 against noLESST's 103c-1041, and
+# the shared subroutine 184a-1853 against 1046-104f (MEASURED, held words).
+CMP_PAIRS = (('jmpULET/LESST', 0x1834, 0x102c, 6), ('jmpILET/noLESST', 0x1844, 0x103c, 6),
+             ('subroutine', 0x184a, 0x1046, 10))
+
+
+def cmp_arms():
+    """-> {pair name: {label: count}}, [(a, b, label)] for the 'other' words"""
+    st = kl0_pu.pu_store.stores()
+    out, other = {}, []
+    for nm, a, b, n in CMP_PAIRS:
+        c = collections.Counter()
+        for i in range(n):
+            d = st.psi[a + i] ^ st.psi[b + i]
+            lab = 'equal' if not d else 'target' if not d >> 16 else 'other'
+            c[lab] += 1
+            if lab == 'other':
+                other.append((a + i, b + i, '%016x' % d))
+        out[nm] = dict(c)
+    return out, other
+
+
+# 1838 / 1848 differ from 1030 / 1040 outside EM too: bits 49 and 39 (SC1F 4
+# with SD1F set: XR := R04, the jump's set-up)
+CMP_PINNED = ({'jmpULET/LESST': {'equal': 1, 'target': 4, 'other': 1},
+               'jmpILET/noLESST': {'equal': 2, 'target': 3, 'other': 1},
+               'subroutine': {'equal': 7, 'target': 3}},
+              [(0x1838, 0x1030, '000200800000007d'), (0x1848, 0x1040, '000200800000006f')])
+
+
 # ---- pins
 # (run, equal, differ, FINDING, stop, shapes, shapes all equal, held word paths)
 MUL_WORDS = '11ad 11ae 1412 1413 1414 141a 141b 141c 141d'
@@ -841,12 +1083,42 @@ PINNED = {
     # fifth milestone, new kind: get_list in write mode (all 1835 samples
     # unbound; 40 run).  Every sample STOPs on its lundf arms at 0032
     # (002c's COND from the old MDR2, not decided); the gundf arms are
-    # equal (GLIST_ARMS_PINNED)
-    'pmi 2a GLIST': (40, 0, 0, 0, 40, 1, 0, ''),
+    # equal (GLIST_ARMS_PINNED).  Sixth milestone: the lundf arms are
+    # equal too (002c's COND on the MDR2 the S stage loads, R12: kl0_pu
+    # GLIST_MDR2), 0/40 -> 40/40
+    'pmi 2a GLIST': (40, 40, 0, 0, 0, 1, 1, '4/above 002c 0034 002a -> bind | 4/below 002c 0034'
+                     ' 002a 002b -> bind + trail | 5/above 002c 0032 -> bind | 5/below 002c 0032'
+                     ' 0033 -> bind + trail'),
+    # sixth milestone, new kind: get_variable_p ('x_env'): 146 run of 2,289
+    # executed (8 shapes), all equal: 0450 0451 write A's register word at
+    # Y's cell (R10 + y, OURS) and end; Y traced from the model's frame
+    'pmi 20 GVARP': (146, 146, 0, 0, 0, 8, 8, '0450 0451 -> Y written'),
     'pmi 26 GNIL': (25, 25, 0, 0, 0, 3, 3, '0020 0021 / ' + ' | '.join(
         '%d/%s 0024 %s 002d%s' % (t, b, '0014' if t == 4 else '0012',
                                   ' -> bind' if b == 'above' else ' 002e -> bind + trail')
         for t in (4, 5) for b in ('above', 'below'))),
+    # seventh milestone, new kinds: the test-and-branch less_than /
+    # not_less_than ('xy_br').  f4: the 4 held samples on two integers go
+    # on (1830 1831); its 4 'var,var' samples (two unbound: kl0.py refuses)
+    # are not run (BR_INT_ONLY).  f5's one held sample is 'int,var' (not
+    # run).  The jump is run in the SYNTHETIC sweep (100 cases each)
+    'blt f4 jmpULET': (4, 4, 0, 0, 0, 2, 1, '1830 1831 -> go on'),
+    # seventh milestone, new kind: allocate ('alloc', run_alloc): 215 run of
+    # 2,095 executed, 11 shapes (n = 1 .. 11 and more), all equal: a 4-cell
+    # header, n cells {lundf, itself}, R10 the first, R1d past the last,
+    # with the flag 0460 tests either way.  One path per n (0460 0461 0462
+    # 0464 0466, 0467 n - 1 times, 0468)
+    'pmi 5f ALLOC': (215, 215, 0, 0, 0, 11, 11, '11 paths, sha1 83c2858b39c7'),
+    'blt f5 jmpILET': (0, 0, 0, 0, 0, 1, 0, ''),
+    # eighth milestone, new kind: get_short_constant ('x_pool'): all 44 held
+    # samples (an unbound A bound to a pool string, 42, or list, 2), equal
+    # in all four arms: A's cell := {ref, the pool cell} (0316 / 031e, CCF
+    # 18 at 0317 / 031f), the trail pushed below the boundary (0318 / 0320,
+    # on sw00).  The code area below the cells: owner, 2026-12-11
+    'pmi 29 GSCNST': (44, 44, 0, 0, 0, 1, 1, '4/above 0165 0204 0205 0254 031d 031e 031f -> bind'
+                      ' | 4/below 0165 0204 0205 0254 0255 031d 031e 031f 0320 -> bind + trail'
+                      ' | 5/above 0165 0202 0203 0242 0315 0316 0317 -> bind'
+                      ' | 5/below 0165 0202 0203 0242 0243 0315 0316 0317 0318 -> bind + trail'),
 }
 # the SYNTHETIC sweep (--synth): {'kind cell': {label: count}}, with the
 # equal cases' sub-counts (not labels): 'of which trap W16 n' (the model
@@ -873,7 +1145,13 @@ SYNTH_PINNED = {'blt 40 ADD 40010302': {'equal': 100, 'of which trap W16 6': 18}
  'blt 49 DIVcnst 49030203': {'equal': 26},
  'blt 49 DIVcnst 49030403': {'equal': 26},
  'pmi 27 GINT 2700ffff': {'equal': 26},
- 'pmi 27 GINT 27010005': {'equal': 26}}
+ 'pmi 27 GINT 27010005': {'equal': 26},
+ # seventh milestone: a, b over SYNTH_PAIRS (both jump and go-on arms; the
+ # pairs 0x7fffffff / -0x80000000 tell a signed lt from an unsigned one)
+ 'blt f4 jmpULET f4000205': {'equal': 100},
+ 'blt f4 jmpULET f4010000': {'equal': 100},
+ 'blt f5 jmpILET f5000101': {'equal': 100},
+ 'blt f5 jmpILET f5000209': {'equal': 100}}
 SYNTH_REFUSED_PINNED = {}
 # Utter (2026-12-09): 24,718 / 1,489 -> 24,860 / 1,534, kinds unchanged;
 # the census rows that run further (6c into c7, a6 A != Y, blt 63;
@@ -883,16 +1161,25 @@ SYNTH_REFUSED_PINNED = {}
 # (psi/test_kl0.py test_census: up_down_icon code/4, scsi_common_if
 # create/3, /4, list_index_buffer get_partial_contents/4); of the 4 new
 # samples with a form, one pmi 21 GVART (equal)
-PINNED_TOTAL = (24883, 98, 3398)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835)
+# Seventh milestone: 24,883 -> 24,884 executed: kl0.py's f5 compares as blt
+# 67 (an unbound operand is the less), so the census row scroll_bar_icon
+# code/4 runs past @27e (refused -> success, psi/test_kl0.py); formed 5687 ->
+# 7791: + f4 8, + f5 1, + ALLOC 2,095
+PINNED_TOTAL = (24884, 98, 7835)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095; eighth: + GSCNST 44)
 # fifth milestone: get_list @59 now has a form; its A5 is unbound (write
 # mode; lockstep now gives the PU the sample's unbound variables, as
 # run_one).  In the carried state MDR2 holds the previous instruction's
 # value, so 002c's own carry(MAR1 - MDR2) is decisive and not decided
-PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 33, 32,
-               'STOP @59: 002c: CNDF 1 (condition not known)')]
-# fifth milestone: get_list's arms one at a time ({arm: (run, equal, STOP)})
+# Sixth milestone: lockstep seeds run_one's OURS arm registers once
+# (SEQ_ARM: lundf, above), so get_list @59 runs to its end (32 -> 33 of 33
+# matched); the stretch's next instruction, pmi 41 unify_variable_t, has no
+# form
+PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 33, 33,
+               'STOP @5a: pmi 41 UVART, no set-up form')]
+# fifth milestone: get_list's arms one at a time ({arm: (run, equal, STOP)});
+# sixth: the lundf arms equal
 GLIST_ARMS_PINNED = {'4/above': (40, 40, 0), '4/below': (40, 40, 0),
-                     '5/above': (40, 0, 40), '5/below': (40, 0, 40)}
+                     '5/above': (40, 40, 0), '5/below': (40, 40, 0)}
 # fifth milestone: an unbound operand of every arithmetic kind with a
 # form, in each position (SYNTHETIC cells, not the sweep): kl0.py traps
 # 'illegal_input' and the held words take 682c with W16 2, both tag arms
@@ -900,8 +1187,41 @@ UNBOUND_CELLS = (0x40000102, 0x40010002, 0x41000102, 0x41010002, 0x42000102, 0x4
                  0x43000102, 0x43010002, 0x45000300, 0x46000300, 0x48000300, 0x49000300)
 UNBOUND_PINNED = {'equal': 12}
 
+def _br_lt_unsigned():
+    """injection: CNDF 7 EM1 0a (lt) at 1830 / 1840 read unsigned"""
+    orig = PU.COND_RULES[7]
+
+    def rule(pu, upc, x, a):
+        if upc in (0x1830, 0x1840):
+            a1, b1, _v = pu.alu_seen
+            return a1[1] & M32 < b1[1] & M32
+        return orig(pu, upc, x, a)
+    PU.COND_RULES[7] = rule
+
+
 INJECTIONS = {
     'kl1_store': lambda: setattr(kl0_pu, 'STORE', 'kl1'),
+    # seventh milestone: the test-and-branch forms
+    'br_form_off': lambda: [kl0_pu.FORMS0.pop(i) for i in (0x1f4, 0x1f5)],
+    'alloc_form_off': lambda: kl0_pu.FORMS0.pop(0x05f),
+    'gvarp_env_r1d': lambda: setattr(kl0_pu, 'ENV_REG', 0x1d),
+    'gvarp_y_offset': lambda: setattr(kl0_pu, 'Y_OFFSET', 1),
+    'alloc_header_3': lambda: globals().update(ALLOC_HEADER=3),
+    'br_pc_off': lambda: setattr(kl0_pu, 'BR_PC', None),
+    'br_ir_c16': lambda: PU.RULES.update(sc2f1_ir=True),
+    'br_lt_unsigned': lambda: _br_lt_unsigned(),
+    'br_all_shapes': lambda: globals().update(BR_INT_ONLY=False),
+    # eighth milestone: get_short_constant (kl0_pu 'x_pool', README "Eighth milestone")
+    'gsc_form_off': lambda: kl0_pu.FORMS0.pop(0x029),
+    'gsc_code_above': lambda: setattr(kl0_pu, 'CODE_PC', 0x7f000000),
+    'gsc_cnd1_off': lambda: kl0_pu.KL0_WORDS['CND1_WORDS'].difference_update({0x0203, 0x0205}),
+    'gsc_j1_off': lambda: kl0_pu.KL0_WORDS['J1_CNDF_WORDS'].difference_update({0x0316, 0x031e}),
+    'gsc_uw_off': lambda: kl0_pu.UNIFY_WRITE_WORDS.difference_update(kl0_pu.GSC_UW_WORDS),
+    'gsc_uw_new_mar1': lambda: setattr(kl0_pu, 'GSC_UW_RULE', 'new_mar1'),
+    'gsc_uw_new_mdr1': lambda: setattr(kl0_pu, 'GSC_UW_RULE', 'new_mdr1'),
+    'gsc_tdar_pool': lambda: (setattr(kl0_pu, 'GSC_TDAR', True),
+                              [kl0_pu.KL0_WORDS[k].update(ws) for k, ws in kl0_pu.GSC_TDAR_WORDS.items()],
+                              kl0_pu.UNIFY_WRITE_WORDS.update(kl0_pu.GSC_TDAR_UW)),
     'start_low15': lambda: setattr(sysidat, 'START_PAGE', False),
     'blt_class0': lambda: setattr(sysidat, 'BLT_CLASS', 0),
     'opd_xy_swap': lambda: PU.RULES['opd_fields'].update({9: 'y', 0xa: 'x'}),
@@ -987,6 +1307,23 @@ INJECTIONS = {
     'glist_cnd1_off': lambda: kl0_pu.KL0_WORDS['CND1_WORDS'].discard(0x0034),
     'glist_cnd1_borrow': lambda: PU.CND1_MODE.update({0x0034: 'borrow'}),
     'glist_list_tag_atom': lambda: setattr(kl0_pu, 'LIST_TAG', 1),
+    # sixth milestone: get_list's lundf COND (kl0_pu GLIST_MDR2, 002c in
+    # CND1_WORDS, the ALU's old MDR2; kl0_check ARM_BOUNDARY, SEQ_ARM)
+    'glist_mdr2_stale': lambda: setattr(kl0_pu, 'GLIST_MDR2', None),
+    'glist_mdr2_r02': lambda: setattr(kl0_pu, 'GLIST_MDR2', lambda e: e),
+    'glist_mdr2_r13': lambda: setattr(kl0_pu, 'GLIST_MDR2', lambda e: 0x13),
+    'glist_alu_new': lambda: kl0_pu.ALU_NEW_WORDS.add(0x002c),
+    'glist_002c_cnd1_off': lambda: kl0_pu.KL0_WORDS['CND1_WORDS'].discard(0x002c),
+    'glist_002c_borrow': lambda: PU.CND1_MODE.update({0x002c: 'borrow'}),
+    'seq_seed_off': lambda: globals().update(SEQ_ARM=None),
+    # sixth milestone: get_variable_p (kl0_pu 'x_env', NONVAR_TEST_WORDS 0450,
+    # REGVAR_BOUND)
+    'gvarp_form_off': lambda: kl0_pu.FORMS0.pop(0x020),
+    'gvarp_deref': lambda: setattr(kl0_pu, 'X_ENV_DEREF', True),
+    'gvarp_nonvar_off': lambda: kl0_pu.NONVAR_TEST_WORDS.discard(0x0450),
+    'regvar_bound_off': lambda: setattr(kl0_pu, 'REGVAR_BOUND', False),
+    # sixth milestone: DBGF words run (kl0_pu.DBGF_RUN_WORDS)
+    'dbgf_raise': lambda: kl0_pu.DBGF_RUN_WORDS.clear(),
     # fifth milestone: get_variable_t (kl0_pu 'x_reg', NONVAR_TEST_WORDS)
     'regvar_gundf': lambda: setattr(kl0_pu, 'REGVAR_TAG', kl0_pu.GUNDF),
     'regvar_lundf': lambda: setattr(kl0_pu, 'REGVAR_TAG', kl0_pu.LUNDF),
@@ -1059,32 +1396,32 @@ def fmt_paths(ps):
 # (no case's rounding add differs under it):
 # the pin keys each injection moves ('' = none).
 INJ_OBSERVED = {
-    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 26 GNIL, pmi 27 GINT, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms, unbound, floats',
-    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, glist arms, unbound, floats',
-    'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, pmi 2a GLIST, seq, total, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth pmi 27 GINT 27010201, synth refused, unbound, floats',
+    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 20 GVARP, pmi 21 GVART, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 5f ALLOC, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms, unbound, floats',
+    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 26 GNIL, pmi 2a GLIST, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, glist arms, unbound, floats',
+    'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, blt f5 jmpILET, pmi 20 GVARP, pmi 21 GVART, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, total, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth pmi 27 GINT 27010201, synth refused, unbound, floats',
     'opd_xy_swap': 'pmi 21 GVART, pmi a3 PVALT, pmi a7 PINT, floats',
     'c16_unsigned': 'pmi a7 PINT, synth pmi 27 GINT 2700ffff',
-    'int_tag1': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'int_tag1': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 26 GNIL, pmi 27 GINT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'twin_off_put_value_as_integer': 'pmi a3 PVALT',
     'opd_b_is_x': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD 40010302, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
-    's_cond_false': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, unbound',
+    's_cond_false': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, unbound',
     'c8_in_mdr1': 'blt 45 ADDcnst, blt 46 SUBcnst, seq, synth blt 46 SUBcnst 46020107, unbound',
     'no_scope_guard': '',
     'opaque_guard_off': '',
-    'tgt_52c0': 'pmi 26 GNIL, pmi 27 GINT, pmi 2a GLIST, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
-    'tgt_col_tdpf': 'pmi 26 GNIL, pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
-    'tgt_none': 'pmi 26 GNIL, pmi 27 GINT, seq, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
-    'cnd5_ne': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'tgt_52c0': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
+    'tgt_col_tdpf': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
+    'tgt_none': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
+    'cnd5_ne': 'pmi 27 GINT, pmi 29 GSCNST, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'leave_off': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 27 GINT, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, unbound',
-    'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, seq, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
-    'mul_cnd1_off': 'blt 48 MULcnst, pmi 26 GNIL, pmi 27 GINT, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, glist arms, floats',
+    'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'mul_cnd1_off': 'blt 48 MULcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, glist arms, floats',
     'mul_shift_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
     'mul_jr_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
     'div_prior_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, floats',
     'div_shift_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
     'div_alf_ovf_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
     'div_const_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
-    'div_j1_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
+    'div_j1_off': 'blt 49 DIVcnst, pmi 29 GSCNST, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
     'gint_form_off': 'pmi 27 GINT, total, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'mul_cnd1_borrow': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
     'div_prior_plus1': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, floats',
@@ -1103,17 +1440,17 @@ INJ_OBSERVED = {
     # fourth milestone (2026-12-10): every set re-observed; the new kind
     # GNIL joins the sets that move get_integer's rows, leave_off moves the
     # unbound-operand FINDINGs, and these are new
-    'uw_off': 'pmi 26 GNIL, pmi 27 GINT, glist arms',
-    'uw_mdr1': 'pmi 26 GNIL, pmi 27 GINT, glist arms',
-    'uw_keep_tag': 'pmi 26 GNIL, pmi 27 GINT, glist arms',
-    'uw_new_mar1': 'pmi 26 GNIL, pmi 27 GINT, glist arms',
+    'uw_off': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, glist arms',
+    'uw_mdr1': 'pmi 26 GNIL, pmi 27 GINT, pmi 2a GLIST, glist arms',
+    'uw_keep_tag': 'pmi 26 GNIL, pmi 27 GINT, pmi 2a GLIST, glist arms',
+    'uw_new_mar1': 'pmi 26 GNIL, pmi 27 GINT, pmi 2a GLIST, glist arms',
     'gint_cnd1_off': 'pmi 26 GNIL, pmi 27 GINT',
     'gint_cnd1_borrow': 'pmi 26 GNIL, pmi 27 GINT',
-    'sderef_off': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, seq, glist arms, unbound',
-    'gint_bind_off': 'pmi 26 GNIL, pmi 27 GINT, seq, glist arms',
-    'gnil_row_entry': 'pmi 26 GNIL, pmi 2a GLIST, seq, glist arms',
+    'sderef_off': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, glist arms, unbound',
+    'gint_bind_off': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, glist arms',
+    'gnil_row_entry': 'pmi 26 GNIL, pmi 2a GLIST, glist arms',
     'nil_serial': 'pmi 26 GNIL',
-    'undf_as_ref': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, seq, glist arms',
+    'undf_as_ref': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, glist arms',
     # fifth milestone (2026-12-10): every set re-observed.  The new pin
     # keys 'glist arms' and 'unbound' join the sets of the injections that
     # move get_list's gundf arms and the unbound-operand cells; these are new
@@ -1121,15 +1458,56 @@ INJ_OBSERVED = {
     'model_refuses_unbound': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, unbound',
     'illegal_input_code_6': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, unbound',
     'glist_form_off': 'pmi 2a GLIST, seq, total, glist arms',
-    'glist_uw_off': 'glist arms',
-    'glist_cnd1_off': 'glist arms',
-    'glist_cnd1_borrow': 'glist arms',
-    'glist_list_tag_atom': 'glist arms',
-    'regvar_gundf': 'pmi 21 GVART',
+    'glist_uw_off': 'pmi 2a GLIST, seq, glist arms',
+    'glist_cnd1_off': 'pmi 2a GLIST, glist arms',
+    'glist_cnd1_borrow': 'pmi 2a GLIST, glist arms',
+    'glist_list_tag_atom': 'pmi 2a GLIST, glist arms',
+    'regvar_gundf': 'pmi 20 GVARP, pmi 21 GVART',     # sixth milestone: DIFFER at 0456 (A[y] := {1, 2}), was STOP; GVARP's variables too
     'regvar_lundf': '',
-    'nonvar_test_off': 'pmi 21 GVART',
-    'nonvar_as_gundf': 'pmi 21 GVART',
+    'nonvar_test_off': 'pmi 20 GVARP, pmi 21 GVART',
+    'nonvar_as_gundf': 'pmi 20 GVARP, pmi 21 GVART',  # sixth milestone: DIFFER at 0456, was STOP; GVARP 0450 too
     'gvart_form_x': 'pmi 21 GVART',
+    # sixth milestone (2026-12-10): 18 sets re-observed.  Every injection
+    # that moves get_list's arms now also moves the GLIST row (it was all
+    # STOP); seq moves where get_list @59 no longer runs to its end (it
+    # did not run before: uw_off, glist_uw_off, mul_cnd1_off) and no longer
+    # for seed_stale_off / gnil_row_entry (the lockstep seeds, SEQ_ARM).  New:
+    'glist_mdr2_stale': 'pmi 2a GLIST, glist arms',
+    'glist_mdr2_r02': 'pmi 2a GLIST, glist arms',
+    'glist_mdr2_r13': 'pmi 2a GLIST, glist arms',
+    'glist_alu_new': 'pmi 2a GLIST, glist arms',
+    'glist_002c_cnd1_off': 'pmi 2a GLIST, seq, glist arms',
+    'glist_002c_borrow': 'pmi 2a GLIST, glist arms',
+    'seq_seed_off': 'seq',
+    'dbgf_raise': '',       # no held sample reaches 0452 / 0456 (only the rivals below do)
+    'gvarp_form_off': 'pmi 20 GVARP, total',
+    'gvarp_deref': 'pmi 20 GVARP',
+    'gvarp_nonvar_off': 'pmi 20 GVARP',
+    'regvar_bound_off': 'pmi 20 GVARP',
+    'br_form_off': 'blt f4 jmpULET, blt f5 jmpILET, total, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209',
+    'alloc_form_off': 'pmi 20 GVARP, pmi 5f ALLOC, total',
+    'gvarp_env_r1d': 'pmi 20 GVARP',
+    'gvarp_y_offset': 'pmi 20 GVARP',
+    'alloc_header_3': 'pmi 20 GVARP, pmi 5f ALLOC',
+    'br_pc_off': 'blt f4 jmpULET, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209',
+    'br_ir_c16': 'pmi 20 GVARP, pmi 5f ALLOC, synth blt f4 jmpULET f4000205, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209',
+    'br_lt_unsigned': 'synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209',
+    'br_all_shapes': 'blt f4 jmpULET, blt f5 jmpILET',
+    # eighth milestone (2026-12-11): get_short_constant joined the sets of
+    # kl1_store, blt_class0, the three tgt_*, cnd5_ne, mul_cnd1_off,
+    # sderef_off, gint_bind_off, undf_as_ref and uw_off (the bind rows and
+    # the S stage it shares), and of div_j1_off (which empties
+    # J1_CNDF_WORDS, 0316 / 031e's too).  New (README "Eighth milestone"):
+    'gsc_form_off': 'pmi 29 GSCNST, total',
+    'gsc_code_above': 'pmi 29 GSCNST',
+    'gsc_cnd1_off': 'pmi 29 GSCNST',
+    'gsc_j1_off': 'pmi 29 GSCNST',
+    'gsc_uw_off': 'pmi 29 GSCNST',
+    'gsc_uw_new_mar1': 'pmi 29 GSCNST',
+    'gsc_uw_new_mdr1': 'pmi 29 GSCNST',
+    'gsc_tdar_pool': 'pmi 29 GSCNST',
+    # gsc_tdar_pool, the rival reading, moves only the pinned path: all 44
+    # samples are equal under it too (the census does not decide it)
 }
 
 
@@ -1179,6 +1557,13 @@ def main(argv):
                 n, lab, '(%02x, %08x)' % got if isinstance(got, tuple) else got,
                 '%08x' % want if want is not None else None))
         return 0
+    if argv[:1] == ['--cmp']:
+        cm, other = cmp_arms()
+        for k, v in cm.items():
+            print('%-16s %s' % (k, ', '.join('%s %d' % kv for kv in sorted(v.items()))))
+        for a, b, d in other:
+            print('  other: %04x / %04x differ in %s' % (a, b, d))
+        return 0
     if argv[:1] == ['--seq']:
         for cid, off, n, m, stop in seq_report(samples):
             print('%s @%x: %d instructions, %d matched in lockstep; %s' % (cid, off, n, m, stop))
@@ -1209,6 +1594,9 @@ def main(argv):
         ub = unbound_state()
         if ub != UNBOUND_PINNED:
             bad.append('unbound: got %r, pinned %r' % (ub, UNBOUND_PINNED))
+        cm = cmp_arms()
+        if cm != CMP_PINNED:
+            bad.append('cmp: got %r, pinned %r' % (cm, CMP_PINNED))
         fl = float_state(floats())
         if fl != FLOAT_PINNED:
             bad.append('floats: got %r, pinned %r' % (fl, FLOAT_PINNED))
