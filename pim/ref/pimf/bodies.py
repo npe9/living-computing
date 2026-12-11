@@ -329,6 +329,15 @@ def collect_vector_3016(m):
         m.setM(head, (VECT0 | 1, w[1]))
         m.setM(w[1], old)
         return
+    if w[0] == VECT0 + 10 and 'collect_v5_off' not in pimf.INJECTED:
+        # F4 sixteenth milestone (ipl:boot/0 2762, HELD 7 words: 3012 ->
+        # 306d -> 3078-307c): a VECT5o onto the size-5 list (10 : 5), as
+        # sizes 3 / 4 / 6.  Injection 'collect_v5_off'
+        head = 0xa0000005
+        old = m.M(head)
+        m.setM(head, (VECT0 | 1, w[1]))
+        m.setM(w[1], old)
+        return
     if w[0] != VECT0 + 8:
         raise Unreached('collect_vector of %s' % fmt(w))
     head = 0xa0000004

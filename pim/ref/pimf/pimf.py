@@ -263,7 +263,9 @@ class Machine:
         c = h[1]
         nxt = self.M(c)
         if nxt[0] == ATOM:
-            if n not in self.SIZED_REFILL_RUN or 'sized_refill_off' in INJECTED:
+            if n not in self.SIZED_REFILL_RUN or 'sized_refill_off' in INJECTED \
+                    or n == 5 and 'sized_refill5_off' in INJECTED \
+                    or n == 4 and 'sized_refill4_off' in INJECTED:
                 raise Unreached('f%dp empty: the sized refill not modelled' % n)
             self.sized_refill(head, n)
             return c
@@ -274,7 +276,10 @@ class Machine:
         self.setR(0x1f, (REF, self.R(0x1f)[1]))
         return c
 
-    SIZED_REFILL_RUN = (3,)     # OBSERVED sizes
+    # OBSERVED sizes: 3 (F4 eleventh milestone), 5 and 4 (F4 sixteenth:
+    # merge's record and put_vector_N[04] past 202 on ipl:boot/0;
+    # injections 'sized_refill5_off', 'sized_refill4_off')
+    SIZED_REFILL_RUN = (3, 4, 5)
     SIZED_REFILL_BLOCKS = 8
 
     def sized_refill(self, head, n):
@@ -819,8 +824,15 @@ def execute_slit(m, code=None):
     m.setM(a, (GOAL, n))
     for i in range(n):
         m.setM(a + 1 + i, m.A(i))
-    m.setR(3, (GOAL, M32))
-    m.setR(6, (INT, n))
+    if n == 0 and 'exec_slit_zero_off' not in INJECTED:
+        # F4 sixteenth milestone (decision 19's idle goal, execute 0 to 202,
+        # with the wake set; HELD 31 words): 1c2d's test leaves the copy loop
+        # out (1c2c -> 1c31): R03 := {GOAL, 0} (1c2c), R06 not written.
+        # Injection 'exec_slit_zero_off' (the n > 0 rule: R03 -1, R06 := 0)
+        m.setR(3, (GOAL, 0))
+    else:
+        m.setR(3, (GOAL, M32))
+        m.setR(6, (INT, n))
     if code is None or 'eex_slit_label' in INJECTED:
         code = m.label()
     m.setM(a + 12, (COD, code))
@@ -864,6 +876,10 @@ def proceed_slit(m):
     if pstr == 1 << 20:
         # F4 twelfth milestone: the packet event arm (shoen.packet_event_arm)
         return shoen.packet_event_arm(m)
+    if pstr == 1 << 19:
+        # F4 sixteenth milestone: the network receive, then the packet arm
+        # (shoen.network_event_arm; decision 20's OURS wake sets bit 19)
+        return shoen.network_event_arm(m)
     if pstr & PSTR_PROCEED_TESTED:
         raise Unreached('proceed: pstr %08x, an event arm of 21d8-21ed not run' % pstr)
     if not pstr & PSTR_HIGH_PRIO:

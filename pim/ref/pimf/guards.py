@@ -370,6 +370,14 @@ def wait_integer_39a0(m):
 @routine('wait_nil')
 def wait_nil_3980(m):
     w = m.A(m.x)
+    if w[0] == REF and m.M(w[1]) == (UNDF, 0) and 'wait_nil_unbound_off' not in pimf.INJECTED:
+        # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, HELD 9
+        # words 3990-3992 3950 3a38 3a3a 3a33 3a3c 3a41, SUSPF already set
+        # on the same variable): one REFo to an unbound variable: noted, to
+        # the alternative, as wait_atom's unbound arm.  A REFx, a hooked
+        # variable, longer chains NOT run.  Injection 'wait_nil_unbound_off'
+        note_suspension(m, w)
+        return
     if w != NIL:
         raise Unreached('wait_nil: fail arm not run (%s)' % fmt(w))
 

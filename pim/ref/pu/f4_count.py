@@ -1089,7 +1089,38 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             #        = 00100000 bits a and d are clear either way
             ('na_refill_w1d', {0x3364}, 'LONG_EM1_FREE_W_WORDS'),
             ('na_event_shift', {0x2225}, 'GSET_SHIFT_WORDS'),
-            ('na_suspend_shift', {0x1c22, 0x1c24}, 'GSET_SHIFT_WORDS'))
+            ('na_suspend_shift', {0x1c22, 0x1c24}, 'GSET_SHIFT_WORDS'),
+            # F4 sixteenth milestone (owner decisions 19-22; ref/pu/readme/
+            # f4.md "sixteenth milestone"), each INFERENCE, word-scoped:
+            #   the network receive 46eb-4706 (proceed 201 with pstr bit 19,
+            #   decision 20's wake): u3e_packet's PACKET_* readings on the
+            #   words this route runs (46f1 / 4707 / 4709 carry, 4707's own
+            #   CNDF, 46f5 / 21df shift_left, 46fe ADF 3, 4704 a - b - 1);
+            ('nr_cnd1', {0x46f1, 0x4707, 0x4709}, 'CND1_WORDS'),
+            ('nr_j1', {0x4707}, 'J1_CNDF_WORDS'),
+            ('nr_shift', {0x46f5, 0x21df}, 'GSET_SHIFT_WORDS'),
+            ('nr_adf3', {0x46fe}, 'ADF3_WORDS'),
+            ('nr_sub1', {0x4704}, 'SUB_WITH_ONE_WORDS'),
+            #   the SCSI reply arm 6400.. (type 1d), the F4 second scout's
+            #   twins (f4_ahead2.md section 3; only the words run: status 3
+            #   and message_in 7): 4210 '++ sr' (as 420c), 6403 / 65a9 jr :=
+            #   the previous ALU (as 4847), 6404 / 65aa goto base | jr (four
+            #   bits, as 1da3; the width NOT discriminated), 65a6 / 65a7
+            #   carry (message >= the immediate; only message 0 run);
+            ('sc_mcf30', {0x4210}, 'MCF_30_SR_WORDS'),
+            ('sc_jr', {0x6403, 0x65a9}, 'SPECIAL_DST_WORDS'),
+            ('sc_dispatch', {0x6404, 0x65aa}, 'MULTIWAY_JR_WORDS'),
+            ('sc_cnd1', {0x65a6, 0x65a7}, 'CND1_WORDS'),
+            #   decision 21's uni_v body: 0e0d select d = W1d (vector_
+            #   element's dereference, as 0e0b / 3452 / 3364); 0841
+            #   alf_equal on 0802's latch (pu.ALF_EQUAL_WORDS: the two
+            #   values equal; get_value 3, 4 on two atoms)
+            ('uv_w1d', {0x0e0d}, 'LONG_EM1_FREE_W_WORDS'),
+            ('uv_alf_equal', {0x0841}, 'ALF_EQUAL_WORDS'))
+# F4 sixteenth milestone: entry-scoped S-stage rules (setup.py, INFERENCE,
+# inert outside F4): name -> (setup set, the entry)
+F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
+            'gbv_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_bound_value')}
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -1138,6 +1169,9 @@ def apply_f4():
     # 2715 held words (a resource exchange of several packets), past the
     # 2000-word default: a run limit, not a reading
     U3.STEP_LIMIT.setdefault('proceed', 8000)
+    # F4 sixteenth milestone: new_string of 4097 cells (the SCSI driver's
+    # buffer) runs 4178 held words: a run limit, not a reading
+    U3.STEP_LIMIT.setdefault('new_string', 20000)
     if 'ss_v2t' not in F4_OFF:
         PU.VALUE_TO_TAG_WORDS.update({0x147d, 0x147f})
     for name, words, tgt in (('shift', F4_SHIFT_WORDS, PU.GSET_SHIFT_WORDS),
@@ -1149,6 +1183,9 @@ def apply_f4():
     for name, words, tgt in F4_STROP:
         if name not in F4_OFF:
             getattr(PU, tgt).update(words)
+    for name, (tgt, entry) in F4_SETUP.items():
+        if name not in F4_OFF:
+            getattr(SU, tgt).add(entry)
     for k, v in F4_FORMS.items():
         if k not in F4_OFF:
             SU.FORMS.setdefault(k, v)
@@ -1343,7 +1380,7 @@ DCODE_APPLY = {0x3f1: (0x26, 0x2f1)}
 # (the rule left out: the next cell is 2f2, never written).
 NO_APPLY = [False]
 NO_APPLY_CONT = [False]
-APPLY_CELL, APPLY_CONT = 0x2f1, 0x212
+APPLY_CELL, APPLY_CONT = 0x2f1, 0x214      # owner decision 21: the proceed moved 212 -> 214
 
 # Owner decision 18 (2026-12-10, docs/pu_fast_plan.md; the form of decision
 # 17): new_atom's deferred-goal D-code cell 2d2 (decision 8's 3d2 := {COD,
@@ -1365,6 +1402,144 @@ def new_atom_words():
     import pimm_stubs as PS
     (cell,) = PS.encode(0x22, 0xd2, [0])
     return {NEWATOM_CELL: cell, NEWATOM_CONT: (PS.PROCEED[0], PS.PROCEED[1] << 24)}
+
+
+# Owner decisions 19-22 (2026-12-10/11, docs/pu_fast_plan.md; ref/pu/readme/
+# f4.md "sixteenth milestone"; the F4 second scout ref/pu/readme/
+# f4_ahead2.md).
+# 19: the boot goal record's code cell 202 := execute 0 to itself, the
+#     idle goal (OURS form, the encoding the scout's EXEC_SELF: label =
+#     here + 2 + offset, asm/kbndis): VPIM's 'dcode_idle_goal :- true |
+#     dcode_idle_goal' (vpim DOCUMENT/TM-1044.j/s5.tex, HELD-SOURCE for the
+#     clause).  Not HALT (u3_goals' PROBE 202 stays a probe), not proceed
+#     (it frees the idle record and reads [nil + 2] at 21ca).  Injection
+#     'idle_unlaid' (the runs stop at 202 never written again).
+# 21: the firmware's own D-code cells, as decisions 11, 17, 18 laid 210,
+#     2f1, 2d2: 21d (081d's S2 immediate, the general unify's vector arm)
+#     := an OURS body of VPIM's _Dcode_vect_unifier uni_v/3 (klb_unify_
+#     main.psl.c, HELD-SOURCE for the clauses) in the compiler's shape (the
+#     scout's unify_vector_words: 17 cells 21d-22d); 212 (0808's immediate,
+#     the list-list arm) := jump to an OURS body of VPIM's
+#     _Dcode_list_unifier (car = car, cdr = cdr) at 22f-23b, because 213 is
+#     decision 18's; decision 17's apply continuation moved 212 -> 214.
+#     Injections 'unify_vector_unlaid', 'list_unifier_unlaid'.
+IDLE_CELL = 0x202
+EXEC_SELF = (0x23, 0x6100fffe)      # execute 0, label 202 (here + 2 - 2)
+VECT_UNIFIER, LIST_UNIFIER, LIST_BODY = 0x21d, 0x212, 0x22f
+NO_IDLE = [False]
+NO_VECT_UNIFIER = [False]
+NO_LIST_UNIFIER = [False]
+
+
+def _lab(here, target):
+    return (target - (here + 2)) & 0xffff
+
+
+def unify_vector_words(base=VECT_UNIFIER):
+    """uni_v(N, V1, V2) (OURS encoding, the F4 second scout's
+    f4_ahead2.unify_vector_words): N = 0 ends; else N1 := N - 1, the
+    elements N1 of V1 and V2 (each marked after its read, as the compiler
+    does for a vector used again) unified, and uni_v(N1, V1, V2)"""
+    n = 17
+    c = [None] * n
+    b, susp = base, base + n - 1
+    c[0] = (0x23, 0x68000000 | _lab(b + 0, susp))           # try_me_else 0, susp
+    c[1] = (0x23, 0x28000000 | _lab(b + 1, susp))           # switch_on_non_integer 0, susp
+    c[2] = (0x23, 0x68000000 | _lab(b + 2, b + 5))          # try_me_else 0, clause 2
+    c[3] = (0x23, 0xa1000000)                               # wait_integer 0, 0
+    c[4] = (0x23, 0x60000000)                               # proceed
+    c[5] = (0x23, 0x68000000 | _lab(b + 5, susp))           # try_me_else 0, susp
+    c[6] = (0x23, 0x31030000)                               # put_integer 3, 0
+    c[7] = (0x23, 0xf0030000)                               # less_than 3, 0
+    c[8] = (0x23, 0x31030001)                               # put_integer 3, 1
+    c[9] = (0x23, 0xf5000300)                               # subtract 0, 3, 0
+    c[10] = (0x23, 0xee010003)                              # vector_element 1, 0, 3
+    c[11] = (0x23, 0x1c010000)                              # mark_element 1, 0
+    c[12] = (0x23, 0xee020004)                              # vector_element 2, 0, 4
+    c[13] = (0x23, 0x1c020000)                              # mark_element 2, 0
+    c[14] = (0x23, 0xbc030400)                              # get_value 3, 4
+    c[15] = (0x23, 0x61030000 | _lab(b + 15, b))            # execute 3, uni_v
+    c[16] = (0x23, 0x69030000 | _lab(b + 16, b))            # suspend 3, uni_v
+    return {b + i: w for i, w in enumerate(c)}
+
+
+def list_unifier_words():
+    """212 := jump 22f; 22f-23b: VPIM _Dcode_list_unifier's body (A0, A1
+    two lists: wait_list, the car and cdr read (read_variable after
+    wait_list's R02), both lists collected, car = car, cdr = cdr; else
+    suspend).  OURS encoding (opcodes asm/unlsav: wait_list a6,
+    read_variable b4, collect_list 1e, get_value bc); NOT run on this
+    route (no counted run unifies two lists yet)"""
+    b, susp = LIST_BODY, LIST_BODY + 12
+    c = [(0x23, 0x68000000 | _lab(b, susp)),                # try_me_else 0, susp
+         (0x23, 0xa6000000),                                # wait_list 0
+         (0x23, 0xb4020000),                                # read_variable 2 (car)
+         (0x23, 0xb4030000),                                # read_variable 3 (cdr)
+         (0x23, 0xa6010000),                                # wait_list 1
+         (0x23, 0xb4040000),                                # read_variable 4
+         (0x23, 0xb4050000),                                # read_variable 5
+         (0x23, 0x1e000000),                                # collect_list 0
+         (0x23, 0x1e010000),                                # collect_list 1
+         (0x23, 0xbc020400),                                # get_value 2, 4
+         (0x23, 0xbc030500),                                # get_value 3, 5
+         (0x23, 0x60000000),                                # proceed
+         (0x23, 0x69020000 | _lab(susp, LIST_UNIFIER))]     # suspend 2, 212
+    out = {b + i: w for i, w in enumerate(c)}
+    out[LIST_UNIFIER] = (0x23, 0x67000000 | _lab(LIST_UNIFIER, b))   # jump 22f
+    return out
+
+
+# 20: the wake.  pstr bit 19 and slit_check set by hand when the reply is
+#     laid, an OURS boundary, until the 'interrupt' condition and the
+#     network poll 0353-0366 are read (no held writer is run from idle;
+#     crr's run-out 21a1 is ~1.9e9 loops away).  Decision 13's reply bytes
+#     stay OURS: the TEST UNIT READY reply in the firmware's frame
+#     [100, PE 00, type 1d, phase, byte, 00, 180] (the frame OBSERVED on
+#     659c / 65a4 / 42e2; the phases HELD-SOURCE pimscsi##pseudo_scsi_macro),
+#     status GOOD then message_in COMMAND COMPLETE, laid one byte a cell at
+#     NET_AT as the held CSP's write_packet/3 lays a packet (u3e_packet),
+#     at the first dispatch of the idle cell.  Injections 'wake_off' (the
+#     reply laid, no wake: the idle loop never leaves 202), 'reply_unlaid'.
+# 22: only boot/0 is carried past 202.  boot0's goals all sit at the idle
+#     goal's priority 0 (our entry runs boot0 outside a shoen), so boot0
+#     stops at its first idle (stop 'idle').
+PSTR_NET = 1 << 19
+NET_ENTRY = 0x30000004
+NET_AT = 0x30001808
+TUR_REPLY = ((0x00, 0x00, 0x1d, 3, 0x00, 0x00, 0x00),
+             (0x00, 0x00, 0x1d, 7, 0x00, 0x00, 0x00))
+NO_WAKE = [False]
+NO_REPLY = [False]
+
+
+def reply_cells(pkts=TUR_REPLY):
+    out, at = {}, NET_AT
+    for pk in pkts:
+        for i, b in enumerate(pk):
+            out[at + i] = (0, b | (0x100 if i == 0 else 0) | (0x180 if i == len(pk) - 1 else 0))
+        at += len(pk)
+    out[NET_ENTRY + 3] = (0, NET_AT)
+    out[NET_ENTRY + 2] = (0, at)
+    return out
+
+
+def deliver_reply(p, m):
+    """decision 20's boundary: the reply into PE 0's network entry and the
+    wake, on both sides (the held PU and pimf), between two instructions"""
+    if not NO_REPLY[0]:
+        for a, v in reply_cells().items():
+            p.mem[a] = v
+            m.s.mem[a] = v
+    if NO_WAKE[0]:
+        return
+    w = p.w.get(0x1f) or (0, 0)
+    p.w[0x1f] = (w[0], w[1] | PSTR_NET)
+    p.flags['slit_check'] = True
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_NET)
+    m.s.flags['slit_check'] = True
+
+
+EVENTS = {}       # per run: 'replied' (the reply delivered)
 
 
 def apply_words():
@@ -1424,6 +1599,16 @@ def start(pred):
             p.mem[a] = v
         if not NO_NEWATOM_CONT[0]:
             ST.A_STAGE_NEXT[NEWATOM_CELL] = NEWATOM_CONT
+    if not NO_IDLE[0]:
+        assert IDLE_CELL not in p.mem, 'the u3e state already holds %x' % IDLE_CELL
+        p.mem[IDLE_CELL] = EXEC_SELF
+    for off, words in ((NO_VECT_UNIFIER, unify_vector_words), (NO_LIST_UNIFIER, list_unifier_words)):
+        if not off[0]:
+            for a, v in words().items():
+                assert a not in p.mem, 'the u3e state already holds %x' % a
+                p.mem[a] = v
+    EVENTS.clear()
+    EVENTS['pred'] = pred
     if not NO_BLT[0]:
         import u3e_blttbl
         for a, v in u3e_blttbl.apply_blttbl(on=True).items():
@@ -1541,7 +1726,7 @@ def held_alone(p, pc):
 def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True):
     t0 = time.time()
     p, m = start(pred)
-    out = loop(p, m, limit, verbose)
+    out = loop(p, m, limit, verbose, idle=pred)
     _LAST_RUN[0] = (p, m)
     end = PU.changed_cells({a: RU.plain(v) for a, v in p.mem.items()}, m.s.mem)
     out['end_diff'] = len(end)
@@ -1559,7 +1744,7 @@ def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True):
     return out
 
 
-def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=()):
+def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None):
     """the counted steps from (p, m) until a stop or the limit -> out.
     guard(pc): None, or a stop reason checked before each step
     (f4_segments: the projection's limits); catch: more exceptions of
@@ -1575,6 +1760,19 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=()):
             why = guard(pc)
             if why:
                 out['stop'] = ('start', n, pc, '-', why)
+                break
+        if idle is not None and pc == IDLE_CELL and m.s.mem.get(pc) == EXEC_SELF:
+            # owner decisions 19, 20, 22: at the idle goal, boot/0's first
+            # arrival takes the FEP's reply and the OURS wake; otherwise
+            # (boot0, or no event left) the run stops at the idle goal
+            if idle == BOOT_ENTRY and not EVENTS.get('replied'):
+                EVENTS['replied'] = True
+                deliver_reply(p, m)
+            else:
+                out['stop'] = ('idle', n, pc, 'execute',
+                               'the idle goal (decision 19), no event pending%s'
+                               % (' (boot0 pinned here, decision 22)' if idle != BOOT_ENTRY else ''))
+                out['stop_pc'] = pc
                 break
         cell = m.s.mem.get(pc)
         try:
@@ -1690,7 +1888,7 @@ def _inj_jr_plus1():
 # the run adds (F4_STROP, F4_FORMS, F4_FOLLOW) left out, and each new pimf
 # arm turned off (pimf.INJECTED; ref/pimf/f4.py and the arms marked "F4
 # second milestone")
-for _n in [t[0] for t in F4_STROP] + list(F4_FORMS) + list(F4_FOLLOW) + ['ss_v2t']:
+for _n in [t[0] for t in F4_STROP] + list(F4_FORMS) + list(F4_FOLLOW) + list(F4_SETUP) + ['ss_v2t']:
     injection('off_%s' % _n)(_off(_n))
 
 
