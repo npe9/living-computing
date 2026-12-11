@@ -844,6 +844,8 @@ def _pk_request_resource(m, a):
 # record state or queue raises Unreached.
 NW_SCSI = 0x1d
 SCSI_STATUS, SCSI_MESSAGE_IN = 3, 7
+SCSI_DATA_IN = 1           # 6409 -> 6410 (F4 twentieth milestone)
+SCSI_BUF = 0x1c            # [rec + 1ch ..]: the data words (644d; scsi.DATA_AT)
 SCSI_RP_TAG = 3             # the byte reader's '++ sr' leaves rp {03, end - 1} (42ec, OBSERVED)
 SCSI_DONE = 0xa000005c      # (10 : 5c) the commands sent (pimf scsi.DONE_LIST)
 SCSI_FREE = 0xa000005d      # (10 : 5d) the command-record pool (scsi.CMD_LIST)
@@ -900,12 +902,13 @@ def network_event_arm(m):
     return _arm_body(m, g, top, fp)
 
 
-def _scsi_ring_done(m, a):
-    """42e2-42f3 for a seven-cell SCSI packet: the end mark at a + 6
-    (42e7-42e8: R0c = 180), then _ring_done with rp's tag 03"""
-    if m.M(a + 6) != (INT, PACKET_END):
-        raise Unreached('the SCSI reply: no end mark at %08x (42e8), not run' % (a + 6))
-    end = a + 7
+def _scsi_ring_done(m, a, n=7):
+    """42e2-42f3 for an n-cell SCSI packet (seven but a data_in): the end
+    mark at a + n - 1 (42e7-42e8: R0c = 180), then _ring_done with rp's
+    tag 03"""
+    if m.M(a + n - 1) != (INT, PACKET_END):
+        raise Unreached('the SCSI reply: no end mark at %08x (42e8), not run' % (a + n - 1))
+    end = a + n
     if m.M(RPKBWP)[1] != end:
         m.setM(RPKBRP, (SCSI_RP_TAG, (end - 1) & M32))
         return
@@ -937,6 +940,8 @@ def _pk_scsi(m, a):
         raise Unreached('the SCSI reply: (10 : 5c) %s, no command sent' % fmt(head))
     rec = head[1]
     st = m.M(rec + 0x14)
+    if phase == SCSI_DATA_IN and 'scsi_data_in_off' not in pimf.INJECTED:
+        return _scsi_data_in(m, a, rec)
     if phase == SCSI_STATUS:
         if not st[1] & 4 or 'scsi_status_off' in pimf.INJECTED:
             raise Unreached('the SCSI reply: status with [rec + 14] %s, not run' % fmt(st))
@@ -950,6 +955,8 @@ def _pk_scsi(m, a):
     # milestone, 1 (the WRITE: its data sent with the command, [rec + 10h]
     # the bytes) run; 2 (data in) NOT.  Injection 'scsi_complete_dir1_off'
     dirs = ((INT, 0),) if 'scsi_complete_dir1_off' in pimf.INJECTED else ((INT, 0), (INT, 1))
+    if 'scsi_complete_dir2_off' not in pimf.INJECTED:
+        dirs += ((INT, 2),)
     if not st[1] & 8 or st[1] & 4 or m.M(rec + 0xb) != (INT, 0) or m.M(rec + 0xe) not in dirs:
         raise Unreached('the SCSI reply: COMMAND COMPLETE with [rec + 14] %s, [rec + b] %s,'
                         ' [rec + e] %s, not run' % (fmt(st), fmt(m.M(rec + 0xb)), fmt(m.M(rec + 0xe))))
@@ -973,9 +980,24 @@ def _pk_scsi(m, a):
         raise Unreached('the SCSI reply: a command waiting (10 : 56 / 57), not run')
     if m.M(SCSI_QUIET[0]) != (pimf.ATOM, 0):
         raise Unreached('the SCSI reply: (10 : 50) %s, not run' % fmt(m.M(SCSI_QUIET[0])))
+    if m.M(rec + 0xe) == (INT, 2):
+        _data_in_check(m, rec)
     _scsi_ring_done(m, a)
     m.setM(SCSI_DONE, m.M(rec))
     m.setM(rec + 0x14, (st[0], st[1] ^ 8))
+    if m.M(rec + 0xe) == (INT, 2) and 'scsi_complete_copy_off' not in pimf.INJECTED:
+        # F4 twentieth milestone (OBSERVED, the READ's completion, 6380-
+        # 6384 -> 639e-63aa (f4_count 'di_jr' 63a7, 'di_dispatch' 63aa: the
+        # Data's byte position & 3, 0) -> 63ac -> 63b0 -> the loop 63d6 /
+        # 63d7 ('di_s2imm': YR := EM3 = 3; CNDF 7 EM1 0d lc_zero, lc =
+        # words - 1) -> 63d8 / 63d9 ('di_rem_jr' / 'di_rem_dispatch': the
+        # bytes & 3, 0) -> 63dc -> 6385): the words received copied from
+        # the record's buffer [rec + 1ch ..] into the Data string's body
+        # [Data + 1 ..], before the goals get their values.  Injection
+        # 'scsi_complete_copy_off'
+        data, nb = m.M(rec + 7), m.M(rec + 0x10)[1]
+        for k in range(nb >> 2):
+            m.setM(data[1] + 1 + k, m.M(rec + SCSI_BUF + k))
     r12, r13, r14 = (m.M(rec + k)[1] for k in (0x12, 0x13, 0x14))
     vals = [m.M(rec + 7), (INT, (r12 | r13 << 16 | r14 << 8) & M32), m.M(rec + 0x10)]
     if 'scsi_goal_order' in pimf.INJECTED:
@@ -991,12 +1013,81 @@ def _pk_scsi(m, a):
     if waiting is not None:
         import scsi
         m.setM(SCSI_QUIET[1], m.M(waiting))
-        m.setM(SCSI_QUIET[2], m.M(waiting + 1))
+        if 'scsi_deq_last_off' in pimf.INJECTED:
+            m.setM(SCSI_QUIET[2], m.M(waiting + 1))
+        else:
+            # F4 twentieth milestone, a FINDING on the nineteenth: the
+            # record was the only one (tail = head), so 62c4's own CNDF 5
+            # (f4_count 'fep_deq_cnd', J1_CNDF_WORDS) forms COND for 62c5's
+            # 'goto 62c9 if cond', and 62c9-62cb empty the queue: (10 : 57)
+            # := {ATOM, 0} too, not [rec + 1] (the head cell, {INT, 56}),
+            # which the next empty test 6621 / 6622 took for a record and
+            # trapped at 665f.  OBSERVED on the held words (the READ's
+            # completion).  Injection 'scsi_deq_last_off' (the old write)
+            m.setM(SCSI_QUIET[2], (pimf.ATOM, 0))
         scsi.fep_send(m, waiting)
+
+
+def _data_in_check(m, rec):
+    """the Direction 2 completion's shapes the held words ran (639e-63dc):
+    DataPos 0, a whole number of words received, Data an 8-bit string
+    holding them; else not run"""
+    from vector import string_parts
+    data, nb = m.M(rec + 7), m.M(rec + 0x10)
+    if m.M(rec + 0xf) != (INT, 0) or nb[0] != INT or nb[1] & 3 or \
+            data[0] != pimf.STRG or string_parts(m, data)[0] != 8 or \
+            string_parts(m, data)[1] < nb[1]:
+        raise Unreached('the SCSI reply: COMMAND COMPLETE on data in, Data %s, DataPos %s, '
+                        '%s bytes received: the alignment arms 63ac-63af / 63dc-63df other than'
+                        ' the first, not run' % (fmt(data), fmt(m.M(rec + 0xf)), fmt(nb)))
+
+
+def _scsi_data_in(m, a, rec):
+    """type 1d phase 1, data_in (6409 -> 6410 .. 6596, OBSERVED on the
+    READ's reply, F4 twentieth milestone; owner decision 30's layout
+    [offset, length, one word a cell], OURS): 6410 -> 65da the record at
+    the head of (10 : 5c); 6411-641f the offset (a + 4) and length (a +
+    5); 6427-6429 ('di_jr' / 'di_dispatch') the record's byte position
+    [rec + 10h] & 3 -> 6440; 6444-6446 the packet's offset & 3 -> 6448;
+    the word loop 644c / 644d copies the words to [rec + 1ch + position /
+    4 ..]; 6506-6528 ('di_jr' 6524 / 'di_dispatch' 6526) -> 6596-659b:
+    [rec + 10h] += length; the ring done (42e2-42f3).  Only offset 0,
+    position 0 and a whole number of words up to the record's end (rec +
+    20h) run; other offsets reach 6449-644b and stop at the shift_left
+    words 6450 / 6457 / 645e (SYNTHETIC, f4_count --data-in-offsets)"""
+    if m.M(rec + 0xe) != (INT, 2) or not m.M(rec + 0x14)[1] & 8:
+        raise Unreached('the SCSI reply: data_in for a command of Direction %s, [rec + 14] %s,'
+                        ' not run' % (fmt(m.M(rec + 0xe)), fmt(m.M(rec + 0x14))))
+    off, ln = m.M(a + 4)[1], m.M(a + 5)[1]
+    pos = m.M(rec + 0x10)[1]
+    nw = (off + ln + 3) >> 2
+    if off or pos or ln & 3 or not 0 < ln <= 4 * (0x21 - SCSI_BUF) \
+            or ln > m.M(rec + 0xd)[1]:
+        raise Unreached('the SCSI reply: data_in offset %d length %d at position %d (the'
+                        ' arms past 6440 / 6448 / 6528 other than the first), not run'
+                        % (off, ln, pos))
+    for k in range(nw):
+        m.setM(rec + SCSI_BUF + k, (INT, m.M(a + 6 + k)[1]))
+    if 'scsi_data_in_count_off' not in pimf.INJECTED:
+        m.setM(rec + 0x10, (INT, pos + ln))
+    _scsi_ring_done(m, a, 8 + nw)
 
 
 PK_HANDLERS = {NW_START: _pk_start, NW_REQUEST_RESOURCE: _pk_request_resource, NW_SCSI: _pk_scsi}
 PK_LEN = {NW_START: 13, NW_REQUEST_RESOURCE: 13, NW_SCSI: 7}     # cells, 100 .. 180 (OBSERVED)
+
+
+def pk_len(m, a, ty, default=13):
+    """the cells of the packet at a, 100 .. 180: PK_LEN by type, except a
+    SCSI data_in (type 1d, phase 1): [100, PE, 1d, 1, offset, length, the
+    words, tail, 180], 8 + ((offset + length + 3) >> 2) cells (decision
+    30's layout, OURS; the send side's data packet's frame)"""
+    if ty == NW_SCSI and m.M(a + 3) == (INT, SCSI_DATA_IN):
+        off, ln = m.M(a + 4), m.M(a + 5)
+        if off is None or ln is None:
+            return 0
+        return 8 + ((off[1] + ln[1] + 3) >> 2)
+    return PK_LEN.get(ty, default)
 
 
 def packet_event_arm(m):
@@ -1034,7 +1125,7 @@ def arm_check(m):
         # checked before any write: the stop leaves the state as it was
         raise Unreached('the packet arm: type %s (4800 + it), not run' % fmt(ty0))
     a0 = (m.M(RPKBRP)[1] + 1) & M32
-    if m.M(RPKBWP)[1] != a0 + PK_LEN.get(ty0[1], 13) and 'pk_multi_off' in pimf.INJECTED:
+    if m.M(RPKBWP)[1] != a0 + pk_len(m, a0, ty0[1]) and 'pk_multi_off' in pimf.INJECTED:
         # F4 fourteenth milestone's stop (boot0 1878, boot/0 1804-1805)
         raise Unreached('the packet arm: %d cells in the ring (more than one packet), not run'
                         % ((m.M(RPKBWP)[1] - a0) & M32))
@@ -1046,7 +1137,7 @@ def arm_check(m):
     a1 = a0
     while a1 != m.M(RPKBWP)[1]:
         t = m.M(a1 + 2)
-        n1 = PK_LEN.get(t[1], 0) if t else 0
+        n1 = pk_len(m, a1, t[1], 0) if t else 0
         if not n1 or m.M(a1) != (INT, 0x100) or m.M(a1 + n1 - 1) != (INT, PACKET_END) \
                 or a1 + n1 > m.M(RPKBWP)[1]:
             raise Unreached('the packet arm: a packet at %08x (type %s) in the ring, not run'
@@ -1076,7 +1167,7 @@ def _arm_body(m, g, top, fp):
             budget = True
             break
         ty = m.M(a + 2)[1]
-        if m.M(a) != (INT, 0x100) or m.M(a + PK_LEN.get(ty, 13) - 1) != (INT, PACKET_END):
+        if m.M(a) != (INT, 0x100) or m.M(a + pk_len(m, a, ty) - 1) != (INT, PACKET_END):
             raise Unreached('the packet arm: a packet at %08x not framed 100 .. 180, not run' % a)
         h = PK_HANDLERS.get(ty)
         if h is None or n > 15:

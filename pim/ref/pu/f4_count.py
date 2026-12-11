@@ -1108,6 +1108,45 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # J1_CNDF_WORDS (INFERENCE, word-scoped, as 6669); the scout's
             # status + COMMAND COMPLETE on the WRITE discriminates it
             ('fep_next_cnd', {0x6622}, 'J1_CNDF_WORDS'),
+            # F4 twentieth milestone (owner decision 30; f4.md "twentieth
+            # milestone"), each INFERENCE, word-scoped:
+            #   a FINDING on the nineteenth: the dequeue 62b9-62c8's 62c4
+            #   'alu <- MDR1 - MDR2 | return if COND' (JMPF 1, CNDF 5) forms
+            #   its own COND (tail = head: the record the only one) for 62c5's
+            #   JMPF 8 'goto 62c9 if cond', whose 62c9-62cb empty the queue
+            #   ((10 : 57) := {ATOM, 0}).  Without it 62c5 tests 62c3's COND
+            #   (false whenever 62c4 is reached: 62c5's branch dead), the
+            #   unlink leaves (10 : 57) = the head cell {INT, 56}, and the
+            #   next completion's empty test 6620-6624 traps at 665f.
+            #   Discriminated: the READ's completion (DIFF 4614 at (10 : 57)
+            #   with pimf's new write; the trap with the old)
+            ('fep_deq_cnd', {0x62c4}, 'J1_CNDF_WORDS'),
+            #   the data_in arm 6410.. and the Direction 2 completion's copy
+            #   639e-63dc: four jr := the previous ALU / goto base | jr pairs
+            #   (as sc_jr / sc_dispatch): 6428 / 6429 (the record's byte
+            #   position & 3 -> 6440-6443), 6445 / 6446 (the packet's offset
+            #   & 3 -> 6448-644b), 6524 / 6526 (-> 6528-652b), 63a7 / 63aa
+            #   (the Data's position -> 63ac-63af); each table has four
+            #   entries with code at the fifth, so two bits are used: the
+            #   width beyond two bits is NOT discriminated (every value run
+            #   is 0 on the route; SYNTHETIC offsets 1-3 take 6449-644b
+            #   apart at 6445 / 6446, f4_count --data-in-offsets)
+            ('di_jr', {0x6428, 0x6445, 0x6524, 0x63a7}, 'SPECIAL_DST_WORDS'),
+            ('di_dispatch', {0x6429, 0x6446, 0x6526, 0x63aa}, 'MULTIWAY_JR_WORDS'),
+            #   63d6, the copy loop's word: S2 select d with WRBF set = the
+            #   immediate EM3 (S2_IMM_WRBF_WORDS, rassy sc2f/8 arm d prints
+            #   EM3, HELD-SOURCE, as 4c5f / 320d / 0ab8 / 4829), YR := 3, the
+            #   mask 63d7 ands the byte count with; EM1 0d is the word's own
+            #   CNDF 7 'cond lc_zero' (the loop's end), so R(10 | EM1) is
+            #   not the reading (R1d is never written).  NOT discriminated on
+            #   the route against W1d / R0d (16 bytes: the remainder 0 under
+            #   each); SYNTHETIC lengths 17-19 tell them apart (--data-in-
+            #   offsets)
+            ('di_s2imm', {0x63d6}, 'S2_IMM_WRBF_WORDS'),
+            #   a fifth pair, not in the brief: 63d8 jr := 63d7's ALU (the
+            #   bytes & 3), 63d9 goto 63dc | jr (63dc-63df; 63e0 code)
+            ('di_rem_jr', {0x63d8}, 'SPECIAL_DST_WORDS'),
+            ('di_rem_dispatch', {0x63d9}, 'MULTIWAY_JR_WORDS'),
             # create_shoen's 32-cell record S (1e3b-style pop 3354-3363,
             # boot/0 instruction 27): 3355 / 3360 form W1c = {SHREC, S}
             # (TGIF 2, EM1 38), and 3363 (TGIF 3, SD1F 2, SC1F d = W1c) is
@@ -1867,6 +1906,7 @@ TUR_REPLY = ((0x00, 0x00, 0x1d, 3, 0x00, 0x00, 0x00),
              (0x00, 0x00, 0x1d, 7, 0x00, 0x00, 0x00))
 NO_WAKE = [False]
 NO_REPLY = [False]
+PACKET_END = 0x180
 # F4 nineteenth milestone (decision 13, OURS): the reply is laid not only at
 # the first idle but at every idle with no event pending while a command is
 # connected ((10 : 5c) holds a record, {ATOMx, rec}): the record's
@@ -1887,7 +1927,7 @@ def reply_wanted(m):
         return None
     rec = head[1]
     d = m.s.mem.get(rec + 0xe)
-    if d not in ((0, 0), (0, 1)):
+    if d not in ((0, 0), (0, 1), (0, 2)) or d == (0, 2) and DATA_IN_UNLAID[0]:
         return rec, 'the connected command %08x has Direction %s (data in): its reply not laid' \
             % (rec, ST.fmt(d))
     e = [m.s.mem.get(NET_ENTRY + k, (0, None))[1] for k in range(4)]
@@ -1896,11 +1936,82 @@ def reply_wanted(m):
     return rec, None
 
 
+# F4 twentieth milestone (owner decision 30): every reply comes from the FEP
+# model ref/pimm/fep.py, driven with each command as the held words built
+# it (the CDB from [rec + 17h ..], Length [rec + 0dh], Direction [rec +
+# 0eh], the Data words of a Direction 1 command from [rec + 1ch ..]): a
+# SEND (the WRITE) is fed to it so that the RECEIVE (the READ) gets its
+# answer (read_open's, 16 bytes: 0, 0, 1, 0).  The files are the IPL's
+# own (ref_scsi.py's: pimos:pimos.ipl the held list, the .sav files the
+# held object set).  A Direction 2 reply is laid as decision 30's data_in
+# packet [100, PE 00, 1d, phase 1, offset 0, length, one word a cell, the
+# tail 00, 180] (OURS: no held sender; the layout inferred from the
+# receiver 6410-6419, the frame the send side's data packet's), then
+# status GOOD and COMMAND COMPLETE as before.  fep.py's command() None (a
+# RECEIVE with nothing queued) stops the run 'idle' with the reason.
+# Injections 'data_in_unlaid' (the nineteenth's stop), 'data_in_words_zero'
+# (the data words laid as 0), 'data_in_status_only' (no data_in packet).
+DATA_IN_UNLAID = [False]
+DATA_IN_ZERO = [False]
+DATA_IN_STATUS_ONLY = [False]
+SCSI_DATA_IN = 1
+
+
+def fep_device():
+    """the FEP model with the IPL's files (as ref_scsi.boot's open_file)"""
+    import struct
+    import fep as fepm
+    import lockstep_cons as cons
+    import lockstep_file as lfile
+    import lockstep_ipll as ipll
+    import ref_scsi
+
+    def open_file(path):
+        name = cons.ascii_of(struct.unpack('>%dH' % (len(path) // 2), path))
+        EVENTS.setdefault('opened', []).append(name)
+        if name == ref_scsi.LIST:
+            return ref_scsi.words_bytes(ipll.list_words())
+        if name.startswith(ref_scsi.DIR):
+            if name not in ref_scsi.FILES:
+                ref_scsi.FILES[name] = ref_scsi.words_bytes(
+                    lfile.file_words(name[len(ref_scsi.DIR):]))
+            return ref_scsi.FILES[name]
+        return None
+    return fepm.Fep(open_file)
+
+
+def fep_answer(m, rec):
+    """the FEP model's answer to the command in record rec -> (result, the
+    bytes received), or None (fep.py holds it)"""
+    import struct
+    fep = EVENTS.get('fep')
+    if fep is None:
+        fep = EVENTS['fep'] = fep_device()
+    M = lambda a: m.s.mem.get(a, (0, 0))[1]      # noqa: E731
+    unit, lun, length, d = M(rec + 9), M(rec + 0xa), M(rec + 0xd), M(rec + 0xe)
+    cdb = b''.join(struct.pack('>I', M(rec + 0x17 + k)) for k in range(2))[:M(rec + 0xc) - 1]
+    data = b''
+    if d == 1:
+        data = b''.join(struct.pack('>I', M(rec + 0x1c + k))
+                        for k in range((length + 3) >> 2))[:length]
+    got = fep.command(unit, lun, cdb, length, d, data)
+    EVENTS.setdefault('wire', []).append((cdb.hex(), d, length, None if got is None else got[1].hex()))
+    return got
+
+
+def data_in_packet(out):
+    """decision 30's data_in packet for the bytes out (one word a cell)"""
+    words = [int.from_bytes(out[i:i + 4].ljust(4, b'\0'), 'big') for i in range(0, len(out), 4)]
+    if DATA_IN_ZERO[0]:
+        words = [0] * len(words)
+    return (0x00, 0x00, 0x1d, SCSI_DATA_IN, 0, len(out)) + tuple(words) + (0x00, 0x00)
+
+
 def reply_cells(pkts=TUR_REPLY):
     out, at = {}, NET_AT
     for pk in pkts:
         for i, b in enumerate(pk):
-            out[at + i] = (0, b | (0x100 if i == 0 else 0) | (0x180 if i == len(pk) - 1 else 0))
+            out[at + i] = (0, b | (0x100 if i == 0 else 0) | (PACKET_END if i == len(pk) - 1 else 0))
         at += len(pk)
     out[NET_ENTRY + 3] = (0, NET_AT)
     out[NET_ENTRY + 2] = (0, at)
@@ -1909,9 +2020,19 @@ def reply_cells(pkts=TUR_REPLY):
 
 def deliver_reply(p, m):
     """decision 20's boundary: the reply into PE 0's network entry and the
-    wake, on both sides (the held PU and pimf), between two instructions"""
+    wake, on both sides (the held PU and pimf), between two instructions.
+    -> None, or the reason no reply is laid (the FEP model holds it)"""
     if not NO_REPLY[0]:
-        for a, v in reply_cells().items():
+        pkts = TUR_REPLY
+        rec = m.s.mem[SCSI_CONNECTED][1]
+        got = fep_answer(m, rec)
+        if got is None:
+            return 'the FEP model holds the command %08x (fep.py: no reply queued)' % rec
+        if got[0] != 0:
+            return 'the FEP model answers the command %08x with result %d: not laid' % (rec, got[0])
+        if m.s.mem.get(rec + 0xe) == (0, 2) and got[1] and not DATA_IN_STATUS_ONLY[0]:
+            pkts = (data_in_packet(got[1]),) + TUR_REPLY
+        for a, v in reply_cells(pkts).items():
             p.mem[a] = v
             m.s.mem[a] = v
     if NO_WAKE[0]:
@@ -2170,9 +2291,16 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None):
             want = reply_wanted(m) if idle == BOOT_ENTRY and not pending else None
             if REPLY_ONCE[0] and EVENTS.get('replied'):
                 want = None
+            held = None
             if idle == BOOT_ENTRY and want and want[1] is None:
                 EVENTS['replied'] = EVENTS.get('replied', 0) + 1
-                deliver_reply(p, m)
+                held = deliver_reply(p, m)
+            if held:
+                out['stop'] = ('idle', n, pc, 'execute', 'the idle goal: %s' % held)
+                out['stop_pc'] = pc
+                break
+            elif idle == BOOT_ENTRY and want and want[1] is None:
+                pass
             elif idle == BOOT_ENTRY and pending:
                 pass
             elif want:
@@ -2510,6 +2638,26 @@ def _inj_reply_once():
     first idle only (the sixteenth's): boot/0 stops idle with the WRITE
     connected"""
     REPLY_ONCE[0] = True
+
+
+@injection('data_in_unlaid')
+def _inj_data_in_unlaid():
+    """decision 30 off: a Direction 2 command's reply not laid (the
+    nineteenth milestone's stop, idle at 4722)"""
+    DATA_IN_UNLAID[0] = True
+
+
+@injection('data_in_words_zero')
+def _inj_data_in_words_zero():
+    """the data_in packet's words laid as 0 (not fep.py's answer)"""
+    DATA_IN_ZERO[0] = True
+
+
+@injection('data_in_status_only')
+def _inj_data_in_status_only():
+    """a Direction 2 reply without its data_in packet (status GOOD and
+    COMMAND COMPLETE only)"""
+    DATA_IN_STATUS_ONLY[0] = True
 
 
 @injection('idle_pending_stop')
