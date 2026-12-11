@@ -2005,7 +2005,14 @@ end.'''
         # character, PRINTED program-e.tex:6762): kappa2's strings ending
         # `\"` no longer run on past their clause, so 13 more predicates
         # compile and are compared: 19,711 -> 19,724; exact unchanged
-        self.assertEqual((c['pred compared'], c['pred exact']), (19724, 2000))
+        # EUODHILOS (2026-12-10; row by row against e6efcefe): a newline
+        # inside a string literal is code 10 and meta#"c" a constant (espc,
+        # psi/readme/euod.md): refusal causes character 20 -> 0, constant
+        # macro meta# 2 -> 0, calls a refused local 583 -> 559; 46 rows
+        # leave refused (11 exact, 15 other, 13 indexing and other, 4
+        # clause order) and 3 $or$ rows of them are compared: 19,724 ->
+        # 19,770 compared, 2,000 -> 2,011 exact; no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (19770, 2011))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -2275,6 +2282,7 @@ class Standins(unittest.TestCase):
         'simpos##as_multiple_select', 'simpos##as_choice', 'simpos##with_no_execute_choice_item',
         'simpos##select_notifier', 'simpos##reshape_notifier', 'simpos##esp_operator_pool',
         'simpos##mathematical_functions', 'simpos##cascade_index',
+        'simpos##messenger', 'simpos##port_set', 'simpos##standard_window',  # EUODHILOS (2026-12-10)
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -3200,7 +3208,12 @@ end.''', 'simpos')
         # exception 17.  With PAPYRUS's 4 rows (merged tree, row by row
         # against master f695f4ad's kl0.py: the same 1 row): 1,604,
         # 860 / 268 / 458, exception 17
-        self.assertEqual((len(rows), out), (1604, {'success': 860, 'failure': 268, 'refused': 458, 'exception': 17,
+        # EUODHILOS (2026-12-10; row by row against e6efcefe, variable
+        # names normalised): one row changed, none new: remote_pimfep_
+        # executor message/3, refused at messenger show/2 (class not
+        # loaded) -> failure past the new stand-in.  On the tree merged
+        # with master 220bcd2c: 1,604, 860 / 269 / 457, exception 17
+        self.assertEqual((len(rows), out), (1604, {'success': 860, 'failure': 269, 'refused': 457, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3409,7 +3422,10 @@ end.''', 'simpos')
         # release_TMSG/2, illegal_input), refused -> exception here too;
         # with GOG's rows (merged tree): 1,600, 914 / 292 / 376, exception 17;
         # with PAPYRUS's (merged tree): 1,604, 918 / 292 / 376, exception 17
-        self.assertEqual((len(rows), out), (1604, {'success': 918, 'failure': 292, 'refused': 376,
+        # EUODHILOS (2026-12-10): test_fep_census's one row, refused ->
+        # failure here too; merged with master 220bcd2c: 1,604, 918 / 293 /
+        # 375, exception 17
+        self.assertEqual((len(rows), out), (1604, {'success': 918, 'failure': 293, 'refused': 375,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;

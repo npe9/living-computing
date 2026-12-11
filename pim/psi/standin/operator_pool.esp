@@ -44,6 +44,19 @@ attribute removed := [];
         P!operators := Os,
         P!removed := [Op | P!removed];
 
+% EUODHILOS (IFS No.28, 2026-12-10): BUP/bup.esp:339 read_initiate/3
+% `:remove_operator(Esp_op,(|),xfx)` on a fresh esp_operator_pool, then
+% `:add_operator(Esp_op,(|),xfy,1050)`: the operator's entry of that Type
+% removed (INFERENCE: the ESP declaration remove_operator with a type, as
+% add_operator/4 takes one; body OURS).  Op is also noted in `removed`,
+% as remove_operator/2 notes it (OURS: so the system's entry is dropped;
+% the pool's own later add_operator/4 entry stays in `operators`).
+% LABEL: INFERENCE (as add_operator/4)
+:remove_operator(P, Op, Type) :-
+        without(P!operators, Op, Type, Os),
+        P!operators := Os,
+        P!removed := [Op | P!removed];
+
 local
 
 all_without([], _, []);

@@ -69,6 +69,19 @@ attribute markers := [];
 :set_marker_size(W, M, Wd, Ht) :- S = M!shown,
         :erase_marker(W, M), M!w := Wd, M!h := Ht, again(W, M, S);
 
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17,
+% `set_marker_type` "(box or line)", the census's `(W, M, box|line)`;
+% body OURS): the marker's type; a shown marker is taken off and drawn
+% again.  EUODHILOS (IFS No.28, 2026-12-10): RULED/ruled1.esp:631-635
+% and WFFED/wffed1.esp:1771-1774 set a to-marker `box` and a from-marker
+% `reverse`, a third type TM-125 p17 does not list (HELD-SOURCE, a later
+% SIMPOS than TM-125's 1.0); reverse is drawn as the whole rectangle
+% inverted (shape/7, INFERENCE from the name).  Another type fails.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p17; `reverse` HELD-SOURCE
+% usage; the body OURS)
+:set_marker_type(W, M, T) :- marker_type(T), S = M!shown,
+        :erase_marker(W, M), M!type := T, again(W, M, S);
+
 % INTERPOLATED (selector and arguments USAGE MENDELS marker.esp:112, 547
 % `(W, M, X, Y)`, the marker's top-left in the window's inside, dots:
 % marker.esp:105-110 sets the inside units to 1; body OURS): the
@@ -117,6 +130,9 @@ shape(box, X, Y, Wd, Ht, X1, Y1) :- Wd > 2, Ht > 2, !,
         filled(X + Wd - 1, Y + 1, 1, Ht - 2, X1, Y1);
 shape(box, X, Y, Wd, Ht, X1, Y1) :- !, filled(X, Y, Wd, Ht, X1, Y1);
 shape(line, X, Y, Wd, Ht, X1, Y1) :- dots(X, Y, Wd, Ht, 0, X1, Y1);
+% reverse (EUODHILOS, 2026-12-10, see set_marker_type/3): the whole
+% rectangle inverted (INFERENCE from the name; OURS)
+shape(reverse, X, Y, Wd, Ht, X1, Y1) :- filled(X, Y, Wd, Ht, X1, Y1);
 
 % a line's dots: one per column of the longer side (OURS)
 dots(_, _, Wd, Ht, I, _, _) :- I >= Wd, I >= Ht, !;
@@ -141,6 +157,7 @@ again(_, _, _);
 
 marker_type(box);
 marker_type(line);
+marker_type(reverse);
 
 appended([], L, L);
 appended([X | R], L, [X | S]) :- appended(R, L, S);

@@ -26,9 +26,26 @@ instance
         remove_old(Index, Key),
         :add_at(Index, Object, Key);
 
+% EUODHILOS (IFS No.28, 2026-12-10): DB/db3.esp:346-347 makes its key
+% table with `:create(#monogyny_hash_index,Hash,12)` and fills it with
+% `:put_contents_with_key(Hash,Key_assign_list)` (the list read from the
+% theory's key_as file, [] when there is none); census selector
+% put_contents_with_key/2.  The contents replaced by the {Object, Key}
+% pairs, one object per key (INFERENCE, as list_index's
+% put_contents_with_key/2 replaces; body OURS).
+% LABEL: INTERPOLATED (selector USAGE euod; the meaning INFERENCE)
+:put_contents_with_key(Index, List) :-
+        :clear(Index),
+        put_pairs(List, Index);
+
 local
 
 remove_old(Index, Key) :- :remove_at(Index, _, Key), !;
 remove_old(_, _);
+
+put_pairs([], _) :- !;
+put_pairs([{Object, Key}|L], Index) :-
+        :put_at(Index, Object, Key),
+        put_pairs(L, Index);
 
 end.

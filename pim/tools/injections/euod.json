@@ -1,0 +1,246 @@
+{
+ "about": "psi/readme/euod.md (EUODHILOS, IFS No.28, 2026-12-10): the stand-ins, models, reconstructions and compiler/reader/writer changes the EUODHILOS route needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_euod.py"
+ ],
+ "injections": [
+  {
+   "name": "top_level_new_unwired",
+   "file": "psi/euod_esp/euodhilos.esp",
+   "old": "logic(new, Menu) :-\n    :ask_name(",
+   "new": "logic(new_unwired, Menu) :-\n    :ask_name(",
+   "expect": [
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "kk_qsort_model_missing",
+   "file": "psi/euod.py",
+   "old": "    K.SIMPOS_MODELS[(PACKAGE + '##kk_qsort', 'class', 'quick_sort', 3)] = quick_sort",
+   "new": "    pass",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "dotted_names_off",
+   "file": "psi/euod.py",
+   "old": "    dotted_names(m)\n",
+   "new": "    pass\n",
+   "expect": [
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "text_utility_get_text_missing",
+   "file": "psi/euod_esp/ras_text_utility.esp",
+   "old": ":get_text_from_buffer(Class, Buffer, Text) :-",
+   "new": ":get_text_from_buffer_unused(Class, Buffer, Text) :-",
+   "expect": [
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "input_window_initialize_missing",
+   "file": "psi/euod_esp/ras_with_input_window.esp",
+   "old": ":initialize_input(Obj, Theory_name) :-",
+   "new": ":initialize_input_unused(Obj, Theory_name) :-",
+   "expect": [
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "port_set_receive_missing",
+   "file": "psi/standin/port_set.esp",
+   "old": ":receive(Set, Message) :- :get(Set, Message);",
+   "new": ":receive_unused(Set, Message) :- :get(Set, Message);",
+   "expect": [
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "messenger_show_missing",
+   "file": "psi/standin/messenger.esp",
+   "old": ":show(Class, Message) :- :show(Class, Message, []);",
+   "new": ":show_unused(Class, Message) :- :show(Class, Message, []);",
+   "expect": [
+    "test_messenger_show",
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "as_message_create_missing",
+   "file": "psi/standin/as_message.esp",
+   "old": ":create(Class, Message) :- :new(Class, Message);",
+   "new": ":create_unused(Class, Message) :- :new(Class, Message);",
+   "expect": [
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "remove_operator_3_missing",
+   "file": "psi/standin/operator_pool.esp",
+   "old": ":remove_operator(P, Op, Type) :-",
+   "new": ":remove_operator_unused(P, Op, Type) :-",
+   "expect": [
+    "test_operator_pool_remove_operator_3",
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "put_contents_with_key_missing",
+   "file": "psi/standin/monogyny_hash_index.esp",
+   "old": ":put_contents_with_key(Index, List) :-",
+   "new": ":put_contents_with_key_unused(Index, List) :-",
+   "expect": [
+    "test_hash_put_contents_with_key",
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "set_put_contents_missing",
+   "file": "psi/standin/set.esp",
+   "old": ":put_contents(Set, L) :- Set!elements := [], add_all(Set, L);",
+   "new": ":put_contents_unused(Set, L) :- Set!elements := [], add_all(Set, L);",
+   "expect": [
+    "test_route",
+    "test_set_put_contents_in",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "set_in_missing",
+   "file": "psi/standin/set.esp",
+   "old": ":in(Set, X) :- in(X, Set!elements);",
+   "new": ":in_unused(Set, X) :- in(X, Set!elements);",
+   "expect": [
+    "test_route",
+    "test_set_put_contents_in",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "standard_window_without_markers",
+   "file": "psi/standin/standard_window.esp",
+   "old": "        as_markers,\n",
+   "new": "",
+   "expect": [
+    "test_standard_window_markers"
+   ]
+  },
+  {
+   "name": "marker_type_reverse_missing",
+   "file": "psi/standin/as_markers.esp",
+   "old": "marker_type(reverse);\n",
+   "new": "",
+   "expect": [
+    "test_route",
+    "test_standard_window_markers"
+   ]
+  },
+  {
+   "name": "standard_editor_meta_lt_missing",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":command(Editor, meta#\"<\", goto_beginning);",
+   "new": ":command(Editor, meta#\"<\", goto_beginning_unused);",
+   "expect": [
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "find_with_wildcard_missing",
+   "file": "psi/simpos_files.py",
+   "old": "        (('simpos##directory', 'instance', 'find_with_wildcard', 3), find_with_wildcard),\n",
+   "new": "",
+   "expect": [
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "directory_delete_3_missing",
+   "file": "psi/simpos_files.py",
+   "old": "        (('simpos##directory', 'class', 'delete', 3), class_delete3),\n",
+   "new": "",
+   "expect": [
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "directory_rename_5_missing",
+   "file": "psi/simpos_files.py",
+   "old": "        (('simpos##directory', 'class', 'rename', 5), class_rename),\n",
+   "new": "",
+   "expect": [
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "putt_postfix_off",
+   "file": "psi/simpos_files.py",
+   "old": "            if len(el) == 2 and 'postfix' in d:",
+   "new": "            if False and len(el) == 2 and 'postfix' in d:",
+   "expect": [
+    "test_putt_postfix",
+    "test_route"
+   ]
+  },
+  {
+   "name": "reader_quoted_class_head_off",
+   "file": "psi/esp_reader.py",
+   "old": "|'((?:[^']|'')+)')\\s+has",
+   "new": "|'((?:[^']|'')+)'x)\\s+has",
+   "expect": [
+    "test_reader_quoted_class_head",
+    "test_route"
+   ]
+  },
+  {
+   "name": "espc_meta_unmapped",
+   "file": "psi/espc.py",
+   "old": "MODIFIED_BASE = {'keypad': 0x8200, 'meta': 0x8300, 'control_meta': 0x8400}",
+   "new": "MODIFIED_BASE = {'keypad': 0x8200, 'control_meta': 0x8400}",
+   "expect": [
+    "setUpClass",
+    "test_compile",
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "espc_newline_refused",
+   "file": "psi/espc.py",
+   "old": "    if c == '\\n':\n",
+   "new": "    if c == '\\n' and False:\n",
+   "expect": [
+    "test_compile",
+    "test_espc_meta_key_and_newline",
+    "test_route",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "esplex_bar_atom_refused",
+   "file": "asm/simpos_census/esplex.py",
+   "old": "self.peek()[1] in (',', '|') \\\n",
+   "new": "self.peek()[1] in (',',) \\\n",
+   "expect": [
+    "test_compile",
+    "test_route",
+    "test_theory_files"
+   ]
+  }
+ ]
+}

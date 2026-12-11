@@ -1,0 +1,212 @@
+"""EUODHILOS, a general reasoning system for a variety of logics (IFS
+No.28, solver-prover/simpos/euod.tar.Z, IIAS/ICOT) on kl0 with the
+SIMPOS stand-ins: psi/euod.py, docs/apps_plan.md §4, psi/readme/euod.md.
+
+No EUODHILOS manual is held; the route follows T. Minami's 1989 slides
+(89jSLD11.pdf p103-p109, PRINTED): the system menu, EUODHILOS, the LOGIC
+menu (RECONSTRUCTED: the top-level class is lost), ** new ** and the
+name `pred`, the function menu, SYNTAX, the p105 syntax typed, save,
+make (the held generator writes the parser, unparser and fb classes; the
+held Librarian copy catalogues them: " Generated "), test with the p105
+string (`formula, formula1, formula2 ... success.`), INFERENCE_RULE, its
+name menu, ** new **: the INFERENCE_RULE:pred window with the held icon
+font.  The stop: the rule window's read loop sends
+labeled_superior_window read_with_code/4, not stood in.
+
+Only ASCII fragments and counts are pinned (the archive's text is not in
+the repository).  The archive is read in memory; without it the session
+and install tests are skipped.
+
+Injections, OBSERVED: see tools/injections/euod.json and the table in
+psi/readme/euod.md.
+"""
+import json
+import os
+import subprocess
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
+sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
+sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
+
+LIMIT = 120      # s for the whole session (about 2.5 s measured, 2026-12-10)
+_RUN = {}
+
+
+def have_archive():
+    try:
+        import euod
+        euod.archive()
+        return True
+    except Exception:
+        return False
+
+
+def session():
+    """(stop, report) of the session, run once in a child process killed
+    after LIMIT s (psi/test_papyrus.py's form)"""
+    if 'start' not in _RUN:
+        args = [sys.executable, '-I', os.path.join(HERE, 'euod.py'), 'run', '--report']
+        try:
+            p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
+        except subprocess.TimeoutExpired:
+            _RUN['start'] = ('timeout', {})
+            return _RUN['start']
+        stop, rep = None, {}
+        for line in p.stdout.splitlines():
+            if line.startswith('stop: '):
+                stop = line[6:]
+            elif line.startswith('report: '):
+                rep = json.loads(line[8:])
+        _RUN['start'] = (stop, rep)
+    return _RUN['start']
+
+
+def live():
+    import simpos_live as SL
+    sess = SL.Session(SL.Screen(None))
+    sess.m.reset()
+    return sess.m
+
+
+@unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
+class Session(unittest.TestCase):
+    def test_route(self):
+        stop, rep = session()
+        self.assertEqual(stop, 'simpos: send simpos##labeled_superior_window:read_with_code/4 '
+                               '(not in the held classes; ancestors simpos##as_inferior)')
+        self.assertEqual(rep['stages'], ['menu', 'euod', 'new', 'name', 'syntax', 'type_syntax',
+                                         'save', 'make', 'test', 'expression', 'all_syntax',
+                                         'test_exit', 'inference_rule', 'rule_new'])
+        self.assertIn('euodhilos##ras_inference_rule_window:goal/1 @b', rep['where'])
+        # OBSERVED 2026-12-10 (docs/simpos/screens/euod_1-14): the system
+        # menu with EUODHILOS; the LOGIC menu (** new **, ** end **); the
+        # name window; the function menu `pred`; SYNTAX : pred with save
+        # make test structure print reshape exit; " saved "; " Generated ";
+        # Syntax_Test : pred, A&(A>B), "formula, formula1, formula2 ...
+        # success."; the INFERENCE name menu; INFERENCE_RULE:pred with the
+        # held icons
+        self.assertEqual(rep['dots'], {'menu': 107796, 'euod': 100246, 'new': 103302,
+                                       'name': 105961, 'syntax': 117248, 'type_syntax': 117248,
+                                       'save': 118454, 'make': 118812, 'test': 115968,
+                                       'expression': 116731, 'all_syntax': 118383,
+                                       'test_exit': 121503, 'inference_rule': 120167,
+                                       'rule_new': 127760})
+
+    def test_theory_files(self):
+        # save wrote the syntax, make wrote it again (generate_parser/1
+        # saves first, DEF/def.esp:710-715) and the three generated classes
+        _stop, rep = session()
+        self.assertEqual(rep['theory'], [
+            ['fb.esp', 1, "class 'pred_fb' has"],
+            ['unparser.esp', 1, "class 'pred_unparser' has"],
+            ['parser.esp', 1, "class 'pred_parser' has"],
+            ['syntax', 2, 'formula --> formula, ">", formula1;'],
+            ['syntax', 1, 'formula --> formula, ">", formula1;']])
+
+
+@unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
+class Install(unittest.TestCase):
+    def test_login_com(self):
+        import euod
+        held = ('define :- "pimos" := [ ">sys>csp>PIMOS.DIR"] .\npackage :- user .\n'
+                '{"(Pseudo)Multi-PSI Installer",user##multi_psi_installer}')
+        out = euod.login_com_text(held)
+        self.assertIn('"ras"   := [ "me:euod" ]', out)
+        self.assertIn('package :- euodhilos .', out)
+        self.assertIn('{"EUODHILOS", euodhilos}', out)
+
+    def test_compile(self):
+        # INSTALL 3's seven directories and the reconstructed classes
+        # (MEASURED 2026-12-10)
+        import euod
+        ts, rep = euod.compile_package()
+        self.assertEqual((len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused']),
+                          rep['replaced']), (162, 1, 0, 42, ['euodhilos##kk_gc']))
+        self.assertEqual(rep['dropped'], ['WFFED/wffed1.esp: 3 items not parsed'])
+
+    def test_fonts(self):
+        # the PSI-II fonts converted to f822 (euod.f822_of): the f822
+        # bytes' lengths, MEASURED 2026-12-10
+        import euod
+        a = euod.archive()
+        n = {f: len(euod.f822_of(a['Font/' + f])) for f in euod.FONTS}
+        self.assertEqual(n, {'font.font': 5830, 'icon.font': 6812, 'ifr_icon.font': 3602,
+                             'key_font.font': 37226})
+
+
+class Units(unittest.TestCase):
+    """the stand-ins and models EUODHILOS needed, on a live machine"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m = live()
+
+    def run_goal(self, text):
+        """solve the ESP body TEXT in a class compiled for the test; True
+        when it succeeds (the bindings checked in the body itself)"""
+        import espc
+        import kl0 as K
+        Units.n = getattr(Units, 'n', 0) + 1
+        name = 'euod_unit%d' % Units.n
+        src = 'class %s has\n:go(_) :- %s;\nend.\n' % (name, text)
+        ts, failed = espc.compile_text(src, 'user')
+        self.assertFalse(failed, failed)
+        for t in ts:
+            self.m.lib.add(t)
+        self.m.reset()
+        return len(K.call_class_method(self.m, 'user##' + name, 'go', [], limit=1)) > 0
+
+    def test_set_put_contents_in(self):
+        self.assertTrue(self.run_goal(
+            ':create(#set, S), :add(S, z), :put_contents(S, [a, b, a]), '
+            ':get_contents(S, [a, b]), :in(S, b), \\+ :in(S, z)'))
+
+    def test_operator_pool_remove_operator_3(self):
+        self.assertTrue(self.run_goal(
+            ':create(#esp_operator_pool, P), :add_operator(P, (=>), xfx, 700), '
+            ':remove_operator(P, (=>), xfx), \\+ :operator(P, (=>), xfx, 700)'))
+
+    def test_hash_put_contents_with_key(self):
+        self.assertTrue(self.run_goal(
+            ':create(#monogyny_hash_index, H, 12), :put_at(H, old, k0), '
+            ':put_contents_with_key(H, [{x, k1}, {y, k2}]), '
+            ':get_at(H, x, k1), :get_at(H, y, k2), \\+ :get_at(H, _, k0)'))
+
+    def test_as_message_create(self):
+        self.assertTrue(self.run_goal(
+            ':create(#message, M), :set_sender(M, s), :get_sender(M, s)'))
+
+    def test_standard_window_markers(self):
+        self.assertTrue(self.run_goal(
+            ':create(#standard_window, [size(100,60), position(0,0)], W), '
+            ':create_marker(W, Mk), :set_marker_type(W, Mk, reverse), '
+            ':set_marker_type(W, Mk, box), \\+ :set_marker_type(W, Mk, circle)'))
+
+    def test_messenger_show(self):
+        self.assertTrue(self.run_goal(
+            ':show(#messenger, " saved "), :show(#messenger, " Generated ")'))
+
+    def test_espc_meta_key_and_newline(self):
+        import espc
+        self.assertEqual(espc.key_constant('meta', ('str', '<')), ('int', 0x8300 + ord('<')))
+        self.assertEqual(espc.key_constant('keypad', ('str', '1')), ('int', 0x8200 + ord('1')))
+        self.assertEqual(espc.jis_code('\n'), 10)
+
+    def test_reader_quoted_class_head(self):
+        import esp_reader as R
+        segs = R.class_segments("class 'pred_parser' has\n:a(_);\nend.\n")
+        self.assertEqual([s[:2] for s in segs], [('class', 'pred_parser')])
+
+    def test_putt_postfix(self):
+        import kl0 as K
+        import simpos_files as SF
+        t = K.Vec([K.Atom(';'), K.Vec([K.Atom(':-'), K.Atom('a'), K.Atom('b')])])
+        self.assertEqual(SF.unparse(K, t), 'a:-b;')
+
+
+if __name__ == '__main__':
+    unittest.main()
