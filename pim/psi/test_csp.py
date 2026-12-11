@@ -285,7 +285,17 @@ class Census(unittest.TestCase):
         # methods on csp_boot_redio_back_window: draw_filled_ellipse/8
         # (success) and copy/9 (refused, graphics_refused/2: the receiver's
         # arguments are not ICOTEXT's form); none changed
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11058, 280))
+        # Pmacs's documented features and M-x catalogue_and_save
+        # (2026-12-11; row by row against master df033175's stand-ins): 102
+        # rows more, all inherited new methods, none gone, none changed:
+        # 86 refused (43 standard_editor instance methods on fep_editor and
+        # pimos_window_editor, `receiver a slot constant`), 6 success
+        # (romaji_mode/1, word_processor_mode/1, class put_whiteboard/2 on
+        # the two editors), 10 failure (class whiteboard/2 and
+        # from_whiteboard/1 on the two editors; pmacs_window's
+        # set_text_cells/3 and show_hidden_view/1 on fep_window,
+        # pimos_physical_window and fep_monitor_window)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11160, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -328,7 +338,9 @@ class Census(unittest.TestCase):
         # the shell and debugger (2026-12-10): success +43 (get_arguments/2)
         # ICOTEXT (2026-12-10): success +1 (draw_filled_ellipse/8), refused +1
         # (copy/9), the two new rows of test_totals' count above
-        self.assertEqual(dict(out), {'success': 3902, 'failure': 1381, 'refused': 5714, 'step limit': 29,
+        # Pmacs's features (2026-12-11): the 102 new rows above, success +6,
+        # failure +10, refused +86
+        self.assertEqual(dict(out), {'success': 3908, 'failure': 1391, 'refused': 5800, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -395,7 +407,9 @@ class Census(unittest.TestCase):
         # the shell and debugger (2026-12-10, test_totals): run +43
         # ICOTEXT (2026-12-10, test_totals): run +1 (draw_filled_ellipse/8),
         # artefact +1 (copy/9)
-        self.assertEqual(dict(cats), {'run': 5315, 'artefact': 5460, 'standin': 57, 'machine': 8,
+        # Pmacs's features (2026-12-11, test_totals): run +16 (the 6
+        # success and 10 failure rows), artefact +86 (the refused rows)
+        self.assertEqual(dict(cats), {'run': 5331, 'artefact': 5546, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

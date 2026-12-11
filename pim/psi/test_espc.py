@@ -3227,7 +3227,16 @@ end.''', 'simpos')
         # the shell and debugger (2026-12-10; row by row against master
         # 220bcd2c): 28 new inherited rows, all as_program get_arguments/2,
         # success; nothing else: 1,632, 888 / 268 / 458
-        self.assertEqual((len(rows), out), (1632, {'success': 888, 'failure': 269, 'refused': 457, 'exception': 17,
+        # Pmacs's documented features and M-x catalogue_and_save
+        # (2026-12-11; row by row against master df033175): 50 new
+        # inherited rows (48 standard_editor methods on pimos_window_editor,
+        # pmacs_window's set_text_cells/3 and show_hidden_view/1 on
+        # pimos_window), none gone, none changed: success +3
+        # (put_whiteboard/2, romaji_mode/1, word_processor_mode/1), failure
+        # +4 (whiteboard/2, from_whiteboard/1, set_text_cells/3,
+        # show_hidden_view/1), refused +43, every one at the census's slot
+        # constants (window or interpreter unset): 1,682, 891 / 273 / 500
+        self.assertEqual((len(rows), out), (1682, {'success': 891, 'failure': 273, 'refused': 500, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3256,8 +3265,9 @@ end.''', 'simpos')
         # standard_editor's new editor methods); 219 for KNOV (2026-12-09):
         # pimos_window gett/2 and getc/2 (new rows) and
         # set_input_position/1 (now reads the editor's buffer); 221 for GOG
-        # (2026-12-10): pimos_window_editor execute_command/2, recenter/1
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 221)
+        # (2026-12-10): pimos_window_editor execute_command/2, recenter/1;
+        # 264 for Pmacs's features (2026-12-11): the 43 refused new rows above
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 264)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3441,7 +3451,13 @@ end.''', 'simpos')
         # 375, exception 17
         # the shell and debugger (2026-12-10; row by row against master
         # 220bcd2c): the same 28 get_arguments/2 rows, success: 1,632, 946
-        self.assertEqual((len(rows), out), (1632, {'success': 946, 'failure': 293, 'refused': 375,
+        # Pmacs's features (2026-12-11; row by row against master
+        # df033175): test_fep_census's 50 new rows, none changed; with the
+        # recipes' window and interpreter: success +11, failure +27 (the
+        # moves and recases on the recipe's empty buffer), refused +12 (11
+        # would suspend at a prompt's read, self_insert/2 on the census's
+        # unbound code); slot constants unchanged: 1,682, 957 / 320 / 387
+        self.assertEqual((len(rows), out), (1682, {'success': 957, 'failure': 320, 'refused': 387,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3489,8 +3505,13 @@ end.''', 'simpos')
         # KNOV (2026-12-09): 31, pimos_window gett/2 and getc/2 (new rows,
         # waiting for a key); GRAPE past the title window (2026-12-10):
         # 32, pimmcsp pseudo_pe_process wait/1 (process wait/1 joined the
-        # stand-in: the process suspends on post)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 32)
+        # stand-in: the process suspends on post); Pmacs's features
+        # (2026-12-11): 43, pimos_window_editor's 11 new prompting rows
+        # (extended_command, set_package, set_size, set_variable,
+        # bind_keyboard_macro, visit_file, search_forward, search_backward
+        # and the three menu items set_font, set_echo_font,
+        # set_window_size: each waits at its read in the echo line)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 43)
         self.assertNotIn('simpos##stream:see/2', {K.simpos_target(r[5]) for r in rows})
         self.assertEqual(by[('as_pimos_device', 'instance', 'loop_main/1')][:2],
                          ('refused', 'receiver a slot constant'))
@@ -3703,8 +3724,8 @@ end.''', 'simpos')
             # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
             # KNOV (2026-12-09): 8; GRAPE's word_processor_mode/2
             # (2026-12-09): 1; the shell's as_program get_arguments/2
-            # (2026-12-10): 28
-            self.assertEqual(len(fwd), 1632)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
+            # (2026-12-10): 28; Pmacs's features (2026-12-11): 50
+            self.assertEqual(len(fwd), 1682)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound
@@ -8845,7 +8866,9 @@ end."""),
         #     `Written! ...boot.init.2`;
         #   - ABORT: the menu closes, nothing else (the frame as before the
         #     right button);
-        #   - Set Font: refused loudly, set_font_by_menu/1 not stood in;
+        #   - Set Font: the menu closes and the echo line prompts `Font:`,
+        #     waiting for the font's name (set_font_by_menu/1, pmacs.md §9.2
+        #     row E, 2026-12-11; before it the item was refused, not stood in);
         #   - a left click away from the menu closes it, no item chosen.
         # Injections, OBSERVED: the table after test_win_m10_keys.
         import fep_bridge as FB
@@ -8879,7 +8902,9 @@ end."""),
         self.assertEqual(K.deref(m.get_slot(C, 'menu_pane')), 0)
         self.assertEqual(fr.rows, before)
         m, fr, stop = self.pmacs_run('exshow', hi, right, [self.m10_item(3)])
-        self.assertIn('standard_editor:set_font_by_menu/1 (not in the stand-in)', stop.detail)
+        self.assertEqual(stop.cause, 'would suspend')
+        self.assertEqual(K.deref(m.get_slot(C, 'menu_pane')), 0)
+        self.assertEqual(self.m10_rows(m, fr)[0][47], 'Font:')
 
     def test_win_m10_cal(self):
         # M10, cal's Pmacs (HELD cal2.12/cal_pmacs.esp, IFS source): its
