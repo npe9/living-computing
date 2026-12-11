@@ -229,6 +229,12 @@ attribute wp_mode := 1;
 % manual (RECONSTRUCTED-FROM-MANUAL, see above), w INFERENCE.
 :escape(Editor, #"v", view_previous_screen);
 :escape(Editor, #"w", copy_region);
+% EUODHILOS (IFS No.28, 2026-12-10): meta#"<" given to execute_command/2
+% (DB/db3.esp:649, :657 `:execute_command(Editor,meta#"<")` after a
+% buffer is shown): the beginning of the buffer (INFERENCE, Emacs's M-<;
+% the meta# value OURS, espc MODIFIED_BASE).
+% LABEL: INFERENCE (selector USAGE euod; body the goto_beginning above)
+:command(Editor, meta#"<", goto_beginning);
 
 % WINDOW M10: THE COMMANDS (bodies OURS; see the head comment).
 % INTERPOLATED (selector OURS, body OURS): see THE COMMANDS.

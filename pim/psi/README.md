@@ -165,13 +165,13 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/knov.md`](readme/knov.md) | 206 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
-| [`readme/utter.md`](readme/utter.md) | 211 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09) |
+| [`readme/utter.md`](readme/utter.md) | 305 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09); opt-in OURS `--route repair` (decision (b)) to KL0 row blt e5 (2026-12-10) |
 | [`readme/disc.md`](readme/disc.md) | 200 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; past the unbound create (OURS) and the menu width (INFERENCE), owner decisions 2026-12-09, to the display, chapter and paragraph typed (2026-12-09) |
 | [`readme/icotext.md`](readme/icotext.md) | 227 | ICOTEXT (IFS No.46), the sixth: compiles whole; all windows opened, the main menu's sentence input to the dictionary question; stops at LAX (not held for PSI); option (b) examined 2026-12-10: SAX not held in ESP, the LAX port costed, not done |
 | [`readme/fuzclust.md`](readme/fuzclust.md) | 228 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant opens its window, then stops (a drawn window given a superior) |
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 318 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10) |
 | [`readme/papyrus.md`](readme/papyrus.md) | 267 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; the PROOF EDITOR, Load, a theorem drawn as goal 1; stops where a class is made at run time from a term (2026-12-10) |
-| [`readme/sum.md`](readme/sum.md) | 224 | COGITO (sum, IFS No.45), the tenth: 109 classes; from the debugger as MAN.j says, the analysis and :eval to `> Success !!` on GOLF (OURS .con route); フレームの表示; extract, edit and wkm stops named; RUNS-NO-ORACLE (2026-12-10) |
+| [`readme/sum.md`](readme/sum.md) | 224 | COGITO (sum, IFS No.45): 109 classes; from the debugger as MAN.j says, the analysis and :eval to `> Success !!` on GOLF (OURS .con route); フレームの表示; extract, edit and wkm stops named; RUNS-NO-ORACLE (2026-12-10) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 216 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 215 | Open items |
 
@@ -309,7 +309,10 @@ turn runs to `utterances=` `[inform(system,user,$node)]`
 compares an unbound variable the held source leaves there (FINDING);
 blt 66 takes it as the less (TM-388 p.68, PRINTED), so the generator
 gets an empty input and stops in the held fts##estimate (an index
-outside an empty vector). Page:
+outside an empty vector). The opt-in OURS route `--route repair` (owner
+decision (b), 2026-12-10) recompiles knowledge_evaluater with Eval
+passed on; it writes the generator's input for four nodes and stops at
+KL0 row blt e5 (fts##cts @4da, `list(Value)`): a kl0.py question. Page:
 [`readme/utter.md`](readme/utter.md); test `test_utter.py`.
 
 **DISC** (IFS No.50, 2026-12-09), the fifth: the archive compiles whole
@@ -351,7 +354,7 @@ first superclass RETURN makes the type-definition class at run time from a
 class term, which the Librarian model does not take (an open decision).
 Page: [`readme/papyrus.md`](readme/papyrus.md); test `test_papyrus.py`.
 
-**COGITO** (sum, IFS No.45, 2026-12-10), the tenth: 109 classes compile
+**COGITO** (sum, IFS No.45, 2026-12-10): 109 classes compile
 (title.v32 skipped, as INSTALL allows). Started from the debugger with
 MAN.j's line, the Summarizing Program loads GOLF, analyses its 16 simple
 sentences, and the line's `:eval` weighs them, to `> Success !!`; this

@@ -28,12 +28,19 @@ repository):
   - the stop: fts##estimate @274, vector_element index 0 of an empty
     vector (sort_est_vector/2 on no estimates; psi/readme/utter.md).
 
-Units: the KL0 rows and the stand-in and writer rules Utter needed, each
-against its source (labels in the code).
+The repair route (owner decision (b), 2026-12-10, OURS; utter.py
+--route repair): class knowledge_evaluater compiled by espc from its held
+source with Eval passed on; stops at KL0 row blt e5 (fts##cts @4da).
+The control route (the same class compiled unchanged) gives the held
+route's whole report (RepairRoute).
 
-Injections, OBSERVED 2026-12-09 (python3 tools/inject_run.py
-tools/injections/utter.json; 17 of 17 caught, each failed set as listed
-there; S = test_dialogue, test_standard_output, test_stop):
+Units: the KL0 rows and the stand-in and writer rules Utter needed, each
+against its source (labels in the code), and the repair's text change.
+
+Injections, OBSERVED 2026-12-10 (python3 tools/inject_run.py
+tools/injections/utter.json; 18 of 18 caught, each failed set as listed
+there; S = test_dialogue, test_repair_output, test_repair_stop,
+test_standard_output, test_stop):
   output_end_unused              S
   double_click_passed_over       S
   accessor_writes_nothing        S
@@ -46,11 +53,16 @@ there; S = test_dialogue, test_standard_output, test_stop):
   asserta_at_end                 test_dynamic_facts
   retract_keeps_fact             test_dynamic_facts
   dynamic_fact_args_from_0       S, test_dynamic_facts
-  putt_term_as_string            test_standard_output
-  new_line_nothing               test_standard_output
-  unbound_least_off              test_less_than_unbound, test_standard_output, test_stop
-  unbound_greatest               test_less_than_unbound, test_standard_output, test_stop
-  flash_missing                  test_standard_output, test_stop
+  putt_term_as_string            test_repair_output, test_standard_output
+  new_line_nothing               test_repair_output, test_standard_output
+  unbound_least_off              test_control_is_held, test_less_than_unbound, test_standard_output,
+                                 test_stop (the refusal's address differs between held and espc code)
+  unbound_greatest               test_less_than_unbound, test_standard_output, test_stop (the
+                                 repair route binds Eval: no unbound comparison on it)
+  flash_missing                  test_standard_output, test_stop (the repair route stops before
+                                 fts2/5's first putf)
+  repair_off                     test_repair_output, test_repair_stop (the repair route compiles the
+                                 class unrepaired: the held stop comes back)
 """
 import json
 import os
@@ -70,22 +82,25 @@ LIMIT = 300      # s for the whole session (about 4 s, 2026-12-09)
 _RUN = {}
 
 
-def session():
-    """(stop, report) of the whole session, run once in a child process
-    killed after LIMIT s (psi/test_knov.py's form)"""
-    if 'all' not in _RUN:
+def session(route='held'):
+    """(stop, report) of the whole session on ROUTE (utter.ROUTES), run
+    once per route in a child process killed after LIMIT s
+    (psi/test_knov.py's form)"""
+    if route not in _RUN:
         args = [sys.executable, '-I', os.path.join(HERE, 'utter.py'), 'run', '--report']
+        if route != 'held':
+            args += ['--route', route]
         try:
             p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
         except subprocess.TimeoutExpired:
-            _RUN['all'] = ('timeout', {})
-            return _RUN['all']
+            _RUN[route] = ('timeout', {})
+            return _RUN[route]
         lines = p.stdout.split('\n')
         if p.returncode != 0 or len(lines) < 2 or not lines[1].startswith('report: '):
-            _RUN['all'] = ('crashed: %s' % p.stderr[-500:], {})
+            _RUN[route] = ('crashed: %s' % p.stderr[-500:], {})
         else:
-            _RUN['all'] = (lines[0][len('stop: '):], json.loads(lines[1][len('report: '):]))
-    return _RUN['all']
+            _RUN[route] = (lines[0][len('stop: '):], json.loads(lines[1][len('report: '):]))
+    return _RUN[route]
 
 
 def ascii_lines(text):
@@ -156,7 +171,63 @@ class Session(unittest.TestCase):
                                      'set_connect_mode 0'])
 
 
+class RepairRoute(unittest.TestCase):
+    """--route repair (owner decision (b), 2026-12-10, OURS): class
+    knowledge_evaluater compiled by espc from its held source with Eval
+    passed on (utter.repair_source); --route control: the same class
+    compiled with no change"""
+
+    def test_control_is_held(self):
+        # espc's compilation of the held source behaves as the held
+        # template on this session: the whole report (stop, where, every
+        # window's text) is the held route's.  So on the repair route
+        # the substitution is the only change in behaviour
+        self.assertEqual(session('control'), session('held'))
+
+    def test_repair_stop(self):
+        # past fts##estimate (the held route's stop) to KL0 row blt e5
+        # in fts##cts (CTS.esp:196 `list(Value)`), not in kl0_opcodes.tsv
+        stop, r = session('repair')
+        self.assertEqual(stop, 'opcode: blt e5 (fts##cts @4da)')
+        self.assertEqual(r['stages'], [n for n, _ in utter.script()])
+        self.assertEqual(r['where'][:6], ['fts##cts @4da', 'fts##cts @2b4', 'fts##cts @f8',
+                                          'fts##fts_internal @28b', 'fts##fts_internal @f1',
+                                          'tour##generator @46'])
+
+    def test_repair_output(self):
+        # the turn as on the held route up to tour_6's two traces; then
+        # convert.esp:62's `\q \q` lines, one per node the evaluator now
+        # keeps (four: n5, n4, n2, n3's contents with their sentence
+        # structures ti(...)); fts2/5's first trace (FTS.esp:62) is not
+        # reached: create_tree_structure stops in cts
+        stop, r = session('repair')
+        self.assertEqual(ascii_lines(dialogue(r)), ascii_lines(dialogue(session('held')[1])))
+        ls = ascii_lines(standard_output(r))
+        tail = ls[:-1] if ls[-1] == '' else ls
+        i = tail.index('subgoal_path_about_previous_system_utterance_goal(A)')
+        self.assertEqual(tail[i - 1], 'fail_to_retract_system_belief')
+        after = tail[i + 1:]
+        self.assertEqual(len(after), 4, after)
+        self.assertTrue(all(' ti(' in ln and '[mood= ' in ln for ln in after), after)
+        self.assertTrue(after[0].startswith('good('), after[0])
+        self.assertIn('modality= ', after[0])
+        self.assertIn('[fov= ##,pov= ###]', after[1])
+        self.assertEqual(sum('attention= ' in ln for ln in after), 2)
+        self.assertNotIn('create_tree_structure', '\n'.join(ls))
+
+
 class Units(unittest.TestCase):
+    def test_repair_source(self):
+        # the repair (OURS) adds Eval at the slip's three sites in the
+        # held class text (soc_IF.esp:113, 115, 122) and nowhere else
+        src = utter.evaluater_source()
+        self.assertTrue(src.startswith('class knowledge_evaluater has'))
+        self.assertEqual(src.count(utter.SLIP), 3)
+        fixed = utter.repair_source(src)
+        self.assertEqual(fixed.count(utter.SLIP), 0)
+        self.assertEqual(fixed.count(utter.REPAIRED), 3)
+        self.assertEqual(fixed.replace(utter.REPAIRED, utter.SLIP), src)
+
     def test_unparse_object(self):
         # an object is written `$` and its class's name (TM-134 Fig. 6-4's
         # Variable Window; simpos_files.unparse)

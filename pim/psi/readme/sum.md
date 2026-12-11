@@ -1,4 +1,4 @@
-# COGITO (Summarizing): the tenth SIMPOS-only application (2026-12-10)
+# COGITO (Summarizing): a SIMPOS-only application (2026-12-10)
 
 COGITO, the Summarizing Support System (IFS No.45,
 `natural-lang/simpos/sum.tar.Z`, ICOT 1992), reads a text already turned

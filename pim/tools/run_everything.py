@@ -351,11 +351,11 @@ def build():
                   'generator fts2/5, then stops in the held fts##estimate @274: vector_element index 0 of 0 '
                   '(EST2.esp sort_est_vector/2 on an empty estimate vector; the held knowledge_evaluater '
                   'compares an unbound variable, the less by TM-388 p.67, so only the root is evaluated)')
-            nxt = ('owner decision: the held program ends here (an exception on the PSI); recommended: an '
-                   'opt-in OURS route that passes Eval on (the held slip, psi/readme/utter.md "The stop: '
-                   'owner question"); a scratch run with the comparison\'s other outcome (unbound as the greater, no '
-                   'source) reached KL0 row blt e5 '
-                   '(fts##cts @4da)')
+            st += ('; opt-in OURS --route repair (owner decision (b), 2026-12-10: knowledge_evaluater '
+                   'recompiled from its held source with Eval passed on) writes the generator\'s input for '
+                   'four nodes and stops at KL0 row blt e5 (fts##cts @4da, CTS.esp:196 list(Value))')
+            nxt = ('kl0.py owner question: the row blt e5 (list/1, three held sites), then the repair route '
+                   'again (psi/readme/utter.md "Decision (b): the repair route")')
         if name == 'disc':
             # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
             cls = 'PARTIAL'
@@ -402,6 +402,18 @@ def build():
                   '(sub.v32 append_string/3), the Man-machine Interface at gen_menu_win (not held), the '
                   'World Knowledge Editor at library_utility get_class_id_atom_list/4 (not stood in)')
             nxt = 'the .con route (open decision 1), then get_class_id_atom_list/4 (psi/readme/sum.md)'
+        if name == 'euod':
+            # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
+            cls = 'PARTIAL'
+            st = ('compiles whole but one held defect (3 items of wffed1.esp), held fonts converted to '
+                  'f822; no manual held: from "EUODHILOS" (OURS item) the RECONSTRUCTED top level (LOGIC '
+                  'menu, 1989 slides p106/p109), ** new ** pred, SYNTAX, the slide p105 syntax typed, save, '
+                  'make: the held generator writes the parser, unparser and fb classes and the held '
+                  'Librarian copy catalogues them (" Generated "); test parses A&(A>B) as formula, '
+                  'formula1, formula2 (RUNS-NO-ORACLE); INFERENCE_RULE, ** new **: the rule window drawn '
+                  'with the held icons; stops at labeled_superior_window read_with_code/4 (not stood in)')
+            nxt = ('read_with_code/4 on the rule window, then the rule notation (no manual): '
+                   'psi/readme/euod.md')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
                         'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc') else 'RUNS-NO-ORACLE',
