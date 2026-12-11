@@ -89,6 +89,21 @@ instance
 % LABEL: INFERENCE (window_pane.esp's look; the wrap and scroll OURS)
 :put_codes(W, Cs) :- pieces(W, Cs, [], 0);
 
+% :cell_at(W, X, Y, ^Row, ^Col) -- PAPYRUS (2026-12-10), OURS selector:
+% the text cell under the screen dot X, Y (the pmacs window's mouse_cell/3
+% for its inferior form: the held papyrus my_point.esp.1:14-15 binds both
+% buttons on the proof editor's text pane, an inferior pmacs window, to
+% cursor_with_mouse then goal_with_cursor).  Row 0 is the inside's top
+% row; a form scrolled by fed/1 is not accounted for (OURS: the row on
+% the screen).  Fails outside the inside.
+% INTERPOLATED (selector and body OURS): see the note above.
+% LABEL: OURS
+:cell_at(W, X, Y, Row, Col) :-
+        :inside_rectangle(W, X0, Y0, Iw, Ih),
+        X >= X0, Y >= Y0, X < X0 + Iw, Y < Y0 + Ih,
+        cell_width(W, Cw), cell_height(W, Ch),
+        cells(X - X0, Cw, Col), cells(Y - Y0, Ch, Row);
+
 local
 
 pieces(W, [], Acc, _) :- !, flushed(W, Acc);

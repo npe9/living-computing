@@ -155,7 +155,15 @@ def py_models():
     with contextlib.redirect_stdout(io.StringIO()):
         import kl0
     out = []
+    items = []
     for key, f in sorted(kl0.SIMPOS_MODELS.items(), key=lambda kv: tuple(map(str, kv[0]))):
+        # a model that wraps another (its __wrapped__, PAPYRUS 2026-12-10:
+        # librarian_simpos's check_info/3 and get_class_object/3 wrap
+        # kl0's) is listed with the one it wraps, each in its own file
+        while f is not None:
+            items.append((key, f))
+            f = getattr(f, '__wrapped__', None)
+    for key, f in items:
         modname = getattr(f, '__module__', None) or 'kl0'
         mod = sys.modules.get(modname)
         labels = getattr(mod, 'LABELS', {}) if mod else {}

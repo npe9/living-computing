@@ -2249,11 +2249,16 @@ end.
                 any(True for _ in m.solve_send(obj, name, args + [obj]))
             self.assertIn('not_stood_in', str(e.exception), name)
         # getl/2 of the inferior form (the create step drives, 2026-11-28;
-        # refused before): the line's keys read from the superior's buffer,
-        # a click's mouse#l passed over, a rubout taking one back
+        # refused before): a click's mouse#l passed over, a rubout taking
+        # one back.  The line's keys are read from the form's own buffer
+        # (PAPYRUS 2026-12-10, pmacs_window.esp next_key/2: a window that
+        # is not a with_superior_input_buffer keeps its input; before, they
+        # were read from the superior's buffer)
+        fb = K.deref(m.get_slot(K.deref(m.get_slot(w, 'inner')), 'buffer'))
         for code in [A('mouse#l'), 112, 120, 8, 49, 13]:
             m.reset()
-            self.assertEqual(len(list(m.solve_send(b, 'input_data', [b, code, code, A('nil'), A('nil'), b]))), 1)
+            entry = K.Vec([w, code, code, A('nil'), A('nil')])
+            self.assertEqual(len(list(m.solve_send(fb, 'put', [entry, fb]))), 1)
         m.reset()
         line = K.Var()
         for _ in m.solve_send(w, 'getl', [line, w]):
