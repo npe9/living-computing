@@ -387,8 +387,11 @@ def collect_value_3000(m):
         m.setM(w[1], h)
         m.setR(0x19, (h[0], w[1]))
         return
-    if w[0] == VECT0 + 12:
-        head = 0xa0000006
+    if w[0] == VECT0 + 12 or w[0] == VECT0 + 8 and 'cval_v4_off' not in pimf.INJECTED:
+        # (a VECT4o: F4 nineteenth milestone, OBSERVED ipl:boot/0 4604, HELD
+        # 7 words 3010 302e 3078-307c: onto (10 : 4) the same; injection
+        # 'cval_v4_off'.  VECT2o / 3o / 5o NOT run)
+        head = 0xa0000000 + (w[0] - VECT0) // 2
         old = m.M(head)
         m.setM(head, (VECT0 | 1, w[1]))
         m.setM(w[1], old)

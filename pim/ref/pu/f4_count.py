@@ -1577,16 +1577,30 @@ APPLY_CELL, APPLY_CONT = 0x2f1, 0x214      # owner decision 21: the proceed move
 # 'new_atom_unlaid' (both cells and the rule left out: the runs stop at 2d2
 # again, the fifteenth milestone's stop) and 'new_atom_cont_off' (the rule
 # left out: the runs reach 2d3, never written).
-NEWATOM_CELL, NEWATOM_CONT = 0x2d2, 0x213
+# Owner decision 27 (2026-12-11, the nineteenth milestone): decision 26's
+# stub form applied to 2d2 as well: 2d2 := new_atom 1 (the atom into the
+# spare register n + 0 = A1, the goal's one argument being the fresh output
+# variable in A0), its continuation get_value 1, 0 (the variable bound) and
+# proceed, at the OURS free cells 24b / 24c (213 alone has no room for two
+# cells: 214 is decision 21's apply proceed); 213 is no longer laid.  The
+# A-stage rule state.A_STAGE_NEXT[2d2] = 24b.  Injection 'new_atom_getv_off'
+# (the get_value left out: 24b proceed, the variable never bound).
+NEWATOM_CELL, NEWATOM_CONT = 0x2d2, 0x24b
 NO_NEWATOM = [False]
 NO_NEWATOM_CONT = [False]
+NO_NEWATOM_GETV = [False]
 
 
 def new_atom_words():
     sys.path.insert(0, os.path.join(PIM, 'asm'))
     import pimm_stubs as PS
-    (cell,) = PS.encode(0x22, 0xd2, [0])
-    return {NEWATOM_CELL: cell, NEWATOM_CONT: (PS.PROCEED[0], PS.PROCEED[1] << 24)}
+    if NO_NEWATOM_GETV[0]:
+        (cell,) = PS.encode(0x22, 0xd2, [0])
+        return {NEWATOM_CELL: cell, NEWATOM_CONT: (PS.PROCEED[0], PS.PROCEED[1] << 24)}
+    (cell,) = PS.encode(0x22, 0xd2, [1])
+    return {NEWATOM_CELL: cell,
+            NEWATOM_CONT: (PS.GET_VALUE[0], PS.GET_VALUE[1] << 24 | 1 << 16 | 0 << 8),
+            NEWATOM_CONT + 1: (PS.PROCEED[0], PS.PROCEED[1] << 24)}
 
 
 # Owner decisions 19-22 (2026-12-10/11, docs/pu_fast_plan.md; ref/pu/readme/
@@ -2307,6 +2321,14 @@ def _inj_new_atom_cont():
     """decision 18's A-stage rule left out (the cells laid): new_atom
     leaves R04 = 2d3, opcode d3's D-code cell, never written"""
     NO_NEWATOM_CONT[0] = True
+
+
+@injection('new_atom_getv_off')
+def _inj_new_atom_getv():
+    """decision 27's get_value left out: 2d2 := new_atom 0 (decision 18's
+    form, A0 overwritten), 24b proceed: the goal's output variable is never
+    bound"""
+    NO_NEWATOM_GETV[0] = True
 
 
 def _bb_inj(op, which, doc):
