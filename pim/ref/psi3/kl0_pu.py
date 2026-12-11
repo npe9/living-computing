@@ -457,6 +457,37 @@ XY_SHIFT = 2           # the ODPF 3 start modification bit (setup.ODPF3_SHIFT)
 # 'nonvar_as_gundf' now run 0456 to its end and DIFFER instead of STOP.
 DBGF_RUN_WORDS = {0x0452, 0x0456}
 
+# Seventh milestone: the test-and-branch less_than (blt f4 jmpULET, start
+# 1830) and not_less_than (blt f5 jmpILET, 1840): 'xy_br'.  Nano-code ACF 5,
+# DFF 0, ODPF 3, ODSF 2, TDPF 7, EMO2 0, the same in every field as LESST /
+# noLESST (blt 66 / 67) but MAF (MEASURED, sysidat --row).  So add's ODPF 3
+# rule (xy_imm, INFERENCE as the twin): MDR1 := A[x], MDR2 := A[y], start
+# when both are integers.  The integer arm (held words):
+#   1830 (1840) MDR1 - MDR2, CNDF 7 EM1 0a (lt, signed: ref/pu's reading);
+#   1831 (1841) XR := R04, MDR2 := the IR's field (SC2F 1: ref/pu's
+#     RULES['sc2f1_ir'] 'ext_ir', rassy ext_ir/2's field EM2 & 15, a
+#     HELD-SOURCE rule; it gives the cell's low byte c), end if lt (f5: end
+#     unless lt);
+#   1832 R04 := XR + MDR2 + 1 (ALF 3 add_with_one), 1833 end.
+# So 'go on' ends with R04 as it was, and the jump is R04 := R04 + c + 1.
+# R04 is the next cell (KL1's A stage leaves pc + 1 there: ref/pu
+# f4_ahead.md, the same PU; OURS seed BR_PC), so pc + 1 + c + 1 is
+# kl0_opcodes.tsv's `cell + 2 + u8`: the held words agree with the tsv's
+# else target (asm/mekbn's rtl prints SC2F 1 as 'R01'; ref/pu reads it as
+# the IR).
+# The non-integer arm (1834-1839, 184a-1853) is LESST's 102c-1031 and
+# 1046-104f word for word but for branch targets and 1838's XR := R04
+# (MEASURED, kl0_check.py --cmp); it is read, not run (a run reaches 1561,
+# the same-tag case_branch, under three more readings: README "Seventh
+# milestone"), so only two integers are run (BR_INT_ONLY: kl0_check
+# counts the other shapes as not run).  Injections 'br_lt_unsigned' (the
+# lt read unsigned), 'br_ir_c16' (the IR field read as the low 16 bits),
+# 'br_pc_off' (R04 not seeded), 'br_form_off', 'br_all_shapes'.
+FORMS0[0x1f4] = ('xy_br', None, ())
+FORMS0[0x1f5] = ('xy_br', None, ())
+BR_PC_REG = 0x04
+BR_PC = 0x00001000      # OURS: the next cell's address, R04's seed (injection 'br_pc_off': None)
+
 
 class _DbgfClear(object):
     """IMG with bit 63 of one word cleared (DBGF_RUN_WORDS)."""
@@ -704,6 +735,16 @@ def setup0(pu, idx):
         if C16_SIGNED and c & 0x8000:
             c -= 0x10000
         pu.wr[mekbn.MDR1] = (nc['EMO2'], c & M32)
+        return start
+    if form == 'xy_br':
+        d1, d2 = sderef(pu, operand(pu, 'x')), sderef(pu, operand(pu, 'y'))
+        if not all(d[0] == imm for d in (d1, d2)):
+            raise S.SStageUnknown('%s on tags %02x, %02x: the non-integer arm (LESST\'s words)'
+                                  ' is read, not run' % (st.mnemonic(idx), d1[0], d2[0]))
+        pu.wr[mekbn.MDR1], pu.wr[mekbn.MDR2] = d1, d2
+        if BR_PC is not None:
+            pu.r[BR_PC_REG] = (0, BR_PC)
+        pu.cond, pu.cond_cycle = S_COND, 'S'
         return start
     if form == 'xy_imm':
         d1, d2 = sderef(pu, operand(pu, 'x')), sderef(pu, operand(pu, 'y'))

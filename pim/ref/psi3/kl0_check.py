@@ -158,7 +158,7 @@ def shape(idx, v, pre, vars=None):
         return ('imm<0' if v & 0x8000 else 'imm>=0',)
     if form in ('x', 'x_reg', 'x_c8', 'x_c16_tag', 'x_tag0', 'x_env'):
         return (sh(a),)
-    if form == 'xy_imm':
+    if form in ('xy_imm', 'xy_br'):
         return tuple(sh(r) for r in (a, b))
     return ()
 
@@ -257,6 +257,10 @@ ARMS = [(t, b) for t in (kl0_pu.GUNDF, kl0_pu.LUNDF) for b in ('above', 'below')
 # operand): the two tags only, no boundary
 TAG_ARMS = [(kl0_pu.GUNDF, None), (kl0_pu.LUNDF, None)]
 DEREF_FORMS = ('xy_imm', 'x_c8', 'x_c16_tag', 'x_tag0')     # the forms that use kl0_pu.sderef
+# seventh milestone: blt f4 / f5 ('xy_br') run on two integers only; their
+# other shapes are counted, not run (the non-integer arm, LESST's words, is
+# read: kl0_pu 'xy_br').  Injection 'br_all_shapes' runs them (STOP)
+BR_INT_ONLY = True
 
 
 def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, env=None):
@@ -273,7 +277,7 @@ def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, env=
         m = model_op(cell_tag, v, model_pre(pre, vars))
         if m[0] == 'TRAP':
             went_on = m
-    ops = ((v >> 16) & 255, (v >> 8) & 255) if form == 'xy_imm' else ((v >> 16) & 255,)
+    ops = ((v >> 16) & 255, (v >> 8) & 255) if form in ('xy_imm', 'xy_br') else ((v >> 16) & 255,)
     unbound = [r for r, (s0, s1) in vars.items() if s0[0] is None and r in ops]
     binds = [r for r in unbound if vars[r][1][0] == 'bound']
     if not unbound or not kl0_pu.S_DEREF or form not in DEREF_FORMS:
@@ -406,6 +410,17 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
                 return 'FINDING', 'kl0.py refuses (%s); the held words take the exception' \
                     ' (%04x), W16 %r' % (m[1].split(':')[0], at, code), n
         return 'DIFFER', 'held words take the exception (%04x)' % at, n
+    if kl0_pu.FORMS0.get(idx, (None,))[0] == 'xy_br':
+        # seventh milestone: a test-and-branch (blt f4 / f5).  The model
+        # goes on (WENT_ON) or jumps to cell + 2 + c; the held words end
+        # with R04 as seeded (pc + 1, kl0_pu.BR_PC) or R04 + R01 + 1
+        got = pu.r.get(kl0_pu.BR_PC_REG)
+        want = (kl0_pu.BR_PC or 0) + (0 if went_on else 1 + (v & 255))
+        if not isinstance(got, tuple) or PU.is_stale(got) or got[1] != want:
+            return 'DIFFER', 'R04 %r, the model %s (%x)' % (
+                got, 'goes on' if went_on else 'jumps', want), n
+        words += ' -> ' + ('go on' if went_on else 'jump')
+        went_on = True
     if not went_on and post is not None:
         return 'DIFFER', 'held words end, the model did not go on (failed)', n
     diffs = []
@@ -469,6 +484,9 @@ def census(samples=None):
         r['n'] += 1
         if idx not in kl0_pu.FORMS0 or r['run'] >= SAMPLES_PER_SHAPE:
             continue
+        if BR_INT_ONLY and kl0_pu.FORMS0[idx][0] == 'xy_br' and key[1] != ('int', 'int'):
+            r['notrun'] = r.get('notrun', 0) + 1
+            continue        # seventh milestone: the non-integer arm is read, not run
         r['run'] += 1
         res, det, n = run_sample(ct, v, pre, post, went_on, vars=smp_vars,
                                  env=getattr(smp, 'env', None))
@@ -620,7 +638,7 @@ SYNTH_VALUES = (0, 1, -1, 2, -2, 3, -3, 7, -7, 10, -10, 100, -100, 0x7fff, -0x80
                 65536, -65536, 123456789, -123456789, 0x3fffffff, 0x40000000, 0x7fffffff,
                 -0x7fffffff, -0x80000000)
 SYNTH_PAIRS = (0, 1, -1, 7, -7, 0x7fffffff, -0x80000000, 0x40000000, -0x40000001, 123456789)
-SYNTH_KINDS = (0x140, 0x141, 0x145, 0x146, 0x148, 0x149, 0x027)
+SYNTH_KINDS = (0x140, 0x141, 0x145, 0x146, 0x148, 0x149, 0x027, 0x1f4, 0x1f5)
 
 
 def model_op(ct, v, pre):
@@ -634,9 +652,12 @@ def model_op(ct, v, pre):
     went = []
     m.nxt = lambda code, off, k=1: went.append(k == 1)
     m.fail = lambda: went.append(False)
+    m.pc = None
     a, b, c = (v >> 16) & 255, (v >> 8) & 255, v & 255
     try:
         getattr(m, 'op_' + r['mnemonic'])(None, 0, a, b, c, v)
+        if not went and m.pc == (None, 2 + c):
+            went.append(False)      # seventh milestone: a test-and-branch jumped
     except kl0.Trapped as e:
         return 'TRAP', e.kind
     except kl0.Refusal as e:
@@ -671,7 +692,11 @@ SYNTH_EXTRA = ((0x027, 0x2700ffff, 'held, not reached', 0x027),
                (0x149, 0x49000a00, 'SYNTHETIC cell', 0x149),
                (0x149, 0x49000000, 'SYNTHETIC cell', 0x149),
                (0x142, 0x42010201, 'SYNTHETIC cell', 0x140),
-               (0x143, 0x43010201, 'SYNTHETIC cell', 0x140))
+               (0x143, 0x43010201, 'SYNTHETIC cell', 0x140),
+               # seventh milestone: an else byte and a middle byte not zero
+               # (the held f4 / f5 cells' sweep has c = 0 or 1)
+               (0x1f4, 0xf4000205, 'SYNTHETIC cell', 0x1f4),
+               (0x1f5, 0xf5000209, 'SYNTHETIC cell', 0x1f5))
 
 
 def synth_cells(samples):
@@ -724,7 +749,7 @@ def synth(samples):
         cid, off, ct, _v, pre, post, went_on = smp
         a, b = (v >> 16) & 255, (v >> 8) & 255
         form = kl0_pu.FORMS0[idx][0]
-        cases = [(x,) for x in SYNTH_VALUES] if form != 'xy_imm' else \
+        cases = [(x,) for x in SYNTH_VALUES] if form not in ('xy_imm', 'xy_br') else \
             [(x, y) for x in SYNTH_PAIRS for y in SYNTH_PAIRS]
         key = '%s %08x' % (name(idx), v)
         cnt = out.setdefault(key, collections.Counter())
@@ -845,6 +870,40 @@ def float_state(rows):
     return dict(collections.Counter(r[1] for r in rows)), sorted(r[0] for r in rows if r[1] == 'FINDING')
 
 
+# ---- seventh milestone: the test-and-branch arms against LESST's (--cmp)
+# Each pair of syspsi words (f4 / f5's, blt 66 / 67's) is 'equal', 'target'
+# (they differ in EM 15..0 only: a branch target or a multiway base) or
+# 'other' (any other field).  jmpULET's non-integer arm 1834-1839 against
+# LESST's 102c-1031, jmpILET's 1844-1849 against noLESST's 103c-1041, and
+# the shared subroutine 184a-1853 against 1046-104f (MEASURED, held words).
+CMP_PAIRS = (('jmpULET/LESST', 0x1834, 0x102c, 6), ('jmpILET/noLESST', 0x1844, 0x103c, 6),
+             ('subroutine', 0x184a, 0x1046, 10))
+
+
+def cmp_arms():
+    """-> {pair name: {label: count}}, [(a, b, label)] for the 'other' words"""
+    st = kl0_pu.pu_store.stores()
+    out, other = {}, []
+    for nm, a, b, n in CMP_PAIRS:
+        c = collections.Counter()
+        for i in range(n):
+            d = st.psi[a + i] ^ st.psi[b + i]
+            lab = 'equal' if not d else 'target' if not d >> 16 else 'other'
+            c[lab] += 1
+            if lab == 'other':
+                other.append((a + i, b + i, '%016x' % d))
+        out[nm] = dict(c)
+    return out, other
+
+
+# 1838 / 1848 differ from 1030 / 1040 outside EM too: bits 49 and 39 (SC1F 4
+# with SD1F set: XR := R04, the jump's set-up)
+CMP_PINNED = ({'jmpULET/LESST': {'equal': 1, 'target': 4, 'other': 1},
+               'jmpILET/noLESST': {'equal': 2, 'target': 3, 'other': 1},
+               'subroutine': {'equal': 7, 'target': 3}},
+              [(0x1838, 0x1030, '000200800000007d'), (0x1848, 0x1040, '000200800000006f')])
+
+
 # ---- pins
 # (run, equal, differ, FINDING, stop, shapes, shapes all equal, held word paths)
 MUL_WORDS = '11ad 11ae 1412 1413 1414 141a 141b 141c 141d'
@@ -912,6 +971,13 @@ PINNED = {
         '%d/%s 0024 %s 002d%s' % (t, b, '0014' if t == 4 else '0012',
                                   ' -> bind' if b == 'above' else ' 002e -> bind + trail')
         for t in (4, 5) for b in ('above', 'below'))),
+    # seventh milestone, new kinds: the test-and-branch less_than /
+    # not_less_than ('xy_br').  f4: the 4 held samples on two integers go
+    # on (1830 1831); its 4 'var,var' samples (two unbound: kl0.py refuses)
+    # are not run (BR_INT_ONLY).  f5's one held sample is 'int,var' (not
+    # run).  The jump is run in the SYNTHETIC sweep (100 cases each)
+    'blt f4 jmpULET': (4, 4, 0, 0, 0, 2, 1, '1830 1831 -> go on'),
+    'blt f5 jmpILET': (0, 0, 0, 0, 0, 1, 0, ''),
 }
 # the SYNTHETIC sweep (--synth): {'kind cell': {label: count}}, with the
 # equal cases' sub-counts (not labels): 'of which trap W16 n' (the model
@@ -938,7 +1004,11 @@ SYNTH_PINNED = {'blt 40 ADD 40010302': {'equal': 100, 'of which trap W16 6': 18}
  'blt 49 DIVcnst 49030203': {'equal': 26},
  'blt 49 DIVcnst 49030403': {'equal': 26},
  'pmi 27 GINT 2700ffff': {'equal': 26},
- 'pmi 27 GINT 27010005': {'equal': 26}}
+ 'pmi 27 GINT 27010005': {'equal': 26},
+ # seventh milestone: a, b over SYNTH_PAIRS (both jump and go-on arms; the
+ # pairs 0x7fffffff / -0x80000000 tell a signed lt from an unsigned one)
+ 'blt f4 jmpULET f4010000': {'equal': 100},
+ 'blt f5 jmpILET f5000101': {'equal': 100}}
 SYNTH_REFUSED_PINNED = {}
 # Utter (2026-12-09): 24,718 / 1,489 -> 24,860 / 1,534, kinds unchanged;
 # the census rows that run further (6c into c7, a6 A != Y, blt 63;
@@ -948,7 +1018,11 @@ SYNTH_REFUSED_PINNED = {}
 # (psi/test_kl0.py test_census: up_down_icon code/4, scsi_common_if
 # create/3, /4, list_index_buffer get_partial_contents/4); of the 4 new
 # samples with a form, one pmi 21 GVART (equal)
-PINNED_TOTAL = (24883, 98, 5687)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289)
+# Seventh milestone: 24,883 -> 24,884 executed: kl0.py's f5 compares as blt
+# 67 (an unbound operand is the less), so the census row scroll_bar_icon
+# code/4 runs past @27e (refused -> success, psi/test_kl0.py); formed 5687 ->
+# 5696: + f4 8, + f5 1
+PINNED_TOTAL = (24884, 98, 5696)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1)
 # fifth milestone: get_list @59 now has a form; its A5 is unbound (write
 # mode; lockstep now gives the PU the sample's unbound variables, as
 # run_one).  In the carried state MDR2 holds the previous instruction's
@@ -970,8 +1044,26 @@ UNBOUND_CELLS = (0x40000102, 0x40010002, 0x41000102, 0x41010002, 0x42000102, 0x4
                  0x43000102, 0x43010002, 0x45000300, 0x46000300, 0x48000300, 0x49000300)
 UNBOUND_PINNED = {'equal': 12}
 
+def _br_lt_unsigned():
+    """injection: CNDF 7 EM1 0a (lt) at 1830 / 1840 read unsigned"""
+    orig = PU.COND_RULES[7]
+
+    def rule(pu, upc, x, a):
+        if upc in (0x1830, 0x1840):
+            a1, b1, _v = pu.alu_seen
+            return a1[1] & M32 < b1[1] & M32
+        return orig(pu, upc, x, a)
+    PU.COND_RULES[7] = rule
+
+
 INJECTIONS = {
     'kl1_store': lambda: setattr(kl0_pu, 'STORE', 'kl1'),
+    # seventh milestone: the test-and-branch forms
+    'br_form_off': lambda: [kl0_pu.FORMS0.pop(i) for i in (0x1f4, 0x1f5)],
+    'br_pc_off': lambda: setattr(kl0_pu, 'BR_PC', None),
+    'br_ir_c16': lambda: PU.RULES.update(sc2f1_ir=True),
+    'br_lt_unsigned': lambda: _br_lt_unsigned(),
+    'br_all_shapes': lambda: globals().update(BR_INT_ONLY=False),
     'start_low15': lambda: setattr(sysidat, 'START_PAGE', False),
     'blt_class0': lambda: setattr(sysidat, 'BLT_CLASS', 0),
     'opd_xy_swap': lambda: PU.RULES['opd_fields'].update({9: 'y', 0xa: 'x'}),
@@ -1283,6 +1375,13 @@ def main(argv):
                 n, lab, '(%02x, %08x)' % got if isinstance(got, tuple) else got,
                 '%08x' % want if want is not None else None))
         return 0
+    if argv[:1] == ['--cmp']:
+        cm, other = cmp_arms()
+        for k, v in cm.items():
+            print('%-16s %s' % (k, ', '.join('%s %d' % kv for kv in sorted(v.items()))))
+        for a, b, d in other:
+            print('  other: %04x / %04x differ in %s' % (a, b, d))
+        return 0
     if argv[:1] == ['--seq']:
         for cid, off, n, m, stop in seq_report(samples):
             print('%s @%x: %d instructions, %d matched in lockstep; %s' % (cid, off, n, m, stop))
@@ -1313,6 +1412,9 @@ def main(argv):
         ub = unbound_state()
         if ub != UNBOUND_PINNED:
             bad.append('unbound: got %r, pinned %r' % (ub, UNBOUND_PINNED))
+        cm = cmp_arms()
+        if cm != CMP_PINNED:
+            bad.append('cmp: got %r, pinned %r' % (cm, CMP_PINNED))
         fl = float_state(floats())
         if fl != FLOAT_PINNED:
             bad.append('floats: got %r, pinned %r' % (fl, FLOAT_PINNED))

@@ -2981,21 +2981,50 @@ class Machine:
         else:
             self.pc = (code, off + 2 + c)
 
+    # blt f4 / f5 (step 3m: less_than / not_less_than as a test-and-branch,
+    # h.esp:78-85).  F6 seventh milestone (2026-12-11): they compare as
+    # blt 66 / 67 do (op_less_than / op_not_less_than: _unbound_least, then
+    # _ordered: two floats by value, an integer below a float), the jump
+    # taking the place of the failure.  MEASURED on the held syspsi words
+    # (ref/psi3/README.md "Seventh milestone", kl0_check.py --cmp): jmpULET's
+    # non-integer arm 1834-1839 + 184a-1853 is LESST's 102c-1031 + 1046-104f
+    # word for word but for branch targets and 1838's XR := R04 (the jump's
+    # set-up), and jmpILET's 1844-1849 is noLESST's 103c-1041 so; their exits
+    # 1854 / 1856 stand where LESST's 1029 / 1039 stand.  The integer arm
+    # 1830-1833 is run (kl0_check.py census): 'go on' ends at 1831, the jump
+    # writes R04 := R04 + R01 + 1 (R04 = pc + 1, R01 = the else byte: OURS
+    # seeds, their sum checked against cell + 2 + u8).  So whatever blt 66 /
+    # 67 do on a non-integer, f4 / f5 do (MEASURED as words); what that is
+    # on two floats stays blt 66's INFERENCE (by value: the held non-integer
+    # arm was run only to 1561, the same-tag case_branch; read, not run).
+    # Before: integers only (a float refused: utter's repair route,
+    # fts##estimate @359 `5.0 < 4.0`)
     def op_if_less_than(self, code, off, a, b, c, v):
-        # step 3m: blt f4, less_than as a test-and-branch (h.esp:83-85)
-        x, y = self._int(self.x[a], 'if_less_than'), self._int(self.x[b], 'if_less_than')
+        x, y = self._lt_keys(a, b, 'if_less_than', None)
         if x < y:
             self.nxt(code, off)
         else:
             self.pc = (code, off + 2 + c)
 
     def op_if_not_less_than(self, code, off, a, b, c, v):
-        # step 3m: blt f5, not_less_than as a test-and-branch (h.esp:78-81)
-        x, y = self._int(self.x[a], 'if_not_less_than'), self._int(self.x[b], 'if_not_less_than')
+        x, y = self._lt_keys(a, b, 'if_not_less_than', None)
         if x >= y:
             self.nxt(code, off)
         else:
             self.pc = (code, off + 2 + c)
+
+    def _lt_keys(self, a, b, what, kind):
+        """The keys blt 66 / 67 / f4 / f5 compare A_a and A_b by, or a
+        Refusal (KIND None: 'unbound argument' when one is a variable, as
+        op_not_less_than; else KIND)."""
+        x0, y0 = deref(self.x[a]), deref(self.x[b])
+        x, y = self._unbound_least(x0, y0)
+        if x is None:
+            x, y = self._ordered(x0, y0)
+        if x is None:
+            k = kind or ('unbound argument' if isinstance(x0, Var) or isinstance(y0, Var) else 'built-in')
+            raise Refusal(k, '%s on %r, %r' % (what, x0, y0))
+        return x, y
 
     def op_less_than(self, code, off, a, b, c, v):
         # blt 66 and 67 on two integers, or (MENDELS's phase drives,
@@ -3008,14 +3037,9 @@ class Machine:
         # 1.0)/DNumF =< CountF`: pmi a8 float 1.0, blt 41, 42, 43, then
         # `blt 67 01 00 00`).  That the machine compares two floats by
         # value INFERENCE; a float with an integer by the order of types
-        # (_ordered, PRINTED, since 2026-12-01).  The test-and-branch forms (f4, f5) stay
-        # integer-only: no float use of them is reached or witnessed
-        x0, y0 = deref(self.x[a]), deref(self.x[b])
-        x, y = self._unbound_least(x0, y0)
-        if x is None:
-            x, y = self._ordered(x0, y0)
-        if x is None:
-            raise Refusal('built-in', 'less_than on %r, %r' % (x0, y0))
+        # (_ordered, PRINTED, since 2026-12-01).  The test-and-branch forms
+        # (f4, f5) compare the same way since the F6 seventh milestone
+        x, y = self._lt_keys(a, b, 'less_than', 'built-in')
         if x < y:
             self.nxt(code, off)
         else:
@@ -3047,13 +3071,7 @@ class Machine:
         return (0, 1) if xv else (1, 0)
 
     def op_not_less_than(self, code, off, a, b, c, v):
-        x0, y0 = deref(self.x[a]), deref(self.x[b])
-        x, y = self._unbound_least(x0, y0)                 # as op_less_than
-        if x is None:
-            x, y = self._ordered(x0, y0)
-        if x is None:
-            raise Refusal('unbound argument' if isinstance(x0, Var) or isinstance(y0, Var) else 'built-in',
-                          'not_less_than on %r, %r' % (x0, y0))
+        x, y = self._lt_keys(a, b, 'not_less_than', None)  # as op_less_than
         if x >= y:
             self.nxt(code, off)
         else:
