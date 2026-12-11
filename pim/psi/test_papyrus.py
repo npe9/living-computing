@@ -127,7 +127,12 @@ class Session(unittest.TestCase):
         self.assertTrue(stop.startswith('would suspend: no process is ready'), stop)
         self.assertEqual(rep['stages'], ['menu', 'papyrus', 'load', 'name', 'theorem',
                                          'type_class', 'ext_class', 'type_true'])
-        self.assertIn('simpos##editor_command_interpreter @8c', rep['where'])
+        # the key wait: :get(I!input, X), since 2026-12-11 in the
+        # interpreter's local got/2 (keyboard-macro playback, pmacs.md §9.2
+        # row K) at @291, called from the loop at @de (before: @8c, the
+        # same get inline in the loop); stop, stages and dots unchanged
+        self.assertIn('simpos##editor_command_interpreter @291', rep['where'])
+        self.assertIn('simpos##editor_command_interpreter @de', rep['where'])
         # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_1-8)
         self.assertEqual(rep['dots'], {'menu': 124316, 'papyrus': 158322, 'load': 158973,
                                        'name': 160335, 'theorem': 164852,
