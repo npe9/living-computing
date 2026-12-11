@@ -1,0 +1,37 @@
+% Stand-in for SIMPOS's class `binary_file_marker` (a file accessor's
+% marker), compiled by psi/espc.py into the package `simpos`.  Recreation
+% plan S9 / C4, 2026-12-10.  Not one of TR-524 App. A's nine classes:
+% TR-524 p12 says an accessor is "a pair of a buffer and a marker" and its
+% printed methods pass `Marker`, but no marker class is printed.  The
+% class name is the held callers': cil ds_bep.esp:2167-2168 and gog-esp
+% MONDAIZU.ESP:22-23 (`:create(#binary_file_marker, M)`,
+% `:set_position(M, P)`; docs/simpos/required/per_program).
+% HELD-SOURCE (CESP port): every method, from morphana/_simpos/bfiles.esp
+% class binary_file_marker (ifs/natural-lang/cesp/morphana.tar.Z, 1992).
+% The position is in bytes (the buffer's data_size unit).
+
+class binary_file_marker has
+
+% HELD-SOURCE: bfiles.esp:518 (CESP port, bfiles.esp binary_file_marker create/2)
+:create(Class, Marker) :-
+        :new(Class, Marker) ;
+
+instance
+
+% HELD-SOURCE (CESP port, bfiles.esp: the slot pos, initially 0)
+attribute pos := 0;
+
+% HELD-SOURCE: bfiles.esp:525 (CESP port, bfiles.esp set_position/2)
+:set_position(Marker, Pos) :-
+        Marker!pos := Pos ;
+
+% HELD-SOURCE: bfiles.esp:528 (CESP port, bfiles.esp position/2)
+:position(Marker, Marker!pos) ;
+
+% HELD-SOURCE: bfiles.esp:530 (CESP port, bfiles.esp increment_position/2: past the
+% buffer's data)
+:increment_position(Marker, Buffer) :-
+        :data_size(Buffer, Size),
+        Marker!pos := Marker!pos + Size ;
+
+end.

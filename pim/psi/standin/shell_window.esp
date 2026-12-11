@@ -1,0 +1,15 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The shell (2026-12-10, standin/shell.esp): the shell's
+% window.  The shell is a window whose standard ports are the window
+% itself (TM-388 p82, PRINTED; docs/simpos/subsystems/shell.md §5.3.2);
+% its class is not named anywhere held.  OURS class name: the debugger's
+% window (debugger_window.esp, putt/2 for a prompt with the line typed
+% after it on its line), a class of its own so a session can tell the two
+% windows apart.
+% LABEL: OURS
+
+class shell_window has
+
+nature debugger_window;
+
+end.

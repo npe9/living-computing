@@ -7,18 +7,22 @@ PROMPT checkpoint. It is a port, not a new reading: every instruction
 is pimm.py's `i_*` method, one Rust function each, in the file's order,
 and every INFERENCE/OURS rule of pimm.py is carried as it is. An
 instruction pimm.py refuses, this refuses with the same text; one this
-port does not have stops the run loud ("Not ported" below). One
-departure, deliberate and OURS (S4): a stale hook of a goal parked on a
-stopped or exhausted shoen wakes nothing here (`src/machine.rs`
-bind_base), where pimm.py would wake it; it fired in no deterministic
-run measured ("Threads (S4)" below).
+port does not have stops the run loud ("Not ported" below). S4's fix
+(a stale hook of a goal parked on a stopped or exhausted shoen wakes
+nothing, `src/machine.rs` bind_base, OURS) was found here first and
+ported back into pimm.py on 2026-12-10 (blob `54ce597b`, owner decision
+7, `docs/multicore_plan.md` §7), so it is no longer a departure.
 
-Ported from pimm.py blob `5efa23ca5f83809014c6b724e5b2aa92a9478b6a` (S2 ported
+Ported from pimm.py blob `5efa23ca5f83809014c6b724e5b2aa92a9478b6a` (blob
+`54ce597b916a2ce350985cb91ded875482cbaa26` is it plus S4's fix ported
+back, 2026-12-10: nothing to port here) (S2 ported
 `9643c2a9`; S0 added only the `merger_tail_other` hook, ported) and
 pimm_gc.py blob `9793ad1cb3f7107349d5d1b8b2a0b24d8a072305`. A change
 to either needs the same change here; `tracediff.py` finds where they
 part. N PEs (S3): pimm_pe.py blob
-`9eb40d3abfeab409d72c061119025160a29d046d` (with S0's four rules), "N PEs" below;
+`9eb40d3abfeab409d72c061119025160a29d046d` (with S0's four rules; blob
+`c3418c1bc9037c85e552adba110334aebd0e244b` is it plus the S4 path count,
+2026-12-10, already here), "N PEs" below;
 `pe_tracediff.py` finds where they part.
 
 ## Results (2026-12-10)
@@ -176,6 +180,9 @@ M5_CACHE=SLIM pypy3 ref/native/pe_speed.py ~/pim-checkpoints/LINK.pkl
 M5_CACHE=SLIM pypy3 ref/native/pe_threads.py ~/pim-checkpoints/LINK.pkl --what nq8,nq12,m5,m6,nq13 --seeds 20 --threads 20
 M5_CACHE=SLIM pypy3 ref/native/pe_threads.py ~/pim-checkpoints/LINK.pkl --injections WORK [NAME ...]
 M5_CACHE=SLIM pypy3 ref/native/pe_threads.py ~/pim-checkpoints/LINK.pkl --speed --prog nq13 --n 1,2,4,8,16 --reps 3
+# the demo (S5): PIMOS on N threads, goals typed at its prompt; the table
+M5_CACHE=SLIM pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
+M5_CACHE=SLIM pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --table --reps 3 --mgtp-runs 5
 ```
 
 The snapshot is about 650 MB and is never committed. `fep_bridge.py`
@@ -455,8 +462,8 @@ variables woke it while it was still on the parked list, and the
 shoen's release queued it a second time. Now a SUSPENDED goal found on
 a parked list of its shoen chain is not woken; the PE counts the path
 `a stale hook of a parked goal wakes nothing`. pimm.py and pimm_pe.py
-keep the bug (`ref/pimm` is not edited); this is the one place the
-port departs from them. It fired in no deterministic run measured: M1-M6, S0's
+kept the bug until 2026-12-10, when the fix was ported into them
+(owner decision 7; pimm_pe.PE counts the same path). It fired in no deterministic run measured: M1-M6, S0's
 pins and the 138 oracle-suite programs are identical after it (below),
 and a read-only probe of `pimm.Machine.bind` (`stale_probe.py`) counted 0 such
 wakes in `lockstep_shoen.py`, `lockstep_shoen2.py` and
@@ -471,8 +478,8 @@ through one suspension flag, swapped to EOL by the first wake
 So on VPIM a goal is woken once, parked or not (INFERENCE: its
 stopped goals go on the foster parent's list,
 `structures/str_fp_record.psl.c` `_FP_STOPPED_GOALS_OFFSET`, after
-that wake). Whether to port the fix into pimm.py is an owner decision
-(`docs/multicore_plan.md` §7).
+that wake). Ported into pimm.py 2026-12-10 (`docs/multicore_plan.md`
+§7 item 7, its re-verification there).
 
 **The matrix** (`pe_threads.py --what nq8,nq12,m5,m6,nq13 --seeds 20
 --threads 20 --budget 16`, 1,097 s, load 9-22): 200 runs, 200 PASS, 0
@@ -553,5 +560,43 @@ nq14 (`365596`, once each, quota 1,000,000; load 10-12):
   ...247; nq14 968,818,696 on 1, ...695 elsewhere, the S0 pin).
 - The wall column is S3's shim, not the emulator: the snapshot of
   every PE is sent whole and the changed cells brought back, about
-  14 s at 16 PEs. The demo (S5) should keep the System in the server
+  14 s at 16 PEs. The demo (S5, below) keeps the System in the server
   across boot and goal instead.
+
+## The demo (S5, 2026-12-10)
+
+`demo.py` is "PIM/m on multi-core". It boots PIMOS on N threads, types
+`cn`, nq13, nq12, nq14 and MGTP/N at its prompt, and checks every
+answer, all from one command. `docs/multicore_demo.md` has the table,
+the console text, the commands to reproduce it, and what it is not.
+
+    M5_CACHE=SLIM pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
+    M5_CACHE=SLIM pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --table --reps 3 --mgtp-runs 5
+
+**What it adds to the crate.** Two server commands in `src/serve.rs`:
+- `GO`: S4's `DRIVE` with no memory copied before the drive and none
+  sent back after it, only a summary of counts;
+- `STAT`: the same summary, with no drive.
+
+`PUT`, `RUN` and `DRIVE` are unchanged, so the deterministic mode is
+unchanged. The System is put once, after it is built, and stays in the
+server. The Python objects are not read again after that. The FEP
+stand-in, and with it the console text, stays in Python. So a goal's
+wall time is its drive plus one pipe round trip. S4's harness spent
+about 14 of 17 s moving memory at 16 PEs.
+
+**The temp-directory leak, fixed.** `s0_nq.py`, `m6_mgtpn.py` and
+`pe_threads.py` end each forked run with `os._exit`, which runs no
+`atexit` handlers. Each fork's server directory and its exported base
+(about 600 MB) were left in `$TMPDIR`; an earlier S0 run left 27 GB.
+OBSERVED before the fix: one nq8 run on 2 PEs left 2 directories
+(590 MB). The fix:
+- `pe_native.install()` wraps `os._exit`, so a process removes the
+  directories it made itself (by pid) before it exits;
+- `m_native.py` and `demo.py` run in a run-scoped `PE_NATIVE_TMP` that
+  they remove at the end, on SIGTERM too.
+
+OBSERVED after the fix: two runs left 0 directories, and so did a run
+whose parent was killed with SIGTERM mid-run. The identity re-checks
+(M1-M6, S0, the 21 KLIC programs) and a `pe_threads.py` nq8 run (one
+seeded, one threaded, PASS) left none either.

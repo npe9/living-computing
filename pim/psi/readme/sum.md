@@ -140,8 +140,10 @@ The census's own count is not changed here (open decision 6).
   INTERPOLATED: putt writes through a fresh buffer), `putb/3` (the first
   N characters as a line, INFERENCE from evaltest/michigo's use),
   `getl/2` (the line typed, echoed, to RETURN, as a string; INFERENCE).
-- `psi/standin/multi_column_menu.esp`: `read/2` (the menu's buffer, as
-  the other menus) and a menu made with no size resized when
+- `psi/standin/multi_column_menu.esp`: the nature as_input, for its
+  `read/2` (a nature, not a copy: a copied read/2 was a second
+  alternative in librarian_command_menu and broke the file manipulator's
+  abort) and a menu made with no size resized when
   set_font/2, set_label_font/2 or set_title/2 change its natural size
   (TM-125 p7, INFERENCE). Without it 7.終了 was cut off. A menu given a
   size by set_size/3 keeps it (`before:set_size`; MENDELS's title strips
@@ -234,7 +236,7 @@ H = test_held_route, C = test_compile, K = test_focus_pro_kept):
   getl_missing                   A, E, H, Sh
   putb_missing                   E
   unquote_atom_missing           A, test_edit, E, H, Sh
-  menu_read_missing              A, E, H, Sh
+  menu_as_input_missing          A, E, H, Sh
   menu_not_resized               A, Sh
   focus_pro_last_kept            A, C, K, Sh
   con_file_empty                 A, test_con_text, E, Sh

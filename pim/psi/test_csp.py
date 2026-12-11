@@ -270,7 +270,22 @@ class Census(unittest.TestCase):
         # set_marker_type/3 (new, TM-125 p17) inherited by
         # csp_boot_redio_back_window, refused (unbound receiver, slot shown),
         # as its draw_marker/2 and set_marker_position/4 rows are
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10997, 280))
+        # PAPYRUS's second milestone (2026-12-10; row by row against
+        # f695f4ad, and again merged with F6 fifth against master 3f9f448b,
+        # nothing changed or gone): 16 rows more, inherited new
+        # stand-in methods: basic_window input_buffer/2 (12, failure: these
+        # windows have no buffer) and as_superior read_with_code/3 (4,
+        # refused: get/2 on the buffer, a slot constant)
+        # the shell and debugger (2026-12-10; row by row against master
+        # 220bcd2c, variable names normalised): 43 rows more, all as_program
+        # get_arguments/2 (added for the shell's commands, inherited by every
+        # as_program class), all success; none gone, none changed
+        # ICOTEXT's semantic-structure window (2026-12-10; row by row against
+        # 3f9f448b's stand-ins): 2 rows more, both inherited new as_graphics
+        # methods on csp_boot_redio_back_window: draw_filled_ellipse/8
+        # (success) and copy/9 (refused, graphics_refused/2: the receiver's
+        # arguments are not ICOTEXT's form); none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11058, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -306,7 +321,14 @@ class Census(unittest.TestCase):
         # row): 3,858 / 1,369 / 5,708, exception 32
         # EUODHILOS (2026-12-10; the 1 new row, refused; on the tree
         # merged with master 220bcd2c): 3,858 / 1,369 / 5,709, exception 32
-        self.assertEqual(dict(out), {'success': 3858, 'failure': 1369, 'refused': 5709, 'step limit': 29,
+        # PAPYRUS's second milestone, merged with F6 fifth (row by row
+        # against master 3f9f448b, 2026-12-10): the 16 new rows only,
+        # input_buffer/2 12 failures, read_with_code/3 4 refused:
+        # 3,858 / 1,381 / 5,712, exception 32
+        # the shell and debugger (2026-12-10): success +43 (get_arguments/2)
+        # ICOTEXT (2026-12-10): success +1 (draw_filled_ellipse/8), refused +1
+        # (copy/9), the two new rows of test_totals' count above
+        self.assertEqual(dict(out), {'success': 3902, 'failure': 1381, 'refused': 5714, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -367,7 +389,13 @@ class Census(unittest.TestCase):
         # test_totals): artefact -> run, 31 (with GOG's game, measured on
         # the merged tree; again with PAPYRUS's)
         # EUODHILOS (2026-12-10, test_totals): artefact +1 (the new row)
-        self.assertEqual(dict(cats), {'run': 5259, 'artefact': 5455, 'standin': 57, 'machine': 8,
+        # PAPYRUS's second milestone (test_totals, merged with F6 fifth,
+        # row by row against master 3f9f448b): run +12 (input_buffer/2),
+        # artefact +4 (read_with_code/3)
+        # the shell and debugger (2026-12-10, test_totals): run +43
+        # ICOTEXT (2026-12-10, test_totals): run +1 (draw_filled_ellipse/8),
+        # artefact +1 (copy/9)
+        self.assertEqual(dict(cats), {'run': 5315, 'artefact': 5460, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

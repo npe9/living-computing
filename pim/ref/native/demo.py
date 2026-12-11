@@ -1,0 +1,404 @@
+#!/usr/bin/env python3
+"""S5 of the multicore sidequest (OURS, docs/multicore_plan.md 5, 6):
+"PIM/m on multi-core", the demo.  The held PIMOS booted to `Shell>>` on
+N PE threads of the native emulator, goals typed at its prompt, their
+answers printed; one command, the System kept in the server.
+
+    pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp]
+          [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
+          [--inject answer]
+    pypy3 ref/native/demo.py LINK.pkl --table [--n 1,2,4,8,12,16] [--reps 3]
+          [--table-goals nq13,nq14] [--mgtp-runs 5] [--json OUT]
+        the S5 table: one fresh demo process per (rep, N), one at a
+        time, then MGTP/N on 6 threads --mgtp-runs times; medians printed
+
+(M5_CACHE=FILE keeps m5_boot's slim machine between runs, as for M5.)
+Defaults: --n 16, every goal; a goal that needs more PEs than N (mgtp:
+6) is skipped and said so.  docs/multicore_demo.md has the commands and
+the table.
+
+What is typed, in order (each step one GO: the server drives the System
+to quiescence with the FEP idle, src/serve.rs drive):
+  boot    the held PIMOS (m5_boot's machine) to `Shell>> `
+  cn      `cn` (shell/utils/cn.kl1, held): "Number of node = N"
+  nq13    compile (!package work, klicshim, nq13_s0, !exit), listener,
+          default_package(work)., statistics., then `main:main.`, then
+          `exit.` (the Listener's own command, back to `Shell>> `)
+  nq12/14 compile (!package work, nqueen_s0, util and mgtpv0 if mgtp is
+          asked), listener, default_package(work)., statistics.,
+          print_depth(20)., print_length(100).; `main:main(12).`,
+          `main:main(14).`
+  mgtp    INSTALL.j's goal (m6_mgtpn.goal_for, workers 1..5): unsat
+The ports are s0_nq.py's (held KLIC 2.002 text, two OURS edits each,
+the klicshim), the MGTP/N files m6_mgtpn.py's (held, whole).  nq13.kl1
+and nqueen.kl1 are both `:- module main.`, so they are compiled one
+after the other into package work, the Listener left between them.
+
+The System: built as m6_mgtpn.start builds it (pimm_pe.System on the
+slim machine, ipl's two goals on PE 0, the FEP stand-in on PE 0), put
+into `pimnative serve` ONCE (pe_native.put), then driven with the
+server's GO (src/serve.rs): no copy of memory before the drive and none
+back after, only a summary (reductions, instructions, goals waiting,
+collections per PE; anomalies; quiescences and WEC checks; the stale-
+hook count).  So a goal's wall time is its drive plus a pipe round
+trip.  The Python System is NOT updated after the put, so nothing here
+reads it again; the FEP (and so the window text) is Python's, served
+over the pipe.  PE_NATIVE_THREADS=1 (one OS thread a PE) unless --det
+(the deterministic round-robin, quota --quota).
+
+Judged at each step (FAIL lines, exit 1):
+  boot   the window ends `Shell>> `
+  cn     `Number of node = N`
+  each compile: `"work:: main" Loaded` (and mgtpv0's) and the prompt
+  nq*    the output between the goal and the Listener's statistics is
+         the oracle's text byte for byte (cmpdir/nqueen12/13/14.out,
+         held), the stop `nothing left to run`, no goal left waiting by
+         the goal, no anomaly, every PE reducing (N > 1), the PEs'
+         reductions at least s0_nq.DERIVED's count
+  mgtp   Result = unsat, the stop, no anomaly
+and on threads the server checks WEC at every quiescence (src/threads.rs).
+
+--inject answer: the ports' count/3 started at 1 (s0_nq's `answer`
+injection): each nq answer one high per goal.  OBSERVED 2026-12-10
+(--n 4 --goals cn,nq13,nq12): 2 FAIL lines, `nq13 answer '73844\\n'`
+and `nq12 answer '14310\\n'`; cn, the compiles and every other check
+pass.
+
+Temp files: one run-scoped directory (PE_NATIVE_TMP, under the one given
+or the system's), removed at the end, a SIGTERM too.
+"""
+import json
+import os
+import re
+import shutil
+import signal
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PIMM = os.path.join(HERE, '..', 'pimm')
+sys.path.insert(0, HERE)
+sys.path.insert(0, PIMM)
+
+T0 = time.time()
+MGTP_PES = 6            # INSTALL.j's run: the master on PE 0, workers 1..5
+
+
+def say(text):
+    print('%6.1fs %s' % (time.time() - T0, text), flush=True)
+
+
+def opt(argv, flag, default, conv=str):
+    v = [argv[i + 1] for i, a in enumerate(argv) if a == flag]
+    return conv(v[-1]) if v else default
+
+
+class Demo:
+    def __init__(self, blob, loaded, n, quota, heap):
+        import longrun_ipl as lr
+        import pe_native
+        import pimm
+        import pimm_pe
+        import fep as fepm
+        import m5_boot as m5
+        self.pe_native, self.n, self.quota = pe_native, n, quota
+        pimm.Machine.heap_limit = heap
+        s = pimm_pe.System(blob, n)                 # m6_mgtpn.start's System
+        for pe in s.pes:
+            pe.ahead = True
+            pe.tr = lr.GoTrace()
+        b = s.pes[m5.BOOT]
+        im = b.im
+        boot_info = b.new_var()
+        b.argv[1], b.argv[2] = pimm.marked(loaded), pimm.marked(boot_info)
+        b.record(pimm.READY, pimm.predicate(im, 'top', 'go_pimos1/2'), b.argv[1:3])
+        b.spawn(pimm.predicate(im, 'ipl', 'make_boot_info/1'), [boot_info])
+        self.dev = b.fep = fepm.Fep(lr.kernel_file, getb_unit=2, lines=[], list_dir=lr.home_listing)
+        self.s = s
+        t = time.time()
+        self.srv, self.sid = pe_native.put(s)       # the one put
+        self.put_s = time.time() - t
+        self.srv.ask('STAT %s %s' % (self.sid, self.srv.dir))
+        self.last = self.summary()
+
+    def summary(self):
+        with open(os.path.join(self.srv.dir, 'go.json')) as f:
+            r = json.load(f)
+        os.unlink(os.path.join(self.srv.dir, 'go.json'))
+        r['sent'] = {k: v for k, v in r['sent']}
+        return r
+
+    def go(self, lines):
+        """lines typed; the System driven (GO); (window text, summary)"""
+        import pimm_pe
+        for x in lines:
+            self.dev.script.append(('getl', x))
+        log0 = len(self.dev.log)
+        l0 = os.getloadavg()[0]
+        t = time.time()
+        self.srv.ask('GO %s %s %d %d' % (self.sid, self.srv.dir, self.quota, 10 ** 12),
+                     fep=self.dev, tape=self.s.pes[0].scsi_tape)
+        wall = time.time() - t
+        r = self.summary()
+        r['wall'] = wall
+        r['load_before'], r['load_after'] = l0, os.getloadavg()[0]
+        prev = self.last
+        self.last = dict(r)
+        for k in ('reductions', 'instructions', 'nsusp', 'collections'):
+            r['d_' + k] = [a - b for a, b in zip(r[k], prev[k])]
+        for k in ('quiescences', 'wec_checks', 'stale', 'anomalies'):
+            r['d_' + k] = r[k] - prev[k]
+        r['d_sent'] = {pimm_pe.KIND_NAMES.get(int(k), k): v - prev['sent'].get(k, 0)
+                       for k, v in r['sent'].items() if v != prev['sent'].get(k, 0)}
+        return ''.join(x for _d, x in self.dev.log[log0:]), r
+
+
+def stop_of(r):
+    if r.get('exc') is not None:
+        return 'raised %r' % (r['exc'],)
+    return r['stop']
+
+
+def run(argv):
+    import m5_boot as m5
+    import m6_mgtpn as m6
+    import s0_nq as s0
+    import longrun_ipl as lr
+    link = argv[1]
+    n = opt(argv, '--n', 16, int)
+    goals = opt(argv, '--goals', 'cn,nq13,nq12,nq14,mgtp').split(',')
+    det = '--det' in argv
+    quota = opt(argv, '--quota', 1000000, int)
+    # M6's 24M cells a PE on every run (OURS): with S0's 8M, the second
+    # compile after nq13 on 8 threads stopped `heap full: past the heap
+    # limit` (OBSERVED 2026-12-10, the first --table run)
+    heap = opt(argv, '--heap', m6.HEAP_LIMIT, int)
+    inject = opt(argv, '--inject', '')
+    if inject not in ('', 'answer'):
+        raise SystemExit('--inject: answer')
+    if 'mgtp' in goals and n < MGTP_PES:
+        say('mgtp skipped: INSTALL.j\'s run places workers on PEs 1..5, so it needs %d PEs (N = %d)' % (MGTP_PES, n))
+        goals.remove('mgtp')
+    if det:
+        os.environ.pop('PE_NATIVE_THREADS', None)
+    else:
+        os.environ['PE_NATIVE_THREADS'] = '1'
+    import pe_native
+    pe_native.install()
+    blob, loaded, _info = m5.slim(link)
+    # the home files: the klicshim, the ports, MGTP/N (each runner's own)
+    with open(s0.SHIM, 'rb') as f:
+        lr.add_home_file('klicshim.kl1', f.read())
+    for p in ('nq13', 'nq12'):
+        P = s0.PROGRAMS[p]
+        lr.add_home_file(P['port'] + '.kl1', s0.port_text(P, inject == 'answer').encode('latin-1'))
+    m6.serve()
+    say('PIM/m on multi-core: N = %d PE %s, quota %d, heap_limit %d cells a PE; goals %s; load %.1f' % (
+        n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', quota, heap,
+        ','.join(goals), os.getloadavg()[0]))
+    d = Demo(blob, loaded, n, quota, heap)
+    say('System put into the server once (%.1f s)' % d.put_s)
+    bad, rows, windows = [], [], []
+
+    def step(name, lines, check=None):
+        text, r = d.go(lines)
+        windows.append('---- %s: typed %r\n%s' % (name, lines, text))
+        st = stop_of(r)
+        ok = st.startswith('nothing left')
+        if not ok:
+            bad.append('%s stop %s' % (name, st))
+        if r['d_anomalies']:
+            bad.append('%s anomalies %r' % (name, r['anomalies_first']))
+        row = dict(step=name, typed=lines, drive=r['secs'], wall=round(r['wall'], 3), stop=st,
+                   load_before=round(r['load_before'], 1), load_after=round(r['load_after'], 1),
+                   reductions=r['d_reductions'], instructions=r['d_instructions'], waiting=sum(r['d_nsusp']),
+                   collections=r['d_collections'], quiescences=r['d_quiescences'], wec_checks=r['d_wec_checks'],
+                   stale=r['d_stale'], messages=r['d_sent'])
+        if check:
+            row.update(check(text, r) or {})
+        rows.append(row)
+        say('%-8s drive %8.3f s  wall %8.3f s  load %.1f/%.1f  %s%s' % (
+            name, r['secs'], r['wall'], r['load_before'], r['load_after'],
+            row.get('answer', '') and 'answer %s  ' % row['answer'], st))
+        return text, r
+
+    def boot_check(text, r):
+        if not text.endswith('Shell>> '):
+            bad.append('boot: the window ends %r' % text[-80:])
+        return dict(answer='Shell>>' if text.endswith('Shell>> ') else None)
+
+    def cn_check(text, r):
+        m = re.search(r'Number of node = (\d+)', text)
+        if not m or int(m.group(1)) != n:
+            bad.append('cn: %r' % text[-200:])
+        return dict(answer=m and int(m.group(1)))
+
+    def loaded_check(mods, prompt):
+        def c(text, r):
+            for x in mods:
+                if '"work:: %s" Loaded' % x not in text and '"work:: %s" Updated' % x not in text:
+                    bad.append('compile: "work:: %s" not Loaded or Updated: %r' % (x, text[-300:]))
+            if not text.endswith(prompt):
+                bad.append('compile: the window ends %r, not %r' % (text[-60:], prompt))
+        return c
+
+    def nq_check(name):
+        P = s0.PROGRAMS[name]
+
+        def c(text, r):
+            out, red = s0.output(dict(window=text), P)
+            want = s0.oracle(P)
+            if out != want:
+                bad.append('%s answer %r, the oracle %r' % (name, out, want))
+            if sum(r['d_nsusp']) != 0:
+                bad.append('%s goals left waiting %d' % (name, sum(r['d_nsusp'])))
+            if n > 1 and any(x == 0 for x in r['d_reductions']):
+                bad.append('%s a PE did not reduce %r' % (name, r['d_reductions']))
+            if sum(r['d_reductions']) < s0.DERIVED[name][2]:
+                bad.append('%s reductions %d below the DERIVED %d' % (name, sum(r['d_reductions']),
+                                                                     s0.DERIVED[name][2]))
+            rps = red / r['secs'] if red and r['secs'] else None
+            return dict(answer=out and out.strip(), listener=red, rps_derived=rps and round(rps))
+        return c
+
+    def mgtp_check(text, r):
+        g = m6.answer(text)
+        if g['Result'] != 'unsat':
+            bad.append('mgtp Result %r: %r' % (g['Result'], text[-300:]))
+        # m6_mgtpn's check: the goals left are the %reads never answered
+        unanswered = r['d_sent'].get('read', 0) - r['d_sent'].get('answer_value', 0)
+        if sum(r['d_nsusp']) != unanswered:
+            bad.append('mgtp goals left %d, reads unanswered %d' % (sum(r['d_nsusp']), unanswered))
+        return dict(answer=g['Result'], ncalc=g['Ncalc'], listener=g['reductions'],
+                    rps_derived=g['reductions'] and r['secs'] and round(g['reductions'] / r['secs']))
+
+    step('boot', [], boot_check)
+    if 'cn' in goals:
+        step('cn', ['cn'], cn_check)
+    if 'nq13' in goals:
+        step('compile', ['compile', '!package work', 'klicshim', s0.PROGRAMS['nq13']['port'], '!exit', 'listener',
+                         'default_package(work).', 'statistics.'], loaded_check(['main', 'io'], '[3] '))
+        step('nq13', [s0.PROGRAMS['nq13']['goal']], nq_check('nq13'))
+        rest = [g for g in goals if g in ('nq12', 'nq14', 'nq8', 'mgtp')]
+        if rest:
+            step('exit', ['exit.'], lambda text, r: None if text.endswith('Shell>> ') else bad.append(
+                'exit: the window ends %r' % text[-80:]))
+    rest = [g for g in goals if g in ('nq12', 'nq14', 'nq8', 'mgtp')]
+    if rest:
+        nqs = [g for g in rest if g != 'mgtp']
+        files = (['klicshim'] if 'nq13' not in goals else []) + (['nqueen_s0'] if nqs else []) + \
+            (['util', 'mgtpv0'] if 'mgtp' in rest else [])
+        mods = (['main'] if nqs else []) + (['mgtpv0'] if 'mgtp' in rest else [])
+        setup = ['compile', '!package work'] + files + ['!exit', 'listener', 'default_package(work).', 'statistics.',
+                                                         'print_depth(20).', 'print_length(100).']
+        # the Listener's prompt number: one per line typed in it (5 lines: [5] ), as m6_mgtpn
+        step('compile', setup, loaded_check(mods, '[5] '))
+        for g in rest:
+            if g == 'mgtp':
+                goal, _want = m6.printed()
+                step('mgtp', [m6.goal_for(goal, 1, 5)], mgtp_check)
+            else:
+                step(g, [s0.PROGRAMS[g]['goal']], nq_check(g))
+    out = opt(argv, '--json', None)
+    if out:
+        with open(out, 'w') as f:
+            json.dump(dict(n=n, det=det, quota=quota, heap=heap, inject=inject, put_s=d.put_s, rows=rows,
+                           bad=bad), f, indent=1)
+    wout = opt(argv, '--window', None)
+    if wout:
+        with open(wout, 'w') as f:
+            f.write('\n'.join(windows))
+    for b in bad:
+        print('FAIL', b[:400])
+    total = time.time() - T0
+    print('demo: %s (N = %d, %d steps, %.1f s in all)' % ('FAIL' if bad else 'PASS', n, len(rows), total))
+    return 1 if bad else 0
+
+
+def median(xs):
+    xs = sorted(x for x in xs if x is not None)
+    return xs[len(xs) // 2] if xs else None
+
+
+def table(argv):
+    """the S5 table: for each rep and N, one fresh demo process (boot,
+    nq13, nq14 by default), one at a time; then MGTP/N on 6 threads
+    --mgtp-runs times; the rows as JSON (--json) and a summary"""
+    import subprocess
+    ns = [int(x) for x in opt(argv, '--n', '1,2,4,8,12,16').split(',')]
+    reps = opt(argv, '--reps', 3, int)
+    goals = opt(argv, '--table-goals', 'nq13,nq14')
+    mruns = opt(argv, '--mgtp-runs', 5, int)
+    root = os.environ['PE_NATIVE_TMP']
+    runs = []
+
+    def one(n, gs, tag):
+        out = os.path.join(root, 'run.json')
+        cmd = [sys.executable, os.path.abspath(__file__), argv[1], '--n', str(n), '--goals', gs, '--json', out]
+        say('%s: %s' % (tag, ' '.join(cmd[2:])))
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        try:
+            with open(out) as f:
+                r = json.load(f)
+            os.unlink(out)
+        except (OSError, ValueError):
+            r = dict(n=n, rows=[], bad=['no record, exit %d: %s' % (p.returncode, p.stdout[-600:] + p.stderr[-600:])])
+        r['tag'] = tag
+        runs.append(r)
+        for row in r['rows']:
+            if row['step'] in gs.split(','):
+                say('    %-5s N=%2d drive %8.3f s  wall %8.3f s  load %s/%s  answer %s  Listener %s  ncalc %s' % (
+                    row['step'], n, row['drive'], row['wall'], row['load_before'], row['load_after'],
+                    row.get('answer'), row.get('listener'), row.get('ncalc', '-')))
+        for b in r['bad']:
+            say('    FAIL %s' % b[:300])
+    for rep in range(reps):
+        for n in ns:
+            one(n, goals, 'rep %d' % rep)
+    for k in range(mruns):
+        one(MGTP_PES, 'mgtp', 'mgtp %d' % k)
+    out = opt(argv, '--json', None)
+    if out:
+        with open(out, 'w') as f:
+            json.dump(runs, f, indent=1)
+    say('medians over the reps (drive s, wall s, load before; Listener reductions; DERIVED RPS = Listener / drive):')
+    for g in goals.split(',') + ['mgtp']:
+        for n in sorted({r['n'] for r in runs}):
+            rows = [x for r in runs if r['n'] == n for x in r['rows'] if x['step'] == g]
+            if not rows:
+                continue
+            say('  %-5s N=%2d  drive %s (%s)  wall %s  load %s  Listener %s  RPS %s  answers %s' % (
+                g, n, median(x['drive'] for x in rows), ', '.join('%.2f' % x['drive'] for x in rows),
+                median(x['wall'] for x in rows), median(x['load_before'] for x in rows),
+                sorted({x.get('listener') for x in rows}), median(x.get('rps_derived') for x in rows),
+                sorted({str(x.get('answer')) for x in rows})))
+    bad = [b for r in runs for b in r['bad']]
+    print('demo table: %s (%d runs, %d FAIL lines)' % ('FAIL' if bad else 'PASS', len(runs), len(bad)))
+    return 1 if bad else 0
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__)
+        return 2
+    root = tempfile.mkdtemp(prefix='pim_demo_', dir=os.environ.get('PE_NATIVE_TMP') or None)
+    os.environ['PE_NATIVE_TMP'] = root
+    pid = os.getpid()
+
+    def term(_sig, _frm):
+        raise SystemExit(143)
+    signal.signal(signal.SIGTERM, term)
+    try:
+        return table(argv) if '--table' in argv else run(argv)
+    finally:
+        if os.getpid() == pid:
+            try:
+                import pe_native
+                pe_native._close()
+            finally:
+                shutil.rmtree(root, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

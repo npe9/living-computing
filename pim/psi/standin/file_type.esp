@@ -1,0 +1,45 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The file manipulator's `type` (2026-12-10,
+% psi/standin/file_manipulator.esp): the file shown in a Pmacs window, in
+% a process of its own, as the system menu's pmacs item runs Pmacs
+% (standin/pmacs.esp: the window, the editor's command loop, the window
+% killed at C-x C-z).
+%
+% LABELS:
+%   - that type shows the file in a window: RECONSTRUCTED-FROM-MANUAL
+%     (IPSJ 114016, PRINTED table: type "output file contents to a window
+%     or printer"); that the window is Pmacs's: INFERENCE (Pmacs is
+%     SIMPOS's text window; the held cil Pmacs's find_file/2 is how a
+%     file chosen in a directory listing is visited, ds_edt.esp:915,
+%     standin/standard_editor.esp);
+%   - the window's title, the file's full name, its place (560, 60)
+%     and 680 x 440 dots: OURS;
+%   - the class slot `last` (the newest window, for the tests): OURS.
+
+class file_type has
+
+nature as_program;
+
+attribute last := 0;
+
+instance
+
+attribute path := 0;
+
+% :goal(O) -- INTERPOLATED (selector PRINTED TM-100 Fig. 3.3, as_program's
+% goal; body as standin/pmacs.esp's goal/1 with find_file/2 for its first
+% buffer: INFERENCE / OURS, see the head).
+:goal(O) :-
+        :create(#pmacs_window, [title(O!path), position(560, 60), size(680, 440),
+                                editor(#pmacs_program_editor), under(hidden_part)], Win),
+        :get_editor(Win, E),
+        :find_file(E, O!path),
+        :activate(Win),
+        #file_type!last := Win,
+        :select_window(#coordinator, Win),
+        :get_interpreter(Win, I),
+        I!deferred := 1, I!fails_back := 1,
+        :command_interpret(I),
+        :kill(Win);
+
+end.

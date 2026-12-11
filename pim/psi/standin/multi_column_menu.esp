@@ -20,19 +20,20 @@ nature
         as_multiple_column,
         as_single_select,
         as_mouse_input,
+        as_input,
         inferior_window;
+% as_input (COGITO, sum, IFS No.45, 2026-12-10): top_menu.v32 menu/0 makes
+% `multi_column_menu_with_icon` (nature multi_column_menu, with_icon;
+% :190-194) and reads it with `:read(#top_menu!menu, Code)` in a repeat:
+% the item_id of the item clicked (TM-125 p18 5.6 "the item_id associated
+% to that item will be returned as code"), as_input.esp's read/2.  A
+% nature, not a copy of the method: a class with both (librarian_command_
+% menu) then has one read/2, not two alternatives (TM-388 §3.4), which
+% would read again when the file manipulator's loop/1 backtracks on abort.
+% LABEL: INFERENCE (the selector RECONSTRUCTED-FROM-MANUAL TM-125 p18; that
+% a multi-column menu has as_input's read OURS)
 
 instance
-
-% :read(W, ^Code) -- COGITO (sum, IFS No.45, 2026-12-10): top_menu.v32
-% menu/0 makes `multi_column_menu_with_icon` (nature multi_column_menu,
-% with_icon; :190-194) and reads it with `:read(#top_menu!menu, Code)` in
-% a repeat, then deactivates, runs Code and activates it again.  As
-% standard_menu.esp's read/2 (its labels): the item_id of the item
-% clicked (TM-125 p18 5.6 "the item_id associated to that item will be
-% returned as code").
-% LABEL: INTERPOLATED (RECONSTRUCTED-FROM-MANUAL, TM-125 p18 5.6; the buffer OURS)
-:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
 
 % :set_font(W, F), :set_label_font(W, F), :set_title(W, T) -- COGITO (sum,
 % 2026-12-10): top_menu.v32 make_menu/1 creates the menu with no size and

@@ -372,11 +372,16 @@ def tokens_ops(text):
         mt = TOKEN_OPS.match(text, i)
         if not mt:
             raise ValueError('reader: cannot read %r at %d' % (text[i:i + 20], i))
+        spaced = i > 0 and text[i - 1].isspace()
         i = mt.end()
         k = mt.lastgroup
         if k == 'ws':
             continue
         v = mt.group(k)
+        if k == 'punct' and v == '(' and spaced:
+            # a `(` after white space (OpReader.primary_p: a prefix
+            # operator's argument, not its argument list)
+            k = 'lpar'
         if (k in ('num', 'flt') and v.startswith('-') and out
                 and (out[-1][0] in ('atom', 'qatom', 'var', 'num', 'flt', 'str')
                      or out[-1][1] in (')', ']', '}'))):
@@ -473,7 +478,16 @@ class OpReader(Reader):
         if k in ('atom', 'sym') and v in self.ops:
             defs = self.ops[v]
             nxt = self.t[self.i + 1] if self.i + 1 < len(self.t) else ('eof', None)
-            if k == 'atom' and nxt[1] == '(':
+            # PAPYRUS (IFS No.23, 2026-12-10): a prefix operator, white
+            # space, then `(` is the operator applied to a bracketed term,
+            # not a functional term: KNOWN-PLAINTEXT the held demo/TYPE/
+            # *.def files (`define (=>):prop->prop->prop.`), which the held
+            # papyrus##definition_compiler reads with gett/2 and takes only
+            # as define(L:R) (demo/DATA_BASE/compile.esp.1:427-475); before,
+            # `(define(=>)):(...)`.  INFERENCE (Prolog's rule) that SIMPOS's
+            # reader made the difference; with no space, or for a name that
+            # is not a prefix operator, a functional term as before
+            if k == 'atom' and nxt[1] == '(' and not (nxt[0] == 'lpar' and 'prefix' in defs):
                 return Reader.primary(self), 0
             pre = defs.get('prefix')
             if pre is not None and pre[0] <= maxp and self.can_start(nxt):
@@ -599,6 +613,31 @@ def class_term(K, name, src):
     return K.Vec([K.Atom('class'), K.Vec([K.Atom('has'), K.Atom(name), body])])
 
 
+# HELD COPY cil ds_bep.esp:2618-2628 init_op_pool/2: the operators the
+# held catalogue adds to a source file's pool before reading it
+CATALOGUE_OPS = [('macro_bank', 'fx', 1180), ('with_macro', 'xfx', 1140), ('==>', 'xfx', 1099),
+                 ('==>', 'xf', 1099), ('with', 'fx', 1098), ('with', 'yfx', 1098)]
+
+
+def operator_preamble(pool):
+    """The operators of POOL ([(Op, Type, Priority), ...] newest first, or
+    None) as ESP declarations `add_operator('Op',Type,Priority).`, oldest
+    first, one a line, for the head of a class segment's Text.  OURS (the
+    file manipulator and Librarian step, 2026-12-10): a class read after a
+    file's own add_operator/3 terms (the held catalogue adds each to its
+    operator pool, cil ds_bep.esp special_term/4) keeps them with its
+    text, so the Librarian's template, made from the text alone, reads
+    the class as the reader did (CHAL's bool.esp, alg.esp, long.esp).  An
+    empty pool or none adds nothing, and the operators every reader has
+    are left out: SYSTEM_OPS and the six the held catalogue puts in each
+    file's pool first (CATALOGUE_OPS)."""
+    if not pool:
+        return ''
+    system = {(op, str(typ), p) for op, typ, p in SYSTEM_OPS + CATALOGUE_OPS}
+    return ''.join("add_operator('%s',%s,%d).\n" % (op.replace("'", "''"), typ, p)
+                   for op, typ, p in reversed(pool) if (op, str(typ), p) not in system)
+
+
 def text_codes(K, s):
     """The 16-bit codes of an ASCII text, newline 0x000a (as a SIMPOS text
     file, psi/simpos_fs.py codes_of)."""
@@ -629,7 +668,7 @@ def read_terms(K, text, pool=None, upto_error=False, var_names=None):
             out = []
             for sg in segs:
                 if sg[0] == 'class':
-                    out.append(class_term(K, sg[1], sg[2]))
+                    out.append(class_term(K, sg[1], operator_preamble(pool) + sg[2]))
                     if var_names is not None:
                         var_names.append({})
                     continue

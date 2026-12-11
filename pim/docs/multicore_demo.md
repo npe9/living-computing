@@ -1,0 +1,327 @@
+# PIM/m on multi-core: the demo (S5)
+
+Stage S5 of the multicore sidequest (`docs/multicore_plan.md` §5, §6),
+2026-12-10. The held PIMOS 3.6 boots to `Shell>>` on N PE threads of
+an ordinary multi-core computer. Parallel KL1 programs are then typed
+at its prompt, and they print their held answers. The PE threads belong
+to the project's own emulator of PIM/m's KL1-B (`ref/native`, OURS).
+
+"PIM/m on multi-core" is the name the owner chose (2026-12-10). "VPIM"
+names ICOT's own, separate system.
+
+## What runs
+
+| Part | What it is | Label |
+|---|---|---|
+| PIMOS 3.6 (kernel, shell, Listener, KL1 compiler) | the held object modules, loaded and linked by the held IPL (the link checkpoint, `ref/pimm/longrun_ipl.py --reference --save`) | HELD |
+| `cn` | the held shell command (`shell/utils/cn.kl1`): prints the PE's number and the node count | HELD |
+| nq13, nq12, nq14 | KLIC 2.002's `disttest/nq13.kl1` and `disttest/nqueen.kl1`, read from the held tarball at run time; each answer is checked against `disttest/cmpdir` | HELD source, ICOT Free Software, NO WARRANTY |
+| the ports of nq13, nq12, nq14 | `:- public main/0.` (or `main/1`), `@lower_priority` as `@priority($,-1)`; for nqueen.kl1, the board size as an argument (not argv) and `io:outstream` output | OURS (S0, `ref/pimm/s0_nq.py` "THE PORTS") |
+| `io:outstream` | the klicshim, `ref/pimm/oracle_klic_shim.kl1` | OURS |
+| MGTP/N `mgtpv0` + `util` | held whole, from `MGTP-N-KL1.tgz`; the goal typed as `INSTALL.j` prints it | HELD, ICOT Free Software, NO WARRANTY |
+| the KL1-B emulator, one OS thread a PE | `ref/native` (Rust): a port of `ref/pimm/pimm.py` and `pimm_pe.py` | OURS |
+| the inter-PE protocol, quiescence, module fetch | `ref/native/src/pe.rs`, `threads.rs`, `quiet.rs` | OURS, after TR-390 and `docs/multi_pe.md` |
+| the FEP (console, files) | the Python stand-in `ref/pimm/fep.py`, served over the server's pipe | OURS (as in every `pimm.py` run) |
+| the demo driver | `ref/native/demo.py`, and the server's `GO`/`STAT` (`src/serve.rs`) | OURS |
+
+The rules the model adds, each OURS and each recorded where it lives:
+- **S0's four rules** (`ref/pimm/pimm_pe.py`, ported to `src/pe.rs`).
+  - A merger input meeting an external cell is unified with it by
+    `%unify` to its owner. There are two cases, the input and its tail.
+  - At `allow_resource_report`, a started shoen that is out of resource,
+    with goals parked, reports `resource_low` again. This stands in for
+    the ready-queue priorities the model does not have.
+  - At the same point, foster parents still asking for resource are
+    supplied (VPIM's order).
+  - See `docs/multicore_plan.md` §6.1.
+- **S4's stale-hook fix** (`src/machine.rs` bind_base, native only so far).
+  A goal parked on a stopped shoen is not woken by a hook left over
+  from an earlier suspension. The owner decided (2026-12-10) that it is
+  to be ported into `pimm.py` (§7 item 7).
+- **The heap limit** per PE: `heap_limit` = 24M cells, M6's value, on
+  every run. PIMOS's collections run at goal switches. S0's 8M cells
+  was tried first. On 8 threads the second compile, after nq13, stopped
+  with `heap full: past the heap limit` (OBSERVED 2026-12-10).
+
+## Running it
+
+One command boots PIMOS on N threads, types every goal and checks
+every answer:
+
+```
+cd pim
+cargo build --release --manifest-path ref/native/Cargo.toml
+M5_CACHE=/tmp/slim.pkl pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
+```
+
+It needs the link checkpoint LINK.pkl, which is not in git (1.1 GB).
+It is made from the held objects by
+`python3 ref/pimm/longrun_ipl.py --reference --save LINK.pkl`, in about
+13 minutes (`docs/oracle_suite.md` "The checkpoint rebuilt").
+`M5_CACHE` keeps the slimmed machine (17 MB), so the first run makes it
+and later runs reuse it.
+
+Options:
+- `--n N`: the number of threads.
+- `--goals cn,nq13,nq12,nq14,mgtp`: the default. With N < 6, `mgtp` is
+  skipped and the run says so, because INSTALL.j's run places its
+  workers on PEs 1-5.
+- `--det`: the deterministic round-robin instead of threads. Run once
+  (`--n 2 --goals cn,nq8 --det`, PASS, `92`).
+- `--window FILE`: the console text.
+- `--json FILE`: the per-step record.
+
+The table below comes from one command, which runs one fresh process
+at a time:
+
+```
+M5_CACHE=/tmp/slim.pkl pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --table --reps 3 --mgtp-runs 5 --json T.json
+```
+
+What the demo checks (it prints `FAIL` lines and exits 1 on any miss):
+- the boot ends at `Shell>> `;
+- `cn` prints `Number of node = N`;
+- each compile ends `Loaded` (or `Updated`);
+- each queens answer is the cmpdir text, byte for byte;
+- every queens goal ends `nothing left to run` with no goal left
+  waiting and no anomaly;
+- on N > 1 every PE reduces, and the PEs' reductions are at least the
+  DERIVED clause count;
+- MGTP/N gives `Result = unsat`, and the goals it leaves are exactly
+  its unanswered `%read`s;
+- on threads, the server checks WEC at every quiescence.
+
+The check is proven discriminating (OBSERVED 2026-12-10). With
+`--inject answer`, the ports' count starts at 1, and the run fails on
+exactly the two answers (`73844`, `14310`); every other check passes.
+
+**How the time is kept.** S4's harness sent every PE's memory from
+Python to the server before each drive and brought the changed cells
+back after it. That was about 14 of 17 s for nq13 on 16 PEs. The demo
+puts the System into the server once, after building it, and then
+drives it with `GO`. `GO` makes no copy before the drive and sends
+none back, only a summary of counts. The window text comes from the
+FEP stand-in, which stays in Python. A goal's wall time is therefore
+its drive plus one pipe round trip. This covers the goals only. The
+one put, which sends the built System to the server before the boot,
+took 0.2-3.9 s per process in the table's runs (MEASURED), and it is
+not in any row.
+
+## The console (N = 16, 2026-12-10)
+
+The text PIMOS wrote, from `--window`. Typed lines are not echoed by
+the FEP stand-in, so they are shown here after `>`. The compiler's
+listing is cut.
+
+```
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+Shell>> > cn
+Current node   = 0
+Number of node = 16
+Shell>> > compile  > !package work  > klicshim  > nq13_s0  > !exit
+** KL1 Compiler **
+...
+"work:: main" Loaded
+COMPILE> Shell>> > listener
+*** KL1 LISTENER (V 3.600 20-May-93) ***
+DEFAULT PACKAGE   : pimos
+CURRENT DIRECTORY : >sys>user>pmpsi
+[1] > default_package(work).
+[2] > statistics.
+ 20 reductions
+ 0 msec
+[3] > main:main.
+73712
+ 153117247 reductions
+ 4 msec
+[4] > exit.
+Shell>> > compile  > !package work  > nqueen_s0  > util  > mgtpv0  > !exit
+...
+"work:: main" Updated
+...
+[5] > main:main(12).
+14200
+ 25753118 reductions
+ 5 msec
+[6] > main:main(14).
+365596
+ 968818695 reductions
+ 9 msec
+[7] > mgtpv0: main(1,5,3,[...],[...],[...],(1,1,2,YYNN),Result,Ncalc,Delta) .
+ Delta =[((0,0,0),p(i({4},i(n({4}),{6}))),...]
+ Ncalc = 21
+ Result = unsat
+ YYNN = yes
+ 572777 reductions
+ 32 msec
+[8]
+```
+
+The Listener's `msec` is not wall time: it printed 4 msec for a goal
+that ran for seconds. It is not used in the table.
+
+## The table (2026-12-10)
+
+**Host.** An Apple M4 Max with 16 cores: 12 performance cores and 4
+efficiency cores, 64 GB. Rows past 12 threads run on more threads than
+there are performance cores, and they are marked †.
+
+**Load.** Other agents' jobs shared the host the whole time. The
+1-minute load average was 58-200 during the runs, against 10-21 for
+S4's runs (S4's numbers are given beside ours). Each row's load is the
+median of its runs' load before the goal. Time on a host this loaded
+is mostly time spent waiting for a core. The one-thread nq13 was
+measured under `/usr/bin/time` at load 64-80 (MEASURED):
+- the drive took 31.8 s;
+- the whole process, server included, used 21.5 s user and 0.8 s sys
+  CPU, about 3 s of which was set-up;
+- so the goal itself used about 18-19 s of CPU, S4's 18.45 s.
+
+The `GO` path is therefore not slower than S4's; the rest of the
+drive was waiting for a core. The times below are upper bounds for
+this host, and S4's lower-load times are the better guide to the
+emulator's speed.
+
+**How it was run.** `demo.py --table --reps 3 --mgtp-runs 5` ran 23
+fresh processes, one at a time, and all 23 passed every check.
+
+**The columns.**
+- **drive**: the server's own time for the goal, the median of 3 runs
+  with the range in brackets. MEASURED.
+- **wall**: the Python side's time around the `GO` call. It exceeded
+  drive by at most 1.5 ms in every run, because nothing is copied.
+  MEASURED.
+- The Listener's reductions (MEASURED) moved by at most two between
+  runs:
+  - nq13: 153,117,248 on 1-4 threads and 153,117,247 on 8-16, except
+    one 16-thread run with 153,117,246. That run is outside S0's pins
+    (...248 and ...247) and S4's "within one". It was not investigated
+    (INFERENCE: a shim or merge goal reduced in a different
+    interleaving).
+  - nq14: 968,818,696 on 1 thread and 968,818,695 elsewhere, S0's
+    pins.
+- **RPS**: the Listener's reductions divided by drive. DERIVED.
+
+**nq13** (`disttest/nq13.kl1`, 132 placed goals, answer `73712` in
+every run):
+
+| threads | drive s (MEASURED) | wall s (MEASURED) | load | speed-up (DERIVED) | RPS (DERIVED) | S4 drive s, load 10-21 (MEASURED) | pimm_pe.py s (MEASURED, S0) | KLIC 3.002 distributed s (MEASURED, `ref/klic_par`) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 37.98 (36.97-41.08) | 37.98 | 58 | 1.0x | 4.0M | 18.45 | 638 | 0.608 |
+| 2 | 31.28 (30.92-35.45) | 31.28 | 146 | 1.2x | 4.9M | 9.61 | 566 | 0.359 |
+| 4 | 16.17 (14.21-18.90) | 16.17 | 87 | 2.3x | 9.5M | 6.76 | 561 | 0.204 |
+| 8 | 8.00 (7.00-10.39) | 8.00 | 125 | 4.7x | 19.1M | 4.31 | | 0.182 |
+| 12 | 7.58 (5.07-8.16) | 7.58 | 131 | 5.0x | 20.2M | | | |
+| 16 † | 6.30 (5.19-6.34) | 6.30 | 88 | 6.0x | 24.3M | 3.02 | | 0.249 |
+
+**nq14** (`disttest/nqueen.kl1` with 14, 156 goals, answer `365596` in
+every run):
+
+| threads | drive s (MEASURED) | wall s (MEASURED) | load | speed-up (DERIVED) | RPS (DERIVED) | S4 drive s, load 10-12 (MEASURED) | pimm_pe.py s (MEASURED, S0) | KLIC 3.002 distributed s (MEASURED, `ref/klic_par`) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 250.63 (232.66-252.19) | 250.63 | 87 | 1.0x | 3.9M | 112.7 | | 3.749 |
+| 2 | 231.02 (216.76-289.33) | 231.02 | 147 | 1.1x | 4.2M | | | 1.947 |
+| 4 | 115.81 (104.02-124.30) | 115.81 | 84 | 2.2x | 8.4M | 50.7 | 2,981 (one run) | 1.108 |
+| 8 | 54.24 (45.34-73.71) | 54.24 | 129 | 4.6x | 17.9M | 31.7 | | 0.795 |
+| 12 | 48.99 (35.61-50.72) | 48.99 | 125 | 5.1x | 19.8M | | | |
+| 16 † | 40.31 (31.11-42.24) | 40.31 | 85 | 6.2x | 24.0M | 16.2 | | 1.842 |
+
+Notes on the comparison columns:
+- **pimm_pe.py**: the S0 pins (`docs/s0_nq_results.json`, quota
+  1,000,000). It runs every PE in turn in one PyPy process.
+- **KLIC 3.002 distributed**: `ref/klic_par/README.md` "Measurements",
+  load 31-55. KLIC compiles KL1 to C. The nq13 column is its
+  `nq13.kl1` row, the nq14 column its nqueen 14 row. KLIC was not run
+  on 12 workers.
+- **S4 drive**: `ref/native/README.md` "Threads (S4)". It is the same
+  emulator, measured through S4's put/get harness, whose drive time
+  excluded the transfer.
+
+**Beside the table** (the machines of the 1990s; `docs/multicore_plan.md` §2.1):
+
+| Figure | Value | Label |
+|---|---|---|
+| PIM/m, one PE, `append` | 615 KLIPS | PRINTED (`M92` p. 425) |
+| PIM/m, one PE, nrev1500 / nrev5000 | 600 / 411 KRPS at 65 ns | PRINTED ([P10] Table 1) |
+| PIM/m, 256 PEs | no aggregate rate printed. The ceiling is 256 x 615K = about 157M LIPS on `append`, if every PE ran `append` with no communication | DERIVED (an upper bound, never a measured rate) |
+| This demo, 16 threads, nq13 / nq14 | 24.3M / 24.0M RPS, at load about 85 | DERIVED from MEASURED |
+
+At load about 85, 16 threads ran the queens at about 24M reductions a
+second. That is about 40 times the printed one-PE rate of PIM/m, and
+about a sixth of the DERIVED 256-PE ceiling. The ceiling counts `append`
+logical inferences with no communication. That is not the same unit as
+reductions of a placed search, so neither number is a measured rate
+for the same work.
+
+**MGTP/N on 6 threads** (`mgtpv0`, INSTALL.j's goal, workers on PEs
+1-5; 5 runs, each from a fresh boot, load 83-88):
+
+| | Result | Ncalc | reductions | time | rate |
+|---|---|---|---|---|---|
+| PIM/m, 6 PEs (`INSTALL.j`) | unsat | 18 | 385,832 | 2,367 ms | about 163K RPS (DERIVED) |
+| this demo, 6 threads, 5 runs (MEASURED) | unsat, 5 of 5 | 23 in each run | 686,365-786,433 (median 706,366) | drive 0.50-0.65 s (median 0.53) | about 1.3M RPS (DERIVED, median reductions / median drive) |
+| the deterministic mode, 6 PEs, quota 1,000,000 (M6 pin, MEASURED) | unsat | 21 | 585,215 | | |
+| the 16-thread demo run above (MEASURED; workers on PEs 1-5) | unsat | 21 | 572,777 | 0.47 s | |
+| an earlier 16-thread demo run, before the final code (MEASURED) | unsat | 18 | 392,396 | 0.55 s | |
+
+Ncalc and the reductions depend on the schedule. MGTP/N's master races
+each step's test against the next step's job, and merge/2 orders the
+candidates as they come (`ref/pimm/m6_mgtpn.py` "PINS"). Only `unsat`
+is fixed by KL1. The 6-thread runs counted about 1.8 times PIM/m's
+printed reductions (median), in about a quarter of its printed time.
+
+## The deterministic mode after S5 (re-checked 2026-12-10)
+
+S5 adds `GO` and `STAT` only; `PUT`, `RUN` and `DRIVE` are unchanged.
+The `pe_native` change (removing a fork's own temp directories) touches
+no run path. Re-run on this tree, all identical:
+- M1-M4: `m_native.py --diff` IDENTICAL, with 21, 54, 38 and 82 lines.
+- M5 (`--quota 1 --quota 1000000`): `PASS (12 runs)` both ways. The
+  72 lines are identical except for the seconds. `longrun_ipl`'s own
+  `go:` and `fep` lines are printed by the Python run only.
+- M6: `PASS (8 runs)` both ways, 56 lines identical except for the
+  seconds.
+- S0: `m_native.py s0_nq --run --prog nq8 --prog nq12 --prog nq13`
+  gives `PASS (18 runs)`, every recorded field equal to the pins.
+- The 21 KLIC programs (`fep_bridge.py`, a snapshot exported from
+  today's PROMPT.pkl): 21 of 21 IDENTICAL.
+- `cargo test`: 13 passed.
+
+No `pe_native_*`, `m_native_*` or `pim_demo_*` directory was left in
+`$TMPDIR` after these runs.
+
+## What it is not
+
+- **Not PIM/m's hardware, and not cycle-accurate.** It runs PIM/m's
+  KL1-B instruction set, as `pimm.py` models it, on one OS thread a PE.
+  There are no microcode, no PIM/m network, no clock and no cache.
+- **Not unmodified in every part.** The PIMOS and program binaries are
+  the held ones. The emulator carries OURS rules, listed under "What
+  runs":
+  - S0's four rules, two of which stand in for the ready-queue
+    priorities the model does not have;
+  - S4's stale-hook fix;
+  - the heap limit.
+
+  The FEP is the project's stand-in, as in every `pimm.py` run.
+- **Not a boot from the IPL.** The demo starts from the link
+  checkpoint: the held IPL's load and link of the 20 PIMOS files, run
+  once on `pimm.py` and saved. From there to `Shell>>` takes 0.3-0.4 s
+  on the emulator.
+- **Not PIM/m's schedule.** The ready queue is the model's LIFO with no
+  priorities. MGTP/N's Ncalc differs from the print (18 to 23 against
+  18 printed; `docs/multi_pe.md` §5 M6).
+- **Not a like-for-like rate against PIM/m.** RPS on placed N-queens is
+  not LIPS on `append`. The 256-PE figure is a DERIVED ceiling, not a
+  rate PIM/m was measured at. This page compares with it only as a
+  labelled bound.
+- **Not tuned, and not on a quiet machine.** The emulator interprets
+  KL1-B instruction by instruction. KLIC, which compiles KL1 to C, ran
+  the same queens about 25-70 times faster on this host. That ratio is
+  DERIVED from the two tables' times, which were taken at different
+  loads: ours at 58-200, KLIC's at 31-55. At comparable load, S4
+  measured 25-29 times. The times were taken
+  under a load average of 58-200 from other jobs. The scaling past 8
+  threads, and the rows past 12 (†), reflect that load as much as the
+  emulator.

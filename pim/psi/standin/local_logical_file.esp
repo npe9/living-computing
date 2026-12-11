@@ -1,0 +1,62 @@
+% Stand-in for SIMPOS's class `local_logical_file` (a nature of
+% logical_file), compiled by psi/espc.py into the package `simpos`.
+% Recreation plan S9 / C4, 2026-12-10.  Transcribed from TR-524 Appendix
+% A, PDF p37 (folio 36), docs/simpos/printed/listings/tr0524_p37.esp
+% (right column).
+%
+% PRINTED: the class-part local method l_call (open), the instance local
+% method l_call(Lfile, open, ...) and the internal method do_open/2.  The
+% printed "..." is dropped (not printed; OURS: no checks).
+% The class-part head is printed
+%   :l_call(Class, open, Lfile, Pathname, OpenMode, RequestMode}) :- !,
+% with a closing brace and no opening one.  logical_file's printed open/5
+% sends :g_call(Class, open, {Lfile, FullPathname, OpenMode,
+% RequestMode}, Node), one vector, so INFERENCE: the opening brace is
+% lost before Lfile, and the head is l_call/3 with that vector.
+
+class local_logical_file has
+
+%==================================================%
+% Local Methods invoked to an original object      %
+%==================================================%
+% PRINTED: (TR-524 PDF p37, App. A; the lost brace restored, INFERENCE, see
+% the head comment; the elided part dropped)
+:l_call(Class, open, {Lfile, Pathname,
+                          OpenMode, RequestMode}) :- !,
+        :retrieve(#directory, Lfile, Pathname, FullPathname),
+        :set_full_pathname(Lfile, FullPathname),
+        :open(Lfile, OpenMode, RequestMode) ;
+
+instance
+
+% PRINTED: (TR-524 PDF p37, App. A; the elided parts dropped)
+:l_call(Lfile, open, {OpenMode, RequestMode}) :- !,
+        :mode_type(Lfile, OpenMode, OpType),
+        :send_receive(Lfile, OpType, do_open,
+                         {OpenMode}, RequestMode) ;
+
+%==================================================%
+% Internal Methods executed under file manager     %
+%==================================================%
+% PRINTED: (TR-524 PDF p37, App. A; the elided parts dropped)
+:do_open(Lfile, OpenMode) :- !,
+        :interface(Lfile, Pfile, Status),
+        :open(Pfile, OpenMode, Lfile, Status) ;
+
+% INTERPOLATED (body INFERENCE) set_full_pathname/2 (called PRINTED in the class l_call
+% above; body not printed): the file's full pathname.  OURS slot
+% full_name (binary_file.esp); retrieve/4 answers that same slot (psi/
+% kl0.py directory_retrieve), so nothing changes in the model's files.
+:set_full_pathname(Lfile, FullPathname) :-
+        Lfile!full_name := FullPathname ;
+
+% INTERPOLATED (body INFERENCE) mode_type/3 (called PRINTED in l_call open above; body not
+% printed): the message type of an open, input for the input mode and
+% output for the others (TR-524 p12-13: the open modes exclusive,
+% input, output, shared; send_receive's types are the printed input
+% (read) and output (add, submit_add)).
+:mode_type(Lfile, input, OpType) :- !, OpType = input ;
+% INTERPOLATED (body INFERENCE) see mode_type/3 just above.
+:mode_type(Lfile, OpenMode, OpType) :- OpType = output ;
+
+end.

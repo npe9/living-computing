@@ -187,7 +187,9 @@ attribute wp_mode := 1;
 :command(Editor, key#up, previous_line);
 :command(Editor, control#"x", control_x);
 :command(Editor, control#"c", control_c);
-:command(Editor, mouse#r, show_menu);
+% (mouse#r to show_menu and mouse#l to cursor_with_mouse moved to the
+% interpreter's defaults, editor_command_interpreter.esp default_command/2:
+% PAPYRUS 2026-12-10 FINDING there)
 % PMACS RECONSTRUCTION (2026-11-27, pmacs.md §3.2): C-v and ESC v
 % RECONSTRUCTED-FROM-MANUAL (KWIC manual kwod.tex:229-238: ctrl-V, meta-V,
 % "conforming to SIMPOS-pmacs's cursor movement commands"; ESC as Emacs's
@@ -199,7 +201,6 @@ attribute wp_mode := 1;
 :command(Editor, control#"y", yank);
 :command(Editor, control#"v", view_next_screen);
 :command(Editor, key#esc, escape);
-:command(Editor, mouse#l, cursor_with_mouse);
 % the EDITOR MENU's items (show_menu/1)
 :command(Editor, abort, abort);
 :command(Editor, list_buffers, list_buffers);

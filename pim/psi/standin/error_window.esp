@@ -1,0 +1,71 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: the class that draws SIMPOS's error window is lost and
+% not named anywhere held (OURS class name).  The shell and the debugger
+% (2026-12-10).
+%
+% RECONSTRUCTED-FROM-MANUAL, the window (docs/simpos/subsystems/shell.md
+% §6.1; SCREENSHOT TM-181 p5, 2.10, 1986, and TM-785 p3, 5.0, 1989; the
+% layout stable between them):
+%     Error occurred in <window/process name>( process <n> )
+%     <message lines>
+%     ---------------------------------
+%     Error handling menu:
+%       <item> ...
+% the title line and `Error handling menu:` inverse bars (TM-785 p3); no
+% space before `(` and one after it; TM-181 p5's items `Continue`, `Cancel
+% this input`, `Kill this process`; "the applicable recovery methods are
+% shown as a menu, so the user recovers by menu selection only" (TM-181
+% p5, shell.md §2.10).
+% OURS, the look and the mechanism: the title line is the window's title
+% bar and the menu a pop-up menu titled `Error handling menu:` at the
+% mouse (temporary_menu.esp), read until an item is chosen (the mouse
+% leaving it shows it again); the window is taken off when the choice is
+% made; its place and size; the process number is the process's context
+% number (process.esp get_number/3, as pimos_login_requester's title).
+
+class error_window has
+
+nature standard_io_window;
+
+% :show(#error_window, Name, Process, Lines, Items, ^Choice) -- the window
+% for an error in Process, whose program is called Name, with the message
+% Lines and the menu Items ({Label, 0, Id, ""} each); Choice the Id chosen.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-181 p5, TM-785 p3: the title, the
+% message, the rule, the menu; the look OURS, see the head)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:show(Class, Name, P, Lines, Items, Choice) :-
+        :get_number(#process, P, N),
+        :get_number_string(#symbolizer, N, NS),
+        :append(#string, ["Error occurred in ", Name, "( process ", NS, " )"], Title),
+        :create(#font, "font:test_11.font", F),
+        :create(#error_window, [{size, {ch, 60}, {ch, 8}}, {position, 300, 420}], W),
+        :set_font(W, F), :set_label_font(W, F),
+        :set_title(W, Title), :activate(W), :show(W),
+        put_lines(W, Lines),
+        :putl(W, "---------------------------------"),
+        :create(#standard_popup_menu, [{title, "Error handling menu:"}, {items_list, Items}], M),
+        chosen(M, Choice),
+        :kill(W),
+        :closed(#error_window, P);
+
+% :closed(#error_window, Process) is a model (psi/simpos_shell.py, OURS):
+% the error hook may take Process's next error.
+
+% :error_occurred(#error_window, Process, Root, Lines) -- the error hook's
+% entry (psi/simpos_shell.py error_hook): an error in Process, whose root
+% program is Root (a debugger, a shell or a shell command), with the
+% message Lines; Root's error_in/3 puts up the window and recovers.  It
+% does not return.
+% LABEL: OURS (the entry; the window as show/6)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:error_occurred(Class, P, Root, Lines) :- :error_in(Root, P, Lines);
+
+local
+
+put_lines(_, []) :- !;
+put_lines(W, [L | Ls]) :- :putl(W, L), put_lines(W, Ls);
+
+chosen(M, Choice) :- :show(M), :read(M, C), C \== abort, !, Choice = C;
+chosen(M, Choice) :- chosen(M, Choice);
+
+end.

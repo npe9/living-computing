@@ -1,0 +1,50 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The Librarian's Execute, Save and Load (2026-12-10,
+% psi/standin/librarian_commands.esp): the output the held library_utility
+% writes its transcript to while those commands run, passing each line to
+% the `<< Librarian Text >>` pane.
+%
+% Every method is OURS (class, selectors and bodies): the held copy writes
+% with putl/2, putf/3 and putt/2 and asks for flash/1 (cil ds_bep.esp
+% :1482-1500, :1666-1688); the pane, a debugger_window, combines two
+% putf/3 primaries (its own and as_standard_io_window's), so the held
+% save/2's failure-driven loop (ds_bep.esp:285-287) would write a
+% putf/3's text twice through it.  This class has one of each.  Its
+% `ended/1` (OURS) finishes a line left open when the command ends.
+class librarian_transcript has
+
+% INTERPOLATED (selector OURS, body OURS): one for the pane W.
+:create(Class, W, T) :- :new(Class, T), T!window := W;
+
+instance
+
+attribute window := 0, pending := "";
+
+% a line is passed on when it ends: text written with putf/3 or putt/2
+% is kept until a putl/2 (or ended/1) finishes the line, so the copy's
+% ` end.` (a putf/3 with no newline after it, following `Saving
+% <id>...`'s putl, ds_bep.esp:2096-2103) ends its own line instead of
+% starting the next command's
+% INTERPOLATED (selector HELD COPY, the held library_utility's output call; body OURS).
+:putl(T, S) :- !,
+        :append(#string, [T!pending, S], L),
+        T!pending := "",
+        :putl(T!window, L);
+% INTERPOLATED (selector HELD COPY, the held library_utility's output call; body OURS).
+:putf(T, F, A) :- !,
+        :create(#standard_io_buffer, B), :putf(B, F, A),
+        :text_string(B, S), kept(T, S);
+% INTERPOLATED (selector HELD COPY, the held library_utility's output call; body OURS).
+:putt(T, X) :- string(X, _, _), !, kept(T, X);
+:putt(T, X) :- !, :putt(T!window, X);
+% INTERPOLATED (selector HELD COPY, the held library_utility's output call; body OURS).
+:flash(_) :- !;
+% INTERPOLATED (selector OURS, body OURS): the open line finished.
+:ended(T) :- T!pending == "", !;
+:ended(T) :- :putl(T, "");
+
+local
+
+kept(T, S) :- :append(#string, [T!pending, S], P), T!pending := P;
+
+end.

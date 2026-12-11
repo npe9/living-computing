@@ -13,6 +13,9 @@
 //!                            scripted event)                  -> RAN
 //!   TRACE id path|- [pre]    the whole trace of every PE to path,
 //!                            each line after "PREk " (k the PE) -> OK
+//!   GO id dir quota limit    DRIVE with no pre-copy and no get:
+//!                            dir/go.json, a summary (S5)      -> RAN
+//!   STAT id dir              that summary, no drive           -> OK
 //!   FREE id                  System id forgotten              -> OK
 //!
 //! RAN's dir gets get.json and get.bin (sysio.rs); the line is `RAN`.
@@ -117,6 +120,28 @@ pub fn drive(sys: &mut System, quota: u64, limit: u64) -> R<String> {
     let n: i64 = sys.pes.iter().map(|m| m.nsusp).sum();
     Ok(format!("nothing left to run, {} goals waiting", n))
 }
+
+/// GO's summary (S5): cumulative counters of the System, per PE and
+/// whole; demo.py takes differences between goals
+fn summary(sys: &System) -> String {
+    let per = |f: &dyn Fn(&Machine) -> String| {
+        format!("[{}]", sys.pes.iter().map(|m| f(m)).collect::<Vec<_>>().join(","))
+    };
+    let stale: i64 = sys.pes.iter()
+        .map(|m| m.p().paths.iter().filter(|(k, _)| k.as_str() == STALE_PATH).map(|(_, v)| *v).sum::<i64>())
+        .sum();
+    let c = &sys.ctx;
+    format!("\"reductions\":{},\"instructions\":{},\"nsusp\":{},\"collections\":{},\"heap_limit\":{},\
+             \"anomalies\":{},\"anomalies_first\":[{}],\"sent\":{},\"quiescences\":{},\"wec_checks\":{},\"stale\":{},\"threads\":{}",
+            per(&|m| m.reductions.to_string()), per(&|m| m.instructions.to_string()),
+            per(&|m| m.nsusp.to_string()), per(&|m| m.p().collections.to_string()),
+            per(&|m| m.heap_limit.to_string()),
+            c.anomalies.len(), c.anomalies.iter().take(3).map(|x| x.json()).collect::<Vec<_>>().join(","),
+            format!("[{}]", c.sent.iter().map(|(k, v)| format!("[{},{}]", k, v)).collect::<Vec<_>>().join(",")), c.quiescences, c.wec_checks, stale, sys.threads)
+}
+
+/// src/machine.rs bind_base's path name for S4's stale-hook fix
+const STALE_PATH: &str = "a stale hook of a parked goal wakes nothing";
 
 fn reply(io: &Io, s: &str) {
     let mut g = io.lock().unwrap();
@@ -225,6 +250,34 @@ pub fn serve() {
                 std::fs::write(format!("{}/get.json", dir), js).unwrap();
                 std::fs::write(format!("{}/get.bin", dir), bin).unwrap();
                 reply(&io, "RAN");
+            }
+            "GO" => {
+                // S5's demo (ref/native/demo.py): DRIVE with the System
+                // kept here.  No pre-copy of memory and no get: only a
+                // small summary goes back (dir/go.json), so the wall
+                // time of a goal is its drive.  The Python objects are
+                // NOT updated, so a later PUT/RUN/DRIVE of this System
+                // from Python state would be stale: demo.py never does
+                let sys = systems.get_mut(f[1]).expect("GO: no such System");
+                let dir = f[2];
+                let quota: u64 = f[3].parse().unwrap();
+                let limit: u64 = f[4].parse().unwrap();
+                let t0 = Instant::now();
+                let r = catch(|| drive(sys, quota, limit));
+                let secs = t0.elapsed().as_secs_f64();
+                let (stop, exc) = match r {
+                    Ok(s) => (json::quote(&s), "null".to_string()),
+                    Err(e) => ("null".to_string(), sysio::exc_json(&e)),
+                };
+                let js = format!("{{\"stop\":{},\"exc\":{},\"secs\":{:.4},{}}}", stop, exc, secs, summary(sys));
+                std::fs::write(format!("{}/go.json", dir), js).unwrap();
+                reply(&io, "RAN");
+            }
+            "STAT" => {
+                // GO's summary with no drive (demo.py: the counts at the put)
+                let sys = systems.get(f[1]).expect("STAT: no such System");
+                std::fs::write(format!("{}/go.json", f[2]), format!("{{{}}}", summary(sys))).unwrap();
+                reply(&io, "OK");
             }
             "FREE" => {
                 systems.remove(f[1]);

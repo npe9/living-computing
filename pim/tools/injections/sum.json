@@ -25,8 +25,8 @@
   {
    "name": "dyn_class_term_refused",
    "file": "psi/apps_simpos.py",
-   "old": "isinstance(K.deref(a), K.Atom) for a in c.args) and K.deref(c.args[0]).name == '##':",
-   "new": "isinstance(K.deref(a), K.Atom) for a in c.args) and K.deref(c.args[0]).name == '#x#':",
+   "old": "len(c.args) == 3 and K.deref(c.args[0]) == K.Atom('##')",
+   "new": "len(c.args) == 3 and K.deref(c.args[0]) == K.Atom('#x#')",
    "expect": [
     "test_analyse",
     "test_extract",
@@ -91,10 +91,10 @@
    ]
   },
   {
-   "name": "menu_read_missing",
+   "name": "menu_as_input_missing",
    "file": "psi/standin/multi_column_menu.esp",
-   "old": ":read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});",
-   "new": ":read_off(W, Code) :- :get(W!buffer, {_, Code, _, _, _});",
+   "old": "        as_mouse_input,\n        as_input,\n        inferior_window;",
+   "new": "        as_mouse_input,\n        inferior_window;",
    "expect": [
     "test_analyse",
     "test_extract",

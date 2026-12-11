@@ -10,26 +10,40 @@
 %
 % THE MANUALS say only that a window with this nature closes to an icon
 % (window.md §4.3, kappa's before:/after:close demons, USAGE).  close/1
-% here takes the window off the screen (basic_window's deactivate/1) and
-% draws no icon: no icon of the period is held (window.md §4.3 "No icon
-% appears in the video", SCREENSHOT negative).  OURS.
+% here takes the window off the screen (basic_window's deactivate/1); no
+% icon of the period is held (window.md §4.3 "No icon appears in the
+% video", SCREENSHOT negative), so since ICOTEXT (2026-12-10) the icon
+% shown in its place is OURS (window_icon.esp), and a click on it shows the
+% window again (INFERENCE: imi_main.esp's semantic-structure window has no
+% `open` handling of its own, so the window system reopens it).  OURS.
 
 class with_icon has
 
 instance
 
 attribute icon := 0;
+% ICOTEXT (2026-12-10, OURS): the icon shown while the window is closed
+% (window_icon.esp; 0: none made yet)
+attribute icon_window := 0;
 
 % :close(W) -- INTERPOLATED (selector and argument USAGE window.md §8
 % close/1 "close to an icon", kei_main.esp:331; body OURS: off the screen,
-% no icon drawn)
+% and, since ICOTEXT 2026-12-10, an OURS icon shown in its place
+% (window_icon.esp: a small labelled window; a click on it shows the
+% window again))
 % LABEL: INFERENCE
-:close(W) :- :deactivate(W);
+:close(W) :- :deactivate(W), iconified(W), !;
 
 % :set_icon(W, Id) -- INTERPOLATED (selector and arguments USAGE window.md
 % §3.2 set_icon/2 "icon glyph for with_icon, an id registered with
 % window_subsystem:add_icon/4"; utls.esp:16; body OURS: kept, not drawn)
 % LABEL: INFERENCE
 :set_icon(W, Id) :- W!icon := Id;
+
+local
+
+% the window's icon shown (made the first time), OURS
+iconified(W) :- I = W!icon_window, I \== 0, !, :shown_icon(I);
+iconified(W) :- :new_icon(#window_icon, W, I), W!icon_window := I, :shown_icon(I);
 
 end.

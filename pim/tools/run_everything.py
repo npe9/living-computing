@@ -211,8 +211,8 @@ SYSTEM = [
      'PARTIAL', 'espc compiles held ESP offline into templates kl0 runs (MENDELS 121 classes); at run time the held Librarian copy catalogues a generated class through espc (CHAL\'s meeting.cal, 2026-12-08, psi/readme/chal.md); no shell or menu command for it',
      'B1: espc inside kl0\'s library, driven from the shell/menu; first program CHAL\'s meeting.cal (printed session)', 'RUNS-MATCHES'),
     ('Y4', 'SIMPOS shell, login.com Top Menu, command level', 'held `login.com` (psdpim); shell lost',
-     'PARTIAL', 'login.com menu items start stand-ins; the debugger item gives the ESP listener (`docs/simpos/README.md` step 3o); MENDELS reaches its Top Menu in the live view',
-     'B1: the shell of `docs/simpos/subsystems/shell.md` as a stand-in; a tutorial session script pinned', 'RUNS-NO-ORACLE'),
+     'PARTIAL', 'login.com menu items start stand-ins; the shell (2026-12-10, `psi/readme/simpos_shell.md`) runs TM-786 p5\'s `call`, kwic\'s `alias`, kappa2\'s `shell_transient` on the held kappaLDT_process (its held usage line); the debugger gives the listener, TM-181 p4-5\'s trace and error window word for word, spy points and the inspector',
+     'the open decisions of `psi/readme/simpos_shell.md` (built-ins beyond the held ones, an interpretive trace mode, the error hook in the live view)', 'RUNS-MATCHES'),
     ('Y5', 'PIMOS boot from the held CSP (P5b)', '`pimmcsp.ptf`, `pimm.MEkbn`, `pimm_ipl.kbn` (psdpim, pimosobj)',
      'IN-FLIGHT', 'P5b agent in flight: `docs/pimos_roadmap.md` §9',
      'P5b agent: boot to the prompt with the CSP replacing our loader', 'RUNS-NO-ORACLE'),
@@ -366,13 +366,16 @@ def build():
                   'on to the display, its chapter and paragraph, waiting for input')
             nxt = 'the display\'s other commands not driven: psi/readme/disc.md'
         if name == 'icotext':
-            # 2026-12-09 (psi/readme/icotext.md, psi/test_icotext.py)
+            # 2026-12-09, 2026-12-10 (psi/readme/icotext.md, psi/test_icotext.py)
             cls = 'PARTIAL'
-            st = ('compiles whole; from the system menu (OURS item) all windows open and the main menu\'s '
-                  'sentence input runs to the dictionary question (RUNS-NO-ORACLE); stops at the first '
-                  'send to LAX (lax##laxinf), not held for PSI')
-            nxt = ('LAX port (option (b), costed 2026-12-10; SAX not held in ESP, so the port reaches the '
-                   'first SAX call): owner to confirm (psi/readme/icotext.md)')
+            st = ('compiles whole; from the system menu (OURS item) all windows open; the semantic-structure '
+                  'window, reopened from its (OURS) icon, draws the held sample structures typed as letters '
+                  '(a, g, r; all 26 draw), the paper\'s prose for Figs. 4.6 and 4.12 matched; no sentence is '
+                  'generated (FINDING: the ict_gen kept takes another input form); the main menu\'s sentence '
+                  'input runs to the dictionary question and stops at the first send to LAX (lax##laxinf), '
+                  'not held for PSI')
+            nxt = ('LAX/SAX parked by the owner 2026-12-10 (option (a)); which ict_gen INSTALL keeps: owner '
+                   '(psi/readme/icotext.md)')
         if name == 'fuzclust':
             # 2026-12-09 (psi/readme/fuzclust.md, psi/test_fuzclust.py)
             cls = 'PARTIAL'

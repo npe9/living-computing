@@ -61,6 +61,12 @@ instance
 % OURS (see above): the debugger's window, its Variable Window, the
 % variables bound so far ([[Name, Value], ...], Name an atom).
 attribute window := 0, variable_window := 0, variables := [];
+% The debugger's settings (2026-12-10, psi/simpos_shell.py; OURS
+% representation): the window's name; the trace mode, off (no trace),
+% step (each port shown and leashed) or leap (silent to the next spy
+% point); the spy points, selectors (atoms); the trace lines' invocation
+% count.
+attribute name := 0, tracing := off, spies := [], calls := 0;
 
 % :goal(D) -- INTERPOLATED (see above): the window `debugger_N` and its
 % Variable Window, then the listener's loop for ever.
@@ -77,8 +83,26 @@ attribute window := 0, variable_window := 0, variables := [];
         :set_font(W, F), :set_label_font(W, F),
         :set_title(W, Title), :activate(W),
         D!window := W,
+        D!name := Title,
         :show(V),
         :show(W),
+        loop(D);
+
+% :error_in(D, P, Lines) -- 2026-12-10: an error in the goal the debugger
+% ran (the error hook, psi/simpos_shell.py): SIMPOS's error window
+% (standin/error_window.esp) with TM-181 p5's three items; `Continue`
+% answers the goal `> Fail !!` (INFERENCE: TR-087 p9-10's recovery
+% "fail"; kl0 cannot resume a goal it stopped), `Cancel this input` goes
+% back to the prompt, `Kill this process` kills the debugger's process.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-181 p5: the window and its items;
+% the recoveries INFERENCE, see above)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:error_in(D, P, Lines) :-
+        :show(#error_window, D!name, P, Lines,
+              [{"Continue", 0, continue, ""},
+               {"Cancel this input", 0, cancel, ""},
+               {"Kill this process", 0, kill, ""}], C),
+        recovered(D, P, C),
         loop(D);
 
 local
@@ -93,6 +117,11 @@ listen(D) :-
         :getl(W, Line),
         answer(D, W, Line);
 
+% 2026-12-10: a setting typed as a goal (trace., notrace., spy(S).,
+% nospy(S)., nospy., inspect(V).) or `X := W.` (the macro error, TM-181
+% p5): :super_command/3 (psi/simpos_shell.py, labelled there); any other
+% line as before
+answer(D, W, Line) :- :super_command(#debugger, Line, C), !, setting(D, W, C);
 answer(D, W, Line) :-
         :read_goal(#debugger, Line, Goal, Names), !,
         bind(Names, D!variables),
@@ -101,15 +130,103 @@ answer(_, W, _) :- :putl(W, "> Syntax error !!"), :putl(W, "");
 
 % utter (2026-12-09, OURS): the window is the process's standard output
 % while the goal runs (process.esp standard_output/2)
-run(D, W, Goal, Names) :- :self(#process, P), :set_standard_output(P, W), exec(Goal), !,
+run(D, W, Goal, Names) :- :self(#process, P), :set_standard_output(P, W), exec(D, Goal), !,
         kept(Names, D!variables, Vs),
         D!variables := Vs,
         :putl(W, "> Success !!"), :putl(W, ""),
         shown_variables(D);
 run(_, W, _, _) :- :putl(W, "> Fail !!"), :putl(W, "");
 
-exec({and, A, B}) :- !, exec(A), exec(B);
-exec({send, Selector, Receiver, Arguments}) :- :refute(Receiver, Selector, Arguments);
+% 2026-12-10: a send traced when the debugger traces or the send is a spy
+% point (LABEL: RECONSTRUCTED-FROM-MANUAL, TM-181 p4-5, TM-229 p7: see
+% traced/2 below), else as before
+exec(D, {and, A, B}) :- !, exec(D, A), exec(D, B);
+exec(D, G) :- D!tracing \== step, unspied(D!spies, G), !, sent(G);
+exec(D, G) :- traced(D, G);
+
+sent({send, Selector, Receiver, Arguments}) :- :refute(Receiver, Selector, Arguments);
+
+% The tracer (2026-12-10).  RECONSTRUCTED-FROM-MANUAL: the trace line
+% `(<invocation no.>)<depth> <PORT>> <goal> ? <answer>` (TM-181 p4-5,
+% `(17)1 CALL> :test($my_window) ? step`, `(22)2 EXIT> :putl(...) ?
+% no_trace`; Giho 8609 p16; shell.md §5.4.3), the ports CALL, EXIT and
+% FAIL of the box model (TR-057 p8 Fig 4-1), the answers step,
+% skip_predicate, leap, fail and no_trace (TM-181 p4-5, its command menu
+% Step Skip Leap Fail No trace), a spy point starting the trace when its
+% goal is called (TM-229 p7: "no trace is done until a given goal is
+% called").  INFERENCE: compiled code is traced as one box, "just like a
+% simple built-in predicate invocation" (TR-057 p8; TM-181 p4: trace works
+% only in interpretive code), and every class here is compiled, so each
+% typed send is a box at depth 1 and nothing below it is traced; every
+% port of a traced send is leashed (TM-181 p5 answers at EXIT).  OURS: the
+% invocation number counts the traced sends of this debugger from 1; REDO
+% is not shown (a typed goal is run for its first solution only).
+traced(D, G) :-
+        D!tracing \== step, !,
+        D!tracing := step,
+        traced(D, G);
+traced(D, G) :-
+        D!calls := D!calls + 1,
+        N = D!calls,
+        port(D, N, "CALL", G, A),
+        after(D, N, G, A);
+
+after(D, N, G, fail) :- !, port(D, N, "FAIL", G, B), moded(D, B), fail;
+after(D, N, G, A) :- moded(D, A), sent(G), !, port(D, N, "EXIT", G, B), moded(D, B);
+after(D, N, G, _) :- port(D, N, "FAIL", G, B), moded(D, B), fail;
+
+% a port: shown and answered when tracing step by step, else not shown
+port(D, N, Port, G, A) :- D!tracing == step, !,
+        :get_number_string(#symbolizer, N, NS),
+        :goal_text(#debugger, G, T),
+        :append(#string, ["(", NS, ")1 ", Port, "> ", T, " ? "], L),
+        W = D!window,
+        :putt(W, L),
+        :getl(W, Answer),
+        :trace_answer(#debugger, Answer, A);
+port(_, _, _, _, continue);
+
+moded(D, step) :- !, D!tracing := step;
+moded(D, skip) :- !, D!tracing := step;
+moded(D, leap) :- !, D!tracing := leap;
+moded(D, no_trace) :- !, D!tracing := off;
+moded(_, _);
+
+unspied([], _) :- !;
+unspied([S | Ss], {send, Sel, R, A}) :- S \== Sel, unspied(Ss, {send, Sel, R, A});
+
+% the settings (2026-12-10; LABEL: INFERENCE, the typed forms OURS: see
+% the super_command/3 label in psi/simpos_shell.py); each answered
+% `> Success !!` as a goal (OURS)
+setting(D, W, {trace}) :- !, D!tracing := step, done(W);
+setting(D, W, {notrace}) :- !, D!tracing := off, done(W);
+setting(D, W, {spy, S}) :- !, D!spies := [S | D!spies], done(W);
+setting(D, W, {nospy, S}) :- !, without(D!spies, S, R), D!spies := R, done(W);
+setting(D, W, {nospy_all}) :- !, D!spies := [], done(W);
+setting(D, W, {inspect, Name}) :- value_of(D!variables, Name, V), !,
+        :create(#inspector, I), :inspect(I, V), done(W);
+setting(_, W, {inspect, _}) :- !, :putl(W, "> Fail !!"), :putl(W, "");
+% `X := W.`: the macro expander's error window (TM-181 p5, PRINTED
+% screen); `Continue` answers `> Fail !!` and `Cancel this input` gives
+% the prompt again (OURS: the input did not expand, so there is nothing to
+% continue)
+setting(D, _, {macro_error, Lines}) :-
+        :self(#process, P),
+        :show(#error_window, D!name, P, Lines,
+              [{"Continue", 0, continue, ""},
+               {"Cancel this input", 0, cancel, ""},
+               {"Kill this process", 0, kill, ""}], C),
+        recovered(D, P, C);
+
+done(W) :- :putl(W, "> Success !!"), :putl(W, "");
+
+without([], _, []) :- !;
+without([S | Ss], S0, R) :- S == S0, !, without(Ss, S0, R);
+without([S | Ss], S0, [S | R]) :- without(Ss, S0, R);
+
+recovered(_, P, kill) :- !, :exterminate(P);
+recovered(D, _, continue) :- :putl(D!window, "> Fail !!"), :putl(D!window, ""), !;
+recovered(D, _, _) :- :putl(D!window, "");
 
 % a name bound by an earlier goal has its value
 bind([], _) :- !;

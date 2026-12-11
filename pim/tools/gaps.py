@@ -316,7 +316,11 @@ HAND = [
      '(nq8/12/13, M5 Shell>>, M6 unsat on 1-16 PEs, WEC checked at every quiescence), nq13 drive 18.5 s on '
      '1 thread, 4.3 s on 8, 3.0 s on 16 (KLIC distributed 0.64 s / 0.17 s); per-PE priorities not added; '
      'a stale-hook fix native-only (multicore_plan.md section 7 item 7); KLIC 3.002 distributed runtime over shm built and checked on 1-16 '
-     'workers (S1, ref/klic_par; not PIMOS)',
+     'workers (S1, ref/klic_par; not PIMOS); the demo (S5 done 2026-12-10, docs/multicore_demo.md): '
+     'ref/native/demo.py boots PIMOS on N threads from one command, cn prints the node count, nq13 73712, '
+     'nq12 14200, nq14 365596 and MGTP/N unsat typed at the prompt; System kept in the server (wall = drive); '
+     'table 23 of 23 PASS at load 58-200: nq13 drive 38.0 s on 1 thread to 6.3 s on 16, nq14 250.6 to 40.3 s '
+     '(about 24M RPS DERIVED; PIM/m PRINTED 615 KLIPS a PE, DERIVED 256-PE ceiling 157M LIPS)',
      'a native threaded emulator whose deterministic mode reproduces the M1-M6 pins, then PIMOS on '
      '1-16 threads printing nq13 73712 and MGTP/N unsat (plan stages S0-S5)',
      'docs/multicore_plan.md', 'Recommendation: Route A'),

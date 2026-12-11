@@ -185,7 +185,9 @@ Third-party files: on disk only, never committed (the repo is public;
    COMPILED.pkl, remade on master 56089251 (the same 294,020,498 install
    instructions), arrived after 4 collections with 33,536,189 cells in
    use, past 30M (the run ended at once); with 40M the memory's end came
-   first. The limit is now 34.15M (OURS), between the two.
+   first. The limit is now 34.15M (OURS), between the two. Why it grew:
+   pimm.py's write_variable in the firmware's layout (03abbd3a), "The
+   install's heap drift, explained" below.
 
 ## Against the manual's figures (rendered with gs -dSAFER -dEPSCrop)
 
@@ -356,3 +358,59 @@ Language, test_gog_esp.py, test_fuzclust.py, test_kl1graph.py), run
 2. The ellipse outline rasterisation (above).
 3. §7.3-7.5 (the other queue buttons, schedule head/tail at the top) not
    driven.
+
+## The install's heap drift, explained (2026-12-10)
+
+The question: COMPILED.pkl remade on master ends the install with
+33,536,189 cells in use, where the 2026-12-03 one was under kl1graph's
+30M limit, with the same 294,020,498 instructions. Answer: **pimm.py
+allocates more heap per instruction since 2026-12-03, by a deliberate
+change to the firmware's layout. It is not a bug and nothing was fixed.**
+
+How it was measured (scratch scripts, OURS, nothing kept): the install
+(`kl1graph.install`) from today's `~/pim-checkpoints/PROMPT.pkl`, every
+collection logged (from, to, live, instruction), the machine not saved.
+- Today's tree: collections at instructions 0, 81,007,704, 161,800,541
+  and 246,020,473 (live after each 1.26M, 1.74M, 1.92M, 2.08M cells).
+  The install ends 48M instructions after the fourth with 33,536,189
+  cells in use (heap_lo 100,024,582; where the last collection puts
+  the heap is set by the 50M limit, not by the run, so it barely moves).
+- The tree of 3fd230d9 (the K1 install, 2026-12-02) on the SAME
+  PROMPT.pkl: collections at 0, 83,126,442, 164,703,816 and
+  251,218,469. It ends with 29,919,998 in use (under 30M less the
+  4096 insurance), after the same 294,020,498 instructions. So the
+  checkpoint (rebuilt 2026-12-09) is not the cause, and neither is the
+  collector (the live sizes are alike): the same run fills the 50M
+  limit sooner, the last collection comes earlier, and more garbage is
+  left at the end.
+- The second collection's instruction, per commit (today's
+  PROMPT.pkl): 73e3a32b 83,126,442; 80,305,924 from 03abbd3a on
+  (e02d7347, 386cda1b, e493bddd, 0b53a368 deadlock detection,
+  0baeeead and af3e2a33 do not move it); 81,007,704 from 941c1f91
+  (put_list MRB off) on, unchanged since (87ec38d5, the S0 commits,
+  6fc11235, HEAD).
+
+The cause is **03abbd3a** (U3e fifteenth step, 2026-12-03): pimm.py's
+`write_variable` / `write_marked_variable` take the firmware's layout,
+a new variable cell with the element and r[x] both a reference to it
+(HELD-SOURCE, pimm.MEkbn 3195-3199, run by `ref/pu/check_pu.py`). That
+is one heap cell more per new variable in a structure than the
+element-is-the-variable layout it replaced. 941c1f91 took back a little
+(81.0M against 80.3M). The 30M limit had been chosen on 2026-12-03 just
+under the end of an install run on the pimm.py of before that change.
+34.15M (`kl1graph.HEAP_LIMIT`, OURS) stays as the F6 agent set it. On
+the real machine a PIMOS heap limit is a PIMM.PARAM value, not a fixed
+figure (pimm_gc.py's header), so any value between the install's end
+plus the insurance and the memory's end serves.
+
+How narrow that is today (from the same log): the install ends with hp
+at 133,560,771 of the 134,217,728-cell memory, 656,957 cells short of
+a plain `heap full`, so the window for `HEAP_LIMIT` is about 650K cells
+(33,540,285 to 34,193,146). The fourth collection's to-space lands
+above the heap rather than at its base by two cells (the collector's
+`to = base if hp - lo <= lo - base`: 49,995,908 against 49,995,906);
+at the base there would be 100M cells of room. The next pimm.py change
+that allocates more could make the install end in `heap full` or leave
+no valid limit. Open (an owner decision, recommended: the install ends
+with one collection before COMPILED.pkl is saved, an OURS step in
+kl1graph.install only, so the saved heap starts small; not done here).

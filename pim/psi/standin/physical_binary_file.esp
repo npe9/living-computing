@@ -1,0 +1,26 @@
+% OURS stand-in: the physical file a logical file's :interface/3 gives
+% (logical_object.esp), compiled by psi/espc.py into the package
+% `simpos`.  Recreation plan S9 / C4, 2026-12-10.  The class name is OURS:
+% TR-524 names no physical file class (docs/simpos/printed/STRUCTURE.md,
+% "Physical file, directory and volume classes are unnamed"), and prints
+% only the calls on it, `:open(Pfile, OpenMode, Lfile, Status)` (do_open),
+% `:add(Pfile, Buffer, Marker, AccessStatus)` (do_add) and
+% `:read(Pfile, Buffer, Marker, AccessStatus)` (do_read), PDF p37.
+% Everything here is the on-disk side, OURS (recreation plan §4.4: the
+% disk format is prose in TR-524): the file's bytes are the logical
+% file's `contents` slot (binary_file.esp), and psi/simpos_files.py
+% models open/4, read/4, add/4 and write/4 on it.
+
+class physical_binary_file has
+
+% INTERPOLATED (selector and body OURS) a physical file for the logical file Lfile.
+:create(Class, Pfile, Lfile) :-
+        :new(Class, Pfile),
+        Pfile!logical := Lfile ;
+
+instance
+
+% OURS: the logical file whose slots hold the bytes.
+attribute logical := 0;
+
+end.

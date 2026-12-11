@@ -36,7 +36,7 @@ test_compile, K = test_focus_pro_kept):
   getl_missing                   A, E, H, Sh
   putb_missing                   E
   unquote_atom_missing           A, test_edit, E, H, Sh
-  menu_read_missing              A, E, H, Sh
+  menu_as_input_missing          A, E, H, Sh
   menu_not_resized               A, Sh
   focus_pro_last_kept            A, C, K, Sh
   con_file_empty                 A, test_con_text, E, Sh
