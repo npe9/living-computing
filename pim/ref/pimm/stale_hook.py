@@ -33,8 +33,8 @@ parked case and the parked-list lookup are OURS (ref/native
 src/machine.rs bind_base, Machine::parked: the same walk).
 
 --inject undoes the fix in this process (Machine.parked always False)
-and expects the checks to FAIL.  OBSERVED 2026-12-10: plain PASS;
---inject FAIL on exactly `after 5: ready queue empty`, `after 5: nsusp 1`,
+and expects the checks to fail (printed `caught`).  OBSERVED 2026-12-10:
+plain PASS; --inject fails exactly `after 5: ready queue empty`, `after 5: nsusp 1`,
 `after 6: g once on the ready queue, no cycle`, `after 6: nsusp 0`,
 `two W lines for g` (the ready queue after 6 is g -> g -> ..., a
 one-goal cycle: the S4 spin).
@@ -103,7 +103,9 @@ def main(argv):
     checks = case(inject)
     bad = [n for n, ok in checks if not ok]
     for n, ok in checks:
-        print('  %s %s' % ('ok  ' if ok else 'FAIL', n))
+        # under --inject a failed check is the injection caught: not
+        # spelled FAIL, which tools/suite_verdict.py reads as a failure
+        print('  %s %s' % ('ok    ' if ok else ('caught' if inject else 'FAIL  '), n))
     if inject:
         want = {'after 5: ready queue empty', 'after 5: nsusp 1',
                 'after 6: g once on the ready queue, no cycle', 'after 6: nsusp 0',
