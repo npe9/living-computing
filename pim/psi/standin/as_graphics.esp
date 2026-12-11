@@ -35,7 +35,8 @@
 % standard_io_window.esp's own drawing methods come first in its
 % inheritance order and are not shadowed.
 % NOT STOOD IN (fail loud): any other selector of the class (draw_string
-% other than /4-/6, draw_characters, copy, ...), a style other
+% other than /4-/6, draw_characters, copy/9 other than ICOTEXT's copy,
+% ...), a style other
 % than solid, a pattern that is neither fix nor a window_pane pattern.
 % LABEL (each method): INFERENCE (the forms from the manuals and the held
 % callers; the drawing OURS).
@@ -270,11 +271,85 @@ attribute background := white;
 % LABEL: OURS
 :drawings_again(W) :- reversed(W!drawings, [], Ds), again(W, Ds);
 
+% ICOTEXT (IFS No.46, 2026-12-10): the held semantic-structure window
+% (imi_draw_win.esp, a util_scroll.esp draw_window2: with_superior_input_
+% buffer, with_margin, with_border, as_scroll_window2, as_graphics,
+% as_input, as_mouse_input, inferior_window) draws every node and arc in
+% a hidden 2000x2000 scroll_win (as_graphics, inferior_window, never
+% shown) and copies the part in view onto itself (util_scroll.esp
+% no_condition_copy/1 `:copy(W, W!hide_window, PosX, PosY, 0, 0, SizeX,
+% SizeY, copy)`); draw_tate_type/2 starts with clear_1/1 (`:clear(Wdw),
+% :clear(Wdw!hide_window)`), and draw_S/8 shades each node with
+% draw_filled_ellipse/8 (:252-256).
+%
+% :clear(W) -- INTERPOLATED (selector window.md §2 clear/1 "clear the
+% window", USAGE 35, here util_scroll.esp clear_1/1 on a window with no
+% as_output; body OURS): the drawings forgotten and the window drawn
+% again.  as_output.esp's clear/1 (the text too) comes first in every
+% stand-in class that has both natures (as_output before as_graphics).
+% LABEL: INFERENCE (the meaning from the name and the call site; body OURS)
+:clear(W) :- W!drawings := [], :redraw(W);
+% :draw_filled_ellipse(W, CX, CY, RX, RY, Wd, Pattern, Op) --
+% INTERPOLATED (selector window.md §2.5 TM-785 p40 "draw_filled_ellipse/7"
+% among the centre-first shapes; arity 8 and the arguments USAGE
+% imi_draw_win.esp:252-256 `(Win, CX, CY, RX, RY, 0, fix, set|reset)`, the
+% sixth unused here, as draw_filled_circle/7's; body OURS): the ellipse
+% filled (window_pane.esp shape_in/9 with RX, RY).
+% LABEL: INFERENCE (USAGE icotext; the drawing OURS)
+:draw_filled_ellipse(W, CX, CY, RX, RY, _, Pt, Op) :- op_name(Op), fill_pattern(Pt), !,
+        kept(W, [fellipse, CX, CY, RX, RY, Pt, Op]);
+:draw_filled_ellipse(W, _, _, _, _, _, Pt, _) :- :graphics_refused(W, Pt);
+% :copy(Dst, Src, SX, SY, DX, DY, Wd, Ht, Op) -- INTERPOLATED (selector
+% window.md §2.5 copy/9 "between windows", the direction INFERENCE there;
+% this argument order USAGE util_scroll.esp no_condition_copy/1, the
+% window copied onto first, the hidden window second, its (posX, posY)
+% put at (0, 0); body OURS): with `copy`, the destination's drawings
+% become the source's that lie inside the source rectangle (SX, SY, Wd,
+% Ht), moved by (DX - SX, DY - SY), and the destination is drawn again.
+% OURS: a drawing is kept or left whole, by its anchor point (a line or a
+% polygon by all its points); nothing is cut at the rectangle's edge.
+% The other form, a transformation matrix for the zoomed view
+% (no_condition_copy/1's `{A, 0, 0, 0, A, 0}`), and any other operation
+% are refused loudly.
+% LABEL: INFERENCE (the form USAGE icotext; the copy OURS)
+:copy(D, S, SX, SY, DX, DY, Wd, Ht, copy) :- integer(SX), !,
+        moved_all(S!drawings, DX - SX, DY - SY, SX, SY, SX + Wd, SY + Ht, L),
+        D!drawings := L, :redraw(D);
+:copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
+
 local
 
 % a drawing kept (newest first) and drawn when the window is on the
 % screen (OURS: a window off the screen keeps it for when it is shown)
 kept(W, D) :- W!drawings := [D | W!drawings], drawn(W, D);
+
+% copy/9 (OURS): the drawings inside the source rectangle [X0, X1) x
+% [Y0, Y1), in their order (newest first), moved by (OX, OY)
+moved_all([], _, _, _, _, _, _, []) :- !;
+moved_all([D | Ds], OX, OY, X0, Y0, X1, Y1, [E | L]) :- within(D, X0, Y0, X1, Y1), !,
+        moved(D, OX, OY, E), moved_all(Ds, OX, OY, X0, Y0, X1, Y1, L);
+moved_all([_ | Ds], OX, OY, X0, Y0, X1, Y1, L) :- moved_all(Ds, OX, OY, X0, Y0, X1, Y1, L);
+
+within([line, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
+        point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
+within([transfer, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
+        point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
+within([K, Ps | _], X0, Y0, X1, Y1) :- (K == polygon ; K == graph), !,
+        points_in(Ps, X0, Y0, X1, Y1);
+within([_, A, B | _], X0, Y0, X1, Y1) :- point_in(A, B, X0, Y0, X1, Y1);
+
+point_in(A, B, X0, Y0, X1, Y1) :- A >= X0, B >= Y0, A < X1, B < Y1;
+points_in([], _, _, _, _) :- !;
+points_in([(A, B) | Ps], X0, Y0, X1, Y1) :- point_in(A, B, X0, Y0, X1, Y1),
+        points_in(Ps, X0, Y0, X1, Y1);
+
+moved([line, A1, B1, A2, B2, Wd, Op], OX, OY, [line, C1, D1, C2, D2, Wd, Op]) :- !,
+        C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
+moved([transfer, A1, B1, A2, B2 | R], OX, OY, [transfer, C1, D1, C2, D2 | R]) :- !,
+        C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
+moved([K, Ps | R], OX, OY, [K, Qs | R]) :- (K == polygon ; K == graph), !,
+        shifted(Ps, OX, OY, Qs);
+moved([K, A, B | R], OX, OY, [K, C, D | R]) :- C = A + OX, D = B + OY;
 
 again(_, []) :- !;
 again(W, [D | Ds]) :- drawn(W, D), again(W, Ds);
@@ -299,6 +374,8 @@ shape(P, DX, DY, [fan, CX, CY, R, A1, A2, Pt, Op]) :- !,
 shape(P, DX, DY, [polygon, Ps, Wd, Op]) :- !,
         shifted(Ps, DX, DY, Qs),
         :lines_in(P, Qs, 1, Wd, Op);
+shape(P, DX, DY, [fellipse, CX, CY, RX, RY, Pt, Op]) :- !,
+        :shape_in(P, CX + DX, CY + DY, RX, RY, 0, all, Pt, Op);
 shape(P, DX, DY, [ellipse, CX, CY, RX, RY, Wd, Op]) :- !,
         :shape_in(P, CX + DX, CY + DY, RX, RY, Wd, all, fix, Op);
 shape(P, DX, DY, [graph, Ps, Wd, Op]) :- !,

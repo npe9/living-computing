@@ -13,7 +13,8 @@
 % the answer is a floating-point number: the functions are floating-point
 % functions (INFERENCE from the held code).  Other class methods the held
 % programs send (acos ... tanh, cal-esp purs.esp:110-140; icotext's sqrt
-% and atan) are not stood in: a send to one is refused loudly.
+% and atan) are not stood in: a send to one is refused loudly (sqrt, sin,
+% cos and atan are, since ICOTEXT 2026-12-10, below).
 
 class mathematical_functions has
 
@@ -30,9 +31,56 @@ class mathematical_functions has
 % LABEL: INFERENCE (max/3's dual; not sent on any route yet)
 :min(_Class, [X | L], M) :- float(X, F), min_of(L, F, M);
 
+% ICOTEXT (IFS No.46), 2026-12-10: the held imi_draw_win.esp draws the
+% semantic structure's arcs with arrowheads and labels placed by sin/3,
+% cos/3 (:962-963, :1066-1067, an angle in radians, `FK*3.14159265/180.0`),
+% sqrt/3 (:1016-1020, :1211) and atan/4 (:1292-1341 kakudo/5,
+% draw_arc_line2/5: `:atan(#mathematical_functions, Y, X, Kkd)` with Y and
+% X integers, the answer in radians, `Kkd*180.0/3.14159`).
+% INTERPOLATED (selectors and arguments USAGE, above; bodies OURS: the
+% series and iterations below, to the floating-point word's precision):
+% the usual functions, on
+% floating-point numbers, an integer argument converted first; atan/4 the
+% angle of the point (X, Y), atan(Y/X) for X > 0 (INFERENCE from the
+% callers' quadrant cases, which pass only Y >= 0, X > 0).
+% LABEL: INFERENCE (the meaning from the names and the call sites; the
+% numerics OURS)
+:sqrt(_Class, X, R) :- float(X, F), F >= 0.0, sqrt_of(F, R);
+:sin(_Class, X, R) :- float(X, F), reduced(F, G), sin_of(G, R);
+:cos(_Class, X, R) :- float(X, F), G0 = F + 1.5707963267948966, reduced(G0, G), sin_of(G, R);
+:atan(_Class, Y, X, R) :- float(Y, FY), float(X, FX), atan2(FY, FX, R);
+
 local
 float(X, X) :- floating_point(X), !;
 float(X, F) :- integer_to_floating_point(X, F);
+sqrt_of(F, 0.0) :- F =< 0.0, !;
+sqrt_of(F, R) :- G = (F + 1.0) / 2.0, newton(F, G, 60, R);
+newton(_, G, 0, G) :- !;
+newton(F, G, N, R) :- G1 = (G + F / G) / 2.0, D = G1 - G,
+        (D < 0.000000000001, D > -0.000000000001, !, R = G1 ;
+         N1 = N - 1, newton(F, G1, N1, R));
+reduced(F, G) :- F > 3.141592653589793, !, F1 = F - 6.283185307179586, reduced(F1, G);
+reduced(F, G) :- F < -3.141592653589793, !, F1 = F + 6.283185307179586, reduced(F1, G);
+reduced(F, F);
+sin_of(X, R) :- X2 = X * X, sin_terms(X, X2, X, 1, 12, R);
+sin_terms(_, _, S, _, 0, S) :- !;
+sin_terms(T, X2, S, K, N, R) :- A = 2 * K, B = 2 * K + 1, integer_to_floating_point(A * B, D),
+        T1 = 0.0 - T * X2 / D, S1 = S + T1, K1 = K + 1, N1 = N - 1,
+        sin_terms(T1, X2, S1, K1, N1, R);
+atan2(Y, X, R) :- X > 0.0, !, A = Y / X, atan_of(A, R);
+atan2(Y, X, R) :- X < 0.0, Y >= 0.0, !, A = Y / X, atan_of(A, R0), R = R0 + 3.141592653589793;
+atan2(Y, X, R) :- X < 0.0, !, A = Y / X, atan_of(A, R0), R = R0 - 3.141592653589793;
+atan2(Y, _, 1.5707963267948966) :- Y > 0.0, !;
+atan2(Y, _, -1.5707963267948966) :- Y < 0.0, !;
+atan2(_, _, 0.0);
+atan_of(A, R) :- A > 1.0, !, B = 1.0 / A, atan_of(B, R0), R = 1.5707963267948966 - R0;
+atan_of(A, R) :- A < -1.0, !, B = 1.0 / A, atan_of(B, R0), R = -1.5707963267948966 - R0;
+atan_of(A, R) :- A > 0.25, !, Q = 1.0 + A * A, sqrt_of(Q, S), B = A / (1.0 + S), atan_of(B, R0), R = 2.0 * R0;
+atan_of(A, R) :- A < -0.25, !, Q = 1.0 + A * A, sqrt_of(Q, S), B = A / (1.0 + S), atan_of(B, R0), R = 2.0 * R0;
+atan_of(A, R) :- A2 = A * A, atan_terms(A, A2, A, 1, 20, R);
+atan_terms(_, _, S, _, 0, S) :- !;
+atan_terms(P, A2, S, K, N, R) :- P1 = 0.0 - P * A2, integer_to_floating_point(2 * K + 1, D),
+        S1 = S + P1 / D, K1 = K + 1, N1 = N - 1, atan_terms(P1, A2, S1, K1, N1, R);
 max_of([], M, M) :- !;
 max_of([X | L], M0, M) :- float(X, F), F > M0, !, max_of(L, F, M);
 max_of([_ | L], M0, M) :- max_of(L, M0, M);

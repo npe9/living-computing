@@ -1,0 +1,43 @@
+% SCAFFOLDING stand-in for SIMPOS's class `sorted_sequence`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
+% `sorted_sequence` is held as source.  MINIMAL.  ICOTEXT (IFS No.46),
+% 2026-12-10: the held imi_set_data.esp sort/2 (:44-48) sends
+% `:create(#sorted_sequence, Pool)`, `:add(Pool, A)` per node number and
+% `:get_contents(Pool, Output)`, on the semantic-structure window's route
+% (imi_main set_imi_data_one/2, psi/readme/icotext.md "The held-data
+% route").
+% PRINTED (prose only): TR-056 p8 (PDF p10) "(5) Other pools": "A sorted
+% sequence is a sequence where each element is sorted according to its
+% predefined order."
+% INTERPOLATED (labelled) from those held callers and from
+% docs/simpos/required/classes.tsv row `sorted_sequence` (create/2 new/2;
+% add/2 get_at/3 get_contents/2 ...: only the three ICOTEXT sends are
+% stood in).
+% OURS: the model, a list in one slot; the "predefined order" taken as
+% ascending numbers (every held ICOTEXT element is a node number); a
+% sequence keeps a repeated element (INFERENCE: TR-056 calls only bags
+% and sets duplicate-free by name); an element that is not a number fails
+% the add/2 (no order is given for it here).
+
+class sorted_sequence has
+
+% INTERPOLATED from: classes.tsv's create/2; imi_set_data.esp:46.
+:create(Class, Seq) :- :new(Class, Seq);
+
+instance
+
+% OURS: the elements, ascending.
+attribute elements := [];
+
+% INTERPOLATED from: imi_set_data.esp set_all/2 (`:add(Pool, A)`).
+:add(Seq, X) :- number(X), insert(X, Seq!elements, E), Seq!elements := E;
+% INTERPOLATED from: imi_set_data.esp:47 (`:get_contents(Pool, Output)`).
+:get_contents(Seq, L) :- L = Seq!elements;
+
+local
+
+insert(X, [], [X]) :- !;
+insert(X, [Y|L], [X, Y|L]) :- X < Y, !;
+insert(X, [Y|L], [Y|L1]) :- insert(X, L, L1);
+
+end.

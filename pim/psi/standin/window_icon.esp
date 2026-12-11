@@ -1,0 +1,75 @@
+% SCAFFOLDING stand-in, OURS throughout: the icon a with_icon window is
+% closed to (with_icon.esp close/1), compiled by psi/espc.py into the
+% package `simpos`.  It is NOT SIMPOS and names no SIMPOS class: SIMPOS's
+% icons are lost, and no icon of the period is held (window.md §3.6, §4.3:
+% icons are glyphs of a font file registered with add_icon/4; "No icon
+% appears in the video", SCREENSHOT negative).
+% ICOTEXT (IFS No.46), 2026-12-10: the held program closes its morpheme,
+% dependency and semantic-structure windows to their icons at start
+% (kei_main.esp:323-332, kkr_main.esp, imi_main.esp:271 create_w/1); the
+% semantic-structure window has no `open` handling of its own (imi_main
+% read_loop/1 passes every datum to send_command/3), so its icon is
+% reopened by the window system itself (INFERENCE: a user can CLOSE it from
+% its menu, imi_menu.esp, and must be able to look again; kei_main and
+% kkr_main also take an `open` datum, which this stand-in does not send).
+% THE LOOK AND THE PROTOCOL, OURS:
+%   - an icon is a small labelled window, 48 x 38 dots, its label the
+%     first two characters of the closed window's title in its label font
+%     (`ic` for an untitled window), put in a column at the screen's right
+%     edge (x 1228, from y 600 down, 44 dots apart) in the order the icons
+%     were made.  The place is where no ICOTEXT window reaches (its widest,
+%     the main window, ends at x 1220): an icon under a window being drawn
+%     widens what the restack saves (window_pane.esp save_under), and an
+%     icon laid over ICOTEXT's windows ran out winfb's 65,536 words of
+%     save memory (BADSAVE);
+%   - a left click on it (selecting it, or on it when it is already
+%     selected) takes the icon off and shows the window again (activate/1);
+%     the selection that comes with the icon's own activation does not
+%     (the icon is armed only after it is shown).
+
+class window_icon has
+
+nature labeled_sash, inferior_window;
+
+% OURS: how many icons were made (each one's place).
+attribute count := 0;
+
+% :new_icon(#window_icon, W, ^I) -- OURS: W's icon, made (basic_window.esp
+% create/3), not shown.
+% LABEL: OURS
+:new_icon(Class, W, I) :-
+        title(W, T),
+        N = Class!count, value(N + 1, N1), Class!count := N1,
+        value(600 + N * 44, Y),
+        :create(Class, [position(1228, Y), size(48, 38), title(T)], I),
+        F = W!label_font,
+        (F == 0, ! ; :set_label_font(I, F)),
+        I!owner := W;
+
+instance
+
+% OURS: the window this is the icon of; whether a selection reopens it.
+attribute owner := 0, armed := no;
+
+% :shown_icon(I) -- OURS: the icon shown, then armed.
+:shown_icon(I) :- I!armed := no, :activate(I), !, I!armed := yes;
+
+% the window system's selection of the icon (coordinator.esp
+% select_window/2) and a left click on it once selected (basic_window.esp
+% left_click/3): the window shown again (OURS, see the head)
+:has_been_selected(I) :- I!armed == yes, !, reopened(I);
+:has_been_selected(_);
+:left_click(I, _, _) :- I!armed == yes, !, reopened(I);
+:left_click(_, _, _);
+
+local
+
+reopened(I) :- I!armed := no, W = I!owner, :deactivate(I), :activate(W), !;
+
+title(W, T) :- T0 = W!title, T0 \== 0, string(T0, L, _), L >= 2, !,
+        substring(T0, 0, 2, T);
+title(_, "ic");
+
+value(X, X);
+
+end.

@@ -215,6 +215,11 @@ def script(upto=None):
 
 
 SESSION = [('close', ['click l 1075 106', 'quiet']),     # the bunkatu menu's CLOSE (OURS)
+           ('imi', ['click l 1252 707', 'quiet']),       # the semantic-structure window's icon (OURS icon)
+           ('sample1', [('text', 'a'), 'quiet']),         # imi_super.esp send_command/3: "a" draws imi_sample bun(1)
+           ('sample7', [('text', 'g'), 'quiet']),         # bun(7), the paper's Fig. 4.12 sentence
+           ('sample18', [('text', 'r'), 'quiet']),        # bun(18), Fig. 4.6
+           ('imiclose', ['click l 80 324', 'quiet']),     # its menu's CLOSE: back to the icon
            ('bun', ['click l 110 223', 'quiet', 'click l 110 223', 'quiet']),  # 文入力 (bun): select, then pick (coordinator.esp clicked/4)
            ('dict', [('text', 'y'), 'key enter', 'quiet'])]  # the dictionary: yes
 
@@ -231,6 +236,7 @@ def run(upto=None):
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
+    sess.icotext_drawn = {}
     install(sess.m)
     frames = {}
     pending = list(marks)
@@ -240,6 +246,8 @@ def run(upto=None):
         while pending and pending[0][0] <= state['i']:
             name = pending.pop(0)[1]
             frames[name] = list(sess.dev.frame.rows)
+            if name.startswith('sample'):
+                sess.icotext_drawn[name] = drawn(sess)
             say('stage %s' % name)
         while state['i'] < len(events):
             ev = events[state['i']]
@@ -256,6 +264,72 @@ def run(upto=None):
     return sess, stop, frames
 
 
+def term_text(t):
+    """a kl0 term as text: strings and atoms with their JIS codes as
+    characters (knov.jis_text), vectors and lists by their parts (OURS)"""
+    import kl0 as K
+    import knov
+    t = K.deref(t)
+    if isinstance(t, K.Str):
+        return knov.jis_text(t.codes())
+    if isinstance(t, K.Atom):
+        return re.sub(r'<([0-9a-f]{4})>',
+                      lambda g: knov.jis_text([int(g.group(1), 16)]), t.name)
+    if isinstance(t, K.Vec):
+        return '{' + ','.join(term_text(a) for a in t.args) + '}'
+    if isinstance(t, K.Cons):
+        return '[' + ','.join(term_text(a) for a in _items(t)) + ']'
+    return str(t)
+
+
+def class_slots(m, cid):
+    """{name: value} of class CID's class slots"""
+    co = m.lib.build(cid)
+    return dict(zip([e.name for e in co.class_slots], m.slot_store(None, co, 'class')))
+
+
+def drawn(sess):
+    """what the semantic-structure window drew last (imi_draw_win.esp
+    draw_imi_kozo/5 keeps it frozen in node_data: {Levels, Arcs, IDList,
+    Attributes}): {nodes: [[id, type, label]], arcs: [[from, to, label]]},
+    the labels as text (term_text); {} when nothing is drawn"""
+    import kl0 as K
+    m = sess.m
+    win = K.deref(class_slots(m, 'ict4##imi_main')['draw_kaku_win'])
+    v = K.deref(m.get_slot(win, 'node_data'))
+    if not isinstance(v, K.Vec):
+        return {}
+    levels, arcs = K.deref(v.args[0]), K.deref(v.args[1])
+    nodes = []
+    for level in _items(levels):
+        for n in _items(level):
+            parts = _items(n.args[1])
+            nodes.append([K.deref(n.args[0]), term_text(parts[0]), term_text(parts[2])])
+    out = [[K.deref(a.args[0]), K.deref(a.args[1]), term_text(a.args[4])] for a in _items(arcs)]
+    return dict(nodes=nodes, arcs=out)
+
+
+def _items(t):
+    import kl0 as K
+    t, out = K.deref(t), []
+    while isinstance(t, K.Cons):
+        out.append(K.deref(t.args[0]))
+        t = K.deref(t.args[1])
+    return out
+
+
+def output_lines(sess):
+    """the transcript of ICOTEXT's output window (ki_2's `output`, where
+    output_term/2's generated sentence goes: ki_main_test.esp
+    display_sentence/2), oldest first"""
+    import kl0 as K
+    m = sess.m
+    w = K.deref(class_slots(m, 'ict4##ki_2')['output'])
+    if not isinstance(w, K.Instance):
+        return []
+    return [term_text(x) for x in reversed(_items(m.get_slot(w, 'transcript')))]
+
+
 def where(sess):
     import disc
     return disc.where(sess)
@@ -269,7 +343,8 @@ def main(argv):
         print('stop:', stop)
         if '--report' in argv:
             import json
-            r = dict(stages=list(frames), where=where(sess))
+            r = dict(stages=list(frames), where=where(sess), drawn=sess.icotext_drawn,
+                     output=output_lines(sess))
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:
