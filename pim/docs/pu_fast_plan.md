@@ -1015,6 +1015,13 @@ suite at the end.
     still not written. Neither counted run reaches raise: both stop in
     the packet event arm with seven packets in the ring (boot0 1878,
     boot/0 1805). Raise's pimf arm still waits for the real route.
+    **Status (F4 fifteenth milestone):** 2f2 still not written and raise
+    still not reached: both runs go past the seven packets, through
+    allow_shoen_resource_report and the switch to the running child
+    foster parent, and stop at new_atom's deferred goal's code cell 2d2
+    (boot0 1947, boot/0 1973), unlaid by row 3d2 (an owner question in
+    decision 17's form: ref/pu/readme/f4.md, fifteenth milestone §4;
+    decided as decision 18).
 16. **(10:9) and the five-bit JR** (owner, 2026-12-10, "recommended", on
     the F4 twelfth milestone's two open items): (1) keep (10 : 9) as an
     OURS seed (`f4_count.CELL9_VALUE` {INT, 0}, the BOOT-04 row in
@@ -1038,6 +1045,29 @@ suite at the end.
     readings (`ap_*`), pimf's `f4.apply_1aa6` matches it, and the runs go
     on: boot0 1680 -> 1878, boot/0 126 -> 1805 (ref/pu/readme/f4.md,
     fourteenth milestone).
+18. **2d2 laid as an OURS new_atom instruction** (owner, 2026-12-10, on
+    the F4 fifteenth milestone's question, in decision 17's form): code
+    cell 2d2 (decision 8's 3d2 := {COD, 2d2}) holds an OURS new_atom
+    instruction (22:d2, argument A0, pimm_stubs' encoding, as pimm.py's
+    stub), and its continuation is an OURS proceed at 213 (after 212),
+    reached by the OURS A-stage rule `state.A_STAGE_NEXT[2d2] = 213` (the
+    held A stage would give 2d3, opcode d3's D-code cell, never written).
+    Both cells and the rule are rows in `ref/pu/readme/boot_assumptions.md`;
+    injections `new_atom_unlaid` (the runs stop at 2d2 again) and
+    `new_atom_cont_off` (the runs reach 2d3, never written). With them,
+    the F4 scout's `beyond` readings (`ref/pu/readme/f4_ahead.md` section
+    5), each word-scoped with an `off_` injection: 3364 in
+    LONG_EM1_FREE_W_WORDS (`na_refill_w1d`), shift_left at 2225
+    (`na_event_shift`) and at 1c22 / 1c24 (`na_suspend_shift`). Both
+    counted runs are carried to the dispatch of the boot goal's own record,
+    code {COD, 202}. Cell 202 is expected from the held CSP-built start;
+    if it is not there, record it and stop. **Status (F4 fifteenth
+    milestone, second part):** done to that point. boot0 1947 -> 2027,
+    boot/0 1973 -> 2216, end memory 0 differ; both stop at the dispatch of
+    the boot goal's record, and cell 202 is NOT written on either start
+    state (the u3e state pu.py's boot builds, which stands in for the
+    CSP-built start): recorded, the stop (ref/pu/readme/f4.md, fifteenth
+    milestone, second part).
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
@@ -1046,7 +1076,7 @@ Three milestones, reported separately:
 | Milestone | Meaning | State |
 |---|---|---|
 | B1 legacy order | u3e's bench boot, pimm.py's order | 1148 of 1157 |
-| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 second milestone: ipl:boot0/0 257 matched, stop get_bound_value (merger input bound to a vector); ipl:boot/0 27 matched (the two-reference chain taken), stop create_shoen; first new_atom near pimm.py's 61,255 not reached by the carried run; third milestone: MODEL-STARTED segments from pimm.py's route, the first start of all 1,501 goal codes (ranked stops `ref/pu/f4_segments_distinct.tsv`), one reaches new_atom 4e8a; fourth milestone: the guards' REF arms and four routines, distinct matched 10,685 -> 26,148, median 1 -> 8; switch_on_constant's set-up form dereferences; fifth milestone: the MAR2 free, the hook chain, get_value's REFo free, the reduction end resets SUSPF, distinct matched 26,148 -> 48,636, median 8 -> 13, top stop the two-noting suspend (1d20); sixth milestone: the two-noting suspend (the MHOOK ring), its wake, read_eagerly's walk, the module walk's R03, set_marked_variable, the root's foster parent; distinct matched 48,636 -> 70,849, median 13 -> 20, START-LIMIT 342 -> 103; top stop switch_on_non_list on a REFo to a LISTx; decision 11 (owner): code 210 laid as OURS `$merger_unify` (boot_assumptions row) and pimf's merger vector arm, ipl:boot0/0 257 -> 266, distinct matched 70,849 -> 70,938; seventh milestone: the slit event, code 210 dispatched, put_vector (7-32), the middle unlink; ipl:boot0/0 266 -> 377 matched, stop scsi_command (the device); distinct matched 70,938 -> 89,213, median 20 -> 23; ninth: boot0 377 -> 378, boot/0 27 -> 33; tenth: get_value var-var (0950's set-up) and the other-foster-parent dispatch, boot0 378 -> 896 (stop the first new_atom, ipl_loader:set_ipl_atoms, the slow arm), boot/0 33 -> 44 (stop start_shoen); eleventh (decision 14): BLT_RULES on the counted run, new_atom's deferred goal, start_shoen, boot0 896 -> 1592, boot/0 44 -> 47 (stop proceed on the packet event, pstr bit 20); twelfth: the packet event arm (%start to the child's foster parent, %request_resource back, resource_low on the Report stream), boot0 1592 -> 1679, boot/0 47 -> 125 (packet event arm, add_shoen_resource; stop proceed on %supply_resource); thirteenth: 1020 alf_less_zero, pimf %supply_resource (the child C's parked goal resumed, its re-request supplied), boot0 1679 -> 1680, boot/0 125 -> 126, both stop at the apply goal's code cell 2f1 (unlaid, decision 15: an owner question); fourteenth (decision 17): 2f1 an OURS apply, 212 its OURS proceed (boot_assumptions rows), apply 1aa6-1ad4 on the held words, the merger close, the second create_shoen / start_shoen, the request to a foster parent's parent, boot0 1680 -> 1878, boot/0 126 -> 1805, both stop in the packet event arm with seven packets in the ring (the resource exchange) (ref/pu/readme/f4.md) |
+| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 second milestone: ipl:boot0/0 257 matched, stop get_bound_value (merger input bound to a vector); ipl:boot/0 27 matched (the two-reference chain taken), stop create_shoen; first new_atom near pimm.py's 61,255 not reached by the carried run; third milestone: MODEL-STARTED segments from pimm.py's route, the first start of all 1,501 goal codes (ranked stops `ref/pu/f4_segments_distinct.tsv`), one reaches new_atom 4e8a; fourth milestone: the guards' REF arms and four routines, distinct matched 10,685 -> 26,148, median 1 -> 8; switch_on_constant's set-up form dereferences; fifth milestone: the MAR2 free, the hook chain, get_value's REFo free, the reduction end resets SUSPF, distinct matched 26,148 -> 48,636, median 8 -> 13, top stop the two-noting suspend (1d20); sixth milestone: the two-noting suspend (the MHOOK ring), its wake, read_eagerly's walk, the module walk's R03, set_marked_variable, the root's foster parent; distinct matched 48,636 -> 70,849, median 13 -> 20, START-LIMIT 342 -> 103; top stop switch_on_non_list on a REFo to a LISTx; decision 11 (owner): code 210 laid as OURS `$merger_unify` (boot_assumptions row) and pimf's merger vector arm, ipl:boot0/0 257 -> 266, distinct matched 70,849 -> 70,938; seventh milestone: the slit event, code 210 dispatched, put_vector (7-32), the middle unlink; ipl:boot0/0 266 -> 377 matched, stop scsi_command (the device); distinct matched 70,938 -> 89,213, median 20 -> 23; ninth: boot0 377 -> 378, boot/0 27 -> 33; tenth: get_value var-var (0950's set-up) and the other-foster-parent dispatch, boot0 378 -> 896 (stop the first new_atom, ipl_loader:set_ipl_atoms, the slow arm), boot/0 33 -> 44 (stop start_shoen); eleventh (decision 14): BLT_RULES on the counted run, new_atom's deferred goal, start_shoen, boot0 896 -> 1592, boot/0 44 -> 47 (stop proceed on the packet event, pstr bit 20); twelfth: the packet event arm (%start to the child's foster parent, %request_resource back, resource_low on the Report stream), boot0 1592 -> 1679, boot/0 47 -> 125 (packet event arm, add_shoen_resource; stop proceed on %supply_resource); thirteenth: 1020 alf_less_zero, pimf %supply_resource (the child C's parked goal resumed, its re-request supplied), boot0 1679 -> 1680, boot/0 125 -> 126, both stop at the apply goal's code cell 2f1 (unlaid, decision 15: an owner question); fourteenth (decision 17): 2f1 an OURS apply, 212 its OURS proceed (boot_assumptions rows), apply 1aa6-1ad4 on the held words, the merger close, the second create_shoen / start_shoen, the request to a foster parent's parent, boot0 1680 -> 1878, boot/0 126 -> 1805, both stop in the packet event arm with seven packets in the ring (the resource exchange); fifteenth: pimf runs the seven packets (several per event, the short supply, the distribution to a waiting child), allow_shoen_resource_report, the switch to a running child foster parent, a goal's cell 14 through a VECT3o, boot0 1878 -> 1947, boot/0 1805 -> 1973, both stop at new_atom's deferred goal's unlaid code cell 2d2 (row 3d2: an owner question); then decision 18: 2d2 an OURS new_atom, 213 its OURS proceed, the scout's readings 3364 / 2225 / 1c22-1c24, the shoen-pool refill, the packet arm's budget exit, a suspend into the arm, boot0 1947 -> 2027, boot/0 1973 -> 2216, both stop at the boot goal's record's code cell 202, never written (u3_goals' PROBE 202) (ref/pu/readme/f4.md) |
 | B3 historically faithful | stadr's entry, no OURS value on the path | pending the original boot inputs |
 
 Every boot result names its entry: the u3e test bench (regression
