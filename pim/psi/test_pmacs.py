@@ -144,6 +144,10 @@ class PmacsFeatures(test_espc.Window):
         self.assertEqual(self.pm_state(m)[1], self.pos(1, 12))
         m, fr = self.feat(C_N, ESC, 'e', ESC, 'e', ESC, 'a')
         self.assertEqual(self.pm_state(m)[1], self.pos(1, 13))
+        # a `.` not followed by layout ends no sentence: `v1.2 ok. ` typed
+        # at the start of line 4, then C-a, ESC e: past `ok.`
+        m, fr = self.feat(*([C_N] * 4 + ['v1.2 ok. ', C_A, ESC, 'e']))
+        self.assertEqual(self.pm_state(m)[1], self.pos(4, 8))
 
     def test_paragraphs(self):
         # ESC ]: the empty line 2; again: the text's end; ESC [: line 2
@@ -202,6 +206,10 @@ class PmacsFeatures(test_espc.Window):
         # at `[` (13): to after `]` (18)
         m, fr = self.feat(*([C_F] * 13 + [ESC, C_F]))
         self.assertEqual(self.pm_state(m)[1], 18)
+        # a closer of another kind does not match: `(a]b)` typed at the
+        # start, C-a, ESC C-f stays at 0
+        m, fr = self.feat('(a]b)', C_A, ESC, C_F)
+        self.assertEqual(self.pm_state(m)[1], 0)
 
     # -- §9 row S: search (CIL man/editor.tex:104-117) --------------------
     def test_search_forward_and_esc(self):
@@ -227,6 +235,9 @@ class PmacsFeatures(test_espc.Window):
         m, fr = self.feat(ESC, '>', C_R, 'o')
         self.assertEqual(self.pm_state(m)[1], self.pos(3, 7))
         self.assertEqual(self.pm_echo(m, fr), 'I-search backward: o')
+        # c-r again: the `o` before it (`one`), the cursor at its start
+        m, fr = self.feat(ESC, '>', C_R, 'o', C_R)
+        self.assertEqual(self.pm_state(m)[1], self.pos(1, 20))
 
     def test_search_failing(self):
         # `z` is found (in `baz`, the point after it), `zq` is not: the
@@ -312,6 +323,10 @@ class PmacsFeatures(test_espc.Window):
         self.assertEqual(K.deref(m.get_slot(B, 'point')), len(self.TEXT))
         self.assertTrue(self.send(m, E, 'execute_command', self.jstr('goto_beginning')))
         self.assertEqual(K.deref(m.get_slot(B, 'point')), 0)
+        # meta-f, which only the escape table binds (ESC f): past `foo`
+        self.assertTrue(self.send(m, E, 'execute_command', 0x8300 + ord('f')))
+        self.assertEqual(K.deref(m.get_slot(B, 'point')), 3)
+        self.assertTrue(self.send(m, E, 'execute_command', self.jstr('goto_beginning')))
         I = m.get_slot(self.m10_window(m), 'interpreter')
         self.assertTrue(self.send(m, E, 'execute_command', self.jstr('exit')))
         self.assertEqual(K.deref(m.get_slot(I, 'done')), 1)
@@ -325,6 +340,9 @@ class PmacsFeatures(test_espc.Window):
         self.assertEqual(self.pm_echo(m, fr), 'Package Name(user):')
         m, fr = self.feat(*self.mx('set_package', 'chal'))
         self.assertEqual(K.resolve(m.get_slot(self.editor(m), 'package')).text, 'chal')
+        # RETURN alone: the default, user
+        m, fr = self.feat(*self.mx('set_package', ''))
+        self.assertEqual(K.resolve(m.get_slot(self.editor(m), 'package')).text, 'user')
 
     # -- §9 row V: state variables -------------------------------------------
     def test_overwrite_mode(self):
@@ -360,6 +378,11 @@ class PmacsFeatures(test_espc.Window):
         import simpos_fs
         self.assertEqual(self.m10_text(m, B), simpos_fs.text_of(m.get_slot(F, 'contents').codes()))
         self.assertEqual(self.pm_echo(m, fr), 'Read! >sys>user>pmpsi>usercom.init.1')
+        # RETURN alone: the buffer's own file read again, the typed Z gone
+        m, fr, stop = self.pmacs_run('exshow', self.k('Z', C_X, C_V, RET))
+        B = self.buffer(m)
+        F = self.m10_entry(m, self.m10_node(m, '>sys>user>pmpsi'), 'boot.init')
+        self.assertEqual(self.m10_text(m, B), simpos_fs.text_of(m.get_slot(F, 'contents').codes()))
 
     def test_save_c_x_s(self):
         m, fr, stop = self.pmacs_run('exshow', self.k('Z', C_X, 's'))

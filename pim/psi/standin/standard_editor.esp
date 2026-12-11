@@ -538,9 +538,10 @@ attribute wp_mode := 1;
 % Its items are verbatim from IPSJ 36239 p5 (SCREENSHOT, 2.50; window.md
 % §2.11; TM-229 p6 has `Set Same Font` for the fifth, VARIANT), one
 % column (OURS).  Each item's value is an atom the window's input gets
-% when it is chosen, bound by the table above.  Only ABORT, List Buffers
-% and Save All Files are stood in: the other five are bound to methods no
-% class has, so choosing one is refused loudly ("not in the stand-in").
+% when it is chosen, bound by the table above.  ABORT, List Buffers and
+% Save All Files were stood in first; the other five since 2026-12-11
+% (pmacs.md §9 row E: Set Font, Set Echo Font, Set Window Size, From
+% Whiteboard, To Whiteboard).
 :show_menu(Editor) :-
         :editor_menu(#coordinator, Editor!window,
                      [[{"ABORT", abort}, {"List Buffers", list_buffers},

@@ -1,0 +1,368 @@
+{
+ "about": "docs/simpos/subsystems/pmacs.md §9 (the documented Pmacs features, 2026-12-11): each planted bug in the stand-ins; re-run by tools/inject_run.py. region_case_mark_lost (the recase dropping set_mark_at) was dropped 2026-12-11 as an equivalent mutant: delete and insert do not move the mark",
+ "tests": [
+  "psi/test_pmacs.py"
+ ],
+ "injections": [
+  {
+   "name": "word_digits_not_word",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "word_code(C) :- C >= 16#\"2361\", C =< 16#\"237a\", !;",
+   "new": "word_code(C) :- C >= 16#\"2361\", C =< 16#\"2370\", !;",
+   "expect": [
+    "test_case_region",
+    "test_case_words",
+    "test_word_kills",
+    "test_word_moves"
+   ]
+  },
+  {
+   "name": "backward_word_one_short",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "back_word(_, I, I);",
+   "new": "back_word(_, I, J) :- value(I + 1, J);",
+   "expect": [
+    "test_word_kills",
+    "test_word_moves"
+   ]
+  },
+  {
+   "name": "kill_word_no_yank",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":kill_word(Editor) :-",
+   "new": ":kill_word_x(Editor) :-",
+   "expect": [
+    "test_word_kills"
+   ]
+  },
+  {
+   "name": "sentence_end_without_blank",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "sentence_end([C, N | _], I, _, E) :- stop_code(C), layout(N), !, value(I + 1, E);",
+   "new": "sentence_end([C, _ | _], I, _, E) :- stop_code(C), !, value(I + 1, E);",
+   "expect": [
+    "test_sentences"
+   ]
+  },
+  {
+   "name": "sentence_start_at_stop",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "sentence_start([_ | R], I, P, _, gap, S) :- sentence_start(R, I + 1, P, I, text, S);",
+   "new": "sentence_start([_ | R], I, P, _, gap, S) :- value(I - 1, J), sentence_start(R, I + 1, P, J, text, S);",
+   "expect": [
+    "test_sentences"
+   ]
+  },
+  {
+   "name": "paragraph_any_line",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "paragraph_after([{_, text}, {S, empty} | _], P, _, S) :- S > P, !;",
+   "new": "paragraph_after([_, {S, _} | _], P, _, S) :- S > P, !;",
+   "expect": [
+    "test_paragraphs"
+   ]
+  },
+  {
+   "name": "upcase_lower_range",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "case_of(upper, C, U, upper) :- lower_code(C), !, value(C - 32, U);",
+   "new": "case_of(upper, C, U, upper) :- lower_code(C), !, value(C - 31, U);",
+   "expect": [
+    "test_case_region",
+    "test_case_words"
+   ]
+  },
+  {
+   "name": "capital_all_upper",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "case_of(capital, C, U, word) :- lower_code(C), !, value(C - 32, U);",
+   "new": "case_of(capital, C, U, capital) :- lower_code(C), !, value(C - 32, U);",
+   "expect": [
+    "test_case_words"
+   ]
+  },
+  {
+   "name": "comment_column_off",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "padding(Want, Col, N) :- Want > Col, !, value(Want - Col, N);",
+   "new": "padding(Want, Col, N) :- Want > Col, !, value(Want - Col + 1, N);",
+   "expect": [
+    "test_comment"
+   ]
+  },
+  {
+   "name": "comment_not_found_jis",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "percent(16#\"2173\");",
+   "new": "percent(16#\"2174\");",
+   "expect": [
+    "test_comment"
+   ]
+  },
+  {
+   "name": "paren_kind_ignored",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "matched_close([C | _], I, [K], E) :- close_code(C, K), !, value(I + 1, E);",
+   "new": "matched_close([C | _], I, [_], E) :- close_code(C, _), !, value(I + 1, E);",
+   "expect": [
+    "test_parens"
+   ]
+  },
+  {
+   "name": "search_esc_restores",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "isearch_key(E, _, _, _, Pat, _, _, _, _, key#esc) :- !, search_ended(E, Pat);",
+   "new": "isearch_key(E, B, _, _, Pat, Origin, _, _, _, key#esc) :- !, :move_to(B, Origin), search_ended(E, Pat);",
+   "expect": [
+    "test_search_again_and_delete",
+    "test_search_case",
+    "test_search_forward_and_esc"
+   ]
+  },
+  {
+   "name": "search_cg_keeps",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "isearch_key(E, B, _, _, Pat, Origin, _, _, _, control#\"g\") :- !,\n        :move_to(B, Origin), search_ended(E, Pat);",
+   "new": "isearch_key(E, _, _, _, Pat, _, _, _, _, control#\"g\") :- !,\n        search_ended(E, Pat);",
+   "expect": [
+    "test_search_quit"
+   ]
+  },
+  {
+   "name": "search_delete_no_history",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        :move_to(B, Here), isearch(E, B, I, Dir, Pat, Origin, Here, Hist, Ok);",
+   "new": "        isearch(E, B, I, Dir, Pat, Origin, Here, Hist, Ok);",
+   "expect": [
+    "test_search_again_and_delete"
+   ]
+  },
+  {
+   "name": "search_backward_at_end",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "after_match(backward, S, _, S);",
+   "new": "after_match(backward, S, Pat, H) :- count(Pat, 0, N), value(S + N, H);",
+   "expect": [
+    "test_search_backward"
+   ]
+  },
+  {
+   "name": "search_case_always",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "same_code(P, C, 0) :- folded(P, F), folded(C, F);",
+   "new": "same_code(P, C, _) :- folded(P, F), folded(C, F);",
+   "expect": [
+    "test_search_case"
+   ]
+  },
+  {
+   "name": "search_other_key_dropped",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "isearch_key(E, _, I, _, Pat, _, _, _, _, X) :- search_ended(E, Pat), :dispatch(I, X);",
+   "new": "isearch_key(E, _, _, _, Pat, _, _, _, _, _) :- search_ended(E, Pat);",
+   "expect": [
+    "test_search_other_key_ends"
+   ]
+  },
+  {
+   "name": "narrow_keeps_head",
+   "file": "psi/standin/editor_text_buffer.esp",
+   "old": "        :delete(B, E, L), :delete(B, 0, S),",
+   "new": "        :delete(B, E, L),",
+   "expect": [
+    "test_narrowing"
+   ]
+  },
+  {
+   "name": "widen_point_unshifted",
+   "file": "psi/standin/editor_text_buffer.esp",
+   "old": "        value(P + NH, P1), B!point := P1,",
+   "new": "        B!point := P,",
+   "expect": [
+    "test_narrowing"
+   ]
+  },
+  {
+   "name": "narrow_no_mode",
+   "file": "psi/standin/pmacs_display.esp",
+   "old": "minor_codes(B, []) :- B!narrow_head == 0, !;",
+   "new": "minor_codes(_, []) :- !;",
+   "expect": [
+    "test_narrowing"
+   ]
+  },
+  {
+   "name": "macro_not_recorded",
+   "file": "psi/standin/editor_command_interpreter.esp",
+   "old": "recorded(I, X) :- I!recording == 1, !, I!macro := [X | I!macro];",
+   "new": "recorded(I, _) :- I!recording == 1, !;",
+   "expect": [
+    "test_keyboard_macro",
+    "test_keyboard_macro_on_a_key"
+   ]
+  },
+  {
+   "name": "macro_keeps_ending",
+   "file": "psi/standin/editor_command_interpreter.esp",
+   "old": "without_ending([_, _ | M], M) :- !;",
+   "new": "without_ending([_ | M], M) :- !;",
+   "expect": [
+    "test_keyboard_macro",
+    "test_keyboard_macro_on_a_key"
+   ]
+  },
+  {
+   "name": "bound_macro_ignored",
+   "file": "psi/standin/editor_command_interpreter.esp",
+   "old": "input(I, X) :- bound_macro(I!macros, X, Keys), !, played(I, Keys);",
+   "new": "input(I, X) :- bound_macro(I!macros, X, Keys), fail, played(I, Keys);",
+   "expect": [
+    "test_keyboard_macro_on_a_key"
+   ]
+  },
+  {
+   "name": "mx_no_methods",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "by_name(Editor, A) :- :method(Editor, A, 1), !, executed(Editor, A);",
+   "new": "by_name(Editor, A) :- :method(Editor, A, 9), !, executed(Editor, A);",
+   "expect": [
+    "test_auto_save",
+    "test_execute_command_forms",
+    "test_keyboard_macro_on_a_key",
+    "test_next_new_line",
+    "test_overwrite_mode",
+    "test_program_macro",
+    "test_read_only",
+    "test_search_case",
+    "test_set_package",
+    "test_view_two_windows"
+   ]
+  },
+  {
+   "name": "exit_no_finish",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "by_name(Editor, exit) :- !, :exit(Editor),\n        :get_interpreter(Editor!window, I), :finish(I);",
+   "new": "by_name(Editor, exit) :- !, :exit(Editor);",
+   "expect": [
+    "test_execute_command_forms"
+   ]
+  },
+  {
+   "name": "meta_letters_off",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "meta_char(C, J) :- C >= 97, C =< 122, !, value(C + 16#\"2300\", J);",
+   "new": "meta_char(C, J) :- C >= 97, C =< 122, !, value(C + 16#\"2301\", J);",
+   "expect": [
+    "test_execute_command_forms"
+   ]
+  },
+  {
+   "name": "overwrite_inserts",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        :delete(B, P, P + 1), :insert_code(B, X);",
+   "new": "        :insert_code(B, X);",
+   "expect": [
+    "test_overwrite_mode"
+   ]
+  },
+  {
+   "name": "next_new_line_off",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":next_line(Editor) :- Editor!next_new_line \\== 0,",
+   "new": ":next_line(Editor) :- Editor!next_new_line == 7,",
+   "expect": [
+    "test_next_new_line"
+   ]
+  },
+  {
+   "name": "auto_save_every_code",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "auto_saved(Editor) :- value(Editor!typed + 1, N), N < Editor!auto_save_interval, !,",
+   "new": "auto_saved(Editor) :- value(Editor!typed + 1, N), N < 0, !,",
+   "expect": [
+    "test_auto_save"
+   ]
+  },
+  {
+   "name": "read_only_typed",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "typed_in(Editor, B, _) :- B!read_only == on, !,",
+   "new": "typed_in(Editor, B, _) :- B!read_only == never, !,",
+   "expect": [
+    "test_read_only"
+   ]
+  },
+  {
+   "name": "visit_default_ignored",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "visited(Editor, B, A) :- string(A, 0, _), F = B!file, F \\== 0, !,",
+   "new": "visited(Editor, B, A) :- string(A, 7, _), F = B!file, F \\== 0, !,",
+   "expect": [
+    "test_visit_file"
+   ]
+  },
+  {
+   "name": "hidden_not_kept",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "        Window!hidden := Window!other,\n",
+   "new": "",
+   "expect": [
+    "test_other_window_one_view"
+   ]
+  },
+  {
+   "name": "cells_wrong_rows",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "        value(C * Cw + 6, W), value(R * Ch + Ch + 9, H),",
+   "new": "        value(C * Cw + 6, W), value(R * Ch + 9, H),",
+   "expect": [
+    "test_menu_set_window_size"
+   ]
+  },
+  {
+   "name": "whole_buffer_mark_start",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        buffer(Editor, B), :end_of_buffer(B, E), :set_mark_at(B, E), :move_to_first(B),",
+   "new": "        buffer(Editor, B), :set_mark_at(B, 0), :move_to_first(B),",
+   "expect": [
+    "test_region_selectors"
+   ]
+  },
+  {
+   "name": "replace_region_keeps",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        :delete(B, From, To), :move_to(B, From), inserted(B, New);",
+   "new": "        :move_to(B, From), inserted(B, New);",
+   "expect": [
+    "test_region_selectors"
+   ]
+  },
+  {
+   "name": "romaji_one_way",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":romaji_mode(Editor) :- Editor!romaji == 0, !, Editor!romaji := 1;",
+   "new": ":romaji_mode(Editor) :- Editor!romaji := 1, !;",
+   "expect": [
+    "test_modes"
+   ]
+  },
+  {
+   "name": "whiteboard_not_put",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":put_whiteboard(Class, S) :- Class!whiteboard := S;",
+   "new": ":put_whiteboard(_, _);",
+   "expect": [
+    "test_menu_whiteboard"
+   ]
+  },
+  {
+   "name": "package_default_lost",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "chosen_name(A, D, D) :- string(A, 0, _), !;",
+   "new": "chosen_name(A, _, A) :- string(A, 0, _), !;",
+   "expect": [
+    "test_set_package"
+   ]
+  }
+ ]
+}

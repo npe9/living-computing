@@ -156,7 +156,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/boot_route.md`](readme/boot_route.md) | 761 | The boot route: steps 3j to 3o (supervisor, FEP timer, login through the held front end, the debugger's listener) |
 | [`readme/window_m0-m7.md`](readme/window_m0-m7.md) | 766 | The window system: the framebuffer layer and windows M0 to M7 |
 | [`readme/window_m8-m11.md`](readme/window_m8-m11.md) | 842 | The window system: windows M8 to M11 (graphics, choice windows, Pmacs proper, the live view) |
-| [`readme/pmacs.md`](readme/pmacs.md) | 45 | The Pmacs reconstruction |
+| [`readme/pmacs.md`](readme/pmacs.md) | 76 | The Pmacs reconstruction; the documented feature set (2026-12-11) |
 | [`readme/mendels_link.md`](readme/mendels_link.md) | 460 | MENDELS history (2026-11-27): the KL1 and ESP halves linked, menus, mixins, the editors |
 | [`readme/mendels_title.md`](readme/mendels_title.md) | 738 | MENDELS history (2026-11-28): the load answer, the title, the FEP store, the Top Menu, create |
 | [`readme/mendels_drives.md`](readme/mendels_drives.md) | 1964 | MENDELS: the create step's drives and after (2026-11-28 to 2026-12-04, newest last) |
@@ -232,6 +232,9 @@ winfb's font table; before, kanji were test_11's missing-glyph boxes.
 
 **Pmacs.** Every selector held code sends to a Pmacs editor is stood
 in, each body labelled against `../docs/simpos/subsystems/pmacs.md`.
+Since 2026-12-11 every capability the held documents give Pmacs (pmacs.md
+§9: 21 rows, 20 implemented; kana-kanji conversion has no held
+dictionary) is stood in and driven by `test_pmacs.py`.
 Page: [`readme/pmacs.md`](readme/pmacs.md).
 
 **MENDELS.** The KL1 and ESP halves run linked; the run goes through

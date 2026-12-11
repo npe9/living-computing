@@ -1,6 +1,6 @@
 # Pmacs: the editor reconstructed from the held manuals and call sites
 
-Status 2026-11-27. SIMPOS's Pmacs editor is lost: no source, no binary,
+Status 2026-11-27; the documented feature set, §9, 2026-12-11. SIMPOS's Pmacs editor is lost: no source, no binary,
 and the SIMPOS User's and Operating Manuals, which would describe it, are
 **not held**. This file gathers what the held manuals and the held
 programs say about Pmacs, and specifies the stand-ins built from it
@@ -51,9 +51,10 @@ the selector is named in the table in §5.
 | | `kwman.tex:15-40` | the ctrl-/meta- key notation. meta-O cycles child windows |
 | KWIC class manual (`kwic-esp-002` doc) | `classSpec.IO2:2805-2960` | the class pmcSTDeditor (nature standard_editor). `command(Inst,A,B)` "assigns a command to a key; called from the editor object", where A is a key or mouse code and B an atom. `control_c` is "the same as command/3". It cites a lost section, "エディタ説明書/PMACSのカスタマイズ/プログラムによる拡張・変更機能" (Editor manual / PMACS customization / extension by program) |
 | | `classSpec.doc:1317-1318` | markers drawn "like pmacs's input start point" and "like pmacs's mark": **Pmacs has a mark, and shows it** |
-| IPSJ 114007 | `docs/nonlocal/lit/ipsj/114007_KJ00001330813.pdf`, notes `notes/ipsj.md:226-236` | over 100 commands (by character, word, line and page; comments, case, paren matching, narrowing, auto-save). A buffer pool reached by name. A gap buffer. Program macros by subclassing the editor object. Keyboard macros. State variables |
+| IPSJ 114007 | `docs/nonlocal/lit/ipsj/114007_KJ00001330813.pdf`, notes `notes/ipsj.md:226-236` | over 100 commands (by character, word, line and page; comments, case, paren matching, narrowing, auto-save). A buffer pool reached by name. A gap buffer (PRINTED, Fig. 2). Program macros by subclassing the editor object. Keyboard macros. State variables (§9) |
+| CIL manual (2026-12-11) | `cil.tar.gz` `man/editor.tex:60-127`, :268 | a printed PMACS command list: moves, region, kill and yank, two windows, incremental search, files, exit; `M-x set_size` (§9.1) |
 | primer | `primer25.tex:86` | "Edit ... using the PMACS editor" |
-| chal INSTALL | `chal/INSTALL:5-11` | "Invoke pmacs", `M-x set_package`, `M-x catalogue_and_save` |
+| chal INSTALL | `chal/INSTALL:5-11` | "Invoke pmacs", `M-x set_package` (`Package Name(user):`), `M-x catalogue_and_save` |
 | screenshots | window.md §2.11 | the mode line, the echo line (`Find File:`, `Read! <path>`), the EDITOR MENU |
 
 **Where they are held** (under `docs/nonlocal/`, the files on disk and their rows and
@@ -335,7 +336,8 @@ outright is the page commands (C-v, meta-V), C-n, C-p, C-x C-z, and the
 
 ## 6. Tests
 
-All are in `psi/test_espc.py`, class Window, on the M10 harness. The
+The features of §9 are tested in `psi/test_pmacs.py` (§9.2's test
+column). The rest are in `psi/test_espc.py`, class Window, on the M10 harness. The
 papyrus classes that are not loaded are OURS stubs in the harness text.
 
 - `test_win_pmacs_syntax`: papyrus's HELD my_syntax_checker, for N = 1
@@ -391,17 +393,22 @@ covers none of these methods.
    and next_term/1 move by text or by parse.
 3. push_to_yank/3's direction argument. Whether consecutive kills
    append. Yank-pop. How named yank buffers relate to the kill store.
-4. How the mark is drawn (KWIC: "like pmacs's mark").
+4. How the mark is drawn (KWIC: "like pmacs's mark"), and the input
+   start; the CIL manual draws the input cursor as 「 (§9.3).
 5. What C-x 2 splits (rows, or windows of their own) and how
    get_activate_window_count/2 counts.
-6. M-x and execute_command/2's string form (chal INSTALL, kappa2 typewin
-   :303). They need a string-to-atom conversion, and no held built-in for
-   it has been identified, so they are not stood in. execute_command/2 with
-   a key bound in the table is stood in since 2026-12-10 (§5, GOG).
+6. M-x and execute_command/2's string form: stood in since 2026-12-11
+   (§9.2 row X) through class symbolizer enter_atom/3, which kl0 has.
+   What remains open is only the list of names M-x knows (here: every
+   bound input atom and every one-argument editor method).
 7. The meta key on the PSI keyboard.
 8. The `Find File:` / `Write File:` dialogue: defaults, completion, and
    the words used.
-9. editor_menu/3 (cil ds_edt): extending the EDITOR MENU.
+9. editor_menu/3 (cil ds_edt): extending the EDITOR MENU. Its eight
+   items all run since 2026-12-11 (§9.2 row E).
+11. The kana-kanji dictionary and the keyboard handler's conversion
+    (IPSJ 114007 §4): not held (§9.3).
+12. `M-x catalogue_and_save` (chal INSTALL): not stood in (§9.3).
 10. The lost section "Editor manual / PMACS customization / extension by
     program", which classSpec.IO2 cites.
 
@@ -424,3 +431,149 @@ labels, sources and the tutorial run that uses it are in
 - its interpreter redraws the window only when no typed key waits
   (`deferred`, editor_command_interpreter.esp: INFERENCE from Emacs's
   redisplay; opt-in, every other window unchanged).
+
+## 9. The documented feature set (2026-12-11)
+
+The owner's goal of 2026-12-11 (recreation plan §1.3) is that Pmacs gets
+every capability the held documents give it. §9.1 lists the sources read
+again for it and what they added. §9.2 is the feature table: one row per
+capability, with its source, its label (§0), the methods that carry it,
+and the test that drives it (`psi/test_pmacs.py`, class PmacsFeatures,
+unless another file is named). §9.3 lists what is still not implemented,
+and why. §9.4 records the injections.
+
+### 9.1 Sources read again, and what was new
+
+| source | where | what it added |
+|---|---|---|
+| IPSJ 114007 (Sato, Shirasu, Hori) | `lit/ipsj/114007_KJ00001330813.pdf` (no text layer, read as page images), `notes/ipsj.md:226-236` | the feature list of §2 (by character, word, line and page; comments; case; paren matching; narrowing; auto-save), **Fig. 2: the buffer is a gap buffer** (PRINTED; editor_text_buffer.esp's comment said "not printed" and is corrected), redisplay that a typed command interrupts, kana-kanji conversion of a region (§4), state variables with the example "distinguish case in string search" (§5), the keyboard-macro example (to the line's end, insert `.`, to the next line, the macro put on one key), program macros by replacing the editor object (Fig. 3) |
+| **CIL manual** (new) | held IFS `cil.tar.gz`, `man/editor.tex:60-127` | **a printed PMACS command list**: c-f c-b c-p c-n (and the arrows), c-a c-e, m-< m->, c-v m-v; c-space sets the region marker; c-d, delete, c-k (to the yank buffer), c-w, c-y (inserts left of the cursor); c-x 2, c-x 1, c-x o ("in one-window mode the hidden window is shown"); c-s and c-r incremental search, with esc, c-g, c-s/c-r and delete inside it; c-x c-v, c-x c-f, c-x c-w, c-x s; c-x c-z. Also `M-x set_size` (editor.tex:268; browser.tex:181; tracer.tex:165; workspace.tex:48; messageboy.tex:25), the notation c-x / m-x (lines 60-61), the Pmacs input cursor drawn as 「 (workspace.tex:201-203), and the lost manual it cites, "PSI/SIMPOS エディタ説明書, ICOT 1988" (biblio.tex:84-87) |
+| chal INSTALL | `chal/INSTALL:5-11` | `M-x set_package` asks `Package Name(user):`; `M-x catalogue_and_save` "outputs some messages of cataloguing" |
+| KWIC class manual | `classSpec.doc:1310-1319`, kwic `displays.esp:871-873` | the two marker attributes "like pmacs's input start point" and "like pmacs's mark" are cwi character-attribute bits 21-22; how either looks is not held |
+| TM-229 p6, TM-134 p66 | | nothing beyond IPSJ 114007 |
+| held programs (grep for editor selectors) | listed in §9.2 rows G, J, N, X, V | `see_region/2` (cal-esp dedit.esp:495, :513; kappa2 inwin.esp:357), `replace_region/3` (dedit.esp:420), `mark_position/2` (dedit.esp:534), `mark_whole_buffer/1` (inwin.esp:356), `read_only_buffer/1` (euod DB/db3.esp:675; papyrus rule_editor.esp.1:32 overrides it), `view_two_windows/1` (euod DB/db2.esp:172), `romaji_mode/1` and `word_processor_mode/1` (kwic windows.esp:614-628 after-demons), `narrow_buffer/3` and `widen_buffer/1` (papyrus my_changer.esp.1:111, :151; my_pdl_print.esp.1:36-38), `kill_region/1` (sum src/main.wkm:119: goto_beginning, mark, goto_end, kill_region: now HELD), execute_command/2 with a string (kappa2 typewin.esp:303) and with control and meta codes (cil es_trc.esp:765-775), the state variables `overwrite_mode` and `next_new_line` (kappa KMACS.ESP:31-32, KMACS2.ESP:52-53, REPPROCESS.ESP:302-303; euod def.esp:463-469 reads overwrite_mode) |
+
+No kana-kanji dictionary is held (GOG's KANJI_DIC and icotext's
+dictionaries are other things), so §9.3 keeps kanji conversion out.
+
+With the CIL list, the §3.2 rows for C-f C-b C-n C-p C-a C-e C-d DEL C-k
+C-v ESC v C-@ C-w C-y C-x 2 C-x 1 C-x o C-x C-f C-x C-w C-x C-z are
+RECONSTRUCTED-FROM-MANUAL (CIL man/editor.tex:62-125) where they were
+INFERENCE; C-@ stands for c-space, and ESC for the meta key (§3.3). ESC w
+and C-x C-x are still INFERENCE.
+
+### 9.2 The feature table
+
+Labels: R = RECONSTRUCTED-FROM-MANUAL, I = INFERENCE, O = OURS (§0).
+"done" means implemented and driven by the named test.
+
+| row | capability | source | label | keys / selectors | test | state |
+|---|---|---|---|---|---|---|
+| B | buffers in a pool, reached by name; the gap buffer | IPSJ 114007 §3, Figs. 1-2 (PRINTED); man15 p72, p75 | R (gap layout O) | select_buffer/2, find_file/2 (§5) | test_espc Window test_win_pmacs_live | done (before 2026-12-11) |
+| L | by character, line and page; buffer start and end | IPSJ §2; CIL editor.tex:62-80; KWIC kwod.tex | R | C-f C-b C-n C-p C-a C-e C-v ESC v; ESC <, ESC > (m-<, m->) | test_win_pmacs_page_and_input; test_buffer_start_and_end | done |
+| W | by word, sentence and paragraph: moves and word kills | IPSJ §2 ("word ... 等"); Emacs | R for words; I for sentences and paragraphs (only "等") | ESC f, ESC b, ESC d, ESC DEL, ESC e, ESC a, ESC ], ESC [; `forward_word/`, `backward_word/`, `kill_word/`, `backward_kill_word/`, `forward_sentence/`, `backward_sentence/`, `forward_paragraph/`, `backward_paragraph/` | test_word_moves, test_word_kills, test_sentences, test_paragraphs | done |
+| R | the region, kill and yank | CIL editor.tex:82-95 (c-space, c-k, c-w, c-y); HELD kill_region (sum main.wkm:119) | R | C-@, C-k, C-w, ESC w, C-y; push_to_yank/3 | test_win_pmacs_delete, test_win_pmacs_live, test_word_kills | done |
+| C | case conversion | IPSJ §2 | R that it exists; I the commands (Emacs) | ESC u, ESC l, ESC c, C-x C-u, C-x C-l; `upcase_word/`, `downcase_word/`, `capitalize_word/`, `upcase_region/`, `downcase_region/` | test_case_words, test_case_region | done |
+| M | comments | IPSJ §2 | R that it exists; I the command (Emacs's indent-for-comment, ESP's `%`) | ESC ; `indent_for_comment/`; state variable comment_column (32) | test_comment | done |
+| P | paren matching | IPSJ §2 | R that it exists; I the commands (Emacs's forward-sexp: ( ) [ ] { }, ASCII and JIS) | ESC C-f, ESC C-b; `forward_sexp/`, `backward_sexp/` | test_parens | done |
+| N | narrowing | IPSJ §2; HELD papyrus my_changer.esp.1:111, :151 | R that it exists; HELD selectors; I the behaviour | C-x n, C-x w; `narrow_to_region/`, `widen/`; buffer `narrow_buffer/`, `widen_buffer/`, `narrowed/`, `contents/` (whole text while narrowed); mode line `PMACS(fundamental Narrow)` (O word) | test_narrowing | done; positions inside a narrowing count from its start (O, see editor_text_buffer NARROWING) |
+| A | auto-save | IPSJ §2 | R that it exists; I how (every N typed codes, a new version) | state variable auto_save_interval (0: off, the default); `self_insert/`, `auto_save/`; echo `Auto saving...done` (O) | test_auto_save | done |
+| S | incremental search | CIL editor.tex:104-117 | R (keys and cursor placement); echo words `I-search:` and `Failing I-search:` O (Emacs's) | C-s, C-r, and inside: esc, C-g, C-s, C-r, delete, any other key ends the search and runs; `search_forward/`, `search_backward/` | test_search_forward_and_esc, test_search_quit, test_search_again_and_delete, test_search_backward, test_search_failing, test_search_other_key_ends | done |
+| V | state variables | IPSJ §5; HELD overwrite_mode, next_new_line (kappa KMACS.ESP:31-32) | R that they exist and the search-case example; HELD the two names; I their meaning; O the others' names | `set_variable/` (M-x set_variable; O selector); distinguish_case (0), overwrite_mode (0), next_new_line (0), auto_save_interval (0), comment_column (32) | test_search_case, test_overwrite_mode, test_next_new_line, test_auto_save, test_comment | done |
+| K | keyboard macros | IPSJ §5 (the example and "assigned to a key") | R that they exist and can be put on a key; I the keys (Emacs's C-x ( ) e) | C-x (, C-x ), C-x e, M-x bind_keyboard_macro; `start_kbd_macro/`, `end_kbd_macro/`, `call_last_kbd_macro/`, `bind_keyboard_macro/`; interpreter `start_macro/`, `end_macro/`, `call_macro/`, `bind_macro/` | test_keyboard_macro, test_keyboard_macro_on_a_key | done |
+| Q | program macros: a user's editor with its own commands | IPSJ §5 Fig. 3; KWIC classSpec.IO2:2805-2960 | R | a subclass's `:command/3` clauses and methods (§3.1); the harness's m10_feat_editor adds IPSJ's macro example as dot_line on PF1 | test_program_macro (also test_win_m10_cal, test_win_pmacs_delete) | done |
+| X | M-x by name; execute_command/2's held forms | chal INSTALL:5-11; CIL editor.tex:268; HELD kappa2 typewin.esp:303, cil es_trc.esp:765-775 | R (M-x set_size, set_package); I the rest | ESC x; `extended_command/`, `execute_command/` (string, key list, meta code), interpreter `finish/`, `dispatch/`; `set_package/` (`Package Name(user):`, R), `set_size/` (Columns:, Rows:; words O) | test_mx_unknown, test_execute_command_forms, test_set_package, test_menu_set_window_size | done; `Undefined command` (O words) |
+| F | files | CIL editor.tex:119-125 | R | C-x C-v (`visit_file/`: `Visit File(<name>):`, O words; `Read! <path>`, SCREENSHOT), C-x C-f, C-x C-w, C-x s, C-x C-s | test_visit_file, test_save_c_x_s; test_win_pmacs_live | done |
+| O | C-x o in one-window mode shows the hidden window | CIL editor.tex:98-100 | R; I that the hidden window is the view C-x 1 took away | C-x o; window `show_hidden_view/`, attribute hidden | test_other_window_one_view | done |
+| G | the held region and buffer selectors | HELD sites in §9.1 | HELD selectors; I bodies | `see_region/`, `replace_region/`, `mark_position/`, `mark_whole_buffer/` (also C-x h), `read_only_buffer/`, `toggle_read_only/` (C-x C-q, O), `view_two_windows/` | test_region_selectors, test_read_only, test_view_two_windows | done; read-only refuses typed codes only (I) |
+| E | the EDITOR MENU's items | SCREENSHOT (window.md §2.11), IPSJ 36239 (the whiteboard), TR-046 p28 | R the items; I what each does | `set_window_size_by_menu/` → set_size, `set_font_by_menu/`, `set_echo_font_by_menu/`, `to_whiteboard/`, `from_whiteboard/`; class `put_whiteboard/`, `whiteboard/`; window `set_text_cells/` | test_menu_set_window_size, test_menu_set_font, test_menu_whiteboard | done (Set Echo Font not driven by a test: same route as Set Font) |
+| J | Japanese input modes | IPSJ §4; HELD kwic windows.esp:614-628 | HELD selectors; I the switch | `romaji_mode/`, `word_processor_mode/` (one argument: a switch; the two-argument form was stood in before) | test_modes | switches only; no conversion (§9.3) |
+| D | redisplay interrupted by typed commands | IPSJ §3 prose | R | editor_command_interpreter `deferred` (P1) | psi/readme/pmacs_program.md | done (before 2026-12-11) |
+| T | the window with Pmacs function (standard_io_window) | IPSJ §6 | R | window.md, standard_io_window.esp | test_espc Window | done (before 2026-12-11) |
+
+Counts. Rows: 21; implemented 20, partly 1 (J: the modes switch, no
+conversion). Every row's capability is stated by a held document (20 R,
+J HELD selectors). Within rows, INFERENCE fills the details: the
+sentence and paragraph moves of W (IPSJ says only "等"), the commands of
+C, M, P and K (Emacs's keys), what N, A, V's held names and J do. OURS is
+kept to echo words (`I-search:`, `Undefined command`, `Auto saving...done`,
+`Visit File(...)`), the mode line's `Narrow`, the names of the state
+variables that are not held, C-x C-q and C-x h, and data layouts.
+
+The methods added on 2026-12-11 whose comment cites this file: 42
+(test_espc `test_pmacs_methods_labelled` counts 85: 42 before, these 42,
+and show_menu/1, whose comment now cites §9). Selectors: 9 HELD
+(narrow_buffer, widen_buffer, see_region, replace_region, mark_position,
+mark_whole_buffer, read_only_buffer, view_two_windows, romaji_mode), 33
+OURS. Bodies: RECONSTRUCTED-FROM-MANUAL 8 (search_forward, visit_file,
+extended_command, set_size, set_package, show_hidden_view,
+bind_keyboard_macro and the interpreter's bind_macro), OURS 3 (contents,
+finish, dispatch), INFERENCE 31. Methods that share a comment block with
+the one before (backward_word with forward_word, and so on) are counted
+by the test once, under the first.
+
+Screens (2026-12-11, the `feat` harness of test_pmacs.py, made by
+PmacsFeatures.feat and windev.png_bytes; not pinned):
+`../screens/pmacs_1_narrowed.png` (`bar` narrowed, `PMACS(fundamental
+Narrow)`), `pmacs_2_isearch.png` (`I-search: wor`), `pmacs_3_kbd_macro.png`
+(IPSJ's macro run twice), `pmacs_4_mx_set_variable.png` (M-x
+set_variable's prompt), `pmacs_5_set_package.png` (`Package Name(user):`).
+
+### 9.3 Not implemented, and why
+
+| capability | source | why not |
+|---|---|---|
+| kana-kanji conversion of a region, sequential or batch selection, next candidate or a menu | IPSJ 114007 §4 | no dictionary is held; the conversion sits in the keyboard handler, which is not held either. romaji_mode/1 and word_processor_mode/1 only switch |
+| `M-x catalogue_and_save` | chal INSTALL:10-11 | what it catalogues and the "messages of cataloguing" are not held; the librarian's library_utility route (librarian.esp) is the likely one. Owner decision 1 below |
+| how the mark and the input start are drawn | KWIC classSpec.doc:1317-1318 | not held (§7 item 4); drawing one would move every Pmacs pin. Owner decision 2 |
+| the input cursor 「 | CIL workspace.tex:201-203 | the cursor is the window system's (window.md); changing it moves every pin. Owner decision 2 |
+| over 100 commands | IPSJ §2 | the count is printed, the list is not; the stand-in binds 78 keys and menu items. each command added belongs to a capability a source names |
+
+### 9.4 Injections, OBSERVED 2026-12-11
+
+`python3 tools/inject_run.py tools/injections/pmacs_features.json`
+(the pim-inject-run skill).
+38 of 38 caught (the full run on the final stand-ins; meta_letters_off, and the five injections reaching test_execute_command_forms, re-run after that case gained its meta-f check, same sets); each line is the planted bug's name, the file, and the cases that failed (every other case passed).
+One more, the region recase dropping its set_mark_at, was dropped as an equivalent mutant (the recase's
+delete and insert do not move the mark).
+
+| injection | file | failed |
+|---|---|---|
+| word_digits_not_word | standard_editor.esp | test_case_region, test_case_words, test_word_kills, test_word_moves |
+| backward_word_one_short | standard_editor.esp | test_word_kills, test_word_moves |
+| kill_word_no_yank | standard_editor.esp | test_word_kills |
+| sentence_end_without_blank | standard_editor.esp | test_sentences |
+| sentence_start_at_stop | standard_editor.esp | test_sentences |
+| paragraph_any_line | standard_editor.esp | test_paragraphs |
+| upcase_lower_range | standard_editor.esp | test_case_region, test_case_words |
+| capital_all_upper | standard_editor.esp | test_case_words |
+| comment_column_off | standard_editor.esp | test_comment |
+| comment_not_found_jis | standard_editor.esp | test_comment |
+| paren_kind_ignored | standard_editor.esp | test_parens |
+| search_esc_restores | standard_editor.esp | test_search_again_and_delete, test_search_case, test_search_forward_and_esc |
+| search_cg_keeps | standard_editor.esp | test_search_quit |
+| search_delete_no_history | standard_editor.esp | test_search_again_and_delete |
+| search_backward_at_end | standard_editor.esp | test_search_backward |
+| search_case_always | standard_editor.esp | test_search_case |
+| search_other_key_dropped | standard_editor.esp | test_search_other_key_ends |
+| narrow_keeps_head | editor_text_buffer.esp | test_narrowing |
+| widen_point_unshifted | editor_text_buffer.esp | test_narrowing |
+| narrow_no_mode | pmacs_display.esp | test_narrowing |
+| macro_not_recorded | editor_command_interpreter.esp | test_keyboard_macro, test_keyboard_macro_on_a_key |
+| macro_keeps_ending | editor_command_interpreter.esp | test_keyboard_macro, test_keyboard_macro_on_a_key |
+| bound_macro_ignored | editor_command_interpreter.esp | test_keyboard_macro_on_a_key |
+| mx_no_methods | standard_editor.esp | test_auto_save, test_execute_command_forms, test_keyboard_macro_on_a_key, test_next_new_line, test_overwrite_mode, test_program_macro, test_read_only, test_search_case, test_set_package, test_view_two_windows |
+| exit_no_finish | standard_editor.esp | test_execute_command_forms |
+| meta_letters_off | standard_editor.esp | test_execute_command_forms |
+| overwrite_inserts | standard_editor.esp | test_overwrite_mode |
+| next_new_line_off | standard_editor.esp | test_next_new_line |
+| auto_save_every_code | standard_editor.esp | test_auto_save |
+| read_only_typed | standard_editor.esp | test_read_only |
+| visit_default_ignored | standard_editor.esp | test_visit_file |
+| hidden_not_kept | pmacs_window.esp | test_other_window_one_view |
+| cells_wrong_rows | pmacs_window.esp | test_menu_set_window_size |
+| whole_buffer_mark_start | standard_editor.esp | test_region_selectors |
+| replace_region_keeps | standard_editor.esp | test_region_selectors |
+| romaji_one_way | standard_editor.esp | test_modes |
+| whiteboard_not_put | standard_editor.esp | test_menu_whiteboard |
+| package_default_lost | standard_editor.esp | test_set_package |

@@ -123,9 +123,11 @@ attribute name := "", text := [], length := 0, point := 0, region := 0,
 % not a copy of the list up to the point.  `buf` 0: no gap buffer yet,
 % and `text` is the text.  Otherwise `text` is the list of the text made
 % from `buf` when it is read (text/2), or `stale` after a change.  A gap
-% buffer is the usual structure of an Emacs-like editor's text (OURS: how
-% Pmacs kept its text is not printed; IPSJ 114007 says only
-% "Emacs-like").  Every method answers as with the list alone.
+% buffer is how Pmacs kept its text: PRINTED, IPSJ 114007 Fig. 2
+% (re-read 2026-12-11, pmacs.md §9 row B: a buffer of text with a
+% gap at the point, inserting into the gap); this layout of it (one
+% 16-bit string, the slot names, 64 codes of room) is OURS.  Every method
+% answers as with the list alone.
 attribute buf := 0, gap := 0, gap_end := 0;
 
 % INTERPOLATED from putb/4 @181 (USAGE): the point.

@@ -2361,8 +2361,10 @@ class Standins(unittest.TestCase):
         # 39 since MENDELS's getl/2 (2026-11-27); 40 since MENDELS's
         # editor_text_buffer insert/2 (window mixins, 2026-11-27); 41 since
         # standard_editor written/3 (P1, the Pmacs program, 2026-12-03); 42
-        # since standard_editor execute_command/2 (GOG, 2026-12-10)
-        self.assertEqual(n, 42)     # the methods whose block cites pmacs.md
+        # since standard_editor execute_command/2 (GOG, 2026-12-10); 85 since
+        # the documented feature set (pmacs.md §9, 2026-12-11: 42 methods,
+        # and show_menu/1, whose comment now cites §9)
+        self.assertEqual(n, 85)     # the methods whose block cites pmacs.md
 
     def test_source_check_labels(self):
         # docs/simpos/source_check_2026-11-24.md §5, applied 2026-11-25:
