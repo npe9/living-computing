@@ -1,0 +1,58 @@
+% Stand-in for SIMPOS's class `remote_binary_file` (a nature of
+% binary_file), compiled by psi/espc.py into the package `simpos`.
+% Recreation plan S9 / C4, 2026-12-10.  Transcribed from TR-524 Appendix
+% A, PDF p38 (folio 37), docs/simpos/printed/listings/tr0524_p38.esp
+% (right column).
+%
+% PRINTED: the "Specification of Extra Information Delivery" methods
+% set_parameters/4, get_parameters/4, set_returns/4, get_returns/4 (each
+% for read) and set_buffer_marker/5, get_buffer_marker/5.  The printed
+% "..." (more of the class, other methods, the rest of the two bodies) is
+% dropped.  These are what ROAM sends to pack a remote call's buffer
+% into a packet (TR-524 p19-21); ROAM is lost and remote files are not
+% modelled (logical_object.esp's g_call is local only), so nothing on
+% a route sends them.  :set_data_element/2 and :get_data_element/2 are
+% the packet's (not printed, not stood in).
+
+class remote_binary_file has
+
+instance
+
+%==================================================%
+% Specification of Extra Information Delivery      %
+%==================================================%
+% PRINTED: (TR-524 PDF p38, App. A)
+:set_parameters(Robj, read,
+            {Buffer, Marker, RequestMode}, Packet) :- !,
+        :set_buffer_marker(Robj, request_input,
+                       Buffer, Marker, Packet) ;
+
+% PRINTED: (TR-524 PDF p38, App. A)
+:get_parameters(Lobj, read,
+             {Buffer, Marker, RequestMode}, Packet) :- !,
+        :get_buffer_marker(Lobj, request_input,
+                       Buffer, Marker, Packet) ;
+
+% PRINTED: (TR-524 PDF p38, App. A)
+:set_returns(Lobj, read,
+             {Buffer, Marker, RequestMode}, Packet) :- !,
+        :set_buffer_marker(Lobj, reply_input,
+                       Buffer, Marker, Packet) ;
+
+% PRINTED: (TR-524 PDF p38, App. A)
+:get_returns(Robj, read,
+             {Buffer, Marker, RequestMode}, Packet) :- !,
+        :get_buffer_marker(Robj, reply_input,
+                       Buffer, Marker, Packet) ;
+
+% PRINTED: (TR-524 PDF p38, App. A; the elided part dropped)
+:set_buffer_marker(Obj, Type, Buffer, Marker, Packet) :- !,
+        :get_attributes(Buffer, Type, BufferAttributes),
+        :set_data_element(Packet, BufferAttributes) ;
+
+% PRINTED: (TR-524 PDF p38, App. A; the elided part dropped)
+:get_buffer_marker(Obj, Type, Buffer, Marker, Packet) :- !,
+        :get_data_element(Packet, BufferAttributes),
+        :set_attributes(Buffer, Type, BufferAttributes) ;
+
+end.

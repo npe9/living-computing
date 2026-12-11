@@ -6,6 +6,13 @@ step, 2026-11-28), as kl0 models (Python): stand-ins, NOT SIMPOS.  The
 tree is psi/simpos_fs.py's (OURS); the classes are the stand-ins
 psi/standin/directory.esp and binary_file.esp.
 
+Since recreation plan S9 / C4 (2026-12-10) the binary_file write path
+(open/3, accessor/2, request_data_size/2, write_data/2, write_next/1) is
+no longer modelled here: it is the TR-524 App. A classes in ESP
+(standin/binary_file.esp and the eight beside it), and only the
+physical file under them (physical_binary_file open/4, read/4, add/4,
+write/4: the on-disk side, OURS) is a model.
+
 Every selector and its argument order is the held cells' (each model's
 docstring names the call site, `python3 -I psi/fepread/ptfread.py pimfep
 pimos_directory` / `pimos_file`); every body is OURS, its meaning
@@ -22,6 +29,17 @@ expunge), and expunge/1 empties that list.
 import re
 
 LABELS = {
+    ('simpos##physical_binary_file', 'instance', 'open', 4):
+        'OURS (the on-disk side under TR-524 App. A; the call PRINTED, local_logical_file do_open/2, PDF p37)',
+    ('simpos##physical_binary_file', 'instance', 'add', 4):
+        'OURS (the on-disk side; the call PRINTED, local_binary_file do_add/3, PDF p37)',
+    ('simpos##physical_binary_file', 'instance', 'write', 4):
+        'OURS (the on-disk side; the call INFERENCE, local_binary_file do_write/3)',
+    ('simpos##physical_binary_file', 'instance', 'read', 4):
+        'OURS (the on-disk side; the call PRINTED, local_binary_file do_read/3, PDF p37)',
+    ('simpos##pathname', 'class', 'remote_or_local', 6):
+        'INFERENCE (wraps psi/kl0.py pathname_remote_or_local: the fifth argument FullPathname, PRINTED TR-524 '
+        'PDF p37 logical_file open/5, bound to a local pathname itself)',
     ('simpos##directory', 'instance', 'find_with_wildcard', 3):
         'INTERPOLATED (selector and order HELD-SOURCE EUODHILOS DB/db1.esp:276-283, 974-985, 1265-1268; '
         'the element {Fname, _} USAGE; the second element the file object OURS; body OURS)',
@@ -44,17 +62,6 @@ LABELS = {
     ('simpos##binary_file', 'class', 'make_only', 3):
         'INTERPOLATED (selector HELD, pimos_file write_open/4 @3f9; kappa2 BCKFIF.ESP:1501; failing on a taken '
         'name INFERENCE; body OURS)',
-    ('simpos##binary_file', 'instance', 'open', 3):
-        'INTERPOLATED (selector HELD, pimos_file write_open/4 @3fe; body OURS)',
-    ('simpos##binary_file', 'instance', 'accessor', 2):
-        'INTERPOLATED (selector HELD, pimos_file open_file/4 @36a; TR-524 App. A PRINTED interface; the file its '
-        'own accessor OURS)',
-    ('simpos##binary_file', 'instance', 'request_data_size', 2):
-        'INTERPOLATED (selector HELD, pimos_file putb/4 @288; body OURS)',
-    ('simpos##binary_file', 'instance', 'write_data', 2):
-        'INTERPOLATED (selector HELD, pimos_file putb/4 @28c; kappa2 SRVCNF.ESP:423; body OURS)',
-    ('simpos##binary_file', 'instance', 'write_next', 1):
-        'INTERPOLATED (selector HELD, pimos_file putb/4 @28f; kappa2 KFILMP.ESP:594; body OURS)',
     ('simpos##binary_file', 'instance', 'close', 1):
         'INTERPOLATED (selector HELD, pimos_file close/2 @232; kappa2 SRVCNF.ESP:409; body OURS)',
     ('simpos##binary_file', 'instance', 'owner_name', 2):
@@ -604,69 +611,6 @@ def install(models, K):
             raise K.Refusal('simpos', 'binary_file %s: receiver %r' % (what, f))
         return f
 
-    def file_open(m):
-        """:open(File, Share, Mode).  HELD call site: pimos_file
-        write_open/4 @3fb-3fe and @40e-411 (`shared`, `suppress`), after
-        make_only/3.  OURS: the file marked open (`opened`); the modes are
-        kept, not consulted."""
-        f = binary_file(m, 2, 'open/3')
-        m.set_slot(f, 'opened', K.Vec([K.deref(m.x[0]), K.deref(m.x[1])]))
-        return m.proceed()
-
-    def accessor(m):
-        """:accessor(File, Accessor).  HELD call sites: pimos_file
-        open_file/4 @36a (kept in the device's slot `accessor`) and putb/4
-        @284, @29c.  TR-524 PDF p37 (folio 36) App. A, PRINTED: binary_file
-        has the nature binary_file_accessor and the external method
-        accessor/2.  OURS: the file is its own accessor."""
-        f = binary_file(m, 1, 'accessor/2')
-        return m.proceed() if m.unify(m.x[0], f) else m.fail()
-
-    def request_data_size(m):
-        """:request_data_size(Accessor, Bytes).  HELD call sites: pimos_file
-        putb/4 @288 and putb_loop/5 @45d, @472 (3,968 bytes, 0xf80, for each
-        whole piece of 1,984 characters, 0x7c0).  OURS: kept, the data
-        written is what write_data/2 gives."""
-        f = binary_file(m, 1, 'request_data_size/2')
-        n = K.deref(m.x[0])
-        if not isinstance(n, int):
-            raise K.Refusal('simpos', 'binary_file request_data_size/2 of %r' % (n,))
-        m.set_slot(f, 'request', n)
-        return m.proceed()
-
-    def write_data(m):
-        """:write_data(Accessor, String).  HELD call sites: pimos_file
-        putb/4 @28c, putb_loop/5 @461, @476; kappa2 SRVCNF.ESP:423
-        (HELD-SOURCE, then close/1).  OURS: the string held for the next
-        write_next/1."""
-        f = binary_file(m, 1, 'write_data/2')
-        s = K.deref(m.x[0])
-        if not isinstance(s, K.Str):
-            raise K.Refusal('unbound argument' if isinstance(s, K.Var) else 'simpos',
-                            'binary_file write_data/2 of %r' % (s,))
-        m.set_slot(f, 'pending', s)
-        return m.proceed()
-
-    def write_next(m):
-        """:write_next(Accessor).  HELD call sites: pimos_file putb/4 @28f,
-        putb_loop/5 @464, @479; kappa2 KFILMP.ESP:594 (HELD-SOURCE, after
-        set_data_buffer/2).  OURS: the held string appended to the file's
-        contents (16-bit codes, as psi/simpos_fs.py's text files), its
-        size two bytes a code."""
-        f = binary_file(m, 0, 'write_next/1')
-        if K.deref(m.get_slot(f, 'opened')) == 0:
-            raise K.Refusal('simpos', 'binary_file write_next/1: the file is not open')
-        s = K.deref(m.get_slot(f, 'pending'))
-        if not isinstance(s, K.Str):
-            raise K.Refusal('simpos', 'binary_file write_next/1 with no write_data/2 before it')
-        c = K.deref(m.get_slot(f, 'contents'))
-        new = K.Str('')
-        new.set_codes((c.codes() if isinstance(c, K.Str) else []) + s.codes())
-        m.set_slot(f, 'contents', new)
-        m.set_slot(f, 'size', 2 * len(new.codes()))
-        m.set_slot(f, 'pending', 0)
-        return m.proceed()
-
     def file_close(m):
         """:close(File).  HELD call site: pimos_file close/2 @232 (the
         after-demon of close/3, PIMOS's 60, for a binary_file); kappa2
@@ -675,6 +619,141 @@ def install(models, K):
         f = binary_file(m, 0, 'close/1')
         m.set_slot(f, 'opened', 0)
         return m.proceed()
+
+    # -- recreation plan S9 / C4 (2026-12-10): the on-disk side under the
+    # TR-524 App. A classes.  binary_file's accessor/2, open/3,
+    # request_data_size/2, write_data/2 and write_next/1 were models here
+    # until then; they are now the printed (and CESP-port) ESP methods of
+    # standin/binary_file.esp, logical_file.esp, binary_file_accessor.esp
+    # and buffer.esp, and only the physical file below them is modelled.
+
+    def physical(m, i, what):
+        p = K.deref(m.x[i])
+        if not isinstance(p, K.Instance) or p.cid != 'simpos##physical_binary_file':
+            raise K.Refusal('simpos', 'physical_binary_file %s: receiver %r' % (what, p))
+        f = K.deref(m.get_slot(p, 'logical'))
+        if not isinstance(f, K.Instance) or f.cid != 'simpos##binary_file':
+            raise K.Refusal('simpos', 'physical_binary_file %s: no logical file (%r)' % (what, f))
+        return f
+
+    def held_codes(m, f, what):
+        c = K.deref(m.get_slot(f, 'contents'))
+        if not isinstance(c, K.Str):
+            raise K.Refusal('simpos', 'physical_binary_file %s: the model holds no contents of %r'
+                            % (what, K.deref(m.get_slot(f, 'full_name'))))
+        return c.codes()
+
+    def marker_of(m, i, what):
+        mk = K.deref(m.x[i])
+        if not isinstance(mk, K.Instance) or mk.cid != 'simpos##binary_file_marker':
+            raise K.Refusal('unbound argument' if isinstance(mk, K.Var) else 'simpos',
+                            'physical_binary_file %s: marker %r' % (what, mk))
+        return mk
+
+    def buffer_of(m, i, what):
+        b = K.deref(m.x[i])
+        if not isinstance(b, K.Instance) or b.cid != 'simpos##buffer':
+            raise K.Refusal('unbound argument' if isinstance(b, K.Var) else 'simpos',
+                            'physical_binary_file %s: buffer %r' % (what, b))
+        return b
+
+    def buffer_codes(m, b, what):
+        """the elements of the buffer's data that count: data_size bytes
+        of element_size-bit elements (buffer.esp)"""
+        s = K.deref(m.get_slot(b, 'data'))
+        if not isinstance(s, K.Str):
+            raise K.Refusal('simpos', 'physical_binary_file %s: no data in the buffer (%r)' % (what, s))
+        n = m.get_slot(b, 'data_size') * 8 // m.get_slot(b, 'element_size')
+        return s.codes()[:n]
+
+    def must_be_open(m, f, what):
+        if K.deref(m.get_slot(f, 'opened')) == 0:
+            raise K.Refusal('simpos', 'physical_binary_file %s: the file is not open' % what)
+
+    def store(m, f, codes):
+        new = K.Str('')
+        new.set_codes(codes)
+        m.set_slot(f, 'contents', new)
+        m.set_slot(f, 'size', 2 * len(codes))
+
+    def physical_open(m):
+        """:open(Pfile, OpenMode, Lfile, Status).  Called PRINTED by
+        local_logical_file do_open/2 (TR-524 PDF p37).  OURS: the logical
+        file's `opened` is the open mode; the status and TR-524's
+        concurrency rule (p13-14) are not consulted."""
+        f = physical(m, 3, 'open/4')
+        mode = K.deref(m.x[0])
+        if not isinstance(mode, K.Atom):
+            raise K.Refusal('simpos', 'physical_binary_file open/4 with the mode %r' % (mode,))
+        m.set_slot(f, 'opened', mode)
+        return m.proceed()
+
+    def physical_add(m):
+        """:add(Pfile, Buffer, Marker, AccessStatus).  Called PRINTED by
+        local_binary_file do_add/3 (TR-524 PDF p37).  OURS: the buffer's
+        data appended to the contents (16-bit codes, as psi/simpos_fs.py's
+        text files; size two bytes a code), and the marker set to where it
+        landed (as the CESP port's add/3, bfiles.esp)."""
+        f = physical(m, 3, 'add/4')
+        must_be_open(m, f, 'add/4')
+        b, mk = buffer_of(m, 0, 'add/4'), marker_of(m, 1, 'add/4')
+        old = held_codes(m, f, 'add/4')
+        m.set_slot(mk, 'pos', 2 * len(old))
+        store(m, f, old + buffer_codes(m, b, 'add/4'))
+        return m.proceed()
+
+    def physical_write(m):
+        """:write(Pfile, Buffer, Marker, AccessStatus).  Called by
+        local_binary_file do_write/3 (INFERENCE, as do_add).  OURS: the
+        buffer's data written over the contents at the marker's position
+        (bytes, two a code), the file growing past its end (padded with 0
+        codes, as the CESP port's write/6 pads, bfiles.esp)."""
+        f = physical(m, 3, 'write/4')
+        must_be_open(m, f, 'write/4')
+        b, mk = buffer_of(m, 0, 'write/4'), marker_of(m, 1, 'write/4')
+        old, data = held_codes(m, f, 'write/4'), buffer_codes(m, b, 'write/4')
+        at = m.get_slot(mk, 'pos') // 2
+        old = old + [0] * max(0, at - len(old))
+        store(m, f, old[:at] + data + old[at + len(data):])
+        return m.proceed()
+
+    def physical_read(m):
+        """:read(Pfile, Buffer, Marker, AccessStatus).  Called PRINTED by
+        local_binary_file do_read/3 (TR-524 PDF p37).  OURS: up to the
+        buffer's capacity (byte_size) of the contents from the marker's
+        position put in the buffer as a new 16-bit string, data_size what
+        was read (the CESP port's read/3 then request_data_size/2)."""
+        f = physical(m, 3, 'read/4')
+        must_be_open(m, f, 'read/4')
+        b, mk = buffer_of(m, 0, 'read/4'), marker_of(m, 1, 'read/4')
+        codes = held_codes(m, f, 'read/4')
+        at = m.get_slot(mk, 'pos') // 2
+        got = codes[at:at + m.get_slot(b, 'byte_size') // 2]
+        s = K.Str('')
+        s.set_codes(got)
+        m.set_slot(b, 'data', s)
+        m.set_slot(b, 'element_size', 16)
+        m.set_slot(b, 'data_size', 2 * len(got))
+        return m.proceed()
+
+    remote_or_local_kl0 = models.get(('simpos##pathname', 'class', 'remote_or_local', 6))
+
+    def remote_or_local(m):
+        """:remote_or_local(#pathname, Pathname, Node, Local, FullPathname,
+        _).  psi/kl0.py's model (pathname_remote_or_local) binds the local
+        part (the fourth argument, held callers cil ds_fep.esp:909 and
+        pimfep##simpos_user_device @d6) and leaves the fifth unbound.
+        TR-524 PDF p37 (App. A, logical_file open/5, PRINTED) reads the
+        fifth as FullPathname and passes it to the open.  INFERENCE: for a
+        local pathname the full pathname is the pathname itself (TR-524
+        p9: a local pathname starts at the local root '>').  This wraps
+        kl0's model (kl0.py is not edited here): the fifth argument is
+        bound first, then kl0's model runs; a remote pathname still
+        refuses there.  FINDING for kl0.py's owner: fold this in."""
+        path = K.deref(m.x[0])
+        if isinstance(path, K.Str) and '::' not in path.text and not m.unify(m.x[3], path):
+            return m.fail()
+        return remote_or_local_kl0(m)
 
     def input_stream(m, i, what):
         s = K.deref(m.x[i])
@@ -1098,11 +1177,11 @@ def install(models, K):
         (('simpos##directory', 'class', 'rename', 5), class_rename),
         (('simpos##directory', 'class', 'parent_directory', 5), parent_directory),
         (('simpos##binary_file', 'class', 'make_only', 3), make_only),
-        (('simpos##binary_file', 'instance', 'open', 3), file_open),
-        (('simpos##binary_file', 'instance', 'accessor', 2), accessor),
-        (('simpos##binary_file', 'instance', 'request_data_size', 2), request_data_size),
-        (('simpos##binary_file', 'instance', 'write_data', 2), write_data),
-        (('simpos##binary_file', 'instance', 'write_next', 1), write_next),
+        (('simpos##physical_binary_file', 'instance', 'open', 4), physical_open),
+        (('simpos##physical_binary_file', 'instance', 'add', 4), physical_add),
+        (('simpos##physical_binary_file', 'instance', 'write', 4), physical_write),
+        (('simpos##physical_binary_file', 'instance', 'read', 4), physical_read),
+        (('simpos##pathname', 'class', 'remote_or_local', 6), remote_or_local),
         (('simpos##binary_file', 'instance', 'close', 1), file_close),
         (('simpos##file_utility', 'class', 'copy', 3), utility_copy),
     ]

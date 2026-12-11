@@ -175,13 +175,44 @@ psi/standin/basic_window.esp	575	basic_window:redraw/1	OURS	block	-
 psi/standin/basic_window.esp	582	basic_window:outer_rectangle/5	OURS	block	-
 psi/standin/basic_window.esp	588	basic_window:inside_rectangle/5	OURS	block	-
 psi/standin/basic_window.esp	601	basic_window:clip_inside/5	INFERENCE	block	yes
-psi/standin/binary_file.esp	42	binary_file:is_directory/1	INTERPOLATED	block	-
-psi/standin/binary_file.esp	44	binary_file:not_directory/1	INTERPOLATED	block	-
-psi/standin/binary_file.esp	51	binary_file:size/2	INTERPOLATED	block	-
-psi/standin/binary_file.esp	55	binary_file:full_name/2	INTERPOLATED	block	yes
-psi/standin/binary_file.esp	62	binary_file:full_pathname/2	INTERPOLATED	block	-
-psi/standin/binary_file.esp	69	binary_file:is_fdd/1	INTERPOLATED	block	-
-psi/standin/binary_file.esp	78	binary_file:open/1	INTERPOLATED	block	-
+psi/standin/binary_file.esp	54	binary_file:class make/3	INTERPOLATED	block	yes
+psi/standin/binary_file.esp	77	binary_file:read/4	PRINTED	block	yes
+psi/standin/binary_file.esp	81	binary_file:add/4	PRINTED	block	yes
+psi/standin/binary_file.esp	87	binary_file:accessor/2	PRINTED	block	yes
+psi/standin/binary_file.esp	91	binary_file:submit_add/5	PRINTED	block	yes
+psi/standin/binary_file.esp	95	binary_file:wait/4	PRINTED	block	yes
+psi/standin/binary_file.esp	102	binary_file:write/4	INTERPOLATED	block	yes
+psi/standin/binary_file.esp	108	binary_file:is_directory/1	INTERPOLATED	block	-
+psi/standin/binary_file.esp	110	binary_file:not_directory/1	INTERPOLATED	block	-
+psi/standin/binary_file.esp	117	binary_file:size/2	INTERPOLATED	block	-
+psi/standin/binary_file.esp	121	binary_file:full_name/2	INTERPOLATED	block	yes
+psi/standin/binary_file.esp	128	binary_file:full_pathname/2	INTERPOLATED	block	-
+psi/standin/binary_file.esp	135	binary_file:is_fdd/1	INTERPOLATED	block	-
+psi/standin/binary_file.esp	144	binary_file:open/1	INTERPOLATED	block	-
+psi/standin/binary_file_accessor.esp	34	binary_file_accessor:read_data/2	PRINTED	block	yes
+psi/standin/binary_file_accessor.esp	37	binary_file_accessor:read_data/3	PRINTED	block	yes
+psi/standin/binary_file_accessor.esp	42	binary_file_accessor:read/2	PRINTED	block	yes
+psi/standin/binary_file_accessor.esp	49	binary_file_accessor:add_data/2	PRINTED	block	yes
+psi/standin/binary_file_accessor.esp	52	binary_file_accessor:add_data/3	PRINTED	block	yes
+psi/standin/binary_file_accessor.esp	57	binary_file_accessor:add/1	PRINTED	block	yes
+psi/standin/binary_file_accessor.esp	60	binary_file_accessor:add/2	PRINTED	block	yes
+psi/standin/binary_file_accessor.esp	66	binary_file_accessor:submit_add/2	PRINTED	block	yes
+psi/standin/binary_file_accessor.esp	69	binary_file_accessor:submit_add/3	PRINTED	block	yes
+psi/standin/binary_file_accessor.esp	74	binary_file_accessor:wait/2	PRINTED	block	yes
+psi/standin/binary_file_accessor.esp	80	binary_file_accessor:file/2	HELD	block	-
+psi/standin/binary_file_accessor.esp	82	binary_file_accessor:buffer/2	HELD	block	-
+psi/standin/binary_file_accessor.esp	85	binary_file_accessor:file_marker/2	HELD	block	-
+psi/standin/binary_file_accessor.esp	88	binary_file_accessor:request_data_size/2	HELD	block	-
+psi/standin/binary_file_accessor.esp	93	binary_file_accessor:write_data/2	HELD	block	-
+psi/standin/binary_file_accessor.esp	99	binary_file_accessor:write_next/1	HELD	block	-
+psi/standin/binary_file_accessor.esp	106	binary_file_accessor:write/1	INTERPOLATED	block	-
+psi/standin/binary_file_accessor.esp	109	binary_file_accessor:write/2	INTERPOLATED	block	-
+psi/standin/binary_file_accessor.esp	118	binary_file_accessor:go_to_end/1	INTERPOLATED	block	-
+psi/standin/binary_file_accessor.esp	123	binary_file_accessor:reset/1	HELD	block	-
+psi/standin/binary_file_marker.esp	16	binary_file_marker:class create/2	HELD	block	-
+psi/standin/binary_file_marker.esp	25	binary_file_marker:set_position/2	HELD	block	-
+psi/standin/binary_file_marker.esp	29	binary_file_marker:position/2	HELD	block	-
+psi/standin/binary_file_marker.esp	33	binary_file_marker:increment_position/2	HELD	block	-
 psi/standin/bitmap.esp	16	bitmap:class get_plane_count/2	INTERPOLATED	block	-
 psi/standin/boot_process.esp	57	boot_process:class get_instance/2	INTERPOLATED	block	yes
 psi/standin/boot_process.esp	65	boot_process:class boot/2	INTERPOLATED	block	yes
@@ -192,6 +223,16 @@ psi/standin/bounded_channel.esp	20	bounded_channel:class create/3	PRINTED	block	
 psi/standin/bounded_post_queue.esp	16	bounded_post_queue:class create/3	PRINTED	block	yes
 psi/standin/bounded_post_queue.esp	28	bounded_post_queue:add_object/2 (before)	PRINTED	block	yes
 psi/standin/bounded_post_queue.esp	33	bounded_post_queue:remove_object/2 (after)	PRINTED	block	yes
+psi/standin/buffer.esp	26	buffer:class create/2	HELD	block	-
+psi/standin/buffer.esp	40	buffer:get_attributes/3	PRINTED	block	yes
+psi/standin/buffer.esp	45	buffer:set_attributes/3	PRINTED	block	yes
+psi/standin/buffer.esp	62	buffer:get_io_buffer/3	INTERPOLATED	block	-
+psi/standin/buffer.esp	64	buffer:set_io_buffer/3	INTERPOLATED	block	-
+psi/standin/buffer.esp	70	buffer:copy_data_buffer/3	INTERPOLATED	block	-
+psi/standin/buffer.esp	80	buffer:put_data/2	INTERPOLATED	block	yes
+psi/standin/buffer.esp	88	buffer:get_data/2	HELD	block	-
+psi/standin/buffer.esp	99	buffer:request_data_size/2	HELD	block	-
+psi/standin/buffer.esp	105	buffer:data_size/2	HELD	block	-
 psi/standin/buffer_region.esp	17	buffer_region:class create/2	INTERPOLATED	block	-
 psi/standin/buffer_region.esp	24	buffer_region:position/3	INTERPOLATED	block	-
 psi/standin/buffer_region.esp	27	buffer_region:set_position/3	INTERPOLATED	block	-
@@ -344,6 +385,10 @@ psi/standin/essential_scrolling_menu.esp	32	essential_scrolling_menu:read/2	INFE
 psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp	51	essential_scrolling_menu_with_superior_input_buffer:clear/1	INTERPOLATED	block	-
 psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp	86	essential_scrolling_menu_with_superior_input_buffer:get_inside_size/3	INFERENCE	block	yes
 psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp	93	essential_scrolling_menu_with_superior_input_buffer:get_inside_units/3	INFERENCE	block	-
+psi/standin/file_accessor.esp	16	file_accessor:class create/3	PRINTED	block	yes
+psi/standin/file_accessor.esp	27	file_accessor:put_data/2	PRINTED	block	yes
+psi/standin/file_accessor.esp	31	file_accessor:get_data/2	PRINTED	block	yes
+psi/standin/file_accessor.esp	40	file_accessor:set_accessor/2	INTERPOLATED	block	-
 psi/standin/file_manipulator.esp	98	file_manipulator:goal/1	INTERPOLATED	block	-
 psi/standin/file_type.esp	32	file_type:goal/1	INTERPOLATED	block	-
 psi/standin/font.esp	30	font:class create/3	INTERPOLATED	block	-
@@ -423,6 +468,23 @@ psi/standin/list_stack.esp	38	list_stack:clear/1	INTERPOLATED	block	-
 psi/standin/list_tap.esp	31	list_tap:get/2	INTERPOLATED	block	-
 psi/standin/list_tap.esp	36	list_tap:reset/1	INTERPOLATED	block	-
 psi/standin/list_tap.esp	38	list_tap:at_end/1	INTERPOLATED	block	-
+psi/standin/local_binary_file.esp	21	local_binary_file:l_call/3	PRINTED	block	yes
+psi/standin/local_binary_file.esp	50	local_binary_file:do_add/3	PRINTED	block	yes
+psi/standin/local_binary_file.esp	55	local_binary_file:do_read/3	PRINTED	block	yes
+psi/standin/local_binary_file.esp	61	local_binary_file:do_write/3	INTERPOLATED	block	-
+psi/standin/local_logical_file.esp	24	local_logical_file:class l_call/3	PRINTED	block	yes
+psi/standin/local_logical_file.esp	33	local_logical_file:l_call/3	PRINTED	block	yes
+psi/standin/local_logical_file.esp	42	local_logical_file:do_open/2	PRINTED	block	yes
+psi/standin/local_logical_file.esp	50	local_logical_file:set_full_pathname/2	INTERPOLATED	block	-
+psi/standin/local_logical_file.esp	58	local_logical_file:mode_type/3	INTERPOLATED	block	yes
+psi/standin/logical_file.esp	35	logical_file:class open/5	PRINTED	block	yes
+psi/standin/logical_file.esp	51	logical_file:open/3	INTERPOLATED	block	yes
+psi/standin/logical_object.esp	36	logical_object:class g_call/4	INTERPOLATED	block	-
+psi/standin/logical_object.esp	46	logical_object:g_call/3	INTERPOLATED	block	-
+psi/standin/logical_object.esp	53	logical_object:send_receive/5	INTERPOLATED	block	-
+psi/standin/logical_object.esp	68	logical_object:submit/6	INTERPOLATED	block	-
+psi/standin/logical_object.esp	74	logical_object:wait/3	INTERPOLATED	block	-
+psi/standin/logical_object.esp	80	logical_object:interface/3	INTERPOLATED	block	yes
 psi/standin/marker.esp	19	marker:class create/8	INTERPOLATED	block	-
 psi/standin/mathematical_functions.esp	25	mathematical_functions:class max/3	INFERENCE	block	-
 psi/standin/mathematical_functions.esp	31	mathematical_functions:class min/3	INFERENCE	block	-
@@ -494,6 +556,7 @@ psi/standin/pathname.esp	65	pathname:class get_last/4	HELD	block	-
 psi/standin/pathname.esp	77	pathname:class check_pathname/3	INFERENCE	block	-
 psi/standin/pathname.esp	83	pathname:class append/4	HELD	block	-
 psi/standin/pathname.esp	98	pathname:class append_names/3	HELD	block	-
+psi/standin/physical_binary_file.esp	17	physical_binary_file:class create/3	INTERPOLATED	block	-
 psi/standin/pmacs.esp	69	pmacs:goal/1	INTERPOLATED	block	-
 psi/standin/pmacs_display.esp	68	pmacs_display:class create/6	OURS	block	-
 psi/standin/pmacs_display.esp	96	pmacs_display:redisplay/2	OURS	block	-
@@ -664,6 +727,12 @@ psi/standin/process.esp	674	process:post/1	INTERPOLATED	block	-
 psi/standin/process.esp	691	process:terminate/1	INTERPOLATED	block	yes
 psi/standin/process.esp	697	process:release/1	INTERPOLATED	block	-
 psi/standin/process_clock.esp	12	process_clock:class create/2	INTERPOLATED	block	-
+psi/standin/remote_binary_file.esp	25	remote_binary_file:set_parameters/4	PRINTED	block	yes
+psi/standin/remote_binary_file.esp	31	remote_binary_file:get_parameters/4	PRINTED	block	yes
+psi/standin/remote_binary_file.esp	37	remote_binary_file:set_returns/4	PRINTED	block	yes
+psi/standin/remote_binary_file.esp	43	remote_binary_file:get_returns/4	PRINTED	block	yes
+psi/standin/remote_binary_file.esp	49	remote_binary_file:set_buffer_marker/5	PRINTED	block	yes
+psi/standin/remote_binary_file.esp	54	remote_binary_file:get_buffer_marker/5	PRINTED	block	yes
 psi/standin/save_memory.esp	44	save_memory:class save/6	OURS	block	-
 psi/standin/save_memory.esp	75	save_memory:class save_under/6	OURS	block	yes
 psi/standin/save_memory.esp	96	save_memory:class lift_under/6	OURS	block	yes
@@ -1050,18 +1119,13 @@ psi/standin/world.esp	47	world:define/3	INTERPOLATED	block	-
 psi/standin/world.esp	53	world:set_default_logical_name/2	INTERPOLATED	block	yes
 psi/standin/world.esp	60	world:default_logical_name/2	INTERPOLATED	block	-
 psi/simpos_files.py	0	binary_file:class make_only/3	INTERPOLATED	LABELS	-
-psi/simpos_files.py	0	binary_file:accessor/2	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	binary_file:close/1	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	binary_file:creation_date/2	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	binary_file:link_counter/2	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	binary_file:modification_date/2	INTERPOLATED	LABELS	-
 psi/kl0.py	0	binary_file:new_version/3	OURS	docstring	yes
-psi/simpos_files.py	0	binary_file:open/3	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	binary_file:owner_name/2	INTERPOLATED	LABELS	-
-psi/simpos_files.py	0	binary_file:request_data_size/2	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	binary_file:update_user_name/2	INTERPOLATED	LABELS	-
-psi/simpos_files.py	0	binary_file:write_data/2	INTERPOLATED	LABELS	-
-psi/simpos_files.py	0	binary_file:write_next/1	INTERPOLATED	LABELS	-
 psi/windev.py	0	bitmap_display:class bias/4	OURS	module	-
 psi/windev.py	0	bitmap_display:class copy/8	OURS	module	-
 psi/windev.py	0	bitmap_display:class default_font/4	OURS	module	-
@@ -1148,7 +1212,11 @@ psi/librarian_simpos.py	0	library_utility:make_package/3	INTERPOLATED	docstring	
 psi/apps_simpos.py	0	operator_pool:is_infix/2	INFERENCE	LABELS	-
 psi/apps_simpos.py	0	operator_pool:is_prefix/2	INFERENCE	LABELS	-
 psi/apps_simpos.py	0	operator_pool:operator/4	INFERENCE	LABELS	-
-psi/kl0.py	0	pathname:class remote_or_local/6	INTERPOLATED	docstring	-
+psi/simpos_files.py	0	pathname:class remote_or_local/6	INFERENCE	LABELS	yes
+psi/simpos_files.py	0	physical_binary_file:add/4	OURS	LABELS	-
+psi/simpos_files.py	0	physical_binary_file:open/4	OURS	LABELS	-
+psi/simpos_files.py	0	physical_binary_file:read/4	OURS	LABELS	-
+psi/simpos_files.py	0	physical_binary_file:write/4	OURS	LABELS	-
 psi/kl1graph_simpos.py	0	pmacs_window:class term_of_line/5	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_of_line/6	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_text/4	OURS	LABELS	-

@@ -2185,6 +2185,10 @@ class Standins(unittest.TestCase):
             'simpos##essential_on_off_menu', 'simpos##standard_superior_window',  # kl1graph
             'simpos##as_message', 'simpos##as_program', 'simpos##as_resource',
             'simpos##binary_file', 'simpos##bitmap', 'simpos##boot_process',
+            'simpos##binary_file_accessor', 'simpos##buffer', 'simpos##file_accessor',  # S9 / C4 (2026-12-10):
+            'simpos##local_binary_file', 'simpos##local_logical_file',                 # TR-524 App. A's nine,
+            'simpos##logical_file', 'simpos##logical_object', 'simpos##remote_binary_file',
+            'simpos##binary_file_marker', 'simpos##physical_binary_file',              # the marker, the OURS physical file
             'simpos##bounded_channel', 'simpos##bounded_post_queue', 'simpos##buffer_region', 'simpos##channel',
             'simpos##choice_window_with_no_execute',  # DISC (2026-12-09)
             'simpos##menu_with_superior_input_buffer', 'simpos##superior_window',  # DISC (2026-12-09)
