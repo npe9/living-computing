@@ -75,9 +75,9 @@ psi/standin/as_menu.esp	184	as_menu:get_item_status/3	INFERENCE	block	-
 psi/standin/as_menu.esp	190	as_menu:retrieve_all_items/2	INFERENCE	block	-
 psi/standin/as_menu.esp	204	as_menu:retrieve_item/3	INFERENCE	block	-
 psi/standin/as_menu.esp	218	as_menu:change_item/3	INFERENCE	block	-
-psi/standin/as_message.esp	28	as_message:class create/2	INFERENCE	block	-
-psi/standin/as_message.esp	37	as_message:set_sender/2	INTERPOLATED	block	-
-psi/standin/as_message.esp	40	as_message:get_sender/2	INTERPOLATED	block	-
+psi/standin/as_message.esp	29	as_message:class create/2	INFERENCE	block	-
+psi/standin/as_message.esp	38	as_message:set_sender/2	INTERPOLATED	block	-
+psi/standin/as_message.esp	41	as_message:get_sender/2	INTERPOLATED	block	-
 psi/standin/as_mouse_input.esp	31	as_mouse_input:read_click_with_position/4	RECONSTRUCTED-FROM-MANUAL	block	-
 psi/standin/as_mouse_input.esp	33	as_mouse_input:read_click_with_position/5	RECONSTRUCTED-FROM-MANUAL	group	-
 psi/standin/as_mouse_input.esp	45	as_mouse_input:read_with_click/3	RECONSTRUCTED-FROM-MANUAL	block	-
@@ -429,10 +429,10 @@ psi/standin/menu_pane.esp	127	menu_pane:unbox/1	INTERPOLATED	block	-
 psi/standin/message.esp	30	message:class create/2	INTERPOLATED	block	-
 psi/standin/message.esp	40	message:set_content/2	INTERPOLATED	block	yes
 psi/standin/message.esp	43	message:get_content/2	INTERPOLATED	block	yes
-psi/standin/messenger.esp	33	messenger:class show/2	UNLABELLED	-	-
-psi/standin/messenger.esp	35	messenger:class show/3	UNLABELLED	-	-
-psi/standin/messenger.esp	45	messenger:class confirm/2	UNLABELLED	-	-
-psi/standin/messenger.esp	47	messenger:class confirm/3	UNLABELLED	-	-
+psi/standin/messenger.esp	36	messenger:class show/2	INTERPOLATED	block	-
+psi/standin/messenger.esp	38	messenger:class show/3	INTERPOLATED	group	-
+psi/standin/messenger.esp	51	messenger:class confirm/2	INTERPOLATED	block	-
+psi/standin/messenger.esp	53	messenger:class confirm/3	INTERPOLATED	group	-
 psi/standin/monogyny_hash_index.esp	25	monogyny_hash_index:put_at/3	INTERPOLATED	block	-
 psi/standin/monogyny_hash_index.esp	37	monogyny_hash_index:put_contents_with_key/2	INTERPOLATED	block	-
 psi/standin/monogyny_list_index.esp	34	monogyny_list_index:put_at/3	INTERPOLATED	block	-
@@ -593,7 +593,7 @@ psi/standin/port.esp	50	port:send/3	PRINTED	block	yes
 psi/standin/port.esp	63	port:send/2	INTERPOLATED	block	yes
 psi/standin/port.esp	69	port:connect/2	INTERPOLATED	block	yes
 psi/standin/port.esp	76	port:who_is_connecting_to/2	INTERPOLATED	block	-
-psi/standin/port_set.esp	32	port_set:receive/2	UNLABELLED	-	-
+psi/standin/port_set.esp	33	port_set:receive/2	INTERPOLATED	block	-
 psi/standin/post_queue.esp	19	post_queue:class create/2	INTERPOLATED	block	-
 psi/standin/post_queue.esp	38	post_queue:add_object/2	INTERPOLATED	block	yes
 psi/standin/post_queue.esp	42	post_queue:remove_object/2	INTERPOLATED	block	yes

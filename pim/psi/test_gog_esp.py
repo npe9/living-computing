@@ -153,11 +153,17 @@ class Session(unittest.TestCase):
         # OPERATION.e 6.3: both players pass, "the game is over": GOG's
         # life-and-death analysis sorts candidate points, and two `ten`
         # objects reach `>=` (SHIKATSU.ESP:1004-1008, sort_fcd2/5's tie
-        # break); kl0 refuses a comparison of two objects (the printed
-        # order, TM-388 p.67-68, lists none): open decision, the readme
-        self.assertEqual(stop, 'built-in: not_less_than on <cgs##ten>, <cgs##ten>')
-        self.assertEqual(rep['where'][:3], ['cgs##shikatsu @12d1', 'cgs##shikatsu @1298',
-                                            'cgs##shikatsu @1254'])
+        # break).  kl0 refused a comparison of two objects (the printed
+        # order, TM-388 p.67-68, lists none) until owner decision 9
+        # (2026-12-10, "do recommended"): two objects compare by creation
+        # order (INFERENCE).  The analysis now goes on to KYOUDO
+        # (kyoudo_attribute @823), where integer_to_floating_point/2 is
+        # given a number that is already a float (kl0 prints 16.0 as 16;
+        # _int refuses a float): which of KYOUDO.ESP's six calls it is was
+        # not traced (the readme)
+        self.assertEqual(stop, 'built-in: integer_to_floating_point on 16')
+        self.assertEqual(rep['where'][:3], ['cgs##kyoudo_attribute @823', 'cgs##kyoudo_attribute @bf',
+                                            'cgs##update_family @b3'])
         self.assertEqual(rep['stages'], ['menu', 'cgs', 'demo', 'start', 'move', 'white', 'pass',
                                          'pass2'])
 

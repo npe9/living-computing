@@ -563,7 +563,15 @@ class PsiSide:
 # (ifs_sweep.HEAP_LIMIT, 50M), so with that limit no collection was asked
 # for before the memory's end (`heap full`, OBSERVED at the first linkline
 # click with hp 17.5K cells short of the end).  30M asks for one first.
-HEAP_LIMIT = 30_000_000
+# 2026-12-10 (the tape re-recorded for kl0's get_atom_string/3 on a
+# structure): COMPILED.pkl remade on master 56089251 (the same 294,020,498
+# install instructions) arrives after 4 collections with 33,536,189 cells
+# in use (hp - heap_lo, MEASURED), past 30M, so the run ended at once
+# (`heap full: past the heap limit`; 40M: the memory's end first).  The
+# limit must lie between that plus HEAP_INSURANCE (4096) and the 34.19M
+# cells left: 34.15M (OURS).  The first 169 exchanges recorded with it
+# are byte for byte the 2026-12-03 tape's.
+HEAP_LIMIT = 34_150_000
 
 
 def live(pkl, record=None, budget=200_000_000, actions=None):

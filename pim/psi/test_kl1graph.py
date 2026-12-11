@@ -41,8 +41,13 @@ append and result, redrawn by PIMOS with pred marked as the head
 result leftmost, so the queue is result, first(pred), append; exec.esp
 trans/2 strips `first` from the first goal only, and the redraw names the
 goal first(first(pred)): queue_window draw/4 calls get_atom_string on
-first(pred) (kl1graph_13_stop.png).  169 exchanges, 2,831,779 PIMOS
-instructions.  The tape, psi/kl1graph_tapes/clause.json, was recorded by
+first(pred) (kl1graph_13_stop.png).  That refused until 2026-12-10;
+since owner decision 4 (psi/readme/fuzclust.md) it fails: draw/4 fails
+past its cut, the PSI answers the redraw with fep#abnormal (status 5),
+PIMOS's window:window1/6 has no clause for `abnormal` ("Reduction failure
+occurred", Job 2 aborted, back at Shell>>), and every process waits.  The
+screen is the same.  171 exchanges (the first 169 the 2026-12-03 tape's,
+byte for byte), 2,899,024 PIMOS instructions.  The tape, psi/kl1graph_tapes/clause.json, was recorded by
 
     python3 -I psi/kl1graph.py live COMPILED.pkl --record psi/kl1graph_tapes/clause.json
 
@@ -249,8 +254,12 @@ end."""
         # COMPILED.pkl's heap starts 100,024,655 cells into a memory of
         # 134,217,728 (OBSERVED 2026-12-03): the limit must be under the
         # 34,193,073 cells left, or no collection is asked for before the
-        # memory's end (`heap full` at the first linkline click)
+        # memory's end (`heap full` at the first linkline click).  And
+        # (2026-12-10, kl1graph.HEAP_LIMIT) over the 33,536,189 cells the
+        # remade COMPILED.pkl has in use plus the 4096 insurance, or the
+        # run ends at once
         self.assertLess(G.HEAP_LIMIT, 134217728 - 100024655)
+        self.assertGreater(G.HEAP_LIMIT - 4096, 33536189)
 
     def test_pred_parse_runaway(self):
         # stepping pred alone (no clause for it in run.esp) returns the
@@ -293,20 +302,34 @@ class Run(unittest.TestCase):
             tape = json.load(f)
         self.assertEqual(tape['typed'], G.GOAL_LINES)
         res = tape['result']
-        self.assertEqual(len(tape['exchanges']), 169)
-        self.assertEqual(res['instructions'], 2831779)
+        # 2026-12-10 (kl0: get_atom_string/3 fails on a structure, owner
+        # decision 4 of psi/readme/fuzclust.md): the first 169 exchanges
+        # as recorded 2026-12-03, byte for byte; then the PSI answers the
+        # step-2 redraw with fep#abnormal (status 5; queue_window draw/4
+        # failed), PIMOS's window1/6 has no clause for it ("Reduction
+        # failure occurred", Job 2 aborted, the shell's prompt): 171
+        self.assertEqual(len(tape['exchanges']), 171)
+        self.assertEqual(res['instructions'], 2899024)
         self.assertEqual([w for _, w in res['given']], GIVEN)
         self.assertEqual([a[2] for a in G.ACTIONS], GIVEN)
-        self.assertEqual(res['stop'], 'built-in: symbolizer get_atom_string/3 on {first,pred}')
-        self.assertEqual(res['where'][0], 'user##queue_window @42f')
+        # the stop (2026-12-03: `built-in: symbolizer get_atom_string/3 on
+        # {first,pred}` at user##queue_window @42f): every process waits,
+        # PIMOS's shell back at its prompt after the job's abort
+        self.assertEqual(res['stop'], 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(res['where'][3], 'pimfep##fep_scsi_output @1a9')
+        self.assertIn('Predicate    : work::window:window1(abnormal,A,[read|B],C,D,E)', res['window'])
+        self.assertTrue(res['window'].endswith('Job 2 was aborted . \nShell>> '))
 
     def test_replay(self):
         stop, psi, left = replayed()
         self.assertEqual(left, [])
         self.assertEqual([w for _, w in psi.given], GIVEN)
         # step 2's redraw: queue_window draw/4 (queue.esp:183-190) on the
-        # name first(first(pred)) asks get_atom_string of first(pred)
-        self.assertEqual(stop.detail, 'symbolizer get_atom_string/3 on {first,pred}')
+        # name first(first(pred)) asks get_atom_string of first(pred),
+        # which fails since 2026-12-10 (it was refused): draw/4's
+        # first(Name) clause fails past its cut (:184), the PSI answers
+        # PIMOS's draw request with fep#abnormal and every process waits
+        self.assertEqual(stop.detail, 'no process is ready: <simpos##process> is suspended')
         with open(os.path.join(TAPES, 'clause.json')) as f:
             res = json.load(f)['result']
         import fep_bridge as FB

@@ -59,8 +59,8 @@
   {
    "name": "minus_no_negation",
    "file": "psi/kl0.py",
-   "old": "            self.x[b] = -self._int(x, 'minus')\n",
-   "new": "            self.x[b] = self._int(x, 'minus')\n",
+   "old": "            self.x[b] = int32(-self._num(x, 'minus'), 'minus')\n",
+   "new": "            self.x[b] = int32(self._num(x, 'minus'), 'minus')\n",
    "expect": [
     "test_minus_values"
    ]
@@ -68,23 +68,28 @@
   {
    "name": "minus_float_refused",
    "file": "psi/kl0.py",
-   "old": "        if isinstance(x, Flt):\n            self.x[b] = Flt.of(-x.value)\n        else:\n            self.x[b] = -self._int(x, 'minus')\n",
-   "new": "        self.x[b] = -self._int(x, 'minus')\n",
+   "old": "        if isinstance(x, Flt):\n            self.x[b] = Flt.of(-x.value)\n        else:\n            # -(-2**31) traps (decision 6; INFERENCE: blt 47's words not run)\n            self.x[b] = int32(-self._num(x, 'minus'), 'minus')\n",
+   "new": "        self.x[b] = int32(-self._num(x, 'minus'), 'minus')\n",
    "expect": [
     "test_compile",
     "test_doit",
+    "test_edges_steps",
     "test_edit_expanded",
     "test_execute",
     "test_execute_live",
     "test_expand",
     "test_minus_values",
     "test_ok",
+    "test_port_replay",
+    "test_port_steps",
     "test_reduce",
     "test_register_yes",
+    "test_save_steps",
     "test_simulation",
     "test_special_reduce",
     "test_tsl"
-   ]
+   ],
+   "note": "F6 fifth milestone (2026-12-10): old text updated to the current op_minus (it no longer applied since decision 6); expect re-observed: + test_edges_steps, test_port_replay, test_port_steps, test_save_steps (MENDELS drive tests added since)"
   },
   {
    "name": "never_bound_ne_refused",
