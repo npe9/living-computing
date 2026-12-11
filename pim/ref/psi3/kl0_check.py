@@ -1007,8 +1007,10 @@ SYNTH_PINNED = {'blt 40 ADD 40010302': {'equal': 100, 'of which trap W16 6': 18}
  'pmi 27 GINT 27010005': {'equal': 26},
  # seventh milestone: a, b over SYNTH_PAIRS (both jump and go-on arms; the
  # pairs 0x7fffffff / -0x80000000 tell a signed lt from an unsigned one)
+ 'blt f4 jmpULET f4000205': {'equal': 100},
  'blt f4 jmpULET f4010000': {'equal': 100},
- 'blt f5 jmpILET f5000101': {'equal': 100}}
+ 'blt f5 jmpILET f5000101': {'equal': 100},
+ 'blt f5 jmpILET f5000209': {'equal': 100}}
 SYNTH_REFUSED_PINNED = {}
 # Utter (2026-12-09): 24,718 / 1,489 -> 24,860 / 1,534, kinds unchanged;
 # the census rows that run further (6c into c7, a6 A != Y, blt 63;
