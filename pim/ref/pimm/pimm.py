@@ -596,12 +596,16 @@ class Machine:
 
     def ran_stale_wake(self):
         """Counts the stale-hook path (bind): not in the trace, as on
-        ref/native's one machine.  PIMM_STALE_NOTE=1 in the environment
-        writes one stderr line each time (for a re-verification run;
-        forked children included)."""
+        ref/native's one machine.  PIMM_STALE_NOTE=FILE in the
+        environment appends one line to FILE each time (for a
+        re-verification run; forked children and captured output
+        included)."""
         self.stale_wakes = self.__dict__.get('stale_wakes', 0) + 1
-        if os.environ.get('PIMM_STALE_NOTE'):
-            sys.stderr.write('PIMM_STALE_WAKE pid %d count %d\n' % (os.getpid(), self.stale_wakes))
+        note = os.environ.get('PIMM_STALE_NOTE')
+        if note:
+            with open(note, 'a') as f:
+                f.write('PIMM_STALE_WAKE pid %d count %d argv %s\n'
+                        % (os.getpid(), self.stale_wakes, ' '.join(sys.argv)[:200]))
 
     def parked(self, g, st):
         """Goal g (status st, SUSPENDED) is on the parked list of a
