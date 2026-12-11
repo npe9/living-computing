@@ -247,8 +247,38 @@ No pin moved for any other reason. Each re-pinned frame was re-observed after th
 Before and after, OURS frames (psi/tutorial.py's, before at 7090722f, after with F1-F4):
 `screens/interface_1_system_menu_{before,after}.png` (the stipple, the left-aligned SYSTEM MENU title,
 the band's row-2 box and `spool`) and `screens/interface_2_editor_menu_{before,after}.png` (Pmacs's
-EDITOR MENU, its title left-aligned). The tight hover box (F2) is in the regenerated
-`screens/system_menu.png` (winshot's `menu` stage, `Login PIMOS` boxed); its before is that file at 7090722f.
+EDITOR MENU, its title left-aligned), and `screens/interface_3_hover_box_{before,after}.png` (winshot's
+`menu` stage, `Login PIMOS` boxed: the column-wide box before, the text-wide box after, F2).
+
+Tapes. MENDELS `psi/mendels_tapes/doc.json` was re-recorded live from PROMPT.pkl
+(`tools/mendels_retape.py`): every exchange identical, the result's screen moved (F1-F4) and its
+`where` (`simpos##as_program` @73/@69 -> @74/@6a). The `where` move is not ours: the same retape in
+a 7090722f snapshot already differs in `where` alone (as_program.esp changed in the shell merge;
+master's 17ba1828 re-pinned it the same way). The kl1graph `clause.json` and `console_pwd.json`
+screen digests were edited to the replayed frame, not re-recorded live.
+
+Screens. The committed screens a test compares were regenerated with their tests; besides those,
+126 more were re-rendered by their drivers' `--png` (tutorial, `--t7`, papyrus, fuzclust, euod,
+simpos_shell shell and debugger, knov, icotext, gog_esp, disc, utter) and copied over only where
+they differ from the old file in nothing but stipple places plus fewer than 3,000 other dots (menus,
+band). About 80 committed screens still show the old look (no `--png` route gives their names:
+chal, simpos_files, simpos_librarian, tutorial_me, txtstrct, sum, part of papyrus, fuzclust, knov
+and utter, debugger_dialogue); they are illustrations no test reads.
+
+Injections, OBSERVED (2026-12-11, `tools/inject_run.py`, each restored by reversing the patch):
+- I1 `save_memory.esp` odd_of(0, 0) -> odd_of(_, 0) (a stipple that starts on an odd row loses its
+  offset): test_tutorial test_screens_as_whole_saves fails; test_espc's M5-M7 tests and
+  test_mendels cut_restore/cut_move pass (their cleared rectangles are drawn back from saves).
+- I2 dot_style 16#8080 -> 16#8000 (one dot in 16): test_screens_as_whole_saves,
+  test_win_m5_login_screen, test_win_m6_system_menu, test_win_m7_console_move, test_win_m7_manip
+  fail; test_simpos_files passes (its ink probe ignores single dots).
+- I3 `status_band.esp` box_left(296) -> 400: test_win_m4_console, test_win_m5_login_screen fail.
+- I4 `menu_pane.esp` title one cell right: test_euod_shown, test_win_m10_menu,
+  test_win_m6_create_kill, test_win_m6_system_menu fail.
+- I5 the hover box 2 dots wider: test_win_m6_system_menu fails.
+
+Not re-verified: test_mendels' note that the title raise step's frames equal the whole lift's
+(master 7528e34e's stand-ins) was not re-run after F3/F4; its pins were re-observed only.
 
 ## 5. Open decisions (recommendation first)
 
