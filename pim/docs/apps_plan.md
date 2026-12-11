@@ -388,10 +388,16 @@ source, on stand-in classes. Ordered:
 5. The rest in the order of that generated line. Utter (No.48,
    `psi/readme/utter.md`) and DISC (No.50, `psi/readme/disc.md`) run in
    part (2026-12-09; `docs/run_everything_plan.md` §1 has their class);
-   the next is the first row of the line after them. GRAPE (No.29),
-   GOG (No.52) and PAPYRUS (No.23, 2026-12-10, `psi/readme/papyrus.md`:
-   the held .pak files run, Load to the first superclass prompt; stop at
-   a class made at run time from a term) and COGITO (sum, No.45, 2026-12-10,
+   the next is the first row of the line after them. GRAPE (No.29,
+   `psi/readme/fuzclust.md`: the one-PSI party to the participant's
+   report; stop at class average_tree, held by no GRAPE member),
+   GOG (No.52, `psi/readme/gog_esp.md`: a game from DEMO to [end] and
+   [yes]), ICOTEXT (No.46, stop at LAX, not held for PSI), EUODHILOS
+   (No.28, `psi/readme/euod.md`: a logic's syntax defined, its parser
+   generated and tested; stop at read_with_code/4), PAPYRUS (No.23,
+   2026-12-10, `psi/readme/papyrus.md`: the held .pak files run; manual
+   3.9 to "Proving start ..."; stop in the held nj_prover at pmi c6, a
+   kl0.py question) and COGITO (sum, No.45, 2026-12-10,
    `psi/readme/sum.md`: the analysis and :eval run to `> Success !!` on
    GOLF by the OURS `.con` route, none held; RUNS-NO-ORACLE; the 63
    built-ins beyond are 51 dynamic locals the census miscounts, 7

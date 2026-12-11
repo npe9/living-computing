@@ -202,14 +202,14 @@ SYSTEM = [
     # (id, item, held, status class, status, next, bar)
     ('Y1', 'SIMPOS Librarian (user-facing: catalogue, load, list a package)',
      'loader OURS `psi/librarian.py` over the 11 held .ptf; the Librarian program is lost',
-     'PARTIAL', 'loader runs all 1,455 classes of 11 packages (`psi/README.md`); no user-facing Librarian window or commands',
-     'B1: reconstruct from `docs/simpos/subsystems/librarian.md` (RECONSTRUCTED-FROM-MANUAL); detail in `docs/recreation_plan.md`', 'RUNS-NO-ORACLE'),
+     'PARTIAL', 'loader runs all 1,455 classes of 11 packages (`psi/README.md`); the Librarian program from the system menu (2026-12-02, `psi/readme/librarian_program.md`): Catalogue (held 6.1 library_utility), Compile (espc, OURS hook), Print; Execute, Save, Load, Classes, Info since 2026-12-10 (`psi/readme/simpos_tools.md`)',
+     'Check, Uncompile, Delete, Predicates (answer `not stood in.`); the held librarian_class_generator in place of espc\'s class object (`docs/recreation_plan.md` S1, L3)', 'RUNS-NO-ORACLE'),
     ('Y2', 'PMACS editor', 'lost; `pmacs_window` stand-in for MENDELS',
-     'PARTIAL', 'stand-in binds C-f/C-b and the mark key in the live view (`tools/simpos_live.py`); `docs/simpos/subsystems/pmacs.md` reconstructs it',
-     'B1: edit, save and reload a file through the stand-in FS; detail in `docs/recreation_plan.md`', 'RUNS-NO-ORACLE'),
+     'PARTIAL', 'the Pmacs program from the system menu (P1, 2026-12-03, `psi/readme/pmacs_program.md`): the window swept by mouse, the EDITOR MENU, Find File / Write File / save; TM-134\'s three classes typed and saved key by key equal the printed source (`psi/test_tutorial.py`)',
+     'the other commands, the C-x b prompt, kana-kanji (`docs/recreation_plan.md` S3, `psi/readme/open.md`)', 'RUNS-MATCHES'),
     ('Y3', 'Compile, catalogue and run an ESP program inside SIMPOS', 'espc OURS (`psi/espc.py`), offline only',
-     'PARTIAL', 'espc compiles held ESP offline into templates kl0 runs (MENDELS 121 classes); at run time the held Librarian copy catalogues a generated class through espc (CHAL\'s meeting.cal, 2026-12-08, psi/readme/chal.md); no shell or menu command for it',
-     'B1: espc inside kl0\'s library, driven from the shell/menu; first program CHAL\'s meeting.cal (printed session)', 'RUNS-MATCHES'),
+     'PARTIAL', 'espc compiles held ESP offline into templates kl0 runs (MENDELS 121 classes); at run time the held Librarian copy catalogues a generated class through espc (CHAL\'s meeting.cal, 2026-12-08, psi/readme/chal.md); the Librarian program\'s Catalogue and Compile from the system menu compile TM-134\'s classes typed in Pmacs (2026-12-03, `psi/test_tutorial.py`)',
+     'the held librarian_class_generator in place of espc\'s class object (recreation_plan.md L3); the ESP compiler itself is lost (E1)', 'RUNS-MATCHES'),
     ('Y4', 'SIMPOS shell, login.com Top Menu, command level', 'held `login.com` (psdpim); shell lost',
      'PARTIAL', 'login.com menu items start stand-ins; the shell (2026-12-10, `psi/readme/simpos_shell.md`) runs TM-786 p5\'s `call`, kwic\'s `alias`, kappa2\'s `shell_transient` on the held kappaLDT_process (its held usage line); the debugger gives the listener, TM-181 p4-5\'s trace and error window word for word, spy points and the inspector',
      'the open decisions of `psi/readme/simpos_shell.md` (built-ins beyond the held ones, an interpretive trace mode, the error hook in the live view)', 'RUNS-MATCHES'),
@@ -387,19 +387,24 @@ def build():
             st = ('compiles whole (held fonts converted to f822); from "GRAPE system" the coordinator, '
                   'problem and participant menus run (RUNS-NO-ORACLE); with the owner\'s OURS datagram '
                   'loopback (2026-12-10) the one-PSI party (this node chosen) starts its participant, which '
-                  'is told the problem through the loopback and opens its window; stops at a window drawn '
-                  'on before it is given a superior (not stood in); 単数 gives an empty party (held), '
-                  'refused at its first send')
-            nxt = 'standard_io_window set_superior/2 of a drawn window (psi/readme/fuzclust.md)'
+                  'is told the problem through the loopback and opens its window, the knowledge tree and '
+                  'the input window (owner decision 2, a drawn window given a superior, OURS); objects '
+                  'typed are drawn as nodes, and the participant reports fuzzy_clustering(20); with owner '
+                  'decision 4 (get_atom_string/3 fails on a structure, INFERENCE) the data manager stops '
+                  'sending create_average_tree/3 to #average_tree, a class no held GRAPE member defines; '
+                  '単数 gives an empty party (held), refused at its first send')
+            nxt = 'class average_tree (no held definition: an owner decision) (psi/readme/fuzclust.md)'
         if name == 'papyrus':
             # 2026-12-10 (psi/readme/papyrus.md, psi/test_papyrus.py)
             cls = 'PARTIAL'
             st = ('ICOT\'s own compiled packages (the ten held .pak files) run on kl0; from "PAPYRUS" '
                   '(OURS item) the PROOF EDITOR (manual Fig. 4), Load, the theorem name and a=>(a=>b)=>b, '
-                  'drawn as goal 1 as manual 3.9 prints it (RUNS-NO-ORACLE); stops at the first superclass '
-                  'RETURN: the type-definition class made at run time from a class term, which the '
-                  'Librarian model does not take')
-            nxt = 'a class made at run time from a term (owner decision 1, psi/readme/papyrus.md)'
+                  'drawn as goal 1 as manual 3.9 prints it (RUNS-NO-ORACLE); second milestone (2026-12-10, '
+                  'owner decisions 1-2): classes made at run time from a class term are catalogued; manual '
+                  '3.9 step 1 (deFinition compiles implication_logic, seT up makes it the default), Load, '
+                  'structure mode, Prover, DO IT, "Proving start ..."; stops in the held nj_prover big/2 '
+                  '@879 at pmi c6 switch_on_term on an integer (F6 eighth milestone re-pin; was pmi 31)')
+            nxt = 'pmi c6 switch_on_term on an integer in nj_prover big/2: a kl0.py question (psi/readme/papyrus.md)'
         if name == 'sum':
             # 2026-12-10 (psi/readme/sum.md, psi/test_sum.py)
             cls = 'PARTIAL'
@@ -410,6 +415,18 @@ def build():
                   '(sub.v32 append_string/3), the Man-machine Interface at gen_menu_win (not held), the '
                   'World Knowledge Editor at library_utility get_class_id_atom_list/4 (not stood in)')
             nxt = 'the .con route (open decision 1), then get_class_id_atom_list/4 (psi/readme/sum.md)'
+        if name == 'gog_esp':
+            # 2026-12-10 (psi/readme/gog_esp.md, psi/test_gog_esp.py)
+            cls = 'PARTIAL'
+            st = ('227 classes compile (cgscmp.com\'s list, HELD; 17 predicates refused, the joseki '
+                  'learning tool among them: divide/3 has no witnessed opcode); from "CGS" in the system '
+                  'menu a game runs (OPERATION.e 3, 5, 6.1, 6.3, 6.4): DEMO, start, a black move, a white '
+                  'move, black\'s pass, [end], [yes], the clocks on a virtual clock (owner decision 1, '
+                  'OURS), RUNS-NO-ORACLE; [yes] starts a new game (TM-388 p.43\'s OR combination on held '
+                  'code, INFERENCE) and the route waits for a click; --route score stops in the strength '
+                  'analysis (cgs##kyoudo_attribute @823, integer_to_floating_point on a float)')
+            nxt = ('OPERATION.e 7\'s [exit] (in the setup menu the replay does not show); blt 6c on a float '
+                   '(psi/readme/gog_esp.md)')
         if name == 'euod':
             # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
             cls = 'PARTIAL'

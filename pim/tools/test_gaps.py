@@ -15,6 +15,14 @@
      names no row";
    - a spot-checked method's label block changes (its sha1): --check
      FAILS "STALE spot-check row";
+   OBSERVED 2026-12-11 (the census rows):
+   - gog_esp's census list loses as_server_program (count 9 -> 8):
+     --check FAILS "STALE docs/gaps.md" (CLS-as_server_program's apps);
+   - kappa2's missing count 57 -> 58 with the list unchanged: --check
+     FAILS "CENSUS esp_census.md kappa2: missing (58) lists 57";
+   - ORDER names an unknown group `@NOGROUP`: --check FAILS "ORDER item
+     names no group";
+   - CLS-date is one row naming kappa2 once (de-duplicated across apps);
    Plus the audit's parsing on a text: a `LABEL:` line wins over the first
    label word; the comment block directly above a head is its label block;
    an overload stacked under it has none (so it takes the "group" label).
@@ -72,6 +80,36 @@ gaps.ORDER.append(('nothing', ['NO-SUCH-ROW']))
 p = problems()
 gaps.ORDER.pop()
 expect('ORDER names no row -> failure', any('ORDER item names no row: NO-SUCH-ROW' in x for x in p))
+
+# census rows (2026-12-11): a class dropped from one census app's list
+# (the count fixed too) moves the generated rows; a count that disagrees
+# with its list is reported, not mis-parsed; an unknown @group fails
+def drop_class(t):
+    sec = t.split('\n## gog_esp\n', 1)
+    head, rest = sec[0], sec[1]
+    rest = rest.replace('- missing (9): as_server_program A, ', '- missing (8): ', 1)
+    return head + '\n## gog_esp\n' + rest
+
+
+gaps.read = patched('docs/esp_census.md', drop_class)
+p = problems()
+gaps.read = real_read
+expect('census class dropped -> STALE docs/gaps.md', any(x.startswith('STALE docs/gaps.md') for x in p))
+
+gaps.read = patched('docs/esp_census.md', lambda t: t.replace('- missing (57): ', '- missing (58): ', 1))
+p = problems()
+gaps.read = real_read
+expect('census count disagrees with its list -> CENSUS', any(x.startswith('CENSUS esp_census.md kappa2') for x in p))
+
+gaps.ORDER.append(('nothing', ['@NOGROUP']))
+p = problems()
+gaps.ORDER.pop()
+expect('ORDER names no group -> failure', any('ORDER item names no group: @NOGROUP' in x for x in p))
+
+rows = gaps.all_rows()[0]
+cls = {r.id for r in rows if r.id.startswith('CLS-')}
+expect('one row per class across apps (date: kappa2, cal_esp, kwic_esp, gog_esp)',
+       'CLS-date' in cls and [r for r in rows if r.id == 'CLS-date'][0].gap.count('kappa2') == 1)
 
 # spot-check row stale
 real_all = SA.all_methods
