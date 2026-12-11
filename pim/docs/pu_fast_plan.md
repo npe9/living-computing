@@ -800,6 +800,31 @@ suite at the end.
     traps with code 2, as for overflow. kl0.py unchanged.
   - Next: environment frames (GVARP 0450 tests for gundf in a register),
     get_list, get_short_constant.
+- Status (2026-12-10, fifth milestone, `ref/psi3/README.md` "Fifth
+  milestone"):
+  - Census 550 / 492 equal / 16 FINDING / 42 STOP -> 590 / **550 equal /
+    0 differ / 0 FINDING / 40 STOP**. SYNTHETIC 712/712 and NtoSFL 22/22
+    unchanged. 65 injections, 61 caught.
+  - Owner decision (2026-12-10, recommended option): `psi/kl0.py` raises
+    `kl0.Trapped('illegal_input')`, code 2, for a non-number operand of
+    blt 40-49 (`Machine._num`). The 16 FINDING are equal. It is MEASURED
+    for an unbound operand of 8 kinds (12 cells, pinned). The name, blt
+    44 / 47 and bound non-numbers are INFERENCE.
+  - Ripple, pins re-explained: 31 CSP rows, 18 paragraph rows (test_kl0,
+    espc behave) and 1 FEP row moved refused -> exception.
+    `espc.behave` records an exception. The MENDELS tape is identical (251
+    exchanges).
+  - get_variable_t 29 -> 71/71. A register holds a variable as {ref 6,
+    its cell}: read from put_variable's own stamps 0811 / 0812 / 0c00 /
+    0c14 (INFERENCE). A non-variable is no variable tag at 0454.
+  - get_list (write mode) is new. The gundf arms are equal (bind, trail).
+    The lundf arms STOP at 0032 on 002c's COND (MDR2 not set under get_nil's
+    form; GLIST's OS1F / ODSF / EMO1 differ from GNIL's): an
+    open reading.
+  - Correction: DFF counts the A registers an entry writes. It is not a
+    dereference flag.
+  - Next: get_list's lundf COND; GVARP / ALLOC (environment register);
+    get_short_constant (the pool string form).
 
 ## Decisions (owner, 2026-12-05, in-session)
 

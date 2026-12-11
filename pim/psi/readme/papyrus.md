@@ -355,7 +355,13 @@ is passed.
   those windows have no buffer), 4 are as_superior `read_with_code/3`
   (refused, `get/2` on a slot constant). So success / failure / refused
   go 3,858 / 1,369 / 5,739 to 3,858 / 1,381 / 5,743, and the categories
-  run +12, artefact +4.
+  run +12, artefact +4.  Merged with F6 fifth (master 3f9f448b, kl0.py's
+  illegal_input trap: 31 rows refused -> exception), re-observed row by
+  row against master: the same 16 rows and nothing else, so 3,858 /
+  1,381 / 5,712, exception 32; run 5,271, artefact 5,458. test_papyrus
+  (both routes), knov, mendels, kl1graph, utter, txtstrct and chal pass
+  unchanged on the merged tree (kl0.py's loud refusals move no PAPYRUS
+  pin).
 - `test_mendels` test_sys_refused: getl/2 on a plain pmacs window inside
   a superior now reads its keys from its inferior form's own buffer (the
   test puts them there); it read the superior's before. MENDELS's own

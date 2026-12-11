@@ -47,8 +47,8 @@
   {
    "name": "add_const_unchecked",
    "file": "psi/kl0.py",
-   "old": "        self.x[c] = int32(self._int(self.x[a], 'add') + b, 'add_constant')",
-   "new": "        self.x[c] = self._int(self.x[a], 'add') + b",
+   "old": "        self.x[c] = int32(self._num(self.x[a], 'add') + b, 'add_constant')",
+   "new": "        self.x[c] = self._num(self.x[a], 'add') + b",
    "expect": [
     "test_overflow_edges"
    ]

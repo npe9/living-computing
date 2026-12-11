@@ -4520,6 +4520,10 @@ def behave():
             rc[(cid, section, sel)] = ('success' if ok else 'failure', '', '')
         except K.Refusal as e:
             rc[(cid, section, sel)] = ('refused', e.cause, e.detail)
+        except K.Trapped as e:      # as kl0.census_row (F6 fifth milestone: illegal_input)
+            rc[(cid, section, sel)] = ('exception', 'trap', repr(e.info))
+        except K.Raised as e:
+            rc[(cid, section, sel)] = ('exception', 'raise', repr(e.info))
         except K.StepLimit:
             rc[(cid, section, sel)] = ('step limit', '', '')
     cen = collections.Counter()

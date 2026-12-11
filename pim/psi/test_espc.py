@@ -447,6 +447,46 @@ end.''')
             ok('ge', K.Var(), K.Var())
         self.assertTrue(ok('ne', K.Atom('buffer'), K.Atom('abort')))
         self.assertFalse(ok('ne', K.Atom('abort'), K.Atom('abort')))
+        # two objects (owner decision 2026-12-10, "do recommended"; GOG's
+        # score route, SHIKATSU.ESP:1008): by creation order (INFERENCE:
+        # the tie break only needs some fixed order; kl0 _collate).  An
+        # object with anything else is still refused
+        o1, o2 = K.Instance('user##t', []), K.Instance('user##t', [])
+        self.assertTrue(ok('lt', o1, o2))
+        self.assertFalse(ok('lt', o2, o1))
+        self.assertTrue(ok('ge', o2, o1))
+        self.assertTrue(ok('ge', o1, o1))
+        self.assertFalse(ok('lt', o1, o1))
+        with self.assertRaises(K.Refusal):
+            ok('ge', o1, 3)
+
+    def test_refused_primary_loud(self):
+        # gog_esp readme item 7 (owner decision 2026-12-10, "do
+        # recommended"): a primary espc refused at compile is in its place
+        # in the combined method as a loud refusal ('compile'), where
+        # before the method ran without it and a call reaching it failed
+        # silently.  p's own primary answers first (TM-388 p.43, the
+        # primaries ORed in the class order); backtracking reaches q's.
+        # A selector whose every primary was refused says so too
+        ts, failed = espc.compile_text('''class q has
+:m(C, X) :- divide(6, 2, X);
+:k(C, X) :- divide(6, 2, X);
+end.
+class p has
+nature q;
+:m(C, p);
+end.''', 'user')
+        self.assertEqual(failed, {})
+        m = K.Machine(espc.library(ts))
+        sols = m.solve_send(K.ClassRef('user##p'), 'm', [K.Var(), K.ClassRef('user##p')])
+        self.assertTrue(next(sols))
+        with self.assertRaises(K.Refusal) as e:
+            next(sols)
+        self.assertEqual(e.exception.cause, 'compile')
+        self.assertIn('the primary of user##q was refused at compile (built-in divide/3', e.exception.detail)
+        with self.assertRaises(K.Refusal) as e:
+            list(m.solve_send(K.ClassRef('user##p'), 'k', [K.Var(), K.ClassRef('user##p')]))
+        self.assertEqual(e.exception.cause, 'compile')
 
     def test_frozen(self):
         # MENDELS's census-30 gaps (2026-12-01): frozen(X, _) is blt 04,
@@ -957,7 +997,10 @@ end.'''
         self.assertEqual(K.deref(sol[1]).bits, K.Flt.of(-20.0).bits)
         self.assertEqual(len(self.call('neg', 4, -4)), 1)
         self.assertEqual(len(self.call('neg', 4, 4)), 0)
-        with self.assertRaises(K.Refusal):
+        # F6 fifth milestone (owner decision 2026-12-10): a non-number
+        # operand of blt 40-49 traps illegal_input (W16 2, as the held
+        # syspsi words for an unbound one; for blt 47 on an atom INFERENCE)
+        with self.assertRaises(K.Trapped):
             self.call('neg', K.Atom('a'), K.Var())
 
     def test_minus_held(self):
@@ -1685,7 +1728,11 @@ class Behaviour(unittest.TestCase):
         # list_index_buffer get_partial_contents/4: the held code stops
         # later (second/2 on a slot constant), the compiled code no longer
         # refuses ('both refused' 84 -> 83, 'refused held only' 0 -> 1)
-        self.assertEqual(dict(self.r['census']), {'same outcome': 142, 'both refused': 83,
+        # F6 fifth milestone (kl0.py's illegal_input trap): the 18 rows of
+        # test_kl0 test_census (paragraph icons' get_code/4 and draw/6)
+        # trap on both sides ('both refused' 83 -> 65, 'same outcome' 142
+        # -> 160; espc.behave records an exception as kl0.census_row does)
+        self.assertEqual(dict(self.r['census']), {'same outcome': 160, 'both refused': 65,
                                                   'refused compiled only': 1, 'refused held only': 1})
 
 
@@ -3140,7 +3187,16 @@ end.''', 'simpos')
         # success, nothing else: pmacs_window get_label_height/2,
         # set_echo_font/2, get_unparsing_operator/2, set_unparsing_operator/2
         # (stood in for papyrus): 1,604, 860 / 268 / 459
-        self.assertEqual((len(rows), out), (1604, {'success': 860, 'failure': 268, 'refused': 459, 'exception': 16,
+        # F6 fifth milestone (owner decision 2026-12-10, kl0.py: a
+        # non-number operand of blt 40-49 traps illegal_input, W16 2, as the
+        # held syspsi words; row by row against the tree before it): 1 row
+        # refused ('unbound argument') -> exception: pimscsi scsi_handler
+        # release_TMSG/2 (subtract on the census's unbound argument).  With
+        # GOG's 3 rows (measured on the merged tree): 1,600, 856 / 268 / 458,
+        # exception 17.  With PAPYRUS's 4 rows (merged tree, row by row
+        # against master f695f4ad's kl0.py: the same 1 row): 1,604,
+        # 860 / 268 / 458, exception 17
+        self.assertEqual((len(rows), out), (1604, {'success': 860, 'failure': 268, 'refused': 458, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3344,8 +3400,13 @@ end.''', 'simpos')
         # are refused: 1,600, 914 / 292 / 377
         # PAPYRUS (2026-12-10): test_fep_census's 4 new rows, success here
         # too: 1,604, 918 / 292 / 377
-        self.assertEqual((len(rows), out), (1604, {'success': 918, 'failure': 292, 'refused': 377,
-                                                   'exception': 16, 'step limit': 1}))
+        # row of test_fep_census, failure here too: 1,597, 913 / 292 / 375
+        # F6 fifth milestone: the one row of test_fep_census (scsi_handler
+        # release_TMSG/2, illegal_input), refused -> exception here too;
+        # with GOG's rows (merged tree): 1,600, 914 / 292 / 376, exception 17;
+        # with PAPYRUS's (merged tree): 1,604, 918 / 292 / 376, exception 17
+        self.assertEqual((len(rows), out), (1604, {'success': 918, 'failure': 292, 'refused': 376,
+                                                   'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
         # window M0: 111 -> 108 (the login requester's three rows, as in
