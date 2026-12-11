@@ -179,6 +179,9 @@ python3 ref/pimm/ref_node_alert.py
 python3 ref/pimm/ref_prio_list.py
 python3 ref/pimm/ref_prio_min.py
 python3 ref/pimm/ref_ifs_stops.py
+echo "=== PIM/m reference model: S4's stale-hook fix ported (a parked goal is not woken by a hook left from a suspension on two variables; synthetic case and its injection, ref/pimm/stale_hook.py) ==="
+python3 -I ref/pimm/stale_hook.py
+python3 -I ref/pimm/stale_hook.py --inject
 
 echo "=== PIM/m reference model, several PEs (rung M1, docs/multi_pe.md): PIMOS's seqgc and gc on 1, 2, 4 PEs ==="
 python3 ref/pimm/m1_gc.py
