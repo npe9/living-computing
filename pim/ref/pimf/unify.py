@@ -110,6 +110,16 @@ def unify(m, a, b):
         if any(r[0] == REFx for r in ra):
             raise Unreached('unify: a shared variable to a merger')
         m.setM(wa[1], wb)
+    elif m.name == 'get_value' and ka == 'value' and kb == 'merger' and wa == pimf.NIL \
+            and len(ra) == 1 and ra[0][0] == REF and len(rb) == 1 and rb[0][0] == REF \
+            and 'gv_merger_nil_off' not in pimf.INJECTED:
+        # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4597, HELD 38b8 0cda
+        # 0cdb 0d42 .. 0802 0840 0841 086a 09ce 3c42-3c51 3c00 3c6f 3e53 ..):
+        # [] through one REFo onto a merger input through one REFo: A[x]'s
+        # cell freed first (0d42, the REFo as held, as gv_free's), then the
+        # input closed (merger_close).  Injection 'gv_merger_nil_off'
+        free_refo(m, ra[0], None)
+        merger_close(m, rb[0])
     elif ka == 'merger' and kb == 'value':
         merger_bind(m, any(r[0] == REFx for r in ra), wa[1], wb)
     elif kb == 'merger' and ka == 'value':
@@ -586,6 +596,16 @@ def merger_close(m, ref):
     if m.M(rec + 2) != m.R(0x13):
         raise Unreached('merger close: another foster parent (3de7)')
     k = m.M(rec + 1)
+    if k[1] > 1 and 'merger_close_k_off' not in pimf.INJECTED:
+        # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4597, get_value 0, 1
+        # at 210 with A0 a REFo to [] and A1 a REFo to a merger input, HELD
+        # 37 words .. 3c6f 3e53 3c70-3c72 3c75 3c76 3c8b): a count above 1:
+        # the input cell freed (3e53, {VECT1o, cell}), the count - 1 (3c76),
+        # and nothing more: the record and the output stay.  Injection
+        # 'merger_close_k_off' (raised again)
+        free_refo(m, ref, VECT1o)
+        m.setM(rec + 1, (k[0], k[1] - 1))
+        return
     if k[1] != 1:
         raise Unreached('merger close: the count %s (above 1: the record kept), not run' % fmt(k))
     free_refo(m, ref, VECT1o)

@@ -120,8 +120,6 @@ def string_operation_5400(m):
     for w in (s1, s2):
         if w[0] & ~1 != STRG:
             raise Unreached('string_operation: %s is not a string (the exception)' % fmt(w))
-    if s1[0] & 1:
-        raise Unreached('string_operation: S1 with its MRB on (f_CopyStringMRB\'s copy) not run')
     size1, n1 = string_parts(m, s1)
     size2, n2 = string_parts(m, s2)
     if size1 != size2:
@@ -131,6 +129,19 @@ def string_operation_5400(m):
                         % (p1[1], ln[1], p2[1]))
     for i in range(5):
         m.setM(base + i, e[i])
+    if s1[0] & 1:
+        if 'so_copy_off' in pimf.INJECTED:
+            raise Unreached('string_operation: S1 with its MRB on (f_CopyStringMRB\'s copy) not run')
+        # F4 nineteenth milestone (OBSERVED, f4_segments starts 1282 / 2000:
+        # the D-code 240, S1 a STRGx of 4000 words, Op 3, HELD 8228 words
+        # 5400 .. 1ee7-1f17 ..): VPIM f_CopyStringMRB (f_reduce_string_
+        # ope.psl.c 123-137): a record as new_string's, the descriptor and
+        # every word copied (vector.copy_string, set_string_element's),
+        # then the operation on the copy; NewS1 := {STRGo, the copy}, the
+        # original and the vector's element not written.  R03 as below.
+        # Injection 'so_copy_off' (the old raise)
+        from vector import copy_string
+        s1 = copy_string(m, s1)
     size, per = size1, 32 // size1
     mask = (1 << size) - 1
     fn = STRING_OPS[op[1]]
