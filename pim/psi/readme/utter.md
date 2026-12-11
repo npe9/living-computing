@@ -316,4 +316,4 @@ Stand-ins (`psi/standin/`, each method labelled):
 ## Injections
 
 `python3 tools/inject_run.py tools/injections/utter.json`. The OBSERVED
-failed set of each injection is recorded there, under "expect": 18 of 18 caught (2026-12-10; three added 2026-12-09 with less_than and flash/1: unbound_least_off, unbound_greatest, flash_missing; repair_off added 2026-12-10 with the repair route).
+failed set of each injection is recorded there, under "expect": 18 of 18 caught (2026-12-10; three added 2026-12-09 with less_than and flash/1: unbound_least_off, unbound_greatest, flash_missing; repair_off added 2026-12-10 with the repair route; re-observed after the F6 e5 row, 2026-12-11: float_slot_zero and flash_missing now also fail the repair tests).

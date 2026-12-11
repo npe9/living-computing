@@ -49,7 +49,8 @@ test_standard_output, test_stop):
   object_with_package            test_dialogue, test_unparse_object
   c7_const_other_swapped         S
   get_integer_word_float_as_int  S
-  float_slot_zero                test_float_slot
+  float_slot_zero                test_float_slot, test_repair_stop (since the e5 row: the
+                                 repair route's blt f4 float comes from that slot)
   no_standard_output             S
   wildcard_unsorted              S
   asserta_at_end                 test_dynamic_facts
@@ -61,8 +62,9 @@ test_standard_output, test_stop):
                                  test_stop (the refusal's address differs between held and espc code)
   unbound_greatest               test_less_than_unbound, test_standard_output, test_stop (the
                                  repair route binds Eval: no unbound comparison on it)
-  flash_missing                  test_standard_output, test_stop (the repair route stops before
-                                 fts2/5's first putf)
+  flash_missing                  test_standard_output, test_stop, test_repair_output,
+                                 test_repair_stop (since the e5 row the repair route reaches
+                                 fts's putf traces)
   repair_off                     test_repair_output, test_repair_stop (the repair route compiles the
                                  class unrepaired: the held stop comes back)
 """
