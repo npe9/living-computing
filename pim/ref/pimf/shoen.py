@@ -946,15 +946,33 @@ def _pk_scsi(m, a):
         return
     if phase != SCSI_MESSAGE_IN or byte != 0 or 'scsi_complete_off' in pimf.INJECTED:
         raise Unreached('the SCSI reply: phase %d byte %02x (6408-640f, 65b0), not run' % (phase, byte))
-    if not st[1] & 8 or st[1] & 4 or m.M(rec + 0xb) != (INT, 0) or m.M(rec + 0xe) != (INT, 0):
+    # [rec + 0eh], the Direction: 0 (TUR) and, since the nineteenth
+    # milestone, 1 (the WRITE: its data sent with the command, [rec + 10h]
+    # the bytes) run; 2 (data in) NOT.  Injection 'scsi_complete_dir1_off'
+    dirs = ((INT, 0),) if 'scsi_complete_dir1_off' in pimf.INJECTED else ((INT, 0), (INT, 1))
+    if not st[1] & 8 or st[1] & 4 or m.M(rec + 0xb) != (INT, 0) or m.M(rec + 0xe) not in dirs:
         raise Unreached('the SCSI reply: COMMAND COMPLETE with [rec + 14] %s, [rec + b] %s,'
                         ' [rec + e] %s, not run' % (fmt(st), fmt(m.M(rec + 0xb)), fmt(m.M(rec + 0xe))))
     goals = [m.M(rec + k) for k in (4, 6, 5)]
     for gw in goals:
         if gw[0] != pimf.HOOK or m.M(gw[1] + 13) != m.M(rec + 8):
             raise Unreached('the SCSI reply: a goal %s at the record, not run' % fmt(gw))
-    if any(m.M(c) != (pimf.ATOM, 0) for c in SCSI_QUIET):
-        raise Unreached('the SCSI reply: a command waiting (10 : 50 / 56 / 57), not run')
+    waiting = None
+    if m.M(SCSI_QUIET[1])[0] == pimf.ATOMx and 'scsi_next_off' not in pimf.INJECTED:
+        # F4 nineteenth milestone (OBSERVED, ipl:boot/0's second reply, the
+        # WRITE completed with the READ waiting, HELD 598 words: 6620 ->
+        # 62b9-62c8, 6621-6623 (f4_count 'fep_next_cnd') -> 60b6 ..
+        # 6017): one record waiting on (10 : 56), its [rec] {ATOM, 0} (the
+        # last): taken off ((10 : 56) := [rec], (10 : 57) := [rec + 1], the
+        # queue's head cell) and sent (scsi.fep_send).  Longer queues NOT
+        # run.  Injection 'scsi_next_off' (the old raise)
+        waiting = m.M(SCSI_QUIET[1])[1]
+        if m.M(waiting) != (pimf.ATOM, 0) or m.M(SCSI_QUIET[2]) != (pimf.ATOMx, waiting):
+            raise Unreached('the SCSI reply: more than one command waiting on (10 : 56), not run')
+    elif any(m.M(c) != (pimf.ATOM, 0) for c in SCSI_QUIET[1:]):
+        raise Unreached('the SCSI reply: a command waiting (10 : 56 / 57), not run')
+    if m.M(SCSI_QUIET[0]) != (pimf.ATOM, 0):
+        raise Unreached('the SCSI reply: (10 : 50) %s, not run' % fmt(m.M(SCSI_QUIET[0])))
     _scsi_ring_done(m, a)
     m.setM(SCSI_DONE, m.M(rec))
     m.setM(rec + 0x14, (st[0], st[1] ^ 8))
@@ -970,6 +988,11 @@ def _pk_scsi(m, a):
     if 'scsi_pool_off' not in pimf.INJECTED:
         m.setM(rec, m.M(SCSI_FREE))
         m.setM(SCSI_FREE, (INT, rec))
+    if waiting is not None:
+        import scsi
+        m.setM(SCSI_QUIET[1], m.M(waiting))
+        m.setM(SCSI_QUIET[2], m.M(waiting + 1))
+        scsi.fep_send(m, waiting)
 
 
 PK_HANDLERS = {NW_START: _pk_start, NW_REQUEST_RESOURCE: _pk_request_resource, NW_SCSI: _pk_scsi}

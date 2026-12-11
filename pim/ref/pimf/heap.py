@@ -27,9 +27,14 @@ def marked(m, n, unbound=False):
     w = m.A(n)
     more = 'mv_more_off' not in pimf.INJECTED
     mh = 'mhook_marked_off' not in pimf.INJECTED
-    if w[0] == REF and more and unbound and (m.M(w[1])[0] == UNDF or mh and m.M(w[1])[0] == MHOOK):
+    if w[0] == REF and more and unbound and (
+            m.M(w[1])[0] == UNDF or mh and m.M(w[1])[0] == MHOOK
+            or m.M(w[1])[0] & ~1 == HOOK and 'pmv_hook_off' not in pimf.INJECTED):
         # (an MHOOKed variable as an unbound one: F4 sixth milestone,
-        # f4_arms pmv_mh_o / wmv_mh_o, 3279 3272 / 3239 3256 3257)
+        # f4_arms pmv_mh_o / wmv_mh_o, 3279 3272 / 3239 3256 3257; a HOOKed
+        # one the same: F4 nineteenth milestone, ipl:boot/0 4586,
+        # put_marked_value 3278-327b 3272 3295 3296, the cell written and
+        # written back as it was; injection 'pmv_hook_off')
         v = (REFx, w[1])
         m.setA(n, v)
         return v
