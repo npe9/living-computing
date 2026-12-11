@@ -157,17 +157,19 @@ Two secondary scripts, for later SIMPOS versions:
 
 | # | TM-134 step (folio) | Oracle | Today | Needs |
 |---|---|---|---|---|
-| T1 | (1) Log in: user name, password; an unregistered user logs in as `me`/`me` (62) | screen returns to blank, footer `USER : me` (via `notes/trtm_progsys.md`) | WORKS in OURS form: boot route B6 logs in as `pmpsi` (`psi/standin/user.esp:26`, `psi/readme/boot_route.md`) | `me`/`me` and the footer: XS |
+| T1 | (1) Log in: user name, password; an unregistered user logs in as `me`/`me` (62) | screen returns to blank, footer `USER : me` (via `notes/trtm_progsys.md`) | **WORKS (2026-12-10)**: `tutorial.py --me` boots to a typed login (`fep_bridge.BOOT_TYPED`, `standin/login_program.esp`): prompts `user     > ` / `password > ` (gog-esp INSTALL.e's 7.x transcript, INFERENCE for 1.0), the password not echoed; `me`/`me` is the unregistered general user (`standin/user.esp` identify/4, RECONSTRUCTED-FROM-MANUAL); the screen blank, footer `USER : me`; screen `docs/simpos/screens/tutorial_me_login.png`; `psi/test_tutorial_me.py`. The default boot still logs in `pmpsi` (every pin kept). `psi/readme/pmacs_program.md` "T1 and T6" | none |
 | T2 | (2) Two right clicks open the system menu; pick debugger, editor or librarian (62) | TM-143 p3, TM-181 p3 and TM-229 p5 menu screenshots | WORKS (window M6; `psi/live_sessions/system_menu.script`); items come from the held `login.com` | none |
 | T3 | (3) Choose the editor, sweep a window with the mouse (left click, move, left click), type the three classes, save to a disk file (62) | the saved text equals TM-134's printed source; the save message `<file> > write end` (TM-229 p6, via notes) | **WORKS (2026-12-03, P1)**: the system menu's `pmacs` starts `psi/standin/pmacs.esp`; the window is swept by the mouse (coordinator `swept/5`, RECONSTRUCTED-FROM-MANUAL), the three files are typed key by key and saved with C-x C-w / C-x C-f / C-x C-s; each saved version equals the printed source's runnable copy; the echo `hypocycloid_drawer.esp > write end` (Fig. 6-4, PRINTED); scripted by `psi/tutorial.py`, pinned by `psi/test_tutorial.py`, screens `docs/simpos/screens/tutorial_pmacs_*.png`; `psi/readme/pmacs_program.md` | the double-click time vs the sweep (the typing cost: a gap buffer since 2026-12-03, the typed drive 95 s -> 31 s) |
 | T4 | (4) Choose the Librarian, then Catalogue and Compile in the order `trigonometric_function`, `with_user_window`, `hypocycloid_drawer` (62) | Fig. 6-4's Librarian Text (`Printed.`, `Input Class Name.`, `@ name`, `Regist...`, `Compil...`); TM-143 p3's `Cataloguing "escher.esp"...`, `<class>`, `<class> end.` (via notes) | **WORKS (2026-12-02, L1-L3)**: `psi/standin/librarian.esp` from the system menu, a Command pane (TM-143's twelve items) and `<< Librarian Text >>`; Catalogue runs the HELD COPY 6.1 `library_utility` catalogue (`Catalogging "..."...`, the class name), Compile reaches `psi/espc.py` through `:compile(#library, Name)` (OURS hook); scripted from login by `psi/tutorial.py`, pinned by `psi/test_tutorial.py`, screens `docs/simpos/screens/tutorial_*.png`; `psi/readme/librarian_program.md`. The files are typed in Pmacs since P1 (2026-12-03); the 1.00 words after `Regist`/`Compil` and the second question are INFERENCE | Print since 2026-12-03 (`Printed.`, Fig. 6-4's first line; T7); the other nine commands; L4 |
 | T5 | (5) Choose the debugger; `:- :new(#hypocycloid_drawer,Obj).`, then `:- :initiate(Obj).` or `:initiate(Obj,Radius).`; the object's window takes the keyboard (63) | Fig. 6-3; `> Success !!`; the Variable Window lines | **WORKS as Fig. 6-3 prints it except the caption's manipulator move (2026-12-03)**: `:new(#hypocycloid_drawer,Object1).`, `:initiate(Object1,351).`, ratio 3 (`Ratio(2,3,..<350)= 3`, three cusps), then `:new(...,Object2).`, `:initiate(Object2).`, ratio 4 (`<199)= 4`, four cusps), each `> Success !!`, the Variable Window's two lines; both windows at the top-left corner (folio 64's caption, PRINTED). Within the 65,536-word save memory (peak 61,131): the 1985 window's and Pmacs's panes save only the hidden part (TM-225 p10; `window_pane.esp` create_hidden_part/7, lift_over/2, OURS). `psi/readme/pmacs_program.md` "Fig. 6-3 as printed" | the manipulator's move of the second window to the centre (the caption) is not driven: a move saves the pane's image while its under is still held (68,706 words, ESTIMATE) |
-| T6 | (6) Kill from the system menu; `shut down` removes every window (63) | prose | kill WORKS (coordinator.esp:98, window M6); **shut down: no stand-in** (grep) | XS |
+| T6 | (6) Kill from the system menu; `shut down` removes every window (63) | prose | **WORKS (2026-12-10)**: in the `--me` session the system menu's debugger, `kill` (the debugger's and its objects' windows vanish: the screen is again the one before the debugger started), then `shut down` (coordinator.esp shut_down/1, RECONSTRUCTED-FROM-MANUAL: every program's process exterminated, every window killed top first, no event taken after; the screen is again the one right after login); the held archives hold no SIMPOS shut down (grepped); screen `tutorial_me_shut_down.png` | the system items appear only after a typed login (the default boot's menu, and its pins, unchanged) |
 | T7 | §6.6 the process form: `:create(#hypocycloid_drawer,300,Cyc)`, `:create(#process,Proc)`, `:activate(Proc,Cyc)`; ^Z kills it (65-67) | Fig. 6-4 | **WORKS on the tutorial class (2026-12-03)**: a second session (`tutorial.py --t7`): the Librarian's Print (`Printed.`), the file edited in Pmacs into folio 66's process form and saved as version 2, catalogued and compiled again (the text pane ends as Fig. 6-4's 21 lines), the debugger's three goals, ratio 6: six cusps and `Any key(End=^Z)?`; control-Z kills the window. `psi/readme/pmacs_program.md` "T7" | none |
 | T8 | §6.7 keeping data across runs in class slots with an after demon (68) | prose, Fig. 6-5 | the class-slot machinery exists (loader, kl0) | nothing new; a check |
 
 So, measured against TM-134:
-- T1, T2 and T6's kill work today.
+- T1 (`me`/`me`, the footer) and T6 (kill, shut down) work, in the
+  `--me` session (2026-12-10).
+- T2 works.
 - T3 works (P1, 2026-12-03).
 - T4 works (L1-L3, 2026-12-02).
 - T5 works as Fig. 6-3 prints it (2026-12-03), within the 65,536-word
@@ -652,8 +654,11 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   TM-229 p5 (the login file).
 - Completeness: behaviour.
 - Today: `process.esp` (PRINTED plus INTERPOLATED), kl0's single
-  scheduler, `user.esp`/`password_list.esp` (OURS user `pmpsi`).
-- Route / oracle: as the tutorial needs. T1 `me`/`me` is XS.
+  scheduler, `user.esp`/`password_list.esp` (OURS user `pmpsi`); since
+  2026-12-10 the typed login (`login_program.esp`, OURS) and `me`/`me`,
+  the unregistered general user (TM-134 folio 62), and `shut down`
+  (coordinator.esp, TM-134 folio 63).
+- Route / oracle: as the tutorial needs. T1 `me`/`me` done (2026-12-10).
 - Size: S. Unblocks: T1.
 - Verdict: **partial**. U2 D3 S2.
 
@@ -664,9 +669,12 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Docs: **TM-1021** (read): measurements (Tables 1-5), execution modes
   1-3, and the system-menu item "garbage collection" (TM-181 p3).
 - Completeness: design plus measurements.
-- Today: nothing (Python memory).
+- Today: the system-menu item `garbage collection` (C7, 2026-12-10,
+  after a typed login): it counts the request (coordinator.esp slot
+  `collections`) and collects nothing (Python memory).
 - Route / oracle: only as a menu item and a statistics display (the
-  memory is the host's). The oracle is TM-1021 Table 1's area names.
+  memory is the host's). The oracle is TM-1021 Table 1's area names
+  (the statistics display not made).
 - Size: S. Unblocks: the system-menu item.
 - Verdict: **partial**. U1 D3 S2.
 
@@ -778,9 +786,17 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   The call counter is in the same section, §"Evaluation method"
   (program-e.tex:9993ff).
 - Completeness: interfaces and behaviour.
-- Today: `stop_watch.esp` has create/2 only. It says "no part ... is
-  printed or held", which is wrong (§4 W3).
-- Route / oracle: C1.
+- Today: (2026-12-10) `stop_watch.esp` has the table's five methods
+  (since CHAL, 2026-12-08), RECONSTRUCTED-FROM-MANUAL, with no clock
+  (time.esp's slot); the "not printed" claim was corrected then (§4 W3).
+  `call_counter.esp` (2026-12-10): the table's 38 selectors; the settings
+  (PRINTED defaults) kept and read back, start/stop/reset; the counting
+  itself, its lists, sorts and outputs refuse loudly (the interpreter
+  reports no calls). Example 2's selectors disagree with the table in
+  four places (recorded in the file's header).
+- Route / oracle: C1. Example 2's printed output (partition/local/4 15,
+  quicksort/local/3 11, quicksort/cmp/3 1) is the oracle for counting
+  when kl0 can report calls (kl0.py: F6's).
 - Size: XS. Unblocks: the kappa2 SVCTL timer, pimmcsp's load_timer.
 - Verdict: **recreatable**. U2 D4 S1.
 
@@ -944,7 +960,8 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   copies are not run (§1.3 L2-L3, S4).
 
 **W3. `psi/standin/stop_watch.esp`'s claim.**
-- The file says: "no part of `stop_watch` is printed or held".
+- The file said: "no part of `stop_watch` is printed or held"
+  (corrected by CHAL, 2026-12-08: the five methods, PRINTED).
 - In fact the ESP manual prints its method table
   (`ESPtex/program-e.tex:10018-10045`, read). `finds.md` §5a.4 recorded
   this on 2026-11-24.
@@ -1008,12 +1025,12 @@ U×D÷S.
 | 2 | S1 Librarian (with S2) | 4.0 | Screens, messages and SIMPOS 6.1 source copies held; no program today; gates T4 and every application install (L1-L2) |
 | 3 | E1 in-system compile hook | 3.0 | Librarian `Compile` reaching espc (labelled OURS) and the held class generator (L3) |
 | 4 | S3 Pmacs program | 5.0 | Editor stand-ins exist; `simpos##pmacs` and its menu complete T3 (P1) |
-| 5 | S12 login and user (`me`/`me`, `shut down`) | 3.0 | XS items that finish T1 and T6 of the tutorial |
+| 5 | S12 login and user (`me`/`me`, `shut down`) | 3.0 | XS items that finish T1 and T6 of the tutorial (done 2026-12-10) |
 | 6 | S9 file-system classes | 4.0 | TR-524 App. A prints nine classes; today an OURS representation under Pmacs's saves |
 | 7 | S8 file manipulator | 1.0 | Open in Fig. 6-4; "file handling" for a tutorial; thin documentation, mostly OURS |
 | 8 | S4 debugger in full | 2.4 | DERIVED SIMPOS debugger source plus its 1992 manual, held and unused |
 | 9 | S7 shell | 2.0 | `$ call`; the second (5.0) tutorial |
-| 10 | S24 stop_watch and call counter | 8.0 | ESP manual table; XS fix to a wrong "not printed" claim |
+| 10 | S24 stop_watch and call counter | 8.0 | ESP manual table; stop_watch done (2026-12-08), call_counter's table stood in without counting (2026-12-10) |
 
 Next, by score: A2 printed examples (6.0, the second tutorial), S23 `#`
 constants (3.0), S10 window mixins (3.0), H2 (3.0), S6 interpreter
@@ -1024,14 +1041,14 @@ for a witness.
 
 | # | Stand-in today | Held specification | Size |
 |---|---|---|---|
-| C1 | `stop_watch.esp` (create only, "not printed") | `program-e.tex:10018-10045` method table; call counter §"Evaluation method" | XS |
+| C1 | DONE: `stop_watch.esp` five methods (2026-12-08); `call_counter.esp` 38 selectors, settings kept, counting refused (2026-12-10) | `program-e.tex:10018-10045` method table; call counter §"Evaluation method" (`program-e.tex:10073-10290`) | XS |
 | C2 | `debugger.esp` (listener only, no cal-esp citation) | `cal-esp/deb2.12/` DERIVED SIMPOS debugger, 27 files; `deb_jman/debug.tex` | L |
 | C3 | Librarian catalogue/generate: `psi/librarian.py` OURS, `library_utility.esp` 6 methods | HELD COPY `ds_bep.esp:1777-3518` (`librarian_class_generator`, `librarian_read_term`, 35-method `library_utility`) | M |
 | C4 | `binary_file.esp`, `directory.esp` (OURS representation) | TR-524 App. A printed file classes; `morphana/_simpos/bfiles.esp` | M |
 | C5 | `basic_window.esp` (14 PRINTED, 117 OURS labels) | TM-065 pp. 15-16 printed `bare_window`, `with_border`, `with_label`, `window_with_border_and_label` | M |
 | C6 | tutorial run on `pimos_login_requester` | TM-134's own program (A1) | S |
-| C7 | system-menu "garbage collection" absent | TM-1021 (GC modes, area table) | S |
-| C8 | `user.esp` login as `pmpsi` only | TM-134 folio 62: `me`/`me` for unregistered users; footer `USER : me` | XS |
+| C7 | DONE (item only, 2026-12-10): `garbage collection` on the system menu after a typed login, counted, nothing collected | TM-1021 (GC modes, area table); label TM-181 p3 | S |
+| C8 | DONE (2026-12-10): `me`/`me` typed at `login_program.esp`, footer `USER : me`; `pmpsi` kept for the boot route | TM-134 folio 62: `me`/`me` for unregistered users; footer `USER : me` | XS |
 
 ## 7. Documents referenced in what we hold but not held (acquisition gaps)
 

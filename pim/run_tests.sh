@@ -146,6 +146,9 @@ python3 -I psi/test_live.py
 echo "=== PSI side: the TM-134 tutorial from login: Pmacs typing (P1), the Librarian's Catalogue and Compile, the debugger run (T5) ==="
 python3 -I psi/test_tutorial.py
 
+echo "=== PSI side: the TM-134 tutorial's ends (T1, T6): the typed login as me/me to shut down; garbage collection (C7); stop_watch and call_counter (S24) ==="
+python3 -I psi/test_tutorial_me.py
+
 echo "=== PSI side: CHAL (IFS No.15), the first SIMPOS-only application: the README's session to halt, its solutions matched (psi/readme/chal.md) ==="
 python3 -I psi/test_chal.py
 

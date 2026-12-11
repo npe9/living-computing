@@ -174,6 +174,10 @@ attribute choices := [];
 % Window M9, OURS: the manipulator's open ATTRIBUTE sheet ([W, Sheet]; []
 % none).
 attribute sheet := [];
+% T1/T6/C7 (2026-12-10), OURS: `shut`, yes once `shut down` has been
+% chosen (every event is then ignored); `collections`, how many times
+% `garbage collection` has been chosen (the model collects nothing).
+attribute shut := no, collections := 0;
 % Step 3m, OURS: `keyboard`, a stream of the character codes typed (the
 % keyboard handler's output, B4: its class is lost), read by the selected
 % window (standard_io_window.esp) until window M7, since then holding only
@@ -229,6 +233,7 @@ attribute sheet := [];
 
 % :event(#coordinator, Event) -- INTERPOLATED (OURS selector): one event,
 % as the coordinator process takes it from its stream.
+:event(Class, Event) :- Class!shut == yes, !;
 :event(Class, Event) :- handle(Class, Event), !, settled(Class);
 
 % :select_window(#coordinator, W) -- window M4/M6 (selector and body
@@ -464,6 +469,24 @@ attribute sheet := [];
 % the head comment.
 :draw_status(Class) :- :draw(#status_band);
 
+% :logged_in(#coordinator, SU) -- T1 (2026-12-10; selector and body OURS),
+% sent by login_program.esp once a typed login is accepted (SU the held
+% pimfep##simpos_user): the coordinator's process takes the user and its
+% world (the held setup_process/2, as b3n_boot does for the process the
+% coordinator is made in), the login file is read (TM-181 p3, TM-229
+% p5-p6: login sets the system-menu items) and the status band redrawn
+% with the new user (`USER : me`, TM-134 PDF p68, SCREENSHOT).  The menu
+% then gets the system items (system_items/1 below).
+% LABEL: OURS (the order and the selector); the steps INTERPOLATED from
+% TM-181 p3 and TM-229 p5-p6 (shell.md §4.1)
+:logged_in(Class, SU) :-
+        :setup_process(SU, Class!process),
+        :read_login_file(Class),
+        system_items(Items),
+        with_system(Class!menu, Items, Menu),
+        Class!menu := Menu,
+        :draw_status(Class);
+
 local
 
 value(V, V);
@@ -603,6 +626,10 @@ hover(Class, _, M, _, _) :-
 hover_box(P, X, Y) :- :item_at(P, X, Y, _, {item, _}), !, :box_at(P, X, Y);
 hover_box(P, _, _) :- :unbox(P);
 
+% T6 and C7 (2026-12-10): the system items (system_items/1 below)
+chosen(Class, _, shut_down, _, _) :- !, shut_down(Class);
+chosen(Class, _, garbage_collection, _, _) :- !,
+        Class!collections := Class!collections + 1;
 chosen(Class, Label, Name, X, Y) :-
         running(Class!owners, Class!programs, Name, _), !,
         :create(#menu_pane, Label, [[{"create", create}, {"kill", kill}]], X, Y, M),
@@ -618,6 +645,50 @@ chosen(Class, _, Name, _, _) :- swept_first(Name), !, Class!dialogue := [sweep, 
 chosen(Class, _, Name, _, _) :- start(Class, Name);
 
 swept_first('simpos##pmacs');
+
+% T6/C7 (2026-12-10): the system menu's own items, after the login file's
+% (a typed login only: logged_in/2).  The labels are PRINTED: SIMPOS's
+% system menu has `garbage collection` and `shut down` as its last
+% items (TM-181 p3 SCREENSHOT, docs/simpos/printed/listings/
+% TM-181_p03_system_menu.txt, the MEDIA SYSTEMS column: ... garbage
+% collection, login, shut down; TM-143 p3 for 1.x: ... login, shut down).
+% Where they go is OURS: the end of the login file's last column (the
+% held login.com's second column has room, so the menu keeps its size
+% and every item its place); the other printed system items (user
+% process list, window manipulator, network, shell, whiteboard, kanakan
+% initiate, login) are not stood in.
+% LABEL: PRINTED (the labels and their order); the place OURS
+system_items([{"garbage collection", garbage_collection}, {"shut down", shut_down}]);
+
+with_system([], Items, [Items]);
+with_system([Column], Items, [New]) :- !, append(Column, Items, New);
+with_system([Column | Columns], Items, [Column | New]) :- with_system(Columns, Items, New);
+
+% T6 (2026-12-10): `shut down`.  PRINTED, TM-134 PDF p67 (folio 63)
+% §6.5 (6): "with the system menu displayed, if "shut down" is chosen,
+% every window vanishes and it ends".  The held archives have no SIMPOS
+% shut down (grepped 2026-12-10 for shut_down/shutdown/shut down: only
+% kappa2's own DBMS file manager and PIMOS's shutdown server).  So: every
+% program started from the menu that still has a window is exterminated
+% (as kill, kill_program/2), then every window left is killed, top first
+% (each kill/1 restores what was under it), and the coordinator takes no
+% more events (`shut`, :event/2).  The status band stays (OURS: TM-134
+% names only the windows).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-134 folio 63); the body OURS
+shut_down(Class) :-
+        Class!dialogue := [],
+        exterminated(Class!owners, Class!programs),
+        killed(Class!windows),
+        Class!shut := yes;
+
+exterminated(Owners, [[_, P] | R]) :- owns(Owners, P), !,
+        :exterminate(P),
+        exterminated(Owners, R);
+exterminated(Owners, [_ | R]) :- !, exterminated(Owners, R);
+exterminated(_, []);
+
+killed([W | Ws]) :- :kill(W), killed(Ws);
+killed([]);
 
 which(Class, create, Name) :- !, Class!dialogue := [sweep, Name];
 which(Class, kill, Name) :- Class!dialogue := [], kill_program(Class, Name);

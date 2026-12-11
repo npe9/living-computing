@@ -1,0 +1,73 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: SIMPOS's own login program is lost (no body, no class
+% name held).  T1 of the TM-134 tutorial (2026-12-10; recreation plan
+% §1.2 T1, §6 C8): the typed login.
+%
+% PRINTED, TM-134 PDF p66 (folio 62) §6.5 (1), read 2026-12-10 from the
+% page image: "After SIMPOS starts, it waits for key input in the order
+% user name, password.  A registered user types his user name and
+% password; an unregistered user types "me" for both and CR, and the
+% login as a general user is complete, and the screen returns to blank."
+% The footer then reads `USER : me` (TM-134 PDF p68 Fig. 6-3, SCREENSHOT;
+% status_band.esp draws it from the process's user).
+% The prompts `user     > ` and `password > ` are PRINTED for SIMPOS 7.x
+% (gog-esp INSTALL.e:19-20, 37-38, a transcript: `user     > superuser
+% <CR>` / `password > superuser <CR>`); for TM-134's SIMPOS 1.0 they are
+% INFERENCE (TM-134 prints no prompt).
+%
+% What the program does (each step labelled):
+%   - a window of its own, centred on the screen (OURS: no screen of the
+%     login dialogue is printed), selected, so the keys go to it;
+%   - the two prompts, the name echoed, the password not (OURS:
+%     inhibit_echo/1, standard_io_window.esp; the transcript shows the
+%     typed text only as an instruction);
+%   - the HELD pimfep##simpos_user create/4 (its first send
+%     `:identify(#user, Name, Password, U)`, user.esp, where `me`/`me` is
+%     the unregistered general user) and setup_process/2 on this process,
+%     as the boot program b3n_boot does for pmpsi (psi/fep_bridge.py);
+%   - a name and password no user answers: `Login incorrect.` and the
+%     prompts again (OURS: TM-134 says nothing of a mistyped login);
+%   - the window killed (the screen "returns to blank", PRINTED), then
+%     `:logged_in(#coordinator, SU)` (coordinator.esp): the coordinator's
+%     process takes the user, the login file is read and the status band
+%     redrawn (OURS: the order of what TM-181 p3 and TM-229 p5-p6 list,
+%     shell.md §4.1).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (the dialogue, TM-134 folio 62; the
+% prompts gog-esp INSTALL.e); the class name, the window and the bodies
+% OURS.
+
+class login_program has
+
+nature as_program;
+
+instance
+
+% :goal(L) -- INTERPOLATED (selector PRINTED TM-100 Fig. 3.3, as_program's
+% goal; body OURS, see the head).
+:goal(L) :-
+        :create(#debugger_window, [{size, {ch, 30}, {ch, 3}}, {position, 520, 470}], W),
+        :set_title(W, "LOGIN"), :activate(W),
+        :select_window(#coordinator, W),
+        ask(W, SU),
+        :self(#process, P), :setup_process(SU, P),
+        :kill(W),
+        :logged_in(#coordinator, SU);
+
+local
+
+ask(W, SU) :-
+        :putt(W, "user     > "),
+        :getl(W, Name),
+        :putt(W, "password > "),
+        :inhibit_echo(W),
+        :getl(W, Password),
+        :permit_echo(W),
+        :putl(W, ""),
+        user(W, Name, Password, SU), !;
+ask(W, SU) :- ask(W, SU);
+
+user(_, Name, Password, SU) :-
+        :create(#pimfep##simpos_user, Name, Password, SU), !;
+user(W, _, _, _) :- :putl(W, "Login incorrect."), fail;
+
+end.

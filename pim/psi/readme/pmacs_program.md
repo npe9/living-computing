@@ -413,3 +413,65 @@ re-run after TestHiddenPart was added):
 | edit_keys_no_kill | `tutorial.py` | test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window |
 | hidden_lay_clause_gone | `window_pane.esp` | test_unders_cut |
 | hidden_moved_clause_gone | `window_pane.esp` | test_unders_cut |
+
+## T1 and T6: from the `me`/`me` login to shut down (2026-12-10)
+
+`python3 -I psi/tutorial.py --me [--png DIR]` runs the whole tutorial as
+one session: SIMPOS boots to a login prompt, `me`/`me` is typed, then the
+P1, L1-L3 and T5 stages as before, then TM-134 §6.5 (6): the debugger
+killed from the system menu and `shut down`. `psi/test_tutorial_me.py`
+pins it (about 20 s). The default boot (`fep_bridge.BOOT`, `pmpsi`
+logged in by the boot program) is unchanged, so no earlier pin moved.
+
+| Piece | What it does | Label |
+|---|---|---|
+| `fep_bridge.BOOT_TYPED`, `PsiSide(typed_login=True)`, `simpos_live.Session(typed_login=True)` | BOOT without its pmpsi login; the coordinator starts with no user (empty menu, blank band), then `login_program` runs in its own process | OURS (probe) |
+| `standin/login_program.esp` | a `LOGIN` window centred, `user     > ` and `password > ` (the password not echoed), the held `pimfep##simpos_user` create/4 and setup_process/2, `Login incorrect.` and the prompts again on a refusal, the window killed (the screen "returns to blank"), `:logged_in(#coordinator, SU)` | the dialogue RECONSTRUCTED-FROM-MANUAL (TM-134 PDF p66, folio 62); the prompts PRINTED for 7.x (gog-esp INSTALL.e:19-20, 37-38), INFERENCE for 1.0; window, class name and bodies OURS |
+| `standin/user.esp` identify/4 | `me`/`me`, when no registered user answers, is a new user `me`, rank `general`; a name or password that is not a string fails (the CSP census's unbound rows stay failures) | RECONSTRUCTED-FROM-MANUAL (folio 62: "an unregistered user types "me" for both ... login as a general user") |
+| `simpos_fs.mount(homes=...)`, `ME_UNREGISTERED` | the held login.com also in `>sys>user>me` (me: is `user:<name>`, held create/4); its define then makes me: `>sys>user>pmpsi` again (HELD), so the files are saved where the other sessions save them | INFERENCE (the held INSTALL line "copy ... login.com to me:", done as `me`) |
+| `coordinator.esp` logged_in/2 | the coordinator's process takes the user and world, reads the login file, adds the system items, redraws the band: `USER : me` (TM-134 PDF p68, SCREENSHOT) | OURS (order, selector) |
+| `coordinator.esp` system_items/1 | `garbage collection` and `shut down` at the end of the login file's last column (the held login.com's second column has room, so the menu keeps its size and every item its place); only after a typed login | labels PRINTED (TM-181 p3; TM-143 p3); place OURS |
+| `coordinator.esp` shut_down/1 | every program started from the menu that has a window exterminated, every window killed top first, then no event taken (`shut`) | RECONSTRUCTED-FROM-MANUAL (TM-134 PDF p67, folio 63: "if "shut down" is chosen, every window vanishes and it ends"); body OURS. The held archives hold no SIMPOS shut down (grepped: only kappa2's DBMS file manager and PIMOS's shutdown server) |
+| `garbage collection` (C7) | counted in `collections`; nothing collected (TM-1021's modes not modelled) | OURS |
+
+What the test checks: the band before login reads `USER :`, after it
+`USER : me`; after `kill` the screen above the band is the one before the
+debugger was started (`compile_hypocycloid_drawer`), as folio 63 says the
+debugger's and its objects' windows vanish; after `shut down` the whole
+screen is the one right after login, and the coordinator holds no window;
+a wrong password gives `Login incorrect.`; `pmpsi` logs in typed too.
+Screens: `docs/simpos/screens/tutorial_me_{login_prompt,login_typed,
+login,kill_menu,kill,shut_down_menu,shut_down}.png`.
+
+Open: the system items appear only after a typed login (adding them to
+the default boot's menu would move every pinned frame that shows the menu
+open); the other printed system items (user process list, window
+manipulator, network, shell, whiteboard, kanakan initiate, login) are not
+stood in, nor is a logout and second login.
+
+S24 in the same test file: `stop_watch` through the ESP manual's Example
+1 sequence (the clock set by hand); `call_counter` (new,
+`standin/call_counter.esp`): the table's 38 selectors, the PRINTED
+defaults, the settings read back, count_stop/1 failing when not started
+(held caller cal-esp purs.esp:375), the counting refusing loudly.
+
+### Injections (OBSERVED 2026-12-10, `tools/injections/tutorial_me.json`, 16 of 16 caught; kill_not_exterminating was missed at first and caught after test_shut_down checked the processes' status)
+
+| Injection | File | Failed (OBSERVED) |
+|---|---|---|
+| me_not_accepted | `user.esp` | test_files_saved_in_pmpsi, test_footer, test_frames, test_garbage_collection_and_after_shut_down, test_kill_restores, test_shut_down, test_user, test_wrong_password_asks_again |
+| me_any_password | `user.esp` | test_wrong_password_asks_again |
+| password_echoed | `login_program.esp` | test_frames, test_login_prompt, test_wrong_password_asks_again |
+| no_logged_in | `login_program.esp` | test_files_saved_in_pmpsi, test_footer, test_frames, test_garbage_collection_and_after_shut_down, test_kill_restores, test_registered_user_typed, test_shut_down, test_user, test_wrong_password_asks_again |
+| login_window_kept | `login_program.esp` | test_frames, test_garbage_collection_and_after_shut_down, test_shut_down |
+| no_status_redraw | `coordinator.esp` | test_footer, test_frames, test_registered_user_typed, test_wrong_password_asks_again |
+| no_shut_down_item | `coordinator.esp` | test_frames, test_garbage_collection_and_after_shut_down, test_shut_down |
+| shut_down_keeps_windows | `coordinator.esp` | test_frames, test_shut_down |
+| events_after_shut_down | `coordinator.esp` | test_garbage_collection_and_after_shut_down |
+| gc_not_counted | `coordinator.esp` | test_garbage_collection_and_after_shut_down |
+| kill_not_exterminating | `coordinator.esp` | test_shut_down |
+| typed_boot_logs_in_pmpsi | `fep_bridge.py` | setUpClass, test_garbage_collection_and_after_shut_down, test_registered_user_typed, test_wrong_password_asks_again |
+| cc_stop_unguarded | `call_counter.esp` | test_start_stop |
+| cc_threshold_default | `call_counter.esp` | test_defaults_printed |
+| cc_counting_succeeds | `call_counter.esp` | test_counting_refuses |
+| watch_interval_reversed | `stop_watch.esp` | test_example_1 |
