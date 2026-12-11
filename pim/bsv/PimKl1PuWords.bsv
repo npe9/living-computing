@@ -177,7 +177,7 @@ endfunction
 function Bool wConstEm2Shared(Rdg m, Bit#(16) u);
   Bool base = False;  // @ ALU_CONST_EM2_SHARED_WORDS base
   Bool blt = False;  // @ ALU_CONST_EM2_SHARED_WORDS blt
-  Bool fam = case (u) 'h1464, 'h1ac6, 'h4c70: True; default: False; endcase;  // @ ALU_CONST_EM2_SHARED_WORDS fam
+  Bool fam = case (u) 'h1464, 'h1ac6, 'h4c70, 'h4d82: True; default: False; endcase;  // @ ALU_CONST_EM2_SHARED_WORDS fam
   Bool pkt = False;  // @ ALU_CONST_EM2_SHARED_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -213,7 +213,7 @@ endfunction
 function Bool wLongEm1FreeW(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0e0b, 'h3443, 'h3452, 'h3c5e, 'h3da2, 'h4c60: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS base
   Bool blt = False;  // @ LONG_EM1_FREE_W_WORDS blt
-  Bool fam = case (u) 'h0e0d, 'h3347, 'h3364, 'h511c, 'h560f: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
+  Bool fam = case (u) 'h0e02, 'h0e0d, 'h0e10, 'h3347, 'h3364, 'h511c, 'h560f, 'h572e: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
   Bool pkt = False;  // @ LONG_EM1_FREE_W_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -285,7 +285,7 @@ endfunction
 function Bool wEndPending(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h4cc2: True; default: False; endcase;  // @ END_PENDING_FRAMES base
   Bool blt = False;  // @ END_PENDING_FRAMES blt
-  Bool fam = case (u) 'h2216, 'h354d, 'h4ce0: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
+  Bool fam = case (u) 'h1e8b, 'h2216, 'h354d, 'h3adc, 'h4ce0, 'h5410, 'h5418: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
   Bool pkt = False;  // @ END_PENDING_FRAMES pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction

@@ -1138,6 +1138,34 @@ suspension (new_string on an unbound Length). Its held words need 4d82's
 constant, the builtin table's 32d4 and the D-code cell 3d4, none of which
 has a held writer: an owner question.
 
+25. **A standing rule for any suspended body built-in** (owner,
+    2026-12-11, on the seventeenth milestone's question). When a body
+    built-in suspends (the shared code 4d80-4dbc):
+    - 32xx := the CSP rule table's entry (in / out DERIVED, V as 32d2's);
+    - 3xx := {COD, 2xx};
+    - 2xx := an OURS instruction plus an OURS proceed, as decision 18
+      did for new_atom;
+    - 4d82's constant: EM2 = 1 (the 4c70 reading), labelled "not
+      discriminated";
+    - read and model the frame drop at 4dbc;
+    - check that 2xx and every continuation cell is free (no held
+      writer, no collision; decision 17's 212 collision);
+    - apply the rule to every further suspended body built-in the route
+      meets, each labelled, without stopping for a new decision.
+
+**Status (F4 eighteenth milestone, ref/pu/readme/f4.md):** decision 25
+is laid for three built-ins: new_string (2d4), string_operation (2b0)
+and b_string (2cb). boot/0 goes 3827 -> 4411; boot0 stays 2027. Two
+points of form, reported:
+- each 2xx also holds a `get_value` per output, as pimm_stubs' stub
+  does, so the goal's output variable gets bound (injection
+  `*_susp_getv_off`);
+- the two-cell built-ins use decision 21's jump form (2xx := jump to a
+  body at 240 / 245).
+
+The new stop is a second scsi_command to the FEP: WRITE(6), CDB 0a 00
+00 00 48 00, not modelled.
+
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
 Three milestones, reported separately:

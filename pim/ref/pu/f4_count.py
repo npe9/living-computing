@@ -2826,8 +2826,23 @@ def injections():
 # 30b9's carry sends 3 bignum reclaim cases into 30c1-30c4, which now run as
 # the model does: 44 cases changed, not 47 (the cause INFERENCE, not
 # separated by a run; the runner alone keeps its pin of 47)
-FAMILY_MOVED = {'synth_scsi': ("'scsi_command': (41, 0, 37, 381)", "STOP ref/pu STOP 46bf"),
-                'synth_check': ("synth_bnb_reclaim_cnd1_borrow 44 cases changed",)}
+# F4 eighteenth milestone (decision 25): with F4's 4d82 constant and the
+# frames on, the runners' suspension cases no longer stop at 4d82: they run
+# 4d82-4d8x and on to 4e8a / 4e8b (the runners lay no builtin table), so
+# the distinct held words grow and one held-only stop moves, case outcomes
+# unchanged (OBSERVED): synth_scsi scsi_command 381 -> 390, scsi_abort 53
+# -> 62; synth_code new_instruction 50 -> 59, predicate_to_code 88 -> 97,
+# distinct 136 -> 145; synth_shoen add_shoen_resource 38 -> 47,
+# allow_shoen_resource_report / start_shoen 36 -> 45,
+# calculate_priority_from_current 76 -> 85, raise 52 -> 61, its case 20
+# STOP 4d82 -> STOP 4e8a (CNDF 1: the families do not carry blttbl's 4e8a)
+FAMILY_MOVED = {'synth_scsi': ("'scsi_command': (41, 0, 37, 390), 'scsi_abort': (6, 3, 3, 62)",
+                               "STOP ref/pu STOP 46bf"),
+                'synth_check': ("synth_bnb_reclaim_cnd1_borrow 44 cases changed",),
+                'synth_code': ("'new_instruction': (40, 28, 10, 59)",
+                               "145 distinct held words run (pinned 136)"),
+                'synth_shoen': ("'calculate_priority_from_current': (21, 14, 6, 0, 0, 0, 0, 1, 0, 85)",
+                                "(20, 'UNREACHED', 'ref/pu STOP 4e8a: CNDF 1 (condition not known)')")}
 FAMILY_RUNNERS = ('synth_check', 'synth_scsi', 'synth_code', 'synth_shoen', 'synth_data',
                   'synth_float')
 
