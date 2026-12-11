@@ -280,7 +280,12 @@ class Census(unittest.TestCase):
         # 220bcd2c, variable names normalised): 43 rows more, all as_program
         # get_arguments/2 (added for the shell's commands, inherited by every
         # as_program class), all success; none gone, none changed
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11056, 280))
+        # ICOTEXT's semantic-structure window (2026-12-10; row by row against
+        # 3f9f448b's stand-ins): 2 rows more, both inherited new as_graphics
+        # methods on csp_boot_redio_back_window: draw_filled_ellipse/8
+        # (success) and copy/9 (refused, graphics_refused/2: the receiver's
+        # arguments are not ICOTEXT's form); none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11058, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -321,7 +326,9 @@ class Census(unittest.TestCase):
         # input_buffer/2 12 failures, read_with_code/3 4 refused:
         # 3,858 / 1,381 / 5,712, exception 32
         # the shell and debugger (2026-12-10): success +43 (get_arguments/2)
-        self.assertEqual(dict(out), {'success': 3901, 'failure': 1381, 'refused': 5713, 'step limit': 29,
+        # ICOTEXT (2026-12-10): success +1 (draw_filled_ellipse/8), refused +1
+        # (copy/9), the two new rows of test_totals' count above
+        self.assertEqual(dict(out), {'success': 3902, 'failure': 1381, 'refused': 5714, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -386,7 +393,9 @@ class Census(unittest.TestCase):
         # row by row against master 3f9f448b): run +12 (input_buffer/2),
         # artefact +4 (read_with_code/3)
         # the shell and debugger (2026-12-10, test_totals): run +43
-        self.assertEqual(dict(cats), {'run': 5314, 'artefact': 5459, 'standin': 57, 'machine': 8,
+        # ICOTEXT (2026-12-10, test_totals): run +1 (draw_filled_ellipse/8),
+        # artefact +1 (copy/9)
+        self.assertEqual(dict(cats), {'run': 5315, 'artefact': 5460, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

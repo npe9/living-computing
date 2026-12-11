@@ -170,7 +170,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/knov.md`](readme/knov.md) | 206 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
 | [`readme/utter.md`](readme/utter.md) | 305 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09); opt-in OURS `--route repair` (decision (b)) to KL0 row blt e5 (2026-12-10) |
 | [`readme/disc.md`](readme/disc.md) | 200 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; past the unbound create (OURS) and the menu width (INFERENCE), owner decisions 2026-12-09, to the display, chapter and paragraph typed (2026-12-09) |
-| [`readme/icotext.md`](readme/icotext.md) | 227 | ICOTEXT (IFS No.46), the sixth: compiles whole; all windows opened, the main menu's sentence input to the dictionary question; stops at LAX (not held for PSI); option (b) examined 2026-12-10: SAX not held in ESP, the LAX port costed, not done |
+| [`readme/icotext.md`](readme/icotext.md) | 361 | ICOTEXT (IFS No.46), the sixth: compiles whole; all windows opened; the semantic-structure window, reopened from its (OURS) icon, draws the held samples (a, g, r; all 26 draw; the paper's prose for Figs. 4.6, 4.12 matched; no sentence generated, FINDING); the main menu's sentence input to the dictionary question; stops at LAX (not held for PSI; parked by the owner 2026-12-10) |
 | [`readme/fuzclust.md`](readme/fuzclust.md) | 228 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant opens its window, then stops (a drawn window given a superior) |
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 318 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10) |
 | [`readme/papyrus.md`](readme/papyrus.md) | 442 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stops at pmi 31 in nj_prover (2026-12-10) |
@@ -345,8 +345,11 @@ paragraph and ends waiting for input. Page:
 whole (122 classes). From the system menu (OURS item) its goal opens the
 morpheme, semantic, dependency and sentence-division windows; the main
 window's 文入力 asks for the dictionary and `y` goes to LAX, which is not
-held for PSI (the archive's own BUGS says so): the stop, an open owner
-decision. Page: [`readme/icotext.md`](readme/icotext.md); test
+held for PSI (the archive's own BUGS says so): the stop. Since
+2026-12-10 the semantic-structure window, reopened from its icon (OURS),
+draws the held sample structures typed as letters, matching the paper's
+prose for Figs. 4.6 and 4.12; no sentence is generated (FINDING, open
+decision). Page: [`readme/icotext.md`](readme/icotext.md); test
 `test_icotext.py`.
 
 **GRAPE** (fuzclust, IFS No.29, 2026-12-09), the seventh: the archive
