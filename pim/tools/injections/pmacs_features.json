@@ -227,6 +227,7 @@
    "new": "by_name(Editor, A) :- :method(Editor, A, 9), !, executed(Editor, A);",
    "expect": [
     "test_auto_save",
+    "test_catalogue_and_save",
     "test_execute_command_forms",
     "test_keyboard_macro_on_a_key",
     "test_next_new_line",
@@ -378,6 +379,15 @@
    "file": "psi/standin/standard_editor.esp",
    "old": "        :catalogue(UT, [Path], [save], _), !,",
    "new": "        :catalogue(UT, [Path], _), !,",
+   "expect": [
+    "test_catalogue_and_save"
+   ]
+  },
+  {
+   "name": "catalogue_package_kept",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        catalogued_file(Editor, Path),\n        :set_package(Proc, Old);",
+   "new": "        catalogued_file(Editor, Path);",
    "expect": [
     "test_catalogue_and_save"
    ]

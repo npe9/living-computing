@@ -522,7 +522,10 @@ PmacsFeatures.feat and windev.png_bytes; not pinned):
 `../screens/pmacs_1_narrowed.png` (`bar` narrowed, `PMACS(fundamental
 Narrow)`), `pmacs_2_isearch.png` (`I-search: wor`), `pmacs_3_kbd_macro.png`
 (IPSJ's macro run twice), `pmacs_4_mx_set_variable.png` (M-x
-set_variable's prompt), `pmacs_5_set_package.png` (`Package Name(user):`).
+set_variable's prompt), `pmacs_5_set_package.png` (`Package Name(user):`),
+`pmacs_6_catalogue_and_save.png` (a one-class file visited with C-x C-f,
+M-x set_package paragraph, then M-x catalogue_and_save: `Catalogued
+>sys>user>pmpsi>cnt.esp.1`).
 
 ### 9.3 Not implemented, and why
 
@@ -537,7 +540,7 @@ set_variable's prompt), `pmacs_5_set_package.png` (`Package Name(user):`).
 
 `python3 tools/inject_run.py tools/injections/pmacs_features.json`
 (the pim-inject-run skill).
-40 of 40 caught (catalogue_no_set_package and catalogue_without_save added with M-x catalogue_and_save and run alone, with `--only`; the full run on the final stand-ins; meta_letters_off, and the five injections reaching test_execute_command_forms, re-run after that case gained its meta-f check, same sets); each line is the planted bug's name, the file, and the cases that failed (every other case passed).
+41 of 41 caught (re-run whole 2026-12-11 after M-x catalogue_and_save, which added catalogue_no_set_package, catalogue_without_save and catalogue_package_kept and moved mx_no_methods's set by test_catalogue_and_save; before it, the full run on the final stand-ins; meta_letters_off, and the five injections reaching test_execute_command_forms, re-run after that case gained its meta-f check, same sets); each line is the planted bug's name, the file, and the cases that failed (every other case passed).
 One more, the region recase dropping its set_mark_at, was dropped as an equivalent mutant (the recase's
 delete and insert do not move the mark).
 
@@ -566,7 +569,7 @@ delete and insert do not move the mark).
 | macro_not_recorded | editor_command_interpreter.esp | test_keyboard_macro, test_keyboard_macro_on_a_key |
 | macro_keeps_ending | editor_command_interpreter.esp | test_keyboard_macro, test_keyboard_macro_on_a_key |
 | bound_macro_ignored | editor_command_interpreter.esp | test_keyboard_macro_on_a_key |
-| mx_no_methods | standard_editor.esp | test_auto_save, test_execute_command_forms, test_keyboard_macro_on_a_key, test_next_new_line, test_overwrite_mode, test_program_macro, test_read_only, test_search_case, test_set_package, test_view_two_windows |
+| mx_no_methods | standard_editor.esp | test_auto_save, test_catalogue_and_save, test_execute_command_forms, test_keyboard_macro_on_a_key, test_next_new_line, test_overwrite_mode, test_program_macro, test_read_only, test_search_case, test_set_package, test_view_two_windows |
 | exit_no_finish | standard_editor.esp | test_execute_command_forms |
 | meta_letters_off | standard_editor.esp | test_execute_command_forms |
 | overwrite_inserts | standard_editor.esp | test_overwrite_mode |
@@ -583,3 +586,4 @@ delete and insert do not move the mark).
 | package_default_lost | standard_editor.esp | test_set_package |
 | catalogue_no_set_package | standard_editor.esp | test_catalogue_and_save |
 | catalogue_without_save | standard_editor.esp | test_catalogue_and_save |
+| catalogue_package_kept | standard_editor.esp | test_catalogue_and_save |

@@ -359,10 +359,13 @@ class PmacsFeatures(test_espc.Window):
         m.reset()
         self.assertTrue(any(True for _ in m.solve_send(L, 'catalogued', [K.Atom('cnt'), L])))
         self.assertTrue(m.catalogue['user##cnt'].get('saved'))     # option save
+        before = repr(K.resolve(m.get_slot(m.running_process(), 'package')))
         # INSTALL's order: M-x set_package first; the class goes there
         m, fr = self.feat(*(cnt + self.mx('set_package', 'paragraph') + self.mx('catalogue_and_save')))
         self.assertEqual(self.pm_echo(m, fr), 'Catalogued >sys>user>pmpsi>cnt.esp.1')
         self.assertEqual(sorted(c for c in m.catalogue if c.endswith('##cnt')), ['paragraph##cnt'])
+        # the process's own package put back after the call
+        self.assertEqual(repr(K.resolve(m.get_slot(m.running_process(), 'package'))), before)
         # a package the library does not know: the held copy fails
         m, fr = self.feat(*(cnt + self.mx('set_package', 'nosuch') + self.mx('catalogue_and_save')))
         self.assertEqual(self.pm_echo(m, fr), 'Not catalogued')
