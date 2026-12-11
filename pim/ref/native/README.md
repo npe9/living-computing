@@ -176,6 +176,9 @@ M5_CACHE=SLIM pypy3 ref/native/pe_speed.py ~/pim-checkpoints/LINK.pkl
 M5_CACHE=SLIM pypy3 ref/native/pe_threads.py ~/pim-checkpoints/LINK.pkl --what nq8,nq12,m5,m6,nq13 --seeds 20 --threads 20
 M5_CACHE=SLIM pypy3 ref/native/pe_threads.py ~/pim-checkpoints/LINK.pkl --injections WORK [NAME ...]
 M5_CACHE=SLIM pypy3 ref/native/pe_threads.py ~/pim-checkpoints/LINK.pkl --speed --prog nq13 --n 1,2,4,8,16 --reps 3
+# the demo (S5): PIMOS on N threads, goals typed at its prompt; the table
+M5_CACHE=SLIM pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
+M5_CACHE=SLIM pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --table --reps 3 --mgtp-runs 5
 ```
 
 The snapshot is about 650 MB and is never committed. `fep_bridge.py`
@@ -553,5 +556,41 @@ nq14 (`365596`, once each, quota 1,000,000; load 10-12):
   ...247; nq14 968,818,696 on 1, ...695 elsewhere, the S0 pin).
 - The wall column is S3's shim, not the emulator: the snapshot of
   every PE is sent whole and the changed cells brought back, about
-  14 s at 16 PEs. The demo (S5) should keep the System in the server
+  14 s at 16 PEs. The demo (S5, below) keeps the System in the server
   across boot and goal instead.
+
+## The demo (S5, 2026-12-10)
+
+`demo.py` is "PIM/m on multi-core". It boots PIMOS on N threads, types
+`cn`, nq13, nq12, nq14 and MGTP/N at its prompt, and checks every
+answer, all from one command. `docs/multicore_demo.md` has the table,
+the console text, the commands to reproduce it, and what it is not.
+
+    M5_CACHE=SLIM pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
+    M5_CACHE=SLIM pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --table --reps 3 --mgtp-runs 5
+
+**What it adds to the crate.** Two server commands in `src/serve.rs`:
+- `GO`: S4's `DRIVE` with no memory copied before the drive and none
+  sent back after it, only a summary of counts;
+- `STAT`: the same summary, with no drive.
+
+`PUT`, `RUN` and `DRIVE` are unchanged, so the deterministic mode is
+unchanged. The System is put once, after it is built, and stays in the
+server. The Python objects are not read again after that. The FEP
+stand-in, and with it the console text, stays in Python. So a goal's
+wall time is its drive plus one pipe round trip. S4's harness spent
+about 14 of 17 s moving memory at 16 PEs.
+
+**The temp-directory leak, fixed.** `s0_nq.py`, `m6_mgtpn.py` and
+`pe_threads.py` end each forked run with `os._exit`, which runs no
+`atexit` handlers. Each fork's server directory and its exported base
+(about 600 MB) were left in `$TMPDIR`; an earlier S0 run left 27 GB.
+OBSERVED before the fix: one nq8 run on 2 PEs left 2 directories
+(590 MB). The fix:
+- `pe_native.install()` wraps `os._exit`, so a process removes the
+  directories it made itself (by pid) before it exits;
+- `m_native.py` and `demo.py` run in a run-scoped `PE_NATIVE_TMP` that
+  they remove at the end, on SIGTERM too.
+
+OBSERVED after the fix: two runs left 0 directories, and so did a run
+whose parent was killed with SIGTERM mid-run.
