@@ -66,7 +66,9 @@ PU_SECTION = ((PU_F4, '## F4, second milestone: boot0 to 257, boot to 27 (2026-1
               (PU_U3E, '## U3e, F3 family (C): the goal packet into the PE'),
               (PU_U3E, '## U3e, F3 family (C): the packet drained'),
               (PU_F4, '## F4, thirteenth milestone: %supply_resource, the stop at 2f1 (2026-12-10)'),
-              (PU_F4, '## F4, fourteenth milestone: apply at 2f1 (decision 17), to the resource exchange (2026-12-10)'))  # an item's key in any
+              (PU_F4, '## F4, fourteenth milestone: apply at 2f1 (decision 17), to the resource exchange (2026-12-10)'),
+              (PU_F4, '## F4, fifteenth milestone: the resource exchange, the child foster parent, the stop at 2d2 (2026-12-10)'),
+              (PU_F4, '## F4, fifteenth milestone, second part: owner decision 18, the runs to the boot goal\'s record (2026-12-10)'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -311,9 +313,10 @@ PU_OPEN = [
      ' class 320c shift_left, 320d prior, 320e jr, 3210 goto 31c0 | jr (1f07-1f0a\'s twins), 320d S2'
      ' select d = EM3 (S2_IMM_WRBF, rassy HELD-SOURCE); 34a1\'s imm row (pu.DEREF_IMM_WORDS, VECTo);'
      ' the middle unlink 0ab8 S2 select d = EM3 (YR 3: [newer + 1] := the older chain; only a nil'
-     ' older chain run, copy vs constant NOT discriminated); the Bluespec PU lacks 3439 (family G'
-     ' DEREF_SETUP_WORDS) and 34a1\'s imm row: u4_lockstep BSV_UNMIRRORED cuts f4_count and'
-     ' f4_seg.00/.01/.03 at 3439; OPEN: raise (4ef2 reads an exception table never written),'
+     ' older chain run, copy vs constant NOT discriminated); the Bluespec PU mirrors 3439 (family G'
+     ' DEREF_SETUP_WORDS, wDerefSetup), 34a1\'s imm row (wDerefImm) and 6051 (wMrbOp) since the'
+     ' fifteenth milestone: u4_lockstep BSV_UNMIRRORED (zero_nop) cuts f4_count, f4_boot and the'
+     ' segments at 65fe (boot0 377); OPEN: raise (4ef2 reads an exception table never written),'
      ' put_vector over 32 (the (10 : c) refill 3364), child shoens (3de7); thirteenth milestone: 1020 CNDF 7 EM1 08 = rassy alf_less_zero (not EM1 20:'
      ' a misreading of EM 2033) on 101e\'s latch, read as sign XOR overflow (ALF_LESS_ZERO_WORDS,'
      ' INFERENCE, word-scoped, off_sr_lz): only "false" run; sign alone / N xor V / less-or-zero NOT'
@@ -321,9 +324,18 @@ PU_OPEN = [
      ' stopped at the apply goal\'s code cell 2f1; fourteenth milestone (decision 17): 2f1 an OURS'
      ' apply, its OURS proceed at 212 (state.A_STAGE_NEXT); apply 1aa6-1ad4 with six ap_* readings'
      ' (INFERENCE, word-scoped; ap_slit_shift NOT discriminated: pstr 0); 32d2 select d WRBF clear'
-     ' EM1 < 10 = R(10 | EM1) (SEL_D_LOW_R_WORDS, INFERENCE); both runs stop in the packet event arm'
-     ' with seven packets in the ring (the resource exchange between foster parents, 1681 held'
-     ' words, not modelled); raise (2f2) still unwritten'),
+     ' EM1 < 10 = R(10 | EM1) (SEL_D_LOW_R_WORDS, INFERENCE); fifteenth milestone: pimf runs the'
+     ' seven packets (1681 held words: several per event, rp := {02, end - 1}, the short supply'
+     ' 1392-1397, the distribution to a waiting child 1060-106c), allow_shoen_resource_report, the'
+     ' switch to a running child foster parent and a goal cell 14 through a VECT3o (pimf only, no'
+     ' ref/pu reading); S + 1 bit 200 = the report-disallowed flag (INFERENCE); both runs stop at'
+     ' new_atom\'s deferred goal\'s code cell 2d2, unlaid (row 3d2); then owner decision 18: 2d2 an'
+     ' OURS new_atom, 213 its OURS proceed (state.A_STAGE_NEXT), the scout\'s na_* readings 3364 /'
+     ' 2225 / 1c22-1c24 (INFERENCE, word-scoped; the shifts NOT discriminated), the shoen-pool'
+     ' refill (four 32-cell blocks), the packet arm\'s budget exit ((10 : 9) + 1 & f zero: the'
+     ' event left pending, so the OURS (10 : 9) seed is on the route), a suspend into the arm;'
+     ' boot0 1947 -> 2027, boot/0 1973 -> 2216, both stop at the boot goal\'s record\'s code cell'
+     ' 202, never written (u3_goals PROBE 202: an owner question); raise (2f2) not on this route'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md
