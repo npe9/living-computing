@@ -93,6 +93,15 @@ def unify(m, a, b):
         if kb == 'hook' and ka == 'value' and len(rb) == 2 and rb[0][0] == REF \
                 and rb[1][0] == REF and 'gv_hook_chain_free_off' not in pimf.INJECTED:
             free_refo(m, rb[0], VECT1o)
+        # F4 eighteenth milestone (OBSERVED, ipl:boot/0 4094, decision 25's
+        # OURS get_value 4, 2 at 242 after the D-code string_operation: A4
+        # a STRGo held directly, A2 REFo -> a cell holding REFo -> {UNDF,
+        # 0}; HELD 38b0 0c0c 0c15 0e38 0e75 0e60 0e3d-0e40 0e72 .. 0802 084c
+        # 0910): the same free of A[y]'s first cell (0e3d-0e3e, R19 :=
+        # {VECT1o, cell}), then the bind.  Injection 'gv_var_chain_free_off'
+        if kb == 'var' and ka == 'value' and len(rb) == 2 and rb[0][0] == REF \
+                and rb[1][0] == REF and 'gv_var_chain_free_off' not in pimf.INJECTED:
+            free_refo(m, rb[0], VECT1o)
     if ka == 'var' and kb == 'value':
         bind(m, wa, ra, wb)
     elif kb == 'var' and ka == 'value':
