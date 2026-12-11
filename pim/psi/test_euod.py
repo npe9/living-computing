@@ -89,12 +89,12 @@ class Session(unittest.TestCase):
         # Syntax_Test : pred, A&(A>B), "formula, formula1, formula2 ...
         # success."; the INFERENCE name menu; INFERENCE_RULE:pred with the
         # held icons
-        self.assertEqual(rep['dots'], {'menu': 107796, 'euod': 100246, 'new': 103302,
-                                       'name': 105961, 'syntax': 117248, 'type_syntax': 117248,
-                                       'save': 118454, 'make': 118812, 'test': 115968,
-                                       'expression': 116731, 'all_syntax': 118383,
-                                       'test_exit': 121503, 'inference_rule': 120167,
-                                       'rule_new': 127760})
+        self.assertEqual(rep['dots'], {'menu': 124390, 'euod': 117374, 'new': 119824,
+                                       'name': 122433, 'syntax': 129870, 'type_syntax': 129870,
+                                       'save': 130995, 'make': 131320, 'test': 128476,
+                                       'expression': 129239, 'all_syntax': 130891,
+                                       'test_exit': 134011, 'inference_rule': 132675,
+                                       'rule_new': 139917})
 
     def test_theory_files(self):
         # save wrote the syntax, make wrote it again (generate_parser/1

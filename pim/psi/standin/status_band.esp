@@ -19,7 +19,14 @@
 %     1,023 (OURS: the plan §1.1 puts the band below the logical screen,
 %     its height S a parameter; here S fills winfb's 1,024-row frame);
 %   - the rows 8 dots and 30 dots below the band's top, the text 8 dots
-%     from the left, the box at x = 400 (OURS);
+%     from the left (OURS);
+%   - the box on ROW 2, its left edge at x = 296 (2026-12-11, docs/simpos/
+%     interface_evidence.md V14, G11, fix F3; until then row 1 at x = 400,
+%     OURS): SCREENSHOT Giho 8609 PDF p16 Fig. 8 (`debugger_1`) and PDF p20
+%     Fig. 9-10 (`moving window`), IPSJ 36239 p5 (`EDITOR MENU`, row 2;
+%     `screen` row 1), esp.wmv@108 (`editor_wo...`, row 2), FSTJ 26(1)
+%     (`editor_buffer_window/19`, row 2); x DERIVED from Fig. 9, 298 +- 5
+%     dots at 1.083 px a dot (interface_evidence.md §1);
 %   - the status-line font is not held (the plan §1.4): test_11 (OURS);
 %   - the version: `V7`, the same OURS value as ref/pimm/fep.py's 240
 %     answer ("SIMPOS V7"; docs/fep_services.md §6.3: the PSI asks
@@ -36,12 +43,16 @@
 %     date_time (date_time.esp: day 33742 = 20-May-93, a Thursday, time 0,
 %     the PIM/m FEP's OURS clock), read once when the band is drawn (the
 %     time does not run: OURS, no clock is modelled);
-%   - not drawn: `SWAPPED` and `spool`.  The screenshots show them (row 1
-%     right, TM-153 p28: SWAPPED an inverse box, spool boxed; FSTJ p99:
-%     both inverse; Giho 8609 p16), but no source read says what turns
-%     either on or off (2026-11-25: window.md §4.2, shell.md §4.4,
-%     notes/ipsj.md, notes/tm115.md, the plan §3), so there is no state to
-%     draw them from; no swapping or spooler is modelled either.
+%   - `spool`: a white box with black text at the right of row 1, its
+%     right edge 8 dots from the frame's, drawn ALWAYS (2026-12-11, fix F3):
+%     every 2.x screen shows it there (SCREENSHOT TM-153 PDF p28, IPSJ
+%     36239 p5, Giho 8609 PDF p16 Fig. 8 and PDF p20 Fig. 9 and 10; FSTJ
+%     26(1)), whatever the screen is doing.  What turns it on or off is
+%     not read anywhere (window.md §4.2, shell.md §4.4), so it is drawn as
+%     seen (INFERENCE: always shown in this state);
+%   - not drawn: `SWAPPED` (TM-153 p28: an inverse box; FSTJ p99): it is
+%     absent from Giho 8609's three and IPSJ 36239's screens, so it shows a
+%     state that comes and goes, and no swapping is modelled.
 
 class status_band has
 
@@ -56,6 +67,7 @@ class status_band has
         text(Id, Cw, "USER : ", 8, 952, X),
         name(Id, Cw, U, X, 952),
         text(Id, Cw, "SIMPOS Version V7", 8, 974, _),
+        spool(Id, Cw, Ch),
         date(Id, Cw);
 
 % :show_selected(#status_band, Kind, N) -- OURS: the box names the window
@@ -64,7 +76,8 @@ class status_band has
 % the head comment.
 :show_selected(Class, Kind, N) :-
         :default_font(#bitmap_display, Id, Cw, Ch),
-        :fill(#bitmap_display, 400, 950, 440, Ch + 4, set),
+        box_left(L),
+        :fill(#bitmap_display, L, 972, 440, Ch + 4, set),
         boxed(Id, Cw, Ch, Kind, N);
 
 local
@@ -150,12 +163,19 @@ boxed(Id, Cw, Ch, Kind, N) :-
         digits(N, Ds),
         count(Ds, 0, Nd),
         times(K + Nd + 3, Cw, 0, W),
-        :fill(#bitmap_display, 400, 950, W, Ch + 4, reset),
         box_left(L),
-        text_on(Id, Cw, Kind, L + Cw, 952, X),
+        :fill(#bitmap_display, L, 972, W, Ch + 4, reset),
+        text_on(Id, Cw, Kind, L + Cw, 974, X),
         slash(Slash),
-        :glyph(#bitmap_display, Id, Slash, X, 952, copy),
-        codes(Id, Cw, Ds, X + Cw, 952);
+        :glyph(#bitmap_display, Id, Slash, X, 974, copy),
+        codes(Id, Cw, Ds, X + Cw, 974);
+
+% the `spool` box at the right of row 1 (see the head comment)
+spool(Id, Cw, Ch) :-
+        right_edge(R),
+        times(7, Cw, 0, W),
+        :fill(#bitmap_display, R - W, 950, W, Ch + 4, reset),
+        text_on(Id, Cw, "spool", R - W + Cw, 952, _);
 
 % white text on the black band (glyphs `reverse`: opaque, inverted)
 text(Id, Cw, S, X, Y, X1) :- string(S, N, _), glyphs(Id, Cw, S, 0, N, X, Y, reverse, X1);
@@ -189,7 +209,7 @@ value(V, V);
 
 slash(8511);
 
-box_left(400);
+box_left(296);
 
 quotient(D, Q, R, R) :- D < Q, !;
 quotient(D, Q, R0, R) :- quotient(D - Q, Q, R0 + 1, R);

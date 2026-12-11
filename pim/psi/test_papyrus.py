@@ -129,10 +129,10 @@ class Session(unittest.TestCase):
                                          'type_class', 'ext_class', 'type_true'])
         self.assertIn('simpos##editor_command_interpreter @8c', rep['where'])
         # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_1-8)
-        self.assertEqual(rep['dots'], {'menu': 107722, 'papyrus': 154665, 'load': 155316,
-                                       'name': 156678, 'theorem': 161195,
-                                       'type_class': 161060, 'ext_class': 160696,
-                                       'type_true': 159843})
+        self.assertEqual(rep['dots'], {'menu': 124316, 'papyrus': 158322, 'load': 158973,
+                                       'name': 160335, 'theorem': 164852,
+                                       'type_class': 164717, 'ext_class': 164353,
+                                       'type_true': 163500})
 
     def test_manual_route(self):
         # manual 3.9 step 1 (owner decision 2): the definition window
@@ -155,16 +155,16 @@ class Session(unittest.TestCase):
                                             'papyrus##my_prover @1a3'])
         # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_9-17, a selection)
         self.assertEqual(rep['dots'], {
-            'menu': 107722, 'papyrus': 154665, 'definition': 165789, 'macro_mode': 165711,
-            'macro_compile': 161057, 'macro_file': 162300, 'macro_user': 162712,
-            'macro_class': 163475, 'macro_nature': 164365, 'macro_done': 167075,
-            'type_mode': 165421, 'type_file': 167939, 'type_macro': 168908,
-            'type_done': 167024, 'ext_mode': 168239, 'ext_file': 168801, 'ext_done': 167024,
-            'definition_exit': 157370, 'setup': 155295, 'setup_default': 161221,
-            'setup_logic': 159591, 'setup_do_it': 154665, 'load': 155316, 'name': 156678,
-            'theorem': 161480, 'type_class': 160966, 'ext_class': 159885, 'type_a': 161194,
-            'type_b': 161194, 'goal_select': 161194, 'prover': 160259,
-            'prover_do_it': 161699})
+            'menu': 124316, 'papyrus': 158322, 'definition': 169124, 'macro_mode': 169046,
+            'macro_compile': 164392, 'macro_file': 165635, 'macro_user': 166047,
+            'macro_class': 166810, 'macro_nature': 167700, 'macro_done': 170410,
+            'type_mode': 168756, 'type_file': 171274, 'type_macro': 172243,
+            'type_done': 170359, 'ext_mode': 171574, 'ext_file': 172136, 'ext_done': 170359,
+            'definition_exit': 161027, 'setup': 158952, 'setup_default': 164763,
+            'setup_logic': 163133, 'setup_do_it': 158322, 'load': 158973, 'name': 160335,
+            'theorem': 165137, 'type_class': 164623, 'ext_class': 163542, 'type_a': 164851,
+            'type_b': 164851, 'goal_select': 164851, 'prover': 163916,
+            'prover_do_it': 165356})
 
 
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')

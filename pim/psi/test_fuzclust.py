@@ -133,8 +133,8 @@ class Session(unittest.TestCase):
         # screens docs/simpos/screens/fuzclust_N_*.png): the cordinator
         # menu, the message window and problem menu, the problem window,
         # the participant menu, then the screen cleared
-        self.assertEqual(rep['dots'], {'menu': 107866, 'grape': 100487, 'me': 104248,
-                                       'new': 110097, 'problem': 99882, 'single': 100517})
+        self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117206, 'me': 119183,
+                                       'new': 124296, 'problem': 117284, 'single': 118174})
 
 
     def test_self_route(self):
@@ -180,9 +180,9 @@ class Session(unittest.TestCase):
         # clustering menu, the range menu, the range menu closed
         self.assertEqual({k: rep['dots'][k] for k in ('multi', 'own', 'do_it', 'object', 'end',
                                                       'yes', 'cluster', 'fuzzy', 'range')},
-                         {'multi': 109847, 'own': 115052, 'do_it': 94352, 'object': 95613,
-                          'end': 96452, 'yes': 123689, 'cluster': 124515, 'fuzzy': 123574,
-                          'range': 122623})
+                         {'multi': 124157, 'own': 129362, 'do_it': 98242, 'object': 99503,
+                          'end': 100342, 'yes': 134716, 'cluster': 135430, 'fuzzy': 134601,
+                          'range': 133734})
 
 
 class Units(unittest.TestCase):

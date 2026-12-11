@@ -345,7 +345,7 @@ psi/standin/coordinator.esp	452	coordinator:class placement/3	OURS	block	-
 psi/standin/coordinator.esp	462	coordinator:class swept/5	OURS	block	-
 psi/standin/coordinator.esp	470	coordinator:class draw_status/1	OURS	block	-
 psi/standin/coordinator.esp	482	coordinator:class logged_in/2	OURS	block	yes
-psi/standin/coordinator_program.esp	18	coordinator_program:goal/1	INTERPOLATED	block	-
+psi/standin/coordinator_program.esp	21	coordinator_program:goal/1	INTERPOLATED	block	-
 psi/standin/date_time.esp	38	date_time:class create/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	53	date_time:get_count/3	INTERPOLATED	block	-
@@ -554,15 +554,15 @@ psi/standin/mathematical_functions.esp	48	mathematical_functions:class sqrt/3	IN
 psi/standin/mathematical_functions.esp	51	mathematical_functions:class sin/3	INFERENCE	block	-
 psi/standin/mathematical_functions.esp	54	mathematical_functions:class cos/3	INFERENCE	block	-
 psi/standin/mathematical_functions.esp	57	mathematical_functions:class atan/4	INFERENCE	block	-
-psi/standin/menu_pane.esp	43	menu_pane:class create/6	OURS	block	-
-psi/standin/menu_pane.esp	51	menu_pane:class create/7	OURS	block	-
-psi/standin/menu_pane.esp	75	menu_pane:item_at/5	OURS	block	-
-psi/standin/menu_pane.esp	84	menu_pane:box_at/3	OURS	block	-
-psi/standin/menu_pane.esp	98	menu_pane:lift/1	OURS	block	-
-psi/standin/menu_pane.esp	104	menu_pane:lay/1	INTERPOLATED	block	-
-psi/standin/menu_pane.esp	114	menu_pane:erase/1	OURS	block	-
-psi/standin/menu_pane.esp	123	menu_pane:inside/3	OURS	block	-
-psi/standin/menu_pane.esp	127	menu_pane:unbox/1	INTERPOLATED	block	-
+psi/standin/menu_pane.esp	53	menu_pane:class create/6	OURS	block	-
+psi/standin/menu_pane.esp	61	menu_pane:class create/7	OURS	block	-
+psi/standin/menu_pane.esp	85	menu_pane:item_at/5	OURS	block	-
+psi/standin/menu_pane.esp	94	menu_pane:box_at/3	OURS	block	-
+psi/standin/menu_pane.esp	108	menu_pane:lift/1	OURS	block	-
+psi/standin/menu_pane.esp	114	menu_pane:lay/1	INTERPOLATED	block	-
+psi/standin/menu_pane.esp	124	menu_pane:erase/1	OURS	block	-
+psi/standin/menu_pane.esp	133	menu_pane:inside/3	OURS	block	-
+psi/standin/menu_pane.esp	137	menu_pane:unbox/1	INTERPOLATED	block	-
 psi/standin/message.esp	30	message:class create/2	INTERPOLATED	block	-
 psi/standin/message.esp	40	message:set_content/2	INTERPOLATED	block	yes
 psi/standin/message.esp	43	message:get_content/2	INTERPOLATED	block	yes
@@ -799,17 +799,18 @@ psi/standin/remote_binary_file.esp	37	remote_binary_file:set_returns/4	PRINTED	b
 psi/standin/remote_binary_file.esp	43	remote_binary_file:get_returns/4	PRINTED	block	yes
 psi/standin/remote_binary_file.esp	49	remote_binary_file:set_buffer_marker/5	PRINTED	block	yes
 psi/standin/remote_binary_file.esp	54	remote_binary_file:get_buffer_marker/5	PRINTED	block	yes
-psi/standin/save_memory.esp	44	save_memory:class save/6	OURS	block	-
-psi/standin/save_memory.esp	75	save_memory:class save_under/6	OURS	block	yes
-psi/standin/save_memory.esp	96	save_memory:class lift_under/6	OURS	block	yes
-psi/standin/save_memory.esp	111	save_memory:class save_under_below/7	INTERPOLATED	block	-
-psi/standin/save_memory.esp	133	save_memory:class drawn_below/6	OURS	block	yes
-psi/standin/save_memory.esp	145	save_memory:class kept_below/6	INTERPOLATED	block	-
-psi/standin/save_memory.esp	156	save_memory:class restore/2	OURS	block	-
-psi/standin/save_memory.esp	169	save_memory:class restore/3	OURS	block	-
-psi/standin/save_memory.esp	179	save_memory:class put_back/2	OURS	block	-
-psi/standin/save_memory.esp	193	save_memory:class allocate/3	OURS	block	-
-psi/standin/save_memory.esp	203	save_memory:class free/2	OURS	block	-
+psi/standin/save_memory.esp	58	save_memory:class clear/5	OURS	block	-
+psi/standin/save_memory.esp	68	save_memory:class save/6	OURS	block	-
+psi/standin/save_memory.esp	99	save_memory:class save_under/6	OURS	block	yes
+psi/standin/save_memory.esp	120	save_memory:class lift_under/6	OURS	block	yes
+psi/standin/save_memory.esp	135	save_memory:class save_under_below/7	INTERPOLATED	block	-
+psi/standin/save_memory.esp	157	save_memory:class drawn_below/6	OURS	block	yes
+psi/standin/save_memory.esp	169	save_memory:class kept_below/6	INTERPOLATED	block	-
+psi/standin/save_memory.esp	180	save_memory:class restore/2	OURS	block	-
+psi/standin/save_memory.esp	193	save_memory:class restore/3	OURS	block	-
+psi/standin/save_memory.esp	203	save_memory:class put_back/2	OURS	block	-
+psi/standin/save_memory.esp	217	save_memory:class allocate/3	OURS	block	-
+psi/standin/save_memory.esp	227	save_memory:class free/2	OURS	block	-
 psi/standin/screen.esp	18	screen:class get_size/3	INFERENCE	block	-
 psi/standin/sdatagram.esp	53	sdatagram:class mailbox/3	OURS	block	-
 psi/standin/sdatagram.esp	80	sdatagram:send_dgm/3	OURS	block	-
@@ -1056,8 +1057,8 @@ psi/standin/standard_output_text_buffer_accessor.esp	68	standard_output_text_buf
 psi/standin/standard_output_text_buffer_accessor.esp	70	standard_output_text_buffer_accessor:putb/3	INTERPOLATED	block	-
 psi/standin/standard_output_text_buffer_accessor.esp	73	standard_output_text_buffer_accessor:close_output/1	INTERPOLATED	block	-
 psi/standin/standard_output_text_buffer_accessor.esp	79	standard_output_text_buffer_accessor:putf/2	INFERENCE	block	-
-psi/standin/status_band.esp	52	status_band:class draw/1	OURS	block	-
-psi/standin/status_band.esp	65	status_band:class show_selected/3	OURS	block	-
+psi/standin/status_band.esp	63	status_band:class draw/1	OURS	block	-
+psi/standin/status_band.esp	77	status_band:class show_selected/3	OURS	block	-
 psi/standin/stop_watch.esp	19	stop_watch:class create/2	INTERPOLATED	block	-
 psi/standin/stop_watch.esp	45	stop_watch:reset/1	PRINTED	block	-
 psi/standin/stop_watch.esp	47	stop_watch:start/1	PRINTED	block	-

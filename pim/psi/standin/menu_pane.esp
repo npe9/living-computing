@@ -13,10 +13,20 @@
 %     subsystems/notes/video.md "SYSTEM MENU"), two columns there and here
 %     (the held login.com's `menu` item has two columns, 7 and 3 items:
 %     test_espc.py test_step3l_b6_b8);
+%   - the title LEFT-ALIGNED, one dot inside the border as a window's
+%     label (window_pane.esp frame_label/4): SCREENSHOT simpos.wmv@10.0,
+%     @49.0, @56.6, @130.2, prolog.wmv@14.2, esp.wmv@163-167; IPSJ 36239
+%     p5 `EDITOR MENU`; TM-153 PDF p28 `network` (2026-12-11,
+%     docs/simpos/interface_evidence.md V2, fix F1; until then centred);
 %   - the item under the mouse boxed, not inverted: SCREENSHOT
 %     simpos.wmv@10.9, @60, @117, @132 (2.50/A00; window.md §4.5); the box
 %     a 1-dot rectangle drawn by exclusive_or, so drawing it again erases
-%     it (OURS);
+%     it (OURS); the box fits the item's text plus half a cell either
+%     side, one item row high, not the column's width: SCREENSHOT
+%     simpos.wmv@130.2 (`Inspector` boxed short in the Debugger Menu),
+%     @117.2, @10.0, @49.0, prolog.wmv@14.2; IPSJ 36239 p5 (2026-12-11,
+%     interface_evidence.md V3, fix F2; the half cell DERIVED from @130.2,
+%     about 0.3-0.6 of a cell);
 %   - the border 2 dots and the title strip with a rule under it, as a
 %     window's label (window_pane.esp; OURS for a menu);
 %   - a title wider than the columns widens the last column to the title
@@ -24,7 +34,7 @@
 %   - an item one font line plus 2 dots high (OURS, the plan §5 "Known
 %     decisions that are OURS"); a column as wide as its longest item plus
 %     one cell each side; each item centred in its column (SCREENSHOT,
-%     above), the title centred;
+%     above), the title left-aligned (above);
 %   - the menu's top-left at the mouse, kept on the 1,280 x 944 screen
 %     (OURS: the 1984 code's placement is lost);
 %   - the font test_11, the device's default (the menu font is not held:
@@ -213,7 +223,8 @@ label(_, off) :- !;
 label(Menu, _) :-
         :fill(#bitmap_display, Menu!x + 2, Menu!y + Menu!ch + 4,
               Menu!w - 4, 1, set),
-        centred(Menu, Menu!title, Menu!x + 2, Menu!w - 4, Menu!y + 3);
+        string(Menu!title, N, _),
+        glyphs(Menu, Menu!title, 0, N, Menu!x + 3, Menu!y + 3);
 
 columns(_, [], _, _);
 columns(Menu, [C | Cs], [W | Ws], X) :-
@@ -257,12 +268,17 @@ rebox(Menu, Item) :-
         box(Menu, Item),
         Menu!boxed := Item;
 
-% the 1-dot rectangle round item {C, R}, by exclusive_or
+% the 1-dot rectangle round item {C, R}'s text, half a cell either side
+% (the text centred in its column as items/5 draws it), by exclusive_or
 box(_, none) :- !;
 box(Menu, {C, R}) :-
         column_x(Menu!widths, C, Menu!x + 2, X, W),
         times(R, Menu!ch + 2, Menu!items_top, Y),
-        rect(X + 1, Y, W - 2, Menu!ch + 2);
+        nth(Menu!columns, C, Column), nth(Column, R, {L, _}),
+        string(L, N, _),
+        times(N, Menu!cw, 0, Tw),
+        value(X + (W - Tw) / 2 - Menu!cw / 2, Bx),
+        rect(Bx, Y, Tw + Menu!cw, Menu!ch + 2);
 
 column_x([W | _], 0, X, X, W) :- !;
 column_x([W | Ws], C, X0, X, Wc) :- column_x(Ws, C - 1, X0 + W, X, Wc);

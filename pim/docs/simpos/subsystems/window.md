@@ -1219,8 +1219,11 @@ cells), and the Pmacs TODOs.
 
 Held code asks `:get_size(#screen,W,H)` (USAGE cal-esp/cal2.12/scawin.esp:219).
 
-**Screen.** White background, black text; overlapping windows with thin single-line borders and no shadows
-(SCREENSHOT simpos.wmv@0-10, esp.wmv@110-121).
+**Screen.** White windows, black text; overlapping windows with thin single-line borders and no shadows
+(SCREENSHOT simpos.wmv@0-10, esp.wmv@110-121). The empty screen between windows is a fine dot stipple, one
+dot in 8×8, odd rows offset by 4 (SCREENSHOT Giho 8609 PDF p16, p20, p23; TM-153 PDF p28; IPSJ 36239 p5; the
+video's 320×240 frames show it only as a light grey); drawn by `save_memory.esp` clear/5 since 2026-12-11
+(`../interface_evidence.md` F4).
 
 **Status line.** A black reverse band across the **bottom** of the screen, below all windows. TM-126 p7 says the
 selected window's name is shown on the bottom line (PROSE). Contents by version (all SCREENSHOT):

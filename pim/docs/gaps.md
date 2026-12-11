@@ -53,7 +53,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (156 files with methods) | 1210 | 98 | 70 | 0 | 75 | 564 | 213 | 0 | 4 | 0 | 186 | 0 | block 1179, group 31 |
+| ESP stand-ins (156 files with methods) | 1211 | 98 | 70 | 0 | 75 | 564 | 213 | 0 | 4 | 0 | 187 | 0 | block 1180, group 31 |
 | Python models | 167 | 2 | 1 | 0 | 14 | 78 | 31 | 0 | 0 | 0 | 41 | 0 | LABELS 111, docstring 39, module 17 |
 
 58 of the 214 stand-in files define no method of their own (natures and slots only).
@@ -465,7 +465,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-post_queue_for_message | post_queue_for_message: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/post_queue_for_message.esp` |
 | SI-process | process: 49 of 55 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 6, INTERPOLATED 47, INFERENCE 1, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/process.esp` |
 | SI-process_clock | process_clock: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/process_clock.esp` |
-| SI-save_memory | save_memory: 11 of 11 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2, OURS 9 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/save_memory.esp` |
+| SI-save_memory | save_memory: 12 of 12 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2, OURS 10 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/save_memory.esp` |
 | SI-screen | screen: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/screen.esp` |
 | SI-sdatagram | sdatagram: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | OURS 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/sdatagram.esp` |
 | SI-search_table | search_table: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/search_table.esp` |

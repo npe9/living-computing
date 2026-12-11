@@ -88,7 +88,7 @@ DEBUGGER_WINDOW_AT = (900, 150)  # inside debugger_1 (standin/debugger.esp place
 TEXT_AT = (723, 60)             # debugger_1's first text cell
 VARIABLES_AT = (723, 320)       # the Variable Window's
 C = K.ClassRef('simpos##coordinator')
-SCREEN_SHA = '70c7df826ab1df7d7222b435d3019e0e33edf0b69c3ed8d7fca904d8da7106fc'
+SCREEN_SHA = '5ef9376b138cc149acf1f64742eaaf8b39b9b2f5976f34a0f60fbdbd84fbfd16'
 
 DIALOGUE = [':create(#pimfep##pimos_login_requester,Req).', ':create(#process,Proc).',
             ':activate(Proc,Req).']

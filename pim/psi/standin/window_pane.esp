@@ -368,7 +368,7 @@ attribute inverted := no;
         low_end(Pane!x + Pane!w, X1, R), low_end(Pane!y + Pane!h, Y1, D),
         L < R, T < D, !,
         :save(#save_memory, L, T, R - L, D - T, Image),
-        :fill(#bitmap_display, L, T, R - L, D - T, reset),
+        :clear(#save_memory, L, T, R - L, D - T),
         :drawn_below(#save_memory, Pane, L, T, R, D),
         Pane!part := [over, Image, L, T, R, D];
 :lift_over(Pane, _) :- Pane!part := [];

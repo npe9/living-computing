@@ -5292,14 +5292,14 @@ class Window(unittest.TestCase):
     # and its box naming standard_io_window/1; then the band's date, 941
     # dots fewer, M6_PINS before it: see DATE)
     PINS = {
-        'name': ('20f7c567fdf7728f202f99ee70e1b67636ae3fb8e3e8fa3602d87c92958eec54', 102011),
-        'password': ('d2a2021d034858a4616549858ff6f459d7bd8792b04b61ad4b2584cafe99d69b', 103080),
-        'login': ('5c90d0d7d4e07834243e28e3684b69442aa45b14f7e4d1e109de75c5506b62af', 102774),
+        'name': ('e78f05f4c56aaa2ea72c1004d96d081f44cca7f3163916a952b1bb4c11c92316', 118836),
+        'password': ('72214458dd729496d7d2c0ca7025bb9606382d91fafb626b12f98d5e3b291620', 119905),
+        'login': ('b1cceda5f6c9f9cf8db633766deb852c1cc4e1918d7da39e81188be7ba42d750', 119599),
     }
     M6_PINS = {
-        'name': ('4a31e4ae4ffddcfd377679180525b2cfdcc07cd08f3d666d23bb05ef212d30bb', 102952),
-        'password': ('28728b793499409abe820be92455041b85d1bbee03360f5273d3a4ce3645be43', 104021),
-        'login': ('c1afaf8cd4050773b32f47d874bc700faa7d34f0caa5487978f66cd024287b17', 103715),
+        'name': ('6e6b283fb869a7d8b5d5663dc6a93ca0e3274c230a2149921203d96866510e99', 119777),
+        'password': ('eb8d3b4f5f539053d28d103105783b9925d7e8dc62806bf7585aa1d67efaa5f1', 120846),
+        'login': ('d5625d6e708998933163cd4451ade1bba378fe323372e69305e5788a39c87aa0', 120540),
     }
 
     # window M6, the date (status_band.esp): drawn white on black at the
@@ -5325,11 +5325,11 @@ class Window(unittest.TestCase):
     # M5's pins, before the band: the same frames with the band's rows
     # (944-1023) cleared, so the window's own drawing is unchanged
     M5_PINS = {
-        'name': ('d134cbfaa83e9844279330dd13fdfcf6b290c5917c8ca83ed187788eaa248de8', 5196),
+        'name': ('f8b16bf015117f4cbb7feda91c0c6977047144493aa1a445df649f5bc284b463', 23244),
         # the same frame as after 'local', 'pimos' alone: the password's
         # letters draw nothing (echo inhibited by the held read/4 @122)
-        'password': ('380d5779597c6dbfcb0693e668963f97c2d362970178979a6957132ed42fca44', 6265),
-        'login': ('c4e83dfdbe355ecfb4204087dca9561872a31c04caee94e8681fd0a505809350', 5959),
+        'password': ('9b82caf8c30fe82576ff0d3c90c2964ca3321402ba57e27840d8112cc2779626', 24313),
+        'login': ('c4090e7d9f6cfe79cc24c767764e775a722765ab0fdd0f14c7638b3c330db4a7', 24007),
     }
 
     @staticmethod
@@ -5341,8 +5341,9 @@ class Window(unittest.TestCase):
         import winfb
         g = winfb.Frame()
         g.rows = [r ^ ((1 << 1280) - 1) for r in fr.rows]
-        return (windev.read_cells(g, 8, 952, 30, 1), windev.read_cells(g, 8, 974, 30, 1),
-                windev.read_cells(fr, 411, 952, n, 1))
+        # (row 2's text stops short of the box at x 296, F3)
+        return (windev.read_cells(g, 8, 952, 26, 1), windev.read_cells(g, 8, 974, 26, 1),
+                windev.read_cells(fr, 307, 974, n, 1))
 
     def screen(self, keys):
         # boot -> system menu -> Login PIMOS -> KEYS, with the 3m probe for
@@ -5430,11 +5431,14 @@ class Window(unittest.TestCase):
                 self.assertEqual(windev.read_cells(fr, 420, 431, 40, 7), lines)
                 # nothing is drawn outside the window's rectangle and the
                 # status band (window M6: rows 944-1023, its box naming
-                # the requester's window, selected when shown)
+                # the requester's window, selected when shown) but the
+                # empty screen's stipple (save_memory.esp clear/5, F4)
                 inside = sum(bin((fr.rows[y] >> (1280 - 417 - 446)) & ((1 << 446) - 1)).count('1')
                              for y in range(411, 411 + 121))
                 band = sum(bin(fr.rows[y]).count('1') for y in range(944, 1024))
-                self.assertEqual(inside + band, fr.count())
+                stip = sum(1 for y in range(0, 944, 8) for x in range(0 if y % 16 == 0 else 4, 1280, 8)
+                           if not (417 <= x < 417 + 446 and 411 <= y < 411 + 121))
+                self.assertEqual(inside + band + stip, fr.count())
                 self.assertEqual(self.band(fr), (['USER : pmpsi'], ['SIMPOS Version V7'],
                                                  ['standard_io_window/1']))
                 self.assertEqual(set(fr.status), {winfb.OK})
@@ -5455,9 +5459,9 @@ class Window(unittest.TestCase):
     # with the status band (window M6): 97,756 dots more than M5's pin,
     # M5_BRIDGED_PIN, which the frame with the band cleared still equals;
     # then the date (DATE): 941 fewer, M6_BRIDGED_PIN before it
-    BRIDGED_PIN = ('7ffdf41ae544a47a6b77a087cb8b13c6d09b7d0c6a2e18328ba898b3f3ee53a1', 102783)
-    M6_BRIDGED_PIN = ('c33da8f127897aea8501f68ae999bcc33dda26df6ec890281b2e29c11007d614', 103724)
-    M5_BRIDGED_PIN = ('cd57f0ff7e32029dc432da52be8795f1b2ba3fcb89ca25186304e2eec13ff404', 5968)
+    BRIDGED_PIN = ('b4557bd53cde41bac9e98c4109652783a9da9cfe9d5720141fd224b3d0f016c9', 119608)
+    M6_BRIDGED_PIN = ('d3ee4fd4d450d40f96c3e2002748d23343a9e913c7c05db84ee947b54e6a23c0', 120549)
+    M5_BRIDGED_PIN = ('36cc96137dd3a8ec954ca50075c91a05d1544f1ca570260e363b42a3d380f2cf', 24016)
 
     def bridged(self):
         # step 3n's run: the held requester logs into real PIMOS (pimm.py)
@@ -5535,8 +5539,8 @@ class Window(unittest.TestCase):
 
     # the M4 run's final screen; M6_CONSOLE_PIN before the date (DATE),
     # which the tape's recorded screen is (recorded before the date)
-    CONSOLE_PIN = ('b3e0ea5030adfae107f0867d90257e573c8acf90c1a8cf313715f8d7bb692b46', 109735)
-    M6_CONSOLE_PIN = ('f9da0fe2881c5bd15fd41c07608396991eec0775a6295faa485f205e602b4a53', 110676)
+    CONSOLE_PIN = ('2f33ad16d5214610e146ff8490e232dd82436b9b069643105540f8c1e22f9dbb', 124662)
+    M6_CONSOLE_PIN = ('2d702dd8537f91fd263861bf880c056b32fd8b481b02029d71e3977fcfe7d083', 125603)
 
     def console(self):
         # window M4's run: PIMOS's shell window (104) bridged to the PSI,
@@ -5680,13 +5684,13 @@ class Window(unittest.TestCase):
     # window M6: (sha256, dots) of the boot screen with the system menu
     # open at fep_bridge.MENU_AT, and with "Login PIMOS" boxed
     MENU_PINS = {
-        'open': ('023384cbc9c34fda9121814c18cd4647289ffa52f29c3f31e2a11d673b44939d', 107420),
-        'boxed': ('708b7cff434691f178291e17644fbdc3a4c5822673d88d065743d5c8f0a30474', 108082),
+        'open': ('0131f9b3851362fc14fff62ee11788d9234141cd578f39d9cb1edbf3605a18ae', 124014),
+        'boxed': ('483128c432a309400e34f4e16bc45905f0c95b472420ad82dd42522a2d2d9c0f', 124306),
     }
     # before the band's date (DATE)
     M6_MENU_PINS = {
-        'open': ('c1843568e297eab6c6f1db50526a28353e62bb03bd67da654c346e0569a96d3d', 108361),
-        'boxed': ('87871fa8e06af511b3e0018c6c1d95fa5e8299063dc8c9c8b88c22fceaaf1706', 109023),
+        'open': ('af9b2f267588f796b0b6aac1b1f7e88f8606d2f9b1680bf67ef856ac34db50b7', 124955),
+        'boxed': ('4d980762d6ac09636944e83b76d89ef672e8d74d155aedc14101f345049b1f10', 125247),
     }
 
     def menu_run(self, *events):
@@ -5719,7 +5723,7 @@ class Window(unittest.TestCase):
         M = m.get_slot(K.ClassRef('simpos##coordinator'), 'menu_pane')
         self.assertEqual([K.resolve(m.get_slot(M, k)) for k in ('x', 'y', 'w', 'h', 'items_top')],
                          [x, y, 499, 135, 581])
-        self.assertEqual(windev.read_cells(fr, x + 2, y + 3, 45, 1), [' ' * 17 + 'SYSTEM MENU'])
+        self.assertEqual(windev.read_cells(fr, x + 3, y + 3, 11, 1), ['SYSTEM MENU'])   # left-aligned (F1)
         cols = [['debugger', 'pmacs', 'file ', 'librarian', 'shell', 'spooler', 'pattern editor'],
                 ['Pseudo Multi-PSI', 'Login PIMOS', '(Pseudo)Multi-PSI Installer']]
         cx = x + 2
@@ -5729,11 +5733,14 @@ class Window(unittest.TestCase):
                 self.assertEqual(windev.read_cells(fr, lx, 581 + 16 * r + 1, len(label), 1),
                                  [label.rstrip()], label)
             cx += w
-        # boxed: the item's 1-dot rectangle, column 2 row 2
+        # boxed: the item's 1-dot rectangle, column 2 row 2; since F2
+        # (interface_evidence.md) it fits the item's text, `Login PIMOS`
+        # (11 cells of 11 dots) and half a cell either side, centred in the
+        # 319-dot column as the text is (menu_pane.esp box/2)
         m, fb = self.menu_run(FB.mouse('rr', x, y), move(*FB.LOGIN_ITEM_AT))
         self.assertEqual((windev.pbm_sha256(fb), fb.count()), self.MENU_PINS['boxed'])
         self.assert_date(fb, self.M6_MENU_PINS['boxed'])
-        bx, by, bw, bh = x + 2 + 176 + 1, 581 + 16, 319 - 2, 16
+        bx, by, bw, bh = x + 2 + 176 + (319 - 121) // 2 - 11 // 2, 581 + 16, 121 + 11, 16
         diff = [fr.rows[i] ^ fb.rows[i] for i in range(1024)]
         for yy in range(by, by + bh):
             span = ((1 << bw) - 1) if yy in (by, by + bh - 1) else (1 << (bw - 1)) | 1
@@ -5749,9 +5756,11 @@ class Window(unittest.TestCase):
         top = K.deref(K.resolve(m.get_slot(m.get_slot(p, 'invocation_stack'), 'elements')).args[0])
         pane = m.get_slot(m.get_slot(top, 'window'), 'pane')
         self.assertEqual([m.get_slot(pane, k) for k in ('x', 'y')], [755, 544])
-        # the menu's rectangle left of the new window is clear
-        self.assertEqual(sum(bin((fl.rows[yy] >> (1280 - 755)) & ((1 << (755 - x)) - 1)).count('1')
-                             for yy in range(y, y + 135)), 0)
+        # the menu's rectangle left of the new window is the empty screen
+        # again: nothing but its stipple (save_memory.esp clear/5, F4)
+        self.assertEqual([(xx, yy) for yy in range(y, y + 135) for xx in range(x, 755)
+                          if (fl.rows[yy] >> (1279 - xx) & 1)
+                          != (yy % 8 == 0 and xx % 8 == (0 if yy % 16 == 0 else 4))], [])
 
 
     def test_standin_refusals_loud(self):
@@ -5911,20 +5920,20 @@ end.
         return Window.manip_events()['permission'] + [FB.mouse('l', 760, 705 + 7 + 16 * i)]
 
     SHOT_PINS = {
-        'over': ('a398542a5a3d589728d533c59c9b01ce551f2a487e839b2a7e15bb2220c599b3', 104904),
-        'popup': ('42bfaa7dd1c4e7d2fc1c703be0569243e5cfc96cf639edd3081db31832c26058', 102627),
-        'sweep': ('d329f4fbb05d319a26922c63e309efdc7313863c96e978b88ecddfea82d2b6a9', 101796),
+        'over': ('5a1671b28ee5d8b6881a7735dc5593b3088ca6fe51a3f4ab6efc1161672c606b', 121268),
+        'popup': ('4a5a10f9c928631e7b8ae5980781380bdda4881d497ce0c5b1e7b18596fe5c3d', 119258),
+        'sweep': ('45301e0b6fdd187d85db353e71dfa9be3b6bfd382c4bf45595e7a0e706340873', 118501),
         # window M7, the manipulator (test_win_m7_manip)
         # (window M9: nine items, ATTRIBUTE added; was e7201fee..., 106,491)
-        'manip': ('ff9467b90860916c1fa447c7c9a7163a70d611e2476ffd32228212064aa3c074', 106916),
-        'hidden': ('4501d0323c4d5dcd0fbb9e66972aea3c0072c7e282a1e0e3d41c5eb118cedcd9', 104313),
-        'reshaped': ('01b2c46048cf3292391a76cb071dce2b527c0daec656a96eab736ecdaeb0c42b', 105062),
+        'manip': ('9537d738e8350dc55a24fca33780bfc27be7f14edb702238dbd67d0b89c44bbb', 122904),
+        'hidden': ('fe25209ae5397abd973d4c289d5a3f32463ba1cd8f2c4564db98771c65abc2d1', 120599),
+        'reshaped': ('026e8735455e495adc28603f69387a3cf1ffde0826a73c53e78a73acd690e987', 120647),
         # window M7's other items and the notify window
-        'expand': ('1e84d97537038def372a351fd19b69de090fcbfdf32403058e42daa3cda632f1', 110862),
-        'windows': ('271d1a6f63b3952dfd10746b6bffc9dd425b8143c09cc3716031933fe0173d2a', 105702),
-        'notify': ('ac6f26d394a276c57554e9281d85eca391f45f59a7385ae39a737fc5cf9cafcb', 106513),
+        'expand': ('ef53f7ec415712e1433c632248bb2ae87e6cc4b7b2a904aafe27068e65acf8b6', 116811),
+        'windows': ('3fcf576574e3b26a6916e19f713faf6429eacc9033d0fee0b52f71e08800acc8', 121771),
+        'notify': ('79222b86b9a44f11e15e157695e9fd59ef419eacb0029c393d437e14bbe66256', 122732),
         # window M9, the manipulator's ATTRIBUTE sheet (test_win_m9_attribute)
-        'attribute': ('c0dcc0832e2713c91e461067b401756ea5b0a9dce6af38b701b438827d53f752', 106884),
+        'attribute': ('732a56ec4f386f53a33e6df7d34887dfc1365d469b3d0d8880deaa7b3cfb3572', 122810),
     }
 
     def test_win_m6_create_kill(self):
@@ -5973,7 +5982,7 @@ end.
         P = m.get_slot(C, 'menu_pane')
         self.assertEqual([K.resolve(m.get_slot(P, k)) for k in ('x', 'y', 'w', 'h', 'items_top')],
                          [500, 195, 147, 55, 216])
-        self.assertEqual(windev.read_cells(fp, 502, 198, 13, 1), [' Login PIMOS'])
+        self.assertEqual(windev.read_cells(fp, 503, 198, 11, 1), ['Login PIMOS'])   # title left-aligned (F1)
         self.assertEqual(windev.read_cells(fp, 502 + 38, 217, 6, 1), ['create'])
         self.assertEqual(windev.read_cells(fp, 502 + 49, 233, 4, 1), ['kill'])
         self.assertEqual(K.resolve(m.get_slot(C, 'dialogue')).args[0], K.Atom('which'))
@@ -6018,7 +6027,7 @@ end.
         want = winfb.Frame()
         want.rows = list(before.rows)
         want.command(winfb.FILL << 4 | 2, [758, 578, 11, 14, 0, 0])      # the cursor off
-        want.command(winfb.FILL << 4 | 0, [400, 950, 440, 18, 0, 0])     # the box cleared
+        want.command(winfb.FILL << 4 | 0, [296, 972, 440, 18, 0, 0])     # the box cleared (row 2, F3)
         self.assertEqual(fk.rows, want.rows)
         self.assertEqual(len(self._walk(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))), 1)
         self.assertEqual(set(fk.status) | set(fd.status), {winfb.OK})
@@ -6069,10 +6078,11 @@ end.
         self.assertEqual(windev.read_cells(before, 758, 564, 40, 2),
                          ['Enter FEP node name--------->', '#'])
         # the menu at (700, 500) covers the window's left part: what is
-        # under it is not blank (border, label, prompt, cursor)
+        # under it is not blank (border, label, prompt, cursor; and since
+        # 2026-12-11 the empty screen's stipple, F4: 3,005 before)
         under = sum(bin((before.rows[j] >> (1280 - 700 - 499)) & ((1 << 499) - 1)).count('1')
                     for j in range(500, 635))
-        self.assertEqual(under, 3005)
+        self.assertEqual(under, 3402)
         m, opened, stop = self.later_run(login, [FB.mouse('rr', 700, 500)])
         self.assertEqual(self.saves(m)[3:], ['save 1 700 500 499 135 3388'])
         self.assertNotEqual(opened.rows, before.rows)
@@ -6166,6 +6176,16 @@ end.
                         L('l', 500, 300)])
 
     @staticmethod
+    def stipple(dst, x, y, w, h):
+        # the empty screen drawn back in a cleared rectangle: its stipple's
+        # dots (save_memory.esp clear/5, interface_evidence.md F4: rows 8
+        # apart, a dot every 8, odd rows offset 4), above the band
+        for sy in range(y, min(y + h, 944)):
+            if sy % 8 == 0:
+                for sx in range(x + (((0 if sy % 16 == 0 else 4) - x) % 8), x + w, 8):
+                    dst.rows[sy] |= 1 << (1279 - sx)
+
+    @staticmethod
     def paste(dst, src, x, y, w, h, dx=None, dy=None):
         # the W x H dots of frame SRC at (X, Y) put into DST at (DX, DY)
         dx, dy = (x if dx is None else dx), (y if dy is None else dy)
@@ -6192,7 +6212,7 @@ end.
 
     MANIP_W1 = [755, 544, 446, 121]
     MANIP_W2 = [600, 500, 446, 121]
-    BOX_AT = (400, 950, 440, 18)
+    BOX_AT = (296, 972, 440, 18)   # row 2 at x 296 (status_band.esp, interface_evidence.md F3)
 
     def test_win_m7_keyboard_focus(self):
         # M7, keyboard focus (standard_io_window.esp, coordinator.esp):
@@ -6329,7 +6349,7 @@ end.
         P = m.get_slot(C, 'menu_pane')
         self.assertEqual([K.resolve(m.get_slot(P, k)) for k in ('x', 'y', 'w', 'h', 'items_top')],
                          [620, 560, 224, 167, 581])     # window M9: 151 -> 167, ATTRIBUTE added
-        self.assertEqual(windev.read_cells(menu, 633, 563, 18, 1), ['WINDOW MANIPULATOR'])
+        self.assertEqual(windev.read_cells(menu, 620 + 3, 563, 18, 1), ['WINDOW MANIPULATOR'])   # left-aligned (F1)
         for i, label in enumerate(('SHOW', 'HIDE', 'RESHAPE', 'MOVE', 'EXPAND', 'MENU', 'PERMISSION',
                                    'ATTRIBUTE', 'EXIT')):
             n = len(label)
@@ -6379,6 +6399,7 @@ end.
         want = winfb.Frame()
         want.rows = list(before.rows)
         want.command(winfb.FILL << 4 | 1, self.MANIP_W1 + [0, 0])
+        self.stipple(want, *self.MANIP_W1)
         self.paste(want, two, *self.MANIP_W2)
         want.command(winfb.FILL << 4 | 2, cur2 + [0, 0])
         self.paste(want, before, *self.MANIP_W1, dx=100, dy=100)
@@ -6448,6 +6469,7 @@ end.
         want = winfb.Frame()
         want.rows = list(before.rows)
         want.command(winfb.FILL << 4 | 1, [200, 200, 523, 219, 0, 0])
+        self.stipple(want, 200, 200, 523, 219)
         self.paste(want, before, 200, 200, 523, 219, dx=100, dy=100)
         self.assertEqual(fr.rows, want.rows)
         self.assertEqual(windev.read_cells(fr, 103, 103, 13, 1), ['PIMOS CONSOLE'])
@@ -6466,6 +6488,7 @@ end.
         want = winfb.Frame()
         want.rows = list(before.rows)
         want.command(winfb.FILL << 4 | 1, [200, 200, 523, 219, 0, 0])
+        self.stipple(want, 200, 200, 523, 219)
         self.paste(want, fr, 50, 50, 347, 247)
         self.assertEqual(fr.rows, want.rows)
 
@@ -6510,7 +6533,7 @@ end.
         for i, label in enumerate(('out', 'wait', 'show', 'notify')):
             n = len(label)
             self.assertEqual(windev.read_cells(sub, 702 + (132 - 11 * n) // 2, 706 + 16 * i, n, 1), [label])
-        self.assertEqual(windev.read_cells(sub, 702 + (132 - 110) // 2, 687, 10, 1), ['PERMISSION'])
+        self.assertEqual(windev.read_cells(sub, 700 + 3, 687, 10, 1), ['PERMISSION'])   # left-aligned (F1)
         for name in ('out', 'wait', 'show', 'notify'):
             m, _f, _s = self.later_run(login, two, self.permission(name))
             self.assertEqual(m.get_slot(self._walk(m.get_slot(C, 'windows'))[0], 'permission'), K.Atom(name))
@@ -6545,7 +6568,7 @@ end.
                 M = m.get_slot(C, 'menu_pane')
                 self.assertEqual([K.resolve(m.get_slot(M, k)) for k in ('x', 'y', 'w', 'h', 'items_top')],
                                  [1034, 600, 246, 55, 621])
-                self.assertEqual(windev.read_cells(fr, 1036, 603, 22, 1), [' Pimos remote login 6'])
+                self.assertEqual(windev.read_cells(fr, 1037, 603, 20, 1), ['Pimos remote login 6'])   # left-aligned (F1)
                 self.assertEqual([windev.read_cells(fr, 1036 + 99, 622 + 16 * i, 4, 1)[0] for i in (0, 1)],
                                  ['wait', 'show'])
                 self.assertEqual(waiters(m), [K.Atom('notified')])
@@ -6670,7 +6693,7 @@ end.
         M = m.get_slot(C, 'menu_pane')
         self.assertEqual([K.resolve(m.get_slot(M, k)) for k in ('x', 'y', 'w', 'h', 'items_top')],
                          [700, 668, 246, 55, 689])
-        self.assertEqual(windev.read_cells(fr, 702 + (242 - 77) // 2, 671, 7, 1), ['WINDOWS'])
+        self.assertEqual(windev.read_cells(fr, 700 + 3, 671, 7, 1), ['WINDOWS'])   # left-aligned (F1)
         self.assertEqual([windev.read_cells(fr, 713, 690 + 16 * i, 20, 1)[0] for i in (0, 1)],
                          ['Pimos remote login 6', 'Pimos remote login 5'])
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.SHOT_PINS['windows'])
@@ -7004,7 +7027,7 @@ end."""
         m, fr = self.graphics_run()
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.GRAPHICS_PIN)
 
-    GRAPHICS_PIN = ('56bd48789b55238193356e26a60a04889eb66fb6d74f39d8babc315b68359678', 107429)
+    GRAPHICS_PIN = ('df8240b8dea0be6e58d0d5472cd5ff702f0e1264b72735c51a5a418cab1d0266', 122062)
 
     def test_win_m8_forms(self):
         # M8, the other argument forms of window.md §2.5 (each beside the
@@ -8187,7 +8210,7 @@ end."""
         m, fr = self.graphics_rest_run()
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.GRAPHICS_REST_PIN)
 
-    GRAPHICS_REST_PIN = ('f1a01c2bab6d3269f237199081421492cfcbb4e0464b3be45737941c61bb3e60', 113666)
+    GRAPHICS_REST_PIN = ('a15fda687906cdc93769cd4c017c10eafba7ba503b7266525a9a90f292f7b80b', 128299)
 
     def choice_run(self):
         # the screen of psi/winshot.py's `choice` stage (window M9): the
@@ -8206,7 +8229,7 @@ end."""
         self.assertTrue(self.send(m, menu, 'activate'))
         return m, fr, menu
 
-    CHOICE_PIN = ('0633597d7e5c582173f43f37130de60beea360634ad5fe5bbf6a61940374eb5e', 103105)
+    CHOICE_PIN = ('b23fddae1ed3855d0408442910a2b11dd533ff6cddd875dacfcc57a7fd46716d', 119608)
 
     def test_win_m9_choice_screen(self):
         # the pinned frame of choice_run (psi/winshot.py `choice`,
@@ -8665,10 +8688,10 @@ end."""),
     # the screenshots): 99 x 46 text cells, buffer 1 "boot", the file
     M10_MODE = 'PMACS(fundamental)(99,46) *-1* boot >sys>user>pmpsi>boot.init.%d --Top--'
     M10_PINS = {
-        'pmacs': ('38ff75a3312808cd9c28ca38de9d94ca5a20ecc8f36aa9a0fd7bd2993f91b204', 131806),
-        'editor_menu': ('a1ec90b6d649a416b562ca341112d4ef7c5d24b25b55e181d2669e050acc6374', 136585),
+        'pmacs': ('d7a89d5e89ff69012e1d614d243d302958dd5dee2ae7c84fb6c07e44692c2bef', 137328),
+        'editor_menu': ('725b6c41ea82a4df31c7dfd06176fb7136ae2ec9d70cbf1741826d03add542ed', 142107),
         # the Pmacs reconstruction (2026-11-27): test_win_pmacs_live's sequence
-        'pmacs_edit': ('c8187fb179c6c089421ab730c38af98cb670e85d4478aae36c2c4ec326812dd9', 176760),
+        'pmacs_edit': ('d427196280e74b097e9c5d355caa09ef7bb16ae45c60000ddc5dabf865614435', 182282),
     }
 
     @classmethod
@@ -8857,7 +8880,7 @@ end."""),
         M = m.get_slot(C, 'menu_pane')
         x, y, wd, it = (K.resolve(m.get_slot(M, k)) for k in ('x', 'y', 'w', 'items_top'))
         self.assertEqual((x, y, it), (300, 200, 221))
-        self.assertEqual(windev.read_cells(fr, x + 2, y + 3, wd // 11, 1), ['   EDITOR MENU'])
+        self.assertEqual(windev.read_cells(fr, x + 3, y + 3, 11, 1), ['EDITOR MENU'])   # left-aligned (F1)
         for i, label in enumerate(self.M10_MENU):
             # each label centred (menu_pane.esp), so read at every offset
             self.assertTrue(any(label in windev.read_cells(fr, x + 2 + d, it + 16 * i + 1, (wd - 4) // 11, 1)[0]

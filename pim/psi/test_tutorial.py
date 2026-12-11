@@ -578,6 +578,11 @@ class TestHiddenPart(unittest.TestCase):
         import windev
         m = FB.PsiSide().m
         A = K.Atom
+        # the empty screen first, as the coordinator's :goal draws it (its
+        # stipple, save_memory.esp clear/5, interface_evidence.md F4): a
+        # whole save then holds the stipple a cut restore draws
+        m.reset()
+        assert list(K.call_class_method(m, 'simpos##save_memory', 'clear', [0, 0, 1280, 944]))
 
         def send(obj, name, *args):
             m.reset()
@@ -647,9 +652,17 @@ FIG64_TEXT = ['Printed.', 'Input Class Name.', '@ hypocycloid_drawer',
 
 
 def _ink_near(rows, x, y, r=3):
-    paper = _pixel(rows, 1250, 700)
+    # the empty screen's stipple dots (save_memory.esp clear/5: rows 8
+    # apart, a dot every 8, odd rows offset 4; interface_evidence.md F4)
+    # are not ink: their places are left out
+    paper = _pixel(rows, 1250, 701)
     return any(_pixel(rows, x + i, y + j) != paper
-               for i in range(-r, r + 1) for j in range(-r, r + 1))
+               for i in range(-r, r + 1) for j in range(-r, r + 1)
+               if not _stipple(x + i, y + j))
+
+
+def _stipple(x, y):
+    return y % 8 == 0 and x % 8 == (0 if y % 16 == 0 else 4)
 
 
 def _pixel(rows, x, y):
@@ -685,60 +698,60 @@ T5_OBJECT1 = T5_POINTS[2] + T5_POINTS[3]
 # MEASURED 2026-12-03 (P1, T5); docs/simpos/screens/tutorial_*.png are
 # these frames
 FRAMES = {
-    'pmacs_menu': '35e37428977867be',
-    'pmacs_sweep': '60f5ffc4edd87fbf',
-    'pmacs_window': '056eaa33bcc0ab07',
-    'pmacs_editor_menu': '5046e2ea5b5cb719',
-    'pmacs_list_buffers': 'a0a6be13a2c1e8b8',
-    'pmacs_typed_trigonometric_function': '31ecac5651d7791b',
-    'pmacs_write_prompt_trigonometric_function': 'afe5452cb090e0d0',
-    'pmacs_saved_trigonometric_function': '76e94cbd1cfcdd63',
-    'pmacs_find_prompt_with_user_window': 'eed2632b84966450',
-    'pmacs_typed_with_user_window': 'c4f92c79e9cffeaa',
-    'pmacs_saved_with_user_window': '3b201fda89d5a994',
-    'pmacs_find_prompt_hypocycloid_drawer': '4e55dd4715d85d57',
-    'pmacs_typed_hypocycloid_drawer': '94e54282cf57ead6',
-    'pmacs_saved_hypocycloid_drawer': 'a9677db9c859266b',
-    'system_menu': '059a0327e7abcce3',
-    'librarian': '9343be8ce32879e3',
-    'catalogue_trigonometric_function': 'c4d6727f53e526e1',
-    'compile_trigonometric_function': 'e41c832867cc4d0e',
-    'catalogue_with_user_window': 'fd2a0441c4e5771a',
-    'compile_with_user_window': '16827ae63470528b',
-    'catalogue_hypocycloid_drawer': '569be93ca742f8a3',
-    'compile_hypocycloid_drawer': '194ed23c592b16f3',
-    't5_debugger': '4de00519abeb3cf8',
-    't5_new': '484896c3d363cf7d',
-    't5_initiate': '82725f8a68aef565',
-    't5_ratio': '50d4e188a754d977',
-    't5_new2': '495914d7a0698108',
-    't5_initiate2': '7be62b79c2ad9f63',
-    't5_ratio2': '1d6f23ef37a0b730',
+    'pmacs_menu': '8d571de430dbcb24',
+    'pmacs_sweep': '475d85409be27750',
+    'pmacs_window': '980def92d65805c6',
+    'pmacs_editor_menu': 'e44b7e1588ce5456',
+    'pmacs_list_buffers': 'b94a6d78865af517',
+    'pmacs_typed_trigonometric_function': 'd02f9d79431763bc',
+    'pmacs_write_prompt_trigonometric_function': '8bf31909b42e80a1',
+    'pmacs_saved_trigonometric_function': '6e071699095ec1e5',
+    'pmacs_find_prompt_with_user_window': '0a31a27c67ad1751',
+    'pmacs_typed_with_user_window': '3c33e6a160dcd6d4',
+    'pmacs_saved_with_user_window': 'c6a3c8a734969c77',
+    'pmacs_find_prompt_hypocycloid_drawer': 'e1e37b11059e2e62',
+    'pmacs_typed_hypocycloid_drawer': '22bc36b8c5a6c691',
+    'pmacs_saved_hypocycloid_drawer': '36cbd1dcfefb3fb3',
+    'system_menu': 'b5a7b440e2271923',
+    'librarian': 'f0f459f2c1150331',
+    'catalogue_trigonometric_function': 'cadd00a85cdfcead',
+    'compile_trigonometric_function': '3b075664a79ed77a',
+    'catalogue_with_user_window': '070864058be056d0',
+    'compile_with_user_window': '237c8ef369dd690b',
+    'catalogue_hypocycloid_drawer': 'b451758d2aa20526',
+    'compile_hypocycloid_drawer': '7c77ad8bc6d6658f',
+    't5_debugger': '96f0f200bf2c6ed7',
+    't5_new': 'cb3e5c0b1b00489e',
+    't5_initiate': '1c0df9b554c3a41e',
+    't5_ratio': '815f27dcc457e264',
+    't5_new2': '7e504f9da44bdcd3',
+    't5_initiate2': 'c6b2211db5798088',
+    't5_ratio2': '8404f39cad9f71f8',
 }
 
 # T7 (2026-12-03): each stage's frame, MEASURED as FRAMES
 FRAMES7 = {
-    't7_system_menu': '35e37428977867be',
-    't7_librarian': '8025da450021e582',
-    'catalogue_trigonometric_function_t7': '442e0f0b038a0966',
-    'compile_trigonometric_function_t7': '70e2da93bc6c359a',
-    'catalogue_with_user_window_t7': 'ac91494de3a57850',
-    'compile_with_user_window_t7': 'b78cc99c13e5b7b4',
-    't7_print': 'f5545461756f1259',
-    'catalogue_hypocycloid_drawer_t7': '5b88cf9900b1f33f',
-    'compile_hypocycloid_drawer_t7': '6a101784b8cfb473',
-    't7_pmacs': 'c83070fe9999b92b',
-    't7_find': '84cd65b434f3ab51',
-    't7_edited': 'b0138e5504031036',
-    't7_saved': '66bfc7ec53e1bba7',
-    'catalogue_hypocycloid_drawer_t7_process': '0ed2a350e29588e7',
-    'compile_hypocycloid_drawer_t7_process': '286c86f23982dfa1',
-    't7_debugger': '71220b592264e981',
-    't7_create': '1f443e54e9cac56b',
-    't7_process': 'b8800e831bc734cf',
-    't7_activate': '9ebdf8f34a7c3766',
-    't7_ratio': '892e13702411c1a1',
-    't7_end': 'b0f84401325d9012',
+    't7_system_menu': '8d571de430dbcb24',
+    't7_librarian': '40e67695a340aa66',
+    'catalogue_trigonometric_function_t7': '8039f74f45953173',
+    'compile_trigonometric_function_t7': '0067e527899e0027',
+    'catalogue_with_user_window_t7': 'ff0110ae74d68b70',
+    'compile_with_user_window_t7': '9b3d81c3b0da8530',
+    't7_print': '59208d185a688d76',
+    'catalogue_hypocycloid_drawer_t7': '486fd31cb1d387f8',
+    'compile_hypocycloid_drawer_t7': '4a35d3f87d611d8f',
+    't7_pmacs': '1f1cdc5e6bf885f8',
+    't7_find': '2f88561f9848295d',
+    't7_edited': '1adac65335f152f5',
+    't7_saved': 'ee64c57211009cb3',
+    'catalogue_hypocycloid_drawer_t7_process': 'b3764323e0f47c84',
+    'compile_hypocycloid_drawer_t7_process': '314520409e8398d7',
+    't7_debugger': 'de5d88df416f72a0',
+    't7_create': 'e02d0c8cbae516c4',
+    't7_process': 'b0f87c63514e7eb8',
+    't7_activate': '930ed76f04f3cd05',
+    't7_ratio': '03762b6653f4bdbd',
+    't7_end': 'ebf4e133d0704cbd',
 }
 
 # T7's curve, ratio 6, radius 300: the outer circle centred at (317, 344)

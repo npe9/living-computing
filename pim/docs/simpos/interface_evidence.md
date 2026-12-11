@@ -237,12 +237,18 @@ Transcribed, PRINTED:
 
 | id | change | evidence | file | pins moved (re-observed) |
 |---|---|---|---|---|
-| F1 | A pop-up menu's title is drawn left-aligned, 1 dot inside the border (as a window's label), not centred | V2; IPSJ 36239 p5 (`EDITOR MENU`); TM-153 PDF p28 (`network`) | `psi/standin/menu_pane.esp` | see the commit |
-| F2 | The box round the item under the mouse fits the item's text plus half a cell either side, not the column | V3; IPSJ 36239 p5 (`From Whiteboard`) | `psi/standin/menu_pane.esp` | see the commit |
-| F3 | Status band: the selected-window box moves to row 2, at x = 296 (Fig. 9 measures 298 ± 5 dots; Fig. 8 ≈ 300; IPSJ 36239 p5 ≈ 284). A `spool` box is drawn at the right of row 1, as in every 2.x screen | V14; G11; IPSJ 36239 p5; TM-153 PDF p28 | `psi/standin/status_band.esp` | see the commit |
-| F4 | The screen background: the staggered 1-in-64 dot stipple of G1, drawn on the empty screen and wherever the empty screen is drawn back | G1, G18, G19, V1; TM-153 PDF p28; IPSJ 36239 p5; FSTJ 26(1) PDF p97 Fig. 6 (PSI-II, 4.2: a fine grey stipple) | see the commit | see the commit |
+| F1 | A pop-up menu's title is drawn left-aligned, 1 dot inside the border (as a window's label), not centred | V2; IPSJ 36239 p5 (`EDITOR MENU`); TM-153 PDF p28 (`network`) | `psi/standin/menu_pane.esp` | every frame with a menu open (test_espc MENU_PINS, SHOT_PINS, M10_PINS; the tutorial, papyrus, mendels, mendels_drive and kl1graph frames); the title reads moved to x+3 (test_espc `SYSTEM MENU`, `EDITOR MENU`, `Login PIMOS`, `Pimos remote login 6`, `WINDOW MANIPULATOR`, `PERMISSION`, `WINDOWS`; test_mendels `WHICH?`) |
+| F2 | The box round the item under the mouse fits the item's text plus half a cell either side, not the column | V3; IPSJ 36239 p5 (`From Whiteboard`) | `psi/standin/menu_pane.esp` | the frames with an item under the mouse (test_espc MENU_PINS['boxed'], the live system_menu and editor_menu sessions) |
+| F3 | Status band: the selected-window box moves to row 2, at x = 296 (Fig. 9 measures 298 ± 5 dots; Fig. 8 ≈ 300; IPSJ 36239 p5 ≈ 284). A `spool` box is drawn at the right of row 1, as in every 2.x screen | V14; G11; IPSJ 36239 p5; TM-153 PDF p28 | `psi/standin/status_band.esp` | every full frame (all frame pins and committed screens); test_espc BOX_AT and the box's FILL at (296, 972), `band()` reads row 2 from x 307 and 26 cells; test_mendels' raise diff rows 950-967 -> 972-989; the euod and fuzclust stage counts (the band's own dots) |
+| F4 | The screen background: the staggered 1-in-64 dot stipple of G1, drawn on the empty screen and wherever the empty screen is drawn back | G1, G18, G19, V1; TM-153 PDF p28; IPSJ 36239 p5; FSTJ 26(1) PDF p97 Fig. 6 (PSI-II, 4.2: a fine grey stipple) | `psi/standin/save_memory.esp` (clear/5 and its stipple), `window_pane.esp` (lift_over), `coordinator_program.esp` (:goal) | every frame again: the stipple adds about 13,600 dots to a mostly empty screen. The tutorial's 29 frames were diffed dot by dot against the F1-F3 run: only stipple places differ, 30 of them cleared in one frame where the rubber band's exclusive-or outline crosses them. test_espc's M5 login count gains the stipple outside the window; the M7 under count goes 3,005 -> 3,402; the console MOVE's expected frame gains the stipple in the cleared rectangle. Scenario tests that start without the coordinator's :goal (test_tutorial TestHiddenPart, test_mendels cut_restore and cut_move) now draw the empty screen first; the ink probes in test_tutorial and test_simpos_files skip stipple dots. kl1graph clause.json's screen digest moved. The committed screens were regenerated (winshot, kl1graph, mendels, and live_* by `simpos_live.py shots`) |
 
-The commit messages list the exact pins each fix moved and why each moved.
+No pin moved for any other reason. Each re-pinned frame was re-observed after the change.
+
+Before and after, OURS frames (psi/tutorial.py's, before at 7090722f, after with F1-F4):
+`screens/interface_1_system_menu_{before,after}.png` (the stipple, the left-aligned SYSTEM MENU title,
+the band's row-2 box and `spool`) and `screens/interface_2_editor_menu_{before,after}.png` (Pmacs's
+EDITOR MENU, its title left-aligned). The tight hover box (F2) is in the regenerated
+`screens/system_menu.png` (winshot's `menu` stage, `Login PIMOS` boxed); its before is that file at 7090722f.
 
 ## 5. Open decisions (recommendation first)
 
