@@ -659,3 +659,9 @@ def install(models, K):
     models[(C, 'instance', 'putf', 3)] = putf3
     models[(C, 'instance', 'putc', 2)] = putc2
     models[(C, 'instance', 'text_string', 2)] = text_string
+
+    # the file manipulator, the Librarian's further commands, the spooler
+    # (2026-12-10): psi/tools_simpos.py, its own models (psi/kl0.py is not
+    # edited)
+    import tools_simpos
+    tools_simpos.install(models, K)
