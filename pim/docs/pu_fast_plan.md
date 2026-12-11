@@ -1166,6 +1166,42 @@ points of form, reported:
 The new stop is a second scsi_command to the FEP: WRITE(6), CDB 0a 00
 00 00 48 00, not modelled.
 
+26. **Each decision-25 2xx carries a get_value per output** (owner,
+    2026-12-11, on the eighteenth milestone's first point of form). The
+    suspended goal's fresh output variable is bound by the OURS
+    continuation, as pimm_stubs' stub does.
+27. **The same for decision 18's 2d2** (owner, 2026-12-11). new_atom's
+    fresh variable gets bound: the A stage at 2d2 continues to 24b
+    `get_value 1, 0`, then 24c proceed (213 is no longer laid). Re-pin
+    what moves.
+28. **The jump form for two-cell built-ins is accepted** (owner,
+    2026-12-11): 2xx := jump to a body (240 / 245), as decision 21's 212.
+29. **32b0's derived entry is accepted as INFERENCE** (owner,
+    2026-12-11): the CSP names no rule-table entry at 2b0, so the entry
+    is derived from asm/bltdir's directions (iioo) by the CSP's rule.
+
+Decisions 25, 24 (the hand-set wake; `interrupt` and the poll
+0353-0366 not read) and 13 (FEP replies OURS, laid and labelled as the
+route needs them) stay in force.
+
+**Status (F4 nineteenth milestone, ref/pu/readme/f4.md):** decisions
+26-29 are laid. boot0 2027 -> 2030 (decision 27's get_value and
+proceed). boot/0 4411 -> 4722:
+- pimf's FEP command is general (scsi.fep_command / fep_send): the CDB,
+  Data and Length come from the held record, and a second command while
+  one is connected is queued on (10 : 56) (6669's J1 condition);
+- the WRITE(6)'s reply is laid as OURS at the next idle (status GOOD +
+  COMMAND COMPLETE, as TEST UNIT READY's);
+- COMMAND COMPLETE sends the waiting READ (08 20 00 40 00, Direction 2;
+  6622's J1 condition), and the woken goals run.
+
+The stop is the idle goal with the READ connected: its data-in reply
+(the FEP's answer to read_open, from ref/pimm/fep.py) is not laid. The
+data-in arm 6410.. needs several more word readings and an undecided
+select d at 63d6. f_CopyStringMRB (string_operation on an MRB-on S1)
+is modelled; segments 1282 and 2000 pass it and stop at scsi_command's
+own string copy (610b, JMPF 8 on CNDF 1, not decided).
+
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
 Three milestones, reported separately:

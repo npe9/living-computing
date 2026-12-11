@@ -357,8 +357,14 @@ PU_OPEN = [
      ' discriminated), the built-ins\' frames 1e8b / 3adc / 5410 / 5418 dropped at 4dbc, 572e /'
      ' 0e02 / 0e10 select d = W1d (INFERENCE, word-scoped), 4e8a skips the parent record for a'
      ' D-code; boot/0 3827 -> 4411, stop a second scsi_command to the FEP (WRITE(6), CDB 0a 00'
-     ' 00 00 48 00, not modelled); OPEN: the interrupt condition and the poll 0353-0366'
-     ' (decision 24: not read)'),
+     ' 00 00 48 00, not modelled); nineteenth milestone (decisions 26-29): 2d2 continues to 24b'
+     ' get_value 1, 0 and 24c proceed (213 no longer laid; boot0 2027 -> 2030), pimf\'s FEP'
+     ' command general (scsi.fep_command / fep_send: the CDB, Data and Length from the held'
+     ' record; 6669 / 6622 J1 conditions, INFERENCE), the WRITE\'s reply laid OURS at the next'
+     ' idle (decision 13), the waiting READ sent from COMMAND COMPLETE, f_CopyStringMRB in'
+     ' string_operation (segments 1282 / 2000 to scsi_command\'s 610b); boot/0 4411 -> 4722, stop'
+     ' idle with the READ connected (its data-in reply not laid); OPEN: the interrupt condition'
+     ' and the poll 0353-0366 (decision 24: not read)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

@@ -294,7 +294,9 @@ F4_BOOT_PINNED = {'matched': 4722, 'words': 81202, 'kinds': 117, 'order_diff': N
 # too; '_mode': a SYNTHETIC mode (--string-ops / --to-processor), pinned
 # by its verdict ('caught': the mode's own check fails).  Not caught, and so not pinned:
 # pimf_to_proc_any_pe (the other-PE arm: the held words stop at 4c75,
-# CNDF 1, before any compare; f4.md).  code210_unlaid is caught since the
+# CNDF 1, before any compare; f4.md); pimf_scsi_fep_tail_const (F4
+# nineteenth: the packet tail's PE number read from PENO, which is the
+# constant 0 the injection writes on this machine).  code210_unlaid is caught since the
 # seventh milestone (the goal at 210 dispatched at instruction 275).
 INJECT = {
     'code210_unlaid': {'matched': 275, 'stop': ('pimf', 275, '00000210', '?'), 'end_diff': 0},
@@ -666,7 +668,7 @@ INJECT = {
     'pimf_net_receive_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('pimf', 2220, '00000201', 'proceed'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed')
     'pimf_scsi_status_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('pimf', 2220, '00000201', 'proceed'), 'end_diff': 14},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed')
     'pimf_scsi_complete_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('pimf', 2220, '00000201', 'proceed'), 'end_diff': 16},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed')
-    'pimf_scsi_goal_order@boot': {'_boot': True, 'matched': 4614, 'stop': ('DIFF', 4614, '00000201', 'proceed'), 'end_diff': 2},   # NOT caught (re-observed at the eighteenth's 4411): the packed status and [rec + 10h] are both {INT, 0} on this reply (OBSERVED), so the order of goals 6 / 5 is not discriminated;   # F4 nineteenth (re-observed): was 'matched': 4411, 'stop': ('pimf', 4411, 'e0003a82', 'scsi_command'), 'end_diff': 0
+    'pimf_scsi_goal_order@boot': {'_boot': True, 'matched': 4614, 'stop': ('DIFF', 4614, '00000201', 'proceed'), 'end_diff': 2},   # F4 nineteenth: CAUGHT at 4614, the WRITE's COMMAND COMPLETE (its [rec + 10h] the 72 bytes sent, not 0, so goals 6 / 5 differ); the eighteenth's TEST UNIT READY reply did not discriminate it (both {INT, 0}); was 'matched': 4411, 'stop': ('pimf', 4411, 'e0003a82', 'scsi_command'), 'end_diff': 0
     'pimf_scsi_pool_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('DIFF', 2220, '00000201', 'proceed'), 'end_diff': 2},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('DIFF', 2217, '00000201', 'proceed')
     'pimf_gv_hook_chain_free_off@boot': {'_boot': True, 'matched': 2223, 'stop': ('DIFF', 2223, '00000210', 'get_value'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2220, 'stop': ('DIFF', 2220, '00000210', 'get_value')
     'pimf_gv_atoms_equal_off@boot': {'_boot': True, 'matched': 2749, 'stop': ('pimf', 2749, '0000022b', 'get_value'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2746, 'stop': ('pimf', 2746, '0000022b', 'get_value')
