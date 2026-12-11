@@ -648,6 +648,7 @@ INJECT = {
     'pimf_rr_supply_s1_off@boot': {'_boot': True, 'matched': 2085, 'stop': ('pimf', 2085, '00000201', 'proceed'), 'end_diff': 12},   # F4 nineteenth (re-observed): was 'matched': 2082, 'stop': ('pimf', 2082, '00000201', 'proceed')
     'pimf_strop_low_first': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_strop_r03_zero': {'_mode': '--string-ops', 'synth': 'caught'},
+    'pimf_so_copy_off': {'_mode': '--string-ops', 'synth': 'caught'},   # F4 nineteenth: s1_mrb_on pimf-stop again
     'pimf_to_proc_cell13_off': {'_mode': '--to-processor', 'synth': 'caught'},
     'list_unifier_unlaid#cells': {'_mode': '--unifier-cells', 'synth': 'caught'},
     'unify_vector_unlaid#cells': {'_mode': '--unifier-cells', 'synth': 'caught'},
@@ -2368,7 +2369,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'scsi_fep_queue_off', 'scsi_fep_cdb_const', 'scsi_fep_sent_off', 'scsi_fep_w10_7',
            'scsi_next_off', 'scsi_complete_dir1_off', 'wint_hooked_off', 'wait_ref_intx_off',
            'pmv_hook_off', 'merger_close_k_off', 'gv_merger_nil_off', 'cval_v4_off',
-           'wait_chain2_off', 'rv_chain2_off'):
+           'wait_chain2_off', 'rv_chain2_off', 'so_copy_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -2749,10 +2750,12 @@ def strop_cases():
 
 
 # OBSERVED 2026-12-08 (--string-ops): every case 'equal' but these.
-# s1_mrb_on: the held words take f_CopyStringMRB's copy arm, pimf does not
-# model it (Unreached), so the case is pinned as pimf-stop.
+# s1_mrb_on: the held words take f_CopyStringMRB's copy arm; pinned
+# pimf-stop until the F4 nineteenth milestone modelled it (vector.copy_string
+# from string_operation): now 'equal', a SYNTHETIC second instance beside
+# the segments' 4000-word copy (injection 'so_copy_off': pimf-stop again).
 STROP_PINNED = {'op16': 'exc-equal', 'op_neg': 'exc-equal', 'past_s1': 'exc-equal',
-                'past_s2': 'exc-equal', 'sizes_differ': 'exc-equal', 's1_mrb_on': 'pimf-stop'}
+                'past_s2': 'exc-equal', 'sizes_differ': 'exc-equal'}
 STROP_N = 91
 
 
