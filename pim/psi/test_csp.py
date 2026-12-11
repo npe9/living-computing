@@ -304,7 +304,9 @@ class Census(unittest.TestCase):
         # master f695f4ad's kl0.py, 2026-12-10): the same 31 rows and
         # nothing else (kl0's other owner decisions of 2026-12-10 move no
         # row): 3,858 / 1,369 / 5,708, exception 32
-        self.assertEqual(dict(out), {'success': 3858, 'failure': 1369, 'refused': 5708, 'step limit': 29,
+        # ICOTEXT (2026-12-10): success +1 (draw_filled_ellipse/8), refused +1
+        # (copy/9), the two new rows of test_totals' count above
+        self.assertEqual(dict(out), {'success': 3859, 'failure': 1369, 'refused': 5709, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
