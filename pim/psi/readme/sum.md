@@ -1,0 +1,239 @@
+# COGITO (Summarizing): the tenth SIMPOS-only application (2026-12-10)
+
+COGITO, the Summarizing Support System (IFS No.45,
+`natural-lang/simpos/sum.tar.Z`, ICOT 1992), reads a text already turned
+into its intermediate language (`NAME.mea`, `NAME.org`), analyses it
+(case frames, anaphora, theme, dependency, coherence between simple
+sentences), weighs each simple sentence for a summary, and has a
+Man-machine Interface for editing the summary and a World Knowledge
+Editor. It runs on SIMPOS alone (`docs/apps_plan.md` §4).
+
+- Code: `psi/sum.py` (compile, install, run, report); kl0 models in
+  `psi/apps_simpos.py`; stand-ins in `psi/standin/`; one compiler rule in
+  `psi/espc.py`; one loader rule in `psi/librarian.py`.
+- Test: `psi/test_sum.py`; injections `tools/injections/sum.json`.
+- The archive is read in memory only. Nothing from it is in the
+  repository; the test pins ASCII fragments, the stand-ins' drawn table
+  header, and counts.
+
+Labels as in `tools/agent_rules.md`.
+
+## Verdict
+
+**RUNS-NO-ORACLE. The Summarizing Program's analysis and the importance
+evaluation run to `> Success !!` on the sample GOLF, by a route that
+needs one OURS file per text (open decision 1). The other three
+documented starts stop, each named below.**
+
+The archive prints no session and no sample output: MAN.j (Japanese)
+describes the operation in prose and lists the menus; INSTALL lists the
+catalogue steps. The program is also described in the FGCS'88 R&D
+report, `docs/nonlocal/lit/fgcs/1988/FGCS88en-proc1/88eRandD-5.pdf`
+p.12 §4.5 ("A Summarization Support System ...", references p.15),
+which prints no screen of it either. So nothing is matched. The one
+checkable item is the menu: MAN 1 (2)'s list of the analysis menu
+against the menu the held top_menu.v32 draws. They differ in small ways
+(MAN "一貫性関係の表示", drawn "4.一貫性の表示"; MAN's "...表示" with "の";
+the second column's order), so the archive's MAN is of an earlier
+version than its code (INFERENCE).
+
+## The sessions (`python3 -I psi/sum.py run --session S [--route con]`)
+
+Each is started as MAN.j says: "デバッガから次のように入力する", the system
+menu's debugger, then MAN's line (`COMMANDS` in `psi/sum.py`, HELD
+text). About 10 s each.
+
+| session | MAN | stages | stop |
+|---|---|---|---|
+| `analyse`, con route | 1 (2) (f)-(j) | 中間言語のロード `GOLF`, テキスト解析, 終了, then the line's `:eval` | **none**: the debugger answers `> Success !!` and prompts again |
+| `show`, con route | 1 (2) "フレームの表示" | from the system menu (INSTALL Remark item, OURS label): load, analysis, 3.フレームの表示, `l` (list), `0` (frame 0), RETURN, 終了 | none: the process ends |
+| `extract`, con route | 1 (2) (a)-(d) | load, 3.未知語の抽出 (GOLF.dic written empty: every word known), 4.世界知識未登録語の抽出 | **unbound receiver** in michigo.v32 (held slip, FINDING 1) |
+| `analyse`, held route | 1 (2) (f) | load: `TextName>GOLF` | the load asks `TextName>` again: no `GOLF.con` is held (open decision 1) |
+| `edit` | 2 (1) | `:you_window_make(...)` | class **gen_menu_win not loaded** (not held, below) |
+| `wkm` | 3 (1) | `:new(#main,Obj),:summary(Obj,wk,100,0),...` | **library_utility get_class_id_atom_list/4** not in the stand-in |
+
+What the analysis does (con route, measured, the test pins it):
+- the load reads GOLF.mea exactly: 89 `meaning/4`, 5 `topic/2`, 76
+  `unit_tbl/8` (the file's own counts), `max_ss` 16 through cprolog's
+  setof;
+- テキスト解析 runs over 6 sentences and 16 simple sentences (the
+  analysis window prints each number) and asserts 65 frames, 66
+  `meaning2`, 42 `anaphora`, 16 `theme`, 16 `dep`, 29 `coherence`;
+- five warnings come in the error window (`analyze_np1>` x4,
+  `analyze_np3>`), each acknowledged with RETURN as the window asks. The
+  first was traced: link_frames' `:temp(#dynamic,...)` fails after a
+  cut. It is the program's own behaviour on this text (INFERENCE: menu
+  items 5 and 6 show or ignore such words);
+- `:eval(#cogito_v32##eval)` asserts `eval(tanbun, N, V)` for N = 1..16
+  (V = 17 for the first, then 1 to 4);
+- フレームの表示: the list shows frames 0 メジャー大会, 1 root, 14 アウト,
+  16 イン, 18 人; frame 0's table is drawn with the header
+  `|\.15s|\.15s|\.4s|\.7s|`.
+
+The `show` session is started from the system menu, not the debugger:
+the frame window (1600 x 1120 at (0,0), text_anal.v32) drawn over the
+debugger's two windows needs a save area larger than winfb's 65,536
+words (`bitmap_display save/7: winfb status 4`, observed). OURS choice;
+the PSI's own save memory size is not known.
+
+## Install (`psi/sum.py` head)
+
+- INSTALL 2: package cogito_v32, `*.V32` then `*.wkm` catalogued; "If
+  error message is displayed, skip that class." 109 classes compile;
+  title.v32 is dropped (a method head in the local part: the class is
+  skipped, as INSTALL says). Three classes are defined twice:
+  inherit and dummy keep the later; **focus_pro is kept from
+  focus_pro.v32** (`KEEP`, INFERENCE, open decision 3): comp_pro.v32 and
+  if_pro.v32 define it too, naming the world knowledge classes
+  hitachi_wk and if1000_wk, which the archive does not hold; wk.v32
+  holds GOLF's.
+- The samples (COMPUTER, CRAY, GOLF, IF1000: `.mea`, `.org`) are put in
+  `me:` (OURS place). The con route adds `NAME.con` = `textname("NAME").`
+  (OURS).
+- Fonts as `psi/knov.py`; kanji_28.font (not held) entered for
+  kanji_16.font's file.
+
+## The built-ins: the census's "63 beyond", counted
+
+`docs/apps_plan.md` gives sum 22/63 (classes / built-ins beyond MENDELS).
+Of the 63:
+- **51 are not built-ins.** They are `:- dynamic` local predicates of the
+  classes dynamic, cogito_eval, gen, morph_result, wk, which espc parses
+  but `psi/esp_census.py`'s walk does not count as locals.
+- **prohibit/1 and the six of the census's unknown list** (is_a/2,
+  numeric/3, part_of/2, rel/2, unique/1, val/2) are data.wkm's dynamic
+  predicates in the prefix-operator form `:- dynamic is_a/2,...;` after
+  `add_operator(dynamic,fx,1080)`. espc now reads that form (OURS
+  reading, one declaration per element).
+- **unify/2, less_than/2**: already compiled by espc.
+- **True KL0 rows, both off every route run here:**
+  - `method_call/3` (to /11): TM-388 App. D pp.145-147, a built-in
+    (`docs/simpos/layers/KL0.md:181`, ESP.md:177; Giho 8609 p16 shows
+    it in a trace). Used only by cwindow.v32:95-111, behind the analysis
+    menu's 5.デバッグ. Six cwindow predicates are refused for it.
+    Recommendation: leave it until a route needs it (open decision 4).
+  - `set_slot/3` in the bare form (kl0 has the send form only):
+    cprolog.v32 set_debug/reset_debug, not called on the route.
+    Recommendation: as method_call (open decision 5).
+
+The census's own count is not changed here (open decision 6).
+
+## Classes and rules added (labels)
+
+- `psi/espc.py`: the prefix-operator `:- dynamic` list (data.wkm:5,
+  18-19, HELD form; OURS reading).
+- `psi/apps_simpos.py`:
+  - library_utility `assertz/3` (INTERPOLATED as assert/3; USAGE
+    inp.v32);
+  - library_utility's class argument given as the term
+    `cogito_v32##dynamic` (no `#`), taken as the atom (USAGE, 155 uses;
+    OURS reading);
+  - putf/3's `\.Mc`, `\.Md`, `\.Ms` with no first parameter (fwindow.v32
+    display/3), read as kwic's re-implementation fncSPutf.esp command/9
+    does (INFERENCE). `\.Ms` cuts and pads by characters, not by the
+    text (a kanji with no mapping is one `<hhhh>` token).
+- `psi/librarian.py` slot_number: a plain slot name that misses is tried
+  as the receiver's own component `pkg##class$name` (cprolog.v32
+  recorda/3's `:get_slot(#cprolog, ref, Ref)` on its `component ref`;
+  INFERENCE). Only lookups that missed before change.
+- `psi/standin/as_standard_io_window.esp`: `unquote_atom/1` (a no-op,
+  INTERPOLATED: putt writes through a fresh buffer), `putb/3` (the first
+  N characters as a line, INFERENCE from evaltest/michigo's use),
+  `getl/2` (the line typed, echoed, to RETURN, as a string; INFERENCE).
+- `psi/standin/multi_column_menu.esp`: `read/2` (the menu's buffer, as
+  the other menus) and a menu made with no size resized when
+  set_font/2, set_label_font/2 or set_title/2 change its natural size
+  (TM-125 p7, INFERENCE). Without it 7.終了 was cut off.
+
+## Not held (searched 2026-12-10)
+
+All 298 IFS archives were searched by content (each member, in memory)
+for gen_menu_win, jyuuyou_win, you_menu_win, hitachi_wk, if1000_wk and
+focus_pro2. Only sum.tar.Z names them, as callers. COGITO's own classes
+not in the archive (22): the Man-machine Interface's windows
+gen_menu_win, gen_hyoji_win, jyuuyou_win, you_hyouji_win, you_menu_win,
+hyou_sen_win, gen_file_win, keyw_in_win, uni_sen_win, gen_mes_win,
+y_sa_w, b_in_w (you_edit.v32:2050-2098), dbg_win, printer; gen_summary
+(run.v32:108), simple (run.v32:87), peek, debug (top_menu's debug
+items), focus_pro2 (nwindow), hitachi_wk, if1000_wk; as_turning_menu and
+with_default_mouse (natures). The README's `*.edt`, `*.sum` and `*.wk`
+files are not in the archive either. None of these is SIMPOS.
+
+## FINDINGs
+
+1. **sub.v32 append_string/3** calls `string(S,L1,_)` with S unbound,
+   and the clause keeps FileName/L/ExtL/Ext left from
+   textname_to_filename; so init_wk fails, the second clause prints its
+   putb message, and `read_dict1` refutes on an unbound ObjClass. This
+   is the held code's own slip; 世界知識未登録語の抽出 cannot run as held.
+2. **write_line/2 as a line end.** COGITO uses `:write_line(W,"")` for a
+   new line (context.v32:179 `ttynl`, fwindow ol_lp, michigo). The
+   shared as_output stand-in's write_line writes no newline (TM-112 p16
+   gives only the signature), so the lists run together on one line
+   (screen 5). Shared stand-in: not changed (open decision 2).
+3. The warnings of テキスト解析 (above) come from the held code on the
+   held text.
+
+## Open decisions (recommendation first)
+
+1. **The `.con` file.** Recommend the con route as the default:
+   `NAME.con` = `textname("NAME").`, OURS. inp.v32's load reads
+   `NAME.con` for #dynamic's saved predicates before the .mea; none is
+   held, an empty one loops on "input file error" for ever (observed),
+   and with none the load asks `TextName>` again. MAN 1 (2)(i) makes the
+   .con by saving; the sample's first one is not in the archive.
+2. **write_line/2 ends the line** in the shared as_output stand-in.
+   Recommend yes (COGITO's three uses need it); other apps' tests must be
+   re-run. Not done here: shared.
+3. **focus_pro kept from focus_pro.v32** (KEEP). Recommend keeping;
+   the alternative (the last catalogued, if_pro's) stops at
+   if1000_wk:rel/3, a class not held.
+4. **method_call/3..11 as a KL0 row.** Recommend later, off route.
+5. **bare set_slot/3 as a KL0 row.** Recommend later, off route.
+6. **The census counts `:- dynamic` locals as built-ins** (51 of sum's
+   63). Recommend fixing `psi/esp_census.py` in its own commit and
+   listing the rows that move (utter's too).
+7. **The wkm stop:** library_utility get_class_id_atom_list/4 (main.wkm
+   load_syori/2: the class ids named by the data name, then load/2).
+   Recommend a stand-in (INFERENCE from the two held calls) as the next
+   step; the World Knowledge Editor's windows are held.
+
+## Screens
+
+`docs/simpos/screens/`, drawn by `--png` (2026-12-10):
+
+| file | what |
+|---|---|
+| sum_1_analyzer.png | MAN 1 (1)'s line typed in the debugger; the analysis menu |
+| sum_2_load.png | 中間言語のロード, `TextName>GOLF` |
+| sum_3_analysis.png | テキスト解析 done (the menu again) |
+| sum_4_eval_success.png | after 終了 and :eval: `> Success !!` |
+| sum_5_frames_list.png | フレームの表示, `l`: the frames (one line: FINDING 2) |
+| sum_6_frames_one.png | frame 0's table |
+| sum_7_extract_stop.png | 世界知識未登録語の抽出's message before the stop |
+| sum_8_edit_stop.png | MAN 2 (1)'s line; the stop at gen_menu_win |
+| sum_9_wkm_stop.png | MAN 3 (1)'s line; the stop |
+| sum_10_held_textname.png | the held route: `TextName>` again |
+
+## Injections
+
+`python3 tools/inject_run.py tools/injections/sum.json`, OBSERVED
+2026-12-10 (A = test_analyse, Sh = test_show_frames, E = test_extract,
+H = test_held_route, C = test_compile, K = test_focus_pro_kept):
+
+12 of 12 caught:
+
+```
+  putf_s_cut_by_text             Sh
+  dynamic_operator_form_skipped  C
+  dyn_class_term_refused         A, E, H, Sh
+  assertz_missing                A, E, Sh
+  slot_component_fallback_off    A, E, Sh
+  getl_missing                   A, E, H, Sh
+  putb_missing                   E
+  unquote_atom_missing           A, test_edit, E, H, Sh
+  menu_read_missing              A, E, H, Sh
+  menu_not_resized               A, Sh
+  focus_pro_last_kept            A, C, K, Sh
+  con_file_empty                 A, test_con_text, E, Sh
+```

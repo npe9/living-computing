@@ -173,7 +173,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | E:euod | Reasoning System: EUODHILOS (No. 28) | `ifs/solver-prover/simpos/euod.tar.Z` | SIMPOS | NOT-RUN | census only: 18 SIMPOS classes missing, 17 beyond MENDELS, 6 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap | RUNS-NO-ORACLE |  |
 | E:fuzclust | Fuzzy Clustering Tool (No. 29) | `ifs/solver-prover/simpos/fuzclust.tar.Z` | SIMPOS | PARTIAL | compiles whole (held fonts converted to f822); from "GRAPE system" the coordinator, problem and participant menus run (RUNS-NO-ORACLE); with the owner's OURS datagram loopback (2026-12-10) the one-PSI party (this node chosen) starts its participant, which is told the problem through the loopback and opens its window; stops at a window drawn on before it is given a superior (not stood in); 単数 gives an empty party (held), refused at its first send | standard_io_window set_superior/2 of a drawn window (psi/readme/fuzclust.md) | RUNS-NO-ORACLE |  |
 | E:cil | Linguistic Knowledge Description Language (No. 40) | `ifs/natural-lang/simpos/cil.tar.gz` | SIMPOS | NOT-RUN | census only: 28 SIMPOS classes missing, 26 beyond MENDELS, 129 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap | RUNS-NO-ORACLE |  |
-| E:sum | Summarizing Support System (No. 45) | `ifs/natural-lang/simpos/sum.tar.Z` | SIMPOS | NOT-RUN | census only: 22 SIMPOS classes missing, 22 beyond MENDELS, 63 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap | RUNS-NO-ORACLE |  |
+| E:sum | Summarizing Support System (No. 45) | `ifs/natural-lang/simpos/sum.tar.Z` | SIMPOS | PARTIAL | 109 classes compile (title.v32 skipped, as INSTALL allows); from the debugger with MAN.j's line the Summarizing Program loads GOLF, analyses its 16 simple sentences and :eval weighs them, to > Success !!, on the OURS .con route (no .con held; the held route asks TextName> again); RUNS-NO-ORACLE; 世界知識未登録語の抽出 stops on a held slip (sub.v32 append_string/3), the Man-machine Interface at gen_menu_win (not held), the World Knowledge Editor at library_utility get_class_id_atom_list/4 (not stood in) | the .con route (open decision 1), then get_class_id_atom_list/4 (psi/readme/sum.md) | RUNS-NO-ORACLE |  |
 | E:icotext | A Support System for Generating Controled Jpanese Text and S (No. 46) | `ifs/natural-lang/simpos/icotext.tar.Z` | SIMPOS | PARTIAL | compiles whole; from the system menu (OURS item) all windows open and the main menu's sentence input runs to the dictionary question (RUNS-NO-ORACLE); stops at the first send to LAX (lax##laxinf), not held for PSI | LAX port (option (b), costed 2026-12-10; SAX not held in ESP, so the port reaches the first SAX call): owner to confirm (psi/readme/icotext.md) | RUNS-NO-ORACLE |  |
 | E:kwic_esp | A Sentence Retrieval Tool: KWIC(on ESP) (No. 47) | `ifs/natural-lang/simpos/kwic-esp.tar.Z`, `ifs/natural-lang/simpos/kwic-esp-002.tar.Z` | SIMPOS | NOT-RUN | census only: 27 SIMPOS classes missing, 22 beyond MENDELS, 19 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap | RUNS-NO-ORACLE |  |
 | E:utter | Experimental Dialogue System with Pragmatics-based Utterance (No. 48) | `ifs/natural-lang/simpos/utter.tar.Z` | SIMPOS | PARTIAL | the held fts/qxt/sancho2/tour.ptf run USAGE 1-4.2 on kl0 with the stand-ins; the first turn runs to its utterances (RUNS-NO-ORACLE: no printed dialogue) and into the surface generator fts2/5, then stops in the held fts##estimate @274: vector_element index 0 of 0 (EST2.esp sort_est_vector/2 on an empty estimate vector; the held knowledge_evaluater compares an unbound variable, the less by TM-388 p.67, so only the root is evaluated) | owner decision: the held program ends here (an exception on the PSI); recommended: an opt-in OURS route that passes Eval on (the held slip, psi/readme/utter.md "The stop: owner question"); a scratch run with the comparison's other outcome (unbound as the greater, no source) reached KL0 row blt e5 (fts##cts @4da) | RUNS-NO-ORACLE |  |
@@ -542,13 +542,13 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 |---|---|---|---|---|---|---|---|---|---|
 | DONE | 54 | 0 | 2 | 18 | 0 | 2 | 76 | 62 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
-| PARTIAL | 1 | 0 | 10 | 0 | 0 | 1 | 12 | 0 | 0 |
+| PARTIAL | 1 | 0 | 11 | 0 | 0 | 1 | 13 | 0 | 0 |
 | RUNS-DIFFERS | 18 | 0 | 0 | 0 | 0 | 0 | 18 | 14 | 0 |
 | STOPS | 45 | 2 | 0 | 3 | 0 | 0 | 50 | 39 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 21 | 0 | 0 | 0 | 0 | 21 | 0 | 0 |
 | NEEDS-OTHER | 3 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
-| NOT-RUN | 28 | 0 | 10 | 0 | 0 | 0 | 38 | 0 | 10 |
+| NOT-RUN | 28 | 0 | 9 | 0 | 0 | 0 | 37 | 0 | 10 |
 | KLIC-PORT | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | ORACLE | 0 | 0 | 0 | 21 | 0 | 4 | 25 | 4 | 0 |
 | VARIANT | 2 | 0 | 0 | 0 | 2 | 0 | 4 | 3 | 0 |

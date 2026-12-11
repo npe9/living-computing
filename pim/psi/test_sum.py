@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Summarizing Support System COGITO (IFS No.45, natural-lang/simpos/
+sum.tar.Z, ICOT 1992) on kl0 with the SIMPOS stand-ins: psi/sum.py,
+docs/apps_plan.md §4, psi/readme/sum.md.
+
+RUNS-NO-ORACLE: the archive prints no session and no sample output; the
+route is MAN.j's (1 (2) example of operation, 2 (1), 3 (1)), described
+also by the FGCS'88 R&D report §4.5 (psi/readme/sum.md).
+
+The archive compiles to 109 classes (title.v32 dropped, ten refusals all
+off the route: bare set_slot/3, method_call/3).  The sessions, each from
+the debugger with MAN.j's line:
+  analyse (con route): 中間言語のロード reads GOLF.mea (89 meaning, 5
+    topic, 76 unit_tbl), テキスト解析 runs over its 6 sentences / 16
+    simple sentences (five warnings, acknowledged), 終了, then :eval
+    asserts eval/3 for the 16; the debugger answers `> Success !!`;
+  show (con route, from the system menu): フレームの表示, frame 0 drawn;
+  extract (con route): 未知語の抽出 (no unknown word), then
+    世界知識未登録語の抽出 stops on an unbound receiver (held slip, sub.v32
+    append_string/3);
+  edit: stops at the class gen_menu_win (not held);
+  wkm: stops at library_utility get_class_id_atom_list/4 (not stood in);
+  analyse on the held route: TextName> asked again (no .con held).
+Only ASCII fragments, kanji the stand-ins draw (the frame table's
+header), and counts are pinned.
+
+Injections, OBSERVED 2026-12-10 (python3 tools/inject_run.py
+tools/injections/sum.json; 12 of 12 caught; A = test_analyse, Sh =
+test_show_frames, E = test_extract, H = test_held_route, C =
+test_compile, K = test_focus_pro_kept):
+  putf_s_cut_by_text             Sh
+  dynamic_operator_form_skipped  C
+  dyn_class_term_refused         A, E, H, Sh
+  assertz_missing                A, E, Sh
+  slot_component_fallback_off    A, E, Sh
+  getl_missing                   A, E, H, Sh
+  putb_missing                   E
+  unquote_atom_missing           A, test_edit, E, H, Sh
+  menu_read_missing              A, E, H, Sh
+  menu_not_resized               A, Sh
+  focus_pro_last_kept            A, C, K, Sh
+  con_file_empty                 A, test_con_text, E, Sh
+"""
+import json
+import os
+import subprocess
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
+
+import sum as S  # noqa: E402
+
+LIMIT = 300      # s for a session (about 10 s, 2026-12-10)
+_RUN = {}
+
+
+def session(name, route='con'):
+    """(stop, report) of one session, run once in a child process killed
+    after LIMIT s (psi/test_disc.py's form)"""
+    key = (name, route)
+    if key not in _RUN:
+        args = [sys.executable, '-I', os.path.join(HERE, 'sum.py'), 'run',
+                '--session', name, '--route', route, '--report']
+        try:
+            p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
+        except subprocess.TimeoutExpired:
+            _RUN[key] = ('timeout', {})
+            return _RUN[key]
+        stop, rep = None, {}
+        for line in p.stdout.splitlines():
+            if line.startswith('stop: '):
+                stop = line[6:]
+            elif line.startswith('report: '):
+                rep = json.loads(line[8:])
+        _RUN[key] = (stop, rep)
+    return _RUN[key]
+
+
+WARNINGS = ['analyze_np1>', 'analyze_np3>', 'analyze_np1>', 'analyze_np1>', 'analyze_np1>']
+
+
+class Compile(unittest.TestCase):
+    def test_compile(self):
+        ts, rep = S.compile_package()
+        self.assertEqual(len(ts), 109)
+        self.assertEqual(rep['failed'], {})
+        self.assertEqual(len(rep['dropped']), 2)
+        self.assertTrue(all(x.startswith('src/title.v32') for x in rep['dropped']))
+        self.assertEqual(sorted(rep['replaced']), ['dummy', 'focus_pro', 'inherit'])
+        # the refusals: bare set_slot/3 and method_call/3, both off the route
+        why = sorted({r[2] for r in rep['refused'] if r[2].startswith('built-in')})
+        self.assertEqual(why, ['built-in method_call/3', 'built-in set_slot/3'])
+        self.assertEqual(len(rep['refused']), 10)
+        # data.wkm's operator-form `:- dynamic ...` (espc): prohibit/1 is
+        # a dynamic predicate of the class data, not a refusal
+        data = [t for t in ts if t.id == 'cogito_v32##data']
+        self.assertEqual(len(data), 1)
+
+    def test_focus_pro_kept(self):
+        # focus_pro is kept from focus_pro.v32 (KEEP): comp_pro's and
+        # if_pro's name world knowledge classes the archive lacks
+        self.assertEqual(S.KEEP, {'focus_pro': 'src/focus_pro.v32'})
+
+
+class Session(unittest.TestCase):
+    def test_analyse(self):
+        stop, rep = session('analyse')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(rep['stages'], ['menu', 'debugger', 'analyzer', 'load', 'textname',
+                                         'analysis', 'end'])
+        self.assertEqual(rep['warnings'], WARNINGS)
+        c = rep['counts']
+        # GOLF.mea read whole (its own counts), the analysis's results
+        self.assertEqual((c['meaning/4'], c['topic/2'], c['unit_tbl/8']), (89, 5, 76))
+        self.assertEqual((c['max_ss/1'], c['frame/7'], c['meaning2/4'], c['anaphora/9'],
+                          c['theme/3'], c['dep/3'], c['coherence/5']), (1, 65, 66, 42, 16, 16, 29))
+        # :eval(#cogito_v32##eval) after 終了: one value per simple sentence
+        self.assertEqual([e[1] for e in rep['eval']], list(range(1, 17)))
+        self.assertEqual(rep['eval'][0], ['tanbun', 1, 17])
+        self.assertTrue(rep['debugger'][-1].endswith('> Success !!:- '))
+        self.assertEqual(rep['awindow'][0].count('単文番号 = '), 16)
+
+    def test_show_frames(self):
+        stop, rep = session('show')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> has ended')
+        self.assertEqual(rep['warnings'], WARNINGS)
+        f = rep['fwindow']
+        # fwindow.v32's table: `\.46c`, then the header `|\.15s|\.15s|\.4s|\.7s|`
+        self.assertEqual(f[0], '=' * 46)
+        self.assertIn('フレーム識別子=   0', f[1])
+        self.assertEqual(f[3], '|             属性|            属性値|単文番号|      格|')
+        self.assertEqual(f[-1].rstrip(), 'リターン:終了,l:一覧,番号:表示 >')
+
+    def test_extract(self):
+        stop, rep = session('extract')
+        self.assertEqual(stop, 'unbound receiver: send refute/3 to an unbound receiver')
+        self.assertEqual(rep['where'][0], 'cogito_v32##michigo @2c9')
+        self.assertEqual(rep['warnings'], [])
+
+    def test_edit(self):
+        stop, rep = session('edit', 'held')
+        self.assertEqual(stop, 'simpos: send simpos##gen_menu_win:gen_menu_win/3 (class class not loaded)')
+        self.assertEqual(rep['where'][0], 'cogito_v32##youyaku_edit @163c')
+
+    def test_wkm(self):
+        stop, rep = session('wkm', 'held')
+        self.assertEqual(stop, 'simpos: send simpos##library_utility:get_class_id_atom_list/4 '
+                               '(not in the stand-in)')
+        self.assertEqual(rep['where'][0], 'cogito_v32##main @b8')
+
+    def test_held_route(self):
+        # no .con held: the load asks TextName> again, nothing read
+        stop, rep = session('analyse', 'held')
+        self.assertEqual(rep['counts'], {'textname/1': 1})
+        self.assertEqual(rep['warnings'], [])
+
+
+class Units(unittest.TestCase):
+    def test_con_text(self):
+        self.assertEqual(S.con_text('GOLF'), 'textname("GOLF").')
+
+    def test_login_com(self):
+        held = '{"(Pseudo)Multi-PSI Installer",user##multi_psi_installer}'
+        self.assertEqual(S.login_com_text(held), held + ',\n           ' + S.MENU_ITEM)
+
+
+if __name__ == '__main__':
+    unittest.main()

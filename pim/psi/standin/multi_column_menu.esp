@@ -22,4 +22,48 @@ nature
         as_mouse_input,
         inferior_window;
 
+instance
+
+% :read(W, ^Code) -- COGITO (sum, IFS No.45, 2026-12-10): top_menu.v32
+% menu/0 makes `multi_column_menu_with_icon` (nature multi_column_menu,
+% with_icon; :190-194) and reads it with `:read(#top_menu!menu, Code)` in
+% a repeat, then deactivates, runs Code and activates it again.  As
+% standard_menu.esp's read/2 (its labels): the item_id of the item
+% clicked (TM-125 p18 5.6 "the item_id associated to that item will be
+% returned as code").
+% LABEL: INTERPOLATED (RECONSTRUCTED-FROM-MANUAL, TM-125 p18 5.6; the buffer OURS)
+:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
+
+% :set_font(W, F), :set_label_font(W, F), :set_title(W, T) -- COGITO (sum,
+% 2026-12-10): top_menu.v32 make_menu/1 creates the menu with no size and
+% no font, then sends set_font/2, set_label_font/2 and set_title/2 before
+% the first show.  A menu is sized by its items (TM-125 p7, as_menu.esp
+% natural_size/3), so a menu made with no size is sized again for the new
+% font and label: the difference of the items' natural size and of the
+% label's height added to its size (OURS; the stand-in sized it once, at
+% create, in the device's default font, and the last rows were cut).  A
+% menu given a size keeps it.
+% LABEL: INFERENCE (TM-125 p7 sized by its items; the resizing on a new
+% font OURS)
+:set_font(W, F) :-
+        before(W, Iw, Ih, Lh), W!font := F, resized(W, Iw, Ih, Lh), :redraw(W);
+:set_label_font(W, F) :-
+        before(W, Iw, Ih, Lh), W!label_font := F, resized(W, Iw, Ih, Lh), :redraw(W);
+:set_title(W, T) :-
+        before(W, Iw, Ih, Lh), W!title := T, resized(W, Iw, Ih, Lh), :redraw(W);
+
+local
+
+before(W, Iw, Ih, Lh) :- :natural_size(W, Iw, Ih), label_h(W, Lh);
+
+resized(W, _, _, _) :- W!sized == yes, !;
+resized(W, Iw0, Ih0, Lh0) :-
+        :natural_size(W, Iw, Ih), label_h(W, Lh),
+        :set_size(W, W!w + Iw - Iw0, W!h + Ih - Ih0 + Lh - Lh0);
+
+% the label's height in dots, as basic_window.esp label_height/2
+label_h(W, 0) :- W!label_flag \== on, !;
+label_h(W, H) :- F = W!label_font, F \== 0, !, H = F!height + 4;
+label_h(_, H) :- :default_font(#bitmap_display, _, _, Ch), H = Ch + 4;
+
 end.

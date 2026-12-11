@@ -171,6 +171,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/fuzclust.md`](readme/fuzclust.md) | 228 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant opens its window, then stops (a drawn window given a superior) |
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 318 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10) |
 | [`readme/papyrus.md`](readme/papyrus.md) | 267 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; the PROOF EDITOR, Load, a theorem drawn as goal 1; stops where a class is made at run time from a term (2026-12-10) |
+| [`readme/sum.md`](readme/sum.md) | 224 | COGITO (sum, IFS No.45), the tenth: 109 classes; from the debugger as MAN.j says, the analysis and :eval to `> Success !!` on GOLF (OURS .con route); フレームの表示; extract, edit and wkm stops named; RUNS-NO-ORACLE (2026-12-10) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 216 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 215 | Open items |
 
@@ -349,6 +350,16 @@ classes the census counted missing are all in papyrus.pak. The stop: the
 first superclass RETURN makes the type-definition class at run time from a
 class term, which the Librarian model does not take (an open decision).
 Page: [`readme/papyrus.md`](readme/papyrus.md); test `test_papyrus.py`.
+
+**COGITO** (sum, IFS No.45, 2026-12-10), the tenth: 109 classes compile
+(title.v32 skipped, as INSTALL allows). Started from the debugger with
+MAN.j's line, the Summarizing Program loads GOLF, analyses its 16 simple
+sentences, and the line's `:eval` weighs them, to `> Success !!`; this
+needs an OURS `GOLF.con` (none held: an open decision). 世界知識未登録語の
+抽出 stops on a held slip; the Man-machine Interface at a class not held;
+the World Knowledge Editor at a library_utility method not stood in.
+RUNS-NO-ORACLE (nothing printed). Page: [`readme/sum.md`](readme/sum.md);
+test `test_sum.py`.
 
 **Open items** (espc's silent drops, unnamed KL0 opcodes, the after-demon
 order, the class `class`, the library and symbolizer, unwitnessed
