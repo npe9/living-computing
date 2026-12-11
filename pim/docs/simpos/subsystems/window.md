@@ -732,8 +732,9 @@ with `move_to_last/1`, `insert_string(B,S)` and `:insert(B, key#lf)` for a newli
 
 **Screen form** (SCREENSHOT: IPSJ 36239 p5-6; IPSJ 114012 Fig. 2; esp.wmv@108-149):
 - text pane;
-- a reverse mode line, e.g. `PMACS(esp)[65,26] demo i3psi7::>sys>user>hiroyuki>demo.esp --74%--`, with these
-  fields:
+- a mode line, e.g. `PMACS(esp)[65,26] demo i3psi7::>sys>user>hiroyuki>demo.esp --74%--`, in plain text in a strip
+  between two rules, NOT reversed (corrected 2026-12-11: IPSJ 36239 p5, Giho 8609 PDF p16 Fig. 8, TM-153 PDF p28 and
+  esp.wmv@108, @138 all show it plain; `../interface_evidence.md` P1), with these fields:
   - editor name;
   - major mode in parentheses;
   - `[a,b]`, meaning unknown (window size in characters? INFERENCE);
@@ -742,7 +743,9 @@ with `move_to_last/1`, `insert_string(B,S)` and `:insert(B, key#lf)` for a newli
   - `--Top--` / `--N%--`;
 - an echo line below, e.g. `Visit File(move_win.esp):`, `Read! >sys>user>demo>8pzl.esp.1`, `Find File:`.
 
-The video has round brackets `(87,26)`; the 1986 screenshots have `[48,17]`. VARIANT.
+The video has round brackets `(87,26)`; the 1986 screenshots have `[48,17]`. VARIANT. The three printed 1986 screens all have square brackets and a comma, so the video's round brackets
+(320×240) are probably a misreading (`../interface_evidence.md` V18, P3). The echo area is its own pane of 2-3 lines
+under the mode line; Giho 8609 PDF p16 prints `Read: >sys>user>demo>8PZL.ESP.7` with a colon (P2, P4).
 
 **EDITOR MENU** (pop-up; IPSJ 36239 p5, SCREENSHOT, 2.50): `ABORT`, `List Buffers`, `Save All Files`, `Set Font`,
 `Set Echo Font`, `Set Window Size`, `From Whiteboard`, `To Whiteboard`. TM-229 p6 (2.x) has `Set Same Font` in place
@@ -1199,6 +1202,11 @@ fuzclust/fuzclust/src/compare.comp:34; gog-esp/DISPB3.ESP:377).
 - uncovered areas are not cleared.
 
 ### 4.2 The screen and the status line
+
+The 2026-12-11 pass over the video and Giho 8609 (every frame at 2 fps; every page of the PSI, ESP and Ext Kernel
+articles as images) is `../interface_evidence.md`: the dot-stipple background, the menu title and hover box, the
+status band's row-2 box and `spool`, the calibration of the 1986 screen (≈1,200 dots across, ≈13×24 character
+cells), and the Pmacs TODOs.
 
 **Screen size.** VARIANT by source (notes: trtm_window.md Q5; trtm_manuals.md):
 

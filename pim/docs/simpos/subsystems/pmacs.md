@@ -55,6 +55,7 @@ the selector is named in the table in §5.
 | primer | `primer25.tex:86` | "Edit ... using the PMACS editor" |
 | chal INSTALL | `chal/INSTALL:5-11` | "Invoke pmacs", `M-x set_package`, `M-x catalogue_and_save` |
 | screenshots | window.md §2.11 | the mode line, the echo line (`Find File:`, `Read! <path>`), the EDITOR MENU |
+| screenshots, 2026-12-11 pass | `../interface_evidence.md` §2, §3.1, §6 | the mode line plain between rules (not reversed), `[C,R]`, a 2-3 line echo pane, `Read: <path>`: TODOs P1-P4 |
 
 **Where they are held** (under `docs/nonlocal/`, the files on disk and their rows and
 checksums in `IFS_MANIFEST.md` and `LIT_MANIFEST.md`; nothing new is committed):
