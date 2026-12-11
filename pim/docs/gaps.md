@@ -12,7 +12,7 @@ the source file has the detail.
 
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
-| boot | 8 | 0 | 12 | 20 |
+| boot | 9 | 0 | 15 | 24 |
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
@@ -24,7 +24,7 @@ the source file has the detail.
 | SIMPOS stand-ins | 0 | 135 | 0 | 135 |
 | fonts | 0 | 2 | 1 | 3 |
 | not held | 0 | 0 | 70 | 70 |
-| **all** | **172** | **177** | **105** | **454** |
+| **all** | **173** | **177** | **108** | **458** |
 
 ## What next, in order (across tracks)
 
@@ -64,7 +64,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 
 ## The rows
 
-### boot (20)
+### boot (24)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -73,7 +73,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-03 | [b8] wpkbb := a0020000, [b9] wpkbl := a0027fff | BUILD | OURS, laid by `u3_goals.WPKB`; path: u3e firmware-order boot (START 209f-20c0), u3e_packet probes, F4 | the original producer: the CSP's initialize / PARAM loader, or the patch `.com` (`change` 0:b8) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-04 | (10 : 9) = [a0000009] := {INT, 0} | ACQUIRE | OURS, laid by `u3e_packet.CELL9_VALUE`; `f4_count.CELL9_VALUE` (F4 twel...; path: u3e_packet `event_arm_c9`; F4 counted run and the segments laid fro... | the original producer: the patch `.com` (`change` a:9) or INIT `.mbn` | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-05 | (10 : 68) := {ATOM, NEW_ATOM0}, (10 : 69) := {INT, 1000000 - NEW_ATOM0} (the atom-supply seed) | BUILD | OURS, laid by `u3e_ipl.ATOM_SUPPLY`; path: u3e (both orders), u3e_packet probes, F4 (`f4_count` lays it too):... | the original producer: the held supply_atom_number (top:go1/4: (512, 15872)), which runs after the first new_atom in held order (`u3e_atom.py` order) | `ref/pu/readme/boot_assumptions.md` |
-| BOOT-06 | 32d2 := {INTo, 00010000} (builtin table, index 2d2 new_atom) | ACQUIRE | OURS, laid by `u3e_blttbl.BLT_OURS` / `apply_blttbl()`; path: u3e_blttbl probe (`na_run`, `u3e_past_475`); F4 counted run and seg... | the original producer: none held; the patch `.com` (`change` 0:32d2) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-06 | 32d2 := {INTo, 00011000} (builtin table, index 2d2 new_atom; bits 15..0 body_builtin_type 1000 since F4's sixteenth milestone, was 00010000) | ACQUIRE | OURS, laid by `u3e_blttbl.BLT_OURS` / `apply_blttbl()`; path: u3e_blttbl probe (`na_run`, `u3e_past_475`); F4 counted run and seg... | the original producer: none held; the patch `.com` (`change` 0:32d2) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-07 | 3d2 := {COD, 2d2} (D-code table [300 + opcode], new_atom) | ACQUIRE | OURS, laid by `u3e_blttbl.BLT_OURS` / `apply_blttbl()`; path: as 32d2 | the original producer: none held; sysinit's two blocks at 200 hold {00, 0} there (PSI-III data) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-08 | (10 : 42) := {INT, 800000} (new_vector's size limit, 8 M words) | BUILD | OURS, laid by `u3e_ipl.VECTOR_LIMIT` (via `U3.PARAM_OURS`); path: u3e (both orders), F4, u3e_blttbl's probe | the original producer: the CSP's syspara_init/1 (csp_pes initialize/3 @1ec) or the patch `.com` (`change` a:42) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-09 | [a0] pmp_pes := {INT, 0} | BUILD | OURS, laid by `u3_goals.PARAM_A0` (boot()); path: every u3_goals boot: u3e, F4 | the original producer: the CSP's parameter loader (syspara_init/1) or the patch `.com` | `ref/pu/readme/boot_assumptions.md` |
@@ -84,9 +84,13 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-14 | D-code table 3f1 := {COD, 2f1} (index f1 = the CSP's `apply`; decision 12) | ACQUIRE | OURS, laid by `f4_count.DCODE_APPLY` (owner decision 12, 2026-12-09, "s...; path: F4 counted run, ipl:boot/0's create_shoen (held words alone) and th... | the original producer: none held: PMPSI.DIR holds only pimm.MEkbn, sysidat, sysinit, syspsi; kl1kp.kbn and pimm_patch.com not held; VPIM's D-code loader (`_On_Symmetry_lo... | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-15 | the network table: [a1] pmp_ncab := 30000004, [a2] pmp_ncas := 1800; PE -1's (the host's) entry 30000000-30000003 := 30000008, 30001808,... | BUILD | OURS, laid by `f4_count.net_words()` = `psi/csp_after_start.NET_INIT` (...; path: F4 counted run (boot0, from instruction 377) and the segments laid... | the original producer: the CSP's initialize (held, not run on this route) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-16 | code cell 2f1 := pimm_stubs' encoding of instruction 22:f1 (the D-code apply: a built-in instruction, opcode f1, args 0 1) | ACQUIRE | OURS, laid by `f4_count.apply_words()` (owner decision 17, 2026-12-10,...; path: F4 counted runs (ipl:boot0/0 from 1680, ipl:boot/0 from 126) and th... | the original producer: the CSP's blttbl names index f1 `apply`; its real code cells are not held (decision 15's FINDING: the real D-code needs a second cell, which would... | `ref/pu/readme/boot_assumptions.md` |
-| BOOT-17 | code cell 212 := pimm_stubs.PROCEED (proceed), and the A stage at 2f1 sets R04 := {COD, 212} (`state.A_STAGE_NEXT`) | ACQUIRE | OURS, laid by `f4_count.apply_words()` / `f4_count.start()` (owner deci...; path: as above | the original producer: as above | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-17 | code cell 214 := pimm_stubs.PROCEED (proceed), and the A stage at 2f1 sets R04 := {COD, 214} (`state.A_STAGE_NEXT`; 212 until owner decis... | ACQUIRE | OURS, laid by `f4_count.apply_words()` / `f4_count.start()` (owner deci...; path: as above | the original producer: as above | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-18 | code cell 2d2 := pimm_stubs' encoding of instruction 22:d2 (the D-code new_atom: a built-in instruction, opcode d2, argument A0) | ACQUIRE | OURS, laid by `f4_count.new_atom_words()` (owner decision 18, 2026-12-1...; path: F4 counted runs (ipl:boot0/0 from 1947, ipl:boot/0 from 1973) and t... | the original producer: the CSP's blttbl names decode index 2d2 'newatm' (u3e_blttbl's docstring); its real code cells are not held | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-19 | code cell 213 := pimm_stubs.PROCEED (proceed), and the A stage at 2d2 sets R04 := {COD, 213} (`state.A_STAGE_NEXT`) | ACQUIRE | OURS, laid by `f4_count.new_atom_words()` / `f4_count.start()` (owner d...; path: as above | the original producer: as above | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-20 | code cell 202 := {23, 6100fffe}, `execute 0` with label 202 itself: the idle goal | ACQUIRE | OURS, laid by `f4_count.IDLE_CELL` / `EXEC_SELF` / `idle_word()`, laid...; path: F4 counted runs and the segments (every caller of `f4_count.start`)... | the original producer: the CSP-built start's real 202 (u3_goals PROBE 202; not held) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-21 | the wake: pstr (W1f) bit 19 and slit_check set, and the FEP's TEST UNIT READY reply in PE 0's network area (NET_AT 30001808: two 7-cell p... | BUILD | OURS, laid by `f4_count.deliver_reply()` / `reply_cells()` (owner decis...; path: ipl:boot/0 only, at its first dispatch of 202 (instruction 2216) | the original producer: the FEP's real reply (held CSP / FEP side, not run); the held writer of pstr bit 19 (the `interrupt` condition, the network poll 0353-0366: not read) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-22 | code cells 21d-22d := an OURS body of VPIM `_Dcode_vect_unifier` uni_v/3 (17 cells: try_me_else, switch_on_non_integer, the element loop... | ACQUIRE | OURS, laid by `f4_count.unify_vector_words()` (the F4 second scout's, `...; path: ipl:boot/0, from the D-code goal get_bound_value makes for two shor... | the original producer: the firmware's real D-code body (not held) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-23 | code cell 212 := `jump 22f`; cells 22f-23b := an OURS body of VPIM `_Dcode_list_unifier` (wait_list, read_variable car / cdr of both, col... | ACQUIRE | OURS, laid by `f4_count.list_unifier_words()` (owner decision 21; at 22...; path: NOT reached by either counted run (no run unifies two lists yet) | the original producer: the firmware's real D-code body (not held) | `ref/pu/readme/boot_assumptions.md` |
 | DEC-raise-4ef2 | F4 raise: the exception table at 4ef2 ([R0c + R01]) has no held writer | BUILD | none (raise not taken); decided (owner 2026-12-09): search for a held writer first; if none, a least-committal OURS table with a boot_assumptions.md row and an injection | a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs | `ref/pu/readme/f4.md` |
 
 ### microcode (38)
@@ -115,7 +119,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | MC-OPEN-8 | u3e (10 : 42) = new_vector's size limit (VECTOR_LIMIT: meaning INFERENCE, VPIM; value 800000 OURS), only >= 400 discriminated; JMPF 1 CNDF a condit... | RECONSTRUCT | reading: INFERENCE, OURS | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-9 | u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED (S stage MDR2 := R(10 / EMO1), INFERENCE; thesis p.128 WR set-up), value NOT discriminat... | RECONSTRUCT | reading: ADOPTED, INFERENCE, OURS, not decoded | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-10 | u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW, INFERENCE), NOT discriminated from row 4; TDPF 1's TDAR column 6 discriminated (wai... | RECONSTRUCT | reading: INFERENCE, OURS | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
-| MC-OPEN-11 | F4 (ref/pu/readme/f4.md; INFERENCE, word-scoped, f4_count.F4_*): new_string past 7 cells 1f07 shift_left, 1f08 prior, 1f09 jr, 1f0a goto jr (only t... | RECONSTRUCT | reading: INFERENCE, OURS, not decoded | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
+| MC-OPEN-11 | F4 (ref/pu/readme/f4.md; INFERENCE, word-scoped, f4_count.F4_*): new_string past 7 cells 1f07 shift_left, 1f08 prior, 1f09 jr, 1f0a goto jr (only t... | RECONSTRUCT | reading: INFERENCE, OURS, not decoded, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-F4-1 | F4 sweep stop #1: switch_on_non_atom (44 segments; ref/pu) | BUILD | GAP: 2442: CNDF 7 EM1 1e: flag MRP, value not given | the arm modelled in ref/pu and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
 | MC-F4-2 | F4 sweep stop #2: get_bound_value (44 segments; pimf) | BUILD | GAP: get_bound_value: a ring block not at its variable's head (TAG:V, older chain TAG:V; ref/pu 0ab0's other rows), not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
 | MC-F4-3 | F4 sweep stop #3: collect_vector (41 segments; pimf) | BUILD | GAP: collect_vector of TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |

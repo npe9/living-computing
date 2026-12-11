@@ -46,7 +46,11 @@ THE STEP.  For each instruction at pimf's next pc:
      written-cells compare, cheap at any heap size - W1f, istr, the
      state.FLAGS, and the next pc (routine_check.held_npc's rule).  The
      whole memory is compared once more at the end (pu.changed_cells).
-  No harness write between instructions, no projection, no masked field.
+  No projection, no masked field.  One harness write between
+  instructions, labelled OURS (owner decision 20, F4 sixteenth
+  milestone): on ipl:boot/0's first dispatch of the idle cell 202, the
+  FEP's SCSI reply into PE 0's network area and pstr bit 19 /
+  slit_check, written into both sides alike (deliver_reply).
 ORDER ORACLE.  pimf is the order (plan decision 4).  pimm.py runs the
 same held ipl:boot0/0 with the device attached (u3e_atom.order's
 set-up); its cell sequence is compared with pimf's, and the first
@@ -199,9 +203,13 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # the boot goal's own record, whose code {COD, 202} names a cell never
 # written (u3_goals' PROBE 202 question): recorded, the stop.
 # Before: 1947, 36826 words, 97 kinds, stop 2d2.
+# F4 sixteenth milestone (owner decisions 19, 22): cell 202 laid as the
+# idle goal (execute 0 to itself); boot0 stays pinned there, now the stop
+# 'idle' (was ('pimf', 2027, '00000202', '?'), held 'STOP the instruction
+# cell 00000202 never written')
 F4_PINNED = {'matched': 2027, 'words': 37668, 'kinds': 97, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 2027, '00000202', '?'),
-             'held': 'STOP the instruction cell 00000202 never written'}
+             'stop': ('idle', 2027, '00000202', 'execute'),
+             'held': '4 words, A none written'}
 # F4 ninth milestone (2026-12-09): pimf's create_shoen (ref/pimf/shoen.py,
 # OBSERVED at this one instance) matches the held words' 423; boot/0 27 ->
 # 33, the stop is proceed at 201 (the new shoen's goal, dispatched under
@@ -242,9 +250,14 @@ F4_PINNED = {'matched': 2027, 'words': 37668, 'kinds': 97, 'order_diff': 102, 'e
 # & f zero, the event left pending), an otherwise suspending into the arm,
 # a %request_resource supplied with S + 1 = 0, then the stop at 202 as
 # boot0.  Before: 1973, 37065 words, 98 kinds, stop 2d2.
-F4_BOOT_PINNED = {'matched': 2216, 'words': 43693, 'kinds': 98, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 2216, '00000202', '?'),
-                  'held': 'STOP the instruction cell 00000202 never written'}
+# F4 sixteenth milestone (owner decisions 19-22): the idle goal at 202, the
+# OURS wake with the FEP's SCSI reply, the network receive and the type-1d
+# arm, the D-code vector goal at 21d: 2216 -> 2986, stop put_reused_structure
+# on a long vector (VECTo, size 7), not modelled (was ('pimf', 2216,
+# '00000202', '?'), 43693 words, 98 kinds)
+F4_BOOT_PINNED = {'matched': 2986, 'words': 60078, 'kinds': 106, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 2986, 'e0000ef2', 'put_reused_structure'),
+                  'held': 'STOP 31b4: ALU operation shift_left'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -524,8 +537,8 @@ INJECT = {
     'pimf_apply_crr_off': {'matched': 1680, 'stop': ('DIFF', 1680, '000002f1', 'apply'), 'end_diff': 0},
     'pimf_apply_crr_off@boot': {'_boot': True, 'matched': 126, 'stop': ('DIFF', 126, '000002f1', 'apply'), 'end_diff': 0},
     'pimf_apply_args_rev': {'matched': 1680, 'stop': ('DIFF', 1680, '000002f1', 'apply'), 'end_diff': 4},
-    'pimf_proceed_crr_goal': {'matched': 1681, 'stop': ('DIFF', 1681, '00000212', 'proceed'), 'end_diff': 0},
-    'pimf_proceed_crr_goal@boot': {'_boot': True, 'matched': 127, 'stop': ('DIFF', 127, '00000212', 'proceed'), 'end_diff': 0},
+    'pimf_proceed_crr_goal': {'matched': 1681, 'stop': ('DIFF', 1681, '00000214', 'proceed'), 'end_diff': 0},   # F4 16th: the apply continuation 212 -> 214 (decision 21)
+    'pimf_proceed_crr_goal@boot': {'_boot': True, 'matched': 127, 'stop': ('DIFF', 127, '00000214', 'proceed'), 'end_diff': 0},
     'pimf_enq_cell13_off': {'matched': 1712, 'stop': ('DIFF', 1712, 'e000440e', 'enqueue_goal'), 'end_diff': 1},
     'pimf_enq_cell13_off@boot': {'_boot': True, 'matched': 140, 'stop': ('DIFF', 140, 'e0001ea5', 'enqueue_goal_external'), 'end_diff': 1},
     'pimf_egx_cached_off': {'matched': 1700, 'stop': ('pimf', 1700, 'e0004402', 'enqueue_goal_external'), 'end_diff': 0},
@@ -585,25 +598,71 @@ INJECT = {
     'new_atom_unlaid@boot': {'_boot': True, 'matched': 1973, 'stop': ('pimf', 1973, '000002d2', '?'), 'end_diff': 0},
     'new_atom_cont_off': {'matched': 1948, 'stop': ('pimf', 1948, '000002d3', '?'), 'end_diff': 0},
     'new_atom_cont_off@boot': {'_boot': True, 'matched': 1974, 'stop': ('pimf', 1974, '000002d3', '?'), 'end_diff': 0},
-    'off_na_refill_w1d': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'off_na_refill_w1d': {'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute'), 'end_diff': 0},
     'off_na_refill_w1d@boot': {'_boot': True, 'matched': 1985, 'stop': ('ref/pu', 1985, 'e0003cc1', 'create_shoen'), 'end_diff': 187},
-    'off_na_event_shift': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'off_na_event_shift': {'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute'), 'end_diff': 0},
     'off_na_event_shift@boot': {'_boot': True, 'matched': 2004, 'stop': ('ref/pu', 2004, '00000201', 'proceed'), 'end_diff': 0},
-    'off_na_suspend_shift': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'off_na_suspend_shift': {'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute'), 'end_diff': 0},
     'off_na_suspend_shift@boot': {'_boot': True, 'matched': 2007, 'stop': ('ref/pu', 2007, 'e0003db2', 'otherwise'), 'end_diff': 12},
     'pimf_fp_vect3o_same_off': {'matched': 1948, 'stop': ('pimf', 1948, '00000213', 'proceed'), 'end_diff': 1},
     'pimf_fp_vect3o_same_off@boot': {'_boot': True, 'matched': 1974, 'stop': ('pimf', 1974, '00000213', 'proceed'), 'end_diff': 1},
-    'pimf_shoen_refill_off': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'pimf_shoen_refill_off': {'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute'), 'end_diff': 0},
     'pimf_shoen_refill_off@boot': {'_boot': True, 'matched': 1985, 'stop': ('pimf', 1985, 'e0003cc1', 'create_shoen'), 'end_diff': 1},
-    'pimf_pk_budget_off': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'pimf_pk_budget_off': {'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute'), 'end_diff': 0},
     'pimf_pk_budget_off@boot': {'_boot': True, 'matched': 2004, 'stop': ('DIFF', 2004, '00000201', 'proceed'), 'end_diff': 9},
-    'pimf_suspend_arm_off': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'pimf_suspend_arm_off': {'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute'), 'end_diff': 0},
     'pimf_suspend_arm_off@boot': {'_boot': True, 'matched': 2007, 'stop': ('DIFF', 2007, 'e0003db2', 'otherwise'), 'end_diff': 10},
-    'pimf_rr_supply_s1_off': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'pimf_rr_supply_s1_off': {'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute'), 'end_diff': 0},
     'pimf_rr_supply_s1_off@boot': {'_boot': True, 'matched': 2082, 'stop': ('pimf', 2082, '00000201', 'proceed'), 'end_diff': 12},
     'pimf_strop_low_first': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_strop_r03_zero': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_to_proc_cell13_off': {'_mode': '--to-processor', 'synth': 'caught'},
+    'list_unifier_unlaid#cells': {'_mode': '--unifier-cells', 'synth': 'caught'},
+    'unify_vector_unlaid#cells': {'_mode': '--unifier-cells', 'synth': 'caught'},
+    'idle_proceed#cells': {'_mode': '--unifier-cells', 'synth': 'caught'},
+    # F4 sixteenth milestone (owner decisions 19-22; OBSERVED 2026-12-11).
+    # boot0's rows that only echoed its pin now end ('idle', 2027, ...);
+    # wake_off and wake_no_slit end alike (the slit check needs both)
+    'idle_unlaid': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'idle_unlaid@boot': {'_boot': True, 'matched': 2216, 'stop': ('pimf', 2216, '00000202', '?'), 'end_diff': 0},
+    'idle_proceed': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', 'proceed'), 'end_diff': 1},
+    'idle_proceed@boot': {'_boot': True, 'matched': 2216, 'stop': ('pimf', 2216, '00000202', 'proceed'), 'end_diff': 1},
+    'unify_vector_unlaid@boot': {'_boot': True, 'matched': 2718, 'stop': ('pimf', 2718, '0000021d', '?'), 'end_diff': 0},
+    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 2986, 'stop': ('pimf', 2986, 'e0000ef2', 'put_reused_structure'), 'end_diff': 0},   # NOT caught: no run unifies two lists (caught by --unifier-cells, the '#cells' row)
+    'wake_off@boot': {'_boot': True, 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute'), 'end_diff': 0},
+    'wake_no_slit@boot': {'_boot': True, 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute'), 'end_diff': 0},
+    'reply_unlaid@boot': {'_boot': True, 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_exec_slit_zero_off@boot': {'_boot': True, 'matched': 2216, 'stop': ('DIFF', 2216, '00000202', 'execute'), 'end_diff': 0},
+    'pimf_net_receive_off@boot': {'_boot': True, 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_scsi_status_off@boot': {'_boot': True, 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed'), 'end_diff': 14},
+    'pimf_scsi_complete_off@boot': {'_boot': True, 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed'), 'end_diff': 16},
+    'pimf_scsi_goal_order@boot': {'_boot': True, 'matched': 2986, 'stop': ('pimf', 2986, 'e0000ef2', 'put_reused_structure'), 'end_diff': 0},   # NOT caught: the packed status and [rec + 10h] are both {INT, 0} on this reply (OBSERVED), so the order of goals 6 / 5 is not discriminated
+    'pimf_scsi_pool_off@boot': {'_boot': True, 'matched': 2217, 'stop': ('DIFF', 2217, '00000201', 'proceed'), 'end_diff': 2},
+    'pimf_gv_hook_chain_free_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('DIFF', 2220, '00000210', 'get_value'), 'end_diff': 1},
+    'pimf_gv_atoms_equal_off@boot': {'_boot': True, 'matched': 2746, 'stop': ('pimf', 2746, '0000022b', 'get_value'), 'end_diff': 0},
+    'pimf_gbv_vect_dcode_off@boot': {'_boot': True, 'matched': 2714, 'stop': ('pimf', 2714, 'e0001560', 'get_bound_value'), 'end_diff': 0},
+    'pimf_new_string_top_off@boot': {'_boot': True, 'matched': 2393, 'stop': ('pimf', 2393, 'e000152d', 'new_string'), 'end_diff': 0},
+    'pimf_sized_refill4_off@boot': {'_boot': True, 'matched': 2781, 'stop': ('pimf', 2781, 'e0001c7f', 'put_vector_N[04]'), 'end_diff': 0},
+    'pimf_sized_refill5_off@boot': {'_boot': True, 'matched': 2401, 'stop': ('pimf', 2401, 'e0001535', 'merge'), 'end_diff': 0},
+    'pimf_suspend_refill_off@boot': {'_boot': True, 'matched': 2861, 'stop': ('DIFF', 2861, 'e0001db0', 'suspend'), 'end_diff': 129},
+    'pimf_wait_nil_unbound_off@boot': {'_boot': True, 'matched': 2686, 'stop': ('pimf', 2686, 'e0001597', 'wait_nil'), 'end_diff': 0},
+    'pimf_velem_deref_free_off@boot': {'_boot': True, 'matched': 2727, 'stop': ('DIFF', 2727, '00000227', 'vector_element'), 'end_diff': 2},
+    'pimf_me_atom_off@boot': {'_boot': True, 'matched': 2743, 'stop': ('DIFF', 2743, '00000228', 'mark_element'), 'end_diff': 1},
+    'pimf_collect_v5_off@boot': {'_boot': True, 'matched': 2762, 'stop': ('pimf', 2762, 'e0001373', 'collect_vector'), 'end_diff': 0},
+    'pimf_prs_long_raise_off@boot': {'_boot': True, 'matched': 2986, 'stop': ('ref/pu', 2986, 'e0000ef2', 'put_reused_structure'), 'end_diff': 0},
+    'off_nr_cnd1@boot': {'_boot': True, 'matched': 2217, 'stop': ('ref/pu', 2217, '00000201', 'proceed'), 'end_diff': 46},
+    'off_nr_j1@boot': {'_boot': True, 'matched': 2217, 'stop': ('DIFF', 2217, '00000201', 'proceed'), 'end_diff': 46},
+    'off_nr_shift@boot': {'_boot': True, 'matched': 2217, 'stop': ('ref/pu', 2217, '00000201', 'proceed'), 'end_diff': 46},
+    'off_nr_adf3@boot': {'_boot': True, 'matched': 2217, 'stop': ('ref/pu', 2217, '00000201', 'proceed'), 'end_diff': 46},
+    'off_nr_sub1@boot': {'_boot': True, 'matched': 2217, 'stop': ('ref/pu', 2217, '00000201', 'proceed'), 'end_diff': 36},
+    'off_sc_mcf30@boot': {'_boot': True, 'matched': 2217, 'stop': ('ref/pu', 2217, '00000201', 'proceed'), 'end_diff': 36},
+    'off_sc_jr@boot': {'_boot': True, 'matched': 2217, 'stop': ('ref/pu', 2217, '00000201', 'proceed'), 'end_diff': 36},
+    'off_sc_dispatch@boot': {'_boot': True, 'matched': 2217, 'stop': ('ref/pu', 2217, '00000201', 'proceed'), 'end_diff': 36},
+    'off_sc_cnd1@boot': {'_boot': True, 'matched': 2217, 'stop': ('ref/pu', 2217, '00000201', 'proceed'), 'end_diff': 35},
+    'off_uv_w1d@boot': {'_boot': True, 'matched': 2727, 'stop': ('ref/pu', 2727, '00000227', 'vector_element'), 'end_diff': 2},
+    'off_uv_alf_equal@boot': {'_boot': True, 'matched': 2746, 'stop': ('ref/pu', 2746, '0000022b', 'get_value'), 'end_diff': 0},
+    'off_gv_odsf2_mar1@boot': {'_boot': True, 'matched': 2746, 'stop': ('ref/pu', 2746, '0000022b', 'get_value'), 'end_diff': 0},
+    'off_gbv_odpf4_other@boot': {'_boot': True, 'matched': 2714, 'stop': ('ref/pu', 2714, 'e0001560', 'get_bound_value'), 'end_diff': 8},
 }
 
 
@@ -1427,6 +1486,12 @@ IDLE_CELL = 0x202
 EXEC_SELF = (0x23, 0x6100fffe)      # execute 0, label 202 (here + 2 - 2)
 VECT_UNIFIER, LIST_UNIFIER, LIST_BODY = 0x21d, 0x212, 0x22f
 NO_IDLE = [False]
+IDLE_PROCEED = [False]      # injection 'idle_proceed': 202 := proceed (the scout's other form)
+
+
+def idle_word():
+    return (EXEC_SELF[0], 0x60 << 24) if IDLE_PROCEED[0] else EXEC_SELF
+
 NO_VECT_UNIFIER = [False]
 NO_LIST_UNIFIER = [False]
 
@@ -1534,11 +1599,12 @@ def deliver_reply(p, m):
         return
     w = p.w.get(0x1f) or (0, 0)
     p.w[0x1f] = (w[0], w[1] | PSTR_NET)
-    p.flags['slit_check'] = True
+    p.flags['slit_check'] = not WAKE_NO_SLIT[0]
     m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_NET)
-    m.s.flags['slit_check'] = True
+    m.s.flags['slit_check'] = not WAKE_NO_SLIT[0]
 
 
+WAKE_NO_SLIT = [False]      # injection 'wake_no_slit': pstr bit 19 without slit_check
 EVENTS = {}       # per run: 'replied' (the reply delivered)
 
 
@@ -1552,7 +1618,7 @@ def apply_words():
 # item 1): u3e_blttbl's word-scoped readings (BLT_RULES: 4e85 'ir', 4e8a
 # carry, the entry's shift_left fields 4e91 / 4e94 / 4e96 / 4ede, 4e96's
 # shared constant; INFERENCE, inert outside F4 and the probe) applied, and
-# its OURS cells laid (BLT_OURS: 32d2 := {INTo, 00010000}, 3d2 := {COD,
+# its OURS cells laid (BLT_OURS: 32d2 := {INTo, 00011000}, 3d2 := {COD,
 # 2d2}; rows in boot_assumptions.md), so new_atom's slow arm runs on the
 # held words.  Injection 'blt_unlaid' (neither: boot0's held words stop at
 # 4e8a again, pimf at the table read).
@@ -1601,7 +1667,7 @@ def start(pred):
             ST.A_STAGE_NEXT[NEWATOM_CELL] = NEWATOM_CONT
     if not NO_IDLE[0]:
         assert IDLE_CELL not in p.mem, 'the u3e state already holds %x' % IDLE_CELL
-        p.mem[IDLE_CELL] = EXEC_SELF
+        p.mem[IDLE_CELL] = idle_word()
     for off, words in ((NO_VECT_UNIFIER, unify_vector_words), (NO_LIST_UNIFIER, list_unifier_words)):
         if not off[0]:
             for a, v in words().items():
@@ -1936,7 +2002,14 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'allow_state_off', 'allow_report_added', 'fp_switch_off', 'fp_switch_nosave',
            'fp_vect3o_same_off', 'shoen_refill_off', 'pk_budget_off',
            'suspend_arm_off', 'rr_supply_s1_off',
-           'fp_vect3o_off'):
+           'fp_vect3o_off',
+           # F4 sixteenth milestone (decisions 19-22: the wake, the FEP's
+           # SCSI reply, the D-code vector goal, boot/0 past 202)
+           'exec_slit_zero_off', 'net_receive_off', 'scsi_status_off', 'scsi_complete_off',
+           'scsi_goal_order', 'scsi_pool_off', 'gv_hook_chain_free_off', 'gv_atoms_equal_off',
+           'gbv_vect_dcode_off', 'new_string_top_off', 'sized_refill4_off', 'sized_refill5_off',
+           'suspend_refill_off', 'wait_nil_unbound_off', 'velem_deref_free_off', 'me_atom_off',
+           'collect_v5_off', 'prs_long_raise_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -2007,6 +2080,54 @@ def _inj_new_atom_cont():
     """decision 18's A-stage rule left out (the cells laid): new_atom
     leaves R04 = 2d3, opcode d3's D-code cell, never written"""
     NO_NEWATOM_CONT[0] = True
+
+
+@injection('idle_unlaid')
+def _inj_idle():
+    """decision 19's cell 202 (execute 0 to itself) not laid: both runs
+    stop at 202 again, never written (the fifteenth milestone's stop)"""
+    NO_IDLE[0] = True
+
+
+@injection('unify_vector_unlaid')
+def _inj_unify_vector():
+    """decision 21's 21d body (VPIM _Dcode_vect_unifier) not laid: boot/0
+    stops at 21d, never written"""
+    NO_VECT_UNIFIER[0] = True
+
+
+@injection('list_unifier_unlaid')
+def _inj_list_unifier():
+    """decision 21's 212 jump and 22f-23b body (VPIM _Dcode_list_unifier)
+    not laid (NOT reached by either counted run: see the synthetic check)"""
+    NO_LIST_UNIFIER[0] = True
+
+
+@injection('wake_off')
+def _inj_wake():
+    """decision 20's boundary writes the reply but not pstr bit 19 /
+    slit_check: boot/0 stops at 202 with the reply in the network area"""
+    NO_WAKE[0] = True
+
+
+@injection('reply_unlaid')
+def _inj_reply():
+    """decision 20's wake without the reply packets (decision 13: OURS
+    bytes): the network receive finds nothing"""
+    NO_REPLY[0] = True
+
+
+@injection('idle_proceed')
+def _inj_idle_proceed():
+    """202 laid as a proceed instead of decision 19's execute-self (the
+    scout's other candidate, f4_ahead2 'idle_proceed')"""
+    IDLE_PROCEED[0] = True
+
+
+@injection('wake_no_slit')
+def _inj_wake_no_slit():
+    """decision 20's wake sets pstr bit 19 but not slit_check"""
+    WAKE_NO_SLIT[0] = True
 
 
 @injection('net_unlaid')
@@ -2356,6 +2477,56 @@ def census(n=ORDER_N):
     return out
 
 
+# F4 sixteenth milestone: the OURS cells (decisions 17-21) decoded with the
+# held encoding table's names (asm/unlsav.load_opcodes, the table entry of
+# the cell's tag; branch targets as here + 2 + c16).  SYNTHETIC: the list
+# unifier 212 / 22f-23b is reached by neither counted run, so this is the
+# check that catches 'list_unifier_unlaid' (and an opcode or label typo in
+# any laid body); it does NOT run the bodies.  --unifier-cells.
+UNIFIER_CELLS_PINNED = (
+    '0202 execute ->202', '0212 jump ->22f', '0214 proceed', '021d try_me_else ->22d',
+    '021e switch_on_non_integer', '021f try_me_else ->222', '0220 wait_integer',
+    '0221 proceed', '0222 try_me_else ->22d', '0223 put_integer', '0224 less_than',
+    '0225 put_integer', '0226 subtract', '0227 vector_element', '0228 mark_element',
+    '0229 vector_element', '022a mark_element', '022b get_value', '022c execute ->21d',
+    '022d suspend ->21d', '022f try_me_else ->23b', '0230 wait_list', '0231 read_variable',
+    '0232 read_variable', '0233 wait_list', '0234 read_variable', '0235 read_variable',
+    '0236 collect_list', '0237 collect_list', '0238 get_value', '0239 get_value',
+    '023a proceed', '023b suspend ->212', '02f1 apply')
+
+
+def unifier_cells():
+    sys.path.insert(0, os.path.join(PIM, 'asm'))
+    import unlsav
+    ops = unlsav.load_opcodes()
+    cells = {} if NO_IDLE[0] else {IDLE_CELL: idle_word()}
+    for off, fn in ((NO_VECT_UNIFIER, unify_vector_words), (NO_LIST_UNIFIER, list_unifier_words),
+                    (NO_APPLY, apply_words)):
+        if not off[0]:
+            cells.update(fn())
+    out = []
+    for a in sorted(cells):
+        tag, v = cells[a]
+        op = v >> 24
+        ent = [e for e in ops.get(op, ()) if e[2] == tag] or ops.get(op, [('?', '', 0)])
+        txt = '%04x %s' % (a, ent[0][0])
+        if ent[0][0] in ('execute', 'jump', 'try_me_else', 'suspend'):
+            c = v & 0xffff
+            txt += ' ->%x' % (a + 2 + (c - 0x10000 if c & 0x8000 else c))
+        out.append(txt)
+    return tuple(out)
+
+
+def unifier_cells_main():
+    got = unifier_cells()
+    ok = got == UNIFIER_CELLS_PINNED
+    if not ok:
+        print('got', got)
+    print('f4_count unifier cells (SYNTHETIC decode of the OURS cells 202, 212 / 22f-23b, 214,'
+          ' 21d-22d, 2f1): %d cells: %s' % (len(got), 'PASS' if ok else 'FAIL'))
+    return 0 if ok else 1
+
+
 def injections():
     import ast
     import subprocess
@@ -2364,7 +2535,8 @@ def injections():
 
     def one(item):
         name, want = item
-        r = subprocess.run([sys.executable, os.path.abspath(__file__), '--inject', name.split('@')[0]]
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), '--inject',
+                            name.split('@')[0].split('#')[0]]
                            + (['--boot'] if want.get('_boot') else [])
                            + ([want['_mode']] if want.get('_mode') else []),
                            capture_output=True, text=True)
@@ -2469,6 +2641,8 @@ def main(argv):
         return bench(int(argv[-1]) if argv[-1].isdigit() else 3)
     if '--stop-form-none' in argv:
         STOP_FORM_NONE[0] = True
+    if '--unifier-cells' in argv:
+        return unifier_cells_main()
     if '--string-ops' in argv:
         return string_ops()
     if '--to-processor' in argv:
