@@ -276,6 +276,12 @@ class PE(pimm.Machine):
     def ran(self, path):
         self.paths[path] = self.paths.get(path, 0) + 1
 
+    def ran_stale_wake(self):
+        # pimm.Machine.bind's stale-hook path (S4's fix), counted as
+        # ref/native's PE counts it (src/machine.rs bind_base)
+        pimm.Machine.ran_stale_wake(self)
+        self.ran('a stale hook of a parked goal wakes nothing')
+
     def i_wait_value(self, pc, x, y, z, c16):
         """The guard X = Y with both arguments one external cell
         (M6, 2026-11-26: MGTP/N on 6 PEs, never on one, where the value

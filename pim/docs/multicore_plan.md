@@ -707,7 +707,7 @@ Also decided (owner, 2026-12-10, "yes to all recommended"):
   separate system;
 - S4's stale-hook fix (a parked goal woken by a leftover hook) is to be ported
   into `pimm.py` as its own change, re-verified against the Bluespec
-  lockstep, M1-M6 and the 21 KLIC oracle programs;
+  lockstep, M1-M6 and the 21 KLIC oracle programs (done 2026-12-10, item 7);
 - KLIC over MPI is not pursued, because it only adds something across
   several hosts.
 Whether the sidequest runs ahead of the SIMPOS and microcode work is moot
@@ -741,7 +741,28 @@ while it runs beside them.
    "PIM/m on multi-core", or should it be called a "virtual PIM/m" (OURS
    runtime, held PIMOS)? The goal allows "VPIM (virtual PIM)"
    in the generic sense.
-7. **Port S4's stale-hook fix into pimm.py?** (DECIDED by the owner 2026-12-10: port it, as its own re-verified change; the evidence below stands). On
+7. **Port S4's stale-hook fix into pimm.py?** (DECIDED by the owner 2026-12-10: port it, as its own re-verified change; the evidence below stands).
+   **DONE 2026-12-10** (pimm.py blob `54ce597b`): `Machine.bind` skips a
+   SUSPENDED goal found on a parked list of its shoen chain
+   (`Machine.parked`, the walk of `ref/native` `Machine::parked`);
+   `pimm_pe.PE` counts the path as the native PE does. Label: the outcome
+   (woken once) INFERENCE from VPIM; the parked case and the lookup OURS.
+   Test and injection: `ref/pimm/stale_hook.py` (in the suite; a synthetic
+   park with the machine's own hook/bind/taken_check/release; undoing the
+   fix fails 5 of its 7 checks, the ready queue a one-goal cycle).
+   `PIMM_STALE_NOTE=FILE` logs each firing; with it set, the path fired
+   0 times in every run below. Re-verified, each identical to its pin:
+   `s0_nq.py --run` of S0's 18 pins (nq8, nq12, nq13 on 1, 2, 4 PEs, both
+   quotas: 18 PASS, `92`, `14200`, `73712`);
+   the oracle suite `--run` of all 138 (every judged field the pin's);
+   `ref/native/fep_bridge.py` against that run, 138 of 138 IDENTICAL;
+   MENDELS re-tape (251 exchanges, byte for byte); `s0_park.py` plain and
+   `--rule` (839,510,974 and 2,551,461,384 instructions, as EXPECTED);
+   m5 PASS (6 runs), m6 PASS (8 runs); every `ref/pu`/`ref/pimf` check
+   of the suite; the Bluespec locksteps (`lockstep_shoen*` included) and
+   the PSI tests in the full suite. The Bluespec core (`PimmGBox` wake)
+   does not have the rule: no lockstep reaches the case, so none moved
+   (open item). The text below is the evidence as it stood before. On
    OS threads M6 (6 PEs) spun on one PE in 2 of 16 runs before the fix:
    pimm.py's park (`taken_check`) marks a goal parked on a stopped or
    exhausted shoen SUSPENDED, so a hook left from an earlier suspension
