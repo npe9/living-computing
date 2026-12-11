@@ -1269,6 +1269,43 @@ select d at 63d6. f_CopyStringMRB (string_operation on an MRB-on S1)
 is modelled; segments 1282 and 2000 pass it and stop at scsi_command's
 own string copy (610b, JMPF 8 on CNDF 1, not decided).
 
+30. **The READ's data_in packet layout is accepted as OURS** (owner,
+    2026-12-11, on the nineteenth milestone's open point). The layout is
+    [offset, length, one word a cell], inferred only from the receiver at
+    6410-6419 (there is no held sender). Its data is ref/pimm/fep.py's
+    answer to read_open (16 bytes: 0, 0, 1, 0), followed by status and
+    COMMAND COMPLETE. Before laying it, read the held words on its path:
+    the jr / multiway pairs 6428 / 6429, 6445 / 6446, 6524 / 6526 and
+    63a7 / 63aa (their width, beyond offset 0, if it can be told), and
+    63d6's select d with WRBF set and EM1 0d. Then model data_in in pimf
+    and lay the reply. Decisions 13, 24, 25 and 26-29 stay in force.
+
+**Status (F4 twentieth milestone, ref/pu/readme/f4.md):** decision 30 is
+laid. boot0 stays 2030. boot/0 goes 4722 -> 5131:
+- every reply now comes from fep.py, driven with each command as the held
+  words built it (the WRITE fed to it, so the READ gets read_open's
+  answer); the data_in packet, then status GOOD and COMMAND COMPLETE;
+- pimf models the data_in arm (the words into the record's buffer at rec
+  + 1ch, [rec + 10h] := the bytes) and the Direction 2 completion (the
+  copy into the Data string), for the shape run only (16 bytes, offset
+  0);
+- the four pairs are read as sc_jr / sc_dispatch (INFERENCE, word-
+  scoped); each table has four entries, so two bits are used and a
+  wider width is NOT discriminated; a fifth pair 63d8 / 63d9 was met;
+  63d6 is S2 select d = EM3 (rassy's sc2f arm d; EM1 0d is the word's
+  own CNDF 7 lc_zero), NOT discriminated on the route;
+- a FINDING on the nineteenth milestone: the dequeue's 62c4 forms its own
+  COND (tail = head), so 62c5 empties the queue ((10 : 57) := {ATOM, 0});
+  the nineteenth's (10 : 57) := [rec + 1] made the next completion trap;
+- new_vector on an unbound Size suspends under decision 25 (2d3 -> 24d /
+  24e), and put_marked_variable is modelled.
+
+The stop is b_add on a REFx to an unbound variable. On pu.py's readings
+the held words add it (0ce1 returns at once on a REFx; the only other arm,
+2929's CNDF 7 EM1 09 -> 2976 -> the exception 1924, stops at 1927 CNDF 1).
+pimm.py suspends the goal there. An owner question (f4.md twentieth
+milestone, section 6).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 

@@ -846,6 +846,7 @@ NW_SCSI = 0x1d
 SCSI_STATUS, SCSI_MESSAGE_IN = 3, 7
 SCSI_DATA_IN = 1           # 6409 -> 6410 (F4 twentieth milestone)
 SCSI_BUF = 0x1c            # [rec + 1ch ..]: the data words (644d; scsi.DATA_AT)
+DATA_IN_RUN = (16,)        # the data_in lengths run on the held words (bytes)
 SCSI_RP_TAG = 3             # the byte reader's '++ sr' leaves rp {03, end - 1} (42ec, OBSERVED)
 SCSI_DONE = 0xa000005c      # (10 : 5c) the commands sent (pimf scsi.DONE_LIST)
 SCSI_FREE = 0xa000005d      # (10 : 5d) the command-record pool (scsi.CMD_LIST)
@@ -1051,18 +1052,20 @@ def _scsi_data_in(m, a, rec):
     [rec + 10h] & 3 -> 6440; 6444-6446 the packet's offset & 3 -> 6448;
     the word loop 644c / 644d copies the words to [rec + 1ch + position /
     4 ..]; 6506-6528 ('di_jr' 6524 / 'di_dispatch' 6526) -> 6596-659b:
-    [rec + 10h] += length; the ring done (42e2-42f3).  Only offset 0,
-    position 0 and a whole number of words up to the record's end (rec +
-    20h) run; other offsets reach 6449-644b and stop at the shift_left
-    words 6450 / 6457 / 645e (SYNTHETIC, f4_count --data-in-offsets)"""
+    [rec + 10h] += length; the ring done (42e2-42f3).  Only the shape run
+    is taken: offset 0, position 0, 16 bytes (DATA_IN_RUN); longer or
+    other lengths (the getb replies) are NOT run: lengths 17-19 take
+    6529-652b, and other offsets 6449-644b, which stop at the shift_left
+    words 6450 / 6457 / 645e (SYNTHETIC, f4_count --data-in-offsets).
+    (The record's 33 cells cleared at 6625-6627 are not its size: the
+    WRITE's 18 Data words sat at rec + 1ch.)"""
     if m.M(rec + 0xe) != (INT, 2) or not m.M(rec + 0x14)[1] & 8:
         raise Unreached('the SCSI reply: data_in for a command of Direction %s, [rec + 14] %s,'
                         ' not run' % (fmt(m.M(rec + 0xe)), fmt(m.M(rec + 0x14))))
     off, ln = m.M(a + 4)[1], m.M(a + 5)[1]
     pos = m.M(rec + 0x10)[1]
     nw = (off + ln + 3) >> 2
-    if off or pos or ln & 3 or not 0 < ln <= 4 * (0x21 - SCSI_BUF) \
-            or ln > m.M(rec + 0xd)[1]:
+    if off or pos or ln not in DATA_IN_RUN or ln > m.M(rec + 0xd)[1]:
         raise Unreached('the SCSI reply: data_in offset %d length %d at position %d (the'
                         ' arms past 6440 / 6448 / 6528 other than the first), not run'
                         % (off, ln, pos))
