@@ -94,7 +94,7 @@ above entry(); the checks:
     two blocks at 200 hold {00, 0} at 3d2.
   - na_run: new_atom at u3e's 475 (firmware order, a copy of the state)
     with BLT_RULES on (word-scoped, INFERENCE, inert in pu.py) and
-    BLT_OURS laid (32d2 {INTo, 00010000}, 3d2 {COD, 2d2}: OURS, rows in
+    BLT_OURS laid (32d2 {INTo, 00011000}, 3d2 {COD, 2d2}: OURS, rows in
     ref/pu/readme/boot_assumptions.md): 100 held words to the end, the
     writes pinned (NA_PINNED): the argument count {3c, 1}, a fresh
     variable in A05 and the record, the code cell {COD, 2d2}, the goal
@@ -131,7 +131,7 @@ pass"): the table's held names, and the search widened.
     unchanged.  Image 1 equals syspsi 0..57ff (checked).
 
 INJECTIONS (--inject NAME), OBSERVED 2026-12-08 (re-run 2026-12-10 with the
-second pass's checks: 20 of 20 caught, sets unchanged), each fails only the
+second pass's checks: 20 of 20 caught, sets unchanged; 2026-12-11: + v_body_builtin_off, 21), each fails only the
 checks named:
   - blt_index_plus1: the fact pairs read one index high.  Fails:
     csp_names, rule_table.
@@ -170,6 +170,9 @@ checks named:
   - param_key_word (2026-12-10): step_control_word read for the table.
     Fails: param_step_table.
   - wcs_img1 (2026-12-10): 32d2 looked up in image 1.  Fails: two_stores.
+  - v_body_builtin_off (2026-12-11, F4 sixteenth milestone): 32d2's bits
+    15..0 back to 0.  Fails: rule_table (only: new_atom's path does not
+    read them; na_run and u3e_past_475 unchanged).
 """
 import os
 import sys
@@ -569,9 +572,22 @@ def entry(n_in, n_out, mrb=0, v=0):
 BLT_OURS = {}
 
 
+# F4 sixteenth milestone (the F3 (C) second pass's queued item (a), u3e.md
+# "second pass"): 32d2's bits 15..0 := body_builtin_type 1000, the type flag
+# of a body built-in in the held CSP macro table pimmcsp##csp_cstrace_macro
+# (16 one-bit types, apply 80 = is_apply's; INFERENCE that new_atom's entry
+# carries its kind's flag).  NOT discriminated: new_atom's path does not
+# read bits 15..0 (only the CSP's get_type would, as Value).  Injection
+# 'v_body_builtin_off' (bits 15..0 := 0, the old cell).  The rule table
+# (rule(), RULE_PINNED) keeps V = 0 except apply.
+BLT_BODY_BUILTIN_V = 0x1000
+V_BODY_BUILTIN = [True]
+
+
 def blt_ours_default():
     d = NEW_ATOM_DIRS
-    return {0x3000 + NEW_ATOM_INDEX: (0x00, entry(d.count('i'), d.count('o'))),
+    v = BLT_BODY_BUILTIN_V if V_BODY_BUILTIN[0] else 0
+    return {0x3000 + NEW_ATOM_INDEX: (0x00, entry(d.count('i'), d.count('o'), 0, v)),
             DCODE_TABLE + (NEW_ATOM_INDEX & 0xff): (COD_TAG, DCODE_NEW_ATOM)}
 
 
@@ -913,7 +929,9 @@ def entry_checks(verbose=False):
     dflt = blt_ours_default()[0x3000 + NEW_ATOM_INDEX][1]
     got_p = dict(names=len(rt), with_dirs=len(dirs), no_operands=len(none), apply_v=napply,
                  new_atom=na, csp_vs_encoding=mism)
-    ok = got_p == RULE_PINNED and na == dflt
+    # the laid cell: the rule's fields, and bits 15..0 body_builtin_type
+    # 1000 (F4 sixteenth milestone; the rule itself keeps V = 0)
+    ok = got_p == RULE_PINNED and na == dflt & ~0xffff and dflt & 0xffff == BLT_BODY_BUILTIN_V
     res.append(('rule_table', ok, '%d CSP names, %d with bltdir directions (entry determined but'
                 ' for MRB and V), %d without operands (nop, exefp, irsco); V = 80 for %d (apply);'
                 ' new_atom (2d2) %s -> %08x; 32d2 laid %08x'
@@ -980,6 +998,7 @@ INJECT = {
     'dirs_swapped': lambda: DIRS_SWAP.__setitem__(0, True),
     'csp_mask_ff': lambda: CSP_MASK.__setitem__(0, 0xff),
     'dcode_imm_unrotated': lambda: IMM_RAW.__setitem__(0, True),
+    'v_body_builtin_off': lambda: V_BODY_BUILTIN.__setitem__(0, False),
     'unread_bit16': lambda: UNREAD_EXTRA.append(('bit16', lambda c: (c[0], c[1] ^ 0x10000))),
     # second pass (2026-12-10)
     'const_no_getint': lambda: GETINT_OPS.clear(),
