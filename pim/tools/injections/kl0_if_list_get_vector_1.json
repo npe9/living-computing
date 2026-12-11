@@ -1,0 +1,39 @@
+{
+ "tests": [
+  "psi/test_kl0.py",
+  "psi/test_utter.py::RepairRoute"
+ ],
+ "injections": [
+  {
+   "name": "if_list_inverted",
+   "file": "psi/kl0.py",
+   "old": "        if isinstance(deref(self.x[a]), Cons):\n            self.nxt(code, off)\n        else:\n            self.pc = (code, off + 2 + c)\n\n    def op_if_atomic",
+   "new": "        if not isinstance(deref(self.x[a]), Cons):\n            self.nxt(code, off)\n        else:\n            self.pc = (code, off + 2 + c)\n\n    def op_if_atomic",
+   "expect": [
+    "test_if_list_get_vector_1",
+    "test_repair_output",
+    "test_repair_stop"
+   ]
+  },
+  {
+   "name": "if_list_reg_b",
+   "file": "psi/kl0.py",
+   "old": "witnessed'\n                          % (code.id, off, a, b, c))\n        if isinstance(deref(self.x[a]), Cons):",
+   "new": "witnessed'\n                          % (code.id, off, a, b, c))\n        if isinstance(deref(self.x[0]), Cons):",
+   "expect": [
+    "test_if_list_get_vector_1",
+    "test_repair_output",
+    "test_repair_stop"
+   ]
+  },
+  {
+   "name": "get_vector_1_two",
+   "file": "psi/kl0.py",
+   "old": "self.get_struct(a, 'vec', 1) else self.fail()",
+   "new": "self.get_struct(a, 'vec', 2) else self.fail()",
+   "expect": [
+    "test_if_list_get_vector_1"
+   ]
+  }
+ ]
+}

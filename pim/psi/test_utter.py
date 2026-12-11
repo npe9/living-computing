@@ -30,7 +30,9 @@ repository):
 
 The repair route (owner decision (b), 2026-12-10, OURS; utter.py
 --route repair): class knowledge_evaluater compiled by espc from its held
-source with Eval passed on; stops at KL0 row blt e5 (fts##cts @4da).
+source with Eval passed on; past KL0 row blt e5 (fts##cts @4da, a row
+since the F6 sixth milestone) it stops in fts##estimate @359 (blt f4
+if_less_than on a float 5).
 The control route (the same class compiled unchanged) gives the held
 route's whole report (RepairRoute).
 
@@ -186,20 +188,24 @@ class RepairRoute(unittest.TestCase):
 
     def test_repair_stop(self):
         # past fts##estimate (the held route's stop) to KL0 row blt e5
-        # in fts##cts (CTS.esp:196 `list(Value)`), not in kl0_opcodes.tsv
+        # in fts##cts (CTS.esp:196 `list(Value)`) until the F6 sixth
+        # milestone gave blt e5 a row (if_list); since then past cts, back
+        # in fts##estimate @359, where blt f4 if_less_than meets a float 5
+        # (kl0.py's if_less_than takes integers only: open)
         stop, r = session('repair')
-        self.assertEqual(stop, 'opcode: blt e5 (fts##cts @4da)')
+        self.assertEqual(stop, 'built-in: if_less_than on 5')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])
-        self.assertEqual(r['where'][:6], ['fts##cts @4da', 'fts##cts @2b4', 'fts##cts @f8',
-                                          'fts##fts_internal @28b', 'fts##fts_internal @f1',
-                                          'tour##generator @46'])
+        self.assertEqual(r['where'][:6], ['fts##estimate @359', 'fts##estimate @296',
+                                          'fts##estimate @255', 'fts##estimate @4d',
+                                          'fts##fts_internal @1bc', 'fts##fts_internal @12d'])
 
     def test_repair_output(self):
         # the turn as on the held route up to tour_6's two traces; then
         # convert.esp:62's `\q \q` lines, one per node the evaluator now
         # keeps (four: n5, n4, n2, n3's contents with their sentence
-        # structures ti(...)); fts2/5's first trace (FTS.esp:62) is not
-        # reached: create_tree_structure stops in cts
+        # structures ti(...)); then, since the F6 sixth milestone's blt e5
+        # row, fts's traces (create_tree_structure 4 .. set_connect_mode
+        # 11) up to the estimate's if_less_than stop
         stop, r = session('repair')
         self.assertEqual(ascii_lines(dialogue(r)), ascii_lines(dialogue(session('held')[1])))
         ls = ascii_lines(standard_output(r))
@@ -207,13 +213,15 @@ class RepairRoute(unittest.TestCase):
         i = tail.index('subgoal_path_about_previous_system_utterance_goal(A)')
         self.assertEqual(tail[i - 1], 'fail_to_retract_system_belief')
         after = tail[i + 1:]
-        self.assertEqual(len(after), 4, after)
+        self.assertEqual(after[4:], ['create_tree_structure 4', '1 2 3 4 estimate_and_reduce_order',
+                                     'convert_cts 4', 'determine_attribute_mode 11',
+                                     'set_connect_mode 11'], after)
+        after = after[:4]
         self.assertTrue(all(' ti(' in ln and '[mood= ' in ln for ln in after), after)
         self.assertTrue(after[0].startswith('good('), after[0])
         self.assertIn('modality= ', after[0])
         self.assertIn('[fov= ##,pov= ###]', after[1])
         self.assertEqual(sum('attention= ' in ln for ln in after), 2)
-        self.assertNotIn('create_tree_structure', '\n'.join(ls))
 
 
 class Units(unittest.TestCase):

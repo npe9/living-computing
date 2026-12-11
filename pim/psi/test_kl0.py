@@ -316,9 +316,10 @@ class Table(unittest.TestCase):
             if r['status'] == 'INFERENCE':
                 self.assertIn('INFERENCE', r['meaning'], r)
         self.assertEqual([(r['class'], r['opcode']) for r in rows if r['status'] == 'INFERENCE'],
-                         # pmi 31 get_vector_1, blt e5 if_list, e9 if_atomic:
-                         # INFERENCE from the mnemonic table (F6 sixth milestone)
-                         [('pmi', '31'), ('blt', '0d'), ('blt', '94'), ('blt', 'e5'), ('blt', 'e9'),
+                         # pmi 31 get_vector_1, blt e9 if_atomic: INFERENCE from
+                         # the mnemonic table (F6 sixth milestone); blt e5 is
+                         # KNOWN-PLAINTEXT on utter's CTS.esp:190/196
+                         [('pmi', '31'), ('blt', '0d'), ('blt', '94'), ('blt', 'e9'),
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
                           ('blt', '18'), ('table', 'cd02'), ('blt', 'e7'),
@@ -381,8 +382,9 @@ class Table(unittest.TestCase):
         # deallocate_execute_local_switch, blt 63 not_identical_63
         # (KNOWN-PLAINTEXT on utter's held source) and pmi fd jump_external
         # (INFERENCE); 200 since the F6 sixth milestone (2026-12-10): blt
-        # e5 if_list, e9 if_atomic, pmi 31 get_vector_1 (INFERENCE), f3
-        # if_not_identical (KNOWN-PLAINTEXT, dev.esp:71)
+        # e9 if_atomic, pmi 31 get_vector_1 (INFERENCE), f3
+        # if_not_identical (KNOWN-PLAINTEXT, dev.esp:71), e5 if_list
+        # (KNOWN-PLAINTEXT, utter CTS.esp:190/196)
         self.assertEqual(len(rows), 200)
 
     def test_if_identical_f2(self):
@@ -407,6 +409,51 @@ class Table(unittest.TestCase):
                          ['send set_color_pair/3', 1, 1])
         self.assertEqual([run('$or$1', d) for d in ('color', 'act', 'mono')],
                          ['slot g_id', 'send set_view/2', 'slot g_id'])
+
+    def test_if_list_get_vector_1(self):
+        # F6 sixth milestone.  blt e5 if_list: list/1 as a test-and-branch
+        # (utter CTS.esp:190/196 `( list(Value), !, true ; V = Value )`
+        # compile to `e5 01 00 00`, KNOWN-PLAINTEXT; the first byte read
+        # as the register, INFERENCE): a list cell goes on (cell + 1),
+        # [] / atom / integer / unbound jump (cell + 2 + u8), a non-zero
+        # second byte refuses.  pmi 31 get_vector_1 (INFERENCE, GVCT1;
+        # papyrus nj_prover @278 `trans_parameter({N1},A1)`): a 1-element
+        # vector reads, an unbound one is bound to a new 1-element vector
+        # (write mode), a 2-element vector or a list fails
+        # Injections, OBSERVED (tools/injections/kl0_if_list_get_vector_1.json,
+        # with test_utter RepairRoute): if_list_inverted and if_list_reg_b
+        # (register 0 for A) fail this test, test_repair_stop and
+        # test_repair_output; get_vector_1_two (arity 2) fails this test
+        m = machine()
+        code = types.SimpleNamespace(id='test', cells={}, t=types.SimpleNamespace(symbols=[]))
+        for x, want in ((K.Cons(1, K.NIL), 1), (K.NIL, 2 + 7), (A('a'), 2 + 7), (3, 2 + 7),
+                        (K.Var(), 2 + 7), (K.Vec([1]), 2 + 7)):
+            m.reset()
+            m.x[1] = x
+            m.op_if_list(code, 0, 1, 0, 7, 0)
+            self.assertEqual(m.pc[1], want, x)
+        with self.assertRaises(K.Refusal):
+            m.op_if_list(code, 0, 1, 1, 7, 0)
+        got = []
+        m.fail = lambda: setattr(m, 'pc', 'fail')     # the shared machine: removed below
+        try:
+            for x in (K.Vec([20]), K.Vec([1, 2]), K.Cons(1, K.NIL), A('a')):
+                m.reset()
+                m.x[0] = x
+                m.op_get_vector_1(code, 0, 0, 0, 0, 0)
+                got.append(m.pc if m.pc == 'fail' else m.pc[1])
+        finally:
+            del m.fail
+        self.assertEqual(got, [1, 'fail', 'fail', 'fail'])
+        m.reset()
+        v = m.x[0] = K.Var()
+        m.op_get_vector_1(code, 0, 0, 0, 0, 0)
+        t = K.deref(v)
+        self.assertTrue(isinstance(t, K.Vec) and len(t.args) == 1, t)
+        self.assertEqual(m.S[2], K.WRITE)
+        for b, c in ((1, 0), (0, 1)):
+            with self.assertRaises(K.Refusal):
+                m.op_get_vector_1(code, 0, 0, b, c, 0)
 
     def test_if_not_constant(self):
         # pmi ca (step 3e, 2026-11-24): the first-clause guard.  The handler

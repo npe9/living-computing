@@ -26,7 +26,11 @@ empty input, with the cause in the held code.** That is the default
 (held) route. The opt-in OURS route `--route repair` (owner decision
 (b), 2026-12-10; "Decision (b): the repair route" below) repairs the
 held slip, writes the generator's input structures for four nodes, and
-stops at KL0 row `blt e5` (fts##cts @4da): a kl0.py owner question.
+stopped at KL0 row `blt e5` (fts##cts @4da) until kl0.py gave it a row
+(F6 sixth milestone, 2026-12-10: if_list, KNOWN-PLAINTEXT on CTS.esp);
+it now runs fts's traces to `set_connect_mode 11` and stops in
+fts##estimate @359, blt f4 if_less_than on a float 5 (kl0.py's
+if_less_than takes integers only: open, a kl0.py question).
 
 No printed dialogue is held: USAGE names the steps but prints no screen.
 The README cites two IPSJ 44th-meeting papers, which are not held. So
@@ -143,6 +147,16 @@ program's slip; the held route stays the default and stays pinned.
   `blt e5`, by its witnesses the type test list/1 (KNOWN-PLAINTEXT
   candidate: CTS.esp:190/196 compile to it; the operand byte read as
   the register is INFERENCE), then re-run this route.
+- **Done (F6 sixth milestone, 2026-12-10)**: kl0_opcodes.tsv's `blt e5`
+  if_list (KNOWN-PLAINTEXT on CTS.esp:190/196; register byte and jump
+  INFERENCE). Re-run: the route writes the four node lines, then fts's
+  traces `create_tree_structure 4`, `1 2 3 4 estimate_and_reduce_order`,
+  `convert_cts 4`, `determine_attribute_mode 11`, `set_connect_mode 11`,
+  and stops at `built-in: if_less_than on 5`, where fts##estimate @359
+  < @296 < @255 < @4d < fts##fts_internal @1bc: blt f4's operand is a
+  float (`Flt` 5) and kl0.py's if_less_than takes integers only. Next: a
+  kl0.py question (does the firmware's f4 compare floats; source
+  needed), not an app one.
 - Screen: `utter_5_repair_turn.png` (the turn's screen at the stop: the
   dialogue window as on the held route; the debugger window behind it
   holds the four lines, its kanji drawn as boxes).
@@ -297,7 +311,7 @@ Stand-ins (`psi/standin/`, each method labelled):
   the stop (re-rendered 2026-12-09: fts2/5's traces down to
   `set_connect_mode 0`).
 - `utter_5_repair_turn.png`: `--route repair` (decision (b)), the turn's
-  screen at the blt e5 stop.
+  screen at the blt e5 stop (taken before the e5 row; not re-rendered).
 
 ## Injections
 
