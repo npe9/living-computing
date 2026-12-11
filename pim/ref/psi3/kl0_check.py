@@ -160,6 +160,8 @@ def shape(idx, v, pre, vars=None):
         return (sh(a),)
     if form in ('xy_imm', 'xy_br'):
         return tuple(sh(r) for r in (a, b))
+    if form == 'alloc':
+        return ('n=%d' % a,)
     return ()
 
 
@@ -359,12 +361,25 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
             return 'STOP', 'Y%d not traced (no one frame across the instruction)' % b, 0
         if y1[b] is not pre.get(a):
             return 'DIFFER', "the model's Y%d after the instruction is not A%02x" % (b, a), 0
-        pu.r[kl0_pu.ENV_REG] = (0, ENV_BASE)
         w = proj(y1[b])
         u = pu.vars.get(w)
         if u is not None:
             w = (kl0_pu.REGVAR_TAG, u[1] if u[0] == 'unbound' else u[2])
-        want_mem[(ENV_BASE + kl0_pu.Y_OFFSET + b) & M32] = w
+        if ALLOC_FRAME:
+            # seventh milestone: the frame is the held allocate's (alloc_frame:
+            # R10, R1d and the Y cells its loop laid), so Y's cell is
+            # MEASURED, not ENV_BASE + Y_OFFSET + y
+            fr = alloc_frame(len(y1))
+            if isinstance(fr, str):
+                return 'STOP', 'allocate %d: %s' % (len(y1), fr), 0
+            pu.r[0x10], pu.r[0x1d] = fr[0], fr[1]
+            want_mem[fr[2][b]] = w
+        else:
+            pu.r[kl0_pu.ENV_REG] = (0, ENV_BASE)
+            want_mem[(ENV_BASE + kl0_pu.Y_OFFSET + b) & M32] = w
+    if kl0_pu.FORMS0.get(sysidat.index('pmi' if cell_tag == 0x20 else 'blt', v >> 24),
+                         (None,))[0] == 'alloc':
+        return run_alloc(v, env)
     if arm is not None:
         pu.undf_tag = arm[0]
     if arm is not None and arm[1]:
@@ -450,6 +465,87 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
     if diffs:
         return 'DIFFER', '; '.join(diffs[:3]), n
     return 'equal', 'words %s' % words, n
+
+
+# Seventh milestone: allocate n on the held words (kl0_pu 'alloc').  OURS
+# seeds: R1d (the stack top) STACK_TOP, the old R10 ENV_BASE, and R11, R12,
+# R14 (the registers the header saves) ALLOC_SEEDS.  The flag 0460 tests
+# (CNDF 7 EM1 14, ref/pu's SUSPF; open on KL0) is run both ways and both
+# must agree.  Compared: the model's new frame has n Y variables, each a
+# fresh unbound one; the held words write a 4-cell header at STACK_TOP
+# (contents not compared) and n cells {lundf 5, itself} after it, R10 :=
+# {REFo, the first} and R1d := {REFo, the cell after the last}.
+STACK_TOP = 0x47000000
+ALLOC_SEEDS = {0x11: 0x11000000, 0x12: 0x12000000, 0x14: 0x14000000}
+ALLOC_HEADER = 4
+ALLOC_FRAME = True      # injection 'gvarp_env_ours': GVARP back on ENV_BASE + Y_OFFSET + y
+_FRAMES = {}
+
+
+def alloc_pu(n, flag):
+    pu = kl0_pu.KL0PU()
+    for r in range(32):
+        pu.an[r] = PU.STALE
+    pu.r[0x1d], pu.r[0x10] = (0, STACK_TOP), (0, ENV_BASE)
+    for r, x in ALLOC_SEEDS.items():
+        pu.r[r] = (0, x)
+    pu.flags['SUSPF'] = flag
+    kl0_pu.run(pu, 0x20, 0x5f000000 | (n & 255) << 16)
+    return pu
+
+
+def alloc_check(pu, n):
+    """-> None, or what differs from the frame described above"""
+    got = [(a, d) for _, a, d in pu.writes]
+    want_addr = [STACK_TOP + i for i in range(ALLOC_HEADER + n)]
+    if [a for a, _ in got] != want_addr:
+        return 'writes at %s, not a %d-cell header and %d Y cells at %x' % (
+            ' '.join('%x' % a for a, _ in got[:6]), ALLOC_HEADER, n, STACK_TOP)
+    ys = got[ALLOC_HEADER:]
+    bad = [(a, d) for a, d in ys if d != (kl0_pu.LUNDF, a)]
+    if bad:
+        return 'Y cell [%x] %r, not {lundf, itself}' % bad[0]
+    y0 = STACK_TOP + ALLOC_HEADER
+    if pu.r.get(0x10) != (kl0_pu.KL0_REF, y0) or pu.r.get(0x1d) != (kl0_pu.KL0_REF, y0 + n):
+        return 'R10 %r, R1d %r' % (pu.r.get(0x10), pu.r.get(0x1d))
+    return None
+
+
+def alloc_frame(n):
+    """-> (R10, R1d, [Y cell addresses]) of the held allocate n, or the
+    reason it does not give one"""
+    if n not in _FRAMES:
+        try:
+            pu = alloc_pu(n, False)
+            why = alloc_check(pu, n)
+            _FRAMES[n] = why or (pu.r[0x10], pu.r[0x1d],
+                                 [a for _, a, _d in pu.writes[ALLOC_HEADER:]])
+        except (S.SStageUnknown, PU.Unmodelled) as e:
+            _FRAMES[n] = str(e)
+    return _FRAMES[n]
+
+
+def run_alloc(v, env):
+    n = (v >> 16) & 255
+    _one, _y0, y1 = env or (False, None, None)
+    if y1 is None or len(y1) != n:
+        return 'DIFFER', "the model's new frame has %s Y variables, the cell says %d" % (
+            None if y1 is None else len(y1), n), 0
+    if not all(isinstance(t, kl0.Var) and t.ref is None for t in y1):
+        return 'DIFFER', "the model's new Y variables are not all unbound", 0
+    det = []
+    for flag in (False, True):
+        try:
+            pu = alloc_pu(n, flag)
+        except S.SStageUnknown as e:
+            return 'STOP', 'S stage: %s' % e.args[0], 0
+        except PU.Unmodelled as e:
+            return 'STOP', 'held word %s' % e, getattr(e, 'words', 0)
+        why = alloc_check(pu, n)
+        if why:
+            return 'DIFFER', 'flag %s: %s' % (flag, why), len(pu.cycles)
+        det.append(' '.join('%04x' % c['micro_pc'] for c in pu.cycles))
+    return 'equal', 'words %s -> frame' % det[0], len(pu.cycles)
 
 
 def seed_arm(pu, arm):
@@ -977,6 +1073,12 @@ PINNED = {
     # are not run (BR_INT_ONLY).  f5's one held sample is 'int,var' (not
     # run).  The jump is run in the SYNTHETIC sweep (100 cases each)
     'blt f4 jmpULET': (4, 4, 0, 0, 0, 2, 1, '1830 1831 -> go on'),
+    # seventh milestone, new kind: allocate ('alloc', run_alloc): 215 run of
+    # 2,095 executed, 11 shapes (n = 1 .. 11 and more), all equal: a 4-cell
+    # header, n cells {lundf, itself}, R10 the first, R1d past the last,
+    # with the flag 0460 tests either way.  One path per n (0460 0461 0462
+    # 0464 0466, 0467 n - 1 times, 0468)
+    'pmi 5f ALLOC': (215, 215, 0, 0, 0, 11, 11, '11 paths, sha1 83c2858b39c7'),
     'blt f5 jmpILET': (0, 0, 0, 0, 0, 1, 0, ''),
 }
 # the SYNTHETIC sweep (--synth): {'kind cell': {label: count}}, with the
@@ -1023,8 +1125,8 @@ SYNTH_REFUSED_PINNED = {}
 # Seventh milestone: 24,883 -> 24,884 executed: kl0.py's f5 compares as blt
 # 67 (an unbound operand is the less), so the census row scroll_bar_icon
 # code/4 runs past @27e (refused -> success, psi/test_kl0.py); formed 5687 ->
-# 5696: + f4 8, + f5 1
-PINNED_TOTAL = (24884, 98, 5696)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1)
+# 7791: + f4 8, + f5 1, + ALLOC 2,095
+PINNED_TOTAL = (24884, 98, 7791)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095)
 # fifth milestone: get_list @59 now has a form; its A5 is unbound (write
 # mode; lockstep now gives the PU the sample's unbound variables, as
 # run_one).  In the carried state MDR2 holds the previous instruction's
@@ -1062,6 +1164,11 @@ INJECTIONS = {
     'kl1_store': lambda: setattr(kl0_pu, 'STORE', 'kl1'),
     # seventh milestone: the test-and-branch forms
     'br_form_off': lambda: [kl0_pu.FORMS0.pop(i) for i in (0x1f4, 0x1f5)],
+    'alloc_form_off': lambda: kl0_pu.FORMS0.pop(0x05f),
+    'gvarp_env_r1d': lambda: setattr(kl0_pu, 'ENV_REG', 0x1d),
+    'gvarp_y_offset': lambda: setattr(kl0_pu, 'Y_OFFSET', 1),
+    'gvarp_env_ours': lambda: globals().update(ALLOC_FRAME=False),
+    'alloc_header_3': lambda: globals().update(ALLOC_HEADER=3),
     'br_pc_off': lambda: setattr(kl0_pu, 'BR_PC', None),
     'br_ir_c16': lambda: PU.RULES.update(sc2f1_ir=True),
     'br_lt_unsigned': lambda: _br_lt_unsigned(),

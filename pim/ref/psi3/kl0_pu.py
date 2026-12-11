@@ -483,6 +483,36 @@ DBGF_RUN_WORDS = {0x0452, 0x0456}
 # counts the other shapes as not run).  Injections 'br_lt_unsigned' (the
 # lt read unsigned), 'br_ir_c16' (the IR field read as the low 16 bits),
 # 'br_pc_off' (R04 not seeded), 'br_form_off', 'br_all_shapes'.
+# Seventh milestone: allocate n (pmi 5f ALLOC, start 0460; ACF 0, DFF 1,
+# ODPF 1, OS1F 4, ODSF 0, TDPF 0, EMO1 0): 'alloc'.  The held words, run
+# (kl0_check.py census; ref/pu's generic decode, nothing word-scoped):
+#   0460 MAR1 := {VECT2o, R1d} (the stack top), YR := 4 (EM3), MDR1 :=
+#        {VECT2o, MDR1} (the S stage's MDR1), COND := CNDF 7 EM1 14 (rassy
+#        position 20, the flag ref/pu names SUSPF; its KL0 meaning is open);
+#   0461 XR, R10 := {REFo, R1d + 4}, R03 := n (SC2F 1: the IR byte a),
+#        [MAR1++] := {VECT2o, MDR1}; 0462 / 0463 [MAR1++] := R11, MDR1 :=
+#        {UNDF 8 | REFo, R12} by the flag; 0464 [MAR1++] := that; 0465 / 0466
+#        [MAR1++] := R14;
+#   n = 0: 0465 R1d := XR (= R10), end;
+#   n > 0: 0466 MDR1 := {5, XR}, 0467 (a loop on R03) [MAR1++] := {5, the
+#        cell}, 0468 R1d := R10 + n, end.
+# So the frame is a 4-cell header at the old R1d, then n cells each {lundf
+# 5, itself} (a fresh local unbound variable: the fourth milestone's tag
+# 5), R10 := the first of them and R1d := the cell after the last.  So
+# get_variable_p's Y cell y is R10 + y: ENV_REG R10 and Y_OFFSET 0 are now
+# MEASURED on the held words (they were INFERENCE / OURS), and kl0_check
+# derives GVARP's cell from this run (alloc_frame), not from ENV_BASE.
+# The S stage (OURS, with support): MAR2 := R10 (NANO_ODPF1, EMO1 0, ODSF
+# 0: KL1's pop rule; nothing on the path reads MAR2), MDR1 := ALLOC_MDR1,
+# an OURS value: DFF 1 / OS1F 4's source is not decided (the tsv row's
+# "keeps the continuation" suggests the continuation; INFERENCE).  The
+# header's contents (MDR1, R11, R12, R14: seeded by the harness) are not
+# compared, only where it lies.  Injections 'alloc_form_off',
+# 'gvarp_env_r1d' (rival ENV_REG R1d), 'gvarp_y_offset' (rival Y_OFFSET
+# 1), 'alloc_ir_c16' is not needed: n comes through the same IR field as
+# f4's else byte.
+FORMS0[0x05f] = ('alloc', None, ())
+ALLOC_MDR1 = (0, 0x00c0de00)    # OURS: the S stage's MDR1 for allocate (not decided)
 FORMS0[0x1f4] = ('xy_br', None, ())
 FORMS0[0x1f5] = ('xy_br', None, ())
 BR_PC_REG = 0x04
@@ -735,6 +765,10 @@ def setup0(pu, idx):
         if C16_SIGNED and c & 0x8000:
             c -= 0x10000
         pu.wr[mekbn.MDR1] = (nc['EMO2'], c & M32)
+        return start
+    if form == 'alloc':
+        pu.wr[mekbn.MAR2] = (0, pu.r[0x10 | nc['EMO1']][1])
+        pu.wr[mekbn.MDR1] = ALLOC_MDR1
         return start
     if form == 'xy_br':
         d1, d2 = sderef(pu, operand(pu, 'x')), sderef(pu, operand(pu, 'y'))
