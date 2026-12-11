@@ -637,7 +637,7 @@ INJECT = {
     'idle_proceed': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', 'proceed'), 'end_diff': 1},
     'idle_proceed@boot': {'_boot': True, 'matched': 2216, 'stop': ('pimf', 2216, '00000202', 'proceed'), 'end_diff': 1},
     'unify_vector_unlaid@boot': {'_boot': True, 'matched': 2718, 'stop': ('pimf', 2718, '0000021d', '?'), 'end_diff': 0},
-    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 2986, 'stop': ('pimf', 2986, 'e0000ef2', 'put_reused_structure'), 'end_diff': 0},   # NOT caught: no run unifies two lists (caught by --unifier-cells, the '#cells' row)
+    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 3827, 'stop': ('pimf', 3827, 'e000432a', 'new_string'), 'end_diff': 0},   # NOT caught (re-observed at the seventeenth's 3827): no run unifies two lists (caught by --unifier-cells, the '#cells' row)
     'wake_off@boot': {'_boot': True, 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute'), 'end_diff': 0},
     'wake_no_slit@boot': {'_boot': True, 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute'), 'end_diff': 0},
     'reply_unlaid@boot': {'_boot': True, 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed'), 'end_diff': 0},
@@ -645,7 +645,7 @@ INJECT = {
     'pimf_net_receive_off@boot': {'_boot': True, 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed'), 'end_diff': 0},
     'pimf_scsi_status_off@boot': {'_boot': True, 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed'), 'end_diff': 14},
     'pimf_scsi_complete_off@boot': {'_boot': True, 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed'), 'end_diff': 16},
-    'pimf_scsi_goal_order@boot': {'_boot': True, 'matched': 2986, 'stop': ('pimf', 2986, 'e0000ef2', 'put_reused_structure'), 'end_diff': 0},   # NOT caught: the packed status and [rec + 10h] are both {INT, 0} on this reply (OBSERVED), so the order of goals 6 / 5 is not discriminated
+    'pimf_scsi_goal_order@boot': {'_boot': True, 'matched': 3827, 'stop': ('pimf', 3827, 'e000432a', 'new_string'), 'end_diff': 0},   # NOT caught (re-observed at the seventeenth's 3827): the packed status and [rec + 10h] are both {INT, 0} on this reply (OBSERVED), so the order of goals 6 / 5 is not discriminated
     'pimf_scsi_pool_off@boot': {'_boot': True, 'matched': 2217, 'stop': ('DIFF', 2217, '00000201', 'proceed'), 'end_diff': 2},
     'pimf_gv_hook_chain_free_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('DIFF', 2220, '00000210', 'get_value'), 'end_diff': 1},
     'pimf_gv_atoms_equal_off@boot': {'_boot': True, 'matched': 2746, 'stop': ('pimf', 2746, '0000022b', 'get_value'), 'end_diff': 0},
