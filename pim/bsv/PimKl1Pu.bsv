@@ -634,6 +634,15 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (fTGI(x)[1] == 1) s = s | sb(34);
         res = pv(mrbOff ? (a.tag & ~1) : (a.tag | 1), av);
       end
+      else if (alf == 3 && wMrbOp(rdg, upc) && em2[5:4] >= 2 && em2[3:0] == 4) begin
+        // pu.ALU_EM2_MRB_OP_WORDS (F4 fifteenth: 6051, scsi_command): ALF 3 EM2 24 / 34 =
+        // rassy [mrb_off, -] / [mrb_on, -]; only '-' (the one word's op) is mirrored
+        Bit#(32) v = av - bv;
+        seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, v) };
+        if (fTGI(x)[1] == 1) s = s | sb(34);
+        Bit#(8) t = tagA ? a.tag : b.tag;
+        res = pv(em2[5:4] == 2 ? (t & ~1) : (t | 1), v);
+      end
       else begin
         Bit#(32) v = 0;
         Bit#(6) bb = bv[5:0];
@@ -722,7 +731,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       else if (lc.k != KVal) s = s | sb(43);
       c = cvOf(lc.v == (cnd == 6 ? 1 : 0));
     end
-    else if (cnd == 7 && jk(x) == 0 && em1 == 'h2d) begin    // DEREF_SETUP, codes 'other' and 'refo' (DEREF_RUN)
+    else if (cnd == 7 && (jk(x) == 0 && em1 == 'h2d || wDerefSetup(rdg, upc) && em1 == 'h2f)) begin    // DEREF_SETUP, codes 'other' and 'refo' (DEREF_RUN); F4 fifteenth: DEREF_SETUP_WORDS (3439, EM1 2f, every row)
       Bit#(8) code = 4;                                       // 'other': 1 << DEREF_SHIFT
       if (!isValid(as1s)) s = s | sb(44);
       else begin
@@ -731,7 +740,10 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         Bit#(6) tg = a.tag[5:0]; Bit#(6) imm = fEM2(x);
         if (tg == 6) code = 8;                                // 'refo': 2 << DEREF_SHIFT (U3e thirteenth step)
         else if (tg == 7) code = 12;                          // 'refx': 3 << DEREF_SHIFT (U3e eighteenth step)
-        else if ((tg & ~1) == (imm & ~1)) s = s | sb(46);     // imm row: read, not run
+        else if ((tg & ~1) == (imm & ~1)) begin                // imm row: read, not run, but at
+          if (wDerefImm(rdg, upc) || wDerefSetup(rdg, upc)) code = 0;   // DEREF_IMM_WORDS / DEREF_SETUP_WORDS
+          else s = s | sb(46);                                 // (F4 fifteenth: code 0)
+        end
       end
       tNew.b = code;
       t = tNew;

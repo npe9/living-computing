@@ -1,0 +1,87 @@
+% RECONSTRUCTED class `ras_text_utility` of EUODHILOS (IFS No.28),
+% compiled by psi/euod.py into the package `euodhilos`.  It is NOT the
+% held program: the archive does not hold it (an application class, by
+% its `ras_` prefix, as every class of DB/, DEF/ and RULED/; census tier
+% D, docs/simpos/required/classes.tsv: 27 sends, class methods backup/2,
+% get_text_from_buffer/3, read/3, save/3, set_text_to_buffer/4).
+% No manual is held (euod_esp/euodhilos.esp's head).
+% LABEL: INFERENCE (each method's meaning from its held callers, named
+% below); bodies OURS, on the SIMPOS stand-ins' file and buffer methods.
+%
+% A theory's text (syntax, axioms, rules, comments) is a LIST OF STRINGS,
+% one per line: the held databases keep it in a #list (put_contents/2,
+% read_syntax/2 DB/db1.esp:1159-1167) and hand it to these methods; the
+% pmacs editors show it in a buffer and save it back (ras_syntax_editor
+% goal/1 DEF/def.esp:756-758, save_syntax/1 :700-705).
+
+class ras_text_utility has
+
+% :read(Class, File_name, ^Text) -- the file's lines; FAILS when there is
+% no such file (read_syntax/2 DB/db1.esp:1163-1165 then takes Text = []).
+:read(Class, File_name, Text) :-
+    :create(#standard_input_file, In, File_name),
+    read_lines(In, Text),
+    :close_input(In), !;
+
+% :save(Class, File_name, Text) -- the lines written to the file, a new
+% version (save_syntax/1 DB/db1.esp:1177-1182, after backup/2)
+:save(Class, File_name, Text) :-
+    :create(#standard_output_file, Out, File_name),
+    write_lines(Text, Out),
+    :close_output(Out), !;
+
+% :backup(Class, File_name) -- sent before each save (DB/db1.esp:1181 and
+% ten other places).  OURS: nothing is copied (save/3 writes a new
+% version, so the old one stays).
+:backup(Class, File_name) :- !;
+
+% :get_text_from_buffer(Class, Buffer, ^Text) -- the buffer's lines
+% (save_syntax/1 DEF/def.esp:701-702 on the editor's current buffer)
+:get_text_from_buffer(Class, Buffer, Text) :-
+    :line_count(Buffer, N),
+    buffer_lines(0, N, Buffer, Text0),
+    drop_last_empty(Text0, Text), !;
+
+% :set_text_to_buffer(Class, Name, Text, ^Buffer) -- a buffer named NAME
+% holding the lines (ras_syntax_editor goal/1 DEF/def.esp:756-758, the
+% buffer then shown by show_buffer/2); the buffer of that name is reused
+% when it is there (OURS)
+:set_text_to_buffer(Class, Name, Text, Buffer) :-
+    named_buffer(Name, Buffer),
+    :end_of_buffer(Buffer, E),
+    :delete(Buffer, 0, E),
+    insert_lines(Text, Buffer),
+    :move_to_first(Buffer), !;
+
+local
+
+read_lines(In, []) :- :end_of_input(In), !;
+read_lines(In, [L|T]) :- :getl(In, L), read_lines(In, T);
+
+write_lines([], _) :- !;
+write_lines([L|T], Out) :- :putl(Out, L), write_lines(T, Out);
+
+buffer_lines(N, N, _, []) :- !;
+buffer_lines(I, N, B, [L|T]) :-
+    :move_to_cell(B, I, 0),
+    :current_position(B, S),
+    :end_of_line(B),
+    :current_position(B, E),
+    :see_position(B, S, E - S, L),
+    buffer_lines(I + 1, N, B, T);
+
+% the empty line after the last line break is not a line of the text
+drop_last_empty([], []) :- !;
+drop_last_empty([L], []) :- string(L, 0, _), !;
+drop_last_empty([L|T], [L|T1]) :- drop_last_empty(T, T1);
+
+named_buffer(Name, B) :- :get_buffer_instance(#editor_text_buffer, Name, B), !;
+named_buffer(Name, B) :- :create(#editor_text_buffer, B, Name, 1000);
+
+insert_lines([], _) :- !;
+insert_lines([L|T], B) :-
+    :insert_string(B, L),
+    :insert(B, key#lf),
+    insert_lines(T, B);
+
+end.

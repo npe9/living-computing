@@ -184,9 +184,24 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # packets in the ring (the resource exchange, 1681 held words), refused
 # before any write.
 # Before: 1680, 31259 words, 92 kinds, stop 2f1 (unlaid, decision 15).
-F4_PINNED = {'matched': 1878, 'words': 34382, 'kinds': 96, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 1878, '00000201', 'proceed'),
-             'held': '1681 words, A none written'}
+# F4 fifteenth milestone (2026-12-10): pimf runs the seven packets (several
+# per event, the short supply 1392-1397, %supply_resource's distribution
+# to a waiting child 1060-106c), allow_shoen_resource_report's arm, the
+# switch to a running child foster parent (2263-2279, the save and load)
+# and a goal's cell 14 through a VECT3o (new_atom's deferred goal);
+# 1878 -> 1947.  The stop: that deferred goal's code cell 2d2 (decision 8's
+# 3d2 {COD, 2d2}), never written, as boot_assumptions row 3d2 intends (an
+# owner question, as 2f1 was).
+# Before: 1878, 34382 words, 96 kinds, stop the packet arm (seven packets).
+# Owner decision 18 (2d2 an OURS new_atom, 213 its OURS proceed; the scout's
+# readings na_*): the deferred new_atom goals run, the same-foster-parent
+# VECT3o dispatch (fp_vect3o_same), and the run goes on to the dispatch of
+# the boot goal's own record, whose code {COD, 202} names a cell never
+# written (u3_goals' PROBE 202 question): recorded, the stop.
+# Before: 1947, 36826 words, 97 kinds, stop 2d2.
+F4_PINNED = {'matched': 2027, 'words': 37668, 'kinds': 97, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('pimf', 2027, '00000202', '?'),
+             'held': 'STOP the instruction cell 00000202 never written'}
 # F4 ninth milestone (2026-12-09): pimf's create_shoen (ref/pimf/shoen.py,
 # OBSERVED at this one instance) matches the held words' 423; boot/0 27 ->
 # 33, the stop is proceed at 201 (the new shoen's goal, dispatched under
@@ -218,9 +233,18 @@ F4_PINNED = {'matched': 1878, 'words': 34382, 'kinds': 96, 'order_diff': 102, 'e
 # pushed on the current entry (385), new_atom's R1b refill (1057), to the
 # same packet-arm stop as boot0's; 126 -> 1805.
 # Before: 126, 3348 words, 35 kinds, stop 2f1.
-F4_BOOT_PINNED = {'matched': 1805, 'words': 33538, 'kinds': 94, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 1805, '00000201', 'proceed'),
-                  'held': '1681 words, A none written'}
+# F4 fifteenth milestone: the same packets, allow_shoen_resource_report,
+# the child foster parent switch, to the same stop as boot0's (2d2);
+# 1805 -> 1973.
+# Before: 1805, 33538 words, 94 kinds, stop the packet arm.
+# Owner decision 18: past 2d2, the third create_shoen's shoen-pool refill
+# (3364, shoen._shoen_refill), the packet arm's budget exit (4837: (10 : 9)
+# & f zero, the event left pending), an otherwise suspending into the arm,
+# a %request_resource supplied with S + 1 = 0, then the stop at 202 as
+# boot0.  Before: 1973, 37065 words, 98 kinds, stop 2d2.
+F4_BOOT_PINNED = {'matched': 2216, 'words': 43693, 'kinds': 98, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 2216, '00000202', '?'),
+                  'held': 'STOP the instruction cell 00000202 never written'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -268,7 +292,7 @@ INJECT = {
     'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
-    'order_skip': {'matched': 1878, 'order_diff': 0},
+    'order_skip': {'matched': 2027, 'order_diff': 0},
     # F4 eighth milestone: create_shoen's readings, form and decision 12's
     # D-code cell, on ipl:boot/0 (the held words alone at 27; OBSERVED)
     'off_cs_cnd1': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
@@ -527,6 +551,56 @@ INJECT = {
     'pimf_merger_vect_push_off@boot': {'_boot': True, 'matched': 385, 'stop': ('pimf', 385, 'e00039d2', 'get_bound_value'), 'end_diff': 0},
     'pimf_new_atom_refill_off@boot': {'_boot': True, 'matched': 1057, 'stop': ('pimf', 1057, 'e0002bb4', 'new_atom'), 'end_diff': 0},
     'pimf_new_atom_cell13_off@boot': {'_boot': True, 'matched': 1057, 'stop': ('DIFF', 1057, 'e0002bb4', 'new_atom'), 'end_diff': 1},
+    # F4 fifteenth milestone (the seven packets, allow_shoen_resource_report,
+    # the child foster parent switch): each caught on both entries
+    'pimf_pk_multi_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_pk_multi_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_pk_ring_more_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 4},
+    'pimf_pk_ring_more_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 4},
+    'pimf_pk_append_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 26},
+    'pimf_pk_append_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 26},
+    'pimf_pk_short_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 46},
+    'pimf_pk_short_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 46},
+    'pimf_pk_short_flag_off': {'matched': 1878, 'stop': ('DIFF', 1878, '00000201', 'proceed'), 'end_diff': 16},
+    'pimf_pk_short_flag_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('DIFF', 1805, '00000201', 'proceed'), 'end_diff': 16},
+    'pimf_sr_distribute_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 49},
+    'pimf_sr_distribute_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 49},
+    'pimf_sr_dist_flag_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 47},
+    'pimf_sr_dist_flag_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 47},
+    'pimf_allow_arm_off': {'matched': 1886, 'stop': ('pimf', 1886, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 0},
+    'pimf_allow_arm_off@boot': {'_boot': True, 'matched': 1813, 'stop': ('pimf', 1813, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 0},
+    'pimf_allow_state_off': {'matched': 1886, 'stop': ('DIFF', 1886, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
+    'pimf_allow_state_off@boot': {'_boot': True, 'matched': 1813, 'stop': ('DIFF', 1813, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
+    'pimf_allow_report_added': {'matched': 1886, 'stop': ('DIFF', 1886, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
+    'pimf_allow_report_added@boot': {'_boot': True, 'matched': 1813, 'stop': ('DIFF', 1813, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
+    'pimf_fp_switch_off': {'matched': 1941, 'stop': ('pimf', 1941, 'e00045a9', 'otherwise'), 'end_diff': 3},
+    'pimf_fp_switch_off@boot': {'_boot': True, 'matched': 1877, 'stop': ('pimf', 1877, 'e0004534', 'suspend'), 'end_diff': 7},
+    'pimf_fp_switch_nosave': {'matched': 1941, 'stop': ('DIFF', 1941, 'e00045a9', 'otherwise'), 'end_diff': 1},
+    'pimf_fp_switch_nosave@boot': {'_boot': True, 'matched': 1877, 'stop': ('DIFF', 1877, 'e0004534', 'suspend'), 'end_diff': 1},
+    'pimf_fp_vect3o_off': {'matched': 1946, 'stop': ('pimf', 1946, 'e0004421', 'suspend'), 'end_diff': 4},
+    'pimf_fp_vect3o_off@boot': {'_boot': True, 'matched': 1972, 'stop': ('pimf', 1972, 'e00045cb', 'proceed'), 'end_diff': 1},
+    # owner decision 18 (2d2 / 213, the na_* readings, the runs to 202): each
+    # on both entries
+    'new_atom_unlaid': {'matched': 1947, 'stop': ('pimf', 1947, '000002d2', '?'), 'end_diff': 0},
+    'new_atom_unlaid@boot': {'_boot': True, 'matched': 1973, 'stop': ('pimf', 1973, '000002d2', '?'), 'end_diff': 0},
+    'new_atom_cont_off': {'matched': 1948, 'stop': ('pimf', 1948, '000002d3', '?'), 'end_diff': 0},
+    'new_atom_cont_off@boot': {'_boot': True, 'matched': 1974, 'stop': ('pimf', 1974, '000002d3', '?'), 'end_diff': 0},
+    'off_na_refill_w1d': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'off_na_refill_w1d@boot': {'_boot': True, 'matched': 1985, 'stop': ('ref/pu', 1985, 'e0003cc1', 'create_shoen'), 'end_diff': 187},
+    'off_na_event_shift': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'off_na_event_shift@boot': {'_boot': True, 'matched': 2004, 'stop': ('ref/pu', 2004, '00000201', 'proceed'), 'end_diff': 0},
+    'off_na_suspend_shift': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'off_na_suspend_shift@boot': {'_boot': True, 'matched': 2007, 'stop': ('ref/pu', 2007, 'e0003db2', 'otherwise'), 'end_diff': 12},
+    'pimf_fp_vect3o_same_off': {'matched': 1948, 'stop': ('pimf', 1948, '00000213', 'proceed'), 'end_diff': 1},
+    'pimf_fp_vect3o_same_off@boot': {'_boot': True, 'matched': 1974, 'stop': ('pimf', 1974, '00000213', 'proceed'), 'end_diff': 1},
+    'pimf_shoen_refill_off': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'pimf_shoen_refill_off@boot': {'_boot': True, 'matched': 1985, 'stop': ('pimf', 1985, 'e0003cc1', 'create_shoen'), 'end_diff': 1},
+    'pimf_pk_budget_off': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'pimf_pk_budget_off@boot': {'_boot': True, 'matched': 2004, 'stop': ('DIFF', 2004, '00000201', 'proceed'), 'end_diff': 9},
+    'pimf_suspend_arm_off': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'pimf_suspend_arm_off@boot': {'_boot': True, 'matched': 2007, 'stop': ('DIFF', 2007, 'e0003db2', 'otherwise'), 'end_diff': 10},
+    'pimf_rr_supply_s1_off': {'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?'), 'end_diff': 0},
+    'pimf_rr_supply_s1_off@boot': {'_boot': True, 'matched': 2082, 'stop': ('pimf', 2082, '00000201', 'proceed'), 'end_diff': 12},
     'pimf_strop_low_first': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_strop_r03_zero': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_to_proc_cell13_off': {'_mode': '--to-processor', 'synth': 'caught'},
@@ -1000,7 +1074,22 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # cell 32ba pushed on R19, R19 := 32ba's XR (the push undone),
             # 32d4 writes the MHOOK word back and A[y], argv[x] := {REFx,
             # cell}.  Discriminated by the compare (off: STOP 32d2)
-            ('smv_mhook_r19', {0x32d2}, 'SEL_D_LOW_R_WORDS'))
+            ('smv_mhook_r19', {0x32d2}, 'SEL_D_LOW_R_WORDS'),
+            # Owner decision 18 (the runs past 2d2): the F4 scout's `beyond`
+            # readings (ref/pu/readme/f4_ahead.md section 5), each INFERENCE,
+            # word-scoped:
+            #   3364 select d with WRBF clear, EM1 1d, JMPF 6: MAR1 := W1d,
+            #        the shoen-record pool (10 : a) refill's saved list head
+            #        (LONG_EM1_FREE_W_WORDS, as 3452 / 0e0b).  Discriminated
+            #        by the compare (off: STOP 3364 in create_shoen);
+            #   2225 (proceed 201's tail) and 1c22 / 1c24 (suspend 1c00):
+            #        W1f shift_left by a / d, alu-only event-bit tests with
+            #        CNDF 3 (GSET_SHIFT_WORDS, as 21d8-21fb).  NOT
+            #        discriminated beyond 'the select is decided': with W1f
+            #        = 00100000 bits a and d are clear either way
+            ('na_refill_w1d', {0x3364}, 'LONG_EM1_FREE_W_WORDS'),
+            ('na_event_shift', {0x2225}, 'GSET_SHIFT_WORDS'),
+            ('na_suspend_shift', {0x1c22, 0x1c24}, 'GSET_SHIFT_WORDS'))
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -1045,6 +1134,10 @@ F4_FORMS = {'string_operation': (None, None), 'enqueue_goal_to_processor': ('lab
 # tag_to_value (TAG_TO_VALUE_WORDS): the round trip is what the run
 # discriminates (R03, R02 after the call), not the value half.
 def apply_f4():
+    # owner decision 18's run: the packet arm's proceed at boot/0 2082 runs
+    # 2715 held words (a resource exchange of several packets), past the
+    # 2000-word default: a run limit, not a reading
+    U3.STEP_LIMIT.setdefault('proceed', 8000)
     if 'ss_v2t' not in F4_OFF:
         PU.VALUE_TO_TAG_WORDS.update({0x147d, 0x147f})
     for name, words, tgt in (('shift', F4_SHIFT_WORDS, PU.GSET_SHIFT_WORDS),
@@ -1252,6 +1345,27 @@ NO_APPLY = [False]
 NO_APPLY_CONT = [False]
 APPLY_CELL, APPLY_CONT = 0x2f1, 0x212
 
+# Owner decision 18 (2026-12-10, docs/pu_fast_plan.md; the form of decision
+# 17): new_atom's deferred-goal D-code cell 2d2 (decision 8's 3d2 := {COD,
+# 2d2}) := new_atom 0 (22:d2, A0: pimm_stubs' encoding, as pimm.py's stub),
+# its continuation the OURS proceed at 213 (after 212), reached by the OURS
+# A-stage rule state.A_STAGE_NEXT[2d2] = 213 (the held A stage would give
+# 2d3, opcode d3's D-code cell, never written).  Rows in boot_assumptions.md
+# ("code cell 2d2", "code cell 213 and the A stage at 2d2"); injections
+# 'new_atom_unlaid' (both cells and the rule left out: the runs stop at 2d2
+# again, the fifteenth milestone's stop) and 'new_atom_cont_off' (the rule
+# left out: the runs reach 2d3, never written).
+NEWATOM_CELL, NEWATOM_CONT = 0x2d2, 0x213
+NO_NEWATOM = [False]
+NO_NEWATOM_CONT = [False]
+
+
+def new_atom_words():
+    sys.path.insert(0, os.path.join(PIM, 'asm'))
+    import pimm_stubs as PS
+    (cell,) = PS.encode(0x22, 0xd2, [0])
+    return {NEWATOM_CELL: cell, NEWATOM_CONT: (PS.PROCEED[0], PS.PROCEED[1] << 24)}
+
 
 def apply_words():
     sys.path.insert(0, os.path.join(PIM, 'asm'))
@@ -1303,6 +1417,13 @@ def start(pred):
             p.mem[a] = v
         if not NO_APPLY_CONT[0]:
             ST.A_STAGE_NEXT[APPLY_CELL] = APPLY_CONT
+    ST.A_STAGE_NEXT.pop(NEWATOM_CELL, None)
+    if not NO_NEWATOM[0]:
+        for a, v in new_atom_words().items():
+            assert a not in p.mem, 'the u3e state already holds %x' % a
+            p.mem[a] = v
+        if not NO_NEWATOM_CONT[0]:
+            ST.A_STAGE_NEXT[NEWATOM_CELL] = NEWATOM_CONT
     if not NO_BLT[0]:
         import u3e_blttbl
         for a, v in u3e_blttbl.apply_blttbl(on=True).items():
@@ -1610,7 +1731,14 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'merger_close_off', 'merger_close_r16_off', 'gi_hook_off', 'import_hash_noshift',
            'ss_packet_ident_old', 'asr_parent_req_off', 'asr_parent_pending_off',
            'fp_load_low_off', 'merger_vect_push_off', 'new_atom_refill_off',
-           'new_atom_cell13_off', 'smv_unbound_o_off', 'merge_refill_r03'):
+           'new_atom_cell13_off', 'smv_unbound_o_off', 'merge_refill_r03',
+           # F4 fifteenth milestone (the seven packets, allow, the child switch)
+           'pk_multi_off', 'pk_ring_more_off', 'pk_append_off', 'pk_short_off',
+           'pk_short_flag_off', 'sr_distribute_off', 'sr_dist_flag_off', 'allow_arm_off',
+           'allow_state_off', 'allow_report_added', 'fp_switch_off', 'fp_switch_nosave',
+           'fp_vect3o_same_off', 'shoen_refill_off', 'pk_budget_off',
+           'suspend_arm_off', 'rr_supply_s1_off',
+           'fp_vect3o_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -1667,6 +1795,20 @@ def _inj_apply_cont():
     """decision 17's A-stage rule left out (the cells laid): the held apply
     leaves R04 = 2f2, raise's D-code cell, never written"""
     NO_APPLY_CONT[0] = True
+
+
+@injection('new_atom_unlaid')
+def _inj_new_atom():
+    """decision 18's cells 2d2 / 213 and the A-stage rule not laid: both
+    runs stop at 2d2 again (the fifteenth milestone's stop)"""
+    NO_NEWATOM[0] = True
+
+
+@injection('new_atom_cont_off')
+def _inj_new_atom_cont():
+    """decision 18's A-stage rule left out (the cells laid): new_atom
+    leaves R04 = 2d3, opcode d3's D-code cell, never written"""
+    NO_NEWATOM_CONT[0] = True
 
 
 @injection('net_unlaid')

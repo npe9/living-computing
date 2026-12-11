@@ -1622,6 +1622,12 @@ end."""
             ts, failed = espc.compile_text(src, 'simpos')
             self.assertEqual(failed, {})
             for t in ts:
+                # the recorder `messenger` takes the place of the stand-in
+                # (psi/standin/messenger.esp, EUODHILOS 2026-12-10) on this
+                # test's machine only, so the held goal's show/2 is noted
+                if t.id in m.lib.templates:
+                    del m.lib.templates[t.id]
+                    m.lib.packages[t.package]['classes'].remove(t.id)
                 m.lib.add(t)
         psi.user = [FB.mouse('rr', *FB.MENU_AT), FB.mouse('l', *FB.LOGIN_ITEM_AT)]
 

@@ -265,7 +265,12 @@ class Census(unittest.TestCase):
         # standard_io_buffer get_unparsing_operator/2 (not in the stand-in),
         # now refused further on (80 no slot, 28 a slot constant receiver,
         # 6 no method)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10996, 280))
+        # EUODHILOS (2026-12-10; row by row against e6efcefe, variable
+        # names normalised): 1 row more, none changed or gone: as_markers
+        # set_marker_type/3 (new, TM-125 p17) inherited by
+        # csp_boot_redio_back_window, refused (unbound receiver, slot shown),
+        # as its draw_marker/2 and set_marker_position/4 rows are
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10997, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -299,12 +304,14 @@ class Census(unittest.TestCase):
         # master f695f4ad's kl0.py, 2026-12-10): the same 31 rows and
         # nothing else (kl0's other owner decisions of 2026-12-10 move no
         # row): 3,858 / 1,369 / 5,708, exception 32
+        # EUODHILOS (2026-12-10; the 1 new row, refused; on the tree
+        # merged with master 220bcd2c): 3,858 / 1,369 / 5,709, exception 32
         # F6 sixth milestone (kl0 rows blt e5, e9, f3, pmi 31; row by row
         # with and without them, 2026-12-10): is_control_command/3 of
         # csp_command_table and csp_command_parser refused -> success; the
         # three command/7 rows stay refused, now on a slot constant (2) and
-        # 'no method' (1) instead of the opcode
-        self.assertEqual(dict(out), {'success': 3860, 'failure': 1369, 'refused': 5706, 'step limit': 29,
+        # 'no method' (1) instead of the opcode; with EUODHILOS's row
+        self.assertEqual(dict(out), {'success': 3860, 'failure': 1369, 'refused': 5707, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -364,9 +371,10 @@ class Census(unittest.TestCase):
         # F6 fifth milestone (kl0.py's illegal_input trap; the 31 rows of
         # test_totals): artefact -> run, 31 (with GOG's game, measured on
         # the merged tree; again with PAPYRUS's)
+        # EUODHILOS (2026-12-10, test_totals): artefact +1 (the new row)
         # F6 sixth milestone (the four kl0 rows, the five rows of
         # test_totals): opcode -> run 2, opcode -> artefact 3
-        self.assertEqual(dict(cats), {'run': 5261, 'artefact': 5457, 'standin': 57, 'machine': 8,
+        self.assertEqual(dict(cats), {'run': 5261, 'artefact': 5458, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

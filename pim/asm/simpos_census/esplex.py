@@ -415,11 +415,15 @@ class Reader:
                 # functor of a conjunction; INFERENCE, the DEC-10 reading of
                 # a bracketed operator atom; before, `unexpected ','` and the
                 # clause was dropped)
-                if self.peek()[0] == 'punct' and self.peek()[1] == ',' \
+                # `(|)` likewise (EUODHILOS, IFS No.28, 2026-12-10: BUP/bup.esp
+                # :339 `:remove_operator(Esp_op,(|),xfx)`, :543
+                # `gen_struct1(Head,{(|),Body1,Body2},Obj)`; INFERENCE as
+                # above; before, `unexpected '|'` and the item was dropped)
+                if self.peek()[0] == 'punct' and self.peek()[1] in (',', '|') \
                         and self.peek(1)[0] == 'punct' and self.peek(1)[1] == ')':
+                    a = self.nxt()[1]
                     self.nxt()
-                    self.nxt()
-                    return ['atom', ',', line], 0
+                    return ['atom', a, line], 0
                 t = self.parse(1200)
                 self.expect(')')
                 if t[0] == 'cmp' and t[1] == ',' and len(t[2]) == 2:

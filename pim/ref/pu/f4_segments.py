@@ -109,8 +109,8 @@ SEG_LIMIT = 20000               # instructions per segment (a START-LIMIT past i
 # inside the carried run's reach (0..101, where pimf's order is
 # pimm.py's), so the gate compares their pc sequences with it.
 SEG_PINNED = {
-    0: (0, 1878, 'GAP', 'pimf', 'proceed'),      # = the carried run (gate); 14th: decision 17's apply at 2f1, to the packet arm with seven packets (was 1680 2f1); 13th: %supply_resource, the resumed apply goal's cell 2f1 (unlaid, decision 15) (was 1679 proceed); 12th: the packet event arm and add_shoen_resource, to the %supply_resource packet (was 1592 proceed); 11th: decision 8 applied, new_atom's deferred goal, boot0's create_shoen and start_shoen, to the packet event (was 896 new_atom); 10th: get_value var-var / hook-var, to the first new_atom's slow arm (was 378 get_value); 9th: the FEP command (was 377 scsi_command); 7th: the slit event's arms, code 210 run, put_vector (was 266 enqueue_goal)
-    60: (74, 1804, 'GAP', 'pimf', 'proceed'),  # = the carried run from 74 (gate; 14th was 1606 2f1, the merge's refill R03 on the way; 13th was 1605 proceed; 12th was 1518 proceed; 11th was 822 new_atom; 10th was 304 get_value; 9th was 303 scsi_command; 7th, was 192 enqueue_goal)
+    0: (0, 2027, 'START-LIMIT', 'pimf', '?'),      # = the carried run (gate); decision 18: 2d2 / 213 laid, to the boot goal record's code cell 202, never written (a START cell: START-LIMIT; was 1947 GAP 2d2); 15th: the seven packets, allow, the child foster parent switch, to the deferred new_atom goal's unlaid 2d2 (was 1878 proceed); 14th: decision 17's apply at 2f1, to the packet arm with seven packets (was 1680 2f1); 13th: %supply_resource, the resumed apply goal's cell 2f1 (unlaid, decision 15) (was 1679 proceed); 12th: the packet event arm and add_shoen_resource, to the %supply_resource packet (was 1592 proceed); 11th: decision 8 applied, new_atom's deferred goal, boot0's create_shoen and start_shoen, to the packet event (was 896 new_atom); 10th: get_value var-var / hook-var, to the first new_atom's slow arm (was 378 get_value); 9th: the FEP command (was 377 scsi_command); 7th: the slit event's arms, code 210 run, put_vector (was 266 enqueue_goal)
+    60: (74, 1953, 'START-LIMIT', 'pimf', '?'),  # = the carried run from 74 (gate; decision 18: to 202, was 1873 GAP 2d2; 15th was 1804 proceed, now 2d2; 14th was 1606 2f1, the merge's refill R03 on the way; 13th was 1605 proceed; 12th was 1518 proceed; 11th was 822 new_atom; 10th was 304 get_value; 9th was 303 scsi_command; 7th, was 192 enqueue_goal)
     300: (366, 5, 'START-LIMIT', 'pimf', 'otherwise'),      # past suspend on a REFx variable (4th)
     942: (942, 62, 'GAP', 'pimf', 'get_bound_value'),       # the two-noting suspend, read_eagerly's walk (6th): boot0's stop
     1282: (1282, 101, 'GAP', 'pimf', 'collect_vector'),     # through collect_value / wait arms (4th)
@@ -126,7 +126,7 @@ SEG_PINNED = {
     100: (104, 17, 'GAP', 'pimf', 'put_reused_structure'),  # past switch_on_non_vector (4th), the MHOOK projection (6th)
     61000: (61113, 798, 'GAP', 'pimf', 'set_marked_value'),  # the atom supply (decision 8): 11th, the deferred goal (was 141 new_atom); 10th, pimf stops on (10 : 68) {INT, 0} (was ref/pu 4e8a)
     233500: (233586, 31, 'GAP', 'pimf', 'put_reused_structure'),  # past wait_vector_N on a REF (4th), write_marked_value (5th), MHOOK (6th)
-    185: (185, 1696, 'GAP', 'pimf', 'proceed'),  # 14th: was 1498 2f1; 13th: was 1497 proceed (2f1); 12th: was 1410 proceed; 11th: was 714 new_atom; 10th: was 196 get_value; 9th: was 195 scsi_command; through the MHOOK projection (6th; was 18), the slit arms (7th; was 84)
+    185: (185, 1845, 'START-LIMIT', 'pimf', '?'),  # decision 18: to 202, was 1765 GAP 2d2; 15th: was 1696 proceed, now 2d2; 14th: was 1498 2f1; 13th: was 1497 proceed (2f1); 12th: was 1410 proceed; 11th: was 714 new_atom; 10th: was 196 get_value; 9th: was 195 scsi_command; through the MHOOK projection (6th; was 18), the slit arms (7th; was 84)
     455: (455, 119, 'GAP', 'pimf', 'new_string'),           # through the MHOOK projection (6th; was 12)
     60000: (60013, 216, 'GAP', 'pimf', 'wait_nil'),         # through the MHOOK projection (6th; was 50)
     3353: (3353, 12, 'GAP', 'pimf', 'get_bound_value'),     # a merger output hooked (multi_hook_dup_ok's)
@@ -153,10 +153,19 @@ SEG_PINNED = {
 # a loaded machine): spread matched 165,347 -> 165,545, distinct GAP 1,097
 # -> 1,096, DIFF 286 -> 283, START-LIMIT 118 -> 122, matched 107,259 ->
 # 113,816, rows 214 -> 211; the tops unchanged.
-SWEEP_PINNED = {'segments': 195, 'GAP': 128, 'DIFF': 63, 'START-LIMIT': 4, 'matched': 165545,
+# The fifteenth milestone's (OBSERVED 2026-12-10, 398 s wall at --jobs 8):
+# spread matched 165,545 -> 165,614, distinct 113,816 -> 114,092 (the
+# segments on the boot0 path each run past the seven packets, to 2d2); the
+# counts, rows and tops unchanged.
+# Owner decision 18 (OBSERVED 2026-12-10, 955 s wall at --jobs 8, a loaded
+# machine): spread GAP 128 -> 127, START-LIMIT 4 -> 5 (the carried run's
+# segment now ends at the idle goal's cell 202), matched 165,614 ->
+# 165,694; distinct GAP 1,096 -> 1,092, START-LIMIT 122 -> 126, matched
+# 114,092 -> 114,412, rows 211 -> 210; DIFF and the tops unchanged.
+SWEEP_PINNED = {'segments': 195, 'GAP': 127, 'DIFF': 63, 'START-LIMIT': 5, 'matched': 165694,
                 'top': ('switch_on_non_atom: a REFx to a value, not run', 26),
-                'distinct': 1501, 'd_GAP': 1096, 'd_DIFF': 283, 'd_START-LIMIT': 122,
-                'd_matched': 113816, 'd_rows': 211,
+                'distinct': 1501, 'd_GAP': 1092, 'd_DIFF': 283, 'd_START-LIMIT': 126,
+                'd_matched': 114412, 'd_rows': 210,
                 'd_top': ('switch_on_non_atom: 2442 CNDF 7 EM1 1e, flag MRP', 44)}
 GATE_END = 102                  # the carried run's pcs equal pimm.py's below this (f4.md)
 INJECTED = set()

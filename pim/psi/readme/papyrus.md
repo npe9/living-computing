@@ -97,7 +97,10 @@ The script (`SESSION`, the coordinates MEASURED on the drawn screens):
     `papyrus##editor_library`, demo/EDITOR/editor_lib.esp.1:9-13,
     119-130) is a session-only model in `papyrus.py` (INFERENCE, the
     answer an atom as `class_name/2`'s). It also belongs in kl0.py.
-- **Four opcodes in papyrus.pak have no kl0 row:**
+- **Four opcodes in papyrus.pak had no kl0 row** (rows since the F6
+  sixth milestone, 2026-12-10: e5 if_list KNOWN-PLAINTEXT, f3
+  if_not_identical KNOWN-PLAINTEXT, e9 if_atomic and pmi 31
+  get_vector_1 INFERENCE; psi/kl0_opcodes.tsv):
   - blt e5 (rule_pat_printer)
   - blt e9 (ml_parser)
   - blt f3 (my_papyrus_lemma)

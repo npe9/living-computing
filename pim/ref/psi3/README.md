@@ -30,10 +30,14 @@ traps `illegal_input`, W16 2), and at the sixth milestone (the brief's
 kl0.py items, not decisions): a refused before- or after-demon refuses
 loud (`with_refused_demons`, no pin moved), and four rows from PAPYRUS's
 cells: blt f3 if_not_identical (KNOWN-PLAINTEXT, dev.esp:71), blt e5
-if_list, e9 if_atomic and pmi 31 get_vector_1 (INFERENCE from the
-mnemonic table: jmpULST, jmpUAMC, GVCT1). Those four moved 5 CSP census
-rows (2 refused -> success, 3 now stop later) and the sysidat /
-pu_sysinit mnemonic pins (189 -> 193 rows).
+if_list (KNOWN-PLAINTEXT on utter CTS.esp:190/196; the register byte
+and jump INFERENCE), e9 if_atomic and pmi 31 get_vector_1 (INFERENCE
+from the mnemonic table: jmpUAMC, GVCT1). Those four moved 5 CSP census
+rows (2 refused -> success, 3 now stop later; unnamed cells 72 -> 32),
+test_kl0's table pins (196 -> 200 rows), the sysidat / pu_sysinit
+mnemonic pins (189 -> 193 rows), and utter's `--route repair` (past
+e5 to fts##estimate @359, blt f4 if_less_than on a float 5, with five
+more fts trace lines; psi/readme/utter.md).
 
 ## Current state (2026-12-10, sixth milestone)
 
