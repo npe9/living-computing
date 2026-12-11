@@ -22,7 +22,11 @@ Labels as in `tools/agent_rules.md`.
 
 **RUNS-NO-ORACLE through the first turn's utterance selection and into
 the surface generator; then it stops in the held fts##estimate on an
-empty input, with the cause in the held code.**
+empty input, with the cause in the held code.** That is the default
+(held) route. The opt-in OURS route `--route repair` (owner decision
+(b), 2026-12-10; "Decision (b): the repair route" below) repairs the
+held slip, writes the generator's input structures for four nodes, and
+stops at KL0 row `blt e5` (fts##cts @4da): a kl0.py owner question.
 
 No printed dialogue is held: USAGE names the steps but prints no screen.
 The README cites two IPSJ 44th-meeting papers, which are not held. So
@@ -87,11 +91,65 @@ Options:
   ...) and stopped at KL0 row `blt e5` (fts##cts @4da). That is
   evidence of what lies behind the slip, not a route.
 
-**Recommendation: (b)**, an opt-in route beside the held one. It keeps
+**Decided (b)** by the owner, 2026-12-10 (next section).
+
+**Recommendation was (b)**, an opt-in route beside the held one. It keeps
 the held behaviour as the default, labels the one-line repair OURS, and
 reaches the surface generator's output, which is what the application
 is for. The next KL0 row it needs is probably blt e5 (as in the (c)
 scratch run; not measured on (b)).
+
+## Decision (b): the repair route (2026-12-10)
+
+The owner chose (b), 2026-12-10: an opt-in OURS route past the held
+program's slip; the held route stays the default and stays pinned.
+
+`python3 -I psi/utter.py run --route repair` (about 4 s):
+- **The repair (OURS).** `utter.recompile_evaluater` takes the held text
+  of class `knowledge_evaluater` (soc_IF.esp:103-, read in memory),
+  adds `Eval` at the slip's three sites (`utter.SLIP`: the call at line
+  113, the heads at 115 and 122; the count is asserted), compiles it with
+  psi/espc.py in package tour, and replaces the held template before
+  login. That the authors meant Eval passed on is INFERENCE (the
+  knowledge table, FINDING below). So on this route **the whole class is
+  espc's code, not ICOT's** (compiled unrepaired, 7 of its 14
+  predicates differ from the held template under `espc.semantic` and 9
+  are not cell for cell the same: indexing, choice and last-call forms;
+  measured 2026-12-10). Every other class is still held. No repaired source is written
+  anywhere.
+- **The control (`--route control`).** The same class compiled by espc
+  with no change. Its whole report (stop, `where`, every window's text)
+  is byte-identical to the held route's (`test_control_is_held`). So on
+  this session espc's class behaves as the held one, and the three
+  added `Eval`s are the only change in behaviour.
+- **What it does.** The turn is as on the held route up to tour_6's two
+  traces. Then the evaluator keeps four nodes, and convert.esp:62
+  (`putf(standard#output,"\q \q\n",[Content,ObjectTerm])`, held)
+  writes one line per node: n5's `good('申請'(...)) ti('申請'(obj=...,
+  inst=...),[mood=..,modality=..],...)`, n4's `'開いている'(..) ti(..)`
+  (with `[fov=..,pov=..]`), n2's `'休み'(銀行) ti('だ'(cont=..),
+  [mood=..,attention=..],..)` and n3's `'イースターの休日'(今日) ti(..)`.
+  fts2/5 (FTS.esp:51-75) then runs create_tree_structure, which stops
+  before its first trace (FTS.esp:62).
+- **The stop: `opcode: blt e5 (fts##cts @4da)`**, `where`
+  fts##cts @4da < @2b4 < @f8 < fts##fts_internal @28b < @f1 <
+  tour##generator @46. The cell is `blt e5 01 00 00` in fts##cts
+  `$or$6/2`, called from get_right_structure/3; the source is
+  CTS.esp:196 `( list(Value), !,true ; V = Value )` (HELD; the same
+  form at CTS.esp:190 is `$or$5/2` @4d2 `blt e5 01 00 00`, and
+  fts##post_cts `$or$0/1` @9d is `blt e5 00 00 00`: three sites in
+  the four packages). kl0_opcodes.tsv has no `blt e5` row. **Owner
+  question for kl0.py's owner** (F6 holds kl0.py; not edited here): add
+  `blt e5`, by its witnesses the type test list/1 (KNOWN-PLAINTEXT
+  candidate: CTS.esp:190/196 compile to it; the operand byte read as
+  the register is INFERENCE), then re-run this route.
+- Screen: `utter_5_repair_turn.png` (the turn's screen at the stop: the
+  dialogue window as on the held route; the debugger window behind it
+  holds the four lines, its kanji drawn as boxes).
+- Pinned in psi/test_utter.py `RepairRoute` (stop, `where`, the four
+  lines as ASCII fragments) and `Units.test_repair_source`. Injection
+  `repair_off` (the repair route compiles the class unrepaired) brings
+  back the held stop on that route and is caught.
 
 ## FINDING: the knowledge evaluator compares a fresh variable (HELD)
 
@@ -238,8 +296,10 @@ Stand-ins (`psi/standin/`, each method labelled):
   `[inform(system,user,$node)]`, and the debugger window's traces at
   the stop (re-rendered 2026-12-09: fts2/5's traces down to
   `set_connect_mode 0`).
+- `utter_5_repair_turn.png`: `--route repair` (decision (b)), the turn's
+  screen at the blt e5 stop.
 
 ## Injections
 
 `python3 tools/inject_run.py tools/injections/utter.json`. The OBSERVED
-failed set of each injection is recorded there, under "expect": 17 of 17 caught (2026-12-09; three added with less_than and flash/1: unbound_least_off, unbound_greatest, flash_missing).
+failed set of each injection is recorded there, under "expect": 18 of 18 caught (2026-12-10; three added 2026-12-09 with less_than and flash/1: unbound_least_off, unbound_greatest, flash_missing; repair_off added 2026-12-10 with the repair route).
