@@ -902,6 +902,31 @@ suite at the end.
     below the variable cells (INFERENCE from function): an owner question.
   - Next: get_short_constant's unify_write, unify_variable_t, the f4
     non-integer arm.
+- Status (2026-12-11, eighth milestone, `ref/psi3/README.md` "Eighth
+  milestone"); owner decisions 19-21 below:
+  - Census 955 / 955 equal -> **999 / 999 equal**, 0 differ / FINDING /
+    STOP; 17 kinds (+ get_short_constant 44/44, every held sample).
+  - get_short_constant runs on the held words with the code area below
+    the variable cells (decision 19). CCF 18 / 1b read as writes at the
+    old MAR1 / MAR2 (the CCF 1a family; 18 run, 1b read), 0316 / 031e's
+    COND := sw00 although they are JMPF 1 words (otherwise the trail is
+    never pushed), 0203 / 0205's carry as 0012 / 0014's. The variable is
+    bound to {ref, the pool cell}. Seven new injections DIFFER or STOP;
+    the eighth is the rival below.
+  - NOT decided by the census: the rival "0202 / 0204 form a TDAR too"
+    (the same JMPF 1 exception) sends a constant to the tag-indexed bind
+    rows 0248-024d (CCF 1a, the variable bound to the pool word itself);
+    it runs equal on all 44 (`gsc_tdar_pool`). Open decision.
+  - blt 39 FRSTloc (decision 20): witness qxt lib.esp new_obj_term_cell/2
+    (KNOWN-PLAINTEXT); name HELD (syspsi mnemonic, cil_kl0.esp wrapper);
+    a location term PRINTED (Giho 8609 p16). Rows blt 39 first_location
+    and 2d set_location_element, blt 25's location arm (syspsi LOCelm),
+    `kl0.Loc`. utter's repair route runs on through qxt (the turn's
+    m_content / m_gen terms) to tour##sancho_driver, which fails to
+    create font:kanji_28.font; the turn backtracks and the session idles
+    at the situation menu.
+  - The f4 / f5 two-float arm stays open (decision 21).
+  - Next: the 0202 TDAR decision; unify_variable_t; kanji_28 for utter.
 
 ## Decisions (owner, 2026-12-05, in-session)
 
@@ -1123,6 +1148,25 @@ suite at the end.
     SYNTHETIC cells). The name, blt 44 / 47 and bound non-numbers are
     INFERENCE (`ref/psi3/README.md` "Owner decision: an unbound operand
     of blt 40-49"). Numbered at the sixth milestone.
+
+19. **get_short_constant: the code area lies below the heap and the
+    stack** (owner, 2026-12-11, on the F6 seventh milestone's question),
+    adopted as INFERENCE from function: 0242's sign arm binds the younger
+    cell to the older, so a pool constant binds right only so. Then
+    decide CCF 18 / 1b from the held words and run the 44 samples.
+    **Status (F6 eighth milestone):** done, 44/44 equal
+    (`ref/psi3/kl0_pu.py` CODE_PC; rival `gsc_code_above` DIFFERs).
+
+20. **blt 39 FRSTloc: a witness and a primary source before a row**
+    (owner, 2026-12-11): the held mnemonic table, TMs, sysidat; if found,
+    implement and run utter's route on. **Status (F6 eighth
+    milestone):** found and done (`psi/kl0_opcodes.tsv` rows blt 39, 2d;
+    `psi/readme/utter.md`).
+
+21. **The f4 / f5 two-float arm stays open** (owner, 2026-12-11): no
+    tag_to_value reading is adopted. Note: a raw-tag reading would put
+    integer (tag 0) before atom (tag 1), against TM-388's atom < integer.
+    **Status:** open; kl0.py's floats-by-value stays blt 66's INFERENCE.
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 

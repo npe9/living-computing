@@ -383,8 +383,11 @@ PINNED = {'header': (20480, 8286, 20480),
                # 72 -> 76; 193, 154 since the F6 sixth milestone
                # (2026-12-10): blt e5 if_list, e9 if_atomic, f3
                # if_not_identical, pmi 31 get_vector_1 (1 hit); index +1
-               # 58 -> 59, -1 76 -> 77
-               'kl0': (193, 154, 59, 77),
+               # 58 -> 59, -1 76 -> 77; 195, 156 since the F6 eighth
+               # milestone (2026-12-11): blt 39 first_location FRSTloc, 2d
+               # set_location_element stLCelm (2 hits); index +1 59 -> 60,
+               # -1 77 -> 78
+               'kl0': (195, 156, 60, 78),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),

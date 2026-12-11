@@ -11,6 +11,7 @@
    "new": "    def op_if_less_than(self, code, off, a, b, c, v):\n        x, y = self._int(self.x[a], 'if_less_than'), self._int(self.x[b], 'if_less_than')",
    "expect": [
     "test_f4_f5_compare_as_66_67",
+    "test_repair_output",
     "test_repair_stop"
    ]
   },

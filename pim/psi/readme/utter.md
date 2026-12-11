@@ -30,9 +30,12 @@ stopped at KL0 row `blt e5` (fts##cts @4da) until kl0.py gave it a row
 (F6 sixth milestone, 2026-12-10: if_list, KNOWN-PLAINTEXT on CTS.esp);
 it now runs fts's traces to `set_connect_mode 11`, passes
 fts##estimate @359's blt f4 on two floats (F6 seventh milestone,
-2026-12-11: f4 compares as blt 66) and stops in qxt##lib @2da at `blt 39`
-(FRSTloc in the held mnemonic table; no kl0_opcodes.tsv row: a kl0.py
-question).
+2026-12-11: f4 compares as blt 66), and since the F6 eighth milestone
+(2026-12-11: rows blt 39 first_location, 2d set_location_element) runs
+through qxt, which writes the turn's m_content / m_gen terms. It then
+fails in tour##sancho_driver, whose response window needs
+font:kanji_28.font (held by no file): the turn backtracks (16 generator
+runs) and the session idles at the situation menu.
 
 No printed dialogue is held: USAGE names the steps but prints no screen.
 The README cites two IPSJ 44th-meeting papers, which are not held. So
@@ -183,6 +186,37 @@ program's slip; the held route stays the default and stays pinned.
   not read. Next: a kl0.py question (a witness and a source for blt 39),
   then this route again. Pinned in `RepairRoute.test_repair_stop`.
 
+- **Done (F6 eighth milestone, 2026-12-11)**: blt 39 is
+  first_location/2 (owner decision 20: a witness and a primary source
+  first). Witness: source/QXT/lib.esp new_obj_term_cell/2 is qxt##lib
+  @2d7-2df, `39 00 00 00` then `2d 01 00 00` (KNOWN-PLAINTEXT). Name:
+  syspsi's mnemonic table (139 FRSTloc, 12d stLCelm, 125 LOCelm) and cil
+  src/cil_kl0.esp:128 / 238 (HELD). A location is a term the debugger
+  prints `loc@1:25C066` (Giho 8609 p16, SCREENSHOT). kl0.py: `Loc`, rows
+  blt 39 and 2d, and blt 25 (class_object) reads a location's element
+  (location_element, syspsi LOCelm). The meanings are INFERENCE from the
+  names (ref/psi3/README.md "Eighth milestone").
+  - Also the debugger_window stand-in's putc/2 (s_IF.esp:99
+    `:putc(standard#output,10)`; INTERPOLATED, window.md §2.4).
+  - Re-run: past qxt##lib to tour##sancho_interface write_to_qxt, which
+    writes a blank line and qxt's terms for the turn (three m_gen per
+    run, e.g. `m_gen(id=1)::top(1=top(mood= 丁寧,attention= 今日,...),
+    2=top(...,connective= から))`), then tour##sancho_driver show_surface/3
+    (s_drive.esp:14-45). Its initialize creates font:kanji_16.font (placed
+    by install_fonts) and font:kanji_28.font, which no held file holds.
+    create/3 fails, so :utter fails (soc_IF.esp:19-31), the turn
+    backtracks into its other answers (16 generator runs, 48 m_gen in
+    all), tour_top.esp start/0's repeat makes the windows anew and the
+    session idles reading the next situation (tt_situation @91). Pinned in
+    `RepairRoute.test_repair_stop` / `test_repair_output`.
+  - Scratch (not committed): with kanji_28 entered as kanji_16's file
+    (`mendels.substitute_font`, as the owner's 2026-12-03 substitute
+    rule), the run reaches sancho2##sancho5 / sancho_display / sancho and
+    fails again later (in a pmacs_window send, simpos##pmacs_window
+    @6af / @6c2); not followed.
+  - Next: font:kanji_28.font (a substitute), then sancho2's surface
+    generation.
+
 ## FINDING: the knowledge evaluator compares a fresh variable (HELD)
 
 `source/Tour/soc_IF.esp:111-116` (class `knowledge_evaluater`, held
@@ -331,9 +365,12 @@ Stand-ins (`psi/standin/`, each method labelled):
 - `utter_5_repair_turn.png`: `--route repair` (decision (b)), the turn's
   screen at the stop; re-rendered 2026-12-11 at the blt 39 stop (the
   debugger window's tail now shows fts's traces down to
-  `set_connect_mode 11`; the shot before was taken at the blt e5 stop).
+  `set_connect_mode 11`; the shot before was taken at the blt e5 stop);
+  re-rendered again 2026-12-11 (F6 eighth milestone) at the new end: the
+  situation menu open again over the remade dialogue window, the
+  debugger window's tail showing qxt's last m_gen lines.
 
 ## Injections
 
 `python3 tools/inject_run.py tools/injections/utter.json`. The OBSERVED
-failed set of each injection is recorded there, under "expect": 18 of 18 caught (2026-12-10; three added 2026-12-09 with less_than and flash/1: unbound_least_off, unbound_greatest, flash_missing; repair_off added 2026-12-10 with the repair route; re-observed after the F6 e5 row, 2026-12-11: float_slot_zero and flash_missing now also fail the repair tests).
+failed set of each injection is recorded there, under "expect": 18 of 18 caught (2026-12-10; three added 2026-12-09 with less_than and flash/1: unbound_least_off, unbound_greatest, flash_missing; repair_off added 2026-12-10 with the repair route; re-observed after the F6 e5 row, 2026-12-11: float_slot_zero and flash_missing now also fail the repair tests; re-observed after the F6 eighth milestone, 2026-12-11: no_standard_output's OLD text brought to the shell merge's debugger.esp `exec(D, Goal)`; output_end_unused, double_click_passed_over, accessor_writes_nothing and c7_const_other_swapped no longer fail test_repair_stop (the repair route now ends at the same situation-menu idle), float_slot_zero also fails test_repair_output, dynamic_fact_args_from_0 also test_repair_stop, unbound_greatest also test_dialogue; 18 of 18 still caught).

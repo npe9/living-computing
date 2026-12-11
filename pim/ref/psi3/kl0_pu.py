@@ -33,6 +33,9 @@ WHAT IS HELD AND WHAT IS STOOD IN
   CND1_WORDS; get_variable_t's 'x_reg' (a register holds a variable as
   {ref 6, its cell}, read from put_variable's words) and
   NONVAR_TEST_WORDS {0454}.
+  Eighth milestone: get_short_constant's 0203 / 0205 (CND1_WORDS), 0316
+  / 031e (J1_CNDF_WORDS) and CCF 18 / 1b at 0317 / 031f / 031a
+  (UNIFY_WRITE_WORDS, the CCF read from the word: UW_REGS).
 - OURS: the S stage (FORMS0 below), the instruction register (the KL0
   cell's tag and value, cell tag 0x20 pmi / 0x21 blt), and the
   projection of psi/kl0.py's terms to (tag, value) words (kl0_check.py).
@@ -521,6 +524,83 @@ FORMS0[0x1f4] = ('xy_br', None, ())
 FORMS0[0x1f5] = ('xy_br', None, ())
 BR_PC_REG = 0x04
 BR_PC = 0x00001000      # OURS: the next cell's address, R04's seed (injection 'br_pc_off': None)
+# Eighth milestone (2026-12-11): get_short_constant A, pool (pmi 29 GSCNST,
+# start 0165; ACF 0, DFF 0, ODPF 2, OS1F 4, ODSF 2, TDPF 2): 'x_pool'.  The
+# census's 44 samples are all an unbound A (write mode) bound to a string
+# (42) or a list (2) from the code's pool.  The S stage (OURS, with
+# support): MAR1 := A's cell, MDR1 := {its unbound tag, the cell} (as
+# get_integer's ODPF 4 rule), MDR2 := {ref 6, the pool cell's address}
+# (kl0_opcodes.tsv: pool cell = cell + s16; the instruction's cell is the
+# OURS CODE_PC), TDAR from A's tag (TGT column 7 - TDPF).  The held words
+# (ref/pu's generic decode, the readings below word-scoped):
+#   0165  XR := R13, YR := R12, case_branch on A's tag: lundf 0202, gundf 0204
+#   0202 / 0204  MAR2 := MDR2; CNDF 7 EM1 33 (case_tag_setup mdr2) in a
+#         JMPF 1 word, which under ref/pu's rule (cndf_free) forms nothing
+#   0203 / 0205  COND := carry(MAR1 - YR) / carry(the gundf twin): the
+#         words are 0012 / 0014's compares, field for field (AS1F 6 AS2F 1
+#         / AS1F 3 AS2F 2, ALF 1, CNDF 1), MCF 03 reset_sw00; case_branch
+#         0240 / 0250 | TDAR, A's tag again: 0242 / 0254
+#   0242 / 0254  sign(MDR1 - MDR2), the cell against the pool address;
+#         below the boundary (COND false) 0243 / 0255 set_sw00 (MCF 0b)
+#   0315 / 031d  the sign arm: the pool below the cell -> 0316 / 031e,
+#         above -> 0319 (both tags; 031d also YR := R13)
+#   0316 / 031e  MDR1 := {ref 6, MDR2} (TGIF 3 EM1 10), COND := sw00
+#         (CNDF 7 EM1 10) in a JMPF 1 word
+#   0317 / 031f  CCF 18 'unify_write mar1 mdr1', MAR1 := R1f, MDR1 :=
+#         {lundf / gundf, the cell}, end unless COND; 0318 / 0320 push MDR1
+#         at R1f and step R1f (as 002e: the trail)
+#   0319 / 031a  (pool above) MDR2 := {ref, the cell}, CCF 1b 'unify_write
+#         mar2 mdr2' at the pool cell, COND := carry(MAR2 - YR); 031b ...
+# READINGS, each word-scoped:
+# (1) The code area lies below the heap and the stack (owner, 2026-12-11:
+#     adopted as INFERENCE from function).  0242's sign arm binds the
+#     younger cell to the older, so a pool constant is bound right only if
+#     the code is below every variable cell: CODE_PC (OURS) is below
+#     kl0_check's VAR_AREA, STACK_TOP, HEAP_TOP and TRAIL_TOP.  Injection
+#     'gsc_code_above' (the rival: the pool cell above the cells: 0319 /
+#     031a write into the pool cell).
+# (2) 0203 / 0205's CNDF 1 is carry (CND1_WORDS), as 0012 / 0014's, whose
+#     words they repeat (INFERENCE, as the fourth milestone's).  Injection
+#     'gsc_cnd1_off' (STOP).
+# (3) CCF 18 (0317 / 031f) is a write of MDR1 at the OLD MAR1, and CCF 1b
+#     (031a) a write of MDR2 at the old MAR2: rassy's names (HELD-SOURCE,
+#     pu.CCF_NAMES) give the registers, and the fourth milestone's CCF 1a
+#     reading (a write, as CCF 12) gives the rest (INFERENCE, the same
+#     family).  0317 loads MAR1 := R1f and MDR1 := {tag, the cell} in the
+#     same word, the trail's set-up for 0318, so the write uses the
+#     registers as they stood before the word (ref/pu's rule for a memory
+#     write).  CCF 1b is reached only under 'gsc_code_above' (read, not
+#     decided by a run).  Rivals 'gsc_uw_new_mar1' (the MAR1 the word
+#     loads) and 'gsc_uw_new_mdr1' (the MDR1 it loads).
+# (4) 0316 / 031e form COND := sw00 although they are JMPF 1 words
+#     (J1_CNDF_WORDS, as ref/pu's 1ef6 / 1ef8; INFERENCE from function:
+#     otherwise 0203's reset_sw00 and 0243's set_sw00 are dead, and a cell
+#     below the boundary is never trailed, unlike get_integer's 002e).
+#     Injection 'gsc_j1_off' (the below arms bind with no trail: DIFFER).
+# NOT DECIDED (the census does not discriminate it; README "Eighth
+# milestone"): if 0202 / 0204's case_tag_setup does form a TDAR too (the
+# same exception as (4)), 0203 / 0205 case on the constant's tag, not A's:
+# MDR2 {ref, pool} goes through the dereference 0240 / 0250 -> 02e7-02e9
+# (whose return 02e8 is again a JMPF 1 case_tag_setup) to the bind rows
+# 0248-024d / 0258-025d (CCF 1a, the fourth milestone's reading), and A is
+# bound to the pool word itself, not a ref to it, with no sign test.  The
+# 44 samples run equal that way too: injection 'gsc_tdar_pool' (NOT caught).
+# By construction: the pool address is the S stage's seed; no pool content
+# is compared under the pinned reading (only that A's cell gets {ref, it}).
+FORMS0[0x029] = ('x_pool', None, ())
+CODE_PC = 0x00000fff    # OURS: the instruction's cell (the code area, below every variable cell)
+GSC_POOL_WORD = {'str': (3, 0x00300000), 'cons': (2, 0x00200000)}   # OURS values; tags strg 3 / list 2 (KL0.md pairing)
+KL0_WORDS['CND1_WORDS'] |= {0x0203, 0x0205}
+KL0_WORDS['J1_CNDF_WORDS'] |= {0x0316, 0x031e}
+GSC_UW_WORDS = {0x0317, 0x031f, 0x031a}
+UNIFY_WRITE_WORDS |= GSC_UW_WORDS
+# the unify_write CCFs: rassy's names (HELD-SOURCE): (address, data) register
+UW_REGS = {0x18: (mekbn.MAR1, mekbn.MDR1), 0x19: (mekbn.MAR2, mekbn.MDR1),
+           0x1a: (mekbn.MAR1, mekbn.MDR2), 0x1b: (mekbn.MAR2, mekbn.MDR2)}
+GSC_UW_RULE = 'old'     # injections 'gsc_uw_new_mar1', 'gsc_uw_new_mdr1'
+GSC_TDAR = False        # injection 'gsc_tdar_pool' (the rival reading above)
+GSC_TDAR_WORDS = {'J1_CNDF_WORDS': {0x0202, 0x0204, 0x02e8}, 'CND1_WORDS': {0x0241, 0x0251}}
+GSC_TDAR_UW = {0x0248, 0x024a, 0x024c, 0x0258, 0x025a, 0x025c}
 
 
 class _DbgfClear(object):
@@ -600,9 +680,11 @@ class KL0PU(PU.PU):
         for name, ws in carried:
             ws.add(upc)
         uw = upc in UNIFY_WRITE_WORDS and UW_RULE
-        had = PU.CCF_RASSY.get(0x1a)
+        # eighth milestone: the word's own unify_write CCF (18, 1a or 1b)
+        ccf = mekbn.field(self.img[upc], 'CCF') if uw else 0x1a
+        had = PU.CCF_RASSY.get(ccf)
         if uw:
-            PU.CCF_RASSY[0x1a] = ('write', mekbn.MAR1, mekbn.MDR2, False)
+            PU.CCF_RASSY[ccf] = ('write',) + UW_REGS[ccf] + (False,)
         try:
             c = PU.PU.evaluate(self, upc)
         finally:
@@ -610,10 +692,18 @@ class KL0PU(PU.PU):
                 ws.discard(upc)
             if uw:          # word-scoped: ref/pu's table as it was
                 if had is None:
-                    PU.CCF_RASSY.pop(0x1a, None)
+                    PU.CCF_RASSY.pop(ccf, None)
                 else:
-                    PU.CCF_RASSY[0x1a] = had
-        if uw and uw != 'mdr2':
+                    PU.CCF_RASSY[ccf] = had
+        if uw and ccf == 0x18 and GSC_UW_RULE != 'old':
+            # eighth milestone's rivals (injections): the registers this word loads
+            (a, d), = c['mem_writes']
+            if GSC_UW_RULE == 'new_mar1':
+                a = c['wr'][mekbn.MAR1][1]
+            elif GSC_UW_RULE == 'new_mdr1':
+                d = c['wr'][mekbn.MDR1]
+            c['mem_writes'] = [(a, d)]
+        if uw and ccf == 0x1a and uw != 'mdr2':
             # the rival readings (injections): the same write, otherwise read
             (a, d), = c['mem_writes']
             if uw == 'mdr1':
@@ -764,6 +854,23 @@ def setup0(pu, idx):
             pu.wr[mekbn.MDR2] = pu.r.get(GLIST_MDR2(nc['EMO1']), PU.STALE)
         pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
         return start | GNIL_OTHER_ROW
+    if form == 'x_pool':
+        # eighth milestone: get_short_constant in write mode (GSCNST above)
+        d1 = sderef(pu, operand(pu, 'x'))
+        if d1[0] not in UNDF_TAGS_RUN or not S_BIND:
+            raise S.SStageUnknown('%s on tag %02x: only an unbound variable (write mode) is run'
+                                  % (st.mnemonic(idx), d1[0]))
+        c = v & 0xffff
+        c -= 0x10000 if c & 0x8000 else 0
+        pool = (CODE_PC + c) & M32
+        pu.wr[mekbn.MAR1] = (0, d1[1])
+        pu.wr[mekbn.MDR1] = d1
+        pu.wr[mekbn.MDR2] = (KL0_REF, pool)
+        pu.wr[mekbn.XR] = PU.STALE
+        if getattr(pu, 'pool_word', None) is not None:
+            pu.mem[pool] = pu.pool_word     # read only under 'gsc_tdar_pool'
+        pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
+        return start
     if form == 'c16':
         c = v & 0xffff
         if C16_SIGNED and c & 0x8000:

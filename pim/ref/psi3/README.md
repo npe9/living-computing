@@ -43,9 +43,32 @@ brief's item, not a decision): blt f4 / f5 compare as blt 66 / 67
 (`Machine._lt_keys`; the held arms are LESST's word for word), which moved
 one census row (scroll_bar_icon code/4 refused -> success), four refusal
 details (the two operands now named) and utter's repair-route stop
-(fts##estimate @359 -> blt 39 in qxt##lib @2da).
+(fts##estimate @359 -> blt 39 in qxt##lib @2da).  Eighth milestone
+(owner decision 20, `docs/pu_fast_plan.md`): rows blt 39
+first_location and 2d set_location_element, blt 25's location arm, the
+term `kl0.Loc` (witness qxt lib.esp new_obj_term_cell/2); utter's repair
+route runs on to tour##sancho_driver (psi/readme/utter.md).
 
-## Current state (2026-12-11, seventh milestone)
+## Current state (2026-12-11, eighth milestone)
+
+- **Census**: 999 samples run, **999 equal, 0 differ, 0 FINDING, 0
+  STOP** (was 955 / 955). 17 kinds (+ get_short_constant, all 44 held
+  samples: `SHAPE_CAP`).
+- **get_short_constant run** (owner decision 19: the code area lies
+  below the heap and the stack, INFERENCE from function). An unbound A
+  is bound to {ref 6, the pool cell} in all four arms, and the trail is
+  pushed below the boundary. Readings (word-scoped): CCF 18 / 1b as
+  writes at the old MAR1 / MAR2 (18 run, 1b read), 0316 / 031e's COND
+  := sw00 in a JMPF 1 word, 0203 / 0205's carry.
+- **Open (recommendation: decide it next)**: if 0202 / 0204's
+  case_tag_setup forms a TDAR too (the same JMPF 1 exception), a constant
+  takes the tag-indexed bind rows 0248-024d and A is bound to the pool
+  word itself. All 44 samples are equal that way too (`gsc_tdar_pool`):
+  the census does not decide between the two.
+- **blt 39 first_location**: witness and sources found (decision 20);
+  utter's route stops no more on KL0 (see "Eighth milestone").
+
+## State at the seventh milestone (2026-12-11)
 
 - **Census**: 955 samples run, **955 equal, 0 differ, 0 FINDING, 0
   STOP** (was 736 / 736). 16 kinds (+ allocate, blt f4, blt f5).
@@ -1482,6 +1505,138 @@ New:
 PSI side (`tools/injections/kl0_f4_floats.json`, `tools/inject_run.py`):
 see the result in `psi/test_kl0.py` Step3mRows.
 
+## Eighth milestone (2026-12-11)
+
+### Census before / after (`--suite`, pinned)
+
+| | seventh milestone | eighth milestone |
+|---|---|---|
+| samples run | 955 | **999** |
+| equal | 955 | **999** |
+| differ / FINDING / STOP | 0 / 0 / 0 | 0 / 0 / 0 |
+| kinds with a form | 16 | 17 (+ GSCNST) |
+| executed with a form | 7,791 | 7,835 |
+| executed (all) | 24,884 | 24,884 |
+| SYNTHETIC cases | 1,112 | 1,112 |
+
+Row by row: GSCNST is new, 44 run of 44 executed (one shape, 'var':
+42 strings and 2 lists from the pool), all equal. Every other row, the
+lockstep (33/33), SYNTHETIC, NtoSFL and the unbound cells are unchanged.
+
+### get_short_constant (pmi 29 GSCNST, `x_pool`), run
+
+The S stage (OURS, with support): MAR1 := A's cell, MDR1 := {its unbound
+tag, the cell} (get_integer's ODPF 4 rule), MDR2 := {ref 6, the pool
+cell's address} (the tsv's `cell + s16`, the cell at the OURS
+`CODE_PC`), TDAR from A's tag. The held words, run:
+
+| arm | words | result |
+|---|---|---|
+| lundf, above | 0165 0202 0203 0242 0315 0316 0317 | bind |
+| lundf, below | 0165 0202 0203 0242 0243 0315 0316 0317 0318 | bind + trail |
+| gundf, above | 0165 0204 0205 0254 031d 031e 031f | bind |
+| gundf, below | 0165 0204 0205 0254 0255 031d 031e 031f 0320 | bind + trail |
+
+- 0203 / 0205 repeat 0012 / 0014's boundary compares field for field
+  (AS1F 6 AS2F 1 / AS1F 3 AS2F 2, ALF 1, CNDF 1). They join CND1_WORDS
+  (carry), and their MCF 03 resets sw00.
+- 0242 / 0254: sign(cell - pool). With the pool below the cell (decision
+  19) 0315 / 031d go to 0316 / 031e. Below the boundary, 0243 / 0255 set
+  sw00 (MCF 0b).
+- 0316 / 031e: MDR1 := {ref 6, MDR2} (TGIF 3 EM1 10), COND := sw00
+  (CNDF 7 EM1 10). They are JMPF 1 words, and ref/pu's rule
+  (`cndf_free`) forms no COND there. They join J1_CNDF_WORDS
+  (INFERENCE from function, as ref/pu's 1ef6 / 1ef8): without it sw00's
+  reset and set are dead, and a cell below the boundary is never trailed,
+  unlike get_integer's 002e.
+- 0317 / 031f: CCF 18 'unify_write mar1 mdr1' writes MDR1 at the old
+  MAR1. The same word loads MAR1 := R1f and MDR1 := {tag, the cell}, the
+  trail word 0318 / 0320 push. Rassy's names give the registers
+  (HELD-SOURCE), and the fourth milestone's CCF 1a reading gives the rest
+  (INFERENCE). CCF 1b (031a, 'unify_write mar2 mdr2') is read the same
+  way. It is reached only with the pool above the cell (the rival
+  `gsc_code_above`), so it is read, not decided by a run.
+- Compared: A's cell gets {ref, the pool address}; nothing else is
+  written but the trail push; the model's binding is the constant kl0.py's
+  own op_get_constant loads (Sample.pool, the repr taken when the
+  instruction ran). By construction: the pool address is the S stage's
+  seed, and no pool content is compared.
+
+### Not decided: does 0202 / 0204 form a TDAR?
+
+0202 / 0204 (MAR2 := MDR2, CNDF 7 EM1 33 'case_tag_setup mdr2') are JMPF
+1 words too. If the exception that 0316 needs holds for them as well,
+0203 / 0205's case_branch takes the constant's tag, not A's:
+
+- {ref, pool} goes 0240 / 0250 (MDR2 := [MAR2]) -> 02e7-02e9, a
+  dereference subroutine whose return 02e8 is again a JMPF 1
+  case_tag_setup, -> 0241 / 0251 (CND1) -> the bind rows 0248-024d /
+  0258-025d. These are CCF 1a words, get_integer's 0012 in form, one per
+  tag (024a list, 024c strg).
+- A is then bound to the pool word itself ({strg, ...} or {list, ...}),
+  with the same trail rule and no sign test. 0242 is then the
+  variable-to-variable arm, and decision 19 is not needed for a
+  constant.
+- Run as the injection `gsc_tdar_pool` (the pool word seeded at the pool
+  address, OURS values): all 44 samples are equal; only the pinned path
+  moves.
+- Evidence for the rival: the rows 0240-024f are indexed by tag; 0165
+  has already split on A's tag (to 0202 / 0204), so a second case on the
+  same TDAR reaches one row per base; and 02e8's set-up is what 0241's
+  case_branch needs. Against it: ref/pu's `cndf_free` rule (KL1, image
+  2), which this milestone already breaks for 0316 / 031e.
+- Bearing on kl0.py: both readings bind A to the one pool cell (a ref to
+  it, or its word), not a fresh copy. That favours `POOL_STR_PER_CELL =
+  True` (one string per pool cell). kl0.py is unchanged; note for the
+  owner. The workload does mutate a loaded pool string
+  (pimmcsp##state_pe @13c / @1a3: ' ' becomes '<0000>').
+
+### blt 39 FRSTloc (owner decision 20)
+
+- Witness (KNOWN-PLAINTEXT): utter source/QXT/lib.esp
+  `new_obj_term_cell(Cell,Loc) :- new_heap_vector(Cell,1),
+  first_location(Cell,Loc), new_heap_vector(Instance,6),
+  set_location_element(Loc,Instance),!;` is qxt##lib @2d7-2df: `39 00
+  00 00` and `2d 01 00 00`. Also new_var_cell @2ad / @2b2 and
+  new_list_element @25f (`39 02 03 00`: V and ^L told apart).
+- Name (HELD): syspsi's mnemonic table, entries 138 Velmloc, 139
+  FRSTloc, 13a SCNDloc, 12d stLCelm, 125 LOCelm; cil
+  src/cil_kl0.esp:128 / 238 wrap first_location/2 and
+  set_location_element/2.
+- The term (PRINTED): the debugger prints a location as `loc@1:25C066`,
+  and location_element/2 reads the term it names (Giho 8609 p16,
+  SCREENSHOT; docs/simpos/subsystems/shell.md). KL0 tag 11 is `loc` in
+  kl0_tag's table (pairing INFERENCE).
+- Meaning (INFERENCE from the names and the witness): first_location
+  names element 0 of the vector; set_location_element writes there;
+  blt 25 (LOCelm, kl0.py's class_object) reads it. `kl0.Loc` (OURS form).
+- Rows: blt 39 first_location, blt 2d set_location_element; blt 25's
+  location arm. psi/test_kl0.py test_location_rows; injections
+  tools/injections/kl0_location.json (3, all caught).
+- utter's repair route: past qxt (the turn's m_content / m_gen terms on
+  standard output) to tour##sancho_driver show_surface/3, whose
+  initialize creates font:kanji_28.font (s_drive.esp:27-28), held by no
+  file. Not a KL0 question: psi/readme/utter.md.
+
+### Injections (`--injections --check`, OBSERVED 2026-12-11)
+
+94 injections, 89 caught (the five not caught are as before). Eleven
+sets now also move GSCNST: kl1_store, blt_class0, tgt_52c0,
+tgt_col_tdpf, tgt_none, cnd5_ne, mul_cnd1_off, sderef_off,
+gint_bind_off, undf_as_ref, uw_off; div_j1_off too (it empties
+J1_CNDF_WORDS). New:
+
+| Injection | What it plants | Moves (observed) |
+|---|---|---|
+| `gsc_form_off` | no form | GSCNST, total |
+| `gsc_code_above` | the pool above the cells | GSCNST: 44 DIFFER (0319 / 031a write the pool cell) |
+| `gsc_cnd1_off` | 0203 / 0205 not carry | GSCNST: 44 STOP |
+| `gsc_j1_off` | 0316 / 031e form no COND | GSCNST: 44 DIFFER (no trail below) |
+| `gsc_uw_off` | CCF 18 / 1b not read | GSCNST: 44 STOP |
+| `gsc_uw_new_mar1` | the write at the MAR1 0317 loads | GSCNST: 44 DIFFER |
+| `gsc_uw_new_mdr1` | the write of the MDR1 0317 loads | GSCNST: 44 DIFFER |
+| `gsc_tdar_pool` | the rival above | GSCNST's path only (44 equal) |
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
@@ -1533,13 +1688,19 @@ see the result in `psi/test_kl0.py` Step3mRows.
   value reading, carried to f4 / f5 by the measured word identity; the
   code area below the variable cells (get_short_constant, from function).
   OURS: BR_PC (R04 = pc + 1), STACK_TOP, ALLOC_SEEDS.
+- Eighth milestone: the code area below the variable cells (owner
+  decision 19); 0203 / 0205's carry; CCF 18 / 1b as writes at the old
+  MAR1 / MAR2; 0316 / 031e forming COND in a JMPF 1 word; get_short_
+  constant's S stage (MDR2 := {ref, the pool address}). OURS: CODE_PC,
+  GSC_POOL_WORD (the rival's pool words). kl0.py: first_location /
+  set_location_element / location_element's meaning, `kl0.Loc`.
 
 ## Next
 
-- get_short_constant: decide CCF 18 / 1b (unify_write) and 0317's
-  read-and-write word, then run the 44 samples with the pool below the
-  cells. Owner question: adopt "the code area lies below the heap and the
-  stack" (INFERENCE from function), or wait for a layout source.
+- Owner question: 0202 / 0204's case_tag_setup in a JMPF 1 word, a TDAR
+  or not ("Eighth milestone"). Recommended: yes, one rule for the KL0
+  JMPF 1 set-ups (0202, 0204, 02e8, 0316, 031e), with the constant bound
+  to its pool word; then decision 19 is needed only for variable pairs.
 - unify_variable_t (pmi 41, 1,911 executed): the lockstep's next stop.
 - The f4 / f5 non-integer arm: CNDF 4 (rassy `same_tag`), tag_to_value
   on KL0, `alf_carry`, and the 1561 case_branch. Then two floats run on
@@ -1547,7 +1708,11 @@ see the result in `psi/test_kl0.py` Step3mRows.
 - allocate's S-stage MDR1 (the header's first cell) and 0460's flag.
 - put_value_p / get_value_p: what a Y cell made by put_variable_p holds,
   read back into a register.
-- blt 39 FRSTloc (utter's repair-route stop): a witness and a source.
+
+## Next (at the seventh milestone)
+
+- get_short_constant's unify_write (done at the eighth milestone), blt
+  39 FRSTloc (done), unify_variable_t, the f4 non-integer arm.
 
 ## Next (at the sixth milestone)
 

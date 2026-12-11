@@ -384,8 +384,11 @@ class Table(unittest.TestCase):
         # (INFERENCE); 200 since the F6 sixth milestone (2026-12-10): blt
         # e9 if_atomic, pmi 31 get_vector_1 (INFERENCE), f3
         # if_not_identical (KNOWN-PLAINTEXT, dev.esp:71), e5 if_list
-        # (KNOWN-PLAINTEXT, utter CTS.esp:190/196)
-        self.assertEqual(len(rows), 200)
+        # (KNOWN-PLAINTEXT, utter CTS.esp:190/196); 202 since the F6 eighth
+        # milestone (2026-12-11): blt 39 first_location, 2d
+        # set_location_element (KNOWN-PLAINTEXT, utter QXT lib.esp
+        # new_obj_term_cell/2)
+        self.assertEqual(len(rows), 202)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -454,6 +457,40 @@ class Table(unittest.TestCase):
         for b, c in ((1, 0), (0, 1)):
             with self.assertRaises(K.Refusal):
                 m.op_get_vector_1(code, 0, 0, b, c, 0)
+
+    def test_location_rows(self):
+        # F6 eighth milestone (2026-12-11).  qxt lib.esp new_obj_term_cell/2
+        # (KNOWN-PLAINTEXT): new_heap_vector(Cell,1), first_location(Cell,
+        # Loc) (blt 39 `39 00 00 00`), ..., set_location_element(Loc,
+        # Instance) (blt 2d `2d 01 00 00`); blt 25 on a location reads the
+        # element it names (syspsi LOCelm).  First_location names element
+        # 0 of the vector (V and ^L told apart: `39 02 03 00`); the write
+        # goes into that vector; a non-vector / non-location refuses.
+        # Injections, OBSERVED 2026-12-11 (tools/injections/kl0_location.json,
+        # with test_utter RepairRoute): loc_index_1 (first_location names
+        # element 1), loc_set_copy (set_location_element writes into a
+        # copy) and loc_read_off (blt 25's location arm removed) each fail
+        # this test, test_repair_stop and test_repair_output
+        m = machine()
+        code = types.SimpleNamespace(id='test', cells={}, t=types.SimpleNamespace(symbols=[]))
+        v = K.Vec([K.Var(), 7])
+        m.reset()
+        m.x[2] = v
+        m.op_first_location(code, 0, 2, 3, 0, 0)
+        loc = m.x[3]
+        self.assertIsInstance(loc, K.Loc)
+        self.assertEqual(m.pc[1], 1)
+        m.x[0] = K.Atom('inst')
+        m.op_set_location_element(code, 1, 3, 0, 0, 0)
+        self.assertIs(K.deref(v.args[0]), m.x[0])
+        self.assertEqual(v.args[1], 7)
+        m.op_class_object(code, 2, 3, 4, 0, 0)
+        self.assertIs(m.x[4], m.x[0])
+        for op, x in (('op_first_location', K.Atom('a')), ('op_first_location', K.Var()),
+                      ('op_set_location_element', v), ('op_set_location_element', K.Var())):
+            m.x[5] = x
+            with self.assertRaises(K.Refusal):
+                getattr(m, op)(code, 0, 5, 6, 0, 0)
 
     def test_if_not_constant(self):
         # pmi ca (step 3e, 2026-11-24): the first-clause guard.  The handler
@@ -1691,7 +1728,9 @@ class Step3mRows(unittest.TestCase):
         # unbound operand the less; two unbound refuse.  Injections
         # (OBSERVED 2026-12-11, python3 tools/inject_run.py
         # tools/injections/kl0_f4_floats.json, 3 of 3 caught): f4 back on
-        # _int: this test and test_utter test_repair_stop; f5 back on _int:
+        # _int: this test and test_utter test_repair_stop (and
+        # test_repair_output since the F6 eighth milestone's longer route,
+        # re-observed 2026-12-11); f5 back on _int:
         # this test and test_census (scroll_bar_icon code/4 refused again);
         # f4 on floats reversed: this test, test_repair_output, _stop
         f = K.Flt.of

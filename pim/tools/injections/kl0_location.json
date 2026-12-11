@@ -1,0 +1,41 @@
+{
+ "tests": [
+  "psi/test_kl0.py",
+  "psi/test_utter.py::RepairRoute"
+ ],
+ "injections": [
+  {
+   "name": "loc_index_1",
+   "file": "psi/kl0.py",
+   "old": "self.x[b] = Loc(self._vec(self.x[a], 'first_location'), 0)",
+   "new": "self.x[b] = Loc(self._vec(self.x[a], 'first_location'), 1)",
+   "expect": [
+    "test_location_rows",
+    "test_repair_output",
+    "test_repair_stop"
+   ]
+  },
+  {
+   "name": "loc_set_copy",
+   "file": "psi/kl0.py",
+   "old": "        t.vec.args[t.index] = deref(self.x[b])\n        self.nxt(code, off)",
+   "new": "        list(t.vec.args)[t.index] = deref(self.x[b])\n        self.nxt(code, off)",
+   "expect": [
+    "test_location_rows",
+    "test_repair_output",
+    "test_repair_stop"
+   ]
+  },
+  {
+   "name": "loc_read_off",
+   "file": "psi/kl0.py",
+   "old": "        if isinstance(t, Loc):\n            # F6 eighth milestone",
+   "new": "        if False:\n            # F6 eighth milestone",
+   "expect": [
+    "test_location_rows",
+    "test_repair_output",
+    "test_repair_stop"
+   ]
+  }
+ ]
+}

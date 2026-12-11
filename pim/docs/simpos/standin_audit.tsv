@@ -315,6 +315,7 @@ psi/standin/debugger_window.esp	32	debugger_window:new_line/1	INTERPOLATED	block
 psi/standin/debugger_window.esp	38	debugger_window:putf/3	INTERPOLATED	block	-
 psi/standin/debugger_window.esp	40	debugger_window:putf/2	INTERPOLATED	group	-
 psi/standin/debugger_window.esp	47	debugger_window:flash/1	INTERPOLATED	block	-
+psi/standin/debugger_window.esp	55	debugger_window:putc/2	INTERPOLATED	block	-
 psi/standin/directory.esp	39	directory:class root/2	INTERPOLATED	block	yes
 psi/standin/directory.esp	55	directory:is_directory/1	INTERPOLATED	block	-
 psi/standin/directory.esp	57	directory:not_directory/1	INTERPOLATED	block	-

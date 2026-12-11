@@ -455,6 +455,30 @@ class ClassRef:
         return '#' + self.cid
 
 
+class Loc:
+    """A location: one element cell of a vector (F6 eighth milestone,
+    2026-12-11; utter's repair route).  PRINTED that the term exists: the
+    debugger prints one as `loc@1:25C066` and location_element/2 reads the
+    term it names (Giho 8609 p16, SCREENSHOT; docs/simpos/subsystems/
+    shell.md); KL0 tag 11 is `loc` in kl0_tag's table (KL0.md 2, the
+    pairing INFERENCE).  OURS form: the vector and the element's index.
+    Two locations are the same when they name the same cell (INFERENCE:
+    a location is an address)"""
+    __slots__ = ('vec', 'index')
+
+    def __init__(self, vec, index):
+        self.vec, self.index = vec, index
+
+    def __eq__(self, o):
+        return isinstance(o, Loc) and o.vec is self.vec and o.index == self.index
+
+    def __hash__(self):
+        return hash((id(self.vec), self.index))
+
+    def __repr__(self):
+        return 'loc@%d' % self.index
+
+
 class Instance:
     """An object.  `serial` is its creation order (OURS), the key two
     objects are compared by (Machine._collate, owner decision 2026-12-10).
@@ -2895,6 +2919,14 @@ class Machine:
 
     def op_class_object(self, code, off, a, b, c, v):
         t = deref(self.x[a])
+        if isinstance(t, Loc):
+            # F6 eighth milestone: syspsi's mnemonic table names blt 25
+            # LOCelm (sysidat entry 125), location_element/2: the element
+            # the location names (kl0_opcodes.tsv; class_object is that
+            # read on a class reference, INFERENCE)
+            self.x[b] = deref(t.vec.args[t.index])
+            self.nxt(code, off)
+            return
         if not isinstance(t, ClassRef):
             raise Refusal('built-in', 'class_object of %r' % (t,))
         self.x[b] = t
@@ -4479,6 +4511,23 @@ class Machine:
 
     def op_set_vector_element(self, code, off, a, b, c, v):
         self._vec(self.x[a], 'set_vector_element').args[self._int(self.x[b], 'index')] = deref(self.x[c])
+        self.nxt(code, off)
+
+    def op_first_location(self, code, off, a, b, c, v):
+        """blt 39 first_location(V, ^L) (kl0_opcodes.tsv; F6 eighth
+        milestone): A_L := the location of element 0 of the vector A_V"""
+        self.x[b] = Loc(self._vec(self.x[a], 'first_location'), 0)
+        self.nxt(code, off)
+
+    def op_set_location_element(self, code, off, a, b, c, v):
+        """blt 2d set_location_element(L, X) (kl0_opcodes.tsv; F6 eighth
+        milestone): the element the location A_L names := A_X (not undone
+        on backtracking, as set_vector_element)"""
+        t = deref(self.x[a])
+        if not isinstance(t, Loc):
+            raise Refusal('unbound argument' if isinstance(t, Var) else 'built-in',
+                          'set_location_element on %r' % (t,))
+        t.vec.args[t.index] = deref(self.x[b])
         self.nxt(code, off)
 
     def op_set_first(self, code, off, a, b, c, v):

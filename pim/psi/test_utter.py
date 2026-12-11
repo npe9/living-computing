@@ -198,14 +198,26 @@ class RepairRoute(unittest.TestCase):
         # (5.0 < 4.0; kl0.py's if_less_than took integers only) until the
         # F6 seventh milestone: f4 compares as blt 66 (the held f4 words'
         # non-integer arm is LESST's, ref/psi3 kl0_check --cmp), so the
-        # route goes on through tour##generator @4a into qxt and stops at
-        # blt 39 (FRSTloc in syspsi's mnemonic table, no tsv row)
+        # route goes on through tour##generator @4a into qxt and stopped at
+        # blt 39 (FRSTloc in syspsi's mnemonic table, no tsv row) until the
+        # F6 eighth milestone gave blt 39 first_location and blt 2d
+        # set_location_element rows and blt 25 its location arm (qxt
+        # lib.esp new_obj_term_cell/2, KNOWN-PLAINTEXT; kl0.Loc), and the
+        # debugger_window stand-in putc/2 (s_IF.esp:99).  Now qxt writes the
+        # turn's m_content / m_gen terms (test_repair_output), and
+        # tour##sancho_driver's show_surface/3 fails: its initialize
+        # (s_drive.esp:27-28) creates font:kanji_28.font, which no held
+        # file holds.  :utter fails, the turn backtracks into its other
+        # answers (16 generator runs in all), start/0's repeat makes the
+        # windows anew, and the session idles at tt_situation's menu
+        # (the read of the next situation file)
         stop, r = session('repair')
-        self.assertEqual(stop, 'opcode: blt 39 (qxt##lib @2da)')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])
-        self.assertEqual(r['where'][:6], ['qxt##lib @2da', 'qxt##lib @192', 'qxt##objterm @e5',
-                                          'qxt##object_table @6b', 'qxt##qxt @2c',
-                                          'tour##generator @4a'])
+        self.assertEqual(r['where'][:6], ['simpos##process:suspend/2 + dispatcher @4',
+                                          'simpos##stream @78', 'simpos##stream @54',
+                                          'tour##tt_situation @91', 'tour##tt_situation @24',
+                                          'tour##tt_top_level @1e6'])
 
     def test_repair_output(self):
         # the turn as on the held route up to tour_6's two traces; then
@@ -214,17 +226,28 @@ class RepairRoute(unittest.TestCase):
         # structures ti(...)); then, since the F6 sixth milestone's blt e5
         # row, fts's traces (create_tree_structure 4 .. set_connect_mode
         # 11); since the F6 seventh milestone the route runs on past the
-        # estimate's if_less_than with no more lines to the qxt stop
+        # estimate's if_less_than with no more lines to the qxt stop.
+        # F6 eighth milestone: past qxt's first_location, a blank line
+        # (putc 10) and qxt's m_content / m_gen lines (s_IF.esp
+        # write_to_qxt_internal), three m_gen per run; the run fails in
+        # sancho_driver (test_repair_stop) and the turn backtracks: 16
+        # generator runs, 48 m_gen.  The dialogue window is made anew by
+        # start/0's repeat, so it is not compared with the held route's
         stop, r = session('repair')
-        self.assertEqual(ascii_lines(dialogue(r)), ascii_lines(dialogue(session('held')[1])))
+        self.assertEqual(dialogue(r), '')
         ls = ascii_lines(standard_output(r))
         tail = ls[:-1] if ls[-1] == '' else ls
         i = tail.index('subgoal_path_about_previous_system_utterance_goal(A)')
         self.assertEqual(tail[i - 1], 'fail_to_retract_system_belief')
         after = tail[i + 1:]
-        self.assertEqual(after[4:], ['create_tree_structure 4', '1 2 3 4 estimate_and_reduce_order',
-                                     'convert_cts 4', 'determine_attribute_mode 11',
-                                     'set_connect_mode 11'], after)
+        self.assertEqual(after[4:10], ['create_tree_structure 4', '1 2 3 4 estimate_and_reduce_order',
+                                       'convert_cts 4', 'determine_attribute_mode 11',
+                                       'set_connect_mode 11', ''], after[:12])
+        self.assertTrue(after[10].startswith('m_content(id=1,sid=1)::'), after[10])
+        self.assertTrue(after[12].startswith('m_gen(id=1)::top(1=top(mood= '), after[12])
+        self.assertIn('connective= ', after[12])
+        self.assertEqual(sum(ln.startswith('m_gen(id=') for ln in tail), 48)
+        self.assertEqual(sum(ln == 'create_tree_structure 4' for ln in tail), 16)
         after = after[:4]
         self.assertTrue(all(' ti(' in ln and '[mood= ' in ln for ln in after), after)
         self.assertTrue(after[0].startswith('good('), after[0])

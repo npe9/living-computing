@@ -359,7 +359,7 @@ ORDER = [
     ('Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first): the Librarian\'s other natures '
      '(S2), then the tutorial steps left in recreation_plan.md §1.2', ['REC-S1', 'REC-S2', 'REC-S3']),
     ('The SIMPOS-only applications already running, to their manuals\' end: txtstrct\'s structure display, '
-     'utter\'s repair route past blt 39 FRSTloc in qxt##lib (a kl0.py question, psi/readme/utter.md), '
+     'utter\'s repair route past sancho_driver\'s font:kanji_28.font into sancho2 (psi/readme/utter.md), '
      'knov\'s XX figures',
      ['APP-E:txtstrct', 'APP-E:utter']),
     ('PIMOS sweep: the one-row stops (apps_plan.md §2 item 1), then E1 speed for the undetermined rows',
