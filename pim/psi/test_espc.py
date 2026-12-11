@@ -2286,6 +2286,9 @@ class Standins(unittest.TestCase):
         # SIMPOS tools (2026-12-10, psi/readme/simpos_tools.md)
         'simpos##file_manipulator', 'simpos##file_type', 'simpos##librarian_commands',
         'simpos##librarian_transcript', 'simpos##class_descriptor',
+        # the shell and debugger (2026-12-10, psi/readme/simpos_shell.md)
+        'simpos##error_window', 'simpos##inspector', 'simpos##shell', 'simpos##shell_command',
+        'simpos##shell_stream', 'simpos##shell_window',
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -3216,7 +3219,10 @@ end.''', 'simpos')
         # executor message/3, refused at messenger show/2 (class not
         # loaded) -> failure past the new stand-in.  On the tree merged
         # with master 220bcd2c: 1,604, 860 / 269 / 457, exception 17
-        self.assertEqual((len(rows), out), (1604, {'success': 860, 'failure': 269, 'refused': 457, 'exception': 17,
+        # the shell and debugger (2026-12-10; row by row against master
+        # 220bcd2c): 28 new inherited rows, all as_program get_arguments/2,
+        # success; nothing else: 1,632, 888 / 268 / 458
+        self.assertEqual((len(rows), out), (1632, {'success': 888, 'failure': 269, 'refused': 457, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3428,7 +3434,9 @@ end.''', 'simpos')
         # EUODHILOS (2026-12-10): test_fep_census's one row, refused ->
         # failure here too; merged with master 220bcd2c: 1,604, 918 / 293 /
         # 375, exception 17
-        self.assertEqual((len(rows), out), (1604, {'success': 918, 'failure': 293, 'refused': 375,
+        # the shell and debugger (2026-12-10; row by row against master
+        # 220bcd2c): the same 28 get_arguments/2 rows, success: 1,632, 946
+        self.assertEqual((len(rows), out), (1632, {'success': 946, 'failure': 293, 'refused': 375,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3689,8 +3697,9 @@ end.''', 'simpos')
             # expand_definition/5 (2026-12-02): 4; P1's written/3
             # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
             # KNOV (2026-12-09): 8; GRAPE's word_processor_mode/2
-            # (2026-12-09): 1
-            self.assertEqual(len(fwd), 1604)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4
+            # (2026-12-09): 1; the shell's as_program get_arguments/2
+            # (2026-12-10): 28
+            self.assertEqual(len(fwd), 1632)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound
@@ -6080,11 +6089,13 @@ end.
             self.assertEqual(len(self._walk(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))),
                              1, name)
         # (the item was `librarian` until 2026-12-02, when the Librarian
-        # program was made, psi/readme/librarian_program.md: now `shell`,
-        # the next row, whose class is not loaded)
-        m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 600)])
+        # program was made, psi/readme/librarian_program.md, then `shell`
+        # until 2026-12-10, when the shell was made, psi/readme/
+        # simpos_shell.md: now `spooler` (spooler_manipulator), the next row, whose class is not
+        # loaded)
+        m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 610)])
         self.assertEqual((stop.cause, stop.detail),
-                         ('simpos', 'library get_class_object/3: simpos##shell is not loaded'))
+                         ('simpos', 'library get_class_object/3: simpos##spooler_manipulator is not loaded'))
         self.assertEqual(closed.rows, before.rows)
         # out of save memory: loud.  A full-screen area is 80 x 944 =
         # 75,520 words > 65,536 (BADSAVE); so is a seventeenth area

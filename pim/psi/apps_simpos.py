@@ -755,3 +755,6 @@ def install(models, K):
     # edited)
     import tools_simpos
     tools_simpos.install(models, K)
+    # the shell and the debugger (2026-12-10): their models (psi/simpos_shell.py)
+    import simpos_shell
+    simpos_shell.install(models, K)

@@ -1,0 +1,150 @@
+{
+ "about": "psi/readme/simpos_shell.md (the SIMPOS shell and debugger rebuilt from the held manuals, 2026-12-10): the stand-in rules and models psi/test_simpos_shell.py pins; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_simpos_shell.py"
+ ],
+ "injections": [
+  {
+   "name": "shell_prompt",
+   "file": "psi/standin/shell.esp",
+   "old": "        :putt(W, \"$ \"),",
+   "new": "        :putt(W, \"% \"),",
+   "expect": [
+    "test_alias",
+    "test_call",
+    "test_command_error",
+    "test_help",
+    "test_missing",
+    "test_transient"
+   ]
+  },
+  {
+   "name": "shell_does_not_wait",
+   "file": "psi/standin/shell.esp",
+   "old": "        :activate(P, C),\n        :wait(Me);",
+   "new": "        :activate(P, C);",
+   "expect": [
+    "test_alias",
+    "test_call",
+    "test_command_error",
+    "test_transient"
+   ]
+  },
+  {
+   "name": "options_not_split",
+   "file": "psi/simpos_shell.py",
+   "old": "        elif w[0] in '+-&' and len(w) > 1:",
+   "new": "        elif False:",
+   "expect": [
+    "test_call_lines",
+    "test_command_error",
+    "test_kwic_lines"
+   ]
+  },
+  {
+   "name": "no_shell_transient",
+   "file": "psi/standin/shell.esp",
+   "old": "bound_to(_, Name, Class) :-\n        :information(#coordinator, shell_transient, Ts),",
+   "new": "bound_to(_, Name, Class) :-\n        :information(#coordinator, shell_transients, Ts),",
+   "expect": [
+    "test_command_error",
+    "test_transient"
+   ]
+  },
+  {
+   "name": "no_arguments",
+   "file": "psi/standin/as_program.esp",
+   "old": "        :arguments_of(#shell_command, P, Args) ;",
+   "new": "        Args = [] ;",
+   "expect": [
+    "test_command_error"
+   ]
+  },
+  {
+   "name": "leap_as_step",
+   "file": "psi/simpos_shell.py",
+   "old": "'skip': 'skip', 'leap': 'leap',",
+   "new": "'skip': 'skip', 'leap': 'step',",
+   "expect": [
+    "test_run_error",
+    "test_spy"
+   ]
+  },
+  {
+   "name": "exit_port_named_wrong",
+   "file": "psi/standin/debugger.esp",
+   "old": "after(D, N, G, A) :- moded(D, A), sent(G), !, port(D, N, \"EXIT\", G, B), moded(D, B);",
+   "new": "after(D, N, G, A) :- moded(D, A), sent(G), !, port(D, N, \"Exit\", G, B), moded(D, B);",
+   "expect": [
+    "test_trace"
+   ]
+  },
+  {
+   "name": "string_abbreviated_at_6",
+   "file": "psi/simpos_shell.py",
+   "old": "            return '\"%s\"' % (s if len(s) <= 5 else s[:5] + ' ...')",
+   "new": "            return '\"%s\"' % (s if len(s) <= 6 else s[:6] + ' ...')",
+   "expect": [
+    "test_inspector"
+   ]
+  },
+  {
+   "name": "macro_error_keeps_names",
+   "file": "psi/simpos_shell.py",
+   "old": "'illegal slot assignment: ' + VAR.sub('A', expr)])",
+   "new": "'illegal slot assignment: ' + expr])",
+   "expect": [
+    "test_macro_error",
+    "test_super_commands"
+   ]
+  },
+  {
+   "name": "no_error_hook",
+   "file": "psi/simpos_shell.py",
+   "old": "    m.error_hook = error_hook\n",
+   "new": "    m.error_hook = None\n",
+   "expect": [
+    "test_alias",
+    "test_call",
+    "test_command_error",
+    "test_help",
+    "test_macro_error",
+    "test_missing",
+    "test_run_error",
+    "test_spy",
+    "test_trace",
+    "test_transient"
+   ]
+  },
+  {
+   "name": "error_title_spaced",
+   "file": "psi/standin/error_window.esp",
+   "old": "[\"Error occurred in \", Name, \"( process \", NS, \" )\"]",
+   "new": "[\"Error occurred in \", Name, \" (process \", NS, \")\"]",
+   "expect": [
+    "test_command_error",
+    "test_macro_error",
+    "test_run_error"
+   ]
+  },
+  {
+   "name": "inspector_no_descent",
+   "file": "psi/standin/inspector.esp",
+   "old": "went(I, Obj, Slots, K) :- nth(Slots, K, [_, V, object]), !, :inspect(I, V);",
+   "new": "went(I, Obj, Slots, K) :- nth(Slots, K, [_, V, data]), !, :inspect(I, V);",
+   "expect": [
+    "test_inspector"
+   ]
+  },
+  {
+   "name": "spy_ignored",
+   "file": "psi/standin/debugger.esp",
+   "old": "exec(D, G) :- D!tracing \\== step, unspied(D!spies, G), !, sent(G);",
+   "new": "exec(D, G) :- D!tracing \\== step, !, sent(G);",
+   "expect": [
+    "test_run_error",
+    "test_spy"
+   ]
+  }
+ ]
+}

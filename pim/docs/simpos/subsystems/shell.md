@@ -1187,3 +1187,30 @@ Adjusted reading (this document's own, not the script's):
   the `call_counter` setters (17), `post/1`, `trace/2`, `debugger_recorder`, `dummy_debugger` and
   `user_process_profile get_user_profile/5`. The large unknowns are behavioural (§5.3.5, gaps
   file), not missing method names.
+
+---------------------------------------------------------------------------------------------------
+
+## 9. Built (2026-12-10)
+
+The shell and the debugger are now stand-ins on kl0, rebuilt from this document under the owner's
+rule for lost SIMPOS applications (labels RECONSTRUCTED-FROM-MANUAL / INFERENCE / OURS in each
+file). Page: `psi/readme/simpos_shell.md`; test `psi/test_simpos_shell.py`; screens
+`docs/simpos/screens/simpos_shell_*.png`, `simpos_debugger_*.png`.
+
+- **§5.3 the shell** (`psi/standin/shell.esp`, `shell_command.esp`, `shell_stream.esp`): the system
+  menu's `shell`, window `shell_1`, prompt `$ `; `call Pkg##Class` (TM-786 p5), `alias Name
+  pkg##class.` and `Name args .` (kwic-esp INSTALL:91-99), the login file's `shell_transient`
+  (§3.2), the arguments of §3.3 read by `get_arguments/2` (added to `as_program`), `{ file` as the
+  standard input, each command in a new process the shell waits for (§7 item 9). Run on the held
+  kappa2 `kappaLDT_process` (its held usage line). OURS: `help`, `alias` alone, the messages.
+  Still unknown: §5.3.5.
+- **§5.4 the debugger** (`psi/standin/debugger.esp`): the 1.00 listener as before; the §5.4.3 trace
+  line for each typed send as one box (compiled code, TR-057 p8), answers `step`,
+  `skip_predicate`, `leap`, `fail`, `no_trace`; spy points; the §5.4.5 inspector
+  (`inspector.esp`, a pop-up menu). The settings are typed (`trace.`, `spy(S).`, `inspect(V).`,
+  OURS forms of the 2.x menus).
+- **§6.1 the error window** (`psi/standin/error_window.esp`): TM-181 p5's `X := W.` window word for
+  word; an error a goal or a shell command meets puts up the same window in its process (an
+  opt-in error hook, `psi/simpos_shell.py`), with `Continue` / `Cancel this input` / `Kill this
+  process` (a command: `Kill this process` only).
+

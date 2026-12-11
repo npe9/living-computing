@@ -1,0 +1,182 @@
+% SCAFFOLDING stand-in for SIMPOS's class `shell`, compiled by psi/espc.py
+% into the package `simpos`.  It is NOT SIMPOS: the shell is lost
+% (docs/simpos/subsystems/shell.md §5.3; its full grammar is not held,
+% §5.3.5).  Rebuilt 2026-12-10 from the held manuals and install texts
+% (owner 2026-11-27: reverse-engineering lost SIMPOS applications from the
+% manuals is allowed, labelled).
+%
+% HELD: the held login file names this class in the system menu's first
+% column, {"shell", simpos##shell} (psdpim INSTALL.DIR>login.com.8;
+% psi/simpos_fs.py); every later login file has {"shell",shell}
+% (shell.md §4.3); MEDIA SYSTEMS item `shell` in 1.x-2.50 (TM-143 p3,
+% TM-181 p3).
+% RECONSTRUCTED-FROM-MANUAL:
+%   - the prompt `$ ` and `call Package##Class` starting a program
+%     (TM-786 p5, PRINTED: `$ call simshow##simshow`; cil INSTALL:18
+%     "invoke shell, and execute "call cil_install"", a bare class name);
+%   - `alias Name package##class.` binding a command name for this shell,
+%     then `Name args... .` (kwic-esp INSTALL:91-99, PROSE + the typed
+%     lines);
+%   - the login file's `shell_transient :- [{Name, 'Pkg##Class'}, ...].`
+%     (kappa2 login.com:87-101, gog-esp login.com:26-28; shell.md §3.2),
+%     read here through the coordinator's information/3 (coordinator.esp:
+%     every login.com head other than menu and define is kept);
+%   - the arguments a command program reads with get_arguments/2 (USAGE
+%     kappa2 LDTPR.SHELL:24, :80-88; shell.md §3.3), its standard input
+%     and output (§5.3.4; standin/shell_stream.esp).
+% INFERENCE:
+%   - the window label `shell_<n>`, n a count of the shells made (shell.md
+%     §5.3.2 "presumably shell_<n>", §4.4 the 1.x-2.50 counter);
+%   - a command runs in a new process and the shell waits for it to end
+%     before the next prompt (§5.1 row c, §7 item 9;
+%     standin/shell_command.esp);
+%   - an alias overrides a shell_transient of the same name (the alias is
+%     the later binding).
+% OURS:
+%   - `help` (lists the commands), `alias` with no arguments (lists the
+%     names bound): no held text names other built-ins (§5.3.5);
+%   - the messages: `Class C does not exist.` (after pimmcsp's error text
+%     for a missing class, shell.md §6.2, USAGE), `Command N does not
+%     exist.`, `File F does not exist.`, and a parse error's text;
+%   - the window's place and size (52 x 18 cells at the top left).
+
+class shell has
+
+nature as_program;
+
+% INFERENCE (see above): the shells made so far.
+attribute count := 0;
+
+instance
+
+% OURS: the window, its name (shell_N), the aliases [[Name, Class], ...]
+% (Name and Class atoms), newest first.
+attribute window := 0, name := 0, aliases := [];
+
+% :goal(S) -- the window `shell_N`, then the command loop for ever.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-786 p5: the shell a window with the
+% prompt `$`; the window's look OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:goal(S) :-
+        #shell!count := #shell!count + 1,
+        :get_number_string(#symbolizer, #shell!count, NS),
+        :append(#string, ["shell_", NS], Title),
+        S!name := Title,
+        :create(#font, "font:test_11.font", F),
+        :create(#shell_window, [{size, {ch, 52}, {ch, 18}}, {position, 40, 40}], W),
+        :set_font(W, F), :set_label_font(W, F),
+        :set_title(W, Title), :activate(W),
+        S!window := W,
+        :show(W),
+        loop(S);
+
+% :top_level(S) -- back to the prompt (the error window's `Cancel this
+% input`, standin/error_window.esp)
+% LABEL: OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:top_level(S) :- loop(S);
+
+% :error_in(S, P, Lines) -- an error in the shell's own process (the error
+% hook, psi/simpos_shell.py): the error window, then the prompt again or
+% the process killed.
+% LABEL: INFERENCE (the items TM-181 p5's, without `Continue`: a shell
+% line has nothing to continue; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:error_in(S, P, Lines) :-
+        :show(#error_window, S!name, P, Lines,
+              [{"Cancel this input", 0, cancel, ""},
+               {"Kill this process", 0, kill, ""}], C),
+        recovered(S, P, C);
+
+local
+
+recovered(_, P, kill) :- !, :exterminate(P);
+recovered(S, _, _) :- loop(S);
+
+loop(S) :- command(S), !, loop(S);
+loop(S) :- loop(S);
+
+% one command: the prompt, a line, the command run
+command(S) :-
+        W = S!window,
+        :putt(W, "$ "),
+        :getl(W, Line),
+        :parse_line(#shell, Line, C),
+        obey(S, W, C);
+
+obey(_, _, {empty}) :- !;
+obey(_, W, {help}) :- !,
+        :putl(W, "call Package##Class   start a program"),
+        :putl(W, "alias Name Package##Class."),
+        :putl(W, "Name arguments ...    run a command"),
+        :putl(W, "alias                 list the names"),
+        :putl(W, "help");
+obey(S, W, {alias}) :- !, listed(W, S!aliases), transients(W);
+obey(S, _, {alias, Name, Class}) :- !,
+        S!aliases := [[Name, Class] | S!aliases];
+obey(_, W, {error, Text}) :- !, :putl(W, Text);
+obey(S, W, {call, Class, Args, In}) :- !, start(S, W, Class, Args, In);
+obey(S, W, {command, Name, Args, In}) :- bound_to(S, Name, Class), !,
+        start(S, W, Class, Args, In);
+obey(_, W, {command, Name, _, _}) :-
+        :atom_text(#shell, Name, T),
+        :append(#string, ["Command ", T, " does not exist."], M),
+        :putl(W, M);
+
+% a name: this shell's alias, else the login file's shell_transient
+bound_to(S, Name, Class) :- alias_of(S!aliases, Name, Class), !;
+bound_to(_, Name, Class) :-
+        :information(#coordinator, shell_transient, Ts),
+        transient_of(Ts, Name, Class);
+
+alias_of([[N, C] | _], Name, C) :- N == Name, !;
+alias_of([_ | As], Name, C) :- alias_of(As, Name, C);
+
+transient_of([{N, C} | _], Name, C) :- N == Name, !;
+transient_of([_ | Ts], Name, C) :- transient_of(Ts, Name, C);
+
+listed(_, []) :- !;
+listed(W, [[N, C] | As]) :-
+        listed(W, As),
+        :atom_text(#shell, N, NT), :atom_text(#shell, C, CT),
+        :append(#string, ["alias ", NT, " ", CT], L),
+        :putl(W, L);
+
+transients(W) :-
+        :information(#coordinator, shell_transient, Ts), !,
+        transient_lines(W, Ts);
+transients(_);
+
+transient_lines(_, []) :- !;
+transient_lines(W, [{N, C} | Ts]) :-
+        :atom_text(#shell, N, NT), :atom_text(#shell, C, CT),
+        :append(#string, ["transient ", NT, " ", CT], L),
+        :putl(W, L),
+        transient_lines(W, Ts);
+
+% the command's program in a new process, the shell waiting for its end
+start(S, W, Name, Args, In) :-
+        :class_object(#shell, Name, Class), !,
+        input(W, In, Input),
+        started(Name, W, Class, Args, Input);
+start(_, W, Name, _, _) :-
+        :atom_text(#shell, Name, T),
+        :append(#string, ["Class ", T, " does not exist."], M),
+        :putl(W, M);
+
+input(_, 0, 0) :- !;
+input(_, Path, F) :- :create(#standard_input_file, F, Path), !;
+input(W, Path, _) :-
+        :append(#string, ["File ", Path, " does not exist."], M),
+        :putl(W, M), fail;
+
+started(Name, W, Class, Args, Input) :-
+        :self(#process, Me),
+        :create(#shell_stream, W, Input, Stream),
+        :create(#shell_command, Name, Class, Args, Me, C),
+        :create(#process, P),
+        :set_standard_output(P, Stream),
+        :activate(P, C),
+        :wait(Me);
+
+end.
