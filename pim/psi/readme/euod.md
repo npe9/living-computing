@@ -234,6 +234,14 @@ table above).
 - `psi/test_mendels.py` Menus: the test's recorder class `messenger`
   now replaces the stand-in on its own machine (before, it was "loaded
   twice").
+- After merging master 220bcd2c (kl0's illegal_input trap), the pins
+  were compared row by row with master and only the two rows above
+  differ:
+  - test_csp: 10,997 rows, 3,858 / 1,369 / 5,709, exception 32;
+  - FEP census: 860 / 269 / 457, exception 17;
+  - step3f: 918 / 293 / 375, exception 17.
+  The full suite then passed on 9b654430, with the 21 expected FAIL
+  lines.
 - run_everything: the E:euod row (NOT-RUN → PARTIAL). gaps: the
   APP-E:euod row and standin_audit.tsv (regenerated).
 
