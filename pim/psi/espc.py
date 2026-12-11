@@ -3878,6 +3878,23 @@ def class_defs(segs, file=None):
                     d.setdefault('dynamic', []).append(
                         (espscan.name_of(g[2][0][2][0])[1], int(g[2][0][2][1][1])))
                     continue
+                # COGITO (sum, IFS No.45, 2026-12-10): the prefix-operator
+                # form `:- dynamic is_a/2,instan/2,...,prohibit/1 ;` after
+                # `add_operator(dynamic,fx,1080).` (data.wkm:5,18-19, HELD):
+                # a comma list of P/N, each kept as the form above (OURS
+                # reading: the same declaration, one per element)
+                if g[0] == 'cmp' and g[1] == 'dynamic' and len(g[2]) == 1:
+                    pis, t = [], g[2][0]
+                    while t[0] == 'cmp' and t[1] == ',' and len(t[2]) == 2:
+                        pis.append(t[2][0])
+                        t = t[2][1]
+                    pis.append(t)
+                    if all(p[0] == 'cmp' and p[1] == '/' and len(p[2]) == 2 and p[2][1][0] == 'num'
+                           and espscan.name_of(p[2][0]) for p in pis):
+                        for p in pis:
+                            d.setdefault('dynamic', []).append(
+                                (espscan.name_of(p[2][0])[1], int(p[2][1][1])))
+                        continue
                 d['skipped'].append(('directive', g[1] if g[0] == 'cmp' else '?'))
                 continue
             try:

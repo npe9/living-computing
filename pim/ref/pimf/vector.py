@@ -160,7 +160,12 @@ def body_operand(m, n, pos):
         # freed (the path is shared: a REFx first), the value as for one
         # REFx.  Other two-reference chains NOT run.
         return mrb_on(v)
-    if v is None or len(refs) != 1:
+    if v is None:
+        # owner decision 25 (F4 eighteenth milestone): the shared
+        # suspension 0dd9 -> 4d80 (bodies.body_builtin_suspend)
+        import bodies
+        bodies.body_builtin_suspend(m, w, refs, pos)
+    if len(refs) != 1:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
     if refs[0][0] == REF:
         free_refo(m, refs[0], VECT1)

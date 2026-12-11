@@ -316,7 +316,11 @@ class Table(unittest.TestCase):
             if r['status'] == 'INFERENCE':
                 self.assertIn('INFERENCE', r['meaning'], r)
         self.assertEqual([(r['class'], r['opcode']) for r in rows if r['status'] == 'INFERENCE'],
-                         [('blt', '0d'), ('blt', '94'), ('blt', '72'), ('blt', '73'), ('blt', '82'),
+                         # pmi 31 get_vector_1, blt e9 if_atomic: INFERENCE from
+                         # the mnemonic table (F6 sixth milestone); blt e5 is
+                         # KNOWN-PLAINTEXT on utter's CTS.esp:190/196
+                         [('pmi', '31'), ('blt', '0d'), ('blt', '94'), ('blt', 'e9'),
+                          ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
                           ('blt', '18'), ('table', 'cd02'), ('blt', 'e7'),
                           ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'fd')])
@@ -377,8 +381,14 @@ class Table(unittest.TestCase):
         # get_varp_varp_list, 3c get_val_varp_list, 6d
         # deallocate_execute_local_switch, blt 63 not_identical_63
         # (KNOWN-PLAINTEXT on utter's held source) and pmi fd jump_external
-        # (INFERENCE)
-        self.assertEqual(len(rows), 196)
+        # (INFERENCE); 200 since the F6 sixth milestone (2026-12-10): blt
+        # e9 if_atomic, pmi 31 get_vector_1 (INFERENCE), f3
+        # if_not_identical (KNOWN-PLAINTEXT, dev.esp:71), e5 if_list
+        # (KNOWN-PLAINTEXT, utter CTS.esp:190/196); 202 since the F6 eighth
+        # milestone (2026-12-11): blt 39 first_location, 2d
+        # set_location_element (KNOWN-PLAINTEXT, utter QXT lib.esp
+        # new_obj_term_cell/2)
+        self.assertEqual(len(rows), 202)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -402,6 +412,85 @@ class Table(unittest.TestCase):
                          ['send set_color_pair/3', 1, 1])
         self.assertEqual([run('$or$1', d) for d in ('color', 'act', 'mono')],
                          ['slot g_id', 'send set_view/2', 'slot g_id'])
+
+    def test_if_list_get_vector_1(self):
+        # F6 sixth milestone.  blt e5 if_list: list/1 as a test-and-branch
+        # (utter CTS.esp:190/196 `( list(Value), !, true ; V = Value )`
+        # compile to `e5 01 00 00`, KNOWN-PLAINTEXT; the first byte read
+        # as the register, INFERENCE): a list cell goes on (cell + 1),
+        # [] / atom / integer / unbound jump (cell + 2 + u8), a non-zero
+        # second byte refuses.  pmi 31 get_vector_1 (INFERENCE, GVCT1;
+        # papyrus nj_prover @278 `trans_parameter({N1},A1)`): a 1-element
+        # vector reads, an unbound one is bound to a new 1-element vector
+        # (write mode), a 2-element vector or a list fails
+        # Injections, OBSERVED (tools/injections/kl0_if_list_get_vector_1.json,
+        # with test_utter RepairRoute): if_list_inverted and if_list_reg_b
+        # (register 0 for A) fail this test, test_repair_stop and
+        # test_repair_output; get_vector_1_two (arity 2) fails this test
+        m = machine()
+        code = types.SimpleNamespace(id='test', cells={}, t=types.SimpleNamespace(symbols=[]))
+        for x, want in ((K.Cons(1, K.NIL), 1), (K.NIL, 2 + 7), (A('a'), 2 + 7), (3, 2 + 7),
+                        (K.Var(), 2 + 7), (K.Vec([1]), 2 + 7)):
+            m.reset()
+            m.x[1] = x
+            m.op_if_list(code, 0, 1, 0, 7, 0)
+            self.assertEqual(m.pc[1], want, x)
+        with self.assertRaises(K.Refusal):
+            m.op_if_list(code, 0, 1, 1, 7, 0)
+        got = []
+        m.fail = lambda: setattr(m, 'pc', 'fail')     # the shared machine: removed below
+        try:
+            for x in (K.Vec([20]), K.Vec([1, 2]), K.Cons(1, K.NIL), A('a')):
+                m.reset()
+                m.x[0] = x
+                m.op_get_vector_1(code, 0, 0, 0, 0, 0)
+                got.append(m.pc if m.pc == 'fail' else m.pc[1])
+        finally:
+            del m.fail
+        self.assertEqual(got, [1, 'fail', 'fail', 'fail'])
+        m.reset()
+        v = m.x[0] = K.Var()
+        m.op_get_vector_1(code, 0, 0, 0, 0, 0)
+        t = K.deref(v)
+        self.assertTrue(isinstance(t, K.Vec) and len(t.args) == 1, t)
+        self.assertEqual(m.S[2], K.WRITE)
+        for b, c in ((1, 0), (0, 1)):
+            with self.assertRaises(K.Refusal):
+                m.op_get_vector_1(code, 0, 0, b, c, 0)
+
+    def test_location_rows(self):
+        # F6 eighth milestone (2026-12-11).  qxt lib.esp new_obj_term_cell/2
+        # (KNOWN-PLAINTEXT): new_heap_vector(Cell,1), first_location(Cell,
+        # Loc) (blt 39 `39 00 00 00`), ..., set_location_element(Loc,
+        # Instance) (blt 2d `2d 01 00 00`); blt 25 on a location reads the
+        # element it names (syspsi LOCelm).  First_location names element
+        # 0 of the vector (V and ^L told apart: `39 02 03 00`); the write
+        # goes into that vector; a non-vector / non-location refuses.
+        # Injections, OBSERVED 2026-12-11 (tools/injections/kl0_location.json,
+        # with test_utter RepairRoute): loc_index_1 (first_location names
+        # element 1), loc_set_copy (set_location_element writes into a
+        # copy) and loc_read_off (blt 25's location arm removed) each fail
+        # this test, test_repair_stop and test_repair_output
+        m = machine()
+        code = types.SimpleNamespace(id='test', cells={}, t=types.SimpleNamespace(symbols=[]))
+        v = K.Vec([K.Var(), 7])
+        m.reset()
+        m.x[2] = v
+        m.op_first_location(code, 0, 2, 3, 0, 0)
+        loc = m.x[3]
+        self.assertIsInstance(loc, K.Loc)
+        self.assertEqual(m.pc[1], 1)
+        m.x[0] = K.Atom('inst')
+        m.op_set_location_element(code, 1, 3, 0, 0, 0)
+        self.assertIs(K.deref(v.args[0]), m.x[0])
+        self.assertEqual(v.args[1], 7)
+        m.op_class_object(code, 2, 3, 4, 0, 0)
+        self.assertIs(m.x[4], m.x[0])
+        for op, x in (('op_first_location', K.Atom('a')), ('op_first_location', K.Var()),
+                      ('op_set_location_element', v), ('op_set_location_element', K.Var())):
+            m.x[5] = x
+            with self.assertRaises(K.Refusal):
+                getattr(m, op)(code, 0, 5, 6, 0, 0)
 
     def test_if_not_constant(self):
         # pmi ca (step 3e, 2026-11-24): the first-clause guard.  The handler
@@ -1617,6 +1706,44 @@ class Step3mRows(unittest.TestCase):
         # below the first clause no clause matches
         self.assertEqual(self.unit(-1), 'fail')
 
+    @staticmethod
+    def branch(op, x, y, c=3):
+        """blt f4 / f5 on a bare machine: 'on', 'jump' or the Refusal's cause"""
+        m = K.Machine.__new__(K.Machine)
+        m.x = {0: x, 1: y}
+        went = []
+        m.nxt = lambda code, off, k=1: went.append('on')
+        m.pc = None
+        try:
+            getattr(m, op)(None, 0, 0, 1, c, 0)
+        except K.Refusal as e:
+            return e.cause
+        return went[0] if went else ('jump' if m.pc == (None, 2 + c) else m.pc)
+
+    def test_f4_f5_compare_as_66_67(self):
+        # F6 seventh milestone: the held jmpULET / jmpILET non-integer arms
+        # are LESST's / noLESST's word for word (ref/psi3 kl0_check --cmp),
+        # so f4 / f5 compare as blt 66 / 67: two floats by value (utter's
+        # fts##estimate @359, 5.0 < 4.0), an integer below a float, an
+        # unbound operand the less; two unbound refuse.  Injections
+        # (OBSERVED 2026-12-11, python3 tools/inject_run.py
+        # tools/injections/kl0_f4_floats.json, 3 of 3 caught): f4 back on
+        # _int: this test and test_utter test_repair_stop (and
+        # test_repair_output since the F6 eighth milestone's longer route,
+        # re-observed 2026-12-11); f5 back on _int:
+        # this test and test_census (scroll_bar_icon code/4 refused again);
+        # f4 on floats reversed: this test, test_repair_output, _stop
+        f = K.Flt.of
+        lt, nlt = 'op_if_less_than', 'op_if_not_less_than'
+        self.assertEqual([self.branch(lt, f(5.0), f(4.0)), self.branch(lt, f(4.0), f(5.0)),
+                          self.branch(lt, f(-2.0), f(-1.0)), self.branch(lt, 3, f(-1.0)),
+                          self.branch(lt, K.Var(), 3), self.branch(lt, 2, 3)],
+                         ['jump', 'on', 'on', 'on', 'on', 'on'])
+        self.assertEqual([self.branch(nlt, f(5.0), f(4.0)), self.branch(nlt, f(4.0), f(5.0)),
+                          self.branch(nlt, 3, K.Var()), self.branch(nlt, 2, 3)],
+                         ['on', 'jump', 'on', 'jump'])
+        self.assertEqual(self.branch(lt, K.Var(), K.Var()), 'unbound argument')
+
     def test_if_less_than_strict(self):
         # blt f4 strict: view_selector $or$11/5 (p_MAIN.esp:723 `N>Max`)
         # with N = Max takes the second branch, F1=F, N1=N
@@ -1745,7 +1872,11 @@ class Census(unittest.TestCase):
         # get_code/4 (subtract, 10) and draw/6 (subtract 5, divide_with_
         # remainder 2, divide_constant 1) - the rows ref/psi3's 16 FINDING
         # samples came from
-        self.assertEqual(out, {'refused': 165, 'success': 332, 'failure': 14, 'step limit': 1,
+        # F6 seventh milestone (blt f4 / f5 compare as blt 66 / 67): the
+        # not_less_than row paragraph##scroll_bar_icon code/4 (f5 on an
+        # integer and an unbound variable, the less) succeeds: refused 165
+        # -> 164, success 332 -> 333
+        self.assertEqual(out, {'refused': 164, 'success': 333, 'failure': 14, 'step limit': 1,
                                'exception': 18})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)
@@ -1827,7 +1958,9 @@ class Census(unittest.TestCase):
             # F6 fifth milestone (kl0.py's illegal_input trap): the 18
             # rows of the census above leave 'unbound argument' for an
             # exception: 27 -> 9
-            'receiver a slot constant': 9, 'unbound argument': 9})
+            # F6 seventh milestone: scroll_bar_icon code/4 (f5 as blt 67)
+            # succeeds: 9 -> 8
+            'receiver a slot constant': 9, 'unbound argument': 8})
             # step 3n: pmi 36 rowed: its 3 rows succeed (the count above)
             # step 3g: pmi c3 (retry) witnessed: pe_registers
             # register_type/3 succeeds (its unbound first argument takes

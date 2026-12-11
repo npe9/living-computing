@@ -353,9 +353,14 @@ def build():
                   'compares an unbound variable, the less by TM-388 p.67, so only the root is evaluated)')
             st += ('; opt-in OURS --route repair (owner decision (b), 2026-12-10: knowledge_evaluater '
                    'recompiled from its held source with Eval passed on) writes the generator\'s input for '
-                   'four nodes and stops at KL0 row blt e5 (fts##cts @4da, CTS.esp:196 list(Value))')
-            nxt = ('kl0.py owner question: the row blt e5 (list/1, three held sites), then the repair route '
-                   'again (psi/readme/utter.md "Decision (b): the repair route")')
+                   'four nodes, passes KL0 row blt e5 (F6 sixth milestone) and fts##estimate @359\'s blt f4 '
+                   'on two floats (F6 seventh milestone: f4 compares as blt 66), qxt\'s first_location / '
+                   'set_location_element (F6 eighth milestone: blt 39, 2d rows, kl0.Loc) and writes the '
+                   'turn\'s qxt terms (m_content / m_gen); tour##sancho_driver then fails to create '
+                   'font:kanji_28.font (held by no file), the turn backtracks (16 generator runs) and the '
+                   'session idles at the situation menu')
+            nxt = ('font:kanji_28.font for sancho_driver\'s response window (a substitute, as kanji_16), '
+                   'then sancho2\'s surface generation (psi/readme/utter.md "Decision (b): the repair route")')
         if name == 'disc':
             # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
             cls = 'PARTIAL'
@@ -395,6 +400,16 @@ def build():
                   'RETURN: the type-definition class made at run time from a class term, which the '
                   'Librarian model does not take')
             nxt = 'a class made at run time from a term (owner decision 1, psi/readme/papyrus.md)'
+        if name == 'sum':
+            # 2026-12-10 (psi/readme/sum.md, psi/test_sum.py)
+            cls = 'PARTIAL'
+            st = ('109 classes compile (title.v32 skipped, as INSTALL allows); from the debugger with '
+                  'MAN.j\'s line the Summarizing Program loads GOLF, analyses its 16 simple sentences and '
+                  ':eval weighs them, to > Success !!, on the OURS .con route (no .con held; the held route '
+                  'asks TextName> again); RUNS-NO-ORACLE; 世界知識未登録語の抽出 stops on a held slip '
+                  '(sub.v32 append_string/3), the Man-machine Interface at gen_menu_win (not held), the '
+                  'World Knowledge Editor at library_utility get_class_id_atom_list/4 (not stood in)')
+            nxt = 'the .con route (open decision 1), then get_class_id_atom_list/4 (psi/readme/sum.md)'
         if name == 'euod':
             # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
             cls = 'PARTIAL'

@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/papyrus.md (PAPYRUS, IFS No.23, 2026-12-10): the stand-ins, models and installation the PAPYRUS Load route needed; re-run by tools/inject_run.py",
+ "about": "psi/readme/papyrus.md (PAPYRUS, IFS No.23, 2026-12-10): the stand-ins, models and installation the PAPYRUS Load route needed; re-run by tools/inject_run.py; make_package_missing re-observed 2026-12-11: the Units class now fails in setUpClass (psi/tools_simpos.py, the SIMPOS tools merge, reads the make_package model at import), not in test_library_utility_make_package",
  "tests": [
   "psi/test_papyrus.py"
  ],
@@ -68,7 +68,7 @@
    "old": "    models[('simpos##library_utility', 'instance', 'make_package', 3)] = make_package3",
    "new": "    pass",
    "expect": [
-    "test_library_utility_make_package",
+    "setUpClass",
     "test_manual_route",
     "test_route"
    ]
