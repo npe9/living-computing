@@ -722,6 +722,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (!isValid(alfOvf)) s = s | sb(42);                  // alf_less_zero: sign XOR overflow
         c = cvOf((la.v.v[31] == 1) != fromMaybe(False, alfOvf));
       end
+      else if (em1 == 5 && wAlfEqual(rdg, upc))                // pu.ALF_EQUAL_WORDS (F4 16th): alf_equal,
+        c = cvOf(la.a.v == la.b.v);                          // the two latched values equal
       else c = CPoison;                                      // not ALF_LATCHED
     end
     else if ((cnd == 7 && free && em1 == 'h0d) || (cnd == 6 && free)) begin   // lc_zero / lc_one

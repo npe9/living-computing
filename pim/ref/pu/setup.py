@@ -1049,6 +1049,39 @@ S_MAR1_DIRECT_STALE = True
 # first cell: the vector freed onto its sized list (the inverse of
 # u3_goals.declare_sized_pop).  Injection 's_mar1_odsf1_off' (u3e_ipl.py).
 S_MAR1_ODSF1 = True
+# F4 sixteenth milestone (ref/pu/readme/f4.md "sixteenth milestone"; the F4
+# second scout's 'odsf2_direct' and 'odpf4_other', ref/pu/readme/
+# f4_ahead2.md section 4), INFERENCE, entry-scoped, inert outside F4
+# (f4_count.apply_f4 fills the sets):
+#   S_MAR1_ODSF2_ENTRIES: an ODPF 6 ODSF 2 entry whose operand is held
+#     directly loads MAR1 with its value field, as S_MAR1_ODSF1 (where
+#     S_MAR1_DIRECT_STALE leaves STALE).  Decided at get_value's atomic row
+#     (0c0c W1d := MAR1, 0802 MAR1 - XR, 0841 alf_equal, 0860 'end if'):
+#     two equal atoms end the instruction, as pimf's unify;
+#   S_OTHER_ODPF4_ENTRIES: S_OTHER_ROW's rule at an ODPF 4 entry (another
+#     tag held directly, MRB off: row 4, COND := the tag test).  Decided at
+#     get_bound_value 3, 0 on two VECT2o (3890 'jump 0cd0', the general
+#     unify's vector arm 0810-081e, the goal {COD, 21d}); row 0 (3880)
+#     would bind A3 as a variable.
+S_MAR1_ODSF2_ENTRIES = set()
+S_OTHER_ODPF4_ENTRIES = set()
+# F4 seventeenth milestone (owner decision 23; ref/pu/readme/f4.md
+# "seventeenth milestone"), INFERENCE, entry-scoped, inert outside F4:
+#   S_MAR1_ODPF3_ENTRIES: an ODPF 3 entry whose nano-code ODSF is 1 and
+#     whose operand is held directly (no REF followed) and takes the
+#     immediate's own row with its MRB off loads MAR1 with the operand's
+#     value field, the structure's address: S_MAR1_ODSF1's rule (ODSF 1
+#     names MAR1) at ODPF 3.  put_reused_structure is the one ODPF 3
+#     entry with ODSF 1 (census of the decode table: ODSF 2 20, 0 4, 1 1).
+#     Decided at boot/0 instruction 2986 (A0 = {VECTo, h} held directly):
+#     31e8 reads [MAR1] and 31e9 tests it for VDESC (CNDF 9 EM1 0d), so
+#     the reading MAR1 = h makes 31e8-31e9-31f3 read the header and end
+#     (the long vector reused in place, R02 := the descriptor); without it
+#     MAR1 keeps the previous instruction's address and the run takes the
+#     allocating arm 31f4-31f7 (the sixteenth milestone's FINDING 1, whose
+#     header writes looked misread).  VECTx (MRB on) and a REF-reached
+#     vector are NOT run (the existing last-cell rule stays for a REF).
+S_MAR1_ODPF3_ENTRIES = set()
 # U3, third step (2026-11-27): the other side of the tag test reached
 # THROUGH pointers (an operand that is a REF to a variable cell: the
 # suspension's first instruction, switch_on_non_list on an unbound
@@ -1333,6 +1366,9 @@ def setup(pu, name):
         if last is not None:
             pu.wr[mekbn.MAR1] = (0, last)
         code = 0 if data[0] & ~1 == imm & ~1 else 1
+        if last is None and code == 0 and not data[0] & 1 and nc['ODSF'] == 1 \
+                and base(name) in S_MAR1_ODPF3_ENTRIES:
+            pu.wr[mekbn.MAR1] = (0, data[1])        # S_MAR1_ODPF3_ENTRIES (F4 seventeenth)
         if S_TDAR_ODPF3:
             # S_TDAR_ODPF3 (U3d, below): TDAR from the TGT, as ODPF 6
             pu.tdar = ('S', pu.tgt[TDAR_COLUMN(nc['TDPF'])][data[0] & 63])
@@ -1485,6 +1521,8 @@ def setup(pu, name):
             pu.wr[mekbn.MAR1] = (0, last)
         elif S_MAR1_ODSF1 and nc['ODPF'] == 6 and nc['ODSF'] == 1:
             pu.wr[mekbn.MAR1] = (0, data[1])        # S_MAR1_ODSF1 (F1 close)
+        elif nc['ODPF'] == 6 and nc['ODSF'] == 2 and base(name) in S_MAR1_ODSF2_ENTRIES:
+            pu.wr[mekbn.MAR1] = (0, data[1])        # S_MAR1_ODSF2_ENTRIES (F4 sixteenth)
         elif S_MAR1_DIRECT_STALE and nc['ODPF'] == 6:
             pu.wr[mekbn.MAR1] = _pu.STALE
         if base(name) in S_CONST:
@@ -1528,6 +1566,11 @@ def setup(pu, name):
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'
             if S_OTHER_ROW is None:
                 return start
+            return start | S_OTHER_ROW << 2
+        if nc['ODPF'] == 4 and base(name) in S_OTHER_ODPF4_ENTRIES and last is None \
+                and data[0] & ~1 not in (imm & ~1, 0x06) and not data[0] & 1:
+            # S_OTHER_ODPF4_ENTRIES (F4 sixteenth milestone, above)
+            pu.cond, pu.cond_cycle = own[0] == imm, 'S'
             return start | S_OTHER_ROW << 2
         if odpf6 and data[0] & ~1 != imm & ~1 and last is None and S_DIRECT_MRB_ROW is not None:
             # S_DIRECT_MRB_ROW (U3e fourth step, above): another tag, held

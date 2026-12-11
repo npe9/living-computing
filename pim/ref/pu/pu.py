@@ -1265,6 +1265,15 @@ ALF_OVF_FALSE = [False]      # injection 'synth_alf_ovf_false'
 # POISON.  ALF_LESS_ZERO_MODE 'sign' (an injection): the sign bit alone.
 ALF_LESS_ZERO_WORDS = set()
 ALF_LESS_ZERO_MODE = ['true']
+# F4 sixteenth milestone (owner decision 21's route, ref/pu/readme/f4.md
+# "sixteenth milestone"): CNDF 7 EM1 05 'alf_equal' (rassy position 5,
+# HELD-SOURCE name) at the general unify's atomic row 0841, formed on
+# 0802's set_alf latch (MAR1 - XR: the two operands' values) and tested
+# by 0860's JMPF 1 'end if': the two values equal (alf_cond's reading,
+# INFERENCE from the name; the tags are not in the ALU compare, 0841's
+# JMPF 3 cases them).  Word-scoped: ALF_EQUAL_WORDS only (f4_count
+# F4_STROP 'uv_alf_equal'); elsewhere alf_equal stays POISON.
+ALF_EQUAL_WORDS = set()
 # The divide's loop 252c / 2530 / 2533: ALU 'shift_left' of MDR2 by a
 # constant (AS1F 2), with MCF set_alf in the same word.  EM2 is the ALU
 # operation and EM3 the jump, so the constant is EM1, which is also
@@ -3648,6 +3657,9 @@ class PU:
                 if self.alf_ovf is None:
                     raise Unmodelled(upc, 'alf_overflow on a latch that is not an add / subtract')
                 cond_new = self.alf_ovf and not ALF_OVF_FALSE[0]
+            if em1 == 0x05 and upc in ALF_EQUAL_WORDS and not is_poison(latch) \
+                    and not any(is_stale(v) for v in latch):
+                cond_new = latch[0][1] & M32 == latch[1][1] & M32
             if em1 == 0x08 and upc in ALF_LESS_ZERO_WORDS and latch is self.alf \
                     and not is_poison(latch) and not any(is_stale(v) for v in latch):
                 if self.alf_ovf is None:

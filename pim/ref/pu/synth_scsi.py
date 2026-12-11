@@ -109,9 +109,9 @@ CASES = {'scsi_init': INIT, 'scsi_where': WHERE}
 PIN = {'scsi_abort': (6, 3, 3, 53),
        'scsi_bus_reset': (5, 2, 2, 42),
        'scsi_command': (41, 0, 37, 373),
-       'scsi_init': (16, 14, 44),
+       'scsi_init': (16, 15, 44),      # F4 16th: + the f4p refill case (pimf sized refill at size 4; was 14)
        'scsi_reset': (7, 3, 4, 42),
-       'scsi_where': (16, 5, 81)}
+       'scsi_where': (16, 6, 81)}      # F4 16th: + case 15 'f4p_last', the same (was 5)
 # OBSERVED (2026-12-06), held only, no contract: the list the held words
 # give where pimf does not model the mesh (case index -> the 4-vectors, or
 # the STOP)
@@ -134,8 +134,10 @@ OBSERVED_WHERE = {5: [(0, 0, 0, 6)],
                        (74, 0, 0, 6), (76, 0, 0, 6), (78, 0, 0, 6), (0, 0, 0, 6), (2, 0, 0, 6), (4, 0, 0, 6),
                        (6, 0, 0, 6), (8, 0, 0, 6), (10, 0, 0, 6), (12, 0, 0, 6), (14, 0, 0, 6)],
                   13: [(0, 0, 0, 6)],
-                  14: 'ref/pu STOP 3345: ALU input from a read of memory never written (AS1F 4, AS2F 0)',
-                  15: [(0, 0, 0, 6)]}
+                  14: 'ref/pu STOP 3345: ALU input from a read of memory never written (AS1F 4, AS2F 0)'}
+# F4 sixteenth milestone: case 15 ('f4p_last') left this list, pimf now
+# models it (the sized refill at size 4, pimf SIZED_REFILL_RUN; it was
+# [(0, 0, 0, 6)])
 
 _PRE = {}
 
@@ -857,10 +859,10 @@ INJECT = {      # OBSERVED 2026-12-06: (cases changed in result, detail, held li
     'synth_scsi_shl_off': (16, ['scsi_init']),
     'synth_scsi_3346_stamped': (28, ['scsi_init', 'scsi_where']),
     'synth_scsi_form_off': (32, ['scsi_init', 'scsi_where']),
-    'model_scsi_obj_shift8': (10, ['scsi_init']),
-    'model_scsi_info_vpim': (14, ['scsi_init']),
-    'model_scsi_mailbox_swap': (14, ['scsi_init']),
-    'model_scsi_where_unit0': (5, ['scsi_where']),
+    'model_scsi_obj_shift8': (11, ['scsi_init']),   # F4 16th: + the f4p refill case now equal (was 10)
+    'model_scsi_info_vpim': (15, ['scsi_init']),   # F4 16th: the same (was 14)
+    'model_scsi_mailbox_swap': (15, ['scsi_init']),   # F4 16th: the same (was 14)
+    'model_scsi_where_unit0': (6, ['scsi_where']),   # F4 16th: + case 15 (was 5)
     'synth_scsi_d2_cnd1_off': (45, ['scsi_bus_reset', 'scsi_command', 'scsi_reset']),
     'synth_scsi_d2_cdb_shl_off': (32, ['scsi_command']),
     'synth_scsi_d2_mrb_op_off': (29, ['scsi_command']),

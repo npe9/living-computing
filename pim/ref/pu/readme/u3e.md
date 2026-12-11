@@ -3471,9 +3471,11 @@ untouched.
   - is_apply's 80 is apply_type. So an entry's bits 15..0 are the
     instruction's type flag (INFERENCE from the names; decision 8 had
     "V = 80 for apply, other V not determined").
-  - new_atom's flag would be body_builtin_type 1000 (INFERENCE). Not
-    laid: new_atom's path does not read bits 15..0 (`undetermined`), and
-    F4's `f4_count.start` lays the same OURS 32d2.
+  - new_atom's flag would be body_builtin_type 1000 (INFERENCE). Laid
+    since F4's sixteenth milestone (2026-12-11): 32d2 = 00011000 in
+    `blt_ours_default`. new_atom's path does not read bits 15..0
+    (`undetermined`), so only `rule_table` discriminates it
+    (`v_body_builtin_off`).
 - **PIMM.PARAM (HELD-SOURCE, `param_step_table`).** Its "Console Break
   Control Table" section has `(step_control_table, 16'3000)`, "Step
   Control Table". The CSP's csbreak address table puts that name at
