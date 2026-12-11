@@ -567,7 +567,25 @@ class Machine:
             while s:
                 g = self.mem[s + S_GOAL][1]
                 st = self.mem[g + G_STATUS][1]      # shoen << 2 | status
-                if st & 3 == SUSPENDED:
+                if st & 3 == SUSPENDED and self.parked(g, st):
+                    # S4's stale-hook fix (ported 2026-12-10 from
+                    # ref/native src/machine.rs bind_base; owner decision 7,
+                    # docs/multicore_plan.md section 7).  A goal parked by
+                    # taken_check on a stopped or exhausted shoen is
+                    # SUSPENDED too, so a hook left from an earlier
+                    # suspension on two or more variables would wake it
+                    # while it is still on the parked list, and the
+                    # shoen's release would queue it again (a cycle in
+                    # the ready queue).  Every hook of a parked goal is
+                    # stale (it was taken to run), so it wakes nothing.
+                    # INFERENCE from VPIM (HELD-SOURCE
+                    # f_reduce_susp_resume.psl.c f_WakeUpProcess_Sub,
+                    # about line 1013: a goal waiting on several variables
+                    # is woken once, the shared flag's goal pointer swapped
+                    # to EOL); the parked case and the parked-list lookup
+                    # (not VPIM's one-shot flag) are OURS.
+                    self.ran_stale_wake()
+                elif st & 3 == SUSPENDED:
                     self.event('W %d' % (g - self.load))
                     if alone:
                         alone.pop(g, None)
@@ -575,6 +593,39 @@ class Machine:
                     self.ready(g)
                     self.nsusp -= 1
                 s = self.mem[s + S_NEXT][1]
+
+    def ran_stale_wake(self):
+        """Counts the stale-hook path (bind): not in the trace, as on
+        ref/native's one machine.  PIMM_STALE_NOTE=FILE in the
+        environment appends one line to FILE each time (for a
+        re-verification run; forked children and captured output
+        included)."""
+        self.stale_wakes = self.__dict__.get('stale_wakes', 0) + 1
+        note = os.environ.get('PIMM_STALE_NOTE')
+        if note:
+            with open(note, 'a') as f:
+                f.write('PIMM_STALE_WAKE pid %d count %d argv %s\n'
+                        % (os.getpid(), self.stale_wakes, ' '.join(sys.argv)[:200]))
+
+    def parked(self, g, st):
+        """Goal g (status st, SUSPENDED) is on the parked list of a
+        shoen at or above its own (taken_check's park), not waiting on a
+        variable.  ref/native Machine::parked, the same walk (reads
+        only; a goal of no shoen is never parked)."""
+        if not st >> 2:
+            return False
+        mem = self.mem
+        sh = self.load + (st >> 2)
+        while sh:
+            p = mem[sh + SH_GOAL][1]
+            n = 0
+            while p and n < 1 << 24:
+                if p == g:
+                    return True
+                p = mem[p + G_LINK][1]
+                n += 1
+            sh = mem[sh + SH_PARENT][1]
+        return False
 
     def ready(self, g):
         """A woken goal goes on the ready queue.  (Until the merger
