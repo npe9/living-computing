@@ -26,7 +26,14 @@ Files: `sysidat.py` (the decode table), `kl0_pu.py` (the KL0 PU: ref/pu's
 pinned KL1 runs, ref/pu patched in memory only). Nothing in `ref/pu/` was changed. `psi/kl0.py` was changed
 by owner decisions 6 and 7 (third milestone) and by the owner's
 2026-12-10 decision (fifth milestone: a non-number operand of blt 40-49
-traps `illegal_input`, W16 2), and not otherwise.
+traps `illegal_input`, W16 2), and at the sixth milestone (the brief's
+kl0.py items, not decisions): a refused before- or after-demon refuses
+loud (`with_refused_demons`, no pin moved), and four rows from PAPYRUS's
+cells: blt f3 if_not_identical (KNOWN-PLAINTEXT, dev.esp:71), blt e5
+if_list, e9 if_atomic and pmi 31 get_vector_1 (INFERENCE from the
+mnemonic table: jmpULST, jmpUAMC, GVCT1). Those four moved 5 CSP census
+rows (2 refused -> success, 3 now stop later) and the sysidat /
+pu_sysinit mnemonic pins (189 -> 193 rows).
 
 ## Current state (2026-12-10, sixth milestone)
 

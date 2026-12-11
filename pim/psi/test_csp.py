@@ -299,7 +299,12 @@ class Census(unittest.TestCase):
         # master f695f4ad's kl0.py, 2026-12-10): the same 31 rows and
         # nothing else (kl0's other owner decisions of 2026-12-10 move no
         # row): 3,858 / 1,369 / 5,708, exception 32
-        self.assertEqual(dict(out), {'success': 3858, 'failure': 1369, 'refused': 5708, 'step limit': 29,
+        # F6 sixth milestone (kl0 rows blt e5, e9, f3, pmi 31; row by row
+        # with and without them, 2026-12-10): is_control_command/3 of
+        # csp_command_table and csp_command_parser refused -> success; the
+        # three command/7 rows stay refused, now on a slot constant (2) and
+        # 'no method' (1) instead of the opcode
+        self.assertEqual(dict(out), {'success': 3860, 'failure': 1369, 'refused': 5706, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -359,8 +364,10 @@ class Census(unittest.TestCase):
         # F6 fifth milestone (kl0.py's illegal_input trap; the 31 rows of
         # test_totals): artefact -> run, 31 (with GOG's game, measured on
         # the merged tree; again with PAPYRUS's)
-        self.assertEqual(dict(cats), {'run': 5259, 'artefact': 5454, 'standin': 57, 'machine': 8,
-                                      'simpos': 60, 'files': 129, 'opcode': 29})
+        # F6 sixth milestone (the four kl0 rows, the five rows of
+        # test_totals): opcode -> run 2, opcode -> artefact 3
+        self.assertEqual(dict(cats), {'run': 5261, 'artefact': 5457, 'standin': 57, 'machine': 8,
+                                      'simpos': 60, 'files': 129, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
@@ -372,7 +379,8 @@ class Census(unittest.TestCase):
         self.assertEqual(dict(keys['machine']), {'blt 72': 7, 'blt 78': 1})
         # blt e7 (csp_pes get_pe/3 @34c, 9 rows) has a handler since step 3
         # blt 63 (state_pe @114, 2 rows) has a handler since Utter (2026-12-09)
-        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'pmi 31': 5, 'blt 7d': 2})
+        # pmi 31 (5 rows) has a handler since the F6 sixth milestone
+        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'blt 7d': 2})
 
     def test_mixin_artefacts(self):
         # 'no method' and 'no slot' stops: the method or slot is supplied
@@ -384,7 +392,9 @@ class Census(unittest.TestCase):
         # PAPYRUS (2026-12-10): (2,176, 2,143), the 114 rows past
         # get_unparsing_operator/2 meeting more 'no slot' / 'no method'
         # stops (80 + 6) a pimmcsp subclass supplies
-        self.assertEqual(S.supplied(self.m, self.rows), (2176, 2143))
+        # F6 sixth milestone: (2,177, 2,144), csp_command_processor
+        # command/7's new 'no method' stop
+        self.assertEqual(S.supplied(self.m, self.rows), (2177, 2144))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by
@@ -442,8 +452,10 @@ class Scan(unittest.TestCase):
         # 82 since KNOV (2026-12-09): blt 52 and pmi da rows
         # (kl0_opcodes.tsv; 2 cells)
         # 72 since Utter (2026-12-09): pmi 6d (8 cells) and blt 63 (2)
-        self.assertEqual(len(self.s['unnamed']), 72)
-        self.assertEqual(c['pmi 31'], 32)
+        # 32 since the F6 sixth milestone (2026-12-10): pmi 31 get_vector_1
+        # (32 cells), blt e5, e9, f3 (8) (kl0_opcodes.tsv)
+        self.assertEqual(len(self.s['unnamed']), 32)
+        self.assertEqual(c['pmi 31'], 0)
         self.assertEqual(c['pmi f4'], 15)
 
     def test_machine(self):

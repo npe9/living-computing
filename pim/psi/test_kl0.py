@@ -316,7 +316,10 @@ class Table(unittest.TestCase):
             if r['status'] == 'INFERENCE':
                 self.assertIn('INFERENCE', r['meaning'], r)
         self.assertEqual([(r['class'], r['opcode']) for r in rows if r['status'] == 'INFERENCE'],
-                         [('blt', '0d'), ('blt', '94'), ('blt', '72'), ('blt', '73'), ('blt', '82'),
+                         # pmi 31 get_vector_1, blt e5 if_list, e9 if_atomic:
+                         # INFERENCE from the mnemonic table (F6 sixth milestone)
+                         [('pmi', '31'), ('blt', '0d'), ('blt', '94'), ('blt', 'e5'), ('blt', 'e9'),
+                          ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
                           ('blt', '18'), ('table', 'cd02'), ('blt', 'e7'),
                           ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'fd')])
@@ -377,8 +380,10 @@ class Table(unittest.TestCase):
         # get_varp_varp_list, 3c get_val_varp_list, 6d
         # deallocate_execute_local_switch, blt 63 not_identical_63
         # (KNOWN-PLAINTEXT on utter's held source) and pmi fd jump_external
-        # (INFERENCE)
-        self.assertEqual(len(rows), 196)
+        # (INFERENCE); 200 since the F6 sixth milestone (2026-12-10): blt
+        # e5 if_list, e9 if_atomic, pmi 31 get_vector_1 (INFERENCE), f3
+        # if_not_identical (KNOWN-PLAINTEXT, dev.esp:71)
+        self.assertEqual(len(rows), 200)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
