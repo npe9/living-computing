@@ -1046,6 +1046,31 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # MDR1' with select d = W1d as its twin 0e0b (LONG_EM1_FREE_W_
             # WORDS; INFERENCE, word-scoped); 0dfb then frees the cell
             ('so_elem_w1d', {0x0e10, 0x0e02}, 'LONG_EM1_FREE_W_WORDS'),
+            # F4 nineteenth milestone: 6669 'alu <- 1 | return' (JMPF 1,
+            # CNDF 2), the busy arm of the FEP send's check 6662-6669
+            # ((10 : 5c) holds a command: the record queued on (10 : 56)
+            # by 6242): its CNDF forms the condition, ALU zero, false
+            # (J1_CNDF_WORDS, as 1ef6 / 0950 / 15a4 / 4707: rassy's
+            # special_jump/8 keys a JMPF 1 word on EM3 and does not mark
+            # cndf_used; INFERENCE, word-scoped), so 65fb (taken when COND
+            # is false) goes to 6600: alu 7, 60b7 -> 6007, the command
+            # queued, nothing sent.  Without it COND is 624b's ((10 : 56)
+            # was empty) and the queued record is sent as well, on both
+            # (10 : 56) and (10 : 5c): the scout's DISCONNECT then moved it
+            # to (10 : 58) and 62b9's dequeue from (10 : 56) read its
+            # overwritten back pointer (a0000058).  Discriminated: the
+            # route from the READ (boot/0 4556) on
+            ('fep_busy_cnd', {0x6669}, 'J1_CNDF_WORDS'),
+            # and its other end: COMMAND COMPLETE's 6620 -> 62b9 takes the
+            # next waiting record off (10 : 56) into MDR1; 6621 W18 := it
+            # (CNDF 2: zero, the queue was empty), 6622 'return if COND'
+            # whose own CNDF 9 EM1 3 forms COND := MDR1's tag is ATOMx (a
+            # record) for 6623 'jump 60b6 if COND': the waiting command
+            # is sent (60b6, the send).  Without it 6623 tests 6621's COND
+            # (false on a record) and falls to 6624 -> 665f, the trap.
+            # J1_CNDF_WORDS (INFERENCE, word-scoped, as 6669); the scout's
+            # status + COMMAND COMPLETE on the WRITE discriminates it
+            ('fep_next_cnd', {0x6622}, 'J1_CNDF_WORDS'),
             # create_shoen's 32-cell record S (1e3b-style pop 3354-3363,
             # boot/0 instruction 27): 3355 / 3360 form W1c = {SHREC, S}
             # (TGIF 2, EM1 38), and 3363 (TGIF 3, SD1F 2, SC1F d = W1c) is
@@ -1793,12 +1818,41 @@ def list_unifier_words():
 #     goal's priority 0 (our entry runs boot0 outside a shoen), so boot0
 #     stops at its first idle (stop 'idle').
 PSTR_NET = 1 << 19
+PSTR_PKT = 1 << 20          # the packets in the ring (the receive sets it)
+IDLE_PENDING_STOP = [False]
 NET_ENTRY = 0x30000004
 NET_AT = 0x30001808
 TUR_REPLY = ((0x00, 0x00, 0x1d, 3, 0x00, 0x00, 0x00),
              (0x00, 0x00, 0x1d, 7, 0x00, 0x00, 0x00))
 NO_WAKE = [False]
 NO_REPLY = [False]
+# F4 nineteenth milestone (decision 13, OURS): the reply is laid not only at
+# the first idle but at every idle with no event pending while a command is
+# connected ((10 : 5c) holds a record, {ATOMx, rec}): the record's
+# Direction 0 (TEST UNIT READY) or 1 (the WRITE, data sent with it) takes
+# the same status GOOD + COMMAND COMPLETE; Direction 2 (data in: the FEP's
+# answer bytes) is not laid: the run stops 'idle' with the reason.  The
+# ring must be drained (the entry's e+2 = e+3 = its start, NET_AT).
+# Injection 'reply_once' (the sixteenth's rule: the first idle only).
+REPLY_ONCE = [False]
+SCSI_CONNECTED = 0xa000005c
+
+
+def reply_wanted(m):
+    """None, or (rec, why): the command a reply is laid for at this idle,
+    why None when its reply is laid, else the reason it is not"""
+    head = m.s.mem.get(SCSI_CONNECTED)
+    if not head or head[0] != 3:
+        return None
+    rec = head[1]
+    d = m.s.mem.get(rec + 0xe)
+    if d not in ((0, 0), (0, 1)):
+        return rec, 'the connected command %08x has Direction %s (data in): its reply not laid' \
+            % (rec, ST.fmt(d))
+    e = [m.s.mem.get(NET_ENTRY + k, (0, None))[1] for k in range(4)]
+    if not e[0] == e[2] == e[3] == NET_AT:
+        return rec, 'the network entry not drained (%s)' % e
+    return rec, None
 
 
 def reply_cells(pkts=TUR_REPLY):
@@ -2064,9 +2118,26 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None):
             # owner decisions 19, 20, 22: at the idle goal, boot/0's first
             # arrival takes the FEP's reply and the OURS wake; otherwise
             # (boot0, or no event left) the run stops at the idle goal
-            if idle == BOOT_ENTRY and not EVENTS.get('replied'):
-                EVENTS['replied'] = True
+            # F4 nineteenth milestone: an event the packet arm left pending
+            # (its budget exit, (10 : 9) + 1 & f zero: pstr bit 20 and
+            # slit_check still set) is taken by the idle goal's execute,
+            # as at the first arrival; only with none pending is it the
+            # stop (decision 19's "no event pending"; boot0 unchanged).
+            # Injection 'idle_pending_stop' (the old rule: stop anyway)
+            pending = m.s.flags.get('slit_check') and m.s.w1f[1] & (PSTR_NET | PSTR_PKT) \
+                and not IDLE_PENDING_STOP[0]
+            want = reply_wanted(m) if idle == BOOT_ENTRY and not pending else None
+            if REPLY_ONCE[0] and EVENTS.get('replied'):
+                want = None
+            if idle == BOOT_ENTRY and want and want[1] is None:
+                EVENTS['replied'] = EVENTS.get('replied', 0) + 1
                 deliver_reply(p, m)
+            elif idle == BOOT_ENTRY and pending:
+                pass
+            elif want:
+                out['stop'] = ('idle', n, pc, 'execute', 'the idle goal: %s' % want[1])
+                out['stop_pc'] = pc
+                break
             else:
                 out['stop'] = ('idle', n, pc, 'execute',
                                'the idle goal (decision 19), no event pending%s'
@@ -2383,6 +2454,21 @@ def _inj_reply():
     """decision 20's wake without the reply packets (decision 13: OURS
     bytes): the network receive finds nothing"""
     NO_REPLY[0] = True
+
+
+@injection('reply_once')
+def _inj_reply_once():
+    """the nineteenth milestone's reply rule off: the reply laid at the
+    first idle only (the sixteenth's): boot/0 stops idle with the WRITE
+    connected"""
+    REPLY_ONCE[0] = True
+
+
+@injection('idle_pending_stop')
+def _inj_idle_pending_stop():
+    """the idle goal stops even with an event pending (the packet arm's
+    budget exit left pstr bit 20 and slit_check set)"""
+    IDLE_PENDING_STOP[0] = True
 
 
 @injection('idle_proceed')

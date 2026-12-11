@@ -317,6 +317,13 @@ def wait_38c0(m):
             raise Unreached('wait on an unbound variable')
         # F4 second milestone (ipl:boot/0 instruction 19, HELD 38d0 38fe
         # 38ff 38f0 -> 3a33-3a40): noted, to the alternative, as wait_atom
+        if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+                and 'wait_chain2_off' not in pimf.INJECTED:
+            # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4674, HELD 9
+            # words 38d8 38f0 3a35 3a33 3a3c-3a40): a chain of two REFo:
+            # A[x] := the last REF (the S stage's dereference), nothing
+            # freed, then noted.  Injection 'wait_chain2_off'
+            m.setA(m.x, refs[-1])
         note_suspension(m, refs[-1])
         return
     if refs:
@@ -327,11 +334,12 @@ def wait_38c0(m):
         if len(refs) != 1 or refs[0][0] != REF:
             raise Unreached('wait: chain %s to %s' % (refs, fmt(v)))
         m.setA(m.x, v)
-        if v[0] in (INT | 1, ATOM | 1) and 'wait_ref_intx_off' not in pimf.INJECTED:
+        if v[0] == INT | 1 and 'wait_ref_intx_off' not in pimf.INJECTED:
             # F4 nineteenth milestone (ipl:boot/0 4594, HELD 1 word 38c4): a
-            # REFo to an MRB-on INT (the FEP command's Result, bound by the
-            # reply's goal): A[x] := the value with its MRB off, as through a
-            # REFx (refx_value), the cell kept.  Injection 'wait_ref_intx_off'
+            # REFo to an MRB-on INT (a variable get_integer bound at 4587,
+            # before any reply): A[x] := the value with its MRB off, as
+            # through a REFx (refx_value), the cell kept.  ATOMx NOT run.
+            # Injection 'wait_ref_intx_off'
             m.setA(m.x, refx_value(v))
             return
         if kept(v) and 'wait_ref_keep' not in pimf.INJECTED:
@@ -360,8 +368,9 @@ def wait_integer_39a0(m):
     w = m.A(m.x)
     if w[0] == REF and m.M(w[1])[0] & ~1 == HOOK and 'wint_hooked_off' not in pimf.INJECTED:
         # F4 nineteenth milestone (ipl:boot/0 4584, HELD 12 words 39b0-39b2
-        # 3954 3a38 3a3a 3a33 3a3c-3a40): a REFo to a variable goals already
-        # wait on (the FEP command's Result, {HOOKo, goal}): noted, R18 :=
+        # 3954 3a38 3a3a 3a33 3a3c-3a40): a REFo to a variable a goal
+        # already waits on ({HOOKo, goal}; which goal hooked it was not
+        # traced): noted, R18 :=
         # the REFo as held, to the alternative (wait's 38d4 -> 38f5 arm on a
         # REFo).  Injection 'wint_hooked_off'
         note_suspension(m, w)

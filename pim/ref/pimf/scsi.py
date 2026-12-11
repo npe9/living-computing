@@ -431,7 +431,13 @@ def _host_packet(m, phase, body, w1d):
     for i, b in enumerate(cells):
         mark = HOST_FIRST if i == 0 else HOST_LAST if i == len(cells) - 1 else 0
         m.setM(wp + i, (INT, b | mark))
-    m.setM(0xa000002e, (INT, 7))
+    # 46cd / 46ce: (10 : 2e) := W10 as the caller left it (scsi_command's
+    # 603a: the unit; the reply arm's: the next goal's code, 2172); 4742 /
+    # 4743 then W10 := [(10 : 2e)] (OBSERVED: the WRITE's three packets, the
+    # READ sent from COMMAND COMPLETE).  Injection 'scsi_fep_w10_7' (the
+    # ninth milestone's constant 7)
+    w10 = (INT, 7) if 'scsi_fep_w10_7' in pimf.INJECTED else m.w10
+    m.setM(0xa000002e, w10)
     m.setM(entry + 2, (INT, wp + len(cells)))
     return wp, len(cells)
 
@@ -513,6 +519,7 @@ def fep_command(m):
     m.setA(ident, (INT, rec))
     m.setA(result, outs[2])
     m.setA(newobj, obj)
+    m.w10 = unit                        # 603a W10 := Unit (read at 46cd)
     if v[0] & 1 == 0:
         # 33a9 / 33a1 -> 33b6: the new head is {VECT0x, cell} whatever the
         # old head's tag (OBSERVED here: (10 : 3) held a 06-tagged head; the
@@ -526,15 +533,35 @@ def fep_command(m):
         raise Unreached('scsi_command: the vector MRB on (not freed), not run')
     # (10 : 5c) / (10 : 56) empty = {ATOM, 0}; a record held = {ATOMx, rec}
     if m.M(DONE_LIST)[0] != pimf.ATOM and 'scsi_fep_queue_off' not in pimf.INJECTED:
-        # 6662-6668 -> 6242-624b, 624e: (10 : 5c) holds a command already,
-        # so the record is also put on the queue (10 : 56) / (10 : 57)
-        # (head / tail; only the empty queue's arm run): [56] := [57] :=
-        # {ATOMx, rec}, [rec] := {ATOM, 0}, [rec + 1] := {INT, 56's cell};
-        # the packets are sent all the same (6669 -> 65fb -> 666a)
+        # 6662-6668 -> 6242-624b, 624e: (10 : 5c) holds a command already
+        # (the bus is the FEP's), so the record waits on the queue (10 : 56)
+        # / (10 : 57) (head / tail; only the empty queue's arm run): [56] :=
+        # [57] := {ATOMx, rec}, [rec] := {ATOM, 0}, [rec + 1] := {INT, 56's
+        # cell}; 6669 (f4_count 'fep_busy_cnd') -> 65fb -> 6600: nothing
+        # sent (60b7 -> 6007); R03 is the last one-cell pop's lc (3321's
+        # 13), R0e := 0
         m.setM(BUSY_HEAD, (pimf.ATOMx, rec))
         m.setM(rec, (pimf.ATOM, 0))
         m.setM(rec + 1, (INT, BUSY_HEAD))
         m.setM(BUSY_HEAD + 1, (pimf.ATOMx, rec))
+        m.setR(3, (INT, 0xd))
+        m.setR(0xe, (INT, 0))
+        m.setR(4, (pimf.COD, m.pc + 3))
+        m.npc = m.pc + 2
+        return
+    fep_send(m, rec)
+    m.setR(0xe, (INT, 0))
+    m.setR(4, (pimf.COD, m.pc + 3))
+    m.npc = m.pc + 2
+
+
+def fep_send(m, rec):
+    """the packets of the command in record rec to the host (60b6-60bb:
+    identify, the record onto (10 : 5c), the command, the data out), R03
+    the last packet's lc (see the header)"""
+    lun, length, direction = m.M(rec + 0xa), m.M(rec + 0xd), m.M(rec + 0xe)
+    c0c = m.M(rec + 0xc)[1]
+    data_out = direction == (INT, 1) and 'scsi_fep_data_off' not in pimf.INJECTED
     _host_packet(m, PH_IDENTIFY, [IDENTIFY + lun[1]], 8)
     _push(m, DONE_LIST, rec)
     m.setM(DONE_LIST, (pimf.ATOMx, rec))
@@ -553,9 +580,6 @@ def fep_command(m):
         if 'scsi_fep_sent_off' not in pimf.INJECTED:
             m.setM(rec + 0x10, length)
     m.setR(3, (INT, last[0] - (last[1] - 2)))
-    m.setR(0xe, (INT, 0))
-    m.setR(4, (pimf.COD, m.pc + 3))
-    m.npc = m.pc + 2
 
 
 def _new_scsi(m, reg, last):

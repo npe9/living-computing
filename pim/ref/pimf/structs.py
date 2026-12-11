@@ -75,6 +75,18 @@ def read_variable_34a0(m):
             # 34a2 does (HELD)
             m.setA(m.x, c)
             retag_r19(m)
+        elif t[0] == REF and m.M(t[1])[0] in (INT, ATOM) and 'rv_chain2_off' not in pimf.INJECTED:
+            # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4695, HELD 9
+            # words 34a0-34a2 3498 3499 3440 3498 3499 3442): a chain of
+            # two REFo to an MRB-off INT: both cells freed in chain order
+            # (3499 twice, R19's own tag), A[x] and the cell := the value.
+            # Injection 'rv_chain2_off'
+            v = m.M(t[1])
+            m.setA(m.x, v)
+            m.setM(sp[1], v)
+            retag_r19(m)
+            free_refo(m, c, FREE_STAMP)
+            free_refo(m, t, FREE_STAMP)
         elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x0c, 0x28):
             # (0x0c MHOOK only under 'rv_mhook_off' / 'read_hooked_off':
             # the arm above)
