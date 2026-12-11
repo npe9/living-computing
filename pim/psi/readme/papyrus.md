@@ -364,6 +364,9 @@ is passed.
 - Every other PSI test passes unchanged, run after the change: espc,
   esp_census, mendels_drive, utter, txtstrct, chal, tutorial, live,
   librarian, kl0, fuzclust, gog_esp, winfb, winscan, knov, kl1graph.
+- esp_census, run_everything, gaps and state `--write` then `--check`
+  PASS; QC_WIN=1 quick_checks PASS (51); the full suite PASS (21
+  expected) by suite_verdict on 78fa05b7.
 
 ## Pins moved, first milestone (row by row against e4342c6c)
 
