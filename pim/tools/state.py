@@ -322,7 +322,7 @@ PU_OPEN = [
      ' INFERENCE, word-scoped, off_sr_lz): only "false" run; sign alone / N xor V / less-or-zero NOT'
      ' discriminated (sr_lz_sign not caught); the taken arm 1021 -> 102d NOT run. Both counted runs'
      ' stopped at the apply goal\'s code cell 2f1; fourteenth milestone (decision 17): 2f1 an OURS'
-     ' apply, its OURS proceed at 212 (state.A_STAGE_NEXT); apply 1aa6-1ad4 with six ap_* readings'
+     ' apply, its OURS proceed at 212 (214 since decision 21; state.A_STAGE_NEXT); apply 1aa6-1ad4 with six ap_* readings'
      ' (INFERENCE, word-scoped; ap_slit_shift NOT discriminated: pstr 0); 32d2 select d WRBF clear'
      ' EM1 < 10 = R(10 | EM1) (SEL_D_LOW_R_WORDS, INFERENCE); fifteenth milestone: pimf runs the'
      ' seven packets (1681 held words: several per event, rp := {02, end - 1}, the short supply'
@@ -335,7 +335,22 @@ PU_OPEN = [
      ' refill (four 32-cell blocks), the packet arm\'s budget exit ((10 : 9) + 1 & f zero: the'
      ' event left pending, so the OURS (10 : 9) seed is on the route), a suspend into the arm;'
      ' boot0 1947 -> 2027, boot/0 1973 -> 2216, both stop at the boot goal\'s record\'s code cell'
-     ' 202, never written (u3_goals PROBE 202: an owner question); raise (2f2) not on this route'),
+     ' 202, never written (u3_goals PROBE 202: an owner question); raise (2f2) not on this route;'
+     ' sixteenth milestone (decisions 19-22): 202 an OURS execute-self idle goal (boot0 stops'
+     ' idle at 2027, pinned there), an OURS wake on boot/0 (pstr bit 19, slit_check, the FEP\'s TUR'
+     ' reply: two type-1d packets, decision 13 bytes), 21d an OURS uni_v body, 212 jump 22f to an'
+     ' OURS list unifier (not run; --unifier-cells), apply continuation 212 -> 214, 32d2 bits'
+     ' 15..0 body_builtin 1000 (INFERENCE), 11f8 in the pkt group; boot/0 2216 -> 2986;'
+     ' seventeenth milestone (decisions 23, 24): the 2986 stop was a set-up gap, not a misread'
+     ' header: put_reused_structure\'s ODPF 3 ODSF 1 start on a VECTo held directly loads MAR1 :='
+     ' the vector (S_MAR1_ODPF3_ENTRIES, INFERENCE, entry-scoped), so 31e8-31f3 reuse it in place'
+     ' (R02 := the descriptor); the twins 31b1-31b5 and the allocating arm 31f4-31f7 are not on the'
+     ' route (31f5-31f7\'s MAR2 / MAR1 pairing read, UNDECIDED, not run); collect_vector\'s'
+     ' size-class twins 30c1-30c4 (cv_*, INFERENCE; 30c3 jr NOT discriminated), 354d dropped'
+     ' at the end (wv_str_frame); boot/0 2986 -> 3827, stop new_string on an unbound Length: the'
+     ' body builtin suspends, held STOP 4d82 (the ALU constant, EM2 1 or EM1 4: not discriminated'
+     ' by the path), past it the unwritten builtin entry 32d4 and D-code cell 3d4 (an owner'
+     ' question); OPEN: the interrupt condition and the poll 0353-0366 (decision 24: not read)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

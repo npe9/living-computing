@@ -308,7 +308,15 @@ def suspend_end(m):
     off R14 (1c1d's pop, proceed's 2209 -> 339f / 33a0)"""
     m.s.flags['SUSPF'] = False
     head = m.R(0x1b)[1]
-    if 'suspend_link_off' not in pimf.INJECTED:
+    if m.M(head)[0] == pimf.ATOM and 'suspend_refill_off' not in pimf.INJECTED:
+        # F4 sixteenth milestone (OBSERVED, ipl:boot/0 2861, HELD 1c1d 3349
+        # 334e-3350 336b-3375 .. 2209 339f-33a0): R1b's head the last record
+        # (its link nil): 1c1d's pop refills (3350 -> 336b-3375,
+        # pimf.refill_records), and the push back links the record to the
+        # new first: [head] := {VECT0x, it}.  Injection 'suspend_refill_off'
+        pimf.refill_records(m)
+        m.setM(head, (pimf.VECT0x, m.R(0x1b)[1]))
+    elif 'suspend_link_off' not in pimf.INJECTED:
         # 1c1d's pop (3349) and proceed's 2209 -> 339f / 33a0 push the same
         # record back: [head] := {VECT0x, its link} (HELD, F4 second
         # milestone, boot0 instruction 102: a later refill record's link

@@ -833,8 +833,147 @@ def _pk_request_resource(m, a):
     m.setR(2, (blk[0], blk[1] + 2))     # 136b: W02 := MAR2, the scan's next word (OBSERVED)
 
 
-PK_HANDLERS = {NW_START: _pk_start, NW_REQUEST_RESOURCE: _pk_request_resource}
-PK_LEN = {NW_START: 13, NW_REQUEST_RESOURCE: 13}     # cells, 100 .. 180 (OBSERVED)
+# -- the FEP's SCSI reply (F4 sixteenth milestone, 2026-12-11; ref/pu/
+# readme/f4.md "sixteenth milestone").  OBSERVED on the held words at ONE
+# instance (ipl:boot/0 2216's idle, decision 19's execute-self at 202,
+# decision 20's OURS wake, the TEST UNIT READY reply of decision 13: OURS
+# bytes in the frame [100, PE 00, 1d, phase, byte, 00, 180]; the phase
+# numbers HELD-SOURCE pimscsi##pseudo_scsi_macro, status 3, message_in 7):
+# one proceed of 590 words, the network receive 46eb-4706 then the packet
+# arm with type 1d (4800 + 1d -> 6400) twice.  Every other phase, byte,
+# record state or queue raises Unreached.
+NW_SCSI = 0x1d
+SCSI_STATUS, SCSI_MESSAGE_IN = 3, 7
+SCSI_RP_TAG = 3             # the byte reader's '++ sr' leaves rp {03, end - 1} (42ec, OBSERVED)
+SCSI_DONE = 0xa000005c      # (10 : 5c) the commands sent (pimf scsi.DONE_LIST)
+SCSI_FREE = 0xa000005d      # (10 : 5d) the command-record pool (scsi.CMD_LIST)
+SCSI_QUIET = (0xa0000050, 0xa0000056, 0xa0000057)   # read by 622c-6234 / 62b9-62c4: {ATOMo, 0} only run
+NET_NCAB = 0xa1             # [a1] pmp_ncab: the network entries, PE n's at [a1] + 4n (46f3-46f6)
+
+
+def network_receive(m):
+    """46eb-4706 (proceed 201's 21d7-21dc with pstr bit 19): the network
+    entry E ([a1] + 4: start, limit, wp, rp at E .. E + 3) copied cell by
+    cell from rp to wp into the receive ring at rpkbwp (46fd-46fe); rpkbwp
+    := past the copy (4700); E's wp and rp := E's start (4701-4704); pstr
+    bit 19 cleared and bit 20 set (4704-4706); R03 := 0 (46fa's count, run
+    down).  OBSERVED with the ring empty (rp = rpkbb - 1, wp = rpkbb) and
+    room (46fa -> 4707-470a); every other ring state raises.  The names
+    (rpkbl, rpkbb, rpkbwp, pmp_ncab) HELD (u3e_packet); 46eb-4706's
+    readings are u3e_packet's PACKET_* (INFERENCE, word-scoped)"""
+    if 'net_receive_off' in pimf.INJECTED:
+        raise Unreached('proceed: pstr %08x, an event arm of 21d8-21ed not run' % m.s.w1f[1])
+    e = (m.M(NET_NCAB)[1] + 4 * m.M(PENO)[1]) & M32       # 46f3-46f6
+    start, wp, rp = m.M(e)[1], m.M(e + 2)[1], m.M(e + 3)[1]
+    b = m.M(RPKBB_C)[1]
+    if m.M(RPKBWP) != (INT, b) or m.M(RPKBRP) != (INT, (b - 1) & M32) or not rp < wp \
+            or wp - rp > 0x7fff:
+        raise Unreached('the network receive: ring wp %s rp %s, entry rp %08x wp %08x, not run'
+                        % (fmt(m.M(RPKBWP)), fmt(m.M(RPKBRP)), rp, wp))
+    n = wp - rp
+    for i in range(n):
+        m.setM(b + i, m.M(rp + i))
+    m.setM(RPKBWP, (INT, b + n))
+    m.setM(e + 2, (INT, start))
+    m.setM(e + 3, (INT, start))
+    m.s.w1f = (m.s.w1f[0], (m.s.w1f[1] & ~(1 << 19)) | PSTR_PACKET)
+    m.setR(3, (INT, 0))
+
+
+def network_event_arm(m):
+    """proceed (cell 201) with pstr = bit 19 alone and the slit event: the
+    packet arm's entry (216c-2172, 21d4-21d6), the receive (21d7-21dc,
+    46eb-4706), then the arm's body as with bit 20 (21dd-21f7 on)"""
+    g = m.R(0x10)
+    r1b = m.R(0x1b)
+    top = m.R(0x14)
+    fp = m.R(0x13)
+    if top[0] != pimf.HOOK or fp[0] != pimf.FPREC or m.M(top[1] + 14) != fp:
+        raise Unreached('proceed: the network arm with R14 %s, R13 %s, not run' % (fmt(top), fmt(fp)))
+    network_receive(m)
+    arm_check(m)
+    m.setM(g[1], (pimf.VECT0x, r1b[1]))
+    crr = m.R(0x15)
+    m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] - 1))
+    m.w10 = m.M(top[1] + 12)
+    return _arm_body(m, g, top, fp)
+
+
+def _scsi_ring_done(m, a):
+    """42e2-42f3 for a seven-cell SCSI packet: the end mark at a + 6
+    (42e7-42e8: R0c = 180), then _ring_done with rp's tag 03"""
+    if m.M(a + 6) != (INT, PACKET_END):
+        raise Unreached('the SCSI reply: no end mark at %08x (42e8), not run' % (a + 6))
+    end = a + 7
+    if m.M(RPKBWP)[1] != end:
+        m.setM(RPKBRP, (SCSI_RP_TAG, (end - 1) & M32))
+        return
+    _ring_done(m, end)
+
+
+def _pk_scsi(m, a):
+    """type 1d (4800 + 1d -> 6400): the FEP's reply to the command at the
+    head of (10 : 5c) (65e4-65e7).  The phase (a + 3) by 6402-6404's
+    dispatch (6408-640f: 1 data_in, 3 status, 7 message_in; the rest trap):
+      status (659c-65a3): [rec + 12h] := the byte; [rec + 14h] bit 2
+        (state 'status awaited', INFERENCE) cleared (65a0-65a3);
+      message_in 0, COMMAND COMPLETE (65a4-65b0 -> 65c7): the record off
+        (10 : 5c) (65ee-65f4); [rec + 14h] bit 3 cleared (65c9-65cd); with
+        [rec + 0bh] 0 (6611-6618) the three goals the command made
+        (scsi.fep_command: [rec + 4 .. 6], code 210) get their A0 and are
+        resumed at their priority (6380-639d, 4d1a): rec + 4 := [rec + 7],
+        rec + 6 := {INTo, [rec + 12h] | [rec + 13h] << 16 | [rec + 14h] <<
+        8}, rec + 5 := [rec + 10h], in that order; the record cleared (33
+        cells, 6625-6627) and pushed on the pool (10 : 5d) (6214-621d);
+        (10 : 50), (10 : 56), (10 : 57) read ({ATOMo, 0}: nothing waits).
+    Only status GOOD... checked for the shapes run: [rec + 0eh] 0, [rec +
+    0bh] 0, the goals' priority = [rec + 8]."""
+    phase, byte = m.M(a + 3)[1], m.M(a + 4)[1]
+    if m.M(a + 1)[1] == 0xff:
+        raise Unreached('the SCSI reply: destination ff (41f1 -> 6c20, the trap), not run')
+    head = m.M(SCSI_DONE)
+    if head[0] & ~1 != pimf.ATOM or not head[1]:
+        raise Unreached('the SCSI reply: (10 : 5c) %s, no command sent' % fmt(head))
+    rec = head[1]
+    st = m.M(rec + 0x14)
+    if phase == SCSI_STATUS:
+        if not st[1] & 4 or 'scsi_status_off' in pimf.INJECTED:
+            raise Unreached('the SCSI reply: status with [rec + 14] %s, not run' % fmt(st))
+        _scsi_ring_done(m, a)
+        m.setM(rec + 0x12, (INT, byte))
+        m.setM(rec + 0x14, (st[0], st[1] ^ 4))
+        return
+    if phase != SCSI_MESSAGE_IN or byte != 0 or 'scsi_complete_off' in pimf.INJECTED:
+        raise Unreached('the SCSI reply: phase %d byte %02x (6408-640f, 65b0), not run' % (phase, byte))
+    if not st[1] & 8 or st[1] & 4 or m.M(rec + 0xb) != (INT, 0) or m.M(rec + 0xe) != (INT, 0):
+        raise Unreached('the SCSI reply: COMMAND COMPLETE with [rec + 14] %s, [rec + b] %s,'
+                        ' [rec + e] %s, not run' % (fmt(st), fmt(m.M(rec + 0xb)), fmt(m.M(rec + 0xe))))
+    goals = [m.M(rec + k) for k in (4, 6, 5)]
+    for gw in goals:
+        if gw[0] != pimf.HOOK or m.M(gw[1] + 13) != m.M(rec + 8):
+            raise Unreached('the SCSI reply: a goal %s at the record, not run' % fmt(gw))
+    if any(m.M(c) != (pimf.ATOM, 0) for c in SCSI_QUIET):
+        raise Unreached('the SCSI reply: a command waiting (10 : 50 / 56 / 57), not run')
+    _scsi_ring_done(m, a)
+    m.setM(SCSI_DONE, m.M(rec))
+    m.setM(rec + 0x14, (st[0], st[1] ^ 8))
+    r12, r13, r14 = (m.M(rec + k)[1] for k in (0x12, 0x13, 0x14))
+    vals = [m.M(rec + 7), (INT, (r12 | r13 << 16 | r14 << 8) & M32), m.M(rec + 0x10)]
+    if 'scsi_goal_order' in pimf.INJECTED:
+        vals = [vals[0], vals[2], vals[1]]
+    for gw, v in zip(goals, vals):
+        m.setM(gw[1] + 1, v)
+        _push_prio(m, gw[1])
+    for i in range(0x21):       # 6625-6627: W03 from 20 down to 0, 33 cells
+        m.setM(rec + i, (INT, 0))
+    if 'scsi_pool_off' not in pimf.INJECTED:
+        m.setM(rec, m.M(SCSI_FREE))
+        m.setM(SCSI_FREE, (INT, rec))
+
+
+PK_HANDLERS = {NW_START: _pk_start, NW_REQUEST_RESOURCE: _pk_request_resource, NW_SCSI: _pk_scsi}
+PK_LEN = {NW_START: 13, NW_REQUEST_RESOURCE: 13, NW_SCSI: 7}     # cells, 100 .. 180 (OBSERVED)
 
 
 def packet_event_arm(m):

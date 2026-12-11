@@ -63,6 +63,7 @@ python3 ref/pu/f4_count.py --boot
 python3 ref/pu/f4_count.py --injections
 python3 ref/pu/f4_count.py --string-ops
 python3 ref/pu/f4_count.py --to-processor
+python3 ref/pu/f4_count.py --unifier-cells
 python3 ref/pu/f4_count.py --families-check
 python3 ref/pu/f4_count.py --segments-check
 python3 ref/pu/f4_count.py --segments-injections

@@ -2,7 +2,7 @@
 display_console, collect_*, put_variable,
 put_constant).  See pimf.py for the labels."""
 import pimf
-from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, STRG, CDESC, VECT0, COD
+from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, STRG, CDESC, VECT0, COD, VECT, VDESC
 from guards import FREE_STAMP, sderef, free_refo, fail_alt
 from state import MHOOK
 
@@ -328,6 +328,36 @@ def collect_vector_3016(m):
         old = m.M(head)
         m.setM(head, (VECT0 | 1, w[1]))
         m.setM(w[1], old)
+        return
+    if w[0] == VECT0 + 10 and 'collect_v5_off' not in pimf.INJECTED:
+        # F4 sixteenth milestone (ipl:boot/0 2762, HELD 7 words: 3012 ->
+        # 306d -> 3078-307c): a VECT5o onto the size-5 list (10 : 5), as
+        # sizes 3 / 4 / 6.  Injection 'collect_v5_off'
+        head = 0xa0000005
+        old = m.M(head)
+        m.setM(head, (VECT0 | 1, w[1]))
+        m.setM(w[1], old)
+        return
+    if w[0] == VECT and 'collect_long_off' not in pimf.INJECTED:
+        # F4 seventeenth milestone (ipl:boot/0 3179, HELD 20 words: 3002 ->
+        # 30bc-30bd, 33a1-33b8, 30be-30c4, 30a5 30a7 3097-3098 3003): a
+        # long vector (VECTo, the one reference, held directly; MAR1 the
+        # header, setup.S_MAR1_ODSF1): its 3-cell header onto the size-3
+        # list (10 : 3) (33b7 / 33b8), then its body onto the list of its
+        # size class (30c1-30c4, the size-class twins, INFERENCE: f4_count
+        # cv_*) (3097 / 3098), each as sizes 3-6: (10 : k) := {VECT0x,
+        # cell}, [cell] := the old head.  The elements are not collected.
+        # Only size 7 run ((10 : 7)); others raise.  Injection
+        # 'collect_long_off' (raised again)
+        h = m.M(w[1])
+        n = m.M(w[1] + 1)
+        if h[0] != VDESC or n != (INT, 7):
+            raise Unreached('collect_vector of a long vector %s (header %s, size %s), not run'
+                            % (fmt(w), fmt(h), fmt(n)))
+        for head, cell in ((0xa0000003, w[1]), (0xa0000007, h[1])):
+            old = m.M(head)
+            m.setM(head, (VECT0 | 1, cell))
+            m.setM(cell, old)
         return
     if w[0] != VECT0 + 8:
         raise Unreached('collect_vector of %s' % fmt(w))
