@@ -90,6 +90,9 @@ attribute views := 1, top2 := 0, shown2 := none, mode2 := none;
 attribute abuf := 0, apos := 0, aline := 0, lpos := 0, lline := 0,
           mbuf := none, mname := 0, mfile := 0, mlines := 0, mtop := 0, mh := 0,
           mcodes := [], eclean := 0;
+% PMACS FEATURES (2026-12-11, OURS): the narrowing the mode line was made
+% for (the buffer's narrow_head; 0 not narrowed)
+attribute mnarrow := 0;
 
 % :redisplay(D, Buffer) -- OURS selector: the screen made to show Buffer.
 % INTERPOLATED (selector and body OURS): see REDISPLAY in the head comment.
@@ -180,7 +183,7 @@ mode_line(D, B, _, R, Top, H, Cache, Next) :-
 % interpreter.esp THE LOOP FAILS BACK).
 mode_of(D, B, Lines, Top, H, mode, Mode) :-
         D!mbuf == B, equal_string(D!mname, B!name), D!mfile == B!file,
-        D!mlines == Lines, D!mtop == Top, D!mh == H, !,
+        D!mlines == Lines, D!mtop == Top, D!mh == H, D!mnarrow == B!narrow_head, !,
         Mode = D!mcodes;
 mode_of(D, B, Lines, Top, H, Cache, Mode) :-
         mode_codes(D, B, Lines, Top, H, Mode),
@@ -188,7 +191,8 @@ mode_of(D, B, Lines, Top, H, Cache, Mode) :-
 
 mode_kept(D, B, Lines, Top, H, mode, Mode) :- !,
         D!mbuf := B, D!mname := B!name, D!mfile := B!file,
-        D!mlines := Lines, D!mtop := Top, D!mh := H, D!mcodes := Mode;
+        D!mlines := Lines, D!mtop := Top, D!mh := H, D!mcodes := Mode,
+        D!mnarrow := B!narrow_head;
 mode_kept(_, _, _, _, _, _, _);
 
 cached(D, mode, X) :- !, X = D!mode;
@@ -386,7 +390,8 @@ mode_codes(D, B, Lines, Top, H, Codes) :-
         number_codes(B!number, Ns),
         name_codes(B, Name), path_codes(B, Path),
         place(Top, H, Lines, Place),
-        string_codes("PMACS(fundamental)(", P1),
+        string_codes("PMACS(fundamental", P0), minor_codes(B, Mi),
+        string_codes(")(", P0b), append(P0, Mi, Q0), append(Q0, P0b, P1),
         string_codes(",", P2), string_codes(") *-", P3), string_codes("* ", P4),
         string_codes(" ", P5),
         append(P1, Cs, A1), append(A1, P2, A2), append(A2, Rs, A3),
@@ -396,6 +401,12 @@ mode_codes(D, B, Lines, Top, H, Codes) :-
         cut(All, D!cols, Codes);
 
 name_codes(B, Codes) :- string_codes(B!name, Codes);
+
+% PMACS FEATURES (2026-12-11, pmacs.md §9 row N): ` Narrow` after the
+% major mode while the buffer is narrowed (Emacs's word, OURS); nothing
+% otherwise, so every mode line drawn before is unchanged
+minor_codes(B, []) :- B!narrow_head == 0, !;
+minor_codes(_, Codes) :- string_codes(" Narrow", Codes);
 
 path_codes(B, []) :- B!file == 0, !;
 path_codes(B, Codes) :- F = B!file, string_codes(F!full_name, Codes);
