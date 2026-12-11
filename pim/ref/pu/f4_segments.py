@@ -109,12 +109,12 @@ SEG_LIMIT = 20000               # instructions per segment (a START-LIMIT past i
 # inside the carried run's reach (0..101, where pimf's order is
 # pimm.py's), so the gate compares their pc sequences with it.
 SEG_PINNED = {
-    0: (0, 2027, 'START-LIMIT', 'idle', 'execute'),      # = the carried run (gate); decision 19 (F4 16th): 202 laid as the idle goal, the stop 'idle' (was 'pimf', '?'); decision 18: 2d2 / 213 laid, to the boot goal record's code cell 202, never written (a START cell: START-LIMIT; was 1947 GAP 2d2); 15th: the seven packets, allow, the child foster parent switch, to the deferred new_atom goal's unlaid 2d2 (was 1878 proceed); 14th: decision 17's apply at 2f1, to the packet arm with seven packets (was 1680 2f1); 13th: %supply_resource, the resumed apply goal's cell 2f1 (unlaid, decision 15) (was 1679 proceed); 12th: the packet event arm and add_shoen_resource, to the %supply_resource packet (was 1592 proceed); 11th: decision 8 applied, new_atom's deferred goal, boot0's create_shoen and start_shoen, to the packet event (was 896 new_atom); 10th: get_value var-var / hook-var, to the first new_atom's slow arm (was 378 get_value); 9th: the FEP command (was 377 scsi_command); 7th: the slit event's arms, code 210 run, put_vector (was 266 enqueue_goal)
-    60: (74, 1953, 'START-LIMIT', 'idle', 'execute'),  # = the carried run from 74 (gate; decision 19: stop 'idle', was 'pimf', '?'; decision 18: to 202, was 1873 GAP 2d2; 15th was 1804 proceed, now 2d2; 14th was 1606 2f1, the merge's refill R03 on the way; 13th was 1605 proceed; 12th was 1518 proceed; 11th was 822 new_atom; 10th was 304 get_value; 9th was 303 scsi_command; 7th, was 192 enqueue_goal)
+    0: (0, 2030, 'START-LIMIT', 'idle', 'execute'),      # = the carried run (gate); F4 nineteenth (decision 27): new_atom's 24b get_value + 24c proceed, +3 (was 2027); decision 19 (F4 16th): 202 laid as the idle goal, the stop 'idle' (was 'pimf', '?'); decision 18: 2d2 / 213 laid, to the boot goal record's code cell 202, never written (a START cell: START-LIMIT; was 1947 GAP 2d2); 15th: the seven packets, allow, the child foster parent switch, to the deferred new_atom goal's unlaid 2d2 (was 1878 proceed); 14th: decision 17's apply at 2f1, to the packet arm with seven packets (was 1680 2f1); 13th: %supply_resource, the resumed apply goal's cell 2f1 (unlaid, decision 15) (was 1679 proceed); 12th: the packet event arm and add_shoen_resource, to the %supply_resource packet (was 1592 proceed); 11th: decision 8 applied, new_atom's deferred goal, boot0's create_shoen and start_shoen, to the packet event (was 896 new_atom); 10th: get_value var-var / hook-var, to the first new_atom's slow arm (was 378 get_value); 9th: the FEP command (was 377 scsi_command); 7th: the slit event's arms, code 210 run, put_vector (was 266 enqueue_goal)
+    60: (74, 1956, 'START-LIMIT', 'idle', 'execute'),  # = the carried run from 74 (gate; F4 nineteenth (decision 27): +3, was 1953; decision 19: stop 'idle', was 'pimf', '?'; decision 18: to 202, was 1873 GAP 2d2; 15th was 1804 proceed, now 2d2; 14th was 1606 2f1, the merge's refill R03 on the way; 13th was 1605 proceed; 12th was 1518 proceed; 11th was 822 new_atom; 10th was 304 get_value; 9th was 303 scsi_command; 7th, was 192 enqueue_goal)
     300: (366, 5, 'START-LIMIT', 'pimf', 'otherwise'),      # past suspend on a REFx variable (4th)
     942: (942, 62, 'GAP', 'pimf', 'get_bound_value'),       # the two-noting suspend, read_eagerly's walk (6th): boot0's stop
-    1282: (1282, 1135, 'GAP', 'pimf', 'string_operation'),  # F4 eighteenth (decision 25): new_string suspends, the woken D-code string_operation at 240 meets S1 with its MRB on (was (1282, 749, .., 'new_string'));   # F4 seventeenth: past collect_vector's long arm (was (1282, 101, .., 'collect_vector')); through collect_value / wait arms (4th)
-    2000: (2023, 395, 'GAP', 'pimf', 'string_operation'),   # F4 eighteenth (decision 25): new_string and string_operation suspend, read_variable's REFx-to-STRGx arm (structs, 'read_refx_strg_off'), to the D-code 240's S1 with its MRB on (was (2023, 9, .., 'new_string'): operand a chain)
+    1282: (1282, 1475, 'GAP', 'ref/pu', 'scsi_command'),  # F4 nineteenth: string_operation's f_CopyStringMRB copy (pimf f4.py, 'so_copy_off'), to scsi_command's own MRB-on string copy, whose loop 610b (CNDF 1, JMPF 8 on its own word) is not decided (was (1282, 1135, .., 'string_operation')); F4 eighteenth (decision 25): new_string suspends, the woken D-code string_operation at 240 meets S1 with its MRB on (was (1282, 749, .., 'new_string'));   # F4 seventeenth: past collect_vector's long arm (was (1282, 101, .., 'collect_vector')); through collect_value / wait arms (4th)
+    2000: (2023, 735, 'GAP', 'ref/pu', 'scsi_command'),   # F4 nineteenth: the copy, then 610b as 1282 (was (2023, 395, .., 'string_operation')); F4 eighteenth (decision 25): new_string and string_operation suspend, read_variable's REFx-to-STRGx arm (structs, 'read_refx_strg_off'), to the D-code 240's S1 with its MRB on (was (2023, 9, .., 'new_string'): operand a chain)
     2980: (2980, 267, 'GAP', 'pimf', 'new_vector'),         # past 3de7 (6th: the root's foster parent = R13)
     21088: (21088, 6991, 'GAP', 'pimf', 'new_string'),      # the marked moves (5th), 6991 on
     516267: (516267, 765, 'GAP', 'pimf', 'b_add'),          # get_value's REFo free (5th; was 79 DIFF)
@@ -126,8 +126,8 @@ SEG_PINNED = {
     100: (104, 17, 'GAP', 'pimf', 'put_reused_structure'),  # past switch_on_non_vector (4th), the MHOOK projection (6th)
     61000: (61113, 798, 'GAP', 'pimf', 'set_marked_value'),  # the atom supply (decision 8): 11th, the deferred goal (was 141 new_atom); 10th, pimf stops on (10 : 68) {INT, 0} (was ref/pu 4e8a)
     233500: (233586, 31, 'GAP', 'pimf', 'put_reused_structure'),  # past wait_vector_N on a REF (4th), write_marked_value (5th), MHOOK (6th)
-    185: (185, 1845, 'START-LIMIT', 'idle', 'execute'),  # decision 19: stop 'idle' (was 'pimf', '?'); decision 18: to 202, was 1765 GAP 2d2; 15th: was 1696 proceed, now 2d2; 14th: was 1498 2f1; 13th: was 1497 proceed (2f1); 12th: was 1410 proceed; 11th: was 714 new_atom; 10th: was 196 get_value; 9th: was 195 scsi_command; through the MHOOK projection (6th; was 18), the slit arms (7th; was 84)
-    455: (455, 119, 'GAP', 'pimf', 'new_string'),           # through the MHOOK projection (6th; was 12)
+    185: (185, 1848, 'START-LIMIT', 'idle', 'execute'),  # F4 nineteenth (decision 27): +3 (was 1845); decision 19: stop 'idle' (was 'pimf', '?'); decision 18: to 202, was 1765 GAP 2d2; 15th: was 1696 proceed, now 2d2; 14th: was 1498 2f1; 13th: was 1497 proceed (2f1); 12th: was 1410 proceed; 11th: was 714 new_atom; 10th: was 196 get_value; 9th: was 195 scsi_command; through the MHOOK projection (6th; was 18), the slit arms (7th; was 84)
+    455: (455, 440, 'GAP', 'pimf', 'get_bound_value'),      # F4 nineteenth: new_string's 4001-cell record off the heap top (vector.py, 'copy_4001_top_off'; was (455, 119, .., 'new_string')); through the MHOOK projection (6th; was 12)
     60000: (60013, 216, 'GAP', 'pimf', 'wait_nil'),         # through the MHOOK projection (6th; was 50)
     3353: (3353, 27, 'GAP', 'pimf', 'wait_nil'),            # F4 seventeenth: the merger output's MHOOK arm (was (3353, 12, .., 'get_bound_value')); a merger output hooked (multi_hook_dup_ok's)
 }
@@ -215,11 +215,16 @@ PROJ_INJECT = {
     # F4 eighteenth milestone: read_variable on a REFx to a STRGx (pimf
     # structs, OBSERVED only in segment 2000)
     'read_refx_strg_off': (2000,),
+    # F4 nineteenth milestone: string_operation's f_CopyStringMRB copy
+    # (pimf f4.py) and a 4001-cell record off the heap top (vector.py; the
+    # copy's, and new_string's in segment 455)
+    'so_copy_off': (1282, 2000),
+    'copy_4001_top_off': (455, 1282, 2000),
 }
 PIMF_INJECT = ('refx_mrb_off', 'refx_mrb_keep', 'wait_ref_off', 'soc_else_off', 'kept_free',
                'suspend_refx_off', 'suspend_refx_hooko', 'gv_free_off', 'reduction_end_suspf_off',
                'free_stamp_r19', 'suspend_stack_off', 'mhook_wake_off', 'mhook_unlink_off',
-               'mhook_free_off', 'read_refx_strg_off')
+               'mhook_free_off', 'read_refx_strg_off', 'so_copy_off', 'copy_4001_top_off')
 
 
 class _Absent:

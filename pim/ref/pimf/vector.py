@@ -520,13 +520,21 @@ def _new_string_cell(m, n):
             raise Unreached('new_string: R1b\'s link %s (the refill) not run' % fmt(link))
         m.setR(0x1b, link)
         return a[1]
-    if n == 4097 and 'new_string_top_off' not in pimf.INJECTED:
+    if (n == 4097 or n == 4001 and 'copy_4001_top_off' not in pimf.INJECTED) \
+            and 'new_string_top_off' not in pimf.INJECTED:
+        # (4001: F4 nineteenth milestone, OBSERVED f4_segments starts 1282
+        # and 2000, string_operation's f_CopyStringMRB copy of a 4000-word
+        # string, HELD 8228 words 1ee7 ..: R1f e000af58 -> e000bef9, the
+        # same touches at rec + 400h k and the last cell, overwritten by
+        # the copy; and segment 455's new_string of 4000 bytes, 1eeb ..
+        # matched.  Injection 'copy_4001_top_off')
         # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, the SCSI
         # driver's 16'4000-byte buffer: 4097 cells, HELD 4178 words 1eeb ..
         # 1f12): the record off the heap top R1f (R1f + n, its tag kept);
         # the held words touch rec + 400h k (k 0..4) and rec + 1000h first,
         # then the fill overwrites them (the end state is the fill's).
-        # Only this size run: 33 .. 4096 and the class edges NOT run.
+        # Only this size (and 4001, below) run: 33 .. 4096 and the class
+        # edges NOT run.
         # Injection 'new_string_top_off'
         hp = m.R(0x1f)
         m.setR(0x1f, (hp[0], (hp[1] + n) & pimf.M32))
