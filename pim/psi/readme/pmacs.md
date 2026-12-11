@@ -43,3 +43,34 @@ no row changes outcome (test_fep_census). The injections are in pmacs.md
 §6.
 
 <!-- end verbatim -->
+
+### The documented feature set (2026-12-11)
+
+Owner's goal of 2026-12-11 (recreation plan §1.3): Pmacs gets every
+capability the held documents give it. The feature table, its sources
+and labels are `../docs/simpos/subsystems/pmacs.md` §9: 21 rows, 20
+implemented, J (kana-kanji) only switching modes because no dictionary
+is held. New source: the CIL manual's printed PMACS command list
+(`cil.tar.gz` man/editor.tex:60-127), which raises most of §3.2's
+default keys from INFERENCE to RECONSTRUCTED-FROM-MANUAL and gives the
+incremental search's keys. IPSJ 114007's Fig. 2 prints the gap buffer
+(editor_text_buffer.esp's comment corrected).
+
+Added to the stand-ins: word, sentence and paragraph moves and kills;
+case; comments; paren matching; narrowing (buffer narrow_buffer/3 and
+widen_buffer/1, HELD papyrus selectors; mode line `Narrow`); auto-save;
+incremental search; state variables (M-x set_variable); keyboard macros
+(editor_command_interpreter: recorded, played, bound to a key); M-x and
+execute_command/2's string, key-list and meta-code forms (through class
+symbolizer enter_atom/3: no kl0.py change); set_package, set_size; C-x
+C-v, C-x s; C-x o in one-window mode; the held see_region/2,
+replace_region/3, mark_position/2, mark_whole_buffer/1,
+read_only_buffer/1, view_two_windows/1, romaji_mode/1,
+word_processor_mode/1; the EDITOR MENU's five remaining items. Every
+default leaves the earlier behaviour unchanged (the state variables are
+0, nothing is narrowed), so no pinned frame moves.
+
+Tests: `psi/test_pmacs.py` (class PmacsFeatures on test_espc's M10
+harness, 37 cases since M-x catalogue_and_save, run_tests.sh). Injections: 
+`tools/injections/pmacs_features.json`, OBSERVED in pmacs.md §9.4.
+
