@@ -256,7 +256,7 @@ PU_OPEN = [
      ' (goto 4800 | jr, as 1da3), the words assembled (MCF 30 \'++ sr\'), the black import'
      ' table entry made (START\'s own 2056-2061 clears now in u3e\'s boot, pins unchanged),'
      ' 4258 (JMPF 8 cond tag0) = rassy\'s \'goto if cond\' on 4257\'s sw00 (word-scoped, F3 (C)'
-     ' leftovers), on to stop 11f9 (11f8 CNDF 7 EM1 03 not decided). wpkbb / wpkbl: no held value (OURS'
+     ' leftovers), on to stop 11f9 (11f8 CNDF 7 EM1 03 = alf_overflow in the separate check c9_ovf: INFERENCE, word-scoped, value NOT discriminated, STOP 4697; not in the pkt group). wpkbb / wpkbl: no held value (OURS'
      ' a0020000 / a0027fff, value NOT discriminated); START 20a8-20c0 in u3e\'s boot writes'
      ' (10 : 68) := INT 0 over the OURS atom supply. Owner 2026-12-07 "Follow firmware": u3e runs'
      ' START 209f-20c0 whole (START_FULL_PROGS), 472 of 1157, stop 475 new_atom 4e8a (1e54 ->'

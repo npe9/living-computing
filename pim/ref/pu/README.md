@@ -192,7 +192,12 @@ supply". Decision 8 (`u3e_blttbl.py`): an entry is inputs << 20 |
 outputs << 16 (bltdir's directions) plus bit 24 (the hook's MRB) and a
 16-bit Value the CSP reads (80 = apply); 32d2 and the D-code cell 3d2
 laid OURS in a probe, new_atom then runs to its end (100 words) and
-defers the atom; u3e.md "decision 8". OURS boot values:
+defers the atom; u3e.md "decision 8". The table's held names (second
+pass): the CSP's macros call 3000 / 32c0 / 33ff the instruction type
+table, and the 16-bit Value an instruction-type flag (apply_type 80,
+body_builtin_type 1000); PIMM.PARAM calls 3000 the Step Control Table.
+Still no held writer; 11f8 read as alf_overflow in its own probe check
+(`c9_ovf`, STOP 4697); u3e.md "F3 (C) leftovers, second pass". OURS boot values:
 [`readme/boot_assumptions.md`](readme/boot_assumptions.md).
 Story:
 [`readme/u3e.md`](readme/u3e.md).
