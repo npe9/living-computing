@@ -570,7 +570,12 @@ class PsiSide:
 # (`heap full: past the heap limit`; 40M: the memory's end first).  The
 # limit must lie between that plus HEAP_INSURANCE (4096) and the 34.19M
 # cells left: 34.15M (OURS).  The first 169 exchanges recorded with it
-# are byte for byte the 2026-12-03 tape's.
+# are byte for byte the 2026-12-03 tape's.  Why the install's end grew
+# (2026-12-10, psi/readme/kl1graph.md "The install's heap drift,
+# explained"): pimm.py 03abbd3a, write_variable in the firmware's layout
+# (one more heap cell a new variable), makes the same run fill the 50M
+# limit sooner; the tree of 3fd230d9 on today's PROMPT.pkl ends with
+# 29,919,998 in use.  Not a bug.
 HEAP_LIMIT = 34_150_000
 
 
