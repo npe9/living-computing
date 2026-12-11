@@ -45,9 +45,9 @@ psi/standin/as_graphics.esp	252	as_graphics:draw_string/4	INFERENCE	block	-
 psi/standin/as_graphics.esp	253	as_graphics:draw_string/5	INFERENCE	group	-
 psi/standin/as_graphics.esp	264	as_graphics:transfer/8	INFERENCE	block	-
 psi/standin/as_graphics.esp	272	as_graphics:drawings_again/1	OURS	block	-
-psi/standin/as_graphics.esp	291	as_graphics:clear/1	INFERENCE	block	-
-psi/standin/as_graphics.esp	299	as_graphics:draw_filled_ellipse/8	INFERENCE	block	yes
-psi/standin/as_graphics.esp	315	as_graphics:copy/9	INFERENCE	block	-
+psi/standin/as_graphics.esp	295	as_graphics:clear/1	INFERENCE	block	-
+psi/standin/as_graphics.esp	303	as_graphics:draw_filled_ellipse/8	INFERENCE	block	yes
+psi/standin/as_graphics.esp	319	as_graphics:copy/9	INFERENCE	block	-
 psi/standin/as_input.esp	24	as_input:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/as_input.esp	30	as_input:clear_buffer/1	INFERENCE	block	-
 psi/standin/as_input_buffer.esp	25	as_input_buffer:read/2	INTERPOLATED	block	yes
