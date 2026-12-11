@@ -15,7 +15,7 @@ typedef Bit#(4) Rdg;
 function Bool wShift(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0ed5, 'h0ef5, 'h1d9d, 'h1da0, 'h1da2, 'h1da5, 'h1ee8, 'h1ef7, 'h2093, 'h219c, 'h21b3, 'h21c0, 'h21d8, 'h21d9, 'h21e0, 'h21e6, 'h21ed, 'h21fb, 'h24dd, 'h24e5, 'h24e7, 'h24ed, 'h251d, 'h251e, 'h2526, 'h252a, 'h252b, 'h252c, 'h252f, 'h2530, 'h2533, 'h2534, 'h26f1, 'h2983, 'h3ae3, 'h3ae7, 'h3af2, 'h3c46, 'h3c4c, 'h3c57, 'h3c5c, 'h4c18, 'h4c28, 'h4cc5, 'h4cc6, 'h4d3d, 'h615c: True; default: False; endcase;  // @ GSET_SHIFT_WORDS base
   Bool blt = case (u) 'h4e91, 'h4e94, 'h4e96, 'h4ede: True; default: False; endcase;  // @ GSET_SHIFT_WORDS blt
-  Bool fam = case (u) 'h136d, 'h147b, 'h156c, 'h171c, 'h1aae, 'h1ac7, 'h1aeb, 'h1ea0, 'h1f07, 'h2156, 'h255a, 'h255f, 'h2586, 'h258b, 'h2591, 'h2594, 'h2595, 'h2596, 'h2597, 'h2599, 'h259d, 'h25a2, 'h25a4, 'h25a8, 'h25af, 'h25b0, 'h25b3, 'h25b4, 'h25b6, 'h25b9, 'h25ba, 'h25bd, 'h25be, 'h25bf, 'h25c3, 'h320c, 'h3636, 'h3680, 'h3682, 'h3688, 'h368a, 'h368b, 'h368c, 'h368e, 'h3690, 'h3696, 'h3698, 'h3699, 'h37b5, 'h37b8, 'h37ba, 'h37bd, 'h37bf, 'h37ce, 'h37d2, 'h37d9, 'h37dc, 'h37e0, 'h37e4, 'h37e7, 'h41ee, 'h41fb, 'h41fc, 'h41fe, 'h4235, 'h4236, 'h424e, 'h46be, 'h46ca, 'h4823, 'h4829, 'h482f, 'h4835, 'h4c08, 'h4c6a, 'h4ce4, 'h4ce5, 'h5082, 'h5092, 'h5096, 'h50a3, 'h50a8, 'h50ab, 'h50b2, 'h50b3, 'h51fa, 'h51ff, 'h5430, 'h5431, 'h5432, 'h5486, 'h5491, 'h54a8, 'h54ae, 'h54ba, 'h5541, 'h5544, 'h5549, 'h554a, 'h55ac, 'h55c4, 'h56e2, 'h56ff, 'h5702, 'h5703, 'h570b, 'h570d, 'h571b, 'h60fb, 'h6101, 'h61ce, 'h61d6, 'h61d7, 'h61e0, 'h638d, 'h638e: True; default: False; endcase;  // @ GSET_SHIFT_WORDS fam
+  Bool fam = case (u) 'h136d, 'h147b, 'h156c, 'h171c, 'h1aae, 'h1ac7, 'h1aeb, 'h1c22, 'h1c24, 'h1ea0, 'h1f07, 'h2156, 'h2225, 'h255a, 'h255f, 'h2586, 'h258b, 'h2591, 'h2594, 'h2595, 'h2596, 'h2597, 'h2599, 'h259d, 'h25a2, 'h25a4, 'h25a8, 'h25af, 'h25b0, 'h25b3, 'h25b4, 'h25b6, 'h25b9, 'h25ba, 'h25bd, 'h25be, 'h25bf, 'h25c3, 'h320c, 'h3636, 'h3680, 'h3682, 'h3688, 'h368a, 'h368b, 'h368c, 'h368e, 'h3690, 'h3696, 'h3698, 'h3699, 'h37b5, 'h37b8, 'h37ba, 'h37bd, 'h37bf, 'h37ce, 'h37d2, 'h37d9, 'h37dc, 'h37e0, 'h37e4, 'h37e7, 'h41ee, 'h41fb, 'h41fc, 'h41fe, 'h4235, 'h4236, 'h424e, 'h46be, 'h46ca, 'h4823, 'h4829, 'h482f, 'h4835, 'h4c08, 'h4c6a, 'h4ce4, 'h4ce5, 'h5082, 'h5092, 'h5096, 'h50a3, 'h50a8, 'h50ab, 'h50b2, 'h50b3, 'h51fa, 'h51ff, 'h5430, 'h5431, 'h5432, 'h5486, 'h5491, 'h54a8, 'h54ae, 'h54ba, 'h5541, 'h5544, 'h5549, 'h554a, 'h55ac, 'h55c4, 'h56e2, 'h56ff, 'h5702, 'h5703, 'h570b, 'h570d, 'h571b, 'h60fb, 'h6101, 'h61ce, 'h61d6, 'h61d7, 'h61e0, 'h638d, 'h638e: True; default: False; endcase;  // @ GSET_SHIFT_WORDS fam
   Bool pkt = case (u) 'h035f, 'h21df, 'h41ee, 'h41fb, 'h41fc, 'h41fe, 'h424a, 'h424e, 'h46f5, 'h4829, 'h482f, 'h4835: True; default: False; endcase;  // @ GSET_SHIFT_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -213,7 +213,7 @@ endfunction
 function Bool wLongEm1FreeW(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0e0b, 'h3443, 'h3452, 'h3c5e, 'h3da2, 'h4c60: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS base
   Bool blt = False;  // @ LONG_EM1_FREE_W_WORDS blt
-  Bool fam = case (u) 'h3347, 'h511c, 'h560f: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
+  Bool fam = case (u) 'h3347, 'h3364, 'h511c, 'h560f: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
   Bool pkt = False;  // @ LONG_EM1_FREE_W_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -350,6 +350,33 @@ function Bool wSelDLowR(Rdg m, Bit#(16) u);
   Bool blt = False;  // @ SEL_D_LOW_R_WORDS blt
   Bool fam = case (u) 'h32d2: True; default: False; endcase;  // @ SEL_D_LOW_R_WORDS fam
   Bool pkt = False;  // @ SEL_D_LOW_R_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.DEREF_SETUP_WORDS
+function Bool wDerefSetup(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ DEREF_SETUP_WORDS base
+  Bool blt = False;  // @ DEREF_SETUP_WORDS blt
+  Bool fam = case (u) 'h3439: True; default: False; endcase;  // @ DEREF_SETUP_WORDS fam
+  Bool pkt = False;  // @ DEREF_SETUP_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.DEREF_IMM_WORDS
+function Bool wDerefImm(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ DEREF_IMM_WORDS base
+  Bool blt = False;  // @ DEREF_IMM_WORDS blt
+  Bool fam = case (u) 'h34a1: True; default: False; endcase;  // @ DEREF_IMM_WORDS fam
+  Bool pkt = False;  // @ DEREF_IMM_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.ALU_EM2_MRB_OP_WORDS
+function Bool wMrbOp(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ ALU_EM2_MRB_OP_WORDS base
+  Bool blt = False;  // @ ALU_EM2_MRB_OP_WORDS blt
+  Bool fam = case (u) 'h6051: True; default: False; endcase;  // @ ALU_EM2_MRB_OP_WORDS fam
+  Bool pkt = False;  // @ ALU_EM2_MRB_OP_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
 
