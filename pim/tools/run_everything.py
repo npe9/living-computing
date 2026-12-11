@@ -392,6 +392,18 @@ def build():
                   'RETURN: the type-definition class made at run time from a class term, which the '
                   'Librarian model does not take')
             nxt = 'a class made at run time from a term (owner decision 1, psi/readme/papyrus.md)'
+        if name == 'euod':
+            # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
+            cls = 'PARTIAL'
+            st = ('compiles whole but one held defect (3 items of wffed1.esp), held fonts converted to '
+                  'f822; no manual held: from "EUODHILOS" (OURS item) the RECONSTRUCTED top level (LOGIC '
+                  'menu, 1989 slides p106/p109), ** new ** pred, SYNTAX, the slide p105 syntax typed, save, '
+                  'make: the held generator writes the parser, unparser and fb classes and the held '
+                  'Librarian copy catalogues them (" Generated "); test parses A&(A>B) as formula, '
+                  'formula1, formula2 (RUNS-NO-ORACLE); INFERENCE_RULE, ** new **: the rule window drawn '
+                  'with the held icons; stops at labeled_superior_window read_with_code/4 (not stood in)')
+            nxt = ('read_with_code/4 on the rule window, then the rule notation (no manual): '
+                   'psi/readme/euod.md')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
                         'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc') else 'RUNS-NO-ORACLE',

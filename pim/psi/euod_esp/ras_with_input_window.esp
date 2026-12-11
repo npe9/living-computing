@@ -1,0 +1,111 @@
+% RECONSTRUCTED class `ras_with_input_window` of EUODHILOS (IFS No.28),
+% compiled by psi/euod.py into the package `euodhilos`.  It is NOT the
+% held program: the archive does not hold it (a nature of the held
+% ras_theory_database, DB/db1.esp:1382; census tier D,
+% docs/simpos/required/classes.tsv).  No manual is held
+% (euod_esp/euodhilos.esp's head).
+%
+% The methods are the ones the held classes send to a theory database and
+% no held class defines: initialize_input/2 (read_theory/2, DB/db1.esp:
+% 1407), ask_what/3 (21 sends, e.g. DEF/def.esp:572, 726), ask_which/4
+% (DB/db2.esp:253 `:ask_which(Theory_db,Question,[yes],Ans), Ans = yes`),
+% ask_what_with_default/3 (DEF/def.esp:585, 592), assign_input_window/2
+% (DB/db3.esp:1280, PROOF/proof2.esp:5870, RULED/ruled1.esp:494).
+%
+% THE MODEL: the held ras_with_ask_side_condition (RULED/ruled2.esp:12-43,
+% HELD) asks in the same way on a pmacs window: ask_what/3 activates the
+% window, writes an empty line, then for each prompt putl/2 and getl/2,
+% and deactivates it; its initialize/3 gives the window a ras_pmacs_editor,
+% the theory's font and its key assignment.  The window is a
+% ras_pmacs_window as the held ras_syntax_test makes it (DEF/def.esp:624-
+% 631).  LABEL: INFERENCE (ask_what/3 HELD-SOURCE-PATTERN from
+% ras_with_ask_side_condition; the others INFERENCE from their callers;
+% sizes, titles and the menu of ask_which/4 OURS).
+
+class ras_with_input_window has
+
+instance
+
+component   input_window,
+            input_process;
+
+% :initialize_input(Obj, Theory_name) -- the theory's input window
+:initialize_input(Obj, Theory_name) :-
+    :append(#string, [" INPUT : ", Theory_name], Title),
+    :create(#ras_pmacs_window, [size(600,120),position(250,600),title(Title)], Window),
+    :get_interpreter(Window, Int),
+    :create(#ras_pmacs_editor, Window, Int, Editor),
+    :set_editor(Int, Editor),
+    :get_font(Obj, Font),
+    set_font(Font, Window),
+    :get_key_assign(Obj, Key_assign),
+    :set_key_assign(Window, Key_assign),
+    Obj!input_window := Window, !;
+
+% :ask_what(Obj, Prompts, ^Answers) -- one line read for each prompt
+% (ras_with_ask_side_condition ask_what/3, RULED/ruled2.esp:25-43)
+:ask_what(Obj, Prompts, Answers) :-
+    Window = Obj!input_window,
+    :activate(Window),
+    :putl(Window, ""),
+    ask_what(Window, Prompts, Answers),
+    :deactivate(Window), !;
+
+% :ask_what_with_default(Obj, [{Prompt, Default}...], ^Answers) -- as
+% ask_what/3; an empty line answers the default (OURS: how the default
+% was offered is not known; it is shown after the prompt in brackets)
+:ask_what_with_default(Obj, Pairs, Answers) :-
+    Window = Obj!input_window,
+    :activate(Window),
+    :putl(Window, ""),
+    ask_default(Window, Pairs, Answers),
+    :deactivate(Window), !;
+
+% :ask_which(Obj, Question, Choices, ^Answer) -- one of Choices (atoms),
+% chosen in a menu titled with the question (OURS); `cancel` when the
+% menu is left (the callers then fail `Ans = yes`, DB/db2.esp:253-254)
+:ask_which(Obj, Question, Choices, Answer) :-
+    choice_items(Choices, Items0),
+    append_items(Items0, [{"cancel",common,cancel,[],off}], Items),
+    :create(#temporary_menu, [nature([as_menu_input]),title(Question),items_list(Items)], Menu),
+    :show(Menu),
+    :read(Menu, Answer), !;
+
+% :assign_input_window(Obj, Process) -- the process the input window's
+% input is for (sent before an editor's process is activated,
+% DB/db3.esp:1279-1281).  OURS: kept only; the window answers whoever
+% reads it.
+:assign_input_window(Obj, Process) :-
+    Obj!input_process := Process, !;
+
+local
+
+set_font(0, _) :- !;
+set_font(Font, Window) :- :set_font(Window, Font), !;
+
+ask_what(_, [], []) :- !;
+ask_what(Window, [Q|QT], [A|AT]) :-
+    :putl(Window, Q),
+    :getl(Window, A),
+    ask_what(Window, QT, AT), !;
+
+ask_default(_, [], []) :- !;
+ask_default(Window, [{Q,D}|T], [A|AT]) :-
+    :append(#string, [Q, "[", D, "]"], P),
+    :putl(Window, P),
+    :getl(Window, A0),
+    default(A0, D, A),
+    ask_default(Window, T, AT), !;
+
+default(A0, D, D) :- string(A0, 0, _), !;
+default(A, _, A) :- !;
+
+choice_items([], []) :- !;
+choice_items([C|T], [{S,common,C,[],off}|T1]) :-
+    :get_atom_string(#symbolizer, C, S),
+    choice_items(T, T1);
+
+append_items([], L, L) :- !;
+append_items([H|T], L, [H|T1]) :- append_items(T, L, T1);
+
+end.

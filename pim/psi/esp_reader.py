@@ -515,7 +515,12 @@ class OpReader(Reader):
 # and stood in by psi/librarian_simpos.py, which hands the text to espc).
 # A text with no line starting `class` reads exactly as before.
 CLASS_START = re.compile(r'(?m)^[ \t]*class[ \t\n]')
-CLASS_HEAD = re.compile(r'class\s+([a-z][A-Za-z0-9_]*)\s+has\b')
+# The name may be a quoted atom (EUODHILOS, IFS No.28, 2026-12-10: its
+# parser generator writes `class 'pred_parser' has` and catalogues the
+# file, BUP/bup.esp:383 make_class_file_name/5 quotes the name;
+# INFERENCE, the atom's quoted form; before, the class was not found and
+# the text did not read)
+CLASS_HEAD = re.compile(r"class\s+(?:([a-z][A-Za-z0-9_]*)|'((?:[^']|'')+)')\s+has\b")
 
 
 def class_segments(text):
@@ -547,7 +552,7 @@ def class_segments(text):
                 end = class_end(text, mt.end())
                 if text[start:i].strip():
                     out.append(('text', text[start:i]))
-                out.append(('class', mt.group(1), text[i:end]))
+                out.append(('class', mt.group(1) or mt.group(2).replace("''", "'"), text[i:end]))
                 i = start = end
                 continue
         if c == '.' and (i + 1 == n or text[i + 1].isspace()):
