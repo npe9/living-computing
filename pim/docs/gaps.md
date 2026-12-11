@@ -12,7 +12,7 @@ the source file has the detail.
 
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
-| boot | 8 | 0 | 10 | 18 |
+| boot | 8 | 0 | 12 | 20 |
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
@@ -24,7 +24,7 @@ the source file has the detail.
 | SIMPOS stand-ins | 0 | 129 | 0 | 129 |
 | fonts | 0 | 2 | 1 | 3 |
 | not held | 0 | 0 | 70 | 70 |
-| **all** | **172** | **171** | **103** | **446** |
+| **all** | **172** | **171** | **105** | **448** |
 
 ## What next, in order (across tracks)
 
@@ -64,7 +64,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 
 ## The rows
 
-### boot (18)
+### boot (20)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -85,6 +85,8 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-15 | the network table: [a1] pmp_ncab := 30000004, [a2] pmp_ncas := 1800; PE -1's (the host's) entry 30000000-30000003 := 30000008, 30001808,... | BUILD | OURS, laid by `f4_count.net_words()` = `psi/csp_after_start.NET_INIT` (...; path: F4 counted run (boot0, from instruction 377) and the segments laid... | the original producer: the CSP's initialize (held, not run on this route) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-16 | code cell 2f1 := pimm_stubs' encoding of instruction 22:f1 (the D-code apply: a built-in instruction, opcode f1, args 0 1) | ACQUIRE | OURS, laid by `f4_count.apply_words()` (owner decision 17, 2026-12-10,...; path: F4 counted runs (ipl:boot0/0 from 1680, ipl:boot/0 from 126) and th... | the original producer: the CSP's blttbl names index f1 `apply`; its real code cells are not held (decision 15's FINDING: the real D-code needs a second cell, which would... | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-17 | code cell 212 := pimm_stubs.PROCEED (proceed), and the A stage at 2f1 sets R04 := {COD, 212} (`state.A_STAGE_NEXT`) | ACQUIRE | OURS, laid by `f4_count.apply_words()` / `f4_count.start()` (owner deci...; path: as above | the original producer: as above | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-18 | code cell 2d2 := pimm_stubs' encoding of instruction 22:d2 (the D-code new_atom: a built-in instruction, opcode d2, argument A0) | ACQUIRE | OURS, laid by `f4_count.new_atom_words()` (owner decision 18, 2026-12-1...; path: F4 counted runs (ipl:boot0/0 from 1947, ipl:boot/0 from 1973) and t... | the original producer: the CSP's blttbl names decode index 2d2 'newatm' (u3e_blttbl's docstring); its real code cells are not held | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-19 | code cell 213 := pimm_stubs.PROCEED (proceed), and the A stage at 2d2 sets R04 := {COD, 213} (`state.A_STAGE_NEXT`) | ACQUIRE | OURS, laid by `f4_count.new_atom_words()` / `f4_count.start()` (owner d...; path: as above | the original producer: as above | `ref/pu/readme/boot_assumptions.md` |
 | DEC-raise-4ef2 | F4 raise: the exception table at 4ef2 ([R0c + R01]) has no held writer | BUILD | none (raise not taken); decided (owner 2026-12-09): search for a held writer first; if none, a least-committal OURS table with a boot_assumptions.md row and an injection | a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs | `ref/pu/readme/f4.md` |
 
 ### microcode (38)

@@ -67,7 +67,8 @@ PU_SECTION = ((PU_F4, '## F4, second milestone: boot0 to 257, boot to 27 (2026-1
               (PU_U3E, '## U3e, F3 family (C): the packet drained'),
               (PU_F4, '## F4, thirteenth milestone: %supply_resource, the stop at 2f1 (2026-12-10)'),
               (PU_F4, '## F4, fourteenth milestone: apply at 2f1 (decision 17), to the resource exchange (2026-12-10)'),
-              (PU_F4, '## F4, fifteenth milestone: the resource exchange, the child foster parent, the stop at 2d2 (2026-12-10)'))  # an item's key in any
+              (PU_F4, '## F4, fifteenth milestone: the resource exchange, the child foster parent, the stop at 2d2 (2026-12-10)'),
+              (PU_F4, '## F4, fifteenth milestone, second part: owner decision 18, the runs to the boot goal\'s record (2026-12-10)'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -328,8 +329,13 @@ PU_OPEN = [
      ' 1392-1397, the distribution to a waiting child 1060-106c), allow_shoen_resource_report, the'
      ' switch to a running child foster parent and a goal cell 14 through a VECT3o (pimf only, no'
      ' ref/pu reading); S + 1 bit 200 = the report-disallowed flag (INFERENCE); both runs stop at'
-     ' new_atom\'s deferred goal\'s code cell 2d2, unlaid (row 3d2: an owner question); raise (2f2)'
-     ' still unwritten and not reached'),
+     ' new_atom\'s deferred goal\'s code cell 2d2, unlaid (row 3d2); then owner decision 18: 2d2 an'
+     ' OURS new_atom, 213 its OURS proceed (state.A_STAGE_NEXT), the scout\'s na_* readings 3364 /'
+     ' 2225 / 1c22-1c24 (INFERENCE, word-scoped; the shifts NOT discriminated), the shoen-pool'
+     ' refill (four 32-cell blocks), the packet arm\'s budget exit ((10 : 9) + 1 & f zero: the'
+     ' event left pending, so the OURS (10 : 9) seed is on the route), a suspend into the arm;'
+     ' boot0 1947 -> 2027, boot/0 1973 -> 2216, both stop at the boot goal\'s record\'s code cell'
+     ' 202, never written (u3_goals PROBE 202: an owner question); raise (2f2) not on this route'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md
