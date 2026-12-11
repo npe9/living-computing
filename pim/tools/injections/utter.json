@@ -85,8 +85,7 @@
    "old": "return Flt(slot.term[1])",
    "new": "return Flt(0)",
    "expect": [
-    "test_float_slot",
-    "test_repair_stop"
+    "test_float_slot"
    ]
   },
   {
@@ -110,7 +109,6 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
-    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -142,7 +140,6 @@
     "test_dialogue",
     "test_dynamic_facts",
     "test_repair_output",
-    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]

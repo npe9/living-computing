@@ -1669,6 +1669,42 @@ class Step3mRows(unittest.TestCase):
         # below the first clause no clause matches
         self.assertEqual(self.unit(-1), 'fail')
 
+    @staticmethod
+    def branch(op, x, y, c=3):
+        """blt f4 / f5 on a bare machine: 'on', 'jump' or the Refusal's cause"""
+        m = K.Machine.__new__(K.Machine)
+        m.x = {0: x, 1: y}
+        went = []
+        m.nxt = lambda code, off, k=1: went.append('on')
+        m.pc = None
+        try:
+            getattr(m, op)(None, 0, 0, 1, c, 0)
+        except K.Refusal as e:
+            return e.cause
+        return went[0] if went else ('jump' if m.pc == (None, 2 + c) else m.pc)
+
+    def test_f4_f5_compare_as_66_67(self):
+        # F6 seventh milestone: the held jmpULET / jmpILET non-integer arms
+        # are LESST's / noLESST's word for word (ref/psi3 kl0_check --cmp),
+        # so f4 / f5 compare as blt 66 / 67: two floats by value (utter's
+        # fts##estimate @359, 5.0 < 4.0), an integer below a float, an
+        # unbound operand the less; two unbound refuse.  Injections
+        # (OBSERVED 2026-12-11, python3 tools/inject_run.py
+        # tools/injections/kl0_f4_floats.json, 3 of 3 caught): f4 back on
+        # _int: this test and test_utter test_repair_stop; f5 back on _int:
+        # this test and test_census (scroll_bar_icon code/4 refused again);
+        # f4 on floats reversed: this test, test_repair_output, _stop
+        f = K.Flt.of
+        lt, nlt = 'op_if_less_than', 'op_if_not_less_than'
+        self.assertEqual([self.branch(lt, f(5.0), f(4.0)), self.branch(lt, f(4.0), f(5.0)),
+                          self.branch(lt, f(-2.0), f(-1.0)), self.branch(lt, 3, f(-1.0)),
+                          self.branch(lt, K.Var(), 3), self.branch(lt, 2, 3)],
+                         ['jump', 'on', 'on', 'on', 'on', 'on'])
+        self.assertEqual([self.branch(nlt, f(5.0), f(4.0)), self.branch(nlt, f(4.0), f(5.0)),
+                          self.branch(nlt, 3, K.Var()), self.branch(nlt, 2, 3)],
+                         ['on', 'jump', 'on', 'jump'])
+        self.assertEqual(self.branch(lt, K.Var(), K.Var()), 'unbound argument')
+
     def test_if_less_than_strict(self):
         # blt f4 strict: view_selector $or$11/5 (p_MAIN.esp:723 `N>Max`)
         # with N = Max takes the second branch, F1=F, N1=N
@@ -1797,7 +1833,11 @@ class Census(unittest.TestCase):
         # get_code/4 (subtract, 10) and draw/6 (subtract 5, divide_with_
         # remainder 2, divide_constant 1) - the rows ref/psi3's 16 FINDING
         # samples came from
-        self.assertEqual(out, {'refused': 165, 'success': 332, 'failure': 14, 'step limit': 1,
+        # F6 seventh milestone (blt f4 / f5 compare as blt 66 / 67): the
+        # not_less_than row paragraph##scroll_bar_icon code/4 (f5 on an
+        # integer and an unbound variable, the less) succeeds: refused 165
+        # -> 164, success 332 -> 333
+        self.assertEqual(out, {'refused': 164, 'success': 333, 'failure': 14, 'step limit': 1,
                                'exception': 18})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)
@@ -1879,7 +1919,9 @@ class Census(unittest.TestCase):
             # F6 fifth milestone (kl0.py's illegal_input trap): the 18
             # rows of the census above leave 'unbound argument' for an
             # exception: 27 -> 9
-            'receiver a slot constant': 9, 'unbound argument': 9})
+            # F6 seventh milestone: scroll_bar_icon code/4 (f5 as blt 67)
+            # succeeds: 9 -> 8
+            'receiver a slot constant': 9, 'unbound argument': 8})
             # step 3n: pmi 36 rowed: its 3 rows succeed (the count above)
             # step 3g: pmi c3 (retry) witnessed: pe_registers
             # register_type/3 succeeds (its unbound first argument takes

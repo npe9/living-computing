@@ -884,6 +884,24 @@ suite at the end.
   - Decision 18 numbered (below).
   - Next: allocate's run (the environment register), unify_variable_t,
     get_short_constant's code area.
+- Status (2026-12-11, seventh milestone, `ref/psi3/README.md` "Seventh
+  milestone"):
+  - Census 736 / 736 equal -> **955 / 955 equal**, 0 differ / FINDING /
+    STOP; 16 kinds. SYNTHETIC 712 -> 1,112, all equal.
+  - allocate is run on the held words (215 samples): a 4-cell header,
+    then n cells {lundf, itself}, R10 := Y0. So get_variable_p's Y cell
+    R10 + y is MEASURED (was INFERENCE / OURS); GVARP now writes into the
+    cell allocate laid, and the R1d / offset rivals DIFFER.
+  - blt f4 / f5: their non-integer arms are LESST's / noLESST's word for
+    word but for branch targets (MEASURED, `--cmp`). `psi/kl0.py`'s f4 /
+    f5 now compare as blt 66 / 67 (floats by value: blt 66's INFERENCE).
+    The integer arm is run (the else byte from the IR). utter's repair
+    route moves from fts##estimate @359 to blt 39 FRSTloc in qxt.
+  - get_short_constant: run to 0317 / 031a (CCF 18 / 1b not modelled).
+    0242's sign arm binds the younger cell, so the code area must lie
+    below the variable cells (INFERENCE from function): an owner question.
+  - Next: get_short_constant's unify_write, unify_variable_t, the f4
+    non-integer arm.
 
 ## Decisions (owner, 2026-12-05, in-session)
 

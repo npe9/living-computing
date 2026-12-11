@@ -311,7 +311,9 @@ class Census(unittest.TestCase):
         # csp_command_table and csp_command_parser refused -> success; the
         # three command/7 rows stay refused, now on a slot constant (2) and
         # 'no method' (1) instead of the opcode; with EUODHILOS's row
-        self.assertEqual(dict(out), {'success': 3860, 'failure': 1369, 'refused': 5707, 'step limit': 29,
+        # F6 seventh milestone (kl0.py's blt f4 / f5 compare as blt 66 / 67,
+        # 2026-12-11): one row refused -> success (3,861 / 5,706)
+        self.assertEqual(dict(out), {'success': 3861, 'failure': 1369, 'refused': 5706, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -374,7 +376,9 @@ class Census(unittest.TestCase):
         # EUODHILOS (2026-12-10, test_totals): artefact +1 (the new row)
         # F6 sixth milestone (the four kl0 rows, the five rows of
         # test_totals): opcode -> run 2, opcode -> artefact 3
-        self.assertEqual(dict(cats), {'run': 5261, 'artefact': 5458, 'standin': 57, 'machine': 8,
+        # F6 seventh milestone (blt f4 / f5 as blt 66 / 67, the row of
+        # test_totals): artefact -> run 1
+        self.assertEqual(dict(cats), {'run': 5262, 'artefact': 5457, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

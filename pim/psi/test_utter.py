@@ -31,15 +31,17 @@ repository):
 The repair route (owner decision (b), 2026-12-10, OURS; utter.py
 --route repair): class knowledge_evaluater compiled by espc from its held
 source with Eval passed on; past KL0 row blt e5 (fts##cts @4da, a row
-since the F6 sixth milestone) it stops in fts##estimate @359 (blt f4
-if_less_than on a float 5).
+since the F6 sixth milestone) and past fts##estimate @359 (blt f4
+if_less_than on two floats, 5.0 < 4.0: compared as blt 66 since the F6
+seventh milestone) it stops in qxt##lib @2da at blt 39 (FRSTloc in the
+held mnemonic table; no kl0_opcodes.tsv row).
 The control route (the same class compiled unchanged) gives the held
 route's whole report (RepairRoute).
 
 Units: the KL0 rows and the stand-in and writer rules Utter needed, each
 against its source (labels in the code), and the repair's text change.
 
-Injections, OBSERVED 2026-12-10 (python3 tools/inject_run.py
+Injections, OBSERVED 2026-12-10, re-observed 2026-12-11 (python3 tools/inject_run.py
 tools/injections/utter.json; 18 of 18 caught, each failed set as listed
 there; S = test_dialogue, test_repair_output, test_repair_stop,
 test_standard_output, test_stop):
@@ -49,13 +51,13 @@ test_standard_output, test_stop):
   object_with_package            test_dialogue, test_unparse_object
   c7_const_other_swapped         S
   get_integer_word_float_as_int  S
-  float_slot_zero                test_float_slot, test_repair_stop (since the e5 row: the
-                                 repair route's blt f4 float comes from that slot)
+  float_slot_zero                test_float_slot (test_repair_stop too from the e5 row until the
+                                 F6 seventh milestone: f4 now compares the slot's float either way)
   no_standard_output             S
-  wildcard_unsorted              S
+  wildcard_unsorted              S but test_repair_stop (since the F6 seventh milestone)
   asserta_at_end                 test_dynamic_facts
   retract_keeps_fact             test_dynamic_facts
-  dynamic_fact_args_from_0       S, test_dynamic_facts
+  dynamic_fact_args_from_0       S but test_repair_stop, test_dynamic_facts (F6 seventh)
   putt_term_as_string            test_repair_output, test_standard_output
   new_line_nothing               test_repair_output, test_standard_output
   unbound_least_off              test_control_is_held, test_less_than_unbound, test_standard_output,
@@ -192,14 +194,18 @@ class RepairRoute(unittest.TestCase):
         # past fts##estimate (the held route's stop) to KL0 row blt e5
         # in fts##cts (CTS.esp:196 `list(Value)`) until the F6 sixth
         # milestone gave blt e5 a row (if_list); since then past cts, back
-        # in fts##estimate @359, where blt f4 if_less_than meets a float 5
-        # (kl0.py's if_less_than takes integers only: open)
+        # in fts##estimate @359, where blt f4 if_less_than met two floats
+        # (5.0 < 4.0; kl0.py's if_less_than took integers only) until the
+        # F6 seventh milestone: f4 compares as blt 66 (the held f4 words'
+        # non-integer arm is LESST's, ref/psi3 kl0_check --cmp), so the
+        # route goes on through tour##generator @4a into qxt and stops at
+        # blt 39 (FRSTloc in syspsi's mnemonic table, no tsv row)
         stop, r = session('repair')
-        self.assertEqual(stop, 'built-in: if_less_than on 5')
+        self.assertEqual(stop, 'opcode: blt 39 (qxt##lib @2da)')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])
-        self.assertEqual(r['where'][:6], ['fts##estimate @359', 'fts##estimate @296',
-                                          'fts##estimate @255', 'fts##estimate @4d',
-                                          'fts##fts_internal @1bc', 'fts##fts_internal @12d'])
+        self.assertEqual(r['where'][:6], ['qxt##lib @2da', 'qxt##lib @192', 'qxt##objterm @e5',
+                                          'qxt##object_table @6b', 'qxt##qxt @2c',
+                                          'tour##generator @4a'])
 
     def test_repair_output(self):
         # the turn as on the held route up to tour_6's two traces; then
@@ -207,7 +213,8 @@ class RepairRoute(unittest.TestCase):
         # keeps (four: n5, n4, n2, n3's contents with their sentence
         # structures ti(...)); then, since the F6 sixth milestone's blt e5
         # row, fts's traces (create_tree_structure 4 .. set_connect_mode
-        # 11) up to the estimate's if_less_than stop
+        # 11); since the F6 seventh milestone the route runs on past the
+        # estimate's if_less_than with no more lines to the qxt stop
         stop, r = session('repair')
         self.assertEqual(ascii_lines(dialogue(r)), ascii_lines(dialogue(session('held')[1])))
         ls = ascii_lines(standard_output(r))

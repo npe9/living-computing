@@ -1732,8 +1732,12 @@ class Behaviour(unittest.TestCase):
         # test_kl0 test_census (paragraph icons' get_code/4 and draw/6)
         # trap on both sides ('both refused' 83 -> 65, 'same outcome' 142
         # -> 160; espc.behave records an exception as kl0.census_row does)
-        self.assertEqual(dict(self.r['census']), {'same outcome': 160, 'both refused': 65,
-                                                  'refused compiled only': 1, 'refused held only': 1})
+        # F6 seventh milestone (kl0.py's blt f4 / f5 compare as blt 66 / 67):
+        # the one 'refused held only' row now agrees ('same outcome' 160 ->
+        # 161; the held code ran past an f4 / f5 the compiled code does not
+        # use)
+        self.assertEqual(dict(self.r['census']), {'same outcome': 161, 'both refused': 65,
+                                                  'refused compiled only': 1})
 
 
 class MacroBank(unittest.TestCase):

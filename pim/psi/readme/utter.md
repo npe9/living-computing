@@ -28,9 +28,11 @@ empty input, with the cause in the held code.** That is the default
 held slip, writes the generator's input structures for four nodes, and
 stopped at KL0 row `blt e5` (fts##cts @4da) until kl0.py gave it a row
 (F6 sixth milestone, 2026-12-10: if_list, KNOWN-PLAINTEXT on CTS.esp);
-it now runs fts's traces to `set_connect_mode 11` and stops in
-fts##estimate @359, blt f4 if_less_than on a float 5 (kl0.py's
-if_less_than takes integers only: open, a kl0.py question).
+it now runs fts's traces to `set_connect_mode 11`, passes
+fts##estimate @359's blt f4 on two floats (F6 seventh milestone,
+2026-12-11: f4 compares as blt 66) and stops in qxt##lib @2da at `blt 39`
+(FRSTloc in the held mnemonic table; no kl0_opcodes.tsv row: a kl0.py
+question).
 
 No printed dialogue is held: USAGE names the steps but prints no screen.
 The README cites two IPSJ 44th-meeting papers, which are not held. So
@@ -164,6 +166,22 @@ program's slip; the held route stays the default and stays pinned.
   lines as ASCII fragments) and `Units.test_repair_source`. Injection
   `repair_off` (the repair route compiles the class unrepaired) brings
   back the held stop on that route and is caught.
+
+- **Done (F6 seventh milestone, 2026-12-11)**: the operands at
+  fts##estimate @359 are two floats, `5.0 < 4.0` (A0 and A3). kl0.py's
+  f4 / f5 now compare as blt 66 / 67 (`Machine._lt_keys`: an unbound
+  operand the less, two floats by value, an integer below a float). The
+  reason is MEASURED on the held syspsi words (ref/psi3/README.md
+  "Seventh milestone"): jmpULET's non-integer arm is LESST's word for
+  word but for branch targets, so whatever blt 66 does there, f4 does.
+  What blt 66 does on two floats stays its INFERENCE (by value; the held
+  arm was run only to 1561). Re-run: the same four node lines and five
+  fts traces, no more output; `where` moves to qxt##lib @2da < @192 <
+  qxt##objterm @e5 < qxt##object_table @6b < qxt##qxt @2c <
+  tour##generator @4a, stop `opcode: blt 39`. syspsi's mnemonic table
+  names blt 39 FRSTloc (sysidat entry 139, start 1220); its meaning is
+  not read. Next: a kl0.py question (a witness and a source for blt 39),
+  then this route again. Pinned in `RepairRoute.test_repair_stop`.
 
 ## FINDING: the knowledge evaluator compares a fresh variable (HELD)
 
@@ -311,7 +329,9 @@ Stand-ins (`psi/standin/`, each method labelled):
   the stop (re-rendered 2026-12-09: fts2/5's traces down to
   `set_connect_mode 0`).
 - `utter_5_repair_turn.png`: `--route repair` (decision (b)), the turn's
-  screen at the blt e5 stop (taken before the e5 row; not re-rendered).
+  screen at the stop; re-rendered 2026-12-11 at the blt 39 stop (the
+  debugger window's tail now shows fts's traces down to
+  `set_connect_mode 11`; the shot before was taken at the blt e5 stop).
 
 ## Injections
 

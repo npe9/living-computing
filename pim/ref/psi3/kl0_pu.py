@@ -414,11 +414,15 @@ NONVAR_TEST_WORDS = {0x0454}
 #     setup.R_REC, 'arg_x'): the same register, another ACF (INFERENCE).
 #   Y_OFFSET 0: OURS (the frame's header is below R10: 0461-0468 write
 #     [MAR1++] from R1d, before R10 = R1d + YR).
-# Neither is discriminated: kl0.py has no addresses, the harness sets R10
-# (kl0_check.ENV_BASE), and a write-then-read pair on one Y uses the same
-# ACF 4 both ways.  What is: the word written (the register word as it
-# stands, Y traced from the model's frame, kl0_check Sample.env) and that
-# nothing else is written.  Injections: 'gvarp_form_off', 'gvarp_deref'
+# Neither was discriminated at the sixth milestone (kl0.py has no
+# addresses; the harness set R10 := kl0_check.ENV_BASE).  Seventh milestone:
+# both are MEASURED by a run of the held allocate (FORMS0 'alloc' below):
+# its frame is a 4-cell header, then the Y cells, R10 := the first Y cell;
+# kl0_check now lays that frame (alloc_frame) and expects Y's write at the
+# cell allocate's loop laid for y.  Rivals 'gvarp_env_r1d' (R1d) and
+# 'gvarp_y_offset' (+1) DIFFER.  What else is checked: the word written
+# (the register word as it stands, Y traced from the model's frame,
+# kl0_check Sample.env) and that nothing else is written.  Injections: 'gvarp_form_off', 'gvarp_deref'
 # (rival: the S stage dereferences A first), 'gvarp_nonvar_off' (0450 not
 # in NONVAR_TEST_WORDS).
 NONVAR_TEST_WORDS |= {0x0450}
@@ -767,7 +771,10 @@ def setup0(pu, idx):
         pu.wr[mekbn.MDR1] = (nc['EMO2'], c & M32)
         return start
     if form == 'alloc':
-        pu.wr[mekbn.MAR2] = (0, pu.r[0x10 | nc['EMO1']][1])
+        head = pu.r.get(0x10 | nc['EMO1'])
+        if not isinstance(head, tuple):
+            raise S.SStageUnknown('%s: no head register R%02x' % (st.mnemonic(idx), 0x10 | nc['EMO1']))
+        pu.wr[mekbn.MAR2] = (0, head[1])
         pu.wr[mekbn.MDR1] = ALLOC_MDR1
         return start
     if form == 'xy_br':

@@ -16,6 +16,7 @@ committed (the tools print rows at run time and pin counts and a digest).
     python3 ref/psi3/kl0_check.py --seq          the longest held stretches in lockstep
     python3 ref/psi3/kl0_check.py --synth        the SYNTHETIC sweep, every case not equal printed
     python3 ref/psi3/kl0_check.py --floats       int -> single (NtoSFL) on the held words vs kl0.py
+    python3 ref/psi3/kl0_check.py --cmp          blt f4 / f5's arms against LESST's / noLESST's, word by word
     python3 ref/psi3/kl0_check.py --injections --check   every injection against its OBSERVED set (~70 s)
     python3 ref/psi3/kl0_pu.py --counts          the counts no pin covers (scoped addresses, nano twins, routine twins, DBGF words)
     python3 ref/psi3/alu_old.py --check          the ALU reads a register as it stood before the word: rival on image 2 (~1 min, not in run_tests.sh)
@@ -37,9 +38,35 @@ rows (2 refused -> success, 3 now stop later; unnamed cells 72 -> 32),
 test_kl0's table pins (196 -> 200 rows), the sysidat / pu_sysinit
 mnemonic pins (189 -> 193 rows), and utter's `--route repair` (past
 e5 to fts##estimate @359, blt f4 if_less_than on a float 5, with five
-more fts trace lines; psi/readme/utter.md).
+more fts trace lines; psi/readme/utter.md).  Seventh milestone (the
+brief's item, not a decision): blt f4 / f5 compare as blt 66 / 67
+(`Machine._lt_keys`; the held arms are LESST's word for word), which moved
+one census row (scroll_bar_icon code/4 refused -> success), four refusal
+details (the two operands now named) and utter's repair-route stop
+(fts##estimate @359 -> blt 39 in qxt##lib @2da).
 
-## Current state (2026-12-10, sixth milestone)
+## Current state (2026-12-11, seventh milestone)
+
+- **Census**: 955 samples run, **955 equal, 0 differ, 0 FINDING, 0
+  STOP** (was 736 / 736). 16 kinds (+ allocate, blt f4, blt f5).
+  SYNTHETIC 1,112 cases, all equal (was 712: + f4 / f5, 400).
+- **allocate run on the held words** (215 samples, 11 shapes): a 4-cell
+  header at the stack top R1d, then n cells {lundf 5, itself}, R10 := the
+  first Y cell, R1d := past the last. So get_variable_p's Y cell is R10 +
+  y: ENV_REG R10 and Y_OFFSET 0 are MEASURED (were INFERENCE / OURS), and
+  GVARP's 146 samples now write into the cell allocate laid.
+- **blt f4 / f5 = blt 66 / 67** (MEASURED as words, `--cmp`): the
+  test-and-branch's non-integer arm is LESST's / noLESST's word for word
+  but for branch targets and 1838 / 1848's XR := R04. `psi/kl0.py`'s
+  f4 / f5 now compare as blt 66 / 67 do. The integer arm is run: go on,
+  or R04 := pc + 1 + c + 1 with c read from the IR (ref/pu's ext_ir rule).
+- **get_short_constant** (pmi 29): run on the held words to 0317 / 031a,
+  where CCF 18 / 1b (unify_write) are not modelled. 0242's sign arm picks
+  which cell is written: the variable's, or the pool cell's. Open.
+- utter's repair route: past fts##estimate @359 (5.0 < 4.0) to `blt 39`
+  (FRSTloc) in qxt##lib @2da.
+
+## State at the sixth milestone (2026-12-10)
 
 - **Census**: 736 samples run, **736 equal, 0 differ, 0 FINDING, 0
   STOP** (was 590 / 550 / 0 / 0 / 40). 13 kinds (+ get_variable_p).
@@ -1295,6 +1322,166 @@ New:
 
 `alu_old.py --check` (not in run_tests.sh): PASS, 9 words, 6 discriminating.
 
+## Seventh milestone (2026-12-11)
+
+### Census before / after (`--suite`, pinned)
+
+| | sixth milestone | seventh milestone |
+|---|---|---|
+| samples run | 736 | **955** |
+| equal | 736 | **955** |
+| differ / FINDING / STOP | 0 / 0 / 0 | 0 / 0 / 0 |
+| kinds with a form | 13 | 16 (+ ALLOC, jmpULET, jmpILET) |
+| executed with a form | 5,687 | 7,791 |
+| executed (all) | 24,883 | 24,884 |
+| SYNTHETIC cases | 712 | 1,112 |
+
+Row by row:
+- ALLOC is new: 215 run of 2,095 executed (n = 1 to 11 and more), all
+  equal.
+- jmpULET is new: its 4 samples on two integers go on, equal. Its 4
+  samples on two unbound variables are not run (kl0.py refuses them; the
+  non-integer arm is read only).
+- jmpILET is new: its one sample (integer, unbound) is not run.
+- SYNTHETIC: four new cells, f4010000 and f5000101 (held) and f4000205 /
+  f5000209 (an else byte and a middle byte not zero), 100 pairs each, all
+  equal. Both outcomes are taken, and the pairs 0x7fffffff / -0x80000000
+  tell a signed lt from an unsigned one.
+- GVARP stays 146/146, but Y's cell now comes from the held allocate.
+- Executed + 1: kl0.py's f5 lets the census row
+  paragraph##scroll_bar_icon code/4 run past @27e (refused -> success).
+- Every other row, the lockstep (33/33), NtoSFL 22/22 and the 12
+  unbound-operand cells are unchanged.
+
+### allocate (pmi 5f, `alloc`), run
+
+ALLOC's nano-code is ACF 0, DFF 1, ODPF 1, OS1F 4, ODSF 0, EMO1 0. The S
+stage is OURS, with support: MAR2 := R10 (KL1's ODPF 1 pop rule; nothing
+on the path reads MAR2), and MDR1 := `ALLOC_MDR1`. The held words then
+run on ref/pu's generic decode, with no word-scoped rule:
+
+- 0460: MAR1 := {VECT2o, R1d}, YR := 4 (EM3), MDR1 := {VECT2o, MDR1}.
+  COND := CNDF 7 EM1 14, the flag ref/pu names SUSPF (rassy position 20).
+- 0461: XR, R10 := {REFo, R1d + 4}; R03 := n (SC2F 1, the IR byte);
+  [R1d] := {VECT2o, MDR1}.
+- 0462-0465: three more header cells, R11, {UNDF 8 or REFo by the flag,
+  R12} and R14.
+- n = 0: 0465 R1d := R10.
+- n > 0: 0466-0468 write n cells {5, the cell's own address}, with 0467
+  looping on R03. Then R1d := R10 + n.
+
+So the frame is a 4-cell header, then n fresh local unbound variables
+(the fourth milestone's lundf tag 5), and R10 points at Y0. Readings:
+- MEASURED (held words run): R10 is the environment register, and Y's
+  cell is R10 + y. kl0_check now lays the frame by running allocate
+  (`alloc_frame`), and GVARP's write must land in the cell the loop laid
+  for y. The rivals `gvarp_env_r1d` (R1d) and `gvarp_y_offset` (+1)
+  DIFFER. At the sixth milestone neither was discriminated.
+- MEASURED: kl0.py's Frame(n) (n fresh unbound Y variables) is what the
+  held words make; `run_alloc` checks it per sample, with the flag either
+  way.
+- Not compared (OURS seeds): the header's contents (MDR1, R11, R12, R14),
+  and the flag's KL0 meaning. The S stage's MDR1 is not decided: DFF 1 /
+  OS1F 4. The tsv row's "keeps the continuation" suggests the
+  continuation (INFERENCE).
+- n arrives through the IR field (SC2F 1), the same rule that gives f4
+  its else byte.
+
+### blt f4 / f5 (`xy_br`), and kl0.py's f4 / f5 on floats
+
+- **Nano-code**: f4 (jmpULET, 1830) and f5 (jmpILET, 1840) are LESST /
+  noLESST (blt 66 / 67) in every field but MAF (sysidat --row).
+- **The arms against LESST's** (`--cmp`, MEASURED, pinned `CMP_PINNED`):
+  - jmpULET's non-integer arm 1834-1839 against LESST's 102c-1031: 1
+    equal, 4 differ in EM only (branch targets), 1 other. The other is
+    1838 against 1030: the XR := R04 load, the jump's set-up.
+  - jmpILET's 1844-1849 against noLESST's 103c-1041: 2 equal, 3 targets,
+    1 other (1848's XR := R04).
+  - The subroutine 184a-1853 against 1046-104f: 7 equal, 3 targets.
+  - The exits 1854 / 1856 stand where LESST's 1029 / 1039 stand.
+  - So f4 / f5 do on a non-integer whatever blt 66 / 67 do.
+- **kl0.py** (`Machine._lt_keys`, shared by 66, 67, f4, f5): an unbound
+  operand is the less (TM-388, PRINTED), two floats compare by value,
+  and an integer is below a float. Before, f4 / f5 took integers only.
+  The float-by-value reading stays blt 66's INFERENCE.
+- **The integer arm, run** (census and SYNTHETIC):
+  - 1830 / 1840: MDR1 - MDR2, CNDF 7 EM1 0a (lt, signed: ref/pu's
+    reading).
+  - 1831 / 1841: XR := R04, MDR2 := the IR field (SC2F 1: ref/pu's
+    `ext_ir` rule, rassy ext_ir/2, HELD-SOURCE; it gives c). f4 ends if
+    lt, f5 ends unless lt.
+  - 1832: R04 := XR + MDR2 + 1. 1833: end.
+  - R04 = pc + 1 is an OURS seed (`BR_PC`; KL1's A stage). The jump lands
+    at pc + 1 + c + 1, the tsv's `cell + 2 + u8`.
+  - asm/mekbn's rtl prints SC2F 1 as 'R01'. ref/pu reads it as the IR,
+    and the run agrees: `br_ir_c16` (the low 16 bits) DIFFERs.
+- **The non-integer arm, run as far as it goes** (scratch, three more
+  readings: CNDF 4 as rassy's `same_tag`, word-scoped tag_to_value at
+  1850 / 1852, a TDAR from the S stage):
+  - Two floats go 1834 -> 184e -> 1850 -> 1851 -> 1561. 1561 is the
+    same-tag case_branch (JMPF 2); it reads [MAR2++] at the float's bits
+    as an address, and MAR2 is STALE there. So the run did not converge:
+    read, not run (`BR_INT_ONLY`).
+  - Mixed types go 1852 -> 1853 (a tag_to_value compare) -> 1835, which
+    tests rassy's `alf_carry` (CNDF 7 EM1 02), not modelled.
+  - If tag_to_value is the raw tag, the held order would put integer 0
+    before atom 1, against TM-388's atom < integer. That is not run, only
+    a note for the owner.
+
+### get_short_constant (pmi 29): run to 0317 / 031a, open
+
+The census's 44 samples are all an unbound A (write mode). A scratch run
+on the held words used these readings: the variable's cell in MAR1, {5,
+cell} in MDR1, MDR2 := the pool cell's address, and 0203 / 0205's carry
+as 0012's. It goes 0165 -> 0202 -> 0203 -> 0242 for lundf.
+
+- 0202 is a JMPF 1 word, so under ref/pu's rule its CNDF 7 EM1 33 (case_tag_setup mdr2 1)
+  does not form a TDAR (`cndf_free`). 0203's case_branch uses the S
+  stage's TDAR (A's tag), so a lundf A always reaches the sign test.
+- 0242 tests the sign of MDR1 - MDR2, the variable's cell against the
+  pool address:
+  - pool below the cell: 0316 MDR1 := {tag, pool}, then 0317 (CCF 18,
+    unify_write mar1 mdr1) writes it into the variable's cell. That is a
+    bind, as kl0.py does.
+  - pool above the cell: 0319 MDR2 := {tag, cell}, then 031a (CCF 1b,
+    unify_write mar2 mdr2) writes into the pool cell, which is code.
+- So the held words bind the younger cell to the older. A pool constant
+  can be bound correctly only if the code area lies below every variable
+  cell (INFERENCE from function, not from a layout source).
+- Not run further: CCF 18 / 1b are not modelled, and 0317 reads and
+  writes [MAR1] in one word (with the trail push from R1f).
+- If 0202's case_tag_setup does form a TDAR (a JMPF 1 exception, as
+  `J1_CNDF_WORDS`), the pool word's tag picks another row (0248-024d,
+  bind rows with no sign test). Then the S stage's MDR2 would be the
+  word, not the address. ref/pu's rule says it does not.
+
+### Injections (`--injections`, OBSERVED 2026-12-11)
+
+86 injections, 81 caught. Not caught: `no_scope_guard`, `ntos_cnd1_borrow`,
+`opaque_guard_off`, `regvar_lundf` and `dbgf_raise`, as before.
+
+Five sets were re-observed. kl1_store, start_low15, int_tag1 and
+s_cond_false now also move the f4 / f5 rows (kl1_store moves ALLOC too).
+blt_class0 moves every kind and the SYNTHETIC cells; it no longer raises in
+allocate's S stage, because a missing head register now STOPs.
+
+New:
+
+| Injection | What it plants | Moves (observed) |
+|---|---|---|
+| `alloc_form_off` | no allocate form | ALLOC, GVARP (no frame: STOP), total |
+| `alloc_header_3` | a 3-cell header expected | ALLOC, GVARP |
+| `gvarp_env_r1d` | rival ENV_REG R1d | GVARP: 146 DIFFER |
+| `gvarp_y_offset` | rival Y_OFFSET 1 | GVARP: 146 DIFFER |
+| `br_form_off` | no f4 / f5 form | f4, f5, total, the four SYNTHETIC cells |
+| `br_pc_off` | R04 not seeded | f4, the four SYNTHETIC cells |
+| `br_ir_c16` | the IR field read as 16 bits | f4000205, f5000101, f5000209, ALLOC and GVARP (n read wrong) |
+| `br_lt_unsigned` | 1830 / 1840's lt read unsigned | the four SYNTHETIC cells (48 DIFFER each) |
+| `br_all_shapes` | f4 / f5's non-integer shapes run | f4 (4 STOP), f5 (1 STOP) |
+
+PSI side (`tools/injections/kl0_f4_floats.json`, `tools/inject_run.py`):
+see the result in `psi/test_kl0.py` Step3mRows.
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
@@ -1338,18 +1525,37 @@ New:
   the environment register; DBGF as breakpoint / GEVC with 0452 / 0456's
   data path run. OURS: Y_OFFSET 0, ENV_BASE, the split boundaries'
   values.
+- Seventh milestone: R10 as the environment register and Y_OFFSET 0 are
+  now MEASURED (allocate run). INFERENCE: allocate's S stage (MAR2 := R10
+  by KL1's pop rule) and its MDR1 (OURS value, the continuation by the
+  tsv row); 0460's flag (ref/pu's SUSPF) run either way; f4 / f5's
+  nano-twin form (add's ODPF 3 rule, two integers); blt 66's float-by-
+  value reading, carried to f4 / f5 by the measured word identity; the
+  code area below the variable cells (get_short_constant, from function).
+  OURS: BR_PC (R04 = pc + 1), STACK_TOP, ALLOC_SEEDS.
 
 ## Next
 
-- allocate (pmi 5f, 2,095 executed): its S stage (DFF 1, ODPF 1: MAR2 :=
-  R10 by KL1's pop rule; MDR1 not decided, 0460 reads it), then a run
-  that puts the frame's header cells beside R10. That decides
-  get_variable_p's Y address (R10 or R1d, the offset).
+- get_short_constant: decide CCF 18 / 1b (unify_write) and 0317's
+  read-and-write word, then run the 44 samples with the pool below the
+  cells. Owner question: adopt "the code area lies below the heap and the
+  stack" (INFERENCE from function), or wait for a layout source.
+- unify_variable_t (pmi 41, 1,911 executed): the lockstep's next stop.
+- The f4 / f5 non-integer arm: CNDF 4 (rassy `same_tag`), tag_to_value
+  on KL0, `alf_carry`, and the 1561 case_branch. Then two floats run on
+  the held words.
+- allocate's S-stage MDR1 (the header's first cell) and 0460's flag.
+- put_value_p / get_value_p: what a Y cell made by put_variable_p holds,
+  read back into a register.
+- blt 39 FRSTloc (utter's repair-route stop): a witness and a source.
+
+## Next (at the sixth milestone)
+
+- allocate (pmi 5f, 2,095 executed): its S stage, then a run that puts
+  the frame's header cells beside R10 (done at the seventh milestone).
 - get_short_constant: the code area's address against the heap (0242's
   sign arm), the S stage's MDR2 for ODSF 2, CCF 18.
 - unify_variable_t (pmi 41, 1,911 executed): the lockstep's next stop.
-- put_value_p / get_value_p: what a Y cell made by put_variable_p holds
-  ({gundf, itself}) read back into a register.
 
 ## Next (at the fifth milestone)
 
