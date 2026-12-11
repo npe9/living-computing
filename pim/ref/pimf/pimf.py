@@ -95,6 +95,12 @@ class Unreached(Exception):
     model does not decide): pimf stops here, loud."""
 
 
+class InstrEnd(Exception):
+    """A routine's arm that ends the instruction from inside a shared
+    subroutine (F4 eighteenth milestone: a body built-in's suspension,
+    bodies.body_builtin_suspend, from the operand subroutine 0d87)."""
+
+
 def sx16(v):
     v &= 0xffff
     return v - 0x10000 if v & 0x8000 else v
@@ -202,7 +208,10 @@ class Machine:
             # routines' held words test it (CNDF 7 EM1 19), their event arms
             # are not run (u3e 1150: execute 4cc5)
             raise Unreached('%s: a slit event pending, its event arm not run' % name)
-        fn(self)
+        try:
+            fn(self)
+        except InstrEnd:
+            pass
         self.n += 1
         return name
 

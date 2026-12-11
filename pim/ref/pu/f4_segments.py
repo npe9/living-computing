@@ -113,8 +113,8 @@ SEG_PINNED = {
     60: (74, 1953, 'START-LIMIT', 'idle', 'execute'),  # = the carried run from 74 (gate; decision 19: stop 'idle', was 'pimf', '?'; decision 18: to 202, was 1873 GAP 2d2; 15th was 1804 proceed, now 2d2; 14th was 1606 2f1, the merge's refill R03 on the way; 13th was 1605 proceed; 12th was 1518 proceed; 11th was 822 new_atom; 10th was 304 get_value; 9th was 303 scsi_command; 7th, was 192 enqueue_goal)
     300: (366, 5, 'START-LIMIT', 'pimf', 'otherwise'),      # past suspend on a REFx variable (4th)
     942: (942, 62, 'GAP', 'pimf', 'get_bound_value'),       # the two-noting suspend, read_eagerly's walk (6th): boot0's stop
-    1282: (1282, 749, 'GAP', 'pimf', 'new_string'),         # F4 seventeenth: past collect_vector's long arm (was (1282, 101, .., 'collect_vector')); through collect_value / wait arms (4th)
-    2000: (2023, 9, 'GAP', 'pimf', 'new_string'),           # operand a chain
+    1282: (1282, 1135, 'GAP', 'pimf', 'string_operation'),  # F4 eighteenth (decision 25): new_string suspends, the woken D-code string_operation at 240 meets S1 with its MRB on (was (1282, 749, .., 'new_string'));   # F4 seventeenth: past collect_vector's long arm (was (1282, 101, .., 'collect_vector')); through collect_value / wait arms (4th)
+    2000: (2023, 395, 'GAP', 'pimf', 'string_operation'),   # F4 eighteenth (decision 25): new_string and string_operation suspend, read_variable's REFx-to-STRGx arm (structs, 'read_refx_strg_off'), to the D-code 240's S1 with its MRB on (was (2023, 9, .., 'new_string'): operand a chain)
     2980: (2980, 267, 'GAP', 'pimf', 'new_vector'),         # past 3de7 (6th: the root's foster parent = R13)
     21088: (21088, 6991, 'GAP', 'pimf', 'new_string'),      # the marked moves (5th), 6991 on
     516267: (516267, 765, 'GAP', 'pimf', 'b_add'),          # get_value's REFo free (5th; was 79 DIFF)
@@ -174,9 +174,9 @@ INJECTED = set()
 PROJ_INJECT = {
     'args_shift': (60, 100, 185, 455, 942, 985, 1282, 2000, 2980, 3353, 17429, 21088, 30000, 60000, 61000, 69924, 233500, 516267),  # A[i] := pimm.py's A[i + 1] (60 added, F4 seventh: it now runs 74 -> 303)
     'r15_int': (),   # crr keeps the boot's INT tag; 14th: proceed keeps crr's tag too (held, the proceed at 212), so no pinned segment differs any more: NOT caught (was 455, 2980, 60000); 12th: execute keeps crr's tag (held, boot/0 63), so the segments that met it only at execute no longer differ (was 100, 185, 455, 942, 2980, 17429, 21088, 30000, 60000, 61000, 67565, 69924)
-    'no_ready': (60, 100, 185, 300, 942, 1282, 2980, 60000, 61000, 67565, 69924, 233500),  # 10th: + 60, 185 (they reach further)
+    'no_ready': (60, 100, 185, 300, 942, 1282, 2000, 2980, 60000, 61000, 67565, 69924, 233500),  # 18th: + 2000; 10th: + 60, 185 (they reach further)
      # no ready chain: the idle goal reached
-    'free_tags_boot': (1282, 61000, 69924),          # R19 / R1a keep the boot's REFo tag
+    'free_tags_boot': (1282, 2000, 61000, 69924),    # 18th: + 2000          # R19 / R1a keep the boot's REFo tag
     # pimf's REFx arms (guards.refx_value, F4 third milestone)
     'refx_mrb_off': (185, 455, 21088, 30000, 67565, 233500, 516267),          # the arms raise again (wait, switch_on_non_list)
     'refx_mrb_keep': (185, 455, 67565, 233500),                      # A[x] := the value, its MRB not set
@@ -209,14 +209,17 @@ PROJ_INJECT = {
     'mhook_unlink_off': (0, 60, 185, 942, 3353),   # 17th: + 3353;   # 12th: + 0, 60, 185
     'mhook_free_off': (0, 60, 185, 942, 3353),     # 17th: + 3353;     # 12th: + 0, 60, 185
     # pimf arms of the fifth milestone (each also in f4_arms.py)
-    'gv_free_off': (1282, 516267),              # 17th: + 1282
+    'gv_free_off': (1282, 2000, 516267),        # 18th: + 2000; 17th: + 1282
     'reduction_end_suspf_off': (0, 60, 185, 17429),   # 12th: + 0, 60, 185
-    'free_stamp_r19': (0, 60, 185, 2980, 60000, 516267),  # 11th: + 0; 10th: + 60, 185
+    'free_stamp_r19': (0, 60, 185, 1282, 2000, 2980, 60000, 516267),  # 18th: + 1282, 2000; 11th: + 0; 10th: + 60, 185
+    # F4 eighteenth milestone: read_variable on a REFx to a STRGx (pimf
+    # structs, OBSERVED only in segment 2000)
+    'read_refx_strg_off': (2000,),
 }
 PIMF_INJECT = ('refx_mrb_off', 'refx_mrb_keep', 'wait_ref_off', 'soc_else_off', 'kept_free',
                'suspend_refx_off', 'suspend_refx_hooko', 'gv_free_off', 'reduction_end_suspf_off',
                'free_stamp_r19', 'suspend_stack_off', 'mhook_wake_off', 'mhook_unlink_off',
-               'mhook_free_off')
+               'mhook_free_off', 'read_refx_strg_off')
 
 
 class _Absent:

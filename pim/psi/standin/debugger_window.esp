@@ -45,6 +45,15 @@ instance
 % there is nothing left to show.
 % LABEL: INTERPOLATED (selector USAGE; body OURS)
 :flash(_);
+% putc/2 (utter, F6 eighth milestone 2026-12-11: the held
+% tour##sancho_interface write_to_qxt_internal/9 writes
+% `:putc(standard#output,10)`, utter source/Tour/s_IF.esp:99; window.md
+% §2.4 putc/2 "write one character"): the character standard_io_buffer
+% putc/2 makes (psi/apps_simpos.py; 10 the new line), written as putt/2
+% writes a string.
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:putc(W, C) :- :create(#standard_io_buffer, B), :putc(B, C),
+        :text_string(B, S), :putt(W, S);
 
 local
 

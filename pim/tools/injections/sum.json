@@ -1,0 +1,153 @@
+{
+ "about": "psi/readme/sum.md (COGITO, IFS No.45, 2026-12-10): the compiler, stand-in, model and loader rules the Summarizing sessions needed, and the route choices (the .con files, focus_pro kept); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_sum.py"
+ ],
+ "injections": [
+  {
+   "name": "putf_s_cut_by_text",
+   "file": "psi/apps_simpos.py",
+   "old": "                    cs = a.codes()[:mm]\n                    t = K.Str('')\n                    t.set_codes(cs)\n                    pad = ' ' * (mm - len(cs))\n                    out.append(t.text + pad if left else pad + t.text)",
+   "new": "                    t = a.text[:mm]\n                    out.append(t.ljust(mm) if left else t.rjust(mm))",
+   "expect": [
+    "test_show_frames"
+   ]
+  },
+  {
+   "name": "dynamic_operator_form_skipped",
+   "file": "psi/espc.py",
+   "old": "if g[0] == 'cmp' and g[1] == 'dynamic' and len(g[2]) == 1:",
+   "new": "if g[0] == 'cmp' and g[1] == 'dynamic' and len(g[2]) == 9:",
+   "expect": [
+    "test_compile"
+   ]
+  },
+  {
+   "name": "dyn_class_term_refused",
+   "file": "psi/apps_simpos.py",
+   "old": "len(c.args) == 3 and K.deref(c.args[0]) == K.Atom('##')",
+   "new": "len(c.args) == 3 and K.deref(c.args[0]) == K.Atom('#x#')",
+   "expect": [
+    "test_analyse",
+    "test_extract",
+    "test_held_route",
+    "test_show_frames"
+   ]
+  },
+  {
+   "name": "assertz_missing",
+   "file": "psi/apps_simpos.py",
+   "old": "    models[(U, 'class', 'assertz', 3)] = asserted(False)      # COGITO (sum, 2026-12-10)\n",
+   "new": "",
+   "expect": [
+    "test_analyse",
+    "test_extract",
+    "test_show_frames"
+   ]
+  },
+  {
+   "name": "slot_component_fallback_off",
+   "file": "psi/librarian.py",
+   "old": "if k is None and '$' not in name and '%s$%s' % (co.id, name) in self.atoms:",
+   "new": "if False and k is None and '$' not in name and '%s$%s' % (co.id, name) in self.atoms:",
+   "expect": [
+    "test_analyse",
+    "test_extract",
+    "test_show_frames"
+   ]
+  },
+  {
+   "name": "getl_missing",
+   "file": "psi/standin/as_standard_io_window.esp",
+   "old": ":getl(W, Line) :-",
+   "new": ":getl_off(W, Line) :-",
+   "expect": [
+    "test_analyse",
+    "test_extract",
+    "test_held_route",
+    "test_show_frames"
+   ]
+  },
+  {
+   "name": "putb_missing",
+   "file": "psi/standin/as_standard_io_window.esp",
+   "old": ":putb(W, S, N) :-",
+   "new": ":putb_off(W, S, N) :-",
+   "expect": [
+    "test_extract"
+   ]
+  },
+  {
+   "name": "unquote_atom_missing",
+   "file": "psi/standin/as_standard_io_window.esp",
+   "old": ":unquote_atom(W);",
+   "new": ":unquote_atom_off(W);",
+   "expect": [
+    "test_analyse",
+    "test_edit",
+    "test_extract",
+    "test_held_route",
+    "test_show_frames"
+   ]
+  },
+  {
+   "name": "menu_as_input_missing",
+   "file": "psi/standin/multi_column_menu.esp",
+   "old": "        as_mouse_input,\n        as_input,\n        inferior_window;",
+   "new": "        as_mouse_input,\n        inferior_window;",
+   "expect": [
+    "test_analyse",
+    "test_extract",
+    "test_held_route",
+    "test_show_frames"
+   ]
+  },
+  {
+   "name": "menu_not_resized",
+   "file": "psi/standin/multi_column_menu.esp",
+   "old": "resized(W, _, _, _) :- W!sized == yes, !;",
+   "new": "resized(_, _, _, _) :- !;",
+   "expect": [
+    "test_analyse",
+    "test_show_frames"
+   ]
+  },
+  {
+   "name": "focus_pro_last_kept",
+   "file": "psi/sum.py",
+   "old": "KEEP = {'focus_pro': 'src/focus_pro.v32'}",
+   "new": "KEEP = {}",
+   "expect": [
+    "test_analyse",
+    "test_compile",
+    "test_focus_pro_kept",
+    "test_show_frames"
+   ]
+  },
+  {
+   "name": "con_file_empty",
+   "file": "psi/sum.py",
+   "old": "    return 'textname(\"%s\").' % name",
+   "new": "    return '' and name",
+   "expect": [
+    "test_analyse",
+    "test_con_text",
+    "test_extract",
+    "test_show_frames"
+   ]
+  },
+  {
+   "name": "menu_given_size_not_kept",
+   "file": "psi/standin/multi_column_menu.esp",
+   "old": "before:set_size(W, _, _) :- W!sized := yes;",
+   "new": "before:set_size(_, _, _);",
+   "tests": [
+    "psi/test_mendels_drive.py::test_method_editor_title_kanji_16",
+    "psi/test_sum.py"
+   ],
+   "expect": [
+    "test_method_editor_title_kanji_16"
+   ]
+  }
+ ]
+}

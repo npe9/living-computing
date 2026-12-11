@@ -860,6 +860,73 @@ suite at the end.
     dereference flag.
   - Next: get_list's lundf COND; GVARP / ALLOC (environment register);
     get_short_constant (the pool string form).
+- Status (2026-12-10, sixth milestone, `ref/psi3/README.md` "Sixth
+  milestone"):
+  - Census 590 / 550 equal / 40 STOP -> 736 / **736 equal / 0 differ / 0
+    FINDING / 0 STOP**. SYNTHETIC 712/712 and NtoSFL 22/22 unchanged.
+  - get_list 0 -> 40/40 (owner decision 2026-12-10, the recommended
+    option: find the evidence first). 002c's ALU reads MDR2 as it stood
+    before the word. That is MEASURED on image 2 by `ref/psi3/alu_old.py`:
+    the rival "the ALU sees the same word's S1 load" moves a pinned KL1
+    run on six MDR2 words (1da1 is 002c's shape) and on 40 of the 61
+    such words executed. The S stage loads MDR2 := R(10 | EMO1) = R12,
+    carried from enqueue_goal_external (the one KL1 entry with OS1F 2 and
+    ODSF 1), nano-scoped: INFERENCE. "The ALU sees the heap top" is
+    refuted (`glist_alu_new` DIFFERs).
+  - get_variable_p 146/146 (new) with Y traced from the model's frame;
+    its address R10 + y is OURS and not discriminated.
+  - DBGF: breakpoint / GEVC (PRINTED, thesis p.143 / p.113); 0452 /
+    0456 run with the bit cleared (INFERENCE, word-scoped).
+  - get_short_constant is read, not run. The code area's address against
+    the heap decides 0242's sign arm: open.
+  - `psi/kl0.py`: a refused before- or after-demon refuses loud
+    (`with_refused_demons`, the brief's recommended option).
+  - Decision 18 numbered (below).
+  - Next: allocate's run (the environment register), unify_variable_t,
+    get_short_constant's code area.
+- Status (2026-12-11, seventh milestone, `ref/psi3/README.md` "Seventh
+  milestone"):
+  - Census 736 / 736 equal -> **955 / 955 equal**, 0 differ / FINDING /
+    STOP; 16 kinds. SYNTHETIC 712 -> 1,112, all equal.
+  - allocate is run on the held words (215 samples): a 4-cell header,
+    then n cells {lundf, itself}, R10 := Y0. So get_variable_p's Y cell
+    R10 + y is MEASURED (was INFERENCE / OURS); GVARP now writes into the
+    cell allocate laid, and the R1d / offset rivals DIFFER.
+  - blt f4 / f5: their non-integer arms are LESST's / noLESST's word for
+    word but for branch targets (MEASURED, `--cmp`). `psi/kl0.py`'s f4 /
+    f5 now compare as blt 66 / 67 (floats by value: blt 66's INFERENCE).
+    The integer arm is run (the else byte from the IR). utter's repair
+    route moves from fts##estimate @359 to blt 39 FRSTloc in qxt.
+  - get_short_constant: run to 0317 / 031a (CCF 18 / 1b not modelled).
+    0242's sign arm binds the younger cell, so the code area must lie
+    below the variable cells (INFERENCE from function): an owner question.
+  - Next: get_short_constant's unify_write, unify_variable_t, the f4
+    non-integer arm.
+- Status (2026-12-11, eighth milestone, `ref/psi3/README.md` "Eighth
+  milestone"); owner decisions 19-21 below:
+  - Census 955 / 955 equal -> **999 / 999 equal**, 0 differ / FINDING /
+    STOP; 17 kinds (+ get_short_constant 44/44, every held sample).
+  - get_short_constant runs on the held words with the code area below
+    the variable cells (decision 19). CCF 18 / 1b read as writes at the
+    old MAR1 / MAR2 (the CCF 1a family; 18 run, 1b read), 0316 / 031e's
+    COND := sw00 although they are JMPF 1 words (otherwise the trail is
+    never pushed), 0203 / 0205's carry as 0012 / 0014's. The variable is
+    bound to {ref, the pool cell}. Seven new injections DIFFER or STOP;
+    the eighth is the rival below.
+  - NOT decided by the census: the rival "0202 / 0204 form a TDAR too"
+    (the same JMPF 1 exception) sends a constant to the tag-indexed bind
+    rows 0248-024d (CCF 1a, the variable bound to the pool word itself);
+    it runs equal on all 44 (`gsc_tdar_pool`). Open decision.
+  - blt 39 FRSTloc (decision 20): witness qxt lib.esp new_obj_term_cell/2
+    (KNOWN-PLAINTEXT); name HELD (syspsi mnemonic, cil_kl0.esp wrapper);
+    a location term PRINTED (Giho 8609 p16). Rows blt 39 first_location
+    and 2d set_location_element, blt 25's location arm (syspsi LOCelm),
+    `kl0.Loc`. utter's repair route runs on through qxt (the turn's
+    m_content / m_gen terms) to tour##sancho_driver, which fails to
+    create font:kanji_28.font; the turn backtracks and the session idles
+    at the situation menu.
+  - The f4 / f5 two-float arm stays open (decision 21).
+  - Next: the 0202 TDAR decision; unify_variable_t; kanji_28 for utter.
 
 ## Decisions (owner, 2026-12-05, in-session)
 
@@ -1137,6 +1204,69 @@ pairing is read but UNDECIDED, because no route runs it. boot0 stays
 suspension (new_string on an unbound Length). Its held words need 4d82's
 constant, the builtin table's 32d4 and the D-code cell 3d4, none of which
 has a held writer: an owner question.
+
+25. **A standing rule for any suspended body built-in** (owner,
+    2026-12-11, on the seventeenth milestone's question). When a body
+    built-in suspends (the shared code 4d80-4dbc):
+    - 32xx := the CSP rule table's entry (in / out DERIVED, V as 32d2's);
+    - 3xx := {COD, 2xx};
+    - 2xx := an OURS instruction plus an OURS proceed, as decision 18
+      did for new_atom;
+    - 4d82's constant: EM2 = 1 (the 4c70 reading), labelled "not
+      discriminated";
+    - read and model the frame drop at 4dbc;
+    - check that 2xx and every continuation cell is free (no held
+      writer, no collision; decision 17's 212 collision);
+    - apply the rule to every further suspended body built-in the route
+      meets, each labelled, without stopping for a new decision.
+
+**Status (F4 eighteenth milestone, ref/pu/readme/f4.md):** decision 25
+is laid for three built-ins: new_string (2d4), string_operation (2b0)
+and b_string (2cb). boot/0 goes 3827 -> 4411; boot0 stays 2027. Two
+points of form, reported:
+- each 2xx also holds a `get_value` per output, as pimm_stubs' stub
+  does, so the goal's output variable gets bound (injection
+  `*_susp_getv_off`);
+- the two-cell built-ins use decision 21's jump form (2xx := jump to a
+  body at 240 / 245).
+
+The new stop is a second scsi_command to the FEP: WRITE(6), CDB 0a 00
+00 00 48 00, not modelled.
+
+**F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
+series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
+
+F6-1. **`psi/kl0.py` traps `illegal_input` for a non-number operand of blt
+    40-49** (owner, 2026-12-10, "recommended", on the F6 fourth
+    milestone's FINDING: an unbound operand of subtract /
+    subtract_constant / divide_constant, where kl0.py refused and the held
+    words take 682c with W16 2). `kl0.Machine._num` replaces `_int` in the
+    ten handlers. An integer is returned as before, a float keeps the
+    refusal, and anything else raises `kl0.Trapped('illegal_input')`,
+    code 2. **Status (F6 fifth milestone):** done. The 16 FINDING are
+    equal. It is MEASURED for an unbound operand of 8 kinds (12
+    SYNTHETIC cells). The name, blt 44 / 47 and bound non-numbers are
+    INFERENCE (`ref/psi3/README.md` "Owner decision: an unbound operand
+    of blt 40-49"). Numbered at the sixth milestone.
+
+F6-2. **get_short_constant: the code area lies below the heap and the
+    stack** (owner, 2026-12-11, on the F6 seventh milestone's question),
+    adopted as INFERENCE from function: 0242's sign arm binds the younger
+    cell to the older, so a pool constant binds right only so. Then
+    decide CCF 18 / 1b from the held words and run the 44 samples.
+    **Status (F6 eighth milestone):** done, 44/44 equal
+    (`ref/psi3/kl0_pu.py` CODE_PC; rival `gsc_code_above` DIFFERs).
+
+F6-3. **blt 39 FRSTloc: a witness and a primary source before a row**
+    (owner, 2026-12-11): the held mnemonic table, TMs, sysidat; if found,
+    implement and run utter's route on. **Status (F6 eighth
+    milestone):** found and done (`psi/kl0_opcodes.tsv` rows blt 39, 2d;
+    `psi/readme/utter.md`).
+
+F6-4. **The f4 / f5 two-float arm stays open** (owner, 2026-12-11): no
+    tag_to_value reading is adopted. Note: a raw-tag reading would put
+    integer (tag 0) before atom (tag 1), against TM-388's atom < integer.
+    **Status:** open; kl0.py's floats-by-value stays blt 66's INFERENCE.
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 

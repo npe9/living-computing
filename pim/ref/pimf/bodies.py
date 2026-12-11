@@ -170,6 +170,128 @@ def new_atom_defer(m):
     m.setR(3, (INT, M32))
 
 
+def body_builtin_suspend(m, w, refs, pos):
+    """the operand subroutine 0d87's suspension (0dd9 -> 4d80): a body
+    built-in's first operand A[x] unbound through one REFo.  A[x] := the
+    REF the dereference stopped at (0dd9), then bb_suspend.  OBSERVED once
+    (ipl:boot/0 3827, new_string on an unbound Length, 125 held words).
+    NOT run (raised): the operand at another position (0d88), a chain of
+    more than one REF.  Injection 'bb_suspend_off' (the old raise)"""
+    if 'bb_suspend_off' in pimf.INJECTED:
+        raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
+    if pos != 1 or len(refs) != 1 or refs[0][0] != REF:
+        raise Unreached('%s: a suspension on operand %d through %d REFs, not run'
+                        % (m.name, pos, len(refs)))
+    m.setA(m.x, refs[-1])
+    bb_suspend(m, refs[-1], None)
+
+
+# the (MRB, inputs, outputs) shapes of the builtin table word run on the
+# held words (OBSERVED): new_string (2, 1), string_operation (2, 2),
+# b_string (1, 3)
+BB_SHAPES = {(0, 2, 1), (0, 2, 2), (0, 1, 3)}
+
+
+def bb_suspend(m, var_ref, ops):
+    """F4 eighteenth milestone, owner decision 25: the shared suspension
+    code 4d80-4dbc of a body built-in that met an unbound input (OBSERVED
+    on the held words, with decision 25's cells laid and 4d82's constant
+    EM2 1: ipl:boot/0 3827 new_string (2 in, 1 out, from 0d87), 3853
+    string_operation (2 in, 2 out, a vector element, from 572f), 4118
+    b_string (1 in, 3 out, from 0d87; outputs through opda, opdb, opd8)).  The
+    goal is made as new_atom's deferred goal (4e9c -> 4e84-4ef4, the same
+    words) and hooked on the variable:
+      R16 + 1, crr - 1 (4d80-4d82: the constant EM2 1, NOT discriminated);
+      the builtin table's [3200 + opcode] gives MRB 0, inputs n, outputs k
+        (decision 25's 32xx); R10's record a: cell 0 := {GOAL, n + k};
+      cell 14 := {VECT3o, b}, b a 3-cell record holding R13, {MOD, m},
+        {INT, pc - m}; cell 13 := R12 (only for code at c0000000 or above:
+        4e8a; a D-code at a low cell skips them); cell 12 := [300 +
+        opcode] (3xx);
+      cells 1..n := the input operands' registers A[ops[0..n-1]] as the
+        routine left them (4e9f-4ea1, opd9 / opda, not dereferenced);
+      each output j (operand ops[n + j]): a fresh variable v off R19, [v]
+        := {UNDF, v}, cell n + 1 + j := R17 := A[ops[n + j]] := {REFo, v}
+        (4ecc-4ec6, the second through opd8 at 4eb9-4eba);
+      R10 := {HOOKo, R1b's cell}, R1b := its link (4d84-4d86, 3349);
+      the variable (var_ref's cell, a REFo): {UNDF, any} -> cell 15 := []
+        and [var] := {HOOKo, a} (4d88-4dbc, the UNDF row 4d90);
+      R03 := -1 (the output loop's lc); R04 := {COD, pc + the instruction's
+        cells} (4ec7-4ec8 and 4d87: pc + 1, pc + 2 for a two-cell one).
+    The instruction ends (4dbc, the built-in's own call frame dropped:
+    f4_count 'bb_susp_frame_*').  NOT run (raised): a variable already
+    hooked, MRB 1, input / output counts other than BB_SHAPES'.
+    R1b's refill when its link is nil (pimf.refill_records).  Injections 'bb_susp_hook_old' (cell 15 := the
+    variable's old word), 'bb_susp_r04_one' (R04 := pc + 1 always)"""
+    op = m.cell[1] >> 24 & 255
+    var = var_ref[1]
+    old = m.M(var)
+    if var_ref[0] != REF or old[0] != UNDF:
+        raise Unreached('%s: the suspension on %s holding %s, not run'
+                        % (m.name, fmt(var_ref), fmt(old)))
+    ent = m.M(BLT_TABLE + op)
+    mrb, n_in, n_out = ent[1] >> 24 & 1, ent[1] >> 20 & 15, ent[1] >> 16 & 15
+    if ops is None:
+        # the operands in the instruction's order: x, y, z and, for four,
+        # the second cell's top byte (b_string 4118: opd8 at 4eba)
+        from vector import second_w4
+        ops = (m.x, m.y, m.z) + ((second_w4(m),) if n_in + n_out == 4 else ())
+    if (mrb, n_in, n_out) not in BB_SHAPES or n_in + n_out != len(ops):
+        raise Unreached('%s: the builtin table word %s (MRB %d, %d in, %d out), not run'
+                        % (m.name, fmt(ent), mrb, n_in, n_out))
+    code = m.M(DCODE_TABLE + op)
+    if code[0] != COD:
+        raise Unreached('%s: the D-code %s is not a COD word (4ef5), not run' % (m.name, fmt(code)))
+    nxt = m.R(0x1b)
+    link = m.M(nxt[1])
+    refill = link == pimf.NIL and 'bb_susp_refill_off' not in pimf.INJECTED
+    if link[0] == ATOM and not refill:
+        raise Unreached("%s: the suspension with R1b's refill (3349), not run" % m.name)
+    m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+    crr = m.R(0x15)
+    m.setR(0x15, (crr[0], (crr[1] - 1) & M32))
+    a = m.R(0x10)[1]
+    if m.pc >= 0xc0000000 or 'bb_susp_dcode_parent' in pimf.INJECTED:
+        # 4e8a: R04 - c0000000, carry (CND1_WORDS): code in the heap, a
+        # module's: the parent record b and cells 13 / 14 (4e8b-4ede).  A
+        # D-code (pc a low cell, OBSERVED ipl:boot/0 4218: string_operation
+        # at 240 suspending again) skips to 4e8f: cells 13 / 14 keep what
+        # the record held.  Injection 'bb_susp_dcode_parent' (made anyway)
+        from heap import code_module
+        mod = code_module(m, m.pc)
+        b = m.popn(3)
+        m.setM(b, m.R(0x13))
+        m.setM(b + 1, (MOD_TAG, mod))
+        m.setM(b + 2, (INT, m.pc - mod))
+        m.setM(a + 13, m.R(0x12))
+        m.setM(a + 14, (VECT3o, b))
+    m.setM(a, (GOAL_TAG, n_in + n_out))
+    for k in range(n_in):
+        m.setM(a + 1 + k, m.A(ops[k]))
+    m.setM(a + 12, code)
+    for j in range(n_out):
+        v = m.pop1()
+        m.setM(v, (UNDF, v))
+        m.setM(a + 1 + n_in + j, (REF, v))
+        m.setR(0x17, (REF, v))
+        m.setA(ops[n_in + j], (REF, v))
+    m.setR(0x10, (HOOK_TAG, nxt[1]))      # 4d85: {HOOKo, R1b's cell} (OBSERVED)
+    if refill:
+        # R1b's last record taken, its link nil (OBSERVED, ipl:boot/0 4013,
+        # string_operation's second suspension, 194 more held words): the
+        # refill 3350 -> 336b-3375 (pimf.refill_records), as new_atom's /
+        # create_shoen's.  Injection 'bb_susp_refill_off' (the raise)
+        pimf.refill_records(m)
+    else:
+        m.setR(0x1b, link)
+    m.setM(a + 15, old if 'bb_susp_hook_old' in pimf.INJECTED else pimf.NIL)
+    m.setM(var, (HOOK_TAG, a))
+    m.setR(3, (INT, M32))
+    ncells = 2 if len(ops) > 3 and 'bb_susp_r04_one' not in pimf.INJECTED else 1
+    m.jump(m.pc + ncells)
+    raise pimf.InstrEnd()
+
+
 @routine('supply_atom_number')
 def supply_atom_number_1e5c(m):
     """supply_atom_number(X, Y, ^Done) (22:B9 x y z; F4 fourteenth

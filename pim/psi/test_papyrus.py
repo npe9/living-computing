@@ -146,9 +146,17 @@ class Session(unittest.TestCase):
         # the theorem, a: prop, b: prop, structure mode; the right click
         # on goal 1, Prover, DO IT, "Proving start ..."; the stop: pmi 31
         # (no kl0 row; F6's file) at the first cell of the held
-        # nj_prover's trans_parameter/2, `trans_parameter({N1},A1)`
+        # nj_prover's trans_parameter/2, `trans_parameter({N1},A1)`, until
+        # the F6 sixth milestone's pmi 31 get_vector_1 row reached master
+        # (merged with the F6 eighth milestone, 2026-12-11).  Now the
+        # prover runs on to nj_prover big/2 @878-879 (PROVER/nj.esp:170-177,
+        # `big(1,_):-!,fail;`): pmi c6 switch_on_term on an integer first
+        # argument, which kl0.py's c6 row refuses (only unbound, atom, list
+        # and vector witnessed; the cc chain after it holds the integer 1).
+        # The screens' dots are unchanged
         stop, rep = session('manual')
-        self.assertEqual(stop, 'opcode: pmi 31 (papyrus##nj_prover @278)')
+        self.assertEqual(stop, 'operand: papyrus##nj_prover @879: pmi c6 on int: only unbound,'
+                               ' atom, list and vector are witnessed')
         self.assertEqual(rep['stages'], [
             'menu', 'papyrus', 'definition', 'macro_mode', 'macro_compile', 'macro_file',
             'macro_user', 'macro_class', 'macro_nature', 'macro_done', 'type_mode',
@@ -156,8 +164,8 @@ class Session(unittest.TestCase):
             'definition_exit', 'setup', 'setup_default', 'setup_logic', 'setup_do_it',
             'load', 'name', 'theorem', 'type_class', 'ext_class', 'type_a', 'type_b',
             'goal_select', 'prover', 'prover_do_it'])
-        self.assertEqual(rep['where'][:3], ['papyrus##nj_prover @278', 'papyrus##call_nj @60',
-                                            'papyrus##my_prover @1a3'])
+        self.assertEqual(rep['where'][:4], ['papyrus##nj_prover @879', 'papyrus##nj_prover @614',
+                                            'papyrus##nj_prover @32', 'papyrus##call_nj @60'])
         # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_9-17, a selection)
         self.assertEqual(rep['dots'], {
             'menu': 107722, 'papyrus': 154665, 'definition': 165789, 'macro_mode': 165711,

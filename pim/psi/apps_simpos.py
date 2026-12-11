@@ -19,6 +19,10 @@ LABELS = {
         'held copy of library_utility, cil ds_bep.esp, has no such method); body OURS: a copy of the fact '
         'put last in the clause store of the class\'s predicate (kl0.dynamic_store, which pmi fd runs); a rule '
         'refuses',
+    ('simpos##library_utility', 'class', 'assertz', 3):
+        'INTERPOLATED (as assert/3; selector and arguments USAGE: COGITO sum inp.v32 read_clause/1 '
+        '`:assertz(#library_utility,cogito_v32##dynamic,M)`, the census row library_utility:assertz/3); '
+        'body OURS: as assert/3, the copy put last (the z of Prolog\'s assertz, INFERENCE)',
     ('simpos##library_utility', 'class', 'asserta', 3):
         'INTERPOLATED (as assert/3, tour_pri.esp:58); body OURS: the copy put first',
     ('simpos##library_utility', 'class', 'retract', 3):
@@ -250,6 +254,39 @@ def install(models, K):
                 out.append(t.ljust(w) if left else t.rjust(w))
                 i = mt.end()
                 continue
+            if re.fullmatch(r'\.\d+', ps) and d in 'cds':
+                # COGITO (sum, IFS No.45, 2026-12-10): `\.Mc`, `\.Md`,
+                # `\.Ms` with no first parameter, fwindow.v32 display/3
+                # `:putf(W,"\.46c\n",[#"="])`, `"\.3d:"`, `"| 対象=\.20s ..."`.
+                # As kwic's re-implementation fncSPutf.esp command/9 reads
+                # N.M (kwic-esp-002, INFERENCE as window.md's table): the
+                # first parameter N defaults to 1; c gives M copies of the
+                # character, d the number's first M characters, s the
+                # string cut to M and padded to max(N, M) = M, blanks
+                # before it (`<`: after).  The `\N.Ms` form with N above
+                # (GOG) is unchanged
+                mm = int(ps[1:])
+                a = arg(d)
+                if d == 'c':
+                    if not isinstance(a, int) or isinstance(a, bool):
+                        raise K.Refusal('simpos', 'putf/3: \\c of %r' % (a,))
+                    out.append(char(a) * mm)
+                elif d == 'd':
+                    if not isinstance(a, int) or isinstance(a, bool):
+                        raise K.Refusal('simpos', 'putf/3: \\d of %r' % (a,))
+                    out.append(str(int(a))[:mm])
+                else:
+                    if not isinstance(a, K.Str):
+                        raise K.Refusal('simpos', 'putf/3: \\s of %r' % (a,))
+                    # cut by elements, not by the text (a code with no
+                    # character is a `<hhhh>` token of 6, kl0.Str)
+                    cs = a.codes()[:mm]
+                    t = K.Str('')
+                    t.set_codes(cs)
+                    pad = ' ' * (mm - len(cs))
+                    out.append(t.text + pad if left else pad + t.text)
+                i = mt.end()
+                continue
             if ps and n is None:
                 raise K.Refusal('simpos', 'putf/3: parameters %r in %r not taken' % (ps, fmt))
             if d == 'n':
@@ -464,7 +501,9 @@ def install(models, K):
             # PAPYRUS (2026-12-10): the class as the term Package##Name
             # (papyrus_library assert_data/4 with the id the definition
             # compiler builds, demo/DATA_BASE/compile.esp.1), read as the
-            # id 'Package##Name' (INFERENCE, as library get_class_object/3)
+            # id 'Package##Name' (INFERENCE, as library get_class_object/3).
+            # COGITO (sum, 2026-12-10) names cogito_v32##dynamic so too
+            # (inp.v32 init_meaning/0; USAGE, 155 uses in the .v32 files)
             c = K.Atom('%s##%s' % (K.deref(c.args[1]).name, K.deref(c.args[2]).name))
         if not isinstance(c, K.Atom):
             raise K.Refusal('unbound argument' if isinstance(c, K.Var) else 'simpos',
@@ -595,6 +634,7 @@ def install(models, K):
     models[(U, 'instance', 'get_class_names', 4)] = get_class_names
     models[(U, 'class', 'assert', 3)] = asserted(False)
     models[(U, 'class', 'asserta', 3)] = asserted(True)
+    models[(U, 'class', 'assertz', 3)] = asserted(False)      # COGITO (sum, 2026-12-10)
     models[(U, 'class', 'retract', 3)] = retract3
     models[(U, 'class', 'retract_all', 4)] = retract_all4
     models[('simpos##directory', 'class', 'retrieve_with_wildcard', 4)] = retrieve_with_wildcard
