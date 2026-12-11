@@ -387,6 +387,14 @@ CMD_LIST, DONE_LIST = 0xa000005d, 0xa000005c
 BUSY_HEAD = 0xa0000056
 NCAB = 0xa1
 ROOM_FLOOR = 0x50
+# The TEST UNIT READY instance of the general frames above (identify c0,
+# then the command packet [0, c0c + 1 = 7] and the all-zero CDB), the
+# packets' bytes without the tail, as the ninth milestone OBSERVED them.
+# fep_send builds them from the record now; this copy is the pin
+# psi/test_csp_to_fep.py compares with what the held CSP's send_to_FEP
+# reads (the boot0 run checks fep_send against the held words at 377).
+FEP_PACKETS = ((0x00, 0xff, 0x1d, 0x06, 0xc0, 0x00, 0x00),
+               (0x00, 0xff, 0x1d, 0x02, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00))
 
 
 def _make_goal(m, var):
