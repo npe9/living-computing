@@ -1543,8 +1543,8 @@ cell's address} (the tsv's `cell + s16`, the cell at the OURS
 - 0242 / 0254: sign(cell - pool). With the pool below the cell (decision
   19) 0315 / 031d go to 0316 / 031e. Below the boundary, 0243 / 0255 set
   sw00 (MCF 0b).
-- 0316 / 031e: MDR1 := {ref 6, MDR2} (TGIF 3 EM1 10), COND := sw00
-  (CNDF 7 EM1 10). They are JMPF 1 words, and ref/pu's rule
+- 0316 / 031e: MDR1 := {ref 6, MDR2} (a TGIF 3 stamp: EM2 6; EM1 10
+  is the condition select), COND := sw00 (CNDF 7 EM1 10). They are JMPF 1 words, and ref/pu's rule
   (`cndf_free`) forms no COND there. They join J1_CNDF_WORDS
   (INFERENCE from function, as ref/pu's 1ef6 / 1ef8): without it sw00's
   reset and set are dead, and a cell below the boundary is never trailed,
@@ -1560,7 +1560,11 @@ cell's address} (the tsv's `cell + s16`, the cell at the OURS
   written but the trail push; the model's binding is the constant kl0.py's
   own op_get_constant loads (Sample.pool, the repr taken when the
   instruction ran). By construction: the pool address is the S stage's
-  seed, and no pool content is compared.
+  seed, and no pool content is compared; MDR2 is seeded already tagged
+  ref 6, so the pinned run does not test 0316's stamp (a scratch run
+  with a tag-0 seed did: the word written is tagged 6).
+- The census is not evidence for decision 19: the 44 samples are equal
+  under the rival below too.
 
 ### Not decided: does 0202 / 0204 form a TDAR?
 

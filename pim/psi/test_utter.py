@@ -210,7 +210,10 @@ class RepairRoute(unittest.TestCase):
         # file holds.  :utter fails, the turn backtracks into its other
         # answers (16 generator runs in all), start/0's repeat makes the
         # windows anew, and the session idles at tt_situation's menu
-        # (the read of the next situation file)
+        # (the read of the next situation file).  Several broken runs
+        # end at the same idle (utter.json: output_end_unused and three
+        # more no longer fail this test), so test_repair_output is the
+        # discriminating one for the repair route
         stop, r = session('repair')
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])

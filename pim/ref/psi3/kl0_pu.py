@@ -544,8 +544,9 @@ BR_PC = 0x00001000      # OURS: the next cell's address, R04's seed (injection '
 #         below the boundary (COND false) 0243 / 0255 set_sw00 (MCF 0b)
 #   0315 / 031d  the sign arm: the pool below the cell -> 0316 / 031e,
 #         above -> 0319 (both tags; 031d also YR := R13)
-#   0316 / 031e  MDR1 := {ref 6, MDR2} (TGIF 3 EM1 10), COND := sw00
-#         (CNDF 7 EM1 10) in a JMPF 1 word
+#   0316 / 031e  MDR1 := {ref 6, MDR2} (a TGIF 3 stamp; ref/pu's decode
+#         gives tag 6, EM2 6, from a tag-0 seed: scratch run), COND :=
+#         sw00 (CNDF 7 EM1 10) in a JMPF 1 word
 #   0317 / 031f  CCF 18 'unify_write mar1 mdr1', MAR1 := R1f, MDR1 :=
 #         {lundf / gundf, the cell}, end unless COND; 0318 / 0320 push MDR1
 #         at R1f and step R1f (as 002e: the trail)
@@ -586,7 +587,9 @@ BR_PC = 0x00001000      # OURS: the next cell's address, R04's seed (injection '
 # bound to the pool word itself, not a ref to it, with no sign test.  The
 # 44 samples run equal that way too: injection 'gsc_tdar_pool' (NOT caught).
 # By construction: the pool address is the S stage's seed; no pool content
-# is compared under the pinned reading (only that A's cell gets {ref, it}).
+# is compared under the pinned reading (only that A's cell gets {ref, it});
+# MDR2 is seeded already tagged ref 6, so the pinned run does not test
+# 0316's stamp (a scratch run with a tag-0 seed did: tag 6).
 FORMS0[0x029] = ('x_pool', None, ())
 CODE_PC = 0x00000fff    # OURS: the instruction's cell (the code area, below every variable cell)
 GSC_POOL_WORD = {'str': (3, 0x00300000), 'cons': (2, 0x00200000)}   # OURS values; tags strg 3 / list 2 (KL0.md pairing)

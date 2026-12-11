@@ -48,6 +48,18 @@ Two routes are scripted (`psi/papyrus.py --route`):
     `trans_parameter({N1},A1)`), whose first argument is the prover
     parameters `{20}`. This is an owner question for kl0.py (F6's file),
     below.
+  - **Since the F6 sixth milestone's rows reached master (merged
+    2026-12-11 with the F6 eighth milestone):** pmi 31 is get_vector_1
+    (decision 1 below, done by F6), and the prover runs on. The stop is
+    now `operand: papyrus##nj_prover @879: pmi c6 on int: only unbound,
+    atom, list and vector are witnessed`, from `nj_prover @614`, `@32`,
+    `call_nj @60`. @878 is the held `big/2` (PROVER/nj.esp.1:170-177;
+    `big(1,_):-!,fail;` is its second clause): `e4 02 00 19`, then pmi c6
+    switch_on_term on A0, an integer. kl0.py's c6 row refuses an integer
+    (not witnessed). The cc chain after it (@87c `cc 00 00 14`, the
+    integer 1) suggests an integer takes the constant target as an atom
+    does (INFERENCE, not adopted: a kl0.py question for F6). The screens'
+    dots are unchanged (test_manual_route).
   - The prover was handed `{[], a=>((a=>b)=>b)}` (the term
     `{=>,a,{=>,{=>,a,b},b}}`, OBSERVED with a send trace), with
     `cap_type##implication` as Sigma and `system_macro##nj` as Macro.
@@ -405,7 +417,12 @@ is passed.
 Run by `python3 tools/inject_run.py tools/injections/papyrus.json`,
 2026-12-10, after the second milestone: all 35 caught as documented
 (OBSERVED), the failed tests. The first milestone's 13 now fail
-test_manual_route too where they failed test_route.
+test_manual_route too where they failed test_route. Re-run 2026-12-11
+after the F6 eighth milestone moved the manual route's stop: 35 caught,
+34 as documented; make_package_missing now fails setUpClass (the Units
+class) where it failed test_library_utility_make_package, because
+psi/tools_simpos.py (the SIMPOS tools merge) reads the make_package
+model at import. The expect set is updated.
 
 - records_not_entered: test_manual_route, test_route
 - superior_input_not_shared: test_manual_route, test_route
@@ -415,8 +432,8 @@ test_manual_route too where they failed test_route.
   test_infer_contra_modify, test_verification
 - library_utility_check_missing: test_library_utility_check,
   test_manual_route, test_route
-- make_package_missing: test_library_utility_make_package,
-  test_manual_route, test_route
+- make_package_missing: setUpClass (Units), test_manual_route,
+  test_route (test_library_utility_make_package until 2026-12-11)
 - accessor_unparsing_missing: test_manual_route, test_route
 - buffer_ignores_unparsing_pool: test_buffer_unparsing_pool,
   test_manual_route, test_route
