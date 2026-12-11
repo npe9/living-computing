@@ -45,7 +45,7 @@
   },
   {
    "name": "graphics_clear_keeps_drawings",
-   "file": "psi/standin/as_graphics.esp",
+   "file": "psi/cal_esp.py",
    "old": ":clear(W) :- W!drawings := [], :redraw(W);",
    "new": ":clear(W) :- :redraw(W);",
    "expect": [

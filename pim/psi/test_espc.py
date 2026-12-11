@@ -3196,7 +3196,13 @@ end.''', 'simpos')
         # exception 17.  With PAPYRUS's 4 rows (merged tree, row by row
         # against master f695f4ad's kl0.py: the same 1 row): 1,604,
         # 860 / 268 / 458, exception 17
-        self.assertEqual((len(rows), out), (1604, {'success': 860, 'failure': 268, 'refused': 458, 'exception': 17,
+        # CAL in ESP (2026-12-10; row by row against master 220bcd2c's
+        # stand-ins): 2 new inherited rows, nothing else: pimos_window
+        # read/2 (pmacs_window, a slot-constant original_buffer) and
+        # pimos_window_editor move_to_input_position/1 (standard_editor,
+        # get_interpreter/2 to a slot constant), both refused: 1,606,
+        # 860 / 268 / 460, exception 17
+        self.assertEqual((len(rows), out), (1606, {'success': 860, 'failure': 268, 'refused': 460, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3225,8 +3231,10 @@ end.''', 'simpos')
         # standard_editor's new editor methods); 219 for KNOV (2026-12-09):
         # pimos_window gett/2 and getc/2 (new rows) and
         # set_input_position/1 (now reads the editor's buffer); 221 for GOG
-        # (2026-12-10): pimos_window_editor execute_command/2, recenter/1
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 221)
+        # (2026-12-10): pimos_window_editor execute_command/2, recenter/1;
+        # 223 for CAL in ESP (2026-12-10): pimos_window read/2,
+        # pimos_window_editor move_to_input_position/1
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 223)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3405,7 +3413,11 @@ end.''', 'simpos')
         # release_TMSG/2, illegal_input), refused -> exception here too;
         # with GOG's rows (merged tree): 1,600, 914 / 292 / 376, exception 17;
         # with PAPYRUS's (merged tree): 1,604, 918 / 292 / 376, exception 17
-        self.assertEqual((len(rows), out), (1604, {'success': 918, 'failure': 292, 'refused': 376,
+        # CAL in ESP (2026-12-10): test_fep_census's 2 new rows; with the
+        # recipes move_to_input_position/1 succeeds (the recipe's editor
+        # has a buffer), read/2 waits for a key (would suspend): 1,606,
+        # 919 / 292 / 377
+        self.assertEqual((len(rows), out), (1606, {'success': 919, 'failure': 292, 'refused': 377,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3453,8 +3465,9 @@ end.''', 'simpos')
         # KNOV (2026-12-09): 31, pimos_window gett/2 and getc/2 (new rows,
         # waiting for a key); GRAPE past the title window (2026-12-10):
         # 32, pimmcsp pseudo_pe_process wait/1 (process wait/1 joined the
-        # stand-in: the process suspends on post)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 32)
+        # stand-in: the process suspends on post); CAL in ESP (2026-12-10):
+        # 33, pimos_window read/2 (new row, waiting for a key)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 33)
         self.assertNotIn('simpos##stream:see/2', {K.simpos_target(r[5]) for r in rows})
         self.assertEqual(by[('as_pimos_device', 'instance', 'loop_main/1')][:2],
                          ('refused', 'receiver a slot constant'))
@@ -3667,7 +3680,7 @@ end.''', 'simpos')
             # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
             # KNOV (2026-12-09): 8; GRAPE's word_processor_mode/2
             # (2026-12-09): 1
-            self.assertEqual(len(fwd), 1604)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4
+            self.assertEqual(len(fwd), 1606)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before CAL's 2
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

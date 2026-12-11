@@ -53,7 +53,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (131 files with methods) | 1038 | 28 | 54 | 0 | 69 | 519 | 193 | 0 | 4 | 0 | 171 | 0 | block 1009, group 29 |
+| ESP stand-ins (131 files with methods) | 1037 | 28 | 54 | 0 | 69 | 519 | 192 | 0 | 4 | 0 | 171 | 0 | block 1008, group 29 |
 | Python models | 129 | 2 | 1 | 0 | 4 | 67 | 24 | 0 | 0 | 0 | 31 | 0 | LABELS 75, docstring 37, module 17 |
 
 55 of the 186 stand-in files define no method of their own (natures and slots only).
@@ -363,7 +363,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-as_class_maker | as_class_maker: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_class_maker.esp` |
 | SI-as_class_with_lock | as_class_with_lock: 2 of 3 methods not PRINTED/HELD | RECONSTRUCT | HELD 1, INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_class_with_lock.esp` |
 | SI-as_event_handler | as_event_handler: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_event_handler.esp` |
-| SI-as_graphics | as_graphics: 27 of 27 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 26, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_graphics.esp` |
+| SI-as_graphics | as_graphics: 26 of 26 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 25, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_graphics.esp` |
 | SI-as_input | as_input: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_input.esp` |
 | SI-as_input_buffer | as_input_buffer: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1, INFERENCE 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_input_buffer.esp` |
 | SI-as_markers | as_markers: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 2, INFERENCE 6 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_markers.esp` |

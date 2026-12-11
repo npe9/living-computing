@@ -171,7 +171,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/fuzclust.md`](readme/fuzclust.md) | 228 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant opens its window, then stops (a drawn window given a superior) |
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 318 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10) |
 | [`readme/papyrus.md`](readme/papyrus.md) | 267 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; the PROOF EDITOR, Load, a theorem drawn as goal 1; stops where a class is made at run time from a term (2026-12-10) |
-| [`readme/cal_esp.md`](readme/cal_esp.md) | 226 | CAL in ESP (IFS No.19), the tenth: espc over cal2.12; the CAL window, Fig. 1's goal and the manual's linear-solver session as printed, to halt. (2026-12-10) |
+| [`readme/cal_esp.md`](readme/cal_esp.md) | 254 | CAL in ESP (IFS No.19), the tenth: espc over cal2.12; the CAL window, Fig. 1's goal and the manual's linear-solver session as printed, to halt. (2026-12-10) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 216 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 215 | Open items |
 

@@ -113,6 +113,35 @@ def held_text(member):
     return t
 
 
+# The tree menu's clear/1 (astree.esp draw_tree/2, redraw_tree/2: `:clear(
+# Tree)` on a tree_menu, whose natures as_tree_menu, as_graphics_menu,
+# inferior_window ... give only grmenu.esp:87-92's `before` demon, so the
+# primary is a SIMPOS nature's; window.md §2.3 clear/1 "clear the window").
+# Not in a shared stand-in: as_graphics is a nature of windows whose
+# as_output already answers clear/1, and a second primary there is ORed
+# with it (TM-388 §3.4): GOG's board, backtracking into it, ran ten times
+# slower (MEASURED 2026-12-10).  So the primary is this OURS class's, and
+# tree_menu's clear/1 is modelled as its combined method with that primary.
+TREE_CLEAR = PACKAGE + '##cal_tree_menu_clear'
+TREE_CLEAR_SRC = """class cal_tree_menu_clear has
+instance
+:clear(W) :- W!drawings := [], :redraw(W);
+end.
+"""
+
+
+def tree_clear(m):
+    """tree_menu's clear/1: its before demon, then TREE_CLEAR's primary
+    (what was drawn dropped, the window drawn again).  OURS"""
+    import copy
+    co = m.lib.build(PACKAGE + '##tree_menu')
+    meth = m.lib.send(co, 'instance', 'clear', 1)
+    prim = m.lib.send(m.lib.build(TREE_CLEAR), 'instance', 'clear', 1)
+    meth = copy.copy(meth) if meth is not None else copy.copy(prim)
+    meth.primaries = list(prim.primaries)
+    return m.run_combined(co, meth, None)
+
+
 def named_call(m):
     """:cal_named_standard_popup_menu_create(Class, Init, Menu): the class
     method create/3 that standard_popup_menu answers, run with the receiver
@@ -211,6 +240,12 @@ def install(m):
     mendels.install_fonts(m)
     mendels.substitute_font(m, 'kanji_cal.font', 'kanji_16.font')
     m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = get_atom_token
+    import espc
+    ts, failed = espc.compile_text(TREE_CLEAR_SRC, PACKAGE)
+    assert not failed, failed
+    for t in ts:
+        m.lib.add(t)
+    m.models[(PACKAGE + '##tree_menu', 'instance', 'clear', 1)] = tree_clear
     m.models[(PACKAGE + '##context_control_menu', 'class',
               NAMED_CALL[1][1:NAMED_CALL[1].index('(')], 3)] = named_call
 

@@ -284,18 +284,6 @@ attribute background := white;
         kept(W, [copied, Src, OX, OY]);
 :copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
 
-% :clear(W) -- CAL in ESP (2026-12-10).  INTERPOLATED (USAGE: cal-esp
-% cal2.12/astree.esp draw_tree/2 and redraw_tree/2 send clear/1 to a
-% tree_menu, whose natures are as_tree_menu (as_graphics_menu: as_graphics,
-% as_mouse_input) and inferior_window; as_graphics_menu has only a
-% `before` demon for it, grmenu.esp:87-92, so the primary is a SIMPOS
-% nature's; window.md §2.3 clear/1 "clear the window", USAGE 35; body
-% OURS): what was drawn is dropped and the window drawn again.  A window
-% with as_output before as_graphics (every stand-in here) keeps
-% as_output.esp's clear/1, which also drops the drawings.
-% LABEL: INFERENCE (the selector USAGE; the body OURS)
-:clear(W) :- W!drawings := [], :redraw(W);
-
 % :drawings_again(W) -- INTERPOLATED (selector and body OURS): what was drawn, drawn
 % again in order, after the window is drawn again (basic_window.esp
 % contents/1 sends it when the window's drawings are not []).
