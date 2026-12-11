@@ -612,8 +612,8 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   (via `finds.md` §5a.3).
 - Completeness: full listings for the class layer. The disk format is
   prose (TR-524).
-- Today (2026-12-10, `psi/readme/simpos_fs_classes.md`): the nine stood
-  in from App. A (PRINTED natures and methods; elided methods a held
+- Today: the nine stood in from App. A (2026-12-10,
+  `psi/readme/simpos_fs_classes.md`; PRINTED natures and methods; elided methods a held
   caller needs from the CESP port, HELD-SOURCE, or INFERENCE); ROAM and
   the file manager are OURS local-only glue; the on-disk side
   (`physical_binary_file`, `simpos_fs.py`) stays OURS. `directory.esp`

@@ -34,8 +34,27 @@ HELD-SOURCE (CESP port) / INFERENCE / OURS per method).
 - test_remote_refused: TR-524 p18's remote example refuses loud (ROAM is
   not modelled).
 
-Injections, OBSERVED (tools/injections/simpos_fs_classes.json, run by
-tools/inject_run.py): filled in below at the end of the step.
+- test_put_data_sets_size: buffer put_data/2 sets the size to the
+  string's (INFERENCE; the CESP port keeps an earlier size).
+
+Injections, OBSERVED 2026-12-10 (tools/injections/simpos_fs_classes.json,
+tools/inject_run.py; tests this file and test_mendels.py FepStore; each
+restored by the tool, `git diff` clean after), 9/9 caught:
+  accessor_as_printed_File (the printed unbound File): test_fep_write_chain,
+      test_printed_examples, test_write_then_read
+  natures_reordered (binary_file): test_natures
+  l_call_add_reads (local_binary_file): test_printed_examples, test_read_data
+  g_call_no_local (logical_object): test_delete_and_expunge,
+      test_fep_write_chain, test_printed_examples, test_read_data,
+      test_write_then_read
+  write_next_no_increment (accessor): test_fep_write_chain
+  put_data_keeps_size (buffer, the CESP port's rule): test_put_data_sets_size
+      (not caught until that test was added)
+  physical_add_prepends (simpos_files.py): test_printed_examples
+  remote_or_local_unwrapped: test_models_labelled, test_printed_examples,
+      test_read_data
+  physical_open_not_marked: test_fep_write_chain, test_printed_examples,
+      test_read_data, test_write_then_read
 """
 import os
 import re
@@ -247,6 +266,20 @@ class Chain(unittest.TestCase):
         self.assertEqual(self.text(f), 'first second')
         self.assertEqual(m.get_slot(f, 'size'), 24)
         self.assertEqual(K.deref(m.get_slot(f, 'opened')), 0)
+
+    def test_put_data_sets_size(self):
+        # buffer.esp put_data/2: the size becomes the string's (INFERENCE
+        # from TR-524 PDF p12; the CESP port keeps an earlier size), so a
+        # request_data_size/2 before it does not cut the data
+        K = self.K
+        B = K.ClassRef('simpos##binary_file_accessor')
+        acc, s = K.Var(), K.Var()
+        self.assertTrue(self.send(B, 'create', [acc, 0]))
+        acc = K.deref(acc)
+        self.assertTrue(self.send(acc, 'request_data_size', [2]))
+        self.assertTrue(self.send(acc, 'put_data', [K.Str('abcd')]))
+        self.assertTrue(self.send(acc, 'get_data', [s]))
+        self.assertEqual(K.deref(s).text, 'abcd')
 
     def test_remote_refused(self):
         K = self.K
