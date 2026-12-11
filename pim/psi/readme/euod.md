@@ -215,6 +215,25 @@ table above).
 - `psi/test_esp_census.py` test_simpos_qualified: aligndp's example
   missing class was standard_window, which is now provided. The
   example is now font_13.
+- `psi/test_espc.py`:
+  - test_fep_census 860 / 268 / 459 → 860 / 269 / 458, and
+    test_step3f_census_recipes 918 / 292 / 377 → 918 / 293 / 376.
+    Compared row by row against e6efcefe, one row changed and none is
+    new: remote_pimfep_executor message/3 used to be refused at
+    messenger show/2 (class not loaded). It now fails past the
+    stand-in.
+  - test_kappa2 19,724 / 2,000 → 19,770 / 2,011 compared / exact. Row
+    by row: the refusal causes "character" 20 → 0 (newlines in strings)
+    and "meta#" 2 → 0. 46 rows leave refused, and no exact row is lost.
+  - test_compiled_whole: messenger, port_set and standard_window
+    added.
+  - test_methods_labelled: per-method labels added to messenger,
+    port_set and as_message create/2.
+- `psi/test_gog_esp.py` test_compile: 17 → 11 refused. The keypad#
+  refusal and the five locals that called it are gone.
+- `psi/test_mendels.py` Menus: the test's recorder class `messenger`
+  now replaces the stand-in on its own machine (before, it was "loaded
+  twice").
 - run_everything: the E:euod row (NOT-RUN → PARTIAL). gaps: the
   APP-E:euod row and standin_audit.tsv (regenerated).
 

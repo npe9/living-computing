@@ -30,6 +30,9 @@ class messenger has
 % OURS: the window of the last message shown, 0 before the first
 attribute window := 0;
 
+% INTERPOLATED (selector and arguments USAGE: EUODHILOS DEF/def.esp:705,
+% DB/db1.esp:626-641; cil INSTALL.esp:24-70; the head above): the
+% message in a small window; the caller goes on (body OURS)
 :show(Class, Message) :- :show(Class, Message, []);
 
 :show(Class, Message, Options) :-
@@ -42,6 +45,9 @@ attribute window := 0;
         :putl(W, Message),
         Class!window := W;
 
+% INTERPOLATED (selector and arguments USAGE: EUODHILOS DB/db1.esp:674,
+% :678; the head above): the message as a one-item menu's title,
+% returning when the item is chosen (body OURS)
 :confirm(Class, Message) :- :confirm(Class, Message, []);
 
 :confirm(Class, Message, _) :-

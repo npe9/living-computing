@@ -112,7 +112,11 @@ class Compile(unittest.TestCase):
         self.assertEqual(len(ts), 227)
         self.assertEqual(len(rep['dropped']), 0)
         self.assertEqual((rep['failed'], len(rep['replaced'])), ({}, 1))
-        self.assertEqual(len(rep['refused']), 17)
+        # EUODHILOS (2026-12-10): keypad#"c" a constant (espc,
+        # psi/readme/euod.md): constant macro keypad# 1 -> 0 and the locals
+        # calling it, calls a refused local 12 -> 7: 11 refused (bytes# 3,
+        # divide/3 1, the 7 locals; docs/esp_census.md's gog_esp row)
+        self.assertEqual(len(rep['refused']), 11)
 
 
 class Session(unittest.TestCase):

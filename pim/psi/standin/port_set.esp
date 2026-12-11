@@ -28,7 +28,8 @@ nature stream_set;
 instance
 
 % :receive(Set, ^Message) -- the next message on any port of the set
-% (DB/db3.esp:860)
+% (DB/db3.esp:860).  INTERPOLATED (selector USAGE; the meaning INFERENCE,
+% the head above; body OURS)
 :receive(Set, Message) :- :get(Set, Message);
 
 end.
