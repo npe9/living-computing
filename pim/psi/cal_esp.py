@@ -254,7 +254,7 @@ def install(m):
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
     'cal_item': (977, 637),
-    'cal_window': (270, 220),       # inside the CAL window (cal_esp_2_cal.png)
+    'cal_window': (270, 380),       # inside the CAL window, below the context pane (cal_esp_2_cal.png)
 }
 # users_manual.tex ch. 3 (HELD): the keyboard cursor is in the CAL window
 # (step 5; here a click selects it, OURS: this model selects the window

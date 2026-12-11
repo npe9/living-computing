@@ -125,19 +125,6 @@
    ]
   },
   {
-   "name": "manipulator_position_ignored",
-   "file": "psi/standin/basic_window.esp",
-   "old": "        W!at_mouse := yes, options(W, Os);",
-   "new": "        options(W, Os);",
-   "expect": [
-    "test_fig_1_goal",
-    "test_halt",
-    "test_linear_session",
-    "test_route",
-    "test_solver_smplx"
-   ]
-  },
-  {
    "name": "atom_token_not_modelled",
    "file": "psi/cal_esp.py",
    "old": "    m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = get_atom_token\n",

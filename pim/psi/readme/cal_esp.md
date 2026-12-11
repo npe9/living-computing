@@ -97,7 +97,8 @@ Differences from the printed pages, all listed:
 2. The system menu, then "CAL".
 3. A left click in the CAL window (OURS). The manual says the keyboard
    cursor moves into the CAL window; this model selects the window shown
-   last, the context tree's.
+   last, the context tree's. The click is below the context pane, which
+   sits over the CAL window's upper left (both at the default place).
 4. Each goal is typed and RETURN pressed. CAL then writes `? ` and reads
    a key: `;` asks for another solution (ch. 3 "Goal Sequence"). RETURN
    ends it (OURS key choice).
@@ -139,7 +140,7 @@ Differences from the printed pages, all listed:
 |---|---|---|
 | `standin/process.esp` | `catch/5`: catch/8 with no abort goal (control.esp do/2) | INTERPOLATED |
 | `standin/basic_window.esp` | `get_inside_pixel_size/3`: the inside in dots (scawin.esp:196-198) | INTERPOLATED |
-| `standin/basic_window.esp` | options `position(manipulator)`: at the mouse when shown; `size(manipulator)`: 0 x 0, no sweep, so the program's minimum applies (ctree.esp:90-104; manual ch. 3 steps 1-3) | INFERENCE |
+| `standin/basic_window.esp` | option `size(manipulator)`: 0 x 0, no sweep, so the program's minimum applies (ctree.esp:90-104; manual ch. 3 steps 1-3). `position(manipulator)` stays ignored: placing it at the mouse moved KNOV's windows (test_knov, MEASURED) | INFERENCE |
 | `standin/as_graphics.esp` | `copy/9`: the view's drawings become the source's, moved (scawin.esp redisplay/1); not cut at the block | INFERENCE |
 | `standin/standard_io_window.esp` | `get_position/3` of a top window not drawn yet: the option's place, or the mouse for `manipulator` (cwindow.esp:33-45; ch. 3 step 4) | INFERENCE |
 | `standin/standard_io_window.esp` | `get_parsing_operator/2`, `set_parsing_operator/2`, as pmacs_window's (cwindow.esp:40) | INTERPOLATED |
@@ -210,9 +211,9 @@ debugger, the file menu).
 | # | Stage | Shows |
 |---|---|---|
 | 1 | menu | the system menu with CAL |
-| 2 | cal | the CAL window `CAL ver2.12 (solver: alg)` with `?-` (Fig. 2); the context tree and current context windows at the lower right |
+| 2 | cal | the CAL window `CAL ver2.12 (solver: alg)` with `?-` (Fig. 2); the context pane (context tree and current context) over its upper left, at the default place |
 | 3 | select | the CAL window selected |
-| 4 | fig1 | `alg:x^2+y^2 = 2.` answered `y^2 = -x^2 + 2`; Current Context(no1) |
+| 4 | fig1 | (the CAL window selected and in front; the context pane behind it) `alg:x^2+y^2 = 2.` answered `y^2 = -x^2 + 2`; Current Context(no1) |
 | 5 | solver | `solver(smplx).`, `yes`, the title `(solver: smplx)` |
 | 6 | smplx_constr | the two constraints in slack form |
 | 7 | smplx_max1 | `max = 7`, `x = 3`, `y = 2` |
@@ -247,7 +248,7 @@ debugger, the file menu).
 ## Injections
 
 `tools/injections/cal_esp.json`, run with `tools/inject_run.py`
-(2026-12-10): 13 injections, all caught; the observed failure sets are the
+(2026-12-10): 12 injections, all caught; the observed failure sets are the
 file's `expect` lists and `psi/test_cal_esp.py`'s header. Every stand-in
 and model in the table above has one. `graphics_clear_keeps_drawings`,
 `input_position_missing` and `pmacs_read_missing` are caught by the

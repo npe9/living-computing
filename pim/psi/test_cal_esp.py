@@ -21,7 +21,7 @@ the repository).  The archive is read in memory; without it the session
 tests are skipped.
 
 Injections, OBSERVED 2026-12-10 (tools/injections/cal_esp.json, all
-13 caught as documented):
+12 caught as documented):
   catch5_missing: test_catch_5, test_fig_1_goal, test_fig_2_prompt, test_halt, test_linear_session, test_route, test_solver_smplx
   pixel_size_missing: test_fig_1_goal, test_halt, test_inside_pixel_size, test_linear_session, test_route, test_solver_smplx
   copy_not_kept: test_graphics_copy_and_clear, test_route
@@ -32,7 +32,6 @@ Injections, OBSERVED 2026-12-10 (tools/injections/cal_esp.json, all
   pmacs_read_missing: test_route
   input_data_not_copied: test_halt, test_linear_session, test_route, test_solver_smplx
   manipulator_size_full: test_fig_1_goal, test_halt, test_linear_session, test_manipulator_options, test_route, test_solver_smplx
-  manipulator_position_ignored: test_fig_1_goal, test_halt, test_linear_session, test_route, test_solver_smplx
   atom_token_not_modelled: test_halt, test_linear_session, test_route
   named_call_not_modelled: test_fig_1_goal, test_halt, test_linear_session, test_route, test_solver_smplx
 """
@@ -110,11 +109,11 @@ class Session(unittest.TestCase):
         # OBSERVED 2026-12-10 (docs/simpos/screens/cal_esp_1-11): the system
         # menu with CAL; the CAL window with ?- and the context tree and
         # current context windows; the goals and their answers; halt.
-        self.assertEqual(rep['dots'], {'menu': 107539, 'cal': 117922, 'select': 118091,
-                                       'fig1': 119880, 'solver': 119843,
-                                       'smplx_constr': 124801, 'smplx_max1': 125645,
-                                       'smplx_max2': 125707, 'smplx_min': 125815,
-                                       'smplx_max3': 126733, 'halt': 100517})
+        self.assertEqual(rep['dots'], {'menu': 107539, 'cal': 115106, 'select': 103192,
+                                       'fig1': 104305, 'solver': 104944,
+                                       'smplx_constr': 108340, 'smplx_max1': 109110,
+                                       'smplx_max2': 109097, 'smplx_min': 109131,
+                                       'smplx_max3': 109993, 'halt': 100517})
 
     def test_fig_2_prompt(self):
         _stop, rep = session()
@@ -205,7 +204,7 @@ class Units(unittest.TestCase):
         self.assertTrue(self.run_goal(':get_atom_token(#symbolizer, x, %d)' % n))
 
     def test_manipulator_options(self):
-        # position(manipulator): at the mouse when shown; size(manipulator):
+        # position(manipulator): ignored (the default place); size(manipulator):
         # 0 x 0 (no sweep), so a program's own minimum applies
         self.assertTrue(self.run_goal(
             ':create(#essential_window, [size(manipulator), position(manipulator)], W), '
