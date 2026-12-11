@@ -80,18 +80,18 @@ instance
 % not kept, as a new 16-bit string (standard_io_window.esp getl/2's form).
 % LABEL: INTERPOLATED (selector and meaning as standard_io_window.esp's
 % getl/2, USAGE window.md §2.4 "read one line"; body OURS)
+:getl(W, Line) :-
+        line_typed(W, [], Codes),
+        count(Codes, 0, N),
+        new_string(Line, N, 16),
+        fill(Codes, Line, 0);
+
 % :putb(W, String, N) -- COGITO (sum, 2026-12-10): michigo.v32 init_wk/2's
 % second clause `:putb(#michigo!window, "中間言語が...ません。", 35)`.  The
 % first N characters of String at the cursor (pmacs_window.esp's putb/3,
 % its labels).
 % LABEL: INTERPOLATED (selector USAGE window.md §2.4 putb/3, sum; body OURS)
 :putb(W, S, N) :- substring(S, 0, N, T), :write_line(W, T);
-
-:getl(W, Line) :-
-        line_typed(W, [], Codes),
-        count(Codes, 0, N),
-        new_string(Line, N, 16),
-        fill(Codes, Line, 0);
 
 % :draw_cursor(W) -- the text cursor shown.  Not drawn here (as_output's
 % "NOT STOOD IN: the text cursor drawn"): it succeeds.

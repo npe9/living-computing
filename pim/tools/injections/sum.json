@@ -135,6 +135,19 @@
     "test_extract",
     "test_show_frames"
    ]
+  },
+  {
+   "name": "menu_given_size_not_kept",
+   "file": "psi/standin/multi_column_menu.esp",
+   "old": "before:set_size(W, _, _) :- W!sized := yes;",
+   "new": "before:set_size(_, _, _);",
+   "tests": [
+    "psi/test_mendels_drive.py::test_method_editor_title_kanji_16",
+    "psi/test_sum.py"
+   ],
+   "expect": [
+    "test_method_editor_title_kanji_16"
+   ]
   }
  ]
 }

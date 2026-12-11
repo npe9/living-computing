@@ -25,7 +25,7 @@ Only ASCII fragments, kanji the stand-ins draw (the frame table's
 header), and counts are pinned.
 
 Injections, OBSERVED 2026-12-10 (python3 tools/inject_run.py
-tools/injections/sum.json; 12 of 12 caught; A = test_analyse, Sh =
+tools/injections/sum.json; 13 of 13 caught; A = test_analyse, Sh =
 test_show_frames, E = test_extract, H = test_held_route, C =
 test_compile, K = test_focus_pro_kept):
   putf_s_cut_by_text             Sh
@@ -40,6 +40,8 @@ test_compile, K = test_focus_pro_kept):
   menu_not_resized               A, Sh
   focus_pro_last_kept            A, C, K, Sh
   con_file_empty                 A, test_con_text, E, Sh
+  menu_given_size_not_kept       (psi/test_mendels_drive.py
+                                 test_method_editor_title_kanji_16)
 """
 import json
 import os

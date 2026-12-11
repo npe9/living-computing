@@ -143,7 +143,9 @@ The census's own count is not changed here (open decision 6).
 - `psi/standin/multi_column_menu.esp`: `read/2` (the menu's buffer, as
   the other menus) and a menu made with no size resized when
   set_font/2, set_label_font/2 or set_title/2 change its natural size
-  (TM-125 p7, INFERENCE). Without it 7.終了 was cut off.
+  (TM-125 p7, INFERENCE). Without it 7.終了 was cut off. A menu given a
+  size by set_size/3 keeps it (`before:set_size`; MENDELS's title strips
+  are sized so, then given a font).
 
 ## Not held (searched 2026-12-10)
 
@@ -221,7 +223,7 @@ files are not in the archive either. None of these is SIMPOS.
 2026-12-10 (A = test_analyse, Sh = test_show_frames, E = test_extract,
 H = test_held_route, C = test_compile, K = test_focus_pro_kept):
 
-12 of 12 caught:
+13 of 13 caught:
 
 ```
   putf_s_cut_by_text             Sh
@@ -236,4 +238,5 @@ H = test_held_route, C = test_compile, K = test_focus_pro_kept):
   menu_not_resized               A, Sh
   focus_pro_last_kept            A, C, K, Sh
   con_file_empty                 A, test_con_text, E, Sh
+  menu_given_size_not_kept       test_mendels_drive test_method_editor_title_kanji_16
 ```
