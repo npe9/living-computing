@@ -56,6 +56,7 @@ attribute window := 0, name := 0, aliases := [];
 % :goal(S) -- the window `shell_N`, then the command loop for ever.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-786 p5: the shell a window with the
 % prompt `$`; the window's look OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :goal(S) :-
         #shell!count := #shell!count + 1,
         :get_number_string(#symbolizer, #shell!count, NS),
@@ -72,6 +73,7 @@ attribute window := 0, name := 0, aliases := [];
 % :top_level(S) -- back to the prompt (the error window's `Cancel this
 % input`, standin/error_window.esp)
 % LABEL: OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :top_level(S) :- loop(S);
 
 % :error_in(S, P, Lines) -- an error in the shell's own process (the error
@@ -79,6 +81,7 @@ attribute window := 0, name := 0, aliases := [];
 % the process killed.
 % LABEL: INFERENCE (the items TM-181 p5's, without `Continue`: a shell
 % line has nothing to continue; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :error_in(S, P, Lines) :-
         :show(#error_window, S!name, P, Lines,
               [{"Cancel this input", 0, cancel, ""},

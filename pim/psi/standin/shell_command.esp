@@ -20,6 +20,7 @@ attribute table := [];
 % :create(#shell_command, Name, Program_class, Arguments, Shell_process, ^C)
 % (Name the command's name as typed, an atom)
 % LABEL: OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :create(Class, Name, Program_class, Args, Parent, C) :-
         :new(Class, C),
         C!name := Name,
@@ -30,6 +31,7 @@ attribute table := [];
 % :arguments_of(#shell_command, Process, ^Arguments) -- the arguments of
 % the command Process runs; [] for a process no shell started (OURS)
 % LABEL: OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :arguments_of(Class, P, Args) :- found(Class!table, P, Args), !;
 :arguments_of(_, _, []);
 
@@ -40,6 +42,7 @@ attribute name := 0, program_class := 0, arguments := [], parent := 0;
 
 % :goal(C) -- the command's program made and run, then the shell told
 % LABEL: INFERENCE (see the head)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :goal(C) :-
         :self(#process, P),
         #shell_command!table := [[P, C!arguments] | #shell_command!table],
@@ -52,6 +55,7 @@ attribute name := 0, program_class := 0, arguments := [], parent := 0;
 % recovery, then the shell told and the process killed.
 % LABEL: OURS (the one item, INFERENCE from TM-181 p5's `Kill this
 % process`; a command has no top level to return to)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :error_in(C, P, Lines) :-
         :atom_text(#shell, C!name, Name),
         :show(#error_window, Name, P, Lines,

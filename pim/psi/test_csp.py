@@ -265,7 +265,11 @@ class Census(unittest.TestCase):
         # standard_io_buffer get_unparsing_operator/2 (not in the stand-in),
         # now refused further on (80 no slot, 28 a slot constant receiver,
         # 6 no method)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10996, 280))
+        # the shell and debugger (2026-12-10; row by row against master
+        # 220bcd2c, variable names normalised): 43 rows more, all as_program
+        # get_arguments/2 (added for the shell's commands, inherited by every
+        # as_program class), all success; none gone, none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11039, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -299,7 +303,8 @@ class Census(unittest.TestCase):
         # master f695f4ad's kl0.py, 2026-12-10): the same 31 rows and
         # nothing else (kl0's other owner decisions of 2026-12-10 move no
         # row): 3,858 / 1,369 / 5,708, exception 32
-        self.assertEqual(dict(out), {'success': 3858, 'failure': 1369, 'refused': 5708, 'step limit': 29,
+        # the shell and debugger (2026-12-10): success +43 (get_arguments/2)
+        self.assertEqual(dict(out), {'success': 3901, 'failure': 1369, 'refused': 5708, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -359,7 +364,8 @@ class Census(unittest.TestCase):
         # F6 fifth milestone (kl0.py's illegal_input trap; the 31 rows of
         # test_totals): artefact -> run, 31 (with GOG's game, measured on
         # the merged tree; again with PAPYRUS's)
-        self.assertEqual(dict(cats), {'run': 5259, 'artefact': 5454, 'standin': 57, 'machine': 8,
+        # the shell and debugger (2026-12-10, test_totals): run +43
+        self.assertEqual(dict(cats), {'run': 5302, 'artefact': 5454, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

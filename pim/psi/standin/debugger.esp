@@ -96,6 +96,7 @@ attribute name := 0, tracing := off, spies := [], calls := 0;
 % back to the prompt, `Kill this process` kills the debugger's process.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-181 p5: the window and its items;
 % the recoveries INFERENCE, see above)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :error_in(D, P, Lines) :-
         :show(#error_window, D!name, P, Lines,
               [{"Continue", 0, continue, ""},

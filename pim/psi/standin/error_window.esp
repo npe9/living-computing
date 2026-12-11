@@ -32,6 +32,7 @@ nature standard_io_window;
 % Lines and the menu Items ({Label, 0, Id, ""} each); Choice the Id chosen.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-181 p5, TM-785 p3: the title, the
 % message, the rule, the menu; the look OURS, see the head)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :show(Class, Name, P, Lines, Items, Choice) :-
         :get_number(#process, P, N),
         :get_number_string(#symbolizer, N, NS),
@@ -56,6 +57,7 @@ nature standard_io_window;
 % message Lines; Root's error_in/3 puts up the window and recovers.  It
 % does not return.
 % LABEL: OURS (the entry; the window as show/6)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :error_occurred(Class, P, Root, Lines) :- :error_in(Root, P, Lines);
 
 local

@@ -22,6 +22,7 @@
 class inspector has
 
 % LABEL: INFERENCE (USAGE above; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :create(Class, I) :- :new(Class, I);
 
 % :slot_items(#inspector, Object, ^Items) is a model (psi/simpos_shell.py)
@@ -31,6 +32,7 @@ instance
 % :inspect(I, Obj) -- the inspector on Obj until exit
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-229 p7, IPSJ 36239 p6; the menu form
 % OURS, see the head)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :inspect(I, Obj) :-
         :slot_items(#inspector, Obj, Slots),
         :goal_text(#debugger, Obj, Head),

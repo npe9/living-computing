@@ -20,6 +20,7 @@ class shell_stream has
 % :create(#shell_stream, Window, Input, ^S) -- OURS: Input 0 (the window)
 % or a standard_input_file.
 % LABEL: OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :create(Class, Window, Input, S) :-
         :new(Class, S),
         S!window := Window,
@@ -36,32 +37,41 @@ attribute window := 0, input := 0, input_closed := no, output_closed := no;
 % second solution would write the text again; OURS cut)
 % LABEL: INFERENCE (selectors USAGE, shell.md §5.3.4; the window as the
 % output, OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :putf(S, F, A) :- :putf(S!window, F, A), !;
 % LABEL: INFERENCE (selector USAGE, shell.md §5.3.4; the body OURS)
 :putf(S, F) :- :putf(S!window, F, []), !;
 % LABEL: INFERENCE (selector USAGE, shell.md §5.3.4; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :putl(S, L) :- :putl(S!window, L), !;
 % LABEL: INFERENCE (selector USAGE, shell.md §5.3.4; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :putt(S, T) :- :putt(S!window, T), !;
 % LABEL: INFERENCE (selector USAGE, shell.md §5.3.4; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :new_line(S) :- :new_line(S!window), !;
 % LABEL: OURS (each write is drawn at once)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :flash(_);
 
 % the reads (USAGE above): the file given by `{`, else the window
 % LABEL: INFERENCE (selectors USAGE KSTPR.SHELL:31-48; the redirection
 % shell.md §3.3; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :getl(S, L) :- S!input == 0, !, :getl(S!window, L);
 :getl(S, L) :- :getl(S!input, L);
 % LABEL: INFERENCE (selector USAGE, shell.md §5.3.4; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :gett(S, T) :- S!input \== 0, :gett(S!input, T);
 
 % close_input/1, close_output/1 (USAGE LDTPR.SHELL:47-48)
 % LABEL: INFERENCE (selectors USAGE; the body OURS: marked closed, a file
 % closed)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :close_input(S) :- S!input \== 0, !, :close_input(S!input), S!input_closed := yes;
 :close_input(S) :- S!input_closed := yes;
 % LABEL: INFERENCE (selector USAGE, shell.md §5.3.4; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :close_output(S) :- S!output_closed := yes;
 
 end.
