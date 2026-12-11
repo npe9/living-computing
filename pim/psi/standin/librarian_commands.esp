@@ -1,0 +1,177 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The Librarian program's commands past Catalogue,
+% Compile and Print (psi/standin/librarian.esp, which sends each of them
+% here: OURS class, so the program's file keeps its pinned shape).
+% Recreation of the file manipulator and the Librarian's user side,
+% 2026-12-10 (psi/readme/simpos_tools.md).
+%
+% THE SOURCES (each method cites its own):
+%   - TM-143 PDF p3 (SIMPOS 1.5x, SCREENSHOT): the twelve command names,
+%     among them Save, Load, Classes and Execute;
+%   - TM-785 PDF p3, TM-786 PDF p4 (SIMPOS 5.0, SCREENSHOT and PROSE):
+%     Execute prompts `Command>` and runs what is typed after it
+%     (`fdd("drawing.com")`); docs/simpos/subsystems/librarian.md §5.1;
+%   - the HELD COPY of SIMPOS 6.1's library_utility (cil src/ds_bep.esp,
+%     compiled into spec_ds by psi/librarian_simpos.py): command/2, the
+%     command-list interpreter (librarian.md §5.2), load/2 (`Loading
+%     <id>...`), save/2 (`Saving <id>...`, ` end.`) and catalogue/2
+%     (`Catalogging "<file>"...`);
+%   - gog-esp INSTALL.e:49-50 and the held command files (cgscmp.com, the
+%     kappa2 *.COM files): what users typed at `Command>` (USAGE).
+%
+% THE ERA (ASSUMPTION, as librarian.esp's): TM-143's 1.5x command names,
+% the held 6.1 classes behind them, and for Execute the 5.0 prompt (the
+% 1.x Execute's prompt is not shown in any held page).
+%
+% The held library_utility's own transcript (Loading/Saving/Catalogging
+% lines) goes to the text pane while Execute, Save and Load run (OURS:
+% the 1.00 pane shows TM-134's words for Catalogue and Compile, but no
+% held page shows what Execute, Save or Load printed in 1.x; the 6.1
+% words are the only ones held), then back to the window never shown.
+
+class librarian_commands has
+
+% :command(#librarian_commands, L, Command) -- OURS (selector and the
+% dispatch): Command (the Command pane's item id) run for the Librarian L.
+% LABEL: OURS
+% INTERPOLATED (selector OURS, body OURS): psi/readme/simpos_tools.md §2.
+:command(_, L, execute) :- !, execute(L);
+:command(_, L, load) :- !, load(L);
+:command(_, L, save) :- !, save(L);
+:command(_, L, classes) :- !, classes(L);
+:command(_, L, info) :- !, info(L);
+
+local
+
+% Execute: `Command>`, a term typed after it, run by the held command/2.
+% A single item is taken as a one-item list (INFERENCE: every TM-785 and
+% gog line types one item, `fdd("drawing.com")`, `fxd("cgscmp.com").`,
+% while command/2 takes a list); an item `fxd(File)` or `fdd(File)`
+% whose file is a command file (type `com`) is the file's own list run
+% through command/2 (INFERENCE, librarian.md §5.1 "The conflict with the
+% copy": a stand-in that does both satisfies every held source).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (prompt PRINTED TM-785 p3; the command
+% list HELD COPY ds_bep.esp command/2; the list and com-file readings
+% INFERENCE)
+execute(L) :-
+        T = L!text,
+        :putt(T, "Command>"),
+        :select_window(#coordinator, T),
+        :getl(T, Line),
+        term_of(Line, Term),
+        listed(Term, List),
+        transcribed(L, T, O),
+        run_items(List, L),
+        untranscribed(L, O),
+        :putl(T, "- - - - - - - -");
+
+% the line typed read as a term, as as_standard_io_window gett/2 reads
+% what is typed (a standard_io_buffer's putl/2, reread/1, gett/2; OURS)
+term_of(Line, Term) :-
+        :create(#standard_io_buffer, B),
+        :putl(B, Line),
+        :reread(B),
+        :gett(B, Term);
+
+listed(L, L) :- list(L), !;
+listed(L, L) :- L == [], !;
+listed(I, [I]);
+
+run_items([], _) :- !;
+run_items([I | Is], L) :- command_file(I, File), !,
+        file_items(File, L!text, Items),
+        run_items(Items, L),
+        run_items(Is, L);
+run_items([I | Is], L) :-
+        :command(L!utility, [I]),
+        run_items(Is, L);
+
+% fxd("x.com") / fdd("x.com") / command("x.com"): a command file
+% (INFERENCE, see execute/1; command/1 USAGE kappa2 CATALOG.COM:2-6, the
+% nested command file, librarian.md §5.2 "UNSPECIFIED, and a stand-in
+% must implement it")
+command_file({fxd, F}, F) :- string(F, _, _), com_type(F), !;
+command_file({fdd, F}, F) :- string(F, _, _), com_type(F), !;
+command_file({command, F}, F) :- string(F, _, _);
+
+com_type(F) :- :type_is(#librarian_commands, F, "com");
+
+% the list a command file holds (INFERENCE: the held .com files are one
+% term, a list, read with the standard reader; librarian.md §3.4)
+file_items(F, _, Items) :-
+        :retrieve(#directory, File, F, _),
+        :open(File),
+        :create(#standard_input_file, In, File),
+        :gett(In, Items),
+        :close_input(In), !;
+file_items(F, T, []) :-
+        :append(#string, ["File ", F, " not found."], S),
+        :putl(T, S);
+
+transcribed(L, T, O) :- :create(#librarian_transcript, T, O), :set_output(L!utility, O);
+untranscribed(L, O) :- :ended(O), :set_output(L!utility, L!sink);
+
+% Load: `Input Class Name.`, `@ `, the class loaded from its template by
+% the held load/2 (`Loading <id>...`).
+% LABEL: INTERPOLATED (the command name RECONSTRUCTED-FROM-MANUAL TM-143
+% p3; the question as Compile's, INFERENCE; load/2 HELD COPY ds_bep.esp
+% :1829-1831; a qualified name pkg##class read as one atom OURS)
+load(L) :-
+        T = L!text,
+        asked(T, "Input Class Name.", Name),
+        :enter_atom(#symbolizer, Atom, Name),
+        local_node,
+        transcribed(L, T, O),
+        :load(L!utility, [Atom]),
+        untranscribed(L, O),
+        :putl(T, "- - - - - - - -");
+
+% the library environment's node_name `"my_node"` (a local load; the
+% copy's load_one/3 prints `Loading`, not `Remote loading`, only then:
+% ds_bep.esp:1969-1970, librarian.md §3.3), set unless already set.
+% LABEL: INFERENCE (the Librarian loads from its own disk; the value
+% HELD COPY)
+local_node :- :self(#process, P),
+        :get_library_environment(P, node_name, _), !;
+local_node :- :self(#process, P),
+        :set_library_environment(P, node_name, "my_node");
+
+% Save: as Load, the held save/2 (`Saving <id>...` and ` end.`).
+% LABEL: INTERPOLATED (as load/1; save/2 HELD COPY ds_bep.esp:1837-1840)
+save(L) :-
+        T = L!text,
+        asked(T, "Input Class Name.", Name),
+        :enter_atom(#symbolizer, Atom, Name),
+        transcribed(L, T, O),
+        :save(L!utility, [Atom]),
+        untranscribed(L, O),
+        :putl(T, "- - - - - - - -");
+
+% Classes: the catalogued classes, one line each, package by package.
+% LABEL: OURS (the command name RECONSTRUCTED-FROM-MANUAL TM-143 p3; what
+% it printed is not held: one line `<package>: <class> ...` per package,
+% OURS form)
+classes(L) :-
+        :class_lines(#librarian_commands, Lines),
+        put_lines(L!text, Lines),
+        :putl(L!text, "- - - - - - - -");
+
+% Info: the packages the library knows and the process's default package.
+% LABEL: OURS (the command name RECONSTRUCTED-FROM-MANUAL TM-143 p3; its
+% output is not held: `Package: <name>` lines and `Default package:
+% <name>`, OURS form)
+info(L) :-
+        :package_lines(#librarian_commands, Lines),
+        put_lines(L!text, Lines),
+        :putl(L!text, "- - - - - - - -");
+
+asked(T, Question, Answer) :-
+        :putl(T, Question),
+        :select_window(#coordinator, T),
+        :putt(T, "@ "),
+        :getl(T, Answer);
+
+put_lines(_, []) :- !;
+put_lines(T, [S | Ss]) :- :putl(T, S), put_lines(T, Ss);
+
+end.

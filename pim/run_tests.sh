@@ -150,6 +150,9 @@ python3 -I psi/test_tutorial.py
 echo "=== PSI side: CHAL (IFS No.15), the first SIMPOS-only application: the README's session to halt, its solutions matched (psi/readme/chal.md) ==="
 python3 -I psi/test_chal.py
 
+echo "=== PSI side: SIMPOS's file manipulator and the Librarian's Execute/Save/Load/Classes/Info, from the system menu (psi/readme/simpos_tools.md) ==="
+python3 -I psi/test_simpos_files.py
+
 echo "=== PSI side: KNOV (IFS No.21): the manual's session to 終了, Figs. 4-5, 4-13 and 4-15 matched (psi/readme/knov.md) ==="
 python3 -I psi/test_knov.py
 

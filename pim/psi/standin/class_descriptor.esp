@@ -1,0 +1,21 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The Librarian's Save and Load (2026-12-10,
+% psi/standin/librarian_commands.esp, psi/readme/simpos_tools.md).
+%
+% The HELD COPY of SIMPOS 6.1's library_utility (cil src/ds_bep.esp) gets
+% a class's descriptor from the library, `:get_class_descriptor(#library,
+% Class,_,_,Class_id,CD)` (save_one/2, load_one1/3), then asks it
+% `:check_info(CD,template)` and makes it write the class's template
+% file, `:catch(UT!process,"Skip this class",CD,write_class_template,{})`
+% (write_class_template/3); librarian.md §3.2 ("check_info kinds ... also
+% sent to a class descriptor").  The descriptor's class is not held: this
+% class (OURS name) holds the class id; its two methods are Python models
+% (psi/tools_simpos.py, whose LABELS grade them).
+class class_descriptor has
+
+instance
+
+% OURS: the class id ('pkg##name', an atom) this descriptor describes.
+attribute id := 0;
+
+end.

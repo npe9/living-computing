@@ -1035,6 +1035,25 @@ Customization (user classes inheriting the Librarian plus a command class, IPSJ 
 the `librarian_*` natures to be real classes, so a stand-in should keep the 6.1 nature list of
 §1.2 even when the natures are empty.
 
+**What is built (2026-12-10).** The Librarian program's Command pane
+answers Catalogue, Compile and Print (`pim/psi/readme/librarian_program.md`)
+and now Execute, Save, Load, Classes and Info
+(`pim/psi/standin/librarian_commands.esp`, `pim/psi/readme/simpos_tools.md`):
+- Execute (§5.1) puts `Command>`, reads one term, and gives it to the held
+  6.1 `library_utility:command/2` (§5.2, package `spec_ds`). A `.com` file
+  named by `fxd`/`fdd`/`command` is read and its terms run in turn. The
+  drive catalogues CHAL's `cont_inc.esp` through it (`make_package`,
+  `use_package`, then `fxd`). The held catalogue prints the
+  `Catalogging "...".` line and each class.
+- Save and Load ask `Input Class Name.` and `@ ` (§4.5) and run the held
+  `save/2` and `load/2`. Save writes the template file
+  `>sys>library>Pkg>template>Class.template` (§3.8). Load reads it back
+  and makes the class again.
+- Classes and Info output forms are OURS. Classes gives each package
+  catalogued this session with its classes; Info gives every package
+  beside `simpos` and `spec_ds`. Info stands for "list packages".
+- Check, Uncompile, Delete and Predicates still answer `not stood in`.
+
 ---------------------------------------------------------------------------------------------------
 
 ## 8. Coverage
