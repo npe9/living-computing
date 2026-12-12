@@ -1000,7 +1000,10 @@ def execute_external_4cdc(m):
     if m.s.flags.get('slit_check'):
         return execute_slit(m, code)
     crr = m.R(0x15)
-    m.setR(0x15, (GOAL, (crr[1] - 2) & M32))
+    # F4 twenty-second milestone (OBSERVED MODEL-STARTED, f4_segments 1282
+    # +3105 and 2023 +2365: an INTo crr, held 00:..): crr - 2 keeps the
+    # tag, as proceed's.  Injection 'eex_crr_goal' (GOAL always)
+    m.setR(0x15, (GOAL if 'eex_crr_goal' in INJECTED else crr[0], (crr[1] - 2) & M32))
     m.jump(code)
 
 

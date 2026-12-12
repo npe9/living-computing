@@ -427,6 +427,24 @@ def wait_value_38d6(m):
         m.setR(3, (d[0], d[1] & 0xffffff))
         fail_alt_plus1(m)
         return
+    if a[0] & ~1 == STRG and v[0] & ~1 == STRG and m.M(a[1]) == m.M(v[1]) \
+            and m.M(a[1])[0] == CDESC and not same_string(m, a, v) \
+            and (not refs or len(refs) == 1 and refs[0][0] == REF and v[0] & 1) \
+            and 'wait_value_content_fail_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 144749, HELD 29
+        # words .. 353f 3540-3542 3541 3542 3543 3546): equal descriptors,
+        # the words differ first at index i (1 here): the fail exit, R04 :=
+        # R11 + 1; R03 := the descriptor's n under its tag (353f), less one
+        # per '-- lc' (MCF EM1 10 at 3540 and at each 3542: i + 2).  Only i
+        # = 1 run.  Injection 'wait_value_content_fail_off' (the old raise)
+        d = m.M(v[1])
+        n = d[1] & 0xffffff
+        i = next(k for k in range(n) if m.M(a[1] + 1 + k) != m.M(v[1] + 1 + k))
+        if refs:
+            m.setA(m.y, v)
+        m.setR(3, (d[0], (n - (i + 2)) & 0xffffff))
+        fail_alt_plus1(m)
+        return
     if a[0] & ~1 != STRG or v[0] & ~1 != STRG or not same_string(m, a, v):
         raise Unreached('wait_value: %s vs %s not run' % (fmt(a), fmt(v)))
     if refs:

@@ -50,7 +50,7 @@ BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, 
               ('b_multiply', REFx, UNDF)}     # F4 twenty-second: 72596
 # collect_value's string records run (the words L after the record word; F4
 # twenty-first milestone, ipl:boot/0 5232 and 7296; 1987: twenty-second, 67547)
-CVAL_STRG_RUN = {2, 423, 420, 1987}
+CVAL_STRG_RUN = {2, 423, 420, 1987, 1984}
 
 
 def strg_record_free(m, rec, first=None):

@@ -626,7 +626,7 @@ def mhook_cases(g):
 # REFo arm)
 ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held words trap (6c21)
                'rvwd_listx_atomx': 'held-stop',  # an ATOMx element: the same trap (35c5; tenth milestone)
-               'wmv_refx_unbound': 'held-stop',  # ODPF 0 on a REFx: the immediate's row not run
+               'wmv_refx_unbound': 'equal',  # F4 twenty-second: decision 32's odpf0_refx_wmv_undf (was held-stop: the immediate's row not run)
                'gat_atom_eq': 'held-stop',       # ODPF 4 on the atom held directly: row entry UNKNOWN
                'gbv_refo_int_refo_var': 'held-stop',  # 0d42 frees, then 1946 CNDF 1 (ref/pu)
                # (sixth milestone: suspend_stacked, 1c65 -> 1d20, now equal)
@@ -842,8 +842,8 @@ INJECT = {
     # F4 twenty-second milestone (owner decision 32)
     'pimf:pmv_refx_hook_off': ('pmv_refx_hooko',),
     'setup:odpf0_refx_row0': ('pmv_refx_into',),
-    'setup:odpf0_refx_row3': ('pmv_refx_hooko', 'pmv_refx_into'),
-    'setup:odpf0_refx_off': ('pmv_refx_hooko', 'pmv_refx_into'),
+    'setup:odpf0_refx_row3': ('pmv_refx_hooko', 'pmv_refx_into', 'wmv_refx_unbound'),
+    'setup:odpf0_refx_off': ('pmv_refx_hooko', 'pmv_refx_into', 'wmv_refx_unbound'),
 }
 
 
