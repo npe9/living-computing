@@ -115,7 +115,7 @@ def write_marked_value_323c(m):
 
 VECTOR_LIMIT_CELL = 0xa000002a      # (10 : 42), decimal 42, u3e_ipl.VECTOR_LIMIT (meaning INFERENCE, value OURS)
 NV_SMALL_RUN = {2, 3}               # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128)
-NV_CLASS_RUN = {8, 16}              # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b)
+NV_CLASS_RUN = {8, 16, 64, 128}        # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b; 64 at 629570, off (10 : b))
 VECT0 = 0x10
 
 
@@ -170,6 +170,13 @@ def new_vector_1e7a(m):
         # and 9 .. 16 NOT run.  Injection 'nv_class8_off' (the old raise)
         if n == 8:
             body = m.popn(n)
+        elif n in (64, 128):
+            # F4 twenty-third milestone (OBSERVED ipl:boot/0 629570): 33-64
+            # cells off (10 : b) (vector._pop_big).  Injection 'nv_class_b_off'
+            if 'nv_class_b_off' in pimf.INJECTED:
+                raise Unreached('new_vector size 40: (10 : b) (injection)')
+            from vector import _pop_big
+            body = _pop_big(m, 0xb if n == 64 else 0xc)    # (128 at 657841: (10 : c))
         elif 'nv_r1b_off' in pimf.INJECTED:
             raise Unreached('new_vector size %x: R1b (injection)' % n)
         else:

@@ -1241,6 +1241,14 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # b_and's (boot/0 556199, owner decision 31: the unbound row
             # 29a4 'call 0d87', return 29a5; as above)
             ('bb_susp_frame_band', {0x29a5}, 'END_PENDING_FRAMES'),
+            # b_add's y unbound (boot/0 562454: 2929 'call 2930', 2930 'call
+            # 0d88': both frames, returns 292a and 2931, left; as above)
+            ('bb_susp_frame_ba_y', {0x292a, 0x2931}, 'END_PENDING_FRAMES'),
+            # b_and's y unbound (boot/0 568907: 29a1 'call 29ba', 29ba 'call
+            # 0d88': returns 29a2 and 29bb left; as above)
+            ('bb_susp_frame_band_y', {0x29a2, 0x29bb}, 'END_PENDING_FRAMES'),
+            # b_or's y unbound (boot/0 568908: returns 29aa and 29bb left)
+            ('bb_susp_frame_bor_y', {0x29aa}, 'END_PENDING_FRAMES'),
             # b_or's (boot/0 556206: 29ac 'call 0d87', return 29ad)
             ('bb_susp_frame_bor', {0x29ad}, 'END_PENDING_FRAMES'),
             # new_instruction's (boot/0 556211, operand 2: 1eab 'call
@@ -1653,6 +1661,28 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # so 391d's branch to the suspension 3a36 is not taken and 391e
             # ends on 391d's equal (CNDF 5)
             ('wv_deref_j1', {0x34c2}, 'J1_CNDF_WORDS'),
+            # F4 twenty-third milestone: 502f 'MAR1 <- W1c; MDR1 <- W1d |
+            # return' (JMPF 1, CNDF 7 EM1 11 = sw01): its CNDF forms the
+            # COND it returns with (J1_CNDF_WORDS, as 34c2 / 34db / 6669;
+            # INFERENCE, word-scoped).  sw01 is reset at 5022 (MCF EM1 04)
+            # and set at 5031 (MCF EM1 0c) only for a VECTx (the shared
+            # vector), so the callers' conditional jumps after the vector
+            # walk 501a-502f test V's MRB: vector_element 5012 -> 5018 (the
+            # element marked, 3df6), set_vector_element 500a / 5032.
+            # Without it they tested a COND left by an earlier word (boot/0
+            # 556677: a VECTo took 5032's branch to 5034, and 557189 handed
+            # an element of a VECTx out unmarked, a use-after-free at
+            # 568367).  Discriminated at 556677
+            ('sve_walk_j1', {0x502f}, 'J1_CNDF_WORDS'),
+            # F4 twenty-third milestone: 34a1 (read_variable; JMPF 8, EM3 b,
+            # CNDF 7 EM1 2d the dereference set-up) read as rassy's arm 8,
+            # 'goto short if cond' (as JMPF8_CTS_WORDS' 32b8 / 32bc / 610b):
+            # 34a0's CNDF 7 EM1 28 (em1_28_s1_mrb: R02's MRB, the structure
+            # read shared) takes it to 34a1 - 5 = 349c, the REFx row (follow
+            # without freeing, the MRB put on), the tension pu.py records
+            # ('34a1 (jmpf8_setup) still falls through').  INFERENCE,
+            # word-scoped
+            ('rv_shared_jmpf8', {0x34a1}, 'JMPF8_SETUP_GOTO_WORDS'),
             ('wv_deref_cnd1', {0x34c2}, 'CND1_WORDS'))
 # F4 sixteenth milestone: entry-scoped S-stage rules (setup.py, INFERENCE,
 # inert outside F4): name -> (setup set, the entry)
@@ -1674,6 +1704,7 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf2_unbound_and_refo': ('ODPF2_UNBOUND', ('b_and', 0x06, 0x08)),       # 556199 (F4 twenty-third)
             'odpf2_unbound_or_refo': ('ODPF2_UNBOUND', ('b_or', 0x06, 0x08)),         # 556206 (F4 twenty-third)
             'odpf2_unbound_and_refx': ('ODPF2_UNBOUND', ('b_and', 0x07, 0x08)),       # 556208 (F4 twenty-third)
+            'odpf2_unbound_mul_refo': ('ODPF2_UNBOUND', ('b_multiply', 0x06, 0x08)),  # 562452 (F4 twenty-third)
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
             'wint_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_integer'),
@@ -2915,7 +2946,8 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'cv_long_r1b_off', 'nv_top_ceb_off', 'nv_top_past_cell', 'bve_refo_atomic_off',
            'bve_refo_vect_mrb_off', 'bve_refo2_off', 'rv_chain2_atomx_off',
            'string_fail_atom_off', 'nv_r1b_off', 'ni_hooked_off', 'gv_y_hookx_mark',
-           'sve_version_off', 'sve_vectx_off', 'velem_vectx_or', 'sve_vectx_version_off', 'bo_refo_vectx_off'):
+           'sve_version_off', 'sve_vectx_off', 'velem_vectx_or', 'sve_vectx_version_off', 'bo_refo_vectx_off',
+           'ba_y_unbound_off', 'wait_nil_int_fail_off', 'cval_long_off', 'rv_shared_off', 'ni_unbound_off', 'nv_class_b_off', 'big_refill_b_off', 'cv_long_b_off', 'exec_runout_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

@@ -127,14 +127,6 @@ def vector_element_5011(m):
             m.setM(base + i[1], c)
             m.setA(m.z, c)
             return
-    if v[0] == VECT | 1 and 'velem_vectx_or' not in pimf.INJECTED:
-        # F4 twenty-third milestone (OBSERVED ipl:boot/0 557189, the
-        # version head {VECTx, h'}, an element LISTo; HELD 16 words 5011
-        # 501a .. 4d70 4d71 4d74 502f 5012 5013): A[z] := the element as it
-        # stands, V's MRB not ORed in (read_or's VPIM reading is SYNTHETIC;
-        # short MRB-on vectors NOT run).  Injection 'velem_vectx_or'
-        m.setA(m.z, e)
-        return
     m.setA(m.z, read_or(m, v, base + i[1]))
 
 
@@ -538,6 +530,11 @@ def put_vector_320a(m):
 # R19 (1), R1a (2) or the sized head (10 : n) (3 .. 7), the lists
 # put_vector_N takes (pimf.popn: 3 and 4 HELD, 5 and 6 INFERENCE; 7 by the
 # same table 1e30-1e37).  Injection 'new_string_pow2' (VPIM's classes).
+# the size classes whose refill carves one block (F4 twenty-third
+# milestone, ipl:boot/0: (10 : b) at 629570, (10 : c) at 657841)
+BIG_REFILL1_RUN = {0xb, 0xc}
+
+
 def _pop_big(m, k):
     """a record off the size-class head (10 : k): HELD on F4's run for 17
     cells only (ref/pu/f4_count.py, instruction 51: 1e3b -> 3356-3363,
@@ -547,6 +544,25 @@ def _pop_big(m, k):
     h = m.M(head)
     c = h[1]
     nxt = m.M(c)
+    if nxt[0] == pimf.ATOM and k in BIG_REFILL1_RUN and 'big_refill_b_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 629570, new_vector
+        # of 64, HELD 176 words): (10 : b)'s last block popped as it stands,
+        # then the same refill carving one 64-cell block from R1f (its link
+        # nil, cells 1-63 {INT, 0}; the count is this instance's: (10 :
+        # a)'s carves four of 32).  Injection 'big_refill_b_off'
+        m.setM(head, nxt)
+        hp = m.R(0x1f)
+        base = hp[1]
+        size, nb = 32 << (k - 0xa), 1
+        for j in range(nb):
+            a = base + size * j
+            m.setM(a, pimf.NIL if j == nb - 1 else (pimf.VECT0x if j == 0 else REF, a + size))
+            for i in range(1, size):
+                m.setM(a + i, (INT, 0))
+        m.setM(head, (REF, base))
+        m.setR(0x1f, (REF, base + size * nb))
+        m.setR(3, (INT, 0))
+        return c
     if nxt[0] == pimf.ATOM:
         if k != 0xa or 'big_refill_off' in pimf.INJECTED:
             raise Unreached('new_string: (10 : %x) empty, the refill not run' % k)

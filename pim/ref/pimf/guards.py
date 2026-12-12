@@ -456,6 +456,12 @@ def wait_nil_3980(m):
         free_refo(m, w, FREE_STAMP)
         fail_alt(m)
         return
+    if w[0] == INT and 'wait_nil_int_fail_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 568367, HELD 3
+        # words): an INTo held directly fails to the alternative as a
+        # list does, R04 := R11 + 1.  Injection 'wait_nil_int_fail_off'
+        fail_alt_plus1(m)
+        return
     if w[0] == pimf.LIST and 'wait_nil_list_fail_off' not in pimf.INJECTED:
         # F4 twenty-first milestone (OBSERVED ipl:boot/0 66650, HELD 3
         # words 3990 3991 398b): a list held directly fails to the

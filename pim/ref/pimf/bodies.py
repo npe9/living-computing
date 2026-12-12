@@ -50,7 +50,8 @@ BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, 
               ('b_multiply', REFx, UNDF),     # F4 twenty-second: 72596
               ('b_and', REF, UNDF),           # F4 twenty-third: 556199
               ('b_or', REF, UNDF),            # F4 twenty-third: 556206
-              ('b_and', REFx, UNDF)}          # F4 twenty-third: 556208
+              ('b_and', REFx, UNDF),          # F4 twenty-third: 556208
+              ('b_multiply', REF, UNDF)}      # F4 twenty-third: 562452
 # collect_value's string records run (the words L after the record word; F4
 # twenty-first milestone, ipl:boot/0 5232 and 7296; 1987: twenty-second, 67547)
 CVAL_STRG_RUN = {2, 423, 420, 1987, 1984,
@@ -515,6 +516,13 @@ def collect_value_3000(m):
         # through a REFo (strg_record_free).  Injection 'cval_strg_off'
         strg_record_free(m, w[1])
         return
+    if w[0] == VECT and 'cval_long_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 560902, a VECTo of
+        # 16 held directly, HELD 19 words): as collect_vector's long arm
+        # (collect_long_vector): the header onto (10 : 3), the body by its
+        # size class.  Injection 'cval_long_off' (the old raise)
+        collect_long_vector(m, w)
+        return
     if w[0] == VECT0 + 2:
         h = m.R(0x19)
         m.setM(w[1], h)
@@ -576,8 +584,41 @@ def collect_value_3000(m):
 
 
 # collect_vector's long vectors whose body goes on R1b (F4 twenty-third
-# milestone, ipl:boot/0 555035: size 10)
-CV_LONG_R1B_RUN = {(INT, 10)}
+# milestone, ipl:boot/0 555035: size 10; collect_value's 560902: 16)
+CV_LONG_R1B_RUN = {(INT, 10), (INT, 16)}
+
+
+def collect_long_vector(m, w):
+    """a long vector's header onto (10 : 3), its body onto its size
+    class (collect_vector's long arm, F4 seventeenth milestone, below)"""
+    h = m.M(w[1])
+    n = m.M(w[1] + 1)
+    r1b = n in CV_LONG_R1B_RUN and 'cv_long_r1b_off' not in pimf.INJECTED
+    # (64: F4 twenty-third milestone, OBSERVED ipl:boot/0 647732, HELD 22
+    # words: the body onto (10 : b), as 7's onto (10 : 7); injection
+    # 'cv_long_b_off')
+    cls_b = n == (INT, 64) and 'cv_long_b_off' not in pimf.INJECTED
+    if h[0] != VDESC or n != (INT, 7) and not r1b and not cls_b:
+        raise Unreached('%s of a long vector %s (header %s, size %s), not run'
+                        % (m.name, fmt(w), fmt(h), fmt(n)))
+    old = m.M(0xa0000003)
+    m.setM(0xa0000003, (VECT0 | 1, w[1]))
+    m.setM(w[1], old)
+    if r1b:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 555035, a long
+        # vector of 10, HELD 17 words; 16 at 560902): the body by the
+        # size-class twins to row 4 of 30a0 | jr, 30a4 (as collect_value's
+        # string of 9-16 cells, strg_record_free): R1b := {VECT0x, body},
+        # [body] := {VECT0x, R1b's old value}.  Only 10 and 16 run
+        # (CV_LONG_R1B_RUN).  Injection 'cv_long_r1b_off' (raised)
+        old = m.R(0x1b)
+        m.setM(h[1], (VECT0 | 1, old[1]))
+        m.setR(0x1b, (VECT0 | 1, h[1]))
+        return
+    head = 0xa000000b if cls_b else 0xa0000007
+    old = m.M(head)
+    m.setM(head, (VECT0 | 1, h[1]))
+    m.setM(h[1], old)
 
 
 @routine('collect_vector')
@@ -639,29 +680,7 @@ def collect_vector_3016(m):
         # cell}, [cell] := the old head.  The elements are not collected.
         # Only size 7 run ((10 : 7)); others raise.  Injection
         # 'collect_long_off' (raised again)
-        h = m.M(w[1])
-        n = m.M(w[1] + 1)
-        r1b = n in CV_LONG_R1B_RUN and 'cv_long_r1b_off' not in pimf.INJECTED
-        if h[0] != VDESC or n != (INT, 7) and not r1b:
-            raise Unreached('collect_vector of a long vector %s (header %s, size %s), not run'
-                            % (fmt(w), fmt(h), fmt(n)))
-        old = m.M(0xa0000003)
-        m.setM(0xa0000003, (VECT0 | 1, w[1]))
-        m.setM(w[1], old)
-        if r1b:
-            # F4 twenty-third milestone (OBSERVED ipl:boot/0 555035, a long
-            # vector of 10, HELD 17 words): the body by the size-class
-            # twins to row 4 of 30a0 | jr, 30a4 (as collect_value's string
-            # of 9-16 cells, strg_record_free): R1b := {VECT0x, body},
-            # [body] := {VECT0x, R1b's old value}.  Only 10 run
-            # (CV_LONG_R1B_RUN).  Injection 'cv_long_r1b_off' (raised)
-            old = m.R(0x1b)
-            m.setM(h[1], (VECT0 | 1, old[1]))
-            m.setR(0x1b, (VECT0 | 1, h[1]))
-            return
-        old = m.M(0xa0000007)
-        m.setM(0xa0000007, (VECT0 | 1, h[1]))
-        m.setM(h[1], old)
+        collect_long_vector(m, w)
         return
     if w[0] != VECT0 + 8:
         raise Unreached('collect_vector of %s' % fmt(w))

@@ -592,6 +592,17 @@ def execute_4cc0(m):
     if m.s.flags.get('slit_check'):
         return execute_slit(m)
     crr = m.R(0x15)
+    if crr[1] < 2 and 'exec_runout_off' not in INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 660894, crr 1,
+        # HELD 34 words 4cc0-4cc2 4cc4 4cd3 4cf4-4cf7 1c2c-1c32 4d02 4d00
+        # 4d01 4cd4 4c11 .. 4c15): crr's run-out (4cc1's sign of crr - 2,
+        # 4cc2's goto 4cc4): the goal requeued as with the slit event
+        # pending (execute_slit's writes: the record on R14, crr - 2 + 1,
+        # R16 + 1, R04 := 201).  Only crr 1 run.  Injection
+        # 'exec_runout_off' (crr - 2, the label)
+        if crr[1] != 1:
+            raise Unreached('execute: crr %d at the run-out, not run' % crr[1])
+        return execute_slit(m, runout=True)
     m.setR(0x15, (crr[0], (crr[1] - 2) & M32))
     m.jump(m.label())
 
@@ -863,7 +874,7 @@ PSTR_EVENTS = 0xdf0000         # 4ccc's opda (SC2F a: df ror 16), tested by 4cd1
 CELL_201 = 0x201               # 4d00-4d01: R04 := 200 + 1 (u3_goals.SLICE_R04)
 
 
-def execute_slit(m, code=None):
+def execute_slit(m, code=None, runout=False):
     """execute with the slit event pending (HELD 1150, 44 words; u3_goals
     cmp_execute_slit): 4cc1 calls 4cc5; pstr bits 18 (4cc5) and 21 (4cc6)
     clear, pstr & df0000 non-zero (4cd1: no return); the goal requeued on
@@ -878,9 +889,11 @@ def execute_slit(m, code=None):
     calls 4ce4 / 4ce5 (4cc5 / 4cc6's twins), 4ceb-4cf3 then the same requeue
     (4cf4, 4d00-4d01, 4c0f-4c15) with code the walk's (code given)."""
     pstr = m.s.w1f[1]
-    if pstr & (1 << 18) or pstr & (1 << 21):
+    if runout:
+        pass
+    elif pstr & (1 << 18) or pstr & (1 << 21):
         raise Unreached('execute: pstr %08x, the bit 18 / 21 arms (4cc7, 4ccd) not run' % pstr)
-    if not pstr & PSTR_EVENTS:
+    elif not pstr & PSTR_EVENTS:
         raise Unreached('execute: pstr %08x, no event of df0000: 4cd2\'s return to 4cc2 not run' % pstr)
     n = m.x
     g = m.R(0x10)
