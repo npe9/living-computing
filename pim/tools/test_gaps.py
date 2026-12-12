@@ -26,6 +26,16 @@
    - ORDER names an unknown group `@NOGROUP`: --check FAILS "ORDER item
      names no group";
    - a class two apps need is one row (ids unique);
+   OBSERVED 2026-12-12 (the reconstruction survey, docs/reconstruction_survey.md):
+   - the graphics tool's grade A -> C: its RCN row turns an NNH ACQUIRE
+     row: --check FAILS "STALE docs/gaps.md" and "ORDER item names no row:
+     RCN-graphics_tool";
+   - the survey loses ASTRON's line: --check FAILS "SURVEY no grade for
+     CITED-ONLY row: ASTRON ...";
+   - REC-S18's grade B -> C: --check FAILS "SURVEY REC-S18 grade C but
+     the register says RECONSTRUCT";
+   - S19's verdict recreatable -> not: --check FAILS "SURVEY PSI font
+     editor is REC-S19 but the register says ACQUIRE";
    Plus the audit's parsing on a text: a `LABEL:` line wins over the first
    label word; the comment block directly above a head is its label block;
    an overload stacked under it has none (so it takes the "group" label).
@@ -125,6 +135,30 @@ gaps.ORDER.append(('nothing', ['@NOGROUP']))
 p = problems()
 gaps.ORDER.pop()
 expect('ORDER names no group -> failure', any('ORDER item names no group: @NOGROUP' in x for x in p))
+
+# the reconstruction survey (2026-12-12)
+S = gaps.SURVEY
+gaps.read = patched(S, lambda t: t.replace('| `RCN-graphics_tool` | **A** |', '| `RCN-graphics_tool` | C |'))
+p = problems()
+gaps.read = real_read
+expect('survey grade A -> C -> STALE and ORDER', any(x.startswith('STALE docs/gaps.md') for x in p)
+       and any('ORDER item names no row: RCN-graphics_tool' in x for x in p))
+
+gaps.read = patched(S, lambda t: '\n'.join(ln for ln in t.split('\n') if not ln.startswith('| `NNH: ASTRON')))
+p = problems()
+gaps.read = real_read
+expect('survey row gone -> SURVEY no grade', any(x.startswith('SURVEY no grade for CITED-ONLY row: ASTRON') for x in p))
+
+gaps.read = patched(S, lambda t: t.replace('| `REC-S18` | `REC-S18` | **B** |', '| `REC-S18` | `REC-S18` | C |'))
+p = problems()
+gaps.read = real_read
+expect('survey REC grade disagrees -> SURVEY REC-S18', any(x.startswith('SURVEY REC-S18 grade C') for x in p))
+
+gaps.read = patched('docs/recreation_plan.md', lambda t: t.replace('- Verdict: **recreatable**. U1 D3 S5.',
+                                                                   '- Verdict: **not**. U1 D3 S5.'))
+p = problems()
+gaps.read = real_read
+expect('REC-S19 verdict not -> SURVEY font editor', any(x.startswith('SURVEY PSI font editor is REC-S19') for x in p))
 
 rows = gaps.all_rows()[0]
 shared = [r for r in rows if r.id.startswith('CLS-') and r.gap.split('needed by ')[1].split(';')[0].count(',') >= 1]
