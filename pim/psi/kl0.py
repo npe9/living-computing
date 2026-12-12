@@ -4843,12 +4843,13 @@ def dynamic_store(lib):
 # record whose class had clauses asserted before it was saved (PAPYRUS's
 # type, ext and macro classes, IFS No.23 PACKAGE/*.pak) holds, after its
 # template, one block per clause (MEASURED on the ten papyrus packages:
-# 151 blocks in 27 classes, every one of the form):
+# 309 blocks in 26 classes, 30 chains, every one of the form):
 #   1b00, L (32 bits), h1, h2, id   a code object of L cells, cells h2..
 #     its one predicate: atom name, int 11xx (kind 0x11, the arity), head,
 #     0, then `pmi c2 00 c16` (try_me_else to the last cell), the clause's
 #     head code, `pmi f0` (proceed) or `pmi fe` (fail), and `pmi fd`
-#     (JMPEXT: on to the next clause, as op_jump_external)
+#     (JMPEXT, as op_jump_external) whose s16 lands on cell 4, the
+#     `8c00 off id` link below: on to the clause that link names
 #   then its trailer: four atoms, `1b00 n 1d00` and the clause as a term
 #     (`:-`(Head, Body), each variable occurrence `0400 k`, k counted
 #     through the whole class, so the term does not show the sharing),
@@ -4861,11 +4862,20 @@ def dynamic_store(lib):
 # term (HELD); a clause with variables is its held code run once on fresh
 # arguments (HELD code; the sharing is the code's), checked against the
 # term's shape; each is kept as a fact in dynamic_store (OURS storage, as
-# library_utility assert/3's model).  Order: the record's (HELD; it is the
-# source's reversed, e.g. TYPE/nj.def's prop .. wf_ind is held wf_ind ..
-# prop).  The c2 / fd chain itself is not run (OURS: dynamic_store's own
-# try / retry / trust, op_jump_external).
+# library_utility assert/3's model).  Order: the chain's, which is the
+# record's reversed (the source's: TYPE/nj.def's prop .. wf_ind, held
+# wf_ind .. prop).  The chain is entered at its last block (the template's
+# fd lands on its pool cell `8c00 n`, and the last block's trailer carries
+# a second link, to itself: the head), and each clause's fd goes to the
+# clause its link names, the one before it in the record (check_clause_
+# links); the head is the `:- fail` block, whose c2 / fe pass straight on.
+# INFERENCE from the links and the fd targets (the chain is not run: OURS
+# dynamic_store's own try / retry / trust, op_jump_external); it agrees
+# with the session's own compile of TYPE/implication_i.def, which asserts
+# prop, bot, => .. in its order (held system_type##implication_i reads so
+# too).  Rival: the record's order (HELD_CLAUSES_RECORD_ORDER).
 HELD_CLAUSES = True
+HELD_CLAUSES_RECORD_ORDER = False
 
 
 class ClauseCode(Code):
@@ -5006,7 +5016,7 @@ def load_held_clauses(m, rec):
     if not dyn:
         return []
     st = dynamic_store(m.lib)
-    how = []
+    how, facts = [], {}
     blocks = held_clause_blocks(rec, dyn)
     check_clause_links(rec, blocks)
     for name, arity, mid, cs, off, h2, term, pool, _link in blocks:
@@ -5035,7 +5045,9 @@ def load_held_clauses(m, rec):
             if _shape(fact, None) != _shape(head, None):
                 raise Refusal('built-in', '%s: held clause %d ran to %r, its term is %r' % (rec['id'], mid, fact, head))
             how.append((name, arity, 'code'))
-        st.setdefault((rec['id'], name, arity), []).append(('fact', fact))
+        facts.setdefault((rec['id'], name, arity), []).append(('fact', fact))
+    for key, es in facts.items():
+        st.setdefault(key, []).extend(es if HELD_CLAUSES_RECORD_ORDER else es[::-1])
     return how
 
 

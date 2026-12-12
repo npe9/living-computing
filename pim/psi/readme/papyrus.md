@@ -160,7 +160,15 @@ routing below).
   arguments (155), checked against the term's shape, into kl0's dynamic
   store (30 chain ends skipped). HELD (the term, the code); the storage
   OURS. The record's order is the source's reversed (TYPE/nj.def's prop
-  .. wf_ind is held wf_ind .. prop); kept. The compiled heads hold no
+  .. wf_ind is held wf_ind .. prop); the clauses are tried in the
+  chain's order, which is the source's: every clause's `pmi fd` lands on
+  its cell 4, the `8c00 off id` link to the clause before it in the record
+  (309 of 309), the template's on its pool cell `8c00 n` (30), and the
+  last block names itself, the chain's head (INFERENCE; kl0.py "The 8c00
+  word"). The session's own compile of TYPE/implication_i.def asserts in
+  the source's order too. Rival: the record's order
+  (`kl0.HELD_CLAUSES_RECORD_ORDER`; the routes do not tell them apart, the
+  test's key sequence does). The compiled heads hold no
   ``(X): HELD evidence for `apps_simpos.unquoted`'s reading of assert/3.
   Pinned by test_held_clauses.
 - **pmi 31 is `get_vector_1`, with a held-source witness (INFERENCE).**

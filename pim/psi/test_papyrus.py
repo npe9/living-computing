@@ -260,23 +260,45 @@ class Install(unittest.TestCase):
 
         def u(k):
             return [SF.unparse(K, e[1], who='test') for e in st[k]]
-        # KNOWN-PLAINTEXT MACRO/nj.mac (`A => B <- (=>)^A^B.`, `less([T,
-        # Order],A,B) <- less^T^Order^A^B.`): the sharing is the held
-        # code's (the term blocks number every occurrence apart); the order
-        # is the record's, the source's reversed
+        # KNOWN-PLAINTEXT MACRO/nj.mac and TYPE/nj.def: the sharing is the
+        # held code's (the term blocks number every occurrence apart), and
+        # the order the chain's, the record's reversed, which is the
+        # source's: every key in the order of the source lines
+        import re
         mac = u(('system_macro##nj', 'data', 2))
-        self.assertEqual(len(mac), 8)
-        self.assertEqual(mac[0], 'data(less([A,B],C,D),(((less^A)^B)^C)^D)')
+        self.assertEqual(mac[0], "data(A=B,((= ^'!'(type(A)))^A)^B)")
         self.assertIn('data((A=>B),(=> ^A)^B)', mac)
-        self.assertEqual(mac[-1], "data(A=B,((= ^'!'(type(A)))^A)^B)")
-        # TYPE/nj.def: prop .. wf_ind held as wf_ind .. prop, ground terms
+        self.assertEqual(mac[-1], 'data(less([A,B],C,D),(((less^A)^B)^C)^D)')
+        src = [ln.split('<-')[0] for ln in papyrus.text(papyrus.archive()['MACRO/nj.mac.1']).split('\n')
+               if '<-' in ln]
+        ops = [re.sub(r'[A-Z]\w*|[ ()\[\],:.]', '', x) for x in src]
+        self.assertEqual(ops, ['=', '/\\', '\\/', '=>', '~', 'all', 'some', 'less'])
+        lhs = [SF.unparse(K, K.deref(e[1]).args[1], who='test') for e in st[('system_macro##nj', 'data', 2)]]
+        self.assertEqual([re.sub(r'[A-Z]\w*|[ ()\[\],:.\']', '', x) for x in lhs], ops)
         ty = u(('system_type##nj', 'data', 2))
-        self.assertEqual((len(ty), ty[-2:]), (33, ['data(order,type)', 'data(prop,type)']))
-        self.assertTrue(ty[0].startswith("data(wf_ind,'..'(pi(t1:type)"), ty[0])
+        names = re.findall(r'^define\s*\(?([^ :)]+)\)?\s*:', papyrus.text(
+            papyrus.archive()['TYPE/nj.def.1']), re.M)
+        self.assertEqual(len(names), 33)
+        self.assertEqual([x[5:].split(',')[0] for x in ty], names)
+        self.assertEqual(ty[:2], ['data(prop,type)', 'data(order,type)'])
         self.assertIn('data(=>,(prop->prop->prop))', ty)
+        # every clause's pmi fd lands on its cell 4 (the 8c00 link), every
+        # template stub's on its pool cell 13 or 14 (a chain's `8c00 n`)
+        fd = collections.Counter()
+        for p in papyrus.PACKAGES:
+            for r in P.parse_bytes(papyrus.archive()['PACKAGE/%s.pak.1' % p])[2]:
+                t = m.lib.templates[r['id']]
+                dyn = set((q.name, q.arity) for q, _f in t.dynamic)
+                cells = [c for blk in (K.held_clause_blocks(r, dyn) if dyn else ()) for c in blk[3]]
+                cells += [c for q in (t.locals if dyn else ()) for c in q.cells]
+                for c in cells:
+                    if c[1] == 0x20 and c[3] >> 24 == 0xfd:
+                        v = c[3] & 0xffff
+                        fd[c[0] + (v - 0x10000 if v & 0x8000 else v)] += 1
+        self.assertEqual(dict(fd), {4: 309, 13: 26, 14: 4})
         # the 8c00 links (kl0.check_clause_links): each clause names the
-        # one before it in the record, so the record's order is the
-        # chain's; reversed, the first link refuses
+        # one before it in the record (the next one tried, fd above);
+        # reversed, the first link refuses
         data = papyrus.archive()['PACKAGE/system_macro.pak.1']
         rec = [r for r in P.parse_bytes(data)[2] if r['id'] == 'system_macro##nj'][0]
         blocks = K.held_clause_blocks(rec, {('data', 2), ('r_data', 2)})
