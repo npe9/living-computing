@@ -320,9 +320,9 @@ five stages, so an injection that breaks them fails it too.
 | clock_time_not_advanced | `psi/gog_esp.py` | test_route |
 | get_text_window_missing | `psi/standin/pmacs_window.esp` | test_route, test_score_route |
 | get_cursor_position_missing | `psi/standin/as_output.esp` | test_route, test_score_route |
-| execute_command_missing | `psi/standin/standard_editor.esp` | test_route |
+| execute_command_missing | `psi/standin/standard_editor.esp` | test_route, test_score_route (since F6-12, 2026-12-12) |
 | next_line_adds_no_line | `psi/standin/standard_editor.esp` | test_route |
-| control_l_unbound | `psi/standin/standard_editor.esp` | test_route |
+| control_l_unbound | `psi/standin/standard_editor.esp` | test_route, test_score_route (since F6-12, 2026-12-12) |
 | terminate_suspended_missing | `psi/standin/process.esp` | test_route, test_terminate_release |
 | release_missing | `psi/standin/process.esp` | test_route, test_terminate_release |
 | backslash_escapes_in_strings | `asm/simpos_census/esplex.py` | test_backslash_string, test_compile |

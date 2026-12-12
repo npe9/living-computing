@@ -12,7 +12,8 @@ putf/3 stand-in's `\\s` of an integer in the judgement display.
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
-Injections, OBSERVED 2026-12-10 (tools/injections/gog_esp.json, all 33
+Injections, OBSERVED 2026-12-10, re-observed 2026-12-12 after F6-12
+(tools/injections/gog_esp.json, all 33
 caught as documented):
   bit_operators_structures: test_bit_operators, test_route, test_score_route
   when_macro_plain: test_compile, test_route, test_score_route, test_when_macro
@@ -39,9 +40,9 @@ caught as documented):
   clock_time_not_advanced: test_route
   get_text_window_missing: test_route, test_score_route
   get_cursor_position_missing: test_route, test_score_route
-  execute_command_missing: test_route
+  execute_command_missing: test_route, test_score_route (score since F6-12)
   next_line_adds_no_line: test_route
-  control_l_unbound: test_route
+  control_l_unbound: test_route, test_score_route (score since F6-12)
   terminate_suspended_missing: test_route, test_terminate_release
   release_missing: test_route, test_terminate_release
   backslash_escapes_in_strings: test_backslash_string, test_compile

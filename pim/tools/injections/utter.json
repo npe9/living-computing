@@ -196,6 +196,7 @@
    "new": "        return (1, 0) if xv else (0, 1)",
    "expect": [
     "test_less_than_unbound",
+    "test_repair_output",
     "test_standard_output",
     "test_stop"
    ]

@@ -41,8 +41,8 @@ route's whole report (RepairRoute).
 Units: the KL0 rows and the stand-in and writer rules Utter needed, each
 against its source (labels in the code), and the repair's text change.
 
-Injections, OBSERVED 2026-12-10, re-observed 2026-12-12 (python3 tools/inject_run.py
-tools/injections/utter.json; 20 of 20 caught, each failed set as listed
+Injections, OBSERVED 2026-12-10, re-observed 2026-12-12 twice (python3 tools/inject_run.py
+tools/injections/utter.json; 21 of 21 caught, each failed set as listed
 there; S = test_dialogue, test_repair_output, test_repair_sancho,
   test_repair_stop, test_standard_output, test_stop):
   output_end_unused              S
@@ -60,11 +60,12 @@ there; S = test_dialogue, test_repair_output, test_repair_sancho,
   putt_term_as_string            test_repair_output, test_standard_output
   new_line_nothing               test_repair_output, test_standard_output
   unbound_least_off              test_control_is_held, test_less_than_unbound, test_standard_output, test_stop (the refusal's address differs between held and espc code)
-  unbound_greatest               test_less_than_unbound, test_standard_output, test_stop (the repair route binds Eval)
+  unbound_greatest               test_less_than_unbound, test_repair_output, test_standard_output, test_stop (the repair route binds Eval; test_repair_output since F6-11: the turn's `>>` is missing)
   flash_missing                  S but test_dialogue
   repair_off                     test_repair_output, test_repair_sancho, test_repair_stop (the held stop comes back)
   kanji_28_not_substituted       test_repair_output, test_repair_sancho, test_repair_stop (no substitute: sancho never runs)
   pool_code_ref_split            test_pool_code_ref, test_repair_output, test_repair_sancho, test_repair_stop (0c00 0546 as two cells: a string asserted, 16 runs)
+  ssd_sign_swapped               test_repair_stop (F6-11's rival sign: the second sentence's verb in the plain form)
 """
 import collections
 import json
