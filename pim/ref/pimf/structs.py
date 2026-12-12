@@ -64,6 +64,12 @@ def read_variable_34a0(m):
         t = m.M(c[1])
         if t[0] == UNDF:
             m.setA(m.x, c)
+            # F4 twenty-first milestone (OBSERVED ipl:boot/0 64890, HELD 7
+            # words 34a0-34a2 3498 3499 3452 3458, R19 a REFo before): the
+            # hooked arm's words, so 34a2 retags R19 VECT0x here too (equal
+            # before while R19 held VECT0x).  Injection 'rv_unbound_retag_off'
+            if 'rv_unbound_retag_off' not in pimf.INJECTED:
+                retag_r19(m)
         elif (t[0] == 0x0a or t[0] == 0x0c and 'rv_mhook_off' not in pimf.INJECTED) \
                 and 'read_hooked_off' not in pimf.INJECTED:
             # (0x0c MHOOK: F4 sixth milestone, f4_arms rv_mh_o, the same 3499 /

@@ -1142,6 +1142,18 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # element a REFo, the OURS vector unifier's vector_element at
             # boot/0 5395; as above, INFERENCE, word-scoped)
             ('ve_elem_refo_w1d', {0x0e08}, 'LONG_EM1_FREE_W_WORDS'),
+            # F4 twenty-first milestone: otherwise's goal save of arity 13
+            # (boot/0 64887; 1c36-1c38 W1a = 2 past the ten cells, alu :=
+            # W1a - 1): 1c39 'R0e <- 0' (DSTF e, EM1 10) = jr := the
+            # previous word's ALU result (SPECIAL_DST_WORDS, as 1f09 /
+            # 544a), 1c3e 'jump 1c40' (JMPF 1 EM bit 2) = 1c40 | jr
+            # (MULTIWAY_JR_WORDS, as 1f0a / 555f): the table 1c40-1c44 ->
+            # 332c VECT2 / 3331 VECT3o / 3334 / 3337 / 333a, the pop by
+            # the extension's size (jr 1 -> 3331, the 3-cell record the
+            # dispatch frees to (10 : 3), OBSERVED 64884).  INFERENCE,
+            # word-scoped; rival JR as it stood (15) -> 1c4f, no table entry
+            ('otw_ext_jr', {0x1c39}, 'SPECIAL_DST_WORDS'),
+            ('otw_ext_multiway', {0x1c3e}, 'MULTIWAY_JR_WORDS'),
             # F4 nineteenth milestone: 6669 'alu <- 1 | return' (JMPF 1,
             # CNDF 2), the busy arm of the FEP send's check 6662-6669
             # ((10 : 5c) holds a command: the record queued on (10 : 56)
@@ -2657,7 +2669,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'ba_unbound_off', 'ba_hooked_off', 'bb_susp_hookx_off', 'bb_susp_hooked_off',
            'sve_unbound_off', 'refx_intx_off', 'nv_small_off', 'wint_refx_intx_off',
            'cval_head_stamp_off', 'cval_refo_strg_off', 'gv_vect_dcode_off',
-           'gv_ints_equal_off', 'smv_hook_o_off', 'gv_var_mhook_off', 'cval_v3_off', 'new_string_top424_off', 'cval_strg_off', 'scsi_queue_r03_13', 'pv2_pop2_off', 'cval_v2_off', 'soc_refo_mrb_off', 'get_nil_hook_off', 'big_refill_off',
+           'gv_ints_equal_off', 'smv_hook_o_off', 'gv_var_mhook_off', 'cval_v3_off', 'new_string_top424_off', 'cval_strg_off', 'scsi_queue_r03_13', 'pv2_pop2_off', 'cval_v2_off', 'soc_refo_mrb_off', 'get_nil_hook_off', 'big_refill_off', 'egp_below_raise', 'gbv_chain2_free_off', 'wait_nil_refo_off', 'enq_tag_r10', 'goal_ext_off', 'rv_unbound_retag_off', 'cval_strg0_off', 'wait_nil_refo_fail_off', 'clist_stamp_off', 'wait_nil_list_fail_off',
            'r1a_refill_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 

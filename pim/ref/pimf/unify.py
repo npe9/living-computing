@@ -287,6 +287,15 @@ def bind_hook(m, var, refs, value):
     if h[0] != HOOK and not (multi and h[0] == HOOKx) and not (mh and h[0] == MHOOK):
         raise Unreached('get_bound_value: the hook %s, not run' % fmt(h))
     if mh and (h[0] == MHOOK or 'mhook_any' in chain_kinds(m, h)):
+        if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+                and m.name == 'get_bound_value' and 'gbv_chain2_free_off' not in pimf.INJECTED:
+            # F4 twenty-first milestone (OBSERVED ipl:boot/0 61311, HELD
+            # 0cda 0cdb 0d52 0cf1-0cf9): a REFo to a REFo to the MHOOKed
+            # variable: the first REFo's cell onto R19 (0cf9: {VECT0x, R19}
+            # into it, R19 := {REFo, cell}), the second kept.  Injection
+            # 'gbv_chain2_free_off'
+            from guards import free_refo
+            free_refo(m, refs[0], REF, head_tag=pimf.VECT0x)
         return bind_mhook(m, var, refs, value, h)
     # F4 fifth milestone (SYNTHETIC probes on the held words, boot0 71:
     # get_value / get_bound_value on a variable with 2 and 3 goals hooked,

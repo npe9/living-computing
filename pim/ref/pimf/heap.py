@@ -218,8 +218,25 @@ def suspend(m, arity, label):
     g = m.R(0x10)
     a = g[1]
     m.setM(a, (GOAL, arity))
-    for i in range(arity):
-        m.setM(a + 1 + i, m.A(i))
+    if arity > 11 and 'goal_ext_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 64887, arity 13;
+        # 1c35-1c3e -> 1c41 -> 3331-3333, the multiway f4_count
+        # 'otw_ext_multiway'): A0-A9 in cells 1-10, the rest in a record
+        # off its size list ((10 : arity - 10), pimf.popn), cell 11 :=
+        # {VECT(arity - 10)o, it} (pimf.dispatch reads it back).  Only
+        # arity 13 run.  Injection 'goal_ext_off'
+        j = arity - 10
+        if j != 3:
+            raise Unreached('suspend: arity %d, the extension not run' % arity)
+        for i in range(10):
+            m.setM(a + 1 + i, m.A(i))
+        b = m.popn(j)
+        for i in range(j):
+            m.setM(b + i, m.A(10 + i))
+        m.setM(a + 11, (pimf.VECT0 + 2 * j, b))
+    else:
+        for i in range(arity):
+            m.setM(a + 1 + i, m.A(i))
     m.setM(a + 12, (COD, label))
     if 'suspend_13_14_off' not in pimf.INJECTED:
         # 1c0d / 1c0e: cell 13 := R12 (the goal's priority), cell 14 := R13

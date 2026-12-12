@@ -58,6 +58,16 @@ def strg_record_free(m, rec, first=None):
     L = the record word's low 24 bits, k = L + 1 under 8, else 4 + the bit
     length of L.  first: what runs before (the REFo's free)"""
     ln = m.M(rec)[1] & 0xffffff
+    if ln == 0 and 'cval_strg0_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 64951, HELD 7
+        # words 3010 3036 3076 30b7 30b8 30b5 3077): the empty string's
+        # one-cell record onto R19 ([rec] := R19's word, R19 := {VECT0x,
+        # rec}).  Injection 'cval_strg0_off'
+        if first is not None:
+            first()
+        m.setM(rec, m.R(0x19))
+        m.setR(0x19, (VECT0 | 1, rec))
+        return
     k = ln + 1 if ln < 8 else 4 + ln.bit_length()
     if ln not in CVAL_STRG_RUN:
         raise Unreached('collect_value of a string record of %d words, not run' % ln)
@@ -603,7 +613,11 @@ def collect_list_30a8(m):
         raise Unreached('collect_list of %s' % fmt(w))
     h = m.R(0x1a)
     m.setM(w[1], h)
-    m.setR(0x1a, (h[0], w[1]))
+    # F4 twenty-first milestone (OBSERVED ipl:boot/0 66066, HELD 30a8 'R1a
+    # <- {VECT0x, MAR1}', R1a a REFo after pop2's refill): the head stamped
+    # VECT0x, not R1a's tag (equal before while R1a held VECT0x).
+    # Injection 'clist_stamp_off' (R1a's own tag)
+    m.setR(0x1a, (h[0] if 'clist_stamp_off' in pimf.INJECTED else VECT0 | 1, w[1]))
 
 
 @routine('put_variable', 'put_marked_variable')

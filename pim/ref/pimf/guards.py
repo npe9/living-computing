@@ -426,6 +426,30 @@ def wait_nil_3980(m):
         # variable, longer chains NOT run.  Injection 'wait_nil_unbound_off'
         note_suspension(m, w)
         return
+    if w[0] == REF and m.M(w[1]) == NIL and 'wait_nil_refo_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 62842, HELD 2
+        # words 3980 3981): a REFo to nil: A[x] := nil, the REFo's cell onto
+        # R19 (the cell := R19's word, R19 := {VECT0x, cell}).  Injection
+        # 'wait_nil_refo_off'
+        m.setA(m.x, NIL)
+        free_refo(m, w, pimf.VECT0x)
+        return
+    if w[0] == REF and m.M(w[1])[0] == pimf.LIST and 'wait_nil_refo_fail_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 65821, HELD 3
+        # words 3998 3999 3942): a REFo to a list: A[x] := the list, the
+        # REFo's cell onto R19 (FREE_STAMP, 3942), the guard fails to the
+        # alternative, R04 := R11 as it is (3999; fail_alt).  Injection
+        # 'wait_nil_refo_fail_off'
+        m.setA(m.x, m.M(w[1]))
+        free_refo(m, w, FREE_STAMP)
+        fail_alt(m)
+        return
+    if w[0] == pimf.LIST and 'wait_nil_list_fail_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 66650, HELD 3
+        # words 3990 3991 398b): a list held directly fails to the
+        # alternative, R04 := R11 + 1.  Injection 'wait_nil_list_fail_off'
+        fail_alt_plus1(m)
+        return
     if w != NIL:
         raise Unreached('wait_nil: fail arm not run (%s)' % fmt(w))
 
