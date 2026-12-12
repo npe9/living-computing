@@ -90,6 +90,14 @@ def get_integer_3840(m):
         # 'gi_hook_off'
         import unify
         unify.bind_hook(m, w, refs, k)
+        if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+                and 'gi_chain2_free_off' not in pimf.INJECTED:
+            # F4 twenty-first milestone (OBSERVED f4_segments 1282 +2603 /
+            # 2000 +1863): a REFo to a REFo to the hooked variable: bound
+            # and woken as above, and the first REFo's cell onto R19 with
+            # its tag (as get_bound_value's chain of two, 0cf9).
+            # Injection 'gi_chain2_free_off'
+            free_refo(m, refs[0])
         return
     if kind == 'value' and w[0] & ~1 == INT and w[1] == k[1]:
         # PIM/m's single-reference collection (OBSERVED, held only: VPIM

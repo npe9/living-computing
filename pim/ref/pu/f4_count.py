@@ -1154,6 +1154,16 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # word-scoped; rival JR as it stood (15) -> 1c4f, no table entry
             ('otw_ext_jr', {0x1c39}, 'SPECIAL_DST_WORDS'),
             ('otw_ext_multiway', {0x1c3e}, 'MULTIWAY_JR_WORDS'),
+            # F4 twenty-first milestone, item 1 (segments 1282 / 2000):
+            # scsi_command's copy of an MRB-on string, 6109-610c: 610a
+            # 'alu <- as1_3 - YR' CNDF 2 (zero: nothing to copy), 610b
+            # 'R03 <- as1_3 - YR' JMPF 8 CNDF 1: 'goto 610f if' 610a's COND
+            # (JMPF8_GOTO_WORDS, the U3 third step's reading of a JMPF 8
+            # word with a CNDF of its own, as 3a3c's CNDF 2) and its own
+            # CNDF 1 = carry, a >= b unsigned (CND1_WORDS, as 2981 / 5020 /
+            # 5403) for 610c's conditional jump.  INFERENCE, word-scoped
+            ('scsi_copy_jmpf8', {0x610b}, 'JMPF8_GOTO_WORDS'),
+            ('scsi_copy_cnd1', {0x610b}, 'CND1_WORDS'),
             # F4 nineteenth milestone: 6669 'alu <- 1 | return' (JMPF 1,
             # CNDF 2), the busy arm of the FEP send's check 6662-6669
             # ((10 : 5c) holds a command: the record queued on (10 : 56)
@@ -1551,6 +1561,10 @@ def apply_f4():
     # 4001-cell string (f4_segments start 2000) runs past 2000 held words:
     # a run limit, not a reading
     U3.STEP_LIMIT.setdefault('string_operation', 40000)
+    # F4 twenty-first milestone: scsi_command's copy of an MRB-on string
+    # (6109-6110, segments 1282 / 2000, the 4001-cell buffer): two held
+    # words a cell; a run limit, not a reading
+    U3.STEP_LIMIT.setdefault('scsi_command', 40000)
     if 'ss_v2t' not in F4_OFF:
         PU.VALUE_TO_TAG_WORDS.update({0x147d, 0x147f})
     for name, words, tgt in (('shift', F4_SHIFT_WORDS, PU.GSET_SHIFT_WORDS),
@@ -2669,7 +2683,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'ba_unbound_off', 'ba_hooked_off', 'bb_susp_hookx_off', 'bb_susp_hooked_off',
            'sve_unbound_off', 'refx_intx_off', 'nv_small_off', 'wint_refx_intx_off',
            'cval_head_stamp_off', 'cval_refo_strg_off', 'gv_vect_dcode_off',
-           'gv_ints_equal_off', 'smv_hook_o_off', 'gv_var_mhook_off', 'cval_v3_off', 'new_string_top424_off', 'cval_strg_off', 'scsi_queue_r03_13', 'pv2_pop2_off', 'cval_v2_off', 'soc_refo_mrb_off', 'get_nil_hook_off', 'big_refill_off', 'egp_below_raise', 'gbv_chain2_free_off', 'wait_nil_refo_off', 'enq_tag_r10', 'goal_ext_off', 'rv_unbound_retag_off', 'cval_strg0_off', 'wait_nil_refo_fail_off', 'clist_stamp_off', 'wait_nil_list_fail_off',
+           'gv_ints_equal_off', 'smv_hook_o_off', 'gv_var_mhook_off', 'cval_v3_off', 'new_string_top424_off', 'cval_strg_off', 'scsi_queue_r03_13', 'pv2_pop2_off', 'cval_v2_off', 'soc_refo_mrb_off', 'get_nil_hook_off', 'big_refill_off', 'egp_below_raise', 'gbv_chain2_free_off', 'wait_nil_refo_off', 'enq_tag_r10', 'goal_ext_off', 'rv_unbound_retag_off', 'cval_strg0_off', 'wait_nil_refo_fail_off', 'clist_stamp_off', 'wait_nil_list_fail_off', 'wint_hooked_refx_off', 'scsi_copy_off', 'gi_chain2_free_off', 'read_refx_refo_off',
            'r1a_refill_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 

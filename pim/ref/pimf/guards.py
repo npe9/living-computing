@@ -375,7 +375,11 @@ def wait_integer_39a0(m):
     value equal to neither its 16-bit nor its sign-extended form: the
     fail exit (5243: ffff against 068e); equal to one of them NOT run"""
     w = m.A(m.x)
-    if w[0] == REF and m.M(w[1])[0] & ~1 == HOOK and 'wint_hooked_off' not in pimf.INJECTED:
+    # (a REFx the same: F4 twenty-first milestone, OBSERVED ipl:boot/0
+    # 66755, HELD 12 words 39b4 39b5 3955 3a2c 3a30 3a32 3a33 3a3c-3a40;
+    # injection 'wint_hooked_refx_off')
+    if (w[0] == REF or w[0] == REFx and 'wint_hooked_refx_off' not in pimf.INJECTED) \
+            and m.M(w[1])[0] & ~1 == HOOK and 'wint_hooked_off' not in pimf.INJECTED:
         # F4 nineteenth milestone (ipl:boot/0 4584, HELD 12 words 39b0-39b2
         # 3954 3a38 3a3a 3a33 3a3c-3a40): a REFo to a variable a goal
         # already waits on ({HOOKo, goal}; which goal hooked it was not

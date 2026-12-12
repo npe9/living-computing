@@ -59,7 +59,18 @@ def read_variable_34a0(m):
             m.setM(sp[1], v)
             retag_r19(m)
         else:
-            m.setA(m.x, c)
+            v = m.M(t[1]) if t[0] == REF else None
+            if v is not None and v[0] in (INT, ATOM) and 'read_refx_refo_off' not in pimf.INJECTED:
+                # F4 twenty-first milestone (OBSERVED f4_segments 516267
+                # +821): a REFx to a REFo to an MRB-off atomic value: A[x]
+                # and the cell := the value, nothing freed (the REFx arm's;
+                # R19's retag as there, NOT discriminated: R19 held VECT0x).
+                # Injection 'read_refx_refo_off'
+                m.setA(m.x, v)
+                m.setM(sp[1], v)
+                retag_r19(m)
+            else:
+                m.setA(m.x, c)
     else:
         t = m.M(c[1])
         if t[0] == UNDF:

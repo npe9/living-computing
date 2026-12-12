@@ -1097,6 +1097,13 @@ JMPF8_FAMA_WORDS = {0x3b0d, 0x3b15, 0x3b1d}
 # under 32 (shift_left: read 'goto if not cond', it shifts).
 JMPF8_FAMA_WORDS.update({0x3af9, 0x3af6})
 JMPF8_FAMA_NOT = [False]    # the injection 'synth_jmpf8_cndd_not'
+# F4 twenty-first milestone (2026-12-11): JMPF 8 'goto if cond' word-scoped
+# where the word's own CNDF is one not in JMPF8_GOTO_CNDF (the U3 third
+# step's reading for CNDF 2, the goto testing the previous word's COND, the
+# word's CNDF forming the next one), filled by ref/pu/f4_count.py
+# (F4_STROP 'scsi_copy_jmpf8': scsi_command's copy loop 610b, CNDF 1).
+# INFERENCE; inert outside F4.
+JMPF8_GOTO_WORDS = set()
 # U3d second step (2026-11-28): CNDF 3 too, by the same reading (rassy's
 # arm 8 is 'goto' short 'if cond' for every JMPF 8 word, HELD-SOURCE for
 # the kind; the timing 'prev' INFERRED).  Executed at 1d93 (the priority
@@ -3761,6 +3768,7 @@ class PU:
         elif jf == 8 and RULES['jmpf8_goto_if'] and (
                 not cnd or RULES['jmpf8_goto_cndf'] and cnd in JMPF8_GOTO_CNDF
                 or upc in JMPF8_CTS_WORDS or upc in JMPF8_FAMA_WORDS or upc in JMPF8_TAG0_WORDS
+                or upc in JMPF8_GOTO_WORDS
                 or RULES['jmpf8_flag'] == 'goto' and cnd == 7 and field(x, 'EM1') in FLAG_CONDS):
             # rassy jmpf/9 arm 8: 'goto' short 'if cond' (RULES['jmpf8_goto_if'])
             if prev_cond is None or is_poison(prev_cond) or is_stale(prev_cond):
