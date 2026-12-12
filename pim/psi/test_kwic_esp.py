@@ -244,10 +244,13 @@ class Session(unittest.TestCase):
         # shell, dtc's report (its “ drawn since the fonts rule, not a
         # box), dbm's, the top menu again (KWIC system_9), the sheet
         # (KWIC keyword_sheet_10), its command window, the sheet gone
+        # re-pinned 2026-12-12 (the font sweep's merge): dtc and alias_dbm
+        # +3, the “ drawn by M+ kanji_11, not kanji_16 scaled; command +475,
+        # the command menu in the font KWIC gives it (kanji_16)
         self.assertEqual(rep['dots'], {'menu': 124193, 'shell': 118443, 'alias_dtc': 119826,
-                                       'dtc': 131420, 'alias_dbm': 129604, 'dbm': 125024,
+                                       'dtc': 131423, 'alias_dbm': 129607, 'dbm': 125024,
                                        'menu2': 131043, 'top': 126561, 'sheet': 136006,
-                                       'command': 137105, 'sheet_end': 129071})
+                                       'command': 137580, 'sheet_end': 129071})
 
 
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')
