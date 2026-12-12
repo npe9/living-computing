@@ -1508,8 +1508,10 @@ F6-15. **value/2 = blt 12 (VALUE?), decoded and not executed; new_atom/1
     (dbDM.esp:363-371), its type not determined; no other value part is
     witnessed. So every operand is refused (a recommendation; owner
     decision if KWIC's INSTALL (5) is wanted). new_atom/1 is the existing
-    blt 18 INFERENCE row, now in espc's BUILTINS. Status: KWIC's
-    dbD_Maker compiles; INSTALL (5) not run.
+    blt 18 INFERENCE row, now in espc's BUILTINS. Status: with
+    KWIC's OURS_BUILTINS off, dbD_Maker compiles; KWIC's second round runs
+    INSTALL (5) through its OURS built-ins (flag on), which stay until kl0
+    lays value/2's meaning.
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 

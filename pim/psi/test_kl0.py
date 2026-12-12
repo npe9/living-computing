@@ -2186,15 +2186,19 @@ class F6TenthMilestone(unittest.TestCase):
       ntosfl_float_refuses (blt 6c refuses a float, as before F6-12):
         test_ntosfl_float, nothing else.
     KWIC's questions (added 2026-12-12, after KWIC's merge), OBSERVED with
-    psi/test_kwic_esp.py run too:
+    psi/test_kwic_esp.py run too (re-observed after KWIC's second round
+    merged: its test names test_sheet / test_dbm, and OURS_BUILTINS on, so
+    espc's rows show only with the flag off, test_builtins_off):
       qualified_atom (the reader's pkg##name one atom, as before):
-        test_reader_qualified_term; test_kwic_esp test_dbm_stop, test_dtc,
-        test_sheet_stop.
+        test_reader_qualified_term, test_unparse_qualified_term;
+        test_kwic_esp test_dbm, test_dtc, test_sheet.
       class_term_off (the library lookups take atoms only):
-        test_class_atom_name; test_kwic_esp test_dbm_stop, test_sheet_stop,
+        test_class_atom_name; test_kwic_esp test_dbm, test_sheet,
         test_start_route.
       class_name_simpos_only (class_name/2 refused outside simpos):
-        test_kwic_esp test_sheet_stop, test_start_route.
+        test_kwic_esp test_sheet, test_start_route.
+      espc_value_missing, espc_new_atom_missing (no espc row):
+        test_kwic_esp test_builtins_off.
       value_executes (blt 12 gives its operand back): test_value.
       unparse_hash_op_dropped (`##` not among the write operators):
         test_unparse_qualified_term.

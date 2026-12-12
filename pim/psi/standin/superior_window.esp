@@ -14,12 +14,22 @@
 % a label (TM-125 p8 4.1 "the window which can have the sub-windows").
 % It has no method of its own.
 % LABEL: INFERENCE (the composition; every body the natures')
+%
+% GRAPE (fuzclust, 2026-12-12): as_mouse_input added (an addition; it has
+% methods only, no slot).  matrix.clu:111-141 reads
+% `:read_click_with_position(SW,Click,X,Y)` on its my_superior_window
+% (window.net:11-18: superior_window, with_icon), whose inferior io
+% window puts its input there (with_superior_input_buffer); the census
+% (docs/simpos/required/classes.tsv) lists read_click_with_position/5
+% under superior_window too.  As labeled_superior_window.esp's
+% (2026-12-10).  LABEL: INFERENCE (USAGE)
 
 class superior_window has
 
 nature
         as_superior,
         as_input,
+        as_mouse_input,
         inferior_window;
 
 end.

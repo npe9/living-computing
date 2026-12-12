@@ -17,14 +17,18 @@ the party is [] and the first send to it is refused (UNKNOWN).  Route 2
 gets the problem through the loopback and opens its window; its title
 window, drawn before it is shown, is given a superior and drawn again in
 its inferior form (open decision 2 option (b), OURS); the knowledge tree
-opens, "rice" is typed in the input window and drawn as the tree's node;
-the stop is every process waiting for input (readme "Past the title
-window").
+opens, "rice", "noodles", "bread" are typed and drawn as nodes; end,
+yes and the clustering menus; the average tree (GRAPE-local class
+average_tree, INTERPOLATED, 2026-12-12); the similarity matrix, a value
+entered with its meter (0.5) and sent; the stop is new/2 to
+#fuzzy_clustering, held nowhere (readme "Past the average tree").  The
+GRAPE mark and the message windows' grape_16 text (owner rule "Fonts").
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
-Injections, OBSERVED 2026-12-10 (python3 tools/inject_run.py
-tools/injections/fuzclust.json; S = test_route, R = test_self_route):
+Injections, OBSERVED 2026-12-10, re-run 2026-12-12 with the last ten
+(python3 tools/inject_run.py tools/injections/fuzclust.json; S =
+test_route, R = test_self_route):
   login_user_list_missing         test_login_user_list, S, R
   font_not_converted              test_slot_font_on_screen, S, R
   sub_machine_own_device          test_slot_font_on_screen, S, R
@@ -43,7 +47,8 @@ tools/injections/fuzclust.json; S = test_route, R = test_self_route):
   help_font_missing               R
   surface_drawings_dropped        R
   surface_superior_refused        R
-  entry_vector_shares_variable    R
+  entry_vector_shares_variable    none since before 2026-12-12 (NOT
+                                  caught on master aa5a06dd too; was R)
   labeled_superior_no_mouse_input R
   bare_font_name_not_in_font_dir  R
   process_wait_missing            R
@@ -55,6 +60,16 @@ tools/injections/fuzclust.json; S = test_route, R = test_self_route):
   string_search_missing           test_string_search, R
   float_slot_refused              test_compile, test_float_slot, R
   putc_output_end_not_kept        R
+  average_tree_resolves_to_simpos R
+  average_tree_missing            test_average_tree, R
+  grape_mark_not_aliased          test_grape_mark, R
+  font_options_off                S, R
+  font_option_dropped             test_io_window_font_option, S, R
+  superior_window_no_mouse_input  R
+  popup_window_no_mouse_input     R
+  float_number_string_missing     test_float_number_string, R
+  float_number_string_truncated   test_float_number_string
+  putt_float_refused              R
 Not proven: waiting_queue remove_frame/2 (stream_set get/2 leaving the
 other queues) changes nothing these routes show (planted as a no-op, no
 test failed, 2026-12-10).
@@ -133,8 +148,11 @@ class Session(unittest.TestCase):
         # screens docs/simpos/screens/fuzclust_N_*.png): the cordinator
         # menu, the message window and problem menu, the problem window,
         # the participant menu, then the screen cleared
-        self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117845, 'me': 117323,
-                                       'new': 126004, 'problem': 118641, 'single': 118174})
+        # (2026-12-12: me and new drawn again, the message window's text
+        # in grape_16 from its create option font(F), standard_io_window
+        # font_option/2; until then 117323 and 126004, the default font)
+        self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117845, 'me': 117174,
+                                       'new': 125891, 'problem': 118641, 'single': 118174})
 
 
     def test_self_route(self):
@@ -163,26 +181,47 @@ class Session(unittest.TestCase):
         # sends create_average_tree/3 to #average_tree, a class no held
         # GRAPE member defines (only senders: datamng.grape:181 (comment),
         # :508; tool.graph's average_tree_message/2), so it resolves to
-        # SIMPOS and stops there.  Screens unchanged (the dots below)
+        # SIMPOS and stopped there until 2026-12-12.  Now (owner decision,
+        # "do recommended") the GRAPE-local class average_tree,
+        # INTERPOLATED (fuzclust.AVERAGE_TREE: nature tree, create_
+        # average_tree/3 is create_tree/3), takes it.  More objects are
+        # typed first ("noodles", "bread": the held flow reads one a line
+        # until end; OURS texts), so the similarity matrix is 3 x 3
+        # (matrix.clu:57-66).  Its window is read with read_click_with_
+        # position/4 on the my_superior_window (superior_window with
+        # as_mouse_input, INFERENCE); the cell of rice and noodles opens
+        # the meter (input_mat.clu, a standard_popup_window, INFERENCE);
+        # a click half way gives 0.5 (get_number_string/3 of a float,
+        # INFERENCE form "0.5"); do_it draws it in both cells and the
+        # sender writes it with putt/2 (the ESP manual's float notation,
+        # PRINTED) to the data manager, whose make_tree/4 (tree.tree:65-72)
+        # sends new/2 to #fuzzy_clustering: the fuzzy clustering itself,
+        # a class no held member defines (FINDING; readme "Past the
+        # average tree").  The GRAPE mark (A0 A0, code 0x2020, drawn as
+        # grape_28's 0x2121, the same dots) and the message window's help
+        # lines in grape_16 (font_option/2) since 2026-12-12: the dots
+        # from do_it on moved with them
         stop, rep = session('self')
-        self.assertEqual(stop, 'simpos: send simpos##average_tree:create_average_tree/3 (class class not loaded)')
-        self.assertEqual(rep['where'][:3], ['user##data_mnger @90c', 'user##data_mnger @934',
-                                            'user##data_mnger @be'])
+        self.assertEqual(stop, 'simpos: send simpos##fuzzy_clustering:new/2 (class class not loaded)')
+        self.assertEqual(rep['where'][:3], ['user##tree @74', 'user##tree @4f',
+                                            'user##data_mnger @78d'])
         self.assertEqual(rep['ports'], ['psi::ctlsender', 'psi::ctlrcver', 'psi::sender',
                                         'psi::rcver'])
         self.assertEqual(rep['stages'], ['menu', 'grape', 'me', 'new', 'problem', 'multi', 'own',
-                                         'do_it', 'object', 'end', 'yes', 'cluster', 'fuzzy',
-                                         'range'])
-        # OBSERVED 2026-12-10 (docs/simpos/screens/fuzclust_7-15): the
+                                         'do_it', 'object', 'object2', 'object3', 'end', 'yes',
+                                         'cluster', 'fuzzy', 'range', 'cell', 'similarity',
+                                         'meter_do_it'])
+        # OBSERVED 2026-12-12 (docs/simpos/screens/fuzclust_7-19): the
         # participant menu (with "psi :"), the item on (reversed), the
-        # main window, knowledge tree and input window, "rice" in the
-        # tree, "以上でよろしいですか? (yes/no)", the confirm menu, the
-        # clustering menu, the range menu, the range menu closed
-        self.assertEqual({k: rep['dots'][k] for k in ('multi', 'own', 'do_it', 'object', 'end',
-                                                      'yes', 'cluster', 'fuzzy', 'range')},
-                         {'multi': 124840, 'own': 130060, 'do_it': 95841, 'object': 100704,
-                          'end': 101543, 'yes': 136012, 'cluster': 136849, 'fuzzy': 136313,
-                          'range': 133519})
+        # main window, knowledge tree and input window, "rice",
+        # "noodles", "bread" in the tree, "以上でよろしいですか? (yes/no)",
+        # the confirm menu, the clustering menu, the range menu, the
+        # similarity matrix, the meter, its bar at 0.5, 0.5 in two cells
+        self.assertEqual({k: rep['dots'][k] for k in rep['stages'][5:]},
+                         {'multi': 123802, 'own': 129022, 'do_it': 95583, 'object': 100446,
+                          'object2': 101248, 'object3': 101838, 'end': 102677, 'yes': 136572,
+                          'cluster': 137409, 'fuzzy': 136873, 'range': 138032, 'cell': 141751,
+                          'similarity': 144751, 'meter_do_it': 141128})
 
 
 class Units(unittest.TestCase):
@@ -320,6 +359,95 @@ class Units(unittest.TestCase):
         fid = K.deref(m.get_slot(f, 'id'))
         self.assertGreater(fid, 0)
         self.assertIn(fid, windev.device(m).frame.fonts)
+
+    def test_average_tree(self):
+        # the GRAPE-local class average_tree (INTERPOLATED, fuzclust.
+        # AVERAGE_TREE), compiled apart from the held 79: its nature is
+        # GRAPE's tree, and datamng.grape:508's #average_tree names it,
+        # not SIMPOS's
+        import kl0 as K
+        ts, _rep = fuzclust.compile_package()
+        self.assertEqual(len(ts), 79)
+        self.assertNotIn('user##average_tree', {t.id for t in ts})
+        self.assertEqual([t.id for t in fuzclust.ours_classes()], ['user##average_tree'])
+        m = live()
+        fuzclust.install(m)
+        cls = K.ClassRef('user##average_tree')
+        v = K.Var()
+        got = [K.deref(v) for _ in m.solve_send(cls, 'create_average_tree',
+                                                [K.Str('average'), v, cls])]
+        self.assertEqual(len(got), 1)
+        t = got[0]
+        self.assertEqual(t.cid, 'user##average_tree')
+        self.assertEqual(K.deref(m.get_slot(t, 'psinode')).text, 'average')
+        # tree's nature matrix: init_matrix/2 (datamng.grape:509)
+        self.assertEqual(len(list(m.solve_send(t, 'init_matrix', [3, t]))), 1)
+        self.assertEqual(m.get_slot(t, 'matrix_size'), 3)
+
+    def test_grape_mark(self):
+        # A0 A0 (window.net:104 and three more) is one character, read as
+        # 0x2121 (ESC $ B ! !); grape_28 holds the GRAPE mark at 0x2020
+        # and 0x2121 (and 0, 1, 0x100, 0x101) dot for dot
+        import winfb
+        self.assertEqual(sum(fuzclust.archive()[n].count(fuzclust.MARK_RAW)
+                             for n in fuzclust.sources()), 4)
+        line = fuzclust.text('fuzclust/src/window.net').split('\n')[103]
+        self.assertIn('"　",#grape_font!font2', line)
+        f = winfb.Font(fuzclust.f822_of(fuzclust.archive()['fuzclust/install/grape_28.font']))
+
+        def dots(code):
+            x, y, gw, gh, _b = f.records[code]
+            return [f.bits(x, y, gw, r) for r in range(gh)]
+
+        mark = dots(0x2020)
+        self.assertTrue(any(mark))
+        for c in (0x2121, 0, 1, 0x100, 0x101):
+            self.assertEqual(dots(c), mark, hex(c))
+        self.assertNotEqual(dots(0xffff), mark)
+        self.assertTrue(winfb.jis_indexable(0x2121))
+        self.assertFalse(winfb.jis_indexable(0x2020))
+
+    def test_float_number_string(self):
+        # symbolizer get_number_string/3 of a float (INFERENCE form) and
+        # putt/2's float in the ESP manual's notation, read back
+        import kl0 as K
+        import esp_reader
+        import simpos_files
+        m = live()
+        sy = K.ClassRef('simpos##symbolizer')
+        for v, want in ((0.5, '0.5'), (1.0, '1.0'), (0.05, '0.05'), (12.25, '12.25'),
+                        (0.7, '0.7'), (0.1234567, '0.123457'), (-2.5, '-2.5'), (0.0, '0.0')):
+            out = K.Var()
+            got = [K.deref(out).text for _ in m.solve_send(sy, 'get_number_string',
+                                                           [K.Flt.of(v), out, sy])]
+            self.assertEqual(got, [want], v)
+        for v, want in ((0.5, '0.5'), (0.1, '0.1'), (1e-7, '1.0^-7'), (3e9, '3.0^9')):
+            t = K.Flt.of(v)
+            txt = simpos_files.float_text(K, t)
+            self.assertEqual(txt, want)
+            back = esp_reader.Reader(K, esp_reader.tokens(txt)).term(1200)
+            self.assertEqual(K.deref(back).bits, t.bits)
+
+    def test_io_window_font_option(self):
+        # standard_io_window's create option font(F) is its font (TM-125
+        # Table 1; g_menu_pro.ctl:17-25) when the switch fuzclust.install
+        # sets is on, and not otherwise (the other runs as they were)
+        import kl0 as K
+        m = live()
+        cls = K.ClassRef('simpos##standard_io_window')
+
+        def font_of():
+            w = K.Var()
+            opts = K.Cons(K.Vec([K.Atom('font'), 7]),
+                          K.Cons(K.Vec([K.Atom('label_flag'), K.Atom('off')]), K.NIL))
+            got = [m.get_slot(K.deref(w), 'font') for _ in m.solve_send(cls, 'create',
+                                                                         [opts, w, cls])]
+            self.assertEqual(len(got), 1)
+            return got[0]
+
+        self.assertEqual(font_of(), 0)
+        m.set_slot(cls, 'font_options', K.Atom('on'))
+        self.assertEqual(font_of(), 7)
 
 
 if __name__ == '__main__':

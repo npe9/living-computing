@@ -1929,14 +1929,16 @@ kl0. Each is answered by held code first.
    str8_to_str16/1 is still refused in espc check kappa2 (built-in
    inhibit_interrupt/0), so the held cells do not check espc's row.
    new_atom/1 is the existing blt 18 row (INFERENCE), now in espc's
-   BUILTINS. KWIC's dbD_Maker compiles (KWIC refused 205 -> 160), CAL's
+   BUILTINS. With KWIC's OURS_BUILTINS off (its second round, merged
+   after this was begun, rewrites the calls to OURS models when on),
+   dbD_Maker compiles (refused 205 -> 160, test_builtins_off); CAL's
    2 refusals go (contrainte##graph make_database/1), and kappa2
    compares 3 more predicates (19,770 -> 19,773, exact unchanged).
 
 ### Injections (OBSERVED 2026-12-12)
 
 `tools/injections/kl0_f6_tenth.json`: 12 injections, 12 caught, each the
-set in `test_kl0 F6TenthMilestone`'s header (the last six run
+set in `test_kl0 F6TenthMilestone`'s header (six of them run
 psi/test_kwic_esp.py too). `kl0_check --injections --check` as at the
 ninth milestone (no syspsi rule changed).
 

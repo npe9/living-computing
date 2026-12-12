@@ -75,14 +75,93 @@ def archive():
     return _FILES
 
 
+# The GRAPE mark (2026-12-12; owner rule "Fonts", tools/agent_rules.md).
+# The bytes A0 A0 outside ESC $ (window.net:104, sh_window.net:53,
+# matrix.clu:126, 959, each `"\xa0\xa0"` drawn in grape_font's font2, the
+# held install/grape_28.font) are one character, the PSI code 0x2020
+# written as EUC writes a JIS pair (both bytes with bit 7 set): grape_28
+# holds a record for 0x2020 and none for 〓 (0x222E), and esplex read the
+# pair as 〓〓, drawn as two boxes.  Code 0x2020: INFERENCE (the held font
+# corroborates it).  The device's glyph index (winfb.jis_indexable, plan
+# §2.5; WinFbBox indexOf) has no row 0x20, so 0x2020 would still draw
+# grape_28's 0xffff box: the character is read as 0x2121 (JIS's
+# ideographic space, ESC $ B ! !), which grape_28 also holds, its dots
+# equal to 0x2020's bit for bit (and to 0x0000, 0x0001, 0x0100, 0x0101:
+# six records, one GRAPE mark; test_grape_mark).  The glyph HELD, the
+# alias OURS.  One character, so one mark (matrix.clu:126's comment 閉 is
+# the close button's place).  FINDING for the window device: row 0x20
+# codes are not indexable.
+MARK_RAW = b'\xa0\xa0'
+MARK_AS = b'\x1b$B!!\x1b(B'
+
+
 def text(member):
     import espc
-    return espc.esplex.decode(archive()[member])[0].replace('\x00', '')
+    raw = archive()[member]
+    if MARK_RAW in raw:
+        raw = raw.replace(MARK_RAW, MARK_AS)
+    return espc.esplex.decode(raw)[0].replace('\x00', '')
 
 
 def sources():
     """the files under src/, in directory order (Catalogue> *.*)"""
     return sorted(n for n in archive() if n.startswith(SRC) and not n.endswith('/'))
+
+
+# Class average_tree, INTERPOLATED (owner decision 2026-12-12, "do
+# recommended"; psi/readme/fuzclust.md "The average tree").  No held member
+# defines it: the content search (every member of fuzclust.tar.Z, both
+# Manifests, the census docs/simpos/required/classes.tsv row average_tree,
+# tier D one-program-unconfirmed, no compiled SIMPOS package naming it)
+# finds only senders.  It is GRAPE's, not SIMPOS's: its every use is a
+# message class tree (tree.tree) or its nature matrix (matrix.tree)
+# defines, sent in the same clause pattern GRAPE sends to a tree:
+#   datamng.grape:507-510 make_tree/4's [] clause, the end of the party:
+#     :create_average_tree(#average_tree,"average",AverageTree),
+#     :init_matrix(AverageTree,Size)   (matrix.tree:37), as :511-513 sends
+#     create_tree/3 (tree.tree:16) and init_matrix/2 to #tree;
+#   datamng.grape:309-320 make_average_tree/1 and :88-99, :109-112:
+#     average_matrix/3, create_total_matrix/4, set_matrix/2 (matrix.tree:
+#     24-34), make_tree/3, get_tree/3, display_window/1,
+#     del_display_window/1 (tree.tree:41-59);
+#   the commented first version, datamng.grape:178-193, the same sends;
+#   tool.graph:317, 780-785 average_tree_message/2: only the window
+#     "平均木作成中" the tree window shows meanwhile, no message to the class.
+# So: nature tree, and create_average_tree/3 is create_tree/3 (the
+# Psinode "average", the key datamng.grape:83, 89, 106, 110 test for).
+# NOT reconstructed (later phases, no held definition anywhere): the
+# messages sent to Obj!tree from the same-attribute phase on
+# (make_oyako_relation/2, make_node_tree/2, get_window_node/3,
+# get_name_tree/2, get_same_att_index_contents/2, get_att_index_contents/2,
+# get_fork_node_id/2, init_priority/1, write_priority/2) and its slots
+# ko_index (datamng.grape:286) and id_priority_list (:524); a send of one
+# of them fails loud (no method).
+AVERAGE_TREE = '''
+class average_tree has
+nature
+  tree;
+    :create_average_tree(My,Psinode,Tree):-
+        :create_tree(My,Psinode,Tree);
+end.
+'''
+AVERAGE_TREE_NAME = 'OURS:average_tree (INTERPOLATED)'
+
+_OURS = None
+
+
+def ours_classes():
+    """the GRAPE-local classes no held member defines (AVERAGE_TREE),
+    compiled into package user apart from the held 79 (compile_package)"""
+    global _OURS
+    if _OURS is None:
+        import espc
+        ts, _rep = compile_package()
+        d, nerr = espc.parse_text(AVERAGE_TREE, AVERAGE_TREE_NAME)
+        assert not nerr, 'average_tree: not parsed'
+        out, failed = espc.compile_classes(d, PACKAGE, known={t.id.split('##')[1]: t.id for t in ts})
+        assert not failed, failed
+        _OURS = out
+    return _OURS
 
 
 _COMPILED = None
@@ -109,7 +188,9 @@ def compile_package():
                     rep['replaced'].append('%s##%s' % (PACKAGE, d['name']))
                 last[d['name']] = i
         defs = [d for i, d in enumerate(defs) if d['kw'] != 'class' or last[d['name']] == i]
-        ts, failed = espc.compile_classes(defs, PACKAGE)
+        # #average_tree (datamng.grape:508) names the GRAPE-local class
+        # (ours_classes), not SIMPOS's
+        ts, failed = espc.compile_classes(defs, PACKAGE, known={'average_tree': PACKAGE + '##average_tree'})
         rep['failed'].update({'%s##%s' % (PACKAGE, c): str(e) for c, e in failed.items()})
         rep['refused'] += [(x.id, k, why, str(det)) for x in ts for k, why, det in x.refusals]
         _COMPILED = ts, rep
@@ -207,6 +288,7 @@ def install(m):
     import simpos_fs as FS
     import txtstrct
     ts, rep = compile_package()
+    ts = ts + ours_classes()
     if not hasattr(m, 'catalogue'):
         m.catalogue = {}
     for t in ts:
@@ -215,6 +297,13 @@ def install(m):
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
+    # the create options font(F), label_font(F) of a standard_io_window
+    # are its own fonts (TM-125 Table 1; g_menu_pro.ctl:17-25,
+    # g_menu_par.ctl, window.net:106-114 give grape_16 so): the stand-in's
+    # OURS switch, off for the other runs (psi/standin/
+    # standard_io_window.esp font_option/2; owner rule "Fonts", 2026-12-12)
+    import kl0 as K
+    m.set_slot(K.ClassRef('simpos##standard_io_window'), 'font_options', K.Atom('on'))
     for name in FONTS:
         place_font(m, name, f822_of(archive()['fuzclust/install/' + name]))
 
@@ -236,6 +325,10 @@ SELF = SESSION[:3] + [
     ('own', ['click l 440 503', 'quiet']),       # the participant menu's "psi :" (on)
     ('do_it', ['click l 434 450', 'quiet']),     # its 実行 (do_it)
     ('object', ['click l 500 800', 'quiet', ('text', 'rice'), 'key enter', 'quiet']),  # the input window: an object (OURS text)
+    # more objects (the held flow: get_obj.grape reads one a line until
+    # `end`; OURS texts), so the similarity matrix has more than one row
+    ('object2', ['click l 500 800', 'quiet', ('text', 'noodles'), 'key enter', 'quiet']),
+    ('object3', ['click l 500 800', 'quiet', ('text', 'bread'), 'key enter', 'quiet']),
     # the message window names `end` (dispmsg.grape:21, HELD screen text);
     # get_obj.grape:62-65 then asks 以上でよろしいですか? (yes/no) (HELD)
     ('end', ['click l 500 800', 'quiet', ('text', 'end'), 'key enter', 'quiet']),
@@ -247,6 +340,16 @@ SELF = SESSION[:3] + [
     ('cluster', ['click l 575 270', 'quiet']),
     ('fuzzy', ['click l 575 270', 'quiet']),
     ('range', ['click l 630 288', 'quiet']),
+    # the similarity matrix (matrix.clu:57-66, 102-136; README 1: "the
+    # similarity value between objects ranged in 0.0 to 1.0", HELD): the
+    # cell of rice and noodles (read_code/10's set element clause,
+    # :182-235), the meter it opens (input_mat.clu:23-46, 53-83: its bar
+    # 86-106 dots down, 600 dots for the range 20) clicked at half way,
+    # 0.5 (x_data/4, :204-208), then its do_it (Y =< 65, X 450-540).
+    # OURS clicks and value
+    ('cell', ['click l 283 133', 'quiet']),
+    ('similarity', ['click l 610 228', 'quiet']),
+    ('meter_do_it', ['click l 785 177', 'quiet']),
 ]
 ROUTES = {'single': SESSION, 'self': SELF}
 

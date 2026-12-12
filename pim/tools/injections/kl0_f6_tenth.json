@@ -72,10 +72,11 @@
    "old": "QUALIFIED_TERM = True\n",
    "new": "QUALIFIED_TERM = False\n",
    "expect": [
-    "test_dbm_stop",
+    "test_dbm",
     "test_dtc",
     "test_reader_qualified_term",
-    "test_sheet_stop"
+    "test_sheet",
+    "test_unparse_qualified_term"
    ]
   },
   {
@@ -85,8 +86,8 @@
    "new": "CLASS_TERM_NAME = False\n",
    "expect": [
     "test_class_atom_name",
-    "test_dbm_stop",
-    "test_sheet_stop",
+    "test_dbm",
+    "test_sheet",
     "test_start_route"
    ]
   },
@@ -96,7 +97,7 @@
    "old": "CLASS_NAME_ANY_PACKAGE = True\n",
    "new": "CLASS_NAME_ANY_PACKAGE = False\n",
    "expect": [
-    "test_sheet_stop",
+    "test_sheet",
     "test_start_route"
    ]
   },
@@ -115,9 +116,7 @@
    "old": "    ('value', 2): ('12', ('in', 'out')),\n",
    "new": "",
    "expect": [
-    "test_compile",
-    "test_dbm_refused",
-    "test_dbm_stop"
+    "test_builtins_off"
    ]
   },
   {
@@ -126,9 +125,7 @@
    "old": "    ('new_atom', 1): ('18', ('out',)),\n",
    "new": "",
    "expect": [
-    "test_compile",
-    "test_dbm_refused",
-    "test_dbm_stop"
+    "test_builtins_off"
    ]
   },
   {

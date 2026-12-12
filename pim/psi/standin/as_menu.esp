@@ -247,6 +247,11 @@ impure_items(Items, Copy) :- freeze(Items, F), melt(F, Copy);
 
 
 cell(W, Id, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
+% KWIC (IFS No.47, 2026-12-12): `font(#font_13)`, the class object as the
+% font (kwic-esp inSheet1.esp:303, the keyword sheet's wildcard window),
+% is the default font, as as_graphics's font_arg/2 takes it.  An addition
+% (before, refused reading the slot id of the class).  LABEL: OURS
+cell(W, Id, Cw, Ch) :- W!font == #font_13, !, :default_font(#bitmap_display, Id, Cw, Ch);
 cell(W, Id, Cw, Ch) :- F = W!font, Id = F!id, Cw = F!width, Ch = F!height;
 
 % a multi-column menu's items are columns (lists); a single-column menu's
