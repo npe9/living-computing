@@ -89,8 +89,9 @@ keyword editor does not start (FINDING, below).
   fixed by quoting `<+` (below);
 - 151 predicates refused.
 
-With OURS_BUILTINS off, 205 are refused, and dbD_Maker's goal/5 is among
-them (test_builtins_off).
+With OURS_BUILTINS off, 160 are refused and dbD_Maker compiles whole
+(test_builtins_off): espc has new_atom/1 and value/2 since F6's tenth
+milestone. Before it, 205 were refused, dbD_Maker's goal/5 among them.
 
 The refusals are listed one per line by `compile`. About 50 are macro
 `:-` rules with non-ground pass-through arguments, in the rsx_*_macro
@@ -105,6 +106,7 @@ the driver's rewrites, so this round leaves it unchanged.
 |---|---|---|---|
 | kwic_esp, before | 8 | 468 | 19 |
 | kwic_esp, after | 1 | 205 | 10 |
+| kwic_esp, after F6 tenth | 1 | 160 | 8 |
 
 The espc changes moved two other rows:
 
@@ -113,7 +115,9 @@ The espc changes moved two other rows:
 | desq | refused 847, lacking 7/7/44 | refused 183, lacking 3/3/4 |
 | cil | dropped 2 | dropped 1 |
 
-The total refused went from 3306 to 2380 (2375 after the F6 ninth merge).
+The total refused went from 3306 to 2380 (2375 after the F6 ninth merge;
+2201 after the F6 tenth, whose new_atom/1 also compiled 124 PAPYRUS
+predicates and CAL's two).
 
 ## What changed, and where
 
@@ -176,12 +180,6 @@ Each of these would have moved other apps' pins if made in a shared file.
   - It does honour use_package (special_term :2808).
 - **The package db29s** is made at install, empty. INSTALL makes no package
   except yourei_v2, and check_package/3 fails on an unknown one.
-- **`pkg##name` read from KWIC's files** (FILES, LTBROOT) is turned into
-  the term `'##'(pkg, name)`.
-  - HELD: dtCompiler get_ClassName/2 (:100-104) unifies
-    `declaration_class(db29s##declaration_table)` with `P ## C`.
-  - The shared reader gives one atom, because the login files' menu items
-    depend on that.
 - **Models** (one line each in the source):
   - as_program parse_arguments/2 (kwic_arguments);
   - process standard_message/2;
@@ -190,10 +188,12 @@ Each of these would have moved other apps' pins if made in a shared file.
   - bitmap_display get_mouse/2;
   - symbolizer number, atom and float token methods;
   - as_menu_input read/2;
-  - class_name/2 on yourei_v2 classes;
-  - library check_info/3 and get_class_id_in_package/6 on `##` terms.
-  - The last of these stops loudly on a class not catalogued, where the
-    held code would fail silently and end KWIC.
+  - library get_class_id_in_package/6 on a `##` term naming a class not
+    catalogued: it stops loudly, where the held code would fail silently
+    and end KWIC.
+  - (Round two's `##` conversion, the class_name/2 model and the
+    check_info/3 wrapper went at F6's tenth milestone: kl0 questions 1-3
+    below.)
 - **The OURS built-ins** (owner decision 1, "do recommended"). Each call
   site in the held text is rewritten to a send to the OURS class
   `kwic_builtin`. There are 15 sites of new_atom/1, 1 of value/2 (dbDM.esp:575)
@@ -240,28 +240,34 @@ Each of these would have moved other apps' pins if made in a shared file.
   - `as_inferior` set_mode/2. Only `exposed` is modelled, by running the
     window's expose/1 (INFERENCE; HELD USAGE always passes `exposed`).
   - Reading a KWIC file with no operator pool uses the system operators
-    (INFERENCE; kl0 question 6).
+    (INFERENCE; kl0 question 6), and each file's terms are cached
+    (`kwic_input_terms`, the remainder of round two's qualified_terms).
 - **INSTALL (6)** names `keyword_macro.def`, but the code opens
   `keyMacro.def` (sysInfo.esp:57). The held code's name is used.
 
-## kl0 / reader questions (F6 owns kl0.py; not edited)
+## kl0 / reader questions
 
-1. **`##` read as a term.** dtCompiler expects `P ## C` from a read file,
-   so SIMPOS's reader gave `'##'(P, C)`.
-   - The shared reader and kl0's class lookups take one atom `'P##C'`.
-   - Recommendation: the reader gives the term, and kl0's class lookups
-     accept both forms. The driver's file-scoped conversion would then go.
-2. **check_info/3 and get_class_id_in_package/6 on a `##` term.** The
-   recommendation is the same: accept the term in the library models.
-3. **class_name/2 for a class outside simpos.** KWIC compares the result
-   with bare names (windows.esp:369-372, dbFile.esp:158-161).
-   - Recommendation: answer the bare name for every package, as kl0
-     already does for simpos.
-4. **new_atom/1, value/2 and apply/2** need opcodes. Without them the
-   driver's OURS built-ins carry INSTALL (5).
-   - Recommendation: take the rows from the PSI-II/III machine instruction
-     set when it is held. TR-044 App. A lists all three. Then remove
-     `OURS_BUILTINS` and its models.
+Questions 1-4 were taken up by F6's tenth milestone (docs/pu_fast_plan.md
+F6-13..F6-15; ref/psi3/README.md "KWIC's kl0 questions"). Questions 5-7
+came with round two and are still open.
+
+1. **`##` read as a term**: done (F6-13). `psi/esp_reader.py` gives
+   `'##'(P, C)` for `P##C` everywhere (QUALIFIED_TERM), and kl0's class
+   lookups take the term or the atom. The driver's conversion is gone.
+2. **check_info/3 and get_class_id_in_package/6 on a `##` term**: done
+   (F6-13). The driver's wrappers are gone, except the loud
+   not-catalogued stop.
+3. **class_name/2 for a class outside simpos**: done (F6-14). kl0 gives the
+   bare name for every package. The driver's model is gone.
+4. **new_atom/1, value/2 and apply/2.** espc now has new_atom/1 (blt 18, the
+   existing INFERENCE row) and value/2 (blt 12, VALUE?; opcode and
+   operands KNOWN-PLAINTEXT on held kappa##term_code str8_to_str16/1;
+   meaning not laid, so kl0 refuses every value/2 operand). With
+   `OURS_BUILTINS` off, dbD_Maker therefore compiles whole (160 refused,
+   was 205; test_builtins_off), but dbm would stop at the first value/2.
+   apply/2 is not taken up. The OURS built-ins stay until kl0 lays
+   value/2's meaning. The held uses this page cites (KP_BFMOM.ESP:207-208,
+   kernel.esp:392) are the next witnesses to read for that.
 5. **A tab in a file.** `simpos_fs.text_of` renders 0x0009 as the cell
    `<0009>`, so the reader stops at it. Recommendation: the reader takes a
    tab as layout, as DEC-10 Prolog does. `layout_tabs` would then go.
@@ -315,7 +321,7 @@ scaled"). The driver turns the scaled-glyph fallback on for its own device
 
 ## Injections, OBSERVED 2026-12-12 (second round)
 
-All 16 were caught as documented (`tools/inject_run.py
+All 15 were caught as documented (`tools/inject_run.py
 tools/injections/kwic_esp.json`). Round one's dic_missing_silent was dropped,
 because db29s##dic is now catalogued and that path runs on no route.
 
@@ -324,7 +330,6 @@ because db29s##dic is now catalogued and that path runs on no route.
 | bank_inserts_dropped | test_builtins_off, test_compile, test_dbm, test_dtc, test_inserted_locals, test_sheet, test_start_route |
 | anonymous_not_shared | test_dbm, test_dtc, test_shared_anonymous, test_sheet |
 | term_class_cells_kept | test_dbm, test_dtc, test_sheet |
-| qualified_terms_off | test_dbm, test_dtc, test_sheet |
 | set_package_rewrite_off | test_dbm, test_dtc, test_sheet |
 | decl_package_not_made | test_dbm, test_dtc, test_sheet |
 | time_present_missing | test_dbm, test_dtc, test_sheet |

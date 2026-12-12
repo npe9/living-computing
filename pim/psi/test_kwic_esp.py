@@ -27,12 +27,12 @@ the repository).  The archive is read in memory; without it the tests are
 skipped.
 
 Injections, OBSERVED 2026-12-12, second round (tools/injections/kwic_esp.json,
-all 16 caught as documented; dic_missing_silent dropped: db29s##dic is
+all 15 caught as documented (16 until F6's tenth milestone removed
+qualified_terms_off with the driver's conversion); dic_missing_silent dropped: db29s##dic is
 catalogued now, so that path runs on no route):
   bank_inserts_dropped: test_builtins_off, test_compile, test_dbm, test_dtc, test_inserted_locals, test_sheet, test_start_route
   anonymous_not_shared: test_dbm, test_dtc, test_shared_anonymous, test_sheet
   term_class_cells_kept: test_dbm, test_dtc, test_sheet
-  qualified_terms_off: test_dbm, test_dtc, test_sheet
   set_package_rewrite_off: test_dbm, test_dtc, test_sheet
   decl_package_not_made: test_dbm, test_dtc, test_sheet
   time_present_missing: test_dbm, test_dtc, test_sheet
@@ -130,10 +130,13 @@ class Install(unittest.TestCase):
         self.assertIn(('CHECK_OPTIONS', 4), {(p.name, p.arity) for p in t.locals})
 
     def test_builtins_off(self):
-        # with kwic_esp.OURS_BUILTINS off (the owner's flag), INSTALL (5)'s
-        # dbD_Maker cannot run: its goal/5 calls locals refused for the
-        # built-ins new_atom/1 and value/2 (205 refused); a child process,
-        # so the flag-on compile here is not touched
+        # with kwic_esp.OURS_BUILTINS off (the owner's flag): before F6's
+        # tenth milestone dbD_Maker's goal/5 called locals refused for the
+        # built-ins new_atom/1 and value/2 (205 refused); espc now has both
+        # (decision F6-15: blt 18 and blt 12), so dbD_Maker compiles whole
+        # and 160 are refused (OBSERVED 2026-12-12; kl0 refuses value/2's
+        # operand at run time, the meaning not laid).  A child process, so
+        # the flag-on compile here is not touched
         code = ('import sys; sys.path[:0] = %r\n'
                 'import kwic_esp\n'
                 'kwic_esp.OURS_BUILTINS = False\n'
@@ -147,10 +150,8 @@ class Install(unittest.TestCase):
         p = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True,
                            timeout=LIMIT)
         lines = p.stdout.splitlines()
-        self.assertEqual(lines[0], '205 4', p.stderr[-500:])
-        self.assertIn('built-in new_atom/1', lines[1])
-        self.assertIn('built-in value/2', lines[1])
-        self.assertEqual(lines[2], 'True')
+        self.assertEqual(lines[0], '160 4', p.stderr[-500:])
+        self.assertEqual(lines[1:], ['', 'False'])
 
     def test_builtin_sites(self):
         # the OURS built-in rewrites' sites in the held sources (grep,

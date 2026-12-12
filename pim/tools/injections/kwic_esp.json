@@ -43,17 +43,6 @@
    ]
   },
   {
-   "name": "qualified_terms_off",
-   "file": "psi/kwic_esp.py",
-   "old": "        if isinstance(t, K.Atom) and '##' in t.name:\n            p, n = t.name.split('##', 1)\n",
-   "new": "        if False:\n            p, n = t.name.split('##', 1)\n",
-   "expect": [
-    "test_dbm",
-    "test_dtc",
-    "test_sheet"
-   ]
-  },
-  {
    "name": "set_package_rewrite_off",
    "file": "psi/kwic_esp.py",
    "old": "         ':catalogue( LibUtil , [ use_package( DeclPackage ) , DeclSource ] , DeclId );',",
