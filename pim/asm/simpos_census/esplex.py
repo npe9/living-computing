@@ -64,6 +64,15 @@ SYSTEM_TABLE = [
 MANUAL_ROWS = [i for i, r in enumerate(SYSTEM_TABLE) if r == ('##', 'xfx', 50)][0] + 1
 for n, t, p in SYSTEM_TABLE:
     op(n, t, p)
+# `local` infix, for reading a class written as a term: KWIC (IFS No.47,
+# 2026-12-12) builds class texts as terms, ``((class C has M local L))
+# (kwic-esp src/dbDM.esp:815, :949, :1087, dtCompiler.esp:158, HELD).
+# The manual's table row reads "local | fx, | 1154" with the second type
+# cut (program-e.tex:7830; `instance` above it is "fx,xfx"): INFERENCE
+# that it is xfx, from that row and the held use.  For the compiler's
+# reader only: SYSTEM_TABLE (psi/esp_reader.py's operator pools) is the
+# table as printed
+op('local', 'xfx', 1154)
 
 SYMOPS = []
 BASE_OPS = None
@@ -206,6 +215,21 @@ def tokenize(text):
             continue
         start_line = line
         if c.isdigit():
+            # radix ' digits, `2'1001`, `16'FF10` (PRINTED, ESPtex
+            # program-e.tex:249-251, the integer table): the token's text
+            # is the value in decimal, as the macro form 16#"FF10" gives
+            # (espc classify).  KWIC (2026-12-12): v2_dic.mac:19-30, HELD
+            m = re.compile(r"([1-9]\d?)'([0-9A-Za-z]+)").match(text, i)
+            if m and 2 <= int(m.group(1)) <= 36:
+                try:
+                    v = int(m.group(2), int(m.group(1)))
+                except ValueError:
+                    v = None
+                if v is not None:
+                    toks.append(('num', str(v), line, ws))
+                    i = m.end()
+                    ws = False
+                    continue
             m = re.compile(r"\d+'(\\.|.)|\d+(\.\d+([eE][+-]?\d+)?)?").match(text, i)
             # 0'c character code
             if m.group(0).startswith('0\'') or re.match(r"\d+'", m.group(0)):

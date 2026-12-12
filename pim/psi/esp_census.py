@@ -324,6 +324,7 @@ def walk(defs):
     sends {((pkg, C), m, n)}, natures {(pkg, C)})"""
     defined = collections.defaultdict(set)
     names, calls, sends, natures = set(), set(), set(), set()
+    banks = espc.banks_of(defs)
     for d in defs:
         defined[d['name']].add(d['pkg'] or '')
     for d in defs:
@@ -332,13 +333,23 @@ def walk(defs):
                 q = (n[0] or None, n[1])
                 names.add(q)
                 natures.add(q)
-        locals_ = {(c['name'], len(c['head'])) for c in d['clauses'] if c['kind'] == 'local'}
+        clauses = d['clauses']
+        if d['kw'] == 'class' and d.get('macro_bank'):
+            # the bank's inserted clauses (espc.INSERT_SECTION; KWIC,
+            # 2026-12-12) are the class's own: member/2 inserted by
+            # rsx_macro is a local, not a built-in lacking
+            try:
+                first, last = espc.inserted_clauses(espc.MacroBank(d['macro_bank'][1], banks))
+            except espc.CompileRefusal:
+                first, last = [], []
+            clauses = first + clauses + last
+        locals_ = {(c['name'], len(c['head'])) for c in clauses if c['kind'] == 'local'}
         for sec in ('class', 'instance'):
             for s in d['slots'][sec]:
                 class_names(s['init'], names)
                 class_names(s['body'], names)
                 goals(s['body'], locals_, calls, sends)
-        for c in d['clauses']:
+        for c in clauses:
             for h in c['head']:
                 class_names(h, names)
             class_names(c['body'], names)
