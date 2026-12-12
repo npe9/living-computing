@@ -194,6 +194,12 @@ SYMBOLIZER_UNBOUND_REFUSES = False
 # a standard_input_file read with no pool falls back to the system
 # operators (decision F6-19; Machine.input_terms).  False: refused
 INPUT_SYSTEM_OPS = True
+# a tab in a file read by a standard_input_file is layout (decision F6-20;
+# file_text).  False: the cell <0009>, which the reader stops at
+INPUT_TAB_LAYOUT = True
+# blt 12 value/2 gives an integer itself and an atom its number (decision
+# F6-21; op_value).  True: every operand refused, as the F6 tenth milestone
+VALUE_REFUSES = False
 # blt 15 structure/1 succeeds on a string (syspsi STRCT?'s tag-3 row; F6
 # tenth milestone).  False: a string fails, as before
 STRCT_STRING = True
@@ -428,10 +434,38 @@ class SubStr(Str):
         self.root.set_slice(self.pos + p, codes)
 
 
+def file_text(codes):
+    """The text a standard_input_file's reader reads (Machine.input_terms):
+    simpos_fs.text_of, but a TAB (0x0009) as the character '\\t', which
+    psi/esp_reader.py takes as layout and _decode as the code 9 again
+    inside a string or quoted atom (F6 eleventh milestone, decision F6-20;
+    KWIC's kl0 question 5).  INFERENCE: ESP's syntax is DEC-10 Prolog's,
+    whose layout characters include the tab; HELD use: kwic-esp db/idiom
+    holds 12 tabs between the terms KWIC reads with gett/2.  Until then
+    the tab was the cell `<0009>`, which the reader stopped at.  False
+    (INPUT_TAB_LAYOUT): as before"""
+    import simpos_fs
+    if not INPUT_TAB_LAYOUT or 9 not in codes:
+        return simpos_fs.text_of(codes)
+    out, run = [], []
+    for c in codes:
+        if c == 9:
+            out.append(simpos_fs.text_of(run))
+            run = []
+        else:
+            run.append(c)
+    out.append(simpos_fs.text_of(run))
+    return '\t'.join(out)
+
+
 def _decode(t):
     out, i = [], 0
     while i < len(t):
         c = t[i]
+        if c == '\t' and INPUT_TAB_LAYOUT:
+            out.append(9)
+            i += 1
+            continue
         # step 3k: an element wider than 16 bits (a 32-bit string's
         # 0xffffffff, written by set_string_element) is an 8-hex token
         if c == "<" and t[i + 9:i + 10] == ">" and all(
@@ -2029,8 +2063,9 @@ class Machine:
             raise Refusal('simpos', 'standard_input_file: %r holds no text here' % (f,))
         import simpos_fs
         pool = self.input_pool(inp)
+        src = file_text(text.codes())
         try:
-            terms, err = esp_reader.read_terms(sys.modules[__name__], simpos_fs.text_of(text.codes()),
+            terms, err = esp_reader.read_terms(sys.modules[__name__], src,
                                                pool, upto_error=pool is not None, var_names=var_names), None
         except ValueError as e:
             # F6 eleventh milestone, decision F6-19: with no pool asked
@@ -2044,8 +2079,7 @@ class Machine:
             if pool is not None or not INPUT_SYSTEM_OPS or var_names is not None:
                 raise Refusal('simpos', 'standard_input_file: %s' % e)
             try:
-                terms, err = esp_reader.read_terms(sys.modules[__name__], simpos_fs.text_of(text.codes()),
-                                                   []), None
+                terms, err = esp_reader.read_terms(sys.modules[__name__], src, []), None
             except ValueError:
                 raise Refusal('simpos', 'standard_input_file: %s' % e)
         if pool is not None:
@@ -3972,10 +4006,27 @@ class Machine:
         and no value part other than a string's is witnessed: every
         operand refused (a recommendation in ref/psi3/README.md "KWIC's
         questions").
-        Injection 'value_executes' (tools/injections/kl0_f6_tenth.json)."""
+        Injection 'value_executes' (tools/injections/kl0_f6_tenth.json).
+
+        F6 eleventh milestone, decision F6-21 (INFERENCE): executed for the
+        two word kinds whose value part kl0 holds.  TR-044 App. A A.2
+        (PDF p39) prints value(?X, ^Value) beside type(?X, ^Type), the
+        tag's partner, so value/2 is the word's value part; the held uses
+        read it so (TERMCODE.ESP:185 / KP_BFMOM.ESP:207-208 a string's
+        address, passed to word/3; cal-esp deb2.12 kernel.esp:392 a
+        predicate header's bits, `PV /\\ 16#"800000"`).  An integer's
+        value part is the integer; an atom's is its number (the atom
+        number get_atom_token/3 gives, decision F6-9).  Anything else, an
+        address (a string, a vector, an object, code), is still refused:
+        kl0 has no addresses.  Rival: every operand refused, as before
+        (VALUE_REFUSES).  KWIC's dbDM.esp:575 operand then needs no OURS
+        built-in if it is an integer or an atom."""
         t = deref(self.x[a])
-        raise Refusal('built-in', 'value/2 of %r: the word\'s value part (an address, an atom '
-                      'number) is not modelled' % (t,))
+        if not VALUE_REFUSES and not isinstance(t, bool) and isinstance(t, (int, Atom)):
+            self.x[b] = t if isinstance(t, int) else Atom.numbers[t.name]
+            return self.nxt(code, off)
+        raise Refusal('built-in', 'value/2 of %r: the word\'s value part (an address) '
+                      'is not modelled' % (t,))
 
     def op_new_heap_vector(self, code, off, a, b, c, v):
         # V != N is witnessed (2026-11-25): kappa##format_conv sv_to_hv/2

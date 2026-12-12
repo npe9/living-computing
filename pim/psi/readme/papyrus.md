@@ -18,8 +18,13 @@ Labels as in `tools/agent_rules.md`.
 
 **RUNS-NO-ORACLE from manual 3.1 ("PAPYRUS" in the system menu) through
 manual 3.9 step 1 (the definition window, seT up) and step 2(a)-(b) (Load,
-structure mode, the Prover call), to "Proving start ...".** The stop is
-the one the brief named: pmi 31 in the held `nj_prover` (no kl0 row).
+structure mode, the Prover call), DO IT, "Proving success !!", the types
+of a and b asked, and the proof pressed (`*1.` before goal 1).** The
+stop since the F6 eleventh milestone (2026-12-12): the main text pane is
+drawn blank after the prover, although the proof buffer holds the
+pressed goal (a window stand-in redraw FINDING, below). The stops before
+it (pmi 31, pmi c6, pmi ce, the unread held clauses) are recorded in
+the route bullets below.
 
 Two routes are scripted (`psi/papyrus.py --route`):
 
