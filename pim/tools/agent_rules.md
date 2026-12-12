@@ -99,6 +99,12 @@ the practices learned in pim sessions.
   next to the file or in the manifest, and keep any required notice
   attached. For example, ICOT TR/TM and ICOT Free Software go in with
   the NO WARRANTY text.
+- The project is not for profit, so any licence that permits redistribution
+  qualifies, including copyleft (GPL, CC-BY-SA) and non-commercial terms
+  (CC-BY-NC and the like) (owner, 2026-12-12: "This is not for profit so I
+  am fine with distributing anything that can be distributed"; "Gpl is
+  fine"). Do not ask the owner about a licence that permits
+  redistribution: commit the material with its licence and its source.
 - With no stated redistribution terms, a document stays out of git. It is
   kept as a gitignored file with a manifest and checksums in git
   (`pim/docs/nonlocal/LIT_MANIFEST.md`). If you are unsure, it stays out.
