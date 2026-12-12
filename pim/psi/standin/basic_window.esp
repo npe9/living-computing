@@ -127,6 +127,7 @@ instance
 % the items it has now; redraw/1 then draws it so.  INFERENCE (TM-125 p7:
 % a menu is sized by its item count and longest item; that it follows
 % add_item/3 is the inference).
+% LABEL: INTERPOLATED (selector and body OURS): regrow_menu; basis above.
 :regrow_menu(W) :- W!sized \== yes, W!size_ch == 0, W!menu == yes, !,
         :natural_size(W, Iw, Ih),
         insets(W, L, T, R, B),
