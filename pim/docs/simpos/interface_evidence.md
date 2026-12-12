@@ -274,7 +274,9 @@ every committed screen whose name a driver still writes was re-rendered after P1
 simpos_shell shell and debugger, knov, icotext, gog_esp, disc, utter, chal, `simpos_tools.py files`
 and `librarian`, txtstrct, sum's sessions; 18 from `tutorial.py --me`, `fuzclust.py run --route
 self`, `utter.py run --route repair` and `test_boot_route.py --png` (debugger_dialogue); the four
-tour screens `live_*` from `tools/simpos_live.py shots` (tour.script, tour_pmacs.script). These
+tour screens `live_*` from `tools/simpos_live.py shots` (tour.script, tour_pmacs.script); after
+the CAL-in-ESP merge, `cal_esp_1`-`cal_esp_11` from `psi/cal_esp.py run --png` (each checked dot by
+dot against its 2026-12-10 render: stipple, band boxes and the menu title only). These
 were copied without a threshold; a few were spot-checked side by side (same state, new look).
 
 Screens whose names the drivers no longer write (they renumbered their stages) were matched by

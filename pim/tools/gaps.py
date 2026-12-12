@@ -546,8 +546,8 @@ ORDER = [
      'structure display; ICOTEXT is parked at LAX (owner 2026-12-10)',
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp', 'APP-E:utter',
       'APP-E:txtstrct', 'FONT-kanji28']),
-    ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP (an agent in '
-     'flight), KWIC, CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per '
+    ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to '
+     'halt through the ch. 7 simplex session, test_cal_esp), KWIC, CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per '
      'class or built-in, shared across the apps',
      ['APP-E:cal_esp', 'APP-E:kwic_esp', 'APP-E:cil', 'APP-E:kappa2', '@CLS', '@BLT']),
     ('F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (pmi '

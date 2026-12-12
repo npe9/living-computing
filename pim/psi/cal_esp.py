@@ -1,0 +1,476 @@
+#!/usr/bin/env python3
+"""CAL in ESP, the constraint logic programming language CAL ("Contrainte
+Avec Logique", version 2.12; IFS No.19, `kbms-clp/simpos/cal-esp.tar.Z`,
+ICOT 1992): an ESP application for SIMPOS alone (docs/apps_plan.md §4),
+run on kl0 with the SIMPOS stand-ins.  OURS.
+
+    python3 -I psi/cal_esp.py compile
+        cal2.12's 40 ESP files (.esp and .slv) compiled by psi/espc.py into
+        the package `contrainte`; the dropped, failed and refused items
+        listed
+    python3 -I psi/cal_esp.py run [--upto STAGE] [--png DIR] [--report]
+        cal_man/users_manual.tex ch. 3 (HELD): "CAL" from the system menu,
+        the windows placed, then the goals of SESSION; prints where it
+        stopped (--report: one JSON line, for psi/test_cal_esp.py; --png
+        DIR: a screen per stage, cal_esp_N_STAGE.png)
+
+Held compiled code: none.  The archive's 110 members are the sources
+(cal2.12/, deb2.12/), the manuals (cal_man/, cal_jman/, deb_jman/) and the
+READMEs (MEASURED 2026-12-10, its tar listing): so this is espc over the
+held source, as psi/gog_esp.py.
+
+What is compiled: cal2.12/ only, the CAL processor (40 .esp/.slv files, 45
+classes, no class twice).  deb2.12/ is the CAL debugger, a second system
+menu item (INSTALL 12, 15: {"CAL debugger", contrainte##cal_debugger}); it
+is not on the route of users_manual ch. 3 and is not compiled here (OURS
+choice; the census row, psi/esp_census.py, still counts the whole archive).
+
+The installation (INSTALL, HELD):
+  1-4  the files of cal2.12/ in me:cal>cal_src (text, as psi/txtstrct.py
+       puts them; deb2.12/ not placed, above);
+  5-10 the packages: here every class compiled into the package
+       `contrainte` and put in the machine's library before login (OURS
+       time, as psi/gog_esp.py); `cal_user` (an empty package whose
+       environment inherits contrainte, INSTALL 7) is not made: login.com's
+       package is contrainte (OURS simplification);
+  11   the public classes: every compiled class is reachable (OURS);
+  14   cal.init in the home directory: INSTALL 14 says "me:cal_init", the
+       held code opens "cal.init" or "me:cal.init" (control.esp
+       load_init_file/2); the code's name is used (HELD code over the
+       README);
+  15   login.com: the item {"CAL", contrainte##cal} at the end of the
+       system menu's second column (HELD line, OURS place).
+Fonts: cal_op_menu opens "font:kanji_cal.font" (control.esp), not held:
+its name is entered for kanji_16.font's file (OURS substitution, as
+psi/gog_esp.py's kanji_28).
+
+Third-party files: the archive is read in memory only; nothing from it is
+written to the repository.
+"""
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
+sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
+sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
+
+ARCHIVE = 'kbms-clp/simpos/cal-esp.tar.Z'
+PACKAGE = 'contrainte'                          # INSTALL 5 (HELD)
+SRC_DIR = 'cal2.12/'
+ME = '>sys>user>pmpsi'                          # simpos_fs.ME
+HOME = ME + '>cal>cal_src'                      # INSTALL 3 "me:cal>cal_src" (HELD)
+MENU_ITEM = '{"CAL", contrainte##cal}'          # INSTALL 15 (HELD)
+T0 = time.time()
+
+
+def say(text):
+    print('%6.0fs %s' % (time.time() - T0, text), file=sys.stderr, flush=True)
+
+
+_FILES = None
+
+
+def archive():
+    """{member: bytes} of the held archive, read in memory"""
+    global _FILES
+    if _FILES is None:
+        import ifs_sweep as X
+        _FILES = dict(X.archive(ARCHIVE))
+    return _FILES
+
+
+def text(member):
+    import espc
+    return espc.esplex.decode(archive()[member])[0].replace('\x00', '')
+
+
+# The one named-class call of cal2.12 (ccmenu.esp:37, context_control_menu's
+# create/3, overriding its nature's): `standard_popup_menu:create(Class,
+# [items_list(Items)], Menu)`.  PRINTED (ESPtex program-e.tex:1489-1504,
+# "Class method call with class name specified"): the named class's method
+# is run with the receiver given, here the class object of
+# context_control_menu, so the inherited create/3 makes the menu.  espc
+# compiles that form only when the receiver is `#C` itself (it refuses
+# `Class:m()` otherwise) and kl0 has no send to a named class's method, so
+# this run rewrites the call to a selector of its own,
+# NAMED_CALL[1], and models it (named_call below) as that send.  OURS: a
+# source rewrite of this session, not ICOT's text; the proper rule is a
+# kl0.py/espc.py owner question (psi/readme/cal_esp.md).
+NAMED_CALL = ('standard_popup_menu:create(Class, [items_list(Items)], Menu)',
+              ':cal_named_standard_popup_menu_create(Class, [items_list(Items)], Menu)')
+
+
+def held_text(member):
+    """the held file's text as compiled here: NAMED_CALL rewritten in
+    ccmenu.esp (above), every other file as held"""
+    t = text(member)
+    if member == SRC_DIR + 'ccmenu.esp':
+        assert t.count(NAMED_CALL[0]) == 1, 'ccmenu.esp: the named-class call moved'
+        t = t.replace(NAMED_CALL[0], NAMED_CALL[1])
+    return t
+
+
+# The tree menu's clear/1 (astree.esp draw_tree/2, redraw_tree/2: `:clear(
+# Tree)` on a tree_menu, whose natures as_tree_menu, as_graphics_menu,
+# inferior_window ... give only grmenu.esp:87-92's `before` demon, so the
+# primary is a SIMPOS nature's; window.md §2.3 clear/1 "clear the window").
+# Not in a shared stand-in: as_graphics is a nature of windows whose
+# as_output already answers clear/1, and a second primary there is ORed
+# with it (TM-388 §3.4): GOG's board, backtracking into it, ran ten times
+# slower (MEASURED 2026-12-10).  So the primary is this OURS class's, and
+# tree_menu's clear/1 is modelled as its combined method with that primary.
+TREE_CLEAR = PACKAGE + '##cal_tree_menu_clear'
+TREE_CLEAR_SRC = """class cal_tree_menu_clear has
+instance
+:clear(W) :- W!drawings := [], :redraw(W);
+end.
+"""
+
+
+def tree_clear(m):
+    """tree_menu's clear/1: its before demon, then TREE_CLEAR's primary
+    (what was drawn dropped, the window drawn again).  OURS"""
+    import copy
+    co = m.lib.build(PACKAGE + '##tree_menu')
+    meth = m.lib.send(co, 'instance', 'clear', 1)
+    prim = m.lib.send(m.lib.build(TREE_CLEAR), 'instance', 'clear', 1)
+    meth = copy.copy(meth) if meth is not None else copy.copy(prim)
+    meth.primaries = list(prim.primaries)
+    return m.run_combined(co, meth, None)
+
+
+# The context window's parsing operator pool (cwindow.esp:50, :61
+# `:get_parsing_operator(Window, Op)` on a context_window, a
+# standard_io_window, which add_op/1 then gives CAL's operators; window.md
+# §3 lists the pair; INTERPOLATED, body OURS as pmacs_window.esp's: a pool
+# made at the first ask).  Not in the shared standard_io_window stand-in: a
+# slot there lengthens the shell debugger's inspector of a
+# standard_io_window (test_simpos_shell test_run_error, MEASURED
+# 2026-12-11).  So an OURS class keeps the pools, one per window, and the
+# context window's get/set are modelled as its class methods.
+POOLS = PACKAGE + '##cal_context_window_pools'
+POOLS_SRC = """class cal_context_window_pools has
+attribute pools := [];
+:get_parsing_operator(C, W, P) :- found(C!pools, W, P0), !, P = P0;
+:get_parsing_operator(C, W, P) :- :create(#operator_pool, P), C!pools := [{W, P} | C!pools];
+:set_parsing_operator(C, W, P) :- C!pools := [{W, P} | C!pools];
+local
+found([{W1, P1} | _], W, P) :- W1 == W, !, P = P1;
+found([_ | L], W, P) :- found(L, W, P);
+end.
+"""
+
+
+def pool_method(name):
+    """context_window NAME/2 (get or set the pool) as POOLS's class method
+    NAME/3 with the window as its first argument.  OURS"""
+    def model(m):
+        import kl0 as K
+        p, w = m.x[0], m.x[1]
+        m.x[0], m.x[1], m.x[2] = w, p, K.ClassRef(POOLS)
+        co = m.lib.build(POOLS)
+        return m.run_combined(co, m.lib.send(co, 'class', name, 3), None)
+    return model
+
+
+def named_call(m):
+    """:cal_named_standard_popup_menu_create(Class, Init, Menu): the class
+    method create/3 that standard_popup_menu answers, run with the receiver
+    Class (NAMED_CALL; kl0.run_combined over the named class's combined
+    method, as dispatch runs a found one).  OURS"""
+    co = m.lib.build('simpos##standard_popup_menu')
+    meth = m.lib.send(co, 'class', 'create', 3)
+    if meth is None:
+        import kl0 as K
+        raise K.Refusal('simpos', 'standard_popup_menu has no class method create/3')
+    return m.run_combined(co, meth, None)
+
+
+def get_atom_token(m):
+    """:get_atom_token(#symbolizer, Atom, ^Token) -- the atom's token, an
+    integer.  USAGE: cal2.12 smplx212.slv:722, bool212.slv:264,
+    bool_m212.slv:248, bool_w212.slv:251 make a variable of a constraint
+    `(T, X)` from it and order the polynomial's terms by it
+    (requirements.tsv row symbolizer get_atom_token/3, also icotext 11,
+    kappa2 4 uses).  The ESP manual (program-e.tex:7173-7179, PRINTED, as
+    kl0._collate cites it) compares atoms "assuming that they are
+    integers": an atom is a number.  Body OURS: the atom's place in kl0's
+    atom table (the order atoms were first made in this run, 1 up), as
+    SIMPOS numbers an atom when it is interned (INFERENCE).  For this
+    session only (installed by install()); it belongs in kl0.py, a
+    question for its owner (psi/readme/cal_esp.md).
+    LABEL: INFERENCE (selector USAGE; the number OURS)"""
+    import kl0 as K
+    a = K.deref(m.x[0])
+    if not isinstance(a, K.Atom):
+        raise K.Refusal('simpos', 'get_atom_token/3 of %r' % (a,))
+    n = 1 + list(K.Atom.table).index(a.name)
+    return m.proceed() if m.unify(m.x[1], n) else m.fail()
+
+
+def sources():
+    """cal2.12's ESP files (.esp, .slv), in name order (OURS order: the
+    INSTALL catalogues *.esp then *.slv, step 9, and no class is defined
+    twice, so the order does not choose between definitions)"""
+    return sorted(n for n in archive() if n.startswith(SRC_DIR) and n.endswith(('.esp', '.slv')))
+
+
+_COMPILED = None
+
+
+def compile_package():
+    """-> (templates, report)"""
+    global _COMPILED
+    if _COMPILED is None:
+        import espc
+        rep = dict(dropped=[], failed={}, refused=[])
+        defs = []
+        for name in sources():
+            d, nerr = espc.parse_text(held_text(name), name)
+            for line in espc.source_refusals(d, name):
+                rep['dropped'].append('%s: %s' % (name, line))
+            if nerr and not any(x.startswith(name) for x in rep['dropped']):
+                rep['dropped'].append('%s: %d items not parsed' % (name, nerr))
+            defs += d
+        ts, failed = espc.compile_classes(defs, PACKAGE)
+        rep['failed'].update({'%s##%s' % (PACKAGE, c): str(e) for c, e in failed.items()})
+        rep['refused'] += [(x.id, k, why, str(det)) for x in ts for k, why, det in x.refusals]
+        _COMPILED = ts, rep
+    return _COMPILED
+
+
+def login_com_text(held):
+    """this session's login.com: the CAL item after the second column's
+    last, the package contrainte for the held user (OURS places)"""
+    anchor = '{"(Pseudo)Multi-PSI Installer",user##multi_psi_installer}'
+    pkg = 'package :- user .'
+    assert held.count(anchor) == 1, 'login.com: the second column\'s last item moved'
+    assert held.count(pkg) == 1, 'login.com: the package line moved'
+    held = held.replace(pkg, 'package :- %s .' % PACKAGE)
+    return held.replace(anchor, anchor + ',\n           ' + MENU_ITEM)
+
+
+def install(m):
+    """INSTALL on machine M"""
+    import chal
+    import mendels
+    import simpos_fs as FS
+    import txtstrct
+    ts, rep = compile_package()
+    if not hasattr(m, 'catalogue'):
+        m.catalogue = {}
+    for t in ts:
+        m.lib.add(t)
+        m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
+    for n in sorted(archive()):
+        if n.startswith(SRC_DIR) and not n.endswith('/'):
+            txtstrct.put_file(m, HOME, n[len(SRC_DIR):], text(n))
+    txtstrct.put_file(m, ME, 'cal.init', text(SRC_DIR + 'cal.init'))
+    f = chal.file_entry(m, 'login.com')
+    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
+    mendels.install_fonts(m)
+    mendels.substitute_font(m, 'kanji_cal.font', 'kanji_16.font')
+    m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = get_atom_token
+    import espc
+    ts, failed = espc.compile_text(TREE_CLEAR_SRC, PACKAGE)
+    assert not failed, failed
+    for t in ts:
+        m.lib.add(t)
+    m.models[(PACKAGE + '##tree_menu', 'instance', 'clear', 1)] = tree_clear
+    ts, failed = espc.compile_text(POOLS_SRC, PACKAGE)
+    assert not failed, failed
+    for t in ts:
+        m.lib.add(t)
+    for n in ('get_parsing_operator', 'set_parsing_operator'):
+        m.models[(PACKAGE + '##context_window', 'instance', n, 2)] = pool_method(n)
+    m.models[(PACKAGE + '##context_control_menu', 'class',
+              NAMED_CALL[1][1:NAMED_CALL[1].index('(')], 3)] = named_call
+
+
+# ---------------------------------------------------------------- the session
+SYSTEM_MENU = (640, 560)
+POS = {                         # MEASURED on the drawn screens (--png)
+    'cal_item': (977, 637),
+    'cal_window': (270, 380),       # inside the CAL window, below the context pane (cal_esp_2_cal.png)
+}
+# users_manual.tex ch. 3 (HELD): the keyboard cursor is in the CAL window
+# (step 5; here a click selects it, OURS: this model selects the window
+# shown last, the context tree's); Fig. 1's goal; then the linear solver's
+# example session, ch. 7 "Examples" (lines 2121-2165, PRINTED there), goal
+# by goal, after ch. 3's `solver(smplx).` (the solver whose cprint/4
+# writes the answers; it also clears the context tree to its root).  The
+# transcript's first goal starts `smplx:clear`; the held smplx212.slv has
+# no clear/4 (its class methods: init, positive, negative, max, min,
+# normalize, cprint, constr), so it is left out (FINDING: the transcript
+# is of an earlier smplx; OURS route change).  After each answer CAL writes "? " and reads a key: ";" asks for
+# another solution (ch. 3 "Goal Sequence"); RETURN, any other key, ends
+# it (OURS key choice); ch. 3 Fig. 3's halt. ends CAL.
+def goal(stage, text):
+    return (stage, ['type ' + text, 'key enter', 'quiet', 'key enter', 'quiet'])
+
+
+SESSION = [('select', ['click l %d %d' % POS['cal_window'], 'quiet']),
+           goal('fig1', 'alg:x^2+y^2 = 2.'),
+           ('solver', ['type solver(smplx).', 'key enter', 'quiet']),
+           goal('smplx_constr', 'smplx:y=< -x+5, smplx:9>=x+3*y.'),
+           goal('smplx_max1', 'smplx:max(x+2*y).'),
+           goal('smplx_max2', 'smplx:max(2*x+y).'),
+           goal('smplx_min', 'smplx:min(x+y).'),
+           goal('smplx_max3', 'smplx:max(x+y).'),
+           ('halt', ['type halt.', 'key enter', 'quiet'])]
+ROUTES = {'start': SESSION}
+
+
+def script(upto=None, route='start'):
+    """[(stage, lines)] of the session ROUTE (simpos_live script lines)"""
+    out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
+           ('cal', ['click l %d %d' % POS['cal_item'], 'quiet'])] + ROUTES[route]
+    if upto:
+        names = [n for n, _ in out]
+        if upto in names:
+            out = out[:names.index(upto) + 1]
+    return out
+
+
+def run(upto=None, route='start'):
+    """Run the session (fuzclust.run's form).  -> (session, stop, {stage:
+    frame rows})"""
+    import simpos_live as SL
+    import tutorial
+    events, t, pos, marks = [], 0, None, []
+    for name, lines in script(upto, route):
+        ev, t, pos = tutorial.compile_lines(lines, t, pos)
+        events += ev
+        marks.append((len(events), name))
+    inp = SL.Input()
+    sess = SL.Session(SL.Screen(None))
+    install(sess.m)
+    frames, texts = {}, {}
+    sess.cal_texts = texts
+    pending = list(marks)
+    state = {'i': 0}
+
+    def next_batch():
+        while pending and pending[0][0] <= state['i']:
+            name = pending.pop(0)[1]
+            frames[name] = list(sess.dev.frame.rows)
+            texts[name] = window_texts(sess.m)
+            say('stage %s' % name)
+        while state['i'] < len(events):
+            ev = events[state['i']]
+            state['i'] += 1
+            if ev[1] == 'Q':
+                return inp.quiet(ev[0])
+            inp.take(ev)
+        while pending:
+            name = pending.pop(0)[1]
+            frames[name] = list(sess.dev.frame.rows)
+            texts[name] = window_texts(sess.m)
+        return None
+    stop = sess.run(next_batch)
+    while pending:
+        name = pending.pop(0)[1]
+        frames[name] = list(sess.dev.frame.rows)
+        texts[name] = window_texts(sess.m)
+    return sess, stop, frames
+
+
+WINDOWS = {'cal': PACKAGE + '##cal_window'}
+
+
+def window_texts(m):
+    """{'cal': text}: the text of the CAL window (a pmacs_window: its interpreter's
+    original buffer, read from the buffer's slots without running the
+    machine, so it can be read between inputs: standin/
+    editor_text_buffer.esp's gap buffer, `buf` with the gap at gap ..
+    gap_end, `length` codes in all); a window not on the coordinator's
+    list (killed, or not made yet) is left out.  OURS"""
+    import kl0 as K
+    import knov
+    out = {}
+    found = []
+    todo = [K.deref(m.get_slot(K.ClassRef('simpos##coordinator'), 'windows'))]
+    while todo:
+        t = todo.pop()
+        while isinstance(t, K.Cons):
+            w = K.deref(t.args[0])
+            t = K.deref(t.args[1])
+            if isinstance(w, K.Instance):
+                found.append(w)
+                try:
+                    todo.append(K.deref(m.get_slot(w, 'inferiors')))
+                except Exception:
+                    pass
+    for w in found:
+        if w.cid == PACKAGE + '##tree_menu' and 'tree_drawings' not in out:
+            try:
+                d = K.deref(m.get_slot(w, 'drawings'))
+            except Exception:
+                continue
+            n = 0
+            while isinstance(d, K.Cons):
+                n, d = n + 1, K.deref(d.args[1])
+            out['tree_drawings'] = n
+    for key, cid in WINDOWS.items():
+        for w in found:
+            if w.cid != cid or key in out:
+                continue
+            try:
+                b = K.deref(m.get_slot(K.deref(m.get_slot(w, 'interpreter')), 'original_buffer'))
+                buf = K.deref(m.get_slot(b, 'buf'))
+                gap, end = K.deref(m.get_slot(b, 'gap')), K.deref(m.get_slot(b, 'gap_end'))
+                n = K.deref(m.get_slot(b, 'length'))
+            except Exception:
+                continue
+            codes = buf.codes() if isinstance(buf, K.Str) else []
+            codes = (codes[:gap] + codes[end:])[:n]
+            out[key] = knov.jis_text(codes)
+    return out
+
+
+def where(sess):
+    import disc
+    return disc.where(sess)
+
+
+def main(argv):
+    if argv and argv[0] == 'run':
+        import tutorial
+        upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
+        route = argv[argv.index('--route') + 1] if '--route' in argv else 'start'
+        sess, stop, frames = run(upto, route)
+        print('stop:', stop)
+        if '--report' in argv:
+            import json
+            dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
+            r = dict(stages=list(frames), where=where(sess), dots=dots, texts=sess.cal_texts)
+            print('report: ' + json.dumps(r, ensure_ascii=False))
+            return 0
+        for w in where(sess)[:8]:
+            print('  at', w)
+        if '--png' in argv:
+            out = argv[argv.index('--png') + 1]
+            os.makedirs(out, exist_ok=True)
+            for i, name in enumerate(frames):
+                tutorial.png(frames[name], os.path.join(out, 'cal_esp_%d_%s.png' % (i + 1, name)))
+        return 0
+    if argv and argv[0] == 'compile':
+        ts, rep = compile_package()
+        print('%d classes, %d dropped, %d failed, %d refused' % (
+            len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused'])))
+        for x in rep['dropped']:
+            print('dropped', x)
+        for c, e in rep['failed'].items():
+            print('failed', c, e)
+        for r in rep['refused']:
+            print('refused', *r)
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

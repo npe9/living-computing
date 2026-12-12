@@ -402,7 +402,12 @@ source, on stand-in classes. Ordered:
    GOLF by the OURS `.con` route, none held; RUNS-NO-ORACLE; the 63
    built-ins beyond are 51 dynamic locals the census miscounts, 7
    data.wkm dynamics, 2 compiled, 2 KL0 rows off route: method_call/3,
-   bare set_slot/3) run in part. Kappa-II (12 MB, four archives) is last:
+   bare set_slot/3) run in part. CAL in ESP (No.19, 2026-12-10,
+   `psi/readme/cal_esp.md`) runs `cal2.12/` from the system menu to
+   `halt.`: Fig. 1's goal and the manual's linear-solver session as
+   printed (RUNS-MATCHES); its census row also counts the CAL debugger
+   (`deb2.12/`, not run), which holds most of the row's missing classes
+   (`cal2.12/` alone: 5/3). Kappa-II (12 MB, four archives) is last:
    it is also the database the PIMOS-side Kappa-P (13) was built
    beside (`icot_databases.md` §3).
 

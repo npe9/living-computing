@@ -295,7 +295,18 @@ class Census(unittest.TestCase):
         # from_whiteboard/1 on the two editors; pmacs_window's
         # set_text_cells/3 and show_hidden_view/1 on fep_window,
         # pimos_physical_window and fep_monitor_window)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11160, 280))
+        # CAL in ESP (2026-12-10, re-observed 2026-12-11 on the tree merged
+        # with master 795c71ae, row by row against master's stand-ins,
+        # variable names normalised): 17 rows more, all inherited new
+        # stand-in methods, none gone: basic_window get_inside_pixel_size/3
+        # (12, success); pmacs_window read/2
+        # (3) and standard_editor move_to_input_position/1 (2), refused (a
+        # slot constant receiver).  4 rows changed: csp_eyecon get_position/3 refused
+        # (not_stood_in) -> success (a top window not drawn yet answers its
+        # position); pimos_local_login_requester initiate/1, goal/1,
+        # invoke/1 move past get_position/3 to directory retrieve/3 (no
+        # file system mounted)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11177, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -354,7 +365,9 @@ class Census(unittest.TestCase):
         # failure +10, refused +86; merged with origin/master 964113cd
         # (2026-12-11), row by row on the merged tree: master's totals plus
         # the 102 new rows, none changed
-        self.assertEqual(dict(out), {'success': 3911, 'failure': 1391, 'refused': 5797, 'step limit': 29,
+        # CAL in ESP (above, test_totals' 17 new and 4 changed rows):
+        # success +13, refused +4
+        self.assertEqual(dict(out), {'success': 3924, 'failure': 1391, 'refused': 5801, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -433,8 +446,10 @@ class Census(unittest.TestCase):
         # Pmacs's features (2026-12-11, test_totals): run +16 (the 6
         # success and 10 failure rows), artefact +86 (the refused rows);
         # merged with origin/master 964113cd: master's categories plus these
-        self.assertEqual(dict(cats), {'run': 5334, 'artefact': 5548, 'standin': 57, 'machine': 8,
-                                      'simpos': 60, 'files': 129, 'opcode': 24})
+        # CAL in ESP (test_totals' 17 new and 4 changed rows): run +13,
+        # artefact +5, files +3 (directory retrieve/3), standin -4
+        self.assertEqual(dict(cats), {'run': 5347, 'artefact': 5553, 'standin': 53, 'machine': 8,
+                                      'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
