@@ -170,6 +170,8 @@ echo "=== PSI side: GRAPE (fuzclust, IFS No.29): the problem and participants, t
 python3 -I psi/test_fuzclust.py
 echo "=== PSI side: PAPYRUS (IFS No.23): the held .pak files, the PROOF EDITOR, Load, a theorem as goal 1 (psi/readme/papyrus.md) ==="
 python3 -I psi/test_papyrus.py
+echo "=== PSI side: CAL in ESP (IFS No.19): espc over cal2.12, the CAL window, Fig. 1's goal and the manual's linear-solver session to halt. (psi/readme/cal_esp.md) ==="
+python3 -I psi/test_cal_esp.py
 echo "=== PSI side: the SIMPOS shell and debugger rebuilt from the manuals: TM-786 p5's call, kappa2's shell_transient, kwic's alias; TM-181 p4-5's trace and error window (psi/readme/simpos_shell.md) ==="
 python3 -I psi/test_simpos_shell.py
 echo "=== PSI side: Pmacs's documented features (IPSJ 114007, the CIL manual's command list, chal INSTALL, held call sites) on the stand-ins (docs/simpos/subsystems/pmacs.md §9) ==="

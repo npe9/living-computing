@@ -67,7 +67,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (157 files with methods) | 1277 | 98 | 79 | 0 | 75 | 588 | 213 | 0 | 4 | 0 | 220 | 0 | block 1246, group 31 |
+| ESP stand-ins (157 files with methods) | 1280 | 98 | 79 | 0 | 75 | 590 | 214 | 0 | 4 | 0 | 220 | 0 | block 1249, group 31 |
 | Python models | 168 | 2 | 1 | 0 | 14 | 79 | 31 | 0 | 0 | 0 | 41 | 0 | LABELS 112, docstring 39, module 17 |
 
 57 of the 214 stand-in files define no method of their own (natures and slots only).
@@ -320,7 +320,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
 | APP-E:kappa2 | Nested Relational Database Management System: Kappa-II (No. 12) | BUILD | NOT-RUN: census only: 57 SIMPOS classes missing, 54 beyond MENDELS, 34 built-ins beyond (apps_plan.md §1 E5); held ICOT object... | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-E:cal_esp | Constraint Logic Programming Language: CAL in ESP (No. 19) | BUILD | NOT-RUN: census only: 27 SIMPOS classes missing, 25 beyond MENDELS, 24 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-E:cal_esp | Constraint Logic Programming Language: CAL in ESP (No. 19) | BUILD | PARTIAL: cal2.12 (the CAL processor) compiles whole (45 classes, 2 refusals off the route); from "CAL" (OURS place) the CAL wi... | the CAL debugger (deb2.12) and the context tree's node names (initial_set/2 protocol): psi/readme/cal_esp.md, then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-E:papyrus | Program Generation System: PAPYRUS (No. 23) | BUILD | PARTIAL: ICOT's own compiled packages (the ten held .pak files) run on kl0; from "PAPYRUS" (OURS item) the PROOF EDITOR (manua... | pmi c6 switch_on_term on an integer in nj_prover big/2: a kl0.py question (psi/readme/papyrus.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:euod | Reasoning System: EUODHILOS (No. 28) | BUILD | PARTIAL: compiles whole but one held defect (3 items of wffed1.esp), held fonts converted to f822; no manual held: from "EUODH... | read_with_code/4 on the rule window, then the rule notation (no manual): psi/readme/euod.md, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:fuzclust | Fuzzy Clustering Tool (No. 29) | BUILD | PARTIAL: compiles whole (held fonts converted to f822); from "GRAPE system" the coordinator, problem and participant menus run... | class average_tree (no held definition: an owner decision) (psi/readme/fuzclust.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
@@ -671,7 +671,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-as_resource | as_resource: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_resource.esp` |
 | SI-as_standard_io_window | as_standard_io_window: 9 of 9 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 7, INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_standard_io_window.esp` |
 | SI-as_superior | as_superior: 12 of 12 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 3, INFERENCE 5, OURS 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_superior.esp` |
-| SI-basic_window | basic_window: 56 of 56 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 19, INTERPOLATED 1, INFERENCE 17, OURS 19 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/basic_window.esp` |
+| SI-basic_window | basic_window: 57 of 57 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 19, INTERPOLATED 2, INFERENCE 17, OURS 19 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/basic_window.esp` |
 | SI-binary_file | binary_file: 9 of 14 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 5, INTERPOLATED 9 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/binary_file.esp` |
 | SI-binary_file_accessor | binary_file_accessor: 3 of 20 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 10, HELD 7, INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/binary_file_accessor.esp` |
 | SI-bitmap | bitmap: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/bitmap.esp` |
@@ -746,7 +746,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-pmacs_display | pmacs_display: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | OURS 8 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/pmacs_display.esp` |
 | SI-pmacs_program_editor | pmacs_program_editor: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/pmacs_program_editor.esp` |
 | SI-pmacs_request | pmacs_request: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/pmacs_request.esp` |
-| SI-pmacs_window | pmacs_window: 82 of 86 methods not PRINTED/HELD | RECONSTRUCT | HELD 4, RECONSTRUCTED-FROM-MANUAL 2, INTERPOLATED 48, INFERENCE 21, OURS 11 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/pmacs_window.esp` |
+| SI-pmacs_window | pmacs_window: 83 of 87 methods not PRINTED/HELD | RECONSTRUCT | HELD 4, RECONSTRUCTED-FROM-MANUAL 2, INTERPOLATED 49, INFERENCE 21, OURS 11 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/pmacs_window.esp` |
 | SI-popup_choice_window | popup_choice_window: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INTERPOLATED 1, INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/popup_choice_window.esp` |
 | SI-popup_standard_io_window | popup_standard_io_window: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 2, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/popup_standard_io_window.esp` |
 | SI-port | port: 3 of 4 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 1, INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/port.esp` |
@@ -767,7 +767,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-sorted_sequence | sorted_sequence: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/sorted_sequence.esp` |
 | SI-sound_generator | sound_generator: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/sound_generator.esp` |
 | SI-standard_choice_window | standard_choice_window: 16 of 16 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 13, INFERENCE 1, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_choice_window.esp` |
-| SI-standard_editor | standard_editor: 92 of 109 methods not PRINTED/HELD | RECONSTRUCT | HELD 17, INTERPOLATED 47, INFERENCE 5, OURS 40 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_editor.esp` |
+| SI-standard_editor | standard_editor: 93 of 110 methods not PRINTED/HELD | RECONSTRUCT | HELD 17, INTERPOLATED 47, INFERENCE 6, OURS 40 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_editor.esp` |
 | SI-standard_input_file | standard_input_file: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2, INFERENCE 2, OURS 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_input_file.esp` |
 | SI-standard_input_text_buffer_accessor | standard_input_text_buffer_accessor: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 3, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_input_text_buffer_accessor.esp` |
 | SI-standard_io_buffer | standard_io_buffer: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INTERPOLATED 1, INFERENCE 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_io_buffer.esp` |

@@ -168,6 +168,18 @@ attribute wp_mode := 1;
         :end_of_buffer(B, E),
         :delete(B, From, E);
 
+% :move_to_input_position(Editor) -- CAL in ESP (2026-12-10).
+% INTERPOLATED (selector USAGE cal-esp cal2.12/ccwindow.esp:29-31, after
+% `:reset(Buffer)` and before the window's putb/putt of a context:
+% current_context_window display/3; meaning from the name and
+% pmacs_window.esp set_input_position/1, "the start of user input"; body
+% OURS): the point to the end of the buffer the editor visits, where
+% output and input go on (one input region per buffer here).
+% LABEL: INFERENCE (selector USAGE; body OURS)
+:move_to_input_position(Editor) :-
+        :current_buffer(Editor, B),
+        :move_to_last(B);
+
 % :carriage_return(Editor) -- window M4 (2026-11-25), INTERPOLATED (body
 % INFERENCE) from: pimfep##pimos_window_editor's held before- and
 % after-demons on it (@2bd, @2c8; window.md §2.11-2.12: "input-line end",

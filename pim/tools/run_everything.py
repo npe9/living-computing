@@ -405,6 +405,16 @@ def build():
                   'structure mode, Prover, DO IT, "Proving start ..."; stops in the held nj_prover big/2 '
                   '@879 at pmi c6 switch_on_term on an integer (F6 eighth milestone re-pin; was pmi 31)')
             nxt = 'pmi c6 switch_on_term on an integer in nj_prover big/2: a kl0.py question (psi/readme/papyrus.md)'
+        if name == 'cal_esp':
+            # 2026-12-10 (psi/readme/cal_esp.md, psi/test_cal_esp.py)
+            cls = 'PARTIAL'
+            st = ('cal2.12 (the CAL processor) compiles whole (45 classes, 2 refusals off the route); '
+                  'from "CAL" (OURS place) the CAL window, context tree and current context windows; '
+                  'Fig. 1\'s alg goal and the manual\'s linear-solver session answered as printed '
+                  '(max = 7 at x = 3, y = 2; +inf; -inf; max = 5), then halt. (RUNS-MATCHES); the '
+                  'manual\'s smplx:clear is not in the held solver; deb2.12 (the CAL debugger) not run')
+            nxt = ('the CAL debugger (deb2.12) and the context tree\'s node names (initial_set/2 '
+                   'protocol): psi/readme/cal_esp.md')
         if name == 'sum':
             # 2026-12-10 (psi/readme/sum.md, psi/test_sum.py)
             cls = 'PARTIAL'
@@ -441,7 +451,7 @@ def build():
                    'psi/readme/euod.md')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
-                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc') else 'RUNS-NO-ORACLE',
+                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc', 'cal_esp') else 'RUNS-NO-ORACLE',
                         [name], files))
 
     # C: catalogue entries with no sweep or census row

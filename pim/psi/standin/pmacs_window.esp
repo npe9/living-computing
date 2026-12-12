@@ -710,6 +710,16 @@ attribute label_font := 0;
 % LABEL: INTERPOLATED (selector USAGE knov; meaning USAGE window.md, INFERENCE; the echo OURS)
 :getc(Window, C) :- :refresh(Window), key_code(Window, C);
 
+% :read(W, ^Code) -- CAL in ESP (IFS No.19, 2026-12-10): cal2.12/
+% control.esp exe2/3 writes "? " after a solution and `:read(W,Char),
+% Char == #";"` asks for another (users_manual.tex ch. 3 "Goal Sequence":
+% "If `;' is input, then the another solution is obtained").  window.md
+% §2.4 read/2 "read a code" (USAGE); TM-125 p16 read/2 on a window.  The
+% next code given the window's input, as getc/2 above takes it (a key;
+% inputs that are not key codes passed over, OURS); not echoed (OURS).
+% LABEL: INTERPOLATED (selector USAGE cal-esp; body OURS, as getc/2's)
+:read(Window, C) :- :refresh(Window), key_code(Window, C);
+
 % CHAL (IFS No.15, 2026-12-08; psi/chal.py): its cal_window, a
 % pmacs_window subclass (cal_pmacs.esp), is CHAL's console.  control.esp
 % do/2 asks it for its operator pool and adds CHAL's operators

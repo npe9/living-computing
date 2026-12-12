@@ -1,0 +1,133 @@
+{
+ "about": "psi/readme/cal_esp.md (CAL in ESP, IFS No.19, 2026-12-10): the stand-ins, models and installation the CAL route needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_cal_esp.py"
+ ],
+ "injections": [
+  {
+   "name": "pixel_size_missing",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":get_inside_pixel_size(W, Iw, Ih) :- :get_inside_dots(W, Iw, Ih);",
+   "new": ":get_inside_pixel_size(W, Iw, Ih) :- fail, :get_inside_dots(W, Iw, Ih);",
+   "expect": [
+    "test_context_tree_drawings",
+    "test_fig_1_goal",
+    "test_halt",
+    "test_inside_pixel_size",
+    "test_linear_session",
+    "test_route",
+    "test_solver_smplx"
+   ]
+  },
+  {
+   "name": "tree_clear_keeps_drawings",
+   "file": "psi/cal_esp.py",
+   "old": ":clear(W) :- W!drawings := [], :redraw(W);",
+   "new": ":clear(W) :- :redraw(W);",
+   "expect": [
+    "test_context_tree_drawings"
+   ]
+  },
+  {
+   "name": "io_position_manipulator_refused",
+   "file": "psi/standin/standard_io_window.esp",
+   "old": "        C = #coordinator, X = C!mouse_x, Y = C!mouse_y,",
+   "new": "        fail, C = #coordinator, X = C!mouse_x, Y = C!mouse_y,",
+   "expect": [
+    "test_context_tree_drawings",
+    "test_fig_1_goal",
+    "test_halt",
+    "test_io_window_position",
+    "test_linear_session",
+    "test_route",
+    "test_solver_smplx"
+   ]
+  },
+  {
+   "name": "context_pool_missing",
+   "file": "psi/cal_esp.py",
+   "old": ":get_parsing_operator(C, W, P) :- :create(#operator_pool, P), C!pools := [{W, P} | C!pools];",
+   "new": ":get_parsing_operator(C, W, P) :- fail, :create(#operator_pool, P), C!pools := [{W, P} | C!pools];",
+   "expect": [
+    "test_context_tree_drawings",
+    "test_fig_1_goal",
+    "test_halt",
+    "test_linear_session",
+    "test_route",
+    "test_solver_smplx"
+   ]
+  },
+  {
+   "name": "input_position_missing",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        :current_buffer(Editor, B),\n        :move_to_last(B);",
+   "new": "        fail, :current_buffer(Editor, B),\n        :move_to_last(B);",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "pmacs_read_missing",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": ":read(Window, C) :- :refresh(Window), key_code(Window, C);",
+   "new": ":read(Window, C) :- fail, :refresh(Window), key_code(Window, C);",
+   "expect": [
+    "test_route"
+   ]
+  },
+  {
+   "name": "input_data_not_copied",
+   "file": "psi/standin/as_superior.esp",
+   "old": "        freeze({Source, Data, Code, X, Y}, F), melt(F, E),",
+   "new": "        E = {Source, Data, Code, X, Y},",
+   "expect": [
+    "test_context_tree_drawings",
+    "test_halt",
+    "test_linear_session",
+    "test_route",
+    "test_solver_smplx"
+   ]
+  },
+  {
+   "name": "manipulator_size_full",
+   "file": "psi/standin/basic_window.esp",
+   "old": "        W!w := 0, W!h := 0, W!sized := yes, options(W, Os);",
+   "new": "        options(W, Os);",
+   "expect": [
+    "test_context_tree_drawings",
+    "test_fig_1_goal",
+    "test_halt",
+    "test_linear_session",
+    "test_manipulator_options",
+    "test_route",
+    "test_solver_smplx"
+   ]
+  },
+  {
+   "name": "atom_token_not_modelled",
+   "file": "psi/cal_esp.py",
+   "old": "    m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = get_atom_token\n",
+   "new": "",
+   "expect": [
+    "test_context_tree_drawings",
+    "test_halt",
+    "test_linear_session",
+    "test_route"
+   ]
+  },
+  {
+   "name": "named_call_not_modelled",
+   "file": "psi/cal_esp.py",
+   "old": "              NAMED_CALL[1][1:NAMED_CALL[1].index('(')], 3)] = named_call",
+   "new": "              NAMED_CALL[1][1:NAMED_CALL[1].index('(')], 3)] = None",
+   "expect": [
+    "test_context_tree_drawings",
+    "test_fig_1_goal",
+    "test_halt",
+    "test_linear_session",
+    "test_route",
+    "test_solver_smplx"
+   ]
+  }
+ ]
+}
