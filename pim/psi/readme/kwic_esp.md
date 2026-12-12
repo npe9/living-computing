@@ -10,19 +10,22 @@ routes the held INSTALL and manual print.
 - Driver: `psi/kwic_esp.py`
 - Test: `psi/test_kwic_esp.py`
 - Injections: `tools/injections/kwic_esp.json`
-- Screens: `docs/simpos/screens/kwic_esp_1-7`
+- Screens: `docs/simpos/screens/kwic_esp_1-13` (1-3 the start route, 4-13
+  the sheet_exit route)
 
 The archive is read in memory only. Nothing from it is in git except short
 fragments and counts.
 
 ## Verdict
 
-**PARTIAL.** The top menu and INSTALL (4) run. The keyword sheet stops at a
-labelled FINDING: the word dictionary is not made, because INSTALL (5)
-cannot be compiled.
+**PARTIAL.** The top menu, INSTALL (4) dtc and INSTALL (5) dbm run to their
+ends. The keyword sheet opens with its items, its command window opens, and
+the sheet ends as kwman §2.2.1.2 says. INSTALL (5) runs through three OURS
+built-ins (below), behind one flag, until F6 settles their opcodes. The
+keyword editor does not start (FINDING, below).
 
-- **start route**: system menu → KWIC (OURS place) → the top menu
-  "KWIC system_6" → 終了.
+- **start route** (`--route start`): system menu → KWIC (OURS place) → the
+  top menu "KWIC system_6" → 終了.
   - The five items match kwman.tex §2.1.1 Fig. fiKwSysRoot (p.9).
   - The figure prints the title "KWIC system"; the held code appends the
     process number, `APPEND_PROCESS_NUMBER`.
@@ -37,34 +40,64 @@ cannot be compiled.
   - It saves the table, prints `% making time = 00:00:00` and the shell
     returns to `$`.
   - RUNS-NO-ORACLE: nothing printed shows dtc's output.
-- **sheet route**: dtc, then KWIC → キーワードシート (§2.2.1.1, p.11).
-  - The sheet's "making the window" window opens.
-  - Then **FINDING**: `library: class db29s##dic is not catalogued`, in
-    fncFunction get_class_object/3 (functions.esp:150-166), sent by
-    dbSearch_F.
-  - The word dictionary is made by INSTALL (5) `dbm`.
-  - dbD_Maker's `goal/5` is refused at compile: it calls locals that use
-    the machine built-ins `new_atom/1` (dbDM.esp:1619) and `value/2`
-    (:575). espc has no witnessed opcode for either (`docs/esp_census.md`
-    lists both as built-ins espc lacks).
-  - The `dbm` route (`--route dbm`) types INSTALL (5) on the held subset
-    and stops at that refusal. The subset is the smallest text, `5G.cil`
-    (94,332 bytes of the 11 MB), and `db/idiom`.
+- **dbm** (INSTALL (5), HELD) runs in the same shell:
+  `alias dbm yourei_v2##dbD_Maker.` then
+  `dbm overwrite +s &source ltbroot:source>kwic>*.cil &def_jukugo
+  ltbroot:source>kwic>idiom.`
+  - The source is the held subset: `5G.cil` (94,332 bytes of the 11 MB,
+    21 sentences) and `db/idiom` (owner decision 2).
+  - dbm prints `text_database maker`, the date, then reads 5G.cil.
+  - It writes the manager file and the dictionary, and catalogues and saves
+    dic1, dic, dic_SBB1 and dic_SBB.
+  - It builds the feature index: 出現形 into dic_Findex1, 代表形 into
+    dic_Findex2, then dic_Findex.
+  - It builds the tag index into dic_Tindex1 and dic_Tindex, prints
+    `% 0H 0M 0.0S`, and the shell returns to `$`.
+  - All nine classes are catalogued in db29s.
+  - RUNS-NO-ORACLE: nothing printed shows dbm's output.
+- **sheet_exit route** (`--route sheet_exit`): dtc, dbm, then KWIC →
+  キーワードシート (§2.2.1.1, kwiks.tex p.11) → コマンド →
+  キーワード入力・検索を終了する (§2.2.1.2).
+  - **RUNS-MATCHES the text.** The sheet window "KWIC keyword_sheet_10"
+    shows 出典 (5G概要1, ALL CLEAR, 出典表示), the key# column (品詞 …
+    その他, コマンド), #1, WILD CARD (off, +1, -1) and #2.
+    - The text says `#数字` (fiKwInSheet ③) is the morpheme's order, and
+      the sheet shows #1 and #2.
+    - The text says `コマンド` is item ⑥, and the sheet shows it.
+    - The figures themselves are `\vspace` blanks in the held TeX, so
+      only the text can be compared.
+  - The manual says a rectangle appears to be placed with the mouse. The
+    stand-in places the window at its `manipulator` position without that
+    step (OURS).
+  - コマンド opens the keyword sheet command window (fiKwInSheetCom):
+    abort, 形態素数増減, keyword manipulator, 再検索対象選択, 検索開始,
+    CLOSE, キーワード入力・検索を終了する.
+  - Choosing the last item ends the sheet's process. The window goes and
+    the top menu stays, as §2.2.1.2 says.
+  - **FINDING** (not on a route): after that, キーワードエディタ in the top
+    menu (§2.2.2) shows no window, and every process waits in its stream.
+    This was not investigated further this round.
 
 ## Compile
 
-`python3 -I psi/kwic_esp.py compile` gives:
+`python3 -I psi/kwic_esp.py compile` gives (OURS_BUILTINS on):
 
 - 109 classes in 31 files, 2 of them defined twice (the later is kept, as
   the catalogue keeps it);
-- 107 compiled, plus 2 OURS classes;
-- 1 dropped and 0 failed;
-- 205 predicates refused (206 before the F6 ninth merge, whose Class:m send compiled one more).
+- 107 compiled, plus 5 OURS classes;
+- 0 dropped and 0 failed. The one drop of round one was inEditor_Operator,
+  fixed by quoting `<+` (below);
+- 151 predicates refused.
 
-The 205 refusals are listed one per line by `compile`. About 50 are macro
+With OURS_BUILTINS off, 205 are refused, and dbD_Maker's goal/5 is among
+them (test_builtins_off).
+
+The refusals are listed one per line by `compile`. About 50 are macro
 `:-` rules with non-ground pass-through arguments, in the rsx_*_macro
-banks. The rest are built-ins: new_atom/1 ×14, apply/2,
-and_string_elements/5, value/2 and others.
+banks. The rest are built-ins such as and_string_elements/5.
+
+The census row below is espc's own reading of the archive. It does not use
+the driver's rewrites, so this round leaves it unchanged.
 
 **Census row** (`docs/apps_plan.md` §1 E5, `docs/esp_census.md`):
 
@@ -115,6 +148,16 @@ The total refused went from 3306 to 2380 (2375 after the F6 ninth merge).
 - **`psi/librarian_simpos.py`, `cells_as_chars`**: a class made from a term
   whose atoms are kanji is written with its characters, not cells, so espc
   can parse it. The case is the declaration table's `features([品詞, ...])`.
+- **`psi/librarian_simpos.py`, `class_term_text`** (second round): a
+  section word that reads as a prefix operator after `;` is written on a
+  line of its own. dbD_Maker makes `... ; local Local` (dbDM.esp:1452);
+  before, it stopped with "does not end with `end`".
+- **`psi/standin/as_menu.esp`, `cell/4`** (second round): the font
+  `#font_13`, the class object itself, is the default font, as
+  as_graphics's font_arg/2 already takes it. The sheet's wildcard window
+  passes it (inSheet1.esp:303).
+- **`psi/windev.py`, the default font's missing glyphs** (second round, the
+  owner's fonts rule): see Fonts below.
 - **`psi/standin/shell_stream.esp`**: added get_parsing_operator/2,
   end_of_input/1, input_closed/1 and output_closed/1. They are used by
   dtCompiler get_declaration/4 (:186-200) and by `CLOSE_STANDARD_DEVICES`.
@@ -151,6 +194,53 @@ Each of these would have moved other apps' pins if made in a shared file.
   - library check_info/3 and get_class_id_in_package/6 on `##` terms.
   - The last of these stops loudly on a class not catalogued, where the
     held code would fail silently and end KWIC.
+- **The OURS built-ins** (owner decision 1, "do recommended"). Each call
+  site in the held text is rewritten to a send to the OURS class
+  `kwic_builtin`. There are 15 sites of new_atom/1, 1 of value/2 (dbDM.esp:575)
+  and 5 of apply/2 (functions.esp). Each send is answered by a Python model.
+  One flag, `OURS_BUILTINS`, turns all of this off.
+
+  | built-in | meaning chosen | source |
+  |---|---|---|
+  | `new_atom(A)` | "Generate a new atom, and unify it with Atom." The model names it `kwic_new_atom_N` (OURS). | PRINTED: ESP Overview, overview-e.tex:2724-2725 ("KL0 Built-In Predicates" (1) Data handling, type 2); TR-044 App. A PDF p39 (folio A-2) A.3 `new_atom(^X)` |
+  | `value(X, V)` | The value part of X's tagged word: an integer is itself, and an atom gives its interning number. Anything else is refused. | Signature PRINTED in TR-044 App. A PDF p39 A.2 `value(?X, ^Value)`. Meaning INFERENCE from held use: kappa2 KP_BFMOM.ESP:207-208; cal-esp deb2.12 kernel.esp:392. The ESP manual does not describe it. |
+  | `apply(Code, Args)` | Calls the local predicate that Code names, with the elements of the Args vector. Code is `kwic_code(Class, Name, Arity)`, which `get_a_code/7` gives for Kind `l` (OURS). | PRINTED: TR-044 App. A PDF p42 (folio A-5) A.11 Program Control, `apply(Definition, Arguments)` |
+
+  apply/2 goes beyond the owner's two named built-ins. The route reached it
+  in fncSort, where dbm sorts the syutten table (dbDM.esp:399-400).
+- **dbD_Maker's catalogue** (dbDM.esp:1139) is rewritten as dtCompiler's
+  is, `[use_package(DicPackage) | DicSource]`. Without it the dictionary
+  classes land in the process's package, and the sheet finds no
+  db29s##dic.
+- **inEditor1.esp**: the operator atom `<+` is quoted, because the shared
+  esplex splits it into `<` and `+`. The class also gets an OURS nature
+  `kwic_op_table_slot` whose `op_table` answers clear/1 by doing nothing
+  (INFERENCE: the real clear emptied the pool's table).
+- **The logical name `DBS:`** (yourei.constant
+  `database_dictionary_file_path("DBS:DB29S>DB_FILE")`) is defined at
+  install, together with its directory. INSTALL defines no such name.
+- **db/idiom's 12 tabs** are placed as spaces (`layout_tabs`). Otherwise
+  the 133rd jukugo term does not read, and read_keyword_loop retries
+  forever. See kl0 question 5.
+- **Classes and models for this session only.** Each of these is kept in
+  the driver because a new stand-in class moves test_csp.
+  - `date` now/2 and get_string/2 (DD-Mon-YY).
+  - `two_three_tree` get_at/4, add_at/5, put_at/5 and get_contents/3. The
+    OURS representation is a sorted `[{Key, Object}, ...]`, and the argument
+    order is HELD USAGE. TM-146 PDF p40 describes the class.
+  - `table_file` make_only/4, open, close, read, write, read_data,
+    write_data, move, number and get_data (TR-059 PDF p16 "(2) Table File";
+    TR-055 PDF p16).
+  - `as_esp_unparser` quote_atom/1, unquote_atom/1 and putt/2.
+  - `library_utility` delete/2 (librarian.md row delete/2).
+  - `directory` make/3 (TR-524 PDF p36 Table 3) and
+    retrieve_with_wildcard/3.
+  - `standard_temporary_scrolling_menu`, drawn as standard_temporary_menu
+    is, without scrolling (INFERENCE).
+  - `as_inferior` set_mode/2. Only `exposed` is modelled, by running the
+    window's expose/1 (INFERENCE; HELD USAGE always passes `exposed`).
+  - Reading a KWIC file with no operator pool uses the system operators
+    (INFERENCE; kl0 question 6).
 - **INSTALL (6)** names `keyword_macro.def`, but the code opens
   `keyMacro.def` (sysInfo.esp:57). The held code's name is used.
 
@@ -167,27 +257,61 @@ Each of these would have moved other apps' pins if made in a shared file.
    with bare names (windows.esp:369-372, dbFile.esp:158-161).
    - Recommendation: answer the bare name for every package, as kl0
      already does for simpos.
-4. **new_atom/1 and value/2** need opcodes. Without them, INSTALL (5)
-   cannot run and the sheet cannot be reached.
-   - Recommendation: take both rows from the PSI-II/III machine
-     instruction set when it is held. Otherwise this is an owner decision
-     on an INFERENCE opcode.
+4. **new_atom/1, value/2 and apply/2** need opcodes. Without them the
+   driver's OURS built-ins carry INSTALL (5).
+   - Recommendation: take the rows from the PSI-II/III machine instruction
+     set when it is held. TR-044 App. A lists all three. Then remove
+     `OURS_BUILTINS` and its models.
+5. **A tab in a file.** `simpos_fs.text_of` renders 0x0009 as the cell
+   `<0009>`, so the reader stops at it. Recommendation: the reader takes a
+   tab as layout, as DEC-10 Prolog does. `layout_tabs` would then go.
+6. **Reading with no operator pool.** kl0's input_terms with no pool reads
+   with no operators at all, so 5G.cil's `{.../...}` does not read.
+   Recommendation: the system operators, as the driver does.
+7. **The esplex `<+` split.** The shared lexer reads `<+` as two tokens.
+   DEC-10 Prolog reads a run of symbol characters as one atom. This is a
+   census lexer question; the fix moves other census rows.
 
 ## Open decisions
 
-1. **How to reach INSTALL (5).** Option (a): an INFERENCE opcode for
-   new_atom/1 (a fresh atom) and value/2. Option (b): an OURS rewrite of
-   dbD_Maker's two calls, in the driver.
-   - Recommendation: (b) for the route, labelled, until F6 settles (a).
-2. **The full database.** Is running dbm on all 16 texts (11 MB) wanted, or
-   is `5G.cil` the standing subset? Recommendation: 5G.cil.
+1. **value/2's meaning** rests on INFERENCE. The owner's premise, "the ESP
+   manual's description", does not hold, because the manual has none.
+   TR-044 prints only the signature. Recommendation: keep the
+   integers-and-atoms model; anything else is refused loudly.
+2. **The extensions beyond the owner's two sites**: apply/2, and the
+   two_three_tree, table_file and as_esp_unparser models. Recommendation:
+   keep them in the driver, labelled, until the SIMPOS sources are held.
+3. **op_table clear/1 as a no-op.** It keeps ESP's operators in KWIC's
+   pool. Recommendation: keep it until the esp_operator_pool body is known.
+4. **Menu fonts.** The temporary_menu stand-in draws every menu in the
+   default font, whatever font is given. The sheet's command window names
+   kanji_16, and its kanji are drawn scaled to 11 x 14 rather than at 16
+   dots.
+   - Recommendation: a separate milestone that makes the menu stand-ins
+     draw with the given font, re-pinning MENDELS, disc and KNOV.
+5. **The keyword editor FINDING** (above): it is next on the route.
+6. **The scaled-glyph fallback for every app.** It is on only for KWIC's
+   device (`windev.Device.fallback`). Turned on everywhere, it removes the
+   boxes of CAL, GOG, fuzclust and kl1graph too, and moves their pins.
+   Recommendation: a milestone of its own that turns it on for all apps,
+   re-renders their screens and re-pins them.
 
 ## Fonts
 
-- The band's row-2 box draws the KWIC process name in kanji as boxes.
-- dtc's banner `“yourei kensaku"` has a full-width quote that the shell
-  font draws as a box.
-- Both are font coverage, not KWIC.
+The two boxes of round one are gone (owner rule 2026-12-12; the source and
+labels are in `psi/fonts/README.md` "The default font's missing glyphs,
+scaled"). The driver turns the scaled-glyph fallback on for its own device
+(Open decision 6).
+
+- dtc's banner `“yourei kensaku"`: the `“` (0x2148) is now drawn. dtc's
+  screen dots went from 131461 to 131420.
+- The band's label `ウインドウを作成中です` (12 boxes in round one's
+  kwic_esp_7_sheet.png): each kana and kanji is now drawn
+  (test_kanji_font test_default_font_fallback draws ウ, 0x2526).
+  - This round's route goes past that moment, so no screen shows the
+    label.
+- The command window's kanji are drawn the same way, scaled, not as boxes
+  (Open decision 4).
 
 ## Injections, OBSERVED 2026-12-12
 

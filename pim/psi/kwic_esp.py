@@ -157,16 +157,21 @@ REWRITES = {
 # kwic_builtin (KWIC_BUILTIN_SRC), whose methods are Python models
 # (builtin_new_atom, builtin_value).  ONE flag turns the whole of it off:
 # with OURS_BUILTINS False the held calls are compiled as held (and
-# refused), the pins of round one come back (test_kwic_esp
-# OursBuiltinsOff).  The meanings:
+# refused), the round-one refusals come back (test_kwic_esp
+# test_builtins_off).  The meanings:
 #   new_atom(Atom): "Generate a new atom, and unify it with Atom." PRINTED,
 #     the ESP manual's Overview (ESPtex overview-e.tex:2724-2725, "KL0
 #     Built-In Predicates" (1) Data handling, type 2).  OURS: the atom's
 #     name, kwic_new_atom_N (N counted per machine), plain so that a class
-#     source made from it reads back.
-#   value(X, V): no held manual describes it (the ESP manual TeX has the
-#     word only in a compiled-code figure, program-e.tex:8730; the cil KL0
-#     table, cil_kl0.esp:277, wraps it without a comment).  INFERENCE from
+#     source made from it reads back.  Also listed, `new_atom(^X)`, in
+#     TR-044 (KL0 reference, 1984) Appendix A PDF p39 (folio A-2), A.3
+#     Object Creation.
+#   value(X, V): the ESP manual does not describe it (its TeX has the word
+#     only in a compiled-code figure, program-e.tex:8730; the cil KL0
+#     table, cil_kl0.esp:277, wraps it without a comment).  The signature
+#     is PRINTED in TR-044 Appendix A PDF p39 (folio A-2), A.2 "Data Type
+#     and Attributes", `value(?X, ^Value)` beside `type(?X, ^Type)`, with
+#     no prose.  The meaning is INFERENCE from
 #     its held uses, the value part of X's tagged word as an integer:
 #     kappa2 KP_BFMOM.ESP:207-208 `value(STR,ADR), word(ADR,Tag,Value0)`
 #     (a string's address), cal-esp deb2.12 kernel.esp:392 `value(PH,PV),
@@ -412,6 +417,11 @@ def install(m):
     import mendels
     import simpos_fs as FS
     import txtstrct
+    import windev
+    # the owner's fonts rule (2026-12-12): a code the default font lacks is
+    # drawn from kanji_16 scaled, not as a box (windev.fallback; opt-in per
+    # device, psi/fonts/README.md): dtc's and dbm's `“`, the band's kanji
+    windev.device(m).fallback = True
     ts, rep = compile_package()
     if not hasattr(m, 'catalogue'):
         m.catalogue = {}
@@ -515,7 +525,19 @@ end.
 # creation_date_time).  INFERENCE: today's date; body OURS, the day count
 # the date_time stand-in holds (standin/date_time.esp, its class slot date).
 # LABEL: OURS (selector HELD USAGE)
-SIMPOS_SRC = """class as_menu_input has
+#
+# standard_temporary_scrolling_menu (missing from the stand-ins; window.md
+# §2 lists it with the scrolling menus, census row c:create/3): KWIC makes
+# its sheet command window (inSheet1.esp:362, fiKwInSheetCom) and its
+# feature-value windows (:418) with it.  INFERENCE: drawn as the
+# standard_temporary_menu stand-in (nature temporary_menu), with no
+# scrolling; here for this session only, as as_menu_input above.
+# LABEL: OURS (class name HELD USAGE)
+SIMPOS_SRC = """class standard_temporary_scrolling_menu has
+nature
+temporary_menu;
+end.
+class as_menu_input has
 instance
 :read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
 end.
@@ -1182,6 +1204,26 @@ def utility_delete(m):
     return m.proceed()
 
 
+def window_set_mode(m):
+    """:set_mode(Window, exposed): KWIC sends it to its windows once they
+    are made (inSheet1.esp:61 the keyword sheet, inEditor1.esp:58,
+    inEditor2.esp:377, kwMan.esp:294, outDev.esp:540; HELD USAGE, the mode
+    always `exposed`), as_inferior's in their ancestors (a SIMPOS nature
+    the stand-ins lack).  INFERENCE: the window is shown on the screen
+    (basic_window expose/1, TM-115's term); another mode is refused.
+    Body OURS: the receiver's expose/1 run in its place"""
+    import kl0 as K
+    mode, w = K.deref(m.x[0]), K.deref(m.x[1])
+    if mode != K.Atom('exposed') or not isinstance(w, K.Instance):
+        raise K.Refusal('simpos', 'set_mode/2 %r on %r (OURS model: exposed only)' % (mode, w))
+    co = m.lib.build(w.cid)
+    meth = m.lib.send(co, 'instance', 'expose', 1)
+    if meth is None or not meth.primaries:
+        raise K.Refusal('simpos', 'set_mode/2: %s has no expose/1' % w.cid)
+    m.x[0] = w
+    return m.run_combined(co, meth, None)
+
+
 TABLE_MODELS = {('class', 'make_only', 4): table_make_only, ('instance', 'read', 1): table_read,
                 ('instance', 'write', 1): table_write, ('instance', 'read_data', 2): table_read_data,
                 ('instance', 'write_data', 2): table_write_data}
@@ -1203,6 +1245,7 @@ def install_models(m):
     for (sec, name, n), f in TABLE_MODELS.items():
         m.models[('simpos##table_file', sec, name, n)] = f
     m.models[('simpos##library_utility', 'instance', 'delete', 2)] = utility_delete
+    m.models[('simpos##as_inferior', 'instance', 'set_mode', 2)] = window_set_mode
     for (name, n), f in UNPARSER_MODELS.items():
         m.models[('simpos##as_esp_unparser', 'instance', name, n)] = f
     m.models[('simpos##process', 'instance', 'standard_message', 2)] = standard_message
@@ -1244,12 +1287,23 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'shell_text': (300, 200),       # inside shell_1's text (kwic_esp_4_dtc.png)
     'top_exit': (920, 680),         # 終了 in the top menu (kwic_esp_2_top.png)
     'top_sheet': (960, 608),        # キーワードシート
+    'sheet_command': (187, 212),    # コマンド in the sheet (kwic_esp_9_sheet.png)
+    'command_end': (304, 337),      # キーワード入力・検索を終了する (kwic_esp_10_command.png)
+    'top_editor': (960, 626),       # キーワードエディタ in the top menu
 }
 # kwman.tex §2.1.2 (p.10): 終了 in the top menu ends KWIC, the top menu and
 # the windows made from it go away
 EXIT = [('exit', ['click l %d %d' % POS['top_exit'], 'quiet'])]
 # kwman.tex §2.2.1.1 (kwiks.tex, p.11): キーワードシート in the top menu
 SHEET = [('sheet', ['click l %d %d' % POS['top_sheet'], 'quiet'])]
+# kwman.tex §2.2.1.2 (kwiks.tex, p.11): the sheet's コマンド (fiKwInSheet ⑥)
+# shows the keyword sheet command window (fiKwInSheetCom)
+# kwman.tex §2.2.2 (kwiks.tex): キーワードエディタ in the top menu.  FINDING
+# (2026-12-12): after the sheet's end, this click shows no editor window
+# and every process waits (not on a route; psi/readme/kwic_esp.md)
+EDITOR = [('editor', ['click l %d %d' % POS['top_editor'], 'quiet'])]
+COMMAND = [('command', ['click l %d %d' % POS['sheet_command'], 'quiet']),
+           ('sheet_end', ['click l %d %d' % POS['command_end'], 'quiet'])]
 def typed(text):
     return ['type ' + text, 'key enter', 'quiet']
 
@@ -1274,7 +1328,8 @@ TOP = [('top', ['click l %d %d' % POS['kwic_item'], 'quiet'])]
 ROUTES = {'start': MENU + TOP + EXIT,
           'dtc': MENU + DTC,
           'dbm': MENU + DTC + DBM,
-          'sheet': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET}
+          'sheet': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET,
+          'sheet_exit': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND}
 
 
 def script(upto=None, route='start'):
