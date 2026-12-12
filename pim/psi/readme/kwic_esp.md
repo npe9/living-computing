@@ -306,7 +306,7 @@ scaled"). The driver turns the scaled-glyph fallback on for its own device
 - dtc's banner `“yourei kensaku"`: the `“` (0x2148) is now drawn. dtc's
   screen dots went from 131461 to 131420.
 - The band's label `ウインドウを作成中です` (12 boxes in round one's
-  kwic_esp_7_sheet.png): each kana and kanji is now drawn
+  kwic_esp_7_sheet.png at cb2a017a): each kana and kanji is now drawn
   (test_kanji_font test_default_font_fallback draws ウ, 0x2526).
   - This round's route goes past that moment, so no screen shows the
     label.

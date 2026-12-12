@@ -35,7 +35,7 @@ and part of row 0x21. Any other code it was sent drew its 0xffff box.
 KWIC (IFS No.47) showed two such boxes:
 
 - the band's label `ウインドウを作成中です` (12 boxes, round-one
-  `kwic_esp_7_sheet.png`);
+  `kwic_esp_7_sheet.png`, at cb2a017a);
 - the `“` of dtc's banner `“yourei kensaku" system`.
 
 `psi/windev.py` `scaled_font()` builds, once per process, a font from
