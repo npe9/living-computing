@@ -262,7 +262,8 @@
    "old": ":execute_command(Editor, X) :- :command(Editor, X, M),",
    "new": ":execute_command_x(Editor, X) :- :command(Editor, X, M),",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -280,7 +281,8 @@
    "old": ":command(Editor, control#\"l\", recenter);",
    "new": "",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {

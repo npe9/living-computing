@@ -8,7 +8,8 @@ made from class terms, "undefined type : true", "Error : apply(true,...)"
 (the held nj data is not read).  `manual`, manual 3.9 steps 1-2: the
 definition window's compiles of implication_logic, the default logic,
 Load, structure mode, the right click on goal 1, Prover, DO IT, "Proving
-start ..."; the stop: pmi 31 in the held nj_prover (no kl0 row).
+start ...", and since the F6 tenth milestone (decision F6-10) "Proving
+success !!", then the input editor waits for a key (no kl0 stop).
 
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it (a checkout
@@ -157,10 +158,14 @@ class Session(unittest.TestCase):
         # takes the constant target, syspsi's SWT row 0ce6).  Now the
         # prover runs on to nj_prover @15c, pmi ce switch_on_vector whose
         # vector's element 0 is itself a vector (kl0.py's ce row: only
-        # unbound or an atom is witnessed).  The screens' dots are unchanged
+        # unbound or an atom witnessed) until decision F6-10 (F6 tenth
+        # milestone, 2026-12-12: a bound non-atom element 0 gives the key
+        # N, the held compiler's integer cc keys, syspsi EVCT's rows).  Now
+        # the prover finishes: "Proving success !!", "undefined type :" /
+        # "ain" and the prompt "1;1Input Type >" in the INPUT pane, where
+        # the input editor waits for a key (every process waits)
         stop, rep = session('manual')
-        self.assertEqual(stop, 'operand: papyrus##nj_prover @15c: pmi ce, element 0 {=>,{a,1},{b,1}}:'
-                               ' only unbound or an atom is witnessed')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(rep['stages'], [
             'menu', 'papyrus', 'definition', 'macro_mode', 'macro_compile', 'macro_file',
             'macro_user', 'macro_class', 'macro_nature', 'macro_done', 'type_mode',
@@ -168,9 +173,12 @@ class Session(unittest.TestCase):
             'definition_exit', 'setup', 'setup_default', 'setup_logic', 'setup_do_it',
             'load', 'name', 'theorem', 'type_class', 'ext_class', 'type_a', 'type_b',
             'goal_select', 'prover', 'prover_do_it'])
-        self.assertEqual(rep['where'][:4], ['papyrus##nj_prover @15c', 'papyrus##call_nj @60',
-                                            'papyrus##my_prover @1a3', 'papyrus##my_prover @9d'])
-        # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_9-17, a selection)
+        self.assertEqual(rep['where'][6:9], ['papyrus##input_editor_window @144',
+                                             'papyrus##proof_editor_window @155',
+                                             'papyrus##editor_main @12b'])
+        # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_9-17, a selection;
+        # prover_do_it 165756 -> 165670 at the F6 tenth milestone, the
+        # prover's output)
         self.assertEqual(rep['dots'], {
             'menu': 124316, 'papyrus': 158722, 'definition': 168116, 'macro_mode': 168038,
             'macro_compile': 163384, 'macro_file': 164627, 'macro_user': 165039,
@@ -181,7 +189,7 @@ class Session(unittest.TestCase):
             'setup_logic': 163133, 'setup_do_it': 158722, 'load': 159373, 'name': 160735,
             'theorem': 165537, 'type_class': 165023, 'ext_class': 163942, 'type_a': 165251,
             'type_b': 165251, 'goal_select': 165251, 'prover': 164316,
-            'prover_do_it': 165756})
+            'prover_do_it': 165670})
 
 
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')

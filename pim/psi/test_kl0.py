@@ -319,11 +319,13 @@ class Table(unittest.TestCase):
                          # pmi 31 get_vector_1, blt e9 if_atomic: INFERENCE from
                          # the mnemonic table (F6 sixth milestone); blt e5 is
                          # KNOWN-PLAINTEXT on utter's CTS.esp:190/196
-                         [('pmi', '31'), ('blt', '0d'), ('blt', '94'), ('blt', 'e9'),
+                         [('pmi', '31'), ('blt', '0d'), ('blt', '6a'), ('blt', '94'), ('blt', 'e9'),
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
-                          ('blt', '18'), ('table', 'cd02'), ('blt', 'e7'),
+                          ('blt', '18'), ('blt', '12'), ('table', 'cd02'), ('blt', 'e7'),
                           ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'fd')])
+        # blt 6a search_string_difference: its shape KNOWN-PLAINTEXT, its
+        # sign INFERENCE (decision F6-11, F6 tenth milestone), so the row is.
         # pmi fd jump_external: Utter (IFS No.48, 2026-12-09), a dynamic
         # predicate's stub (tour##tt_belief_system)
         # blt 81 level/1, pmi d9 relative_cut/1, pmi da
@@ -387,8 +389,11 @@ class Table(unittest.TestCase):
         # (KNOWN-PLAINTEXT, utter CTS.esp:190/196); 202 since the F6 eighth
         # milestone (2026-12-11): blt 39 first_location, 2d
         # set_location_element (KNOWN-PLAINTEXT, utter QXT lib.esp
-        # new_obj_term_cell/2)
-        self.assertEqual(len(rows), 202)
+        # new_obj_term_cell/2); 203 since the F6 tenth milestone
+        # (2026-12-12): blt 6a search_string_difference (INFERENCE: the
+        # shape KNOWN-PLAINTEXT, the sign INFERENCE, decision F6-11); 204
+        # with blt 12 value (KWIC question 4, INFERENCE beyond its operands)
+        self.assertEqual(len(rows), 204)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -1288,8 +1293,11 @@ class Step3gSwitches(unittest.TestCase):
             self.assertEqual(m.pc[1], want, vec)
         # an integer takes the atom path (decision F6-6): the catch-all
         self.assertEqual(send3(7)[0], "string#'abnormal'")
-        # what the handlers refuse
-        for msg in (K.Vec([3, 4]),):
+        # a 2-vector whose element 0 is an integer gives the key 2 (decision
+        # F6-10): not in the table, so the catch-all
+        self.assertEqual(send3(K.Vec([3, 4]))[0], "string#'abnormal'")
+        # what the handlers refuse (before F6-10, K.Vec([3, 4]))
+        for msg in (K.Vec([K.ClassRef('simpos##process'), 4]),):
             with self.assertRaises(K.Refusal) as e:
                 send3(msg)
             self.assertEqual(e.exception.cause, 'operand', msg)
@@ -2158,6 +2166,205 @@ end.''')
         m.x[0], m.x[1] = 5, K.Var()
         with self.assertRaises(K.Refusal):
             m.dispatch(r, 'get_atom_token', 3)
+
+
+class F6TenthMilestone(unittest.TestCase):
+    """The F6 tenth milestone's kl0.py rows (decisions F6-10..F6-12 and the
+    brief's items, 2026-12-12, "do recommended"; ref/psi3/README.md "Tenth
+    milestone", docs/pu_fast_plan.md).  Injections, OBSERVED 2026-12-12
+    (tools/injections/kl0_f6_tenth.json, by tools/inject_run.py, this file
+    run):
+      swv_n_key_off (ce refuses a non-atom element 0, as before F6-10):
+        test_ce_non_atom_element_0, test_receiver_send (its K.Vec([3, 4])
+        pin), nothing else.
+      ssd_sign_swapped (the rival sign): test_search_string_difference,
+        nothing else.
+      strct_string_fails (structure/1 fails on a string, as before):
+        test_structure_string, nothing else.
+      list_car_trailed (pmi 3b binds a fresh car with a trailed bind, as
+        before): test_get_val_var_list_write_mode, nothing else.
+      ntosfl_float_refuses (blt 6c refuses a float, as before F6-12):
+        test_ntosfl_float, nothing else.
+    KWIC's questions (added 2026-12-12, after KWIC's merge), OBSERVED with
+    psi/test_kwic_esp.py run too (re-observed after KWIC's second round
+    merged: its test names test_sheet / test_dbm, and OURS_BUILTINS on, so
+    espc's rows show only with the flag off, test_builtins_off):
+      qualified_atom (the reader's pkg##name one atom, as before):
+        test_reader_qualified_term, test_unparse_qualified_term;
+        test_kwic_esp test_dbm, test_dtc, test_sheet.
+      class_term_off (the library lookups take atoms only):
+        test_class_atom_name; test_kwic_esp test_dbm, test_sheet,
+        test_start_route.
+      class_name_simpos_only (class_name/2 refused outside simpos):
+        test_kwic_esp test_sheet, test_start_route.
+      espc_value_missing, espc_new_atom_missing (no espc row):
+        test_kwic_esp test_builtins_off.
+      value_executes (blt 12 gives its operand back): test_value.
+      unparse_hash_op_dropped (`##` not among the write operators):
+        test_unparse_qualified_term.
+      espc_value_missing, espc_new_atom_missing (no espc row):
+        test_kwic_esp test_compile, test_dbm_refused, test_dbm_stop."""
+
+    class Stub:
+        id = 'stub'
+
+        def __init__(self, cells):
+            self.cells = cells
+
+    def _m(self):
+        m = K.Machine(machine().lib)
+        m.reset()
+        return m
+
+    def test_ce_non_atom_element_0(self):
+        # F6-10: papyrus nj_prover alpha_unify/3 @15c `ce 00 03 00`, W
+        # 0x00dd000a: element 0 unbound -> base + lo16; an atom -> Name/N;
+        # an integer, vector, list, string or float -> the integer N
+        m = self._m()
+        code = self.Stub({11: (11, 0x00, 0, 0x00dd000a)})
+        cases = ((K.Var(), 12 + 0xa, None), (A('=>'), 12, K.Functor('=>', 2)),
+                 (0, 12, 2), (K.Vec([A('=>'), A('a'), A('b')]), 12, 2),
+                 (K.Cons(1, K.NIL), 12, 2), (K.Str('s'), 12, 2), (K.Flt.of_int(3), 12, 2))
+        for e, pc, key in cases:
+            m.x[0], m.x[3] = K.Vec([e, 1]), None
+            m.op_switch_on_vector(code, 10, 0, 3, 0, 0xce000300)
+            self.assertEqual(m.pc, (code, pc), e)
+            if key is not None:
+                self.assertEqual(m.x[3], key, e)
+        m.x[0] = K.Vec([0, 1, 2])
+        m.op_switch_on_vector(code, 10, 0, 3, 0, 0xce000300)
+        self.assertEqual(m.x[3], 3)
+        m.x[0] = K.Vec([K.ClassRef('simpos##process'), 1])
+        with self.assertRaises(K.Refusal):
+            m.op_switch_on_vector(code, 10, 0, 3, 0, 0xce000300)
+
+    def test_ce_held_layout(self):
+        # KNOWN-PLAINTEXT: kappa get_min_max_rid_from_to_info/4 (PCPADDCOMP.
+        # ESP:602 `({0,0},...)`) and or_operation/11 (PCPOROPE.ESP:107
+        # `({0,_,_},...)`) test the integers 2 and 3 in the cc after their ce
+        import os
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fepread'))
+        import ptfread as R
+        cls = {c.name: c for c in R.load('kappa')}
+        for cname, pname, n in (('kappaPCM_add_to_normal', 'get_min_max_rid_from_to_info', 2),
+                                ('kappaPCM_or_operation', 'or_operation', 3)):
+            hits = []
+            for p in cls[cname].preds:
+                if p.name != pname:
+                    continue
+                cs, _sp, _bad = R.cells_of(cls[cname], p)
+                hits += [cs[k:k + 4] for k, c in enumerate(cs)
+                         if c[1] == 0x20 and isinstance(c[3], int) and c[3] >> 24 == 0xce]
+            self.assertEqual(len(hits), 1, pname)
+            _ce, _w, cc, key = hits[0]
+            self.assertEqual(cc[3] >> 24, 0xcc)
+            self.assertEqual((key[1], key[3]), (0x00, n))
+
+    def test_search_string_difference(self):
+        # F6-11: the first differing index k, or ~k when S orders first;
+        # equal strings fail
+        m = self._m()
+        code = self.Stub({})
+        for s, t, want in (('abc', 'abd', ~2), ('abd', 'abc', 2), ('ab', 'abc', ~2),
+                           ('abc', 'ab', 2), ('xbc', 'abc', 0), ('abc', 'xbc', ~0)):
+            m.x[0], m.x[1], m.x[2] = K.Str(s), K.Str(t), None
+            m.op_search_string_difference(code, 10, 0, 1, 2, 0x6a000102)
+            self.assertEqual((m.pc, m.x[2]), ((code, 11), want), (s, t))
+        m.stack = []
+        m.x[0], m.x[1] = K.Str('abc'), K.Str('abc')
+        m.op_search_string_difference(code, 10, 0, 1, 2, 0x6a000102)
+        self.assertIsNone(m.pc)
+
+    def test_structure_string(self):
+        # syspsi STRCT?'s tag-3 row ends, as the list / vector row
+        m = self._m()
+        code = self.Stub({})
+        for t, ok in ((K.Str('s'), True), (K.Vec([1]), True), (K.Cons(1, K.NIL), True),
+                      (A('a'), False), (1, False)):
+            m.stack = []
+            m.x[0] = t
+            m.op_structure(code, 10, 0, 0, 0, 0x15000000)
+            self.assertEqual(m.pc, (code, 11) if ok else None, t)
+
+    def test_get_val_var_list_write_mode(self):
+        # pmi 3b on an unbound A: the new list's car holds the value, not a
+        # trailed binding of a fresh variable (F6-8's gap)
+        m = self._m()
+        code = self.Stub({})
+        v = K.Var()
+        m.bind(v, 7)
+        m.x[0], m.x[1] = K.Var(), v
+        m.op_get_val_var_list(code, 10, 0, 1, 2, 0x3b000102)
+        car = K.deref(m.x[0]).args[0]
+        self.assertIs(type(car), int)
+        self.assertEqual(car, 7)
+
+    def test_value(self):
+        # blt 12 value/2 (KWIC question 4): decoded, not executed: every
+        # operand refused (an address, an atom number: not modelled)
+        m = self._m()
+        code = self.Stub({})
+        for t in (77, K.Str('s'), A('a'), K.Var()):
+            m.x[1] = t
+            with self.assertRaises(K.Refusal):
+                m.op_value(code, 10, 1, 2, 0, 0x12010200)
+
+    def test_value_held_cells(self):
+        # KNOWN-PLAINTEXT: kappa##term_code str8_to_str16/1 @108 `12 01 01
+        # 00`, then word/3 (blt 72) on the result (TERMCODE.ESP:185-186)
+        lib = K.LB.Librarian()
+        lib.load_held(pkgs=['kappa'])
+        code = K.Code(lib, lib.templates['kappa##term_code'])
+        self.assertEqual([code.cells[o][1:4:2] for o in (0x108, 0x109, 0x116)],
+                         [(0x21, 0x12010100), (0x21, 0x72010102), (0x21, 0x12020200)])
+
+    def test_class_atom_name(self):
+        # KWIC questions 1-2: a class name as an atom or a '##' term
+        q = K.Vec([A('##'), A('yourei_v2'), A('sysLoader')])
+        self.assertEqual(K.class_atom_name(q), 'yourei_v2##sysLoader')
+        self.assertEqual(K.class_atom_name(A('simpos##window')), 'simpos##window')
+        self.assertIsNone(K.class_atom_name(K.Vec([A('#'), A('c')])))
+        m = self._m()
+        m.x[0], m.x[1] = K.Vec([A('##'), A('simpos'), A('process')]), A('object')
+        m.stack = []
+        m.pc = None
+        m.cont = None
+        try:
+            m.library_check_info()
+        except K.Refusal as e:
+            self.fail(e)
+
+    def test_reader_qualified_term(self):
+        # KWIC question 1: an unquoted pkg##name reads as '##'(pkg, name)
+        # (HELD: kwic-esp dtCompiler.esp:100-104); a quoted one stays an atom
+        import esp_reader
+        t, q = esp_reader.read_terms(K, "declaration_class(db29s##declaration_table). 'a##b'.")
+        self.assertEqual(repr(K.deref(t).args[1]), repr(K.Vec([A('##'), A('db29s'), A('declaration_table')])))
+        self.assertEqual(K.deref(q), A('a##b'))
+
+    def test_unparse_qualified_term(self):
+        # F6-13: putt/2's text for the term '##'(pkg, name) is the text it
+        # was read from: `##` is a system operator (xfx 50, esp_reader
+        # SYSTEM_OPS), written as one by unparse's operator arm, so a read
+        # then a write gives pkg##name back (before, the reader gave one
+        # atom, written bare)
+        import esp_reader
+        import simpos_files
+        (t,) = esp_reader.read_terms(K, "{\"KWIC\", yourei_v2##sysLoader}.")
+        self.assertEqual(simpos_files.unparse(K, t), '{"KWIC",yourei_v2##sysLoader}')
+
+    def test_ntosfl_float(self):
+        # F6-12: a float gives itself; an integer converts as before
+        m = self._m()
+        code = self.Stub({})
+        f = K.Flt.of_int(16)
+        m.x[0] = f
+        m.op_integer_to_floating_point(code, 10, 0, 1, 0, 0x6c000100)
+        self.assertIs(m.x[1], f)
+        m.x[0] = 3
+        m.op_integer_to_floating_point(code, 10, 0, 1, 0, 0x6c000100)
+        self.assertEqual(m.x[1].bits, K.Flt.of_int(3).bits)
 
 
 if __name__ == '__main__':

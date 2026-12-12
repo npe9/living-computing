@@ -181,6 +181,12 @@ interning number. The driver's three workarounds are removed and
 test_cal_esp passes unchanged. kwic_esp's census `Class:m()` refusal now
 compiles too.
 
+F6's tenth milestone (2026-12-12) gave espc new_atom/1 (blt 18, the
+existing INFERENCE row) for KWIC's question 4. contrainte##graph
+make_database/1 (2 refused clauses, off the route) now compiles, so
+cal2.12 compiles with no refusal (test_cal_esp test_compile 2 -> 0). The
+run is unchanged.
+
 ## Open decisions (recommendation first)
 
 1. **The context tree's node names** (FINDING 3). Recommended: have

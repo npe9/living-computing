@@ -6,12 +6,14 @@ The route (OPERATION.e 3, 5, 6.1, 6.3, 6.4, HELD): the system menu, CGS,
 DEMO, start, black on the centre, white on the upper right star point,
 black's pass, [end], [yes]; the game starts again (TM-388 p.43, the
 primaries ORed) and every process waits.  `--route score`: both players
-pass; the stop is `>=` on two objects in the life-and-death analysis.
+pass; the analysis runs (owner decision 9, F6-12) and the stop is the
+putf/3 stand-in's `\\s` of an integer in the judgement display.
 
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
-Injections, OBSERVED 2026-12-10 (tools/injections/gog_esp.json, all 33
+Injections, OBSERVED 2026-12-10, re-observed 2026-12-12 after F6-12
+(tools/injections/gog_esp.json, all 33
 caught as documented):
   bit_operators_structures: test_bit_operators, test_route, test_score_route
   when_macro_plain: test_compile, test_route, test_score_route, test_when_macro
@@ -38,9 +40,9 @@ caught as documented):
   clock_time_not_advanced: test_route
   get_text_window_missing: test_route, test_score_route
   get_cursor_position_missing: test_route, test_score_route
-  execute_command_missing: test_route
+  execute_command_missing: test_route, test_score_route (score since F6-12)
   next_line_adds_no_line: test_route
-  control_l_unbound: test_route
+  control_l_unbound: test_route, test_score_route (score since F6-12)
   terminate_suspended_missing: test_route, test_terminate_release
   release_missing: test_route, test_terminate_release
   backslash_escapes_in_strings: test_backslash_string, test_compile
@@ -161,11 +163,15 @@ class Session(unittest.TestCase):
         # order (INFERENCE).  The analysis now goes on to KYOUDO
         # (kyoudo_attribute @823), where integer_to_floating_point/2 is
         # given a number that is already a float (kl0 prints 16.0 as 16;
-        # _int refuses a float): which of KYOUDO.ESP's six calls it is was
-        # not traced (the readme)
-        self.assertEqual(stop, 'built-in: integer_to_floating_point on 16')
-        self.assertEqual(rep['where'][:3], ['cgs##kyoudo_attribute @823', 'cgs##kyoudo_attribute @bf',
-                                            'cgs##update_family @b3'])
+        # _int refuses a float), until decision F6-12 (F6 tenth milestone,
+        # 2026-12-12: blt 6c on a float gives the float, syspsi NtoSFL's
+        # float arm).  The analysis now ends and the judgement display's
+        # putf/3 stops in the shared stand-in: `\s` given the integer 180
+        self.assertEqual(stop, 'simpos: putf/3: \\s of 180')
+        self.assertEqual(rep['where'][:5], ['simpos##pmacs_window @5a2',
+                                            'cgs##information_disp_window:putf/3 @3',
+                                            'cgs##read_term @92', 'cgs##display_taikyoku @334',
+                                            'cgs##demo_taikyoku:display_judgement/5 @3'])
         self.assertEqual(rep['stages'], ['menu', 'cgs', 'demo', 'start', 'move', 'white', 'pass',
                                          'pass2'])
 
