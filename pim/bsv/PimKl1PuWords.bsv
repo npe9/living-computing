@@ -42,7 +42,7 @@ endfunction
 function Bool wJ1Cndf(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h1ef6, 'h1ef8, 'h252e, 'h2933, 'h2943, 'h297a, 'h29b9, 'h29bc, 'h34db: True; default: False; endcase;  // @ J1_CNDF_WORDS base
   Bool blt = False;  // @ J1_CNDF_WORDS blt
-  Bool fam = case (u) 'h0950, 'h15a4, 'h1f0f, 'h1f15, 'h2568, 'h256e, 'h3602, 'h360a, 'h360f, 'h361a, 'h3622, 'h4707, 'h509e, 'h50ba, 'h50d6, 'h50d9, 'h50f4, 'h50fa, 'h51b9, 'h51bc, 'h56e1, 'h56ea, 'h56ef, 'h56f0, 'h6622, 'h6669: True; default: False; endcase;  // @ J1_CNDF_WORDS fam
+  Bool fam = case (u) 'h0950, 'h15a4, 'h1f0f, 'h1f15, 'h2568, 'h256e, 'h3602, 'h360a, 'h360f, 'h361a, 'h3622, 'h4707, 'h509e, 'h50ba, 'h50d6, 'h50d9, 'h50f4, 'h50fa, 'h51b9, 'h51bc, 'h56e1, 'h56ea, 'h56ef, 'h56f0, 'h62c4, 'h6622, 'h6669: True; default: False; endcase;  // @ J1_CNDF_WORDS fam
   Bool pkt = case (u) 'h46fb, 'h4707: True; default: False; endcase;  // @ J1_CNDF_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -69,7 +69,7 @@ endfunction
 function Bool wMultiwayJr(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h1da3, 'h24e8: True; default: False; endcase;  // @ MULTIWAY_JR_WORDS base
   Bool blt = False;  // @ MULTIWAY_JR_WORDS blt
-  Bool fam = case (u) 'h1873, 'h1f0a, 'h1f0d, 'h30c4, 'h3210, 'h3601, 'h364d, 'h3664, 'h4848, 'h5069, 'h509c, 'h555f, 'h55ae, 'h55c6, 'h60b7, 'h60b9, 'h60bb, 'h60bd, 'h60bf, 'h6404, 'h65aa: True; default: False; endcase;  // @ MULTIWAY_JR_WORDS fam
+  Bool fam = case (u) 'h1873, 'h1f0a, 'h1f0d, 'h30c4, 'h3210, 'h3601, 'h364d, 'h3664, 'h4848, 'h5069, 'h509c, 'h555f, 'h55ae, 'h55c6, 'h60b7, 'h60b9, 'h60bb, 'h60bd, 'h60bf, 'h63aa, 'h63d9, 'h6404, 'h6429, 'h6446, 'h6526, 'h65aa: True; default: False; endcase;  // @ MULTIWAY_JR_WORDS fam
   Bool pkt = case (u) 'h4848: True; default: False; endcase;  // @ MULTIWAY_JR_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -78,7 +78,7 @@ endfunction
 function Bool wSpecialDst(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0f21, 'h0f2a, 'h0f2e, 'h0f31, 'h0f32, 'h0f33: True; default: False; endcase;  // @ SPECIAL_DST_WORDS base
   Bool blt = False;  // @ SPECIAL_DST_WORDS blt
-  Bool fam = case (u) 'h1872, 'h1f09, 'h1f0c, 'h30c3, 'h320e, 'h364b, 'h3662, 'h4847, 'h5076, 'h509b, 'h544a, 'h55ad, 'h55c5, 'h6403, 'h65a9, 'h65ff, 'h6601, 'h6604, 'h660b, 'h660d, 'h6610: True; default: False; endcase;  // @ SPECIAL_DST_WORDS fam
+  Bool fam = case (u) 'h1872, 'h1f09, 'h1f0c, 'h30c3, 'h320e, 'h364b, 'h3662, 'h4847, 'h5076, 'h509b, 'h544a, 'h55ad, 'h55c5, 'h63a7, 'h63d8, 'h6403, 'h6428, 'h6445, 'h6524, 'h65a9, 'h65ff, 'h6601, 'h6604, 'h660b, 'h660d, 'h6610: True; default: False; endcase;  // @ SPECIAL_DST_WORDS fam
   Bool pkt = case (u) 'h4847: True; default: False; endcase;  // @ SPECIAL_DST_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -123,7 +123,7 @@ endfunction
 function Bool wS2ImmWrbf(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h4c5f: True; default: False; endcase;  // @ S2_IMM_WRBF_WORDS base
   Bool blt = False;  // @ S2_IMM_WRBF_WORDS blt
-  Bool fam = case (u) 'h0ab8, 'h320d, 'h4829, 'h509a: True; default: False; endcase;  // @ S2_IMM_WRBF_WORDS fam
+  Bool fam = case (u) 'h0ab8, 'h320d, 'h4829, 'h509a, 'h63d6: True; default: False; endcase;  // @ S2_IMM_WRBF_WORDS fam
   Bool pkt = case (u) 'h4829: True; default: False; endcase;  // @ S2_IMM_WRBF_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -285,7 +285,7 @@ endfunction
 function Bool wEndPending(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h4cc2: True; default: False; endcase;  // @ END_PENDING_FRAMES base
   Bool blt = False;  // @ END_PENDING_FRAMES blt
-  Bool fam = case (u) 'h1e8b, 'h2216, 'h354d, 'h3adc, 'h4ce0, 'h5410, 'h5418: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
+  Bool fam = case (u) 'h1e7b, 'h1e8b, 'h2216, 'h354d, 'h3adc, 'h4ce0, 'h5410, 'h5418: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
   Bool pkt = False;  // @ END_PENDING_FRAMES pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
