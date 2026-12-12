@@ -330,7 +330,24 @@ def wait_constant_39d0(m):
     immediate's INTo (OBSERVED, held only: S_DIRECT_MRB_ROW's row 5 against
     S_MATCH_DIRECT_MRB's row 1, as wait_vector_0)"""
     k = m.M(m.pc + 1)
-    v = guard_operand(m, m.x)
+    w = m.A(m.x)
+    v, refs = sderef(m, w) if w[0] == REF else (None, ())
+    if v is not None and len(refs) == 1 and v[0] == INT \
+            and 'wc_refo_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 67961, HELD 4
+        # words 39c0-39c3): through one REFo to an MRB-off atomic value:
+        # A[x] := the value (39c0), the REFo's cell freed onto R19 (39c2:
+        # [MAR1] := R19's word, R19 := MAR1, whose tag is the S-stage
+        # stand-in's 00, OURS: setup's last-pointer MAR1), then the compare
+        # as held directly.  Only an INTo (the immediate's tag) was run: an
+        # ATOMo (synth_data wait_constant 5) ends without the end word's R04
+        # + 1 on the held words, NOT modelled.  Other chains and values
+        # raise.  Injection
+        # 'wc_refo_off' (the old raise)
+        m.setA(m.x, v)
+        free_refo(m, refs[0], 0)
+    else:
+        v = guard_operand(m, m.x)
     if v is None:
         return
     if not atomic(k):

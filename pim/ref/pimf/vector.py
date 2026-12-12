@@ -512,7 +512,10 @@ def _pop_big(m, k):
 # milestone, ipl:boot/0: the loader's strings after the getb reads, each
 # the same arm 1eeb-1ef8 1ea4 1f0e-1f12 on the held words; 33 .. 4096
 # otherwise NOT run, the class edge not read)
-NS_TOP_RUN = {424, 421}
+NS_TOP_RUN = {424, 421, 1988, 1985}  # 1988: F4 twenty-second, boot/0 67216 (after the 7956-byte data_in)
+
+
+NS_R1B_RUN = {9, 10, 11, 13, 12}     # new_string records off R1b run (9: seventeenth; 11, 10: twenty-second)
 
 
 def _new_string_cell(m, n):
@@ -529,9 +532,19 @@ def _new_string_cell(m, n):
         return m.pop2()
     if n <= 7:
         return m.popn(n)
+    if n == 8 and 'new_string_class8_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 87043, HELD 57
+        # words .. 1eeb 1f07-1f0a 1e3d 3340-3346 ..; new_vector 8 at 69631
+        # the same): 8 cells off the sized list (10 : 8).  Injection
+        # 'new_string_class8_off'
+        return m.popn(8)
     if 17 <= n <= 32 and 'new_string_big_off' not in pimf.INJECTED:
         return _pop_big(m, 0xa)
-    if n == 9 and 'new_string_r1b_off' not in pimf.INJECTED:
+    if n in NS_R1B_RUN and 'new_string_r1b_off' not in pimf.INJECTED \
+            and not (n != 9 and 'new_string_r1b11_off' in pimf.INJECTED):
+        # (11 and 10: F4 twenty-second milestone, OBSERVED ipl:boot/0 71256 and 74499, HELD
+        # 53 words, the same class 1f07-1f0a -> R1b; injection
+        # 'new_string_r1b11_off')
         # F4 seventeenth milestone (ipl:boot/0 3646, change_element_size's
         # new string of 9 cells, HELD 81 words: 1eeb, the size class
         # 1f07-1f0a -> 1e3c -> 334d-334e): the record off R1b (the 16-cell

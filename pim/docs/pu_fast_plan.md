@@ -1325,6 +1325,32 @@ refills and a 13-argument goal's extension record; the stop is
 put_marked_value on a REFx to a hooked variable, where the held words
 stop in setup (the ODPF 0 immediate's row on tag 07, not run).
 
+32. **An ODPF 0 immediate whose own word is the REFx twin (tag 07)
+    starts at entry | 4, with TDAR from TGT column 5** (F4 twenty-second
+    milestone, read from the held TGT under the standing brief; not an
+    owner question). put_marked_value (TDPF 2, column 5 = 7 - TDPF) holds
+    REFo 00, REFx 01, UNDF / HOOK / MHOOK 12, INTo 02 there. For the REFx
+    twin the S stage sets MDR1 := the operand, MAR1 := its pointer, TDAR
+    := column 5's entry for its tag, and goes to entry | 4. The held words
+    then run 3281 -> the non-freeing walk; an unbound end gives 3292 ->
+    {REFx, cell}. INFERENCE, scoped to the (kind, tag, end tag) triples
+    run (`setup.ODPF0_REFX`, f4_count F4_SETUP `odpf0_refx_hooko` 66757,
+    `odpf0_refx_undf` 68715, `odpf0_refx_wmv_undf` 72418 for
+    write_marked_value, each with its `off_` injection). Rivals: row 3
+    (`odpf0_refx_row3`, caught at 66757) and row 0, the own row's form
+    (`odpf0_refx_row0`). Row 0 is NOT caught on boot/0's shape: its walk
+    pushes and then undoes, leaving the same state. It is caught by
+    f4_arms `pmv_refx_into` (SYNTHETIC, a REFx to an INT). MAR1 :=
+    the pointer is read at 3241 (`odpf0_refx_mar1_stale`).
+
+**Status (F4 twenty-second milestone, ref/pu/readme/f4.md):** decision 32
+is laid. boot0 stays 2030. boot/0 goes 66757 -> 247030. The run goes
+through the wakes onto another priority entry (decision 24's), the
+sized lists 8 / 10-13, wait_value's string arms and collect_value's
+1984-word string. The stop is set_string_element unbound on its third
+operand (z). pimf's suspension runs operand 1 only, and the held words
+stop at 0de2 (the operand exit's multiway on jr; 0dd2-0de2 not read).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 

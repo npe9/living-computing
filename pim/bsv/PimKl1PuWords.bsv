@@ -33,7 +33,7 @@ endfunction
 function Bool wCnd1(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h1d94, 'h1e7e, 'h24d4, 'h24d8, 'h24d9, 'h2981, 'h2989, 'h2992, 'h3af0, 'h3af6, 'h3af9, 'h5020, 'h502c: True; default: False; endcase;  // @ CND1_WORDS base
   Bool blt = case (u) 'h4e8a: True; default: False; endcase;  // @ CND1_WORDS blt
-  Bool fam = case (u) 'h15a4, 'h15d3, 'h1699, 'h1ea1, 'h1f6d, 'h254d, 'h257a, 'h2593, 'h25a3, 'h25bc, 'h25c1, 'h29c8, 'h29d0, 'h29d8, 'h29e0, 'h30b9, 'h3613, 'h361f, 'h363b, 'h363c, 'h369c, 'h36bd, 'h36be, 'h36c0, 'h36d7, 'h36e1, 'h36f0, 'h371d, 'h3720, 'h3721, 'h3729, 'h3775, 'h377d, 'h377e, 'h37b6, 'h4418, 'h4697, 'h46c6, 'h46e2, 'h46f1, 'h4707, 'h4709, 'h4832, 'h50ad, 'h50bb, 'h50d8, 'h50db, 'h50f8, 'h50fb, 'h511e, 'h5120, 'h5126, 'h5168, 'h51e2, 'h51f0, 'h5403, 'h5861, 'h603b, 'h6040, 'h6057, 'h6071, 'h610b, 'h6147, 'h614c, 'h617c, 'h618f, 'h65a6, 'h65a7, 'h666d, 'h66ab: True; default: False; endcase;  // @ CND1_WORDS fam
+  Bool fam = case (u) 'h15a4, 'h15d3, 'h1699, 'h1ea1, 'h1f6d, 'h254d, 'h257a, 'h2593, 'h25a3, 'h25bc, 'h25c1, 'h29c8, 'h29d0, 'h29d8, 'h29e0, 'h30b9, 'h34c2, 'h3613, 'h361f, 'h363b, 'h363c, 'h369c, 'h36bd, 'h36be, 'h36c0, 'h36d7, 'h36e1, 'h36f0, 'h371d, 'h3720, 'h3721, 'h3729, 'h3775, 'h377d, 'h377e, 'h37b6, 'h4418, 'h4697, 'h46c6, 'h46e2, 'h46f1, 'h4707, 'h4709, 'h4832, 'h50ad, 'h50bb, 'h50d8, 'h50db, 'h50f8, 'h50fb, 'h511e, 'h5120, 'h5126, 'h5168, 'h51e2, 'h51f0, 'h5403, 'h5861, 'h603b, 'h6040, 'h6057, 'h6071, 'h610b, 'h6147, 'h614c, 'h617c, 'h618f, 'h65a6, 'h65a7, 'h666d, 'h66ab: True; default: False; endcase;  // @ CND1_WORDS fam
   Bool pkt = case (u) 'h46f1, 'h46fb, 'h4707, 'h4709, 'h4832: True; default: False; endcase;  // @ CND1_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -42,7 +42,7 @@ endfunction
 function Bool wJ1Cndf(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h1ef6, 'h1ef8, 'h252e, 'h2933, 'h2943, 'h297a, 'h29b9, 'h29bc, 'h34db: True; default: False; endcase;  // @ J1_CNDF_WORDS base
   Bool blt = False;  // @ J1_CNDF_WORDS blt
-  Bool fam = case (u) 'h0950, 'h15a4, 'h1f0f, 'h1f15, 'h2568, 'h256e, 'h3602, 'h360a, 'h360f, 'h361a, 'h3622, 'h4707, 'h509e, 'h50ba, 'h50d6, 'h50d9, 'h50f4, 'h50fa, 'h51b9, 'h51bc, 'h56e1, 'h56ea, 'h56ef, 'h56f0, 'h62c4, 'h6622, 'h6669: True; default: False; endcase;  // @ J1_CNDF_WORDS fam
+  Bool fam = case (u) 'h0950, 'h15a4, 'h1f0f, 'h1f15, 'h2568, 'h256e, 'h34c2, 'h3602, 'h360a, 'h360f, 'h361a, 'h3622, 'h4707, 'h509e, 'h50ba, 'h50d6, 'h50d9, 'h50f4, 'h50fa, 'h51b9, 'h51bc, 'h56e1, 'h56ea, 'h56ef, 'h56f0, 'h62c4, 'h6622, 'h6669: True; default: False; endcase;  // @ J1_CNDF_WORDS fam
   Bool pkt = case (u) 'h46fb, 'h4707: True; default: False; endcase;  // @ J1_CNDF_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction

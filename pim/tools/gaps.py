@@ -525,9 +525,9 @@ def hand_rows():
 # ---------------------------------------------------------------- the order
 # (what, row ids it advances).  Hand-kept; a judgement (see the docstring).
 ORDER = [
-    ('PIM/m first, F4 past the twenty-first milestone (docs/pu_fast_plan.md F4 status, owner decision 31; '
-     'ref/pu/readme/f4.md "F4, twenty-first milestone"): ipl:boot/0 stops at 66757, put_marked_value on a '
-     'REFx to a hooked variable, where the held words stop in setup (the ODPF 0 immediate\'s row on tag 07); '
+    ('PIM/m first, F4 past the twenty-second milestone (docs/pu_fast_plan.md F4 status, decision 32; '
+     'ref/pu/readme/f4.md "F4, twenty-second milestone"): ipl:boot/0 stops at 247030, set_string_element '
+     'unbound on its third operand, where the held words stop at 0de2 (the operand exit\'s multiway on jr); '
      'then the getb rounds (DATA_IN_RUN widened only to the shapes run), further suspended built-ins '
      '(decision 25) and the real wake (decision 24); the sweep\'s stops (MC-F4-1..3); toward the next boot '
      'milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a '

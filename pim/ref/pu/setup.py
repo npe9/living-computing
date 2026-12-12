@@ -724,6 +724,30 @@ ODPF7_COND = True           # injections 'smv_cond_off' (None), 'smv_cond_invert
 ODPF7_MAR1_ARG = True       # injection 'smv_mar1_off'
 ODPF0_OWN_MAR1 = True   # injection 'pmv_own_mar1_stale'
 ODPF0_TDAR = True       # injection 'pmv_tdar_off'
+# F4 twenty-second milestone, owner decision 32 (2026-12-12, "do
+# recommended"; docs/pu_fast_plan.md): ODPF0_REFX_ROW (INFERENCE).  An ODPF
+# 0 entry with the tag immediate REFo (06) on an operand held as its
+# MRB-on twin REFx (07) starts at the OTHER row, entry | 4, as any tag but
+# the immediate's exactly (ODPF0_OTHER_ROW): MDR1 := the REFx, TDAR := TGT
+# column 7 - TDPF (5 for put_marked_value's TDPF 2) of 07 = 01.  Support,
+# the held words (mekbn --rtl): 327c 'MAR1 <- MDR1' JMPF 2 case-branches to
+# 3280 | 01 = 3281, 'XR <- MAR1; MDR1 <- [MAR1]' -> 327d / 327e, the
+# dereference loop that frees nothing (the walk's own REFx row 3261 also
+# leaves the freeing walk 3278-327b for 3274 -> 3280 | TDAR: below a
+# shared reference nothing is freed); on an unbound end (column 5's row 12
+# for UNDF / HOOK / MHOOK) 3292 / 3291 give A[x] = A[y] := {REFx, XR}, the
+# cell's address.  The entry itself (3278, the own row) pushes the shared
+# cell onto R19 and links it, a single-reference free; on a hooked end
+# 3272 / 3295 / 3296 undo it, so the two rows leave the same state there
+# (NOT discriminated at that shape; f4.md twenty-second milestone).
+# Scoped to the (kind, A[y]'s tag as held, the end's tag) triples run,
+# inert outside F4 (f4_count F4_SETUP 'odpf0_refx_*'); write_marked_value,
+# a chain of two, a bound end NOT run.  Injections 'off_odpf0_refx_*' (the
+# old raise), 'odpf0_refx_row0' (the entry: the rival) and
+# 'odpf0_refx_row3' (entry | 3, TGT column 0's REFx byte: a second rival).
+ODPF0_REFX_ROW = 4
+ODPF0_REFX = set()
+ODPF0_REFX_MAR1 = True      # injection 'odpf0_refx_mar1_stale'
 ODPF0_COLUMN = lambda tdpf: 7 - tdpf    # noqa: E731 (injections 'pmv_tdar_col6' / '_col7')
 LABEL_CELL_ADDR = False     # injection 'psc_form_label' (u3e_ipl.py)
 LABEL_CELL_MAR1 = True      # injection 'psc_mar1_off' (u3e_ipl.py)
@@ -941,6 +965,18 @@ S_OTHER_ROW = 4         # the match bit's row offset; None (injection): the entr
 TDAR_COLUMN = lambda tdpf: 7 - tdpf     # noqa: E731 (an injection replaces it)
 S_MDR2_OWN = True
 S_REPORTS_DIRECT = {'COL': False}
+# F4 twenty-second milestone (2026-12-12): S_OTHER_ROW_MRP (INFERENCE,
+# entry-scoped, inert outside F4: f4_count F4_SETUP fills it).  For an
+# operand held directly with its MRB off (S_OTHER_ROW), the S stage's
+# report MRP is the word's own MRB, off: MRP false, as X_TDAR_REPORTS
+# gives it for switch_on_non_vector's direct operand and S_DIRECT_MRB_ROW
+# for an MRB-on one (the word itself counted; MRP_SOME_ON).  Met at
+# ipl:boot/0 68014, switch_on_non_atom on a VECT2o held directly: 32f2
+# 32f3 2447 -> 2442, whose CNDF 7 EM1 1e forms cond MRP (the distinct
+# sweep's top stop, 44 segments).  Injection 'off_sona_direct_mrp' (the
+# old raise) and 'sona_direct_mrp_true' (MRP true: the rival).
+S_OTHER_ROW_MRP = set()
+S_OTHER_ROW_MRP_VALUE = False
 # U3e fourteenth step (2026-12-03): X_TDAR_MAR2, the 'x_tdar' entries
 # (switch_on_non_vector 2401, switch_on_constant 2425, both ODPF 2, ODSF
 # 2, DFF 0) find A[x] as held in MAR2 (INFERENCE).  Support, held words:
@@ -1425,9 +1461,25 @@ def setup(pu, name):
             pu.wr[mekbn.MDR1] = _pu.STALE
             pu.tdar = None
             return start
+        if not _pu.is_stale(own) and own[0] == imm | 1 and ODPF0_REFX_ROW is not None \
+                and (base(name), own[0], deref(pu, own)[0][0]) in ODPF0_REFX:
+            # ODPF0_REFX_ROW (F4 twenty-second milestone, owner decision 32,
+            # above): the twin starts at a row of its own (4: the other row)
+            pu.wr[mekbn.MDR1] = own
+            # MAR1 := the REF's pointer, as the own row gives it
+            # (ODPF0_OWN_MAR1); write_marked_value's 3241 reads [MAR1]
+            # (put_marked_value's 327c loads MAR1 itself).  Injection
+            # 'odpf0_refx_mar1_stale'
+            pu.wr[mekbn.MAR1] = (0, own[1]) if ODPF0_REFX_MAR1 else _pu.STALE
+            pu.tdar = ('S', pu.tgt[ODPF0_COLUMN(nc['TDPF'])][own[0] & 63])
+            if ODPF0_REFX_ROW == 0:     # the rival 'odpf0_refx_row0': the own row's form
+                pu.wr[mekbn.MAR1] = (0, own[1])
+                pu.wr[mekbn.MDR1] = _pu.STALE
+                pu.tdar = None
+            return start | ODPF0_REFX_ROW
         if _pu.is_stale(own) or own[0] & ~1 == imm & ~1:
             # the immediate's MRB-on twin (REFx): not run, so not decided
-            # (entry or entry | 4)
+            # (entry or entry | 4) but ODPF0_REFX's triples
             raise SStageUnknown('ODPF 0 start for %s on tag %s: the immediate\'s row not run'
                                 % (name, 'STALE' if _pu.is_stale(own) else '%02x' % own[0]))
         pu.wr[mekbn.MDR1] = own
@@ -1606,6 +1658,9 @@ def setup(pu, name):
         if odpf6 and data[0] & ~1 != imm & ~1 and last is None and not data[0] & 1:
             # S_OTHER_ROW: another tag, held directly, MRB off: chain 0
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'
+            if base(name) in S_OTHER_ROW_MRP:
+                # S_OTHER_ROW_MRP (F4 twenty-second milestone, below)
+                pu.flags.update(MRP=S_OTHER_ROW_MRP_VALUE)
             if S_OTHER_ROW is None:
                 return start
             return start | S_OTHER_ROW << 2

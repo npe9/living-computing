@@ -139,6 +139,17 @@ def unify(m, a, b):
         else:
             bind_hook(m, wb, rb, wa)
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
+            and len(rb) == 2 and ra[0][0] == REF and rb[0][0] == REF and rb[1][0] == REF \
+            and wa[1] != wb[1] and 'gv_vv_chain2_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 71779, HELD 21
+        # words 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e60 0e3d-0e40 0e72 0c10
+        # 0c11 0800 0950 0951 2e0f 2e00 2e6f): A[y] two REFo away from its
+        # variable: the first cell freed (0e3d / 0e3e, R19 := {VECT1o,
+        # cell}), then [A[x]'s cell] := {REFo, A[y]'s cell} as the one-REFo
+        # arm below.  Injection 'gv_vv_chain2_off'
+        free_refo(m, rb[0], VECT1o)
+        m.setM(wa[1], (REF, wb[1]))
+    elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and ra[0][0] == REF \
             and (rb[0][0] == REF or rb[0][0] == REFx and 'gv_vv_refx_off' not in pimf.INJECTED) \
             and 'gv_var_var_off' not in pimf.INJECTED:
@@ -166,6 +177,17 @@ def unify(m, a, b):
             m.setM(wb[1], (REF, wa[1]))
         else:
             m.setM(wa[1], (tag, wb[1]))
+    elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
+            and len(rb) == 2 and ra[0][0] == REF and rb[0][0] == REF and rb[1][0] == REF \
+            and m.M(wb[1])[0] & ~1 == HOOK and 'gv_var_hook2_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 69732, HELD 21
+        # words 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e60 0e3d-0e40 0e72 0c10
+        # 0c11 0800 0954 0955 2e0f 2e00 2e6f): A[y] through two REFo to a
+        # hooked variable: its first cell freed (0e3d / 0e3e, R19 :=
+        # {VECT1o, cell}, as gv_var_chain_free), then the var-hook arm
+        # below.  Injection 'gv_var_hook2_off'
+        free_refo(m, rb[0], VECT1o)
+        m.setM(wa[1], (REF, wb[1]))
     elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and ra[0][0] == REF and rb[0][0] == REF \
             and (m.M(wb[1])[0] & ~1 == HOOK
@@ -297,6 +319,14 @@ def bind_hook(m, var, refs, value):
             from guards import free_refo
             free_refo(m, refs[0], REF, head_tag=pimf.VECT0x)
         return bind_mhook(m, var, refs, value, h)
+    if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+            and m.name == 'get_bound_value' and 'gbv_hook_chain2_free_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 72072): a REFo to
+        # a REFo to a HOOKed variable: the first cell freed (0cf8 / 0cf9:
+        # the cell := R19's word as it stands, 12:.. at 72594, so not
+        # stamped; R19 := {REFo, cell}).  Injection 'gbv_hook_chain2_free_off'
+        from guards import free_refo
+        free_refo(m, refs[0], REF)
     # F4 fifth milestone (SYNTHETIC probes on the held words, boot0 71:
     # get_value / get_bound_value on a variable with 2 and 3 goals hooked,
     # through a REFo and a REFx; f4_arms gv_wake2_*): the goals hooked are
@@ -318,7 +348,7 @@ def bind_hook(m, var, refs, value):
                             % fmt(nxt))
         g = nxt[1]
     for g in gs:
-        if m.M(g + 13) != m.R(0x12):
+        if not same_entry(m, m.M(g + 13), m.R(0x12)) and not other_entry_ok(m, g, len(gs)):
             raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
                             % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
     shared = any(r[0] == REFx for r in refs) or h[0] == HOOKx
@@ -326,6 +356,19 @@ def bind_hook(m, var, refs, value):
            and 'hook_chain_mark_off' not in pimf.INJECTED else value)
     for g in (gs[::-1] if 'hook_chain_reverse' in pimf.INJECTED else gs):
         wake(m, g)
+
+
+def same_entry(m, p, c):
+    """the woken goal's priority p takes the current goal's stack entry
+    (4d1a-4d1e: 4d1c compares the two entries, gseb + (prio >> gsesh) * 4,
+    not the priorities; F4 twenty-second milestone, OBSERVED ipl:boot/0
+    68255, fffff000 against ffffffff: 4d1d / 4d1e onto R14, as an equal
+    priority).  Injection 'wake_same_entry_off' (the old equality)"""
+    if p == c:
+        return True
+    if 'wake_same_entry_off' in pimf.INJECTED or p[0] != c[0]:
+        return False
+    return pimf.prio_entry(m, p[1]) == pimf.prio_entry(m, c[1])
 
 
 def chain_kinds(m, h):
@@ -373,7 +416,7 @@ def bind_mhook(m, var, refs, value, h):
         if len(items) > 4096:
             raise Unreached('get_bound_value: a hook chain past 4096')
     for _k, _b, g in items:
-        if m.M(g + 13) != m.R(0x12):
+        if not same_entry(m, m.M(g + 13), m.R(0x12)) and not other_entry_ok(m, g, 0):
             raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
                             % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
     shared = any(r[0] == REFx for r in refs) or h[0] == HOOKx
@@ -677,9 +720,47 @@ def merger_output(m, out, w):
     wake(m, g[1])
 
 
+def other_entry_ok(m, g, n):
+    """F4 twenty-second milestone: a single woken goal whose priority takes
+    another stack entry than the current goal's, that entry empty and no
+    higher entry pending (pstr bit 16 clear): wake() pushes it there"""
+    if n != 1 or 'wake_other_entry_off' in pimf.INJECTED:
+        return False
+    e = pimf.prio_entry(m, m.M(g + 13)[1])
+    if m.M(e)[0] == HOOK and 'wake_nonempty_off' not in pimf.INJECTED:
+        return True         # a non-empty entry: wake() pushes onto it (4d20 / 4d21)
+    return m.M(e) == pimf.NIL and not m.s.w1f[1] & pimf.PSTR_HIGH_PRIO
+
+
 def wake(m, g):
     """the goal record g, suspended, goes back on R14 (its link := R14,
-    R14 := {HOOKo, g}; HELD 484)"""
+    R14 := {HOOKo, g}; HELD 484).  F4 twenty-second milestone (OBSERVED
+    ipl:boot/0 68380, get_bound_value, HELD 48 words .. 0b20-0b23 4d1a
+    4d38-4d3e 4d1b 4d3a-4d3e 4d1c 4d1d 4d1f-4d22 4d24 4d25 4d2a-4d2c 0b24):
+    a priority of another entry E (gseb + (prio >> gsesh) * 4) than the
+    current goal's C: onto E's stack as enqueue_goal_with_priority's run
+    arm (4d1f-4d21 [E] := {HOOKo, g}, cell 15 := E's old top, nil; 4d24 /
+    4d25 pstr bit 16 and slit_check, hpr := {REFo, E}; 4d2a-4d2c [E + 1]
+    := {REFo, C}, [C + 2] := {REFo, E}).  Only an empty E below C with no
+    higher entry pending run (other_entry_ok).  Injection
+    'wake_other_entry_off' (the old raise)"""
+    p, c = m.M(g + 13), m.R(0x12)
+    if not same_entry(m, p, c):
+        e, ce = pimf.prio_entry(m, p[1]), pimf.prio_entry(m, c[1])
+        old = m.M(e)
+        m.setM(g + 15, old)
+        m.setM(e, (HOOK, g))
+        if old != pimf.NIL:
+            # (OBSERVED ipl:boot/0 68503, HELD 4d1f-4d21: E's stack not
+            # empty: pushed, 4d21 returns; no event, no links.  Injection
+            # 'wake_nonempty_off')
+            return
+        m.setM(pimf.HPR, (REF, e))
+        m.setM(e + 1, (REF, ce))
+        m.setM(ce + 2, (REF, e))
+        m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
+        m.s.flags['slit_check'] = True
+        return
     m.setM(g + 15, m.R(0x14))
     m.setR(0x14, (HOOK, g))
 
@@ -703,6 +784,17 @@ def get_nil_3820(m):
     kind, w, refs = chain_end(m, m.A(m.x))
     if kind == 'merger' and len(refs) == 1 and refs[0][0] == REF \
             and 'merger_close_off' not in pimf.INJECTED:
+        return merger_close(m, w)
+    if kind == 'merger' and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+            and 'get_nil_merger2_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 66762, 35 held
+        # words 3838 0cda 0cdb 0d52 0cf1-0cf5 0cf8 0cf9 3839 0c02 .. 3e53
+        # 3c70-3c76 3c8b): a merger input through two REFo.  The first cell
+        # goes on R19 under the REFo's own tag (0cf8 / 0cf9, as the guards'
+        # col_free), then the input is closed through the second as through
+        # one (merger_close; here a count above 1).  Injection
+        # 'get_nil_merger2_off'
+        free_refo(m, refs[0])
         return merger_close(m, w)
     if kind == 'hook' and len(refs) == 1 and refs[0][0] == REF \
             and 'get_nil_hook_off' not in pimf.INJECTED:
