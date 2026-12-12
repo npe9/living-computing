@@ -24,7 +24,7 @@ Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/r
 - coverage, Bluespec PU in lockstep: image 2 3481 of 18343, syspsi 0 of 5213
 
 ## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)
-- 1115 in all: check_pu 11, u2_append 81, u3_goals 116, u3e_ipl 254, u3e_merger 20, check_hash 5, u3e_packet 30, u3e_atom 3, u3e_blttbl 21, f4_count 574; and f4_segments 47 (--segments-injections), f4_arms 91 (--injections), not in inject_rediff
+- 1115 in all: check_pu 11, u2_append 81, u3_goals 116, u3e_ipl 254, u3e_merger 20, check_hash 5, u3e_packet 30, u3e_atom 3, u3e_blttbl 21, f4_count 574; and f4_segments 48 (--segments-injections), f4_arms 91 (--injections), not in inject_rediff
 
 ## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)
 - 203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe, crr_proceed_short)

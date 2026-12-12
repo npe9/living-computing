@@ -130,7 +130,15 @@ class standard_io_window has
         permission(Options, P),
         W!permission := P,
         title_option(Options, W),
+        font_option(Options, W),
         superior_option(Options, W);
+
+% GRAPE (fuzclust, 2026-12-12), OURS scope switch: `on` when a driver
+% takes the create option font(F) as the window's own
+% fonts (font_option/2 below); `off`, the default, keeps every other run
+% as it was (MENDELS pins its windows' sizes in characters of the
+% default font).  psi/fuzclust.py install sets it `on`.
+attribute font_options := off;
 
 instance
 
@@ -1031,6 +1039,28 @@ title_option(Options, _) :- unbound(Options), !;
 title_option([{title, T} | _], W) :- !, W!title := T;
 title_option([_ | Os], W) :- !, title_option(Os, W);
 title_option(_, _);
+
+% GRAPE (fuzclust, 2026-12-12; owner rule "Fonts", tools/agent_rules.md):
+% with the class slot font_options `on` (psi/fuzclust.py install), the
+% create option font(F) (TM-125 p13-14 Table 1,
+% PRINTED-INTERFACE: an initiation option of every window) is the
+% window's font, as set_font/2 sets it (and its label's, as before): its pane,
+% its size in characters and the inferior form made later (fonts/3) use
+% them.  USAGE: g_menu_pro.ctl:17-25 and g_menu_par.ctl (the
+% coordinator's message window and its title), window.net:106-114
+% (main_window's message window, given a superior at window.net:52), all
+% `font(#grape_font!font)`.  Before, the options were kept and not acted
+% on, and their kanji drew as boxes in the default font.  Off (the
+% default) for the other runs: taking the options everywhere moved
+% MENDELS's pinned window sizes (test_mendels, OBSERVED 2026-12-12).  An
+% unbound or 0 font is no font.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 Table 1); the switch OURS
+font_option(Options, _) :- #standard_io_window!font_options \== on, !;
+font_option(Options, W) :- option_font(Options, font, F), !, W!font := F;
+font_option(_, _);
+option_font(Os, _, _) :- unbound(Os), !, fail;
+option_font([{K, F} | _], K, F) :- bound(F), F \== 0, !;
+option_font([_ | Os], K, F) :- !, option_font(Os, K, F);
 
 % kl1graph (IFS No.7, 2026-12-02): the create option superior(S) (TM-125
 % p13-14 Table 1, PRINTED-INTERFACE: an initiation option of every
