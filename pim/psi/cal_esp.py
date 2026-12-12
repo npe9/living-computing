@@ -142,6 +142,40 @@ def tree_clear(m):
     return m.run_combined(co, meth, None)
 
 
+# The context window's parsing operator pool (cwindow.esp:50, :61
+# `:get_parsing_operator(Window, Op)` on a context_window, a
+# standard_io_window, which add_op/1 then gives CAL's operators; window.md
+# §3 lists the pair; INTERPOLATED, body OURS as pmacs_window.esp's: a pool
+# made at the first ask).  Not in the shared standard_io_window stand-in: a
+# slot there lengthens the shell debugger's inspector of a
+# standard_io_window (test_simpos_shell test_run_error, MEASURED
+# 2026-12-11).  So an OURS class keeps the pools, one per window, and the
+# context window's get/set are modelled as its class methods.
+POOLS = PACKAGE + '##cal_context_window_pools'
+POOLS_SRC = """class cal_context_window_pools has
+attribute pools := [];
+:get_parsing_operator(C, W, P) :- found(C!pools, W, P0), !, P = P0;
+:get_parsing_operator(C, W, P) :- :create(#operator_pool, P), C!pools := [{W, P} | C!pools];
+:set_parsing_operator(C, W, P) :- C!pools := [{W, P} | C!pools];
+local
+found([{W1, P1} | _], W, P) :- W1 == W, !, P = P1;
+found([_ | L], W, P) :- found(L, W, P);
+end.
+"""
+
+
+def pool_method(name):
+    """context_window NAME/2 (get or set the pool) as POOLS's class method
+    NAME/3 with the window as its first argument.  OURS"""
+    def model(m):
+        import kl0 as K
+        p, w = m.x[0], m.x[1]
+        m.x[0], m.x[1], m.x[2] = w, p, K.ClassRef(POOLS)
+        co = m.lib.build(POOLS)
+        return m.run_combined(co, m.lib.send(co, 'class', name, 3), None)
+    return model
+
+
 def named_call(m):
     """:cal_named_standard_popup_menu_create(Class, Init, Menu): the class
     method create/3 that standard_popup_menu answers, run with the receiver
@@ -246,6 +280,12 @@ def install(m):
     for t in ts:
         m.lib.add(t)
     m.models[(PACKAGE + '##tree_menu', 'instance', 'clear', 1)] = tree_clear
+    ts, failed = espc.compile_text(POOLS_SRC, PACKAGE)
+    assert not failed, failed
+    for t in ts:
+        m.lib.add(t)
+    for n in ('get_parsing_operator', 'set_parsing_operator'):
+        m.models[(PACKAGE + '##context_window', 'instance', n, 2)] = pool_method(n)
     m.models[(PACKAGE + '##context_control_menu', 'class',
               NAMED_CALL[1][1:NAMED_CALL[1].index('(')], 3)] = named_call
 

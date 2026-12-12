@@ -37,22 +37,21 @@
     "test_context_tree_drawings",
     "test_fig_1_goal",
     "test_halt",
-    "test_io_window_position_and_pool",
+    "test_io_window_position",
     "test_linear_session",
     "test_route",
     "test_solver_smplx"
    ]
   },
   {
-   "name": "io_parsing_pool_missing",
-   "file": "psi/standin/standard_io_window.esp",
-   "old": ":get_parsing_operator(W, P) :- :create(#operator_pool, P), W!operators := P;",
-   "new": ":get_parsing_operator(W, P) :- fail, :create(#operator_pool, P), W!operators := P;",
+   "name": "context_pool_missing",
+   "file": "psi/cal_esp.py",
+   "old": ":get_parsing_operator(C, W, P) :- :create(#operator_pool, P), C!pools := [{W, P} | C!pools];",
+   "new": ":get_parsing_operator(C, W, P) :- fail, :create(#operator_pool, P), C!pools := [{W, P} | C!pools];",
    "expect": [
     "test_context_tree_drawings",
     "test_fig_1_goal",
     "test_halt",
-    "test_io_window_position_and_pool",
     "test_linear_session",
     "test_route",
     "test_solver_smplx"

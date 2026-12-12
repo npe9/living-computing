@@ -142,7 +142,7 @@ Differences from the printed pages, all listed:
 | `standin/basic_window.esp` | `get_inside_pixel_size/3`: the inside in dots (scawin.esp:196-198) | INTERPOLATED |
 | `standin/basic_window.esp` | option `size(manipulator)`: 0 x 0, no sweep, so the program's minimum applies (ctree.esp:90-104; manual ch. 3 steps 1-3). `position(manipulator)` stays ignored: placing it at the mouse moved KNOV's windows (test_knov, MEASURED) | INFERENCE |
 | `standin/standard_io_window.esp` | `get_position/3` of a top window not drawn yet: the option's place, or the mouse for `manipulator` (cwindow.esp:33-45; ch. 3 step 4) | INFERENCE |
-| `standin/standard_io_window.esp` | `get_parsing_operator/2`, `set_parsing_operator/2`, as pmacs_window's (cwindow.esp:40) | INTERPOLATED |
+| `psi/cal_esp.py` | context_window `get_parsing_operator/2`, `set_parsing_operator/2`: an OURS class keeps one operator_pool per window, made at the first ask (cwindow.esp:50, :61). A slot in the shared standard_io_window lengthened the shell debugger's inspector (test_simpos_shell, MEASURED) | INTERPOLATED |
 | `standin/standard_editor.esp` | `move_to_input_position/1`: the point to the buffer's end (ccwindow.esp:29-31) | INFERENCE |
 | `standin/pmacs_window.esp` | `read/2`: the next key, as getc/2 (control.esp exe2/3) | INTERPOLATED |
 | `standin/as_superior.esp` | `input_data/6` puts a copy of its entry (FINDING 4) | OURS |
@@ -228,18 +228,17 @@ debugger, the file menu).
 
 ## Pins moved (row by row against master 795c71ae's stand-ins, 2026-12-11)
 
-- `psi/test_csp.py` test_totals goes from 11,160 to 11,179 rows. There
-  are 19 new rows, all pimmcsp classes inheriting the new stand-in
+- `psi/test_csp.py` test_totals goes from 11,160 to 11,177 rows. There
+  are 17 new rows, all pimmcsp classes inheriting the new stand-in
   methods, and none is gone:
   - get_inside_pixel_size/3: 12, success;
-  - get_parsing_operator/2 and set_parsing_operator/2: 2, success;
   - read/2 (3) and move_to_input_position/1 (2): refused at a
     slot-constant receiver.
 
   4 rows changed. csp_eyecon get_position/3 now succeeds, and three
   pimos_local_login_requester rows pass it and stop at directory
-  retrieve/3. The outcomes are 3,926 / 1,391 / 5,801 (success +15,
-  refused +4). The categories move by run +15, artefact +5, files +3,
+  retrieve/3. The outcomes are 3,924 / 1,391 / 5,801 (success +13,
+  refused +4). The categories move by run +13, artefact +5, files +3,
   standin -4. Master's 11,160 was reproduced exactly with master's five
   stand-in files swapped in.
 - `psi/test_espc.py`: the FEP census goes from 1,682 to 1,684 rows. The

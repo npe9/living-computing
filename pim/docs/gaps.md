@@ -67,7 +67,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (157 files with methods) | 1282 | 98 | 79 | 0 | 75 | 592 | 214 | 0 | 4 | 0 | 220 | 0 | block 1251, group 31 |
+| ESP stand-ins (157 files with methods) | 1280 | 98 | 79 | 0 | 75 | 590 | 214 | 0 | 4 | 0 | 220 | 0 | block 1249, group 31 |
 | Python models | 168 | 2 | 1 | 0 | 14 | 79 | 31 | 0 | 0 | 0 | 41 | 0 | LABELS 112, docstring 39, module 17 |
 
 57 of the 214 stand-in files define no method of their own (natures and slots only).
@@ -771,7 +771,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-standard_input_file | standard_input_file: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2, INFERENCE 2, OURS 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_input_file.esp` |
 | SI-standard_input_text_buffer_accessor | standard_input_text_buffer_accessor: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 3, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_input_text_buffer_accessor.esp` |
 | SI-standard_io_buffer | standard_io_buffer: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INTERPOLATED 1, INFERENCE 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_io_buffer.esp` |
-| SI-standard_io_window | standard_io_window: 98 of 99 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 1, RECONSTRUCTED-FROM-MANUAL 13, INTERPOLATED 64, INFERENCE 12, OURS 9 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_io_window.esp` |
+| SI-standard_io_window | standard_io_window: 96 of 97 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 1, RECONSTRUCTED-FROM-MANUAL 13, INTERPOLATED 62, INFERENCE 12, OURS 9 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_io_window.esp` |
 | SI-standard_menu | standard_menu: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_menu.esp` |
 | SI-standard_multi_column_menu | standard_multi_column_menu: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_multi_column_menu.esp` |
 | SI-standard_output_file | standard_output_file: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_output_file.esp` |

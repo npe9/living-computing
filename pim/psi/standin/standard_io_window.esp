@@ -441,19 +441,6 @@ attribute text_cursor := on;
 % OURS: the inside units set ([] none) and the background colour.
 attribute units := [], background := white;
 
-attribute operators := 0;
-% CAL in ESP (2026-12-10): :get_parsing_operator(W, ^Pool),
-% :set_parsing_operator(W, Pool).  INTERPOLATED (selectors USAGE cal-esp
-% cal2.12/cwindow.esp:40-41, :54-55: a context_window, a
-% standard_io_window, asked its pool, which add_op/1 then gives CAL's
-% operators; window.md §3 lists the pair; body pmacs_window.esp's: an
-% operator_pool made at the first ask, OURS).
-% LABEL: INTERPOLATED (body OURS)
-:get_parsing_operator(W, P) :- W!operators \== 0, !, P = W!operators;
-:get_parsing_operator(W, P) :- :create(#operator_pool, P), W!operators := P;
-% LABEL: INTERPOLATED (the setter of the pool above; body OURS)
-:set_parsing_operator(W, P) :- W!operators := P;
-
 % INTERPOLATED (selectors and arguments PRINTED-INTERFACE TM-125 PDF p16
 % hide/1 and clear_line/1; put_line/2 USAGE MENDELS med_show.esp:118, see
 % inferior_io_form.esp; bodies OURS): the inferior form's; a top

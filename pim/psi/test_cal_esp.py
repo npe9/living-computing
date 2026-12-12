@@ -24,8 +24,8 @@ Injections, OBSERVED 2026-12-11 (tools/injections/cal_esp.json, all
 10 caught as documented):
   pixel_size_missing: test_context_tree_drawings, test_fig_1_goal, test_halt, test_inside_pixel_size, test_linear_session, test_route, test_solver_smplx
   tree_clear_keeps_drawings: test_context_tree_drawings
-  io_position_manipulator_refused: test_context_tree_drawings, test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
-  io_parsing_pool_missing: test_context_tree_drawings, test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
+  io_position_manipulator_refused: test_context_tree_drawings, test_fig_1_goal, test_halt, test_io_window_position, test_linear_session, test_route, test_solver_smplx
+  context_pool_missing: test_context_tree_drawings, test_fig_1_goal, test_halt, test_linear_session, test_route, test_solver_smplx
   input_position_missing: test_route
   pmacs_read_missing: test_route
   input_data_not_copied: test_context_tree_drawings, test_halt, test_linear_session, test_route, test_solver_smplx
@@ -230,12 +230,11 @@ class Units(unittest.TestCase):
             'V!drawings = [[line, 0, 0, 10, 10 | _]], '
             ':clear(V), V!drawings == []'))
 
-    def test_io_window_position_and_pool(self):
+    def test_io_window_position(self):
         self.assertTrue(self.run_goal(
             ':create(#standard_io_window, [size(400, 300), position(manipulator)], W), '
             ':get_position(W, X, Y), integer(X), integer(Y), '
-            ':get_position(W, X, Y), '
-            ':get_parsing_operator(W, P), :get_parsing_operator(W, P2), P == P2'))
+            ':get_position(W, X, Y)'))
 
     def test_io_window_placed_position(self):
         self.assertTrue(self.run_goal(
