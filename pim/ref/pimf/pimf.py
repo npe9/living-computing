@@ -910,6 +910,12 @@ def execute_slit(m, code=None, runout=False):
     else:
         m.setR(3, (GOAL, M32))
         m.setR(6, (INT, n))
+    if code is None:
+        # F4 twenty-fourth milestone: execute's slow path 4cd3 leaves W10 :=
+        # {COD, the label} (HELD word; read by proceed 201's run-out send,
+        # 46bc -> (10 : 2e), OBSERVED at ipl:boot/0 660895).  Not on
+        # execute_external's walk (4ce3 / 4cec write W10 there, not read)
+        m.w10 = (COD, m.label())
     if code is None or 'eex_slit_label' in INJECTED:
         code = m.label()
     m.setM(a + 12, (COD, code))
@@ -1039,7 +1045,10 @@ def proceed_216c(m):
     m.setR(0x1b, (INT, g[1]))
     crr = m.R(0x15)
     if crr[1] - 1 <= 0:
-        raise Unreached('proceed: crr ran out (217a)')
+        # F4 twenty-fourth milestone (owner decision 33): the held run-out
+        # arm 216d-2224 (shoen.crr_runout)
+        import shoen
+        return shoen.crr_runout(m, g[1])
     # 216d's subtract keeps crr's tag (F4 fourteenth milestone, OBSERVED at
     # the proceed at 212 after apply, whose R15 carried {INTo, ..} from the
     # foster parent's quota: every proceed before met a {GOAL, ..} crr).
@@ -1085,17 +1094,28 @@ def dispatch(m, a, fp_done=False):
         # the rest: A10.. := b's cells, then b back on its size list
         # ((10 : n - 10) := {VECT0x, b}, [b] := the old head).  Only n 13
         # (VECT3o) run.  Injection 'goal_ext_off'
+        # F4 twenty-fourth milestone (OBSERVED ipl:boot/0 754204, arity 12,
+        # HELD 2228-222f 2230 30b4 3095 3096 308a 2231): a VECT2o extension
+        # goes back on R1a (the two-cell list, 308a: [b] := {VECT0x, R1a},
+        # R1a := {VECT0x, b}), not on a (10 : k) list.  Injection
+        # 'goal_ext2_off'
         j = n - 10
-        if ext[0] != VECT0 + 2 * j or j != 3:
+        if ext[0] != VECT0 + 2 * j or j not in (2, 3) \
+                or j == 2 and 'goal_ext2_off' in INJECTED:
             raise Unreached('dispatch: arity %d, the extension %s not run' % (n, fmt(ext)))
         for i in range(10):
             m.setA(i, m.M(a + 1 + i))
         for i in range(j):
             m.setA(10 + i, m.M(ext[1] + i))
-        head = 0xa0000000 + j
-        old = m.M(head)
-        m.setM(head, (VECT0x, ext[1]))
-        m.setM(ext[1], old)
+        if j == 2:
+            old = m.R(0x1a)
+            m.setM(ext[1], (VECT0x, old[1]))
+            m.setR(0x1a, (VECT0x, ext[1]))
+        else:
+            head = 0xa0000000 + j
+            old = m.M(head)
+            m.setM(head, (VECT0x, ext[1]))
+            m.setM(ext[1], old)
         m.jump(code[1], code[0])
         return
     for i in range(k):

@@ -1364,8 +1364,9 @@ inside(Pane, X, Y, W, H) :-
 font_of(Pane, 0, Id, Cw, Ch) :- !, Id = Pane!font, Cw = Pane!cw, Ch = Pane!ch;
 font_of(_, Font, Id, Cw, Ch) :- Id = Font!id, Cw = Font!width, Ch = Font!height;
 
-string_drawn(Pane, X, Y, S, Font, Op, Place) :-
+string_drawn(Pane, X, Y, S, Font, Op0, Place) :-
         font_of(Pane, Font, Id, Cw, Ch),
+        string_op(Place, Op0, Op),
         :uncover(#coordinator, Pane, Lifted),
         cursor_off(Pane),
         string(S, N, _),
@@ -1381,6 +1382,21 @@ letters(Pane, S, I, N, X, Y, Id, Cw, Ch, Op, Place) :-
         letters(Pane, S, I + 1, N, X + Cw, Y, Id, Cw, Ch, Op, Place);
 letters(Pane, S, I, N, X, Y, Id, Cw, Ch, Op, Place) :-
         letters(Pane, S, I + 1, N, X + Cw, Y, Id, Cw, Ch, Op, Place);
+
+% GRAPE (fuzclust, owner decision 6, 2026-12-12, option (a)): draw_string
+% with the op `reset` draws the string opaque, each glyph's cell put as it
+% is (the device's `copy`: the glyph's dots set, the rest of its cell
+% cleared).  GRAPE draws its matrix's title, 終了, 一つ戻る, the row and
+% column names (matrix.clu:125-128, 491-493) and the meter's abort, clear,
+% do_it (input_mat.clu:44-46) with `reset` on white windows the user must
+% read to click, so on the PSI `reset` cannot have cleared only the
+% glyph's dots.  INFERENCE (from that usage); the op mapping OURS.  The
+% cell text of string_in/6 is not changed.  Under basic_window's OURS
+% switch string_reset_opaque, which psi/fuzclust.py install sets: off,
+% the other runs keep `reset` clearing the glyph's dots (test_espc pins
+% it), until the owner takes the reading everywhere.
+string_op(line, reset, copy) :- #basic_window!string_reset_opaque == on, !;
+string_op(_, Op, Op);
 
 % rows from Y to the glyph: none for cell text, the bias for draw_string
 drop(cell, _, _, 0) :- !;

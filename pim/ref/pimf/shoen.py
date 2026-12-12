@@ -1116,6 +1116,126 @@ def packet_event_arm(m):
     return _arm_body(m, g, top, fp)
 
 
+ECR_10 = 0x10              # the Extended Control Register cell 10 (219d-219e; f4_count ECR10_VALUE)
+FP_REQ_BIT = 0x20000       # [C + 1] bit 17: a resource request sent (104d-104e, 1058)
+SHOEN_LOCAL_TAG = 3        # [C]'s tag on 1051 / 1052's arm 1058 (OBSERVED; the other, 1053-1057 -> 1599, NOT run)
+
+
+def crr_runout(m, g):
+    """proceed (cell 201) with crr run out (F4 twenty-fourth milestone,
+    owner decision 33; OBSERVED on the held words at ipl:boot/0 660895,
+    620 words; INFERENCE, scoped to the shape run): 216c's push is done
+    by the caller (R1b := {INTo, g}).  Then, in the held words' order:
+      216d-216e  crr - 1 (its tag kept); R10 := R14 (to 217a);
+      217a-217d  R14 not nil (217b), PMPF reset (217c), so 217d calls
+                 219b: ECR cell 10's bit 0 (219e-219f) clear, 21a0
+                 returns (set, 21a1 would set pstr bit 19: NOT run);
+      2180-12ea  the charge (12e0): [R13 + 6] += crr, crr := 0;
+      2182-2187  [R13 + 6] > 0 (2182 / 2184's arm 2191 NOT run), and if
+                 it is at most [c3] (2186's sign clear) 104a: the
+                 request bit 17 of [R13 + 1] set and %request_resource
+                 sent to the shoen [[R13]] (1058 -> 1315, 4693-4745),
+                 unless the bit was already set (104e's return, NOT run);
+      2188-2190  R10 := R1b's top off it (3349); [R13 + 3] := R16 - 1;
+                 R13 := 0; to 2209;
+      2209-21d6  R10 back on R1b and off again (339f, 3349);
+      21d7-21f7  the packet arm (pstr bit 20 from the send), 21f4's save
+                 skipped (R13 0); the packets through 4848;
+      21f8-2224  pstr clear, R10 onto R1b (2204, 339f), slit_check reset
+                 (2208), and R14's top dispatched: its foster parent C is
+                 not R13 (0), so 2250-2279 without a save: R13 := C, R16
+                 := [C + 3] (1313), C's counters loaded (12ed-12f6, crr
+                 refilled from [C + 6] against [c3]).
+    The decision's dispatch and refill are the held proceed's own run-out
+    arm: cell 201 stays the proceed (u3_goals.CELL_201).  Every other
+    shape raises Unreached before any write past 216c.  Injections
+    'runout_off' (the old stop), 'runout_no_request' (104a skipped),
+    'runout_no_charge' (12e0 skipped), 'runout_r06' (decision 33's
+    rival 2: R06 := the ECR value)"""
+    if 'runout_off' in pimf.INJECTED:
+        raise Unreached('proceed: crr ran out (217a)')
+    top = m.R(0x14)
+    fp = m.R(0x13)
+    crr = m.R(0x15)
+    if top[0] != pimf.HOOK:
+        raise Unreached('proceed: crr ran out with R14 %s (217b\'s empty arm), not run' % fmt(top))
+    if m.s.flags.get('PMPF'):
+        raise Unreached('proceed: crr ran out with PMPF set (217c-217f, 21a2), not run')
+    ecr = m.M(ECR_10)
+    if ecr is None:
+        raise Unreached('proceed: crr ran out, ECR cell 10 never written (219e)')
+    if ecr[1] & 1:
+        raise Unreached('proceed: crr ran out, ECR cell 10 bit 0 set (21a1: pstr bit 19), not run')
+    if fp[0] != pimf.FPREC:
+        raise Unreached('proceed: crr ran out under R13 %s, not run' % fmt(fp))
+    c = fp[1]
+    t = (m.M(c + 6)[1] + crr[1] - 1) & M32
+    if 'runout_no_charge' in pimf.INJECTED:
+        t = m.M(c + 6)[1]
+    if sx32(t) <= 0:
+        raise Unreached('proceed: crr ran out, [R13 + 6] %d after the charge (2184 -> 2191), not run'
+                        % sx32(t))
+    q = m.M(QUOTA_C)[1]
+    req = sx32(q) - sx32(t) >= 0 and 'runout_no_request' not in pimf.INJECTED
+    st = m.M(c + 1)
+    if req:
+        if st[1] & FP_REQ_BIT:
+            raise Unreached('proceed: crr ran out, [R13 + 1] %s: a request already sent (104e), not run'
+                            % fmt(st))
+        sh = m.M(c)
+        if sh is None or sh[0] != SHOEN_LOCAL_TAG:
+            raise Unreached('proceed: crr ran out, [R13] %s (1052 -> 1053), not run' % fmt(sh))
+        kid = m.M(sh[1])
+        if kid is None or kid[1] >> 24 != m.M(PENO)[1]:
+            raise Unreached('proceed: crr ran out, the shoen %s on another PE (469e), not run' % fmt(kid))
+    if 'runout_no_charge' not in pimf.INJECTED:
+        m.setM(c + 6, (INT, t))
+    m.setR(0x15, (INT, 0))
+    if 'runout_r06' in pimf.INJECTED:
+        # owner decision 33's rival (2): the run-out also sets R06 (f4.md
+        # section 5 read 219b / 219d as 'R05 / R06'; they are EM immediates)
+        m.setR(6, ecr)
+    m.setR(0x10, top)
+    if req:
+        m.setM(c + 1, (st[0], st[1] | FP_REQ_BIT))
+        _send_request(m, kid)
+    m.setM(c + 3, (INT, (m.R(0x16)[1] - 1) & M32))
+    m.setR(0x13, (INT, 0))
+    m.setR(0x10, (INT, g))
+    if m.s.w1f[1] & PSTR_PACKET:
+        # the packets (21d7-21f7, 4820-4848), as _arm_body without its save
+        n = 0
+        while m.s.w1f[1] & PSTR_PACKET:
+            a = (m.M(RPKBRP)[1] + 1) & M32
+            ty = m.M(a + 2)[1]
+            if m.M(a) != (INT, 0x100) or m.M(a + pk_len(m, a, ty) - 1) != (INT, PACKET_END):
+                raise Unreached('the run-out\'s packet arm: a packet at %08x not framed, not run' % a)
+            if (m.M(CELL9)[1] + 1) & 0xf == 0:
+                raise Unreached('the run-out\'s packet arm: the budget exit (4838), not run')
+            h = PK_HANDLERS.get(ty)
+            if h is None or n > 15:
+                raise Unreached('the run-out\'s packet arm: type %x (4800 + %x), not run' % (ty, ty))
+            c9 = m.M(CELL9)
+            m.setM(CELL9, (c9[0], c9[1] + 1))
+            h(m, a)
+            n += 1
+    if m.s.w1f[1]:
+        raise Unreached('the run-out: pstr %08x left, not run' % m.s.w1f[1])
+    m.s.flags['slit_check'] = False
+    m.setR(0x1b, (pimf.HOOK, g))
+    m.setR(0x10, top)
+    a = top[1]
+    c2 = m.M(a + 14)
+    if c2 is None or c2[0] != pimf.FPREC or m.M(c2[1] + 1) != (INT, 0) \
+            or m.M(c2[1] + 7) != pimf.NIL:
+        raise Unreached('the run-out: the goal\'s foster parent %s (state %s), not run'
+                        % (fmt(c2), fmt(c2 and m.M(c2[1] + 1))))
+    m.setR(0x13, c2)
+    m.setR(0x16, m.M(c2[1] + 3))
+    fp_load(m, c2[1])
+    pimf.dispatch(m, a)
+
+
 def arm_check(m):
     """the shapes the arm runs, checked before any write (a stop leaves
     the state as it was)"""

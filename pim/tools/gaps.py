@@ -586,10 +586,10 @@ def hand_rows():
 # ---------------------------------------------------------------- the order
 # (what, row ids it advances).  Hand-kept; a judgement (see the docstring).
 ORDER = [
-    ('PIM/m first, F4 past the twenty-third milestone (docs/pu_fast_plan.md F4 status; '
-     'ref/pu/readme/f4.md "F4, twenty-third milestone"): ipl:boot/0 stops at 660895, proceed at the OURS '
-     'cell 201 with crr run out after execute\'s run-out requeue, where the held words stop at 219f (a read '
-     'of cell [R06] never written): an owner question on cell 201 and the run-out path, with rivals; then '
+    ('PIM/m first, F4 past the twenty-fourth milestone (docs/pu_fast_plan.md F4 status; '
+     'ref/pu/readme/f4.md "F4, twenty-fourth milestone"): ipl:boot/0 stops at 760052, b_shift_left with y a '
+     'REFx to an unbound cell, which the held words (as pu.py reads 29b9) shift by instead of suspending: '
+     'an owner question, recommended reading a pu.py misread of 29b9\'s S1 (then decision 25 for b_shift_left); then '
      'the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the '
      'sweep\'s stops (MC-F4-1..3); '
      'toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and '
@@ -603,8 +603,9 @@ ORDER = [
      'script (recreation_plan.md section 1.3 item 7)',
      ['REC-S3', 'REC-S1', 'REC-S2', 'REC-S4', 'REC-A1', 'REC-A2']),
     ('The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme\'s '
-     'open decisions): PAPYRUS after "Proving success !!" at "undefined type : ain" (past pmi ce, F6-10), GRAPE at class '
-     'fuzzy_clustering, the clustering itself (no held definition: open decision 5), EUODHILOS at read_with_code/4, COGITO\'s .con '
+     'open decisions): PAPYRUS after "Proving success !!" at "undefined type : ain" (past pmi ce, F6-10), GRAPE at '
+     'make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held '
+     'definition: open decision 11), EUODHILOS at read_with_code/4, COGITO\'s .con '
      'route (open decision 1), GOG\'s [exit] and its score route\'s putf/3 stand-in (`\\s` of an integer; past blt 6c, F6-12), Utter\'s next turn (its first generates three sentences, past blt 6a, F6-11), TXTSTRCT\'s '
      'structure display; ICOTEXT is parked at LAX (owner 2026-12-10)',
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp', 'APP-E:utter',
