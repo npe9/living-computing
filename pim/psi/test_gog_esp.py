@@ -163,15 +163,29 @@ class Session(unittest.TestCase):
         # given a number that is already a float (kl0 prints 16.0 as 16;
         # _int refuses a float), until decision F6-12 (F6 tenth milestone,
         # 2026-12-12: blt 6c on a float gives the float, syspsi NtoSFL's
-        # float arm).  The analysis now ends and the judgement display's
-        # putf/3 stops in the shared stand-in: `\s` given the integer 180
-        self.assertEqual(stop, 'simpos: putf/3: \\s of 180')
-        self.assertEqual(rep['where'][:5], ['simpos##pmacs_window @5a2',
-                                            'cgs##information_disp_window:putf/3 @3',
-                                            'cgs##read_term @92', 'cgs##display_taikyoku @334',
-                                            'cgs##demo_taikyoku:display_judgement/5 @3'])
+        # float arm).  The analysis then ended and the judgement display's
+        # putf/3 stopped in the shared stand-in: `\s` given the integer
+        # 180, as READTERM.ESP:53's `\3.3~d` was not read as a directive,
+        # until the F6 eleventh milestone (2026-12-12): `~` is a modifier
+        # with no effect and `\N.Md` cuts to M and pads to N (kwic's held
+        # fncSPutf.esp modifier/1, put_number/6; INFERENCE).  Now GOG
+        # displays which player has won, as OPERATION.e 6.3 prints
+        # (RUNS-MATCHES the text): the territory, komi and total table and
+        # "white 5.5 ahead"; then "5th move black", and the demo waits for
+        # a click on the board (RUNS-NO-ORACLE: the text says the game is
+        # over)
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(rep['where'][3:7], ['cgs##display_big @57f', 'cgs##display_big @143',
+                                             'cgs##demo_taikyoku:select_input/2 @4',
+                                             'cgs##read_move @3a3'])
         self.assertEqual(rep['stages'], ['menu', 'cgs', 'demo', 'start', 'move', 'white', 'pass',
                                          'pass2'])
+        self.assertIn('\n            black   white \nterritory   180.5   180.5\n'
+                      'komi                  5.5\n--------------------------\n'
+                      'total       180.5   186  \nwhite 5.5 ahead\n5th move black ', rep['info'])
+        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121936, 'demo': 157998,
+                                       'start': 172865, 'move': 173519, 'white': 173733,
+                                       'pass': 174213, 'pass2': 176169})
 
 
 class Units(unittest.TestCase):

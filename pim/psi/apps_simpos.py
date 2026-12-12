@@ -193,7 +193,17 @@ def install(models, K):
             vo = K.Cons(K.Vec([K.Str(name), var]), vo)
         return m.proceed() if (m.unify(m.x[2], t) and m.unify(m.x[4], vo)) else m.fail()
 
-    DIRECTIVE = re.compile(r'\\([0-9.]*)(<?)([A-Za-z])')
+    # `\`, parameters, modifiers, the command letter (window.md's table).
+    # The modifiers taken: `<` (left), and `~` (GOG, F6 eleventh milestone,
+    # 2026-12-12: READTERM.ESP:53 write_mokusu/2 `:putf(W,"\3.3~d\s",[Im,
+    # moji(moku)])`, the score display's point counts).  kwic's held
+    # re-implementation fncSPutf.esp reads `~` as a modifier (modifier/1,
+    # :51) and its put_number_complemental/3 (:204) leaves the number as
+    # it is: INFERENCE (`~` has no effect here, as there); the name says
+    # SIMPOS gave it a meaning ("complemental") that no held text shows.
+    # Before, `\3.3~d` was not a directive: `\s` then took the integer
+    DIRECTIVE = re.compile(r'\\([0-9.]*)([<~]*)([A-Za-z])')
+    PUTF_TILDE = True        # False: `~` not a modifier, as before (injection putf_tilde_not_a_modifier)
 
     def putf3(m):
         """:putf(Buf, Format, Args) -- Format's text with its directives
@@ -237,8 +247,27 @@ def install(models, K):
                 out.append(fmt[i])
                 i += 1
                 continue
-            ps, left, d = mt.groups()
+            ps, mods, d = mt.groups()
+            if '~' in mods and not PUTF_TILDE:
+                out.append(fmt[i])
+                i += 1
+                continue
+            left = '<' in mods
             n = int(ps) if ps.isdigit() else None
+            if d == 'd' and re.fullmatch(r'\d+\.\d+', ps):
+                # `\N.Md` (GOG READTERM.ESP:53 `\3.3~d`, DISPTAI.ESP:204 /
+                # :210 `\3.3d`): the number's digits cut to M, blanks to N
+                # before them (`<`: after), as fncSPutf.esp put_number/6
+                # (:193-202) does: INFERENCE (window.md's table, kwic's
+                # re-implementation)
+                a = arg(d)
+                if not isinstance(a, int) or isinstance(a, bool):
+                    raise K.Refusal('simpos', 'putf/3: \\d of %r' % (a,))
+                w, pr = (int(x) for x in ps.split('.'))
+                t = str(int(a))[:pr]
+                out.append(t.ljust(w) if left else t.rjust(w))
+                i = mt.end()
+                continue
             if d == 's' and re.fullmatch(r'\d+\.\d+', ps) and k < len(args):
                 # GOG (IFS No.52, 2026-12-10): `\W.Ps`, the string cut to P
                 # characters and right-justified in W columns (`<` left).
