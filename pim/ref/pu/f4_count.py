@@ -1100,6 +1100,23 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # new_vector's (boot/0 5128, F4 twentieth milestone: 1e7a 'call
             # 0d87', return 1e7b; as above)
             ('bb_susp_frame_nv', {0x1e7b}, 'END_PENDING_FRAMES'),
+            # b_add's (boot/0 5131, F4 twenty-first milestone, owner
+            # decision 31: the unbound row 292c 'call 0d87', return 292d;
+            # as above)
+            ('bb_susp_frame_ba', {0x292d}, 'END_PENDING_FRAMES'),
+            # set_vector_element's (boot/0 5134, F4 twenty-first: 5007
+            # 'call 0d87', return 5008; as above)
+            ('bb_susp_frame_sve', {0x5008}, 'END_PENDING_FRAMES'),
+            # b_multiply's (boot/0 5138: the unbound row 294c 'call 0d87',
+            # return 294d; as above)
+            ('bb_susp_frame_bm', {0x294d}, 'END_PENDING_FRAMES'),
+            # F4 twenty-first milestone: 0dca, the row of 0d90's tag case
+            # for a short vector of two (VECT2o, the woken
+            # set_vector_element's V through a REFo, boot/0 5213), the same
+            # word as 0dcf / 0dcb (MDR2 := R19, R19 := {VECT1o, MAR1}, CCF
+            # f cancel): MAR2 kept (as FAMB_CANCEL_WORDS; INFERENCE,
+            # word-scoped), so 0d95 returns the vector reached
+            ('sve_cancel_vect2', {0x0dca}, 'CANCEL_KEEP_MAR2_WORDS'),
             # string_operation on a vector element unbound (boot/0 3853, S1
             # new_string's deferred output): 540f's call 5728 frame (return
             # 5410) is left pending when 4d70's tag case goes 0df0 -> 0e12 ->
@@ -1121,6 +1138,10 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # MDR1' with select d = W1d as its twin 0e0b (LONG_EM1_FREE_W_
             # WORDS; INFERENCE, word-scoped); 0dfb then frees the cell
             ('so_elem_w1d', {0x0e10, 0x0e02}, 'LONG_EM1_FREE_W_WORDS'),
+            # F4 twenty-first milestone: 0e08, the same word's REFo row (an
+            # element a REFo, the OURS vector unifier's vector_element at
+            # boot/0 5395; as above, INFERENCE, word-scoped)
+            ('ve_elem_refo_w1d', {0x0e08}, 'LONG_EM1_FREE_W_WORDS'),
             # F4 nineteenth milestone: 6669 'alu <- 1 | return' (JMPF 1,
             # CNDF 2), the busy arm of the FEP send's check 6662-6669
             # ((10 : 5c) holds a command: the record queued on (10 : 56)
@@ -1448,7 +1469,21 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             # F4 seventeenth milestone (decision 23): put_reused_structure's
             # own row on a VECTo held directly, MAR1 := its address
             # (setup.S_MAR1_ODPF3_ENTRIES; boot/0 instruction 2986)
-            'prs_odsf1_mar1': ('S_MAR1_ODPF3_ENTRIES', 'put_reused_structure')}
+            'prs_odsf1_mar1': ('S_MAR1_ODPF3_ENTRIES', 'put_reused_structure'),
+            # F4 twenty-first milestone (owner decision 31): an ODPF 2
+            # entry whose operand's dereference ends at an unbound variable
+            # starts at its unbound row, entry | 4 = 'call 0d87'
+            # (setup.ODPF2_UNBOUND_ROW, INFERENCE): the kinds, the operand's
+            # own tags and the end tags met on ipl:boot/0
+            'odpf2_unbound_b_add': ('ODPF2_UNBOUND_KINDS', 'b_add'),            # 5131, 5140
+            'odpf2_unbound_b_multiply': ('ODPF2_UNBOUND_KINDS', 'b_multiply'),  # 5138
+            'odpf2_unbound_refx': ('ODPF2_UNBOUND_OWN', 0x07),                  # 5131, 5138
+            'odpf2_unbound_refo': ('ODPF2_UNBOUND_OWN', 0x06),                  # 5140
+            'odpf2_unbound_undf': ('ODPF2_UNBOUND_TAGS', 0x08),                 # 5131, 5140
+            'odpf2_unbound_hookx': ('ODPF2_UNBOUND_TAGS', 0x0b),                # 5138
+            # wait_integer on a REFx to an INTx, row 1 (5229;
+            # setup.S_MATCH_MRB_ODPF4, INFERENCE)
+            'wint_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_integer')}
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -1824,7 +1859,21 @@ BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               # F4 twentieth milestone: new_vector on an unbound Size (boot/0
               # 5128), its continuation at 24d / 24e (free: after decision
               # 27's 24b / 24c, named by no S2 immediate)
-              0xd3: dict(name='new_vector', form='astage', at=0x24d)}
+              0xd3: dict(name='new_vector', form='astage', at=0x24d),
+              # F4 twenty-first milestone (owner decision 31): b_add on a
+              # REFx to an unbound variable (boot/0 5131), its continuation
+              # at 24f / 250 (free: after new_vector's 24d / 24e, named by
+              # no S2 immediate)
+              0xc0: dict(name='b_add', form='astage', at=0x24f),
+              # F4 twenty-first milestone: set_vector_element on a REFo to
+              # an unbound V (boot/0 5134, new_vector's deferred output),
+              # a two-cell instruction: 2d0 := jump 251, the instruction at
+              # 251 / 252, get_value 253 / 254, proceed 255 (free: named by
+              # no S2 immediate)
+              0xd0: dict(name='set_vector_element', form='jump', at=0x251),
+              # b_multiply on the same variable, now hooked by b_add's goal
+              # (boot/0 5138): continuation 256 / 257
+              0xc2: dict(name='b_multiply', form='astage', at=0x256)}
 BB_SUSPEND_OFF = set()           # opcodes whose cells are left out
 BB_SUSPEND_CONT_OFF = set()      # opcodes whose A-stage rule / jump is left out
 BB_SUSPEND_GETV_OFF = set()      # opcodes whose get_value is left out
@@ -2605,7 +2654,13 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'wait_chain2_off', 'rv_chain2_off', 'so_copy_off',
            # F4 twentieth milestone (decision 30: the READ's data-in reply)
            'scsi_deq_last_off', 'scsi_data_in_off', 'scsi_complete_dir2_off',
-           'scsi_complete_copy_off', 'scsi_data_in_count_off', 'nv_operand_off', 'pmvar_refo'):
+           'scsi_complete_copy_off', 'scsi_data_in_count_off', 'nv_operand_off', 'pmvar_refo',
+           # F4 twenty-first milestone (decision 31: body built-ins on an
+           # unbound or hooked x; the woken goals)
+           'ba_unbound_off', 'ba_hooked_off', 'bb_susp_hookx_off', 'bb_susp_hooked_off',
+           'sve_unbound_off', 'refx_intx_off', 'nv_small_off', 'wint_refx_intx_off',
+           'cval_head_stamp_off', 'cval_refo_strg_off', 'gv_vect_dcode_off',
+           'gv_ints_equal_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

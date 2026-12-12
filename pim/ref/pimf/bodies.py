@@ -16,12 +16,31 @@ def int_operand(m, n):
     w = m.A(n)
     if w[0] == INT:
         return w
-    v, refs = sderef(m, w)
+    ba = n == m.x and m.name in BA_UNBOUND_KINDS
+    v, refs = sderef(m, w, hooked=ba and 'ba_hooked_off' not in pimf.INJECTED)
+    if v is None and ba and len(refs) == 1 \
+            and refs[0][0] in (REF, REFx) and 'ba_unbound_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone, owner decision 31: x through one REFx
+        # to an unbound variable: the entry's unbound row (setup
+        # ODPF2_UNBOUND_ROW, entry | 4 = 'call 0d87') -> 0dd9 -> 4d80, the
+        # shared suspension (decision 25).  OBSERVED once (ipl:boot/0 5131,
+        # b_add).  Injection 'ba_unbound_off' (the old raise)
+        body_builtin_suspend(m, w, refs, 1)
+    if v is not None and v[0] == INT | 1 and len(refs) == 1 and refs[0][0] == REFx \
+            and 'refx_intx_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 5206, the woken
+        # b_add: x a REFx to the INTx its variable was bound to): the entry
+        # as for a REFx to an INTo (0ce1 returns, 2929 adds the value),
+        # nothing freed.  Injection 'refx_intx_off' (the old raise)
+        return (INT, v[1])
     if v is None or v[0] != INT or len(refs) != 1 or refs[0][0] not in (REF, REFx):
         raise Unreached('%s: operand %s' % (m.name, fmt(w)))
     if refs[0][0] == REF:
         free_refo(m, refs[0])
     return v
+
+
+BA_UNBOUND_KINDS = {'b_add', 'b_multiply'}     # decision 31's kinds run (setup.ODPF2_UNBOUND_KINDS)
 
 
 # arith (b_add, b_subtract): arith.py (F3 family (A))
@@ -179,7 +198,7 @@ def body_builtin_suspend(m, w, refs, pos):
     more than one REF.  Injection 'bb_suspend_off' (the old raise)"""
     if 'bb_suspend_off' in pimf.INJECTED:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
-    if pos != 1 or len(refs) != 1 or refs[0][0] != REF:
+    if pos != 1 or len(refs) != 1 or refs[0][0] not in (REF, REFx):
         raise Unreached('%s: a suspension on operand %d through %d REFs, not run'
                         % (m.name, pos, len(refs)))
     m.setA(m.x, refs[-1])
@@ -189,7 +208,8 @@ def body_builtin_suspend(m, w, refs, pos):
 # the (MRB, inputs, outputs) shapes of the builtin table word run on the
 # held words (OBSERVED): new_string (2, 1), string_operation (2, 2),
 # b_string (1, 3)
-BB_SHAPES = {(0, 2, 1), (0, 2, 2), (0, 1, 3), (0, 1, 1)}     # + new_vector (F4 twentieth)
+BB_SHAPES = {(0, 2, 1), (0, 2, 2), (0, 1, 3), (0, 1, 1),     # + new_vector (F4 twentieth)
+             (0, 3, 2)}                                    # + set_vector_element (F4 twenty-first)
 
 
 def bb_suspend(m, var_ref, ops):
@@ -226,7 +246,9 @@ def bb_suspend(m, var_ref, ops):
     op = m.cell[1] >> 24 & 255
     var = var_ref[1]
     old = m.M(var)
-    if var_ref[0] != REF or old[0] != UNDF:
+    hooked = var_ref[0] == REFx and old[0] & ~1 == HOOK_TAG \
+        and 'bb_susp_hooked_off' not in pimf.INJECTED
+    if var_ref[0] not in (REF, REFx) or old[0] != UNDF and not hooked:
         raise Unreached('%s: the suspension on %s holding %s, not run'
                         % (m.name, fmt(var_ref), fmt(old)))
     ent = m.M(BLT_TABLE + op)
@@ -236,6 +258,12 @@ def bb_suspend(m, var_ref, ops):
         # the second cell's top byte (b_string 4118: opd8 at 4eba)
         from vector import second_w4
         ops = (m.x, m.y, m.z) + ((second_w4(m),) if n_in + n_out == 4 else ())
+        if n_in + n_out == 5:
+            # set_vector_element (F4 twenty-first milestone, ipl:boot/0
+            # 5134): w4, w5 the second cell's two top bytes (structs'
+            # set_vector_element_5007's layout)
+            w45 = m.M(m.pc + 1)[1]
+            ops = (m.x, m.y, m.z, w45 >> 24, w45 >> 16 & 0xff)
         ops = ops[:max(2, n_in + n_out)]      # new_vector (1 in, 1 out): x, y
     if (mrb, n_in, n_out) not in BB_SHAPES or n_in + n_out != len(ops):
         raise Unreached('%s: the builtin table word %s (MRB %d, %d in, %d out), not run'
@@ -285,8 +313,12 @@ def bb_suspend(m, var_ref, ops):
         pimf.refill_records(m)
     else:
         m.setR(0x1b, link)
-    m.setM(a + 15, old if 'bb_susp_hook_old' in pimf.INJECTED else pimf.NIL)
-    m.setM(var, (HOOK_TAG, a))
+    m.setM(a + 15, old if hooked or 'bb_susp_hook_old' in pimf.INJECTED else pimf.NIL)
+    # through a REFx (F4 twenty-first milestone, decision 31, OBSERVED
+    # ipl:boot/0 5131): the hook keeps the path's MRB, {HOOKx, a} (PDSS's
+    # MRBON on a shared path).  Injection 'bb_susp_hookx_off' ({HOOKo, a})
+    shared = var_ref[0] == REFx and 'bb_susp_hookx_off' not in pimf.INJECTED
+    m.setM(var, (HOOK_TAG | 1 if shared else HOOK_TAG, a))
     m.setR(3, (INT, M32))
     ncells = 2 if len(ops) > 3 and 'bb_susp_r04_one' not in pimf.INJECTED else 1
     m.jump(m.pc + ncells)
@@ -405,8 +437,31 @@ def collect_value_3000(m):
             # F4 fifth milestone (OBSERVED MODEL-STARTED 3334: 3000-3001;
             # f4_arms cval_refo_int / _atom): a REFo to an MRB-off atomic
             # value: the cell freed, R19 := {R19's tag, MAR2} with MAR2 the
-            # REFo as held (setup.S_TAG_MAR2), [MAR2] := the old head
-            free_refo(m, w, FREE_STAMP)
+            # REFo as held (setup.S_TAG_MAR2), [MAR2] := the old head,
+            # re-stamped VECT0x (3000; F4 twenty-first milestone: R19 a
+            # REFo after the refill, ipl:boot/0 5230; injection
+            # 'cval_head_stamp_off')
+            free_refo(m, w, FREE_STAMP, head_tag=FREE_STAMP)
+            return
+        if c[0] == STRG and 'cval_refo_strg_off' not in pimf.INJECTED:
+            # F4 twenty-first milestone (OBSERVED ipl:boot/0 5232, HELD 12
+            # words 3018 3036 3037 3076 30b7-30bb 3097 3098 3077): a REFo to
+            # an MRB-off string: the REFo's cell onto R19 ({VECT0x, R19}
+            # into it, R19 := {VECT0x, cell}: 3036 / 3037), then the
+            # string's record onto its size class (10 : k), k = the record
+            # word's top byte (30b7 '(MDR1) / 24'; 30ba's add_with_one on
+            # opda's YR NOT decided, the base a0000000 by the write seen):
+            # (10 : k) := {VECT0x, rec}, [rec] := the old head (30bb, 3097,
+            # 3098).  Only k = 3 run (30b8's branch for 8 and up, the R19 /
+            # R1a classes NOT run).  Injection 'cval_refo_strg_off'
+            k = m.M(c[1])[1] >> 24
+            if k != 3:
+                raise Unreached('collect_value of a string record of %d cells, not run' % k)
+            free_refo(m, w, FREE_STAMP, head_tag=FREE_STAMP)
+            head = 0xa0000000 + k
+            old = m.M(head)
+            m.setM(head, (VECT0 | 1, c[1]))
+            m.setM(c[1], old)
             return
         if c[0] == LIST and 'cval_refo_atomic_off' not in pimf.INJECTED:
             # a REFo to an MRB-off LIST (f4_arms cval_refo_listo: 3018 3024

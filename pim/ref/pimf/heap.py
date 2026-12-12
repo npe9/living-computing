@@ -98,6 +98,8 @@ def write_marked_value_323c(m):
 
 
 VECTOR_LIMIT_CELL = 0xa000002a      # (10 : 42), decimal 42, u3e_ipl.VECTOR_LIMIT (meaning INFERENCE, value OURS)
+NV_SMALL_RUN = {2}                  # new_vector's small sizes run (F4 twenty-first)
+VECT0 = 0x10
 
 
 @routine('new_vector')
@@ -119,6 +121,22 @@ def new_vector_1e7a(m):
     if w[0] != INT:
         raise Unreached('new_vector of %s' % fmt(w))
     n = w[1]
+    if n in NV_SMALL_RUN and 'nv_small_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 5209, new_vector
+        # 2 after the woken b_add, HELD 32 words 1e7b-1eea -> 1f0b-1f0d ->
+        # 1e32 -> 332d-332f, 1f0e-1f16, 1e82-1e89): no header; the body of
+        # n cells off the size class of new_string's table (2: R1a, as
+        # vector._new_string_cell), each {INTo, 0}; A[y] := {VECTno, body}
+        # (the arity in the tag, 1e83 / 1e89); R03 := n - 1 (1f0e / the
+        # fill loop's lc).  Only n = 2 run; 1 and 3 .. 7 NOT run.
+        # Injection 'nv_small_off' (the old raise)
+        from vector import _new_string_cell
+        body = _new_string_cell(m, n)
+        for i in range(n):
+            m.setM(body + i, (INT, 0))
+        m.setR(3, (INT, n - 1))
+        m.setA(m.y, (VECT0 + 2 * n, body))
+        return
     lim = m.M(VECTOR_LIMIT_CELL)
     if not 0x400 <= n < lim[1] or n % 0x400:
         raise Unreached('new_vector size %x: the arm not run' % n)

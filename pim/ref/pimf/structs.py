@@ -278,6 +278,14 @@ def set_vector_element_5007(m):
     w45 = m.M(m.pc + 1)[1]
     w4, w5 = w45 >> 24, w45 >> 16 & 0xff
     v, refs = sderef(m, m.A(m.x))
+    if v is None and len(refs) == 1 and refs[0][0] == REF and 'sve_unbound_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone: V unbound through one REFo (ipl:boot/0
+        # 5134, new_vector's deferred output): 5007 'call 0d87' -> 0dd9 ->
+        # 4d80, the shared suspension (owner decision 25;
+        # bodies.body_builtin_suspend; OBSERVED once).  Injection
+        # 'sve_unbound_off' (the old raise)
+        from vector import body_operand
+        body_operand(m, m.x, 1)
     # F4 seventh milestone, NOT TAKEN (opt-in 'sve_mrb_on'): on the SYNTHETIC
     # state (f4_arms sve_vect1x .. sve_vectx; HELD 30 / 31 words 5007 ..
     # 5033 500e) the held words write an MRB-on vector in place, but on 4

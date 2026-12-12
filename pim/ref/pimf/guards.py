@@ -5,7 +5,7 @@ from pimf import (routine, Unreached, sx16, fmt, M32, INT, ATOM, LIST, REF, UNDF
                   CDESC, VECT0, VECT, NIL, COD, VDESC, HOOK)
 
 
-def sderef(m, w, mhook=False):
+def sderef(m, w, mhook=False, hooked=False):
     """the S stage's dereference of an operand (setup.deref): -> (value,
     refs) with refs the REF words followed; value None when the chain
     ends at an unbound cell (UNDF), refs[-1] then the variable.  mhook:
@@ -19,6 +19,11 @@ def sderef(m, w, mhook=False):
         c = m.M(w[1])
         refs.append(w)
         if c[0] == UNDF or mhook and c[0] == 0x0c and 'mhook_guard_off' not in pimf.INJECTED:
+            return None, refs
+        if hooked and c[0] in (0x0a, 0x0b):
+            # hooked: a variable other goals wait on counts as unbound (F4
+            # twenty-first milestone, decision 31's body built-ins:
+            # bodies.int_operand)
             return None, refs
         if c[0] in (0x0a, 0x0b, 0x0c, 0x28):     # (0x0c MHOOK: sixth milestone)
             # a hooked variable or a merger's input cell: no arm of the
@@ -84,16 +89,20 @@ def fail_alt(m):
 FREE_STAMP = 0x11
 
 
-def free_refo(m, ref, tag=None):
+def free_refo(m, ref, tag=None, head_tag=None):
     """the single-reference collection: the cell a REFo pointed at goes on
     R19: the cell := R19's word, R19 := {tag, cell} (tag the REFo's own
-    in the switch rows, R19's own in wait's; HELD 347, 163)"""
+    in the switch rows, R19's own in wait's; HELD 347, 163).  head_tag:
+    the old head re-stamped as it goes into the cell (collect_value's
+    3000 'MDR2 <- {VECT0x, R19}'; F4 twenty-first milestone, OBSERVED
+    ipl:boot/0 5230 with R19 a REFo after the cells' refill)"""
     if 'single_ref' in pimf.INJECTED:
         return
     c = ref[1]
     if tag == FREE_STAMP and 'free_stamp_r19' in pimf.INJECTED:
         tag = m.R(0x19)[0]
-    m.setM(c, m.R(0x19))
+    h = m.R(0x19)
+    m.setM(c, h if head_tag is None or 'cval_head_stamp_off' in pimf.INJECTED else (head_tag, h[1]))
     m.setR(0x19, (ref[0] if tag is None else tag, c))
 
 
@@ -381,7 +390,15 @@ def wait_integer_39a0(m):
             raise Unreached('wait_integer on an unbound variable through %d' % len(refs))
         note_suspension(m, refs[-1])
         return
-    if refs:
+    if len(refs) == 1 and refs[0][0] == REFx and v[0] == INT | 1 \
+            and 'wint_refx_intx_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (ipl:boot/0 5229, HELD 39a0 row 1 39a4 /
+        # 39a5: setup S_MATCH_MRB_ODPF4, INFERENCE): a REFx to an INTx: A[x]
+        # := {INTo, n} (the MRB dropped), nothing freed, then the same
+        # test.  Injection 'wint_refx_intx_off' (wait_ref's INTx: the fail)
+        v = (INT, v[1])
+        m.setA(m.x, v)
+    elif refs:
         wait_ref(m, m.x, refs, v, refx_free=True)
     if m.c16 & 0x8000:
         if v[0] == INT and v[1] in (m.c16, sx16(m.c16) & M32) or 'wait_int_neg_off' in pimf.INJECTED:

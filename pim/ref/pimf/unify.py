@@ -190,8 +190,12 @@ def unify(m, a, b):
         else:
             m.setM(wb[1], (REF, wa[1]))
     elif ka == 'value' and kb == 'value' and m.name == 'get_value' and not ra and not rb \
-            and wa[0] == wb[0] == pimf.ATOM and wa[1] == wb[1] \
-            and 'gv_atoms_equal_off' not in pimf.INJECTED:
+            and (wa[0] == wb[0] == pimf.ATOM
+                 # F4 twenty-first milestone (OBSERVED ipl:boot/0 5475, the
+                 # same 11 held words on two equal INTo, uni_v's elements):
+                 # injection 'gv_ints_equal_off'
+                 or wa[0] == wb[0] == pimf.INT and 'gv_ints_equal_off' not in pimf.INJECTED) \
+            and wa[1] == wb[1] and 'gv_atoms_equal_off' not in pimf.INJECTED:
         # F4 sixteenth milestone (OBSERVED, ipl:boot/0 2746, decision 21's
         # uni_v body: get_value 3, 4 on 'normal' and 'normal' held directly;
         # HELD 11 words 38b0-38b3 0c0c-0c0e 0802 0840-0841 0860, with the
@@ -199,9 +203,15 @@ def unify(m, a, b):
         # equal atoms: nothing written, the next instruction.  Unequal atoms
         # (the fail), INTo, MRB on NOT run.  Injection 'gv_atoms_equal_off'
         return
-    elif ka == 'value' and kb == 'value' and m.name == 'get_bound_value' \
-            and short_vect_size(wa) and short_vect_size(wa) == short_vect_size(wb) \
-            and 'gbv_vect_dcode_off' not in pimf.INJECTED:
+    elif ka == 'value' and kb == 'value' and (
+                m.name == 'get_bound_value' and 'gbv_vect_dcode_off' not in pimf.INJECTED
+                # F4 twenty-first milestone (OBSERVED ipl:boot/0 5445,
+                # get_value 0, 1 on two VECT2o held directly, HELD 41 words
+                # 38b0-38b3 0c0c-0c0e 0802 0848 0849 08c8 0811-081e
+                # 080a-080f: the same arm).  Injection 'gv_vect_dcode_off'
+                or m.name == 'get_value' and not ra and not rb
+                and 'gv_vect_dcode_off' not in pimf.INJECTED) \
+            and short_vect_size(wa) and short_vect_size(wa) == short_vect_size(wb):
         vect_dcode_goal(m, wa, wb, short_vect_size(wa))
     else:
         raise Unreached('unify %s (%s) with %s (%s): not run' % (fmt(a), ka, fmt(b), kb))
