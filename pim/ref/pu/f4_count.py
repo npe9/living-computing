@@ -335,7 +335,9 @@ F4_BOOT_PINNED = {'matched': 247030, 'words': 1348790, 'kinds': 143, 'order_diff
 # off_scsi_copy_cnd1 / _jmpf8, pimf_scsi_copy_off, pimf_gi_chain2_free_off,
 # pimf_read_refx_refo_off (caught by f4_segments 1282 / 2000 / 516267,
 # PROJ_INJECT), pimf_merge_refill_r03, pimf_smv_unbound_o_off,
-# off_mid_unlink_s2 (f4_arms), sr_lz_sign.  code210_unlaid is caught since the
+# off_mid_unlink_s2 (f4_arms), sr_lz_sign.  F4 twenty-second: pimf_eex_crr_goal
+# (boot/0 never meets execute_external with an INTo crr; f4_segments 1282 /
+# 2000 catch it, PROJ_INJECT eex_crr_goal).  code210_unlaid is caught since the
 # seventh milestone (the goal at 210 dispatched at instruction 275).
 INJECT = {
     'code210_unlaid': {'matched': 275, 'stop': ('pimf', 275, '00000210', '?'), 'end_diff': 0},
@@ -2839,7 +2841,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'cval_strg0_off', 'wait_nil_refo_fail_off', 'clist_stamp_off',
            'wait_nil_list_fail_off', 'wint_hooked_refx_off', 'scsi_copy_off',
            'gi_chain2_free_off', 'read_refx_refo_off',
-           'r1a_refill_off', 'pmv_refx_hook_off', 'get_nil_merger2_off', 'cval_strg_cap_off', 'wc_refo_off', 'wait_value_refo_int_off', 'cpfm_r03_three', 'egp_same_off', 'wake_same_entry_off', 'wake_other_entry_off', 'slit_crr_goal', 'wake_nonempty_off', 'pmv_refx_undf_off', 'nv_class8_off', 'gv_var_hook2_off', 'sonv_refo_atomic_off', 'new_string_r1b11_off', 'gv_vv_chain2_off', 'gbv_hook_chain2_free_off', 'wait_value_same_r03', 'soni_hooked_refx_off', 'wait_value_ref_fail_off', 'cv2_r1a_tag_keep', 'new_string_class8_off', 'wait_value_content_fail_off'):
+           'r1a_refill_off', 'pmv_refx_hook_off', 'get_nil_merger2_off', 'cval_strg_cap_off', 'wc_refo_off', 'wait_value_refo_int_off', 'cpfm_r03_three', 'egp_same_off', 'wake_same_entry_off', 'wake_other_entry_off', 'slit_crr_goal', 'wake_nonempty_off', 'pmv_refx_undf_off', 'nv_class8_off', 'gv_var_hook2_off', 'sonv_refo_atomic_off', 'new_string_r1b11_off', 'gv_vv_chain2_off', 'gbv_hook_chain2_free_off', 'wait_value_same_r03', 'soni_hooked_refx_off', 'wait_value_ref_fail_off', 'cv2_r1a_tag_keep', 'new_string_class8_off', 'wait_value_content_fail_off', 'eex_crr_goal'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

@@ -68,8 +68,9 @@ VECT, VDESC, COD = ST.VECT, ST.VDESC, ST.COD
 
 # F4 twenty-second milestone (owner decision 32): the REFx -> INTo triple is
 # laid only here (SYNTHETIC, f4_arms pmv_refx_into); the counted run's
-# triples are f4_count F4_SETUP 'odpf0_refx_*'
-SU.ODPF0_REFX.add(('put_marked_value', REFx, INT))
+# triples are f4_count F4_SETUP 'odpf0_refx_*'.  Added in run(), not at
+# import, so f4_ahead (which imports this module) does not carry it
+PMV_REFX_INTO = ('put_marked_value', REFx, INT)
 
 
 def vect(n, mrb=False):
@@ -645,6 +646,7 @@ ARMS_N = 293            # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 
 
 def run():
     import copy  # noqa: F401
+    SU.ODPF0_REFX.add(PMV_REFX_INTO)
     cs = cases()
     fns = []
     for name, fn, fl in cs:
