@@ -17,27 +17,31 @@ run.
   conference collection. The lists print each title cut to a fixed column
   width, so some titles stop mid-phrase (TR-020 "... (POPS) in").
 - **Systems found: 108** (one table row each; §4)
-  - **HELD: 31.** The system is in `docs/nonlocal/`, verified by listing
-    the archive member in this session. For 4 of the 31, the identity
+  - **HELD: 33.** The system is in `docs/nonlocal/`, verified by listing
+    the archive member in this session; 2 of the 33 (TM-066's
+    drawing-support program, GP-PRO) are printed whole in a held report,
+    found by `reconstruction_survey.md` on 2026-12-12 (§2). For 4 of the 31, the identity
     of the package with the named system is INFERENCE: the package never
     uses the name, and the match rests on its description and
     references. These are COGITO, Consort, the PIMOS load-balancing
     utility and the multiple-alignment editor.
   - **HELD-PART: 7.** One component, one version or one sub-module is on
     disk; the rest is not.
-  - 9 of these 38 are held under another catalogue title, and the survey
+  - 9 of the 38 the 2026-12-04 sweep found held are held under another catalogue title, and the survey
     never names them (§2): 4 HELD, 5 HELD-PART.
   - **PUBLIC: 0.** The whole IFS tree (`ifs/`, fetched 2026-11-20) and the
     rest of the ICOT archive's software (`icot-other/`) are now on disk.
     So an IFS package counts as HELD here, not PUBLIC as it did in the
     survey's §3. No system in the table was found downloadable but not
     on disk.
-  - **CITED-ONLY: 70.** Only the reports name it; no copy was found in
-    any held archive.
+  - **CITED-ONLY: 68** (70 until 2026-12-12). Only the reports name it;
+    no copy was found in any held archive. `reconstruction_survey.md`
+    grades each by how much held text documents it (A to D).
 - **Naming reports**: 290 distinct TR/TM numbers name the 108 systems;
   33 of them are on disk (`lit/trtm/`, `tm/`, `tr/`, top level).
   - 15 systems have at least one naming report on disk.
-  - 11 of those 15 are CITED-ONLY.
+  - 9 of those 15 are CITED-ONLY (11 until the two printed listings
+    were found).
 - **The stack itself is excluded from the 108**: SIMPOS, ESP, KL0, PIMOS,
   PDSS, VPIM, KLIC and ParaGraph. About 65 titles name them. They are the
   subject of the survey's §1-§2 and are all HELD or already listed in §4.
@@ -176,6 +180,13 @@ the row says otherwise).
   - IFS 63 Consort is the solver of TR-738/TM-1199 (INFERENCE).
   - IFS 74 is probably TR-796's "PIMOS load-balancing utility"
     (INFERENCE).
+- Printed whole in a held report (found 2026-12-12 by
+  `reconstruction_survey.md` §2, READ on the OCR of every page):
+  - the **drawing-support program** of TM-066, a LISP Machine program:
+    manual pp. 2-13, Lisp listings pp. 15-35;
+  - **GP-PRO**, TM-025, a DEC-10 Prolog package for the SEILLAC-3
+    display: manual pp. 3-169, Prolog listing pp. 171-195.
+  Neither ran on the PSI or the PIM.
 
 ## 3. Which CITED-ONLY systems matter for this machine
 
@@ -224,7 +235,8 @@ Next in line:
 - The KL1 meta library (TM-976, a manual).
 - The Maeda process-oriented GHC debugger series (TM-800 to TM-1172).
 - The drawing-support program (TM-066 on disk; its author wrote TM-125
-  on the SIMPOS window system).
+  on the SIMPOS window system). Held after all (2026-12-12): TM-066 is a
+  LISP Machine program, printed whole in the report (§2).
 
 Two groups do not matter for this machine:
 - **1983-84 reports** that predate the SIMPOS papers (TR-055 to TR-059,
@@ -291,10 +303,10 @@ they were at master `8fb13eec`, before the links to this file were added.
 | ASTRON (hypothetical reasoning in ESP) | TM-587 (88.08, 藤原 遠) | 0/1 | **CITED-ONLY** | none | PSI, ESP (title) | no | |
 | Coordinator (kernel of the PSI programming system) | TR-061* (84.04, T.Kurokawa) | 1/1 | **CITED-ONLY** | none. `man/coordinator.tex` in IFS 40 is CIL's own tool coordinator (abstract 040), a different program | PSI (title) | no | |
 | General-purpose microprogram assembler, PSI port | TR-021* (83.08, 高木茂行); TM-161* (86.03, 立野裕和) | 2/2 | **CITED-ONLY** | none (`literature_gaps.md`: PU microassembler not found) | PSI (TM-161 title) | no | |
-| Drawing-support program (作図支援プログラム) | TM-066* (84.07, 辻順一郎) | 1/1 | **CITED-ONLY** | none | UNKNOWN (author also wrote TM-125 on the SIMPOS window system) | no | |
+| Drawing-support program (作図支援プログラム) | TM-066* (84.07, 辻順一郎) | 1/1 | **HELD** | printed in TM-066 (`lit/trtm/tm0066.pdf`, READ 2026-12-12): pp. 2-13 the user's manual, pp. 15-35 the Lisp source listings `ICOT:>tsuji>ohp-system.lisp.40` and `ohp.lisp.17` | Symbolics LISP Machine (TM-066 p. 3, `(load '>tsuji>ohp)`; was UNKNOWN; author also wrote TM-125 on the SIMPOS window system) | no | |
 | ACE structure editor (自動カスタマイズ構造エディタ) | TM-634* (88.12, 高田裕志) | 1/1 | **CITED-ONLY** | none (`trtm_progsys.md`: "Fujitsu ACE") | PSI (`simpos/trtm_table.tsv` class, SECONDARY) | no | |
 | Formula editor (論理式エディタ) | TR-171* (86.04, 南 俊朗) | 1/1 | **CITED-ONLY** | none | not PSI-specific (`simpos/trtm_table.tsv`, SECONDARY) | no | |
-| GP-PRO (graphics display library) | TM-025* (83.08, H.Shimizu) | 1/1 | **CITED-ONLY** | none | Prolog, not PSI-specific (`simpos/trtm_table.tsv`, SECONDARY) | no | |
+| GP-PRO (graphics display library) | TM-025* (83.08, H.Shimizu) | 1/1 | **HELD** | printed in TM-025 (`lit/trtm/tm0025.pdf`, READ 2026-12-12): pp. 3-169 the reference manual, appendix 3 pp. 171-195 "GP-PROリスト", the Prolog source | DEC-10 Prolog driving a SEILLAC-3 display (TM-025 p. 4); Prolog, not PSI-specific (`simpos/trtm_table.tsv`, SECONDARY) | no | |
 | MASCOT (protein multiple alignment) | TR-725 (92.01, 廣澤 誠); TR-728 (92.01, M.Hirosawa) | 0/2 | **CITED-ONLY** | none by name. IFS 55 `aligndp.tar.Z` does the same 3-dimensional DP in KL1 but never names MASCOT; identity not claimed | probably PIM / PIMOS (INFERENCE from IFS 55) | no | cited as "Hirosawa et al. 1993a" in IFS 93 `pia_klic/Alignment/sequential/PAPER_s` |
 | Time Warp router (parallel gridless wiring) | TR-805 (92.09, Y.Matsumoto); TR-830 (93.01, Y.Matsumoto); TM-1250 (93.03, 松本幸則) | 0/3 | **CITED-ONLY** | none. IFS 59 `logisim.tar.Z` is the same group's Time Warp logic simulator (TR-711), IFS 58 is a different router (TR-819) | probably PIM / PIMOS (INFERENCE from IFS 59) | no | |
 | GCL (planning/scheduling language) | TM-1137 (91.12, 上田晴康); TM-1164 (92.03, 上田晴康); TM-1201 (92.08, 上田晴康) | 0/3 | **CITED-ONLY** | none | parallel logic language (title); PIMOS: INFERENCE | no | TM-1137 matched by description (same author) |

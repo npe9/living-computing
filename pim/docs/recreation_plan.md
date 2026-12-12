@@ -804,7 +804,8 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Docs: `overview-e.tex` (format control, spooling); menu names.
 - Completeness: name and one paragraph.
 - Today: nothing.
-- Verdict: **not**. U1 D1.
+- Route / oracle: IPSJ 33rd convention 4D-12 (`lit/ipsj/114017_KJ00001330823.pdf` pp. 1-2, read 2026-12-12): `virtual_printer`, `printer_spooler` inheriting `as_spooler`, a management file that survives shut-down, the manipulator's four functions; `overview-e.tex` 1271-1273, 1432-1435. Survey grade B (`reconstruction_survey.md`, 2026-12-12).
+- Verdict: **partial** (was **not** until the 4D-12 paper was read, 2026-12-12). U1 D2.
 
 **S19. The font editor.**
 - Layer: S.
@@ -829,7 +830,8 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Completeness: name to prose.
 - Today: nothing.
 - Route / oracle: none faithful except Edips' menu.
-- Verdict: **not** (Edips **partial**). U1 D1.
+- Survey grade B (`reconstruction_survey.md`, 2026-12-12): Edips (TR-087 p. 8, TM-126 p. 6, the video's `edips` window); the graphics editor (`overview-e.tex` 1467-1469) is probably the PSI graphics tool of TM-785, a full manual (INFERENCE; register row RCN-graphics_tool).
+- Verdict: **partial** (Edips and the graphics editor; the pattern editor and document processing stay names). U1 D2.
 
 **S21. Window manipulator, process manipulator, user process list, whiteboard.**
 - Layer: S.
@@ -850,7 +852,8 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   kanji_28 not built (`gaps.md` rows FONT-*).
 - Route / oracle: none faithful for kanji. Use the held psdpim fonts
   where they fit.
-- Verdict: **not**. U2 D1.
+- Survey grade B (`reconstruction_survey.md`, 2026-12-12): the format is decoded and the fonts rule (owner, 2026-12-12) names the glyph sources; the FONT-* rows carry the work.
+- Verdict: **partial**. U2 D2.
 
 **S23. The `#` constants' numeric values (`key#`, `mouse#`, `pf#`, `control#`).**
 - Layer: S.
@@ -919,8 +922,8 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Docs: `ifs/INFO` cesp pages.
 - Completeness: name.
 - Today: nothing.
-- Route / oracle: acquisition only.
-- Verdict: **not**. U1 D1.
+- Route / oracle: `ifs/INFO.tar.Z` member `cesp` (read 2026-12-12), "A guide to converting ESP programs to CESP programs": environment (SUN4, SunOS 4.x, X11R4), the built-in differences (`heap_vector` / `stack_vector` as `impure_vector` / `pure_vector`, operators, I/O). The CESP Language Manual it cites is not held. A CESP mode of espc, checked by the held CESP packages (IFS 14, 37, 43). Survey grade B (`reconstruction_survey.md`, 2026-12-12).
+- Verdict: **partial**. U1 D2.
 
 ### 3.6 Applications (layer A)
 
@@ -999,12 +1002,14 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   - Who might still hold a copy (named, not contacted): 野呂正行
     (Rikkyo, the Risa/Asir author), 竹島卓, 横山和弘 (Rikkyo), Fujitsu
     SSL's delivery tapes, and JIPDEC/AITEC's IFS deposit tapes.
-- Verdict: **not**. U1 D1.
+- Survey grade B (`reconstruction_survey.md`, 2026-12-12): reduced, from the algorithm reports and the 5L-10 paper; no user manual is held.
+- Verdict: **partial** (the algorithms; the user language from one page). U1 D2.
 
 **A4. QUTE, IFS 26.**
 - Layer: A.
 - What: a UNIX program, not this machine.
-- Verdict: **not**.
+- Docs: FGCS'84 `fgcs/1984/FGCS84en-proc/84eFLP1-2.pdf` (9 pp.): syntax, semantics, examples. Survey grade B (`reconstruction_survey.md`, 2026-12-12); not this machine (DEC-2060).
+- Verdict: **partial**.
 
 **A5. The CAL cross system.**
 - Layer: A.
@@ -1020,7 +1025,8 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Docs: via `environment_audit.md` §7.
 - Route / oracle: search the TRs for printed text before calling any of
   them lost.
-- Verdict: **not** (until printed text is found).
+- Printed text found (survey grade B (`reconstruction_survey.md`, 2026-12-12)): FGCS'92 `92ePIM-2.pdf` pp. 8-9 (the programs, problem sizes, speed-up figures), TM-1260 p. 30, TR-742 pp. 9-11, TR-799 pp. 11, 20-22.
+- Verdict: **partial** (pentomino and best-path rebuilt from the descriptions; the figures and the problems' known answers as oracle).
 
 **A7. helic2's missing files (about 390 of 590) and rodin's modules (4 of 111 recovered).**
 - Layer: A.
@@ -1221,11 +1227,11 @@ outside the repository and needs the owner.
 | M | 5 | 0 | 3 (M1, M3, M4) | 2 (M2, M5) | 0 |
 | O | 3 | 0 | 1 (O1) | 1 (O3) | 1 (O2, not needed) |
 | H | 4 | 1 (H1, from held binary plus docs) | 3 (H2, H3, H4) | 0 | 0 |
-| S | 24 | 7 (S1, S3, S4, S9, S11, S19, S24) | 12 (S2, S5, S6, S7, S8, S10, S12, S13, S14, S16, S21, S23) | 5 (S15, S17, S18, S20, S22) | 0 |
-| E | 3 | 0 | 2 (E1, E2) | 1 (E3) | 0 |
-| A | 7 | 2 (A1, A2) | 0 | 4 (A3, A4, A5, A6) | 1 (A7, unknown) |
-| all | 46 | 10 | 21 | 13 | 2 |
+| S | 24 | 7 (S1, S3, S4, S9, S11, S19, S24) | 15 (S2, S5, S6, S7, S8, S10, S12, S13, S14, S16, S18, S20, S21, S22, S23) | 2 (S15, S17) | 0 |
+| E | 3 | 0 | 3 (E1, E2, E3) | 0 | 0 |
+| A | 7 | 2 (A1, A2) | 3 (A3, A4, A6) | 1 (A5) | 1 (A7, unknown) |
+| all | 46 | 10 | 28 | 6 | 2 |
 
 Notes on the table:
-- S20 counts as "not". Edips, inside it, is partial.
+- S20 counts as partial (Edips and the graphics editor). S18, S20, S22, E3, A3, A4 and A6 moved from "not" to partial on 2026-12-12, after `reconstruction_survey.md` found held text for each.
 - A2's demo programs are "not". Its printed examples are recreatable.
