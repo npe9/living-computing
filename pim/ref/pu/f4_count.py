@@ -1234,6 +1234,14 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # F4 twenty-third milestone: set_string_element's (boot/0
             # 247030, z unbound: 5064 'call 0d89', return 5065; as above)
             ('bb_susp_frame_sse', {0x5065}, 'END_PENDING_FRAMES'),
+            # b_and's (boot/0 556199, owner decision 31: the unbound row
+            # 29a4 'call 0d87', return 29a5; as above)
+            ('bb_susp_frame_band', {0x29a5}, 'END_PENDING_FRAMES'),
+            # b_or's (boot/0 556206: 29ac 'call 0d87', return 29ad)
+            ('bb_susp_frame_bor', {0x29ad}, 'END_PENDING_FRAMES'),
+            # new_instruction's (boot/0 556211, operand 2: 1eab 'call
+            # 0d88', return 1eac; as above)
+            ('bb_susp_frame_ni', {0x1eac}, 'END_PENDING_FRAMES'),
             # the operand subroutine's exit for an operand at position 2 or
             # 3 (boot/0 247030, set_string_element's z, position 3): 0dd2
             # 'XR <- W03' (R03 = the position), 0de0 'alu <- XR' (the
@@ -1285,6 +1293,10 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # element a REFo, the OURS vector unifier's vector_element at
             # boot/0 5395; as above, INFERENCE, word-scoped)
             ('ve_elem_refo_w1d', {0x0e08}, 'LONG_EM1_FREE_W_WORDS'),
+            # F4 twenty-third milestone: 0e0a, the same word's VECT2o row (a
+            # b_vector_element's element a REFo to a VECT2o, boot/0 555517;
+            # as above, INFERENCE, word-scoped)
+            ('bve_elem_vect2_w1d', {0x0e0a}, 'LONG_EM1_FREE_W_WORDS'),
             # F4 twenty-first milestone: otherwise's goal save of arity 13
             # (boot/0 64887; 1c36-1c38 W1a = 2 past the ten cells, alu :=
             # W1a - 1): 1c39 'R0e <- 0' (DSTF e, EM1 10) = jr := the
@@ -1655,6 +1667,9 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf2_unbound_mul_hookx': ('ODPF2_UNBOUND', ('b_multiply', 0x07, 0x0b)),  # 5138
             'odpf2_unbound_add_refo': ('ODPF2_UNBOUND', ('b_add', 0x06, 0x08)),       # 5140
             'odpf2_unbound_mul_refx': ('ODPF2_UNBOUND', ('b_multiply', 0x07, 0x08)),  # 72596 (F4 twenty-second)
+            'odpf2_unbound_and_refo': ('ODPF2_UNBOUND', ('b_and', 0x06, 0x08)),       # 556199 (F4 twenty-third)
+            'odpf2_unbound_or_refo': ('ODPF2_UNBOUND', ('b_or', 0x06, 0x08)),         # 556206 (F4 twenty-third)
+            'odpf2_unbound_and_refx': ('ODPF2_UNBOUND', ('b_and', 0x07, 0x08)),       # 556208 (F4 twenty-third)
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
             'wint_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_integer'),
@@ -2074,7 +2089,17 @@ BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               # instruction (3 in, 1 out): 2d1 := jump 259, the instruction
               # at 259 / 25a, get_value 25b, proceed 25c (free: 258 is named
               # by an S2 immediate (f4_ahead2 dsites: 1a5a), so skipped)
-              0xd1: dict(name='set_string_element', form='jump', at=0x259)}
+              0xd1: dict(name='set_string_element', form='jump', at=0x259),
+              # b_and on a REFo to an unbound variable (boot/0 556199, owner
+              # decision 31's unbound row): continuation 25d / 25e (free:
+              # named by no S2 immediate)
+              0xc7: dict(name='b_and', form='astage', at=0x25d),
+              # b_or on a REFo to an unbound variable (boot/0 556206; as
+              # b_and): continuation 25f / 260
+              0xc8: dict(name='b_or', form='astage', at=0x25f),
+              # new_instruction on a REFx to a hooked variable (operand 2,
+              # boot/0 556211): continuation 261 / 262
+              0xd5: dict(name='new_instruction', form='astage', at=0x261)}
 BB_SUSPEND_OFF = set()           # opcodes whose cells are left out
 BB_SUSPEND_CONT_OFF = set()      # opcodes whose A-stage rule / jump is left out
 BB_SUSPEND_GETV_OFF = set()      # opcodes whose get_value is left out

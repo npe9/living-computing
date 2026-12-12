@@ -137,7 +137,14 @@ def unify(m, a, b):
         if ka == 'hook':
             bind_hook(m, wa, ra, wb)
         else:
-            bind_hook(m, wb, rb, wa)
+            # F4 twenty-third milestone (OBSERVED ipl:boot/0 556233, decision
+            # 25's OURS get_value 3, 2 at 25f after the woken b_or: A[y] a
+            # REFo to a {HOOKx, ..} variable, A[x] an INTo): the cell :=
+            # the value as it stands (INTo), not marked as A[x]'s side
+            # through a HOOKx is (f4_arms gv_wake3_refo, SYNTHETIC).  Only
+            # this shape run on A[y]'s side.  Injection 'gv_y_hookx_mark'
+            # (marked as A[x]'s)
+            bind_hook(m, wb, rb, wa, hookx_marks='gv_y_hookx_mark' in pimf.INJECTED)
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 2 and ra[0][0] == REF and rb[0][0] == REF and rb[1][0] == REF \
             and wa[1] != wb[1] and 'gv_vv_chain2_off' not in pimf.INJECTED:
@@ -288,7 +295,7 @@ def vect_dcode_goal(m, va, vb, n):
     m.setR(0x16, (pimf.INT, m.R(0x16)[1] + 1))
 
 
-def bind_hook(m, var, refs, value):
+def bind_hook(m, var, refs, value, hookx_marks=True):
     """get_bound_value binding a variable with one goal hooked on it (F4
     second milestone, boot0 instruction 126; HELD, 40 words: 0c84 binds,
     0b20-0b23 take the goal off the hook, its link := nil, 4d1a-4d3e
@@ -351,7 +358,7 @@ def bind_hook(m, var, refs, value):
         if not same_entry(m, m.M(g + 13), m.R(0x12)) and not other_entry_ok(m, g, len(gs)):
             raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
                             % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
-    shared = any(r[0] == REFx for r in refs) or h[0] == HOOKx
+    shared = any(r[0] == REFx for r in refs) or h[0] == HOOKx and hookx_marks
     m.setM(var[1], (value[0] | 1, value[1]) if shared and value[0] < 0x20 and value[0] != UNDF
            and 'hook_chain_mark_off' not in pimf.INJECTED else value)
     for g in (gs[::-1] if 'hook_chain_reverse' in pimf.INJECTED else gs):

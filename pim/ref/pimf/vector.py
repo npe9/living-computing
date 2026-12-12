@@ -175,6 +175,12 @@ def body_operand(m, n, pos, prior=()):
     return v if 'refx_no_mrb' in pimf.INJECTED else mrb_on(v)
 
 
+# b_vector_element's element tags reached through a REFo in an MRB-on
+# vector (F4 twenty-third milestone, ipl:boot/0 555246 INTo, 555362 STRGo,
+# 555447 LISTo, 555517 VECT2o; the vector MRB off: 555490)
+BVE_REFO_RUN = {INT, STRG, pimf.LIST, VECT0 + 4}
+
+
 @routine('b_vector_element')
 def b_vector_element_5000(m):
     """two cells (w4 in the second): b_vector_element(V = A[x], I = A[y],
@@ -190,6 +196,27 @@ def b_vector_element_5000(m):
     base, n = parts
     if not i[1] < n:
         raise Unreached('b_vector_element: index %d of %d (the exception)' % (i[1], n))
+    raw = m.M(base + i[1])
+    if (v[0] & 1 or 'bve_refo_vect_mrb_off' not in pimf.INJECTED) and raw[0] == REF and m.M(raw[1])[0] in BVE_REFO_RUN and 'bve_refo_atomic_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 555246, an MRB-on
+        # vector whose element is a REFo to an INTo, HELD 37 words; 555362
+        # STRGo, 555447 LISTo; 555490 an MRB-off VECT2o's element a REFo to
+        # an STRGo, HELD 34 words): the element cell := the value (a
+        # pointer with its MRB on, an INT as it is), the REFo's cell freed
+        # onto R19 stamped VECT1o (0dd0's 'R19 <- {VECT1o, MAR1}', as
+        # body_operand's; R19's own tag 11 at 555490 tells them apart), A[z]
+        # := the same value.  Injections 'bve_refo_atomic_off' (the old
+        # raise), 'bve_refo_vect_mrb_off' (an MRB-off vector raised)
+        t = m.M(raw[1])
+        if t[0] in (STRG, pimf.LIST, VECT0 + 4):
+            t = mrb_on(t)
+        m.setM(base + i[1], t)
+        free_refo(m, raw, VECT1)
+        size_r03(m, v, n)
+        m.setA(m.z, t)
+        m.setA(w4, v)
+        end_two_cells(m)
+        return
     e = read_or(m, v, base + i[1])
     if e[0] & ~1 in (REF, UNDF) or e[0] in (0x0a, 0x0b, 0x0c, 0x28):
         raise Unreached('b_vector_element: the element %s, not run' % fmt(e))

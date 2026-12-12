@@ -503,7 +503,11 @@ def string_3ad7(m):
     """A[y] := the length, A[z] := the element size, from the descriptor
     {CDESC, ..} (as pimm.Machine.string_length; HELD 43)"""
     w = m.A(m.x)
-    if w[0] == INT and 'string_fail_int_off' not in pimf.INJECTED:
+    if (w[0] == INT and 'string_fail_int_off' not in pimf.INJECTED
+            # F4 twenty-third milestone (OBSERVED ipl:boot/0 555626, HELD the
+            # same 4 words): an ATOMo held directly, the same arm.
+            # Injection 'string_fail_atom_off'
+            or w[0] == pimf.ATOM and 'string_fail_atom_off' not in pimf.INJECTED):
         # F4 seventeenth milestone (ipl:boot/0 3383, HELD 4 words 3ad7-3ada:
         # 3ad7's CNDF d tag test not STRG, no branch to 3ae1; 3ad9 XR :=
         # R11, 3ada R04 := XR + 1, end): an INTo held directly is not a

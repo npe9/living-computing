@@ -92,19 +92,29 @@ def read_variable_34a0(m):
             # 34a2 does (HELD)
             m.setA(m.x, c)
             retag_r19(m)
-        elif t[0] == REF and m.M(t[1])[0] == INT and 'rv_chain2_off' not in pimf.INJECTED:
+        elif t[0] == REF and (m.M(t[1])[0] == INT or m.M(t[1])[0] == ATOM | 1
+                              and 'rv_chain2_atomx_off' not in pimf.INJECTED) \
+                and 'rv_chain2_off' not in pimf.INJECTED:
             # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4695, HELD 9
             # words 34a0-34a2 3498 3499 3440 3498 3499 3442): a chain of
             # two REFo to an MRB-off INT: both cells freed in chain order
             # (3499 twice, R19's own tag), A[x] and the cell := the value.
             # Other values at the chain's end NOT run.  Injection
             # 'rv_chain2_off'
+            # F4 twenty-third milestone (OBSERVED ipl:boot/0 555463, HELD 11
+            # words): a chain of two REFo to an ATOMx: A[x] and the cell :=
+            # the atom with its MRB off; only the first REFo's cell freed,
+            # the second's kept (its MRB-on word is the shared cell).
+            # Injection 'rv_chain2_atomx_off' (the old raise)
             v = m.M(t[1])
+            shared = v[0] & 1
+            v = (v[0] & ~1, v[1])
             m.setA(m.x, v)
             m.setM(sp[1], v)
             retag_r19(m)
             free_refo(m, c, FREE_STAMP)
-            free_refo(m, t, FREE_STAMP)
+            if not shared:
+                free_refo(m, t, FREE_STAMP)
         elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x0c, 0x28):
             # (0x0c MHOOK only under 'rv_mhook_off' / 'read_hooked_off':
             # the arm above)

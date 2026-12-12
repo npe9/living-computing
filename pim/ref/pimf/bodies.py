@@ -47,7 +47,10 @@ def int_operand(m, n):
 # decision 31's (kind, x as held, the end's tag) run on ipl:boot/0, as
 # setup.ODPF2_UNBOUND (f4_count F4_SETUP): 5131, 5138, 5140
 BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, UNDF),
-              ('b_multiply', REFx, UNDF)}     # F4 twenty-second: 72596
+              ('b_multiply', REFx, UNDF),     # F4 twenty-second: 72596
+              ('b_and', REF, UNDF),           # F4 twenty-third: 556199
+              ('b_or', REF, UNDF),            # F4 twenty-third: 556206
+              ('b_and', REFx, UNDF)}          # F4 twenty-third: 556208
 # collect_value's string records run (the words L after the record word; F4
 # twenty-first milestone, ipl:boot/0 5232 and 7296; 1987: twenty-second, 67547)
 CVAL_STRG_RUN = {2, 423, 420, 1987, 1984,
@@ -263,8 +266,9 @@ def body_builtin_suspend(m, w, refs, pos, prior=()):
     more than one REF.  Injection 'bb_suspend_off' (the old raise)"""
     if 'bb_suspend_off' in pimf.INJECTED:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
-    if pos not in (1, 3) or len(refs) != 1 or refs[0][0] not in (REF, REFx) \
-            or pos == 3 and 'bb_suspend_pos3_off' in pimf.INJECTED:
+    if pos not in (1, 2, 3) or len(refs) != 1 or refs[0][0] not in (REF, REFx) \
+            or pos == 3 and 'bb_suspend_pos3_off' in pimf.INJECTED \
+            or pos == 2 and 'bb_suspend_pos2_off' in pimf.INJECTED:
         raise Unreached('%s: a suspension on operand %d through %d REFs, not run'
                         % (m.name, pos, len(refs)))
     if pos == 3 and 'bb_suspend_prior_off' not in pimf.INJECTED:
@@ -277,6 +281,10 @@ def body_builtin_suspend(m, w, refs, pos, prior=()):
         # 'bb_suspend_prior_off' (A[x], A[y] left as held)
         m.setA(m.x, prior[0])
         m.setA(m.y, prior[1])
+    if pos == 2 and 'bb_suspend_prior_off' not in pimf.INJECTED:
+        # (F4 twenty-third milestone, OBSERVED ipl:boot/0 556211,
+        # new_instruction's Value: 0dda 'opd9 <- XR', operand 1's value)
+        m.setA(m.x, prior[0])
     m.setA((m.x, m.y, m.z)[pos - 1], refs[-1])
     bb_suspend(m, refs[-1], None)
 

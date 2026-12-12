@@ -85,15 +85,25 @@ def _library_code():
 _library_code()
 
 import pimf  # noqa: E402
-from pimf import routine, Unreached, sx16, fmt, M32, INT, ATOM, REF, UNDF  # noqa: E402
+from pimf import routine, Unreached, sx16, fmt, M32, INT, ATOM, REF, REFx, UNDF  # noqa: E402
 from vector import body_operand
 
 TAG_MAX = 0xff          # INFERENCE: the tag byte
 
 
-def _operand(m, n, pos):
+def _operand(m, n, pos, prior=()):
     """body_operand, or None for an unbound operand (the suspension)"""
     w = m.A(n)
+    if pos == 2 and w[0] == REFx and m.M(w[1])[0] == 0x0b \
+            and 'ni_hooked_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (owner decision 25; OBSERVED ipl:boot/0
+        # 556211, new_instruction's Value a REFx to a variable a b_and goal
+        # is hooked on): 0d88 -> 0dd2 -> 0de0-0de2 (jr 2) -> 0dda 'opd9 <-
+        # XR' (0de0's R11, operand 1's value) -> 0de3 'opda <- MAR1' -> 4d80,
+        # the shared suspension (bodies.body_builtin_suspend).  Injection
+        # 'ni_hooked_off' (the old raise)
+        import bodies
+        bodies.body_builtin_suspend(m, w, [w], pos, prior)
     if w[0] & ~1 == UNDF:
         return None
     if w[0] & 1 and w[0] < 0x10 and w[0] & ~1 != REF:
@@ -117,7 +127,7 @@ def new_instruction_1eaa(m):
     t = _operand(m, tx, 1)
     if t is None:
         raise Unreached('new_instruction: suspend (not modelled)')
-    v = _operand(m, vy, 2)
+    v = _operand(m, vy, 2, (t,))
     if v is None:
         raise Unreached('new_instruction: suspend (not modelled)')
     if t[0] & ~1 != INT:
