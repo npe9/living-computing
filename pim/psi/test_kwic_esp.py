@@ -5,30 +5,46 @@ kl0 with the SIMPOS stand-ins: psi/kwic_esp.py, psi/readme/kwic_esp.md.
 The routes (HELD: doc/INSTALL (4)-(5); the manual kwman.tex §2.1-2.2):
   start  the system menu, KWIC (its top menu "KWIC system_N", §2.1.1 Fig.
          fiKwSysRoot), 終了 (§2.1.2): the KWIC process ends;
-  sheet  INSTALL (4) in the SIMPOS shell (`alias dtc yourei_v2##
+  sheet_exit  INSTALL (4) in the SIMPOS shell (`alias dtc yourei_v2##
          dbDeclTableCompiler.`, `dtc +s { ltbroot:source>kwic>standard.
          decl.`: the declaration table db29s##declaration_table compiled,
-         catalogued and saved, the shell back at `$`), then KWIC and the
-         keyword sheet (§2.2.1.1): the stop is FINDING, the word dictionary
-         db29s##dic is not catalogued, because INSTALL (5) dbm cannot run
-         (dbD_Maker's goal/5 is refused at compile: the machine built-ins
-         new_atom/1 and value/2 have no witnessed opcode; test_dbm_refused).
+         catalogued and saved, the shell back at `$`); INSTALL (5) (`alias
+         dbm yourei_v2##dbD_Maker.`, `dbm overwrite +s &source ltbroot:
+         source>kwic>*.cil &def_jukugo ltbroot:source>kwic>idiom.`: the
+         word dictionary db29s##dic and its indexes made from the held
+         5G.cil and db/idiom, catalogued and saved, through the OURS
+         built-ins new_atom/1, value/2 and apply/2 behind
+         kwic_esp.OURS_BUILTINS); then KWIC, the keyword sheet (§2.2.1.1,
+         Fig. fiKwInSheet: 出典, key#, #1, WILD CARD, #2, コマンド), its
+         コマンド (§2.2.1.2, fiKwInSheetCom) and キーワード入力・検索を
+         終了する: the sheet's process ends, the top menu stays.
+With OURS_BUILTINS off, dbD_Maker's goal/5 is refused at compile (the
+machine built-ins new_atom/1 and value/2 have no witnessed opcode;
+test_builtins_off).
 
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the tests are
 skipped.
 
-Injections, OBSERVED 2026-12-12 (tools/injections/kwic_esp.json, all 9
-caught as documented):
-  bank_inserts_dropped: test_compile, test_dtc, test_inserted_locals, test_sheet_stop, test_start_route
-  anonymous_not_shared: test_dtc, test_shared_anonymous, test_sheet_stop
-  term_class_cells_kept: test_dtc, test_sheet_stop
-  qualified_terms_off: test_dtc, test_sheet_stop
-  set_package_rewrite_off: test_dtc, test_sheet_stop
-  decl_package_not_made: test_dtc, test_sheet_stop
-  dic_missing_silent: test_sheet_stop
-  time_present_missing: test_dtc, test_sheet_stop
-  options_dropped: test_dtc, test_sheet_stop
+Injections, OBSERVED 2026-12-12, second round (tools/injections/kwic_esp.json,
+all 16 caught as documented; dic_missing_silent dropped: db29s##dic is
+catalogued now, so that path runs on no route):
+  bank_inserts_dropped: test_builtins_off, test_compile, test_dbm, test_dtc, test_inserted_locals, test_sheet, test_start_route
+  anonymous_not_shared: test_dbm, test_dtc, test_shared_anonymous, test_sheet
+  term_class_cells_kept: test_dbm, test_dtc, test_sheet
+  qualified_terms_off: test_dbm, test_dtc, test_sheet
+  set_package_rewrite_off: test_dbm, test_dtc, test_sheet
+  decl_package_not_made: test_dbm, test_dtc, test_sheet
+  time_present_missing: test_dbm, test_dtc, test_sheet
+  options_dropped: test_dbm, test_dtc, test_sheet
+  ours_builtins_off: test_compile, test_dbm, test_sheet
+  idiom_tabs_kept: test_dbm, test_dtc, test_layout_tabs, test_sheet
+  dic_package_rewrite_off: test_dbm, test_sheet
+  prefix_section_word_off: test_dbm, test_prefix_section_word, test_sheet
+  ttt_reverse_order: test_two_three_tree
+  font_13_clause_off: test_sheet
+  set_mode_model_off: test_sheet
+  kwic_font_fallback_off: test_sheet
 """
 import json
 import os
@@ -42,7 +58,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
 
-LIMIT = 300      # s for a session (a few s measured, 2026-12-12)
+LIMIT = 300      # s for a session (sheet_exit about 85 s measured, 2026-12-12)
 _RUN = {}
 
 
@@ -94,14 +110,16 @@ def compiled():
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')
 class Install(unittest.TestCase):
     def test_compile(self):
-        # MEASURED 2026-12-12: 109 classes in 31 files (two defined twice,
-        # the later kept, as the librarian's catalogue does), 107 held
-        # classes compiled (+2 OURS), 1 dropped, 0 failed, 205 predicates
-        # refused (each listed by `kwic_esp.py compile`)
+        # MEASURED 2026-12-12 (second round): 109 classes in 31 files (two
+        # defined twice, the later kept, as the librarian's catalogue
+        # does), 107 held classes compiled (+5 OURS), 0 dropped (the
+        # inEditor1.esp `<+` rewrite), 0 failed, 151 predicates refused
+        # (205 with OURS_BUILTINS off; each listed by `kwic_esp.py compile`)
         ts, rep = compiled()
         self.assertEqual((rep['classes'], rep['dups'], len(ts) - len(rep['ours']),
-                          len(rep['dropped']), len(rep['failed']), len(rep['refused'])),
-                         (109, 2, 107, 1, 0, 205))
+                          len(rep['dropped']), len(rep['failed']), len(rep['refused']),
+                          len(rep['ours'])),
+                         (109, 2, 107, 0, 0, 151, 5))
 
     def test_inserted_locals(self):
         # the macro banks' `:- inserta(l, (...))` predicates are compiled
@@ -111,15 +129,46 @@ class Install(unittest.TestCase):
         t = [t for t in ts if t.id == 'yourei_v2##dbDeclTableCompiler'][0]
         self.assertIn(('CHECK_OPTIONS', 4), {(p.name, p.arity) for p in t.locals})
 
-    def test_dbm_refused(self):
-        # FINDING: INSTALL (5)'s dbD_Maker cannot run: its goal/5 calls
-        # locals refused for the built-ins new_atom/1 and value/2
-        _, rep = compiled()
-        mine = [r for r in rep['refused'] if r[0] == 'yourei_v2##dbD_Maker']
-        why = ' '.join(str(r[2]) + ' ' + str(r[3]) for r in mine)
-        self.assertIn('built-in new_atom/1', why)
-        self.assertIn('built-in value/2', why)
-        self.assertIn(('goal', 5), {(r[1][0], r[1][1]) for r in mine})
+    def test_builtins_off(self):
+        # with kwic_esp.OURS_BUILTINS off (the owner's flag), INSTALL (5)'s
+        # dbD_Maker cannot run: its goal/5 calls locals refused for the
+        # built-ins new_atom/1 and value/2 (205 refused); a child process,
+        # so the flag-on compile here is not touched
+        code = ('import sys; sys.path[:0] = %r\n'
+                'import kwic_esp\n'
+                'kwic_esp.OURS_BUILTINS = False\n'
+                'ts, rep = kwic_esp.compile_package()\n'
+                'mine = [r for r in rep["refused"] if r[0] == "yourei_v2##dbD_Maker"]\n'
+                'print(len(rep["refused"]), len(rep["ours"]))\n'
+                'print(" ".join(str(r[2]) + " " + str(r[3]) for r in mine))\n'
+                'print(("goal", 5) in {(r[1][0], r[1][1]) for r in mine})\n'
+                % ([HERE, os.path.join(HERE, '..', 'tools'), os.path.join(HERE, '..', 'ref', 'pimm'),
+                    os.path.join(HERE, '..', 'asm')],))
+        p = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True,
+                           timeout=LIMIT)
+        lines = p.stdout.splitlines()
+        self.assertEqual(lines[0], '205 4', p.stderr[-500:])
+        self.assertIn('built-in new_atom/1', lines[1])
+        self.assertIn('built-in value/2', lines[1])
+        self.assertEqual(lines[2], 'True')
+
+    def test_builtin_sites(self):
+        # the OURS built-in rewrites' sites in the held sources (grep,
+        # 2026-12-12): new_atom/1 15 (dbDM, dbDM_Tsearch, displays,
+        # functions, inSheet2, menus, scrolls, vsearch, v2_macro.mac),
+        # value/2 1 (dbDM.esp:575), apply/2 5 (functions.esp)
+        import kwic_esp
+        tot = {}
+        files = {}
+        for n in kwic_esp.sources():
+            for why, c in kwic_esp.builtin_sites(kwic_esp.text(n)):
+                tot[why] = tot.get(why, 0) + c
+                if c:
+                    files.setdefault(why, set()).add(n.split('/')[-1])
+        self.assertEqual(tot, {'new_atom/1 (OURS builtin)': 15, 'value/2 (OURS builtin)': 1,
+                               'apply/2 (OURS builtin)': 5})
+        self.assertEqual(files['value/2 (OURS builtin)'], {'dbDM.esp'})
+        self.assertEqual(files['apply/2 (OURS builtin)'], {'functions.esp'})
 
     def test_rewrites_found_once(self):
         import kwic_esp
@@ -141,7 +190,7 @@ class Session(unittest.TestCase):
         self.assertEqual(rep['dots'], {'menu': 124193, 'top': 118281, 'exit': 118174})
 
     def test_dtc(self):
-        stop, rep = session('sheet')
+        stop, rep = session('sheet_exit')
         t = shell_text(rep)
         for frag in ('$ alias dtc yourei_v2##dbDeclTableCompiler.\n',
                      '$ dtc +s { ltbroot:source>kwic>standard.decl.\n',
@@ -155,20 +204,50 @@ class Session(unittest.TestCase):
                      '   declaration_table\nSaving declaration_table...\n end.\n'
                      '% making time = 00:00:00\n$'):
             self.assertIn(frag, t)
-        self.assertEqual(rep['catalogue'], ['db29s##declaration_table'])
+        self.assertIn('db29s##declaration_table', rep['catalogue'])
 
-    def test_sheet_stop(self):
-        stop, rep = session('sheet')
-        self.assertEqual(stop, 'simpos: library: class db29s##dic is not catalogued')
-        self.assertEqual(rep['stages'], ['menu', 'shell', 'alias_dtc', 'dtc', 'menu2', 'top', 'sheet'])
-        self.assertEqual(rep['where'][:3], ['yourei_v2##fncFunction @231', 'yourei_v2##fncFunction @215',
-                                            'yourei_v2##dbSearch_F @168'])
-        # OBSERVED 2026-12-12 (docs/simpos/screens/kwic_esp_4-7): the
-        # shell, dtc's report, the top menu again (KWIC system_8), the
-        # sheet's "making the window" window
+    def test_dbm(self):
+        # INSTALL (5) to its end on 5G.cil + db/idiom (RUNS-NO-ORACLE:
+        # nothing printed shows dbm's output): the dictionary, its source
+        # (SBB), the feature index (two keys) and the tag index, each
+        # catalogued in db29s and saved, the shell back at `$`
+        stop, rep = session('sheet_exit')
+        t = shell_text(rep)
+        for frag in ('$ alias dbm yourei_v2##dbD_Maker.\n',
+                     '$ dbm overwrite +s &source ltbroot:source>kwic>*.cil '
+                     '&def_jukugo ltbroot:source>kwic>idiom.\n',
+                     'text_database maker\n',
+                     '% 20-May-93\n',
+                     '% reading >sys>user>pmpsi>ltbroot>source>kwic>5G.cil.1 at 00:00:00\n',
+                     '% put manager_file at 00:00:00\n',
+                     'Saving dic1...\n end.', 'Saving dic...\n end.',
+                     'Saving dic_SBB...\n end.', 'Saving dic_Findex...\n end.',
+                     'Saving dic_Tindex...\n end.\n\n% 0H 0M 0.0S\n$ '):
+            self.assertIn(frag, t)
+        # 21 sentences read (the dots and the ! every tenth)
+        read = t.split('5G.cil.1 at 00:00:00\n')[1].split('\n\n')[0]
+        self.assertEqual(read.count('.') + read.count('!'), 21)
+        self.assertEqual(rep['catalogue'], ['db29s##' + c for c in (
+            'declaration_table', 'dic', 'dic1', 'dic_Findex', 'dic_Findex1', 'dic_Findex2',
+            'dic_SBB', 'dic_SBB1', 'dic_Tindex', 'dic_Tindex1')])
+
+    def test_sheet(self):
+        # the keyword sheet (kwman §2.2.1.1, fiKwInSheet), its コマンド
+        # window (§2.2.1.2, fiKwInSheetCom) and キーワード入力・検索を終了する:
+        # the sheet's process ends, the top menu stays (RUNS-MATCHES the
+        # text's items; the figures are blank in the held TeX)
+        stop, rep = session('sheet_exit')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> has ended')
+        self.assertEqual(rep['stages'], ['menu', 'shell', 'alias_dtc', 'dtc', 'alias_dbm', 'dbm',
+                                         'menu2', 'top', 'sheet', 'command', 'sheet_end'])
+        # OBSERVED 2026-12-12 (docs/simpos/screens/kwic_esp_4-13): the
+        # shell, dtc's report (its “ drawn since the fonts rule, not a
+        # box), dbm's, the top menu again (KWIC system_9), the sheet
+        # (KWIC keyword_sheet_10), its command window, the sheet gone
         self.assertEqual(rep['dots'], {'menu': 124193, 'shell': 118443, 'alias_dtc': 119826,
-                                       'dtc': 131461, 'menu2': 137480, 'top': 131572,
-                                       'sheet': 121111})
+                                       'dtc': 131420, 'alias_dbm': 129604, 'dbm': 125024,
+                                       'menu2': 131043, 'top': 126561, 'sheet': 136006,
+                                       'command': 137105, 'sheet_end': 129071})
 
 
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')
@@ -193,6 +272,37 @@ class Units(unittest.TestCase):
         self.assertNotEqual(out['X'][1], '_')
         once = ['cmp', 'f', [['var', 'X', 1]], 1]
         self.assertEqual(espc.shared_anonymous(dict(b), once)['X'][1], '_')
+
+    def test_two_three_tree(self):
+        # the OURS two_three_tree representation: [{Key, Object}, ...] in
+        # key order (integers before atoms, atoms by name)
+        import kwic_esp
+        import kl0 as K
+        items = [(kwic_esp._ttt_key(k), k, K.Atom('v%s' % i))
+                 for i, k in enumerate([K.Atom('b'), 3, K.Atom('a'), 1])]
+        t = kwic_esp._ttt_term(items)
+        self.assertEqual([K.deref(k) for _s, k, _v in kwic_esp._ttt_items(t)],
+                         [1, 3, K.Atom('a'), K.Atom('b')])
+        self.assertEqual(kwic_esp._ttt_term([]), K.NIL)
+
+    def test_prefix_section_word(self):
+        # librarian class_term_text: a section word read as a prefix
+        # operator after `;` (dbDM.esp:1452 `... ; local Local`) is written
+        # on its own line (before: "does not end with `end`")
+        import kl0 as K
+        import librarian_simpos as LS
+        A, V, X = K.Atom, K.Vec, K.Var()
+        c1 = V([A(':-'), V([A('p'), X]), A('true')])
+        c2 = V([A(':-'), V([A('q'), X]), V([A('r'), X])])
+        body = V([A(';'), c1, V([A(';'), V([A('local'), c2]), A('end')])])
+        self.assertEqual(LS.class_term_text(K, 'c', body),
+                         'class c has\n    p(A):-true;\nlocal\n    q(A):-r(A);\nend.\n')
+
+    def test_layout_tabs(self):
+        # db/idiom's tabs (12) read as spaces: text_of renders a tab as the
+        # cell <0009>, and the 133rd jukugo term then never read
+        import kwic_esp
+        self.assertEqual(kwic_esp.layout_tabs('a\tb\n'), 'a b\n')
 
     def test_cells_as_chars(self):
         import librarian_simpos as LS
