@@ -15,6 +15,17 @@
      names no row";
    - a spot-checked method's label block changes (its sha1): --check
      FAILS "STALE spot-check row";
+   OBSERVED 2026-12-11 (the census rows; the targets computed from the
+   parsed census, so a census change does not break them):
+   - the last CENSUS_APPS row loses its first missing class (count fixed):
+     --check FAILS "STALE docs/gaps.md";
+   - that row's missing count one more than its list: --check FAILS
+     "CENSUS esp_census.md <row>: missing (N+1) lists N";
+   - psi/windev.py loses CENSUS_FILLS font_13's anchor: --check FAILS
+     "CENSUS CENSUS_FILLS class font_13";
+   - ORDER names an unknown group `@NOGROUP`: --check FAILS "ORDER item
+     names no group";
+   - a class two apps need is one row (ids unique);
    Plus the audit's parsing on a text: a `LABEL:` line wins over the first
    label word; the comment block directly above a head is its label block;
    an overload stacked under it has none (so it takes the "group" label).
@@ -72,6 +83,53 @@ gaps.ORDER.append(('nothing', ['NO-SUCH-ROW']))
 p = problems()
 gaps.ORDER.pop()
 expect('ORDER names no row -> failure', any('ORDER item names no row: NO-SUCH-ROW' in x for x in p))
+
+# census rows (2026-12-11): a class dropped from one census app's list
+# (the count fixed too) moves the generated rows; a count that disagrees
+# with its list is reported, not mis-parsed; an unknown @group fails
+import re  # noqa: E402
+APP = gaps.CENSUS_APPS[-1]
+MISS = re.compile(r'^- missing \((\d+)\): ([^,\n]+), ', re.M)
+
+
+def in_section(t, f):
+    head, rest = t.split('\n## %s\n' % APP, 1)
+    body, sep, tail = rest.partition('\n## ')
+    return head + '\n## %s\n' % APP + f(body) + sep + tail
+
+
+def drop_first(body):   # the first missing class gone, its count fixed
+    return MISS.sub(lambda m: '- missing (%d): ' % (int(m.group(1)) - 1), body, count=1)
+
+
+def bump_count(body):   # the count one more than its list
+    return MISS.sub(lambda m: '- missing (%d): %s, ' % (int(m.group(1)) + 1, m.group(2)), body, count=1)
+
+
+gaps.read = patched('docs/esp_census.md', lambda t: in_section(t, drop_first))
+p = problems()
+gaps.read = real_read
+expect('census class dropped -> STALE docs/gaps.md', any(x.startswith('STALE docs/gaps.md') for x in p))
+
+gaps.read = patched('docs/esp_census.md', lambda t: in_section(t, bump_count))
+p = problems()
+gaps.read = real_read
+expect('census count disagrees with its list -> CENSUS', any(x.startswith('CENSUS esp_census.md %s' % APP) for x in p))
+
+gaps.read = patched('psi/windev.py', lambda t: t.replace('default font_13', 'default font'))
+p = problems()
+gaps.read = real_read
+expect('CENSUS_FILLS anchor gone -> CENSUS', any(x.startswith('CENSUS CENSUS_FILLS class font_13') for x in p))
+
+gaps.ORDER.append(('nothing', ['@NOGROUP']))
+p = problems()
+gaps.ORDER.pop()
+expect('ORDER names no group -> failure', any('ORDER item names no group: @NOGROUP' in x for x in p))
+
+rows = gaps.all_rows()[0]
+shared = [r for r in rows if r.id.startswith('CLS-') and r.gap.split('needed by ')[1].split(';')[0].count(',') >= 1]
+expect('one row per class across apps (%s)' % (shared[0].id if shared else 'none shared'),
+       bool(shared) and len({r.id for r in rows}) == len(rows))
 
 # spot-check row stale
 real_all = SA.all_methods
