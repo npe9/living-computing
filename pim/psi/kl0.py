@@ -4839,6 +4839,171 @@ def dynamic_store(lib):
     return st
 
 
+# The held asserted clauses (F6 eleventh milestone, 2026-12-12).  A class
+# record whose class had clauses asserted before it was saved (PAPYRUS's
+# type, ext and macro classes, IFS No.23 PACKAGE/*.pak) holds, after its
+# template, one block per clause (MEASURED on the ten papyrus packages:
+# 151 blocks in 27 classes, every one of the form):
+#   1b00, L (32 bits), h1, h2, id   a code object of L cells, cells h2..
+#     its one predicate: atom name, int 11xx (kind 0x11, the arity), head,
+#     0, then `pmi c2 00 c16` (try_me_else to the last cell), the clause's
+#     head code, `pmi f0` (proceed) or `pmi fe` (fail), and `pmi fd`
+#     (JMPEXT: on to the next clause, as op_jump_external)
+#   then its trailer: four atoms, `1b00 n 1d00` and the clause as a term
+#     (`:-`(Head, Body), each variable occurrence `0400 k`, k counted
+#     through the whole class, so the term does not show the sharing),
+#     `8c00 x y`, and h2 - 7 constants (the pool, cells 5.., ClauseCode).
+# The last block of each predicate is `P(_,...) :- fail` (the chain's end).
+# The compiled head code shows that SIMPOS's assert/3 compiled the clause
+# with its inner ``(X) removed (system_macro##implication_i's data/2 code
+# gets =>/2 straight from A0): HELD evidence for psi/apps_simpos.py
+# unquoted().  Reading (load_held_clauses): a ground clause's head is the
+# term (HELD); a clause with variables is its held code run once on fresh
+# arguments (HELD code; the sharing is the code's), checked against the
+# term's shape; each is kept as a fact in dynamic_store (OURS storage, as
+# library_utility assert/3's model).  Order: the record's (HELD; it is the
+# source's reversed, e.g. TYPE/nj.def's prop .. wf_ind is held wf_ind ..
+# prop).  The c2 / fd chain itself is not run (OURS: dynamic_store's own
+# try / retry / trust, op_jump_external).
+HELD_CLAUSES = True
+
+
+class ClauseCode(Code):
+    """The code object of one held asserted clause (load_held_clauses):
+    its h2 - 7 constants are the cells 5.. (MEASURED, as the main pool's
+    13.. is read: a ground clause's pmi 29 01 fff7 at cell e lands on 5,
+    its one constant; lemma_library##cap_lemma's clause 2, h2 = 12, reads
+    its five constants at 5..9)."""
+    POOL0 = 5
+
+    def pool_term(self, cell):
+        k = cell - self.POOL0
+        if not 0 <= k < len(self.pool):
+            raise Refusal('pool', '%s: pool cell %d outside the %d constants read' % (self.id, cell, len(self.pool)))
+        return build(self, self.pool[k])
+
+
+def held_clause_blocks(rec, dyn):
+    """[(name, arity, module id, cells, head offset, h2, clause term, pool
+    terms)] of the clause blocks in REC (load_held_clauses); DYN is the
+    set of (name, arity) of the class's dynamic predicates."""
+    b, out, i = rec['body'], [], 6
+    while i < len(b) - 6:
+        if not (b[i] == 0x1b00 and b[i + 1] == 0 and b[i + 4] < 64):
+            i += 1
+            continue
+        sub = {'body': [0x1b00, b[i + 1], b[i + 2], b[i + 3], b[i + 4]] + list(b[i + 6:]), 'syms': rec['syms']}
+        try:
+            cs, used, n, L, _h1, h2 = P.cells(sub)
+        except (IndexError, KeyError):
+            i += 1
+            continue
+        hs = P.preds(sub, cs)
+        if not (n == L and len(hs) == 1 and hs[0][0] == h2 + 4 and (hs[0][3], hs[0][4]) in dyn):
+            i += 1
+            continue
+        j = i + 6 + used - 5
+        k = j
+        while not (b[k] == 0x1d00 and b[k - 2] == 0x1b00):
+            k += 1
+        term, e = _clause_term(rec, b, k + 1)
+        assert b[e] == 0x8c00, '%s: no 8c00 after clause block @%d' % (rec['id'], i)
+        e += 3
+        pool = []
+        for _ in range(h2 - 7):
+            x, e = _pterm(rec, b, e)
+            pool.append(x)
+        out.append((hs[0][3], hs[0][4], b[i + 5], cs, hs[0][0], h2, term, pool))
+        i = e
+    return out
+
+
+def _clause_term(rec, b, i):
+    """A clause block's term (held_clause_blocks): `0400 k` a variable
+    ('var', k), else as _pterm."""
+    if b[i] == 0x0400:
+        return ('var', b[i + 1]), i + 2
+    if b[i] in (0x1800, 0x1700):
+        n, i, el = b[i + 1], i + 2, []
+        for _ in range(n):
+            x, i = _clause_term(rec, b, i)
+            el.append(x)
+        return ('vec', el), i
+    if b[i] == 0x0200:
+        a, i = _clause_term(rec, b, i + 1)
+        d, i = _clause_term(rec, b, i)
+        return ('list', a, d), i
+    return _pterm(rec, b, i)
+
+
+def _clause_build(code, x, unq, vs):
+    """build() for a clause term; UNQ drops each ``(X)."""
+    if x[0] == 'var':
+        return vs.setdefault(x[1], Var())
+    if x[0] == 'vec':
+        f = x[1][0]
+        if unq and len(x[1]) == 2 and f[0] == 'atom' and f[1] in ('``', '<2146><2146>'):
+            return _clause_build(code, x[1][1], unq, vs)
+        return Vec([_clause_build(code, e, unq, vs) for e in x[1]])
+    if x[0] == 'list':
+        return Cons(_clause_build(code, x[1], unq, vs), _clause_build(code, x[2], unq, vs))
+    return build(code, x)
+
+
+def _shape(t, out):
+    """T's skeleton with every variable '_' (load_held_clauses' check)."""
+    t = deref(t)
+    if isinstance(t, Var):
+        return '_'
+    if isinstance(t, (Vec, Cons)):
+        return (type(t).__name__,) + tuple(_shape(a, out) for a in t.args)
+    if isinstance(t, Str):
+        return ('str', t.text)
+    return repr(t)
+
+
+def load_held_clauses(m, rec):
+    """The held asserted clauses of REC's class into dynamic_store (see
+    HELD_CLAUSES).  -> [(name, arity, 'term' | 'code' | 'end')], one per
+    block, how its clause was read."""
+    if not HELD_CLAUSES:
+        return []
+    t = m.lib.templates[rec['id']]
+    dyn = set((p.name, p.arity) for p, _f in t.dynamic)
+    if not dyn:
+        return []
+    st = dynamic_store(m.lib)
+    how = []
+    for name, arity, mid, cs, off, h2, term, pool in held_clause_blocks(rec, dyn):
+        ct = LB.Template('%s$clause%d' % (rec['id'], mid), [], symbols=rec['syms'], origin='held-clause')
+        ct.locals.append(LB.Pred(name, arity, 0x11, 0, off, [c for c in cs if c[0] >= off]))
+        ct.pool = pool
+        code = ClauseCode(m.lib, ct)
+        src = _clause_build(code, term, True, {})
+        assert isinstance(src, Vec) and src.args[0] == Atom(':-'), '%s: clause %r' % (rec['id'], src)
+        head, body = deref(src.args[1]), deref(src.args[2])
+        if body == Atom('fail'):
+            how.append((name, arity, 'end'))
+            continue
+        if body != Atom('true'):
+            raise Refusal('built-in', '%s: held clause body %r' % (rec['id'], body))
+        if 'var' not in repr(term):
+            fact = head
+            how.append((name, arity, 'term'))
+        else:
+            mm = Machine(m.lib, table=m.rows)
+            args = [Var() for _ in range(arity)]
+            # from the cell after `pmi c2` (the chain's try_me_else)
+            if next(mm.solve((code, off + 1), args), None) is None:
+                raise Refusal('built-in', '%s: held clause %d did not run' % (rec['id'], mid))
+            fact = copy_fresh(Vec([Atom(name)] + args), {}, True)     # one copy: the sharing kept
+            if _shape(fact, None) != _shape(head, None):
+                raise Refusal('built-in', '%s: held clause %d ran to %r, its term is %r' % (rec['id'], mid, fact, head))
+            how.append((name, arity, 'code'))
+        st.setdefault((rec['id'], name, arity), []).append(('fact', fact))
+    return how
+
+
 def copy_fresh(t, seen, heap):
     """T copied, each variable a new one (one per variable of T): blt 3e
     freeze and 3f melt.  Strings, objects, atoms and integers are kept."""

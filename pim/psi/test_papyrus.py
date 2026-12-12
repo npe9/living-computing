@@ -121,24 +121,33 @@ class Session(unittest.TestCase):
     def test_route(self):
         # the logic system(nj) of papyrus.init: Load makes the theorem's
         # type and ext definition classes from class terms (owner decision
-        # 1, 2026-12-10), then asks a type for `true`, then "Error :
-        # apply(true,a=>(a=>b)=>b)": the held nj type data is not read
-        # (papyrus.md FINDING); the editor then waits for a key
+        # 1, 2026-12-10).  Until the F6 eleventh milestone it then asked a
+        # type for `true` and wrote "Error : apply(true,a=>(a=>b)=>b)": the
+        # held nj type and macro data were not read.  Now they are
+        # (kl0.load_held_clauses, test_held_clauses): `=>` is expanded by
+        # system_macro##nj, so Load asks the types of a and b (manual 3.9
+        # 2(a)vi-vii), structure mode starts, and Prover, DO IT: "Proving
+        # success !!" with nj's own data; the main editor then waits for a
+        # key with its text pane drawn blank (papyrus.md FINDING)
         stop, rep = session('start')
         self.assertTrue(stop.startswith('would suspend: no process is ready'), stop)
         self.assertEqual(rep['stages'], ['menu', 'papyrus', 'load', 'name', 'theorem',
-                                         'type_class', 'ext_class', 'type_true'])
-        # the key wait: :get(I!input, X), since 2026-12-11 in the
-        # interpreter's local got/2 (keyboard-macro playback, pmacs.md §9.2
-        # row K) at @291, called from the loop at @de (before: @8c, the
-        # same get inline in the loop); stop, stages and dots unchanged
-        self.assertIn('simpos##editor_command_interpreter @291', rep['where'])
-        self.assertIn('simpos##editor_command_interpreter @de', rep['where'])
-        # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_1-8)
+                                         'type_class', 'ext_class', 'type_a', 'type_b',
+                                         'goal_select', 'prover', 'prover_do_it'])
+        # the key wait: :get(I!input, X) in the interpreter's local got/2
+        # at @291, called from the loop at @de, in the main editor window
+        self.assertEqual(rep['where'][3:6], ['simpos##editor_command_interpreter @291',
+                                             'simpos##editor_command_interpreter @de',
+                                             'papyrus##main_editor_window @f2'])
+        # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_1-8); from
+        # ext_class on, the F6 eleventh milestone's (the a / b prompts, the
+        # prover's lines)
         self.assertEqual(rep['dots'], {'menu': 124316, 'papyrus': 158722, 'load': 159373,
                                        'name': 160735, 'theorem': 165252,
-                                       'type_class': 165117, 'ext_class': 164753,
-                                       'type_true': 163900})
+                                       'type_class': 165117, 'ext_class': 164672,
+                                       'type_a': 163566, 'type_b': 164410,
+                                       'goal_select': 164410, 'prover': 163723,
+                                       'prover_do_it': 163260})
 
     def test_manual_route(self):
         # manual 3.9 step 1 (owner decision 2): the definition window
@@ -160,10 +169,17 @@ class Session(unittest.TestCase):
         # vector's element 0 is itself a vector (kl0.py's ce row: only
         # unbound or an atom witnessed) until decision F6-10 (F6 tenth
         # milestone, 2026-12-12: a bound non-atom element 0 gives the key
-        # N, the held compiler's integer cc keys, syspsi EVCT's rows).  Now
-        # the prover finishes: "Proving success !!", "undefined type :" /
-        # "ain" and the prompt "1;1Input Type >" in the INPUT pane, where
-        # the input editor waits for a key (every process waits)
+        # N, the held compiler's integer cc keys, syspsi EVCT's rows).  Then
+        # the prover finished: "Proving success !!", "undefined type : a in
+        # 1;1" (drawn "ain") and the prompt "Input Type >": the types typed
+        # at Load had gone to the theorem itself, as `=>` was not expanded
+        # (the macro class stays system(nj), whose held data was not read).
+        # Since the F6 eleventh milestone (kl0.load_held_clauses) Load asks
+        # a, then b (manual 2(a)vi-vii), cap_type##implication holds
+        # data(a,prop), data(b,prop), and after "Proving success !!" the
+        # main editor waits for a key, its text pane drawn blank (the held
+        # set_result_to_buffer presses the proof, my_prover.esp:183-195;
+        # papyrus.md FINDING)
         stop, rep = session('manual')
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(rep['stages'], [
@@ -173,12 +189,13 @@ class Session(unittest.TestCase):
             'definition_exit', 'setup', 'setup_default', 'setup_logic', 'setup_do_it',
             'load', 'name', 'theorem', 'type_class', 'ext_class', 'type_a', 'type_b',
             'goal_select', 'prover', 'prover_do_it'])
-        self.assertEqual(rep['where'][6:9], ['papyrus##input_editor_window @144',
-                                             'papyrus##proof_editor_window @155',
-                                             'papyrus##editor_main @12b'])
+        self.assertEqual(rep['where'][3:6], ['simpos##editor_command_interpreter @291',
+                                             'simpos##editor_command_interpreter @de',
+                                             'papyrus##main_editor_window @f2'])
         # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_9-17, a selection;
         # prover_do_it 165756 -> 165670 at the F6 tenth milestone, the
-        # prover's output)
+        # prover's output; ext_class to prover_do_it moved at the F6
+        # eleventh: the a / b prompts, the blank pane)
         self.assertEqual(rep['dots'], {
             'menu': 124316, 'papyrus': 158722, 'definition': 168116, 'macro_mode': 168038,
             'macro_compile': 163384, 'macro_file': 164627, 'macro_user': 165039,
@@ -187,9 +204,9 @@ class Session(unittest.TestCase):
             'type_done': 169351, 'ext_mode': 170566, 'ext_file': 171128, 'ext_done': 169351,
             'definition_exit': 161027, 'setup': 159352, 'setup_default': 165163,
             'setup_logic': 163133, 'setup_do_it': 158722, 'load': 159373, 'name': 160735,
-            'theorem': 165537, 'type_class': 165023, 'ext_class': 163942, 'type_a': 165251,
-            'type_b': 165251, 'goal_select': 165251, 'prover': 164316,
-            'prover_do_it': 165670})
+            'theorem': 165537, 'type_class': 165023, 'ext_class': 163599, 'type_a': 163566,
+            'type_b': 164410, 'goal_select': 164410, 'prover': 163723,
+            'prover_do_it': 163260})
 
 
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')
@@ -215,6 +232,48 @@ class Install(unittest.TestCase):
                   'variable_menu', 'assumption_menu', 'goal_number_window', 'my_pmacs',
                   'string_utility'):
             self.assertTrue(any(i.split('##')[1] == c for i in ids), c)
+
+    def test_held_clauses(self):
+        # F6 eleventh milestone (kl0.load_held_clauses, papyrus.md open
+        # decision 2): the clauses asserted into the ten packages' classes
+        # before they were saved.  MEASURED: 309 blocks in 26 classes; 124
+        # ground clauses read from their term, 155 with variables read by
+        # running their held code, 30 chain ends `P(_,..) :- fail`
+        import collections
+        import kl0 as K
+        import ptfdump as P
+        import papyrus
+        import simpos_files as SF
+        m = live()
+        how = collections.Counter()
+        classes = 0
+        for p in papyrus.PACKAGES:
+            data = papyrus.archive()['PACKAGE/%s.pak.1' % p]
+            m.lib.load_ptf(data, p)
+            for r in P.parse_bytes(data)[2]:
+                K._RECORDS[r['id']] = r
+                h = K.load_held_clauses(m, r)
+                classes += bool(h)
+                how.update(x[2] for x in h)
+        self.assertEqual((classes, dict(how)), (26, {'term': 124, 'code': 155, 'end': 30}))
+        st = K.dynamic_store(m.lib)
+
+        def u(k):
+            return [SF.unparse(K, e[1], who='test') for e in st[k]]
+        # KNOWN-PLAINTEXT MACRO/nj.mac (`A => B <- (=>)^A^B.`, `less([T,
+        # Order],A,B) <- less^T^Order^A^B.`): the sharing is the held
+        # code's (the term blocks number every occurrence apart); the order
+        # is the record's, the source's reversed
+        mac = u(('system_macro##nj', 'data', 2))
+        self.assertEqual(len(mac), 8)
+        self.assertEqual(mac[0], 'data(less([A,B],C,D),(((less^A)^B)^C)^D)')
+        self.assertIn('data((A=>B),(=> ^A)^B)', mac)
+        self.assertEqual(mac[-1], "data(A=B,((= ^'!'(type(A)))^A)^B)")
+        # TYPE/nj.def: prop .. wf_ind held as wf_ind .. prop, ground terms
+        ty = u(('system_type##nj', 'data', 2))
+        self.assertEqual((len(ty), ty[-2:]), (33, ['data(order,type)', 'data(prop,type)']))
+        self.assertTrue(ty[0].startswith("data(wf_ind,'..'(pi(t1:type)"), ty[0])
+        self.assertIn('data(=>,(prop->prop->prop))', ty)
 
 
 class Units(unittest.TestCase):
