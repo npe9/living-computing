@@ -17,10 +17,15 @@ run.
   conference collection. The lists print each title cut to a fixed column
   width, so some titles stop mid-phrase (TR-020 "... (POPS) in").
 - **Systems found: 108** (one table row each; §4)
-  - **HELD: 33.** The system is in `docs/nonlocal/`, verified by listing
-    the archive member in this session; 2 of the 33 (TM-066's
+  - **HELD: 38.** The system is in `docs/nonlocal/`, verified by listing
+    the archive member in this session; 2 of the 38 (TM-066's
     drawing-support program, GP-PRO) are printed whole in a held report,
-    found by `reconstruction_survey.md` on 2026-12-12 (§2). For 4 of the 31, the identity
+    found by `reconstruction_survey.md` on 2026-12-12 (§2), and 5 more
+    were found the same day in the reports fetched for the survey
+    (`LIT_MANIFEST.md` addendum 2026-12-12): the KL1 meta-library
+    (TM-976), A Collection of KL1 Programs (TM-311), the GHC processor in
+    Prolog with its benchmarks (TM-439), TOEST (TM-451) printed whole, and
+    "EPS" (TM-594), which is the list's misprint for ESP. For 4 of the 31 found by the sweep, the identity
     of the package with the named system is INFERENCE: the package never
     uses the name, and the match rests on its description and
     references. These are COGITO, Consort, the PIMOS load-balancing
@@ -34,14 +39,18 @@ run.
     So an IFS package counts as HELD here, not PUBLIC as it did in the
     survey's §3. No system in the table was found downloadable but not
     on disk.
-  - **CITED-ONLY: 68** (70 until 2026-12-12). Only the reports name it;
+  - **CITED-ONLY: 63** (70 until 2026-12-12, then 68). Only the reports name it;
     no copy was found in any held archive. `reconstruction_survey.md`
     grades each by how much held text documents it (A to D).
 - **Naming reports**: 290 distinct TR/TM numbers name the 108 systems;
-  33 of them are on disk (`lit/trtm/`, `tm/`, `tr/`, top level).
-  - 15 systems have at least one naming report on disk.
-  - 9 of those 15 are CITED-ONLY (11 until the two printed listings
-    were found).
+  139 of them are on disk (`lit/trtm/`, `tm/`, `tr/`, top level): 33 at
+  the sweep, 106 more starred on 2026-12-12 (105 fetched for
+  `reconstruction_survey.md`, and TM-475 from the SAM search). Of the 125
+  that name the 70 systems CITED-ONLY at the sweep, 123 are on disk;
+  TM-688 and TM-1168 are not in the archive (HTTP 500, no link in
+  `TMlist.html`).
+  - 74 systems have at least one naming report on disk (15 at the sweep).
+  - 63 of those 74 are CITED-ONLY: every CITED-ONLY system now has one.
 - **The stack itself is excluded from the 108**: SIMPOS, ESP, KL0, PIMOS,
   PDSS, VPIM, KLIC and ParaGraph. About 65 titles name them. They are the
   subject of the survey's §1-§2 and are all HELD or already listed in §4.
@@ -211,7 +220,7 @@ list.
      `trtm_progsys.md`).
    - EUODHILOS calls `#font_editor`.
    - Being reconstructed: `recreation_plan.md` S19.
-3. **SEMACS** (TM-639 on disk; TM-784 install guide not held). The
+3. **SEMACS** (TM-639 and, since 2026-12-12, TM-784 on disk: TM-784 is its install guide and command reference, survey grade A). The
    structure-editing extension of Pmacs, in ESP.
 4. **PSI graphics tool** (TM-785 on disk, read in `trtm_progsys.md`).
 5. **Coordinator** (TR-061 on disk). A 1984 design for the kernel of the
@@ -220,7 +229,8 @@ list.
    TR-227, TM-189 related).
 7. **PHI**, the distributed deductive database on PSI/SIMPOS (4 of 6
    reports on disk; `icot_databases.md` §2.3).
-8. **ASTRON**, hypothetical reasoning in ESP (TM-587, not on disk). The
+8. **ASTRON**, hypothetical reasoning in ESP (TM-587, on disk since
+   2026-12-12: its appendix B is a usage guide, survey grade A). The
    same field as the held APRICOT/0.
 9. **Time Warp router** (TR-805, TR-830, TM-1250). From the group that
    wrote the held IFS 59 Time Warp logic simulator. It ran under PIMOS:
@@ -231,8 +241,9 @@ list.
 Next in line:
 - GCL (TM-1137, TM-1164, TM-1201), a parallel planning language,
   probably PIMOS.
-- The parallel SUP-INF solver (TM-825; TM-882 is its user's manual).
-- The KL1 meta library (TM-976, a manual).
+- The parallel SUP-INF solver (TM-825; TM-882 is its user's manual; both on disk since 2026-12-12, survey grade A).
+- The KL1 meta library (TM-976, a manual). Held after all (2026-12-12):
+  TM-976's appendix C prints its source.
 - The Maeda process-oriented GHC debugger series (TM-800 to TM-1172).
 - The drawing-support program (TM-066 on disk; its author wrote TM-125
   on the SIMPOS window system). Held after all (2026-12-12): TM-066 is a
@@ -296,72 +307,72 @@ they were at master `8fb13eec`, before the links to this file were added.
 | BUP (bottom-up parser) | TR-038 (84.12, 森下太朗); TR-490 (89.07, H.Hirakawa) | 0/2 | **HELD-PART** | `BUP/bup.esp` in IFS 28 `euod.tar.Z`; `sample/bup.kl1` in `pdss.tar.Z` (a KL1 benchmark). That these are BUP-method parsers: INFERENCE from file names. The 1984 BUP system: not found | 1984 system: UNKNOWN; the held copy: PSI / SIMPOS ESP | no | |
 | KORE, KORE/IE | TR-167 (86.04, 新谷虎松); TM-214 (86.08, 新谷虎松); TM-295 (87.04, 新谷虎松); TM-495 (88.05, 新谷虎松); TM-496 (88.05, T.Shintani) | 0/5 | **HELD-PART** | KORE/IE = IFS 25 `kore-ie.tar.Z`; the KORE environment of TR-167 and TM-214: not found | UNIX, Quintus Prolog (IFS 25) | yes | |
 | PROTON (expert-system tool) | TR-226* (87.06, Y.Nagai); TR-281* (87.07, S.Sindo) | 2/2 | **CITED-ONLY** | none; related titles TR-227, TM-189 (`simpos/subsystems/notes/trtm_progsys.md` groups them as PROTON, SECONDARY) | PSI (title) | no | |
-| PHI (distributed deductive database) | TR-280* (87.07, 高杉哲朗); TR-299 (87.09, 宮崎収兄); TR-716* (91.12, H.Haniuda); TM-174* (86.07, 宮崎収兄); TM-255 (87.02, 羽生田博美); TM-292* (87.03, 羽生田博美) | 4/6 | **CITED-ONLY** | none (`icot_databases.md` §2.3: papers only) | PSI / SIMPOS, ESP (`icot_databases.md`, SECONDARY) | no | in `icot_databases.md` |
-| SEMACS (structure editor) | TM-639* (88.12, 吉武 淳); TM-784 (89.08, 東 吉郎) | 1/2 | **CITED-ONLY** | none; `recreation_plan.md`, `trtm_progsys.md` describe it | PSI / SIMPOS, ESP (title) | no | |
+| PHI (distributed deductive database) | TR-280* (87.07, 高杉哲朗); TR-299* (87.09, 宮崎収兄); TR-716* (91.12, H.Haniuda); TM-174* (86.07, 宮崎収兄); TM-255* (87.02, 羽生田博美); TM-292* (87.03, 羽生田博美) | 6/6 | **CITED-ONLY** | none (`icot_databases.md` §2.3: papers only) | PSI / SIMPOS, ESP (`icot_databases.md`, SECONDARY) | no | in `icot_databases.md` |
+| SEMACS (structure editor) | TM-639* (88.12, 吉武 淳); TM-784* (89.08, 東 吉郎) | 2/2 | **CITED-ONLY** | none; `recreation_plan.md`, `trtm_progsys.md` describe it | PSI / SIMPOS, ESP (title) | no | |
 | PSI font editor | TM-112* (85.05, Herve Touati); TM-115* (85.05, Herve Touati) | 2/2 | **CITED-ONLY** | none; `recreation_plan.md` S19 reconstructs it | PSI / SIMPOS, ESP (title) | no | EUODHILOS (IFS 28 `DEF/def.esp`) does `:create(#font_editor, ...)`: it calls the SIMPOS class, it does not contain it |
 | PSI graphics tool | TM-785* (89.08, 東 吉郎) | 1/1 | **CITED-ONLY** | none; TM-785 is read in `trtm_progsys.md` | PSI / SIMPOS (title) | no | |
-| ASTRON (hypothetical reasoning in ESP) | TM-587 (88.08, 藤原 遠) | 0/1 | **CITED-ONLY** | none | PSI, ESP (title) | no | |
+| ASTRON (hypothetical reasoning in ESP) | TM-587* (88.08, 藤原 遠) | 1/1 | **CITED-ONLY** | none | PSI, ESP (title) | no | |
 | Coordinator (kernel of the PSI programming system) | TR-061* (84.04, T.Kurokawa) | 1/1 | **CITED-ONLY** | none. `man/coordinator.tex` in IFS 40 is CIL's own tool coordinator (abstract 040), a different program | PSI (title) | no | |
 | General-purpose microprogram assembler, PSI port | TR-021* (83.08, 高木茂行); TM-161* (86.03, 立野裕和) | 2/2 | **CITED-ONLY** | none (`literature_gaps.md`: PU microassembler not found) | PSI (TM-161 title) | no | |
 | Drawing-support program (作図支援プログラム) | TM-066* (84.07, 辻順一郎) | 1/1 | **HELD** | printed in TM-066 (`lit/trtm/tm0066.pdf`, READ 2026-12-12): pp. 2-13 the user's manual, pp. 15-35 the Lisp source listings `ICOT:>tsuji>ohp-system.lisp.40` and `ohp.lisp.17` | Symbolics LISP Machine (TM-066 p. 3, `(load '>tsuji>ohp)`; was UNKNOWN; author also wrote TM-125 on the SIMPOS window system) | no | |
 | ACE structure editor (自動カスタマイズ構造エディタ) | TM-634* (88.12, 高田裕志) | 1/1 | **CITED-ONLY** | none (`trtm_progsys.md`: "Fujitsu ACE") | PSI (`simpos/trtm_table.tsv` class, SECONDARY) | no | |
 | Formula editor (論理式エディタ) | TR-171* (86.04, 南 俊朗) | 1/1 | **CITED-ONLY** | none | not PSI-specific (`simpos/trtm_table.tsv`, SECONDARY) | no | |
 | GP-PRO (graphics display library) | TM-025* (83.08, H.Shimizu) | 1/1 | **HELD** | printed in TM-025 (`lit/trtm/tm0025.pdf`, READ 2026-12-12): pp. 3-169 the reference manual, appendix 3 pp. 171-195 "GP-PROリスト", the Prolog source | DEC-10 Prolog driving a SEILLAC-3 display (TM-025 p. 4); Prolog, not PSI-specific (`simpos/trtm_table.tsv`, SECONDARY) | no | |
-| MASCOT (protein multiple alignment) | TR-725 (92.01, 廣澤 誠); TR-728 (92.01, M.Hirosawa) | 0/2 | **CITED-ONLY** | none by name. IFS 55 `aligndp.tar.Z` does the same 3-dimensional DP in KL1 but never names MASCOT; identity not claimed | probably PIM / PIMOS (INFERENCE from IFS 55) | no | cited as "Hirosawa et al. 1993a" in IFS 93 `pia_klic/Alignment/sequential/PAPER_s` |
-| Time Warp router (parallel gridless wiring) | TR-805 (92.09, Y.Matsumoto); TR-830 (93.01, Y.Matsumoto); TM-1250 (93.03, 松本幸則) | 0/3 | **CITED-ONLY** | none. IFS 59 `logisim.tar.Z` is the same group's Time Warp logic simulator (TR-711), IFS 58 is a different router (TR-819) | probably PIM / PIMOS (INFERENCE from IFS 59) | no | |
-| GCL (planning/scheduling language) | TM-1137 (91.12, 上田晴康); TM-1164 (92.03, 上田晴康); TM-1201 (92.08, 上田晴康) | 0/3 | **CITED-ONLY** | none | parallel logic language (title); PIMOS: INFERENCE | no | TM-1137 matched by description (same author) |
-| Parallel SUP-INF linear-inequality solver | TM-825 (89.11, 川岸太郎); TM-882 (90.08, 川岸太郎) | 0/2 | **CITED-ONLY** | none | parallel (title); Multi-PSI: INFERENCE | no | TM-882 is a user's manual; TM-825 matched by description |
-| KL1 meta library (メタライブラリ) | TM-976 (91.01, 越村三幸) | 0/1 | **CITED-ONLY** | none (no meta library in `pimos.tar.Z` `src_util/plib/`) | KL1 / PIMOS: INFERENCE (author's TR-623 is on KL1 metaprogramming) | no | |
-| Process-oriented GHC debugger (Maeda) | TM-800 (89.09, 前田宗則); TM-986 (91.01, 前田宗則); TM-991 (91.01, 前田宗則); TM-1168 (92.04, M.Maeda); TM-1172 (92.04, M.Maeda) | 0/5 | **CITED-ONLY** | none identified; PIMOS's held debugger (`src/debugger`) is not shown to be this tool | UNKNOWN | no | TM-800 (colour-effect GHC debugger) included by author and topic, INFERENCE |
-| Performance-management OS (性能管理OS) | TM-1169 (92.04, 前田宗則) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| Multitask-mix OS prototype | TM-823 (89.11, 神田陽治) | 0/1 | **CITED-ONLY** | none | a general-purpose parallel machine (title) | no | |
-| FGHC system (FGHCシステム) | TM-177 (86.07, 宮崎敏彦) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | TM-177 is a user's guide |
-| KL1 software simulator | TR-164 (86.04, 大原有理) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| A Collection of KL1 Programs, Part 1 | TM-311 (87.11, S.Takagi) | 0/1 | **CITED-ONLY** | none (the held KL1 sample sets are PDSS's `sample/` and the PIMOS tests) | KL1 | no | |
-| GHC processor in Prolog, GHC benchmark programs | TM-366 (87.07, 上田和紀); TM-439 (88.01, K.Takagi) | 0/2 | **CITED-ONLY** | none | Prolog | no | TM-366 matched by description |
-| Concurrent Prolog interpreters and compiler | TR-003 (83.01, E.Y.Shapiro); TR-092 (84.12, K.Ueda); TM-071 (84.08, 宮崎敏彦) | 0/3 | **CITED-ONLY** | none | UNKNOWN | no | |
-| DUALS (discourse understanding) | TR-117 (85.05, 平川秀樹); TM-110 (85.05, 三吉秀夫); TM-118 (85.06, 安川秀樹); TM-122 (85.07, 安川秀樹); TM-123 (85.07, 安川秀樹); TM-414 (87.11, 吉川貞行); TM-683 (89.06, 佐野 洋) | 0/7 | **CITED-ONLY** | none (IFS 37 `doc/5g_simpo.tex` mentions "DUALS-3.5" only) | UNKNOWN | no | TM-414 (third version of the discourse system) matched by description, INFERENCE. IFS 37 `OBJECT/select.esp` is "Disambiguation filter for DUALS-3.5": a LAX part written for DUALS, not DUALS |
-| EPSILON, EPSILON/One, EPSILON/EM (knowledge acquisition) | TR-253 (87.04, 滝 寛和); TM-688 (89.03, 滝 寛和); TM-746 (89.10, 大崎 宏) | 0/3 | **CITED-ONLY** | none | UNKNOWN | no | TM-746 is an operation manual |
-| CTAS, CTAS2 (knowledge acquisition) | TM-511 (88.06, 椿 和弘); TM-669 (89.06, 椿 和弘) | 0/2 | **CITED-ONLY** | none | UNKNOWN | no | |
-| KNOA (DNA sequence knowledge base) | TM-739 (89.10, 小長谷明彦); TM-759 (89.07, 小長谷明彦); TM-819 (89.10, A.Konagaya) | 0/3 | **CITED-ONLY** | none; FGCS'88 papers `lit/fgcs/1988/FGCS88en-proc3/88eknoa-*.pdf` on disk (no text layer) | UNKNOWN | no | |
-| MECHANICOT (mechanical-design tool builder) | TR-424 (88.10, 寺崎 智) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| VISTA (parallel-program transformation and visualisation) | TR-464 (89.06, 奥村 昇) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| FE'92 (visual input of GHC programs) | TR-620 (91.02, 田中二郎) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| Qute | TR-016 (83.08, M.Sato); TR-106 (85.04, 桜井貴文) | 0/2 | **CITED-ONLY** | IFS 26 catalogue page links no file (survey §4) | DEC2060 / TOPS-20 (IFS 26 page) | yes | already in survey §4 |
-| Mandala (knowledge programming) | TR-029 (83.11, K.Furukawa); TR-043 (84.02, 古川康一); TR-076 (84.08, K.Furukawa); TM-028 (83.10, 古川康一) | 0/4 | **CITED-ONLY** | none | on Concurrent Prolog (title); host UNKNOWN | no | |
-| XP'S (extended OR-parallel Prolog) and its simulator | TR-023 (83.08, 麻生盛敏); TR-041 (84.01, 麻生盛敏) | 0/2 | **CITED-ONLY** | none | UNKNOWN | no | |
-| POPS (OR-parallel optimizing Prolog) | TR-020 (83.08, H.Hirakawa); TM-073 (84.09, K.Furukawa) | 0/2 | **CITED-ONLY** | none | UNKNOWN | no | |
-| TELL (NL-based software development) | TR-067 (84.06, H.Enomoto); TR-068 (84.06, H.Enomoto) | 0/2 | **CITED-ONLY** | none | UNKNOWN | no | |
-| Talos (meta-unification language) | TR-151 (85.10, T.Kanamori) | 0/1 | **CITED-ONLY** | none (cited in IFS 14's CAL manual bibliography) | UNKNOWN | no | |
-| IRIS (NL information retrieval) | TR-210 (86.10, 杉山健司) | 0/1 | **CITED-ONLY** | none (archive hits are `makefile.iris`, SGI IRIS) | UNKNOWN | no | |
-| QJ, QPC, QPC2 (proof compiler) | TR-244 (87.03, Y.Takayama); TR-296 (87.09, Y.Takayama); TR-417 (88.07, Y.Takayama); TR-515 (89.11, Y.Takayama); TR-539 (90.04, Y.Takayama (Oki)) | 0/5 | **CITED-ONLY** | none | UNKNOWN | no | |
-| T (combinatory reduction language) | TR-298 (87.09, T.Ida) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| FLIB | TR-529 (89.12, Bernard Burg) | 0/1 | **CITED-ONLY** | none (archive hits are `siflib`, unrelated) | UNKNOWN | no | TR-529 is a user manual |
-| Juan (deductive object-oriented DB language) | TR-580 (91.01, 横田一正) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| YAGLR (generalized LR parser) | TR-627 (91.03, 田中穂積); TR-783 (92.07, K.G.Suresh) | 0/2 | **CITED-ONLY** | none | UNKNOWN | no | |
-| Drit parser | TR-782 (92.06, H.Tanaka) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| LIFE-II, LIFE-Ω (Boolean-valued logic programming) | TR-639 (91.04, J.Yamaguchi); TR-693 (91.09, J.Yamaguchi); TR-695 (91.09, J.Yamaguchi) | 0/3 | **CITED-ONLY** | none (archive hits are unrelated `life` programs) | UNKNOWN | no | |
-| MAID (man-machine interface for domestic affairs) | TM-058 (84.04, H.Suzuki) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| KAISER / KIM (knowledge acquisition) | TM-063 (84.06, H.Kitakami) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| KCM (knowledge conversation module), concept design | TM-076 (84.09, 宮地泰造) | 0/1 | **CITED-ONLY** | none (a concept design; whether built: UNKNOWN) | UNKNOWN | no | |
-| CADLOG (CAD knowledge-processing language) | TM-067 (84.07, 後藤 敏) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| WIREX (VLSI wiring expert system) | TM-083 (84.11, 森 啓); TM-109 (85.05, H.Mori) | 0/2 | **CITED-ONLY** | none | UNKNOWN | no | |
-| GDLO (DCG-based grammar language) | TM-084 (84.11, T.Morishita) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| AMIE (algebraic manipulation) | TR-140 (85.10, T.Takewaki); TR-148 (85.12, T.Takewaki); TM-135 (85.09, 武脇敏晃) | 0/3 | **CITED-ONLY** | none | UNKNOWN | no | |
-| NOR-YOKOSYMA (polynomial system) | TM-475 (88.03, 野呂正行) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| PHOENIX (expert-system builder) | TM-180 (86.07, 麻生盛敏) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| SHOOTX (switching-system diagnosis) | TM-244 (87.01, Y.Koseki); TM-490 (88.06, 和田慎一) | 0/2 | **CITED-ONLY** | none | UNKNOWN | no | |
-| EXPRESS | TM-254 (87.01, 湯山さつき) | 0/1 | **CITED-ONLY** | none (archive hits are `expression*`) | UNKNOWN | no | |
-| SUPLOG compiler | TM-284 (87.03, 新 淳) | 0/1 | **CITED-ONLY** | none | CHI (title) | no | |
-| IDS (dialogue system) | TM-469 (88.03, 近藤省造) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| PTS (temporal-logic specification language) | TM-479 (88.03, 川田秀司); TM-628 (88.11, 内平直志) | 0/2 | **CITED-ONLY** | none | UNKNOWN | no | |
-| USSR (situation-oriented semantic representation language) | TM-508 (88.05, 安川秀樹) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| FREEDOM (design-object representation) | TM-591 (88.08, 横山孝典) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| EPS (AI-oriented programming) | TM-594 (n.d., 澤田 秀穂) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| POOL (parallel object-oriented language) and its test programs | TM-803 (89.09, 佐藤秀樹) | 0/1 | **CITED-ONLY** | none (archive hits are KL1 `pool` libraries) | UNKNOWN | no | TM-803 is a user's guide |
-| ToR'92 (dialogue management) | TM-1249 (93.03, T.Maruyama) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| TOEST (Prolog benchmark) | TM-451 (88.01, E.Tich) | 0/1 | **CITED-ONLY** | none | Prolog | no | |
-| Extended Causal Ordering (causal analysis) | TM-807 (89.09, 坂根清和); TM-864 (90.02, K.Sakane); TM-947 (91.01, K.Sakane) | 0/3 | **CITED-ONLY** | none | UNKNOWN | no | |
-| EBG / EBL experimental systems | TR-471 (89.06, 打橋知孝); TM-787 (n.d., 打橋 知孝) | 0/2 | **CITED-ONLY** | none | UNKNOWN | no | |
-| Occam-to-CMOS logic design support | TR-093 (84.12, T.Mano) | 0/1 | **CITED-ONLY** | none | UNKNOWN | no | |
-| Parallel PARI on KLIC | TM-1322 (95.02, 藤瀬 哲朗) | 0/1 | **CITED-ONLY** | none | KLIC / UNIX (title) | no | |
+| MASCOT (protein multiple alignment) | TR-725* (92.01, 廣澤 誠); TR-728* (92.01, M.Hirosawa) | 2/2 | **CITED-ONLY** | none by name. IFS 55 `aligndp.tar.Z` does the same 3-dimensional DP in KL1 but never names MASCOT; identity not claimed | probably PIM / PIMOS (INFERENCE from IFS 55) | no | cited as "Hirosawa et al. 1993a" in IFS 93 `pia_klic/Alignment/sequential/PAPER_s` |
+| Time Warp router (parallel gridless wiring) | TR-805* (92.09, Y.Matsumoto); TR-830* (93.01, Y.Matsumoto); TM-1250* (93.03, 松本幸則) | 3/3 | **CITED-ONLY** | none. IFS 59 `logisim.tar.Z` is the same group's Time Warp logic simulator (TR-711), IFS 58 is a different router (TR-819) | probably PIM / PIMOS (INFERENCE from IFS 59) | no | |
+| GCL (planning/scheduling language) | TM-1137* (91.12, 上田晴康); TM-1164* (92.03, 上田晴康); TM-1201* (92.08, 上田晴康) | 3/3 | **CITED-ONLY** | none | parallel logic language (title); PIMOS: INFERENCE | no | TM-1137 matched by description (same author) |
+| Parallel SUP-INF linear-inequality solver | TM-825* (89.11, 川岸太郎); TM-882* (90.08, 川岸太郎) | 2/2 | **CITED-ONLY** | none | parallel (title); Multi-PSI: INFERENCE | no | TM-882 is a user's manual; TM-825 matched by description |
+| KL1 meta library (メタライブラリ) | TM-976* (91.01, 越村三幸) | 1/1 | **HELD** | printed in TM-976 (`lit/trtm/tm0976.pdf`, fetched and READ 2026-12-12): pp. 2-6 the manual, appendix B pp. 7-34 two programs using it with sessions, appendix C pp. 34-63 the library's KL1 source (structure-copy and structure-sharing versions, other programs, the macro expander) | KL1 / PIMOS: INFERENCE (author's TR-623 is on KL1 metaprogramming) | no | |
+| Process-oriented GHC debugger (Maeda) | TM-800* (89.09, 前田宗則); TM-986* (91.01, 前田宗則); TM-991* (91.01, 前田宗則); TM-1168 (92.04, M.Maeda); TM-1172* (92.04, M.Maeda) | 4/5 | **CITED-ONLY** | none identified; PIMOS's held debugger (`src/debugger`) is not shown to be this tool | UNKNOWN | no | TM-800 (colour-effect GHC debugger) included by author and topic, INFERENCE |
+| Performance-management OS (性能管理OS) | TM-1169* (92.04, 前田宗則) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| Multitask-mix OS prototype | TM-823* (89.11, 神田陽治) | 1/1 | **CITED-ONLY** | none | a general-purpose parallel machine (title) | no | |
+| FGHC system (FGHCシステム) | TM-177* (86.07, 宮崎敏彦) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | TM-177 is a user's guide |
+| KL1 software simulator | TR-164* (86.04, 大原有理) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| A Collection of KL1 Programs, Part 1 | TM-311* (87.11, S.Takagi) | 1/1 | **HELD** | printed in TM-311 (`lit/trtm/tm0311.pdf`, fetched and READ 2026-12-12): "All the source programs as well as brief documentation for each are included" (p. 2), 15 programs (p. 3) | KL1 | no | |
+| GHC processor in Prolog, GHC benchmark programs | TM-366* (87.07, 上田和紀); TM-439* (88.01, K.Takagi) | 2/2 | **HELD** | printed in TM-439 (`lit/trtm/tm0439.pdf`, fetched and READ 2026-12-12): "Complete source programs of GHC in Prolog and small programs in GHC are listed in the appendix" (p. 3); TM-366 appendix 2 also prints the processor, appendix 1 its guide | Prolog | no | TM-366 matched by description |
+| Concurrent Prolog interpreters and compiler | TR-003* (83.01, E.Y.Shapiro); TR-092* (84.12, K.Ueda); TM-071* (84.08, 宮崎敏彦) | 3/3 | **CITED-ONLY** | none | UNKNOWN | no | |
+| DUALS (discourse understanding) | TR-117* (85.05, 平川秀樹); TM-110* (85.05, 三吉秀夫); TM-118* (85.06, 安川秀樹); TM-122* (85.07, 安川秀樹); TM-123* (85.07, 安川秀樹); TM-414* (87.11, 吉川貞行); TM-683* (89.06, 佐野 洋) | 7/7 | **CITED-ONLY** | none (IFS 37 `doc/5g_simpo.tex` mentions "DUALS-3.5" only) | UNKNOWN | no | TM-414 (third version of the discourse system) matched by description, INFERENCE. IFS 37 `OBJECT/select.esp` is "Disambiguation filter for DUALS-3.5": a LAX part written for DUALS, not DUALS |
+| EPSILON, EPSILON/One, EPSILON/EM (knowledge acquisition) | TR-253* (87.04, 滝 寛和); TM-688 (89.03, 滝 寛和); TM-746* (89.10, 大崎 宏) | 2/3 | **CITED-ONLY** | none | UNKNOWN | no | TM-746 is an operation manual |
+| CTAS, CTAS2 (knowledge acquisition) | TM-511* (88.06, 椿 和弘); TM-669* (89.06, 椿 和弘) | 2/2 | **CITED-ONLY** | none | UNKNOWN | no | |
+| KNOA (DNA sequence knowledge base) | TM-739* (89.10, 小長谷明彦); TM-759* (89.07, 小長谷明彦); TM-819* (89.10, A.Konagaya) | 3/3 | **CITED-ONLY** | none; FGCS'88 papers `lit/fgcs/1988/FGCS88en-proc3/88eknoa-*.pdf` on disk (no text layer) | UNKNOWN | no | |
+| MECHANICOT (mechanical-design tool builder) | TR-424* (88.10, 寺崎 智) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| VISTA (parallel-program transformation and visualisation) | TR-464* (89.06, 奥村 昇) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| FE'92 (visual input of GHC programs) | TR-620* (91.02, 田中二郎) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| Qute | TR-016* (83.08, M.Sato); TR-106* (85.04, 桜井貴文) | 2/2 | **CITED-ONLY** | IFS 26 catalogue page links no file (survey §4) | DEC2060 / TOPS-20 (IFS 26 page) | yes | already in survey §4 |
+| Mandala (knowledge programming) | TR-029* (83.11, K.Furukawa); TR-043* (84.02, 古川康一); TR-076* (84.08, K.Furukawa); TM-028* (83.10, 古川康一) | 4/4 | **CITED-ONLY** | none | on Concurrent Prolog (title); host UNKNOWN | no | |
+| XP'S (extended OR-parallel Prolog) and its simulator | TR-023* (83.08, 麻生盛敏); TR-041* (84.01, 麻生盛敏) | 2/2 | **CITED-ONLY** | none | UNKNOWN | no | |
+| POPS (OR-parallel optimizing Prolog) | TR-020* (83.08, H.Hirakawa); TM-073* (84.09, K.Furukawa) | 2/2 | **CITED-ONLY** | none | UNKNOWN | no | |
+| TELL (NL-based software development) | TR-067* (84.06, H.Enomoto); TR-068* (84.06, H.Enomoto) | 2/2 | **CITED-ONLY** | none | UNKNOWN | no | |
+| Talos (meta-unification language) | TR-151* (85.10, T.Kanamori) | 1/1 | **CITED-ONLY** | none (cited in IFS 14's CAL manual bibliography) | UNKNOWN | no | |
+| IRIS (NL information retrieval) | TR-210* (86.10, 杉山健司) | 1/1 | **CITED-ONLY** | none (archive hits are `makefile.iris`, SGI IRIS) | UNKNOWN | no | |
+| QJ, QPC, QPC2 (proof compiler) | TR-244* (87.03, Y.Takayama); TR-296* (87.09, Y.Takayama); TR-417* (88.07, Y.Takayama); TR-515* (89.11, Y.Takayama); TR-539* (90.04, Y.Takayama (Oki)) | 5/5 | **CITED-ONLY** | none | UNKNOWN | no | |
+| T (combinatory reduction language) | TR-298* (87.09, T.Ida) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| FLIB | TR-529* (89.12, Bernard Burg) | 1/1 | **CITED-ONLY** | none (archive hits are `siflib`, unrelated) | UNKNOWN | no | TR-529 is a user manual |
+| Juan (deductive object-oriented DB language) | TR-580* (91.01, 横田一正) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| YAGLR (generalized LR parser) | TR-627* (91.03, 田中穂積); TR-783* (92.07, K.G.Suresh) | 2/2 | **CITED-ONLY** | none | UNKNOWN | no | |
+| Drit parser | TR-782* (92.06, H.Tanaka) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| LIFE-II, LIFE-Ω (Boolean-valued logic programming) | TR-639* (91.04, J.Yamaguchi); TR-693* (91.09, J.Yamaguchi); TR-695* (91.09, J.Yamaguchi) | 3/3 | **CITED-ONLY** | none (archive hits are unrelated `life` programs) | UNKNOWN | no | |
+| MAID (man-machine interface for domestic affairs) | TM-058* (84.04, H.Suzuki) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| KAISER / KIM (knowledge acquisition) | TM-063* (84.06, H.Kitakami) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| KCM (knowledge conversation module), concept design | TM-076* (84.09, 宮地泰造) | 1/1 | **CITED-ONLY** | none (a concept design; whether built: UNKNOWN) | UNKNOWN | no | |
+| CADLOG (CAD knowledge-processing language) | TM-067* (84.07, 後藤 敏) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| WIREX (VLSI wiring expert system) | TM-083* (84.11, 森 啓); TM-109* (85.05, H.Mori) | 2/2 | **CITED-ONLY** | none | UNKNOWN | no | |
+| GDLO (DCG-based grammar language) | TM-084* (84.11, T.Morishita) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| AMIE (algebraic manipulation) | TR-140* (85.10, T.Takewaki); TR-148* (85.12, T.Takewaki); TM-135* (85.09, 武脇敏晃) | 3/3 | **CITED-ONLY** | none | UNKNOWN | no | |
+| NOR-YOKOSYMA (polynomial system) | TM-475* (88.03, 野呂正行) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| PHOENIX (expert-system builder) | TM-180* (86.07, 麻生盛敏) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| SHOOTX (switching-system diagnosis) | TM-244* (87.01, Y.Koseki); TM-490* (88.06, 和田慎一) | 2/2 | **CITED-ONLY** | none | UNKNOWN | no | |
+| EXPRESS | TM-254* (87.01, 湯山さつき) | 1/1 | **CITED-ONLY** | none (archive hits are `expression*`) | UNKNOWN | no | |
+| SUPLOG compiler | TM-284* (87.03, 新 淳) | 1/1 | **CITED-ONLY** | none | CHI (title) | no | |
+| IDS (dialogue system) | TM-469* (88.03, 近藤省造) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| PTS (temporal-logic specification language) | TM-479* (88.03, 川田秀司); TM-628* (88.11, 内平直志) | 2/2 | **CITED-ONLY** | none | UNKNOWN | no | |
+| USSR (situation-oriented semantic representation language) | TM-508* (88.05, 安川秀樹) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| FREEDOM (design-object representation) | TM-591* (88.08, 横山孝典) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| EPS (AI-oriented programming) | TM-594* (n.d., 澤田 秀穂) | 1/1 | **HELD** | TM-594 is about ESP (`lit/trtm/tm0594.pdf` p. 2, READ on the image 2026-12-12: "2-3) ESP"); `TMlist.html` misprints the title as 「EPS」. ESP is the held stack | UNKNOWN | no | |
+| POOL (parallel object-oriented language) and its test programs | TM-803* (89.09, 佐藤秀樹) | 1/1 | **CITED-ONLY** | none (archive hits are KL1 `pool` libraries) | UNKNOWN | no | TM-803 is a user's guide |
+| ToR'92 (dialogue management) | TM-1249* (93.03, T.Maruyama) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| TOEST (Prolog benchmark) | TM-451* (88.01, E.Tich) | 1/1 | **HELD** | printed in TM-451 (`lit/trtm/tm0451.pdf`, fetched and READ 2026-12-12): §6 "Source Program Listing" from p. 13 (the Prolog-to-ESP translator v0.4 used as the benchmark) | Prolog | no | |
+| Extended Causal Ordering (causal analysis) | TM-807* (89.09, 坂根清和); TM-864* (90.02, K.Sakane); TM-947* (91.01, K.Sakane) | 3/3 | **CITED-ONLY** | none | UNKNOWN | no | |
+| EBG / EBL experimental systems | TR-471* (89.06, 打橋知孝); TM-787* (n.d., 打橋 知孝) | 2/2 | **CITED-ONLY** | none | UNKNOWN | no | |
+| Occam-to-CMOS logic design support | TR-093* (84.12, T.Mano) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
+| Parallel PARI on KLIC | TM-1322* (95.02, 藤瀬 哲朗) | 1/1 | **CITED-ONLY** | none | KLIC / UNIX (title) | no | |
