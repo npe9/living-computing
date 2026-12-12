@@ -868,10 +868,10 @@ psi/standin/shell_stream.esp	61	shell_stream:getl/2	INFERENCE	block	-
 psi/standin/shell_stream.esp	65	shell_stream:gett/2	INFERENCE	block	-
 psi/standin/shell_stream.esp	71	shell_stream:close_input/1	INFERENCE	block	-
 psi/standin/shell_stream.esp	75	shell_stream:close_output/1	INFERENCE	block	-
-psi/standin/shell_stream.esp	85	shell_stream:get_parsing_operator/2	INFERENCE	block	-
-psi/standin/shell_stream.esp	86	shell_stream:end_of_input/1	UNLABELLED	-	-
-psi/standin/shell_stream.esp	87	shell_stream:input_closed/1	UNLABELLED	-	-
-psi/standin/shell_stream.esp	88	shell_stream:output_closed/1	UNLABELLED	-	-
+psi/standin/shell_stream.esp	86	shell_stream:get_parsing_operator/2	INFERENCE	block	-
+psi/standin/shell_stream.esp	88	shell_stream:end_of_input/1	INTERPOLATED	block	-
+psi/standin/shell_stream.esp	90	shell_stream:input_closed/1	INTERPOLATED	block	-
+psi/standin/shell_stream.esp	92	shell_stream:output_closed/1	INTERPOLATED	block	-
 psi/standin/sorted_sequence.esp	25	sorted_sequence:class create/2	INTERPOLATED	block	-
 psi/standin/sorted_sequence.esp	33	sorted_sequence:add/2	INTERPOLATED	block	-
 psi/standin/sorted_sequence.esp	35	sorted_sequence:get_contents/2	INTERPOLATED	block	-

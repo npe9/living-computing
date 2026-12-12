@@ -82,9 +82,13 @@ attribute window := 0, input := 0, input_closed := no, output_closed := no;
 % input_closed/1).  INFERENCE: the file's (the `{ file` of the command
 % line) when there is one; the flags close_input/1 and close_output/1 set.
 % LABEL: INFERENCE (selectors USAGE above; bodies OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :get_parsing_operator(S, P) :- S!input \== 0, :get_parsing_operator(S!input, P);
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :end_of_input(S) :- S!input \== 0, !, :end_of_input(S!input);
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :input_closed(S) :- S!input_closed == yes;
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :output_closed(S) :- S!output_closed == yes;
 
 end.
