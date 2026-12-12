@@ -151,8 +151,12 @@ class Session(unittest.TestCase):
         # (2026-12-12: me and new drawn again, the message window's text
         # in grape_16 from its create option font(F), standard_io_window
         # font_option/2; until then 117323 and 126004, the default font)
-        self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117845, 'me': 117174,
-                                       'new': 125891, 'problem': 118641, 'single': 118174})
+        # 2026-12-12 (the font sweep, after GRAPE round two merged): re-pinned
+        # for the band's kanji_16 label and the default font's partner where
+        # test_11 boxes were; the re-rendered PNGs differ from GRAPE's only in
+        # those cells and the band (tools/font_sweep.py scan: 0 boxes)
+        self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117845, 'me': 114461,
+                                       'new': 125662, 'problem': 118277, 'single': 118174})
 
 
     def test_self_route(self):
@@ -217,10 +221,14 @@ class Session(unittest.TestCase):
         # "noodles", "bread" in the tree, "以上でよろしいですか? (yes/no)",
         # the confirm menu, the clustering menu, the range menu, the
         # similarity matrix, the meter, its bar at 0.5, 0.5 in two cells
+        # 2026-12-12 (the font sweep, after GRAPE round two merged): re-pinned
+        # for the band's kanji_16 label and the default font's partner where
+        # test_11 boxes were; the re-rendered PNGs differ from GRAPE's only in
+        # those cells and the band (tools/font_sweep.py scan: 0 boxes)
         self.assertEqual({k: rep['dots'][k] for k in rep['stages'][5:]},
-                         {'multi': 123802, 'own': 129022, 'do_it': 95583, 'object': 100446,
-                          'object2': 101248, 'object3': 101838, 'end': 102677, 'yes': 136572,
-                          'cluster': 137409, 'fuzzy': 136873, 'range': 138032, 'cell': 141751,
+                         {'multi': 123331, 'own': 128551, 'do_it': 98383, 'object': 102451,
+                          'object2': 103253, 'object3': 103843, 'end': 104682, 'yes': 136572,
+                          'cluster': 136610, 'fuzzy': 136376, 'range': 138032, 'cell': 141751,
                           'similarity': 144751, 'meter_do_it': 141128})
 
 

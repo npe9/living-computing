@@ -148,7 +148,7 @@ class PartnerFont(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             log = os.path.join(tmp, 'm.log')
             with open(log, 'w') as f:
-                f.write('test_fuzclust.py grape_28.font 222e 10 14 frame x\n')
+                f.write('test_kanji_font.py kanji_16.font 2f21 10 14 frame x\n')
                 f.write('test_winfb.py test_11.font 2422 0 0 frame x\n')
             self.assertEqual(font_sweep.check(log), [])
             with open(log, 'a') as f:

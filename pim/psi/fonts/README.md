@@ -302,8 +302,8 @@ draw, redraws included).  What draws each code now, per range, in the rule's ord
 | the status band (its font test_11) | a code test_11 lacks | kanji_16.font's glyph at its own 16 dots, the band's box as wide as its codes (psi/standin/status_band.esp) | as kanji_16.font above: HELD (rows 0x21-0x28, 0x2b-0x2e, level 1), OURS-SUBSTITUTE (level 2) |
 | a host font (id >= 1) | any code its records hold | that font: winfb no longer refuses a code outside the JIS chart for a host font (euod's ifr_icon.font keys its icons 0x0100-0x0205; two drew nothing before) | HELD (the program's own file) |
 
-After the sweep (2026-12-12): the same routes draw one missing glyph,
-GRAPE's 〓 (0x222e) in grape_28.font (its title; the GRAPE agent's), and
+After the sweep (2026-12-12): the routes draw no missing glyph (GRAPE's
+〓 in grape_28.font was the last, fixed by GRAPE round two), and
 52 committed screens were re-rendered by their own drivers: 48 of the 66
 that held boxes, plus utter_1_start, utter_5_repair_turn (both were the
 old look, no stippled background, unlike their routes' renders at master
@@ -312,10 +312,11 @@ and the band; utter_1_start is now the route's `situation` stage, the one
 nearest it), mendels_mixins_icotext
 and euod_14_rule_new (its two icons).  Each re-render was compared dot by
 dot with the committed PNG: every changed dot lies in an old box's cell or
-the band (rows 944 on), none elsewhere.  The 12 GRAPE screens
-(fuzclust_3-15), 668 boxes, are left to the GRAPE agent in flight
-(tools/font_sweep.py ALLOW_SCREENS, upper bounds); its routes re-run draw
-none of those boxes.  After KWIC round two merged, utter_2_menu_ll,
+the band (rows 944 on), none elsewhere.  GRAPE's screens were left to the
+GRAPE agent while it was in flight; after its round two merged, its 12
+screens that still held band and default-font boxes (fuzclust_3-5, 7-13,
+15, 16) were re-rendered the same way, and the scan finds no box in any
+committed screen (ALLOW_SCREENS empty).  After KWIC round two merged, utter_2_menu_ll,
 kwic_esp_6_dtc, kwic_esp_7_alias_dbm (the “ now M+'s, 19 dots) and
 kwic_esp_12_command (its menu in kanji_16) were re-rendered too.  Enforced by psi/test_font_sweep.py, run_tests.sh's
 `font_sweep.py check` on the PSI section's log, and its `scan`.
@@ -328,8 +329,8 @@ row its font's cell high: disc's, MENDELS's, Utter's and KWIC's menus
 read in kanji_16 (HELD glyphs) at 16 x 16 instead of test_11 with a
 partner or scaled glyph.  Utter's editor menu click moved with its rows
 (psi/utter.py POS goal_and_plan 244 -> 261); KWIC's command menu's
-`command_end` (psi/kwic_esp.py, the KWIC agent's file, not edited here)
-needs 337 -> 351 the same way (FINDING in the sweep's report).
+`command_end` (psi/kwic_esp.py) moved 337 -> 351 the same way (owner
+approved, 2026-12-12).
 
 How the default font reaches its partner: psi/windev.py Device.partner, for
 font 0 only: a code test_11 holds stays test_11's; else b_8_14's if it holds

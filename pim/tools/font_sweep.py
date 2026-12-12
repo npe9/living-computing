@@ -52,8 +52,6 @@ SCREENS = os.path.join(PIM, 'docs', 'simpos', 'screens')
 # never a failure.  (app substring, font, code): reason.  `app` is
 # $WINFB_APP or the script's name (a suite test: test_NAME.py).
 ALLOW_RUNS = {
-    ('fuzclust', 'grape_28.font', 0x222e):
-        "GRAPE's title 〓〓: grape_28.font holds no 0x222e (the GRAPE agent's)",
     ('test_winfb', '*', '*'):
         'psi/test_winfb.py draws missing codes on purpose (status MISSING)',
     ('test_espc', 'test_11.font', 0x2f21):
@@ -75,8 +73,6 @@ FONT_LOST = 'OPEN: held code names a font the stand-in drops (psi/fonts/README.m
 ALLOW_PARTNER = {
     ('utter', 'tour##'): FONT_LOST + " (Utter's Tour windows: WIN.esp:84-127, STA.esp:33 give kanji_16)",
     ('cal_esp', 'as_menu<-contrainte##context_pane_window'): NO_FONT,
-    ('fuzclust', 'as_output<-user##'): NO_FONT + " (GRAPE's message output)",
-    ('fuzclust', 'window_pane<-user##decide_'): FONT_LOST + ' (GRAPE choice sheets)',
     ('icotext', 'basic_window<-ict4##'): FONT_LOST + ' (ICOTEXT ki_window family)',
     ('knov', 'window_pane<-user##kvs_menu'): FONT_LOST + ' (KNOV kvs_menu)',
     ('knov', 'simpos##window_pane'): STANDIN + ' (KNOV; its choice sheets: ' + FONT_LOST + ')',
@@ -106,18 +102,10 @@ def partner_bad(log):
 
 
 # Committed screens drawn before other agents' fixes land: {png: boxes}.
-# GRAPE's (fuzclust_*) PNGs were left to that agent (in flight on
-# 2026-12-12; a binary PNG cannot be merged; KWIC's were re-rendered at
-# its round two): their
-# routes, re-run with the sweep's partner and band, draw none of these
-# boxes but GRAPE's 〓〓 (ALLOW_RUNS), so their re-rendering at those
-# merges empties these entries.
-ALLOW_SCREENS = {
-    'fuzclust_3_me.png': 52, 'fuzclust_4_new.png': 76, 'fuzclust_5_problem.png': 5,
-    'fuzclust_7_multi.png': 97, 'fuzclust_8_own.png': 97, 'fuzclust_9_do_it.png': 45,
-    'fuzclust_10_object.png': 52, 'fuzclust_11_end.png': 52, 'fuzclust_12_yes.png': 45,
-    'fuzclust_13_cluster.png': 52, 'fuzclust_14_fuzzy.png': 50, 'fuzclust_15_range.png': 45,
-}
+# Empty since GRAPE round two merged (2026-12-12): its 12 screens were
+# re-rendered with the sweep's band and partner, and no committed screen
+# holds a box.
+ALLOW_SCREENS = {}
 
 
 def allowed(app, font, code):
