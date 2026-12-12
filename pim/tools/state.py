@@ -373,9 +373,12 @@ PU_OPEN = [
      ' select d WRBF = EM3 (rassy sc2f arm d, NOT discriminated on the route); FINDING on the'
      ' nineteenth: 62c4\'s own CNDF 5 (tail = head) for 62c5\'s goto 62c9: (10 : 57) emptied,'
      ' not [rec + 1]; new_vector suspended under decision 25 (2d3 -> 24d), put_marked_variable;'
-     ' boot/0 4722 -> 5131, stop b_add on a REFx to an unbound variable (held words as read add'
-     ' it, 0ce1 returns at once on a REFx; 2929 CNDF 7 EM1 09 -> 2976 -> 1924 the only other'
-     ' arm): an owner question'),
+     ' boot/0 4722 -> 5131, stop b_add on a REFx to an unbound variable; F4 twenty-first'
+     ' (owner decision 31): an ODPF 2 entry on an unbound end takes TGT column 5\'s row,'
+     ' entry | 4 -> 0d87 -> 4d80 (decision 25\'s suspension; INFERENCE, the triples run);'
+     ' 610b JMPF 8 / CNDF 1 and 1c39 / 1c3e jr multiway word-scoped; boot/0 5131 -> 66757, stop'
+     ' put_marked_value on a REFx to a hooked variable (held words stop in setup: the ODPF 0'
+     ' immediate\'s row on tag 07, not run)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

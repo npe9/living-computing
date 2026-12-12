@@ -233,8 +233,10 @@ class Machine:
         nxt = self.M(c)
         if nxt[0] == ATOM and 'r19_refill' not in INJECTED:
             self.refill_cells()
+            self.last_pop_refilled = True
         else:
             self.setR(0x19, nxt)
+            self.last_pop_refilled = False
         self.setM(c, (UNDF, 0))
         return c
 
@@ -260,9 +262,29 @@ class Machine:
         c = h[1]
         nxt = self.M(c)
         if nxt[0] == ATOM:
-            raise Unreached('R1a empty: the refill not modelled')
+            if 'r1a_refill_off' in INJECTED:
+                raise Unreached('R1a empty: the refill not modelled')
+            # F4 twenty-first milestone (OBSERVED ipl:boot/0 5863,
+            # new_string of 2 cells, HELD 1e32 332d-3330 3365-336a): R1a's
+            # last record popped as it stands, then eight 2-cell records
+            # carved from R1f, as the sized refill (sized_refill's words
+            # 3365-336a): R1a := {REFo, the first}.  Injection
+            # 'r1a_refill_off' (the old raise)
+            self.sized_refill_r(0x1a, 2)
+            return c
         self.setR(0x1a, nxt)
         return c
+
+    def sized_refill_r(self, reg, n):
+        """sized_refill with the list head in a register (R1a)"""
+        base = self.R(0x1f)[1]
+        k_n = self.SIZED_REFILL_BLOCKS
+        for k in range(k_n):
+            self.setM(base + n * k, (VECT0x, base + n * (k + 1)) if k < k_n - 1 else NIL)
+        self.setM(base + n * k_n, NIL)
+        self.setR(reg, (REF, base))
+        self.setR(0x1f, (VECT0x, base + n * k_n))
+        self.setR(3, (INT, M32))
 
     def popn(self, n):
         """an n-cell record off the sized list head at (10 : n)
@@ -584,9 +606,14 @@ def enqueue(m, arity, code):
         m.setM(a + 13, m.R(0x12))
     m.setM(a + 14, m.R(0x13))
     m.setM(a + 15, m.R(0x14))
-    m.setR(0x14, (g[0], a))
+    # R14 / R10 := {HOOKo, ...} (4c05 / 4c06 write the tag; F4 twenty-first
+    # milestone, OBSERVED ipl:boot/0 64626 with R10 a VECT0x after
+    # enqueue_goal_with_priority's R1b pop).  Injection 'enq_tag_r10' (R10's
+    # own tag, the old reading)
+    t = g[0] if 'enq_tag_r10' in INJECTED else HOOK
+    m.setR(0x14, (t, a))
     nxt = m.R(0x1b)
-    m.setR(0x10, (g[0], nxt[1]))
+    m.setR(0x10, (t, nxt[1]))
     link = m.M(nxt[1])
     if link[0] == ATOM:
         refill_records(m)               # 4c0b -> 3380
@@ -774,7 +801,13 @@ def enqueue_goal_with_priority_4c5c(m):
     old = m.M(e)
     if old != NIL:
         raise Unreached('enqueue_goal_with_priority: a non-empty entry %08x not run' % e)
-    if (prio[1] & M32) >> m.M(GSESH_CELL)[1] < (m.R(0x12)[1] & M32) >> m.M(GSESH_CELL)[1]:
+    # F4 twenty-first milestone (OBSERVED ipl:boot/0 61258, HELD 45 words
+    # 4c5c-4c66 4d1a-4d25 4d2a-4d2c, E below C): the held words compare E
+    # with C only for equality (4d1c); an entry below the current takes the
+    # same arm (4d22's pstr test, 4d24 / 4d25, 4d2a-4d2c).  The raise was an
+    # OURS caution.  Injection 'egp_below_raise' (the old raise)
+    if (prio[1] & M32) >> m.M(GSESH_CELL)[1] < (m.R(0x12)[1] & M32) >> m.M(GSESH_CELL)[1] \
+            and 'egp_below_raise' in INJECTED:
         raise Unreached('enqueue_goal_with_priority: an entry below the current (4d23) not run')
     w1f = m.s.w1f
     if w1f[1] & PSTR_HIGH_PRIO:
@@ -1003,6 +1036,27 @@ def dispatch(m, a, fp_done=False):
     m.setR(3, (GOAL, (min(n - 3, -1)) & M32))       # lc after 2218-2222 (HELD 420)
     k = max(n, 2)
     m.setR(6, (INT, k))
+    ext = m.M(a + 11) if n > 11 else None
+    if ext is not None and 'goal_ext_off' not in INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 64884, arity 13,
+        # HELD 2213-2222 2228-2230 30b4 3095 3096 308b 3094 30a7 3097 3098
+        # 2231 2232): past ten arguments cell 11 holds {VECT(n - 10)o, b},
+        # the rest: A10.. := b's cells, then b back on its size list
+        # ((10 : n - 10) := {VECT0x, b}, [b] := the old head).  Only n 13
+        # (VECT3o) run.  Injection 'goal_ext_off'
+        j = n - 10
+        if ext[0] != VECT0 + 2 * j or j != 3:
+            raise Unreached('dispatch: arity %d, the extension %s not run' % (n, fmt(ext)))
+        for i in range(10):
+            m.setA(i, m.M(a + 1 + i))
+        for i in range(j):
+            m.setA(10 + i, m.M(ext[1] + i))
+        head = 0xa0000000 + j
+        old = m.M(head)
+        m.setM(head, (VECT0x, ext[1]))
+        m.setM(ext[1], old)
+        m.jump(code[1], code[0])
+        return
     for i in range(k):
         m.setA(i, m.M(a + 1 + i))
     m.jump(code[1], code[0])

@@ -499,6 +499,22 @@ def fep_command(m):
     if rec_w[0] & ~1 == pimf.ATOM:
         raise Unreached('scsi_command: the command-record pool (10 : 5d) empty')
     m.setM(CMD_LIST, m.M(rec))
+    if data[0] == pimf.STRG | 1 and 'scsi_copy_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone, item 1 (OBSERVED f4_segments 1282 /
+        # 2000, the 4001-cell buffer string with its MRB on; HELD 6104-6110,
+        # 610b f4_count 'scsi_copy_jmpf8' / 'scsi_copy_cnd1', INFERENCE): a
+        # shared Data string is copied first, header and body, L + 1 cells
+        # off the heap top R1f (1ee7), and the record holds the copy
+        # {STRGo, it} (VPIM's MRB-on copy before a destructive use).
+        # Only the heap-top copy run.  Injection 'scsi_copy_off'
+        nc = (m.M(data[1])[1] & 0xffffff) + 1
+        hp = m.R(0x1f)
+        new = hp[1]
+        for k in range(nc):
+            m.setM(new + k, m.M(data[1] + k))
+        m.setR(0x1f, (hp[0], new + nc))
+        data = (pimf.STRG, new)
+        e[5] = data
     c0c = clen + 1
     fields = {0: (pimf.ATOM, 0), 1: (pimf.ATOM, 0), 2: (INT, 5), 3: m.R(0x13), 7: data,
               8: m.R(0x12), 9: unit, 0xa: lun, 0xb: (INT, 0), 0xc: (INT, c0c),
@@ -552,7 +568,12 @@ def fep_command(m):
         m.setM(rec, (pimf.ATOM, 0))
         m.setM(rec + 1, (INT, BUSY_HEAD))
         m.setM(BUSY_HEAD + 1, (pimf.ATOMx, rec))
-        m.setR(3, (INT, 0xd))
+        # (F4 twenty-first milestone, OBSERVED ipl:boot/0 20355: when the
+        # last pop took R19's refill, 3324 -> 3365-336a, R03 is the refill's
+        # lc, -1; injection 'scsi_queue_r03_13')
+        refilled = getattr(m, 'last_pop_refilled', False) \
+            and 'scsi_queue_r03_13' not in pimf.INJECTED
+        m.setR(3, (INT, pimf.M32 if refilled else 0xd))
         m.setR(0xe, (INT, 0))
         m.setR(4, (pimf.COD, m.pc + 3))
         m.npc = m.pc + 2

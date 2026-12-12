@@ -168,7 +168,13 @@ def unify(m, a, b):
             m.setM(wa[1], (tag, wb[1]))
     elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and ra[0][0] == REF and rb[0][0] == REF \
-            and m.M(wb[1])[0] & ~1 == HOOK and 'gv_var_hook_off' not in pimf.INJECTED:
+            and (m.M(wb[1])[0] & ~1 == HOOK
+                 # F4 twenty-first milestone (OBSERVED ipl:boot/0 5561, HELD
+                 # 16 words 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e72 0c10 0c11
+                 # 0800 0954 0955 2e0f 2e00 2e6f): an MHOOKed A[y] the same;
+                 # injection 'gv_var_mhook_off'
+                 or m.M(wb[1])[0] == MHOOK and 'gv_var_mhook_off' not in pimf.INJECTED) \
+            and 'gv_var_hook_off' not in pimf.INJECTED:
         # F4 tenth milestone (SYNTHETIC on the held words, f4_arms
         # gv_var_hook): A[x] unbound, A[y]'s variable hooked: [A[x]'s cell]
         # := {REFo, A[y]'s cell}, as the var-var arm (the hook stays)
@@ -190,8 +196,12 @@ def unify(m, a, b):
         else:
             m.setM(wb[1], (REF, wa[1]))
     elif ka == 'value' and kb == 'value' and m.name == 'get_value' and not ra and not rb \
-            and wa[0] == wb[0] == pimf.ATOM and wa[1] == wb[1] \
-            and 'gv_atoms_equal_off' not in pimf.INJECTED:
+            and (wa[0] == wb[0] == pimf.ATOM
+                 # F4 twenty-first milestone (OBSERVED ipl:boot/0 5475, the
+                 # same 11 held words on two equal INTo, uni_v's elements):
+                 # injection 'gv_ints_equal_off'
+                 or wa[0] == wb[0] == pimf.INT and 'gv_ints_equal_off' not in pimf.INJECTED) \
+            and wa[1] == wb[1] and 'gv_atoms_equal_off' not in pimf.INJECTED:
         # F4 sixteenth milestone (OBSERVED, ipl:boot/0 2746, decision 21's
         # uni_v body: get_value 3, 4 on 'normal' and 'normal' held directly;
         # HELD 11 words 38b0-38b3 0c0c-0c0e 0802 0840-0841 0860, with the
@@ -199,9 +209,15 @@ def unify(m, a, b):
         # equal atoms: nothing written, the next instruction.  Unequal atoms
         # (the fail), INTo, MRB on NOT run.  Injection 'gv_atoms_equal_off'
         return
-    elif ka == 'value' and kb == 'value' and m.name == 'get_bound_value' \
-            and short_vect_size(wa) and short_vect_size(wa) == short_vect_size(wb) \
-            and 'gbv_vect_dcode_off' not in pimf.INJECTED:
+    elif ka == 'value' and kb == 'value' and (
+                m.name == 'get_bound_value' and 'gbv_vect_dcode_off' not in pimf.INJECTED
+                # F4 twenty-first milestone (OBSERVED ipl:boot/0 5445,
+                # get_value 0, 1 on two VECT2o held directly, HELD 41 words
+                # 38b0-38b3 0c0c-0c0e 0802 0848 0849 08c8 0811-081e
+                # 080a-080f: the same arm).  Injection 'gv_vect_dcode_off'
+                or m.name == 'get_value' and not ra and not rb
+                and 'gv_vect_dcode_off' not in pimf.INJECTED) \
+            and short_vect_size(wa) and short_vect_size(wa) == short_vect_size(wb):
         vect_dcode_goal(m, wa, wb, short_vect_size(wa))
     else:
         raise Unreached('unify %s (%s) with %s (%s): not run' % (fmt(a), ka, fmt(b), kb))
@@ -271,6 +287,15 @@ def bind_hook(m, var, refs, value):
     if h[0] != HOOK and not (multi and h[0] == HOOKx) and not (mh and h[0] == MHOOK):
         raise Unreached('get_bound_value: the hook %s, not run' % fmt(h))
     if mh and (h[0] == MHOOK or 'mhook_any' in chain_kinds(m, h)):
+        if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+                and m.name == 'get_bound_value' and 'gbv_chain2_free_off' not in pimf.INJECTED:
+            # F4 twenty-first milestone (OBSERVED ipl:boot/0 61311, HELD
+            # 0cda 0cdb 0d52 0cf1-0cf9): a REFo to a REFo to the MHOOKed
+            # variable: the first REFo's cell onto R19 (0cf9: {VECT0x, R19}
+            # into it, R19 := {REFo, cell}), the second kept.  Injection
+            # 'gbv_chain2_free_off'
+            from guards import free_refo
+            free_refo(m, refs[0], REF, head_tag=pimf.VECT0x)
         return bind_mhook(m, var, refs, value, h)
     # F4 fifth milestone (SYNTHETIC probes on the held words, boot0 71:
     # get_value / get_bound_value on a variable with 2 and 3 goals hooked,
@@ -679,6 +704,13 @@ def get_nil_3820(m):
     if kind == 'merger' and len(refs) == 1 and refs[0][0] == REF \
             and 'merger_close_off' not in pimf.INJECTED:
         return merger_close(m, w)
+    if kind == 'hook' and len(refs) == 1 and refs[0][0] == REF \
+            and 'get_nil_hook_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 21290, 40 held
+        # words): a hooked variable through one REFo, bound to nil and its
+        # goal woken, as get_integer's (bind_hook).  Injection
+        # 'get_nil_hook_off'
+        return bind_hook(m, w, refs, pimf.NIL)
     if kind != 'var' or len(refs) != 1 or refs[0][0] != REF or 'get_nil_off' in pimf.INJECTED:
         raise Unreached('get_nil: %s (%s) through %s, not run' % (fmt(w), kind, [fmt(r) for r in refs]))
     m.setM(w[1], pimf.NIL)

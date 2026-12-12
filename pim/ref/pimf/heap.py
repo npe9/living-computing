@@ -44,7 +44,11 @@ def marked(m, n, unbound=False):
         return w
     if w[0] == REF and mh and not unbound and 'smv_mhook_o_off' not in pimf.INJECTED \
             and (m.M(w[1])[0] == MHOOK
-                 or m.M(w[1])[0] == UNDF and 'smv_unbound_o_off' not in pimf.INJECTED):
+                 or m.M(w[1])[0] == UNDF and 'smv_unbound_o_off' not in pimf.INJECTED
+                 # F4 twenty-first milestone (OBSERVED ipl:boot/0 5529, the
+                 # same 8 held words on a REFo to a HOOKo variable; injection
+                 # 'smv_hook_o_off')
+                 or m.M(w[1])[0] == HOOK and 'smv_hook_o_off' not in pimf.INJECTED):
         # (an unbound variable the same: SYNTHETIC f4_arms smv_refo_unbound,
         # held-stop at 32d2 before the reading; injection 'smv_unbound_o_off')
         # F4 fourteenth milestone (OBSERVED, ipl:boot0 1703; 32b8 32ba-32bd
@@ -98,6 +102,8 @@ def write_marked_value_323c(m):
 
 
 VECTOR_LIMIT_CELL = 0xa000002a      # (10 : 42), decimal 42, u3e_ipl.VECTOR_LIMIT (meaning INFERENCE, value OURS)
+NV_SMALL_RUN = {2, 3}               # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128)
+VECT0 = 0x10
 
 
 @routine('new_vector')
@@ -119,6 +125,22 @@ def new_vector_1e7a(m):
     if w[0] != INT:
         raise Unreached('new_vector of %s' % fmt(w))
     n = w[1]
+    if n in NV_SMALL_RUN and 'nv_small_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 5209, new_vector
+        # 2 after the woken b_add, HELD 32 words 1e7b-1eea -> 1f0b-1f0d ->
+        # 1e32 -> 332d-332f, 1f0e-1f16, 1e82-1e89): no header; the body of
+        # n cells off the size class of new_string's table (2: R1a, as
+        # vector._new_string_cell), each {INTo, 0}; A[y] := {VECTno, body}
+        # (the arity in the tag, 1e83 / 1e89); R03 := n - 1 (1f0e / the
+        # fill loop's lc).  Only n = 2 run; 1 and 3 .. 7 NOT run.
+        # Injection 'nv_small_off' (the old raise)
+        from vector import _new_string_cell
+        body = _new_string_cell(m, n)
+        for i in range(n):
+            m.setM(body + i, (INT, 0))
+        m.setR(3, (INT, n - 1))
+        m.setA(m.y, (VECT0 + 2 * n, body))
+        return
     lim = m.M(VECTOR_LIMIT_CELL)
     if not 0x400 <= n < lim[1] or n % 0x400:
         raise Unreached('new_vector size %x: the arm not run' % n)
@@ -196,8 +218,25 @@ def suspend(m, arity, label):
     g = m.R(0x10)
     a = g[1]
     m.setM(a, (GOAL, arity))
-    for i in range(arity):
-        m.setM(a + 1 + i, m.A(i))
+    if arity > 11 and 'goal_ext_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 64887, arity 13;
+        # 1c35-1c3e -> 1c41 -> 3331-3333, the multiway f4_count
+        # 'otw_ext_multiway'): A0-A9 in cells 1-10, the rest in a record
+        # off its size list ((10 : arity - 10), pimf.popn), cell 11 :=
+        # {VECT(arity - 10)o, it} (pimf.dispatch reads it back).  Only
+        # arity 13 run.  Injection 'goal_ext_off'
+        j = arity - 10
+        if j != 3:
+            raise Unreached('suspend: arity %d, the extension not run' % arity)
+        for i in range(10):
+            m.setM(a + 1 + i, m.A(i))
+        b = m.popn(j)
+        for i in range(j):
+            m.setM(b + i, m.A(10 + i))
+        m.setM(a + 11, (pimf.VECT0 + 2 * j, b))
+    else:
+        for i in range(arity):
+            m.setM(a + 1 + i, m.A(i))
     m.setM(a + 12, (COD, label))
     if 'suspend_13_14_off' not in pimf.INJECTED:
         # 1c0d / 1c0e: cell 13 := R12 (the goal's priority), cell 14 := R13

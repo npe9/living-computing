@@ -5,7 +5,7 @@ from pimf import (routine, Unreached, sx16, fmt, M32, INT, ATOM, LIST, REF, UNDF
                   CDESC, VECT0, VECT, NIL, COD, VDESC, HOOK)
 
 
-def sderef(m, w, mhook=False):
+def sderef(m, w, mhook=False, hooked=()):
     """the S stage's dereference of an operand (setup.deref): -> (value,
     refs) with refs the REF words followed; value None when the chain
     ends at an unbound cell (UNDF), refs[-1] then the variable.  mhook:
@@ -19,6 +19,11 @@ def sderef(m, w, mhook=False):
         c = m.M(w[1])
         refs.append(w)
         if c[0] == UNDF or mhook and c[0] == 0x0c and 'mhook_guard_off' not in pimf.INJECTED:
+            return None, refs
+        if c[0] in hooked:
+            # hooked: the hook tags (a variable other goals wait on) that
+            # count as unbound (F4 twenty-first milestone, decision 31's
+            # body built-ins: bodies.int_operand; HOOKx only run)
             return None, refs
         if c[0] in (0x0a, 0x0b, 0x0c, 0x28):     # (0x0c MHOOK: sixth milestone)
             # a hooked variable or a merger's input cell: no arm of the
@@ -84,16 +89,20 @@ def fail_alt(m):
 FREE_STAMP = 0x11
 
 
-def free_refo(m, ref, tag=None):
+def free_refo(m, ref, tag=None, head_tag=None):
     """the single-reference collection: the cell a REFo pointed at goes on
     R19: the cell := R19's word, R19 := {tag, cell} (tag the REFo's own
-    in the switch rows, R19's own in wait's; HELD 347, 163)"""
+    in the switch rows, R19's own in wait's; HELD 347, 163).  head_tag:
+    the old head re-stamped as it goes into the cell (collect_value's
+    3000 'MDR2 <- {VECT0x, R19}'; F4 twenty-first milestone, OBSERVED
+    ipl:boot/0 5230 with R19 a REFo after the cells' refill)"""
     if 'single_ref' in pimf.INJECTED:
         return
     c = ref[1]
     if tag == FREE_STAMP and 'free_stamp_r19' in pimf.INJECTED:
         tag = m.R(0x19)[0]
-    m.setM(c, m.R(0x19))
+    h = m.R(0x19)
+    m.setM(c, h if head_tag is None or 'cval_head_stamp_off' in pimf.INJECTED else (head_tag, h[1]))
     m.setR(0x19, (ref[0] if tag is None else tag, c))
 
 
@@ -366,7 +375,11 @@ def wait_integer_39a0(m):
     value equal to neither its 16-bit nor its sign-extended form: the
     fail exit (5243: ffff against 068e); equal to one of them NOT run"""
     w = m.A(m.x)
-    if w[0] == REF and m.M(w[1])[0] & ~1 == HOOK and 'wint_hooked_off' not in pimf.INJECTED:
+    # (a REFx the same: F4 twenty-first milestone, OBSERVED ipl:boot/0
+    # 66755, HELD 12 words 39b4 39b5 3955 3a2c 3a30 3a32 3a33 3a3c-3a40;
+    # injection 'wint_hooked_refx_off')
+    if (w[0] == REF or w[0] == REFx and 'wint_hooked_refx_off' not in pimf.INJECTED) \
+            and m.M(w[1])[0] & ~1 == HOOK and 'wint_hooked_off' not in pimf.INJECTED:
         # F4 nineteenth milestone (ipl:boot/0 4584, HELD 12 words 39b0-39b2
         # 3954 3a38 3a3a 3a33 3a3c-3a40): a REFo to a variable a goal
         # already waits on ({HOOKo, goal}; which goal hooked it was not
@@ -381,7 +394,15 @@ def wait_integer_39a0(m):
             raise Unreached('wait_integer on an unbound variable through %d' % len(refs))
         note_suspension(m, refs[-1])
         return
-    if refs:
+    if len(refs) == 1 and refs[0][0] == REFx and v[0] == INT | 1 \
+            and 'wint_refx_intx_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (ipl:boot/0 5229, HELD 39a0 row 1 39a4 /
+        # 39a5: setup S_MATCH_MRB_ODPF4, INFERENCE): a REFx to an INTx: A[x]
+        # := {INTo, n} (the MRB dropped), nothing freed, then the same
+        # test.  Injection 'wint_refx_intx_off' (wait_ref's INTx: the fail)
+        v = (INT, v[1])
+        m.setA(m.x, v)
+    elif refs:
         wait_ref(m, m.x, refs, v, refx_free=True)
     if m.c16 & 0x8000:
         if v[0] == INT and v[1] in (m.c16, sx16(m.c16) & M32) or 'wait_int_neg_off' in pimf.INJECTED:
@@ -408,6 +429,30 @@ def wait_nil_3980(m):
         # the alternative, as wait_atom's unbound arm.  A REFx, a hooked
         # variable, longer chains NOT run.  Injection 'wait_nil_unbound_off'
         note_suspension(m, w)
+        return
+    if w[0] == REF and m.M(w[1]) == NIL and 'wait_nil_refo_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 62842, HELD 2
+        # words 3980 3981): a REFo to nil: A[x] := nil, the REFo's cell onto
+        # R19 (the cell := R19's word, R19 := {VECT0x, cell}).  Injection
+        # 'wait_nil_refo_off'
+        m.setA(m.x, NIL)
+        free_refo(m, w, pimf.VECT0x)
+        return
+    if w[0] == REF and m.M(w[1])[0] == pimf.LIST and 'wait_nil_refo_fail_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 65821, HELD 3
+        # words 3998 3999 3942): a REFo to a list: A[x] := the list, the
+        # REFo's cell onto R19 (FREE_STAMP, 3942), the guard fails to the
+        # alternative, R04 := R11 as it is (3999; fail_alt).  Injection
+        # 'wait_nil_refo_fail_off'
+        m.setA(m.x, m.M(w[1]))
+        free_refo(m, w, FREE_STAMP)
+        fail_alt(m)
+        return
+    if w[0] == pimf.LIST and 'wait_nil_list_fail_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 66650, HELD 3
+        # words 3990 3991 398b): a list held directly fails to the
+        # alternative, R04 := R11 + 1.  Injection 'wait_nil_list_fail_off'
+        fail_alt_plus1(m)
         return
     if w != NIL:
         raise Unreached('wait_nil: fail arm not run (%s)' % fmt(w))
@@ -506,7 +551,13 @@ def switch_on_constant_2425(m):
         if v[0] == UNDF:
             note_suspension(m, w)
             return
-        if w[0] == REFx and v[0] in (INT, ATOM):
+        if w[0] == REFx and v[0] in (INT, ATOM) \
+                or w[0] == REF and v[0] in (INT | 1, ATOM | 1) \
+                and 'soc_refo_mrb_off' not in pimf.INJECTED:
+            # (a REFo to an MRB-on atomic value the same, nothing freed:
+            # F4 twenty-first milestone, OBSERVED ipl:boot/0 21278, HELD 14
+            # words 2425 2420 2421 246b-2470 2481-2483 248b; injection
+            # 'soc_refo_mrb_off')
             w = refx_value(v)
             m.setA(m.x, w)
         elif w[0] == REF and v[0] in (INT, ATOM) and 'soc_refo_off' not in pimf.INJECTED:

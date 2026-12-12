@@ -59,11 +59,28 @@ def read_variable_34a0(m):
             m.setM(sp[1], v)
             retag_r19(m)
         else:
-            m.setA(m.x, c)
+            v = m.M(t[1]) if t[0] == REF else None
+            if v is not None and v[0] in (INT, ATOM) and 'read_refx_refo_off' not in pimf.INJECTED:
+                # F4 twenty-first milestone (OBSERVED f4_segments 516267
+                # +821): a REFx to a REFo to an MRB-off atomic value: A[x]
+                # and the cell := the value, nothing freed (the REFx arm's;
+                # R19's retag as there, NOT discriminated: R19 held VECT0x).
+                # Injection 'read_refx_refo_off'
+                m.setA(m.x, v)
+                m.setM(sp[1], v)
+                retag_r19(m)
+            else:
+                m.setA(m.x, c)
     else:
         t = m.M(c[1])
         if t[0] == UNDF:
             m.setA(m.x, c)
+            # F4 twenty-first milestone (OBSERVED ipl:boot/0 64890, HELD 7
+            # words 34a0-34a2 3498 3499 3452 3458, R19 a REFo before): the
+            # hooked arm's words, so 34a2 retags R19 VECT0x here too (equal
+            # before while R19 held VECT0x).  Injection 'rv_unbound_retag_off'
+            if 'rv_unbound_retag_off' not in pimf.INJECTED:
+                retag_r19(m)
         elif (t[0] == 0x0a or t[0] == 0x0c and 'rv_mhook_off' not in pimf.INJECTED) \
                 and 'read_hooked_off' not in pimf.INJECTED:
             # (0x0c MHOOK: F4 sixth milestone, f4_arms rv_mh_o, the same 3499 /
@@ -278,6 +295,14 @@ def set_vector_element_5007(m):
     w45 = m.M(m.pc + 1)[1]
     w4, w5 = w45 >> 24, w45 >> 16 & 0xff
     v, refs = sderef(m, m.A(m.x))
+    if v is None and len(refs) == 1 and refs[0][0] == REF and 'sve_unbound_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone: V unbound through one REFo (ipl:boot/0
+        # 5134, new_vector's deferred output): 5007 'call 0d87' -> 0dd9 ->
+        # 4d80, the shared suspension (owner decision 25;
+        # bodies.body_builtin_suspend; OBSERVED once).  Injection
+        # 'sve_unbound_off' (the old raise)
+        from vector import body_operand
+        body_operand(m, m.x, 1)
     # F4 seventh milestone, NOT TAKEN (opt-in 'sve_mrb_on'): on the SYNTHETIC
     # state (f4_arms sve_vect1x .. sve_vectx; HELD 30 / 31 words 5007 ..
     # 5033 500e) the held words write an MRB-on vector in place, but on 4

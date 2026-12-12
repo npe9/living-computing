@@ -369,6 +369,11 @@ _PUT_VECTOR_N = pimf.ROUTINES['put_vector_N']
 
 
 def _pop_list(m, reg):
+    if reg == 0x1a and 'pv2_pop2_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 21012, put_vector_N
+        # [02] on an empty R1a, HELD 17 words): R1a's pop with its refill
+        # (pimf.pop2).  Injection 'pv2_pop2_off' (the old raise)
+        return m.pop2()
     h = m.R(reg)
     c = h[1]
     nxt = m.M(c)
@@ -484,11 +489,30 @@ def _pop_big(m, k):
     c = h[1]
     nxt = m.M(c)
     if nxt[0] == pimf.ATOM:
-        raise Unreached('new_string: (10 : %x) empty, the refill not run' % k)
+        if k != 0xa or 'big_refill_off' in pimf.INJECTED:
+            raise Unreached('new_string: (10 : %x) empty, the refill not run' % k)
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 24433, HELD 197
+        # words 3356-3364 336c-3375): the last block popped as it stands
+        # ((10 : a) := its nil link, 3362), then create_shoen's refill of
+        # the same list, four 32-cell blocks cleared (shoen._shoen_refill,
+        # the same held words 336c-3375), R1f retagged REFo (3363).
+        # Injection 'big_refill_off'
+        import shoen
+        m.setM(head, nxt)
+        shoen._shoen_refill(m)
+        m.setR(0x1f, (REF, m.R(0x1f)[1]))
+        return c
     m.setM(head, nxt)
     # 3363 retags R1f REFo, as the sized pop 3337-3346 does (HELD on F4's run)
     m.setR(0x1f, (REF, m.R(0x1f)[1]))
     return c
+
+
+# new_string's heap-top sizes run besides 4097 / 4001 (F4 twenty-first
+# milestone, ipl:boot/0: the loader's strings after the getb reads, each
+# the same arm 1eeb-1ef8 1ea4 1f0e-1f12 on the held words; 33 .. 4096
+# otherwise NOT run, the class edge not read)
+NS_TOP_RUN = {424, 421}
 
 
 def _new_string_cell(m, n):
@@ -520,7 +544,11 @@ def _new_string_cell(m, n):
             raise Unreached('new_string: R1b\'s link %s (the refill) not run' % fmt(link))
         m.setR(0x1b, link)
         return a[1]
-    if (n == 4097 or n == 4001 and 'copy_4001_top_off' not in pimf.INJECTED) \
+    if (n == 4097 or n == 4001 and 'copy_4001_top_off' not in pimf.INJECTED
+            # (NS_TOP_RUN: F4 twenty-first milestone, OBSERVED ipl:boot/0 6965, the
+            # loader's string after getb's 1700-byte read, HELD 470 words
+            # 1eeb-1ef8 1ea4 1f0e-1f12; injection 'new_string_top424_off')
+            or n in NS_TOP_RUN and 'new_string_top424_off' not in pimf.INJECTED) \
             and 'new_string_top_off' not in pimf.INJECTED:
         # (4001: F4 nineteenth milestone, OBSERVED f4_segments starts 1282
         # and 2000, string_operation's f_CopyStringMRB copy of a 4000-word

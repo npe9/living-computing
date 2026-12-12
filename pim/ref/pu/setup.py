@@ -1154,6 +1154,31 @@ ODPF2_OTHER_TAGS = {0x06}
 # ADF 3) is NOT run.
 ODPF2_OTHER_TAGS.add(0x07)
 ODPF2_OTHER_DEREF = True
+# F4 twenty-first milestone, owner decision 31 (2026-12-11, "do
+# recommended"; docs/pu_fast_plan.md): ODPF2_UNBOUND_ROW (INFERENCE).  For
+# the same ODPF 2 entry, an operand whose S-stage dereference ends at an
+# unbound variable (TGT column 5's unbound row, UNBOUND_ROW5, the row
+# get_nil and the wait instructions' chain rows key on: S_COL_ONE_UNBOUND)
+# starts at the entry's other row, entry | 4: every body entry here has
+# the same eight words, entry | 4 = 'call 0d87' (2928 | 4 = 292c, 2938 |
+# 4 = 293c, 2980 | 4 = 2984, ...; family (A)'s FAMA3_ODPF2_ROW for a
+# non-integer held directly), and 0d87's dereference reaches 0dd9 -> 4d80,
+# the shared suspension (decision 25), on an unbound end.  Before it the
+# entry itself ran with COND false: 2979 -> 0ce0 returned at once on the
+# REFx, and 2929 added the unbound cell's 0 (A7 := {INTo, 2} at boot/0
+# 5131), against pimm.py's suspension.  Scoped as narrowly as the evidence
+# allows, and inert outside F4: ODPF2_UNBOUND starts empty and f4_count's
+# F4_SETUP adds each (kind, x's tag as held, the end's tag) the counted
+# run met on ipl:boot/0, one through one pointer each: (b_add, REFx, UNDF)
+# 5131, (b_multiply, REFx, HOOKx) 5138 (a variable b_add's goal already
+# waits on), (b_add, REFo, UNDF) 5140.  NOT run: y unbound (0d88), other
+# kinds (b_subtract, b_shift_left, ...), the other combinations, a chain
+# of two, HOOKo / MHOOK ends.  A bound end (REFx -> INTo, synth_check's
+# synth_odpf2_refx; REFx -> INTx at boot/0 5206) keeps the entry.
+# Injections 'off_odpf2_unbound_*' (f4_count: each triple left out) and
+# 'odpf2_unbound_row7' (entry | 7, the illegal-x exit: the rival row).
+ODPF2_UNBOUND_ROW = 4
+ODPF2_UNBOUND = set()
 #   S_MATCH_MRB_ON (U3e eleventh step, 2026-12-01; INFERENCE): S_CHAIN_MATCH
 #   also when the word reached through pointers is the immediate's tag
 #   with its OWN MRB on ({REFx, S} -> {LISTx, ..}), by the same chain code
@@ -1176,6 +1201,18 @@ S_MATCH_MRB_ON = True
 #   STOP 472) and 'match_direct_mrb_row0' (row 0, the entry: STOP 472 at
 #   3309, CCF; so row 1 is told from row 0 by a stop, not by a value).
 S_MATCH_DIRECT_MRB = 1
+#   S_MATCH_MRB_ODPF4 (F4 twenty-first milestone, 2026-12-11; INFERENCE,
+#   entry-scoped, inert outside F4: f4_count F4_SETUP fills it):
+#   S_MATCH_MRB_ON's rows (S_CHAIN_MATCH's code) for an ODPF 4 s_tag
+#   entry.  wait_integer (39a0, ODPF 4, TDPF 1) on a REFx to {INTx, 0}
+#   (ipl:boot/0 5229, the variable b_add's goal waited on, bound since):
+#   SRP false (an MRB on), COL false (the REFx's own MRB): row 1 =
+#   39a4-39a5, the compare with c16 and A[x] := {INTo, MDR1} (the MRB
+#   dropped), the end if equal, else 39a6-39a7 to the alternative.  The
+#   row's shape is the match-with-MRB-on row's (switch_on_non_list's 3304
+#   re-stamps too).  Rows 2 / 3 (COL) and the INTx held directly NOT run.
+#   Injection 'off_wint_mrb_match' (f4_count: the old raise).
+S_MATCH_MRB_ODPF4 = set()
 #   S_CHAIN_MAR1_PTR (INFERRED): on these rows MAR1 holds the last pointer
 #   the dereference followed, its tag included ({REFx, cell} for a shared
 #   variable), not the bare address S_ENTRY gives (tag 0).  Decided at
@@ -1543,11 +1580,16 @@ def setup(pu, name):
                 pu.flags.update(S_REPORTS_DIRECT)
         if S_ENTRY == 'row':    # the injection: every tag takes a TGT row
             return start | pu.tgt[nc['TDPF']][data[0] & 63] << 2
-        if data[0] == imm or S_MATCH_MRB_ON and odpf6 and data[0] == imm | 1 and last is not None:
+        # S_MATCH_MRB_ODPF4 (F4 twenty-first milestone, below): the same
+        # match rows for the ODPF 4 entries run
+        m4 = nc['ODPF'] == 4 and base(name) in S_MATCH_MRB_ODPF4 and data[0] == imm | 1 \
+            and data[0] != imm and last is not None
+        if data[0] == imm or S_MATCH_MRB_ON and (odpf6 or m4) and data[0] == imm | 1 \
+                and last is not None:
             # S_MATCH_MRB_ON (U3e eleventh step, below): the immediate's
             # tag reached through pointers with its own MRB on
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'
-            if odpf6 and S_CHAIN_MATCH and last is not None and S_ENTRY == 0:
+            if (odpf6 or m4) and S_CHAIN_MATCH and last is not None and S_ENTRY == 0:
                 # S_CHAIN_MATCH (U3d, below): a chain with an MRB on
                 srp, col = chain_reports(pu.mem, own, data, pu.tgt[5])
                 if not srp:
@@ -1638,9 +1680,17 @@ def setup(pu, name):
                 and pu.wr[mekbn.MDR1][0] in ODPF2_OTHER_TAGS:
             # ODPF2_OTHER_ENTRY (U3e eighteenth step, below): the entry
             # itself, COND false, its JMPF f calls the dereference
+            _last = None
             if ODPF2_OTHER_DEREF:
                 pu.wr[mekbn.MDR1], _last = deref(pu, pu.wr[mekbn.MDR1])
             pu.cond, pu.cond_cycle = False, 'S'
+            if ODPF2_UNBOUND_ROW is not None and _last is not None \
+                    and (base(name), pu.an[pu.ir_field(mdr)][0], pu.wr[mekbn.MDR1][0]) \
+                    in ODPF2_UNBOUND \
+                    and pu.tgt[5][pu.wr[mekbn.MDR1][0] & 63] == UNBOUND_ROW5:
+                # ODPF2_UNBOUND_ROW (F4 twenty-first milestone, owner
+                # decision 31, below): the unbound row, entry | 4
+                return start | ODPF2_UNBOUND_ROW
             return start
         if other:
             # an ODPF 2 entry with a tag immediate (b_shift_left): only the
