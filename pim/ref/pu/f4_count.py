@@ -1793,7 +1793,14 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # 1edc-1ede: CCF 0e / 1f, rassy's set_misc_command / exec_misc_write,
             # read as per-line commands to the misc unit with no memory
             # effect (pu.MISC_NOP_WORDS, INFERENCE: the stride 4)
-            ('nm_misc', {0x1edc, 0x1edd, 0x1ede}, 'MISC_NOP_WORDS'))
+            ('nm_misc', {0x1edc, 0x1edd, 0x1ede}, 'MISC_NOP_WORDS'),
+            # F4 twenty-fifth milestone: 0dcc, 0d90's tag-case row for a
+            # VECT4o reached through a REFo (set_vector_element's V, boot/0
+            # 1430352), the same word as 0dcb / 0dcf / 0dd0 (MDR2 := R19, R19
+            # := {VECT1o, MAR1}, CCF f cancel): MAR2 kept, so 0d95 returns
+            # the vector (as F3 family (B)'s FAMB_CANCEL_WORDS).  INFERENCE,
+            # word-scoped
+            ('sve_cancel_v4', {0x0dcc}, 'CANCEL_KEEP_MAR2_WORDS'))
 # F4 sixteenth milestone: entry-scoped S-stage rules (setup.py, INFERENCE,
 # inert outside F4): name -> (setup set, the entry)
 F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
@@ -3112,7 +3119,10 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'read_refx_mod_off', 'nv_top_58f_off', 'si_no_sign',
            'sonl_chain2_free_off', 'rv_chain2_strg_off', 'bve_refo_atomicx_off',
            'nv_class_d_off', 'cv_long_8_off', 'nm_r1f_stamp',
-           'nv_small6_off', 'nv_small6_r03'):
+           'nv_small6_off', 'nv_small6_r03', 'exec_runout2_off',
+           'runout_r0e_off', 'nv_top_464_off', 'nv_class_d_9f_off',
+           'nv_class_a17_off', 'nv_class_rule_off',
+           'nv_small4_off', 'nv_top_10f_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

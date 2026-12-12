@@ -598,7 +598,8 @@ def execute_4cc0(m):
     if m.s.flags.get('slit_check'):
         return execute_slit(m)
     crr = m.R(0x15)
-    if crr[1] < 2 and 'exec_runout_off' not in INJECTED:
+    if (crr[1] < 2 or crr[1] == 2 and 'exec_runout2_off' not in INJECTED) \
+            and 'exec_runout_off' not in INJECTED:
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 660894, crr 1,
         # HELD 34 words 4cc0-4cc2 4cc4 4cd3 4cf4-4cf7 1c2c-1c32 4d02 4d00
         # 4d01 4cd4 4c11 .. 4c15): crr's run-out (4cc1's sign of crr - 2,
@@ -606,7 +607,10 @@ def execute_4cc0(m):
         # pending (execute_slit's writes: the record on R14, crr - 2 + 1,
         # R16 + 1, R04 := 201).  Only crr 1 run.  Injection
         # 'exec_runout_off' (crr - 2, the label)
-        if crr[1] != 1:
+        # (crr 2: F4 twenty-fifth milestone, OBSERVED ipl:boot/0 1274352,
+        # HELD 37 words, the same path: crr - 2 = 0 is a run-out too, R15
+        # := 1.  Injection 'exec_runout2_off' (crr - 2, the label))
+        if crr[1] not in (1, 2):
             raise Unreached('execute: crr %d at the run-out, not run' % crr[1])
         return execute_slit(m, runout=True)
     m.setR(0x15, (crr[0], (crr[1] - 2) & M32))
