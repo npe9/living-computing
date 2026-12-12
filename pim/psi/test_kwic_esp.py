@@ -26,17 +26,25 @@ Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the tests are
 skipped.
 
-Injections, OBSERVED 2026-12-12 (tools/injections/kwic_esp.json, all 9
-caught as documented):
-  bank_inserts_dropped: test_compile, test_dtc, test_inserted_locals, test_sheet_stop, test_start_route
-  anonymous_not_shared: test_dtc, test_shared_anonymous, test_sheet_stop
-  term_class_cells_kept: test_dtc, test_sheet_stop
-  qualified_terms_off: test_dtc, test_sheet_stop
-  set_package_rewrite_off: test_dtc, test_sheet_stop
-  decl_package_not_made: test_dtc, test_sheet_stop
-  dic_missing_silent: test_sheet_stop
-  time_present_missing: test_dtc, test_sheet_stop
-  options_dropped: test_dtc, test_sheet_stop
+Injections, OBSERVED 2026-12-12, second round (tools/injections/kwic_esp.json,
+all 16 caught as documented; dic_missing_silent dropped: db29s##dic is
+catalogued now, so that path runs on no route):
+  bank_inserts_dropped: test_builtins_off, test_compile, test_dbm, test_dtc, test_inserted_locals, test_sheet, test_start_route
+  anonymous_not_shared: test_dbm, test_dtc, test_shared_anonymous, test_sheet
+  term_class_cells_kept: test_dbm, test_dtc, test_sheet
+  qualified_terms_off: test_dbm, test_dtc, test_sheet
+  set_package_rewrite_off: test_dbm, test_dtc, test_sheet
+  decl_package_not_made: test_dbm, test_dtc, test_sheet
+  time_present_missing: test_dbm, test_dtc, test_sheet
+  options_dropped: test_dbm, test_dtc, test_sheet
+  ours_builtins_off: test_compile, test_dbm, test_sheet
+  idiom_tabs_kept: test_dbm, test_dtc, test_layout_tabs, test_sheet
+  dic_package_rewrite_off: test_dbm, test_sheet
+  prefix_section_word_off: test_dbm, test_prefix_section_word, test_sheet
+  ttt_reverse_order: test_two_three_tree
+  font_13_clause_off: test_sheet
+  set_mode_model_off: test_sheet
+  kwic_font_fallback_off: test_sheet
 """
 import json
 import os

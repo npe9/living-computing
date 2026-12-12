@@ -313,19 +313,27 @@ scaled"). The driver turns the scaled-glyph fallback on for its own device
 - The command window's kanji are drawn the same way, scaled, not as boxes
   (Open decision 4).
 
-## Injections, OBSERVED 2026-12-12
+## Injections, OBSERVED 2026-12-12 (second round)
 
-All 9 were caught as documented (`tools/inject_run.py
-tools/injections/kwic_esp.json`):
+All 16 were caught as documented (`tools/inject_run.py
+tools/injections/kwic_esp.json`). Round one's dic_missing_silent was dropped,
+because db29s##dic is now catalogued and that path runs on no route.
 
 | injection | failed tests |
 |---|---|
-| bank_inserts_dropped | test_compile, test_dtc, test_inserted_locals, test_sheet_stop, test_start_route |
-| anonymous_not_shared | test_dtc, test_shared_anonymous, test_sheet_stop |
-| term_class_cells_kept | test_dtc, test_sheet_stop |
-| qualified_terms_off | test_dtc, test_sheet_stop |
-| set_package_rewrite_off | test_dtc, test_sheet_stop |
-| decl_package_not_made | test_dtc, test_sheet_stop |
-| dic_missing_silent | test_sheet_stop |
-| time_present_missing | test_dtc, test_sheet_stop |
-| options_dropped | test_dtc, test_sheet_stop |
+| bank_inserts_dropped | test_builtins_off, test_compile, test_dbm, test_dtc, test_inserted_locals, test_sheet, test_start_route |
+| anonymous_not_shared | test_dbm, test_dtc, test_shared_anonymous, test_sheet |
+| term_class_cells_kept | test_dbm, test_dtc, test_sheet |
+| qualified_terms_off | test_dbm, test_dtc, test_sheet |
+| set_package_rewrite_off | test_dbm, test_dtc, test_sheet |
+| decl_package_not_made | test_dbm, test_dtc, test_sheet |
+| time_present_missing | test_dbm, test_dtc, test_sheet |
+| options_dropped | test_dbm, test_dtc, test_sheet |
+| ours_builtins_off | test_compile, test_dbm, test_sheet |
+| idiom_tabs_kept | test_dbm, test_dtc, test_layout_tabs, test_sheet |
+| dic_package_rewrite_off | test_dbm, test_sheet |
+| prefix_section_word_off | test_dbm, test_prefix_section_word, test_sheet |
+| ttt_reverse_order | test_two_three_tree |
+| font_13_clause_off | test_sheet |
+| set_mode_model_off | test_sheet |
+| kwic_font_fallback_off | test_sheet |

@@ -30,7 +30,7 @@ psi/fonts/README.md.
 The KNOV session reads its window title back from the dots
 (psi/test_knov.py test_title_kanji_dots).
 
-Injections, OBSERVED 2026-12-09: see tools/injections/kanji_font.json
+Injections, OBSERVED 2026-12-09, re-run 2026-12-12 (6 caught; frame_not_told now also fails test_default_font_fallback): see tools/injections/kanji_font.json
 (python3 tools/inject_run.py tools/injections/kanji_font.json); the
 observed failed sets are its `expect` lists.
 """

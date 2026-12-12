@@ -1284,11 +1284,11 @@ def install_models(m):
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
     'kwic_item': (977, 637),
-    'shell_text': (300, 200),       # inside shell_1's text (kwic_esp_4_dtc.png)
+    'shell_text': (300, 200),       # inside shell_1's text (kwic_esp_6_dtc.png)
     'top_exit': (920, 680),         # 終了 in the top menu (kwic_esp_2_top.png)
     'top_sheet': (960, 608),        # キーワードシート
-    'sheet_command': (187, 212),    # コマンド in the sheet (kwic_esp_9_sheet.png)
-    'command_end': (304, 337),      # キーワード入力・検索を終了する (kwic_esp_10_command.png)
+    'sheet_command': (187, 212),    # コマンド in the sheet (kwic_esp_11_sheet.png)
+    'command_end': (304, 337),      # キーワード入力・検索を終了する (kwic_esp_12_command.png)
     'top_editor': (960, 626),       # キーワードエディタ in the top menu
 }
 # kwman.tex §2.1.2 (p.10): 終了 in the top menu ends KWIC, the top menu and
