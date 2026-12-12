@@ -42,7 +42,7 @@ endfunction
 function Bool wJ1Cndf(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h1ef6, 'h1ef8, 'h252e, 'h2933, 'h2943, 'h297a, 'h29b9, 'h29bc, 'h34db: True; default: False; endcase;  // @ J1_CNDF_WORDS base
   Bool blt = False;  // @ J1_CNDF_WORDS blt
-  Bool fam = case (u) 'h0950, 'h15a4, 'h1f0f, 'h1f15, 'h2568, 'h256e, 'h34c2, 'h3602, 'h360a, 'h360f, 'h361a, 'h3622, 'h4707, 'h509e, 'h50ba, 'h50d6, 'h50d9, 'h50f4, 'h50fa, 'h51b9, 'h51bc, 'h56e1, 'h56ea, 'h56ef, 'h56f0, 'h62c4, 'h6622, 'h6669: True; default: False; endcase;  // @ J1_CNDF_WORDS fam
+  Bool fam = case (u) 'h0950, 'h15a4, 'h1f0f, 'h1f15, 'h2568, 'h256e, 'h34c2, 'h3602, 'h360a, 'h360f, 'h361a, 'h3622, 'h4707, 'h502f, 'h509e, 'h50ba, 'h50d6, 'h50d9, 'h50f4, 'h50fa, 'h51b9, 'h51bc, 'h56e1, 'h56ea, 'h56ef, 'h56f0, 'h62c4, 'h6622, 'h6669: True; default: False; endcase;  // @ J1_CNDF_WORDS fam
   Bool pkt = case (u) 'h46fb, 'h4707: True; default: False; endcase;  // @ J1_CNDF_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -69,7 +69,7 @@ endfunction
 function Bool wMultiwayJr(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h1da3, 'h24e8: True; default: False; endcase;  // @ MULTIWAY_JR_WORDS base
   Bool blt = False;  // @ MULTIWAY_JR_WORDS blt
-  Bool fam = case (u) 'h1873, 'h1c3e, 'h1f0a, 'h1f0d, 'h30c4, 'h3210, 'h3601, 'h364d, 'h3664, 'h4848, 'h5069, 'h509c, 'h555f, 'h55ae, 'h55c6, 'h60b7, 'h60b9, 'h60bb, 'h60bd, 'h60bf, 'h63aa, 'h63d9, 'h6404, 'h6429, 'h6446, 'h6526, 'h65aa: True; default: False; endcase;  // @ MULTIWAY_JR_WORDS fam
+  Bool fam = case (u) 'h0de2, 'h1873, 'h1c3e, 'h1f0a, 'h1f0d, 'h30c4, 'h3210, 'h3601, 'h364d, 'h3664, 'h4848, 'h5069, 'h509c, 'h555f, 'h55ae, 'h55c6, 'h60b7, 'h60b9, 'h60bb, 'h60bd, 'h60bf, 'h63aa, 'h63d9, 'h6404, 'h6429, 'h6446, 'h6526, 'h65aa: True; default: False; endcase;  // @ MULTIWAY_JR_WORDS fam
   Bool pkt = case (u) 'h4848: True; default: False; endcase;  // @ MULTIWAY_JR_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -78,7 +78,7 @@ endfunction
 function Bool wSpecialDst(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0f21, 'h0f2a, 'h0f2e, 'h0f31, 'h0f32, 'h0f33: True; default: False; endcase;  // @ SPECIAL_DST_WORDS base
   Bool blt = False;  // @ SPECIAL_DST_WORDS blt
-  Bool fam = case (u) 'h1872, 'h1c39, 'h1f09, 'h1f0c, 'h30c3, 'h320e, 'h364b, 'h3662, 'h4847, 'h5076, 'h509b, 'h544a, 'h55ad, 'h55c5, 'h63a7, 'h63d8, 'h6403, 'h6428, 'h6445, 'h6524, 'h65a9, 'h65ff, 'h6601, 'h6604, 'h660b, 'h660d, 'h6610: True; default: False; endcase;  // @ SPECIAL_DST_WORDS fam
+  Bool fam = case (u) 'h0de1, 'h1872, 'h1c39, 'h1f09, 'h1f0c, 'h30c3, 'h320e, 'h364b, 'h3662, 'h4847, 'h5076, 'h509b, 'h544a, 'h55ad, 'h55c5, 'h63a7, 'h63d8, 'h6403, 'h6428, 'h6445, 'h6524, 'h65a9, 'h65ff, 'h6601, 'h6604, 'h660b, 'h660d, 'h6610: True; default: False; endcase;  // @ SPECIAL_DST_WORDS fam
   Bool pkt = case (u) 'h4847: True; default: False; endcase;  // @ SPECIAL_DST_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -114,7 +114,7 @@ endfunction
 function Bool wAdf3(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0d95, 'h0da2, 'h0dab, 'h3c7f, 'h3d02, 'h3d5c, 'h3d64, 'h3d92, 'h3e3e: True; default: False; endcase;  // @ ADF3_WORDS base
   Bool blt = False;  // @ ADF3_WORDS blt
-  Bool fam = case (u) 'h0da3, 'h0db0, 'h0dd3, 'h1f6f, 'h1f78, 'h1fc5, 'h25a4, 'h46fe: True; default: False; endcase;  // @ ADF3_WORDS fam
+  Bool fam = case (u) 'h0da3, 'h0db0, 'h0dc4, 'h0dd3, 'h1f6f, 'h1f78, 'h1fc5, 'h25a4, 'h46fe: True; default: False; endcase;  // @ ADF3_WORDS fam
   Bool pkt = case (u) 'h1f78, 'h1fc5, 'h46fe: True; default: False; endcase;  // @ ADF3_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -213,7 +213,7 @@ endfunction
 function Bool wLongEm1FreeW(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0e0b, 'h3443, 'h3452, 'h3c5e, 'h3da2, 'h4c60: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS base
   Bool blt = False;  // @ LONG_EM1_FREE_W_WORDS blt
-  Bool fam = case (u) 'h0e02, 'h0e08, 'h0e0d, 'h0e10, 'h3347, 'h3364, 'h511c, 'h560f, 'h572e: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
+  Bool fam = case (u) 'h0ddb, 'h0e02, 'h0e08, 'h0e0a, 'h0e0d, 'h0e10, 'h3347, 'h3364, 'h511c, 'h560f, 'h572e: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
   Bool pkt = False;  // @ LONG_EM1_FREE_W_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -285,7 +285,7 @@ endfunction
 function Bool wEndPending(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h4cc2: True; default: False; endcase;  // @ END_PENDING_FRAMES base
   Bool blt = False;  // @ END_PENDING_FRAMES blt
-  Bool fam = case (u) 'h1e7b, 'h1e8b, 'h2216, 'h292d, 'h294d, 'h354d, 'h3adc, 'h4ce0, 'h5008, 'h5410, 'h5418: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
+  Bool fam = case (u) 'h1e7b, 'h1e8b, 'h1eac, 'h2216, 'h292a, 'h292d, 'h2931, 'h294d, 'h29a2, 'h29a5, 'h29aa, 'h29ad, 'h29bb, 'h354d, 'h3adc, 'h4ce0, 'h5008, 'h5065, 'h5410, 'h5418: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
   Bool pkt = False;  // @ END_PENDING_FRAMES pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -294,7 +294,7 @@ endfunction
 function Bool wValueToTag(Rdg m, Bit#(16) u);
   Bool base = False;  // @ VALUE_TO_TAG_WORDS base
   Bool blt = False;  // @ VALUE_TO_TAG_WORDS blt
-  Bool fam = case (u) 'h147d, 'h147f: True; default: False; endcase;  // @ VALUE_TO_TAG_WORDS fam
+  Bool fam = case (u) 'h147d, 'h147f, 'h1ead: True; default: False; endcase;  // @ VALUE_TO_TAG_WORDS fam
   Bool pkt = False;  // @ VALUE_TO_TAG_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -386,6 +386,15 @@ function Bool wAlfEqual(Rdg m, Bit#(16) u);
   Bool blt = False;  // @ ALF_EQUAL_WORDS blt
   Bool fam = case (u) 'h0841: True; default: False; endcase;  // @ ALF_EQUAL_WORDS fam
   Bool pkt = False;  // @ ALF_EQUAL_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.JMPF8_SETUP_GOTO_WORDS
+function Bool wJmpf8SetupGoto(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ JMPF8_SETUP_GOTO_WORDS base
+  Bool blt = False;  // @ JMPF8_SETUP_GOTO_WORDS blt
+  Bool fam = case (u) 'h34a1: True; default: False; endcase;  // @ JMPF8_SETUP_GOTO_WORDS fam
+  Bool pkt = False;  // @ JMPF8_SETUP_GOTO_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
 

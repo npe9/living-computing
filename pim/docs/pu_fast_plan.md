@@ -1351,6 +1351,20 @@ sized lists 8 / 10-13, wait_value's string arms and collect_value's
 operand (z). pimf's suspension runs operand 1 only, and the held words
 stop at 0de2 (the operand exit's multiway on jr; 0dd2-0de2 not read).
 
+**Status (F4 twenty-third milestone, ref/pu/readme/f4.md):** no new owner
+decision. boot0 stays 2030 (37,726 -> 37,738 held words). boot/0 goes
+247030 -> 660895 (149 kinds). Two control-flow readings, INFERENCE, carry
+it:
+- 34a1's JMPF 8 is read as rassy's arm 8: the goto to 349c, the REFx row,
+  when R02's MRB is on (a shared structure);
+- 502f's CNDF as J1_CNDF: set_vector_element tests V's MRB.
+
+Without them, pimf freed a shared list's cell at 568367. Decision 25 now
+covers set_string_element on its third operand, and b_and, b_or and
+new_instruction. The stop is proceed at the OURS cell 201 with crr run
+out after execute's run-out requeue; the held words stop at 219f. This
+is an owner question, with rivals in f4.md section 5.
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 

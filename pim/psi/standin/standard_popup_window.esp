@@ -1,0 +1,31 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_popup_window`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §0.3, §1.6, the
+% plain windows).  GRAPE (fuzclust, IFS No.29, 2026-12-12): input_mat.clu:
+% 23-46 input_matrix_element's slot meter, `:create(#standard_popup_window,
+% [size(ch(50),ch(6)),label_flag(off)],M)`, then erase_cursor/1,
+% draw_rectangle/8, draw_string/4, /6, draw_line/8 on it before it is
+% shown, and read_click_with_position/4, draw_filled_rectangle/7, /8,
+% activate/1, deactivate/1 later (input_mat.clu:61-199).  The census
+% (docs/simpos/required/classes.tsv) has it in GRAPE alone.
+%
+% THE NATURE LIST IS INFERENCE: no composite's list is printed (window.md
+% §1.6).  From the name: standard_ (a label and a border, window.md's
+% prefix table) and popup_ (the base class popup_window, §1.2; TM-125 p11
+% [10]): standard_temporary_window.esp's list with popup_window in place
+% of temporary_window.  It has no method of its own.
+% LABEL: INFERENCE (the composition; every body the natures')
+
+class standard_popup_window has
+
+nature
+        labeled_sash,
+        as_scroll,
+        as_output,
+        as_graphics,
+        as_markers,
+        as_input,
+        as_mouse_input,
+        popup_window;
+
+end.
