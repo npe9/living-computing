@@ -20,19 +20,18 @@ Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the session
 tests are skipped.
 
-Injections, OBSERVED 2026-12-10 (tools/injections/cal_esp.json, all
-11 caught as documented):
-  catch5_missing: test_catch_5, test_fig_1_goal, test_fig_2_prompt, test_halt, test_linear_session, test_route, test_solver_smplx
-  pixel_size_missing: test_fig_1_goal, test_halt, test_inside_pixel_size, test_linear_session, test_route, test_solver_smplx
+Injections, OBSERVED 2026-12-11 (tools/injections/cal_esp.json, all
+10 caught as documented):
+  pixel_size_missing: test_context_tree_drawings, test_fig_1_goal, test_halt, test_inside_pixel_size, test_linear_session, test_route, test_solver_smplx
   tree_clear_keeps_drawings: test_context_tree_drawings
-  io_position_manipulator_refused: test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
-  io_parsing_pool_missing: test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
+  io_position_manipulator_refused: test_context_tree_drawings, test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
+  io_parsing_pool_missing: test_context_tree_drawings, test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
   input_position_missing: test_route
   pmacs_read_missing: test_route
-  input_data_not_copied: test_halt, test_linear_session, test_route, test_solver_smplx
-  manipulator_size_full: test_fig_1_goal, test_halt, test_linear_session, test_manipulator_options, test_route, test_solver_smplx
-  atom_token_not_modelled: test_halt, test_linear_session, test_route
-  named_call_not_modelled: test_fig_1_goal, test_halt, test_linear_session, test_route, test_solver_smplx
+  input_data_not_copied: test_context_tree_drawings, test_halt, test_linear_session, test_route, test_solver_smplx
+  manipulator_size_full: test_context_tree_drawings, test_fig_1_goal, test_halt, test_linear_session, test_manipulator_options, test_route, test_solver_smplx
+  atom_token_not_modelled: test_context_tree_drawings, test_halt, test_linear_session, test_route
+  named_call_not_modelled: test_context_tree_drawings, test_fig_1_goal, test_halt, test_linear_session, test_route, test_solver_smplx
 """
 import json
 import os

@@ -5,26 +5,12 @@
  ],
  "injections": [
   {
-   "name": "catch5_missing",
-   "file": "psi/standin/process.esp",
-   "old": "    :catch(Process, Name, Object, Method, Args) :-\n        :refute(Object, Method, Args);",
-   "new": "    :catch(Process, Name, Object, Method, Args) :-\n        fail, :refute(Object, Method, Args);",
-   "expect": [
-    "test_catch_5",
-    "test_fig_1_goal",
-    "test_fig_2_prompt",
-    "test_halt",
-    "test_linear_session",
-    "test_route",
-    "test_solver_smplx"
-   ]
-  },
-  {
    "name": "pixel_size_missing",
    "file": "psi/standin/basic_window.esp",
    "old": ":get_inside_pixel_size(W, Iw, Ih) :- :get_inside_dots(W, Iw, Ih);",
    "new": ":get_inside_pixel_size(W, Iw, Ih) :- fail, :get_inside_dots(W, Iw, Ih);",
    "expect": [
+    "test_context_tree_drawings",
     "test_fig_1_goal",
     "test_halt",
     "test_inside_pixel_size",
@@ -48,6 +34,7 @@
    "old": "        C = #coordinator, X = C!mouse_x, Y = C!mouse_y,",
    "new": "        fail, C = #coordinator, X = C!mouse_x, Y = C!mouse_y,",
    "expect": [
+    "test_context_tree_drawings",
     "test_fig_1_goal",
     "test_halt",
     "test_io_window_position_and_pool",
@@ -62,6 +49,7 @@
    "old": ":get_parsing_operator(W, P) :- :create(#operator_pool, P), W!operators := P;",
    "new": ":get_parsing_operator(W, P) :- fail, :create(#operator_pool, P), W!operators := P;",
    "expect": [
+    "test_context_tree_drawings",
     "test_fig_1_goal",
     "test_halt",
     "test_io_window_position_and_pool",
@@ -94,6 +82,7 @@
    "old": "        freeze({Source, Data, Code, X, Y}, F), melt(F, E),",
    "new": "        E = {Source, Data, Code, X, Y},",
    "expect": [
+    "test_context_tree_drawings",
     "test_halt",
     "test_linear_session",
     "test_route",
@@ -106,6 +95,7 @@
    "old": "        W!w := 0, W!h := 0, W!sized := yes, options(W, Os);",
    "new": "        options(W, Os);",
    "expect": [
+    "test_context_tree_drawings",
     "test_fig_1_goal",
     "test_halt",
     "test_linear_session",
@@ -120,6 +110,7 @@
    "old": "    m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = get_atom_token\n",
    "new": "",
    "expect": [
+    "test_context_tree_drawings",
     "test_halt",
     "test_linear_session",
     "test_route"
@@ -131,6 +122,7 @@
    "old": "              NAMED_CALL[1][1:NAMED_CALL[1].index('(')], 3)] = named_call",
    "new": "              NAMED_CALL[1][1:NAMED_CALL[1].index('(')], 3)] = None",
    "expect": [
+    "test_context_tree_drawings",
     "test_fig_1_goal",
     "test_halt",
     "test_linear_session",
