@@ -418,8 +418,8 @@ def build():
         if name == 'gog_esp':
             # 2026-12-10 (psi/readme/gog_esp.md, psi/test_gog_esp.py)
             cls = 'PARTIAL'
-            st = ('227 classes compile (cgscmp.com\'s list, HELD; 17 predicates refused, the joseki '
-                  'learning tool among them: divide/3 has no witnessed opcode); from "CGS" in the system '
+            st = ('227 classes compile (cgscmp.com\'s list, HELD; 17 predicates refused, 2026-12-10, the '
+                  'joseki learning tool among them); from "CGS" in the system '
                   'menu a game runs (OPERATION.e 3, 5, 6.1, 6.3, 6.4): DEMO, start, a black move, a white '
                   'move, black\'s pass, [end], [yes], the clocks on a virtual clock (owner decision 1, '
                   'OURS), RUNS-NO-ORACLE; [yes] starts a new game (TM-388 p.43\'s OR combination on held '

@@ -265,6 +265,21 @@ def tsv_rows(rel):
     return list(csv.DictReader(io.StringIO('\n'.join(lines)), delimiter='\t', quoting=csv.QUOTE_NONE))
 
 
+# Fills the census rule does not see (it looks only in psi/standin/, kl0's
+# SIMPOS_MODELS and the held packages): (kind, name) -> (fill, source,
+# anchor that must be in the source).  Hand-kept; --check fails on a
+# missing anchor.
+CENSUS_FILLS = {
+    ('class', 'font_13'): ('a font name, not a class body: test_11.font is entered for it (OURS '
+                           'substitution, psi/windev.py, psi/gog_esp.py)', 'psi/windev.py', "default font_13"),
+    ('class', 'str_machine_id'): ('a kl0 model for the CSP only: me_psi/1 (psi/csp_machine.py, '
+                                  'INTERPOLATED)', 'psi/csp_machine.py', "('simpos##str_machine_id'"),
+    ('builtin', 'unify/2'): ('espc compiles it as = when the class has no local unify/2 (psi/espc.py\'s goal '
+                             'rule, not espc.BUILTINS, so the census counts it)', 'psi/espc.py',
+                             "f == 'unify' and ('unify', 2) not in self.locals_"),
+}
+
+
 def census_rows():
     """One row per SIMPOS class missing for, and per built-in espc lacks in,
     a CENSUS_APPS row, de-duplicated across the apps.  The rules:
@@ -278,16 +293,21 @@ def census_rows():
       may be an application class missing from its archive, not SIMPOS.
     - built-in: BUILD (the PSI's built-in set is in the held syspsi's
       mnemonic table and decode table, ref/psi3/sysidat.py).  The fill
-      says whether kl0 has a KL0 row of that name (psi/kl0_opcodes.tsv,
-      matched by name only, not arity; espc then needs only to emit it,
-      once the arity is checked); the
+      says whether kl0 has a KL0 row of that name (psi/kl0_opcodes.tsv)
+      and as many operands as the arity (espc then needs only to emit
+      it), or of that name only; the
       documenting column whether the ESP manual TeX (held) or cil's
       `class builtin` (HELD COPY) names it (required/builtins.tsv).  A
       name neither text gives is flagged: it may be an application
       predicate the census counts as a built-in (apps_plan.md §4 item 5).
     - "stand-in: none" is the census's own rule (missing = not in
-      psi/standin/ nor kl0.SIMPOS_MODELS nor a held package)."""
+      psi/standin/ nor kl0.SIMPOS_MODELS nor a held package); CENSUS_FILLS
+      gives the fills that rule does not see (a substitution, a CSP-only
+      model, an espc goal rule), each anchored in its source."""
     C = census_lists()
+    for (kind, n), (fill, src, anchor) in CENSUS_FILLS.items():
+        if anchor not in read(src):
+            raise ValueError('CENSUS_FILLS %s %s: %r not in %s' % (kind, n, anchor, src))
     for a in CENSUS_APPS:
         if a not in C:
             raise ValueError('esp_census.md has no row %s' % a)
@@ -303,7 +323,8 @@ def census_rows():
             blt['%s/%s' % (r['name'], r['arity'])] = r
     kl0 = collections.defaultdict(list)
     for r in tsv_rows('psi/kl0_opcodes.tsv'):
-        kl0[r['mnemonic']].append('%s %s (%s)' % (r['class'], r['opcode'], r['status']))
+        n_ops = len([x for x in r['operands'].split(',') if x.strip()])
+        kl0[r['mnemonic']].append((n_ops, '%s %s (%s)' % (r['class'], r['opcode'], r['status'])))
     # every census row that names each, for "also missing for"
     cls_by, blt_by = collections.defaultdict(list), collections.defaultdict(list)
     for row, r in C.items():
@@ -341,7 +362,8 @@ def census_rows():
             ', '.join(apps), ('; also missing for %d other census row(s)' % len(others)) if others else '')
         out.append(Row('CLS-' + re.sub(r'\W+', '_', q).strip('_'), 'census classes', clip(gap, 170),
                        'BUILD' if ps else 'RECONSTRUCT',
-                       'stand-in: none (census rule)' + ('' if beyond else '; MENDELS names it too'),
+                       (CENSUS_FILLS[('class', bare)][0] if ('class', bare) in CENSUS_FILLS
+                        else 'stand-in: none (census rule)') + ('' if beyond else '; MENDELS names it too'),
                        clip(doc, 160), CENSUS_SRC))
     for b, (beyond, apps) in seen_b.items():
         name = b.rsplit('/', 1)[0]
@@ -351,14 +373,23 @@ def census_rows():
             texts.append('the ESP manual TeX (held)')
         if r.get('in_cil_kl0_builtin_wrapper') == 'yes':
             texts.append("cil's class builtin (HELD COPY)")
-        rows = kl0.get(name, [])
+        arity = int(b.rsplit('/', 1)[1])
+        rows = [s for n_ops, s in kl0.get(name, []) if n_ops == arity]
+        other = [s for n_ops, s in kl0.get(name, []) if n_ops != arity]
+        if ('builtin', b) in CENSUS_FILLS:
+            fill = CENSUS_FILLS[('builtin', b)][0]
+        elif rows:
+            fill = 'kl0 has a row of that name and operand count: ' + ', '.join(rows[:2])
+        elif other:
+            fill = 'kl0 has a row of that name with another operand count: ' + ', '.join(other[:2])
+        else:
+            fill = 'no kl0 row of that name'
         others = [x for x in blt_by[b] if x not in CENSUS_APPS]
         gap = 'built-in %s, espc lacks it: needed by %s%s' % (
             b, ', '.join(apps), ('; also by %d other census row(s)' % len(others)) if others else '')
         out.append(Row('BLT-' + re.sub(r'\W+', '_', b.replace('$', 'S')).strip('_'), 'census built-ins',
                        clip(gap, 170), 'BUILD',
-                       (('kl0 has a row of that name: ' + ', '.join(rows[:2])) if rows else 'no kl0 row of that name')
-                       + ('' if beyond else '; MENDELS calls it too'),
+                       fill + ('' if beyond else '; MENDELS calls it too'),
                        clip(('named by ' + ' and '.join(texts)) if texts else
                             'named by neither the ESP manual nor cil\'s class builtin: confirm it is a '
                             'built-in (perhaps an application predicate)', 160), CENSUS_SRC))
@@ -533,15 +564,16 @@ ORDER = [
      '(split-phase read, the Bluespec S stage) (ref/pu/readme/u4b.md; F5 batched at milestones)',
      ['U4-2', 'U4-3']),
     ('PIMOS sweep: the one-row stops (apps_plan.md section 2 item 1), then E1 speed for the undetermined '
-     'rows', ['APP-S:rodin', 'APP-S:mmi']),
+     'rows', ['APP-S:rodin']),
     ('The multi-core sidequest\'s leftovers (owner 2026-12-10; S0-S5 done, docs/multicore_demo.md): '
      'priorities per PE, the stale-hook rule in the Bluespec core', ['MCORE-1']),
     ('Acquisition, owner letters (no contact by agents): the PU microassembler definition file and '
      'listings, pimm_patch.com / kl1pat.com, the JIS font terms, SAM and QUTE',
      ['MC-ACQ-1', 'MC-ACQ-2', 'BOOT-02', 'FONT-kanji24', 'REC-A3', 'REC-A4']),
     ('Last, by the owner\'s standing order: the E6 multi-PE application rows as placed (beyond the '
-     'multi-core demo), then the board steps (H4 / H7), then the WASM port',
-     ['BOARD-H4H7', 'WASM-port']),
+     'multi-core demo; run_everything_plan.md "Deferred"), then the board steps (H4 / H7), then the WASM '
+     'port', ['APP-S:mgtp_n', 'APP-S:mmi', 'APP-S:h907_nseq', 'APP-S:multialign', 'APP-S:dpool',
+              'APP-S:p_chal', 'BOARD-H4H7', 'WASM-port']),
 ]
 
 
@@ -631,11 +663,13 @@ def markdown(rows, ms, spot, cstats):
           '(`docs/esp_census.md`, generated by `psi/esp_census.py`; the rules are `census_rows()`\'s',
           'docstring), de-duplicated across them. Per application (missing classes / built-ins espc lacks):',
           '%s.' % '; '.join('%s %d / %d' % (a, c, b) for a, (c, b) in cstats.items()),
-          '**De-duplicated: %d classes (BUILD %d, RECONSTRUCT %d) and %d built-ins (%d with a kl0 row), '
+          '**De-duplicated: %d classes (BUILD %d, RECONSTRUCT %d) and %d built-ins (%d with a kl0 row of '
+          'that name and operand count; %d named by no held text, perhaps application predicates), '
           '%d rows.**' % (
               ncls, sum(1 for r in rows if r.track == 'census classes' and r.type == 'BUILD'),
               sum(1 for r in rows if r.track == 'census classes' and r.type == 'RECONSTRUCT'), nblt,
-              sum(1 for r in rows if r.track == 'census built-ins' and r.fill.startswith('kl0 has')),
+              sum(1 for r in rows if r.track == 'census built-ins' and 'and operand count' in r.fill),
+              sum(1 for r in rows if r.track == 'census built-ins' and 'named by neither' in r.evidence),
               ncls + nblt), '']
     # stand-in audit summary
     L += ['## The stand-in audit (per method)', '',
