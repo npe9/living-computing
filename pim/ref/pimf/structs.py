@@ -329,6 +329,17 @@ def set_vector_element_5007(m):
     # (a GAP, not a wrong DIFF; f4.md seventh milestone)
     mrb_ok = (VECT0 + 2 <= v[0] <= VECT0 + 13 or v[0] == VECT | 1) and not refs \
         and 'sve_mrb_on' in pimf.INJECTED if v is not None else False
+    # F4 twenty-third milestone (OBSERVED ipl:boot/0 556890, the version
+    # head {VECTx, h'} that 556677 made, held directly, the old element an
+    # MRB-off LISTo; HELD 31 words 5011 .. 4d70 4d71 4d74 502f 500a-500d
+    # 5032 5033): in place, as a VECTo (5032 tests the COND of the old
+    # element's dereference, not V's MRB; the seventh milestone's copies on
+    # MODEL-STARTED segments are read as the version arm below, NOT
+    # re-run).  Only a long VECTx held directly run; an MRB-on old element
+    # under it raises below.  Injection 'sve_vectx_off' (the old refusal)
+    vectx = v is not None and v[0] == VECT | 1 and not refs \
+        and 'sve_vectx_off' not in pimf.INJECTED
+    mrb_ok = mrb_ok or vectx
     if v is None or len(refs) > 1 or (refs and refs[0][0] != REF) or (v[0] & 1 and not mrb_ok):
         raise Unreached('set_vector_element on %s' % fmt(m.A(m.x)))
     i = m.A(m.y)
@@ -346,6 +357,9 @@ def set_vector_element_5007(m):
         and 'sve_old_unbound_off' not in pimf.INJECTED
     if (ov is None and not unbound) or len(orefs) > 1:
         raise Unreached('set_vector_element: old element %s' % fmt(old))
+    if vectx and old[0] < 0x20 and old[0] & 1 and old[0] != pimf.LIST | 1:
+        raise Unreached('set_vector_element on a VECTx with an MRB-on old element %s, not run'
+                        % fmt(old))
     m.setM(base + i[1], new)
     if unbound:
         # F4 seventeenth milestone (ipl:boot/0 2996, HELD 34 words: 502e
@@ -366,6 +380,39 @@ def set_vector_element_5007(m):
         free_refo(m, orefs[0], VECT1)
     m.setA(w4, ov)
     m.setA(w5, v)
+    if (v[0] == VECT or vectx and 'sve_vectx_version_off' not in pimf.INJECTED) \
+            and not refs and not orefs and old[0] == pimf.LIST | 1 \
+            and 'sve_version_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 556677, a VECTo
+        # held directly, 16 elements, the old element a LISTx; HELD 51
+        # words 5007 .. 5032 5034 5040 5041 3331-3346 5042-5048 500e):
+        # 5032's JMPF a ('prev' timing) tests the COND formed before it:
+        # with an old element held MRB-off (boot/0 978 and before) 502f's
+        # CNDF 7 sw01 is false, 500a does not call 3df6, and 5032 falls to
+        # the in-place end 5033; with the old element a LISTx (sw01 set
+        # by 4d74 / 4d75's MCF) 500a calls 3df6 (CNDF 7 EM1 34) and 5032
+        # branches to 5034 (CNDF 8 EM1 0: W1b, the header's size, INTo)
+        # -> 5040, and 5041-5048 keep the old version as a difference
+        # record: a new header h' off (10 : 3) (3331) := the old header's
+        # three cells ({VDESC, body}, {INT, n}, the third), the old header
+        # cells := {VECTx, h'}, I, the old element as it stood; A[w5] :=
+        # {VECTx, h'}; R03 := 5 (the sized pop).  The element cell is
+        # written in place as before.  pimf's condition, the old element a
+        # LISTx, is INFERENCE from the two paths run (other MRB-on old
+        # elements, a REFo to the vector, an old element through a REFo,
+        # the copy arm 5035-503f: NOT run).  Injection 'sve_version_off' (in place, A[w5] := V)
+        h = v[1]
+        h2 = m.popn(3)
+        third = m.M(h + 2)
+        m.setM(h2, m.M(h))
+        m.setM(h2 + 1, (INT, n))
+        m.setM(h2 + 2, third)
+        m.setM(h, (VECT | 1, h2))
+        m.setM(h + 1, i)
+        m.setM(h + 2, old)
+        m.setA(w5, (VECT | 1, h2))
+        m.jump(m.pc + 2)
+        return
     # R03 := n with the vector word's tag for a short vector (F4 seventh
     # milestone, f4_arms sve_vect3o / _vect3x: held {VECT3o, 3}; the
     # distinct sweep's 'r 3' DIFFs), {INT, n} for a long one (HELD 429,

@@ -1035,6 +1035,10 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # [MAR2++]; return): ADF 3 = (mdr1, mar1) := the value reached
             # (rassy's pair, as pu.FAMB_ADF3_WORDS)
             ('boot_adf3', {0x0da3}, 'ADF3_WORDS'),
+            # F4 twenty-third milestone: 0dc3, the same word in 0d90's tag
+            # case (0dc0 | row; b_vector_element's V at boot/0 558675): ADF
+            # 3 as 0da3 (INFERENCE, word-scoped)
+            ('bve_adf3_0dc3', {0x0dc3}, 'ADF3_WORDS'),
             # F4 fifth milestone (2026-12-08): switch_on_constant through a
             # REFo to an INT or ATOM (segment 2980, instruction +74):
             # 2470 MAR2 := W10 (the operand as held, X_TDAR_MAR2), 2481
@@ -2716,8 +2720,15 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None):
         except caught_cmp as e:
             diffs = ['the compare failed: %s: %s' % (type(e).__name__, e)]
         if diffs:
-            out['stop'] = ('DIFF', n, pc, name, '; '.join(diffs[:6]))
+            # F4_NDIFF: how many differences the stop line names (6);
+            # F4_TRACE: print the held words' microaddresses at the DIFF
+            # (a diagnostic, F4 twenty-third milestone)
+            out['stop'] = ('DIFF', n, pc, name, '; '.join(diffs[:int(os.environ.get('F4_NDIFF', 6))]))
+            if os.environ.get('F4_TRACE'):
+                print('TRACE %s' % ' '.join('%04x' % u for u, _x in p.trace))
             break
+        if os.environ.get('F4_TRACE_AT') and str(n) in os.environ['F4_TRACE_AT'].split(','):
+            print('TRACE %d %s R11 %r R1b %r' % (n, ' '.join('%04x' % u for u, _x in p.trace), p.r.get(0x11) if hasattr(p.r, 'get') else p.r[0x11], p.r.get(0x1b) if hasattr(p.r, 'get') else p.r[0x1b]))
         out['matched'] += 1
         out['words'] += w
         out['kinds'][name] = out['kinds'].get(name, 0) + 1
@@ -2894,7 +2905,17 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'cval_strg0_off', 'wait_nil_refo_fail_off', 'clist_stamp_off',
            'wait_nil_list_fail_off', 'wint_hooked_refx_off', 'scsi_copy_off',
            'gi_chain2_free_off', 'read_refx_refo_off',
-           'r1a_refill_off', 'pmv_refx_hook_off', 'get_nil_merger2_off', 'cval_strg_cap_off', 'wc_refo_off', 'wait_value_refo_int_off', 'cpfm_r03_three', 'egp_same_off', 'wake_same_entry_off', 'wake_other_entry_off', 'slit_crr_goal', 'wake_nonempty_off', 'pmv_refx_undf_off', 'nv_class8_off', 'gv_var_hook2_off', 'sonv_refo_atomic_off', 'new_string_r1b11_off', 'gv_vv_chain2_off', 'gbv_hook_chain2_free_off', 'wait_value_same_r03', 'soni_hooked_refx_off', 'wait_value_ref_fail_off', 'cv2_r1a_tag_keep', 'new_string_class8_off', 'wait_value_content_fail_off', 'eex_crr_goal'):
+           'r1a_refill_off', 'pmv_refx_hook_off', 'get_nil_merger2_off', 'cval_strg_cap_off', 'wc_refo_off', 'wait_value_refo_int_off', 'cpfm_r03_three', 'egp_same_off', 'wake_same_entry_off', 'wake_other_entry_off', 'slit_crr_goal', 'wake_nonempty_off', 'pmv_refx_undf_off', 'nv_class8_off', 'gv_var_hook2_off', 'sonv_refo_atomic_off', 'new_string_r1b11_off', 'gv_vv_chain2_off', 'gbv_hook_chain2_free_off', 'wait_value_same_r03', 'soni_hooked_refx_off', 'wait_value_ref_fail_off', 'cv2_r1a_tag_keep', 'new_string_class8_off', 'wait_value_content_fail_off', 'eex_crr_goal',
+           # F4 twenty-third milestone (set_string_element's operand-3
+           # suspension, the woken D-codes' sizes, decision 25 / 31 for
+           # b_and / b_or / new_instruction, the vector version record)
+           'bb_suspend_pos3_off', 'bb_suspend_prior_off', 'bb_suspend_pos2_off',
+           'cval_strg_class_minus1', 'cval_strg_r1b_off', 'sized_refill6_off',
+           'sized_refill7_off', 'sized_refill8_off', 'rv_refo_atomicx_off',
+           'cv_long_r1b_off', 'nv_top_ceb_off', 'nv_top_past_cell', 'bve_refo_atomic_off',
+           'bve_refo_vect_mrb_off', 'bve_refo2_off', 'rv_chain2_atomx_off',
+           'string_fail_atom_off', 'nv_r1b_off', 'ni_hooked_off', 'gv_y_hookx_mark',
+           'sve_version_off', 'sve_vectx_off', 'velem_vectx_or', 'sve_vectx_version_off', 'bo_refo_vectx_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

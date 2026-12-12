@@ -127,6 +127,14 @@ def vector_element_5011(m):
             m.setM(base + i[1], c)
             m.setA(m.z, c)
             return
+    if v[0] == VECT | 1 and 'velem_vectx_or' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 557189, the
+        # version head {VECTx, h'}, an element LISTo; HELD 16 words 5011
+        # 501a .. 4d70 4d71 4d74 502f 5012 5013): A[z] := the element as it
+        # stands, V's MRB not ORed in (read_or's VPIM reading is SYNTHETIC;
+        # short MRB-on vectors NOT run).  Injection 'velem_vectx_or'
+        m.setA(m.z, e)
+        return
     m.setA(m.z, read_or(m, v, base + i[1]))
 
 
@@ -167,6 +175,14 @@ def body_operand(m, n, pos, prior=()):
         bodies.body_builtin_suspend(m, w, refs, pos, prior)
     if len(refs) != 1:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
+    if refs[0][0] == REF and v[0] == VECT | 1 and 'bo_refo_vectx_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 558675,
+        # b_vector_element's V a REFo to a {VECTx, ..}; HELD 0d87 0d8e 0d8f
+        # 0d90 0dc3 (ADF 3, f4_count bve_adf3_0dc3)): an MRB-on value
+        # through one REFo: the value, nothing freed (as read_variable's
+        # READ_DEREF_KEPT).  Other MRB-on values NOT run.  Injection
+        # 'bo_refo_vectx_off' (freed as an MRB-off one)
+        return v
     if refs[0][0] == REF:
         free_refo(m, refs[0], VECT1)
         return v
@@ -212,6 +228,22 @@ def b_vector_element_5000(m):
             t = mrb_on(t)
         m.setM(base + i[1], t)
         free_refo(m, raw, VECT1)
+        size_r03(m, v, n)
+        m.setA(m.z, t)
+        m.setA(w4, v)
+        end_two_cells(m)
+        return
+    if raw[0] == REF and m.M(raw[1])[0] == REF and m.M(m.M(raw[1])[1])[0] == pimf.ATOM \
+            and 'bve_refo2_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 556295, an MRB-on
+        # VECT2x's element a chain of two REFo to an ATOMo, HELD 41 words):
+        # the element cell := the atom, both REFo cells freed in chain
+        # order (VECT1o), A[z] := the atom.  Injection 'bve_refo2_off'
+        t1 = m.M(raw[1])
+        t = m.M(t1[1])
+        m.setM(base + i[1], t)
+        free_refo(m, raw, VECT1)
+        free_refo(m, t1, VECT1)
         size_r03(m, v, n)
         m.setA(m.z, t)
         m.setA(w4, v)
