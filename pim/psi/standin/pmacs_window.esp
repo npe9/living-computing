@@ -566,7 +566,8 @@ attribute x := 0, y := 0, width := 0, height := 0,
 :set_title(Window, T) :- inner(Window, I), !, Window!title := T, :set_title(I, T);
 :set_title(Window, T) :-
         Window!title := T,
-        drawn_title(Window);
+        drawn_title(Window),
+        :retitled(#coordinator, Window);
 % INTERPOLATED from: window.md §2.2 get_title/2 (USAGE, 111 uses;
 % PRINTED-INTERFACE TM-115 PDF p64, folio 59, `:get_title(Instance,
 % ^Title)`, found by step 3g's re-check).

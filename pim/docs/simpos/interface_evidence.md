@@ -272,21 +272,28 @@ Screens. The committed screens a test compares were regenerated with their tests
 every committed screen whose name a driver still writes was re-rendered after P1-P4 and D2
 (2026-12-11) and copied over: 115 from `--png` of tutorial (and `--t7`), papyrus, fuzclust, euod,
 simpos_shell shell and debugger, knov, icotext, gog_esp, disc, utter, chal, `simpos_tools.py files`
-and `librarian`, txtstrct, sum's sessions; then 18 more from `tutorial.py --me`, `fuzclust.py run
---route self`, `utter.py run --route repair` and `test_boot_route.py --png` (debugger_dialogue).
-Each was checked to show the same state in the new look (spot checks side by side).
+and `librarian`, txtstrct, sum's sessions; 18 from `tutorial.py --me`, `fuzclust.py run --route
+self`, `utter.py run --route repair` and `test_boot_route.py --png` (debugger_dialogue); the four
+tour screens `live_*` from `tools/simpos_live.py shots` (tour.script, tour_pmacs.script). These
+were copied without a threshold; a few were spot-checked side by side (same state, new look).
 
-Still in the old look (no stipple, no `spool` box), because no driver writes their names any more
-(the drivers renumbered their stages since) or no committed script made them; they are
-illustrations no test reads:
-- `chal_1`-`chal_6` (chal.py now writes `chal_menu`, `chal_chal`, `chal_typed_N`);
-- `knov_1`-`knov_10` (knov.py's stages renumbered); `papyrus_9`-`papyrus_17` (the `manual`
-  route's numbering differs); `txtstrct_1`-`txtstrct_6`; `utter_1`-`utter_4`;
-  `sum_1`-`sum_4`, `sum_7`-`sum_10` (sum.py now writes `sum_<session>_N`);
-- `disc_6_through_ours`, `mendels_execute_relink`;
-- `pmacs_1_narrowed` ... `pmacs_6_catalogue_and_save` (made by the Pmacs feature work through
-  test_pmacs.py's `feat` harness, not by a committed script);
-- `interface_{1,2,3}_*_before.png`, on purpose (the before half of each pair).
+Screens whose names the drivers no longer write (they renumbered their stages) were matched by
+content: each old screen against every re-render, counting the dots that differ outside the
+stipple places and the band. 39 were copied from a match at distance 0 (or, for the menus, under
+1,000 dots with a clear margin), ties settled by the stage's name: chal_1-3, knov_1-10, papyrus_9-17
+(the `manual` route), sum_1-4, sum_8-10, txtstrct_1-6, utter_2-4, disc_6_through_ours. The six
+`pmacs_1`-`pmacs_6` were re-made through test_pmacs.py's `feat` harness with the key sequences
+pmacs.md §9 describes, their echo and mode lines read back (`Mark set` / `Narrow`, `I-search:
+wor`, `Keyboard macro defined`, `Variable:`, `Package Name(user):`, `Catalogued
+>sys>user>pmpsi>cnt.esp.1`).
+
+Still in the old look (no stipple, no `spool` box); illustrations no test reads:
+- `chal_4`-`chal_6`, `sum_7_extract_stop`, `utter_1_start`: no re-render within a clear margin
+  (nearest 3,800-6,100 dots, or a tie between two stages);
+- `mendels_execute_relink`: no driver route renders it;
+- `interface_{1,2,3}_*_before.png`, on purpose (the before half of each pair). The `_after`
+  halves are frozen at F1-F4: they show the Pmacs mode line reversed and `Read!`, as drawn before
+  P1-P4.
 
 Injections, OBSERVED (2026-12-11, `tools/inject_run.py`, each restored by reversing the patch):
 - I1 `save_memory.esp` odd_of(0, 0) -> odd_of(_, 0) (a stipple that starts on an odd row loses its
@@ -329,6 +336,10 @@ Not re-verified: test_mendels' note that the title raise step's frames equal the
   - `coordinator.esp` boxed/1 sends the selected window's title to the new
     `status_band.esp` show_label/2. A window with no title keeps `<class>/<n>` (SCREENSHOT FSTJ
     26(1), 4.2: `editor_buffer_window/19`).
+  - A retitle (`set_title/2` of pmacs_window or standard_io_window) of the selected window
+    draws the box again (coordinator retitled/2), so the box and the label strip agree. No test's
+    frame moved with it: none of the scripted runs retitles the selected window (Pmacs keeps
+    the window's title when it visits a file).
 - **D3. Pointer and focus look: not drawn for now.**
   - A drawn mouse cursor (an arrow; a `×` over menus, V6) and the hollow text cursor of a window
     without the keyboard (V7) are both SCREENSHOT.

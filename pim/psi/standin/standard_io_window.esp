@@ -204,7 +204,7 @@ attribute name := 0;
 % INTERPOLATED (body OURS) from initiate/1 @cc.
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :set_title(W, T) :- inner(W, I), !, W!title := T, :set_title(I, T);
-:set_title(W, T) :- W!title := T, drawn_title(W);
+:set_title(W, T) :- W!title := T, drawn_title(W), :retitled(#coordinator, W);
 
 % INTERPOLATED (body OURS) from initiate/1 @d7.
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it

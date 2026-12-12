@@ -53,7 +53,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (157 files with methods) | 1279 | 98 | 79 | 0 | 75 | 588 | 213 | 0 | 4 | 0 | 222 | 0 | block 1248, group 31 |
+| ESP stand-ins (157 files with methods) | 1280 | 98 | 79 | 0 | 75 | 588 | 213 | 0 | 4 | 0 | 223 | 0 | block 1249, group 31 |
 | Python models | 168 | 2 | 1 | 0 | 14 | 79 | 31 | 0 | 0 | 0 | 41 | 0 | LABELS 112, docstring 39, module 17 |
 
 57 of the 214 stand-in files define no method of their own (natures and slots only).
@@ -407,7 +407,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-choice_window_with_no_execute | choice_window_with_no_execute: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/choice_window_with_no_execute.esp` |
 | SI-common_network | common_network: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/common_network.esp` |
 | SI-context | context: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 7 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/context.esp` |
-| SI-coordinator | coordinator: 26 of 26 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5, OURS 21 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/coordinator.esp` |
+| SI-coordinator | coordinator: 27 of 27 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5, OURS 22 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/coordinator.esp` |
 | SI-coordinator_program | coordinator_program: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/coordinator_program.esp` |
 | SI-date_time | date_time: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/date_time.esp` |
 | SI-debugger | debugger: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/debugger.esp` |

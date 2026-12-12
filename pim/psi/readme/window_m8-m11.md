@@ -678,7 +678,7 @@ run; all else OK):
 |---|---|---|
 | K1 | C-d bound to backward_character | first run NOTHING (the keys sequence killed the line, hiding the deleted character); sequence changed (C-d before C-e); then M10 keys |
 | S1 | a save overwrites the latest version (kl0 new_version keeps the number; the plan's injection) | M10 exshow, M10 menu (ERROR) |
-| D1 | the mode line drawn plain, not reversed | M10 exshow, M10 menu (its pinned frame) |
+| D1 | the mode line drawn plain, not reversed (superseded 2026-12-11: plain is now the drawing, P1 of docs/simpos/interface_evidence.md; its injection is I6, reversed again) | M10 exshow, M10 menu (its pinned frame) |
 | D2 | a text row once drawn is never drawn again | M10 exshow, keys, menu, cal |
 | M1 | an EDITOR MENU item's value not given to the window | M10 menu; test_fep_census (menu_chosen/2 row success) |
 | R1 | the right button not routed to the window | M10 menu (ERROR) |

@@ -8801,8 +8801,9 @@ end."""),
         # buffer "boot" in the pool (create/4), read_file/4s me:boot.init
         # into it, set_input_buffer/2, activate/1, set_font/2 (its class
         # slot's font), flash/1, then command_interpret/1:
-        #   - the screen: the file's lines, the mode line reversed over the
-        #     whole row, the echo line `Read: >sys>user>pmpsi>boot.init.1`;
+        #   - the screen: the file's lines, the mode line (plain between
+        #     two rules since 2026-12-11, P1; reversed over the whole row
+        #     before), the echo line `Read: >sys>user>pmpsi>boot.init.1`;
         #   - `Hi`, C-n, `x`, C-x C-s: the text edited at the point (C-n
         #     keeps the column, or the line's end), the new version
         #     boot.init.2 written with it, version 1 kept, the echo line
@@ -8921,6 +8922,9 @@ end."""),
     #      keys FAIL/ERROR, nothing else.
     #   S1 a save overwrites the latest version (kl0 new_version keeps the number; the plan's injection): M10 exshow, M10 menu (ERROR) FAIL/ERROR, nothing else.
     #   D1 the mode line drawn plain, not reversed: M10 exshow, M10 menu (its pinned frame) FAIL/ERROR, nothing else.
+    #      (Superseded 2026-12-11: the plain mode line is now the drawing, P1;
+    #      its injection is I6 of docs/simpos/interface_evidence.md, the
+    #      mode line reversed again.)
     #   D2 a text row once drawn is never drawn again: M10 exshow, keys, menu, cal FAIL/ERROR, nothing else.
     #   M1 an EDITOR MENU item's value not given to the window: M10 menu; test_fep_census (menu_chosen/2 row success) FAIL/ERROR, nothing else.
     #   R1 the right button not routed to the window: M10 menu (ERROR) FAIL/ERROR, nothing else.
@@ -9311,8 +9315,9 @@ end."""),
         #     >sys>user>pmpsi with the buffer's text, the buffer now that
         #     file's, `Written! >sys>user>pmpsi>new.esp.1`; the mode line
         #     names it; C-x C-w on me:usercom.init writes version 2;
-        #   - two views (C-x 2): the 46 text rows split 22 + mode line +
-        #     23, both mode lines reversed, the same buffer in both; C-x o
+        #   - two views (C-x 2): the 45 text rows (46 before P2, 2026-12-11)
+        #     split 22 + mode line + 22, both mode lines plain between rules
+        #     (P1), the same buffer in both; C-x o
         #     moves the cursor to the lower view; C-x 1 one view again;
         #   - the frame after pm_live's sequence (find, insert, mark,
         #     kill, yank, write, C-x 2) pinned (M10_PINS['pmacs_edit'],

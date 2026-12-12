@@ -328,26 +328,27 @@ psi/standin/coordinator.esp	216	coordinator:class read_login_file/1	INTERPOLATED
 psi/standin/coordinator.esp	227	coordinator:class warp_mouse/3	OURS	block	-
 psi/standin/coordinator.esp	232	coordinator:class mouse_position/3	OURS	block	-
 psi/standin/coordinator.esp	236	coordinator:class event/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	243	coordinator:class select_window/2	OURS	block	-
-psi/standin/coordinator.esp	262	coordinator:class add_window/3	OURS	block	-
-psi/standin/coordinator.esp	277	coordinator:class remove_window/2	OURS	block	-
-psi/standin/coordinator.esp	292	coordinator:class hide_window/2	OURS	block	yes
-psi/standin/coordinator.esp	299	coordinator:class editor_menu/3	OURS	block	-
-psi/standin/coordinator.esp	317	coordinator:class temporary_menu/5	OURS	block	yes
-psi/standin/coordinator.esp	331	coordinator:class take_down_menu/2	OURS	block	-
-psi/standin/coordinator.esp	342	coordinator:class cursor_aside/1	OURS	block	-
-psi/standin/coordinator.esp	352	coordinator:class take_off/2	OURS	block	-
-psi/standin/coordinator.esp	370	coordinator:class take_away/2	OURS	block	-
-psi/standin/coordinator.esp	385	coordinator:class peel/3	OURS	block	-
-psi/standin/coordinator.esp	390	coordinator:class unpeel/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	409	coordinator:class uncover/3	OURS	block	-
-psi/standin/coordinator.esp	429	coordinator:class add_choice/2	OURS	block	-
-psi/standin/coordinator.esp	431	coordinator:class remove_choice/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	439	coordinator:class choice_done/3	OURS	block	-
-psi/standin/coordinator.esp	451	coordinator:class placement/3	OURS	block	-
-psi/standin/coordinator.esp	461	coordinator:class swept/5	OURS	block	-
-psi/standin/coordinator.esp	469	coordinator:class draw_status/1	OURS	block	-
-psi/standin/coordinator.esp	481	coordinator:class logged_in/2	OURS	block	yes
+psi/standin/coordinator.esp	245	coordinator:class retitled/2	OURS	block	-
+psi/standin/coordinator.esp	252	coordinator:class select_window/2	OURS	block	-
+psi/standin/coordinator.esp	271	coordinator:class add_window/3	OURS	block	-
+psi/standin/coordinator.esp	286	coordinator:class remove_window/2	OURS	block	-
+psi/standin/coordinator.esp	301	coordinator:class hide_window/2	OURS	block	yes
+psi/standin/coordinator.esp	308	coordinator:class editor_menu/3	OURS	block	-
+psi/standin/coordinator.esp	326	coordinator:class temporary_menu/5	OURS	block	yes
+psi/standin/coordinator.esp	340	coordinator:class take_down_menu/2	OURS	block	-
+psi/standin/coordinator.esp	351	coordinator:class cursor_aside/1	OURS	block	-
+psi/standin/coordinator.esp	361	coordinator:class take_off/2	OURS	block	-
+psi/standin/coordinator.esp	379	coordinator:class take_away/2	OURS	block	-
+psi/standin/coordinator.esp	394	coordinator:class peel/3	OURS	block	-
+psi/standin/coordinator.esp	399	coordinator:class unpeel/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	418	coordinator:class uncover/3	OURS	block	-
+psi/standin/coordinator.esp	438	coordinator:class add_choice/2	OURS	block	-
+psi/standin/coordinator.esp	440	coordinator:class remove_choice/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	448	coordinator:class choice_done/3	OURS	block	-
+psi/standin/coordinator.esp	460	coordinator:class placement/3	OURS	block	-
+psi/standin/coordinator.esp	470	coordinator:class swept/5	OURS	block	-
+psi/standin/coordinator.esp	478	coordinator:class draw_status/1	OURS	block	-
+psi/standin/coordinator.esp	490	coordinator:class logged_in/2	OURS	block	yes
 psi/standin/coordinator_program.esp	21	coordinator_program:goal/1	INTERPOLATED	block	-
 psi/standin/date_time.esp	38	date_time:class create/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-
@@ -698,46 +699,46 @@ psi/standin/pmacs_window.esp	551	pmacs_window:reshape/5	INTERPOLATED	block	-
 psi/standin/pmacs_window.esp	557	pmacs_window:set_text_size/3	INTERPOLATED	block	-
 psi/standin/pmacs_window.esp	561	pmacs_window:get_text_size/3	INTERPOLATED	block	-
 psi/standin/pmacs_window.esp	566	pmacs_window:set_title/2	INTERPOLATED	block	yes
-psi/standin/pmacs_window.esp	573	pmacs_window:get_title/2	INTERPOLATED	block	yes
-psi/standin/pmacs_window.esp	578	pmacs_window:set_font/2	INTERPOLATED	block	yes
-psi/standin/pmacs_window.esp	583	pmacs_window:get_font/2	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	591	pmacs_window:set_label_font/2	INFERENCE	block	yes
-psi/standin/pmacs_window.esp	598	pmacs_window:set_echo_font/2	INFERENCE	block	-
-psi/standin/pmacs_window.esp	605	pmacs_window:activate/1	INTERPOLATED	block	yes
-psi/standin/pmacs_window.esp	611	pmacs_window:deactivate/1	INTERPOLATED	block	yes
-psi/standin/pmacs_window.esp	621	pmacs_window:get_activity/2	INFERENCE	block	-
-psi/standin/pmacs_window.esp	627	pmacs_window:show/1	INTERPOLATED	block	yes
-psi/standin/pmacs_window.esp	633	pmacs_window:hide/1	INTERPOLATED	block	yes
-psi/standin/pmacs_window.esp	636	pmacs_window:beep/1	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	642	pmacs_window:putl/2	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	671	pmacs_window:getl/2	INFERENCE	block	yes
-psi/standin/pmacs_window.esp	692	pmacs_window:gett/4	INFERENCE	block	-
-psi/standin/pmacs_window.esp	703	pmacs_window:gett/2	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/pmacs_window.esp	711	pmacs_window:getc/2	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	728	pmacs_window:get_parsing_operator/2	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	731	pmacs_window:set_parsing_operator/2	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	746	pmacs_window:get_unparsing_operator/2	INFERENCE	block	-
-psi/standin/pmacs_window.esp	750	pmacs_window:set_unparsing_operator/2	INFERENCE	block	-
-psi/standin/pmacs_window.esp	756	pmacs_window:putb/3	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	766	pmacs_window:putt/2	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	776	pmacs_window:putt/4	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	788	pmacs_window:unquote_atom/1	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	797	pmacs_window:expose/1	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	805	pmacs_window:putf/3	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	814	pmacs_window:putf/2	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	824	pmacs_window:putc/2	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	829	pmacs_window:putl/1	INTERPOLATED	group	-
-psi/standin/pmacs_window.esp	835	pmacs_window:clear_buffer/1	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	841	pmacs_window:selected/1	OURS	block	-
-psi/standin/pmacs_window.esp	844	pmacs_window:deselect_window/1	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	847	pmacs_window:typed/2	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	850	pmacs_window:contains/3	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	857	pmacs_window:status_name/3	INTERPOLATED	block	-
-psi/standin/pmacs_window.esp	896	pmacs_window:set_name/2	INFERENCE	block	yes
-psi/standin/pmacs_window.esp	900	pmacs_window:name/2	INFERENCE	block	-
-psi/standin/pmacs_window.esp	910	pmacs_window:get_superior/2	INFERENCE	block	-
-psi/standin/pmacs_window.esp	916	pmacs_window:get_inside_size/3	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/pmacs_window.esp	930	pmacs_window:get_text_window/2	INFERENCE	block	-
+psi/standin/pmacs_window.esp	574	pmacs_window:get_title/2	INTERPOLATED	block	yes
+psi/standin/pmacs_window.esp	579	pmacs_window:set_font/2	INTERPOLATED	block	yes
+psi/standin/pmacs_window.esp	584	pmacs_window:get_font/2	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	592	pmacs_window:set_label_font/2	INFERENCE	block	yes
+psi/standin/pmacs_window.esp	599	pmacs_window:set_echo_font/2	INFERENCE	block	-
+psi/standin/pmacs_window.esp	606	pmacs_window:activate/1	INTERPOLATED	block	yes
+psi/standin/pmacs_window.esp	612	pmacs_window:deactivate/1	INTERPOLATED	block	yes
+psi/standin/pmacs_window.esp	622	pmacs_window:get_activity/2	INFERENCE	block	-
+psi/standin/pmacs_window.esp	628	pmacs_window:show/1	INTERPOLATED	block	yes
+psi/standin/pmacs_window.esp	634	pmacs_window:hide/1	INTERPOLATED	block	yes
+psi/standin/pmacs_window.esp	637	pmacs_window:beep/1	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	643	pmacs_window:putl/2	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	672	pmacs_window:getl/2	INFERENCE	block	yes
+psi/standin/pmacs_window.esp	693	pmacs_window:gett/4	INFERENCE	block	-
+psi/standin/pmacs_window.esp	704	pmacs_window:gett/2	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/pmacs_window.esp	712	pmacs_window:getc/2	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	729	pmacs_window:get_parsing_operator/2	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	732	pmacs_window:set_parsing_operator/2	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	747	pmacs_window:get_unparsing_operator/2	INFERENCE	block	-
+psi/standin/pmacs_window.esp	751	pmacs_window:set_unparsing_operator/2	INFERENCE	block	-
+psi/standin/pmacs_window.esp	757	pmacs_window:putb/3	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	767	pmacs_window:putt/2	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	777	pmacs_window:putt/4	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	789	pmacs_window:unquote_atom/1	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	798	pmacs_window:expose/1	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	806	pmacs_window:putf/3	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	815	pmacs_window:putf/2	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	825	pmacs_window:putc/2	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	830	pmacs_window:putl/1	INTERPOLATED	group	-
+psi/standin/pmacs_window.esp	836	pmacs_window:clear_buffer/1	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	842	pmacs_window:selected/1	OURS	block	-
+psi/standin/pmacs_window.esp	845	pmacs_window:deselect_window/1	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	848	pmacs_window:typed/2	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	851	pmacs_window:contains/3	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	858	pmacs_window:status_name/3	INTERPOLATED	block	-
+psi/standin/pmacs_window.esp	897	pmacs_window:set_name/2	INFERENCE	block	yes
+psi/standin/pmacs_window.esp	901	pmacs_window:name/2	INFERENCE	block	-
+psi/standin/pmacs_window.esp	911	pmacs_window:get_superior/2	INFERENCE	block	-
+psi/standin/pmacs_window.esp	917	pmacs_window:get_inside_size/3	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/pmacs_window.esp	931	pmacs_window:get_text_window/2	INFERENCE	block	-
 psi/standin/popup_choice_window.esp	33	popup_choice_window:show/1	INFERENCE	block	yes
 psi/standin/popup_choice_window.esp	43	popup_choice_window:set_title/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/popup_choice_window.esp	47	popup_choice_window:set_font/2	INFERENCE	block	-
