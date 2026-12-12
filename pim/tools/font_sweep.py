@@ -109,11 +109,18 @@ def partner_bad(log):
             if not any(x in a and y in c for (x, y) in ALLOW_PARTNER)]
 
 
-# Committed screens drawn before other agents' fixes land: {png: boxes}.
-# Empty since GRAPE round two merged (2026-12-12): its 12 screens were
-# re-rendered with the sweep's band and partner, and no committed screen
-# holds a box.
-ALLOW_SCREENS = {}
+# Committed screens whose dots match a box but are not glyphs: {png: n}.
+# No glyph box is left in any committed screen (GRAPE round two's screens
+# re-rendered with the sweep's band and partner, 2026-12-12).  GRAPE's
+# similarity meter and matrix screens (fuzclust_20-25) draw empty 16 x 16
+# squares at x 709 (the meter's cells), the same dots as kanji_16's box;
+# their routes log no MISSING draw (WINFB_MISSING_LOG empty), so these are
+# drawn rectangles, not glyphs.
+ALLOW_SCREENS = {
+    'fuzclust_20_meter_do_it.png': 4, 'fuzclust_21_cell2.png': 3,
+    'fuzclust_22_similarity2.png': 3, 'fuzclust_23_meter_do_it2.png': 4,
+    'fuzclust_24_matrix_end.png': 4, 'fuzclust_25_matrix_yes.png': 4,
+}
 
 
 def allowed(app, font, code):

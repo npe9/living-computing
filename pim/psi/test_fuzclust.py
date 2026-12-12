@@ -86,7 +86,9 @@ test_route, R = test_self_route):
   font_13_cells_off               test_grape_switches, R
   font_13_cell_test_11            test_grape_switches, R
   menu_regrow_missing             test_grape_switches, R
-  default_font_fallback_off       test_grape_switches, S, R
+  (default_font_fallback_off dropped at the font sweep's merge: the
+  default font's ladder is on for every device, so the switch moves no
+  dot; tools/injections/font_sweep.json P1/P5/P8)
 Not proven: waiting_queue remove_frame/2 (stream_set get/2 leaving the
 other queues) changes nothing these routes show (planted as a no-op, no
 test failed, 2026-12-10).
@@ -172,8 +174,12 @@ class Session(unittest.TestCase):
         # from kanji_16 scaled, not as boxes (windev fallback, set by
         # fuzclust.install): me, new and problem; until then 117174,
         # 125891, 118641)
-        self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117845, 'me': 116376,
-                                       'new': 125878, 'problem': 118594, 'single': 118174})
+        # 2026-12-12 (the font sweep, merged after GRAPE round two): the
+        # band's kanji_16 label where test_11 boxes were, and matrix_end's
+        # menu title in the label_font GRAPE gives it (grape_16; menu_pane
+        # create/9); the re-rendered PNGs differ only there
+        self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117845, 'me': 114461,
+                                       'new': 125662, 'problem': 118277, 'single': 118174})
 
 
     def test_self_route(self):
@@ -261,12 +267,16 @@ class Session(unittest.TestCase):
         # menu; the average tree.  (Until the later 2026-12-12 change the
         # status band's kanji drew boxes and the meter was cut: from
         # multi on the dots moved, 123802 ... 141128)
+        # 2026-12-12 (the font sweep, merged after GRAPE round two): the
+        # band's kanji_16 label where test_11 boxes were, and matrix_end's
+        # menu title in the label_font GRAPE gives it (grape_16; menu_pane
+        # create/9); the re-rendered PNGs differ only there
         self.assertEqual({k: rep['dots'][k] for k in rep['stages'][5:]},
-                         {'multi': 123783, 'own': 129003, 'do_it': 95957, 'object': 100567,
-                          'object2': 101369, 'object3': 101959, 'end': 102798, 'yes': 137572,
-                          'cluster': 137523, 'fuzzy': 137096, 'range': 139893, 'cell': 145081,
+                         {'multi': 123331, 'own': 128551, 'do_it': 98757, 'object': 102825,
+                          'object2': 103627, 'object3': 104217, 'end': 105056, 'yes': 137572,
+                          'cluster': 136986, 'fuzzy': 136752, 'range': 139893, 'cell': 145081,
                           'similarity': 150598, 'meter_do_it': 143650, 'cell2': 146526,
-                          'similarity2': 148802, 'meter_do_it2': 144114, 'matrix_end': 141587,
+                          'similarity2': 148802, 'meter_do_it2': 144114, 'matrix_end': 141657,
                           'matrix_yes': 138097, 'same_att': 131424})
 
 
@@ -611,7 +621,9 @@ class Units(unittest.TestCase):
                                ('off', 'meter'): (556, 102), ('on', 'meter'): (656, 132),
                                ('off', 'menu'): (26, 22), ('on', 'menu'): (59, 38)})
         m = live()
-        self.assertFalse(windev.device(m).fallback)
+        # the default font's ladder is on for every device since the font
+        # sweep's merge (2026-12-12, windev Device.fallback); install keeps it
+        self.assertTrue(windev.device(m).fallback)
         fuzclust.install(m)
         self.assertTrue(windev.device(m).fallback)
         for slot in ('string_reset_opaque', 'font_13_cells', 'menu_regrow'):
