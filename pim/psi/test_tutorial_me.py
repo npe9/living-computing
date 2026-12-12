@@ -51,12 +51,12 @@ C = K.ClassRef('simpos##coordinator')
 # digits), MEASURED 2026-12-10; docs/simpos/screens/tutorial_me_*.png are
 # these frames
 FRAMES_ME = {
-    'login_prompt': '5645895d9db99504',
-    'login_typed': '02d0a3de2baf45a6',
+    'login_prompt': 'f86e4eecff714ec5',
+    'login_typed': '2f5272d94deb13bd',
     'login': 'a868565022e78a17',
-    'kill_menu': '23eb319318e7ec25',
-    'kill': 'bb6ead2b0ade7426',
-    'shut_down_menu': '3c8ce3427e6fb36f',
+    'kill_menu': 'f23b5098413e8db9',
+    'kill': 'da01a60e8c22981d',
+    'shut_down_menu': 'f158d191a9030cea',
     'shut_down': 'a868565022e78a17',
 }
 BAND_Y = 944               # the status band's first row (status_band.esp)

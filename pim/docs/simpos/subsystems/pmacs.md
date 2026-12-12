@@ -55,8 +55,8 @@ the selector is named in the table in §5.
 | CIL manual (2026-12-11) | `cil.tar.gz` `man/editor.tex:60-127`, :268 | a printed PMACS command list: moves, region, kill and yank, two windows, incremental search, files, exit; `M-x set_size` (§9.1) |
 | primer | `primer25.tex:86` | "Edit ... using the PMACS editor" |
 | chal INSTALL | `chal/INSTALL:5-11` | "Invoke pmacs", `M-x set_package` (`Package Name(user):`), `M-x catalogue_and_save` |
-| screenshots | window.md §2.11 | the mode line, the echo line (`Find File:`, `Read! <path>`), the EDITOR MENU |
-| screenshots, 2026-12-11 pass | `../interface_evidence.md` §2, §3.1, §6 | the mode line plain between rules (not reversed), `[C,R]`, a 2-3 line echo pane, `Read: <path>`: TODOs P1-P4 |
+| screenshots | window.md §2.11 | the mode line, the echo line (`Find File:`, `Read: <path>` (P4)), the EDITOR MENU |
+| screenshots, 2026-12-11 pass | `../interface_evidence.md` §2, §3.1, §6 | the mode line plain between rules (not reversed), `[C,R]`, a 2-3 line echo pane, `Read: <path>`: P1-P4, drawn so since 2026-12-11 (pmacs_display.esp, standard_editor.esp) |
 
 **Where they are held** (under `docs/nonlocal/`, the files on disk and their rows and
 checksums in `IFS_MANIFEST.md` and `LIT_MANIFEST.md`; nothing new is committed):
@@ -253,7 +253,7 @@ find_file/2 (HELD, ds_edt :915, my_load :243):
 - If a pooled buffer already visits the file, that buffer is selected.
 - Otherwise a new buffer is made, named after the identifier of the
   pathname (`demo` for demo.esp: SCREENSHOT IPSJ 36239 p5). The file is
-  read into it, and the echo line shows `Read! <full pathname>`, as
+  read into it, and the echo line shows `Read: <full pathname>`, as
   read_file/4 does.
 - If the pathname names no file, the result is an empty buffer that a save
   writes there (`New File`, OURS words).
@@ -487,7 +487,7 @@ Labels: R = RECONSTRUCTED-FROM-MANUAL, I = INFERENCE, O = OURS (§0).
 | K | keyboard macros | IPSJ §5 (the example and "assigned to a key") | R that they exist and can be put on a key; I the keys (Emacs's C-x ( ) e) | C-x (, C-x ), C-x e, M-x bind_keyboard_macro; `start_kbd_macro/`, `end_kbd_macro/`, `call_last_kbd_macro/`, `bind_keyboard_macro/`; interpreter `start_macro/`, `end_macro/`, `call_macro/`, `bind_macro/` | test_keyboard_macro, test_keyboard_macro_on_a_key | done |
 | Q | program macros: a user's editor with its own commands | IPSJ §5 Fig. 3; KWIC classSpec.IO2:2805-2960 | R | a subclass's `:command/3` clauses and methods (§3.1); the harness's m10_feat_editor adds IPSJ's macro example as dot_line on PF1 | test_program_macro (also test_win_m10_cal, test_win_pmacs_delete) | done |
 | X | M-x by name; execute_command/2's held forms | chal INSTALL:5-11; CIL editor.tex:268; HELD kappa2 typewin.esp:303, cil es_trc.esp:765-775 | R (M-x set_size, set_package); I the rest | ESC x; `extended_command/`, `execute_command/` (string, key list, meta code), interpreter `finish/`, `dispatch/`; `set_package/` (`Package Name(user):`, R), `set_size/` (Columns:, Rows:; words O), `catalogue_and_save/` (the buffer saved, then the HELD COPY library_utility's catalogue/4 with option `save` on its file, in the package set_package chose, as the process's package for the call; route I, owner decision 1 of 2026-12-11; echo `Catalogued <path>` / `Not catalogued`, O words; the copy's own messages go to a standard_io_window not shown, O) | test_mx_unknown, test_execute_command_forms, test_set_package, test_menu_set_window_size, test_catalogue_and_save | done; `Undefined command` (O words) |
-| F | files | CIL editor.tex:119-125 | R | C-x C-v (`visit_file/`: `Visit File(<name>):`, O words; `Read! <path>`, SCREENSHOT), C-x C-f, C-x C-w, C-x s, C-x C-s | test_visit_file, test_save_c_x_s; test_win_pmacs_live | done |
+| F | files | CIL editor.tex:119-125 | R | C-x C-v (`visit_file/`: `Visit File(<name>):`, O words; `Read: <path>`, SCREENSHOT Giho 8609 p16 (P4)), C-x C-f, C-x C-w, C-x s, C-x C-s | test_visit_file, test_save_c_x_s; test_win_pmacs_live | done |
 | O | C-x o in one-window mode shows the hidden window | CIL editor.tex:98-100 | R; I that the hidden window is the view C-x 1 took away | C-x o; window `show_hidden_view/`, attribute hidden | test_other_window_one_view | done |
 | G | the held region and buffer selectors | HELD sites in §9.1 | HELD selectors; I bodies | `see_region/`, `replace_region/`, `mark_position/`, `mark_whole_buffer/` (also C-x h), `read_only_buffer/`, `toggle_read_only/` (C-x C-q, O), `view_two_windows/` | test_region_selectors, test_read_only, test_view_two_windows | done; read-only refuses typed codes only (I) |
 | E | the EDITOR MENU's items | SCREENSHOT (window.md §2.11), IPSJ 36239 (the whiteboard), TR-046 p28 | R the items; I what each does | `set_window_size_by_menu/` → set_size, `set_font_by_menu/`, `set_echo_font_by_menu/`, `to_whiteboard/`, `from_whiteboard/`; class `put_whiteboard/`, `whiteboard/`; window `set_text_cells/` | test_menu_set_window_size, test_menu_set_font, test_menu_whiteboard | done (Set Echo Font not driven by a test: same route as Set Font) |

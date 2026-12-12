@@ -491,7 +491,7 @@ class LiveMemory(unittest.TestCase):
 
     # OBSERVED on master 8f84e17e (the whole-text redisplay, the recursive
     # loop): 1,032 batches
-    LONG_EDIT = (1032, '6d2f48b731e60465', '4e97d80a59628ff6')
+    LONG_EDIT = (1032, '7fac8d26ff77e84d', '2272c8bd31c1a92f')
 
     def test_leaf_cuts(self):
         import kl0 as K

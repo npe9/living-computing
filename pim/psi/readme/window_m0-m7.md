@@ -236,7 +236,9 @@ the files' heads:
 - `status_band` (new): the black band on the frame's rows 944-1023, with
   `USER : pmpsi` and `SIMPOS Version V7`. A white box names the selected
   window `<class>/<n>`. `pimos_window` shows as `pmacs_window/N`, the
-  stand-in's class name (OURS).
+  stand-in's class name (OURS). Since 2026-12-11 (decision D2 of
+  docs/simpos/interface_evidence.md) the box shows the window's label
+  (title) when it has one, as 2.x does, and `<class>/<n>` otherwise.
 - `menu_pane` (new): the SYSTEM MENU, opened by `{mouse, rr, X, Y}` with
   its top-left at the mouse. It shows two columns of the held login.com's
   7 + 3 items. `{move, X, Y}` boxes the item under the mouse with an

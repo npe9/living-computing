@@ -512,8 +512,9 @@ attribute inverted := no;
 % for a Pmacs window's screen (pmacs_display.esp): text row Row cleared and
 % Codes drawn in it from column 0, the ones past the last column left
 % out; with Op `reverse` the row is then inverted by exclusive_or (the
-% reversed mode line, window.md §2.11, SCREENSHOT).  The cursor is not
-% moved.
+% Pmacs mode line until 2026-12-11; it is drawn plain since, P1 of
+% docs/simpos/interface_evidence.md, and nothing sends `reverse` now).
+% The cursor is not moved.
 % INTERPOLATED (selector and body OURS): basis above.
 :draw_row(Pane, Row, Codes, Op) :-
         :uncover(#coordinator, Pane, Lifted),

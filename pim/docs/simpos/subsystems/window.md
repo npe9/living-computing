@@ -741,7 +741,7 @@ with `move_to_last/1`, `insert_string(B,S)` and `:insert(B, key#lf)` for a newli
   - `*-n*`, the buffer number;
   - the path or buffer name;
   - `--Top--` / `--N%--`;
-- an echo line below, e.g. `Visit File(move_win.esp):`, `Read! >sys>user>demo>8pzl.esp.1`, `Find File:`.
+- an echo line below, e.g. `Visit File(move_win.esp):`, `Read! >sys>user>demo>8pzl.esp.1` (the video at 1 fps; Giho 8609 p16 prints `Read:`, drawn so since 2026-12-11, P4), `Find File:`.
 
 The video has round brackets `(87,26)`; the 1986 screenshots have `[48,17]`. VARIANT. The three printed 1986 screens all have square brackets and a comma, so the video's round brackets
 (320×240) are probably a misreading (`../interface_evidence.md` V18, P3). The echo area is its own pane of 2-3 lines

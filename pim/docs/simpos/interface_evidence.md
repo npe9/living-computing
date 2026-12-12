@@ -143,7 +143,7 @@ Transcribed, PRINTED (the photo's text):
 | G8 | Debugger text wraps at the window edge in the middle of a word, with no continuation mark | SCREENSHOT | our window text wraps by character too | yes | — |
 | G9 | The menu pane's items are centred; row pitch 2.14 character widths | DERIVED | centred; 1.64 | partly | open decision D1 |
 | G10 | Librarian transcript wording `Catalogging "8PZL.ESP"...`, `<class> auto loaded.`, `<class> end.`; a class name indented 3 under the Catalogging line | PRINTED (screen) | already in librarian.md §4.5 (`Catalogging`, `auto loaded.`) | yes | — |
-| G11 | Status band: the reverse box on **row 2**, holding the selected window's **label** (`debugger_1`). A `spool` box at the **right of row 1**. The date at the right of row 2. No `SIMPOS Version` line is legible on row 2 | SCREENSHOT | box on row 1 at x = 400, holding `<class>/<n>`; no spool box | no | §4 F3 (row, spool); the name form is open decision D2 |
+| G11 | Status band: the reverse box on **row 2**, holding the selected window's **label** (`debugger_1`). A `spool` box at the **right of row 1**. The date at the right of row 2. No `SIMPOS Version` line is legible on row 2 | SCREENSHOT | box on row 1 at x = 400, holding `<class>/<n>`; no spool box | no | §4 F3 (row, spool); the name form D2 (§5), done |
 | G12 | The status band is printed as a dark halftone. The video shows it black and IPSJ 36239 p5 white with a border: the print process varies | SCREENSHOT | black | yes (video) | — |
 | G13 | File names carry versions in upper case (`8PZL.ESP.7`, `BPARSE.ESP.1`); `>sys>user>demo>` paths | SCREENSHOT | ours lower case, versioned | n/a (file system) | — |
 
@@ -194,7 +194,7 @@ Transcribed, PRINTED (the photos' text):
 | # | fact | label | ours | match | fix |
 |---|---|---|---|---|---|
 | G14 | The whole screen in one photo: ≈1,200 × 914 dots, the band ≈75 dots tall (80 px) | DERIVED (§1) | 1,280 × 944 screen, 80-dot band | band yes; screen size VARIANT | none (window.md §4.2 VARIANT table gains a row) |
-| G15 | A `title("moving window")` create option puts the string in the label strip, spaces kept, and **the same string names the window in the status box** | PRINTED + SCREENSHOT | our box shows `<class>/<n>` | no | open decision D2 |
+| G15 | A `title("moving window")` create option puts the string in the label strip, spaces kept, and **the same string names the window in the status box** | PRINTED + SCREENSHOT | our box showed `<class>/<n>` | yes since D2 | D2 (§5), done |
 | G16 | The debugger's answer form is ` Window= $moving_window`: a leading space, `=` with no space before it, `$` before an instance's class name. A blank line follows each answer, before the next `?-`. This answers `notes/video.md` open question 5: the glyph is `$` | SCREENSHOT | `W = $my_window;` in the Variable Window; `> Success !!` in the dialogue | no (version VARIANT) | none (debugger VARIANT, as G7) |
 | G17 | `putl` then a `>` prompt with `putc`, the typed answer echoed after it (`Input X>100.`); the text cursor is a small solid block, about one character cell | SCREENSHOT | same protocol; block cursor | yes | — |
 | G18 | `set_position` moves the whole window; the uncovered screen shows the stipple again (Fig. 10: the old top-left place is stipple) | SCREENSHOT | ours restores white | no | §4 F4 |
@@ -255,15 +255,38 @@ Tapes. MENDELS `psi/mendels_tapes/doc.json` was re-recorded live from PROMPT.pkl
 `where` (`simpos##as_program` @73/@69 -> @74/@6a). The `where` move is not ours: the same retape in
 a 7090722f snapshot already differs in `where` alone (as_program.esp changed in the shell merge;
 master's 17ba1828 re-pinned it the same way). The kl1graph `clause.json` and `console_pwd.json`
-screen digests were edited to the replayed frame, not re-recorded live.
+were re-recorded live on 2026-12-11 (after P1-P4 and D2), replacing the earlier hand-edited screen
+digests:
+- `clause.json`: COMPILED.pkl remade by `psi/kl1graph.py install ~/pim-checkpoints/PROMPT.pkl`
+  (294,020,498 PIMOS instructions, 626 s, as the readme's), then `kl1graph.py live COMPILED.pkl
+  --record`: 171 exchanges, all identical; 2,899,024 PIMOS instructions; the screen 138b3a7a…/
+  261,557 (the replayed frame); `where` moved as MENDELS's above (as_program @73/@69 -> @74/@6a).
+  The opt-in live test (`KL1GRAPH_LIVE=`) passes.
+- `console_pwd.json`: `psi/fep_bridge.py live ~/pim-checkpoints/LINK.pkl --type pwd --record`
+  (LINK.pkl standing in for the readme's s3_merger.pkl, which is not kept): 26 exchanges, all
+  identical; 8,588,577 PIMOS instructions, as the readme's; the screen be191013…/124,883, which a
+  replay of the tape now reproduces exactly (the old result was a frame from before the band's
+  date).
 
-Screens. The committed screens a test compares were regenerated with their tests; besides those,
-126 more were re-rendered by their drivers' `--png` (tutorial, `--t7`, papyrus, fuzclust, euod,
-simpos_shell shell and debugger, knov, icotext, gog_esp, disc, utter) and copied over only where
-they differ from the old file in nothing but stipple places plus fewer than 3,000 other dots (menus,
-band). About 80 committed screens still show the old look (no `--png` route gives their names:
-chal, simpos_files, simpos_librarian, tutorial_me, txtstrct, sum, part of papyrus, fuzclust, knov
-and utter, debugger_dialogue); they are illustrations no test reads.
+Screens. The committed screens a test compares were regenerated with their tests. Besides those,
+every committed screen whose name a driver still writes was re-rendered after P1-P4 and D2
+(2026-12-11) and copied over: 115 from `--png` of tutorial (and `--t7`), papyrus, fuzclust, euod,
+simpos_shell shell and debugger, knov, icotext, gog_esp, disc, utter, chal, `simpos_tools.py files`
+and `librarian`, txtstrct, sum's sessions; then 18 more from `tutorial.py --me`, `fuzclust.py run
+--route self`, `utter.py run --route repair` and `test_boot_route.py --png` (debugger_dialogue).
+Each was checked to show the same state in the new look (spot checks side by side).
+
+Still in the old look (no stipple, no `spool` box), because no driver writes their names any more
+(the drivers renumbered their stages since) or no committed script made them; they are
+illustrations no test reads:
+- `chal_1`-`chal_6` (chal.py now writes `chal_menu`, `chal_chal`, `chal_typed_N`);
+- `knov_1`-`knov_10` (knov.py's stages renumbered); `papyrus_9`-`papyrus_17` (the `manual`
+  route's numbering differs); `txtstrct_1`-`txtstrct_6`; `utter_1`-`utter_4`;
+  `sum_1`-`sum_4`, `sum_7`-`sum_10` (sum.py now writes `sum_<session>_N`);
+- `disc_6_through_ours`, `mendels_execute_relink`;
+- `pmacs_1_narrowed` ... `pmacs_6_catalogue_and_save` (made by the Pmacs feature work through
+  test_pmacs.py's `feat` harness, not by a committed script);
+- `interface_{1,2,3}_*_before.png`, on purpose (the before half of each pair).
 
 Injections, OBSERVED (2026-12-11, `tools/inject_run.py`, each restored by reversing the patch):
 - I1 `save_memory.esp` odd_of(0, 0) -> odd_of(_, 0) (a stipple that starts on an odd row loses its
@@ -277,43 +300,55 @@ Injections, OBSERVED (2026-12-11, `tools/inject_run.py`, each restored by revers
   test_win_m6_create_kill, test_win_m6_system_menu fail.
 - I5 the hover box 2 dots wider: test_win_m6_system_menu fails.
 
+Injections for P1-P4 and D2, OBSERVED (2026-12-11, `tools/inject_run.py` with the tests
+test_espc `-k m10,pmacs,m4_console`, test_pmacs, test_live `-k live_pins`; all caught):
+- I6 (P1) the mode line drawn `reverse` again: test_live_pins, test_narrowing, test_win_m10_cal,
+  _exshow, _keys, _menu, _scroll, test_win_pmacs_live.
+- I7 (P1) the two rules not drawn: test_live_pins, test_win_m10_exshow, _menu, test_win_pmacs_live.
+- I8 (P2) one echo row again (Rows - 2 text rows): 24 tests, among them every test_pmacs case that
+  reads the echo line or the mode line, the M10 tests, test_win_pmacs_page_and_input, _syntax.
+- I9 (P3) `(C,R)` again: as I6.
+- I10 (P4) `Read!` again in read_file/4: test_live_pins, test_win_m10_exshow, _keys, _menu.
+- I11 (D2) the box naming `<class>/<n>` again: test_live_pins, test_win_m10_exshow, _menu,
+  test_win_m4_console, test_win_pmacs_live.
+
 Not re-verified: test_mendels' note that the title raise step's frames equal the whole lift's
 (master 7528e34e's stand-ins) was not re-run after F3/F4; its pins were re-observed only.
 
-## 5. Open decisions (recommendation first)
+## 5. Decisions (owner, 2026-12-11: "do recommended")
 
-- **D1. Line pitch and menu row pitch.**
-  - Recommendation: keep test_11 at its 14-dot pitch for now.
+- **D1. Line pitch and menu row pitch: kept at 14 dots.**
   - The 1986 screens are ≈1.82 character widths a line (§1), ours 1.27.
   - Drawing test_11 at its header's 20-dot pitch would match the shape. But it cuts every
     window's rows by 30%. That changes what programs see (`get_size` in characters, scrolling,
     the tutorial's screens) as well as every pin.
   - The real cure is the 24-dot ANK font, which is not held.
-- **D2. The status box's name.**
-  - Recommendation: show the window's label (title), as 2.x does: `debugger_1`, `moving window`
-    (G11, G15).
-  - Ours shows `<class>/<n>`, from the 4.2 FSTJ figure (`editor_buffer_window/19`).
-  - Both are SCREENSHOT, for different versions. Our version string is `V7`, later than either.
-    Owner's call.
-- **D3. Pointer and focus look.**
-  - Recommendation: leave both out until a live-view milestone asks for them.
+- **D2. The status box's name: the window's label, as 2.x shows it. DONE (2026-12-11).**
+  - `debugger_1`, `moving window` (G11, G15: SCREENSHOT Giho 8609 PDF p16 Fig. 8, PDF p20
+    Fig. 9-10).
+  - `coordinator.esp` boxed/1 sends the selected window's title to the new
+    `status_band.esp` show_label/2. A window with no title keeps `<class>/<n>` (SCREENSHOT FSTJ
+    26(1), 4.2: `editor_buffer_window/19`).
+- **D3. Pointer and focus look: not drawn for now.**
   - A drawn mouse cursor (an arrow; a `×` over menus, V6) and the hollow text cursor of a window
     without the keyboard (V7) are both SCREENSHOT.
   - Neither is drawn in our frames. Drawing either changes every pin taken with the mouse on the
     screen.
 
-## 6. Pmacs TODOs (left for after the "Pmacs feature set" merge)
+## 6. Pmacs (done 2026-12-11, after the "Pmacs feature set" merge, dd1c3fd4)
 
-`git log origin/master` showed no merge mentioning "Pmacs feature set" on 2026-12-11. Another
-agent is changing `pmacs_display.esp`, `standard_editor.esp` and the other Pmacs files, so these
-are left as TODOs, each with its evidence:
+Each is drawn as the 2.x prints show it (SCREENSHOT, the cited pages, each labelled so in the
+`.esp` comment). Every Pmacs frame pin moved with them and was re-observed (test_espc's M10 and
+Pmacs tests, test_pmacs, test_live, test_tutorial, test_tutorial_me, the winshot screens); the
+injections are I6-I10 (§4). The text rows lose one to the echo area: exshow's window is 99 x 45
+text cells (46 before), its first shown line after 50 RETURNs 6 (5 before).
 
 | id | change | evidence | file |
 |---|---|---|---|
-| P1 | The mode line drawn as plain text in a strip with a 1-dot rule above and below, **not reversed**. window.md §2.11's "a reverse mode line" is a misreading: none of the five screens shows it reversed | Giho 8609 PDF p16 Fig. 8; IPSJ 36239 p5 (`PMACS(esp)[65,26] demo i3psi7::>sys>user>hiroyuki>demo.esp --74%--`, plain, boxed by rules); TM-153 PDF p28 (`EDIPS(string)[53,15] >sys>user>graphic>escher.esp`, plain); esp.wmv@108.3, @138.6 | `pmacs_display.esp` (drawn_line ... reverse) |
-| P2 | The echo area as its own pane below the mode line's lower rule, 2 to 3 lines tall, the message on its first line | Giho 8609 PDF p16 Fig. 8 (≈3 lines); IPSJ 36239 p5 (≈3 lines, empty); TM-153 PDF p28 (`ARG>` / `ARG>`, 2 lines); esp.wmv@108.3 (≈2 lines) | `pmacs_display.esp` (the row split) |
+| P1 | The mode line drawn as plain text in a strip with a 1-dot rule above and below, **not reversed**. window.md §2.11's "a reverse mode line" is a misreading: none of the five screens shows it reversed | Giho 8609 PDF p16 Fig. 8; IPSJ 36239 p5 (`PMACS(esp)[65,26] demo i3psi7::>sys>user>hiroyuki>demo.esp --74%--`, plain, boxed by rules); TM-153 PDF p28 (`EDIPS(string)[53,15] >sys>user>graphic>escher.esp`, plain); esp.wmv@108.3, @138.6 | `pmacs_display.esp` mode_line/8 draws it `copy`; rules/2 draws the two rules on the last dot row of the row above and of its own row (test_11's 14-dot rows have no blank row above the capitals; the last row holds only descenders), redrawn at every redisplay |
+| P2 | The echo area as its own pane below the mode line's lower rule, 2 to 3 lines tall, the message on its first line | Giho 8609 PDF p16 Fig. 8 (≈3 lines); IPSJ 36239 p5 (≈3 lines, empty); TM-153 PDF p28 (`ARG>` / `ARG>`, 2 lines); esp.wmv@108.3 (≈2 lines) | `pmacs_display.esp` text_rows/3: Rows - 3 text rows, the echo area two rows (status off: one, as before) |
 | P3 | The position field in square brackets with a comma, `[C,R]`, as 2.x prints it | Giho 8609 PDF p16 (`[48,17]`); IPSJ 36239 p5 (`[65,26]`); TM-153 PDF p28 (`[53,15]`); against the video's `(87,26)` at 320×240 (V18) | `pmacs_display.esp` |
-| P4 | The read message `Read: <path>` with a colon, not `Read! <path>` | Giho 8609 PDF p16 Fig. 8 (300 ppi); against esp.wmv@133 (1 fps, "moderate legibility", `notes/video.md` §5) | `standard_editor.esp` (message/2) |
+| P4 | The read message `Read: <path>` with a colon, not `Read! <path>` | Giho 8609 PDF p16 Fig. 8 (300 ppi); against esp.wmv@133 (1 fps, "moderate legibility", `notes/video.md` §5) | `standard_editor.esp` (the three `Read: ` messages) |
 
 ## 7. Scratch (not committed; third-party frames and crops)
 

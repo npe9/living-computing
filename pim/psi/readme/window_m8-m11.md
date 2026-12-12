@@ -617,7 +617,9 @@ cal_pmacs.esp, my_select.esp.1, exshow.esp compile whole.
 - `pmacs_display` (OURS class, not a SIMPOS name): the screen of a window
   that visits a buffer (`set_input_buffer/2`): the text rows, the mode
   line `PMACS(fundamental)(C,R) *-N* Name Path --Top--` reversed, the
-  echo line (SCREENSHOT IPSJ 36239 p5-6, IPSJ 114012 Fig. 2; the fields
+  echo line (since 2026-12-11 `[C,R]`, plain between two rules, a
+  two-row echo area, `Read:`: P1-P4 of docs/simpos/interface_evidence.md)
+  (SCREENSHOT IPSJ 36239 p5-6, IPSJ 114012 Fig. 2; the fields
   per window.md §2.11; layout OURS). Only the rows that changed are
   drawn. The first shown line moves only to keep the point's line on
   the screen; the place field is `--Top--`, `--Bot--` or `--N%--` (N the

@@ -666,7 +666,7 @@ CREATE_AT = 105
 # tools/simpos_live.py, psi/test_live.py): the zone with the Top Menu's
 # `bind` reversed, docs/simpos/screens/mendels_bind.png
 BIND = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_bind.png')
-BIND_FRAME = ('57495ac249a53a9f2e09cfae8714e1ab51d8be65e4c9306e490ae54ceb8ad6d0', 152219)
+BIND_FRAME = ('ca510a9ea1de4c0b8f12ad0ec080bd4e8ca97d3f5ddd51c1fc7f0bd430b94418', 147945)
 # the Top Menu's `bind` item: x 459-524, y 22-37 (mendels.TOP_MENU_BIND_AT)
 BIND_ITEM = (459, 22, 66, 16)
 # the create step's stop frame (OBSERVED 2026-11-28, the live run's the
@@ -674,7 +674,7 @@ BIND_ITEM = (459, 22, 66, 16)
 # tools/simpos_live.py, psi/test_live.py): BIND with the temporary_menu
 # `create` open at the click, docs/simpos/screens/mendels_create.png
 CREATE = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_create.png')
-CREATE_FRAME = ('8b2f09d9dd63e39f0c8f6d22ca0b5dbdee33445d8c3e015d7691567ea7dab9a4', 153551)
+CREATE_FRAME = ('101314348f0efa4659751ea4771f0357f79cf3f11331e18f7852be1a073b45f7', 149277)
 # the pop-up's rectangle: at the click (569, 50), 169 x 119 (title strip
 # and six items, the stand-in's look), OBSERVED as the one save
 CREATE_MENU = (569, 50, 169, 119)
@@ -1729,7 +1729,7 @@ end."""
         self.assertEqual(self.calls(m, 'tm_disc'), ['done', 'init'])
         self.assertIsNone(self.pane(m))
 
-    DISC_FRAME = ('c279f667347a2e0c3621ba2c2214b2544cd3b80233338af519f537876b31268c', 119961)
+    DISC_FRAME = ('fd4436a8518457ac7ce86a33012ba69c4614bd2ccc1ad7589c1e54b107815a61', 119896)
 
     def test_methods(self):
         # the methods no run above reaches, on MENDELS's own `Change phase
@@ -1947,8 +1947,8 @@ end.
     SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
     # frames: (sha256 of the PBM, set dots), OBSERVED 2026-11-27; the
     # shown frames committed as docs/simpos/screens/mendels_mixins_*.png
-    KKR_FRAME = ('3d1fbb2bf57c9a20b7e998c9e808ab276dc4afdc23bc9aecc86518e8642b9a0f', 119206)
-    DISC_FRAME = ('0ecefa7a125a6d78dea2f8ec780203e64e266a32fb90c3c57f0024fafd5d3ed9', 123662)
+    KKR_FRAME = ('de2d6cbc93a4c2603ce6731c2c7308838bee93a3902f6b51473f90ec9d004da2', 119231)
+    DISC_FRAME = ('a948e73bfb1f84393b7a2c223534a7a50e8cd9bef26764f4b52075812c152661', 124055)
 
     def frame(self, m):
         import windev
@@ -2156,9 +2156,9 @@ end.
     SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
     # frames: (sha256 of the PBM, set dots), OBSERVED 2026-11-27; committed
     # as docs/simpos/screens/mendels_inferior_titles.png, mendels_title.png
-    MED_FRAME = ('4d8f87f96bb6c40b2475ce1a465281c484eefeef044f0ee3572fc034f8e159bb', 124266)
-    SYS_FRAME = ('80ed1dd777c9bde44fc9bc678ec317c53a76d796a744cbeb7703de8a8ebd75b2', 123889)
-    TITLE_FRAME = ('ad546bc0a06919acf2c79deff89cf860945752ac7ca98b95f1d326b9e63536dc', 174670)
+    MED_FRAME = ('84d247521e221af6dd4a20266d809e8a73bac19534ba2ecbe8780613068a403e', 124659)
+    SYS_FRAME = ('7d621bb6ee0305dbac7b656452c249a31ef2b099ee62ef65967dfc3b769b9236', 124282)
+    TITLE_FRAME = ('6f8aef8efeca7a3b6a58882155ae34ab3b5f3e8c28dd1e979cceced023586772', 174605)
 
     def check_frame(self, m, want, png_name):
         import windev

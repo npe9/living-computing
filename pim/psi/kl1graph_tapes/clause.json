@@ -1141,8 +1141,8 @@
    "simpos##stream @54",
    "pimfep##fep_scsi_output @1a9",
    "pimfep##fep_scsi_output:goal/1 @4",
-   "simpos##as_program @73",
-   "simpos##as_program @69",
+   "simpos##as_program @74",
+   "simpos##as_program @6a",
    "<simpos##process> ends @0"
   ],
   "window": " Reduction failure occurred !! \n  [ Job#2, Node#0, PE#0 ]\n  Predicate    : work::window:window1(abnormal,A,[read|B],C,D,E) \n Job 2 was aborted . \nShell>> ",
@@ -1399,8 +1399,8 @@
    ]
   ],
   "screen": {
-   "sha256": "eebd8a359686ffa838da88ade9629bd1160ae1f2581f6eafb69baa6f5eed1d99",
-   "dots": 262907
+   "sha256": "138b3a7abbcfa93d364acbe7c139b555228af37eb310ceaf9ee440f561420f76",
+   "dots": 261557
   }
  }
 }

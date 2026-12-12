@@ -13,8 +13,12 @@
 %   - a reverse box (white, black text) naming the window that has the
 %     keyboard (INFERENCE, window.md §4.2: the middle box; TM-126 p7 PROSE
 %     "the selected window's name is shown on the bottom line"; gap G14);
-%     the name `<class>/<n>` (SCREENSHOT FSTJ 26(1) p99,
-%     `editor_buffer_window/19`; the plan §3 "Window names");
+%     the name: the window's LABEL, its title (2026-12-11, owner decision
+%     D2 of docs/simpos/interface_evidence.md: SCREENSHOT Giho 8609 PDF
+%     p16 Fig. 8 `debugger_1`, PDF p20 Fig. 9-10 `moving window`, the
+%     title given at create; G11, G15), and `<class>/<n>` only for a
+%     window with no title (SCREENSHOT FSTJ 26(1) p99,
+%     `editor_buffer_window/19`, 4.2; until 2026-12-11 always);
 %   - the band is the frame's rows below the 1,280 x 944 screen, 944 to
 %     1,023 (OURS: the plan §1.1 puts the band below the logical screen,
 %     its height S a parameter; here S fills winfb's 1,024-row frame);
@@ -69,6 +73,20 @@ class status_band has
         text(Id, Cw, "SIMPOS Version V7", 8, 974, _),
         spool(Id, Cw, Ch),
         date(Id, Cw);
+
+% :show_label(#status_band, Label) -- OURS: the box names the window by
+% its label (a string), as 2.x does (decision D2, see the head comment).
+% INTERPOLATED (selector and body OURS): show_label; basis in the head
+% comment.
+:show_label(Class, Label) :-
+        :default_font(#bitmap_display, Id, Cw, Ch),
+        box_left(L),
+        :fill(#bitmap_display, L, 972, 440, Ch + 4, set),
+        string(Label, K, _),
+        lower(K + 2, 40, Kc),
+        times(Kc, Cw, 0, W),
+        :fill(#bitmap_display, L, 972, W, Ch + 4, reset),
+        labelled(Id, Cw, Label, 0, Kc - 2, L + Cw);
 
 % :show_selected(#status_band, Kind, N) -- OURS: the box names the window
 % Kind/N (Kind a string), or is cleared when Kind is 0.
@@ -169,6 +187,16 @@ boxed(Id, Cw, Ch, Kind, N) :-
         slash(Slash),
         :glyph(#bitmap_display, Id, Slash, X, 974, copy),
         codes(Id, Cw, Ds, X + Cw, 974);
+
+% the label's first N codes, black in the box
+labelled(_, _, _, I, N, _) :- I >= N, !;
+labelled(Id, Cw, S, I, N, X) :-
+        string_element(S, I, C),
+        :glyph(#bitmap_display, Id, C, X, 974, copy),
+        labelled(Id, Cw, S, I + 1, N, X + Cw);
+
+lower(A, B, A) :- A =< B, !;
+lower(_, B, B);
 
 % the `spool` box at the right of row 1 (see the head comment)
 spool(Id, Cw, Ch) :-

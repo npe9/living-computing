@@ -5317,17 +5317,17 @@ class Window(unittest.TestCase):
     }
     # (sha256 of the frame's PBM, set dots), MEASURED 2026-11-25, with the
     # status band (window M6: 97,756 dots more in every stage, the band
-    # and its box naming standard_io_window/1; then the band's date, 941
+    # and its box naming the window (its label since D2, 2026-12-11); then the band's date, 941
     # dots fewer, M6_PINS before it: see DATE)
     PINS = {
-        'name': ('e78f05f4c56aaa2ea72c1004d96d081f44cca7f3163916a952b1bb4c11c92316', 118836),
-        'password': ('72214458dd729496d7d2c0ca7025bb9606382d91fafb626b12f98d5e3b291620', 119905),
-        'login': ('b1cceda5f6c9f9cf8db633766deb852c1cc4e1918d7da39e81188be7ba42d750', 119599),
+        'name': ('a06089a1212ddd91980654bb11058aa38eeb84d42a23c9c9d8d375773959aa10', 118766),
+        'password': ('25bc240fba0660aca33083d790b85f45ad990508aefdd3866aa5e9f29820787c', 119835),
+        'login': ('cd651e60a34c75b9a8a7ed03f83d8b7b9b3dcaf6fab002f5d05e905c4fdd2fce', 119529),
     }
     M6_PINS = {
-        'name': ('6e6b283fb869a7d8b5d5663dc6a93ca0e3274c230a2149921203d96866510e99', 119777),
-        'password': ('eb8d3b4f5f539053d28d103105783b9925d7e8dc62806bf7585aa1d67efaa5f1', 120846),
-        'login': ('d5625d6e708998933163cd4451ade1bba378fe323372e69305e5788a39c87aa0', 120540),
+        'name': ('7f491a5f938cd8bf8fd58f8222e5a1839a2b837fc935d142dbac9f6f1c37408a', 119707),
+        'password': ('af4a4e2f8b7cfa001387ac73cf3839ff2080e8be795d83aab84a7af64c480a7e', 120776),
+        'login': ('d25d6387eb924bd9b16db21ee349b971ab8064244298f858ca4307dcdb0231aa', 120470),
     }
 
     # window M6, the date (status_band.esp): drawn white on black at the
@@ -5467,8 +5467,11 @@ class Window(unittest.TestCase):
                 stip = sum(1 for y in range(0, 944, 8) for x in range(0 if y % 16 == 0 else 4, 1280, 8)
                            if not (417 <= x < 417 + 446 and 411 <= y < 411 + 121))
                 self.assertEqual(inside + band + stip, fr.count())
+                # the box: the selected window's label (decision D2 of
+                # docs/simpos/interface_evidence.md, 2026-12-11; until then
+                # `standard_io_window/1`)
                 self.assertEqual(self.band(fr), (['USER : pmpsi'], ['SIMPOS Version V7'],
-                                                 ['standard_io_window/1']))
+                                                 ['Pimos remote login 3']))
                 self.assertEqual(set(fr.status), {winfb.OK})
                 self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.PINS.get(stage))
                 self.assertEqual(self.without_band(fr), self.M5_PINS.get(stage))
@@ -5487,8 +5490,8 @@ class Window(unittest.TestCase):
     # with the status band (window M6): 97,756 dots more than M5's pin,
     # M5_BRIDGED_PIN, which the frame with the band cleared still equals;
     # then the date (DATE): 941 fewer, M6_BRIDGED_PIN before it
-    BRIDGED_PIN = ('b4557bd53cde41bac9e98c4109652783a9da9cfe9d5720141fd224b3d0f016c9', 119608)
-    M6_BRIDGED_PIN = ('d3ee4fd4d450d40f96c3e2002748d23343a9e913c7c05db84ee947b54e6a23c0', 120549)
+    BRIDGED_PIN = ('42cba30c442a8e1ad9d414a9f75ad00ce242441c7e73633d2e6cde4ed2d1755f', 119547)
+    M6_BRIDGED_PIN = ('facf80ea43c121bc19f05b99fdc6a15c94e29f85c12d84f36d44004b9e6a31c3', 120488)
     M5_BRIDGED_PIN = ('36cc96137dd3a8ec954ca50075c91a05d1544f1ca570260e363b42a3d380f2cf', 24016)
 
     def bridged(self):
@@ -5526,7 +5529,7 @@ class Window(unittest.TestCase):
                          ['Pimos remote login %d' % m.get_slot(m.get_slot(p, 'context'), 'number')])
         self.assertEqual(windev.read_cells(fr, 420, 431, 40, 7), self.SCREENS['login'][1])
         self.assertEqual(self.band(fr), (['USER : pmpsi'], ['SIMPOS Version V7'],
-                                         ['standard_io_window/1']))
+                                         ['Pimos remote login 8']))
         self.assertEqual(set(fr.status), {winfb.OK})
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.BRIDGED_PIN)
         self.assertEqual(self.without_band(fr), self.M5_BRIDGED_PIN)
@@ -5565,10 +5568,10 @@ class Window(unittest.TestCase):
                 g.rows = windev.png_rows(f.read())
             self.assertEqual((windev.pbm_sha256(g), g.count()), pin, name)
 
-    # the M4 run's final screen; M6_CONSOLE_PIN before the date (DATE),
-    # which the tape's recorded screen is (recorded before the date)
-    CONSOLE_PIN = ('2f33ad16d5214610e146ff8490e232dd82436b9b069643105540f8c1e22f9dbb', 124662)
-    M6_CONSOLE_PIN = ('2d702dd8537f91fd263861bf880c056b32fd8b481b02029d71e3977fcfe7d083', 125603)
+    # the M4 run's final screen (the tape's recorded screen since its live
+    # re-recording, 2026-12-11); M6_CONSOLE_PIN before the date (DATE)
+    CONSOLE_PIN = ('be1910137771cc89546120c5f31fa7986edabee735708f6aaa09403b9a10e633', 124883)
+    M6_CONSOLE_PIN = ('2089597e94ed7f8afb41c46bc6442cf0ea92bd0c13dba18918c86662124a6145', 125824)
 
     def console(self):
         # window M4's run: PIMOS's shell window (104) bridged to the PSI,
@@ -5657,8 +5660,10 @@ class Window(unittest.TestCase):
         self.assertEqual(windev.read_cells(fr, 758, 547, 40, 1), ['Pimos remote login 8'])
         # the left button in the console selected it (window M6)
         self.assertIs(m.get_slot(C, 'selected'), ws[0])
+        # the box: the selected window's label (decision D2, 2026-12-11:
+        # `PIMOS CONSOLE`, PIMOS's 130; until then `pmacs_window/2`)
         self.assertEqual(self.band(fr, 14), (['USER : pmpsi'], ['SIMPOS Version V7'],
-                                             ['pmacs_window/2']))
+                                             ['PIMOS CONSOLE']))
         # the tape's script (fep_bridge.py): the login by the menu, the
         # shell's line after a click in the login window and one in the
         # console; the keys reach the console only by that last click
@@ -5670,9 +5675,10 @@ class Window(unittest.TestCase):
         self.assertEqual(set(fr.status), {winfb.OK})
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.CONSOLE_PIN)
         self.assert_date(fr, self.M6_CONSOLE_PIN)
-        # the tape's result was recorded before the band's date: it is the
-        # frame with the date's rectangle black again
-        self.assertEqual(t['result']['screen'], dict(sha256=self.M6_CONSOLE_PIN[0], dots=self.M6_CONSOLE_PIN[1]))
+        # the tape's result: re-recorded live 2026-12-11 (LINK.pkl,
+        # docs/simpos/interface_evidence.md "Tapes"), the frame this replay
+        # draws (until then a frame from before the band's date)
+        self.assertEqual(t['result']['screen'], dict(sha256=self.CONSOLE_PIN[0], dots=self.CONSOLE_PIN[1]))
         self.assertEqual(winfb.run_stream(windev.device(m).stream_text()).pbm(), fr.pbm())
         self.assertEqual(windev.png_rows(windev.png_bytes(fr)), fr.rows)
 
@@ -5948,20 +5954,20 @@ end.
         return Window.manip_events()['permission'] + [FB.mouse('l', 760, 705 + 7 + 16 * i)]
 
     SHOT_PINS = {
-        'over': ('5a1671b28ee5d8b6881a7735dc5593b3088ca6fe51a3f4ab6efc1161672c606b', 121268),
-        'popup': ('4a5a10f9c928631e7b8ae5980781380bdda4881d497ce0c5b1e7b18596fe5c3d', 119258),
-        'sweep': ('45301e0b6fdd187d85db353e71dfa9be3b6bfd382c4bf45595e7a0e706340873', 118501),
+        'over': ('bb432efc1f3f3023c7cb36767fdcd6a53f1bc37f561df9036ce02d9e92808c63', 121203),
+        'popup': ('8aade7b989c6163e0478a98f8f89decc879bc732010b25ca9d00509c5e0cf032', 119193),
+        'sweep': ('fa15cf6eb8a324518ccd4464dc287452fb7cf456fc9a3879a71a0fa4ab1693fa', 118436),
         # window M7, the manipulator (test_win_m7_manip)
         # (window M9: nine items, ATTRIBUTE added; was e7201fee..., 106,491)
-        'manip': ('9537d738e8350dc55a24fca33780bfc27be7f14edb702238dbd67d0b89c44bbb', 122904),
-        'hidden': ('fe25209ae5397abd973d4c289d5a3f32463ba1cd8f2c4564db98771c65abc2d1', 120599),
-        'reshaped': ('026e8735455e495adc28603f69387a3cf1ffde0826a73c53e78a73acd690e987', 120647),
+        'manip': ('b661ab8f17ec8cdea32f13114c4485034cdf13f607b95230469880d44cf3e59d', 122829),
+        'hidden': ('8168c19d787cdb75f6547982cbfa61c6de16f6ab156f5b38e2e474d2a5e76deb', 120534),
+        'reshaped': ('efc3652b509a93ebdbd9c1a18418846de9793510740a1302a001b85f4f187672', 120572),
         # window M7's other items and the notify window
-        'expand': ('ef53f7ec415712e1433c632248bb2ae87e6cc4b7b2a904aafe27068e65acf8b6', 116811),
-        'windows': ('3fcf576574e3b26a6916e19f713faf6429eacc9033d0fee0b52f71e08800acc8', 121771),
-        'notify': ('79222b86b9a44f11e15e157695e9fd59ef419eacb0029c393d437e14bbe66256', 122732),
+        'expand': ('e9434f4a7825dbd70e5cb6cb7462bf245d22b4ad8c8f8263ea6dadaa8528a6ac', 116736),
+        'windows': ('c68d5e68d06ccfa9bd37ce2fab6a337b100e0202333faf50aabe82d2b5902c3d', 121696),
+        'notify': ('5e8e71498deb3cbb93ac941140ecdfc46bc23dc64e6b6af78d1c5380b6e9ce75', 122667),
         # window M9, the manipulator's ATTRIBUTE sheet (test_win_m9_attribute)
-        'attribute': ('732a56ec4f386f53a33e6df7d34887dfc1365d469b3d0d8880deaa7b3cfb3572', 122810),
+        'attribute': ('54a093a6d94a5c321af95a8e3eed686976611c80dec4a6ec72a7426609bc7f49', 122735),
     }
 
     def test_win_m6_create_kill(self):
@@ -6039,7 +6045,7 @@ end.
         self.assertEqual([m.get_slot(pane, k) for k in ('x', 'y', 'w', 'h')], [600, 500, 446, 121])
         self.assertEqual(windev.read_cells(fd, 603, 503, 40, 1), ['Pimos remote login 6'])
         self.assertEqual(windev.read_cells(fd, 603, 520, 40, 2), ['Enter FEP node name--------->', '#'])
-        self.assertEqual(self.band(fd)[2], ['standard_io_window/2'])
+        self.assertEqual(self.band(fd)[2], ['Pimos remote login 6'])
         self.assertEqual(m.get_slot(C, 'placement'), K.NIL)
         # kill: the newest requester dead, its window gone, the first
         # window's dots back (its cursor taken off when the second was
@@ -6286,7 +6292,7 @@ end.
         self.assertEqual(history(m, w2), then)
         self.assertEqual(windev.read_cells(fr, 758, 564, 40, 4), ['Enter FEP node name--------->', 'local',
                                                                   'Enter your PIMOS user name-->', '#'])
-        self.assertEqual(self.band(fr)[2], ['standard_io_window/1'])
+        self.assertEqual(self.band(fr)[2], ['Pimos remote login 5'])
 
     def test_win_m7_manip(self):
         # M7, the window manipulator (coordinator.esp "THE MANIPULATOR",
@@ -6443,7 +6449,7 @@ end.
         self.assertEqual(self._walk(m.get_slot(w2r, 'place')), [100, 100, 401, 201])
         self.assertEqual(windev.read_cells(reshaped, 103, 103, 35, 1), ['Pimos remote login 6'])
         self.assertEqual(windev.read_cells(reshaped, 103, 120, 35, 2), ['Enter FEP node name--------->', '#'])
-        self.assertEqual(self.band(reshaped)[2], ['standard_io_window/2'])
+        self.assertEqual(self.band(reshaped)[2], ['Pimos remote login 6'])
         want = winfb.Frame()
         want.rows = list(before.rows)
         want.command(winfb.FILL << 4 | 2, [758, 578, 11, 14, 0, 0])      # window 1's cursor off
@@ -6586,7 +6592,7 @@ end.
                 w2, _w1 = self.manip_check(m, fr, [self.MANIP_W2, self.MANIP_W1])
                 self.assertEqual(fr.rows, typed.rows)
                 self.assertIs(m.get_slot(C, 'selected'), w2)
-                self.assertEqual(self.band(fr)[2], ['standard_io_window/2'])
+                self.assertEqual(self.band(fr)[2], ['Pimos remote login 6'])
                 m, fr, _ = self.later_run(login, two, perm, late, self.keys('pimos'))
                 self.manip_check(m, fr, [self.MANIP_W2, self.MANIP_W1])
                 self.assertEqual(windev.read_cells(fr, 603, 520, 40, 5),
@@ -7055,7 +7061,7 @@ end."""
         m, fr = self.graphics_run()
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.GRAPHICS_PIN)
 
-    GRAPHICS_PIN = ('df8240b8dea0be6e58d0d5472cd5ff702f0e1264b72735c51a5a418cab1d0266', 122062)
+    GRAPHICS_PIN = ('474934e92fd173c2bff282d7575dd0e7fb0d04cbf6ab19ffee573943b95bf1ee', 121997)
 
     def test_win_m8_forms(self):
         # M8, the other argument forms of window.md §2.5 (each beside the
@@ -8238,7 +8244,7 @@ end."""
         m, fr = self.graphics_rest_run()
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.GRAPHICS_REST_PIN)
 
-    GRAPHICS_REST_PIN = ('a15fda687906cdc93769cd4c017c10eafba7ba503b7266525a9a90f292f7b80b', 128299)
+    GRAPHICS_REST_PIN = ('328c9fc6980169fb06f6030a909f985589a04ca12b3f763b4de8be7a4fa23996', 128234)
 
     def choice_run(self):
         # the screen of psi/winshot.py's `choice` stage (window M9): the
@@ -8257,7 +8263,7 @@ end."""
         self.assertTrue(self.send(m, menu, 'activate'))
         return m, fr, menu
 
-    CHOICE_PIN = ('b23fddae1ed3855d0408442910a2b11dd533ff6cddd875dacfcc57a7fd46716d', 119608)
+    CHOICE_PIN = ('c836439167906f17228dae5987dff95ebdcffc54fc5012ed8a9d1b5cf6953534', 119543)
 
     def test_win_m9_choice_screen(self):
         # the pinned frame of choice_run (psi/winshot.py `choice`,
@@ -8669,12 +8675,19 @@ end."""),
     def m10_rows(self, m, fr):
         # the window's text rows read back from the frame, reverse video
         # read as plain text: -> (rows, the set of reversed (row, column))
-        import windev
+        import windev, winfb
         w = self.m10_window(m)
         P = m.get_slot(w, 'pane')
         left, top, cols, rows = (m.get_slot(P, k) for k in ('left', 'top', 'cols', 'rows'))
+        fr, cut = self.m10_unruled(fr, left, top, cols, rows)
+        cw, ch = windev.cell_of(winfb.test_11())
         out, rev = [], set()
         for r, line in enumerate(windev.read_cells(fr, left, top, cols, rows)):
+            if r in cut and '?' in line:
+                cells = (windev.read_cells(fr, left + c * cw, top + r * ch, 1, 1)[0] or ' '
+                         for c in range(cols))
+                line = ''.join(self.m10_cut_cell(fr, left + c * cw, top + r * ch) if x == '?' else x
+                               for c, x in enumerate(cells)).rstrip()
             s, c, i = '', 0, 0
             while i < len(line):
                 if line[i] == '[' and i + 2 < len(line) and line[i + 2] == ']':
@@ -8688,6 +8701,53 @@ end."""),
                 c += 1
             out.append(s.rstrip())
         return out, rev
+
+    @staticmethod
+    def m10_unruled(fr, left, top, cols, rows):
+        # the Pmacs mode line's two rules (2026-12-11, P1 of
+        # docs/simpos/interface_evidence.md, pmacs_display.esp rules/2): a
+        # full-width rule on the last dot row of the row above the mode
+        # line and on its own last dot row.  -> a copy of the frame with
+        # each such pair cleared, and the rows whose last dot row was
+        # cleared (their descenders are read past, m10_rows)
+        import types, windev, winfb
+        cw, ch = windev.cell_of(winfb.test_11())
+        w = cols * cw
+        mask = ((1 << w) - 1) << (winfb.W - left - w)
+        out, cut = list(fr.rows), set()
+        shift = winfb.W - left - w
+        cells = {((1 << cw) - 1) << (shift + c * cw) for c in range(cols)}
+
+        def ruled(v):
+            # the rule, or the rule with one cell inverted by the block
+            # cursor (its dots there then 0) -> the cursor cell's bits
+            gap = mask & ~v
+            return 0 if gap == 0 else gap if gap in cells else None
+        for r in range(1, rows):
+            y0, y1 = top + r * ch - 1, top + r * ch + ch - 1
+            g0, g1 = ruled(out[y0]), ruled(out[y1])
+            if g0 is not None and g1 is not None:
+                # cleared; under the cursor the dots it inverted are 1 again
+                out[y0] = (out[y0] & ~mask) | g0
+                out[y1] = (out[y1] & ~mask) | g1
+                cut |= {r - 1, r}
+        return types.SimpleNamespace(rows=out), cut
+
+    @staticmethod
+    def m10_cut_cell(fr, px, py):
+        # the glyph of the cell at (PX, PY) whose last dot row was cleared
+        # under a rule: the font's glyphs matched without their last row
+        import windev, winfb
+        import ptfdump as P
+        font = winfb.test_11()
+        cw, ch = windev.cell_of(font)
+        full = (1 << cw) - 1
+        v = 0
+        for j in range(ch):
+            v = (v << cw) | ((fr.rows[py + j] >> (winfb.W - px - cw)) & full)
+        hits = {code for (a, b, g), code in windev.glyph_table(font).items()
+                if (a, b) == (cw, ch) and g & ~full == v}
+        return P.ch(hits.pop()) if len(hits) == 1 else '?'
 
     def m10_buffer_text(self, m, w=None):
         w = w or self.m10_window(m)
@@ -8713,13 +8773,14 @@ end."""),
         return out
 
     # the mode line of exshow's window (pmacs_display.esp, OURS layout from
-    # the screenshots): 99 x 46 text cells, buffer 1 "boot", the file
-    M10_MODE = 'PMACS(fundamental)(99,46) *-1* boot >sys>user>pmpsi>boot.init.%d --Top--'
+    # the screenshots): 99 x 45 text cells (46 until 2026-12-11, when the
+    # echo area became two rows, P2), buffer 1 "boot", the file
+    M10_MODE = 'PMACS(fundamental)[99,45] *-1* boot >sys>user>pmpsi>boot.init.%d --Top--'
     M10_PINS = {
-        'pmacs': ('d7a89d5e89ff69012e1d614d243d302958dd5dee2ae7c84fb6c07e44692c2bef', 137328),
-        'editor_menu': ('725b6c41ea82a4df31c7dfd06176fb7136ae2ec9d70cbf1741826d03add542ed', 142107),
+        'pmacs': ('e97b20724a743011d4f833375f3f1e289a0a7929a386f70c5aadfdb5c2d1386b', 130238),
+        'editor_menu': ('7ff1735f90724d70a4c6d6292e591abc09bec1de4aa8f6fb03a5fd5781dc6b3e', 134987),
         # the Pmacs reconstruction (2026-11-27): test_win_pmacs_live's sequence
-        'pmacs_edit': ('d427196280e74b097e9c5d355caa09ef7bb16ae45c60000ddc5dabf865614435', 182282),
+        'pmacs_edit': ('1cbb82893a183d8ed9d3a5c902e551d96186596e209ad7fdad970007e866742b', 166833),
     }
 
     @classmethod
@@ -8741,7 +8802,7 @@ end."""),
         # into it, set_input_buffer/2, activate/1, set_font/2 (its class
         # slot's font), flash/1, then command_interpret/1:
         #   - the screen: the file's lines, the mode line reversed over the
-        #     whole row, the echo line `Read! >sys>user>pmpsi>boot.init.1`;
+        #     whole row, the echo line `Read: >sys>user>pmpsi>boot.init.1`;
         #   - `Hi`, C-n, `x`, C-x C-s: the text edited at the point (C-n
         #     keeps the column, or the line's end), the new version
         #     boot.init.2 written with it, version 1 kept, the echo line
@@ -8769,9 +8830,9 @@ end."""),
         rows, rev = self.m10_rows(m, fr)
         self.assertEqual(len(rows), 48)
         self.assertEqual(rows[:len(lines)], [ln[:99] for ln in lines])
-        self.assertEqual(rows[46], self.M10_MODE % 1)
-        self.assertEqual({c for r, c in rev if r == 46}, set(range(99)))
-        self.assertEqual(rows[47], 'Read! >sys>user>pmpsi>boot.init.1')
+        self.assertEqual(rows[45], self.M10_MODE % 1)
+        self.assertEqual({c for r, c in rev if r == 45}, set())     # plain, not reversed (P1)
+        self.assertEqual(rows[46], 'Read: >sys>user>pmpsi>boot.init.1')
         m, fr, stop = self.pmacs_run('exshow', *self.m10_shots()['pmacs'])
         want = ['Hi' + lines[0], '[x'] + lines[2:]
         self.assertEqual(self.m10_versions(m), {1: (name1, t1),
@@ -8780,8 +8841,8 @@ end."""),
         rows, rev = self.m10_rows(m, fr)
         self.assertEqual(rows[:len(want)], want)
         self.assertIn((1, 2), rev)          # the cursor, after the x
-        self.assertEqual(rows[46], self.M10_MODE % 2)
-        self.assertEqual(rows[47], 'Written! >sys>user>pmpsi>boot.init.2')
+        self.assertEqual(rows[45], self.M10_MODE % 2)
+        self.assertEqual(rows[46], 'Written! >sys>user>pmpsi>boot.init.2')
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.M10_PINS['pmacs'])
         m, fr, stop = self.pmacs_run('exshow', self.m10_keys('Hi'), [k(X), k(Z)])
         self.assertIsNone(self.m10_window(m))
@@ -8812,21 +8873,22 @@ end."""),
         self.assertEqual(self.m10_buffer_text(m), '\n'.join(want))
         rows, _rev = self.m10_rows(m, fr)
         self.assertEqual(rows[:len(want)], [ln[:99] for ln in want])
-        self.assertEqual(rows[46], self.M10_MODE % 1)
-        self.assertEqual(rows[47], 'Read! >sys>user>pmpsi>boot.init.1')
+        self.assertEqual(rows[45], self.M10_MODE % 1)
+        self.assertEqual(rows[46], 'Read: >sys>user>pmpsi>boot.init.1')
         m, fr, stop = self.pmacs_run('exshow', seq + [k(0x8006)])
-        self.assertEqual(self.m10_rows(m, fr)[0][47], 'Undefined key')
+        self.assertEqual(self.m10_rows(m, fr)[0][46], 'Undefined key')
         self.assertEqual(self.m10_buffer_text(m), '\n'.join(want))
         m, fr, stop = self.pmacs_run('exshow', [k(self.C_X)] + ks('q'))
-        self.assertEqual(self.m10_rows(m, fr)[0][47], 'Undefined key')
+        self.assertEqual(self.m10_rows(m, fr)[0][46], 'Undefined key')
 
     def test_win_m10_scroll(self):
         # M10, the display's scrolling and the mode line's place field
         # (pmacs_display.esp scrolled/2, drop_lines/3, place/3, all OURS):
-        # 50 RETURNs at the start of exshow's buffer (62 lines, 46 text
-        # rows) put the point on line 50, so the first shown line is 5
-        # (the point's line the last row) and the place `--8%--`
-        # (5 * 100 / 62); C-n x 6: line 11, `--17%--` (two digits); C-n x 20
+        # 50 RETURNs at the start of exshow's buffer (62 lines, 45 text
+        # rows since 2026-12-11, P2; 46 before) put the point on line 50,
+        # so the first shown line is 6 (the point's line the last row) and
+        # the place `--9%--` (6 * 100 / 62); C-n x 6: line 12, `--19%--`
+        # (two digits); C-n x 20
         # (the last line): `--Bot--`; then C-p x 60: line 1 above the
         # screen, the first shown line 1, `--1%--`; C-p: `--Top--`.  The
         # screen's rows are the buffer's lines from the first shown one.
@@ -8836,8 +8898,8 @@ end."""),
         k = self.m10_key
         R = [k(13)] * 50
         mode = self.M10_MODE.replace(' --Top--', ' --%s--') % (1, '%s')
-        for seq, top, place in ((R, 5, '8%'), (R + [k(14)] * 6, 11, '17%'),
-                                (R + [k(14)] * 20, 16, 'Bot'),
+        for seq, top, place in ((R, 6, '9%'), (R + [k(14)] * 6, 12, '19%'),
+                                (R + [k(14)] * 20, 17, 'Bot'),
                                 (R + [k(14)] * 20 + [k(16)] * 60, 1, '1%'),
                                 (R + [k(14)] * 20 + [k(16)] * 61, 0, 'Top')):
             m, fr, stop = self.pmacs_run('exshow', seq)
@@ -8846,9 +8908,9 @@ end."""),
             D = m.get_slot(self.m10_window(m), 'display')
             self.assertEqual(K.deref(m.get_slot(D, 'top')), top)
             rows, _rev = self.m10_rows(m, fr)
-            shown = [ln[:99].rstrip() for ln in lines[top:top + 46]]
-            self.assertEqual(rows[:46], shown + [''] * (46 - len(shown)))
-            self.assertEqual(rows[46], mode % place)
+            shown = [ln[:99].rstrip() for ln in lines[top:top + 45]]
+            self.assertEqual(rows[:45], shown + [''] * (45 - len(shown)))
+            self.assertEqual(rows[45], mode % place)
 
     # Window M10 injections, OBSERVED (2026-11-26; each in a private copy
     # of psi/, the worktree untouched; test_espc.py, test_fep_bridge.py and
@@ -8918,9 +8980,9 @@ end."""),
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.M10_PINS['editor_menu'])
         m, fr, stop = self.pmacs_run('exshow', hi, right, [self.m10_item(1)])
         self.assertEqual(K.deref(m.get_slot(C, 'menu_pane')), 0)
-        self.assertEqual(self.m10_rows(m, fr)[0][47], 'Buffers: boot')
+        self.assertEqual(self.m10_rows(m, fr)[0][46], 'Buffers: boot')
         m, fr, stop = self.pmacs_run('exshow', hi, right, [self.m10_item(2)])
-        self.assertEqual(self.m10_rows(m, fr)[0][47], 'Written! >sys>user>pmpsi>boot.init.2')
+        self.assertEqual(self.m10_rows(m, fr)[0][46], 'Written! >sys>user>pmpsi>boot.init.2')
         self.assertEqual(self.m10_versions(m)[2][1].split('\n')[0][:4], 'Hi% ')
         m, fr, stop = self.pmacs_run('exshow', hi, right, [self.m10_item(0)])
         self.assertEqual(K.deref(m.get_slot(C, 'menu_pane')), 0)
@@ -8931,7 +8993,7 @@ end."""),
         m, fr, stop = self.pmacs_run('exshow', hi, right, [self.m10_item(3)])
         self.assertEqual(stop.cause, 'would suspend')
         self.assertEqual(K.deref(m.get_slot(C, 'menu_pane')), 0)
-        self.assertEqual(self.m10_rows(m, fr)[0][47], 'Font:')
+        self.assertEqual(self.m10_rows(m, fr)[0][46], 'Font:')
 
     def test_win_m10_cal(self):
         # M10, cal's Pmacs (HELD cal2.12/cal_pmacs.esp, IFS source): its
@@ -8962,7 +9024,7 @@ end."""),
         self.assertEqual(self.m10_buffer_text(m), 'ab' + t1)
         rows, _rev = self.m10_rows(m, fr)
         self.assertEqual(rows[0], ('ab' + t1)[:44])
-        self.assertEqual(rows[14][:36], 'PMACS(fundamental)(44,14) *-1* cal >')
+        self.assertEqual(rows[13][:36], 'PMACS(fundamental)[44,13] *-1* cal >')   # 13 text rows (P2)
         m, fr, stop = self.pmacs_run('cal', self.m10_keys('ab') + [k(0x8100 + 11)])
         self.assertEqual(stop.detail, 'send simpos##cal_op_menu:create/2 (class class not loaded)')
         m, fr, stop = self.pmacs_run('cal', self.m10_keys('ab') + [k(self.C_X), k(self.C_Z)])
@@ -9144,8 +9206,9 @@ end."""),
                 mark.name if isinstance(mark, K.Atom) else mark)
 
     def pm_echo(self, m, fr):
+        # the echo area's first row (P2: two rows under the mode line)
         rows, _rev = self.m10_rows(m, fr)
-        return rows[-1]
+        return rows[-2]
 
     def test_win_pmacs_syntax(self):
         # pmacs.md §4.2, §4.4: papyrus's HELD my_syntax_checker moves to
@@ -9242,7 +9305,7 @@ end."""),
         #   - find_file: C-x C-f, the prompt `Find File:` in the echo line
         #     with the path as typed, RETURN: buffer `usercom` (the file's
         #     identifier) made in the pool and visited, the file's text,
-        #     `Read! >sys>user>pmpsi>usercom.init.1`; C-x C-f again on
+        #     `Read: >sys>user>pmpsi>usercom.init.1`; C-x C-f again on
         #     me:boot.init selects the buffer `boot` already visiting it;
         #   - write_file: C-x C-w `me:new.esp`: a new file new.esp.1 in
         #     >sys>user>pmpsi with the buffer's text, the buffer now that
@@ -9281,7 +9344,7 @@ end."""),
         w = self.m10_window(m)
         B = m.get_slot(m.get_slot(w, 'interpreter'), 'buffer')
         self.assertEqual(m.get_slot(B, 'name').text, 'usercom')
-        self.assertEqual(self.pm_echo(m, fr), 'Read! >sys>user>pmpsi>usercom.init.1')
+        self.assertEqual(self.pm_echo(m, fr), 'Read: >sys>user>pmpsi>usercom.init.1')
         F = self.m10_entry(m, self.m10_node(m, '>sys>user>pmpsi'), 'usercom.init')
         import simpos_fs
         self.assertEqual(self.m10_text(m, B), simpos_fs.text_of(m.get_slot(F, 'contents').codes()))
@@ -9292,7 +9355,7 @@ end."""),
         m, fr, stop = self.pmacs_run('exshow', *self.pm_live())
         self.assertEqual(stop.cause, 'would suspend')
         rows, rev = self.m10_rows(m, fr)
-        self.assertEqual(rows[-1], 'Written! >sys>user>pmpsi>new.esp.1')
+        self.assertEqual(rows[-2], 'Written! >sys>user>pmpsi>new.esp.1')
         new = self.m10_entry(m, self.m10_node(m, '>sys>user>pmpsi'), 'new.esp')
         self.assertEqual((m.get_slot(new, 'version'), m.get_slot(new, 'full_name').text),
                          (1, '>sys>user>pmpsi>new.esp.1'))
@@ -9300,9 +9363,9 @@ end."""),
         self.assertEqual(simpos_fs.text_of(m.get_slot(new, 'contents').codes()), self.m10_text(m, B))
         first = simpos_fs.text_of(m.get_slot(F, 'contents').codes()).split('\n')
         self.assertEqual(self.m10_text(m, B).split('\n')[:2], ['Hi', first[1] + first[0]])
-        self.assertEqual(rows[22][:28], 'PMACS(fundamental)(99,22) *-')
-        self.assertTrue(rows[46].startswith('PMACS(fundamental)(99,23) *-2* usercom >sys>user>pmpsi>new.esp.1'))
-        self.assertEqual({c for r, c in rev if r == 22}, set(range(99)))
+        self.assertEqual(rows[22][:28], 'PMACS(fundamental)[99,22] *-')
+        self.assertTrue(rows[45].startswith('PMACS(fundamental)[99,22] *-2* usercom >sys>user>pmpsi>new.esp.1'))
+        self.assertEqual({c for r, c in rev if r == 22}, set())     # plain (P1)
         self.assertEqual(rows[:22], rows[23:45])
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.M10_PINS['pmacs_edit'])
         m, fr, stop = self.pmacs_run('exshow', self.pm_live()[0] + [k(X)] + ks('o'))
@@ -9311,7 +9374,7 @@ end."""),
         self.assertEqual(K.deref(m.get_slot(m.get_slot(w, 'pane'), 'row')), 24)    # the point on line 1, the lower view from row 23
         m, fr, stop = self.pmacs_run('exshow', self.pm_live()[0] + [k(X)] + ks('1'))
         rows, _rev = self.m10_rows(m, fr)
-        self.assertTrue(rows[46].startswith('PMACS(fundamental)(99,46) *-2* usercom'))
+        self.assertTrue(rows[45].startswith('PMACS(fundamental)[99,45] *-2* usercom'))
         m, fr, stop = self.pmacs_run('exshow', [k(X), k(6)] + ks('me:usercom.init') + [k(13)]
                                      + ks('Z') + [k(X), k(23)] + ks('me:usercom.init') + [k(13)])
         self.assertEqual(self.pm_echo(m, fr), 'Written! >sys>user>pmpsi>usercom.init.2')
@@ -9342,8 +9405,10 @@ end."""),
         def start(lines, n):
             return len('\n'.join(lines[:n])) + 1
 
+        # (2026-12-11, P2: 45 text rows, the first shown line 6, a page
+        # 45: C-v to 51, ESC v back to 6, the point on line 50)
         for seq, top, line in ((R + [k(22)], 51, 51), (R + [k(22), k(22)], 51, 51),
-                               (R + [k(22), k(27)] + self.m10_keys('v'), 5, 50)):
+                               (R + [k(22), k(27)] + self.m10_keys('v'), 6, 50)):
             with self.subTest(top=top, line=line, n=len(seq)):
                 m, fr, stop = self.pmacs_run('exshow', seq)
                 w, lines, t, point = state(m)

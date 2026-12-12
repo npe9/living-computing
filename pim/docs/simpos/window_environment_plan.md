@@ -338,7 +338,8 @@ All of these are SCREENSHOT grade, and each is in `nonlocal/lit/` on disk.
 
 **Window names.** Two forms are seen: `<prog>_<n>` (video) and `<class>/<n>` (TM-112, FSTJ). The
 replica uses `<class>/<n>` for the status box and the program's own title for the label
-(INFERENCE; W Appendix B).
+(INFERENCE; W Appendix B). Since 2026-12-11 the status box shows the label too, when there is one
+(owner decision D2, `interface_evidence.md` §5: Giho 8609's `debugger_1`, `moving window`).
 
 ---
 
