@@ -1606,9 +1606,10 @@ Terms: Rights group A (ICOT / AITEC: free academic use, unchanged). Like
 the rest of `lit/trtm/`, the files are committed unchanged. Each has a
 line in `lit/SOURCES.tsv` (retrieval "fetched 2026-12-12,
 reconstruction-survey gaps") and in `lit/SHA256SUMS`. The readings used
-for grading (macOS Vision at 300 dpi, a lead only, with the cited pages
-checked on the image) stayed in the fetching agent's scratch and were
-removed. The grades cite PDF pages in `reconstruction_survey.md` §3.
+for grading (macOS Vision at 300 dpi, a lead only; the pages behind the
+A and HELD-AFTER-ALL grades were checked on the image, as listed in
+`reconstruction_survey.md` §8) stayed in the fetching agent's scratch and
+were removed. The grades cite PDF pages in `reconstruction_survey.md` §3.
 
 | Report | System(s) it names (`named_not_held.md`) | Source URL | Local path | Bytes | SHA-256 |
 |---|---|---|---|---|---|

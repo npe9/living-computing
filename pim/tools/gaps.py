@@ -610,9 +610,12 @@ ORDER = [
     ('The reconstruction track (owner 2026-12-12: everything documented, working; '
      'docs/reconstruction_survey.md section 4): the grade-A programs in order, the PSI font editor '
      '(TM-112 user guide, TM-115), the PSI graphics tool (TM-785 manual, its printed generated program as '
-     'oracle), the formula editor (TR-171 commands and session); then the B list in the survey\'s order '
-     '(SEMACS, the spooler manipulator, Edips, ...)',
-     ['REC-S19', 'RCN-graphics_tool', 'RCN-formula_editor']),
+     'oracle), SEMACS (TM-784 install and commands), ASTRON (TM-587 usage guide), the FGHC system '
+     '(TM-177 guide), the formula editor (TR-171 commands and session), FLIB (TR-529 manual), the parallel '
+     'SUP-INF solver (TM-882 manual), POOL (TM-803 guide), EPSILON/One (TM-746 manual), Qute (TR-106); '
+     'then the B list in the survey\'s order (the spooler manipulator, Edips, ...)',
+     ['REC-S19', 'RCN-graphics_tool', 'RCN-semacs', 'RCN-astron', 'RCN-fghc_system', 'RCN-formula_editor',
+      'RCN-flib', 'RCN-supinf', 'RCN-pool', 'RCN-epsilon', 'REC-A4']),
     ('MENDELS\'s last open items, both owner questions: the closed PIMOS windows left on the PSI '
      '(recommended: keep), a TSL formula in the spc pane (the manual names none) (psi/MENDELS_STATE.md '
      '"Next")', ['APP-S:mendels']),
