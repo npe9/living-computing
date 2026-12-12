@@ -319,8 +319,10 @@ font 0 only: a code test_11 holds stays test_11's; else b_8_14's if it holds
 it (font id 254), else kanji_11's (id 255); the stream says which id drew
 each glyph, so a replay with the device's font table draws the same frame.
 Why font 0 has a partner at all: the held applications write kana and kanji
-into windows they give no font (utter's Tour windows; the debugger's and
-the stand-ins' menus), and TM-112 p16 says a 1.0 write fails on a code the
+into windows they give no font (the debugger's and the stand-ins' menus;
+Utter's Tour windows were first counted here, but WIN.esp:84-127 and
+STA.esp:33 give them kanji_16, which basic_window/window_pane drop: a
+FONT_LOST site, the table below), and TM-112 p16 says a 1.0 write fails on a code the
 font has no glyph for, so SIMPOS's default font held kanji (INFERENCE); its
 file, font_13, is not held.
 
@@ -355,6 +357,7 @@ so a new one fails the suite:
 | KNOV | its menus and choice sheets | kanji_16, set_font/2 after create (kvs_menu.esp:32-125) | standard_choice_window.esp (its pane made in font 0; no set_font/2) |
 | TXTSTRCT | the file and rule menus | kanji_16, set_font/2 and set_label_font/2 (ctx_system.esp:513-532) | popup_choice_window.esp (keeps the font, draws in font 0) |
 | ICOTEXT | the window titles | kanji_16, set_label_font/2 (ki_window.esp:194-205) | pmacs_window.esp set_label_font/2 (kept, not passed to its pane) |
+| Utter | the Tour windows (dialogue, belief, inference graph) | kanji_16 (WIN.esp:84-127, STA.esp:33, s_drive.esp:27-28) | basic_window.esp / window_pane.esp (the body text in font 0) |
 | GRAPE, KWIC | choice sheets with font(F) (g_menu_pro.ctl:23-77; outDev.esp:72, 622-669) | their fonts | standard_choice_window.esp, as KNOV |
 
 Not fixed in the sweep: the same two classes carry GRAPE's and KWIC's

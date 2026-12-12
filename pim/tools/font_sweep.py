@@ -73,7 +73,7 @@ NO_FONT = 'held code gives the window no font: the default font, so its partner'
 STANDIN = 'a stand-in draws it, no held caller on the stack: the default font'
 FONT_LOST = 'OPEN: held code names a font the stand-in drops (psi/fonts/README.md)'
 ALLOW_PARTNER = {
-    ('utter', 'tour##'): NO_FONT + " (Utter's Tour windows, panes and menus)",
+    ('utter', 'tour##'): FONT_LOST + " (Utter's Tour windows: WIN.esp:84-127, STA.esp:33 give kanji_16)",
     ('cal_esp', 'as_menu<-contrainte##context_pane_window'): NO_FONT,
     ('fuzclust', 'as_output<-user##'): NO_FONT + " (GRAPE's message output)",
     ('fuzclust', 'window_pane<-user##decide_'): FONT_LOST + ' (GRAPE choice sheets)',
