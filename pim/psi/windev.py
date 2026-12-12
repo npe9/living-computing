@@ -118,6 +118,7 @@ class Device:
         self.fonts = []                 # id -> winfb.Font (id 0 test_11)
         self.aim = None                 # the surface drawn on: None = the frame
         self.tees = []                  # the tee (window M11, OURS): see run()
+        self.fallback = False           # the default font's missing glyphs (below)
 
     def run(self, prim, rop, args):
         op = prim << 4 | rop
@@ -180,6 +181,93 @@ def device(m):
     return d
 
 
+# The default font's missing glyphs (owner rule, 2026-12-12, "Fonts have to
+# be restored to the greatest fidelity possible. Don't leave boxes.",
+# pim/tools/agent_rules.md "Fonts"; first case KWIC, IFS No.47: the status
+# band's kanji process name and the shell's full-width quote).  The
+# default font (id 0) is test_11, the OURS substitute for font_13 (not
+# held), with 128 glyphs: JIS row 0x23 and part of row 0x21 at 11 x 14.  A
+# code it lacks drew its 0xffff box.  Now such a code is drawn from
+# psi/fonts/kanji_16.font (HELD grape_16 glyphs for the symbol rows and
+# level 1, Shinonome for level 2: psi/fonts/README.md), each 16 x 16 glyph
+# scaled to test_11's cell, 11 x 14 with its bias (OURS-SCALED: the
+# rule's source (2)/(3) scaled, (4); font_13's own kanji are not held).
+# The scaled glyphs are a font of their own, entered in the frame's font
+# table at the first missing code (Device.font_id), and the GLYPH command
+# is sent with its id.  OPT-IN per device (Device.fallback, set by the
+# KWIC driver, psi/kwic_esp.py, 2026-12-12): turned on for every run it
+# moves the pins of the other apps that draw boxes today (test_cal_esp,
+# test_fuzclust, test_gog_esp, test_kl1graph's committed screens,
+# test_espc test_win_pane's pinned box), which is a milestone of its own
+# (psi/fonts/README.md).
+KANJI_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts', 'kanji_16.font')
+_SCALED = []
+
+
+def scaled_font():
+    """The kanji_16 glyphs scaled to test_11's cell (above), a winfb.Font
+    built as f822 words: PER glyphs to a band of the strip, glyph i at
+    x = 11 (i mod PER), y = 14 (i div PER).  Scaling: a
+    target dot is set when at least half of the source dots it covers are
+    (area sampling, OURS)."""
+    if _SCALED:
+        return _SCALED[0]
+    with open(KANJI_FONT, 'rb') as fh:
+        src = winfb.Font(fh.read())
+    base = winfb.test_11()
+    cw, ch = cell_of(base)
+    bias = base.records[SPACE][4]
+    have = set(base.records)
+    codes = sorted(c for c in src.records if c not in have and c != 0xffff)
+    n = len(codes)
+    per = 400
+    strip = per * cw
+    wpr = (strip + 15) // 16
+    height = ch * ((n + per - 1) // per)
+    rows = [0] * height
+    recs = []
+    for i, c in enumerate(codes):
+        gx, gy, gw, gh, _b = src.records[c]
+        g = [src.bits(gx, gy, gw, j) for j in range(gh)]
+        for ty in range(ch):
+            y0, y1 = ty * gh / ch, (ty + 1) * gh / ch
+            for tx in range(cw):
+                x0, x1 = tx * gw / cw, (tx + 1) * gw / cw
+                on = tot = 0.0
+                for sy in range(int(y0), min(gh, int(y1 + 0.999))):
+                    fy = min(y1, sy + 1) - max(y0, sy)
+                    for sx in range(int(x0), min(gw, int(x1 + 0.999))):
+                        a = fy * (min(x1, sx + 1) - max(x0, sx))
+                        if a <= 0:
+                            continue
+                        tot += a
+                        if (g[sy] >> (gw - 1 - sx)) & 1:
+                            on += a
+                if tot and on * 2 >= tot:
+                    rows[ch * (i // per) + ty] |= 1 << (wpr * 16 - 1 - ((i % per) * cw + tx))
+        recs.append((c, (i % per) * cw, ch * (i // per), cw, ch, bias))
+    words = [0xf822, 0, 0, 0, n, strip, height] + [0] * 14
+    words[13], words[14] = cw, ch
+    for c, x, y, w, h, b in recs:
+        words += [c, x, y, w, h, b, 0, 0]
+    for r in rows:
+        words += [(r >> (16 * (wpr - 1 - k))) & 0xffff for k in range(wpr)]
+    f = winfb.Font(struct.pack('>%dH' % len(words), *words))
+    _SCALED.append(f)
+    return f
+
+
+def fallback(d, fid, code):
+    """(font id, code) GLYPH draws: the default font's missing code from
+    the scaled font (above), else as given"""
+    if not d.fallback or fid != 0 or not winfb.jis_indexable(code) or code in winfb.test_11().records:
+        return fid
+    f = scaled_font()
+    if code not in f.records:
+        return fid
+    return d.font_id(f)
+
+
 def cell_of(font):
     rec = font.records.get(SPACE)
     if rec is None:
@@ -221,6 +309,7 @@ def install(models, K):
 
     def glyph(m):
         a = ints(m, 4, 'glyph/6')
+        a[0] = fallback(device(m), a[0], a[1])
         check(device(m).run(winfb.GLYPH, op_of(m, 4, 'glyph/6'), a), 'glyph/6')
         return m.proceed()
 

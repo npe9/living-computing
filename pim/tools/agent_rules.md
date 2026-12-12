@@ -99,6 +99,12 @@ the practices learned in pim sessions.
   next to the file or in the manifest, and keep any required notice
   attached. For example, ICOT TR/TM and ICOT Free Software go in with
   the NO WARRANTY text.
+- The project is not for profit, so any licence that permits redistribution
+  qualifies, including copyleft (GPL, CC-BY-SA) and non-commercial terms
+  (CC-BY-NC and the like) (owner, 2026-12-12: "This is not for profit so I
+  am fine with distributing anything that can be distributed"; "Gpl is
+  fine"). Do not ask the owner about a licence that permits
+  redistribution: commit the material with its licence and its source.
 - With no stated redistribution terms, a document stays out of git. It is
   kept as a gitignored file with a manifest and checksums in git
   (`pim/docs/nonlocal/LIT_MANIFEST.md`). If you are unsure, it stays out.
@@ -163,3 +169,17 @@ possible. Don't leave boxes."
   sources searched; it goes to the owner, never silently left as a box.
 - Re-render the affected screens and say in the report which boxes were
   removed and from which source.
+
+## The goal: everything documented, working (owner, standing, 2026-12-12)
+
+The owner's words: "Reconstructed is fine. The goal is to get everything
+that we know of working from the context."
+
+- "Done" means every feature, tool and application that the held context
+  documents (manuals, reports, figures, screenshots, the video, the census)
+  works. Where the code is not held, reconstruct it, labelled
+  (RECONSTRUCTED-FROM-MANUAL / INTERPOLATED / INFERENCE / OURS), with
+  citations.
+- "Not held" is never a reason to stop or to leave a feature out. It is a
+  reason to reconstruct. Stop for the owner only when the context gives two
+  readings that would behave differently, and then recommend one.
