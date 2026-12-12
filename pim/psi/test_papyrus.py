@@ -274,6 +274,16 @@ class Install(unittest.TestCase):
         self.assertEqual((len(ty), ty[-2:]), (33, ['data(order,type)', 'data(prop,type)']))
         self.assertTrue(ty[0].startswith("data(wf_ind,'..'(pi(t1:type)"), ty[0])
         self.assertIn('data(=>,(prop->prop->prop))', ty)
+        # the 8c00 links (kl0.check_clause_links): each clause names the
+        # one before it in the record, so the record's order is the
+        # chain's; reversed, the first link refuses
+        data = papyrus.archive()['PACKAGE/system_macro.pak.1']
+        rec = [r for r in P.parse_bytes(data)[2] if r['id'] == 'system_macro##nj'][0]
+        blocks = K.held_clause_blocks(rec, {('data', 2), ('r_data', 2)})
+        self.assertEqual([b[8] for b in blocks[:3]], [(8, 0), (0xb, 2), (0xb, 3)])
+        K.check_clause_links(rec, blocks)
+        with self.assertRaises(K.Refusal):
+            K.check_clause_links(rec, blocks[::-1])
 
 
 class Units(unittest.TestCase):

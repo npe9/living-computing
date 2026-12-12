@@ -4908,14 +4908,47 @@ def held_clause_blocks(rec, dyn):
             k += 1
         term, e = _clause_term(rec, b, k + 1)
         assert b[e] == 0x8c00, '%s: no 8c00 after clause block @%d' % (rec['id'], i)
+        link = (b[e + 1], b[e + 2])
         e += 3
         pool = []
         for _ in range(h2 - 7):
             x, e = _pterm(rec, b, e)
             pool.append(x)
-        out.append((hs[0][3], hs[0][4], b[i + 5], cs, hs[0][0], h2, term, pool))
+        out.append((hs[0][3], hs[0][4], b[i + 5], cs, hs[0][0], h2, term, pool, link))
         i = e
     return out
+
+
+# The 8c00 word (F6 eleventh milestone; the pool forms of the tenth's
+# open item).  MEASURED on the 309 clause blocks and 30 chains above:
+#   `8c00 n` in a class's pool, followed in the record by n clause code
+#     objects: a dynamic predicate's chain (30 of 30);
+#   `8c00 off id` in a clause's trailer: its link to the clause before it
+#     in the chain, the code object `id` at cell `off`, the cell of its
+#     `pmi c2` (h2 + 4); the chain's first clause has `8c00 0008 0000`,
+#     and its last one carries a second pair, its own (309 and 30 of 30).
+# INFERENCE: the links are what the c2 / fd chain follows (not run), and
+# tour##tt_belief_system's 19 cells `8c00 0000 0008 0000` (ref/psi3/
+# README.md "Tenth milestone") are empty chains, n = 0 then the first
+# clause's link.  load_held_clauses checks the links (HELD_CLAUSE_LINKS),
+# which is what makes the record's order the chain's.  8b00 9800 / 8b00
+# 5800 are not laid.
+HELD_CLAUSE_LINKS = True
+
+
+def check_clause_links(rec, blocks):
+    """The links of BLOCKS (held_clause_blocks) against the record's
+    order: each predicate's first clause `0008 0000`, each later one the
+    clause before it.  Refuses on a mismatch."""
+    if not HELD_CLAUSE_LINKS:
+        return
+    prev = {}
+    for name, arity, mid, _cs, off, _h2, _t, _p, link in blocks:
+        want = prev.get((name, arity), (8, 0))
+        if link != want:
+            raise Refusal('built-in', '%s: clause %d links to %r, the record order says %r'
+                          % (rec['id'], mid, link, want))
+        prev[(name, arity)] = (off, mid)
 
 
 def _clause_term(rec, b, i):
@@ -4974,7 +5007,9 @@ def load_held_clauses(m, rec):
         return []
     st = dynamic_store(m.lib)
     how = []
-    for name, arity, mid, cs, off, h2, term, pool in held_clause_blocks(rec, dyn):
+    blocks = held_clause_blocks(rec, dyn)
+    check_clause_links(rec, blocks)
+    for name, arity, mid, cs, off, h2, term, pool, _link in blocks:
         ct = LB.Template('%s$clause%d' % (rec['id'], mid), [], symbols=rec['syms'], origin='held-clause')
         ct.locals.append(LB.Pred(name, arity, 0x11, 0, off, [c for c in cs if c[0] >= off]))
         ct.pool = pool
