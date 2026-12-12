@@ -397,10 +397,14 @@ def build():
                   'decision 4 (get_atom_string/3 fails on a structure, INFERENCE) the data manager makes '
                   'the average tree (class average_tree, GRAPE-local, INTERPOLATED, 2026-12-12); three '
                   'objects open the similarity matrix, a similarity entered with its meter is drawn and '
-                  'sent, and the data manager stops sending new/2 to #fuzzy_clustering, the clustering '
-                  'itself, a class no held member defines; '
+                  'sent, the fuzzy clustering (class fuzzy_clustering, GRAPE-local, RECONSTRUCTED-FROM-'
+                  'MANUAL, owner decision 5, 2026-12-12: the alpha-cuts of the max-min transitive '
+                  'similarity relation) gives the tree drawn; a second value, the matrix\'s end and the '
+                  'next state make the average tree, and the data manager stops at make_oyako_relation/2 '
+                  'on it, a message no held member defines; '
                   '単数 gives an empty party (held), refused at its first send')
-            nxt = ('class fuzzy_clustering, fuzzy/4 (no held definition: open decision 5, reconstruct '
+            nxt = ('the later phases\' tree messages (make_oyako_relation/2, make_node_tree/2, '
+                   'get_window_node/3, ...; no held definition: open decision 11, reconstruct '
                    'recommended) (psi/readme/fuzclust.md)')
         if name == 'papyrus':
             # 2026-12-10 (psi/readme/papyrus.md, psi/test_papyrus.py)

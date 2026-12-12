@@ -146,21 +146,167 @@ end.
 '''
 AVERAGE_TREE_NAME = 'OURS:average_tree (INTERPOLATED)'
 
+# Class fuzzy_clustering, RECONSTRUCTED-FROM-MANUAL (owner decision 5,
+# 2026-12-12, option (a); psi/readme/fuzclust.md "The fuzzy clustering").
+# No held member defines it (the content search of "Past the average
+# tree" item 1; census tier D, GRAPE alone).  Its one sender, tree.tree:
+# 65-72 make_tree/4: `:new(#fuzzy_clustering,F), :fuzzy(F,Matrix,Objlist,
+# List)`, then `:fuzzy_tree(FT,Count,Problem,List,Node,Arc)` (held
+# sh_tree.clu).  The bases, each cited:
+#  - the method (PRINTED): Kunifuji, Ueda et al., "Group Decision Support
+#    Systems for Creative Problem Solving", FGCS'94 workshop (docs/
+#    nonlocal/lit/fgcs/1994/FGCS94en-work3/94eCSCW2.pdf) p.229 "Fuzzy
+#    Clustering[13,14]" and p.231 (2.2) "acquisition of the similarity
+#    value between each candidates, structuring the candidates using
+#    Fuzzy Clustering", Table 1 "Fuzzy Clustering based on Similarity";
+#    its reference [13] (p.236) is L.A. Zadeh, "Similarity Relations and
+#    Fuzzy Ordering", Inf. Sci. 3 (1971) 177-200 (not held): a similarity
+#    relation is reflexive, symmetric and max-min transitive, and its
+#    alpha-level sets are nested partitions, a partition tree;
+#  - README 1 (HELD): similarities 0.0 (independent) to 1.0 (the same);
+#  - the held input enforces that relation: matrix.clu data_check/8
+#    ("new suiisei check", 推移性, :730ff.) sets both (X,Y) and (Y,X) and
+#    fills each implied entry with the min (get_or_set/6, :640-657);
+#    input_mat.clu refuses a value above the last ("it's too large!!",
+#    max_value); matrix.tree create_total_mat/4 builds the average tree's
+#    matrix the same max-min way (:113-286);
+#  - the output's shape (HELD sh_tree.clu fuzzy_tree/6, node_input/6,
+#    comp_node/3): a list of levels, the first the coarsest; each level a
+#    list of clusters, each a list of object names; the last level's
+#    clusters give the named leaves by their first name (node_data_inputx/
+#    6), the others unnamed fork nodes (node_data_input/7, type d); an arc
+#    joins a cluster to the cluster of the level above that holds its
+#    first name.
+# So (INTERPOLATED where the documents stop): the matrix made symmetric
+# (each pair's larger value) and closed max-min transitively (the input
+# already is, so this changes nothing there; matrix.tree's average may
+# not be); one level per distinct value between two objects (0.0 among
+# them), from the smallest up, its clusters the alpha-cut's classes, so
+# the first level is every object in one cluster, the tree's root
+# (Zadeh's partition tree has a level at each value of the relation; the
+# brief's option (a) "its level cuts from 1.0 down"; open decision 9);
+# then the objects one a cluster.  The order of objects is Objlist's
+# with each cluster kept together, so no arc crosses another (OURS).
+# One object: the last level alone.  Labels: the method
+# RECONSTRUCTED-FROM-MANUAL, the level and order rules INTERPOLATED, the
+# body OURS.
+FUZZY_CLUSTERING = '''
+class fuzzy_clustering has
+instance
+    :fuzzy(F, Matrix, Objlist, List) :-
+        transpose(Matrix, T),
+        larger_rows(Matrix, T, S),
+        count(S, N),
+        closure(S, 0, N, C),
+        values(C, 0, [], Alphas),
+        indices(0, N, All),
+        order(All, C, Alphas, Order),
+        cuts(Alphas, Order, C, Objlist, Levels),
+        singles(Order, Objlist, Last),
+        append(Levels, [Last], List), !;
+local
+    count([], 0) :- !;
+    count([_ | T], N) :- count(T, M), N = M + 1;
+
+    nth([X | _], 0, X) :- !;
+    nth([_ | T], I, X) :- I1 = I - 1, nth(T, I1, X);
+
+    append([], L, L) :- !;
+    append([H | T], L, [H | R]) :- append(T, L, R);
+
+    indices(I, N, []) :- I >= N, !;
+    indices(I, N, [I | Is]) :- I1 = I + 1, indices(I1, N, Is);
+
+    larger(X, Y, X) :- X >= Y, !;
+    larger(_, Y, Y);
+    smaller(X, Y, X) :- X =< Y, !;
+    smaller(_, Y, Y);
+
+    transpose([], []) :- !;
+    transpose([[] | _], []) :- !;
+    transpose(M, [Col | Cols]) :- heads(M, Col, Rest), transpose(Rest, Cols);
+    heads([], [], []) :- !;
+    heads([[H | T] | Rs], [H | Hs], [T | Ts]) :- heads(Rs, Hs, Ts);
+
+    larger_rows([], [], []) :- !;
+    larger_rows([A | As], [B | Bs], [C | Cs]) :-
+        larger_row(A, B, C), larger_rows(As, Bs, Cs);
+    larger_row([], [], []) :- !;
+    larger_row([X | Xs], [Y | Ys], [Z | Zs]) :-
+        larger(X, Y, Z), larger_row(Xs, Ys, Zs);
+
+    closure(C, K, N, C) :- K >= N, !;
+    closure(C, K, N, D) :-
+        nth(C, K, RowK), step(C, K, RowK, C1),
+        K1 = K + 1, closure(C1, K1, N, D);
+    step([], _, _, []) :- !;
+    step([R | Rs], K, RowK, [R1 | R1s]) :-
+        nth(R, K, Cik), through(R, RowK, Cik, R1), step(Rs, K, RowK, R1s);
+    through([], [], _, []) :- !;
+    through([A | As], [B | Bs], Cik, [X | Xs]) :-
+        smaller(Cik, B, M), larger(A, M, X), through(As, Bs, Cik, Xs);
+
+    values([], _, Vs, Vs) :- !;
+    values([R | Rs], I, Vs0, Vs) :-
+        row_values(R, 0, I, Vs0, Vs1), I1 = I + 1, values(Rs, I1, Vs1, Vs);
+    row_values([], _, _, Vs, Vs) :- !;
+    row_values([V | R], J, I, Vs0, Vs) :- J > I, !,
+        insert(V, Vs0, Vs1), J1 = J + 1, row_values(R, J1, I, Vs1, Vs);
+    row_values([_ | R], J, I, Vs0, Vs) :- J1 = J + 1, row_values(R, J1, I, Vs0, Vs);
+    insert(V, [], [V]) :- !;
+    insert(V, [W | Ws], [V, W | Ws]) :- V < W, !;
+    insert(V, [W | Ws], [W | Xs]) :- V > W, !, insert(V, Ws, Xs);
+    insert(_, Ws, Ws);
+
+    order(Cl, _, [], Cl) :- !;
+    order(Cl, C, [A | As], L) :- split(Cl, C, A, Gs), order_all(Gs, C, As, L);
+    order_all([], _, _, []) :- !;
+    order_all([G | Gs], C, As, L) :-
+        order(G, C, As, L1), order_all(Gs, C, As, L2), append(L1, L2, L);
+
+    split([], _, _, []) :- !;
+    split([X | Xs], C, A, [[X | G] | Gs]) :-
+        nth(C, X, Row), part(Xs, Row, A, G, Rest), split(Rest, C, A, Gs);
+    part([], _, _, [], []) :- !;
+    part([Y | Ys], Row, A, [Y | G], R) :- nth(Row, Y, V), V >= A, !,
+        part(Ys, Row, A, G, R);
+    part([Y | Ys], Row, A, G, [Y | R]) :- part(Ys, Row, A, G, R);
+
+    cuts([], _, _, _, []) :- !;
+    cuts([A | As], L, C, Ns, [Lv | Lvs]) :-
+        split(L, C, A, Gs), named_all(Gs, Ns, Lv), cuts(As, L, C, Ns, Lvs);
+    named_all([], _, []) :- !;
+    named_all([G | Gs], Ns, [H | Hs]) :- named(G, Ns, H), named_all(Gs, Ns, Hs);
+    named([], _, []) :- !;
+    named([I | Is], Ns, [N | Rest]) :- nth(Ns, I, N), named(Is, Ns, Rest);
+    singles([], _, []) :- !;
+    singles([I | Is], Ns, [[N] | Rest]) :- nth(Ns, I, N), singles(Is, Ns, Rest);
+end.
+'''
+FUZZY_CLUSTERING_NAME = 'OURS:fuzzy_clustering (RECONSTRUCTED-FROM-MANUAL)'
+# the GRAPE-local classes and their source names, in compile order
+OURS_SOURCES = ((AVERAGE_TREE, AVERAGE_TREE_NAME), (FUZZY_CLUSTERING, FUZZY_CLUSTERING_NAME))
+# the names the held compile binds to them, not to SIMPOS
+OURS_KNOWN = {'average_tree': PACKAGE + '##average_tree',
+              'fuzzy_clustering': PACKAGE + '##fuzzy_clustering'}
+
 _OURS = None
 
 
 def ours_classes():
-    """the GRAPE-local classes no held member defines (AVERAGE_TREE),
+    """the GRAPE-local classes no held member defines (OURS_SOURCES),
     compiled into package user apart from the held 79 (compile_package)"""
     global _OURS
     if _OURS is None:
         import espc
         ts, _rep = compile_package()
-        d, nerr = espc.parse_text(AVERAGE_TREE, AVERAGE_TREE_NAME)
-        assert not nerr, 'average_tree: not parsed'
-        out, failed = espc.compile_classes(d, PACKAGE, known={t.id.split('##')[1]: t.id for t in ts})
-        assert not failed, failed
-        _OURS = out
+        _OURS = []
+        for text_, name in OURS_SOURCES:
+            d, nerr = espc.parse_text(text_, name)
+            assert not nerr, '%s: not parsed' % name
+            out, failed = espc.compile_classes(d, PACKAGE, known={t.id.split('##')[1]: t.id for t in ts})
+            assert not failed, failed
+            _OURS += out
     return _OURS
 
 
@@ -188,9 +334,10 @@ def compile_package():
                     rep['replaced'].append('%s##%s' % (PACKAGE, d['name']))
                 last[d['name']] = i
         defs = [d for i, d in enumerate(defs) if d['kw'] != 'class' or last[d['name']] == i]
-        # #average_tree (datamng.grape:508) names the GRAPE-local class
-        # (ours_classes), not SIMPOS's
-        ts, failed = espc.compile_classes(defs, PACKAGE, known={'average_tree': PACKAGE + '##average_tree'})
+        # #average_tree (datamng.grape:508) and #fuzzy_clustering
+        # (tree.tree:67) name the GRAPE-local classes (ours_classes), not
+        # SIMPOS's
+        ts, failed = espc.compile_classes(defs, PACKAGE, known=dict(OURS_KNOWN))
         rep['failed'].update({'%s##%s' % (PACKAGE, c): str(e) for c, e in failed.items()})
         rep['refused'] += [(x.id, k, why, str(det)) for x in ts for k, why, det in x.refusals]
         _COMPILED = ts, rep
@@ -287,6 +434,14 @@ def install(m):
     import mendels
     import simpos_fs as FS
     import txtstrct
+    import windev
+    # the owner's fonts rule (2026-12-12): a code the default font lacks
+    # is drawn from kanji_16 scaled, not as a box (windev.fallback, opt-in
+    # per device as KWIC's; psi/fonts/README.md): the matrix's confirm
+    # menu title 本当ですか? (matrix.clu:38-43; its label_font(#grape_font!
+    # font) is not taken by the temporary_menu stand-in, the font
+    # sweep's), and the status band's kanji window names
+    windev.device(m).fallback = True
     ts, rep = compile_package()
     ts = ts + ours_classes()
     if not hasattr(m, 'catalogue'):
@@ -304,6 +459,18 @@ def install(m):
     # standard_io_window.esp font_option/2; owner rule "Fonts", 2026-12-12)
     import kl0 as K
     m.set_slot(K.ClassRef('simpos##standard_io_window'), 'font_options', K.Atom('on'))
+    # a size(ch(C), ch(R)) in the default font counts font_13's printed
+    # 13 x 19 cell (TM-125 p20), not test_11's: the meter's size
+    # (input_mat.clu:23-46; owner decision 7, 2026-12-12; psi/standin/
+    # basic_window.esp ch_cell/3)
+    m.set_slot(K.ClassRef('simpos##basic_window'), 'font_13_cells', K.Atom('on'))
+    # a menu made with no size grows to the items added after
+    # (syncer.grape:68-77, the state window; basic_window.esp
+    # regrow_menu/1, OURS switch)
+    m.set_slot(K.ClassRef('simpos##basic_window'), 'menu_regrow', K.Atom('on'))
+    # draw_string with the op reset draws opaque (owner decision 6,
+    # option (a), 2026-12-12; window_pane.esp string_op/3)
+    m.set_slot(K.ClassRef('simpos##basic_window'), 'string_reset_opaque', K.Atom('on'))
     for name in FONTS:
         place_font(m, name, f822_of(archive()['fuzclust/install/' + name]))
 
@@ -350,6 +517,26 @@ SELF = SESSION[:3] + [
     ('cell', ['click l 283 133', 'quiet']),
     ('similarity', ['click l 610 228', 'quiet']),
     ('meter_do_it', ['click l 785 177', 'quiet']),
+    # (2026-12-12, past fuzzy_clustering) a second similarity, rice and
+    # bread, 0.2: not above the last (input_mat.clu max_value, "it's too
+    # large!!"), and the held data_check/8 fills noodles and bread with
+    # the min (matrix.clu "new suiisei check"); the meter opens at the
+    # mouse, its bar 0.2 along (x_data/4: 30 dots a step of 0.05).  OURS
+    # clicks and value
+    # the tree window was drawn since, so the matrix is no longer the
+    # selected window: the first click selects it, the second is its
+    # (coordinator.esp clicked/4, as for "me" above)
+    ('cell2', ['click l 373 133', 'quiet', 'click l 373 133', 'quiet']),
+    ('similarity2', ['click l 520 228', 'quiet']),
+    ('meter_do_it2', ['click l 875 177', 'quiet']),
+    # the matrix's 終了 (read_code/10's end clause, matrix.clu:166-180:
+    # left click, Y < 30, X from Xw*(N+1)-30 to Xw*(N+1)), then its
+    # confirm menu's yes.  OURS clicks
+    ('matrix_end', ['click l 345 12', 'quiet', 'click l 345 12', 'quiet']),
+    ('matrix_yes', ['click l 396 40', 'quiet']),
+    # the confirm menu's next state, 類似属性 (similar attributes;
+    # cliant.grape:219-235, HELD menus).  OURS click
+    ('same_att', ['click l 575 270', 'quiet']),
 ]
 ROUTES = {'single': SESSION, 'self': SELF}
 

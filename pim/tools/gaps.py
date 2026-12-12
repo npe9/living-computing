@@ -603,8 +603,9 @@ ORDER = [
      'script (recreation_plan.md section 1.3 item 7)',
      ['REC-S3', 'REC-S1', 'REC-S2', 'REC-S4', 'REC-A1', 'REC-A2']),
     ('The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme\'s '
-     'open decisions): PAPYRUS after "Proving success !!" at "undefined type : ain" (past pmi ce, F6-10), GRAPE at class '
-     'fuzzy_clustering, the clustering itself (no held definition: open decision 5), EUODHILOS at read_with_code/4, COGITO\'s .con '
+     'open decisions): PAPYRUS after "Proving success !!" at "undefined type : ain" (past pmi ce, F6-10), GRAPE at '
+     'make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held '
+     'definition: open decision 11), EUODHILOS at read_with_code/4, COGITO\'s .con '
      'route (open decision 1), GOG\'s [exit] and its score route\'s putf/3 stand-in (`\\s` of an integer; past blt 6c, F6-12), Utter\'s next turn (its first generates three sentences, past blt 6a, F6-11), TXTSTRCT\'s '
      'structure display; ICOTEXT is parked at LAX (owner 2026-12-10)',
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp', 'APP-E:utter',
