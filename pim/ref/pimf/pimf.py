@@ -796,10 +796,18 @@ def enqueue_goal_with_priority_4c5c(m):
     g = m.R(0x10)
     a = g[1]
     e, c = prio_entry(m, prio[1]), prio_entry(m, m.R(0x12)[1])
-    if e == c:
+    same = e == c
+    if same and 'egp_same_off' in INJECTED:
         raise Unreached('enqueue_goal_with_priority: the current entry (4d1e) not run')
-    old = m.M(e)
-    if old != NIL:
+    # F4 twenty-second milestone (OBSERVED ipl:boot/0 67987, HELD 37 words
+    # 4c5c-4c61 4c25-4c2e 4c62 3349 334e 334f 4c63-4c65 4d1a 4d38-4d3e 4d1b
+    # 4d3a-4d3e 4d1c-4d1e 4c66): the priority's entry is the current
+    # goal's (4d1c equal): the record as the other arm's, but onto R14,
+    # the ready chain, as enqueue_goal (4d1e [rec + 15] := R14; R14 :=
+    # {HOOKo, rec}); no pstr / hpr / entry links.  Injection 'egp_same_off'
+    # (the old raise)
+    old = m.R(0x14) if same else m.M(e)
+    if old != NIL and not same:
         raise Unreached('enqueue_goal_with_priority: a non-empty entry %08x not run' % e)
     # F4 twenty-first milestone (OBSERVED ipl:boot/0 61258, HELD 45 words
     # 4c5c-4c66 4d1a-4d25 4d2a-4d2c, E below C): the held words compare E
@@ -810,7 +818,7 @@ def enqueue_goal_with_priority_4c5c(m):
             and 'egp_below_raise' in INJECTED:
         raise Unreached('enqueue_goal_with_priority: an entry below the current (4d23) not run')
     w1f = m.s.w1f
-    if w1f[1] & PSTR_HIGH_PRIO:
+    if w1f[1] & PSTR_HIGH_PRIO and not same:
         raise Unreached('enqueue_goal_with_priority: an existing higher entry (4d26) not run')
     m.setM(a, (GOAL, arity))
     m.setM(a + 12, (COD, m.label()))
@@ -823,6 +831,14 @@ def enqueue_goal_with_priority_4c5c(m):
         raise Unreached('enqueue_goal_with_priority: the R1b refill 3350 not run')
     m.setR(0x10, nxt)                    # 4c2e MAR1 := R1b, 4c62 R10 := MAR1: the tag as R1b holds it (u3_goals prio: REFo)
     m.setR(0x1b, link)
+    if same:
+        m.setR(0x14, (HOOK, a))
+        crr = m.R(0x15)
+        m.setR(0x15, (crr[0], (crr[1] - 1) & M32))
+        m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+        m.setR(4, (COD, m.pc + 3))
+        m.npc = m.pc + 2
+        return
     m.setM(e, (HOOK, a))
     if 'egp_no_links' not in INJECTED:
         m.setM(HPR, (REF, e))
@@ -929,7 +945,10 @@ def proceed_slit(m):
     g = m.R(0x10)
     m.setM(g[1], (VECT0x, m.R(0x1b)[1]))
     crr = m.R(0x15)
-    m.setR(0x15, (GOAL, (crr[1] - 1) & M32))
+    # F4 twenty-second milestone (OBSERVED ipl:boot/0 68481, an INTo crr
+    # since the proceed at 212): 216c-2172's crr - 1 keeps the tag, as the
+    # proceed's (line 'proceed_crr_goal').  Injection 'slit_crr_goal'
+    m.setR(0x15, (GOAL if 'slit_crr_goal' in INJECTED else crr[0], (crr[1] - 1) & M32))
     m.setR(0x16, (INT, m.R(0x16)[1] - 1))
     c = prio_entry(m, m.R(0x12)[1])
     if 'switch_no_save' not in INJECTED:

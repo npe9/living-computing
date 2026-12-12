@@ -964,6 +964,18 @@ S_OTHER_ROW = 4         # the match bit's row offset; None (injection): the entr
 TDAR_COLUMN = lambda tdpf: 7 - tdpf     # noqa: E731 (an injection replaces it)
 S_MDR2_OWN = True
 S_REPORTS_DIRECT = {'COL': False}
+# F4 twenty-second milestone (2026-12-12): S_OTHER_ROW_MRP (INFERENCE,
+# entry-scoped, inert outside F4: f4_count F4_SETUP fills it).  For an
+# operand held directly with its MRB off (S_OTHER_ROW), the S stage's
+# report MRP is the word's own MRB, off: MRP false, as X_TDAR_REPORTS
+# gives it for switch_on_non_vector's direct operand and S_DIRECT_MRB_ROW
+# for an MRB-on one (the word itself counted; MRP_SOME_ON).  Met at
+# ipl:boot/0 68014, switch_on_non_atom on a VECT2o held directly: 32f2
+# 32f3 2447 -> 2442, whose CNDF 7 EM1 1e forms cond MRP (the distinct
+# sweep's top stop, 44 segments).  Injection 'off_sona_direct_mrp' (the
+# old raise) and 'sona_direct_mrp_true' (MRP true: the rival).
+S_OTHER_ROW_MRP = set()
+S_OTHER_ROW_MRP_VALUE = False
 # U3e fourteenth step (2026-12-03): X_TDAR_MAR2, the 'x_tdar' entries
 # (switch_on_non_vector 2401, switch_on_constant 2425, both ODPF 2, ODSF
 # 2, DFF 0) find A[x] as held in MAR2 (INFERENCE).  Support, held words:
@@ -1641,6 +1653,9 @@ def setup(pu, name):
         if odpf6 and data[0] & ~1 != imm & ~1 and last is None and not data[0] & 1:
             # S_OTHER_ROW: another tag, held directly, MRB off: chain 0
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'
+            if base(name) in S_OTHER_ROW_MRP:
+                # S_OTHER_ROW_MRP (F4 twenty-second milestone, below)
+                pu.flags.update(MRP=S_OTHER_ROW_MRP_VALUE)
             if S_OTHER_ROW is None:
                 return start
             return start | S_OTHER_ROW << 2

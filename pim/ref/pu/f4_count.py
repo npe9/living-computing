@@ -1596,7 +1596,12 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             # (ODPF 0, immediate REFo) on a REFx starts at the other row,
             # entry | 4 (setup.ODPF0_REFX_ROW, INFERENCE): each (kind, A[y]
             # as held, the end) met on ipl:boot/0
-            'odpf0_refx_hooko': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x0a))}   # 66757
+            'odpf0_refx_hooko': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x0a)),   # 66757
+            'odpf0_refx_undf': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x08)),    # 68715
+            # an operand held directly, MRB off: MRP false (setup.S_OTHER_ROW_MRP;
+            # switch_on_non_atom on a VECT2o, 68014)
+            'sona_direct_mrp': ('S_OTHER_ROW_MRP', 'switch_on_non_atom'),
+            'sonl_direct_mrp': ('S_OTHER_ROW_MRP', 'switch_on_non_list')}       # 68434
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -2788,7 +2793,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'cval_strg0_off', 'wait_nil_refo_fail_off', 'clist_stamp_off',
            'wait_nil_list_fail_off', 'wint_hooked_refx_off', 'scsi_copy_off',
            'gi_chain2_free_off', 'read_refx_refo_off',
-           'r1a_refill_off', 'pmv_refx_hook_off', 'get_nil_merger2_off', 'cval_strg_cap_off', 'wc_refo_off', 'wait_value_refo_int_off', 'cpfm_r03_three'):
+           'r1a_refill_off', 'pmv_refx_hook_off', 'get_nil_merger2_off', 'cval_strg_cap_off', 'wc_refo_off', 'wait_value_refo_int_off', 'cpfm_r03_three', 'egp_same_off', 'wake_same_entry_off', 'wake_other_entry_off', 'slit_crr_goal', 'wake_nonempty_off', 'pmv_refx_undf_off', 'nv_class8_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -2812,6 +2817,12 @@ def _inj_odpf0_refx_row3():
     """decision 32's second rival: entry | 3 (327b, TGT column 0's byte for
     REFx), the other row's S-stage form"""
     SU.ODPF0_REFX_ROW = 3
+
+
+@injection('sona_direct_mrp_true')
+def _inj_sona_direct_mrp_true():
+    """S_OTHER_ROW_MRP's rival: MRP true for an MRB-off operand held directly"""
+    SU.S_OTHER_ROW_MRP_VALUE = True
 
 
 @injection('sr_lz_sign')

@@ -318,7 +318,7 @@ def bind_hook(m, var, refs, value):
                             % fmt(nxt))
         g = nxt[1]
     for g in gs:
-        if m.M(g + 13) != m.R(0x12):
+        if not same_entry(m, m.M(g + 13), m.R(0x12)) and not other_entry_ok(m, g, len(gs)):
             raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
                             % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
     shared = any(r[0] == REFx for r in refs) or h[0] == HOOKx
@@ -326,6 +326,19 @@ def bind_hook(m, var, refs, value):
            and 'hook_chain_mark_off' not in pimf.INJECTED else value)
     for g in (gs[::-1] if 'hook_chain_reverse' in pimf.INJECTED else gs):
         wake(m, g)
+
+
+def same_entry(m, p, c):
+    """the woken goal's priority p takes the current goal's stack entry
+    (4d1a-4d1e: 4d1c compares the two entries, gseb + (prio >> gsesh) * 4,
+    not the priorities; F4 twenty-second milestone, OBSERVED ipl:boot/0
+    68255, fffff000 against ffffffff: 4d1d / 4d1e onto R14, as an equal
+    priority).  Injection 'wake_same_entry_off' (the old equality)"""
+    if p == c:
+        return True
+    if 'wake_same_entry_off' in pimf.INJECTED or p[0] != c[0]:
+        return False
+    return pimf.prio_entry(m, p[1]) == pimf.prio_entry(m, c[1])
 
 
 def chain_kinds(m, h):
@@ -373,7 +386,7 @@ def bind_mhook(m, var, refs, value, h):
         if len(items) > 4096:
             raise Unreached('get_bound_value: a hook chain past 4096')
     for _k, _b, g in items:
-        if m.M(g + 13) != m.R(0x12):
+        if not same_entry(m, m.M(g + 13), m.R(0x12)) and not other_entry_ok(m, g, 0):
             raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
                             % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
     shared = any(r[0] == REFx for r in refs) or h[0] == HOOKx
@@ -677,9 +690,47 @@ def merger_output(m, out, w):
     wake(m, g[1])
 
 
+def other_entry_ok(m, g, n):
+    """F4 twenty-second milestone: a single woken goal whose priority takes
+    another stack entry than the current goal's, that entry empty and no
+    higher entry pending (pstr bit 16 clear): wake() pushes it there"""
+    if n != 1 or 'wake_other_entry_off' in pimf.INJECTED:
+        return False
+    e = pimf.prio_entry(m, m.M(g + 13)[1])
+    if m.M(e)[0] == HOOK and 'wake_nonempty_off' not in pimf.INJECTED:
+        return True         # a non-empty entry: wake() pushes onto it (4d20 / 4d21)
+    return m.M(e) == pimf.NIL and not m.s.w1f[1] & pimf.PSTR_HIGH_PRIO
+
+
 def wake(m, g):
     """the goal record g, suspended, goes back on R14 (its link := R14,
-    R14 := {HOOKo, g}; HELD 484)"""
+    R14 := {HOOKo, g}; HELD 484).  F4 twenty-second milestone (OBSERVED
+    ipl:boot/0 68380, get_bound_value, HELD 48 words .. 0b20-0b23 4d1a
+    4d38-4d3e 4d1b 4d3a-4d3e 4d1c 4d1d 4d1f-4d22 4d24 4d25 4d2a-4d2c 0b24):
+    a priority of another entry E (gseb + (prio >> gsesh) * 4) than the
+    current goal's C: onto E's stack as enqueue_goal_with_priority's run
+    arm (4d1f-4d21 [E] := {HOOKo, g}, cell 15 := E's old top, nil; 4d24 /
+    4d25 pstr bit 16 and slit_check, hpr := {REFo, E}; 4d2a-4d2c [E + 1]
+    := {REFo, C}, [C + 2] := {REFo, E}).  Only an empty E below C with no
+    higher entry pending run (other_entry_ok).  Injection
+    'wake_other_entry_off' (the old raise)"""
+    p, c = m.M(g + 13), m.R(0x12)
+    if not same_entry(m, p, c):
+        e, ce = pimf.prio_entry(m, p[1]), pimf.prio_entry(m, c[1])
+        old = m.M(e)
+        m.setM(g + 15, old)
+        m.setM(e, (HOOK, g))
+        if old != pimf.NIL:
+            # (OBSERVED ipl:boot/0 68503, HELD 4d1f-4d21: E's stack not
+            # empty: pushed, 4d21 returns; no event, no links.  Injection
+            # 'wake_nonempty_off')
+            return
+        m.setM(pimf.HPR, (REF, e))
+        m.setM(e + 1, (REF, ce))
+        m.setM(ce + 2, (REF, e))
+        m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
+        m.s.flags['slit_check'] = True
+        return
     m.setM(g + 15, m.R(0x14))
     m.setR(0x14, (HOOK, g))
 

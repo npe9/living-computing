@@ -38,8 +38,11 @@ def marked(m, n, unbound=False):
         v = (REFx, w[1])
         m.setA(n, v)
         return v
-    if w[0] == REFx and unbound and m.M(w[1])[0] & ~1 == HOOK \
-            and 'pmv_refx_hook_off' not in pimf.INJECTED:
+    if w[0] == REFx and unbound and (
+            m.M(w[1])[0] & ~1 == HOOK and 'pmv_refx_hook_off' not in pimf.INJECTED
+            # (an UNDF the same: OBSERVED ipl:boot/0 68715; injection
+            # 'pmv_refx_undf_off')
+            or m.M(w[1])[0] == UNDF and 'pmv_refx_undf_off' not in pimf.INJECTED):
         # F4 twenty-second milestone (owner decision 32; OBSERVED ipl:boot/0
         # 66757, put_marked_value on a REFx to a HOOKo: 327c 3281 327d 327e
         # 3292 3291 3297, nothing freed): A[n] := the REFx as held.  A
@@ -112,6 +115,7 @@ def write_marked_value_323c(m):
 
 VECTOR_LIMIT_CELL = 0xa000002a      # (10 : 42), decimal 42, u3e_ipl.VECTOR_LIMIT (meaning INFERENCE, value OURS)
 NV_SMALL_RUN = {2, 3}               # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128)
+NV_CLASS_RUN = {8}                  # new_vector off a size class with a header (F4 twenty-second: 8 at 69631)
 VECT0 = 0x10
 
 
@@ -149,6 +153,24 @@ def new_vector_1e7a(m):
             m.setM(body + i, (INT, 0))
         m.setR(3, (INT, n - 1))
         m.setA(m.y, (VECT0 + 2 * n, body))
+        return
+    if n in NV_CLASS_RUN and 'nv_class8_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 69631, new_vector
+        # 8, HELD 53 words 1e7a-1e80 1ee8-1eeb 1f07-1f0a 1e3d 3340-3346 1e81
+        # 1f0e-1f17 1e82-1e88): the body of n cells off the size class
+        # (10 : 8) (1f07-1f0a, as new_string's), each {INTo, 0}; then the
+        # header off (10 : 3) (3331), {VDESC, body}, {INT, n}, {INT, n};
+        # A[y] := {VECT, header}; R03 := 5 (the sized pop).  No cell past
+        # the body (the 400-multiple arm's nv_top).  Only n = 8 run; 4 .. 7
+        # and 9 .. 16 NOT run.  Injection 'nv_class8_off' (the old raise)
+        body = m.popn(n)
+        for i in range(n):
+            m.setM(body + i, (INT, 0))
+        h = m.popn(3)
+        m.setM(h, (VDESC, body))
+        m.setM(h + 1, (INT, n))
+        m.setM(h + 2, (INT, n))
+        m.setA(m.y, (VECT, h))
         return
     lim = m.M(VECTOR_LIMIT_CELL)
     if not 0x400 <= n < lim[1] or n % 0x400:
