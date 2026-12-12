@@ -1150,7 +1150,8 @@ def crr_runout(m, g):
     arm: cell 201 stays the proceed (u3_goals.CELL_201).  Every other
     shape raises Unreached before any write past 216c.  Injections
     'runout_off' (the old stop), 'runout_no_request' (104a skipped),
-    'runout_no_charge' (12e0 skipped)"""
+    'runout_no_charge' (12e0 skipped), 'runout_r06' (decision 33's
+    rival 2: R06 := the ECR value)"""
     if 'runout_off' in pimf.INJECTED:
         raise Unreached('proceed: crr ran out (217a)')
     top = m.R(0x14)
@@ -1190,6 +1191,10 @@ def crr_runout(m, g):
     if 'runout_no_charge' not in pimf.INJECTED:
         m.setM(c + 6, (INT, t))
     m.setR(0x15, (INT, 0))
+    if 'runout_r06' in pimf.INJECTED:
+        # owner decision 33's rival (2): the run-out also sets R06 (f4.md
+        # section 5 read 219b / 219d as 'R05 / R06'; they are EM immediates)
+        m.setR(6, ecr)
     m.setR(0x10, top)
     if req:
         m.setM(c + 1, (st[0], st[1] | FP_REQ_BIT))

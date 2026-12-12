@@ -130,14 +130,17 @@ CCF_NAMES = {0x04: 'wait', 0x05: 'undo', 0x06: 'reset_TRB', 0x07: 'read_TRB_top 
              0x1f: 'exec_misc_write mar2 mdr2'}
 # F4 twenty-fourth milestone: rassy's set_misc_command mdr1 (CCF 0e) and
 # exec_misc_write mar2 mdr2 (CCF 1f) at MISC_NOP_WORDS change no memory
-# cell and no register: a command and a write to the processor's 'misc'
-# unit, not to memory (INFERENCE, word-scoped, inert unless a harness fills
-# it: f4_count 'nm_misc').  Read as per-line cache commands: new_module's
-# 1edc-1ede and the 0367-036c subroutine step MAR2 by 4 (1edd / 036a, the
-# with_constant EM2 4) for a count of (length + 2) >> 2 (1edb's shift),
-# i.e. one command per four-word line over the module's code; a memory
-# copy would step by one.  The rival (mekbn's strobe reading: CCF e reads
-# [MAR1++], CCF 1f reads and writes [MAR2++]) is injection 'nm_misc_copy'
+# cell and no register (INFERENCE, word-scoped, empty unless a harness
+# fills it: f4_count 'nm_misc').  These are the misc channel family_d.md
+# names (the 6c7d trap dump to the console processor, the 0367-036c loop;
+# "the device side is not established").  new_module's 1edc-1ede issue
+# one command per step of 4 (1edd's with_constant EM2 4) for
+# (length + 2) >> 2 steps (1edb) over the module's code: read as a per-line
+# command after code is written (an instruction-cache purge would fit;
+# UNPROVEN).  NOT discriminated against the rival (mekbn's strobe
+# reading, a read / write of [MAR2++] each step): the counted run's pimf
+# new_module was written from the same trace; only 'off_nm_misc' (the
+# held words stop at 1edc) is caught.
 MISC_NOP_WORDS = set()
 SPECIAL_EM = 0x7fff     # S9: JMPF 1 with EM = 7fff, a special form (INFERRED, open)
 TGT_KL1 = 0x5300        # sysinit's KL1 tag table, 64 tags x 8 columns

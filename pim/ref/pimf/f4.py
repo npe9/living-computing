@@ -325,13 +325,14 @@ def apply_1aa6(m):
 # three cells onto (10 : 3) (1ebb -> 33a1-33b8, as collect_vector's long
 # arm), A[y] := {MOD, body} (1ebc); 1ed4-1ed7 the code length (n - 1) -
 # [body + 1] - 1 checked below 1000 (else the trap 6c22, NOT run);
-# 1edc-1ede one misc command per four-word line over the code
-# (pu.MISC_NOP_WORDS: no memory effect, INFERENCE); 1ede-1ee1 a two-cell
-# record carved at R1f onto R1a: [R1f] := R1a, [R1f + 1] := {INT, 0}
-# (MDR2 as 1edc left it, under the misc reading), R1a := {VECT0x, R1f},
-# R1f := {VECT0x, R1f + 2}; R0e := the old R1a (1edf), R03 := {CDESC, -1}
-# (the line count's end).  Every other shape raises.  Injections
-# 'pimf_new_module_off', 'pimf_nm_r1a_off' (the R1f record not made)
+# 1edc-1ede one misc command per step of 4 over the code (pu.MISC_NOP_WORDS:
+# no memory effect, INFERENCE, NOT discriminated); 1ede-1ee1 a two-cell
+# record carved at R1f onto R1a: [R1f] := R1a, [R1f + 1] := {INT, 0}, R1a
+# := {VECT0x, R1f}, R1f := {VECT0x, R1f + 2}; R0e := the old R1a (1edf),
+# R03 := {CDESC, -1} (the step count's end).  The {INT, 0} at R1f + 1 and
+# R03's value are copied from the held trace (HELD-derived, not from a
+# contract: what the record is for is not established).  Every other
+# shape raises.  Injections 'pimf_new_module_off', 'pimf_nm_r1a_off'
 NM_CODE_LIMIT = 0x1000      # 1ed4's YR (rassy's SC2F b immediate), 1ed7's carry
 
 

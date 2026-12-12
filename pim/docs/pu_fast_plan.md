@@ -1365,6 +1365,47 @@ new_instruction. The stop is proceed at the OURS cell 201 with crr run
 out after execute's run-out requeue; the held words stop at 219f. This
 is an owner question, with rivals in f4.md section 5.
 
+33. **Cell 201's crr run-out takes the held proceed's run-out arm**
+    (owner, 2026-12-12, "do recommended" on the F4 twenty-third
+    milestone's stop). The decision as adopted said 201's real code is
+    not a plain proceed. Reading 217a-21a0 settled it differently, and
+    this entry records that departure first: **cell 201 stays the OURS
+    proceed** (u3_goals.CELL_201). The held proceed's own run-out arm,
+    216d-2224 (620 words OBSERVED at ipl:boot/0 660895), already
+    dispatches the requeued goal from R14 and charges the run to the
+    foster parent's counter ([R13 + 6] += crr - 1). When that falls to the
+    quota [c3] or below, it sets the request bit 17 in [R13 + 1] and
+    sends the request packet. It then runs the packet loop and loads the
+    next goal. What stopped the held words at 219f was not R06: 219b /
+    219d's "R05 / R06" are mekbn's names for the EM1 / EM2 immediates, and
+    the address read is **ECR cell 10** (area 5's Extended Control
+    Registers). Nothing on the route had written it. The held cold start
+    writes 1800 there (200e -> 2038, 203c), so f4_count now lays
+    [10] := {INT, 1800} at start (DERIVED value, INFERENCE timing;
+    boot_assumptions.md). pimf's arm is `shoen.crr_runout` (INFERENCE,
+    scoped to the shape run). Its injections are `pimf_runout_off`,
+    `_no_request` and `_no_charge`, and f4_count's `ecr10_unlaid` /
+    `ecr10_bit0`; all are caught except as noted. Rivals:
+    - (2) a run-out that sets R06 (`pimf_runout_r06`) is **NOT caught**:
+      R06 is not read on this route.
+    - (3) the run-out not going to 201 is contradicted by the held trace
+      (4d02 4d00 4d01), and `ecr10_unlaid` restores the old stop.
+
+**Status (F4 twenty-fourth milestone, ref/pu/readme/f4.md):** decision 33
+is laid as above. boot0 stays 2030 (37,738 words). boot/0 goes
+660895 -> 760052 (150 kinds). Along the way:
+- the run-out arm;
+- collect_value on long vectors of 32 and 128 cells;
+- new_vector 32 from (10 : a);
+- a 12-argument goal's extension onto R1a;
+- new_module (1eb3; its misc words 1edc-1ede read as having no memory
+  effect, INFERENCE, NOT discriminated).
+
+The stop is b_shift_left with y a REFx to an unbound cell. The held
+words do not suspend: they shift by the cell's value (2981 / 2982 not
+taken, 2983 writes A[z]). This is an owner question (f4.md
+twenty-fourth, section 5).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 
