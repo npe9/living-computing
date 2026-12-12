@@ -47,6 +47,9 @@ def int_operand(m, n):
 # decision 31's (kind, x as held, the end's tag) run on ipl:boot/0, as
 # setup.ODPF2_UNBOUND (f4_count F4_SETUP): 5131, 5138, 5140
 BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, UNDF)}
+# collect_value's string records run (the words L after the record word; F4
+# twenty-first milestone, ipl:boot/0 5232 and 7296)
+CVAL_STRG_RUN = {2, 423}
 
 
 # arith (b_add, b_subtract): arith.py (F3 family (A))
@@ -458,15 +461,20 @@ def collect_value_3000(m):
             # words 3018 3036 3037 3076 30b7-30bb 3097 3098 3077): a REFo to
             # an MRB-off string: the REFo's cell onto R19 ({VECT0x, R19}
             # into it, R19 := {VECT0x, cell}: 3036 / 3037), then the
-            # string's record onto its size class (10 : k), k = the record
-            # word's top byte (30b7 '(MDR1) / 24'; 30ba's add_with_one on
-            # opda's YR NOT decided, the base a0000000 by the write seen):
-            # (10 : k) := {VECT0x, rec}, [rec] := the old head (30bb, 3097,
-            # 3098).  Only k = 3 run (30b8's branch for 8 and up, the R19 /
-            # R1a classes NOT run).  Injection 'cval_refo_strg_off'
-            k = m.M(c[1])[1] >> 24
-            if k != 3:
-                raise Unreached('collect_value of a string record of %d cells, not run' % k)
+            # string's record onto its size class (10 : k): (10 : k) :=
+            # {VECT0x, rec}, [rec] := the old head (30bb / 30a7, 3097,
+            # 3098).  L = the record word's low 24 bits (30b7 '(MDR1) / 24',
+            # the record's words after it, L + 1 cells): L under 8 (30b8):
+            # k = L + 1 (30ba add_with_one; L 2 run, 5232); 8 and up: the
+            # size-class twins 30c0-30c4 -> 30a0 (shift, prior, jr; as
+            # collect_vector's cv_*): k = 4 + the bit length of L (L 423 ->
+            # (10 : d) run, 7296: L vs L + 1 vs L - 1 NOT discriminated).
+            # The R19 / R1a classes (30b5 / 30b6) NOT run.  Injection
+            # 'cval_refo_strg_off'
+            ln = m.M(c[1])[1] & 0xffffff
+            k = ln + 1 if ln < 8 else 4 + ln.bit_length()
+            if ln not in CVAL_STRG_RUN:
+                raise Unreached('collect_value of a string record of %d words, not run' % ln)
             free_refo(m, w, FREE_STAMP, head_tag=FREE_STAMP)
             head = 0xa0000000 + k
             old = m.M(head)

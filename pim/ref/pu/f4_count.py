@@ -2657,7 +2657,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'ba_unbound_off', 'ba_hooked_off', 'bb_susp_hookx_off', 'bb_susp_hooked_off',
            'sve_unbound_off', 'refx_intx_off', 'nv_small_off', 'wint_refx_intx_off',
            'cval_head_stamp_off', 'cval_refo_strg_off', 'gv_vect_dcode_off',
-           'gv_ints_equal_off', 'smv_hook_o_off', 'gv_var_mhook_off', 'cval_v3_off',
+           'gv_ints_equal_off', 'smv_hook_o_off', 'gv_var_mhook_off', 'cval_v3_off', 'new_string_top424_off',
            'r1a_refill_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 

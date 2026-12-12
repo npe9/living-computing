@@ -491,6 +491,13 @@ def _pop_big(m, k):
     return c
 
 
+# new_string's heap-top sizes run besides 4097 / 4001 (F4 twenty-first
+# milestone, ipl:boot/0: the loader's strings after the getb reads, each
+# the same arm 1eeb-1ef8 1ea4 1f0e-1f12 on the held words; 33 .. 4096
+# otherwise NOT run, the class edge not read)
+NS_TOP_RUN = {424, 421}
+
+
 def _new_string_cell(m, n):
     if 'new_string_pow2' in pimf.INJECTED:
         n = 1 << (n - 1).bit_length()
@@ -520,7 +527,11 @@ def _new_string_cell(m, n):
             raise Unreached('new_string: R1b\'s link %s (the refill) not run' % fmt(link))
         m.setR(0x1b, link)
         return a[1]
-    if (n == 4097 or n == 4001 and 'copy_4001_top_off' not in pimf.INJECTED) \
+    if (n == 4097 or n == 4001 and 'copy_4001_top_off' not in pimf.INJECTED
+            # (NS_TOP_RUN: F4 twenty-first milestone, OBSERVED ipl:boot/0 6965, the
+            # loader's string after getb's 1700-byte read, HELD 470 words
+            # 1eeb-1ef8 1ea4 1f0e-1f12; injection 'new_string_top424_off')
+            or n in NS_TOP_RUN and 'new_string_top424_off' not in pimf.INJECTED) \
             and 'new_string_top_off' not in pimf.INJECTED:
         # (4001: F4 nineteenth milestone, OBSERVED f4_segments starts 1282
         # and 2000, string_operation's f_CopyStringMRB copy of a 4000-word

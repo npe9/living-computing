@@ -102,7 +102,7 @@ def write_marked_value_323c(m):
 
 
 VECTOR_LIMIT_CELL = 0xa000002a      # (10 : 42), decimal 42, u3e_ipl.VECTOR_LIMIT (meaning INFERENCE, value OURS)
-NV_SMALL_RUN = {2}                  # new_vector's small sizes run (F4 twenty-first)
+NV_SMALL_RUN = {2, 3}               # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128)
 VECT0 = 0x10
 
 
