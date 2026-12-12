@@ -234,7 +234,11 @@ def script(upto=None):
            ('select', ['click l %d %d' % POS['dialogue'], 'quiet']),
            ('menu_ll', ['click l %d %d' % POS['dialogue'], 'click l %d %d' % POS['dialogue'], 'quiet']),
            ('goal', ['click l %d %d' % POS['goal_and_plan'], 'quiet']),
-           ('turn', ['key enter', 'quiet'])]
+           ('turn', ['key enter', 'quiet']),
+           # USAGE 4.3, the next turn: "Click twice the left button of the
+           # mouse and select an appropreate item from the menu" (the
+           # double click; the item is the step after, F6 eleventh)
+           ('menu_2', ['click l %d %d' % POS['dialogue'], 'click l %d %d' % POS['dialogue'], 'quiet'])]
     if upto:
         names = [n for n, _ in out]
         if upto in names:

@@ -293,6 +293,23 @@ program's slip; the held route stays the default and stays pinned.
     あいている in the second sentence, whose m_gen asks mood 丁寧.
     RUNS-NO-ORACLE (USAGE prints no dialogue). Screen
     `utter_5_repair_turn.png` re-rendered.
+  - F6 eleventh milestone (2026-12-12): the next turn. The script has
+    a stage `menu_2`, USAGE 4.3's "Click twice the left button of the
+    mouse" in the dialogue window. The double click raises the dialogue
+    window; the coordinator lifts the panes over it (their dots saved)
+    and lays the dialogue window back with window_pane.esp `lay/1`'s
+    last clause, which saves the whole rectangle under it. **New stop
+    (FINDING, the window stand-ins, OURS):** the save memory (65,536
+    words, winfb's number, OURS) is full: six areas in use end at word
+    66,930, so `bitmap_display save/7` refuses the base
+    (`argument 6 is 66930`; save_memory @6a, window_pane @3d6,
+    coordinator @a7e). No kl0 row is involved. Recommendation: bring
+    `lay/1` and `create/7` over to save_under's rule (save only the
+    part that holds other windows; TM-225 p10, the open item in
+    save_memory.esp's head comment), in the window stand-ins' own
+    milestone; then the menu opens and the item ("それで" after a
+    statement, USAGE 4.3) is the next step. No screen: the frame at the
+    stop is mid-restack (the two lifted windows gone).
   - The pool word forms 8b00 / 8c00 / 9800 were followed for tour##
     tt_belief_system: its constants and dynamic cells lie at the end of
     the class record, not where kl0's read_pool looks (ref/psi3/README.md
