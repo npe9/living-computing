@@ -649,6 +649,15 @@ def class_term_text(K, name, body):
                 parts.append(f)
                 walk(t.args[2])
                 return
+        if isinstance(t, K.Vec) and len(t.args) == 2 and K.deref(t.args[0]) in [K.Atom(w) for w in SECTIONS]:
+            # KWIC (IFS No.47, 2026-12-12): a section word right after a
+            # `;` reads as a prefix operator, `... ; local Local`, the
+            # term {local, Local} (dbD_Maker's index classes, kwic-esp
+            # dbDM.esp:1452 `:collect(...) :- {...}; local Local`).  The
+            # same section; an addition (before, refused as no `end`)
+            parts.append(K.deref(t.args[0]).name)
+            walk(t.args[1])
+            return
         parts.append(t)
 
     walk(body)

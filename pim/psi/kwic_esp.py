@@ -60,6 +60,7 @@ ME = '>sys>user>pmpsi'                          # simpos_fs.ME
 LTBROOT = ME + '>ltbroot'                       # INSTALL (1) "ltbroot:" (OURS place)
 SOURCE = LTBROOT + '>source>kwic'               # INSTALL (1), (2) (HELD)
 FILES = ME + '>kwic_files'                      # INSTALL (6)(a) "me:kwic_files" (HELD)
+DBS_ALIAS, DBS = 'DBS', ME + '>dbs'             # yourei.constant "DBS:DB29S>DB_FILE" (HELD); OURS place
 MENU_ITEM = '{"KWIC", yourei_v2##sysLoader}'    # INSTALL (6)(b) (HELD)
 T0 = time.time()
 
@@ -110,6 +111,32 @@ REWRITES = {
          ':catalogue( LibUtil , [ use_package( DeclPackage ) , DeclSource ] , DeclId );',
          'the declaration table catalogued in its package'),
     ],
+    # the same for INSTALL (5): dbD_Maker check_catalogue_Dic/4
+    # (dbDM.esp:197-202) sets the library utility's package to the
+    # dictionary's (db29s) and catalogue_DictionarySource/4 (:1139)
+    # catalogues the made dictionary classes (dic, dic1, dic_SBB, ...) with
+    # it; the held Librarian copy would put them in the process's package
+    # (as dtCompiler's above), and the keyword sheet then finds no
+    # db29s##dic.  OURS: the package named by use_package/1 before them,
+    # read back from the utility (the stand-in's get_package/2)
+    SRC_DIR + 'dbDM.esp': [
+        ('    :catalogue( LiU_C , DicSource , DicIds ),!,',
+         '    :get_package( LiU_C , DicPackage ),\n'
+         '    :catalogue( LiU_C , [ use_package( DicPackage ) | DicSource ] , DicIds ),!,',
+         'the dictionary catalogued in its package'),
+    ],
+    # inEditor_Operator's operator table (inEditor1.esp:784) names the
+    # atom `<+`; the shared lexer (asm/simpos_census/esplex.py) splits the
+    # run into `<` and the prefix `+` (its rule for `X<+1`), and the class
+    # was dropped (`expected ')' got '+'`).  DEC-10 Prolog reads the run
+    # as one atom; quoted here, the same atom (OURS; the lexer is shared
+    # with the census, whose other rows the change would move)
+    SRC_DIR + 'inEditor1.esp': [
+        ('op( <+       , [ fx ]', "op( '<+'     , [ fx ]", 'the atom <+ quoted'),
+        ('    nature\n        esp_operator_pool ;',
+         '    nature\n        esp_operator_pool , kwic_op_table_slot ;',
+         'esp_operator_pool op_table slot'),
+    ],
 }
 # dtCompiler catalogue_DeclSource/5 (dtCompiler.esp:856-859) sets the
 # library utility's package and catalogues the made class term in it.  The
@@ -122,7 +149,159 @@ REWRITES = {
 # 1990 library utility catalogued in the package set; the rewrite gives
 # the same with the copy's own use_package/1.  Not a change to the shared
 # stand-in, whose catalogue/3 PAPYRUS uses.
-ICON_SRC = """class kwic_icon_display_slot has
+# The machine built-ins new_atom/1 and value/2 (owner decision, 2026-12-12,
+# "do recommended": psi/readme/kwic_esp.md "Open decisions" 1 (b)).  espc
+# has no witnessed opcode for either (docs/esp_census.md), so INSTALL (5)'s
+# dbD_Maker is refused at compile.  Until F6 settles their opcodes, each
+# CALL SITE the route reaches is rewritten to a send to the OURS class
+# kwic_builtin (KWIC_BUILTIN_SRC), whose methods are Python models
+# (builtin_new_atom, builtin_value).  ONE flag turns the whole of it off:
+# with OURS_BUILTINS False the held calls are compiled as held (and
+# refused), the pins of round one come back (test_kwic_esp
+# OursBuiltinsOff).  The meanings:
+#   new_atom(Atom): "Generate a new atom, and unify it with Atom." PRINTED,
+#     the ESP manual's Overview (ESPtex overview-e.tex:2724-2725, "KL0
+#     Built-In Predicates" (1) Data handling, type 2).  OURS: the atom's
+#     name, kwic_new_atom_N (N counted per machine), plain so that a class
+#     source made from it reads back.
+#   value(X, V): no held manual describes it (the ESP manual TeX has the
+#     word only in a compiled-code figure, program-e.tex:8730; the cil KL0
+#     table, cil_kl0.esp:277, wraps it without a comment).  INFERENCE from
+#     its held uses, the value part of X's tagged word as an integer:
+#     kappa2 KP_BFMOM.ESP:207-208 `value(STR,ADR), word(ADR,Tag,Value0)`
+#     (a string's address), cal-esp deb2.12 kernel.esp:392 `value(PH,PV),
+#     PV /\ 16#"800000"` (a predicate header's value bits).  OURS body: an
+#     integer is itself, an atom its interning number (kl0 Atom.numbers);
+#     anything else (an address) is refused, not invented.
+OURS_BUILTINS = True
+# The call sites, as (pattern, replacement, why).  value/2 has one call in
+# KWIC (dbDM.esp:575, dbD_Maker set_out_of_tags_to_key_string/3);
+# new_atom/1 has 15 (dbDM.esp:1619, the owner's two named sites with
+# value/2; then, as the route reached them, every other: the slot inits
+# `null` of dbDM_jukugo_search and dbSearch_TaglessSearch, `eol`,
+# `select_all`/`all_but_selected`, the scrolling areas' NONE, the macro
+# bank rsx_trie_macro's EOD, ...).  One pattern covers them all, so the
+# set is the held text's, not a list kept by hand (test_builtin_sites pins
+# the count per file).
+BUILTIN_REWRITES = [
+    (r'(?<![\w:#])new_atom\(\s*([A-Z_]\w*)\s*\)', r':new_atom( #kwic_builtin , \1 )',
+     'new_atom/1 (OURS builtin)'),
+    (r'(?<![\w:#])value\(\s*Value\s*,\s*ValueCode\s*\)', r':value( #kwic_builtin , Value , ValueCode )',
+     'value/2 (OURS builtin)'),
+    (r'(?<![\w:#])apply\(\s*Code\s*,', r':apply( #kwic_builtin , Code ,',
+     'apply/2 (OURS builtin)'),
+]
+KWIC_BUILTIN_SRC = """class kwic_builtin has
+:new_atom(C, A) :- true;
+:value(C, X, V) :- true;
+:apply(C, D, A) :- true;
+end.
+"""
+# apply/2 (an extension of the owner's decision: the route reached it in
+# fncSort, sorting the syutten table at the end of dbm's reading,
+# dbDM.esp:399-400).  PRINTED: TR-044 (KL0 reference, 1984) Appendix A
+# PDF p42 (folio A-5), A.11 Program Control: `apply(Definition,
+# Arguments)` (OCR vis+tes+ndl agree); its use, fncSort quick/4 and thru/7
+# (functions.esp:631, :652, :656) and fncListIndex (:1079, :1126):
+# `apply(Code, {A, B, C})`, Code a slot made by `:get_a_code(#library,
+# fncSort, l, [], compare_vector_ascending, 3, Code)` (:590-601), "the code
+# of one local (l) predicate" (psi/readme/librarian.md get_a_code/7).
+# INFERENCE: apply calls the predicate Definition with the elements of
+# the vector Arguments as its arguments.  OURS: the code is the term
+# kwic_code(ClassId, Name, Arity) that get_a_code/7 gives for Kind l here
+# (the library model refuses Kind l: wrapped in the driver,
+# get_a_code_local), and builtin_apply enters that local predicate.
+
+
+def builtin_sites(t):
+    """[(why, count)] of BUILTIN_REWRITES in the text T"""
+    import re
+    return [(why, len(re.findall(pat, t))) for pat, _r, why in BUILTIN_REWRITES]
+
+
+def builtin_new_atom(m):
+    """kwic_builtin new_atom/2 (above): a fresh atom"""
+    import kl0 as K
+    n = getattr(m, 'kwic_new_atoms', 0)
+    while True:
+        n += 1
+        name = 'kwic_new_atom_%d' % n
+        if name not in K.Atom.table:
+            break
+    m.kwic_new_atoms = n
+    return m.proceed() if m.unify(m.x[0], K.Atom(name)) else m.fail()
+
+
+def builtin_apply(m):
+    """kwic_builtin apply/3 (above): enter the local predicate the code
+    names, its arguments the vector's elements (the caller's continuation
+    kept, as a call)"""
+    import kl0 as K
+    c, a = K.deref(m.x[0]), K.deref(m.x[1])
+    if not (isinstance(c, K.Vec) and len(c.args) == 4 and K.deref(c.args[0]) == K.Atom('kwic_code')
+            and isinstance(a, K.Vec)):
+        raise K.Refusal('simpos', 'apply/2 of %r, %r (OURS model: a kwic_code and a vector)' % (c, a))
+    cid, name, n = K.deref(c.args[1]).name, K.deref(c.args[2]).name, K.deref(c.args[3])
+    if len(a.args) != n:
+        raise K.Refusal('simpos', 'apply/2: %s/%d given %d arguments' % (name, n, len(a.args)))
+    p = [q for q in m.lib.templates[cid].locals if (q.name, q.arity) == (name, n)][0]
+    for i, v in enumerate(a.args):
+        m.x[i] = v
+    m.enter_pred(p)
+    m.pc = (m.code(cid), p.offset)
+
+
+def get_a_code_local(inner):
+    """library get_a_code/7 with Kind l and Sort [] (above): the code of
+    the local predicate Name/Arity of the class, kwic_code(ClassId, Name,
+    Arity) (OURS); fails when the class has no such local.  Any other
+    Kind goes to the library model"""
+    def model(m):
+        import kl0 as K
+        kind, sort = K.deref(m.x[1]), K.deref(m.x[2])
+        if kind != K.Atom('l') or sort != K.NIL:
+            return inner(m)
+        c, name, n = K.deref(m.x[0]), K.deref(m.x[3]), K.deref(m.x[4])
+        if not (isinstance(c, K.Atom) and isinstance(name, K.Atom) and isinstance(n, int)):
+            raise K.Refusal('simpos', 'library get_a_code/7 on %r %r %r' % (c, name, n))
+        cid = c.name if '##' in c.name else PACKAGE + '##' + c.name
+        t = m.lib.templates.get(cid)
+        if t is None or not any((q.name, q.arity) == (name.name, n) for q in t.locals):
+            return m.fail()
+        code = K.Vec([K.Atom('kwic_code'), K.Atom(cid), name, n])
+        return m.proceed() if m.unify(m.x[5], code) else m.fail()
+    return model
+
+
+def builtin_value(m):
+    """kwic_builtin value/3 (above): the value part of an integer or an atom"""
+    import kl0 as K
+    x = K.deref(m.x[0])
+    if isinstance(x, bool) or not isinstance(x, (int, K.Atom)):
+        raise K.Refusal('simpos', 'value/2 of %r (OURS model: integers and atoms only)' % (x,))
+    v = x if isinstance(x, int) else K.Atom.numbers[x.name]
+    return m.proceed() if m.unify(m.x[1], v) else m.fail()
+
+
+# inEditor_Operator set_operators/1 (inEditor1.esp:749-753, HELD) sends
+# `:clear(OpPool!op_table)` before adding KWIC's keyword operators: the
+# SIMPOS esp_operator_pool had a slot op_table (HELD USAGE; the class body
+# is lost, standin/esp_operator_pool.esp).  The stand-in keeps its
+# operators in `operators`, and a slot added there would be inherited by
+# PAPYRUS's, EUODHILOS's and SUM's pools.  So inEditor_Operator gets an
+# OURS nature, kwic_op_table_slot, whose op_table answers clear/1 and does
+# nothing.  INFERENCE: clear empties the pool's table so that only KWIC's
+# operators are left; OURS: not modelled (the stand-in's empty pool means
+# ESP's operators, and those stay)
+ICON_SRC = """class kwic_op_table_slot has
+instance
+attribute op_table is kwic_op_table;
+end.
+class kwic_op_table has
+instance
+:clear(T);
+end.
+class kwic_icon_display_slot has
 instance
 attribute display is kwic_icon_display;
 end.
@@ -138,10 +317,14 @@ end.
 
 def held_text(member):
     """the held file's text as compiled here (REWRITES applied)"""
+    import re
     t = text(member)
     for old, new, why in REWRITES.get(member, ()):
         assert t.count(old) == 1, '%s: the text of rewrite %r moved' % (member, why)
         t = t.replace(old, new)
+    if OURS_BUILTINS:
+        for pat, rep, _why in BUILTIN_REWRITES:
+            t = re.sub(pat, rep, t)
     return t
 
 
@@ -173,7 +356,8 @@ def compile_package():
             defs += d
         names = [d['name'] for d in defs if d['kw'] == 'class']
         rep['classes'], rep['dups'] = len(names), len(names) - len(set(names))
-        ours, _n = espc.parse_text(ICON_SRC, '<kwic_esp.py ICON_SRC>')
+        ours, _n = espc.parse_text(ICON_SRC + (KWIC_BUILTIN_SRC if OURS_BUILTINS else ''),
+                                   '<kwic_esp.py ICON_SRC>')
         rep['ours'] = [d['name'] for d in ours]
         ts, failed = espc.compile_classes(defs + ours, PACKAGE)
         rep['failed'].update({'%s##%s' % (PACKAGE, c): str(e) for c, e in failed.items()})
@@ -199,6 +383,18 @@ def login_com_text(held):
 DB_DIR = 'kwic-esp/db/'
 DB_FILES = ('5G.cil', 'idiom')
 DATA_FILES = ('idiom.def', 'keyMacro.def', 'keyword.def', 'standard.decl', 'yourei.constant')
+
+
+def layout_tabs(t):
+    """db/idiom has 12 tabs, each at a line's start before a `{` (layout).
+    txtstrct.file_codes keeps a tab as 0x0009, and the shared reader's
+    text (simpos_fs.text_of, which kl0 input_terms reads) renders it as the
+    cell `<0009>`, so the 133rd jukugo/2 term does not read; gett/2 then
+    fails at it and the held read_keyword_loop/3 (dbDM_Tsearch.esp:78-88)
+    retries forever (its third clause).  INFERENCE: SIMPOS's reader took a
+    tab as layout.  OURS: each tab placed as a space, for KWIC's database
+    files only (the shared text_of is a kl0/reader question, readme)"""
+    return t.replace('\t', ' ')
 
 
 def add_alias(m, name, path):
@@ -230,11 +426,19 @@ def install(m):
     # package on its first use, or it existed; OURS: made here, empty
     m.lib.packages.setdefault(DECL_PACKAGE, dict(file=None, attrs={}, classes=[]))
     add_alias(m, 'ltbroot', LTBROOT)
+    # the dictionary files' directory: yourei.constant (HELD)
+    # database_dictionary_file_path("DBS:DB29S>DB_FILE"); INSTALL defines
+    # no logical name DBS: (the commented-out entry above it names
+    # "me:kwic_files>TableFiles", the other choice).  INFERENCE: the
+    # installing site had DBS: with DB29S under it; OURS place ME>dbs.
+    # dbm makes DB_FILE itself (dbDM.esp:183-186, directory make/3)
+    add_alias(m, DBS_ALIAS, DBS)
+    txtstrct.directory(m, DBS + '>DB29S')
     # INSTALL (2) the text database: a HELD SUBSET, the smallest text
     # 5G.cil (94,332 bytes of the 16 .cil, 11 MB; MEASURED, the tar
     # listing) and the idiom file (db/idiom) that (5) names
     for n in DB_FILES:
-        txtstrct.put_file(m, SOURCE, n, text(DB_DIR + n))
+        txtstrct.put_file(m, SOURCE, n, layout_tabs(text(DB_DIR + n)))
     for n in DATA_FILES:
         txtstrct.put_file(m, SOURCE, n, text(SRC_DIR + n))
     for n in ('yourei.constant', 'keyMacro.def'):
@@ -317,8 +521,50 @@ instance
 end.
 class date has
 :present(C, D) :- D = #date_time!date;
+:now(C, D) :- :new(C, D), D!day := #date_time!date;
+instance
+attribute day := 0;
+end.
+class table_file has
+instance
+attribute name := 0, full_name := 0, directory := 0, record_size := 0, data := 0, position := 0;
+:full_pathname(F, Name) :- Name = F!full_name;
+:open(F);
+:open(F, Mode);
+:close(F);
+:file_marker(F, F);
+:number(F, N) :- N = F!position;
+:move(F, N) :- F!position := N;
+:get_data(F, F!data);
 end.
 """
+# table_file (a SIMPOS class: "a table file is an ordered collection of
+# fixed-length records ... When a file is created, the record size must be
+# specified", TR-059 PDF p16 (folio 12) (2), PRINTED, OCR ndl; TR-055 PDF
+# p16 "a table file which stores fixed-length records").  KWIC's dbFile
+# (dbFile.esp:13-233, HELD USAGE) is its one user: make_only/4 with the
+# record size in bytes, get_data/2 the file's buffer (a heap vector of
+# record_size/4 words: dbFile divides its length by RecordSize/4), move/2
+# and read/1, write/1 at the record position, file_marker/2 and number/2,
+# read_data/2 and write_data/2 (the header record 0), open/1,2, close/1,
+# full_pathname/2, and :retrieve(#directory, ...) finding it again by its
+# path (get_table_file/2, :158-164).  INFERENCE from those uses: read/1
+# copies the record at the position into the buffer and FAILS past the
+# last record (make_only/5's `(:read(TableFile), !; set_first(Buffer,
+# 1))` on a new file); write/1 copies the buffer to the record at the
+# position (one past the last adds a record); neither moves the position
+# (dbFile moves first, :180-181, :204-207); read_data/2 gives the record
+# at the position as a new vector and write_data/2 writes a vector there
+# (sync/3, :214-222); the marker is the file, its number the position
+# (as dbFile's own file_marker/2, :142).  OURS: the records held on the
+# Python side (m.kwic_tables), the file placed in its directory as a
+# binary_file is; open and close do nothing.  For this session only, in
+# the package simpos (as as_menu_input above)
+# date now/2 and the date's get_string/2: dbD_Maker make_dictionary/12
+# (dbDM.esp:215-217, HELD USAGE) prints `% <the date>` at the start of its
+# report.  INFERENCE: a date object of today, its string the date half of
+# date_time get_string/3's DD-Mon-YY (psi/simpos_files.py
+# date_get_string, itself INFERENCE); bodies OURS (date_get_string2)
 # bitmap_display get_mouse/2 and the mouse's get_position/3: winEssence
 # get_mouse_position_on_superior/2 (windows.esp:109-111, HELD USAGE) places
 # a window centred at the mouse.  INFERENCE: the mouse cursor's place on the
@@ -586,22 +832,379 @@ def qualified_terms(m):
             return K.Cons(conv(t.args[0]), conv(t.args[1]))
         return t
 
+    cache = {}
+
     def wrapped(inp, var_names=None):
-        terms, pos, err = orig(inp, var_names=var_names)
         f = m.get_slot(inp, 'file')
         name = m.get_slot(f, 'full_name') if isinstance(f, K.Instance) else None
         name = simpos_fs.text_of(name.codes()) if isinstance(name, K.Str) else ''
-        if name.startswith(FILES) or name.startswith(LTBROOT):
-            terms = [conv(t) for t in terms]
-        return terms, pos, err
+        if not (name.startswith(FILES) or name.startswith(LTBROOT)):
+            return orig(inp, var_names=var_names)
+        pool = m.input_pool(inp)
+        text = m.get_slot(f, 'contents')
+        if var_names is not None or not isinstance(text, K.Str):
+            terms, pos, err = orig(inp, var_names=var_names)
+            return [conv(t) for t in terms], pos, err
+        if pool is not None:
+            key = (id(text), len(text.codes()), tuple(pool))
+            if key not in cache:
+                terms, _pos, err = orig(inp)
+                cache[key] = ([conv(t) for t in terms], err)
+            terms, err = cache[key]
+            return terms, m.get_slot(inp, 'position'), err
+        # no operator pool asked for: dbD_Maker reads the .cil texts so
+        # (dbDM.esp:442-450, `:create(#standard_input_file, ...)` then
+        # gett/2), and the shared reader's no-pool form (the login files')
+        # has no operators, so `{品詞/名詞, ...}` does not read.
+        # INFERENCE: SIMPOS's standard_input_file read with the system's
+        # operators when none was set; OURS: esp_reader with an empty pool
+        # (op_table: the system operators), for KWIC's files only (a kl0
+        # question, readme).  The terms are cached per text (the shared
+        # input_terms reads the whole file again at each gett/2)
+        key = (id(text), len(text.codes()))
+        if key not in cache:
+            import esp_reader
+            terms, err = esp_reader.read_terms(K, simpos_fs.text_of(text.codes()), [], upto_error=True)
+            cache[key] = ([conv(t) for t in terms], err)
+        terms, err = cache[key]
+        return terms, m.get_slot(inp, 'position'), err
     wrapped._kwic = True
     m.input_terms = wrapped
+
+
+def retrieve_with_wildcard3(m):
+    """:retrieve_with_wildcard(#directory, ^ObjList, Pattern): HELD USAGE
+    dbDM.esp:131 (`&source` of INSTALL (5), each element `{_, Obj}`,
+    :full_pathname(Obj, Name) of it, :137-138), :694, dbUtil.esp:680-683,
+    :1388.  INTERPOLATED: the /4 form without its fourth argument (the
+    directory's path), as psi/apps_simpos.py models /4 (its label there).
+    OURS: kept in the driver, the fresh fourth argument dropped."""
+    import kl0 as K
+    m.x[3] = m.x[2]
+    m.x[2] = K.Var()
+    return m.models[('simpos##directory', 'class', 'retrieve_with_wildcard', 4)](m)
+
+
+def directory_make(m):
+    """:make(#directory, ^Directory, Pathname): PRINTED interface, TR-524
+    PDF p36 (folio 35) Table 3, `:make/c` of class directory (no argument
+    list printed).  HELD USAGE dbDM.esp:183-186 check_ManagerFileDirectory/1
+    (`:retrieve(#directory, _, P)`, else `:make(#directory, _, P)`: the
+    argument places as retrieve/3's).  INFERENCE: makes the last directory
+    of Pathname under the existing directory the rest names (a missing
+    parent is refused, loud: OURS); body OURS, as txtstrct.directory makes
+    one.  Kept in the driver (the shared directory stand-in is inherited by
+    the pimmcsp classes)."""
+    import kl0 as K
+    import simpos_fs
+    p = K.deref(m.x[1])
+    if not isinstance(p, K.Str):
+        raise K.Refusal('simpos', 'directory make/3 on %r' % (p,))
+    t = simpos_fs.text_of(p.codes())
+    cut = max(t.rfind('>'), t.rfind(':'))
+    root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+    parent = m.fs_lookup(root, t[:cut] if t[cut] == '>' else t[:cut + 1], 0)
+    if not isinstance(parent, K.Instance) or parent.cid != 'simpos##directory':
+        raise K.Refusal('simpos', 'directory make/3: no directory %r' % t[:cut + 1])
+    if m.fs_walk(parent, t[cut + 1:]) is not None:
+        return m.fail()
+    full = simpos_fs.text_of(K.deref(m.get_slot(parent, 'full_name')).codes())
+    name = t[cut + 1:]
+    d = K.new_instance(m.lib, 'simpos##directory', m)     # as txtstrct.directory, inside a run
+    m.set_slot(d, 'name', K.Str(name))
+    m.set_slot(d, 'full_name', K.Str(full + '>' + name))
+    m.set_slot(d, 'entries', K.NIL)
+    m.set_slot(d, 'parent', parent)
+    m.set_slot(parent, 'entries', K.Cons(K.Vec([K.Str(name), d]), m.get_slot(parent, 'entries')))
+    return m.proceed() if m.unify(m.x[0], d) else m.fail()
+
+
+def date_get_string2(m):
+    """date get_string/2 (above)"""
+    import datetime
+    import kl0 as K
+    d = K.deref(m.x[1])
+    if not isinstance(d, K.Instance) or d.cid != 'simpos##date':
+        raise K.Refusal('simpos', 'date get_string/2: receiver %r' % (d,))
+    day = datetime.date(1901, 1, 1) + datetime.timedelta(m.get_slot(d, 'day'))
+    ds = '%02d-%s-%02d' % (day.day, 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[day.month - 1],
+                           day.year % 100)
+    return m.proceed() if m.unify(m.x[0], K.Str(ds)) else m.fail()
+
+
+# two_three_tree (a SIMPOS class, missing from the stand-ins: docs/gaps.md
+# row CLS-two_three_tree).  PRINTED: TM-146 PDF p40 (folio 36, OCR
+# ndl+tes agree): "SIMPOS supports the 2-3 tree (class two_three_tree),
+# with which one searches, adds and deletes by key; it is made of stack
+# vectors and reaches any datum in order log n" (in Japanese).  The
+# argument places are HELD USAGE, class methods with the tree as a value:
+#   :get_at(#two_three_tree, Tree, Object, Key)  dbDM.esp:461, :498
+#   :add_at(#two_three_tree, Tree1, Object, Key, Tree2)  :465, :473
+#   :put_at(#two_three_tree, Tree1, Object, Key, Tree2)  :502-503, :764
+#   :get_contents(#two_three_tree, Tree, [{Key, Object}, ...])  :714-718
+# (the object before the key, as the pool classes' add_at/3, :600; the
+# empty tree is [] (:499, :752); get_contents's {Key, Object} from
+# put_ManagerFiles_loop's `{SyuttenCode, BPool}`).  INFERENCE from those
+# uses: get_at fails on a missing key; put_at replaces or adds; add_at
+# adds a key not there (every held add_at follows a failed get_at; a key
+# already there is refused, loud: OURS); get_contents in key order (a
+# search tree; the order of atoms OURS: their names).  OURS
+# representation: the list [{Key, Object}, ...] in key order (not a
+# balanced tree; log n not modelled).  Kept in the driver: a new stand-in
+# class in simpos moves test_csp (cal_esp.md "Pins moved")
+def _ttt_key(k):
+    import kl0 as K
+    k = K.deref(k)
+    if isinstance(k, bool) or not isinstance(k, (int, K.Atom)):
+        raise K.Refusal('simpos', 'two_three_tree: key %r (OURS model: integers and atoms)' % (k,))
+    return (0, k, '') if isinstance(k, int) else (1, 0, k.name)
+
+
+def _ttt_items(t):
+    import kl0 as K
+    out = []
+    t = K.deref(t)
+    while isinstance(t, K.Cons):
+        e = K.deref(t.args[0])
+        out.append((_ttt_key(e.args[0]), K.deref(e.args[0]), e.args[1]))
+        t = K.deref(t.args[1])
+    if t != K.NIL:
+        raise K.Refusal('simpos', 'two_three_tree: not a tree %r' % (t,))
+    return out
+
+
+def _ttt_term(items):
+    import kl0 as K
+    t = K.NIL
+    for _s, k, v in sorted(items, key=lambda x: x[0], reverse=True):
+        t = K.Cons(K.Vec([k, v]), t)
+    return t
+
+
+def ttt_get_at(m):
+    key = _ttt_key(m.x[2])
+    for s, _k, v in _ttt_items(m.x[0]):
+        if s == key:
+            return m.proceed() if m.unify(m.x[1], v) else m.fail()
+    return m.fail()
+
+
+def ttt_put(add):
+    def model(m):
+        import kl0 as K
+        key = _ttt_key(m.x[2])
+        items = _ttt_items(m.x[0])
+        if add and any(s == key for s, _k, _v in items):
+            raise K.Refusal('simpos', 'two_three_tree add_at/5: key %r is there (OURS: not modelled)'
+                            % (K.deref(m.x[2]),))
+        items = [x for x in items if x[0] != key] + [(key, K.deref(m.x[2]), m.x[1])]
+        return m.proceed() if m.unify(m.x[3], _ttt_term(items)) else m.fail()
+    return model
+
+
+def ttt_get_contents(m):
+    items = sorted(_ttt_items(m.x[0]), key=lambda x: x[0])
+    return m.proceed() if m.unify(m.x[1], _ttt_term(items)) else m.fail()
+
+
+def table_make_only(m):
+    """table_file make_only/4 (#table_file, ^File, Pathname, RecordSize)
+    (above): a new, empty table file in the directory the path names
+    (the same name replaced: OURS)"""
+    import kl0 as K
+    import simpos_fs
+    p, size = K.deref(m.x[1]), K.deref(m.x[2])
+    if not isinstance(p, K.Str) or not isinstance(size, int) or size % 4:
+        raise K.Refusal('simpos', 'table_file make_only/4 on %r, %r' % (p, size))
+    t = simpos_fs.text_of(p.codes())
+    cut = max(t.rfind('>'), t.rfind(':'))
+    root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+    d = m.fs_lookup(root, t[:cut] if t[cut] == '>' else t[:cut + 1], 0)
+    if not isinstance(d, K.Instance) or d.cid != 'simpos##directory':
+        raise K.Refusal('simpos', 'table_file make_only/4: no directory %r' % t[:cut + 1])
+    name = t[cut + 1:]
+    f = K.new_instance(m.lib, 'simpos##table_file', m)
+    full = simpos_fs.text_of(K.deref(m.get_slot(d, 'full_name')).codes()) + '>' + name
+    for slot, v in (('name', K.Str(name)), ('full_name', K.Str(full)), ('directory', d), ('record_size', size),
+                    ('data', K.Vec([0] * (size // 4), heap=True)), ('position', 0)):
+        m.set_slot(f, slot, v)
+    ents, t2 = [], K.deref(m.get_slot(d, 'entries'))
+    while isinstance(t2, K.Cons):
+        e = K.deref(t2.args[0])
+        if K.deref(e.args[0]).text != name:
+            ents.append(e)
+        t2 = K.deref(t2.args[1])
+    new = K.NIL
+    for e in reversed(ents):
+        new = K.Cons(e, new)
+    m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(name), f]), new))
+    if not hasattr(m, 'kwic_tables'):
+        m.kwic_tables = {}
+    m.kwic_tables[f.serial] = (f, [])
+    return m.proceed() if m.unify(m.x[0], f) else m.fail()
+
+
+def _table(m, reg, what):
+    import kl0 as K
+    f = K.deref(m.x[reg])
+    if not isinstance(f, K.Instance) or f.serial not in getattr(m, 'kwic_tables', {}):
+        raise K.Refusal('simpos', 'table_file %s on %r' % (what, f))
+    return f, m.kwic_tables[f.serial][1], K.deref(m.get_slot(f, 'position'))
+
+
+def _words(v):
+    import kl0 as K
+    return [K.deref(a) for a in K.deref(v).args]
+
+
+def table_read(m):
+    """table_file read/1 (above)"""
+    import kl0 as K
+    f, recs, pos = _table(m, 0, 'read/1')
+    if not 0 <= pos < len(recs):
+        return m.fail()
+    data = K.deref(m.get_slot(f, 'data'))
+    data.args[:] = list(recs[pos])
+    return m.proceed()
+
+
+def table_write(m):
+    """table_file write/1 (above)"""
+    import kl0 as K
+    f, recs, pos = _table(m, 0, 'write/1')
+    if not 0 <= pos <= len(recs):
+        raise K.Refusal('simpos', 'table_file write/1 at %r of %d records' % (pos, len(recs)))
+    w = _words(m.get_slot(f, 'data'))
+    if pos == len(recs):
+        recs.append(w)
+    else:
+        recs[pos] = w
+    return m.proceed()
+
+
+def table_read_data(m):
+    """table_file read_data/2 (above): (^Vector, File), the receiver last"""
+    import kl0 as K
+    f, recs, pos = _table(m, 1, 'read_data/2')
+    if not 0 <= pos < len(recs):
+        return m.fail()
+    return m.proceed() if m.unify(m.x[0], K.Vec(list(recs[pos]), heap=True)) else m.fail()
+
+
+def table_write_data(m):
+    """table_file write_data/2 (above)"""
+    import kl0 as K
+    f, recs, pos = _table(m, 1, 'write_data/2')
+    if not 0 <= pos <= len(recs):
+        raise K.Refusal('simpos', 'table_file write_data/2 at %r of %d records' % (pos, len(recs)))
+    w = _words(m.x[0])
+    if pos == len(recs):
+        recs.append(w)
+    else:
+        recs[pos] = w
+    return m.proceed()
+
+
+# as_esp_unparser (a SIMPOS nature, missing from the stand-ins; named in
+# TM-161 and TM-364, OCR, docs/simpos/required/classes.tsv).  KWIC's
+# fncSputt (functions.esp:476-583, HELD) takes it as its nature and gives
+# it putc/2 and putb/3 that append to its slot `string`; fncSputt's own
+# methods send it putt/2,3,4 (`:putt(Obj, Term)` with Obj!string := ""
+# before, String = Obj!string after: putt_to_string/3, :560-563),
+# quote_atom/1 and unquote_atom/1 (fncSPutf.esp:228-233, by the putf
+# state's atom mode).  INFERENCE from that use: the nature writes the
+# term's text through the object's putc/putb (an unparser over any
+# output), quoting atoms after quote_atom/1 and not after unquote_atom/1.
+# OURS: the text psi/simpos_files.unparse's (standard_output_file putt/2,
+# KNOWN-PLAINTEXT there), appended to the object's `string` as putb/3
+# would (the receiver's own putc/putb are not sent); the quote mode kept
+# on the Python side.  Only putt/2 and the two modes are modelled
+def unparser_mode(quote):
+    def model(m):
+        import kl0 as K
+        o = K.deref(m.x[0])
+        if not hasattr(m, 'kwic_quote'):
+            m.kwic_quote = {}
+        m.kwic_quote[o.serial] = quote
+        return m.proceed()
+    return model
+
+
+def unparser_putt(m):
+    import kl0 as K
+    import simpos_files
+    o = K.deref(m.x[1])
+    if not isinstance(o, K.Instance) or not any(n.endswith('$string') for n in _slot_names(m, o)):
+        raise K.Refusal('simpos', 'as_esp_unparser putt/2 on %r (OURS model: an object with a string slot)' % (o,))
+    q = getattr(m, 'kwic_quote', {}).get(o.serial, True)
+    text = simpos_files.unparse(K, m.x[0], quote=q)
+    old = K.deref(m.get_slot(o, 'string'))
+    new = K.Str('')
+    new.set_codes(list(old.codes()) + _codes(text))
+    m.set_slot(o, 'string', new)
+    return m.proceed()
+
+
+def _slot_names(m, o):
+    co = m.lib.build(o.cid)
+    return [e.name for e in co.instance_slots]
+
+
+UNPARSER_MODELS = {('quote_atom', 1): unparser_mode(True), ('unquote_atom', 1): unparser_mode(False),
+                   ('putt', 2): unparser_putt}
+
+
+def utility_delete(m):
+    """library_utility delete/2 (UT, ClassIds): "Delete classes from the
+    library" (docs/simpos/subsystems/librarian.md, the library_utility
+    table, row delete/2: USAGE dbDM.esp:1132, the Librarian's Fig.2
+    command `delete`; owner librarian_delete INFERENCE).  dbD_Maker sends
+    it in overwrite mode with the classes get_classes_with_wildcard/5 found
+    for `dic*` (delete_ClassObjects/3, :1125-1132).  OURS body: each id
+    taken out of the machine's library and catalogue; kept in the driver
+    (the shared library_utility stand-in is PAPYRUS's and the Librarian's)"""
+    import kl0 as K
+    t, ids = K.deref(m.x[0]), []
+    while isinstance(t, K.Cons):
+        a = K.deref(t.args[0])
+        if not isinstance(a, K.Atom) or '##' not in a.name:
+            raise K.Refusal('simpos', 'library_utility delete/2: class id %r' % (a,))
+        ids.append(a.name)
+        t = K.deref(t.args[1])
+    if t != K.NIL:
+        raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
+                        'library_utility delete/2: ids %r' % (t,))
+    for cid in ids:
+        m.lib.templates.pop(cid, None)
+        getattr(m, 'catalogue', {}).pop(cid, None)
+        getattr(m, 'codes', {}).pop(cid, None)
+    m.kwic_deleted = getattr(m, 'kwic_deleted', []) + ids
+    return m.proceed()
+
+
+TABLE_MODELS = {('class', 'make_only', 4): table_make_only, ('instance', 'read', 1): table_read,
+                ('instance', 'write', 1): table_write, ('instance', 'read_data', 2): table_read_data,
+                ('instance', 'write_data', 2): table_write_data}
+
+
+TTT_MODELS = {('get_at', 4): ttt_get_at, ('add_at', 5): ttt_put(True), ('put_at', 5): ttt_put(False),
+              ('get_contents', 3): ttt_get_contents}
 
 
 def install_models(m):
     install_simpos(m)
     qualified_terms(m)
     m.models[('simpos##time', 'class', 'present', 2)] = time_present
+    m.models[('simpos##directory', 'class', 'retrieve_with_wildcard', 3)] = retrieve_with_wildcard3
+    m.models[('simpos##directory', 'class', 'make', 3)] = directory_make
+    m.models[('simpos##date', 'instance', 'get_string', 2)] = date_get_string2
+    for (name, n), f in TTT_MODELS.items():
+        m.models[('simpos##two_three_tree', 'class', name, n)] = f
+    for (sec, name, n), f in TABLE_MODELS.items():
+        m.models[('simpos##table_file', sec, name, n)] = f
+    m.models[('simpos##library_utility', 'instance', 'delete', 2)] = utility_delete
+    for (name, n), f in UNPARSER_MODELS.items():
+        m.models[('simpos##as_esp_unparser', 'instance', name, n)] = f
     m.models[('simpos##process', 'instance', 'standard_message', 2)] = standard_message
     for (name, n), f in SYMBOLIZER_MODELS.items():
         m.models[('simpos##symbolizer', 'class', name, n)] = f
@@ -623,6 +1226,15 @@ def install_models(m):
         m.lib.add(t)
     for (cid, sec, name, n), ours in DELEGATED.items():
         m.models[(cid, sec, name, n)] = delegate(ours, name, n)
+    if OURS_BUILTINS:
+        B = PACKAGE + '##kwic_builtin'
+        m.models[(B, 'class', 'new_atom', 2)] = builtin_new_atom
+        m.models[(B, 'class', 'value', 3)] = builtin_value
+        m.models[(B, 'class', 'apply', 3)] = builtin_apply
+        key = ('simpos##library', 'class', 'get_a_code', 7)
+        if not getattr(m.models[key], '_kwic', False):
+            m.models[key] = get_a_code_local(m.models[key])
+            m.models[key]._kwic = True
 
 
 # ---------------------------------------------------------------- the session
@@ -662,7 +1274,7 @@ TOP = [('top', ['click l %d %d' % POS['kwic_item'], 'quiet'])]
 ROUTES = {'start': MENU + TOP + EXIT,
           'dtc': MENU + DTC,
           'dbm': MENU + DTC + DBM,
-          'sheet': MENU + DTC + [('menu2', MENU[0][1])] + TOP + SHEET}
+          'sheet': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET}
 
 
 def script(upto=None, route='start'):
