@@ -68,7 +68,9 @@ PRESETS = {
                ('GSET_SHIFT_WORDS', {0x2225, 0x1c22, 0x1c24})],
     # twins of decided words, met only on a mis-stepped probe path (not on
     # the route): suspend's size dispatch 1a29 / 1a2a, display_console's
-    # vector size 0eb5, the dereference table's VECT2o row 0dca
+    # vector size 0eb5, the dereference table's VECT2o row 0dca (0dca is
+    # on the route since the F4 twenty-first milestone: set_vector_element's
+    # suspension at ipl:boot/0, f4_count F4_STROP 'sve_cancel_vect2')
     'twins': [('SPECIAL_DST_WORDS', {0x1a29}),
               ('MULTIWAY_JR_WORDS', {0x1a2a}),
               ('TAG_TO_VALUE_WORDS', {0x0eb5}),

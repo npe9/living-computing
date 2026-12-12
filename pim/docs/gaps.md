@@ -12,7 +12,7 @@ the source file has the detail.
 
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
-| boot | 10 | 0 | 29 | 39 |
+| boot | 10 | 0 | 32 | 42 |
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
@@ -24,7 +24,7 @@ the source file has the detail.
 | SIMPOS stand-ins | 0 | 159 | 0 | 159 |
 | fonts | 0 | 2 | 1 | 3 |
 | not held | 0 | 0 | 70 | 70 |
-| **all** | **174** | **201** | **122** | **497** |
+| **all** | **174** | **201** | **125** | **500** |
 
 ## What next, in order (across tracks)
 
@@ -33,7 +33,7 @@ The owner's standing priorities it follows: PIM/m and SIMPOS first, multi-PE def
 (2026-12-02); tutorial-usable SIMPOS, Librarian and Pmacs first (2026-12-02); the board
 steps last; the WASM port last.
 
-1. F4 eighth milestone: the sweep's top stops (MC-F4-1..3: the merger's other foster parent, read_variable_without_deref under a shared structure, current_processor's unwritten cell); raise's exception table at 4ef2 by the owner's 2026-12-09 rule (held writer first, else a least-committal OURS table with its boot_assumptions row); then boot0 past scsi_command (377) and the next boot milestone, a counted run from ipl:boot/0 through the first new_atom (pu_fast_plan.md "Boot milestones") (rows: `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `DEC-raise-4ef2`, `BOOT-01`)
+1. F4 counted run from ipl:boot/0 (pu_fast_plan.md "Boot milestones"; twenty-first milestone, owner decision 31): past 66757, put_marked_value on a REFx to a hooked variable, where the held words stop in setup (the ODPF 0 immediate's row on tag 07); then the getb rounds (DATA_IN_RUN widened only to the shapes run), further suspended built-ins (decision 25) and the real wake (decision 24); the sweep's stops (MC-F4-1..3; segments 1282 / 2000 at get_nil on a merger) (rows: `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `BOOT-01`)
 2. The SIMPOS-only applications past their owner-decision stops (disc done 2026-12-09): icotext at LAX/SAX (psi/readme/icotext.md), fuzclust past its OURS datagram loopback at a drawn window given a superior (psi/readme/fuzclust.md); then the next application by census cost (apps_plan.md §4) (rows: `APP-E:icotext`, `APP-E:fuzclust`)
 3. Boot register rows a held routine can lay (BUILD): run the held CSP's initialize / syspara_init for peno, (10 : 42), pmp_pes and wpkbb/wpkbl; 32d2 backed by a table-format reading against make_builtin_table (rows: `BOOT-03`, `BOOT-08`, `BOOT-09`, `BOOT-10`, `BOOT-06`)
 4. MENDELS's last open items: the closed PIMOS windows left on the PSI, a TSL formula in the spc pane (the manual names none: an owner decision) (psi/MENDELS_STATE.md "Next") (rows: `APP-S:mendels`)
@@ -64,7 +64,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 
 ## The rows
 
-### boot (39)
+### boot (42)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -106,6 +106,9 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-36 | 32d3 := {INTo, 00111000} (builtin table, index 2d3 new_vector: inputs 1, outputs 1, V 1000) | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xd3)` (decision 25; the CSP's...; path: F4 counted run (ipl:boot/0 from 5128) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-37 | 3d3 := {COD, 2d3} | ACQUIRE | OURS, laid by as 32d3; path: as 32d3 | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-38 | code cell 2d3 := `new_vector 0, 2`, and the A stage at 2d3 sets R04 := {COD, 24d}; cells 24d := `get_value 2, 1`, 24e := proceed | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xd3)` / `start()` (decision 2...; path: not run before the stop 5131 (the goal is not woken) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-39 | 32c0 := {INTo, 00211000}, 3c0 := {COD, 2c0}, code cell 2c0 := `b_add 0, 1, 3` (22:c0000103, one A-stage cell), 24f := `get_value 3, 2`, 2... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xc0)` (decision 25 in its one...; path: F4 counted run (ipl:boot/0 5131 and 5140) | the original producer: none (24f / 250 free: no S2 immediate names them, f4_ahead2 dsites) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-40 | 32c2 := {INTo, 00211000}, 3c2 := {COD, 2c2}, code cell 2c2 := `b_multiply 0, 1, 3` (22:c2000103), 256 := `get_value 3, 2`, 257 := proceed | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xc2)` (as 32c0); path: F4 counted run (ipl:boot/0 5138, x a REFx to a HOOKx: a variable ot... | the original producer: none (258 is a named S2 site: the next block must skip it) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-41 | 32d0 := {INTo, 00321000}, 3d0 := {COD, 2d0}, code cell 2d0 := jump 251; 251-252 := `set_vector_element 0, 1, 2, 5, 6` (two cells, w4 / w5... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xd0)` (decision 25 in its jum...; path: F4 counted run (ipl:boot/0, set_vector_element on an unbound vector... | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 | DEC-raise-4ef2 | F4 raise: the exception table at 4ef2 ([R0c + R01]) has no held writer | BUILD | none (raise not taken); decided (owner 2026-12-09): search for a held writer first; if none, a least-committal OURS table with a boot_assumptions.md row and an injection | a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs | `ref/pu/readme/f4.md` |
 
 ### microcode (38)

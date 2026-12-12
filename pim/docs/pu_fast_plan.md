@@ -1306,6 +1306,25 @@ the held words add it (0ce1 returns at once on a REFx; the only other arm,
 pimm.py suspends the goal there. An owner question (f4.md twentieth
 milestone, section 6).
 
+31. **An ODPF 2 entry whose dereference ends at an unbound variable
+    dispatches on TGT column 5's unbound row** (owner, 2026-12-11, "do
+    recommended", on the twentieth milestone's b_add question). The
+    S stage takes entry | 4 ('call 0d87') instead of the entry; 0d87 ->
+    0dd9 -> 4d80 is decision 25's suspension. The bound-integer arm is
+    unchanged. INFERENCE, scoped to the (kind, REF tag, end tag) triples
+    run (`setup.ODPF2_UNBOUND`, f4_count F4_SETUP `odpf2_unbound_*`, each
+    with its `off_` injection); the rival row 7 (the illegal-x exit) is
+    the injection `odpf2_unbound_row7`, caught at 5131.
+
+**Status (F4 twenty-first milestone, ref/pu/readme/f4.md):** decision 31
+is laid; the held words reach 4d80 (0d87 -> 0dd9) and match decision 25's
+cells for b_add, b_multiply and set_vector_element (32c0 / 32c2 / 32d0,
+f4_count BB_SUSPEND). boot0 stays 2030. boot/0 goes 5131 -> 66757, through
+the woken goals, getb's first reads (data_in of 1700 bytes), the sized
+refills and a 13-argument goal's extension record; the stop is
+put_marked_value on a REFx to a hooked variable, where the held words
+stop in setup (the ODPF 0 immediate's row on tag 07, not run).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 

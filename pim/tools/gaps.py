@@ -342,12 +342,12 @@ def hand_rows():
 # ---------------------------------------------------------------- the order
 # (what, row ids it advances).  Hand-kept; a judgement (see the docstring).
 ORDER = [
-    ('F4 eighth milestone: the sweep\'s top stops (MC-F4-1..3: the merger\'s other foster parent, '
-     'read_variable_without_deref under a shared structure, current_processor\'s unwritten cell); raise\'s '
-     'exception table at 4ef2 by the owner\'s 2026-12-09 rule (held writer first, else a least-committal OURS '
-     'table with its boot_assumptions row); then boot0 past scsi_command (377) and the next boot milestone, a '
-     'counted run from ipl:boot/0 through the first new_atom (pu_fast_plan.md "Boot milestones")',
-     ['MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'DEC-raise-4ef2', 'BOOT-01']),
+    ('F4 counted run from ipl:boot/0 (pu_fast_plan.md "Boot milestones"; twenty-first milestone, '
+     'owner decision 31): past 66757, put_marked_value on a REFx to a hooked variable, where the held '
+     'words stop in setup (the ODPF 0 immediate\'s row on tag 07); then the getb rounds (DATA_IN_RUN '
+     'widened only to the shapes run), further suspended built-ins (decision 25) and the real wake '
+     '(decision 24); the sweep\'s stops (MC-F4-1..3; segments 1282 / 2000 at get_nil on a merger)',
+     ['MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'BOOT-01']),
     ('The SIMPOS-only applications past their owner-decision stops (disc done 2026-12-09): icotext at LAX/SAX '
      '(psi/readme/icotext.md), fuzclust past its OURS datagram loopback at a drawn window given a '
      'superior (psi/readme/fuzclust.md); then the next '
