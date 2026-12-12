@@ -2374,7 +2374,21 @@ class F6EleventhMilestone(unittest.TestCase):
     """The F6 eleventh milestone's kl0.py readings (docs/pu_fast_plan.md
     F6-16..F6-21).  F6-16 / F6-17 (the held clauses and their 8c00 links)
     are pinned by psi/test_papyrus.py test_held_clauses.  Injections,
-    OBSERVED: tools/injections/kl0_f6_eleventh.json (its header)."""
+    OBSERVED 2026-12-12 (tools/injections/kl0_f6_eleventh.json, 11 of 11
+    caught as documented, with test_papyrus, test_cal_esp, test_gog_esp):
+      held_clauses_off, clause_link_off_by_one, clause_pool_base_13,
+        clause_args_unshared: test_papyrus test_held_clauses,
+        test_manual_route, test_route.
+      held_clauses_record_order: test_papyrus test_held_clauses.
+      symbolizer_unbound_refuses: test_symbolizer_unbound_fails;
+        test_cal_esp test_commands, test_retrieve_answers_no, test_route,
+        test_tree_drawings.
+      input_system_ops_off: test_input_system_ops; test_cal_esp
+        test_commands, test_route, test_tree_drawings.
+      input_tab_layout_off: test_file_text_tab.
+      value_refuses: test_value_word.
+      putf_tilde_not_a_modifier, putf_nmd_removed: test_gog_esp
+        test_score_route."""
 
     def _m(self):
         m = K.Machine(machine().lib)
