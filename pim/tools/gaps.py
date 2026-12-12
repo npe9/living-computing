@@ -586,10 +586,10 @@ def hand_rows():
 # ---------------------------------------------------------------- the order
 # (what, row ids it advances).  Hand-kept; a judgement (see the docstring).
 ORDER = [
-    ('PIM/m first, F4 past the twenty-third milestone (docs/pu_fast_plan.md F4 status; '
-     'ref/pu/readme/f4.md "F4, twenty-third milestone"): ipl:boot/0 stops at 660895, proceed at the OURS '
-     'cell 201 with crr run out after execute\'s run-out requeue, where the held words stop at 219f (a read '
-     'of cell [R06] never written): an owner question on cell 201 and the run-out path, with rivals; then '
+    ('PIM/m first, F4 past the twenty-fourth milestone (docs/pu_fast_plan.md F4 status; '
+     'ref/pu/readme/f4.md "F4, twenty-fourth milestone"): ipl:boot/0 stops at 760052, b_shift_left with y a '
+     'REFx to an unbound cell, which the held words (as pu.py reads 29b9) shift by instead of suspending: '
+     'an owner question, recommended reading a pu.py misread of 29b9\'s S1 (then decision 25 for b_shift_left); then '
      'the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the '
      'sweep\'s stops (MC-F4-1..3); '
      'toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and '
