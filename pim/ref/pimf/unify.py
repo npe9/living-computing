@@ -695,6 +695,13 @@ def get_nil_3820(m):
     if kind == 'merger' and len(refs) == 1 and refs[0][0] == REF \
             and 'merger_close_off' not in pimf.INJECTED:
         return merger_close(m, w)
+    if kind == 'hook' and len(refs) == 1 and refs[0][0] == REF \
+            and 'get_nil_hook_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 21290, 40 held
+        # words): a hooked variable through one REFo, bound to nil and its
+        # goal woken, as get_integer's (bind_hook).  Injection
+        # 'get_nil_hook_off'
+        return bind_hook(m, w, refs, pimf.NIL)
     if kind != 'var' or len(refs) != 1 or refs[0][0] != REF or 'get_nil_off' in pimf.INJECTED:
         raise Unreached('get_nil: %s (%s) through %s, not run' % (fmt(w), kind, [fmt(r) for r in refs]))
     m.setM(w[1], pimf.NIL)

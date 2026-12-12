@@ -369,6 +369,11 @@ _PUT_VECTOR_N = pimf.ROUTINES['put_vector_N']
 
 
 def _pop_list(m, reg):
+    if reg == 0x1a and 'pv2_pop2_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 21012, put_vector_N
+        # [02] on an empty R1a, HELD 17 words): R1a's pop with its refill
+        # (pimf.pop2).  Injection 'pv2_pop2_off' (the old raise)
+        return m.pop2()
     h = m.R(reg)
     c = h[1]
     nxt = m.M(c)
@@ -484,7 +489,19 @@ def _pop_big(m, k):
     c = h[1]
     nxt = m.M(c)
     if nxt[0] == pimf.ATOM:
-        raise Unreached('new_string: (10 : %x) empty, the refill not run' % k)
+        if k != 0xa or 'big_refill_off' in pimf.INJECTED:
+            raise Unreached('new_string: (10 : %x) empty, the refill not run' % k)
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 24433, HELD 197
+        # words 3356-3364 336c-3375): the last block popped as it stands
+        # ((10 : a) := its nil link, 3362), then create_shoen's refill of
+        # the same list, four 32-cell blocks cleared (shoen._shoen_refill,
+        # the same held words 336c-3375), R1f retagged REFo (3363).
+        # Injection 'big_refill_off'
+        import shoen
+        m.setM(head, nxt)
+        shoen._shoen_refill(m)
+        m.setR(0x1f, (REF, m.R(0x1f)[1]))
+        return c
     m.setM(head, nxt)
     # 3363 retags R1f REFo, as the sized pop 3337-3346 does (HELD on F4's run)
     m.setR(0x1f, (REF, m.R(0x1f)[1]))

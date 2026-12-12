@@ -233,8 +233,10 @@ class Machine:
         nxt = self.M(c)
         if nxt[0] == ATOM and 'r19_refill' not in INJECTED:
             self.refill_cells()
+            self.last_pop_refilled = True
         else:
             self.setR(0x19, nxt)
+            self.last_pop_refilled = False
         self.setM(c, (UNDF, 0))
         return c
 

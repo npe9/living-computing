@@ -49,7 +49,24 @@ def int_operand(m, n):
 BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, UNDF)}
 # collect_value's string records run (the words L after the record word; F4
 # twenty-first milestone, ipl:boot/0 5232 and 7296)
-CVAL_STRG_RUN = {2, 423}
+CVAL_STRG_RUN = {2, 423, 420}
+
+
+def strg_record_free(m, rec, first=None):
+    """collect_value's string record onto its size class (10 : k) (3076
+    30b7-30bb / 30c0-30c4 30a0 30a7 3097 3098; collect_value_3000's note):
+    L = the record word's low 24 bits, k = L + 1 under 8, else 4 + the bit
+    length of L.  first: what runs before (the REFo's free)"""
+    ln = m.M(rec)[1] & 0xffffff
+    k = ln + 1 if ln < 8 else 4 + ln.bit_length()
+    if ln not in CVAL_STRG_RUN:
+        raise Unreached('collect_value of a string record of %d words, not run' % ln)
+    if first is not None:
+        first()
+    head = 0xa0000000 + k
+    old = m.M(head)
+    m.setM(head, (VECT0 | 1, rec))
+    m.setM(rec, old)
 
 
 # arith (b_add, b_subtract): arith.py (F3 family (A))
@@ -424,6 +441,21 @@ def collect_value_3000(m):
         m.setM(w[1], h)
         m.setR(0x1a, (h[0], w[1]))
         return
+    if w[0] == VECT0 + 4 and 'cval_v2_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 21248, HELD 3 words
+        # 3010 302a 3075): a VECT2o held directly back on R1a: its cell 0
+        # := R1a's word, R1a := {VECT0x, it}.  Injection 'cval_v2_off'
+        h = m.R(0x1a)
+        m.setM(w[1], h)
+        m.setR(0x1a, (VECT0 | 1, w[1]))
+        return
+    if w[0] == STRG and 'cval_strg_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone (OBSERVED ipl:boot/0 19411, HELD 17
+        # words 3010 3036 3076 30b7-30c4 30a0 30a7 3097 3098 3077): an
+        # MRB-off string held directly: its record onto its size class, as
+        # through a REFo (strg_record_free).  Injection 'cval_strg_off'
+        strg_record_free(m, w[1])
+        return
     if w[0] == VECT0 + 2:
         h = m.R(0x19)
         m.setM(w[1], h)
@@ -471,15 +503,7 @@ def collect_value_3000(m):
             # (10 : d) run, 7296: L vs L + 1 vs L - 1 NOT discriminated).
             # The R19 / R1a classes (30b5 / 30b6) NOT run.  Injection
             # 'cval_refo_strg_off'
-            ln = m.M(c[1])[1] & 0xffffff
-            k = ln + 1 if ln < 8 else 4 + ln.bit_length()
-            if ln not in CVAL_STRG_RUN:
-                raise Unreached('collect_value of a string record of %d words, not run' % ln)
-            free_refo(m, w, FREE_STAMP, head_tag=FREE_STAMP)
-            head = 0xa0000000 + k
-            old = m.M(head)
-            m.setM(head, (VECT0 | 1, c[1]))
-            m.setM(c[1], old)
+            strg_record_free(m, c[1], lambda: free_refo(m, w, FREE_STAMP, head_tag=FREE_STAMP))
             return
         if c[0] == LIST and 'cval_refo_atomic_off' not in pimf.INJECTED:
             # a REFo to an MRB-off LIST (f4_arms cval_refo_listo: 3018 3024

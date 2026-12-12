@@ -552,7 +552,12 @@ def fep_command(m):
         m.setM(rec, (pimf.ATOM, 0))
         m.setM(rec + 1, (INT, BUSY_HEAD))
         m.setM(BUSY_HEAD + 1, (pimf.ATOMx, rec))
-        m.setR(3, (INT, 0xd))
+        # (F4 twenty-first milestone, OBSERVED ipl:boot/0 20355: when the
+        # last pop took R19's refill, 3324 -> 3365-336a, R03 is the refill's
+        # lc, -1; injection 'scsi_queue_r03_13')
+        refilled = getattr(m, 'last_pop_refilled', False) \
+            and 'scsi_queue_r03_13' not in pimf.INJECTED
+        m.setR(3, (INT, pimf.M32 if refilled else 0xd))
         m.setR(0xe, (INT, 0))
         m.setR(4, (pimf.COD, m.pc + 3))
         m.npc = m.pc + 2

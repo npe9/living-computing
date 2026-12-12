@@ -523,7 +523,13 @@ def switch_on_constant_2425(m):
         if v[0] == UNDF:
             note_suspension(m, w)
             return
-        if w[0] == REFx and v[0] in (INT, ATOM):
+        if w[0] == REFx and v[0] in (INT, ATOM) \
+                or w[0] == REF and v[0] in (INT | 1, ATOM | 1) \
+                and 'soc_refo_mrb_off' not in pimf.INJECTED:
+            # (a REFo to an MRB-on atomic value the same, nothing freed:
+            # F4 twenty-first milestone, OBSERVED ipl:boot/0 21278, HELD 14
+            # words 2425 2420 2421 246b-2470 2481-2483 248b; injection
+            # 'soc_refo_mrb_off')
             w = refx_value(v)
             m.setA(m.x, w)
         elif w[0] == REF and v[0] in (INT, ATOM) and 'soc_refo_off' not in pimf.INJECTED:
