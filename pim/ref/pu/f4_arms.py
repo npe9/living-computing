@@ -66,6 +66,12 @@ VECT0 = ST.VECT0
 VECT, VDESC, COD = ST.VECT, ST.VDESC, ST.COD
 
 
+# F4 twenty-second milestone (owner decision 32): the REFx -> INTo triple is
+# laid only here (SYNTHETIC, f4_arms pmv_refx_into); the counted run's
+# triples are f4_count F4_SETUP 'odpf0_refx_*'
+SU.ODPF0_REFX.add(('put_marked_value', REFx, INT))
+
+
 def vect(n, mrb=False):
     return VECT0 + 2 * n + (1 if mrb else 0)
 
@@ -284,6 +290,12 @@ def cases():
         case('wmv_refo_listo', ins('write_marked_value', 0), {0: (REF, c1)}, {c1: (LIST, c3)},
              r={2: (LIST, c2)}),
         case('pmv_refo_strgx', ins('put_marked_value', 1, 0), {0: (REF, c1)}, {c1: (STRGx, c3)}),
+        # F4 twenty-second milestone (owner decision 32, setup.ODPF0_REFX_ROW):
+        # put_marked_value on a REFx, the other row 327c.  To a HOOKo (the
+        # boot/0 66757 shape) and, SYNTHETIC only, to an INTo, where the
+        # rival row 0 (the freeing walk) frees the shared cell onto R19
+        case('pmv_refx_hooko', ins('put_marked_value', 1, 0), {0: (REFx, c1)}, {c1: (HOOK, c2)}),
+        case('pmv_refx_into', ins('put_marked_value', 1, 0), {0: (REFx, c1)}, {c1: (INT, 5)}),
         case('wmv_refo_strgx', ins('write_marked_value', 0), {0: (REF, c1)}, {c1: (STRGx, c3)},
              r={2: (LIST, c2)}),
     ]
@@ -628,7 +640,7 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'eex_walk_c3_absent': 'held-stop',
                'pmv_mh_x': 'held-stop',          # ODPF 0 on a REFx: the row not run
                'wmv_mh_x': 'held-stop'}   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
-ARMS_N = 291            # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
+ARMS_N = 293            # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
 
 
 def run():
@@ -827,6 +839,11 @@ INJECT = {
     'pimf:sve_mrb_on': ('sve_vect1x', 'sve_vect2x', 'sve_vect3x', 'sve_vect6x', 'sve_vectx'),
     'pimf:sve_r03_int': ('sve_vect3o',),
     'setup:mid_unlink_s2_off': ('gv_mh_mid',),
+    # F4 twenty-second milestone (owner decision 32)
+    'pimf:pmv_refx_hook_off': ('pmv_refx_hooko',),
+    'setup:odpf0_refx_row0': ('pmv_refx_into',),
+    'setup:odpf0_refx_row3': ('pmv_refx_hooko', 'pmv_refx_into'),
+    'setup:odpf0_refx_off': ('pmv_refx_hooko', 'pmv_refx_into'),
 }
 
 
@@ -852,6 +869,12 @@ def inject(name):
         F.NO_PECXY[0] = True
     elif n == 'pop32_plain_off':
         F.F4_OFF.add('pop32_plain')
+    elif n == 'odpf0_refx_row0':
+        SU.ODPF0_REFX_ROW = 0
+    elif n == 'odpf0_refx_row3':
+        SU.ODPF0_REFX_ROW = 3
+    elif n == 'odpf0_refx_off':
+        SU.ODPF0_REFX_ROW = None
     elif n == 'smv_mhook_r19_off':
         F.F4_OFF.add('smv_mhook_r19')
     else:

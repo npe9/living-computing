@@ -1564,7 +1564,15 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             #   alf_equal on 0802's latch (pu.ALF_EQUAL_WORDS: the two
             #   values equal; get_value 3, 4 on two atoms)
             ('uv_w1d', {0x0e0d}, 'LONG_EM1_FREE_W_WORDS'),
-            ('uv_alf_equal', {0x0841}, 'ALF_EQUAL_WORDS'))
+            ('uv_alf_equal', {0x0841}, 'ALF_EQUAL_WORDS'),
+            # F4 twenty-second milestone: 34c2, the INTo exit of the freeing
+            # dereference 34be-34dd (wait_value 391c's call, boot/0 67963):
+            # its own CNDF 1 forms the COND the routine returns (as 34db,
+            # pu.J1_CNDF_WORDS), carry of 'W1d <- MDR1' (MDR1 + 0: false),
+            # so 391d's branch to the suspension 3a36 is not taken and 391e
+            # ends on 391d's equal (CNDF 5)
+            ('wv_deref_j1', {0x34c2}, 'J1_CNDF_WORDS'),
+            ('wv_deref_cnd1', {0x34c2}, 'CND1_WORDS'))
 # F4 sixteenth milestone: entry-scoped S-stage rules (setup.py, INFERENCE,
 # inert outside F4): name -> (setup set, the entry)
 F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
@@ -1583,7 +1591,12 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf2_unbound_add_refo': ('ODPF2_UNBOUND', ('b_add', 0x06, 0x08)),       # 5140
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
-            'wint_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_integer')}
+            'wint_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_integer'),
+            # F4 twenty-second milestone (owner decision 32): put_marked_value
+            # (ODPF 0, immediate REFo) on a REFx starts at the other row,
+            # entry | 4 (setup.ODPF0_REFX_ROW, INFERENCE): each (kind, A[y]
+            # as held, the end) met on ipl:boot/0
+            'odpf0_refx_hooko': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x0a))}   # 66757
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -1635,6 +1648,9 @@ def apply_f4():
     # 2715 held words (a resource exchange of several packets), past the
     # 2000-word default: a run limit, not a reading
     U3.STEP_LIMIT.setdefault('proceed', 8000)
+    # F4 twenty-second milestone: getb's second data_in (7956 bytes, boot/0
+    # 66893) copies 1989 words in 644c / 644d: a run limit, not a reading
+    U3.STEP_LIMIT['proceed'] = max(U3.STEP_LIMIT['proceed'], 20000)
     # F4 sixteenth milestone: new_string of 4097 cells (the SCSI driver's
     # buffer) runs 4178 held words: a run limit, not a reading
     U3.STEP_LIMIT.setdefault('new_string', 20000)
@@ -2772,7 +2788,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'cval_strg0_off', 'wait_nil_refo_fail_off', 'clist_stamp_off',
            'wait_nil_list_fail_off', 'wint_hooked_refx_off', 'scsi_copy_off',
            'gi_chain2_free_off', 'read_refx_refo_off',
-           'r1a_refill_off'):
+           'r1a_refill_off', 'pmv_refx_hook_off', 'get_nil_merger2_off', 'cval_strg_cap_off', 'wc_refo_off', 'wait_value_refo_int_off', 'cpfm_r03_three'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -2782,6 +2798,20 @@ def _inj_odpf2_unbound_row7():
     2975, family (A)'s row 4 vs 7 question) instead of entry | 4 ('call
     0d87')"""
     SU.ODPF2_UNBOUND_ROW = 7
+
+
+@injection('odpf0_refx_row0')
+def _inj_odpf0_refx_row0():
+    """decision 32's rival: the entry (3278, the own row's freeing walk,
+    MAR1 := the REFx's pointer) instead of entry | 4"""
+    SU.ODPF0_REFX_ROW = 0
+
+
+@injection('odpf0_refx_row3')
+def _inj_odpf0_refx_row3():
+    """decision 32's second rival: entry | 3 (327b, TGT column 0's byte for
+    REFx), the other row's S-stage form"""
+    SU.ODPF0_REFX_ROW = 3
 
 
 @injection('sr_lz_sign')

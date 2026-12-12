@@ -375,6 +375,25 @@ def wait_value_38d6(m):
     content, 390a-354d): on; R03 := R19's word (HELD 1012).  Other kinds
     and the fail arm NOT run."""
     a0, b0 = m.A(m.x), m.A(m.y)
+    if a0[0] == REF and b0[0] == REF and 'wait_value_refo_int_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 67963, HELD 12
+        # words 38c2 38c3 391b 391c 34be-34c0 34d4 34d5 34c2 391d 391e, with
+        # f4_count's wv_deref_j1 / wv_deref_cnd1 reading of 34c2): both
+        # through one REFo to an INTo, the values equal: A[x] := x's value,
+        # its cell freed (38c3: the cell := R19's word); A[y] := y's value,
+        # its cell freed by 34be's walk (34d4 / 34d5: the cell := R19's
+        # word stamped VECT0x, R19 := {VECT0x, cell}); on (391e).  Unequal
+        # values (391f, the fail exit), other values and chains NOT run.
+        # Injection 'wait_value_refo_int_off' (the old raise)
+        va, ra = sderef(m, a0)
+        vb, rb = sderef(m, b0)
+        if va is not None and vb is not None and len(ra) == 1 and len(rb) == 1 \
+                and va[0] == INT and vb[0] == INT and va == vb:
+            m.setA(m.x, va)
+            free_refo(m, ra[0])
+            m.setA(m.y, vb)
+            free_refo(m, rb[0], VECT0 | 1, head_tag=VECT0 | 1)
+            return
     if a0[0] == INT and b0[0] == INT and 'wait_value_int_off' not in pimf.INJECTED:
         # F4 fourth milestone (OBSERVED MODEL-STARTED: 193118385 equal,
         # 193118352 not: 38c2 -> 391b -> 3918 (-391a)): two INTo held
@@ -468,4 +487,18 @@ def calculate_priority_from_minimum_1dda(m):
     fp = m.R(0x13)[1]
     high, low = m.M(fp + 9)[1], m.M(fp + 10)[1]
     m.setA(m.y, (INT, (low + ((high - low) >> 12) * x[1]) & M32))
-    m.setR(3, (INT, 3))
+    if 'cpfm_r03_three' in pimf.INJECTED:
+        m.setR(3, (INT, 3))
+    else:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 67985, HELD 43
+        # words, R03 2 where 1131 / 61247 left 3): 1d9a 'R03 <- MAR1' with
+        # MAR1 := 1d94's EM2 constant 6, then one count down per pass of
+        # the digit loop 1d9f-1da3 (4 bits a pass): R03 := 6 - the hex
+        # digits of the smaller factor (3800 at 61247: 3 passes; 4096 at
+        # 67985: 4).  Only 3 and 4 digits run; a zero factor and 1d99's arm
+        # NOT run.  Injection 'cpfm_r03_three' (the old constant)
+        d = (high - low) >> 12 & M32
+        f = min(x[1], d)
+        if f == 0:
+            raise Unreached('calculate_priority_from_minimum: a zero factor, not run')
+        m.setR(3, (INT, 6 - len('%x' % f)))

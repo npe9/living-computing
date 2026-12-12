@@ -48,8 +48,8 @@ def int_operand(m, n):
 # setup.ODPF2_UNBOUND (f4_count F4_SETUP): 5131, 5138, 5140
 BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, UNDF)}
 # collect_value's string records run (the words L after the record word; F4
-# twenty-first milestone, ipl:boot/0 5232 and 7296)
-CVAL_STRG_RUN = {2, 423, 420}
+# twenty-first milestone, ipl:boot/0 5232 and 7296; 1987: twenty-second, 67547)
+CVAL_STRG_RUN = {2, 423, 420, 1987}
 
 
 def strg_record_free(m, rec, first=None):
@@ -69,6 +69,14 @@ def strg_record_free(m, rec, first=None):
         m.setR(0x19, (VECT0 | 1, rec))
         return
     k = ln + 1 if ln < 8 else 4 + ln.bit_length()
+    if k > 13 and 'cval_strg_cap_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 67547, L 1987,
+        # HELD 18 words .. 30c0-30c4 30a0 30a7 3097 3098: the record onto
+        # (10 : d)): the multiway 30c4 'jump 30a0 | jr' has four rows,
+        # 30a0-30a3 = (10 : d) .. (10 : a), so the class stops at d (13)
+        # (INFERENCE from the table's extent; only L 1987 run above 13).
+        # Injection 'cval_strg_cap_off'
+        k = 13
     if ln not in CVAL_STRG_RUN:
         raise Unreached('collect_value of a string record of %d words, not run' % ln)
     if first is not None:

@@ -38,6 +38,15 @@ def marked(m, n, unbound=False):
         v = (REFx, w[1])
         m.setA(n, v)
         return v
+    if w[0] == REFx and unbound and m.M(w[1])[0] & ~1 == HOOK \
+            and 'pmv_refx_hook_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (owner decision 32; OBSERVED ipl:boot/0
+        # 66757, put_marked_value on a REFx to a HOOKo: 327c 3281 327d 327e
+        # 3292 3291 3297, nothing freed): A[n] := the REFx as held.  A
+        # REFx to an UNDF / MHOOK, or a chain of two, NOT run.  Injection
+        # 'pmv_refx_hook_off' (the old raise)
+        m.setA(n, w)
+        return w
     if w[0] == REFx and mh and not unbound and m.M(w[1])[0] == MHOOK:
         # F4 sixth milestone (f4_arms smv_mh_x: 32b4): set_marked_value of a
         # REFx to an MHOOKed variable: the REFx as held, A[n] unchanged.

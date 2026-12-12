@@ -704,6 +704,17 @@ def get_nil_3820(m):
     if kind == 'merger' and len(refs) == 1 and refs[0][0] == REF \
             and 'merger_close_off' not in pimf.INJECTED:
         return merger_close(m, w)
+    if kind == 'merger' and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+            and 'get_nil_merger2_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 66762, 35 held
+        # words 3838 0cda 0cdb 0d52 0cf1-0cf5 0cf8 0cf9 3839 0c02 .. 3e53
+        # 3c70-3c76 3c8b): a merger input through two REFo.  The first cell
+        # goes on R19 under the REFo's own tag (0cf8 / 0cf9, as the guards'
+        # col_free), then the input is closed through the second as through
+        # one (merger_close; here a count above 1).  Injection
+        # 'get_nil_merger2_off'
+        free_refo(m, refs[0])
+        return merger_close(m, w)
     if kind == 'hook' and len(refs) == 1 and refs[0][0] == REF \
             and 'get_nil_hook_off' not in pimf.INJECTED:
         # F4 twenty-first milestone (OBSERVED ipl:boot/0 21290, 40 held

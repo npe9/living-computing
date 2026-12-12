@@ -512,7 +512,7 @@ def _pop_big(m, k):
 # milestone, ipl:boot/0: the loader's strings after the getb reads, each
 # the same arm 1eeb-1ef8 1ea4 1f0e-1f12 on the held words; 33 .. 4096
 # otherwise NOT run, the class edge not read)
-NS_TOP_RUN = {424, 421}
+NS_TOP_RUN = {424, 421, 1988, 1985}  # 1988: F4 twenty-second, boot/0 67216 (after the 7956-byte data_in)
 
 
 def _new_string_cell(m, n):
