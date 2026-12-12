@@ -39,7 +39,8 @@ def rv_shared(m, sp, c):
         n += 1
         if n > 2:
             raise Unreached('read_variable (shared): a chain of %d REFs, not run' % n)
-    if w[0] not in RV_SHARED_RUN or 'rv_shared_rows_off' in pimf.INJECTED and w[0] not in (0, 2, 3):
+    if w[0] not in RV_SHARED_RUN or 'rv_shared_rows_off' in pimf.INJECTED and w[0] not in (0, 2, 3) \
+            or w[0] == 0x1c and 'rv_shared_1c_off' in pimf.INJECTED:   # (1c: f4_segments 1282 / 2023, F4 twenty-third)
         raise Unreached('read_variable (shared, 349c): the end %s, that row not run' % fmt(w))
     if w[0] in (UNDF, 0x0a, 0x0b):
         if last is None:

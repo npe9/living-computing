@@ -340,10 +340,13 @@ F4_BOOT_PINNED = {'matched': 660895, 'words': 3741500, 'kinds': 149, 'order_diff
 # data_in_words_zero, new_vector_susp_cont_off / _getv_off now caught and
 # pinned on boot; not caught on boot/0 (the route does not reach them):
 # off_scsi_copy_cnd1 / _jmpf8, pimf_scsi_copy_off, pimf_gi_chain2_free_off,
-# pimf_read_refx_refo_off (caught by f4_segments 1282 / 2000 / 516267,
-# PROJ_INJECT), pimf_merge_refill_r03, pimf_smv_unbound_o_off,
+# pimf_read_refx_refo_off (caught by f4_segments 516267 until the twenty-third
+# milestone; since then caught nowhere: rv_shared pre-empts the arm), pimf_merge_refill_r03, pimf_smv_unbound_o_off,
 # off_mid_unlink_s2 (f4_arms), sr_lz_sign.  F4 twenty-second: pimf_eex_crr_goal
-# (boot/0 never meets execute_external with an INTo crr; f4_segments 1282 /
+# (boot/0 never meets execute_external with an INTo crr; F4 twenty-third: also
+# not on boot/0, caught by f4_segments 1282 / 2000 only: pimf_scsi_cmd_vectx_off,
+# pimf_scsi_copy_out_too, pimf_gv_vv_xrefx_off, pimf_gv_xrefx_hook_var_off,
+# pimf_merger_out_hookx_off, pimf_rv_shared_1c_off; f4_segments 1282 /
 # 2000 catch it, PROJ_INJECT eex_crr_goal).  code210_unlaid is caught since the
 # seventh milestone (the goal at 210 dispatched at instruction 275).
 INJECT = {
@@ -3016,7 +3019,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'bve_refo2_off',
            'string_fail_atom_off', 'nv_r1b_off', 'ni_hooked_off', 'gv_y_hookx_mark',
            'rv_shared_rows_off',
-           'ba_y_unbound_off', 'cval_long_off', 'rv_shared_off', 'ni_unbound_off', 'nv_class_b_off', 'big_refill_b_off', 'cv_long_b_off', 'exec_runout_off', 'wint_refo_intx_off', 'soni_refo_intx_off', 'soni_refx_ptr_off', 'bo_refo_mrb_on_off', 'scsi_cmd_vectx_off', 'scsi_copy_out_too', 'gv_vv_xrefx_off', 'gv_xrefx_hook_var_off', 'merger_out_hookx_off'):
+           'ba_y_unbound_off', 'cval_long_off', 'rv_shared_off', 'ni_unbound_off', 'nv_class_b_off', 'big_refill_b_off', 'cv_long_b_off', 'exec_runout_off', 'wint_refo_intx_off', 'soni_refo_intx_off', 'soni_refx_ptr_off', 'bo_refo_mrb_on_off', 'scsi_cmd_vectx_off', 'scsi_copy_out_too', 'gv_vv_xrefx_off', 'gv_xrefx_hook_var_off', 'merger_out_hookx_off', 'rv_shared_1c_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

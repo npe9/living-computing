@@ -189,6 +189,7 @@ PROJ_INJECT = {
     'gv_vv_xrefx_off': (1282, 2000),
     'gv_xrefx_hook_var_off': (1282, 2000),
     'merger_out_hookx_off': (1282, 2000),
+    'rv_shared_1c_off': (1282, 2000),
     'free_tags_boot': (),    # 18th: + 2000          # R19 / R1a keep the boot's REFo tag  # 21st: NOT caught (was (1282, 2000, 61000, 69924)); the likely cause, not isolated: pimf now stamps the R19 / R1a heads VECT0x as the held words do (collect_list 30a8, wait_nil 3981, collect_value 3075), so the projected tag no longer shows.  22nd: ISOLATED (OBSERVED): with pimf's collect_list 30a8 stamp off (pimf clist_stamp_off) it is caught again at all four (1282 +11, 2023 +26, 61113 +24, 69924 +50, DIFF at collect_list); the other two stamps off (cval_head_stamp_off, wait_nil_refo_off) do not bring it back.  Every pinned segment meets collect_list before any word reads R1a's tag, and pimf and the held words then write the same word, so the tag is unobservable here; free_heads_swap replaces it
     # pimf's REFx arms (guards.refx_value, F4 third milestone)
     'refx_mrb_off': (185, 455, 1282, 2000, 21088, 30000, 67565, 69924, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);          # the arms raise again (wait, switch_on_non_list)  # 22nd: + 69924 (the segments run further)
@@ -247,7 +248,7 @@ PROJ_INJECT = {
 # the F4_STROP readings left out (f4_count F4_OFF), not pimf arms
 F4OFF_INJECT = ('scsi_copy_jmpf8', 'scsi_copy_cnd1', 'nstr_adf3_0dc4')
 PIMF_INJECT = ('wint_refo_intx_off', 'soni_refo_intx_off', 'soni_refx_ptr_off', 'bo_refo_mrb_on_off',   # F4 twenty-third
-               'scsi_cmd_vectx_off', 'scsi_copy_out_too', 'gv_vv_xrefx_off', 'gv_xrefx_hook_var_off', 'merger_out_hookx_off',
+               'scsi_cmd_vectx_off', 'scsi_copy_out_too', 'gv_vv_xrefx_off', 'gv_xrefx_hook_var_off', 'merger_out_hookx_off', 'rv_shared_1c_off',
                'refx_mrb_off', 'refx_mrb_keep', 'wait_ref_off', 'soc_else_off', 'kept_free',
                'suspend_refx_off', 'suspend_refx_hooko', 'gv_free_off', 'reduction_end_suspf_off',
                'free_stamp_r19', 'suspend_stack_off', 'mhook_wake_off', 'mhook_unlink_off',
