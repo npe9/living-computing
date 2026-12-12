@@ -246,6 +246,15 @@
     "test_repair_sancho",
     "test_repair_stop"
    ]
+  },
+  {
+   "name": "ssd_sign_swapped",
+   "file": "psi/kl0.py",
+   "old": "SSD_SIGN_SWAPPED = False\n",
+   "new": "SSD_SIGN_SWAPPED = True\n",
+   "expect": [
+    "test_repair_stop"
+   ]
   }
  ]
 }

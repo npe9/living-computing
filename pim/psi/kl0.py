@@ -182,6 +182,21 @@ WRITE_DEREF = True
 # a selector cell tagged 02 names the class (decision F6-7; Machine.send).
 # False: refused, as before
 NAMED_SEND = True
+# pmi ce switch_on_vector: a bound non-atom element 0 gives the key N, the
+# vector's length (decision F6-10; op_switch_on_vector).  False: refused
+SWV_N_KEY = True
+# blt 6a search_string_difference: P < 0 when the first string orders first
+# (decision F6-11).  True: the rival, the opposite sign (injection)
+SSD_SIGN_SWAPPED = False
+# blt 15 structure/1 succeeds on a string (syspsi STRCT?'s tag-3 row; F6
+# tenth milestone).  False: a string fails, as before
+STRCT_STRING = True
+# pmi 3b / 3c on a list made for an unbound A: the car takes the value, no
+# trailed binding (decision F6-8's gap; Machine._list_car_value)
+LIST_CAR_DEREF = True
+# blt 6c integer_to_floating_point on a float gives the float (decision
+# F6-12; op_integer_to_floating_point).  False: refused, as before
+NTOSFL_FLOAT_SELF = True
 # step 3j: the dispatcher's names
 PROCESS = 'simpos##process'
 ATOM_READY = Atom('ready')
@@ -2924,6 +2939,27 @@ class Machine:
         elif isinstance(e, Atom):
             self.x[b] = Functor(e.name, len(t.args))
             self.pc = (code, off + 2)
+        elif SWV_N_KEY and (isinstance(e, (Vec, Cons, Str, Flt))
+                            or isinstance(e, int) and not isinstance(e, bool)):
+            # decision F6-10 (2026-12-12): a bound element 0 that is not an
+            # atom gives the key N, an integer (the vector's length), and
+            # falls through to base.  KNOWN-PLAINTEXT (the held compiler's
+            # layout): kappa get_min_max_rid_from_to_info/4 @6ad
+            # (PCPADDCOMP.ESP:602 `({0,0},...)`) and or_operation/11 @14b
+            # (PCPOROPE.ESP:107 `({0,_,_},...)`) test the integers 2 and 3
+            # after their ce, integer element 0; check_parameter_information
+            # /6 @102 (HLCANACOM.ESP:928 `({{@key,R},N},...)`) and papyrus
+            # nj_prover alpha_unify/3 @15e (nj.esp.1:235-251) test 2, vector
+            # element 0.  HELD words (syspsi EVCT, read, not run): the
+            # length row 0cae-0cb8 puts N in XR (SC1F 6 / 7, rassy's EM2 /
+            # EM3 immediates: 1 .. 6), and the element-0 rows of int, list,
+            # vector, string and float (0cc6, 0cc8, 0cca, 0ccc, 0cce, 5280
+            # column 4) are one word, opda := {int, XR}, end; only the atom
+            # row 0cc4 builds a Name/N key.  List, string, float: INFERENCE
+            # from that row identity.  False: the refusal before it
+            # (injection tools/injections/kl0_f6_tenth.json 'swv_n_key_off')
+            self.x[b] = len(t.args)
+            self.pc = (code, off + 2)
         else:
             raise Refusal('operand', '%s @%x: pmi ce, element 0 %r: only unbound or an atom is witnessed' % (
                 code.id, off, e))
@@ -3289,10 +3325,25 @@ class Machine:
         if not self.get_struct(a, 'list', 2):
             return self.fail()
         el = self.S[0]
-        if not self.unify(el[0], self.x[b]):
+        if not self._list_car_value(el, self.x[b]):
             return self.fail()
         self.x[c] = el[1]
         self.nxt(code, off)
+
+    def _list_car_value(self, el, val):
+        """pmi 3b / 3c's car against a value.  On a list just made for an
+        unbound A (write mode, get_struct) the car takes the value
+        dereferenced, with no trailed binding, as unify_value's write mode
+        (decision F6-8's remaining gap, F6 tenth milestone 2026-12-12;
+        INFERENCE, the WAM's get_list then unify_value in write mode, of
+        which 3b is the fused form: the held mnemonic GLTRTL).  Else unify.
+        LIST_CAR_DEREF False: the trailed binding, as before (injection
+        tools/injections/kl0_f6_tenth.json 'list_car_trailed')"""
+        if LIST_CAR_DEREF and len(self.S) > 2 and self.S[2] and isinstance(el[0], Var) \
+                and el[0].ref is None:
+            el[0] = deref(val)
+            return True
+        return self.unify(el[0], val)
 
     # pmi 2c, 2e, 3c (utter, 2026-12-09): 2b's and 3b's forms with the cdr
     # (2c, 3c) or both (2e) to permanent variables (kl0_opcodes.tsv rows;
@@ -3315,7 +3366,7 @@ class Machine:
         if not self.get_struct(a, 'list', 2):
             return self.fail()
         el = self.S[0]
-        if not self.unify(el[0], self.x[b]):
+        if not self._list_car_value(el, self.x[b]):
             return self.fail()
         self.env.y[c] = el[1]
         self.nxt(code, off)
@@ -3935,6 +3986,23 @@ class Machine:
         # away from zero (decision 7; Flt.of_int)
         if c:
             raise Refusal('operand', 'integer_to_floating_point third byte %02x: unwitnessed' % c)
+        f = deref(self.x[a])
+        if NTOSFL_FLOAT_SELF and isinstance(f, Flt):
+            # decision F6-12 (F6 tenth milestone, 2026-12-12): a float gives
+            # itself.  HELD words (syspsi NtoSFL, read; run to 1d63): the
+            # non-integer start 1354 (start | 4, as the xy forms) tests tag
+            # 1a at 1354-1355 and tag 0a (the float pool cell's) at 1356 /
+            # 1358, whose arm saves MDR1 in W18 (1d63) and, past the unpack
+            # call 1da5 (not run: it reads MAR1, which the stand-in S stage
+            # does not set), ends at 1d68 / 1d6f with opda := {0a, W18}, the
+            # operand; an atom or a string entered at 1354 runs to the
+            # exception entry 682c (1359-1363, MEASURED on the held words).
+            # Held code: GOG KYOUDO.ESP calls it on a float (cgs##
+            # kyoudo_attribute @823, 16.0) and computes with the result as a
+            # float.  INFERENCE.  False: refused, as before (injection
+            # tools/injections/kl0_f6_tenth.json 'ntosfl_float_refuses')
+            self.x[b] = f
+            return self.nxt(code, off)
         self.x[b] = Flt.of_int(self._int(self.x[a], 'integer_to_floating_point'))
         self.nxt(code, off)
 
@@ -4026,11 +4094,17 @@ class Machine:
         # blt 15 (kl1graph's queue-window step, 2026-12-03), KNOWN-PLAINTEXT
         # (kl0_opcodes.tsv: kappa2 RDOTERM.ESP:518 @2b4; the held microcode
         # names it STRCT?); a vector or a list cell (INFERENCE: the
-        # compound terms)
+        # compound terms), and a string (F6 tenth milestone, 2026-12-12:
+        # syspsi STRCT? 1086 case-branches at 1051 | 5280 column 1, and the
+        # string's row 1059 (tag 3, the KL0.md pairing, INFERENCE) ends as
+        # the list / vector row 105d does, where the int / atom / float row
+        # 1055 goes to the fail word; HELD words, read, not run.  False:
+        # a string fails, as before (injection 'strct_string_fails')
         if b or c:
             raise Refusal('operand', 'structure second/third byte %02x %02x: unwitnessed' % (b, c))
         t = deref(self.x[a])
-        self.nxt(code, off) if isinstance(t, (Vec, Cons)) else self.fail()
+        kinds = (Vec, Cons, Str) if STRCT_STRING else (Vec, Cons)
+        self.nxt(code, off) if isinstance(t, kinds) else self.fail()
 
     def op_atom(self, code, off, a, b, c, v):
         # blt 00 (step 3i): g_window.esp:148 @709 (A0), bar2_h.esp:135 @574 (A2)
@@ -4052,6 +4126,42 @@ class Machine:
         # met at pimfep##pimos_window_editor set_font/4 @c7
         s, t = self._str(self.x[a], 'not_equal_string'), self._str(self.x[b], 'not_equal_string')
         self.fail() if s.codes() == t.codes() else self.nxt(code, off)
+
+    def op_search_string_difference(self, code, off, a, b, c, v):
+        """blt 6a, search_string_difference(S, T, ^P) (decision F6-11,
+        2026-12-12; kl0_opcodes.tsv row 6a).  Fails if S and T have the
+        same elements.  Else k is the first index where they differ (the
+        shorter one's length if one is a prefix of the other), and P is k,
+        or its complement -k-1 when S orders first.
+        KNOWN-PLAINTEXT: cil es_gin.esp:3849-3855 takes the common prefix
+        as substring(R1, 0, Pos) with Pos = P, or complement(P) when P < 0;
+        quixote subDirs accepts `P = L ; complement(L, P)` for a path of
+        length L that is a prefix; kappa comp_string (HLCSTRUCT.ESP:1041)
+        and check_attr go on only when it succeeds.  HELD words (syspsi
+        schSTdf 10f0, read, not run): 10f2 / 10f3 the fail word 08c3; the
+        result arms 10fd-1100 and 26ef-26f2 write opdb (the third byte) as
+        W13 or 0 sub_with_one W13 = ~W13.  The sign is INFERENCE (the words
+        set it by a sign / carry whose operands were not run): kappa's
+        sort template puts Head into L1 when Head < Base (PCPNEST.ESP:713,
+        PCPSETCCNV.ESP:1175, PCPUNNEST.ESP:384, REPDB.ESP:585), and its
+        string version when Pos < 0 (BCKCMN.ESP:834, PATCH.ESP:739);
+        sancho5.esp:217-219 `P > 0` for "Y is jgmor_subname of X"
+        (mor_eng.esp:130) holds for a prefix Y only so.  Elements compare
+        as codes; a prefix orders first (INFERENCE).  Rival (BCKCMN.ESP:825
+        names L1 Big_list): the opposite sign, injection
+        tools/injections/kl0_f6_tenth.json 'ssd_sign_swapped'."""
+        s = self._str(self.x[a], 'search_string_difference')
+        t = self._str(self.x[b], 'search_string_difference')
+        cs, ct = s.code_list(), t.code_list()
+        n = min(len(cs), len(ct))
+        k = next((i for i in range(n) if cs[i] != ct[i]), n)
+        if k == n and len(cs) == len(ct):
+            return self.fail()
+        first = cs[k] < ct[k] if k < n else len(cs) < len(ct)
+        if SSD_SIGN_SWAPPED:
+            first = not first
+        self.x[c] = ~k if first else k
+        self.nxt(code, off)
 
     def op_string_tail(self, code, off, a, b, c, v):
         s = self._str(self.x[a], 'string_tail')

@@ -1412,6 +1412,48 @@ F6-9. **get_atom_token/3 returns the atom's interning number** (owner,
     **Status:** done (`psi/kl0.py` symbolizer_get_atom_token); CAL's
     session model removed.
 
+F6-10. **pmi ce switch_on_vector: a bound non-atom element 0 gives the key N,
+    an integer (the vector's length)** (2026-12-12, adopted under "do
+    recommended": lay a reading only with a witness). KNOWN-PLAINTEXT, the
+    held compiler's layout: the `cc` integer keys after a `ce` (kappa
+    get_min_max_rid_from_to_info/4, PCPADDCOMP.ESP:602 `({0,0},...)` tests
+    2; or_operation/11, PCPOROPE.ESP:107 `({0,_,_},...)` tests 3;
+    check_parameter_information/6 HLCANACOM.ESP:928 and papyrus nj_prover
+    alpha_unify/3 nj.esp.1:235-251 test 2 with a vector element 0). HELD
+    words (syspsi EVCT, read, not run): XR := N from the length rows
+    0cae-0cb8, and the int / list / vector / string / float rows of element
+    0 are one word, opda := {int, XR}. List, string, float: INFERENCE from
+    that row identity. **Status (F6 tenth milestone):** done
+    (`psi/kl0.py` SWV_N_KEY); PAPYRUS's prover proves a=>(a=>b)=>b.
+
+F6-11. **blt 6a search_string_difference(S, T, ^P)** (2026-12-12, "do
+    recommended"): fails on equal strings; else P is the first differing
+    index k (the shorter's length on a prefix), or ~k when S orders first.
+    Shape KNOWN-PLAINTEXT (cil es_gin.esp:3849-3855 absolute_position /
+    complement and substring; quixote subDirs; kappa comp_string) and HELD
+    words (schSTdf 10f0: the fail word, opdb := W13 or ~W13). The sign is
+    INFERENCE (kappa's quicksort template, PCPNEST.ESP:713 et al. against
+    BCKCMN.ESP:834; sancho5.esp:217-219 with mor_eng.esp:130); rival the
+    opposite sign (BCKCMN.ESP:825 "Big_list"). **Status (F6 tenth
+    milestone):** done (`psi/kl0_opcodes.tsv` row blt 6a; `psi/kl0.py`
+    op_search_string_difference); Utter's turn generates its three
+    sentences.
+
+F6-12. **blt 6c integer_to_floating_point on a float gives the float**
+    (2026-12-12, "do recommended"). HELD words (syspsi NtoSFL from 1354:
+    1356 tests tag 0a, 1d63 saves MDR1, 1d68 / 1d6f put {0a, it} back; run
+    to 1d63, read past it; an atom or string runs to the exception 682c)
+    and held code (GOG KYOUDO.ESP's call on 16.0). INFERENCE. **Status
+    (F6 tenth milestone):** done (`psi/kl0.py` NTOSFL_FLOAT_SELF); GOG's
+    score route runs on to a putf/3 stand-in.
+
+Also at the F6 tenth milestone (the brief's items, no new decision):
+blt 15 structure/1 accepts a string (STRCT?'s tag-3 row, read at the
+ninth milestone); pmi 3b / 3c's write mode stores the car's value (F6-8's
+gap); the pool forms 8b00 9800 / 8b00 5800 / 8c00 not laid, a
+recommendation in `ref/psi3/README.md` "Tenth milestone" (the class
+record's cell image first).
+
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
 Three milestones, reported separately:

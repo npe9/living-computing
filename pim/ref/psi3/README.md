@@ -53,7 +53,7 @@ GSC_TDAR reading is the rule (here); kl0.py's c6 takes an integer as an
 atom, a send naming the class runs, unify_value's write mode stores the
 value, and get_atom_token/3 is kl0's (see "Ninth milestone").
 
-## Current state (2026-12-11, ninth milestone)
+## State at the ninth milestone (2026-12-11)
 
 - **Census**: 999 samples run, **999 equal** (unchanged). GSCNST's 44
   samples take the TDAR path now (decision F6-5): the constant's tag picks
@@ -63,6 +63,19 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
 - Open: the f4 / f5 two-float arm (F6-4); blt 6c on a float (GOG's stop,
   not reached this milestone); pmi ce with a vector element 0 (PAPYRUS's
   new stop).
+
+## Current state (2026-12-12, tenth milestone)
+
+- **Census**: 999 run, 999 equal (unchanged; none of the tenth
+  milestone's kinds is in it).
+- kl0.py (decisions F6-10..F6-12, "Tenth milestone"): pmi ce keys a bound
+  non-atom element 0 by its length N; blt 6a search_string_difference/3
+  (new row); blt 6c gives a float itself; blt 15 accepts a string; pmi 3b
+  / 3c's write mode stores the car's value. PAPYRUS, Utter and GOG run past
+  their kl0 stops.
+- Open: the pool's cell image (8c00 / 8b00 9800 / 8b00 5800; a
+  recommendation, "Tenth milestone"); F6-4's two-float arm; F6-11's sign
+  (INFERENCE, rival documented).
 
 ## State at the eighth milestone (2026-12-11)
 
@@ -1749,6 +1762,142 @@ CCF 1a). `gsc_code_above`, `gsc_j1_off`, `gsc_uw_off`, `gsc_uw_new_mar1`
 and `gsc_uw_new_mdr1` move nothing now: their words are off the constant's
 path.
 
+## Tenth milestone (2026-12-12)
+
+The brief's six kl0.py items, under "do recommended": the held syspsi
+words are read first, and a reading is laid only where they or held code
+witness it. Decisions F6-10..F6-12 (`docs/pu_fast_plan.md`). The census
+runs none of these kinds: 999 run, 999 equal, before and after, every
+row unchanged.
+
+### Decision F6-10: pmi ce with a bound non-atom element 0 (PAPYRUS)
+
+syspsi EVCT (sysidat 0ce, start 0ca1, TDPF 2; HELD words, read, not run).
+0ca1 case-branches at 0ca0 on 5280 column 5, which steps over the vector
+tags 11..16: the rows 0cae-0cb8 put the length in XR with SC1F 6 / 7,
+rassy's EM2 / EM3 immediates (`pu.S1_IMM`): 1, 2 .. 6. A case_tag_setup
+on element 0 (column 4, SWT's column) then branches at 0cc0 (0cc0-0cc1 /
+0d2b-0d2c are the dereference loop). The rows: unbound 0cc2-0cc3 (R04 :=
+base + lo16 W), atom 0cc4-0ccb (the Name/N key, tag atom), and int, list,
+vector, string / float and tags 08-09 (0cc6, 0cc8, 0cca, 0ccc, 0cce) all
+the one word `00a0000080820000`: opda := {int, XR}, end. So the key of a
+bound non-atom element 0 is the integer N.
+
+The held compiler agrees (KNOWN-PLAINTEXT): over the eleven held
+packages, 10 `cc` keys after a `ce` are integers (729 are atoms). With
+source: kappa get_min_max_rid_from_to_info/4 @6ad / @51e (PCPADDCOMP.ESP:
+602 `({0,0},...)`, element 0 the integer 0) tests 2, and or_operation/11
+@14b (PCPOROPE.ESP:107 `({0,_,_},...)`) tests 3: the length, not the
+element. check_parameter_information/6 @102 (HLCANACOM.ESP:928
+`({{@key,R},N},...)`) and papyrus nj_prover alpha_unify/3 @15e
+(nj.esp.1:235-251, every clause `({Formula,N},...)`) test 2 with a vector
+element 0.
+
+Row: `kl0.SWV_N_KEY`. Integer and vector element 0 KNOWN-PLAINTEXT; list,
+string and float INFERENCE from the row identity; an object or a Loc
+still refuses. hi16(W) is still not taken by kl0: on the held words it is
+reached from the tag-17 row (a vector longer than 6, 0cba-0d2a, after a
+compare with 0x100), read only. PAPYRUS's prover runs to "Proving
+success !!" (psi/readme/papyrus.md). Test `test_kl0 F6TenthMilestone`,
+injection `swv_n_key_off`.
+
+### Decision F6-11: blt 6a search_string_difference/3 (Utter)
+
+syspsi schSTdf (sysidat 16a, start 10f0, ODPF 3; read, not run): the
+string set-up 10f0-10f1 (as noEQSTR 10e8), the shared compare routine
+from 271d; 10f2 / 10f3 the fail word 08c3; the result is written to opdb
+(the third byte) as W13 or `0 sub_with_one W13` = ~W13 (10fd-1100 on CNDF
+3, the sign; 26ef-26f2 on CNDF 7 EM1 02, the latched carry). Which
+operand order gives which sign is set by those conditions, whose
+operands were not run.
+
+Held code: cil es_gin.esp:3849-3855 (`absolute_position(P,P):-P>=0,!;
+absolute_position(P,Pos):-complement(P,Pos);` then `substring(R1,0,Pos,
+Common)`: |P| is the first differing index, the common prefix's length);
+quixote subDirs accepts `P=L ; complement(L,P)` for a path of length L
+that is a prefix of the other; kappa comp_string / check_attr go on only
+on success (equal strings fail). The sign (INFERENCE): kappa's quicksort
+template puts Head into L1 when Head < Base in its numeric versions
+(PCPNEST.ESP:713, PCPSETCCNV.ESP:1175, PCPUNNEST.ESP:384, REPDB.ESP:585)
+and when Pos < 0 in its string versions (BCKCMN.ESP:834, PATCH.ESP:739),
+so P < 0 when the first string orders first; sancho5.esp:217-219's `P>0`
+for "Y is jgmor_subname of X" (mor_eng.esp:130) holds for a prefix Y only
+so. Rival: the opposite sign (BCKCMN.ESP:825's header names L1
+Big_list); injection `ssd_sign_swapped`. On Utter's repair route the
+rival turns the second generated sentence's あいています into あいている
+although its m_gen asks mood 丁寧 (the adopted sign keeps all three
+sentences polite).
+
+### structure/1 on a string (blt 15; the brief's item, no decision number)
+
+The ninth milestone's reading (STRCT? 1086, column 1: the tag-3 row 1059
+ends, as the list / vector row 105d does) is laid: `kl0.STRCT_STRING`. No
+app pin moved (see the commit); injection `strct_string_fails`.
+
+### The pool word forms 8b00 9800, 8b00 5800, 8c00: not laid (recommendation)
+
+A census of the first word `kl0.read_pool` reads as 'raw' in each class of
+the eleven held packages (later 'raw's are misaligned reads past the pool
+into predicate headers and code): `8b00 9800 nnnn` (pimmutil
+as_graphics_menu cell 17, as_scrolling_window cell 24), `8b00 5800 0064
+0320 ...` (pimscsi pseudo_scsi cell 13) and `8c00 0000 0008 0000` (tour
+tt_belief_system cell 18). tt_belief_system was followed with its source
+(utter source/Tour/tour_bel.esp):
+
+- Its held references do not agree with kl0's numbering (cell = 13 +
+  index) of the words after the 13 trailer terms: get_reason/2 @161 / @162
+  (`29 00 fe af`, `29 01 fe af`: cells 12 / 13) must be
+  neg(開いている(銀行)) and イースターの休日(今日) (tour_bel.esp:609), which
+  are indexes 3 and 4 there (cell = 15 + index); assert_system_belief @62
+  (cell f) is #tt_basic_predicate (:167), index 0.
+- The cells 1d (get_current_goal_with_path's (nil,nil,nil), :253), 26 / 27
+  (get_better_expression's neg(開いている(銀行)) and 休み(銀行), :610) and
+  the 19 dynamic-predicate cells (pmi fd targets 14-1c, 1e-25, 28-29; the
+  `:- dynamic` list :177-195) are found in that order at the END of the
+  class record (words 5957-6046), each dynamic cell the four words `8c00
+  0000 0008 0000`.
+
+So 8c00 is a four-word cell (a dynamic predicate's table entry), and the
+class's constants are not all where `read_pool` looks. Recommendation (its
+own step): find the record's cell image (here its tail), check the rule on
+sancho5 (the ninth milestone's witness), kappa and espc's comparison, then
+decode 8b00 9800 / 5800 in it. Rival: keep reading the words after the
+trailer (right for sancho5, wrong here). No route meets these cells now
+(Utter's dynamic predicates use the OURS store; their table cell is not
+read).
+
+### Decision F6-12: blt 6c on a float (GOG), and F6-4
+
+syspsi NtoSFL (start 1350): a non-integer starts at 1354 (start | 4, as
+the xy forms; INFERENCE). Run from 1354 on the held words (scratch): an
+atom or a string goes 1354 1355 1356 1358 1359 135a 1363 to the exception
+entry 682c (MEASURED); tag 1a goes to 1d70; tag 0a (the float) to 1d63,
+which saves MDR1 in W18 and calls the unpack routine 1da5 (not run: it
+reads MAR1, which the stand-in S stage does not set). Read on, 1d64's arm
+1d68 / 1d6f ends with opda := {0a, W18}, the operand. Held code: GOG
+KYOUDO.ESP calls it (cgs##kyoudo_attribute @823) on 16.0 and computes
+with the result as a float. Row: a float gives itself
+(`kl0.NTOSFL_FLOAT_SELF`, INFERENCE); injection `ntosfl_float_refuses`.
+An atom or string still refuses in kl0 (the held words trap; not met).
+
+F6-4 (the f4 / f5 two-float arm) stays open: no rassy name for the
+non-integer arm's CNDF 4 / tag_to_value was found in this milestone, so
+kl0.py keeps blt 66's floats-by-value INFERENCE.
+
+### F6-8's gap: pmi 3b / 3c on a list made for an unbound A
+
+`Machine._list_car_value`: the new list's car takes the dereferenced value,
+no trailed binding, as unify_value's write mode (INFERENCE: the WAM's
+get_list + unify_value, of which GLTRTL is the fused form; its words from
+00e0 were listed, not decoded). `kl0.LIST_CAR_DEREF`; injection
+`list_car_trailed`.
+
+### Injections (OBSERVED 2026-12-12)
+
+`tools/injections/kl0_f6_tenth.json`: 5 injections, 5 caught, each the
+set in `test_kl0 F6TenthMilestone`'s header. `kl0_check --injections
+--check` as at the ninth milestone (no syspsi rule changed).
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
@@ -1813,11 +1962,14 @@ path.
 
 ## Next
 
-- pmi ce with a vector element 0 (PAPYRUS nj_prover @15c): what takes the
-  miss target hi16(W); syspsi's SWV words, as SWT's were read here.
-- blt 6c on a float (GOG's score route): NtoSFL 1350's non-integer arm.
-- blt 15 structure/1 on a string: syspsi's STRCT? row for tag 3 succeeds,
-  kl0.py fails (an owner question; Utter's sancho assert meets atomic/1).
+- The class record's cell image (tenth milestone's recommendation): where
+  a class's constants and dynamic cells lie (tt_belief_system: its tail),
+  then 8b00 9800 / 8b00 5800 / 8c00.
+- F6-11's sign: run schSTdf on the held words with a string memory (the
+  conditions at 10fd and 26ef), to settle or overturn the INFERENCE.
+- blt 6c's float arm past 1da5 (an S-stage MAR1 for NtoSFL), and the
+  double (tag 1a) arm 1d70.
+- pmi ce's hi16(W) (the tag-17 row, a vector longer than 6).
 - unify_variable_t (pmi 41, 1,911 executed): the lockstep's next stop.
 - The f4 / f5 non-integer arm: CNDF 4 (rassy `same_tag`), tag_to_value
   on KL0, `alf_carry`, and the 1561 case_branch. Then two floats run on

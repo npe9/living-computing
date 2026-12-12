@@ -48,6 +48,15 @@ through a game: DEMO, start, a black move, a white move, black's pass,
   16, and blt 6c's model takes integers only). Which of KYOUDO.ESP's six
   integer_to_floating_point/2 calls it is was not traced (not gone
   further).
+- **F6 tenth milestone (2026-12-12, decision F6-12):** blt 6c on a float
+  gives the float (syspsi NtoSFL's float arm 1356 / 1d63 / 1d68-1d6f puts
+  the operand back; ref/psi3/README.md "Tenth milestone"). The score route
+  runs through the strength analysis and on to the judgement display, and
+  now **STOPS** at `simpos: putf/3: \s of 180` (simpos##pmacs_window @5a2,
+  from cgs##information_disp_window:putf/3, read_term, display_taikyoku,
+  demo_taikyoku:display_judgement/5): the shared putf/3 stand-in's `\s`
+  directive is given the integer 180. A stand-in question (the format's
+  meaning for an integer), not a kl0 one; not gone further.
 
 ## What runs
 

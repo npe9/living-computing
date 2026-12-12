@@ -359,10 +359,12 @@ def build():
                    'turn\'s qxt terms (m_content / m_gen); with font:kanji_28.font entered for kanji_16\'s '
                    'file (OURS-SUBSTITUTE, 2026-12-11) sancho_driver\'s window is made and sancho2\'s '
                    'generator runs; with kl0 reading a pool\'s 0c00 code reference as one cell '
-                   '(2026-12-12) its constants agree with sancho5.esp, and the first run stops in sancho5 '
-                   'jgmor_subname/2 at blt 6a, search_string_difference/3 (schSTdf; no kl0_opcodes.tsv row)')
-            nxt = ('blt 6a search_string_difference/3: its meaning from the held schSTdf words or an '
-                   'owner decision (psi/readme/utter.md "Decision (b): the repair route")')
+                   '(2026-12-12) its constants agree with sancho5.esp; with blt 6a '
+                   'search_string_difference/3 (F6 tenth milestone, decision F6-11, its sign INFERENCE) the '
+                   'generator writes the turn\'s three sentences in pmacs window 6 (RUNS-NO-ORACLE) and the '
+                   'session waits for the next input')
+            nxt = ('F6-11\'s sign from the held schSTdf words run; the next turns (psi/readme/utter.md '
+                   '"Decision (b): the repair route")')
         if name == 'disc':
             # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
             cls = 'PARTIAL'
@@ -406,10 +408,12 @@ def build():
                   '3.9 step 1 (deFinition compiles implication_logic, seT up makes it the default), Load, '
                   'structure mode, Prover, DO IT, "Proving start ..."; the prover passes nj_prover big/2\'s '
                   'pmi c6 on an integer (F6 ninth milestone, decision F6-6: an integer takes the constant '
-                  'target, syspsi SWT) and stops at nj_prover @15c, pmi ce switch_on_vector on a vector whose '
-                  'element 0 is a vector')
-            nxt = ('pmi ce with a vector element 0 in nj_prover @15c: a kl0.py question (F6; '
-                   'psi/readme/papyrus.md)')
+                  'target, syspsi SWT) and nj_prover @15c\'s pmi ce on a vector whose element 0 is a vector (F6 '
+                  'tenth milestone, decision F6-10: the key is the length N); the prover prints "Proving '
+                  'success !!", then "undefined type : ain" and the prompt "1;1Input Type >", and waits '
+                  'for a key')
+            nxt = ('"undefined type : ain" against the manual\'s next step after DO IT '
+                   '(psi/readme/papyrus.md)')
         if name == 'cal_esp':
             # 2026-12-10 (psi/readme/cal_esp.md, psi/test_cal_esp.py)
             cls = 'PARTIAL'
@@ -438,10 +442,11 @@ def build():
                   'menu a game runs (OPERATION.e 3, 5, 6.1, 6.3, 6.4): DEMO, start, a black move, a white '
                   'move, black\'s pass, [end], [yes], the clocks on a virtual clock (owner decision 1, '
                   'OURS), RUNS-NO-ORACLE; [yes] starts a new game (TM-388 p.43\'s OR combination on held '
-                  'code, INFERENCE) and the route waits for a click; --route score stops in the strength '
-                  'analysis (cgs##kyoudo_attribute @823, integer_to_floating_point on a float)')
-            nxt = ('OPERATION.e 7\'s [exit] (in the setup menu the replay does not show); blt 6c on a float '
-                   '(psi/readme/gog_esp.md)')
+                  'code, INFERENCE) and the route waits for a click; --route score runs the strength analysis '
+                  '(blt 6c on a float, F6 tenth milestone, decision F6-12) and stops at the judgement '
+                  'display\'s putf/3 stand-in (`\\s of 180`, simpos##pmacs_window @5a2)')
+            nxt = ('OPERATION.e 7\'s [exit] (in the setup menu the replay does not show); putf/3\'s \\s on an '
+                   'integer (a stand-in question; psi/readme/gog_esp.md)')
         if name == 'euod':
             # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
             cls = 'PARTIAL'

@@ -457,8 +457,8 @@ image's own routines are the route, per the U-rungs of
 - Docs: `sysidat` (held decode table); TM-444; TR-265. The 1985 "KL0
   組込述語説明書" and the 1988 "PSI/SIMPOS KL0説明書" are not held.
 - Completeness: partial.
-- Today: `kl0_opcodes.tsv`, 202 rows (183 KNOWN-PLAINTEXT, 19
-  INFERENCE, 2026-12-11), checked against the held mnemonic table
+- Today: `kl0_opcodes.tsv`, 203 rows (184 KNOWN-PLAINTEXT, 19
+  INFERENCE, 2026-12-12), checked against the held mnemonic table
   (`ref/psi3/sysidat.py --names`). The built-in names come from cil's
   `class builtin` (HELD COPY, 176 name/arity pairs). The built-ins the
   SIMPOS-only applications call and espc lacks have one row each in

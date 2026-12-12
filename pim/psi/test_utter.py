@@ -82,7 +82,7 @@ import simpos_files  # noqa: E402
 import utter  # noqa: E402
 
 LIMIT = 300      # s for the whole session (about 4 s, 2026-12-09; the repair route about 23 s since 2026-12-11)
-SANCHO_RUNS = 2  # sancho_gen/2 sends on the repair route (test_repair_sancho; OBSERVED 2026-12-12)
+SANCHO_RUNS = 3  # sancho_gen/2 sends on the repair route (test_repair_sancho; OBSERVED 2026-12-12: 2 at the blt 6a stop, 3 past it, F6-11)
 _RUN = {}
 
 
@@ -213,14 +213,22 @@ class RepairRoute(unittest.TestCase):
         # code reference as one cell (test_pool_code_ref), so sancho2's
         # first generator run goes on to sancho5 jgmor_subname/2
         # (sancho5.esp:217-221, `search_string_difference(X1,Y1,P), P>0`)
-        # and stops at blt 6a (schSTdf in syspsi's mnemonic table; no
-        # kl0_opcodes.tsv row: its meaning is not in a held text)
+        # and stopped at blt 6a (schSTdf in syspsi's mnemonic table; no
+        # kl0_opcodes.tsv row) until the F6 tenth milestone's decision F6-11
+        # (search_string_difference/3, the sign INFERENCE).  Now the
+        # generator writes the turn's three sentences in pmacs window 6 and
+        # tt_top_level waits for the next input (every process waits)
         stop, r = session('repair')
-        self.assertEqual(stop, 'opcode: blt 6a (sancho2##sancho5 @f4)')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])
-        self.assertEqual(r['where'][:6], ['sancho2##sancho5 @f4', 'sancho2##sancho5 @4bb',
-                                          'sancho2##sancho5 @44f', 'sancho2##sancho5 @1d1',
-                                          'sancho2##sancho5 @97', 'tour##sancho_driver @88'])
+        self.assertEqual(r['where'][6:9], ['simpos##pmacs_window @4ea', 'tour##tt_window_manager @ea',
+                                           'tour##tt_top_level @17b'])
+        # the generated text (window 6): three sentences, 85 characters
+        # (OBSERVED 2026-12-12); the rival sign (kl0.SSD_SIGN_SWAPPED)
+        # writes the second sentence's verb in the plain form, 83
+        w6 = r['pmacs'][6]
+        self.assertEqual((w6.count('\n'), len(w6)), (3, 85))
+        self.assertTrue(all(ln.endswith('.') for ln in w6.split('\n')[:3]), w6.encode('unicode_escape'))
 
     def test_repair_sancho(self):
         # since 2026-12-11 font:kanji_28.font is kanji_16's file entered
@@ -231,8 +239,8 @@ class RepairRoute(unittest.TestCase):
         # structure sancho(perspective=none) (the pool read one cell
         # late), the run failed and the turn backtracked: 16 sancho_gen
         # sends.  Now the asserts are of structures (vectors), none of a
-        # string, and the first run stops at blt 6a (test_repair_stop):
-        # two sancho_gen sends (OBSERVED)
+        # string, and the first run stopped at blt 6a (test_repair_stop):
+        # two sancho_gen sends (OBSERVED); past blt 6a (F6-11) still two
         import kl0 as K
         seen = collections.Counter()
         orig = K.Machine.dispatch
@@ -285,10 +293,11 @@ class RepairRoute(unittest.TestCase):
         # sancho_driver and the turn backtracked: 16 generator runs, 48
         # m_gen, until 2026-12-12 (font substitute and the pool's code
         # reference): one generator run, 3 m_gen, then the blt 6a stop
-        # (test_repair_stop).  No repeat now, so the dialogue window is
-        # the turn's, as on the held route (test_dialogue)
+        # (test_repair_stop), and past it (F6-11) the same 3 m_gen.  No repeat now, so the dialogue window is
+        # the turn's, as on the held route (test_dialogue), and since F6-11
+        # the turn ends: the next prompt `>>` follows it
         stop, r = session('repair')
-        self.assertEqual(dialogue(r), dialogue(session()[1]))
+        self.assertEqual(dialogue(r), dialogue(session()[1]) + '>>')
         ls = ascii_lines(standard_output(r))
         tail = ls[:-1] if ls[-1] == '' else ls
         i = tail.index('subgoal_path_about_previous_system_utterance_goal(A)')

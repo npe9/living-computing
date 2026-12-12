@@ -1,0 +1,54 @@
+{
+ "about": "F6 tenth milestone (2026-12-12): kl0.py rows of decisions F6-10 (ce on a non-atom element 0), F6-11 (blt 6a search_string_difference), F6-12 (blt 6c on a float), structure/1 on a string, and F6-8's gap (pmi 3b / 3c write mode); psi/test_kl0.py F6TenthMilestone; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_kl0.py"
+ ],
+ "injections": [
+  {
+   "name": "swv_n_key_off",
+   "file": "psi/kl0.py",
+   "old": "SWV_N_KEY = True\n",
+   "new": "SWV_N_KEY = False\n",
+   "expect": [
+    "test_ce_non_atom_element_0",
+    "test_receiver_send"
+   ]
+  },
+  {
+   "name": "ssd_sign_swapped",
+   "file": "psi/kl0.py",
+   "old": "SSD_SIGN_SWAPPED = False\n",
+   "new": "SSD_SIGN_SWAPPED = True\n",
+   "expect": [
+    "test_search_string_difference"
+   ]
+  },
+  {
+   "name": "strct_string_fails",
+   "file": "psi/kl0.py",
+   "old": "STRCT_STRING = True\n",
+   "new": "STRCT_STRING = False\n",
+   "expect": [
+    "test_structure_string"
+   ]
+  },
+  {
+   "name": "list_car_trailed",
+   "file": "psi/kl0.py",
+   "old": "LIST_CAR_DEREF = True\n",
+   "new": "LIST_CAR_DEREF = False\n",
+   "expect": [
+    "test_get_val_var_list_write_mode"
+   ]
+  },
+  {
+   "name": "ntosfl_float_refuses",
+   "file": "psi/kl0.py",
+   "old": "NTOSFL_FLOAT_SELF = True\n",
+   "new": "NTOSFL_FLOAT_SELF = False\n",
+   "expect": [
+    "test_ntosfl_float"
+   ]
+  }
+ ]
+}
