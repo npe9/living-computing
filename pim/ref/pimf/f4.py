@@ -313,3 +313,56 @@ def apply_1aa6(m):
         crr = m.R(0x15)
         m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+
+
+# F4 twenty-fourth milestone: new_module(Vector, ^Module) (decode 2d6,
+# entry 1eb3; OBSERVED on the held words at ipl:boot/0 754232, 863 words,
+# one shape: a long vector of ceb cells).  The contract is pimm.py's
+# i_new_module (library/loader/loader.kl1: "First Element is for CDESC
+# created by new_module", the caller puts 06000000 | (size - 1) there):
+# the vector becomes the module in place.  HELD-derived (the words, not a
+# contract): the body's cell 0 retagged CDESC (1eba-1ebb), the header's
+# three cells onto (10 : 3) (1ebb -> 33a1-33b8, as collect_vector's long
+# arm), A[y] := {MOD, body} (1ebc); 1ed4-1ed7 the code length (n - 1) -
+# [body + 1] - 1 checked below 1000 (else the trap 6c22, NOT run);
+# 1edc-1ede one misc command per step of 4 over the code (pu.MISC_NOP_WORDS:
+# no memory effect, INFERENCE, NOT discriminated); 1ede-1ee1 a two-cell
+# record carved at R1f onto R1a: [R1f] := R1a, [R1f + 1] := {INT, 0}, R1a
+# := {VECT0x, R1f}, R1f := {VECT0x, R1f + 2}; R0e := the old R1a (1edf),
+# R03 := {CDESC, -1} (the step count's end).  The {INT, 0} at R1f + 1 and
+# R03's value are copied from the held trace (HELD-derived, not from a
+# contract: what the record is for is not established).  Every other
+# shape raises.  Injections 'pimf_new_module_off', 'pimf_nm_r1a_off'
+NM_CODE_LIMIT = 0x1000      # 1ed4's YR (rassy's SC2F b immediate), 1ed7's carry
+
+
+@routine('new_module')
+def new_module_1eb3(m):
+    if 'new_module_off' in pimf.INJECTED:
+        raise Unreached('new_module: no routine')
+    w = m.A(m.x)
+    if w[0] != pimf.VECT:
+        raise Unreached('new_module of %s, not run' % fmt(w))
+    h = w[1]
+    hd, n = m.M(h), m.M(h + 1)
+    if hd[0] != pimf.VDESC or n[0] != INT or m.M(h + 2) != n:
+        raise Unreached('new_module: the header %s %s, not run' % (fmt(hd), fmt(n)))
+    body, n = hd[1], n[1]
+    e0, e1 = m.M(body), m.M(body + 1)
+    if e0 != (INT, 6 << 24 | (n - 1)) or e1[0] != INT:
+        raise Unreached('new_module: element 0 %s, element 1 %s, not run' % (fmt(e0), fmt(e1)))
+    if not 0 <= (n - 1) - e1[1] - 1 < NM_CODE_LIMIT:
+        raise Unreached('new_module: the code length past 1000 (1ed7 -> 6c22), not run')
+    m.setM(body, (pimf.CDESC, e0[1]))
+    old = m.M(0xa0000003)
+    m.setM(0xa0000003, (pimf.VECT0x, h))
+    m.setM(h, old)
+    m.setA(m.y, (pimf.MOD, body))
+    r1a, hp = m.R(0x1a), m.R(0x1f)
+    m.setR(0x0e, r1a)
+    if 'nm_r1a_off' not in pimf.INJECTED:
+        m.setM(hp[1], r1a)
+        m.setM(hp[1] + 1, (INT, 0))
+        m.setR(0x1a, (pimf.VECT0x, hp[1]))
+        m.setR(0x1f, (pimf.VECT0x, hp[1] + 2))
+    m.setR(3, (pimf.CDESC, pimf.M32))

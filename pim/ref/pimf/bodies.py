@@ -601,7 +601,15 @@ def collect_long_vector(m, w):
     # words: the body onto (10 : b), as 7's onto (10 : 7); injection
     # 'cv_long_b_off')
     cls_b = n == (INT, 64) and 'cv_long_b_off' not in pimf.INJECTED
-    if h[0] != VDESC or n != (INT, 7) and not r1b and not cls_b:
+    # (128: F4 twenty-fourth milestone, OBSERVED ipl:boot/0 693590, HELD 22
+    # words 3010 3034 303d 303e 30bd 33a1 33af 33b6-33b8 30be-30c4 30a1
+    # 30a7 3097 3098 303f: the body onto (10 : c), f128p, the class after
+    # (10 : b)'s f64p; injection 'cv_long_c_off')
+    cls_c = n == (INT, 128) and 'cv_long_c_off' not in pimf.INJECTED
+    # (32: F4 twenty-fourth milestone, OBSERVED ipl:boot/0 708046: onto
+    # (10 : a), f32p; injection 'cv_long_a_off')
+    cls_a = n == (INT, 32) and 'cv_long_a_off' not in pimf.INJECTED
+    if h[0] != VDESC or n != (INT, 7) and not r1b and not cls_b and not cls_c and not cls_a:
         raise Unreached('%s of a long vector %s (header %s, size %s), not run'
                         % (m.name, fmt(w), fmt(h), fmt(n)))
     old = m.M(0xa0000003)
@@ -618,7 +626,7 @@ def collect_long_vector(m, w):
         m.setM(h[1], (VECT0 | 1, old[1]))
         m.setR(0x1b, (VECT0 | 1, h[1]))
         return
-    head = 0xa000000b if cls_b else 0xa0000007
+    head = 0xa000000b if cls_b else 0xa000000c if cls_c else 0xa000000a if cls_a else 0xa0000007
     old = m.M(head)
     m.setM(head, (VECT0 | 1, h[1]))
     m.setM(h[1], old)

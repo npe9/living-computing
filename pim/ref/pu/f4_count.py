@@ -324,9 +324,13 @@ F4_PINNED = {'matched': 2030, 'words': 37738, 'kinds': 97, 'order_diff': 102, 'e
 # proceed at the OURS cell 201 with crr run out (217a) after execute's
 # run-out requeue; the held words stop at 219f (a read of [R06] never
 # written): an owner question (f4.md section 5)
-F4_BOOT_PINNED = {'matched': 660895, 'words': 3741500, 'kinds': 149, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 660895, '00000201', 'proceed'),
-                  'held': 'STOP 219f: ALU input from a read of memory never written (AS1F 5, AS2F 1)'}
+# F4 twenty-fourth milestone (owner decision 33): 660895 -> 760052; the
+# run-out arm (pimf shoen.crr_runout) once ECR cell 10 is laid, the long
+# vectors of 32 / 128, new_module; stop b_shift_left with y a REFx to an
+# unbound cell, which the held words shift by (f4.md, twenty-fourth, 5)
+F4_BOOT_PINNED = {'matched': 760052, 'words': 4431447, 'kinds': 150, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 760052, 'e00005a1', 'b_shift_left'),
+                  'held': '8 words, A none written'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -712,7 +716,7 @@ INJECT = {
     'idle_proceed': {'matched': 2030, 'stop': ('pimf', 2030, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('pimf', 2027, '00000202', 'proceed')
     'idle_proceed@boot': {'_boot': True, 'matched': 2219, 'stop': ('pimf', 2219, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2216, 'stop': ('pimf', 2216, '00000202', 'proceed')
     'unify_vector_unlaid@boot': {'_boot': True, 'matched': 2721, 'stop': ('pimf', 2721, '0000021d', '?'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2718, 'stop': ('pimf', 2718, '0000021d', '?')
-    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 660895, 'stop': ('pimf', 660895, '00000201', 'proceed'), 'end_diff': 0},   # F4 twenty-third (re-observed, NOT caught: runs to the stop): was 247030 set_string_element;  # F4 twenty-second (re-observed, NOT caught: runs to the stop): was 66757 put_marked_value
+    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 760052, 'stop': ('pimf', 760052, 'e00005a1', 'b_shift_left'), 'end_diff': 0},   # F4 twenty-fourth (re-observed, NOT caught: runs to the stop): was 660895 proceed;  # F4 twenty-third (re-observed, NOT caught: runs to the stop): was 247030 set_string_element;  # F4 twenty-second (re-observed, NOT caught: runs to the stop): was 66757 put_marked_value
     'wake_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'wake_no_slit@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'reply_unlaid@boot': {'_boot': True, 'matched': 2220, 'stop': ('pimf', 2220, '00000201', 'proceed'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed')
@@ -837,7 +841,7 @@ INJECT = {
     'b_multiply_susp_unlaid@boot': {'_boot': True, 'matched': 5138, 'stop': ('pimf', 5138, 'e0001972', 'b_multiply'), 'end_diff': 0},   # F4 twenty-first
     'data_in_words_zero@boot': {'_boot': True, 'matched': 5509, 'stop': ('pimf', 5509, 'e0001ef7', 'wait_atom[02]'), 'end_diff': 0},   # F4 twenty-third (re-observed): was 5486 DIFF wait_integer;  # F4 twenty-second (re-observed): was 5433 get_nil
     'odpf0_refx_mar1_stale@boot': {'_boot': True, 'matched': 72418, 'stop': ('ref/pu', 72418, 'e0002c0c', 'write_marked_value'), 'end_diff': 0},   # F4 twenty-second
-    'odpf0_refx_row0@boot': {'_boot': True, 'words': 3741501, 'matched': 660895, 'stop': ('pimf', 660895, '00000201', 'proceed'), 'end_diff': 0},   # F4 twenty-third (re-observed, still one word more): was words 1348791 at 247030;   # F4 twenty-second: caught by the held word count only (one more word, the row-0 walk's undo; the state is the same); f4_arms pmv_refx_into catches it by state
+    'odpf0_refx_row0@boot': {'_boot': True, 'words': 4431448, 'matched': 760052, 'stop': ('pimf', 760052, 'e00005a1', 'b_shift_left'), 'end_diff': 0},   # F4 twenty-fourth (re-observed, still one word more): was words 3741501 at 660895;  # F4 twenty-third (re-observed, still one word more): was words 1348791 at 247030;   # F4 twenty-second: caught by the held word count only (one more word, the row-0 walk's undo; the state is the same); f4_arms pmv_refx_into catches it by state
     'odpf0_refx_row3@boot': {'_boot': True, 'matched': 66757, 'stop': ('DIFF', 66757, 'e0001c3f', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
     'off_odpf0_refx_hooko@boot': {'_boot': True, 'matched': 66757, 'stop': ('ref/pu', 66757, 'e0001c3f', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
     'off_odpf0_refx_undf@boot': {'_boot': True, 'matched': 68715, 'stop': ('ref/pu', 68715, 'e0002bfd', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
@@ -984,6 +988,22 @@ INJECT = {
     'set_vector_element_susp_cont_off@boot': {'_boot': True, 'matched': 5212, 'stop': ('pimf', 5212, '000002d0', '?'), 'end_diff': 0},   # F4 twenty-first
     'set_vector_element_susp_getv_off@boot': {'_boot': True, 'matched': 5235, 'stop': ('idle', 5235, '00000202', 'execute'), 'end_diff': 0},   # F4 twenty-first
     'set_vector_element_susp_unlaid@boot': {'_boot': True, 'matched': 5134, 'stop': ('pimf', 5134, 'e000196c', 'set_vector_element'), 'end_diff': 0},   # F4 twenty-first
+    'ecr10_unlaid@boot': {'_boot': True, 'matched': 660895, 'stop': ('pimf', 660895, '00000201', 'proceed'), 'end_diff': 0},   # F4 twenty-fourth
+    'ecr10_bit0@boot': {'_boot': True, 'matched': 660895, 'stop': ('pimf', 660895, '00000201', 'proceed'), 'end_diff': 0},   # F4 twenty-fourth: caught by pimf's own raise; the held words run 650 words, not 620
+    'pimf_runout_off@boot': {'_boot': True, 'matched': 660895, 'stop': ('pimf', 660895, '00000201', 'proceed'), 'end_diff': 0},   # F4 twenty-fourth
+    'pimf_runout_no_request@boot': {'_boot': True, 'matched': 660895, 'stop': ('DIFF', 660895, '00000201', 'proceed'), 'end_diff': 27},   # F4 twenty-fourth
+    'pimf_runout_no_charge@boot': {'_boot': True, 'matched': 660895, 'stop': ('DIFF', 660895, '00000201', 'proceed'), 'end_diff': 0},   # F4 twenty-fourth
+    'pimf_cv_long_c_off@boot': {'_boot': True, 'matched': 693590, 'stop': ('pimf', 693590, 'e00030bb', 'collect_value'), 'end_diff': 0},   # F4 twenty-fourth
+    'pimf_cv_long_a_off@boot': {'_boot': True, 'matched': 708046, 'stop': ('pimf', 708046, 'e00030bb', 'collect_value'), 'end_diff': 0},   # F4 twenty-fourth
+    'pimf_nv_class_a_off@boot': {'_boot': True, 'matched': 697697, 'stop': ('pimf', 697697, 'e0003013', 'new_vector'), 'end_diff': 0},   # F4 twenty-fourth
+    'pimf_goal_ext2_off@boot': {'_boot': True, 'matched': 754204, 'stop': ('pimf', 754204, 'e0003051', 'proceed'), 'end_diff': 1},   # F4 twenty-fourth
+    'pimf_new_module_off@boot': {'_boot': True, 'matched': 754232, 'stop': ('pimf', 754232, 'e0002d9f', 'new_module'), 'end_diff': 0},   # F4 twenty-fourth
+    'pimf_nm_r1a_off@boot': {'_boot': True, 'matched': 754232, 'stop': ('DIFF', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
+    'off_new_module@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 5},   # F4 twenty-fourth
+    'off_nm_sub1@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
+    'off_nm_cnd1@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
+    'off_nm_misc@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
+    'pimf_runout_r06@boot': {'_boot': True, 'matched': 760052, 'stop': ('pimf', 760052, 'e00005a1', 'b_shift_left'), 'end_diff': 0},   # F4 twenty-fourth: NOT caught (decision 33 rival 2; R06 is inert on this route)
 }
 
 
@@ -1750,7 +1770,20 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # ('34a1 (jmpf8_setup) still falls through').  INFERENCE,
             # word-scoped
             ('rv_shared_jmpf8', {0x34a1}, 'JMPF8_SETUP_GOTO_WORDS'),
-            ('wv_deref_cnd1', {0x34c2}, 'CND1_WORDS'))
+            ('wv_deref_cnd1', {0x34c2}, 'CND1_WORDS'),
+            # F4 twenty-fourth milestone: new_module (1eb3; boot/0 754232):
+            # 1ed6 'XR <- MDR2 sub_with_one MDR1' = a - b - 1 (as 544d,
+            # family (D)'s reading): the module's CDESC count (n - 1, 1ed5's
+            # low 24 bits) less its cell 1 less one.  INFERENCE, word-scoped
+            ('nm_sub1', {0x1ed6}, 'SUB_WITH_ONE_WORDS'),
+            # 1ed7 'alu <- XR - YR' CNDF 1 = carry (a >= b, CND1_WORDS): the
+            # code length against 1ed4's 1000 (rassy's SC2F b immediate),
+            # its JMPF b calling the trap 6c22 when it is not below
+            ('nm_cnd1', {0x1ed7}, 'CND1_WORDS'),
+            # 1edc-1ede: CCF 0e / 1f, rassy's set_misc_command / exec_misc_write,
+            # read as per-line commands to the misc unit with no memory
+            # effect (pu.MISC_NOP_WORDS, INFERENCE: the stride 4)
+            ('nm_misc', {0x1edc, 0x1edd, 0x1ede}, 'MISC_NOP_WORDS'))
 # F4 sixteenth milestone: entry-scoped S-stage rules (setup.py, INFERENCE,
 # inert outside F4): name -> (setup set, the entry)
 F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
@@ -1823,7 +1856,12 @@ F4_FORMS = {'string_operation': (None, None), 'enqueue_goal_to_processor': ('lab
             # supply_atom_number (None, None): u3e_atom.FORM's (OURS, as
             # new_atom's: 1e5c / 1e5f call 0d87 / 0d88, which load A[x] /
             # A[y] themselves)
-            'supply_atom_number': (None, None)}
+            'supply_atom_number': (None, None),
+            # F4 twenty-fourth milestone: new_module (None, None): its
+            # nano-code (decode 2d6) is new_vector's (ACF 0, DFF 2, ODPF 0,
+            # EMO2 7), and 1eb3 calls 0d87, which loads A[x] itself;
+            # INFERENCE, as new_vector's form.  Injection 'new_module_form_off'
+            'new_module': (None, None)}
 
 
 # F4 eleventh milestone ('ss_v2t' -> pu.VALUE_TO_TAG_WORDS): value_to_tag on XR (start_shoen's PE loop 147d /
@@ -1975,6 +2013,23 @@ def pecxy_words():
 CELL9 = 0xa0000009
 CELL9_VALUE = (pimm.INT, 0)
 NO_CELL9 = [False]
+# F4 twenty-fourth milestone (owner decision 33): ECR cell 10 (area 5's
+# 'Extended Control Registers (constant area)', PIMM.PARAM, PRINTED) :=
+# {INT, 1800}, the value the held cold start writes (200e calls 2038;
+# 203c loads MAR2 := 10 (S1 select 5, the EM1 immediate) and MDR2 := 1800
+# (SC2F b, rassy's immediate (1 << 4 | 8) ror 8), and the CCF 1b words
+# 203a-203d write each loaded pair once, the last at 203d).  The other
+# held writer, 2a16-2a17 (decode 2a0e), writes 1000.  Both have bit 0
+# clear, the only bit read on the route (219e-219f, proceed's run-out
+# arm: bit 0 set would set pstr bit 19 at 21a1).  Value DERIVED from the
+# held words, its timing (CCF 1b writes the pair loaded before it)
+# INFERENCE; u3e's boot does not run the cold start (it enters START at
+# 209f).  First reader: 219e, ipl:boot/0 660895.  Only bit 0 is
+# discriminated (injections 'ecr10_unlaid', 'ecr10_bit0').  A
+# boot_assumptions row.
+ECR10 = 0x10
+ECR10_VALUE = (pimm.INT, 0x1800)
+NO_ECR10 = [False]
 NO_POOL = [False]
 POOL_RUN = [None]
 POOL_INIT = 0x6342
@@ -2629,6 +2684,9 @@ def start(pred):
     if not NO_CELL9[0]:
         assert CELL9 not in p.mem, 'the u3e state already holds %x' % CELL9
         p.mem[CELL9] = CELL9_VALUE
+    if not NO_ECR10[0]:
+        assert ECR10 not in p.mem, 'the u3e state already holds %x' % ECR10
+        p.mem[ECR10] = ECR10_VALUE
     if not NO_POOL[0]:
         POOL_RUN[0] = build_pool(p)
     del p.trace[:]
@@ -3019,7 +3077,12 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'bve_refo2_off',
            'string_fail_atom_off', 'nv_r1b_off', 'ni_hooked_off', 'gv_y_hookx_mark',
            'rv_shared_rows_off',
-           'ba_y_unbound_off', 'cval_long_off', 'rv_shared_off', 'ni_unbound_off', 'nv_class_b_off', 'big_refill_b_off', 'cv_long_b_off', 'exec_runout_off', 'wint_refo_intx_off', 'soni_refo_intx_off', 'soni_refx_ptr_off', 'bo_refo_mrb_on_off', 'scsi_cmd_vectx_off', 'scsi_copy_out_too', 'gv_vv_xrefx_off', 'gv_xrefx_hook_var_off', 'merger_out_hookx_off', 'rv_shared_1c_off'):
+           'ba_y_unbound_off', 'cval_long_off', 'rv_shared_off', 'ni_unbound_off', 'nv_class_b_off', 'big_refill_b_off', 'cv_long_b_off', 'exec_runout_off', 'wint_refo_intx_off', 'soni_refo_intx_off', 'soni_refx_ptr_off', 'bo_refo_mrb_on_off', 'scsi_cmd_vectx_off', 'scsi_copy_out_too', 'gv_vv_xrefx_off', 'gv_xrefx_hook_var_off', 'merger_out_hookx_off', 'rv_shared_1c_off',
+           # F4 twenty-fourth milestone (decision 33's run-out arm, the long
+           # vectors of 32 / 128, new_vector 32, a 12-argument goal)
+           'runout_off', 'runout_no_request', 'runout_no_charge', 'nv_class_a_off',
+           'cv_long_c_off', 'cv_long_a_off', 'goal_ext2_off', 'new_module_off',
+           'nm_r1a_off', 'runout_r06'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -3076,6 +3139,21 @@ def _inj_cell9():
     """(10 : 9) not laid: the packet event arm's 4833 reads it unwritten
     (u3e_packet's event_arm stop)"""
     NO_CELL9[0] = True
+
+
+@injection('ecr10_unlaid')
+def _inj_ecr10():
+    """ECR cell 10 not laid: proceed's run-out reads it unwritten at 219e
+    (the twenty-third milestone's stop)"""
+    NO_ECR10[0] = True
+
+
+@injection('ecr10_bit0')
+def _inj_ecr10_bit0():
+    """ECR cell 10's bit 0 set (1801): 21a1 sets pstr bit 19 (the rival
+    the value's bit 0 decides)"""
+    global ECR10_VALUE
+    ECR10_VALUE = (pimm.INT, 0x1801)
 
 
 @injection('blt_unlaid')
