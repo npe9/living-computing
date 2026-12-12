@@ -842,7 +842,7 @@ INJECT = {
     'pimf:sonl_refo_listx_off': ('sonl_refo_listx',),
     'pimf:cval_seventh_off': ('cval_vect0o', 'cval_refo_mhook'),
     'pimf:gv_free_hook_off': ('gv_refo_listo_mh', 'gv_mh_refo_listo'),
-    'pimf:sve_mrb_on': ('sve_vect1x', 'sve_vect2x', 'sve_vect3x', 'sve_vect6x', 'sve_vectx'),
+    'pimf:sve_mrb_on': ('sve_vectx',),   # F4 twenty-third: the copy arms (sve_vect1x-6x) now stop in the held words at 5034 (502f's J1_CNDF reading), so pimf's refusal no longer shows there (was + sve_vect1x sve_vect2x sve_vect3x sve_vect6x)
     'pimf:sve_r03_int': ('sve_vect3o',),
     'setup:mid_unlink_s2_off': ('gv_mh_mid',),
     # F4 twenty-second milestone (owner decision 32)

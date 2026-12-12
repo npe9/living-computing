@@ -113,11 +113,11 @@ SEG_PINNED = {
     60: (74, 1956, 'START-LIMIT', 'idle', 'execute'),  # = the carried run from 74 (gate; F4 nineteenth (decision 27): +3, was 1953; decision 19: stop 'idle', was 'pimf', '?'; decision 18: to 202, was 1873 GAP 2d2; 15th was 1804 proceed, now 2d2; 14th was 1606 2f1, the merge's refill R03 on the way; 13th was 1605 proceed; 12th was 1518 proceed; 11th was 822 new_atom; 10th was 304 get_value; 9th was 303 scsi_command; 7th, was 192 enqueue_goal)
     300: (366, 5, 'START-LIMIT', 'pimf', 'otherwise'),      # past suspend on a REFx variable (4th)
     942: (942, 62, 'GAP', 'pimf', 'get_bound_value'),       # the two-noting suspend, read_eagerly's walk (6th): boot0's stop
-    1282: (1282, 3122, 'START-LIMIT', 'idle', 'execute'),  # F4 twenty-second: get_nil's merger through two REFo, execute_external's crr - 2 keeping an INTo crr's tag (eex_crr_goal); to the idle goal (was (1282, 3102, .., 'pimf', 'get_nil'));   # F4 twenty-first: 610b (JMPF 8 / CNDF 1, word-scoped) and pimf's copy of the MRB-on Data string, get_integer's chain of two to a hooked variable; stop get_nil on a merger through two REFo (was (1282, 1475, .., 'ref/pu', 'scsi_command'));  # F4 nineteenth: string_operation's f_CopyStringMRB copy (pimf f4.py, 'so_copy_off'), to scsi_command's own MRB-on string copy, whose loop 610b (CNDF 1, JMPF 8 on its own word) is not decided (was (1282, 1135, .., 'string_operation')); F4 eighteenth (decision 25): new_string suspends, the woken D-code string_operation at 240 meets S1 with its MRB on (was (1282, 749, .., 'new_string'));   # F4 seventeenth: past collect_vector's long arm (was (1282, 101, .., 'collect_vector')); through collect_value / wait arms (4th)
-    2000: (2023, 2382, 'START-LIMIT', 'idle', 'execute'),  # F4 twenty-second: as 1282 (was (2023, 2362, .., 'pimf', 'get_nil'));   # F4 twenty-first: as 1282 (was (2023, 735, .., 'ref/pu', 'scsi_command'));   # F4 nineteenth: the copy, then 610b as 1282 (was (2023, 395, .., 'string_operation')); F4 eighteenth (decision 25): new_string and string_operation suspend, read_variable's REFx-to-STRGx arm (structs, 'read_refx_strg_off'), to the D-code 240's S1 with its MRB on (was (2023, 9, .., 'new_string'): operand a chain)
+    1282: (1282, 3122, 'START-LIMIT', 'idle', 'execute'),  # F4 twenty-third: unchanged, after 34a1's shared walk (rv_shared_jmpf8) made the command vector a VECTx: scsi_command on a VECTx (not freed, scsi_cmd_vectx_off), its copy only for data in (scsi_copy_out_too), get_value's REFx var-var / hook-var rows (gv_vv_xrefx_off, gv_xrefx_hook_var_off), the merger output on a HOOKx (merger_out_hookx_off), rv_shared's 1c end; F4 twenty-second: get_nil's merger through two REFo, execute_external's crr - 2 keeping an INTo crr's tag (eex_crr_goal); to the idle goal (was (1282, 3102, .., 'pimf', 'get_nil'));   # F4 twenty-first: 610b (JMPF 8 / CNDF 1, word-scoped) and pimf's copy of the MRB-on Data string, get_integer's chain of two to a hooked variable; stop get_nil on a merger through two REFo (was (1282, 1475, .., 'ref/pu', 'scsi_command'));  # F4 nineteenth: string_operation's f_CopyStringMRB copy (pimf f4.py, 'so_copy_off'), to scsi_command's own MRB-on string copy, whose loop 610b (CNDF 1, JMPF 8 on its own word) is not decided (was (1282, 1135, .., 'string_operation')); F4 eighteenth (decision 25): new_string suspends, the woken D-code string_operation at 240 meets S1 with its MRB on (was (1282, 749, .., 'new_string'));   # F4 seventeenth: past collect_vector's long arm (was (1282, 101, .., 'collect_vector')); through collect_value / wait arms (4th)
+    2000: (2023, 2382, 'START-LIMIT', 'idle', 'execute'),  # F4 twenty-third: as 1282 (unchanged); F4 twenty-second: as 1282 (was (2023, 2362, .., 'pimf', 'get_nil'));   # F4 twenty-first: as 1282 (was (2023, 735, .., 'ref/pu', 'scsi_command'));   # F4 nineteenth: the copy, then 610b as 1282 (was (2023, 395, .., 'string_operation')); F4 eighteenth (decision 25): new_string and string_operation suspend, read_variable's REFx-to-STRGx arm (structs, 'read_refx_strg_off'), to the D-code 240's S1 with its MRB on (was (2023, 9, .., 'new_string'): operand a chain)
     2980: (2980, 402, 'GAP', 'pimf', 'wait_nil'),  # F4 twenty-first (decision 31): past b_add's suspension, stop wait_nil on a REFx (was (2980, 270, .., 'b_add'));         # past 3de7 (6th: the root's foster parent = R13); 20th: new_vector suspends (decision 25), put_marked_variable, stop b_add on a REFx (the boot/0 stop's shape) (was 267, new_vector)
     21088: (21088, 20000, 'START-LIMIT', 'start', '-'),  # F4 twenty-first: past new_string (the sized refills), to the segment limit (was (21088, 6991, 'GAP', 'pimf', 'new_string'));      # the marked moves (5th), 6991 on
-    516267: (516267, 2233, 'GAP', 'pimf', 'collect_value'),  # F4 twenty-first: past b_add (decision 31), read_variable's REFx to a REFo; stop collect_value of a long vector (was (516267, 765, .., 'b_add'));          # get_value's REFo free (5th; was 79 DIFF)
+    516267: (516267, 20000, 'START-LIMIT', 'start', '-'),  # F4 twenty-third: collect_value of a long vector (cval_long), to the segment limit (was (516267, 2233, 'GAP', 'pimf', 'collect_value')); F4 twenty-first: past b_add (decision 31), read_variable's REFx to a REFo; stop collect_value of a long vector (was (516267, 765, .., 'b_add'));          # get_value's REFo free (5th; was 79 DIFF)
     985: (985, 20, 'GAP', 'pimf', 'get_bound_value'),       # a hooked variable, no goal: unbound (5th)
     17429: (17429, 33, 'GAP', 'ref/pu', 'write_marked_value'),  # no goal hooked; execute resets SUSPF (5th)
     67565: (67565, 20000, 'START-LIMIT', 'start', '-'),  # F4 twenty-second: S_OTHER_ROW_MRP (sona_direct_mrp) carries 2442; to the segment limit (was (67565, 74, .., 'ref/pu', 'switch_on_non_atom')); the MAR2 free (5th; was DIFF R19 b4)
@@ -174,22 +174,33 @@ INJECTED = set()
 PROJ_INJECT = {
     'args_shift': (60, 100, 185, 455, 942, 985, 1282, 2000, 2980, 3353, 17429, 21088, 30000, 60000, 61000, 67565, 69924, 233500, 516267),  # A[i] := pimm.py's A[i + 1] (60 added, F4 seventh: it now runs 74 -> 303)  # 22nd: + 67565 (the segments run further)
     'r15_int': (),   # crr keeps the boot's INT tag; 14th: proceed keeps crr's tag too (held, the proceed at 212), so no pinned segment differs any more: NOT caught (was 455, 2980, 60000); 12th: execute keeps crr's tag (held, boot/0 63), so the segments that met it only at execute no longer differ (was 100, 185, 455, 942, 2980, 17429, 21088, 30000, 60000, 61000, 67565, 69924)
-    'no_ready': (60, 100, 185, 300, 942, 1282, 2000, 2980, 60000, 61000, 67565, 69924, 233500),  # 18th: + 2000; 10th: + 60, 185 (they reach further)
+    'no_ready': (60, 100, 185, 300, 942, 1282, 2000, 2980, 60000, 61000, 67565, 69924, 233500, 516267),  # 18th: + 2000; 10th: + 60, 185 (they reach further)  # 23rd: was (60, 100, 185, 300, 942, 1282, 2000, 2980, 60000, 61000, 67565, 69924, 233500) (OBSERVED: the segments run further after 34a1's reading)
      # no ready chain: the idle goal reached
-    'free_heads_swap': (0, 60, 185, 1282, 2980, 21088, 30000, 60000, 61000, 67565, 69924),   # F4 twenty-second: free_tags_boot's reachable replacement (the projected R19 / R1a heads exchanged)  # OBSERVED 22nd
+    'free_heads_swap': (0, 60, 185, 455, 1282, 2980, 21088, 30000, 60000, 61000, 67565, 69924),   # F4 twenty-second: free_tags_boot's reachable replacement (the projected R19 / R1a heads exchanged)  # OBSERVED 22nd  # 23rd: was (0, 60, 185, 1282, 2980, 21088, 30000, 60000, 61000, 67565, 69924) (OBSERVED: the segments run further after 34a1's reading)
     'eex_crr_goal': (1282, 2000),   # F4 twenty-second: execute_external's crr - 2 forces GOAL again (pimf)
+    # F4 twenty-third milestone: the segment-only arms past 34a1's shared walk
+    'wint_refo_intx_off': (942,),
+    'soni_refx_ptr_off': (942,),
+    'soni_refo_intx_off': (67565, 69924),
+    'bo_refo_mrb_on_off': (67565, 69924),
+    'nstr_adf3_0dc4': (67565, 69924),
+    'scsi_cmd_vectx_off': (1282, 2000),
+    'scsi_copy_out_too': (1282, 2000),
+    'gv_vv_xrefx_off': (1282, 2000),
+    'gv_xrefx_hook_var_off': (1282, 2000),
+    'merger_out_hookx_off': (1282, 2000),
     'free_tags_boot': (),    # 18th: + 2000          # R19 / R1a keep the boot's REFo tag  # 21st: NOT caught (was (1282, 2000, 61000, 69924)); the likely cause, not isolated: pimf now stamps the R19 / R1a heads VECT0x as the held words do (collect_list 30a8, wait_nil 3981, collect_value 3075), so the projected tag no longer shows.  22nd: ISOLATED (OBSERVED): with pimf's collect_list 30a8 stamp off (pimf clist_stamp_off) it is caught again at all four (1282 +11, 2023 +26, 61113 +24, 69924 +50, DIFF at collect_list); the other two stamps off (cval_head_stamp_off, wait_nil_refo_off) do not bring it back.  Every pinned segment meets collect_list before any word reads R1a's tag, and pimf and the held words then write the same word, so the tag is unobservable here; free_heads_swap replaces it
     # pimf's REFx arms (guards.refx_value, F4 third milestone)
     'refx_mrb_off': (185, 455, 1282, 2000, 21088, 30000, 67565, 69924, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);          # the arms raise again (wait, switch_on_non_list)  # 22nd: + 69924 (the segments run further)
-    'refx_mrb_keep': (185, 455, 1282, 2000, 67565, 69924, 233500),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);                      # A[x] := the value, its MRB not set  # 22nd: + 69924 (the segments run further)
+    'refx_mrb_keep': (185, 455, 1282, 2000, 67565, 69924, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);                      # A[x] := the value, its MRB not set  # 22nd: + 69924 (the segments run further)  # 23rd: was (185, 455, 1282, 2000, 67565, 69924, 233500) (OBSERVED: the segments run further after 34a1's reading)
     # F4 fourth milestone (each arm's own cases: ref/pu/f4_arms.py)
     'wait_ref_off': (0, 60, 185, 942, 2980, 17429, 67565, 69924, 233500, 516267),  # 10th: + 0, 60, 185  # 22nd: + 67565, 69924 (the segments run further)
                           # the guards raise on a REF again
     'soc_else_off': (21088, 30000, 67565, 69924),                  # switch_on_constant's else arm raises again  # 22nd: + 67565, 69924 (the segments run further)
     'kept_free': (0, 60, 185, 1282, 2000, 2980, 60000),  # 10th: + 0, 60, 185  # 21st: was (0, 60, 185, 2980, 60000) (the segments run further)
                                # an MRB-on value freed through a REFo
-    'suspend_refx_off': (300, 1282, 2000, 2980, 3353),            # 17th: + 3353 (the segment runs past the merger's MHOOK arm)                      # suspend raises on a REFx variable again  # 21st: was (300, 3353) (the segments run further)
-    'suspend_refx_hooko': (300, 1282, 2000, 2980, 3353),          # 17th: + 3353                    # the hook word without the REFx's MRB  # 21st: was (300, 3353) (the segments run further)
+    'suspend_refx_off': (185, 300, 1282, 2000, 2980, 3353, 67565, 69924),            # 17th: + 3353 (the segment runs past the merger's MHOOK arm)                      # suspend raises on a REFx variable again  # 21st: was (300, 3353) (the segments run further)  # 23rd: was (300, 1282, 2000, 2980, 3353) (OBSERVED: the segments run further after 34a1's reading)
+    'suspend_refx_hooko': (185, 300, 1282, 2000, 2980, 3353, 67565, 69924),          # 17th: + 3353                    # the hook word without the REFx's MRB  # 21st: was (300, 3353) (the segments run further)  # 23rd: was (300, 1282, 2000, 2980, 3353) (OBSERVED: the segments run further after 34a1's reading)
     # F4 fifth milestone, the hook projection (OBSERVED 2026-12-08)
     'nohook_absent': (985, 17429),                   # a hooked variable with no goal left: unwritten
     'multi_hook_dup_ok': (1282, 2000, 2980, 3353),                    # the MHOOK form off: a record per variable (6th)  # 21st: was (3353,) (the segments run further)  # 22nd: + 1282, 2000 (the segments run further)
@@ -220,7 +231,7 @@ PROJ_INJECT = {
     # F4 nineteenth milestone: string_operation's f_CopyStringMRB copy
     # (pimf f4.py) and a 4001-cell record off the heap top (vector.py; the
     # copy's, and new_string's in segment 455)
-    'so_copy_off': (1282, 2000),
+    'so_copy_off': (1282, 2000, 67565, 69924),  # 23rd: was (1282, 2000) (OBSERVED: the segments run further after 34a1's reading)
     'copy_4001_top_off': (455, 1282, 2000),
     # F4 twenty-first milestone: scsi_command's copy of an MRB-on Data
     # string (610b's JMPF 8 / CNDF 1, f4_count F4_STROP, left out: F4_OFF;
@@ -231,11 +242,13 @@ PROJ_INJECT = {
     'scsi_copy_cnd1': (1282, 2000),
     'scsi_copy_off': (1282, 2000),
     'gi_chain2_free_off': (1282, 2000),
-    'read_refx_refo_off': (516267,),
+    'read_refx_refo_off': (),  # 23rd: NOT caught (was (516267,)): read_variable on a REFx now takes rv_shared (34a1's shared walk), which gives the same A[x] / cell for an INT / ATOM end, so this older arm is not reached
 }
 # the F4_STROP readings left out (f4_count F4_OFF), not pimf arms
-F4OFF_INJECT = ('scsi_copy_jmpf8', 'scsi_copy_cnd1')
-PIMF_INJECT = ('refx_mrb_off', 'refx_mrb_keep', 'wait_ref_off', 'soc_else_off', 'kept_free',
+F4OFF_INJECT = ('scsi_copy_jmpf8', 'scsi_copy_cnd1', 'nstr_adf3_0dc4')
+PIMF_INJECT = ('wint_refo_intx_off', 'soni_refo_intx_off', 'soni_refx_ptr_off', 'bo_refo_mrb_on_off',   # F4 twenty-third
+               'scsi_cmd_vectx_off', 'scsi_copy_out_too', 'gv_vv_xrefx_off', 'gv_xrefx_hook_var_off', 'merger_out_hookx_off',
+               'refx_mrb_off', 'refx_mrb_keep', 'wait_ref_off', 'soc_else_off', 'kept_free',
                'suspend_refx_off', 'suspend_refx_hooko', 'gv_free_off', 'reduction_end_suspf_off',
                'free_stamp_r19', 'suspend_stack_off', 'mhook_wake_off', 'mhook_unlink_off',
                'mhook_free_off', 'read_refx_strg_off', 'so_copy_off', 'copy_4001_top_off',

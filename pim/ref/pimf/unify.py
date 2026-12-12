@@ -157,7 +157,8 @@ def unify(m, a, b):
         free_refo(m, rb[0], VECT1o)
         m.setM(wa[1], (REF, wb[1]))
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
-            and len(rb) == 1 and ra[0][0] == REF \
+            and len(rb) == 1 and (ra[0][0] == REF or ra[0][0] == REFx and rb[0][0] == REF
+                                  and 'gv_vv_xrefx_off' not in pimf.INJECTED) \
             and (rb[0][0] == REF or rb[0][0] == REFx and 'gv_vv_refx_off' not in pimf.INJECTED) \
             and 'gv_var_var_off' not in pimf.INJECTED:
         # F4 tenth milestone (OBSERVED, boot0 instruction 378, 16 words):
@@ -180,6 +181,11 @@ def unify(m, a, b):
         # cell] := {REFx, A[y]'s cell}, the pointer as held, its MRB kept
         # (injections 'gv_vv_refx_off', 'gv_vv_refx_plain': {REFo, ..})
         tag = rb[0][0] if 'gv_vv_refx_plain' not in pimf.INJECTED else REF
+        # (A[x] one REFx away, A[y] one REFo: {REFx, A[y]'s cell} into
+        # A[x]'s, the REFx's MRB; F4 twenty-third milestone, OBSERVED
+        # MODEL-STARTED f4_segments 1282 / 2023; injection 'gv_vv_xrefx_off')
+        if ra[0][0] == REFx:
+            tag = REFx
         if 'gv_var_var_swap' in pimf.INJECTED:
             m.setM(wb[1], (REF, wa[1]))
         else:
@@ -209,7 +215,8 @@ def unify(m, a, b):
         # := {REFo, A[y]'s cell}, as the var-var arm (the hook stays)
         m.setM(wa[1], (REF, wb[1]))
     elif ka == 'hook' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
-            and len(rb) == 1 and ra[0][0] == REF and rb[0][0] == REF \
+            and len(rb) == 1 and rb[0][0] == REF \
+            and (ra[0][0] == REF or ra[0][0] == REFx and 'gv_xrefx_hook_var_off' not in pimf.INJECTED) \
             and m.M(wa[1])[0] & ~1 == HOOK and 'gv_hook_var_off' not in pimf.INJECTED:
         # F4 tenth milestone (OBSERVED, boot0 instruction 381, 25 words):
         # A[x]'s variable hooked ({HOOKo, goal}), A[y]'s unbound.  0854's
@@ -223,7 +230,10 @@ def unify(m, a, b):
         if 'gv_hook_var_swap' in pimf.INJECTED:
             m.setM(wa[1], (REF, wb[1]))
         else:
-            m.setM(wb[1], (REF, wa[1]))
+            # (A[x] one REFx away: {REFx, A[x]'s cell}; F4 twenty-third
+            # milestone, OBSERVED MODEL-STARTED f4_segments 1282 / 2023;
+            # injection 'gv_xrefx_hook_var_off')
+            m.setM(wb[1], (ra[0][0], wa[1]))
     elif ka == 'value' and kb == 'value' and m.name == 'get_value' and not ra and not rb \
             and (wa[0] == wb[0] == pimf.ATOM
                  # F4 twenty-first milestone (OBSERVED ipl:boot/0 5475, the
@@ -721,7 +731,10 @@ def merger_output(m, out, w):
         # 'merger_out_mhook_off' (raised again)
         bind_hook(m, o, refs, w)
         return
-    if kind != 'hook' or g[0] != HOOK or o[0] != REF:
+    # (a HOOKx too: F4 twenty-third milestone, OBSERVED MODEL-STARTED
+    # f4_segments 1282 / 2023; injection 'merger_out_hookx_off')
+    if kind != 'hook' or o[0] != REF or not (g[0] == HOOK or g[0] == HOOK | 1
+                                             and 'merger_out_hookx_off' not in pimf.INJECTED):
         raise Unreached('merger output %s (%s) not run' % (fmt(o), kind))
     m.setM(o[1], w)
     wake(m, g[1])

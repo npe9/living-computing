@@ -446,7 +446,8 @@ def _inj_model(name):
 
 INJECTIONS = {
     'synth_code_forms_off': lambda: [SU.FORMS.pop(k, None) for k in FAME_FORMS],
-    'synth_code_v2t_off': lambda: VALUE_TO_TAG_WORDS.discard(0x1ead),
+    # (and pu.py's set: f4_count's apply_f4 puts 1ead there too, F4 twenty-third)
+    'synth_code_v2t_off': lambda: (VALUE_TO_TAG_WORDS.discard(0x1ead), PU.VALUE_TO_TAG_WORDS.discard(0x1ead)),
     'synth_code_v2t_tag6': lambda: V2T_MASK.__setitem__(0, 0x3f),
     'model_newinst_swap': _inj_model('newinst_swap'),
     'model_newinst_tag6': _inj_model('newinst_tag6'),

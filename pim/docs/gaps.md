@@ -12,7 +12,7 @@ the source file has the detail.
 
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
-| boot | 9 | 0 | 32 | 41 |
+| boot | 9 | 0 | 35 | 44 |
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
@@ -27,7 +27,7 @@ the source file has the detail.
 | fonts | 0 | 2 | 1 | 3 |
 | not held | 0 | 0 | 70 | 70 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **325** | **303** | **124** | **752** |
+| **all** | **325** | **303** | **127** | **755** |
 
 ## What next, in order (across tracks)
 
@@ -37,7 +37,7 @@ The owner's standing priorities it follows: PIM/m and SIMPOS first (multi-PE def
 demo); tutorial-usable SIMPOS, Librarian and Pmacs first (2026-12-02); the board steps last;
 the WASM port last. An `@` group names generated rows by id prefix.
 
-1. PIM/m first, F4 past the twenty-second milestone (docs/pu_fast_plan.md F4 status, decision 32; ref/pu/readme/f4.md "F4, twenty-second milestone"): ipl:boot/0 stops at 247030, set_string_element unbound on its third operand, where the held words stop at 0de2 (the operand exit's multiway on jr); then the getb rounds (DATA_IN_RUN widened only to the shapes run), further suspended built-ins (decision 25) and the real wake (decision 24); the sweep's stops (MC-F4-1..3); toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a table-format reading against the CSP's make_builtin_table (rows: `BOOT-22`, `BOOT-06`, `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `BOOT-01`)
+1. PIM/m first, F4 past the twenty-third milestone (docs/pu_fast_plan.md F4 status; ref/pu/readme/f4.md "F4, twenty-third milestone"): ipl:boot/0 stops at 660895, proceed at the OURS cell 201 with crr run out after execute's run-out requeue, where the held words stop at 219f (a read of cell [R06] never written): an owner question on cell 201 and the run-out path, with rivals; then the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the segments 1282 / 2023 (scsi_command on a VECTx command vector); the sweep's stops (MC-F4-1..3); toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a table-format reading against the CSP's make_builtin_table (rows: `BOOT-22`, `BOOT-06`, `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `BOOT-01`)
 2. Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut down (A1, T1-T7); Pmacs's documented feature set merged 2026-12-11 (pmacs.md section 9: 20 of 21). Left: Pmacs's kana-kanji (no dictionary held) and the mark's drawing (owner decision 2), the Librarian's last four commands (Check, Uncompile, Delete, Predicates) and its other natures as reached, the held librarian_class_generator (L3), the debugger's leash, Debugger Menu and state window (deb2.12, DERIVED), the 5.0 session as a second script (recreation_plan.md section 1.3 item 7) (rows: `REC-S3`, `REC-S1`, `REC-S2`, `REC-S4`, `REC-A1`, `REC-A2`)
 3. The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme's open decisions): PAPYRUS at pmi ce in nj_prover @15c (a vector element 0: a kl0.py question, F6), GRAPE at class average_tree (no held definition: an owner decision), EUODHILOS at read_with_code/4, COGITO's .con route (open decision 1), GOG's [exit] and blt 6c on a float, Utter's blt 6a search_string_difference in sancho5 (past its kanji_28 font and kl0's pool code reference), TXTSTRCT's structure display; ICOTEXT is parked at LAX (owner 2026-12-10) (rows: `APP-E:papyrus`, `APP-E:fuzclust`, `APP-E:euod`, `APP-E:sum`, `APP-E:gog_esp`, `APP-E:utter`, `APP-E:txtstrct`, `FONT-kanji28`)
 4. The census applications by census cost (apps_plan.md section 1 E5's line): CAL in ESP runs (cal2.12 to halt, psi/readme/cal_esp.md; its debugger deb2.12 waits for the debugger classes), then KWIC, CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per class or built-in, shared across the apps (rows: `APP-E:cal_esp`, `APP-E:kwic_esp`, `APP-E:cil`, `APP-E:kappa2`, 102 `CLS-*` rows, 149 `BLT-*` rows)
@@ -78,7 +78,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 
 ## The rows
 
-### boot (41)
+### boot (44)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -123,6 +123,9 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-39 | 32c0 := {INTo, 00211000}, 3c0 := {COD, 2c0}, code cell 2c0 := `b_add 0, 1, 3` (22:c0000103, one A-stage cell), 24f := `get_value 3, 2`, 2... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xc0)` (decision 25 in its one...; path: F4 counted run (ipl:boot/0 5131 and 5140) | the original producer: none (24f / 250 free: no S2 immediate names them, f4_ahead2 dsites) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-40 | 32c2 := {INTo, 00211000}, 3c2 := {COD, 2c2}, code cell 2c2 := `b_multiply 0, 1, 3` (22:c2000103), 256 := `get_value 3, 2`, 257 := proceed | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xc2)` (as 32c0); path: F4 counted run (ipl:boot/0 5138, x a REFx to a HOOKx: a variable ot... | the original producer: none (258 is a named S2 site: the next block must skip it) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-41 | 32d0 := {INTo, 00321000}, 3d0 := {COD, 2d0}, code cell 2d0 := jump 251; 251-252 := `set_vector_element 0, 1, 2, 5, 6` (two cells, w4 / w5... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xd0)` (decision 25 in its jum...; path: F4 counted run (ipl:boot/0, set_vector_element on an unbound vector... | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-42 | 32d1 := {INTo, 00311000}, 3d1 := {COD, 2d1}, code cell 2d1 := jump 259; 259-25a := `set_string_element 0, 1, 2, 4` (two cells), 25b := `g... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xd1)` (decision 25 in its jum...; path: F4 counted run (ipl:boot/0 247030 and on, set_string_element on an... | the original producer: none (258 is a named S2 site, skipped; 259-25c named by no S2 immediate) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-43 | 32c7 := {INTo, 00211000}, 3c7 := {COD, 2c7}, code cell 2c7 := `b_and 0, 1, 3`, 25d := `get_value 3, 2`, 25e := proceed; the same for b_or... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xc7 / 0xc8)` (decision 25 in...; path: F4 counted run (ipl:boot/0 556199 / 556206 on x, 568907 / 568908 on y) | the original producer: none (25d-260 named by no S2 immediate) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-44 | 32d5 := {INTo, 00211000}, 3d5 := {COD, 2d5}, code cell 2d5 := `new_instruction 0, 1, 3`, 261 := `get_value 3, 2`, 262 := proceed (inputs... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xd5)` (decision 25, one-cell...; path: F4 counted run (ipl:boot/0 556211: Value a REFx to a HOOKx; 568909:... | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 
 ### microcode (38)
 

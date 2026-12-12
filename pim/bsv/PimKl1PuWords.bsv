@@ -114,7 +114,7 @@ endfunction
 function Bool wAdf3(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0d95, 'h0da2, 'h0dab, 'h3c7f, 'h3d02, 'h3d5c, 'h3d64, 'h3d92, 'h3e3e: True; default: False; endcase;  // @ ADF3_WORDS base
   Bool blt = False;  // @ ADF3_WORDS blt
-  Bool fam = case (u) 'h0da3, 'h0db0, 'h0dc3, 'h0dd3, 'h1f6f, 'h1f78, 'h1fc5, 'h25a4, 'h46fe: True; default: False; endcase;  // @ ADF3_WORDS fam
+  Bool fam = case (u) 'h0da3, 'h0db0, 'h0dc4, 'h0dd3, 'h1f6f, 'h1f78, 'h1fc5, 'h25a4, 'h46fe: True; default: False; endcase;  // @ ADF3_WORDS fam
   Bool pkt = case (u) 'h1f78, 'h1fc5, 'h46fe: True; default: False; endcase;  // @ ADF3_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -294,7 +294,7 @@ endfunction
 function Bool wValueToTag(Rdg m, Bit#(16) u);
   Bool base = False;  // @ VALUE_TO_TAG_WORDS base
   Bool blt = False;  // @ VALUE_TO_TAG_WORDS blt
-  Bool fam = case (u) 'h147d, 'h147f: True; default: False; endcase;  // @ VALUE_TO_TAG_WORDS fam
+  Bool fam = case (u) 'h147d, 'h147f, 'h1ead: True; default: False; endcase;  // @ VALUE_TO_TAG_WORDS fam
   Bool pkt = False;  // @ VALUE_TO_TAG_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction

@@ -454,7 +454,11 @@ def _fep_shape(m, v, e):
     """None, or why this accepted command is not one the held words ran"""
     from vector import vector_parts, string_parts
     unit, lun, cdb, length, direction, data, datapos = e
-    if v[0] != pimf.VECT or vector_parts(m, v)[1] != 7:
+    # (a VECTx too: F4 twenty-third milestone, OBSERVED MODEL-STARTED
+    # f4_segments 1282 / 2023, the vector read through 34a1's shared walk;
+    # injection 'scsi_cmd_vectx_off')
+    if not (v[0] == pimf.VECT or v[0] == pimf.VECT | 1 and 'scsi_cmd_vectx_off' not in pimf.INJECTED) \
+            or vector_parts(m, v)[1] != 7:
         return 'the command vector'
     if unit != (INT, FEP_UNIT):
         return 'a unit other than 7 (65f8 -> 6602)'
@@ -499,7 +503,12 @@ def fep_command(m):
     if rec_w[0] & ~1 == pimf.ATOM:
         raise Unreached('scsi_command: the command-record pool (10 : 5d) empty')
     m.setM(CMD_LIST, m.M(rec))
-    if data[0] == pimf.STRG | 1 and 'scsi_copy_off' not in pimf.INJECTED:
+    # (only a data-in command copies, direction 2, the buffer the FEP
+    # writes; a data-out one (direction 1, 72 bytes) keeps the shared
+    # string: F4 twenty-third milestone, OBSERVED MODEL-STARTED
+    # f4_segments 1282, INFERENCE; injection 'scsi_copy_out_too')
+    if data[0] == pimf.STRG | 1 and 'scsi_copy_off' not in pimf.INJECTED \
+            and (direction != (INT, 1) or 'scsi_copy_out_too' in pimf.INJECTED):
         # F4 twenty-first milestone, item 1 (OBSERVED f4_segments 1282 /
         # 2000, the 4001-cell buffer string with its MRB on; HELD 6104-6110,
         # 610b f4_count 'scsi_copy_jmpf8' / 'scsi_copy_cnd1', INFERENCE): a
@@ -553,8 +562,10 @@ def fep_command(m):
             m.setM(cell, m.M(head))
             m.setM(head, (pimf.VECT0x if 'scsi_fep_free_tag_old' not in pimf.INJECTED
                           else m.M(head)[0], cell))
-    else:
+    elif 'scsi_cmd_vectx_off' in pimf.INJECTED:
         raise Unreached('scsi_command: the vector MRB on (not freed), not run')
+    # (a VECTx, shared: not freed; F4 twenty-third milestone, OBSERVED
+    # MODEL-STARTED f4_segments 1282 / 2023)
     # (10 : 5c) / (10 : 56) empty = {ATOM, 0}; a record held = {ATOMx, rec}
     if m.M(DONE_LIST)[0] != pimf.ATOM and 'scsi_fep_queue_off' not in pimf.INJECTED:
         # 6662-6668 -> 6242-624b, 624e: (10 : 5c) holds a command already

@@ -3263,7 +3263,7 @@ class PU:
             if upc in TTV_STAMP_WORDS and field(x, 'TGIF') & 2:
                 return (self.stamp_tag(x), v)
             return (a[0], v)
-        if em2 == 0x10 and upc in VALUE_TO_TAG_WORDS and as1 == XR:
+        if em2 == 0x10 and upc in VALUE_TO_TAG_WORDS and as1 in (XR, MDR1):   # (MDR1: 1ead, F4 twenty-third)
             # rassy's value_to_tag (VALUE_TO_TAG_WORDS): the value's low
             # byte into the tag, the value kept
             v = a[1] & M32

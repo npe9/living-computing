@@ -610,7 +610,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           res = pv(wTtvStamp(rdg, upc) && fTGI(x)[1] == 1 ? stampTag(x) : a.tag,   // pu.TTV_STAMP_WORDS
                    zeroExtend(a.tag[5:0]));
         end
-        else if (as2 == 0 && as1 == 1 && em2 == 16 && wValueToTag(rdg, upc)) begin   // pu.VALUE_TO_TAG_WORDS: XR's low byte into the tag
+        else if (as2 == 0 && (as1 == 1 || as1 == 4) && em2 == 16 && wValueToTag(rdg, upc)) begin   // pu.VALUE_TO_TAG_WORDS: XR's (or MDR1's: 1ead) low byte into the tag
           seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, av) };
           res = pv(av[7:0], av);
         end
