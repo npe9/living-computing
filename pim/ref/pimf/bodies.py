@@ -618,7 +618,13 @@ def collect_long_vector(m, w):
     # (32: F4 twenty-fourth milestone, OBSERVED ipl:boot/0 708046: onto
     # (10 : a), f32p; injection 'cv_long_a_off')
     cls_a = n == (INT, 32) and 'cv_long_a_off' not in pimf.INJECTED
-    if h[0] != VDESC or n != (INT, 7) and not r1b and not cls_b and not cls_c and not cls_a:
+    # (8: F4 twenty-fifth milestone, OBSERVED ipl:boot/0 1118521, HELD 22
+    # words 3010 3034 303d 303e 30bd 33a1 33af 33b6-33b8 30be-30c4 30a5 30a7
+    # 3097 3098 303f: the body onto (10 : 8), the class new_vector's 8 pops
+    # (30a0 | jr row 5); injection 'cv_long_8_off')
+    cls_8 = n == (INT, 8) and 'cv_long_8_off' not in pimf.INJECTED
+    if h[0] != VDESC or n != (INT, 7) and not r1b and not cls_b and not cls_c and not cls_a \
+            and not cls_8:
         raise Unreached('%s of a long vector %s (header %s, size %s), not run'
                         % (m.name, fmt(w), fmt(h), fmt(n)))
     old = m.M(0xa0000003)
@@ -635,7 +641,8 @@ def collect_long_vector(m, w):
         m.setM(h[1], (VECT0 | 1, old[1]))
         m.setR(0x1b, (VECT0 | 1, h[1]))
         return
-    head = 0xa000000b if cls_b else 0xa000000c if cls_c else 0xa000000a if cls_a else 0xa0000007
+    head = 0xa000000b if cls_b else 0xa000000c if cls_c else 0xa000000a if cls_a \
+        else 0xa0000008 if cls_8 else 0xa0000007
     old = m.M(head)
     m.setM(head, (VECT0 | 1, h[1]))
     m.setM(h[1], old)

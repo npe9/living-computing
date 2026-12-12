@@ -114,8 +114,8 @@ def write_marked_value_323c(m):
 
 
 VECTOR_LIMIT_CELL = 0xa000002a      # (10 : 42), decimal 42, u3e_ipl.VECTOR_LIMIT (meaning INFERENCE, value OURS)
-NV_SMALL_RUN = {2, 3}               # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128)
-NV_CLASS_RUN = {8, 16, 32, 64, 128}        # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b; 64 at 629570, off (10 : b))
+NV_SMALL_RUN = {2, 3, 6}            # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128; twenty-fifth: 6 at 1143344, HELD 37 words, injection 'nv_small6_off')
+NV_CLASS_RUN = {8, 16, 32, 64, 128, 0x93}        # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b; 64 at 629570, off (10 : b))
 VECT0 = 0x10
 
 
@@ -144,7 +144,8 @@ def new_vector_1e7a(m):
     if w[0] != INT:
         raise Unreached('new_vector of %s' % fmt(w))
     n = w[1]
-    if n in NV_SMALL_RUN and 'nv_small_off' not in pimf.INJECTED:
+    if n in NV_SMALL_RUN and 'nv_small_off' not in pimf.INJECTED \
+            and not (n == 6 and 'nv_small6_off' in pimf.INJECTED):
         # F4 twenty-first milestone (OBSERVED ipl:boot/0 5209, new_vector
         # 2 after the woken b_add, HELD 32 words 1e7b-1eea -> 1f0b-1f0d ->
         # 1e32 -> 332d-332f, 1f0e-1f16, 1e82-1e89): no header; the body of
@@ -157,7 +158,13 @@ def new_vector_1e7a(m):
         body = _new_string_cell(m, n)
         for i in range(n):
             m.setM(body + i, (INT, 0))
-        m.setR(3, (INT, n - 1))
+        # (6: F4 twenty-fifth milestone, HELD 1f0e-1f11 1f12 x3 1f13 1f14
+        # 1f17: the fill loop 1f12 ('-- lc') runs and leaves lc = R03 run
+        # out, ffffffff; 2 and 3 skip it at 1f10 with R03 := n - 1 from
+        # 1f0e.  Which sizes take the loop is read from these three only:
+        # 4, 5, 7 NOT run.  Injection 'nv_small6_r03' (n - 1 for 6 too))
+        lc = n - 1 if n in (2, 3) or 'nv_small6_r03' in pimf.INJECTED else M32
+        m.setR(3, (INT, lc))
         m.setA(m.y, (VECT0 + 2 * n, body))
         return
     if n in NV_CLASS_RUN and 'nv_class8_off' not in pimf.INJECTED:
@@ -187,6 +194,15 @@ def new_vector_1e7a(m):
                 raise Unreached('new_vector size 40: (10 : b) (injection)')
             from vector import _pop_big
             body = _pop_big(m, 0xb if n == 64 else 0xc)    # (128 at 657841: (10 : c))
+        elif n == 0x93:
+            # F4 twenty-fifth milestone (OBSERVED ipl:boot/0 1115801, HELD
+            # 192 words 1e7a 0d87 .. 1f07-1f0a 1e38 335d-3363 1e81 1f0e-1f17
+            # 1e82-1e84 3331-3346 1e85-1e88): 129-256 cells off (10 : d),
+            # as new_string's (vector._pop_big).  Injection 'nv_class_d_off'
+            if 'nv_class_d_off' in pimf.INJECTED:
+                raise Unreached('new_vector size 93: (10 : d) (injection)')
+            from vector import _pop_big
+            body = _pop_big(m, 0xd)
         elif 'nv_r1b_off' in pimf.INJECTED:
             raise Unreached('new_vector size %x: R1b (injection)' % n)
         else:

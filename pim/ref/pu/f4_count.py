@@ -3110,7 +3110,9 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            # F4 twenty-fifth milestone
            'bshl_unbound_off', 'bshr_unbound_off', 'bshl_hookx_off', 'rv_hookx_off',
            'read_refx_mod_off', 'nv_top_58f_off', 'si_no_sign',
-           'sonl_chain2_free_off', 'rv_chain2_strg_off', 'bve_refo_atomicx_off'):
+           'sonl_chain2_free_off', 'rv_chain2_strg_off', 'bve_refo_atomicx_off',
+           'nv_class_d_off', 'cv_long_8_off', 'nm_r1f_stamp',
+           'nv_small6_off', 'nv_small6_r03'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
