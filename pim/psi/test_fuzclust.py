@@ -150,9 +150,13 @@ class Session(unittest.TestCase):
         # the participant menu, then the screen cleared
         # (2026-12-12: me and new drawn again, the message window's text
         # in grape_16 from its create option font(F), standard_io_window
-        # font_option/2; until then 117323 and 126004, the default font)
-        self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117845, 'me': 117174,
-                                       'new': 125891, 'problem': 118641, 'single': 118174})
+        # font_option/2; until then 117323 and 126004, the default font.
+        # 2026-12-12, later: the status band's kanji window name drawn
+        # from kanji_16 scaled, not as boxes (windev fallback, set by
+        # fuzclust.install): me, new and problem; until then 117174,
+        # 125891, 118641)
+        self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117845, 'me': 116376,
+                                       'new': 125878, 'problem': 118594, 'single': 118174})
 
 
     def test_self_route(self):
@@ -201,27 +205,52 @@ class Session(unittest.TestCase):
         # grape_28's 0x2121, the same dots) and the message window's help
         # lines in grape_16 (font_option/2) since 2026-12-12: the dots
         # from do_it on moved with them
+        # Until 2026-12-12 (later) the route stopped there, at new/2 to
+        # #fuzzy_clustering (user##tree @74).  Now (owner decision 5,
+        # option (a)) the GRAPE-local class fuzzy_clustering,
+        # RECONSTRUCTED-FROM-MANUAL (fuzclust.FUZZY_CLUSTERING: the
+        # alpha-cuts of the max-min transitive closure, Zadeh 1971, which
+        # GRAPE's authors cite), gives the levels the held sh_tree.clu
+        # draws: the tree of rice and noodles under one fork, bread under
+        # the root.  A second value, rice and bread 0.2 (the held
+        # data_check/8 fills noodles and bread with 0.2), then the
+        # matrix's 終了, its confirm menu's yes, and the confirm menu's
+        # next state 類似属性: the data manager makes the average tree
+        # (make_average_tree/1: average_matrix/3, create_total_matrix/4,
+        # set_matrix/2, make_tree/3 through fuzzy/4 again, drawn bigger)
+        # and STOPS at make_oyako_relation/2 on it (datamng.grape:202),
+        # a message no held member defines (FINDING)
         stop, rep = session('self')
-        self.assertEqual(stop, 'simpos: send simpos##fuzzy_clustering:new/2 (class class not loaded)')
-        self.assertEqual(rep['where'][:3], ['user##tree @74', 'user##tree @4f',
-                                            'user##data_mnger @78d'])
+        self.assertEqual(stop, 'no method: instance user##average_tree:make_oyako_relation/2 '
+                         'is not in the class')
+        self.assertEqual(rep['where'][:3], ['user##data_mnger @381', 'user##data_mnger @be',
+                                            'user##data_mnger:goal/1 @4'])
         self.assertEqual(rep['ports'], ['psi::ctlsender', 'psi::ctlrcver', 'psi::sender',
                                         'psi::rcver'])
         self.assertEqual(rep['stages'], ['menu', 'grape', 'me', 'new', 'problem', 'multi', 'own',
                                          'do_it', 'object', 'object2', 'object3', 'end', 'yes',
                                          'cluster', 'fuzzy', 'range', 'cell', 'similarity',
-                                         'meter_do_it'])
-        # OBSERVED 2026-12-12 (docs/simpos/screens/fuzclust_7-19): the
+                                         'meter_do_it', 'cell2', 'similarity2', 'meter_do_it2',
+                                         'matrix_end', 'matrix_yes', 'same_att'])
+        # OBSERVED 2026-12-12 (docs/simpos/screens/fuzclust_7-26): the
         # participant menu (with "psi :"), the item on (reversed), the
         # main window, knowledge tree and input window, "rice",
         # "noodles", "bread" in the tree, "以上でよろしいですか? (yes/no)",
         # the confirm menu, the clustering menu, the range menu, the
-        # similarity matrix, the meter, its bar at 0.5, 0.5 in two cells
+        # similarity matrix (its title, 終了, 一つ戻る and names drawn
+        # opaque, decision 6), the meter (whole, decision 7), its bar at
+        # 0.5, 0.5 in two cells and the tree; the second meter at 0.2,
+        # 0.2 in four cells; the confirm menu 本当ですか?; the next-state
+        # menu; the average tree.  (Until the later 2026-12-12 change the
+        # status band's kanji drew boxes and the meter was cut: from
+        # multi on the dots moved, 123802 ... 141128)
         self.assertEqual({k: rep['dots'][k] for k in rep['stages'][5:]},
-                         {'multi': 123802, 'own': 129022, 'do_it': 95583, 'object': 100446,
-                          'object2': 101248, 'object3': 101838, 'end': 102677, 'yes': 136572,
-                          'cluster': 137409, 'fuzzy': 136873, 'range': 138032, 'cell': 141751,
-                          'similarity': 144751, 'meter_do_it': 141128})
+                         {'multi': 123783, 'own': 129003, 'do_it': 95957, 'object': 100567,
+                          'object2': 101369, 'object3': 101959, 'end': 102798, 'yes': 137572,
+                          'cluster': 137523, 'fuzzy': 137096, 'range': 139893, 'cell': 145081,
+                          'similarity': 150598, 'meter_do_it': 143650, 'cell2': 146526,
+                          'similarity2': 148802, 'meter_do_it2': 144114, 'matrix_end': 141587,
+                          'matrix_yes': 138097, 'same_att': 131424})
 
 
 class Units(unittest.TestCase):
@@ -369,7 +398,8 @@ class Units(unittest.TestCase):
         ts, _rep = fuzclust.compile_package()
         self.assertEqual(len(ts), 79)
         self.assertNotIn('user##average_tree', {t.id for t in ts})
-        self.assertEqual([t.id for t in fuzclust.ours_classes()], ['user##average_tree'])
+        self.assertEqual([t.id for t in fuzclust.ours_classes()],
+                         ['user##average_tree', 'user##fuzzy_clustering'])
         m = live()
         fuzclust.install(m)
         cls = K.ClassRef('user##average_tree')
@@ -448,6 +478,125 @@ class Units(unittest.TestCase):
         self.assertEqual(font_of(), 0)
         m.set_slot(cls, 'font_options', K.Atom('on'))
         self.assertEqual(font_of(), 7)
+
+    def test_fuzzy_clustering(self):
+        # the GRAPE-local class fuzzy_clustering (RECONSTRUCTED-FROM-
+        # MANUAL, fuzclust.FUZZY_CLUSTERING): fuzzy/4 on a matrix (rows of
+        # floats) and the object names gives the levels sh_tree.clu
+        # fuzzy_tree/6 reads: one per distinct value between two objects
+        # (0.0 among them: the root) from the smallest up, each the
+        # classes of the max-min transitive closure's alpha-cut, then the
+        # objects one a cluster; each cluster's objects kept together
+        import kl0 as K
+        m = live()
+        fuzclust.install(m)
+
+        def lst(xs):
+            t = K.NIL
+            for x in reversed(xs):
+                t = K.Cons(x, t)
+            return t
+
+        def py(t):
+            t = K.deref(t)
+            if isinstance(t, K.Cons):
+                out = []
+                while isinstance(t, K.Cons):
+                    out.append(py(t.args[0]))
+                    t = K.deref(t.args[1])
+                return out
+            if t == K.NIL:
+                return []
+            return t.text if isinstance(t, K.Str) else t
+
+        def fuzzy(rows, names):
+            cls = K.ClassRef('user##fuzzy_clustering')
+            f = K.Var()
+            self.assertEqual(len(list(m.solve_send(cls, 'new', [f, cls]))), 1)
+            out = K.Var()
+            mat = lst([lst([K.Flt.of(v) for v in r]) for r in rows])
+            got = [py(out) for _ in m.solve_send(K.deref(f), 'fuzzy', [
+                mat, lst([K.Str(n) for n in names]), out, K.deref(f)])]
+            self.assertEqual(len(got), 1)
+            return got[0]
+
+        # the route's matrix: rice and noodles 0.5
+        self.assertEqual(fuzzy([[1, .5, 0], [.5, 1, 0], [0, 0, 1]], ['rice', 'noodles', 'bread']),
+                         [[['rice', 'noodles', 'bread']], [['rice', 'noodles'], ['bread']],
+                          [['rice'], ['noodles'], ['bread']]])
+        # not transitive: a-b 0.8, b-c 0.6, a-c 0.0 -> closure a-c 0.6
+        self.assertEqual(fuzzy([[1, .8, 0], [.8, 1, .6], [0, .6, 1]], ['a', 'b', 'c']),
+                         [[['a', 'b', 'c']], [['a', 'b'], ['c']], [['a'], ['b'], ['c']]])
+        # one side set only: made symmetric by the larger value
+        self.assertEqual(fuzzy([[1, 0, .4], [0, 1, 0], [0, 0, 1]], ['a', 'b', 'c']),
+                         [[['a', 'c', 'b']], [['a', 'c'], ['b']], [['a'], ['c'], ['b']]])
+        # clusters kept together: a-c 0.8 and b-d 0.6 interleaved in Objlist
+        self.assertEqual(fuzzy([[1, 0, .8, 0], [0, 1, 0, .6], [.8, 0, 1, 0], [0, .6, 0, 1]],
+                               ['a', 'b', 'c', 'd']),
+                         [[['a', 'c', 'b', 'd']], [['a', 'c'], ['b', 'd']],
+                          [['a', 'c'], ['b'], ['d']], [['a'], ['c'], ['b'], ['d']]])
+        # one object: the last level alone
+        self.assertEqual(fuzzy([[1]], ['a']), [[['a']]])
+
+    def test_fuzzy_clustering_bound(self):
+        # tree.tree:67 `:new(#fuzzy_clustering,F)` names the GRAPE-local
+        # class, not SIMPOS's (compile_package's known names)
+        self.assertEqual(fuzclust.OURS_KNOWN['fuzzy_clustering'], 'user##fuzzy_clustering')
+        self.assertEqual([t.id for t in fuzclust.ours_classes()][1], 'user##fuzzy_clustering')
+
+    def test_grape_switches(self):
+        # the OURS scope switches fuzclust.install sets (each off for the
+        # other runs): draw_string with `reset` opaque (owner decision 6,
+        # window_pane.esp string_op/3), ch() cells of the default font at
+        # font_13's printed 13 x 19 (decision 7, basic_window.esp
+        # ch_cell/3), a menu made with no size grown to the items added
+        # (basic_window.esp regrow_menu/1), and the default font's
+        # missing glyphs from kanji_16 scaled (windev fallback)
+        import kl0 as K
+        import windev
+
+        def opts(*pairs):
+            t = K.NIL
+            for p in reversed(pairs):
+                t = K.Cons(p, t)
+            return t
+
+        def dots(m):
+            return sum(bin(v).count('1') for v in windev.device(m).frame.rows)
+
+        got = {}
+        for sw in ('off', 'on'):
+            m = live()
+            BW = K.ClassRef('simpos##basic_window')
+            for slot in ('string_reset_opaque', 'font_13_cells', 'menu_regrow'):
+                m.set_slot(BW, slot, K.Atom(sw))
+            o = opts(K.Vec([K.Atom('position'), 100, 100]), K.Vec([K.Atom('size'), 300, 100]))
+            ((_o, w),) = K.call_class_method(m, 'simpos##standard_io_window', 'create', [o, K.Var()])
+            self.assertEqual(len(list(m.solve_send(w, 'activate', [w]))), 1)
+            d0 = dots(m)
+            self.assertEqual(len(list(m.solve_send(w, 'draw_string', [
+                10, 10, K.Str('abort'), 0, K.Atom('reset'), w]))), 1)
+            got[sw, 'reset'] = dots(m) - d0
+            o = opts(K.Vec([K.Atom('size'), K.Vec([K.Atom('ch'), 50]), K.Vec([K.Atom('ch'), 6])]),
+                     K.Vec([K.Atom('label_flag'), K.Atom('off')]))
+            ((_o, p),) = K.call_class_method(m, 'simpos##standard_popup_window', 'create', [o, K.Var()])
+            got[sw, 'meter'] = (m.get_slot(p, 'w'), m.get_slot(p, 'h'))
+            ((_o, mn),) = K.call_class_method(m, 'simpos##standard_menu', 'create', [
+                opts(K.Vec([K.Atom('items_list'), K.NIL])), K.Var()])
+            item = K.Vec([K.Str('psi'), K.Atom('common'), K.Str('psi'), K.Var(), K.Atom('off')])
+            self.assertEqual(len(list(m.solve_send(mn, 'add_item', [item, 0, mn]))), 1)
+            got[sw, 'menu'] = (m.get_slot(mn, 'w'), m.get_slot(mn, 'h'))
+        self.assertEqual(got, {('off', 'reset'): 0, ('on', 'reset'): 163,
+                               # 50 x 6 cells of 11 x 14 (rows +2) or of
+                               # 13 x 19, and the insets
+                               ('off', 'meter'): (556, 102), ('on', 'meter'): (656, 132),
+                               ('off', 'menu'): (26, 22), ('on', 'menu'): (59, 38)})
+        m = live()
+        self.assertFalse(windev.device(m).fallback)
+        fuzclust.install(m)
+        self.assertTrue(windev.device(m).fallback)
+        for slot in ('string_reset_opaque', 'font_13_cells', 'menu_regrow'):
+            self.assertEqual(m.get_slot(K.ClassRef('simpos##basic_window'), slot), K.Atom('on'))
 
 
 if __name__ == '__main__':

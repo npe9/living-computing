@@ -107,8 +107,31 @@ class basic_window has
 % other runs, whose windows are pinned in test_11 cells (the font sweep's
 % to take everywhere).
 attribute font_13_cells := off;
+% GRAPE (fuzclust, 2026-12-12), OURS scope switch: `on` when a menu made
+% with no size grows to its items as add_item/3 and add_items/3 add them
+% (regrow_menu/1 below).  syncer.grape:68-77 makes its state window a
+% standard_menu with items_list([]) and adds the party after; sized at
+% creation for no items, it showed one letter of its title.  Off for the
+% other runs (their menus' sizes pinned).  psi/fuzclust.py install sets
+% it.
+attribute menu_regrow := off;
+% GRAPE (fuzclust, owner decision 6, 2026-12-12), OURS scope switch: `on`
+% when draw_string/4-6 with the op `reset` draws the string opaque
+% (window_pane.esp string_op/3).  psi/fuzclust.py install sets it.
+attribute string_reset_opaque := off;
 
 instance
+
+% :regrow_menu(W) -- GRAPE (2026-12-12), selector and body OURS: a menu
+% made with no size given (sized at its items, sized/1) takes the size of
+% the items it has now; redraw/1 then draws it so.  INFERENCE (TM-125 p7:
+% a menu is sized by its item count and longest item; that it follows
+% add_item/3 is the inference).
+:regrow_menu(W) :- W!sized \== yes, W!size_ch == 0, W!menu == yes, !,
+        :natural_size(W, Iw, Ih),
+        insets(W, L, T, R, B),
+        W!w := Iw + L + R, W!h := Ih + T + B;
+:regrow_menu(_);
 
 % OURS representation (see the head): the superior (0: the screen), the
 % outer rectangle in the superior's inside, whether a size was given, the

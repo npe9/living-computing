@@ -434,6 +434,14 @@ def install(m):
     import mendels
     import simpos_fs as FS
     import txtstrct
+    import windev
+    # the owner's fonts rule (2026-12-12): a code the default font lacks
+    # is drawn from kanji_16 scaled, not as a box (windev.fallback, opt-in
+    # per device as KWIC's; psi/fonts/README.md): the matrix's confirm
+    # menu title 本当ですか? (matrix.clu:38-43; its label_font(#grape_font!
+    # font) is not taken by the temporary_menu stand-in, the font
+    # sweep's), and the status band's kanji window names
+    windev.device(m).fallback = True
     ts, rep = compile_package()
     ts = ts + ours_classes()
     if not hasattr(m, 'catalogue'):
@@ -456,6 +464,13 @@ def install(m):
     # (input_mat.clu:23-46; owner decision 7, 2026-12-12; psi/standin/
     # basic_window.esp ch_cell/3)
     m.set_slot(K.ClassRef('simpos##basic_window'), 'font_13_cells', K.Atom('on'))
+    # a menu made with no size grows to the items added after
+    # (syncer.grape:68-77, the state window; basic_window.esp
+    # regrow_menu/1, OURS switch)
+    m.set_slot(K.ClassRef('simpos##basic_window'), 'menu_regrow', K.Atom('on'))
+    # draw_string with the op reset draws opaque (owner decision 6,
+    # option (a), 2026-12-12; window_pane.esp string_op/3)
+    m.set_slot(K.ClassRef('simpos##basic_window'), 'string_reset_opaque', K.Atom('on'))
     for name in FONTS:
         place_font(m, name, f822_of(archive()['fuzclust/install/' + name]))
 
@@ -502,6 +517,26 @@ SELF = SESSION[:3] + [
     ('cell', ['click l 283 133', 'quiet']),
     ('similarity', ['click l 610 228', 'quiet']),
     ('meter_do_it', ['click l 785 177', 'quiet']),
+    # (2026-12-12, past fuzzy_clustering) a second similarity, rice and
+    # bread, 0.2: not above the last (input_mat.clu max_value, "it's too
+    # large!!"), and the held data_check/8 fills noodles and bread with
+    # the min (matrix.clu "new suiisei check"); the meter opens at the
+    # mouse, its bar 0.2 along (x_data/4: 30 dots a step of 0.05).  OURS
+    # clicks and value
+    # the tree window was drawn since, so the matrix is no longer the
+    # selected window: the first click selects it, the second is its
+    # (coordinator.esp clicked/4, as for "me" above)
+    ('cell2', ['click l 373 133', 'quiet', 'click l 373 133', 'quiet']),
+    ('similarity2', ['click l 520 228', 'quiet']),
+    ('meter_do_it2', ['click l 875 177', 'quiet']),
+    # the matrix's 終了 (read_code/10's end clause, matrix.clu:166-180:
+    # left click, Y < 30, X from Xw*(N+1)-30 to Xw*(N+1)), then its
+    # confirm menu's yes.  OURS clicks
+    ('matrix_end', ['click l 345 12', 'quiet', 'click l 345 12', 'quiet']),
+    ('matrix_yes', ['click l 396 40', 'quiet']),
+    # the confirm menu's next state, 類似属性 (similar attributes;
+    # cliant.grape:219-235, HELD menus).  OURS click
+    ('same_att', ['click l 575 270', 'quiet']),
 ]
 ROUTES = {'single': SESSION, 'self': SELF}
 

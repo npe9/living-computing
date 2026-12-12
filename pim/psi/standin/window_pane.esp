@@ -1391,8 +1391,11 @@ letters(Pane, S, I, N, X, Y, Id, Cw, Ch, Op, Place) :-
 % do_it (input_mat.clu:44-46) with `reset` on white windows the user must
 % read to click, so on the PSI `reset` cannot have cleared only the
 % glyph's dots.  INFERENCE (from that usage); the op mapping OURS.  The
-% cell text of string_in/6 is not changed.
-string_op(line, reset, copy) :- !;
+% cell text of string_in/6 is not changed.  Under basic_window's OURS
+% switch string_reset_opaque, which psi/fuzclust.py install sets: off,
+% the other runs keep `reset` clearing the glyph's dots (test_espc pins
+% it), until the owner takes the reading everywhere.
+string_op(line, reset, copy) :- #basic_window!string_reset_opaque == on, !;
 string_op(_, Op, Op);
 
 % rows from Y to the glyph: none for cell text, the bias for draw_string

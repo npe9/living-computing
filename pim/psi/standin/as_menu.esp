@@ -145,14 +145,16 @@ attribute menu_background := white, help_click := off;
 % Since 2026-12-01 the item kept is an impure copy (impure_items/2 below).
 :add_item(W, Item, Position) :-
         impure_items([Item], New),
-        inserted(W!items, New, Position, Is), W!items := Is, :redraw(W);
+        inserted(W!items, New, Position, Is), W!items := Is, regrown(W),
+        :redraw(W);
 
 % INTERPOLATED (selector USAGE window.md §2.9; body OURS): the items of a
 % list inserted at Position, in their order.
 % LABEL: INFERENCE (add_item/3 for a list, USAGE; the body OURS)
 :add_items(W, Items, Position) :-
         impure_items(Items, New),
-        inserted(W!items, New, Position, Is), W!items := Is, :redraw(W);
+        inserted(W!items, New, Position, Is), W!items := Is, regrown(W),
+        :redraw(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): the first item whose item_string is String removed.  MENDELS's
@@ -222,6 +224,12 @@ attribute menu_background := white, help_click := off;
 :change_item(W, Id, Item) :- :change_item_attributes(W, Id, Item);
 
 local
+
+% GRAPE (2026-12-12): under basic_window's OURS switch menu_regrow (off
+% but for GRAPE) a menu made with no size grows to the items added
+% (basic_window.esp regrow_menu/1)
+regrown(W) :- #basic_window!menu_regrow == on, !, :regrow_menu(W);
+regrown(_);
 
 % impure_items(Items, Copy) -- the items a menu keeps, as impure data.
 % PRINTED rule (ESP manual program-e.tex:1899): "The slot can contain
