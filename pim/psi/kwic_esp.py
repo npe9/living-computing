@@ -196,6 +196,8 @@ def login_com_text(held):
 # catalogued (compiled above), not read from the directory on this route,
 # and dbFile.esp holds a form feed that txtstrct.put_file's JIS text has no
 # code for (OURS subset)
+DB_DIR = 'kwic-esp/db/'
+DB_FILES = ('5G.cil', 'idiom')
 DATA_FILES = ('idiom.def', 'keyMacro.def', 'keyword.def', 'standard.decl', 'yourei.constant')
 
 
@@ -228,6 +230,11 @@ def install(m):
     # package on its first use, or it existed; OURS: made here, empty
     m.lib.packages.setdefault(DECL_PACKAGE, dict(file=None, attrs={}, classes=[]))
     add_alias(m, 'ltbroot', LTBROOT)
+    # INSTALL (2) the text database: a HELD SUBSET, the smallest text
+    # 5G.cil (94,332 bytes of the 16 .cil, 11 MB; MEASURED, the tar
+    # listing) and the idiom file (db/idiom) that (5) names
+    for n in DB_FILES:
+        txtstrct.put_file(m, SOURCE, n, text(DB_DIR + n))
     for n in DATA_FILES:
         txtstrct.put_file(m, SOURCE, n, text(SRC_DIR + n))
     for n in ('yourei.constant', 'keyMacro.def'):
@@ -391,6 +398,13 @@ def class_id_qualified(inner):
                 if not m.unify(m.x[1], p):
                     return m.fail()
                 m.x[0] = n
+                cid = '%s##%s' % (p.name, n.name)
+                if cid not in getattr(m, 'catalogue', {}) and cid not in m.lib.templates:
+                    # OURS: loud, not the held failure (which ends the
+                    # KWIC process with no word): the class is made by an
+                    # INSTALL step not run here (the word dictionary
+                    # db29s##dic by (5) dbm, dbDM.esp check_DicClass/2)
+                    raise K.Refusal('simpos', 'library: class %s is not catalogued' % cid)
         return inner(m)
     return model
 
@@ -615,6 +629,7 @@ def install_models(m):
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
     'kwic_item': (977, 637),
+    'shell_text': (300, 200),       # inside shell_1's text (kwic_esp_4_dtc.png)
     'top_exit': (920, 680),         # 終了 in the top menu (kwic_esp_2_top.png)
     'top_sheet': (960, 608),        # キーワードシート
 }
@@ -634,12 +649,19 @@ def typed(text):
 DTC = [('shell', ['click l %d %d' % (730, 652), 'quiet']),
        ('alias_dtc', typed('alias dtc yourei_v2##dbDeclTableCompiler.')),
        ('dtc', typed('dtc +s { ltbroot:source>kwic>standard.decl.'))]
+# INSTALL (5) (HELD): "$ alias dbm yourei_v2##dbD_Maker.  $ dbm overwrite +s
+# &source ltbroot:source>kwic>*.cil &def_jukugo ltbroot:source>kwic>idiom."
+# The wildcard finds the held subset placed (DB_FILES)
+DBM = [('alias_dbm', ['click l %d %d' % POS['shell_text'], 'quiet'] + typed('alias dbm yourei_v2##dbD_Maker.')),
+       ('dbm', typed('dbm overwrite +s &source ltbroot:source>kwic>*.cil '
+                     '&def_jukugo ltbroot:source>kwic>idiom.'))]
 MENU = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
 TOP = [('top', ['click l %d %d' % POS['kwic_item'], 'quiet'])]
 # the routes: 'start' the top menu and its exit (§2.1); 'dtc' INSTALL (4);
 # 'sheet' INSTALL (4), then KWIC and the keyword sheet (§2.2.1.1)
 ROUTES = {'start': MENU + TOP + EXIT,
           'dtc': MENU + DTC,
+          'dbm': MENU + DTC + DBM,
           'sheet': MENU + DTC + [('menu2', MENU[0][1])] + TOP + SHEET}
 
 

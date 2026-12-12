@@ -174,6 +174,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/fuzclust.md`](readme/fuzclust.md) | 228 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant opens its window, then stops (a drawn window given a superior) |
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 318 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10) |
 | [`readme/cal_esp.md`](readme/cal_esp.md) | 261 | CAL in ESP (IFS No.19), the tenth: espc over cal2.12; the CAL window, Fig. 1's goal and the manual's linear-solver session as printed, to halt. (2026-12-10) |
+| [`readme/kwic_esp.md`](readme/kwic_esp.md) | 207 | KWIC in ESP (IFS No.47), the eleventh: espc over kwic-esp-002; the top menu and its exit; INSTALL (4) dtc in the shell to its end; the keyword sheet stops (FINDING: INSTALL (5) dbm refused at compile, new_atom/1, value/2) (2026-12-12) |
 | [`readme/papyrus.md`](readme/papyrus.md) | 442 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stopped at pmi 31 in nj_prover (2026-12-10), now at pmi c6 on an integer in nj_prover big/2 (2026-12-11) |
 | [`readme/simpos_fs_classes.md`](readme/simpos_fs_classes.md) | 103 | The SIMPOS file classes of TR-524 App. A (S9 / C4, 2026-12-10): nine stood in, PRINTED vs the rest, the OURS physical side, TR-524's p12-p14 examples run |
 | [`readme/simpos_shell.md`](readme/simpos_shell.md) | 146 | The SIMPOS shell and debugger rebuilt from the held manuals: commands, tracer, spy, inspector, error window (2026-12-10) |
@@ -398,6 +399,14 @@ printed (max = 7 at x = 3, y = 2; +inf; -inf; max = 5), then `halt.`
 (RUNS-MATCHES). The manual's `smplx:clear` is not in the held solver; the
 CAL debugger (`deb2.12/`) is not run. Page:
 [`readme/cal_esp.md`](readme/cal_esp.md); test `test_cal_esp.py`.
+
+**KWIC in ESP** (IFS No.47, 2026-12-12), the eleventh: espc over the held
+`kwic-esp-002` (107 of 109 classes; 206 predicates refused). From "KWIC" in
+the system menu the top menu of Fig. fiKwSysRoot and its exit; INSTALL (4)
+`dtc` in the shell compiles and catalogues the declaration table
+(RUNS-NO-ORACLE); the keyword sheet stops at a FINDING: the word dictionary
+is made by INSTALL (5) `dbm`, refused at compile (new_atom/1, value/2).
+Page: [`readme/kwic_esp.md`](readme/kwic_esp.md); test `test_kwic_esp.py`.
 
 **The shell and the debugger** (2026-12-10), rebuilt from the held
 manuals (shell.md §5.3-§6.1): the system menu's `shell` gives `shell_1`

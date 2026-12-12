@@ -584,14 +584,7 @@ def macro_match(p, t, b):
             return True
         if p[1] in b:
             return strip_lines(b[p[1]]) == strip_lines(t)
-        # KWIC (2026-12-12): an anonymous variable of the call is ONE
-        # variable, however often the expansion repeats the pattern
-        # variable it binds (`'STANDARD_DEVICES'(_, In, Out, Msg)`, whose
-        # expansion sends :standard_input(Me, In) ... to the Me that
-        # :self(#process, Me) binds: kwic-esp v2_tool.mac:25-29, dtCompiler
-        # .esp goal/1).  Before, each copy of `_` compiled as a fresh
-        # variable.  OURS: renamed to a variable of its own
-        b[p[1]] = name_anonymous(t)
+        b[p[1]] = t
         return True
     if t[0] == 'var':
         return False
@@ -615,14 +608,63 @@ def macro_match(p, t, b):
     return False
 
 
+def shared_anonymous(b, *exps):
+    """KWIC (IFS No.47, 2026-12-12): an anonymous variable of a macro call
+    is ONE variable, however often the expansion repeats the pattern
+    variable bound to it (`'STANDARD_DEVICES'(_, In, Out, Msg)`, whose
+    expansion binds Me by `:self(#process, Me)` and sends :standard_input(
+    Me, In) ... to it: kwic-esp v2_tool.mac:25-29, dtCompiler.esp goal/1).
+    Before, each copy of `_` compiled as a fresh variable.  Only a binding
+    whose pattern variable occurs more than once in EXPS is renamed (so a
+    call whose `_` is used once compiles as before).  OURS names."""
+    count = {}
+
+    def walk(t):
+        k = t[0]
+        if k == 'var':
+            count[t[1]] = count.get(t[1], 0) + 1
+        elif k == 'cmp':
+            for a in t[2]:
+                walk(a)
+        elif k == 'list':
+            for a in t[1]:
+                walk(a)
+            if t[2] is not None:
+                walk(t[2])
+        elif k == 'brace':
+            walk(t[1])
+    for e in exps:
+        walk(e)
+    for name, t in list(b.items()):
+        if count.get(name, 0) > 1 and has_anonymous(t):
+            b[name] = name_anonymous(t)
+    return b
+
+
+def has_anonymous(t):
+    k = t[0]
+    if k == 'var':
+        return t[1] == '_'
+    if k == 'cmp':
+        return any(has_anonymous(a) for a in t[2])
+    if k == 'list':
+        return any(has_anonymous(a) for a in t[1]) or (t[2] is not None and has_anonymous(t[2]))
+    if k == 'brace':
+        return has_anonymous(t[1])
+    return False
+
+
+ANON = [0]
+
+
 def name_anonymous(t):
-    """T with each `_` renamed to a variable of its own (macro_match)"""
+    """T with each `_` renamed to a variable of its own (shared_anonymous)"""
     k = t[0]
     if k == 'var':
         if t[1] != '_':
             return t
-        MacroBank.serial[0] += 1
-        return ['var', '_A%d' % MacroBank.serial[0], t[-1]]
+        ANON[0] += 1
+        return ['var', '_A%d' % ANON[0], t[-1]]
     if k == 'cmp':
         return keep_paren(t, ['cmp', t[1], [name_anonymous(a) for a in t[2]], t[-1]])
     if k == 'list':
@@ -1018,6 +1060,7 @@ class MacroBank:
                             '%s/%d' % term_key(t)[1:] if term_key(t)[0] == 'cmp' else term_key(t)[-1], bank))
                     MacroBank.serial[0] += 100
                     fresh = {}
+                    b = shared_anonymous(b, exp, plain[1])
                     out = macro_subst(exp, b, fresh)
                     self.pending.append(macro_subst(plain[1], b, fresh))
                     return self.expand(out, depth + 1)
@@ -1025,7 +1068,7 @@ class MacroBank:
                     raise CompileRefusal('macro rule', '%s rule with when/where/:- (bank %s)' % (
                         '%s/%d' % term_key(t)[1:] if term_key(t)[0] == 'cmp' else term_key(t)[-1], bank))
                 MacroBank.serial[0] += 100
-                return self.expand(macro_subst(exp, b, {}), depth + 1)
+                return self.expand(macro_subst(exp, shared_anonymous(b, exp), {}), depth + 1)
         if k == 'cmp':
             return keep_paren(t, ['cmp', t[1], [self.expand(a, depth) for a in t[2]], t[-1]])
         if k == 'list':

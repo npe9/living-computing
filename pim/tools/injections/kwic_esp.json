@@ -1,0 +1,101 @@
+{
+ "about": "psi/readme/kwic_esp.md (KWIC in ESP, IFS No.47, 2026-12-12): the compiler, reader, library and driver changes the KWIC routes needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_kwic_esp.py"
+ ],
+ "injections": [
+  {
+   "name": "bank_inserts_dropped",
+   "file": "psi/espc.py",
+   "old": "            if bank.inserts:\n                first, last = inserted_clauses(bank)",
+   "new": "            if False:\n                first, last = inserted_clauses(bank)",
+   "expect": [
+    "test_compile",
+    "test_dtc",
+    "test_inserted_locals",
+    "test_sheet_stop",
+    "test_start_route"
+   ]
+  },
+  {
+   "name": "anonymous_not_shared",
+   "file": "psi/espc.py",
+   "old": "        if count.get(name, 0) > 1 and has_anonymous(t):",
+   "new": "        if False and count.get(name, 0) > 1 and has_anonymous(t):",
+   "expect": [
+    "test_dtc",
+    "test_shared_anonymous",
+    "test_sheet_stop"
+   ]
+  },
+  {
+   "name": "term_class_cells_kept",
+   "file": "psi/librarian_simpos.py",
+   "old": "            src = cells_as_chars(class_term_text(K, K.deref(has.args[1]).name, text))",
+   "new": "            src = class_term_text(K, K.deref(has.args[1]).name, text)",
+   "expect": [
+    "test_dtc",
+    "test_sheet_stop"
+   ]
+  },
+  {
+   "name": "qualified_terms_off",
+   "file": "psi/kwic_esp.py",
+   "old": "        if name.startswith(FILES) or name.startswith(LTBROOT):\n            terms = [conv(t) for t in terms]",
+   "new": "        if False:\n            terms = [conv(t) for t in terms]",
+   "expect": [
+    "test_dtc",
+    "test_sheet_stop"
+   ]
+  },
+  {
+   "name": "set_package_rewrite_off",
+   "file": "psi/kwic_esp.py",
+   "old": "         ':catalogue( LibUtil , [ use_package( DeclPackage ) , DeclSource ] , DeclId );',",
+   "new": "         ':set_package( LibUtil , DeclPackage ),\\n    :catalogue( LibUtil , [ DeclSource ] , DeclId );',",
+   "expect": [
+    "test_dtc",
+    "test_sheet_stop"
+   ]
+  },
+  {
+   "name": "decl_package_not_made",
+   "file": "psi/kwic_esp.py",
+   "old": "    m.lib.packages.setdefault(DECL_PACKAGE, dict(file=None, attrs={}, classes=[]))",
+   "new": "    pass",
+   "expect": [
+    "test_dtc",
+    "test_sheet_stop"
+   ]
+  },
+  {
+   "name": "dic_missing_silent",
+   "file": "psi/kwic_esp.py",
+   "old": "                    raise K.Refusal('simpos', 'library: class %s is not catalogued' % cid)",
+   "new": "                    return m.fail()",
+   "expect": [
+    "test_sheet_stop"
+   ]
+  },
+  {
+   "name": "time_present_missing",
+   "file": "psi/kwic_esp.py",
+   "old": "    m.models[('simpos##time', 'class', 'present', 2)] = time_present",
+   "new": "    pass",
+   "expect": [
+    "test_dtc",
+    "test_sheet_stop"
+   ]
+  },
+  {
+   "name": "options_dropped",
+   "file": "psi/kwic_esp.py",
+   "old": "string(Name, L, _), chars(0, L, Name, S, N, N1), parsed(R, P, N1);",
+   "new": "string(Name, L, _), N = N1, parsed(R, P, N1);",
+   "expect": [
+    "test_dtc",
+    "test_sheet_stop"
+   ]
+  }
+ ]
+}
