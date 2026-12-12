@@ -1094,17 +1094,28 @@ def dispatch(m, a, fp_done=False):
         # the rest: A10.. := b's cells, then b back on its size list
         # ((10 : n - 10) := {VECT0x, b}, [b] := the old head).  Only n 13
         # (VECT3o) run.  Injection 'goal_ext_off'
+        # F4 twenty-fourth milestone (OBSERVED ipl:boot/0 754204, arity 12,
+        # HELD 2228-222f 2230 30b4 3095 3096 308a 2231): a VECT2o extension
+        # goes back on R1a (the two-cell list, 308a: [b] := {VECT0x, R1a},
+        # R1a := {VECT0x, b}), not on a (10 : k) list.  Injection
+        # 'goal_ext2_off'
         j = n - 10
-        if ext[0] != VECT0 + 2 * j or j != 3:
+        if ext[0] != VECT0 + 2 * j or j not in (2, 3) \
+                or j == 2 and 'goal_ext2_off' in INJECTED:
             raise Unreached('dispatch: arity %d, the extension %s not run' % (n, fmt(ext)))
         for i in range(10):
             m.setA(i, m.M(a + 1 + i))
         for i in range(j):
             m.setA(10 + i, m.M(ext[1] + i))
-        head = 0xa0000000 + j
-        old = m.M(head)
-        m.setM(head, (VECT0x, ext[1]))
-        m.setM(ext[1], old)
+        if j == 2:
+            old = m.R(0x1a)
+            m.setM(ext[1], (VECT0x, old[1]))
+            m.setR(0x1a, (VECT0x, ext[1]))
+        else:
+            head = 0xa0000000 + j
+            old = m.M(head)
+            m.setM(head, (VECT0x, ext[1]))
+            m.setM(ext[1], old)
         m.jump(code[1], code[0])
         return
     for i in range(k):
