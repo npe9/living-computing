@@ -279,17 +279,22 @@ were copied without a threshold; a few were spot-checked side by side (same stat
 
 Screens whose names the drivers no longer write (they renumbered their stages) were matched by
 content: each old screen against every re-render, counting the dots that differ outside the
-stipple places and the band. 39 were copied from a match at distance 0 (or, for the menus, under
-1,000 dots with a clear margin), ties settled by the stage's name: chal_1-3, knov_1-10, papyrus_9-17
-(the `manual` route), sum_1-4, sum_8-10, txtstrct_1-6, utter_2-4, disc_6_through_ours. The six
+stipple places and the band. 39 were copied: from a match at distance 0, or for the three menu
+screens (chal_1, txtstrct_1: 909 dots; utter_2: 593) the nearest re-render whose stage name agrees;
+ties at distance 0 settled by the stage's name: chal_1-3, knov_1-10, papyrus_9-17 (the `manual`
+route), sum_1-4, sum_8-10, txtstrct_1-6, utter_2-4, disc_6_through_ours. Re-checked after the copy
+(the old file at 29d33783 against the new, same mask): every one 0 except those three menus.
+`sum_2_load` and `sum_3_analysis` matched the analyzer screen at distance 0 (the old pictures show
+the same state as `sum_1_analyzer`), so they hold that render. The six
 `pmacs_1`-`pmacs_6` were re-made through test_pmacs.py's `feat` harness with the key sequences
 pmacs.md §9 describes, their echo and mode lines read back (`Mark set` / `Narrow`, `I-search:
 wor`, `Keyboard macro defined`, `Variable:`, `Package Name(user):`, `Catalogued
 >sys>user>pmpsi>cnt.esp.1`).
 
 Still in the old look (no stipple, no `spool` box); illustrations no test reads:
-- `chal_4`-`chal_6`, `sum_7_extract_stop`, `utter_1_start`: no re-render within a clear margin
-  (nearest 3,800-6,100 dots, or a tie between two stages);
+- `chal_4`-`chal_6`, `sum_7_extract_stop`: no re-render near them (nearest 3,800-6,100 dots);
+- `utter_1_start`: a distance-0 tie between `utter_4_situation` and `utter_5_select`, neither
+  named for the start, and the re-renders were removed before it was settled;
 - `mendels_execute_relink`: no driver route renders it;
 - `interface_{1,2,3}_*_before.png`, on purpose (the before half of each pair). The `_after`
   halves are frozen at F1-F4: they show the Pmacs mode line reversed and `Read!`, as drawn before
@@ -318,6 +323,8 @@ test_espc `-k m10,pmacs,m4_console`, test_pmacs, test_live `-k live_pins`; all c
 - I10 (P4) `Read!` again in read_file/4: test_live_pins, test_win_m10_exshow, _keys, _menu.
 - I11 (D2) the box naming `<class>/<n>` again: test_live_pins, test_win_m10_exshow, _menu,
   test_win_m4_console, test_win_pmacs_live.
+- I12 (D2) pmacs_window set_title/2 without `:retitled`: test_win_pmacs_live.
+- I13 (D2) retitled/2 redraws the box whatever the selection: test_win_pmacs_live.
 
 Not re-verified: test_mendels' note that the title raise step's frames equal the whole lift's
 (master 7528e34e's stand-ins) was not re-run after F3/F4; its pins were re-observed only.
@@ -337,9 +344,11 @@ Not re-verified: test_mendels' note that the title raise step's frames equal the
     `status_band.esp` show_label/2. A window with no title keeps `<class>/<n>` (SCREENSHOT FSTJ
     26(1), 4.2: `editor_buffer_window/19`).
   - A retitle (`set_title/2` of pmacs_window or standard_io_window) of the selected window
-    draws the box again (coordinator retitled/2), so the box and the label strip agree. No test's
+    draws the box again (coordinator retitled/2), so the box and the label strip agree. No pinned
     frame moved with it: none of the scripted runs retitles the selected window (Pmacs keeps
-    the window's title when it visits a file).
+    the window's title when it visits a file). test_win_pmacs_live retitles the selected Pmacs
+    window (`boot` -> `notes`, box and label strip) and a pmacs_window and a standard_io_window
+    not selected (box unchanged); the positive case covers the pmacs_window caller only.
 - **D3. Pointer and focus look: not drawn for now.**
   - A drawn mouse cursor (an arrow; a `×` over menus, V6) and the hollow text cursor of a window
     without the keyboard (V7) are both SCREENSHOT.

@@ -9373,6 +9373,20 @@ end."""),
         self.assertEqual({c for r, c in rev if r == 22}, set())     # plain (P1)
         self.assertEqual(rows[:22], rows[23:45])
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), self.M10_PINS['pmacs_edit'])
+        # D2 (interface_evidence.md §5): the box names the selected window
+        # by its label; a retitle of the selected window (set_title/2 ->
+        # coordinator retitled/2) names it again, box and label strip alike
+        w = self.m10_window(m)
+        P = m.get_slot(w, 'pane')
+        self.assertEqual(self.band(fr)[2], ['boot ###############'])     # a 6-cell box, then the black band
+        self.assertTrue(self.send(m, w, 'set_title', K.Str('notes')))
+        self.assertEqual(windev.read_cells(fr, m.get_slot(P, 'left'), m.get_slot(P, 'y') + 3, 10, 1), ['notes'])
+        self.assertEqual(self.band(fr)[2], ['notes ##############'])
+        # a retitle of a window not selected leaves the box (both callers)
+        for cls in ('pmacs_window', 'standard_io_window'):
+            (r,) = K.call_class_method(m, 'simpos##' + cls, 'create', [K.NIL, K.Var()])
+            self.assertTrue(self.send(m, r[1], 'set_title', K.Str('other')))
+            self.assertEqual(self.band(fr)[2], ['notes ##############'], cls)
         m, fr, stop = self.pmacs_run('exshow', self.pm_live()[0] + [k(X)] + ks('o'))
         w = self.m10_window(m)
         self.assertEqual(K.deref(m.get_slot(w, 'active')).name, 'lower')
