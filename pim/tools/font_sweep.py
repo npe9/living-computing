@@ -54,6 +54,14 @@ SCREENS = os.path.join(PIM, 'docs', 'simpos', 'screens')
 ALLOW_RUNS = {
     ('test_winfb', '*', '*'):
         'psi/test_winfb.py draws missing codes on purpose (status MISSING)',
+    ('winfb.py', 'test_11.font', '*'):
+        "psi/winfb.py's directed and random streams (bsv/run_win_tb.sh, QC_WIN): "
+        "the box's reference run against the RTL, font 0 the box's ROM; "
+        'MISSING is a status the RTL must match, on purpose',
+    ('winlink', 'test_11.font', '*'):
+        "tools/winlink.py (QC_WIN's RTL bench): its streams drive the box's own "
+        'font 0 (bsv/WinFbBox.bsv ROM, test_11 only, no partner in hardware) and '
+        'check the MISSING status against the RTL, on purpose',
     ('test_espc', 'test_11.font', 0x2f21):
         'test_espc test_win_pane: the 0xffff box for a missing code, on purpose',
     ('test_kanji_font', 'kanji_16.font', 0x2f21):
