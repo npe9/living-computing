@@ -103,9 +103,13 @@ Two routes are scripted (`psi/papyrus.py --route`):
     pane is drawn blank after the prover. The held
     `set_result_to_buffer/4` (my_prover.esp:183-195) presses the new
     since block and puts the press mark `*` before goal 1
-    (my_press.esp:83-86), then `show/1`s the text window; the stand-in's
-    show raises the window without its text. A click in the pane does
-    not redraw it; `refresh` (STRUCTURE menu) stops at
+    (my_press.esp:83-86), then `show/1`s the text window. The proof
+    buffer's text is intact: `*1.` / `a=>(a=>b)=>b.` (25 codes, MEASURED
+    with a dump of the papyrus##proof_buffer after DO IT), the held press
+    mark before goal 1. So the blank is the stand-ins' drawing: the text
+    window is an inferior of main_editor_window, which the coordinator's
+    raise does not restack, and its pane is not redrawn. A click in the
+    pane does not redraw it; `refresh` (STRUCTURE menu) stops at
     `papyrus##main_text_window:message/2` (no stand-in). Manual 3.9 step
     3 (Extract, execute) is next.
 - **`start`** (papyrus.init's logic `system(nj)`, no step 1): Load, the
