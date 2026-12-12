@@ -98,6 +98,16 @@ class basic_window has
         sized(W),
         entered(W);
 
+% GRAPE (fuzclust, owner decision 7, 2026-12-12), OURS scope switch: `on`
+% when a size(ch(C), ch(R)) in the default font counts the default font's
+% PRINTED cell, font_13's 13 x 19 dots (TM-125 p20, TM-115 p27; window.md
+% "font_13"), not the cell of its OURS substitute test_11 (11 x 14), which
+% cut GRAPE's meter (input_mat.clu:23-46, size(ch(50),ch(6)): drawings to
+% x 631, y 121) to 555 x 100.  psi/fuzclust.py install sets it; off for the
+% other runs, whose windows are pinned in test_11 cells (the font sweep's
+% to take everywhere).
+attribute font_13_cells := off;
+
 instance
 
 % OURS representation (see the head): the superior (0: the screen), the
@@ -697,7 +707,7 @@ natures(W, [_ | L]) :- natures(W, L);
 % the superior's inside (TM-125 Table 1), the screen's for a top window
 sized(W) :- W!sized == yes, !;
 sized(W) :- W!size_ch = [C, R], !,
-        font_cell(W!font, _, Cw, Ch),
+        ch_cell(W!font, Cw, Ch),
         insets(W, L, T, Ri, B),
         W!w := C * Cw + L + Ri, W!h := R * (Ch + 2) + T + B, W!sized := yes;
 sized(W) :- W!menu == yes, !,
@@ -728,6 +738,12 @@ flag(_, _, 0);
 
 label_height(W, 0) :- W!label_flag \== on, !;
 label_height(W, H) :- font_cell(W!label_font, _, _, Ch), H = Ch + 4;
+
+% a ch() cell: the font's, or font_13's printed 13 x 19 for the default
+% font under the switch font_13_cells (see the head; LABEL: PRINTED cell
+% TM-125 p20, the switch OURS)
+ch_cell(0, 13, 19) :- #basic_window!font_13_cells == on, !;
+ch_cell(F, Cw, Ch) :- font_cell(F, _, Cw, Ch);
 
 font_cell(0, Id, Cw, Ch) :- !, :default_font(#bitmap_display, Id, Cw, Ch);
 font_cell(F, Id, Cw, Ch) :- Id = F!id, Cw = F!width, Ch = F!height;
