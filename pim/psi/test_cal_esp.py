@@ -60,24 +60,25 @@ def have_archive():
         return False
 
 
-def session():
-    """(stop, report) of the session, run once in a child process killed
-    after LIMIT s (psi/test_papyrus.py's form)"""
-    if 'start' not in _RUN:
-        args = [sys.executable, '-I', os.path.join(HERE, 'cal_esp.py'), 'run', '--report']
+def session(route='start'):
+    """(stop, report) of the session on ROUTE, run once in a child process
+    killed after LIMIT s (psi/test_papyrus.py's form)"""
+    if route not in _RUN:
+        args = [sys.executable, '-I', os.path.join(HERE, 'cal_esp.py'), 'run', '--report',
+                '--route', route]
         try:
             p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
         except subprocess.TimeoutExpired:
-            _RUN['start'] = ('timeout', {})
-            return _RUN['start']
+            _RUN[route] = ('timeout', {})
+            return _RUN[route]
         stop, rep = None, {}
         for line in p.stdout.splitlines():
             if line.startswith('stop: '):
                 stop = line[6:]
             elif line.startswith('report: '):
                 rep = json.loads(line[8:])
-        _RUN['start'] = (stop, rep)
-    return _RUN['start']
+        _RUN[route] = (stop, rep)
+    return _RUN[route]
 
 
 def live():
@@ -161,6 +162,49 @@ class Session(unittest.TestCase):
         # Fig. 3: "all windows created by CAL system are varnished"
         _stop, rep = session()
         self.assertEqual(rep['texts']['halt'], {})  # no CAL window, no tree
+
+
+@unittest.skipUnless(have_archive(), 'the CAL archive is not on disk')
+class Contexts(unittest.TestCase):
+    """--route contexts (F6 eleventh milestone): users_manual.tex 4.4.1's
+    commands through the CAL window (cal_esp.CONTEXTS)"""
+
+    def test_route(self):
+        stop, rep = session('contexts')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> has ended')
+        self.assertEqual(rep['stages'], ['menu', 'cal', 'select', 'fig1', 'alg2', 'retrieve', 'context',
+                                         'save', 'all_clear', 'load', 'context2', 'halt'])
+        self.assertEqual(rep['texts']['halt'], {})
+
+    def test_alg2(self):
+        _stop, rep = session('contexts')
+        a = answer(rep['texts']['alg2']['cal'], 'alg:x+y=3.')
+        self.assertEqual(a, '\n\n    x^2 = 3*x - 7/2\n    y = -x + 3\n? \n\n 0msec yes\n\n')
+
+    def test_retrieve_answers_no(self):
+        # control.esp:324-328: the held clause asks the string of an
+        # unbound variable first; it fails (decision F6-18), so CAL
+        # answers " no" (get_term/3) and goes on
+        _stop, rep = session('contexts')
+        self.assertEqual(answer(rep['texts']['retrieve']['cal'], 'retrieve.'), '\n no\n\n')
+
+    def test_commands(self):
+        _stop, rep = session('contexts')
+        t = rep['texts']
+        self.assertEqual(answer(t['context']['cal'], 'context(no1).'), '\ntrue\n')
+        self.assertEqual(answer(t['save']['cal'], 'save("ctx").'), '\n')
+        self.assertEqual(answer(t['all_clear']['cal'], 'all_clear.'), '\ntrue\n')
+        # load/1 reads the saved tree back with gett/2 (decision F6-19:
+        # the system operators, for x^2) and answers yes
+        self.assertEqual(answer(t['load']['cal'], 'load("ctx").'), '\n\nyes\n')
+        self.assertEqual(answer(t['context2']['cal'], 'context(no2).'), '\ntrue\n')
+
+    def test_tree_drawings(self):
+        # all_clear leaves the root (3 drawings); load draws the saved
+        # tree again, one drawing more than before the save (12, not 11; OBSERVED 2026-12-12, not examined)
+        _stop, rep = session('contexts')
+        self.assertEqual([rep['texts'][k].get('tree_drawings') for k in rep['stages']],
+                         [None, 3, 3, 7, 11, 11, 11, 11, 3, 12, 12, None])
 
 
 @unittest.skipUnless(have_archive(), 'the CAL archive is not on disk')

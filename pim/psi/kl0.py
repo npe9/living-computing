@@ -188,6 +188,12 @@ SWV_N_KEY = True
 # blt 6a search_string_difference: P < 0 when the first string orders first
 # (decision F6-11).  True: the rival, the opposite sign (injection)
 SSD_SIGN_SWAPPED = False
+# symbolizer get_atom_string/3 on an unbound atom fails (decision F6-18;
+# Machine.symbolizer_get_atom_string).  True: refused, as before (the rival)
+SYMBOLIZER_UNBOUND_REFUSES = False
+# a standard_input_file read with no pool falls back to the system
+# operators (decision F6-19; Machine.input_terms).  False: refused
+INPUT_SYSTEM_OPS = True
 # blt 15 structure/1 succeeds on a string (syspsi STRCT?'s tag-3 row; F6
 # tenth milestone).  False: a string fails, as before
 STRCT_STRING = True
@@ -1664,9 +1670,17 @@ class Machine:
         fuzzy_clustering(R) and whose loop goes on only if that fails;
         fuzclust's `--route self`, and kl1graph's queue_window draw/4 on
         first(pred), which was pinned as this refusal).  Any other
-        non-atom (an object, a list cell, a float) is still refused."""
+        non-atom (an object, a list cell, a float) is still refused.
+        An UNBOUND atom fails too (F6 eleventh milestone, decision F6-18;
+        INFERENCE from HELD-SOURCE cal2.12 control.esp:324-328, exe/4's
+        `retrieve` clause, whose first goal asks the string of a variable
+        that occurs nowhere else: failing, CAL answers " no" (get_term/3
+        :248-250) and its top level goes on, as for every failed goal;
+        the rival, an exception, SYMBOLIZER_UNBOUND_REFUSES)."""
         a = deref(self.x[0])
         if isinstance(a, (Str, Vec)) or (isinstance(a, int) and not isinstance(a, bool)):
+            return self.fail()
+        if isinstance(a, Var) and not SYMBOLIZER_UNBOUND_REFUSES:
             return self.fail()
         if not isinstance(a, Atom):
             raise Refusal('unbound argument' if isinstance(a, Var) else 'built-in',
@@ -2019,7 +2033,21 @@ class Machine:
             terms, err = esp_reader.read_terms(sys.modules[__name__], simpos_fs.text_of(text.codes()),
                                                pool, upto_error=pool is not None, var_names=var_names), None
         except ValueError as e:
-            raise Refusal('simpos', 'standard_input_file: %s' % e)
+            # F6 eleventh milestone, decision F6-19: with no pool asked
+            # for, a file that does not read with the login files'
+            # operators is read with the system operators (the ESP
+            # manual's table, esp_reader.SYSTEM_OPS) before it is refused.
+            # INFERENCE from HELD-SOURCE cal2.12 control.esp:351-380: save/1
+            # writes the context tree with putt/2 (`x^2 = ...`) and load/1
+            # reads it back with gett/2, no pool.  Only files refused
+            # before read differently.  False: refused, as before
+            if pool is not None or not INPUT_SYSTEM_OPS or var_names is not None:
+                raise Refusal('simpos', 'standard_input_file: %s' % e)
+            try:
+                terms, err = esp_reader.read_terms(sys.modules[__name__], simpos_fs.text_of(text.codes()),
+                                                   []), None
+            except ValueError:
+                raise Refusal('simpos', 'standard_input_file: %s' % e)
         if pool is not None:
             terms, err = terms
         return terms, self.get_slot(inp, 'position'), err
