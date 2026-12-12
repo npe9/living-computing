@@ -108,6 +108,14 @@ def new_vector_1e7a(m):
     A[y] := {VECT, header} (1e7a-1f1x; u3e ninth step; HELD 165, 336).
     Run only for n a multiple of 400 below (10 : 42)."""
     w = m.A(m.x)
+    if w[0] & ~1 in (6, 8) and 'nv_operand_off' not in pimf.INJECTED:
+        # F4 twentieth milestone: 1e7a 'call 0d87', the operand subroutine
+        # (vector.body_operand): an unbound Size through one REFo suspends
+        # (owner decision 25, bodies.bb_suspend; OBSERVED ipl:boot/0 5128);
+        # a bound one is NOT run past it (raised below unless an INT).
+        # Injection 'nv_operand_off' (the old raise)
+        from vector import body_operand
+        w = body_operand(m, m.x, 1)
     if w[0] != INT:
         raise Unreached('new_vector of %s' % fmt(w))
     n = w[1]

@@ -189,7 +189,7 @@ def body_builtin_suspend(m, w, refs, pos):
 # the (MRB, inputs, outputs) shapes of the builtin table word run on the
 # held words (OBSERVED): new_string (2, 1), string_operation (2, 2),
 # b_string (1, 3)
-BB_SHAPES = {(0, 2, 1), (0, 2, 2), (0, 1, 3)}
+BB_SHAPES = {(0, 2, 1), (0, 2, 2), (0, 1, 3), (0, 1, 1)}     # + new_vector (F4 twentieth)
 
 
 def bb_suspend(m, var_ref, ops):
@@ -236,6 +236,7 @@ def bb_suspend(m, var_ref, ops):
         # the second cell's top byte (b_string 4118: opd8 at 4eba)
         from vector import second_w4
         ops = (m.x, m.y, m.z) + ((second_w4(m),) if n_in + n_out == 4 else ())
+        ops = ops[:max(2, n_in + n_out)]      # new_vector (1 in, 1 out): x, y
     if (mrb, n_in, n_out) not in BB_SHAPES or n_in + n_out != len(ops):
         raise Unreached('%s: the builtin table word %s (MRB %d, %d in, %d out), not run'
                         % (m.name, fmt(ent), mrb, n_in, n_out))
@@ -508,12 +509,17 @@ def collect_list_30a8(m):
     m.setR(0x1a, (h[0], w[1]))
 
 
-@routine('put_variable')
+@routine('put_variable', 'put_marked_variable')
 def put_variable_31d4(m):
-    """a fresh variable off R19 in A[x] and A[y] (HELD 166)"""
+    """a fresh variable off R19 in A[x] and A[y] (HELD 166).
+    put_marked_variable (31d5, F4 twentieth milestone, OBSERVED ipl:boot/0
+    5129, 4 held words): the same words from 31d6 on, its own first word
+    stamping {REFx, cell} (as pimm.py / PDSS KL1B_PUT_MARKED_VARIABLE:
+    both references MRB on).  Injection 'pmvar_refo' (REFo)"""
     c = m.pop1()
-    m.setA(m.x, (REF, c))
-    m.setA(m.y, (REF, c))
+    tag = REFx if m.name == 'put_marked_variable' and 'pmvar_refo' not in pimf.INJECTED else REF
+    m.setA(m.x, (tag, c))
+    m.setA(m.y, (tag, c))
 
 
 @routine('put_constant')

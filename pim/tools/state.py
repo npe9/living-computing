@@ -364,7 +364,18 @@ PU_OPEN = [
      ' idle (decision 13), the waiting READ sent from COMMAND COMPLETE, f_CopyStringMRB in'
      ' string_operation (segments 1282 / 2000 to scsi_command\'s 610b); boot/0 4411 -> 4722, stop'
      ' idle with the READ connected (its data-in reply not laid); OPEN: the interrupt condition'
-     ' and the poll 0353-0366 (decision 24: not read)'),
+     ' and the poll 0353-0366 (decision 24: not read); twentieth milestone (decision 30): the'
+     ' READ\'s reply from ref/pimm/fep.py (read_open\'s 16 bytes) as a data_in packet [offset,'
+     ' length, one word a cell] (OURS, no held sender), pimf\'s data_in arm 6410-6596 and the'
+     ' Direction 2 completion\'s copy 639e-63dc; jr / multiway pairs 6428 / 6429, 6445 / 6446,'
+     ' 6524 / 6526, 63a7 / 63aa, 63d8 / 63d9 (INFERENCE, word-scoped; two bits used, the width'
+     ' beyond NOT discriminated; 6445 and 6524 jr 1-3 SYNTHETIC, --data-in-offsets), 63d6 S2'
+     ' select d WRBF = EM3 (rassy sc2f arm d, NOT discriminated on the route); FINDING on the'
+     ' nineteenth: 62c4\'s own CNDF 5 (tail = head) for 62c5\'s goto 62c9: (10 : 57) emptied,'
+     ' not [rec + 1]; new_vector suspended under decision 25 (2d3 -> 24d), put_marked_variable;'
+     ' boot/0 4722 -> 5131, stop b_add on a REFx to an unbound variable (held words as read add'
+     ' it, 0ce1 returns at once on a REFx; 2929 CNDF 7 EM1 09 -> 2976 -> 1924 the only other'
+     ' arm): an owner question'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

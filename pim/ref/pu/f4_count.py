@@ -285,9 +285,24 @@ F4_PINNED = {'matched': 2030, 'words': 37726, 'kinds': 97, 'order_diff': 102, 'e
 # with the READ connected: its data-in reply (the FEP's answer bytes) is
 # not laid (was ('pimf', 4411, 'e0003a82', 'scsi_command'), 76532 words,
 # 116 kinds, held '610 words, A 0,2,4,9 written')
-F4_BOOT_PINNED = {'matched': 4722, 'words': 81202, 'kinds': 117, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('idle', 4722, '00000202', 'execute'),
-                  'held': '4 words, A none written'}
+# F4 twentieth milestone (owner decision 30): the READ's reply from the
+# FEP model fep.py (read_open's 16 bytes 0, 0, 1, 0 as a data_in packet,
+# then status GOOD + COMMAND COMPLETE), pimf's data_in arm and Direction 2
+# completion (the copy into Data), the dequeue's 62c4 condition (a FINDING
+# on the nineteenth: (10 : 57) emptied), new_vector on an unbound Size
+# suspended under decision 25 (2d3 -> 24d / 24e), put_marked_variable;
+# 4722 -> 5131, stop b_add on a REFx to an unbound variable: on pu.py's
+# readings the held words end at 292a with A7 := {INTo, 2} (the UNDF
+# word's value 0 + 2): 0ce1 returns at once on a REFx, and the only other
+# arm, 2929's CNDF 7 EM1 09 (read as the add's overflow) -> 292b -> 2976
+# -> the exception 1924, stops at 1927 (CNDF 1) when forced; no route to
+# the suspension 4d80 is read.  pimf does not follow: an owner question
+# (f4.md twentieth milestone) (was ('idle',
+# 4722, '00000202', 'execute'), 81202 words, 117 kinds, held '4 words, A
+# none written')
+F4_BOOT_PINNED = {'matched': 5131, 'words': 84959, 'kinds': 120, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 5131, 'e0001969', 'b_add'),
+                  'held': '7 words, A 7 written'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -296,7 +311,11 @@ F4_BOOT_PINNED = {'matched': 4722, 'words': 81202, 'kinds': 117, 'order_diff': N
 # pimf_to_proc_any_pe (the other-PE arm: the held words stop at 4c75,
 # CNDF 1, before any compare; f4.md); pimf_scsi_fep_tail_const (F4
 # nineteenth: the packet tail's PE number read from PENO, which is the
-# constant 0 the injection writes on this machine).  code210_unlaid is caught since the
+# constant 0 the injection writes on this machine); F4 twentieth:
+# data_in_words_zero (read_open's answer not yet read before 5131),
+# off_di_rem_jr (63d8: jr already 0 from 63a7), new_vector_susp_cont_off
+# and new_vector_susp_getv_off (the deferred new_vector is not woken
+# before 5131).  code210_unlaid is caught since the
 # seventh milestone (the goal at 210 dispatched at instruction 275).
 INJECT = {
     'code210_unlaid': {'matched': 275, 'stop': ('pimf', 275, '00000210', '?'), 'end_diff': 0},
@@ -628,8 +647,8 @@ INJECT = {
     # on both entries
     'new_atom_unlaid': {'matched': 1947, 'stop': ('pimf', 1947, '000002d2', '?'), 'end_diff': 0},
     'new_atom_unlaid@boot': {'_boot': True, 'matched': 1973, 'stop': ('pimf', 1973, '000002d2', '?'), 'end_diff': 0},
-    'new_atom_cont_off': {'matched': 1948, 'stop': ('pimf', 1948, '000002d3', '?'), 'end_diff': 0},
-    'new_atom_cont_off@boot': {'_boot': True, 'matched': 1974, 'stop': ('pimf', 1974, '000002d3', '?'), 'end_diff': 0},
+    'new_atom_cont_off': {'matched': 1948, 'stop': ('pimf', 1948, '000002d3', 'new_vector'), 'end_diff': 0},   # F4 twentieth (re-observed): was 'stop': ('pimf', 1948, '000002d3', '?')
+    'new_atom_cont_off@boot': {'_boot': True, 'matched': 1974, 'stop': ('pimf', 1974, '000002d3', 'new_vector'), 'end_diff': 0},   # F4 twentieth (re-observed): was 'stop': ('pimf', 1974, '000002d3', '?')
     'off_na_refill_w1d': {'matched': 2030, 'stop': ('idle', 2030, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute')
     'off_na_refill_w1d@boot': {'_boot': True, 'matched': 1988, 'stop': ('ref/pu', 1988, 'e0003cc1', 'create_shoen'), 'end_diff': 187},   # F4 nineteenth (re-observed): was 'matched': 1985, 'stop': ('ref/pu', 1985, 'e0003cc1', 'create_shoen')
     'off_na_event_shift': {'matched': 2030, 'stop': ('idle', 2030, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute')
@@ -661,7 +680,7 @@ INJECT = {
     'idle_proceed': {'matched': 2030, 'stop': ('pimf', 2030, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('pimf', 2027, '00000202', 'proceed')
     'idle_proceed@boot': {'_boot': True, 'matched': 2219, 'stop': ('pimf', 2219, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2216, 'stop': ('pimf', 2216, '00000202', 'proceed')
     'unify_vector_unlaid@boot': {'_boot': True, 'matched': 2721, 'stop': ('pimf', 2721, '0000021d', '?'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2718, 'stop': ('pimf', 2718, '0000021d', '?')
-    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 4722, 'stop': ('idle', 4722, '00000202', 'execute'), 'end_diff': 0},   # NOT caught (re-observed at the eighteenth's 4411): no run unifies two lists (caught by --unifier-cells, the '#cells' row);   # F4 nineteenth (re-observed): was 'matched': 4411, 'stop': ('pimf', 4411, 'e0003a82', 'scsi_command')
+    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 5131, 'stop': ('pimf', 5131, 'e0001969', 'b_add'), 'end_diff': 0},   # F4 twentieth (re-observed): was 'matched': 4722, 'stop': ('idle', 4722, '00000202', 'execute')
     'wake_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'wake_no_slit@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'reply_unlaid@boot': {'_boot': True, 'matched': 2220, 'stop': ('pimf', 2220, '00000201', 'proceed'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed')
@@ -740,9 +759,9 @@ INJECT = {
     'pimf_so_elem_ref_off@boot': {'_boot': True, 'matched': 4051, 'stop': ('pimf', 4051, '00000240', 'string_operation'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 4048, 'stop': ('pimf', 4048, '00000240', 'string_operation')
     'pimf_gv_var_chain_free_off@boot': {'_boot': True, 'matched': 4097, 'stop': ('DIFF', 4097, '00000242', 'get_value'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 4094, 'stop': ('DIFF', 4094, '00000242', 'get_value')
     'pimf_bb_susp_dcode_parent@boot': {'_boot': True, 'matched': 4221, 'stop': ('pimf', 4221, '00000240', 'string_operation'), 'end_diff': 2},   # F4 nineteenth (re-observed): was 'matched': 4218, 'stop': ('pimf', 4218, '00000240', 'string_operation')
-    'idle_pending_stop@boot': {'_boot': True, 'matched': 4614, 'stop': ('pimf', 4614, '00000201', 'proceed'), 'end_diff': 0},   # F4 nineteenth: the idle goal stops with an event pending
+    'idle_pending_stop@boot': {'_boot': True, 'matched': 4613, 'stop': ('idle', 4613, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth: the idle goal stops with an event pending; F4 twentieth (re-observed): the WRITE's reply asked of fep.py twice, it refuses the second read_open (was 'matched': 4614, 'stop': ('pimf', 4614, '00000201', 'proceed'))
     'new_atom_getv_off': {'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth: decision 27 off: 2d2 continues to 213 (the eighteenth's), 3 instructions fewer
-    'new_atom_getv_off@boot': {'_boot': True, 'matched': 4719, 'stop': ('idle', 4719, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth: decision 27 off: 2d2 continues to 213 (the eighteenth's), 3 instructions fewer
+    'new_atom_getv_off@boot': {'_boot': True, 'matched': 5128, 'stop': ('pimf', 5128, 'e0001969', 'b_add'), 'end_diff': 0},   # F4 twentieth (re-observed): was 'matched': 4719, 'stop': ('idle', 4719, '00000202', 'execute')
     'off_fep_busy_cnd@boot': {'_boot': True, 'matched': 4556, 'stop': ('DIFF', 4556, 'e0003a82', 'scsi_command'), 'end_diff': 20},   # F4 nineteenth: 6669's J1 condition not read
     'off_fep_next_cnd@boot': {'_boot': True, 'matched': 4614, 'stop': ('ref/pu', 4614, '00000201', 'proceed'), 'end_diff': 21},   # F4 nineteenth: 6622's J1 condition not read
     'pimf_cval_v4_off@boot': {'_boot': True, 'matched': 4604, 'stop': ('pimf', 4604, 'e0003a51', 'collect_value'), 'end_diff': 0},   # F4 nineteenth
@@ -762,6 +781,22 @@ INJECT = {
     'pimf_wait_ref_intx_off@boot': {'_boot': True, 'matched': 4594, 'stop': ('DIFF', 4594, 'e0001dad', 'wait'), 'end_diff': 0},   # F4 nineteenth
     'pimf_wint_hooked_off@boot': {'_boot': True, 'matched': 4584, 'stop': ('pimf', 4584, 'e0001c3b', 'wait_integer'), 'end_diff': 0},   # F4 nineteenth
     'reply_once@boot': {'_boot': True, 'matched': 4611, 'stop': ('idle', 4611, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth: the sixteenth's one reply: the WRITE stays connected at the idle
+    'pimf_scsi_deq_last_off@boot': {'_boot': True, 'matched': 4614, 'stop': ('DIFF', 4614, '00000201', 'proceed'), 'end_diff': 1},   # F4 twentieth
+    'pimf_scsi_data_in_off@boot': {'_boot': True, 'matched': 4723, 'stop': ('pimf', 4723, '00000201', 'proceed'), 'end_diff': 25},   # F4 twentieth
+    'pimf_scsi_complete_dir2_off@boot': {'_boot': True, 'matched': 4723, 'stop': ('pimf', 4723, '00000201', 'proceed'), 'end_diff': 32},   # F4 twentieth
+    'pimf_scsi_complete_copy_off@boot': {'_boot': True, 'matched': 4723, 'stop': ('DIFF', 4723, '00000201', 'proceed'), 'end_diff': 1},   # F4 twentieth
+    'pimf_scsi_data_in_count_off@boot': {'_boot': True, 'matched': 4723, 'stop': ('DIFF', 4723, '00000201', 'proceed'), 'end_diff': 2},   # F4 twentieth
+    'pimf_nv_operand_off@boot': {'_boot': True, 'matched': 5128, 'stop': ('pimf', 5128, 'e0001966', 'new_vector'), 'end_diff': 0},   # F4 twentieth
+    'pimf_pmvar_refo@boot': {'_boot': True, 'matched': 5129, 'stop': ('DIFF', 5129, 'e0001967', 'put_marked_variable'), 'end_diff': 0},   # F4 twentieth
+    'data_in_unlaid@boot': {'_boot': True, 'matched': 4722, 'stop': ('idle', 4722, '00000202', 'execute'), 'end_diff': 0},   # F4 twentieth
+    'data_in_status_only@boot': {'_boot': True, 'matched': 4723, 'stop': ('ref/pu', 4723, '00000201', 'proceed'), 'end_diff': 34},   # F4 twentieth
+    'off_fep_deq_cnd@boot': {'_boot': True, 'matched': 4614, 'stop': ('DIFF', 4614, '00000201', 'proceed'), 'end_diff': 1},   # F4 twentieth
+    'off_di_jr@boot': {'_boot': True, 'matched': 4723, 'stop': ('ref/pu', 4723, '00000201', 'proceed'), 'end_diff': 40},   # F4 twentieth
+    'off_di_dispatch@boot': {'_boot': True, 'matched': 4723, 'stop': ('ref/pu', 4723, '00000201', 'proceed'), 'end_diff': 40},   # F4 twentieth
+    'off_di_s2imm@boot': {'_boot': True, 'matched': 4723, 'stop': ('ref/pu', 4723, '00000201', 'proceed'), 'end_diff': 33},   # F4 twentieth
+    'off_di_rem_dispatch@boot': {'_boot': True, 'matched': 4723, 'stop': ('ref/pu', 4723, '00000201', 'proceed'), 'end_diff': 32},   # F4 twentieth
+    'off_bb_susp_frame_nv@boot': {'_boot': True, 'matched': 5128, 'stop': ('ref/pu', 5128, 'e0001966', 'new_vector'), 'end_diff': 0},   # F4 twentieth
+    'new_vector_susp_unlaid@boot': {'_boot': True, 'matched': 5128, 'stop': ('pimf', 5128, 'e0001966', 'new_vector'), 'end_diff': 0},   # F4 twentieth
 }
 
 
@@ -1062,6 +1097,9 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('bb_susp_frame_ns', {0x1e8b}, 'END_PENDING_FRAMES'),
             # b_string's (boot/0 4118, 3adb 'call 0d87', return 3adc; as above)
             ('bb_susp_frame_bs', {0x3adc}, 'END_PENDING_FRAMES'),
+            # new_vector's (boot/0 5128, F4 twentieth milestone: 1e7a 'call
+            # 0d87', return 1e7b; as above)
+            ('bb_susp_frame_nv', {0x1e7b}, 'END_PENDING_FRAMES'),
             # string_operation on a vector element unbound (boot/0 3853, S1
             # new_string's deferred output): 540f's call 5728 frame (return
             # 5410) is left pending when 4d70's tag case goes 0df0 -> 0e12 ->
@@ -1108,6 +1146,52 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # J1_CNDF_WORDS (INFERENCE, word-scoped, as 6669); the scout's
             # status + COMMAND COMPLETE on the WRITE discriminates it
             ('fep_next_cnd', {0x6622}, 'J1_CNDF_WORDS'),
+            # F4 twentieth milestone (owner decision 30; f4.md "twentieth
+            # milestone"), each INFERENCE, word-scoped:
+            #   a FINDING on the nineteenth: the dequeue 62b9-62c8's 62c4
+            #   'alu <- MDR1 - MDR2 | return if COND' (JMPF 1, CNDF 5) forms
+            #   its own COND (tail = head: the record the only one) for 62c5's
+            #   JMPF 8 'goto 62c9 if cond', whose 62c9-62cb empty the queue
+            #   ((10 : 57) := {ATOM, 0}).  Without it 62c5 tests 62c3's COND
+            #   (false whenever 62c4 is reached: 62c5's branch dead), the
+            #   unlink leaves (10 : 57) = the head cell {INT, 56}, and the
+            #   next completion's empty test 6620-6624 traps at 665f.
+            #   Discriminated: the READ's completion (DIFF 4614 at (10 : 57)
+            #   with pimf's new write; the trap with the old)
+            ('fep_deq_cnd', {0x62c4}, 'J1_CNDF_WORDS'),
+            #   the data_in arm 6410.. and the Direction 2 completion's copy
+            #   639e-63dc: four jr := the previous ALU / goto base | jr pairs
+            #   (as sc_jr / sc_dispatch): 6428 / 6429 (the record's byte
+            #   position & 3 -> 6440-6443), 6445 / 6446 (the packet's offset
+            #   & 3 -> 6448-644b), 6524 / 6526 (-> 6528-652b), 63a7 / 63aa
+            #   (the Data's position -> 63ac-63af); each table has four
+            #   entries with code at the fifth, so two bits are used: the
+            #   width beyond two bits is NOT discriminated (every value run
+            #   is 0 on the route; SYNTHETIC: offsets 1-3 give 6445 jr 1-3,
+            #   each to its own entry 6449-644b, which stop at the
+            #   shift_left words 6450 / 6457 / 645e; lengths 17-19 give
+            #   6524 jr 1-3 (6529-652b, stop: a STALE MAR2); 6428 and
+            #   63a7 are 0 in every case: f4_count --data-in-offsets)
+            ('di_jr', {0x6428, 0x6445, 0x6524, 0x63a7}, 'SPECIAL_DST_WORDS'),
+            ('di_dispatch', {0x6429, 0x6446, 0x6526, 0x63aa}, 'MULTIWAY_JR_WORDS'),
+            #   63d6, the copy loop's word: S2 select d with WRBF set = the
+            #   immediate EM3 (S2_IMM_WRBF_WORDS, rassy sc2f/8 arm d prints
+            #   EM3, HELD-SOURCE, as 4c5f / 320d / 0ab8 / 4829), YR := 3, the
+            #   mask 63d7 ands the byte count with; EM1 0d is the word's own
+            #   CNDF 7 'cond lc_zero' (the loop's end), so R(10 | EM1) is
+            #   not the reading (R1d is never written).  NOT discriminated on
+            #   the route against W1d / R0d (16 bytes: the remainder 0 under
+            #   each); nor by the SYNTHETIC lengths 17-19 (--data-in-
+            #   offsets): 6524's jr is then length & 3 (1-3, its two bits
+            #   discriminated), and 6529-652b stop on a STALE MAR2 before
+            #   the completion's copy is reached
+            ('di_s2imm', {0x63d6}, 'S2_IMM_WRBF_WORDS'),
+            #   a fifth pair, not in the brief: 63d8 jr := 63d7's ALU (the
+            #   bytes & 3), 63d9 goto 63dc | jr (63dc-63df; 63e0 code).
+            #   63d8 NOT discriminated (off: jr is already 0 from 63a7, the
+            #   run unchanged); 63d9 is (off: STOP at the goto jr)
+            ('di_rem_jr', {0x63d8}, 'SPECIAL_DST_WORDS'),
+            ('di_rem_dispatch', {0x63d9}, 'MULTIWAY_JR_WORDS'),
             # create_shoen's 32-cell record S (1e3b-style pop 3354-3363,
             # boot/0 instruction 27): 3355 / 3360 form W1c = {SHREC, S}
             # (TGIF 2, EM1 38), and 3363 (TGIF 3, SD1F 2, SC1F d = W1c) is
@@ -1736,7 +1820,11 @@ NO_LIST_UNIFIER = [False]
 # out: proceed at once).
 BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               0xb0: dict(name='string_operation', form='jump', at=0x240),
-              0xcb: dict(name='b_string', form='jump', at=0x245)}
+              0xcb: dict(name='b_string', form='jump', at=0x245),
+              # F4 twentieth milestone: new_vector on an unbound Size (boot/0
+              # 5128), its continuation at 24d / 24e (free: after decision
+              # 27's 24b / 24c, named by no S2 immediate)
+              0xd3: dict(name='new_vector', form='astage', at=0x24d)}
 BB_SUSPEND_OFF = set()           # opcodes whose cells are left out
 BB_SUSPEND_CONT_OFF = set()      # opcodes whose A-stage rule / jump is left out
 BB_SUSPEND_GETV_OFF = set()      # opcodes whose get_value is left out
@@ -1867,6 +1955,7 @@ TUR_REPLY = ((0x00, 0x00, 0x1d, 3, 0x00, 0x00, 0x00),
              (0x00, 0x00, 0x1d, 7, 0x00, 0x00, 0x00))
 NO_WAKE = [False]
 NO_REPLY = [False]
+PACKET_END = 0x180
 # F4 nineteenth milestone (decision 13, OURS): the reply is laid not only at
 # the first idle but at every idle with no event pending while a command is
 # connected ((10 : 5c) holds a record, {ATOMx, rec}): the record's
@@ -1887,7 +1976,7 @@ def reply_wanted(m):
         return None
     rec = head[1]
     d = m.s.mem.get(rec + 0xe)
-    if d not in ((0, 0), (0, 1)):
+    if d not in ((0, 0), (0, 1), (0, 2)) or d == (0, 2) and DATA_IN_UNLAID[0]:
         return rec, 'the connected command %08x has Direction %s (data in): its reply not laid' \
             % (rec, ST.fmt(d))
     e = [m.s.mem.get(NET_ENTRY + k, (0, None))[1] for k in range(4)]
@@ -1896,11 +1985,134 @@ def reply_wanted(m):
     return rec, None
 
 
+# F4 twentieth milestone (owner decision 30): every reply comes from the FEP
+# model ref/pimm/fep.py, driven with each command as the held words built
+# it (the CDB from [rec + 17h ..], Length [rec + 0dh], Direction [rec +
+# 0eh], the Data words of a Direction 1 command from [rec + 1ch ..]): a
+# SEND (the WRITE) is fed to it so that the RECEIVE (the READ) gets its
+# answer (read_open's, 16 bytes: 0, 0, 1, 0).  The files are the IPL's
+# own (ref_scsi.py's: pimos:pimos.ipl the held list, the .sav files the
+# held object set).  A Direction 2 reply is laid as decision 30's data_in
+# packet [100, PE 00, 1d, phase 1, offset 0, length, one word a cell, the
+# tail 00, 180] (OURS: no held sender; the layout inferred from the
+# receiver 6410-6419, the frame the send side's data packet's), then
+# status GOOD and COMMAND COMPLETE as before.  fep.py's command() None (a
+# RECEIVE with nothing queued) stops the run 'idle' with the reason.
+# Injections 'data_in_unlaid' (the nineteenth's stop), 'data_in_words_zero'
+# (the data words laid as 0), 'data_in_status_only' (no data_in packet).
+DATA_IN_UNLAID = [False]
+DATA_IN_ZERO = [False]
+DATA_IN_STATUS_ONLY = [False]
+SCSI_DATA_IN = 1
+
+
+def fep_device():
+    """the FEP model with the IPL's files (as ref_scsi.boot's open_file)"""
+    import struct
+    import fep as fepm
+    import lockstep_cons as cons
+    import lockstep_file as lfile
+    import lockstep_ipll as ipll
+    import ref_scsi
+
+    def open_file(path):
+        name = cons.ascii_of(struct.unpack('>%dH' % (len(path) // 2), path))
+        EVENTS.setdefault('opened', []).append(name)
+        if name == ref_scsi.LIST:
+            return ref_scsi.words_bytes(ipll.list_words())
+        if name.startswith(ref_scsi.DIR):
+            if name not in ref_scsi.FILES:
+                ref_scsi.FILES[name] = ref_scsi.words_bytes(
+                    lfile.file_words(name[len(ref_scsi.DIR):]))
+            return ref_scsi.FILES[name]
+        return None
+    return fepm.Fep(open_file)
+
+
+def fep_answer(m, rec):
+    """the FEP model's answer to the command in record rec -> (result, the
+    bytes received), or None (fep.py holds it)"""
+    import struct
+    fep = EVENTS.get('fep')
+    if fep is None:
+        fep = EVENTS['fep'] = fep_device()
+    M = lambda a: m.s.mem.get(a, (0, 0))[1]      # noqa: E731
+    unit, lun, length, d = M(rec + 9), M(rec + 0xa), M(rec + 0xd), M(rec + 0xe)
+    cdb = b''.join(struct.pack('>I', M(rec + 0x17 + k)) for k in range(2))[:M(rec + 0xc) - 1]
+    data = b''
+    if d == 1:
+        data = b''.join(struct.pack('>I', M(rec + 0x1c + k))
+                        for k in range((length + 3) >> 2))[:length]
+    got = fep.command(unit, lun, cdb, length, d, data)
+    EVENTS.setdefault('wire', []).append((cdb.hex(), d, length, None if got is None else got[1].hex()))
+    return got
+
+
+DATA_IN_SHAPE = [None]      # --data-in-offsets (SYNTHETIC): (offset, length) laid instead
+
+
+def data_in_packet(out):
+    """decision 30's data_in packet for the bytes out (one word a cell)"""
+    off = 0
+    if DATA_IN_SHAPE[0]:
+        off, ln = DATA_IN_SHAPE[0]
+        out = (bytes(off) + out + bytes(ln))[:off + ln]
+    words = [int.from_bytes(out[i:i + 4].ljust(4, b'\0'), 'big') for i in range(0, len(out), 4)]
+    if DATA_IN_ZERO[0]:
+        words = [0] * len(words)
+    return (0x00, 0x00, 0x1d, SCSI_DATA_IN, off, len(out) - off) + tuple(words) + (0x00, 0x00)
+
+
+# --data-in-offsets (F4 twentieth milestone, SYNTHETIC: shapes the route
+# does not run, held words alone at the proceed that takes the reply):
+# the packet's offset 1-3 (6445 / 6446's jr, 'di_jr' / 'di_dispatch') and
+# lengths 17-19 under 63d6's adopted reading (S2 select d = EM3, 'di_s2imm')
+# and its rivals W1d and R0d (the select read as that register).  Prints
+# per shape the jr values written and the held words' stop.
+DATA_IN_SHAPES = ((0, 16), (1, 16), (2, 16), (3, 16), (0, 17), (0, 18), (0, 19))
+
+
+def data_in_offsets():
+    import copy
+    rows = []
+    for rival in (None, ('W', 0x1d), ('R', 0x0d)):
+        for shape in DATA_IN_SHAPES if rival is None else DATA_IN_SHAPES[4:]:
+            DATA_IN_SHAPE[0] = shape
+            saved = PU.PU.sel_name
+            if rival:
+                PU.S2_IMM_WRBF_WORDS.discard(0x63d6)
+
+                def sel(self, x, sel, _r=rival, _o=saved):
+                    if self._upc == 0x63d6 and sel == 0xd:
+                        return _r
+                    return _o(self, x, sel)
+                PU.PU.sel_name = sel
+            try:
+                out = run(BOOT_ENTRY, order=False)
+                p, m = _LAST_RUN[0]
+                jr = ' '.join('%04x:%x' % (u, v[1]) for u, nm, v, _j in p.sreg_log
+                              if nm == 'jr' and 0x6300 <= u < 0x6600 and not is_stale_v(v))
+                rows.append((rival and '%s%02x' % rival or 'EM3', shape, out['stop'][:2],
+                             out.get('held_at_stop'), jr))
+            finally:
+                PU.PU.sel_name = saved
+                PU.S2_IMM_WRBF_WORDS.add(0x63d6)
+                DATA_IN_SHAPE[0] = None
+    for r in rows:
+        print('63d6 %-4s offset %d length %2d: run stop %s; held at the stop: %s; jr %s' % (
+            r[0], r[1][0], r[1][1], r[2], r[3], r[4] or '-'))
+    return 0
+
+
+def is_stale_v(v):
+    return v is None or PU.is_stale(v) or PU.is_poison(v)
+
+
 def reply_cells(pkts=TUR_REPLY):
     out, at = {}, NET_AT
     for pk in pkts:
         for i, b in enumerate(pk):
-            out[at + i] = (0, b | (0x100 if i == 0 else 0) | (0x180 if i == len(pk) - 1 else 0))
+            out[at + i] = (0, b | (0x100 if i == 0 else 0) | (PACKET_END if i == len(pk) - 1 else 0))
         at += len(pk)
     out[NET_ENTRY + 3] = (0, NET_AT)
     out[NET_ENTRY + 2] = (0, at)
@@ -1909,9 +2121,23 @@ def reply_cells(pkts=TUR_REPLY):
 
 def deliver_reply(p, m):
     """decision 20's boundary: the reply into PE 0's network entry and the
-    wake, on both sides (the held PU and pimf), between two instructions"""
+    wake, on both sides (the held PU and pimf), between two instructions.
+    -> None, or the reason no reply is laid (the FEP model holds it)"""
     if not NO_REPLY[0]:
-        for a, v in reply_cells().items():
+        pkts = TUR_REPLY
+        rec = m.s.mem[SCSI_CONNECTED][1]
+        import fep as fepm
+        try:
+            got = fep_answer(m, rec)
+        except fepm.FepError as e:
+            return 'the FEP model refuses the command %08x: %s' % (rec, e)
+        if got is None:
+            return 'the FEP model holds the command %08x (fep.py: no reply queued)' % rec
+        if got[0] != 0:
+            return 'the FEP model answers the command %08x with result %d: not laid' % (rec, got[0])
+        if m.s.mem.get(rec + 0xe) == (0, 2) and got[1] and not DATA_IN_STATUS_ONLY[0]:
+            pkts = (data_in_packet(got[1]),) + TUR_REPLY
+        for a, v in reply_cells(pkts).items():
             p.mem[a] = v
             m.s.mem[a] = v
     if NO_WAKE[0]:
@@ -2170,9 +2396,16 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None):
             want = reply_wanted(m) if idle == BOOT_ENTRY and not pending else None
             if REPLY_ONCE[0] and EVENTS.get('replied'):
                 want = None
+            held = None
             if idle == BOOT_ENTRY and want and want[1] is None:
                 EVENTS['replied'] = EVENTS.get('replied', 0) + 1
-                deliver_reply(p, m)
+                held = deliver_reply(p, m)
+            if held:
+                out['stop'] = ('idle', n, pc, 'execute', 'the idle goal: %s' % held)
+                out['stop_pc'] = pc
+                break
+            elif idle == BOOT_ENTRY and want and want[1] is None:
+                pass
             elif idle == BOOT_ENTRY and pending:
                 pass
             elif want:
@@ -2369,7 +2602,10 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'scsi_fep_queue_off', 'scsi_fep_cdb_const', 'scsi_fep_sent_off', 'scsi_fep_w10_7',
            'scsi_next_off', 'scsi_complete_dir1_off', 'wint_hooked_off', 'wait_ref_intx_off',
            'pmv_hook_off', 'merger_close_k_off', 'gv_merger_nil_off', 'cval_v4_off',
-           'wait_chain2_off', 'rv_chain2_off', 'so_copy_off'):
+           'wait_chain2_off', 'rv_chain2_off', 'so_copy_off',
+           # F4 twentieth milestone (decision 30: the READ's data-in reply)
+           'scsi_deq_last_off', 'scsi_data_in_off', 'scsi_complete_dir2_off',
+           'scsi_complete_copy_off', 'scsi_data_in_count_off', 'nv_operand_off', 'pmvar_refo'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -2510,6 +2746,26 @@ def _inj_reply_once():
     first idle only (the sixteenth's): boot/0 stops idle with the WRITE
     connected"""
     REPLY_ONCE[0] = True
+
+
+@injection('data_in_unlaid')
+def _inj_data_in_unlaid():
+    """decision 30 off: a Direction 2 command's reply not laid (the
+    nineteenth milestone's stop, idle at 4722)"""
+    DATA_IN_UNLAID[0] = True
+
+
+@injection('data_in_words_zero')
+def _inj_data_in_words_zero():
+    """the data_in packet's words laid as 0 (not fep.py's answer)"""
+    DATA_IN_ZERO[0] = True
+
+
+@injection('data_in_status_only')
+def _inj_data_in_status_only():
+    """a Direction 2 reply without its data_in packet (status GOOD and
+    COMMAND COMPLETE only)"""
+    DATA_IN_STATUS_ONLY[0] = True
 
 
 @injection('idle_pending_stop')
@@ -2994,7 +3250,14 @@ def injections():
 # allow_shoen_resource_report / start_shoen 36 -> 45,
 # calculate_priority_from_current 76 -> 85, raise 52 -> 61, its case 20
 # STOP 4d82 -> STOP 4e8a (CNDF 1: the families do not carry blttbl's 4e8a)
-FAMILY_MOVED = {'synth_scsi': ("'scsi_command': (41, 0, 37, 390), 'scsi_abort': (6, 3, 3, 62)",
+# F4 twentieth milestone: with F4's 62c4 reading (fep_deq_cnd, its own COND
+# tail = head) the GC exit's drain 60d8 no longer runs 62c5 -> 60db into the
+# trap 665f / 6c81: it returns (STOP None), the three goals unchanged
+# (OBSERVED: with off_fep_deq_cnd applied before apply_families it stops at
+# 6c81 again); scsi_command's distinct held words 390 -> 397 (the twentieth's
+# readings on; the case outcomes unchanged)
+FAMILY_MOVED = {'synth_scsi': ("'scsi_command': (41, 0, 37, 397), 'scsi_abort': (6, 3, 3, 62)",
+                               "drain 60d8 of a pending command (STOP None",
                                "STOP ref/pu STOP 46bf"),
                 'synth_check': ("synth_bnb_reclaim_cnd1_borrow 44 cases changed",),
                 'synth_code': ("'new_instruction': (40, 28, 10, 59)",
@@ -3068,6 +3331,8 @@ def main(argv):
         STOP_FORM_NONE[0] = True
     if '--unifier-cells' in argv:
         return unifier_cells_main()
+    if '--data-in-offsets' in argv:
+        return data_in_offsets()
     if '--string-ops' in argv:
         return string_ops()
     if '--to-processor' in argv:
