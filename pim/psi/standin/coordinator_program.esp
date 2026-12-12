@@ -14,9 +14,14 @@ nature as_program;
 instance
 
 % :goal(Program) -- INTERPOLATED (see above): read the login file, then
-% take the coordinator's events for ever.
+% take the coordinator's events for ever.  First the empty screen's dot
+% stipple over the whole screen (save_memory.esp clear/5, THE EMPTY SCREEN;
+% 2026-12-11, docs/simpos/interface_evidence.md fix F4; OURS that it is
+% drawn here, SCREENSHOT that it is there).
 :goal(Program) :-
         :read_login_file(#coordinator),
+        :get_size(#bitmap_display, Sw, Sh),
+        :clear(#save_memory, 0, 0, Sw, Sh),
         :draw_status(#coordinator),
         loop(#coordinator);
 

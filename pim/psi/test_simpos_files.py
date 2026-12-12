@@ -190,9 +190,12 @@ class Files(unittest.TestCase):
 
 
 def ink(rows, x, y, r=1):
+    # a line through the (2r+1)-square sets at least 2r+1 of its dots; the
+    # empty screen's stipple (one dot in 8 x 8, save_memory.esp clear/5,
+    # interface_evidence.md F4) at most one, so more than one is ink
     paper = rows[700] >> (1279 - 1250) & 1
-    return any((rows[y + j] >> (1279 - x - i) & 1) != paper
-               for i in range(-r, r + 1) for j in range(-r, r + 1))
+    return sum((rows[y + j] >> (1279 - x - i) & 1) != paper
+               for i in range(-r, r + 1) for j in range(-r, r + 1)) > 1
 
 CHAL_CLASSES = ['cal_start', 'pre', 'chal', 'cal', 'cal_op_menu', 'cal_window', 'cal_editor', 'buch',
                 'b_buch', 'bool', 'alg', 'trans', 'long', 'solver', 'cal_pmacs_window',

@@ -51,13 +51,13 @@ C = K.ClassRef('simpos##coordinator')
 # digits), MEASURED 2026-12-10; docs/simpos/screens/tutorial_me_*.png are
 # these frames
 FRAMES_ME = {
-    'login_prompt': 'a98c5b9b9f2d9e9c',
-    'login_typed': '72e2379325b0bd9b',
-    'login': '37e8c887828736b4',
-    'kill_menu': '40f17530b347eef4',
-    'kill': '0340950a753748ba',
-    'shut_down_menu': '58a3cd8fdba0e188',
-    'shut_down': '37e8c887828736b4',
+    'login_prompt': 'f86e4eecff714ec5',
+    'login_typed': '2f5272d94deb13bd',
+    'login': 'a868565022e78a17',
+    'kill_menu': 'f23b5098413e8db9',
+    'kill': 'da01a60e8c22981d',
+    'shut_down_menu': 'f158d191a9030cea',
+    'shut_down': 'a868565022e78a17',
 }
 BAND_Y = 944               # the status band's first row (status_band.esp)
 LOGIN_AT = (523, 490)       # the login window's first text cell (OURS place)

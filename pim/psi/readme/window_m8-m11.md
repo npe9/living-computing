@@ -617,7 +617,9 @@ cal_pmacs.esp, my_select.esp.1, exshow.esp compile whole.
 - `pmacs_display` (OURS class, not a SIMPOS name): the screen of a window
   that visits a buffer (`set_input_buffer/2`): the text rows, the mode
   line `PMACS(fundamental)(C,R) *-N* Name Path --Top--` reversed, the
-  echo line (SCREENSHOT IPSJ 36239 p5-6, IPSJ 114012 Fig. 2; the fields
+  echo line (since 2026-12-11 `[C,R]`, plain between two rules, a
+  two-row echo area, `Read:`: P1-P4 of docs/simpos/interface_evidence.md)
+  (SCREENSHOT IPSJ 36239 p5-6, IPSJ 114012 Fig. 2; the fields
   per window.md §2.11; layout OURS). Only the rows that changed are
   drawn. The first shown line moves only to keep the point's line on
   the screen; the place field is `--Top--`, `--Bot--` or `--N%--` (N the
@@ -676,7 +678,7 @@ run; all else OK):
 |---|---|---|
 | K1 | C-d bound to backward_character | first run NOTHING (the keys sequence killed the line, hiding the deleted character); sequence changed (C-d before C-e); then M10 keys |
 | S1 | a save overwrites the latest version (kl0 new_version keeps the number; the plan's injection) | M10 exshow, M10 menu (ERROR) |
-| D1 | the mode line drawn plain, not reversed | M10 exshow, M10 menu (its pinned frame) |
+| D1 | the mode line drawn plain, not reversed (superseded 2026-12-11: plain is now the drawing, P1 of docs/simpos/interface_evidence.md; its injection is I6, reversed again) | M10 exshow, M10 menu (its pinned frame) |
 | D2 | a text row once drawn is never drawn again | M10 exshow, keys, menu, cal |
 | M1 | an EDITOR MENU item's value not given to the window | M10 menu; test_fep_census (menu_chosen/2 row success) |
 | R1 | the right button not routed to the window | M10 menu (ERROR) |

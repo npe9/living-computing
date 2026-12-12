@@ -338,7 +338,8 @@ All of these are SCREENSHOT grade, and each is in `nonlocal/lit/` on disk.
 
 **Window names.** Two forms are seen: `<prog>_<n>` (video) and `<class>/<n>` (TM-112, FSTJ). The
 replica uses `<class>/<n>` for the status box and the program's own title for the label
-(INFERENCE; W Appendix B).
+(INFERENCE; W Appendix B). Since 2026-12-11 the status box shows the label too, when there is one
+(owner decision D2, `interface_evidence.md` §5: Giho 8609's `debugger_1`, `moving window`).
 
 ---
 
@@ -484,7 +485,7 @@ Sizes are rough, counted in lines of ESP stand-in plus Python, and include the t
 | M3 | **pmacs_window's text protocol** (the census stops of §2.1): putl, putb, getl, flash, beep, set/get_title, set_font, reshape/5, set/get_text_size, get_interpreter, has_been_reshaped, editor_text_buffer get_buffer_instance | `test_win_m3_pmacs`: the recipe census moves the 5 + 4 `pimos_window` rows and the 3 `putl/2` rows from refused (MEASURED baseline 829/235/385) and none moves backwards; a window made by the held `create_pimos_window/3` shows a putl'd line and returns a getl'd one | have `get_interpreter/2` answer the editor, not the interpreter: the get_interpreter rows refuse again | ~400 |
 | M4 | **PIMOS console and `Shell>> `.** The FEP window commands 104 → 127 → 130 → 132 → 143, then 111/112/110, through held `pimos_window_editor` into M3 | `test_win_m4_console`: the transcript shows a 47×14 window titled `PIMOS CONSOLE` at (200,200) in test_11, holding `Shell>> `, and a typed line comes back as `{W,1,Line}` | drop 132's font: the font check fails | ~250 |
 | M5 | **The bitmap screen.** The device layer (§4.1), the PNG writer, borders, labels, the text cursor, the status band from the test_11 glyphs | `test_win_m5_png`: the M1 and M4 screens rendered at 1280×944(+S); exact dot counts for one glyph run and one border; a PNG decoded back to the same framebuffer | draw borders 1 dot wide: the border dot count fails | ~400 |
-| M6 | **Screen chrome and system menu.** The status line, the `<class>/<n>` box and the date; the SYSTEM MENU as a two-column pop-up from login.com's items; `create`/`kill` and rubber-band placement; selection by `mouse#l` | `test_win_m6_chrome`: `mouse#rr` draws the menu at the mouse; a click on `Login PIMOS` starts it (step 3l's path, now by mouse); the status box names the selected window | route `mouse#l` to the window under the previously selected one: the selection test fails | ~350 |
+| M6 | **Screen chrome and system menu.** The status line, the `<class>/<n>` box (the window's label since D2, 2026-12-11) and the date; the SYSTEM MENU as a two-column pop-up from login.com's items; `create`/`kill` and rubber-band placement; selection by `mouse#l` | `test_win_m6_chrome`: `mouse#rr` draws the menu at the mouse; a click on `Login PIMOS` starts it (step 3l's path, now by mouse); the status box names the selected window | route `mouse#l` to the window under the previously selected one: the selection test fails | ~350 |
 | M7 | **The window manipulator** (TM-125 p8 items; video), restacking with save areas, `out`/`show` permission | `test_win_m7_manip`: HIDE then SHOW restores a covered window's dots exactly; MOVE and RESHAPE call the held `has_been_reshaped/1` | skip the save-area restore: the restore test fails | ~350 |
 | M8 | **Graphics and markers** (W§2.5-2.6): `draw_line/5-8`, rectangles, filled shapes, `draw_string/4-6`, `transfer/8`, `copy/9`, markers, `get_mouse_position/3` | `test_win_m8_graphics`: the held paragraph `p_icon`/`g_window` draw paths (the `execute_graphics_command/2` batch, W§2.5) give pinned dot counts; XOR twice erases | make `exclusive_or` act as `set`: the erase check fails | ~500 |
 | M9 | **Choice windows and the remaining menu kinds** (W§2.9-2.10, §3.3-3.4) | `test_win_m9_choice`: a held `choice_list` create (pimfep `standard_choice_window`) reads back `[{Key,Value}]` | return the default for an edited field: fails | ~350 |
@@ -546,7 +547,8 @@ chrome** (`../../psi/readme/window_m0-m7.md` "Window M4 and M6"; tests `test_esp
   `test_win_m4_console`'s header.
 - **M6, partly done.** Drawn:
   - the status band (black, the frame's rows 944-1023): `USER : pmpsi`, `SIMPOS Version V7`;
-  - the box naming the selected window as `<class>/<n>`;
+  - the box naming the selected window as `<class>/<n>` (since 2026-12-11, owner decision D2: its
+    label when it has one, `interface_evidence.md` §5);
   - the SYSTEM MENU, opened by `mouse#rr` at the mouse, two columns of login.com's 7 + 3 items,
     the item under the mouse boxed by an exclusive_or rectangle;
   - a left click on `Login PIMOS` closes the menu and starts the held requester, its window

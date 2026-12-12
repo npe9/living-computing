@@ -107,11 +107,20 @@ class Session(unittest.TestCase):
         # OBSERVED 2026-12-10 (docs/simpos/screens/cal_esp_1-11): the system
         # menu with CAL; the CAL window with ?- and the context tree and
         # current context windows; the goals and their answers; halt.
-        self.assertEqual(rep['dots'], {'menu': 107539, 'cal': 115106, 'select': 103192,
-                                       'fig1': 104305, 'solver': 104944,
-                                       'smplx_constr': 108340, 'smplx_max1': 109110,
-                                       'smplx_max2': 109097, 'smplx_min': 109131,
-                                       'smplx_max3': 109993, 'halt': 100517})
+        # Re-pinned 2026-12-11 for the new screen look (docs/simpos/
+        # interface_evidence.md: the dot stipple, the band's `spool` box and
+        # its row-2 box at x 296, the menu title at the left), not a CAL
+        # change. Checked stage by stage against the 2026-12-10 screens:
+        # every differing dot above the band is a stipple dot (15,044 per
+        # stage; 17,824 / 18,880 for menu / halt, fewer windows), except the
+        # menu stage's 917 dots of the SYSTEM MENU title (centred -> left);
+        # the band differs only in the spool box and the row-2 box; the
+        # texts tests (Fig. 1, Fig. 2, the simplex answers) are unchanged.
+        self.assertEqual(rep['dots'], {'menu': 124133, 'cal': 128927, 'select': 115021,
+                                       'fig1': 116134, 'solver': 116448,
+                                       'smplx_constr': 119844, 'smplx_max1': 120614,
+                                       'smplx_max2': 120601, 'smplx_min': 120635,
+                                       'smplx_max3': 121497, 'halt': 118174})
 
     def test_fig_2_prompt(self):
         _stop, rep = session()

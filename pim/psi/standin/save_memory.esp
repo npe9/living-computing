@@ -26,6 +26,19 @@
 %     refuses it (winfb BADSAVE, a kl0 Refusal), so running out of save
 %     memory is loud, never a silent clear.
 %
+% THE EMPTY SCREEN (2026-12-11, docs/simpos/interface_evidence.md G1, V1,
+% fix F4): not white but a staggered dot stipple, one dot every 8 dots
+% along a row, the rows 8 dots apart, every other row shifted 4 dots
+% (SCREENSHOT Giho 8609 PDF p16 Fig. 8, PDF p20 Fig. 9 and 10, PDF p23
+% Fig. 4 and 5; TM-153 PDF p28; IPSJ 36239 p5; prolog.wmv@14.2; the
+% pitch DERIVED from Fig. 9, 8.6 px across and 8.5 px down at 1.07 px a
+% dot).  The dots are anchored to the screen's origin (a dot at (0, 0)),
+% so a part drawn back meets the rest.  clear/5 draws it wherever the
+% empty screen is drawn back (until F4 that was a white `reset` fill);
+% coordinator_program.esp draws it over the whole screen first.  Each dot
+% row is one styled line of the frozen device set (winfb `line`, style
+% 16#8080: a dot every 8; OURS), so no new primitive is needed.
+%
 % An area is the list [Id, Base, Size], Size in words: a list, not a
 % vector, because kl0 copies a list stored in a slot with its variables'
 % values but stores a vector as it is, so a vector's elements would come
@@ -36,6 +49,17 @@ class save_memory has
 
 % OURS: the areas in use, sorted by base.
 attribute used := [];
+
+% :clear(#save_memory, X, Y, W, H) -- 2026-12-11 (selector and body OURS,
+% the look SCREENSHOT, see THE EMPTY SCREEN in the head): the empty
+% screen drawn back in the rectangle: cleared, then the stipple's dots in
+% the part of it on the screen (the band below 944 left alone).
+% INTERPOLATED (selector and body OURS): clear; basis in the head comment.
+:clear(Class, X, Y, W, H) :-
+        :fill(#bitmap_display, X, Y, W, H, reset),
+        :get_size(#bitmap_display, Sw, Sh),
+        lower(X + W, Sw, X1), lower(Y + H, Sh, Y1),
+        stipple(X, Y, X1, Y1);
 
 % :save(#save_memory, X, Y, W, H, Area) -- OURS (selector and body): the
 % dots of the rectangle saved; Area names them.
@@ -95,7 +119,7 @@ attribute used := [];
 % INTERPOLATED (selector and body OURS): lift_under; basis above.
 :lift_under(Class, [cut, _, _, _, _, Inner, Box], X, Y, W, H) :-
         inside(Box, X, Y, X + W, Y + H), !,
-        :fill(#bitmap_display, X, Y, W, H, reset),
+        :clear(Class, X, Y, W, H),
         restored_inner(Class, Inner);
 :lift_under(Class, Under, _, _, _, _) :- :lift_part_refused(Class, Under);
 
@@ -154,7 +178,7 @@ attribute used := [];
 % INTERPOLATED (selector and body OURS): restore; basis above and in the
 % head comment.
 :restore(Class, [cut, X, Y, W, H, Inner, _]) :- !,
-        :fill(#bitmap_display, X, Y, W, H, reset),
+        :clear(Class, X, Y, W, H),
         restored_inner(Class, Inner);
 :restore(Class, [Id, Base, Size]) :-
         :restore(#bitmap_display, Id, copy),
@@ -177,7 +201,7 @@ attribute used := [];
 % INTERPOLATED (selector and body OURS): put_back; basis above and in the
 % head comment.
 :put_back(Class, [cut, X, Y, W, H, Inner, _]) :- !,
-        :fill(#bitmap_display, X, Y, W, H, reset),
+        :clear(Class, X, Y, W, H),
         put_back_inner(Class, Inner);
 :put_back(Class, [Id, _, _]) :-
         :restore(#bitmap_display, Id, copy);
@@ -266,6 +290,52 @@ high(A, B, A) :- A >= B, !;
 high(_, B, B);
 lower(A, B, A) :- A =< B, !;
 lower(_, B, B);
+
+% THE EMPTY SCREEN's dots in [X0, X1) x [Y0, Y1): the first dot row at or
+% below Y0 (rows at multiples of 8; a row's dots at multiples of 8, plus
+% 4 on the odd rows), each row one styled line from its first dot to its
+% last (style 16#8080: a dot every 8 along the line)
+stipple(X0, Y0, X1, Y1) :-
+        rest8(Y0, Ry), up8(Y0, Ry, Y),
+        row_odd(Y, Odd),
+        rest8(X0, Rx), value(X0 - Rx, Bx),
+        rows(Bx, X0, X1, Y, Y1, Odd);
+
+rows(_, _, _, Y, Y1, _) :- Y >= Y1, !;
+rows(Bx, X0, X1, Y, Y1, Odd) :-
+        shift(Odd, D), first(Bx + D, X0, Xs),
+        dots(Xs, X1, Y),
+        flip(Odd, Odd1),
+        rows(Bx, X0, X1, Y + 8, Y1, Odd1);
+
+dots(Xs, X1, _) :- Xs >= X1, !;
+dots(Xs, X1, Y) :- dot_style(St),
+        :line(#bitmap_display, Xs, Y, X1 - 1, Y, 1, St, set);
+
+dot_style(32896);
+
+shift(0, 0) :- !;
+shift(_, 4);
+flip(0, 1) :- !;
+flip(_, 0);
+first(X, X0, X) :- X >= X0, !;
+first(X, _, X1) :- value(X + 8, X1);
+up8(Y, 0, Y) :- !;
+up8(Y, R, Y1) :- value(Y - R + 8, Y1);
+
+% N mod 8 by subtraction (espc has no divide by a register; the numbers
+% are screen coordinates, under 1,280)
+rest8(N, R) :- N >= 64, !, rest8(N - 64, R);
+rest8(N, R) :- N >= 8, !, rest8(N - 8, R);
+rest8(N, N);
+
+% (Y / 8) mod 2 for a multiple of 8: odd when Y mod 16 is 8
+row_odd(Y, O) :- rest16(Y, R), odd_of(R, O);
+rest16(N, R) :- N >= 128, !, rest16(N - 128, R);
+rest16(N, R) :- N >= 16, !, rest16(N - 16, R);
+rest16(N, N);
+odd_of(0, 0) :- !;
+odd_of(_, 1);
 
 under_area(_, X, Y, W, H, none, [cut, X, Y, W, H, 0, none]) :- !;
 under_area(Class, X, Y, W, H, [L, T, R, D], Area) :-
