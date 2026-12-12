@@ -553,7 +553,8 @@ ORDER = [
      'class or built-in, shared across the apps',
      ['APP-E:cal_esp', 'APP-E:kwic_esp', 'APP-E:cil', 'APP-E:kappa2', '@CLS', '@BLT']),
     ('F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (F6-10..F6-12 '
-     'done 2026-12-12: pmi ce, blt 6a, blt 6c; structure/1 on a string), the pool\'s cell image (8c00 / 8b00 '
+     'done 2026-12-12: pmi ce, blt 6a, blt 6c; structure/1 on a string; KWIC\'s questions F6-13..F6-15: the '
+     '`##` term, class_name/2, espc new_atom/1 and value/2, value/2\'s meaning on an atom open), the pool\'s cell image (8c00 / 8b00 '
      'forms, a recommendation), F6-11\'s sign run on the held words, F6-4\'s two-float arm (open); sysinit\'s '
      'init microcode (F6-5..F6-9 done 2026-12-11)',
      ['REC-H1', 'REC-H2', 'REC-H3']),

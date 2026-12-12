@@ -322,7 +322,7 @@ class Table(unittest.TestCase):
                          [('pmi', '31'), ('blt', '0d'), ('blt', '6a'), ('blt', '94'), ('blt', 'e9'),
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
-                          ('blt', '18'), ('table', 'cd02'), ('blt', 'e7'),
+                          ('blt', '18'), ('blt', '12'), ('table', 'cd02'), ('blt', 'e7'),
                           ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'fd')])
         # blt 6a search_string_difference: its shape KNOWN-PLAINTEXT, its
         # sign INFERENCE (decision F6-11, F6 tenth milestone), so the row is.
@@ -391,8 +391,9 @@ class Table(unittest.TestCase):
         # set_location_element (KNOWN-PLAINTEXT, utter QXT lib.esp
         # new_obj_term_cell/2); 203 since the F6 tenth milestone
         # (2026-12-12): blt 6a search_string_difference (INFERENCE: the
-        # shape KNOWN-PLAINTEXT, the sign INFERENCE, decision F6-11)
-        self.assertEqual(len(rows), 203)
+        # shape KNOWN-PLAINTEXT, the sign INFERENCE, decision F6-11); 204
+        # with blt 12 value (KWIC question 4, INFERENCE beyond its operands)
+        self.assertEqual(len(rows), 204)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -2183,7 +2184,20 @@ class F6TenthMilestone(unittest.TestCase):
       list_car_trailed (pmi 3b binds a fresh car with a trailed bind, as
         before): test_get_val_var_list_write_mode, nothing else.
       ntosfl_float_refuses (blt 6c refuses a float, as before F6-12):
-        test_ntosfl_float, nothing else."""
+        test_ntosfl_float, nothing else.
+    KWIC's questions (added 2026-12-12, after KWIC's merge), OBSERVED with
+    psi/test_kwic_esp.py run too:
+      qualified_atom (the reader's pkg##name one atom, as before):
+        test_reader_qualified_term; test_kwic_esp test_dbm_stop, test_dtc,
+        test_sheet_stop.
+      class_term_off (the library lookups take atoms only):
+        test_class_atom_name; test_kwic_esp test_dbm_stop, test_sheet_stop,
+        test_start_route.
+      class_name_simpos_only (class_name/2 refused outside simpos):
+        test_kwic_esp test_sheet_stop, test_start_route.
+      value_executes (blt 12 gives its operand back): test_value.
+      espc_value_missing, espc_new_atom_missing (no espc row):
+        test_kwic_esp test_compile, test_dbm_refused, test_dbm_stop."""
 
     class Stub:
         id = 'stub'
@@ -2279,6 +2293,49 @@ class F6TenthMilestone(unittest.TestCase):
         car = K.deref(m.x[0]).args[0]
         self.assertIs(type(car), int)
         self.assertEqual(car, 7)
+
+    def test_value(self):
+        # blt 12 value/2 (KWIC question 4): decoded, not executed: every
+        # operand refused (an address, an atom number: not modelled)
+        m = self._m()
+        code = self.Stub({})
+        for t in (77, K.Str('s'), A('a'), K.Var()):
+            m.x[1] = t
+            with self.assertRaises(K.Refusal):
+                m.op_value(code, 10, 1, 2, 0, 0x12010200)
+
+    def test_value_held_cells(self):
+        # KNOWN-PLAINTEXT: kappa##term_code str8_to_str16/1 @108 `12 01 01
+        # 00`, then word/3 (blt 72) on the result (TERMCODE.ESP:185-186)
+        lib = K.LB.Librarian()
+        lib.load_held(pkgs=['kappa'])
+        code = K.Code(lib, lib.templates['kappa##term_code'])
+        self.assertEqual([code.cells[o][1:4:2] for o in (0x108, 0x109, 0x116)],
+                         [(0x21, 0x12010100), (0x21, 0x72010102), (0x21, 0x12020200)])
+
+    def test_class_atom_name(self):
+        # KWIC questions 1-2: a class name as an atom or a '##' term
+        q = K.Vec([A('##'), A('yourei_v2'), A('sysLoader')])
+        self.assertEqual(K.class_atom_name(q), 'yourei_v2##sysLoader')
+        self.assertEqual(K.class_atom_name(A('simpos##window')), 'simpos##window')
+        self.assertIsNone(K.class_atom_name(K.Vec([A('#'), A('c')])))
+        m = self._m()
+        m.x[0], m.x[1] = K.Vec([A('##'), A('simpos'), A('process')]), A('object')
+        m.stack = []
+        m.pc = None
+        m.cont = None
+        try:
+            m.library_check_info()
+        except K.Refusal as e:
+            self.fail(e)
+
+    def test_reader_qualified_term(self):
+        # KWIC question 1: an unquoted pkg##name reads as '##'(pkg, name)
+        # (HELD: kwic-esp dtCompiler.esp:100-104); a quoted one stays an atom
+        import esp_reader
+        t, q = esp_reader.read_terms(K, "declaration_class(db29s##declaration_table). 'a##b'.")
+        self.assertEqual(repr(K.deref(t).args[1]), repr(K.Vec([A('##'), A('db29s'), A('declaration_table')])))
+        self.assertEqual(K.deref(q), A('a##b'))
 
     def test_ntosfl_float(self):
         # F6-12: a float gives itself; an integer converts as before

@@ -43,13 +43,18 @@ cannot be compiled.
     fncFunction get_class_object/3 (functions.esp:150-166), sent by
     dbSearch_F.
   - The word dictionary is made by INSTALL (5) `dbm`.
-  - dbD_Maker's `goal/5` is refused at compile: it calls locals that use
-    the machine built-ins `new_atom/1` (dbDM.esp:1619) and `value/2`
-    (:575). espc has no witnessed opcode for either (`docs/esp_census.md`
-    lists both as built-ins espc lacks).
-  - The `dbm` route (`--route dbm`) types INSTALL (5) on the held subset
-    and stops at that refusal. The subset is the smallest text, `5G.cil`
-    (94,332 bytes of the 11 MB), and `db/idiom`.
+  - Until F6's tenth milestone, dbD_Maker's `goal/5` was refused at
+    compile: it calls locals that use the machine built-ins `new_atom/1`
+    (dbDM.esp:1619) and `value/2` (:575). espc now has both (decision
+    F6-15: new_atom/1 the blt 18 row, value/2 blt 12, whose opcode is
+    witnessed in held kappa code; kl0 refuses every value/2 operand, the
+    meaning not laid). No dbD_Maker predicate is refused.
+  - The `dbm` route (`--route dbm`) types INSTALL (5) on the held subset.
+    The subset is the smallest text, `5G.cil` (94,332 bytes of the 11
+    MB), and `db/idiom`. dbD_Maker's goal/1 now runs, and stops at
+    `simpos: send simpos##directory:retrieve_with_wildcard/3 (not in the
+    stand-in)` (dbD_Maker @499), before any value/2 or new_atom/1 call
+    (test_dbm_stop).
 
 ## Compile
 
@@ -59,12 +64,14 @@ cannot be compiled.
   the catalogue keeps it);
 - 107 compiled, plus 2 OURS classes;
 - 1 dropped and 0 failed;
-- 205 predicates refused (206 before the F6 ninth merge, whose Class:m send compiled one more).
+- 160 predicates refused (206 before the F6 ninth merge, whose Class:m
+  send compiled one more; 205 before the F6 tenth, whose espc new_atom/1
+  and value/2 compiled 45 more).
 
-The 205 refusals are listed one per line by `compile`. About 50 are macro
-`:-` rules with non-ground pass-through arguments, in the rsx_*_macro
-banks. The rest are built-ins: new_atom/1 ×14, apply/2,
-and_string_elements/5, value/2 and others.
+The 160 refusals are listed one per line by `compile`. 50 are macro `:-`
+rules with non-ground pass-through arguments, in the rsx_*_macro banks.
+97 call a refused local. The rest are built-ins: and_string_elements/5,
+apply/2, multiply_extended/4 and others.
 
 **Census row** (`docs/apps_plan.md` §1 E5, `docs/esp_census.md`):
 
@@ -72,6 +79,7 @@ and_string_elements/5, value/2 and others.
 |---|---|---|---|
 | kwic_esp, before | 8 | 468 | 19 |
 | kwic_esp, after | 1 | 205 | 10 |
+| kwic_esp, after F6 tenth | 1 | 160 | 8 |
 
 The espc changes moved two other rows:
 
@@ -80,7 +88,9 @@ The espc changes moved two other rows:
 | desq | refused 847, lacking 7/7/44 | refused 183, lacking 3/3/4 |
 | cil | dropped 2 | dropped 1 |
 
-The total refused went from 3306 to 2380 (2375 after the F6 ninth merge).
+The total refused went from 3306 to 2380 (2375 after the F6 ninth merge;
+2201 after the F6 tenth, whose new_atom/1 also compiled 124 PAPYRUS
+predicates and CAL's two).
 
 ## What changed, and where
 
@@ -133,12 +143,6 @@ Each of these would have moved other apps' pins if made in a shared file.
   - It does honour use_package (special_term :2808).
 - **The package db29s** is made at install, empty. INSTALL makes no package
   except yourei_v2, and check_package/3 fails on an unknown one.
-- **`pkg##name` read from KWIC's files** (FILES, LTBROOT) is turned into
-  the term `'##'(pkg, name)`.
-  - HELD: dtCompiler get_ClassName/2 (:100-104) unifies
-    `declaration_class(db29s##declaration_table)` with `P ## C`.
-  - The shared reader gives one atom, because the login files' menu items
-    depend on that.
 - **Models** (one line each in the source):
   - as_program parse_arguments/2 (kwic_arguments);
   - process standard_message/2;
@@ -147,38 +151,50 @@ Each of these would have moved other apps' pins if made in a shared file.
   - bitmap_display get_mouse/2;
   - symbolizer number, atom and float token methods;
   - as_menu_input read/2;
-  - class_name/2 on yourei_v2 classes;
-  - library check_info/3 and get_class_id_in_package/6 on `##` terms.
-  - The last of these stops loudly on a class not catalogued, where the
-    held code would fail silently and end KWIC.
+  - library get_class_id_in_package/6 on a `##` term naming a class
+    not catalogued: it stops loudly, where the held code would fail
+    silently and end KWIC.
+  - (The `##` reading, check_info/3, class_name/2 and the term in
+    get_class_id_in_package/6 are shared since F6's tenth milestone:
+    below.)
 - **INSTALL (6)** names `keyword_macro.def`, but the code opens
   `keyMacro.def` (sysInfo.esp:57). The held code's name is used.
 
-## kl0 / reader questions (F6 owns kl0.py; not edited)
+## kl0 / reader questions: answered (F6 tenth milestone, 2026-12-12)
 
-1. **`##` read as a term.** dtCompiler expects `P ## C` from a read file,
-   so SIMPOS's reader gave `'##'(P, C)`.
-   - The shared reader and kl0's class lookups take one atom `'P##C'`.
-   - Recommendation: the reader gives the term, and kl0's class lookups
-     accept both forms. The driver's file-scoped conversion would then go.
-2. **check_info/3 and get_class_id_in_package/6 on a `##` term.** The
-   recommendation is the same: accept the term in the library models.
-3. **class_name/2 for a class outside simpos.** KWIC compares the result
-   with bare names (windows.esp:369-372, dbFile.esp:158-161).
-   - Recommendation: answer the bare name for every package, as kl0
-     already does for simpos.
-4. **new_atom/1 and value/2** need opcodes. Without them, INSTALL (5)
-   cannot run and the sheet cannot be reached.
-   - Recommendation: take both rows from the PSI-II/III machine
-     instruction set when it is held. Otherwise this is an owner decision
-     on an INFERENCE opcode.
+The four questions were done by F6's tenth milestone under "do
+recommended" (docs/pu_fast_plan.md F6-13..F6-15; ref/psi3/README.md
+"KWIC's kl0 questions"):
+
+1. **`##` read as a term** (F6-13). `psi/esp_reader.py` gives
+   `'##'(P, C)` for `P##C` everywhere (QUALIFIED_TERM). The driver's
+   file-scoped conversion is gone. The login files' menu items are terms
+   now. The coordinator stand-in and the tests that looked at them
+   compare by class name, and `unparse` writes the term back as `P##C`.
+2. **check_info/3 and get_class_id_in_package/6 on a `##` term** (F6-13):
+   kl0's class lookups (`kl0.class_atom_name`) and
+   `psi/librarian_simpos.py` take the term or the atom. The two wrappers
+   are gone. The loud not-catalogued stop stays in the driver.
+3. **class_name/2** gives the bare name for every package (F6-14,
+   INFERENCE from windows.esp:369-372 and dbFile.esp:158-161).
+4. **new_atom/1 and value/2** (F6-15). value/2 is blt 12 (VALUE?): its
+   opcode and operands are held-compiled (kappa##term_code
+   str8_to_str16/1). Its meaning for KWIC's operand is not witnessed, so
+   kl0 refuses every operand. new_atom/1 is the blt 18 row (INFERENCE).
+   Both are now in espc. dbD_Maker compiles, and INSTALL (5) stops
+   earlier, at directory retrieve_with_wildcard/3 (above).
 
 ## Open decisions
 
-1. **How to reach INSTALL (5).** Option (a): an INFERENCE opcode for
-   new_atom/1 (a fresh atom) and value/2. Option (b): an OURS rewrite of
-   dbD_Maker's two calls, in the driver.
-   - Recommendation: (b) for the route, labelled, until F6 settles (a).
+1. **How to reach INSTALL (5).** (a) was taken for the compile (F6-15):
+   both are in espc. dbm now stops at the stand-in's missing directory
+   retrieve_with_wildcard/3. value/2's meaning on KWIC's operand (most
+   likely an atom: its number) is not witnessed, so it will refuse when
+   reached.
+   - Recommendation: add retrieve_with_wildcard/3 to the stand-in from
+     held SIMPOS use. When value/2 is reached, decide its atom arm (an
+     owner decision on an INFERENCE meaning) or rewrite the one call in
+     the driver (OURS, labelled).
 2. **The full database.** Is running dbm on all 16 texts (11 MB) wanted, or
    is `5G.cil` the standing subset? Recommendation: 5G.cil.
 
@@ -191,17 +207,20 @@ Each of these would have moved other apps' pins if made in a shared file.
 
 ## Injections, OBSERVED 2026-12-12
 
-All 9 were caught as documented (`tools/inject_run.py
-tools/injections/kwic_esp.json`):
+All 8 were caught as documented (`tools/inject_run.py
+tools/injections/kwic_esp.json`), re-run at F6's tenth milestone:
+qualified_terms_off went with the driver's conversion (its reading is
+kl0_f6_tenth.json's qualified_atom now), dic_missing_silent's patch
+follows the reduced wrapper, and test_dbm_stop (the dbm route runs dtc
+first) joins every set that breaks dtc.
 
 | injection | failed tests |
 |---|---|
-| bank_inserts_dropped | test_compile, test_dtc, test_inserted_locals, test_sheet_stop, test_start_route |
-| anonymous_not_shared | test_dtc, test_shared_anonymous, test_sheet_stop |
-| term_class_cells_kept | test_dtc, test_sheet_stop |
-| qualified_terms_off | test_dtc, test_sheet_stop |
-| set_package_rewrite_off | test_dtc, test_sheet_stop |
-| decl_package_not_made | test_dtc, test_sheet_stop |
+| bank_inserts_dropped | test_compile, test_dbm_refused, test_dbm_stop, test_dtc, test_inserted_locals, test_sheet_stop, test_start_route |
+| anonymous_not_shared | test_dbm_stop, test_dtc, test_shared_anonymous, test_sheet_stop |
+| term_class_cells_kept | test_dbm_stop, test_dtc, test_sheet_stop |
+| set_package_rewrite_off | test_dbm_stop, test_dtc, test_sheet_stop |
+| decl_package_not_made | test_dbm_stop, test_dtc, test_sheet_stop |
 | dic_missing_silent | test_sheet_stop |
-| time_present_missing | test_dtc, test_sheet_stop |
+| time_present_missing | test_dbm_stop, test_dtc, test_sheet_stop |
 | options_dropped | test_dtc, test_sheet_stop |

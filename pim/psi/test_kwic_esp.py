@@ -18,16 +18,17 @@ Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the tests are
 skipped.
 
-Injections, OBSERVED 2026-12-12 (tools/injections/kwic_esp.json, all 9
-caught as documented):
-  bank_inserts_dropped: test_compile, test_dtc, test_inserted_locals, test_sheet_stop, test_start_route
-  anonymous_not_shared: test_dtc, test_shared_anonymous, test_sheet_stop
-  term_class_cells_kept: test_dtc, test_sheet_stop
-  qualified_terms_off: test_dtc, test_sheet_stop
-  set_package_rewrite_off: test_dtc, test_sheet_stop
-  decl_package_not_made: test_dtc, test_sheet_stop
+Injections, OBSERVED 2026-12-12 (tools/injections/kwic_esp.json, all
+caught as documented; 8, re-run at the F6 tenth milestone: qualified_terms_off
+removed, as the reader gives the term (kl0_f6_tenth.json qualified_atom
+replaces it); test_dbm_stop, whose route runs dtc first, joins the dtc sets):
+  bank_inserts_dropped: test_compile, test_dbm_refused, test_dbm_stop, test_dtc, test_inserted_locals, test_sheet_stop, test_start_route
+  anonymous_not_shared: test_dbm_stop, test_dtc, test_shared_anonymous, test_sheet_stop
+  term_class_cells_kept: test_dbm_stop, test_dtc, test_sheet_stop
+  set_package_rewrite_off: test_dbm_stop, test_dtc, test_sheet_stop
+  decl_package_not_made: test_dbm_stop, test_dtc, test_sheet_stop
   dic_missing_silent: test_sheet_stop
-  time_present_missing: test_dtc, test_sheet_stop
+  time_present_missing: test_dbm_stop, test_dtc, test_sheet_stop
   options_dropped: test_dtc, test_sheet_stop
 """
 import json
@@ -97,11 +98,13 @@ class Install(unittest.TestCase):
         # MEASURED 2026-12-12: 109 classes in 31 files (two defined twice,
         # the later kept, as the librarian's catalogue does), 107 held
         # classes compiled (+2 OURS), 1 dropped, 0 failed, 205 predicates
-        # refused (each listed by `kwic_esp.py compile`)
+        # refused (each listed by `kwic_esp.py compile`); 160 since the F6
+        # tenth milestone gave espc new_atom/1 (blt 18) and value/2 (blt 12)
+        # (KWIC question 4, OBSERVED 2026-12-12)
         ts, rep = compiled()
         self.assertEqual((rep['classes'], rep['dups'], len(ts) - len(rep['ours']),
                           len(rep['dropped']), len(rep['failed']), len(rep['refused'])),
-                         (109, 2, 107, 1, 0, 205))
+                         (109, 2, 107, 1, 0, 160))
 
     def test_inserted_locals(self):
         # the macro banks' `:- inserta(l, (...))` predicates are compiled
@@ -112,14 +115,17 @@ class Install(unittest.TestCase):
         self.assertIn(('CHECK_OPTIONS', 4), {(p.name, p.arity) for p in t.locals})
 
     def test_dbm_refused(self):
-        # FINDING: INSTALL (5)'s dbD_Maker cannot run: its goal/5 calls
-        # locals refused for the built-ins new_atom/1 and value/2
+        # INSTALL (5)'s dbD_Maker: its goal/5 called locals refused for the
+        # built-ins new_atom/1 and value/2 until the F6 tenth milestone
+        # (KWIC question 4: blt 18 and blt 12 in espc); now no predicate of
+        # dbD_Maker is refused (OBSERVED 2026-12-12).  INSTALL (5) itself
+        # is not run here (psi/readme/kwic_esp.md)
         _, rep = compiled()
         mine = [r for r in rep['refused'] if r[0] == 'yourei_v2##dbD_Maker']
-        why = ' '.join(str(r[2]) + ' ' + str(r[3]) for r in mine)
-        self.assertIn('built-in new_atom/1', why)
-        self.assertIn('built-in value/2', why)
-        self.assertIn(('goal', 5), {(r[1][0], r[1][1]) for r in mine})
+        self.assertEqual(mine, [])
+        why = ' '.join(str(r[2]) + ' ' + str(r[3]) for r in rep['refused'])
+        self.assertNotIn('built-in new_atom/1', why)
+        self.assertNotIn('built-in value/2', why)
 
     def test_rewrites_found_once(self):
         import kwic_esp
@@ -169,6 +175,15 @@ class Session(unittest.TestCase):
         self.assertEqual(rep['dots'], {'menu': 124193, 'shell': 118443, 'alias_dtc': 119826,
                                        'dtc': 131461, 'menu2': 137480, 'top': 131572,
                                        'sheet': 121111})
+
+    def test_dbm_stop(self):
+        # INSTALL (5) `dbm` since the F6 tenth milestone (espc new_atom/1
+        # and value/2): dbD_Maker's goal/1 runs, and stops at the first
+        # SIMPOS method the stand-in lacks, before any value/2 or
+        # new_atom/1 is reached (OBSERVED 2026-12-12)
+        stop, rep = session('dbm')
+        self.assertEqual(stop, 'simpos: send simpos##directory:retrieve_with_wildcard/3 (not in the stand-in)')
+        self.assertEqual(rep['where'][:1], ['yourei_v2##dbD_Maker @499'])
 
 
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')

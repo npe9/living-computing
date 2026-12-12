@@ -360,71 +360,23 @@ def delegate(cid, name, n):
     return model
 
 
-def check_info_qualified(inner):
-    """:check_info(#library, Package##Name, Kind) -- the id a '##' term, as
-    librarian_simpos's get_class_object/3 takes it (PAPYRUS).  USAGE:
-    fncFunction get_class_object/3 (functions.esp:150-166, HELD) sends
-    check_info then get_class_object with the same Class, and sysLoader
-    passes `Package##sysRoot` (systems.esp:284).  INFERENCE: the term names
-    the class id 'Package##Name' and goes on as the atom form (kl0
-    library_check_info, F6's file: wrapped here, not edited; a kl0
-    question in psi/readme/kwic_esp.md)."""
-    def model(m):
-        import kl0 as K
-        t = K.deref(m.x[0])
-        if isinstance(t, K.Vec) and len(t.args) == 3 and K.deref(t.args[0]) == K.Atom('##'):
-            p, n = K.deref(t.args[1]), K.deref(t.args[2])
-            if isinstance(p, K.Atom) and isinstance(n, K.Atom):
-                m.x[0] = K.Atom('%s##%s' % (p.name, n.name))
-        return inner(m)
-    return model
-
-
 def class_id_qualified(inner):
-    """:get_class_id_in_package(#library, Package##Name, _, _, ^Id, _) --
-    fncFunction get_class_object/3 (functions.esp:150-155, HELD) sends it
-    with the '##' term and the package place unbound, when check_info/3
-    says the class has no object, to load it.  INFERENCE: the term names
-    the class and its package (the library model, librarian_simpos.py,
-    takes the name and the package apart, as the held Librarian copy
-    sends it, ds_bep.esp:2731).  OURS: split here; a kl0/library question
-    (psi/readme/kwic_esp.md)."""
+    """:get_class_id_in_package(#library, Package##Name, _, _, ^Id, _) on a
+    class not catalogued: OURS, a loud stop where the held library model
+    fails (which ends the KWIC process with no word): the class is made by
+    an INSTALL step not run here (the word dictionary db29s##dic by (5)
+    dbm, dbDM.esp check_DicClass/2).  The term itself is the shared
+    model's since the F6 tenth milestone (librarian_simpos
+    get_class_id_in_package, kl0 class_atom_name; KWIC's question 2)."""
     def model(m):
         import kl0 as K
         t = K.deref(m.x[0])
-        if isinstance(t, K.Vec) and len(t.args) == 3 and K.deref(t.args[0]) == K.Atom('##'):
-            p, n = K.deref(t.args[1]), K.deref(t.args[2])
-            if isinstance(p, K.Atom) and isinstance(n, K.Atom):
-                if not m.unify(m.x[1], p):
-                    return m.fail()
-                m.x[0] = n
-                cid = '%s##%s' % (p.name, n.name)
-                if cid not in getattr(m, 'catalogue', {}) and cid not in m.lib.templates:
-                    # OURS: loud, not the held failure (which ends the
-                    # KWIC process with no word): the class is made by an
-                    # INSTALL step not run here (the word dictionary
-                    # db29s##dic by (5) dbm, dbDM.esp check_DicClass/2)
-                    raise K.Refusal('simpos', 'library: class %s is not catalogued' % cid)
+        cid = K.class_atom_name(t) if isinstance(t, K.Vec) else None
+        if cid and '##' in cid:
+            if cid not in getattr(m, 'catalogue', {}) and cid not in m.lib.templates:
+                raise K.Refusal('simpos', 'library: class %s is not catalogued' % cid)
         return inner(m)
     return model
-
-
-def class_name(m):
-    """:class_name(Class, ^Name) on a class of yourei_v2: its name without
-    the package.  kl0 answers it for simpos## classes only (step 3m: "for
-    a class of another package whether the package is part of the name is
-    not witnessed").  USAGE (HELD): winIcon change_icon_id_key/2
-    (windows.esp:369-372) looks the name up among the class names of an
-    icon file's {Filename, Classname, Type} entries and of
-    default_icon_pattern/3, and dbFile get_table_file/2 (dbFile.esp:158-161)
-    compares it with the bare `table_file`.  INFERENCE from those uses: the
-    bare name, as kl0's simpos## answer.  A kl0 question
-    (psi/readme/kwic_esp.md)."""
-    import kl0 as K
-    r = K.deref(m.x[1])
-    if not isinstance(r, K.ClassRef):
-        raise K.Refusal('simpos', 'class_name/2 of %r' % (r,))
-    return m.proceed() if m.unify(m.x[0], K.Atom(r.cid.split('##', 1)[1])) else m.fail()
 
 
 # The symbolizer's token methods: KWIC's own putf (fncPutfToString,
@@ -557,61 +509,15 @@ def time_present(m):
     return m.proceed() if m.unify(m.x[0], K.deref(m.get_slot(K.ClassRef('simpos##time'), 'clock'))) else m.fail()
 
 
-def qualified_terms(m):
-    """KWIC's files read with gett/2: an atom 'pkg##name' becomes the term
-    '##'(pkg, name).  HELD: dtCompiler get_ClassName/2 (dtCompiler.esp:
-    100-104) unifies the yourei.constant entry `declaration_class(db29s##
-    declaration_table)` with `DefaultPackage ## DefaultClass`, falling back
-    to use_package/1 for a bare class name; so SIMPOS's reader gave the
-    term (the held Librarian copy builds '##'(P, N) too, ds_bep.esp:2732).
-    The shared reader (psi/esp_reader.py) reads ONE atom, which kl0's class
-    lookups take (the login files' menu items); changing it is a kl0 and
-    reader question (readme).  For this session, and only for the files
-    under the KWIC directories (FILES, LTBROOT), OURS: the terms rewritten
-    after reading.  A wrapper of the machine's input_terms."""
-    import kl0 as K
-    import simpos_fs
-    orig = m.input_terms
-    if getattr(orig, '_kwic', False):
-        return
-
-    def conv(t):
-        t = K.deref(t)
-        if isinstance(t, K.Atom) and '##' in t.name:
-            p, n = t.name.split('##', 1)
-            return K.Vec([K.Atom('##'), K.Atom(p), K.Atom(n)])
-        if isinstance(t, K.Vec):
-            return K.Vec([conv(a) for a in t.args])
-        if isinstance(t, K.Cons):
-            return K.Cons(conv(t.args[0]), conv(t.args[1]))
-        return t
-
-    def wrapped(inp, var_names=None):
-        terms, pos, err = orig(inp, var_names=var_names)
-        f = m.get_slot(inp, 'file')
-        name = m.get_slot(f, 'full_name') if isinstance(f, K.Instance) else None
-        name = simpos_fs.text_of(name.codes()) if isinstance(name, K.Str) else ''
-        if name.startswith(FILES) or name.startswith(LTBROOT):
-            terms = [conv(t) for t in terms]
-        return terms, pos, err
-    wrapped._kwic = True
-    m.input_terms = wrapped
-
-
 def install_models(m):
     install_simpos(m)
-    qualified_terms(m)
     m.models[('simpos##time', 'class', 'present', 2)] = time_present
     m.models[('simpos##process', 'instance', 'standard_message', 2)] = standard_message
     for (name, n), f in SYMBOLIZER_MODELS.items():
         m.models[('simpos##symbolizer', 'class', name, n)] = f
-    for cid in list(m.lib.templates):
-        if cid.startswith(PACKAGE + '##'):
-            m.models[(cid, 'class', 'class_name', 2)] = class_name
     # m.models is the machine's shared model table: wrap once
     L = 'simpos##library'
-    for key, wrap in (((L, 'class', 'check_info', 3), check_info_qualified),
-                      ((L, 'class', 'get_class_id_in_package', 6), class_id_qualified)):
+    for key, wrap in (((L, 'class', 'get_class_id_in_package', 6), class_id_qualified),):
         if not getattr(m.models[key], '_kwic', False):
             m.models[key] = wrap(m.models[key])
             m.models[key]._kwic = True

@@ -1481,6 +1481,35 @@ gap); the pool forms 8b00 9800 / 8b00 5800 / 8c00 not laid, a
 recommendation in `ref/psi3/README.md` "Tenth milestone" (the class
 record's cell image first).
 
+F6-13. **`pkg##name` read as the term '##'(pkg, name); kl0's class
+    lookups take the term or the atom** (2026-12-12, KWIC's questions 1-2,
+    "do recommended"). HELD code: kwic-esp dtCompiler.esp:100-104 takes
+    `P ## C` apart from a read file, and the held Librarian copy
+    (ds_bep.esp:2732) builds '##'(P, N). INFERENCE: that SIMPOS's own
+    reader gave the term (`psi/esp_reader.py` QUALIFIED_TERM; kl0
+    `class_atom_name`, CLASS_TERM_NAME; get_class_id_in_package/6 in
+    `psi/librarian_simpos.py`). `unparse` writes the term back as
+    `pkg##name`. The coordinator stand-in's swept_first/1 takes the term
+    too. Status: done. KWIC's file-scoped conversion and two wrappers
+    are removed.
+F6-14. **class_name/2 gives the bare name for every package** (KWIC's
+    question 3). HELD code compares it with bare names (KWIC windows.esp:
+    369-372, dbFile.esp:158-161). INFERENCE: that SIMPOS answered so for
+    every package, not only simpos (kl0 CLASS_NAME_ANY_PACKAGE). Status:
+    done.
+F6-15. **value/2 = blt 12 (VALUE?), decoded and not executed; new_atom/1
+    = blt 18 in espc** (KWIC's question 4). HELD compiled code: kappa##
+    term_code str8_to_str16/1 @108 `12 01 01 00` and @116 `12 02 02 00`
+    (TERMCODE.ESP:185 / :191 `value(String,ADR)`, each followed by word/3
+    / set_word/3 on ADR). The held microcode names blt 12 VALUE?. The
+    row is INFERENCE in its semantics only. The held use gives a string's
+    storage address, which kl0 does not model. KWIC's use (dbDM.esp:575)
+    most likely passes an atom, whose value part (its number) is not
+    witnessed. So every operand is refused (a recommendation; owner
+    decision if KWIC's INSTALL (5) is wanted). new_atom/1 is the existing
+    blt 18 INFERENCE row, now in espc's BUILTINS. Status: KWIC's
+    dbD_Maker compiles; INSTALL (5) not run.
+
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
 Three milestones, reported separately:

@@ -249,12 +249,12 @@ PINNED = {
     'v1_high': ['4a01'],
     'start_lands': 471,
     'start_page_form': 261,
-    'tsv_rows': 196,           # 195 before the F6 tenth milestone's blt 6a search_string_difference;
+    'tsv_rows': 197,           # 196 before KWIC's blt 12 value; 195 before the F6 tenth milestone's blt 6a search_string_difference;
                                # 193 before the F6 eighth milestone's two (blt 39 first_location,
                                # 2d set_location_element); 189 before the F6 sixth milestone's four rows (e5, e9, f3, pmi 31);
                                # 177 before KNOV's five rows (2026-12-09); 182 before
                                # Utter's seven (pmi 28 2c 2e 3c 6d fd, blt 63; 2026-12-09)
-    'tsv_populated': 196,
+    'tsv_populated': 197,
     'named': {'put_value_t': 'PVALT', 'put_integer': 'PINT', 'add': 'ADD',
               'proceed': 'PROC', 'allocate': 'ALLOC', 'get_integer': 'GINT'},
     'svct_columns': {'5280': [5], '52c0': [1]},

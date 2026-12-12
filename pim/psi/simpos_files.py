@@ -273,6 +273,13 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, q
         if len(el) == 3 and isinstance(el[0], K.Atom) and el[0].name == ',':
             s = '%s,%s' % (unparse(K, el[1], 999, who, names, ops, quote), unparse(K, el[2], 1000, who, names, ops, quote))
             return s if prec >= 1000 else '(%s)' % s
+        if len(el) == 3 and isinstance(el[0], K.Atom) and el[0].name == '##' and \
+                all(isinstance(e, K.Atom) and bare_atom(e.name) for e in el[1:]):
+            # F6 tenth milestone (KWIC's question 1): the term
+            # '##'(pkg, name) the reader gives for `pkg##name` is written
+            # back as that text (esp_reader QUALIFIED_TERM; before, the
+            # reader gave one atom, written so)
+            return '%s##%s' % (el[1].name, el[2].name)
         if len(el) in (2, 3) and isinstance(el[0], K.Atom) and el[0].name in (ops or write_ops()):
             # an operator term written with its operator (CHAL, 2026-12-08:
             # translate.esp writes the clauses it makes with putt/2 and

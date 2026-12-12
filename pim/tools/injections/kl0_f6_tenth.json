@@ -1,7 +1,8 @@
 {
- "about": "F6 tenth milestone (2026-12-12): kl0.py rows of decisions F6-10 (ce on a non-atom element 0), F6-11 (blt 6a search_string_difference), F6-12 (blt 6c on a float), structure/1 on a string, and F6-8's gap (pmi 3b / 3c write mode); psi/test_kl0.py F6TenthMilestone; re-run by tools/inject_run.py",
+ "about": "F6 tenth milestone (2026-12-12): kl0.py rows of decisions F6-10 (ce on a non-atom element 0), F6-11 (blt 6a search_string_difference), F6-12 (blt 6c on a float), structure/1 on a string, and F6-8's gap (pmi 3b / 3c write mode); psi/test_kl0.py F6TenthMilestone; re-run by tools/inject_run.py; KWIC's questions 1-4 (the reader's '##' term, the library's class names, class_name/2, value/2 and new_atom/1 in espc), with psi/test_kwic_esp.py",
  "tests": [
-  "psi/test_kl0.py"
+  "psi/test_kl0.py",
+  "psi/test_kwic_esp.py"
  ],
  "injections": [
   {
@@ -12,6 +13,9 @@
    "expect": [
     "test_ce_non_atom_element_0",
     "test_receiver_send"
+   ],
+   "tests": [
+    "psi/test_kl0.py"
    ]
   },
   {
@@ -21,6 +25,9 @@
    "new": "SSD_SIGN_SWAPPED = True\n",
    "expect": [
     "test_search_string_difference"
+   ],
+   "tests": [
+    "psi/test_kl0.py"
    ]
   },
   {
@@ -30,6 +37,9 @@
    "new": "STRCT_STRING = False\n",
    "expect": [
     "test_structure_string"
+   ],
+   "tests": [
+    "psi/test_kl0.py"
    ]
   },
   {
@@ -39,6 +49,9 @@
    "new": "LIST_CAR_DEREF = False\n",
    "expect": [
     "test_get_val_var_list_write_mode"
+   ],
+   "tests": [
+    "psi/test_kl0.py"
    ]
   },
   {
@@ -48,6 +61,74 @@
    "new": "NTOSFL_FLOAT_SELF = False\n",
    "expect": [
     "test_ntosfl_float"
+   ],
+   "tests": [
+    "psi/test_kl0.py"
+   ]
+  },
+  {
+   "name": "qualified_atom",
+   "file": "psi/esp_reader.py",
+   "old": "QUALIFIED_TERM = True\n",
+   "new": "QUALIFIED_TERM = False\n",
+   "expect": [
+    "test_dbm_stop",
+    "test_dtc",
+    "test_reader_qualified_term",
+    "test_sheet_stop"
+   ]
+  },
+  {
+   "name": "class_term_off",
+   "file": "psi/kl0.py",
+   "old": "CLASS_TERM_NAME = True\n",
+   "new": "CLASS_TERM_NAME = False\n",
+   "expect": [
+    "test_class_atom_name",
+    "test_dbm_stop",
+    "test_sheet_stop",
+    "test_start_route"
+   ]
+  },
+  {
+   "name": "class_name_simpos_only",
+   "file": "psi/kl0.py",
+   "old": "CLASS_NAME_ANY_PACKAGE = True\n",
+   "new": "CLASS_NAME_ANY_PACKAGE = False\n",
+   "expect": [
+    "test_sheet_stop",
+    "test_start_route"
+   ]
+  },
+  {
+   "name": "value_executes",
+   "file": "psi/kl0.py",
+   "old": "        t = deref(self.x[a])\n        raise Refusal('built-in', 'value/2 of %r",
+   "new": "        t = deref(self.x[a])\n        self.x[b] = t; return self.nxt(code, off)\n        raise Refusal('built-in', 'value/2 of %r",
+   "expect": [
+    "test_value"
+   ]
+  },
+  {
+   "name": "espc_value_missing",
+   "file": "psi/espc.py",
+   "old": "    ('value', 2): ('12', ('in', 'out')),\n",
+   "new": "",
+   "expect": [
+    "test_compile",
+    "test_dbm_refused",
+    "test_dbm_stop"
+   ]
+  },
+  {
+   "name": "espc_new_atom_missing",
+   "file": "psi/espc.py",
+   "old": "    ('new_atom', 1): ('18', ('out',)),\n",
+   "new": "",
+   "expect": [
+    "test_compile",
+    "test_dbm_refused",
+    "test_dbm_stop"
    ]
   }
  ]

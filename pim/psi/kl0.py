@@ -197,6 +197,12 @@ LIST_CAR_DEREF = True
 # blt 6c integer_to_floating_point on a float gives the float (decision
 # F6-12; op_integer_to_floating_point).  False: refused, as before
 NTOSFL_FLOAT_SELF = True
+# The class lookups take a class name as the atom 'pkg##name' or the term
+# '##'(pkg, name) (KWIC's questions 1-2, F6 tenth milestone; class_atom_name)
+CLASS_TERM_NAME = True
+# class_name/2 answers the bare name for a class of every package (KWIC's
+# question 3; before, simpos## classes only)
+CLASS_NAME_ANY_PACKAGE = True
 # step 3j: the dispatcher's names
 PROCESS = 'simpos##process'
 ATOM_READY = Atom('ready')
@@ -594,6 +600,26 @@ def deref(t):
     while isinstance(t, Var) and t.ref is not None:
         t = t.ref
     return t
+
+
+def class_atom_name(t):
+    """The class name a library argument gives: an atom's name ('c' or
+    'pkg##c'), or 'pkg##c' for the term '##'(pkg, c); None otherwise.
+    F6 tenth milestone (KWIC's questions 1-2, 2026-12-12).  HELD: kwic-esp
+    dtCompiler get_ClassName/2 (dtCompiler.esp:100-104) reads
+    `db29s##declaration_table` and matches it with `P ## C`; fncFunction
+    get_class_object/3 (functions.esp:150-166) sends that term to
+    check_info/3 and get_class_id_in_package/6; the held Librarian copy
+    builds '##'(P, N) for its own sends (ds_bep.esp:2732, :3104-3112).
+    INFERENCE: the library takes the term as the class 'P##N'."""
+    t = deref(t)
+    if isinstance(t, Atom):
+        return t.name
+    if CLASS_TERM_NAME and isinstance(t, Vec) and len(t.args) == 3 and deref(t.args[0]) == Atom('##'):
+        p, n = deref(t.args[1]), deref(t.args[2])
+        if isinstance(p, Atom) and isinstance(n, Atom):
+            return '%s##%s' % (p.name, n.name)
+    return None
 
 
 def is_atomic(t):
@@ -1235,7 +1261,8 @@ class Machine:
                 except (KeyError, LookupError) as e:
                     raise Refusal('no method', '%s/3: %r has no slot %s (%s)' % (name, obj, slot.name, e))
                 return self.proceed()
-            if section == 'class' and (name, arity) == ('class_name', 2) and cid.startswith('simpos##'):
+            if section == 'class' and (name, arity) == ('class_name', 2) and \
+                    (CLASS_NAME_ANY_PACKAGE or cid.startswith('simpos##')):
                 # step 3m: :class_name(Class, Name), one of the four implicit
                 # methods (new, class_name, super, class_object: IPSJ 51390
                 # p.50, PRINTED as a name only).  The answer's form is
@@ -1243,8 +1270,11 @@ class Machine:
                 # socket/4 @28f-299 and socket_type/2 @29e-2b2: the class of
                 # a socket is named `port` (or network_group, tcpip_socket),
                 # an atom without its package.  For a class of another
-                # package whether the package is part of the name is not
-                # witnessed: refused below
+                # package: the bare name too since the F6 tenth milestone
+                # (KWIC's question 3; HELD USAGE, kwic-esp windows.esp:
+                # 369-372 compares it with the bare class names of an icon
+                # file's entries, dbFile.esp:158-161 with `table_file`;
+                # INFERENCE), CLASS_NAME_ANY_PACKAGE
                 return self.proceed() if self.unify(self.x[0], Atom(cid.split('##', 1)[1])) else self.fail()
             if not co.complete:
                 raise Refusal('simpos', 'send %s:%s/%d (not in the held classes; ancestors %s)' % (
@@ -1548,10 +1578,11 @@ class Machine:
         name, kind = deref(self.x[0]), deref(self.x[1])
         if isinstance(name, Var) or isinstance(kind, Var):
             raise Refusal('unbound argument', 'library check_info/3 on %r, %r' % (name, kind))
-        if not isinstance(name, Atom) or not isinstance(kind, Atom) or \
+        cname = class_atom_name(name)   # an atom or a '##' term (F6 tenth)
+        if cname is None or not isinstance(kind, Atom) or \
                 kind.name not in ('object', 'template_file'):
             raise Refusal('simpos', 'library check_info/3 on %r, %r' % (name, kind))
-        if kind.name == 'object' and self.lib_class_named(name.name):
+        if kind.name == 'object' and self.lib_class_named(cname):
             return self.proceed()
         return self.fail()
 
@@ -1561,12 +1592,13 @@ class Machine:
         that name is taken from simpos##library").  A class not loaded here
         is refused (fail or raise is not known, gaps.md librarian row 1)."""
         name = deref(self.x[0])
-        if not isinstance(name, Atom):
+        cname = class_atom_name(name)   # an atom or a '##' term (F6 tenth)
+        if cname is None:
             raise Refusal('unbound argument' if isinstance(name, Var) else 'simpos',
                           'library get_class_object/3 on %r' % (name,))
-        cid = self.lib_class_named(name.name)
+        cid = self.lib_class_named(cname)
         if cid is None:
-            raise Refusal('simpos', 'library get_class_object/3: %s is not loaded' % name.name)
+            raise Refusal('simpos', 'library get_class_object/3: %s is not loaded' % cname)
         return self.proceed() if self.unify(self.x[1], ClassRef(cid)) else self.fail()
 
     def symbolizer_enter_atom(self):
@@ -3898,6 +3930,22 @@ class Machine:
         x.name = '$new_atom'
         self.x[a] = x
         self.nxt(code, off)
+
+    def op_value(self, code, off, a, b, c, v):
+        """blt 12 value(S, ^V) (KWIC question 4, F6 tenth milestone,
+        2026-12-12; kl0_opcodes.tsv): A_V := the value part of A_S's word.
+        Opcode and operands KNOWN-PLAINTEXT on kappa##term_code @108 `12 01
+        01 00` (TERMCODE.ESP:185 `value(String,ADR)`, then word/3 on ADR);
+        the held microcode names blt 12 VALUE?.  Decoded, not executed:
+        the one held use passes a string and gets its storage address,
+        which kl0 does not model, and KWIC's use (dbDM.esp:575, a feature
+        value stored in a 32-bit key string) is most likely an atom, whose
+        value part (its number) is not witnessed: every operand refused (a
+        recommendation in ref/psi3/README.md "KWIC's questions").
+        Injection 'value_executes' (tools/injections/kl0_f6_tenth.json)."""
+        t = deref(self.x[a])
+        raise Refusal('built-in', 'value/2 of %r: the word\'s value part (an address, an atom '
+                      'number) is not modelled' % (t,))
 
     def op_new_heap_vector(self, code, off, a, b, c, v):
         # V != N is witnessed (2026-11-25): kappa##format_conv sv_to_hv/2

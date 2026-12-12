@@ -1892,11 +1892,52 @@ get_list + unify_value, of which GLTRTL is the fused form; its words from
 00e0 were listed, not decoded). `kl0.LIST_CAR_DEREF`; injection
 `list_car_trailed`.
 
+### KWIC's kl0 questions (decisions F6-13..F6-15)
+
+KWIC in ESP (`psi/readme/kwic_esp.md`) merged with four questions for
+kl0. Each is answered by held code first.
+
+1. **`pkg##name` read as the term '##'(pkg, name)** (F6-13). HELD:
+   kwic-esp dtCompiler.esp:100-104 takes `P ## C` apart from a read
+   file; the held Librarian copy (ds_bep.esp:2732) builds '##'(P, N).
+   `psi/esp_reader.py` QUALIFIED_TERM (INFERENCE that SIMPOS's reader
+   did so). `psi/simpos_files.py` unparse writes the term back as
+   `pkg##name`. Reach: the login file's menu items become terms. The
+   coordinator stand-in's swept_first/1 takes the term (the PMACS sweep:
+   test_tutorial's screens are unchanged). test_boot_route's reader pin
+   and the debugger lookup, and test_espc test_step3l_b6_b8's item
+   class, now compare by class name.
+2. **check_info/3, get_class_object, get_class_id_in_package/6 accept
+   the term** (F6-13): `kl0.class_atom_name` (CLASS_TERM_NAME) and
+   `psi/librarian_simpos.py`. KWIC's driver loses its file-scoped
+   conversion and its two wrappers. One OURS wrapper stays: a term naming
+   a class that is not catalogued stops loudly
+   (`library: class %s is not catalogued`).
+3. **class_name/2 gives the bare name for every package** (F6-14,
+   INFERENCE from KWIC windows.esp:369-372, dbFile.esp:158-161;
+   CLASS_NAME_ANY_PACKAGE).
+4. **value/2 and new_atom/1** (F6-15). value/2 is blt 12, VALUE? in the
+   held mnemonic table. KNOWN-PLAINTEXT for the opcode and operands:
+   kappa##term_code str8_to_str16/1 @108 `12 01 01 00` and @116
+   `12 02 02 00` (TERMCODE.ESP:185 / :191 `value(String,ADR)`, each
+   followed by word/3 / set_word/3 on ADR). The meaning is not laid. The
+   held use gives a string's storage address (not modelled), and KWIC's
+   (dbDM.esp:575) most likely passes an atom, whose number is not
+   witnessed. So `op_value` refuses every operand (recommendation: an
+   owner decision, if KWIC's INSTALL (5) is wanted). That
+   str8_to_str16/1 is still refused in espc check kappa2 (built-in
+   inhibit_interrupt/0), so the held cells do not check espc's row.
+   new_atom/1 is the existing blt 18 row (INFERENCE), now in espc's
+   BUILTINS. KWIC's dbD_Maker compiles (KWIC refused 205 -> 160), CAL's
+   2 refusals go (contrainte##graph make_database/1), and kappa2
+   compares 3 more predicates (19,770 -> 19,773, exact unchanged).
+
 ### Injections (OBSERVED 2026-12-12)
 
-`tools/injections/kl0_f6_tenth.json`: 5 injections, 5 caught, each the
-set in `test_kl0 F6TenthMilestone`'s header. `kl0_check --injections
---check` as at the ninth milestone (no syspsi rule changed).
+`tools/injections/kl0_f6_tenth.json`: 11 injections, 11 caught, each the
+set in `test_kl0 F6TenthMilestone`'s header (the last six run
+psi/test_kwic_esp.py too). `kl0_check --injections --check` as at the
+ninth milestone (no syspsi rule changed).
 
 ## INFERENCE list
 
@@ -1953,7 +1994,10 @@ set in `test_kl0 F6TenthMilestone`'s header. `kl0_check --injections
   element 0 (F6-10; integer and vector KNOWN-PLAINTEXT); blt 6a's sign
   (F6-11, the row INFERENCE); blt 6c on a float (F6-12, the float arm
   past 1d63 read, not run); pmi 3b / 3c's write-mode car (F6-8's gap, by
-  the WAM analogy; GLTRTL's words not decoded).
+  the WAM analogy; GLTRTL's words not decoded). KWIC's questions:
+  `pkg##name` as the term '##'(pkg, name) (F6-13), class_name/2's bare
+  name for every package (F6-14), blt 12 as value/2 (F6-15: opcode
+  KNOWN-PLAINTEXT, meaning not laid; every operand refused).
 - Ninth milestone: 0202 / 0204 / 02e8 forming a TDAR in a JMPF 1 word
   (decision F6-5); 0241 / 0251's carry; the bind rows as CCF 1a. OURS:
   GSC_POOL_WORD is now on the pinned path. kl0.py: c6's integer arm (read

@@ -150,8 +150,19 @@ def install(models, K):
         for a class not yet catalogued); body OURS: the id 'Package##Name'
         when that class is catalogued or loaded; the other two places are
         left unbound (their meaning is not known)."""
-        name = atom_arg(m, 0, 'get_class_id_in_package/6')
-        pkg = atom_arg(m, 1, 'get_class_id_in_package/6')
+        t = K.deref(m.x[0])
+        if K.CLASS_TERM_NAME and isinstance(t, K.Vec) and K.class_atom_name(t) and '##' in K.class_atom_name(t):
+            # F6 tenth milestone (KWIC's question 2, 2026-12-12): the name
+            # the term '##'(Package, Name), the package place to be bound
+            # to its Package.  HELD USAGE: kwic-esp fncFunction
+            # get_class_object/3 (functions.esp:150-155) sends it so, with
+            # the package place unbound; INFERENCE: the term names both
+            pkg, name = K.class_atom_name(t).split('##', 1)
+            if not m.unify(m.x[1], K.Atom(pkg)):
+                return m.fail()
+        else:
+            name = atom_arg(m, 0, 'get_class_id_in_package/6')
+            pkg = atom_arg(m, 1, 'get_class_id_in_package/6')
         cid = '%s##%s' % (pkg, name)
         if cid not in state(m) and cid not in m.lib.templates:
             return m.fail()

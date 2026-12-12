@@ -2022,7 +2022,15 @@ end.'''
         # pool holds the form: kappaUPT_ACC_KP make_CON_data/5 -> exact,
         # 2 more of it and 4 of kappa_delete_record_tool -> registers,
         # moves and environment, clause order: 2,011 -> 2,012 exact
-        self.assertEqual((c['pred compared'], c['pred exact']), (19770, 2012))
+        # espc value/2 (blt 12) and new_atom/1 (blt 18) (F6 tenth milestone,
+        # 2026-12-12, KWIC's question 4; row by row against the two rows
+        # off): kappaPCM_sort_block add_record/6, estimate_record_length/9
+        # and make_key_data/6 leave refused (other, moves and environment,
+        # other), make_key_data/6.11#1 other -> moves and environment:
+        # 19,770 -> 19,773 compared, exact unchanged.  term_code
+        # str8_to_str16/1, the held value/2 use, stays refused (built-in
+        # inhibit_interrupt/0), so the held cells do not check this row
+        self.assertEqual((c['pred compared'], c['pred exact']), (19773, 2012))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -4666,7 +4674,10 @@ end.'''
         self.assertEqual([len(c) for c in menu], [7, 3])
         self.assertEqual([K.deref(i.args[0]).text for i in menu[1]],
                          ['Pseudo Multi-PSI', 'Login PIMOS', '(Pseudo)Multi-PSI Installer'])
-        self.assertEqual(K.deref(menu[1][1].args[1]), K.Atom('pimfep##pimos_login_requester'))
+        # the item's class: the term '##'(pimfep, pimos_login_requester) since
+        # the F6 tenth milestone (esp_reader QUALIFIED_TERM); before, one atom
+        self.assertEqual(K.class_atom_name(menu[1][1].args[1]), 'pimfep##pimos_login_requester')
+        self.assertIsInstance(K.deref(menu[1][1].args[1]), K.Vec)
         m.reset()
         self.assertEqual(K.call_class_method(m, 'simpos##coordinator', 'information',
                                              [K.Atom('package'), K.Var()])[0][1], K.Atom('user'))

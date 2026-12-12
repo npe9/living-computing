@@ -388,8 +388,9 @@ PINNED = {'header': (20480, 8286, 20480),
                # set_location_element stLCelm (2 hits); index +1 59 -> 60,
                # -1 77 -> 78; 196, 157 since the F6 tenth milestone
                # (2026-12-12): blt 6a search_string_difference schSTdf
-               # (1 hit); index +1 and -1 unchanged
-               'kl0': (196, 157, 60, 78),
+               # (1 hit); index +1 and -1 unchanged; 197, 158 with KWIC's
+               # blt 12 value VALUE? (1 hit, the same milestone)
+               'kl0': (197, 158, 60, 78),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),

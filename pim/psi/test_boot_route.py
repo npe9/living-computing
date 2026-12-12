@@ -137,7 +137,9 @@ class Step3o(unittest.TestCase):
         L = FB.mouse
         m, fr, stop = self.later_run([L('rr', *FB.MENU_AT), L('l', *DEBUGGER_ITEM_AT)], *batches)
         progs = [(K.deref(n), K.deref(p)) for n, p in (walk(x) for x in walk(m.get_slot(C, 'programs')))]
-        (dp,) = [p for n, p in progs if n == K.Atom('simpos##debugger')]
+        # the login file's `simpos##debugger`: a '##' term since the F6 tenth
+        # milestone (esp_reader QUALIFIED_TERM), so compared by its class name
+        (dp,) = [p for n, p in progs if K.class_atom_name(n) == 'simpos##debugger']
         top = K.deref(K.resolve(m.get_slot(m.get_slot(dp, 'invocation_stack'), 'elements')).args[0])
         self.assertEqual(top.cid, 'simpos##debugger')
         ws = {m.get_slot(w, 'title').text: w for w in walk(m.get_slot(C, 'windows'))}
@@ -239,9 +241,11 @@ class Step3o(unittest.TestCase):
             with self.assertRaises(ValueError):
                 R.read_goal(K, bad)
         # the login file's terms are unchanged (test_espc.py
-        # test_step3l_b6_b8 reads it whole)
+        # test_step3l_b6_b8 reads it whole) but for `q##r`, the term
+        # '##'(q, r) since the F6 tenth milestone (KWIC's question 1; HELD
+        # kwic-esp dtCompiler.esp:100-104); before, the atom 'q##r'
         terms = R.read_terms(K, '"me" := [ "user:pmpsi" ] , x :- y . p :- q##r .')
-        self.assertEqual(repr(terms[1]), '{:-,p,q##r}')
+        self.assertEqual(repr(terms[1]), '{:-,p,{##,q,r}}')
 
 
 class Step3oTimer(unittest.TestCase):
