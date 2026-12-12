@@ -21,12 +21,16 @@ psi/fonts/README.md.
                              device's load_font/5: a new font id, the cell
                              16 x 16, and glyph commands drawing 漢あ (read
                              back from the dots with read_text)
+  test_default_font_fallback a code the default font (test_11) lacks is
+                             drawn from kanji_16 scaled to 11 x 14 (windev,
+                             the owner's fonts rule 2026-12-12; opt-in per
+                             device), not as the box
   test_missing_box           a code the font lacks draws the 0xffff box,
                              status MISSING; an id with no font BADFONT
 The KNOV session reads its window title back from the dots
 (psi/test_knov.py test_title_kanji_dots).
 
-Injections, OBSERVED 2026-12-09: see tools/injections/kanji_font.json
+Injections, OBSERVED 2026-12-09, re-run 2026-12-12 (6 caught; frame_not_told now also fails test_default_font_fallback): see tools/injections/kanji_font.json
 (python3 tools/inject_run.py tools/injections/kanji_font.json); the
 observed failed sets are its `expect` lists.
 """
@@ -135,6 +139,51 @@ class TestFont(unittest.TestCase):
         self.assertEqual(dev.run(winfb.GLYPH, 3, [fid, 0x2422, 116, 200]), winfb.OK)
         self.assertEqual(KF.read_text(dev.frame.rows, 100, 200, 2), '漢あ')
         # a replay of the device's stream with its font table draws the same
+        self.assertEqual(winfb.run_stream(dev.stream_text(), fonts=dev.font_table()).rows,
+                         dev.frame.rows)
+
+    def test_default_font_fallback(self):
+        # the owner's fonts rule (2026-12-12): a code the default font
+        # (test_11, 128 glyphs) lacks is drawn from kanji_16 scaled to its
+        # 11 x 14 cell (windev.scaled_font, OURS-SCALED), no longer as the
+        # 0xffff box, on a device whose `fallback` is set (the KWIC driver
+        # sets it); a code test_11 has stays font 0, and a run drawing
+        # only those loads no font (its stream is unchanged)
+        import kl0 as K
+        import simpos_live as SL
+        import windev
+        m = SL.Session(SL.Screen(None)).m
+        D = K.ClassRef('simpos##bitmap_display')
+        dev = windev.device(m)
+        n0, log0 = len(dev.fonts), len(dev.log)
+
+        def glyph(code, x):
+            for _ in m.solve_send(D, 'glyph', [0, code, x, 300, K.Atom('copy'), D]):
+                return dev.log[-1][1][0]
+            self.fail('glyph/6 failed')
+        # off by default (opt-in per device): the box, font 0
+        self.assertEqual(glyph(0x3021, 0), 0)
+        self.assertEqual(dev.frame.status[-1], winfb.MISSING)
+        dev.fallback = True
+        self.assertEqual(glyph(0x2341, 0), 0)                   # Ａ, test_11's
+        self.assertEqual(len(dev.fonts), n0)
+        fid = glyph(0x3021, 11)                                 # 亜, level 1
+        self.assertGreaterEqual(fid, 1)
+        self.assertIs(dev.fonts[fid], windev.scaled_font())
+        self.assertEqual(glyph(0x2148, 22), fid)                # “ (dtc's banner)
+        self.assertEqual(glyph(0x2526, 33), fid)                # ウ (the band's label)
+        self.assertEqual(len(dev.log) - log0, 5)
+        box = winfb.test_11().records[0xffff]
+        f = windev.scaled_font()
+        bits = lambda fo, r: [fo.bits(r[0], r[1], r[2], j) for j in range(r[3])]
+        for code in (0x3021, 0x2148, 0x2526, 0x7425):
+            r = f.records[code]
+            self.assertEqual((r[2], r[3]), (11, 14))
+            self.assertNotEqual(bits(f, r), bits(winfb.test_11(), box))
+            self.assertTrue(any(bits(f, r)))
+        # 亜 (HELD grape_16, scaled): its pinned dots
+        self.assertEqual(bits(f, f.records[0x3021])[:3], [0b00000000000, 0b01111111100, 0b00010010000])
+        # a replay of the stream with the device's font table draws the same
         self.assertEqual(winfb.run_stream(dev.stream_text(), fonts=dev.font_table()).rows,
                          dev.frame.rows)
 

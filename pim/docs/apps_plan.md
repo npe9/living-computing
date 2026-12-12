@@ -408,9 +408,11 @@ source, on stand-in classes. Ordered:
    printed (RUNS-MATCHES); its census row also counts the CAL debugger
    (`deb2.12/`, not run), which holds most of the row's missing classes
    (`cal2.12/` alone: 5/3). KWIC in ESP (No.47, 2026-12-12,
-   `psi/readme/kwic_esp.md`) runs in part: the top menu and its exit, and
-   INSTALL (4) `dtc` in the shell to its end; the keyword sheet waits for
-   INSTALL (5) `dbm`, refused at compile (new_atom/1, value/2: FINDING).
+   `psi/readme/kwic_esp.md`) runs in part: the top menu and its exit,
+   INSTALL (4) `dtc` and INSTALL (5) `dbm` in the shell to their ends (dbm
+   through OURS built-ins new_atom/1, value/2, apply/2 behind one flag),
+   the keyword sheet, its command window and its end (RUNS-MATCHES the
+   text); the keyword editor shows no window (FINDING).
    Kappa-II (12 MB, four archives) is last:
    it is also the database the PIMOS-side Kappa-P (13) was built
    beside (`icot_databases.md` §3).
