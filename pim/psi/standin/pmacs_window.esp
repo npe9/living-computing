@@ -371,7 +371,35 @@ attribute background := white;
         :view_rows(D, Window!active, _, _, Top),
         :split(D, off),
         :set_view_top(D, upper, Top),
+        Window!hidden := Window!other,
         Window!views := 1, Window!other := 0, Window!active := upper;
+% PMACS FEATURES (2026-12-11, pmacs.md §9 row O): the buffer the view
+% that C-x 1 hid showed, kept (0: none).  OURS representation.
+% INTERPOLATED (representation OURS): see show_hidden_view/1.
+attribute hidden := 0;
+% :show_hidden_view(W) -- OURS selector (the editor's other_window/1 with
+% one view): the hidden view's buffer shown in the window, the buffer
+% shown now becoming the hidden one; fails when no view was hidden.
+% RECONSTRUCTED-FROM-MANUAL (CIL man/editor.tex:98-100: c-x o "selects
+% the window: in two-window mode the other window is selected, in
+% one-window mode the hidden window is shown"); that the hidden window is
+% the view C-x 1 took away INFERENCE.
+% INTERPOLATED (selector OURS, behaviour RECONSTRUCTED-FROM-MANUAL):
+% pmacs.md §9 row O.
+:show_hidden_view(Window) :-
+        Window!views == 1, H = Window!hidden, H \== 0,
+        :current_buffer(Window, B), Window!hidden := B,
+        :set_buffer(Window!interpreter, H);
+% :set_text_cells(W, Columns, Rows) -- OURS selector (the editor's
+% set_size/1, M-x set_size): the window made the size that holds Columns
+% x Rows text cells of its font (text_fits/3's layout backwards), at its
+% place, and drawn again.  INFERENCE (pmacs.md §9 rows X, E).
+% INTERPOLATED (selector OURS, body INFERENCE): see the note above.
+:set_text_cells(Window, C, R) :-
+        C > 0, R > 0, metrics(Window!font, Cw, Ch),
+        value(C * Cw + 6, W), value(R * Ch + Ch + 9, H),
+        :reshape(Window, Window!x, Window!y, W, H),
+        :has_been_reshaped(Window);
 % :view_next_screen(W), :view_previous_screen(W) -- HELD selectors
 % (pmacs_window, 1 use each, window.md §2.14; meaning "page" INFERENCE
 % there).  RECONSTRUCTED-FROM-MANUAL: the KWIC manual (kwic-esp doc/

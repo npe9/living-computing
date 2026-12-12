@@ -285,7 +285,17 @@ class Census(unittest.TestCase):
         # methods on csp_boot_redio_back_window: draw_filled_ellipse/8
         # (success) and copy/9 (refused, graphics_refused/2: the receiver's
         # arguments are not ICOTEXT's form); none changed
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11058, 280))
+        # Pmacs's documented features and M-x catalogue_and_save
+        # (2026-12-11; row by row against master df033175's stand-ins): 102
+        # rows more, all inherited new methods, none gone, none changed:
+        # 86 refused (43 standard_editor instance methods on fep_editor and
+        # pimos_window_editor, `receiver a slot constant`), 6 success
+        # (romaji_mode/1, word_processor_mode/1, class put_whiteboard/2 on
+        # the two editors), 10 failure (class whiteboard/2 and
+        # from_whiteboard/1 on the two editors; pmacs_window's
+        # set_text_cells/3 and show_hidden_view/1 on fep_window,
+        # pimos_physical_window and fep_monitor_window)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11160, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -340,7 +350,11 @@ class Census(unittest.TestCase):
         # merged with origin/master 57eeb9be (ICOTEXT) on the F6 sixth to
         # eighth branch (2026-12-11), re-observed on the merged tree: the two
         # ICOTEXT rows (success +1, refused +1) on top of the F6 totals
-        self.assertEqual(dict(out), {'success': 3905, 'failure': 1381, 'refused': 5711, 'step limit': 29,
+        # Pmacs's features (2026-12-11): the 102 new rows above, success +6,
+        # failure +10, refused +86; merged with origin/master 964113cd
+        # (2026-12-11), row by row on the merged tree: master's totals plus
+        # the 102 new rows, none changed
+        self.assertEqual(dict(out), {'success': 3911, 'failure': 1391, 'refused': 5797, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -416,7 +430,10 @@ class Census(unittest.TestCase):
         # merged with origin/master 57eeb9be (ICOTEXT) on the F6 sixth to
         # eighth branch (2026-12-11), re-observed on the merged tree: the
         # ICOTEXT rows (run +1, artefact +1) on top of the F6 categories
-        self.assertEqual(dict(cats), {'run': 5318, 'artefact': 5462, 'standin': 57, 'machine': 8,
+        # Pmacs's features (2026-12-11, test_totals): run +16 (the 6
+        # success and 10 failure rows), artefact +86 (the refused rows);
+        # merged with origin/master 964113cd: master's categories plus these
+        self.assertEqual(dict(cats), {'run': 5334, 'artefact': 5548, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
