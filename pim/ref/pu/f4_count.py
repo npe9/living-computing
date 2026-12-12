@@ -1750,7 +1750,20 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # ('34a1 (jmpf8_setup) still falls through').  INFERENCE,
             # word-scoped
             ('rv_shared_jmpf8', {0x34a1}, 'JMPF8_SETUP_GOTO_WORDS'),
-            ('wv_deref_cnd1', {0x34c2}, 'CND1_WORDS'))
+            ('wv_deref_cnd1', {0x34c2}, 'CND1_WORDS'),
+            # F4 twenty-fourth milestone: new_module (1eb3; boot/0 754232):
+            # 1ed6 'XR <- MDR2 sub_with_one MDR1' = a - b - 1 (as 544d,
+            # family (D)'s reading): the module's CDESC count (n - 1, 1ed5's
+            # low 24 bits) less its cell 1 less one.  INFERENCE, word-scoped
+            ('nm_sub1', {0x1ed6}, 'SUB_WITH_ONE_WORDS'),
+            # 1ed7 'alu <- XR - YR' CNDF 1 = carry (a >= b, CND1_WORDS): the
+            # code length against 1ed4's 1000 (rassy's SC2F b immediate),
+            # its JMPF b calling the trap 6c22 when it is not below
+            ('nm_cnd1', {0x1ed7}, 'CND1_WORDS'),
+            # 1edc-1ede: CCF 0e / 1f, rassy's set_misc_command / exec_misc_write,
+            # read as per-line commands to the misc unit with no memory
+            # effect (pu.MISC_NOP_WORDS, INFERENCE: the stride 4)
+            ('nm_misc', {0x1edc, 0x1edd, 0x1ede}, 'MISC_NOP_WORDS'))
 # F4 sixteenth milestone: entry-scoped S-stage rules (setup.py, INFERENCE,
 # inert outside F4): name -> (setup set, the entry)
 F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
@@ -1823,7 +1836,12 @@ F4_FORMS = {'string_operation': (None, None), 'enqueue_goal_to_processor': ('lab
             # supply_atom_number (None, None): u3e_atom.FORM's (OURS, as
             # new_atom's: 1e5c / 1e5f call 0d87 / 0d88, which load A[x] /
             # A[y] themselves)
-            'supply_atom_number': (None, None)}
+            'supply_atom_number': (None, None),
+            # F4 twenty-fourth milestone: new_module (None, None): its
+            # nano-code (decode 2d6) is new_vector's (ACF 0, DFF 2, ODPF 0,
+            # EMO2 7), and 1eb3 calls 0d87, which loads A[x] itself;
+            # INFERENCE, as new_vector's form.  Injection 'new_module_form_off'
+            'new_module': (None, None)}
 
 
 # F4 eleventh milestone ('ss_v2t' -> pu.VALUE_TO_TAG_WORDS): value_to_tag on XR (start_shoen's PE loop 147d /
@@ -3039,7 +3057,11 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'bve_refo2_off',
            'string_fail_atom_off', 'nv_r1b_off', 'ni_hooked_off', 'gv_y_hookx_mark',
            'rv_shared_rows_off',
-           'ba_y_unbound_off', 'cval_long_off', 'rv_shared_off', 'ni_unbound_off', 'nv_class_b_off', 'big_refill_b_off', 'cv_long_b_off', 'exec_runout_off', 'wint_refo_intx_off', 'soni_refo_intx_off', 'soni_refx_ptr_off', 'bo_refo_mrb_on_off', 'scsi_cmd_vectx_off', 'scsi_copy_out_too', 'gv_vv_xrefx_off', 'gv_xrefx_hook_var_off', 'merger_out_hookx_off', 'rv_shared_1c_off'):
+           'ba_y_unbound_off', 'cval_long_off', 'rv_shared_off', 'ni_unbound_off', 'nv_class_b_off', 'big_refill_b_off', 'cv_long_b_off', 'exec_runout_off', 'wint_refo_intx_off', 'soni_refo_intx_off', 'soni_refx_ptr_off', 'bo_refo_mrb_on_off', 'scsi_cmd_vectx_off', 'scsi_copy_out_too', 'gv_vv_xrefx_off', 'gv_xrefx_hook_var_off', 'merger_out_hookx_off', 'rv_shared_1c_off',
+           # F4 twenty-fourth milestone (decision 33's run-out arm, the long
+           # vectors of 32 / 128, new_vector 32, a 12-argument goal)
+           'runout_off', 'runout_no_request', 'runout_no_charge', 'nv_class_a_off',
+           'cv_long_c_off', 'cv_long_a_off', 'goal_ext2_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

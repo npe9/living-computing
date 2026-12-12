@@ -128,6 +128,17 @@ CCF_NAMES = {0x04: 'wait', 0x05: 'undo', 0x06: 'reset_TRB', 0x07: 'read_TRB_top 
              0x1b: 'unify_write mar2 mdr2', 0x1c: 'write_byte mar1 mdr1',
              0x1d: 'exec_misc_read mar2 mdr2', 0x1e: 'write_hword mar1 mdr1',
              0x1f: 'exec_misc_write mar2 mdr2'}
+# F4 twenty-fourth milestone: rassy's set_misc_command mdr1 (CCF 0e) and
+# exec_misc_write mar2 mdr2 (CCF 1f) at MISC_NOP_WORDS change no memory
+# cell and no register: a command and a write to the processor's 'misc'
+# unit, not to memory (INFERENCE, word-scoped, inert unless a harness fills
+# it: f4_count 'nm_misc').  Read as per-line cache commands: new_module's
+# 1edc-1ede and the 0367-036c subroutine step MAR2 by 4 (1edd / 036a, the
+# with_constant EM2 4) for a count of (length + 2) >> 2 (1edb's shift),
+# i.e. one command per four-word line over the module's code; a memory
+# copy would step by one.  The rival (mekbn's strobe reading: CCF e reads
+# [MAR1++], CCF 1f reads and writes [MAR2++]) is injection 'nm_misc_copy'
+MISC_NOP_WORDS = set()
 SPECIAL_EM = 0x7fff     # S9: JMPF 1 with EM = 7fff, a special form (INFERRED, open)
 TGT_KL1 = 0x5300        # sysinit's KL1 tag table, 64 tags x 8 columns
 # set-up EM1 -> column by the ALU's AS1 input (the old rule): since U2's
@@ -3570,6 +3581,8 @@ class PU:
         step = bit(x, mekbn.INC_BIT)
         mar = MAR2 if bit(x, mekbn.MAR_SEL_BIT) else MAR1
         mdr = MDR2 if bit(x, mekbn.MDR_SEL_BIT) else MDR1
+        if upc in MISC_NOP_WORDS and field(x, 'CCF') in (0x0e, 0x1f):
+            rd = wr = step = False      # MISC_NOP_WORDS: the misc unit, no memory operation
         if RULES['ccf_rassy'] and (rd or wr or step):
             op = CCF_RASSY.get(field(x, 'CCF'))
             if op is None:
