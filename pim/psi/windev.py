@@ -109,6 +109,7 @@ OPS = {'set': 0, 'reset': 1, 'exclusive_or': 2, 'copy': 3, 'reverse': 4}
 SPACE = 0x2121
 PARTNER_ID = 255        # the default font's kanji partner (Device.partner), OURS
 HELD_PARTNER_ID = 254   # its held partner ahead of it, b_8_14's row 0x21 symbols
+SCALED_ID = 253         # the last rung: kanji_16 scaled (scaled_font, below)
 
 
 class Device:
@@ -120,6 +121,10 @@ class Device:
         self.fonts = []                 # id -> winfb.Font (id 0 test_11)
         self.aim = None                 # the surface drawn on: None = the frame
         self.tees = []                  # the tee (window M11, OURS): see run()
+        # the default font's missing glyphs (KWIC round two's opt-in, below):
+        # since the font sweep's merge (2026-12-12) every device takes the
+        # whole ladder (partner/3); the flag is kept for psi/kwic_esp.py
+        self.fallback = True
 
     def run(self, prim, rop, args):
         op = prim << 4 | rop
@@ -171,7 +176,7 @@ class Device:
         """{id: Font} of the fonts loaded (ids >= 1), for winfb.run_stream
         and for a tee's own frame."""
         out = {i: f for i, f in enumerate(self.fonts) if i}
-        for pid in (HELD_PARTNER_ID, PARTNER_ID):
+        for pid in (SCALED_ID, HELD_PARTNER_ID, PARTNER_ID):
             if pid in self.frame.fonts:
                 out[pid] = self.frame.fonts[pid]
         return out
@@ -189,10 +194,14 @@ class Device:
         h = kanji11_font.held_partner()
         if code in h.records:               # held first (the rule's rung 2)
             pid, f = HELD_PARTNER_ID, h
-        else:
+        elif code in kanji11_font.font().records:   # rung 3, a free JIS font
             pid, f = PARTNER_ID, kanji11_font.font()
-            if code not in f.records:
-                return fid
+        elif winfb.jis_indexable(code) and code in scaled_font().records:
+            # rung 4: the held kanji_16 scaled (KWIC round two's
+            # scaled_font): the PSI extension rows 0x2b-0x2e M+ lacks
+            pid, f = SCALED_ID, scaled_font()
+        else:
+            return fid
         self.frame.fonts[pid] = f
         # audited apart from the missing glyphs: WINFB_PARTNER_LOG=PATH gets
         # a line a draw, as winfb's WINFB_MISSING_LOG (tools/font_sweep.py)
@@ -212,6 +221,92 @@ def device(m):
     if d is None:
         d = m.windev = Device()
     return d
+
+
+# The default font's missing glyphs (owner rule, 2026-12-12, "Fonts have to
+# be restored to the greatest fidelity possible. Don't leave boxes.",
+# pim/tools/agent_rules.md "Fonts"; first case KWIC, IFS No.47: the status
+# band's kanji process name and the shell's full-width quote).  The
+# default font (id 0) is test_11, the OURS substitute for font_13 (not
+# held), with 128 glyphs: JIS row 0x23 and part of row 0x21 at 11 x 14.  A
+# code it lacks drew its 0xffff box.  Now such a code is drawn from
+# psi/fonts/kanji_16.font (HELD grape_16 glyphs for the symbol rows and
+# level 1, Shinonome for level 2: psi/fonts/README.md), each 16 x 16 glyph
+# scaled to test_11's cell, 11 x 14 with its bias (OURS-SCALED: the
+# rule's source (2)/(3) scaled, (4); font_13's own kanji are not held).
+# The scaled glyphs are a font of their own, entered in the frame's font
+# table at the first missing code (Device.font_id), and the GLYPH command
+# is sent with its id.  OPT-IN per device (Device.fallback, set by the
+# KWIC driver, psi/kwic_esp.py, 2026-12-12): turned on for every run it
+# moves the pins of the other apps that draw boxes today (test_cal_esp,
+# test_fuzclust, test_gog_esp, test_kl1graph's committed screens,
+# test_espc test_win_pane's pinned box), which is a milestone of its own
+# (psi/fonts/README.md).
+KANJI_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts', 'kanji_16.font')
+_SCALED = []
+
+
+def scaled_font():
+    """The kanji_16 glyphs scaled to test_11's cell (above), a winfb.Font
+    built as f822 words: PER glyphs to a band of the strip, glyph i at
+    x = 11 (i mod PER), y = 14 (i div PER).  Scaling: a
+    target dot is set when at least half of the source dots it covers are
+    (area sampling, OURS)."""
+    if _SCALED:
+        return _SCALED[0]
+    with open(KANJI_FONT, 'rb') as fh:
+        src = winfb.Font(fh.read())
+    base = winfb.test_11()
+    cw, ch = cell_of(base)
+    bias = base.records[SPACE][4]
+    have = set(base.records)
+    codes = sorted(c for c in src.records if c not in have and c != 0xffff)
+    n = len(codes)
+    per = 400
+    strip = per * cw
+    wpr = (strip + 15) // 16
+    height = ch * ((n + per - 1) // per)
+    rows = [0] * height
+    recs = []
+    for i, c in enumerate(codes):
+        gx, gy, gw, gh, _b = src.records[c]
+        g = [src.bits(gx, gy, gw, j) for j in range(gh)]
+        for ty in range(ch):
+            y0, y1 = ty * gh / ch, (ty + 1) * gh / ch
+            for tx in range(cw):
+                x0, x1 = tx * gw / cw, (tx + 1) * gw / cw
+                on = tot = 0.0
+                for sy in range(int(y0), min(gh, int(y1 + 0.999))):
+                    fy = min(y1, sy + 1) - max(y0, sy)
+                    for sx in range(int(x0), min(gw, int(x1 + 0.999))):
+                        a = fy * (min(x1, sx + 1) - max(x0, sx))
+                        if a <= 0:
+                            continue
+                        tot += a
+                        if (g[sy] >> (gw - 1 - sx)) & 1:
+                            on += a
+                if tot and on * 2 >= tot:
+                    rows[ch * (i // per) + ty] |= 1 << (wpr * 16 - 1 - ((i % per) * cw + tx))
+        recs.append((c, (i % per) * cw, ch * (i // per), cw, ch, bias))
+    words = [0xf822, 0, 0, 0, n, strip, height] + [0] * 14
+    words[13], words[14] = cw, ch
+    for c, x, y, w, h, b in recs:
+        words += [c, x, y, w, h, b, 0, 0]
+    for r in rows:
+        words += [(r >> (16 * (wpr - 1 - k))) & 0xffff for k in range(wpr)]
+    f = winfb.Font(struct.pack('>%dH' % len(words), *words))
+    _SCALED.append(f)
+    return f
+
+
+def fallback(d, fid, code):
+    """(font id, code) GLYPH draws: since the font sweep's merge
+    (2026-12-12) Device.partner's ladder (held b_8_14, M+ kanji_11, then
+    this scaled font), for every device; before, the scaled font alone,
+    on KWIC's device only"""
+    if not d.fallback:
+        return fid
+    return d.partner(fid, code)
 
 
 def cell_of(font):

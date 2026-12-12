@@ -423,15 +423,17 @@ def build():
         if name == 'kwic_esp':
             # 2026-12-12 (psi/readme/kwic_esp.md, psi/test_kwic_esp.py)
             cls = 'PARTIAL'
-            st = ('espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+2 OURS), 1 dropped, '
-                  '205 predicates refused; from "KWIC" (OURS place) the top menu "KWIC system_N" with the '
-                  'five items of kwman.tex Fig. fiKwSysRoot, and its exit; INSTALL (4) in the shell (alias '
-                  'dtc, dtc +s { standard.decl) compiles, catalogues and saves db29s##declaration_table '
-                  '(RUNS-NO-ORACLE: no printed output); the keyword sheet (kwman.tex 2.2.1.1) stops, '
-                  'FINDING: the word dictionary db29s##dic is made by INSTALL (5) dbm, whose dbD_Maker '
-                  'goal/5 is refused at compile (built-ins new_atom/1 and value/2, no witnessed opcode)')
-            nxt = ('new_atom/1 and value/2 for dbD_Maker (a kl0/espc question), then INSTALL (5) on the '
-                   'held subset 5G.cil (psi/readme/kwic_esp.md)')
+            st = ('espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+5 OURS), 0 dropped, '
+                  '151 predicates refused (205 with the OURS built-ins off); from "KWIC" (OURS place) the '
+                  'top menu "KWIC system_N" with the five items of kwman.tex Fig. fiKwSysRoot, and its exit; '
+                  'INSTALL (4) dtc and INSTALL (5) dbm in the shell to their ends on the held subset 5G.cil '
+                  '+ db/idiom (db29s##declaration_table, dic and its indexes catalogued and saved; '
+                  'RUNS-NO-ORACLE), through OURS built-ins new_atom/1, value/2, apply/2 behind one flag '
+                  '(owner decision 1, until F6 settles their opcodes); the keyword sheet (kwman.tex 2.2.1.1) '
+                  'with its items, its command window and its end (2.2.1.2) (RUNS-MATCHES the text; the '
+                  'figures are blank); the keyword editor (2.2.2) shows no window (FINDING)')
+            nxt = ('the keyword editor (kwman.tex 2.2.2) after the sheet, then the other top-menu items '
+                   '(psi/readme/kwic_esp.md)')
         if name == 'sum':
             # 2026-12-10 (psi/readme/sum.md, psi/test_sum.py)
             cls = 'PARTIAL'

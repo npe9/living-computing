@@ -25,6 +25,60 @@ byte-identical base points at a common system font.  Only grape_16 holds
 kanji, so which system font it copies stays INFERENCE.  The verdict on
 the candidates: docs/simpos/subsystems/window.md §3.6 "kanji_16".
 
+## The default font's missing glyphs, scaled (2026-12-12)
+
+The owner's rule (pim/tools/agent_rules.md "Fonts", 2026-12-12): "Fonts
+have to be restored to the greatest fidelity possible. Don't leave boxes."
+The window's default font, font_13, is not held. Its OURS substitute,
+test_11 (psi/winfb.py), has 128 glyphs at an 11 x 14 cell: JIS row 0x23
+and part of row 0x21. Any other code it was sent drew its 0xffff box.
+KWIC (IFS No.47) showed two such boxes:
+
+- the band's label `ウインドウを作成中です` (12 boxes, round-one
+  `kwic_esp_7_sheet.png`, at cb2a017a);
+- the `“` of dtc's banner `“yourei kensaku" system`.
+
+`psi/windev.py` `scaled_font()` builds, once per process, a font from
+`psi/fonts/kanji_16.font`: every glyph test_11 lacks (7,137), scaled to
+11 x 14 with test_11's bias. Scaling is area sampling: a dot is set when
+at least half of what it covers is set. On a device whose `fallback` is
+set, the `glyph/6` model sends a font-0 code that test_11 lacks to this
+font. The font gets the next font id at its first use, so a run that never
+draws such a code streams and numbers its fonts as before.
+
+The fallback is opt-in per device. The KWIC driver sets it. Turned on for
+every run, it moves the pins of the other apps that draw boxes today:
+- test_cal_esp and test_gog_esp (screen dots);
+- test_fuzclust (dots);
+- test_kl1graph (its committed screens' sha256);
+- test_espc test_win_pane, which pins the box itself.
+
+Turning it on everywhere, and re-rendering and re-pinning those apps, is a
+milestone of its own. It is listed as an open item in psi/readme/kwic_esp.md. Tests: `psi/test_kanji_font.py`
+`test_default_font_fallback`; injection `default_font_fallback_off` in
+`tools/injections/kanji_font.json`.
+
+| codes | source, in the rule's order | label |
+|---|---|---|
+| test_11's 128 | test_11 itself (archive) | as before |
+| JIS rows 0x21-0x28, 0x2b-0x2e, level 1 | (2) grape_16 (HELD, above), 16 x 16 scaled to 11 x 14 | OURS-SCALED of HELD |
+| level 2 (0x5021-0x7426) | (3) Shinonome Gothic 16 (above), scaled the same way | OURS-SCALED of OURS-SUBSTITUTE |
+
+Why scaled:
+- font_13's own kanji are not held, and no held ICOT font has an 11 x 14 or
+  14-dot JIS font. The held fonts searched are grape_16 and euod's
+  key_font, both 16 x 16.
+- Shinonome also has a 14-dot font (shnmk14), but it is 14 x 14, so it
+  too would need scaling across, to 11. It is not on disk, so the 16-dot
+  file already committed is used for all three ranges.
+- Rank (2), a held font scaled, comes before (3) for the rows grape_16
+  holds.
+
+The file is read from the repository path (`windev.KANJI_FONT`), not from
+the mounted `font:` directory. A machine that never loads
+font:kanji_16.font still draws these glyphs. A missing file raises an
+error rather than falling back to the box.
+
 ### ICOT Free Software terms (grape_16's glyphs)
 
 `ifs/INFO.tar.Z` member `COPYRIGHT`, "TERMS AND CONDITIONS FOR USE OF

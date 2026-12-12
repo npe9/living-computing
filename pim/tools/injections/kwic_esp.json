@@ -10,10 +10,12 @@
    "old": "            if bank.inserts:\n                first, last = inserted_clauses(bank)",
    "new": "            if False:\n                first, last = inserted_clauses(bank)",
    "expect": [
+    "test_builtins_off",
     "test_compile",
+    "test_dbm",
     "test_dtc",
     "test_inserted_locals",
-    "test_sheet_stop",
+    "test_sheet",
     "test_start_route"
    ]
   },
@@ -23,9 +25,10 @@
    "old": "        if count.get(name, 0) > 1 and has_anonymous(t):",
    "new": "        if False and count.get(name, 0) > 1 and has_anonymous(t):",
    "expect": [
+    "test_dbm",
     "test_dtc",
     "test_shared_anonymous",
-    "test_sheet_stop"
+    "test_sheet"
    ]
   },
   {
@@ -34,18 +37,20 @@
    "old": "            src = cells_as_chars(class_term_text(K, K.deref(has.args[1]).name, text))",
    "new": "            src = class_term_text(K, K.deref(has.args[1]).name, text)",
    "expect": [
+    "test_dbm",
     "test_dtc",
-    "test_sheet_stop"
+    "test_sheet"
    ]
   },
   {
    "name": "qualified_terms_off",
    "file": "psi/kwic_esp.py",
-   "old": "        if name.startswith(FILES) or name.startswith(LTBROOT):\n            terms = [conv(t) for t in terms]",
-   "new": "        if False:\n            terms = [conv(t) for t in terms]",
+   "old": "        if isinstance(t, K.Atom) and '##' in t.name:\n            p, n = t.name.split('##', 1)\n",
+   "new": "        if False:\n            p, n = t.name.split('##', 1)\n",
    "expect": [
+    "test_dbm",
     "test_dtc",
-    "test_sheet_stop"
+    "test_sheet"
    ]
   },
   {
@@ -54,8 +59,9 @@
    "old": "         ':catalogue( LibUtil , [ use_package( DeclPackage ) , DeclSource ] , DeclId );',",
    "new": "         ':set_package( LibUtil , DeclPackage ),\\n    :catalogue( LibUtil , [ DeclSource ] , DeclId );',",
    "expect": [
+    "test_dbm",
     "test_dtc",
-    "test_sheet_stop"
+    "test_sheet"
    ]
   },
   {
@@ -64,17 +70,9 @@
    "old": "    m.lib.packages.setdefault(DECL_PACKAGE, dict(file=None, attrs={}, classes=[]))",
    "new": "    pass",
    "expect": [
+    "test_dbm",
     "test_dtc",
-    "test_sheet_stop"
-   ]
-  },
-  {
-   "name": "dic_missing_silent",
-   "file": "psi/kwic_esp.py",
-   "old": "                    raise K.Refusal('simpos', 'library: class %s is not catalogued' % cid)",
-   "new": "                    return m.fail()",
-   "expect": [
-    "test_sheet_stop"
+    "test_sheet"
    ]
   },
   {
@@ -83,8 +81,9 @@
    "old": "    m.models[('simpos##time', 'class', 'present', 2)] = time_present",
    "new": "    pass",
    "expect": [
+    "test_dbm",
     "test_dtc",
-    "test_sheet_stop"
+    "test_sheet"
    ]
   },
   {
@@ -93,8 +92,89 @@
    "old": "string(Name, L, _), chars(0, L, Name, S, N, N1), parsed(R, P, N1);",
    "new": "string(Name, L, _), N = N1, parsed(R, P, N1);",
    "expect": [
+    "test_dbm",
     "test_dtc",
-    "test_sheet_stop"
+    "test_sheet"
+   ]
+  },
+  {
+   "name": "ours_builtins_off",
+   "file": "psi/kwic_esp.py",
+   "old": "OURS_BUILTINS = True\n",
+   "new": "OURS_BUILTINS = False\n",
+   "expect": [
+    "test_compile",
+    "test_dbm",
+    "test_sheet"
+   ]
+  },
+  {
+   "name": "idiom_tabs_kept",
+   "file": "psi/kwic_esp.py",
+   "old": "    return t.replace('\\t', ' ')\n",
+   "new": "    return t\n",
+   "expect": [
+    "test_dbm",
+    "test_dtc",
+    "test_layout_tabs",
+    "test_sheet"
+   ]
+  },
+  {
+   "name": "dic_package_rewrite_off",
+   "file": "psi/kwic_esp.py",
+   "old": "         '    :catalogue( LiU_C , [ use_package( DicPackage ) | DicSource ] , DicIds ),!,',\n",
+   "new": "         '    :catalogue( LiU_C , DicSource , DicIds ),!,',\n",
+   "expect": [
+    "test_dbm",
+    "test_sheet"
+   ]
+  },
+  {
+   "name": "prefix_section_word_off",
+   "file": "psi/librarian_simpos.py",
+   "old": "        if isinstance(t, K.Vec) and len(t.args) == 2 and K.deref(t.args[0]) in [K.Atom(w) for w in SECTIONS]:\n",
+   "new": "        if False:\n",
+   "expect": [
+    "test_dbm",
+    "test_prefix_section_word",
+    "test_sheet"
+   ]
+  },
+  {
+   "name": "ttt_reverse_order",
+   "file": "psi/kwic_esp.py",
+   "old": "    for _s, k, v in sorted(items, key=lambda x: x[0], reverse=True):\n",
+   "new": "    for _s, k, v in sorted(items, key=lambda x: x[0]):\n",
+   "expect": [
+    "test_two_three_tree"
+   ]
+  },
+  {
+   "name": "font_13_clause_off",
+   "file": "psi/standin/as_menu.esp",
+   "old": "cell(W, Id, Cw, Ch) :- W!font == #font_13, !, :default_font(#bitmap_display, Id, Cw, Ch);\n",
+   "new": "",
+   "expect": [
+    "test_sheet"
+   ]
+  },
+  {
+   "name": "set_mode_model_off",
+   "file": "psi/kwic_esp.py",
+   "old": "    m.models[('simpos##as_inferior', 'instance', 'set_mode', 2)] = window_set_mode\n",
+   "new": "",
+   "expect": [
+    "test_sheet"
+   ]
+  },
+  {
+   "name": "kwic_font_fallback_off",
+   "file": "psi/kwic_esp.py",
+   "old": "    windev.device(m).fallback = True\n",
+   "new": "",
+   "expect": [
+    "test_sheet"
    ]
   }
  ]
