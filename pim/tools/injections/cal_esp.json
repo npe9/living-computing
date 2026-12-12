@@ -34,16 +34,6 @@
    ]
   },
   {
-   "name": "copy_not_kept",
-   "file": "psi/standin/as_graphics.esp",
-   "old": "        kept(W, [copied, Src, OX, OY]);",
-   "new": "        true;",
-   "expect": [
-    "test_graphics_copy_and_clear",
-    "test_route"
-   ]
-  },
-  {
    "name": "tree_clear_keeps_drawings",
    "file": "psi/cal_esp.py",
    "old": ":clear(W) :- W!drawings := [], :redraw(W);",

@@ -1,0 +1,138 @@
+{
+ "about": "psi/readme/simpos_tools.md (the file manipulator and the Librarian's user side, 2026-12-10): the stand-ins and models psi/test_simpos_files.py checks; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_simpos_files.py"
+ ],
+ "injections": [
+  {
+   "name": "popup_rename_copy_swapped",
+   "file": "psi/standin/file_manipulator.esp",
+   "old": "                {\"rename\", string, rename, \"\"},\n                {\"copy\", string, copy, \"\"},",
+   "new": "                {\"copy\", string, copy, \"\"},\n                {\"rename\", string, rename, \"\"},",
+   "expect": [
+    "test_dialogue",
+    "test_disk_effects",
+    "test_popup_is_printed"
+   ]
+  },
+  {
+   "name": "command_column_no_make",
+   "file": "psi/standin/file_manipulator.esp",
+   "old": "                    {\"make\", string, make, \"\"}]],",
+   "new": "                    {\"mkdir\", string, make, \"\"}]],",
+   "expect": [
+    "test_command_column_is_printed"
+   ]
+  },
+  {
+   "name": "listing_unsorted",
+   "file": "psi/tools_simpos.py",
+   "old": "        rows.sort(key=lambda r: [ord(c) for c in r[0]])",
+   "new": "        rows.sort(key=lambda r: r[0].lower())",
+   "expect": [
+    "test_abort_ends_it",
+    "test_dialogue",
+    "test_disk_effects",
+    "test_listing_order",
+    "test_popup_is_printed",
+    "test_type_opens_pmacs"
+   ]
+  },
+  {
+   "name": "copy_not_entered",
+   "file": "psi/tools_simpos.py",
+   "old": "        s.set_codes(list(codes))\n        m.set_slot(f, 'contents', s)\n        m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(name), f]), m.get_slot(d, 'entries')))",
+   "new": "        s.set_codes(list(codes))\n        m.set_slot(f, 'contents', s)",
+   "expect": [
+    "test_dialogue",
+    "test_disk_effects"
+   ]
+  },
+  {
+   "name": "yes_refused",
+   "file": "psi/tools_simpos.py",
+   "old": "        return m.proceed() if a in ('y', 'yes') else m.fail()",
+   "new": "        return m.proceed() if a in ('y',) else m.fail()",
+   "expect": [
+    "test_dialogue",
+    "test_disk_effects"
+   ]
+  },
+  {
+   "name": "word_count_lines",
+   "file": "psi/tools_simpos.py",
+   "old": "and m.unify(m.x[2], len(s.split()))",
+   "new": "and m.unify(m.x[2], len(s.split(' ')))",
+   "expect": [
+    "test_dialogue"
+   ]
+  },
+  {
+   "name": "abort_keeps_windows",
+   "file": "psi/standin/file_manipulator.esp",
+   "old": "ended(F) :- :kill(F!menu), :kill(F!text);",
+   "new": "ended(_);",
+   "expect": [
+    "test_abort_ends_it"
+   ]
+  },
+  {
+   "name": "type_titled_pmacs",
+   "file": "psi/standin/file_type.esp",
+   "old": "[title(O!path), position(560, 60)",
+   "new": "[title(\"pmacs\"), position(560, 60)",
+   "expect": [
+    "test_type_opens_pmacs"
+   ]
+  },
+  {
+   "name": "transcript_line_left_open",
+   "file": "psi/standin/librarian_transcript.esp",
+   "old": ":ended(T) :- :putl(T, \"\");",
+   "new": ":ended(_);",
+   "expect": [
+    "test_dialogue"
+   ]
+  },
+  {
+   "name": "template_not_saved",
+   "file": "psi/tools_simpos.py",
+   "old": "        m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(name), f]), m.get_slot(d, 'entries')))\n        e['saved'] = v",
+   "new": "        e['saved'] = v",
+   "expect": [
+    "test_dialogue",
+    "test_save_wrote_template_and_load_read_it"
+   ]
+  },
+  {
+   "name": "load_not_from_template",
+   "file": "psi/tools_simpos.py",
+   "old": "        e['loaded_from'] = FS.text_of",
+   "new": "        e['loaded_elsewhere'] = FS.text_of",
+   "expect": [
+    "test_save_wrote_template_and_load_read_it"
+   ]
+  },
+  {
+   "name": "classes_every_package",
+   "file": "psi/tools_simpos.py",
+   "old": "            if p in SYSTEM_PACKAGES or p not in user:",
+   "new": "            if p in SYSTEM_PACKAGES:",
+   "expect": [
+    "test_dialogue"
+   ]
+  },
+  {
+   "name": "librarian_commands_unhooked",
+   "file": "psi/standin/librarian.esp",
+   "old": "command(L, C) :- :command(#librarian_commands, L, C), !,",
+   "new": "command(L, C) :- fail, :command(#librarian_commands, L, C), !,",
+   "expect": [
+    "test_catalogued_with_objects",
+    "test_dialogue",
+    "test_question_is_printed",
+    "test_save_wrote_template_and_load_read_it"
+   ]
+  }
+ ]
+}

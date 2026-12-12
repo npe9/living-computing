@@ -11,6 +11,7 @@
    "new": "input_start(W, L, P, F) :- F0 = W!output_end, F0 >= L, F0 < L, !, F = F0;",
    "expect": [
     "test_dialogue",
+    "test_repair_output",
     "test_standard_output",
     "test_stop"
    ]
@@ -22,6 +23,7 @@
    "new": "line_key(Window, B, From, N, 'mouse#xx') :-",
    "expect": [
     "test_dialogue",
+    "test_repair_output",
     "test_standard_output",
     "test_stop"
    ]
@@ -33,6 +35,7 @@
    "new": "        :term_text(#pmacs_window, 0, T, S),\n        :redisplay(A!buffer);",
    "expect": [
     "test_dialogue",
+    "test_repair_output",
     "test_standard_output",
     "test_stop"
    ]
@@ -54,6 +57,7 @@
    "new": "self.pc = (code, other if isinstance(t, (Atom, int)) else const)",
    "expect": [
     "test_dialogue",
+    "test_repair_output",
     "test_standard_output",
     "test_stop"
    ]
@@ -65,6 +69,8 @@
    "new": "            k = w[3]\n        elif w[1] == 0x00 and w[3] < 1 << 31:",
    "expect": [
     "test_dialogue",
+    "test_repair_output",
+    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -75,16 +81,19 @@
    "old": "return Flt(slot.term[1])",
    "new": "return Flt(0)",
    "expect": [
-    "test_float_slot"
+    "test_float_slot",
+    "test_repair_output"
    ]
   },
   {
    "name": "no_standard_output",
    "file": "psi/standin/debugger.esp",
-   "old": ":self(#process, P), :set_standard_output(P, W), exec(Goal), !,",
-   "new": "exec(Goal), !,",
+   "old": ":self(#process, P), :set_standard_output(P, W), exec(D, Goal), !,",
+   "new": "exec(D, Goal), !,",
    "expect": [
     "test_dialogue",
+    "test_repair_output",
+    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -96,6 +105,7 @@
    "new": "for name, obj in sorted(hits):",
    "expect": [
     "test_dialogue",
+    "test_repair_output",
     "test_standard_output",
     "test_stop"
    ]
@@ -126,6 +136,8 @@
    "expect": [
     "test_dialogue",
     "test_dynamic_facts",
+    "test_repair_output",
+    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -136,6 +148,7 @@
    "old": ":putt(W, T) :- :term_text(#pmacs_window, 0, T, S), :putt(W, S);",
    "new": ":putt(W, T) :- :putt(W, \"?\");",
    "expect": [
+    "test_repair_output",
     "test_standard_output"
    ]
   },
@@ -145,6 +158,7 @@
    "old": ":new_line(W) :- :putf(W, \"\\n\", []);",
    "new": ":new_line(W);",
    "expect": [
+    "test_repair_output",
     "test_standard_output"
    ]
   },
@@ -154,6 +168,7 @@
    "old": "        xv, yv = isinstance(x, Var), isinstance(y, Var)\n        if xv == yv:",
    "new": "        xv, yv = isinstance(x, Var), isinstance(y, Var)\n        if True:",
    "expect": [
+    "test_control_is_held",
     "test_less_than_unbound",
     "test_standard_output",
     "test_stop"
@@ -165,6 +180,7 @@
    "old": "        return (0, 1) if xv else (1, 0)",
    "new": "        return (1, 0) if xv else (0, 1)",
    "expect": [
+    "test_dialogue",
     "test_less_than_unbound",
     "test_standard_output",
     "test_stop"
@@ -176,8 +192,20 @@
    "old": ":flash(_);\n",
    "new": "",
    "expect": [
+    "test_repair_output",
+    "test_repair_stop",
     "test_standard_output",
     "test_stop"
+   ]
+  },
+  {
+   "name": "repair_off",
+   "file": "psi/utter.py",
+   "old": "        recompile_evaluater(m.lib, route == 'repair')",
+   "new": "        recompile_evaluater(m.lib, False)",
+   "expect": [
+    "test_repair_output",
+    "test_repair_stop"
    ]
   }
  ]

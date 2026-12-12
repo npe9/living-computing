@@ -63,6 +63,7 @@ python3 ref/pu/f4_count.py --boot
 python3 ref/pu/f4_count.py --injections
 python3 ref/pu/f4_count.py --string-ops
 python3 ref/pu/f4_count.py --to-processor
+python3 ref/pu/f4_count.py --unifier-cells
 python3 ref/pu/f4_count.py --families-check
 python3 ref/pu/f4_count.py --segments-check
 python3 ref/pu/f4_count.py --segments-injections
@@ -146,8 +147,14 @@ python3 -I psi/test_live.py
 echo "=== PSI side: the TM-134 tutorial from login: Pmacs typing (P1), the Librarian's Catalogue and Compile, the debugger run (T5) ==="
 python3 -I psi/test_tutorial.py
 
+echo "=== PSI side: the TM-134 tutorial's ends (T1, T6): the typed login as me/me to shut down; garbage collection (C7); stop_watch and call_counter (S24) ==="
+python3 -I psi/test_tutorial_me.py
+
 echo "=== PSI side: CHAL (IFS No.15), the first SIMPOS-only application: the README's session to halt, its solutions matched (psi/readme/chal.md) ==="
 python3 -I psi/test_chal.py
+
+echo "=== PSI side: SIMPOS's file manipulator and the Librarian's Execute/Save/Load/Classes/Info, from the system menu (psi/readme/simpos_tools.md) ==="
+python3 -I psi/test_simpos_files.py
 
 echo "=== PSI side: KNOV (IFS No.21): the manual's session to 終了, Figs. 4-5, 4-13 and 4-15 matched (psi/readme/knov.md) ==="
 python3 -I psi/test_knov.py
@@ -165,6 +172,10 @@ echo "=== PSI side: PAPYRUS (IFS No.23): the held .pak files, the PROOF EDITOR, 
 python3 -I psi/test_papyrus.py
 echo "=== PSI side: CAL in ESP (IFS No.19): espc over cal2.12, the CAL window, Fig. 1's goal and the manual's linear-solver session to halt. (psi/readme/cal_esp.md) ==="
 python3 -I psi/test_cal_esp.py
+echo "=== PSI side: the SIMPOS shell and debugger rebuilt from the manuals: TM-786 p5's call, kappa2's shell_transient, kwic's alias; TM-181 p4-5's trace and error window (psi/readme/simpos_shell.md) ==="
+python3 -I psi/test_simpos_shell.py
+echo "=== PSI side: Pmacs's documented features (IPSJ 114007, the CIL manual's command list, chal INSTALL, held call sites) on the stand-ins (docs/simpos/subsystems/pmacs.md §9) ==="
+python3 -I psi/test_pmacs.py
 
 echo "=== PDSS port: a KL1 program compiled and run on the 1992 KL1-B emulator ==="
 ref/pdss/test.sh
@@ -181,6 +192,9 @@ python3 ref/pimm/ref_node_alert.py
 python3 ref/pimm/ref_prio_list.py
 python3 ref/pimm/ref_prio_min.py
 python3 ref/pimm/ref_ifs_stops.py
+echo "=== PIM/m reference model: S4's stale-hook fix ported (a parked goal is not woken by a hook left from a suspension on two variables; synthetic case and its injection, ref/pimm/stale_hook.py) ==="
+python3 -I ref/pimm/stale_hook.py
+python3 -I ref/pimm/stale_hook.py --inject
 
 echo "=== PIM/m reference model, several PEs (rung M1, docs/multi_pe.md): PIMOS's seqgc and gc on 1, 2, 4 PEs ==="
 python3 ref/pimm/m1_gc.py

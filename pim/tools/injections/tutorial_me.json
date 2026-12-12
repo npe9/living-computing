@@ -1,0 +1,180 @@
+{
+ "about": "psi/test_tutorial_me.py (T1, T6, C7, S24/C1, 2026-12-10): the typed login, shut down, garbage collection, call_counter and stop_watch; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_tutorial_me.py"
+ ],
+ "injections": [
+  {
+   "name": "me_not_accepted",
+   "file": "psi/standin/user.esp",
+   "old": "equal_string(Name, \"me\"), equal_string(Password, \"me\"),",
+   "new": "equal_string(Name, \"you\"), equal_string(Password, \"me\"),",
+   "expect": [
+    "test_files_saved_in_pmpsi",
+    "test_footer",
+    "test_frames",
+    "test_garbage_collection_and_after_shut_down",
+    "test_kill_restores",
+    "test_shut_down",
+    "test_user",
+    "test_wrong_password_asks_again"
+   ]
+  },
+  {
+   "name": "me_any_password",
+   "file": "psi/standin/user.esp",
+   "old": "equal_string(Name, \"me\"), equal_string(Password, \"me\"),",
+   "new": "equal_string(Name, \"me\"),",
+   "expect": [
+    "test_wrong_password_asks_again"
+   ]
+  },
+  {
+   "name": "password_echoed",
+   "file": "psi/standin/login_program.esp",
+   "old": "        :inhibit_echo(W),\n",
+   "new": "",
+   "expect": [
+    "test_frames",
+    "test_login_prompt",
+    "test_wrong_password_asks_again"
+   ]
+  },
+  {
+   "name": "no_logged_in",
+   "file": "psi/standin/login_program.esp",
+   "old": "        :logged_in(#coordinator, SU);",
+   "new": "        true;",
+   "expect": [
+    "test_files_saved_in_pmpsi",
+    "test_footer",
+    "test_frames",
+    "test_garbage_collection_and_after_shut_down",
+    "test_kill_restores",
+    "test_registered_user_typed",
+    "test_shut_down",
+    "test_user",
+    "test_wrong_password_asks_again"
+   ]
+  },
+  {
+   "name": "login_window_kept",
+   "file": "psi/standin/login_program.esp",
+   "old": "        :kill(W),\n",
+   "new": "",
+   "expect": [
+    "test_frames",
+    "test_garbage_collection_and_after_shut_down",
+    "test_shut_down"
+   ]
+  },
+  {
+   "name": "no_status_redraw",
+   "file": "psi/standin/coordinator.esp",
+   "old": "        Class!menu := Menu,\n        :draw_status(Class);",
+   "new": "        Class!menu := Menu;",
+   "expect": [
+    "test_footer",
+    "test_frames",
+    "test_registered_user_typed",
+    "test_wrong_password_asks_again"
+   ]
+  },
+  {
+   "name": "no_shut_down_item",
+   "file": "psi/standin/coordinator.esp",
+   "old": "system_items([{\"garbage collection\", garbage_collection}, {\"shut down\", shut_down}]);",
+   "new": "system_items([{\"garbage collection\", garbage_collection}]);",
+   "expect": [
+    "test_frames",
+    "test_garbage_collection_and_after_shut_down",
+    "test_shut_down"
+   ]
+  },
+  {
+   "name": "shut_down_keeps_windows",
+   "file": "psi/standin/coordinator.esp",
+   "old": "        killed(Class!windows),\n",
+   "new": "",
+   "expect": [
+    "test_frames",
+    "test_shut_down"
+   ]
+  },
+  {
+   "name": "events_after_shut_down",
+   "file": "psi/standin/coordinator.esp",
+   "old": ":event(Class, Event) :- Class!shut == yes, !;\n",
+   "new": "",
+   "expect": [
+    "test_garbage_collection_and_after_shut_down"
+   ]
+  },
+  {
+   "name": "gc_not_counted",
+   "file": "psi/standin/coordinator.esp",
+   "old": "        Class!collections := Class!collections + 1;",
+   "new": "        true;",
+   "expect": [
+    "test_garbage_collection_and_after_shut_down"
+   ]
+  },
+  {
+   "name": "kill_not_exterminating",
+   "file": "psi/standin/coordinator.esp",
+   "old": "        :exterminate(P),\n        exterminated(Owners, R);",
+   "new": "        exterminated(Owners, R);",
+   "expect": [
+    "test_shut_down"
+   ]
+  },
+  {
+   "name": "typed_boot_logs_in_pmpsi",
+   "file": "psi/fep_bridge.py",
+   "old": "''', '''''').replace(",
+   "new": "''', '''    :create(#pimfep##simpos_user, \"pmpsi\", \"pmpsi\", SU),\n    :self(#process, P), :setup_process(SU, P),\n''').replace(",
+   "expect": [
+    "setUpClass",
+    "test_garbage_collection_and_after_shut_down",
+    "test_registered_user_typed",
+    "test_wrong_password_asks_again"
+   ]
+  },
+  {
+   "name": "cc_stop_unguarded",
+   "file": "psi/standin/call_counter.esp",
+   "old": ":count_stop(Class) :- Class!running == yes, Class!running := no;",
+   "new": ":count_stop(Class) :- Class!running := no;",
+   "expect": [
+    "test_start_stop"
+   ]
+  },
+  {
+   "name": "cc_threshold_default",
+   "file": "psi/standin/call_counter.esp",
+   "old": "Class!package := \"*\", Class!classes := [], Class!threshold := 1000,",
+   "new": "Class!package := \"*\", Class!classes := [], Class!threshold := 100,",
+   "expect": [
+    "test_defaults_printed"
+   ]
+  },
+  {
+   "name": "cc_counting_succeeds",
+   "file": "psi/standin/call_counter.esp",
+   "old": ":get_predicate_list(Class, _, _) :- :not_stood_in(Class, call_counter_counting);",
+   "new": ":get_predicate_list(Class, [], 0);",
+   "expect": [
+    "test_counting_refuses"
+   ]
+  },
+  {
+   "name": "watch_interval_reversed",
+   "file": "psi/standin/stop_watch.esp",
+   "old": ":minus(T, Watch!started, D),",
+   "new": ":minus(Watch!started, T, D),",
+   "expect": [
+    "test_example_1"
+   ]
+  }
+ ]
+}

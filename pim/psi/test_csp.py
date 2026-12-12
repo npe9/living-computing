@@ -265,21 +265,50 @@ class Census(unittest.TestCase):
         # standard_io_buffer get_unparsing_operator/2 (not in the stand-in),
         # now refused further on (80 no slot, 28 a slot constant receiver,
         # 6 no method)
-        # CAL in ESP (2026-12-10; row by row against master 220bcd2c's
-        # stand-ins, variable names normalised): 21 rows more, all
-        # inherited new stand-in methods, none gone: basic_window
-        # get_inside_pixel_size/3 (12, success); standard_io_window
-        # get_parsing_operator/2 and set_parsing_operator/2 (csp_eyecon,
-        # success); pmacs_window read/2 (3) and standard_editor
-        # move_to_input_position/1 (2), refused (a slot constant
-        # receiver); as_graphics copy/9 (1, exception: subtract on an
-        # unbound operand); process catch/5 (1, refused, unbound
-        # receiver).  4 rows changed: csp_eyecon get_position/3 refused
+        # EUODHILOS (2026-12-10; row by row against e6efcefe, variable
+        # names normalised): 1 row more, none changed or gone: as_markers
+        # set_marker_type/3 (new, TM-125 p17) inherited by
+        # csp_boot_redio_back_window, refused (unbound receiver, slot shown),
+        # as its draw_marker/2 and set_marker_position/4 rows are
+        # PAPYRUS's second milestone (2026-12-10; row by row against
+        # f695f4ad, and again merged with F6 fifth against master 3f9f448b,
+        # nothing changed or gone): 16 rows more, inherited new
+        # stand-in methods: basic_window input_buffer/2 (12, failure: these
+        # windows have no buffer) and as_superior read_with_code/3 (4,
+        # refused: get/2 on the buffer, a slot constant)
+        # the shell and debugger (2026-12-10; row by row against master
+        # 220bcd2c, variable names normalised): 43 rows more, all as_program
+        # get_arguments/2 (added for the shell's commands, inherited by every
+        # as_program class), all success; none gone, none changed
+        # ICOTEXT's semantic-structure window (2026-12-10; row by row against
+        # 3f9f448b's stand-ins): 2 rows more, both inherited new as_graphics
+        # methods on csp_boot_redio_back_window: draw_filled_ellipse/8
+        # (success) and copy/9 (refused, graphics_refused/2: the receiver's
+        # arguments are not ICOTEXT's form); none changed
+        # Pmacs's documented features and M-x catalogue_and_save
+        # (2026-12-11; row by row against master df033175's stand-ins): 102
+        # rows more, all inherited new methods, none gone, none changed:
+        # 86 refused (43 standard_editor instance methods on fep_editor and
+        # pimos_window_editor, `receiver a slot constant`), 6 success
+        # (romaji_mode/1, word_processor_mode/1, class put_whiteboard/2 on
+        # the two editors), 10 failure (class whiteboard/2 and
+        # from_whiteboard/1 on the two editors; pmacs_window's
+        # set_text_cells/3 and show_hidden_view/1 on fep_window,
+        # pimos_physical_window and fep_monitor_window)
+        # CAL in ESP (2026-12-10, re-observed 2026-12-11 on the tree merged
+        # with master 795c71ae, row by row against master's stand-ins,
+        # variable names normalised): 20 rows more, all inherited new
+        # stand-in methods, none gone: basic_window get_inside_pixel_size/3
+        # (12, success); standard_io_window get_parsing_operator/2 and
+        # set_parsing_operator/2 (csp_eyecon, success); pmacs_window read/2
+        # (3) and standard_editor move_to_input_position/1 (2), refused (a
+        # slot constant receiver); process catch/5 (1, refused, unbound
+        # argument).  4 rows changed: csp_eyecon get_position/3 refused
         # (not_stood_in) -> success (a top window not drawn yet answers its
         # position); pimos_local_login_requester initiate/1, goal/1,
         # invoke/1 move past get_position/3 to directory retrieve/3 (no
         # file system mounted)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11017, 280))
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11180, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -313,10 +342,35 @@ class Census(unittest.TestCase):
         # master f695f4ad's kl0.py, 2026-12-10): the same 31 rows and
         # nothing else (kl0's other owner decisions of 2026-12-10 move no
         # row): 3,858 / 1,369 / 5,708, exception 32
-        # CAL in ESP (above, test_totals' 21 new and 4 changed rows):
-        # 3,873 / 1,369 / 5,713, exception 33
-        self.assertEqual(dict(out), {'success': 3873, 'failure': 1369, 'refused': 5713, 'step limit': 29,
-                                     'exception': 33})
+        # EUODHILOS (2026-12-10; the 1 new row, refused; on the tree
+        # merged with master 220bcd2c): 3,858 / 1,369 / 5,709, exception 32
+        # PAPYRUS's second milestone, merged with F6 fifth (row by row
+        # against master 3f9f448b, 2026-12-10): the 16 new rows only,
+        # input_buffer/2 12 failures, read_with_code/3 4 refused:
+        # 3,858 / 1,381 / 5,712, exception 32
+        # the shell and debugger (2026-12-10): success +43 (get_arguments/2)
+        # ICOTEXT (2026-12-10): success +1 (draw_filled_ellipse/8), refused +1
+        # (copy/9), the two new rows of test_totals' count above
+        # F6 sixth milestone (kl0 rows blt e5, e9, f3, pmi 31; row by row
+        # with and without them, 2026-12-10): is_control_command/3 of
+        # csp_command_table and csp_command_parser refused -> success; the
+        # three command/7 rows stay refused, now on a slot constant (2) and
+        # 'no method' (1) instead of the opcode; with EUODHILOS's row
+        # F6 seventh milestone (kl0.py's blt f4 / f5 compare as blt 66 / 67,
+        # 2026-12-11): one row refused -> success (3,861 / 5,706)
+        # merged with F6 sixth+seventh (2026-12-11), re-observed on the
+        # merged tree: refused -> success 3 (the F6 rows above)
+        # merged with origin/master 57eeb9be (ICOTEXT) on the F6 sixth to
+        # eighth branch (2026-12-11), re-observed on the merged tree: the two
+        # ICOTEXT rows (success +1, refused +1) on top of the F6 totals
+        # Pmacs's features (2026-12-11): the 102 new rows above, success +6,
+        # failure +10, refused +86; merged with origin/master 964113cd
+        # (2026-12-11), row by row on the merged tree: master's totals plus
+        # the 102 new rows, none changed
+        # CAL in ESP (above, test_totals' 20 new and 4 changed rows):
+        # success +15, refused +5
+        self.assertEqual(dict(out), {'success': 3926, 'failure': 1391, 'refused': 5802, 'step limit': 29,
+                                     'exception': 32})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -375,10 +429,29 @@ class Census(unittest.TestCase):
         # F6 fifth milestone (kl0.py's illegal_input trap; the 31 rows of
         # test_totals): artefact -> run, 31 (with GOG's game, measured on
         # the merged tree; again with PAPYRUS's)
-        # CAL in ESP (2026-12-10, test_totals' 21 new and 4 changed rows):
-        # run +16, artefact +6, files +3 (directory retrieve/3), standin -4
-        self.assertEqual(dict(cats), {'run': 5275, 'artefact': 5460, 'standin': 53, 'machine': 8,
-                                      'simpos': 60, 'files': 132, 'opcode': 29})
+        # EUODHILOS (2026-12-10, test_totals): artefact +1 (the new row)
+        # PAPYRUS's second milestone (test_totals, merged with F6 fifth,
+        # row by row against master 3f9f448b): run +12 (input_buffer/2),
+        # artefact +4 (read_with_code/3)
+        # the shell and debugger (2026-12-10, test_totals): run +43
+        # ICOTEXT (2026-12-10, test_totals): run +1 (draw_filled_ellipse/8),
+        # artefact +1 (copy/9)
+        # F6 sixth milestone (the four kl0 rows, the five rows of
+        # test_totals): opcode -> run 2, opcode -> artefact 3
+        # F6 seventh milestone (blt f4 / f5 as blt 66 / 67, the row of
+        # test_totals): artefact -> run 1
+        # merged with F6 sixth+seventh (2026-12-11), re-observed on the
+        # merged tree: run +3, artefact +2, opcode -5 (the F6 moves above)
+        # merged with origin/master 57eeb9be (ICOTEXT) on the F6 sixth to
+        # eighth branch (2026-12-11), re-observed on the merged tree: the
+        # ICOTEXT rows (run +1, artefact +1) on top of the F6 categories
+        # Pmacs's features (2026-12-11, test_totals): run +16 (the 6
+        # success and 10 failure rows), artefact +86 (the refused rows);
+        # merged with origin/master 964113cd: master's categories plus these
+        # CAL in ESP (test_totals' 20 new and 4 changed rows): run +15,
+        # artefact +6, files +3 (directory retrieve/3), standin -4
+        self.assertEqual(dict(cats), {'run': 5349, 'artefact': 5554, 'standin': 53, 'machine': 8,
+                                      'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
@@ -390,7 +463,8 @@ class Census(unittest.TestCase):
         self.assertEqual(dict(keys['machine']), {'blt 72': 7, 'blt 78': 1})
         # blt e7 (csp_pes get_pe/3 @34c, 9 rows) has a handler since step 3
         # blt 63 (state_pe @114, 2 rows) has a handler since Utter (2026-12-09)
-        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'pmi 31': 5, 'blt 7d': 2})
+        # pmi 31 (5 rows) has a handler since the F6 sixth milestone
+        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'blt 7d': 2})
 
     def test_mixin_artefacts(self):
         # 'no method' and 'no slot' stops: the method or slot is supplied
@@ -402,7 +476,9 @@ class Census(unittest.TestCase):
         # PAPYRUS (2026-12-10): (2,176, 2,143), the 114 rows past
         # get_unparsing_operator/2 meeting more 'no slot' / 'no method'
         # stops (80 + 6) a pimmcsp subclass supplies
-        self.assertEqual(S.supplied(self.m, self.rows), (2176, 2143))
+        # F6 sixth milestone: (2,177, 2,144), csp_command_processor
+        # command/7's new 'no method' stop
+        self.assertEqual(S.supplied(self.m, self.rows), (2177, 2144))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by
@@ -460,8 +536,10 @@ class Scan(unittest.TestCase):
         # 82 since KNOV (2026-12-09): blt 52 and pmi da rows
         # (kl0_opcodes.tsv; 2 cells)
         # 72 since Utter (2026-12-09): pmi 6d (8 cells) and blt 63 (2)
-        self.assertEqual(len(self.s['unnamed']), 72)
-        self.assertEqual(c['pmi 31'], 32)
+        # 32 since the F6 sixth milestone (2026-12-10): pmi 31 get_vector_1
+        # (32 cells), blt e5, e9, f3 (8) (kl0_opcodes.tsv)
+        self.assertEqual(len(self.s['unnamed']), 32)
+        self.assertEqual(c['pmi 31'], 0)
         self.assertEqual(c['pmi f4'], 15)
 
     def test_machine(self):

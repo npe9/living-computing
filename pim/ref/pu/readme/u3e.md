@@ -3437,3 +3437,159 @@ lockstep's `ipl` pin stays (plan decision 2).
   0), (10 : 9) (Area a: a0000009), wpkbb / wpkbl (b8 / b9) and PE
   registers. That is capability, not evidence: no patch file is held,
   and INIT / CLEAR are "(Don't care on Pseudo)" in the held defaults.
+
+## U3e, F3 (C) leftovers, second pass: the table's held names, 11f8, the drain (2026-12-10)
+
+Checks: `ref/pu/u3e_blttbl.py` (3 new checks, `csp_constants` widened, 4
+new injections; 18 checks, 20 injections) and `ref/pu/u3e_packet.py` (the
+new check `c9_ovf`, 2 new injections; 16 checks, 30 injections). No pin
+moves: u3e 472 / 1157 STOP 475; `event_arm_c9` stays 396 words, STOP
+11f9; the Bluespec lockstep's `pkt` pin and the mirrored word sets are
+untouched.
+
+**1. The builtin table: named, still no writer.**
+- **32d2 is two things.** The F4 fourteenth milestone's 32d2 is an
+  image-2 microword (set_marked_value's select-d word,
+  `0996bbe0820025b2`, read as R19). new_atom's 4e84 reads memory 3200 +
+  opcode, and the CSP reads the table with `get(mm, ..)` (it uses `wcs`
+  only for firm_version). Same number, two stores: the question is
+  unchanged (`two_stores`).
+- **Held names (HELD-SOURCE, `table_macro`).** pimmcsp
+  `csp_cstrace_macro` is the compile-time macro table that
+  `csp_cstrace_handler` is built with: 27 macros, each clause's constant
+  in the trailer, in order.
+  - 3000 `klb_instruction_type_table_base`, 32c0
+    `kl1_instruction_type_table_base`, 33ff
+    `kl1_instruction_type_table_end`: the reader's three put_integers.
+    So the region is the KL1-B **instruction type table**, one word per
+    decode index.
+  - 16 one-bit types: proceed 1, execute 2, execute_external 4,
+    enqueue_goal 8, .._with_priority 10, .._to_processor 20,
+    .._external 40, **apply 80**, suspend 100, otherwise 200,
+    read_eagerly 400, body_unification 800, **body_builtin 1000**,
+    guard_builtin 2000, other_klb 4000, reserved 8000.
+  - is_apply's 80 is apply_type. So an entry's bits 15..0 are the
+    instruction's type flag (INFERENCE from the names; decision 8 had
+    "V = 80 for apply, other V not determined").
+  - new_atom's flag would be body_builtin_type 1000 (INFERENCE). Laid
+    since F4's sixteenth milestone (2026-12-11): 32d2 = 00011000 in
+    `blt_ours_default`. new_atom's path does not read bits 15..0
+    (`undetermined`), so only `rule_table` discriminates it
+    (`v_body_builtin_off`).
+- **PIMM.PARAM (HELD-SOURCE, `param_step_table`).** Its "Console Break
+  Control Table" section has `(step_control_table, 16'3000)`, "Step
+  Control Table". The CSP's csbreak address table puts that name at
+  offset 72 (the (10 : 72) cell, INFERENCE as the other (10 : N) names).
+  No image-2 word names that cell by immediate. This is a base, not the
+  contents.
+- **Searched, no writer (counts).**
+  - The five CSP-side packages (pimfep, pimscsi, pimmcsp, pimmutil,
+    mpsicspR): 433 classes, 268,233 cells.
+    - Constants now include get_integer (pmi 27) and hash keys, with
+      positive controls (3000 / 33ff / 32c0 at cstrace_handler
+      @16b-@16d). One new hit: csp_halt_interrupt @73e, the halt code
+      3000 in halt_check/4 (1000 trace_begin, 1001 synchronized_gc,
+      3000), not an address.
+    - 449 cells use the atom `mm`. The writers (put/4) are
+      console_break_main (the mode / step control words), goal_converter
+      @4d3 / @4e0, pseudo_csp_init (the NCA), micro_loader (the code
+      area) and pe_access_program (generic). None has a constant address
+      in the region.
+    - set_builtin_step ORs 400 into step_control_word, not into the
+      table.
+  - Every held archive under `docs/nonlocal`, by content: 367 archives,
+    34,875 members and 2,847 loose files (PDFs and images excepted).
+    - Patterns: blttbl, newatm, instruction_type_table, kl1kp, kl1pat,
+      pimm_patch, body_builtin_type, klb_instruction, op_diff_invoker,
+      make_builtin_table and step_control_table, each also in the ESP
+      two-byte form (`#b#l#t#t#b#l`; positive control: pimmcsp.ptf).
+    - Hits outside pimmcsp:
+      - PIMM.PARAM;
+      - boot.init (patch on, `pmpsi:pimm_patch.com`);
+      - pimos.ipl's `pimm_patch_*360E.sav`: PIMOS KL1 patches, not the
+        CSP command file;
+      - `kl1cmp_blttbl`, the compiler's table, in the PDSS / GDCC
+        sources and pimm_library360E.sav;
+      - the PIMOS primers (`ifs/manuals/pimos/primer25.tex`,
+        `primer15.j.tex`). Their Pseudo Multi-PSI boot files are IMPL
+        `pmpsi:kl1kp.kbn` and PATCH `pmpsi:kl1pat.com`, with the
+        auto-boot Patch switch ON.
+  - Microcode images:
+    - image 2: the three reads, as pinned;
+    - image 1 = syspsi 0..57ff (checked);
+    - syspsi: the 14 immediates. 13 are ALU constants (compare, or,
+      subtract) or read bases, and 6e08 is the region walk's read. None
+      is followed within 8 words by a store through a MAR loaded from it
+      (static RTL reading, INFERENCE);
+    - sysidat: decode-table data (410 words at 6800), not microwords;
+    - sysinit: the 3000 block, as pinned.
+  - OCR of the held PDFs (about 1,611 in the store), with
+    `tools/ocr_grep.py`:
+    - blttbl: only `kl1cmp_blttbl` (TM-720 p.59, TM-945 p.85, TM-958
+      pp.71 and 171);
+    - no hit for builtin or instruction-type table, newatm, or the
+      Japanese table terms;
+    - アトム番号: TM-290 p.52 (printed 48) says only that the atoms in
+      CONTROL / RESULT messages need fixed numbers. TM-1044 p.23 is
+      VPIM's 8 + 24-bit atom number.
+  - VPIM (238 files): no such table. new_atom reads a global counter
+    (`_NEW_ATOM_COUNTER_OFST`) and ORs the cluster number in at bit 24.
+- **Corroboration (VPIM, HELD-SOURCE, not a cell).** Each body
+  built-in's trace builds its argument vector with
+  `f_MakeExcpNArgVect_<IO>_Sub`. That gives direction patterns for 31 of
+  the CSP's 51 names (a scratch comparison, not a check).
+  - 20 equal bltdir's exactly, new_atom's `O` among them.
+  - 3 equal in counts but not in order: new_vector, new_string,
+    set_vector_element.
+  - 8 differ in counts: new_module, create_shoen, consume_resource,
+    current_processor, merge, module_element, create_profiling_shoen,
+    and 2ff monmod / set_timer (already open).
+  - FINDING: VPIM does not confirm decision 8's in/out counts for those
+    8. None of them is laid.
+- **Most likely writer (INFERENCE): the patch step.** The held
+  `boot.init` switches patch on with `pmpsi:pimm_patch.com`, and the
+  primer's auto-boot does the same with `kl1pat.com`. A patch file's
+  `change` can write area 0 ("decision 8" part 3). Neither file is held.
+
+**2. 11f9: 11f8 is alf_overflow (INFERENCE, word-scoped, `c9_ovf`).**
+- 11f8's EM is 0c00, so EM1 (bits 15-10) is 03. The extraction was
+  re-checked after F4's 1020 correction (EM 2033: EM1 08, not 20).
+  4257's EM1 10 and 4258's EM1 28 were re-checked too.
+- EM1 03 is rassy position 3, `cond alf_overflow` (HELD-SOURCE name), on
+  11f7's set_alf add.
+  - 11f4-11f7: MAR1 := W15 + 6, then MDR1 := [C + 6] + W1d (the packet's
+    quota).
+  - 11f8 writes the sum back.
+- It is read as `pu.ALF_OVF_WORDS` reads 101f and 1329. 101e-101f has
+  the same shape: CCF 10, CNDF 7 EM1 03, and 1020 -> 1033 calls the same
+  1035 that 11f9 calls.
+- 11f9 is rassy's JMPF 9 arm, 'call' 'if cond' to 1035. `mekbn --dis`
+  prints its own label, 'return bit0'.
+- The run: 0 + 7effffff does not overflow, so 11f9 is not taken.
+  - 11fc calls 159d (C + c += the quota).
+  - Then 11fe-122e and the request send 4693-4696.
+  - 447 words, STOP 4697 (MCF EM1 0a), a word F4 reads in its own group.
+  - With F4's readings also applied (scratch, not pinned), it runs 493
+    words to the micro-trap's 6c81 CCF 0e.
+- NOT discriminated: the overflow's value (one instance). Only "a
+  decided COND, false here" is discriminated.
+- Injections, OBSERVED:
+  - `c9_ovf_off`: STOP 11f9 again, 396 words;
+  - `c9_ovf_taken`: 11f9 calls 1035, 413 words.
+- The reading is kept out of `admitted()` and PROBES, so the lockstep's
+  `pkt` and `sweep_on` pins and `PimKl1PuWords.bsv` do not move while F4
+  re-pins them. Admitting 11f8 to the pkt group is for the F5 batch.
+
+**3. The pseudo drain arm: not needed on F4's route.**
+- F4's counted run starts from u3e's boot and the held ipl:boot0/0. Its
+  packets are PE-internal: start_shoen's %start and the resource packets
+  go through the firmware's own send path into the own receive ring
+  (f4.md, twelfth milestone).
+- F4 takes only INIT values from `psi/csp_after_start.py`: peno, and
+  pecx / pecy.
+- The OURS hop is still used in the CSP -> PE direction: by
+  u3e_packet's probes (the goal packet of start(pimos, 200)) and, later,
+  by FEP replies into the PE (f4.md's scsi test_unit_ready options).
+- The CSP-boot milestone (P5b, the held pimmcsp boots the machine) is
+  where the held drain process (execute/4 clause 1, with
+  unlock_buffer/1) would replace it.

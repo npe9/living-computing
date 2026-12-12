@@ -79,7 +79,38 @@ def string_operation_5400(m):
     if n != 5:
         raise Unreached('string_operation: a vector of %d (the unary / shifting forms) not run' % n)
     e = [m.M(base + i) for i in range(5)]
-    for w in e:
+    for i, w in enumerate(e):
+        if w[0] == REF and m.M(w[1])[0] == UNDF and 'so_suspend_off' not in pimf.INJECTED:
+            # F4 eighteenth milestone, owner decision 25 (OBSERVED once,
+            # ipl:boot/0 3853: element 1, S1, a REFo to new_string's
+            # deferred output): the elements up to it written back as read
+            # (540c, 572f), the tag case 4d70-4d78 -> 0df0 / 0e12 -> 572a;
+            # A[y] := the vector, A[x] := Op (572d / 572e, rassy select d =
+            # W1d at 572e: 'so_susp_w1d'), then the shared suspension
+            # 4d80 (bodies.bb_suspend) on the four operands x, y, z, w4.
+            # A REF to a bound value, a chain, a hooked variable: NOT run.
+            # Injection 'so_suspend_off' (the old raise)
+            import bodies
+            for k in range(i + 1):
+                m.setM(base + k, e[k])
+            m.setA(m.y, v)
+            m.setA(m.x, op)
+            bodies.bb_suspend(m, w, (m.x, m.y, m.z, w4))
+        c = m.M(w[1]) if w[0] == REF else None
+        if c is not None and c[0] in (STRG, INT) and 'so_elem_ref_off' not in pimf.INJECTED:
+            # F4 eighteenth milestone (OBSERVED once, ipl:boot/0 4048, the
+            # D-code 240 of the goal suspended at 3853, woken when
+            # new_string's deferred goal bound S1): an element a REFo to a
+            # bound string: 4d70-4d78 -> 0df0 / 0df6 -> 0e10 (the STRGo row,
+            # 0e0b's twin, 'so_elem_w1d'; an INTo, boot/0 4213: 0e02, the
+            # same form), 0dfb frees the REFo's cell onto
+            # R19 (with VECT1o, as body_operand's) and the element is
+            # written back as the string (5410).  Other tags through a REFo,
+            # a REFx, a chain: NOT run.  Injection 'so_elem_ref_off'
+            from guards import free_refo
+            from vector import VECT1
+            free_refo(m, w, VECT1)
+            e[i] = w = c
         if w[0] & ~1 in (REF, UNDF) or w[0] in (0x0a, 0x0b, 0x28):
             raise Unreached('string_operation: an element %s (the suspension) not run' % fmt(w))
     p1, s1, ln, p2, s2 = e
@@ -89,8 +120,6 @@ def string_operation_5400(m):
     for w in (s1, s2):
         if w[0] & ~1 != STRG:
             raise Unreached('string_operation: %s is not a string (the exception)' % fmt(w))
-    if s1[0] & 1:
-        raise Unreached('string_operation: S1 with its MRB on (f_CopyStringMRB\'s copy) not run')
     size1, n1 = string_parts(m, s1)
     size2, n2 = string_parts(m, s2)
     if size1 != size2:
@@ -100,6 +129,19 @@ def string_operation_5400(m):
                         % (p1[1], ln[1], p2[1]))
     for i in range(5):
         m.setM(base + i, e[i])
+    if s1[0] & 1:
+        if 'so_copy_off' in pimf.INJECTED:
+            raise Unreached('string_operation: S1 with its MRB on (f_CopyStringMRB\'s copy) not run')
+        # F4 nineteenth milestone (OBSERVED, f4_segments starts 1282 / 2000:
+        # the D-code 240, S1 a STRGx of 4000 words, Op 3, HELD 8228 words
+        # 5400 .. 1ee7-1f17 ..): VPIM f_CopyStringMRB (f_reduce_string_
+        # ope.psl.c 123-137): a record as new_string's, the descriptor and
+        # every word copied (vector.copy_string, set_string_element's),
+        # then the operation on the copy; NewS1 := {STRGo, the copy}, the
+        # original and the vector's element not written.  R03 as below.
+        # Injection 'so_copy_off' (the old raise)
+        from vector import copy_string
+        s1 = copy_string(m, s1)
     size, per = size1, 32 // size1
     mask = (1 << size) - 1
     fn = STRING_OPS[op[1]]

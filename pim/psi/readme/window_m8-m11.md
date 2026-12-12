@@ -660,7 +660,8 @@ held `select_buffer/4` moves its stop past `get_buffer_instance/3`
 2 with version 1 kept, exit kills the window, the class refused without
 the substitute font), `test_win_m10_keys` (the bindings against an
 Emacs's result; undefined keys), `test_win_m10_menu` (the eight items,
-List Buffers, Save All Files, ABORT, a click away, Set Font refused),
+List Buffers, Save All Files, ABORT, a click away, Set Font refused;
+since 2026-12-11 Set Font prompts `Font:`, pmacs.md §9.2 row E),
 `test_win_m10_cal`, `test_win_m10_select`, `test_win_m10_scroll` (the
 first shown line and the place field), `test_win_m10_dedit_compiles`.
 Screens:

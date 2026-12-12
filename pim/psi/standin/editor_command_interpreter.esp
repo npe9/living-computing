@@ -127,7 +127,7 @@ attribute fails_back := 0;
 % this way, inside the command that sent it); a window's datum is X's
 % {data, D} heap vector as it came.  OURS.
 % INTERPOLATED (selector and body OURS): see the note above.
-:next_input(I, X) :- :get(I!input, X);
+:next_input(I, X) :- got(I, X);
 
 % :clear_input(I) -- pmacs.md §4.9 (2026-11-27), OURS selector (the
 % editor's clear_input/1): every input not yet read is dropped, and a
@@ -135,11 +135,69 @@ attribute fails_back := 0;
 % INTERPOLATED (selector OURS, body INFERENCE): see the note above.
 :clear_input(I) :- drained(I!input), I!prefix := none;
 
+% PMACS FEATURES (2026-12-11; docs/simpos/subsystems/pmacs.md §9, the
+% feature table, row K): KEYBOARD MACROS.  IPSJ 114007 §5 (PDF p2,
+% PRINTED prose, read as page images): Pmacs has "a keyboard macro
+% function that runs several commands at once"; its example combines
+% "move the cursor to the line's end", "insert `.`" and "move the cursor
+% to the next line" and "assigns it to a key", after which "you only
+% type that key".  The keys that define, end and run a macro (C-x (,
+% C-x ), C-x e) are INFERENCE (Emacs analogy: the ESP manual overview
+% PDF p25 calls Pmacs "based on Emacs"); M-x bind_keyboard_macro (the
+% assignment to a key) is an OURS name.  The macro is the inputs as they
+% were read (keys, and the atoms of menu items), kept by this
+% interpreter, the window's (OURS: per window); it replays through the
+% same reading, so a prompt's typed answer replays too.  `recording` 1
+% while a macro is defined, `macro` its inputs newest first, `last_macro`
+% the macro last defined, `playing` the inputs a macro still has to give,
+% `macros` the keys a macro was assigned to, each [Key | Inputs] (lists,
+% not vectors: see THE LOOP FAILS BACK).
+% INTERPOLATED (representation OURS): see the note above.
+attribute recording := 0, macro := [], last_macro := [], playing := [], macros := [];
+
+% :start_macro(I) -- OURS selector (the editor's start_kbd_macro/1, C-x
+% (): the inputs from now on are recorded.  Fails while one is.
+% INFERENCE (Emacs analogy), pmacs.md §9 row K.
+% INTERPOLATED (selector OURS, body INFERENCE): see KEYBOARD MACROS.
+:start_macro(I) :- I!recording == 0, I!recording := 1, I!macro := [];
+% :end_macro(I) -- OURS selector (C-x )): recording ends; the macro is
+% the inputs recorded less the two that ended it (C-x and `)`, which were
+% read before this runs).  Fails when no macro is being defined.
+% INFERENCE (Emacs analogy), pmacs.md §9 row K.
+% INTERPOLATED (selector OURS, body INFERENCE): see KEYBOARD MACROS.
+:end_macro(I) :- I!recording == 1, I!recording := 0,
+        without_ending(I!macro, M), reversed(M, [], Keys),
+        I!last_macro := Keys;
+% :call_macro(I) -- OURS selector (C-x e): the last macro defined is run,
+% its inputs read before any typed after; fails when none was defined.
+% INFERENCE (Emacs analogy), pmacs.md §9 row K.
+% INTERPOLATED (selector OURS, body INFERENCE): see KEYBOARD MACROS.
+:call_macro(I) :- Keys = I!last_macro, Keys \== [], played(I, Keys);
+% :bind_macro(I, Key) -- OURS selector (M-x bind_keyboard_macro): Key
+% runs the last macro defined from now on (before the editor's own
+% binding of it: IPSJ 114007 §5's "assign it to a key").  Fails when no
+% macro was defined.  RECONSTRUCTED-FROM-MANUAL (the assignment, IPSJ
+% 114007 §5), the way OURS, pmacs.md §9 row K.
+% INTERPOLATED (selector OURS, body RECONSTRUCTED-FROM-MANUAL): see
+% KEYBOARD MACROS.
+:bind_macro(I, Key) :- Keys = I!last_macro, Keys \== [],
+        I!macros := [[Key | Keys] | I!macros];
+% :finish(I) -- OURS selector (the editor's execute_command/2 of `exit`
+% by name, pmacs.md §9 row X): the command loop ends after the input
+% being run, as after a typed C-x C-z.  OURS.
+% INTERPOLATED (selector and body OURS): see the note above.
+:finish(I) :- I!done := 1;
+% :dispatch(I, X) -- OURS selector (the editor's search, pmacs.md §9 row
+% S): X run as a typed input is (a key that ends an incremental search
+% is then run as a command, INFERENCE: Emacs's isearch).  OURS.
+% INTERPOLATED (selector and body OURS): see the note above.
+:dispatch(I, X) :- input(I, X);
+
 local
 
 % window M10: one input, then (unless it was exit) the window redisplayed
 loop(I) :- I!fails_back == 1, !, failing_loop(I);
-loop(I) :- :get(I!input, X), run(I, X), then(I);
+loop(I) :- got(I, X), run(I, X), then(I);
 
 then(I) :- I!done == 1, !, I!done := 0;
 % P1 (2026-12-03): with `deferred` set, no redisplay while another input
@@ -175,7 +233,7 @@ failing_loop(I) :- repeated(I), iteration(I, Done), Done == 1, !, I!done := 0;
 repeated(_);
 repeated(I) :- repeated(I);
 
-iteration(I, Done) :- :get(I!input, X), run(I, X), Done = I!done, ended(I, Done), !;
+iteration(I, Done) :- got(I, X), run(I, X), Done = I!done, ended(I, Done), !;
 
 ended(_, 1) :- !;
 ended(I, _) :- I!deferred == 1, :try_to_see(I!input, _), !;
@@ -202,7 +260,8 @@ datum(I, Request) :- request(I, Request, Request!selector);
 % window M10: the binding tables (see the head comment)
 input(I, X) :- P = I!prefix, P \== none, !, I!prefix := none, prefixed(I, P, X);
 input(I, X) :- command_of(I!editor, X, M), !, do(I, M);
-input(I, X) :- printable(X), !, :current_buffer(I!editor, B), :insert_code(B, X);
+input(I, X) :- bound_macro(I!macros, X, Keys), !, played(I, Keys);
+input(I, X) :- printable(X), !, :self_insert(I!editor, X);
 input(I, X) :- :undefined_key(I!editor, X);
 
 prefixed(I, control_x, X) :- control_x_of(I!editor, X, M), !, do(I, M);
@@ -211,9 +270,25 @@ prefixed(I, escape, X) :- escape_of(I!editor, X, M), !, do(I, M);
 prefixed(I, P, X) :- :undefined_key(I!editor, {P, X});
 
 command_of(E, X, M) :- :command(E, X, M), !;
+command_of(_, X, M) :- default_command(X, M);
 control_x_of(E, X, M) :- :control_x(E, X, M), !;
 control_c_of(E, X, M) :- :control_c(E, X, M), !;
 escape_of(E, X, M) :- :escape(E, X, M), !;
+
+% PAPYRUS (2026-12-10) FINDING, INFERENCE: the mouse buttons' default
+% bindings come after every class's command/3, not in standard_editor's
+% table.  The held papyrus##my_text_editor (demo/EDITOR/my_editor.esp.1:
+% 7-27) inherits pmacs_standard_editor through its second nature
+% my_term_reader, ahead of my_proof_expander -> my_goal_pointer, whose
+% `:command(Editor,mouse#r,reverse_goal)` and `mouse#l,goal_with_mouse`
+% (my_point.esp.1:14-15) are the manual's "right click on the formula"
+% (3.9 2(b)); with TM-388's depth-first order (psi/librarian.py) a
+% pmacs_standard_editor binding of the buttons would shadow them, so
+% Pmacs's own table did not bind them there (INFERENCE).  The defaults
+% (mouse#r the EDITOR MENU, mouse#l the point to the click) are OURS, as
+% they were in standard_editor.esp.
+default_command('mouse#r', show_menu);
+default_command('mouse#l', cursor_with_mouse);
 
 do(I, control_x) :- !, I!prefix := control_x;
 do(I, control_c) :- !, I!prefix := control_c;
@@ -229,6 +304,29 @@ printable(X) :- integer(X), X >= 32, X < 127, !;
 printable(X) :- integer(X), X >= 16#"2121", X =< 16#"7E7E";
 
 % pmacs.md §4.9: the inputs not yet read dropped
+% KEYBOARD MACROS (2026-12-11, see above): the next input, from a macro
+% being played first, else the input stream (and then recorded while a
+% macro is defined)
+got(I, X) :- [X | R] = I!playing, !, I!playing := R;
+got(I, X) :- :get(I!input, X), recorded(I, X);
+
+recorded(I, X) :- I!recording == 1, !, I!macro := [X | I!macro];
+recorded(_, _);
+
+played(I, Keys) :- appended(Keys, I!playing, P), I!playing := P;
+
+bound_macro([[K | Keys] | _], X, Keys) :- K == X, !;
+bound_macro([_ | Ms], X, Keys) :- bound_macro(Ms, X, Keys);
+
+without_ending([_, _ | M], M) :- !;
+without_ending(_, []);
+
+reversed([], R, R);
+reversed([X | Xs], R0, R) :- reversed(Xs, [X | R0], R);
+
+appended([], L, L);
+appended([X | Xs], L, [X | T]) :- appended(Xs, L, T);
+
 drained(S) :- :try_to_get(S, _), !, drained(S);
 drained(_);
 

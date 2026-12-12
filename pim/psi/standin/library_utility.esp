@@ -80,6 +80,25 @@ attribute output := 0;
 % ds_bep.esp:2060-2100; no template file: OURS)
 :save(UT, Ids) :- save_lines(UT!output, Ids);
 
+% :set_package(UT, Package), :get_package(UT, ^Package) -- PAPYRUS (IFS
+% No.23, 2026-12-10).  INTERPOLATED (selectors USAGE: the held
+% papyrus##data_base_manipulator set_package/3 sends set_package/2 with
+% the user's package (`system_macro`, ...) and set_class_items/2 then
+% get_package/2 to list that package's classes, demo/DATA_BASE/
+% manipulator.esp.1:752-780; the COPY keeps a slot `package` it sets at
+% create/2 and has get_package/2 answer the process's package checked,
+% cil ds_bep.esp:3147-3154, 3240-3243, its set_package/2 commented out
+% there, `% 90/ 1/30`); body OURS: the package set is kept and answered;
+% none set: the user's default package `user` (librarian_simpos.py
+% USER_PACKAGE, INFERENCE there).
+% LABEL: INFERENCE (the SIMPOS 7 pair from its one held caller)
+:set_package(UT, Package) :- UT!package := Package;
+% INTERPOLATED (selector USAGE manipulator.esp.1:752-780, see above; body OURS)
+:get_package(UT, Package) :- UT!package \== 0, !, Package = UT!package;
+:get_package(_, user);
+% OURS representation: the package set_package/2 gave (0: none)
+attribute package := 0;
+
 local
 
 held_output(_, 0) :- !;

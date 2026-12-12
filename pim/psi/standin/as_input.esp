@@ -21,6 +21,16 @@ instance
 % TM-125 p18; body OURS): the next input's data; with none, the process
 % waits.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18 5.6; the buffer OURS)
+% PAPYRUS (2026-12-10): a window that shares its superior's buffer
+% (with_superior_input_buffer, TM-125 p11) reads that buffer, the one its
+% input goes to (basic_window.esp input_buffer/2), as read_sense/2 does
+% there.  USAGE: the held papyrus##prover_menu, made with nature([with_
+% superior_input_buffer]) in the input editor window (demo/EDITOR/
+% input_editor.esp.1), is read with `:read(Object!prover_menu,ItemId)`
+% (:119-120) for the DO IT its label menu (also with_superior_input_
+% buffer, prover_menu.esp.1:133-140) delivers.
+% LABEL: INFERENCE (TM-125 p11 "shares"; the lookup OURS)
+:read(W, Code) :- :input_buffer(W, B), !, :get(B, {_, Code, _, _, _});
 :read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
 
 % :clear_buffer(W) -- INTERPOLATED (selector USAGE MENDELS mendel_win.esp:

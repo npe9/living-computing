@@ -141,7 +141,6 @@ Differences from the printed pages, all listed:
 | `standin/process.esp` | `catch/5`: catch/8 with no abort goal (control.esp do/2) | INTERPOLATED |
 | `standin/basic_window.esp` | `get_inside_pixel_size/3`: the inside in dots (scawin.esp:196-198) | INTERPOLATED |
 | `standin/basic_window.esp` | option `size(manipulator)`: 0 x 0, no sweep, so the program's minimum applies (ctree.esp:90-104; manual ch. 3 steps 1-3). `position(manipulator)` stays ignored: placing it at the mouse moved KNOV's windows (test_knov, MEASURED) | INFERENCE |
-| `standin/as_graphics.esp` | `copy/9`: the view's drawings become the source's, moved (scawin.esp redisplay/1); not cut at the block | INFERENCE |
 | `standin/standard_io_window.esp` | `get_position/3` of a top window not drawn yet: the option's place, or the mouse for `manipulator` (cwindow.esp:33-45; ch. 3 step 4) | INFERENCE |
 | `standin/standard_io_window.esp` | `get_parsing_operator/2`, `set_parsing_operator/2`, as pmacs_window's (cwindow.esp:40) | INTERPOLATED |
 | `standin/standard_editor.esp` | `move_to_input_position/1`: the point to the buffer's end (ccwindow.esp:29-31) | INFERENCE |
@@ -156,6 +155,11 @@ as_graphics it would be a second primary beside as_output's clear/1 in
 every essential window, and ESP ORs primaries (TM-388 §3.4). GOG's
 board backtracks into it and its route ran ten times slower: 12 s became
 130 s, and test_gog_esp timed out (MEASURED 2026-12-10).
+
+as_graphics copy/9 (scawin.esp redisplay/1's block copy from the world
+window into the view) is master's, from ICOTEXT: the destination's
+drawings become the source's inside the block, moved. This branch's own
+copy/9 was dropped at the merge.
 
 No new SIMPOS class was needed on this route. The five missing classes
 are not sent to: with_mouse_scroll and with_default_mouse are natures
@@ -222,33 +226,36 @@ debugger, the file menu).
 | 10 | smplx_max3 | `max = 5` |
 | 11 | halt | every CAL window gone (Fig. 3) |
 
-## Pins moved (row by row against master 220bcd2c's stand-ins)
+## Pins moved (row by row against master 795c71ae's stand-ins, 2026-12-11)
 
-- `psi/test_csp.py` test_totals 10,996 -> 11,017 rows. The 21 new rows
-  are pimmcsp classes inheriting the new stand-in methods, and none is
-  gone: get_inside_pixel_size/3 (12, success), get/set_parsing_operator
-  (2, success), read/2 (3) and move_to_input_position/1 (2) refused at a
-  slot-constant receiver, copy/9 (1, an illegal_input trap on an unbound
-  operand), catch/5 (1, unbound receiver). 4 rows changed:
-  csp_eyecon get_position/3 now succeeds, and three
+- `psi/test_csp.py` test_totals goes from 11,160 to 11,180 rows. There
+  are 20 new rows, all pimmcsp classes inheriting the new stand-in
+  methods, and none is gone:
+  - get_inside_pixel_size/3: 12, success;
+  - get_parsing_operator/2 and set_parsing_operator/2: 2, success;
+  - read/2 (3) and move_to_input_position/1 (2): refused at a
+    slot-constant receiver;
+  - catch/5: 1, unbound argument.
+
+  4 rows changed. csp_eyecon get_position/3 now succeeds, and three
   pimos_local_login_requester rows pass it and stop at directory
-  retrieve/3. The outcome counts are 3,873 / 1,369 / 5,713, exception 33.
-  The categories: run +16, artefact +6, files +3, standin -4. Master's
-  10,996 was reproduced exactly with master's seven stand-in files
-  swapped in.
-- `psi/test_espc.py`: the FEP census goes from 1,604 to 1,606 rows. The
+  retrieve/3. The outcomes are 3,926 / 1,391 / 5,802 (success +15,
+  refused +5). The categories move by run +15, artefact +6, files +3,
+  standin -4. Master's 11,160 was reproduced exactly with master's six
+  stand-in files swapped in.
+- `psi/test_espc.py`: the FEP census goes from 1,682 to 1,684 rows. The
   2 new inherited rows are pimos_window read/2 and pimos_window_editor
   move_to_input_position/1. Both are refused at a slot-constant receiver,
-  so the refused count is 460 and the slot-constant count is 223. With
-  the recipes (test_step3f), move_to_input_position/1 succeeds and read/2
-  waits for a key: 919 / 292 / 377, and 'would suspend' is 33.
-  test_step3i's forward census is 1,606.
-- No other pin moved (quick_checks, QC_WIN=1).
+  so refused is 502 and the slot-constant count is 266. With the recipes
+  (test_step3f), move_to_input_position/1 succeeds and read/2 waits for a
+  key: 958 / 320 / 388, and 'would suspend' is 44. test_step3i's forward
+  census is 1,684.
+- No other pin moved.
 
 ## Injections
 
 `tools/injections/cal_esp.json`, run with `tools/inject_run.py`
-(2026-12-10): 12 injections, all caught; the observed failure sets are the
+(2026-12-11): 11 injections, all caught; the observed failure sets are the
 file's `expect` lists and `psi/test_cal_esp.py`'s header. Every stand-in
 and model in the table above has one. `input_position_missing` and
 `pmacs_read_missing` are caught only by the route's pins.

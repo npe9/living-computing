@@ -67,6 +67,9 @@ Use:
     python3 -I psi/tutorial.py --t7 [--png DIR]
         # T7, the second session (t7_script): DIR/tutorial_t7_*.png and
         # tutorial_*_t7_process.png
+    python3 -I psi/tutorial.py --me [--png DIR]
+        # T1/T6 (2026-12-10): the whole session from the typed login as
+        # `me`/`me` to shut down: DIR/tutorial_me_{login*,kill*,shut_down*}.png
 """
 import hashlib
 import os
@@ -236,6 +239,38 @@ def t5_script():
             ('t5_ratio2', ['click l %d %d' % OBJECT2_AT, 'quiet', 'type 4', 'key enter', 'quiet'])]
 
 
+# T1 and T6 (2026-12-10), `--me`: the session from SIMPOS's login to its
+# shut down.  TM-134 folio 62 §6.5 (1) (PRINTED): SIMPOS waits for a user
+# name, then a password; an unregistered user types `me` for both
+# (standin/login_program.esp, standin/user.esp).  Folio 63 §6.5 (6)
+# (PRINTED): the system menu's debugger item, then `kill`: the debugger's
+# window and its objects' windows vanish; then the system menu's `shut
+# down`: every window vanishes and SIMPOS ends (coordinator.esp).
+# The places (OURS, MEASURED on the drawn menus): the create/kill pop-up
+# opens at the click on `debugger`, its `kill` the second row (rows 16
+# dots from 21 below the top, as the system menu's); `shut down` is the
+# last item of the system menu's second column (row 5).
+KILL_ITEM = (DEBUGGER_ITEM[0] + 30, DEBUGGER_ITEM[1] + 45)
+SHUT_DOWN_ITEM = (978, 652)
+
+
+def login_script(name='me', password='me'):
+    """T1: the login prompt, the name and the password typed (the
+    password not echoed), then RETURN: the screen blank, `USER : me`."""
+    return [('login_prompt', ['quiet']),
+            ('login_typed', [('text', name), 'key enter', 'quiet', ('text', password), 'quiet']),
+            ('login', ['key enter', 'quiet'])]
+
+
+def end_script():
+    """T6: kill the debugger from the system menu, then shut down."""
+    menu = ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']
+    return [('kill_menu', menu + ['click l %d %d' % DEBUGGER_ITEM, 'quiet']),
+            ('kill', ['click l %d %d' % KILL_ITEM, 'quiet']),
+            ('shut_down_menu', menu),
+            ('shut_down', ['click l %d %d' % SHUT_DOWN_ITEM, 'quiet'])]
+
+
 # T7 (2026-12-03), TM-134 §6.6, Fig. 6-4 (folio 67): a second session.
 # The Pmacs window swept at the lower left, clear of the Librarian's
 # windows (OURS; Fig. 6-4 has Pmacs's echo line at the lower left, under
@@ -324,15 +359,19 @@ def t7_script():
     return out
 
 
-def script(typed=True, t5=True):
-    """[(stage name, [script lines])] in order."""
-    out = pmacs_script() if typed else []
+def script(typed=True, t5=True, me=False):
+    """[(stage name, [script lines])] in order.  ME (T1/T6): from the
+    typed login to shut down."""
+    out = login_script() if me else []
+    out += pmacs_script() if typed else []
     out += [('system_menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
             ('librarian', ['click l %d %d' % LIBRARIAN_ITEM, 'quiet'])]
     for c in CLASSES:
         out += catalogue_compile(c)
     if t5:
         out += t5_script()
+    if me:
+        out += end_script()
     return out
 
 
@@ -359,16 +398,17 @@ def compile_lines(lines, t, pos):
     return out, t, pos
 
 
-def run(stages=None, typed=True, t5=True, t7=False):
+def run(stages=None, typed=True, t5=True, t7=False, me=False):
     """Run the drive.  -> (session, stop, {stage: frame rows}).  STAGES
     (default all) stops after the named stage's last batch.  TYPED (the
     default) types the three files in Pmacs; False puts them on the disk
     (place(), the drive before P1).  T7: the second session instead
-    (t7_script(), the files placed)."""
+    (t7_script(), the files placed).  ME (T1/T6, 2026-12-10): booted to
+    SIMPOS's login prompt, logged in as `me`, and ended by shut down."""
     import simpos_live as SL
     if t7:
         typed = False
-    plan = t7_script() if t7 else script(typed, t5)
+    plan = t7_script() if t7 else script(typed, t5, me)
     events, t, pos = [], 0, None
     marks = []
     for name, lines in plan:
@@ -378,7 +418,7 @@ def run(stages=None, typed=True, t5=True, t7=False):
         if stages and name == stages:
             break
     inp = SL.Input()
-    sess = SL.Session(SL.Screen(None))
+    sess = SL.Session(SL.Screen(None), typed_login=me)
     if not typed:
         for c in CLASSES:
             place(sess.m, c + '.esp', file_text(c))
@@ -460,13 +500,17 @@ def png(rows, path):
 
 def main(argv):
     out = argv[argv.index('--png') + 1] if '--png' in argv else None
-    sess, stop, frames = run(typed='--placed' not in argv, t7='--t7' in argv)
+    sess, stop, frames = run(typed='--placed' not in argv, t7='--t7' in argv, me='--me' in argv)
     print('stop', stop and (stop.cause, str(stop.detail)[:300]))
     for name, rows in frames.items():
         print(name, frame_sha(rows)[:16])
         # T7: the second session's own stages only (its Librarian steps
         # before the edit repeat the first session's)
-        if out and ('--t7' not in argv or name.startswith('t7_') or name.endswith('_t7_process')):
+        if out and '--me' in argv:
+            # T1/T6: the new stages only (the rest are the first session's)
+            if name.startswith(('login', 'kill', 'shut_down')):
+                png(rows, os.path.join(out, 'tutorial_me_%s.png' % name))
+        elif out and ('--t7' not in argv or name.startswith('t7_') or name.endswith('_t7_process')):
             png(rows, os.path.join(out, 'tutorial_%s.png' % name))
     for c in CLASSES:
         got = saved_files(sess.m, c + '.esp')

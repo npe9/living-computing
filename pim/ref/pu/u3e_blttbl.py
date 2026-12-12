@@ -57,7 +57,8 @@ The table.  u3e's firmware-order run stops at 475 in new_atom's slow arm:
     integer 3000, pimscsi scsi_device a7 3100 (twice), and the integer
     3201 (12801) at a class-header-like cell of many classes (version-
     like, not an address: INFERENCE), counted.
-  No held writer of 3000-33ff (or of 32d2) is found.  Searched: the three
+  No held writer of 3000-33ff (or of 32d2) is found (the second pass below
+  widens the search).  Searched: the three
   microcode images and sysinit by immediate; the CSP, FEP, SCSI and util
   packages by constant; the decompiled IPL (asm/kl1decomp.py, every
   module) and the PIMOS KL1 source (pimos.tar.Z) for 3000-33ff literals;
@@ -93,7 +94,7 @@ above entry(); the checks:
     two blocks at 200 hold {00, 0} at 3d2.
   - na_run: new_atom at u3e's 475 (firmware order, a copy of the state)
     with BLT_RULES on (word-scoped, INFERENCE, inert in pu.py) and
-    BLT_OURS laid (32d2 {INTo, 00010000}, 3d2 {COD, 2d2}: OURS, rows in
+    BLT_OURS laid (32d2 {INTo, 00011000}, 3d2 {COD, 2d2}: OURS, rows in
     ref/pu/readme/boot_assumptions.md): 100 held words to the end, the
     writes pinned (NA_PINNED): the argument count {3c, 1}, a fresh
     variable in A05 and the record, the code cell {COD, 2d2}, the goal
@@ -105,7 +106,32 @@ above entry(); the checks:
     there by design (the firmware defers the atom).
 apply_blttbl(p, on) is the hook for another run (F4) to apply both.
 
-INJECTIONS (--inject NAME), OBSERVED 2026-12-08, each fails only the
+Second pass (2026-12-10; ref/pu/readme/u3e.md "F3 (C) leftovers, second
+pass"): the table's held names, and the search widened.
+  - csp_constants also scans get_integer (pmi 27) and hash keys: one more
+    hit, csp_halt_interrupt @73e get_integer 3000, the halt code in
+    halt_check/4's switch (1000, 1001, 3000), not an address.
+  - table_macro (HELD-SOURCE): pimmcsp##csp_cstrace_macro, the
+    compile-time macros csp_cstrace_handler is built with, names 3000
+    klb_instruction_type_table_base, 32c0 kl1_instruction_type_table_base
+    and 33ff kl1_instruction_type_table_end (the reader's three
+    put_integers), and 16 one-bit instruction types: proceed_type 1 ..
+    apply_type 80 (is_apply's 80) .. body_builtin_type 1000,
+    guard_builtin_type 2000, other_klb_type 4000, reserved_type 8000.  So
+    bits 15..0 of an entry are the instruction's type flag (INFERENCE from
+    the names: the value is not read by new_atom's path).
+  - param_step_table (HELD-SOURCE): PIMM.PARAM's "Console Break Control
+    Table" section gives step_control_table 16'3000, "Step Control
+    Table"; the CSP's csbreak address table puts it at offset 72 (the
+    (10 : 72) cell, INFERENCE as the other (10 : N) names); no image-2
+    word names that cell by immediate.  A base, not the contents.
+  - two_stores: 32d2 is also an image-2 microword (set_marked_value's
+    select-d word that F4's fourteenth milestone read as R19); 4e84 reads
+    memory 3200 + opcode.  Two stores, one number: the question is
+    unchanged.  Image 1 equals syspsi 0..57ff (checked).
+
+INJECTIONS (--inject NAME), OBSERVED 2026-12-08 (re-run 2026-12-10 with the
+second pass's checks: 20 of 20 caught, sets unchanged; 2026-12-11: + v_body_builtin_off, 21), each fails only the
 checks named:
   - blt_index_plus1: the fact pairs read one index high.  Fails:
     csp_names, rule_table.
@@ -137,6 +163,16 @@ checks named:
   - dcode_imm_unrotated: 4eec / 4ef0's immediate not byte-rotated.
     Fails: dcode_table.
   - unread_bit16: bit 16 among the varied fields.  Fails: undetermined.
+  - const_no_getint (2026-12-10): get_integer left out.  Fails:
+    csp_constants.
+  - macro_pairs_shifted (2026-12-10): the macro constants paired one
+    clause off.  Fails: table_macro.
+  - param_key_word (2026-12-10): step_control_word read for the table.
+    Fails: param_step_table.
+  - wcs_img1 (2026-12-10): 32d2 looked up in image 1.  Fails: two_stores.
+  - v_body_builtin_off (2026-12-11, F4 sixteenth milestone): 32d2's bits
+    15..0 back to 0.  Fails: rule_table (only: new_atom's path does not
+    read them; na_run and u3e_past_475 unchanged).
 """
 import os
 import sys
@@ -312,15 +348,27 @@ CONST_PINNED = {('pimmcsp', 'pimmcsp##csp_cstrace_handler', 0x16b): 0x3000,
                 ('pimmcsp', 'pimmcsp##csp_cstrace_handler', 0x16d): 0x32c0,
                 ('pimmcsp', 'pimmcsp##csp_halt_interrupt', 0x726): 0x3000,
                 ('pimscsi', 'pimscsi##scsi_device', 0x42b): 0x3100,
-                ('pimscsi', 'pimscsi##scsi_device', 0x462): 0x3100}
+                ('pimscsi', 'pimscsi##scsi_device', 0x462): 0x3100,
+                # second pass: get_integer 3000 in halt_check/4's switch on the
+                # halt code (1000 trace_begin, 1001 synchronized_gc, 3000):
+                # a halt code, not an address
+                ('pimmcsp', 'pimmcsp##csp_halt_interrupt', 0x73e): 0x3000}
 V3201_PINNED = 54
 
 
 def csp_constants():
+    """integer cells, put_integer (a7) and, since the second pass
+    (2026-12-10), get_integer (pmi 27, the compiled-fact shape) and hash
+    keys in 3000-33ff."""
     hits, n3201 = {}, 0
     for pkg in ('pimfep', 'pimscsi', 'pimmcsp', 'pimmutil', 'mpsicspR'):
         for c in ptfdump.parse(pkg)[2]:
             for n, t, lo, v in ptfdump.cells(c)[0]:
+                if t == 0xa0:
+                    for key, _a, _b in v[2]:
+                        if key and isinstance(key[2], int) and LO <= key[2] <= HI:
+                            hits[(pkg, c['id'], n)] = key[2]
+                    continue
                 if not isinstance(v, int):
                     continue
                 if t == 0 and LO <= v <= HI:
@@ -330,7 +378,113 @@ def csp_constants():
                         hits[(pkg, c['id'], n)] = v
                 elif t in (0x20, 0x21) and v >> 24 == 0xa7 and LO <= v & 0xffff <= HI:
                     hits[(pkg, c['id'], n)] = v & 0xffff
+                elif t == 0x20 and v >> 24 in GETINT_OPS and LO <= v & 0xffff <= HI:
+                    hits[(pkg, c['id'], n)] = v & 0xffff
     return hits, n3201
+
+
+GETINT_OPS = [0x27]                     # injection const_no_getint: []
+
+
+# ---- the table's held names (second pass, 2026-12-10) ----
+#
+# csp_cstrace_macro is a compile-time macro table (expand/7, a 27-key hash):
+# each clause names a constant whose text is in the class's trailer, in
+# clause order ('# 16 "3000"' = radix 16).  csp_cstrace_handler is compiled
+# with it.  HELD-SOURCE names and values.
+MACRO_PINNED = [
+    ('op_get_constant', 0x3b8), ('op_get_integer', 0x3b9), ('op_get_nil', 0x3ba),
+    ('op_get_value', 0x3bc), ('op_get_bound_value', 0x3bd), ('op_get_atom0', 0x3c0),
+    ('op_get_atom31', 0x3df), ('op_diff_invoker_type', 0x20),
+    ('klb_instruction_type_table_base', 0x3000), ('kl1_instruction_type_table_base', 0x32c0),
+    ('kl1_instruction_type_table_end', 0x33ff),
+    ('proceed_type', 0x1), ('execute_type', 0x2), ('execute_external_type', 0x4),
+    ('enqueue_goal_type', 0x8), ('enqueue_goal_with_priority_type', 0x10),
+    ('enqueue_goal_to_processor_type', 0x20), ('enqueue_goal_external_type', 0x40),
+    ('apply_type', 0x80), ('suspend_type', 0x100), ('otherwise_type', 0x200),
+    ('read_eagerly_type', 0x400), ('body_unification_type', 0x800),
+    ('body_builtin_type', 0x1000), ('guard_builtin_type', 0x2000),
+    ('other_klb_type', 0x4000), ('reserved_type', 0x8000)]
+MACRO_SHIFT = [0]                       # injection macro_pairs_shifted
+
+
+def table_macro():
+    """[(name, value)] of csp_cstrace_macro in clause order."""
+    import re
+    c, cs = cls('pimmcsp', 'pimmcsp##csp_cstrace_macro')
+    names = [ptfdump.show(c, cell).split(', ')[1] for cell in cs
+             if ptfdump.show(c, cell).startswith('pmi-atom get r0, ')]
+    tr = ' '.join(ptfdump.trailer(c, ptfdump.cells(c)[1]))
+    vals = [int(d, int(r)) for r, d in re.findall(r'# (\d+) "([0-9A-Fa-f]+)"', tr)]
+    k = MACRO_SHIFT[0]
+    return list(zip(names, vals[k:] + vals[:k]))
+
+
+def param_text():
+    """PIMM.PARAM (two-byte JIS, read as EUC-JP, NFKC) as lines."""
+    import unicodedata
+    sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
+    import psdpim
+    d = psdpim.member('SYSTEM.DIR/PIMM.PARAM')
+    out, i = bytearray(), 0
+    while i < len(d) - 1:
+        a, b = d[i], d[i + 1]
+        if 0x21 <= a < 0x7f and 0x21 <= b < 0x7f:
+            out += bytes([a | 0x80, b | 0x80])
+            i += 2
+        else:
+            if a in (0, 10, 13):
+                out += b'\n'
+            i += 1
+    return [ln.strip() for ln in unicodedata.normalize('NFKC', out.decode('euc-jp', 'replace')).split('\n')
+            if ln.strip()]
+
+
+PARAM_KEY = ['step_control_table']      # injection param_key_word: step_control_word
+
+
+def param_step_table():
+    """(PIMM.PARAM's value line and comment for the step control table, the
+    CSP csbreak address table's offset for it, image-2 words whose S2
+    immediate is that (10 : N) cell)."""
+    import re
+    ls = param_text()
+    i = [k for k, ln in enumerate(ls) if ln.startswith('(' + PARAM_KEY[0])]
+    line = ls[i[0]] if i else None
+    note = ls[i[0] + 1] if i else None
+    sect = [ln for ln in ls[:i[0]] if 'Table' in ln][-1:] if i else []
+    m = re.search(r"16.([0-9A-Fa-f]+)\)", line or '')
+    val = int(m.group(1), 16) if m else None
+    c, cs = cls('pimmcsp', 'pimmcsp##csp_csbreak_address_table')
+    off = None
+    for a, b in zip(cs, cs[1:]):
+        if ptfdump.show(c, a) == 'pmi-atom get r0, ' + PARAM_KEY[0] and b[1] == 0x20 and b[3] >> 24 == 0x27:
+            off = b[3] & 0xffff
+    img = mekbn.Firmware().img2
+    named = []
+    for a, x in enumerate(img):
+        sc = mekbn.field(x, 'SC2F')
+        if x and mekbn.field(x, 'SD2F') and 8 <= sc <= 0xc and off is not None \
+                and PU.sc2_imm_rassy(x, sc) in (off, PU.param_base() + off):
+            named.append(a)
+    return val, (note or '').strip('% '), (sect[0] if sect else '').strip('% '), off, named
+
+
+PARAM_PINNED = (0x3000, 'Step Control Table', 'Console Break Control Table', 0x72, [])
+
+# 32d2 is also an image-2 microword address (F4's SEL_D_LOW_R_WORDS reading,
+# set_marked_value's select-d word): the WCS word and the memory cell are
+# different stores.  4e84's S2 immediate 3200 is a memory address (MAR1 :=
+# 3200 + the opcode at 4e85-4e86; the CSP reads it with get(mm, ..)).
+WCS_32D2_PINNED = (0x0996bbe0820025b2, 0x3200)
+WCS_IMAGE = ['img2']                    # injection wcs_img1
+
+
+def two_stores():
+    fw = mekbn.Firmware()
+    img = getattr(fw, WCS_IMAGE[0])
+    x = img[0x4e84]
+    return img[0x32d2], PU.sc2_imm_rassy(fw.img2[0x4e84], mekbn.field(x, 'SC2F')), fw.img1 == mekbn.syspsi()[:len(fw.img1)]
 
 
 # ---- the pseudo machine's drain ----
@@ -418,9 +572,22 @@ def entry(n_in, n_out, mrb=0, v=0):
 BLT_OURS = {}
 
 
+# F4 sixteenth milestone (the F3 (C) second pass's queued item (a), u3e.md
+# "second pass"): 32d2's bits 15..0 := body_builtin_type 1000, the type flag
+# of a body built-in in the held CSP macro table pimmcsp##csp_cstrace_macro
+# (16 one-bit types, apply 80 = is_apply's; INFERENCE that new_atom's entry
+# carries its kind's flag).  NOT discriminated: new_atom's path does not
+# read bits 15..0 (only the CSP's get_type would, as Value).  Injection
+# 'v_body_builtin_off' (bits 15..0 := 0, the old cell).  The rule table
+# (rule(), RULE_PINNED) keeps V = 0 except apply.
+BLT_BODY_BUILTIN_V = 0x1000
+V_BODY_BUILTIN = [True]
+
+
 def blt_ours_default():
     d = NEW_ATOM_DIRS
-    return {0x3000 + NEW_ATOM_INDEX: (0x00, entry(d.count('i'), d.count('o'))),
+    v = BLT_BODY_BUILTIN_V if V_BODY_BUILTIN[0] else 0
+    return {0x3000 + NEW_ATOM_INDEX: (0x00, entry(d.count('i'), d.count('o'), 0, v)),
             DCODE_TABLE + (NEW_ATOM_INDEX & 0xff): (COD_TAG, DCODE_NEW_ATOM)}
 
 
@@ -717,6 +884,28 @@ def checks(verbose=False):
     got, order = pmp_drain()
     ok = got == DRAIN_PINNED and order[:2] == ['selector unlock_buffer/1', 'selector send_to_PE/2']
     res.append(('pmp_drain', ok, 'execute/4 device arm: %s' % ' -> '.join(order)))
+    # second pass (2026-12-10): the table's held names
+    mac = table_macro()
+    d = dict(mac)
+    ok = mac == MACRO_PINNED and d.get('apply_type') == BLT_APPLY_V \
+        and (d.get('klb_instruction_type_table_base'), d.get('kl1_instruction_type_table_end'),
+             d.get('kl1_instruction_type_table_base')) == (lo, hi, first)
+    res.append(('table_macro', ok, 'csp_cstrace_macro: %d macros; klb_instruction_type_table_base %s,'
+                ' kl1_instruction_type_table_base %s .. _end %s; apply_type %s (= is_apply\'s %x),'
+                ' body_builtin_type %s' % (len(mac), *('%x' % d[k] if k in d else '-' for k in (
+                    'klb_instruction_type_table_base', 'kl1_instruction_type_table_base',
+                    'kl1_instruction_type_table_end', 'apply_type')), BLT_APPLY_V,
+                    '%x' % d['body_builtin_type'] if 'body_builtin_type' in d else '-')))
+    got = param_step_table()
+    res.append(('param_step_table', got == PARAM_PINNED,
+                'PIMM.PARAM %s: %s 16\'%s (%s); CSP csbreak offset %s; image-2 words naming that'
+                ' cell: %s' % (got[2], PARAM_KEY[0], '-' if got[0] is None else '%x' % got[0], got[1],
+                               '-' if got[3] is None else '%x' % got[3], got[4] or 'none')))
+    w, imm, img1 = two_stores()
+    ok = (w, imm) == WCS_32D2_PINNED and img1
+    res.append(('two_stores', ok, 'WCS 32d2 = %016x (set_marked_value\'s select d word, F4); 4e84\'s'
+                ' memory immediate %s; image 1 = syspsi 0..57ff: %s'
+                % (w, '-' if imm is None else '%x' % imm, img1)))
     res += entry_checks(verbose)
     return res
 
@@ -740,7 +929,9 @@ def entry_checks(verbose=False):
     dflt = blt_ours_default()[0x3000 + NEW_ATOM_INDEX][1]
     got_p = dict(names=len(rt), with_dirs=len(dirs), no_operands=len(none), apply_v=napply,
                  new_atom=na, csp_vs_encoding=mism)
-    ok = got_p == RULE_PINNED and na == dflt
+    # the laid cell: the rule's fields, and bits 15..0 body_builtin_type
+    # 1000 (F4 sixteenth milestone; the rule itself keeps V = 0)
+    ok = got_p == RULE_PINNED and na == dflt & ~0xffff and dflt & 0xffff == BLT_BODY_BUILTIN_V
     res.append(('rule_table', ok, '%d CSP names, %d with bltdir directions (entry determined but'
                 ' for MRB and V), %d without operands (nop, exefp, irsco); V = 80 for %d (apply);'
                 ' new_atom (2d2) %s -> %08x; 32d2 laid %08x'
@@ -807,7 +998,13 @@ INJECT = {
     'dirs_swapped': lambda: DIRS_SWAP.__setitem__(0, True),
     'csp_mask_ff': lambda: CSP_MASK.__setitem__(0, 0xff),
     'dcode_imm_unrotated': lambda: IMM_RAW.__setitem__(0, True),
+    'v_body_builtin_off': lambda: V_BODY_BUILTIN.__setitem__(0, False),
     'unread_bit16': lambda: UNREAD_EXTRA.append(('bit16', lambda c: (c[0], c[1] ^ 0x10000))),
+    # second pass (2026-12-10)
+    'const_no_getint': lambda: GETINT_OPS.clear(),
+    'macro_pairs_shifted': lambda: MACRO_SHIFT.__setitem__(0, 1),
+    'param_key_word': lambda: PARAM_KEY.__setitem__(0, 'step_control_word'),
+    'wcs_img1': lambda: WCS_IMAGE.__setitem__(0, 'img1'),
 }
 
 

@@ -28,29 +28,47 @@ repository):
   - the stop: fts##estimate @274, vector_element index 0 of an empty
     vector (sort_est_vector/2 on no estimates; psi/readme/utter.md).
 
-Units: the KL0 rows and the stand-in and writer rules Utter needed, each
-against its source (labels in the code).
+The repair route (owner decision (b), 2026-12-10, OURS; utter.py
+--route repair): class knowledge_evaluater compiled by espc from its held
+source with Eval passed on; past KL0 row blt e5 (fts##cts @4da, a row
+since the F6 sixth milestone) and past fts##estimate @359 (blt f4
+if_less_than on two floats, 5.0 < 4.0: compared as blt 66 since the F6
+seventh milestone) it stops in qxt##lib @2da at blt 39 (FRSTloc in the
+held mnemonic table; no kl0_opcodes.tsv row).
+The control route (the same class compiled unchanged) gives the held
+route's whole report (RepairRoute).
 
-Injections, OBSERVED 2026-12-09 (python3 tools/inject_run.py
-tools/injections/utter.json; 17 of 17 caught, each failed set as listed
-there; S = test_dialogue, test_standard_output, test_stop):
+Units: the KL0 rows and the stand-in and writer rules Utter needed, each
+against its source (labels in the code), and the repair's text change.
+
+Injections, OBSERVED 2026-12-10, re-observed 2026-12-11 (python3 tools/inject_run.py
+tools/injections/utter.json; 18 of 18 caught, each failed set as listed
+there; S = test_dialogue, test_repair_output, test_repair_stop,
+test_standard_output, test_stop):
   output_end_unused              S
   double_click_passed_over       S
   accessor_writes_nothing        S
   object_with_package            test_dialogue, test_unparse_object
   c7_const_other_swapped         S
   get_integer_word_float_as_int  S
-  float_slot_zero                test_float_slot
+  float_slot_zero                test_float_slot (test_repair_stop too from the e5 row until the
+                                 F6 seventh milestone: f4 now compares the slot's float either way)
   no_standard_output             S
-  wildcard_unsorted              S
+  wildcard_unsorted              S but test_repair_stop (since the F6 seventh milestone)
   asserta_at_end                 test_dynamic_facts
   retract_keeps_fact             test_dynamic_facts
-  dynamic_fact_args_from_0       S, test_dynamic_facts
-  putt_term_as_string            test_standard_output
-  new_line_nothing               test_standard_output
-  unbound_least_off              test_less_than_unbound, test_standard_output, test_stop
-  unbound_greatest               test_less_than_unbound, test_standard_output, test_stop
-  flash_missing                  test_standard_output, test_stop
+  dynamic_fact_args_from_0       S but test_repair_stop, test_dynamic_facts (F6 seventh)
+  putt_term_as_string            test_repair_output, test_standard_output
+  new_line_nothing               test_repair_output, test_standard_output
+  unbound_least_off              test_control_is_held, test_less_than_unbound, test_standard_output,
+                                 test_stop (the refusal's address differs between held and espc code)
+  unbound_greatest               test_less_than_unbound, test_standard_output, test_stop (the
+                                 repair route binds Eval: no unbound comparison on it)
+  flash_missing                  test_standard_output, test_stop, test_repair_output,
+                                 test_repair_stop (since the e5 row the repair route reaches
+                                 fts's putf traces)
+  repair_off                     test_repair_output, test_repair_stop (the repair route compiles the
+                                 class unrepaired: the held stop comes back)
 """
 import json
 import os
@@ -70,22 +88,25 @@ LIMIT = 300      # s for the whole session (about 4 s, 2026-12-09)
 _RUN = {}
 
 
-def session():
-    """(stop, report) of the whole session, run once in a child process
-    killed after LIMIT s (psi/test_knov.py's form)"""
-    if 'all' not in _RUN:
+def session(route='held'):
+    """(stop, report) of the whole session on ROUTE (utter.ROUTES), run
+    once per route in a child process killed after LIMIT s
+    (psi/test_knov.py's form)"""
+    if route not in _RUN:
         args = [sys.executable, '-I', os.path.join(HERE, 'utter.py'), 'run', '--report']
+        if route != 'held':
+            args += ['--route', route]
         try:
             p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
         except subprocess.TimeoutExpired:
-            _RUN['all'] = ('timeout', {})
-            return _RUN['all']
+            _RUN[route] = ('timeout', {})
+            return _RUN[route]
         lines = p.stdout.split('\n')
         if p.returncode != 0 or len(lines) < 2 or not lines[1].startswith('report: '):
-            _RUN['all'] = ('crashed: %s' % p.stderr[-500:], {})
+            _RUN[route] = ('crashed: %s' % p.stderr[-500:], {})
         else:
-            _RUN['all'] = (lines[0][len('stop: '):], json.loads(lines[1][len('report: '):]))
-    return _RUN['all']
+            _RUN[route] = (lines[0][len('stop: '):], json.loads(lines[1][len('report: '):]))
+    return _RUN[route]
 
 
 def ascii_lines(text):
@@ -156,7 +177,100 @@ class Session(unittest.TestCase):
                                      'set_connect_mode 0'])
 
 
+class RepairRoute(unittest.TestCase):
+    """--route repair (owner decision (b), 2026-12-10, OURS): class
+    knowledge_evaluater compiled by espc from its held source with Eval
+    passed on (utter.repair_source); --route control: the same class
+    compiled with no change"""
+
+    def test_control_is_held(self):
+        # espc's compilation of the held source behaves as the held
+        # template on this session: the whole report (stop, where, every
+        # window's text) is the held route's.  So on the repair route
+        # the substitution is the only change in behaviour
+        self.assertEqual(session('control'), session('held'))
+
+    def test_repair_stop(self):
+        # past fts##estimate (the held route's stop) to KL0 row blt e5
+        # in fts##cts (CTS.esp:196 `list(Value)`) until the F6 sixth
+        # milestone gave blt e5 a row (if_list); since then past cts, back
+        # in fts##estimate @359, where blt f4 if_less_than met two floats
+        # (5.0 < 4.0; kl0.py's if_less_than took integers only) until the
+        # F6 seventh milestone: f4 compares as blt 66 (the held f4 words'
+        # non-integer arm is LESST's, ref/psi3 kl0_check --cmp), so the
+        # route goes on through tour##generator @4a into qxt and stopped at
+        # blt 39 (FRSTloc in syspsi's mnemonic table, no tsv row) until the
+        # F6 eighth milestone gave blt 39 first_location and blt 2d
+        # set_location_element rows and blt 25 its location arm (qxt
+        # lib.esp new_obj_term_cell/2, KNOWN-PLAINTEXT; kl0.Loc), and the
+        # debugger_window stand-in putc/2 (s_IF.esp:99).  Now qxt writes the
+        # turn's m_content / m_gen terms (test_repair_output), and
+        # tour##sancho_driver's show_surface/3 fails: its initialize
+        # (s_drive.esp:27-28) creates font:kanji_28.font, which no held
+        # file holds.  :utter fails, the turn backtracks into its other
+        # answers (16 generator runs in all), start/0's repeat makes the
+        # windows anew, and the session idles at tt_situation's menu
+        # (the read of the next situation file).  Several broken runs
+        # end at the same idle (utter.json: output_end_unused and three
+        # more no longer fail this test), so test_repair_output is the
+        # discriminating one for the repair route
+        stop, r = session('repair')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(r['stages'], [n for n, _ in utter.script()])
+        self.assertEqual(r['where'][:6], ['simpos##process:suspend/2 + dispatcher @4',
+                                          'simpos##stream @78', 'simpos##stream @54',
+                                          'tour##tt_situation @91', 'tour##tt_situation @24',
+                                          'tour##tt_top_level @1e6'])
+
+    def test_repair_output(self):
+        # the turn as on the held route up to tour_6's two traces; then
+        # convert.esp:62's `\q \q` lines, one per node the evaluator now
+        # keeps (four: n5, n4, n2, n3's contents with their sentence
+        # structures ti(...)); then, since the F6 sixth milestone's blt e5
+        # row, fts's traces (create_tree_structure 4 .. set_connect_mode
+        # 11); since the F6 seventh milestone the route runs on past the
+        # estimate's if_less_than with no more lines to the qxt stop.
+        # F6 eighth milestone: past qxt's first_location, a blank line
+        # (putc 10) and qxt's m_content / m_gen lines (s_IF.esp
+        # write_to_qxt_internal), three m_gen per run; the run fails in
+        # sancho_driver (test_repair_stop) and the turn backtracks: 16
+        # generator runs, 48 m_gen.  The dialogue window is made anew by
+        # start/0's repeat, so it is not compared with the held route's
+        stop, r = session('repair')
+        self.assertEqual(dialogue(r), '')
+        ls = ascii_lines(standard_output(r))
+        tail = ls[:-1] if ls[-1] == '' else ls
+        i = tail.index('subgoal_path_about_previous_system_utterance_goal(A)')
+        self.assertEqual(tail[i - 1], 'fail_to_retract_system_belief')
+        after = tail[i + 1:]
+        self.assertEqual(after[4:10], ['create_tree_structure 4', '1 2 3 4 estimate_and_reduce_order',
+                                       'convert_cts 4', 'determine_attribute_mode 11',
+                                       'set_connect_mode 11', ''], after[:12])
+        self.assertTrue(after[10].startswith('m_content(id=1,sid=1)::'), after[10])
+        self.assertTrue(after[12].startswith('m_gen(id=1)::top(1=top(mood= '), after[12])
+        self.assertIn('connective= ', after[12])
+        self.assertEqual(sum(ln.startswith('m_gen(id=') for ln in tail), 48)
+        self.assertEqual(sum(ln == 'create_tree_structure 4' for ln in tail), 16)
+        after = after[:4]
+        self.assertTrue(all(' ti(' in ln and '[mood= ' in ln for ln in after), after)
+        self.assertTrue(after[0].startswith('good('), after[0])
+        self.assertIn('modality= ', after[0])
+        self.assertIn('[fov= ##,pov= ###]', after[1])
+        self.assertEqual(sum('attention= ' in ln for ln in after), 2)
+
+
 class Units(unittest.TestCase):
+    def test_repair_source(self):
+        # the repair (OURS) adds Eval at the slip's three sites in the
+        # held class text (soc_IF.esp:113, 115, 122) and nowhere else
+        src = utter.evaluater_source()
+        self.assertTrue(src.startswith('class knowledge_evaluater has'))
+        self.assertEqual(src.count(utter.SLIP), 3)
+        fixed = utter.repair_source(src)
+        self.assertEqual(fixed.count(utter.SLIP), 0)
+        self.assertEqual(fixed.count(utter.REPAIRED), 3)
+        self.assertEqual(fixed.replace(utter.REPAIRED, utter.SLIP), src)
+
     def test_unparse_object(self):
         # an object is written `$` and its class's name (TM-134 Fig. 6-4's
         # Variable Window; simpos_files.unparse)

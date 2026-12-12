@@ -101,6 +101,22 @@ attribute yanks := [];
 % INTERPOLATED (selector and body OURS): see THE YANK BUFFER above.
 :top_yank(Class, S) :- [S | _] = Class!yanks;
 
+% PMACS FEATURES (2026-12-11, pmacs.md §9 row E): THE WHITEBOARD, the
+% coordinator's one text shared by every window (TR-046 p28, PRINTED: its
+% control#"r" and control#"w" read and write it), which the EDITOR MENU's
+% To Whiteboard and From Whiteboard use; kept here (OURS place), 0 while
+% nothing was written.  INFERENCE.
+% INTERPOLATED (representation OURS): see the note above.
+attribute whiteboard := 0;
+% :put_whiteboard(#standard_editor, String) -- OURS selector: String is
+% the whiteboard's text (pmacs.md §9 row E).  INFERENCE.
+% INTERPOLATED (selector OURS, body INFERENCE): see THE WHITEBOARD.
+:put_whiteboard(Class, S) :- Class!whiteboard := S;
+% :whiteboard(#standard_editor, String) -- OURS selector: the whiteboard's
+% text; fails while nothing was written (pmacs.md §9 row E).  INFERENCE.
+% INTERPOLATED (selector OURS, body INFERENCE): see THE WHITEBOARD.
+:whiteboard(Class, S) :- S = Class!whiteboard, S \== 0;
+
 % :create(#Class, Window, Interpreter, ^Editor) -- MENDELS's method editor
 % (2026-11-27), INTERPOLATED (selector and arguments USAGE: MENDELS
 % med_pmacs.esp:132 `:create(#med_pmacs_editor, Win, InterP, Editor)`,
@@ -199,7 +215,9 @@ attribute wp_mode := 1;
 :command(Editor, key#up, previous_line);
 :command(Editor, control#"x", control_x);
 :command(Editor, control#"c", control_c);
-:command(Editor, mouse#r, show_menu);
+% (mouse#r to show_menu and mouse#l to cursor_with_mouse moved to the
+% interpreter's defaults, editor_command_interpreter.esp default_command/2:
+% PAPYRUS 2026-12-10 FINDING there)
 % PMACS RECONSTRUCTION (2026-11-27, pmacs.md §3.2): C-v and ESC v
 % RECONSTRUCTED-FROM-MANUAL (KWIC manual kwod.tex:229-238: ctrl-V, meta-V,
 % "conforming to SIMPOS-pmacs's cursor movement commands"; ESC as Emacs's
@@ -211,7 +229,6 @@ attribute wp_mode := 1;
 :command(Editor, control#"y", yank);
 :command(Editor, control#"v", view_next_screen);
 :command(Editor, key#esc, escape);
-:command(Editor, mouse#l, cursor_with_mouse);
 % the EDITOR MENU's items (show_menu/1)
 :command(Editor, abort, abort);
 :command(Editor, list_buffers, list_buffers);
@@ -241,6 +258,12 @@ attribute wp_mode := 1;
 % manual (RECONSTRUCTED-FROM-MANUAL, see above), w INFERENCE.
 :escape(Editor, #"v", view_previous_screen);
 :escape(Editor, #"w", copy_region);
+% EUODHILOS (IFS No.28, 2026-12-10): meta#"<" given to execute_command/2
+% (DB/db3.esp:649, :657 `:execute_command(Editor,meta#"<")` after a
+% buffer is shown): the beginning of the buffer (INFERENCE, Emacs's M-<;
+% the meta# value OURS, espc MODIFIED_BASE).
+% LABEL: INFERENCE (selector USAGE euod; body the goto_beginning above)
+:command(Editor, meta#"<", goto_beginning);
 
 % WINDOW M10: THE COMMANDS (bodies OURS; see the head comment).
 % INTERPOLATED (selector OURS, body OURS): see THE COMMANDS.
@@ -249,6 +272,12 @@ attribute wp_mode := 1;
 :backward_character(Editor) :- buffer(Editor, B), :backward_character(B);
 % INTERPOLATED (selector OURS, body OURS): see THE COMMANDS.
 :next_line(Editor) :- buffer(Editor, B), :column(B, C), :next_line(B, C);
+% PMACS FEATURES (2026-12-11, pmacs.md §9 row V): with the state variable
+% next_new_line not 0, C-n on the last line adds an empty line and goes
+% there (INFERENCE from the HELD-SOURCE name, kappa2 KMACS.ESP:31, and
+% GOG's execute_command/2 use below; Emacs's next-line-add-newlines).
+:next_line(Editor) :- Editor!next_new_line \== 0,
+        buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E), :insert_code(B, 10);
 % INTERPOLATED (selector OURS, body OURS): see THE COMMANDS.
 :previous_line(Editor) :- buffer(Editor, B), :column(B, C), :previous_line(B, C);
 % INTERPOLATED (selector HELD, body OURS): see THE COMMANDS.
@@ -425,7 +454,11 @@ attribute wp_mode := 1;
 % other view active (the window's exchange_window/1).  INFERENCE (Emacs
 % analogy C-x o), pmacs.md §4.7.
 % INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §4.7.
-:other_window(Editor) :- :exchange_window(Editor!window);
+:other_window(Editor) :- :exchange_window(Editor!window), !;
+% PMACS FEATURES (2026-12-11, pmacs.md §9 row O): with one view, the view
+% C-x 1 hid is shown (CIL man/editor.tex:98-100, RECONSTRUCTED-FROM-MANUAL;
+% pmacs_window show_hidden_view/1).
+:other_window(Editor) :- :show_hidden_view(Editor!window);
 % :one_window(Editor) -- OURS selector (C-x 1): one view again.
 % INFERENCE (Emacs analogy), pmacs.md §4.7.
 % INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §4.7.
@@ -517,9 +550,10 @@ attribute wp_mode := 1;
 % Its items are verbatim from IPSJ 36239 p5 (SCREENSHOT, 2.50; window.md
 % §2.11; TM-229 p6 has `Set Same Font` for the fifth, VARIANT), one
 % column (OURS).  Each item's value is an atom the window's input gets
-% when it is chosen, bound by the table above.  Only ABORT, List Buffers
-% and Save All Files are stood in: the other five are bound to methods no
-% class has, so choosing one is refused loudly ("not in the stand-in").
+% when it is chosen, bound by the table above.  ABORT, List Buffers and
+% Save All Files were stood in first; the other five since 2026-12-11
+% (pmacs.md §9 row E: Set Font, Set Echo Font, Set Window Size, From
+% Whiteboard, To Whiteboard).
 :show_menu(Editor) :-
         :editor_menu(#coordinator, Editor!window,
                      [[{"ABORT", abort}, {"List Buffers", list_buffers},
@@ -557,6 +591,22 @@ attribute wp_mode := 1;
 % interpreter's, OURS)
 :execute_command(Editor, X) :- :command(Editor, X, M), M \== control_x, M \== control_c,
         M \== escape, !, executed(Editor, M);
+% PMACS FEATURES (2026-12-11, pmacs.md §9 row X): the other forms held
+% code gives execute_command/2.  A string is a command's name
+% (kappa2 user_if/pb/typewin.esp:303 `:execute_command(PBEDIT,"exit")`,
+% the list form [control#"x",control#"z"] commented out above it): the
+% atom of that name (class symbolizer enter_atom/3) run as M-x runs it: an
+% input atom the table binds (exit ends the command loop), else the
+% editor's one-argument method of that name, else `Undefined command`
+% (OURS words).  A list of keys is a prefix key and the key after it
+% (typewin.esp:302).  A meta code (cil es_trc.esp:765-775: "pmacs_command
+% allows control_code and meta_code", given to execute_command/2) is ESC
+% and its character, by the escape table.  INFERENCE from those uses.
+:execute_command(Editor, S) :- string(S, _, _), !, executed_by_name(Editor, S);
+:execute_command(Editor, [K | Ks]) :- keys_executed(Editor, K, Ks), !;
+:execute_command(Editor, X) :- integer(X), X >= 16#"8300", X < 16#"8380",
+        value(X - 16#"8300", C), meta_char(C, J), :escape(Editor, J, M), !,
+        executed(Editor, M);
 :execute_command(Editor, _) :- :not_stood_in(Editor, execute_command_of_an_unbound_input);
 % :recenter(Editor) -- C-l: the window drawn again (Emacs's recenter; the
 % point's line is not moved to the middle, OURS).
@@ -568,6 +618,478 @@ attribute wp_mode := 1;
 % failed: a beep (OURS).
 % INTERPOLATED (selector and body OURS): see THE COMMANDS.
 :command_failed(Editor, _) :- :beep(Editor!window);
+
+% ======================================================================
+% PMACS FEATURES (2026-12-11): docs/simpos/subsystems/pmacs.md §9, the
+% feature table; each method below cites its row there.  The sources are
+% IPSJ 114007 (PDF pp.1-2, read as page images: §2's list, editing "by
+% character, word, line and page", "comment handling", "upper and lower
+% case conversion", "paren matching", "localising the edit range"
+% (narrowing), "auto-save"; §5: state variables, keyboard macros,
+% program macros), the CIL manual's list of PMACS commands (held, IFS
+% cil man/editor.tex:60-127, PRINTED: m-< m->, c-space, c-s and c-r with
+% the keys they take, c-x c-v, c-x s, c-x o in one window; :268 M-x
+% set_size), chal INSTALL:5-10 (M-x set_package, `Package Name(user):`)
+% and the held call sites named at each method.  A key the sources do not
+% give is Emacs's (INFERENCE: the ESP manual overview PDF p25 calls Pmacs
+% "based on Emacs").
+
+% THE STATE VARIABLES (pmacs.md §9 row V).  IPSJ 114007 §5: Pmacs "has
+% several state variables, and changing their values customises it to
+% the user's taste", for example "whether a string search distinguishes
+% upper and lower case" (PRINTED prose).  overwrite_mode and
+% next_new_line are HELD-SOURCE names: kappa2's editors (nature
+% standard_editor) give them values (utility/fmp/KMACS.ESP:31-32,
+% KMACS2.ESP:52-53, rep/REPPROCESS.ESP:302-303 `next_new_line := 0,
+% overwrite_mode := 1`), and euod's ras_pmacs_editor (DEF/def.esp:
+% 463-469) reads `Editor!overwrite_mode`, which it does not declare:
+% inserting a code when it is 0, replacing when not.  Their meanings are
+% INFERENCE (Emacs's overwrite-mode and next-line-add-newlines); the
+% defaults 0 (overwrite_mode INFERENCE, Emacs's; next_new_line OURS, so a
+% typed C-n stops at the last line as at window M10).  distinguish_case
+% (the printed example), auto_save_interval and comment_column are OURS
+% names, with OURS defaults 0, 0 (no auto-save) and 32 (Emacs's
+% comment-column).  `typed` counts the codes typed since the last
+% auto-save, `last_search` is the last string searched for, `package`
+% set_package/1's answer, `romaji` romaji_mode/1's switch (OURS).
+% INTERPOLATED (representation OURS): see the note above.
+attribute overwrite_mode := 0, next_new_line := 0;
+attribute distinguish_case := 0, auto_save_interval := 0, comment_column := 32;
+attribute typed := 0, last_search := [], package := "user", romaji := 0;
+
+% THE BINDINGS (pmacs.md §9; the table's key column).  CIL man/
+% editor.tex:75-76 (m-< m->), :104-117 (c-s, c-r), :121 (c-x c-v), :124
+% (c-x s): RECONSTRUCTED-FROM-MANUAL; ESC as meta OURS (§3.3); the
+% others INFERENCE (Emacs's keys for the capabilities IPSJ 114007 §2 and
+% §5 list).
+% INTERPOLATED (bodies OURS): see pmacs.md §9.
+:command(Editor, control#"s", search_forward);
+:command(Editor, control#"r", search_backward);
+:command(Editor, meta#">", goto_end);
+:command(Editor, meta#"x", extended_command);
+:control_x(Editor, #"s", save_file);
+:control_x(Editor, control#"v", visit_file);
+:control_x(Editor, #"h", mark_whole_buffer);
+:control_x(Editor, control#"q", toggle_read_only);
+:control_x(Editor, #"n", narrow_to_region);
+:control_x(Editor, #"w", widen);
+:control_x(Editor, #"(", start_kbd_macro);
+:control_x(Editor, #")", end_kbd_macro);
+:control_x(Editor, #"e", call_last_kbd_macro);
+:control_x(Editor, control#"u", upcase_region);
+:control_x(Editor, control#"l", downcase_region);
+:escape(Editor, #"<", goto_beginning);
+:escape(Editor, #">", goto_end);
+:escape(Editor, #"f", forward_word);
+:escape(Editor, #"b", backward_word);
+:escape(Editor, #"d", kill_word);
+:escape(Editor, key#del, backward_kill_word);
+:escape(Editor, #"e", forward_sentence);
+:escape(Editor, #"a", backward_sentence);
+:escape(Editor, #"]", forward_paragraph);
+:escape(Editor, #"[", backward_paragraph);
+:escape(Editor, #"u", upcase_word);
+:escape(Editor, #"l", downcase_word);
+:escape(Editor, #"c", capitalize_word);
+:escape(Editor, #";", indent_for_comment);
+:escape(Editor, control#"f", forward_sexp);
+:escape(Editor, control#"b", backward_sexp);
+:escape(Editor, #"x", extended_command);
+
+% :self_insert(Editor, Code) -- OURS selector (Emacs's
+% self-insert-command): the interpreter sends it for a printable key
+% (IPSJ 114007 Fig. 3, PRINTED figure: the command interpreter "sends a
+% message to the editor object").  Code goes in at the point.  With
+% overwrite_mode not 0 it replaces the code at the point unless that ends
+% a line (INFERENCE: euod def.esp:463-469, see THE STATE VARIABLES); in a
+% read-only buffer the key beeps and `Buffer is read-only` is echoed
+% (INFERENCE, Emacs's words); with auto_save_interval N > 0 the buffer is
+% auto-saved after every N codes typed (pmacs.md §9 row A).  With the
+% variables at their defaults it is window M10's insert_code/2 at the
+% point.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 rows V, A, G.
+:self_insert(Editor, X) :-
+        Editor!overwrite_mode == 0, Editor!auto_save_interval == 0, !,
+        buffer(Editor, B), typed_in(Editor, B, X);
+:self_insert(Editor, X) :-
+        buffer(Editor, B), typed_in(Editor, B, X), auto_saved(Editor);
+
+% :auto_save(Editor) -- OURS selector (pmacs.md §9 row A): a buffer that
+% visits a file and is modified is written as the file's new version,
+% with `Auto saving...done` in the echo line; otherwise nothing.
+% RECONSTRUCTED-FROM-MANUAL that Pmacs auto-saves (IPSJ 114007 §2); where
+% and when INFERENCE (Emacs's auto-save-visited-file-name: on SIMPOS's
+% versioned files a save never overwrites, man15 PDF p73); the words
+% Emacs's.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row A.
+:auto_save(Editor) :-
+        buffer(Editor, B), F = B!file, F \== 0, B!modified == 1, !,
+        :contents(B, Text), :new_version(F, Text, New), :saved(B, New),
+        :message(Editor, "Auto saving...done");
+:auto_save(_);
+
+% :forward_word(Editor), :backward_word(Editor) -- OURS selectors (ESC f,
+% ESC b): the point past the next word's end, or to the start of the word
+% before it.  A word is a run of letters, digits, kana and kanji (ASCII
+% or JIS).  RECONSTRUCTED-FROM-MANUAL that Pmacs edits by word (IPSJ
+% 114007 §2, TM-229 p6); the moves and keys INFERENCE (Emacs analogy).
+% Each fails (a beep) when there is no word to move over.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row W.
+:forward_word(Editor) :-
+        buffer(Editor, B), :current_position(B, P), word_end(B, P, E), :move_to(B, E);
+% INTERPOLATED (selector OURS, body INFERENCE): see forward_word/1.
+:backward_word(Editor) :-
+        buffer(Editor, B), :current_position(B, P), word_start(B, P, S), :move_to(B, S);
+% :kill_word(Editor), :backward_kill_word(Editor) -- OURS selectors (ESC
+% d, ESC DEL): the text to the next word's end (from the previous word's
+% start) killed into the yank buffer.  INFERENCE (Emacs analogy), as
+% forward_word/1.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row W.
+:kill_word(Editor) :-
+        buffer(Editor, B), :current_position(B, P), word_end(B, P, E),
+        cut_to_yank(Editor, B, P, E);
+% INTERPOLATED (selector OURS, body INFERENCE): see kill_word/1.
+:backward_kill_word(Editor) :-
+        buffer(Editor, B), :current_position(B, P), word_start(B, P, S),
+        cut_to_yank(Editor, B, S, P);
+
+% :forward_sentence(Editor), :backward_sentence(Editor) -- OURS selectors
+% (ESC e, ESC a): the point past the next sentence's end (a `.`, `?` or
+% `!` followed by layout or the text's end; the text's end if none), or
+% to the start of the sentence before it.  INFERENCE (Emacs analogy).
+% No held source names sentences: IPSJ 114007 §2 lists "character, word,
+% line, page and so on"; pmacs.md §9 row W, an open decision.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row W.
+:forward_sentence(Editor) :-
+        buffer(Editor, B), :current_position(B, P), :end_of_buffer(B, L), P < L,
+        :text(B, T), drop(T, P, R), sentence_end(R, P, L, E), :move_to(B, E);
+% INTERPOLATED (selector OURS, body INFERENCE): see forward_sentence/1.
+:backward_sentence(Editor) :-
+        buffer(Editor, B), :current_position(B, P), P > 0,
+        :text(B, T), sentence_start(T, 0, P, 0, gap, S), :move_to(B, S);
+% :forward_paragraph(Editor), :backward_paragraph(Editor) -- OURS
+% selectors (ESC ], ESC [, the keys of Emacs's first versions): the point
+% to the start of the next empty line after a paragraph (the text's end
+% if none), or to that of the empty line before the paragraph (its start
+% if none).  INFERENCE (Emacs analogy), as the sentence moves.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row W.
+:forward_paragraph(Editor) :-
+        buffer(Editor, B), :current_position(B, P), :end_of_buffer(B, L), P < L,
+        :text(B, T), lines_of(T, 0, 0, empty, Ls), paragraph_after(Ls, P, L, E),
+        :move_to(B, E);
+% INTERPOLATED (selector OURS, body INFERENCE): see forward_paragraph/1.
+:backward_paragraph(Editor) :-
+        buffer(Editor, B), :current_position(B, P), P > 0,
+        :text(B, T), lines_of(T, 0, 0, empty, Ls), paragraph_before(Ls, P, 0, S),
+        :move_to(B, S);
+
+% :upcase_word(Editor), :downcase_word(Editor), :capitalize_word(Editor)
+% -- OURS selectors (ESC u, ESC l, ESC c): the text to the next word's
+% end made upper case, lower case, or its words' first letters upper and
+% the rest lower; the point after it.  :upcase_region(Editor),
+% :downcase_region(Editor) (C-x C-u, C-x C-l): the region's, the point
+% and the mark kept.  ASCII and JIS letters.  RECONSTRUCTED-FROM-MANUAL
+% that Pmacs converts case (IPSJ 114007 §2, "upper and lower case
+% conversion"); the commands and keys INFERENCE (Emacs analogy).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row C.
+:upcase_word(Editor) :- recased_word(Editor, upper);
+% INTERPOLATED (selector OURS, body INFERENCE): see upcase_word/1.
+:downcase_word(Editor) :- recased_word(Editor, lower);
+% INTERPOLATED (selector OURS, body INFERENCE): see upcase_word/1.
+:capitalize_word(Editor) :- recased_word(Editor, capital);
+% INTERPOLATED (selector OURS, body INFERENCE): see upcase_word/1.
+:upcase_region(Editor) :- recased_region(Editor, upper);
+% INTERPOLATED (selector OURS, body INFERENCE): see upcase_word/1.
+:downcase_region(Editor) :- recased_region(Editor, lower);
+
+% :indent_for_comment(Editor) -- OURS selector (ESC ;): on a line with a
+% `%` (ESP's comment), the point after it and the blank after it; else
+% `% ` added at the line's end, after blanks up to comment_column (at
+% least one), the point after it.  RECONSTRUCTED-FROM-MANUAL that Pmacs
+% handles comments (IPSJ 114007 §2, "comment handling"); the command, its
+% key and the column INFERENCE (Emacs's indent-for-comment); `%` from ESP.
+% A `%` inside a quote is taken as a comment's (OURS simplification).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row M.
+:indent_for_comment(Editor) :-
+        buffer(Editor, B), :beginning_of_line(B), :current_position(B, S),
+        :end_of_line(B), :current_position(B, E),
+        :text(B, T), drop(T, S, R), commented(Editor, B, R, S, E);
+
+% :forward_sexp(Editor), :backward_sexp(Editor) -- OURS selectors (ESC
+% C-f, ESC C-b): over the next (previous) bracketed group to its matching
+% bracket, or over a word; ( [ { and their closers, ASCII or JIS, nested
+% kinds matched.  A closer of another kind, or none, fails (a beep).
+% RECONSTRUCTED-FROM-MANUAL that Pmacs matches parentheses (IPSJ 114007
+% §2, "paren matching"); the commands and keys INFERENCE (Emacs's
+% forward-sexp); quotes and comments are not skipped (OURS).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row P.
+:forward_sexp(Editor) :-
+        buffer(Editor, B), :current_position(B, P), :text(B, T), drop(T, P, R),
+        past_layout(R, P, R1, P1), sexp_end(R1, P1, E), :move_to(B, E);
+% INTERPOLATED (selector OURS, body INFERENCE): see forward_sexp/1.
+:backward_sexp(Editor) :-
+        buffer(Editor, B), :current_position(B, P), P > 0, :text(B, T),
+        before(T, P, [], Rev), back_layout(Rev, P, Rev1, P1), sexp_start(Rev1, P1, S),
+        :move_to(B, S);
+
+% :see_region(Editor, String) -- HELD selector (cal-esp deb2.12/dedit.esp
+% :495, :513 copy2/1, copy/1; kappa2 user_if/pb/inwin.esp:357 after
+% mark_whole_buffer/1): the text between the point and the mark; fails
+% with no mark.  INFERENCE from those uses (Emacs's region).
+% INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §9 row G.
+:see_region(Editor, S) :-
+        buffer(Editor, B), :get_mark(B, M), :current_position(B, P),
+        ordered(P, M, From, To), :see_position(B, From, To - From, S);
+% :replace_region(Editor, New, Old) -- HELD selector (dedit.esp:420
+% set_goal/4: `:mark(Editor)` at the line's end, the point moved before
+% the prompt, then `:replace_region(Editor, Str, _)`): the region's text
+% Old replaced by New, the point after it.  INFERENCE from that use (that
+% the third argument is the old text: INFERENCE, the only sender leaves
+% it unread).
+% INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §9 row G.
+:replace_region(Editor, New, Old) :-
+        buffer(Editor, B), :get_mark(B, M), :current_position(B, P),
+        ordered(P, M, From, To), :see_position(B, From, To - From, Old),
+        :delete(B, From, To), :move_to(B, From), inserted(B, New);
+% :mark_position(Editor, Position) -- HELD selector (dedit.esp:534
+% position/4, with the point's current_position/2 as the other end): the
+% mark's position; fails with no mark.  INFERENCE from that use.
+% INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §9 row G.
+:mark_position(Editor, M) :- buffer(Editor, B), :get_mark(B, M);
+% :mark_whole_buffer(Editor) -- HELD selector (kappa2 inwin.esp:356, then
+% see_region/2 for the whole input); C-x h: the point at the text's start
+% and the mark at its end.  INFERENCE (that use; Emacs's mark-whole-buffer).
+% INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §9 row G.
+:mark_whole_buffer(Editor) :-
+        buffer(Editor, B), :end_of_buffer(B, E), :set_mark_at(B, E), :move_to_first(B),
+        :message(Editor, "Mark set");
+% :read_only_buffer(Editor) -- HELD selector (euod DB/db3.esp:675
+% read_only_pmacs/1; papyrus demo/EDITOR/rule_editor.esp.1:32 overrides it
+% with an empty primary): the buffer the editor visits made read-only, so
+% typed codes are refused (self_insert/2).  INFERENCE (the name and those
+% uses; Emacs's read-only buffers).
+% INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §9 row G.
+:read_only_buffer(Editor) :- buffer(Editor, B), :set_read_only_mode(B);
+% :toggle_read_only(Editor) -- OURS selector (C-x C-q): read-only on or
+% off, echoed.  INFERENCE (Emacs's toggle-read-only and its key).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row G.
+:toggle_read_only(Editor) :-
+        buffer(Editor, B), B!read_only == on, !, :reset_read_only_mode(B),
+        :message(Editor, "Read-only off");
+:toggle_read_only(Editor) :-
+        :read_only_buffer(Editor), :message(Editor, "Read-only on");
+% :view_two_windows(Editor) -- HELD selector (euod DB/db2.esp:172, after
+% set_input_buffer/2 and show_buffer/1, then other_window/1 to fill the
+% other view): two views, as two_windows/1.  INFERENCE from that use.
+% INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §9 row G.
+:view_two_windows(Editor) :- :two_windows(Editor);
+
+% :narrow_to_region(Editor), :widen(Editor) -- OURS selectors (C-x n,
+% C-x w): the buffer narrowed to the region (only it is shown and
+% edited), or widened again (the buffer's narrow_buffer/3 and
+% widen_buffer/1, HELD selectors, papyrus my_changer.esp.1:111, :151).
+% RECONSTRUCTED-FROM-MANUAL that Pmacs narrows (IPSJ 114007 §2,
+% "localising the edit range"); the keys INFERENCE (Emacs's).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row N.
+:narrow_to_region(Editor) :-
+        buffer(Editor, B), :get_mark(B, M), :current_position(B, P),
+        ordered(P, M, From, To), :narrow_buffer(B, From, To);
+% INTERPOLATED (selector OURS, body INFERENCE): see narrow_to_region/1.
+:widen(Editor) :- buffer(Editor, B), :widen_buffer(B);
+
+% :search_forward(Editor), :search_backward(Editor) -- OURS selectors
+% (C-s, C-r).  RECONSTRUCTED-FROM-MANUAL, the CIL manual (cil man/
+% editor.tex:104-117): c-s searches for the string given from the cursor
+% towards the end and leaves the cursor to the string's right; c-r
+% towards the start, the cursor at the string's start; while one runs,
+% esc stops it with the cursor where it is, c-g stops it with the cursor
+% back where it was, c-s and c-r search for the next string forward
+% (backward), and delete goes back to the cursor position before.  That
+% the string is typed key by key and searched as it grows is INFERENCE
+% (Emacs's incremental search; the manual's delete "back to the previous
+% cursor position" fits it); so is ending the search on any other key and
+% running that key, and taking the last string on a c-s or c-r typed
+% first.  Upper and lower case are the same unless distinguish_case is 1
+% (THE STATE VARIABLES; IPSJ 114007 §5's example).  The echo line words
+% (`I-search:`, `I-search backward:`, `Failing I-search:`) are Emacs's
+% (OURS).
+% INTERPOLATED (selector OURS, behaviour RECONSTRUCTED-FROM-MANUAL):
+% pmacs.md §9 row S.
+:search_forward(Editor) :- searched(Editor, forward);
+% INTERPOLATED (selector OURS, behaviour RECONSTRUCTED-FROM-MANUAL): see
+% search_forward/1.
+:search_backward(Editor) :- searched(Editor, backward);
+
+% :visit_file(Editor) -- OURS selector (C-x C-v).  RECONSTRUCTED-FROM-
+% MANUAL (CIL man/editor.tex:121): the current buffer's contents cleared
+% and the text read from the file named.  The prompt `Visit File(<the
+% file's name>):` is a SCREENSHOT (esp.wmv, window.md §2.11:
+% `Visit File(move_win.esp):`); an empty answer is that file again
+% (INFERENCE, as cil ds_edt.esp:767's default); `Read! <full pathname>`
+% as find_file/2.
+% INTERPOLATED (selector OURS, behaviour RECONSTRUCTED-FROM-MANUAL):
+% pmacs.md §9 row F.
+:visit_file(Editor) :-
+        buffer(Editor, B), visit_default(B, D),
+        :read_with_prompt(Editor!window, ["Visit File(", D, "):"], A),
+        visited(Editor, B, A);
+
+% :start_kbd_macro(Editor), :end_kbd_macro(Editor),
+% :call_last_kbd_macro(Editor) -- OURS selectors (C-x (, C-x ), C-x e):
+% the window's interpreter's start_macro/1, end_macro/1, call_macro/1
+% (editor_command_interpreter.esp KEYBOARD MACROS: RECONSTRUCTED-FROM-
+% MANUAL, IPSJ 114007 §5; the keys INFERENCE, Emacs's), with Emacs's
+% echo words.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row K.
+:start_kbd_macro(Editor) :-
+        :get_interpreter(Editor!window, I), :start_macro(I),
+        :message(Editor, "Defining kbd macro...");
+% INTERPOLATED (selector OURS, body INFERENCE): see start_kbd_macro/1.
+:end_kbd_macro(Editor) :-
+        :get_interpreter(Editor!window, I), :end_macro(I),
+        :message(Editor, "Keyboard macro defined");
+% INTERPOLATED (selector OURS, body INFERENCE): see start_kbd_macro/1.
+:call_last_kbd_macro(Editor) :- :get_interpreter(Editor!window, I), :call_macro(I);
+% :bind_keyboard_macro(Editor) -- OURS selector and name (M-x
+% bind_keyboard_macro): `Key:` echoed (OURS words), the next key read,
+% and the last macro bound to it.  RECONSTRUCTED-FROM-MANUAL that a
+% keyboard macro is assigned to a key (IPSJ 114007 §5); the way OURS.
+% INTERPOLATED (selector OURS, body RECONSTRUCTED-FROM-MANUAL): pmacs.md
+% §9 row K.
+:bind_keyboard_macro(Editor) :-
+        :message(Editor, "Key:"), :get_interpreter(Editor!window, I),
+        :next_input(I, K), :bind_macro(I, K), :message(Editor, "");
+
+% :extended_command(Editor) -- OURS selector (ESC x, meta#"x"): M-x, a
+% command named in the echo line after `M-x ` (OURS words), run by
+% execute_command/2's string form.  RECONSTRUCTED-FROM-MANUAL that Pmacs
+% runs commands by name with M-x (CIL man/editor.tex:268 and four other
+% CIL chapters `M-x set_size`; chal INSTALL:7-10 `M-x set_package`, `M-x
+% catalogue_and_save`; cil es_trc.esp:55, :765-775 gives Pmacs the meta
+% codes through execute_command/2 for set_size); reading the name in the
+% echo line INFERENCE (Emacs's minibuffer).
+% INTERPOLATED (selector OURS, behaviour RECONSTRUCTED-FROM-MANUAL):
+% pmacs.md §9 row X.
+:extended_command(Editor) :-
+        :read_with_prompt(Editor!window, ["M-x "], Name),
+        :execute_command(Editor, Name);
+
+% :set_variable(Editor) -- OURS selector (M-x set_variable, Emacs's
+% set-variable): `Variable:` and `Value:` read in the echo line (OURS
+% words), and the state variable named given the number typed.  Fails
+% for a name that is not one of THE STATE VARIABLES.  RECONSTRUCTED-FROM-
+% MANUAL that the user changes state variables (IPSJ 114007 §5); the way
+% INFERENCE.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row V.
+:set_variable(Editor) :-
+        :read_with_prompt(Editor!window, ["Variable:"], Name),
+        :enter_atom(#symbolizer, A, Name), state_variable(A), !,
+        :read_with_prompt(Editor!window, ["Value:"], V),
+        number_of(V, X), set_state(Editor, A, X);
+
+% :set_size(Editor) -- OURS selector (M-x set_size, and the EDITOR MENU's
+% Set Window Size through set_window_size_by_menu/1).  RECONSTRUCTED-
+% FROM-MANUAL (CIL man/editor.tex:267-269, browser.tex:181, tracer.tex
+% :165, workspace.tex:48, messageboy.tex:25: the window's size changed by
+% "the PMACS command M-x set_size" or the label's RESHAPE).  That it asks
+% `Columns:` and `Rows:` (the text size in characters) is INFERENCE, the
+% words OURS; the window keeps its place.
+% INTERPOLATED (selector OURS, behaviour RECONSTRUCTED-FROM-MANUAL):
+% pmacs.md §9 rows X, E.
+:set_size(Editor) :-
+        W = Editor!window,
+        :read_with_prompt(W, ["Columns:"], C), number_of(C, Cols),
+        :read_with_prompt(W, ["Rows:"], R), number_of(R, Rows),
+        :set_text_cells(W, Cols, Rows);
+% :set_window_size_by_menu(Editor) -- OURS selector, the EDITOR MENU's
+% Set Window Size: set_size/1.  INFERENCE.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row E.
+:set_window_size_by_menu(Editor) :- :set_size(Editor);
+% :set_font_by_menu(Editor), :set_echo_font_by_menu(Editor) -- OURS
+% selectors, the EDITOR MENU's Set Font and Set Echo Font (SCREENSHOT,
+% IPSJ 36239 p5; TM-229 p6): `Font:` read in the echo line (OURS: the
+% real item's dialogue is not shown anywhere held) and the font of that
+% name (class font create/3) made the window's text or echo font; a name
+% with no font file fails (a beep).  INFERENCE.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row E.
+:set_font_by_menu(Editor) :-
+        :read_with_prompt(Editor!window, ["Font:"], N), :create(#font, N, F),
+        :set_font(Editor!window, F);
+% INTERPOLATED (selector OURS, body INFERENCE): see set_font_by_menu/1.
+:set_echo_font_by_menu(Editor) :-
+        :read_with_prompt(Editor!window, ["Font:"], N), :create(#font, N, F),
+        :set_echo_font(Editor!window, F);
+% :to_whiteboard(Editor), :from_whiteboard(Editor) -- OURS selectors, the
+% EDITOR MENU's To Whiteboard and From Whiteboard (SCREENSHOT, IPSJ 36239
+% p5): the region's text put on the whiteboard, or the whiteboard's text
+% put in at the point (the mark before it, as yank/1).  The whiteboard is
+% the coordinator's (TR-046 p28, PRINTED: control#"r" read whiteboard,
+% control#"w" write whiteboard), one text shared by every window
+% (INFERENCE from the name); kept here in a class slot (OURS place).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row E.
+:to_whiteboard(Editor) :-
+        :see_region(Editor, S), :put_whiteboard(#standard_editor, S),
+        :message(Editor, "Written to the whiteboard");
+% INTERPOLATED (selector OURS, body INFERENCE): see to_whiteboard/1.
+:from_whiteboard(Editor) :-
+        :whiteboard(#standard_editor, S),
+        buffer(Editor, B), :current_position(B, P),
+        :insert_string(B, S), :set_mark_at(B, P);
+
+% :romaji_mode(Editor), :word_processor_mode(Editor) -- HELD selectors:
+% kwic-esp src/windows.esp:614-628 has after-demons on both (on a
+% standard_editor heir), which proves a primary of each; the demons
+% switch kwic's own input mode flag (english <-> kana for
+% word_processor_mode, kana <-> romaji for romaji_mode, shown as
+% "Japanese input (kana, kanji)", "Japanese input (letters)" and "letter
+% input").  The primaries here switch the editor's modes the same way
+% (wp_mode 0 on, 1 off, as word_processor_mode/2; romaji 1 on): kept,
+% changing nothing typed (OURS).  INFERENCE.  The conversion itself (IPSJ
+% 114007 §4) is convert_region/1 (pmacs.md §9 row J).
+% INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §9 row J.
+:romaji_mode(Editor) :- Editor!romaji == 0, !, Editor!romaji := 1;
+:romaji_mode(Editor) :- Editor!romaji := 0;
+% INTERPOLATED (selector HELD, body INFERENCE): see romaji_mode/1.
+:word_processor_mode(Editor) :- Editor!wp_mode == 1, !, Editor!wp_mode := 0;
+:word_processor_mode(Editor) :- Editor!wp_mode := 1;
+
+% :set_package(Editor) -- OURS selector (M-x set_package).  PRINTED, chal
+% INSTALL:7-8: "Type M-x set_package. System asks `Package Name(user):`.
+% Input chal."  The name typed (an empty answer: the one in the
+% parentheses) is kept as the editor's package (INFERENCE: the package a
+% later catalogue_and_save catalogues into).
+% INTERPOLATED (selector OURS, behaviour RECONSTRUCTED-FROM-MANUAL):
+% pmacs.md §9 row X.
+:set_package(Editor) :-
+        P0 = Editor!package,
+        :read_with_prompt(Editor!window, ["Package Name(", P0, "):"], A),
+        chosen_name(A, P0, P), Editor!package := P;
+% :catalogue_and_save(Editor) -- OURS selector (M-x catalogue_and_save,
+% chal INSTALL:10-11: "Type M-x catalogue_and_save.  System outputs some
+% messages of cataloguing", after `M-x set_package` and with the class
+% file in the Pmacs buffer).  The buffer is saved (as C-x s), and the
+% file it is now saved in is catalogued by the HELD COPY of SIMPOS 6.1's
+% library_utility (cil src/ds_bep.esp, psi/librarian_simpos.py, the
+% Librarian's Catalogue route, standin/librarian.esp) with its option
+% `save` (catalogue/4's do_save, ds_bep.esp: the class templates saved),
+% in the package M-x set_package chose: the process's package for the
+% call (the held copy reads it, set_package_and_macro_info/2), put back
+% after.  The copy's messages go to a standard_io_window that is not
+% shown, as the Librarian's do (OURS); the echo line then says
+% `Catalogued <path>` (OURS words), or `Not catalogued` when the copy
+% fails.  The route is INFERENCE from the command's name and chal
+% INSTALL; the words OURS (pmacs.md §9.2 row X).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.2 row X.
+:catalogue_and_save(Editor) :-
+        buffer(Editor, B), saved(Editor, B), F = B!file, F \== 0, !,
+        :full_name(F, Path),
+        :load_held(#librarian),
+        :self(#process, Proc), :get_package(Proc, Old),
+        :enter_atom(#symbolizer, Pack, Editor!package),
+        :set_package(Proc, Pack),
+        catalogued_file(Editor, Path),
+        :set_package(Proc, Old);
+:catalogue_and_save(Editor) :- :message(Editor, "Not catalogued");
 
 local
 
@@ -711,9 +1233,423 @@ saved(Editor, B) :- F = B!file, F \== 0, !,
 saved(Editor, B) :- P = B!path, P \== 0, !, :write_file(Editor, B, P, _);
 saved(Editor, _) :- :message(Editor, "No file");
 
+% M-x catalogue_and_save (pmacs.md §9.2 row X, OURS): the held copy run
+% on the saved file, its messages to a window not shown
+catalogued_file(Editor, Path) :-
+        :create(#standard_io_window, [{size, {ch, 36}, {ch, 4}}, {position, 440, 500}], S),
+        :create(#spec_ds##library_utility, UT),
+        :set_output(UT, S),
+        :catalogue(UT, [Path], [save], _), !,
+        :append(#string, ["Catalogued ", Path], M), :message(Editor, M);
+catalogued_file(Editor, _) :- :message(Editor, "Not catalogued");
+
 all_saved(_, []);
 all_saved(Editor, [B | Bs]) :- B!modified == 1, B!file \== 0, !,
         saved(Editor, B), all_saved(Editor, Bs);
 all_saved(Editor, [_ | Bs]) :- all_saved(Editor, Bs);
+
+% PMACS FEATURES (2026-12-11, pmacs.md §9): the locals of the methods
+% above (OURS).
+
+% a typed code at the point (self_insert/2): refused in a read-only
+% buffer, a replacement in overwrite mode
+typed_in(Editor, B, _) :- B!read_only == on, !,
+        :beep(Editor!window), :message(Editor, "Buffer is read-only");
+typed_in(Editor, B, X) :- Editor!overwrite_mode \== 0,
+        :current_position(B, P), :end_of_buffer(B, E), P < E,
+        :see_position(B, P, 1, S), string_element(S, 0, C), C \== 10, !,
+        :delete(B, P, P + 1), :insert_code(B, X);
+typed_in(_, B, X) :- :insert_code(B, X);
+
+% every auto_save_interval codes typed, an auto-save
+auto_saved(Editor) :- Editor!auto_save_interval =< 0, !;
+auto_saved(Editor) :- value(Editor!typed + 1, N), N < Editor!auto_save_interval, !,
+        Editor!typed := N;
+auto_saved(Editor) :- Editor!typed := 0, :auto_save(Editor);
+
+% the first N codes of a list dropped
+drop(T, 0, T) :- !;
+drop([], _, []) :- !;
+drop([_ | T], N, R) :- drop(T, N - 1, R);
+
+% the first N codes of a list, reversed onto Acc
+before(_, 0, Acc, Acc) :- !;
+before([C | T], N, Acc, Rev) :- before(T, N - 1, [C | Acc], Rev);
+
+% words: letters, digits, kana and kanji, ASCII or JIS (OURS codes)
+word_code(C) :- C >= 16#"2330", C =< 16#"2339", !;
+word_code(C) :- C >= 16#"2341", C =< 16#"235a", !;
+word_code(C) :- C >= 16#"2361", C =< 16#"237a", !;
+word_code(C) :- C >= 16#"2421", C =< 16#"2576", !;
+word_code(C) :- C >= 16#"3021", C =< 16#"7e7e", !;
+word_code(C) :- C >= 48, C =< 57, !;
+word_code(C) :- C >= 65, C =< 90, !;
+word_code(C) :- C >= 97, C =< 122;
+
+% the end of the word after P (past what is not a word first), beyond P
+word_end(B, P, E) :-
+        :text(B, T), drop(T, P, R), past_other(R, P, R1, P1), past_word(R1, P1, E), E > P;
+% the start of the word before P, before P
+word_start(B, P, S) :- P > 0,
+        :text(B, T), before(T, P, [], Rev), back_other(Rev, P, Rev1, P1),
+        back_word(Rev1, P1, S), S < P;
+
+past_other([C | R], I, R1, E) :- word_code(C), !, R1 = [C | R], E = I;
+past_other([_ | R], I, R1, E) :- !, past_other(R, I + 1, R1, E);
+past_other([], I, [], I);
+
+past_word([C | R], I, E) :- word_code(C), !, past_word(R, I + 1, E);
+past_word(_, I, I);
+
+% (reversed lists: the first element is the code before position I)
+back_other([C | R], I, R1, E) :- word_code(C), !, R1 = [C | R], E = I;
+back_other([_ | R], I, R1, E) :- !, back_other(R, I - 1, R1, E);
+back_other([], I, [], I);
+
+back_word([C | R], I, E) :- word_code(C), !, back_word(R, I - 1, E);
+back_word(_, I, I);
+
+% layout: blanks, tabs and newlines, ASCII or JIS
+layout(32) :- !;
+layout(9) :- !;
+layout(10) :- !;
+layout(13) :- !;
+layout(16#"2121");
+
+% a sentence's last code: . ? ! (ASCII or JIS)
+stop_code(46) :- !;
+stop_code(63) :- !;
+stop_code(33) :- !;
+stop_code(16#"2125") :- !;
+stop_code(16#"2129") :- !;
+stop_code(16#"212a");
+
+% the position after the first sentence end at or after I (the text's
+% end L if none)
+sentence_end([C, N | _], I, _, E) :- stop_code(C), layout(N), !, value(I + 1, E);
+sentence_end([C], I, _, E) :- stop_code(C), !, value(I + 1, E);
+sentence_end([_ | R], I, L, E) :- R \== [], !, sentence_end(R, I + 1, L, E);
+sentence_end(_, _, L, L);
+
+% the last sentence start before P: a scan from position I in state
+% text (in a sentence), stop (just after its last code) or gap (in the
+% layout after it); Best the last start found
+sentence_start([], _, _, Best, _, Best) :- !;
+sentence_start(_, I, P, Best, _, Best) :- I >= P, !;
+sentence_start([C | R], I, P, Best, text, S) :- stop_code(C), !,
+        sentence_start(R, I + 1, P, Best, stop, S);
+sentence_start([_ | R], I, P, Best, text, S) :- !, sentence_start(R, I + 1, P, Best, text, S);
+sentence_start([C | R], I, P, Best, stop, S) :- layout(C), !,
+        sentence_start(R, I + 1, P, Best, gap, S);
+sentence_start([C | R], I, P, Best, stop, S) :- stop_code(C), !,
+        sentence_start(R, I + 1, P, Best, stop, S);
+sentence_start([_ | R], I, P, Best, stop, S) :- !, sentence_start(R, I + 1, P, Best, text, S);
+sentence_start([C | R], I, P, Best, gap, S) :- layout(C), !,
+        sentence_start(R, I + 1, P, Best, gap, S);
+sentence_start([_ | R], I, P, _, gap, S) :- sentence_start(R, I + 1, P, I, text, S);
+
+% the lines of a text, each {Start, empty} or {Start, text}
+lines_of([], _, S, F, [{S, F}]) :- !;
+lines_of([10 | R], I, S, F, [{S, F} | Ls]) :- !, lines_of(R, I + 1, I + 1, empty, Ls);
+lines_of([C | R], I, S, F, Ls) :- layout(C), !, lines_of(R, I + 1, S, F, Ls);
+lines_of([_ | R], I, S, _, Ls) :- lines_of(R, I + 1, S, text, Ls);
+
+% the first empty line after a line of text, starting after P; else L
+paragraph_after([{_, text}, {S, empty} | _], P, _, S) :- S > P, !;
+paragraph_after([_ | Ls], P, L, S) :- Ls \== [], !, paragraph_after(Ls, P, L, S);
+paragraph_after(_, _, L, L);
+
+% the last empty line before a line of text, starting before P; else 0
+paragraph_before([{S, empty}, {S2, F2} | Ls], P, _, R) :- F2 == text, S < P, !,
+        paragraph_before([{S2, F2} | Ls], P, S, R);
+paragraph_before([_ | Ls], P, Best, R) :- !, paragraph_before(Ls, P, Best, R);
+paragraph_before([], _, Best, Best);
+
+% case: the word after the point, or the region, recased
+recased_word(Editor, How) :-
+        buffer(Editor, B), :current_position(B, P), word_end(B, P, E),
+        recased(B, P, E, How), :move_to(B, E);
+
+recased_region(Editor, How) :-
+        buffer(Editor, B), :get_mark(B, M), :current_position(B, P),
+        ordered(P, M, From, To), recased(B, From, To, How),
+        :move_to(B, P), :set_mark_at(B, M);
+
+recased(B, From, To, How) :- To > From,
+        :see_position(B, From, To - From, S), string(S, N, _),
+        recase(S, 0, N, How),
+        :delete(B, From, To), :move_to(B, From), :insert_string(B, S);
+
+recase(_, I, N, _) :- I >= N, !;
+recase(S, I, N, How) :-
+        string_element(S, I, C), case_of(How, C, C2, Next),
+        set_string_element(S, I, C2), recase(S, I + 1, N, Next);
+
+% How a code is recased, and how the next one is (capital: the first
+% letter of each word upper, the others lower)
+case_of(upper, C, U, upper) :- lower_code(C), !, value(C - 32, U);
+case_of(upper, C, C, upper) :- !;
+case_of(lower, C, L, lower) :- upper_code(C), !, value(C + 32, L);
+case_of(lower, C, C, lower) :- !;
+case_of(capital, C, U, word) :- lower_code(C), !, value(C - 32, U);
+case_of(capital, C, C, word) :- word_code(C), !;
+case_of(capital, C, C, capital) :- !;
+case_of(word, C, L, word) :- upper_code(C), !, value(C + 32, L);
+case_of(word, C, C, word) :- word_code(C), !;
+case_of(word, C, C, capital);
+
+lower_code(C) :- C >= 16#"2361", C =< 16#"237a", !;
+lower_code(C) :- C >= 97, C =< 122;
+
+upper_code(C) :- C >= 16#"2341", C =< 16#"235a", !;
+upper_code(C) :- C >= 65, C =< 90;
+
+% comments (indent_for_comment/1): the line S .. E, R the text from S
+commented(_, B, R, S, E) :- percent_at(R, S, E, C), !,
+        value(C + 1, C1), spaced(B, C1, E);
+commented(Editor, B, _, S, E) :-
+        value(E - S, Col), padding(Editor!comment_column, Col, N),
+        comment_string(N, Str), :move_to(B, E), :insert_string(B, Str);
+
+percent_at([C | _], I, E, I) :- I < E, percent(C), !;
+percent_at([_ | R], I, E, C) :- I < E, percent_at(R, I + 1, E, C);
+
+percent(37) :- !;
+percent(16#"2173");
+
+spaced(B, C1, E) :- C1 < E, :see_position(B, C1, 1, S), string_element(S, 0, X),
+        layout(X), !, :move_to(B, C1 + 1);
+spaced(B, C1, _) :- :move_to(B, C1);
+
+padding(Want, Col, N) :- Want > Col, !, value(Want - Col, N);
+padding(_, _, 1);
+
+% N blanks, `%` and a blank, as a JIS string
+comment_string(N, S) :-
+        value(N + 2, L), new_string(S, L, 16), blanks(S, 0, N),
+        set_string_element(S, N, 16#"2173"),
+        value(N + 1, N1), set_string_element(S, N1, 16#"2121");
+
+blanks(_, I, N) :- I >= N, !;
+blanks(S, I, N) :- set_string_element(S, I, 16#"2121"), blanks(S, I + 1, N);
+
+% brackets: ( [ { and their closers, ASCII or JIS, by kind
+open_code(40, round) :- !;
+open_code(91, square) :- !;
+open_code(123, curly) :- !;
+open_code(16#"214a", round) :- !;
+open_code(16#"214e", square) :- !;
+open_code(16#"2150", curly);
+
+close_code(41, round) :- !;
+close_code(93, square) :- !;
+close_code(125, curly) :- !;
+close_code(16#"214b", round) :- !;
+close_code(16#"214f", square) :- !;
+close_code(16#"2151", curly);
+
+past_layout([C | R], I, R1, E) :- layout(C), !, past_layout(R, I + 1, R1, E);
+past_layout(R, I, R, I);
+
+back_layout([C | R], I, R1, E) :- layout(C), !, back_layout(R, I - 1, R1, E);
+back_layout(R, I, R, I);
+
+% the position after the group or word starting at I
+sexp_end([C | R], I, E) :- open_code(C, K), !, matched_close(R, I + 1, [K], E);
+sexp_end([C | R], I, E) :- word_code(C), past_word(R, I + 1, E);
+
+matched_close([C | R], I, S, E) :- open_code(C, K), !, matched_close(R, I + 1, [K | S], E);
+matched_close([C | _], I, [K], E) :- close_code(C, K), !, value(I + 1, E);
+matched_close([C | R], I, [K | S], E) :- close_code(C, K), !, matched_close(R, I + 1, S, E);
+matched_close([C | _], _, _, _) :- close_code(C, _), !, fail;
+matched_close([_ | R], I, S, E) :- matched_close(R, I + 1, S, E);
+
+% the start of the group or word ending at I (a reversed list)
+sexp_start([C | R], I, S) :- close_code(C, K), !, matched_open(R, I - 1, [K], S);
+sexp_start([C | R], I, S) :- word_code(C), back_word(R, I - 1, S);
+
+matched_open([C | R], I, St, S) :- close_code(C, K), !, matched_open(R, I - 1, [K | St], S);
+matched_open([C | _], I, [K], S) :- open_code(C, K), !, value(I - 1, S);
+matched_open([C | R], I, [K | St], S) :- open_code(C, K), !, matched_open(R, I - 1, St, S);
+matched_open([C | _], _, _, _) :- open_code(C, _), !, fail;
+matched_open([_ | R], I, St, S) :- matched_open(R, I - 1, St, S);
+
+% THE INCREMENTAL SEARCH (search_forward/1, search_backward/1)
+searched(Editor, Dir) :-
+        buffer(Editor, B), :current_position(B, P),
+        :get_interpreter(Editor!window, I),
+        isearch(Editor, B, I, Dir, [], P, P, [], ok);
+
+% one step: the echo line shown, the next key read and done; Pat the
+% codes searched for, Origin the point before the search, Here the point
+% now, Hist the steps before (for delete), Ok ok or fail
+isearch(E, B, I, Dir, Pat, Origin, Here, Hist, Ok) :-
+        search_echo(E, Dir, Pat, Ok),
+        :refresh(E!window),
+        :next_input(I, X),
+        isearch_key(E, B, I, Dir, Pat, Origin, Here, Hist, Ok, X);
+
+isearch_key(E, _, _, _, Pat, _, _, _, _, key#esc) :- !, search_ended(E, Pat);
+isearch_key(E, B, _, _, Pat, Origin, _, _, _, control#"g") :- !,
+        :move_to(B, Origin), search_ended(E, Pat);
+isearch_key(E, B, I, Dir, Pat, Origin, Here, Hist, Ok, control#"s") :- !,
+        search_again(E, B, I, forward, Dir, Pat, Origin, Here, Hist, Ok);
+isearch_key(E, B, I, Dir, Pat, Origin, Here, Hist, Ok, control#"r") :- !,
+        search_again(E, B, I, backward, Dir, Pat, Origin, Here, Hist, Ok);
+isearch_key(E, B, I, _, _, Origin, _, [{Dir, Pat, Here, Ok} | Hist], _, X) :- rubout(X), !,
+        :move_to(B, Here), isearch(E, B, I, Dir, Pat, Origin, Here, Hist, Ok);
+isearch_key(E, B, I, Dir, Pat, Origin, Here, [], Ok, X) :- rubout(X), !,
+        isearch(E, B, I, Dir, Pat, Origin, Here, [], Ok);
+isearch_key(E, B, I, Dir, Pat, Origin, Here, Hist, Ok, X) :- typable_code(X), !,
+        appended(Pat, [X], Pat1),
+        search_grown(E, B, I, Dir, Pat1, Origin, Here, [{Dir, Pat, Here, Ok} | Hist], Ok, Pat);
+isearch_key(E, _, I, _, Pat, _, _, _, _, X) :- search_ended(E, Pat), :dispatch(I, X);
+
+% the string grown by a code: searched again from the match's start
+% (forward) or at or before it (backward); a failing search stays failing
+search_grown(E, B, I, Dir, Pat1, Origin, Here, Hist, fail, _) :- !,
+        isearch(E, B, I, Dir, Pat1, Origin, Here, Hist, fail);
+search_grown(E, B, I, forward, Pat1, Origin, Here, Hist, _, Pat) :-
+        count(Pat, 0, N), value(Here - N, From),
+        found_at(E, B, forward, From, Pat1, S), !,
+        count(Pat1, 0, N1), value(S + N1, H1), :move_to(B, H1),
+        isearch(E, B, I, forward, Pat1, Origin, H1, Hist, ok);
+search_grown(E, B, I, backward, Pat1, Origin, Here, Hist, _, _) :-
+        found_at(E, B, backward_at, Here, Pat1, S), !, :move_to(B, S),
+        isearch(E, B, I, backward, Pat1, Origin, S, Hist, ok);
+search_grown(E, B, I, Dir, Pat1, Origin, Here, Hist, _, _) :-
+        :beep(E!window), isearch(E, B, I, Dir, Pat1, Origin, Here, Hist, fail);
+
+% c-s or c-r: the next match in Dir (the last string if none typed yet)
+search_again(E, B, I, Dir, Old, Pat0, Origin, Here, Hist, Ok) :-
+        again_pattern(E, Pat0, Pat), Pat \== [],
+        found_at(E, B, Dir, Here, Pat, S), !,
+        after_match(Dir, S, Pat, H1), :move_to(B, H1),
+        isearch(E, B, I, Dir, Pat, Origin, H1, [{Old, Pat0, Here, Ok} | Hist], ok);
+search_again(E, B, I, Dir, Old, Pat0, Origin, Here, Hist, Ok) :-
+        again_pattern(E, Pat0, Pat), Pat \== [], !, :beep(E!window),
+        isearch(E, B, I, Dir, Pat, Origin, Here, [{Old, Pat0, Here, Ok} | Hist], fail);
+search_again(E, B, I, Dir, _, Pat, Origin, Here, Hist, Ok) :-
+        isearch(E, B, I, Dir, Pat, Origin, Here, Hist, Ok);
+
+again_pattern(E, [], P) :- !, P = E!last_search;
+again_pattern(_, P, P);
+
+after_match(forward, S, Pat, H) :- !, count(Pat, 0, N), value(S + N, H);
+after_match(backward, S, _, S);
+
+% the start S of a match: forward, the first at or after From; backward,
+% the last before Here; backward_at, the last at or before Here
+found_at(E, B, forward, From, Pat, S) :-
+        :text(B, T), drop(T, From, R), first_match(R, From, Pat, E!distinguish_case, S);
+found_at(E, B, backward, Here, Pat, S) :-
+        :text(B, T), last_match(T, 0, Here - 1, Pat, E!distinguish_case, none, S), S \== none;
+found_at(E, B, backward_at, Here, Pat, S) :-
+        :text(B, T), last_match(T, 0, Here, Pat, E!distinguish_case, none, S), S \== none;
+
+first_match(R, I, Pat, Case, I) :- prefix_match(Pat, R, Case), !;
+first_match([_ | R], I, Pat, Case, S) :- first_match(R, I + 1, Pat, Case, S);
+
+last_match(_, I, Limit, _, _, Best, Best) :- I > Limit, !;
+last_match([], _, _, _, _, Best, Best) :- !;
+last_match(R, I, Limit, Pat, Case, _, S) :- prefix_match(Pat, R, Case), !,
+        [_ | R1] = R, last_match(R1, I + 1, Limit, Pat, Case, I, S);
+last_match([_ | R], I, Limit, Pat, Case, Best, S) :- last_match(R, I + 1, Limit, Pat, Case, Best, S);
+
+prefix_match([], _, _) :- !;
+prefix_match([P | Ps], [C | Cs], Case) :- same_code(P, C, Case), prefix_match(Ps, Cs, Case);
+
+same_code(P, C, _) :- P == C, !;
+same_code(P, C, 0) :- folded(P, F), folded(C, F);
+
+folded(C, U) :- lower_code(C), !, value(C - 32, U);
+folded(C, C);
+
+search_ended(E, []) :- !, :message(E, "");
+search_ended(E, Pat) :- E!last_search := Pat, :message(E, "");
+
+search_echo(E, Dir, Pat, Ok) :-
+        search_words(Dir, Ok, W), string_of(Pat, S),
+        :append(#string, [W, S], M), :message(E, M);
+
+search_words(_, fail, "Failing I-search: ") :- !;
+search_words(forward, _, "I-search: ") :- !;
+search_words(backward, _, "I-search backward: ");
+
+rubout(key#del) :- !;
+rubout(key#bs);
+
+typable_code(X) :- integer(X), X >= 32, X < 127, !;
+typable_code(X) :- integer(X), X >= 16#"2121", X =< 16#"7e7e";
+
+appended([], L, L);
+appended([X | Xs], L, [X | T]) :- appended(Xs, L, T);
+
+% C-x C-v: the file's name as the prompt's default, and the file read
+visit_default(B, N) :- F = B!file, F \== 0, !, N = F!name;
+visit_default(B, N) :- :get_name(B, N);
+
+visited(Editor, B, A) :- string(A, 0, _), F = B!file, F \== 0, !,
+        :load_file(B, F), read_echo(Editor, F!full_name);
+visited(Editor, B, A) :-
+        :retrieve(#directory, F, A, Full), :not_directory(F),
+        :load_file(B, F), read_echo(Editor, Full);
+
+read_echo(Editor, Full) :- :append(#string, ["Read! ", Full], S), :message(Editor, S);
+
+chosen_name(A, D, D) :- string(A, 0, _), !;
+chosen_name(A, _, A);
+
+% execute_command/2's other forms (pmacs.md §9 row X)
+executed_by_name(Editor, S) :- :enter_atom(#symbolizer, A, S), by_name(Editor, A);
+
+by_name(Editor, exit) :- !, :exit(Editor),
+        :get_interpreter(Editor!window, I), :finish(I);
+by_name(Editor, A) :- :command(Editor, A, M), !, executed(Editor, M);
+by_name(Editor, A) :- :method(Editor, A, 1), !, executed(Editor, A);
+by_name(Editor, _) :- :beep(Editor!window), :message(Editor, "Undefined command");
+
+keys_executed(Editor, K, [K2]) :- :command(Editor, K, P), prefix_of(Editor, P, K2, M), !,
+        executed(Editor, M);
+keys_executed(Editor, K, []) :- :execute_command(Editor, K);
+
+prefix_of(Editor, control_x, K, M) :- :control_x(Editor, K, M);
+prefix_of(Editor, control_c, K, M) :- :control_c(Editor, K, M);
+prefix_of(Editor, escape, K, M) :- :escape(Editor, K, M);
+
+% a meta code's character (meta#"c" is 16#8300 + its ASCII code, espc
+% MODIFIED_BASE, OURS) as the JIS code the escape table binds
+meta_char(C, J) :- C >= 48, C =< 57, !, value(C + 16#"2300", J);
+meta_char(C, J) :- C >= 65, C =< 90, !, value(C + 16#"2300", J);
+meta_char(C, J) :- C >= 97, C =< 122, !, value(C + 16#"2300", J);
+meta_char(60, 16#"2163") :- !;
+meta_char(62, 16#"2164") :- !;
+meta_char(91, 16#"214e") :- !;
+meta_char(93, 16#"214f") :- !;
+meta_char(59, 16#"2128") :- !;
+meta_char(C, C);
+
+% the state variables (set_variable/1)
+state_variable(overwrite_mode);
+state_variable(next_new_line);
+state_variable(distinguish_case);
+state_variable(auto_save_interval);
+state_variable(comment_column);
+
+set_state(E, overwrite_mode, X) :- E!overwrite_mode := X;
+set_state(E, next_new_line, X) :- E!next_new_line := X;
+set_state(E, distinguish_case, X) :- E!distinguish_case := X;
+set_state(E, auto_save_interval, X) :- E!auto_save_interval := X, E!typed := 0;
+set_state(E, comment_column, X) :- E!comment_column := X;
+
+% a decimal number typed (ASCII or JIS digits)
+number_of(S, X) :- string(S, N, _), N > 0, digits(S, 0, N, 0, X);
+
+digits(_, I, N, X, X) :- I >= N, !;
+digits(S, I, N, X0, X) :- string_element(S, I, C), digit_value(C, D),
+        digits(S, I + 1, N, X0 * 10 + D, X);
+
+digit_value(C, D) :- C >= 16#"2330", C =< 16#"2339", !, value(C - 16#"2330", D);
+digit_value(C, D) :- C >= 48, C =< 57, value(C - 48, D);
 
 end.

@@ -317,6 +317,13 @@ def wait_38c0(m):
             raise Unreached('wait on an unbound variable')
         # F4 second milestone (ipl:boot/0 instruction 19, HELD 38d0 38fe
         # 38ff 38f0 -> 3a33-3a40): noted, to the alternative, as wait_atom
+        if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+                and 'wait_chain2_off' not in pimf.INJECTED:
+            # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4674, HELD 9
+            # words 38d8 38f0 3a35 3a33 3a3c-3a40): a chain of two REFo:
+            # A[x] := the last REF (the S stage's dereference), nothing
+            # freed, then noted.  Injection 'wait_chain2_off'
+            m.setA(m.x, refs[-1])
         note_suspension(m, refs[-1])
         return
     if refs:
@@ -327,6 +334,14 @@ def wait_38c0(m):
         if len(refs) != 1 or refs[0][0] != REF:
             raise Unreached('wait: chain %s to %s' % (refs, fmt(v)))
         m.setA(m.x, v)
+        if v[0] == INT | 1 and 'wait_ref_intx_off' not in pimf.INJECTED:
+            # F4 nineteenth milestone (ipl:boot/0 4594, HELD 1 word 38c4): a
+            # REFo to an MRB-on INT (a variable get_integer bound at 4587,
+            # before any reply): A[x] := the value with its MRB off, as
+            # through a REFx (refx_value), the cell kept.  ATOMx NOT run.
+            # Injection 'wait_ref_intx_off'
+            m.setA(m.x, refx_value(v))
+            return
         if kept(v) and 'wait_ref_keep' not in pimf.INJECTED:
             # F4 fourth milestone (the DIFF rows, 64 of the distinct sweep,
             # OBSERVED MODEL-STARTED: REFo -> STRGx / VECTnx / COD): the
@@ -350,7 +365,17 @@ def wait_integer_39a0(m):
     (3582: 39b0 -> 3950 -> 3a38-3a40).  A negative constant against a
     value equal to neither its 16-bit nor its sign-extended form: the
     fail exit (5243: ffff against 068e); equal to one of them NOT run"""
-    v, refs = sderef(m, m.A(m.x), mhook=True)
+    w = m.A(m.x)
+    if w[0] == REF and m.M(w[1])[0] & ~1 == HOOK and 'wint_hooked_off' not in pimf.INJECTED:
+        # F4 nineteenth milestone (ipl:boot/0 4584, HELD 12 words 39b0-39b2
+        # 3954 3a38 3a3a 3a33 3a3c-3a40): a REFo to a variable a goal
+        # already waits on ({HOOKo, goal}; which goal hooked it was not
+        # traced): noted, R18 :=
+        # the REFo as held, to the alternative (wait's 38d4 -> 38f5 arm on a
+        # REFo).  Injection 'wint_hooked_off'
+        note_suspension(m, w)
+        return
+    v, refs = sderef(m, w, mhook=True)
     if v is None:
         if len(refs) != 1 or 'wait_ref_off' in pimf.INJECTED:
             raise Unreached('wait_integer on an unbound variable through %d' % len(refs))
@@ -370,6 +395,20 @@ def wait_integer_39a0(m):
 @routine('wait_nil')
 def wait_nil_3980(m):
     w = m.A(m.x)
+    # F4 seventeenth milestone (ipl:boot/0 3073, HELD the same 9 words): the
+    # unbound cell {UNDF, itself} (the merger's new output variable, 3d04)
+    # as well as {UNDF, 0}; injection 'wait_nil_undf_self_off' ((UNDF, 0)
+    # only, the sixteenth's test)
+    if w[0] == REF and (m.M(w[1]) == (UNDF, 0) or m.M(w[1])[0] == UNDF
+                        and 'wait_nil_undf_self_off' not in pimf.INJECTED) \
+            and 'wait_nil_unbound_off' not in pimf.INJECTED:
+        # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, HELD 9
+        # words 3990-3992 3950 3a38 3a3a 3a33 3a3c 3a41, SUSPF already set
+        # on the same variable): one REFo to an unbound variable: noted, to
+        # the alternative, as wait_atom's unbound arm.  A REFx, a hooked
+        # variable, longer chains NOT run.  Injection 'wait_nil_unbound_off'
+        note_suspension(m, w)
+        return
     if w != NIL:
         raise Unreached('wait_nil: fail arm not run (%s)' % fmt(w))
 
@@ -411,6 +450,14 @@ def string_3ad7(m):
     """A[y] := the length, A[z] := the element size, from the descriptor
     {CDESC, ..} (as pimm.Machine.string_length; HELD 43)"""
     w = m.A(m.x)
+    if w[0] == INT and 'string_fail_int_off' not in pimf.INJECTED:
+        # F4 seventeenth milestone (ipl:boot/0 3383, HELD 4 words 3ad7-3ada:
+        # 3ad7's CNDF d tag test not STRG, no branch to 3ae1; 3ad9 XR :=
+        # R11, 3ada R04 := XR + 1, end): an INTo held directly is not a
+        # string: the guard fails to the alternative.  Other tags, a REF
+        # operand NOT run.  Injection 'string_fail_int_off' (raised again)
+        fail_alt_plus1(m)
+        return
     if w[0] & ~1 != STRG:
         raise Unreached('string on %s' % fmt(w))
     t, v = m.M(w[1])

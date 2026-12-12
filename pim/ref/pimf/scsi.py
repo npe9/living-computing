@@ -341,12 +341,60 @@ def scsi_command_6030(m):
 #     constants of this one command, not a CDB encoding (NOT modelled).
 #   the record onto (10 : 5c) (65e8-65ed: {ATOMx, rec}, its c00 := the old
 #     head); R0e := {INT, 0}; R04 := pc + 3, the next instruction pc + 2.
+# F4 nineteenth milestone (2026-12-11): the general command, OBSERVED on a
+# second case (ipl:boot/0's scsi_command at e0003a82: WRITE(6), unit 7,
+# LUN 0, the CDB string 0a 00 00 00 48 (5 bytes), Length 48, Direction 1,
+# Data an 8-bit string of 16384 bytes, DataPos 0; 610 held words) and read
+# off the held words (mekbn --rtl, the cycles' register writes), so the
+# packets are built from the record, not taken as constants:
+#   the record: c0c := the CDB length + 1 (607e; 5 + 1 on both cases run,
+#     the + 1 NOT discriminated: VPIM's CDB is 5, 9 or 11 bytes); c17..
+#     the CDB string's body words, as many as its descriptor counts
+#     (608b-608d).  Direction 1 (608e-6090 -> 60ec): Length bytes of Data
+#     from word DataPos >> 2 copied into c1c.. (60ee-60f5: ((Length +
+#     (DataPos & 3) - 1) >> 2) + 1 words).
+#   every packet (468d-46ce, 4755-4765, 473b-4745): [00 | 100, ff (the
+#     host, PE -1), 1d (the SCSI type, R05 at 6672), phase] + body +
+#     [[(10 : 0)] (473d: peno, read, not a constant), 00 | 180 (R0c)].
+#   1. identify (65f5: unit 7 -> 6662: (10 : 5c) empty -> 666a): phase 06,
+#     body [c0 + LUN] (666c-666f; LUN < 4, only LUN 0 run).
+#   2. command (6605 -> 667d): phase 02, body [W1b 0, W1a [c0c] + 1] +
+#     W1c words from c17, W1c = ([c0c] + 1 >> 2) + ([c0c] & 3 != 0)
+#     (6685-668c; only [c0c] 6 run: the rule NOT discriminated).
+#   3. data out, only for Direction 1 (6606-660a: [c0e] - 1 zero -> the
+#     dispatch 6011 -> 660e -> 668f): phase 00, body [W1b [c11] & 3, W1a
+#     Length] + W1c words from c1c, W1c = (Length + W1b + 3) >> 2 (6692-
+#     6698); then c10 := Length (66a1-66a3, the bytes sent).
+#   each packet's room test (46c4-46c7) compares the entry's limit - wp with
+#     W1d: 8, [c0c] + 7, W1c + 7 (the no-room arm 469e NOT run; pimf keeps
+#     the ninth milestone's 50 as a floor).
+#   R03 := the last packet's start - (its length - 2) (the byte loop's lc).
+# A third case (instruction 4556: READ(6) 08 20 00 40 00, LUN 1, Length
+# 4000, Direction 2, 455 held words): identify c1; Direction 2 sends no
+# data packet (6606's other arm, as Direction 0); the WRITE's record still
+# on (10 : 5c), so 6662-6668 also queue the record on (10 : 56) (6242).
+# Not run, so raised: LUN > 1, DataPos != 0, a Length not a multiple of 4
+# or 0 with Direction 1, a CDB of other than 5 bytes, a Data string not
+# 8-bit, the queue (10 : 56) not empty when it is needed, a unit other
+# than 7 (65f8's other arm 6602).
 FEP_UNIT = 7
 HOST_FIRST, HOST_LAST = 0x100, 0x180
+SCSI_TYPE, HOST_PE = 0x1d, 0xff
+PH_DATA_OUT, PH_COMMAND, PH_IDENTIFY = 0x00, 0x02, 0x06
+IDENTIFY = 0xc0
+CDB_AT, DATA_AT = 0x17, 0x1c
+CMD_LIST, DONE_LIST = 0xa000005d, 0xa000005c
+BUSY_HEAD = 0xa0000056
+NCAB = 0xa1
+ROOM_FLOOR = 0x50
+# The TEST UNIT READY instance of the general frames above (identify c0,
+# then the command packet [0, c0c + 1 = 7] and the all-zero CDB), the
+# packets' bytes without the tail, as the ninth milestone OBSERVED them.
+# fep_send builds them from the record now; this copy is the pin
+# psi/test_csp_to_fep.py compares with what the held CSP's send_to_FEP
+# reads (the boot0 run checks fep_send against the held words at 377).
 FEP_PACKETS = ((0x00, 0xff, 0x1d, 0x06, 0xc0, 0x00, 0x00),
                (0x00, 0xff, 0x1d, 0x02, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00))
-CMD_LIST, DONE_LIST = 0xa000005d, 0xa000005c
-NCAB = 0xa1
 
 
 def _make_goal(m, var):
@@ -377,36 +425,73 @@ def _push(m, head, cell):
     m.setM(head, (h[0], cell))
 
 
-def _host_packet(m, bs):
-    """one packet into the host's entry (468d-46ce, 4755-4765, 473b-4745)"""
+def _host_packet(m, phase, body, w1d):
+    """one packet into the host's entry (468d-46ce, 4755-4765, 473b-4745):
+    the header, the body cells as given, the tail -> (its start, its length)"""
     entry = (m.M(NCAB)[1] - 4) & M32
     start, limit, wp = m.M(entry)[1], m.M(entry + 1)[1], m.M(entry + 2)[1]
-    if limit - wp < 0x50 or not start <= wp:
+    if limit - wp < max(w1d, ROOM_FLOOR) or not start <= wp:
         raise Unreached('scsi_command: the host entry has no room (469e arm, not run)')
-    m.setM(0xa000002c, (INT, 0xff))
+    tail = 0 if 'scsi_fep_tail_const' in pimf.INJECTED else m.M(PENO)[1]
+    cells = [0x00, HOST_PE, SCSI_TYPE, phase] + list(body) + [tail, 0x00]
+    m.setM(0xa000002c, (INT, HOST_PE))
     m.setM(0xa000002f, (INT, entry + 2))
-    for i, b in enumerate(bs):
-        mark = HOST_FIRST if i == 0 else HOST_LAST if i == len(bs) - 1 else 0
+    for i, b in enumerate(cells):
+        mark = HOST_FIRST if i == 0 else HOST_LAST if i == len(cells) - 1 else 0
         m.setM(wp + i, (INT, b | mark))
-    m.setM(0xa000002e, (INT, 7))
-    m.setM(entry + 2, (INT, wp + len(bs)))
-    return wp
+    # 46cd / 46ce: (10 : 2e) := W10 as the caller left it (scsi_command's
+    # 603a: the unit; the reply arm's: the next goal's code, 2172); 4742 /
+    # 4743 then W10 := [(10 : 2e)] (OBSERVED: the WRITE's three packets, the
+    # READ sent from COMMAND COMPLETE).  Injection 'scsi_fep_w10_7' (the
+    # ninth milestone's constant 7)
+    w10 = (INT, 7) if 'scsi_fep_w10_7' in pimf.INJECTED else m.w10
+    m.setM(0xa000002e, w10)
+    m.setM(entry + 2, (INT, wp + len(cells)))
+    return wp, len(cells)
+
+
+def _fep_shape(m, v, e):
+    """None, or why this accepted command is not one the held words ran"""
+    from vector import vector_parts, string_parts
+    unit, lun, cdb, length, direction, data, datapos = e
+    if v[0] != pimf.VECT or vector_parts(m, v)[1] != 7:
+        return 'the command vector'
+    if unit != (INT, FEP_UNIT):
+        return 'a unit other than 7 (65f8 -> 6602)'
+    if lun[0] != INT or not 0 <= lun[1] <= 1:
+        return 'LUN %s (only LUN 0 and 1 run: identify c0 + LUN; 666d LUN - 4)' % fmt(lun)
+    if m.M(DONE_LIST)[0] != pimf.ATOM and m.M(BUSY_HEAD)[0] != pimf.ATOM:
+        return '(10 : 5c) and the queue (10 : 56) both not empty (624c-624d not run)'
+    if cdb[0] & ~1 != pimf.STRG or string_parts(m, cdb) != (8, 5):
+        return 'a CDB of other than 5 bytes'
+    if direction not in ((INT, 0), (INT, 1), (INT, 2)):
+        return 'Direction %s' % fmt(direction)
+    if datapos != (INT, 0):
+        return 'DataPos %s' % fmt(datapos)
+    if length[0] != INT:
+        return 'Length %s' % fmt(length)
+    if direction == (INT, 1):
+        if length[1] == 0 or length[1] & 3:
+            return 'Length %d with Direction 1' % length[1]
+        if data[0] & ~1 != pimf.STRG or string_parts(m, data)[0] != 8 or \
+                string_parts(m, data)[1] < length[1]:
+            return 'Data not an 8-bit string of Length bytes'
+    return None
 
 
 def fep_command(m):
-    from vector import vector_parts, string_parts
+    from vector import vector_parts
     v = _sderef(m, m.A(m.y))
     base, n = vector_parts(m, v)
     e = [_sderef(m, m.M(base + i)) for i in range(7)]
-    cdb = e[2]
-    _size, clen = string_parts(m, cdb)
+    unit, lun, cdb, length, direction, data, datapos = e
+    why = _fep_shape(m, v, e)
+    if why:
+        raise Unreached('scsi_command: accepted %s: %s (not run)'
+                        % (' '.join(fmt(w) for w in e), why))
+    clen = 5
     cdesc = m.M(cdb[1])
     words = [m.M(cdb[1] + 1 + k) for k in range(cdesc[1] & 0xffffff)]
-    shape = (e[0], e[1], e[3], e[4], e[6], clen, [w[1] for w in words])
-    if v[0] != pimf.VECT or n != 7 or 'scsi_fep_any' not in pimf.INJECTED and \
-            shape != ((INT, FEP_UNIT), (INT, 0), (INT, 0), (INT, 0), (INT, 0), 5, [0, 0]):
-        raise Unreached('scsi_command: accepted %s, only TEST UNIT READY to the FEP run'
-                        % ' '.join(fmt(w) for w in e))
     for i in range(7):
         m.setM(base + i, e[i])
     rec_w = m.M(CMD_LIST)
@@ -414,14 +499,20 @@ def fep_command(m):
     if rec_w[0] & ~1 == pimf.ATOM:
         raise Unreached('scsi_command: the command-record pool (10 : 5d) empty')
     m.setM(CMD_LIST, m.M(rec))
-    fields = {0: (pimf.ATOM, 0), 1: (pimf.ATOM, 0), 2: (INT, 5), 3: m.R(0x13), 7: e[5],
-              8: m.R(0x12), 9: e[0], 0xa: e[1], 0xb: (INT, 0), 0xc: (INT, clen + 1),
-              0xd: e[3], 0xe: e[4], 0xf: e[6], 0x10: (INT, 0), 0x11: (INT, 0),
+    c0c = clen + 1
+    fields = {0: (pimf.ATOM, 0), 1: (pimf.ATOM, 0), 2: (INT, 5), 3: m.R(0x13), 7: data,
+              8: m.R(0x12), 9: unit, 0xa: lun, 0xb: (INT, 0), 0xc: (INT, c0c),
+              0xd: length, 0xe: direction, 0xf: datapos, 0x10: (INT, 0), 0x11: (INT, 0),
               0x12: (INT, 0), 0x13: (INT, 0), 0x14: (INT, 0xc), 0x15: (INT, 0)}
     for k, w in fields.items():
         m.setM(rec + k, w)
     for k, w in enumerate(words):
-        m.setM(rec + 0x17 + k, w)
+        m.setM(rec + CDB_AT + k, w)
+    data_out = direction == (INT, 1) and 'scsi_fep_data_off' not in pimf.INJECTED
+    if data_out:
+        nw = ((length[1] - 1) >> 2) + 1          # 60f2-60f3, DataPos 0
+        for k in range(nw):
+            m.setM(rec + DATA_AT + k, m.M(data[1] + 1 + k))
     outs = []
     for k in range(3):
         var = m.pop1()
@@ -436,20 +527,67 @@ def fep_command(m):
     m.setA(ident, (INT, rec))
     m.setA(result, outs[2])
     m.setA(newobj, obj)
+    m.w10 = unit                        # 603a W10 := Unit (read at 46cd)
     if v[0] & 1 == 0:
+        # 33a9 / 33a1 -> 33b6: the new head is {VECT0x, cell} whatever the
+        # old head's tag (OBSERVED here: (10 : 3) held a 06-tagged head; the
+        # TUR case's heads were VECT0x already)
         h = m.M(v[1])
-        _push(m, 0xa0000000 + n, h[1])
-        _push(m, 0xa0000003, v[1])
+        for head, cell in ((0xa0000000 + n, h[1]), (0xa0000003, v[1])):
+            m.setM(cell, m.M(head))
+            m.setM(head, (pimf.VECT0x if 'scsi_fep_free_tag_old' not in pimf.INJECTED
+                          else m.M(head)[0], cell))
     else:
         raise Unreached('scsi_command: the vector MRB on (not freed), not run')
-    _host_packet(m, FEP_PACKETS[0])
-    _push(m, DONE_LIST, rec)
-    m.setM(DONE_LIST, (pimf.ATOMx, rec))
-    wp2 = _host_packet(m, FEP_PACKETS[1])
-    m.setR(3, (INT, wp2 - (len(FEP_PACKETS[1]) - 2)))
+    # (10 : 5c) / (10 : 56) empty = {ATOM, 0}; a record held = {ATOMx, rec}
+    if m.M(DONE_LIST)[0] != pimf.ATOM and 'scsi_fep_queue_off' not in pimf.INJECTED:
+        # 6662-6668 -> 6242-624b, 624e: (10 : 5c) holds a command already
+        # (the bus is the FEP's), so the record waits on the queue (10 : 56)
+        # / (10 : 57) (head / tail; only the empty queue's arm run): [56] :=
+        # [57] := {ATOMx, rec}, [rec] := {ATOM, 0}, [rec + 1] := {INT, 56's
+        # cell}; 6669 (f4_count 'fep_busy_cnd') -> 65fb -> 6600: nothing
+        # sent (60b7 -> 6007); R03 is the last one-cell pop's lc (3321's
+        # 13), R0e := 0
+        m.setM(BUSY_HEAD, (pimf.ATOMx, rec))
+        m.setM(rec, (pimf.ATOM, 0))
+        m.setM(rec + 1, (INT, BUSY_HEAD))
+        m.setM(BUSY_HEAD + 1, (pimf.ATOMx, rec))
+        m.setR(3, (INT, 0xd))
+        m.setR(0xe, (INT, 0))
+        m.setR(4, (pimf.COD, m.pc + 3))
+        m.npc = m.pc + 2
+        return
+    fep_send(m, rec)
     m.setR(0xe, (INT, 0))
     m.setR(4, (pimf.COD, m.pc + 3))
     m.npc = m.pc + 2
+
+
+def fep_send(m, rec):
+    """the packets of the command in record rec to the host (60b6-60bb:
+    identify, the record onto (10 : 5c), the command, the data out), R03
+    the last packet's lc (see the header)"""
+    lun, length, direction = m.M(rec + 0xa), m.M(rec + 0xd), m.M(rec + 0xe)
+    c0c = m.M(rec + 0xc)[1]
+    data_out = direction == (INT, 1) and 'scsi_fep_data_off' not in pimf.INJECTED
+    _host_packet(m, PH_IDENTIFY, [IDENTIFY + lun[1]], 8)
+    _push(m, DONE_LIST, rec)
+    m.setM(DONE_LIST, (pimf.ATOMx, rec))
+    w1a = c0c + 1
+    w1c = (w1a >> 2) + (1 if c0c & 3 else 0)
+    if 'scsi_fep_cdb_const' in pimf.INJECTED:
+        body = [0] * w1c                        # the ninth milestone's constants
+    else:
+        body = [m.M(rec + CDB_AT + k)[1] for k in range(w1c)]
+    last = _host_packet(m, PH_COMMAND, [0, w1a] + body, c0c + 7)
+    if data_out:
+        off = m.M(rec + 0x11)[1] & 3
+        nw = (length[1] + off + 3) >> 2
+        last = _host_packet(m, PH_DATA_OUT, [off, length[1]]
+                            + [m.M(rec + DATA_AT + k)[1] for k in range(nw)], nw + 7)
+        if 'scsi_fep_sent_off' not in pimf.INJECTED:
+            m.setM(rec + 0x10, length)
+    m.setR(3, (INT, last[0] - (last[1] - 2)))
 
 
 def _new_scsi(m, reg, last):

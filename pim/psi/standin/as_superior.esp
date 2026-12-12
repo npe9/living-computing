@@ -100,6 +100,17 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % LABEL: INFERENCE (the arguments from cal's doc comment, TRANSLATION)
 :read(S, Source, Data, Code, X, Y) :- :get(S!buffer, {Source, Data, Code, X, Y});
 
+% :read_with_code(S, ^Data, ^Code) -- PAPYRUS (IFS No.23, 2026-12-10).
+% INTERPOLATED (selector USAGE: TM-125's menu list read_with_code/3,4,
+% subsystems/notes/ifs_window.md:171; the held papyrus##data_base_window
+% read/3, demo/DATA_BASE/window.esp.1:143-144, `:read_with_code(
+% Object!superior,Value,Code)`, whose caller data_base_manipulator do/1
+% takes Value as a menu's item id or an item's string and Code as the mouse
+% code, `command(user,mouse#ll,...)`, manipulator.esp.1:94-130; body
+% OURS): read/6 without the source window and the dot.
+% LABEL: INFERENCE (the meaning from the one held caller)
+:read_with_code(S, Data, Code) :- :get(S!buffer, {_, Data, Code, _, _});
+
 % :read_sense(S, ^Source, ^Data, ^Code, ^X, ^Y) -- MENDELS's census-30
 % gaps (2026-12-01).  INTERPOLATED (selector USAGE MENDELS garnet_win.esp
 % :743 read_window/3 `:read_sense(Base,Source_win,Data,InData,_,_)` in a

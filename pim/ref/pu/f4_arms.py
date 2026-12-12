@@ -623,7 +623,7 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                # read; pimf refuses unless 'sve_mrb_on', structs.set_vector_element)
                'sve_vect1x': 'pimf-stop', 'sve_vect2x': 'pimf-stop', 'sve_vect3x': 'pimf-stop',
                'sve_vect6x': 'pimf-stop', 'sve_vectx': 'pimf-stop',
-               'pv_100': 'held-stop',            # put_vector of 100: (10 : c) empty, the refill stops at 3364
+               'pv_100': 'pimf-stop',            # put_vector of 100: (10 : c) empty; since owner decision 18's 3364 reading (na_refill_w1d) the held refill runs and pimf's size class over 32 is not run (was held-stop at 3364)
                'eex_walk_c2_absent': 'held-stop',   # the key in no entry: 4c59 -> 4c38 -> 4c3b, the
                'eex_walk_c3_absent': 'held-stop',
                'pmv_mh_x': 'held-stop',          # ODPF 0 on a REFx: the row not run
@@ -817,7 +817,8 @@ INJECT = {
     'pimf:put_vector_off': ('pv_7', 'pv_8', 'pv_9', 'pv_10', 'pv_11', 'pv_12', 'pv_13', 'pv_14',
                             'pv_16', 'pv_17', 'pv_32'),
     'pimf:pv_class_7': ('pv_8', 'pv_9', 'pv_10', 'pv_11', 'pv_12', 'pv_13', 'pv_14', 'pv_16',
-                        'pv_17', 'pv_32'),
+                        'pv_17', 'pv_32',
+                        'pv_100'),      # owner decision 18: pv_100 now reaches pimf's size class
     'pimf:pv_big_ref': ('pv_17', 'pv_32'),             # tenth milestone: the old {REFo, body}
     'f4:pop32_plain_off': ('pv_17', 'pv_32'),          # 3363 stamping EM2 06 again
     'pimf:sonl_refo_listx_off': ('sonl_refo_listx',),

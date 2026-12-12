@@ -1,0 +1,514 @@
+#!/usr/bin/env python3
+"""EUODHILOS, the reasoning assistant system (IFS No.28, `solver-prover/
+simpos/euod.tar.Z`, ICOT/Fujitsu IIAS 1992): an ESP application for SIMPOS
+alone (docs/apps_plan.md §4), run on kl0 with the SIMPOS stand-ins.  OURS.
+
+    python3 -I psi/euod.py compile
+        the 12 held .esp files, in INSTALL 3's catalogue order, compiled
+        by psi/espc.py into the package `euodhilos`; the dropped, failed
+        and refused items listed
+    python3 -I psi/euod.py run [--upto STAGE] [--png DIR] [--report]
+        "EUODHILOS" from the system menu, then the session (SESSION
+        below); prints where it stopped (--report: one JSON line, for
+        psi/test_euod.py; --png DIR: a screen per stage, euod_N_STAGE.png)
+
+Third-party files: the archive (docs/nonlocal/ifs/solver-prover/simpos/
+euod.tar.Z) is read in memory only; nothing from it is written to the
+repository.
+"""
+import os
+import re
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
+sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
+sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
+
+ARCHIVE = 'solver-prover/simpos/euod.tar.Z'
+PACKAGE = 'euodhilos'                       # INSTALL 1 (HELD)
+# INSTALL 3's catalogue input, in its order (HELD)
+CATALOGUE = ('BUP', 'CALC', 'DB', 'DEF', 'PROOF', 'RULED', 'WFFED')
+T0 = time.time()
+
+
+def say(text):
+    print('%6.0fs %s' % (time.time() - T0, text), file=sys.stderr, flush=True)
+
+
+_FILES = None
+
+
+def archive():
+    """{member: bytes} of the held archive, read in memory"""
+    global _FILES
+    if _FILES is None:
+        import ifs_sweep as X
+        _FILES = dict(X.archive(ARCHIVE))
+    return _FILES
+
+
+def text(member):
+    """the member's text, with REPAIRS applied (each asserted to apply once)"""
+    import espc
+    t = espc.esplex.decode(archive()[member])[0].replace('\x00', '')
+    for (m, line, old, new) in REPAIRS:
+        if m == member:
+            lines = t.split('\n')
+            assert lines[line - 1] == old, (member, line, lines[line - 1])
+            lines[line - 1] = new
+            t = '\n'.join(lines)
+    return t
+
+
+# Held-source defects a compiler cannot read past, each repaired here (OURS,
+# FINDING: the 1992 compiler's output of these classes is not held, so it
+# is not known how they were built; the defects are in the archive's text):
+#   - DEF/def.esp:97 `end` with no period before `class
+#     ras_with_font_key_assignment`: without it espc drops ras_axiom_editor
+#     and ras_with_font_key_assignment (the census's "missing" class);
+#   - DEF/def.esp:887 and WFFED/wffed2.esp:1652 `!` followed by a goal with
+#     no comma (as_special_pr get_print_lines2/4, kk_undo kmelt1/3).
+REPAIRS = (
+    ('DEF/def.esp', 97, 'end', 'end.'),
+    ('DEF/def.esp', 887, '            ( R = 0,!', '            ( R = 0,!,'),
+    ('WFFED/wffed2.esp', 1652, '            ; vector_element(L,0,E1),string(E1,L1,8)),!',
+     '            ; vector_element(L,0,E1),string(E1,L1,8)),!,'),
+)
+# The classes the archive lacks, RECONSTRUCTED (labelled in each file's
+# head), compiled into the package with the held ones, after them
+RECONSTRUCTED = os.path.join(HERE, 'euod_esp')
+
+
+def sources():
+    """the .esp members INSTALL 3 catalogues (`BUP>*.esp, CALC>*.esp, ...`),
+    directory by directory in its order, each directory's files by name"""
+    a = archive()
+    return [n for d in CATALOGUE for n in sorted(a) if n.startswith(d + '/') and n.endswith('.esp')]
+
+
+_COMPILED = None
+
+
+def compile_package():
+    """-> (templates, report)"""
+    global _COMPILED
+    if _COMPILED is None:
+        import espc
+        rep = dict(dropped=[], failed={}, refused=[], replaced=[])
+        defs = []
+        for name in sources():
+            d, nerr = espc.parse_text(text(name), name)
+            for line in espc.source_refusals(d, name):
+                rep['dropped'].append('%s: %s' % (name, line))
+            if nerr and not any(x.startswith(name) for x in rep['dropped']):
+                rep['dropped'].append('%s: %d items not parsed' % (name, nerr))
+            defs += d
+        for f in sorted(os.listdir(RECONSTRUCTED)):
+            if f.endswith('.esp'):
+                with open(os.path.join(RECONSTRUCTED, f), 'rb') as fh:
+                    d, nerr = espc.parse_text(espc.esplex.decode(fh.read())[0], f)
+                assert not nerr and not espc.source_refusals(d, f), f
+                defs += d
+        last = {}
+        for i, d in enumerate(defs):
+            if d['kw'] == 'class':
+                if d['name'] in last:
+                    rep['replaced'].append('%s##%s' % (PACKAGE, d['name']))
+                last[d['name']] = i
+        defs = [d for i, d in enumerate(defs) if d['kw'] != 'class' or last[d['name']] == i]
+        ts, failed = espc.compile_classes(defs, PACKAGE)
+        rep['failed'].update({'%s##%s' % (PACKAGE, c): str(e) for c, e in failed.items()})
+        rep['refused'] += [(x.id, k, why, str(det)) for x in ts for k, why, det in x.refusals]
+        _COMPILED = ts, rep
+    return _COMPILED
+
+
+HOME = '>sys>user>pmpsi>euod'                      # the "ras" directory (OURS place, under me:)
+DEFINE = '"ras"   := [ "me:euod" ]'                 # INSTALL 2 (HELD name, OURS place)
+MENU_ITEM = '{"EUODHILOS", euodhilos}'              # INSTALL 2 (HELD item and class name)
+FONTS = ('font.font', 'icon.font', 'ifr_icon.font', 'key_font.font')
+
+
+def login_com_text(held):
+    """this session's login.com (INSTALL 2): the define after the held last
+    one, `package :- euodhilos.` for the held `package :- user.`, the item
+    after the second column's last (OURS places)"""
+    last = '"pimos" := [ ">sys>csp>PIMOS.DIR"]'
+    anchor = '{"(Pseudo)Multi-PSI Installer",user##multi_psi_installer}'
+    pkg = 'package :- user .'
+    assert held.count(last) == 1, 'login.com: the last define moved'
+    assert held.count(anchor) == 1, 'login.com: the second column\'s last item moved'
+    assert held.count(pkg) == 1, 'login.com: the package line moved'
+    held = held.replace(last, last + ',\n        ' + DEFINE)
+    held = held.replace(pkg, 'package :- %s .' % PACKAGE)
+    return held.replace(anchor, anchor + ',\n           ' + MENU_ITEM)
+
+
+def place_file(m, path, name, data):
+    """the bytes DATA placed as PATH>NAME version 1 (a binary file, as
+    fuzclust.place_font places a font; OURS)"""
+    import kl0 as K
+    import simpos_fs as FS
+    import txtstrct
+    d = txtstrct.directory(m, path)
+    FS.PLACED[path + '>' + name] = data
+    f = K.make_instance(m, 'simpos##binary_file')
+    m.set_slot(f, 'name', K.Str(name))
+    m.set_slot(f, 'version', 1)
+    m.set_slot(f, 'size', len(data))
+    m.set_slot(f, 'full_name', K.Str('%s>%s.1' % (path, name)))
+    m.set_slot(f, 'directory', d)
+    m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(name), f]), m.get_slot(d, 'entries')))
+
+
+def f822_of(data):
+    """The held .font DATA (the archive's Font/*.font, "in PSI-II font file
+    format", INSTALL 4, HELD) as an f822 font for the device model
+    (winfb.Font).  The layout, MEASURED on the four held files (each
+    accounts for its size exactly, icon.font with 206 bytes over): 16
+    32-bit header words, w2 records in strip A (w3 dots wide), then w5 in
+    strip B (w6 wide), both w4 rows; 8-word records (code, x, y, w, h,
+    bias, 0, 0), x counted in the record's own strip; then strip A's rows,
+    strip B's, each row a whole number of 16-bit words.  This is not
+    GRAPE's layout (fuzclust.f822_of: w0 rows).  OURS: a conversion of the
+    layout only (the strips stacked, as fuzclust.f822_of stacks them);
+    the records and every dot are the held file's."""
+    import struct
+    w = struct.unpack('>16I', data[:64])
+    na, wa, rows, nb, wb = w[2], w[3], w[4], w[5], w[6]
+    rec = struct.unpack('>%dI' % (8 * (na + nb)), data[64:64 + 32 * (na + nb)])
+    recs = [list(rec[8 * i:8 * i + 8]) for i in range(na + nb)]
+    off = 64 + 32 * (na + nb)
+    strips = []
+    for wid in (wa, wb):
+        stride = (wid + 15) // 16 * 2
+        strips.append((wid, off, stride))
+        off += rows * stride if wid else 0
+    assert off <= len(data), 'f822_of: the strips run past the file'
+    width = max(1, wa, wb)
+    wpr = (width + 15) // 16
+    bitmap, out = [], []
+    for k, (wid, o, stride) in enumerate(strips):
+        for j in range(rows if wid else 0):
+            v = int.from_bytes(data[o + j * stride:o + (j + 1) * stride], 'big')
+            v <<= wpr * 16 - stride * 8
+            bitmap += [(v >> (16 * (wpr - 1 - i))) & 0xffff for i in range(wpr)]
+    nstrip = 2 if wb else 1
+    for i, (code, x, y, gw, gh, bias, _a, _b) in enumerate(recs):
+        band = 0 if i < na else rows
+        out.append([code & 0xffff, x, y + band, gw, gh, bias, 0, 0])
+    tall = max([r[4] for r in out] or [1])
+    wide = max([r[3] for r in out] or [1])
+    head = [0xf822, tall, tall, tall, len(out), width, rows * nstrip] + [0] * 6 + \
+        [wide, tall, 0, wide] + [0] * 4
+    words = head + [x for r in out for x in r] + bitmap
+    return struct.pack('>%dH' % len(words), *words)
+
+
+def install(m):
+    """INSTALL 1-4 on machine M"""
+    import chal
+    import mendels
+    import simpos_fs as FS
+    import txtstrct
+    ts, rep = compile_package()
+    if not hasattr(m, 'catalogue'):
+        m.catalogue = {}
+    for t in ts:                                    # 1, 3: the package, catalogued and saved
+        m.lib.add(t)
+        m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
+    f = chal.file_entry(m, 'login.com')             # 2
+    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
+    mendels.install_fonts(m)
+    for name in FONTS:                              # README: the Font directory
+        place_file(m, HOME + '>Font', name, f822_of(archive()['Font/' + name]))
+    txtstrct.directory(m, HOME + '>THEORY')         # README: THEORY (no theory data held)
+    import kl0 as K
+    dotted_names(m)
+    K.SIMPOS_MODELS[(PACKAGE + '##kk_qsort', 'class', 'quick_sort', 3)] = quick_sort
+    K.SIMPOS_MODELS[(PACKAGE + '##euodhilos_theory', 'class', 'directory', 2)] = theory_names
+    K.SIMPOS_MODELS[(PACKAGE + '##euodhilos_theory', 'class', 'make_theory_directory', 2)] = \
+        make_theory_directory
+
+
+def dotted_names(m):
+    """`syntax..` read as `syntax` on machine M: the held generator reads
+    the theory's syntax as "ras:THEORY>Name>syntax.." (BUP/bup.esp:376,
+    DEF/def.esp:792) after save_syntax/1 has written "ras:THEORY>Name>
+    syntax" (DB/db1.esp:1180).  A file name is an identifier, an extension
+    and a version (TR-524 PDF p9, PRINTED), "If only an identifier and an
+    extension are specified in opening a file, its latest version is
+    retrieved"; so `syntax..` is the identifier syntax with the extension
+    and the version empty, the latest version (INFERENCE).  kl0's fs_walk
+    reads `x..` as a name of its own.  For this session only (OURS, M
+    flagged): a path component ending `..` is walked as the identifier.
+    It belongs in kl0.py fs_walk, another agent's file while this is
+    written (2026-12-10); an open item of psi/readme/euod.md."""
+    import kl0 as K
+    if not getattr(K.Machine.fs_walk, 'euod_dotted', False):
+        plain = K.Machine.fs_walk
+
+        def fs_walk(self, node, rest):
+            if rest and getattr(self, 'euod_dotted', False):
+                rest = '>'.join(c[:-2] if c.endswith('..') and len(c) > 2 and not c.endswith('...')
+                                else c for c in rest.split('>'))
+            return plain(self, node, rest)
+        fs_walk.euod_dotted = True
+        K.Machine.fs_walk = fs_walk
+    m.euod_dotted = True
+
+
+def _theory_dir(m):
+    import kl0 as K
+    root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+    d = m.fs_lookup(root, 'ras:THEORY', 0)
+    if d is None:
+        raise K.Refusal('simpos', 'euodhilos: ras:THEORY not found')
+    return d
+
+
+def theory_names(m):
+    """:directory(#euodhilos_theory, ^Names) -- the names of the
+    directories in ras:THEORY, as strings (OURS, euod_esp/euodhilos.esp)"""
+    import kl0 as K
+    out = []
+    t = K.deref(m.get_slot(_theory_dir(m), 'entries'))
+    while isinstance(t, K.Cons):
+        e = K.deref(t.args[0])
+        if K.deref(e.args[1]).cid == 'simpos##directory':
+            out.append(K.Str(K.deref(e.args[0]).text))
+        t = K.deref(t.args[1])
+    lst = K.NIL
+    for x in reversed(sorted(out, key=lambda x: x.text)):
+        lst = K.Cons(x, lst)
+    return m.proceed() if m.unify(m.x[0], lst) else m.fail()
+
+
+def quick_sort(m):
+    """:quick_sort(#kk_qsort, List, ^Sorted) -- the lost app class
+    (euod_esp/kk_qsort.esp, its callers and labels): Sorted is List in
+    ascending order, a string by its character codes, an atom by its name
+    (INFERENCE from the name and DEF/def.esp:2397; the order OURS), a
+    duplicate kept.  Anything else in the list refuses."""
+    import kl0 as K
+    out = []
+    t = K.deref(m.x[0])
+    while isinstance(t, K.Cons):
+        x = K.deref(t.args[0])
+        if isinstance(x, K.Str):
+            key = tuple(x.codes())
+        elif isinstance(x, K.Atom):
+            key = tuple(ord(c) for c in x.name)
+        else:
+            raise K.Refusal('simpos', 'kk_qsort quick_sort/3 of %r (not a string or atom)' % (x,))
+        out.append((key, x))
+        t = K.deref(t.args[1])
+    if t is not K.NIL:
+        raise K.Refusal('simpos', 'kk_qsort quick_sort/3: not a list')
+    lst = K.NIL
+    for _k, x in reversed(sorted(out, key=lambda kx: kx[0])):
+        lst = K.Cons(x, lst)
+    return m.proceed() if m.unify(m.x[1], lst) else m.fail()
+
+
+def make_theory_directory(m):
+    """:make_theory_directory(#euodhilos_theory, Name) -- ras:THEORY>Name
+    made (OURS, euod_esp/euodhilos.esp)"""
+    import kl0 as K
+    name = K.deref(m.x[0])
+    if not isinstance(name, K.Str):
+        raise K.Refusal('simpos', 'make_theory_directory/2 of %r' % (name,))
+    d = _theory_dir(m)
+    if m.fs_walk(d, name.text) is None:
+        full = K.deref(m.get_slot(d, 'full_name')).text
+        sub = K.new_instance(m.lib, 'simpos##directory', m)    # at run time: no m.reset
+        m.set_slot(sub, 'name', K.Str(name.text))
+        m.set_slot(sub, 'full_name', K.Str(full + '>' + name.text))
+        m.set_slot(sub, 'entries', K.NIL)
+        m.set_slot(sub, 'parent', d)
+        m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(name.text), sub]), m.get_slot(d, 'entries')))
+    return m.proceed()
+
+
+# ---------------------------------------------------------------- the session
+SYSTEM_MENU = (640, 560)
+POS = {                         # MEASURED on the drawn screens (--png)
+    'euod_item': (977, 637),
+    'new': (60, 28),                # the LOGIC menu's ** new ** (euod_2_euod.png)
+    'syntax': (45, 309),
+    'inference_rule': (80, 325),
+    # the rule name menu's first item (position(250,100), ruled2.esp:307)
+    'rule_new': (310, 128),            # the function menu's SYNTAX (euod_4_name.png)
+    'syntax_text': (600, 200),      # inside SYNTAX's text pane (euod_5_syntax.png)
+    'save': (288, 31),              # SYNTAX's menu: save, make, test (euod_5_syntax.png)
+    'make': (354, 31),
+    'test': (420, 31),
+    # inside the Syntax_Test window (size(600,350), position(250,0),
+    # def.esp:624; the click brings the keys to it, OURS as for the name)
+    'test_text': (550, 300),
+}
+# The syntax typed: the 1989 slides' example (89jSLD11.pdf p105, 構文記述,
+# PRINTED), line for line, with two changes (OURS): the implication sign
+# "⊃" is typed ">" (the printed sign is not on the keyboard; EUODHILOS
+# makes such symbols with its font editor and software keyboard, README),
+# and the rows the slide elides (its "⋮" after `formula3 --> basic_formula;`)
+# are two rules for basic_formula, the letters A and B of the slide's own
+# example string "A&(A⊃B)" (p105, 文字列表現); and the last rule and the
+# operator line end in "." where the slide has ";": the generator reads the
+# file as two terms with gett/2, the rules (joined by ";") and then the
+# `operator` declaration (read_initiate/3 BUP/bup.esp:332-353,
+# gen_struct/2 :529-541, gen_symdat/2 :899; INFERENCE that a term ends
+# with "." as the held key_as file is written, putt/2 then ".",
+# DB/db3.esp:388-389).
+SYNTAX = ['formula --> formula, ">", formula1;',
+          'formula --> formula1;',
+          'formula1 --> formula1, "|", formula2;',
+          'formula1 --> formula2;',
+          'formula2 --> formula2, "&", formula3;',
+          'formula2 --> formula3;',
+          'formula3 --> "(", formula, ")";',
+          'formula3 --> "~", formula3;',
+          'formula3 --> basic_formula;',
+          'basic_formula --> "A";',
+          'basic_formula --> "B".',
+          'operator ">", "|", "&", "~".']
+SESSION = [('new', ['click l %d %d' % POS['new'], 'quiet']),
+           ('name', ['click l 400 260', 'quiet', 'type pred', 'key enter', 'quiet']),
+           ('syntax', ['click l %d %d' % POS['syntax'], 'quiet']),
+           ('type_syntax', ['click l %d %d' % POS['syntax_text'], 'quiet'] +
+            [x for ln in SYNTAX for x in ('type ' + ln, 'key enter')] + ['quiet']),
+           ('save', ['click l %d %d' % POS['save'], 'quiet']),
+           ('make', ['click l %d %d' % POS['make'], 'quiet']),
+           # test (DEF/def.esp:717-722 test_parser/1 -> ras_syntax_test,
+           # :609-675): "Input an expression", the p105 example string
+           # (⊃ typed as ">", as in the syntax); "Input its syntax", an
+           # empty line: every nonterminal it parses as (test_it/3 :655-657)
+           ('test', ['click l %d %d' % POS['test'], 'quiet']),
+           ('expression', ['click l %d %d' % POS['test_text'], 'quiet', 'type A&(A>B)', 'key enter', 'quiet']),
+           ('all_syntax', ['key enter', 'quiet']),
+           # "exit" ends the test loop (test_loop/2 :646), then the next
+           # function of the p106 menu
+           ('test_exit', ['type exit', 'key enter', 'quiet']),
+           # the first click selects the function menu's window (it was
+           # not the selected one), the second chooses the item (OURS, as
+           # observed: one click reaches has_been_selected/1 only)
+           ('inference_rule', ['click l %d %d' % POS['inference_rule'], 'quiet',
+                               'click l %d %d' % POS['inference_rule'], 'quiet']),
+           ('rule_new', ['click l %d %d' % POS['rule_new'], 'quiet'])]
+ROUTES = {'start': SESSION}
+
+
+def script(upto=None, route='start'):
+    """[(stage, lines)] of the session ROUTE (simpos_live script lines)"""
+    out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
+           ('euod', ['click l %d %d' % POS['euod_item'], 'quiet'])] + ROUTES[route]
+    if upto:
+        names = [n for n, _ in out]
+        if upto in names:
+            out = out[:names.index(upto) + 1]
+    return out
+
+
+def run(upto=None, route='start'):
+    """Run the session (fuzclust.run's form).  -> (session, stop, {stage:
+    frame rows})"""
+    import simpos_live as SL
+    import tutorial
+    events, t, pos, marks = [], 0, None, []
+    for name, lines in script(upto, route):
+        ev, t, pos = tutorial.compile_lines(lines, t, pos)
+        events += ev
+        marks.append((len(events), name))
+    inp = SL.Input()
+    sess = SL.Session(SL.Screen(None))
+    install(sess.m)
+    frames = {}
+    pending = list(marks)
+    state = {'i': 0}
+
+    def next_batch():
+        while pending and pending[0][0] <= state['i']:
+            name = pending.pop(0)[1]
+            frames[name] = list(sess.dev.frame.rows)
+            say('stage %s' % name)
+        while state['i'] < len(events):
+            ev = events[state['i']]
+            state['i'] += 1
+            if ev[1] == 'Q':
+                return inp.quiet(ev[0])
+            inp.take(ev)
+        while pending:
+            frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
+        return None
+    stop = sess.run(next_batch)
+    while pending:
+        frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
+    return sess, stop, frames
+
+
+def theory_files(m, name='pred'):
+    """[[file, version, first line]] of ras:THEORY>NAME, in its order"""
+    import kl0 as K
+    import simpos_fs as FS
+    d = m.fs_walk(_theory_dir(m), name)
+    out = []
+    t = K.deref(m.get_slot(d, 'entries')) if d is not None else K.NIL
+    while isinstance(t, K.Cons):
+        e = K.deref(t.args[0])
+        f = K.deref(e.args[1])
+        if f.cid == 'simpos##binary_file':
+            c = K.deref(m.get_slot(f, 'contents'))
+            first = FS.text_of(c.codes()).split('\n')[0] if isinstance(c, K.Str) else ''
+            out.append([K.deref(e.args[0]).text, int(m.get_slot(f, 'version')), first])
+        t = K.deref(t.args[1])
+    return out
+
+
+def where(sess):
+    import disc
+    return disc.where(sess)
+
+
+def main(argv):
+    if argv and argv[0] == 'run':
+        import tutorial
+        upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
+        route = argv[argv.index('--route') + 1] if '--route' in argv else 'start'
+        sess, stop, frames = run(upto, route)
+        print('stop:', stop)
+        if '--report' in argv:
+            import json
+            dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
+            r = dict(stages=list(frames), where=where(sess), dots=dots, theory=theory_files(sess.m))
+            print('report: ' + json.dumps(r, ensure_ascii=False))
+            return 0
+        for w in where(sess)[:8]:
+            print('  at', w)
+        if '--png' in argv:
+            out = argv[argv.index('--png') + 1]
+            os.makedirs(out, exist_ok=True)
+            for i, name in enumerate(frames):
+                tutorial.png(frames[name], os.path.join(out, 'euod_%d_%s.png' % (1 + i, name)))
+        return 0
+    if argv and argv[0] == 'compile':
+        ts, rep = compile_package()
+        print('%d classes, %d dropped, %d failed, %d refused, %d replaced' % (
+            len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused']),
+            len(rep['replaced'])))
+        for k in ('dropped', 'replaced'):
+            for x in rep[k]:
+                print(k, x)
+        for c, e in rep['failed'].items():
+            print('failed', c, e)
+        for r in rep['refused']:
+            print('refused', *r)
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

@@ -657,9 +657,18 @@ class Librarian:
 
     def slot_number(self, co, section, name):
         table = co.class_slot_table if section == 'class' else co.instance_slot_table
-        if name not in self.atoms:
-            return None
-        return table.lookup(self.atoms[name])
+        k = table.lookup(self.atoms[name]) if name in self.atoms else None
+        if k is None and '$' not in name and '%s$%s' % (co.id, name) in self.atoms:
+            # COGITO (sum, IFS No.45, 2026-12-10): cprolog.v32 recorda/3
+            # `:get_slot(#cprolog, ref, Ref), :set_slot(#cprolog, ref, Ref+1)`
+            # on its own `component debug,ref;`, which the compiler names
+            # pkg##class$slot (espc, KNOWN-PLAINTEXT).  A plain name that
+            # misses is tried as the receiver class's own component
+            # (INFERENCE: COGITO's setof/3 runs through it; no source
+            # says how SIMPOS's get_slot/3 finds a component).  Only a
+            # lookup that missed before is changed.
+            k = table.lookup(self.atoms['%s$%s' % (co.id, name)])
+        return k
 
     def build_all(self):
         out, failed = {}, {}

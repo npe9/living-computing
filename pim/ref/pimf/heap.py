@@ -27,9 +27,14 @@ def marked(m, n, unbound=False):
     w = m.A(n)
     more = 'mv_more_off' not in pimf.INJECTED
     mh = 'mhook_marked_off' not in pimf.INJECTED
-    if w[0] == REF and more and unbound and (m.M(w[1])[0] == UNDF or mh and m.M(w[1])[0] == MHOOK):
+    if w[0] == REF and more and unbound and (
+            m.M(w[1])[0] == UNDF or mh and m.M(w[1])[0] == MHOOK
+            or m.M(w[1])[0] & ~1 == HOOK and 'pmv_hook_off' not in pimf.INJECTED):
         # (an MHOOKed variable as an unbound one: F4 sixth milestone,
-        # f4_arms pmv_mh_o / wmv_mh_o, 3279 3272 / 3239 3256 3257)
+        # f4_arms pmv_mh_o / wmv_mh_o, 3279 3272 / 3239 3256 3257; a HOOKed
+        # one the same: F4 nineteenth milestone, ipl:boot/0 4586,
+        # put_marked_value 3278-327b 3272 3295 3296, the cell written and
+        # written back as it was; injection 'pmv_hook_off')
         v = (REFx, w[1])
         m.setA(n, v)
         return v
@@ -103,6 +108,14 @@ def new_vector_1e7a(m):
     A[y] := {VECT, header} (1e7a-1f1x; u3e ninth step; HELD 165, 336).
     Run only for n a multiple of 400 below (10 : 42)."""
     w = m.A(m.x)
+    if w[0] & ~1 in (6, 8) and 'nv_operand_off' not in pimf.INJECTED:
+        # F4 twentieth milestone: 1e7a 'call 0d87', the operand subroutine
+        # (vector.body_operand): an unbound Size through one REFo suspends
+        # (owner decision 25, bodies.bb_suspend; OBSERVED ipl:boot/0 5128);
+        # a bound one is NOT run past it (raised below unless an INT).
+        # Injection 'nv_operand_off' (the old raise)
+        from vector import body_operand
+        w = body_operand(m, m.x, 1)
     if w[0] != INT:
         raise Unreached('new_vector of %s' % fmt(w))
     n = w[1]
@@ -308,18 +321,40 @@ def suspend_end(m):
     off R14 (1c1d's pop, proceed's 2209 -> 339f / 33a0)"""
     m.s.flags['SUSPF'] = False
     head = m.R(0x1b)[1]
-    if 'suspend_link_off' not in pimf.INJECTED:
+    if m.M(head)[0] == pimf.ATOM and 'suspend_refill_off' not in pimf.INJECTED:
+        # F4 sixteenth milestone (OBSERVED, ipl:boot/0 2861, HELD 1c1d 3349
+        # 334e-3350 336b-3375 .. 2209 339f-33a0): R1b's head the last record
+        # (its link nil): 1c1d's pop refills (3350 -> 336b-3375,
+        # pimf.refill_records), and the push back links the record to the
+        # new first: [head] := {VECT0x, it}.  Injection 'suspend_refill_off'
+        pimf.refill_records(m)
+        m.setM(head, (pimf.VECT0x, m.R(0x1b)[1]))
+    elif 'suspend_link_off' not in pimf.INJECTED:
         # 1c1d's pop (3349) and proceed's 2209 -> 339f / 33a0 push the same
         # record back: [head] := {VECT0x, its link} (HELD, F4 second
         # milestone, boot0 instruction 102: a later refill record's link
         # is a REFo; u3e's first record's already was VECT0x)
         m.setM(head, (pimf.VECT0x, m.M(head)[1]))
-    m.setR(0x1b, (HOOK, head))
     top = m.R(0x14)
+    if m.s.flags.get('slit_check') and m.s.w1f[1] == shoen.PSTR_PACKET \
+            and 'suspend_arm_off' not in pimf.INJECTED:
+        # F4 owner decision 18 run (OBSERVED, boot/0 2007, an otherwise
+        # that suspends with the packet event left pending by the arm's
+        # budget exit): 2209 -> 339f / 33a0 push the record, 220a-220d R10
+        # := R14, and the slit event goes to 21d5: R10 := the record
+        # popped back off R1b (3349, 334e), then the packet arm from 21d7
+        # (shoen._arm_body; no crr / R16 step, as 216c-2172 are not on
+        # this path).  Injection 'suspend_arm_off' (the plain dispatch)
+        shoen.arm_check(m)
+        return shoen._arm_body(m, (HOOK, head), top, m.R(0x13))
+    m.setR(0x1b, (HOOK, head))
     if top[0] == ATOM:
         return pimf.empty_arm(m)        # F3 (C) continued: the lower entry (HELD 1150.4)
     m.setR(0x10, top)
     dispatch(m, top[1])
+
+
+import shoen  # noqa: E402
 
 
 @routine('suspend')

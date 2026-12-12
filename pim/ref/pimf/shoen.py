@@ -239,6 +239,12 @@ def is_int(v):
 @routine('allow_shoen_resource_report')
 def allow_shoen_resource_report(m):
     """allow_shoen_resource_report(Shoen, ^New)"""
+    sh = m.A(m.x)
+    if is_shrec(sh) and m.s.mem.get(sh[1] + 1) == (INT, SH_WAIT_RES) \
+            and 'allow_arm_off' not in pimf.INJECTED:
+        # F4 fifteenth milestone: the arm for a shoen in the resource_low
+        # wait (S + 1 = 200), peeked without a read, as add_shoen_resource's
+        return allow_report_arm(m, sh[1])
     classify(m, [(m.x, is_shrec, 0)])
 
 
@@ -436,6 +442,38 @@ def _free_pop(m, cell, what):
     return head[1]
 
 
+SHOEN_REFILL_BLOCKS = 4    # OBSERVED (one instance)
+
+
+def _shoen_refill(m):
+    """(10 : a) emptied by the pop (3362 wrote the last block's nil link):
+    3364 (MAR1 := W1d, the list head saved; LONG_EM1_FREE_W_WORDS, owner
+    decision 18's reading, INFERENCE) and 336c-3375 carve four 32-cell
+    blocks from R1f, as R1b's refill carves eight 16-cell records
+    (pimf.refill_records): (10 : a) := {REF, the first}, the first's cell 0
+    {VECT0x, the next}, the others' {REF, the next}, the last's nil, cells
+    1-31 {INT, 0}; R1f past them; R03 := 0 (the loop's count at its end).
+    F4 sixteenth step (owner decision 18), OBSERVED at boot/0 1985, the
+    third create_shoen after 2d2 (415 held words).  The block count and
+    R03 are one instance's.  Injection 'shoen_refill_off' (the old raise)"""
+    if 'shoen_refill_off' in pimf.INJECTED:
+        raise Unreached('create_shoen: the shoen free list (10 : a) empty, its refill (3364) not run')
+    hp = m.R(0x1f)
+    base = hp[1]
+    for k in range(SHOEN_REFILL_BLOCKS):
+        a = base + 32 * k
+        if k == SHOEN_REFILL_BLOCKS - 1:
+            link = pimf.NIL
+        else:
+            link = (pimf.VECT0x if k == 0 else REF, a + 32)
+        m.setM(a, link)
+        for i in range(1, 32):
+            m.setM(a + i, (INT, 0))
+    m.setM(SHOEN_FREE, (REF, base))
+    m.setR(0x1f, (hp[0], base + 32 * SHOEN_REFILL_BLOCKS))
+    m.setR(3, (INT, 0))
+
+
 def import_hash(key):
     """the import table's index of a key: 1f5f 'MDR1 <- MDR1 shift_right_32m
     1e' (EM1 1e: >> 2; the key an export entry's offset, a multiple of 4),
@@ -499,6 +537,8 @@ def create_shoen_1694(m):
     # 16a0-16a3, 16ec-16ef: the operands; 3354-3363 the shoen block
     s = _free_pop(m, SHOEN_FREE, 'the shoen')
     m.setR(0x1f, (REF, m.R(0x1f)[1]))   # 3363 R1f := {VECT6o, R1f}: tag 6 OBSERVED
+    if m.M(SHOEN_FREE) == pimf.NIL:
+        _shoen_refill(m)
     m.setM(s + 1, (INT, 1))
     m.setM(s + 2, (INT, 0))
     m.setM(s + 3, (INT, 0))
@@ -640,11 +680,22 @@ def fp_load(m, fp):
     m.setR(0x15, (INT, (t - q) & M32))
 
 
+RP_TAG = 2                  # 42ec writes rp := {02, end - 1} (OBSERVED, F4 fifteenth milestone)
+
+
 def _ring_done(m, end):
-    """42e3-42f3: the packet read to `end`; the ring empty, so wp := rpkbb,
-    rp := rpkbb - 1, pstr bit 20 cleared, R01 := 0"""
+    """42e3-42f3: the packet read to `end`: rp := {02, end - 1} (42ec);
+    the ring empty (42ed), so wp := rpkbb, rp := rpkbb - 1, pstr bit 20
+    cleared, R01 := 0 (42ee-42f2).  F4 fifteenth milestone (OBSERVED,
+    boot0 1878 / boot/0 1805, the seven packets): with packets left
+    (42ed -> 42f3) only rp moves, and pstr bit 20 stays set, so the arm's
+    loop takes the next packet.  Injection 'pk_ring_more_off' (the old
+    raise)"""
     if m.M(RPKBWP)[1] != end:
-        raise Unreached('the packet arm: the ring not empty after a packet (42ed), not run')
+        if 'pk_ring_more_off' in pimf.INJECTED:
+            raise Unreached('the packet arm: the ring not empty after a packet (42ed), not run')
+        m.setM(RPKBRP, (RP_TAG, (end - 1) & M32))
+        return
     b = m.M(RPKBB_C)[1]
     m.setM(RPKBWP, (INT, b))
     m.setM(RPKBRP, (INT, (b - 1) & M32))
@@ -753,7 +804,12 @@ def _pk_request_resource(m, a):
         # add_shoen_resource, so its limit is not exhausted (15af): the
         # supply 134c-13a9 (_supply_pe), no resource_low.  OBSERVED with
         # S + 1 = 200 (the state the first request left)
-        if m.M(s + 1) != (INT, SH_WAIT_RES) or 'rr_supply_off' in pimf.INJECTED:
+        # Owner decision 18 run (OBSERVED, boot/0 2082): S + 1 = 0 takes
+        # the same held path (134c-13a9; S + 1 is not read on it).
+        # Injection 'rr_supply_s1_off' (only 200, the old check)
+        s1_ok = (INT, SH_WAIT_RES) if 'rr_supply_s1_off' in pimf.INJECTED else None
+        if m.M(s + 1) not in ((INT, SH_WAIT_RES), s1_ok or (INT, 0)) \
+                or 'rr_supply_off' in pimf.INJECTED:
             raise Unreached('%%request_resource: S + 1 %s with resource left, not run'
                             % fmt(m.M(s + 1)))
         return _supply_pe(m, s, fp[1], m.w10, '%request_resource')
@@ -777,8 +833,264 @@ def _pk_request_resource(m, a):
     m.setR(2, (blk[0], blk[1] + 2))     # 136b: W02 := MAR2, the scan's next word (OBSERVED)
 
 
-PK_HANDLERS = {NW_START: _pk_start, NW_REQUEST_RESOURCE: _pk_request_resource}
-PK_LEN = {NW_START: 13, NW_REQUEST_RESOURCE: 13}     # cells, 100 .. 180 (OBSERVED)
+# -- the FEP's SCSI reply (F4 sixteenth milestone, 2026-12-11; ref/pu/
+# readme/f4.md "sixteenth milestone").  OBSERVED on the held words at ONE
+# instance (ipl:boot/0 2216's idle, decision 19's execute-self at 202,
+# decision 20's OURS wake, the TEST UNIT READY reply of decision 13: OURS
+# bytes in the frame [100, PE 00, 1d, phase, byte, 00, 180]; the phase
+# numbers HELD-SOURCE pimscsi##pseudo_scsi_macro, status 3, message_in 7):
+# one proceed of 590 words, the network receive 46eb-4706 then the packet
+# arm with type 1d (4800 + 1d -> 6400) twice.  Every other phase, byte,
+# record state or queue raises Unreached.
+NW_SCSI = 0x1d
+SCSI_STATUS, SCSI_MESSAGE_IN = 3, 7
+SCSI_DATA_IN = 1           # 6409 -> 6410 (F4 twentieth milestone)
+SCSI_BUF = 0x1c            # [rec + 1ch ..]: the data words (644d; scsi.DATA_AT)
+DATA_IN_RUN = (16,)        # the data_in lengths run on the held words (bytes)
+SCSI_RP_TAG = 3             # the byte reader's '++ sr' leaves rp {03, end - 1} (42ec, OBSERVED)
+SCSI_DONE = 0xa000005c      # (10 : 5c) the commands sent (pimf scsi.DONE_LIST)
+SCSI_FREE = 0xa000005d      # (10 : 5d) the command-record pool (scsi.CMD_LIST)
+SCSI_QUIET = (0xa0000050, 0xa0000056, 0xa0000057)   # read by 622c-6234 / 62b9-62c4: {ATOMo, 0} only run
+NET_NCAB = 0xa1             # [a1] pmp_ncab: the network entries, PE n's at [a1] + 4n (46f3-46f6)
+
+
+def network_receive(m):
+    """46eb-4706 (proceed 201's 21d7-21dc with pstr bit 19): the network
+    entry E ([a1] + 4: start, limit, wp, rp at E .. E + 3) copied cell by
+    cell from rp to wp into the receive ring at rpkbwp (46fd-46fe); rpkbwp
+    := past the copy (4700); E's wp and rp := E's start (4701-4704); pstr
+    bit 19 cleared and bit 20 set (4704-4706); R03 := 0 (46fa's count, run
+    down).  OBSERVED with the ring empty (rp = rpkbb - 1, wp = rpkbb) and
+    room (46fa -> 4707-470a); every other ring state raises.  The names
+    (rpkbl, rpkbb, rpkbwp, pmp_ncab) HELD (u3e_packet); 46eb-4706's
+    readings are u3e_packet's PACKET_* (INFERENCE, word-scoped)"""
+    if 'net_receive_off' in pimf.INJECTED:
+        raise Unreached('proceed: pstr %08x, an event arm of 21d8-21ed not run' % m.s.w1f[1])
+    e = (m.M(NET_NCAB)[1] + 4 * m.M(PENO)[1]) & M32       # 46f3-46f6
+    start, wp, rp = m.M(e)[1], m.M(e + 2)[1], m.M(e + 3)[1]
+    b = m.M(RPKBB_C)[1]
+    if m.M(RPKBWP) != (INT, b) or m.M(RPKBRP) != (INT, (b - 1) & M32) or not rp < wp \
+            or wp - rp > 0x7fff:
+        raise Unreached('the network receive: ring wp %s rp %s, entry rp %08x wp %08x, not run'
+                        % (fmt(m.M(RPKBWP)), fmt(m.M(RPKBRP)), rp, wp))
+    n = wp - rp
+    for i in range(n):
+        m.setM(b + i, m.M(rp + i))
+    m.setM(RPKBWP, (INT, b + n))
+    m.setM(e + 2, (INT, start))
+    m.setM(e + 3, (INT, start))
+    m.s.w1f = (m.s.w1f[0], (m.s.w1f[1] & ~(1 << 19)) | PSTR_PACKET)
+    m.setR(3, (INT, 0))
+
+
+def network_event_arm(m):
+    """proceed (cell 201) with pstr = bit 19 alone and the slit event: the
+    packet arm's entry (216c-2172, 21d4-21d6), the receive (21d7-21dc,
+    46eb-4706), then the arm's body as with bit 20 (21dd-21f7 on)"""
+    g = m.R(0x10)
+    r1b = m.R(0x1b)
+    top = m.R(0x14)
+    fp = m.R(0x13)
+    if top[0] != pimf.HOOK or fp[0] != pimf.FPREC or m.M(top[1] + 14) != fp:
+        raise Unreached('proceed: the network arm with R14 %s, R13 %s, not run' % (fmt(top), fmt(fp)))
+    network_receive(m)
+    arm_check(m)
+    m.setM(g[1], (pimf.VECT0x, r1b[1]))
+    crr = m.R(0x15)
+    m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] - 1))
+    m.w10 = m.M(top[1] + 12)
+    return _arm_body(m, g, top, fp)
+
+
+def _scsi_ring_done(m, a, n=7):
+    """42e2-42f3 for an n-cell SCSI packet (seven but a data_in): the end
+    mark at a + n - 1 (42e7-42e8: R0c = 180), then _ring_done with rp's
+    tag 03"""
+    if m.M(a + n - 1) != (INT, PACKET_END):
+        raise Unreached('the SCSI reply: no end mark at %08x (42e8), not run' % (a + n - 1))
+    end = a + n
+    if m.M(RPKBWP)[1] != end:
+        m.setM(RPKBRP, (SCSI_RP_TAG, (end - 1) & M32))
+        return
+    _ring_done(m, end)
+
+
+def _pk_scsi(m, a):
+    """type 1d (4800 + 1d -> 6400): the FEP's reply to the command at the
+    head of (10 : 5c) (65e4-65e7).  The phase (a + 3) by 6402-6404's
+    dispatch (6408-640f: 1 data_in, 3 status, 7 message_in; the rest trap):
+      status (659c-65a3): [rec + 12h] := the byte; [rec + 14h] bit 2
+        (state 'status awaited', INFERENCE) cleared (65a0-65a3);
+      message_in 0, COMMAND COMPLETE (65a4-65b0 -> 65c7): the record off
+        (10 : 5c) (65ee-65f4); [rec + 14h] bit 3 cleared (65c9-65cd); with
+        [rec + 0bh] 0 (6611-6618) the three goals the command made
+        (scsi.fep_command: [rec + 4 .. 6], code 210) get their A0 and are
+        resumed at their priority (6380-639d, 4d1a): rec + 4 := [rec + 7],
+        rec + 6 := {INTo, [rec + 12h] | [rec + 13h] << 16 | [rec + 14h] <<
+        8}, rec + 5 := [rec + 10h], in that order; the record cleared (33
+        cells, 6625-6627) and pushed on the pool (10 : 5d) (6214-621d);
+        (10 : 50), (10 : 56), (10 : 57) read ({ATOMo, 0}: nothing waits).
+    Only status GOOD... checked for the shapes run: [rec + 0eh] 0, [rec +
+    0bh] 0, the goals' priority = [rec + 8]."""
+    phase, byte = m.M(a + 3)[1], m.M(a + 4)[1]
+    if m.M(a + 1)[1] == 0xff:
+        raise Unreached('the SCSI reply: destination ff (41f1 -> 6c20, the trap), not run')
+    head = m.M(SCSI_DONE)
+    if head[0] & ~1 != pimf.ATOM or not head[1]:
+        raise Unreached('the SCSI reply: (10 : 5c) %s, no command sent' % fmt(head))
+    rec = head[1]
+    st = m.M(rec + 0x14)
+    if phase == SCSI_DATA_IN and 'scsi_data_in_off' not in pimf.INJECTED:
+        return _scsi_data_in(m, a, rec)
+    if phase == SCSI_STATUS:
+        if not st[1] & 4 or 'scsi_status_off' in pimf.INJECTED:
+            raise Unreached('the SCSI reply: status with [rec + 14] %s, not run' % fmt(st))
+        _scsi_ring_done(m, a)
+        m.setM(rec + 0x12, (INT, byte))
+        m.setM(rec + 0x14, (st[0], st[1] ^ 4))
+        return
+    if phase != SCSI_MESSAGE_IN or byte != 0 or 'scsi_complete_off' in pimf.INJECTED:
+        raise Unreached('the SCSI reply: phase %d byte %02x (6408-640f, 65b0), not run' % (phase, byte))
+    # [rec + 0eh], the Direction: 0 (TUR) and, since the nineteenth
+    # milestone, 1 (the WRITE: its data sent with the command, [rec + 10h]
+    # the bytes) run; 2 (data in) NOT.  Injection 'scsi_complete_dir1_off'
+    dirs = ((INT, 0),) if 'scsi_complete_dir1_off' in pimf.INJECTED else ((INT, 0), (INT, 1))
+    if 'scsi_complete_dir2_off' not in pimf.INJECTED:
+        dirs += ((INT, 2),)
+    if not st[1] & 8 or st[1] & 4 or m.M(rec + 0xb) != (INT, 0) or m.M(rec + 0xe) not in dirs:
+        raise Unreached('the SCSI reply: COMMAND COMPLETE with [rec + 14] %s, [rec + b] %s,'
+                        ' [rec + e] %s, not run' % (fmt(st), fmt(m.M(rec + 0xb)), fmt(m.M(rec + 0xe))))
+    goals = [m.M(rec + k) for k in (4, 6, 5)]
+    for gw in goals:
+        if gw[0] != pimf.HOOK or m.M(gw[1] + 13) != m.M(rec + 8):
+            raise Unreached('the SCSI reply: a goal %s at the record, not run' % fmt(gw))
+    waiting = None
+    if m.M(SCSI_QUIET[1])[0] == pimf.ATOMx and 'scsi_next_off' not in pimf.INJECTED:
+        # F4 nineteenth milestone (OBSERVED, ipl:boot/0's second reply, the
+        # WRITE completed with the READ waiting, HELD 598 words: 6620 ->
+        # 62b9-62c8, 6621-6623 (f4_count 'fep_next_cnd') -> 60b6 ..
+        # 6017): one record waiting on (10 : 56), its [rec] {ATOM, 0} (the
+        # last): taken off ((10 : 56) := [rec], (10 : 57) := [rec + 1], the
+        # queue's head cell) and sent (scsi.fep_send).  Longer queues NOT
+        # run.  Injection 'scsi_next_off' (the old raise)
+        waiting = m.M(SCSI_QUIET[1])[1]
+        if m.M(waiting) != (pimf.ATOM, 0) or m.M(SCSI_QUIET[2]) != (pimf.ATOMx, waiting):
+            raise Unreached('the SCSI reply: more than one command waiting on (10 : 56), not run')
+    elif any(m.M(c) != (pimf.ATOM, 0) for c in SCSI_QUIET[1:]):
+        raise Unreached('the SCSI reply: a command waiting (10 : 56 / 57), not run')
+    if m.M(SCSI_QUIET[0]) != (pimf.ATOM, 0):
+        raise Unreached('the SCSI reply: (10 : 50) %s, not run' % fmt(m.M(SCSI_QUIET[0])))
+    if m.M(rec + 0xe) == (INT, 2):
+        _data_in_check(m, rec)
+    _scsi_ring_done(m, a)
+    m.setM(SCSI_DONE, m.M(rec))
+    m.setM(rec + 0x14, (st[0], st[1] ^ 8))
+    if m.M(rec + 0xe) == (INT, 2) and 'scsi_complete_copy_off' not in pimf.INJECTED:
+        # F4 twentieth milestone (OBSERVED, the READ's completion, 6380-
+        # 6384 -> 639e-63aa (f4_count 'di_jr' 63a7, 'di_dispatch' 63aa: the
+        # Data's byte position & 3, 0) -> 63ac -> 63b0 -> the loop 63d6 /
+        # 63d7 ('di_s2imm': YR := EM3 = 3; CNDF 7 EM1 0d lc_zero, lc =
+        # words - 1) -> 63d8 / 63d9 ('di_rem_jr' / 'di_rem_dispatch': the
+        # bytes & 3, 0) -> 63dc -> 6385): the words received copied from
+        # the record's buffer [rec + 1ch ..] into the Data string's body
+        # [Data + 1 ..], before the goals get their values.  Injection
+        # 'scsi_complete_copy_off'
+        data, nb = m.M(rec + 7), m.M(rec + 0x10)[1]
+        for k in range(nb >> 2):
+            m.setM(data[1] + 1 + k, m.M(rec + SCSI_BUF + k))
+    r12, r13, r14 = (m.M(rec + k)[1] for k in (0x12, 0x13, 0x14))
+    vals = [m.M(rec + 7), (INT, (r12 | r13 << 16 | r14 << 8) & M32), m.M(rec + 0x10)]
+    if 'scsi_goal_order' in pimf.INJECTED:
+        vals = [vals[0], vals[2], vals[1]]
+    for gw, v in zip(goals, vals):
+        m.setM(gw[1] + 1, v)
+        _push_prio(m, gw[1])
+    for i in range(0x21):       # 6625-6627: W03 from 20 down to 0, 33 cells
+        m.setM(rec + i, (INT, 0))
+    if 'scsi_pool_off' not in pimf.INJECTED:
+        m.setM(rec, m.M(SCSI_FREE))
+        m.setM(SCSI_FREE, (INT, rec))
+    if waiting is not None:
+        import scsi
+        m.setM(SCSI_QUIET[1], m.M(waiting))
+        if 'scsi_deq_last_off' in pimf.INJECTED:
+            m.setM(SCSI_QUIET[2], m.M(waiting + 1))
+        else:
+            # F4 twentieth milestone, a FINDING on the nineteenth: the
+            # record was the only one (tail = head), so 62c4's own CNDF 5
+            # (f4_count 'fep_deq_cnd', J1_CNDF_WORDS) forms COND for 62c5's
+            # 'goto 62c9 if cond', and 62c9-62cb empty the queue: (10 : 57)
+            # := {ATOM, 0} too, not [rec + 1] (the head cell, {INT, 56}),
+            # which the next empty test 6621 / 6622 took for a record and
+            # trapped at 665f.  OBSERVED on the held words (the READ's
+            # completion).  Injection 'scsi_deq_last_off' (the old write)
+            m.setM(SCSI_QUIET[2], (pimf.ATOM, 0))
+        scsi.fep_send(m, waiting)
+
+
+def _data_in_check(m, rec):
+    """the Direction 2 completion's shapes the held words ran (639e-63dc):
+    DataPos 0, a whole number of words received, Data an 8-bit string
+    holding them; else not run"""
+    from vector import string_parts
+    data, nb = m.M(rec + 7), m.M(rec + 0x10)
+    if m.M(rec + 0xf) != (INT, 0) or nb[0] != INT or nb[1] & 3 or \
+            data[0] != pimf.STRG or string_parts(m, data)[0] != 8 or \
+            string_parts(m, data)[1] < nb[1]:
+        raise Unreached('the SCSI reply: COMMAND COMPLETE on data in, Data %s, DataPos %s, '
+                        '%s bytes received: the alignment arms 63ac-63af / 63dc-63df other than'
+                        ' the first, not run' % (fmt(data), fmt(m.M(rec + 0xf)), fmt(nb)))
+
+
+def _scsi_data_in(m, a, rec):
+    """type 1d phase 1, data_in (6409 -> 6410 .. 6596, OBSERVED on the
+    READ's reply, F4 twentieth milestone; owner decision 30's layout
+    [offset, length, one word a cell], OURS): 6410 -> 65da the record at
+    the head of (10 : 5c); 6411-641f the offset (a + 4) and length (a +
+    5); 6427-6429 ('di_jr' / 'di_dispatch') the record's byte position
+    [rec + 10h] & 3 -> 6440; 6444-6446 the packet's offset & 3 -> 6448;
+    the word loop 644c / 644d copies the words to [rec + 1ch + position /
+    4 ..]; 6506-6528 ('di_jr' 6524 / 'di_dispatch' 6526) -> 6596-659b:
+    [rec + 10h] += length; the ring done (42e2-42f3).  Only the shape run
+    is taken: offset 0, position 0, 16 bytes (DATA_IN_RUN); longer or
+    other lengths (the getb replies) are NOT run: lengths 17-19 take
+    6529-652b, and other offsets 6449-644b, which stop at the shift_left
+    words 6450 / 6457 / 645e (SYNTHETIC, f4_count --data-in-offsets).
+    (The record's 33 cells cleared at 6625-6627 are not its size: the
+    WRITE's 18 Data words sat at rec + 1ch.)"""
+    if m.M(rec + 0xe) != (INT, 2) or not m.M(rec + 0x14)[1] & 8:
+        raise Unreached('the SCSI reply: data_in for a command of Direction %s, [rec + 14] %s,'
+                        ' not run' % (fmt(m.M(rec + 0xe)), fmt(m.M(rec + 0x14))))
+    off, ln = m.M(a + 4)[1], m.M(a + 5)[1]
+    pos = m.M(rec + 0x10)[1]
+    nw = (off + ln + 3) >> 2
+    if off or pos or ln not in DATA_IN_RUN or ln > m.M(rec + 0xd)[1]:
+        raise Unreached('the SCSI reply: data_in offset %d length %d at position %d (the'
+                        ' arms past 6440 / 6448 / 6528 other than the first), not run'
+                        % (off, ln, pos))
+    for k in range(nw):
+        m.setM(rec + SCSI_BUF + k, (INT, m.M(a + 6 + k)[1]))
+    if 'scsi_data_in_count_off' not in pimf.INJECTED:
+        m.setM(rec + 0x10, (INT, pos + ln))
+    _scsi_ring_done(m, a, 8 + nw)
+
+
+PK_HANDLERS = {NW_START: _pk_start, NW_REQUEST_RESOURCE: _pk_request_resource, NW_SCSI: _pk_scsi}
+PK_LEN = {NW_START: 13, NW_REQUEST_RESOURCE: 13, NW_SCSI: 7}     # cells, 100 .. 180 (OBSERVED)
+
+
+def pk_len(m, a, ty, default=13):
+    """the cells of the packet at a, 100 .. 180: PK_LEN by type, except a
+    SCSI data_in (type 1d, phase 1): [100, PE, 1d, 1, offset, length, the
+    words, tail, 180], 8 + ((offset + length + 3) >> 2) cells (decision
+    30's layout, OURS; the send side's data packet's frame)"""
+    if ty == NW_SCSI and m.M(a + 3) == (INT, SCSI_DATA_IN):
+        off, ln = m.M(a + 4), m.M(a + 5)
+        if off is None or ln is None:
+            return 0
+        return 8 + ((off[1] + ln[1] + 3) >> 2)
+    return PK_LEN.get(ty, default)
 
 
 def packet_event_arm(m):
@@ -795,6 +1107,20 @@ def packet_event_arm(m):
     r1b = m.R(0x1b)
     top = m.R(0x14)
     fp = m.R(0x13)
+    arm_check(m)
+    m.setM(g[1], (pimf.VECT0x, r1b[1]))
+    crr = m.R(0x15)
+    m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] - 1))
+    m.w10 = m.M(top[1] + 12)
+    return _arm_body(m, g, top, fp)
+
+
+def arm_check(m):
+    """the shapes the arm runs, checked before any write (a stop leaves
+    the state as it was)"""
+    top = m.R(0x14)
+    fp = m.R(0x13)
     if top[0] != pimf.HOOK or fp[0] != pimf.FPREC or m.M(top[1] + 14) != fp:
         raise Unreached('proceed: the packet arm with R14 %s, R13 %s, not run' % (fmt(top), fmt(fp)))
     ty0 = m.M((m.M(RPKBRP)[1] + 3) & M32)
@@ -802,32 +1128,66 @@ def packet_event_arm(m):
         # checked before any write: the stop leaves the state as it was
         raise Unreached('the packet arm: type %s (4800 + it), not run' % fmt(ty0))
     a0 = (m.M(RPKBRP)[1] + 1) & M32
-    if m.M(RPKBWP)[1] != a0 + PK_LEN.get(ty0[1], 13):
-        # F4 fourteenth milestone: more than one packet in the ring (boot0
-        # 1878, boot/0 1805: seven packets, the resource exchange, 1681 held
-        # words; f4.md fourteenth milestone section 4), checked before any
-        # write
+    if m.M(RPKBWP)[1] != a0 + pk_len(m, a0, ty0[1]) and 'pk_multi_off' in pimf.INJECTED:
+        # F4 fourteenth milestone's stop (boot0 1878, boot/0 1804-1805)
         raise Unreached('the packet arm: %d cells in the ring (more than one packet), not run'
                         % ((m.M(RPKBWP)[1] - a0) & M32))
-    m.setM(g[1], (pimf.VECT0x, r1b[1]))
-    crr = m.R(0x15)
-    m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & M32))
-    m.setR(0x16, (INT, m.R(0x16)[1] - 1))
-    m.w10 = m.M(top[1] + 12)
+    # F4 fifteenth milestone: several packets in the ring (boot0 1878,
+    # boot/0 1805: two on entry, five more sent into the own ring while
+    # they run, the resource exchange).  Every packet on entry is checked
+    # (framed 100 .. 180, a known type) before any write, so a stop
+    # leaves the state as it was
+    a1 = a0
+    while a1 != m.M(RPKBWP)[1]:
+        t = m.M(a1 + 2)
+        n1 = pk_len(m, a1, t[1], 0) if t else 0
+        if not n1 or m.M(a1) != (INT, 0x100) or m.M(a1 + n1 - 1) != (INT, PACKET_END) \
+                or a1 + n1 > m.M(RPKBWP)[1]:
+            raise Unreached('the packet arm: a packet at %08x (type %s) in the ring, not run'
+                            % (a1, fmt(t)))
+        a1 = (a1 + n1) & M32
+
+
+def _arm_body(m, g, top, fp):
+    """the arm from 21d7 on (the counters saved, the packets, the exit);
+    g the record pushed back on R1b at the exit"""
     fp_save(m, fp[1])
     n = 0
+    budget = False
     while m.s.w1f[1] & PSTR_PACKET:
         a = (m.M(RPKBRP)[1] + 1) & M32
+        if (m.M(CELL9)[1] + 1) & 0xf == 0 and 'pk_budget_off' not in pimf.INJECTED:
+            # F4 owner decision 18 run (OBSERVED, boot/0 2004: the sixteenth
+            # packet counted since the seed): 4833 puts (10 : 9) + 1, 4837
+            # stores it and its ALU gives (new & f); zero, 4838 goes to 4839
+            # (the arm returns) with the packet left in the ring, pstr bit
+            # 20 and the slit event still set: the arm takes at most one
+            # packet per count of 16.  Held words' cycles, one instance;
+            # the mask f is 4837's.  Injection 'pk_budget_off'
+            c9 = m.M(CELL9)
+            m.setM(CELL9, (c9[0], c9[1] + 1))
+            m.setR(1, (pimf.ATOM, a))     # 482a: R01 := {ATOMo, rp + 1}
+            budget = True
+            break
         ty = m.M(a + 2)[1]
-        if m.M(a) != (INT, 0x100) or m.M(a + PK_LEN.get(ty, 13) - 1) != (INT, PACKET_END):
+        if m.M(a) != (INT, 0x100) or m.M(a + pk_len(m, a, ty) - 1) != (INT, PACKET_END):
             raise Unreached('the packet arm: a packet at %08x not framed 100 .. 180, not run' % a)
         h = PK_HANDLERS.get(ty)
-        if h is None or n > 4:
+        if h is None or n > 15:
             raise Unreached('the packet arm: type %x (4800 + %x), not run' % (ty, ty))
         c9 = m.M(CELL9)
         m.setM(CELL9, (c9[0], c9[1] + 1))
         h(m, a)
         n += 1
+    if budget:
+        # the exit as below, the event left pending (21f8-21fe, 2204,
+        # 339f-33a0, 2205-2215, 2250-2282 -> 1312, 2216-2226)
+        m.setR(0x1b, g)
+        if m.M(fp[1] + 1) != (INT, 0) or m.M(fp[1] + 7) != pimf.NIL:
+            raise Unreached('the packet arm: R13\'s state %s, not run' % fmt(m.M(fp[1] + 1)))
+        m.setR(0x10, top)
+        fp_load(m, fp[1])
+        return pimf.dispatch(m, top[1])
     if m.s.w1f[1] == pimf.PSTR_HIGH_PRIO:
         # F4 thirteenth milestone: a goal resumed above the current
         # priority while the packets ran (%supply_resource, 4d25)
@@ -924,15 +1284,19 @@ def _supply_pe(m, s, fp, w10, what):
         raise Unreached('%s: %%supply_resource to another PE, not run' % what)
     q = m.M(QUOTA_C)[1]
     lim = m.M(s + 0x12)[1] | m.M(s + 0x13)[1] << 32
-    if sx32(m.M(s + 0xb)[1]) >= sx32(q) or lim >> 63 or lim < q \
-            or sx32(m.M(fp + 6)[1]) < sx32(q):
+    if sx32(m.M(s + 0xb)[1]) >= sx32(q) or lim >> 63 or lim < q:
         raise Unreached('%s: S + b %s, the limit %x, fp + 6 %s against the quota %x: not run'
                         % (what, fmt(m.M(s + 0xb)), lim, fmt(m.M(fp + 6)), q))
+    if sx32(m.M(fp + 6)[1]) < sx32(q):
+        return _supply_short(m, s, fp, blk, q, what)
     m.setM(s + 9, (INT, 0))
     _sub64(m, s + 0x12, q)
     _sub64(m, fp + 0xc, q)
     wp, rp = m.M(RPKBWP), m.M(RPKBRP)
-    if (rp[1] + 1) & M32 != wp[1]:
+    if (rp[1] + 1) & M32 != wp[1] and 'pk_append_off' in pimf.INJECTED:
+        # F4 fifteenth milestone (OBSERVED, the seven packets): a send into
+        # a ring that still holds packets appends at wp (4693-4745), as
+        # _send_request's.  Injection 'pk_append_off' (the old raise)
         raise Unreached('%s: the receive ring not empty, not run' % what)
     sid = m.M(s)
     wt = m.M(WTCSU_C)[1]
@@ -967,6 +1331,33 @@ def _supply_pe(m, s, fp, w10, what):
 
 
 FP_REQ_PENDING = 0x20000    # [fp + 1] |= 20000 (1058): a resource request outstanding
+FP_CHILD_REQ = 0x2000000    # [fp + 1] bit 25: set at 1392-1396 (fp short while a child
+                            # waits), tested and cleared at 1063-1065; read as VPIM's
+                            # _FP_CHILD_RSC_REQ_FLAG (INFERENCE from the behaviour)
+
+
+def _supply_short(m, s, fp, blk, q, what):
+    """F4 fifteenth milestone (OBSERVED, the seven packets' third, a
+    %request_resource with S given resource): 134c-1391 as _supply_pe's,
+    but fp + 6 below the quota at 1391 -> 1392-1397: S + 9 := 0, fp + 1
+    |= bit 25 (the child request flag, VPIM f_DistributeFPResource_Sub's
+    _FP_CHILD_RSC_REQ_FLAG: set when the foster parent runs short while
+    a child shoen waits), then 104a-104e: fp's own request already
+    pending (fp + 1 bit 17) -> return, no send; S's PE bit stays set (1369
+    writes it back), so the PE is supplied later, by %supply_resource's
+    distribution (1060-106c).  VPIM f_DistributeShoenResource (HELD-SOURCE
+    for the algorithm).  The not-pending arm (104f, a send) is NOT run
+    here: it raises.  Injection 'pk_short_off' (the old raise),
+    'pk_short_flag_off' (bit 25 not set)"""
+    st = m.M(fp + 1)
+    if 'pk_short_off' in pimf.INJECTED or not st[1] & FP_REQ_PENDING:
+        raise Unreached('%s: fp + 6 %s below the quota %x with fp + 1 %s (1391 -> 1392), not run'
+                        % (what, fmt(m.M(fp + 6)), q, fmt(st)))
+    m.setM(s + 9, (INT, 0))
+    if 'pk_short_flag_off' not in pimf.INJECTED:
+        m.setM(fp + 1, (st[0], st[1] | FP_CHILD_REQ))
+    m.setR(2, (blk[0], blk[1] + 2))     # 136b, as _supply_pe's
+    m.setR(3, (INT, 0x3f))
 
 
 def _request_parent(m, fp, w10, what):
@@ -1043,6 +1434,52 @@ def add_shoen_resource_arm(m, s):
     m.npc = m.pc + 2
 
 
+REPORT_RESOURCE_REPORT_ALLOWED = 7     # asm/pimm_layout.py (VPIM _RSC_REP_ALLOWED_REP)
+
+
+def allow_report_arm(m, s):
+    """F4 fifteenth milestone (OBSERVED, boot0 1886 / boot/0 1813, 70 held
+    words 133e-1349): allow_shoen_resource_report(Shoen, ^New) on a shoen
+    S in the resource_low wait (S + 1 = 200): resource_report_allowed (7)
+    on the Report stream (1577-1593; the tail an unbound variable: bound,
+    no goal woken, 2c00-2c38), S + 1's bit 200 cleared (1342-1347: MDR1
+    and not YR; the same bit 1384-1385 sets when %request_resource
+    reports resource_low), so S + 1 bit 200 (SH_WAIT_RES) reads as VPIM's
+    report-disallowed flag (_RSC_REP_DISALLOWED, which VPIM's allow
+    resets; FINDING, INFERENCE; clear-bit vs write-zero NOT discriminated:
+    S + 1 was 200 exactly), then S + 8's PE bitmap scanned for PEs to
+    supply (134c-1369, VPIM f_Send_IntClMsg_SupplyResource_
+    ToResourceRequestFPs_Sub): none set here, word 1 written 0; A[y] :=
+    S (^New).  VPIM f_AllowShoenResourceReport_Sub (HELD-SOURCE for the
+    algorithm).  R13 is S's foster parent (no load / save, as
+    add_shoen_resource's).  A set PE bit (a supply from here) is NOT run:
+    it raises.  Injections 'allow_arm_off' (classify's old stop),
+    'allow_state_off' (S + 1 left 200), 'allow_report_added' (message 5)"""
+    fp = m.M(s + 4)
+    blk = m.M(s + 8)
+    rep = m.M(s + 7)
+    if fp != m.R(0x13) or rep[0] != REF or m.M(rep[1]) != (UNDF, 0):
+        raise Unreached('allow_shoen_resource_report: R13 %s, S + 4 %s, the Report tail %s: not run'
+                        % (fmt(m.R(0x13)), fmt(fp), fmt(rep)))
+    bits = [m.M(blk[1] + 1 + i)[1] for i in range(8)]
+    if any(bits):
+        raise Unreached('allow_shoen_resource_report: the PE bitmap %s (a supply), not run' % bits)
+    v1 = m.pop1()
+    c = m.pop2()
+    m.setM(c, (INT, REPORT_RESOURCE_REPORT_ALLOWED if 'allow_report_added' not in pimf.INJECTED
+               else REPORT_RESOURCE_ADDED))
+    m.setM(c + 1, (REF, v1))
+    m.setM(s + 7, (REF, v1))
+    m.setM(rep[1], (pimf.LIST, c))
+    if 'allow_state_off' not in pimf.INJECTED:
+        st = m.M(s + 1)
+        m.setM(s + 1, (st[0], st[1] & ~SH_WAIT_RES))
+    m.setM(blk[1] + 1, (INT, 0))
+    m.setR(2, (blk[0], blk[1] + 1))     # the scan's word (OBSERVED, 1356 -> 1349)
+    m.setR(3, (INT, 0x1f))              # OBSERVED (the scan's count, not decoded)
+    m.setA(m.y, (SHREC, s))
+
+
 # -- %supply_resource (F4 thirteenth milestone; ref/pu/readme/f4.md
 # "thirteenth milestone").  OBSERVED on the held words at boot0 1679 and
 # boot/0 125 (the proceed's 789 words, with f4_count's 'sr_*' readings):
@@ -1054,7 +1491,6 @@ def add_shoen_resource_arm(m, s):
 # shape raises Unreached.
 FP_REQ = 0x20000            # C + 1: a resource request outstanding (1006-1008, 104d-1058)
 FP_RES_STOPPED = 0x100      # C + 1: stopped for resource (1024-1026)
-FP_FLAG_1063 = 0x2000000    # C + 1: tested by 1063-1064 (not set: return)
 
 
 def _push_prio(m, g):
@@ -1122,7 +1558,7 @@ def _pk_supply_resource(m, a):
     st = m.M(c + 1)[1]
     if st & 0x30000 != FP_REQ or m.s.flags.get('sw00'):
         raise Unreached('%%supply_resource: C + 1 %08x (1004 / 1006), not run' % st)
-    if m.M(c + 0xb) != pimf.NIL or st & FP_FLAG_1063:
+    if m.M(c + 0xb) != pimf.NIL or (st & FP_CHILD_REQ and 'sr_distribute_off' in pimf.INJECTED):
         raise Unreached('%%supply_resource: C + b %s, C + 1 %08x, not run' % (fmt(m.M(c + 0xb)), st))
     _ring_done(m, a + PK_LEN[NW_SUPPLY_RESOURCE])
     if 'sr_flag_off' not in pimf.INJECTED:
@@ -1161,6 +1597,37 @@ def _pk_supply_resource(m, a):
         m.setM(c + 1, (INT, st | FP_REQ))
         if 'sr_rerequest_off' not in pimf.INJECTED:
             _send_request(m, m.M(up[1]))
+    elif st & FP_CHILD_REQ:
+        _distribute(m, c, st)
+
+
+def _distribute(m, c, st):
+    """F4 fifteenth milestone (OBSERVED, the seven packets' fourth): C + 6
+    not below the quota after the supply (1032 -> 1060) and C + 1 bit 25
+    set (1063-1064: a child shoen waits for resource, set by
+    _supply_short): the bit cleared (1065), then C's child shoens walked
+    from its right child link C + 5 (1065 -> 1069) through each shoen's
+    right brother link S + 6 (1067-1069), each SHREC given the quota
+    (1066 -> 134c, _supply_pe), until the link is C itself (106a-106c).
+    VPIM f_DistributeFPResource_Sub (HELD-SOURCE for the algorithm:
+    reset _FP_CHILD_RSC_REQ_FLAG, walk the right child / right brother
+    links until the foster parent, f_DistributeShoenResource each).
+    C + 5 / S + 6 (right) vs C + 4 / S + 5 (left) NOT discriminated (one
+    child, both links equal: the immediates' fields read as 5 and 6,
+    INFERENCE); VPIM's break when C runs short mid-walk is NOT run (one
+    child).  Injections 'sr_distribute_off' (the old raise),
+    'sr_dist_flag_off' (bit 25 left set)"""
+    if 'sr_dist_flag_off' not in pimf.INJECTED:
+        m.setM(c + 1, (INT, st & ~FP_CHILD_REQ))
+    link = m.M(c + 5)
+    n = 0
+    while link != (pimf.FPREC, c):
+        if link is None or link[0] != SHREC or n:
+            raise Unreached('%%supply_resource: the child link %s (1069) at child %d, not run'
+                            % (fmt(link), n))
+        _supply_pe(m, link[1], c, m.w10, '%supply_resource')
+        link = m.M(link[1] + 6)
+        n += 1
 
 
 PK_HANDLERS[NW_SUPPLY_RESOURCE] = _pk_supply_resource

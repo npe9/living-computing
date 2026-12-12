@@ -538,7 +538,7 @@ What it does not claim:
 | S2 | Native emulator, one PE (A1): image exporter, the KL1-B interpreter, GC, FEP bridge; deterministic | the 21 KLIC oracle programs identical to `oracle_suite_results.json` (output, instructions, reductions) | 3-4. **Done 2026-12-10** (`ref/native/README.md`): Rust, 21 of 21 identical in every judged field (prio's refusal text names a heap address the pin has from an older pimm.py or checkpoint; today's pimm.py and the binary agree, whole traces identical); 30.8M instr/s over the 21 against pimm.py PyPy's 1.55M, wall against wall (20x; medians of 3). The 117 PDSS programs identical too (46 to the pin, 71 to today's pimm.py: the pin's addresses are older) |
 | S3 | Native N PEs, deterministic: the `pimm_pe.py` protocol port; randomized-schedule option | M1-M4 checks byte-identical; M5/M6 and S0 pins identical | 2-3. **Done 2026-12-10** (`ref/native/README.md` "N PEs"): `src/pe.rs` ports pimm_pe.py with S0's four rules (one round-robin loop in its order; Python dict order kept); `pe_native.py` runs the unchanged rungs on it. M1-M4 byte-identical, and their whole traces identical line for line (`pe_tracediff.py --check`; PIMOS + qsort on 4 PEs too, 10.5M instructions). M5 `PASS (12 runs)` and M6 `PASS (8 runs)`, output identical to pimm_pe.py's. S0's pins identical in every recorded field: nq13 `73712` on 1/2/4 PEs under quota 1 and 1,000,000 (153,117,248 Listener reductions), nq12, nq8. Injections caught as recorded, control clean, 3 not reached (listed); S0's rules injected natively caught by M5 and nq13. Seeded random schedule (native only): M1/M4 PASS on 3 seeds. Speed: nq13 28-46 s a run against pimm_pe.py PyPy's 561-647 s (13-23x), one thread for all PEs, the shim's state transfer included |
 | S4 | Threads: per-PE threads, inbound queues, quiescence detector, per-PE clocks, the FEP on PE 0's thread; priorities per PE | answer-level oracles under 20+ random schedules and real threads; WEC conserved at quiescence | 2-3. **Done 2026-12-10** (`ref/native/README.md` "Threads (S4)"): `src/threads.rs`, `src/quiet.rs`; one OS thread a PE, a FIFO per sender, wake only if asleep, one quiescence count, the module fetch a request to the home PE (no PE touches another's memory), WEC checked at every quiescence, a stall/spin watchdog. Priorities per PE NOT added (the LIFO queue S0's pins assume). Matrix (`pe_threads.py`): 200 of 200 PASS, 0 hangs (nq8 `92`, nq12 `14200`, nq13 `73712`, M5 `Shell>>`, M6 `unsat`; 20 seeded and 20 threaded runs each over N = 1-16, M6 on 6), 3,800 quiescences WEC-checked. Injections: lost wake-up, racy count, no quiescence wait, a `%read` keeping its WEC each 6 of 6; the stale-hook fix undone 2 of 24; `wec_not_halved` not caught (it conserves WEC; S3's M3 catches it). One model bug found only under threads (a stale hook woke a parked goal: M6 spun in 2 of 16 runs), fixed native-only, owner decision 7 below; the deterministic mode is identical after it (M1-M6, S0's 18 pins, 138 of 138 oracle-suite programs). Speed (load 10-21): nq13 drive 18.5 s on 1 thread, 9.6 on 2, 6.8 on 4, 4.3 on 8, 3.0 on 16 (6.1x; pimm_pe.py 638/566/561 s on 1/2/4; KLIC distributed 0.64 s on 1 worker, 0.17 on 8); nq14 113 / 51 / 32 / 16 s on 1/4/8/16 (pimm_pe.py 2,981 s on 4; KLIC 3.75 / 0.80 s); the drive call's wall adds the shim's state transfer (17 s at 16 PEs for nq13) |
-| S5 | The demo (§5): scaling runs N = 1-16; the E6 rows as placed; a write-up page | §5's printed answers | 1 |
+| S5 | The demo (§5): scaling runs N = 1-16; the E6 rows as placed; a write-up page | §5's printed answers | 1. **Done 2026-12-10** (`docs/multicore_demo.md`; `ref/native/demo.py`). One command (`demo.py LINK.pkl --n 16`) boots the held PIMOS to `Shell>>` on N threads; `cn` prints `Number of node = N`; nq13 gives `73712`, nq12 `14200`, nq14 `365596` and MGTP/N `unsat`, typed at the prompt; every answer is checked. The System is put into the server once and driven by the new `GO`, so wall time is drive + at most 1.5 ms (S4: about 14 of 17 s was transfer). The table (`--table --reps 3 --mgtp-runs 5`) had 23 of 23 runs PASS, at a load average of 58-200 from other jobs (S4's was 10-21): nq13 drive 38.0 s on 1 thread, 16.2 on 4, 8.0 on 8, 7.6 on 12, 6.3 on 16 (6.0x; 24M RPS DERIVED); nq14 250.6, 115.8, 54.2, 49.0, 40.3 s (6.2x). MGTP/N on 6 threads: unsat 5 of 5, Ncalc 23, 686K-786K reductions in 0.50-0.65 s, beside PIM/m's printed 385,832 in 2,367 ms. Heap limit 24M cells a PE: with 8M, the second compile on 8 threads stopped `heap full`. The temp-directory leak of forked runs is fixed (`pe_native` wraps `os._exit`; `m_native.py` and `demo.py` use a run-scoped directory) |
 
 Total for Route A with the demo: about 9-12 agent-runs (S0, S2-S5), plus
 1-2 for Route C (S1). The project's 2-3 agents can run S1 beside S2. S0 needs the link
@@ -707,7 +707,7 @@ Also decided (owner, 2026-12-10, "yes to all recommended"):
   separate system;
 - S4's stale-hook fix (a parked goal woken by a leftover hook) is to be ported
   into `pimm.py` as its own change, re-verified against the Bluespec
-  lockstep, M1-M6 and the 21 KLIC oracle programs;
+  lockstep, M1-M6 and the 21 KLIC oracle programs (done 2026-12-10, item 7);
 - KLIC over MPI is not pursued, because it only adds something across
   several hosts.
 Whether the sidequest runs ahead of the SIMPOS and microcode work is moot
@@ -741,7 +741,28 @@ while it runs beside them.
    "PIM/m on multi-core", or should it be called a "virtual PIM/m" (OURS
    runtime, held PIMOS)? The goal allows "VPIM (virtual PIM)"
    in the generic sense.
-7. **Port S4's stale-hook fix into pimm.py?** (DECIDED by the owner 2026-12-10: port it, as its own re-verified change; the evidence below stands). On
+7. **Port S4's stale-hook fix into pimm.py?** (DECIDED by the owner 2026-12-10: port it, as its own re-verified change; the evidence below stands).
+   **DONE 2026-12-10** (pimm.py blob `54ce597b`): `Machine.bind` skips a
+   SUSPENDED goal found on a parked list of its shoen chain
+   (`Machine.parked`, the walk of `ref/native` `Machine::parked`);
+   `pimm_pe.PE` counts the path as the native PE does. Label: the outcome
+   (woken once) INFERENCE from VPIM; the parked case and the lookup OURS.
+   Test and injection: `ref/pimm/stale_hook.py` (in the suite; a synthetic
+   park with the machine's own hook/bind/taken_check/release; undoing the
+   fix fails 5 of its 7 checks, the ready queue a one-goal cycle).
+   `PIMM_STALE_NOTE=FILE` logs each firing; with it set, the path fired
+   0 times in every run below. Re-verified, each identical to its pin:
+   `s0_nq.py --run` of S0's 18 pins (nq8, nq12, nq13 on 1, 2, 4 PEs, both
+   quotas: 18 PASS, `92`, `14200`, `73712`);
+   the oracle suite `--run` of all 138 (every judged field the pin's);
+   `ref/native/fep_bridge.py` against that run, 138 of 138 IDENTICAL;
+   MENDELS re-tape (251 exchanges, byte for byte); `s0_park.py` plain and
+   `--rule` (839,510,974 and 2,551,461,384 instructions, as EXPECTED);
+   m5 PASS (6 runs), m6 PASS (8 runs); every `ref/pu`/`ref/pimf` check
+   of the suite; the Bluespec locksteps (`lockstep_shoen*` included) and
+   the PSI tests in the full suite. The Bluespec core (`PimmGBox` wake)
+   does not have the rule: no lockstep reaches the case, so none moved
+   (open item). The text below is the evidence as it stood before. On
    OS threads M6 (6 PEs) spun on one PE in 2 of 16 runs before the fix:
    pimm.py's park (`taken_check`) marks a goal parked on a stopped or
    exhausted shoen SUSPENDED, so a hook left from an earlier suspension

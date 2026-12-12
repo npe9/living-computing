@@ -121,8 +121,9 @@ def login_com_text(held):
     return held.replace(anchor, anchor + ',\n           ' + MENU_ITEM)
 
 
-def install(m):
-    """INSTALL 1-8 on machine M"""
+def install(m, rule=False):
+    """INSTALL 1-8 on machine M; RULE: manual 3.9 1(b)'s expansion rule
+    class too (rule_class)"""
     import chal
     import fuzclust
     import mendels
@@ -140,14 +141,55 @@ def install(m):
         for r in P.parse_bytes(data)[2]:
             K._RECORDS[r['id']] = r
             K.SIMPOS_MODELS[(r['id'], 'class', 'package_name', 2)] = package_name
+            K.SIMPOS_MODELS[(r['id'], 'class', 'class_id', 2)] = class_id
+
+    # a class made in the session (the classes PAPYRUS makes from terms,
+    # librarian_simpos make_class_template_from_internal_format/4, and the
+    # rule class) answers class_id/2 and package_name/2 too, whatever its
+    # natures (OURS: these two are every class's, see package_name)
+    add = m.lib.add
+
+    def added(t, *a, **kw):
+        r = add(t, *a, **kw)
+        K.SIMPOS_MODELS[(t.id, 'class', 'package_name', 2)] = package_name
+        K.SIMPOS_MODELS[(t.id, 'class', 'class_id', 2)] = class_id
+        return r
+    m.lib.add = added
 
     for d, name, txt in text_files():
         txtstrct.put_file(m, d, name, txt)
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
+    if rule:
+        rule_class(m)
     for name in FONTS:
         fuzclust.place_font(m, name + '.font', fuzclust.f822_of(archive()['FONT/%s.font.1' % name]))
+
+
+RULE_NAME = 'implication_logic'                  # manual 3.9 1(a)iii E (PRINTED)
+
+
+def rule_class(m):
+    """Manual 3.9 1(b): "Define the expansion rule class of the
+    intuitionism implication logic", the class system_pr_ref##
+    implication_logic (PRINTED, manual p28-29: `use_package(system_pr_ref).
+    class implication_logic has ... end.`).  The text is the held
+    demo/RULE/implication_i.esp.1, the same definition under the name
+    implication_i (HELD; the manual's printed copy differs only in the
+    name, read from the page image, and in OCR noise), with the manual's
+    class name.  The manual does not say how the class is defined (the
+    Librarian's Catalogue would do it); here it is compiled by psi/espc.py
+    into system_pr_ref and put in the library before login, as the .pak
+    files are (OURS time and route)."""
+    import espc
+    txt = text(archive()['RULE/implication_i.esp.1'])
+    assert txt.count('class implication_i has') == 1, 'RULE/implication_i.esp: the class line moved'
+    txt = txt.replace('class implication_i has', 'class %s has' % RULE_NAME)
+    ts, failed = espc.compile_text(txt, 'system_pr_ref', path='RULE/implication_i.esp')
+    if failed or len(ts) != 1 or ts[0].refusals:
+        raise espc.CompileRefusal('papyrus', 'the rule class: %r %r' % (failed, [t.refusals for t in ts]))
+    m.lib.add(ts[0])
 
 
 def package_name(m):
@@ -167,6 +209,27 @@ def package_name(m):
     return m.proceed() if m.unify(m.x[0], K.Atom(c.cid.split('##', 1)[0])) else m.fail()
 
 
+def class_id(m):
+    """:class_id(Class, ^Id) -- the id of a class, the atom
+    'Package##Name'.  For this session only (OURS, installed by install()
+    on the held papyrus classes, so a class made at run time with one of
+    them as its nature inherits it): the held papyrus##editor_cc
+    assert_data/6 sends it to the theorem's type definition class it has
+    just made and passes the answer to papyrus_library assert_data/4 as
+    the class (demo/EDITOR/editor_cc.esp.1:245-248), which sends it on as
+    library_utility assert/3's class (demo/DATA_BASE/library.esp.1:
+    190-191).  A method of every class, as package_name/2; it belongs in
+    kl0.py, another agent's file while this is written (2026-12-10).
+    LABEL: INFERENCE (selector USAGE; the answer an atom with its
+    package, as library_utility's class names are given elsewhere,
+    `'system_type##mu'`, library.esp.1:69)"""
+    import kl0 as K
+    c = K.deref(m.x[1])
+    if not isinstance(c, K.ClassRef):
+        raise K.Refusal('simpos', 'class_id/2 of %r' % (c,))
+    return m.proceed() if m.unify(m.x[0], K.Atom(c.cid)) else m.fail()
+
+
 # ---------------------------------------------------------------- the session
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
@@ -175,8 +238,43 @@ POS = {                         # MEASURED on the drawn screens (--png)
 SESSION = [('load', ['click l 45 298', 'quiet']),
            ('name', ['click l 400 820', 'quiet', 'type implication', 'key enter', 'quiet']),
            ('theorem', ['type a=>(a=>b)=>b', 'key enter', 'quiet']),
-           ('superclass_stop', ['key enter', 'quiet'])]
-ROUTES = {'start': SESSION}
+           ('type_class', ['key enter', 'quiet']),
+           ('ext_class', ['key enter', 'quiet'])]
+# the logic system(nj) (papyrus.init): its held type data is not read
+# (papyrus.md FINDING), so the one prompt is for `true`, then the error
+TRUE = [('type_true', ['type prop', 'key enter', 'quiet'])]
+# the logic implication_logic (manual 3.9 1(c)): a then b (manual 2(a))
+AB = [('type_a', ['type prop', 'key enter', 'quiet']),
+      ('type_b', ['type prop', 'key enter', 'quiet'])]
+STEP1 = [('definition', ['click l 80 375', 'quiet']),
+         ('macro_mode', ['click l 40 62', 'quiet']),
+         ('macro_compile', ['click l 50 94', 'quiet']),
+         ('macro_file', ['click l 250 200', 'quiet', 'type me:demo>MACRO>implication_i.mac', 'key enter', 'quiet']),
+         ('macro_user', ['type system', 'key enter', 'quiet']),
+         ('macro_class', ['type implication_logic', 'key enter', 'quiet']),
+         ('macro_nature', ['key enter', 'quiet']),
+         ('macro_done', ['key enter', 'quiet']),
+         ('type_mode', ['click l 40 30', 'quiet', 'click l 50 94', 'quiet']),
+         ('type_file', ['click l 250 200', 'quiet', 'type me:demo>TYPE>implication_i.def', 'key enter', 'quiet',
+                        'type system', 'key enter', 'quiet', 'type implication_logic', 'key enter', 'quiet',
+                        'key enter', 'quiet']),
+         ('type_macro', ['type implication_logic', 'key enter', 'quiet']),
+         ('type_done', ['key enter', 'quiet']),
+         ('ext_mode', ['click l 40 46', 'quiet', 'click l 50 94', 'quiet']),
+         ('ext_file', ['click l 250 200', 'quiet', 'type me:demo>EXT>implication_i.ext', 'key enter', 'quiet',
+                       'type system', 'key enter', 'quiet', 'type implication_logic', 'key enter', 'quiet',
+                       'key enter', 'quiet']),
+         ('ext_done', ['key enter', 'quiet']),
+         ('definition_exit', ['click l 40 206', 'quiet']),
+         ('setup', ['click l 60 327', 'quiet', 'click l 60 327', 'quiet']),
+         ('setup_default', ['click l 110 371', 'quiet']),
+         ('setup_logic', ['click l 240 40', 'quiet', 'type implication_logic', 'key enter', 'quiet']),
+         ('setup_do_it', ['click l 40 194', 'quiet'])]
+PROVE = [('goal_select', ['click r 300 54', 'quiet']),
+         ('prover', ['click l 58 478', 'quiet']),
+         ('prover_do_it', ['click l 205 567', 'quiet'])]
+ROUTES = {'start': SESSION + TRUE, 'manual': STEP1 + SESSION + AB + PROVE}
+RULE_ROUTES = ('manual',)
 
 
 def script(upto=None, route='start'):
@@ -202,7 +300,7 @@ def run(upto=None, route='start'):
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
-    install(sess.m)
+    install(sess.m, rule=route in RULE_ROUTES)
     frames = {}
     pending = list(marks)
     state = {'i': 0}

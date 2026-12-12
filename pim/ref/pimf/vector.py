@@ -47,6 +47,7 @@ Injection 'vect_r03_off'.
 import pimf
 from pimf import routine, Unreached, fmt, INT, REF, REFx, UNDF, VDESC, VECT, VECT0, STRG, CDESC
 from guards import sderef, free_refo, fail_alt_plus1
+from state import MHOOK
 
 VECT1 = 0x12
 
@@ -110,6 +111,22 @@ def vector_element_5011(m):
     if not i[1] < n:
         raise Unreached('vector_element: index %d of %d (the exception)' % (i[1], n))
     size_r03(m, v, n)
+    e = m.M(base + i[1])
+    if not v[0] & 1 and e[0] == REF and 'velem_deref_free_off' not in pimf.INJECTED:
+        c = m.M(e[1])
+        if c[0] & ~1 not in (REF, UNDF, pimf.HOOK, MHOOK, pimf.MGHOK):
+            # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, decision
+            # 21's OURS uni_v body at 21d: element 1 of a VECT2o, a REFo to
+            # a VECT5o; HELD 15 words 5011 501a-5020 502d-502e 4d70-4d78
+            # 0df0 0df6 0e0d 0dfb 502f 5012-5013, 0e0d's W1d the scout's
+            # twin, INFERENCE): the element dereferenced in place: the REFo's
+            # cell freed (R19 := {VECT1o, cell}), the element cell := the
+            # value, A[z] := it.  A chain, an unbound element, an MRB-on
+            # vector NOT run.  Injection 'velem_deref_free_off'
+            free_refo(m, e, 0x12)
+            m.setM(base + i[1], c)
+            m.setA(m.z, c)
+            return
     m.setA(m.z, read_or(m, v, base + i[1]))
 
 
@@ -143,7 +160,12 @@ def body_operand(m, n, pos):
         # freed (the path is shared: a REFx first), the value as for one
         # REFx.  Other two-reference chains NOT run.
         return mrb_on(v)
-    if v is None or len(refs) != 1:
+    if v is None:
+        # owner decision 25 (F4 eighteenth milestone): the shared
+        # suspension 0dd9 -> 4d80 (bodies.body_builtin_suspend)
+        import bodies
+        bodies.body_builtin_suspend(m, w, refs, pos)
+    if len(refs) != 1:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
     if refs[0][0] == REF:
         free_refo(m, refs[0], VECT1)
@@ -485,6 +507,38 @@ def _new_string_cell(m, n):
         return m.popn(n)
     if 17 <= n <= 32 and 'new_string_big_off' not in pimf.INJECTED:
         return _pop_big(m, 0xa)
+    if n == 9 and 'new_string_r1b_off' not in pimf.INJECTED:
+        # F4 seventeenth milestone (ipl:boot/0 3646, change_element_size's
+        # new string of 9 cells, HELD 81 words: 1eeb, the size class
+        # 1f07-1f0a -> 1e3c -> 334d-334e): the record off R1b (the 16-cell
+        # goal records), R1b := its link.  Only 9 run (10 .. 16 by the
+        # same class INFERENCE, NOT run; 8 not run); a nil or atom link
+        # (the refill from 334d) raises.  Injection 'new_string_r1b_off'
+        a = m.R(0x1b)
+        link = m.M(a[1])
+        if link == pimf.NIL or link[0] == pimf.ATOM:
+            raise Unreached('new_string: R1b\'s link %s (the refill) not run' % fmt(link))
+        m.setR(0x1b, link)
+        return a[1]
+    if (n == 4097 or n == 4001 and 'copy_4001_top_off' not in pimf.INJECTED) \
+            and 'new_string_top_off' not in pimf.INJECTED:
+        # (4001: F4 nineteenth milestone, OBSERVED f4_segments starts 1282
+        # and 2000, string_operation's f_CopyStringMRB copy of a 4000-word
+        # string, HELD 8228 words 1ee7 ..: R1f e000af58 -> e000bef9, the
+        # same touches at rec + 400h k and the last cell, overwritten by
+        # the copy; and segment 455's new_string of 4000 bytes, 1eeb ..
+        # matched.  Injection 'copy_4001_top_off')
+        # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, the SCSI
+        # driver's 16'4000-byte buffer: 4097 cells, HELD 4178 words 1eeb ..
+        # 1f12): the record off the heap top R1f (R1f + n, its tag kept);
+        # the held words touch rec + 400h k (k 0..4) and rec + 1000h first,
+        # then the fill overwrites them (the end state is the fill's).
+        # Only this size (and 4001, below) run: 33 .. 4096 and the class
+        # edges NOT run.
+        # Injection 'new_string_top_off'
+        hp = m.R(0x1f)
+        m.setR(0x1f, (hp[0], (hp[1] + n) & pimf.M32))
+        return hp[1]
     raise Unreached('new_string: a record of %d cells (1eeb, STOP 1f07) not run' % n)
 
 

@@ -65,7 +65,9 @@ text pane. Its legible text is in
   - TM-143 p3's command pane centres its items, ours are left-aligned
     (as_menu.esp's single column);
   - Fig. 6-4's debugger_1 and Hypocycloid windows are T7, run since
-    2026-12-03 (`tutorial.py --t7`); file_manipulator_1 is not.
+    2026-12-03 (`tutorial.py --t7`); file_manipulator_1 is a stand-in
+    since 2026-12-10 ([`simpos_tools.md`](simpos_tools.md)), not in the
+    tutorial's run.
 - **Fig. 6-3 (PDF p68):** debugger_3 runs `:new(#hypocycloid_drawer,...)`
   and `:initiate(...)`. That is T5. It was not reached on 2026-12-02,
   because espc refused initiate/1. It runs since 2026-12-03

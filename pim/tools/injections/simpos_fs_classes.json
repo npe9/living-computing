@@ -1,0 +1,102 @@
+{
+ "about": "recreation plan S9 / C4 (2026-12-10): the TR-524 App. A file classes (psi/standin/binary_file.esp and the eight beside it), the physical file models (psi/simpos_files.py), psi/test_simpos_fs_classes.py; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_simpos_fs_classes.py",
+  "psi/test_mendels.py::FepStore"
+ ],
+ "injections": [
+  {
+   "name": "accessor_as_printed_File",
+   "file": "psi/standin/binary_file.esp",
+   "old": "        :create(#binary_file_accessor, Accessor, Lfile) ;",
+   "new": "        :create(#binary_file_accessor, Accessor, File) ;",
+   "expect": [
+    "test_fep_write_chain",
+    "test_printed_examples",
+    "test_write_then_read"
+   ]
+  },
+  {
+   "name": "natures_reordered",
+   "file": "psi/standin/binary_file.esp",
+   "old": "        remote_binary_file,\n        binary_file_accessor,",
+   "new": "        binary_file_accessor,\n        remote_binary_file,",
+   "expect": [
+    "test_natures"
+   ]
+  },
+  {
+   "name": "l_call_add_reads",
+   "file": "psi/standin/local_binary_file.esp",
+   "old": "        :send_receive(Lfile, output, do_add,",
+   "new": "        :send_receive(Lfile, output, do_read,",
+   "expect": [
+    "test_printed_examples",
+    "test_read_data"
+   ]
+  },
+  {
+   "name": "g_call_no_local",
+   "file": "psi/standin/logical_object.esp",
+   "old": ":g_call(Lobj, Name, Args) :-\n        :l_call(Lobj, Name, Args) ;",
+   "new": ":g_call(Lobj, Name, Args) :-\n        fail ;",
+   "expect": [
+    "test_delete_and_expunge",
+    "test_fep_write_chain",
+    "test_printed_examples",
+    "test_read_data",
+    "test_write_then_read"
+   ]
+  },
+  {
+   "name": "write_next_no_increment",
+   "file": "psi/standin/binary_file_accessor.esp",
+   "old": "        :write(Accessor),\n        :increment_position(Accessor!file_marker, Accessor!buffer) ;",
+   "new": "        :write(Accessor) ;",
+   "expect": [
+    "test_fep_write_chain"
+   ]
+  },
+  {
+   "name": "put_data_keeps_size",
+   "file": "psi/standin/buffer.esp",
+   "old": "        Buffer!element_size := S,\n        Buffer!data_size := L * S / 8 ;",
+   "new": "        Buffer!element_size := S ;",
+   "expect": [
+    "test_put_data_sets_size"
+   ]
+  },
+  {
+   "name": "physical_add_prepends",
+   "file": "psi/simpos_files.py",
+   "old": "        store(m, f, old + buffer_codes(m, b, 'add/4'))",
+   "new": "        store(m, f, buffer_codes(m, b, 'add/4') + old)",
+   "expect": [
+    "test_printed_examples"
+   ]
+  },
+  {
+   "name": "remote_or_local_unwrapped",
+   "file": "psi/simpos_files.py",
+   "old": "        (('simpos##pathname', 'class', 'remote_or_local', 6), remote_or_local),\n",
+   "new": "",
+   "expect": [
+    "test_models_labelled",
+    "test_printed_examples",
+    "test_read_data"
+   ]
+  },
+  {
+   "name": "physical_open_not_marked",
+   "file": "psi/simpos_files.py",
+   "old": "        m.set_slot(f, 'opened', mode)\n        return m.proceed()",
+   "new": "        return m.proceed()",
+   "expect": [
+    "test_fep_write_chain",
+    "test_printed_examples",
+    "test_read_data",
+    "test_write_then_read"
+   ]
+  }
+ ]
+}

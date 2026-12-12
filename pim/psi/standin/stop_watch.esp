@@ -9,7 +9,9 @@
 %   - kappa2 kernel/svm/SVCTL.ESP:219-220 `(stop_watch := Watch :-
 %     :create(#stop_watch,Watch))`, a slot initialised with a new watch;
 %   - docs/simpos/required/classes.tsv row `stop_watch`: create/2, and
-%     reset/1 show/2 start/1 stop/1 (not stood in).
+%     reset/1 show/2 start/1 stop/1 (stood in since CHAL, below; their
+%     ESP manual call sequence is psi/test_tutorial_me.py TestStopWatch,
+%     2026-12-10).
 
 class stop_watch has
 

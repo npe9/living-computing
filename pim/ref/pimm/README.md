@@ -27,6 +27,10 @@ the exception message to the innermost shoen whose mask accepts it,
 `stop_shoen` (goals parked until `start`) and `abort_shoen` (goals
 discarded) (shoen records in the heap, a goal's shoen in its record's
 status cell; `docs/pimm_semantics.md` "Shoen").
+A hook left from a suspension on two or more variables does not wake a
+goal that is parked (S4's stale-hook fix, ported from `ref/native`
+2026-12-10: `Machine.parked`; INFERENCE from VPIM's wake-once, the
+parked case OURS; `stale_hook.py`, `docs/multicore_plan.md` §7 item 7).
 `lockstep_repl.py` runs `exception_table:replace_argument/3`, which
 reads vectors the script builds (`driver.Script.vector`), and
 `lockstep_ground.py` runs `shoen:ground_term/2` on lists and vectors;

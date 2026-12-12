@@ -123,9 +123,11 @@ attribute name := "", text := [], length := 0, point := 0, region := 0,
 % not a copy of the list up to the point.  `buf` 0: no gap buffer yet,
 % and `text` is the text.  Otherwise `text` is the list of the text made
 % from `buf` when it is read (text/2), or `stale` after a change.  A gap
-% buffer is the usual structure of an Emacs-like editor's text (OURS: how
-% Pmacs kept its text is not printed; IPSJ 114007 says only
-% "Emacs-like").  Every method answers as with the list alone.
+% buffer is how Pmacs kept its text: PRINTED, IPSJ 114007 Fig. 2
+% (re-read 2026-12-11, pmacs.md §9 row B: a buffer of text with a
+% gap at the point, inserting into the gap); this layout of it (one
+% 16-bit string, the slot names, 64 codes of room) is OURS.  Every method
+% answers as with the list alone.
 attribute buf := 0, gap := 0, gap_end := 0;
 
 % INTERPOLATED from putb/4 @181 (USAGE): the point.
@@ -149,10 +151,25 @@ attribute buf := 0, gap := 0, gap_end := 0;
 attribute regions := [];
 % INTERPOLATED (USAGE pdl_print.esp.1:238; body OURS): a region made
 :set_region(B, S, E, Kind, R) :-
-        :create(#buffer_region, R), :set_position(R, S, E),
+        :create(#buffer_region, R), :set_position(R, S, E), :set_type(R, Kind),
         B!regions := [{R, Kind} | B!regions];
 % INTERPOLATED (USAGE goal_op.esp.1:86, 96; body OURS): a region taken out
 :remove_region(B, R) :- without_region(B!regions, R, Rs), B!regions := Rs;
+
+% PAPYRUS (IFS No.23, 2026-12-10): :set_read_only_mode(B),
+% :reset_read_only_mode(B).  INTERPOLATED (selectors USAGE: the held
+% papyrus##my_file_load sets the proof buffer read-only when the theorem
+% is entered and structure mode starts (manual 3.9 2(a)viii; demo/EDITOR/
+% my_changer.esp.1:57, 65, 194, my_delete.esp.1:66-68 reset it around an
+% edit and set it again; buffer_lemma.esp.1:15 has an after-demon on
+% reset_read_only_mode/1); bodies OURS: the mode is kept and nothing is
+% refused by it here (no key reaches the proof buffer on the route).
+% LABEL: INFERENCE (USAGE; the bodies OURS)
+attribute read_only := off;
+% INTERPOLATED (selector USAGE my_changer.esp.1, see above; body OURS)
+:set_read_only_mode(B) :- B!read_only := on;
+% INTERPOLATED (selector USAGE my_changer.esp.1, see above; body OURS)
+:reset_read_only_mode(B) :- B!read_only := off;
 
 % INTERPOLATED from putb/4 @18e, @1a2 (USAGE): the point to P (OURS: kept
 % inside the text).
@@ -349,6 +366,12 @@ attribute file := 0, modified := 0, number := 0;
 % :contents(B, String) -- OURS selector: the whole text as a new 16-bit
 % string (what a save writes).
 % INTERPOLATED (selector and body OURS): see THE EDITOR'S BUFFER above.
+% PMACS FEATURES (2026-12-11, pmacs.md §9 row N): a narrowed buffer's
+% contents are its whole text, the parts outside the narrowing included
+% (INFERENCE: Emacs saves a narrowed buffer whole).
+:contents(B, String) :- H = B!narrow_head, H \== 0, !,
+        :see_position(B, 0, B!length, Mid),
+        :append(#string, [H, Mid, B!narrow_tail], String);
 :contents(B, String) :- :see_position(B, 0, B!length, String);
 
 % :saved(B, File) -- OURS selector: the buffer is now File's text.
@@ -366,6 +389,57 @@ attribute file := 0, modified := 0, number := 0;
 % for a file that does not exist yet is saved to (0: none), is OURS.
 % INTERPOLATED (representation OURS): see the note above.
 attribute mark := none, path := 0;
+
+% PMACS FEATURES (2026-12-11): NARROWING (pmacs.md §9 row N).  IPSJ
+% 114007 §2 (PDF p1, PRINTED prose) lists "localising the edit range"
+% (narrowing) among Pmacs's functions; the held papyrus editor sends
+% `:narrow_buffer(Buffer, Start, End)` after setting the mark at Start
+% (demo/EDITOR/my_changer.esp.1:108-111) and `:widen_buffer(Buffer)`
+% (:151), and narrows to an empty range at the point before printing a
+% block into it (my_pdl_print.esp.1:36-38, insert_since/5).  So only
+% Start .. End is shown and edited until the buffer is widened, and what
+% is put in while narrowed stays between the parts outside (INFERENCE,
+% Emacs's narrow-to-region and widen).  Here the parts outside are cut
+% out and kept as strings, `narrow_head` and `narrow_tail` (0: not
+% narrowed), and put back by widen_buffer/1 (OURS representation): a
+% position inside a narrowed buffer counts from the narrowing's start,
+% where Emacs keeps it counted from the text's (an OURS difference: the
+% papyrus print route that would see it is not driven).  The point and
+% the mark are moved inside the narrowing; narrowing and widening do not
+% change `modified`.
+% INTERPOLATED (representation OURS): see the note above.
+attribute narrow_head := 0, narrow_tail := 0;
+% :narrow_buffer(B, Start, End) -- HELD selector (papyrus, see NARROWING):
+% B narrowed to Start .. End (inside a narrowing, to that part of it).
+% Fails unless 0 =< Start =< End =< the length.  INFERENCE.
+% INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §9 row N.
+:narrow_buffer(B, S, E) :-
+        0 =< S, S =< E, E =< B!length, !,
+        L = B!length, P = B!point, M = B!mark, Mod = B!modified,
+        :see_position(B, 0, S, H), :see_position(B, E, L - E, T),
+        :delete(B, E, L), :delete(B, 0, S),
+        joined_head(B!narrow_head, H, H1), joined_tail(T, B!narrow_tail, T1),
+        B!narrow_head := H1, B!narrow_tail := T1, B!modified := Mod,
+        value(E - S, N),
+        narrowed_position(P, S, N, P1), B!point := P1,
+        narrowed_mark(M, S, N, M1), B!mark := M1;
+% :widen_buffer(B) -- HELD selector (papyrus, see NARROWING): the whole
+% text again, the point and the mark where they were in it; nothing when
+% B is not narrowed.  INFERENCE.
+% INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §9 row N.
+:widen_buffer(B) :- H = B!narrow_head, H \== 0, !,
+        T = B!narrow_tail, P = B!point, M = B!mark, Mod = B!modified,
+        string(H, NH, _),
+        B!point := B!length, :insert_string(B, T),
+        B!point := 0, :insert_string(B, H),
+        B!narrow_head := 0, B!narrow_tail := 0, B!modified := Mod,
+        value(P + NH, P1), B!point := P1,
+        widened_mark(M, NH, M1), B!mark := M1;
+:widen_buffer(_);
+% :narrowed(B) -- OURS selector: B is narrowed (the mode line's `Narrow`,
+% pmacs_display.esp).  OURS.
+% INTERPOLATED (selector and body OURS): see NARROWING.
+:narrowed(B) :- B!narrow_head \== 0;
 
 % :set_mark(B) -- OURS selector: the mark at the point.  INFERENCE (Emacs
 % analogy), pmacs.md §4.2.
@@ -711,5 +785,24 @@ lowered(_, _);
 % past them: see insert_string/2)
 grown(B, N, P) :- B!length := B!length + N, B!point := P + N;
 shrunk(B, N, From) :- B!length := B!length - N, B!point := From;
+
+
+% NARROWING (2026-12-11, OURS): the parts outside kept, nested
+% narrowings joined; the point and the mark moved inside
+joined_head(0, H, H) :- !;
+joined_head(Old, H, J) :- :append(#string, [Old, H], J);
+
+joined_tail(T, 0, T) :- !;
+joined_tail(T, Old, J) :- :append(#string, [T, Old], J);
+
+narrowed_position(P, S, _, 0) :- P =< S, !;
+narrowed_position(P, S, N, N) :- P - S >= N, !;
+narrowed_position(P, S, _, Q) :- value(P - S, Q);
+
+narrowed_mark(none, _, _, none) :- !;
+narrowed_mark(M, S, N, Q) :- narrowed_position(M, S, N, Q);
+
+widened_mark(none, _, none) :- !;
+widened_mark(M, NH, Q) :- value(M + NH, Q);
 
 end.

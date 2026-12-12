@@ -83,6 +83,25 @@ def unify(m, a, b):
             if k == 'value' and ko in others and len(r) == 1 and r[0][0] == REF \
                     and w[0] < 0x20 and not w[0] & 1:
                 free_refo(m, r[0], tag)
+        # F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, the TUR
+        # reply's code-210 goal: get_value 0, 1 at 210, A0 {INTo, 0}, A1
+        # REFo -> a cell holding REFo -> a hooked variable; HELD 31 words
+        # 38b0 0c0c .. 0e38 0e75 0e60 0e3d-0e40 0e72 .. 0a5c .. 0b20-0b23
+        # 4d1a): A[y]'s first cell of the two-REFo chain is freed (R19 :=
+        # {VECT1o, cell}, 0e76's stamp), then the wake.  A[x]'s side and
+        # longer chains NOT run.  Injection 'gv_hook_chain_free_off'
+        if kb == 'hook' and ka == 'value' and len(rb) == 2 and rb[0][0] == REF \
+                and rb[1][0] == REF and 'gv_hook_chain_free_off' not in pimf.INJECTED:
+            free_refo(m, rb[0], VECT1o)
+        # F4 eighteenth milestone (OBSERVED, ipl:boot/0 4094, decision 25's
+        # OURS get_value 4, 2 at 242 after the D-code string_operation: A4
+        # a STRGo held directly, A2 REFo -> a cell holding REFo -> {UNDF,
+        # 0}; HELD 38b0 0c0c 0c15 0e38 0e75 0e60 0e3d-0e40 0e72 .. 0802 084c
+        # 0910): the same free of A[y]'s first cell (0e3d-0e3e, R19 :=
+        # {VECT1o, cell}), then the bind.  Injection 'gv_var_chain_free_off'
+        if kb == 'var' and ka == 'value' and len(rb) == 2 and rb[0][0] == REF \
+                and rb[1][0] == REF and 'gv_var_chain_free_off' not in pimf.INJECTED:
+            free_refo(m, rb[0], VECT1o)
     if ka == 'var' and kb == 'value':
         bind(m, wa, ra, wb)
     elif kb == 'var' and ka == 'value':
@@ -91,6 +110,16 @@ def unify(m, a, b):
         if any(r[0] == REFx for r in ra):
             raise Unreached('unify: a shared variable to a merger')
         m.setM(wa[1], wb)
+    elif m.name == 'get_value' and ka == 'value' and kb == 'merger' and wa == pimf.NIL \
+            and len(ra) == 1 and ra[0][0] == REF and len(rb) == 1 and rb[0][0] == REF \
+            and 'gv_merger_nil_off' not in pimf.INJECTED:
+        # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4597, HELD 38b8 0cda
+        # 0cdb 0d42 .. 0802 0840 0841 086a 09ce 3c42-3c51 3c00 3c6f 3e53 ..):
+        # [] through one REFo onto a merger input through one REFo: A[x]'s
+        # cell freed first (0d42, the REFo as held, as gv_free's), then the
+        # input closed (merger_close).  Injection 'gv_merger_nil_off'
+        free_refo(m, ra[0], None)
+        merger_close(m, rb[0])
     elif ka == 'merger' and kb == 'value':
         merger_bind(m, any(r[0] == REFx for r in ra), wa[1], wb)
     elif kb == 'merger' and ka == 'value':
@@ -160,8 +189,65 @@ def unify(m, a, b):
             m.setM(wa[1], (REF, wb[1]))
         else:
             m.setM(wb[1], (REF, wa[1]))
+    elif ka == 'value' and kb == 'value' and m.name == 'get_value' and not ra and not rb \
+            and wa[0] == wb[0] == pimf.ATOM and wa[1] == wb[1] \
+            and 'gv_atoms_equal_off' not in pimf.INJECTED:
+        # F4 sixteenth milestone (OBSERVED, ipl:boot/0 2746, decision 21's
+        # uni_v body: get_value 3, 4 on 'normal' and 'normal' held directly;
+        # HELD 11 words 38b0-38b3 0c0c-0c0e 0802 0840-0841 0860, with the
+        # readings S_MAR1_ODSF2_ENTRIES and 0841 alf_equal, INFERENCE): two
+        # equal atoms: nothing written, the next instruction.  Unequal atoms
+        # (the fail), INTo, MRB on NOT run.  Injection 'gv_atoms_equal_off'
+        return
+    elif ka == 'value' and kb == 'value' and m.name == 'get_bound_value' \
+            and short_vect_size(wa) and short_vect_size(wa) == short_vect_size(wb) \
+            and 'gbv_vect_dcode_off' not in pimf.INJECTED:
+        vect_dcode_goal(m, wa, wb, short_vect_size(wa))
     else:
         raise Unreached('unify %s (%s) with %s (%s): not run' % (fmt(a), ka, fmt(b), kb))
+
+
+VECT_DCODE = 0x21d      # 081d's S2 immediate: the vector unifier's D-code cell (HELD)
+
+
+def short_vect_size(w):
+    """n of a short vector held directly with MRB off (VECT1o .. VECT6o,
+    tags 12 .. 1c even: 0b6c-0b6e, tag_to_value >> 1 & 7), else None"""
+    t = w[0]
+    if 0x12 <= t <= 0x1c and not t & 1:
+        return (t >> 1) & 7
+    return None
+
+
+def vect_dcode_goal(m, va, vb, n):
+    """F4 sixteenth milestone (OBSERVED, ipl:boot/0 past 202, scsi_fep_
+    module:create5/4's get_bound_value 3, 0 on two VECT2o held directly;
+    HELD 38 words 3890-3892 0c0a-0c0b 0c68 0c89 0810-081e 080a-080f, with
+    the S stage at ODPF 4 taking row 4 by S_OTHER_ROW's rule, owner
+    decision 21's twin, INFERENCE): the general unify's vector arm.  The
+    sizes (0b66-0b6e, from the tags) compared (081a; unequal -> 081f, NOT
+    run); a goal off R1b: {GOAL, 3}, {INTo, n}, A[x]'s vector, A[y]'s,
+    {COD, 21d}, R12, R13, the old R14 (0810-081e, 080a-080d); R14 :=
+    {HOOKo, it}; R16 + 1 (080e).  VPIM _Dcode_vect_unifier's uni_v(N, V1,
+    V2) (HELD-SOURCE for the arguments).  Long vectors, MRB on, the R1b
+    refill NOT run.  Injection 'gbv_vect_dcode_off'"""
+    g = m.R(0x1b)
+    a = g[1]
+    link = m.M(a)
+    if link[0] & ~1 == pimf.ATOM:
+        raise Unreached('get_bound_value: the vector goal with R1b\'s link %s (the refill), not run'
+                        % fmt(link))
+    m.setM(a + 2, va)
+    m.setM(a + 3, vb)
+    m.setM(a, (pimf.GOAL, 3))
+    m.setM(a + 1, (pimf.INT, n))
+    m.setM(a + 12, (pimf.COD, VECT_DCODE))
+    m.setM(a + 13, m.R(0x12))
+    m.setM(a + 14, m.R(0x13))
+    m.setM(a + 15, m.R(0x14))
+    m.setR(0x14, (HOOK, a))
+    m.setR(0x1b, link)
+    m.setR(0x16, (pimf.INT, m.R(0x16)[1] + 1))
 
 
 def bind_hook(m, var, refs, value):
@@ -510,6 +596,16 @@ def merger_close(m, ref):
     if m.M(rec + 2) != m.R(0x13):
         raise Unreached('merger close: another foster parent (3de7)')
     k = m.M(rec + 1)
+    if k[1] > 1 and 'merger_close_k_off' not in pimf.INJECTED:
+        # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4597, get_value 0, 1
+        # at 210 with A0 a REFo to [] and A1 a REFo to a merger input, HELD
+        # 37 words .. 3c6f 3e53 3c70-3c72 3c75 3c76 3c8b): a count above 1:
+        # the input cell freed (3e53, {VECT1o, cell}), the count - 1 (3c76),
+        # and nothing more: the record and the output stay.  Injection
+        # 'merger_close_k_off' (raised again)
+        free_refo(m, ref, VECT1o)
+        m.setM(rec + 1, (k[0], k[1] - 1))
+        return
     if k[1] != 1:
         raise Unreached('merger close: the count %s (above 1: the record kept), not run' % fmt(k))
     free_refo(m, ref, VECT1o)
@@ -539,6 +635,17 @@ def merger_output(m, out, w):
         m.setM(o[1], w)
         return
     g = m.M(o[1])
+    if kind == 'hook' and g[0] == MHOOK and o[0] == REF and len(refs) == 1 \
+            and 'merger_out_mhook_off' not in pimf.INJECTED:
+        # F4 seventeenth milestone (ipl:boot/0 3004, get_bound_value on a
+        # merger input, HELD 138 words: 3d35-3d59 bind the old output,
+        # 0a57-0b1f the MHOOK ring's wake, as get_bound_value's
+        # bind_mhook): an output variable with goals hooked through an
+        # MHOOK ring, reached through one REFo, takes the new list and its
+        # goals are woken as bind_mhook wakes them.  Injection
+        # 'merger_out_mhook_off' (raised again)
+        bind_hook(m, o, refs, w)
+        return
     if kind != 'hook' or g[0] != HOOK or o[0] != REF:
         raise Unreached('merger output %s (%s) not run' % (fmt(o), kind))
     m.setM(o[1], w)

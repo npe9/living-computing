@@ -17,46 +17,67 @@ Labels as in `tools/agent_rules.md`.
 ## Verdict
 
 **RUNS-NO-ORACLE from manual 3.1 ("PAPYRUS" in the system menu) through
-manual 3.9 2(a)i-iv: Load, the theorem name, the theorem, and the first
-superclass prompt.**
+manual 3.9 step 1 (the definition window, seT up) and step 2(a)-(b) (Load,
+structure mode, the Prover call), to "Proving start ...".** The stop is
+the one the brief named: pmi 31 in the held `nj_prover` (no kl0 row).
 
-- The PROOF EDITOR is drawn as in manual Fig. 4:
-  - the main menu (Load, Save, seT up, Utility, lemmA, deFinition, Help,
-    Mode) and the TEXT menu (pretty);
-  - the text window, ASSUMPTION and LEMMA POOL;
-  - clear / do it / abort, INPUT and VARIABLE.
-- Load shows ` - load - ` and `Theorem Name >>`. `implication` is typed and
-  answered `<NEW-THEOREM>`, then `Input theorem >>`.
-- `a=>(a=>b)=>b` is typed and drawn in the text window as goal 1,
-  `a=>(a=>b)=>b.`, as the manual prints it (3.9 2(b)).
-- Next comes `filter class(system(nj)) does not exist.Create type
-  definition.Nature >>`. This is HELD behaviour: the held `system_filter`
-  package holds `mu` only, and the default logic is `nj`. The route
-  skipped manual step 1 (defining `implication_logic` and setting it as the
-  default logic).
-- RETURN is pressed for the superclass (manual 3.9 2(a)iv).
+Two routes are scripted (`psi/papyrus.py --route`):
 
-**The stop.** RETURN reaches the held `papyrus##papyrus_library`
-`create_data_class/4` (demo/DATA_BASE/library.esp.1:135-139). It makes the
-theorem's type-definition class at run time:
+- **`manual`** (manual 3.9, owner decision 2):
+  - deFinition opens the DATA BASE MANIPULATOR. Macro, Compile,
+    `me:demo>MACRO>implication_i.mac`, user `system`, class
+    `implication_logic`, RETURN for the nature: "compile succeed. end of
+    compile" (1(a)i-iv). The class list then shows `implication_logic`
+    under `user : system`.
+  - Type and Extract compile the same way (`implication_i.def` with
+    Macro> `implication_logic`, `implication_i.ext`). Exit.
+  - seT up (two clicks: the first only selects the window), default: the
+    setup sheet shows the papyrus.init values (logic `system(nj)`, prover
+    `call_nj`, parameters `{20}`). The logic field is set to
+    `implication_logic`, do_it (1(c)).
+  - Load, `implication`, `a=>(a=>b)=>b`, RETURN, RETURN (the type and ext
+    definition classes are made from class terms, decision 1), `prop` for
+    a, `prop` for b (2(a)). Structure mode: the STRUCTURE menu (Delete,
+    refresh, Prover, tRee, Extract, execute, press).
+  - A right click on goal 1 (2(b)), Prover: " - prover - Please input by
+    prover menu." and the label menu (DO IT, ABORT, CLEAR, ALL ON). DO IT:
+    "Proving start ...".
+  - **The stop:** `opcode: pmi 31 (papyrus##nj_prover @278)`, called from
+    `call_nj @60` and `my_prover @1a3`. @278 is the first cell of the
+    held `trans_parameter/2` (PROVER/nj.esp.1:359,
+    `trans_parameter({N1},A1)`), whose first argument is the prover
+    parameters `{20}`. This is an owner question for kl0.py (F6's file),
+    below.
+  - **Since the F6 sixth milestone's rows reached master (merged
+    2026-12-11 with the F6 eighth milestone):** pmi 31 is get_vector_1
+    (decision 1 below, done by F6), and the prover runs on. The stop is
+    now `operand: papyrus##nj_prover @879: pmi c6 on int: only unbound,
+    atom, list and vector are witnessed`, from `nj_prover @614`, `@32`,
+    `call_nj @60`. @878 is the held `big/2` (PROVER/nj.esp.1:170-177;
+    `big(1,_):-!,fail;` is its second clause): `e4 02 00 19`, then pmi c6
+    switch_on_term on A0, an integer. kl0.py's c6 row refuses an integer
+    (not witnessed). The cc chain after it (@87c `cc 00 00 14`, the
+    integer 1) suggests an integer takes the constant target as an atom
+    does (INFERENCE, not adopted: a kl0.py question for F6). The screens'
+    dots are unchanged (test_manual_route).
+  - The prover was handed `{[], a=>((a=>b)=>b)}` (the term
+    `{=>,a,{=>,{=>,a,b},b}}`, OBSERVED with a send trace), with
+    `cap_type##implication` as Sigma and `system_macro##nj` as Macro.
+    nj_prover's own clauses match `F=>G` (nj.esp.1:49), so the shape is
+    what it reads.
+- **`start`** (papyrus.init's logic `system(nj)`, no step 1): Load, the
+  name, the theorem, RETURN, RETURN, then "undefined type : true", `prop`,
+  "Error : apply(true,a=>(a=>b)=>b)". The editor then waits for a key.
+  The cause is the held nj type data, which nothing reads (FINDING below).
 
-- It sends `:make_package(UT, Package, simpos)` (stood in, below).
-- It then sends `:catalogue(UT, [use_package(Package), Term], _)` with the
-  class as a TERM: ``` ``((class Name has nature(N); :data(_,L,R) :-
-  data(L,R); local :- dynamic(data/2); end)) ```.
-- The held Librarian copy (cil ds_bep.esp, `spec_ds##library_utility`)
-  reads the term and sends `make_class_template_from_internal_format/4`.
-  Its model (`psi/librarian_simpos.py`) takes source text only, so it
-  refuses:
-  `simpos: make_class_template_from_internal_format/4 on {class,{has,implication,{local,...}}}`.
-
-To go past this, a class term must be turned into a catalogued class
-(open decision 1). Then the class's `dynamic data/2` must be asserted and
-retracted at run time.
+The macro class stays `system(nj)` on the manual route, as the manual's
+1(c) sets only the logic. Setting it to `implication_logic` too (tried)
+changes nothing up to the stop.
 
 ## The run
 
-`python3 -I psi/papyrus.py run [--png DIR] [--report]`, about 3 s.
+`python3 -I psi/papyrus.py run [--route start|manual] [--png DIR]
+[--report]`; `start` about 3 s, `manual` about 10 s.
 
 The installation (INSTALL, HELD) is done before login:
 
@@ -65,19 +86,44 @@ The installation (INSTALL, HELD) is done before login:
 - login.com gets the define, `package :- papyrus.` and the PAPYRUS item
   (the places are OURS).
 - The five fonts are placed through `fuzclust.f822_of`.
+- `manual` only: the expansion rule class (manual 3.9 1(b)) is compiled
+  from the held `RULE/implication_i.esp` text, with its class name
+  replaced by `implication_logic`, into `system_pr_ref`, and added to the
+  library before login. OURS: the manual has the user compile it with
+  the Librarian; that window is not scripted here.
 
-The script (`SESSION`, the coordinates MEASURED on the drawn screens):
-
-1. system menu, PAPYRUS;
-2. Load (45,298);
-3. a click in INPUT (400,820), then `implication` RETURN. The click is
-   OURS: the manual does not ask for one. Here the keys go to the
-   window last clicked (see the key routing below);
-4. `a=>(a=>b)=>b` RETURN;
-5. RETURN.
+The scripts (`SESSION`, `TRUE`, `AB`, `STEP1`, `PROVE` in papyrus.py; the
+coordinates MEASURED on the drawn screens). A click in INPUT before
+typing is OURS (the keys go to the window last clicked, see the key
+routing below).
 
 ## FINDINGS
 
+- **The held asserted clauses are not read.** The nj logic's type and
+  macro data (`system_type##nj`, `system_macro##*`) are held as blocks
+  after each class's template: `1b00 len`, a compiled local predicate,
+  then the clause term after `1d00` (MEASURED with a raw dump). Nothing
+  reads them into kl0's dynamic store, so `:data(system_type##nj, true,
+  T)` finds nothing. This is the `start` route's "undefined type : true".
+  Open decision 2.
+- **pmi 31 is `get_vector_1`, with a held-source witness (INFERENCE).**
+  `docs/simpos/csp_boundary.md` inferred pmi 31 from the console
+  dispatcher's code shape. Here the source is held: nj_prover @278 is the
+  first cell of `trans_parameter({N1},A1)` (PROVER/nj.esp.1:359), a
+  one-element vector in the head's first argument. Open decision 1.
+- **Pmacs's own table did not bind the mouse buttons (INFERENCE).** The
+  held `my_text_editor` (EDITOR/my_editor.esp.1:7-27) inherits
+  `pmacs_standard_editor` through its second nature, `my_term_reader`,
+  ahead of `my_proof_expander` -> `my_goal_pointer`. With TM-388's
+  depth-first order (`psi/librarian.py`), a `pmacs_standard_editor`
+  binding of `mouse#r` would shadow `my_goal_pointer`'s
+  `:command(Editor,mouse#r,reverse_goal)` (my_point.esp.1:14-15), the
+  manual's "right click on the formula". So the defaults moved out of
+  standard_editor's table into the interpreter (below).
+- **`class_id/2` and `package_name/2`** are session models in papyrus.py
+  (INFERENCE, USAGE editor_cc.esp.1:245-248, library.esp.1:190-191), on
+  every held papyrus class and every class added in the session. Both
+  belong in kl0.py, as methods of class `class`.
 - **The eleven "missing app classes" are not missing.** The census counts
   match, proof_tree, eval_top, type_parse, goal_menu, subgoals_menu,
   variable_menu, assumption_menu, goal_number_window, my_pmacs and
@@ -97,17 +143,26 @@ The script (`SESSION`, the coordinates MEASURED on the drawn screens):
     `papyrus##editor_library`, demo/EDITOR/editor_lib.esp.1:9-13,
     119-130) is a session-only model in `papyrus.py` (INFERENCE, the
     answer an atom as `class_name/2`'s). It also belongs in kl0.py.
-- **Four opcodes in papyrus.pak have no kl0 row:**
+- **Four opcodes in papyrus.pak had no kl0 row** (rows since the F6
+  sixth milestone, 2026-12-10: e5 if_list KNOWN-PLAINTEXT, f3
+  if_not_identical KNOWN-PLAINTEXT, e9 if_atomic and pmi 31
+  get_vector_1 INFERENCE; psi/kl0_opcodes.tsv):
   - blt e5 (rule_pat_printer)
   - blt e9 (ml_parser)
   - blt f3 (my_papyrus_lemma)
   - pmi 31 (nj_prover)
 
-  The route reaches none of them. If one is hit, it is a stop for kl0's
-  owner. The prover path (nj_prover) needs pmi 31.
+  The `manual` route reaches pmi 31 (its stop, above); the others are not
+  reached.
 - `<NEW-THEOREM>` comes from `library_utility check/3` (stood in, below):
   it answers `file none` for every class, so no proof file exists for
   `implication`.
+- Cosmetic, not fixed: the INPUT and compile panes break lines where the
+  held code does not ("end of" / "compile", "a" / "in"). It is the
+  putl/putb order in the stand-in writer. The setup sheet cuts
+  `implication_logic` at its width (the sheet is not widened, OURS).
+  Goal 1 is not drawn in reverse video when selected (region types are
+  kept, not drawn).
 
 ## Stand-ins and models added or changed
 
@@ -169,6 +224,51 @@ The papyrus classes that were opaque natures, by count:
     loaded class. OURS.
   - **`make_package/3`**: enters the package in the library's table.
 
+### Added in the second milestone (2026-12-10, decisions 1-2)
+
+- `psi/librarian_simpos.py`:
+  - `make_class_template_from_internal_format/4` on a class TERM (decision
+    1): `class_term_text` writes `{class,{has,Name,Body}}` back as ESP
+    text (`simpos_files.unparse`; the section words `instance`/`local` on
+    their own lines; OURS), then the text goes the way a catalogued
+    file's goes (espc). INFERENCE.
+  - `catalogue_current`: the class being catalogued settles a bare name
+    that two packages hold (`cap_type##implication`,
+    `cap_ext##implication`). INFERENCE.
+  - wrappers on kl0's `get_class_object/3` (a `'##'(P,N)` term read as
+    the atom `P##N`) and `check_info/3` (a bare name that the class being
+    catalogued has). kl0.py is not edited.
+- `psi/apps_simpos.py`: library_utility `term_to_string/3`,
+  `string_to_term/3` (the setup sheet's fields, set_up_window.esp.1),
+  `get_class_names/4`; `assert/3`, `retract/3` take the ``(X) the held
+  code passes as X (`unquoted`); `dyn_class` takes a `'##'` term.
+- `psi/esp_reader.py`: a `(` after a space following a prefix operator
+  starts its operand, not an argument list: `define (=>):prop->...`
+  reads as `define((=>):...)` (KNOWN-PLAINTEXT TYPE/*.def, INFERENCE).
+- **library_utility**: `set_package/2`, `get_package/2` (manipulator.esp.1).
+- **as_superior**: `read_with_code/3` (data_base_window).
+- **editor_text_buffer**: `set_read_only_mode/1`,
+  `reset_read_only_mode/1` (kept, not enforced); set_region/5 gives the
+  region its type.
+- **buffer_region**: `get_type/2`, `set_type/2`, `inside_of/2` (start
+  excluded, finish included, from as_region's `Pos+1`), `get_size/2`,
+  `set_start_position/2` (as_region.esp.1).
+- **basic_window**: `right_click/3` goes to the deepest window under it
+  (an inferior form's to its pmacs window); `input_buffer/2`; with no key
+  owner, a key goes first to an inferior whose own buffer a reader waits
+  on, which then becomes the key owner (KNOV's hypotheses line).
+- **as_input**: `read/2` reads the buffer the window's input goes to, the
+  superior's when it shares it (with_superior_input_buffer, TM-125 p11):
+  the held `prover_menu` is read for the DO IT its label menu delivers.
+- **pmacs_window**: an inferior form not sharing its superior's buffer
+  reads its keys from its own buffer (`own_key`); `mouse_cell/3` for an
+  inferior form (**inferior_io_form** `cell_at/5`, the screen row taken
+  as the buffer line: wrong once the form scrolls, OURS).
+- **editor_command_interpreter** / **standard_editor**: `mouse#r`
+  (show_menu) and `mouse#l` (cursor_with_mouse) are the interpreter's
+  defaults after every class's command/3 (FINDING above).
+- `psi/papyrus.py`: `class_id/2` (above), the rule class, the routes.
+
 **Key routing (basic_window typed/2).** The held input_editor_window is a
 standard_superior_window with its own buffer. It reads its INPUT pane with
 `getl/2`, while the top window (proof_editor_window) is the one selected.
@@ -188,41 +288,108 @@ condition, KNOV passes unchanged.
 
 ## Owner decisions (2026-12-10)
 
-None taken in this milestone. GOG's decisions 8 and 10 are recorded on
-`psi/readme/gog_esp.md`.
+Taken on the first milestone's recommendations (the brief, 2026-12-10):
+
+1. **Classes made at run time from a term:** the Librarian model writes
+   the `{class,{has,Name,Body}}` term back as ESP text, compiles it with
+   espc and catalogues it (each step labelled), and `assert`/`retract` on
+   a class are stood in for `dynamic data/2` as far as the route needs.
+   Done (stand-ins below).
+2. **Manual step 1 first:** define `implication_logic` in the definition
+   window, then make it the default logic, before Load. Done (route
+   `manual`).
+3. **kanji_16:** ours is kept, not the held `kanji_16.font.1`.
+
+GOG's decisions 8 and 10 are recorded on `psi/readme/gog_esp.md`.
 
 ## Open decisions (recommendation first)
 
-1. **Classes made at run time from a term** (the stop). Recommendation:
-   have the Librarian model unparse a `{class, {has, Name, Body}}` term
-   to source text (the writer `simpos_files.unparse`, OURS) and compile
-   it with espc as a catalogued file is compiled. Then stand in
-   `assert/3` and `retract/3` on a class for `dynamic data/2`. The
-   alternative is to stop PAPYRUS here.
-2. **Manual step 1 first.** Recommendation: script 3.9 1 (the definition
-   window: macro, type and extraction compiles of `implication_logic`,
-   then seT up's default logic) before Load, so the route follows the
-   manual. It needs the definition window's compile, which also
-   catalogues classes at run time, so it waits on decision 1.
-3. **kanji_16.** The held `kanji_16.font.1` is passed over for
-   `psi/kanji_font.py`'s, as every app run does. Recommendation: keep it.
-4. **The cap fonts' conversion** (`fuzclust.f822_of` on cap_11, cap_7,
-   cap_7b, test_11b). The PROOF EDITOR's text draws in them as expected.
-   Recommendation: keep.
+1. **pmi 31 in kl0.py (the stop; F6's file).** Recommendation: add pmi 31
+   as `get_vector_1` (unify the argument with a one-element vector),
+   INFERENCE from two sites: nj_prover's `trans_parameter({N1},A1)`
+   (PROVER/nj.esp.1:359, source held) and the console dispatcher's shape
+   (`docs/simpos/csp_boundary.md`). The prover is then the next step of
+   manual 3.9 2(b). The alternative is to stop PAPYRUS here.
+2. **The held asserted clauses (the nj logic's data).** Recommendation:
+   decode the term blocks after the template into kl0's dynamic store in
+   papyrus.install (a separate reader, so the 1,455 template pins do not
+   move), with TYPE/nj.def and MACRO/nj.mac as the KNOWN-PLAINTEXT
+   oracle. The variable numbering in the stored term needs working out
+   (it does not show the sharing). Without it the `start` route (logic
+   `system(nj)`, papyrus.init's default) stops at "undefined type", and
+   the `manual` route's macro class stays `system(nj)`, unread.
+3. **`class_id/2`, `package_name/2` and the .pak records into kl0.py**
+   when F6 hands kl0.py back. Recommendation: move them (methods of class
+   `class`; `_RECORDS` entries for nested .pak files).
+4. **The cap fonts' conversion** (`fuzclust.f822_of`). Recommendation:
+   keep.
 
 ## Screens
 
-`docs/simpos/screens/`:
+`docs/simpos/screens/`, route `start`:
 
 - `papyrus_1_menu.png`: the system menu with PAPYRUS.
 - `papyrus_2_papyrus.png`: the PROOF EDITOR (manual Fig. 4).
 - `papyrus_3_load.png`: ` - load - `, `Theorem Name >>`.
 - `papyrus_4_name.png`: `implication`, `<NEW-THEOREM>`, `Input theorem >>`.
-- `papyrus_5_theorem.png`: goal 1 `a=>(a=>b)=>b.`, "filter class(system(nj))
-  does not exist.Create type definition.Nature >>".
-- `papyrus_6_superclass_stop.png`: after RETURN, the stop.
+- `papyrus_5_theorem.png`: goal 1 `a=>(a=>b)=>b.`, "filter
+  class(system(nj)) does not exist.Create type definition.Nature >>".
+- `papyrus_6_type_class.png`, `papyrus_7_ext_class.png`: the two
+  RETURNs; "Create ext definition.Nature >>".
+- `papyrus_8_type_true.png`: "undefined type : true", `prop`, "Error :
+  apply(true,a=>(a=>b)=>b)".
 
-## Pins moved (row by row against e4342c6c)
+Route `manual` (a selection of its 30 stages):
+
+- `papyrus_9_definition.png`: the DATA BASE MANIPULATOR.
+- `papyrus_10_macro_nature.png`: the macro compile, "compile succeed.".
+- `papyrus_11_macro_done.png`: `implication_logic` in the class list.
+- `papyrus_12_ext_done.png`: the extract compile done.
+- `papyrus_13_setup_default.png`: the default setup sheet.
+- `papyrus_14_setup_logic.png`: logic set to `implication_logic` (cut at
+  the sheet's width).
+- `papyrus_15_type_b.png`: a, b typed `prop`; the STRUCTURE menu.
+- `papyrus_16_prover.png`: " - prover - Please input by prover menu.", the
+  label menu DO IT / ABORT / CLEAR / ALL ON.
+- `papyrus_17_prover_do_it.png`: "Proving start ...", the stop.
+
+The first milestone's `papyrus_6_superclass_stop.png` is gone: that stop
+is passed.
+
+## Pins moved, second milestone (against f695f4ad)
+
+- `test_papyrus` test_route: the `start` route goes past the old stop
+  (class terms catalogued) to "Error : apply(true,...)" and the editor's
+  wait; stages `type_class`, `ext_class`, `type_true`. New
+  test_manual_route pins the `manual` route's 32 stages, the stop pmi 31
+  at `nj_prover @278`, and each stage's dot count. New unit tests:
+  test_term_string, test_library_utility_package, test_region_type,
+  test_class_term_text.
+- `test_csp`: 10,996 to 11,012 rows, row by row against f695f4ad, none
+  changed or gone. 12 rows are basic_window `input_buffer/2` (failure:
+  those windows have no buffer), 4 are as_superior `read_with_code/3`
+  (refused, `get/2` on a slot constant). So success / failure / refused
+  go 3,858 / 1,369 / 5,739 to 3,858 / 1,381 / 5,743, and the categories
+  run +12, artefact +4.  Merged with F6 fifth (master 3f9f448b, kl0.py's
+  illegal_input trap: 31 rows refused -> exception), re-observed row by
+  row against master: the same 16 rows and nothing else, so 3,858 /
+  1,381 / 5,712, exception 32; run 5,271, artefact 5,458. test_papyrus
+  (both routes), knov, mendels, kl1graph, utter, txtstrct and chal pass
+  unchanged on the merged tree (kl0.py's loud refusals move no PAPYRUS
+  pin).
+- `test_mendels` test_sys_refused: getl/2 on a plain pmacs window inside
+  a superior now reads its keys from its inferior form's own buffer (the
+  test puts them there); it read the superior's before. MENDELS's own
+  system window is a with_superior_input_buffer window and reads the
+  superior's as before (test_mendels_drive passes unchanged).
+- Every other PSI test passes unchanged, run after the change: espc,
+  esp_census, mendels_drive, utter, txtstrct, chal, tutorial, live,
+  librarian, kl0, fuzclust, gog_esp, winfb, winscan, knov, kl1graph.
+- esp_census, run_everything, gaps and state `--write` then `--check`
+  PASS; QC_WIN=1 quick_checks PASS (51); the full suite PASS (21
+  expected) by suite_verdict on 78fa05b7.
+
+## Pins moved, first milestone (row by row against e4342c6c)
 
 - `test_espc` test_compiled_whole: the 11 new stand-in classes.
 - `test_espc` fep census (test_fep_census, test_step3f_census_recipes,
@@ -248,20 +415,57 @@ None taken in this milestone. GOG's decisions 8 and 10 are recorded on
 ## Injections
 
 Run by `python3 tools/inject_run.py tools/injections/papyrus.json`,
-2026-12-10: all 13 caught as documented (OBSERVED), the failed tests:
+2026-12-10, after the second milestone: all 35 caught as documented
+(OBSERVED), the failed tests. The first milestone's 13 now fail
+test_manual_route too where they failed test_route. Re-run 2026-12-11
+after the F6 eighth milestone moved the manual route's stop: 35 caught,
+34 as documented; make_package_missing now fails setUpClass (the Units
+class) where it failed test_library_utility_make_package, because
+psi/tools_simpos.py (the SIMPOS tools merge) reads the make_package
+model at import. The expect set is updated.
 
-- records_not_entered: test_route
-- superior_input_not_shared: test_route
-- keys_not_to_clicked_window: test_route
+- records_not_entered: test_manual_route, test_route
+- superior_input_not_shared: test_manual_route, test_route
+- keys_not_to_clicked_window: test_manual_route, test_route
 - keys_without_a_reader (with psi/test_knov.py): test_ends,
-  test_fig_4_13_hypotheses, test_fig_4_15_atms, test_infer_contra_modify,
-  test_verification (all KNOV's)
-- library_utility_check_missing: test_library_utility_check, test_route
-- make_package_missing: test_library_utility_make_package, test_route
-- accessor_unparsing_missing: test_route
-- buffer_ignores_unparsing_pool: test_buffer_unparsing_pool, test_route
-- set_region_missing: test_region, test_route
-- sash_flags_off: test_route
+  test_fig_4_13_hypotheses, test_fig_4_15_atms,
+  test_infer_contra_modify, test_verification
+- library_utility_check_missing: test_library_utility_check,
+  test_manual_route, test_route
+- make_package_missing: setUpClass (Units), test_manual_route,
+  test_route (test_library_utility_make_package until 2026-12-11)
+- accessor_unparsing_missing: test_manual_route, test_route
+- buffer_ignores_unparsing_pool: test_buffer_unparsing_pool,
+  test_manual_route, test_route
+- set_region_missing: test_manual_route, test_region, test_region_type,
+  test_route
+- sash_flags_off: test_manual_route, test_route
 - cascade_remove_at_fails: test_cascade_index
-- max_answers_integer: test_mathematical_functions_max, test_route
-- esp_operator_pool_not_a_pool: test_buffer_unparsing_pool, test_esp_operator_pool
+- max_answers_integer: test_manual_route,
+  test_mathematical_functions_max, test_route
+- esp_operator_pool_not_a_pool: test_buffer_unparsing_pool,
+  test_esp_operator_pool
+- class_term_not_written: test_manual_route, test_route
+- catalogue_current_ignored: test_manual_route, test_route
+- get_class_object_term_not_read: test_manual_route, test_route
+- check_info_bare_name_kept: test_manual_route
+- session_class_no_class_id: test_manual_route
+- no_rule_class: test_manual_route
+- term_to_string_missing: test_manual_route, test_term_string
+- string_to_term_missing: test_manual_route, test_term_string
+- get_class_names_missing: test_manual_route
+- backquote_kept: test_manual_route, test_route
+- reader_lpar_ignored: test_manual_route
+- read_only_mode_missing: test_manual_route, test_region_type
+- region_type_missing: test_manual_route, test_region_type
+- inside_of_start_included: test_region_type
+- right_click_not_routed: test_manual_route
+- mouse_r_in_editor_table: test_manual_route
+- cell_at_row_off: test_manual_route
+- shared_buffer_not_read: test_manual_route
+- own_key_not_first: test_manual_route
+- read_with_code_missing: test_manual_route
+- package_not_kept: test_library_utility_package, test_manual_route
+- keys_not_to_waiting_inferior (with psi/test_knov.py): test_ends,
+  test_fig_4_13_hypotheses, test_fig_4_15_atms,
+  test_infer_contra_modify, test_verification

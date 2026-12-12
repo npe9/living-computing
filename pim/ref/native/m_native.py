@@ -22,6 +22,29 @@ sys.path.insert(0, HERE)
 
 
 def run(name, args):
+    """NAME.main on the native System, in a run-scoped PE_NATIVE_TMP (a
+    directory of its own under the one given or the system's) removed at
+    the end, so that what a killed fork left goes too (S5)"""
+    import shutil
+    import signal
+    import tempfile
+    root = tempfile.mkdtemp(prefix='m_native_', dir=os.environ.get('PE_NATIVE_TMP') or None)
+    os.environ['PE_NATIVE_TMP'] = root
+    pid = os.getpid()
+
+    def term(_sig, _frm):
+        raise SystemExit(143)
+    signal.signal(signal.SIGTERM, term)
+    try:
+        return run1(name, args)
+    finally:
+        if os.getpid() == pid:
+            import pe_native
+            pe_native._close()
+            shutil.rmtree(root, ignore_errors=True)
+
+
+def run1(name, args):
     import pe_native
     pe_native.install()
     sys.path.insert(0, pe_native.PIMM)

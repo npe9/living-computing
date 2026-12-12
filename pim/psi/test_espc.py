@@ -1732,8 +1732,12 @@ class Behaviour(unittest.TestCase):
         # test_kl0 test_census (paragraph icons' get_code/4 and draw/6)
         # trap on both sides ('both refused' 83 -> 65, 'same outcome' 142
         # -> 160; espc.behave records an exception as kl0.census_row does)
-        self.assertEqual(dict(self.r['census']), {'same outcome': 160, 'both refused': 65,
-                                                  'refused compiled only': 1, 'refused held only': 1})
+        # F6 seventh milestone (kl0.py's blt f4 / f5 compare as blt 66 / 67):
+        # the one 'refused held only' row now agrees ('same outcome' 160 ->
+        # 161; the held code ran past an f4 / f5 the compiled code does not
+        # use)
+        self.assertEqual(dict(self.r['census']), {'same outcome': 161, 'both refused': 65,
+                                                  'refused compiled only': 1})
 
 
 class MacroBank(unittest.TestCase):
@@ -2005,7 +2009,14 @@ end.'''
         # character, PRINTED program-e.tex:6762): kappa2's strings ending
         # `\"` no longer run on past their clause, so 13 more predicates
         # compile and are compared: 19,711 -> 19,724; exact unchanged
-        self.assertEqual((c['pred compared'], c['pred exact']), (19724, 2000))
+        # EUODHILOS (2026-12-10; row by row against e6efcefe): a newline
+        # inside a string literal is code 10 and meta#"c" a constant (espc,
+        # psi/readme/euod.md): refusal causes character 20 -> 0, constant
+        # macro meta# 2 -> 0, calls a refused local 583 -> 559; 46 rows
+        # leave refused (11 exact, 15 other, 13 indexing and other, 4
+        # clause order) and 3 $or$ rows of them are compared: 19,724 ->
+        # 19,770 compared, 2,000 -> 2,011 exact; no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (19770, 2011))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -2178,11 +2189,16 @@ class Standins(unittest.TestCase):
             'simpos##essential_on_off_menu', 'simpos##standard_superior_window',  # kl1graph
             'simpos##as_message', 'simpos##as_program', 'simpos##as_resource',
             'simpos##binary_file', 'simpos##bitmap', 'simpos##boot_process',
+            'simpos##binary_file_accessor', 'simpos##buffer', 'simpos##file_accessor',  # S9 / C4 (2026-12-10):
+            'simpos##local_binary_file', 'simpos##local_logical_file',                 # TR-524 App. A's nine,
+            'simpos##logical_file', 'simpos##logical_object', 'simpos##remote_binary_file',
+            'simpos##binary_file_marker', 'simpos##physical_binary_file',              # the marker, the OURS physical file
             'simpos##bounded_channel', 'simpos##bounded_post_queue', 'simpos##buffer_region', 'simpos##channel',
             'simpos##choice_window_with_no_execute',  # DISC (2026-12-09)
             'simpos##menu_with_superior_input_buffer', 'simpos##superior_window',  # DISC (2026-12-09)
             'simpos##common_network', 'simpos##context', 'simpos##coordinator',
             'simpos##coordinator_program', 'simpos##date_time', 'simpos##debugger',
+            'simpos##call_counter', 'simpos##login_program',    # T1, S24 (2026-12-10)
             'simpos##debugger_window', 'simpos##directory',
             'simpos##e_string', 'simpos##editor_command_interpreter', 'simpos##editor_text_buffer',
             'simpos##font', 'simpos##hash_index',
@@ -2271,6 +2287,14 @@ class Standins(unittest.TestCase):
         'simpos##as_multiple_select', 'simpos##as_choice', 'simpos##with_no_execute_choice_item',
         'simpos##select_notifier', 'simpos##reshape_notifier', 'simpos##esp_operator_pool',
         'simpos##mathematical_functions', 'simpos##cascade_index',
+        'simpos##messenger', 'simpos##port_set', 'simpos##standard_window',  # EUODHILOS (2026-12-10)
+        # SIMPOS tools (2026-12-10, psi/readme/simpos_tools.md)
+        'simpos##file_manipulator', 'simpos##file_type', 'simpos##librarian_commands',
+        'simpos##librarian_transcript', 'simpos##class_descriptor',
+        # the shell and debugger (2026-12-10, psi/readme/simpos_shell.md)
+        'simpos##error_window', 'simpos##inspector', 'simpos##shell', 'simpos##shell_command',
+        'simpos##shell_stream', 'simpos##shell_window',
+        'simpos##sorted_sequence', 'simpos##window_icon',                   # ICOTEXT (2026-12-10)
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -2341,8 +2365,11 @@ class Standins(unittest.TestCase):
         # 39 since MENDELS's getl/2 (2026-11-27); 40 since MENDELS's
         # editor_text_buffer insert/2 (window mixins, 2026-11-27); 41 since
         # standard_editor written/3 (P1, the Pmacs program, 2026-12-03); 42
-        # since standard_editor execute_command/2 (GOG, 2026-12-10)
-        self.assertEqual(n, 42)     # the methods whose block cites pmacs.md
+        # since standard_editor execute_command/2 (GOG, 2026-12-10); 85 since
+        # the documented feature set (pmacs.md §9, 2026-12-11: 42 methods,
+        # and show_menu/1, whose comment now cites §9); 86 since M-x
+        # catalogue_and_save (§9.2 row X, owner decision 1, 2026-12-11)
+        self.assertEqual(n, 86)     # the methods whose block cites pmacs.md
 
     def test_source_check_labels(self):
         # docs/simpos/source_check_2026-11-24.md §5, applied 2026-11-25:
@@ -3196,13 +3223,30 @@ end.''', 'simpos')
         # exception 17.  With PAPYRUS's 4 rows (merged tree, row by row
         # against master f695f4ad's kl0.py: the same 1 row): 1,604,
         # 860 / 268 / 458, exception 17
-        # CAL in ESP (2026-12-10; row by row against master 220bcd2c's
-        # stand-ins): 2 new inherited rows, nothing else: pimos_window
-        # read/2 (pmacs_window, a slot-constant original_buffer) and
-        # pimos_window_editor move_to_input_position/1 (standard_editor,
-        # get_interpreter/2 to a slot constant), both refused: 1,606,
-        # 860 / 268 / 460, exception 17
-        self.assertEqual((len(rows), out), (1606, {'success': 860, 'failure': 268, 'refused': 460, 'exception': 17,
+        # EUODHILOS (2026-12-10; row by row against e6efcefe, variable
+        # names normalised): one row changed, none new: remote_pimfep_
+        # executor message/3, refused at messenger show/2 (class not
+        # loaded) -> failure past the new stand-in.  On the tree merged
+        # with master 220bcd2c: 1,604, 860 / 269 / 457, exception 17
+        # the shell and debugger (2026-12-10; row by row against master
+        # 220bcd2c): 28 new inherited rows, all as_program get_arguments/2,
+        # success; nothing else: 1,632, 888 / 268 / 458
+        # Pmacs's documented features and M-x catalogue_and_save
+        # (2026-12-11; row by row against master df033175): 50 new
+        # inherited rows (48 standard_editor methods on pimos_window_editor,
+        # pmacs_window's set_text_cells/3 and show_hidden_view/1 on
+        # pimos_window), none gone, none changed: success +3
+        # (put_whiteboard/2, romaji_mode/1, word_processor_mode/1), failure
+        # +4 (whiteboard/2, from_whiteboard/1, set_text_cells/3,
+        # show_hidden_view/1), refused +43, every one at the census's slot
+        # constants (window or interpreter unset): 1,682, 891 / 273 / 500
+        # CAL in ESP (2026-12-10, re-observed on master 795c71ae's tree, row
+        # by row against master's stand-ins): 2 new inherited rows, nothing
+        # else: pimos_window read/2 (pmacs_window, a slot-constant
+        # original_buffer) and pimos_window_editor move_to_input_position/1
+        # (standard_editor, get_interpreter/2 to a slot constant), both
+        # refused: 1,684, 891 / 273 / 502
+        self.assertEqual((len(rows), out), (1684, {'success': 891, 'failure': 273, 'refused': 502, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3232,9 +3276,10 @@ end.''', 'simpos')
         # pimos_window gett/2 and getc/2 (new rows) and
         # set_input_position/1 (now reads the editor's buffer); 221 for GOG
         # (2026-12-10): pimos_window_editor execute_command/2, recenter/1;
-        # 223 for CAL in ESP (2026-12-10): pimos_window read/2,
+        # 264 for Pmacs's features (2026-12-11): the 43 refused new rows above
+        # 266 for CAL in ESP: pimos_window read/2,
         # pimos_window_editor move_to_input_position/1
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 223)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 266)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3413,11 +3458,22 @@ end.''', 'simpos')
         # release_TMSG/2, illegal_input), refused -> exception here too;
         # with GOG's rows (merged tree): 1,600, 914 / 292 / 376, exception 17;
         # with PAPYRUS's (merged tree): 1,604, 918 / 292 / 376, exception 17
-        # CAL in ESP (2026-12-10): test_fep_census's 2 new rows; with the
-        # recipes move_to_input_position/1 succeeds (the recipe's editor
-        # has a buffer), read/2 waits for a key (would suspend): 1,606,
-        # 919 / 292 / 377
-        self.assertEqual((len(rows), out), (1606, {'success': 919, 'failure': 292, 'refused': 377,
+        # EUODHILOS (2026-12-10): test_fep_census's one row, refused ->
+        # failure here too; merged with master 220bcd2c: 1,604, 918 / 293 /
+        # 375, exception 17
+        # the shell and debugger (2026-12-10; row by row against master
+        # 220bcd2c): the same 28 get_arguments/2 rows, success: 1,632, 946
+        # Pmacs's features (2026-12-11; row by row against master
+        # df033175): test_fep_census's 50 new rows, none changed; with the
+        # recipes' window and interpreter: success +11, failure +27 (the
+        # moves and recases on the recipe's empty buffer), refused +12 (11
+        # would suspend at a prompt's read, self_insert/2 on the census's
+        # unbound code); slot constants unchanged: 1,682, 957 / 320 / 387
+        # CAL in ESP: test_fep_census's 2 new rows; with the recipes
+        # move_to_input_position/1 succeeds (the recipe's editor has a
+        # buffer), read/2 waits for a key (would suspend): 1,684, 958 / 320
+        # / 388
+        self.assertEqual((len(rows), out), (1684, {'success': 958, 'failure': 320, 'refused': 388,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3465,9 +3521,14 @@ end.''', 'simpos')
         # KNOV (2026-12-09): 31, pimos_window gett/2 and getc/2 (new rows,
         # waiting for a key); GRAPE past the title window (2026-12-10):
         # 32, pimmcsp pseudo_pe_process wait/1 (process wait/1 joined the
-        # stand-in: the process suspends on post); CAL in ESP (2026-12-10):
-        # 33, pimos_window read/2 (new row, waiting for a key)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 33)
+        # stand-in: the process suspends on post); Pmacs's features
+        # (2026-12-11): 43, pimos_window_editor's 11 new prompting rows
+        # (extended_command, set_package, set_size, set_variable,
+        # bind_keyboard_macro, visit_file, search_forward, search_backward
+        # and the three menu items set_font, set_echo_font,
+        # set_window_size: each waits at its read in the echo line)
+        # CAL in ESP: 44, pimos_window read/2 (new row, waiting for a key)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 44)
         self.assertNotIn('simpos##stream:see/2', {K.simpos_target(r[5]) for r in rows})
         self.assertEqual(by[('as_pimos_device', 'instance', 'loop_main/1')][:2],
                          ('refused', 'receiver a slot constant'))
@@ -3679,8 +3740,9 @@ end.''', 'simpos')
             # expand_definition/5 (2026-12-02): 4; P1's written/3
             # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
             # KNOV (2026-12-09): 8; GRAPE's word_processor_mode/2
-            # (2026-12-09): 1
-            self.assertEqual(len(fwd), 1606)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before CAL's 2
+            # (2026-12-09): 1; the shell's as_program get_arguments/2
+            # (2026-12-10): 28; Pmacs's features (2026-12-11): 50
+            self.assertEqual(len(fwd), 1684)       # 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound
@@ -6070,11 +6132,13 @@ end.
             self.assertEqual(len(self._walk(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))),
                              1, name)
         # (the item was `librarian` until 2026-12-02, when the Librarian
-        # program was made, psi/readme/librarian_program.md: now `shell`,
-        # the next row, whose class is not loaded)
-        m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 600)])
+        # program was made, psi/readme/librarian_program.md, then `shell`
+        # until 2026-12-10, when the shell was made, psi/readme/
+        # simpos_shell.md: now `spooler` (spooler_manipulator), the next row, whose class is not
+        # loaded)
+        m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 610)])
         self.assertEqual((stop.cause, stop.detail),
-                         ('simpos', 'library get_class_object/3: simpos##shell is not loaded'))
+                         ('simpos', 'library get_class_object/3: simpos##spooler_manipulator is not loaded'))
         self.assertEqual(closed.rows, before.rows)
         # out of save memory: loud.  A full-screen area is 80 x 944 =
         # 75,520 words > 65,536 (BADSAVE); so is a seventeenth area
@@ -8819,7 +8883,9 @@ end."""),
         #     `Written! ...boot.init.2`;
         #   - ABORT: the menu closes, nothing else (the frame as before the
         #     right button);
-        #   - Set Font: refused loudly, set_font_by_menu/1 not stood in;
+        #   - Set Font: the menu closes and the echo line prompts `Font:`,
+        #     waiting for the font's name (set_font_by_menu/1, pmacs.md §9.2
+        #     row E, 2026-12-11; before it the item was refused, not stood in);
         #   - a left click away from the menu closes it, no item chosen.
         # Injections, OBSERVED: the table after test_win_m10_keys.
         import fep_bridge as FB
@@ -8853,7 +8919,9 @@ end."""),
         self.assertEqual(K.deref(m.get_slot(C, 'menu_pane')), 0)
         self.assertEqual(fr.rows, before)
         m, fr, stop = self.pmacs_run('exshow', hi, right, [self.m10_item(3)])
-        self.assertIn('standard_editor:set_font_by_menu/1 (not in the stand-in)', stop.detail)
+        self.assertEqual(stop.cause, 'would suspend')
+        self.assertEqual(K.deref(m.get_slot(C, 'menu_pane')), 0)
+        self.assertEqual(self.m10_rows(m, fr)[0][47], 'Font:')
 
     def test_win_m10_cal(self):
         # M10, cal's Pmacs (HELD cal2.12/cal_pmacs.esp, IFS source): its

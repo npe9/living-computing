@@ -389,9 +389,11 @@ class Session:
     (the event source) is asked for a batch at every quiet moment and
     answers [json event], ('start', PROGRAM) or None (the end)."""
 
-    def __init__(self, screen, programs=(), max_steps=MAX_STEPS):
+    def __init__(self, screen, programs=(), max_steps=MAX_STEPS, typed_login=False):
         import held
-        self.psi = psi = FB.PsiSide(max_steps=max_steps)
+        # T1 (2026-12-10): TYPED_LOGIN boots to SIMPOS's login prompt
+        # (fep_bridge.BOOT_TYPED); the user's first keys are the login
+        self.psi = psi = FB.PsiSide(max_steps=max_steps, typed_login=typed_login)
         psi.user, psi.shell = [], []
         self.m = m = psi.m
         self.T = self.t = None

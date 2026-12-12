@@ -214,15 +214,40 @@ def collect(m):
 
 _init0 = pimm_pe.System.__init__
 _bases = {}            # key -> (hp, directory of base.json and base.bin)
-_bdir = [None]
+_bdir = [None, None]     # (directory, the pid that made it)
 
 
 def base_dir():
-    if _bdir[0] is None:
+    if _bdir[0] is None or _bdir[1] != os.getpid():
+        # a forked child makes its own (its parent's stays the parent's)
         _bdir[0] = tempfile.mkdtemp(prefix='pe_native_bases_', dir=os.environ.get('PE_NATIVE_TMP') or None)
-        pid = os.getpid()
-        atexit.register(lambda: os.getpid() == pid and shutil.rmtree(_bdir[0], ignore_errors=True))
+        _bdir[1] = os.getpid()
+        atexit.register(_close_bases)
     return _bdir[0]
+
+
+def _close_bases():
+    if _bdir[0] is not None and _bdir[1] == os.getpid():
+        shutil.rmtree(_bdir[0], ignore_errors=True)
+        _bdir[0] = None
+        for k in [k for k, v in _bases.items() if v[2] == os.getpid()]:
+            del _bases[k]
+
+
+# The temp-directory leak (S5): s0_nq.py, m6_mgtpn.py and pe_threads.py
+# end a forked run with os._exit, which runs no atexit, so each fork's
+# server directory and base (about 600 MB) stayed in $TMPDIR (an earlier
+# s0 run left 27 GB).  install() wraps os._exit so that a process
+# removes what it made itself (by pid) before it exits.
+_exit0 = os._exit
+
+
+def _exit(code):
+    try:
+        _close()
+        _close_bases()
+    finally:
+        _exit0(code)
 
 
 def export_base(key, m):
@@ -243,7 +268,7 @@ def export_base(key, m):
               names=EI.name_tables(m))
     with open(os.path.join(d, 'base.json'), 'w') as f:
         json.dump(st, f)
-    _bases[key] = (hp, d)
+    _bases[key] = (hp, d, os.getpid())
 
 
 def init(self, machine, n):
@@ -714,6 +739,7 @@ def install():
     if _installed[0]:
         return
     _installed[0] = True
+    os._exit = _exit
     pimm_pe.System.__init__ = init
     pimm_pe.System.run = native_run
     pimm_gc.collect = collect

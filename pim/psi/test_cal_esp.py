@@ -21,10 +21,9 @@ the repository).  The archive is read in memory; without it the session
 tests are skipped.
 
 Injections, OBSERVED 2026-12-10 (tools/injections/cal_esp.json, all
-12 caught as documented):
+11 caught as documented):
   catch5_missing: test_catch_5, test_fig_1_goal, test_fig_2_prompt, test_halt, test_linear_session, test_route, test_solver_smplx
   pixel_size_missing: test_fig_1_goal, test_halt, test_inside_pixel_size, test_linear_session, test_route, test_solver_smplx
-  copy_not_kept: test_graphics_copy_and_clear, test_route
   tree_clear_keeps_drawings: test_context_tree_drawings
   io_position_manipulator_refused: test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
   io_parsing_pool_missing: test_fig_1_goal, test_halt, test_io_window_position_and_pool, test_linear_session, test_route, test_solver_smplx
@@ -229,7 +228,7 @@ class Units(unittest.TestCase):
             ':create(#essential_window, [size(200, 100)], V), '
             ':draw_line(S, 0, 0, 10, 10), '
             ':copy(V, S, 0, 0, 0, 0, 50, 50, copy), '
-            'V!drawings = [[copied, S, 0, 0] | _], '
+            'V!drawings = [[line, 0, 0, 10, 10 | _]], '
             ':clear(V), V!drawings == []'))
 
     def test_io_window_position_and_pool(self):

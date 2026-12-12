@@ -19,6 +19,10 @@ LABELS = {
         'held copy of library_utility, cil ds_bep.esp, has no such method); body OURS: a copy of the fact '
         'put last in the clause store of the class\'s predicate (kl0.dynamic_store, which pmi fd runs); a rule '
         'refuses',
+    ('simpos##library_utility', 'class', 'assertz', 3):
+        'INTERPOLATED (as assert/3; selector and arguments USAGE: COGITO sum inp.v32 read_clause/1 '
+        '`:assertz(#library_utility,cogito_v32##dynamic,M)`, the census row library_utility:assertz/3); '
+        'body OURS: as assert/3, the copy put last (the z of Prolog\'s assertz, INFERENCE)',
     ('simpos##library_utility', 'class', 'asserta', 3):
         'INTERPOLATED (as assert/3, tour_pri.esp:58); body OURS: the copy put first',
     ('simpos##library_utility', 'class', 'retract', 3):
@@ -26,6 +30,23 @@ LABELS = {
         'body OURS: the first asserted fact that unifies with Clause taken out, Clause left unified with it; '
         'none: fails; one solution only (every held caller cuts after it, tour_bel.esp:612); the source '
         'clauses of the class are not retracted (OURS)',
+    ('simpos##library_utility', 'instance', 'get_class_names', 4):
+        'INTERPOLATED (selector and arguments USAGE: PAPYRUS papyrus##data_base_manipulator set_class_items/2, '
+        'demo/DATA_BASE/manipulator.esp.1:752-763 `:get_class_names(Utility,Package,all,List)`, each element '
+        'turned into a menu item\'s string by symbolizer get_atom_string/3 and read back as the class name, '
+        ':124-130; library_utility get_classes/4 answers ids, mendels_simpos.py); body OURS: the names '
+        '(without the package) of the classes of Package in kl0\'s library, in its order; kind `all` only',
+    ('simpos##library_utility', 'instance', 'term_to_string', 3):
+        'INTERPOLATED (selector and arguments USAGE: PAPYRUS papyrus##papyrus_default_set_up_window '
+        'get_logic_string/2, demo/EDITOR/set_up_window.esp.1:80-86, 116-118 `:term_to_string(Lib,{User,Logic},'
+        'String)` for the setup window\'s fields; the inverse of string_to_term/3 below, :163-169); body OURS: '
+        'the text standard_output_file putt/2 writes (simpos_files.unparse), so {system,nj} is `system(nj)`, '
+        'as PAPYRUS prints a logic elsewhere ("filter class(system(nj))", OBSERVED)',
+    ('simpos##library_utility', 'instance', 'string_to_term', 3):
+        'INTERPOLATED (selector and arguments USAGE: PAPYRUS set_up_window.esp.1:163-169, 202-204 '
+        '`:string_to_term(Lib,String,Term)` on a field\'s text, then set_logic_name/2 etc.); body OURS: the one '
+        'term of the text read by psi/esp_reader.py (mendels_simpos.read_one, the system operators), a `.` '
+        'not needed; a text with no term, or one that does not read, fails (INFERENCE)',
     ('simpos##library_utility', 'class', 'retract_all', 4):
         'INTERPOLATED (as assert/3, tour_pri.esp:67 `:retract_all(#library_utility,tt_belief_system,Name,'
         'Arity)`); body OURS: every asserted fact of Name/Arity taken out (the source clauses kept, OURS); '
@@ -231,6 +252,39 @@ def install(models, K):
                 w, pr = (int(x) for x in ps.split('.'))
                 t = a.text[:pr]
                 out.append(t.ljust(w) if left else t.rjust(w))
+                i = mt.end()
+                continue
+            if re.fullmatch(r'\.\d+', ps) and d in 'cds':
+                # COGITO (sum, IFS No.45, 2026-12-10): `\.Mc`, `\.Md`,
+                # `\.Ms` with no first parameter, fwindow.v32 display/3
+                # `:putf(W,"\.46c\n",[#"="])`, `"\.3d:"`, `"| 対象=\.20s ..."`.
+                # As kwic's re-implementation fncSPutf.esp command/9 reads
+                # N.M (kwic-esp-002, INFERENCE as window.md's table): the
+                # first parameter N defaults to 1; c gives M copies of the
+                # character, d the number's first M characters, s the
+                # string cut to M and padded to max(N, M) = M, blanks
+                # before it (`<`: after).  The `\N.Ms` form with N above
+                # (GOG) is unchanged
+                mm = int(ps[1:])
+                a = arg(d)
+                if d == 'c':
+                    if not isinstance(a, int) or isinstance(a, bool):
+                        raise K.Refusal('simpos', 'putf/3: \\c of %r' % (a,))
+                    out.append(char(a) * mm)
+                elif d == 'd':
+                    if not isinstance(a, int) or isinstance(a, bool):
+                        raise K.Refusal('simpos', 'putf/3: \\d of %r' % (a,))
+                    out.append(str(int(a))[:mm])
+                else:
+                    if not isinstance(a, K.Str):
+                        raise K.Refusal('simpos', 'putf/3: \\s of %r' % (a,))
+                    # cut by elements, not by the text (a code with no
+                    # character is a `<hhhh>` token of 6, kl0.Str)
+                    cs = a.codes()[:mm]
+                    t = K.Str('')
+                    t.set_codes(cs)
+                    pad = ' ' * (mm - len(cs))
+                    out.append(t.text + pad if left else pad + t.text)
                 i = mt.end()
                 continue
             if ps and n is None:
@@ -442,6 +496,15 @@ def install(models, K):
     # -- library_utility assert/asserta/retract/retract_all (utter) -------
     def dyn_class(m, what):
         c = K.deref(m.x[0])
+        if (isinstance(c, K.Vec) and len(c.args) == 3 and K.deref(c.args[0]) == K.Atom('##')
+                and isinstance(K.deref(c.args[1]), K.Atom) and isinstance(K.deref(c.args[2]), K.Atom)):
+            # PAPYRUS (2026-12-10): the class as the term Package##Name
+            # (papyrus_library assert_data/4 with the id the definition
+            # compiler builds, demo/DATA_BASE/compile.esp.1), read as the
+            # id 'Package##Name' (INFERENCE, as library get_class_object/3).
+            # COGITO (sum, 2026-12-10) names cogito_v32##dynamic so too
+            # (inp.v32 init_meaning/0; USAGE, 155 uses in the .v32 files)
+            c = K.Atom('%s##%s' % (K.deref(c.args[1]).name, K.deref(c.args[2]).name))
         if not isinstance(c, K.Atom):
             raise K.Refusal('unbound argument' if isinstance(c, K.Var) else 'simpos',
                             'library_utility %s on %r' % (what, c))
@@ -449,6 +512,33 @@ def install(models, K):
         if cid is None:
             raise K.Refusal('simpos', 'library_utility %s: class %s is not loaded' % (what, c.name))
         return cid
+
+    # the back-quote `` as an atom: espc's name, and the held compiler's
+    # (the JIS code 2146 twice, papyrus.pak.1's symbol table, MEASURED)
+    BACKQUOTE = ('``', '<2146><2146>')
+
+    def unquoted(t):
+        """T with each ``(X) in it read as X.  PAPYRUS (IFS No.23,
+        2026-12-10): the held papyrus_library assert_data/4 and
+        retract_data/4 send `:assert(Class,Name,``(data(``(L),``(R))))`
+        (demo/DATA_BASE/library.esp.1:190-201); ``(T) suppresses every
+        macro in T (TM-388 p.71, PRINTED), so the inner ``(L) reaches
+        assert/3 as the structure ``(L) (in the held compiled code too).
+        INFERENCE: SIMPOS's assert/3 expanded the clause's macros as a
+        compile does, the inner ``(L) giving L unexpanded (else no lookup
+        `:data(Sigma,true,T)`, demo/CC/cc_main.esp.1:167, could find what
+        was asserted).  OURS: a copy is made only where a ``(X) is found"""
+        t = K.deref(t)
+        if isinstance(t, K.Vec):
+            f = K.deref(t.args[0])
+            if len(t.args) == 2 and isinstance(f, K.Atom) and f.name in BACKQUOTE:
+                return unquoted(t.args[1])
+            el = [unquoted(a) for a in t.args]
+            return t if all(a is K.deref(b) for a, b in zip(el, t.args)) else K.Vec(el)
+        if isinstance(t, K.Cons):
+            h, r = unquoted(t.args[0]), unquoted(t.args[1])
+            return t if (h is K.deref(t.args[0]) and r is K.deref(t.args[1])) else K.Cons(h, r)
+        return t
 
     def dyn_key(m, cid, t, what):
         t = K.deref(t)
@@ -468,8 +558,9 @@ def install(models, K):
             """:assert(a)(#library_utility, Class, Clause) -- LABELS"""
             what = 'asserta/3' if front else 'assert/3'
             cid = dyn_class(m, what)
-            key = dyn_key(m, cid, m.x[1], what)
-            e = ('fact', K.copy_fresh(m.x[1], {}, True))
+            clause = unquoted(m.x[1])
+            key = dyn_key(m, cid, clause, what)
+            e = ('fact', K.copy_fresh(clause, {}, True))
             st = K.dynamic_store(m.lib).setdefault(key, [])
             st.insert(0, e) if front else st.append(e)
             return m.proceed()
@@ -478,13 +569,14 @@ def install(models, K):
     def retract3(m):
         """:retract(#library_utility, Class, Clause) -- LABELS"""
         cid = dyn_class(m, 'retract/3')
-        key = dyn_key(m, cid, m.x[1], 'retract/3')
+        clause = unquoted(m.x[1])
+        key = dyn_key(m, cid, clause, 'retract/3')
         st = K.dynamic_store(m.lib).get(key, [])
         for i, e in enumerate(st):
             if e[0] != 'fact':
                 continue
             mark = len(m.trail)
-            if m.unify(m.x[1], K.copy_fresh(e[1], {}, True)):
+            if m.unify(clause, K.copy_fresh(e[1], {}, True)):
                 del st[i]
                 return m.proceed()
             while len(m.trail) > mark:
@@ -502,9 +594,47 @@ def install(models, K):
             st[(cid, name.name, n)] = [e for e in st[(cid, name.name, n)] if e[0] != 'fact']
         return m.proceed()
 
+    def get_class_names(m):
+        """:get_class_names(UT, Package, all, ^Names) -- LABELS"""
+        p, kind = K.deref(m.x[0]), K.deref(m.x[1])
+        if not isinstance(p, K.Atom) or not (isinstance(kind, K.Atom) and kind.name == 'all'):
+            raise K.Refusal('unbound argument' if isinstance(p, K.Var) else 'simpos',
+                            'library_utility get_class_names/4 on %r, %r' % (p, kind))
+        out = K.NIL
+        for c in reversed([c for c in m.lib.templates if c.split('##', 1)[0] == p.name]):
+            out = K.Cons(K.Atom(c.split('##', 1)[1]), out)
+        return m.proceed() if m.unify(m.x[2], out) else m.fail()
+
+    def term_to_string(m):
+        """:term_to_string(UT, Term, ^String) -- LABELS"""
+        import simpos_files
+        s = K.Str('')
+        s.set_codes(esp_reader.text_codes(K, simpos_files.unparse(K, m.x[0], who='library_utility')))
+        return m.proceed() if m.unify(m.x[1], s) else m.fail()
+
+    def string_to_term(m):
+        """:string_to_term(UT, String, ^Term) -- LABELS"""
+        import mendels_simpos
+        import simpos_fs
+        st = K.deref(m.x[0])
+        if not isinstance(st, K.Str):
+            raise K.Refusal('unbound argument' if isinstance(st, K.Var) else 'simpos',
+                            'library_utility string_to_term/3 on %r' % (st,))
+        try:
+            r = mendels_simpos.read_one(K, simpos_fs.text_of(st.codes()))
+        except ValueError:
+            return m.fail()
+        if r is None:
+            return m.fail()
+        return m.proceed() if m.unify(m.x[1], r[0]) else m.fail()
+
     U = 'simpos##library_utility'
+    models[(U, 'instance', 'term_to_string', 3)] = term_to_string
+    models[(U, 'instance', 'string_to_term', 3)] = string_to_term
+    models[(U, 'instance', 'get_class_names', 4)] = get_class_names
     models[(U, 'class', 'assert', 3)] = asserted(False)
     models[(U, 'class', 'asserta', 3)] = asserted(True)
+    models[(U, 'class', 'assertz', 3)] = asserted(False)      # COGITO (sum, 2026-12-10)
     models[(U, 'class', 'retract', 3)] = retract3
     models[(U, 'class', 'retract_all', 4)] = retract_all4
     models[('simpos##directory', 'class', 'retrieve_with_wildcard', 4)] = retrieve_with_wildcard
@@ -659,3 +789,12 @@ def install(models, K):
     models[(C, 'instance', 'putf', 3)] = putf3
     models[(C, 'instance', 'putc', 2)] = putc2
     models[(C, 'instance', 'text_string', 2)] = text_string
+
+    # the file manipulator, the Librarian's further commands, the spooler
+    # (2026-12-10): psi/tools_simpos.py, its own models (psi/kl0.py is not
+    # edited)
+    import tools_simpos
+    tools_simpos.install(models, K)
+    # the shell and the debugger (2026-12-10): their models (psi/simpos_shell.py)
+    import simpos_shell
+    simpos_shell.install(models, K)

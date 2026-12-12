@@ -421,21 +421,21 @@ PINNED = {
     # 'sweep', all identical
     # F5 second batch (2026-12-09): the pkt group's words in too (MODE 7;
     # 21454 / 2101 / 46321 with blt and fam alone, F4 fifth)
-    'sweep_on': (21541, 2014, '7fff', 46583),   # F4 fourteenth: six fewer stops, six more words (the newly read words fit; per word not examined) (was (21535, 2020, '7fff', 46565));        # F4 twelfth: wAlfOvf / wMultiwayJr5 / wEndDropsMstk mirrored (11 more records, 11 fewer stops, 37 more pokes) (was (21524, 2031, '7fff', 46528));  F4 eleventh: start_shoen's readings (147b, 4697 / 46e2 / 4418, 4419, 1464, 1483 / 1484 in fam; exsw01 under MODE bit 3) (was (21515, 2040, '7fff', 46503));         # F4 tenth: 0950 (fam J1_CNDF), 3363 / 2c05 (TGIF3_S1_PLAIN, CASE_OLD_TDAR) (was (21514, 2041, '7fff', 46501)); F4 ninth: the packet builder's 46be / 46ca (fam shift) and 46c6 / 66ab (fam CND1) run (was (21510, 2045, '7fff', 46492)); F4 eighth: create_shoen's 156c / 171c / 1699 / 16ec in the fam group (was (21508, 2047, '7fff', 46490)); F4 seventh: 4c08, 4ce4-4ce5, 320c-3210, 0ab8 in the fam group (was (21501, 2054, '7fff', 46470)); 46471 before F4 fifth (248b)
+    'sweep_on': (21565, 1990, '7fff', 46625),   # F4 twentieth: the data_in readings (62c4, 63d6, the di_* jr / multiway words) in the fam group: +6 records, -6 stops, +3 pokes, every word and stop equal (was 21559, 1996, 46622); F4 nineteenth: 6622 / 6669 (fep_*_cnd) in the fam group, +4 pokes, every word and stop equal (was 46618); F4 eighteenth (decision 25): 4d82, 572e, 0e02, 0e10 in the fam group, four stops fewer, every word equal (was (21555, 2000, '7fff', 46607));   # F4 seventeenth: 30c1-30c4 (cv_*) and 354d in the fam group, three stops fewer, every word equal (was (21552, 2003, '7fff', 46605));   # F4 sixteenth: 11f8 (alf_overflow) in the pkt group (u3e_packet.admitted), six stops fewer, every word equal (INFERENCE that 11f8 is the cause: the only pkt-group change) (was (21546, 2009, '7fff', 46597));   # owner decision 18: 1c22 / 1c24 / 2225 / 3364 mirrored (na_* readings), four stops fewer, every word equal (was (21542, 2013, '7fff', 46586)); F4 fifteenth: wDerefSetup / wDerefImm / wMrbOp: one stop fewer, one word more (per word NOT examined) (was (21541, 2014, '7fff', 46583)); F4 fourteenth: six fewer stops, six more words (the newly read words fit; per word not examined) (was (21535, 2020, '7fff', 46565));        # F4 twelfth: wAlfOvf / wMultiwayJr5 / wEndDropsMstk mirrored (11 more records, 11 fewer stops, 37 more pokes) (was (21524, 2031, '7fff', 46528));  F4 eleventh: start_shoen's readings (147b, 4697 / 46e2 / 4418, 4419, 1464, 1483 / 1484 in fam; exsw01 under MODE bit 3) (was (21515, 2040, '7fff', 46503));         # F4 tenth: 0950 (fam J1_CNDF), 3363 / 2c05 (TGIF3_S1_PLAIN, CASE_OLD_TDAR) (was (21514, 2041, '7fff', 46501)); F4 ninth: the packet builder's 46be / 46ca (fam shift) and 46c6 / 66ab (fam CND1) run (was (21510, 2045, '7fff', 46492)); F4 eighth: create_shoen's 156c / 171c / 1699 / 16ec in the fam group (was (21508, 2047, '7fff', 46490)); F4 seventh: 4c08, 4ce4-4ce5, 320c-3210, 0ab8 in the fam group (was (21501, 2054, '7fff', 46470)); 46471 before F4 fifth (248b)
     # F5 second batch: u3e_packet.PROBES (F3 (C), the packet group: each a copy
     # of u3e's state at 1157, OURS order, with PACKET_* admitted, MODE 4), in
     # name order event_arm, event_arm_c9, poll, poll_empty, receive,
     # receive_after_start_net, receive_ahead, receive_wrap: every held word
     # and u3e_packet.PINNED's three stops (4833 and 46f0 a read of memory
     # never written, 11f9 JMPF 9 with no usable condition) equal
-    'pkt': (1378, 3, '11f9,46f0,4833', 18),
+    'pkt': (1429, 3, '4697,46f0,4833', 18),   # F4 sixteenth: 11f8 admitted, event_arm_c9 runs past 11f9 to 4697 (u3e_packet PINNED), every word equal (was (1378, 3, '11f9,46f0,4833', 18))
     # the counted run on held ipl:boot0/0 (all families and F4's readings
     # applied): u3e's boot that starts it (23910 words), the 257 matched
     # instructions (2033 words, f4_count.F4_PINNED), the held words alone on
     # the stop (136 words)
-    'f4_count': (27030, 0, None, 3016),     # F4 fourteenth: one poke more, cause not examined (was 3015);     # F4 twelfth: + the (10 : 9) cell (CELL9_VALUE) as a poke (was 3014);  F4 eleventh: + the BLT_OURS cells 32d2 / 3d2 as pokes (was 3012);     # F4 ninth: + the network table's 10 cells as pokes (was 3002); F4 eighth: + the pool's cells, pecx / pecy, 3f1 as pokes (was 2950); F4 seventh: 377 matched, played up to instruction 369's 3439 (CUTS_PINNED; was (26098, 1, '4c08', 2287), decision 11's 266)
+    'f4_count': (27548, 0, None, 3133),     # F4 twentieth (decision 25 for new_vector): +5 pokes, every word equal: the OURS cells 32d3, 3d3, 2d3, 24d, 24e (was 3128); F4 nineteenth (decision 27): +1 poke, every word equal: the OURS cells 24b / 24c in place of 213 (was 3127); F4 eighteenth (decision 25): +22 pokes, every word equal: the 22 OURS cells start() now lays (32d4 3d4 2d4 215 216, 32b0 3b0 2b0 240-244, 32cb 3cb 2cb 245-24a) (was 3105);     # F4 sixteenth (decisions 19-21): +33 pokes, every word equal; 32 are the OURS cells start() now lays (202, 214, 21d-22d, 22f-23b: INFERENCE, not separated by a run), 1 not examined (was 3072);      # owner decision 18 (2d2 / 213 laid, the na_* words mirrored): the last field +2, every word equal (was 3070); F4 fifteenth: the cut lifted from 3439 (instruction 369) to 65fe (scsi_command's zero word, 377): 518 words more, every word equal (was (27030, 0, None, 3016)); F4 fourteenth: one poke more, cause not examined (was 3015);     # F4 twelfth: + the (10 : 9) cell (CELL9_VALUE) as a poke (was 3014);  F4 eleventh: + the BLT_OURS cells 32d2 / 3d2 as pokes (was 3012);     # F4 ninth: + the network table's 10 cells as pokes (was 3002); F4 eighth: + the pool's cells, pecx / pecy, 3f1 as pokes (was 2950); F4 seventh: 377 matched, played up to instruction 369's 3439 (CUTS_PINNED; was (26098, 1, '4c08', 2287), decision 11's 266)
     # ipl:boot/0: the boot (23910) and 27 instructions (264 words, 0da3's ADF 3)
-    'f4_boot': (30296, 0, None, 3891),     # F4 fourteenth: decision 17's apply at 2f1 and boot/0 on to its cut at 3439 (deref_setup, BSV_UNMIRRORED) (was (27258, 0, None, 1495));     # F4 thirteenth: 1020 alf_less_zero (wAlfLessZero) and %supply_resource played (boot/0 to 126, the proceed's 789 words), the run ends at 2f1 (cell never written: no word, no stop) (was (26623, 1, '1021', 1495));  F4 twelfth: the packet event arm and add_shoen_resource played (boot/0 to 125), the held words alone on to 1021 (%supply_resource), the stop both sides agree on (was (25160, 1, '4828', 914));  F4 eleventh: start_shoen played to its end (228 words; VALUE_TO_TAG, DR_PREV_ALU, exsw01 mirrored), boot/0 to 47, the held words alone on to 4828, the stop both sides agree on (was (24952, 1, '1464', 897));     # F4 tenth: boot/0 to 44 (the other-foster-parent dispatch 2250, ^Shoen a SHREC), the held words alone on to 1464, the stop both sides agree on (was (24762, 0, None, 808)); F4 ninth: pimf create_shoen, boot/0 played to 33 (set_value x2, enqueue_goal, put_value, execute); + the network table's 10 cells (was (24597, 0, None, 763)); F4 eighth: create_shoen's held words alone at 27 (423), pecx / pecy, the pool, 3f1 (was (24174, 0, None, 707)); decision 11: code 210's two cells laid (was 705)
+    'f4_boot': (30814, 0, None, 4009),     # F4 twentieth: +5 pokes, as f4_count (was 4004); F4 nineteenth (decision 27): +1 poke, as f4_count (was 4003); F4 eighteenth (decision 25): +23 pokes, every word equal: the 22 OURS cells, one more poke not examined (was 3980);     # F4 sixteenth (decisions 19-21): +32 pokes, every word equal: the 32 OURS cells start() now lays (INFERENCE) (was 3948);      # owner decision 18: the last field +3, every word equal (was 3945); F4 fifteenth: the same, cut at 65fe (was (30296, 0, None, 3891)); F4 fourteenth: decision 17's apply at 2f1 and boot/0 on to its cut at 3439 (deref_setup, BSV_UNMIRRORED) (was (27258, 0, None, 1495));     # F4 thirteenth: 1020 alf_less_zero (wAlfLessZero) and %supply_resource played (boot/0 to 126, the proceed's 789 words), the run ends at 2f1 (cell never written: no word, no stop) (was (26623, 1, '1021', 1495));  F4 twelfth: the packet event arm and add_shoen_resource played (boot/0 to 125), the held words alone on to 1021 (%supply_resource), the stop both sides agree on (was (25160, 1, '4828', 914));  F4 eleventh: start_shoen played to its end (228 words; VALUE_TO_TAG, DR_PREV_ALU, exsw01 mirrored), boot/0 to 47, the held words alone on to 4828, the stop both sides agree on (was (24952, 1, '1464', 897));     # F4 tenth: boot/0 to 44 (the other-foster-parent dispatch 2250, ^Shoen a SHREC), the held words alone on to 1464, the stop both sides agree on (was (24762, 0, None, 808)); F4 ninth: pimf create_shoen, boot/0 played to 33 (set_value x2, enqueue_goal, put_value, execute); + the network table's 10 cells (was (24597, 0, None, 763)); F4 eighth: create_shoen's held words alone at 27 (423), pecx / pecy, the pool, 3f1 (was (24174, 0, None, 707)); decision 11: code 210's two cells laid (was 705)
     # f4_segments.SEG_PINNED's 13 segments (F4 fourth milestone, merged
     # 74c8c8c2; MODEL-STARTED: projected copies, every cell a poke), in start
     # order 0, 60, 100, 300, 942, 1282, 2000, 2980, 21088, 30000, 61000,
@@ -454,12 +454,12 @@ PINNED = {
     # added; 100, 942, 2980, 233500 further: the MHOOK projection, 3de7's
     # root foster parent), every word and stop equal; 3498 and 3deb no
     # longer reached.  Before: (70243, 10, '2212,2442,30c1,3364,3498,3deb,4d82,4e8a', 105641)
-    'f4_seg': (84108, 7, '2212,2442,30c1,3364,4d82', 116645),   # F4 fourteenth: 3 pokes fewer, cause not examined (was 116648);   # F4 eleventh: BLT_RULES on in f4_count.start, so 61000's 4e8a stop is gone and segments 0, 60, 185 run to the packet event (was (80395, 8, '2212,2442,30c1,3364,4d82,4e8a', 112184));   # F4 eighth: + f4_seg.00, the pool init 6342 (220 words) on its copy of the boot state; F4 seventh: segments 0, 74, 185 past 4c08, played up to 3439 (CUTS_PINNED; was (77246, 11, '2212,2442,30c1,3364,4c08,4d82,4e8a', 110195))
+    'f4_seg': (138310, 2, '2212,2442', 131072),   # F4 twentieth: segment 2980 runs past new_vector's suspension (decision 25), its 4e8b stop gone, +137 words, +17 pokes, every word and stop equal (was 138173, 3, '2212,2442,4e8b', 131055); F4 nineteenth: the segments run further (f_CopyStringMRB in 1282 / 2000, the 4001-cell record in 455, +3 in 0 / 74 / 185), +26952 words, the same stops, every word equal (was (111221, 3, '2212,2442,4e8b', 126347)); F4 eighteenth (decision 25): 4d82 runs on (EM2 1, the frames, 572e / 0e02 / 0e10), +18684 words, the segments' suspensions reach 4e8b (a builtin table entry the segment does not lay: blttbl's words are not in the fam group), every word and stop equal (was (92537, 5, '2212,2442,4d82', 120991));   # F4 seventeenth: the 30c1 stop runs on (cv_* readings, collect_vector's long body freed), +4611 words, every word and stop equal (was (87926, 5, '2212,2442,30c1,4d82', 116807));   # F4 sixteenth: +2075 words, every word and stop equal, pokes unchanged; six segments (09, 11, 16, 17, 19, 21) meet 0841, whose alf_equal is now decided (ALF_EQUAL_WORDS, mirrored as wAlfEqual), so their held words run on (INFERENCE: not separated by a run) (was 85851);   # owner decision 18: 3364 mirrored (na_refill_w1d), two segment stops there run on, every word equal (was (85530, 7, .., 3364, ..)); F4 fifteenth: segments cut at 65fe instead of 3439, every word and stop equal (was 84108 words, 116645); F4 fourteenth: 3 pokes fewer, cause not examined (was 116648);   # F4 eleventh: BLT_RULES on in f4_count.start, so 61000's 4e8a stop is gone and segments 0, 60, 185 run to the packet event (was (80395, 8, '2212,2442,30c1,3364,4d82,4e8a', 112184));   # F4 eighth: + f4_seg.00, the pool init 6342 (220 words) on its copy of the boot state; F4 seventh: segments 0, 74, 185 past 4c08, played up to 3439 (CUTS_PINNED; was (77246, 11, '2212,2442,30c1,3364,4c08,4d82,4e8a', 110195))
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=2790, psi_run=0)   # F4 fourteenth (apply 1aa6-1ad4, 32d2, f4_boot to 3439): 2790; F4 thirteenth (%supply_resource's 789-word proceed on f4_boot): 2750; F4 twelfth (the packet event arm, add_shoen_resource, %supply_resource to 1021): 2713; F4 eleventh (start_shoen to its end, BLT on in f4_count's segments): 2428; F4 tenth (boot/0 to 44, start_shoen's held words to 1464): 2324; F4 ninth (boot/0 to 33 past create_shoen): 2274; F4 eighth (create_shoen 423 words on boot/0, the SCSI pool init, scsi_command to 46be): 2250; F4 seventh (the slit arms, put_vector, the counted run to 3439): 2026; merged with F4 sixth (21 segments, the MHOOK projection): 1986; F5 second batch merged with F4 fifth: 1945; F5 second batch (the pkt probes): 1893; F4 fifth milestone (17 segments, S_TAG_MAR2): 1776; F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=3319, psi_run=0)   # F4 nineteenth (f4_seg: string_operation's copy, the 4001-cell record, segment 455 past new_string; f4_boot is still cut at 65fe, so the FEP words are not played): 3319;   # F4 eighteenth (the suspension 4d80-4ef4 and the woken D-codes in f4_seg): 3270;   # F4 seventeenth (the f4_seg segments past 30c1 and the merger MHOOK arm): 3182; F4 sixteenth (11f8 in pkt, 0841 alf_equal in the segments): 3039; owner decision 18 (3364 etc.): 3011; F4 fifteenth (the cut 3439 -> 65fe: read_atom on, scsi_command to its zero word): 3010; F4 fourteenth (apply 1aa6-1ad4, 32d2, f4_boot to 3439): 2790; F4 thirteenth (%supply_resource's 789-word proceed on f4_boot): 2750; F4 twelfth (the packet event arm, add_shoen_resource, %supply_resource to 1021): 2713; F4 eleventh (start_shoen to its end, BLT on in f4_count's segments): 2428; F4 tenth (boot/0 to 44, start_shoen's held words to 1464): 2324; F4 ninth (boot/0 to 33 past create_shoen): 2274; F4 eighth (create_shoen 423 words on boot/0, the SCSI pool init, scsi_command to 46be): 2250; F4 seventh (the slit arms, put_vector, the counted run to 3439): 2026; merged with F4 sixth (21 segments, the MHOOK projection): 1986; F5 second batch merged with F4 fifth: 1945; F5 second batch (the pkt probes): 1893; F4 fifth milestone (17 segments, S_TAG_MAR2): 1776; F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -516,7 +516,17 @@ MIRROR = (('GSET_SHIFT_WORDS', 'wShift'), ('SHIFT_LOW5_WORDS', 'wShiftLow5'),
           ('ALF_LESS_ZERO_WORDS', 'wAlfLessZero'),
           # F4 fourteenth milestone: 32d2's WRBF-clear select d with EM1
           # under 10 read as R(10 | EM1) (f4_count 'smv_mhook_r19')
-          ('SEL_D_LOW_R_WORDS', 'wSelDLowR'))
+          ('SEL_D_LOW_R_WORDS', 'wSelDLowR'),
+          # F4 fifteenth milestone: the cut at 3439 lifted: family (G)'s
+          # dereference set-up word (3439, EM1 2f, every row) and 34a1's imm
+          # row (code 0), so f4_count / f4_boot / the segments play on
+          ('DEREF_SETUP_WORDS', 'wDerefSetup'), ('DEREF_IMM_WORDS', 'wDerefImm'),
+          # and scsi_command's 6051 (ALF 3 EM2 34, [mrb_on, -]: synth_scsi
+          # FAMD2_MRB_OP_WORDS), the next word the lifted runs met
+          ('ALU_EM2_MRB_OP_WORDS', 'wMrbOp'),
+          # F4 sixteenth milestone: the uni_v body's 0841 alf_equal on
+          # 0802's latch (f4_count 'uv_alf_equal'); the segments meet it
+          ('ALF_EQUAL_WORDS', 'wAlfEqual'))
 MODE_GROUPS = ('blt', 'fam', 'pkt')           # MODE bit k = group k
 WORDS_BSV = os.path.join(HERE, '..', '..', 'bsv', 'PimKl1PuWords.bsv')
 
@@ -1032,16 +1042,21 @@ def finish(r):
 #                VECTo element); PimKl1Pu.bsv stops there ('imm row: read, not run')
 #   zero_nop     pu.ZERO_NOP_WORDS (F4 ninth: 65fe, the zero word scsi_command's
 #                FEP hand-off returns to, run as a no-operation); PimKl1Pu.bsv
-#                stops on every zero word (sb(3)).  Not reached by a played run
-#                yet (f4_count is cut at 3439 before boot0's 377).
-# Reached since the seventh milestone by f4_count (instruction 369, read_atom)
-# and f4_seg.00 / .01 / .03 (segments 0, 74, 185: the carried run).
-BSV_UNMIRRORED = ('deref_setup', 'deref_imm', 'zero_nop')
+#                stops on every zero word (sb(3)).
+# F4 fifteenth milestone: deref_setup and deref_imm are mirrored (wDerefSetup,
+# wDerefImm; and 6051's MRB op, wMrbOp), so the runs once cut at 3439
+# (instruction 369, read_atom) now play on to zero_nop's 65fe (boot0 377,
+# scsi_command's FEP hand-off): f4_count, f4_boot, f4_seg.01 / .02 / .04.
+BSV_UNMIRRORED = ('zero_nop',)     # F4 fifteenth: deref_setup / deref_imm mirrored (wDerefSetup, wDerefImm)
 # the runs cut, OBSERVED 2026-12-09: label -> (upc, use)
 # F4 eighth: the copies renumbered by one (f4_seg.00 is now the pool init)
-CUTS_PINNED = {'f4_count': ('3439', 'deref_setup'), 'f4_boot': ('3439', 'deref_setup'),  # F4 fourteenth: f4_boot too (boot/0 past 2f1)
-               'f4_seg.01': ('3439', 'deref_setup'),
-               'f4_seg.02': ('3439', 'deref_setup'), 'f4_seg.04': ('3439', 'deref_setup')}
+CUTS_PINNED = {'f4_count': ('65fe', 'zero_nop'), 'f4_boot': ('65fe', 'zero_nop'),  # F4 fifteenth: 3439 mirrored, the cut at scsi_command's zero word
+                # F4 fourteenth: f4_boot too (boot/0 past 2f1)
+               'f4_seg.01': ('65fe', 'zero_nop'),
+               'f4_seg.02': ('65fe', 'zero_nop'), 'f4_seg.04': ('65fe', 'zero_nop'),
+               # F4 nineteenth: the segments 1282 / 2000 run past f_CopyStringMRB
+               # to scsi_command, cut at its zero word too
+               'f4_seg.09': ('65fe', 'zero_nop'), 'f4_seg.10': ('65fe', 'zero_nop')}
 
 
 def install():
@@ -1289,14 +1304,21 @@ def record_f5():
     on = [(getattr(PU, n), x) for n in w for g in MODE_GROUPS[:2] for x in w[n].get(g, ())
           if x not in getattr(PU, n)]
     import u3e_packet as PK
+    import synth_data
     for st, x in on:
-        st.add(x)
+        if isinstance(st, dict):    # F4 fifteenth: DEREF_SETUP_WORDS (upc -> EM1)
+            st[x] = synth_data.FAMG_DEREF_WORDS[x]
+        else:
+            st.add(x)
     try:
         with PK.admitted():         # the pkt group, its flag exsw02 and FLAG_CONDS 17 too
             sweep('sweep_on')
     finally:
         for st, x in on:
-            st.discard(x)
+            if isinstance(st, dict):
+                st.pop(x, None)
+            else:
+                st.discard(x)
     # the packet probes (u3e_packet.PROBES, each a copy of u3e's state at 1157
     # with the pkt group admitted); the state is made first, unrecorded
     OUTER[0], LABEL[0] = '-', '-'
@@ -1609,6 +1631,10 @@ INJECT = {
     'f5_exsw02_mcf_off': ('PimKl1Pu.bsv', "else if (sub == 'h17 && rdg[2] == 1) begin", "else if (False) begin"),
     'f5_exsw02_cond_off': ('PimKl1Pu.bsv', "|| em1 == 'h17 && rdg[2] == 1)) begin", "|| False)) begin"),
     'f5_exsw02_jmpf8_off': ('PimKl1Pu.bsv', "|| em1 == 'h17 && rdg[2] == 1))\n", "|| False))\n"),
+    # F4 fifteenth milestone: the lifted cut's mirrors
+    'f15_deref_setup_off': ('PimKl1Pu.bsv', "|| wDerefSetup(rdg, upc) && em1 == 'h2f))", "|| False))"),
+    'f15_deref_imm_off': ('PimKl1Pu.bsv', "if (wDerefImm(rdg, upc) || wDerefSetup(rdg, upc)) code = 0;", "if (wDerefSetup(rdg, upc)) code = 0;"),
+    'f15_mrb_op_off': ('PimKl1Pu.bsv', "else if (alf == 3 && wMrbOp(rdg, upc) &&", "else if (False &&"),
 }
 
 

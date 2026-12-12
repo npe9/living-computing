@@ -95,6 +95,12 @@ class Unreached(Exception):
     model does not decide): pimf stops here, loud."""
 
 
+class InstrEnd(Exception):
+    """A routine's arm that ends the instruction from inside a shared
+    subroutine (F4 eighteenth milestone: a body built-in's suspension,
+    bodies.body_builtin_suspend, from the operand subroutine 0d87)."""
+
+
 def sx16(v):
     v &= 0xffff
     return v - 0x10000 if v & 0x8000 else v
@@ -202,7 +208,10 @@ class Machine:
             # routines' held words test it (CNDF 7 EM1 19), their event arms
             # are not run (u3e 1150: execute 4cc5)
             raise Unreached('%s: a slit event pending, its event arm not run' % name)
-        fn(self)
+        try:
+            fn(self)
+        except InstrEnd:
+            pass
         self.n += 1
         return name
 
@@ -263,7 +272,9 @@ class Machine:
         c = h[1]
         nxt = self.M(c)
         if nxt[0] == ATOM:
-            if n not in self.SIZED_REFILL_RUN or 'sized_refill_off' in INJECTED:
+            if n not in self.SIZED_REFILL_RUN or 'sized_refill_off' in INJECTED \
+                    or n == 5 and 'sized_refill5_off' in INJECTED \
+                    or n == 4 and 'sized_refill4_off' in INJECTED:
                 raise Unreached('f%dp empty: the sized refill not modelled' % n)
             self.sized_refill(head, n)
             return c
@@ -274,7 +285,10 @@ class Machine:
         self.setR(0x1f, (REF, self.R(0x1f)[1]))
         return c
 
-    SIZED_REFILL_RUN = (3,)     # OBSERVED sizes
+    # OBSERVED sizes: 3 (F4 eleventh milestone), 5 and 4 (F4 sixteenth:
+    # merge's record and put_vector_N[04] past 202 on ipl:boot/0;
+    # injections 'sized_refill5_off', 'sized_refill4_off')
+    SIZED_REFILL_RUN = (3, 4, 5)
     SIZED_REFILL_BLOCKS = 8
 
     def sized_refill(self, head, n):
@@ -819,8 +833,15 @@ def execute_slit(m, code=None):
     m.setM(a, (GOAL, n))
     for i in range(n):
         m.setM(a + 1 + i, m.A(i))
-    m.setR(3, (GOAL, M32))
-    m.setR(6, (INT, n))
+    if n == 0 and 'exec_slit_zero_off' not in INJECTED:
+        # F4 sixteenth milestone (decision 19's idle goal, execute 0 to 202,
+        # with the wake set; HELD 31 words): 1c2d's test leaves the copy loop
+        # out (1c2c -> 1c31): R03 := {GOAL, 0} (1c2c), R06 not written.
+        # Injection 'exec_slit_zero_off' (the n > 0 rule: R03 -1, R06 := 0)
+        m.setR(3, (GOAL, 0))
+    else:
+        m.setR(3, (GOAL, M32))
+        m.setR(6, (INT, n))
     if code is None or 'eex_slit_label' in INJECTED:
         code = m.label()
     m.setM(a + 12, (COD, code))
@@ -864,6 +885,10 @@ def proceed_slit(m):
     if pstr == 1 << 20:
         # F4 twelfth milestone: the packet event arm (shoen.packet_event_arm)
         return shoen.packet_event_arm(m)
+    if pstr == 1 << 19:
+        # F4 sixteenth milestone: the network receive, then the packet arm
+        # (shoen.network_event_arm; decision 20's OURS wake sets bit 19)
+        return shoen.network_event_arm(m)
     if pstr & PSTR_PROCEED_TESTED:
         raise Unreached('proceed: pstr %08x, an event arm of 21d8-21ed not run' % pstr)
     if not pstr & PSTR_HIGH_PRIO:
@@ -963,7 +988,7 @@ def proceed_216c(m):
     dispatch(m, a)
 
 
-def dispatch(m, a):
+def dispatch(m, a, fp_done=False):
     """take the goal record a as the current goal (proceed's 2171-2224,
     suspend's tail): R04 := its code, R12 := its priority (cell 13), its
     foster parent (cell 14) R13's, R14 := its link (cell 15), R03 := lc
@@ -971,7 +996,7 @@ def dispatch(m, a):
     count (HELD 49, 178, 470, 1113)"""
     code = m.M(a + 12)
     m.setR(0x12, m.M(a + 13))
-    if m.M(a + 14) != m.R(0x13):
+    if m.M(a + 14) != m.R(0x13) and not fp_done:
         return other_foster_parent(m, a)
     m.setR(0x14, m.M(a + 15))
     n = m.M(a)[1]
@@ -981,6 +1006,9 @@ def dispatch(m, a):
     for i in range(k):
         m.setA(i, m.M(a + 1 + i))
     m.jump(code[1], code[0])
+
+
+VECT3o_TAG = 0x16
 
 
 def other_foster_parent(m, a):
@@ -994,9 +1022,35 @@ def other_foster_parent(m, a):
     Only C + 1 = {INT, 104} (create_shoen's, the child not yet started) is
     run; the 2251 / 2258 / 2264 / 2296 / 2298 / 22a0 arms are NOT"""
     fp = m.M(a + 14)
+    if fp is not None and fp[0] == VECT3o_TAG and 'fp_vect3o_off' not in INJECTED:
+        # F4 fifteenth milestone (OBSERVED, boot/0 1972 / boot0 1946: the
+        # goal new_atom deferred, woken by supply_atom_number, its cell 14
+        # {VECT3o, b} with b = {R13 then, MOD, pc - m}, bodies.new_atom_defer):
+        # 2251's tag branch, 2252-2256: W17 := [b] (the foster parent then),
+        # then 2257 on as for an FPREC.  The offset into b (as1_2 at 2252 /
+        # 2253) NOT discriminated: 0 here.  Only [b] an FPREC other than R13
+        # is run.  Injection 'fp_vect3o_off' (the old stop)
+        # Owner decision 18 (2d2 laid): the next deferred new_atom goal's
+        # [b] IS R13 (OBSERVED, boot0 1948 / boot/0 at the proceed 213): the
+        # held words take the same 2257-2279 path, saving R13's counters
+        # (130d) and loading them back (1312), 59 words.  Run as the switch
+        # with C = R13.  Injection 'fp_vect3o_same_off' (the old raise)
+        fp = m.M(fp[1])
+        if fp is not None and fp == m.R(0x13) and 'fp_vect3o_same_off' in INJECTED:
+            raise Unreached('another foster parent (2250): the VECT3o names R13 %s, not run'
+                            % fmt(fp))
+        if fp is None or fp[0] != FPREC:
+            raise Unreached('another foster parent (2250): the VECT3o\'s cell 0 %s, R13 %s, not run'
+                            % (fmt(fp), fmt(m.R(0x13))))
     if 'fp_park_off' in INJECTED or fp[0] != FPREC:
         raise Unreached('another foster parent (2250): %s' % fmt(fp))
     c = fp[1]
+    if m.M(c + 1) == (INT, 0) and m.M(c + 7) == NIL and not m.s.flags.get('slit_check') \
+            and m.R(0x13)[0] == FPREC and 'fp_switch_off' not in INJECTED:
+        return fp_switch(m, a, c)
+    if m.M(a + 14)[0] != FPREC:
+        raise Unreached('another foster parent (2250): through a VECT3o to %s, state %s, not run'
+                        % (fmt(fp), fmt(m.M(c + 1))))
     if m.M(c + 1) != (INT, 0x104) or m.s.flags.get('slit_check'):
         raise Unreached('another foster parent (2250): the state %s, not run' % fmt(m.M(c + 1)))
     m.setR(6, (INT, 0))
@@ -1011,6 +1065,30 @@ def other_foster_parent(m, a):
     if link[0] != HOOK:
         raise Unreached('another foster parent: the next goal %s, not run' % fmt(link))
     dispatch(m, link[1])
+
+
+def fp_switch(m, a, c):
+    """F4 fifteenth milestone (OBSERVED, boot/0 1877 / boot0 1941, the
+    suspend's tail and otherwise's: the next goal a runs under the child's
+    foster parent C, running (C + 1 = 0, nothing at C + 7)): 2257-2258 /
+    2263-2264 / 2268-226b (C's state 0), 226c-226d R13 non-zero -> 130d
+    (R13's counters saved: [R13 + 3] := R16, [R13 + 6] += crr), 226e-226f
+    R13 := C, 2270-2271 -> 1312 (R16 := [C + 3], C's counters loaded),
+    2272-2279 (C + 7 nil), then the dispatch goes on at 2216 under C.
+    The same switch as the packet arm's high exit (shoen._arm_exit_high),
+    there without the save because 21f7 left R13 0.  No VPIM routine is
+    cited for it (none found by name); the shape is the held words'.
+    Injection
+    'fp_switch_off' (the old stop), 'fp_switch_nosave' (R13's counters
+    not saved)"""
+    import shoen
+    old = m.R(0x13)[1]
+    if 'fp_switch_nosave' not in INJECTED:
+        shoen.fp_save(m, old)
+    m.setR(0x13, (FPREC, c))
+    m.setR(0x16, m.M(c + 3))
+    shoen.fp_load(m, c)
+    dispatch(m, a, fp_done=True)
 
 
 import guards  # noqa: E402,F401  (registers its routines)
