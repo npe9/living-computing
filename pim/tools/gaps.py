@@ -551,6 +551,20 @@ HAND = [
      'the other rungs in Bluesim and synthesis only (H7s is H7\'s Bluesim stand-in); the board is another '
      'session\'s, and any use needs the owner and the lock', 'H4 and H7 run on the board, after everything else (owner 2026-11-26)',
      'docs/simpos/window_hardware_plan.md', 'Do H4 and H7 last.'),
+    # Printed whole in fetched reports (reconstruction_survey.md, HELD-AFTER-ALL,
+    # 2026-12-12): BUILD = transcribe the printed source (PRINTED) and run it.
+    ('PRT-meta_library', 'reconstruction', 'the KL1 meta-library (TM-976 appendix C source)', 'BUILD', 'none',
+     'transcribe pp. 34-63 (PRINTED), run on PIMOS; oracle: appendix B sessions (shape)',
+     'docs/reconstruction_survey.md', 'TM-976 `trtm/tm0976.pdf`'),
+    ('PRT-kl1_collection', 'reconstruction', 'A Collection of KL1 Programs, Part 1 (TM-311, 15 programs)', 'BUILD', 'none',
+     'transcribe the 15 sources (PRINTED), run on PIMOS; oracle: each program\'s documented problem',
+     'docs/reconstruction_survey.md', 'TM-311 `trtm/tm0311.pdf`'),
+    ('PRT-ghc_in_prolog', 'reconstruction', 'the GHC processor in Prolog and its GHC benchmarks (TM-439, TM-366)', 'BUILD', 'none',
+     'transcribe (PRINTED), run under a host Prolog; oracle: the printed execution samples',
+     'docs/reconstruction_survey.md', 'TM-439 `trtm/tm0439.pdf`'),
+    ('PRT-toest', 'reconstruction', 'TOEST, the Prolog benchmark / Prolog-to-ESP translator (TM-451 section 6)', 'BUILD', 'none',
+     'transcribe (PRINTED), run under a host Prolog and on ESP; oracle: the timing tables (shape)',
+     'docs/reconstruction_survey.md', 'TM-451 `trtm/tm0451.pdf`'),
     ('WASM-port', 'infrastructure', 'the WASM port (the environment in a browser)', 'BUILD', 'none',
      'a port of the finished environment (owner: the WASM port last)', 'docs/run_everything_plan.md',
      'The WASM port last.'),
@@ -582,7 +596,7 @@ ORDER = [
      ['BOOT-22', 'BOOT-06', 'MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'BOOT-01']),
     ('Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut '
      'down (A1, T1-T7); Pmacs\'s documented feature set merged 2026-12-11 (pmacs.md section 9: 20 of 21). '
-     'Left: Pmacs\'s kana-kanji (no dictionary held) and the mark\'s drawing (owner decision 2), the Librarian\'s last four commands (Check, Uncompile, Delete, '
+     'Left: Pmacs\'s kana-kanji (no dictionary held; owner 2026-12-12: SKK-JISYO, GPL, committed) and the mark\'s drawing (owner decision 2), the Librarian\'s last four commands (Check, Uncompile, Delete, '
      'Predicates) and its other natures as reached, the held librarian_class_generator (L3), the '
      'debugger\'s leash, Debugger Menu and state window (deb2.12, DERIVED), the 5.0 session as a second '
      'script (recreation_plan.md section 1.3 item 7)',
@@ -613,9 +627,11 @@ ORDER = [
      'oracle), SEMACS (TM-784 install and commands), ASTRON (TM-587 usage guide), the FGHC system '
      '(TM-177 guide), the formula editor (TR-171 commands and session), FLIB (TR-529 manual), the parallel '
      'SUP-INF solver (TM-882 manual), POOL (TM-803 guide), EPSILON/One (TM-746 manual), Qute (TR-106); '
-     'then the B list in the survey\'s order (the spooler manipulator, Edips, ...)',
+     'then the programs printed whole (transcribe and run: the KL1 meta-library, the KL1 program collection, '
+     'GHC in Prolog, TOEST), then the B list in the survey\'s order (the spooler manipulator, Edips, ...)',
      ['REC-S19', 'RCN-graphics_tool', 'RCN-semacs', 'RCN-astron', 'RCN-fghc_system', 'RCN-formula_editor',
-      'RCN-flib', 'RCN-supinf', 'RCN-pool', 'RCN-epsilon', 'REC-A4']),
+      'RCN-flib', 'RCN-supinf', 'RCN-pool', 'RCN-epsilon', 'REC-A4', 'PRT-meta_library', 'PRT-kl1_collection',
+      'PRT-ghc_in_prolog', 'PRT-toest']),
     ('MENDELS\'s last open items, both owner questions: the closed PIMOS windows left on the PSI '
      '(recommended: keep), a TSL formula in the spc pane (the manual names none) (psi/MENDELS_STATE.md '
      '"Next")', ['APP-S:mendels']),
@@ -627,8 +643,9 @@ ORDER = [
     ('The multi-core sidequest\'s leftovers (owner 2026-12-10; S0-S5 done, docs/multicore_demo.md): '
      'priorities per PE, the stale-hook rule in the Bluespec core', ['MCORE-1']),
     ('Acquisition, owner letters (no contact by agents): the PU microassembler definition file and '
-     'listings, pimm_patch.com / kl1pat.com, the JIS font terms, SAM and QUTE',
-     ['MC-ACQ-1', 'MC-ACQ-2', 'BOOT-02', 'FONT-kanji24', 'REC-A3', 'REC-A4']),
+     'listings, pimm_patch.com / kl1pat.com, the JIS font terms (SAM and QUTE left this item 2026-12-12: '
+     'their reports are held, now reconstruction rows)',
+     ['MC-ACQ-1', 'MC-ACQ-2', 'BOOT-02', 'FONT-kanji24']),
     ('Last, by the owner\'s standing order: the E6 multi-PE application rows as placed (beyond the '
      'multi-core demo; run_everything_plan.md "Deferred"), then the board steps (H4 / H7), then the WASM '
      'port', ['APP-S:mgtp_n', 'APP-S:mmi', 'APP-S:h907_nseq', 'APP-S:multialign', 'APP-S:dpool',
