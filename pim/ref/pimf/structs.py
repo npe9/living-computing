@@ -17,26 +17,38 @@ def retag_r19(m):
         m.setR(0x19, (VECT0x, h[1]))
 
 
+# the end tags read_variable's shared walk met (F4 twenty-third milestone,
+# OBSERVED, the held words equal: ipl:boot/0 to 660895 and the 21
+# --segments-check segments): INT, ATOM (either MRB); UNDF and HOOK / HOOKx through
+# a REF; the pointers 04/05, 0e/0f, 14-18, 1d, 1e.  Through at most two
+# REFs (REFo or REFx).  Any other end raises
+RV_SHARED_RUN = {0x00, 0x02, 0x03, 0x04, 0x05, 0x08, 0x0a, 0x0b, 0x0e, 0x0f, 0x14, 0x15, 0x16, 0x17,
+                 0x18, 0x1d, 0x1e}
+
+
 def rv_shared(m, sp, c):
-    """read_variable's shared walk (349c-349d, the 3460 table)"""
-    w, last = c, None
-    n = 0
+    """read_variable's shared walk (349c-349d, the 3460 table): REFs
+    followed without freeing (3460 / 3461); an unbound end (UNDF, HOOK):
+    {REFx, the variable} (3472); an INT or ATOM with its MRB off (3462 /
+    3463); a pointer with its MRB on (349c's em2_30, the 3468-3471 rows);
+    the result into A[x] and back into the cell"""
+    w, n, last = c, 0, None
     while w[0] & ~1 == REF:
         last = w
         w = m.M(w[1])
         n += 1
-        if n > 64:
-            raise Unreached('read_variable: a cycle')
-    if w[0] == UNDF or w[0] in (0x0a, 0x0b, 0x0c):
+        if n > 2:
+            raise Unreached('read_variable (shared): a chain of %d REFs, not run' % n)
+    if w[0] not in RV_SHARED_RUN or 'rv_shared_rows_off' in pimf.INJECTED and w[0] not in (0, 2, 3):
+        raise Unreached('read_variable (shared, 349c): the end %s, that row not run' % fmt(w))
+    if w[0] in (UNDF, 0x0a, 0x0b):
         if last is None:
             raise Unreached('read_variable (shared): a variable in the cell itself')
         v = (REFx, last[1])
     elif w[0] & ~1 in (INT, ATOM):
         v = (w[0] & ~1, w[1])
-    elif w[0] < 0x20:
-        v = (w[0] | 1, w[1])
     else:
-        raise Unreached('read_variable (shared): the value %s, not run' % fmt(w))
+        v = (w[0] | 1, w[1])
     m.setA(m.x, v)
     m.setM(sp[1], v)
 
@@ -59,12 +71,9 @@ def read_variable_34a0(m):
         # is shared): 34a0's CNDF 7 EM1 28 takes 34a1's JMPF 8 to 349c
         # (f4_count 'rv_shared_jmpf8', INFERENCE): the REFx walk 349c /
         # 349d -> the 3460 table, nothing freed, R19 not retagged (34a2 not
-        # run): a REF followed (3460 / 3461, W1d := {REFx, cell}); an
-        # unbound end: A[x] and the cell := {REFx, the variable} (3472 /
-        # 3473); an atomic value: with its MRB off (3462-3467); a pointer:
-        # with its MRB on (349c's em2_30, 3468-3471), written back into
-        # the cell.  OBSERVED from ipl:boot/0 1055 (the rows met are listed
-        # in f4.md).  Injection 'rv_shared_off' (the unshared arms)
+        # run); the rows run: an INT or ATOM in the cell (rv_shared).
+        # OBSERVED from ipl:boot/0 1055.  Injection 'rv_shared_off' (the
+        # unshared arms)
         rv_shared(m, sp, c)
         m.setR(2, (sp[0], sp[1] + 1))
         return
@@ -130,29 +139,19 @@ def read_variable_34a0(m):
             # 34a2 does (HELD)
             m.setA(m.x, c)
             retag_r19(m)
-        elif t[0] == REF and (m.M(t[1])[0] == INT or m.M(t[1])[0] == ATOM | 1
-                              and 'rv_chain2_atomx_off' not in pimf.INJECTED) \
-                and 'rv_chain2_off' not in pimf.INJECTED:
+        elif t[0] == REF and m.M(t[1])[0] == INT and 'rv_chain2_off' not in pimf.INJECTED:
             # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4695, HELD 9
             # words 34a0-34a2 3498 3499 3440 3498 3499 3442): a chain of
             # two REFo to an MRB-off INT: both cells freed in chain order
             # (3499 twice, R19's own tag), A[x] and the cell := the value.
             # Other values at the chain's end NOT run.  Injection
             # 'rv_chain2_off'
-            # F4 twenty-third milestone (OBSERVED ipl:boot/0 555463, HELD 11
-            # words): a chain of two REFo to an ATOMx: A[x] and the cell :=
-            # the atom with its MRB off; only the first REFo's cell freed,
-            # the second's kept (its MRB-on word is the shared cell).
-            # Injection 'rv_chain2_atomx_off' (the old raise)
             v = m.M(t[1])
-            shared = v[0] & 1
-            v = (v[0] & ~1, v[1])
             m.setA(m.x, v)
             m.setM(sp[1], v)
             retag_r19(m)
             free_refo(m, c, FREE_STAMP)
-            if not shared:
-                free_refo(m, t, FREE_STAMP)
+            free_refo(m, t, FREE_STAMP)
         elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x0c, 0x28):
             # (0x0c MHOOK only under 'rv_mhook_off' / 'read_hooked_off':
             # the arm above)
@@ -367,17 +366,6 @@ def set_vector_element_5007(m):
     # (a GAP, not a wrong DIFF; f4.md seventh milestone)
     mrb_ok = (VECT0 + 2 <= v[0] <= VECT0 + 13 or v[0] == VECT | 1) and not refs \
         and 'sve_mrb_on' in pimf.INJECTED if v is not None else False
-    # F4 twenty-third milestone (OBSERVED ipl:boot/0 556890, the version
-    # head {VECTx, h'} that 556677 made, held directly, the old element an
-    # MRB-off LISTo; HELD 31 words 5011 .. 4d70 4d71 4d74 502f 500a-500d
-    # 5032 5033): in place, as a VECTo (5032 tests the COND of the old
-    # element's dereference, not V's MRB; the seventh milestone's copies on
-    # MODEL-STARTED segments are read as the version arm below, NOT
-    # re-run).  Only a long VECTx held directly run; an MRB-on old element
-    # under it raises below.  Injection 'sve_vectx_off' (the old refusal)
-    vectx = v is not None and v[0] == VECT | 1 and not refs \
-        and 'sve_vectx_off' not in pimf.INJECTED
-    mrb_ok = mrb_ok or vectx
     if v is None or len(refs) > 1 or (refs and refs[0][0] != REF) or (v[0] & 1 and not mrb_ok):
         raise Unreached('set_vector_element on %s' % fmt(m.A(m.x)))
     i = m.A(m.y)
@@ -395,9 +383,6 @@ def set_vector_element_5007(m):
         and 'sve_old_unbound_off' not in pimf.INJECTED
     if (ov is None and not unbound) or len(orefs) > 1:
         raise Unreached('set_vector_element: old element %s' % fmt(old))
-    if vectx and old[0] < 0x20 and old[0] & 1 and old[0] != pimf.LIST | 1:
-        raise Unreached('set_vector_element on a VECTx with an MRB-on old element %s, not run'
-                        % fmt(old))
     m.setM(base + i[1], new)
     if unbound:
         # F4 seventeenth milestone (ipl:boot/0 2996, HELD 34 words: 502e

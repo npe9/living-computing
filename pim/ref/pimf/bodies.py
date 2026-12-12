@@ -269,7 +269,10 @@ def body_builtin_suspend(m, w, refs, pos, prior=()):
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
     if pos not in (1, 2, 3) or len(refs) != 1 or refs[0][0] not in (REF, REFx) \
             or pos == 3 and 'bb_suspend_pos3_off' in pimf.INJECTED \
-            or pos == 2 and 'bb_suspend_pos2_off' in pimf.INJECTED:
+            or pos == 2 and 'bb_suspend_pos2_off' in pimf.INJECTED \
+            or len(prior) < pos - 1:
+        # (a caller that does not give the operands before: that body's
+        # suspension on this operand is not run)
         raise Unreached('%s: a suspension on operand %d through %d REFs, not run'
                         % (m.name, pos, len(refs)))
     if pos == 3 and 'bb_suspend_prior_off' not in pimf.INJECTED:

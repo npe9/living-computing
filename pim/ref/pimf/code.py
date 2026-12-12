@@ -94,7 +94,7 @@ TAG_MAX = 0xff          # INFERENCE: the tag byte
 def _operand(m, n, pos, prior=()):
     """body_operand, or None for an unbound operand (the suspension)"""
     w = m.A(n)
-    if pos == 2 and (w[0] == REFx and m.M(w[1])[0] == 0x0b
+    if pos == 2 and m.name == 'new_instruction' and (w[0] == REFx and m.M(w[1])[0] == 0x0b
                      # (a REFo to an unbound variable: ipl:boot/0 568909,
                      # the same exit; injection 'ni_unbound_off')
                      or w[0] == REF and m.M(w[1])[0] == UNDF

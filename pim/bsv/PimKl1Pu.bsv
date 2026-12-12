@@ -1047,7 +1047,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       else if ((base[4:0] & tdarN.b[4:0]) != 0 || tdarN.b > 31) begin s = s | sb(81); end   // RULES['jmpf2_tdar5']
       kind = 1; target = base | zeroExtend(tdarN.b); conditional = False;
     end
-    if (jf == 8 && cnd == 7 && em1 == 'h2d) begin end             // RULES['jmpf8_setup']
+    if (jf == 8 && cnd == 7 && em1 == 'h2d && !wJmpf8SetupGoto(rdg, upc)) begin end   // RULES['jmpf8_setup'] (but JMPF8_SETUP_GOTO_WORDS)
     else if (jf == 9) begin                                       // RULES['jmpf9_call_if'], jmpf9_vlong
       if (!prevOk) s = s | sb(82);
       if (prevT) begin kind = 2; target = em; end else kind = 0;
@@ -1069,7 +1069,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
                  || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22
                  || em1 == 'h17 && rdg[2] == 1))
              || wJmpf8Cts(rdg, upc) || wJmpf8Fama(rdg, upc)        // pu.JMPF8_CTS_WORDS, JMPF8_FAMA_WORDS,
-             || wJmpf8Tag0(rdg, upc))) begin                          // JMPF8_TAG0_WORDS ('goto if cond' on cond tag0)
+             || wJmpf8Tag0(rdg, upc)                                 // JMPF8_TAG0_WORDS ('goto if cond' on cond tag0)
+             || wJmpf8SetupGoto(rdg, upc))) begin                    // JMPF8_SETUP_GOTO_WORDS (34a1, F4 twenty-third)
       if (!prevOk) s = s | sb(82);
       if (prevT) begin kind = 1; target = upc + sgn4(fEM3(x)); end else kind = 0;
       conditional = False;

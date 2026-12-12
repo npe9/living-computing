@@ -167,13 +167,12 @@ def body_operand(m, n, pos, prior=()):
         bodies.body_builtin_suspend(m, w, refs, pos, prior)
     if len(refs) != 1:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
-    if refs[0][0] == REF and v[0] == VECT | 1 and 'bo_refo_vectx_off' not in pimf.INJECTED:
-        # F4 twenty-third milestone (OBSERVED ipl:boot/0 558675,
-        # b_vector_element's V a REFo to a {VECTx, ..}; HELD 0d87 0d8e 0d8f
-        # 0d90 0dc3 (ADF 3, f4_count bve_adf3_0dc3)): an MRB-on value
-        # through one REFo: the value, nothing freed (as read_variable's
-        # READ_DEREF_KEPT).  Other MRB-on values NOT run.  Injection
-        # 'bo_refo_vectx_off' (freed as an MRB-off one)
+    if refs[0][0] == REF and v[0] < 0x20 and v[0] & 1 and 'bo_refo_mrb_on_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED MODEL-STARTED f4_segments
+        # 67565 / 69924, new_string's operand a REFo to an INTx; 0dc4 read
+        # as ADF 3, f4_count 'nstr_adf3_0dc4'): an MRB-on value through one
+        # REFo: the value, the cell kept (it is shared).  Injection
+        # 'bo_refo_mrb_on_off' (freed as an MRB-off one)
         return v
     if refs[0][0] == REF:
         free_refo(m, refs[0], VECT1)
@@ -185,7 +184,7 @@ def body_operand(m, n, pos, prior=()):
 
 # b_vector_element's element tags reached through a REFo in an MRB-on
 # vector (F4 twenty-third milestone, ipl:boot/0 555246 INTo, 555362 STRGo,
-# 555447 LISTo, 555517 VECT2o; the vector MRB off: 555490)
+# 555447 LISTo, 555517 VECT2o)
 BVE_REFO_RUN = {INT, STRG, pimf.LIST, VECT0 + 4}
 
 
@@ -205,16 +204,14 @@ def b_vector_element_5000(m):
     if not i[1] < n:
         raise Unreached('b_vector_element: index %d of %d (the exception)' % (i[1], n))
     raw = m.M(base + i[1])
-    if (v[0] & 1 or 'bve_refo_vect_mrb_off' not in pimf.INJECTED) and raw[0] == REF and m.M(raw[1])[0] in BVE_REFO_RUN and 'bve_refo_atomic_off' not in pimf.INJECTED:
+    if v[0] & 1 and raw[0] == REF and m.M(raw[1])[0] in BVE_REFO_RUN and 'bve_refo_atomic_off' not in pimf.INJECTED:
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 555246, an MRB-on
         # vector whose element is a REFo to an INTo, HELD 37 words; 555362
-        # STRGo, 555447 LISTo; 555490 an MRB-off VECT2o's element a REFo to
-        # an STRGo, HELD 34 words): the element cell := the value (a
-        # pointer with its MRB on, an INT as it is), the REFo's cell freed
-        # onto R19 stamped VECT1o (0dd0's 'R19 <- {VECT1o, MAR1}', as
-        # body_operand's; R19's own tag 11 at 555490 tells them apart), A[z]
-        # := the same value.  Injections 'bve_refo_atomic_off' (the old
-        # raise), 'bve_refo_vect_mrb_off' (an MRB-off vector raised)
+        # STRGo, 555447 LISTo): the element cell := the value (a pointer
+        # with its MRB on, an INT as it is), the REFo's cell freed onto R19
+        # stamped VECT1o (0dd0's 'R19 <- {VECT1o, MAR1}', as
+        # body_operand's), A[z] := the same value.  Injection
+        # 'bve_refo_atomic_off' (the old raise)
         t = m.M(raw[1])
         if t[0] in (STRG, pimf.LIST, VECT0 + 4):
             t = mrb_on(t)

@@ -294,6 +294,23 @@ def switch_on_non_integer_32e0(m):
                 and 'refx_mrb_off' not in pimf.INJECTED:
             m.setA(m.x, refx_value(v))
             return
+        if len(refs) == 1 and refs[0][0] == REF and v[0] == INT | 1 \
+                and 'soni_refo_intx_off' not in pimf.INJECTED:
+            # F4 twenty-third milestone (OBSERVED MODEL-STARTED f4_segments
+            # 67565 / 69924, a REFo to an INTx): A[x] := {INTo, n}, on,
+            # nothing freed (as wait_integer's).  Injection
+            # 'soni_refo_intx_off'
+            m.setA(m.x, (INT, v[1]))
+            return
+        if len(refs) == 1 and refs[0][0] == REFx and v[0] < 0x20 and v[0] & ~1 not in (INT, REF) \
+                and not v[0] & 1 and 'soni_refx_ptr_off' not in pimf.INJECTED:
+            # F4 twenty-third milestone (OBSERVED MODEL-STARTED f4_segments
+            # 942, a REFx to an MRB-off pointer): A[x] := it with its MRB
+            # on (shared through the REFx), to the label, nothing freed.
+            # Injection 'soni_refx_ptr_off'
+            m.setA(m.x, (v[0] | 1, v[1]))
+            m.jump(m.label())
+            return
         if len(refs) == 1 and v[0] < 0x20 and v[0] & 1 and v[0] & ~1 not in (INT, REF) \
                 and 'sonx_ref_off' not in pimf.INJECTED:
             m.setA(m.x, v)
@@ -402,8 +419,12 @@ def wait_integer_39a0(m):
             raise Unreached('wait_integer on an unbound variable through %d' % len(refs))
         note_suspension(m, refs[-1])
         return
-    if len(refs) == 1 and refs[0][0] == REFx and v[0] == INT | 1 \
+    if len(refs) == 1 and (refs[0][0] == REFx or refs[0][0] == REF
+                           and 'wint_refo_intx_off' not in pimf.INJECTED) and v[0] == INT | 1 \
             and 'wint_refx_intx_off' not in pimf.INJECTED:
+        # (a REFo the same, nothing freed: F4 twenty-third milestone,
+        # OBSERVED MODEL-STARTED f4_segments 942 at +25, a REFo to an INTx;
+        # injection 'wint_refo_intx_off')
         # F4 twenty-first milestone (ipl:boot/0 5229, HELD 39a0 row 1 39a4 /
         # 39a5: setup S_MATCH_MRB_ODPF4, INFERENCE): a REFx to an INTx: A[x]
         # := {INTo, n} (the MRB dropped), nothing freed, then the same
@@ -455,12 +476,6 @@ def wait_nil_3980(m):
         m.setA(m.x, m.M(w[1]))
         free_refo(m, w, FREE_STAMP)
         fail_alt(m)
-        return
-    if w[0] == INT and 'wait_nil_int_fail_off' not in pimf.INJECTED:
-        # F4 twenty-third milestone (OBSERVED ipl:boot/0 568367, HELD 3
-        # words): an INTo held directly fails to the alternative as a
-        # list does, R04 := R11 + 1.  Injection 'wait_nil_int_fail_off'
-        fail_alt_plus1(m)
         return
     if w[0] == pimf.LIST and 'wait_nil_list_fail_off' not in pimf.INJECTED:
         # F4 twenty-first milestone (OBSERVED ipl:boot/0 66650, HELD 3

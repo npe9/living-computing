@@ -102,7 +102,7 @@ import pimm  # noqa: E402
 BENCH_HEAP = (0xe0000000 + u3e_ipl.PIMM_HEAP[0], 0xe0000000 + 2 * u3e_ipl.PIMM_HEAP[0])
 BOOT0_ENTRY = ('ipl', 'boot0/0')          # OURS (see THE START)
 BOOT_ENTRY = ('ipl', 'boot/0')            # stadr's predicate (--boot)
-LIMIT = 400000                            # instructions (the pinned run stops well before)
+LIMIT = 3000000                           # instructions (the pinned run stops well before; 400000 until F4 twenty-third)
 ORDER_N = 62000                           # pimm.py's instructions for the order compare
 
 # The pinned run (2026-12-08): instructions matched, held words, distinct
@@ -1035,10 +1035,11 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # [MAR2++]; return): ADF 3 = (mdr1, mar1) := the value reached
             # (rassy's pair, as pu.FAMB_ADF3_WORDS)
             ('boot_adf3', {0x0da3}, 'ADF3_WORDS'),
-            # F4 twenty-third milestone: 0dc3, the same word in 0d90's tag
-            # case (0dc0 | row; b_vector_element's V at boot/0 558675): ADF
-            # 3 as 0da3 (INFERENCE, word-scoped)
-            ('bve_adf3_0dc3', {0x0dc3}, 'ADF3_WORDS'),
+            # F4 twenty-third milestone: 0dc4, the same word in 0d90's tag
+            # case (0dc0 | row 4; new_string's operand through a REFo, met
+            # on f4_segments 67565 / 69924 since 34a1's goto): ADF 3 as
+            # 0da3 (INFERENCE, word-scoped; MODEL-STARTED only)
+            ('nstr_adf3_0dc4', {0x0dc4}, 'ADF3_WORDS'),
             # F4 fifth milestone (2026-12-08): switch_on_constant through a
             # REFo to an INT or ATOM (segment 2980, instruction +74):
             # 2470 MAR2 := W10 (the operand as held, X_TDAR_MAR2), 2481
@@ -2944,10 +2945,10 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'cval_strg_class_minus1', 'cval_strg_r1b_off', 'sized_refill6_off',
            'sized_refill7_off', 'sized_refill8_off', 'rv_refo_atomicx_off',
            'cv_long_r1b_off', 'nv_top_ceb_off', 'nv_top_past_cell', 'bve_refo_atomic_off',
-           'bve_refo_vect_mrb_off', 'bve_refo2_off', 'rv_chain2_atomx_off',
+           'bve_refo2_off',
            'string_fail_atom_off', 'nv_r1b_off', 'ni_hooked_off', 'gv_y_hookx_mark',
-           'sve_version_off', 'sve_vectx_off', 'velem_vectx_or', 'sve_vectx_version_off', 'bo_refo_vectx_off',
-           'ba_y_unbound_off', 'wait_nil_int_fail_off', 'cval_long_off', 'rv_shared_off', 'ni_unbound_off', 'nv_class_b_off', 'big_refill_b_off', 'cv_long_b_off', 'exec_runout_off'):
+           'rv_shared_rows_off',
+           'ba_y_unbound_off', 'cval_long_off', 'rv_shared_off', 'ni_unbound_off', 'nv_class_b_off', 'big_refill_b_off', 'cv_long_b_off', 'exec_runout_off', 'wint_refo_intx_off', 'soni_refo_intx_off', 'soni_refx_ptr_off', 'bo_refo_mrb_on_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -3636,9 +3637,23 @@ def injections():
 FAMILY_MOVED = {'synth_scsi': ("'scsi_command': (41, 0, 37, 397), 'scsi_abort': (6, 3, 3, 62)",
                                "drain 60d8 of a pending command (STOP None",
                                "STOP ref/pu STOP 46bf"),
-                'synth_check': ("synth_bnb_reclaim_cnd1_borrow 44 cases changed",),
-                'synth_code': ("'new_instruction': (40, 28, 10, 59)",
-                               "145 distinct held words run (pinned 136)"),
+                # F4 twenty-third milestone: 502f's J1_CNDF reading
+                # (sve_walk_j1) is on vector_element's path too: on the two
+                # MRB-on vectors the held words now OR V's MRB into A[x]
+                # (pimf's rule: the A[x] FINDING gone) and write the element
+                # back with its MRB on (a mem FINDING instead; 9 equal as
+                # before, 28 -> 29 held words), so model_vect_no_mrb_or no
+                # longer changes a case's class
+                'synth_check': ("synth_bnb_reclaim_cnd1_borrow 44 cases changed",
+                                "'vector_element': (11, 9, 29)",
+                                "model_vect_no_mrb_or     0 cases changed"),
+                # F4 twenty-third: set_string_element's 0de1 / 0de2 / 0ddb
+                # readings carry predicate_to_code 32 (operand 3 unbound)
+                # to the suspension, class-equal (7 -> 8; it leaves the
+                # OBSERVED list); 145 -> 149 distinct held words
+                'synth_code': ("'predicate_to_code': (33, 22, 8, 101)",
+                               "(39, 'UNREACHED: held suspend')], 'predicate_to_code': [(20, 'STOP: npc pc+1; R3 00:00000001; ref/pu STOP 0dc3')]}",
+                               "149 distinct held words run (pinned 136)"),
                 'synth_shoen': ("'calculate_priority_from_current': (21, 14, 6, 0, 0, 0, 0, 1, 0, 85)",
                                 "(20, 'UNREACHED', 'ref/pu STOP 4e8a: CNDF 1 (condition not known)')")}
 FAMILY_RUNNERS = ('synth_check', 'synth_scsi', 'synth_code', 'synth_shoen', 'synth_data',

@@ -2005,7 +2005,10 @@ RULES = {
     # Tension, recorded not resolved: rassy's arm 8 covers EVERY JMPF 8
     # word, but 34a1 (jmpf8_setup) and 4cc2 (jmpf8_flag) still fall
     # through unconditionally here; on the paths run their COND would
-    # have to be false for the two readings to agree.
+    # have to be false for the two readings to agree.  F4 twenty-third
+    # milestone: resolved for 34a1 in the counted run (JMPF8_SETUP_GOTO_WORDS,
+    # filled by f4_count 'rv_shared_jmpf8': the goto taken when R02's MRB
+    # is on); this default still falls through.
     # U3 (2026-11-27, first session): a register select d (SC1F, SC2F,
     # DSTF) with WRBF set names the register-file entry R(10 | EM1), EM1
     # 0-f, not a work register "W0d".  INFERRED from the image (no rassy

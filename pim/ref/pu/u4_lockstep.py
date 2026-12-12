@@ -526,7 +526,10 @@ MIRROR = (('GSET_SHIFT_WORDS', 'wShift'), ('SHIFT_LOW5_WORDS', 'wShiftLow5'),
           ('ALU_EM2_MRB_OP_WORDS', 'wMrbOp'),
           # F4 sixteenth milestone: the uni_v body's 0841 alf_equal on
           # 0802's latch (f4_count 'uv_alf_equal'); the segments meet it
-          ('ALF_EQUAL_WORDS', 'wAlfEqual'))
+          ('ALF_EQUAL_WORDS', 'wAlfEqual'),
+          # F4 twenty-third milestone: 34a1's JMPF 8 read as 'goto if cond'
+          # past the dereference set-up (f4_count 'rv_shared_jmpf8')
+          ('JMPF8_SETUP_GOTO_WORDS', 'wJmpf8SetupGoto'))
 MODE_GROUPS = ('blt', 'fam', 'pkt')           # MODE bit k = group k
 WORDS_BSV = os.path.join(HERE, '..', '..', 'bsv', 'PimKl1PuWords.bsv')
 

@@ -634,8 +634,12 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                # (seventh milestone: gv_mh_mid, the middle unlink 0ab8, now equal)
                # MRB-on vectors: in place on this state, copied on real ones (not
                # read; pimf refuses unless 'sve_mrb_on', structs.set_vector_element)
-               'sve_vect1x': 'pimf-stop', 'sve_vect2x': 'pimf-stop', 'sve_vect3x': 'pimf-stop',
-               'sve_vect6x': 'pimf-stop', 'sve_vectx': 'pimf-stop',
+               # F4 twenty-third milestone: with 502f's J1_CNDF reading
+               # (f4_count 'sve_walk_j1': 5032 tests V's MRB) the held words
+               # take the copy arm for the short MRB-on vectors and stop at
+               # 5034 (W1b never set: the copy not read); were pimf-stop
+               'sve_vect1x': 'held-stop', 'sve_vect2x': 'held-stop', 'sve_vect3x': 'held-stop',
+               'sve_vect6x': 'held-stop', 'sve_vectx': 'pimf-stop',
                'pv_100': 'pimf-stop',            # put_vector of 100: (10 : c) empty; since owner decision 18's 3364 reading (na_refill_w1d) the held refill runs and pimf's size class over 32 is not run (was held-stop at 3364)
                'eex_walk_c2_absent': 'held-stop',   # the key in no entry: 4c59 -> 4c38 -> 4c3b, the
                'eex_walk_c3_absent': 'held-stop',
