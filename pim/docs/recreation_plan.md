@@ -555,7 +555,10 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   - TM-639 p9: SEMACS, 93 classes, about 14,300 lines (via
     `notes/trtm_progsys.md`).
 - Completeness: behaviour and screens.
-- Today: **the program runs** (P1, 2026-12-03,
+- Today: **the documented feature set runs** (2026-12-11, `pmacs.md`
+  §9, `psi/test_pmacs.py`: 21 capabilities, 20 implemented, among them
+  the CIL manual's printed command list, M-x set_package and
+  catalogue_and_save); the program since P1 (2026-12-03,
   `psi/readme/pmacs_program.md`, `psi/test_tutorial.py`):
   `simpos##pmacs` (`standin/pmacs.esp`) from the system menu, the window
   swept by mouse, the EDITOR MENU's 8 items, Find File / Write File /
@@ -563,8 +566,10 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   stand-ins (`standard_editor`, `pmacs_window`, `pmacs_display`,
   `editor_text_buffer`, `editor_command_interpreter`,
   `pmacs_standard_editor`), every selector held code sends (window M10).
-- Open: the other commands; the C-x b prompt; five EDITOR MENU items;
-  kana-kanji (`psi/readme/open.md`).
+- Open (`pmacs.md` §9.3): kana-kanji conversion (no dictionary held),
+  how the mark and input start are drawn and the 「 cursor (owner
+  decision 2), the rest of the "over 100 commands" (the list is not
+  printed).
 - Route / oracle: §1.3 P1, then the open items, each from `pmacs.md`.
   Oracles: TM-229 p6's menu; TM-134 T3 (the saved file equals the
   transcription).

@@ -206,7 +206,7 @@ SYSTEM = [
      'Check, Uncompile, Delete, Predicates (answer `not stood in.`); the held librarian_class_generator in place of espc\'s class object (`docs/recreation_plan.md` S1, L3)', 'RUNS-NO-ORACLE'),
     ('Y2', 'PMACS editor', 'lost; `pmacs_window` stand-in for MENDELS',
      'PARTIAL', 'the Pmacs program from the system menu (P1, 2026-12-03, `psi/readme/pmacs_program.md`): the window swept by mouse, the EDITOR MENU, Find File / Write File / save; TM-134\'s three classes typed and saved key by key equal the printed source (`psi/test_tutorial.py`)',
-     'the other commands, the C-x b prompt, kana-kanji (`docs/recreation_plan.md` S3, `psi/readme/open.md`)', 'RUNS-MATCHES'),
+     'the documented feature set merged 2026-12-11 (`docs/simpos/subsystems/pmacs.md` section 9, 20 of 21, `psi/test_pmacs.py`); left: kana-kanji (no dictionary held), the mark\'s drawing (`docs/recreation_plan.md` S3)', 'RUNS-MATCHES'),
     ('Y3', 'Compile, catalogue and run an ESP program inside SIMPOS', 'espc OURS (`psi/espc.py`), offline only',
      'PARTIAL', 'espc compiles held ESP offline into templates kl0 runs (MENDELS 121 classes); at run time the held Librarian copy catalogues a generated class through espc (CHAL\'s meeting.cal, 2026-12-08, psi/readme/chal.md); the Librarian program\'s Catalogue and Compile from the system menu compile TM-134\'s classes typed in Pmacs (2026-12-03, `psi/test_tutorial.py`)',
      'the held librarian_class_generator in place of espc\'s class object (recreation_plan.md L3); the ESP compiler itself is lost (E1)', 'RUNS-MATCHES'),
