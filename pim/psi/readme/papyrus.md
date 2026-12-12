@@ -72,6 +72,17 @@ Two routes are scripted (`psi/papyrus.py --route`):
     element 0 is itself a vector. kl0.py's ce row takes only an unbound
     or atom element 0; what takes the miss target is unsettled (a kl0.py
     question for F6). The screens' dots are unchanged.
+  - **Since the F6 tenth milestone (2026-12-12, decision F6-10):** a
+    bound element 0 that is not an atom gives ce the key N, the vector's
+    length, as an integer (the held compiler's integer keys after a ce,
+    kappa PCPADDCOMP.ESP:602 / PCPOROPE.ESP:107, and alpha_unify/3's own
+    `cc 03` with 2 here; syspsi EVCT's element-0 rows; ref/psi3/README.md
+    "Tenth milestone"). alpha_unify/3 (nj.esp.1:235-253) runs, and the
+    prover finishes: the INPUT pane shows "Proving success !!", then
+    "undefined type :" / "ain" and the prompt "1;1Input Type >", where
+    the editor waits for a key (the run's end: every process waits; no
+    kl0 stop). What the manual expects after DO IT was not compared
+    (open). Screen `docs/simpos/screens/papyrus_17_prover_do_it.png`.
   - The prover was handed `{[], a=>((a=>b)=>b)}` (the term
     `{=>,a,{=>,{=>,a,b},b}}`, OBSERVED with a send trace), with
     `cap_type##implication` as Sigma and `system_macro##nj` as Macro.
@@ -363,7 +374,7 @@ Route `manual` (a selection of its 30 stages):
 - `papyrus_15_type_b.png`: a, b typed `prop`; the STRUCTURE menu.
 - `papyrus_16_prover.png`: " - prover - Please input by prover menu.", the
   label menu DO IT / ABORT / CLEAR / ALL ON.
-- `papyrus_17_prover_do_it.png`: "Proving start ...", the stop.
+- `papyrus_17_prover_do_it.png`: "Proving start ...", "Proving success !!" and the prompt (F6 tenth milestone).
 
 The first milestone's `papyrus_6_superclass_stop.png` is gone: that stop
 is passed.

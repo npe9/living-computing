@@ -1452,6 +1452,81 @@ F6-9. **get_atom_token/3 returns the atom's interning number** (owner,
     **Status:** done (`psi/kl0.py` symbolizer_get_atom_token); CAL's
     session model removed.
 
+F6-10. **pmi ce switch_on_vector: a bound non-atom element 0 gives the key N,
+    an integer (the vector's length)** (2026-12-12, adopted under "do
+    recommended": lay a reading only with a witness). KNOWN-PLAINTEXT, the
+    held compiler's layout: the `cc` integer keys after a `ce` (kappa
+    get_min_max_rid_from_to_info/4, PCPADDCOMP.ESP:602 `({0,0},...)` tests
+    2; or_operation/11, PCPOROPE.ESP:107 `({0,_,_},...)` tests 3;
+    check_parameter_information/6 HLCANACOM.ESP:928 and papyrus nj_prover
+    alpha_unify/3 nj.esp.1:235-251 test 2 with a vector element 0). HELD
+    words (syspsi EVCT, read, not run): XR := N from the length rows
+    0cae-0cb8, and the int / list / vector / string / float rows of element
+    0 are one word, opda := {int, XR}. List, string, float: INFERENCE from
+    that row identity. **Status (F6 tenth milestone):** done
+    (`psi/kl0.py` SWV_N_KEY); PAPYRUS's prover proves a=>(a=>b)=>b.
+
+F6-11. **blt 6a search_string_difference(S, T, ^P)** (2026-12-12, "do
+    recommended"): fails on equal strings; else P is the first differing
+    index k (the shorter's length on a prefix), or ~k when S orders first.
+    Shape KNOWN-PLAINTEXT (cil es_gin.esp:3849-3855 absolute_position /
+    complement and substring; quixote subDirs; kappa comp_string) and HELD
+    words (schSTdf 10f0: the fail word, opdb := W13 or ~W13). The sign is
+    INFERENCE (kappa's quicksort template, PCPNEST.ESP:713 et al. against
+    BCKCMN.ESP:834; sancho5.esp:217-219 with mor_eng.esp:130); rival the
+    opposite sign (BCKCMN.ESP:825 "Big_list"). **Status (F6 tenth
+    milestone):** done (`psi/kl0_opcodes.tsv` row blt 6a, status
+    INFERENCE for the sign; `psi/kl0.py` op_search_string_difference);
+    Utter's turn generates its three
+    sentences.
+
+F6-12. **blt 6c integer_to_floating_point on a float gives the float**
+    (2026-12-12, "do recommended"). HELD words (syspsi NtoSFL from 1354:
+    1356 tests tag 0a, 1d63 saves MDR1, 1d68 / 1d6f put {0a, it} back; run
+    to 1d63, read past it; an atom or string runs to the exception 682c)
+    and held code (GOG KYOUDO.ESP's call on 16.0). INFERENCE. **Status
+    (F6 tenth milestone):** done (`psi/kl0.py` NTOSFL_FLOAT_SELF); GOG's
+    score route runs on to a putf/3 stand-in.
+
+Also at the F6 tenth milestone (the brief's items, no new decision):
+blt 15 structure/1 accepts a string (STRCT?'s tag-3 row, read at the
+ninth milestone); pmi 3b / 3c's write mode stores the car's value (F6-8's
+gap); the pool forms 8b00 9800 / 8b00 5800 / 8c00 not laid, a
+recommendation in `ref/psi3/README.md` "Tenth milestone" (the class
+record's cell image first).
+
+F6-13. **`pkg##name` read as the term '##'(pkg, name); kl0's class
+    lookups take the term or the atom** (2026-12-12, KWIC's questions 1-2,
+    "do recommended"). HELD code: kwic-esp dtCompiler.esp:100-104 takes
+    `P ## C` apart from a read file, and the held Librarian copy
+    (ds_bep.esp:2732) builds '##'(P, N). INFERENCE: that SIMPOS's own
+    reader gave the term (`psi/esp_reader.py` QUALIFIED_TERM; kl0
+    `class_atom_name`, CLASS_TERM_NAME; get_class_id_in_package/6 in
+    `psi/librarian_simpos.py`). `unparse` writes the term back as
+    `pkg##name` (`##` is already a system operator, xfx 50). The coordinator stand-in's swept_first/1 takes the term
+    too. Status: done. KWIC's file-scoped conversion and two wrappers
+    are removed.
+F6-14. **class_name/2 gives the bare name for every package** (KWIC's
+    question 3). HELD code compares it with bare names (KWIC windows.esp:
+    369-372, dbFile.esp:158-161). INFERENCE: that SIMPOS answered so for
+    every package, not only simpos (kl0 CLASS_NAME_ANY_PACKAGE). Status:
+    done.
+F6-15. **value/2 = blt 12 (VALUE?), decoded and not executed; new_atom/1
+    = blt 18 in espc** (KWIC's question 4). HELD compiled code: kappa##
+    term_code str8_to_str16/1 @108 `12 01 01 00` and @116 `12 02 02 00`
+    (TERMCODE.ESP:185 / :191 `value(String,ADR)`, each followed by word/3
+    / set_word/3 on ADR). The held microcode names blt 12 VALUE?. The
+    row is INFERENCE in its semantics only. The held use gives a string's
+    storage address, which kl0 does not model. KWIC's operand
+    (dbDM.esp:575) is an element of a WORD record read from the .cil text
+    (dbDM.esp:363-371), its type not determined; no other value part is
+    witnessed. So every operand is refused (a recommendation; owner
+    decision if KWIC's INSTALL (5) is wanted). new_atom/1 is the existing
+    blt 18 INFERENCE row, now in espc's BUILTINS. Status: with
+    KWIC's OURS_BUILTINS off, dbD_Maker compiles; KWIC's second round runs
+    INSTALL (5) through its OURS built-ins (flag on), which stay until kl0
+    lays value/2's meaning.
+
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
 Three milestones, reported separately:

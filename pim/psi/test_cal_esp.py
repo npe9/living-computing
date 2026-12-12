@@ -169,9 +169,11 @@ class Install(unittest.TestCase):
         import cal_esp
         ts, rep = cal_esp.compile_package()
         self.assertEqual(len(cal_esp.sources()), 40)
+        # 2 refused before the F6 tenth milestone (2026-12-12): contrainte##
+        # graph make_database/1 and its $or$ clause, `built-in new_atom/1`;
+        # espc now has new_atom/1 (blt 18, INFERENCE, KWIC's question 4)
         self.assertEqual((len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused'])),
-                         (45, 0, 0, 2))
-        self.assertEqual({r[0] for r in rep['refused']}, {'contrainte##graph'})
+                         (45, 0, 0, 0))
 
     def test_named_call_as_held(self):
         # decision F6-7: compiled as held (a send naming the class), no rewrite

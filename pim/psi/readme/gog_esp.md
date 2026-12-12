@@ -48,6 +48,15 @@ through a game: DEMO, start, a black move, a white move, black's pass,
   16, and blt 6c's model takes integers only). Which of KYOUDO.ESP's six
   integer_to_floating_point/2 calls it is was not traced (not gone
   further).
+- **F6 tenth milestone (2026-12-12, decision F6-12):** blt 6c on a float
+  gives the float (syspsi NtoSFL's float arm 1356 / 1d63 / 1d68-1d6f puts
+  the operand back; ref/psi3/README.md "Tenth milestone"). The score route
+  runs through the strength analysis and on to the judgement display, and
+  now **STOPS** at `simpos: putf/3: \s of 180` (simpos##pmacs_window @5a2,
+  from cgs##information_disp_window:putf/3, read_term, display_taikyoku,
+  demo_taikyoku:display_judgement/5): the shared putf/3 stand-in's `\s`
+  directive is given the integer 180. A stand-in question (the format's
+  meaning for an integer), not a kl0 one; not gone further.
 
 ## What runs
 
@@ -311,9 +320,9 @@ five stages, so an injection that breaks them fails it too.
 | clock_time_not_advanced | `psi/gog_esp.py` | test_route |
 | get_text_window_missing | `psi/standin/pmacs_window.esp` | test_route, test_score_route |
 | get_cursor_position_missing | `psi/standin/as_output.esp` | test_route, test_score_route |
-| execute_command_missing | `psi/standin/standard_editor.esp` | test_route |
+| execute_command_missing | `psi/standin/standard_editor.esp` | test_route, test_score_route (since F6-12, 2026-12-12) |
 | next_line_adds_no_line | `psi/standin/standard_editor.esp` | test_route |
-| control_l_unbound | `psi/standin/standard_editor.esp` | test_route |
+| control_l_unbound | `psi/standin/standard_editor.esp` | test_route, test_score_route (since F6-12, 2026-12-12) |
 | terminate_suspended_missing | `psi/standin/process.esp` | test_route, test_terminate_release |
 | release_missing | `psi/standin/process.esp` | test_route, test_terminate_release |
 | backslash_escapes_in_strings | `asm/simpos_census/esplex.py` | test_backslash_string, test_compile |

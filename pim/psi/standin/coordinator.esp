@@ -653,6 +653,9 @@ chosen(Class, _, Name, _, _) :- swept_first(Name), !, Class!dialogue := [sweep, 
 chosen(Class, _, Name, _, _) :- start(Class, Name);
 
 swept_first('simpos##pmacs');
+% F6 tenth milestone (2026-12-12): the login file's `simpos##pmacs` reads
+% as the term '##'(simpos, pmacs) (psi/esp_reader.py QUALIFIED_TERM)
+swept_first({'##', simpos, pmacs});
 
 % T6/C7 (2026-12-10): the system menu's own items, after the login file's
 % (a typed login only: logged_in/2).  The labels are PRINTED: SIMPOS's
