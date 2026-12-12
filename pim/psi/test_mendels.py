@@ -1708,6 +1708,7 @@ end."""
 
     def test_disc_loop(self):
         # disc's initialisation menu (label_flag(off), label_font, set_font,
+        # its items in kanji_16 since the font sweep 2026-12-12,
         # the show/read/hide loop of system_data init/1): no title strip;
         # a click on the no_select first line does nothing; `init` (the
         # third item) is answered and select/2 runs (:init(#io_file)),
@@ -1715,23 +1716,25 @@ end."""
         # leaving answers abort and init/1 returns
         import windev
         m = self.run_menu('disc')
-        self.assertEqual(self.pane(m), (300, 250, 246, 84, 252, K.Atom('off')))
+        self.assertEqual(self.pane(m), (300, 250, 356, 94, 252, K.Atom('off')))
         self.assertEqual((windev.pbm_sha256(windev.device(m).frame), windev.device(m).frame.count()),
                          self.DISC_FRAME)
         m = self.run_menu('disc', [self.left(400, 260)])
-        self.assertEqual(self.pane(m), (300, 250, 246, 84, 252, K.Atom('off')))
+        self.assertEqual(self.pane(m), (300, 250, 356, 94, 252, K.Atom('off')))
         self.assertEqual(self.calls(m, 'tm_disc'), [])
         m = self.run_menu('disc', [self.left(400, 260)], [self.left(400, 292)])
         self.assertEqual(self.calls(m, 'tm_disc'), ['init'])
         # shown again at the mouse, where the click was (TM-125 p7)
-        self.assertEqual(self.pane(m), (400, 292, 246, 84, 294, K.Atom('off')))
+        self.assertEqual(self.pane(m), (400, 292, 356, 94, 294, K.Atom('off')))
         m = self.run_menu('disc', [self.left(400, 292)], [self.move(100, 100)])
         self.assertEqual(self.calls(m, 'tm_disc'), ['done', 'init'])
         self.assertIsNone(self.pane(m))
 
-    # DISC_FRAME re-pinned 2026-12-12 (the font sweep): the menu's kana
-    # drawn by the default font's partner where its boxes were (-304 dots)
-    DISC_FRAME = ('fc9525471a38cf36de2d634da4fe2a19b438372b06a586f743a830bfefd48f39', 119592)
+    # DISC_FRAME and the pane re-pinned 2026-12-12 (the font sweep): the
+    # menu drawn in the font disc gives it (set_font/2 and label_font,
+    # system_data.esp:86-87: kanji_16), 16-dot cells, so 356 x 94, not
+    # 246 x 84 in test_11 with its kanji boxed; the clicks' rows unchanged
+    DISC_FRAME = ('962d50f4bc7a3a421a4c63a162a70c81921242022e148339c195815aa6be8e60', 120290)
 
     def test_methods(self):
         # the methods no run above reaches, on MENDELS's own `Change phase
