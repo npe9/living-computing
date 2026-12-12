@@ -910,6 +910,12 @@ def execute_slit(m, code=None, runout=False):
     else:
         m.setR(3, (GOAL, M32))
         m.setR(6, (INT, n))
+    if code is None:
+        # F4 twenty-fourth milestone: execute's slow path 4cd3 leaves W10 :=
+        # {COD, the label} (HELD word; read by proceed 201's run-out send,
+        # 46bc -> (10 : 2e), OBSERVED at ipl:boot/0 660895).  Not on
+        # execute_external's walk (4ce3 / 4cec write W10 there, not read)
+        m.w10 = (COD, m.label())
     if code is None or 'eex_slit_label' in INJECTED:
         code = m.label()
     m.setM(a + 12, (COD, code))
@@ -1039,7 +1045,10 @@ def proceed_216c(m):
     m.setR(0x1b, (INT, g[1]))
     crr = m.R(0x15)
     if crr[1] - 1 <= 0:
-        raise Unreached('proceed: crr ran out (217a)')
+        # F4 twenty-fourth milestone (owner decision 33): the held run-out
+        # arm 216d-2224 (shoen.crr_runout)
+        import shoen
+        return shoen.crr_runout(m, g[1])
     # 216d's subtract keeps crr's tag (F4 fourteenth milestone, OBSERVED at
     # the proceed at 212 after apply, whose R15 carried {INTo, ..} from the
     # foster parent's quota: every proceed before met a {GOAL, ..} crr).

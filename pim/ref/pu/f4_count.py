@@ -1975,6 +1975,23 @@ def pecxy_words():
 CELL9 = 0xa0000009
 CELL9_VALUE = (pimm.INT, 0)
 NO_CELL9 = [False]
+# F4 twenty-fourth milestone (owner decision 33): ECR cell 10 (area 5's
+# 'Extended Control Registers (constant area)', PIMM.PARAM, PRINTED) :=
+# {INT, 1800}, the value the held cold start writes (200e calls 2038;
+# 203c loads MAR2 := 10 (S1 select 5, the EM1 immediate) and MDR2 := 1800
+# (SC2F b, rassy's immediate (1 << 4 | 8) ror 8), and the CCF 1b words
+# 203a-203d write each loaded pair once, the last at 203d).  The other
+# held writer, 2a16-2a17 (decode 2a0e), writes 1000.  Both have bit 0
+# clear, the only bit read on the route (219e-219f, proceed's run-out
+# arm: bit 0 set would set pstr bit 19 at 21a1).  Value DERIVED from the
+# held words, its timing (CCF 1b writes the pair loaded before it)
+# INFERENCE; u3e's boot does not run the cold start (it enters START at
+# 209f).  First reader: 219e, ipl:boot/0 660895.  Only bit 0 is
+# discriminated (injections 'ecr10_unlaid', 'ecr10_bit0').  A
+# boot_assumptions row.
+ECR10 = 0x10
+ECR10_VALUE = (pimm.INT, 0x1800)
+NO_ECR10 = [False]
 NO_POOL = [False]
 POOL_RUN = [None]
 POOL_INIT = 0x6342
@@ -2629,6 +2646,9 @@ def start(pred):
     if not NO_CELL9[0]:
         assert CELL9 not in p.mem, 'the u3e state already holds %x' % CELL9
         p.mem[CELL9] = CELL9_VALUE
+    if not NO_ECR10[0]:
+        assert ECR10 not in p.mem, 'the u3e state already holds %x' % ECR10
+        p.mem[ECR10] = ECR10_VALUE
     if not NO_POOL[0]:
         POOL_RUN[0] = build_pool(p)
     del p.trace[:]
@@ -3076,6 +3096,21 @@ def _inj_cell9():
     """(10 : 9) not laid: the packet event arm's 4833 reads it unwritten
     (u3e_packet's event_arm stop)"""
     NO_CELL9[0] = True
+
+
+@injection('ecr10_unlaid')
+def _inj_ecr10():
+    """ECR cell 10 not laid: proceed's run-out reads it unwritten at 219e
+    (the twenty-third milestone's stop)"""
+    NO_ECR10[0] = True
+
+
+@injection('ecr10_bit0')
+def _inj_ecr10_bit0():
+    """ECR cell 10's bit 0 set (1801): 21a1 sets pstr bit 19 (the rival
+    the value's bit 0 decides)"""
+    global ECR10_VALUE
+    ECR10_VALUE = (pimm.INT, 0x1801)
 
 
 @injection('blt_unlaid')
