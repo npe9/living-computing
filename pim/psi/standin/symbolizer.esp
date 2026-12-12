@@ -89,6 +89,31 @@ class symbolizer has
 :get_number_string(Class, Number, S) :-
         integer(Number), !,
         integer_string(Number, S);
+% GRAPE (fuzclust, 2026-12-12): a floating-point number (input_mat.clu:
+% 144, 192, matrix.clu: a similarity 0.0-1.0 drawn in its matrix cell,
+% `:get_number_string(#symbolizer,Number1,StrNum)`, Number1 = FType*NRenge).
+% The form is not printed: INFERENCE, the plain decimal, `-` first if
+% negative, the integer part, `.`, the fraction rounded to six places with
+% its trailing zeros dropped but one digit kept (0.5 -> "0.5", 1.0 ->
+% "1.0"; single precision holds about seven digits).  A magnitude of 2000
+% or more is not modelled: it sends float_number/3, refused as before
+% (OURS bound: six places in 32 bits).  An addition: before, every
+% non-integer sent float_number/3.
+% LABEL: INFERENCE (USAGE GRAPE; the form OURS)
+:get_number_string(Class, Number, S) :-
+        floating_point(Number),
+        integer_to_floating_point(0, Z),
+        integer_to_floating_point(2000, Lim),
+        Z =< Number, Number < Lim, !,
+        float_codes(Number, Cs),
+        count(Cs, 0, L), new_string(S, L, 16), fill(Cs, S, 0);
+:get_number_string(Class, Number, S) :-
+        floating_point(Number),
+        integer_to_floating_point(0, Z),
+        integer_to_floating_point(2000, Lim),
+        Number < Z, M = Z - Number, M < Lim, !,
+        float_codes(M, Cs),
+        count([#"-" | Cs], 0, L), new_string(S, L, 16), fill([#"-" | Cs], S, 0);
 :get_number_string(Class, Number, S) :-
         :float_number(Class, Number, S);
 
@@ -182,6 +207,33 @@ integer_string(N, S) :-
         new_string(S, L+1, 16),
         set_string_element(S, 0, #"-"),
         put_digits(M, S, L);
+% the codes of a float M, 0 =< M < 2000 (get_number_string/3, GRAPE)
+float_codes(M, Cs) :-
+        integer_to_floating_point(1000000, Sc),
+        integer_to_floating_point(1, One),
+        integer_to_floating_point(2, Two),
+        V = M*Sc + One/Two,
+        floating_point_to_integer(V, I),
+        IP = I/1000000,
+        FP = I - IP*1000000,
+        integer_string(IP, IS),
+        string(IS, IL, _),
+        to_list(IS, 0, IL, ICs),
+        frac_digits(FP, 100000, Ds),
+        trimmed(Ds, Ts),
+        joined(ICs, [#"." | Ts], Cs);
+frac_digits(_, 0, []) :- !;
+frac_digits(F, D, [C | Cs]) :-
+        Q = F/D, Zero = #"0", C = Q + Zero,
+        frac_digits(F - Q*D, D/10, Cs);
+% trailing zeros dropped, the first digit kept
+trimmed([C | Cs], [C | Ts]) :- nonzero_tail(Cs, Ts);
+nonzero_tail(Cs, []) :- all_zero(Cs), !;
+nonzero_tail([C | Cs], [C | Ts]) :- nonzero_tail(Cs, Ts);
+all_zero([]);
+all_zero([#"0" | Cs]) :- all_zero(Cs);
+joined([], B, B);
+joined([X | A], B, [X | C]) :- joined(A, B, C);
 count_digits(N, K, K) :- N < 10, !;
 count_digits(N, K0, K) :- count_digits(N/10, K0+1, K);
 put_digits(N, S, P) :- N < 10, !, Zero = #"0", set_string_element(S, P, N + Zero);

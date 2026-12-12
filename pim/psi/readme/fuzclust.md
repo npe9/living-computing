@@ -31,8 +31,12 @@ input the held screens name (`end`, `yes`, then the confirm, clustering
 and range menus), the participant reports fuzzy_clustering(20) to the
 coordinator. Its syncronizer's get_atom_string/3 on that structure
 fails (owner decision 4, 2026-12-10), the loop goes on, and the data
-manager STOPS sending create_average_tree/3 to #average_tree, a class
-no held GRAPE member defines.**
+manager makes the average tree with the GRAPE-local class average_tree
+(INTERPOLATED, 2026-12-12). With three objects typed, the similarity
+matrix opens; a similarity entered with its meter (0.5) is drawn and
+sent, and the data manager STOPS sending new/2 to #fuzzy_clustering, the
+fuzzy clustering itself, a class no held member defines (FINDING, open
+decision 5).**
 
 - **Compile.** Every source under src/ (INSTALL 2.2 "Catalogue> *.*")
   goes into package user: 79 classes. Nothing is dropped, failed or
@@ -220,8 +224,8 @@ one object typed. What each step needed, in the order the run met it:
       `:create_average_tree(#average_tree,"average",AverageTree)`; no
       held member defines class average_tree (the other mentions are
       datamng.grape:181, a comment, and tool.graph's
-      average_tree_message/2), so the name resolves to SIMPOS. Not gone
-      further. The screens are unchanged (the pinned dots).
+      average_tree_message/2), so the name resolves to SIMPOS. Taken
+      past on 2026-12-12: see "Past the average tree".
 - **Where it stopped before the object phase's end.** `would suspend: no process is ready`: every GRAPE
   process waits for input (the cliant at getl/2 for the next object, the
   tree window and its menu process on their streams, system_control on
@@ -230,6 +234,103 @@ one object typed. What each step needed, in the order the run met it:
   and the 以上でよろしいですか? confirmation, get_obj.grape:62-66), which
   sends the objects to the coordinator; the clustering phase after that
   is not reached.
+
+## Past the average tree (2026-12-12)
+
+Owner decisions under "do recommended": build class average_tree from
+held evidence, or reconstruct it minimal and INTERPOLATED, GRAPE-local;
+and the owner rule "Fonts" (tools/agent_rules.md, 2026-12-12), which
+reverses open decision 3: no boxes.
+
+1. **The search for average_tree** (by content, 2026-12-12). Every member
+   of the 78 held IFS `.tar.Z` archives (8,642 members, decompressed in
+   memory by ref/pimm/ifs_sweep.py) and of the 277 `.tar.gz` and 3 `.zip`
+   archives under docs/nonlocal (24,609 members) was searched for
+   `average_tree`: only GRAPE's datamng.grape (7 hits) and tool.graph (3)
+   name it. Both Manifests list only held members. The census
+   (docs/simpos/required/classes.tsv) has it in GRAPE alone, tier
+   D:one-program-unconfirmed, named by no compiled SIMPOS package. The
+   SIMPOS manuals' text, the listings and docs/named_not_held.md do not
+   name it. So it is GRAPE's own lost class, not SIMPOS's.
+2. **Class average_tree, INTERPOLATED** (`psi/fuzclust.py`
+   AVERAGE_TREE, compiled into package user apart from the held 79,
+   `ours_classes()`; the held compile binds `#average_tree` to it). Its
+   every use is a message that class tree (tree.tree) or tree's nature
+   matrix (matrix.tree) defines, in the clause pattern GRAPE uses for a
+   tree:
+   - datamng.grape:507-510 make_tree/4's `[]` clause:
+     create_average_tree/3, then init_matrix/2 (matrix.tree:37), as
+     :511-513 sends create_tree/3 (tree.tree:16) and init_matrix/2 to
+     #tree;
+   - datamng.grape:309-320, :88-99, :109-112: average_matrix/3,
+     create_total_matrix/4, set_matrix/2 (matrix.tree:24-34),
+     make_tree/3, get_tree/3, display_window/1, del_display_window/1
+     (tree.tree:41-59); the commented first version :178-193 the same;
+   - tool.graph:317, 780-785 average_tree_message/2: only the window
+     "平均木作成中", no message to the class.
+   So: `nature tree`, and create_average_tree/3 is create_tree/3 (the
+   psinode "average", the key datamng.grape:83-110 tests). Not
+   reconstructed: what the later phases send to it (make_oyako_relation/2,
+   make_node_tree/2, get_window_node/3, get_name_tree/2,
+   get_same_att_index_contents/2, get_att_index_contents/2,
+   get_fork_node_id/2, init_priority/1, write_priority/2; the slots
+   ko_index, datamng.grape:286, and id_priority_list, :524). No held
+   definition exists; each fails loud (no method).
+3. **More objects** ("noodles", "bread", OURS texts): the held flow reads
+   one a line until `end` (get_obj.grape). "noodles" is drawn "noodle" in
+   its node box (the box's width; not examined).
+4. **The similarity matrix** (matrix.clu:57-136, fuzclust_17):
+   - its read_click_with_position/4 on my_superior_window (window.net:
+     11-18, superior_window with with_icon): superior_window takes
+     as_mouse_input (INFERENCE, USAGE; the census lists
+     read_click_with_position/5 under superior_window too);
+   - the cell of rice and noodles (fuzclust_18) opens the meter
+     (input_mat.clu:23-83), a standard_popup_window (new stand-in,
+     INFERENCE composition: standard_temporary_window's natures with
+     popup_window), titled 『rice』と『noodles』の類似度は?;
+   - a click half way along its bar (fuzclust_19) is 0.5 (x_data/4,
+     :204-208); its do_it (fuzclust_20) draws "0.5" in both cells:
+     symbolizer get_number_string/3 of a float (INFERENCE form: the plain
+     decimal, six places, trailing zeros dropped, one kept);
+   - the sender writes the data with putt/2: a float in the ESP manual's
+     notation `integer.decimal^exponent` (PRINTED, ESPtex program-e.tex:
+     256-258, as psi/esp_reader.py reads it), the fewest digits that read
+     back as the same word (OURS);
+   - **the stop**: `simpos: send simpos##fuzzy_clustering:new/2 (class
+     class not loaded)`, at user##tree @74 under user##data_mnger @78d.
+     set_cluster/3 (datamng.grape:429-436) remakes this participant's
+     tree on each value set: tree.tree:65-72 make_tree/4 sends new/2 to
+     #fuzzy_clustering and fuzzy/4 to it. The same search finds no
+     definition of fuzzy_clustering or fuzzy/4 in any held archive (the
+     census: GRAPE alone, tier D). This is the fuzzy clustering itself:
+     FINDING, open decision 5.
+   - RUNS-NO-ORACLE: no held figure shows GRAPE's screens.
+5. **Fonts (owner rule, 2026-12-12): two boxes removed.**
+   - *The GRAPE mark.* window.net:104 (and sh_window.net:53,
+     matrix.clu:126, 959) draws `"\xa0\xa0"` in grape_font's font2, the
+     held grape_28.font. esplex read the two bytes as 〓〓 (0x222E twice),
+     which grape_28 lacks: two boxes. The bytes are one character, the
+     PSI code 0x2020 written as EUC writes a JIS pair; grape_28 holds a
+     record for 0x2020 (INFERENCE, corroborated by the held font). The
+     device's glyph index (winfb.jis_indexable, WinFbBox indexOf) has no
+     row 0x20, so `fuzclust.text()` reads the pair as 0x2121 (ESC $ B !
+     !), which grape_28 also holds with the same dots bit for bit (its six
+     records 0, 1, 0x100, 0x101, 0x2020, 0x2121 are one mark;
+     test_grape_mark). Glyph HELD (grape_28), alias OURS. One character,
+     so one mark. FINDING for the window device: row 0x20 codes are not
+     indexable.
+   - *The message windows' text.* standard_io_window kept its create
+     option font(F) and did not act on it (TM-125 Table 1 prints it).
+     Now, under the OURS class-slot switch `font_options` that
+     fuzclust.install turns on, it is the window's font as set_font/2
+     sets it: its pane, and the inferior form made later (main_window's
+     message window, window.net:106-114, given a superior at :52:
+     dispmsg.grape's help lines; the coordinator's message window and
+     its title, g_menu_pro.ctl:17-25, g_menu_par.ctl). The switch is
+     off for other runs: taking the option everywhere moved MENDELS's
+     pinned window sizes (test_mendels test_replay and test_title_shown,
+     OBSERVED 2026-12-12), which is MENDELS's decision (open decision 8).
+     Glyphs HELD (grape_16); psi/fonts/README.md lists the sources.
 
 ## Classes and rules added (labels)
 
@@ -245,6 +346,8 @@ Stand-in classes (`psi/standin/`, package simpos):
 | standard_temporary_window | INFERENCE (composition: essential_window's natures on temporary_window) | window.net:66-70, matrix.clu:32-36 |
 | window_without_label | INFERENCE (composition: essential_window's natures without labeled_sash; IPSJ 122601 §4.1 PRINTED a composite), 2026-12-10 | tool.graph:770-773 |
 | search_table | INFERENCE (create/2, get_table/3 USAGE; the table the instance itself, OURS), 2026-12-10 | get_obj.grape:31-33; cal-esp dedit.esp:33, 515 |
+| standard_popup_window | INFERENCE (composition: standard_temporary_window's natures with popup_window), 2026-12-12 | input_mat.clu:23-199 |
+| user##average_tree (GRAPE-local, psi/fuzclust.py) | INTERPOLATED (nature tree; create_average_tree/3 = create_tree/3), 2026-12-12 | datamng.grape:88-112, 178-193, 309-320, 507-510; tree.tree; matrix.tree |
 
 Methods and rules:
 - essential_scrolling_menu read/2: the item_id of the next item chosen.
@@ -282,6 +385,13 @@ Methods and rules:
   window.md §2.7 USAGE); editor_text_buffer string_search/3 (INFERENCE);
   pmacs_window putc/2 keeps the output's end (OURS); espc float slot
   constants (OURS form).
+- 2026-12-12 ("Past the average tree" above): superior_window +
+  as_mouse_input (INFERENCE); symbolizer get_number_string/3 of a float
+  (INFERENCE form); simpos_files putt/2 of a float (PRINTED notation,
+  digits OURS); standard_io_window's create option font(F) as its font
+  (RECONSTRUCTED-FROM-MANUAL, TM-125 Table 1) under the OURS switch
+  font_options that fuzclust.install sets; the A0 A0 pair read as 0x2121 in
+  fuzclust.text() (code INFERENCE, alias OURS).
 - kl0: a slot's initialisation runs on a sub-machine, which now shares
   the machine's screen device (`share_device`, OURS). grape_font's class
   slots `font := F :- :create(#font, ...)` load their fonts there, and
@@ -295,19 +405,54 @@ Methods and rules:
 2. **A drawn window given a superior.** DECIDED 2026-12-10, option (b):
    standard_io_window keeps what a window not yet shown has drawn and
    draws it again in its inferior form (OURS), carried out 2026-12-10.
-3. **The font of the message window's text** (open, look only). The
-   message window's help lines and the title's 〓〓 draw as boxes (no
-   glyph found): the help text is set in the default font before the
-   window has an inner form (as noted under Screens); why 〓〓 in
-   grape_font's font2 has none was not examined. Options: (a) leave it
-   (recommended: it changes no behaviour); (b) hand set_font/2 to a
-   form made later.
+3. **The font of the message window's text.** DECIDED 2026-12-12 by the
+   owner rule "Fonts" (no boxes): option (b), carried out ("Past the
+   average tree" item 5): the help lines in grape_16, the title's mark
+   from grape_28.
 4. **get_atom_string/3 given a structure.** DECIDED 2026-12-10, option
    (a): it fails, as on a string or an integer (INFERENCE from HELD
    syncer.grape:103-107, whose loop goes on only if it fails); done in
    kl0.py `symbolizer_get_atom_string` (a vector; an object, a list cell
    or a float is still refused). The self route's new stop is above;
    kl1graph's pinned stop moved with it (psi/readme/kl1graph.md).
+5. **The fuzzy clustering** (open, 2026-12-12). tree.tree:65-72 sends
+   new/2 to #fuzzy_clustering and `:fuzzy(F, Matrix, Objlist, List)`; no
+   held archive defines it. Its output List is read by sh_tree.clu
+   fuzzy_tree/6 (node_input/6: one list per level, each a list of
+   clusters, each a list of object names) and drawn by sketch_graph. The
+   README names the method: "Fuzzy Clustering (Arith. Mean)" and
+   similarities 0.0-1.0. Options: (a) reconstruct fuzzy/4, INTERPOLATED,
+   as the standard fuzzy-relation clustering (max-min transitive closure
+   of the similarity matrix, then its level cuts from 1.0 down, each cut
+   a level of clusters), its output in the shape sh_tree.clu reads;
+   (b) stop here. Recommended: (a), labelled, with the method and the
+   list shape cited (sh_tree.clu, README 1), since the tree display and
+   every later phase wait on it; "Arith. Mean" would then be the merge of
+   the participants' matrices (average_matrix/3, held), not the
+   clustering.
+6. **draw_string/6 with the op `reset`** (open, look only). The matrix's
+   title, 終了 and 一つ戻る (matrix.clu:125-128), its row and column
+   names, and the meter's abort, clear, do_it (input_mat.clu:44-46) are
+   drawn with `reset` on a white window, so nothing shows; the user must
+   see them to click, so on the PSI `reset` likely drew the string
+   opaque (its cell cleared, the glyph set). Options: (a) take `reset`
+   for draw_string as opaque drawing (INFERENCE, the shared as_graphics
+   stand-in; other apps' pins to be checked); (b) leave it. Recommended:
+   (a).
+7. **The meter's size** (open). The meter is `size(ch(50),ch(6))` in the
+   default font, but its drawings reach 106 + a line of text down and 624
+   across (input_mat.clu:27-46); the default font here is the OURS
+   test_11 stand-in for font_13 (not held), so the window is about 555 x
+   100 and cuts the bar's labels. The click at y 228 still lands in it.
+   Options: (a) leave it until a held font_13 is found; (b) size ch()
+   cells by an inferred font_13 cell. Recommended: (a).
+8. **standard_io_window's font(F) option for every app** (open). The
+   option is acted on only under the switch GRAPE sets. Taken everywhere,
+   MENDELS's windows change size (their ch() sizes count the option's
+   font). Options: (a) keep the switch; (b) act on it everywhere and
+   re-pin MENDELS (its owner's call). Recommended: (b) after MENDELS's
+   owner checks its screens, since TM-125 prints the option for every
+   window.
 
 ## Screens
 
@@ -326,23 +471,32 @@ Route 2 (`--route self`; its first five screens are 1-5):
    "題名 : lunch", the message window), the knowledge tree window with
    its menu, and the input window's question;
 10. `fuzclust_10_object`: "rice" typed: its node drawn in the tree.
-11. `fuzclust_11_end`: `end` typed; 以上でよろしいですか? (yes/no);
-12. `fuzclust_12_yes`: `yes`; the input window closed, the confirm menu
+11. `fuzclust_11_object2`, 12. `fuzclust_12_object3`: "noodles",
+    "bread" (2026-12-12; the screens 11-15 of 2026-12-10 are now 13-17);
+13. `fuzclust_13_end`: `end` typed; 以上でよろしいですか? (yes/no);
+14. `fuzclust_14_yes`: `yes`; the input window closed, the confirm menu
     (クラスタリング, その他);
-13. `fuzclust_13_cluster`: the clustering menu (類以度クラスタリング, 終了);
-14. `fuzclust_14_fuzzy`: the range menu レンジ設定 (はい, いいえ);
-15. `fuzclust_15_range`: いいえ; the menu closed, the stop.
+15. `fuzclust_15_cluster`: the clustering menu (類以度クラスタリング, 終了);
+16. `fuzclust_16_fuzzy`: the range menu レンジ設定 (はい, いいえ);
+17. `fuzclust_17_range`: いいえ; the similarity matrix, 3 x 3, 1 on the
+    diagonal;
+18. `fuzclust_18_cell`: the meter, 『rice』と『noodles』の類似度は?;
+19. `fuzclust_19_similarity`: its bar filled half way;
+20. `fuzclust_20_meter_do_it`: 0.5 in the two cells; the stop.
 
-The message window's own text is in the default font where it was set
-to grape_16 before the window had an inner form. That is OURS look and
-was not changed here.
+Since 2026-12-12 the message windows' text is in grape_16 and the title's
+GRAPE mark is grape_28's (screens 3, 4, 9 on). Still a box: the status
+band's window name (`問題設定`-like titles in screens 3-5) is drawn in the
+status line's OURS test_11 font, shared by every app (status_band.esp):
+a FINDING for the status band, not changed here.
 
 ## Injections
 
 `tools/injections/fuzclust.json`, OBSERVED 2026-12-10 (`python3
 tools/inject_run.py tools/injections/fuzclust.json`), each caught as
 listed there (S = test_route, R = test_self_route); 30 injections, all
-caught as documented:
+caught as documented; re-run 2026-12-12 with ten more, 40 in all (see
+below the table):
 
 | injection | caught by |
 |---|---|
@@ -376,6 +530,23 @@ caught as documented:
 | string_search_missing | test_string_search, R |
 | float_slot_refused | test_compile, test_float_slot, R |
 | putc_output_end_not_kept | R |
+| average_tree_resolves_to_simpos (2026-12-12) | R |
+| average_tree_missing | test_average_tree, R |
+| grape_mark_not_aliased | test_grape_mark, R |
+| font_options_off | S, R |
+| font_option_dropped | test_io_window_font_option, S, R |
+| superior_window_no_mouse_input | R |
+| popup_window_no_mouse_input | R |
+| float_number_string_missing | test_float_number_string, R |
+| float_number_string_truncated | test_float_number_string |
+| putt_float_refused | R |
+
+Re-run 2026-12-12: entry_vector_shares_variable (2026-12-10, R) is NOT
+caught any more, on this branch and on a clean master aa5a06dd alike (the
+self route with it planted runs as without it, OBSERVED): it was lost
+before this milestone, by a change outside GRAPE (a kl0 question: the
+entry vector `{Program, invoke}` no longer loses Program's binding when
+start_ctl/3 fails back). Kept in the table, marked so.
 
 Not proven: waiting_queue remove_frame/2. Planted as a no-op, no test
 failed; neither route resumes a process through a stale hook.

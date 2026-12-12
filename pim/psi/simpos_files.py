@@ -253,6 +253,15 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, q
         return str(int(t))
     if isinstance(t, K.Str):
         return '"%s"' % t.text.replace('"', '""')
+    if isinstance(t, K.Flt):
+        # GRAPE (fuzclust, 2026-12-12): a floating-point number, written in
+        # the ESP manual's notation, `integer.decimal^exponent` (PRINTED,
+        # ESPtex.tar.Z program-e.tex:256-258, as psi/esp_reader.py reads
+        # it): sender.grape putt/2 of a similarity, 0.5, read back by
+        # rcver.grape's gett/2 through the loopback.  OURS: the fewest
+        # digits that read back as the same single-precision word; an
+        # addition (before, a refusal)
+        return float_text(K, t)
     if isinstance(t, K.Atom):
         if t is K.NIL or t.name == '[]':
             return '[]'
@@ -332,6 +341,24 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, q
         # tour_top.esp, putt/2 in MAN.esp print/3).  Before, a refusal.
         return '$' + t.cid.split('##', 1)[-1]
     raise K.Refusal('simpos', '%s putt/2 of %r' % (who, t))
+
+
+def float_text(K, t):
+    """the Flt T as `integer.decimal` or `integer.decimal^exponent`, the
+    fewest significant digits that read back as T's word (OURS)"""
+    v = t.value
+    for p in range(1, 10):
+        m, _, e = ('%.*e' % (p - 1, v)).partition('e')
+        if K.Flt.of(float('%se%s' % (m, e))).bits == t.bits:
+            break
+    e = int(e)
+    if '.' not in m:
+        m += '.0'
+    if -5 <= e < 8:
+        s = '%.*f' % (max(1, len(m.split('.')[1].rstrip('0')) - e), float(m + 'e%d' % e))
+        s = s.rstrip('0')
+        return s + '0' if s.endswith('.') else s
+    return '%s^%d' % (m, e)
 
 
 def putt_names(K, term, names, only_repeated=False):
