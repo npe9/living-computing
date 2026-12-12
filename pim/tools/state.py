@@ -378,7 +378,12 @@ PU_OPEN = [
      ' entry | 4 -> 0d87 -> 4d80 (decision 25\'s suspension; INFERENCE, the triples run);'
      ' 610b JMPF 8 / CNDF 1 and 1c39 / 1c3e jr multiway word-scoped; boot/0 5131 -> 66757, stop'
      ' put_marked_value on a REFx to a hooked variable (held words stop in setup: the ODPF 0'
-     ' immediate\'s row on tag 07, not run)'),
+     ' immediate\'s row on tag 07, not run); F4 twenty-second (decision 32): the ODPF 0'
+     ' immediate\'s REFx twin starts at entry | 4, TDAR from TGT column 5, MAR1 := the pointer'
+     ' (INFERENCE, the triples run; rival row 0 caught only by f4_arms pmv_refx_into); wakes onto'
+     ' another priority entry, sized lists 8 / 10-13, wait_value\'s string arms; boot/0 66757 ->'
+     ' 247030, stop set_string_element unbound on operand 3 (held words stop at 0de2, the'
+     ' operand exit\'s multiway on jr)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

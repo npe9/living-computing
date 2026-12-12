@@ -525,9 +525,9 @@ def hand_rows():
 # ---------------------------------------------------------------- the order
 # (what, row ids it advances).  Hand-kept; a judgement (see the docstring).
 ORDER = [
-    ('PIM/m first, F4 past the twenty-first milestone (docs/pu_fast_plan.md F4 status, owner decision 31; '
-     'ref/pu/readme/f4.md "F4, twenty-first milestone"): ipl:boot/0 stops at 66757, put_marked_value on a '
-     'REFx to a hooked variable, where the held words stop in setup (the ODPF 0 immediate\'s row on tag 07); '
+    ('PIM/m first, F4 past the twenty-second milestone (docs/pu_fast_plan.md F4 status, decision 32; '
+     'ref/pu/readme/f4.md "F4, twenty-second milestone"): ipl:boot/0 stops at 247030, set_string_element '
+     'unbound on its third operand, where the held words stop at 0de2 (the operand exit\'s multiway on jr); '
      'then the getb rounds (DATA_IN_RUN widened only to the shapes run), further suspended built-ins '
      '(decision 25) and the real wake (decision 24); the sweep\'s stops (MC-F4-1..3); toward the next boot '
      'milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a '
@@ -548,7 +548,8 @@ ORDER = [
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp', 'APP-E:utter',
       'APP-E:txtstrct', 'FONT-kanji28']),
     ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to halt, psi/readme/cal_esp.md; '
-     'its debugger deb2.12 waits for the debugger classes), then KWIC, CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per '
+     'its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc runs; the keyword sheet waits for INSTALL (5) dbm, '
+     'refused at compile on new_atom/1 and value/2, psi/readme/kwic_esp.md), then CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per '
      'class or built-in, shared across the apps',
      ['APP-E:cal_esp', 'APP-E:kwic_esp', 'APP-E:cil', 'APP-E:kappa2', '@CLS', '@BLT']),
     ('F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (F6-10..F6-12 '

@@ -159,7 +159,13 @@ TOKEN = re.compile(r'''
  # (`pes([[@,@,@,@], ... [*,@,@,@], ...])`); INFERENCE that SIMPOS's
  # reader takes them as atoms (Prolog's rule; the ESP manual's notation
  # table, program-e.tex:237-239, does not settle it)
- | (?P<sym>[-+*/\\^<>=~?@&$]+)
+ # KWIC (IFS No.47, 2026-12-12): a symbol-character atom stops before a
+ # two-byte cell (`<hhhh>`, the atom rule above), so `#品詞`, `::品詞`,
+ # `/名詞` read as the operator and the kanji atom (HELD kwic-esp
+ # standard.decl:8-25, which dtCompiler reads with gett/2); before, the
+ # cell's `<` and `>` were read as symbol characters (an artifact of OURS
+ # cell form, simpos_fs.text_of).  OURS.
+ | (?P<sym>(?:[-+*/\\^>=~?@&$]|<(?![0-9a-f]{4}>))+)
 ''', re.X)
 
 def number(v):
@@ -357,7 +363,13 @@ TOKEN_OPS = re.compile(r'''
    # lower-case start too (the held db.db `ab線1l`); before, a syntax error
    )
  | (?P<end>\.(?=\s|$))
- | (?P<sym>[-+*/\\^<>=~:.?@\#&$]+|[;!])
+ # KWIC (IFS No.47, 2026-12-12): a symbol-character atom stops before a
+ # two-byte cell (`<hhhh>`, the atom rule above), so `#品詞`, `::品詞`,
+ # `/名詞` read as the operator and the kanji atom (HELD kwic-esp
+ # standard.decl:8-25, which dtCompiler reads with gett/2); before, the
+ # cell's `<` and `>` were read as symbol characters (an artifact of OURS
+ # cell form, simpos_fs.text_of).  OURS.
+ | (?P<sym>(?:[-+*/\\^>=~:.?@\#&$]|<(?![0-9a-f]{4}>))+|[;!])
  | (?P<punct>[()\[\]{},|])
 ''', re.X)
 

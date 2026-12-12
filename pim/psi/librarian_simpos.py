@@ -231,7 +231,7 @@ def install(models, K):
             # `:catalogue(UT,[use_package(P),Term],_)`).  The term is
             # written back as ESP source text (class_term_text, OURS) and
             # then goes the way a catalogued file's text goes
-            src = class_term_text(K, K.deref(has.args[1]).name, text)
+            src = cells_as_chars(class_term_text(K, K.deref(has.args[1]).name, text))
             text = K.Str('')
             text.set_codes([ord(c) for c in src])
         else:
@@ -690,3 +690,23 @@ def source_text(s):
             pass
         return mt.group(0)
     return re.sub(r'<([0-9a-f]{4})>', one, simpos_text(s))
+
+
+def cells_as_chars(text):
+    """TEXT (simpos_fs.text_of's form) with each two-byte cell <hhhh> as
+    its character, as source_text does.  KWIC (IFS No.47, 2026-12-12): a
+    class made as a TERM whose atoms are kanji (dtCompiler's declaration
+    table, `features([品詞, ...])`) is written by class_term_text with
+    the cells; espc reads the characters.  OURS"""
+    import espc
+
+    def one(mt):
+        w = int(mt.group(1), 16)
+        try:
+            c = bytes([(w >> 8) | 0x80, (w & 255) | 0x80]).decode('euc_jp')
+            if len(c) == 1 and espc.jis_code(c) == w:
+                return c
+        except (UnicodeDecodeError, espc.CompileRefusal):
+            pass
+        return mt.group(0)
+    return re.sub(r'<([0-9a-f]{4})>', one, text)

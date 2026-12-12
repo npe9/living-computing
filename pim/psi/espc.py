@@ -507,6 +507,57 @@ def var_count(t, acc):
 
 MACRO_TAILS = ('when', 'where', 'with', 'by', ':-')
 
+# Clause insertion (PRINTED, ESPtex program-e.tex:7577-7626, "(4) Clause
+# insertion"): a bank's `:- inserta(Type, Clauses)` / `:- insertz(Type,
+# Clauses)` puts Clauses (`;`-separated) into every class `with_macro` the
+# bank, Type c (class methods), i (instance methods) or l (local
+# predicates); inserta's before the class's own clauses, insertz's after
+# (Example 10: p(0); p(1) inserted by inserta, p(2); p(3) the class's,
+# p(4) by insertz).  "The insertion statement applies according to the ESP
+# inheritance rules": a bank's natures' insertions apply too.  OURS: the
+# order among several banks' insertions is MacroBank's lookup order (the
+# bank's own, then its natures', depth first); the inserted clauses are
+# then macro-expanded as the class's own (they name the bank's macros,
+# kwic-esp v2_macro.mac:192-201).  KWIC (IFS No.47, 2026-12-12) is the
+# first held user: member/2, SIZE_OF_LIST/3, GET_QUEUE_CONTENTS/2, ...
+# are inserted local predicates, not built-ins.
+INSERT_SECTION = {'c': 'class', 'i': 'instance', 'l': 'local'}
+
+
+def inserted_clauses(bank):
+    """-> (inserta clauses, insertz clauses), class-definition clause
+    dicts, of BANK's insertion statements (INSERT_SECTION)"""
+    out = {'inserta': [], 'insertz': []}
+    for name, op, typ, cl in bank.inserts:
+        items, t = [], cl
+        while t[0] == 'cmp' and t[1] == ';' and len(t[2]) in (1, 2):
+            # a `;` before the closing parenthesis (v2_macro.mac:451-454,
+            # HELD) reads as a postfix `;` on the last clause
+            if len(t[2]) == 1:
+                t = t[2][0]
+                continue
+            items.append(t[2][0])
+            t = t[2][1]
+        items.append(t)
+        for term in items:
+            line = term[-1] if isinstance(term[-1], int) else 0
+            try:
+                c = item_clause(term)
+            except CompileRefusal as e:
+                c, why = None, str(e)
+            else:
+                why = 'not a clause'
+            if c is None or c[0] == 'macro':
+                raise CompileRefusal('macro rule', 'bank %s line %s: %s inserts %s' % (name, line, op, why))
+            role, kind, nm, head, body = c
+            sec = INSERT_SECTION[typ]
+            if (kind == 'local') != (sec == 'local'):
+                raise CompileRefusal('macro rule', 'bank %s line %s: %s(%s) of a %s clause' % (
+                    name, line, op, typ, kind))
+            out[op].append(dict(section=sec, role=role, kind=kind, name=nm, head=head, body=body,
+                                inserted=name))
+    return out['inserta'], out['insertz']
+
 
 def term_key(t):
     """The principal functor of a source term, for rule lookup."""
@@ -555,6 +606,73 @@ def macro_match(p, t, b):
     if k == 'brace':
         return t[0] == 'brace' and macro_match(p[1], t[1], b)
     return False
+
+
+def shared_anonymous(b, *exps):
+    """KWIC (IFS No.47, 2026-12-12): an anonymous variable of a macro call
+    is ONE variable, however often the expansion repeats the pattern
+    variable bound to it (`'STANDARD_DEVICES'(_, In, Out, Msg)`, whose
+    expansion binds Me by `:self(#process, Me)` and sends :standard_input(
+    Me, In) ... to it: kwic-esp v2_tool.mac:25-29, dtCompiler.esp goal/1).
+    Before, each copy of `_` compiled as a fresh variable.  Only a binding
+    whose pattern variable occurs more than once in EXPS is renamed (so a
+    call whose `_` is used once compiles as before).  OURS names."""
+    count = {}
+
+    def walk(t):
+        k = t[0]
+        if k == 'var':
+            count[t[1]] = count.get(t[1], 0) + 1
+        elif k == 'cmp':
+            for a in t[2]:
+                walk(a)
+        elif k == 'list':
+            for a in t[1]:
+                walk(a)
+            if t[2] is not None:
+                walk(t[2])
+        elif k == 'brace':
+            walk(t[1])
+    for e in exps:
+        walk(e)
+    for name, t in list(b.items()):
+        if count.get(name, 0) > 1 and has_anonymous(t):
+            b[name] = name_anonymous(t)
+    return b
+
+
+def has_anonymous(t):
+    k = t[0]
+    if k == 'var':
+        return t[1] == '_'
+    if k == 'cmp':
+        return any(has_anonymous(a) for a in t[2])
+    if k == 'list':
+        return any(has_anonymous(a) for a in t[1]) or (t[2] is not None and has_anonymous(t[2]))
+    if k == 'brace':
+        return has_anonymous(t[1])
+    return False
+
+
+ANON = [0]
+
+
+def name_anonymous(t):
+    """T with each `_` renamed to a variable of its own (shared_anonymous)"""
+    k = t[0]
+    if k == 'var':
+        if t[1] != '_':
+            return t
+        ANON[0] += 1
+        return ['var', '_A%d' % ANON[0], t[-1]]
+    if k == 'cmp':
+        return keep_paren(t, ['cmp', t[1], [name_anonymous(a) for a in t[2]], t[-1]])
+    if k == 'list':
+        return ['list', [name_anonymous(a) for a in t[1]],
+                None if t[2] is None else name_anonymous(t[2]), t[-1]]
+    if k == 'brace':
+        return ['brace', name_anonymous(t[1]), t[-1]]
+    return t
 
 
 def strip_lines(t):
@@ -850,6 +968,7 @@ class MacroBank:
         # (ClassCompiler.expand_macros); None outside a clause
         self.pending = None
         self.rules = collections.defaultdict(list)    # key -> [(pattern, expansion, plain, where)]
+        self.inserts = []     # (bank, inserta|insertz, c|i|l, clauses term), in lookup order
         seen = []
 
         def visit(n):
@@ -863,6 +982,8 @@ class MacroBank:
                 return
             for r in d.get('macros', []):
                 self.add(r, n)
+            for op, typ, cl in d.get('inserts', []):
+                self.inserts.append((n, op, typ, cl))
             for _pkg, nat in d.get('natures') or []:
                 visit(nat)
             if d.get('macro_bank'):
@@ -939,6 +1060,7 @@ class MacroBank:
                             '%s/%d' % term_key(t)[1:] if term_key(t)[0] == 'cmp' else term_key(t)[-1], bank))
                     MacroBank.serial[0] += 100
                     fresh = {}
+                    b = shared_anonymous(b, exp, plain[1])
                     out = macro_subst(exp, b, fresh)
                     self.pending.append(macro_subst(plain[1], b, fresh))
                     return self.expand(out, depth + 1)
@@ -946,7 +1068,7 @@ class MacroBank:
                     raise CompileRefusal('macro rule', '%s rule with when/where/:- (bank %s)' % (
                         '%s/%d' % term_key(t)[1:] if term_key(t)[0] == 'cmp' else term_key(t)[-1], bank))
                 MacroBank.serial[0] += 100
-                return self.expand(macro_subst(exp, b, {}), depth + 1)
+                return self.expand(macro_subst(exp, shared_anonymous(b, exp), {}), depth + 1)
         if k == 'cmp':
             return keep_paren(t, ['cmp', t[1], [self.expand(a, depth) for a in t[2]], t[-1]])
         if k == 'list':
@@ -3489,7 +3611,11 @@ class ClassCompiler:
         listed in .refusals."""
         cd = self.cdef
         if cd.get('macro_bank'):
-            cd = self.cdef = self.expand_macros(cd, self.unit.bank(cd['macro_bank'][1]))
+            bank = self.unit.bank(cd['macro_bank'][1])
+            if bank.inserts:
+                first, last = inserted_clauses(bank)
+                cd = dict(cd, clauses=first + list(cd['clauses']) + last)
+            cd = self.cdef = self.expand_macros(cd, bank)
         # the class's components (not also an attribute): `X!c` in its own
         # code names the renamed slot (classify, the slot access)
         attrs = {s['name'] for sec in ('class', 'instance') for s in cd['slots'][sec]
@@ -3916,6 +4042,14 @@ def class_defs(segs, file=None):
                             d.setdefault('dynamic', []).append(
                                 (espscan.name_of(p[2][0])[1], int(p[2][1][1])))
                         continue
+                # KWIC (IFS No.47, 2026-12-12): a macro bank's clause
+                # insertion statement `:- inserta(Type, Clauses)` /
+                # `:- insertz(...)` (PRINTED, ESPtex program-e.tex:7577-7626,
+                # "(4) Clause insertion", Example 10), kept for MacroBank
+                if (d['kw'] == 'macro_bank' and g[0] == 'cmp' and g[1] in ('inserta', 'insertz')
+                        and len(g[2]) == 2 and atom_name(g[2][0]) in INSERT_SECTION):
+                    d.setdefault('inserts', []).append((g[1], atom_name(g[2][0]), g[2][1]))
+                    continue
                 d['skipped'].append(('directive', g[1] if g[0] == 'cmp' else '?'))
                 continue
             try:

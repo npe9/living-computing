@@ -275,6 +275,14 @@ def switch_on_non_integer_32e0(m):
     (2441 / 2443 -> 2445 R19 := MAR2, unset by the s_tag form: 201195993),
     a second noting, chains of two."""
     w = m.A(m.x)
+    if w[0] == REF | 1 and m.M(w[1])[0] & ~1 == 0x0a and 'soni_hooked_refx_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 72606, HELD 14
+        # words 32f4 32f5 2447 2446 24b1 24b8 24b2 3a34 3a33 3a3c-3a40): a
+        # REFx to a hooked variable (HOOKx): noted as an unbound one, R18
+        # := the REFx as held, to the alternative.  A REFo to one NOT run.
+        # Injection 'soni_hooked_refx_off'
+        note_suspension(m, w)
+        return
     v, refs = sderef(m, w, mhook=True)
     if v is None:
         if len(refs) == 1 and 'sonx_ref_off' not in pimf.INJECTED:
@@ -637,6 +645,14 @@ def switch_on_non_vector_2401(m):
             free_refo(m, refs[0])
             m.setA(m.x, v)
         elif ref[0] == REF and (short or v[0] in (VECT, VECT | 1)):
+            m.setA(m.x, v)
+        elif ref[0] == REF and v[0] in (INT, ATOM) and 'sonv_refo_atomic_off' not in pimf.INJECTED:
+            # F4 twenty-second milestone (OBSERVED ipl:boot/0 69736, HELD 10
+            # words 2401 2402 24b9-24bb 2481-2483 248b 248c): a REFo to an
+            # MRB-off atomic value: A[x] := it, the cell freed (R19 :=
+            # {REFo, cell}, the cell := the old head as it stands), then the
+            # non-vector's label.  Injection 'sonv_refo_atomic_off'
+            free_refo(m, ref)
             m.setA(m.x, v)
         elif ref[0] == REFx and v[0] == VECT0:
             m.setA(m.x, v)
