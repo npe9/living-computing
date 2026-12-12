@@ -108,6 +108,7 @@ SCREEN_W, SCREEN_H = 1280, 944          # INFERENCE (module docstring)
 OPS = {'set': 0, 'reset': 1, 'exclusive_or': 2, 'copy': 3, 'reverse': 4}
 SPACE = 0x2121
 PARTNER_ID = 255        # the default font's kanji partner (Device.partner), OURS
+HELD_PARTNER_ID = 254   # its held partner ahead of it, b_8_14's row 0x21 symbols
 
 
 class Device:
@@ -170,11 +171,12 @@ class Device:
         """{id: Font} of the fonts loaded (ids >= 1), for winfb.run_stream
         and for a tee's own frame."""
         out = {i: f for i, f in enumerate(self.fonts) if i}
-        if PARTNER_ID in self.frame.fonts:
-            out[PARTNER_ID] = self.frame.fonts[PARTNER_ID]
+        for pid in (HELD_PARTNER_ID, PARTNER_ID):
+            if pid in self.frame.fonts:
+                out[pid] = self.frame.fonts[pid]
         return out
 
-    def partner(self, fid, code):
+    def partner(self, fid, code, log=True):
         """The font id to draw CODE of font FID with: FID itself, or, for a
         code the default font (id 0, test_11) lacks that kanji_11.font
         holds, the partner's id PARTNER_ID (the font sweep, 2026-12-12,
@@ -184,19 +186,23 @@ class Device:
         if fid != 0 or code in winfb.test_11().records:
             return fid
         import kanji11_font
-        k = kanji11_font.font()
-        if code not in k.records:
-            return fid
-        self.frame.fonts[PARTNER_ID] = k
+        h = kanji11_font.held_partner()
+        if code in h.records:               # held first (the rule's rung 2)
+            pid, f = HELD_PARTNER_ID, h
+        else:
+            pid, f = PARTNER_ID, kanji11_font.font()
+            if code not in f.records:
+                return fid
+        self.frame.fonts[pid] = f
         # audited apart from the missing glyphs: WINFB_PARTNER_LOG=PATH gets
-        # the same line as winfb's WINFB_MISSING_LOG (tools/font_sweep.py)
-        path = os.environ.get('WINFB_PARTNER_LOG')
+        # a line a draw, as winfb's WINFB_MISSING_LOG (tools/font_sweep.py)
+        path = os.environ.get('WINFB_PARTNER_LOG') if log else None
         if path:
             ctx = winfb.CONTEXT() if callable(winfb.CONTEXT) else winfb.CONTEXT
             app = os.environ.get('WINFB_APP') or os.path.basename(sys.argv[0] or '?')
             with open(path, 'a') as fh:
-                fh.write('%s test_11.font %04x - - - %s\n' % (app, code, str(ctx).replace(' ', '_')))
-        return PARTNER_ID
+                fh.write('%s %s %04x - - - %s\n' % (app, f.name, code, str(ctx).replace(' ', '_')))
+        return pid
 
 
 def device(m):
@@ -452,8 +458,9 @@ def install(models, K):
         font = winfb.test_11() if fid == 0 else (d.fonts[fid] if fid < len(d.fonts) else None)
         if font is None:
             raise K.Refusal('simpos', 'bitmap_display bias/4: no font %d' % fid)
-        if d.partner(fid, code) == PARTNER_ID:
-            font = d.frame.fonts[PARTNER_ID]
+        pid = d.partner(fid, code, log=False)
+        if pid != fid:
+            font = d.frame.fonts[pid]
         rec = font.records.get(code) if (fid or winfb.jis_indexable(code)) else None
         if rec is None:
             rec = font.records.get(0xffff)

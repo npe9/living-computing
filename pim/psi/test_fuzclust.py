@@ -133,8 +133,12 @@ class Session(unittest.TestCase):
         # screens docs/simpos/screens/fuzclust_N_*.png): the cordinator
         # menu, the message window and problem menu, the problem window,
         # the participant menu, then the screen cleared
-        self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117845, 'me': 117323,
-                                       'new': 126004, 'problem': 118641, 'single': 118174})
+        # 2026-12-12 (the font sweep, tools/font_sweep.py): re-pinned for the
+        # default font's partner (kanji_11 / held b_8_14) and the band's
+        # kanji_16 glyphs where boxes were; the routes' PNGs re-run differ
+        # from the committed ones only in those cells and the band
+        self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117845, 'me': 114020,
+                                       'new': 124663, 'problem': 118277, 'single': 118174})
 
 
     def test_self_route(self):
@@ -178,11 +182,15 @@ class Session(unittest.TestCase):
         # main window, knowledge tree and input window, "rice" in the
         # tree, "以上でよろしいですか? (yes/no)", the confirm menu, the
         # clustering menu, the range menu, the range menu closed
+        # 2026-12-12 (the font sweep, tools/font_sweep.py): re-pinned for the
+        # default font's partner (kanji_11 / held b_8_14) and the band's
+        # kanji_16 glyphs where boxes were; the routes' PNGs re-run differ
+        # from the committed ones only in those cells and the band
         self.assertEqual({k: rep['dots'][k] for k in ('multi', 'own', 'do_it', 'object', 'end',
                                                       'yes', 'cluster', 'fuzzy', 'range')},
-                         {'multi': 124840, 'own': 130060, 'do_it': 95841, 'object': 100704,
-                          'end': 101543, 'yes': 136012, 'cluster': 136849, 'fuzzy': 136313,
-                          'range': 133519})
+                         {'multi': 122350, 'own': 127570, 'do_it': 97899, 'object': 101967,
+                          'end': 102806, 'yes': 135270, 'cluster': 135308, 'fuzzy': 135074,
+                          'range': 132777})
 
 
 class Units(unittest.TestCase):

@@ -1132,9 +1132,9 @@ psi/standin/standard_output_text_buffer_accessor.esp	68	standard_output_text_buf
 psi/standin/standard_output_text_buffer_accessor.esp	70	standard_output_text_buffer_accessor:putb/3	INTERPOLATED	block	-
 psi/standin/standard_output_text_buffer_accessor.esp	73	standard_output_text_buffer_accessor:close_output/1	INTERPOLATED	block	-
 psi/standin/standard_output_text_buffer_accessor.esp	79	standard_output_text_buffer_accessor:putf/2	INFERENCE	block	-
-psi/standin/status_band.esp	67	status_band:class draw/1	OURS	block	-
-psi/standin/status_band.esp	81	status_band:class show_label/2	OURS	block	-
-psi/standin/status_band.esp	95	status_band:class show_selected/3	OURS	block	-
+psi/standin/status_band.esp	74	status_band:class draw/1	OURS	block	-
+psi/standin/status_band.esp	88	status_band:class show_label/2	OURS	block	-
+psi/standin/status_band.esp	102	status_band:class show_selected/3	OURS	block	-
 psi/standin/stop_watch.esp	19	stop_watch:class create/2	INTERPOLATED	block	-
 psi/standin/stop_watch.esp	45	stop_watch:reset/1	PRINTED	block	-
 psi/standin/stop_watch.esp	47	stop_watch:start/1	PRINTED	block	-
@@ -1300,6 +1300,8 @@ psi/windev.py	0	bitmap_display:class default_font/4	OURS	module	-
 psi/windev.py	0	bitmap_display:class fill/6	OURS	module	-
 psi/windev.py	0	bitmap_display:class get_size/3	OURS	module	-
 psi/windev.py	0	bitmap_display:class glyph/6	OURS	module	-
+psi/windev.py	0	bitmap_display:class has_glyph/3	OURS	module	-
+psi/windev.py	0	bitmap_display:class kanji_font/4	OURS	module	-
 psi/windev.py	0	bitmap_display:class keep_part/11	OURS	module	-
 psi/windev.py	0	bitmap_display:class line/7	OURS	module	-
 psi/windev.py	0	bitmap_display:class line/8	OURS	module	-

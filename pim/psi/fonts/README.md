@@ -204,3 +204,130 @@ Until one is built, the runs that open font:kanji_28.font enter the name
 for kanji_16.font's file (`mendels.substitute_font`, OURS-SUBSTITUTE, the
 owner's 2026-12-03 substitute rule): psi/gog_esp.py, psi/icotext.py,
 psi/sum.py, and psi/utter.py since 2026-12-11 (owner, "do recommended").
+
+## The font sweep (2026-12-12): no boxes, and what fills each gap
+
+agent_rules.md "Fonts: greatest fidelity, no boxes" (owner, 2026-12-12).
+Every glyph drawn now goes through one counter: psi/winfb.py Frame.glyph
+counts each MISSING draw (a code the font lacks) in `winfb.MISSING_DRAWS`,
+and `WINFB_MISSING_LOG` logs it with the app and the drawing class
+(tools/font_sweep.py `table`, `check`; `scan` finds the boxes in a PNG's
+dots).  Before the sweep, 1,141 boxes stood in 66 of the 317 committed
+screens (all test_11's box), and the 38 driver routes drew 9,399 missing
+glyphs of 241 codes (run 1 of the sweep; one route's draws counted per
+draw, redraws included).  What draws each code now, per range, in the rule's order:
+
+| font a window names | codes | drawn from | label |
+|---|---|---|---|
+| test_11 (the default font, id 0; OURS stand-in for the unheld font_13) | its own 128: JIS rows 0x21 (33 symbols) and 0x23 | test_11.font (psdpim FONT.DIR) | HELD |
+| test_11 | 17 row-0x21 symbols it lacks: ・ ´ ｀ ￣ ∥ 〔 〕 〈 〉 《 》 ÷ ≧ ≦ ∞ ′ ″ | b_8_14.font, 8 x 14 (IFS exper-apps/pimos/examds.tar.Z, `examds/font/b_8_14.font`, ICOT Free Software; decoded by psi/euod.py f822_of; its row 0x22-0x24 records are blank, not taken) | HELD (another held ICOT font, test_11's height, unscaled) |
+| test_11 | every other JIS X 0208 code: rows 0x21-0x28, kana, Greek, Cyrillic, rules, both kanji levels (6,963 glyphs less the above) | kanji_11.font (psi/kanji11_font.py): M+ BITMAP FONTS mplus_j12r, each glyph cut from 12 to 11 columns, set on test_11's baseline in its 11 x 14 cell | OURS-SUBSTITUTE (37 glyphs OURS-CUT: column 11 dropped, below) |
+| test_11 | PSI extension rows 0x2b-0x2e, JIS row 0x2f and above 0x7426 | nothing holds them at 11 dots: test_11's box, counted | the box (no run draws one: the sweep's table) |
+| the status band (its font test_11) | a code test_11 lacks | kanji_16.font's glyph at its own 16 dots, the band's box as wide as its codes (psi/standin/status_band.esp) | as kanji_16.font above: HELD (rows 0x21-0x28, 0x2b-0x2e, level 1), OURS-SUBSTITUTE (level 2) |
+| a host font (id >= 1) | any code its records hold | that font: winfb no longer refuses a code outside the JIS chart for a host font (euod's ifr_icon.font keys its icons 0x0100-0x0205; two drew nothing before) | HELD (the program's own file) |
+
+After the sweep (2026-12-12): the same routes draw one missing glyph,
+GRAPE's 〓 (0x222e) in grape_28.font (its title; the GRAPE agent's), and
+52 committed screens were re-rendered by their own drivers: 48 of the 66
+that held boxes, plus utter_1_start, utter_5_repair_turn (both were the
+old look, no stippled background, unlike their routes' renders at master
+aa5a06dd; each new one differs from the master render only in box cells
+and the band; utter_1_start is now the route's `situation` stage, the one
+nearest it), mendels_mixins_icotext
+and euod_14_rule_new (its two icons).  Each re-render was compared dot by
+dot with the committed PNG: every changed dot lies in an old box's cell or
+the band (rows 944 on), none elsewhere.  The 15 GRAPE (fuzclust_3-15) and
+KWIC (kwic_esp_5-7) screens, 681 boxes, are left to those agents in flight
+(tools/font_sweep.py ALLOW_SCREENS, upper bounds); their routes re-run
+draw none of those boxes.  Enforced by psi/test_font_sweep.py, run_tests.sh's
+`font_sweep.py check` on the PSI section's log, and its `scan`.
+
+How the default font reaches its partner: psi/windev.py Device.partner, for
+font 0 only: a code test_11 holds stays test_11's; else b_8_14's if it holds
+it (font id 254), else kanji_11's (id 255); the stream says which id drew
+each glyph, so a replay with the device's font table draws the same frame.
+Why font 0 has a partner at all: the held applications write kana and kanji
+into windows they give no font (utter's Tour windows; the debugger's and
+the stand-ins' menus), and TM-112 p16 says a 1.0 write fails on a code the
+font has no glyph for, so SIMPOS's default font held kanji (INFERENCE); its
+file, font_13, is not held.
+
+The sources searched for a kana/kanji glyph at test_11's size (2026-12-12;
+every `.font`/`.icon` member of the held archives, tools/font_sweep.py's
+census in the commit message): psdpim FONT.DIR (csppestate 17, performance
+40, test_10 11, test_11 14, test_11b 14, tiny_7 9 dots high: no kana or
+kanji); kappa2 (test_11, tiny_7, scroll, opicon2); euod (font 11 x 14,
+key_font 16, icon, ifr_icon); fuzclust (grape 16, grape_16 16, grape_28);
+celplace (title, GRID36io, arrow); examds (b_8_14, test_11, tiny6); gog-kl1
+and gog-esp (suuji, suuji2).  Only grape_16 (and key_font's copy of its
+rows) holds kana or kanji, all 16 x 16.  Rung 2 of the rule (a held font
+scaled when the size differs) was tried and passed over: grape_16 cut from
+16 to 11 dots (by area or by any-ink) merges rows and columns, 選 and 識
+not readable (MEASURED 2026-12-12, the scaled grids in the commit
+message); M+ j12r's kanji are designed at 11 x 12 (column 11 inked in 37 of
+6,963 glyphs), the size of test_11's 11 x 11 box, so rung 3 (a free JIS
+font of the same size) is the better fidelity.  Its 37 OURS-CUT glyphs:
+the row-0x28 rules ─ ┌ └ ├ ┬ ┴ ┼ ━ ┏ ┗ ┣ ┳ ┻ ╋ ┠ ┯ ┷ ┿ ┝ ┰ ┸ ╂, ￣ ＿ ―
+Щ and 掛 卦 鯨 什 朴 箕 仆 帙 恁 褂 醪 (none drawn by a run in the sweep).
+
+### Open: fonts the held code names that a stand-in drops
+
+The partner removed every box, but where the held code names a font and
+a stand-in does not pass it to the pane, the glyph is the partner's, not
+the named font's (the sweep's partner log, `WINFB_PARTNER_LOG`, by the
+drawing class).  Each such site is in tools/font_sweep.py ALLOW_PARTNER,
+so a new one fails the suite:
+
+| app | window | font the held code names | stand-in that drops it |
+|---|---|---|---|
+| KNOV | its menus and choice sheets | kanji_16, set_font/2 after create (kvs_menu.esp:32-125) | standard_choice_window.esp (its pane made in font 0; no set_font/2) |
+| TXTSTRCT | the file and rule menus | kanji_16, set_font/2 and set_label_font/2 (ctx_system.esp:513-532) | popup_choice_window.esp (keeps the font, draws in font 0) |
+| ICOTEXT | the window titles | kanji_16, set_label_font/2 (ki_window.esp:194-205) | pmacs_window.esp set_label_font/2 (kept, not passed to its pane) |
+| GRAPE, KWIC | choice sheets with font(F) (g_menu_pro.ctl:23-77; outDev.esp:72, 622-669) | their fonts | standard_choice_window.esp, as KNOV |
+
+Not fixed in the sweep: the same two classes carry GRAPE's and KWIC's
+sheets and GRAPE's message windows, which the GRAPE and KWIC agents were
+changing when the sweep ran; giving the pane the named font changes the
+sheets' cell (16 dots for kanji_16) and so the click positions their
+drivers pin.  Next step (no decision needed, the rule asks for it): after
+those merges, standard_choice_window/popup_choice_window make their pane
+in the font font/1 or set_font/2 gave, pmacs_window passes
+set_label_font/2 to its pane, and KNOV's, TXTSTRCT's and ICOTEXT's POS
+tables are measured again.  Where no font is named (utter's Tour windows,
+the debugger's and the stand-ins' own menus, CAL's context-pane menu, the
+MENDELS mixins test's kkr bar given font 0), the partner is the choice.
+
+### kanji_11.font
+
+| | |
+|---|---|
+| file | `kanji_11.font`, 264,330 bytes, sha256 `7f328216072df836ba055b13b9cadfcc58b442785cd3de6eee2ee0cd14ab73e4` |
+| built by | `python3 -I psi/kanji11_font.py build mplus_j12r.bdf psi/fonts/kanji_11.font` |
+| records | 6,963 at 11 x 14, bias 3 (test_11's cell); no 0xffff record |
+| source | `fonts_j/mplus_j12r.bdf` (sha256 `72bf51cd7266b2a4cb2ae07400b960c7d914eb8decfe9eee36fb77538ed109cd`) of M+ BITMAP FONTS 2.2.4 (COZ, 2002-2005; upstream https://mplus-fonts.osdn.jp/mplus-bitmap-fonts/ as debian/copyright names it), fetched 2026-12-12 as Debian's source tarball http://deb.debian.org/debian/pool/main/x/xfonts-mplus/xfonts-mplus_2.2.4.orig.tar.xz, sha256 `4c973ef85e3e17cb3894a6193b85256ca75aab94d01919175d308a76fa420b94` (the BDF is upstream's, unchanged) |
+| terms | the archive's LICENSE_E and LICENSE_J, below: use, copy and distribute, modified or not, commercially or not |
+
+M+ terms, `LICENSE_E` (verbatim, its header line and body):
+
+```
+M+ BITMAP FONTS            Copyright 2002-2005  COZ <coz@users.sourceforge.jp>
+
+LICENSE
+
+These fonts are free softwares.
+Unlimited permission is granted to use, copy, and distribute it, with
+or without modification, either commercially and noncommercially.
+THESE FONTS ARE PROVIDED "AS IS" WITHOUT WARRANTY.
+```
+
+`LICENSE_J` (EUC-JP in the archive, here as UTF-8, unchanged):
+
+```
+これらのフォントはフリー（自由な）ソフトウエアです。
+あらゆる改変の有無に関わらず、また商業的な利用であっても、自由にご利用、
+複製、再配布することができますが、全て無保証とさせていただきます。
+```
+
+b_8_14.font is not copied into git: psi/kanji11_font.py held_partner reads
+it from the tracked examds archive in memory, as kanji_font.py reads
+grape_16 (the ICOT Free Software terms and NO WARRANTY text above apply).

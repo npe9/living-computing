@@ -68,7 +68,7 @@ labelled clause; "module": the Python module's own grade line.
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | ESP stand-ins (157 files with methods) | 1287 | 98 | 79 | 0 | 75 | 593 | 215 | 0 | 4 | 0 | 223 | 0 | block 1256, group 31 |
-| Python models | 169 | 2 | 1 | 0 | 14 | 79 | 32 | 0 | 0 | 0 | 41 | 0 | LABELS 112, docstring 40, module 17 |
+| Python models | 171 | 2 | 1 | 0 | 14 | 79 | 32 | 0 | 0 | 0 | 43 | 0 | LABELS 112, docstring 40, module 19 |
 
 57 of the 214 stand-in files define no method of their own (natures and slots only).
 
@@ -798,7 +798,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-world | world: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/world.esp` |
 | SI-simpos_files | simpos_files: 33 of 33 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 28, INFERENCE 1, OURS 4 | the SIMPOS classes it models (lost) | `psi/simpos_files.py` |
 | SI-kl0 | kl0: 17 of 20 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 2, HELD 1, INTERPOLATED 10, INFERENCE 1, OURS 6 | the SIMPOS classes it models (lost) | `psi/kl0.py` |
-| SI-windev | windev: 17 of 17 methods not PRINTED/HELD | RECONSTRUCT | OURS 17 | the SIMPOS classes it models (lost) | `psi/windev.py` |
+| SI-windev | windev: 19 of 19 methods not PRINTED/HELD | RECONSTRUCT | OURS 19 | the SIMPOS classes it models (lost) | `psi/windev.py` |
 | SI-mendels_simpos | mendels_simpos: 19 of 19 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 4, INFERENCE 14, OURS 1 | the SIMPOS classes it models (lost) | `psi/mendels_simpos.py` |
 | SI-tools_simpos | tools_simpos: 22 of 22 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 6, INTERPOLATED 9, INFERENCE 3, OURS 4 | the SIMPOS classes it models (lost) | `psi/tools_simpos.py` |
 | SI-simpos_shell | simpos_shell: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 4, INFERENCE 2, OURS 2 | the SIMPOS classes it models (lost) | `psi/simpos_shell.py` |

@@ -1,0 +1,72 @@
+{
+ "about": "psi/test_font_sweep.py (the font sweep, 2026-12-12, agent_rules 'Fonts: greatest fidelity, no boxes'): the missing-glyph counter, the default font's partner, the band's kanji, the allowlists; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_font_sweep.py"
+ ],
+ "injections": [
+  {
+   "name": "P1_no_partner",
+   "file": "psi/windev.py",
+   "old": "        if fid != 0 or code in winfb.test_11().records:\n            return fid\n        import kanji11_font",
+   "new": "        if True or code in winfb.test_11().records:\n            return fid\n        import kanji11_font",
+   "expect": [
+    "test_held_partner_first",
+    "test_partner_draws_kana"
+   ]
+  },
+  {
+   "name": "P2_band_keeps_its_font",
+   "file": "psi/standin/status_band.esp",
+   "old": "font_of(Id, Cw, C, Id, Cw) :- :has_glyph(#bitmap_display, Id, C), !;",
+   "new": "font_of(Id, Cw, C, Id, Cw) :- !;",
+   "expect": [
+    "test_band_kanji"
+   ]
+  },
+  {
+   "name": "P3_counter_off",
+   "file": "psi/winfb.py",
+   "old": "            missing_glyph(f, font, code, x, y, self.dst)\n",
+   "new": "            pass\n",
+   "expect": [
+    "test_counter_counts"
+   ]
+  },
+  {
+   "name": "P4_allow_every_app",
+   "file": "tools/font_sweep.py",
+   "old": "        if a in app and f in ('*', font) and c in ('*', code):",
+   "new": "        if True or a in app and f in ('*', font) and c in ('*', code):",
+   "expect": [
+    "test_check_log"
+   ]
+  },
+  {
+   "name": "P5_held_partner_skipped",
+   "file": "psi/windev.py",
+   "old": "        if code in h.records:               # held first (the rule's rung 2)",
+   "new": "        if False and code in h.records:     # held first (the rule's rung 2)",
+   "expect": [
+    "test_held_partner_first"
+   ]
+  },
+  {
+   "name": "P6_host_font_index_refused",
+   "file": "psi/winfb.py",
+   "old": "        rec = f.records.get(code) if (font or jis_indexable(code)) else None\n",
+   "new": "        rec = f.records.get(code) if jis_indexable(code) else None\n",
+   "expect": [
+    "test_host_font_any_code"
+   ]
+  },
+  {
+   "name": "P7_partner_any_site",
+   "file": "tools/font_sweep.py",
+   "old": "            if not any(x in a and y in c for (x, y) in ALLOW_PARTNER)]",
+   "new": "            if not any(True or x in a and y in c for (x, y) in ALLOW_PARTNER)]",
+   "expect": [
+    "test_partner_log"
+   ]
+  }
+ ]
+}

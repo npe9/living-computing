@@ -166,9 +166,13 @@ class Session(unittest.TestCase):
         # OBSERVED 2026-12-12 (docs/simpos/screens/kwic_esp_4-7): the
         # shell, dtc's report, the top menu again (KWIC system_8), the
         # sheet's "making the window" window
+        # 2026-12-12 (the font sweep, tools/font_sweep.py): re-pinned for the
+        # default font's partner (kanji_11 / held b_8_14) and the band's
+        # kanji_16 glyphs where boxes were; the routes' PNGs re-run differ
+        # from the committed ones only in those cells and the band
         self.assertEqual(rep['dots'], {'menu': 124193, 'shell': 118443, 'alias_dtc': 119826,
-                                       'dtc': 131461, 'menu2': 137480, 'top': 131572,
-                                       'sheet': 121111})
+                                       'dtc': 131423, 'menu2': 137442, 'top': 131534,
+                                       'sheet': 119983})
 
 
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')

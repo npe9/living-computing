@@ -38,7 +38,10 @@ RECONSTRUCTED-FROM-MANUAL, KNOWN-PLAINTEXT, INFERENCE, INTERPOLATED, OURS.
   show their kanji; the menu's items are 18 dots apart (a 16-dot line
   plus 2), and POS was re-measured on the glyph commands.  The pop-up
   file menu (popup_choice_window, a stand-in in the device's default
-  test_11) still draws its kanji as boxes.
+  test_11) drew its kanji as boxes until the font sweep (2026-12-12): now
+  the default font's partner draws them (M+ j12r); the held set_font/2
+  (ctx_system.esp:520-532, kanji_16) still does not reach the sheet (open
+  item, psi/fonts/README.md "The font sweep").
 - The session (`psi/txtstrct.py run [--upto STAGE] [--png DIR]`): the
   system menu, the CTX item, then in the CTX window each command of its
   menu, the file menu (a pop-up choice window) given `1002_2` by a click

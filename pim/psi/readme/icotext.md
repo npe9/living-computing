@@ -332,9 +332,12 @@ data-change steps, then the SAX stop. Open decision 1 is updated below.
 9. `icotext_9_bun`: 文入力 chosen (the dictionary question);
 10. `icotext_10_dict`: `y` typed, the stop.
 
-Window titles in a label font show kanji as boxes where the stand-in
-draws the label in the default font. That is OURS look and was not
-changed here.
+Window titles in a label font showed kanji as boxes where the stand-in
+draws the label in the default font. Since the font sweep (2026-12-12)
+the default font's partner draws them (M+ j12r, OURS-SUBSTITUTE); the
+label font the held code gives (ki_window.esp font_title_set:
+set_label_font/2, kanji_16) still does not reach the Pmacs window's
+label: an open item in psi/fonts/README.md "The font sweep".
 
 ## Injections
 

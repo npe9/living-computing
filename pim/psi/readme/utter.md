@@ -169,7 +169,8 @@ program's slip; the held route stays the default and stays pinned.
   needed), not an app one.
 - Screen: `utter_5_repair_turn.png` (the turn's screen at the stop: the
   dialogue window as on the held route; the debugger window behind it
-  holds the four lines, its kanji drawn as boxes).
+  holds the four lines; its kanji were boxes until the font sweep,
+  2026-12-12, now the default font's partner's, M+ j12r).
 - Pinned in psi/test_utter.py `RepairRoute` (stop, `where`, the four
   lines as ASCII fragments) and `Units.test_repair_source`. Injection
   `repair_off` (the repair route compiles the class unrepaired) brings

@@ -121,6 +121,49 @@ def font():
     return _FONT
 
 
+# The held partner ahead of M+ (rung 2 of the rule, a held ICOT font at
+# test_11's own height): examds's b_8_14.font (IFS exper-apps/pimos/
+# examds.tar.Z, member examds/font/b_8_14.font; ICOT Free Software), 8 x 14,
+# decoded with psi/euod.py f822_of (the 32-bit .font family, MEASURED there
+# on euod's four files; b_8_14 reads clean the same way: A, the digits).
+# Of its 117 glyphs, 17 are JIS row 0x21 symbols test_11 lacks (・ ´ ｀ ￣
+# ∥ 〔 〕 〈 〉 《 》 ÷ ≧ ≦ ∞ ′ ″); its row 0x22-0x24 records are blank
+# (not glyphs), so only row 0x21 is taken.
+EXAMDS = os.path.join(HERE, '..', 'docs', 'nonlocal', 'ifs', 'exper-apps', 'pimos',
+                      'examds.tar.Z')
+HELD_MEMBER = 'examds/font/b_8_14.font'
+HELD_NAME = 'b_8_14.font'
+_HELD = None
+
+
+def held_partner():
+    """b_8_14.font's row 0x21 glyphs that test_11 lacks, as a winfb.Font
+    (the other records dropped)."""
+    global _HELD
+    if _HELD is None:
+        import io
+        import subprocess
+        import tarfile
+        sys.path.insert(0, HERE)
+        import euod
+        import winfb
+        raw = subprocess.run(['gzip', '-dc', EXAMDS], stdout=subprocess.PIPE, check=True).stdout
+        with tarfile.open(fileobj=io.BytesIO(raw)) as tf:
+            data = tf.extractfile(HELD_MEMBER).read()
+        f = winfb.Font(euod.f822_of(data))
+        t = winfb.test_11()
+        keep = {}
+        for c, rec in f.records.items():
+            gx, gy, gw, gh, _ = rec
+            if c >> 8 == 0x21 and c not in t.records and any(
+                    f.bits(gx, gy, gw, j) for j in range(gh)):
+                keep[c] = rec
+        f.records = keep
+        f.name = HELD_NAME
+        _HELD = f
+    return _HELD
+
+
 def show(f, code):
     gx, gy, gw, gh, _ = f.records[code]
     return '\n'.join(''.join('#' if f.bits(gx, gy, gw, j) >> (gw - 1 - i) & 1 else '.'

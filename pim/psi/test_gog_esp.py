@@ -137,7 +137,9 @@ class Session(unittest.TestCase):
         # system menu, the GOG menu, the demo's board and windows, the
         # clocks and "1st move black", the black stone, the white stone,
         # black's pass, "Really?", the cleared board
-        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121936, 'demo': 157998,
+        # 2026-12-12 (the font sweep): cgs 121936 -> 121721, the band's
+        # 碁世代 in kanji_16 for three boxes, nothing else moved
+        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 157998,
                                        'start': 172865, 'move': 173519, 'white': 173733,
                                        'pass': 174213, 'end': 175255, 'yes': 175561})
         # the virtual clock: one tick (1000 ms) per input batch after the

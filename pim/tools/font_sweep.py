@@ -58,11 +58,65 @@ ALLOW_RUNS = {
         'psi/test_winfb.py draws missing codes on purpose (status MISSING)',
     ('test_espc', 'test_11.font', 0x2b21):
         'test_espc test_win_pane: the 0xffff box for a missing code, on purpose',
-    ('test_font_sweep', 'test_11.font', 0x2b21):
-        'psi/test_font_sweep.py: the counter proven on a code no font holds',
+    ('test_kanji_font', 'kanji_16.font', 0x2f21):
+        'psi/test_kanji_font.py: row 0x2f, empty in JIS, MISSING on purpose',
+    ('test_font_sweep', 'test_11.font', '*'):
+        'psi/test_font_sweep.py: the counter and the box rule proven on codes no font holds',
 }
+# The default font's partner draws allowed: (app substring, drawing-class
+# substring): reason.  The class is the log's last field (psi/windev.py
+# callers: the stand-in drawing, then the first held caller).  A site whose
+# held code names a font the stand-in drops is listed as such (psi/fonts/
+# README.md "Open: fonts the held code names that a stand-in drops"); the
+# others name no font, and the partner is the choice there.
+NO_FONT = 'held code gives the window no font: the default font, so its partner'
+STANDIN = 'a stand-in draws it, no held caller on the stack: the default font'
+FONT_LOST = 'OPEN: held code names a font the stand-in drops (psi/fonts/README.md)'
+ALLOW_PARTNER = {
+    ('utter', 'tour##'): NO_FONT + " (Utter's Tour windows, panes and menus)",
+    ('cal_esp', 'as_menu<-contrainte##context_pane_window'): NO_FONT,
+    ('fuzclust', 'as_output<-user##'): NO_FONT + " (GRAPE's message output)",
+    ('fuzclust', 'window_pane<-user##decide_'): FONT_LOST + ' (GRAPE choice sheets)',
+    ('icotext', 'basic_window<-ict4##'): FONT_LOST + ' (ICOTEXT ki_window family)',
+    ('knov', 'window_pane<-user##kvs_menu'): FONT_LOST + ' (KNOV kvs_menu)',
+    ('knov', 'simpos##window_pane'): STANDIN + ' (KNOV; its choice sheets: ' + FONT_LOST + ')',
+    ('kwic_esp', 'window_pane<-yourei_v2##'): FONT_LOST + ' (KWIC; the KWIC agent\'s)',
+    ('simpos_shell', 'simpos##menu_pane'): STANDIN + ' (the debugger menu)',
+    ('test_font_sweep', 'None'): 'psi/test_font_sweep.py: the partner proven on purpose',
+    ('kl1graph', 'window_pane<-user##pp_window_mnger'): NO_FONT + ' (｀ from b_8_14)',
+    ('mendels', 'simpos##as_menu'): STANDIN + " (MENDELS's command bar)",
+    ('mendels', 'simpos##menu_pane'): STANDIN + " (MENDELS's menus)",
+    ('txtstrct', 'window_pane<-user##ctx_system_commands'): FONT_LOST + ' (TXTSTRCT ctx_system)',
+    ('txtstrct', 'simpos##window_pane'): STANDIN,
+}
+
+
+def partner_bad(log):
+    """[(app, caller, count)] of LOG's partner draws no ALLOW_PARTNER entry
+    allows."""
+    cnt = collections.Counter()
+    if log and os.path.exists(log):
+        with open(log) as f:
+            for line in f:
+                parts = line.split()
+                cnt[(parts[0], parts[6] if len(parts) > 6 else '?')] += 1
+    return [(a, c, n) for (a, c), n in sorted(cnt.items())
+            if not any(x in a and y in c for (x, y) in ALLOW_PARTNER)]
+
+
 # Committed screens drawn before other agents' fixes land: {png: boxes}.
-ALLOW_SCREENS = {}
+# GRAPE's (fuzclust_*) and KWIC's (kwic_esp_*) PNGs were left to those
+# agents (in flight on 2026-12-12; a binary PNG cannot be merged): their
+# routes, re-run with the sweep's partner and band, draw none of these
+# boxes but GRAPE's 〓〓 (ALLOW_RUNS), so their re-rendering at those
+# merges empties these entries.
+ALLOW_SCREENS = {
+    'fuzclust_3_me.png': 52, 'fuzclust_4_new.png': 76, 'fuzclust_5_problem.png': 5,
+    'fuzclust_7_multi.png': 97, 'fuzclust_8_own.png': 97, 'fuzclust_9_do_it.png': 45,
+    'fuzclust_10_object.png': 52, 'fuzclust_11_end.png': 52, 'fuzclust_12_yes.png': 45,
+    'fuzclust_13_cluster.png': 52, 'fuzclust_14_fuzzy.png': 50, 'fuzclust_15_range.png': 45,
+    'kwic_esp_5_dtc.png': 1, 'kwic_esp_6_top2.png': 1, 'kwic_esp_7_sheet.png': 11,
+}
 
 
 def allowed(app, font, code):
@@ -238,8 +292,12 @@ def main(argv):
         bad = check(argv[1])
         for a, f, c, n in bad:
             print('FAIL font sweep: %s drew %d missing-glyph box(es) of %s %04x %s' % (a, n, f, c, ptfdump_ch(c)))
-        print('font sweep: %s (%s)' % ('FAIL' if bad else 'PASS', argv[1]))
-        return 1 if bad else 0
+        pbad = partner_bad(argv[2]) if len(argv) > 2 else []
+        for a, c, n in pbad:
+            print('FAIL font sweep: %s drew %d glyph(s) from the default font\'s partner in %s, '
+                  'a site not in ALLOW_PARTNER' % (a, n, c))
+        print('font sweep: %s (%s)' % ('FAIL' if bad or pbad else 'PASS', ' '.join(argv[1:])))
+        return 1 if bad or pbad else 0
     if argv[0] == 'run':
         log, app = argv[1], argv[2]
         cmd = argv[argv.index('--') + 1:]
