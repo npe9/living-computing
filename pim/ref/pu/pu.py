@@ -1068,6 +1068,14 @@ JMPF8_GOTO_CNDF = {0x2}       # RULES['jmpf8_goto_cndf']
 # INFERENCE; executed at u3e_ipl 946 (32b8 taken, 32bc not).  Injection
 # 'jmpf8_cts_off' (u3e_ipl.py).
 JMPF8_CTS_WORDS = {0x32b8, 0x32bc}
+# F4 twenty-third milestone (2026-12-12): the same 'goto if cond' (rassy
+# arm 8) in a word whose CNDF 7 is the dereference set-up (DEREF_SETUP, which
+# RULES['jmpf8_setup'] otherwise sequences as JMPF 0): 34a1, read_variable,
+# on 34a0's CNDF 7 EM1 28 (em1_28_s1_mrb: R02's MRB), to 34a1 - 5 = 349c,
+# the REFx row, when the structure read is shared.  Resolves the tension
+# recorded at RULES['jmpf8_goto_cndf'] for 34a1.  INFERENCE, word-scoped;
+# inert here, filled by ref/pu/f4_count.py (F4_STROP 'rv_shared_jmpf8').
+JMPF8_SETUP_GOTO_WORDS = set()
 # F3 (C) leftovers (2026-12-08): the same 'goto if cond' (rassy arm 8,
 # HELD-SOURCE kind, timing 'prev' INFERENCE) in a word whose CNDF 7 is
 # EM1 28 'cond tag0' (COND_UNKNOWN for a JMPF 0 word: it forms the next
@@ -1997,7 +2005,10 @@ RULES = {
     # Tension, recorded not resolved: rassy's arm 8 covers EVERY JMPF 8
     # word, but 34a1 (jmpf8_setup) and 4cc2 (jmpf8_flag) still fall
     # through unconditionally here; on the paths run their COND would
-    # have to be false for the two readings to agree.
+    # have to be false for the two readings to agree.  F4 twenty-third
+    # milestone: resolved for 34a1 in the counted run (JMPF8_SETUP_GOTO_WORDS,
+    # filled by f4_count 'rv_shared_jmpf8': the goto taken when R02's MRB
+    # is on); this default still falls through.
     # U3 (2026-11-27, first session): a register select d (SC1F, SC2F,
     # DSTF) with WRBF set names the register-file entry R(10 | EM1), EM1
     # 0-f, not a work register "W0d".  INFERRED from the image (no rassy
@@ -3252,7 +3263,7 @@ class PU:
             if upc in TTV_STAMP_WORDS and field(x, 'TGIF') & 2:
                 return (self.stamp_tag(x), v)
             return (a[0], v)
-        if em2 == 0x10 and upc in VALUE_TO_TAG_WORDS and as1 == XR:
+        if em2 == 0x10 and upc in VALUE_TO_TAG_WORDS and as1 in (XR, MDR1):   # (MDR1: 1ead, F4 twenty-third)
             # rassy's value_to_tag (VALUE_TO_TAG_WORDS): the value's low
             # byte into the tag, the value kept
             v = a[1] & M32
@@ -3726,7 +3737,8 @@ class PU:
                                  % (base, tdar[1]))
             kind, target, falls = 'jump', base | tdar[1], False
             conditional = False
-        if jf == 8 and RULES['jmpf8_setup'] and cnd == 7 and field(x, 'EM1') in DEREF_SETUP:
+        if jf == 8 and RULES['jmpf8_setup'] and cnd == 7 and field(x, 'EM1') in DEREF_SETUP \
+                and upc not in JMPF8_SETUP_GOTO_WORDS:
             pass                        # sequences as JMPF 0 (RULES['jmpf8_setup'])
         elif jf == 8 and RULES['jmpf8_flag'] is True and cnd == 7 and field(x, 'EM1') in FLAG_CONDS:
             pass                        # sequences as JMPF 0 (RULES['jmpf8_flag'], before U3d)
@@ -3761,6 +3773,7 @@ class PU:
         elif jf == 8 and RULES['jmpf8_goto_if'] and (
                 not cnd or RULES['jmpf8_goto_cndf'] and cnd in JMPF8_GOTO_CNDF
                 or upc in JMPF8_CTS_WORDS or upc in JMPF8_FAMA_WORDS or upc in JMPF8_TAG0_WORDS
+                or upc in JMPF8_SETUP_GOTO_WORDS
                 or RULES['jmpf8_flag'] == 'goto' and cnd == 7 and field(x, 'EM1') in FLAG_CONDS):
             # rassy jmpf/9 arm 8: 'goto' short 'if cond' (RULES['jmpf8_goto_if'])
             if prev_cond is None or is_poison(prev_cond) or is_stale(prev_cond):

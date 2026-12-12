@@ -389,7 +389,12 @@ def held_words():
 
 # -- pins (OBSERVED; --observe prints them) -----------------------------------
 # kind -> (cases, equal, class-equal, distinct held words run); OBSERVED 2026-12-06
-PIN = {'new_instruction': (40, 28, 10, 50),
+# F4 twenty-third milestone: new_instruction 39 (operand 2 a REFo to an
+# unbound variable) left class-equal: pimf now takes decision 25's suspension
+# (code.py 'ni_unbound_off', OBSERVED ipl:boot/0 568909), which reads the
+# builtin cell 32d5 this SYNTHETIC state does not lay (was 10 class-equal;
+# model_newinst_swap 30 -> 32)
+PIN = {'new_instruction': (40, 28, 9, 50),
  'hash_on_constant': (35, 26, 0, 32),
  'atom': (15, 11, 0, 4),
  'predicate_to_code': (33, 22, 7, 88)}
@@ -411,7 +416,8 @@ OBSERVED = {'atom': [(11, 'UNREACHED: npc pc+6'),
                       (33, 'UNREACHED: npc pc+35'),
                       (34, 'UNREACHED: npc pc+35')],
  'new_instruction': [(21, 'UNREACHED: held exception illegal'),
-                     (22, 'UNREACHED: held exception illegal')],
+                     (22, 'UNREACHED: held exception illegal'),
+                     (39, 'UNREACHED: held suspend')],
  'predicate_to_code': [(20, 'STOP: npc pc+1; R3 00:00000001; ref/pu STOP 0dc3'),
                        (32, 'STOP: npc pc+1; R3 00:00000002; Re 00:00000000; ref/pu STOP 0de2')]}
 WORDS = 136
@@ -420,7 +426,7 @@ INJECT = {'synth_code_forms_off': (123,
                           ['atom', 'hash_on_constant', 'new_instruction', 'predicate_to_code']),
  'synth_code_v2t_off': (38, ['new_instruction']),
  'synth_code_v2t_tag6': (5, ['new_instruction']),
- 'model_newinst_swap': (30, ['new_instruction']),
+ 'model_newinst_swap': (32, ['new_instruction']),
  'model_newinst_tag6': (5, ['new_instruction']),
  'model_hash_compare_tag': (4, ['hash_on_constant']),
  'model_hash_miss_pc2': (14, ['hash_on_constant']),
@@ -440,7 +446,8 @@ def _inj_model(name):
 
 INJECTIONS = {
     'synth_code_forms_off': lambda: [SU.FORMS.pop(k, None) for k in FAME_FORMS],
-    'synth_code_v2t_off': lambda: VALUE_TO_TAG_WORDS.discard(0x1ead),
+    # (and pu.py's set: f4_count's apply_f4 puts 1ead there too, F4 twenty-third)
+    'synth_code_v2t_off': lambda: (VALUE_TO_TAG_WORDS.discard(0x1ead), PU.VALUE_TO_TAG_WORDS.discard(0x1ead)),
     'synth_code_v2t_tag6': lambda: V2T_MASK.__setitem__(0, 0x3f),
     'model_newinst_swap': _inj_model('newinst_swap'),
     'model_newinst_tag6': _inj_model('newinst_tag6'),
