@@ -392,10 +392,14 @@ def build():
                   'is told the problem through the loopback and opens its window, the knowledge tree and '
                   'the input window (owner decision 2, a drawn window given a superior, OURS); objects '
                   'typed are drawn as nodes, and the participant reports fuzzy_clustering(20); with owner '
-                  'decision 4 (get_atom_string/3 fails on a structure, INFERENCE) the data manager stops '
-                  'sending create_average_tree/3 to #average_tree, a class no held GRAPE member defines; '
+                  'decision 4 (get_atom_string/3 fails on a structure, INFERENCE) the data manager makes '
+                  'the average tree (class average_tree, GRAPE-local, INTERPOLATED, 2026-12-12); three '
+                  'objects open the similarity matrix, a similarity entered with its meter is drawn and '
+                  'sent, and the data manager stops sending new/2 to #fuzzy_clustering, the clustering '
+                  'itself, a class no held member defines; '
                   '単数 gives an empty party (held), refused at its first send')
-            nxt = 'class average_tree (no held definition: an owner decision) (psi/readme/fuzclust.md)'
+            nxt = ('class fuzzy_clustering, fuzzy/4 (no held definition: open decision 5, reconstruct '
+                   'recommended) (psi/readme/fuzclust.md)')
         if name == 'papyrus':
             # 2026-12-10 (psi/readme/papyrus.md, psi/test_papyrus.py)
             cls = 'PARTIAL'

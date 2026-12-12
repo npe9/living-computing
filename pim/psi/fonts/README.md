@@ -258,3 +258,20 @@ Until one is built, the runs that open font:kanji_28.font enter the name
 for kanji_16.font's file (`mendels.substitute_font`, OURS-SUBSTITUTE, the
 owner's 2026-12-03 substitute rule): psi/gog_esp.py, psi/icotext.py,
 psi/sum.py, and psi/utter.py since 2026-12-11 (owner, "do recommended").
+
+## GRAPE's boxes removed (2026-12-12, owner rule "Fonts")
+
+GRAPE (psi/fuzclust.py, psi/readme/fuzclust.md "Past the average tree"
+item 5) places its own held fonts; no file is added here. Two boxes on
+its screens are gone, each glyph from source (1) of the rule, the held
+font the program names at its own size:
+
+| glyphs | label | source |
+|---|---|---|
+| the GRAPE mark in the main window's title (window.net:104; also sh_window.net:53, matrix.clu:126, 959) | HELD glyph; code 0x2020 INFERENCE; drawn as 0x2121, OURS alias | `fuzclust/install/grape_28.font` (IFS `solver-prover/simpos/fuzclust.tar.Z`, sha256 above; ICOT Free Software terms above): records 0x2020 and 0x2121 hold the same 28 x 24 dots bit for bit. The device index (winfb.jis_indexable) has no row 0x20, hence the alias |
+| the message windows' kanji and kana (dispmsg.grape's help lines; the coordinator's message window and its title, g_menu_pro.ctl:17-25) | HELD | `fuzclust/install/grape_16.font` (the same archive), the font the program names in the create option font(F); before, they drew in the default font |
+
+Still a box on GRAPE's screens: the status band's name of the selected
+window, drawn in the status line's OURS test_11 (no kanji). The status
+band is shared by every app (psi/standin/status_band.esp), so it is left
+to that owner (FINDING).

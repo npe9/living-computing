@@ -143,8 +143,8 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 ## lsirout
 
 - archive: `exper-apps/pimos/lsirout.tar.Z`; 23 members
-- missing (2): bag B?, standard_popup_window D
-- provided (12): binary_file, coordinator, directory, font, messenger, screen, standard_choice_window, standard_input_file, standard_io_buffer, standard_output_file, standard_window, string
+- missing (1): bag B?
+- provided (13): binary_file, coordinator, directory, font, messenger, screen, standard_choice_window, standard_input_file, standard_io_buffer, standard_output_file, standard_popup_window, standard_window, string
 - held packages: pimfep##as_pimos_string_io_device
 - built-ins espc lacks (0): -
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
@@ -370,8 +370,8 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 
 - archive: `solver-prover/simpos/fuzclust.tar.Z`; 77 members
 - refusals by construct: slot value 3
-- missing (6): ahp D, as_server_program A, average_tree D, fuzzy_clustering D, net_talk_window D, standard_popup_window D
-- provided (58): array, as_graphics, as_input, as_markers, as_mouse_input, as_multiple_column, as_output, as_program, as_resource, as_single_select, as_standard_io_window, editor_text_buffer, essential_on_off_menu, essential_scrolling_menu, essential_scrolling_menu_with_superior_input_buffer, essential_window, font, hash_index, inferior_window, labeled_superior_window, list, list_index, list_stack, mathematical_functions, menu, messenger, monogyny_hash_index, monogyny_list_index, multi_column_menu, multiple_select_scrolling_menu, ndatagram, network_listener_buffer, network_login_user, network_node_name, pmacs_window, process, sash, sdatagram, search_table, set, sorted_sequence, standard_choice_window, standard_io_buffer, standard_io_window, standard_menu, standard_scrolling_menu, standard_temporary_menu, standard_temporary_window, stream, stream_set, string, superior_window, symbolizer, temporary_menu, temporary_window, window_without_label, with_icon, with_superior_input_buffer
+- missing (5): ahp D, as_server_program A, average_tree D, fuzzy_clustering D, net_talk_window D
+- provided (59): array, as_graphics, as_input, as_markers, as_mouse_input, as_multiple_column, as_output, as_program, as_resource, as_single_select, as_standard_io_window, editor_text_buffer, essential_on_off_menu, essential_scrolling_menu, essential_scrolling_menu_with_superior_input_buffer, essential_window, font, hash_index, inferior_window, labeled_superior_window, list, list_index, list_stack, mathematical_functions, menu, messenger, monogyny_hash_index, monogyny_list_index, multi_column_menu, multiple_select_scrolling_menu, ndatagram, network_listener_buffer, network_login_user, network_node_name, pmacs_window, process, sash, sdatagram, search_table, set, sorted_sequence, standard_choice_window, standard_io_buffer, standard_io_window, standard_menu, standard_popup_window, standard_scrolling_menu, standard_temporary_menu, standard_temporary_window, stream, stream_set, string, superior_window, symbolizer, temporary_menu, temporary_window, window_without_label, with_icon, with_superior_input_buffer
 - held packages: net_spawn_user
 - built-ins espc lacks (1): cut_and_fail/0
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
