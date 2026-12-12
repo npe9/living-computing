@@ -674,8 +674,14 @@ test_11) is still the font sweep's.
 `tools/injections/fuzclust.json`, OBSERVED 2026-12-10 (`python3
 tools/inject_run.py tools/injections/fuzclust.json`), each caught as
 listed there (S = test_route, R = test_self_route); 30 injections, all
-caught as documented; re-run 2026-12-12 with ten more, 40 in all (see
-below the table):
+caught as documented; re-run 2026-12-12 with ten more, 40 in all, and
+again 2026-12-12 (later) with eleven more, 51 in all: 50 caught as
+documented, entry_vector_shares_variable not (see below the table). Two
+older ones are now also caught by the new tests (size_in_characters_
+ignored by test_grape_switches, average_tree_missing by
+test_fuzzy_clustering); fuzzy_not_symmetric was first NOT caught (the
+asymmetric case's value lay above the diagonal, where the levels are
+read), so a case with the value below it was added:
 
 | injection | caught by |
 |---|---|
@@ -692,12 +698,12 @@ below the table):
 | empty_destination_silent | S |
 | stream_set_get_missing | R |
 | multi_select_do_it_empty | R |
-| size_in_characters_ignored | R |
+| size_in_characters_ignored | test_grape_switches, R |
 | background_missing | R |
 | help_font_missing | R |
 | surface_drawings_dropped | R |
 | surface_superior_refused | R |
-| entry_vector_shares_variable | R |
+| entry_vector_shares_variable | none (was R; see below) |
 | labeled_superior_no_mouse_input | R |
 | bare_font_name_not_in_font_dir | R |
 | process_wait_missing | R |
@@ -710,7 +716,7 @@ below the table):
 | float_slot_refused | test_compile, test_float_slot, R |
 | putc_output_end_not_kept | R |
 | average_tree_resolves_to_simpos (2026-12-12) | R |
-| average_tree_missing | test_average_tree, R |
+| average_tree_missing | test_average_tree, test_fuzzy_clustering, R |
 | grape_mark_not_aliased | test_grape_mark, R |
 | font_options_off | S, R |
 | font_option_dropped | test_io_window_font_option, S, R |
@@ -719,6 +725,17 @@ below the table):
 | float_number_string_missing | test_float_number_string, R |
 | float_number_string_truncated | test_float_number_string |
 | putt_float_refused | R |
+| fuzzy_closure_dropped (2026-12-12, later) | test_fuzzy_clustering |
+| fuzzy_not_symmetric | test_fuzzy_clustering |
+| fuzzy_no_root | test_fuzzy_clustering, R |
+| fuzzy_order_not_kept | test_fuzzy_clustering |
+| fuzzy_clustering_resolves_to_simpos | test_fuzzy_clustering_bound, R |
+| fuzzy_clustering_missing | test_average_tree, test_fuzzy_clustering, test_fuzzy_clustering_bound, R |
+| string_reset_not_opaque | test_grape_switches, R |
+| font_13_cells_off | test_grape_switches, R |
+| font_13_cell_test_11 | test_grape_switches, R |
+| menu_regrow_missing | test_grape_switches, R |
+| default_font_fallback_off | test_grape_switches, S, R |
 
 Re-run 2026-12-12: entry_vector_shares_variable (2026-12-10, R) is NOT
 caught any more, on this branch and on a clean master aa5a06dd alike (the

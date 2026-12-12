@@ -31,8 +31,8 @@ opaque, font_13's cell, menu regrow, the default font's fallback).
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
-Injections, OBSERVED 2026-12-10, re-run 2026-12-12 with the last ten
-(python3 tools/inject_run.py tools/injections/fuzclust.json; S =
+Injections, OBSERVED 2026-12-10, re-run 2026-12-12 with ten more and
+again 2026-12-12 (later) with the last eleven, 51 in all (python3 tools/inject_run.py tools/injections/fuzclust.json; S =
 test_route, R = test_self_route):
   login_user_list_missing         test_login_user_list, S, R
   font_not_converted              test_slot_font_on_screen, S, R
@@ -47,7 +47,7 @@ test_route, R = test_self_route):
   empty_destination_silent        S
   stream_set_get_missing          R
   multi_select_do_it_empty        R
-  size_in_characters_ignored      R
+  size_in_characters_ignored      test_grape_switches, R
   background_missing              R
   help_font_missing               R
   surface_drawings_dropped        R
@@ -66,7 +66,7 @@ test_route, R = test_self_route):
   float_slot_refused              test_compile, test_float_slot, R
   putc_output_end_not_kept        R
   average_tree_resolves_to_simpos R
-  average_tree_missing            test_average_tree, R
+  average_tree_missing            test_average_tree, test_fuzzy_clustering, R
   grape_mark_not_aliased          test_grape_mark, R
   font_options_off                S, R
   font_option_dropped             test_io_window_font_option, S, R
@@ -75,6 +75,18 @@ test_route, R = test_self_route):
   float_number_string_missing     test_float_number_string, R
   float_number_string_truncated   test_float_number_string
   putt_float_refused              R
+  fuzzy_closure_dropped           test_fuzzy_clustering
+  fuzzy_not_symmetric             test_fuzzy_clustering
+  fuzzy_no_root                   test_fuzzy_clustering, R
+  fuzzy_order_not_kept            test_fuzzy_clustering
+  fuzzy_clustering_resolves_to_simpos  test_fuzzy_clustering_bound, R
+  fuzzy_clustering_missing        test_average_tree, test_fuzzy_clustering,
+                                  test_fuzzy_clustering_bound, R
+  string_reset_not_opaque         test_grape_switches, R
+  font_13_cells_off               test_grape_switches, R
+  font_13_cell_test_11            test_grape_switches, R
+  menu_regrow_missing             test_grape_switches, R
+  default_font_fallback_off       test_grape_switches, S, R
 Not proven: waiting_queue remove_frame/2 (stream_set get/2 leaving the
 other queues) changes nothing these routes show (planted as a no-op, no
 test failed, 2026-12-10).
@@ -534,6 +546,8 @@ class Units(unittest.TestCase):
                          [[['a', 'b', 'c']], [['a', 'b'], ['c']], [['a'], ['b'], ['c']]])
         # one side set only: made symmetric by the larger value
         self.assertEqual(fuzzy([[1, 0, .4], [0, 1, 0], [0, 0, 1]], ['a', 'b', 'c']),
+                         [[['a', 'c', 'b']], [['a', 'c'], ['b']], [['a'], ['c'], ['b']]])
+        self.assertEqual(fuzzy([[1, 0, 0], [0, 1, 0], [.4, 0, 1]], ['a', 'b', 'c']),
                          [[['a', 'c', 'b']], [['a', 'c'], ['b']], [['a'], ['c'], ['b']]])
         # clusters kept together: a-c 0.8 and b-d 0.6 interleaved in Objlist
         self.assertEqual(fuzzy([[1, 0, .8, 0], [0, 1, 0, .6], [.8, 0, 1, 0], [0, .6, 0, 1]],
