@@ -306,7 +306,14 @@ class Census(unittest.TestCase):
         # position); pimos_local_login_requester initiate/1, goal/1,
         # invoke/1 move past get_position/3 to directory retrieve/3 (no
         # file system mounted)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11177, 280))
+        # GRAPE past the average tree (2026-12-12, row by row against
+        # origin/master aa5a06dd's stand-ins, variable names normalised): 8
+        # rows more, all inherited from the as_mouse_input nature added to
+        # the superior_window stand-in, none gone, none changed:
+        # read_click_with_position/4,5 and read_with_click/3,4 on
+        # csp_break_superior_window and csp_inspector_menu, all refused
+        # (`receiver a slot constant`)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11185, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -367,7 +374,9 @@ class Census(unittest.TestCase):
         # the 102 new rows, none changed
         # CAL in ESP (above, test_totals' 17 new and 4 changed rows):
         # success +13, refused +4
-        self.assertEqual(dict(out), {'success': 3924, 'failure': 1391, 'refused': 5801, 'step limit': 29,
+        # GRAPE past the average tree (2026-12-12, the 8 new rows above):
+        # refused +8
+        self.assertEqual(dict(out), {'success': 3924, 'failure': 1391, 'refused': 5809, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -448,7 +457,9 @@ class Census(unittest.TestCase):
         # merged with origin/master 964113cd: master's categories plus these
         # CAL in ESP (test_totals' 17 new and 4 changed rows): run +13,
         # artefact +5, files +3 (directory retrieve/3), standin -4
-        self.assertEqual(dict(cats), {'run': 5347, 'artefact': 5553, 'standin': 53, 'machine': 8,
+        # GRAPE past the average tree (2026-12-12, test_totals' 8 new rows):
+        # artefact +8 (the refused rows)
+        self.assertEqual(dict(cats), {'run': 5347, 'artefact': 5561, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
