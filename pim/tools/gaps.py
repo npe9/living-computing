@@ -530,7 +530,7 @@ ORDER = [
      'cell 201 with crr run out after execute\'s run-out requeue, where the held words stop at 219f (a read '
      'of cell [R06] never written): an owner question on cell 201 and the run-out path, with rivals; then '
      'the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the '
-     'segments 1282 / 2023 (scsi_command on a VECTx command vector); the sweep\'s stops (MC-F4-1..3); '
+     'sweep\'s stops (MC-F4-1..3); '
      'toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and '
      '32d2 backed by a table-format reading against the CSP\'s make_builtin_table',
      ['BOOT-22', 'BOOT-06', 'MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'BOOT-01']),
@@ -549,7 +549,8 @@ ORDER = [
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp', 'APP-E:utter',
       'APP-E:txtstrct', 'FONT-kanji28']),
     ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to halt, psi/readme/cal_esp.md; '
-     'its debugger deb2.12 waits for the debugger classes), then KWIC, CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per '
+     'its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc runs; the keyword sheet waits for INSTALL (5) dbm, '
+     'refused at compile on new_atom/1 and value/2, psi/readme/kwic_esp.md), then CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per '
      'class or built-in, shared across the apps',
      ['APP-E:cal_esp', 'APP-E:kwic_esp', 'APP-E:cil', 'APP-E:kappa2', '@CLS', '@BLT']),
     ('F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (pmi '

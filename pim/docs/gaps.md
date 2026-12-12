@@ -21,13 +21,13 @@ the source file has the detail.
 | apps SIMPOS | 16 | 0 | 0 | 16 |
 | apps other | 3 | 0 | 0 | 3 |
 | census classes | 1 | 101 | 0 | 102 |
-| census built-ins | 149 | 0 | 0 | 149 |
+| census built-ins | 140 | 0 | 0 | 140 |
 | SIMPOS programs | 0 | 28 | 10 | 38 |
 | SIMPOS stand-ins | 0 | 159 | 0 | 159 |
 | fonts | 0 | 2 | 1 | 3 |
 | not held | 0 | 0 | 70 | 70 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **325** | **303** | **127** | **755** |
+| **all** | **316** | **303** | **127** | **746** |
 
 ## What next, in order (across tracks)
 
@@ -37,10 +37,10 @@ The owner's standing priorities it follows: PIM/m and SIMPOS first (multi-PE def
 demo); tutorial-usable SIMPOS, Librarian and Pmacs first (2026-12-02); the board steps last;
 the WASM port last. An `@` group names generated rows by id prefix.
 
-1. PIM/m first, F4 past the twenty-third milestone (docs/pu_fast_plan.md F4 status; ref/pu/readme/f4.md "F4, twenty-third milestone"): ipl:boot/0 stops at 660895, proceed at the OURS cell 201 with crr run out after execute's run-out requeue, where the held words stop at 219f (a read of cell [R06] never written): an owner question on cell 201 and the run-out path, with rivals; then the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the segments 1282 / 2023 (scsi_command on a VECTx command vector); the sweep's stops (MC-F4-1..3); toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a table-format reading against the CSP's make_builtin_table (rows: `BOOT-22`, `BOOT-06`, `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `BOOT-01`)
+1. PIM/m first, F4 past the twenty-third milestone (docs/pu_fast_plan.md F4 status; ref/pu/readme/f4.md "F4, twenty-third milestone"): ipl:boot/0 stops at 660895, proceed at the OURS cell 201 with crr run out after execute's run-out requeue, where the held words stop at 219f (a read of cell [R06] never written): an owner question on cell 201 and the run-out path, with rivals; then the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the sweep's stops (MC-F4-1..3); toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a table-format reading against the CSP's make_builtin_table (rows: `BOOT-22`, `BOOT-06`, `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `BOOT-01`)
 2. Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut down (A1, T1-T7); Pmacs's documented feature set merged 2026-12-11 (pmacs.md section 9: 20 of 21). Left: Pmacs's kana-kanji (no dictionary held) and the mark's drawing (owner decision 2), the Librarian's last four commands (Check, Uncompile, Delete, Predicates) and its other natures as reached, the held librarian_class_generator (L3), the debugger's leash, Debugger Menu and state window (deb2.12, DERIVED), the 5.0 session as a second script (recreation_plan.md section 1.3 item 7) (rows: `REC-S3`, `REC-S1`, `REC-S2`, `REC-S4`, `REC-A1`, `REC-A2`)
 3. The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme's open decisions): PAPYRUS at pmi ce in nj_prover @15c (a vector element 0: a kl0.py question, F6), GRAPE at class average_tree (no held definition: an owner decision), EUODHILOS at read_with_code/4, COGITO's .con route (open decision 1), GOG's [exit] and blt 6c on a float, Utter's blt 6a search_string_difference in sancho5 (past its kanji_28 font and kl0's pool code reference), TXTSTRCT's structure display; ICOTEXT is parked at LAX (owner 2026-12-10) (rows: `APP-E:papyrus`, `APP-E:fuzclust`, `APP-E:euod`, `APP-E:sum`, `APP-E:gog_esp`, `APP-E:utter`, `APP-E:txtstrct`, `FONT-kanji28`)
-4. The census applications by census cost (apps_plan.md section 1 E5's line): CAL in ESP runs (cal2.12 to halt, psi/readme/cal_esp.md; its debugger deb2.12 waits for the debugger classes), then KWIC, CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per class or built-in, shared across the apps (rows: `APP-E:cal_esp`, `APP-E:kwic_esp`, `APP-E:cil`, `APP-E:kappa2`, 102 `CLS-*` rows, 149 `BLT-*` rows)
+4. The census applications by census cost (apps_plan.md section 1 E5's line): CAL in ESP runs (cal2.12 to halt, psi/readme/cal_esp.md; its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc runs; the keyword sheet waits for INSTALL (5) dbm, refused at compile on new_atom/1 and value/2, psi/readme/kwic_esp.md), then CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per class or built-in, shared across the apps (rows: `APP-E:cal_esp`, `APP-E:kwic_esp`, `APP-E:cil`, `APP-E:kappa2`, 102 `CLS-*` rows, 140 `BLT-*` rows)
 5. F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (pmi ce with a vector element 0, blt 6c on a float, atomic/1 and structure/1 on a string), F6-4's two-float arm (open); sysinit's init microcode (F6-5..F6-9 done 2026-12-11) (rows: `REC-H1`, `REC-H2`, `REC-H3`)
 6. Boot register rows a held routine can lay (BUILD): run the held CSP's initialize / syspara_init for peno, pecx / pecy, (10 : 42), pmp_pes, wpkbb / wpkbl and the network table (rows: `BOOT-10`, `BOOT-12`, `BOOT-08`, `BOOT-09`, `BOOT-03`, `BOOT-15`)
 7. MENDELS's last open items, both owner questions: the closed PIMOS windows left on the PSI (recommended: keep), a TSL formula in the spc pane (the manual names none) (psi/MENDELS_STATE.md "Next") (rows: `APP-S:mendels`)
@@ -55,8 +55,8 @@ the WASM port last. An `@` group names generated rows by id prefix.
 One row per SIMPOS class missing for, and per built-in espc lacks in, the census rows of kappa2, cal_esp, kwic_esp, cil, gog_esp
 (`docs/esp_census.md`, generated by `psi/esp_census.py`; the rules are `census_rows()`'s
 docstring), de-duplicated across them. Per application (missing classes / built-ins espc lacks):
-kappa2 57 / 36; cal_esp 27 / 24; kwic_esp 26 / 19; cil 25 / 130; gog_esp 9 / 2.
-**De-duplicated: 102 classes (BUILD 1, RECONSTRUCT 101) and 149 built-ins (18 with a kl0 row of that name and operand count; 18 named by no held text, perhaps application predicates), 251 rows.**
+kappa2 57 / 36; cal_esp 27 / 24; kwic_esp 26 / 10; cil 25 / 130; gog_esp 9 / 2.
+**De-duplicated: 102 classes (BUILD 1, RECONSTRUCT 101) and 140 built-ins (18 with a kl0 row of that name and operand count; 11 named by no held text, perhaps application predicates), 242 rows.**
 
 ## The stand-in audit (per method)
 
@@ -67,7 +67,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (157 files with methods) | 1283 | 98 | 79 | 0 | 75 | 590 | 214 | 0 | 4 | 0 | 223 | 0 | block 1252, group 31 |
+| ESP stand-ins (157 files with methods) | 1287 | 98 | 79 | 0 | 75 | 593 | 215 | 0 | 4 | 0 | 223 | 0 | block 1256, group 31 |
 | Python models | 169 | 2 | 1 | 0 | 14 | 79 | 32 | 0 | 0 | 0 | 41 | 0 | LABELS 112, docstring 40, module 17 |
 
 57 of the 214 stand-in files define no method of their own (natures and slots only).
@@ -301,7 +301,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-S:celplace | celplace (No. 57) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 6 SIMPOS classes / 4 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:cohlex | cohlex (No. 65) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 1 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:consort | consort (No. 63) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-S:desq | desq (No. 64) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 7 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-S:desq | desq (No. 64) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 3 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:examds | examds (No. 67) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 11 SIMPOS classes / 5 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:gog_kl1 | gog_kl1 (No. 53) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 6 SIMPOS classes / 2 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:gpsstap | gpsstap (No. 60) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
@@ -333,7 +333,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-E:cil | Linguistic Knowledge Description Language (No. 40) | BUILD | NOT-RUN: census only: 25 SIMPOS classes missing, 23 beyond MENDELS, 128 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:sum | Summarizing Support System (No. 45) | BUILD | PARTIAL: 109 classes compile (title.v32 skipped, as INSTALL allows); from the debugger with MAN.j's line the Summarizing Progr... | the .con route (open decision 1), then get_class_id_atom_list/4 (psi/readme/sum.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:icotext | A Support System for Generating Controled Jpanese Text and S (No. 46) | BUILD | PARTIAL: compiles whole; from the system menu (OURS item) all windows open; the semantic-structure window, reopened from its (... | LAX/SAX parked by the owner 2026-12-10 (option (a)); which ict_gen INSTALL keeps: owner (psi/readme/icotext.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-E:kwic_esp | A Sentence Retrieval Tool: KWIC(on ESP) (No. 47) | BUILD | NOT-RUN: census only: 26 SIMPOS classes missing, 21 beyond MENDELS, 19 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-E:kwic_esp | A Sentence Retrieval Tool: KWIC(on ESP) (No. 47) | BUILD | PARTIAL: espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+2 OURS), 1 dropped, 205 predicates refused; from... | new_atom/1 and value/2 for dbD_Maker (a kl0/espc question), then INSTALL (5) on the held subset 5G.cil (psi/readme/kwic_esp.md), then RUN... | `docs/run_everything_plan.md` |
 | APP-E:utter | Experimental Dialogue System with Pragmatics-based Utterance (No. 48) | BUILD | PARTIAL: the held fts/qxt/sancho2/tour.ptf run USAGE 1-4.2 on kl0 with the stand-ins; the first turn runs to its utterances (R... | blt 6a search_string_difference/3: its meaning from the held schSTdf words or an owner decision (psi/readme/utter.md "Decision (b): the r... | `docs/run_everything_plan.md` |
 | APP-E:txtstrct | Text Structure Analysis System (No. 49) | BUILD | PARTIAL: in CTX's window make_txt and make_wmdata run from the held example; from the held .txt the .init is the held one line... | the structure display (does not end: putf at the buffer end, not the cursor), the display and compile commands: psi/readme/txtstrct.md, t... | `docs/run_everything_plan.md` |
 | APP-E:disc | An Experimental Discourse Analyzer (No. 50) | BUILD | PARTIAL: compiles whole; INSTALL 3's second route runs from the system menu and writes display1.data, display2.data and bunmya... | the display's other commands not driven: psi/readme/disc.md, then RUNS-MATCHES | `docs/run_everything_plan.md` |
@@ -457,7 +457,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | CLS-superuser_file_backup | class superuser##file_backup (tier -): needed by gog_esp | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-temporary_multiple_select_multi_column_menu | class temporary_multiple_select_multi_column_menu (tier D; perhaps an application class): needed by gog_esp; also missing for 2 other census row(s) | RECONSTRUCT | stand-in: none (census rule) | documented: PROSE TM-125 PDF p8-13 | `docs/esp_census.md` |
 
-### census built-ins (149)
+### census built-ins (140)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -511,18 +511,9 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BLT-set_system_register_2 | built-in set_system_register/2, espc lacks it: needed by cal_esp, cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-trace_off_0 | built-in trace_off/0, espc lacks it: needed by cal_esp, cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-trace_on_0 | built-in trace_on/0, espc lacks it: needed by cal_esp, cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
-| BLT-CHECK_OPTIONS_4 | built-in CHECK_OPTIONS/4, espc lacks it: needed by kwic_esp | BUILD | no kl0 row of that name | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
-| BLT-COMP_XOR_TAG_3 | built-in COMP_XOR_TAG/3, espc lacks it: needed by kwic_esp | BUILD | no kl0 row of that name | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
-| BLT-GET_BE_PATTERN_2 | built-in GET_BE_PATTERN/2, espc lacks it: needed by kwic_esp | BUILD | no kl0 row of that name | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
-| BLT-GET_QUEUE_CONTENTS_2 | built-in GET_QUEUE_CONTENTS/2, espc lacks it: needed by kwic_esp | BUILD | no kl0 row of that name | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
-| BLT-NEW_CELL_2 | built-in NEW_CELL/2, espc lacks it: needed by kwic_esp | BUILD | no kl0 row of that name | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
-| BLT-SIZE_OF_LIST_3 | built-in SIZE_OF_LIST/3, espc lacks it: needed by kwic_esp | BUILD | no kl0 row of that name | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
 | BLT-add_extended_4 | built-in add_extended/4, espc lacks it: needed by kwic_esp, cil; also by 1 other census row(s) | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-and_string_elements_5 | built-in and_string_elements/5, espc lacks it: needed by kwic_esp, cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-complement_string_elements_3 | built-in complement_string_elements/3, espc lacks it: needed by kwic_esp, cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
-| BLT-make_2 | built-in make/2, espc lacks it: needed by kwic_esp | BUILD | no kl0 row of that name | named by the ESP manual TeX (held) | `docs/esp_census.md` |
-| BLT-make_DictionarySource_7 | built-in make_DictionarySource/7, espc lacks it: needed by kwic_esp | BUILD | no kl0 row of that name | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
-| BLT-member_2 | built-in member/2, espc lacks it: needed by kwic_esp; also by 2 other census row(s) | BUILD | no kl0 row of that name | named by the ESP manual TeX (held) | `docs/esp_census.md` |
 | BLT-multiply_extended_4 | built-in multiply_extended/4, espc lacks it: needed by kwic_esp, cil; also by 1 other census row(s) | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-SScall_method_3 | built-in $$call_method/3, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-SScall_overridden_method_4 | built-in $$call_overridden_method/4, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
@@ -769,7 +760,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-set | set: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 7 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/set.esp` |
 | SI-shell | shell: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INFERENCE 1, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/shell.esp` |
 | SI-shell_command | shell_command: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1, OURS 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/shell_command.esp` |
-| SI-shell_stream | shell_stream: 11 of 11 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 9, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/shell_stream.esp` |
+| SI-shell_stream | shell_stream: 15 of 15 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3, INFERENCE 10, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/shell_stream.esp` |
 | SI-sorted_sequence | sorted_sequence: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/sorted_sequence.esp` |
 | SI-sound_generator | sound_generator: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/sound_generator.esp` |
 | SI-standard_choice_window | standard_choice_window: 16 of 16 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 13, INFERENCE 1, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_choice_window.esp` |

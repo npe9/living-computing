@@ -139,3 +139,41 @@ points, rendered by the run's own `--png` path or `tools/winview`, committed
 to `docs/simpos/screens/` (named `<app>_<n>_<step>.png`) in the same
 milestone commit, and listed in the report so the lead can send them to the
 owner.
+
+## Fonts: greatest fidelity, no boxes (owner, standing, 2026-12-12)
+
+The owner's words: "fonts have to be restored to the greatest fidelity
+possible. Don't leave boxes."
+
+- A glyph drawn as a box (or as any no-glyph placeholder) on a screen is a
+  defect to fix in the same milestone, not a look-only open item. Never
+  offer "leave it" as an option for a missing glyph.
+- Use the best source available, in this order: (1) the held font file
+  the program names, at its own size; (2) another held ICOT font holding
+  the glyph (grape_16, kanji_16, the PSI font files), scaled only if
+  the size differs; (3) a public-domain or freely licensed JIS bitmap font
+  of the same size and style (Shinonome, as in `psi/fonts/README.md`),
+  with source, version, checksum and terms recorded there; (4) a scaled
+  version of one of these. Label the result HELD / OURS-SUBSTITUTE /
+  OURS-SCALED per glyph range, in `psi/fonts/README.md`.
+- If a font is set too early (before the window has its form, etc.), fix
+  the order so the program's own font reaches the glyph, rather than
+  accepting the default font's box.
+- A glyph that no source holds is a FINDING naming the code point and the
+  sources searched; it goes to the owner, never silently left as a box.
+- Re-render the affected screens and say in the report which boxes were
+  removed and from which source.
+
+## The goal: everything documented, working (owner, standing, 2026-12-12)
+
+The owner's words: "Reconstructed is fine. The goal is to get everything
+that we know of working from the context."
+
+- "Done" means every feature, tool and application that the held context
+  documents (manuals, reports, figures, screenshots, the video, the census)
+  works. Where the code is not held, reconstruct it, labelled
+  (RECONSTRUCTED-FROM-MANUAL / INTERPOLATED / INFERENCE / OURS), with
+  citations.
+- "Not held" is never a reason to stop or to leave a feature out. It is a
+  reason to reconstruct. Stop for the owner only when the context gives two
+  readings that would behave differently, and then recommend one.
