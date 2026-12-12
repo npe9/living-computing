@@ -392,7 +392,7 @@ boxes.
    keep Objlist's order with each cluster together, so no arcs cross
    (OURS). Labels: the method RECONSTRUCTED-FROM-MANUAL, the level and
    order rules INTERPOLATED, the body OURS. test_fuzzy_clustering pins
-   five cases, none from a printed source.
+   six cases, none from a printed source.
 4. **The tree** (fuzclust_20): rice and noodles under one fork, bread
    beside them under the root; the held sketch_graph lays it out.
    "noodles" is drawn "noodle": HELD behaviour, not a defect.
