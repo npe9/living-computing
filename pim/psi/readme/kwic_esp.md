@@ -53,8 +53,8 @@ cannot be compiled.
     The subset is the smallest text, `5G.cil` (94,332 bytes of the 11
     MB), and `db/idiom`. dbD_Maker's goal/1 now runs, and stops at
     `simpos: send simpos##directory:retrieve_with_wildcard/3 (not in the
-    stand-in)` (dbD_Maker @499), before any value/2 or new_atom/1 call
-    (test_dbm_stop).
+    stand-in)` (dbD_Maker @499), before any value/2 call (which would
+    refuse) (test_dbm_stop).
 
 ## Compile
 
@@ -188,12 +188,13 @@ recommended" (docs/pu_fast_plan.md F6-13..F6-15; ref/psi3/README.md
 
 1. **How to reach INSTALL (5).** (a) was taken for the compile (F6-15):
    both are in espc. dbm now stops at the stand-in's missing directory
-   retrieve_with_wildcard/3. value/2's meaning on KWIC's operand (most
-   likely an atom: its number) is not witnessed, so it will refuse when
-   reached.
+   retrieve_with_wildcard/3. value/2's operand there is an element of a
+   WORD record read from the .cil text (dbDM.esp:363-371), its type not
+   determined, and no value part but a string's is witnessed, so it will
+   refuse when reached.
    - Recommendation: add retrieve_with_wildcard/3 to the stand-in from
-     held SIMPOS use. When value/2 is reached, decide its atom arm (an
-     owner decision on an INFERENCE meaning) or rewrite the one call in
+     held SIMPOS use. When value/2 is reached, see the operand's type and
+     decide that arm (an owner decision on an INFERENCE meaning) or rewrite the one call in
      the driver (OURS, labelled).
 2. **The full database.** Is running dbm on all 16 texts (11 MB) wanted, or
    is `5G.cil` the standing subset? Recommendation: 5G.cil.

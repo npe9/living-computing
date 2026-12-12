@@ -2196,6 +2196,8 @@ class F6TenthMilestone(unittest.TestCase):
       class_name_simpos_only (class_name/2 refused outside simpos):
         test_kwic_esp test_sheet_stop, test_start_route.
       value_executes (blt 12 gives its operand back): test_value.
+      unparse_hash_op_dropped (`##` not among the write operators):
+        test_unparse_qualified_term.
       espc_value_missing, espc_new_atom_missing (no espc row):
         test_kwic_esp test_compile, test_dbm_refused, test_dbm_stop."""
 
@@ -2336,6 +2338,17 @@ class F6TenthMilestone(unittest.TestCase):
         t, q = esp_reader.read_terms(K, "declaration_class(db29s##declaration_table). 'a##b'.")
         self.assertEqual(repr(K.deref(t).args[1]), repr(K.Vec([A('##'), A('db29s'), A('declaration_table')])))
         self.assertEqual(K.deref(q), A('a##b'))
+
+    def test_unparse_qualified_term(self):
+        # F6-13: putt/2's text for the term '##'(pkg, name) is the text it
+        # was read from: `##` is a system operator (xfx 50, esp_reader
+        # SYSTEM_OPS), written as one by unparse's operator arm, so a read
+        # then a write gives pkg##name back (before, the reader gave one
+        # atom, written bare)
+        import esp_reader
+        import simpos_files
+        (t,) = esp_reader.read_terms(K, "{\"KWIC\", yourei_v2##sysLoader}.")
+        self.assertEqual(simpos_files.unparse(K, t), '{"KWIC",yourei_v2##sysLoader}')
 
     def test_ntosfl_float(self):
         # F6-12: a float gives itself; an integer converts as before

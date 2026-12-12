@@ -1902,7 +1902,8 @@ kl0. Each is answered by held code first.
    file; the held Librarian copy (ds_bep.esp:2732) builds '##'(P, N).
    `psi/esp_reader.py` QUALIFIED_TERM (INFERENCE that SIMPOS's reader
    did so). `psi/simpos_files.py` unparse writes the term back as
-   `pkg##name`. Reach: the login file's menu items become terms. The
+   `pkg##name` (`##` is a system operator, xfx 50; test_kl0
+   test_unparse_qualified_term). Reach: the login file's menu items become terms. The
    coordinator stand-in's swept_first/1 takes the term (the PMACS sweep:
    test_tutorial's screens are unchanged). test_boot_route's reader pin
    and the debugger lookup, and test_espc test_step3l_b6_b8's item
@@ -1921,9 +1922,9 @@ kl0. Each is answered by held code first.
    kappa##term_code str8_to_str16/1 @108 `12 01 01 00` and @116
    `12 02 02 00` (TERMCODE.ESP:185 / :191 `value(String,ADR)`, each
    followed by word/3 / set_word/3 on ADR). The meaning is not laid. The
-   held use gives a string's storage address (not modelled), and KWIC's
-   (dbDM.esp:575) most likely passes an atom, whose number is not
-   witnessed. So `op_value` refuses every operand (recommendation: an
+   held use gives a string's storage address (not modelled). KWIC's
+   operand (dbDM.esp:575) is an element of a WORD record read from the
+   .cil text (dbDM.esp:363-371), its type not determined. So `op_value` refuses every operand (recommendation: an
    owner decision, if KWIC's INSTALL (5) is wanted). That
    str8_to_str16/1 is still refused in espc check kappa2 (built-in
    inhibit_interrupt/0), so the held cells do not check espc's row.
@@ -1934,7 +1935,7 @@ kl0. Each is answered by held code first.
 
 ### Injections (OBSERVED 2026-12-12)
 
-`tools/injections/kl0_f6_tenth.json`: 11 injections, 11 caught, each the
+`tools/injections/kl0_f6_tenth.json`: 12 injections, 12 caught, each the
 set in `test_kl0 F6TenthMilestone`'s header (the last six run
 psi/test_kwic_esp.py too). `kl0_check --injections --check` as at the
 ninth milestone (no syspsi rule changed).

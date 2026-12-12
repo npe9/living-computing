@@ -130,6 +130,22 @@
     "test_dbm_refused",
     "test_dbm_stop"
    ]
+  },
+  {
+   "name": "unparse_hash_op_dropped",
+   "file": "psi/simpos_files.py",
+   "old": "            if name in (',', '|'):\n",
+   "new": "            if name in (',', '|', '##'):\n",
+   "tests": [
+    "psi/test_kl0.py",
+    "psi/test_tutorial.py",
+    "psi/test_tutorial_me.py",
+    "psi/test_live.py",
+    "psi/test_boot_route.py"
+   ],
+   "expect": [
+    "test_unparse_qualified_term"
+   ]
   }
  ]
 }

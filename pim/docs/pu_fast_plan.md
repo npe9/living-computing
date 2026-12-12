@@ -1489,7 +1489,7 @@ F6-13. **`pkg##name` read as the term '##'(pkg, name); kl0's class
     reader gave the term (`psi/esp_reader.py` QUALIFIED_TERM; kl0
     `class_atom_name`, CLASS_TERM_NAME; get_class_id_in_package/6 in
     `psi/librarian_simpos.py`). `unparse` writes the term back as
-    `pkg##name`. The coordinator stand-in's swept_first/1 takes the term
+    `pkg##name` (`##` is already a system operator, xfx 50). The coordinator stand-in's swept_first/1 takes the term
     too. Status: done. KWIC's file-scoped conversion and two wrappers
     are removed.
 F6-14. **class_name/2 gives the bare name for every package** (KWIC's
@@ -1503,8 +1503,9 @@ F6-15. **value/2 = blt 12 (VALUE?), decoded and not executed; new_atom/1
     (TERMCODE.ESP:185 / :191 `value(String,ADR)`, each followed by word/3
     / set_word/3 on ADR). The held microcode names blt 12 VALUE?. The
     row is INFERENCE in its semantics only. The held use gives a string's
-    storage address, which kl0 does not model. KWIC's use (dbDM.esp:575)
-    most likely passes an atom, whose value part (its number) is not
+    storage address, which kl0 does not model. KWIC's operand
+    (dbDM.esp:575) is an element of a WORD record read from the .cil text
+    (dbDM.esp:363-371), its type not determined; no other value part is
     witnessed. So every operand is refused (a recommendation; owner
     decision if KWIC's INSTALL (5) is wanted). new_atom/1 is the existing
     blt 18 INFERENCE row, now in espc's BUILTINS. Status: KWIC's

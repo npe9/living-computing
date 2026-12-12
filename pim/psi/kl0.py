@@ -3938,10 +3938,12 @@ class Machine:
         01 00` (TERMCODE.ESP:185 `value(String,ADR)`, then word/3 on ADR);
         the held microcode names blt 12 VALUE?.  Decoded, not executed:
         the one held use passes a string and gets its storage address,
-        which kl0 does not model, and KWIC's use (dbDM.esp:575, a feature
-        value stored in a 32-bit key string) is most likely an atom, whose
-        value part (its number) is not witnessed: every operand refused (a
-        recommendation in ref/psi3/README.md "KWIC's questions").
+        which kl0 does not model.  KWIC's operand (dbDM.esp:575, stored in
+        a 32-bit key string element) is an element of a WORD record read
+        from the .cil text (dbDM.esp:363-371); its type is not determined,
+        and no value part other than a string's is witnessed: every
+        operand refused (a recommendation in ref/psi3/README.md "KWIC's
+        questions").
         Injection 'value_executes' (tools/injections/kl0_f6_tenth.json)."""
         t = deref(self.x[a])
         raise Refusal('built-in', 'value/2 of %r: the word\'s value part (an address, an atom '

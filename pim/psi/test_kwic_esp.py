@@ -179,8 +179,8 @@ class Session(unittest.TestCase):
     def test_dbm_stop(self):
         # INSTALL (5) `dbm` since the F6 tenth milestone (espc new_atom/1
         # and value/2): dbD_Maker's goal/1 runs, and stops at the first
-        # SIMPOS method the stand-in lacks, before any value/2 or
-        # new_atom/1 is reached (OBSERVED 2026-12-12)
+        # SIMPOS method the stand-in lacks, before any value/2 (which
+        # would refuse) is reached (OBSERVED 2026-12-12)
         stop, rep = session('dbm')
         self.assertEqual(stop, 'simpos: send simpos##directory:retrieve_with_wildcard/3 (not in the stand-in)')
         self.assertEqual(rep['where'][:1], ['yourei_v2##dbD_Maker @499'])

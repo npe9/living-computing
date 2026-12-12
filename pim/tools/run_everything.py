@@ -436,7 +436,7 @@ def build():
                   'since F6-15 (espc new_atom/1, value/2) and dbm stops at the stand-in\'s missing '
                   'directory retrieve_with_wildcard/3')
             nxt = ('directory retrieve_with_wildcard/3 in the stand-in, then INSTALL (5) on the held subset '
-                   '5G.cil; value/2 on an atom is an owner decision when reached (psi/readme/kwic_esp.md)')
+                   '5G.cil; the meaning of value/2 on its operand is an owner decision when reached (psi/readme/kwic_esp.md)')
         if name == 'sum':
             # 2026-12-10 (psi/readme/sum.md, psi/test_sum.py)
             cls = 'PARTIAL'
