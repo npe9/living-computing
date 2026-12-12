@@ -260,9 +260,29 @@ class Machine:
         c = h[1]
         nxt = self.M(c)
         if nxt[0] == ATOM:
-            raise Unreached('R1a empty: the refill not modelled')
+            if 'r1a_refill_off' in INJECTED:
+                raise Unreached('R1a empty: the refill not modelled')
+            # F4 twenty-first milestone (OBSERVED ipl:boot/0 5863,
+            # new_string of 2 cells, HELD 1e32 332d-3330 3365-336a): R1a's
+            # last record popped as it stands, then eight 2-cell records
+            # carved from R1f, as the sized refill (sized_refill's words
+            # 3365-336a): R1a := {REFo, the first}.  Injection
+            # 'r1a_refill_off' (the old raise)
+            self.sized_refill_r(0x1a, 2)
+            return c
         self.setR(0x1a, nxt)
         return c
+
+    def sized_refill_r(self, reg, n):
+        """sized_refill with the list head in a register (R1a)"""
+        base = self.R(0x1f)[1]
+        k_n = self.SIZED_REFILL_BLOCKS
+        for k in range(k_n):
+            self.setM(base + n * k, (VECT0x, base + n * (k + 1)) if k < k_n - 1 else NIL)
+        self.setM(base + n * k_n, NIL)
+        self.setR(reg, (REF, base))
+        self.setR(0x1f, (VECT0x, base + n * k_n))
+        self.setR(3, (INT, M32))
 
     def popn(self, n):
         """an n-cell record off the sized list head at (10 : n)

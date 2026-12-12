@@ -44,7 +44,11 @@ def marked(m, n, unbound=False):
         return w
     if w[0] == REF and mh and not unbound and 'smv_mhook_o_off' not in pimf.INJECTED \
             and (m.M(w[1])[0] == MHOOK
-                 or m.M(w[1])[0] == UNDF and 'smv_unbound_o_off' not in pimf.INJECTED):
+                 or m.M(w[1])[0] == UNDF and 'smv_unbound_o_off' not in pimf.INJECTED
+                 # F4 twenty-first milestone (OBSERVED ipl:boot/0 5529, the
+                 # same 8 held words on a REFo to a HOOKo variable; injection
+                 # 'smv_hook_o_off')
+                 or m.M(w[1])[0] == HOOK and 'smv_hook_o_off' not in pimf.INJECTED):
         # (an unbound variable the same: SYNTHETIC f4_arms smv_refo_unbound,
         # held-stop at 32d2 before the reading; injection 'smv_unbound_o_off')
         # F4 fourteenth milestone (OBSERVED, ipl:boot0 1703; 32b8 32ba-32bd

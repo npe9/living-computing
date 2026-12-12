@@ -1167,19 +1167,18 @@ ODPF2_OTHER_DEREF = True
 # entry itself ran with COND false: 2979 -> 0ce0 returned at once on the
 # REFx, and 2929 added the unbound cell's 0 (A7 := {INTo, 2} at boot/0
 # 5131), against pimm.py's suspension.  Scoped as narrowly as the evidence
-# allows, and inert outside F4: the sets start empty and f4_count's
-# F4_SETUP fills them with what the counted run met (ipl:boot/0): the
-# kinds b_add (5131, 5140) and b_multiply (5138); x through one pointer,
-# REFx (5131, 5138) and REFo (5140); its end UNDF (5131, 5140) or HOOKx
-# (5138: a variable b_add's goal already waits on).  NOT run: y unbound
-# (0d88), other kinds (b_subtract, b_shift_left, ...), a chain of two,
-# HOOKo / MHOOK ends.  A bound end (REFx -> INTo, synth_check's
+# allows, and inert outside F4: ODPF2_UNBOUND starts empty and f4_count's
+# F4_SETUP adds each (kind, x's tag as held, the end's tag) the counted
+# run met on ipl:boot/0, one through one pointer each: (b_add, REFx, UNDF)
+# 5131, (b_multiply, REFx, HOOKx) 5138 (a variable b_add's goal already
+# waits on), (b_add, REFo, UNDF) 5140.  NOT run: y unbound (0d88), other
+# kinds (b_subtract, b_shift_left, ...), the other combinations, a chain
+# of two, HOOKo / MHOOK ends.  A bound end (REFx -> INTo, synth_check's
 # synth_odpf2_refx; REFx -> INTx at boot/0 5206) keeps the entry.
-# Injections 'off_odpf2_unbound_*' (f4_count: each set entry left out).
+# Injections 'off_odpf2_unbound_*' (f4_count: each triple left out) and
+# 'odpf2_unbound_row7' (entry | 7, the illegal-x exit: the rival row).
 ODPF2_UNBOUND_ROW = 4
-ODPF2_UNBOUND_KINDS = set()
-ODPF2_UNBOUND_TAGS = set()
-ODPF2_UNBOUND_OWN = set()
+ODPF2_UNBOUND = set()
 #   S_MATCH_MRB_ON (U3e eleventh step, 2026-12-01; INFERENCE): S_CHAIN_MATCH
 #   also when the word reached through pointers is the immediate's tag
 #   with its OWN MRB on ({REFx, S} -> {LISTx, ..}), by the same chain code
@@ -1685,9 +1684,9 @@ def setup(pu, name):
             if ODPF2_OTHER_DEREF:
                 pu.wr[mekbn.MDR1], _last = deref(pu, pu.wr[mekbn.MDR1])
             pu.cond, pu.cond_cycle = False, 'S'
-            if ODPF2_UNBOUND_ROW is not None and base(name) in ODPF2_UNBOUND_KINDS \
-                    and _last is not None and pu.an[pu.ir_field('x')][0] in ODPF2_UNBOUND_OWN \
-                    and pu.wr[mekbn.MDR1][0] in ODPF2_UNBOUND_TAGS \
+            if ODPF2_UNBOUND_ROW is not None and _last is not None \
+                    and (base(name), pu.an[pu.ir_field(mdr)][0], pu.wr[mekbn.MDR1][0]) \
+                    in ODPF2_UNBOUND \
                     and pu.tgt[5][pu.wr[mekbn.MDR1][0] & 63] == UNBOUND_ROW5:
                 # ODPF2_UNBOUND_ROW (F4 twenty-first milestone, owner
                 # decision 31, below): the unbound row, entry | 4

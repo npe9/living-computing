@@ -5,7 +5,7 @@ from pimf import (routine, Unreached, sx16, fmt, M32, INT, ATOM, LIST, REF, UNDF
                   CDESC, VECT0, VECT, NIL, COD, VDESC, HOOK)
 
 
-def sderef(m, w, mhook=False, hooked=False):
+def sderef(m, w, mhook=False, hooked=()):
     """the S stage's dereference of an operand (setup.deref): -> (value,
     refs) with refs the REF words followed; value None when the chain
     ends at an unbound cell (UNDF), refs[-1] then the variable.  mhook:
@@ -20,10 +20,10 @@ def sderef(m, w, mhook=False, hooked=False):
         refs.append(w)
         if c[0] == UNDF or mhook and c[0] == 0x0c and 'mhook_guard_off' not in pimf.INJECTED:
             return None, refs
-        if hooked and c[0] in (0x0a, 0x0b):
-            # hooked: a variable other goals wait on counts as unbound (F4
-            # twenty-first milestone, decision 31's body built-ins:
-            # bodies.int_operand)
+        if c[0] in hooked:
+            # hooked: the hook tags (a variable other goals wait on) that
+            # count as unbound (F4 twenty-first milestone, decision 31's
+            # body built-ins: bodies.int_operand; HOOKx only run)
             return None, refs
         if c[0] in (0x0a, 0x0b, 0x0c, 0x28):     # (0x0c MHOOK: sixth milestone)
             # a hooked variable or a merger's input cell: no arm of the

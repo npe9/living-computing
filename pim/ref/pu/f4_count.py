@@ -1473,14 +1473,11 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             # F4 twenty-first milestone (owner decision 31): an ODPF 2
             # entry whose operand's dereference ends at an unbound variable
             # starts at its unbound row, entry | 4 = 'call 0d87'
-            # (setup.ODPF2_UNBOUND_ROW, INFERENCE): the kinds, the operand's
-            # own tags and the end tags met on ipl:boot/0
-            'odpf2_unbound_b_add': ('ODPF2_UNBOUND_KINDS', 'b_add'),            # 5131, 5140
-            'odpf2_unbound_b_multiply': ('ODPF2_UNBOUND_KINDS', 'b_multiply'),  # 5138
-            'odpf2_unbound_refx': ('ODPF2_UNBOUND_OWN', 0x07),                  # 5131, 5138
-            'odpf2_unbound_refo': ('ODPF2_UNBOUND_OWN', 0x06),                  # 5140
-            'odpf2_unbound_undf': ('ODPF2_UNBOUND_TAGS', 0x08),                 # 5131, 5140
-            'odpf2_unbound_hookx': ('ODPF2_UNBOUND_TAGS', 0x0b),                # 5138
+            # (setup.ODPF2_UNBOUND_ROW, INFERENCE): each (kind, x as held,
+            # the end) met on ipl:boot/0
+            'odpf2_unbound_add_refx': ('ODPF2_UNBOUND', ('b_add', 0x07, 0x08)),       # 5131
+            'odpf2_unbound_mul_hookx': ('ODPF2_UNBOUND', ('b_multiply', 0x07, 0x0b)),  # 5138
+            'odpf2_unbound_add_refo': ('ODPF2_UNBOUND', ('b_add', 0x06, 0x08)),       # 5140
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
             'wint_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_integer')}
@@ -2660,8 +2657,17 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'ba_unbound_off', 'ba_hooked_off', 'bb_susp_hookx_off', 'bb_susp_hooked_off',
            'sve_unbound_off', 'refx_intx_off', 'nv_small_off', 'wint_refx_intx_off',
            'cval_head_stamp_off', 'cval_refo_strg_off', 'gv_vect_dcode_off',
-           'gv_ints_equal_off'):
+           'gv_ints_equal_off', 'smv_hook_o_off', 'gv_var_mhook_off', 'cval_v3_off',
+           'r1a_refill_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
+
+
+@injection('odpf2_unbound_row7')
+def _inj_odpf2_unbound_row7():
+    """decision 31's rival row: entry | 7 (the jump to the illegal-x exit
+    2975, family (A)'s row 4 vs 7 question) instead of entry | 4 ('call
+    0d87')"""
+    SU.ODPF2_UNBOUND_ROW = 7
 
 
 @injection('sr_lz_sign')

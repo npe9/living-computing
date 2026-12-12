@@ -16,15 +16,19 @@ def int_operand(m, n):
     w = m.A(n)
     if w[0] == INT:
         return w
-    ba = n == m.x and m.name in BA_UNBOUND_KINDS
-    v, refs = sderef(m, w, hooked=ba and 'ba_hooked_off' not in pimf.INJECTED)
+    ba = n == m.x and any(k == m.name and o == w[0] for k, o, _e in BA_UNBOUND)
+    hooked = {e for k, o, e in BA_UNBOUND if k == m.name and o == w[0] and e != UNDF} \
+        if ba and 'ba_hooked_off' not in pimf.INJECTED else ()
+    v, refs = sderef(m, w, hooked=hooked)
     if v is None and ba and len(refs) == 1 \
-            and refs[0][0] in (REF, REFx) and 'ba_unbound_off' not in pimf.INJECTED:
-        # F4 twenty-first milestone, owner decision 31: x through one REFx
+            and (m.name, w[0], m.M(refs[0][1])[0]) in BA_UNBOUND \
+            and 'ba_unbound_off' not in pimf.INJECTED:
+        # F4 twenty-first milestone, owner decision 31: x through one REF
         # to an unbound variable: the entry's unbound row (setup
         # ODPF2_UNBOUND_ROW, entry | 4 = 'call 0d87') -> 0dd9 -> 4d80, the
-        # shared suspension (decision 25).  OBSERVED once (ipl:boot/0 5131,
-        # b_add).  Injection 'ba_unbound_off' (the old raise)
+        # shared suspension (decision 25).  OBSERVED once per triple
+        # (BA_UNBOUND).  Injections 'ba_unbound_off' (the old raise),
+        # 'ba_hooked_off' (the HOOKx end raises again)
         body_builtin_suspend(m, w, refs, 1)
     if v is not None and v[0] == INT | 1 and len(refs) == 1 and refs[0][0] == REFx \
             and 'refx_intx_off' not in pimf.INJECTED:
@@ -40,7 +44,9 @@ def int_operand(m, n):
     return v
 
 
-BA_UNBOUND_KINDS = {'b_add', 'b_multiply'}     # decision 31's kinds run (setup.ODPF2_UNBOUND_KINDS)
+# decision 31's (kind, x as held, the end's tag) run on ipl:boot/0, as
+# setup.ODPF2_UNBOUND (f4_count F4_SETUP): 5131, 5138, 5140
+BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, UNDF)}
 
 
 # arith (b_add, b_subtract): arith.py (F3 family (A))
@@ -246,7 +252,7 @@ def bb_suspend(m, var_ref, ops):
     op = m.cell[1] >> 24 & 255
     var = var_ref[1]
     old = m.M(var)
-    hooked = var_ref[0] == REFx and old[0] & ~1 == HOOK_TAG \
+    hooked = var_ref[0] == REFx and old[0] == HOOK_TAG | 1 \
         and 'bb_susp_hooked_off' not in pimf.INJECTED
     if var_ref[0] not in (REF, REFx) or old[0] != UNDF and not hooked:
         raise Unreached('%s: the suspension on %s holding %s, not run'
@@ -420,7 +426,11 @@ def collect_value_3000(m):
         m.setM(w[1], h)
         m.setR(0x19, (h[0], w[1]))
         return
-    if w[0] == VECT0 + 12 or w[0] == VECT0 + 8 and 'cval_v4_off' not in pimf.INJECTED:
+    if w[0] == VECT0 + 12 or w[0] == VECT0 + 8 and 'cval_v4_off' not in pimf.INJECTED \
+            or w[0] == VECT0 + 6 and 'cval_v3_off' not in pimf.INJECTED:
+        # (a VECT3o: F4 twenty-first milestone, OBSERVED ipl:boot/0 5839,
+        # HELD 7 words 3010 302c 3078-307c: onto (10 : 3); injection
+        # 'cval_v3_off')
         # (a VECT4o: F4 nineteenth milestone, OBSERVED ipl:boot/0 4604, HELD
         # 7 words 3010 302e 3078-307c: onto (10 : 4) the same; injection
         # 'cval_v4_off'.  VECT2o / 3o / 5o NOT run)

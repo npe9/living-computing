@@ -168,7 +168,13 @@ def unify(m, a, b):
             m.setM(wa[1], (tag, wb[1]))
     elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and ra[0][0] == REF and rb[0][0] == REF \
-            and m.M(wb[1])[0] & ~1 == HOOK and 'gv_var_hook_off' not in pimf.INJECTED:
+            and (m.M(wb[1])[0] & ~1 == HOOK
+                 # F4 twenty-first milestone (OBSERVED ipl:boot/0 5561, HELD
+                 # 16 words 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e72 0c10 0c11
+                 # 0800 0954 0955 2e0f 2e00 2e6f): an MHOOKed A[y] the same;
+                 # injection 'gv_var_mhook_off'
+                 or m.M(wb[1])[0] == MHOOK and 'gv_var_mhook_off' not in pimf.INJECTED) \
+            and 'gv_var_hook_off' not in pimf.INJECTED:
         # F4 tenth milestone (SYNTHETIC on the held words, f4_arms
         # gv_var_hook): A[x] unbound, A[y]'s variable hooked: [A[x]'s cell]
         # := {REFo, A[y]'s cell}, as the var-var arm (the hook stays)
