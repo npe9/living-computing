@@ -33,9 +33,14 @@ fts##estimate @359's blt f4 on two floats (F6 seventh milestone,
 2026-12-11: f4 compares as blt 66), and since the F6 eighth milestone
 (2026-12-11: rows blt 39 first_location, 2d set_location_element) runs
 through qxt, which writes the turn's m_content / m_gen terms. It then
-fails in tour##sancho_driver, whose response window needs
-font:kanji_28.font (held by no file): the turn backtracks (16 generator
-runs) and the session idles at the situation menu.
+failed in tour##sancho_driver, whose response window needs
+font:kanji_28.font (held by no file): the turn backtracked (16 generator
+runs) and the session idled at the situation menu. Since the F6 ninth
+milestone (2026-12-11/12: kanji_28 a substitute for kanji_16, and kl0
+reading a pool's code reference as one cell) sancho2's generator runs
+and stops in sancho5 jgmor_subname/2 at blt 6a,
+search_string_difference/3, which has no KL0 row ("Done (2026-12-11/12"
+below).
 
 No printed dialogue is held: USAGE names the steps but prints no screen.
 The README cites two IPSJ 44th-meeting papers, which are not held. So
@@ -216,6 +221,60 @@ program's slip; the held route stays the default and stays pinned.
     @6af / @6c2); not followed.
   - Next: font:kanji_28.font (a substitute), then sancho2's surface
     generation.
+
+- **Done (2026-12-11/12, F6 ninth milestone; owner "do recommended")**:
+  font:kanji_28.font is entered for kanji_16.font's file in
+  `utter.install` on every route (`mendels.substitute_font`,
+  OURS-SUBSTITUTE, as psi/gog_esp.py, icotext.py and sum.py; gaps row
+  FONT-kanji28). sancho_driver's response window is made (activate,
+  show) and sancho2's surface generator runs.
+  - **Then a kl0 pool bug, fixed.** With the font alone, each generator
+    run sent `:assert(#qxt, ...)` a display string where sancho5.esp
+    (sancho_perspective's third clause, @26c `pmi a9 01 fd af`) has the
+    structure `sancho(perspective=none)`; qxt's objterm create/4 has no
+    clause for a string, so the run failed and the turn backtracked (16
+    runs). The cause was kl0.py's pool reader: sancho5's pool holds the
+    two words `0c00 0546`, ONE cell, a code reference (@546 is
+    `$sancho_connective/2$0`, the hook goal of sancho5.esp's
+    `bind_hook(Hook, :sancho_utter(...))`), and kl0 read them as two
+    'raw' constants, so every later constant of the class was read one
+    cell late. Read as one cell (`kl0._pterm`, POOL_CODE_REF;
+    KNOWN-PLAINTEXT: its seven later references then agree with the
+    source's argument types, lists for sancho_utter, strings for
+    display_string/3, the structure at @26c), and a code-reference
+    constant refuses if built (none is built on the route). The same
+    two-word form is held in kappa and pimscsi classes, and there it is a
+    second witness: espc's kappa2 comparison (which reads the held pool
+    with the same reader) moves 7 predicates out of 'other', one of them
+    to exact (kappaUPT_ACC_KP make_CON_data/5; psi/test_espc.py
+    test_kappa2, 2,011 -> 2,012 exact); the other pool
+    words kl0 reads as 'raw' (8b00, 8c00, 9800 ...) are not understood
+    and are left as they were.
+  - **The stop now**: `opcode: blt 6a (sancho2##sancho5 @f4)`, the turn's
+    first generator run, in sancho5 jgmor_subname/2 (sancho5.esp:217-221,
+    `:get_atom_string(#symbolizer,X,X1), :get_atom_string(#symbolizer,
+    Y,Y1), search_string_difference(X1,Y1,P), P>0`). blt 6a is schSTdf
+    in syspsi's mnemonic table (asm/pu_sysinit.py --mnemonics 16a);
+    search_string_difference/3 is in TM-388 App D's list (KL0.md) but no
+    held text gives its meaning, so it has no kl0_opcodes.tsv row (a KL0
+    question: read the held SchSTdf words, or an owner decision on an
+    INFERENCE). The dialogue window now holds the turn as on the held
+    route (no backtracking repeat), and the debugger window one
+    generator run's traces (3 m_gen).
+  - Is a string atomic? kl0.py's blt 14 says no (OURS). syspsi's ATMIC?
+    (sysidat 114, start 1085, TDPF 6: a case branch at 1050 | 5280 column
+    1) agrees under the KL0.md tag pairing (strg 3): the integer, atom and
+    float rows (1054) end, the tag-3 row (1058) goes to the fail word 08c3
+    (HELD words, read, not run). The same table's STRCT? (1051 | column 1)
+    ends on the tag-3 row: a string is a structure on the held words,
+    where kl0.py's blt 15 takes only a vector or a list cell (a kl0.py
+    question; ref/psi3/README.md "Ninth milestone"; no route reaches it
+    now).
+  - Pinned in `RepairRoute.test_repair_sancho` (2 sancho_gen sends, no
+    string asserted), `test_pool_code_ref` (sancho5's pool cells),
+    `test_repair_stop` and `test_repair_output`. Injections
+    `kanji_28_not_substituted` and `pool_code_ref_split` are caught
+    (tools/injections/utter.json).
 
 ## FINDING: the knowledge evaluator compares a fresh variable (HELD)
 

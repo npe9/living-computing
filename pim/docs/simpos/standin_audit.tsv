@@ -127,7 +127,7 @@ psi/standin/as_superior.esp	95	as_superior:read/3	RECONSTRUCTED-FROM-MANUAL	bloc
 psi/standin/as_superior.esp	101	as_superior:read/6	INFERENCE	block	-
 psi/standin/as_superior.esp	112	as_superior:read_with_code/3	INFERENCE	block	-
 psi/standin/as_superior.esp	123	as_superior:read_sense/6	INFERENCE	block	yes
-psi/standin/as_superior.esp	144	as_superior:input_data/6	INFERENCE	block	-
+psi/standin/as_superior.esp	143	as_superior:input_data/6	INFERENCE	block	-
 psi/standin/basic_window.esp	92	basic_window:class create/3	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/basic_window.esp	159	basic_window:activate/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/basic_window.esp	168	basic_window:activate/2	INFERENCE	block	-
@@ -1434,6 +1434,7 @@ psi/simpos_files.py	0	standard_output_file:putt/2	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	standard_output_file:putt/4	INTERPOLATED	LABELS	-
 psi/kl0.py	0	symbolizer:class enter_atom/3	PRINTED	docstring	-
 psi/kl0.py	0	symbolizer:class get_atom_string/3	INTERPOLATED	docstring	yes
+psi/kl0.py	0	symbolizer:class get_atom_token/3	INFERENCE	docstring	-
 psi/kl0.py	0	symbolizer:class get_ch_string_string/3	INTERPOLATED	docstring	-
 psi/kl1graph_simpos.py	0	symbolizer:class get_object_string/3	INFERENCE	LABELS	-
 psi/kl0.py	0	symbolizer:class get_quoted_atom_string/3	INTERPOLATED	docstring	-

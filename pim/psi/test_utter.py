@@ -41,35 +41,32 @@ route's whole report (RepairRoute).
 Units: the KL0 rows and the stand-in and writer rules Utter needed, each
 against its source (labels in the code), and the repair's text change.
 
-Injections, OBSERVED 2026-12-10, re-observed 2026-12-11 (python3 tools/inject_run.py
-tools/injections/utter.json; 18 of 18 caught, each failed set as listed
-there; S = test_dialogue, test_repair_output, test_repair_stop,
-test_standard_output, test_stop):
+Injections, OBSERVED 2026-12-10, re-observed 2026-12-12 (python3 tools/inject_run.py
+tools/injections/utter.json; 20 of 20 caught, each failed set as listed
+there; S = test_dialogue, test_repair_output, test_repair_sancho,
+  test_repair_stop, test_standard_output, test_stop):
   output_end_unused              S
   double_click_passed_over       S
   accessor_writes_nothing        S
   object_with_package            test_dialogue, test_unparse_object
   c7_const_other_swapped         S
   get_integer_word_float_as_int  S
-  float_slot_zero                test_float_slot (test_repair_stop too from the e5 row until the
-                                 F6 seventh milestone: f4 now compares the slot's float either way)
+  float_slot_zero                test_float_slot, test_repair_output, test_repair_sancho, test_repair_stop (repair_sancho and repair_stop since 2026-12-12)
   no_standard_output             S
-  wildcard_unsorted              S but test_repair_stop (since the F6 seventh milestone)
+  wildcard_unsorted              S
   asserta_at_end                 test_dynamic_facts
   retract_keeps_fact             test_dynamic_facts
-  dynamic_fact_args_from_0       S but test_repair_stop, test_dynamic_facts (F6 seventh)
+  dynamic_fact_args_from_0       S + test_dynamic_facts
   putt_term_as_string            test_repair_output, test_standard_output
   new_line_nothing               test_repair_output, test_standard_output
-  unbound_least_off              test_control_is_held, test_less_than_unbound, test_standard_output,
-                                 test_stop (the refusal's address differs between held and espc code)
-  unbound_greatest               test_less_than_unbound, test_standard_output, test_stop (the
-                                 repair route binds Eval: no unbound comparison on it)
-  flash_missing                  test_standard_output, test_stop, test_repair_output,
-                                 test_repair_stop (since the e5 row the repair route reaches
-                                 fts's putf traces)
-  repair_off                     test_repair_output, test_repair_stop (the repair route compiles the
-                                 class unrepaired: the held stop comes back)
+  unbound_least_off              test_control_is_held, test_less_than_unbound, test_standard_output, test_stop (the refusal's address differs between held and espc code)
+  unbound_greatest               test_less_than_unbound, test_standard_output, test_stop (the repair route binds Eval)
+  flash_missing                  S but test_dialogue
+  repair_off                     test_repair_output, test_repair_sancho, test_repair_stop (the held stop comes back)
+  kanji_28_not_substituted       test_repair_output, test_repair_sancho, test_repair_stop (no substitute: sancho never runs)
+  pool_code_ref_split            test_pool_code_ref, test_repair_output, test_repair_sancho, test_repair_stop (0c00 0546 as two cells: a string asserted, 16 runs)
 """
+import collections
 import json
 import os
 import subprocess
@@ -84,7 +81,8 @@ import kl0 as K  # noqa: E402
 import simpos_files  # noqa: E402
 import utter  # noqa: E402
 
-LIMIT = 300      # s for the whole session (about 4 s, 2026-12-09)
+LIMIT = 300      # s for the whole session (about 4 s, 2026-12-09; the repair route about 23 s since 2026-12-11)
+SANCHO_RUNS = 2  # sancho_gen/2 sends on the repair route (test_repair_sancho; OBSERVED 2026-12-12)
 _RUN = {}
 
 
@@ -205,22 +203,73 @@ class RepairRoute(unittest.TestCase):
         # lib.esp new_obj_term_cell/2, KNOWN-PLAINTEXT; kl0.Loc), and the
         # debugger_window stand-in putc/2 (s_IF.esp:99).  Now qxt writes the
         # turn's m_content / m_gen terms (test_repair_output), and
-        # tour##sancho_driver's show_surface/3 fails: its initialize
+        # tour##sancho_driver's show_surface/3 failed: its initialize
         # (s_drive.esp:27-28) creates font:kanji_28.font, which no held
-        # file holds.  :utter fails, the turn backtracks into its other
-        # answers (16 generator runs in all), start/0's repeat makes the
-        # windows anew, and the session idles at tt_situation's menu
-        # (the read of the next situation file).  Several broken runs
-        # end at the same idle (utter.json: output_end_unused and three
-        # more no longer fail this test), so test_repair_output is the
-        # discriminating one for the repair route
+        # file holds.  :utter failed, the turn backtracked into its other
+        # answers (16 generator runs in all), start/0's repeat made the
+        # windows anew, and the session idled at tt_situation's menu
+        # (the read of the next situation file).  2026-12-12: the font is
+        # substituted (test_repair_sancho), and kl0 reads a pool's 0c00
+        # code reference as one cell (test_pool_code_ref), so sancho2's
+        # first generator run goes on to sancho5 jgmor_subname/2
+        # (sancho5.esp:217-221, `search_string_difference(X1,Y1,P), P>0`)
+        # and stops at blt 6a (schSTdf in syspsi's mnemonic table; no
+        # kl0_opcodes.tsv row: its meaning is not in a held text)
         stop, r = session('repair')
-        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(stop, 'opcode: blt 6a (sancho2##sancho5 @f4)')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])
-        self.assertEqual(r['where'][:6], ['simpos##process:suspend/2 + dispatcher @4',
-                                          'simpos##stream @78', 'simpos##stream @54',
-                                          'tour##tt_situation @91', 'tour##tt_situation @24',
-                                          'tour##tt_top_level @1e6'])
+        self.assertEqual(r['where'][:6], ['sancho2##sancho5 @f4', 'sancho2##sancho5 @4bb',
+                                          'sancho2##sancho5 @44f', 'sancho2##sancho5 @1d1',
+                                          'sancho2##sancho5 @97', 'tour##sancho_driver @88'])
+
+    def test_repair_sancho(self):
+        # since 2026-12-11 font:kanji_28.font is kanji_16's file entered
+        # under that name (OURS-SUBSTITUTE, as gog_esp / icotext / sum), so
+        # sancho_driver's response window is made and sancho2's surface
+        # generator runs.  Until the pool fix (test_pool_code_ref) each
+        # run asserted a string into qxt where sancho5.esp has the
+        # structure sancho(perspective=none) (the pool read one cell
+        # late), the run failed and the turn backtracked: 16 sancho_gen
+        # sends.  Now the asserts are of structures (vectors), none of a
+        # string, and the first run stops at blt 6a (test_repair_stop):
+        # two sancho_gen sends (OBSERVED)
+        import kl0 as K
+        seen = collections.Counter()
+        orig = K.Machine.dispatch
+
+        def dispatch(m, recv, name, arity, named=None):
+            if name == 'sancho_gen':
+                seen[(name, '')] += 1
+            elif name == 'assert' and str(getattr(m, 'sender', '')).startswith('sancho2'):
+                seen[(name, type(K.deref(m.x[1])).__name__)] += 1
+            return orig(m, recv, name, arity, named)
+        K.Machine.dispatch = dispatch
+        try:
+            utter.run(None, 'repair')
+        finally:
+            K.Machine.dispatch = orig
+        self.assertEqual(seen[('sancho_gen', '')], SANCHO_RUNS, seen)
+        self.assertEqual(seen[('assert', 'Str')], 0, seen)
+        self.assertGreater(seen[('assert', 'Vec')], 0, seen)
+
+    def test_pool_code_ref(self):
+        # sancho2##sancho5's pool (cell k = 13 + index): 0c00 0546 is ONE
+        # cell, a code reference (@546, $sancho_connective/2$0); the later
+        # cells then agree with sancho5.esp's argument types: 0x1a a
+        # string (display_string/3), 0x1b sancho(perspective=none)
+        # (sancho_perspective's third clause, @26c `pmi a9 01 fd af`)
+        lib = K.LB.Librarian()
+        lib.load_held(pkgs=['sancho2'])
+        pool = K.read_pool(lib.templates['sancho2##sancho5'])
+        self.assertEqual(pool[0x16 - 13], ('code', 0x546))
+        self.assertEqual(pool[0x1a - 13][0], 'str')
+        c = pool[0x1b - 13]
+        self.assertEqual(c[0], 'svec')
+        self.assertEqual(c[1][0], ('atom', 'sancho'))
+        self.assertEqual(c[1][1][1][1:], [('atom', 'perspective'), ('atom', 'none')])
+        stub = collections.namedtuple('Code', 'id')('sancho2##sancho5')
+        with self.assertRaises(K.Refusal):
+            K.build(stub, pool[0x16 - 13])
 
     def test_repair_output(self):
         # the turn as on the held route up to tour_6's two traces; then
@@ -233,11 +282,13 @@ class RepairRoute(unittest.TestCase):
         # F6 eighth milestone: past qxt's first_location, a blank line
         # (putc 10) and qxt's m_content / m_gen lines (s_IF.esp
         # write_to_qxt_internal), three m_gen per run; the run fails in
-        # sancho_driver (test_repair_stop) and the turn backtracks: 16
-        # generator runs, 48 m_gen.  The dialogue window is made anew by
-        # start/0's repeat, so it is not compared with the held route's
+        # sancho_driver and the turn backtracked: 16 generator runs, 48
+        # m_gen, until 2026-12-12 (font substitute and the pool's code
+        # reference): one generator run, 3 m_gen, then the blt 6a stop
+        # (test_repair_stop).  No repeat now, so the dialogue window is
+        # the turn's, as on the held route (test_dialogue)
         stop, r = session('repair')
-        self.assertEqual(dialogue(r), '')
+        self.assertEqual(dialogue(r), dialogue(session()[1]))
         ls = ascii_lines(standard_output(r))
         tail = ls[:-1] if ls[-1] == '' else ls
         i = tail.index('subgoal_path_about_previous_system_utterance_goal(A)')
@@ -249,8 +300,8 @@ class RepairRoute(unittest.TestCase):
         self.assertTrue(after[10].startswith('m_content(id=1,sid=1)::'), after[10])
         self.assertTrue(after[12].startswith('m_gen(id=1)::top(1=top(mood= '), after[12])
         self.assertIn('connective= ', after[12])
-        self.assertEqual(sum(ln.startswith('m_gen(id=') for ln in tail), 48)
-        self.assertEqual(sum(ln == 'create_tree_structure 4' for ln in tail), 16)
+        self.assertEqual(sum(ln.startswith('m_gen(id=') for ln in tail), 3)
+        self.assertEqual(sum(ln == 'create_tree_structure 4' for ln in tail), 1)
         after = after[:4]
         self.assertTrue(all(' ti(' in ln and '[mood= ' in ln for ln in after), after)
         self.assertTrue(after[0].startswith('good('), after[0])

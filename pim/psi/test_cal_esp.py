@@ -21,17 +21,19 @@ the repository).  The archive is read in memory; without it the session
 tests are skipped.
 
 Injections, OBSERVED 2026-12-11 (tools/injections/cal_esp.json, all
-10 caught as documented):
+10 caught as documented; the last three re-targeted at psi/kl0.py and
+re-observed 2026-12-12, when decisions F6-7..F6-9 replaced the driver's
+workarounds):
   pixel_size_missing: test_context_tree_drawings, test_fig_1_goal, test_halt, test_inside_pixel_size, test_linear_session, test_route, test_solver_smplx
   tree_clear_keeps_drawings: test_context_tree_drawings
   io_position_manipulator_refused: test_context_tree_drawings, test_fig_1_goal, test_halt, test_io_window_position, test_linear_session, test_route, test_solver_smplx
   context_pool_missing: test_context_tree_drawings, test_fig_1_goal, test_halt, test_linear_session, test_route, test_solver_smplx
   input_position_missing: test_route
   pmacs_read_missing: test_route
-  input_data_not_copied: test_context_tree_drawings, test_halt, test_linear_session, test_route, test_solver_smplx
+  input_data_keeps_var: test_context_tree_drawings, test_halt, test_linear_session, test_route, test_solver_smplx
   manipulator_size_full: test_context_tree_drawings, test_fig_1_goal, test_halt, test_linear_session, test_manipulator_options, test_route, test_solver_smplx
-  atom_token_not_modelled: test_context_tree_drawings, test_halt, test_linear_session, test_route
-  named_call_not_modelled: test_context_tree_drawings, test_fig_1_goal, test_halt, test_linear_session, test_route, test_solver_smplx
+  atom_token_not_modelled: test_context_tree_drawings, test_get_atom_token, test_halt, test_linear_session, test_route
+  named_send_refused: test_context_tree_drawings, test_fig_1_goal, test_halt, test_linear_session, test_route, test_solver_smplx
 """
 import json
 import os
@@ -162,11 +164,11 @@ class Install(unittest.TestCase):
                          (45, 0, 0, 2))
         self.assertEqual({r[0] for r in rep['refused']}, {'contrainte##graph'})
 
-    def test_named_call_rewritten(self):
+    def test_named_call_as_held(self):
+        # decision F6-7: compiled as held (a send naming the class), no rewrite
         import cal_esp
         t = cal_esp.held_text('cal2.12/ccmenu.esp')
-        self.assertNotIn(cal_esp.NAMED_CALL[0], t)
-        self.assertIn(cal_esp.NAMED_CALL[1], t)
+        self.assertEqual(t.count(cal_esp.NAMED_CALL), 1)
 
     def test_login_com(self):
         import cal_esp
@@ -200,9 +202,8 @@ class Units(unittest.TestCase):
         return len(K.call_class_method(self.m, 'user##' + name, 'go', [], limit=1)) > 0
 
     def test_get_atom_token(self):
-        import cal_esp
+        # decision F6-9: kl0's own (the atom's interning number)
         import kl0 as K
-        self.m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = cal_esp.get_atom_token
         self.assertTrue(self.run_goal(
             ':get_atom_token(#symbolizer, x, T), integer(T), '
             ':get_atom_token(#symbolizer, x, T2), T == T2'))

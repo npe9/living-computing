@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/cal_esp.md (CAL in ESP, IFS No.19, 2026-12-10): the stand-ins, models and installation the CAL route needed; re-run by tools/inject_run.py",
+ "about": "psi/readme/cal_esp.md (CAL in ESP, IFS No.19, 2026-12-10): the stand-ins, models and installation the CAL route needed; re-run by tools/inject_run.py; the three kl0.py injections retargeted at the F6 ninth milestone (decisions F6-7..F6-9 replaced the driver workarounds)",
  "tests": [
   "psi/test_cal_esp.py"
  ],
@@ -76,10 +76,10 @@
    ]
   },
   {
-   "name": "input_data_not_copied",
-   "file": "psi/standin/as_superior.esp",
-   "old": "        freeze({Source, Data, Code, X, Y}, F), melt(F, E),",
-   "new": "        E = {Source, Data, Code, X, Y},",
+   "name": "input_data_keeps_var",
+   "file": "psi/kl0.py",
+   "old": "WRITE_DEREF = True\n",
+   "new": "WRITE_DEREF = False\n",
    "expect": [
     "test_context_tree_drawings",
     "test_halt",
@@ -105,21 +105,22 @@
   },
   {
    "name": "atom_token_not_modelled",
-   "file": "psi/cal_esp.py",
-   "old": "    m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = get_atom_token\n",
+   "file": "psi/kl0.py",
+   "old": "    ('simpos##symbolizer', 'class', 'get_atom_token', 3): Machine.symbolizer_get_atom_token,\n",
    "new": "",
    "expect": [
     "test_context_tree_drawings",
+    "test_get_atom_token",
     "test_halt",
     "test_linear_session",
     "test_route"
    ]
   },
   {
-   "name": "named_call_not_modelled",
-   "file": "psi/cal_esp.py",
-   "old": "              NAMED_CALL[1][1:NAMED_CALL[1].index('(')], 3)] = named_call",
-   "new": "              NAMED_CALL[1][1:NAMED_CALL[1].index('(')], 3)] = None",
+   "name": "named_send_refused",
+   "file": "psi/kl0.py",
+   "old": "NAMED_SEND = True\n",
+   "new": "NAMED_SEND = False\n",
    "expect": [
     "test_context_tree_drawings",
     "test_fig_1_goal",

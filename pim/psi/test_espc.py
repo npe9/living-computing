@@ -2016,7 +2016,13 @@ end.'''
         # leave refused (11 exact, 15 other, 13 indexing and other, 4
         # clause order) and 3 $or$ rows of them are compared: 19,724 ->
         # 19,770 compared, 2,000 -> 2,011 exact; no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (19770, 2011))
+        # kl0's pool code reference (2026-12-12, F6 ninth milestone: pool
+        # words 0c00 xxxx one cell, kl0._pterm POOL_CODE_REF; row by row
+        # against the flag off): 7 rows leave 'other', all in classes whose
+        # pool holds the form: kappaUPT_ACC_KP make_CON_data/5 -> exact,
+        # 2 more of it and 4 of kappa_delete_record_tool -> registers,
+        # moves and environment, clause order: 2,011 -> 2,012 exact
+        self.assertEqual((c['pred compared'], c['pred exact']), (19770, 2012))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])

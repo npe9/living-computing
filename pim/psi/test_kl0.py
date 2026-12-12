@@ -1186,7 +1186,9 @@ class Step3gSwitches(unittest.TestCase):
         self.assertEqual(repr(run(K.Cons(K.Vec([1, A('s1')]), K.NIL))), '[[[{1,s1}], [s1]]]')
         two = K.Cons(K.Vec([1, A('s1')]), K.Cons(K.Vec([2, A('s2')]), A('end')))
         self.assertEqual(repr(run(two)), '[[[{1,s1},{2,s2}|end], [s1,s2|end]]]')
-        for x in (5, K.Str('ab')):
+        # an integer takes the atom path (decision F6-6): the cc chain's fe
+        self.assertEqual(run(5), [])
+        for x in (K.Str('ab'),):
             with self.assertRaises(K.Refusal) as e:
                 run(x)
             self.assertEqual(e.exception.cause, 'operand')
@@ -1284,8 +1286,10 @@ class Step3gSwitches(unittest.TestCase):
             self.assertEqual((m.pc[1], m.x[4]), (0x126, K.Functor('init', len(vec))))
             m.op_hash_constant(code, 0x126, code.cells[0x126])
             self.assertEqual(m.pc[1], want, vec)
+        # an integer takes the atom path (decision F6-6): the catch-all
+        self.assertEqual(send3(7)[0], "string#'abnormal'")
         # what the handlers refuse
-        for msg in (7, K.Vec([3, 4])):
+        for msg in (K.Vec([3, 4]),):
             with self.assertRaises(K.Refusal) as e:
                 send3(msg)
             self.assertEqual(e.exception.cause, 'operand', msg)
@@ -2043,6 +2047,117 @@ class SlotListSharing(unittest.TestCase):
         r = m.resolve_value(f)
         self.assertIsNot(r, f)
         self.assertFalse(getattr(r, 'frozen', False))
+
+
+class F6NinthMilestone(unittest.TestCase):
+    """The F6 ninth milestone's kl0.py rows (owner decisions F6-6..F6-9,
+    2026-12-11, "do recommended"; ref/psi3/README.md "Ninth milestone",
+    docs/pu_fast_plan.md).  Injections, OBSERVED 2026-12-11
+    (tools/injections/kl0_f6_ninth.json, by tools/inject_run.py, this file
+    and psi/test_espc.py run):
+      swt_int_refuses (c6 refuses an integer, as before F6-6):
+        test_c6_integer_takes_constant_target, test_get_bfs_list_only,
+        test_receiver_send (their integer arms), nothing else.
+      write_keeps_var (unify_value writes the bound Var, as before F6-8):
+        test_write_mode_stores_value, nothing else.
+      named_send_refused (a tag-02 selector refuses, as before F6-7):
+        test_named_class_send, nothing else.
+      named_send_as_receiver_class (the receiver's own class dispatched,
+        the name ignored): test_named_class_send, nothing else.
+      atom_token_unmodelled (no get_atom_token/3 model):
+        test_get_atom_token, nothing else."""
+
+    class Stub:
+        id = 'stub'
+
+        def __init__(self, cells):
+            self.cells = cells
+
+    def test_c6_integer_takes_constant_target(self):
+        # F6-6: base for an integer (syspsi SWT 0ce6 -> 0ce5, the atom row's
+        # end); a string still refuses
+        m = K.Machine(machine().lib)
+        m.reset()
+        code = self.Stub({11: (11, 0x00, 0, 5), 12: (12, 0x00, 0, 0x0007000b)})
+        for t, want in ((1, 13), (A('a'), 13), (K.Var(), 13 + 7), (K.Cons(1, K.NIL), 13 + 0xb),
+                        (K.Vec([A('f'), 1]), 13 + 5), (-3, 13)):
+            m.x[0] = t
+            m.op_switch_on_term(code, 10, 0, 0, 0, 0xc6000000)
+            self.assertEqual(m.pc, (code, want), t)
+        m.x[0] = K.Str('s')
+        with self.assertRaises(K.Refusal):
+            m.op_switch_on_term(code, 10, 0, 0, 0, 0xc6000000)
+
+    def _lib(self, src):
+        import espc
+        ts, failed = espc.compile_text(src, 'user')
+        self.assertEqual(failed, {})
+        return K.Machine(espc.library(ts)), ts
+
+    def test_write_mode_stores_value(self):
+        # F6-8: a structure built from a bound variable keeps the value
+        # after a backtrack unbinds it (CAL in ESP's FINDING 4)
+        m, _ = self._lib('''class w has
+:go(C, E) :- val(X), E = {X, X};
+local
+val(7);
+end.''')
+        e = K.Var()
+        raw = [K.deref(e).args for _ in m.solve_send(K.ClassRef('user##w'), 'go', [e, K.ClassRef('user##w')])]
+        # the cells hold the value itself, not the bound variable (which a
+        # backtrack would unbind)
+        self.assertEqual([type(x) for x in raw[0]], [int, int])
+
+    def test_named_class_send(self):
+        # F6-7: `b:m(#a, X)` runs b's combined method with #a as the
+        # receiver; a plain send runs a's own first
+        import espc
+        m, ts = self._lib('''class b has
+:m(C, X) :- X = b;
+:who(C, X) :- X = C;
+end.
+class a has
+nature b;
+:m(C, X) :- X = a;
+:t(C, X, Y) :- b:m(C, X), b:who(C, Y);
+:u(C, X) :- :m(C, X);
+end.''')
+        a = [t for t in ts if t.id == 'user##a'][0]
+        tags = [c[1] for p in a.preds() if p is not None for c in p.cells]
+        self.assertIn(0x02, tags)            # the named selector cell
+        x, y = K.Var(), K.Var()
+        r = K.ClassRef('user##a')
+        sols = [(K.resolve(x), K.resolve(y)) for _ in m.solve_send(r, 't', [x, y, r])]
+        self.assertEqual(sols[0], (A('b'), r))
+        x = K.Var()
+        self.assertEqual([K.resolve(x) for _ in m.solve_send(r, 'u', [x, r])][0], A('a'))
+        # a receiver whose class does not have the named class refuses
+        m2, _ = self._lib('''class b has
+:m(C, X) :- X = b;
+end.
+class c has
+:t(C, X) :- b:m(C, X);
+end.''')
+        with self.assertRaises(K.Refusal):
+            list(m2.solve_send(K.ClassRef('user##c'), 't', [K.Var(), K.ClassRef('user##c')]))
+
+    def test_get_atom_token(self):
+        # F6-9: the atom's interning number, 1 up in the order made
+        m = K.Machine(machine().lib)
+        m.reset()
+        new1, new2 = A('f6_ninth_token_one'), A('f6_ninth_token_two')
+        t1, t2 = K.Var(), K.Var()
+        r = K.ClassRef('simpos##symbolizer')
+        m.x[0], m.x[1], m.x[2] = new1, t1, r
+        m.cont = ('halt',)
+        m.dispatch(r, 'get_atom_token', 3)
+        m.x[0], m.x[1], m.x[2] = new2, t2, r
+        m.dispatch(r, 'get_atom_token', 3)
+        self.assertEqual(K.deref(t2), K.deref(t1) + 1)
+        self.assertEqual(K.deref(t1), list(K.Atom.table).index('f6_ninth_token_one') + 1)
+        m.x[0], m.x[1] = 5, K.Var()
+        with self.assertRaises(K.Refusal):
+            m.dispatch(r, 'get_atom_token', 3)
 
 
 if __name__ == '__main__':

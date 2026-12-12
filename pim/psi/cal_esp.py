@@ -92,25 +92,18 @@ def text(member):
 # [items_list(Items)], Menu)`.  PRINTED (ESPtex program-e.tex:1489-1504,
 # "Class method call with class name specified"): the named class's method
 # is run with the receiver given, here the class object of
-# context_control_menu, so the inherited create/3 makes the menu.  espc
-# compiles that form only when the receiver is `#C` itself (it refuses
-# `Class:m()` otherwise) and kl0 has no send to a named class's method, so
-# this run rewrites the call to a selector of its own,
-# NAMED_CALL[1], and models it (named_call below) as that send.  OURS: a
-# source rewrite of this session, not ICOT's text; the proper rule is a
-# kl0.py/espc.py owner question (psi/readme/cal_esp.md).
-NAMED_CALL = ('standard_popup_menu:create(Class, [items_list(Items)], Menu)',
-              ':cal_named_standard_popup_menu_create(Class, [items_list(Items)], Menu)')
+# context_control_menu, so the inherited create/3 makes the menu.  Since
+# decision F6-7 (2026-12-11) espc compiles it as a send naming the class
+# and kl0 runs that class's combined method (kl0.Machine.dispatch), so the
+# held text is compiled as held; until then this run rewrote the call to a
+# selector of its own and modelled it (OURS, removed).
+NAMED_CALL = 'standard_popup_menu:create(Class, [items_list(Items)], Menu)'
 
 
 def held_text(member):
-    """the held file's text as compiled here: NAMED_CALL rewritten in
-    ccmenu.esp (above), every other file as held"""
-    t = text(member)
-    if member == SRC_DIR + 'ccmenu.esp':
-        assert t.count(NAMED_CALL[0]) == 1, 'ccmenu.esp: the named-class call moved'
-        t = t.replace(NAMED_CALL[0], NAMED_CALL[1])
-    return t
+    """the held file's text as compiled here: every file as held (the
+    named-class call included, NAMED_CALL)"""
+    return text(member)
 
 
 # The tree menu's clear/1 (astree.esp draw_tree/2, redraw_tree/2: `:clear(
@@ -176,41 +169,6 @@ def pool_method(name):
     return model
 
 
-def named_call(m):
-    """:cal_named_standard_popup_menu_create(Class, Init, Menu): the class
-    method create/3 that standard_popup_menu answers, run with the receiver
-    Class (NAMED_CALL; kl0.run_combined over the named class's combined
-    method, as dispatch runs a found one).  OURS"""
-    co = m.lib.build('simpos##standard_popup_menu')
-    meth = m.lib.send(co, 'class', 'create', 3)
-    if meth is None:
-        import kl0 as K
-        raise K.Refusal('simpos', 'standard_popup_menu has no class method create/3')
-    return m.run_combined(co, meth, None)
-
-
-def get_atom_token(m):
-    """:get_atom_token(#symbolizer, Atom, ^Token) -- the atom's token, an
-    integer.  USAGE: cal2.12 smplx212.slv:722, bool212.slv:264,
-    bool_m212.slv:248, bool_w212.slv:251 make a variable of a constraint
-    `(T, X)` from it and order the polynomial's terms by it
-    (requirements.tsv row symbolizer get_atom_token/3, also icotext 11,
-    kappa2 4 uses).  The ESP manual (program-e.tex:7173-7179, PRINTED, as
-    kl0._collate cites it) compares atoms "assuming that they are
-    integers": an atom is a number.  Body OURS: the atom's place in kl0's
-    atom table (the order atoms were first made in this run, 1 up), as
-    SIMPOS numbers an atom when it is interned (INFERENCE).  For this
-    session only (installed by install()); it belongs in kl0.py, a
-    question for its owner (psi/readme/cal_esp.md).
-    LABEL: INFERENCE (selector USAGE; the number OURS)"""
-    import kl0 as K
-    a = K.deref(m.x[0])
-    if not isinstance(a, K.Atom):
-        raise K.Refusal('simpos', 'get_atom_token/3 of %r' % (a,))
-    n = 1 + list(K.Atom.table).index(a.name)
-    return m.proceed() if m.unify(m.x[1], n) else m.fail()
-
-
 def sources():
     """cal2.12's ESP files (.esp, .slv), in name order (OURS order: the
     INSTALL catalogues *.esp then *.slv, step 9, and no class is defined
@@ -273,7 +231,6 @@ def install(m):
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
     mendels.substitute_font(m, 'kanji_cal.font', 'kanji_16.font')
-    m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = get_atom_token
     import espc
     ts, failed = espc.compile_text(TREE_CLEAR_SRC, PACKAGE)
     assert not failed, failed
@@ -286,8 +243,6 @@ def install(m):
         m.lib.add(t)
     for n in ('get_parsing_operator', 'set_parsing_operator'):
         m.models[(PACKAGE + '##context_window', 'instance', n, 2)] = pool_method(n)
-    m.models[(PACKAGE + '##context_control_menu', 'class',
-              NAMED_CALL[1][1:NAMED_CALL[1].index('(')], 3)] = named_call
 
 
 # ---------------------------------------------------------------- the session

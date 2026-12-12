@@ -199,3 +199,8 @@ kanji_28 options: no held 28-dot kanji font is known. Candidates are:
   JIS X 0212, so it does not fit);
 - grape_16.font's 24-row strips A and C (header w0 and w10), which are not
   yet examined for 24-dot glyphs.
+
+Until one is built, the runs that open font:kanji_28.font enter the name
+for kanji_16.font's file (`mendels.substitute_font`, OURS-SUBSTITUTE, the
+owner's 2026-12-03 substitute rule): psi/gog_esp.py, psi/icotext.py,
+psi/sum.py, and psi/utter.py since 2026-12-11 (owner, "do recommended").

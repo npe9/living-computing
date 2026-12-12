@@ -578,14 +578,14 @@ BR_PC = 0x00001000      # OURS: the next cell's address, R04's seed (injection '
 #     otherwise 0203's reset_sw00 and 0243's set_sw00 are dead, and a cell
 #     below the boundary is never trailed, unlike get_integer's 002e).
 #     Injection 'gsc_j1_off' (the below arms bind with no trail: DIFFER).
-# NOT DECIDED (the census does not discriminate it; README "Eighth
-# milestone"): if 0202 / 0204's case_tag_setup does form a TDAR too (the
+# DECIDED F6-5 (below; the census does not discriminate it; README "Eighth
+# milestone", "Ninth milestone"): 0202 / 0204's case_tag_setup does form a TDAR too (the
 # same exception as (4)), 0203 / 0205 case on the constant's tag, not A's:
 # MDR2 {ref, pool} goes through the dereference 0240 / 0250 -> 02e7-02e9
 # (whose return 02e8 is again a JMPF 1 case_tag_setup) to the bind rows
 # 0248-024d / 0258-025d (CCF 1a, the fourth milestone's reading), and A is
 # bound to the pool word itself, not a ref to it, with no sign test.  The
-# 44 samples run equal that way too: injection 'gsc_tdar_pool' (NOT caught).
+# 44 samples run equal either way: injection 'gsc_tdar_off' moves the path.
 # By construction: the pool address is the S stage's seed; no pool content
 # is compared under the pinned reading (only that A's cell gets {ref, it});
 # MDR2 is seeded already tagged ref 6, so the pinned run does not test
@@ -601,9 +601,22 @@ UNIFY_WRITE_WORDS |= GSC_UW_WORDS
 UW_REGS = {0x18: (mekbn.MAR1, mekbn.MDR1), 0x19: (mekbn.MAR2, mekbn.MDR1),
            0x1a: (mekbn.MAR1, mekbn.MDR2), 0x1b: (mekbn.MAR2, mekbn.MDR2)}
 GSC_UW_RULE = 'old'     # injections 'gsc_uw_new_mar1', 'gsc_uw_new_mdr1'
-GSC_TDAR = False        # injection 'gsc_tdar_pool' (the rival reading above)
+# Owner decision F6-5 (2026-12-11, "do recommended", docs/pu_fast_plan.md):
+# the reading NOT DECIDED above is the rule.  0202 / 0204 / 02e8's
+# case_tag_setup forms a TDAR in a JMPF 1 word, as 0316 / 031e's COND
+# (one rule for the KL0 JMPF 1 set-ups), so a constant goes through the
+# dereference to the tag-indexed bind rows 0248-024d / 0258-025d and A is
+# bound to the pool word itself.  INFERENCE (from function and the tag-
+# indexed rows; the census does not discriminate it).  Rival injection
+# 'gsc_tdar_off' (the eighth milestone's reading: A bound to {ref, pool}).
+GSC_TDAR = True
 GSC_TDAR_WORDS = {'J1_CNDF_WORDS': {0x0202, 0x0204, 0x02e8}, 'CND1_WORDS': {0x0241, 0x0251}}
 GSC_TDAR_UW = {0x0248, 0x024a, 0x024c, 0x0258, 0x025a, 0x025c}
+for _k, _ws in GSC_TDAR_WORDS.items():
+    assert not (KL0_WORDS[_k] & _ws), _k     # 'gsc_tdar_off' removes exactly these
+    KL0_WORDS[_k] |= _ws
+assert not (UNIFY_WRITE_WORDS & GSC_TDAR_UW)
+UNIFY_WRITE_WORDS |= GSC_TDAR_UW
 
 
 class _DbgfClear(object):
@@ -871,7 +884,7 @@ def setup0(pu, idx):
         pu.wr[mekbn.MDR2] = (KL0_REF, pool)
         pu.wr[mekbn.XR] = PU.STALE
         if getattr(pu, 'pool_word', None) is not None:
-            pu.mem[pool] = pu.pool_word     # read only under 'gsc_tdar_pool'
+            pu.mem[pool] = pu.pool_word     # read under GSC_TDAR (decision F6-5)
         pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
         return start
     if form == 'c16':

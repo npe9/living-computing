@@ -47,9 +47,24 @@ details (the two operands now named) and utter's repair-route stop
 (owner decision 20, `docs/pu_fast_plan.md`): rows blt 39
 first_location and 2d set_location_element, blt 25's location arm, the
 term `kl0.Loc` (witness qxt lib.esp new_obj_term_cell/2); utter's repair
-route runs on to tour##sancho_driver (psi/readme/utter.md).
+route runs on to tour##sancho_driver (psi/readme/utter.md).  Ninth
+milestone (owner decisions F6-5..F6-9, `docs/pu_fast_plan.md`): the
+GSC_TDAR reading is the rule (here); kl0.py's c6 takes an integer as an
+atom, a send naming the class runs, unify_value's write mode stores the
+value, and get_atom_token/3 is kl0's (see "Ninth milestone").
 
-## Current state (2026-12-11, eighth milestone)
+## Current state (2026-12-11, ninth milestone)
+
+- **Census**: 999 samples run, **999 equal** (unchanged). GSCNST's 44
+  samples take the TDAR path now (decision F6-5): the constant's tag picks
+  the bind row and A is bound to the pool word.
+- **pmi c6 on an integer** (decision F6-6): read on syspsi's SWT words,
+  not run (no c6 kind in the census): the integer row joins the atom row.
+- Open: the f4 / f5 two-float arm (F6-4); blt 6c on a float (GOG's stop,
+  not reached this milestone); pmi ce with a vector element 0 (PAPYRUS's
+  new stop).
+
+## State at the eighth milestone (2026-12-11)
 
 - **Census**: 999 samples run, **999 equal, 0 differ, 0 FINDING, 0
   STOP** (was 955 / 955). 17 kinds (+ get_short_constant, all 44 held
@@ -1641,6 +1656,99 @@ J1_CNDF_WORDS). New:
 | `gsc_uw_new_mdr1` | the write of the MDR1 0317 loads | GSCNST: 44 DIFFER |
 | `gsc_tdar_pool` | the rival above | GSCNST's path only (44 equal) |
 
+## Ninth milestone (2026-12-11)
+
+### Census before / after (`--suite`, pinned)
+
+999 run, 999 equal, before and after. Row by row: only GSCNST's pinned
+path moved (44 equal either way); every other row, the lockstep (33/33),
+SYNTHETIC (1,112), NtoSFL (22) and the unbound cells are unchanged.
+
+### Decision F6-5: 0202 / 0204 form a TDAR (`kl0_pu.GSC_TDAR`)
+
+The eighth milestone's rival is the rule. GSCNST's paths are now, per
+base (lundf 5 / gundf 4) and pool word (list / string):
+
+| arm | words | result |
+|---|---|---|
+| lundf, list, above | 0165 0202 0203 0240 02e7 02e8 0241 024a | bind |
+| lundf, list, below | ... 0241 024a 024b | bind + trail |
+| lundf, string | ... 0241 024c (024d below) | as above |
+| gundf | 0165 0204 0205 0250 02e7 02e8 0251 025a / 025c (025b / 025d below) | as above |
+
+A's cell gets the pool word itself (`GSC_POOL_WORD`, OURS values: the
+census compares the word written, not the pool's content). The sign arm
+0242 / 0254 -> 0315-0320 is not reached by a constant any more, so its
+readings (decision F6-2's code area, 0316 / 031e's COND, CCF 18 / 1b) are
+read, not run. INFERENCE as before; the census does not discriminate it.
+
+### Decision F6-6: pmi c6 on an integer (psi/kl0.py), the witness search
+
+Searched: syspsi's SWT microcode (sysidat entry 0c6 SWT, start 0ce7, TDPF
+3), the held compiled packages (pimfep, pimscsi, pimmcsp, pimmutil,
+mpsicspR, paragraph, kappa, fts, qxt, sancho2, tour, and PAPYRUS's ten
+.pak files: 215 c6 sites), and the c6 row's own witnesses.
+
+- **syspsi (HELD words, read, not run).** 0ce7 case-branches at base 0ce0
+  on the S-stage TDAR, sysinit 5280 column 4 (7 - TDPF, the second
+  milestone's rule). Column 4's bytes: int 06, atom 04, list 08, tag 3 and
+  0a-0f 0c, gundf / lundf / hook 02, ref 00, 08-09 0e, 10-17 0a. Row 0ce4
+  (atom) is `08400003e0000000` (CCF 2) then 0ce5 the end; row 0ce6 (int)
+  is `08400003e0a80ce8`, the same word but its jump fields (JMPF 1, CNDF
+  5), going to 0ce5. So an integer does the atom row's work and ends where
+  it ends: the constant target.
+- **The held compiler's layout (KNOWN-PLAINTEXT where source is held).** 4
+  of the 215 c6 sites have integer keys at the constant target: papyrus
+  nj_prover @879 (`cc 00 00 14` + integer 1 at @87c; nj.esp.1:170-177,
+  `big(1,_):-!,fail;`), mu_prover @1011 (the same form), tree_editor @dd
+  (a cd00 table with keys 1, 2, 3), pimscsi pseudo_scsi_handler @19a
+  (keys 0, 1). The compiler expected an integer to reach that chain.
+- **Row** (`psi/kl0_opcodes.tsv` pmi c6; `kl0.SWT_INT_AS_ATOM`): an integer
+  goes to base, as an atom. Label: INFERENCE, carried by the
+  KNOWN-PLAINTEXT layout above; the SWT words are support only (read, not
+  run); also in pmi 6c's carried c6 dispatch. A string
+  or an object still refuses. Test `test_kl0 F6NinthMilestone`, injection
+  `swt_int_refuses` (`tools/injections/kl0_f6_ninth.json`).
+- PAPYRUS's prover runs past big/2 to nj_prover @15c: pmi ce on a vector
+  whose element 0 is a vector (`{=>,{a,1},{b,1}}`); kl0.py's ce row takes
+  only an unbound or atom element 0 (the miss target hi16(W) unsettled).
+  Next kl0.py question.
+
+### Decisions F6-7..F6-9 (psi/kl0.py, psi/espc.py)
+
+From CAL in ESP's three kl0.py questions (psi/readme/cal_esp.md):
+F6-7 a send naming the class (`Class:m(Recv, ...)`: espc's selector cell
+tagged 02 then the class's name cell, OURS encoding; kl0 runs that class's
+combined method with Recv), F6-8 unify_value's write mode stores the
+dereferenced value, F6-9 get_atom_token/3 the atom's interning number.
+CAL's driver rewrite, its two session models and the as_superior copy are
+removed; test_cal_esp passes unchanged.
+
+### ATMIC? / STRCT? on a string (read for Utter, no row changed)
+
+Utter's repair route (kanji_28 substituted, psi/readme/utter.md) now fails
+where qxt's objterm create/4 meets a display string: its local functor/3
+starts with blt 14 atomic/1. Read on syspsi (not run): ATMIC? (sysidat 114,
+start 1085, TDPF 6) and STRCT? (115, start 1086) case-branch at 1050 / 1051
+| sysinit 5280 column 1. Column 1's bytes: int / atom / float (0a) 04, list
+0c, tag 3 08, gundf / lundf / hook 02, ref 00, 0b-0d 08, 0e-0f 04, 08-09
+0e, 10-17 0c. The rows: 1054 (int, atom, float) ends (success), 1058 (tag
+3) goes to the fail word 08c3, 105c (list, vectors) fails; for STRCT? the
+odd rows: 1055 fails, 1059 (tag 3) and 105d (list, vectors) end. So under
+the KL0.md pairing (tag 3 a string, INFERENCE) a string is not atomic (as
+kl0.py's blt 14) and is a structure, where kl0.py's blt 15 takes only a
+vector or a list cell: a kl0.py question for the owner (not changed here).
+
+### Injections (`--injections --check`, OBSERVED 2026-12-12)
+
+94 injections, 84 caught (PASS: each moved the pins observed; the five
+below that move nothing now join the five not caught before). `gsc_tdar_pool` is replaced by `gsc_tdar_off` (the eighth
+milestone's reading), which moves GSCNST's pinned path. `uw_mdr1`,
+`uw_keep_tag` and `uw_new_mar1` now also move GSCNST (the bind rows are
+CCF 1a). `gsc_code_above`, `gsc_j1_off`, `gsc_uw_off`, `gsc_uw_new_mar1`
+and `gsc_uw_new_mdr1` move nothing now: their words are off the constant's
+path.
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
@@ -1692,6 +1800,10 @@ J1_CNDF_WORDS). New:
   value reading, carried to f4 / f5 by the measured word identity; the
   code area below the variable cells (get_short_constant, from function).
   OURS: BR_PC (R04 = pc + 1), STACK_TOP, ALLOC_SEEDS.
+- Ninth milestone: 0202 / 0204 / 02e8 forming a TDAR in a JMPF 1 word
+  (decision F6-5); 0241 / 0251's carry; the bind rows as CCF 1a. OURS:
+  GSC_POOL_WORD is now on the pinned path. kl0.py: c6's integer arm (read
+  on syspsi, F6-6), F6-7..F6-9.
 - Eighth milestone: the code area below the variable cells (owner
   decision 19); 0203 / 0205's carry; CCF 18 / 1b as writes at the old
   MAR1 / MAR2; 0316 / 031e forming COND in a JMPF 1 word; get_short_
@@ -1701,10 +1813,11 @@ J1_CNDF_WORDS). New:
 
 ## Next
 
-- Owner question: 0202 / 0204's case_tag_setup in a JMPF 1 word, a TDAR
-  or not ("Eighth milestone"). Recommended: yes, one rule for the KL0
-  JMPF 1 set-ups (0202, 0204, 02e8, 0316, 031e), with the constant bound
-  to its pool word; then decision 19 is needed only for variable pairs.
+- pmi ce with a vector element 0 (PAPYRUS nj_prover @15c): what takes the
+  miss target hi16(W); syspsi's SWV words, as SWT's were read here.
+- blt 6c on a float (GOG's score route): NtoSFL 1350's non-integer arm.
+- blt 15 structure/1 on a string: syspsi's STRCT? row for tag 3 succeeds,
+  kl0.py fails (an owner question; Utter's sancho assert meets atomic/1).
 - unify_variable_t (pmi 41, 1,911 executed): the lockstep's next stop.
 - The f4 / f5 non-integer arm: CNDF 4 (rassy `same_tag`), tag_to_value
   on KL0, `alf_carry`, and the 1561 case_branch. Then two floats run on
