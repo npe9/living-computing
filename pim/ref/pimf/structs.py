@@ -94,7 +94,13 @@ def read_variable_34a0(m):
             m.setA(m.x, v)
             m.setM(sp[1], v)
             retag_r19(m)
-        elif t[0] & ~1 == STRG and 'read_refx_strg_off' not in pimf.INJECTED:
+        elif t[0] & ~1 == STRG and 'read_refx_strg_off' not in pimf.INJECTED \
+                or t[0] == 0x27 and 'read_refx_mod_off' not in pimf.INJECTED:
+            # (0x27 MOD: F4 twenty-fifth milestone, OBSERVED ipl:boot/0
+            # 826552, a REFx to the module new_module made, HELD the same 6
+            # words 34a0-34a2 349c 349d 3463: column 5's byte 03 row, which
+            # holds STRGx and MOD alike (the rvwd table below).  Injection
+            # 'read_refx_mod_off'; R19's retag NOT discriminated: VECT0x)
             # F4 eighteenth milestone (OBSERVED MODEL-STARTED, f4_segments
             # start 2000 +61, a list's car a REFx to a STRGx, HELD 6 words
             # 34a0-34a2 349c 349d 3463): 349c 'MDR2 <- MDR1 em2_30' (rassy
@@ -129,10 +135,15 @@ def read_variable_34a0(m):
             # before while R19 held VECT0x).  Injection 'rv_unbound_retag_off'
             if 'rv_unbound_retag_off' not in pimf.INJECTED:
                 retag_r19(m)
-        elif (t[0] == 0x0a or t[0] == 0x0c and 'rv_mhook_off' not in pimf.INJECTED) \
+        elif (t[0] == 0x0a or t[0] == 0x0c and 'rv_mhook_off' not in pimf.INJECTED
+              or t[0] == 0x0b and 'rv_hookx_off' not in pimf.INJECTED) \
                 and 'read_hooked_off' not in pimf.INJECTED:
             # (0x0c MHOOK: F4 sixth milestone, f4_arms rv_mh_o, the same 3499 /
             # 3452 / 3458 words; injection 'rv_mhook_off')
+            # (0x0b HOOKx: F4 twenty-fifth milestone, OBSERVED ipl:boot/0
+            # 760688, HELD 7 words 34a0-34a2 3498 3499 3452 3458, the
+            # variable b_shift_left's suspended goal hooked; injection
+            # 'rv_hookx_off')
             # F4 second milestone (boot0 instruction 113): a REFo to a
             # hooked variable ({HOOKo, goal}): 34a2 -> 3498 / 3499 -> 3452 /
             # 3458 put the cells back as they were (the REFo's cell briefly
@@ -140,7 +151,13 @@ def read_variable_34a0(m):
             # 34a2 does (HELD)
             m.setA(m.x, c)
             retag_r19(m)
-        elif t[0] == REF and m.M(t[1])[0] == INT and 'rv_chain2_off' not in pimf.INJECTED:
+        elif t[0] == REF and (m.M(t[1])[0] == INT or m.M(t[1])[0] == STRG
+                              and 'rv_chain2_strg_off' not in pimf.INJECTED) \
+                and 'rv_chain2_off' not in pimf.INJECTED:
+            # (STRGo at the end: F4 twenty-fifth milestone, OBSERVED
+            # ipl:boot/0 1029916, HELD 9 words 34a0-34a2 3498 3499 3440 3498
+            # 3499 3450: the same frees, the end row 3450, the string as
+            # held.  Injection 'rv_chain2_strg_off')
             # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4695, HELD 9
             # words 34a0-34a2 3498 3499 3440 3498 3499 3442): a chain of
             # two REFo to an MRB-off INT: both cells freed in chain order

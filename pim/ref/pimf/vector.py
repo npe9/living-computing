@@ -222,6 +222,23 @@ def b_vector_element_5000(m):
         m.setA(w4, v)
         end_two_cells(m)
         return
+    if v[0] & 1 and raw[0] == REF and m.M(raw[1])[0] in (INT | 1, pimf.ATOM | 1) \
+            and 'bve_refo_atomicx_off' not in pimf.INJECTED:
+        # F4 twenty-fifth milestone (OBSERVED ipl:boot/0 1030003, an
+        # MRB-on VECT2x whose element is a REFo to an ATOMx, HELD 35 words
+        # 5000-5002 501a-5021 502d 502e 4d70-4d73 4d78 0df0 0df6 0e05 502f
+        # 5003 3df6 3df7 3e02 5004-5006): 0e05 'XR <- MDR1' stamped ATOMo
+        # (TGIF 2): the element cell := the value with its MRB off, nothing
+        # freed (the value's MRB on: shared), A[z] := it.  Injection
+        # 'bve_refo_atomicx_off' (the old raise)
+        t = m.M(raw[1])
+        t = (t[0] & ~1, t[1])
+        m.setM(base + i[1], t)
+        size_r03(m, v, n)
+        m.setA(m.z, t)
+        m.setA(w4, v)
+        end_two_cells(m)
+        return
     if raw[0] == REF and m.M(raw[1])[0] == REF and m.M(m.M(raw[1])[1])[0] == pimf.ATOM \
             and 'bve_refo2_off' not in pimf.INJECTED:
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 556295, an MRB-on

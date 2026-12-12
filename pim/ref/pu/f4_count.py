@@ -1341,6 +1341,16 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # new_instruction's (boot/0 556211, operand 2: 1eab 'call
             # 0d88', return 1eac; as above)
             ('bb_susp_frame_ni', {0x1eac}, 'END_PENDING_FRAMES'),
+            # F4 twenty-fifth milestone: b_shift_left's (boot/0 760052, x a
+            # REFx to an unbound variable, decision 31's row 2984 'call
+            # 0d87', return 2985; as above)
+            ('bb_susp_frame_bshl', {0x2985}, 'END_PENDING_FRAMES'),
+            # b_shift_right's (boot/0 760056, x a REFo to an unbound
+            # variable: 2994 'call 0d87', return 2995)
+            ('bb_susp_frame_bshr', {0x2995}, 'END_PENDING_FRAMES'),
+            # set_string_element's x (operand 1) unbound (boot/0 760084:
+            # 5062 'call 0d87', return 5063)
+            ('bb_susp_frame_sse_x', {0x5063}, 'END_PENDING_FRAMES'),
             # the operand subroutine's exit for an operand at position 2 or
             # 3 (boot/0 247030, set_string_element's z, position 3): 0dd2
             # 'XR <- W03' (R03 = the position), 0de0 'alu <- XR' (the
@@ -1805,6 +1815,9 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf2_unbound_or_refo': ('ODPF2_UNBOUND', ('b_or', 0x06, 0x08)),         # 556206 (F4 twenty-third)
             'odpf2_unbound_and_refx': ('ODPF2_UNBOUND', ('b_and', 0x07, 0x08)),       # 556208 (F4 twenty-third)
             'odpf2_unbound_mul_refo': ('ODPF2_UNBOUND', ('b_multiply', 0x06, 0x08)),  # 562452 (F4 twenty-third)
+            'odpf2_unbound_shl_refx': ('ODPF2_UNBOUND', ('b_shift_left', 0x07, 0x08)),  # 760052 (F4 twenty-fifth)
+            'odpf2_unbound_shr_refo': ('ODPF2_UNBOUND', ('b_shift_right', 0x06, 0x08)),  # 760056 (F4 twenty-fifth)
+            'odpf2_unbound_shl_hookx': ('ODPF2_UNBOUND', ('b_shift_left', 0x07, 0x0b)),  # 760078 (F4 twenty-fifth)
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
             'wint_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_integer'),
@@ -1814,6 +1827,9 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             # as held, the end) met on ipl:boot/0
             'odpf0_refx_hooko': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x0a)),   # 66757
             'odpf0_refx_undf': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x08)),    # 68715
+            # F4 twenty-fifth: a REFx to a HOOKx (the variable b_shift_left's
+            # suspended goal hooks; column 5's row as HOOKo's)
+            'odpf0_refx_hookx': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x0b)),   # 760077
             # write_marked_value (3238, the same ODPF 0 / TDPF 2 nano-code;
             # 323c -> 3241 -> 323d / 323e -> 3252 / 3257)
             'odpf0_refx_wmv_undf': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x08)),   # 72418
@@ -2261,7 +2277,15 @@ BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               0xc8: dict(name='b_or', form='astage', at=0x25f),
               # new_instruction on a REFx to a hooked variable (operand 2,
               # boot/0 556211): continuation 261 / 262
-              0xd5: dict(name='new_instruction', form='astage', at=0x261)}
+              0xd5: dict(name='new_instruction', form='astage', at=0x261),
+              # F4 twenty-fifth milestone: b_shift_left on a REFx to an
+              # unbound variable (x; boot/0 760052, owner decision 31's
+              # unbound row): continuation 263 / 264 (free: named by no S2
+              # immediate, f4_ahead2 dsites)
+              0xc5: dict(name='b_shift_left', form='astage', at=0x263),
+              # b_shift_right on a REFo to an unbound variable (x; boot/0
+              # 760056): continuation 265 / 266 (free, as 263)
+              0xc6: dict(name='b_shift_right', form='astage', at=0x265)}
 BB_SUSPEND_OFF = set()           # opcodes whose cells are left out
 BB_SUSPEND_CONT_OFF = set()      # opcodes whose A-stage rule / jump is left out
 BB_SUSPEND_GETV_OFF = set()      # opcodes whose get_value is left out
@@ -3082,7 +3106,11 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            # vectors of 32 / 128, new_vector 32, a 12-argument goal)
            'runout_off', 'runout_no_request', 'runout_no_charge', 'nv_class_a_off',
            'cv_long_c_off', 'cv_long_a_off', 'goal_ext2_off', 'new_module_off',
-           'nm_r1a_off', 'runout_r06'):
+           'nm_r1a_off', 'runout_r06',
+           # F4 twenty-fifth milestone
+           'bshl_unbound_off', 'bshr_unbound_off', 'bshl_hookx_off', 'rv_hookx_off',
+           'read_refx_mod_off', 'nv_top_58f_off', 'si_no_sign',
+           'sonl_chain2_free_off', 'rv_chain2_strg_off', 'bve_refo_atomicx_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

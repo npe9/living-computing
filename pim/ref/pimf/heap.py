@@ -121,7 +121,8 @@ VECT0 = 0x10
 
 # new_vector's heap-top sizes run that are not multiples of 400 (F4
 # twenty-third milestone, ipl:boot/0 555047: ceb)
-NV_TOP_RUN = {0xceb}
+NV_TOP_RUN = {0xceb,
+              0x58f}    # F4 twenty-fifth: ipl:boot/0 1028753, HELD 1481 words (injection 'nv_top_58f_off')
 
 
 @routine('new_vector')
@@ -204,7 +205,8 @@ def new_vector_1e7a(m):
         m.setA(m.y, (VECT, h))
         return
     lim = m.M(VECTOR_LIMIT_CELL)
-    top = n in NV_TOP_RUN and 'nv_top_ceb_off' not in pimf.INJECTED
+    top = n in NV_TOP_RUN and 'nv_top_ceb_off' not in pimf.INJECTED \
+        and not (n == 0x58f and 'nv_top_58f_off' in pimf.INJECTED)
     if not 0x400 <= n < lim[1] or n % 0x400 and not top:
         raise Unreached('new_vector size %x: the arm not run' % n)
     h = m.popn(3)

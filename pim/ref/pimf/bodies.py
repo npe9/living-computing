@@ -22,7 +22,8 @@ def int_operand(m, n):
     v, refs = sderef(m, w, hooked=hooked)
     if v is None and ba and len(refs) == 1 \
             and (m.name, w[0], m.M(refs[0][1])[0]) in BA_UNBOUND \
-            and 'ba_unbound_off' not in pimf.INJECTED:
+            and 'ba_unbound_off' not in pimf.INJECTED \
+            and BA_UNBOUND_INJ.get((m.name, w[0], m.M(refs[0][1])[0])) not in pimf.INJECTED:
         # F4 twenty-first milestone, owner decision 31: x through one REF
         # to an unbound variable: the entry's unbound row (setup
         # ODPF2_UNBOUND_ROW, entry | 4 = 'call 0d87') -> 0dd9 -> 4d80, the
@@ -51,7 +52,15 @@ BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, 
               ('b_and', REF, UNDF),           # F4 twenty-third: 556199
               ('b_or', REF, UNDF),            # F4 twenty-third: 556206
               ('b_and', REFx, UNDF),          # F4 twenty-third: 556208
-              ('b_multiply', REF, UNDF)}      # F4 twenty-third: 562452
+              ('b_multiply', REF, UNDF),      # F4 twenty-third: 562452
+              # F4 twenty-fifth: 760052 (x a REFx to UNDF)
+              ('b_shift_left', REFx, UNDF),
+              ('b_shift_right', REF, UNDF),   # F4 twenty-fifth: 760056
+              ('b_shift_left', REFx, 0x0b)}   # F4 twenty-fifth: 760078 (hooked by 760052's goal)
+# the twenty-fifth milestone's arms, each with its own injection (the old raise)
+BA_UNBOUND_INJ = {('b_shift_left', REFx, UNDF): 'bshl_unbound_off',
+                  ('b_shift_right', REF, UNDF): 'bshr_unbound_off',
+                  ('b_shift_left', REFx, 0x0b): 'bshl_hookx_off'}
 # collect_value's string records run (the words L after the record word; F4
 # twenty-first milestone, ipl:boot/0 5232 and 7296; 1987: twenty-second, 67547)
 CVAL_STRG_RUN = {2, 423, 420, 1987, 1984,

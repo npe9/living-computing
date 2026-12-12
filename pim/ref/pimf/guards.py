@@ -188,6 +188,21 @@ def switch_on_non_list_3300(m):
             # nothing freed (the list is shared), R02 := it, on
         m.setR(2, v)
         return
+    if refs and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF and v[0] < 0x20 \
+            and not kept(v) and 'sonl_chain2_free_off' not in pimf.INJECTED:
+        # F4 twenty-fifth milestone (OBSERVED ipl:boot/0 1029509, HELD 6
+        # words 3318 3319 2447 2440 2441 2445: a chain of two REFo to an
+        # ATOMo): the shared rows' 2445 R19 := MAR2 (A[x] as held, the
+        # first REFo) and [MAR1] := the old head, MAR1 the LAST pointer
+        # (the second cell): both cells go onto R19 at once, linked through
+        # the first cell's REFo, which is left as it stands.  A[x] := the
+        # value, to the label.  Injection 'sonl_chain2_free_off' (the old
+        # raise)
+        m.setA(m.x, v)
+        m.setM(refs[1][1], m.R(0x19))
+        m.setR(0x19, refs[0])
+        m.jump(m.label())
+        return
     if refs:
         if len(refs) != 1:
             raise Unreached('switch_on_non_list: a chain of %d to a non-list' % len(refs))

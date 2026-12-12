@@ -534,9 +534,15 @@ def set_atom_3188(m):
 def set_integer(m):
     """argv[x] := {INT, the 16-bit constant} (F4, 2026-12-08: the contract,
     pimm.py i_set_integer; setup.FORMS ('c16', 'arg_x'); HELD on the
-    counted run, ref/pu/f4_count.py); its sign arm NOT run, as put_integer"""
+    counted run, ref/pu/f4_count.py); its sign arm: F4 twenty-fifth
+    milestone, ipl:boot/0 1029441, -1 -> ffffffff (HELD 3182, the set-up's
+    c16 sign-extended, as put_integer's; pimm.py's i_set_integer sx16).
+    Injection 'si_no_sign' (the old raise)"""
     if m.c16 & 0x8000:
-        raise Unreached('set_integer: a negative constant (sign extension not run)')
+        if 'si_no_sign' in INJECTED:
+            raise Unreached('set_integer: a negative constant (sign extension not run)')
+        argv_write(m, m.x, (INT, (m.c16 - 0x10000) & 0xffffffff))
+        return
     argv_write(m, m.x, (INT, m.c16))
 
 
