@@ -2288,6 +2288,8 @@ class Standins(unittest.TestCase):
             # GRAPE past the title window (2026-12-10): tree_window's
             # pane and the menu process's table
             'simpos##window_without_label', 'simpos##search_table',
+            # GRAPE's similarity meter (2026-12-12): input_mat.clu:24
+            'simpos##standard_popup_window',
             'simpos##as_input_buffer', 'simpos##standard_multi_column_menu',  # GOG (2026-12-10)
         'simpos##sash', 'simpos##with_bell', 'simpos##as_single_select',      # PAPYRUS (2026-12-10)
         'simpos##as_multiple_select', 'simpos##as_choice', 'simpos##with_no_execute_choice_item',

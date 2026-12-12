@@ -542,7 +542,7 @@ ORDER = [
      ['REC-S3', 'REC-S1', 'REC-S2', 'REC-S4', 'REC-A1', 'REC-A2']),
     ('The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme\'s '
      'open decisions): PAPYRUS at pmi ce in nj_prover @15c (a vector element 0: a kl0.py question, F6), GRAPE at class '
-     'average_tree (no held definition: an owner decision), EUODHILOS at read_with_code/4, COGITO\'s .con '
+     'fuzzy_clustering, the clustering itself (no held definition: open decision 5), EUODHILOS at read_with_code/4, COGITO\'s .con '
      'route (open decision 1), GOG\'s [exit] and blt 6c on a float, Utter\'s blt 6a search_string_difference in sancho5 (past its kanji_28 font and kl0\'s pool code reference), TXTSTRCT\'s '
      'structure display; ICOTEXT is parked at LAX (owner 2026-12-10)',
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp', 'APP-E:utter',

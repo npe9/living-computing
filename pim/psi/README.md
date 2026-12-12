@@ -171,7 +171,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/utter.md`](readme/utter.md) | 376 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09); opt-in OURS `--route repair` (decision (b)) past KL0 rows blt e5, f4 on floats and blt 39 / 2d (locations) through qxt's terms to sancho_driver's missing font:kanji_28.font (2026-12-11); with a kanji_16 substitute and kl0's pool code reference, to blt 6a search_string_difference in sancho5 (2026-12-12) |
 | [`readme/disc.md`](readme/disc.md) | 200 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; past the unbound create (OURS) and the menu width (INFERENCE), owner decisions 2026-12-09, to the display, chapter and paragraph typed (2026-12-09) |
 | [`readme/icotext.md`](readme/icotext.md) | 361 | ICOTEXT (IFS No.46), the sixth: compiles whole; all windows opened; the semantic-structure window, reopened from its (OURS) icon, draws the held samples (a, g, r; all 26 draw; the paper's prose for Figs. 4.6, 4.12 matched; no sentence generated, FINDING); the main menu's sentence input to the dictionary question; stops at LAX (not held for PSI; parked by the owner 2026-12-10) |
-| [`readme/fuzclust.md`](readme/fuzclust.md) | 228 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant opens its window, then stops (a drawn window given a superior) |
+| [`readme/fuzclust.md`](readme/fuzclust.md) | 544 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant to the similarity matrix; stops at #fuzzy_clustering (held nowhere) |
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 318 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10) |
 | [`readme/cal_esp.md`](readme/cal_esp.md) | 261 | CAL in ESP (IFS No.19), the tenth: espc over cal2.12; the CAL window, Fig. 1's goal and the manual's linear-solver session as printed, to halt. (2026-12-10); its three kl0.py workarounds removed by F6-7..F6-9 (2026-12-11) |
 | [`readme/kwic_esp.md`](readme/kwic_esp.md) | 207 | KWIC in ESP (IFS No.47), the eleventh: espc over kwic-esp-002; the top menu and its exit; INSTALL (4) dtc in the shell to its end; the keyword sheet stops (FINDING: INSTALL (5) dbm refused at compile, new_atom/1, value/2) (2026-12-12) |
@@ -377,7 +377,10 @@ participant menu. GRAPE's datagrams go through an OURS loopback (owner,
 2026-12-09, option (b)). 単数 gives an empty party (held code) and stops
 at its first send; 複数 with this node starts the participant on this
 PSI, which is told the problem through the loopback and opens its
-window, then stops (a window drawn on before it is given a superior).
+window and knowledge tree; objects typed, then `end`, the clustering
+menus, the average tree (GRAPE-local class average_tree, INTERPOLATED,
+2026-12-12) and the similarity matrix with a value entered; it stops at
+#fuzzy_clustering, the clustering itself, held nowhere (open decision 5).
 Page: [`readme/fuzclust.md`](readme/fuzclust.md); test
 `test_fuzclust.py`.
 
