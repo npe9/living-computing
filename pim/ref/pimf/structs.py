@@ -17,6 +17,43 @@ def retag_r19(m):
         m.setR(0x19, (VECT0x, h[1]))
 
 
+# the end tags read_variable's shared walk met (F4 twenty-third milestone,
+# OBSERVED, the held words equal: ipl:boot/0 to 660895 and the 21
+# --segments-check segments): INT, ATOM (either MRB); UNDF and HOOK / HOOKx through
+# a REF; the pointers 04/05, 0e/0f, 14-18, 1d, 1e.  Through at most two
+# REFs (REFo or REFx).  Any other end raises
+RV_SHARED_RUN = {0x00, 0x02, 0x03, 0x04, 0x05, 0x08, 0x0a, 0x0b, 0x0e, 0x0f, 0x14, 0x15, 0x16, 0x17, 0x1c,
+                 0x18, 0x1d, 0x1e}
+
+
+def rv_shared(m, sp, c):
+    """read_variable's shared walk (349c-349d, the 3460 table): REFs
+    followed without freeing (3460 / 3461); an unbound end (UNDF, HOOK):
+    {REFx, the variable} (3472); an INT or ATOM with its MRB off (3462 /
+    3463); a pointer with its MRB on (349c's em2_30, the 3468-3471 rows);
+    the result into A[x] and back into the cell"""
+    w, n, last = c, 0, None
+    while w[0] & ~1 == REF:
+        last = w
+        w = m.M(w[1])
+        n += 1
+        if n > 2:
+            raise Unreached('read_variable (shared): a chain of %d REFs, not run' % n)
+    if w[0] not in RV_SHARED_RUN or 'rv_shared_rows_off' in pimf.INJECTED and w[0] not in (0, 2, 3) \
+            or w[0] == 0x1c and 'rv_shared_1c_off' in pimf.INJECTED:   # (1c: f4_segments 1282 / 2023, F4 twenty-third)
+        raise Unreached('read_variable (shared, 349c): the end %s, that row not run' % fmt(w))
+    if w[0] in (UNDF, 0x0a, 0x0b):
+        if last is None:
+            raise Unreached('read_variable (shared): a variable in the cell itself')
+        v = (REFx, last[1])
+    elif w[0] & ~1 in (INT, ATOM):
+        v = (w[0] & ~1, w[1])
+    else:
+        v = (w[0] | 1, w[1])
+    m.setA(m.x, v)
+    m.setM(sp[1], v)
+
+
 @routine('read_variable')
 def read_variable_34a0(m):
     """A[x] := the cell at sp, sp + 1 (34a0; u3e thirteenth step, the
@@ -30,6 +67,17 @@ def read_variable_34a0(m):
       a REFx: A[x] := the REFx (not followed)."""
     sp = m.R(2)
     c = m.M(sp[1])
+    if sp[0] & 1 and 'rv_shared_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone: R02 with its MRB on (the structure read
+        # is shared): 34a0's CNDF 7 EM1 28 takes 34a1's JMPF 8 to 349c
+        # (f4_count 'rv_shared_jmpf8', INFERENCE): the REFx walk 349c /
+        # 349d -> the 3460 table, nothing freed, R19 not retagged (34a2 not
+        # run); the rows run: an INT or ATOM in the cell (rv_shared).
+        # OBSERVED from ipl:boot/0 1055.  Injection 'rv_shared_off' (the
+        # unshared arms)
+        rv_shared(m, sp, c)
+        m.setR(2, (sp[0], sp[1] + 1))
+        return
     if c[0] & ~1 != REF:
         if c[0] in (UNDF, 0x0a, 0x0b, 0x0c):
             raise Unreached('read_variable: a variable in the cell itself')
@@ -110,6 +158,12 @@ def read_variable_34a0(m):
             # the arm above)
             raise Unreached('read_variable: a REFo to %s' % fmt(t))
         elif t[0] & 1:
+            if t[0] & ~1 in (INT, ATOM) and 'rv_refo_atomicx_off' not in pimf.INJECTED:
+                # F4 twenty-third milestone (OBSERVED ipl:boot/0 555025, a
+                # REFo to an ATOMx): the value with its MRB off, nothing
+                # freed, as the REFx arm's (VPIM s_TurnMRBoffIfAtomic).
+                # Injection 'rv_refo_atomicx_off' (the value as held)
+                t = (t[0] & ~1, t[1])
             m.setA(m.x, t)
             m.setM(sp[1], t)
             retag_r19(m)

@@ -34,7 +34,7 @@ that names VPIM's class: the exception routine itself (the firmware's
 (F3 family (A) leftovers, 2026-12-06, SYNTHETIC).
 """
 import pimf
-from pimf import routine, Unreached, fmt, M32, INT, REF, REFx
+from pimf import routine, Unreached, fmt, M32, INT, REF, REFx, UNDF
 from guards import sderef, fail_alt, free_refo
 from bodies import int_operand
 
@@ -198,6 +198,12 @@ def body_x(m):
     return int_operand(m, m.x)
 
 
+# the bodies whose y was run unbound (decision 25; F4 twenty-third: b_add
+# at ipl:boot/0 562454, b_and at 568907: 29a1 'call 29ba', 29ba 'call 0d88')
+# and b_or at 568908 (29a9 'call 29ba')
+Y_UNBOUND_RUN = {'b_add', 'b_and', 'b_or'}
+
+
 def int_operand_y(m):
     """a body's second operand: an INT held directly, or through one REFo,
     dereferenced by the @(r2) subroutine 0d88 (the bodies' 2930 / 29ba
@@ -217,6 +223,18 @@ def int_operand_y(m):
         m.setR(3, (INT, 2))
         raise_exception(m, ILLEGAL, 1, x=X_VALUE[0])
     v, refs = sderef(m, w)
+    if v is None and m.name in Y_UNBOUND_RUN and len(refs) == 1 and refs[0][0] == REF \
+            and m.M(refs[0][1])[0] == UNDF and 'ba_y_unbound_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (owner decision 25; OBSERVED ipl:boot/0
+        # 562454, b_add's y a REFo to an unbound variable): 2929 'call
+        # 2930', 2930 'W11 <- MDR1' (x's value) 'call 0d88' -> 0dd2 ->
+        # 0de0-0de2 (jr 2) -> 0dda 'opd9 <- XR' (x's value) -> 0de3 'opda
+        # <- MAR1' (the REF) -> 4d80, the shared suspension
+        # (bodies.body_builtin_suspend), its two frames 292a / 2931 left
+        # (f4_count bb_susp_frame_ba_y).  Injection 'ba_y_unbound_off'
+        m.setR(3, (INT, 2))
+        import bodies
+        bodies.body_builtin_suspend(m, w, refs, 2, (X_VALUE[0],))
     if v is None or v[0] != INT or len(refs) != 1 or refs[0][0] not in (REF, REFx):
         raise Unreached('%s: operand %s' % (m.name, fmt(w)))
     if refs[0][0] == REF or 'y_refx_frees' in pimf.INJECTED:

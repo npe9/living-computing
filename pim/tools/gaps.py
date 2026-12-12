@@ -586,13 +586,14 @@ def hand_rows():
 # ---------------------------------------------------------------- the order
 # (what, row ids it advances).  Hand-kept; a judgement (see the docstring).
 ORDER = [
-    ('PIM/m first, F4 past the twenty-second milestone (docs/pu_fast_plan.md F4 status, decision 32; '
-     'ref/pu/readme/f4.md "F4, twenty-second milestone"): ipl:boot/0 stops at 247030, set_string_element '
-     'unbound on its third operand, where the held words stop at 0de2 (the operand exit\'s multiway on jr); '
-     'then the getb rounds (DATA_IN_RUN widened only to the shapes run), further suspended built-ins '
-     '(decision 25) and the real wake (decision 24); the sweep\'s stops (MC-F4-1..3); toward the next boot '
-     'milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a '
-     'table-format reading against the CSP\'s make_builtin_table',
+    ('PIM/m first, F4 past the twenty-third milestone (docs/pu_fast_plan.md F4 status; '
+     'ref/pu/readme/f4.md "F4, twenty-third milestone"): ipl:boot/0 stops at 660895, proceed at the OURS '
+     'cell 201 with crr run out after execute\'s run-out requeue, where the held words stop at 219f (a read '
+     'of cell [R06] never written): an owner question on cell 201 and the run-out path, with rivals; then '
+     'the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the '
+     'sweep\'s stops (MC-F4-1..3); '
+     'toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and '
+     '32d2 backed by a table-format reading against the CSP\'s make_builtin_table',
      ['BOOT-22', 'BOOT-06', 'MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'BOOT-01']),
     ('Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut '
      'down (A1, T1-T7); Pmacs\'s documented feature set merged 2026-12-11 (pmacs.md section 9: 20 of 21). '

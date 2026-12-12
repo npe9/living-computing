@@ -138,7 +138,7 @@ def second_w4(m):
     return v >> 16 & 255 if 'w4_second_byte' in pimf.INJECTED else v >> 24
 
 
-def body_operand(m, n, pos):
+def body_operand(m, n, pos, prior=()):
     """a body's operand dereferenced by the @(rN) subroutine 0d87 / 0d88,
     which load R03 := the operand's position (EM2 1 / 2) at their first
     word whatever the operand (HELD-derived: 0d87 / 0d88; VPIM's
@@ -164,15 +164,28 @@ def body_operand(m, n, pos):
         # owner decision 25 (F4 eighteenth milestone): the shared
         # suspension 0dd9 -> 4d80 (bodies.body_builtin_suspend)
         import bodies
-        bodies.body_builtin_suspend(m, w, refs, pos)
+        bodies.body_builtin_suspend(m, w, refs, pos, prior)
     if len(refs) != 1:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
+    if refs[0][0] == REF and v[0] < 0x20 and v[0] & 1 and 'bo_refo_mrb_on_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED MODEL-STARTED f4_segments
+        # 67565 / 69924, new_string's operand a REFo to an INTx; 0dc4 read
+        # as ADF 3, f4_count 'nstr_adf3_0dc4'): an MRB-on value through one
+        # REFo: the value, the cell kept (it is shared).  Injection
+        # 'bo_refo_mrb_on_off' (freed as an MRB-off one)
+        return v
     if refs[0][0] == REF:
         free_refo(m, refs[0], VECT1)
         return v
     # through a REFx the value is shared: its MRB on (PDSS
     # emulator/deref.c SetAll(reg, .., MRBON), pimm.py deref)
     return v if 'refx_no_mrb' in pimf.INJECTED else mrb_on(v)
+
+
+# b_vector_element's element tags reached through a REFo in an MRB-on
+# vector (F4 twenty-third milestone, ipl:boot/0 555246 INTo, 555362 STRGo,
+# 555447 LISTo, 555517 VECT2o)
+BVE_REFO_RUN = {INT, STRG, pimf.LIST, VECT0 + 4}
 
 
 @routine('b_vector_element')
@@ -190,6 +203,41 @@ def b_vector_element_5000(m):
     base, n = parts
     if not i[1] < n:
         raise Unreached('b_vector_element: index %d of %d (the exception)' % (i[1], n))
+    raw = m.M(base + i[1])
+    if v[0] & 1 and raw[0] == REF and m.M(raw[1])[0] in BVE_REFO_RUN and 'bve_refo_atomic_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 555246, an MRB-on
+        # vector whose element is a REFo to an INTo, HELD 37 words; 555362
+        # STRGo, 555447 LISTo): the element cell := the value (a pointer
+        # with its MRB on, an INT as it is), the REFo's cell freed onto R19
+        # stamped VECT1o (0dd0's 'R19 <- {VECT1o, MAR1}', as
+        # body_operand's), A[z] := the same value.  Injection
+        # 'bve_refo_atomic_off' (the old raise)
+        t = m.M(raw[1])
+        if t[0] in (STRG, pimf.LIST, VECT0 + 4):
+            t = mrb_on(t)
+        m.setM(base + i[1], t)
+        free_refo(m, raw, VECT1)
+        size_r03(m, v, n)
+        m.setA(m.z, t)
+        m.setA(w4, v)
+        end_two_cells(m)
+        return
+    if raw[0] == REF and m.M(raw[1])[0] == REF and m.M(m.M(raw[1])[1])[0] == pimf.ATOM \
+            and 'bve_refo2_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 556295, an MRB-on
+        # VECT2x's element a chain of two REFo to an ATOMo, HELD 41 words):
+        # the element cell := the atom, both REFo cells freed in chain
+        # order (VECT1o), A[z] := the atom.  Injection 'bve_refo2_off'
+        t1 = m.M(raw[1])
+        t = m.M(t1[1])
+        m.setM(base + i[1], t)
+        free_refo(m, raw, VECT1)
+        free_refo(m, t1, VECT1)
+        size_r03(m, v, n)
+        m.setA(m.z, t)
+        m.setA(w4, v)
+        end_two_cells(m)
+        return
     e = read_or(m, v, base + i[1])
     if e[0] & ~1 in (REF, UNDF) or e[0] in (0x0a, 0x0b, 0x0c, 0x28):
         raise Unreached('b_vector_element: the element %s, not run' % fmt(e))
@@ -334,7 +382,7 @@ def set_string_element_5062(m):
     w4 = second_w4(m)
     s = body_operand(m, m.x, 1)
     i = body_operand(m, m.y, 2)
-    e = body_operand(m, m.z, 3)
+    e = body_operand(m, m.z, 3, (s, i))
     if s[0] & ~1 != STRG or i[0] & ~1 != INT or e[0] & ~1 != INT:
         raise Unreached('set_string_element(%s, %s, %s): the exception' % (fmt(s), fmt(i), fmt(e)))
     size, n = string_parts(m, s)
@@ -479,6 +527,11 @@ def put_vector_320a(m):
 # R19 (1), R1a (2) or the sized head (10 : n) (3 .. 7), the lists
 # put_vector_N takes (pimf.popn: 3 and 4 HELD, 5 and 6 INFERENCE; 7 by the
 # same table 1e30-1e37).  Injection 'new_string_pow2' (VPIM's classes).
+# the size classes whose refill carves one block (F4 twenty-third
+# milestone, ipl:boot/0: (10 : b) at 629570, (10 : c) at 657841)
+BIG_REFILL1_RUN = {0xb, 0xc}
+
+
 def _pop_big(m, k):
     """a record off the size-class head (10 : k): HELD on F4's run for 17
     cells only (ref/pu/f4_count.py, instruction 51: 1e3b -> 3356-3363,
@@ -488,6 +541,25 @@ def _pop_big(m, k):
     h = m.M(head)
     c = h[1]
     nxt = m.M(c)
+    if nxt[0] == pimf.ATOM and k in BIG_REFILL1_RUN and 'big_refill_b_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 629570, new_vector
+        # of 64, HELD 176 words): (10 : b)'s last block popped as it stands,
+        # then the same refill carving one 64-cell block from R1f (its link
+        # nil, cells 1-63 {INT, 0}; the count is this instance's: (10 :
+        # a)'s carves four of 32).  Injection 'big_refill_b_off'
+        m.setM(head, nxt)
+        hp = m.R(0x1f)
+        base = hp[1]
+        size, nb = 32 << (k - 0xa), 1
+        for j in range(nb):
+            a = base + size * j
+            m.setM(a, pimf.NIL if j == nb - 1 else (pimf.VECT0x if j == 0 else REF, a + size))
+            for i in range(1, size):
+                m.setM(a + i, (INT, 0))
+        m.setM(head, (REF, base))
+        m.setR(0x1f, (REF, base + size * nb))
+        m.setR(3, (INT, 0))
+        return c
     if nxt[0] == pimf.ATOM:
         if k != 0xa or 'big_refill_off' in pimf.INJECTED:
             raise Unreached('new_string: (10 : %x) empty, the refill not run' % k)
@@ -515,7 +587,8 @@ def _pop_big(m, k):
 NS_TOP_RUN = {424, 421, 1988, 1985}  # 1988: F4 twenty-second, boot/0 67216 (after the 7956-byte data_in)
 
 
-NS_R1B_RUN = {9, 10, 11, 13, 12}     # new_string records off R1b run (9: seventeenth; 11, 10: twenty-second)
+NS_R1B_RUN = {9, 10, 11, 13, 12,     # new_string records off R1b run (9: seventeenth; 11, 10: twenty-second)
+              14, 15, 16}           # 14, 15, 16: F4 twenty-third, boot/0 255041, 321517, 323639 (D-code 2d4)
 
 
 def _new_string_cell(m, n):
