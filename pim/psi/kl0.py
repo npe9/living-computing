@@ -143,7 +143,12 @@ class Atom:
             a = object.__new__(cls)
             a.name = name
             Atom.table[name] = a
+            Atom.numbers[name] = len(Atom.table)
         return a
+
+    # name -> the atom's interning number, 1 up in the order atoms are first
+    # made (decision F6-9, Machine.symbolizer_get_atom_token)
+    numbers = {}
 
     def __repr__(self):
         return self.name
@@ -167,6 +172,16 @@ NIL = Atom('[]')
 # argument (unify_variable, then get_list/get_vector on that register)
 # is still bound with a trail; unify_list's write path has no test.
 WRITE = True
+# pmi c6 switch_on_term: an integer takes the constant target, as an atom
+# (decision F6-6; op_switch_on_term).  False: the refusal before it
+# (injection tools/injections/kl0_f6_ninth.json 'swt_int_refuses')
+SWT_INT_AS_ATOM = True
+# unify_value in write mode stores the dereferenced value (decision F6-8;
+# Machine._uval).  False: the bound variable itself, as before
+WRITE_DEREF = True
+# a selector cell tagged 02 names the class (decision F6-7; Machine.send).
+# False: refused, as before
+NAMED_SEND = True
 # step 3j: the dispatcher's names
 PROCESS = 'simpos##process'
 ATOM_READY = Atom('ready')
@@ -683,7 +698,28 @@ def _pterm(rec, b, i):
         a, i = _pterm(rec, b, i + 1)
         d, i = _pterm(rec, b, i)
         return ('list', a, d), i
+    if w == 0x0c00 and POOL_CODE_REF:
+        # A code reference: the word 0c00 and a code offset, ONE pool cell
+        # (Utter, 2026-12-12).  Before, the two words were read as two
+        # 'raw' constants, and every later constant of the class was read
+        # one cell late.  KNOWN-PLAINTEXT: sancho2##sancho5's pool holds
+        # 0c00 0546 (@546 is its `$sancho_connective/2$0`, the hook goal
+        # of sancho5.esp's bind_hook(Hook, :sancho_utter(#sancho,
+        # [からだ]))), and with it one cell, its seven later references
+        # agree with the source's argument types: @11e and @176 a list
+        # (sancho_utter's), @1e6, @202 and @288 a string (display_string/3),
+        # @26c the structure sancho(perspective=none) (sancho_perspective's
+        # third clause); read as two, @26c got a string.  The same form
+        # is held in kappa and pimscsi classes; with it one cell, espc's
+        # kappa2 comparison moves 7 predicates out of 'other', one to
+        # exact (psi/test_espc.py test_kappa2).  Built, it refuses (build)
+        return ('code', b[i + 1]), i + 2
     return LB._term(rec, b, i)
+
+
+# a pool word 0c00 starts a two-word code reference, one cell (_pterm).
+# False: two 'raw' constants, as before (injection pool_code_ref_split)
+POOL_CODE_REF = True
 
 
 def build(code, x):
@@ -1044,7 +1080,16 @@ class Machine:
 
     # -- method dispatch ---------------------------------------------------
     def send(self, code, off, R, n, sel_cell, last, dealloc=False):
-        if sel_cell[1] != 0x01 or sel_cell[2] == 0:
+        named, k = None, 2
+        if sel_cell[1] == 0x02 and sel_cell[2] and NAMED_SEND:
+            # decision F6-7: a send naming the class (psi/espc.py
+            # named_selector, OURS encoding): the class's name in the next
+            # cell, an atom cell
+            c = code.cells.get(off + 2)
+            if c is None or c[1] != 0x01 or c[2] != 0:
+                raise Refusal('code', '%s @%x: no class cell after the named selector' % (code.id, off))
+            named, k = code.sym(c[3]), 3
+        elif sel_cell[1] != 0x01 or sel_cell[2] == 0:
             raise Refusal('code', '%s @%x: no selector after the send' % (code.id, off))
         name, arity = code.sym(sel_cell[3]), sel_cell[2]
         recv = deref(self.x[R])
@@ -1052,12 +1097,33 @@ class Machine:
         if dealloc:
             self.cont, self.env = self.env.cont, self.env.prev
         elif not last:
-            self.cont = (code, off + 2, self.env, self.b0)
-        self.dispatch(recv, name, arity)
+            self.cont = (code, off + k, self.env, self.b0)
+        if named is None:
+            self.dispatch(recv, name, arity)
+        else:
+            self.dispatch(recv, name, arity, named)
 
-    def dispatch(self, recv, name, arity):
+    def dispatch(self, recv, name, arity, named=None):
         if self.stop_before and (name, arity) in self.stop_before:
             raise CreatorStopped(name, arity, [deref(self.x[i]) for i in range(arity)])
+        if named is not None:
+            # `Class:m(Recv, ...)` (decision F6-7, owner 2026-12-11 "do
+            # recommended"; PRINTED, ESPtex program-e.tex:1489-1504, "Class
+            # method call with class name specified": the class method of
+            # the named class, the first argument the class object, the
+            # named class a parent of, or the class of, that object).  The
+            # named class's combined class method runs with the receiver
+            # as given.  A receiver that is not a class object, or whose
+            # class does not have the named class in its order, refuses
+            if not isinstance(recv, ClassRef):
+                raise Refusal('receiver not an object' if not isinstance(recv, Var) else 'unbound receiver',
+                              'send %s:%s/%d to %r' % (named, name, arity, recv))
+            if named not in self.lib.templates or recv.cid not in self.lib.templates:
+                raise Refusal('simpos', 'send %s:%s/%d to %s (class not loaded)' % (named, name, arity, recv.cid))
+            if named not in self.lib.build(recv.cid).order:
+                raise Refusal('built-in', 'send %s:%s/%d: %s is not in the order of %s'
+                              % (named, name, arity, named, recv.cid))
+            recv = ClassRef(named)
         if isinstance(recv, ClassRef):
             cid, section = recv.cid, 'class'
         elif isinstance(recv, Instance):
@@ -1559,6 +1625,27 @@ class Machine:
             raise Refusal('unbound argument' if isinstance(a, Var) else 'built-in',
                           'symbolizer get_atom_string/3 on %r' % (a,))
         return self.proceed() if self.unify(self.x[1], Str(a.name)) else self.fail()
+
+    def symbolizer_get_atom_token(self):
+        """:get_atom_token(#symbolizer, Atom, ^Token) -- the atom's token, an
+        integer (decision F6-9, owner 2026-12-11 "do recommended", moved
+        here from psi/cal_esp.py's session model).  USAGE: cal2.12
+        smplx212.slv:722, bool212.slv:264, bool_m212.slv:248,
+        bool_w212.slv:251 make a constraint variable `(T, X)` from it and
+        order a polynomial's terms by it (requirements.tsv row symbolizer
+        get_atom_token/3, also icotext 11, kappa2 4 uses).  The ESP manual
+        (program-e.tex:7173-7179, PRINTED, as _collate cites it) compares
+        atoms "assuming that they are integers": an atom is a number.  The
+        token is the atom's interning number (Atom.numbers: 1 up, in the
+        order atoms are first made in this run), as SIMPOS numbers an atom
+        when it is interned.  LABEL: INFERENCE (selector USAGE; the number
+        OURS).  A non-atom refuses."""
+        a = deref(self.x[0])
+        if not isinstance(a, Atom):
+            raise Refusal('unbound argument' if isinstance(a, Var) else 'built-in',
+                          'symbolizer get_atom_token/3 on %r' % (a,))
+        n = Atom.numbers[a.name]
+        return self.proceed() if self.unify(self.x[1], n) else self.fail()
 
     def symbolizer_get_quoted_atom_string(self):
         """:get_quoted_atom_string(#symbolizer, Atom, ^String) -- as
@@ -2663,12 +2750,12 @@ class Machine:
             self.pc = (code, other if isinstance(t, Vec) else const)
         elif op == 0xc7:
             self.pc = (code, const if isinstance(t, (Atom, int)) else other)
-        elif isinstance(t, Atom):
-            self.pc = (code, const)
+        elif isinstance(t, Atom) or SWT_INT_AS_ATOM and isinstance(t, int) and not isinstance(t, bool):
+            self.pc = (code, const)     # an integer as an atom: decision F6-6 (op_switch_on_term)
         elif isinstance(t, Vec):
             self.pc = (code, other)
         else:
-            raise Refusal('operand', '%s @%x: pmi 6c to a c6 on %s: only unbound, atom, list and vector are '
+            raise Refusal('operand', '%s @%x: pmi 6c to a c6 on %s: only unbound, atom, integer, list and vector are '
                           'witnessed' % (code.id, off, type(t).__name__))
 
     # indexing
@@ -2785,8 +2872,18 @@ class Machine:
         table), list -> base + lo16(W2), vector -> base + W1.  Witnessed
         with source: kappaRDM_manager get_BFS_list_only/2 @6b7
         (RDMSOPE.ESP:285-291) and view_selector make_com/3 @46e
-        (p_MAIN.esp:479-689).  An integer, a string or an object, and
-        non-zero second/third bytes, are not witnessed and refuse."""
+        (p_MAIN.esp:479-689).  An integer goes to base, as an atom
+        (decision F6-6, 2026-12-11; ref/psi3/README.md "Ninth milestone"):
+        syspsi's SWT (sysidat 0c6, start 0ce7, TDPF 3) case-branches on
+        5280 column 4, whose integer byte 06 takes row 0ce6, the atom row
+        0ce4's word (CCF 2) jumping to the atom row's end 0ce5 (HELD words,
+        read not run); and the held compiler puts integer keys in the base
+        chain (papyrus nj_prover big/2 @879, nj.esp.1:170-177
+        `big(1,_):-!,fail;`, mu_prover @1011, tree_editor @dd's cd00
+        table, pimscsi pseudo_scsi_handler @19a: KNOWN-PLAINTEXT layout).
+        INFERENCE, carried by that layout; the SWT words support it only.
+        A string or an object, and non-zero second/third bytes, are not
+        witnessed and refuse."""
         if v & 0xffff:
             raise Refusal('operand', '%s @%x: pmi c6 %02x %02x %02x: only 00 00 00 is witnessed' % (
                 code.id, off, a, b, c))
@@ -2795,14 +2892,14 @@ class Machine:
         t = deref(self.x[a])
         if isinstance(t, Var):
             self.pc = (code, base + (w2 >> 16))
-        elif isinstance(t, Atom):
+        elif isinstance(t, Atom) or SWT_INT_AS_ATOM and isinstance(t, int) and not isinstance(t, bool):
             self.pc = (code, base)
         elif isinstance(t, Cons):
             self.pc = (code, base + (w2 & 0xffff))
         elif isinstance(t, Vec):
             self.pc = (code, base + w1)
         else:
-            raise Refusal('operand', '%s @%x: pmi c6 on %s: only unbound, atom, list and vector are witnessed' % (
+            raise Refusal('operand', '%s @%x: pmi c6 on %s: only unbound, atom, integer, list and vector are witnessed' % (
                 code.id, off, type(t).__name__))
 
     def op_switch_on_vector(self, code, off, a, b, c, v):
@@ -3265,8 +3362,15 @@ class Machine:
         el, k = self.next_elem()
         if write and isinstance(el[k], Var) and el[k].ref is None:
             # write mode: the new structure's cell takes the value, no
-            # trailed binding (see WRITE)
-            el[k] = val
+            # trailed binding (see WRITE).  Decision F6-8 (2026-12-11): the
+            # value dereferenced, as the WAM's unify_value writes what the
+            # register's variable is bound to, so a later backtrack that
+            # unbinds that variable leaves the structure as it was built
+            # (CAL in ESP's FINDING 4: a {W, W, ...} entry put in another
+            # process's buffer from inside a failure-driven loop).  LABEL:
+            # INFERENCE (the WAM's write mode, as WRITE).  Before, the cell
+            # kept the bound Var itself
+            el[k] = deref(val) if WRITE_DEREF else val
             return self.nxt(code, off)
         self.nxt(code, off) if self.unify(el[k], val) else self.fail()
 
@@ -4854,6 +4958,7 @@ SIMPOS_MODELS = {
     ('simpos##library', 'class', 'get_class_object', 3): Machine.library_get_class_object,
     ('simpos##symbolizer', 'class', 'enter_atom', 3): Machine.symbolizer_enter_atom,
     ('simpos##symbolizer', 'class', 'get_atom_string', 3): Machine.symbolizer_get_atom_string,
+    ('simpos##symbolizer', 'class', 'get_atom_token', 3): Machine.symbolizer_get_atom_token,
     ('simpos##symbolizer', 'class', 'get_quoted_atom_string', 3): Machine.symbolizer_get_quoted_atom_string,
     ('simpos##symbolizer', 'class', 'get_ch_string_string', 3): Machine.symbolizer_get_ch_string_string,
     ('simpos##process', 'instance', 'suspend', 2): Machine.process_suspend,

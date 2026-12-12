@@ -473,7 +473,8 @@ HAND = [
      'the rights holder\'s terms (owner letter to JSA / JEITA, questions (a)-(d)) or a held 24-dot font',
      'psi/fonts/README.md', 'kanji_24.font is not built'),
     ('FONT-kanji28', 'fonts', 'kanji_28: no held 28-dot kanji font', 'RECONSTRUCT',
-     'none; options: scaled OURS font, a public-domain 24-dot JIS font, grape_16.font\'s 24-row strips (not examined)',
+     'OURS-SUBSTITUTE: kanji_16.font\'s file entered under the name (GOG, ICOTEXT, COGITO, Utter since 2026-12-11); '
+     'options for a real one: scaled OURS font, a public-domain 24-dot JIS font, grape_16.font\'s 24-row strips (not examined)',
      'a held 28-dot font, or grape_16 strips A and C examined first (BUILD)', 'psi/fonts/README.md',
      'kanji_28 options'),
     # DEC-raise-4ef2 retired 2026-12-11: carried out as owner decision 12
@@ -540,9 +541,9 @@ ORDER = [
      'script (recreation_plan.md section 1.3 item 7)',
      ['REC-S3', 'REC-S1', 'REC-S2', 'REC-S4', 'REC-A1', 'REC-A2']),
     ('The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme\'s '
-     'open decisions): PAPYRUS at pmi c6 in nj_prover (a kl0.py question, F6), GRAPE at class '
+     'open decisions): PAPYRUS at pmi ce in nj_prover @15c (a vector element 0: a kl0.py question, F6), GRAPE at class '
      'average_tree (no held definition: an owner decision), EUODHILOS at read_with_code/4, COGITO\'s .con '
-     'route (open decision 1), GOG\'s [exit] and blt 6c on a float, Utter\'s kanji_28 font, TXTSTRCT\'s '
+     'route (open decision 1), GOG\'s [exit] and blt 6c on a float, Utter\'s blt 6a search_string_difference in sancho5 (past its kanji_28 font and kl0\'s pool code reference), TXTSTRCT\'s '
      'structure display; ICOTEXT is parked at LAX (owner 2026-12-10)',
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp', 'APP-E:utter',
       'APP-E:txtstrct', 'FONT-kanji28']),
@@ -552,8 +553,8 @@ ORDER = [
      'class or built-in, shared across the apps',
      ['APP-E:cal_esp', 'APP-E:kwic_esp', 'APP-E:cil', 'APP-E:kappa2', '@CLS', '@BLT']),
     ('F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (pmi '
-     'c6 switch_on_term on an integer, blt 6c on a float), F6-4\'s two-float arm (open), '
-     'get_short_constant\'s TDAR question; sysinit\'s init microcode',
+     'ce with a vector element 0, blt 6c on a float, atomic/1 and structure/1 on a string), F6-4\'s two-float '
+     'arm (open); sysinit\'s init microcode (F6-5..F6-9 done 2026-12-11)',
      ['REC-H1', 'REC-H2', 'REC-H3']),
     ('Boot register rows a held routine can lay (BUILD): run the held CSP\'s initialize / syspara_init '
      'for peno, pecx / pecy, (10 : 42), pmp_pes, wpkbb / wpkbl and the network table',

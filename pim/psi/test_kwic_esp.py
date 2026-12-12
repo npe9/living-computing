@@ -96,12 +96,12 @@ class Install(unittest.TestCase):
     def test_compile(self):
         # MEASURED 2026-12-12: 109 classes in 31 files (two defined twice,
         # the later kept, as the librarian's catalogue does), 107 held
-        # classes compiled (+2 OURS), 1 dropped, 0 failed, 206 predicates
+        # classes compiled (+2 OURS), 1 dropped, 0 failed, 205 predicates
         # refused (each listed by `kwic_esp.py compile`)
         ts, rep = compiled()
         self.assertEqual((rep['classes'], rep['dups'], len(ts) - len(rep['ours']),
                           len(rep['dropped']), len(rep['failed']), len(rep['refused'])),
-                         (109, 2, 107, 1, 0, 206))
+                         (109, 2, 107, 1, 0, 205))
 
     def test_inserted_locals(self):
         # the macro banks' `:- inserta(l, (...))` predicates are compiled

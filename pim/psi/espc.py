@@ -1799,6 +1799,12 @@ class Asm:
     def selector(self, name, arity):
         self.items.append(('sym', 0x01, arity, name))
 
+    def named_selector(self, name, arity, cid):
+        """A send naming the class CID (decision F6-7, OURS encoding): the
+        selector cell tagged 02, then the class's name as an atom cell."""
+        self.items.append(('sym', 0x02, arity, name))
+        self.items.append(('sym', 0x01, 0, cid))
+
     def local(self, op, a, key):
         self._check('pmi', op)
         self.items.append(('local', op, a, key))
@@ -3205,7 +3211,10 @@ class ClauseCompiler:
             else:
                 self.ensure_env()
                 a.pmi(0x73, n - 1, n)
-            a.selector(g.name, n)
+            if getattr(g, 'named', None):
+                a.named_selector(g.name, n, g.named)      # decision F6-7 (above)
+            else:
+                a.selector(g.name, n)
         else:
             key = (g.name, n)
             if last:
@@ -3361,14 +3370,26 @@ class ClassCompiler:
             # a plain `:m(#C, ...)` calls, so it is compiled as that send
             # (INFERENCE: no held cell of the named form is witnessed).
             # Any other receiver still refuses.
+            # Any other receiver (decision F6-7, owner 2026-12-11, "do
+            # recommended"; CAL in ESP ccmenu.esp:37 `standard_popup_menu:
+            # create(Class, [items_list(Items)], Menu)`, Class the class
+            # object of context_control_menu, which has standard_popup_menu
+            # as a nature): a send that names the class.  The selector cell
+            # is tagged 02, not 01, and a third cell (tag 01, low byte 0)
+            # names the class; kl0 runs that class's combined class method
+            # with the receiver as given (kl0.Machine.send).  OURS encoding:
+            # no held cell of the named form is witnessed
             c, m = args
             nm = espscan.name_of(c)
             if nm and m[0] == 'cmp' and m[2]:
                 rv = classify(m[2][0], u)
+                vals = [classify(x, u) for x in m[2]]
+                regs = vals[1:] + vals[:1]
                 if rv[0] == 'class' and rv[1] == u.qualify(nm[0], nm[1]):
-                    vals = [classify(x, u) for x in m[2]]
-                    regs = vals[1:] + vals[:1]
                     return [Goal('send', name=m[1], args=regs, vars=self.vcount(vals))]
+                named = u.qualify(nm[0], nm[1])
+                self.ref(named)
+                return [Goal('send', name=m[1], args=regs, vars=self.vcount(vals), named=named)]
             raise CompileRefusal('Class:m()', 'class method of a named class')
         # unify(X, Y) (CHAL, 2026-12-08: long.esp divn/6): PRINTED as the
         # predicate `X = Y` and `X is Y` generate (program-e.tex:7149,

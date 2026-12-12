@@ -1347,7 +1347,10 @@ F6-2. **get_short_constant: the code area lies below the heap and the
     cell to the older, so a pool constant binds right only so. Then
     decide CCF 18 / 1b from the held words and run the 44 samples.
     **Status (F6 eighth milestone):** done, 44/44 equal
-    (`ref/psi3/kl0_pu.py` CODE_PC; rival `gsc_code_above` DIFFERs).
+    (`ref/psi3/kl0_pu.py` CODE_PC; rival `gsc_code_above` DIFFERed).
+    Since F6-5 (ninth milestone) a constant no longer reaches 0242's sign
+    arm, so `gsc_code_above` moves nothing: F6-2 stands only for variable
+    pairs (read, not run by the census).
 
 F6-3. **blt 39 FRSTloc: a witness and a primary source before a row**
     (owner, 2026-12-11): the held mnemonic table, TMs, sysidat; if found,
@@ -1359,6 +1362,55 @@ F6-4. **The f4 / f5 two-float arm stays open** (owner, 2026-12-11): no
     tag_to_value reading is adopted. Note: a raw-tag reading would put
     integer (tag 0) before atom (tag 1), against TM-388's atom < integer.
     **Status:** open; kl0.py's floats-by-value stays blt 66's INFERENCE.
+
+F6-5. **get_short_constant: 0202 / 0204 form a TDAR** (owner, 2026-12-11,
+    "do recommended", on the eighth milestone's open question): one rule
+    for the KL0 JMPF 1 set-ups (0202, 0204, 02e8, 0316, 031e), so a
+    constant goes through the dereference 02e7-02e8 to the tag-indexed
+    bind rows 024a / 024c / 025a / 025c and A is bound to the pool word
+    itself. INFERENCE (from function; the census does not discriminate
+    it). Decision F6-2 is then needed only for variable pairs (0242's sign
+    arm). **Status (F6 ninth milestone):** done, 44/44 equal on the new
+    path (`ref/psi3/kl0_pu.py` GSC_TDAR; rival `gsc_tdar_off` moves the
+    pinned path).
+
+F6-6. **pmi c6 switch_on_term on an integer takes the constant target, as
+    an atom** (owner, 2026-12-11, "do recommended": lay it only with a
+    witness). Witnesses: syspsi's SWT (sysidat 0c6, start 0ce7, TDPF 3)
+    case-branches on sysinit 5280 column 4; the integer byte 06 takes row
+    0ce6, which is the atom row 0ce4's word (CCF 2) jumping to the atom
+    row's end 0ce5 (HELD words, read, not run); and the held compiler puts
+    integer keys in c6's constant chain at four sites (papyrus nj_prover
+    big/2 @879, nj.esp.1:170-177 `big(1,_):-!,fail;`; mu_prover @1011;
+    tree_editor @dd's cd00 table; pimscsi pseudo_scsi_handler @19a:
+    KNOWN-PLAINTEXT layout). Label: INFERENCE, carried by the
+    KNOWN-PLAINTEXT layout (the compiler expected an integer to reach the
+    constant chain); the SWT words are support only (read, not run, and
+    the case-branch column rests on the tag pairing). **Status (F6 ninth
+    milestone):** done
+    (`psi/kl0.py` op_switch_on_term, and pmi 6c into a c6); PAPYRUS's
+    prover runs on to nj_prover @15c (pmi ce, a vector element 0).
+
+F6-7. **A send naming the class, `Class:m(Recv, ...)`** (owner, 2026-12-11,
+    "do recommended"; PRINTED, ESPtex program-e.tex:1489-1504): espc
+    compiles it as a send whose selector cell is tagged 02 and followed by
+    the class's name cell (OURS encoding: no held cell of the form is
+    witnessed); kl0 runs that class's combined class method with Recv as
+    the receiver, refusing a receiver whose class does not have it in its
+    order. **Status:** done (`psi/espc.py` named_selector, `psi/kl0.py`
+    Machine.send / dispatch); CAL's ccmenu.esp:37 rewrite and model removed.
+
+F6-8. **unify_value in write mode stores the dereferenced value** (owner,
+    2026-12-11, "do recommended"; the WAM's write mode): a structure built
+    from a bound variable keeps the value when a backtrack unbinds the
+    variable. INFERENCE. **Status:** done (`psi/kl0.py` Machine._uval);
+    the as_superior input_data/6 freeze/melt copy (CAL FINDING 4) removed.
+
+F6-9. **get_atom_token/3 returns the atom's interning number** (owner,
+    2026-12-11, "do recommended"): 1 up in the order atoms are first made
+    (`kl0.Atom.numbers`). INFERENCE (selector USAGE; the number OURS).
+    **Status:** done (`psi/kl0.py` symbolizer_get_atom_token); CAL's
+    session model removed.
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 

@@ -356,11 +356,13 @@ def build():
                    'four nodes, passes KL0 row blt e5 (F6 sixth milestone) and fts##estimate @359\'s blt f4 '
                    'on two floats (F6 seventh milestone: f4 compares as blt 66), qxt\'s first_location / '
                    'set_location_element (F6 eighth milestone: blt 39, 2d rows, kl0.Loc) and writes the '
-                   'turn\'s qxt terms (m_content / m_gen); tour##sancho_driver then fails to create '
-                   'font:kanji_28.font (held by no file), the turn backtracks (16 generator runs) and the '
-                   'session idles at the situation menu')
-            nxt = ('font:kanji_28.font for sancho_driver\'s response window (a substitute, as kanji_16), '
-                   'then sancho2\'s surface generation (psi/readme/utter.md "Decision (b): the repair route")')
+                   'turn\'s qxt terms (m_content / m_gen); with font:kanji_28.font entered for kanji_16\'s '
+                   'file (OURS-SUBSTITUTE, 2026-12-11) sancho_driver\'s window is made and sancho2\'s '
+                   'generator runs; with kl0 reading a pool\'s 0c00 code reference as one cell '
+                   '(2026-12-12) its constants agree with sancho5.esp, and the first run stops in sancho5 '
+                   'jgmor_subname/2 at blt 6a, search_string_difference/3 (schSTdf; no kl0_opcodes.tsv row)')
+            nxt = ('blt 6a search_string_difference/3: its meaning from the held schSTdf words or an '
+                   'owner decision (psi/readme/utter.md "Decision (b): the repair route")')
         if name == 'disc':
             # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
             cls = 'PARTIAL'
@@ -402,9 +404,12 @@ def build():
                   'drawn as goal 1 as manual 3.9 prints it (RUNS-NO-ORACLE); second milestone (2026-12-10, '
                   'owner decisions 1-2): classes made at run time from a class term are catalogued; manual '
                   '3.9 step 1 (deFinition compiles implication_logic, seT up makes it the default), Load, '
-                  'structure mode, Prover, DO IT, "Proving start ..."; stops in the held nj_prover big/2 '
-                  '@879 at pmi c6 switch_on_term on an integer (F6 eighth milestone re-pin; was pmi 31)')
-            nxt = 'pmi c6 switch_on_term on an integer in nj_prover big/2: a kl0.py question (psi/readme/papyrus.md)'
+                  'structure mode, Prover, DO IT, "Proving start ..."; the prover passes nj_prover big/2\'s '
+                  'pmi c6 on an integer (F6 ninth milestone, decision F6-6: an integer takes the constant '
+                  'target, syspsi SWT) and stops at nj_prover @15c, pmi ce switch_on_vector on a vector whose '
+                  'element 0 is a vector')
+            nxt = ('pmi ce with a vector element 0 in nj_prover @15c: a kl0.py question (F6; '
+                   'psi/readme/papyrus.md)')
         if name == 'cal_esp':
             # 2026-12-10 (psi/readme/cal_esp.md, psi/test_cal_esp.py)
             cls = 'PARTIAL'
@@ -419,7 +424,7 @@ def build():
             # 2026-12-12 (psi/readme/kwic_esp.md, psi/test_kwic_esp.py)
             cls = 'PARTIAL'
             st = ('espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+2 OURS), 1 dropped, '
-                  '206 predicates refused; from "KWIC" (OURS place) the top menu "KWIC system_N" with the '
+                  '205 predicates refused; from "KWIC" (OURS place) the top menu "KWIC system_N" with the '
                   'five items of kwman.tex Fig. fiKwSysRoot, and its exit; INSTALL (4) in the shell (alias '
                   'dtc, dtc +s { standard.decl) compiles, catalogues and saves db29s##declaration_table '
                   '(RUNS-NO-ORACLE: no printed output); the keyword sheet (kwman.tex 2.2.1.1) stops, '

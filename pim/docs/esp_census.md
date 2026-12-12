@@ -38,7 +38,7 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - built-ins espc lacks (1): unify/2
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (9): app_rule/2, create_questionDB/1, fail_rule/3, get_output_media/3, make_recover_struct/2, make_rule_replace_/5, save/1, succ_rule_add/4, text_acquisition/3
 - own classes inheriting a window-family class (17): draw_window, flow_window, full_win, load_file_w, message_win, result_win, sax_tb_browse_window, sax_tb_graphic_scroll_window, sax_tb_tree_menu, sax_tb_v_scroll_window, sax_tb_view_port, sax_tb_world, scroll_win, shadow_window, sub_sub_comW, temp_sm_mw, temporary_single_select_multi_column_menu
-- class sends to a provided class with no such method (13): character:is_lowercase/2, character:is_upper_alphabetic/2, character:is_uppercase/2, character:to_lowercase/3, coordinator:whiteboard/2, mathematical_functions:atan/3, standard_io_window:create/2, standard_superior_window:create/2, standard_window:create/2, symbolizer:get_atom_token/3, symbolizer:get_number_token/3, symbolizer:get_verbose_object_string/3, temporary_standard_io_window:create/2
+- class sends to a provided class with no such method (12): character:is_lowercase/2, character:is_upper_alphabetic/2, character:is_uppercase/2, character:to_lowercase/3, coordinator:whiteboard/2, mathematical_functions:atan/3, standard_io_window:create/2, standard_superior_window:create/2, standard_window:create/2, symbolizer:get_number_token/3, symbolizer:get_verbose_object_string/3, temporary_standard_io_window:create/2
 
 ## celplace
 
@@ -83,7 +83,6 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - defined in another archive: rule (seqanal)
 - built-ins espc lacks (3): set_slot/3, slot/3, unify/2
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (4): add2/1, add3/1, assert_conflict_state/1, seprate_data/4
-- class sends to a provided class with no such method (1): symbolizer:get_atom_token/3
 
 ## examds
 
@@ -96,7 +95,7 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - built-ins espc lacks (5): add/3, cut_and_fail/0, not_identical/2, relative_cut/1, system_register/2
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
 - own classes inheriting a window-family class (57): ddf_in_choice, demo_compile, demo_menu, demo_title, diag_demo, diag_mode, diag_monitor_window, draw_knowledge, draw_sl_window, edit_menu, edit_window, editor_attributes, editor_window, exit_check, file_name_window, filename_superior_window, joho_control, joho_fname_window, joho_message_window, joho_window, k_sim_atts_window, k_sim_ctrl_menu, k_sim_in_choice, k_sim_menu1, k_sim_menu2, k_sim_pin_window, k_sim_setup_menu, k_sim_state_menu, k_sim_state_submenu, k_sim_subctrl_window, k_sim_window1, know_menu_window, know_sup_window, knowledge_stady, learn_control_window, learn_rule_draw_window, m_color_test, m_explanation_window, m_std_matrix_menu, pin_window_for_sim, select_file_window, select_function_window, select_m_window, set_name_window, sim_atts_window, sim_attsanswer_window, sim_attsctrl_window, sim_attshow_window, sim_attsquery_window, sim_ctrl_menu, sim_in_choice, sys_pic, system_picture, title_back, top_level_window, tpg_base_window, tpg_result_window
-- class sends to a provided class with no such method (15): library:get_predicates_with_information/4, library_utility:assert/4, library_utility:asserta/4, library_utility:assertz/4, library_utility:clause/4, mathematical_functions:ln/3, symbolizer:get_atom/3, symbolizer:get_atom_token/3, symbolizer:get_ch_string_token/3, symbolizer:get_floating_number_string/4, symbolizer:get_number_token/3, symbolizer:get_string_token/3, symbolizer:in/2, wildcard:remote_or_local/6, world:world/2
+- class sends to a provided class with no such method (14): library:get_predicates_with_information/4, library_utility:assert/4, library_utility:asserta/4, library_utility:assertz/4, library_utility:clause/4, mathematical_functions:ln/3, symbolizer:get_atom/3, symbolizer:get_ch_string_token/3, symbolizer:get_floating_number_string/4, symbolizer:get_number_token/3, symbolizer:get_string_token/3, symbolizer:in/2, wildcard:remote_or_local/6, world:world/2
 
 ## gog_kl1
 
@@ -130,7 +129,7 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - built-ins espc lacks (3): cut_and_fail/0, hash/2, increment/2*
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
 - own classes inheriting a window-family class (10): as_graphics_menu, as_scrolling_window, as_tree_menu, legal_tree_menu, legal_tree_scrolling_menu, scrolling_command_menu, scrolling_view_window, scrolling_window, tree_menu, tree_scrolling_menu
-- class sends to a provided class with no such method (2): directory:retrieve_with_wildcard/3, symbolizer:get_atom_token/3
+- class sends to a provided class with no such method (1): directory:retrieve_with_wildcard/3
 
 ## logisim
 
@@ -174,7 +173,7 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - built-ins espc lacks (0): -
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
 - own classes inheriting a window-family class (7): graph_3d, pm_chart, pm_method, pm_scroll, pm_select, scroll_test, sense_scroll_bar_menu
-- class sends to a provided class with no such method (2): symbolizer:get_atom_token/3, symbolizer:get_number_token/3
+- class sends to a provided class with no such method (1): symbolizer:get_number_token/3
 
 ## seqanal
 
@@ -185,7 +184,7 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - held packages: pimfep##as_pimos_string_io_device
 - built-ins espc lacks (3): divide/3, multiply/3, not_equal/2
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
-- class sends to a provided class with no such method (3): symbolizer:get_atom_token/3, symbolizer:get_floating_number_string/4, symbolizer:get_number_token/3
+- class sends to a provided class with no such method (2): symbolizer:get_floating_number_string/4, symbolizer:get_number_token/3
 
 ## pax
 
@@ -259,13 +258,12 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - built-ins espc lacks (0): -
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
 - own classes inheriting a window-family class (8): draw_window, sax_tb_browse_window, sax_tb_graphic_scroll_window, sax_tb_tree_menu, sax_tb_v_scroll_window, sax_tb_view_port, sax_tb_world, scroll_win
-- class sends to a provided class with no such method (2): coordinator:whiteboard/2, symbolizer:get_atom_token/3
+- class sends to a provided class with no such method (1): coordinator:whiteboard/2
 
 ## exreps
 
 - archive: `symbolic-proc/pimos/exreps.tar.Z`; 28 members
 - nested exreps/exreps.tar: 26 members, 26 identical to top-level ones
-- refusals by construct: calls a refused local 2, Class:m() 1
 - missing (2): as_scroll A*, ghc_functor
 - provided (21): as_graphics, as_mouse_input, as_output, as_standard_io_window, as_superior, inferior_window, labeled_sash, labeled_superior_window, list_index, menu, multi_column_menu, pmacs_window, reshape_notifier, standard_io_buffer, standard_io_window, string, symbolizer, time, with_border, with_label, with_shared_window
 - held packages: pimfep##as_pimos_string_io_device
@@ -285,7 +283,7 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - built-ins espc lacks (0): -
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (1): reduce/7
 - own classes inheriting a window-family class (6): cwindow, iconw, name_window, ptestw, qcwindow, swindow
-- class sends to a provided class with no such method (5): file_utility:append/3, file_utility:delete/3, symbolizer:get_atom/3, symbolizer:get_atom_token/3, symbolizer:get_number_token/3
+- class sends to a provided class with no such method (4): file_utility:append/3, file_utility:delete/3, symbolizer:get_atom/3, symbolizer:get_number_token/3
 
 ## strtgysh
 
@@ -311,7 +309,7 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - built-ins espc lacks (36): allow_interrupt/0, and_string/4, complement/2, complement_string/3, cut_and_fail/0, display_console/1, divide/3, equal/2*, first_location/2, hash/2, identical/2, increment/2*, inhibit_interrupt/0, length/3, less_than/2, location_element/2, move_string_elements/4, multiply/3, not_equal/2, not_less_than/2, on_backtrack/2, or_string_elements/5, pcb/3, put_console/1, reset_on_backtrack/1, search_string_difference/3, set_slot/3, set_word/3, substring/7, subtract_extended/4, system_clock/2, system_register/2, type/2, unify/2, value/2, word/3
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (2): $/1 (user-macro), check_and_conditions/4
 - own classes inheriting a window-family class (62): file_character_window, file_describe_window, kappaBCK_on_off_M, kappaBCK_uif_superior_window, kappaDBI_base_window, kappaFMP_base_window, kappaFMP_command_menu, kappaFMP_file_listing_window, kappaFMP_free_extent_window, kappaFMP_msgwindow, kappaFMP_window, kappaFMP_window2, kappaIVT_select_menu, kappaLUU_command_menu, kappaLUU_main_window, kappaLUU_on_off_M, kappaLUU_pmacs_window, kappaLUU_status_window, kappaLUU_uif_superior_window, kappaMDU_editor_main_window, kappaMDU_superior_window, kappaMOP_choice_menu, kappaMOP_choice_menu_with_no_execute, kappaMOP_main_window, kappaREP_editor_main_window, kappaREP_superior_window, kappa_purge_window, kappansv_window, kapparcp_select_menu, pb_cmwin1, pb_cmwin2, pb_cmwin3, pb_command_menu_base_window, pb_dummy_icon_base_window, pb_expand_window, pb_input_window_with_pmacs, pb_kappa_icon_window, pb_kappa_menu_com, pb_kappa_menu_item, pb_operate_icon_window, pb_resource_icon_window, pb_saved_sheet_menu, pb_scroll_bar, pb_scrolling_on_off_menu, pb_search_com_menu1, pb_search_sheet_input_menu, pb_select_data_menu, pb_sheet_base_window, pb_sheet_label_window, pb_sheet_object, pb_status_window, pb_temporary_menu, pb_temporary_single_scrolling_menu, pb_type_window_with_pmacs, pb_type_window_with_pmacs_dummy, pb_updated_table_menu, pb_with_sheet_menu, pb_with_sheet_menu_join, pb_with_sheet_menu_read, pb_wkwin, pbwin, window
-- class sends to a provided class with no such method (38): binary_file:open/3, binary_file:open_/3, character:is_upper_alphabetic/2, coordinator:get_instance/2, coordinator:login_user/2, coordinator:whiteboard/2, date_time:present/3, editor_text_buffer:kill/2, esp_macro_expander:new/2, file_utility:delete/3, file_utility:delete_file/3, library:delete/2, library:get_a_name/8, library:get_class_id/5, library:get_direct_referred_classes/3, library:get_version/6, library:is_ipl_class_object/2, library:make_class_template_from_source/3, library:make_package/2, library:write_class_template/2, network_node_name:node_type/3, pathname:last/4, standard_temporary_window:create/2, symbolizer:entor_atom_string/3, symbolizer:get_atom/3, symbolizer:get_atom_token/3, symbolizer:get_floating_number/3, symbolizer:get_floating_number_string/3, symbolizer:get_floating_number_string/4, symbolizer:get_number_token/3, symbolizer:get_string_token/3, symbolizer:in/2, time:make_string/6, time:make_value/6, user:login_user/2, user:user_list/2, wildcard:name/4, wildcard:rename/5
+- class sends to a provided class with no such method (37): binary_file:open/3, binary_file:open_/3, character:is_upper_alphabetic/2, coordinator:get_instance/2, coordinator:login_user/2, coordinator:whiteboard/2, date_time:present/3, editor_text_buffer:kill/2, esp_macro_expander:new/2, file_utility:delete/3, file_utility:delete_file/3, library:delete/2, library:get_a_name/8, library:get_class_id/5, library:get_direct_referred_classes/3, library:get_version/6, library:is_ipl_class_object/2, library:make_class_template_from_source/3, library:make_package/2, library:write_class_template/2, network_node_name:node_type/3, pathname:last/4, standard_temporary_window:create/2, symbolizer:entor_atom_string/3, symbolizer:get_atom/3, symbolizer:get_floating_number/3, symbolizer:get_floating_number_string/3, symbolizer:get_floating_number_string/4, symbolizer:get_number_token/3, symbolizer:get_string_token/3, symbolizer:in/2, time:make_string/6, time:make_value/6, user:login_user/2, user:user_list/2, wildcard:name/4, wildcard:rename/5
 
 ## chal
 
@@ -326,14 +324,14 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 ## cal_esp
 
 - archive: `kbms-clp/simpos/cal-esp.tar.Z`; 110 members
-- refusals by construct: calls a refused local 61, built-in system_register/2 5, constant macro ascii# 4, built-in new_atom/1 2, built-in trace_on/0 2, Class:m() 1, built-in apply/2 1, built-in code/3 1, built-in code_position/4 1, built-in location/1 1, built-in module_element/3 1, built-in overridden_method_call/4 1, built-in pcb/3 1, built-in predicate_call/4 1, built-in set_slot/3 1, built-in set_system_register/2 1, unbound input 1
+- refusals by construct: calls a refused local 61, built-in system_register/2 5, constant macro ascii# 4, built-in new_atom/1 2, built-in trace_on/0 2, built-in apply/2 1, built-in code/3 1, built-in code_position/4 1, built-in location/1 1, built-in module_element/3 1, built-in overridden_method_call/4 1, built-in pcb/3 1, built-in predicate_call/4 1, built-in set_slot/3 1, built-in set_system_register/2 1, unbound input 1
 - missing (27): as_debugger_goal_input D, as_debugger_input_buffer_processing D, date A, debugger_error B, debugger_error_with_retry D, debugger_gate D, debugger_recorder D, debugger_stop_watch D, debugger_variable_with_name D, dummy_debugger D, editor_buffer_window D, esp_compiler M, extensible_hash_index A, font_13 A*, hash_set C, interpreter A, kl0_compiler D, purs_builtin D, standard_temporary_multi_select_menu A, standard_temporary_superior_window D, str_format D, throw A, trace_exception_handler D, two_three_tree A, with_character A, with_default_mouse A, with_mouse_scroll A*
 - provided (74): as_graphics, as_input, as_input_buffer, as_mouse_input, as_multiple_column, as_program, as_single_select, as_superior, binary_file, call_counter, choice_window, coordinator, debugger, directory, editor_text_buffer, esp_macro_expander, essential_window, file_utility, font, hash_index, inferior_window, inspector, library, library_utility, list, list_index, list_stack, mathematical_functions, menu, message, messenger, monogyny_hash_index, monogyny_list_index, multi_column_menu, name, pathname, pmacs_standard_editor, pmacs_window, popup_window, port, process, reshape_notifier, sash, screen, search_table, set, standard_choice_window, standard_editor, standard_input_file, standard_io_buffer, standard_io_window, standard_menu, standard_multi_column_menu, standard_output_file, standard_popup_menu, standard_scrolling_menu, standard_superior_window, standard_temporary_choice_window, stop_watch, string, superior_window, symbolizer, temporary_menu, temporary_multi_column_menu, temporary_single_scrolling_menu, temporary_window, time, window_subsystem, with_border, with_click_information, with_label, with_pmacs_window, with_shared_window, with_superior_input_buffer
 - defined in another archive: builtin (cil)
 - built-ins espc lacks (24): apply/2, code/3, code_position/4, cut_and_fail/0, display_console/1, location/1, location_element/2, module_element/3, new_atom/1, new_word/3, overridden_method_call/4, pcb/3, predicate_call/4, put_console/1, relative_cut/1, set_module_element/3, set_slot/3, set_system_register/2, set_word/3, system_register/2, trace_off/0, trace_on/0, unify/2, value/2
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
 - own classes inheriting a window-family class (19): as_graphics_menu, as_scrolling_window, as_tree_menu, cal_file_menu, cal_pmacs_window, cal_window, context_control_menu, context_pane_window, context_tree_window, context_window, current_context_window, debugger_pmacs_window, my_pmacs_window, scrolling_command_menu, scrolling_view_window, scrolling_window, solver_menu, tree_menu, tree_scrolling_menu
-- class sends to a provided class with no such method (37): binary_file:open/4, call_counter:new/2, coordinator:get_instance/2, directory:directory/6, editor_text_buffer:kill/2, esp_macro_expander:new/2, inspector:create/3, library:get_a_name/8, library:get_class_id/5, library:get_exist_class/4, library:reset_error_mode/1, library:set_error_mode/1, library:stick_predicate_tap/2, mathematical_functions:acos/3, mathematical_functions:asin/3, mathematical_functions:atan/3, mathematical_functions:cosh/3, mathematical_functions:exp/3, mathematical_functions:ln/3, mathematical_functions:log/3, mathematical_functions:sinh/3, mathematical_functions:tan/3, mathematical_functions:tanh/3, message:create/4, pmacs_window:get_slot/3, pmacs_window:refute/3, pmacs_window:set_slot/3, standard_superior_window:get_slot/3, standard_superior_window:refute/3, standard_superior_window:set_slot/3, symbolizer:exclude_bound_variable/3, symbolizer:get_atom/3, symbolizer:get_atom_token/3, symbolizer:get_ch_string_token/3, symbolizer:merge_variable_tree/5, symbolizer:remove_variable/4, window_subsystem:system_font/2
+- class sends to a provided class with no such method (36): binary_file:open/4, call_counter:new/2, coordinator:get_instance/2, directory:directory/6, editor_text_buffer:kill/2, esp_macro_expander:new/2, inspector:create/3, library:get_a_name/8, library:get_class_id/5, library:get_exist_class/4, library:reset_error_mode/1, library:set_error_mode/1, library:stick_predicate_tap/2, mathematical_functions:acos/3, mathematical_functions:asin/3, mathematical_functions:atan/3, mathematical_functions:cosh/3, mathematical_functions:exp/3, mathematical_functions:ln/3, mathematical_functions:log/3, mathematical_functions:sinh/3, mathematical_functions:tan/3, mathematical_functions:tanh/3, message:create/4, pmacs_window:get_slot/3, pmacs_window:refute/3, pmacs_window:set_slot/3, standard_superior_window:get_slot/3, standard_superior_window:refute/3, standard_superior_window:set_slot/3, symbolizer:exclude_bound_variable/3, symbolizer:get_atom/3, symbolizer:get_ch_string_token/3, symbolizer:merge_variable_tree/5, symbolizer:remove_variable/4, window_subsystem:system_font/2
 
 ## knov
 
@@ -356,7 +354,6 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - built-ins espc lacks (3): do/1, equal/2*, new_atom/1
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
 - own classes inheriting a window-family class (25): euo_mode_menu, euo_proof_window, expand_buffer_window, gm_command_menu, input_editor_window, input_menu, input_window, lemma_library_command_menu, lemma_library_lemma_menu, lemma_library_main_window, lemma_library_multiple_select_menu, lemma_library_name_window, lemma_library_on_off_menu, lemma_view_choice_window, lemma_view_execute_menu, main_editor_menu, main_editor_window, main_text_window, proof_editor_window, prover_menu, rule_pat_window, structure_menu, text_command_menu, text_menu, variable_window
-- class sends to a provided class with no such method (1): symbolizer:get_atom_token/3
 
 ## euod
 
@@ -414,19 +411,19 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - built-ins espc lacks (2): equal/2*, unify/2
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
 - own classes inheriting a window-family class (32): bun_bunkatu, bunkatu_window, disp_win, draw_window, draw_window2, imi_attribute_menu, imi_attribute_sub_menu, imi_command_menu, imi_draw_win, imi_super_win, kakari_attribute_menu, kakari_command_menu, kakari_draw_window, kakari_seiyaku_list_menu, kakari_select_menu, kakari_show_window, kakari_super_window, kei_attribute_menu, kei_bunsetu_menu, kei_draw_bunsetu_window, keitaiso_bunsho_window, keitaiso_command_menu, keitaiso_draw_window, keitaiso_select_menu, keitaiso_super_window, keitaiso_write_window, kimi_pmacs_window, kkr_attribute_sub_menu, my_choice_window, p_window, scroll_win, window_make
-- class sends to a provided class with no such method (4): symbolizer:get_atom/3, symbolizer:get_atom_token/3, symbolizer:get_ch_string_token/3, symbolizer:get_number_token/3
+- class sends to a provided class with no such method (3): symbolizer:get_atom/3, symbolizer:get_ch_string_token/3, symbolizer:get_number_token/3
 
 ## kwic_esp
 
 - archives: `natural-lang/simpos/kwic-esp-002.tar.Z`, `natural-lang/simpos/kwic-esp.tar.Z`; 93 members
 - kwic-esp.tar.Z: 90 members, 28 ESP files (22 identical to the compiled archive's); not compiled
-- refusals by construct: calls a refused local 122, macro rule 50, built-in new_atom/1 14, slot init refused 5, built-in and_string_elements/5 4, built-in apply/2 4, built-in multiply_extended/4 2, Class:m() 1, built-in complement_string_elements/3 1, built-in or_string_elements/5 1, built-in value/2 1, constant macro control# 1
+- refusals by construct: calls a refused local 122, macro rule 50, built-in new_atom/1 14, slot init refused 5, built-in and_string_elements/5 4, built-in apply/2 4, built-in multiply_extended/4 2, built-in complement_string_elements/3 1, built-in or_string_elements/5 1, built-in value/2 1, constant macro control# 1
 - missing (26): as_esp_parser B, as_esp_unparser B, as_lasting_resource A, as_menu_input A, as_scroll A*, bag B?, code_conversion_utility D, date A, deexpose_notifier D*, event B?, font_13 A*, interpreter A, printer A, standard_multi_select_menu D, standard_multi_select_scrolling_menu A, standard_temporary_multi_column_menu D, standard_temporary_scrolling_menu A, syntax_error C*, table_file B, throw A, two_three_tree A, with_cwi D, with_default_mouse A, with_key_select A, with_mouse_scroll A*, with_two_labels A
 - provided (65): as_class_with_lock, as_event_handler, as_graphics, as_input, as_markers, as_menu, as_mouse_input, as_output, as_program, as_resource, as_scrolling_menu, as_single_select, as_superior, bitmap_display, coordinator, date_time, directory, editor_text_buffer, esp_macro_expander, esp_operator_pool, font, hash_index, inferior_window, labeled_sash, library, library_utility, list, list_index, list_stack, monogyny_hash_index, monogyny_list_index, name, pathname, pmacs_window, process, reshape_notifier, screen, set, standard_choice_window, standard_editor, standard_input_file, standard_io_window, standard_menu, standard_multi_column_menu, standard_output_file, standard_output_text_buffer_accessor, standard_scrolling_menu, standard_superior_window, standard_temporary_choice_window, standard_temporary_menu, standard_window, string, symbolizer, temporary_menu, time, trace, window_subsystem, with_border, with_icon, with_label, with_lock, with_margin, with_pmacs_window, with_shared_window, with_superior_input_buffer
 - built-ins espc lacks (10): add_extended/4, and_string_elements/5, apply/2, complement_string_elements/3, cut_and_fail/0, multiply_extended/4, new_atom/1, or_string_elements/5, relative_cut/1, value/2
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (33): APPEND_PROCESS_NUMBER/2 (user-macro), CELL_ELEMENT/3 (user-macro), CLOSE_STANDARD_DEVICES/3 (user-macro), ConV_ELEMENT/3 (user-macro), FONT/1 (user-macro), GET_CONSTANT/1 (user-macro), GET_FEATURE_INDEX_CLASS_NAME/2 (user-macro), GET_SYUTSUGENBUNBANGO_TABLE_CLASS_NAME/2 (user-macro), GET_TAG_INDEX_CLASS_NAME/2 (user-macro), GET_TRIE/3 (user-macro), GET_TRIE_CONTENTS/2 (user-macro), IS_CELL/1 (user-macro), KEYWORD_TERM_ELEMENT/3 (user-macro), LEE_ELEMENT/3 (user-macro), MAKE_TAG_KEY/3 (user-macro), NEW_CELL/1 (user-macro), NEW_ConV/1 (user-macro), NEW_LEE/1 (user-macro), NEW_QTs/1 (user-macro), NEW_QUEUE/1 (user-macro), NEW_TRIE/1 (user-macro), PUSH_QUEUE/2 (user-macro), PUT_TRIE/3 (user-macro), PreV_ELEMENT/3 (user-macro), QTs_ELEMENT/3 (user-macro), QUEUE_SIZE/2 (user-macro), SENTENCE_VECTOR_ELEMENT/3 (user-macro), SET_CELL_ELEMENT/3 (user-macro), SET_ConV_ELEMENT/3 (user-macro), SET_LEE_ELEMENT/3 (user-macro), SET_QTs_ELEMENT/3 (user-macro), STANDARD_DEVICES/4 (user-macro), SeaV_ELEMENT/3 (user-macro)
 - own classes inheriting a window-family class (45): dspIn_CenteringPoint, dspIn_Feature, dspIn_Menu, dspIn_OutmodeExit, dspIn_SortmodeDir, dspIn_SortmodeKey, dspIn_SortmodeTerm, dspIn_TrashMenu, dspSW_scroll, dspScrollV, dspScrollWindow, dspWindow, inKeywordManipulator, inSheetMenu_Formated, inSheetMenu_HybridScrolling, inSheetMenu_MultiColumn, inSheetMenu_Syutten, inSheetMenu_TemporaryScrolling, inSheetWindow, inSheet_Cell, mnuExPoolManipulator, mnuSentenceDetailCell, mnuSingleScrolling, mnuStandard, outMenu, pmcGetString, pmcSTDwindow, schAbortMenu, srlAreaControlIcon, srlAreaController, srlCLASS_area, srlCLASS_bar, srlH_area, srlH_bar, srlH_double_area, srlH_marker, srlSentenceDetailArea, srlV_area, srlV_bar, srlV_double_area, winDBdetail, winMAN, winMessage, winStandardWithMarkers, winWithIcon
-- class sends to a provided class with no such method (19): bitmap_display:get_mouse/2, coordinator:get_instance/2, coordinator:login_user/2, directory:make/3, directory:retrieve_with_wildcard/3, editor_text_buffer:create_with_parameter/5, editor_text_buffer:rename_buffer/3, esp_macro_expander:new/2, symbolizer:get_atom_token/3, symbolizer:get_ch_string_token/3, symbolizer:get_floating_number_string/4, symbolizer:get_floating_number_token/4, symbolizer:get_number_token/3, symbolizer:get_number_token/4, symbolizer:get_object_token/3, symbolizer:get_quoted_atom_token/3, symbolizer:get_string_token/3, time:present/2, trace:trace/2
+- class sends to a provided class with no such method (18): bitmap_display:get_mouse/2, coordinator:get_instance/2, coordinator:login_user/2, directory:make/3, directory:retrieve_with_wildcard/3, editor_text_buffer:create_with_parameter/5, editor_text_buffer:rename_buffer/3, esp_macro_expander:new/2, symbolizer:get_ch_string_token/3, symbolizer:get_floating_number_string/4, symbolizer:get_floating_number_token/4, symbolizer:get_number_token/3, symbolizer:get_number_token/4, symbolizer:get_object_token/3, symbolizer:get_quoted_atom_token/3, symbolizer:get_string_token/3, time:present/2, trace:trace/2
 
 ## utter
 

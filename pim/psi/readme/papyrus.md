@@ -60,6 +60,18 @@ Two routes are scripted (`psi/papyrus.py --route`):
     integer 1) suggests an integer takes the constant target as an atom
     does (INFERENCE, not adopted: a kl0.py question for F6). The screens'
     dots are unchanged (test_manual_route).
+  - **Since the F6 ninth milestone (2026-12-11, decision F6-6):** an
+    integer takes c6's constant target. Witnesses: syspsi's SWT words
+    (the integer's case row 0ce6 is the atom row's word, ending at the
+    atom row's end) and the held compiler's layout (integer keys in c6's
+    constant chain here, in mu_prover @1011, tree_editor @dd and pimscsi);
+    ref/psi3/README.md "Ninth milestone". The prover runs past big/2. The
+    stop is now `operand: papyrus##nj_prover @15c: pmi ce, element 0
+    {=>,{a,1},{b,1}}: only unbound or an atom is witnessed`, from
+    `call_nj @60`, `my_prover @1a3`: a switch_on_vector on a vector whose
+    element 0 is itself a vector. kl0.py's ce row takes only an unbound
+    or atom element 0; what takes the miss target is unsettled (a kl0.py
+    question for F6). The screens' dots are unchanged.
   - The prover was handed `{[], a=>((a=>b)=>b)}` (the term
     `{=>,a,{=>,{=>,a,b},b}}`, OBSERVED with a send trace), with
     `cap_type##implication` as Sigma and `system_macro##nj` as Macro.

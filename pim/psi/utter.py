@@ -69,7 +69,8 @@ name `#tt_top_level` is found as the one loaded class of that name
 
 Fonts: >sys>font>kanji_16.font is psi/kanji_font.py's 16-dot JIS font
 (held grape_16 glyphs, Shinonome for level 2; 2026-12-09), installed by
-mendels.install_fonts, as psi/knov.py.
+mendels.install_fonts, as psi/knov.py; kanji_28.font, not held, entered
+for kanji_16.font's file (OURS-SUBSTITUTE, 2026-12-11, as psi/gog_esp.py).
 
 Third-party files: the archive (docs/nonlocal/ifs/natural-lang/simpos/
 utter.tar.Z) is read in memory only; nothing from it is written to the
@@ -154,6 +155,10 @@ def install(m, route='held'):
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
+    # kanji_28 (tour s_drive.esp:27-28, sancho_driver's response window) is
+    # not held: the kanji_16 file entered under its name (OURS-SUBSTITUTE,
+    # owner 2026-12-11 "do recommended", as psi/gog_esp.py, icotext.py, sum.py)
+    mendels.substitute_font(m, 'kanji_28.font', 'kanji_16.font')
 
 
 # ------------------------------------------------- the repair route (decision b)

@@ -59,9 +59,9 @@ cannot be compiled.
   the catalogue keeps it);
 - 107 compiled, plus 2 OURS classes;
 - 1 dropped and 0 failed;
-- 206 predicates refused.
+- 205 predicates refused (206 before the F6 ninth merge, whose Class:m send compiled one more).
 
-The 206 refusals are listed one per line by `compile`. About 50 are macro
+The 205 refusals are listed one per line by `compile`. About 50 are macro
 `:-` rules with non-ground pass-through arguments, in the rsx_*_macro
 banks. The rest are built-ins: new_atom/1 ×14, apply/2,
 and_string_elements/5, value/2 and others.
@@ -71,7 +71,7 @@ and_string_elements/5, value/2 and others.
 | row | dropped | refused | built-ins beyond |
 |---|---|---|---|
 | kwic_esp, before | 8 | 468 | 19 |
-| kwic_esp, after | 1 | 206 | 10 |
+| kwic_esp, after | 1 | 205 | 10 |
 
 The espc changes moved two other rows:
 
@@ -80,7 +80,7 @@ The espc changes moved two other rows:
 | desq | refused 847, lacking 7/7/44 | refused 183, lacking 3/3/4 |
 | cil | dropped 2 | dropped 1 |
 
-The total refused went from 3306 to 2380.
+The total refused went from 3306 to 2380 (2375 after the F6 ninth merge).
 
 ## What changed, and where
 

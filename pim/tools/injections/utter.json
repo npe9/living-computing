@@ -12,6 +12,8 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
+    "test_repair_sancho",
+    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -24,6 +26,8 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
+    "test_repair_sancho",
+    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -36,6 +40,8 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
+    "test_repair_sancho",
+    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -58,6 +64,8 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
+    "test_repair_sancho",
+    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -70,6 +78,7 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
+    "test_repair_sancho",
     "test_repair_stop",
     "test_standard_output",
     "test_stop"
@@ -82,7 +91,9 @@
    "new": "return Flt(0)",
    "expect": [
     "test_float_slot",
-    "test_repair_output"
+    "test_repair_output",
+    "test_repair_sancho",
+    "test_repair_stop"
    ]
   },
   {
@@ -93,6 +104,7 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
+    "test_repair_sancho",
     "test_repair_stop",
     "test_standard_output",
     "test_stop"
@@ -106,6 +118,8 @@
    "expect": [
     "test_dialogue",
     "test_repair_output",
+    "test_repair_sancho",
+    "test_repair_stop",
     "test_standard_output",
     "test_stop"
    ]
@@ -137,6 +151,7 @@
     "test_dialogue",
     "test_dynamic_facts",
     "test_repair_output",
+    "test_repair_sancho",
     "test_repair_stop",
     "test_standard_output",
     "test_stop"
@@ -180,7 +195,6 @@
    "old": "        return (0, 1) if xv else (1, 0)",
    "new": "        return (1, 0) if xv else (0, 1)",
    "expect": [
-    "test_dialogue",
     "test_less_than_unbound",
     "test_standard_output",
     "test_stop"
@@ -193,6 +207,7 @@
    "new": "",
    "expect": [
     "test_repair_output",
+    "test_repair_sancho",
     "test_repair_stop",
     "test_standard_output",
     "test_stop"
@@ -205,6 +220,30 @@
    "new": "        recompile_evaluater(m.lib, False)",
    "expect": [
     "test_repair_output",
+    "test_repair_sancho",
+    "test_repair_stop"
+   ]
+  },
+  {
+   "name": "kanji_28_not_substituted",
+   "file": "psi/utter.py",
+   "old": "    mendels.substitute_font(m, 'kanji_28.font', 'kanji_16.font')\n",
+   "new": "",
+   "expect": [
+    "test_repair_output",
+    "test_repair_sancho",
+    "test_repair_stop"
+   ]
+  },
+  {
+   "name": "pool_code_ref_split",
+   "file": "psi/kl0.py",
+   "old": "POOL_CODE_REF = True\n",
+   "new": "POOL_CODE_REF = False\n",
+   "expect": [
+    "test_pool_code_ref",
+    "test_repair_output",
+    "test_repair_sancho",
     "test_repair_stop"
    ]
   }
