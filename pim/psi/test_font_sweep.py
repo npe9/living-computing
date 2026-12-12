@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""The font sweep's enforcement (2026-12-12; agent_rules.md "Fonts:
+greatest fidelity, no boxes"; tools/font_sweep.py).
+
+  * Counter: winfb counts every MISSING draw (a code the font lacks) in
+    winfb.MISSING_DRAWS, keyed (font, code), and logs it when
+    WINFB_MISSING_LOG is set; run_tests.sh sets it for its PSI section and
+    fails on any draw tools/font_sweep.py ALLOW_RUNS does not allow.
+  * Partner: a code the default font (test_11, id 0) lacks is drawn from
+    kanji_11.font (psi/kanji11_font.py, M+ BITMAP FONTS j12r cut to
+    test_11's cell) under its own font id, so it is no box; a code neither
+    holds is still the box, and counted.
+  * Band: the status band draws a code its font lacks from kanji_16.font
+    (the held 16-dot glyphs): GOG's band reads back 碁世代 from the dots.
+  * Screens: no committed screen holds test_11's or kanji_16's box beyond
+    ALLOW_SCREENS (the dots scanned, tools/font_sweep.py scan).
+
+Injections, OBSERVED 2026-12-12 (tools/injections/font_sweep.txt, run
+with psi/inject_run.py's table; each reverted by its exact patch):
+  P1 windev Device.partner returns the font id unchanged (no partner):
+     test_partner_draws_kana, test_band_kanji FAIL, nothing else.
+  P2 status_band font_of/5 keeps the band's font for every code:
+     test_band_kanji FAILS, nothing else.
+  P3 winfb Frame.glyph does not call missing_glyph (the counter off):
+     test_counter_counts FAILS, nothing else.
+  P4 font_sweep allowed() allows every app: test_check_log FAILS,
+     nothing else.
+"""
+import hashlib
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PIM = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(PIM, 'tools'))
+import winfb  # noqa: E402
+import windev  # noqa: E402
+import kanji_font  # noqa: E402
+import kanji11_font  # noqa: E402
+import font_sweep  # noqa: E402
+
+KANJI11_SHA = '7f328216072df836ba055b13b9cadfcc58b442785cd3de6eee2ee0cd14ab73e4'
+
+
+class PartnerFont(unittest.TestCase):
+
+    def test_file(self):
+        data = kanji11_font.font_bytes()
+        self.assertEqual(hashlib.sha256(data).hexdigest(), KANJI11_SHA)
+        f = kanji11_font.font()
+        self.assertEqual(len(f.records), 6963)
+        self.assertNotIn(0xffff, f.records)      # a gap stays test_11's box
+        self.assertEqual({r[2:] for r in f.records.values()}, {(11, 14, 3)})
+        t = winfb.test_11()
+        # every code the default font holds keeps its held glyph; the
+        # partner covers JIS X 0208's rows 0x21-0x28 and both levels
+        for code in (0x2422, 0x2522, 0x222e, 0x212e, 0x2148, 0x3441, 0x7426):
+            self.assertIn(code, f.records, hex(code))
+            self.assertNotIn(code, t.records, hex(code))
+
+    def test_partner_draws_kana(self):
+        d = windev.Device()
+        self.assertEqual(d.partner(0, 0x2341), 0)          # A: test_11's own
+        self.assertEqual(d.partner(1, 0x2422), 1)          # only the default font
+        pid = d.partner(0, 0x2422)                         # あ
+        self.assertEqual(pid, windev.PARTNER_ID)
+        before = dict(winfb.MISSING_DRAWS)
+        st = d.run(winfb.GLYPH, 0, [pid, 0x2422, 20, 30])
+        self.assertEqual(st, winfb.OK)
+        self.assertEqual(winfb.MISSING_DRAWS, before)
+        f = kanji11_font.font()
+        gx, gy, gw, gh, _ = f.records[0x2422]
+        for j in range(gh):
+            self.assertEqual((d.frame.rows[30 + j] >> (winfb.W - 20 - gw)) & ((1 << gw) - 1),
+                             f.bits(gx, gy, gw, j))
+        # the stream names the partner's id; replayed with the device's
+        # font table, the same frame
+        self.assertEqual(winfb.run_stream(d.stream_text(), fonts=d.font_table()).pbm(),
+                         d.frame.pbm())
+
+    def test_counter_counts(self):
+        # a code neither font holds (row 0x2b) is the box, and counted,
+        # and logged with WINFB_MISSING_LOG
+        d = windev.Device()
+        self.assertEqual(d.partner(0, 0x2b21), 0)
+        key = ('test_11.font', 0x2b21)
+        n = winfb.MISSING_DRAWS.get(key, 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            log = os.path.join(tmp, 'm.log')
+            old = os.environ.get('WINFB_MISSING_LOG')
+            os.environ['WINFB_MISSING_LOG'] = log
+            try:
+                st = d.run(winfb.GLYPH, 0, [0, 0x2b21, 0, 0])
+            finally:
+                if old is None:
+                    del os.environ['WINFB_MISSING_LOG']
+                else:
+                    os.environ['WINFB_MISSING_LOG'] = old
+            self.assertEqual(st, winfb.MISSING)
+            self.assertEqual(winfb.MISSING_DRAWS.get(key, 0), n + 1)
+            with open(log) as f:
+                line = f.read().split()
+            self.assertEqual(line[1:5], ['test_11.font', '2b21', '0', '0'])
+
+    def test_check_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = os.path.join(tmp, 'm.log')
+            with open(log, 'w') as f:
+                f.write('test_fuzclust.py grape_28.font 222e 10 14 frame x\n')
+                f.write('test_winfb.py test_11.font 2422 0 0 frame x\n')
+            self.assertEqual(font_sweep.check(log), [])
+            with open(log, 'a') as f:
+                f.write('test_knov.py test_11.font 3441 0 0 frame x\n')
+            self.assertEqual(font_sweep.check(log), [('test_knov.py', 'test_11.font', 0x3441, 1)])
+
+
+class Band(unittest.TestCase):
+
+    def test_band_kanji(self):
+        # GOG (gog_esp) names its CGS window 碁世代; the band's box shows it
+        # in kanji_16's held glyphs, read back from the frame's dots, and
+        # the run draws no box
+        import gog_esp
+        before = dict(winfb.MISSING_DRAWS)
+        _sess, _stop, frames = gog_esp.run('cgs')
+        self.assertEqual(winfb.MISSING_DRAWS, before)
+        self.assertEqual(kanji_font.read_text(frames['cgs'], 329, 974, 3), '碁世代')
+
+
+class Screens(unittest.TestCase):
+
+    def test_committed_screens(self):
+        over = []
+        for p, name, n, hits in font_sweep.scan(sorted(
+                os.path.join(font_sweep.SCREENS, x) for x in os.listdir(font_sweep.SCREENS)
+                if x.endswith('.png'))):
+            if name is not None and n > font_sweep.ALLOW_SCREENS.get(os.path.basename(p), 0):
+                over.append((os.path.basename(p), name, n))
+        self.assertEqual(over, [])
+
+
+if __name__ == '__main__':
+    unittest.main()

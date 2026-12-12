@@ -5305,8 +5305,11 @@ class Window(unittest.TestCase):
         self.assertTrue(self.send(m, p, 'put_string', self.jis(
             K.Str('xyz').codes() + [10] + K.Str('qq').codes() + [13] + K.Str('Z').codes())))
         self.assertEqual(text(), ['klmno', 'xyz', 'Z[q]'])
-        # a code test_11 lacks (16#2422, hiragana) shows the 0xffff box
-        self.assertTrue(self.send(m, p, 'put_code', 0x2422))
+        # a code no font holds (16#2b21: test_11 has no such row, nor its
+        # kanji partner, kanji_11.font) shows the 0xffff box (a code
+        # test_11 lacks that the partner holds, 16#2422, is drawn from it
+        # since the font sweep, 2026-12-12: psi/test_font_sweep.py)
+        self.assertTrue(self.send(m, p, 'put_code', 0x2b21))
         self.assertEqual(text(), ['klmno', 'xyz', 'Z<ffff>#'])
         self.assertEqual(fr.status.count(winfb.MISSING), 1)
         # deselect: the block cursor is erased (xor twice); select again

@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""The font sweep (2026-12-12, OURS): find every no-glyph box on a screen.
+
+agent_rules.md "Fonts: greatest fidelity, no boxes" (owner, 2026-12-12):
+a glyph drawn as a box is a defect.  Two detectors, one for the screens
+already drawn and one for runs:
+
+  * `scan`: every PNG given (default: all of docs/simpos/screens/) is
+    searched dot by dot for each font's missing-glyph box (the 0xffff
+    record of test_11.font, HELD, and of psi/fonts/kanji_16.font, OURS),
+    drawn plain or inverted, at any position.  One line a screen that
+    holds one: `<png> <font> <count> <x,y ...>`.  The boxes are found by
+    exact match of the whole glyph cell (test_11's box holds a `?`;
+    kanji_16's is a bare 16 x 16 frame).
+  * `run`: the run-time counter.  psi/winfb.py Frame.glyph counts every
+    MISSING draw (a code the font lacks) in winfb.MISSING_DRAWS, and with
+    WINFB_MISSING_LOG=PATH appends `<app> <font> <code> <x> <y> <surface>`
+    a draw.  `run LOG -- CMD ...` runs one driver with the log set and
+    WINFB_APP named after the driver, then prints the table
+    (app, font, code, char, count) of what it drew.
+  * `table LOG`: that table for a log already written.
+
+    python3 -I tools/font_sweep.py scan [PNG ...]
+    python3 -I tools/font_sweep.py run LOG APP -- python3 -I psi/knov.py run --png DIR
+    python3 -I tools/font_sweep.py table LOG
+    python3 -I tools/font_sweep.py check LOG     (run_tests.sh's PSI section)
+
+`check LOG` passes when every line of LOG is allowed by ALLOW_RUNS below
+(the boxes other agents own, and the tests that draw a missing code on
+purpose) and fails, naming each other (app, font, code), otherwise.
+run_tests.sh sets WINFB_MISSING_LOG for its PSI section and runs `check`
+after it, so a box drawn by any PSI test, app route or screen fails the
+suite.  `scan` with no arguments fails (exit 1) on a committed screen
+holding a box beyond ALLOW_SCREENS.
+
+The enforcement test is psi/test_font_sweep.py.
+"""
+import collections
+import os
+import struct
+import subprocess
+import sys
+import zlib
+
+PIM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(PIM, 'psi'))
+SCREENS = os.path.join(PIM, 'docs', 'simpos', 'screens')
+
+
+# The boxes allowed, each with its owner and reason (2026-12-12).  An entry
+# is an upper bound: once its owner removes the box, the entry is unused,
+# never a failure.  (app substring, font, code): reason.  `app` is
+# $WINFB_APP or the script's name (a suite test: test_NAME.py).
+ALLOW_RUNS = {
+    ('fuzclust', 'grape_28.font', 0x222e):
+        "GRAPE's title 〓〓: grape_28.font holds no 0x222e (the GRAPE agent's)",
+    ('test_winfb', '*', '*'):
+        'psi/test_winfb.py draws missing codes on purpose (status MISSING)',
+    ('test_espc', 'test_11.font', 0x2b21):
+        'test_espc test_win_pane: the 0xffff box for a missing code, on purpose',
+    ('test_font_sweep', 'test_11.font', 0x2b21):
+        'psi/test_font_sweep.py: the counter proven on a code no font holds',
+}
+# Committed screens drawn before other agents' fixes land: {png: boxes}.
+ALLOW_SCREENS = {}
+
+
+def allowed(app, font, code):
+    for (a, f, c), _why in ALLOW_RUNS.items():
+        if a in app and f in ('*', font) and c in ('*', code):
+            return True
+    return False
+
+
+def check(log):
+    """[(app, font, code, count)] of LOG's draws no ALLOW_RUNS entry allows."""
+    cnt = collections.Counter()
+    if os.path.exists(log):
+        with open(log) as f:
+            for line in f:
+                app, font, code = line.split()[:3]
+                cnt[(app, font, int(code, 16))] += 1
+    return [(a, f, c, n) for (a, f, c), n in sorted(cnt.items()) if not allowed(a, f, c)]
+
+
+def png_rows(data):
+    """(width, rows as ints, MSB = dot 0, 1 = black) of a 1-bit or 8-bit
+    greyscale PNG; None for any other kind."""
+    if data[:8] != b'\x89PNG\r\n\x1a\n':
+        return None
+    i, idat, w, h, depth, ctype = 8, b'', None, None, None, None
+    while i < len(data):
+        n = struct.unpack('>I', data[i:i + 4])[0]
+        kind, body = data[i + 4:i + 8], data[i + 8:i + 8 + n]
+        if kind == b'IHDR':
+            w, h, depth, ctype, _c, _f, inter = struct.unpack('>IIBBBBB', body)
+            if ctype != 0 or depth not in (1, 8) or inter:
+                return None
+        elif kind == b'IDAT':
+            idat += body
+        i += 12 + n
+    raw = zlib.decompress(idat)
+    rows = []
+    if depth == 1:
+        nb = (w + 7) // 8
+        full = (1 << w) - 1
+        for j in range(h):
+            line = raw[j * (nb + 1):(j + 1) * (nb + 1)]
+            if line[0] != 0:
+                return None
+            rows.append(full ^ (int.from_bytes(line[1:], 'big') >> (nb * 8 - w)))
+        return w, rows
+    # 8-bit greyscale, filter type 0 or 1 or 2 per line (win_kl0_host writes 0)
+    prev = bytearray(w)
+    for j in range(h):
+        line = raw[j * (w + 1):(j + 1) * (w + 1)]
+        ft, px = line[0], bytearray(line[1:])
+        if ft == 1:
+            for k in range(1, w):
+                px[k] = (px[k] + px[k - 1]) & 0xff
+        elif ft == 2:
+            for k in range(w):
+                px[k] = (px[k] + prev[k]) & 0xff
+        elif ft != 0:
+            return None
+        prev = px
+        v = 0
+        for b in px:
+            v = (v << 1) | (b < 128)
+        rows.append(v)
+    return w, rows
+
+
+def boxes():
+    """{font name: [box cell rows]} for every font whose 0xffff record a
+    screen can show."""
+    import winfb
+    import kanji_font
+    out = {}
+    for name, f in (('test_11.font', winfb.test_11()), ('kanji_16.font', kanji_font.font())):
+        gx, gy, gw, gh, _b = f.records[0xffff]
+        out[name] = (gw, [f.bits(gx, gy, gw, j) for j in range(gh)])
+    return out
+
+
+def find(width, rows, gw, cell):
+    """[(x, y)] where CELL (gh rows of gw dots) is drawn, plain or inverted."""
+    h = len(cell)
+    full = (1 << width) - 1
+    edge = full ^ ((1 << (gw - 1)) - 1) if gw > 1 else full   # x + gw <= width
+    hits = []
+    shifted = [None] * len(rows)
+
+    def sh(y):
+        if shifted[y] is None:
+            r = rows[y]
+            shifted[y] = [(r << k) & full for k in range(gw)]
+        return shifted[y]
+
+    for inv in (0, full):
+        for y in range(len(rows) - h + 1):
+            c = edge
+            for j in range(h):
+                s = sh(y + j)
+                p = cell[j]
+                for k in range(gw):
+                    bit = (p >> (gw - 1 - k)) & 1
+                    c &= (s[k] ^ inv) if bit else (full ^ s[k] ^ inv)
+                    if not c:
+                        break
+                if not c:
+                    break
+            while c:
+                top = c.bit_length() - 1
+                hits.append((width - 1 - top, y))
+                c ^= 1 << top
+    return sorted(hits)
+
+
+def scan(paths):
+    bx = boxes()
+    out = []
+    for p in paths:
+        with open(p, 'rb') as f:
+            got = png_rows(f.read())
+        if got is None:
+            out.append((p, None, -1, []))
+            continue
+        width, rows = got
+        for name, (gw, cell) in bx.items():
+            hits = find(width, rows, gw, cell)
+            if hits:
+                out.append((p, name, len(hits), hits))
+    return out
+
+
+def table(log):
+    cnt = collections.Counter()
+    with open(log) as f:
+        for line in f:
+            app, font, code = line.split()[:3]
+            cnt[(app, font, int(code, 16))] += 1
+    rows = []
+    for (app, font, code), n in sorted(cnt.items()):
+        rows.append('%s %s %04x %s %d' % (app, font, code, ptfdump_ch(code), n))
+    return rows
+
+
+def ptfdump_ch(code):
+    try:
+        b = bytes([0x80 | (code >> 8), 0x80 | (code & 0xff)]) if code > 0xff else bytes([code])
+        return b.decode('euc_jp')
+    except Exception:
+        return '?'
+
+
+def main(argv):
+    if not argv:
+        print(__doc__)
+        return 2
+    if argv[0] == 'scan':
+        paths = argv[1:] or sorted(os.path.join(SCREENS, n) for n in os.listdir(SCREENS)
+                                   if n.endswith('.png'))
+        bad = over = 0
+        for p, name, n, hits in scan(paths):
+            rel = os.path.relpath(p, PIM)
+            if name is None:
+                print('%s UNREAD (not a 1- or 8-bit greyscale PNG)' % rel)
+                continue
+            bad += n
+            ok = n <= ALLOW_SCREENS.get(os.path.basename(p), 0)
+            over += not ok
+            print('%s %s %d %s%s' % (rel, name, n, ' '.join('%d,%d' % h for h in hits[:12]),
+                                     '' if ok else '  NOT ALLOWED'))
+        print('boxes: %d in %d screens scanned, %d screens beyond ALLOW_SCREENS' % (bad, len(paths), over))
+        return 1 if over else 0
+    if argv[0] == 'check':
+        bad = check(argv[1])
+        for a, f, c, n in bad:
+            print('FAIL font sweep: %s drew %d missing-glyph box(es) of %s %04x %s' % (a, n, f, c, ptfdump_ch(c)))
+        print('font sweep: %s (%s)' % ('FAIL' if bad else 'PASS', argv[1]))
+        return 1 if bad else 0
+    if argv[0] == 'run':
+        log, app = argv[1], argv[2]
+        cmd = argv[argv.index('--') + 1:]
+        env = dict(os.environ, WINFB_MISSING_LOG=os.path.abspath(log), WINFB_APP=app)
+        r = subprocess.run(cmd, env=env, cwd=PIM, stdout=subprocess.DEVNULL)
+        print('exit %d' % r.returncode)
+        if os.path.exists(log):
+            for line in table(log):
+                print(line)
+        return r.returncode
+    if argv[0] == 'table':
+        for line in table(argv[1]):
+            print(line)
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
