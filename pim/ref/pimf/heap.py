@@ -119,6 +119,11 @@ NV_CLASS_RUN = {8}                  # new_vector off a size class with a header 
 VECT0 = 0x10
 
 
+# new_vector's heap-top sizes run that are not multiples of 400 (F4
+# twenty-third milestone, ipl:boot/0 555047: ceb)
+NV_TOP_RUN = {0xceb}
+
+
 @routine('new_vector')
 def new_vector_1e7a(m):
     """new_vector(Size, ^V): a header of three cells off f3p, {VDESC,
@@ -173,7 +178,8 @@ def new_vector_1e7a(m):
         m.setA(m.y, (VECT, h))
         return
     lim = m.M(VECTOR_LIMIT_CELL)
-    if not 0x400 <= n < lim[1] or n % 0x400:
+    top = n in NV_TOP_RUN and 'nv_top_ceb_off' not in pimf.INJECTED
+    if not 0x400 <= n < lim[1] or n % 0x400 and not top:
         raise Unreached('new_vector size %x: the arm not run' % n)
     h = m.popn(3)
     hp = m.R(0x1f)
@@ -183,7 +189,13 @@ def new_vector_1e7a(m):
     m.setM(h + 2, (INT, n))
     for i in range(n):
         m.setM(body + i, (INT, 0))
-    m.setM(body + n, (ATOM, n))
+    if n % 0x400 == 0 or 'nv_top_past_cell' in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 555047, n ceb,
+        # HELD 3379 words): no cell past the body is written when n is not
+        # a multiple of 400 (INFERENCE: the cell past is one of the held
+        # words' touches at body + 400h k, as new_string's, which the fill
+        # overwrites below it).  Injection 'nv_top_past_cell' (written)
+        m.setM(body + n, (ATOM, n))
     m.setR(0x1f, (hp[0], body + n))
     m.setA(m.y, (VECT, h))
 

@@ -296,7 +296,10 @@ class Machine:
         if nxt[0] == ATOM:
             if n not in self.SIZED_REFILL_RUN or 'sized_refill_off' in INJECTED \
                     or n == 5 and 'sized_refill5_off' in INJECTED \
-                    or n == 4 and 'sized_refill4_off' in INJECTED:
+                    or n == 4 and 'sized_refill4_off' in INJECTED \
+                    or n == 6 and 'sized_refill6_off' in INJECTED \
+                    or n == 8 and 'sized_refill8_off' in INJECTED \
+                    or n == 7 and 'sized_refill7_off' in INJECTED:
                 raise Unreached('f%dp empty: the sized refill not modelled' % n)
             self.sized_refill(head, n)
             return c
@@ -310,7 +313,10 @@ class Machine:
     # OBSERVED sizes: 3 (F4 eleventh milestone), 5 and 4 (F4 sixteenth:
     # merge's record and put_vector_N[04] past 202 on ipl:boot/0;
     # injections 'sized_refill5_off', 'sized_refill4_off')
-    SIZED_REFILL_RUN = (3, 4, 5)
+    # 6, 8, 7: F4 twenty-third milestone (OBSERVED ipl:boot/0 458506 /
+    # 465227 / 489828, new_string of 6 / 8 / 7 cells, the woken D-code 2d4;
+    # injections 'sized_refill6_off', 'sized_refill8_off', 'sized_refill7_off')
+    SIZED_REFILL_RUN = (3, 4, 5, 6, 8, 7)
     SIZED_REFILL_BLOCKS = 8
 
     def sized_refill(self, head, n):

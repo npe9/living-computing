@@ -110,6 +110,12 @@ def read_variable_34a0(m):
             # the arm above)
             raise Unreached('read_variable: a REFo to %s' % fmt(t))
         elif t[0] & 1:
+            if t[0] & ~1 in (INT, ATOM) and 'rv_refo_atomicx_off' not in pimf.INJECTED:
+                # F4 twenty-third milestone (OBSERVED ipl:boot/0 555025, a
+                # REFo to an ATOMx): the value with its MRB off, nothing
+                # freed, as the REFx arm's (VPIM s_TurnMRBoffIfAtomic).
+                # Injection 'rv_refo_atomicx_off' (the value as held)
+                t = (t[0] & ~1, t[1])
             m.setA(m.x, t)
             m.setM(sp[1], t)
             retag_r19(m)

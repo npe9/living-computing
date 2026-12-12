@@ -138,7 +138,7 @@ def second_w4(m):
     return v >> 16 & 255 if 'w4_second_byte' in pimf.INJECTED else v >> 24
 
 
-def body_operand(m, n, pos):
+def body_operand(m, n, pos, prior=()):
     """a body's operand dereferenced by the @(rN) subroutine 0d87 / 0d88,
     which load R03 := the operand's position (EM2 1 / 2) at their first
     word whatever the operand (HELD-derived: 0d87 / 0d88; VPIM's
@@ -164,7 +164,7 @@ def body_operand(m, n, pos):
         # owner decision 25 (F4 eighteenth milestone): the shared
         # suspension 0dd9 -> 4d80 (bodies.body_builtin_suspend)
         import bodies
-        bodies.body_builtin_suspend(m, w, refs, pos)
+        bodies.body_builtin_suspend(m, w, refs, pos, prior)
     if len(refs) != 1:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
     if refs[0][0] == REF:
@@ -334,7 +334,7 @@ def set_string_element_5062(m):
     w4 = second_w4(m)
     s = body_operand(m, m.x, 1)
     i = body_operand(m, m.y, 2)
-    e = body_operand(m, m.z, 3)
+    e = body_operand(m, m.z, 3, (s, i))
     if s[0] & ~1 != STRG or i[0] & ~1 != INT or e[0] & ~1 != INT:
         raise Unreached('set_string_element(%s, %s, %s): the exception' % (fmt(s), fmt(i), fmt(e)))
     size, n = string_parts(m, s)
@@ -515,7 +515,8 @@ def _pop_big(m, k):
 NS_TOP_RUN = {424, 421, 1988, 1985}  # 1988: F4 twenty-second, boot/0 67216 (after the 7956-byte data_in)
 
 
-NS_R1B_RUN = {9, 10, 11, 13, 12}     # new_string records off R1b run (9: seventeenth; 11, 10: twenty-second)
+NS_R1B_RUN = {9, 10, 11, 13, 12,     # new_string records off R1b run (9: seventeenth; 11, 10: twenty-second)
+              14, 15, 16}           # 14, 15, 16: F4 twenty-third, boot/0 255041, 321517, 323639 (D-code 2d4)
 
 
 def _new_string_cell(m, n):

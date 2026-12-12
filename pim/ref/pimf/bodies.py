@@ -50,7 +50,8 @@ BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, 
               ('b_multiply', REFx, UNDF)}     # F4 twenty-second: 72596
 # collect_value's string records run (the words L after the record word; F4
 # twenty-first milestone, ipl:boot/0 5232 and 7296; 1987: twenty-second, 67547)
-CVAL_STRG_RUN = {2, 423, 420, 1987, 1984}
+CVAL_STRG_RUN = {2, 423, 420, 1987, 1984,
+                 8}           # F4 twenty-third: 248288
 
 
 def strg_record_free(m, rec, first=None):
@@ -69,19 +70,38 @@ def strg_record_free(m, rec, first=None):
         m.setM(rec, m.R(0x19))
         m.setR(0x19, (VECT0 | 1, rec))
         return
-    k = ln + 1 if ln < 8 else 4 + ln.bit_length()
+    k = ln + 1 if ln < 8 else 5 + ln.bit_length()
+    if ln >= 8 and 'cval_strg_class_minus1' in pimf.INJECTED:
+        k -= 1                  # the old reading, 4 + the bit length of L
     if k > 13 and 'cval_strg_cap_off' not in pimf.INJECTED:
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 67547, L 1987,
         # HELD 18 words .. 30c0-30c4 30a0 30a7 3097 3098: the record onto
-        # (10 : d)): the multiway 30c4 'jump 30a0 | jr' has four rows,
-        # 30a0-30a3 = (10 : d) .. (10 : a), so the class stops at d (13)
-        # (INFERENCE from the table's extent; only L 1987 run above 13).
+        # (10 : d)): the multiway 30c4 'jump 30a0 | jr' has five rows,
+        # 30a0-30a4 = (10 : d) .. (10 : a), R1b, so the class stops at d
+        # (13) (INFERENCE from the table's extent; only L 1987 run above
+        # 13; row 30a4 since the twenty-third milestone).
         # Injection 'cval_strg_cap_off'
         k = 13
     if ln not in CVAL_STRG_RUN:
         raise Unreached('collect_value of a string record of %d words, not run' % ln)
     if first is not None:
         first()
+    if k == 9 and 'cval_strg_r1b_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 248288, L 8, HELD
+        # 14 words .. 30b7-30b9 30c0-30c4 30a4): row 4 of the multiway
+        # 30c4 'jump 30a0 | jr' is 30a4 'R1b <- {VECT0x, MAR1}; [MAR1] <-
+        # MDR2', MDR2 = 30c2's {VECT0x, R1b}: a record of 9 to 16 cells
+        # goes on R1b (the list new_string takes 9-13 cells from,
+        # NS_R1B_RUN), so the rows 30a0-30a4 are the classes d, c, b, a and
+        # R1b (9), and k = 5 + the bit length of L (L 8: 9 cells, the
+        # 16-cell class).  The earlier 4 + bit length gave the same class
+        # for every L run before (420-1987, capped at d); the rival is
+        # caught here (injection 'cval_strg_class_minus1': (10 : 8)).
+        # Injection 'cval_strg_r1b_off' ((10 : 9) as the other classes)
+        old = m.R(0x1b)
+        m.setM(rec, (VECT0 | 1, old[1]))
+        m.setR(0x1b, (VECT0 | 1, rec))
+        return
     head = 0xa0000000 + k
     old = m.M(head)
     m.setM(head, (VECT0 | 1, rec))
@@ -234,7 +254,7 @@ def new_atom_defer(m):
     m.setR(3, (INT, M32))
 
 
-def body_builtin_suspend(m, w, refs, pos):
+def body_builtin_suspend(m, w, refs, pos, prior=()):
     """the operand subroutine 0d87's suspension (0dd9 -> 4d80): a body
     built-in's first operand A[x] unbound through one REFo.  A[x] := the
     REF the dereference stopped at (0dd9), then bb_suspend.  OBSERVED once
@@ -243,10 +263,21 @@ def body_builtin_suspend(m, w, refs, pos):
     more than one REF.  Injection 'bb_suspend_off' (the old raise)"""
     if 'bb_suspend_off' in pimf.INJECTED:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
-    if pos != 1 or len(refs) != 1 or refs[0][0] not in (REF, REFx):
+    if pos not in (1, 3) or len(refs) != 1 or refs[0][0] not in (REF, REFx) \
+            or pos == 3 and 'bb_suspend_pos3_off' in pimf.INJECTED:
         raise Unreached('%s: a suspension on operand %d through %d REFs, not run'
                         % (m.name, pos, len(refs)))
-    m.setA(m.x, refs[-1])
+    if pos == 3 and 'bb_suspend_prior_off' not in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED, ipl:boot/0 247030 / 247070,
+        # set_string_element's E unbound): the exit 0dd2 -> 0de0-0de2 ->
+        # 0ddb -> 0de4 -> 0de5 writes the operands before it back as the
+        # routine loaded them: 0ddb opd9 := XR (0de0's R11, operand 1's
+        # value), XR := R12 (select d = W(EM1 12), operand 2's), 0de4
+        # opda := XR, then 0de5 opdb := MAR1 (the REF).  Injection
+        # 'bb_suspend_prior_off' (A[x], A[y] left as held)
+        m.setA(m.x, prior[0])
+        m.setA(m.y, prior[1])
+    m.setA((m.x, m.y, m.z)[pos - 1], refs[-1])
     bb_suspend(m, refs[-1], None)
 
 
@@ -254,7 +285,8 @@ def body_builtin_suspend(m, w, refs, pos):
 # held words (OBSERVED): new_string (2, 1), string_operation (2, 2),
 # b_string (1, 3)
 BB_SHAPES = {(0, 2, 1), (0, 2, 2), (0, 1, 3), (0, 1, 1),     # + new_vector (F4 twentieth)
-             (0, 3, 2)}                                    # + set_vector_element (F4 twenty-first)
+             (0, 3, 2),                                    # + set_vector_element (F4 twenty-first)
+             (0, 3, 1)}                                    # + set_string_element (F4 twenty-third)
 
 
 def bb_suspend(m, var_ref, ops):
@@ -535,6 +567,11 @@ def collect_value_3000(m):
     raise Unreached('collect_value of %s' % fmt(w))
 
 
+# collect_vector's long vectors whose body goes on R1b (F4 twenty-third
+# milestone, ipl:boot/0 555035: size 10)
+CV_LONG_R1B_RUN = {(INT, 10)}
+
+
 @routine('collect_vector')
 def collect_vector_3016(m):
     """A[x] a vector with its MRB on: nothing (3016, the copying arm's
@@ -596,13 +633,27 @@ def collect_vector_3016(m):
         # 'collect_long_off' (raised again)
         h = m.M(w[1])
         n = m.M(w[1] + 1)
-        if h[0] != VDESC or n != (INT, 7):
+        r1b = n in CV_LONG_R1B_RUN and 'cv_long_r1b_off' not in pimf.INJECTED
+        if h[0] != VDESC or n != (INT, 7) and not r1b:
             raise Unreached('collect_vector of a long vector %s (header %s, size %s), not run'
                             % (fmt(w), fmt(h), fmt(n)))
-        for head, cell in ((0xa0000003, w[1]), (0xa0000007, h[1])):
-            old = m.M(head)
-            m.setM(head, (VECT0 | 1, cell))
-            m.setM(cell, old)
+        old = m.M(0xa0000003)
+        m.setM(0xa0000003, (VECT0 | 1, w[1]))
+        m.setM(w[1], old)
+        if r1b:
+            # F4 twenty-third milestone (OBSERVED ipl:boot/0 555035, a long
+            # vector of 10, HELD 17 words): the body by the size-class
+            # twins to row 4 of 30a0 | jr, 30a4 (as collect_value's string
+            # of 9-16 cells, strg_record_free): R1b := {VECT0x, body},
+            # [body] := {VECT0x, R1b's old value}.  Only 10 run
+            # (CV_LONG_R1B_RUN).  Injection 'cv_long_r1b_off' (raised)
+            old = m.R(0x1b)
+            m.setM(h[1], (VECT0 | 1, old[1]))
+            m.setR(0x1b, (VECT0 | 1, h[1]))
+            return
+        old = m.M(0xa0000007)
+        m.setM(0xa0000007, (VECT0 | 1, h[1]))
+        m.setM(h[1], old)
         return
     if w[0] != VECT0 + 8:
         raise Unreached('collect_vector of %s' % fmt(w))

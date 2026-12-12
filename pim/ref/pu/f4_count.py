@@ -1231,6 +1231,28 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # b_multiply's (boot/0 5138: the unbound row 294c 'call 0d87',
             # return 294d; as above)
             ('bb_susp_frame_bm', {0x294d}, 'END_PENDING_FRAMES'),
+            # F4 twenty-third milestone: set_string_element's (boot/0
+            # 247030, z unbound: 5064 'call 0d89', return 5065; as above)
+            ('bb_susp_frame_sse', {0x5065}, 'END_PENDING_FRAMES'),
+            # the operand subroutine's exit for an operand at position 2 or
+            # 3 (boot/0 247030, set_string_element's z, position 3): 0dd2
+            # 'XR <- W03' (R03 = the position), 0de0 'alu <- XR' (the
+            # branch to 0dd9 not taken: not position 1), 0de1 'R0e <- 0'
+            # (DSTF e, EM1 10) = jr := the previous word's ALU result, the
+            # position (SPECIAL_DST_WORDS, as 1c39 / 1f09 / 544a), 0de2
+            # 'jump 0dd8' (JMPF 1 EM bit 2) = 0dd8 | jr (MULTIWAY_JR_WORDS,
+            # as 1c3e / 1f0a / 555f): position 3 -> 0ddb.  INFERENCE,
+            # word-scoped; rival jr as it stood
+            ('bb_susp_pos_jr', {0x0de1}, 'SPECIAL_DST_WORDS'),
+            ('bb_susp_pos_multiway', {0x0de2}, 'MULTIWAY_JR_WORDS'),
+            # 0ddb 'XR <- R0d; opd9 <- XR' (WRBF clear, EM1 12, a long jump
+            # to 0de4): opd9 := XR as it stood (0de0's R11, operand 1's
+            # value) and XR := select d = W12, operand 2's value (5064 'W12
+            # <- MDR1') (LONG_EM1_FREE_W_WORDS, as 0e08 / 0e0b / 572e;
+            # INFERENCE, word-scoped); 0de4 opda := XR, 0de5 opdb := MAR1
+            # (the REF) before 4d80.  Discriminated: the suspended goal's
+            # cell 2 (boot/0 247070, where S came through a REFo)
+            ('bb_susp_pos3_w12', {0x0ddb}, 'LONG_EM1_FREE_W_WORDS'),
             # F4 twenty-first milestone: 0dca, the row of 0d90's tag case
             # for a short vector of two (VECT2o, the woken
             # set_vector_element's V through a REFo, boot/0 5213), the same
@@ -2046,7 +2068,13 @@ BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               0xd0: dict(name='set_vector_element', form='jump', at=0x251),
               # b_multiply on the same variable, now hooked by b_add's goal
               # (boot/0 5138): continuation 256 / 257
-              0xc2: dict(name='b_multiply', form='astage', at=0x256)}
+              0xc2: dict(name='b_multiply', form='astage', at=0x256),
+              # F4 twenty-third milestone: set_string_element on a REFo to
+              # an unbound E (operand 3; boot/0 247030), a two-cell
+              # instruction (3 in, 1 out): 2d1 := jump 259, the instruction
+              # at 259 / 25a, get_value 25b, proceed 25c (free: 258 is named
+              # by an S2 immediate (f4_ahead2 dsites: 1a5a), so skipped)
+              0xd1: dict(name='set_string_element', form='jump', at=0x259)}
 BB_SUSPEND_OFF = set()           # opcodes whose cells are left out
 BB_SUSPEND_CONT_OFF = set()      # opcodes whose A-stage rule / jump is left out
 BB_SUSPEND_GETV_OFF = set()      # opcodes whose get_value is left out
