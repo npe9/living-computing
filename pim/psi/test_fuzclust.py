@@ -20,9 +20,14 @@ its inferior form (open decision 2 option (b), OURS); the knowledge tree
 opens, "rice", "noodles", "bread" are typed and drawn as nodes; end,
 yes and the clustering menus; the average tree (GRAPE-local class
 average_tree, INTERPOLATED, 2026-12-12); the similarity matrix, a value
-entered with its meter (0.5) and sent; the stop is new/2 to
-#fuzzy_clustering, held nowhere (readme "Past the average tree").  The
-GRAPE mark and the message windows' grape_16 text (owner rule "Fonts").
+entered with its meter (0.5) and sent; new/2 to #fuzzy_clustering, held
+nowhere, goes to the GRAPE-local class fuzzy_clustering (RECONSTRUCTED-
+FROM-MANUAL, owner decision 5, 2026-12-12) and the tree is drawn; a
+second value (0.2), the matrix's end, the next state 類似属性 and the
+average tree; the stop is make_oyako_relation/2, held nowhere (readme
+"Past the fuzzy clustering").  The GRAPE mark and the message windows'
+grape_16 text (owner rule "Fonts"); the GRAPE-local switches (reset
+opaque, font_13's cell, menu regrow, the default font's fallback).
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 

@@ -34,9 +34,15 @@ fails (owner decision 4, 2026-12-10), the loop goes on, and the data
 manager makes the average tree with the GRAPE-local class average_tree
 (INTERPOLATED, 2026-12-12). With three objects typed, the similarity
 matrix opens; a similarity entered with its meter (0.5) is drawn and
-sent, and the data manager STOPS sending new/2 to #fuzzy_clustering, the
-fuzzy clustering itself, a class no held member defines (FINDING, open
-decision 5).**
+sent, and the data manager sends new/2 to #fuzzy_clustering, the fuzzy
+clustering itself, a class no held member defines; since owner decision
+5 (2026-12-12) it is GRAPE-local, RECONSTRUCTED-FROM-MANUAL (the
+alpha-cuts of the max-min transitive similarity relation, Zadeh 1971, as
+GRAPE's authors cite it), and the knowledge tree is drawn from it. A
+second similarity, the matrix's 終了 and yes, and the next state 類似属性
+make the average tree (through fuzzy/4 again), and the route STOPS at
+make_oyako_relation/2 sent to it, the next phase's first message, which
+no held member defines (FINDING, open decision 11).**
 
 - **Compile.** Every source under src/ (INSTALL 2.2 "Catalogue> *.*")
   goes into package user: 79 classes. Nothing is dropped, failed or
@@ -332,6 +338,125 @@ reverses open decision 3: no boxes.
      OBSERVED 2026-12-12), which is MENDELS's decision (open decision 8).
      Glyphs HELD (grape_16); psi/fonts/README.md lists the sources.
 
+## Past the fuzzy clustering (2026-12-12, later)
+
+Owner decisions, adopted: 5 (a) reconstruct fuzzy_clustering from the
+GRAPE documents; 6 (a) draw_string's `reset` drawn opaque; 7 fix the
+meter's size; 8 not GRAPE's (the font sweep's). Owner rule "Fonts": no
+boxes.
+
+1. **The sources searched for the method.** GRAPE's twelve reports
+   (TR-640, TR-795, TM-820, 860, 934, 935, 982, 983, 997, 1040, 1135,
+   1136; docs/named_not_held.md) are none on disk (docs/nonlocal/tr, tm,
+   lit/trtm: 400 TR/TM files, none of these numbers). README.j, INSTALL.j
+   and Manifest.j add nothing on the method beyond README 1. The FGCS
+   proceedings have no text layer (pdftotext finds nothing in any of the
+   1,432 PDFs), so their tables of contents (the HTML indexes) were
+   searched by title: FGCS'94 workshop paper `94eCSCW2.pdf` (docs/
+   nonlocal/lit/fgcs/1994/FGCS94en-work3/), Kunifuji, Ueda, Tamura, Kato,
+   Nagata, "Group Decision Support Systems for Creative Problem Solving",
+   read from its page images:
+   - p.229: GRAPE combines "ISM ..., Extended ISM[12], Fuzzy
+     Clustering[13,14], and AHP";
+   - p.231: module (2.2) "supports acquisition of the similarity value
+     between each candidates, structuring the candidates using Fuzzy
+     Clustering"; Table 1 "Fuzzy Clustering based on Similarity";
+   - p.236: [13] L. A. Zadeh, "Similarity Relations and Fuzzy Ordering",
+     Infor. Sciences 3 (1971) 177-200; [14] M. Shimura, "Fuzzy Sets
+     Concepts in Rank-ordering Objects", J. Math. Anal. Appl. 43 (1973)
+     717-733 (neither held); p.235 [5] H. Ueda and S. Kunifuji, "GRAPE:
+     Knowledge acquisition support groupware ..." (Elsevier 1993, not
+     held).
+   Zadeh 1971's method (known, not held): a similarity relation is
+   reflexive, symmetric and max-min transitive; each alpha-level set is
+   an equivalence relation, and the partitions are nested, a partition
+   tree. No printed GRAPE matrix or tree was found, so there is no
+   oracle for an output (RUNS-NO-ORACLE).
+2. **The held code agrees.** The input itself keeps the matrix a
+   similarity relation: matrix.clu data_check/8 ("new suiisei check",
+   推移性) sets (X,Y) and (Y,X) and fills each implied entry with the
+   min (get_or_set/6), input_mat.clu refuses a value above the last one
+   entered ("it's too large!!", max_value); matrix.tree
+   create_total_mat/4 builds the average tree's matrix the same max-min
+   way. The output's shape is held sh_tree.clu fuzzy_tree/6 (node_input/
+   6, node_data_inputx/6, comp_node/3; the commented merge_and_change_
+   data/2, :91-125, also takes whole partitions one a level).
+3. **Class fuzzy_clustering** (`psi/fuzclust.py` FUZZY_CLUSTERING,
+   compiled into package user with average_tree, `ours_classes()`; the
+   held compile binds `#fuzzy_clustering` to it): fuzzy/4 makes the
+   matrix symmetric (each pair's larger value) and closes it max-min
+   transitively (a no-op on the held input), then gives one level per
+   distinct value between two objects, 0.0 among them, from the smallest
+   up, each the alpha-cut's classes, then the objects one a cluster. The
+   first level is all the objects: the root (open decision 9). Objects
+   keep Objlist's order with each cluster together, so no arcs cross
+   (OURS). Labels: the method RECONSTRUCTED-FROM-MANUAL, the level and
+   order rules INTERPOLATED, the body OURS. test_fuzzy_clustering pins
+   five cases, none from a printed source.
+4. **The tree** (fuzclust_20): rice and noodles under one fork, bread
+   beside them under the root; the held sketch_graph lays it out.
+   "noodles" is drawn "noodle": HELD behaviour, not a defect.
+   draw.graph:258-269 draw_shortnode/6 cuts a name to Semi_width*2/16
+   characters, and the node box is 100 dots wide (FINDING closed).
+5. **On** (OURS clicks; screens 21-26): the cell of rice and bread, 0.2
+   (not above the last value); the held data_check/8 fills noodles and
+   bread with 0.2 (fuzclust_23, four cells); the matrix's 終了, its
+   confirm menu 本当ですか? and yes (fuzclust_24, 25); the matrix is
+   killed and the confirm menu offers the next state 類似属性 and その他;
+   類似属性 (fuzclust_26): the coordinator sends get_same_att, the data
+   manager widens the tree window (do_tree_window_bigger/1) and makes the
+   average tree (make_average_tree/1: average_matrix/3 (arithmetic mean,
+   README's "Arith. Mean"), create_total_matrix/4, set_matrix/2,
+   make_tree/3 through fuzzy/4), drawn in the bigger window. The
+   syncronizer's state window (syncer.grape:68-77) shows its title and
+   "psi".
+   - A click on a window that is not selected only selects it
+     (coordinator.esp clicked/4), so the second cell and 終了 are clicked
+     twice, as "me" is.
+6. **The stop**: `no method: instance user##average_tree:
+   make_oyako_relation/2 is not in the class`, at user##data_mnger @381
+   (datamng.grape:202, receive_command(get_same_att)). It is the first
+   of the later phases' messages to the tree (make_oyako_relation/2,
+   make_node_tree/2, get_window_node/3, get_name_tree/2, ...), none
+   defined in any held member ("Past the average tree" item 2): FINDING,
+   open decision 11.
+7. **Fixed on the screens** (GRAPE-local OURS switches that
+   fuzclust.install sets, each off for the other runs; test_grape_
+   switches):
+   - *`reset` drawn opaque* (decision 6 (a); window_pane.esp
+     string_op/3 under basic_window's `string_reset_opaque`): the
+     matrix's title 類似度・クラスタリング, 一つ戻る, 終了, its row and
+     column names, the meter's abort, clear, do_it now show. Taken
+     everywhere it would break test_espc's pin of `reset` (the glyph's
+     dots cleared).
+   - *The meter whole* (decision 7; basic_window.esp ch_cell/3 under
+     `font_13_cells`): a ch() size in the default font counts font_13's
+     PRINTED 13 x 19 cell (TM-125 p20, window.md "font_13"), not
+     test_11's 11 x 14: the meter is 656 x 132, its bar, 0, 0.5 and 1,
+     and the value inside (fuzclust_19).
+   - *A menu grows to its items* (basic_window.esp regrow_menu/1 under
+     `menu_regrow`, INFERENCE from TM-125 p7): the state window, made with
+     no items, showed one letter of its title.
+   - *No boxes in the default font* (windev's fallback, opt-in per device
+     as KWIC's; psi/fonts/README.md): the confirm menu's title
+     本当ですか? (matrix.clu:38-43; its `label_font(#grape_font!font)` is
+     not taken by the temporary_menu stand-in, a font-sweep item) and the
+     status band's kanji window names (問題設定-like titles, screens 3-5)
+     are drawn from kanji_16 scaled (OURS-SCALED of HELD grape_16), not
+     as boxes.
+8. **Not fixed, noted.**
+   - The info window's label (matrix.clu: `title("infomation")`) shows
+     only "ir": set_column1/3 clears name cells down to row 10
+     (`set_column1([],N,...)`, held), and the clear below the matrix
+     window's 280 dots falls on the info window. An inferior's drawing is
+     cut at the top window's pane, not at the inferior's own rectangle
+     (as_graphics.esp `at/4`, shared): FINDING for the window stand-ins.
+   - Device row 0x20 not indexable (winfb.jis_indexable, WinFbBox
+     indexOf; shared): for the font sweep. GRAPE's mark stays aliased
+     to 0x2121.
+   - The state window's title is cut at the width of its items (TM-125
+     p7 sizes a menu by its items only).
+
 ## Classes and rules added (labels)
 
 Stand-in classes (`psi/standin/`, package simpos):
@@ -348,6 +473,7 @@ Stand-in classes (`psi/standin/`, package simpos):
 | search_table | INFERENCE (create/2, get_table/3 USAGE; the table the instance itself, OURS), 2026-12-10 | get_obj.grape:31-33; cal-esp dedit.esp:33, 515 |
 | standard_popup_window | INFERENCE (composition: standard_temporary_window's natures with popup_window), 2026-12-12 | input_mat.clu:23-199 |
 | user##average_tree (GRAPE-local, psi/fuzclust.py) | INTERPOLATED (nature tree; create_average_tree/3 = create_tree/3), 2026-12-12 | datamng.grape:88-112, 178-193, 309-320, 507-510; tree.tree; matrix.tree |
+| user##fuzzy_clustering (GRAPE-local, psi/fuzclust.py) | RECONSTRUCTED-FROM-MANUAL (the method: Zadeh 1971 via FGCS'94 94eCSCW2 p.229, 231, 236); the levels and order INTERPOLATED; body OURS, 2026-12-12 | tree.tree:65-72; sh_tree.clu:33-258; matrix.clu data_check/8; README 1 |
 
 Methods and rules:
 - essential_scrolling_menu read/2: the item_id of the next item chosen.
@@ -392,6 +518,12 @@ Methods and rules:
   (RECONSTRUCTED-FROM-MANUAL, TM-125 Table 1) under the OURS switch
   font_options that fuzclust.install sets; the A0 A0 pair read as 0x2121 in
   fuzclust.text() (code INFERENCE, alias OURS).
+- 2026-12-12 (later; "Past the fuzzy clustering" item 7), OURS scope
+  switches set by fuzclust.install, off elsewhere: basic_window
+  `string_reset_opaque` (window_pane.esp string_op/3, INFERENCE),
+  `font_13_cells` (ch_cell/3, the cell PRINTED), `menu_regrow`
+  (regrow_menu/1, as_menu.esp regrown/1, INFERENCE); windev's fallback
+  on the GRAPE device.
 - kl0: a slot's initialisation runs on a sub-machine, which now shares
   the machine's screen device (`share_device`, OURS). grape_font's class
   slots `font := F :- :create(#font, ...)` load their fonts there, and
@@ -415,7 +547,8 @@ Methods and rules:
    kl0.py `symbolizer_get_atom_string` (a vector; an object, a list cell
    or a float is still refused). The self route's new stop is above;
    kl1graph's pinned stop moved with it (psi/readme/kl1graph.md).
-5. **The fuzzy clustering** (open, 2026-12-12). tree.tree:65-72 sends
+5. **The fuzzy clustering.** DECIDED 2026-12-12, option (a), carried out
+   ("Past the fuzzy clustering"). The question as it stood: tree.tree:65-72 sends
    new/2 to #fuzzy_clustering and `:fuzzy(F, Matrix, Objlist, List)`; no
    held archive defines it. Its output List is read by sh_tree.clu
    fuzzy_tree/6 (node_input/6: one list per level, each a list of
@@ -430,7 +563,9 @@ Methods and rules:
    every later phase wait on it; "Arith. Mean" would then be the merge of
    the participants' matrices (average_matrix/3, held), not the
    clustering.
-6. **draw_string/6 with the op `reset`** (open, look only). The matrix's
+6. **draw_string/6 with the op `reset`.** DECIDED 2026-12-12, option
+   (a), carried out under a GRAPE switch (test_espc pins the other
+   reading for every other run). The question as it stood: The matrix's
    title, 終了 and 一つ戻る (matrix.clu:125-128), its row and column
    names, and the meter's abort, clear, do_it (input_mat.clu:44-46) are
    drawn with `reset` on a white window, so nothing shows; the user must
@@ -439,20 +574,53 @@ Methods and rules:
    for draw_string as opaque drawing (INFERENCE, the shared as_graphics
    stand-in; other apps' pins to be checked); (b) leave it. Recommended:
    (a).
-7. **The meter's size** (open). The meter is `size(ch(50),ch(6))` in the
+7. **The meter's size.** DECIDED 2026-12-12: fix it (a clipped window is
+   a fidelity defect); done by font_13's printed cell under a GRAPE
+   switch. The question as it stood: The meter is `size(ch(50),ch(6))` in the
    default font, but its drawings reach 106 + a line of text down and 624
    across (input_mat.clu:27-46); the default font here is the OURS
    test_11 stand-in for font_13 (not held), so the window is about 555 x
    100 and cuts the bar's labels. The click at y 228 still lands in it.
    Options: (a) leave it until a held font_13 is found; (b) size ch()
    cells by an inferred font_13 cell. Recommended: (a).
-8. **standard_io_window's font(F) option for every app** (open). The
+8. **standard_io_window's font(F) option for every app.** The font
+   sweep's (2026-12-12); GRAPE keeps its opt-in. The question: The
    option is acted on only under the switch GRAPE sets. Taken everywhere,
    MENDELS's windows change size (their ch() sizes count the option's
    font). Options: (a) keep the switch; (b) act on it everywhere and
    re-pin MENDELS (its owner's call). Recommended: (b) after MENDELS's
    owner checks its screens, since TM-125 prints the option for every
    window.
+
+9. **The root level** (open, 2026-12-12). fuzzy/4 gives a level at 0.0,
+   so every tree has one root holding all the objects (fuzclust_20).
+   Without it, objects with no similarity above 0.0 are separate trees
+   (a forest). Zadeh's partition tree has a level at every value of the
+   relation, 0.0 included when it occurs; the later phases (AHP over
+   fork nodes, README's "Objective Decision Tree") compare siblings
+   under one fork. Options: (a) keep the 0.0 level; (b) drop it.
+   Recommended: (a).
+10. **The reading of `reset`** (open, 2026-12-12). Decision 6 (a) draws
+    it opaque (glyph set, its cell cleared). The held code also fits a
+    second reading, reverse video (cell set, glyph cleared):
+    matrix.clu set_column1/3 and set_row1/3 draw this participant's own
+    objects with `reset` and the others' with the default op, which only
+    differ on screen if `reset` looks different; sh_window.net:49, 53
+    draws a title bar's text and mark with `reset`. Options: (a) keep
+    opaque; (b) reverse video. Recommended: (b) if the owner agrees that
+    the own-object distinction must show; otherwise (a). Either way the
+    switch should go everywhere once test_espc's pin is re-taken.
+11. **The later phases' tree messages** (open, 2026-12-12). The route
+    stops at make_oyako_relation/2 on the average tree; the same-attribute,
+    attribute, Extended ISM and AHP phases send make_node_tree/2,
+    get_window_node/3, get_name_tree/2, get_same_att_index_contents/2,
+    get_att_index_contents/2, get_fork_node_id/2, init_priority/1,
+    write_priority/2 and read the slots ko_index and id_priority_list;
+    no held member defines them. Options: (a) reconstruct them,
+    INTERPOLATED, from their call sites (datamng.grape, node.tree,
+    subtree.tree, tool.graph's dmng handlers) and the FGCS'94 paper's
+    module list (2.3-2.5, 3); (b) stop here. Recommended: (a), the next
+    GRAPE round, under the goal rule.
 
 ## Screens
 
@@ -479,16 +647,27 @@ Route 2 (`--route self`; its first five screens are 1-5):
 15. `fuzclust_15_cluster`: the clustering menu (類以度クラスタリング, 終了);
 16. `fuzclust_16_fuzzy`: the range menu レンジ設定 (はい, いいえ);
 17. `fuzclust_17_range`: いいえ; the similarity matrix, 3 x 3, 1 on the
-    diagonal;
-18. `fuzclust_18_cell`: the meter, 『rice』と『noodles』の類似度は?;
-19. `fuzclust_19_similarity`: its bar filled half way;
-20. `fuzclust_20_meter_do_it`: 0.5 in the two cells; the stop.
+    diagonal, its title, 一つ戻る, 終了 and names (decision 6);
+18. `fuzclust_18_cell`: the meter, 『rice』と『noodles』の類似度は?, whole
+    (decision 7): abort, clear, do_it, the bar, 0, 0.5, 1;
+19. `fuzclust_19_similarity`: its bar filled half way, 0.5;
+20. `fuzclust_20_meter_do_it`: 0.5 in the two cells; the tree from
+    fuzzy/4 (2026-12-12, later);
+21. `fuzclust_21_cell2`, 22. `fuzclust_22_similarity2`,
+    23. `fuzclust_23_meter_do_it2`: rice and bread, 0.2; noodles and bread
+    filled 0.2 by the held data_check/8;
+24. `fuzclust_24_matrix_end`: 終了, 本当ですか? (yes, no);
+25. `fuzclust_25_matrix_yes`: yes; the matrix gone, the next-state menu
+    (類似属性, その他);
+26. `fuzclust_26_same_att`: 類似属性; the average tree in the widened
+    tree window, the state window "same"/"psi"; the stop.
 
 Since 2026-12-12 the message windows' text is in grape_16 and the title's
-GRAPE mark is grape_28's (screens 3, 4, 9 on). Still a box: the status
-band's window name (`問題設定`-like titles in screens 3-5) is drawn in the
-status line's OURS test_11 font, shared by every app (status_band.esp):
-a FINDING for the status band, not changed here.
+GRAPE mark is grape_28's (screens 3, 4, 9 on). Since 2026-12-12 (later)
+the status band's window name (`問題設定`-like titles in screens 3-5) and
+the confirm menu's title are drawn from kanji_16 scaled through the
+GRAPE device's fallback, not as boxes; the band itself (status_band.esp,
+test_11) is still the font sweep's.
 
 ## Injections
 

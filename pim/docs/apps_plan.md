@@ -390,8 +390,9 @@ source, on stand-in classes. Ordered:
    part (2026-12-09; `docs/run_everything_plan.md` §1 has their class);
    the next is the first row of the line after them. GRAPE (No.29,
    `psi/readme/fuzclust.md`: the one-PSI party to the participant's
-   report, the average tree (INTERPOLATED) and the similarity matrix;
-   stop at class fuzzy_clustering, held nowhere),
+   report, the average tree (INTERPOLATED), the similarity matrix and
+   the fuzzy clustering's tree (RECONSTRUCTED-FROM-MANUAL); stop at
+   make_oyako_relation/2, held nowhere),
    GOG (No.52, `psi/readme/gog_esp.md`: a game from DEMO to [end] and
    [yes]), ICOTEXT (No.46, stop at LAX, not held for PSI), EUODHILOS
    (No.28, `psi/readme/euod.md`: a logic's syntax defined, its parser
