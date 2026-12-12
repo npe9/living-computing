@@ -1822,7 +1822,8 @@ template puts Head into L1 when Head < Base in its numeric versions
 and when Pos < 0 in its string versions (BCKCMN.ESP:834, PATCH.ESP:739),
 so P < 0 when the first string orders first; sancho5.esp:217-219's `P>0`
 for "Y is jgmor_subname of X" (mor_eng.esp:130) holds for a prefix Y only
-so. Rival: the opposite sign (BCKCMN.ESP:825's header names L1
+so. The row's status is therefore INFERENCE (the INFERENCE list).
+Rival: the opposite sign (BCKCMN.ESP:825's header names L1
 Big_list); injection `ssd_sign_swapped`. On Utter's repair route the
 rival turns the second generated sentence's あいています into あいている
 although its m_gen asks mood 丁寧 (the adopted sign keeps all three
@@ -1880,9 +1881,8 @@ with the result as a float. Row: a float gives itself
 (`kl0.NTOSFL_FLOAT_SELF`, INFERENCE); injection `ntosfl_float_refuses`.
 An atom or string still refuses in kl0 (the held words trap; not met).
 
-F6-4 (the f4 / f5 two-float arm) stays open: no rassy name for the
-non-integer arm's CNDF 4 / tag_to_value was found in this milestone, so
-kl0.py keeps blt 66's floats-by-value INFERENCE.
+F6-4 (the f4 / f5 two-float arm) stays open: not examined this
+milestone, so kl0.py keeps blt 66's floats-by-value INFERENCE.
 
 ### F6-8's gap: pmi 3b / 3c on a list made for an unbound A
 
@@ -1949,6 +1949,11 @@ set in `test_kl0 F6TenthMilestone`'s header. `kl0_check --injections
   value reading, carried to f4 / f5 by the measured word identity; the
   code area below the variable cells (get_short_constant, from function).
   OURS: BR_PC (R04 = pc + 1), STACK_TOP, ALLOC_SEEDS.
+- Tenth milestone (kl0.py only): ce's key N for a list, string or float
+  element 0 (F6-10; integer and vector KNOWN-PLAINTEXT); blt 6a's sign
+  (F6-11, the row INFERENCE); blt 6c on a float (F6-12, the float arm
+  past 1d63 read, not run); pmi 3b / 3c's write-mode car (F6-8's gap, by
+  the WAM analogy; GLTRTL's words not decoded).
 - Ninth milestone: 0202 / 0204 / 02e8 forming a TDAR in a JMPF 1 word
   (decision F6-5); 0241 / 0251's carry; the bind rows as CCF 1a. OURS:
   GSC_POOL_WORD is now on the pinned path. kl0.py: c6's integer arm (read

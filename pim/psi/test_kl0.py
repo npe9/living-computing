@@ -319,11 +319,13 @@ class Table(unittest.TestCase):
                          # pmi 31 get_vector_1, blt e9 if_atomic: INFERENCE from
                          # the mnemonic table (F6 sixth milestone); blt e5 is
                          # KNOWN-PLAINTEXT on utter's CTS.esp:190/196
-                         [('pmi', '31'), ('blt', '0d'), ('blt', '94'), ('blt', 'e9'),
+                         [('pmi', '31'), ('blt', '0d'), ('blt', '6a'), ('blt', '94'), ('blt', 'e9'),
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
                           ('blt', '18'), ('table', 'cd02'), ('blt', 'e7'),
                           ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'fd')])
+        # blt 6a search_string_difference: its shape KNOWN-PLAINTEXT, its
+        # sign INFERENCE (decision F6-11, F6 tenth milestone), so the row is.
         # pmi fd jump_external: Utter (IFS No.48, 2026-12-09), a dynamic
         # predicate's stub (tour##tt_belief_system)
         # blt 81 level/1, pmi d9 relative_cut/1, pmi da
@@ -388,8 +390,8 @@ class Table(unittest.TestCase):
         # milestone (2026-12-11): blt 39 first_location, 2d
         # set_location_element (KNOWN-PLAINTEXT, utter QXT lib.esp
         # new_obj_term_cell/2); 203 since the F6 tenth milestone
-        # (2026-12-12): blt 6a search_string_difference (KNOWN-PLAINTEXT
-        # shape, the sign INFERENCE: decision F6-11)
+        # (2026-12-12): blt 6a search_string_difference (INFERENCE: the
+        # shape KNOWN-PLAINTEXT, the sign INFERENCE, decision F6-11)
         self.assertEqual(len(rows), 203)
 
     def test_if_identical_f2(self):

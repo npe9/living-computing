@@ -1435,8 +1435,9 @@ F6-11. **blt 6a search_string_difference(S, T, ^P)** (2026-12-12, "do
     INFERENCE (kappa's quicksort template, PCPNEST.ESP:713 et al. against
     BCKCMN.ESP:834; sancho5.esp:217-219 with mor_eng.esp:130); rival the
     opposite sign (BCKCMN.ESP:825 "Big_list"). **Status (F6 tenth
-    milestone):** done (`psi/kl0_opcodes.tsv` row blt 6a; `psi/kl0.py`
-    op_search_string_difference); Utter's turn generates its three
+    milestone):** done (`psi/kl0_opcodes.tsv` row blt 6a, status
+    INFERENCE for the sign; `psi/kl0.py` op_search_string_difference);
+    Utter's turn generates its three
     sentences.
 
 F6-12. **blt 6c integer_to_floating_point on a float gives the float**
