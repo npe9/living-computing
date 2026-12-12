@@ -1453,6 +1453,13 @@ BUILTINS = {
     # $or$122/2 @4491 `blt 04 00 02 00`)
     ('frozen', 2): ('04', ('in', 'out')),
     ('not_equal_string', 2): ('69', ('in', 'in')),
+    # KWIC (F6 tenth milestone, 2026-12-12; kl0_opcodes.tsv): new_atom/1 is
+    # blt 18 (its row INFERENCE: the held mnemonic table's nwATOM and
+    # pimmcsp flatten1/9 @68b `18 0a 00 00`); value/2 is blt 12
+    # (KNOWN-PLAINTEXT: kappa##term_code str8_to_str16/1 @108 `12 01 01 00`,
+    # TERMCODE.ESP:185 `value(String,ADR)`)
+    ('new_atom', 1): ('18', ('out',)),
+    ('value', 2): ('12', ('in', 'out')),
     # MENDELS (2026-11-27), KNOWN-PLAINTEXT (kl0_opcodes.tsv rows 6c, 6d):
     # the ESP manual's conversions (overview-e.tex 2833-2838, PRINTED)
     ('integer_to_floating_point', 2): ('6c', ('in', 'out')),

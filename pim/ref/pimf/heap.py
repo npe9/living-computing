@@ -115,8 +115,13 @@ def write_marked_value_323c(m):
 
 VECTOR_LIMIT_CELL = 0xa000002a      # (10 : 42), decimal 42, u3e_ipl.VECTOR_LIMIT (meaning INFERENCE, value OURS)
 NV_SMALL_RUN = {2, 3}               # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128)
-NV_CLASS_RUN = {8}                  # new_vector off a size class with a header (F4 twenty-second: 8 at 69631)
+NV_CLASS_RUN = {8, 16, 64, 128}        # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b; 64 at 629570, off (10 : b))
 VECT0 = 0x10
+
+
+# new_vector's heap-top sizes run that are not multiples of 400 (F4
+# twenty-third milestone, ipl:boot/0 555047: ceb)
+NV_TOP_RUN = {0xceb}
 
 
 @routine('new_vector')
@@ -163,7 +168,24 @@ def new_vector_1e7a(m):
         # A[y] := {VECT, header}; R03 := 5 (the sized pop).  No cell past
         # the body (the 400-multiple arm's nv_top).  Only n = 8 run; 4 .. 7
         # and 9 .. 16 NOT run.  Injection 'nv_class8_off' (the old raise)
-        body = m.popn(n)
+        if n == 8:
+            body = m.popn(n)
+        elif n in (64, 128):
+            # F4 twenty-third milestone (OBSERVED ipl:boot/0 629570): 33-64
+            # cells off (10 : b) (vector._pop_big).  Injection 'nv_class_b_off'
+            if 'nv_class_b_off' in pimf.INJECTED:
+                raise Unreached('new_vector size 40: (10 : b) (injection)')
+            from vector import _pop_big
+            body = _pop_big(m, 0xb if n == 64 else 0xc)    # (128 at 657841: (10 : c))
+        elif 'nv_r1b_off' in pimf.INJECTED:
+            raise Unreached('new_vector size %x: R1b (injection)' % n)
+        else:
+            # F4 twenty-third milestone (OBSERVED ipl:boot/0 555665, n 16,
+            # HELD 57 words): the body off new_string's class table, 9-16
+            # cells off R1b (vector._new_string_cell).  Injection
+            # 'nv_r1b_off'
+            from vector import _new_string_cell
+            body = _new_string_cell(m, n)
         for i in range(n):
             m.setM(body + i, (INT, 0))
         h = m.popn(3)
@@ -173,7 +195,8 @@ def new_vector_1e7a(m):
         m.setA(m.y, (VECT, h))
         return
     lim = m.M(VECTOR_LIMIT_CELL)
-    if not 0x400 <= n < lim[1] or n % 0x400:
+    top = n in NV_TOP_RUN and 'nv_top_ceb_off' not in pimf.INJECTED
+    if not 0x400 <= n < lim[1] or n % 0x400 and not top:
         raise Unreached('new_vector size %x: the arm not run' % n)
     h = m.popn(3)
     hp = m.R(0x1f)
@@ -183,7 +206,13 @@ def new_vector_1e7a(m):
     m.setM(h + 2, (INT, n))
     for i in range(n):
         m.setM(body + i, (INT, 0))
-    m.setM(body + n, (ATOM, n))
+    if n % 0x400 == 0 or 'nv_top_past_cell' in pimf.INJECTED:
+        # F4 twenty-third milestone (OBSERVED ipl:boot/0 555047, n ceb,
+        # HELD 3379 words): no cell past the body is written when n is not
+        # a multiple of 400 (INFERENCE: the cell past is one of the held
+        # words' touches at body + 400h k, as new_string's, which the fill
+        # overwrites below it).  Injection 'nv_top_past_cell' (written)
+        m.setM(body + n, (ATOM, n))
     m.setR(0x1f, (hp[0], body + n))
     m.setA(m.y, (VECT, h))
 

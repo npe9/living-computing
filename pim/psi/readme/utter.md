@@ -275,6 +275,29 @@ program's slip; the held route stays the default and stays pinned.
     `test_repair_stop` and `test_repair_output`. Injections
     `kanji_28_not_substituted` and `pool_code_ref_split` are caught
     (tools/injections/utter.json).
+  - **F6 tenth milestone (2026-12-12, decision F6-11):** blt 6a
+    search_string_difference/3 has a kl0_opcodes.tsv row: equal strings
+    fail; else P is the first differing index k, or ~k when the first
+    string orders first (shape KNOWN-PLAINTEXT: cil es_gin.esp:3849-3855,
+    quixote subDirs, kappa comp_string; syspsi schSTdf's fail word and
+    W13 / ~W13 result arms; the sign INFERENCE from kappa's sort template
+    and sancho5.esp:217-219 / mor_eng.esp:130; ref/psi3/README.md "Tenth
+    milestone"). blt 15 structure/1 now accepts a string (STRCT?'s tag-3
+    row); nothing on the route met it. The repair route then runs the
+    whole turn: the generator writes, in pmacs window 6,
+    今日はイースターの休日ですから、銀行は休みです. /
+    しかし、マネーチェンジャはあいています. /
+    したがって、トラベラーズチェックの換金はマネーチェンジャで申請してください.
+    and the session ends waiting for the next input (every process waits;
+    no kl0 stop). The rival sign (`kl0.SSD_SIGN_SWAPPED`) writes
+    あいている in the second sentence, whose m_gen asks mood 丁寧.
+    RUNS-NO-ORACLE (USAGE prints no dialogue). Screen
+    `utter_5_repair_turn.png` re-rendered.
+  - The pool word forms 8b00 / 8c00 / 9800 were followed for tour##
+    tt_belief_system: its constants and dynamic cells lie at the end of
+    the class record, not where kl0's read_pool looks (ref/psi3/README.md
+    "Tenth milestone"; not laid, a recommendation). The route does not
+    read those cells.
 
 ## FINDING: the knowledge evaluator compares a fresh variable (HELD)
 
@@ -427,9 +450,11 @@ Stand-ins (`psi/standin/`, each method labelled):
   `set_connect_mode 11`; the shot before was taken at the blt e5 stop);
   re-rendered again 2026-12-11 (F6 eighth milestone) at the new end: the
   situation menu open again over the remade dialogue window, the
-  debugger window's tail showing qxt's last m_gen lines.
+  debugger window's tail showing qxt's last m_gen lines. Re-rendered
+  2026-12-12 (F6 tenth milestone): the response window (応答文) holds the
+  three generated sentences, the dialogue window the next `>>`.
 
 ## Injections
 
 `python3 tools/inject_run.py tools/injections/utter.json`. The OBSERVED
-failed set of each injection is recorded there, under "expect": 18 of 18 caught (2026-12-10; three added 2026-12-09 with less_than and flash/1: unbound_least_off, unbound_greatest, flash_missing; repair_off added 2026-12-10 with the repair route; re-observed after the F6 e5 row, 2026-12-11: float_slot_zero and flash_missing now also fail the repair tests; re-observed after the F6 eighth milestone, 2026-12-11: no_standard_output's OLD text brought to the shell merge's debugger.esp `exec(D, Goal)`; output_end_unused, double_click_passed_over, accessor_writes_nothing and c7_const_other_swapped no longer fail test_repair_stop (the repair route now ends at the same situation-menu idle), float_slot_zero also fails test_repair_output, dynamic_fact_args_from_0 also test_repair_stop, unbound_greatest also test_dialogue; 18 of 18 still caught).
+failed set of each injection is recorded there, under "expect": 18 of 18 caught (2026-12-10; three added 2026-12-09 with less_than and flash/1: unbound_least_off, unbound_greatest, flash_missing; repair_off added 2026-12-10 with the repair route; re-observed after the F6 e5 row, 2026-12-11: float_slot_zero and flash_missing now also fail the repair tests; re-observed after the F6 eighth milestone, 2026-12-11: no_standard_output's OLD text brought to the shell merge's debugger.esp `exec(D, Goal)`; output_end_unused, double_click_passed_over, accessor_writes_nothing and c7_const_other_swapped no longer fail test_repair_stop (the repair route now ends at the same situation-menu idle), float_slot_zero also fails test_repair_output, dynamic_fact_args_from_0 also test_repair_stop, unbound_greatest also test_dialogue; 18 of 18 still caught). Re-observed after the F6 tenth milestone (2026-12-12): ssd_sign_swapped added (test_repair_stop), unbound_greatest also fails test_repair_output; 21 of 21 caught.

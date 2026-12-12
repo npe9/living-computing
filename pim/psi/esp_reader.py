@@ -5,7 +5,9 @@ held login files' clause syntax (shell.md §4.2.2) and nothing more:
 
   - atoms (`menu`, quoted `'kappa##kappa_tool'`), integers, strings
     ("..." -> 16-bit strings), variables (`_` and capitalised names);
-  - `pkg##name` read as ONE atom 'pkg##name' (INFERENCE: the library takes
+  - `pkg##name` read as the term '##'(pkg, name) since the F6 tenth
+    milestone (HELD: kwic-esp dtCompiler.esp:100-104; QUALIFIED_TERM);
+    before, as ONE atom 'pkg##name' (INFERENCE: the library takes
     the class name as an atom, kl0 lib_class_named; the login files'
     menu items name classes this way);
   - lists [...] and [H|T]; vectors {a, b, ...};
@@ -222,6 +224,11 @@ INFIX = {':-': (1200, 'xfx'), ',': (1000, 'xfy'), ':=': (700, 'xfx'),
 # load_kl1/5 @20d-20f, `get r76, :`).
 INFIX_PRE = {':': (100, 'xfx')}
 
+# F6 tenth milestone (2026-12-12): an unquoted pkg##name reads as the term
+# '##'(pkg, name) (Reader.primary; injection qualified_atom,
+# tools/injections/kl0_f6_tenth.json, turns it off)
+QUALIFIED_TERM = True
+
 
 def tokens(text):
     i, out = 0, []
@@ -303,6 +310,17 @@ class Reader:
             if self.peek()[1] == '(':
                 self.take()
                 return K.Vec([K.Atom(name)] + self.args(')'))
+            if QUALIFIED_TERM and k == 'atom' and '##' in name:
+                # F6 tenth milestone, KWIC's question 1 (2026-12-12): an
+                # unquoted `pkg##name` reads as the term '##'(pkg, name).
+                # HELD: kwic-esp dtCompiler get_ClassName/2 (dtCompiler.esp:
+                # 100-104) unifies the read yourei.constant entry
+                # `declaration_class(db29s##declaration_table)` with
+                # `P ## C`; the held Librarian copy builds '##'(P, N)
+                # (ds_bep.esp:2732).  A quoted 'pkg##name' stays one atom.
+                # The class lookups take both forms (kl0 class_atom_name)
+                p, n = name.split('##', 1)
+                return K.Vec([K.Atom('##'), K.Atom(p), K.Atom(n)])
             return K.Atom(name)
         if k == 'pre' and v == ':':
             # step 3o: a method call; the selector and its arguments

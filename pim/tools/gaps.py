@@ -586,13 +586,14 @@ def hand_rows():
 # ---------------------------------------------------------------- the order
 # (what, row ids it advances).  Hand-kept; a judgement (see the docstring).
 ORDER = [
-    ('PIM/m first, F4 past the twenty-second milestone (docs/pu_fast_plan.md F4 status, decision 32; '
-     'ref/pu/readme/f4.md "F4, twenty-second milestone"): ipl:boot/0 stops at 247030, set_string_element '
-     'unbound on its third operand, where the held words stop at 0de2 (the operand exit\'s multiway on jr); '
-     'then the getb rounds (DATA_IN_RUN widened only to the shapes run), further suspended built-ins '
-     '(decision 25) and the real wake (decision 24); the sweep\'s stops (MC-F4-1..3); toward the next boot '
-     'milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a '
-     'table-format reading against the CSP\'s make_builtin_table',
+    ('PIM/m first, F4 past the twenty-third milestone (docs/pu_fast_plan.md F4 status; '
+     'ref/pu/readme/f4.md "F4, twenty-third milestone"): ipl:boot/0 stops at 660895, proceed at the OURS '
+     'cell 201 with crr run out after execute\'s run-out requeue, where the held words stop at 219f (a read '
+     'of cell [R06] never written): an owner question on cell 201 and the run-out path, with rivals; then '
+     'the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the '
+     'sweep\'s stops (MC-F4-1..3); '
+     'toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and '
+     '32d2 backed by a table-format reading against the CSP\'s make_builtin_table',
      ['BOOT-22', 'BOOT-06', 'MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'BOOT-01']),
     ('Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut '
      'down (A1, T1-T7); Pmacs\'s documented feature set merged 2026-12-11 (pmacs.md section 9: 20 of 21). '
@@ -602,10 +603,10 @@ ORDER = [
      'script (recreation_plan.md section 1.3 item 7)',
      ['REC-S3', 'REC-S1', 'REC-S2', 'REC-S4', 'REC-A1', 'REC-A2']),
     ('The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme\'s '
-     'open decisions): PAPYRUS at pmi ce in nj_prover @15c (a vector element 0: a kl0.py question, F6), GRAPE at '
+     'open decisions): PAPYRUS after "Proving success !!" at "undefined type : ain" (past pmi ce, F6-10), GRAPE at '
      'make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held '
      'definition: open decision 11), EUODHILOS at read_with_code/4, COGITO\'s .con '
-     'route (open decision 1), GOG\'s [exit] and blt 6c on a float, Utter\'s blt 6a search_string_difference in sancho5 (past its kanji_28 font and kl0\'s pool code reference), TXTSTRCT\'s '
+     'route (open decision 1), GOG\'s [exit] and its score route\'s putf/3 stand-in (`\\s` of an integer; past blt 6c, F6-12), Utter\'s next turn (its first generates three sentences, past blt 6a, F6-11), TXTSTRCT\'s '
      'structure display; ICOTEXT is parked at LAX (owner 2026-12-10)',
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp', 'APP-E:utter',
       'APP-E:txtstrct', 'FONT-kanji28']),
@@ -615,9 +616,11 @@ ORDER = [
      'psi/readme/kwic_esp.md), then CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per '
      'class or built-in, shared across the apps',
      ['APP-E:cal_esp', 'APP-E:kwic_esp', 'APP-E:cil', 'APP-E:kappa2', '@CLS', '@BLT']),
-    ('F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (pmi '
-     'ce with a vector element 0, blt 6c on a float, atomic/1 and structure/1 on a string), F6-4\'s two-float '
-     'arm (open); sysinit\'s init microcode (F6-5..F6-9 done 2026-12-11)',
+    ('F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (F6-10..F6-12 '
+     'done 2026-12-12: pmi ce, blt 6a, blt 6c; structure/1 on a string; KWIC\'s questions F6-13..F6-15: the '
+     '`##` term, class_name/2, espc new_atom/1 and value/2, value/2\'s meaning on an atom open), the pool\'s cell image (8c00 / 8b00 '
+     'forms, a recommendation), F6-11\'s sign run on the held words, F6-4\'s two-float arm (open); sysinit\'s '
+     'init microcode (F6-5..F6-9 done 2026-12-11)',
      ['REC-H1', 'REC-H2', 'REC-H3']),
     ('Boot register rows a held routine can lay (BUILD): run the held CSP\'s initialize / syspara_init '
      'for peno, pecx / pecy, (10 : 42), pmp_pes, wpkbb / wpkbl and the network table',
