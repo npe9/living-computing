@@ -46,7 +46,8 @@ def int_operand(m, n):
 
 # decision 31's (kind, x as held, the end's tag) run on ipl:boot/0, as
 # setup.ODPF2_UNBOUND (f4_count F4_SETUP): 5131, 5138, 5140
-BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, UNDF)}
+BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, UNDF),
+              ('b_multiply', REFx, UNDF)}     # F4 twenty-second: 72596
 # collect_value's string records run (the words L after the record word; F4
 # twenty-first milestone, ipl:boot/0 5232 and 7296; 1987: twenty-second, 67547)
 CVAL_STRG_RUN = {2, 423, 420, 1987}
@@ -549,9 +550,12 @@ def collect_vector_3016(m):
         # F4 second milestone (boot0 instruction 155, HELD: 3012 -> 306a):
         # a VECT2o, the one reference, back on R1a (the two-cell list, as
         # collect_list): its cell 0 := R1a's word, R1a := {R1a's tag, it}
+        # (F4 twenty-second milestone, OBSERVED ipl:boot/0 83203 with R1a a
+        # REFo: 306a stamps R1a := {VECT0x, MAR1} (TGIF, EM 4400), not R1a's
+        # own tag; injection 'cv2_r1a_tag_keep')
         h = m.R(0x1a)
         m.setM(w[1], h)
-        m.setR(0x1a, (h[0], w[1]))
+        m.setR(0x1a, (h[0] if 'cv2_r1a_tag_keep' in pimf.INJECTED else VECT0 | 1, w[1]))
         return
     if w[0] == VECT0 + 6 and 'collect_v3_off' not in pimf.INJECTED:
         # F4 second milestone (boot0 instruction 190, HELD: 3012 -> 306b ->

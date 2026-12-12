@@ -139,6 +139,17 @@ def unify(m, a, b):
         else:
             bind_hook(m, wb, rb, wa)
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
+            and len(rb) == 2 and ra[0][0] == REF and rb[0][0] == REF and rb[1][0] == REF \
+            and wa[1] != wb[1] and 'gv_vv_chain2_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 71779, HELD 21
+        # words 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e60 0e3d-0e40 0e72 0c10
+        # 0c11 0800 0950 0951 2e0f 2e00 2e6f): A[y] two REFo away from its
+        # variable: the first cell freed (0e3d / 0e3e, R19 := {VECT1o,
+        # cell}), then [A[x]'s cell] := {REFo, A[y]'s cell} as the one-REFo
+        # arm below.  Injection 'gv_vv_chain2_off'
+        free_refo(m, rb[0], VECT1o)
+        m.setM(wa[1], (REF, wb[1]))
+    elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and ra[0][0] == REF \
             and (rb[0][0] == REF or rb[0][0] == REFx and 'gv_vv_refx_off' not in pimf.INJECTED) \
             and 'gv_var_var_off' not in pimf.INJECTED:
@@ -166,6 +177,17 @@ def unify(m, a, b):
             m.setM(wb[1], (REF, wa[1]))
         else:
             m.setM(wa[1], (tag, wb[1]))
+    elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
+            and len(rb) == 2 and ra[0][0] == REF and rb[0][0] == REF and rb[1][0] == REF \
+            and m.M(wb[1])[0] & ~1 == HOOK and 'gv_var_hook2_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 69732, HELD 21
+        # words 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e60 0e3d-0e40 0e72 0c10
+        # 0c11 0800 0954 0955 2e0f 2e00 2e6f): A[y] through two REFo to a
+        # hooked variable: its first cell freed (0e3d / 0e3e, R19 :=
+        # {VECT1o, cell}, as gv_var_chain_free), then the var-hook arm
+        # below.  Injection 'gv_var_hook2_off'
+        free_refo(m, rb[0], VECT1o)
+        m.setM(wa[1], (REF, wb[1]))
     elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and ra[0][0] == REF and rb[0][0] == REF \
             and (m.M(wb[1])[0] & ~1 == HOOK
@@ -297,6 +319,14 @@ def bind_hook(m, var, refs, value):
             from guards import free_refo
             free_refo(m, refs[0], REF, head_tag=pimf.VECT0x)
         return bind_mhook(m, var, refs, value, h)
+    if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+            and m.name == 'get_bound_value' and 'gbv_hook_chain2_free_off' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 72072): a REFo to
+        # a REFo to a HOOKed variable: the first cell freed (0cf8 / 0cf9:
+        # the cell := R19's word as it stands, 12:.. at 72594, so not
+        # stamped; R19 := {REFo, cell}).  Injection 'gbv_hook_chain2_free_off'
+        from guards import free_refo
+        free_refo(m, refs[0], REF)
     # F4 fifth milestone (SYNTHETIC probes on the held words, boot0 71:
     # get_value / get_bound_value on a variable with 2 and 3 goals hooked,
     # through a REFo and a REFx; f4_arms gv_wake2_*): the goals hooked are

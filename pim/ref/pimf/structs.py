@@ -405,8 +405,15 @@ def wait_value_38d6(m):
     a = m.A(m.x)
     if v is None or len(refs) > 1 or (refs and not v[0] & 1):
         raise Unreached('wait_value on %s' % fmt(m.A(m.y)))
-    if a[0] & ~1 == STRG and v[0] & ~1 == STRG and not refs \
+    if a[0] & ~1 == STRG and v[0] & ~1 == STRG and (
+            not refs or len(refs) == 1 and refs[0][0] == REF and v[0] & 1
+            # (F4 twenty-second milestone, OBSERVED ipl:boot/0 76998, HELD
+            # 24 words: A[y] a REFo to an STRGx, kept (34d5 / 34db write
+            # the cell back), A[y] := it; injection 'wait_value_ref_fail_off')
+            and 'wait_value_ref_fail_off' not in pimf.INJECTED) \
             and m.M(a[1]) != m.M(v[1]) and 'wait_value_str_fail_off' not in pimf.INJECTED:
+        if refs:
+            m.setA(m.y, v)
         # F4 seventeenth milestone (ipl:boot/0 3667, HELD 14 words 38d6 392f
         # 390a 390f 3910 3548-354a 3536 354b 354c 353f 3543 3546): two
         # strings held directly whose descriptors differ: the fail exit,
@@ -424,6 +431,13 @@ def wait_value_38d6(m):
         raise Unreached('wait_value: %s vs %s not run' % (fmt(a), fmt(v)))
     if refs:
         m.setA(m.y, v)
+    if a[1] == v[1] and 'wait_value_same_r03' not in pimf.INJECTED:
+        # F4 twenty-second milestone (OBSERVED ipl:boot/0 72505, HELD 20
+        # words .. 390e 3548-354a 3536 3537): the same string both sides
+        # (354a's address compare): on at 3537 before the content loop,
+        # R03 untouched.  Injection 'wait_value_same_r03' (R03 := R19's
+        # word, the content loop's)
+        return
     m.setR(3, m.R(0x19))
 
 

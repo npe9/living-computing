@@ -1589,6 +1589,7 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf2_unbound_add_refx': ('ODPF2_UNBOUND', ('b_add', 0x07, 0x08)),       # 5131
             'odpf2_unbound_mul_hookx': ('ODPF2_UNBOUND', ('b_multiply', 0x07, 0x0b)),  # 5138
             'odpf2_unbound_add_refo': ('ODPF2_UNBOUND', ('b_add', 0x06, 0x08)),       # 5140
+            'odpf2_unbound_mul_refx': ('ODPF2_UNBOUND', ('b_multiply', 0x07, 0x08)),  # 72596 (F4 twenty-second)
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
             'wint_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_integer'),
@@ -1598,10 +1599,14 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             # as held, the end) met on ipl:boot/0
             'odpf0_refx_hooko': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x0a)),   # 66757
             'odpf0_refx_undf': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x08)),    # 68715
+            # write_marked_value (3238, the same ODPF 0 / TDPF 2 nano-code;
+            # 323c -> 3241 -> 323d / 323e -> 3252 / 3257)
+            'odpf0_refx_wmv_undf': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x08)),   # 72418
             # an operand held directly, MRB off: MRP false (setup.S_OTHER_ROW_MRP;
             # switch_on_non_atom on a VECT2o, 68014)
             'sona_direct_mrp': ('S_OTHER_ROW_MRP', 'switch_on_non_atom'),
-            'sonl_direct_mrp': ('S_OTHER_ROW_MRP', 'switch_on_non_list')}       # 68434
+            'sonl_direct_mrp': ('S_OTHER_ROW_MRP', 'switch_on_non_list'),       # 68434
+            'soni_direct_mrp': ('S_OTHER_ROW_MRP', 'switch_on_non_integer')}    # 72398
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -2793,7 +2798,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'cval_strg0_off', 'wait_nil_refo_fail_off', 'clist_stamp_off',
            'wait_nil_list_fail_off', 'wint_hooked_refx_off', 'scsi_copy_off',
            'gi_chain2_free_off', 'read_refx_refo_off',
-           'r1a_refill_off', 'pmv_refx_hook_off', 'get_nil_merger2_off', 'cval_strg_cap_off', 'wc_refo_off', 'wait_value_refo_int_off', 'cpfm_r03_three', 'egp_same_off', 'wake_same_entry_off', 'wake_other_entry_off', 'slit_crr_goal', 'wake_nonempty_off', 'pmv_refx_undf_off', 'nv_class8_off'):
+           'r1a_refill_off', 'pmv_refx_hook_off', 'get_nil_merger2_off', 'cval_strg_cap_off', 'wc_refo_off', 'wait_value_refo_int_off', 'cpfm_r03_three', 'egp_same_off', 'wake_same_entry_off', 'wake_other_entry_off', 'slit_crr_goal', 'wake_nonempty_off', 'pmv_refx_undf_off', 'nv_class8_off', 'gv_var_hook2_off', 'sonv_refo_atomic_off', 'new_string_r1b11_off', 'gv_vv_chain2_off', 'gbv_hook_chain2_free_off', 'wait_value_same_r03', 'soni_hooked_refx_off', 'wait_value_ref_fail_off', 'cv2_r1a_tag_keep', 'new_string_class8_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -2810,6 +2815,13 @@ def _inj_odpf0_refx_row0():
     """decision 32's rival: the entry (3278, the own row's freeing walk,
     MAR1 := the REFx's pointer) instead of entry | 4"""
     SU.ODPF0_REFX_ROW = 0
+
+
+@injection('odpf0_refx_mar1_stale')
+def _inj_odpf0_refx_mar1_stale():
+    """decision 32's S-stage MAR1 not given (STALE): write_marked_value's
+    3241 reads [MAR1]"""
+    SU.ODPF0_REFX_MAR1 = False
 
 
 @injection('odpf0_refx_row3')

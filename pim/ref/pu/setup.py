@@ -747,6 +747,7 @@ ODPF0_TDAR = True       # injection 'pmv_tdar_off'
 # 'odpf0_refx_row3' (entry | 3, TGT column 0's REFx byte: a second rival).
 ODPF0_REFX_ROW = 4
 ODPF0_REFX = set()
+ODPF0_REFX_MAR1 = True      # injection 'odpf0_refx_mar1_stale'
 ODPF0_COLUMN = lambda tdpf: 7 - tdpf    # noqa: E731 (injections 'pmv_tdar_col6' / '_col7')
 LABEL_CELL_ADDR = False     # injection 'psc_form_label' (u3e_ipl.py)
 LABEL_CELL_MAR1 = True      # injection 'psc_mar1_off' (u3e_ipl.py)
@@ -1465,7 +1466,11 @@ def setup(pu, name):
             # ODPF0_REFX_ROW (F4 twenty-second milestone, owner decision 32,
             # above): the twin starts at a row of its own (4: the other row)
             pu.wr[mekbn.MDR1] = own
-            pu.wr[mekbn.MAR1] = _pu.STALE
+            # MAR1 := the REF's pointer, as the own row gives it
+            # (ODPF0_OWN_MAR1); write_marked_value's 3241 reads [MAR1]
+            # (put_marked_value's 327c loads MAR1 itself).  Injection
+            # 'odpf0_refx_mar1_stale'
+            pu.wr[mekbn.MAR1] = (0, own[1]) if ODPF0_REFX_MAR1 else _pu.STALE
             pu.tdar = ('S', pu.tgt[ODPF0_COLUMN(nc['TDPF'])][own[0] & 63])
             if ODPF0_REFX_ROW == 0:     # the rival 'odpf0_refx_row0': the own row's form
                 pu.wr[mekbn.MAR1] = (0, own[1])
