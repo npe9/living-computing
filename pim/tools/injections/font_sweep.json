@@ -67,6 +67,30 @@
    "expect": [
     "test_partner_log"
    ]
+  },
+  {
+   "name": "M1_menu_font_dropped",
+   "file": "psi/standin/menu_pane.esp",
+   "old": "        font_cell(Font, Id, Cw, Ch),\n        Menu!font := Id,",
+   "new": "        font_cell(0, Id, Cw, Ch),\n        Menu!font := Id,",
+   "tests": [
+    "psi/test_mendels.py::Menus"
+   ],
+   "expect": [
+    "test_disc_loop"
+   ]
+  },
+  {
+   "name": "P8_scaled_rung_off",
+   "file": "psi/windev.py",
+   "old": "        elif winfb.jis_indexable(code) and code in scaled_font().records:",
+   "new": "        elif False and code in scaled_font().records:",
+   "tests": [
+    "psi/test_kanji_font.py"
+   ],
+   "expect": [
+    "test_default_font_fallback"
+   ]
   }
  ]
 }

@@ -46,23 +46,28 @@ set, the `glyph/6` model sends a font-0 code that test_11 lacks to this
 font. The font gets the next font id at its first use, so a run that never
 draws such a code streams and numbers its fonts as before.
 
-The fallback is opt-in per device. The KWIC driver sets it. Turned on for
-every run, it moves the pins of the other apps that draw boxes today:
-- test_cal_esp and test_gog_esp (screen dots);
-- test_fuzclust (dots);
-- test_kl1graph (its committed screens' sha256);
-- test_espc test_win_pane, which pins the box itself.
-
-Turning it on everywhere, and re-rendering and re-pinning those apps, is a
-milestone of its own. It is listed as an open item in psi/readme/kwic_esp.md. Tests: `psi/test_kanji_font.py`
-`test_default_font_fallback`; injection `default_font_fallback_off` in
-`tools/injections/kanji_font.json`.
+Since the font sweep's merge (2026-12-12) every device takes the
+default font's whole ladder (`windev.Device.partner`; `Device.fallback`
+now True everywhere, kept for psi/kwic_esp.py): test_11, then the held
+b_8_14 (17 row-0x21 symbols at test_11's height), then M+ kanji_11 (a
+free JIS font designed at test_11's size), and only then this scaled
+font, entered under the fixed id 253 (`windev.SCALED_ID`) so load_font's
+ids do not move.  It now draws only what M+ lacks: the PSI extension
+rows 0x2b-0x2e that kanji_16 holds.  Why M+ before scaled grape_16 (KWIC
+round two ranked the scaled held font first, as rung 2): the rule's
+order is a held font at its own size, another held ICOT font, a free
+JIS font, then scaled; a scaled font is rung 4 whatever its source, and
+grape_16 cut from 16 to 11 dots merges strokes (選 and 識 not readable,
+MEASURED 2026-12-12; "The font sweep" below).  An owner decision if the
+held source should outrank legibility.  Tests: `psi/test_kanji_font.py`
+`test_default_font_fallback`; `psi/test_font_sweep.py`; injections in
+`tools/injections/kanji_font.json` and `font_sweep.json`.
 
 | codes | source, in the rule's order | label |
 |---|---|---|
 | test_11's 128 | test_11 itself (archive) | as before |
-| JIS rows 0x21-0x28, 0x2b-0x2e, level 1 | (2) grape_16 (HELD, above), 16 x 16 scaled to 11 x 14 | OURS-SCALED of HELD |
-| level 2 (0x5021-0x7426) | (3) Shinonome Gothic 16 (above), scaled the same way | OURS-SCALED of OURS-SUBSTITUTE |
+| JIS rows 0x2b-0x2e (what b_8_14 and M+ lack; since the sweep's merge) | grape_16 (HELD, above), 16 x 16 scaled to 11 x 14 | OURS-SCALED of HELD |
+| (before the sweep's merge, KWIC only) rows 0x21-0x28, level 1 / level 2 | grape_16 / Shinonome 16, scaled | OURS-SCALED; now drawn by b_8_14 and kanji_11 (the sweep's table below) |
 
 Why scaled:
 - font_13's own kanji are not held, and no held ICOT font has an 11 x 14 or
@@ -71,8 +76,8 @@ Why scaled:
 - Shinonome also has a 14-dot font (shnmk14), but it is 14 x 14, so it
   too would need scaling across, to 11. It is not on disk, so the 16-dot
   file already committed is used for all three ranges.
-- Rank (2), a held font scaled, comes before (3) for the rows grape_16
-  holds.
+- (KWIC round two) Rank (2), a held font scaled, came before (3) for the
+  rows grape_16 holds; the sweep's merge puts it after M+ (above).
 
 The file is read from the repository path (`windev.KANJI_FONT`), not from
 the mounted `font:` directory. A machine that never loads
@@ -290,11 +295,24 @@ and the band; utter_1_start is now the route's `situation` stage, the one
 nearest it), mendels_mixins_icotext
 and euod_14_rule_new (its two icons).  Each re-render was compared dot by
 dot with the committed PNG: every changed dot lies in an old box's cell or
-the band (rows 944 on), none elsewhere.  The 15 GRAPE (fuzclust_3-15) and
-KWIC (kwic_esp_5-7) screens, 681 boxes, are left to those agents in flight
-(tools/font_sweep.py ALLOW_SCREENS, upper bounds); their routes re-run
-draw none of those boxes.  Enforced by psi/test_font_sweep.py, run_tests.sh's
+the band (rows 944 on), none elsewhere.  The 12 GRAPE screens
+(fuzclust_3-15), 668 boxes, are left to the GRAPE agent in flight
+(tools/font_sweep.py ALLOW_SCREENS, upper bounds); its routes re-run draw
+none of those boxes.  After KWIC round two merged, utter_2_menu_ll,
+kwic_esp_6_dtc, kwic_esp_7_alias_dbm (the “ now M+'s, 19 dots) and
+kwic_esp_12_command (its menu in kanji_16) were re-rendered too.  Enforced by psi/test_font_sweep.py, run_tests.sh's
 `font_sweep.py check` on the PSI section's log, and its `scan`.
+
+Menus (the sweep's second step, 2026-12-12): a temporary_menu drew every
+item and its title in test_11 whatever font the program gave it
+(set_font/2, label_font/1).  Now psi/standin/menu_pane.esp create/9 draws
+the items in the program's font and the title in its label font, each
+row its font's cell high: disc's, MENDELS's, Utter's and KWIC's menus
+read in kanji_16 (HELD glyphs) at 16 x 16 instead of test_11 with a
+partner or scaled glyph.  Utter's editor menu click moved with its rows
+(psi/utter.py POS goal_and_plan 244 -> 261); KWIC's command menu's
+`command_end` (psi/kwic_esp.py, the KWIC agent's file, not edited here)
+needs 337 -> 351 the same way (FINDING in the sweep's report).
 
 How the default font reaches its partner: psi/windev.py Device.partner, for
 font 0 only: a code test_11 holds stays test_11's; else b_8_14's if it holds

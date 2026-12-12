@@ -53,7 +53,9 @@ USAGE 1-4.2:
    sit_go.txt is chosen, and its facts are asserted through
    library_utility.
 3. A double click of the left button in the dialogue window pops up the
-   held editor's menu. current_goal_and_plan is chosen. The held
+   held editor's menu, in the font MAN.esp:320-321 gives it (kanji_16,
+   since the font sweep 2026-12-12: 18-dot rows, the click at y 261).
+   current_goal_and_plan is chosen. The held
    editor writes the term after the `>>` prompt, and RETURN sends it.
 4. The turn: `tt_analyze`, `tt_recog_user_plan`, `tt_renew_belief`
    (three asserta traces on the debugger window, the program's standard

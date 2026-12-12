@@ -56,7 +56,7 @@ ALLOW_RUNS = {
         "GRAPE's title 〓〓: grape_28.font holds no 0x222e (the GRAPE agent's)",
     ('test_winfb', '*', '*'):
         'psi/test_winfb.py draws missing codes on purpose (status MISSING)',
-    ('test_espc', 'test_11.font', 0x2b21):
+    ('test_espc', 'test_11.font', 0x2f21):
         'test_espc test_win_pane: the 0xffff box for a missing code, on purpose',
     ('test_kanji_font', 'kanji_16.font', 0x2f21):
         'psi/test_kanji_font.py: row 0x2f, empty in JIS, MISSING on purpose',
@@ -83,6 +83,7 @@ ALLOW_PARTNER = {
     ('kwic_esp', 'window_pane<-yourei_v2##'): FONT_LOST + ' (KWIC; the KWIC agent\'s)',
     ('simpos_shell', 'simpos##menu_pane'): STANDIN + ' (the debugger menu)',
     ('test_font_sweep', 'None'): 'psi/test_font_sweep.py: the partner proven on purpose',
+    ('test_kanji_font', ''): 'psi/test_kanji_font.py test_default_font_fallback: the ladder proven on purpose',
     ('kl1graph', 'window_pane<-user##pp_window_mnger'): NO_FONT + ' (｀ from b_8_14)',
     ('mendels', 'simpos##as_menu'): STANDIN + " (MENDELS's command bar)",
     ('mendels', 'simpos##menu_pane'): STANDIN + " (MENDELS's menus)",
@@ -105,8 +106,9 @@ def partner_bad(log):
 
 
 # Committed screens drawn before other agents' fixes land: {png: boxes}.
-# GRAPE's (fuzclust_*) and KWIC's (kwic_esp_*) PNGs were left to those
-# agents (in flight on 2026-12-12; a binary PNG cannot be merged): their
+# GRAPE's (fuzclust_*) PNGs were left to that agent (in flight on
+# 2026-12-12; a binary PNG cannot be merged; KWIC's were re-rendered at
+# its round two): their
 # routes, re-run with the sweep's partner and band, draw none of these
 # boxes but GRAPE's 〓〓 (ALLOW_RUNS), so their re-rendering at those
 # merges empties these entries.
@@ -115,7 +117,6 @@ ALLOW_SCREENS = {
     'fuzclust_7_multi.png': 97, 'fuzclust_8_own.png': 97, 'fuzclust_9_do_it.png': 45,
     'fuzclust_10_object.png': 52, 'fuzclust_11_end.png': 52, 'fuzclust_12_yes.png': 45,
     'fuzclust_13_cluster.png': 52, 'fuzclust_14_fuzzy.png': 50, 'fuzclust_15_range.png': 45,
-    'kwic_esp_5_dtc.png': 1, 'kwic_esp_6_top2.png': 1, 'kwic_esp_7_sheet.png': 11,
 }
 
 

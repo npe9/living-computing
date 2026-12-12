@@ -295,6 +295,7 @@ def scaled_font():
     for r in rows:
         words += [(r >> (16 * (wpr - 1 - k))) & 0xffff for k in range(wpr)]
     f = winfb.Font(struct.pack('>%dH' % len(words), *words))
+    f.name = 'kanji_16_scaled.font'     # the font sweep's logs (OURS name)
     _SCALED.append(f)
     return f
 

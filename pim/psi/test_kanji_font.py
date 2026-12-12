@@ -22,15 +22,20 @@ psi/fonts/README.md.
                              16 x 16, and glyph commands drawing 漢あ (read
                              back from the dots with read_text)
   test_default_font_fallback a code the default font (test_11) lacks is
-                             drawn from kanji_16 scaled to 11 x 14 (windev,
-                             the owner's fonts rule 2026-12-12; opt-in per
-                             device), not as the box
+                             drawn by windev's ladder (held b_8_14, M+
+                             kanji_11, then kanji_16 scaled to 11 x 14 for
+                             the PSI rows 0x2b-0x2e), on every device since
+                             the font sweep's merge, not as the box
   test_missing_box           a code the font lacks draws the 0xffff box,
                              status MISSING; an id with no font BADFONT
 The KNOV session reads its window title back from the dots
 (psi/test_knov.py test_title_kanji_dots).
 
-Injections, OBSERVED 2026-12-09, re-run 2026-12-12 (6 caught; frame_not_told now also fails test_default_font_fallback): see tools/injections/kanji_font.json
+Injections, OBSERVED 2026-12-09, re-run 2026-12-12 at the font sweep's merge
+(6 caught; default_font_fallback_off retargeted at Device.partner; with the
+ladder on every device frame_not_told no longer fails
+test_default_font_fallback and glyph_from_font_0 now does): see
+tools/injections/kanji_font.json
 (python3 tools/inject_run.py tools/injections/kanji_font.json); the
 observed failed sets are its `expect` lists.
 """
@@ -144,11 +149,12 @@ class TestFont(unittest.TestCase):
 
     def test_default_font_fallback(self):
         # the owner's fonts rule (2026-12-12): a code the default font
-        # (test_11, 128 glyphs) lacks is drawn from kanji_16 scaled to its
-        # 11 x 14 cell (windev.scaled_font, OURS-SCALED), no longer as the
-        # 0xffff box, on a device whose `fallback` is set (the KWIC driver
-        # sets it); a code test_11 has stays font 0, and a run drawing
-        # only those loads no font (its stream is unchanged)
+        # (test_11, 128 glyphs) lacks is no longer the 0xffff box: since
+        # the font sweep's merge every device draws it from the ladder
+        # (windev.Device.partner): M+ kanji_11 for JIS X 0208, and
+        # kanji_16 scaled to test_11's 11 x 14 cell (windev.scaled_font,
+        # OURS-SCALED, fixed id SCALED_ID) for the PSI rows 0x2b-0x2e M+
+        # lacks; a code test_11 has stays font 0, and loads no font
         import kl0 as K
         import simpos_live as SL
         import windev
@@ -161,17 +167,17 @@ class TestFont(unittest.TestCase):
             for _ in m.solve_send(D, 'glyph', [0, code, x, 300, K.Atom('copy'), D]):
                 return dev.log[-1][1][0]
             self.fail('glyph/6 failed')
-        # off by default (opt-in per device): the box, font 0
-        self.assertEqual(glyph(0x3021, 0), 0)
-        self.assertEqual(dev.frame.status[-1], winfb.MISSING)
-        dev.fallback = True
+        self.assertTrue(dev.fallback)                           # on everywhere
         self.assertEqual(glyph(0x2341, 0), 0)                   # Ａ, test_11's
         self.assertEqual(len(dev.fonts), n0)
-        fid = glyph(0x3021, 11)                                 # 亜, level 1
-        self.assertGreaterEqual(fid, 1)
-        self.assertIs(dev.fonts[fid], windev.scaled_font())
-        self.assertEqual(glyph(0x2148, 22), fid)                # “ (dtc's banner)
-        self.assertEqual(glyph(0x2526, 33), fid)                # ウ (the band's label)
+        self.assertEqual(glyph(0x3021, 11), windev.PARTNER_ID)  # 亜, M+
+        self.assertEqual(glyph(0x2148, 22), windev.PARTNER_ID)  # “ (dtc's banner)
+        self.assertEqual(glyph(0x2526, 33), windev.PARTNER_ID)  # ウ (the band's label)
+        fid = glyph(0x2b21, 44)                                 # PSI row 0x2b
+        self.assertEqual(fid, windev.SCALED_ID)
+        self.assertIs(dev.frame.fonts[fid], windev.scaled_font())
+        self.assertEqual(len(dev.fonts), n0)                    # no load-order id taken
+        self.assertEqual(dev.frame.status[-1], winfb.OK)
         self.assertEqual(len(dev.log) - log0, 5)
         box = winfb.test_11().records[0xffff]
         f = windev.scaled_font()

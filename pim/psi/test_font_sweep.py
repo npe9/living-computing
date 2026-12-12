@@ -34,6 +34,11 @@ by tools/inject_run.py, each restored by its exact patch):
   P6 a host font refused a code outside the JIS chart (euod's icons):
      test_host_font_any_code FAILS, nothing else.
   P7 font_sweep partner_bad() allows every site: test_partner_log FAILS.
+  M1 menu_pane create/9 drops the program's font (test_11 for every
+     menu): test_mendels Menus test_disc_loop FAILS (disc's menu
+     246 x 84 again), nothing else in Menus.
+  P8 the scaled kanji_16 rung off (PSI rows 0x2b-0x2e boxed):
+     test_kanji_font test_default_font_fallback FAILS, nothing else.
 """
 import hashlib
 import os
@@ -116,18 +121,18 @@ class PartnerFont(unittest.TestCase):
         self.assertEqual(fr.glyph(0, 0x0105, 0, 0, 0), winfb.MISSING)   # font 0: the box's rule
 
     def test_counter_counts(self):
-        # a code neither font holds (row 0x2b) is the box, and counted,
-        # and logged with WINFB_MISSING_LOG
+        # a code no font of the ladder holds (row 0x2f, empty in JIS) is
+        # the box, and counted, and logged with WINFB_MISSING_LOG
         d = windev.Device()
-        self.assertEqual(d.partner(0, 0x2b21), 0)
-        key = ('test_11.font', 0x2b21)
+        self.assertEqual(d.partner(0, 0x2f21), 0)
+        key = ('test_11.font', 0x2f21)
         n = winfb.MISSING_DRAWS.get(key, 0)
         with tempfile.TemporaryDirectory() as tmp:
             log = os.path.join(tmp, 'm.log')
             old = os.environ.get('WINFB_MISSING_LOG')
             os.environ['WINFB_MISSING_LOG'] = log
             try:
-                st = d.run(winfb.GLYPH, 0, [0, 0x2b21, 0, 0])
+                st = d.run(winfb.GLYPH, 0, [0, 0x2f21, 0, 0])
             finally:
                 if old is None:
                     del os.environ['WINFB_MISSING_LOG']
@@ -137,7 +142,7 @@ class PartnerFont(unittest.TestCase):
             self.assertEqual(winfb.MISSING_DRAWS.get(key, 0), n + 1)
             with open(log) as f:
                 line = f.read().split()
-            self.assertEqual(line[1:5], ['test_11.font', '2b21', '0', '0'])
+            self.assertEqual(line[1:5], ['test_11.font', '2f21', '0', '0'])
 
     def test_check_log(self):
         with tempfile.TemporaryDirectory() as tmp:
