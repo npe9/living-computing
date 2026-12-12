@@ -372,7 +372,7 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
                         return 'DIFFER', "the model's binding is not the pool constant", 0
                     want_mem[VAR_AREA + w[1]] = (kl0_pu.KL0_REF, (kl0_pu.CODE_PC + kl0.s16(v)) & M32)
                     if kl0_pu.GSC_TDAR:
-                        # injection 'gsc_tdar_pool' (the rival): the pool word itself
+                        # decision F6-5 (ninth milestone): the pool word itself
                         pu.pool_word = kl0_pu.GSC_POOL_WORD.get(pool[1])
                         want_mem[VAR_AREA + w[1]] = pu.pool_word
         else:
@@ -1115,10 +1115,18 @@ PINNED = {
     # in all four arms: A's cell := {ref, the pool cell} (0316 / 031e, CCF
     # 18 at 0317 / 031f), the trail pushed below the boundary (0318 / 0320,
     # on sw00).  The code area below the cells: owner, 2026-12-11
-    'pmi 29 GSCNST': (44, 44, 0, 0, 0, 1, 1, '4/above 0165 0204 0205 0254 031d 031e 031f -> bind'
-                      ' | 4/below 0165 0204 0205 0254 0255 031d 031e 031f 0320 -> bind + trail'
-                      ' | 5/above 0165 0202 0203 0242 0315 0316 0317 -> bind'
-                      ' | 5/below 0165 0202 0203 0242 0243 0315 0316 0317 0318 -> bind + trail'),
+    # Ninth milestone (decision F6-5): 0202 / 0204 / 02e8 form a TDAR, so
+    # the constant's tag picks the bind row (025a / 024a a list, 025c /
+    # 024c a string; the dereference 02e7-02e8 between) and A gets the
+    # pool word itself.  Two shapes now (list, string pool words)
+    'pmi 29 GSCNST': (44, 44, 0, 0, 0, 1, 1, '4/above 0165 0204 0205 0250 02e7 02e8 0251 025a -> bind'
+                      ' | 4/below 0165 0204 0205 0250 02e7 02e8 0251 025a 025b -> bind + trail'
+                      ' | 5/above 0165 0202 0203 0240 02e7 02e8 0241 024a -> bind'
+                      ' | 5/below 0165 0202 0203 0240 02e7 02e8 0241 024a 024b -> bind + trail'
+                      ' / 4/above 0165 0204 0205 0250 02e7 02e8 0251 025c -> bind'
+                      ' | 4/below 0165 0204 0205 0250 02e7 02e8 0251 025c 025d -> bind + trail'
+                      ' | 5/above 0165 0202 0203 0240 02e7 02e8 0241 024c -> bind'
+                      ' | 5/below 0165 0202 0203 0240 02e7 02e8 0241 024c 024d -> bind + trail'),
 }
 # the SYNTHETIC sweep (--synth): {'kind cell': {label: count}}, with the
 # equal cases' sub-counts (not labels): 'of which trap W16 n' (the model
@@ -1219,9 +1227,11 @@ INJECTIONS = {
     'gsc_uw_off': lambda: kl0_pu.UNIFY_WRITE_WORDS.difference_update(kl0_pu.GSC_UW_WORDS),
     'gsc_uw_new_mar1': lambda: setattr(kl0_pu, 'GSC_UW_RULE', 'new_mar1'),
     'gsc_uw_new_mdr1': lambda: setattr(kl0_pu, 'GSC_UW_RULE', 'new_mdr1'),
-    'gsc_tdar_pool': lambda: (setattr(kl0_pu, 'GSC_TDAR', True),
-                              [kl0_pu.KL0_WORDS[k].update(ws) for k, ws in kl0_pu.GSC_TDAR_WORDS.items()],
-                              kl0_pu.UNIFY_WRITE_WORDS.update(kl0_pu.GSC_TDAR_UW)),
+    # ninth milestone: decision F6-5 made the TDAR reading the rule; the
+    # eighth milestone's reading ({ref, pool} bound, no TDAR) is the rival
+    'gsc_tdar_off': lambda: (setattr(kl0_pu, 'GSC_TDAR', False),
+                             [kl0_pu.KL0_WORDS[k].difference_update(ws) for k, ws in kl0_pu.GSC_TDAR_WORDS.items()],
+                             kl0_pu.UNIFY_WRITE_WORDS.difference_update(kl0_pu.GSC_TDAR_UW)),
     'start_low15': lambda: setattr(sysidat, 'START_PAGE', False),
     'blt_class0': lambda: setattr(sysidat, 'BLT_CLASS', 0),
     'opd_xy_swap': lambda: PU.RULES['opd_fields'].update({9: 'y', 0xa: 'x'}),
@@ -1441,9 +1451,9 @@ INJ_OBSERVED = {
     # GNIL joins the sets that move get_integer's rows, leave_off moves the
     # unbound-operand FINDINGs, and these are new
     'uw_off': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, glist arms',
-    'uw_mdr1': 'pmi 26 GNIL, pmi 27 GINT, pmi 2a GLIST, glist arms',
-    'uw_keep_tag': 'pmi 26 GNIL, pmi 27 GINT, pmi 2a GLIST, glist arms',
-    'uw_new_mar1': 'pmi 26 GNIL, pmi 27 GINT, pmi 2a GLIST, glist arms',
+    'uw_mdr1': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, glist arms',     # + GSCNST at the ninth milestone (F6-5: the bind rows 024a-025d are CCF 1a)
+    'uw_keep_tag': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, glist arms',     # + GSCNST at the ninth milestone (F6-5: the bind rows 024a-025d are CCF 1a)
+    'uw_new_mar1': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, glist arms',     # + GSCNST at the ninth milestone (F6-5: the bind rows 024a-025d are CCF 1a)
     'gint_cnd1_off': 'pmi 26 GNIL, pmi 27 GINT',
     'gint_cnd1_borrow': 'pmi 26 GNIL, pmi 27 GINT',
     'sderef_off': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, glist arms, unbound',
@@ -1499,15 +1509,20 @@ INJ_OBSERVED = {
     # the S stage it shares), and of div_j1_off (which empties
     # J1_CNDF_WORDS, 0316 / 031e's too).  New (README "Eighth milestone"):
     'gsc_form_off': 'pmi 29 GSCNST, total',
-    'gsc_code_above': 'pmi 29 GSCNST',
+    # ninth milestone (decision F6-5): a constant no longer reaches the sign
+    # arm 0242 / 0254 -> 0315-0320, so the readings there (decision F6-2's
+    # code area, 0316 / 031e's COND, CCF 18 / 1b) are read, not run, and
+    # these five move nothing now (they moved GSCNST at the eighth)
+    'gsc_code_above': '',
     'gsc_cnd1_off': 'pmi 29 GSCNST',
-    'gsc_j1_off': 'pmi 29 GSCNST',
-    'gsc_uw_off': 'pmi 29 GSCNST',
-    'gsc_uw_new_mar1': 'pmi 29 GSCNST',
-    'gsc_uw_new_mdr1': 'pmi 29 GSCNST',
-    'gsc_tdar_pool': 'pmi 29 GSCNST',
-    # gsc_tdar_pool, the rival reading, moves only the pinned path: all 44
-    # samples are equal under it too (the census does not decide it)
+    'gsc_j1_off': '',
+    'gsc_uw_off': '',
+    'gsc_uw_new_mar1': '',
+    'gsc_uw_new_mdr1': '',
+    # ninth milestone (decision F6-5): the eighth milestone's reading is the
+    # rival now; it moves only the pinned path (all 44 samples are equal
+    # under it too: the census does not decide it)
+    'gsc_tdar_off': 'pmi 29 GSCNST',
 }
 
 

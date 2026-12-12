@@ -221,8 +221,15 @@ end.'''
         m = K.Machine(espc.library(ts))
         (sol,) = K.call_class_method(m, 'user##u', 'm', [K.Var()])
         self.assertEqual(K.deref(sol[0]), 7)
+        # another receiver: a send naming the class (decision F6-7, F6
+        # ninth milestone; refused at compile before), which kl0 refuses
+        # at run time when the receiver's class does not have u in its order
         ts, _f = espc.compile_text('class v has\n:m(C, X) :- u:n(#v, X);\nend.', 'user')
-        self.assertEqual([r[1] for r in ts[0].refusals], ['Class:m()'])
+        self.assertEqual(ts[0].refusals, [])
+        ts2, _f = espc.compile_text(T, 'user')
+        m = K.Machine(espc.library(ts + ts2))
+        with self.assertRaises(K.Refusal):
+            K.call_class_method(m, 'user##v', 'm', [K.Var()])
 
     def test_buffer_putf_putc_end(self):
         # standard_io_buffer putf/3 (control.esp show_watch/2's format),

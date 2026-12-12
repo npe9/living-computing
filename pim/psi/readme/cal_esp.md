@@ -73,7 +73,7 @@ Differences from the printed pages, all listed:
 - the order of variables. Our `y^2 = -x^2 + 2` is Fig. 1's `x^2 = 2-y^2`
   solved for the other variable. The answer lines list `x` before `y`.
   Both orders come from the atom numbers that get_atom_token/3 gives
-  (OURS: kl0's atom-table order).
+  (decision F6-9: kl0's interning order).
 - the manual's first linear goal starts `smplx:clear,`. The held
   `smplx212.slv` has no clear/4 (FINDING 1), so the route leaves it out.
 - the held 2.12 code prints the slack form after each answer and writes
@@ -114,10 +114,10 @@ Differences from the printed pages, all listed:
 2. **One held call is a named-class send:** `standard_popup_menu:create(
    Class, [items_list(Items)], Menu)` (ccmenu.esp:37). context_control_menu
    overrides create/3 and calls its nature's create/3 on its own class.
-   espc refuses that form unless the receiver is `#C`, and kl0 has no send
-   to a named class's method. The driver rewrites the call to a selector
-   of its own and models that selector as the named send (OURS). This is
-   kl0.py question 1.
+   Since decision F6-7 (2026-12-11) espc compiles it as a send naming
+   the class and kl0 runs that class's combined method, so ccmenu.esp is
+   compiled as held. Until then the driver rewrote the call to a selector
+   of its own and modelled it (OURS, removed).
 3. **The context tree draws its nodes as dashes.** as_tree_menu's
    set_font/2 `after` demon sets the node size in characters. It runs from
    `:initial_set(Window, font(Font))` (grmenu.esp:26), the window creation
@@ -131,8 +131,10 @@ Differences from the printed pages, all listed:
    variable bound to the pane. The loop then fails back and unbinds W.
    The context tree's process reads the entry afterwards and finds W
    unbound. On the PSI, a bound variable put in a structure is its value
-   (OURS reading). kl0 keeps the variable. as_superior input_data/6 now
-   puts a copy (freeze/melt); kl0.py question 2 asks for the general rule.
+   (OURS reading). Since decision F6-8 (2026-12-11) kl0's unify_value
+   stores the value in a structure it builds, so the entry keeps W; the
+   as_superior input_data/6 freeze/melt copy that stood in until then is
+   removed.
 
 ## Stand-ins and models added (all additive)
 
@@ -145,9 +147,9 @@ Differences from the printed pages, all listed:
 | `psi/cal_esp.py` | context_window `get_parsing_operator/2`, `set_parsing_operator/2`: an OURS class keeps one operator_pool per window, made at the first ask (cwindow.esp:50, :61). A slot in the shared standard_io_window lengthened the shell debugger's inspector (test_simpos_shell, MEASURED) | INTERPOLATED |
 | `standin/standard_editor.esp` | `move_to_input_position/1`: the point to the buffer's end (ccwindow.esp:29-31) | INFERENCE |
 | `standin/pmacs_window.esp` | `read/2`: the next key, as getc/2 (control.esp exe2/3) | INTERPOLATED |
-| `standin/as_superior.esp` | `input_data/6` puts a copy of its entry (FINDING 4) | OURS |
-| `psi/cal_esp.py` | `get_atom_token/3` model: the atom's place in kl0's atom table (smplx212.slv:722 and the bool solvers) | INFERENCE |
-| `psi/cal_esp.py` | the named-class call rewrite and its model (FINDING 2) | OURS |
+| `standin/as_superior.esp` | `input_data/6` puts its entry (the freeze/melt copy removed by decision F6-8) | INTERPOLATED |
+| `psi/kl0.py` (F6) | `get_atom_token/3`: the atom's interning number (decision F6-9; was this driver's model) | INFERENCE |
+| `psi/espc.py`, `psi/kl0.py` (F6) | the named-class send (FINDING 2; decision F6-7; was this driver's rewrite and model) | OURS encoding |
 | `psi/cal_esp.py` | tree_menu `clear/1` model: grmenu.esp's `before` demon, then an OURS primary that drops the drawings and redraws (astree.esp draw_tree/2) | INFERENCE |
 
 tree_menu's clear/1 is modelled in the driver, not in as_graphics. In
@@ -167,26 +169,17 @@ whose methods the route never reaches, and messenger, interpreter and
 with_character are on other paths (a right click on a tree node, the
 debugger, the file menu).
 
-## kl0.py questions (owner; kl0.py not edited)
+## kl0.py questions: decided (2026-12-11)
 
-1. **A send to a named class's method** (`Class:m(Recv, ...)` with
-   `Class` a nature of Recv's class; PRINTED, ESPtex program-e.tex:
-   1489-1504). Proposed rule: espc compiles it as a send that names the
-   class. kl0 dispatches it to the combined method that class answers,
-   with Recv as the receiver (`run_combined(lib.build(Class), lib.send(
-   ..., m, n))`, as `named_call` in psi/cal_esp.py does). Used here once
-   (ccmenu.esp:37). The census row's `Class:m()` refusals elsewhere
-   (kwic_esp 1) would use it too.
-2. **A bound variable in a built structure.** kl0 keeps the Var object in
-   a vector built from a bound variable, so a later backtrack that unbinds
-   it changes a structure that another process already holds (FINDING 4).
-   Proposed rule: put_value into a structure stores the dereferenced
-   value, as the WAM does (and as kl0's write mode already does for new
-   cells). If adopted, the as_superior copy can go.
-3. **`get_atom_token/3`** (symbolizer, class method; also icotext 11 and
-   kappa2 4 uses). Proposed rule: an atom's token is its number in the
-   atom table, given when it is first made (the model in psi/cal_esp.py).
-   Answers that order variables then follow that order.
+The three questions this page asked were decided under "do recommended"
+and done by F6's ninth milestone (docs/pu_fast_plan.md F6-7..F6-9;
+ref/psi3/README.md "Ninth milestone"): F6-7 a send naming the class
+(`Class:m(Recv, ...)`, espc's tag-02 selector cell, kl0 runs the named
+class's combined method with Recv), F6-8 a bound variable put in a
+structure is stored as its value, F6-9 get_atom_token/3 is the atom's
+interning number. The driver's three workarounds are removed and
+test_cal_esp passes unchanged. kwic_esp's census `Class:m()` refusal now
+compiles too.
 
 ## Open decisions (recommendation first)
 

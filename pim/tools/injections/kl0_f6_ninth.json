@@ -1,0 +1,56 @@
+{
+ "about": "F6 ninth milestone (2026-12-11): kl0.py rows of owner decisions F6-6 (c6 on an integer), F6-7 (a send naming the class), F6-8 (unify_value write mode stores the value), F6-9 (get_atom_token/3); psi/test_kl0.py F6NinthMilestone; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_kl0.py",
+  "psi/test_espc.py"
+ ],
+ "injections": [
+  {
+   "name": "swt_int_refuses",
+   "file": "psi/kl0.py",
+   "old": "SWT_INT_AS_ATOM = True\n",
+   "new": "SWT_INT_AS_ATOM = False\n",
+   "expect": [
+    "test_c6_integer_takes_constant_target",
+    "test_get_bfs_list_only",
+    "test_receiver_send"
+   ]
+  },
+  {
+   "name": "write_keeps_var",
+   "file": "psi/kl0.py",
+   "old": "WRITE_DEREF = True\n",
+   "new": "WRITE_DEREF = False\n",
+   "expect": [
+    "test_write_mode_stores_value"
+   ]
+  },
+  {
+   "name": "named_send_refused",
+   "file": "psi/kl0.py",
+   "old": "NAMED_SEND = True\n",
+   "new": "NAMED_SEND = False\n",
+   "expect": [
+    "test_named_class_send"
+   ]
+  },
+  {
+   "name": "named_send_as_receiver_class",
+   "file": "psi/kl0.py",
+   "old": "            recv = ClassRef(named)\n",
+   "new": "            pass\n",
+   "expect": [
+    "test_named_class_send"
+   ]
+  },
+  {
+   "name": "atom_token_unmodelled",
+   "file": "psi/kl0.py",
+   "old": "    ('simpos##symbolizer', 'class', 'get_atom_token', 3): Machine.symbolizer_get_atom_token,\n",
+   "new": "",
+   "expect": [
+    "test_get_atom_token"
+   ]
+  }
+ ]
+}
