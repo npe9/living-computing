@@ -732,17 +732,20 @@ with `move_to_last/1`, `insert_string(B,S)` and `:insert(B, key#lf)` for a newli
 
 **Screen form** (SCREENSHOT: IPSJ 36239 p5-6; IPSJ 114012 Fig. 2; esp.wmv@108-149):
 - text pane;
-- a reverse mode line, e.g. `PMACS(esp)[65,26] demo i3psi7::>sys>user>hiroyuki>demo.esp --74%--`, with these
-  fields:
+- a mode line, e.g. `PMACS(esp)[65,26] demo i3psi7::>sys>user>hiroyuki>demo.esp --74%--`, in plain text in a strip
+  between two rules, NOT reversed (corrected 2026-12-11: IPSJ 36239 p5, Giho 8609 PDF p16 Fig. 8, TM-153 PDF p28 and
+  esp.wmv@108, @138 all show it plain; `../interface_evidence.md` P1), with these fields:
   - editor name;
   - major mode in parentheses;
   - `[a,b]`, meaning unknown (window size in characters? INFERENCE);
   - `*-n*`, the buffer number;
   - the path or buffer name;
   - `--Top--` / `--N%--`;
-- an echo line below, e.g. `Visit File(move_win.esp):`, `Read! >sys>user>demo>8pzl.esp.1`, `Find File:`.
+- an echo line below, e.g. `Visit File(move_win.esp):`, `Read! >sys>user>demo>8pzl.esp.1` (the video at 1 fps; Giho 8609 p16 prints `Read:`, drawn so since 2026-12-11, P4), `Find File:`.
 
-The video has round brackets `(87,26)`; the 1986 screenshots have `[48,17]`. VARIANT.
+The video has round brackets `(87,26)`; the 1986 screenshots have `[48,17]`. VARIANT. The three printed 1986 screens all have square brackets and a comma, so the video's round brackets
+(320×240) are probably a misreading (`../interface_evidence.md` V18, P3). The echo area is its own pane of 2-3 lines
+under the mode line; Giho 8609 PDF p16 prints `Read: >sys>user>demo>8PZL.ESP.7` with a colon (P2, P4).
 
 **EDITOR MENU** (pop-up; IPSJ 36239 p5, SCREENSHOT, 2.50): `ABORT`, `List Buffers`, `Save All Files`, `Set Font`,
 `Set Echo Font`, `Set Window Size`, `From Whiteboard`, `To Whiteboard`. TM-229 p6 (2.x) has `Set Same Font` in place
@@ -1200,6 +1203,11 @@ fuzclust/fuzclust/src/compare.comp:34; gog-esp/DISPB3.ESP:377).
 
 ### 4.2 The screen and the status line
 
+The 2026-12-11 pass over the video and Giho 8609 (every frame at 2 fps; every page of the PSI, ESP and Ext Kernel
+articles as images) is `../interface_evidence.md`: the dot-stipple background, the menu title and hover box, the
+status band's row-2 box and `spool`, the calibration of the 1986 screen (≈1,200 dots across, ≈13×24 character
+cells), and the Pmacs TODOs.
+
 **Screen size.** VARIANT by source (notes: trtm_window.md Q5; trtm_manuals.md):
 
 | size | source |
@@ -1211,8 +1219,11 @@ fuzclust/fuzclust/src/compare.comp:34; gog-esp/DISPB3.ESP:377).
 
 Held code asks `:get_size(#screen,W,H)` (USAGE cal-esp/cal2.12/scawin.esp:219).
 
-**Screen.** White background, black text; overlapping windows with thin single-line borders and no shadows
-(SCREENSHOT simpos.wmv@0-10, esp.wmv@110-121).
+**Screen.** White windows, black text; overlapping windows with thin single-line borders and no shadows
+(SCREENSHOT simpos.wmv@0-10, esp.wmv@110-121). The empty screen between windows is a fine dot stipple, one
+dot in 8×8, odd rows offset by 4 (SCREENSHOT Giho 8609 PDF p16, p20, p23; TM-153 PDF p28; IPSJ 36239 p5; the
+video's 320×240 frames show it only as a light grey); drawn by `save_memory.esp` clear/5 since 2026-12-11
+(`../interface_evidence.md` F4).
 
 **Status line.** A black reverse band across the **bottom** of the screen, below all windows. TM-126 p7 says the
 selected window's name is shown on the bottom line (PROSE). Contents by version (all SCREENSHOT):

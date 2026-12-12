@@ -91,8 +91,10 @@ run's final screen.
   the font's space character (TM-115 p16-17, PROSE); a missing font
   file fails `create/3`; the screen is 1,280×944 (TM-785, kl1graph).
 - PRINTED-INTERFACE / SCREENSHOT behind the look: border 2 (TM-125 p15),
-  margins 1 (TM-125 p16), white screen, black text, thin borders, the
-  label strip with its rule, the solid block cursor (window.md §4.2-4.3).
+  margins 1 (TM-125 p16), white windows on the empty screen's dot
+  stipple (since 2026-12-11, docs/simpos/interface_evidence.md F4), black
+  text, thin borders, the label strip with its rule, the solid block
+  cursor (window.md §4.2-4.3).
 - The 0x000a at the end of two PIMOS replies (3m's probe texts) is a
   line break, so each is followed by a blank line.
 
@@ -234,7 +236,9 @@ the files' heads:
 - `status_band` (new): the black band on the frame's rows 944-1023, with
   `USER : pmpsi` and `SIMPOS Version V7`. A white box names the selected
   window `<class>/<n>`. `pimos_window` shows as `pmacs_window/N`, the
-  stand-in's class name (OURS).
+  stand-in's class name (OURS). Since 2026-12-11 (decision D2 of
+  docs/simpos/interface_evidence.md) the box shows the window's label
+  (title) when it has one, as 2.x does, and `<class>/<n>` otherwise.
 - `menu_pane` (new): the SYSTEM MENU, opened by `{mouse, rr, X, Y}` with
   its top-left at the mouse. It shows two columns of the held login.com's
   7 + 3 items. `{move, X, Y}` boxes the item under the mouse with an

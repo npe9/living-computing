@@ -643,7 +643,7 @@ SCRIPTED = 106
 # the tape's end frame: the drive's last stop, `WAR: TSL graph data not
 # exist` in the system window and the tsl phase again
 # (test_mendels_drive.OK_FRAME)
-TAPE_FRAME = ('b26b19bf614e6e39f7fdf81ee2801e27122c5b80c5a7ba97b7dc527effb36f0b', 157375)
+TAPE_FRAME = ('b54903897a346d042ec8b0b0b7b75c548c888e3af08d0acf959546af8f49536a', 156152)
 TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_ok.png')
 # the manual step the tape's drive reaches (test_mendels_drive.OK)
 TAPE_STEP = ('manual.j:265', '§4 (3) 《定理証明による同期部の作成（ｔｓｌフェーズ）》 [6] タブロー法実行が終了するとメニューが'
@@ -666,7 +666,7 @@ CREATE_AT = 105
 # tools/simpos_live.py, psi/test_live.py): the zone with the Top Menu's
 # `bind` reversed, docs/simpos/screens/mendels_bind.png
 BIND = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_bind.png')
-BIND_FRAME = ('7a66699e77b4e84b04268ba69246282e427f76c6c96aac0ae561408f02417046', 153442)
+BIND_FRAME = ('ca510a9ea1de4c0b8f12ad0ec080bd4e8ca97d3f5ddd51c1fc7f0bd430b94418', 147945)
 # the Top Menu's `bind` item: x 459-524, y 22-37 (mendels.TOP_MENU_BIND_AT)
 BIND_ITEM = (459, 22, 66, 16)
 # the create step's stop frame (OBSERVED 2026-11-28, the live run's the
@@ -674,7 +674,7 @@ BIND_ITEM = (459, 22, 66, 16)
 # tools/simpos_live.py, psi/test_live.py): BIND with the temporary_menu
 # `create` open at the click, docs/simpos/screens/mendels_create.png
 CREATE = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_create.png')
-CREATE_FRAME = ('fa66c8e818b14b32efe77a3ce6a31c67dc359362c535bbe3a24d9b6c555d0a5a', 154774)
+CREATE_FRAME = ('101314348f0efa4659751ea4771f0357f79cf3f11331e18f7852be1a073b45f7', 149277)
 # the pop-up's rectangle: at the click (569, 50), 169 x 119 (title strip
 # and six items, the stand-in's look), OBSERVED as the one save
 CREATE_MENU = (569, 50, 169, 119)
@@ -821,15 +821,16 @@ class Run(unittest.TestCase):
             self.assertEqual(psi.title_frame, f.read())
         # and that is the load answer step's last frame (ZONE, the zone with
         # the title screen under the base) but for the title screen's
-        # rectangle and the status band's window name (rows 950-967): the
-        # raise changed nothing else
+        # rectangle and the status band's window name (rows 972-989, the
+        # second band row since F3, interface_evidence.md): the raise
+        # changed nothing else
         with open(ZONE, 'rb') as f:
             zone_png = f.read()
         zone = windev.png_rows(zone_png)
         raised = windev.png_rows(psi.title_frame)
         title = ((1 << 446) - 1) << (1280 - 417 - 446)
         changed = [y for y in range(1024) if (zone[y] ^ raised[y]) & ~(title if 390 <= y < 553 else 0)]
-        self.assertEqual((changed[0], changed[-1], len(changed)), (950, 967, 18))
+        self.assertEqual((changed[0], changed[-1], len(changed)), (972, 989, 18))
         # the raise's three saves, each the title screen's rectangle: the
         # base's part (slot 2), the title screen's image (slot 1, while
         # lifted) and its new under (slot 0); save memory's high-water mark
@@ -1684,7 +1685,7 @@ end."""
         m = self.run_menu('euod')
         self.assertEqual(self.pane(m), (300, 250, 180, 55, 271, K.Atom('on')))
         fr = windev.device(m).frame
-        self.assertEqual(windev.read_cells(fr, 302, 253, 16, 1), ['     WHICH?'])
+        self.assertEqual(windev.read_cells(fr, 303, 253, 6, 1), ['WHICH?'])   # left-aligned (F1)
         with open(self.SCREEN, 'rb') as f:
             self.assertEqual(windev.png_bytes(fr), f.read())
         self.assertEqual(self.calls(m, 'tm_euod'), [])
@@ -1728,7 +1729,7 @@ end."""
         self.assertEqual(self.calls(m, 'tm_disc'), ['done', 'init'])
         self.assertIsNone(self.pane(m))
 
-    DISC_FRAME = ('7dd50c95d2f7a0e8cea089df0aab41fcdbbc58d97a473462f7eae07b000d77ad', 103510)
+    DISC_FRAME = ('fd4436a8518457ac7ce86a33012ba69c4614bd2ccc1ad7589c1e54b107815a61', 119896)
 
     def test_methods(self):
         # the methods no run above reaches, on MENDELS's own `Change phase
@@ -1946,8 +1947,8 @@ end.
     SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
     # frames: (sha256 of the PBM, set dots), OBSERVED 2026-11-27; the
     # shown frames committed as docs/simpos/screens/mendels_mixins_*.png
-    KKR_FRAME = ('92c7918b49b1d7d8cba6066ebb309769d206b99fa151b74a0856781d2f5ccc25', 112728)
-    DISC_FRAME = ('000e9d55ff88ae2e255bc8a0dd11892bd9ad9f48514423811172f8f719c45477', 108751)
+    KKR_FRAME = ('de2d6cbc93a4c2603ce6731c2c7308838bee93a3902f6b51473f90ec9d004da2', 119231)
+    DISC_FRAME = ('a948e73bfb1f84393b7a2c223534a7a50e8cd9bef26764f4b52075812c152661', 124055)
 
     def frame(self, m):
         import windev
@@ -2155,9 +2156,9 @@ end.
     SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
     # frames: (sha256 of the PBM, set dots), OBSERVED 2026-11-27; committed
     # as docs/simpos/screens/mendels_inferior_titles.png, mendels_title.png
-    MED_FRAME = ('747f94b0d8f2757ce7303fe46d510211b40909051ae46ca0cd95f5cd5fb69026', 109380)
-    SYS_FRAME = ('0a53d1c730d78d5661e484701be6a34a6d87887f68d0f48e50606b5995c6ba79', 109003)
-    TITLE_FRAME = ('056bbe3e264fce99a5536cd379436791dd92c99f64c1875ccdc97808bc9f6a68', 158133)
+    MED_FRAME = ('84d247521e221af6dd4a20266d809e8a73bac19534ba2ecbe8780613068a403e', 124659)
+    SYS_FRAME = ('7d621bb6ee0305dbac7b656452c249a31ef2b099ee62ef65967dfc3b769b9236', 124282)
+    TITLE_FRAME = ('6f8aef8efeca7a3b6a58882155ae34ab3b5f3e8c28dd1e979cceced023586772', 174605)
 
     def check_frame(self, m, want, png_name):
         import windev
@@ -2336,6 +2337,10 @@ end.
 
         def used():
             return str(K.resolve(m.get_slot(K.ClassRef('simpos##save_memory'), 'used')))
+        # the empty screen first, as the coordinator's :goal draws it (its
+        # stipple, save_memory.esp clear/5, interface_evidence.md F4)
+        m.reset()
+        self.assertTrue(list(K.call_class_method(m, 'simpos##save_memory', 'clear', [0, 0, 1280, 944])))
         fr = windev.device(m).frame
         low = make('simpos##standard_io_window', 300, 300, 20, 4)
         self.assertEqual(len(send(low, 'write_line', K.Str('under'))), 1)
@@ -2369,6 +2374,10 @@ end.
             ((_o, win),) = K.call_class_method(m, cid, 'create', [opts, K.Var()])
             self.assertEqual(len(send(win, 'activate')), 1)
             return win
+        # the empty screen first, as the coordinator's :goal draws it (its
+        # stipple, save_memory.esp clear/5, interface_evidence.md F4)
+        m.reset()
+        self.assertTrue(list(K.call_class_method(m, 'simpos##save_memory', 'clear', [0, 0, 1280, 944])))
         fr = windev.device(m).frame
         low = make('simpos##standard_io_window', 300, 300, 20, 4)
         self.assertEqual(len(send(low, 'write_line', K.Str('under'))), 1)
@@ -2385,7 +2394,10 @@ end.
     # The frames are OBSERVED equal to the whole lift's: the same scenario
     # run on master 7528e34e's stand-ins (every frame lifted whole) gives
     # the same ten frames, its largest saves 74, 74, 1,521, 0, 5,000,
-    # 5,000, 2,850, 0, 0, 0 words
+    # 5,000, 2,850, 0, 0, 0 words.  Re-pinned 2026-12-11 (interface
+    # evidence F3/F4: the band's box moved, the empty screen's stipple
+    # drawn back where a killed window was; the scenario starts on a white
+    # screen, so the kill steps gain dots); the whole-lift run not repeated
     # test_hide_top after the hide (OBSERVED): f's and w's rectangles, and
     # save memory: f's under the cut form over its overlap with w (90 x 70,
     # 420 words), w's under its whole rectangle (204 x 79, 1,027 words)
@@ -2393,14 +2405,14 @@ end.
     PART_STEPS = [
         ('low2', '9c1dbe526eb4843b', 245, 74, '[[0,0,74]]'),
         ('low', '762a1b050c59c74e', 483, 74, '[[0,0,74],[1,74,74]]'),
-        ('top', 'a50ebe4d4fd71848', 8004, 1521, '[[0,0,74],[1,74,74],[2,148,1521]]'),
-        ('far', 'be9817ee65acea38', 10086, 0, '[[0,0,74],[1,74,74],[2,148,1521]]'),
-        ('write', 'be9817ee65acea38', 10086, 1521, '[[0,0,74],[1,74,74],[2,148,1521]]'),
-        ('raise', '2d017d7307e6e224', 9348, 1521, '[[0,0,74],[1,74,74],[3,222,74]]'),
-        ('killtop', '68bb6be6b99ed8f9', 6813, 74, '[[0,0,74],[1,74,74]]'),
-        ('killlow', '0fdad858f4f5668f', 10245, 0, '[[0,0,74]]'),
-        ('killlow2', '2a468fdfcde2c0d2', 10000, 0, '[]'),
-        ('killfar', '4d3b4c7ef03c9c5f', 7920, 0, '[]')]
+        ('top', '87ef3f557448cf8f', 8004, 1521, '[[0,0,74],[1,74,74],[2,148,1521]]'),
+        ('far', 'e3d837d835d274ce', 10086, 0, '[[0,0,74],[1,74,74],[2,148,1521]]'),
+        ('write', 'e3d837d835d274ce', 10086, 1521, '[[0,0,74],[1,74,74],[2,148,1521]]'),
+        ('raise', '5cf35597a0769f47', 9348, 1521, '[[0,0,74],[1,74,74],[3,222,74]]'),
+        ('killtop', '73f8a70f6b9f9f0e', 8038, 74, '[[0,0,74],[1,74,74]]'),
+        ('killlow', 'b566ce8889c8d907', 11482, 0, '[[0,0,74]]'),
+        ('killlow2', '9f5144c3648d7b98', 11237, 0, '[]'),
+        ('killfar', 'fc4726863a1c1ce8', 9869, 0, '[]')]
 
     def test_frame_part(self):
         # the title raise step: a restack lifts a frame (a mixin window,

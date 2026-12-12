@@ -137,9 +137,9 @@ class Session(unittest.TestCase):
         # system menu, the GOG menu, the demo's board and windows, the
         # clocks and "1st move black", the black stone, the white stone,
         # black's pass, "Really?", the cleared board
-        self.assertEqual(rep['dots'], {'menu': 107547, 'cgs': 104560, 'demo': 153025,
-                                       'start': 167892, 'move': 168546, 'white': 168760,
-                                       'pass': 169240, 'end': 169125, 'yes': 170588})
+        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121936, 'demo': 157998,
+                                       'start': 172865, 'move': 173519, 'white': 173733,
+                                       'pass': 174213, 'end': 175255, 'yes': 175561})
         # the virtual clock: one tick (1000 ms) per input batch after the
         # clock started (owner decision 1, 2026-12-10)
         self.assertEqual((rep['ticks'], rep['clock']), (5, 5000))

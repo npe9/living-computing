@@ -5,16 +5,24 @@
 % (2026-11-26).
 %
 % THE SCREEN FORM (SCREENSHOT: IPSJ 36239 p5-6; IPSJ 114012 Fig. 2;
-% esp.wmv@108-149; window.md §2.11, §4.6): the text, then a reversed mode
-% line, then an echo line below it.  Here the window's pane (window_pane.
-% esp) is split by rows (OURS): the text in the first Rows - 2, the mode
-% line in the next, the echo line in the last.
+% esp.wmv@108-149; window.md §2.11, §4.6): the text, then the mode line,
+% then the echo area below it.  Here the window's pane (window_pane.esp)
+% is split by rows (OURS): the text in the first Rows - 3, the mode line
+% in the next, the echo area in the last two (2026-12-11, P2 of
+% docs/simpos/interface_evidence.md: SCREENSHOT Giho 8609 PDF p16 Fig. 8,
+% about 3 lines; IPSJ 36239 p5, about 3; TM-153 PDF p28, 2 (`ARG>` /
+% `ARG>`); esp.wmv@108.3, about 2: its own pane under the mode line's
+% lower rule, the message on its first line; 2 rows here, the fewest
+% seen).  With status off (no mode line) the echo line is one row, as
+% before.
 %   - THE MODE LINE (window.md §2.11, its fields from the screenshots):
-%     `PMACS(fundamental)(C,R) *-N* Name Path --Top--`.  PMACS the editor
+%     `PMACS(fundamental)[C,R] *-N* Name Path --Top--`.  PMACS the editor
 %     name; the major mode in parentheses, here always `fundamental`
 %     (OURS: Emacs's name; the screenshots show `esp` for an .esp file and
-%     no other mode is seen); `(C,R)` in the video's round brackets
-%     (A00; the 1986 screenshots have `[w,h]`, VARIANT), here the text's
+%     no other mode is seen); `[C,R]` in square brackets with a comma
+%     (2026-12-11, P3: SCREENSHOT Giho 8609 PDF p16 `[48,17]`, IPSJ 36239
+%     p5 `[65,26]`, TM-153 PDF p28 `[53,15]`, all 300-ppi prints; until
+%     then the video's `(87,26)` read at 320 x 240, V18), here the text's
 %     columns and rows (INFERENCE, window.md: "window size in
 %     characters?"); `*-N*` the buffer's number in the pool
 %     (editor_text_buffer.esp, INFERENCE); the buffer's name and the full
@@ -23,11 +31,14 @@
 %     retrieve/4 answers); `--Top--` when the first line shows, `--Bot--`
 %     when the last does (OURS), `--N%--` otherwise, N the first shown
 %     line's share of the lines (OURS: what Pmacs's percentage counts is
-%     not printed; `--74%--` is seen).  Reversed: drawn, then the row
-%     inverted by exclusive_or (as the menus' boxes are).  Cut at the
-%     pane's width.
+%     not printed; `--74%--` is seen).  PLAIN, black on white, between a
+%     1-dot rule above and one below, the pane's width (rules/2; 2026-12-11, P1:
+%     SCREENSHOT Giho 8609 PDF p16 Fig. 8, IPSJ 36239 p5, TM-153 PDF p28,
+%     esp.wmv@108.3, @138.6; none of them reversed; until then reversed by
+%     exclusive_or, window.md §2.11's misreading).  Cut at the pane's
+%     width.
 %   - THE ECHO LINE: the editor's last message (standard_editor message/2:
-%     `Read! <path>` SCREENSHOT, the others OURS), cut at the width.
+%     `Read: <path>` SCREENSHOT Giho 8609 PDF p16, P4; the others OURS), cut at the width.
 %   - THE TEXT: the buffer's lines from the first shown one, each cut at
 %     the width (OURS: no continuation mark); the window's block cursor at
 %     the point (window_pane.esp's cursor; a point past the last column
@@ -160,8 +171,8 @@ local
 
 text_rows(off, R, 1) :- R < 2, !;
 text_rows(off, R, T) :- !, value(R - 1, T);
-text_rows(_, R, 1) :- R < 3, !;
-text_rows(_, R, T) :- value(R - 2, T);
+text_rows(_, R, 1) :- R < 4, !;
+text_rows(_, R, T) :- value(R - 3, T);
 
 % the mode line (none with status off) at row R, for a view of H rows
 % whose first shown line is Top, its codes cached in the slot Cache;
@@ -171,9 +182,21 @@ mode_line(D, B, _, R, Top, H, Cache, Next) :-
         :line_count(B, Lines),
         mode_of(D, B, Lines, Top, H, Cache, Mode),
         cached(D, Cache, Was),
-        drawn_line(D, R, Mode, Was, reverse),
+        drawn_line(D, R, Mode, Was, copy),
         cache(D, Cache, Mode),
+        rules(D!pane, R),
         value(R + 1, Next);
+
+% (2026-12-11, P1) the mode line's two rules, each 1 dot, the pane's
+% width: one on the last dot row of the row above it, one on its own last
+% dot row.  The font (test_11, 14 dots a row) has no blank dot row above
+% its capitals; its last dot row holds only descenders (g j p q y , ; |),
+% so the rules go there (OURS).  Drawn at every redisplay: a text row
+% drawn again clears the upper one.
+rules(P, R) :-
+        value(R * P!ch, Y),
+        :fill_in(P, 0, Y - 1, P!iw, 1, set),
+        :fill_in(P, 0, Y + P!ch - 1, P!iw, 1, set);
 
 % (2026-12-08) the one view's mode line's codes made again only when the
 % buffer, its name, its file, the line count or the first shown line
@@ -391,8 +414,8 @@ mode_codes(D, B, Lines, Top, H, Codes) :-
         name_codes(B, Name), path_codes(B, Path),
         place(Top, H, Lines, Place),
         string_codes("PMACS(fundamental", P0), minor_codes(B, Mi),
-        string_codes(")(", P0b), append(P0, Mi, Q0), append(Q0, P0b, P1),
-        string_codes(",", P2), string_codes(") *-", P3), string_codes("* ", P4),
+        string_codes(")[", P0b), append(P0, Mi, Q0), append(Q0, P0b, P1),
+        string_codes(",", P2), string_codes("] *-", P3), string_codes("* ", P4),
         string_codes(" ", P5),
         append(P1, Cs, A1), append(A1, P2, A2), append(A2, Rs, A3),
         append(A3, P3, A4), append(A4, Ns, A5), append(A5, P4, A6),

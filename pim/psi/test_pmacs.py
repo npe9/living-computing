@@ -109,8 +109,9 @@ class PmacsFeatures(test_espc.Window):
         return m.get_slot(m.get_slot(self.m10_window(m), 'interpreter'), 'buffer')
 
     def mode_line(self, m, fr):
+        # the rows: the text, the mode line, the two-row echo area (P2)
         rows, _rev = self.m10_rows(m, fr)
-        return rows[-2]
+        return rows[-3]
 
     @staticmethod
     def pos(line, col=0):
@@ -280,7 +281,7 @@ class PmacsFeatures(test_espc.Window):
         m, fr = self.feat(*(narrow + [ESC, '<', 'X', C_X, 'w']))
         text, point, _ = self.pm_state(m)
         self.assertEqual((text.split('\n')[0][:9], point), ('foo Xbar ', 5))
-        self.assertTrue(self.mode_line(m, fr).startswith('PMACS(fundamental)('))
+        self.assertTrue(self.mode_line(m, fr).startswith('PMACS(fundamental)['))
 
     # -- §9 row K: keyboard macros (IPSJ 114007 §5's example) --------------
     def test_keyboard_macro(self):
@@ -403,7 +404,7 @@ class PmacsFeatures(test_espc.Window):
         F = self.m10_entry(m, self.m10_node(m, '>sys>user>pmpsi'), 'usercom.init')
         import simpos_fs
         self.assertEqual(self.m10_text(m, B), simpos_fs.text_of(m.get_slot(F, 'contents').codes()))
-        self.assertEqual(self.pm_echo(m, fr), 'Read! >sys>user>pmpsi>usercom.init.1')
+        self.assertEqual(self.pm_echo(m, fr), 'Read: >sys>user>pmpsi>usercom.init.1')
         # RETURN alone: the buffer's own file read again, the typed Z gone
         m, fr, stop = self.pmacs_run('exshow', self.k('Z', C_X, C_V, RET))
         B = self.buffer(m)

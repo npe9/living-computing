@@ -236,6 +236,15 @@ attribute shut := no, collections := 0;
 :event(Class, Event) :- Class!shut == yes, !;
 :event(Class, Event) :- handle(Class, Event), !, settled(Class);
 
+% :retitled(#coordinator, W) -- OURS (2026-12-11, decision D2 of
+% docs/simpos/interface_evidence.md): W's title changed; when W is the
+% selected window the status band's box names it again, so the box and
+% the label strip agree (2.x shows the same string in both: Giho 8609 PDF
+% p20 Fig. 9-10, `moving window`).
+% INTERPOLATED (selector and body OURS): retitled; basis above.
+:retitled(Class, W) :- S = Class!selected, S == W, !, boxed(W);
+:retitled(_, _);
+
 % :select_window(#coordinator, W) -- window M4/M6 (selector and body
 % OURS; see the head comment): W becomes the selected window.
 % INTERPOLATED (selector and body OURS): select_window; basis above and in
@@ -250,8 +259,7 @@ attribute shut := no, collections := 0;
         raise(Class, W),
         Class!selected := W,
         :selected(W),
-        :status_name(W, Kind, N),
-        :show_selected(#status_band, Kind, N),
+        boxed(W),
         type_ahead(Class, W),
         :has_been_selected(W),
         wake(Class);
@@ -968,6 +976,12 @@ submenu(Class, Title, Items, Dialogue) :-
         :create(#menu_pane, Title, [Items], Class!mouse_x, Class!mouse_y, M),
         Class!menu_pane := M,
         Class!dialogue := Dialogue;
+
+% the status band's box for the selected window W: its label (title)
+% when it has one, as 2.x shows it (SCREENSHOT Giho 8609 PDF p16, p20;
+% decision D2, docs/simpos/interface_evidence.md), else `<class>/<n>`
+boxed(W) :- T = W!title, string(T, N, _), N > 0, !, :show_label(#status_band, T);
+boxed(W) :- :status_name(W, Kind, N), :show_selected(#status_band, Kind, N);
 
 % MENU's items: each window by its title (its status name's class when
 % it has none), top first (OURS)

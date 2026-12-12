@@ -8,7 +8,7 @@ Pins: psi/test_mendels.py, psi/mendels_tapes/doc.json, psi/mendels.py. Story: ps
 - the picks: mouse l 491 29 top_menu, mouse l 569 50 bind at exchanges [104, 105] (TOP_PICKS)
 - tape: 251 exchanges (test pin 251), title RETURN at 103, picks at [104, 105], route doc
 - stop: would suspend: no process is ready: <simpos##process> is suspended
-- screen: docs/simpos/screens/mendels_ok.png, sha256 b26b19bf614e.., 157375 dots
+- screen: docs/simpos/screens/mendels_ok.png, sha256 b54903897a34.., 156152 dots
 - PIMOS instructions to the stop: 10306138
 
 ## Next (hand-kept in tools/state.py MENDELS_NEXT)

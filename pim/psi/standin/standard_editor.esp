@@ -69,9 +69,11 @@
 %   (OURS).
 %   FILES: read_file/4 retrieves the file with the directory's retrieve/4
 %   (its fourth argument the full pathname: INFERENCE, TR-524 App. A's
-%   FullPathname; exshow leaves it unbound) and shows "Read! " and the
-%   full pathname in the echo line (SCREENSHOT esp.wmv@108-149: `Read!
-%   >sys>user>demo>8pzl.esp.1`, window.md §2.11).  A save writes a NEW
+%   FullPathname; exshow leaves it unbound) and shows "Read: " and the
+%   full pathname in the echo line (SCREENSHOT Giho 8609 PDF p16 Fig. 8,
+%   300 ppi: `Read: >sys>user>demo>8PZL.ESP.7`; 2026-12-11, P4 of
+%   docs/simpos/interface_evidence.md; until then `Read!` from
+%   esp.wmv@133, read at 1 fps and 320 x 240).  A save writes a NEW
 %   VERSION (TR-524 PDF p9, PROSE: versions are incremented every time a
 %   file is newly created; binary_file new_version/3, a kl0 model) and
 %   shows "Written! " and its full pathname (the word OURS).
@@ -467,7 +469,7 @@ attribute wp_mode := 1;
 % file chosen in a directory listing, "If it finds a file, it enter into
 % an edit mode"; papyrus my_load.esp.1:243, :262): the editor visits the
 % file: a buffer already visiting it, else a new pooled buffer named
-% after the file's identifier with the file read into it (`Read! <full
+% after the file's identifier with the file read into it (`Read: <full
 % pathname>` in the echo line, as read_file/4); a pathname no file has
 % gives an empty buffer that a save writes there (`New File`, OURS
 % words).  RECONSTRUCTED-FROM-MANUAL that a Pmacs buffer has a name of
@@ -517,7 +519,7 @@ attribute wp_mode := 1;
 % :written(Editor, Name, Full) -- OURS selector (P1, 2026-12-03): the
 % echo line after a save of Name (as typed, or the file's full name for
 % a save of a buffer already visiting a file), written as Full:
-% `Written! <full pathname>` (INFERENCE, as read_file/4's `Read!`;
+% `Written! <full pathname>` (INFERENCE, as read_file/4's `Read:` was `Read!` until 2026-12-11;
 % pmacs.md §4.8).  A subclass gives its own words (pmacs_program_editor:
 % TM-134's 1.00 `<name> > write end`).
 % INTERPOLATED (selector and body OURS): pmacs.md §4.8.
@@ -537,7 +539,7 @@ attribute wp_mode := 1;
 :read_file(Editor, B, File, Full) :-
         :retrieve(#directory, F, File, Full),
         :load_file(B, F),
-        :append(#string, ["Read! ", Full], S),
+        :append(#string, ["Read: ", Full], S),
         :message(Editor, S);
 % INTERPOLATED (selector HELD in form, pimos_window_editor's and dedit's
 % bindings; body OURS): the command loop ends after it
@@ -925,7 +927,7 @@ attribute typed := 0, last_search := [], package := "user", romaji := 0;
 % and the text read from the file named.  The prompt `Visit File(<the
 % file's name>):` is a SCREENSHOT (esp.wmv, window.md §2.11:
 % `Visit File(move_win.esp):`); an empty answer is that file again
-% (INFERENCE, as cil ds_edt.esp:767's default); `Read! <full pathname>`
+% (INFERENCE, as cil ds_edt.esp:767's default); `Read: <full pathname>`
 % as find_file/2.
 % INTERPOLATED (selector OURS, behaviour RECONSTRUCTED-FROM-MANUAL):
 % pmacs.md §9 row F.
@@ -1124,7 +1126,7 @@ found(Editor, _, F, Full) :-
         new_buffer(F!name, B),
         :load_file(B, F),
         :select_buffer(Editor, B),
-        :append(#string, ["Read! ", Full], S),
+        :append(#string, ["Read: ", Full], S),
         :message(Editor, S);
 
 visiting([B | _], Full, B) :- F = B!file, F \== 0, N = F!full_name, equal_string(N, Full), !;
@@ -1595,7 +1597,7 @@ visited(Editor, B, A) :-
         :retrieve(#directory, F, A, Full), :not_directory(F),
         :load_file(B, F), read_echo(Editor, Full);
 
-read_echo(Editor, Full) :- :append(#string, ["Read! ", Full], S), :message(Editor, S);
+read_echo(Editor, Full) :- :append(#string, ["Read: ", Full], S), :message(Editor, S);
 
 chosen_name(A, D, D) :- string(A, 0, _), !;
 chosen_name(A, _, A);
