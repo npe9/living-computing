@@ -248,6 +248,11 @@ attribute surface := 0, pitch := 0;
 % MENDELS's title (2026-11-27), OURS: the inside shown inverted (yes after
 % invert/1, the window's background black): text is drawn white on black.
 attribute inverted := no;
+% PMACS'S MARK (2026-12-12, pmacs.md §4.2), OURS representation: the cells
+% [Col, Row] drawn in reverse video beside the block cursor (a Pmacs
+% window's mark and input start point, set_marks/2), and the cells
+% inverted now (each drawn by exclusive_or, as the cursor; [] none).
+attribute marks := [], mdrawn := [];
 
 % :invert(Pane) -- MENDELS's title (2026-11-27; selector and body OURS):
 % the inside's dots inverted and the text drawn inverted from now on (a
@@ -538,6 +543,29 @@ attribute inverted := no;
         cursor_on(Pane),
         :unpeel(#coordinator, Lifted);
 
+% :set_marks(Pane, Cells) -- PMACS'S MARK (2026-12-12, pmacs.md §4.2;
+% selector and body OURS): Cells, a list of [Col, Row], each drawn as its
+% cell in reverse video while the pane shows its cursor (the selected
+% window), as the block cursor is (exclusive_or), the cursor's own cell
+% left out: where a mark shares the cursor's cell only the block cursor
+% shows.  A Pmacs window's display sets its mark and input start point
+% here at each redisplay (pmacs_display.esp THE MARK).  The look is
+% INFERENCE (owner decision 2, 2026-12-12: the KWIC class manual,
+% classSpec.doc:1317-1318, draws markers "like pmacs's mark" and "like
+% pmacs's input start point" as character attributes; the window system's
+% `reverse` marker kind; SIMPOS's reverse video for what is selected).
+% Every drawing method takes the cells off with the cursor and puts them
+% back after it (cursor_off/1, cursor_on/1), so a row drawn again keeps
+% them.
+% INTERPOLATED (selector and body OURS): basis above.
+:set_marks(Pane, Cells) :- Pane!marks == Cells, !;
+:set_marks(Pane, Cells) :-
+        :uncover(#coordinator, Pane, Lifted),
+        cursor_off(Pane),
+        Pane!marks := Cells,
+        cursor_on(Pane),
+        :unpeel(#coordinator, Lifted);
+
 % :select(Pane) and :deselect(Pane) -- INTERPOLATED (body OURS) from
 % TM-126 p7 (PROSE, window.md §4.1): the selected window shows its
 % cursor.
@@ -549,7 +577,7 @@ attribute inverted := no;
 % the window leaves the screen; since window M7 the dots under it are
 % restored from its save area (until M6 the rectangle was cleared).
 :erase(Pane) :-
-        Pane!want := off, Pane!cursor := off,
+        Pane!want := off, Pane!cursor := off, Pane!mdrawn := [],
         :restore(#save_memory, Pane!under),
         Pane!under := 0;
 
@@ -1529,14 +1557,46 @@ inverted_box(Pane, X, Y, W, H) :- Pane!inverted == yes, !,
         :unpeel(#coordinator, Lifted);
 inverted_box(_, _, _, _, _);
 
-% the block cursor: drawn by exclusive_or, so drawing it twice erases it
-cursor_off(Pane) :- Pane!cursor == on, !, block(Pane), Pane!cursor := off;
-cursor_off(_);
+% the block cursor: drawn by exclusive_or, so drawing it twice erases it;
+% with it the mark cells (set_marks/2), taken off exactly as drawn
+cursor_off(Pane) :- Pane!cursor == on, !, block(Pane), Pane!cursor := off, marks_off(Pane);
+cursor_off(Pane) :- marks_off(Pane);
 
 cursor_on(Pane) :-
         Pane!want == on, Pane!cursor == off, Pane!col < Pane!cols, !,
-        block(Pane), Pane!cursor := on;
-cursor_on(_);
+        block(Pane), Pane!cursor := on, marks_on(Pane);
+cursor_on(Pane) :- marks_on(Pane);
+
+% the mark cells (set_marks/2): drawn while the cursor is wanted, each
+% inside the text and not the cursor's cell; mdrawn the cells inverted
+marks_off(Pane) :- Pane!mdrawn == [], !;
+marks_off(Pane) :- mark_blocks(Pane, Pane!mdrawn), Pane!mdrawn := [];
+
+marks_on(Pane) :- Pane!marks == [], !;
+marks_on(Pane) :- Pane!want == on, Pane!mdrawn == [], !,
+        mark_cells(Pane, Pane!marks, Cells),
+        mark_blocks(Pane, Cells), Pane!mdrawn := Cells;
+marks_on(_);
+
+mark_cells(_, [], []);
+mark_cells(Pane, [[C, R] | Ms], Cells) :-
+        C >= 0, C < Pane!cols, R >= 0, R < Pane!rows,
+        not_cursor_cell(Pane, C, R), not_listed(Ms, C, R), !,
+        mark_cells(Pane, Ms, Cells1), Cells = [[C, R] | Cells1];
+mark_cells(Pane, [_ | Ms], Cells) :- mark_cells(Pane, Ms, Cells);
+
+not_cursor_cell(Pane, C, R) :- Pane!cursor == on, C == Pane!col, R == Pane!row, !, fail;
+not_cursor_cell(_, _, _);
+
+not_listed([], _, _);
+not_listed([[C, R] | _], C, R) :- !, fail;
+not_listed([_ | Ms], C, R) :- not_listed(Ms, C, R);
+
+mark_blocks(_, []);
+mark_blocks(Pane, [[C, R] | Cs]) :-
+        :fill(#bitmap_display, Pane!left + C * Pane!cw, Pane!top + R * Pane!ch,
+              Pane!cw, Pane!ch, exclusive_or),
+        mark_blocks(Pane, Cs);
 
 block(Pane) :-
         :fill(#bitmap_display, Pane!cx, Pane!cy, Pane!cw, Pane!ch,

@@ -93,6 +93,8 @@ ALLOW_PARTNER = {
     ('mendels', 'simpos##menu_pane'): STANDIN + " (MENDELS's menus)",
     ('txtstrct', 'window_pane<-user##ctx_system_commands'): FONT_LOST + ' (TXTSTRCT ctx_system)',
     ('txtstrct', 'simpos##window_pane'): STANDIN,
+    ('pmacs_kanji', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text; Pmacs is lost, no font named)",
+    ('pmacs_kanji', 'simpos##menu_pane'): STANDIN + " (Pmacs's KANAKAN menu, a stand-in's own)",
 }
 
 

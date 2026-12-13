@@ -112,7 +112,8 @@ attribute mnarrow := 0;
         D!top := Top, D!shown := Shown,
         mode_line(D, B, D!status, D!rows, Top, D!rows, mode, Next),
         echo_line(D, Next),
-        :set_cursor(D!pane, Col, Ln - Top);
+        :set_cursor(D!pane, Col, Ln - Top),
+        marks(D, B, D!apos, D!aline, Top, D!rows, 0);
 
 % :redisplay(D, B, Other, Active) -- pmacs.md §4.7 (2026-11-27), OURS
 % selector: the screen split in two views (split/2), B in the active one
@@ -132,7 +133,8 @@ attribute mnarrow := 0;
         D!top2 := Top2, D!shown2 := Shown2,
         mode_line(D, Low, D!status, D!rows, Top2, H2, mode, Next),
         echo_line(D, Next),
-        cursor(D, Active, Col1, Ln1 - Top1, Col2, Ln2 - Top2 + R2);
+        cursor(D, Active, Col1, Ln1 - Top1, Col2, Ln2 - Top2 + R2),
+        active_marks(D, Active, B, Top1, H1, Top2, H2, R2);
 
 % :split(D, On) -- pmacs.md §4.7, OURS selector: two views (On `on`),
 % or one (`off`); fails for `on` when the text has fewer than 3 rows.
@@ -168,6 +170,44 @@ attribute mnarrow := 0;
         D!shown2 := none, D!mode2 := none;
 
 local
+
+% THE MARK (2026-12-12, pmacs.md §4.2; owner decision 2): the buffer's
+% mark and its input start point (editor_text_buffer.esp input_start, set
+% in word-processor mode, pmacs.md §9 row J) each drawn as the cell of the
+% code at that position in reverse video (window_pane.esp set_marks/2),
+% when it is on a shown row inside the text's width; the view's cells
+% counted from the line start A known to be line L.  Cell-addressed: the
+% mark is a buffer position, drawn on whichever cell holds it, so it
+% scrolls with the text.  INFERENCE (owner decision 2: KWIC classSpec.doc:
+% 1317-1318, the window system's `reverse` marker kind, SIMPOS's reverse
+% video for what is selected); where the mark and the point share a cell
+% only the block cursor shows (INFERENCE, set_marks/2).  In two views the
+% active one shows them (OURS).
+marks(D, B, A, L, Top, H, R0) :-
+        :raw(B, S, G, E),
+        mark_at(B, M),
+        cell(S, G, E, A, L, M, Top, H, R0, D!cols, [], C1),
+        input_at(B, I),
+        cell(S, G, E, A, L, I, Top, H, R0, D!cols, C1, Cells),
+        :set_marks(D!pane, Cells);
+
+active_marks(D, upper, B, Top1, H1, _, _, _) :- !, marks(D, B, 0, 0, Top1, H1, 0);
+active_marks(D, lower, B, _, _, Top2, H2, R2) :- marks(D, B, 0, 0, Top2, H2, R2);
+
+mark_at(B, M) :- :get_mark(B, M), !;
+mark_at(_, none);
+
+input_at(B, I) :- :get_input_start(B, I), !;
+input_at(_, none);
+
+% the cell [Col, Row] of position P added to Cs when it is shown
+cell(_, _, _, _, _, none, _, _, _, _, Cs, Cs) :- !;
+cell(S, G, E, A, L, P, Top, H, R0, Cols, Cs, Out) :-
+        point_line(S, G, E, A, L, P, Ln, LS),
+        Ln >= Top, Ln < Top + H, P - LS < Cols, !,
+        value(P - LS, Col), value(Ln - Top + R0, Row),
+        Out = [[Col, Row] | Cs];
+cell(_, _, _, _, _, _, _, _, _, _, Cs, Cs);
 
 text_rows(off, R, 1) :- R < 2, !;
 text_rows(off, R, T) :- !, value(R - 1, T);

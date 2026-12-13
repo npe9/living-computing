@@ -1,0 +1,211 @@
+{
+ "about": "docs/simpos/subsystems/pmacs.md §9 row J (kana-kanji conversion) and §4.2 (the mark drawn, owner decision 2), 2026-12-12: each planted bug in the stand-ins, the dictionary converter or the display; re-run by tools/inject_run.py (the pim-inject-run skill).",
+ "tests": [
+  "psi/test_pmacs_kanji.py"
+ ],
+ "injections": [
+  {
+   "name": "dictionary_not_loaded",
+   "file": "psi/standin/kana_kanji_dictionary.esp",
+   "old": "\">sys>dictionary>skk_jisyo.dic\"",
+   "new": "\">sys>dictionary>skk_jisyo.dix\"",
+   "expect": [
+    "test_candidate_menu",
+    "test_next_candidate",
+    "test_quit_and_other_key",
+    "test_region_batch",
+    "test_region_sequential",
+    "test_video_sequence"
+   ]
+  },
+  {
+   "name": "candidate_order_l_first",
+   "file": "psi/kana_kanji.py",
+   "old": "FILES = ('SKK-JISYO.M', 'SKK-JISYO.L')",
+   "new": "FILES = ('SKK-JISYO.L', 'SKK-JISYO.M')",
+   "expect": [
+    "test_candidate_menu",
+    "test_dictionary_numbers",
+    "test_next_candidate",
+    "test_quit_and_other_key",
+    "test_video_sequence"
+   ]
+  },
+  {
+   "name": "reading_offered_first",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "options(P, Cands, Opts) :- string_of(P, S), appended(Cands, [S], Opts);",
+   "new": "options(P, Cands, Opts) :- string_of(P, S), appended([S], Cands, Opts);",
+   "expect": [
+    "test_candidate_menu",
+    "test_next_candidate",
+    "test_quit_and_other_key",
+    "test_region_batch",
+    "test_region_sequential",
+    "test_video_sequence"
+   ]
+  },
+  {
+   "name": "region_start_one_late",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        converted(Editor, B, From, To, region);",
+   "new": "        converted(Editor, B, From + 1, To, region);",
+   "expect": [
+    "test_region_batch",
+    "test_region_sequential"
+   ]
+  },
+  {
+   "name": "region_end_one_short",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        converted(Editor, B, From, To, region);",
+   "new": "        converted(Editor, B, From, To - 1, region);",
+   "expect": [
+    "test_region_batch",
+    "test_region_sequential"
+   ]
+  },
+  {
+   "name": "nn_read_as_n_n",
+   "file": "psi/standin/kana_kanji_dictionary.esp",
+   "old": "n_before(#\"n\") :- !, fail;",
+   "new": "n_before(#\"n\") :- !;",
+   "expect": [
+    "test_candidate_menu",
+    "test_next_candidate",
+    "test_quit_and_other_key",
+    "test_video_sequence"
+   ]
+  },
+  {
+   "name": "batch_by_default",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "attribute kanji_selection := 0;",
+   "new": "attribute kanji_selection := 1;",
+   "expect": [
+    "test_candidate_menu",
+    "test_next_candidate",
+    "test_quit_and_other_key",
+    "test_region_sequential",
+    "test_video_sequence"
+   ]
+  },
+  {
+   "name": "next_candidate_stuck",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "next_index(K, _, K1) :- value(K + 1, K1);",
+   "new": "next_index(K, _, K1) :- value(K, K1);",
+   "expect": [
+    "test_next_candidate"
+   ]
+  },
+  {
+   "name": "menu_index_shifted",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        menu_items(Opts, 0, Items),",
+   "new": "        menu_items(Opts, 1, Items),",
+   "expect": [
+    "test_candidate_menu"
+   ]
+  },
+  {
+   "name": "band_not_restored",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "band_restored(Editor) :- :draw(#status_band), :retitled(#coordinator, Editor!window);",
+   "new": "band_restored(Editor) :- :retitled(#coordinator, Editor!window);",
+   "expect": [
+    "test_next_candidate"
+   ]
+  },
+  {
+   "name": "other_key_dropped",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "stopped(I, X) :- :dispatch(I, X);",
+   "new": "stopped(_, _);",
+   "expect": [
+    "test_quit_and_other_key"
+   ]
+  },
+  {
+   "name": "typed_conversion_sets_mark",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "marked(region, B, From) :- !, :set_mark_at(B, From);",
+   "new": "marked(_, B, From) :- !, :set_mark_at(B, From);",
+   "expect": [
+    "test_next_candidate",
+    "test_quit_and_other_key",
+    "test_video_sequence"
+   ]
+  },
+  {
+   "name": "mark_not_drawn",
+   "file": "psi/standin/pmacs_display.esp",
+   "old": "mark_at(B, M) :- :get_mark(B, M), !;",
+   "new": "mark_at(B, M) :- fail, :get_mark(B, M), !;",
+   "expect": [
+    "test_mark_drawn",
+    "test_mark_exchange",
+    "test_mark_scroll"
+   ]
+  },
+  {
+   "name": "input_start_not_drawn",
+   "file": "psi/standin/pmacs_display.esp",
+   "old": "input_at(B, I) :- :get_input_start(B, I), !;",
+   "new": "input_at(B, I) :- fail, :get_input_start(B, I), !;",
+   "expect": [
+    "test_romaji_typed"
+   ]
+  },
+  {
+   "name": "same_cell_both_drawn",
+   "file": "psi/standin/window_pane.esp",
+   "old": "not_cursor_cell(Pane, C, R) :- Pane!cursor == on, C == Pane!col, R == Pane!row, !, fail;",
+   "new": "not_cursor_cell(Pane, C, R) :- fail, Pane!cursor == on, C == Pane!col, R == Pane!row, !, fail;",
+   "expect": [
+    "test_mark_same_cell"
+   ]
+  },
+  {
+   "name": "mark_not_scrolled",
+   "file": "psi/standin/pmacs_display.esp",
+   "old": "value(P - LS, Col), value(Ln - Top + R0, Row),",
+   "new": "value(P - LS, Col), value(Ln + R0, Row),",
+   "expect": [
+    "test_mark_scroll"
+   ]
+  },
+  {
+   "name": "menu_untitled",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "[{title, \"KANAKAN\"}, {items_list, Items}]",
+   "new": "[{items_list, Items}]",
+   "expect": [
+    "test_candidate_menu"
+   ]
+  },
+  {
+   "name": "pf7_not_cancel",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "cancel_key(pf#7);",
+   "new": "cancel_key(pf#17);",
+   "expect": [
+    "test_quit_and_other_key"
+   ]
+  },
+  {
+   "name": "wp_input_start_not_set",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "started(B) :- :current_position(B, P), :set_input_start(B, P);",
+   "new": "started(_);",
+   "expect": [
+    "test_candidate_menu",
+    "test_next_candidate",
+    "test_no_dictionary",
+    "test_quit_and_other_key",
+    "test_romaji_typed",
+    "test_video_sequence"
+   ]
+  }
+ ]
+}
