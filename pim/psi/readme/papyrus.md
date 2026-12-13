@@ -487,6 +487,12 @@ is passed.
 
 ## Injections
 
+F6 eleventh milestone (2026-12-12): `tools/injections/kl0_f6_eleventh.json`
+(OBSERVED): held_clauses_off, clause_link_off_by_one, clause_pool_base_13
+and clause_args_unshared fail test_held_clauses, test_manual_route and
+test_route; held_clauses_record_order fails test_held_clauses only (the
+routes do not tell the two orders apart).
+
 Run by `python3 tools/inject_run.py tools/injections/papyrus.json`,
 2026-12-10, after the second milestone: all 35 caught as documented
 (OBSERVED), the failed tests. The first milestone's 13 now fail

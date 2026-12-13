@@ -15,6 +15,12 @@ Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it (a checkout
 with no docs/nonlocal/ifs) the session tests are skipped.
 
+Injections, OBSERVED 2026-12-12 (tools/injections/kl0_f6_eleventh.json,
+the F6 eleventh milestone's held clauses):
+  held_clauses_off, clause_link_off_by_one, clause_pool_base_13,
+    clause_args_unshared: test_held_clauses, test_manual_route, test_route
+  held_clauses_record_order: test_held_clauses (the routes do not tell
+    the two orders apart)
 Injections, OBSERVED 2026-12-10 (tools/injections/papyrus.json, all
 35 caught as documented):
   records_not_entered: test_manual_route, test_route

@@ -16,6 +16,11 @@ x = 1/2*'$VAR'(2)+3, y = -1/2*'$VAR'(2)+2); `halt.` (Fig. 3), every CAL
 window gone.  The run ends there: the CAL process exterminates itself
 (control.esp goal/1).
 
+--route contexts (F6 eleventh milestone, class Contexts): users_manual.tex
+4.4.1's commands past Fig. 1: a second alg goal, retrieve (` no` on the
+held code, decision F6-18), context(no1), save, all_clear, load (decision
+F6-19), context(no2), halt.
+
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the session
 tests are skipped.
@@ -34,6 +39,10 @@ workarounds):
   manipulator_size_full: test_context_tree_drawings, test_fig_1_goal, test_halt, test_linear_session, test_manipulator_options, test_route, test_solver_smplx
   atom_token_not_modelled: test_context_tree_drawings, test_get_atom_token, test_halt, test_linear_session, test_route
   named_send_refused: test_context_tree_drawings, test_fig_1_goal, test_halt, test_linear_session, test_route, test_solver_smplx
+F6 eleventh milestone (tools/injections/kl0_f6_eleventh.json, OBSERVED
+2026-12-12, this file's rows):
+  symbolizer_unbound_refuses: Contexts test_commands, test_retrieve_answers_no, test_route, test_tree_drawings
+  input_system_ops_off: Contexts test_commands, test_route, test_tree_drawings
 """
 import json
 import os
@@ -201,7 +210,11 @@ class Contexts(unittest.TestCase):
 
     def test_tree_drawings(self):
         # all_clear leaves the root (3 drawings); load draws the saved
-        # tree again, one drawing more than before the save (12, not 11; OBSERVED 2026-12-12, not examined)
+        # tree again, one drawing more than before the save (12, not 11;
+        # OBSERVED 2026-12-12).  The tree read back is the tree written,
+        # term for term (the file's text and the term gett/2 gives,
+        # unparsed, compared 2026-12-12), so the extra drawing is CAL's
+        # redraw, not the reader's
         _stop, rep = session('contexts')
         self.assertEqual([rep['texts'][k].get('tree_drawings') for k in rep['stages']],
                          [None, 3, 3, 7, 11, 11, 11, 11, 3, 12, 12, None])

@@ -385,7 +385,10 @@ class Census(unittest.TestCase):
         # above): success +12
         # F6 eleventh milestone (decision F6-18): two rows that refused at
         # symbolizer get_atom_string/3 on an unbound atom now fail:
-        # refused -2, failure +2
+        # refused -2, failure +2: pimmcsp##csp_command_table and
+        # csp_command_parser is_system_command/3, whose atom is the
+        # census's own fresh argument (the probe, OURS), not a held
+        # binding (injection symbolizer_unbound_refuses, kl0_f6_eleventh)
         self.assertEqual(dict(out), {'success': 3936, 'failure': 1393, 'refused': 5807, 'step limit': 29,
                                      'exception': 32})
 

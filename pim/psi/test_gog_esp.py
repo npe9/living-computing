@@ -12,6 +12,12 @@ putf/3 stand-in's `\\s` of an integer in the judgement display.
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
+Injections, OBSERVED 2026-12-12 (tools/injections/kl0_f6_eleventh.json,
+putf's `~` modifier and `\\N.Md`, the F6 eleventh milestone):
+  putf_tilde_not_a_modifier: test_score_route
+  putf_nmd_removed: test_score_route
+(gog_esp.json's putf_3_missing, putf_s_past_args_refused and
+putf_s_width_precision_refused re-run after that change, as documented.)
 Injections, OBSERVED 2026-12-10, re-observed 2026-12-12 after F6-12
 (tools/injections/gog_esp.json, all 33
 caught as documented):

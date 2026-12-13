@@ -304,6 +304,11 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
 
 ## Injections
 
+F6 eleventh milestone (2026-12-12): `tools/injections/kl0_f6_eleventh.json`
+putf_tilde_not_a_modifier and putf_nmd_removed each fail test_score_route
+(OBSERVED); gog_esp.json's three putf entries re-run after the change, as
+documented.
+
 Run by `python3 tools/inject_run.py tools/injections/gog_esp.json`, 2026-12-10:
 all 33 caught as documented (OBSERVED). `test_score_route` replays the first
 five stages, so an injection that breaks them fails it too.

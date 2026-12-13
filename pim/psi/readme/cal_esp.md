@@ -41,7 +41,9 @@ The census row is left as it is (the whole archive). Narrowing it to
 ## Verdict
 
 **RUNS-MATCHES on the manual's printed answers, from the system menu to
-`halt.`** (users_manual.tex ch. 3 and ch. 7 "Examples", HELD).
+`halt.`** (users_manual.tex ch. 3 and ch. 7 "Examples", HELD). Past it,
+`--route contexts` runs 4.4.1's context commands (RUNS-NO-ORACLE; "The
+contexts route" below).
 
 - "CAL" in the system menu opens the CAL window, titled `CAL ver2.12
   (solver: alg)`, with the prompt `?-` (Fig. 2). It also opens the context
@@ -131,7 +133,8 @@ context no2), then `retrieve.`, `context(no1).`, `save("ctx").`,
   (esp_reader.SYSTEM_OPS, the ESP manual's table) before it is refused;
   only files refused before read differently (`kl0.INPUT_SYSTEM_OPS`).
   load then answers `yes`, the tree is drawn again (12 drawings, one more
-  than before the save: OBSERVED, not examined) and `context(no2).`
+  than before the save; the tree read back is the tree written, term for
+  term, so the extra drawing is CAL's redraw) and `context(no2).`
   answers `true`.
 - Pinned by test_cal_esp.Contexts; screen `cal_esp_12_contexts_load.png`.
 - Not driven: 4.3.2 file input (needs a `.cal` file; Fig. 4's `source`
