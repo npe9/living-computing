@@ -291,7 +291,7 @@ def run(upto=None, route='held'):
         inst = orig(lib, cid, m)
         if cid == 'simpos##pmacs_window':
             made['pmacs'].append(inst)
-        elif cid == 'simpos##debugger_window':
+        elif cid in ('simpos##debugger_window', 'simpos##debugger_listener_window'):
             made['debugger'].append(inst)
         return inst
     K.new_instance = recording
