@@ -81,7 +81,9 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
   309 blocks); 8c00 laid as a clause chain's head (`8c00 n`) and its
   links (`8c00 off id`), MEASURED, with the try order (the source's)
   INFERENCE (section "The pool word forms", addendum); get_atom_string/3
-  on an unbound atom fails; a no-pool read falls back to the system
+  on an unbound atom fails (F6-18, owner decision 2026-12-12: fail, the
+  recommended reading; rival flag SYMBOLIZER_UNBOUND_REFUSES kept); a
+  no-pool read falls back to the system
   operators; a tab is layout; blt 12 value/2 runs for integers and
   atoms. F6-4 examined, two readings kept, (a) recommended. 8b00 9800 /
   8b00 5800 still open.

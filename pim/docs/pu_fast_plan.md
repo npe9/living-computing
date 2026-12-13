@@ -1607,6 +1607,8 @@ F6-18. **symbolizer get_atom_string/3 on an unbound atom fails**
     rows). Rival: an exception (`kl0.SYMBOLIZER_UNBOUND_REFUSES`), which
     CAL's catcher (:229) would survive too. Either way `retrieve` shows no
     terms on the held 2.12 (psi/readme/cal_esp.md FINDING 5).
+    **Owner decision, 2026-12-12:** get_atom_string/3 on an unbound atom
+    fails (the recommended reading); the rival flag stays.
 
 F6-19. **A file read with no operator pool falls back to the system
     operators** (F6 eleventh milestone; CAL's `load("ctx").`; KWIC's kl0

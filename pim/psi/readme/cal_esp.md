@@ -118,7 +118,8 @@ context no2), then `retrieve.`, `context(no1).`, `save("ctx").`,
 - `retrieve.` stopped at `unbound argument: symbolizer get_atom_string/3`:
   the held clause (control.esp:324-328) first asks the string of a
   variable that occurs nowhere else. **Decision F6-18 (INFERENCE):** an
-  unbound atom fails, as a string, an integer or a structure does; CAL
+  unbound atom fails, as a string, an integer or a structure does
+  (owner decision 2026-12-12: fail); CAL
   answers ` no` (get_term/3 :248-250) and goes on. Rival: an exception
   (`kl0.SYMBOLIZER_UNBOUND_REFUSES`), which SIMPOS's top-level catcher
   (:catch "Return to top level", :229) would also survive. Either way
