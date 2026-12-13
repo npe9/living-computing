@@ -1,0 +1,43 @@
+% SCAFFOLDING stand-in for the class `debugger_error`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% not held and no held report documents it (named only in TR-086; the
+% gaps row CLS-debugger_error).  2026-12-13, for the CAL debugger 2.12
+% (cal-esp deb2.12, held COPY), its only held caller.
+%
+% THE CALL SITES (deb2.12, read 2026-12-13): `:raise(#debugger_error, _,
+% {}, Message)` (dmenu.esp:555 "Fail inspector") and `:raise(#debugger_
+% error, _, {}, Format, Args)` (winpar.esp:264 "Fail debugger window
+% creation (\q).", [Id]; cm.esp:466, :482; init.esp:1269; var.esp:180,
+% :262, :359; output.esp:50; util.esp:656, :692, :735): an error class
+% raised with an unused information place, an empty argument vector and a
+% message, as SIMPOS's error classes are (the error window of TM-181 p5
+% and TM-785 p3).
+%
+% LABELS: the class, raise/4 and raise/5: INTERPOLATED (selectors and
+% argument places HELD COPY call sites above; bodies OURS): the message
+% (Format with Args written as putf/3 writes it) in SIMPOS's error window
+% (standin/error_window.esp) with the items `Continue` and `Kill this
+% process` (TM-181 p5's words); `Continue` makes the raise fail
+% (INFERENCE: TR-087's "fail" recovery, as standin/debugger.esp's
+% error_in/3), `Kill this process` kills the process.
+
+class debugger_error has
+
+% INTERPOLATED (see the head)
+:raise(Class, Info, Args, Message) :- :raise(Class, Info, Args, Message, []);
+% INTERPOLATED (see the head)
+:raise(_, _, _, Format, Params) :-
+        :create(#standard_io_buffer, B), :putf(B, Format, Params),
+        :text_string(B, S),
+        :self(#process, P),
+        :show(#error_window, "debugger", P, [S],
+              [{"Continue", 0, continue, ""},
+               {"Kill this process", 0, kill, ""}], C),
+        recovered(P, C);
+
+local
+
+recovered(P, kill) :- !, :exterminate(P);
+recovered(_, _) :- fail;
+
+end.

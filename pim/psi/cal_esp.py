@@ -63,6 +63,8 @@ SRC_DIR = 'cal2.12/'
 ME = '>sys>user>pmpsi'                          # simpos_fs.ME
 HOME = ME + '>cal>cal_src'                      # INSTALL 3 "me:cal>cal_src" (HELD)
 MENU_ITEM = '{"CAL", contrainte##cal}'          # INSTALL 15 (HELD)
+DEBUGGER_ITEM = '{"CAL debugger", contrainte##cal_debugger}'   # INSTALL 15 (HELD)
+DEB_DIR = 'deb2.12/'
 T0 = time.time()
 
 
@@ -200,7 +202,33 @@ def compile_package():
     return _COMPILED
 
 
-def login_com_text(held):
+_DEB = None
+
+
+def compile_debugger():
+    """deb2.12, the CAL debugger (INSTALL 4, 12: catalogued from
+    me:cal>deb>install.esp, whose include/1 lines name every file but
+    install.esp itself), compiled into contrainte -> (templates, report)"""
+    global _DEB
+    if _DEB is None:
+        import espc
+        rep = dict(dropped=[], failed={}, refused=[])
+        defs = []
+        for name in sorted(n for n in archive() if n.startswith(DEB_DIR) and n.endswith('.esp')
+                           and n != DEB_DIR + 'install.esp'):
+            d, nerr = espc.parse_text(held_text(name), name)
+            rep['dropped'] += ['%s: %s' % (name, x) for x in espc.source_refusals(d, name)]
+            if nerr:
+                rep['dropped'].append('%s: %d items not parsed' % (name, nerr))
+            defs += d
+        ts, failed = espc.compile_classes(defs, PACKAGE)
+        rep['failed'].update({'%s##%s' % (PACKAGE, c): str(e) for c, e in failed.items()})
+        rep['refused'] += [(x.id, k, why, str(det)) for x in ts for k, why, det in x.refusals]
+        _DEB = ts, rep
+    return _DEB
+
+
+def login_com_text(held, debugger=False):
     """this session's login.com: the CAL item after the second column's
     last, the package contrainte for the held user (OURS places)"""
     anchor = '{"(Pseudo)Multi-PSI Installer",user##multi_psi_installer}'
@@ -208,11 +236,14 @@ def login_com_text(held):
     assert held.count(anchor) == 1, 'login.com: the second column\'s last item moved'
     assert held.count(pkg) == 1, 'login.com: the package line moved'
     held = held.replace(pkg, 'package :- %s .' % PACKAGE)
-    return held.replace(anchor, anchor + ',\n           ' + MENU_ITEM)
+    items = MENU_ITEM + (',\n           ' + DEBUGGER_ITEM if debugger else '')
+    return held.replace(anchor, anchor + ',\n           ' + items)
 
 
-def install(m):
-    """INSTALL on machine M"""
+def install(m, debugger=False):
+    """INSTALL on machine M; DEBUGGER: with steps 4 and 12, deb2.12 and
+    its system-menu item (the `debugger` route, 2026-12-13; the other
+    routes as before)"""
     import chal
     import mendels
     import simpos_fs as FS
@@ -228,7 +259,14 @@ def install(m):
             txtstrct.put_file(m, HOME, n[len(SRC_DIR):], text(n))
     txtstrct.put_file(m, ME, 'cal.init', text(SRC_DIR + 'cal.init'))
     f = chal.file_entry(m, 'login.com')
-    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
+    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes()), debugger))
+    if debugger:
+        for t in compile_debugger()[0]:
+            m.lib.add(t)
+            m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
+        for n in sorted(archive()):
+            if n.startswith(DEB_DIR) and not n.endswith('/'):
+                txtstrct.put_file(m, ME + '>cal>deb', n[len(DEB_DIR):], text(n))
     mendels.install_fonts(m)
     mendels.substitute_font(m, 'kanji_cal.font', 'kanji_16.font')
     import espc
@@ -249,6 +287,7 @@ def install(m):
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
     'cal_item': (977, 637),
+    'cal_debugger_item': (977, 653),
     'cal_window': (270, 380),       # inside the CAL window, below the context pane (cal_esp_2_cal.png)
 }
 # users_manual.tex ch. 3 (HELD): the keyboard cursor is in the CAL window
@@ -298,13 +337,21 @@ CONTEXTS = SESSION[:2] + [goal('alg2', 'alg:x+y=3.'),
                           command('load', 'load("ctx").'),
                           command('context2', 'context(no2).'),
                           ('halt', ['type halt.', 'key enter', 'quiet'])]
-ROUTES = {'start': SESSION, 'contexts': CONTEXTS}
+# the CAL debugger (2026-12-13): its system-menu item, INSTALL 15's second
+# line (HELD), one row under CAL's (MEASURED on the drawn menu); how far
+# it runs is psi/readme/cal_esp.md "The CAL debugger"
+DEBUGGER = []
+ROUTES = {'start': SESSION, 'contexts': CONTEXTS, 'debugger': DEBUGGER}
 
 
 def script(upto=None, route='start'):
     """[(stage, lines)] of the session ROUTE (simpos_live script lines)"""
-    out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
-           ('cal', ['click l %d %d' % POS['cal_item'], 'quiet'])] + ROUTES[route]
+    out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
+    if route == 'debugger':
+        out.append(('cal_debugger', ['click l %d %d' % POS['cal_debugger_item'], 'quiet']))
+    else:
+        out.append(('cal', ['click l %d %d' % POS['cal_item'], 'quiet']))
+    out += ROUTES[route]
     if upto:
         names = [n for n, _ in out]
         if upto in names:
@@ -324,7 +371,7 @@ def run(upto=None, route='start'):
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
-    install(sess.m)
+    install(sess.m, route == 'debugger')
     frames, texts = {}, {}
     sess.cal_texts = texts
     pending = list(marks)
@@ -432,7 +479,7 @@ def main(argv):
             out = argv[argv.index('--png') + 1]
             os.makedirs(out, exist_ok=True)
             for i, name in enumerate(frames):
-                tutorial.png(frames[name], os.path.join(out, 'cal_esp_%d_%s.png' % (i + 1, name)))
+                tutorial.png(frames[name], os.path.join(out, '%s_%d_%s.png' % ('cal_debugger' if route == 'debugger' else 'cal_esp', i + 1, name)))
         return 0
     if argv and argv[0] == 'compile':
         ts, rep = compile_package()

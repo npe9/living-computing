@@ -21,6 +21,16 @@ window gone.  The run ends there: the CAL process exterminates itself
 held code, decision F6-18), context(no1), save, all_clear, load (decision
 F6-19), context(no2), halt.
 
+--route debugger (2026-12-13, class Debugger): INSTALL 4, 12 and 15's
+second item (HELD): deb2.12 compiled into contrainte, `CAL debugger` on
+the system menu; chosen, cal_debugger's goal runs to `:create(#interpreter,
+...)` (deb.esp:212) and stops there: the class interpreter is a gaps
+RECONSTRUCT row (CLS-interpreter, REC-S6).  DebuggerUnits: the seven
+debugger stand-ins (standin/debugger_gate.esp, debugger_recorder.esp,
+debugger_stop_watch.esp, debugger_error*.esp, as_debugger_*.esp) and
+process catch_for_specified_throw/6, on a live machine, in the call forms
+of their deb2.12 call sites.
+
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the session
 tests are skipped.
@@ -43,6 +53,17 @@ F6 eleventh milestone (tools/injections/kl0_f6_eleventh.json, OBSERVED
 2026-12-12, this file's rows):
   symbolizer_unbound_refuses: Contexts test_commands, test_retrieve_answers_no, test_route, test_tree_drawings
   input_system_ops_off: Contexts test_commands, test_route, test_tree_drawings
+Added 2026-12-13 (the CAL debugger, classes Debugger and DebuggerUnits),
+OBSERVED, 7 of 7 caught:
+  gate_get_swaps: test_gate_levels
+  gate_set_any_slot: test_gate_unknown_slot_fails
+  recorder_restores_nothing: test_recorder_round_trip
+  stop_watch_no_lap: test_stop_watch_laps
+  catch_specified_missing: test_catch_for_specified_throw_runs_goal, test_stop_at_interpreter
+  debugger_item_left_out: test_menu_item, test_stop_at_interpreter
+  debugger_not_compiled: test_stop_at_interpreter
+debugger_error and debugger_error_with_retry open the error window and
+wait for a choice; no route reaches them yet, so they have no test.
 """
 import json
 import os
@@ -321,6 +342,88 @@ class Units(unittest.TestCase):
             ':create(#standard_superior_window, [], W), '
             '( X = 7, :input_data(W, W, X, c, 0, 0), fail ; true ), '
             ':read(W, S, D, C, _, _), S == W, D == 7, C == c'))
+
+
+@unittest.skipUnless(have_archive(), 'the CAL archive is not on disk')
+class Debugger(unittest.TestCase):
+    """--route debugger: the CAL debugger from the system menu"""
+
+    def test_menu_item(self):
+        # INSTALL 15: both items after the second column's last
+        import cal_esp
+        held = ('package :- user .\n  {"(Pseudo)Multi-PSI Installer",user##multi_psi_installer}]')
+        text = cal_esp.login_com_text(held, True)
+        self.assertIn('{"CAL", contrainte##cal},\n           '
+                      '{"CAL debugger", contrainte##cal_debugger}', text)
+        self.assertNotIn('CAL debugger', cal_esp.login_com_text(held))
+        stop, rep = session('debugger')
+        self.assertEqual(rep['stages'], ['menu', 'cal_debugger'])
+
+    def test_stop_at_interpreter(self):
+        stop, rep = session('debugger')
+        self.assertEqual(stop, 'simpos: send simpos##interpreter:create/3 (class class not loaded)')
+        self.assertEqual(rep['where'][0], 'contrainte##cal_debugger @d0')
+
+    def test_compiles_whole(self):
+        import cal_esp
+        ts, rep = cal_esp.compile_debugger()
+        self.assertEqual((len(ts), len(rep['dropped']), len(rep['failed'])), (33, 0, 0))
+
+
+class DebuggerUnits(unittest.TestCase):
+    """the CAL debugger's stand-ins in their deb2.12 call forms"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m = live()
+
+    def run_goal(self, text):
+        import espc
+        import kl0 as K
+        DebuggerUnits.n = getattr(DebuggerUnits, 'n', 0) + 1
+        name = 'deb_unit%d' % DebuggerUnits.n
+        src = ('class %s has\n:go(_) :- %s;\nend.\n'
+               'class deb_unit_d%d has\ninstance\nattribute debug_mode := 0;\n'
+               ':ok(_);\nend.\n') % (name, text, DebuggerUnits.n)
+        ts, failed = espc.compile_text(src, 'user')
+        self.assertFalse(failed, failed)
+        for t in ts:
+            self.m.lib.add(t)
+        self.m.reset()
+        return len(K.call_class_method(self.m, 'user##' + name, 'go', [], limit=1)) > 0
+
+    def test_gate_levels(self):
+        # init.esp:693-714: new, set target and gate, read back by get_gate/3
+        self.assertTrue(self.run_goal(
+            ':new(#debugger_gate, G), :set(G, target, {off,on,on}), '
+            ':set(G, gate, {leash,trace,trace,leash}), '
+            ':get(G, target, T), :get(G, gate, Gt), '
+            'T = {off,on,on}, Gt = {leash,trace,trace,leash}'))
+
+    def test_gate_unknown_slot_fails(self):
+        self.assertFalse(self.run_goal(':new(#debugger_gate, G), :set(G, colour, red)'))
+
+    def test_recorder_round_trip(self):
+        # break.esp:108-123: save before a break level, restore after
+        n = getattr(DebuggerUnits, 'n', 0) + 1
+        self.assertTrue(self.run_goal(
+            ':new(#deb_unit_d%d, D), D!debug_mode := trace, '
+            ':save(#debugger_recorder, D, R), D!debug_mode := step, '
+            ':restore(R, D), D!debug_mode == trace' % n))
+
+    def test_stop_watch_laps(self):
+        # cm.esp:1185-1255: create, start, stop with the phase, start_stop
+        self.assertTrue(self.run_goal(
+            ':create(#debugger_stop_watch, W), :start(W, T), :stop(W, T, input), '
+            ':start_stop(W, T, expand), '
+            'W!laps = [{expand, _, _}, {input, O, S}], O >= 0, S >= 0'))
+
+    def test_catch_for_specified_throw_runs_goal(self):
+        # deb.esp:148's form
+        n = getattr(DebuggerUnits, 'n', 0) + 1
+        self.assertTrue(self.run_goal(
+            ':self(#process, P), :new(#deb_unit_d%d, D), '
+            ':catch_for_specified_throw(P, nil, D, ok, {}, abort)' % n))
 
 
 if __name__ == '__main__':

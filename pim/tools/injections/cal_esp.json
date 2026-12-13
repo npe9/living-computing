@@ -129,6 +129,71 @@
     "test_route",
     "test_solver_smplx"
    ]
+  },
+  {
+   "name": "gate_get_swaps",
+   "file": "psi/standin/debugger_gate.esp",
+   "old": ":get(G, target, V) :- !, V = G!target;",
+   "new": ":get(G, target, V) :- !, V = G!gate;",
+   "expect": [
+    "test_gate_levels"
+   ]
+  },
+  {
+   "name": "gate_set_any_slot",
+   "file": "psi/standin/debugger_gate.esp",
+   "old": ":set(G, gate, V) :- !, G!gate := V;",
+   "new": ":set(G, gate, V) :- !, G!gate := V;\n:set(_, _, _);",
+   "expect": [
+    "test_gate_unknown_slot_fails"
+   ]
+  },
+  {
+   "name": "recorder_restores_nothing",
+   "file": "psi/standin/debugger_recorder.esp",
+   "old": ":restore(R, D) :- D!debug_mode := R!debug_mode;",
+   "new": ":restore(R, D);",
+   "expect": [
+    "test_recorder_round_trip"
+   ]
+  },
+  {
+   "name": "stop_watch_no_lap",
+   "file": "psi/standin/debugger_stop_watch.esp",
+   "old": "W!laps := [{Message, Objects, Steps} | W!laps];",
+   "new": "true;",
+   "expect": [
+    "test_stop_watch_laps"
+   ]
+  },
+  {
+   "name": "catch_specified_missing",
+   "file": "psi/standin/process.esp",
+   "old": ":catch_for_specified_throw(Process, Name, Object, Method, Args, Tag) :-\n        :refute(Object, Method, Args);",
+   "new": "",
+   "expect": [
+    "test_catch_for_specified_throw_runs_goal",
+    "test_stop_at_interpreter"
+   ]
+  },
+  {
+   "name": "debugger_item_left_out",
+   "file": "psi/cal_esp.py",
+   "old": "items = MENU_ITEM + (',\\n           ' + DEBUGGER_ITEM if debugger else '')",
+   "new": "items = MENU_ITEM",
+   "expect": [
+    "test_menu_item",
+    "test_stop_at_interpreter"
+   ]
+  },
+  {
+   "name": "debugger_not_compiled",
+   "file": "psi/cal_esp.py",
+   "old": "        for t in compile_debugger()[0]:\n            m.lib.add(t)",
+   "new": "        for t in compile_debugger()[0][:0]:\n            m.lib.add(t)",
+   "expect": [
+    "test_stop_at_interpreter"
+   ]
   }
  ]
 }

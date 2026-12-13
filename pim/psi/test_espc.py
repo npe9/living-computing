@@ -2312,6 +2312,10 @@ class Standins(unittest.TestCase):
         'simpos##error_window', 'simpos##inspector', 'simpos##shell', 'simpos##shell_command',
         'simpos##shell_stream', 'simpos##shell_window',
         'simpos##sorted_sequence', 'simpos##window_icon',                   # ICOTEXT (2026-12-10)
+        'simpos##debugger_listener_window',                                 # debugger menus (2026-12-13)
+        'simpos##debugger_error', 'simpos##debugger_error_with_retry',      # the CAL debugger (2026-12-13)
+        'simpos##debugger_gate', 'simpos##debugger_recorder', 'simpos##debugger_stop_watch',
+        'simpos##as_debugger_goal_input', 'simpos##as_debugger_input_buffer_processing',
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole

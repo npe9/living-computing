@@ -1,0 +1,17 @@
+% SCAFFOLDING stand-in for the class `as_debugger_goal_input`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% not held and no held report names it (gaps row
+% CLS-as_debugger_goal_input).  2026-12-13, for the CAL debugger 2.12.
+%
+% THE CALL SITE (deb2.12 io.esp:20-32, held COPY): a nature of
+% cal_debugger_io, between as_debugger_window_place and
+% as_debugger_input_buffer_processing; by its name the reading of a goal
+% typed in the debugger window (INFERENCE).  No method of it is reached
+% before the CAL debugger stops (psi/readme/cal_esp.md "The CAL
+% debugger"), so the class is empty: what it supplied is still SIMPOS and
+% refuses loud (kl0: "not in the stand-in").
+%
+% LABEL: INTERPOLATED (the name HELD COPY; no body yet)
+
+class as_debugger_goal_input has
+end.

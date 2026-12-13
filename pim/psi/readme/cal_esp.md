@@ -242,10 +242,12 @@ run is unchanged.
    add a note that `cal2.12/` alone is 5/3 (this page). Alternative: an
    `ONLY` entry for cal_esp, as MENDELS has. That would hide the debugger,
    which INSTALL makes part of the app.
-3. **The CAL debugger** (`deb2.12/`, the second menu item). It needs most
-   of the row's missing classes (debugger_*, kl0_compiler, purs_builtin)
-   and pcb/3, code/3, predicate_call/4. Recommended: leave it to the
-   shell/debugger rebuild agent's classes, then drive manual ch. 5.
+3. **The CAL debugger** (`deb2.12/`, the second menu item; see "The CAL
+   debugger" below). It stops at `:create(#interpreter, ...)`.
+   Recommended: reconstruct the class interpreter (REC-S6, CLS-interpreter)
+   next, as CHAL, kwic and cil need it too; then pcb/3, code/3,
+   predicate_call/4 and the other built-ins in the list below, which are
+   kl0 questions. Alternative: an OURS interpreter just for the debugger.
 4. **Window sweeps.** The manual's user sweeps the CAL, context tree and
    current context windows. Recommended: keep the OURS places (no sweep
    modelled). Alternative: a coordinator sweep for any `manipulator` window
@@ -303,3 +305,49 @@ and model in the table above has one. `input_position_missing` and
 `pmacs_read_missing` are caught only by the route's pins.
 `tree_clear_keeps_drawings` is caught by the context tree's drawings
 count, 7 -> 3 at `solver(smplx).`.
+
+## The CAL debugger (2026-12-13)
+
+`python3 -I psi/cal_esp.py run --route debugger` installs CAL with INSTALL
+steps 4 and 12 (HELD): `deb2.12/` (all files but install.esp, whose
+include/1 lines name the rest), compiled into contrainte by espc:
+33 classes, 0 dropped, 0 failed. Step 15's second item, `{"CAL debugger",
+contrainte##cal_debugger}`, goes into login.com after CAL's. The other
+routes do not install it. Screens (`--png`): `cal_debugger_1_menu.png`
+(the system menu with both CAL items) and `cal_debugger_2_cal_debugger.png`
+(after the choice: no window yet, the process stopped).
+
+It needed seven classes that are not held. They are reconstructed as
+stand-ins from their deb2.12 call sites (INTERPOLATED; bodies OURS):
+
+| class | call sites | what the stand-in does |
+|---|---|---|
+| debugger_gate | init.esp:693-714, :414-417 | slots target and gate, set/3 and get/3 |
+| debugger_recorder | break.esp:18-21, :108-123 | save/3 and restore/2 keep debug_mode (INFERENCE) |
+| debugger_stop_watch | cm.esp:1185-1255 | start/2, stop/3 and start_stop/3, the debugger's measure (OURS units) |
+| debugger_error | dmenu.esp:555, winpar.esp:264 and 9 more | raise/4 and raise/5: the error window, Continue (fails) or Kill |
+| debugger_error_with_retry | winpar.esp:266-268 | raise/4: the error window, Retry (succeeds) or Kill |
+| as_debugger_goal_input | io.esp:23 | empty: nothing is reached |
+| as_debugger_input_buffer_processing | io.esp:24 | empty: nothing is reached |
+
+process `catch_for_specified_throw/6` (deb.esp:148) is added to
+standin/process.esp in tag_catch/6's form (INTERPOLATED; no throw).
+
+**The stop:** choosing `CAL debugger` runs cal_debugger's goal to
+`create_interpreter/1`, `:create(#interpreter, Debugger, Interpreter)`
+(deb.esp:212), and it stops at `simpos##interpreter:create/3`. The class
+interpreter is not held (CLS-interpreter, REC-S6). After it the code
+would reach built-ins espc refuses: system_register/2 (5 uses),
+trace_on/0 (2), and pcb/3, code/3, set_system_register/2,
+predicate_call/4, overridden_method_call/4, set_slot/3,
+code_position/4, module_element/3, apply/2 and location/1 (1 use each).
+The `ascii#` constant macro (4 uses) has no value table. Another 61
+locals that call those are refused too. Also missing: debugger_indicator,
+as_debugger_heap_indicator, debugger_variable_with_name, dummy_debugger,
+kl0_compiler, purs_builtin, trace_exception_handler,
+standard_temporary_multi_select_menu and
+standard_temporary_scrolling_menu.
+
+Tests: `test_cal_esp.py` classes Debugger (3) and DebuggerUnits (5);
+7 injections, all caught (its header).
+
