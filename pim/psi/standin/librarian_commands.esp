@@ -40,6 +40,11 @@ class librarian_commands has
 :command(_, L, save) :- !, save(L);
 :command(_, L, classes) :- !, classes(L);
 :command(_, L, info) :- !, info(L);
+% Check, Uncompile, Delete, Predicates (2026-12-13; each labelled below)
+:command(_, L, check) :- !, check(L);
+:command(_, L, uncompile) :- !, uncompile(L);
+:command(_, L, delete) :- !, delete(L);
+:command(_, L, predicates) :- !, predicates(L);
 
 local
 
@@ -164,6 +169,134 @@ info(L) :-
         :package_lines(#librarian_commands, Lines),
         put_lines(L!text, Lines),
         :putl(L!text, "- - - - - - - -");
+
+% Check (2026-12-13): `Input Class Name.`, `@ `, then the class's state as
+% TM-181 p4's Check screen prints it (librarian.md §5.5): the class name,
+% `source   `, `template `, `   interpretive`, `   file     `, `object   `
+% and the object's code, `   compiled` or `   interpretive`.  The rows
+% come from the library_utility's check/3 (`{Label, Status}`, labels
+% padded to nine, the four TM-181 labels; librarian.md §3.2), the code
+% line from the library's compiled/1 (Compile and Uncompile set it).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (the command name TM-143 p3; the row
+% labels and order, the two code lines SCREENSHOT TM-181 p4; the question
+% as Compile's INFERENCE); check/3 INTERPOLATED (USAGE papyrus
+% library.esp.1:84-104, body OURS, psi/librarian_simpos.py check3);
+% a status printed as check/3 gives it, `present` or `none` (TM-181
+% prints a date there; no clock date is kept for a class here: OURS); a
+% class not catalogued: `Class <name> not catalogued.` (the held save's
+% words, ds_bep.esp:2060-2107, INFERENCE)
+check(L) :-
+        T = L!text,
+        asked(T, "Input Class Name.", Name),
+        :enter_atom(#symbolizer, Atom, Name),
+        checked(L, T, Name, Atom),
+        :putl(T, "- - - - - - - -");
+
+checked(L, T, Name, Atom) :-
+        :catalogued(#library, Atom),
+        :check(L!utility, [Atom], [Info]), !,
+        :putl(T, Name),
+        check_rows(T, Info, 1, Atom);
+checked(_, T, Name, _) :-
+        :append(#string, ["Class ", Name, " not catalogued."], S),
+        :putl(T, S);
+
+check_rows(_, [], _, _) :- !;
+check_rows(T, [{Label, Status} | Rs], N, Atom) :-
+        :get_atom_string(#symbolizer, Status, S),
+        :append(#string, [Label, S], Line),
+        :putl(T, Line),
+        check_code(T, N, Atom),
+        check_rows(T, Rs, N + 1, Atom);
+
+% the line under the second row (`template `) is always `   interpretive`
+% (TM-181 p4); the one under the fourth (`object   `) says which code the
+% object runs
+check_code(T, 2, _) :- !, :putl(T, "   interpretive");
+check_code(T, 4, Atom) :- :compiled(#library, Atom), !, :putl(T, "   compiled");
+check_code(T, 4, _) :- !, :putl(T, "   interpretive");
+check_code(_, _, _);
+
+% Uncompile (2026-12-13): `Input Class Name.`, `@ `, `Uncompiling <name>
+% ...`, then the held library_utility's uncompile/2 and the library's
+% uncompile/1: the class's object goes back to interpretive code (Check
+% shows `   interpretive` under `object   `), `Uncompiled <name>.`
+% LABEL: INTERPOLATED (the command name RECONSTRUCTED-FROM-MANUAL TM-143
+% p3; "the commands Compile and Uncompile switch a class between
+% interpretive and compiled code" PROSE TM-181 p4, librarian.md §2.2;
+% uncompile/2 HELD COPY ds_bep.esp:3359, an empty stub in the copy,
+% sent as held; the library's uncompile/1 OURS, psi/tools_simpos.py; the
+% words after `Uncompil` by analogy with Compile's, INFERENCE)
+uncompile(L) :-
+        T = L!text,
+        asked(T, "Input Class Name.", Name),
+        :enter_atom(#symbolizer, Atom, Name),
+        :append(#string, ["Uncompiling ", Name, " ..."], S0), :putl(T, S0),
+        uncompiled(L, T, Name, Atom);
+
+uncompiled(L, T, Name, Atom) :-
+        :uncompile(L!utility, [Atom]),
+        :uncompile(#library, Atom), !,
+        :append(#string, ["Uncompiled ", Name, "."], S), :putl(T, S);
+uncompiled(_, T, _, _) :- :putl(T, "Not uncompiled.");
+
+% Delete (2026-12-13): `Input Class Name.`, `@ `, then the command list
+% [delete(Id)] run by the held library_utility's command/2 (its
+% check_command/4 turns delete(Class) into delete/2 on [Class],
+% ds_bep.esp:3397), whose transcript (`Deleting <id>...`, ` end.`,
+% standin/librarian_delete.esp) goes to the text pane as Save's does.
+% LABEL: INTERPOLATED (the command name RECONSTRUCTED-FROM-MANUAL TM-143
+% p3; the command-list item HELD COPY ds_bep.esp:3397; delete/2 in the
+% unheld nature librarian_delete INTERPOLATED, see that file; the
+% question as Compile's INFERENCE)
+delete(L) :-
+        T = L!text,
+        asked(T, "Input Class Name.", Name),
+        :enter_atom(#symbolizer, Atom, Name),
+        transcribed(L, T, O),
+        :command(L!utility, [{delete, Atom}]),
+        untranscribed(L, O),
+        :putl(T, "- - - - - - - -");
+
+% Predicates (2026-12-13): `Input Class Name.`, `@ `, then `PREDICATE`
+% and the class's predicates, by kind: `class:`, `instance:`, `local:`,
+% one `   name/arity` a line, from the library's
+% get_predicates_with_information/4 (elements {Name, Arity, Category,
+% Code}).
+% LABEL: INTERPOLATED (the command name RECONSTRUCTED-FROM-MANUAL TM-143
+% p3; `PREDICATE` between the rules SCREENSHOT IPSJ 36239 p5, there a
+% Utility command's output, INFERENCE that it heads a predicate list;
+% get_predicates_with_information/4 USAGE examds wb_lib/astret.esp:34-44
+% with category `l`, the categories `c` and `i` INFERENCE, body OURS,
+% psi/tools_simpos.py; the kind lines and `name/arity` form OURS)
+predicates(L) :-
+        T = L!text,
+        asked(T, "Input Class Name.", Name),
+        :enter_atom(#symbolizer, Atom, Name),
+        listed_predicates(T, Name, Atom),
+        :putl(T, "- - - - - - - -");
+
+listed_predicates(T, _, Atom) :-
+        :get_predicates_with_information(#library, Atom, c, Cs),
+        :get_predicates_with_information(#library, Atom, i, Is),
+        :get_predicates_with_information(#library, Atom, l, Ls), !,
+        :putl(T, "PREDICATE"),
+        kind_lines(T, "class:", Cs),
+        kind_lines(T, "instance:", Is),
+        kind_lines(T, "local:", Ls);
+listed_predicates(T, Name, _) :-
+        :append(#string, ["Class ", Name, " not loaded."], S),
+        :putl(T, S);
+
+kind_lines(T, Head, Ps) :- :putl(T, Head), predicate_lines(T, Ps);
+
+predicate_lines(_, []) :- !;
+predicate_lines(T, [{N, A, _, _} | Ps]) :-
+        :get_atom_string(#symbolizer, N, NS),
+        :get_number_string(#symbolizer, A, AS),
+        :append(#string, ["   ", NS, "/", AS], S),
+        :putl(T, S),
+        predicate_lines(T, Ps);
 
 asked(T, Question, Answer) :-
         :putl(T, Question),
