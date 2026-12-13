@@ -899,7 +899,13 @@ def network_event_arm(m):
     crr = m.R(0x15)
     m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & M32))
     m.setR(0x16, (INT, m.R(0x16)[1] - 1))
-    m.w10 = m.M(top[1] + 12)
+    if 'w10_arm_top12' in pimf.INJECTED:
+        # F4 twenty-sixth milestone: the old reading 'W10 := [R14 + 12]
+        # (2172)' is contradicted at ipl:boot/0 9501581 (2172 'R16 <- XR -
+        # YR; MDR1 <- [MAR1++]' (mekbn) writes MDR1, not W10; the held
+        # send's (10 : 2e) is W10 as switch_on_non_list left it).  W10 is
+        # carried (Machine.w10).  Injection 'w10_arm_top12' (the old one)
+        m.w10 = m.M(top[1] + 12)
     return _arm_body(m, g, top, fp)
 
 
@@ -1065,7 +1071,14 @@ def _scsi_data_in(m, a, rec):
     off, ln = m.M(a + 4)[1], m.M(a + 5)[1]
     pos = m.M(rec + 0x10)[1]
     nw = (off + ln + 3) >> 2
-    if off or pos or ln not in DATA_IN_RUN or ln > m.M(rec + 0xd)[1]:
+    # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 13183004, length
+    # 3768): a length not run by itself whose low two bits are 0 takes the
+    # arm the run lengths (16, 1700, 7956, all whole words) take: 6528's
+    # dispatch on length & 3 = 0.  INFERENCE (a rule, checked on 3768,
+    # which it was not fitted on).  Injection 'di_len_rule_off' (only the
+    # listed lengths)
+    whole = ln & 3 == 0 and 'di_len_rule_off' not in pimf.INJECTED
+    if off or pos or not (ln in DATA_IN_RUN or whole) or ln > m.M(rec + 0xd)[1]:
         raise Unreached('the SCSI reply: data_in offset %d length %d at position %d (the'
                         ' arms past 6440 / 6448 / 6528 other than the first), not run'
                         % (off, ln, pos))
@@ -1112,7 +1125,13 @@ def packet_event_arm(m):
     crr = m.R(0x15)
     m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & M32))
     m.setR(0x16, (INT, m.R(0x16)[1] - 1))
-    m.w10 = m.M(top[1] + 12)
+    if 'w10_arm_top12' in pimf.INJECTED:
+        # F4 twenty-sixth milestone: the old reading 'W10 := [R14 + 12]
+        # (2172)' is contradicted at ipl:boot/0 9501581 (2172 'R16 <- XR -
+        # YR; MDR1 <- [MAR1++]' (mekbn) writes MDR1, not W10; the held
+        # send's (10 : 2e) is W10 as switch_on_non_list left it).  W10 is
+        # carried (Machine.w10).  Injection 'w10_arm_top12' (the old one)
+        m.w10 = m.M(top[1] + 12)
     return _arm_body(m, g, top, fp)
 
 
@@ -1209,6 +1228,7 @@ def crr_runout(m, g):
     m.setM(c + 3, (INT, (m.R(0x16)[1] - 1) & M32))
     m.setR(0x13, (INT, 0))
     m.setR(0x10, (INT, g))
+    budget = False
     if m.s.w1f[1] & PSTR_PACKET:
         # the packets (21d7-21f7, 4820-4848), as _arm_body without its save
         n = 0
@@ -1218,7 +1238,21 @@ def crr_runout(m, g):
             if m.M(a) != (INT, 0x100) or m.M(a + pk_len(m, a, ty) - 1) != (INT, PACKET_END):
                 raise Unreached('the run-out\'s packet arm: a packet at %08x not framed, not run' % a)
             if (m.M(CELL9)[1] + 1) & 0xf == 0:
-                raise Unreached('the run-out\'s packet arm: the budget exit (4838), not run')
+                if 'runout_budget_off' in pimf.INJECTED:
+                    raise Unreached('the run-out\'s packet arm: the budget exit (4838), not run')
+                # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 9501572):
+                # the budget exit as in _arm_body (4833-4839: (10 : 9) + 1,
+                # R01 := {ATOMo, rp + 1}, the packet left in the ring, pstr
+                # and the slit event left set), then the run-out's own exit
+                # below without 21f8's clear.  INFERENCE (_arm_body's
+                # reading on the run-out's path).  Injections
+                # 'runout_budget_off' (the old stop), 'runout_budget_clear'
+                # (slit_check cleared as on the plain exit, not set)
+                c9 = m.M(CELL9)
+                m.setM(CELL9, (c9[0], c9[1] + 1))
+                m.setR(1, (pimf.ATOM, a))
+                budget = True
+                break
             h = PK_HANDLERS.get(ty)
             if h is None or n > 15:
                 raise Unreached('the run-out\'s packet arm: type %x (4800 + %x), not run' % (ty, ty))
@@ -1226,14 +1260,31 @@ def crr_runout(m, g):
             m.setM(CELL9, (c9[0], c9[1] + 1))
             h(m, a)
             n += 1
-    if m.s.w1f[1]:
+    if m.s.w1f[1] and not budget:
         raise Unreached('the run-out: pstr %08x left, not run' % m.s.w1f[1])
-    m.s.flags['slit_check'] = False
+    if not budget or 'runout_budget_clear' in pimf.INJECTED:
+        m.s.flags['slit_check'] = False
+    else:
+        # the event left pending: the held words leave the slit event set
+        # (OBSERVED 9501572: the run-out entered with it clear, the packets
+        # found through pstr; which word sets it is not read, INFERENCE:
+        # 2205-2207 test pstr, 2208's reset skipped)
+        m.s.flags['slit_check'] = True
     m.setR(0x1b, (pimf.HOOK, g))
     m.setR(0x10, top)
     a = top[1]
     c2 = m.M(a + 14)
-    if c2 is None or c2[0] != pimf.FPREC or m.M(c2[1] + 1) != (INT, 0) \
+    # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 9501572, HELD 238
+    # words .. 2268 2269 226a-2271 1312 ..): the dispatch tests the foster
+    # parent's state at 2269 'alu <- (MDR1)/16', its low 16 bits, so a
+    # state {INT, 20000} (FP_REQ_BIT: the request this run-out sent at
+    # 104a-105f, C the same foster parent) is running, as 0 is.  INFERENCE
+    # (the field width from mekbn's form; only 0 and 20000 run).
+    # Injection 'runout_fp_state_low16_off' (the state must be 0)
+    st2 = c2 and m.M(c2[1] + 1)
+    running = st2 is not None and st2[0] == INT and (
+        st2[1] == 0 if 'runout_fp_state_low16_off' in pimf.INJECTED else st2[1] & 0xffff == 0)
+    if c2 is None or c2[0] != pimf.FPREC or not running \
             or m.M(c2[1] + 7) != pimf.NIL:
         raise Unreached('the run-out: the goal\'s foster parent %s (state %s), not run'
                         % (fmt(c2), fmt(c2 and m.M(c2[1] + 1))))

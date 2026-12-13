@@ -10,6 +10,9 @@ which drives the order (decision 4).
     python3 ref/pu/f4_count.py --inject NAME
     python3 ref/pu/f4_count.py --injections
     python3 ref/pu/f4_count.py --boot              from stadr's ipl:boot/0 (F4_BOOT_PINNED)
+    python3 ref/pu/f4_count.py --missing-kinds [--boot0] [N]   the census kinds (tools/boot_census/
+                                                   full_kinds.tsv) boot/0 has not run, and its
+                                                   kinds not in the census (one run, not pinned)
     python3 ref/pu/f4_count.py --census [N]        the kinds in pimm.py's first N on this route
                                                    without a set-up form or a pimf routine
     python3 ref/pu/f4_count.py --stop-form-none    the held words at the stop with FORMS
@@ -44,7 +47,10 @@ THE STEP.  For each instruction at pimf's next pc:
   3. COMPARED: the R file and the A file whole, the cells either side
      wrote this step (pimf's log, ref/pu's commit writes) - the
      written-cells compare, cheap at any heap size - W1f, istr, the
-     state.FLAGS, and the next pc (routine_check.held_npc's rule).  The
+     state.FLAGS, the next pc (routine_check.held_npc's rule), and XR
+     when pimf's XR shadow is known (decision 34, F4 twenty-sixth
+     milestone; pimf.Machine.xr: an unknown shadow is not compared, and a
+     read of it stops pimf).  The
      whole memory is compared once more at the end (pu.changed_cells).
   No projection, no masked field.  One harness write between
   instructions, labelled OURS (owner decision 20, F4 sixteenth
@@ -102,7 +108,7 @@ import pimm  # noqa: E402
 BENCH_HEAP = (0xe0000000 + u3e_ipl.PIMM_HEAP[0], 0xe0000000 + 2 * u3e_ipl.PIMM_HEAP[0])
 BOOT0_ENTRY = ('ipl', 'boot0/0')          # OURS (see THE START)
 BOOT_ENTRY = ('ipl', 'boot/0')            # stadr's predicate (--boot)
-LIMIT = 6000000                           # instructions (the pinned run stops well before; 400000 until F4 twenty-third, 3000000 until twenty-fifth)
+LIMIT = 20000000                          # instructions (the pinned run stops well before; 400000 until F4 twenty-third, 3000000 until twenty-fifth, 6000000 until twenty-sixth)
 ORDER_N = 62000                           # pimm.py's instructions for the order compare
 
 # The pinned run (2026-12-08): instructions matched, held words, distinct
@@ -328,9 +334,13 @@ F4_PINNED = {'matched': 2030, 'words': 37738, 'kinds': 97, 'order_diff': 102, 'e
 # run-out arm (pimf shoen.crr_runout) once ECR cell 10 is laid, the long
 # vectors of 32 / 128, new_module; stop b_shift_left with y a REFx to an
 # unbound cell, which the held words shift by (f4.md, twenty-fourth, 5)
-F4_BOOT_PINNED = {'matched': 2730960, 'words': 15696109, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 2730960, 'e000332d', 'wait_value'),
-                  'held': '17 words, A none written'}
+F4_BOOT_PINNED = {'matched': 13474512, 'words': 75605414, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 13474512, 'e000315e', 'set_vector_element'),
+                  'held': 'STOP 0d94: JMPF 3 case_branch without a set-up in the word before'}
+# F4 twenty-sixth milestone (2026-12-13): 2730960 -> 13474512 (decision
+# 34's XR shadow past wait_value; then the run-out's budget exit, W10
+# carried through the packet arms, new_module past 1000, and size rules;
+# f4.md twenty-sixth); was 2730960 / 15696109 / wait_value
 # F4 twenty-fifth milestone (2026-12-12): 760052 -> 2730960 (decision 31's
 # unbound row for b_shift_left / b_shift_right, the arms of f4.md's
 # twenty-fifth section); before: 760052, 4431447 words, 150 kinds, stop
@@ -720,7 +730,7 @@ INJECT = {
     'idle_proceed': {'matched': 2030, 'stop': ('pimf', 2030, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('pimf', 2027, '00000202', 'proceed')
     'idle_proceed@boot': {'_boot': True, 'matched': 2219, 'stop': ('pimf', 2219, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2216, 'stop': ('pimf', 2216, '00000202', 'proceed')
     'unify_vector_unlaid@boot': {'_boot': True, 'matched': 2721, 'stop': ('pimf', 2721, '0000021d', '?'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2718, 'stop': ('pimf', 2718, '0000021d', '?')
-    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 2730960, 'stop': ('pimf', 2730960, 'e000332d', 'wait_value'), 'end_diff': 0},   # F4 twenty-fifth (re-observed, NOT caught: runs to the stop): was 760052 b_shift_left;  # F4 twenty-fourth (re-observed, NOT caught: runs to the stop): was 660895 proceed;  # F4 twenty-third (re-observed, NOT caught: runs to the stop): was 247030 set_string_element;  # F4 twenty-second (re-observed, NOT caught: runs to the stop): was 66757 put_marked_value
+    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 13474512, 'stop': ('pimf', 13474512, 'e000315e', 'set_vector_element'), 'end_diff': 0},   # F4 twenty-sixth (re-observed, NOT caught: runs to the stop): was 2730960 wait_value;  # F4 twenty-fifth (re-observed, NOT caught: runs to the stop): was 760052 b_shift_left;  # F4 twenty-fourth (re-observed, NOT caught: runs to the stop): was 660895 proceed;  # F4 twenty-third (re-observed, NOT caught: runs to the stop): was 247030 set_string_element;  # F4 twenty-second (re-observed, NOT caught: runs to the stop): was 66757 put_marked_value
     'wake_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'wake_no_slit@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'reply_unlaid@boot': {'_boot': True, 'matched': 2220, 'stop': ('pimf', 2220, '00000201', 'proceed'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed')
@@ -845,7 +855,7 @@ INJECT = {
     'b_multiply_susp_unlaid@boot': {'_boot': True, 'matched': 5138, 'stop': ('pimf', 5138, 'e0001972', 'b_multiply'), 'end_diff': 0},   # F4 twenty-first
     'data_in_words_zero@boot': {'_boot': True, 'matched': 5509, 'stop': ('pimf', 5509, 'e0001ef7', 'wait_atom[02]'), 'end_diff': 0},   # F4 twenty-third (re-observed): was 5486 DIFF wait_integer;  # F4 twenty-second (re-observed): was 5433 get_nil
     'odpf0_refx_mar1_stale@boot': {'_boot': True, 'matched': 72418, 'stop': ('ref/pu', 72418, 'e0002c0c', 'write_marked_value'), 'end_diff': 0},   # F4 twenty-second
-    'odpf0_refx_row0@boot': {'_boot': True, 'words': 15696111, 'matched': 2730960, 'stop': ('pimf', 2730960, 'e000332d', 'wait_value'), 'end_diff': 0},   # F4 twenty-fifth (re-observed, two words more: 760077 is a second meeting): was words 4431448 at 760052;  # F4 twenty-fourth (re-observed, still one word more): was words 3741501 at 660895;  # F4 twenty-third (re-observed, still one word more): was words 1348791 at 247030;   # F4 twenty-second: caught by the held word count only (one more word, the row-0 walk's undo; the state is the same); f4_arms pmv_refx_into catches it by state
+    'odpf0_refx_row0@boot': {'_boot': True, 'words': 75605416, 'matched': 13474512, 'stop': ('pimf', 13474512, 'e000315e', 'set_vector_element'), 'end_diff': 0},   # F4 twenty-sixth (re-observed, two words more): was words 15696111 at 2730960;  # F4 twenty-fifth (re-observed, two words more: 760077 is a second meeting): was words 4431448 at 760052;  # F4 twenty-fourth (re-observed, still one word more): was words 3741501 at 660895;  # F4 twenty-third (re-observed, still one word more): was words 1348791 at 247030;   # F4 twenty-second: caught by the held word count only (one more word, the row-0 walk's undo; the state is the same); f4_arms pmv_refx_into catches it by state
     'odpf0_refx_row3@boot': {'_boot': True, 'matched': 66757, 'stop': ('DIFF', 66757, 'e0001c3f', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
     'off_odpf0_refx_hooko@boot': {'_boot': True, 'matched': 66757, 'stop': ('ref/pu', 66757, 'e0001c3f', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
     'off_odpf0_refx_undf@boot': {'_boot': True, 'matched': 68715, 'stop': ('ref/pu', 68715, 'e0002bfd', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
@@ -1007,7 +1017,7 @@ INJECT = {
     'off_nm_sub1@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
     'off_nm_cnd1@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
     'off_nm_misc@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
-    'pimf_runout_r06@boot': {'_boot': True, 'matched': 2730960, 'stop': ('pimf', 2730960, 'e000332d', 'wait_value'), 'end_diff': 0},   # F4 twenty-fourth (re-pinned twenty-fifth): NOT caught (decision 33 rival 2; R06 is inert on this route)
+    'pimf_runout_r06@boot': {'_boot': True, 'matched': 13474512, 'stop': ('pimf', 13474512, 'e000315e', 'set_vector_element'), 'end_diff': 0},   # F4 twenty-fourth (re-pinned twenty-fifth, twenty-sixth): NOT caught (decision 33 rival 2; R06 is inert on this route)
     'off_bb_susp_frame_bshl@boot': {'_boot': True, 'matched': 760052, 'stop': ('ref/pu', 760052, 'e00005a1', 'b_shift_left'), 'end_diff': 0},   # F4 twenty-fifth
     'off_bb_susp_frame_bshr@boot': {'_boot': True, 'matched': 760056, 'stop': ('ref/pu', 760056, 'e00005a5', 'b_shift_right'), 'end_diff': 0},   # F4 twenty-fifth
     'off_bb_susp_frame_sse_x@boot': {'_boot': True, 'matched': 760084, 'stop': ('ref/pu', 760084, 'e00005a7', 'set_string_element'), 'end_diff': 0},   # F4 twenty-fifth
@@ -1042,8 +1052,29 @@ INJECT = {
     'pimf_wv_content_last_r03@boot': {'_boot': True, 'matched': 1581469, 'stop': ('DIFF', 1581469, 'e000332d', 'wait_value'), 'end_diff': 0},   # F4 twenty-fifth
     'pimf_nv_top_rule_off@boot': {'_boot': True, 'matched': 2025259, 'stop': ('pimf', 2025259, 'e0002d33', 'new_vector'), 'end_diff': 0},   # F4 twenty-fifth
     'pimf_rv_chain2_atomicx_off@boot': {'_boot': True, 'matched': 2310957, 'stop': ('pimf', 2310957, 'e000313c', 'read_variable'), 'end_diff': 0},   # F4 twenty-fifth
+    'pimf_xr_shadow_off@boot': {'_boot': True, 'matched': 2730960, 'stop': ('pimf', 2730960, 'e000332d', 'wait_value'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_wv_last_xr_r19@boot': {'_boot': True, 'matched': 2730960, 'stop': ('DIFF', 2730960, 'e000332d', 'wait_value'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_xr_rv_off@boot': {'_boot': True, 'matched': 2730960, 'stop': ('pimf', 2730960, 'e000332d', 'wait_value'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_xr_rv_tag@boot': {'_boot': True, 'matched': 1555, 'stop': ('DIFF', 1555, 'e000351c', 'read_variable'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_xr_rv_chain2_first@boot': {'_boot': True, 'matched': 4695, 'stop': ('DIFF', 4695, 'e000164b', 'read_variable'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_xr_wv_fail_r19@boot': {'_boot': True, 'matched': 3670, 'stop': ('DIFF', 3670, 'e0004360', 'wait_value'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_runout_budget_off@boot': {'_boot': True, 'matched': 9501572, 'stop': ('pimf', 9501572, '00000201', 'proceed'), 'end_diff': 18},   # F4 twenty-sixth
+    'pimf_runout_budget_clear@boot': {'_boot': True, 'matched': 9501572, 'stop': ('DIFF', 9501572, '00000201', 'proceed'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_runout_fp_state_low16_off@boot': {'_boot': True, 'matched': 9501572, 'stop': ('pimf', 9501572, '00000201', 'proceed'), 'end_diff': 19},   # F4 twenty-sixth
+    'pimf_w10_arm_top12@boot': {'_boot': True, 'matched': 9501581, 'stop': ('DIFF', 9501581, 'e0003161', 'proceed'), 'end_diff': 1},   # F4 twenty-sixth
+    'pimf_nm_long_off@boot': {'_boot': True, 'matched': 9720600, 'stop': ('pimf', 9720600, 'e0002d9f', 'new_module'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_nm_long_r03_cdesc@boot': {'_boot': True, 'matched': 9720600, 'stop': ('DIFF', 9720600, 'e0002d9f', 'new_module'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_nv_class9_off@boot': {'_boot': True, 'matched': 10758096, 'stop': ('pimf', 10758096, 'e00005c7', 'new_vector'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_di_len_rule_off@boot': {'_boot': True, 'matched': 13183004, 'stop': ('pimf', 13183004, '00000201', 'proceed'), 'end_diff': 954},   # F4 twenty-sixth
+    'pimf_ns_top_rule_off@boot': {'_boot': True, 'matched': 13183327, 'stop': ('pimf', 13183327, 'e0004273', 'new_string'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_cval_strg_rule_off@boot': {'_boot': True, 'matched': 13183658, 'stop': ('pimf', 13183658, 'e000198d', 'collect_value'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_cval_refo_long_off@boot': {'_boot': True, 'matched': 13370040, 'stop': ('pimf', 13370040, 'e00032c5', 'collect_value'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_cval_refo_long_stamp@boot': {'_boot': True, 'matched': 13370040, 'stop': ('DIFF', 13370040, 'e00032c5', 'collect_value'), 'end_diff': 1},   # F4 twenty-sixth
+    'pimf_cv_long_d_off@boot': {'_boot': True, 'matched': 13370040, 'stop': ('pimf', 13370040, 'e00032c5', 'collect_value'), 'end_diff': 1},   # F4 twenty-sixth
+    'pimf_egp_nonempty_off@boot': {'_boot': True, 'matched': 13390285, 'stop': ('pimf', 13390285, 'e0000084', 'enqueue_goal_with_priority'), 'end_diff': 0},   # F4 twenty-sixth
+    'pimf_gv_vv_xx_off@boot': {'_boot': True, 'matched': 13394176, 'stop': ('pimf', 13394176, 'e0003521', 'get_value'), 'end_diff': 0},   # F4 twenty-sixth
     'b_shift_left_susp_unlaid@boot': {'_boot': True, 'matched': 760052, 'stop': ('pimf', 760052, 'e00005a1', 'b_shift_left'), 'end_diff': 0},   # F4 twenty-fifth
-    'b_shift_left_susp_cont_off@boot': {'_boot': True, 'matched': 2731388, 'stop': ('pimf', 2731388, 'e000332d', 'wait_value'), 'end_diff': 0},   # F4 twenty-fifth
+    'b_shift_left_susp_cont_off@boot': {'_boot': True, 'matched': 13474940, 'stop': ('pimf', 13474940, 'e000315e', 'set_vector_element'), 'end_diff': 0},   # F4 twenty-fifth (re-pinned twenty-sixth, count only: was 2731388 wait_value)
     'b_shift_left_susp_getv_off@boot': {'_boot': True, 'matched': 1026868, 'stop': ('pimf', 1026868, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 twenty-fifth
     'b_shift_right_susp_unlaid@boot': {'_boot': True, 'matched': 760056, 'stop': ('pimf', 760056, 'e00005a5', 'b_shift_right'), 'end_diff': 0},   # F4 twenty-fifth
     'b_shift_right_susp_cont_off@boot': {'_boot': True, 'matched': 822781, 'stop': ('pimf', 822781, '000002c7', 'b_and'), 'end_diff': 0},   # F4 twenty-fifth
@@ -2821,6 +2852,11 @@ def compare_step(m, p, pc):
                        ('istr', st.istr, plain(p.sreg.get('istr')))):
         if a != b:
             diffs.append('%s pimf %s, held %s' % (what, ST.fmt(a), ST.fmt(b)))
+    # the XR shadow (F4 twenty-sixth milestone, decision 34): a known
+    # shadow is compared with the held words' XR; an unknown one is not
+    # state (pimf.Machine.xr_in raises on its read)
+    if getattr(m, 'xr', None) is not None and m.xr != plain(p.wr.get(PU.XR)):
+        diffs.append('xr pimf %s, held %s' % (ST.fmt(m.xr), ST.fmt(plain(p.wr.get(PU.XR)))))
     for f in ST.FLAGS:
         if st.flags.get(f) != p.flags.get(f):
             diffs.append('flag %s pimf %s, held %s' % (f, st.flags.get(f), p.flags.get(f)))
@@ -3167,7 +3203,15 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'runout_r0e_off', 'nv_top_464_off', 'nv_class_d_9f_off',
            'nv_class_a17_off', 'nv_class_rule_off',
            'nv_small4_off', 'nv_top_10f_off', 'wv_content_last_r03',
-           'nv_top_rule_off', 'rv_chain2_atomicx_off'):
+           'nv_top_rule_off', 'rv_chain2_atomicx_off',
+           # F4 twenty-sixth milestone (decision 34, the XR shadow)
+           'xr_shadow_off', 'wv_last_xr_r19', 'xr_rv_off', 'xr_rv_tag', 'xr_rv_chain2_first',
+           'xr_wv_fail_r19',
+           # F4 twenty-sixth milestone, the run past 2730960
+           'runout_budget_off', 'runout_budget_clear', 'runout_fp_state_low16_off',
+           'w10_arm_top12', 'nm_long_off', 'nm_long_r03_cdesc', 'nv_class9_off',
+           'di_len_rule_off', 'ns_top_rule_off', 'cval_strg_rule_off', 'cval_refo_long_off',
+           'cval_refo_long_stamp', 'cv_long_d_off', 'egp_nonempty_off', 'gv_vv_xx_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -3936,6 +3980,53 @@ def families_check():
     return 1 if bad else 0
 
 
+CENSUS_KINDS = os.path.join(PIM, 'tools', 'boot_census', 'full_kinds.tsv')
+
+
+def census_kind_map(path=CENSUS_KINDS):
+    """the census's kinds and pimf decode name -> census kind: column 5's
+    names ('name:count', a '!' after a count marks a shape note), and
+    otherwise the name with its '[NN]' family stripped"""
+    kinds, names = [], {}
+    with open(path) as f:
+        for ln in f.read().splitlines()[1:]:
+            col = ln.split('\t')
+            if len(col) < 5:
+                continue
+            kinds.append(col[2])
+            for item in col[4].split():
+                names[item.split(':')[0]] = col[2]
+    return kinds, names
+
+
+def census_kind(name, names):
+    return names.get(name, name.split('[')[0])
+
+
+def missing_kinds(boot=True, limit=LIMIT):
+    """--missing-kinds (F4 twenty-sixth milestone): the census kinds
+    (tools/boot_census/full_kinds.tsv, pimm.py's whole boot) that the
+    counted run has not executed, and the run's kinds not in the census"""
+    kinds, names = census_kind_map()
+    out = run(BOOT_ENTRY if boot else BOOT0_ENTRY, limit, False, order=False)
+    ran = {}
+    for name, cnt in out['kinds'].items():
+        k = census_kind(name, names)
+        ran[k] = ran.get(k, 0) + cnt
+    have = [k for k in kinds if k in ran]
+    miss = [k for k in kinds if k not in ran]
+    extra = sorted(k for k in ran if k not in kinds)
+    for k in miss:
+        print('missing  %s' % k)
+    for k in extra:
+        print('extra    %s (%d)' % (k, ran[k]))
+    print('f4_count missing kinds (%s, %d matched, stop %s): %d census kinds, %d executed,'
+          ' %d missing; %d run kind(s) not in the census'
+          % ('boot/0' if boot else 'boot0/0', out['matched'],
+             out['stop'] and out['stop'][3], len(kinds), len(have), len(miss), len(extra)))
+    return 0
+
+
 def main(argv):
     if '--family-run' in argv:
         i = argv.index('--family-run')
@@ -3980,6 +4071,8 @@ def main(argv):
                  miss[0][0] if miss else -1, len(stub), sum(r[1] for r in stub),
                  stub[0][0] if stub else -1))
         return 0
+    if '--missing-kinds' in argv:
+        return missing_kinds('--boot0' not in argv, int(argv[-1]) if argv[-1].isdigit() else LIMIT)
     limit = int(argv[-1]) if argv[-1].isdigit() else LIMIT
     if '--no-families' in argv:
         FAMILIES[0] = False

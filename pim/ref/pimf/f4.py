@@ -351,7 +351,17 @@ def new_module_1eb3(m):
     e0, e1 = m.M(body), m.M(body + 1)
     if e0 != (INT, 6 << 24 | (n - 1)) or e1[0] != INT:
         raise Unreached('new_module: element 0 %s, element 1 %s, not run' % (fmt(e0), fmt(e1)))
-    if not 0 <= (n - 1) - e1[1] - 1 < NM_CODE_LIMIT:
+    ln = (n - 1) - e1[1] - 1
+    if ln < 0 or ln >= NM_CODE_LIMIT and 'nm_long_off' in pimf.INJECTED:
+        # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 9720600, HELD 1060
+        # words .. 1ed4-1ed9 1edc 1edd x 1024 1ede-1ee1 1ebd): a code length
+        # of 27ce (YR 1000, 1ed7's ALU 17ce) does NOT take 1ed7's call to
+        # 6c22 either: the held words run the same path as below 1000.  The
+        # tension is recorded, not decided: JMPF d is 'call if NOT cond'
+        # and ref/pu's 1ed7 COND is true on both sides of 1000 (CND1_WORDS
+        # reads it as the carry), so what 6c22 guards is not run.  The
+        # rest of the routine does not depend on the length (1edc-1ede are
+        # MISC_NOP_WORDS).  Injection 'nm_long_off' (the old stop)
         raise Unreached('new_module: the code length past 1000 (1ed7 -> 6c22), not run')
     m.setM(body, (pimf.CDESC, e0[1]))
     old = m.M(0xa0000003)
@@ -369,4 +379,9 @@ def new_module_1eb3(m):
         # at 754232 it held VECT0x, so the stamp was not discriminated).
         # Injection 'nm_r1f_stamp' (the old VECT0x stamp)
         m.setR(0x1f, (pimf.VECT0x if 'nm_r1f_stamp' in pimf.INJECTED else hp[0], hp[1] + 2))
-    m.setR(3, (pimf.CDESC, pimf.M32))
+    # a length past 1000: the loop count is 1ed8's {INTo, 400} (OBSERVED
+    # 9720600: 1edd run 1024 times, R03 ends {INTo, -1}), not the CDESC
+    # count, so R03's tag is INTo.  INFERENCE (one length run).  Injection
+    # 'nm_long_r03_cdesc' (CDESC as below 1000)
+    long_ = ln >= NM_CODE_LIMIT and 'nm_long_r03_cdesc' not in pimf.INJECTED
+    m.setR(3, (INT if long_ else pimf.CDESC, pimf.M32))
