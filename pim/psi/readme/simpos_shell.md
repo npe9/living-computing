@@ -105,6 +105,62 @@ form is close). The class used is TM-181 p4's `my_window`, reconstructed
 from that listing (LOW CONFIDENCE: half of each line is hidden),
 `simpos_shell.MY_WINDOW`.
 
+## The leash, the Debugger Menu and the state window (2026-12-13)
+
+The witness is the CAL debugger 2.12 (cal-esp `deb2.12/`, held COPY code,
+and its manual `deb_jman/debug.tex`, SIMPOS 7.0): DERIVED, as SIMPOS's own
+debugger manual is not held (`docs/simpos/subsystems/shell.md` §5.4.4).
+`python3 -I psi/simpos_shell.py run menus [--png DIR]` drives it
+(screens `simpos_debugger_menus_1_menu.png` ... `_22_abort.png`); the
+`debugger` session and its 17 screens are unchanged (pixel-identical).
+
+- **The Debugger Menu**: a double left click on `debugger_N` (debug.tex
+  :127-133) opens the pop-up `Debugger Menu` with `Mode_Leash`, `State`,
+  `Set Spy`, `Inspector`, `Re-display`, `Abort`, `[EXIT]` (create.esp
+  :1375-1392 `top_menu1`, the active list; the manual's figure spells
+  `Set_spy`, `Re_display`, `[Exit]`; the code agrees with the A00 video's
+  `Set Spy` and `Re-display`). It works at the prompt and at a trace
+  port. The click reaches the debugger through its own window class
+  `standin/debugger_listener_window.esp` (OURS; the shared
+  debugger_window is unchanged).
+- **The leash** (`Mode_Leash`): a choice window with `mode:` cal/all,
+  `display:` restrict/full and `leash:` full/tight/half/loose/no
+  (create.esp:1405-1424). The five levels are init.esp:704-714's target
+  {Builtin, Method, Predicate} and gate (CALL, EXIT, REDO, FAIL): `leash`
+  shows the port and asks, `trace` shows it without ` ? `, `off` hides
+  it; a level whose method target is off (half, no) traces no typed send.
+  Default `full` (TM-181 p5 answers at EXIT). mode and display are kept,
+  without effect (no CAL code runs here). The gate pane's per-port
+  switches are not built.
+- **The command words**: `retry` at EXIT or FAIL runs the box again from
+  its CALL (TM-181 p4's `Retry`; debug.tex:166); `print` writes the goal
+  in full and asks again (INFERENCE: CAL's print shows supplementary
+  arguments, which SIMPOS goals do not have).
+- **The state window** (`State`, create.esp:1453-1480, debug.tex
+  :229-282): print depth and length (trace lines: `[1,2,3|...]` at length
+  3), macro class (must be a loaded class), top-level redo (bindings, ` ?
+  `, `;` for the next solution), display vars all/used/new/no (the
+  Variable Window), variable menu on/off (the Variable Window shown or
+  hidden), heap counter and timer (`> heap : N objects`, `> time : N
+  steps`: OURS units, kl0 has no PSI heap or clock). Defaults keep the old
+  listener: display vars `all` where CAL's init.esp sets `new`.
+- **Set Spy**: a choice window `Spy window` with `PREDICATE>` and
+  `set` / `reset` / `reset all` (part of debug.tex:285-339; PACKAGE>,
+  CLASS> and the class/instance/local switches not built).
+- **Inspector**: the variables bound so far in a pop-up, the chosen one
+  inspected. **Re-display** raises both windows. **Abort**, **[EXIT]**: back.
+- The choice windows are put at (360, 280), left of the debugger (OURS: at
+  the mouse they ran off the screen's right edge).
+
+FINDING (kl0 semantics, OBSERVED): a method's primaries in every class of
+the order are alternatives, so failing back over `:getl(W, L)` runs
+standard_io_window's getl/2 and silently reads the next line. The
+debugger cuts after each read it may fail back over (top-level redo,
+`retry`).
+
+Tests: `test_simpos_shell.py` class Menus (7 tests); 12 injections, all
+caught (its header).
+
 ## The error hook (OURS mechanism)
 
 kl0 ends the whole run at a Refusal or an uncaught Raised. With

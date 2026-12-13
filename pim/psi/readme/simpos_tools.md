@@ -89,8 +89,9 @@ it is not shown, and the volume operations have nothing to act on here.
 
 `librarian.esp` answered Catalogue, Compile and Print before
 (`readme/librarian_program.md`). One added clause passes Execute, Load,
-Save, Classes and Info to `librarian_commands.esp`; Check, Uncompile,
-Delete and Predicates still answer `<Cmd>: not stood in.`
+Save, Classes and Info to `librarian_commands.esp`; since 2026-12-13 also
+Check, Uncompile, Delete and Predicates (section 2a), so no command of
+the twelve answers `<Cmd>: not stood in.` any more.
 
 The drive (`simpos_librarian_<n>_<step>.png`) catalogues, saves and loads
 the held CHAL package (IFS No.15, its files placed in `me:chal>`, read in
@@ -113,6 +114,34 @@ the held code writes HELD COPY; the class descriptor, template file,
 abolish and make_class_template models INTERPOLATED (selectors and call
 sites held, bodies OURS); Classes and Info output forms OURS ("list
 packages" is mapped to Info).
+
+## 2a. Check, Uncompile, Delete, Predicates (2026-12-13)
+
+The drive goes on after Info (`simpos_librarian_7_compile.png` ...
+`_14_classes.png`):
+
+| n | step | dialogue |
+|---|---|---|
+| 7 | compile | `Compiling chal##cal_start ...`, `Compiled chal##cal_start.` (librarian.esp's Compile) |
+| 8 | check | `chal##cal_start`, `source   present`, `template present`, `   interpretive`, `  file   present`, `object   present`, `   compiled` |
+| 9 | uncompile | `Uncompiling chal##cal_start ...`, `Uncompiled chal##cal_start.` |
+| 10 | check | the same rows, the object's line now `   interpretive` |
+| 11 | predicates | `PREDICATE`, `class:`, `   goal/1`, `instance:`, `   goal/1`, `local:` |
+| 12 | delete | `@ chal##solver_menu`, `Deleting chal##solver_menu...`, ` end.` |
+| 13 | check | `Class chal##solver_menu not catalogued.` |
+| 14 | classes | `Package: chal`, the 18 classes left |
+
+| command | what does the work | label |
+|---|---|---|
+| Check | the held library_utility's check/3, answered by its unheld nature librarian_version (`tools_simpos.py` version_check: four rows `present`/`none`); the two code lines from the library's compiled/2 | rows and lines SCREENSHOT TM-181 p4 (librarian.md §5.5); check/3 INTERPOLATED (USAGE papyrus library.esp.1:84-104); owner nature INFERENCE; `present` where TM-181 prints a date OURS (no clock date is kept); `Class <c> not catalogued.` INFERENCE (the held save's words) |
+| Uncompile | the held library_utility's uncompile/2 (an empty stub in the copy, ds_bep.esp:3359, sent as held), then the library's uncompile/2 (the entry's `compiled` mark cleared) | INTERPOLATED (TM-181 p4 PROSE: Compile/Uncompile switch interpretive and compiled code); body OURS: kl0 runs every class compiled, so only Check shows the change |
+| Delete | the command list `[delete(Id)]` through the held command/2 (its check_command/4, ds_bep.esp:3397), so the held code calls delete/2, which lives in the unheld nature librarian_delete: `standin/librarian_delete.esp` writes `Deleting <id>...`, sends the library abolish/2 (the held copy's own way to take a class out) and forget/2, then ` end.` | delete/2 INTERPOLATED (USAGE kwic dbDM.esp:1132); its words INFERENCE (as save's); forget/2 INFERENCE (the 5.0 Delete submenu's `Forget`, IPSJ 118681 Fig.2) |
+| Predicates | the library's get_predicates_with_information/4 for `c`, `i`, `l` | `PREDICATE` heading SCREENSHOT IPSJ 36239 p5 (there a Utility output; INFERENCE); the selector USAGE examds astret.esp:34-44; `c`/`i` INFERENCE; the `name/arity` lines OURS |
+
+The questions are Compile's (`Input Class Name.`, `@ `), as for Save and
+Load (INFERENCE). Tests: `test_simpos_files.py` Librarian
+test_check_screen, test_uncompile_makes_interpretive, test_predicates,
+test_delete; six injections, all caught (its header).
 
 ## 3. Shared files touched
 

@@ -145,6 +145,126 @@
     "test_run_error",
     "test_spy"
    ]
+  },
+  {
+   "name": "menu_item_manual_spelling",
+   "file": "psi/standin/debugger.esp",
+   "old": "{\"Set Spy\", 0, spy_window, \"\"},",
+   "new": "{\"Set_spy\", 0, spy_window, \"\"},",
+   "expect": [
+    "test_debugger_menu"
+   ]
+  },
+  {
+   "name": "double_click_ignored",
+   "file": "psi/standin/debugger_listener_window.esp",
+   "old": ":double_click(W, _, _) :- :put(W!input, debugger_menu);",
+   "new": ":double_click(_, _, _);",
+   "expect": [
+    "test_debugger_menu",
+    "test_inspector_from_menu",
+    "test_leash_half_and_abort",
+    "test_leash_tight_and_length",
+    "test_print_and_retry",
+    "test_spy_window",
+    "test_state_window"
+   ]
+  },
+  {
+   "name": "tight_exit_leashed",
+   "file": "psi/standin/debugger.esp",
+   "old": "gate(tight, exit, trace) :- !;",
+   "new": "gate(tight, exit, leash) :- !;",
+   "expect": [
+    "test_debugger_menu",
+    "test_inspector_from_menu",
+    "test_leash_half_and_abort",
+    "test_leash_tight_and_length",
+    "test_spy_window",
+    "test_state_window"
+   ]
+  },
+  {
+   "name": "retry_as_step",
+   "file": "psi/simpos_shell.py",
+   "old": "'retry': 'retry', 'print': 'print'}",
+   "new": "'retry': 'step', 'print': 'print'}",
+   "expect": [
+    "test_print_and_retry"
+   ]
+  },
+  {
+   "name": "print_as_step",
+   "file": "psi/simpos_shell.py",
+   "old": "'retry': 'retry', 'print': 'print'}",
+   "new": "'retry': 'retry', 'print': 'step'}",
+   "expect": [
+    "test_print_and_retry"
+   ]
+  },
+  {
+   "name": "redo_never",
+   "file": "psi/simpos_shell.py",
+   "old": "K.Atom('redo' if a in (';', '\\uff1b') else 'take')",
+   "new": "K.Atom('take')",
+   "expect": [
+    "test_state_window"
+   ]
+  },
+  {
+   "name": "length_ignored",
+   "file": "psi/simpos_shell.py",
+   "old": "else (d + 1, n, 5)",
+   "new": "else (d + 1, 0, 5)",
+   "expect": [
+    "test_leash_tight_and_length"
+   ]
+  },
+  {
+   "name": "display_vars_new_as_all",
+   "file": "psi/standin/debugger.esp",
+   "old": "shown_names(new, _, Names, Old, New) :- !, fresh(Names, Old, New);",
+   "new": "shown_names(new, All, _, _, All) :- !;",
+   "expect": [
+    "test_state_window"
+   ]
+  },
+  {
+   "name": "half_traces_methods",
+   "file": "psi/standin/debugger.esp",
+   "old": "target(half,  {off, off, on});",
+   "new": "target(half,  {off, on, on});",
+   "expect": [
+    "test_debugger_menu",
+    "test_leash_half_and_abort"
+   ]
+  },
+  {
+   "name": "spy_window_sets_nothing",
+   "file": "psi/standin/debugger.esp",
+   "old": "spied(D, set, S) :- !, D!spies := [S | D!spies];",
+   "new": "spied(_, set, _) :- !;",
+   "expect": [
+    "test_spy_window"
+   ]
+  },
+  {
+   "name": "redo_asked_not_cut",
+   "file": "psi/standin/debugger.esp",
+   "old": "        :redo_answer(#debugger, A, R), !;",
+   "new": "        :redo_answer(#debugger, A, R);",
+   "expect": [
+    "test_state_window"
+   ]
+  },
+  {
+   "name": "heap_counter_ignored",
+   "file": "psi/standin/debugger.esp",
+   "old": "heap_line(D, W, N) :- D!heap_counter == on, !,",
+   "new": "heap_line(D, W, N) :- D!heap_counter == never, !,",
+   "expect": [
+    "test_state_window"
+   ]
   }
  ]
 }

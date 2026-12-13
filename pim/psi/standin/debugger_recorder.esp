@@ -1,0 +1,30 @@
+% SCAFFOLDING stand-in for the class `debugger_recorder`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% not held and no held report names it (gaps row CLS-debugger_recorder).
+% 2026-12-13, for the CAL debugger 2.12 (cal-esp deb2.12, held COPY).
+%
+% THE CALL SITES (deb2.12 break.esp:18-21, :108-123): the break stack
+% holds "the debugger's state (debugger_recorder objects) for the break
+% function"; push/2 `:save(#debugger_recorder, D_obj, Obj)` before a
+% break level, pop/2 `:restore(Obj, D_obj)` after it, then
+% `:set_mode(IO, D_obj!debug_mode, D_obj)`.
+%
+% LABELS: save/3 and restore/2 INTERPOLATED (selectors and arguments HELD
+% COPY, above; bodies OURS): the state recorded is the debugger's
+% debug_mode, the one slot pop/2 reads straight after restore/2
+% (INFERENCE: what else the break saved is not shown).
+
+class debugger_recorder has
+
+% INTERPOLATED (see the head)
+:save(Class, D, R) :- :new(Class, R), R!debug_mode := D!debug_mode;
+
+instance
+
+% INTERPOLATED (see the head)
+attribute debug_mode := 0;
+
+% INTERPOLATED (see the head)
+:restore(R, D) :- D!debug_mode := R!debug_mode;
+
+end.

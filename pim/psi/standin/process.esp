@@ -299,6 +299,15 @@
     % INTERPOLATED: the 6-argument form; see tag_catch/5 just above.
     :tag_catch(Process, Name, Object, Method, Args, Tag) :-
         :refute(Object, Method, Args);
+    % INTERPOLATED (2026-12-13, the CAL debugger): catch_for_specified_
+    % throw/6, the form of tag_catch/6 (Process, Name, Object, Method,
+    % Args, Tag): cal-esp deb2.12 deb.esp:148 `:catch_for_specified_throw(
+    % Process, nil, Debugger, goal_with_abort_situation, {}, abort)`, the
+    % debugger's goal run as a catch point for the throw `abort` (its
+    % menus' Abort, winpar.esp:259 `:raise(#throw, abort)`).  As
+    % tag_catch: no throw is modelled, so it just runs the goal.
+    :catch_for_specified_throw(Process, Name, Object, Method, Args, Tag) :-
+        :refute(Object, Method, Args);
     % INTERPOLATED: the 9-argument form; see tag_catch/5 above.  The abort
     % goal (Abort_object, Abort_method, Abort_args) is not run: no throw.
     :tag_catch(Process, Name, Object, Method, Args,

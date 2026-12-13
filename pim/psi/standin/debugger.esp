@@ -67,6 +67,22 @@ attribute window := 0, variable_window := 0, variables := [];
 % point); the spy points, selectors (atoms); the trace lines' invocation
 % count.
 attribute name := 0, tracing := off, spies := [], calls := 0;
+% The leash, the Debugger Menu and the state window (2026-12-13; the
+% sources and labels at each method below).  DERIVED from the CAL
+% debugger 2.12 (cal-esp deb2.12, the held COPY's code, and its manual
+% deb_jman/debug.tex, SIMPOS 7.0): the leash levels full/tight/half/
+% loose/no (init.esp:693-712), the Mode_Leash window's mode and display
+% (create.esp:1405-1424), the state window's settings (create.esp
+% :1453-1480; debug.tex:229-282).  The defaults keep the listener as it
+% was before (every port leashed: TM-181 p5 answers at EXIT, which only
+% `full` leashes; all variables shown; no measure), where the CAL copy's
+% init.esp:680-690 sets display_variables `new` (OURS default, a labelled
+% difference); print depth 5 and length 7 are the CAL copy's.
+attribute leash := full, mode := cal, display := restrict,
+        print_depth := 5, print_length := 7, macro := "esp_macro_expander",
+        top_level_redo := off, display_variables := all,
+        vars_window := on, heap_counter := off, timer := off,
+        retrying := 0;
 
 % :goal(D) -- INTERPOLATED (see above): the window `debugger_N` and its
 % Variable Window, then the listener's loop for ever.
@@ -79,7 +95,7 @@ attribute name := 0, tracing := off, spies := [], calls := 0;
         :set_font(V, F), :set_label_font(V, F),
         :set_title(V, "Variable Window"), :activate(V),
         D!variable_window := V,
-        :create(#debugger_window, [{size, {ch, 44}, {ch, 14}}, {position, 720, 40}], W),
+        :create(#debugger_listener_window, [{size, {ch, 44}, {ch, 14}}, {position, 720, 40}], W),
         :set_font(W, F), :set_label_font(W, F),
         :set_title(W, Title), :activate(W),
         D!window := W,
@@ -114,8 +130,21 @@ loop(D) :- loop(D);
 listen(D) :-
         W = D!window,
         :putt(W, ":- "),
-        :getl(W, Line),
+        line_read(D, W, Line),
         answer(D, W, Line);
+
+% 2026-12-13: a line, or the Debugger Menu when the window is double
+% clicked before anything is typed (standin/debugger_listener_window.esp),
+% then the line
+line_read(D, W, Line) :-
+        :getl(W, L0),
+        menu_or_line(D, W, L0, Line);
+
+menu_or_line(D, W, debugger_menu, Line) :- !,
+        debugger_menu(D),
+        :select_window(#coordinator, W),
+        line_read(D, W, Line);
+menu_or_line(_, _, Line, Line);
 
 % 2026-12-10: a setting typed as a goal (trace., notrace., spy(S).,
 % nospy(S)., nospy., inspect(V).) or `X := W.` (the macro error, TM-181
@@ -130,18 +159,71 @@ answer(_, W, _) :- :putl(W, "> Syntax error !!"), :putl(W, "");
 
 % utter (2026-12-09, OURS): the window is the process's standard output
 % while the goal runs (process.esp standard_output/2)
-run(D, W, Goal, Names) :- :self(#process, P), :set_standard_output(P, W), exec(D, Goal), !,
-        kept(Names, D!variables, Vs),
+run(D, W, Goal, Names) :- :self(#process, P), :set_standard_output(P, W),
+        :measure(#debugger, M0),
+        exec(D, Goal), redone(D, W, Names), !,
+        measured(D, W, M0),
+        Old = D!variables,
+        kept(Names, Old, Vs),
         D!variables := Vs,
         :putl(W, "> Success !!"), :putl(W, ""),
-        shown_variables(D);
+        shown_variables(D, Names, Old);
 run(_, W, _, _) :- :putl(W, "> Fail !!"), :putl(W, "");
+
+% top-level redo (the state window, 2026-12-13): on, each solution's
+% bindings are written and ` ? ` asks; `;` asks for the next solution
+% (the goal is redone), anything else takes this one.
+% LABEL: INTERPOLATED (the setting `top-level redo : on off` DERIVED
+% debug.tex:271, create.esp:1462, default off init.esp:684; what it does,
+% Prolog's top-level `;`, INFERENCE from its name; the line's form OURS)
+redone(D, _, _) :- D!top_level_redo \== on, !;
+redone(_, _, []) :- !;
+redone(D, W, Names) :- redo_asked(W, Names, R), R \== redo;
+
+% asked once: the cut keeps a failure back over it (`;`) from going into
+% the window's other getl/2 and putt/2 primaries (kl0 combines a
+% method's primaries of every class in the order, so going back into
+% :getl reads the next line with standard_io_window's; OBSERVED
+% 2026-12-13)
+redo_asked(W, Names, R) :-
+        :variable_lines(#debugger, Names, Lines),
+        put_lines(W, Lines),
+        :putt(W, " ? "),
+        :getl(W, A),
+        :redo_answer(#debugger, A, R), !;
+
+% the heap counter and the timer (the state window): on, after the goal
+% `> heap : <n> objects` and `> time : <n> steps`.
+% LABEL: INTERPOLATED (the settings `heap counter : on off`, `time : on
+% off` and what they measure, "the heap area used, in words" and "the
+% execution time, in msec", DERIVED debug.tex:258-268, create.esp
+% :1468-1471, defaults off; the units OURS: kl0 has no PSI heap or clock,
+% so the objects made and the KL0 steps run stand in, psi/simpos_shell.py
+% measure/2, measured/4; the line form OURS)
+measured(D, W, M0) :-
+        :measured(#debugger, M0, Objects, Steps),
+        heap_line(D, W, Objects),
+        time_line(D, W, Steps);
+
+heap_line(D, W, N) :- D!heap_counter == on, !,
+        :get_number_string(#symbolizer, N, NS),
+        :append(#string, ["> heap : ", NS, " objects"], S), :putl(W, S);
+heap_line(_, _, _);
+
+time_line(D, W, N) :- D!timer == on, !,
+        :get_number_string(#symbolizer, N, NS),
+        :append(#string, ["> time : ", NS, " steps"], S), :putl(W, S);
+time_line(_, _, _);
 
 % 2026-12-10: a send traced when the debugger traces or the send is a spy
 % point (LABEL: RECONSTRUCTED-FROM-MANUAL, TM-181 p4-5, TM-229 p7: see
 % traced/2 below), else as before
 exec(D, {and, A, B}) :- !, exec(D, A), exec(D, B);
 exec(D, G) :- D!tracing \== step, unspied(D!spies, G), !, sent(G);
+% 2026-12-13: a leash whose target leaves methods out traces no send
+% (every typed goal here is a method call): LABEL DERIVED (the target
+% {Builtin, Method, Predicate}, entry.esp:645-651, init.esp:704-708)
+exec(D, G) :- target(D!leash, {_, off, _}), unspied(D!spies, G), !, sent(G);
 exec(D, G) :- traced(D, G);
 
 sent({send, Selector, Receiver, Arguments}) :- :refute(Receiver, Selector, Arguments);
@@ -168,29 +250,112 @@ traced(D, G) :-
 traced(D, G) :-
         D!calls := D!calls + 1,
         N = D!calls,
-        port(D, N, "CALL", G, A),
+        box(D, N, G);
+
+% 2026-12-13: the box run again from its CALL when `retry` is answered at
+% its EXIT or FAIL (the bindings undone by the failure back to here)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (`Retry` in the 2.x command menu,
+% TM-181 p4; "retry: run the predicate again" DERIVED debug.tex:166-167;
+% the box numbered as before, INFERENCE)
+box(D, N, G) :-
+        port(D, N, call, G, A),
         after(D, N, G, A);
+box(D, N, G) :- D!retrying == N, !,
+        D!retrying := 0,
+        box(D, N, G);
 
-after(D, N, G, fail) :- !, port(D, N, "FAIL", G, B), moded(D, B), fail;
-after(D, N, G, A) :- moded(D, A), sent(G), !, port(D, N, "EXIT", G, B), moded(D, B);
-after(D, N, G, _) :- port(D, N, "FAIL", G, B), moded(D, B), fail;
+after(D, N, G, fail) :- !, port(D, N, fail, G, B), moded(D, N, B), fail;
+after(D, N, G, A) :- moded(D, N, A), sent(G), !, port(D, N, exit, G, B), moded(D, N, B);
+after(D, N, G, _) :- D!retrying \== N, port(D, N, fail, G, B), moded(D, N, B), fail;
 
-% a port: shown and answered when tracing step by step, else not shown
-port(D, N, Port, G, A) :- D!tracing == step, !,
-        :get_number_string(#symbolizer, N, NS),
-        :goal_text(#debugger, G, T),
-        :append(#string, ["(", NS, ")1 ", Port, "> ", T, " ? "], L),
-        W = D!window,
-        :putt(W, L),
-        :getl(W, Answer),
-        :trace_answer(#debugger, Answer, A);
+% a port when tracing step by step: by the leash's gate for it (DERIVED,
+% init.esp:710-714, gate(CALL, EXIT, REDO, FAIL)): `leash` shown and
+% answered, `trace` shown without ` ? ` and not answered, `off` not
+% shown; when not tracing step by step, not shown
+port(D, N, Port, G, A) :- D!tracing == step, gate(D!leash, Port, How), !,
+        ported(D, N, Port, G, How, A), !;
 port(_, _, _, _, continue);
 
-moded(D, step) :- !, D!tracing := step;
-moded(D, skip) :- !, D!tracing := step;
-moded(D, leap) :- !, D!tracing := leap;
-moded(D, no_trace) :- !, D!tracing := off;
-moded(_, _);
+ported(_, _, _, _, off, continue) :- !;
+ported(D, N, Port, G, trace, continue) :- !,
+        port_line(D, N, Port, G, L),
+        :putl(D!window, L);
+ported(D, N, Port, G, leash, A) :-
+        port_line(D, N, Port, G, L),
+        W = D!window,
+        :append(#string, [L, " ? "], Q),
+        :putt(W, Q),
+        answered(D, N, Port, G, A);
+
+% the answer typed after ` ? `; `print` writes the goal again in full and
+% asks again; a double click opens the Debugger Menu, then asks again
+% LABEL: `print` INFERENCE (CAL's `print` shows the goal's supplementary
+% arguments, debug.tex:168-169, which a SIMPOS goal does not have: here
+% the goal without the print depth, length and the five-character
+% strings; the line form OURS); the menu at a port DERIVED (the Debugger
+% Menu is opened from the debugger window during a trace, debug.tex:127)
+answered(D, N, Port, G, A) :-
+        W = D!window,
+        :getl(W, Answer),
+        answer_of(D, N, Port, G, Answer, A);
+
+answer_of(D, N, Port, G, debugger_menu, A) :- !,
+        debugger_menu(D),
+        :select_window(#coordinator, D!window),
+        answered(D, N, Port, G, A);
+answer_of(D, N, Port, G, Answer, A) :-
+        :trace_answer(#debugger, Answer, A0),
+        printed_or(D, N, Port, G, A0, A);
+
+printed_or(D, N, Port, G, print, A) :- !,
+        :goal_text(#debugger, G, 0, 0, T),
+        W = D!window,
+        :putt(W, T),
+        :putt(W, " ? "),
+        answered(D, N, Port, G, A);
+printed_or(_, _, _, _, A, A);
+
+port_line(D, N, Port, G, L) :-
+        :get_number_string(#symbolizer, N, NS),
+        :goal_text(#debugger, G, D!print_depth, D!print_length, T),
+        port_name(Port, PN),
+        :append(#string, ["(", NS, ")1 ", PN, "> ", T], L);
+
+port_name(call, "CALL");
+port_name(exit, "EXIT");
+port_name(fail, "FAIL");
+
+% LABEL: DERIVED (cal-esp deb2.12 init.esp:704-714, agreeing with
+% debug.tex:373-386; the target's order {Builtin, Method, Predicate} is
+% the code's, entry.esp:647, where the manual's note names four: the code
+% followed)
+target(full,  {on, on, on});
+target(tight, {off, on, on});
+target(half,  {off, off, on});
+target(loose, {off, on, off});
+target(no,    {off, off, off});
+
+gate(full,  call, leash) :- !;
+gate(full,  exit, leash) :- !;
+gate(full,  fail, leash) :- !;
+gate(tight, call, leash) :- !;
+gate(tight, exit, trace) :- !;
+gate(tight, fail, leash) :- !;
+gate(half,  call, leash) :- !;
+gate(half,  exit, off) :- !;
+gate(half,  fail, leash) :- !;
+gate(loose, call, leash) :- !;
+gate(loose, exit, off) :- !;
+gate(loose, fail, trace) :- !;
+gate(no,    _,    off);
+
+moded(D, _, step) :- !, D!tracing := step;
+moded(D, _, skip) :- !, D!tracing := step;
+moded(D, _, leap) :- !, D!tracing := leap;
+moded(D, _, no_trace) :- !, D!tracing := off;
+% `retry` at EXIT or FAIL: the box is run again (box/3 above)
+moded(D, N, retry) :- !, D!retrying := N, fail;
+moded(_, _, _);
 
 unspied([], _) :- !;
 unspied([S | Ss], {send, Sel, R, A}) :- S \== Sel, unspied(Ss, {send, Sel, R, A});
@@ -244,11 +409,198 @@ kept([B | Ns], S0, S) :- append(S0, [B], S1), kept(Ns, S1, S);
 append([], L, L) :- !;
 append([X | L1], L2, [X | L3]) :- append(L1, L2, L3);
 
-shown_variables(D) :-
-        :variable_lines(#debugger, D!variables, Lines),
+% the Variable Window after a goal: by the state window's `display vars`
+% (2026-12-13): all the variables so far, used (this goal's), new (this
+% goal's not used before), no (none); with `variable menu` off the
+% window is not shown.
+% LABEL: INTERPOLATED (the four values and their meanings DERIVED
+% debug.tex:247-252, create.esp:1463-1465; `variable menu : on off` and
+% "the trace window is expanded over the variable menu" debug.tex:253-257:
+% here the Variable Window hidden, OURS; default all OURS, see the slots)
+shown_variables(D, Names, Old) :-
+        shown_names(D!display_variables, D!variables, Names, Old, Vs),
+        :variable_lines(#debugger, Vs, Lines),
         V = D!variable_window,
         :clear(V),
         put_lines(V, Lines);
+
+shown_names(all, All, _, _, All) :- !;
+shown_names(used, _, Names, _, Names) :- !;
+shown_names(new, _, Names, Old, New) :- !, fresh(Names, Old, New);
+shown_names(_, _, _, _, []);
+
+fresh([], _, []) :- !;
+fresh([[N, _] | Ns], Old, New) :- value_of(Old, N, _), !, fresh(Ns, Old, New);
+fresh([B | Ns], Old, [B | New]) :- fresh(Ns, Old, New);
+
+% ------------------------------------------------------------------
+% The Debugger Menu (2026-12-13): a double left click on the debugger's
+% window (standin/debugger_listener_window.esp) opens it; each item runs
+% its command, then the debugger goes on where it was.
+% LABEL: DERIVED (the active top menu of the CAL debugger 2.12,
+% cal-esp deb2.12 create.esp:1375-1392 `top_menu1`: Mode_Leash, State,
+% Set Spy, Inspector, Re-display, Abort, [EXIT]; the manual's figure
+% spells them Mode_Leash, State, Set_spy, Inspector, Re_display, Abort,
+% [Exit], debug.tex:139-146; the code's strings are used, which agree
+% with the A00 video's `Set Spy` and `Re-display`, simpos.wmv@129-137;
+% the menu's title `Debugger Menu` SCREENSHOT TM-126 p6 Fig 3 and the
+% window label of winpar.esp:207-227); the pop-up's place OURS
+debugger_menu(D) :-
+        :create(#standard_popup_menu,
+                [{title, "Debugger Menu"},
+                 {items_list, [{"Mode_Leash", 0, gate_window, ""},
+                               {"State", 0, state_window, ""},
+                               {"Set Spy", 0, spy_window, ""},
+                               {"Inspector", 0, inspector, ""},
+                               {"Re-display", 0, display, ""},
+                               {"Abort", 0, do_abort, ""},
+                               {"[EXIT]", 0, exit, ""}]}], M),
+        :show(M), :read(M, C),
+        menu_command(D, C), !;
+debugger_menu(_);
+
+% Mode_Leash: the mode pane's three choices (DERIVED create.esp:1405-1424:
+% `mode: ` cal / all, `display: ` restrict / full, `leash:` full / tight /
+% half / loose / no); do_it sets them, abort leaves them.  The leash
+% changes which ports stop (gate/3, target/2 above); mode and display
+% are kept and shown, with no effect here (OURS: they choose how CAL's
+% own code is traced and shown, debug.tex:178-185, and no CAL code runs
+% in this debugger).  The gate pane's per-port switches
+% (create.esp:1483-1505) are not built (OURS: the five levels only).
+menu_command(D, gate_window) :- !,
+        :create(#standard_temporary_choice_window,
+                [{choice_list, [
+                    {"mode: ", choose, cal_sw, [{"cal", cal}, {"all", all}], D!mode, ""},
+                    {"display: ", choose, display, [{"restrict", restrict}, {"full", full}], D!display, ""},
+                    {"leash:", choose, leash, [{"full", full}, {"tight", tight}, {"half", half},
+                                               {"loose", loose}, {"no", no}], D!leash, ""}]}], C),
+        :set_title(C, "Mode_Leash"),
+        shown_choice(C), :read(C, R),
+        leash_set(D, R);
+% State: the state window (DERIVED create.esp:1453-1480; debug.tex
+% :229-282, titled `CAL stat` in the manual's figure, `State window` in
+% winpar.esp's labels: the label `State window` used, OURS choice); the
+% fields print depth, length and macro class typed, the others chosen;
+% do_it sets them (abort leaves them).  The manual's [EXIT] row is the
+% standard choice window's do_it and abort here (OURS).
+menu_command(D, state_window) :- !,
+        :get_number_string(#symbolizer, D!print_depth, DS),
+        :get_number_string(#symbolizer, D!print_length, LS),
+        :create(#standard_temporary_choice_window,
+                [{choice_list, [
+                    {" print depth   >", string, print_depth, 10, DS, ""},
+                    {"       length  >", string, print_length, 10, LS, ""},
+                    {" macro class   >", string, macro, 31, D!macro, ""},
+                    {" top-level redo:", choose, top_level_redo, [{"on", on}, {"off", off}], D!top_level_redo, ""},
+                    {" display vars  :", choose, display_variables,
+                        [{"all", all}, {"used", used}, {"new", new}, {"no", no}], D!display_variables, ""},
+                    {" variable menu :", choose, vars_window, [{"on", on}, {"off", off}], D!vars_window, ""},
+                    {" heap counter  :", choose, heap_counter, [{"on", on}, {"off", off}], D!heap_counter, ""},
+                    {" timer         :", choose, timer, [{"on", on}, {"off", off}], D!timer, ""}]}], C),
+        :set_title(C, "State window"),
+        shown_choice(C), :read(C, R),
+        state_set(D, R);
+% Set Spy: the spy window (DERIVED in part, debug.tex:285-339 `Spy
+% window`: `PREDICATE>` typed, then `set`, `reset`, `reset all`; its
+% PACKAGE>, CLASS> and the class/instance/local switches are not built,
+% OURS: a spy point here is a selector, as spy/1 typed); the spy points
+% listed above the field (the manual's lower pane, OURS place)
+menu_command(D, spy_window) :- !,
+        spy_lines(D!spies, Ls),
+        :create(#standard_temporary_choice_window,
+                [{choice_list, [
+                    {"PREDICATE>", string, predicate, 20, "", ""},
+                    {"", choose, spy_command, [{"set", set}, {"reset", reset}, {"reset all", reset_all}], set, ""}
+                    | Ls]}], C),
+        :set_title(C, "Spy window"),
+        shown_choice(C), :read(C, R),
+        spy_set(D, R);
+% Inspector: the variables bound so far, one chosen, then the inspector on
+% its value (INFERENCE: CAL inspects "the predicate being run",
+% debug.tex:341-346, the SIMPOS inspector an object; the choice pop-up
+% OURS)
+menu_command(D, inspector) :- !,
+        variable_items(D!variables, 1, Is),
+        :create(#standard_popup_menu, [{title, "Inspector"}, {items_list, Is}], M),
+        :show(M), :read(M, K),
+        inspected(D, K);
+% Re-display: "the debugger window shown again" (debug.tex:148): both
+% windows raised (OURS: what is redrawn)
+menu_command(D, display) :- !,
+        :show(D!variable_window),
+        :show(D!window);
+% Abort and [EXIT]: back, nothing done (debug.tex:149 Abort "returns to
+% the debugger window without running a command")
+menu_command(_, _);
+
+% a choice window put left of the debugger's window, so it stays on the
+% screen (OURS place: a pop-up shown at the mouse there would run off the
+% screen's right edge)
+shown_choice(C) :- :set_position(C, 360, 280), :activate(C);
+
+leash_set(_, abort) :- !;
+leash_set(D, R) :-
+        value_in(R, cal_sw, M), value_in(R, display, Ds), value_in(R, leash, L),
+        D!mode := M, D!display := Ds, D!leash := L;
+
+state_set(_, abort) :- !;
+state_set(D, R) :-
+        value_in(R, print_depth, DS), number_of(DS, Dp),
+        value_in(R, print_length, LS), number_of(LS, Ln),
+        value_in(R, macro, Mc), macro_class(Mc),
+        value_in(R, top_level_redo, Redo),
+        value_in(R, display_variables, Vars),
+        value_in(R, vars_window, VW),
+        value_in(R, heap_counter, H),
+        value_in(R, timer, T), !,
+        D!print_depth := Dp, D!print_length := Ln, D!macro := Mc,
+        D!top_level_redo := Redo, D!display_variables := Vars,
+        D!heap_counter := H, D!timer := T,
+        vars_window(D, VW);
+% a field that does not read (not a number, a macro class not loaded):
+% nothing is set, and the debugger says so (OURS words)
+state_set(D, _) :- :putl(D!window, "> state not changed !!");
+
+% the macro class must be a loaded class (DERIVED: "the macro class named
+% here must inherit as_macro", debug.tex:244-246; only that it is a
+% loaded class is checked, OURS)
+macro_class(Mc) :- :macro_class(#debugger, Mc);
+
+vars_window(D, on) :- !, D!vars_window := on, :show(D!variable_window), :show(D!window);
+vars_window(D, _) :- D!vars_window := off, :hide(D!variable_window);
+
+spy_set(_, abort) :- !;
+spy_set(D, R) :- value_in(R, spy_command, reset_all), !, D!spies := [];
+spy_set(D, R) :-
+        value_in(R, predicate, P), :spy_selector(#debugger, P, S), !,
+        value_in(R, spy_command, Cmd),
+        spied(D, Cmd, S);
+spy_set(_, _);
+
+spied(D, set, S) :- !, D!spies := [S | D!spies];
+spied(D, reset, S) :- without(D!spies, S, R), D!spies := R;
+
+spy_lines([], []) :- !;
+spy_lines([S | Ss], [{T, string, no_select, no_select, 0, "", _} | Ls]) :-
+        :get_atom_string(#symbolizer, S, T),
+        spy_lines(Ss, Ls);
+
+variable_items([], _, [{"exit", 0, exit, ""}]) :- !;
+variable_items([[N, _] | Vs], K, [{T, 0, K, ""} | Is]) :-
+        :get_atom_string(#symbolizer, N, T),
+        variable_items(Vs, K + 1, Is);
+
+inspected(D, K) :- integer(K), nth_variable(D!variables, K, V), !,
+        :create(#inspector, I), :inspect(I, V);
+inspected(_, _);
+
+nth_variable([[_, V] | _], 1, V) :- !;
+nth_variable([_ | Vs], K, V) :- nth_variable(Vs, K - 1, V);
+
+value_in([{K0, V} | _], K, V) :- K0 == K, !;
+value_in([_ | R], K, V) :- value_in(R, K, V);
+
+number_of(S, N) :- :number_text(#debugger, S, N);
 
 put_lines(_, []) :- !;
 put_lines(V, [L | Ls]) :- :putl(V, L), put_lines(V, Ls);

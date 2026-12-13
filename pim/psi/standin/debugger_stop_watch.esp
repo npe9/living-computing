@@ -1,0 +1,39 @@
+% SCAFFOLDING stand-in for the class `debugger_stop_watch`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% not held and no held report names it (gaps row CLS-debugger_stop_watch).
+% 2026-12-13, for the CAL debugger 2.12 (cal-esp deb2.12, held COPY).
+%
+% THE CALL SITES (deb2.12 cm.esp:1185-1190, :1217-1255): get/3
+% `:create(#debugger_stop_watch, Watch)`, kept in the debugger's `watch`
+% slot; start/4 `:start(Watch, Time)`, stop/4 `:stop(Watch, Time,
+% Message)`, start_stop/4 `:start_stop(Watch, Time, Message)`, Message one
+% of the measured phases (input, expand, merge, interpret); the console
+% heading "- - - - - (HMMSSmmm) elapse and cpu time" (cm.esp:1204).
+%
+% LABELS: create/2, start/2, stop/3, start_stop/3 INTERPOLATED (selectors
+% and arguments HELD COPY, above; bodies OURS): Time is the debugger's
+% measure (psi/simpos_shell.py measure/2: the objects made and KL0 steps
+% run, OURS units: no PSI clock is modelled); stop/3 and start_stop/3 keep
+% {Message, Objects, Steps} in the slot `laps`, newest first (no console
+% line is written: OURS); start_stop/3 also starts the next phase.
+
+class debugger_stop_watch has
+
+% INTERPOLATED (see the head)
+:create(Class, W) :- :new(Class, W);
+
+instance
+
+% INTERPOLATED (see the head)
+attribute laps := [];
+
+% INTERPOLATED (see the head)
+:start(_, T) :- :measure(#debugger, T);
+% INTERPOLATED (see the head)
+:stop(W, T, Message) :-
+        :measured(#debugger, T, Objects, Steps),
+        W!laps := [{Message, Objects, Steps} | W!laps];
+% INTERPOLATED (see the head)
+:start_stop(W, T, Message) :- :stop(W, T, Message), :start(W, _);
+
+end.

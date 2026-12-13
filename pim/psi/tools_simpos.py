@@ -75,6 +75,38 @@ LABELS = {
     ('simpos##librarian_commands', 'class', 'package_lines', 2):
         'OURS (selector and body: the Info command\'s lines, `Package: <name> (<n> classes)` per package, '
         'name order, the system\'s own packages simpos and spec_ds left out)',
+    # the Librarian's Check, Uncompile, Delete and Predicates (2026-12-13,
+    # standin/librarian_commands.esp and librarian_delete.esp)
+    ('simpos##library', 'class', 'compiled', 2):
+        'OURS (selector and body: the class\'s object runs compiled code, i.e. the catalogue entry is marked '
+        '`compiled` by Compile, psi/librarian_simpos.py compile_, and not unmarked by Uncompile since; the '
+        'Check screen\'s line under `object` SCREENSHOT TM-181 p4 `   compiled`)',
+    ('simpos##library', 'class', 'uncompile', 2):
+        'INTERPOLATED (the library side of the Librarian\'s Uncompile: "Compile and Uncompile switch a class '
+        'between interpretive and compiled code" PROSE TM-181 p4, librarian.md §2.2; the held library_utility '
+        'uncompile/2 is an empty stub in the copy, ds_bep.esp:3359; selector OURS, as compile/2\'s; body OURS: '
+        'the catalogue entry\'s `compiled` mark cleared, the object left as it is (kl0 runs every class '
+        'compiled: no interpreter of class code is modelled, psi/readme/simpos_shell.md open decision 2); a '
+        'class not catalogued fails)',
+    ('simpos##librarian_version', 'instance', 'check', 3):
+        'INTERPOLATED (the held library_utility in spec_ds answers check/3 through one of its unheld natures; '
+        'librarian_version, "version and timestamp handling", librarian.md §2.3, INFERENCE; selector, argument '
+        'places and the four nine-character labels as PAPYRUS\'s model of library_utility check/3, '
+        'psi/librarian_simpos.py check3: USAGE papyrus library.esp.1:84-104, labels SCREENSHOT TM-181 p4; body '
+        'OURS: per class [{"source   ", S}, {"template ", S}, {"  file   ", S}, {"object   ", S}], each `present` '
+        'or `none`: source present when the class was catalogued from a file, template when it is catalogued, '
+        'file when Save wrote its template file (>sys>library>Pkg>template), object when it is loaded; TM-181 '
+        'prints dates there, no clock date is kept here)',
+    ('simpos##library', 'class', 'forget', 2):
+        'INTERPOLATED (selector INFERENCE from the 5.0 Librarian\'s Delete submenu item `Forget`, IPSJ 118681 '
+        'Fig.2, librarian.md §4.3; body OURS: the class\'s catalogue entry (its template here) dropped, so the '
+        'library no longer lists it; the object is abolish/2\'s)',
+    ('simpos##library', 'class', 'get_predicates_with_information', 4):
+        'INTERPOLATED (selector and argument places USAGE examds wb_lib/astret.esp:34-44 `:get_predicates_with_'
+        'information(#library,Id,l,^List)`, elements `{Name, Arity, Category, Code}`, librarian.md §2.2 "A second, '
+        'class-id form"; category `l` local INFERENCE there, `c` class and `i` instance INFERENCE here; body OURS: '
+        'the loaded class\'s own predicates of that kind from its template (psi/librarian.py), in name order, '
+        'Category the kind given, Code 0 (no code object is modelled); a class not loaded fails)',
     # the file manipulator (psi/standin/file_manipulator.esp; its head
     # gives the sources)
     ('simpos##file_manipulator', 'class', 'home', 2):
@@ -588,6 +620,75 @@ def install(models, K):
     new[(F, 'class', 'word_count', 5)] = word_count
     new[(F, 'class', 'dump_lines', 3)] = dump_lines
     new[(F, 'class', 'yes', 2)] = yes
+
+    def lib_compiled(m):
+        """:compiled(#library, Id) -- LABELS"""
+        cid = class_id_of(m, m.x[0])
+        e = catalogue(m).get(cid) if cid else None
+        return m.proceed() if e is not None and e.get('compiled') else m.fail()
+
+    def lib_uncompile(m):
+        """:uncompile(#library, Id) -- LABELS"""
+        cid = class_id_of(m, m.x[0])
+        e = catalogue(m).get(cid) if cid else None
+        if e is None or e.get('text') is None:
+            return m.fail()
+        e['compiled'] = False
+        return m.proceed()
+
+    def lib_forget(m):
+        """:forget(#library, Id) -- LABELS"""
+        cid = class_id_of(m, m.x[0])
+        if cid is None or cid not in catalogue(m):
+            return m.fail()
+        del catalogue(m)[cid]
+        return m.proceed()
+
+    def lib_predicates(m):
+        """:get_predicates_with_information(#library, Id, Category, ^List) -- LABELS"""
+        cid = class_id_of(m, m.x[0])
+        cat = K.deref(m.x[1])
+        kinds = {'c': 'class_preds', 'i': 'instance_preds', 'l': 'locals'}
+        if not isinstance(cat, K.Atom) or cat.name not in kinds:
+            raise K.Refusal('unbound argument' if isinstance(cat, K.Var) else 'simpos',
+                            'library get_predicates_with_information/4 category %r' % (cat,))
+        if cid is None or cid not in m.lib.templates:
+            return m.fail()
+        t = m.lib.templates[cid]
+        sels = sorted({(p.name, p.arity) for p in getattr(t, kinds[cat.name])})
+        out = K.NIL
+        for name, arity in reversed(sels):
+            out = K.Cons(K.Vec([K.Atom(name), arity, cat, 0]), out)
+        return m.proceed() if m.unify(m.x[2], out) else m.fail()
+
+    def version_check(m):
+        """:check(UT, [Id], ^[Info]) of the held library_utility -- LABELS"""
+        none, present = K.Atom('none'), K.Atom('present')
+        out, t = [], K.deref(m.x[0])
+        while isinstance(t, K.Cons):
+            cid = class_id_of(m, t.args[0])
+            if cid is None:
+                return m.fail()
+            e = catalogue(m).get(cid, {})
+            rows = [('source   ', bool(e.get('file') or e.get('loaded_from'))),
+                    ('template ', e.get('text') is not None),
+                    ('  file   ', template_file(m, cid) is not None),
+                    ('object   ', cid in m.lib.templates)]
+            info = K.NIL
+            for label, on in reversed(rows):
+                info = K.Cons(K.Vec([K.Str(label), present if on else none]), info)
+            out.append(info)
+            t = K.deref(t.args[1])
+        lst = K.NIL
+        for info in reversed(out):
+            lst = K.Cons(info, lst)
+        return m.proceed() if m.unify(m.x[1], lst) else m.fail()
+
+    new[('simpos##librarian_version', 'instance', 'check', 3)] = version_check
+    new[(L, 'class', 'compiled', 2)] = lib_compiled
+    new[(L, 'class', 'uncompile', 2)] = lib_uncompile
+    new[(L, 'class', 'forget', 2)] = lib_forget
+    new[(L, 'class', 'get_predicates_with_information', 4)] = lib_predicates
 
     C = 'simpos##librarian_commands'
     new[(C, 'class', 'type_is', 3)] = type_is

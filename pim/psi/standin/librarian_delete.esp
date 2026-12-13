@@ -12,4 +12,33 @@
 % class, as psi/test_espc.py reads them.)
 
 class librarian_delete has
+
+instance
+
+% :delete(UT, ClassIds) -- 2026-12-13, the Librarian's Delete
+% (standin/librarian_commands.esp, through the held command/2's
+% `delete(Class)` item, ds_bep.esp:3397).  "Delete classes from the
+% library" (librarian.md §2.2, row delete/2: USAGE kwic dbDM.esp:1132).
+% Each class: `Deleting <id>...`, its object taken away by the library's
+% abolish/2 (the held copy's own way to take a class out, ds_bep.esp
+% :3008-3017), its catalogue entry by the library's forget/2, then
+% ` end.`; a class not catalogued: `Class <id> not catalogued.`.
+% LABEL: INTERPOLATED (selector and arguments USAGE dbDM.esp:1132 and HELD
+% COPY ds_bep.esp:3397; owner nature librarian_delete INFERENCE,
+% librarian.md §2.3; `Deleting <id>...` and ` end.` by analogy with the
+% held save's `Saving <id>...` / ` end.`, ds_bep.esp:2096-2103,
+% INFERENCE; abolish/2 selector HELD COPY, body OURS psi/tools_simpos.py;
+% forget/2 selector INFERENCE from the 5.0 Delete submenu's `Forget`,
+% IPSJ 118681 Fig.2, body OURS psi/tools_simpos.py)
+:delete(_, []) :- !;
+:delete(UT, [Id | Ids]) :- :catalogued(#library, Id), !,
+        :putl(UT, "Deleting ", Id, "..."),
+        (:abolish(#library, Id), ! ; true),
+        :forget(#library, Id),
+        :putf(UT, "\s", [" end."]),
+        :delete(UT, Ids);
+:delete(UT, [Id | Ids]) :-
+        :putl(UT, "Class ", Id, " not catalogued."),
+        :delete(UT, Ids);
+
 end.
