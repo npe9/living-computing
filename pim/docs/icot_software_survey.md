@@ -716,6 +716,10 @@ The table is kept as the record of why each was wanted.*
 | 6 | PIMOS internal file system, earlier PIMOS versions, PSL translator | alumni; the PIM manufacturers |
 | 7 | The archive masters, and anything ICOT did not publish | JIPDEC, to which IFS "was transferred ... at July 1995" (SECONDARY, section 4.1) |
 | 8 | The "Prime Time Freeware for AI" 1-1 CD-ROM (1994) | collectors, libraries: a dated third copy of the IFS tree; low value, nothing new expected |
+| 9 | MELCOM PSI commercial system disks and recovery media (SIMPOS as machine-support software, not IFS) | Mitsubishi's commercial PSI customers (manufacturing, railway diagnosis, space systems, office automation, per the Mitsubishi documents held); independent of ICOT, possibly many copies. Lead added 2026-12-13 from an owner-supplied research note |
+| 10 | ICOT's SIMPOS cross-development host trees (mainframe compile/link, minicomputer staging, floppy-disk partial links) | TR-087 (per the same note; to be read and cited before relying on it): before the PSI ran, SIMPOS was built on a mainframe and downloaded; host backups would be a source tree, distinct from PSI disks |
+| 11 | Common ESP distribution tapes (academic, from AIR at Mitsubishi Ofuna) | university recipients named in the note: Fukui, UEC, Tsukuba, Tohoku, Seikei, Takushoku; may carry ported SIMPOS utility classes, libraries and examples |
+| 12 | Installation-site administrator archives (ANU PSI-II x2, SICS PSI-III loan) | the machines' system administrators rather than the principal investigators: shipping inventories, acceptance documents, backups, disposal records |
 
 ### 5.3 Rewrite (reconstitute), in dependency order
 
