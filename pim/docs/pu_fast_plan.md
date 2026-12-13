@@ -1431,8 +1431,20 @@ an earlier instruction left it (section 5 of the twenty-fifth).
     fail exits 3543 / 3545 / 3919, XR := R11.
 
 **Status (F4 twenty-sixth milestone, ref/pu/readme/f4.md):** decision 34
-is laid. boot0 stays 2030 (37,738 words). See f4.md twenty-sixth for
-boot/0's new count and stop.
+is laid. boot0 stays 2030 (37,738 words). boot/0 goes 2730960 ->
+13474512 (75,605,414 words, 152 kinds, end_diff 0). Along the way:
+- the run-out's packet budget exit;
+- W10 carried through the packet arms (the old '2172 W10 := [R14 + 12]'
+  reading withdrawn);
+- new_module past 1000 code words;
+- size rules for data_in, new_string and collect_value (INFERENCE);
+- enqueue_goal_with_priority onto a non-empty entry.
+
+`f4_count --missing-kinds` gives 126 of the census's 158 kinds
+executed, 32 missing, 1 extra. The stop is set_vector_element with V
+unbound two REFo away, where the held words stop in ref/pu at 0d94
+(JMPF 3 without a set-up). This is an owner question (f4.md
+twenty-sixth, section 5); the recommendation is to read 0d94 as 0d90.
 
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).

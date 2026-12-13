@@ -901,7 +901,7 @@ def network_event_arm(m):
     m.setR(0x16, (INT, m.R(0x16)[1] - 1))
     if 'w10_arm_top12' in pimf.INJECTED:
         # F4 twenty-sixth milestone: the old reading 'W10 := [R14 + 12]
-        # (2172)' is contradicted at ipl:boot/0 9501578 (2172 'R16 <- XR -
+        # (2172)' is contradicted at ipl:boot/0 9501581 (2172 'R16 <- XR -
         # YR; MDR1 <- [MAR1++]' (mekbn) writes MDR1, not W10; the held
         # send's (10 : 2e) is W10 as switch_on_non_list left it).  W10 is
         # carried (Machine.w10).  Injection 'w10_arm_top12' (the old one)
@@ -1127,7 +1127,7 @@ def packet_event_arm(m):
     m.setR(0x16, (INT, m.R(0x16)[1] - 1))
     if 'w10_arm_top12' in pimf.INJECTED:
         # F4 twenty-sixth milestone: the old reading 'W10 := [R14 + 12]
-        # (2172)' is contradicted at ipl:boot/0 9501578 (2172 'R16 <- XR -
+        # (2172)' is contradicted at ipl:boot/0 9501581 (2172 'R16 <- XR -
         # YR; MDR1 <- [MAR1++]' (mekbn) writes MDR1, not W10; the held
         # send's (10 : 2e) is W10 as switch_on_non_list left it).  W10 is
         # carried (Machine.w10).  Injection 'w10_arm_top12' (the old one)

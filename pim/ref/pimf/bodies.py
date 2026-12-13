@@ -95,7 +95,7 @@ def strg_record_free(m, rec, first=None):
         # 13; row 30a4 since the twenty-third milestone).
         # Injection 'cval_strg_cap_off'
         k = 13
-    # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 13183335, L 940,
+    # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 13183658, L 940,
     # HELD 18 words, (10 : d) as L 1987): a length not run by itself takes
     # the class formula above.  INFERENCE for each length first met by the
     # rule (listed in f4.md).  Injection 'cval_strg_rule_off' (only

@@ -658,7 +658,7 @@ def _new_string_cell(m, n):
             # new_vector's heap-top rule (twenty-fifth).  INFERENCE for each
             # size first met by the rule (listed in f4.md).  Injection
             # 'ns_top_rule_off' (only the listed sizes)
-            or n > 256 and 'ns_top_rule_off' not in pimf.INJECTED) \
+            or n > 256 and n not in NS_TOP_RUN and 'ns_top_rule_off' not in pimf.INJECTED) \
             and 'new_string_top_off' not in pimf.INJECTED:
         # (4001: F4 nineteenth milestone, OBSERVED f4_segments starts 1282
         # and 2000, string_operation's f_CopyStringMRB copy of a 4000-word
