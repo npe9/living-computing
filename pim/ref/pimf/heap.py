@@ -246,6 +246,12 @@ def new_vector_1e7a(m):
     lim = m.M(VECTOR_LIMIT_CELL)
     top = n in NV_TOP_RUN and 'nv_top_ceb_off' not in pimf.INJECTED \
         and NV_TOP_INJ.get(n) not in pimf.INJECTED
+    if n not in NV_TOP_RUN and n > 256 and 'nv_top_rule_off' not in pimf.INJECTED:
+        # F4 twenty-fifth milestone: a size past 256 not run by itself takes
+        # the heap-top arm the run sizes (10f, 464, 58f, ceb, and the
+        # 400-multiples) follow; INFERENCE for each size first met by the
+        # rule (listed in f4.md).  Injection 'nv_top_rule_off'
+        top = True
     if not (0x400 <= n or top) or not n < lim[1] or n % 0x400 and not top:
         raise Unreached('new_vector size %x: the arm not run' % n)
     h = m.popn(3)

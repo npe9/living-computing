@@ -3122,7 +3122,8 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'nv_small6_off', 'nv_small6_r03', 'exec_runout2_off',
            'runout_r0e_off', 'nv_top_464_off', 'nv_class_d_9f_off',
            'nv_class_a17_off', 'nv_class_rule_off',
-           'nv_small4_off', 'nv_top_10f_off'):
+           'nv_small4_off', 'nv_top_10f_off', 'wv_content_last_r03',
+           'nv_top_rule_off', 'rv_chain2_atomicx_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

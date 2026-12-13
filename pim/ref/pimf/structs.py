@@ -170,6 +170,21 @@ def read_variable_34a0(m):
             retag_r19(m)
             free_refo(m, c, FREE_STAMP)
             free_refo(m, t, FREE_STAMP)
+        elif t[0] == REF and m.M(t[1])[0] in (INT | 1, ATOM | 1) \
+                and 'rv_chain2_atomicx_off' not in pimf.INJECTED:
+            # F4 twenty-fifth milestone (OBSERVED ipl:boot/0 2310957, HELD
+            # 11 words 34a0-34a2 3498 3499 3440 3498 3499 3445 3454 3455: a
+            # chain of two REFo to an ATOMx): both REF cells pushed (3499
+            # twice), then the MRB-on row 3445 / 3455 undoes the second push
+            # (R19 back, the shared cell's value restored): only the first
+            # cell freed; A[x] and the cell := the value with its MRB off.
+            # Injection 'rv_chain2_atomicx_off'
+            u = m.M(t[1])
+            v = (u[0] & ~1, u[1])
+            m.setA(m.x, v)
+            m.setM(sp[1], v)
+            retag_r19(m)
+            free_refo(m, c, FREE_STAMP)
         elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x0c, 0x28):
             # (0x0c MHOOK only under 'rv_mhook_off' / 'read_hooked_off':
             # the arm above)
@@ -513,7 +528,16 @@ def wait_value_38d6(m):
         i = next(k for k in range(n) if m.M(a[1] + 1 + k) != m.M(v[1] + 1 + k))
         if refs:
             m.setA(m.y, v)
-        m.setR(3, (d[0], (n - (i + 2)) & 0xffffff))
+        if i == n - 1 and 'wv_content_last_r03' not in pimf.INJECTED:
+            # F4 twenty-fifth milestone (OBSERVED ipl:boot/0 1581469, n 4,
+            # i 3, HELD 33 words .. 353f 3540-3542 3541 3542 3541 3542 3541
+            # 3544-3546): the last words differ: the loop's last compare
+            # leaves by 3541 -> 3544, which loads R03 as the equal strings'
+            # end does (R19's word, as below), not 3543's count.  Injection
+            # 'wv_content_last_r03' (the count, the i = 1 reading)
+            m.setR(3, m.R(0x19))
+        else:
+            m.setR(3, (d[0], (n - (i + 2)) & 0xffffff))
         fail_alt_plus1(m)
         return
     if a[0] & ~1 != STRG or v[0] & ~1 != STRG or not same_string(m, a, v):
