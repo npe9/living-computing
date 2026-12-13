@@ -23,12 +23,12 @@ the source file has the detail.
 | census classes | 1 | 101 | 0 | 102 |
 | census built-ins | 138 | 0 | 0 | 138 |
 | SIMPOS programs | 0 | 35 | 3 | 38 |
-| SIMPOS stand-ins | 0 | 159 | 0 | 159 |
+| SIMPOS stand-ins | 0 | 160 | 0 | 160 |
 | fonts | 0 | 2 | 1 | 3 |
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **318** | **361** | **62** | **741** |
+| **all** | **318** | **362** | **62** | **742** |
 
 ## What next, in order (across tracks)
 
@@ -39,7 +39,7 @@ demo); tutorial-usable SIMPOS, Librarian and Pmacs first (2026-12-02); the board
 the WASM port last. An `@` group names generated rows by id prefix.
 
 1. PIM/m first, F4 past the twenty-fifth milestone (docs/pu_fast_plan.md F4 status; ref/pu/readme/f4.md "F4, twenty-fifth milestone"): ipl:boot/0 stops at 2730960, wait_value whose strings differ in the last word with A[y] held directly, where the held 3544 loads R03 := XR as the previous instruction (read_variable's 3498) left it: an owner question, recommended a pimf XR shadow set by the routines whose last XR write is known; then the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the sweep's stops (MC-F4-1..3); toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a table-format reading against the CSP's make_builtin_table (rows: `BOOT-22`, `BOOT-06`, `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `BOOT-01`)
-2. Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut down (A1, T1-T7); Pmacs's documented feature set merged 2026-12-11 (pmacs.md section 9: 20 of 21). Left: Pmacs's kana-kanji (no dictionary held; owner 2026-12-12: SKK-JISYO, GPL, committed) and the mark's drawing (owner decision 2), the Librarian's last four commands (Check, Uncompile, Delete, Predicates) and its other natures as reached, the held librarian_class_generator (L3), the debugger's leash, Debugger Menu and state window (deb2.12, DERIVED), the 5.0 session as a second script (recreation_plan.md section 1.3 item 7) (rows: `REC-S3`, `REC-S1`, `REC-S2`, `REC-S4`, `REC-A1`, `REC-A2`)
+2. Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut down (A1, T1-T7); Pmacs's documented feature set done (pmacs.md section 9: 21 of 21 since 2026-12-12, the kana-kanji conversion with SKK-JISYO as the dictionary, and the mark drawn in reverse video, owner decision 2). Left: the Librarian's last four commands (Check, Uncompile, Delete, Predicates) and its other natures as reached, the held librarian_class_generator (L3), the debugger's leash, Debugger Menu and state window (deb2.12, DERIVED), the 5.0 session as a second script (recreation_plan.md section 1.3 item 7) (rows: `REC-S3`, `REC-S1`, `REC-S2`, `REC-S4`, `REC-A1`, `REC-A2`)
 3. The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme's open decisions): PAPYRUS after its proof (a=>(a=>b)=>b proved; the main pane drawn blank, a stand-in redraw; past the held clauses, F6-16/17), GRAPE at make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held definition: open decision 11), EUODHILOS at read_with_code/4, COGITO's .con route (open decision 1), GOG's [exit] and its score route's next move (the winner displayed; putf \3.3~d), Utter's next turn's menu (the save memory full, a window stand-in finding), TXTSTRCT's structure display; ICOTEXT is parked at LAX (owner 2026-12-10) (rows: `APP-E:papyrus`, `APP-E:fuzclust`, `APP-E:euod`, `APP-E:sum`, `APP-E:gog_esp`, `APP-E:utter`, `APP-E:txtstrct`, `FONT-kanji28`)
 4. The census applications by census cost (apps_plan.md section 1 E5's line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor shows no window, psi/readme/kwic_esp.md), then CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per class or built-in, shared across the apps (rows: `APP-E:cal_esp`, `APP-E:kwic_esp`, `APP-E:cil`, `APP-E:kappa2`, 102 `CLS-*` rows, 138 `BLT-*` rows)
 5. F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (F6-10..F6-12 done 2026-12-12: pmi ce, blt 6a, blt 6c; structure/1 on a string; KWIC's questions F6-13..F6-15: the `##` term, class_name/2, espc new_atom/1 and value/2, value/2's meaning on an atom open), the pool's cell image (8c00 / 8b00 forms, a recommendation), F6-11's sign run on the held words, F6-4's two-float arm (open); sysinit's init microcode (F6-5..F6-9 done 2026-12-11) (rows: `REC-H1`, `REC-H2`, `REC-H3`)
@@ -69,10 +69,10 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (157 files with methods) | 1292 | 98 | 79 | 0 | 75 | 594 | 215 | 0 | 4 | 0 | 227 | 0 | block 1261, group 31 |
+| ESP stand-ins (158 files with methods) | 1302 | 98 | 79 | 0 | 75 | 594 | 215 | 0 | 4 | 0 | 237 | 0 | block 1271, group 31 |
 | Python models | 171 | 2 | 1 | 0 | 14 | 79 | 32 | 0 | 0 | 0 | 43 | 0 | LABELS 112, docstring 40, module 19 |
 
-58 of the 215 stand-in files define no method of their own (natures and slots only).
+58 of the 216 stand-in files define no method of their own (natures and slots only).
 
 Spot check of the cited pages (`docs/simpos/standin_spotcheck_2026-12-09.tsv`; a sample of
 45 methods whose label cites a manual page, chosen by `standin_audit.py --sample`): PASS 45.
@@ -647,7 +647,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | REC-A6 | A6 The FGCS'92 PIM/m benchmarks | RECONSTRUCT | verdict partial; today: - | search the TRs for printed text before calling any of them lost. | `docs/recreation_plan.md` |
 | REC-A7 | A7 helic2's missing files (about 390 of 590) and rodin's modules (4 of 111 recovered) | RECONSTRUCT | verdict unknown; today: - | check new HELIC-II (IFS No.100) for helic2's files first (`apps_plan.md` §2). This is a check inside held archives, not recreation. | `docs/recreation_plan.md` |
 
-### SIMPOS stand-ins (159)
+### SIMPOS stand-ins (160)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -691,7 +691,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-debugger_window | debugger_window: 6 of 6 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 6 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/debugger_window.esp` |
 | SI-directory | directory: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/directory.esp` |
 | SI-editor_command_interpreter | editor_command_interpreter: 15 of 15 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1, INFERENCE 2, OURS 12 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/editor_command_interpreter.esp` |
-| SI-editor_text_buffer | editor_text_buffer: 49 of 52 methods not PRINTED/HELD | RECONSTRUCT | HELD 3, INTERPOLATED 29, INFERENCE 2, OURS 18 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/editor_text_buffer.esp` |
+| SI-editor_text_buffer | editor_text_buffer: 52 of 55 methods not PRINTED/HELD | RECONSTRUCT | HELD 3, INTERPOLATED 29, INFERENCE 2, OURS 21 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/editor_text_buffer.esp` |
 | SI-editor_yank_buffer | editor_yank_buffer: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/editor_yank_buffer.esp` |
 | SI-error_window | error_window: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/error_window.esp` |
 | SI-esp_macro_expander | esp_macro_expander: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/esp_macro_expander.esp` |
@@ -706,6 +706,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-hash_index | hash_index: 10 of 10 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 9, READ 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/hash_index.esp` |
 | SI-inferior_io_form | inferior_io_form: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 2, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/inferior_io_form.esp` |
 | SI-inspector | inspector: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/inspector.esp` |
+| SI-kana_kanji_dictionary | kana_kanji_dictionary: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | OURS 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/kana_kanji_dictionary.esp` |
 | SI-labeled_sash | labeled_sash: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 2, INFERENCE 4, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/labeled_sash.esp` |
 | SI-librarian | librarian: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/librarian.esp` |
 | SI-librarian_catalogue | librarian_catalogue: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/librarian_catalogue.esp` |
@@ -766,7 +767,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-sorted_sequence | sorted_sequence: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/sorted_sequence.esp` |
 | SI-sound_generator | sound_generator: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/sound_generator.esp` |
 | SI-standard_choice_window | standard_choice_window: 16 of 16 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 13, INFERENCE 1, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_choice_window.esp` |
-| SI-standard_editor | standard_editor: 93 of 110 methods not PRINTED/HELD | RECONSTRUCT | HELD 17, INTERPOLATED 47, INFERENCE 6, OURS 40 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_editor.esp` |
+| SI-standard_editor | standard_editor: 94 of 111 methods not PRINTED/HELD | RECONSTRUCT | HELD 17, INTERPOLATED 47, INFERENCE 6, OURS 41 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_editor.esp` |
 | SI-standard_input_file | standard_input_file: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2, INFERENCE 2, OURS 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_input_file.esp` |
 | SI-standard_input_text_buffer_accessor | standard_input_text_buffer_accessor: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 3, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_input_text_buffer_accessor.esp` |
 | SI-standard_io_buffer | standard_io_buffer: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INTERPOLATED 1, INFERENCE 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_io_buffer.esp` |
@@ -775,7 +776,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-standard_multi_column_menu | standard_multi_column_menu: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_multi_column_menu.esp` |
 | SI-standard_output_file | standard_output_file: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_output_file.esp` |
 | SI-standard_output_text_buffer_accessor | standard_output_text_buffer_accessor: 11 of 11 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 7, INFERENCE 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_output_text_buffer_accessor.esp` |
-| SI-status_band | status_band: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | OURS 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/status_band.esp` |
+| SI-status_band | status_band: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | OURS 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/status_band.esp` |
 | SI-stop_watch | stop_watch: 1 of 5 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 4, INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/stop_watch.esp` |
 | SI-stream | stream: 4 of 7 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 3, INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/stream.esp` |
 | SI-stream_set | stream_set: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/stream_set.esp` |
@@ -790,7 +791,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-waiting_queue | waiting_queue: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/waiting_queue.esp` |
 | SI-window | window: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/window.esp` |
 | SI-window_icon | window_icon: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | OURS 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/window_icon.esp` |
-| SI-window_pane | window_pane: 49 of 50 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 1, INTERPOLATED 28, OURS 21 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/window_pane.esp` |
+| SI-window_pane | window_pane: 50 of 51 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 1, INTERPOLATED 28, OURS 22 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/window_pane.esp` |
 | SI-window_subsystem | window_subsystem: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/window_subsystem.esp` |
 | SI-with_bell | with_bell: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_bell.esp` |
 | SI-with_border | with_border: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_border.esp` |

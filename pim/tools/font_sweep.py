@@ -93,6 +93,8 @@ ALLOW_PARTNER = {
     ('kl1graph', 'window_pane<-user##pp_window_mnger'): NO_FONT + ' (｀ from b_8_14)',
     ('mendels', 'simpos##as_menu'): STANDIN + " (MENDELS's command bar)",
     ('mendels', 'simpos##menu_pane'): STANDIN + " (MENDELS's menus)",
+    ('pmacs_kanji', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text; Pmacs is lost, no font named)",
+    ('pmacs_kanji', 'simpos##menu_pane'): STANDIN + " (Pmacs's KANAKAN menu, a stand-in's own)",
 }
 
 

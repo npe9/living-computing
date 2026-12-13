@@ -105,6 +105,21 @@ class status_band has
         :fill(#bitmap_display, L, 972, 640, Ch + 4, set),
         boxed(Id, Cw, Ch, Kind, N);
 
+% :show_conversion(#status_band, Row1, Row2) -- OURS selector (Pmacs's
+% kana-kanji conversion, 2026-12-12, pmacs.md §9 row J): the band given
+% over to a conversion, as the museum video shows it (simpos.wmv@108-113,
+% SCREENSHOT): black, Row1 (the numbered candidates) and Row2 (the key
+% help) in white on its two rows, kanji and kana from kanji_16.font (as
+% every code test_11 lacks here).  draw/1 puts the band back.  Which class
+% drew the conversion band is not held (the keyboard handler, IPSJ 114007
+% §4); its rows' places are this band's (OURS).
+% INTERPOLATED (selector and body OURS): basis above.
+:show_conversion(Class, Row1, Row2) :-
+        :default_font(#bitmap_display, Id, Cw, _),
+        :fill(#bitmap_display, 0, 944, 1280, 80, set),
+        text(Id, Cw, Row1, 8, 952, _),
+        text(Id, Cw, Row2, 8, 974, _);
+
 local
 
 % the date at the right of row 2 (see the head comment)

@@ -453,6 +453,27 @@ attribute narrow_head := 0, narrow_tail := 0;
 % INTERPOLATED (selector and body OURS): the note above.
 :get_mark(B, M) :- M0 = B!mark, M0 \== none, !, inside(M0, B!length, M);
 
+% THE INPUT START POINT (2026-12-12, pmacs.md §4.2, §9 row J): where the
+% codes typed in word-processor mode since the last conversion began
+% (standard_editor.esp KANA-KANJI CONVERSION), `none` when no such input
+% is pending.  That Pmacs has an input start point and shows it is
+% RECONSTRUCTED-FROM-MANUAL (KWIC classSpec.doc:1317, a marker "like
+% pmacs's input start point"); that it is the start of the input still to
+% be converted is INFERENCE; kept in the buffer beside the mark, so the
+% display draws both (pmacs_display.esp THE MARK), OURS.
+% INTERPOLATED (representation OURS): see the note above.
+attribute input_start := none;
+% :set_input_start(B, P) -- OURS selector: the input start point at P.
+% INTERPOLATED (selector and body OURS): see THE INPUT START POINT, pmacs.md §4.2.
+:set_input_start(B, P) :- B!input_start := P;
+% :clear_input_start(B) -- OURS selector: no input pending.
+% INTERPOLATED (selector and body OURS): see THE INPUT START POINT, pmacs.md §4.2.
+:clear_input_start(B) :- B!input_start := none;
+% :get_input_start(B, P) -- OURS selector: the input start point; fails
+% when none is set or the point is before it (the input deleted, OURS).
+% INTERPOLATED (selector and body OURS): see THE INPUT START POINT, pmacs.md §4.2.
+:get_input_start(B, P) :- P0 = B!input_start, P0 \== none, P0 =< B!point, !, P = P0;
+
 % :move_to_cell(B, Line, Col) -- OURS selector: the point to column Col
 % of line Line (from 0), or the line's end if it is shorter; the last
 % line if there are fewer lines (pmacs.md §4.6, cursor_with_mouse/1 and

@@ -191,6 +191,7 @@ attribute wp_mode := 1;
 % the typed line: a key#lf (10) at the point of the window's text buffer
 % (editor_text_buffer.esp).  Bound to RETURN (key#cr, below, OURS).
 % Window M10: in the buffer the editor visits (current_buffer/2).
+:carriage_return(Editor) :- pending_input(Editor, B, _, _), !, :clear_input_start(B);
 :carriage_return(Editor) :-
         :current_buffer(Editor, B),
         :insert_code(B, 10);
@@ -658,6 +659,12 @@ attribute wp_mode := 1;
 attribute overwrite_mode := 0, next_new_line := 0;
 attribute distinguish_case := 0, auto_save_interval := 0, comment_column := 32;
 attribute typed := 0, last_search := [], package := "user", romaji := 0;
+% KANA-KANJI CONVERSION (2026-12-12, pmacs.md §9 row J): the state
+% variable kanji_selection, 0 sequential selection (逐次選択), 1 batch
+% selection (一括選択).  RECONSTRUCTED-FROM-MANUAL that the user chooses
+% between the two (IPSJ 114007 §4); that the choice is a state variable
+% (IPSJ §5) INFERENCE; the name and the default (sequential) OURS.
+attribute kanji_selection := 0;
 
 % THE BINDINGS (pmacs.md §9; the table's key column).  CIL man/
 % editor.tex:75-76 (m-< m->), :104-117 (c-s, c-r), :121 (c-x c-v), :124
@@ -710,6 +717,7 @@ attribute typed := 0, last_search := [], package := "user", romaji := 0;
 % variables at their defaults it is window M10's insert_code/2 at the
 % point.
 % INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 rows V, A, G.
+:self_insert(Editor, X) :- Editor!wp_mode == 0, !, wp_typed(Editor, X);
 :self_insert(Editor, X) :-
         Editor!overwrite_mode == 0, Editor!auto_save_interval == 0, !,
         buffer(Editor, B), typed_in(Editor, B, X);
@@ -1045,15 +1053,90 @@ attribute typed := 0, last_search := [], package := "user", romaji := 0;
 % word_processor_mode, kana <-> romaji for romaji_mode, shown as
 % "Japanese input (kana, kanji)", "Japanese input (letters)" and "letter
 % input").  The primaries here switch the editor's modes the same way
-% (wp_mode 0 on, 1 off, as word_processor_mode/2; romaji 1 on): kept,
-% changing nothing typed (OURS).  INFERENCE.  The conversion itself (IPSJ
-% 114007 §4) is convert_region/1 (pmacs.md §9 row J).
+% (wp_mode 0 on, 1 off, as word_processor_mode/2; romaji 1 on).  Since
+% the kana-kanji milestone (2026-12-12) the modes act: with romaji on, the
+% letters converted are read as romaji; with word-processor mode on, what
+% is typed is converted while typing (KANA-KANJI CONVERSION below).
+% INFERENCE.  PF10 switches word-processor mode (the museum video's key
+% help `PF10=ON_OFF`, simpos.wmv@112, SCREENSHOT; that it is this switch
+% INFERENCE).
 % INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §9 row J.
 :romaji_mode(Editor) :- Editor!romaji == 0, !, Editor!romaji := 1;
 :romaji_mode(Editor) :- Editor!romaji := 0;
 % INTERPOLATED (selector HELD, body INFERENCE): see romaji_mode/1.
 :word_processor_mode(Editor) :- Editor!wp_mode == 1, !, Editor!wp_mode := 0;
 :word_processor_mode(Editor) :- Editor!wp_mode := 1;
+
+% KANA-KANJI CONVERSION (2026-12-12; pmacs.md §9 row J, the last of the
+% documented features).  RECONSTRUCTED-FROM-MANUAL, IPSJ 114007 §4 (PDF
+% p2, PRINTED prose, read as page images; notes/ipsj.md 4D-2): besides
+% SIMPOS's conversion in the keyboard handler, Pmacs has word-processor
+% style input: it converts "a specified region of romaji in the buffer"
+% to kanji and kana, either while typing or later over a region marked
+% with the mouse; the user chooses "sequential selection" or "batch
+% selection"; the candidates are shown one at a time ("next candidate")
+% or all at once in a menu.  Two screens show it: IPSJ 36239 p6 (2.50,
+% SCREENSHOT, eyed at 600 dpi; notes/ipsj.md 36239 "kana-kanji in
+% Pmacs": romaji `dekikru` left in the buffer after converted text, the
+% echo line `M-\`, a pop-up `KANAKAN` of `0.  洗濯する`, `1.  選択する`,
+% `2.  せんたくする`, and the status band with the reading, the same
+% numbered candidates and `>MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY,
+% PF7=CANCEL.`) and the museum video (simpos.wmv@108-116, SCREENSHOT:
+% `jinnkou` typed, じんこう, `0. 人工 1. 人口 2. じんこう` in the band,
+% 人工 then 人工知能 in pmacs_1).  Here:
+%   - THE DICTIONARY: kana_kanji_dictionary.esp (SKK-JISYO, OURS-
+%     SUBSTITUTE, owner decision 2026-12-12); with no dictionary in the
+%     file system, `No dictionary` is echoed (OURS words) and nothing
+%     changes;
+%   - WHAT IS CONVERTED, by ESC \ (M-\: INFERENCE from 36239 p6's echo
+%     line) or M-x convert_region: in word-processor mode (PF10, the key
+%     help's `PF10=ON_OFF`, INFERENCE that it is this switch) what was
+%     typed since the input start point, else the region.  Typed letters
+%     stay letters in the buffer until then (36239 p6's `dekikru`).  With
+%     romaji on, the letters are read as romaji first
+%     (kana_kanji_dictionary.esp THE ROMAJI);
+%   - THE PIECES: the kana are cut into the longest pieces the dictionary
+%     has, left to right; a code that no piece starts with stays as it is
+%     (OURS: neither SKK nor IPSJ gives a segmentation);
+%   - THE CANDIDATES of a piece: the dictionary's, then the piece's kana
+%     itself (both screens: the reading last, `2. せんたくする`,
+%     `2. じんこう`);
+%   - BATCH SELECTION (kanji_selection 1): every piece takes its first
+%     candidate at once;
+%   - SEQUENTIAL SELECTION (kanji_selection 0, the default): piece by
+%     piece, the first candidate put in the buffer, and the status band
+%     given the reading, the first ten candidates numbered and the key
+%     help (both screens; the band is the keyboard handler's, which is
+%     lost, and Pmacs drawing its candidates there is INFERENCE).  SPACE
+%     puts the next candidate in its place (IPSJ 114007's "next
+%     candidate"; the key INFERENCE), a digit takes that numbered
+%     candidate (INFERENCE from the numbers), PF16 shows every candidate,
+%     numbered, in the pop-up `KANAKAN` and the one clicked is taken
+%     (IPSJ's menu; PF16 the key help's `MENU(PF16)`, INFERENCE that it is
+%     this menu), RETURN takes the one shown; PF7 (`PF7=CANCEL`) or C-g
+%     puts the piece's kana back and ends the conversion; any other key
+%     takes the one shown, ends the conversion and is then done (as in the
+%     incremental search, OURS).  The band is drawn as before after each
+%     piece;
+%   - after it, the point at the converted text's end, no input start
+%     point, and for a region the mark at its start (INFERENCE).
+% Not drawn: 36239 p6 underlines the converted text (`洗濯する事が`);
+% here it is not underlined (pmacs.md §9.3).
+% INTERPOLATED (bodies OURS): see KANA-KANJI CONVERSION.
+:escape(Editor, 16#"2140", convert_region);
+:command(Editor, pf#10, word_processor_mode);
+
+% :convert_region(Editor) -- OURS selector (ESC \, M-x convert_region):
+% in word-processor mode with input pending, that input converted; else
+% the region's text (KANA-KANJI CONVERSION above).  Fails with neither.
+% INTERPOLATED (selector OURS, behaviour RECONSTRUCTED-FROM-MANUAL):
+% pmacs.md §9 row J.
+:convert_region(Editor) :- pending_input(Editor, B, From, To), !,
+        converted(Editor, B, From, To, typed);
+:convert_region(Editor) :-
+        buffer(Editor, B), :get_mark(B, M), :current_position(B, P),
+        ordered(P, M, From, To),
+        converted(Editor, B, From, To, region);
 
 % :set_package(Editor) -- OURS selector (M-x set_package).  PRINTED, chal
 % INSTALL:7-8: "Type M-x set_package. System asks `Package Name(user):`.
@@ -1637,12 +1720,14 @@ state_variable(next_new_line);
 state_variable(distinguish_case);
 state_variable(auto_save_interval);
 state_variable(comment_column);
+state_variable(kanji_selection);
 
 set_state(E, overwrite_mode, X) :- E!overwrite_mode := X;
 set_state(E, next_new_line, X) :- E!next_new_line := X;
 set_state(E, distinguish_case, X) :- E!distinguish_case := X;
 set_state(E, auto_save_interval, X) :- E!auto_save_interval := X, E!typed := 0;
 set_state(E, comment_column, X) :- E!comment_column := X;
+set_state(E, kanji_selection, X) :- E!kanji_selection := X;
 
 % a decimal number typed (ASCII or JIS digits)
 number_of(S, X) :- string(S, N, _), N > 0, digits(S, 0, N, 0, X);
@@ -1653,5 +1738,181 @@ digits(S, I, N, X0, X) :- string_element(S, I, C), digit_value(C, D),
 
 digit_value(C, D) :- C >= 16#"2330", C =< 16#"2339", !, value(C - 16#"2330", D);
 digit_value(C, D) :- C >= 48, C =< 57, value(C - 48, D);
+
+% KANA-KANJI CONVERSION (see the note above convert_region/1)
+% the input typed since the input start point in word-processor mode:
+% From .. To (the point); none is pending unless From < To
+pending_input(Editor, B, From, To) :-
+        Editor!wp_mode == 0, buffer(Editor, B),
+        :get_input_start(B, From), :current_position(B, To), From < To;
+
+% a code typed in word-processor mode goes in as typed, the input start
+% point set first when no input is pending
+wp_typed(Editor, X) :- buffer(Editor, B), started(B), typed_in(Editor, B, X);
+
+started(B) :- :get_input_start(B, _), !;
+started(B) :- :current_position(B, P), :set_input_start(B, P);
+
+space_code(32);
+space_code(16#"2121");
+
+region_codes(B, From, To, Cs) :- From < To, !,
+        :see_position(B, From, To - From, S), codes(S, 0, To - From, Cs);
+region_codes(_, _, _, []);
+
+% From .. To (holding Old) replaced by the codes New, the point after them
+replaced_codes(_, _, _, Old, New) :- Old == New, !;
+replaced_codes(B, From, To, _, New) :-
+        :delete(B, From, To), :move_to(B, From),
+        string_of(New, S), :insert_string(B, S);
+
+% From .. To converted (see the note above convert_region/1)
+converted(Editor, _, _, _, _) :- not_loaded, !, :message(Editor, "No dictionary");
+converted(Editor, B, From, To, How) :-
+        region_codes(B, From, To, Cs),
+        read_kana(Editor, Cs, Kana),
+        replaced_codes(B, From, To, Cs, Kana),
+        pieces(Kana, Pieces),
+        :move_to(B, From),
+        :get_interpreter(Editor!window, I),
+        selected(Editor, B, I, Editor!kanji_selection, Pieces, From, End, Stop),
+        :clear_input_start(B),
+        marked(How, B, From), :move_to(B, End), :message(Editor, ""),
+        stopped(I, Stop);
+
+marked(region, B, From) :- !, :set_mark_at(B, From);
+marked(_, _, _);
+
+not_loaded :- :loaded(#kana_kanji_dictionary), !, fail;
+not_loaded;
+
+read_kana(Editor, Cs, Kana) :- Editor!romaji == 1, !,
+        :romaji(#kana_kanji_dictionary, Cs, Kana);
+read_kana(_, Cs, Cs);
+
+% the kana cut into pieces, [{Kana codes, Candidates} ...], the longest
+% piece the dictionary has first; a code that no piece starts with stands
+% alone, with no candidates
+pieces([], []) :- !;
+pieces(Cs, [{P, Cands} | Ps]) :-
+        :longest(#kana_kanji_dictionary, Cs, K, Cands), !,
+        split_at(Cs, K, P, R), pieces(R, Ps);
+pieces([C | R], [{[C], []} | Ps]) :- pieces(R, Ps);
+
+split_at(Cs, 0, [], Cs) :- !;
+split_at([C | Cs], K, [C | P], R) :- split_at(Cs, K - 1, P, R);
+
+% each piece in turn from position Pos, its candidate put in; End the
+% converted text's end; Stop the key that ended the choice, to be done
+% after it (none: nothing)
+selected(_, _, _, _, [], Pos, Pos, none) :- !;
+selected(Editor, B, I, Sel, [{P, []} | Ps], Pos, End, Stop) :- !,
+        count(P, 0, N), selected(Editor, B, I, Sel, Ps, Pos + N, End, Stop);
+selected(Editor, B, I, 1, [{P, Cands} | Ps], Pos, End, Stop) :- !,
+        options(P, Cands, Opts), put_option(B, Pos, P, Opts, Len),
+        selected(Editor, B, I, 1, Ps, Pos + Len, End, Stop);
+selected(Editor, B, I, Sel, [{P, Cands} | Ps], Pos, End, Stop) :-
+        options(P, Cands, Opts), put_option(B, Pos, P, Opts, Len),
+        chosen(Editor, B, I, P, Opts, Pos, 0, Len, Next, Len1),
+        band_restored(Editor),
+        went_on(Editor, B, I, Sel, Next, Ps, Pos + Len1, End, Stop);
+
+% after a piece: on to the next, or the conversion ended (C-g, or another
+% key, which is then done)
+went_on(Editor, B, I, Sel, next, Ps, Pos, End, Stop) :- !,
+        selected(Editor, B, I, Sel, Ps, Pos, End, Stop);
+went_on(_, _, _, _, {stop, X}, Ps, Pos, End, X) :- rest_length(Ps, Pos, End);
+
+rest_length([], Pos, Pos);
+rest_length([{P, _} | Ps], Pos, End) :- count(P, 0, N), rest_length(Ps, Pos + N, End);
+
+stopped(_, none) :- !;
+stopped(I, X) :- :dispatch(I, X);
+
+% a piece's options: its candidates, then its kana as a string
+options(P, Cands, Opts) :- string_of(P, S), appended(Cands, [S], Opts);
+
+% the first option in place of the piece's kana P at Pos; Len its length
+put_option(B, Pos, P, [S | _], Len) :-
+        count(P, 0, N0), string(S, Len, _),
+        :delete(B, Pos, Pos + N0), :move_to(B, Pos), :insert_string(B, S);
+
+% the sequential choice of one piece: option K (Len codes) shown; Next
+% `next` (go on), or {stop, X} (end, then do X; none: nothing); Len1 the
+% length of the option taken
+chosen(Editor, B, I, P, Opts, Pos, K, Len, Next, Len1) :-
+        band_shown(P, Opts),
+        :move_to(B, Pos + Len),
+        :refresh(Editor!window),
+        :next_input(I, X),
+        choice_key(Editor, B, I, P, Opts, Pos, K, Len, X, Next, Len1);
+
+choice_key(Editor, B, I, P, Opts, Pos, K, Len, X, Next, Len1) :- space_code(X), !,
+        count(Opts, 0, N), next_index(K, N, K1),
+        replaced_option(B, Pos, Len, Opts, K1, L1),
+        chosen(Editor, B, I, P, Opts, Pos, K1, L1, Next, Len1);
+choice_key(_, B, _, _, Opts, Pos, _, Len, X, next, Len1) :-
+        integer(X), digit_value(X, K1), count(Opts, 0, N), K1 < N, !,
+        replaced_option(B, Pos, Len, Opts, K1, Len1);
+choice_key(Editor, B, I, P, Opts, Pos, K, Len, pf#16, Next, Len1) :- !,
+        menu_index(P, Opts, Id),
+        menu_taken(Editor, B, I, P, Opts, Pos, K, Len, Id, Next, Len1);
+choice_key(_, _, _, _, _, _, _, Len, key#cr, next, Len) :- !;
+choice_key(_, B, _, P, _, Pos, _, Len, X, {stop, none}, N) :- cancel_key(X), !,
+        string_of(P, S), string(S, N, _),
+        :delete(B, Pos, Pos + Len), :move_to(B, Pos), :insert_string(B, S);
+choice_key(_, _, _, _, _, _, _, Len, X, {stop, X}, Len);
+
+cancel_key(control#"g");
+cancel_key(pf#7);
+
+% the menu's answer: the index clicked taken; abort: the choice goes on
+menu_taken(_, B, _, _, Opts, Pos, _, Len, Id, next, Len1) :- integer(Id), !,
+        replaced_option(B, Pos, Len, Opts, Id, Len1);
+menu_taken(Editor, B, I, P, Opts, Pos, K, Len, _, Next, Len1) :-
+        chosen(Editor, B, I, P, Opts, Pos, K, Len, Next, Len1);
+
+% option K in place of the Len codes at Pos; L1 its length
+replaced_option(B, Pos, Len, Opts, K, L1) :-
+        nth(Opts, K, S), string(S, L1, _),
+        :delete(B, Pos, Pos + Len), :move_to(B, Pos), :insert_string(B, S);
+
+next_index(K, N, 0) :- K + 1 >= N, !;
+next_index(K, _, K1) :- value(K + 1, K1);
+
+nth([X | _], 0, X) :- !;
+nth([_ | R], K, X) :- nth(R, K - 1, X);
+
+% every option, numbered, in a temporary menu titled KANAKAN (IPSJ 36239
+% p6, SCREENSHOT); Id the index clicked, or abort
+menu_index(_, Opts, Id) :-
+        menu_items(Opts, 0, Items),
+        :create(#temporary_menu, [{title, "KANAKAN"}, {items_list, Items}], M),
+        :activate(M), :read(M, Id);
+
+menu_items([], _, []);
+menu_items([S | Ss], K, [{L, select, K} | Is]) :-
+        numbered(K, S, "  ", L), menu_items(Ss, K + 1, Is);
+
+% `K.` then Gap then S (K < 10: one digit; above, two)
+numbered(K, S, Gap, L) :- K < 10, !, digit_string(K, D), :append(#string, [D, ".", Gap, S], L);
+numbered(K, S, Gap, L) :-
+        value(K / 10, T), value(K - T * 10, U), digit_string(T, D1), digit_string(U, D2),
+        :append(#string, [D1, D2, ".", Gap, S], L);
+
+% the status band: the reading, then the first ten options numbered, over
+% the key help (IPSJ 36239 p6, SCREENSHOT, verbatim)
+band_shown(P, Opts) :-
+        string_of(P, R), band_row(Opts, 0, Pieces), :append(#string, [R, "    " | Pieces], Row),
+        :show_conversion(#status_band, Row,
+                         ">MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.");
+band_restored(Editor) :- :draw(#status_band), :retitled(#coordinator, Editor!window);
+
+band_row([], _, []) :- !;
+band_row(_, 10, []) :- !;
+band_row([S | Ss], K, [L | Ps]) :- numbered(K, S, " ", L0), :append(#string, [L0, " "], L),
+        band_row(Ss, K + 1, Ps);
+
+digit_string(K, D) :- new_string(D, 1, 16), value(16#"2330" + K, C), set_string_element(D, 0, C);
 
 end.

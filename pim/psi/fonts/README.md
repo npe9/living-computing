@@ -399,7 +399,9 @@ in the font font/1 or set_font/2 gave, pmacs_window passes
 set_label_font/2 to its pane, and KNOV's, TXTSTRCT's and ICOTEXT's POS
 tables are measured again.  Where no font is named (utter's Tour windows,
 the debugger's and the stand-ins' own menus, CAL's context-pane menu, the
-MENDELS mixins test's kkr bar given font 0), the partner is the choice.
+MENDELS mixins test's kkr bar given font 0; Pmacs's converted text and
+its KANAKAN menu, 2026-12-12, Pmacs being lost), the partner is the
+choice.
 
 ### kanji_11.font
 
