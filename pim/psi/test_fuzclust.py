@@ -82,7 +82,7 @@ test_route, R = test_self_route):
   fuzzy_clustering_resolves_to_simpos  test_fuzzy_clustering_bound, R
   fuzzy_clustering_missing        test_average_tree, test_fuzzy_clustering,
                                   test_fuzzy_clustering_bound, R
-  string_reset_not_opaque         test_grape_switches, R
+  string_reset_not_reversed       (to be re-observed)
   font_13_cells_off               test_grape_switches, R
   font_13_cell_test_11            test_grape_switches, R
   menu_regrow_missing             test_grape_switches, R
@@ -275,13 +275,15 @@ class Session(unittest.TestCase):
         # matrix window's name-cell clear is cut at its own rectangle, so
         # the info window under it keeps its label `infomation` (was "ir"):
         # +843 dots from range to matrix_end (fuzclust_17-24 re-rendered,
-        # differing only in rows 70-293)
+        # differing only in rows 70-293); then `reset` in reverse video
+        # (decision 10 (b)): the matrix title, 一つ戻る, 終了 and the names
+        # white on black (fuzclust_17-24 re-rendered again)
         self.assertEqual({k: rep['dots'][k] for k in rep['stages'][5:]},
                          {'multi': 123331, 'own': 128551, 'do_it': 98757, 'object': 102825,
                           'object2': 103627, 'object3': 104217, 'end': 105056, 'yes': 137572,
-                          'cluster': 136986, 'fuzzy': 136752, 'range': 140736, 'cell': 145924,
-                          'similarity': 151441, 'meter_do_it': 144493, 'cell2': 147369,
-                          'similarity2': 149645, 'meter_do_it2': 144957, 'matrix_end': 142500,
+                          'cluster': 136986, 'fuzzy': 136752, 'range': 149046, 'cell': 156990,
+                          'similarity': 162507, 'meter_do_it': 152803, 'cell2': 158435,
+                          'similarity2': 160711, 'meter_do_it2': 153267, 'matrix_end': 150694,
                           'matrix_yes': 138097, 'same_att': 131424})
 
 
@@ -580,8 +582,7 @@ class Units(unittest.TestCase):
 
     def test_grape_switches(self):
         # the OURS scope switches fuzclust.install sets (each off for the
-        # other runs): draw_string with `reset` opaque (owner decision 6,
-        # window_pane.esp string_op/3), ch() cells of the default font at
+        # other runs): ch() cells of the default font at
         # font_13's printed 13 x 19 (decision 7, basic_window.esp
         # ch_cell/3), a menu made with no size grown to the items added
         # (basic_window.esp regrow_menu/1), and the default font's
@@ -602,7 +603,7 @@ class Units(unittest.TestCase):
         for sw in ('off', 'on'):
             m = live()
             BW = K.ClassRef('simpos##basic_window')
-            for slot in ('string_reset_opaque', 'font_13_cells', 'menu_regrow'):
+            for slot in ('font_13_cells', 'menu_regrow'):
                 m.set_slot(BW, slot, K.Atom(sw))
             o = opts(K.Vec([K.Atom('position'), 100, 100]), K.Vec([K.Atom('size'), 300, 100]))
             ((_o, w),) = K.call_class_method(m, 'simpos##standard_io_window', 'create', [o, K.Var()])
@@ -620,7 +621,12 @@ class Units(unittest.TestCase):
             item = K.Vec([K.Str('psi'), K.Atom('common'), K.Str('psi'), K.Var(), K.Atom('off')])
             self.assertEqual(len(list(m.solve_send(mn, 'add_item', [item, 0, mn]))), 1)
             got[sw, 'menu'] = (m.get_slot(mn, 'w'), m.get_slot(mn, 'h'))
-        self.assertEqual(got, {('off', 'reset'): 0, ('on', 'reset'): 163,
+        # `reset` is reverse video for every run (decision 10 (b), the
+        # window clean-up milestone; was ('off', 'reset'): 0, ('on',
+        # 'reset'): 163 under the opaque switch, now gone): 5 cells of
+        # 11 x 14 = 770 dots less abort's 163
+        REV = 607
+        self.assertEqual(got, {('off', 'reset'): REV, ('on', 'reset'): REV,
                                # 50 x 6 cells of 11 x 14 (rows +2) or of
                                # 13 x 19, and the insets
                                ('off', 'meter'): (556, 102), ('on', 'meter'): (656, 132),
@@ -631,7 +637,7 @@ class Units(unittest.TestCase):
         self.assertTrue(windev.device(m).fallback)
         fuzclust.install(m)
         self.assertTrue(windev.device(m).fallback)
-        for slot in ('string_reset_opaque', 'font_13_cells', 'menu_regrow'):
+        for slot in ('font_13_cells', 'menu_regrow'):
             self.assertEqual(m.get_slot(K.ClassRef('simpos##basic_window'), slot), K.Atom('on'))
 
 

@@ -115,10 +115,6 @@ attribute font_13_cells := off;
 % other runs (their menus' sizes pinned).  psi/fuzclust.py install sets
 % it.
 attribute menu_regrow := off;
-% GRAPE (fuzclust, owner decision 6, 2026-12-12), OURS scope switch: `on`
-% when draw_string/4-6 with the op `reset` draws the string opaque
-% (window_pane.esp string_op/3).  psi/fuzclust.py install sets it.
-attribute string_reset_opaque := off;
 
 instance
 

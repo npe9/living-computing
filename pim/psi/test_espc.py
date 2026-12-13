@@ -295,6 +295,12 @@ def code(t, name):
             if c[1] in (0x20, 0x21)]
 
 
+
+# draw_string 10, 100 'by op' with `reset` (reverse video) on the graphics
+# window: the rectangle changed, x and y from the window's inside, width
+# and height (OBSERVED 2026-12-13)
+REVERSE_BY_OP = (10, 103, 55, 14)    # 5 cells of test_11, 11 x 14
+
 class Emission(unittest.TestCase):
     def test_only_witnessed_opcodes(self):
         rows = {(r['class'], r['opcode']) for r in K.load_table()}
@@ -7209,8 +7215,21 @@ end."""
         self.assertTrue(self.send(m, w, 'draw_string', 10, 140, K.Str('both'), font, K.Atom('exclusive_or')))
         self.assertEqual(windev.read_cells(fr, X0 + 10, Y0 + 143, 4, 1), ['both'])
         self.assertTrue(self.send(m, w, 'draw_string', 10, 140, K.Str('both'), font, K.Atom('exclusive_or')))
+        # `reset` is reverse video (owner decision 10 (b), the window
+        # clean-up milestone, 2026-12-13; until then it cleared the glyph's
+        # dots and this frame was want's again): over "by op" the five
+        # cells are set and the glyph's dots cleared, so the change is the
+        # cells' whole rectangle
+        pre = list(fr.rows)
         self.assertTrue(self.send(m, w, 'draw_string', 10, 100, K.Str('by op'), K.Atom('reset')))
-        self.assertEqual(fr.rows, want.rows)
+        diff = [a ^ b for a, b in zip(pre, fr.rows)]
+        ys = [y for y, d in enumerate(diff) if d]
+        self.assertEqual(len({diff[y] for y in ys}), 1)
+        d = diff[ys[0]]
+        xs = sorted(1279 - k for k in range(1280) if d >> k & 1)
+        self.assertEqual(xs, list(range(xs[0], xs[-1] + 1)))
+        self.assertEqual((xs[0] - X0, ys[0] - Y0, len(xs), len(ys)), REVERSE_BY_OP)
+        self.assertTrue(all(pre[y] & fr.rows[y] & d == 0 for y in ys))
         # the held g_window mono list
         cid = 'paragraph##g_window'
         ps = {(p.name, p.arity): p for p in m.lib.templates[cid].locals}
