@@ -387,9 +387,15 @@ class Census(unittest.TestCase):
         # refused +8
         # GRAPE past the fuzzy clustering (the 12 regrow_menu/1 rows
         # above): success +12
+        # F6 eleventh milestone (decision F6-18): two rows that refused at
+        # symbolizer get_atom_string/3 on an unbound atom now fail:
+        # refused -2, failure +2: pimmcsp##csp_command_table and
+        # csp_command_parser is_system_command/3, whose atom is the
+        # census's own fresh argument (the probe, OURS), not a held
+        # binding (injection symbolizer_unbound_refuses, kl0_f6_eleventh)
         # Pmacs's kana-kanji conversion (2026-12-12, the 2 convert_region/1
         # rows above): refused +2
-        self.assertEqual(dict(out), {'success': 3936, 'failure': 1391, 'refused': 5811, 'step limit': 29,
+        self.assertEqual(dict(out), {'success': 3936, 'failure': 1393, 'refused': 5809, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -473,8 +479,10 @@ class Census(unittest.TestCase):
         # GRAPE past the average tree (2026-12-12, test_totals' 8 new rows):
         # artefact +8 (the refused rows)
         # GRAPE past the fuzzy clustering (test_totals' 12 new rows): run +12
+        # F6-18 (test_totals' two rows, refused -> failure): artefact -2,
+        # run +2
         # Pmacs's kana-kanji conversion (test_totals' 2 new rows): artefact +2
-        self.assertEqual(dict(cats), {'run': 5359, 'artefact': 5563, 'standin': 53, 'machine': 8,
+        self.assertEqual(dict(cats), {'run': 5361, 'artefact': 5561, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

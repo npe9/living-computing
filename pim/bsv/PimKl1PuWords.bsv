@@ -195,7 +195,7 @@ endfunction
 function Bool wKeepMar2(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0dc2, 'h0dcb, 'h0dcf, 'h0dd0: True; default: False; endcase;  // @ CANCEL_KEEP_MAR2_WORDS base
   Bool blt = False;  // @ CANCEL_KEEP_MAR2_WORDS blt
-  Bool fam = case (u) 'h0dca: True; default: False; endcase;  // @ CANCEL_KEEP_MAR2_WORDS fam
+  Bool fam = case (u) 'h0dca, 'h0dcc: True; default: False; endcase;  // @ CANCEL_KEEP_MAR2_WORDS fam
   Bool pkt = False;  // @ CANCEL_KEEP_MAR2_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -285,7 +285,7 @@ endfunction
 function Bool wEndPending(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h4cc2: True; default: False; endcase;  // @ END_PENDING_FRAMES base
   Bool blt = False;  // @ END_PENDING_FRAMES blt
-  Bool fam = case (u) 'h1e7b, 'h1e8b, 'h1eac, 'h2216, 'h292a, 'h292d, 'h2931, 'h294d, 'h29a2, 'h29a5, 'h29aa, 'h29ad, 'h29bb, 'h354d, 'h3adc, 'h4ce0, 'h5008, 'h5065, 'h5410, 'h5418: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
+  Bool fam = case (u) 'h1e7b, 'h1e8b, 'h1eac, 'h2216, 'h292a, 'h292d, 'h2931, 'h294d, 'h2985, 'h2995, 'h29a2, 'h29a5, 'h29aa, 'h29ad, 'h29bb, 'h354d, 'h3adc, 'h4ce0, 'h5008, 'h5063, 'h5065, 'h5410, 'h5418: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
   Bool pkt = False;  // @ END_PENDING_FRAMES pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction

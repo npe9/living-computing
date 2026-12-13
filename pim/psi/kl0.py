@@ -188,6 +188,18 @@ SWV_N_KEY = True
 # blt 6a search_string_difference: P < 0 when the first string orders first
 # (decision F6-11).  True: the rival, the opposite sign (injection)
 SSD_SIGN_SWAPPED = False
+# symbolizer get_atom_string/3 on an unbound atom fails (decision F6-18;
+# Machine.symbolizer_get_atom_string).  True: refused, as before (the rival)
+SYMBOLIZER_UNBOUND_REFUSES = False
+# a standard_input_file read with no pool falls back to the system
+# operators (decision F6-19; Machine.input_terms).  False: refused
+INPUT_SYSTEM_OPS = True
+# a tab in a file read by a standard_input_file is layout (decision F6-20;
+# file_text).  False: the cell <0009>, which the reader stops at
+INPUT_TAB_LAYOUT = True
+# blt 12 value/2 gives an integer itself and an atom its number (decision
+# F6-21; op_value).  True: every operand refused, as the F6 tenth milestone
+VALUE_REFUSES = False
 # blt 15 structure/1 succeeds on a string (syspsi STRCT?'s tag-3 row; F6
 # tenth milestone).  False: a string fails, as before
 STRCT_STRING = True
@@ -422,10 +434,38 @@ class SubStr(Str):
         self.root.set_slice(self.pos + p, codes)
 
 
+def file_text(codes):
+    """The text a standard_input_file's reader reads (Machine.input_terms):
+    simpos_fs.text_of, but a TAB (0x0009) as the character '\\t', which
+    psi/esp_reader.py takes as layout and _decode as the code 9 again
+    inside a string or quoted atom (F6 eleventh milestone, decision F6-20;
+    KWIC's kl0 question 5).  INFERENCE: ESP's syntax is DEC-10 Prolog's,
+    whose layout characters include the tab; HELD use: kwic-esp db/idiom
+    holds 12 tabs between the terms KWIC reads with gett/2.  Until then
+    the tab was the cell `<0009>`, which the reader stopped at.  False
+    (INPUT_TAB_LAYOUT): as before"""
+    import simpos_fs
+    if not INPUT_TAB_LAYOUT or 9 not in codes:
+        return simpos_fs.text_of(codes)
+    out, run = [], []
+    for c in codes:
+        if c == 9:
+            out.append(simpos_fs.text_of(run))
+            run = []
+        else:
+            run.append(c)
+    out.append(simpos_fs.text_of(run))
+    return '\t'.join(out)
+
+
 def _decode(t):
     out, i = [], 0
     while i < len(t):
         c = t[i]
+        if c == '\t' and INPUT_TAB_LAYOUT:
+            out.append(9)
+            i += 1
+            continue
         # step 3k: an element wider than 16 bits (a 32-bit string's
         # 0xffffffff, written by set_string_element) is an 8-hex token
         if c == "<" and t[i + 9:i + 10] == ">" and all(
@@ -1664,9 +1704,17 @@ class Machine:
         fuzzy_clustering(R) and whose loop goes on only if that fails;
         fuzclust's `--route self`, and kl1graph's queue_window draw/4 on
         first(pred), which was pinned as this refusal).  Any other
-        non-atom (an object, a list cell, a float) is still refused."""
+        non-atom (an object, a list cell, a float) is still refused.
+        An UNBOUND atom fails too (F6 eleventh milestone, decision F6-18;
+        INFERENCE from HELD-SOURCE cal2.12 control.esp:324-328, exe/4's
+        `retrieve` clause, whose first goal asks the string of a variable
+        that occurs nowhere else: failing, CAL answers " no" (get_term/3
+        :248-250) and its top level goes on, as for every failed goal;
+        the rival, an exception, SYMBOLIZER_UNBOUND_REFUSES)."""
         a = deref(self.x[0])
         if isinstance(a, (Str, Vec)) or (isinstance(a, int) and not isinstance(a, bool)):
+            return self.fail()
+        if isinstance(a, Var) and not SYMBOLIZER_UNBOUND_REFUSES:
             return self.fail()
         if not isinstance(a, Atom):
             raise Refusal('unbound argument' if isinstance(a, Var) else 'built-in',
@@ -2015,11 +2063,25 @@ class Machine:
             raise Refusal('simpos', 'standard_input_file: %r holds no text here' % (f,))
         import simpos_fs
         pool = self.input_pool(inp)
+        src = file_text(text.codes())
         try:
-            terms, err = esp_reader.read_terms(sys.modules[__name__], simpos_fs.text_of(text.codes()),
+            terms, err = esp_reader.read_terms(sys.modules[__name__], src,
                                                pool, upto_error=pool is not None, var_names=var_names), None
         except ValueError as e:
-            raise Refusal('simpos', 'standard_input_file: %s' % e)
+            # F6 eleventh milestone, decision F6-19: with no pool asked
+            # for, a file that does not read with the login files'
+            # operators is read with the system operators (the ESP
+            # manual's table, esp_reader.SYSTEM_OPS) before it is refused.
+            # INFERENCE from HELD-SOURCE cal2.12 control.esp:351-380: save/1
+            # writes the context tree with putt/2 (`x^2 = ...`) and load/1
+            # reads it back with gett/2, no pool.  Only files refused
+            # before read differently.  False: refused, as before
+            if pool is not None or not INPUT_SYSTEM_OPS or var_names is not None:
+                raise Refusal('simpos', 'standard_input_file: %s' % e)
+            try:
+                terms, err = esp_reader.read_terms(sys.modules[__name__], src, []), None
+            except ValueError:
+                raise Refusal('simpos', 'standard_input_file: %s' % e)
         if pool is not None:
             terms, err = terms
         return terms, self.get_slot(inp, 'position'), err
@@ -3944,10 +4006,27 @@ class Machine:
         and no value part other than a string's is witnessed: every
         operand refused (a recommendation in ref/psi3/README.md "KWIC's
         questions").
-        Injection 'value_executes' (tools/injections/kl0_f6_tenth.json)."""
+        Injection 'value_executes' (tools/injections/kl0_f6_tenth.json).
+
+        F6 eleventh milestone, decision F6-21 (INFERENCE): executed for the
+        two word kinds whose value part kl0 holds.  TR-044 App. A A.2
+        (PDF p39) prints value(?X, ^Value) beside type(?X, ^Type), the
+        tag's partner, so value/2 is the word's value part; the held uses
+        read it so (TERMCODE.ESP:185 / KP_BFMOM.ESP:207-208 a string's
+        address, passed to word/3; cal-esp deb2.12 kernel.esp:392 a
+        predicate header's bits, `PV /\\ 16#"800000"`).  An integer's
+        value part is the integer; an atom's is its number (the atom
+        number get_atom_token/3 gives, decision F6-9).  Anything else, an
+        address (a string, a vector, an object, code), is still refused:
+        kl0 has no addresses.  Rival: every operand refused, as before
+        (VALUE_REFUSES).  KWIC's dbDM.esp:575 operand then needs no OURS
+        built-in if it is an integer or an atom."""
         t = deref(self.x[a])
-        raise Refusal('built-in', 'value/2 of %r: the word\'s value part (an address, an atom '
-                      'number) is not modelled' % (t,))
+        if not VALUE_REFUSES and not isinstance(t, bool) and isinstance(t, (int, Atom)):
+            self.x[b] = t if isinstance(t, int) else Atom.numbers[t.name]
+            return self.nxt(code, off)
+        raise Refusal('built-in', 'value/2 of %r: the word\'s value part (an address) '
+                      'is not modelled' % (t,))
 
     def op_new_heap_vector(self, code, off, a, b, c, v):
         # V != N is witnessed (2026-11-25): kappa##format_conv sv_to_hv/2
@@ -4837,6 +4916,218 @@ def dynamic_store(lib):
     if st is None:
         st = lib.dynamic_clauses = {}
     return st
+
+
+# The held asserted clauses (F6 eleventh milestone, 2026-12-12).  A class
+# record whose class had clauses asserted before it was saved (PAPYRUS's
+# type, ext and macro classes, IFS No.23 PACKAGE/*.pak) holds, after its
+# template, one block per clause (MEASURED on the ten papyrus packages:
+# 309 blocks in 26 classes, 30 chains, every one of the form):
+#   1b00, L (32 bits), h1, h2, id   a code object of L cells, cells h2..
+#     its one predicate: atom name, int 11xx (kind 0x11, the arity), head,
+#     0, then `pmi c2 00 c16` (try_me_else to the last cell), the clause's
+#     head code, `pmi f0` (proceed) or `pmi fe` (fail), and `pmi fd`
+#     (JMPEXT, as op_jump_external) whose s16 lands on cell 4, the
+#     `8c00 off id` link below: on to the clause that link names
+#   then its trailer: four atoms, `1b00 n 1d00` and the clause as a term
+#     (`:-`(Head, Body), each variable occurrence `0400 k`, k counted
+#     through the whole class, so the term does not show the sharing),
+#     `8c00 x y`, and h2 - 7 constants (the pool, cells 5.., ClauseCode).
+# The last block of each predicate is `P(_,...) :- fail` (the chain's end).
+# The compiled head code shows that SIMPOS's assert/3 compiled the clause
+# with its inner ``(X) removed (system_macro##implication_i's data/2 code
+# gets =>/2 straight from A0): HELD evidence for psi/apps_simpos.py
+# unquoted().  Reading (load_held_clauses): a ground clause's head is the
+# term (HELD); a clause with variables is its held code run once on fresh
+# arguments (HELD code; the sharing is the code's), checked against the
+# term's shape; each is kept as a fact in dynamic_store (OURS storage, as
+# library_utility assert/3's model).  Order: the chain's, which is the
+# record's reversed (the source's: TYPE/nj.def's prop .. wf_ind, held
+# wf_ind .. prop).  The chain is entered at its last block (the template's
+# fd lands on its pool cell `8c00 n`, and the last block's trailer carries
+# a second link, to itself: the head), and each clause's fd goes to the
+# clause its link names, the one before it in the record (check_clause_
+# links); the head is the `:- fail` block, whose c2 / fe pass straight on.
+# INFERENCE from the links and the fd targets (the chain is not run: OURS
+# dynamic_store's own try / retry / trust, op_jump_external); it agrees
+# with the session's own compile of TYPE/implication_i.def, which asserts
+# prop, bot, => .. in its order (held system_type##implication_i reads so
+# too).  Rival: the record's order (HELD_CLAUSES_RECORD_ORDER).
+HELD_CLAUSES = True
+HELD_CLAUSES_RECORD_ORDER = False
+
+
+class ClauseCode(Code):
+    """The code object of one held asserted clause (load_held_clauses):
+    its h2 - 7 constants are the cells 5.. (MEASURED, as the main pool's
+    13.. is read: a ground clause's pmi 29 01 fff7 at cell e lands on 5,
+    its one constant; lemma_library##cap_lemma's clause 2, h2 = 12, reads
+    its five constants at 5..9)."""
+    POOL0 = 5
+
+    def pool_term(self, cell):
+        k = cell - self.POOL0
+        if not 0 <= k < len(self.pool):
+            raise Refusal('pool', '%s: pool cell %d outside the %d constants read' % (self.id, cell, len(self.pool)))
+        return build(self, self.pool[k])
+
+
+def held_clause_blocks(rec, dyn):
+    """[(name, arity, module id, cells, head offset, h2, clause term, pool
+    terms)] of the clause blocks in REC (load_held_clauses); DYN is the
+    set of (name, arity) of the class's dynamic predicates."""
+    b, out, i = rec['body'], [], 6
+    while i < len(b) - 6:
+        if not (b[i] == 0x1b00 and b[i + 1] == 0 and b[i + 4] < 64):
+            i += 1
+            continue
+        sub = {'body': [0x1b00, b[i + 1], b[i + 2], b[i + 3], b[i + 4]] + list(b[i + 6:]), 'syms': rec['syms']}
+        try:
+            cs, used, n, L, _h1, h2 = P.cells(sub)
+        except (IndexError, KeyError):
+            i += 1
+            continue
+        hs = P.preds(sub, cs)
+        if not (n == L and len(hs) == 1 and hs[0][0] == h2 + 4 and (hs[0][3], hs[0][4]) in dyn):
+            i += 1
+            continue
+        j = i + 6 + used - 5
+        k = j
+        while not (b[k] == 0x1d00 and b[k - 2] == 0x1b00):
+            k += 1
+        term, e = _clause_term(rec, b, k + 1)
+        assert b[e] == 0x8c00, '%s: no 8c00 after clause block @%d' % (rec['id'], i)
+        link = (b[e + 1], b[e + 2])
+        e += 3
+        pool = []
+        for _ in range(h2 - 7):
+            x, e = _pterm(rec, b, e)
+            pool.append(x)
+        out.append((hs[0][3], hs[0][4], b[i + 5], cs, hs[0][0], h2, term, pool, link))
+        i = e
+    return out
+
+
+# The 8c00 word (F6 eleventh milestone; the pool forms of the tenth's
+# open item).  MEASURED on the 309 clause blocks and 30 chains above:
+#   `8c00 n` in a class's pool, followed in the record by n clause code
+#     objects: a dynamic predicate's chain (30 of 30);
+#   `8c00 off id` in a clause's trailer: its link to the clause before it
+#     in the chain, the code object `id` at cell `off`, the cell of its
+#     `pmi c2` (h2 + 4); the chain's first clause has `8c00 0008 0000`,
+#     and its last one carries a second pair, its own (309 and 30 of 30).
+# INFERENCE: the links are what the c2 / fd chain follows (not run), and
+# tour##tt_belief_system's 19 cells `8c00 0000 0008 0000` (ref/psi3/
+# README.md "Tenth milestone") are empty chains, n = 0 then the first
+# clause's link.  load_held_clauses checks the links (HELD_CLAUSE_LINKS),
+# which is what makes the record's order the chain's.  8b00 9800 / 8b00
+# 5800 are not laid.
+HELD_CLAUSE_LINKS = True
+
+
+def check_clause_links(rec, blocks):
+    """The links of BLOCKS (held_clause_blocks) against the record's
+    order: each predicate's first clause `0008 0000`, each later one the
+    clause before it.  Refuses on a mismatch."""
+    if not HELD_CLAUSE_LINKS:
+        return
+    prev = {}
+    for name, arity, mid, _cs, off, _h2, _t, _p, link in blocks:
+        want = prev.get((name, arity), (8, 0))
+        if link != want:
+            raise Refusal('built-in', '%s: clause %d links to %r, the record order says %r'
+                          % (rec['id'], mid, link, want))
+        prev[(name, arity)] = (off, mid)
+
+
+def _clause_term(rec, b, i):
+    """A clause block's term (held_clause_blocks): `0400 k` a variable
+    ('var', k), else as _pterm."""
+    if b[i] == 0x0400:
+        return ('var', b[i + 1]), i + 2
+    if b[i] in (0x1800, 0x1700):
+        n, i, el = b[i + 1], i + 2, []
+        for _ in range(n):
+            x, i = _clause_term(rec, b, i)
+            el.append(x)
+        return ('vec', el), i
+    if b[i] == 0x0200:
+        a, i = _clause_term(rec, b, i + 1)
+        d, i = _clause_term(rec, b, i)
+        return ('list', a, d), i
+    return _pterm(rec, b, i)
+
+
+def _clause_build(code, x, unq, vs):
+    """build() for a clause term; UNQ drops each ``(X)."""
+    if x[0] == 'var':
+        return vs.setdefault(x[1], Var())
+    if x[0] == 'vec':
+        f = x[1][0]
+        if unq and len(x[1]) == 2 and f[0] == 'atom' and f[1] in ('``', '<2146><2146>'):
+            return _clause_build(code, x[1][1], unq, vs)
+        return Vec([_clause_build(code, e, unq, vs) for e in x[1]])
+    if x[0] == 'list':
+        return Cons(_clause_build(code, x[1], unq, vs), _clause_build(code, x[2], unq, vs))
+    return build(code, x)
+
+
+def _shape(t, out):
+    """T's skeleton with every variable '_' (load_held_clauses' check)."""
+    t = deref(t)
+    if isinstance(t, Var):
+        return '_'
+    if isinstance(t, (Vec, Cons)):
+        return (type(t).__name__,) + tuple(_shape(a, out) for a in t.args)
+    if isinstance(t, Str):
+        return ('str', t.text)
+    return repr(t)
+
+
+def load_held_clauses(m, rec):
+    """The held asserted clauses of REC's class into dynamic_store (see
+    HELD_CLAUSES).  -> [(name, arity, 'term' | 'code' | 'end')], one per
+    block, how its clause was read."""
+    if not HELD_CLAUSES:
+        return []
+    t = m.lib.templates[rec['id']]
+    dyn = set((p.name, p.arity) for p, _f in t.dynamic)
+    if not dyn:
+        return []
+    st = dynamic_store(m.lib)
+    how, facts = [], {}
+    blocks = held_clause_blocks(rec, dyn)
+    check_clause_links(rec, blocks)
+    for name, arity, mid, cs, off, h2, term, pool, _link in blocks:
+        ct = LB.Template('%s$clause%d' % (rec['id'], mid), [], symbols=rec['syms'], origin='held-clause')
+        ct.locals.append(LB.Pred(name, arity, 0x11, 0, off, [c for c in cs if c[0] >= off]))
+        ct.pool = pool
+        code = ClauseCode(m.lib, ct)
+        src = _clause_build(code, term, True, {})
+        assert isinstance(src, Vec) and src.args[0] == Atom(':-'), '%s: clause %r' % (rec['id'], src)
+        head, body = deref(src.args[1]), deref(src.args[2])
+        if body == Atom('fail'):
+            how.append((name, arity, 'end'))
+            continue
+        if body != Atom('true'):
+            raise Refusal('built-in', '%s: held clause body %r' % (rec['id'], body))
+        if 'var' not in repr(term):
+            fact = head
+            how.append((name, arity, 'term'))
+        else:
+            mm = Machine(m.lib, table=m.rows)
+            args = [Var() for _ in range(arity)]
+            # from the cell after `pmi c2` (the chain's try_me_else)
+            if next(mm.solve((code, off + 1), args), None) is None:
+                raise Refusal('built-in', '%s: held clause %d did not run' % (rec['id'], mid))
+            fact = copy_fresh(Vec([Atom(name)] + args), {}, True)     # one copy: the sharing kept
+            if _shape(fact, None) != _shape(head, None):
+                raise Refusal('built-in', '%s: held clause %d ran to %r, its term is %r' % (rec['id'], mid, fact, head))
+            how.append((name, arity, 'code'))
+        facts.setdefault((rec['id'], name, arity), []).append(('fact', fact))
+    for key, es in facts.items():
+        st.setdefault(key, []).extend(es if HELD_CLAUSES_RECORD_ORDER else es[::-1])
+    return how
 
 
 def copy_fresh(t, seen, heap):

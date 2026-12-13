@@ -276,7 +276,29 @@ SESSION = [('select', ['click l %d %d' % POS['cal_window'], 'quiet']),
            goal('smplx_min', 'smplx:min(x+y).'),
            goal('smplx_max3', 'smplx:max(x+y).'),
            ('halt', ['type halt.', 'key enter', 'quiet'])]
-ROUTES = {'start': SESSION}
+
+
+def command(stage, text):
+    # a command (users_manual.tex 4.4.1) answers without the "? " prompt
+    return (stage, ['type ' + text, 'key enter', 'quiet'])
+
+
+# users_manual.tex ch. 4.4.1 "Operations on contexts through CAL window"
+# (HELD prose, no printed transcript; F6 eleventh milestone): after Fig.
+# 1's goal a second algebraic goal (OURS input) makes context no2; then
+# retrieve, context, save, all_clear, load and halt as 4.4.1 names them.
+# The manual's syntax `context(``Context name'')`: the held exe/4 asks the
+# atom's string (control.esp:293-298), so the name is typed as an atom
+# (a string answers " no"); save/load take a string (:351, :364).
+CONTEXTS = SESSION[:2] + [goal('alg2', 'alg:x+y=3.'),
+                          command('retrieve', 'retrieve.'),
+                          command('context', 'context(no1).'),
+                          command('save', 'save("ctx").'),
+                          command('all_clear', 'all_clear.'),
+                          command('load', 'load("ctx").'),
+                          command('context2', 'context(no2).'),
+                          ('halt', ['type halt.', 'key enter', 'quiet'])]
+ROUTES = {'start': SESSION, 'contexts': CONTEXTS}
 
 
 def script(upto=None, route='start'):

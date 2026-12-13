@@ -1406,6 +1406,18 @@ words do not suspend: they shift by the cell's value (2981 / 2982 not
 taken, 2983 writes A[z]). This is an owner question (f4.md
 twenty-fourth, section 5).
 
+**Status (F4 twenty-fifth milestone, ref/pu/readme/f4.md):** the
+twenty-fourth's stop had x and y swapped: the IR is c50b0a0a, x = A[b] a
+REFx to an unbound cell, y = A[a] = {INT, 0}. 29b9 is read correctly
+(mekbn 'w3 <- opda': it re-tests A[y] after x's detour), so the
+recommended 29b9 misreading is not supported; the owner's remedy holds
+as decision 31's unbound row (entry | 4 = 2984 'call 0d87') plus decision
+25's cell for b_shift_left (and b_shift_right). boot0 stays 2030 (37,738
+words). boot/0 goes 760052 -> 2730960 (15,696,109 words, 152 kinds,
+end_diff 0). The stop is pimf's: wait_value whose strings differ in the
+last word with A[y] held directly, where the held 3544 loads R03 := XR as
+an earlier instruction left it (section 5 of the twenty-fifth).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 
@@ -1567,6 +1579,90 @@ F6-15. **value/2 = blt 12 (VALUE?), decoded and not executed; new_atom/1
     KWIC's OURS_BUILTINS off, dbD_Maker compiles; KWIC's second round runs
     INSTALL (5) through its OURS built-ins (flag on), which stay until kl0
     lays value/2's meaning.
+
+F6-16. **The held asserted clauses are read** (F6 eleventh milestone,
+    2026-12-12; PAPYRUS's stop "undefined type : a"). A class record
+    whose class had clauses asserted before it was saved holds, after its
+    template, one code object per clause (`1b00 L h1 h2 id`, one
+    predicate, `pmi c2` try_me_else, head code, `f0`/`fe`, `pmi fd`)
+    and a trailer (the clause as a term, an `8c00` link, the pool from
+    cell 5). MEASURED on the ten PAPYRUS packages: 309 blocks, 26
+    classes, 30 chains. kl0.load_held_clauses keeps each as a fact: a
+    ground head from the term (HELD), a head with variables by running
+    its held code once on fresh arguments (HELD code; the sharing is the
+    code's). The storage is OURS (dynamic_store). Label HELD.
+    system_macro##nj now expands `=>`, so PAPYRUS asks the types of a and
+    b and proves a=>(a=>b)=>b (psi/readme/papyrus.md). Flag
+    `kl0.HELD_CLAUSES`.
+
+F6-17. **The 8c00 word: a clause chain and its links; the chain's order
+    is the source's** (F6 eleventh milestone). MEASURED: `8c00 n` in a
+    class pool heads a chain of n clause objects (30 of 30); `8c00 off
+    id` in a clause trailer names the clause before it in the record at
+    its c2 cell (309 of 309, the first `0008 0000`, the last carrying
+    its own pair too); every clause's `pmi fd` lands on its cell 4, that
+    link (309), every template stub's on its pool's `8c00 n` (30).
+    INFERENCE: the chain is entered at the record's last clause and runs
+    backwards, so the clauses are tried in the source's order (TYPE/
+    nj.def and MACRO/nj.mac line by line, pinned). tour##
+    tt_belief_system's `8c00 0000 0008 0000` cells read as empty chains.
+    8b00 9800 / 8b00 5800 are still not laid. Rival: the record's order
+    (`kl0.HELD_CLAUSES_RECORD_ORDER`; no route tells them apart, the key
+    sequence pin does). `kl0.check_clause_links` refuses a mismatch
+    (`HELD_CLAUSE_LINKS`).
+
+F6-18. **symbolizer get_atom_string/3 on an unbound atom fails**
+    (F6 eleventh milestone; CAL's `retrieve.`). INFERENCE from HELD-SOURCE
+    cal2.12 control.esp:324-328, whose first goal asks the string of a
+    variable that occurs nowhere else: failing, CAL answers ` no` and goes
+    on, as for a string, an integer or a structure (the earlier fail
+    rows). Rival: an exception (`kl0.SYMBOLIZER_UNBOUND_REFUSES`), which
+    CAL's catcher (:229) would survive too. Either way `retrieve` shows no
+    terms on the held 2.12 (psi/readme/cal_esp.md FINDING 5).
+    **Owner decision, 2026-12-12:** get_atom_string/3 on an unbound atom
+    fails (the recommended reading); the rival flag stays.
+
+F6-19. **A file read with no operator pool falls back to the system
+    operators** (F6 eleventh milestone; CAL's `load("ctx").`; KWIC's kl0
+    question 6). INFERENCE from HELD-SOURCE cal2.12 control.esp:351-380:
+    save/1 writes the tree with putt/2 (`x^2 = ...`) and load/1 reads it
+    back with gett/2, no pool. Only files that did not read before read
+    differently (the login files' three operators are tried first).
+    Flag `kl0.INPUT_SYSTEM_OPS`. KWIC's driver keeps its own no-pool
+    branch (kwic_input_terms, with a cache); it can go once its file is
+    free (the font sweep).
+
+F6-20. **A tab in a file is layout** (F6 eleventh milestone; KWIC's kl0
+    question 5). kl0.file_text gives the reader '\t' for 0x0009 (layout
+    between tokens) and _decode gives the code 9 back inside a string.
+    INFERENCE: ESP's syntax is DEC-10 Prolog's, whose layout includes the
+    tab; HELD use: kwic-esp db/idiom holds 12 tabs between the terms KWIC
+    reads. Flag `kl0.INPUT_TAB_LAYOUT`. KWIC's `layout_tabs` can then go
+    (its file, after the font sweep). Question 7 (esplex's `<+`) is a
+    census lexer question, not kl0's: open.
+
+F6-21. **value/2 (blt 12) executed for integers and atoms** (F6
+    eleventh milestone; F6-15's open meaning). TR-044 App. A A.2 (PDF
+    p39) prints value(?X, ^Value) beside type(?X, ^Type), so it is the
+    word's value part; the held uses agree (TERMCODE.ESP:185 and
+    KP_BFMOM.ESP:207-208 a string's address passed to word/3; cal-esp
+    deb2.12 kernel.esp:392 a predicate header's bits). An integer gives
+    itself, an atom its number (F6-9's interning number); an address (a
+    string, a vector, an object, code) is still refused. INFERENCE.
+    Rival: every operand refused (`kl0.VALUE_REFUSES`). KWIC's OURS
+    value/2 (owner decision 1) gives the same answers for those kinds, so
+    its rewrite can go once dbDM.esp:575's operand is seen to be one of
+    them (recommendation; the driver is untouched here).
+
+F6-4, examined (F6 eleventh milestone): two readings remain for f4 / f5
+    on mixed operands: (a) blt 66's floats-by-value with an unbound
+    operand the less (the held jmpULET non-integer arm is LESST's word
+    for word, F6 seventh milestone; TM-388's standard order puts atom
+    before integer), (b) a raw tag comparison (integer tag 0 before atom
+    tag 1, against TM-388). No route meets two operands of different
+    tags at f4 / f5 (Utter's are two floats; GOG's integers). Recommended:
+    keep (a), the owner's 2026-12-11 status, until a held route meets a
+    mixed pair.
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 

@@ -248,8 +248,12 @@ Each of these would have moved other apps' pins if made in a shared file.
 ## kl0 / reader questions
 
 Questions 1-4 were taken up by F6's tenth milestone (docs/pu_fast_plan.md
-F6-13..F6-15; ref/psi3/README.md "KWIC's kl0 questions"). Questions 5-7
-came with round two and are still open.
+F6-13..F6-15; ref/psi3/README.md "KWIC's kl0 questions"). Questions 5
+and 6 came with round two and were taken up by F6's eleventh milestone
+(F6-20, F6-19); question 7 is open. The driver is untouched: its
+layout_tabs and kwic_input_terms no-pool branch can go when this file is
+free (after the font sweep); until then they hide the kl0 readings on the
+route (F6-20 is pinned by a unit test only, test_kl0 test_file_text_tab).
 
 1. **`##` read as a term**: done (F6-13). `psi/esp_reader.py` gives
    `'##'(P, C)` for `P##C` everywhere (QUALIFIED_TERM), and kl0's class
@@ -262,18 +266,22 @@ came with round two and are still open.
 4. **new_atom/1, value/2 and apply/2.** espc now has new_atom/1 (blt 18, the
    existing INFERENCE row) and value/2 (blt 12, VALUE?; opcode and
    operands KNOWN-PLAINTEXT on held kappa##term_code str8_to_str16/1;
-   meaning not laid, so kl0 refuses every value/2 operand). With
+   meaning not laid at F6-15; since F6-21, F6 eleventh milestone, kl0
+   gives an integer itself and an atom its number, an address refused,
+   INFERENCE). With
    `OURS_BUILTINS` off, dbD_Maker therefore compiles whole (160 refused,
    was 205; test_builtins_off), but dbm would stop at the first value/2.
-   apply/2 is not taken up. The OURS built-ins stay until kl0 lays
-   value/2's meaning. The held uses this page cites (KP_BFMOM.ESP:207-208,
+   apply/2 is not taken up. The OURS built-ins stay (owner decision 1);
+   KWIC with OURS_BUILTINS off has not been run against F6-21. The held uses this page cites (KP_BFMOM.ESP:207-208,
    kernel.esp:392) are the next witnesses to read for that.
 5. **A tab in a file.** `simpos_fs.text_of` renders 0x0009 as the cell
-   `<0009>`, so the reader stops at it. Recommendation: the reader takes a
-   tab as layout, as DEC-10 Prolog does. `layout_tabs` would then go.
+   `<0009>`, so the reader stopped at it. Done (F6-20): kl0.file_text
+   gives the reader a tab as layout, the code 9 kept inside a string.
+   `layout_tabs` can then go.
 6. **Reading with no operator pool.** kl0's input_terms with no pool reads
-   with no operators at all, so 5G.cil's `{.../...}` does not read.
-   Recommendation: the system operators, as the driver does.
+   with no operators at all, so 5G.cil's `{.../...}` did not read. Done
+   (F6-19): a file that does not read that way is read with the system
+   operators before it is refused.
 7. **The esplex `<+` split.** The shared lexer reads `<+` as two tokens.
    DEC-10 Prolog reads a run of symbol characters as one atom. This is a
    census lexer question; the fix moves other census rows.

@@ -361,10 +361,11 @@ def build():
                    'generator runs; with kl0 reading a pool\'s 0c00 code reference as one cell '
                    '(2026-12-12) its constants agree with sancho5.esp; with blt 6a '
                    'search_string_difference/3 (F6 tenth milestone, decision F6-11, its sign INFERENCE) the '
-                   'generator writes the turn\'s three sentences in pmacs window 6 (RUNS-NO-ORACLE) and the '
-                   'session waits for the next input')
-            nxt = ('F6-11\'s sign from the held schSTdf words run; the next turns (psi/readme/utter.md '
-                   '"Decision (b): the repair route")')
+                   'generator writes the turn\'s three sentences in pmacs window 6 (RUNS-NO-ORACLE); the '
+                   'next turn\'s double click (USAGE 4.3) stops at the window stand-ins\' save memory, full '
+                   '(bitmap_display save/7 refuses word 66,930: a stand-in FINDING)')
+            nxt = ('the window stand-ins\' lay/1 to save_under\'s rule, then the next turn\'s menu item; '
+                   'F6-11\'s sign from the held schSTdf words run (psi/readme/utter.md)')
         if name == 'disc':
             # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
             cls = 'PARTIAL'
@@ -418,9 +419,11 @@ def build():
                   'pmi c6 on an integer (F6 ninth milestone, decision F6-6: an integer takes the constant '
                   'target, syspsi SWT) and nj_prover @15c\'s pmi ce on a vector whose element 0 is a vector (F6 '
                   'tenth milestone, decision F6-10: the key is the length N); the prover prints "Proving '
-                  'success !!", then "undefined type : ain" and the prompt "1;1Input Type >", and waits '
-                  'for a key')
-            nxt = ('"undefined type : ain" against the manual\'s next step after DO IT '
+                  'success !!"; with the held asserted clauses read (F6 eleventh milestone, decisions '
+                  'F6-16/17: the macro and type classes\' clauses, HELD, tried in the source\'s order) '
+                  'both routes ask the types of a and b, prove a=>(a=>b)=>b and press the proof '
+                  '(`*1.` in the proof buffer); the main pane is drawn blank (a stand-in redraw FINDING)')
+            nxt = ('the main pane\'s redraw after the prover, then manual 3.9 step 3 (Extract, execute) '
                    '(psi/readme/papyrus.md)')
         if name == 'cal_esp':
             # 2026-12-10 (psi/readme/cal_esp.md, psi/test_cal_esp.py)
@@ -429,7 +432,9 @@ def build():
                   'from "CAL" (OURS place) the CAL window, context tree and current context windows; '
                   'Fig. 1\'s alg goal and the manual\'s linear-solver session answered as printed '
                   '(max = 7 at x = 3, y = 2; +inf; -inf; max = 5), then halt. (RUNS-MATCHES); the '
-                  'manual\'s smplx:clear is not in the held solver; deb2.12 (the CAL debugger) not run')
+                  'manual\'s smplx:clear is not in the held solver; --route contexts runs 4.4.1\'s '
+                  'commands (retrieve answers no on the held code, F6-18; context true; save; all_clear; '
+                  'load yes, F6-19; RUNS-NO-ORACLE); deb2.12 (the CAL debugger) not run')
             nxt = ('the CAL debugger (deb2.12) and the context tree\'s node names (initial_set/2 '
                    'protocol): psi/readme/cal_esp.md')
         if name == 'kwic_esp':
@@ -466,9 +471,11 @@ def build():
                   'OURS), RUNS-NO-ORACLE; [yes] starts a new game (TM-388 p.43\'s OR combination on held '
                   'code, INFERENCE) and the route waits for a click; --route score runs the strength analysis '
                   '(blt 6c on a float, F6 tenth milestone, decision F6-12) and stops at the judgement '
-                  'display\'s putf/3 stand-in (`\\s of 180`, simpos##pmacs_window @5a2)')
-            nxt = ('OPERATION.e 7\'s [exit] (in the setup menu the replay does not show); putf/3\'s \\s on an '
-                   'integer (a stand-in question; psi/readme/gog_esp.md)')
+                  'display, which shows the territories, komi and "white 5.5 ahead" as OPERATION.e 6.3 '
+                  'describes (putf\'s \\N.Md and ~ modifier, F6 eleventh milestone, INFERENCE from kwic-esp '
+                  'fncSPutf.esp), then waits for the 5th move')
+            nxt = ('OPERATION.e 7\'s [exit] (in the setup menu the replay does not show); the score route\'s '
+                   'next move (psi/readme/gog_esp.md)')
         if name == 'euod':
             # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
             cls = 'PARTIAL'

@@ -121,6 +121,9 @@ def login_com_text(held):
     return held.replace(anchor, anchor + ',\n           ' + MENU_ITEM)
 
 
+HELD_READ = {}          # class id -> kl0.load_held_clauses' answer (the last install)
+
+
 def install(m, rule=False):
     """INSTALL 1-8 on machine M; RULE: manual 3.9 1(b)'s expansion rule
     class too (rule_class)"""
@@ -142,6 +145,10 @@ def install(m, rule=False):
             K._RECORDS[r['id']] = r
             K.SIMPOS_MODELS[(r['id'], 'class', 'package_name', 2)] = package_name
             K.SIMPOS_MODELS[(r['id'], 'class', 'class_id', 2)] = class_id
+            # the clauses asserted into the class before it was saved (the
+            # logics' type / ext / macro data, the held proofs and lemmas):
+            # kl0.load_held_clauses (F6 eleventh milestone; open decision 2)
+            HELD_READ[r['id']] = K.load_held_clauses(m, r)
 
     # a class made in the session (the classes PAPYRUS makes from terms,
     # librarian_simpos make_class_template_from_internal_format/4, and the
@@ -240,9 +247,6 @@ SESSION = [('load', ['click l 45 298', 'quiet']),
            ('theorem', ['type a=>(a=>b)=>b', 'key enter', 'quiet']),
            ('type_class', ['key enter', 'quiet']),
            ('ext_class', ['key enter', 'quiet'])]
-# the logic system(nj) (papyrus.init): its held type data is not read
-# (papyrus.md FINDING), so the one prompt is for `true`, then the error
-TRUE = [('type_true', ['type prop', 'key enter', 'quiet'])]
 # the logic implication_logic (manual 3.9 1(c)): a then b (manual 2(a))
 AB = [('type_a', ['type prop', 'key enter', 'quiet']),
       ('type_b', ['type prop', 'key enter', 'quiet'])]
@@ -273,7 +277,12 @@ STEP1 = [('definition', ['click l 80 375', 'quiet']),
 PROVE = [('goal_select', ['click r 300 54', 'quiet']),
          ('prover', ['click l 58 478', 'quiet']),
          ('prover_do_it', ['click l 205 567', 'quiet'])]
-ROUTES = {'start': SESSION + TRUE, 'manual': STEP1 + SESSION + AB + PROVE}
+# the logic system(nj) (papyrus.init): since the F6 eleventh milestone its
+# held type and macro data are read (kl0.load_held_clauses), so Load asks
+# the types of a and b as the manual route does, and the nj prover proves
+# the theorem (before: one prompt, for `true`, then "Error : apply(true,
+# a=>(a=>b)=>b)": the data was not read)
+ROUTES = {'start': SESSION + AB + PROVE, 'manual': STEP1 + SESSION + AB + PROVE}
 RULE_ROUTES = ('manual',)
 
 
