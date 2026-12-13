@@ -57,6 +57,19 @@ through a game: DEMO, start, a black move, a white move, black's pass,
   demo_taikyoku:display_judgement/5): the shared putf/3 stand-in's `\s`
   directive is given the integer 180. A stand-in question (the format's
   meaning for an integer), not a kl0 one; not gone further.
+- **F6 eleventh milestone (2026-12-12):** the 180 was meant for
+  READTERM.ESP:53 write_mokusu/2's `\3.3~d` (`:putf(W,"\3.3~d\s",[Im,
+  moji(moku)])`), which the stand-in did not read as a directive, so the
+  `\s` after it took the integer. kwic's held re-implementation
+  fncSPutf.esp reads `~` as a modifier (modifier/1, :51) that its
+  put_number/6 leaves without effect (put_number_complemental/3, :204),
+  and `\N.Md` as the digits cut to M, blanks to N (:193-202). The stand-in
+  now does the same (INFERENCE; psi/apps_simpos.py DIRECTIVE). GOG then
+  **displays which player has won, as OPERATION.e 6.3 prints**
+  (RUNS-MATCHES the text): territory 180.5 / 180.5, komi 5.5, total
+  180.5 / 186, "white 5.5 ahead". Then "5th move black", and the demo
+  waits for a click on the board (RUNS-NO-ORACLE: OPERATION.e says the
+  game is over). Screen `gog_esp_10_score_pass2.png`.
 
 ## What runs
 
@@ -286,8 +299,15 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
   "4th move white", the clocks moved.
 - `gog_esp_8_end.png`: "Really?" (yes, no).
 - `gog_esp_9_yes.png`: the board cleared, "1st move black" again.
+- `gog_esp_10_score_pass2.png` (`--route score`, F6 eleventh milestone):
+  after both passes, the judgement table and "white 5.5 ahead".
 
 ## Injections
+
+F6 eleventh milestone (2026-12-12): `tools/injections/kl0_f6_eleventh.json`
+putf_tilde_not_a_modifier and putf_nmd_removed each fail test_score_route
+(OBSERVED); gog_esp.json's three putf entries re-run after the change, as
+documented.
 
 Run by `python3 tools/inject_run.py tools/injections/gog_esp.json`, 2026-12-10:
 all 33 caught as documented (OBSERVED). `test_score_route` replays the first

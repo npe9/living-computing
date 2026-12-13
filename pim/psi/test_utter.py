@@ -218,12 +218,17 @@ class RepairRoute(unittest.TestCase):
         # kl0_opcodes.tsv row) until the F6 tenth milestone's decision F6-11
         # (search_string_difference/3, the sign INFERENCE).  Now the
         # generator writes the turn's three sentences in pmacs window 6 and
-        # tt_top_level waits for the next input (every process waits)
+        # tt_top_level waits for the next input (every process waits).
+        # F6 eleventh: the next turn's double click (stage menu_2, USAGE
+        # 4.3) raises the dialogue window, and the window stand-in's lay/1
+        # saves the whole rectangle under it: the save memory (65,536
+        # words, OURS) is full (areas to word 66,930), so the device
+        # refuses the area (FINDING, the stand-ins; utter.md)
         stop, r = session('repair')
-        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(stop, 'simpos: bitmap_display save/7: argument 6 is 66930, not a dot coordinate')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])
-        self.assertEqual(r['where'][6:9], ['simpos##pmacs_window @4ea', 'tour##tt_window_manager @ea',
-                                           'tour##tt_top_level @17b'])
+        self.assertEqual(r['where'][:4], ['simpos##save_memory @68', 'simpos##save_memory @6a',
+                                          'simpos##window_pane @3d6', 'simpos##coordinator @a8f'])
         # the generated text (window 6): three sentences, 85 characters
         # (OBSERVED 2026-12-12); the rival sign (kl0.SSD_SIGN_SWAPPED)
         # writes the second sentence's verb in the plain form, 83

@@ -41,7 +41,9 @@ The census row is left as it is (the whole archive). Narrowing it to
 ## Verdict
 
 **RUNS-MATCHES on the manual's printed answers, from the system menu to
-`halt.`** (users_manual.tex ch. 3 and ch. 7 "Examples", HELD).
+`halt.`** (users_manual.tex ch. 3 and ch. 7 "Examples", HELD). Past it,
+`--route contexts` runs 4.4.1's context commands (RUNS-NO-ORACLE; "The
+contexts route" below).
 
 - "CAL" in the system menu opens the CAL window, titled `CAL ver2.12
   (solver: alg)`, with the prompt `?-` (Fig. 2). It also opens the context
@@ -103,6 +105,42 @@ Differences from the printed pages, all listed:
    a key: `;` asks for another solution (ch. 3 "Goal Sequence"). RETURN
    ends it (OURS key choice).
 5. `halt.`
+
+## The contexts route (F6 eleventh milestone, 2026-12-12)
+
+`run --route contexts` goes past `halt.` into users_manual.tex 4.4.1,
+"Operations on contexts through CAL window" (HELD prose; no printed
+transcript, so RUNS-NO-ORACLE): Fig. 1's goal, a second algebraic goal
+`alg:x+y=3.` (OURS input; answered `x^2 = 3*x - 7/2`, `y = -x + 3`,
+context no2), then `retrieve.`, `context(no1).`, `save("ctx").`,
+`all_clear.`, `load("ctx").`, `context(no2).`, `halt.`
+
+- `retrieve.` stopped at `unbound argument: symbolizer get_atom_string/3`:
+  the held clause (control.esp:324-328) first asks the string of a
+  variable that occurs nowhere else. **Decision F6-18 (INFERENCE):** an
+  unbound atom fails, as a string, an integer or a structure does
+  (owner decision 2026-12-12: fail); CAL
+  answers ` no` (get_term/3 :248-250) and goes on. Rival: an exception
+  (`kl0.SYMBOLIZER_UNBOUND_REFUSES`), which SIMPOS's top-level catcher
+  (:catch "Return to top level", :229) would also survive. Either way
+  `retrieve` shows no terms on the held 2.12: FINDING 5.
+- `context(no1).` answers `true`; the manual's `context(``no1'')` (a
+  string) answers ` no`, since exe/4 asks the atom's string (:293-298).
+- `save("ctx").` writes `{alg, Tree}.` with putt/2; `all_clear.` answers
+  `true` and leaves the root; `load("ctx").` stopped at the reader
+  (`expected ')', got '^'`): gett/2 with no operator pool read with the
+  login files' three operators. **Decision F6-19 (INFERENCE):** a file
+  that does not read that way is read with the system operators
+  (esp_reader.SYSTEM_OPS, the ESP manual's table) before it is refused;
+  only files refused before read differently (`kl0.INPUT_SYSTEM_OPS`).
+  load then answers `yes`, the tree is drawn again (12 drawings, one more
+  than before the save; the tree read back is the tree written, term for
+  term, so the extra drawing is CAL's redraw) and `context(no2).`
+  answers `true`.
+- Pinned by test_cal_esp.Contexts; screen `cal_esp_12_contexts_load.png`.
+- Not driven: 4.3.2 file input (needs a `.cal` file; Fig. 4's `source`
+  is not held), the context tree window's menu (4.4.2; the nodes are
+  dashes, open decision 1), close/open/clear.
 
 ## FINDINGS
 
@@ -169,6 +207,12 @@ whose methods the route never reaches, and messenger, interpreter and
 with_character are on other paths (a right click on a tree node, the
 debugger, the file menu).
 
+5. **retrieve shows nothing on the held 2.12.** control.esp:324-328's
+   first goal asks the string of a fresh variable, so the clause fails
+   (or raises) before `:retrieve(TREE, Terms)`. The manual (4.4.1)
+   describes it working: the held code is newer or older than the page,
+   as FINDING 1.
+
 ## kl0.py questions: decided (2026-12-11)
 
 The three questions this page asked were decided under "do recommended"
@@ -224,6 +268,7 @@ run is unchanged.
 | 9 | smplx_min | `min = -inf` |
 | 10 | smplx_max3 | `max = 5` |
 | 11 | halt | every CAL window gone (Fig. 3) |
+| 12 | contexts_load | `--route contexts` (F6 eleventh milestone), stage load: retrieve's ` no`, context(no1)'s `true`, save, all_clear's `true`, load("ctx")'s `yes` |
 
 ## Pins moved (row by row against master 795c71ae's stand-ins, 2026-12-11)
 

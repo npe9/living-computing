@@ -2301,11 +2301,13 @@ class F6TenthMilestone(unittest.TestCase):
         self.assertEqual(car, 7)
 
     def test_value(self):
-        # blt 12 value/2 (KWIC question 4): decoded, not executed: every
-        # operand refused (an address, an atom number: not modelled)
+        # blt 12 value/2 (KWIC question 4): an address (a string, an
+        # unbound variable) is refused; since F6-21 (F6 eleventh
+        # milestone) an integer gives itself and an atom its number
+        # (F6EleventhMilestone.test_value_word)
         m = self._m()
         code = self.Stub({})
-        for t in (77, K.Str('s'), A('a'), K.Var()):
+        for t in (K.Str('s'), K.Var()):
             m.x[1] = t
             with self.assertRaises(K.Refusal):
                 m.op_value(code, 10, 1, 2, 0, 0x12010200)
@@ -2365,6 +2367,81 @@ class F6TenthMilestone(unittest.TestCase):
         m.x[0] = 3
         m.op_integer_to_floating_point(code, 10, 0, 1, 0, 0x6c000100)
         self.assertEqual(m.x[1].bits, K.Flt.of_int(3).bits)
+
+
+
+class F6EleventhMilestone(unittest.TestCase):
+    """The F6 eleventh milestone's kl0.py readings (docs/pu_fast_plan.md
+    F6-16..F6-21).  F6-16 / F6-17 (the held clauses and their 8c00 links)
+    are pinned by psi/test_papyrus.py test_held_clauses.  Injections,
+    OBSERVED 2026-12-12 (tools/injections/kl0_f6_eleventh.json, 11 of 11
+    caught as documented, with test_papyrus, test_cal_esp, test_gog_esp):
+      held_clauses_off, clause_link_off_by_one, clause_pool_base_13,
+        clause_args_unshared: test_papyrus test_held_clauses,
+        test_manual_route, test_route.
+      held_clauses_record_order: test_papyrus test_held_clauses.
+      symbolizer_unbound_refuses: test_symbolizer_unbound_fails;
+        test_cal_esp test_commands, test_retrieve_answers_no, test_route,
+        test_tree_drawings; test_csp test_categories, test_totals (two
+        census rows, refused -> failure).
+      input_system_ops_off: test_input_system_ops; test_cal_esp
+        test_commands, test_route, test_tree_drawings.
+      input_tab_layout_off: test_file_text_tab.
+      value_refuses: test_value_word.
+      putf_tilde_not_a_modifier, putf_nmd_removed: test_gog_esp
+        test_score_route."""
+
+    def _m(self):
+        m = K.Machine(machine().lib)
+        m.reset()
+        return m
+
+    def test_value_word(self):
+        # F6-21: an integer's value part is itself, an atom's its number
+        m = self._m()
+        code = F6TenthMilestone.Stub({})
+        m.x[1] = 77
+        m.op_value(code, 10, 1, 2, 0, 0x12010200)
+        self.assertEqual(m.x[2], 77)
+        a = A('f6_eleventh_value_atom')
+        m.x[1] = a
+        m.op_value(code, 10, 1, 2, 0, 0x12010200)
+        self.assertEqual(m.x[2], K.Atom.numbers[a.name])
+
+    def test_symbolizer_unbound_fails(self):
+        # F6-18 (cal2.12 control.esp:324-328): an unbound atom fails
+        m = self._m()
+        m.x[0], m.x[1] = K.Var(), K.Var()
+        m.cp = None
+        failed = []
+        m.fail = lambda: failed.append(1)
+        m.symbolizer_get_atom_string()
+        self.assertEqual(failed, [1])
+
+    def test_file_text_tab(self):
+        # F6-20: a tab is layout between terms and the code 9 in a string
+        import esp_reader
+        d = K._decode
+        codes = d('a("x') + [9] + d('y").') + [0x0a] + d('b(1,') + [9] + d('2).')
+        t = esp_reader.read_terms(K, K.file_text(codes), None)
+        self.assertEqual(K.deref(K.deref(t[0]).args[1]).codes(), d('x') + [9] + d('y'))
+        self.assertEqual(K.deref(t[1]).args[1:], [1, 2])
+
+    def test_input_system_ops(self):
+        # F6-19: a file with no pool that does not read with the login
+        # files' operators reads with the system operators (CAL's saved
+        # context tree, `x^2`)
+        import esp_reader
+        txt = '{alg, [x^2 = 2]}. '
+        with self.assertRaises(ValueError):
+            esp_reader.read_terms(K, txt, None)
+        mm = self._m()
+        fl = K.Instance('t_file', [])
+        mm.get_slot = lambda o, n: (fl if n == 'file' else K.Str(txt) if n == 'contents' else 0)
+        mm.input_pool = lambda i: None
+        terms, _pos, err = mm.input_terms(object())
+        self.assertIsNone(err)
+        self.assertEqual(len(terms), 1)
 
 
 if __name__ == '__main__':

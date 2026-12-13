@@ -18,8 +18,13 @@ Labels as in `tools/agent_rules.md`.
 
 **RUNS-NO-ORACLE from manual 3.1 ("PAPYRUS" in the system menu) through
 manual 3.9 step 1 (the definition window, seT up) and step 2(a)-(b) (Load,
-structure mode, the Prover call), to "Proving start ...".** The stop is
-the one the brief named: pmi 31 in the held `nj_prover` (no kl0 row).
+structure mode, the Prover call), DO IT, "Proving success !!", the types
+of a and b asked, and the proof pressed (`*1.` before goal 1).** The
+stop since the F6 eleventh milestone (2026-12-12): the main text pane is
+drawn blank after the prover, although the proof buffer holds the
+pressed goal (a window stand-in redraw FINDING, below). The stops before
+it (pmi 31, pmi c6, pmi ce, the unread held clauses) are recorded in
+the route bullets below.
 
 Two routes are scripted (`psi/papyrus.py --route`):
 
@@ -88,10 +93,37 @@ Two routes are scripted (`psi/papyrus.py --route`):
     `cap_type##implication` as Sigma and `system_macro##nj` as Macro.
     nj_prover's own clauses match `F=>G` (nj.esp.1:49), so the shape is
     what it reads.
+  - **Since the F6 eleventh milestone (2026-12-12, decision F6-16):**
+    the "undefined type : ain" above was "undefined type : a in 1;1"
+    (the "a" / "in" line break is the cosmetic one below): the `prop`
+    typed at Load for a had gone to the theorem itself, because `=>` was
+    not expanded (the macro class stays `system(nj)`, and its held data
+    was not read), so `a` was never given a type. kl0 now reads the
+    clauses held in the .pak records (`kl0.load_held_clauses`, FINDINGS
+    below): `system_macro##nj` has `A => B <- (=>)^A^B`, Load asks the
+    type of a, then of b, as manual 3.9 2(a)vi-vii prints, and
+    `cap_type##implication` holds data(a,prop), data(b,prop). After DO IT
+    the prover writes "Proving success !!" and the main editor waits for
+    a key. **New stop (FINDING, the window stand-ins):** the main text
+    pane is drawn blank after the prover. The held
+    `set_result_to_buffer/4` (my_prover.esp:183-195) presses the new
+    since block and puts the press mark `*` before goal 1
+    (my_press.esp:83-86), then `show/1`s the text window. The proof
+    buffer's text is intact: `*1.` / `a=>(a=>b)=>b.` (25 codes, MEASURED
+    with a dump of the papyrus##proof_buffer after DO IT), the held press
+    mark before goal 1. So the blank is the stand-ins' drawing: the text
+    window is an inferior of main_editor_window, which the coordinator's
+    raise does not restack, and its pane is not redrawn. A click in the
+    pane does not redraw it; `refresh` (STRUCTURE menu) stops at
+    `papyrus##main_text_window:message/2` (no stand-in). Manual 3.9 step
+    3 (Extract, execute) is next.
 - **`start`** (papyrus.init's logic `system(nj)`, no step 1): Load, the
-  name, the theorem, RETURN, RETURN, then "undefined type : true", `prop`,
-  "Error : apply(true,a=>(a=>b)=>b)". The editor then waits for a key.
-  The cause is the held nj type data, which nothing reads (FINDING below).
+  name, the theorem, RETURN, RETURN. Until the F6 eleventh milestone:
+  "undefined type : true", `prop`, "Error : apply(true,a=>(a=>b)=>b)",
+  because the held nj type data was not read. Now (the held clauses
+  read) the route is the manual route's from Load: a and b typed `prop`,
+  structure mode, Prover, DO IT, "Proving success !!" with nj's own type
+  and macro data, and the same blank pane.
 
 The macro class stays `system(nj)` on the manual route, as the manual's
 1(c) sets only the logic. Setting it to `implication_logic` too (tried)
@@ -122,13 +154,32 @@ routing below).
 
 ## FINDINGS
 
-- **The held asserted clauses are not read.** The nj logic's type and
-  macro data (`system_type##nj`, `system_macro##*`) are held as blocks
-  after each class's template: `1b00 len`, a compiled local predicate,
-  then the clause term after `1d00` (MEASURED with a raw dump). Nothing
-  reads them into kl0's dynamic store, so `:data(system_type##nj, true,
-  T)` finds nothing. This is the `start` route's "undefined type : true".
-  Open decision 2.
+- **The held asserted clauses (read since the F6 eleventh milestone,
+  decision F6-16).** The logics' type, ext and macro data, the held
+  proofs and lemmas are held as one block per clause after each class's
+  template (MEASURED, 309 blocks in 26 classes of the ten packages):
+  a code object `1b00, L, h1, h2, id` whose one predicate is the clause
+  compiled (`pmi c2` try_me_else, the head code, `f0` proceed or `fe`
+  fail, `fd` JMPEXT on to the next clause), then its trailer with the
+  clause as a term after `1b00 n 1d00` (each variable occurrence numbered
+  apart, so the term does not show the sharing) and its constants (the
+  pool, cells 5..). The last block of each predicate is `P(_,..) :- fail`.
+  `kl0.load_held_clauses` reads a ground clause from its term (124) and
+  runs a clause with variables once from its held code on fresh
+  arguments (155), checked against the term's shape, into kl0's dynamic
+  store (30 chain ends skipped). HELD (the term, the code); the storage
+  OURS. The record's order is the source's reversed (TYPE/nj.def's prop
+  .. wf_ind is held wf_ind .. prop); the clauses are tried in the
+  chain's order, which is the source's: every clause's `pmi fd` lands on
+  its cell 4, the `8c00 off id` link to the clause before it in the record
+  (309 of 309), the template's on its pool cell `8c00 n` (30), and the
+  last block names itself, the chain's head (INFERENCE; kl0.py "The 8c00
+  word"). The session's own compile of TYPE/implication_i.def asserts in
+  the source's order too. Rival: the record's order
+  (`kl0.HELD_CLAUSES_RECORD_ORDER`; the routes do not tell them apart, the
+  test's key sequence does). The compiled heads hold no
+  ``(X): HELD evidence for `apps_simpos.unquoted`'s reading of assert/3.
+  Pinned by test_held_clauses.
 - **pmi 31 is `get_vector_1`, with a held-source witness (INFERENCE).**
   `docs/simpos/csp_boundary.md` inferred pmi 31 from the console
   dispatcher's code shape. Here the source is held: nj_prover @278 is the
@@ -333,14 +384,10 @@ GOG's decisions 8 and 10 are recorded on `psi/readme/gog_esp.md`.
    (PROVER/nj.esp.1:359, source held) and the console dispatcher's shape
    (`docs/simpos/csp_boundary.md`). The prover is then the next step of
    manual 3.9 2(b). The alternative is to stop PAPYRUS here.
-2. **The held asserted clauses (the nj logic's data).** Recommendation:
-   decode the term blocks after the template into kl0's dynamic store in
-   papyrus.install (a separate reader, so the 1,455 template pins do not
-   move), with TYPE/nj.def and MACRO/nj.mac as the KNOWN-PLAINTEXT
-   oracle. The variable numbering in the stored term needs working out
-   (it does not show the sharing). Without it the `start` route (logic
-   `system(nj)`, papyrus.init's default) stops at "undefined type", and
-   the `manual` route's macro class stays `system(nj)`, unread.
+2. **The held asserted clauses (the nj logic's data).** Done at the F6
+   eleventh milestone (decision F6-16, FINDINGS above): read by
+   `kl0.load_held_clauses` from papyrus.install, the sharing from the
+   held code. The template pins do not move (a separate reader).
 3. **`class_id/2`, `package_name/2` and the .pak records into kl0.py**
    when F6 hands kl0.py back. Recommendation: move them (methods of class
    `class`; `_RECORDS` entries for nested .pak files).
@@ -359,8 +406,9 @@ GOG's decisions 8 and 10 are recorded on `psi/readme/gog_esp.md`.
   class(system(nj)) does not exist.Create type definition.Nature >>".
 - `papyrus_6_type_class.png`, `papyrus_7_ext_class.png`: the two
   RETURNs; "Create ext definition.Nature >>".
-- `papyrus_8_type_true.png`: "undefined type : true", `prop`, "Error :
-  apply(true,a=>(a=>b)=>b)".
+- `papyrus_8_type_a.png`: "undefined type : a in 1", `prop`, then the
+  prompt for b (F6 eleventh milestone; before, `papyrus_8_type_true.png`,
+  "undefined type : true" and "Error : apply(true,a=>(a=>b)=>b)").
 
 Route `manual` (a selection of its 30 stages):
 
@@ -374,7 +422,9 @@ Route `manual` (a selection of its 30 stages):
 - `papyrus_15_type_b.png`: a, b typed `prop`; the STRUCTURE menu.
 - `papyrus_16_prover.png`: " - prover - Please input by prover menu.", the
   label menu DO IT / ABORT / CLEAR / ALL ON.
-- `papyrus_17_prover_do_it.png`: "Proving start ...", "Proving success !!" and the prompt (F6 tenth milestone).
+- `papyrus_17_prover_do_it.png`: "Proving start ...", "Proving success
+  !!", and the main pane drawn blank (F6 eleventh milestone; at the tenth,
+  "undefined type : a in 1;1" and its prompt).
 
 The first milestone's `papyrus_6_superclass_stop.png` is gone: that stop
 is passed.
@@ -436,6 +486,12 @@ is passed.
   their tests pin no dots that change.
 
 ## Injections
+
+F6 eleventh milestone (2026-12-12): `tools/injections/kl0_f6_eleventh.json`
+(OBSERVED): held_clauses_off, clause_link_off_by_one, clause_pool_base_13
+and clause_args_unshared fail test_held_clauses, test_manual_route and
+test_route; held_clauses_record_order fails test_held_clauses only (the
+routes do not tell the two orders apart).
 
 Run by `python3 tools/inject_run.py tools/injections/papyrus.json`,
 2026-12-10, after the second milestone: all 35 caught as documented
