@@ -2217,6 +2217,7 @@ class Standins(unittest.TestCase):
             'simpos##e_string', 'simpos##editor_command_interpreter', 'simpos##editor_text_buffer',
             'simpos##font', 'simpos##hash_index',
             'simpos##library_utility',      # MENDELS (2026-11-27)
+            'simpos##kana_kanji_dictionary',    # Pmacs's kana-kanji conversion (2026-12-12)
             'simpos##list', 'simpos##list_index',
             'simpos##marker',       # window M8's markers (2026-11-26)
             'simpos##menu_pane',
@@ -3267,7 +3268,11 @@ end.''', 'simpos')
         # original_buffer) and pimos_window_editor move_to_input_position/1
         # (standard_editor, get_interpreter/2 to a slot constant), both
         # refused: 1,684, 891 / 273 / 502
-        self.assertEqual((len(rows), out), (1684, {'success': 891, 'failure': 273, 'refused': 502, 'exception': 17,
+        # Pmacs's kana-kanji conversion (2026-12-12; the census's rows
+        # listed): 1 new inherited row, nothing else: pimos_window_editor
+        # convert_region/1 (standard_editor), refused at get_interpreter/2
+        # to a slot constant: 1,685, 891 / 273 / 503
+        self.assertEqual((len(rows), out), (1685, {'success': 891, 'failure': 273, 'refused': 503, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3299,8 +3304,10 @@ end.''', 'simpos')
         # (2026-12-10): pimos_window_editor execute_command/2, recenter/1;
         # 264 for Pmacs's features (2026-12-11): the 43 refused new rows above
         # 266 for CAL in ESP: pimos_window read/2,
-        # pimos_window_editor move_to_input_position/1
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 266)
+        # pimos_window_editor move_to_input_position/1; 267 for Pmacs's
+        # kana-kanji conversion (2026-12-12): pimos_window_editor
+        # convert_region/1
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 267)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3494,7 +3501,10 @@ end.''', 'simpos')
         # move_to_input_position/1 succeeds (the recipe's editor has a
         # buffer), read/2 waits for a key (would suspend): 1,684, 958 / 320
         # / 388
-        self.assertEqual((len(rows), out), (1684, {'success': 958, 'failure': 320, 'refused': 388,
+        # Pmacs's kana-kanji conversion (2026-12-12): test_fep_census's new
+        # row; with the recipes convert_region/1 fails (no mark, no input
+        # pending in the recipe's buffer): 1,685, 958 / 321 / 388
+        self.assertEqual((len(rows), out), (1685, {'success': 958, 'failure': 321, 'refused': 388,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3762,8 +3772,9 @@ end.''', 'simpos')
             # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
             # KNOV (2026-12-09): 8; GRAPE's word_processor_mode/2
             # (2026-12-09): 1; the shell's as_program get_arguments/2
-            # (2026-12-10): 28; Pmacs's features (2026-12-11): 50
-            self.assertEqual(len(fwd), 1684)       # 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
+            # (2026-12-10): 28; Pmacs's features (2026-12-11): 50;
+            # Pmacs's convert_region/1 (2026-12-12): 1
+            self.assertEqual(len(fwd), 1685)       # 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound
