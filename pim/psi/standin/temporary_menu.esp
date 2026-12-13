@@ -56,9 +56,11 @@
 % THE LOOK, OURS: the coordinator's pop-up (menu_pane.esp, as the system
 % and EDITOR menus): at the mouse, a title strip unless label_flag(off),
 % the items centred in one column, the item under the mouse boxed (a
-% no_select line is not); the device's default font (test_11), whatever
-% font is given (the fonts MENDELS and disc name, kanji_16, are not held:
-% psdpim FONT.DIR has seven, none of them kanji).  The coordinator routes
+% no_select line is not); the items in the font given (font/1 or
+% set_font/2) and the title in the label font given, else the device's
+% default font (test_11): the font sweep, 2026-12-12 (until then every
+% font given was dropped, and kanji_16's glyphs were not drawn; kanji_16
+% is now psi/fonts/kanji_16.font, psi/fonts/README.md).  The coordinator routes
 % the mouse (coordinator.esp temporary_menu/5): a left click on an item
 % answers its item_id; the mouse leaving the menu, a click outside it, or
 % another pop-up opened answers abort; a click on the title or a no_select
@@ -148,13 +150,13 @@ attribute alive := yes;
 :set_title(M, Title) :- M!title := Title;
 
 % INTERPOLATED (selector USAGE, window.md §2.14; body OURS): set_font,
-% the font kept (not drawn with: see the head).
+% the font kept, the items drawn with it (see the head).
 % LABEL: INFERENCE (a font object, disc system_data.esp:87; drawing with it
 % OURS-omitted)
 :set_font(M, Font) :- M!font := Font;
 
 % INTERPOLATED (selector USAGE, window.md §2.14; body OURS): set_label_font.
-% LABEL: INFERENCE (as set_font/2, for the label; kept only)
+% LABEL: INFERENCE (as set_font/2, for the label: the title drawn with it)
 :set_label_font(M, Font) :- M!label_font := Font;
 
 % INTERPOLATED (selector USAGE, window.md §2.14; body OURS): beep, counted
@@ -234,7 +236,8 @@ shown(M) :-
         title(M!title, T),
         column(M!items, C),
         M!shown := yes,
-        :temporary_menu(#coordinator, M, T, M!label_flag, [C]);
+        :temporary_menu(#coordinator, M, T, M!label_flag, [C], M!font,
+                        M!label_font);
 
 title(0, "") :- !;
 title(T, T);

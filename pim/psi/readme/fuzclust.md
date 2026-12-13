@@ -438,9 +438,11 @@ boxes.
      `menu_regrow`, INFERENCE from TM-125 p7): the state window, made with
      no items, showed one letter of its title.
    - *No boxes in the default font* (windev's fallback, opt-in per device
-     as KWIC's; psi/fonts/README.md): the confirm menu's title
-     本当ですか? (matrix.clu:38-43; its `label_font(#grape_font!font)` is
-     not taken by the temporary_menu stand-in, a font-sweep item) and the
+     as KWIC's when written; since the font sweep's merge, 2026-12-12, the
+     default font's ladder is on for every device: psi/fonts/README.md):
+     the confirm menu's title 本当ですか? (matrix.clu:38-43; its
+     `label_font(#grape_font!font)` is now taken by the temporary_menu
+     stand-in, menu_pane create/9, so the title is grape_16's) and the
      status band's kanji window names (問題設定-like titles, screens 3-5)
      are drawn from kanji_16 scaled (OURS-SCALED of HELD grape_16), not
      as boxes.

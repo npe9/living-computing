@@ -53,7 +53,9 @@ USAGE 1-4.2:
    sit_go.txt is chosen, and its facts are asserted through
    library_utility.
 3. A double click of the left button in the dialogue window pops up the
-   held editor's menu. current_goal_and_plan is chosen. The held
+   held editor's menu, in the font MAN.esp:320-321 gives it (kanji_16,
+   since the font sweep 2026-12-12: 18-dot rows, the click at y 261).
+   current_goal_and_plan is chosen. The held
    editor writes the term after the `>>` prompt, and RETURN sends it.
 4. The turn: `tt_analyze`, `tt_recog_user_plan`, `tt_renew_belief`
    (three asserta traces on the debugger window, the program's standard
@@ -169,7 +171,8 @@ program's slip; the held route stays the default and stays pinned.
   needed), not an app one.
 - Screen: `utter_5_repair_turn.png` (the turn's screen at the stop: the
   dialogue window as on the held route; the debugger window behind it
-  holds the four lines, its kanji drawn as boxes).
+  holds the four lines; its kanji were boxes until the font sweep,
+  2026-12-12, now the default font's partner's, M+ j12r).
 - Pinned in psi/test_utter.py `RepairRoute` (stop, `where`, the four
   lines as ASCII fragments) and `Units.test_repair_source`. Injection
   `repair_off` (the repair route compiles the class unrepaired) brings

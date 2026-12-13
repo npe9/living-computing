@@ -118,7 +118,9 @@ class Session(unittest.TestCase):
         # menu stage's 917 dots of the SYSTEM MENU title (centred -> left);
         # the band differs only in the spool box and the row-2 box; the
         # texts tests (Fig. 1, Fig. 2, the simplex answers) are unchanged.
-        self.assertEqual(rep['dots'], {'menu': 124133, 'cal': 128927, 'select': 115021,
+        # 2026-12-12 (the font sweep): cal 128927 -> 128943, as_menu's 4
+        # kanji boxes drawn by the default font's partner, nothing else
+        self.assertEqual(rep['dots'], {'menu': 124133, 'cal': 128943, 'select': 115021,
                                        'fig1': 116134, 'solver': 116448,
                                        'smplx_constr': 119844, 'smplx_max1': 120614,
                                        'smplx_max2': 120601, 'smplx_min': 120635,

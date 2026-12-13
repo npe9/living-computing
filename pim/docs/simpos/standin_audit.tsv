@@ -337,20 +337,21 @@ psi/standin/coordinator.esp	286	coordinator:class remove_window/2	OURS	block	-
 psi/standin/coordinator.esp	301	coordinator:class hide_window/2	OURS	block	yes
 psi/standin/coordinator.esp	308	coordinator:class editor_menu/3	OURS	block	-
 psi/standin/coordinator.esp	326	coordinator:class temporary_menu/5	OURS	block	yes
-psi/standin/coordinator.esp	340	coordinator:class take_down_menu/2	OURS	block	-
-psi/standin/coordinator.esp	351	coordinator:class cursor_aside/1	OURS	block	-
-psi/standin/coordinator.esp	361	coordinator:class take_off/2	OURS	block	-
-psi/standin/coordinator.esp	379	coordinator:class take_away/2	OURS	block	-
-psi/standin/coordinator.esp	394	coordinator:class peel/3	OURS	block	-
-psi/standin/coordinator.esp	399	coordinator:class unpeel/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	418	coordinator:class uncover/3	OURS	block	-
-psi/standin/coordinator.esp	438	coordinator:class add_choice/2	OURS	block	-
-psi/standin/coordinator.esp	440	coordinator:class remove_choice/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	448	coordinator:class choice_done/3	OURS	block	-
-psi/standin/coordinator.esp	460	coordinator:class placement/3	OURS	block	-
-psi/standin/coordinator.esp	470	coordinator:class swept/5	OURS	block	-
-psi/standin/coordinator.esp	478	coordinator:class draw_status/1	OURS	block	-
-psi/standin/coordinator.esp	490	coordinator:class logged_in/2	OURS	block	yes
+psi/standin/coordinator.esp	334	coordinator:class temporary_menu/7	OURS	block	-
+psi/standin/coordinator.esp	348	coordinator:class take_down_menu/2	OURS	block	-
+psi/standin/coordinator.esp	359	coordinator:class cursor_aside/1	OURS	block	-
+psi/standin/coordinator.esp	369	coordinator:class take_off/2	OURS	block	-
+psi/standin/coordinator.esp	387	coordinator:class take_away/2	OURS	block	-
+psi/standin/coordinator.esp	402	coordinator:class peel/3	OURS	block	-
+psi/standin/coordinator.esp	407	coordinator:class unpeel/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	426	coordinator:class uncover/3	OURS	block	-
+psi/standin/coordinator.esp	446	coordinator:class add_choice/2	OURS	block	-
+psi/standin/coordinator.esp	448	coordinator:class remove_choice/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	456	coordinator:class choice_done/3	OURS	block	-
+psi/standin/coordinator.esp	468	coordinator:class placement/3	OURS	block	-
+psi/standin/coordinator.esp	478	coordinator:class swept/5	OURS	block	-
+psi/standin/coordinator.esp	486	coordinator:class draw_status/1	OURS	block	-
+psi/standin/coordinator.esp	498	coordinator:class logged_in/2	OURS	block	yes
 psi/standin/coordinator_program.esp	21	coordinator_program:goal/1	INTERPOLATED	block	-
 psi/standin/date_time.esp	38	date_time:class create/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-
@@ -570,15 +571,16 @@ psi/standin/mathematical_functions.esp	48	mathematical_functions:class sqrt/3	IN
 psi/standin/mathematical_functions.esp	51	mathematical_functions:class sin/3	INFERENCE	block	-
 psi/standin/mathematical_functions.esp	54	mathematical_functions:class cos/3	INFERENCE	block	-
 psi/standin/mathematical_functions.esp	57	mathematical_functions:class atan/4	INFERENCE	block	-
-psi/standin/menu_pane.esp	53	menu_pane:class create/6	OURS	block	-
-psi/standin/menu_pane.esp	61	menu_pane:class create/7	OURS	block	-
-psi/standin/menu_pane.esp	85	menu_pane:item_at/5	OURS	block	-
-psi/standin/menu_pane.esp	94	menu_pane:box_at/3	OURS	block	-
-psi/standin/menu_pane.esp	108	menu_pane:lift/1	OURS	block	-
-psi/standin/menu_pane.esp	114	menu_pane:lay/1	INTERPOLATED	block	-
-psi/standin/menu_pane.esp	124	menu_pane:erase/1	OURS	block	-
-psi/standin/menu_pane.esp	133	menu_pane:inside/3	OURS	block	-
-psi/standin/menu_pane.esp	137	menu_pane:unbox/1	INTERPOLATED	block	-
+psi/standin/menu_pane.esp	57	menu_pane:class create/6	OURS	block	-
+psi/standin/menu_pane.esp	65	menu_pane:class create/7	OURS	block	-
+psi/standin/menu_pane.esp	74	menu_pane:class create/9	OURS	block	yes
+psi/standin/menu_pane.esp	100	menu_pane:item_at/5	OURS	block	-
+psi/standin/menu_pane.esp	109	menu_pane:box_at/3	OURS	block	-
+psi/standin/menu_pane.esp	123	menu_pane:lift/1	OURS	block	-
+psi/standin/menu_pane.esp	129	menu_pane:lay/1	INTERPOLATED	block	-
+psi/standin/menu_pane.esp	139	menu_pane:erase/1	OURS	block	-
+psi/standin/menu_pane.esp	148	menu_pane:inside/3	OURS	block	-
+psi/standin/menu_pane.esp	152	menu_pane:unbox/1	INTERPOLATED	block	-
 psi/standin/message.esp	30	message:class create/2	INTERPOLATED	block	-
 psi/standin/message.esp	40	message:set_content/2	INTERPOLATED	block	yes
 psi/standin/message.esp	43	message:get_content/2	INTERPOLATED	block	yes
@@ -1133,9 +1135,9 @@ psi/standin/standard_output_text_buffer_accessor.esp	68	standard_output_text_buf
 psi/standin/standard_output_text_buffer_accessor.esp	70	standard_output_text_buffer_accessor:putb/3	INTERPOLATED	block	-
 psi/standin/standard_output_text_buffer_accessor.esp	73	standard_output_text_buffer_accessor:close_output/1	INTERPOLATED	block	-
 psi/standin/standard_output_text_buffer_accessor.esp	79	standard_output_text_buffer_accessor:putf/2	INFERENCE	block	-
-psi/standin/status_band.esp	67	status_band:class draw/1	OURS	block	-
-psi/standin/status_band.esp	81	status_band:class show_label/2	OURS	block	-
-psi/standin/status_band.esp	95	status_band:class show_selected/3	OURS	block	-
+psi/standin/status_band.esp	74	status_band:class draw/1	OURS	block	-
+psi/standin/status_band.esp	88	status_band:class show_label/2	OURS	block	-
+psi/standin/status_band.esp	102	status_band:class show_selected/3	OURS	block	-
 psi/standin/stop_watch.esp	19	stop_watch:class create/2	INTERPOLATED	block	-
 psi/standin/stop_watch.esp	45	stop_watch:reset/1	PRINTED	block	-
 psi/standin/stop_watch.esp	47	stop_watch:start/1	PRINTED	block	-
@@ -1162,26 +1164,26 @@ psi/standin/symbolizer.esp	130	symbolizer:class get_number_string/4	INTERPOLATED
 psi/standin/symbolizer.esp	155	symbolizer:class get_variable/5	INFERENCE	block	-
 psi/standin/symbolizer.esp	170	symbolizer:class get_interned_atom_string/3	INTERPOLATED	block	-
 psi/standin/tcpip_network_subsystem.esp	23	tcpip_network_subsystem:class is_installed/1	INTERPOLATED	block	-
-psi/standin/temporary_menu.esp	78	temporary_menu:class create/3	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/temporary_menu.esp	100	temporary_menu:show/1	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/temporary_menu.esp	106	temporary_menu:activate/1	INFERENCE	block	yes
-psi/standin/temporary_menu.esp	112	temporary_menu:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/temporary_menu.esp	118	temporary_menu:chosen/2	OURS	block	-
-psi/standin/temporary_menu.esp	124	temporary_menu:hide/1	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/temporary_menu.esp	129	temporary_menu:deactivate/1	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/temporary_menu.esp	135	temporary_menu:kill/1	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/temporary_menu.esp	143	temporary_menu:name/2	INFERENCE	block	-
-psi/standin/temporary_menu.esp	148	temporary_menu:set_title/2	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/temporary_menu.esp	154	temporary_menu:set_font/2	INFERENCE	block	-
-psi/standin/temporary_menu.esp	158	temporary_menu:set_label_font/2	INFERENCE	block	-
-psi/standin/temporary_menu.esp	163	temporary_menu:beep/1	OURS	block	-
-psi/standin/temporary_menu.esp	168	temporary_menu:add_item/3	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/temporary_menu.esp	176	temporary_menu:add_items/3	INFERENCE	block	-
-psi/standin/temporary_menu.esp	183	temporary_menu:clear_items/1	INFERENCE	block	-
-psi/standin/temporary_menu.esp	194	temporary_menu:delete_item/2	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/temporary_menu.esp	201	temporary_menu:retrieve_all_items/2	INFERENCE	block	-
-psi/standin/temporary_menu.esp	209	temporary_menu:retrieve_item/3	INFERENCE	block	-
-psi/standin/temporary_menu.esp	215	temporary_menu:set_item_status/3	INFERENCE	block	-
+psi/standin/temporary_menu.esp	80	temporary_menu:class create/3	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/temporary_menu.esp	102	temporary_menu:show/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/temporary_menu.esp	108	temporary_menu:activate/1	INFERENCE	block	yes
+psi/standin/temporary_menu.esp	114	temporary_menu:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/temporary_menu.esp	120	temporary_menu:chosen/2	OURS	block	-
+psi/standin/temporary_menu.esp	126	temporary_menu:hide/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/temporary_menu.esp	131	temporary_menu:deactivate/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/temporary_menu.esp	137	temporary_menu:kill/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/temporary_menu.esp	145	temporary_menu:name/2	INFERENCE	block	-
+psi/standin/temporary_menu.esp	150	temporary_menu:set_title/2	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/temporary_menu.esp	156	temporary_menu:set_font/2	INFERENCE	block	-
+psi/standin/temporary_menu.esp	160	temporary_menu:set_label_font/2	INFERENCE	block	-
+psi/standin/temporary_menu.esp	165	temporary_menu:beep/1	OURS	block	-
+psi/standin/temporary_menu.esp	170	temporary_menu:add_item/3	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/temporary_menu.esp	178	temporary_menu:add_items/3	INFERENCE	block	-
+psi/standin/temporary_menu.esp	185	temporary_menu:clear_items/1	INFERENCE	block	-
+psi/standin/temporary_menu.esp	196	temporary_menu:delete_item/2	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/temporary_menu.esp	203	temporary_menu:retrieve_all_items/2	INFERENCE	block	-
+psi/standin/temporary_menu.esp	211	temporary_menu:retrieve_item/3	INFERENCE	block	-
+psi/standin/temporary_menu.esp	217	temporary_menu:set_item_status/3	INFERENCE	block	-
 psi/standin/time.esp	29	time:class create/2	INTERPOLATED	block	-
 psi/standin/time.esp	42	time:class now/2	INTERPOLATED	block	-
 psi/standin/time.esp	53	time:set_count/2	INTERPOLATED	block	-
@@ -1301,6 +1303,8 @@ psi/windev.py	0	bitmap_display:class default_font/4	OURS	module	-
 psi/windev.py	0	bitmap_display:class fill/6	OURS	module	-
 psi/windev.py	0	bitmap_display:class get_size/3	OURS	module	-
 psi/windev.py	0	bitmap_display:class glyph/6	OURS	module	-
+psi/windev.py	0	bitmap_display:class has_glyph/3	OURS	module	-
+psi/windev.py	0	bitmap_display:class kanji_font/4	OURS	module	-
 psi/windev.py	0	bitmap_display:class keep_part/11	OURS	module	-
 psi/windev.py	0	bitmap_display:class line/7	OURS	module	-
 psi/windev.py	0	bitmap_display:class line/8	OURS	module	-
