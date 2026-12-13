@@ -76,6 +76,17 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
 - Open: the pool's cell image (8c00 / 8b00 9800 / 8b00 5800; a
   recommendation, "Tenth milestone"); F6-4's two-float arm; F6-11's sign
   (INFERENCE, rival documented).
+- F6 eleventh milestone (2026-12-12; docs/pu_fast_plan.md F6-16..F6-21):
+  kl0 reads the held asserted clauses after a class template (PAPYRUS's
+  309 blocks); 8c00 laid as a clause chain's head (`8c00 n`) and its
+  links (`8c00 off id`), MEASURED, with the try order (the source's)
+  INFERENCE (section "The pool word forms", addendum); get_atom_string/3
+  on an unbound atom fails (F6-18, owner decision 2026-12-12: fail, the
+  recommended reading; rival flag SYMBOLIZER_UNBOUND_REFUSES kept); a
+  no-pool read falls back to the system
+  operators; a tab is layout; blt 12 value/2 runs for integers and
+  atoms. F6-4 examined, two readings kept, (a) recommended. 8b00 9800 /
+  8b00 5800 still open.
 
 ## State at the eighth milestone (2026-12-11)
 
@@ -1866,6 +1877,22 @@ decode 8b00 9800 / 5800 in it. Rival: keep reading the words after the
 trailer (right for sancho5, wrong here). No route meets these cells now
 (Utter's dynamic predicates use the OURS store; their table cell is not
 read).
+
+Addendum, F6 eleventh milestone (2026-12-12): the clause blocks that
+PAPYRUS's records hold after their templates settle 8c00's two forms
+(MEASURED on 309 blocks, 30 chains; kl0.py "The 8c00 word"). In a class
+pool, `8c00 n` is followed in the record by the n clause code objects of
+one dynamic predicate (a chain head); in a clause trailer, `8c00 off id`
+names the clause before it (code object `id`, cell `off`, its `pmi c2`),
+the first clause `8c00 0008 0000`, the last with a second pair, its own.
+Every clause's `pmi fd` lands on its cell 4 (that link), every template
+stub's on its pool's chain head. So tt_belief_system's `8c00 0000 0008
+0000` is an empty chain (n = 0, then a first clause's link), which fits
+the dynamic predicates that had no clause when the class was saved
+(INFERENCE). The try order (the chain run from the record's last block
+backwards: the source's) is INFERENCE, pinned on TYPE/nj.def and
+MACRO/nj.mac. 8b00 9800 / 8b00 5800 do not occur in the clause blocks:
+still not laid.
 
 ### Decision F6-12: blt 6c on a float (GOG), and F6-4
 

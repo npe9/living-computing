@@ -604,14 +604,14 @@ ORDER = [
      'script (recreation_plan.md section 1.3 item 7)',
      ['REC-S3', 'REC-S1', 'REC-S2', 'REC-S4', 'REC-A1', 'REC-A2']),
     ('The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme\'s '
-     'open decisions): PAPYRUS after "Proving success !!" at "undefined type : ain" (past pmi ce, F6-10), GRAPE at '
+     'open decisions): PAPYRUS after its proof (a=>(a=>b)=>b proved; the main pane drawn blank, a stand-in redraw; past the held clauses, F6-16/17), GRAPE at '
      'make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held '
      'definition: open decision 11), EUODHILOS at read_with_code/4, COGITO\'s .con '
-     'route (open decision 1), GOG\'s [exit] and its score route\'s putf/3 stand-in (`\\s` of an integer; past blt 6c, F6-12), Utter\'s next turn (its first generates three sentences, past blt 6a, F6-11), TXTSTRCT\'s '
+     'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d), Utter\'s next turn\'s menu (the save memory full, a window stand-in finding), TXTSTRCT\'s '
      'structure display; ICOTEXT is parked at LAX (owner 2026-12-10)',
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp', 'APP-E:utter',
       'APP-E:txtstrct', 'FONT-kanji28']),
-    ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to halt, psi/readme/cal_esp.md; '
+    ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; '
      'its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, '
      'value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor shows no window, '
      'psi/readme/kwic_esp.md), then CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per '

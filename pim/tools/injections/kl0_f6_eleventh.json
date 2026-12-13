@@ -1,0 +1,99 @@
+{
+ "about": "F6 eleventh milestone (2026-12-12): the held asserted clauses and the 8c00 links (F6-16/17, psi/test_papyrus.py), get_atom_string/3 on an unbound atom (F6-18), the no-pool system operators (F6-19), the tab as layout (F6-20), value/2 for integers and atoms (F6-21) (psi/test_kl0.py F6EleventhMilestone, psi/test_cal_esp.py Contexts), and putf's ~ modifier and \\N.Md (psi/apps_simpos.py, psi/test_gog_esp.py); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_papyrus.py",
+  "psi/test_kl0.py",
+  "psi/test_cal_esp.py",
+  "psi/test_gog_esp.py"
+ ],
+ "injections": [
+  {
+   "name": "held_clauses_off",
+   "file": "psi/kl0.py",
+   "old": "HELD_CLAUSES = True\n",
+   "new": "HELD_CLAUSES = False\n",
+   "expect": ["test_held_clauses", "test_manual_route", "test_route"],
+   "tests": ["psi/test_papyrus.py"]
+  },
+  {
+   "name": "held_clauses_record_order",
+   "file": "psi/kl0.py",
+   "old": "HELD_CLAUSES_RECORD_ORDER = False\n",
+   "new": "HELD_CLAUSES_RECORD_ORDER = True\n",
+   "expect": ["test_held_clauses"],
+   "tests": ["psi/test_papyrus.py"]
+  },
+  {
+   "name": "clause_link_off_by_one",
+   "file": "psi/kl0.py",
+   "old": "        prev[(name, arity)] = (off, mid)\n",
+   "new": "        prev[(name, arity)] = (off, mid + 1)\n",
+   "expect": ["test_held_clauses", "test_manual_route", "test_route"],
+   "tests": ["psi/test_papyrus.py"]
+  },
+  {
+   "name": "clause_pool_base_13",
+   "file": "psi/kl0.py",
+   "old": "    POOL0 = 5\n",
+   "new": "    POOL0 = 13\n",
+   "expect": ["test_held_clauses", "test_manual_route", "test_route"],
+   "tests": ["psi/test_papyrus.py"]
+  },
+  {
+   "name": "clause_args_unshared",
+   "file": "psi/kl0.py",
+   "old": "            fact = copy_fresh(Vec([Atom(name)] + args), {}, True)     # one copy: the sharing kept\n",
+   "new": "            fact = Vec([Atom(name)] + [copy_fresh(x, {}, True) for x in args])\n",
+   "expect": ["test_held_clauses", "test_manual_route", "test_route"],
+   "tests": ["psi/test_papyrus.py"]
+  },
+  {
+   "name": "symbolizer_unbound_refuses",
+   "file": "psi/kl0.py",
+   "old": "SYMBOLIZER_UNBOUND_REFUSES = False\n",
+   "new": "SYMBOLIZER_UNBOUND_REFUSES = True\n",
+   "expect": ["test_symbolizer_unbound_fails", "test_commands", "test_retrieve_answers_no", "test_route", "test_tree_drawings", "test_categories", "test_totals"],
+   "tests": ["psi/test_kl0.py", "psi/test_cal_esp.py", "psi/test_csp.py"]
+  },
+  {
+   "name": "input_system_ops_off",
+   "file": "psi/kl0.py",
+   "old": "INPUT_SYSTEM_OPS = True\n",
+   "new": "INPUT_SYSTEM_OPS = False\n",
+   "expect": ["test_input_system_ops", "test_commands", "test_route", "test_tree_drawings"],
+   "tests": ["psi/test_kl0.py", "psi/test_cal_esp.py"]
+  },
+  {
+   "name": "input_tab_layout_off",
+   "file": "psi/kl0.py",
+   "old": "INPUT_TAB_LAYOUT = True\n",
+   "new": "INPUT_TAB_LAYOUT = False\n",
+   "expect": ["test_file_text_tab"],
+   "tests": ["psi/test_kl0.py"]
+  },
+  {
+   "name": "value_refuses",
+   "file": "psi/kl0.py",
+   "old": "VALUE_REFUSES = False\n",
+   "new": "VALUE_REFUSES = True\n",
+   "expect": ["test_value_word"],
+   "tests": ["psi/test_kl0.py"]
+  },
+  {
+   "name": "putf_tilde_not_a_modifier",
+   "file": "psi/apps_simpos.py",
+   "old": "    PUTF_TILDE = True ",
+   "new": "    PUTF_TILDE = False ",
+   "expect": ["test_score_route"],
+   "tests": ["psi/test_gog_esp.py"]
+  },
+  {
+   "name": "putf_nmd_removed",
+   "file": "psi/apps_simpos.py",
+   "old": "            if d == 'd' and re.fullmatch(r'\\d+\\.\\d+', ps):\n",
+   "new": "            if False:\n",
+   "expect": ["test_score_route"],
+   "tests": ["psi/test_gog_esp.py"]
+  }
+ ]
+}
