@@ -39,9 +39,10 @@ RECONSTRUCTED-FROM-MANUAL, KNOWN-PLAINTEXT, INFERENCE, INTERPOLATED, OURS.
   plus 2), and POS was re-measured on the glyph commands.  The pop-up
   file menu (popup_choice_window, a stand-in in the device's default
   test_11) drew its kanji as boxes until the font sweep (2026-12-12): now
-  the default font's partner draws them (M+ j12r); the held set_font/2
-  (ctx_system.esp:520-532, kanji_16) still does not reach the sheet (open
-  item, psi/fonts/README.md "The font sweep").
+  the default font's partner drew them (M+ j12r); since the window
+  clean-up milestone (2026-12-13) the held set_font/2
+  (ctx_system.esp:520-532, kanji_16) reaches the sheet: it is made in
+  kanji_16 (standard_choice_window.esp, THE NAMED FONT).
 - The session (`psi/txtstrct.py run [--upto STAGE] [--png DIR]`): the
   system menu, the CTX item, then in the CTX window each command of its
   menu, the file menu (a pop-up choice window) given `1002_2` by a click
@@ -151,7 +152,11 @@ field and the shared input buffer. CHAL's putt injection is now
 
 `psi/txtstrct.py run --png DIR` (2026-12-08), in
 `docs/simpos/screens/`; re-rendered 2026-12-09 with kanji_16.font's
-kanji (the pop-up file menu's still boxes, above):
+kanji (the pop-up file menu's still boxes, above); screens 3 and 5
+re-rendered in the window clean-up milestone (2026-12-13): the file menu
+is made in the font ctx_system gives it (kanji_16, set_font/2 and
+set_label_font/2, ctx_system.esp:513-532), its label, value and buttons
+in kanji_16's cells, not the default font's partner:
 1. `txtstrct_1_system_menu.png`: the system menu with `CTX system`.
 2. `txtstrct_2_ctx_window.png`: CTX's window (command menu left,
    message window right).

@@ -177,16 +177,20 @@ POS = {                          # MEASURED on the drawn screens (--png)
     'setup': (35, 34), 'dbase': (40, 52), 'verif': (27, 70), 'infer': (27, 88),
     'cont': (35, 106), 'ass': (27, 124), 'exit': (50, 160),
     # a choice sheet pops up at the mouse (popup_choice_window.esp): its
-    # rows and do_it are offsets from the menu item clicked
-    'row0': (120, 25), 'row_h': (0, 14), 'do_it_x': 30,
+    # rows and do_it are offsets from the menu item clicked; rows 16 apart
+    # since the sheet is made in the font kvs_menu gives it (kanji_16,
+    # set_font/2; the window clean-up milestone, 2026-12-13; test_11's
+    # were 14 apart)
+    'row0': (120, 25), 'row_h': (0, 16), 'do_it_x': 30,
     # データベース's pop-up menu (Fig. 4-6)
     'db_setup': (100, 80), 'db_modify': (100, 96),
     # the Modify menu in the main menu's place (Fig. 4-8)
     'mod_add': (32, 47), 'mod_refer2': (50, 111), 'mod_exit': (37, 143),
     # 仮説's pop-up menu (Fig. 4-12)
     'ass_display': (94, 152), 'ass_save': (94, 168), 'ass_atms': (94, 184),
-    # the ATMS sheet's (Fig. 4-14) third option, 無矛盾・矛盾
-    'atms_both': (262, 238),
+    # the ATMS sheet's (Fig. 4-14) third option, 無矛盾・矛盾 (in kanji_16
+    # since the window clean-up milestone; was (262, 238) in test_11)
+    'atms_both': (335, 245),
     # 終了's "really ? yes no" (kvs.esp, temporary_choice_window_with_no_execute)
     'exit_yes': (179, 186),
 }
