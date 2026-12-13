@@ -843,3 +843,51 @@ entry. Double clicks are classified host-side, not in the handler
 process. There is no meta# (Alt), and no key repeat beyond SDL's own.
 
 <!-- end verbatim -->
+
+### The window clean-up milestone (2026-12-13)
+
+Faults the app agents found in the window stand-ins, fixed in one step
+(labels OURS / INFERENCE as in each stand-in's comments):
+
+1. **Save-under for every pane.** `window_pane.esp` `create/7` saves
+   only the part of its rectangle that holds other windows
+   (`save_memory.esp` `save_under/6`, as `create_frame/8` did), and
+   `lay/1`'s last clause saves by the new `save_under_laid/7`: the
+   windows below the pane's own window, or every window for a pane not on
+   the coordinator's stack (the pop-up `menu_pane`). TM-225 p10 (PROSE,
+   window.md §4.1): a hidden window's image, "all of it or its hidden
+   part", is kept. A frame is now told by the pane attribute `frame`
+   (set by `create_frame/8`), not by the cut form, since any pane's under
+   may now be cut: lifting `create/7` panes over a part only (as frames
+   are) drew CAL's context window over the CAL window, so they are still
+   lifted whole. Measured: Utter's menu_2 laid the 1,446 x 281 pmacs
+   window with 25,571 words (the areas reached word 66,930); its under is
+   now 490 x 165 dots. MENDELS's high-water mark before the RETURN
+   13,692 -> 9,128 words. Every frame the tests compare is unchanged,
+   except where a test drew no stipple first: a window killed on the
+   empty screen now gives back the empty screen's stipple (save_memory
+   `clear/5`), not a test machine's blank frame (test_win_pane's erase,
+   116 dots; test_frame_part's killlow2, 13 dots; test_hide_top now
+   draws the stipple first). Fig. 6-3's manipulator move
+   (pmacs_program.md Next 1) is not settled by this: its pane is a
+   hidden-part pane, whose under was already save_under's; the move's
+   peak is the pane's image (37,412 words) held with its under.
+2. **An inferior shown again is not cleared.** `basic_window.esp`
+   `show/1`: an inferior already shown that no later-shown sibling
+   overlaps (`as_superior.esp` `inferior_on_top/2`) is only raised, as a
+   top window already on the screen is not drawn again. PAPYRUS's prover
+   shows its main text window (an inferior, a pmacs_window's form) after
+   pressing; `again/1` had cleared it and drawn only its own text cells.
+3. **An inferior's clears are cut at its own inside** (`as_graphics.esp`
+   `viewed/5`: a fill with the op `reset`; the top pane's inside narrowed
+   for the one drawing). GRAPE's info window shows its label
+   `infomation` (matrix.clu's spelling); the held set_column1/3 clear no
+   longer spills onto it. Every other drawing keeps the top window's cut.
+   Open question (owner): cut every drawing of an inferior at its own
+   rectangle, or only clears? Cutting strings and icons dropped EUOD's
+   inference-rule icons and `name:` label (euod_14_rule_new); cutting
+   every fill narrowed kl1graph's side tabs W M S D Q C H
+   (kl1graph_6-13): both are drawn by the held code across their
+   inferiors' edges, so either the PSI did not cut there or our inferior
+   rectangles are too small. Recommended: keep clears only until a held
+   screenshot of either screen decides it.

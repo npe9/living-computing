@@ -313,6 +313,24 @@ program's slip; the held route stays the default and stays pinned.
     milestone; then the menu opens and the item ("それで" after a
     statement, USAGE 4.3) is the next step. No screen: the frame at the
     stop is mid-restack (the two lifted windows gone).
+  - Window clean-up milestone (2026-12-13): the save memory stop is
+    gone. window_pane.esp `create/7` and `lay/1` now save only the part
+    of a pane's rectangle that holds other windows (save_memory.esp
+    `save_under/6`, and `save_under_laid/7` for lay/1: the windows below
+    the pane's own window, or every window for a pane not on the stack,
+    such as the coordinator's pop-up menu; TM-225 p10). At the stop the
+    pmacs window (1,446 x 281) was laid back with 25,571 words; its under
+    is now the debugger windows' part, 490 x 165 dots. menu_2's first
+    click selects (raises) the dialogue window, so the script's next
+    stage `menu_ll_2` double-clicks again (as `select` and `menu_ll` did
+    for the first turn) and the editor's menu (選択メニュー) opens.
+    `item_2` chooses それで (USAGE 4.3, after a statement) and `turn_2`
+    sends it with RETURN: the dialogue window shows `>>それで.`,
+    `[bel(system,それで)]`, `utterances=` `[]` and the next `>>`, and
+    every process waits (RUNS-NO-ORACLE: USAGE prints no dialogue; the
+    empty utterance list is what the held code gives). Screens
+    `utter_6_menu_2.png`, `utter_7_menu_ll_2.png`, `utter_8_item_2.png`,
+    `utter_9_turn_2.png`.
   - The pool word forms 8b00 / 8c00 / 9800 were followed for tour##
     tt_belief_system: its constants and dynamic cells lie at the end of
     the class record, not where kl0's read_pool looks (ref/psi3/README.md
@@ -473,6 +491,11 @@ Stand-ins (`psi/standin/`, each method labelled):
   debugger window's tail showing qxt's last m_gen lines. Re-rendered
   2026-12-12 (F6 tenth milestone): the response window (応答文) holds the
   three generated sentences, the dialogue window the next `>>`.
+- `utter_6_menu_2.png` to `utter_9_turn_2.png` (window clean-up
+  milestone, 2026-12-13): the second menu click, the editor's selection
+  menu (選択メニュー) open over the dialogue window after the double
+  click, the item それで chosen, and the turn: `>>それで.`,
+  `[bel(system,それで)]`, `utterances=`, `[]`, the next `>>`.
 
 ## Injections
 

@@ -214,6 +214,7 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'sit_go': (880, 381),           # tour_sit.esp's situation menu: sit_go.txt
     'dialogue': (500, 120),         # inside the dialogue window
     'goal_and_plan': (628, 261),    # the editor's menu: current_goal_and_plan
+    'sorede': (686, 241),           # the same menu, opened at (500, 120): それで
 }
 # 2026-12-12 (the font sweep): the menus drawn in the fonts Utter gives
 # them (MAN.esp:320-321 #tt_window_manager!font, kanji_16; tour_sit.esp:41
@@ -243,7 +244,16 @@ def script(upto=None):
            # USAGE 4.3, the next turn: "Click twice the left button of the
            # mouse and select an appropreate item from the menu" (the
            # double click; the item is the step after, F6 eleventh)
-           ('menu_2', ['click l %d %d' % POS['dialogue'], 'click l %d %d' % POS['dialogue'], 'quiet'])]
+           ('menu_2', ['click l %d %d' % POS['dialogue'], 'click l %d %d' % POS['dialogue'], 'quiet']),
+           # the window clean-up milestone (2026-12-13): menu_2's first
+           # click selected (raised) the dialogue window, so its double
+           # click is the one that opens the editor's menu, as select and
+           # menu_ll did for the first turn
+           ('menu_ll_2', ['click l %d %d' % POS['dialogue'], 'click l %d %d' % POS['dialogue'], 'quiet']),
+           # USAGE 4.3: "それで" after a statement (the system's turn was
+           # a statement), then RETURN as for the first turn
+           ('item_2', ['click l %d %d' % POS['sorede'], 'quiet']),
+           ('turn_2', ['key enter', 'quiet'])]
     if upto:
         names = [n for n, _ in out]
         if upto in names:
@@ -372,6 +382,11 @@ def main(argv):
                 # the turn's screen only (the stages before it are the
                 # held route's, utter_1..4)
                 tutorial.png(frames['turn'], os.path.join(out, 'utter_5_repair_turn.png'))
+                # the next turn's menu (USAGE 4.3), since the window clean-up
+                # milestone (2026-12-13): the save-under rule let it open
+                for i, name in enumerate(('menu_2', 'menu_ll_2', 'item_2', 'turn_2'), 6):
+                    if name in frames:
+                        tutorial.png(frames[name], os.path.join(out, 'utter_%d_%s.png' % (i, name)))
             else:
                 for i, (name, rows) in enumerate(frames.items()):
                     tutorial.png(rows, os.path.join(out, 'utter_%d_%s.png' % (i + 1, name)))

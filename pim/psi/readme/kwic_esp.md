@@ -219,9 +219,9 @@ Each of these would have moved other apps' pins if made in a shared file.
 - **The logical name `DBS:`** (yourei.constant
   `database_dictionary_file_path("DBS:DB29S>DB_FILE")`) is defined at
   install, together with its directory. INSTALL defines no such name.
-- **db/idiom's 12 tabs** are placed as spaces (`layout_tabs`). Otherwise
-  the 133rd jukugo term does not read, and read_keyword_loop retries
-  forever. See kl0 question 5.
+- **db/idiom's 12 tabs** were placed as spaces (`layout_tabs`) until the
+  window clean-up milestone (2026-12-13): the file now goes in with its
+  tabs, and kl0 reads them as layout (F6-20, kl0 question 5).
 - **Classes and models for this session only.** Each of these is kept in
   the driver because a new stand-in class moves test_csp.
   - `date` now/2 and get_string/2 (DD-Mon-YY).
@@ -250,10 +250,11 @@ Each of these would have moved other apps' pins if made in a shared file.
 Questions 1-4 were taken up by F6's tenth milestone (docs/pu_fast_plan.md
 F6-13..F6-15; ref/psi3/README.md "KWIC's kl0 questions"). Questions 5
 and 6 came with round two and were taken up by F6's eleventh milestone
-(F6-20, F6-19); question 7 is open. The driver is untouched: its
-layout_tabs and kwic_input_terms no-pool branch can go when this file is
-free (after the font sweep); until then they hide the kl0 readings on the
-route (F6-20 is pinned by a unit test only, test_kl0 test_file_text_tab).
+(F6-20, F6-19); question 7 is open. The window clean-up milestone
+(2026-12-13) removed the driver's layout_tabs and kwic_input_terms'
+no-pool branch: the routes now take kl0's own readings (a read with no
+pool goes to kl0's input_terms), and every KWIC route runs as before
+(test_kwic_esp 15 of 15).
 
 1. **`##` read as a term**: done (F6-13). `psi/esp_reader.py` gives
    `'##'(P, C)` for `P##C` everywhere (QUALIFIED_TERM), and kl0's class
@@ -271,13 +272,18 @@ route (F6-20 is pinned by a unit test only, test_kl0 test_file_text_tab).
    INFERENCE). With
    `OURS_BUILTINS` off, dbD_Maker therefore compiles whole (160 refused,
    was 205; test_builtins_off), but dbm would stop at the first value/2.
-   apply/2 is not taken up. The OURS built-ins stay (owner decision 1);
-   KWIC with OURS_BUILTINS off has not been run against F6-21. The held uses this page cites (KP_BFMOM.ESP:207-208,
+   apply/2 is not taken up. The OURS built-ins stay (owner decision 1).
+   Run against F6-21 (window clean-up milestone, 2026-12-13): with
+   OURS_BUILTINS off the sheet_exit route stops at compile,
+   `yourei_v2##fncSort:quick/4 ... refused (calls a refused local:
+   quick/4)`, the built-in apply/2 (no witnessed opcode), reached from
+   dbD_Maker via dbDM_jukugo_search and dbSearch_TaglessSearch; value/2
+   is past compile. The held uses this page cites (KP_BFMOM.ESP:207-208,
    kernel.esp:392) are the next witnesses to read for that.
 5. **A tab in a file.** `simpos_fs.text_of` renders 0x0009 as the cell
    `<0009>`, so the reader stopped at it. Done (F6-20): kl0.file_text
    gives the reader a tab as layout, the code 9 kept inside a string.
-   `layout_tabs` can then go.
+   `layout_tabs` is gone (window clean-up milestone).
 6. **Reading with no operator pool.** kl0's input_terms with no pool reads
    with no operators at all, so 5G.cil's `{.../...}` did not read. Done
    (F6-19): a file that does not read that way is read with the system
@@ -343,7 +349,7 @@ because db29s##dic is now catalogued and that path runs on no route.
 | time_present_missing | test_dbm, test_dtc, test_sheet |
 | options_dropped | test_dbm, test_dtc, test_sheet |
 | ours_builtins_off | test_compile, test_dbm, test_sheet |
-| idiom_tabs_kept | test_dbm, test_dtc, test_layout_tabs, test_sheet |
+| idiom_tabs_placed | test_idiom_tabs_kept |
 | dic_package_rewrite_off | test_dbm, test_sheet |
 | prefix_section_word_off | test_dbm, test_prefix_section_word, test_sheet |
 | ttt_reverse_order | test_two_three_tree |

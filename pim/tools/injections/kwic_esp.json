@@ -98,15 +98,12 @@
    ]
   },
   {
-   "name": "idiom_tabs_kept",
+   "name": "idiom_tabs_placed",
    "file": "psi/kwic_esp.py",
-   "old": "    return t.replace('\\t', ' ')\n",
-   "new": "    return t\n",
+   "old": "        txtstrct.put_file(m, SOURCE, n, text(DB_DIR + n))\n",
+   "new": "        txtstrct.put_file(m, SOURCE, n, text(DB_DIR + n).replace('\\t', ' '))\n",
    "expect": [
-    "test_dbm",
-    "test_dtc",
-    "test_layout_tabs",
-    "test_sheet"
+    "test_idiom_tabs_kept"
    ]
   },
   {

@@ -271,12 +271,17 @@ class Session(unittest.TestCase):
         # band's kanji_16 label where test_11 boxes were, and matrix_end's
         # menu title in the label_font GRAPE gives it (grape_16; menu_pane
         # create/9); the re-rendered PNGs differ only there
+        # window clean-up milestone (2026-12-13, as_graphics viewed/5): the
+        # matrix window's name-cell clear is cut at its own rectangle, so
+        # the info window under it keeps its label `infomation` (was "ir"):
+        # +843 dots from range to matrix_end (fuzclust_17-24 re-rendered,
+        # differing only in rows 70-293)
         self.assertEqual({k: rep['dots'][k] for k in rep['stages'][5:]},
                          {'multi': 123331, 'own': 128551, 'do_it': 98757, 'object': 102825,
                           'object2': 103627, 'object3': 104217, 'end': 105056, 'yes': 137572,
-                          'cluster': 136986, 'fuzzy': 136752, 'range': 139893, 'cell': 145081,
-                          'similarity': 150598, 'meter_do_it': 143650, 'cell2': 146526,
-                          'similarity2': 148802, 'meter_do_it2': 144114, 'matrix_end': 141657,
+                          'cluster': 136986, 'fuzzy': 136752, 'range': 140736, 'cell': 145924,
+                          'similarity': 151441, 'meter_do_it': 144493, 'cell2': 147369,
+                          'similarity2': 149645, 'meter_do_it2': 144957, 'matrix_end': 142500,
                           'matrix_yes': 138097, 'same_att': 131424})
 
 

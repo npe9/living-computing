@@ -447,12 +447,13 @@ boxes.
      are drawn from kanji_16 scaled (OURS-SCALED of HELD grape_16), not
      as boxes.
 8. **Not fixed, noted.**
-   - The info window's label (matrix.clu: `title("infomation")`) shows
-     only "ir": set_column1/3 clears name cells down to row 10
+   - FIXED (window clean-up milestone, 2026-12-13): the info window's
+     label (matrix.clu: `title("infomation")`) showed only "ir":
+     set_column1/3 clears name cells down to row 10
      (`set_column1([],N,...)`, held), and the clear below the matrix
-     window's 280 dots falls on the info window. An inferior's drawing is
-     cut at the top window's pane, not at the inferior's own rectangle
-     (as_graphics.esp `at/4`, shared): FINDING for the window stand-ins.
+     window's 280 dots fell on the info window. An inferior's clear is
+     now cut at its own rectangle (as_graphics.esp `viewed/5`);
+     fuzclust_17-24 re-rendered.
    - Device row 0x20 not indexable (winfb.jis_indexable, WinFbBox
      indexOf; shared): for the font sweep. GRAPE's mark stays aliased
      to 0x2121.

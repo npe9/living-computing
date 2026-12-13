@@ -220,15 +220,18 @@ class RepairRoute(unittest.TestCase):
         # generator writes the turn's three sentences in pmacs window 6 and
         # tt_top_level waits for the next input (every process waits).
         # F6 eleventh: the next turn's double click (stage menu_2, USAGE
-        # 4.3) raises the dialogue window, and the window stand-in's lay/1
-        # saves the whole rectangle under it: the save memory (65,536
-        # words, OURS) is full (areas to word 66,930), so the device
-        # refuses the area (FINDING, the stand-ins; utter.md)
+        # 4.3) raised the dialogue window, and the window stand-in's lay/1
+        # saved the whole rectangle under the pmacs window: the save
+        # memory (65,536 words, OURS) was full (areas to word 66,930).
+        # Since the window clean-up milestone (2026-12-13) lay/1 and
+        # create/7 save only the part that holds other windows
+        # (save_memory.esp save_under_laid/7, TM-225 p10): the menu opens
+        # (menu_ll_2), それで is chosen (item_2), RETURN (turn_2), and
+        # every process waits for the next input
         stop, r = session('repair')
-        self.assertEqual(stop, 'simpos: bitmap_display save/7: argument 6 is 66930, not a dot coordinate')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])
-        self.assertEqual(r['where'][:4], ['simpos##save_memory @68', 'simpos##save_memory @6a',
-                                          'simpos##window_pane @3d6', 'simpos##coordinator @a8f'])
+        self.assertEqual(r['stages'][-4:], ['menu_2', 'menu_ll_2', 'item_2', 'turn_2'])
         # the generated text (window 6): three sentences, 85 characters
         # (OBSERVED 2026-12-12); the rival sign (kl0.SSD_SIGN_SWAPPED)
         # writes the second sentence's verb in the plain form, 83
@@ -301,9 +304,13 @@ class RepairRoute(unittest.TestCase):
         # reference): one generator run, 3 m_gen, then the blt 6a stop
         # (test_repair_stop), and past it (F6-11) the same 3 m_gen.  No repeat now, so the dialogue window is
         # the turn's, as on the held route (test_dialogue), and since F6-11
-        # the turn ends: the next prompt `>>` follows it
+        # the turn ends: the next prompt `>>` follows it.  Since the window
+        # clean-up milestone (2026-12-13) the next turn runs too (USAGE
+        # 4.3: the menu's それで, RETURN): the belief and an empty
+        # utterance list, then the next prompt (OBSERVED; RUNS-NO-ORACLE)
         stop, r = session('repair')
-        self.assertEqual(dialogue(r), dialogue(session()[1]) + '>>')
+        self.assertEqual(dialogue(r), dialogue(session()[1]) + '>>'
+                         + 'それで.\n[bel(system,それで)]\nutterances=\n[]\n\n>>')
         ls = ascii_lines(standard_output(r))
         tail = ls[:-1] if ls[-1] == '' else ls
         i = tail.index('subgoal_path_about_previous_system_utterance_goal(A)')

@@ -211,6 +211,16 @@ attribute drawings := [];
 % mendel_win.esp:1046-1095).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16 "show the window on the
 % screen"; above the siblings INFERENCE from MENDELS change_title/3)
+% The window clean-up milestone (2026-12-13; OURS): an inferior already
+% shown, that no later-shown sibling overlaps, is not drawn again by show/1
+% (as a top window already on the screen is not, shown/1's first clause):
+% its dots are on the screen already.  PAPYRUS's prover (my_prover.esp:
+% 183-195 set_result_to_buffer/4) shows its main text window, an inferior
+% (the inferior form of a pmacs_window), after pressing the proof buffer;
+% again/1 cleared the pane and drew only its own text cells, so the
+% editor's text was gone (psi/readme/papyrus.md, the blank main pane).
+:show(W) :- W!killed == 0, W!active == 1, S = W!superior, S \== 0,
+        :inferior_on_top(S, W), !, raised(W);
 :show(W) :- W!killed == 0, W!active := 1, raised(W), shown(W);
 
 % KNOV (IFS No.21, 2026-12-09): expose, "bring to front" (window.md §2.1,
