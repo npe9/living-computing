@@ -318,7 +318,11 @@ class Census(unittest.TestCase):
         # basic_window regrow_menu/1 (OURS, GRAPE's menu_regrow switch)
         # inherited by twelve csp menus and windows, all success; the
         # other categories unchanged
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11197, 280))
+        # Pmacs's kana-kanji conversion (2026-12-12; the census's rows
+        # listed): 2 rows more, the new standard_editor convert_region/1
+        # inherited by fep_editor and pimos_window_editor, both refused
+        # (get_interpreter/2 to a slot constant)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11199, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -389,7 +393,9 @@ class Census(unittest.TestCase):
         # csp_command_parser is_system_command/3, whose atom is the
         # census's own fresh argument (the probe, OURS), not a held
         # binding (injection symbolizer_unbound_refuses, kl0_f6_eleventh)
-        self.assertEqual(dict(out), {'success': 3936, 'failure': 1393, 'refused': 5807, 'step limit': 29,
+        # Pmacs's kana-kanji conversion (2026-12-12, the 2 convert_region/1
+        # rows above): refused +2
+        self.assertEqual(dict(out), {'success': 3936, 'failure': 1393, 'refused': 5809, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -475,7 +481,8 @@ class Census(unittest.TestCase):
         # GRAPE past the fuzzy clustering (test_totals' 12 new rows): run +12
         # F6-18 (test_totals' two rows, refused -> failure): artefact -2,
         # run +2
-        self.assertEqual(dict(cats), {'run': 5361, 'artefact': 5559, 'standin': 53, 'machine': 8,
+        # Pmacs's kana-kanji conversion (test_totals' 2 new rows): artefact +2
+        self.assertEqual(dict(cats), {'run': 5361, 'artefact': 5561, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
