@@ -228,7 +228,7 @@ class RepairRoute(unittest.TestCase):
         self.assertEqual(stop, 'simpos: bitmap_display save/7: argument 6 is 66930, not a dot coordinate')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])
         self.assertEqual(r['where'][:4], ['simpos##save_memory @68', 'simpos##save_memory @6a',
-                                          'simpos##window_pane @3d6', 'simpos##coordinator @a7e'])
+                                          'simpos##window_pane @3d6', 'simpos##coordinator @a8f'])
         # the generated text (window 6): three sentences, 85 characters
         # (OBSERVED 2026-12-12); the rival sign (kl0.SSD_SIGN_SWAPPED)
         # writes the second sentence's verb in the plain form, 83

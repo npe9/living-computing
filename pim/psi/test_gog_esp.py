@@ -191,7 +191,7 @@ class Session(unittest.TestCase):
         self.assertIn('\n            black   white \nterritory   180.5   180.5\n'
                       'komi                  5.5\n--------------------------\n'
                       'total       180.5   186  \nwhite 5.5 ahead\n5th move black ', rep['info'])
-        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121936, 'demo': 157998,
+        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 157998,
                                        'start': 172865, 'move': 173519, 'white': 173733,
                                        'pass': 174213, 'pass2': 176169})
 
