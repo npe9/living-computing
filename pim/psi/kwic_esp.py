@@ -1219,7 +1219,7 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'top_exit': (920, 680),         # 終了 in the top menu (kwic_esp_2_top.png)
     'top_sheet': (960, 608),        # キーワードシート
     'sheet_command': (187, 212),    # コマンド in the sheet (kwic_esp_11_sheet.png)
-    'command_end': (304, 337),      # キーワード入力・検索を終了する (kwic_esp_12_command.png)
+    'command_end': (304, 351),      # キーワード入力・検索を終了する (kwic_esp_12_command.png; 18-dot kanji_16 menu rows since the font sweep)
     'top_editor': (960, 626),       # キーワードエディタ in the top menu
 }
 # kwman.tex §2.1.2 (p.10): 終了 in the top menu ends KWIC, the top menu and

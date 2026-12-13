@@ -213,8 +213,13 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'debugger_item': (730, 589),    # the system menu's debugger
     'sit_go': (880, 381),           # tour_sit.esp's situation menu: sit_go.txt
     'dialogue': (500, 120),         # inside the dialogue window
-    'goal_and_plan': (628, 244),    # the editor's menu: current_goal_and_plan
+    'goal_and_plan': (628, 261),    # the editor's menu: current_goal_and_plan
 }
+# 2026-12-12 (the font sweep): the menus drawn in the fonts Utter gives
+# them (MAN.esp:320-321 #tt_window_manager!font, kanji_16; tour_sit.esp:41
+# the label font only): the editor's menu's rows 18 dots from 144, so
+# current_goal_and_plan is the seventh, 252-270 (was 244, 16-dot rows);
+# sit_go.txt still at 381 (the situation menu's items stay test_11).
 
 
 def script(upto=None):

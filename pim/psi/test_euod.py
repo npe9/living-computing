@@ -89,12 +89,15 @@ class Session(unittest.TestCase):
         # Syntax_Test : pred, A&(A>B), "formula, formula1, formula2 ...
         # success."; the INFERENCE name menu; INFERENCE_RULE:pred with the
         # held icons
+        # 2026-12-12 (the font sweep): rule_new 139172 -> 139600, the held
+        # ifr_icon.font icons 0x0105/0x0205 now drawn (a host font indexes
+        # any code), nothing else moved
         self.assertEqual(rep['dots'], {'menu': 124390, 'euod': 118688, 'new': 121138,
                                        'name': 124084, 'syntax': 129810, 'type_syntax': 129810,
                                        'save': 130935, 'make': 131260, 'test': 128416,
                                        'expression': 128424, 'all_syntax': 130076,
                                        'test_exit': 134011, 'inference_rule': 131927,
-                                       'rule_new': 139172})
+                                       'rule_new': 139600})
 
     def test_theory_files(self):
         # save wrote the syntax, make wrote it again (generate_parser/1

@@ -32,6 +32,13 @@
 %     (`editor_buffer_window/19`, row 2); x DERIVED from Fig. 9, 298 +- 5
 %     dots at 1.083 px a dot (interface_evidence.md §1);
 %   - the status-line font is not held (the plan §1.4): test_11 (OURS);
+%     a code test_11 lacks (kana, kanji, most JIS symbols: a window's
+%     label or a user's name) is drawn from kanji_16.font, the held 16-dot
+%     glyphs at their own size, advancing 16 dots (2026-12-12, the font
+%     sweep, agent_rules "Fonts: greatest fidelity, no boxes"; OURS: which
+%     font the band drew kanji in is not read anywhere).  The box is
+%     Ch + 4 = 18 rows from row 972, so a 16-row glyph at row 974 fits it;
+%     the box is as wide as its codes' advances;
 %   - the version: `V7`, the same OURS value as ref/pimm/fep.py's 240
 %     answer ("SIMPOS V7"; docs/fep_services.md §6.3: the PSI asks
 %     simpos##version, not held);
@@ -81,10 +88,10 @@ class status_band has
 :show_label(Class, Label) :-
         :default_font(#bitmap_display, Id, Cw, Ch),
         box_left(L),
-        :fill(#bitmap_display, L, 972, 440, Ch + 4, set),
+        :fill(#bitmap_display, L, 972, 640, Ch + 4, set),
         string(Label, K, _),
         lower(K + 2, 40, Kc),
-        times(Kc, Cw, 0, W),
+        advances(Id, Cw, Label, 0, Kc - 2, Cw + Cw, W),
         :fill(#bitmap_display, L, 972, W, Ch + 4, reset),
         labelled(Id, Cw, Label, 0, Kc - 2, L + Cw);
 
@@ -95,7 +102,7 @@ class status_band has
 :show_selected(Class, Kind, N) :-
         :default_font(#bitmap_display, Id, Cw, Ch),
         box_left(L),
-        :fill(#bitmap_display, L, 972, 440, Ch + 4, set),
+        :fill(#bitmap_display, L, 972, 640, Ch + 4, set),
         boxed(Id, Cw, Ch, Kind, N);
 
 local
@@ -180,7 +187,9 @@ boxed(Id, Cw, Ch, Kind, N) :-
         string(Kind, K, _),
         digits(N, Ds),
         count(Ds, 0, Nd),
-        times(K + Nd + 3, Cw, 0, W),
+        advances(Id, Cw, Kind, 0, K, 0, Wk),
+        times(Nd + 3, Cw, 0, Wn),
+        value(Wk + Wn, W),
         box_left(L),
         :fill(#bitmap_display, L, 972, W, Ch + 4, reset),
         text_on(Id, Cw, Kind, L + Cw, 974, X),
@@ -192,8 +201,26 @@ boxed(Id, Cw, Ch, Kind, N) :-
 labelled(_, _, _, I, N, _) :- I >= N, !;
 labelled(Id, Cw, S, I, N, X) :-
         string_element(S, I, C),
-        :glyph(#bitmap_display, Id, C, X, 974, copy),
-        labelled(Id, Cw, S, I + 1, N, X + Cw);
+        font_of(Id, Cw, C, F, A),
+        :glyph(#bitmap_display, F, C, X, 974, copy),
+        labelled(Id, Cw, S, I + 1, N, X + A);
+
+% the dots codes I..N-1 of S take, added to W0 (each code's advance,
+% font_of/5)
+advances(_, _, _, I, N, W, W) :- I >= N, !;
+advances(Id, Cw, S, I, N, W0, W) :-
+        string_element(S, I, C),
+        font_of(Id, Cw, C, _, A),
+        advances(Id, Cw, S, I + 1, N, W0 + A, W);
+
+% the font code C is drawn with and the dots it advances: the band's font
+% (Id, Cw) when it holds C, else kanji_16.font's held glyph (16 dots) when
+% that holds it (see the head comment), else the band's font (its box)
+font_of(Id, Cw, C, Id, Cw) :- :has_glyph(#bitmap_display, Id, C), !;
+font_of(_, _, C, K, Kw) :-
+        :kanji_font(#bitmap_display, K, Kw, _),
+        :has_glyph(#bitmap_display, K, C), !;
+font_of(Id, Cw, _, Id, Cw);
 
 lower(A, B, A) :- A =< B, !;
 lower(_, B, B);
@@ -213,8 +240,9 @@ text_on(Id, Cw, S, X, Y, X1) :- string(S, N, _), glyphs(Id, Cw, S, 0, N, X, Y, c
 glyphs(_, _, _, I, N, X, _, _, X) :- I >= N, !;
 glyphs(Id, Cw, S, I, N, X, Y, Op, X1) :-
         string_element(S, I, C),
-        :glyph(#bitmap_display, Id, C, X, Y, Op),
-        glyphs(Id, Cw, S, I + 1, N, X + Cw, Y, Op, X1);
+        font_of(Id, Cw, C, F, A),
+        :glyph(#bitmap_display, F, C, X, Y, Op),
+        glyphs(Id, Cw, S, I + 1, N, X + A, Y, Op, X1);
 
 codes(_, _, [], _, _);
 codes(Id, Cw, [C | Cs], X, Y) :-

@@ -1708,6 +1708,7 @@ end."""
 
     def test_disc_loop(self):
         # disc's initialisation menu (label_flag(off), label_font, set_font,
+        # its items in kanji_16 since the font sweep 2026-12-12,
         # the show/read/hide loop of system_data init/1): no title strip;
         # a click on the no_select first line does nothing; `init` (the
         # third item) is answered and select/2 runs (:init(#io_file)),
@@ -1715,21 +1716,25 @@ end."""
         # leaving answers abort and init/1 returns
         import windev
         m = self.run_menu('disc')
-        self.assertEqual(self.pane(m), (300, 250, 246, 84, 252, K.Atom('off')))
+        self.assertEqual(self.pane(m), (300, 250, 356, 94, 252, K.Atom('off')))
         self.assertEqual((windev.pbm_sha256(windev.device(m).frame), windev.device(m).frame.count()),
                          self.DISC_FRAME)
         m = self.run_menu('disc', [self.left(400, 260)])
-        self.assertEqual(self.pane(m), (300, 250, 246, 84, 252, K.Atom('off')))
+        self.assertEqual(self.pane(m), (300, 250, 356, 94, 252, K.Atom('off')))
         self.assertEqual(self.calls(m, 'tm_disc'), [])
         m = self.run_menu('disc', [self.left(400, 260)], [self.left(400, 292)])
         self.assertEqual(self.calls(m, 'tm_disc'), ['init'])
         # shown again at the mouse, where the click was (TM-125 p7)
-        self.assertEqual(self.pane(m), (400, 292, 246, 84, 294, K.Atom('off')))
+        self.assertEqual(self.pane(m), (400, 292, 356, 94, 294, K.Atom('off')))
         m = self.run_menu('disc', [self.left(400, 292)], [self.move(100, 100)])
         self.assertEqual(self.calls(m, 'tm_disc'), ['done', 'init'])
         self.assertIsNone(self.pane(m))
 
-    DISC_FRAME = ('fd4436a8518457ac7ce86a33012ba69c4614bd2ccc1ad7589c1e54b107815a61', 119896)
+    # DISC_FRAME and the pane re-pinned 2026-12-12 (the font sweep): the
+    # menu drawn in the font disc gives it (set_font/2 and label_font,
+    # system_data.esp:86-87: kanji_16), 16-dot cells, so 356 x 94, not
+    # 246 x 84 in test_11 with its kanji boxed; the clicks' rows unchanged
+    DISC_FRAME = ('962d50f4bc7a3a421a4c63a162a70c81921242022e148339c195815aa6be8e60', 120290)
 
     def test_methods(self):
         # the methods no run above reaches, on MENDELS's own `Change phase
@@ -1947,7 +1952,10 @@ end.
     SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
     # frames: (sha256 of the PBM, set dots), OBSERVED 2026-11-27; the
     # shown frames committed as docs/simpos/screens/mendels_mixins_*.png
-    KKR_FRAME = ('de2d6cbc93a4c2603ce6731c2c7308838bee93a3902f6b51473f90ec9d004da2', 119231)
+    # KKR_FRAME re-pinned 2026-12-12 (the font sweep): the 26 kanji boxes
+    # are the default font's partner's glyphs, the band's box its label
+    # in kanji_16; no other dot moved (tools/font_sweep.py, the cells)
+    KKR_FRAME = ('7bc16fb1e0a4ee3f5dede9aa2c9c1fbac2c13ca9ab7738d58cd359cfb7864a98', 118234)
     DISC_FRAME = ('a948e73bfb1f84393b7a2c223534a7a50e8cd9bef26764f4b52075812c152661', 124055)
 
     def frame(self, m):
@@ -1959,8 +1967,9 @@ end.
         # kakari_super_window (its held create_window/3: size, position,
         # label font, title) with the held command bar inside it at
         # (0, 190), 1200 wide, cut at the superior's inside; the bar's
-        # label off, its 14 one-item columns centred (the kanji items drawn
-        # as boxes: font:kanji_16.font is test_11.font, no kanji); the
+        # label off, its 14 one-item columns centred (the kanji items in
+        # the default font, the bar given font 0 here: drawn by its
+        # partner, kanji_11.font, since the font sweep 2026-12-12); the
         # after-demon of activate/1 ran (select)
         stop, m = self.run_prog('kkr')
         self.assertEqual(stop.cause, 'would suspend')
@@ -2397,7 +2406,10 @@ end.
     # 5,000, 2,850, 0, 0, 0 words.  Re-pinned 2026-12-11 (interface
     # evidence F3/F4: the band's box moved, the empty screen's stipple
     # drawn back where a killed window was; the scenario starts on a white
-    # screen, so the kill steps gain dots); the whole-lift run not repeated
+    # screen, so the kill steps gain dots); the whole-lift run not repeated.
+    # Re-pinned 2026-12-12 (the font sweep): from `top` on, +3,600 dots =
+    # the status band's label clear, now 640 dots wide, not 440 (200 x 18),
+    # so a kanji label in kanji_16 fits (psi/standin/status_band.esp)
     # test_hide_top after the hide (OBSERVED): f's and w's rectangles, and
     # save memory: f's under the cut form over its overlap with w (90 x 70,
     # 420 words), w's under its whole rectangle (204 x 79, 1,027 words)
@@ -2405,14 +2417,14 @@ end.
     PART_STEPS = [
         ('low2', '9c1dbe526eb4843b', 245, 74, '[[0,0,74]]'),
         ('low', '762a1b050c59c74e', 483, 74, '[[0,0,74],[1,74,74]]'),
-        ('top', '87ef3f557448cf8f', 8004, 1521, '[[0,0,74],[1,74,74],[2,148,1521]]'),
-        ('far', 'e3d837d835d274ce', 10086, 0, '[[0,0,74],[1,74,74],[2,148,1521]]'),
-        ('write', 'e3d837d835d274ce', 10086, 1521, '[[0,0,74],[1,74,74],[2,148,1521]]'),
-        ('raise', '5cf35597a0769f47', 9348, 1521, '[[0,0,74],[1,74,74],[3,222,74]]'),
-        ('killtop', '73f8a70f6b9f9f0e', 8038, 74, '[[0,0,74],[1,74,74]]'),
-        ('killlow', 'b566ce8889c8d907', 11482, 0, '[[0,0,74]]'),
-        ('killlow2', '9f5144c3648d7b98', 11237, 0, '[]'),
-        ('killfar', 'fc4726863a1c1ce8', 9869, 0, '[]')]
+        ('top', 'c4c9586c3b9f18e7', 11604, 1521, '[[0,0,74],[1,74,74],[2,148,1521]]'),
+        ('far', '23e2d8dd5a2f2fa7', 13686, 0, '[[0,0,74],[1,74,74],[2,148,1521]]'),
+        ('write', '23e2d8dd5a2f2fa7', 13686, 1521, '[[0,0,74],[1,74,74],[2,148,1521]]'),
+        ('raise', '78c4c1b0b248a6c4', 12948, 1521, '[[0,0,74],[1,74,74],[3,222,74]]'),
+        ('killtop', '8852a26660b9df0d', 11638, 74, '[[0,0,74],[1,74,74]]'),
+        ('killlow', 'ef09434a76d19446', 15082, 0, '[[0,0,74]]'),
+        ('killlow2', 'f47d15393005c620', 14837, 0, '[]'),
+        ('killfar', 'f325fdf2c8555b10', 13469, 0, '[]')]
 
     def test_frame_part(self):
         # the title raise step: a restack lifts a frame (a mixin window,

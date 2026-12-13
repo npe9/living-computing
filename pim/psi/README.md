@@ -232,6 +232,12 @@ is a real 16-dot JIS font since 2026-12-09 (`kanji_font.py`,
 `fonts/kanji_16.font`: held glyphs (fuzclust grape_16, level 1 and the symbol rows) and Shinonome 16 for level 2;
 source and terms in [`fonts/README.md`](fonts/README.md)), drawn through
 winfb's font table; before, kanji were test_11's missing-glyph boxes.
+Since the font sweep (2026-12-12) no run draws a box: a code the default
+font test_11 lacks is drawn from its partner (held b_8_14 symbols, then
+`fonts/kanji_11.font`, M+ j12r at test_11's cell: `kanji11_font.py`), the
+status band draws kanji from kanji_16, and `test_font_sweep.py` plus
+`../tools/font_sweep.py check` in run_tests.sh fail on any new box
+([`fonts/README.md`](fonts/README.md) "The font sweep").
 
 **Pmacs.** Every selector held code sends to a Pmacs editor is stood
 in, each body labelled against `../docs/simpos/subsystems/pmacs.md`.

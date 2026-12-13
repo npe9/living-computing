@@ -324,14 +324,22 @@ attribute shut := no, collections := 0;
 % does nothing.  M shown again while up is redrawn, with no answer.
 % INTERPOLATED (selector and body OURS): see above.
 :temporary_menu(Class, M, Title, Label, Columns) :-
+        :temporary_menu(Class, M, Title, Label, Columns, 0, 0);
+
+% :temporary_menu(#coordinator, M, Title, Label, Columns, Font, LabelFont)
+% -- the font sweep (2026-12-12), selector and body OURS: as
+% temporary_menu/5, the items in Font and the title in LabelFont (the
+% temporary_menu's font objects; 0 the device's default font).
+% INTERPOLATED (selector and body OURS): see above.
+:temporary_menu(Class, M, Title, Label, Columns, Font, LabelFont) :-
         Class!dialogue = [temporary_menu, M0], M0 == M, !,
         close_menu(Class),
         Class!dialogue := [],
-        temporary_pane(Class, M, Title, Label, Columns);
-:temporary_menu(Class, M, Title, Label, Columns) :-
+        temporary_pane(Class, M, Title, Label, Columns, Font, LabelFont);
+:temporary_menu(Class, M, Title, Label, Columns, Font, LabelFont) :-
         close_menu(Class),
         cancel(Class),
-        temporary_pane(Class, M, Title, Label, Columns);
+        temporary_pane(Class, M, Title, Label, Columns, Font, LabelFont);
 
 % :take_down_menu(#coordinator, M) -- MENDELS (2026-11-27), selector and
 % body OURS: M's pop-up taken off the screen (its hide/1, deactivate/1,
@@ -618,8 +626,9 @@ picked(Class, M, {item, Id}) :- !,
         :chosen(M, Id);
 picked(_, _, _);
 
-temporary_pane(Class, M, Title, Label, Columns) :-
-        :create(#menu_pane, Title, Columns, Class!mouse_x, Class!mouse_y, Label, P),
+temporary_pane(Class, M, Title, Label, Columns, Font, LabelFont) :-
+        :create(#menu_pane, Title, Columns, Class!mouse_x, Class!mouse_y, Label,
+                Font, LabelFont, P),
         Class!menu_pane := P,
         Class!dialogue := [temporary_menu, M];
 

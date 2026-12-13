@@ -1142,7 +1142,10 @@ The held font's geometry: kanji and JIS rows 21-28 (Latin at row 23 included) ar
 in a 16-high cell, so a JIS-coded letter takes 16 dots, as the model draws it; single-byte codes
 are 8 wide. A window in kanji_16 lays its lines 16 dots apart and a menu's items 18 (16 + 2),
 where test_11's were 14 and 16. The choice sheets and pop-up menus (stand-ins in the default
-test_11) still draw kanji as boxes.
+test_11) drew kanji as boxes until the font sweep (2026-12-12): the default font's codes it lacks
+now come from its partner, held b_8_14 symbols then M+ j12r at test_11's cell (OURS-SUBSTITUTE,
+psi/fonts/README.md "The font sweep"); a stand-in that drops a font the held code names (the
+choice sheets' set_font/2, Pmacs windows' set_label_font/2) is listed there as open.
 
 **Icons.** Icons are glyphs in a font file (`"font:fmp.icon"`) registered with `add_icon`
 (USAGE kappa2/kappa2/utility/fmp/FMP.ESP:41). The video shows no iconified window (SCREENSHOT negative, notes:

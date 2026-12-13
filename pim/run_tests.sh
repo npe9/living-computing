@@ -91,6 +91,17 @@ python3 ref/pu/pu_coverage.py --check
 echo "=== the Bluespec PU on the held KL1 WCS in lockstep with ref/pu (bsv/run_pu_lockstep.sh, rung U4a) ==="
 bsv/run_pu_lockstep.sh
 
+# the font sweep (2026-12-12, agent_rules "Fonts: greatest fidelity, no
+# boxes"): every glyph a PSI test, app route or screen draws from here to
+# the check below is logged when its font lacks it (WINFB_MISSING_LOG) or
+# when the default font's partner draws it (WINFB_PARTNER_LOG);
+# tools/font_sweep.py check fails the suite on one ALLOW_RUNS/ALLOW_PARTNER
+# do not list
+FONT_SWEEP_DIR=$(mktemp -d -t pim_font_sweep)
+WINFB_MISSING_LOG=$FONT_SWEEP_DIR/missing.log
+WINFB_PARTNER_LOG=$FONT_SWEEP_DIR/partner.log
+export WINFB_MISSING_LOG WINFB_PARTNER_LOG
+
 echo "=== PSI side: the Librarian's loader, .ptf templates to class objects (TM-388 cases, known plaintext) ==="
 python3 -I psi/test_librarian.py
 
@@ -178,6 +189,13 @@ echo "=== PSI side: the SIMPOS shell and debugger rebuilt from the manuals: TM-7
 python3 -I psi/test_simpos_shell.py
 echo "=== PSI side: Pmacs's documented features (IPSJ 114007, the CIL manual's command list, chal INSTALL, held call sites) on the stand-ins (docs/simpos/subsystems/pmacs.md §9) ==="
 python3 -I psi/test_pmacs.py
+echo "=== PSI side: the font sweep: no missing-glyph box, the default font's partner, the band's kanji, the committed screens (psi/fonts/README.md) ==="
+python3 -I psi/test_font_sweep.py
+python3 -I tools/font_sweep.py check "$WINFB_MISSING_LOG" "$WINFB_PARTNER_LOG"
+python3 -I tools/font_sweep.py scan | tail -1
+unset WINFB_MISSING_LOG WINFB_PARTNER_LOG
+rm -f "$FONT_SWEEP_DIR/missing.log" "$FONT_SWEEP_DIR/partner.log"
+rmdir "$FONT_SWEEP_DIR"
 
 echo "=== PDSS port: a KL1 program compiled and run on the 1992 KL1-B emulator ==="
 ref/pdss/test.sh

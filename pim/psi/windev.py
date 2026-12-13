@@ -107,6 +107,9 @@ import winfb  # noqa: E402
 SCREEN_W, SCREEN_H = 1280, 944          # INFERENCE (module docstring)
 OPS = {'set': 0, 'reset': 1, 'exclusive_or': 2, 'copy': 3, 'reverse': 4}
 SPACE = 0x2121
+PARTNER_ID = 255        # the default font's kanji partner (Device.partner), OURS
+HELD_PARTNER_ID = 254   # its held partner ahead of it, b_8_14's row 0x21 symbols
+SCALED_ID = 253         # the last rung: kanji_16 scaled (scaled_font, below)
 
 
 class Device:
@@ -118,7 +121,10 @@ class Device:
         self.fonts = []                 # id -> winfb.Font (id 0 test_11)
         self.aim = None                 # the surface drawn on: None = the frame
         self.tees = []                  # the tee (window M11, OURS): see run()
-        self.fallback = False           # the default font's missing glyphs (below)
+        # the default font's missing glyphs (KWIC round two's opt-in, below):
+        # since the font sweep's merge (2026-12-12) every device takes the
+        # whole ladder (partner/3); the flag is kept for psi/kwic_esp.py
+        self.fallback = True
 
     def run(self, prim, rop, args):
         op = prim << 4 | rop
@@ -169,7 +175,43 @@ class Device:
     def font_table(self):
         """{id: Font} of the fonts loaded (ids >= 1), for winfb.run_stream
         and for a tee's own frame."""
-        return {i: f for i, f in enumerate(self.fonts) if i}
+        out = {i: f for i, f in enumerate(self.fonts) if i}
+        for pid in (SCALED_ID, HELD_PARTNER_ID, PARTNER_ID):
+            if pid in self.frame.fonts:
+                out[pid] = self.frame.fonts[pid]
+        return out
+
+    def partner(self, fid, code, log=True):
+        """The font id to draw CODE of font FID with: FID itself, or, for a
+        code the default font (id 0, test_11) lacks that kanji_11.font
+        holds, the partner's id PARTNER_ID (the font sweep, 2026-12-12,
+        OURS; psi/kanji11_font.py).  The partner is entered in the frame's
+        font table at its first use, under a fixed id, so the ids
+        load_font/5 gives are not moved."""
+        if fid != 0 or code in winfb.test_11().records:
+            return fid
+        import kanji11_font
+        h = kanji11_font.held_partner()
+        if code in h.records:               # held first (the rule's rung 2)
+            pid, f = HELD_PARTNER_ID, h
+        elif code in kanji11_font.font().records:   # rung 3, a free JIS font
+            pid, f = PARTNER_ID, kanji11_font.font()
+        elif winfb.jis_indexable(code) and code in scaled_font().records:
+            # rung 4: the held kanji_16 scaled (KWIC round two's
+            # scaled_font): the PSI extension rows 0x2b-0x2e M+ lacks
+            pid, f = SCALED_ID, scaled_font()
+        else:
+            return fid
+        self.frame.fonts[pid] = f
+        # audited apart from the missing glyphs: WINFB_PARTNER_LOG=PATH gets
+        # a line a draw, as winfb's WINFB_MISSING_LOG (tools/font_sweep.py)
+        path = os.environ.get('WINFB_PARTNER_LOG') if log else None
+        if path:
+            ctx = winfb.CONTEXT() if callable(winfb.CONTEXT) else winfb.CONTEXT
+            app = os.environ.get('WINFB_APP') or os.path.basename(sys.argv[0] or '?')
+            with open(path, 'a') as fh:
+                fh.write('%s %s %04x - - - %s\n' % (app, f.name, code, str(ctx).replace(' ', '_')))
+        return pid
 
 
 def device(m):
@@ -253,19 +295,19 @@ def scaled_font():
     for r in rows:
         words += [(r >> (16 * (wpr - 1 - k))) & 0xffff for k in range(wpr)]
     f = winfb.Font(struct.pack('>%dH' % len(words), *words))
+    f.name = 'kanji_16_scaled.font'     # the font sweep's logs (OURS name)
     _SCALED.append(f)
     return f
 
 
 def fallback(d, fid, code):
-    """(font id, code) GLYPH draws: the default font's missing code from
-    the scaled font (above), else as given"""
-    if not d.fallback or fid != 0 or not winfb.jis_indexable(code) or code in winfb.test_11().records:
+    """(font id, code) GLYPH draws: since the font sweep's merge
+    (2026-12-12) Device.partner's ladder (held b_8_14, M+ kanji_11, then
+    this scaled font), for every device; before, the scaled font alone,
+    on KWIC's device only"""
+    if not d.fallback:
         return fid
-    f = scaled_font()
-    if code not in f.records:
-        return fid
-    return d.font_id(f)
+    return d.partner(fid, code)
 
 
 def cell_of(font):
@@ -273,6 +315,35 @@ def cell_of(font):
     if rec is None:
         return font.words[13], font.words[14]
     return rec[2], rec[3]
+
+
+def callers(m, depth=40):
+    """The class drawing (the code at m.pc) and the first caller outside
+    the simpos## stand-ins, as 'stand-in<-caller' (the font sweep's log)."""
+    def cid(pc):
+        return str(getattr(pc[0], 'id', pc[0])).split(':')[0]
+    pc = getattr(m, 'pc', None)
+    if not pc or pc[0] == 'halt':
+        return '?'
+    first, outer = cid(pc), None
+    k, n = getattr(m, 'cont', None), 0
+    if os.environ.get('WINFB_STACK'):           # the whole chain, for a reading
+        out = [first]
+        while k and k != ('halt',) and n < depth:
+            out.append('%s@%x' % (cid(k), k[1]))
+            env = k[2]
+            k = env.cont if env is not None else None
+            n += 1
+        return '<-'.join(out)
+    while k and k != ('halt',) and n < depth:
+        c = cid(k)
+        if not c.startswith('simpos##') and not c.startswith('<'):
+            outer = c
+            break
+        env = k[2]
+        k = env.cont if env is not None else None
+        n += 1
+    return first + ('<-' + outer if outer else '')
 
 
 # ------------------------------------------------------------- the models
@@ -309,8 +380,13 @@ def install(models, K):
 
     def glyph(m):
         a = ints(m, 4, 'glyph/6')
-        a[0] = fallback(device(m), a[0], a[1])
-        check(device(m).run(winfb.GLYPH, op_of(m, 4, 'glyph/6'), a), 'glyph/6')
+        # the callers, for winfb's missing-glyph counter (the font sweep):
+        # computed only when a glyph is missing
+        winfb.CONTEXT = lambda: callers(m)
+        d = device(m)
+        a[0] = d.partner(a[0], a[1])
+        check(d.run(winfb.GLYPH, op_of(m, 4, 'glyph/6'), a), 'glyph/6')
+        winfb.CONTEXT = None
         return m.proceed()
 
     def copy(m):
@@ -440,10 +516,31 @@ def install(models, K):
             font = winfb.Font(raw)
         except ValueError:
             return m.fail()             # not an f822 font: create/3 fails
+        # its file name, no version, for winfb's missing-glyph counter
+        font.name = name.text.rsplit('.', 1)[0].rsplit('>', 1)[-1]
         return answer(m, 1, device(m).font_id(font), font)
 
     def default_font(m):
         return answer(m, 0, 0, winfb.test_11())
+
+    def kanji_font(m):
+        # the font sweep (2026-12-12, OURS): kanji_16.font's id and cell,
+        # entered in the font table as load_font/5 would enter it, for a
+        # stand-in that draws a code its own font lacks with the held
+        # 16-dot glyph (status_band.esp)
+        import kanji_font as KF
+        f = KF.font()
+        f.name = KF.NAME
+        return answer(m, 0, device(m).font_id(f), f)
+
+    def has_glyph(m):
+        # the font sweep (OURS): succeeds when font Id holds Code (a query,
+        # no command sent)
+        fid, code = ints(m, 2, 'has_glyph/3')
+        d = device(m)
+        font = winfb.test_11() if fid == 0 else d.frame.fonts.get(fid)
+        ok = font is not None and code in font.records and (fid or winfb.jis_indexable(code))
+        return m.proceed() if ok else m.fail()
 
     def get_size(m):
         ok = m.unify(m.x[0], SCREEN_W) and m.unify(m.x[1], SCREEN_H)
@@ -457,7 +554,10 @@ def install(models, K):
         font = winfb.test_11() if fid == 0 else (d.fonts[fid] if fid < len(d.fonts) else None)
         if font is None:
             raise K.Refusal('simpos', 'bitmap_display bias/4: no font %d' % fid)
-        rec = font.records.get(code) if winfb.jis_indexable(code) else None
+        pid = d.partner(fid, code, log=False)
+        if pid != fid:
+            font = d.frame.fonts[pid]
+        rec = font.records.get(code) if (fid or winfb.jis_indexable(code)) else None
         if rec is None:
             rec = font.records.get(0xffff)
         return m.proceed() if m.unify(m.x[2], rec[4] if rec else 0) else m.fail()
@@ -466,6 +566,8 @@ def install(models, K):
         (D, 'class', 'fill', 6): fill,
         (D, 'class', 'glyph', 6): glyph,
         (D, 'class', 'bias', 4): bias,
+        (D, 'class', 'kanji_font', 4): kanji_font,
+        (D, 'class', 'has_glyph', 3): has_glyph,
         (D, 'class', 'copy', 8): copy,
         (D, 'class', 'line', 7): line,
         (D, 'class', 'line', 8): styled,
