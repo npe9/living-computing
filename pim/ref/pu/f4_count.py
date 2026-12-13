@@ -10,6 +10,9 @@ which drives the order (decision 4).
     python3 ref/pu/f4_count.py --inject NAME
     python3 ref/pu/f4_count.py --injections
     python3 ref/pu/f4_count.py --boot              from stadr's ipl:boot/0 (F4_BOOT_PINNED)
+    python3 ref/pu/f4_count.py --missing-kinds [--boot0] [N]   the census kinds (tools/boot_census/
+                                                   full_kinds.tsv) boot/0 has not run, and its
+                                                   kinds not in the census (one run, not pinned)
     python3 ref/pu/f4_count.py --census [N]        the kinds in pimm.py's first N on this route
                                                    without a set-up form or a pimf routine
     python3 ref/pu/f4_count.py --stop-form-none    the held words at the stop with FORMS
@@ -44,7 +47,10 @@ THE STEP.  For each instruction at pimf's next pc:
   3. COMPARED: the R file and the A file whole, the cells either side
      wrote this step (pimf's log, ref/pu's commit writes) - the
      written-cells compare, cheap at any heap size - W1f, istr, the
-     state.FLAGS, and the next pc (routine_check.held_npc's rule).  The
+     state.FLAGS, the next pc (routine_check.held_npc's rule), and XR
+     when pimf's XR shadow is known (decision 34, F4 twenty-sixth
+     milestone; pimf.Machine.xr: an unknown shadow is not compared, and a
+     read of it stops pimf).  The
      whole memory is compared once more at the end (pu.changed_cells).
   No projection, no masked field.  One harness write between
   instructions, labelled OURS (owner decision 20, F4 sixteenth
@@ -102,7 +108,7 @@ import pimm  # noqa: E402
 BENCH_HEAP = (0xe0000000 + u3e_ipl.PIMM_HEAP[0], 0xe0000000 + 2 * u3e_ipl.PIMM_HEAP[0])
 BOOT0_ENTRY = ('ipl', 'boot0/0')          # OURS (see THE START)
 BOOT_ENTRY = ('ipl', 'boot/0')            # stadr's predicate (--boot)
-LIMIT = 6000000                           # instructions (the pinned run stops well before; 400000 until F4 twenty-third, 3000000 until twenty-fifth)
+LIMIT = 20000000                          # instructions (the pinned run stops well before; 400000 until F4 twenty-third, 3000000 until twenty-fifth, 6000000 until twenty-sixth)
 ORDER_N = 62000                           # pimm.py's instructions for the order compare
 
 # The pinned run (2026-12-08): instructions matched, held words, distinct
@@ -2821,6 +2827,11 @@ def compare_step(m, p, pc):
                        ('istr', st.istr, plain(p.sreg.get('istr')))):
         if a != b:
             diffs.append('%s pimf %s, held %s' % (what, ST.fmt(a), ST.fmt(b)))
+    # the XR shadow (F4 twenty-sixth milestone, decision 34): a known
+    # shadow is compared with the held words' XR; an unknown one is not
+    # state (pimf.Machine.xr_in raises on its read)
+    if getattr(m, 'xr', None) is not None and m.xr != plain(p.wr.get(PU.XR)):
+        diffs.append('xr pimf %s, held %s' % (ST.fmt(m.xr), ST.fmt(plain(p.wr.get(PU.XR)))))
     for f in ST.FLAGS:
         if st.flags.get(f) != p.flags.get(f):
             diffs.append('flag %s pimf %s, held %s' % (f, st.flags.get(f), p.flags.get(f)))
@@ -3167,7 +3178,15 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'runout_r0e_off', 'nv_top_464_off', 'nv_class_d_9f_off',
            'nv_class_a17_off', 'nv_class_rule_off',
            'nv_small4_off', 'nv_top_10f_off', 'wv_content_last_r03',
-           'nv_top_rule_off', 'rv_chain2_atomicx_off'):
+           'nv_top_rule_off', 'rv_chain2_atomicx_off',
+           # F4 twenty-sixth milestone (decision 34, the XR shadow)
+           'xr_shadow_off', 'wv_last_xr_r19', 'xr_rv_off', 'xr_rv_tag', 'xr_rv_chain2_first',
+           'xr_wv_fail_r19',
+           # F4 twenty-sixth milestone, the run past 2730960
+           'runout_budget_off', 'runout_budget_clear', 'runout_fp_state_low16_off',
+           'w10_arm_top12', 'nm_long_off', 'nm_long_r03_cdesc', 'nv_class9_off',
+           'di_len_rule_off', 'ns_top_rule_off', 'cval_strg_rule_off', 'cval_refo_long_off',
+           'cval_refo_long_stamp', 'cv_long_d_off', 'egp_nonempty_off', 'gv_vv_xx_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -3936,6 +3955,53 @@ def families_check():
     return 1 if bad else 0
 
 
+CENSUS_KINDS = os.path.join(PIM, 'tools', 'boot_census', 'full_kinds.tsv')
+
+
+def census_kind_map(path=CENSUS_KINDS):
+    """the census's kinds and pimf decode name -> census kind: column 5's
+    names ('name:count', a '!' after a count marks a shape note), and
+    otherwise the name with its '[NN]' family stripped"""
+    kinds, names = [], {}
+    with open(path) as f:
+        for ln in f.read().splitlines()[1:]:
+            col = ln.split('\t')
+            if len(col) < 5:
+                continue
+            kinds.append(col[2])
+            for item in col[4].split():
+                names[item.split(':')[0]] = col[2]
+    return kinds, names
+
+
+def census_kind(name, names):
+    return names.get(name, name.split('[')[0])
+
+
+def missing_kinds(boot=True, limit=LIMIT):
+    """--missing-kinds (F4 twenty-sixth milestone): the census kinds
+    (tools/boot_census/full_kinds.tsv, pimm.py's whole boot) that the
+    counted run has not executed, and the run's kinds not in the census"""
+    kinds, names = census_kind_map()
+    out = run(BOOT_ENTRY if boot else BOOT0_ENTRY, limit, False, order=False)
+    ran = {}
+    for name, cnt in out['kinds'].items():
+        k = census_kind(name, names)
+        ran[k] = ran.get(k, 0) + cnt
+    have = [k for k in kinds if k in ran]
+    miss = [k for k in kinds if k not in ran]
+    extra = sorted(k for k in ran if k not in kinds)
+    for k in miss:
+        print('missing  %s' % k)
+    for k in extra:
+        print('extra    %s (%d)' % (k, ran[k]))
+    print('f4_count missing kinds (%s, %d matched, stop %s): %d census kinds, %d executed,'
+          ' %d missing; %d run kind(s) not in the census'
+          % ('boot/0' if boot else 'boot0/0', out['matched'],
+             out['stop'] and out['stop'][3], len(kinds), len(have), len(miss), len(extra)))
+    return 0
+
+
 def main(argv):
     if '--family-run' in argv:
         i = argv.index('--family-run')
@@ -3980,6 +4046,8 @@ def main(argv):
                  miss[0][0] if miss else -1, len(stub), sum(r[1] for r in stub),
                  stub[0][0] if stub else -1))
         return 0
+    if '--missing-kinds' in argv:
+        return missing_kinds('--boot0' not in argv, int(argv[-1]) if argv[-1].isdigit() else LIMIT)
     limit = int(argv[-1]) if argv[-1].isdigit() else LIMIT
     if '--no-families' in argv:
         FAMILIES[0] = False

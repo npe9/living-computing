@@ -651,7 +651,14 @@ def _new_string_cell(m, n):
             # (NS_TOP_RUN: F4 twenty-first milestone, OBSERVED ipl:boot/0 6965, the
             # loader's string after getb's 1700-byte read, HELD 470 words
             # 1eeb-1ef8 1ea4 1f0e-1f12; injection 'new_string_top424_off')
-            or n in NS_TOP_RUN and 'new_string_top424_off' not in pimf.INJECTED) \
+            or n in NS_TOP_RUN and 'new_string_top424_off' not in pimf.INJECTED
+            # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 13183327, 941
+            # cells, HELD 987 words 1eeb-1ef8 1ea4 1f0e-1f12 x 938): a size
+            # past 256 not run by itself takes the heap-top arm, as
+            # new_vector's heap-top rule (twenty-fifth).  INFERENCE for each
+            # size first met by the rule (listed in f4.md).  Injection
+            # 'ns_top_rule_off' (only the listed sizes)
+            or n > 256 and 'ns_top_rule_off' not in pimf.INJECTED) \
             and 'new_string_top_off' not in pimf.INJECTED:
         # (4001: F4 nineteenth milestone, OBSERVED f4_segments starts 1282
         # and 2000, string_operation's f_CopyStringMRB copy of a 4000-word

@@ -140,6 +140,24 @@ class Machine:
         self.dec = decode_table()
         self.console = []       # display_console's requests (wcs0-2, mcr)
         self.sreg = {}
+        # the XR shadow (F4 twenty-sixth milestone, owner decision 34,
+        # 2026-12-13, the recommended reading of f4.md twenty-fifth section
+        # 5): XR as the last instruction left it, None when unknown.  A
+        # routine whose last XR write is a known function of its own state
+        # sets self.xr; every other routine leaves it unknown (step() clears
+        # it before the routine).  A routine that reads XR as it stands
+        # calls xr_in(), which raises when the shadow is unknown.  Not
+        # state (state.py: XR is dead at u3e's boundaries); f4_count
+        # compares a known shadow with the held words' XR at each boundary
+        self.xr = None
+        self.xr_prev = None
+
+    def xr_in(self, where):
+        """XR as the previous instruction left it (the shadow), or loud"""
+        if self.xr_prev is None or 'xr_shadow_off' in INJECTED:
+            raise Unreached('%s: reads XR as an earlier instruction left it, the XR shadow'
+                            ' unknown' % where)
+        return self.xr_prev
 
     @property
     def npc(self):
@@ -194,6 +212,7 @@ class Machine:
         # do not (OURS: a routine between that writes W10 unnamed shows as
         # a DIFF at that cell, never silently); not compared itself
         self.w10_prev = getattr(self, 'w10', None)
+        self.xr_prev, self.xr = self.xr, None
         # the A stage: R04 := the next cell (HELD: every boundary's harness
         # write is {COD, pc + 1}, and the straight-line routines leave it;
         # state.A_STAGE_NEXT the OURS exception, decision 17's 2f1)
@@ -834,7 +853,14 @@ def enqueue_goal_with_priority_4c5c(m):
     # {HOOKo, rec}); no pstr / hpr / entry links.  Injection 'egp_same_off'
     # (the old raise)
     old = m.R(0x14) if same else m.M(e)
-    if old != NIL and not same:
+    # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 13390285, HELD 39
+    # words): another entry E that already holds goals: the record onto
+    # E's stack ([E] := {HOOKo, record}, cell 15 := E's old top) and 4d21
+    # returns: no pstr, hpr or entry links, as wake's and _push_prio's
+    # non-empty arms (4d1f-4d21).  Injection 'egp_nonempty_off' (the old
+    # raise)
+    nonempty = old != NIL and not same
+    if nonempty and 'egp_nonempty_off' in INJECTED:
         raise Unreached('enqueue_goal_with_priority: a non-empty entry %08x not run' % e)
     # F4 twenty-first milestone (OBSERVED ipl:boot/0 61258, HELD 45 words
     # 4c5c-4c66 4d1a-4d25 4d2a-4d2c, E below C): the held words compare E
@@ -845,7 +871,7 @@ def enqueue_goal_with_priority_4c5c(m):
             and 'egp_below_raise' in INJECTED:
         raise Unreached('enqueue_goal_with_priority: an entry below the current (4d23) not run')
     w1f = m.s.w1f
-    if w1f[1] & PSTR_HIGH_PRIO and not same:
+    if w1f[1] & PSTR_HIGH_PRIO and not same and not nonempty:
         raise Unreached('enqueue_goal_with_priority: an existing higher entry (4d26) not run')
     m.setM(a, (GOAL, arity))
     m.setM(a + 12, (COD, m.label()))
@@ -867,6 +893,13 @@ def enqueue_goal_with_priority_4c5c(m):
         m.npc = m.pc + 2
         return
     m.setM(e, (HOOK, a))
+    if nonempty:
+        crr = m.R(0x15)
+        m.setR(0x15, (crr[0], (crr[1] - 1) & M32))
+        m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+        m.setR(4, (COD, m.pc + 3))
+        m.npc = m.pc + 2
+        return
     if 'egp_no_links' not in INJECTED:
         m.setM(HPR, (REF, e))
         m.setM(e + 1, (REF, c))

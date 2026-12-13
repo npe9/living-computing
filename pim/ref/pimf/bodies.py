@@ -95,7 +95,12 @@ def strg_record_free(m, rec, first=None):
         # 13; row 30a4 since the twenty-third milestone).
         # Injection 'cval_strg_cap_off'
         k = 13
-    if ln not in CVAL_STRG_RUN:
+    # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 13183335, L 940,
+    # HELD 18 words, (10 : d) as L 1987): a length not run by itself takes
+    # the class formula above.  INFERENCE for each length first met by the
+    # rule (listed in f4.md).  Injection 'cval_strg_rule_off' (only
+    # CVAL_STRG_RUN)
+    if ln not in CVAL_STRG_RUN and 'cval_strg_rule_off' in pimf.INJECTED:
         raise Unreached('collect_value of a string record of %d words, not run' % ln)
     if first is not None:
         first()
@@ -584,6 +589,19 @@ def collect_value_3000(m):
             # 'cval_refo_strg_off'
             strg_record_free(m, c[1], lambda: free_refo(m, w, FREE_STAMP, head_tag=FREE_STAMP))
             return
+        if c[0] == VECT and 'cval_refo_long_off' not in pimf.INJECTED:
+            # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 13370040, HELD
+            # 23 words 3018 3034 3035 303d 303e 30bd 33a1 .. 3097 3098 303f):
+            # a REFo to an MRB-off long vector: the REFo's cell freed onto
+            # R19 (3034 'MDR2 <- W0d', the old head as it stands, NOT
+            # re-stamped as the string's 3036; 3035 R19 := {VECT0x, cell}),
+            # then the vector as held directly (collect_long_vector, 303d
+            # on).  Injections 'cval_refo_long_off' (the old raise),
+            # 'cval_refo_long_stamp' (the head re-stamped VECT0x)
+            free_refo(m, w, FREE_STAMP, head_tag=FREE_STAMP if 'cval_refo_long_stamp'
+                      in pimf.INJECTED else None)
+            collect_long_vector(m, c)
+            return
         if c[0] == LIST and 'cval_refo_atomic_off' not in pimf.INJECTED:
             # a REFo to an MRB-off LIST (f4_arms cval_refo_listo: 3018 3024
             # 3025 3075): the REFo's cell onto R19, the cons onto R1a
@@ -623,8 +641,14 @@ def collect_long_vector(m, w):
     # 3097 3098 303f: the body onto (10 : 8), the class new_vector's 8 pops
     # (30a0 | jr row 5); injection 'cv_long_8_off')
     cls_8 = n == (INT, 8) and 'cv_long_8_off' not in pimf.INJECTED
+    # (400: F4 twenty-sixth milestone, OBSERVED ipl:boot/0 13370040, HELD 23
+    # words .. 30be-30c4 30a0 30a7 3097 3098: the body onto (10 : d), the
+    # last row of 30a0 | jr, as the strings past 256 cells (cval_strg_cap).
+    # Past 128 cells the class is d (INFERENCE from the table's extent;
+    # only 400 run).  Injection 'cv_long_d_off')
+    cls_d = n[0] == INT and n[1] > 128 and 'cv_long_d_off' not in pimf.INJECTED
     if h[0] != VDESC or n != (INT, 7) and not r1b and not cls_b and not cls_c and not cls_a \
-            and not cls_8:
+            and not cls_8 and not cls_d:
         raise Unreached('%s of a long vector %s (header %s, size %s), not run'
                         % (m.name, fmt(w), fmt(h), fmt(n)))
     old = m.M(0xa0000003)
@@ -642,7 +666,7 @@ def collect_long_vector(m, w):
         m.setR(0x1b, (VECT0 | 1, h[1]))
         return
     head = 0xa000000b if cls_b else 0xa000000c if cls_c else 0xa000000a if cls_a \
-        else 0xa0000008 if cls_8 else 0xa0000007
+        else 0xa0000008 if cls_8 else 0xa000000d if cls_d else 0xa0000007
     old = m.M(head)
     m.setM(head, (VECT0 | 1, h[1]))
     m.setM(h[1], old)

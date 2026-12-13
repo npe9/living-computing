@@ -115,7 +115,8 @@ def write_marked_value_323c(m):
 
 VECTOR_LIMIT_CELL = 0xa000002a      # (10 : 42), decimal 42, u3e_ipl.VECTOR_LIMIT (meaning INFERENCE, value OURS)
 NV_SMALL_RUN = {2, 3, 4, 6}            # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128; twenty-fifth: 6 at 1143344, HELD 37 words, injection 'nv_small6_off')
-NV_CLASS_RUN = {8, 16, 17, 32, 64, 128, 0x93, 0x9f}   # (twenty-fifth: 93 at 1115801, 9f at 1405728, off (10 : d))        # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b; 64 at 629570, off (10 : b))
+NV_CLASS_RUN = {8, 9, 16, 17, 32, 64, 128, 0x93, 0x9f}   # (twenty-sixth: 9 at 10758096, HELD 50 words, off R1b as 16, injection 'nv_class9_off')
+# (twenty-fifth: 93 at 1115801, 9f at 1405728, off (10 : d))        # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b; 64 at 629570, off (10 : b))
 VECT0 = 0x10
 
 
@@ -173,7 +174,8 @@ def new_vector_1e7a(m):
         m.setA(m.y, (VECT0 + 2 * n, body))
         return
     by_rule = 17 <= n <= 256 and n not in NV_CLASS_RUN and 'nv_class_rule_off' not in pimf.INJECTED
-    if (n in NV_CLASS_RUN or by_rule) and 'nv_class8_off' not in pimf.INJECTED:
+    if (n in NV_CLASS_RUN or by_rule) and 'nv_class8_off' not in pimf.INJECTED \
+            and not (n == 9 and 'nv_class9_off' in pimf.INJECTED):
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 69631, new_vector
         # 8, HELD 53 words 1e7a-1e80 1ee8-1eeb 1f07-1f0a 1e3d 3340-3346 1e81
         # 1f0e-1f17 1e82-1e88): the body of n cells off the size class
