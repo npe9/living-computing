@@ -52,8 +52,8 @@
    "file": "psi/kl0.py",
    "old": "SYMBOLIZER_UNBOUND_REFUSES = False\n",
    "new": "SYMBOLIZER_UNBOUND_REFUSES = True\n",
-   "expect": ["test_symbolizer_unbound_fails", "test_commands", "test_retrieve_answers_no", "test_route", "test_tree_drawings"],
-   "tests": ["psi/test_kl0.py", "psi/test_cal_esp.py"]
+   "expect": ["test_symbolizer_unbound_fails", "test_commands", "test_retrieve_answers_no", "test_route", "test_tree_drawings", "test_categories", "test_totals"],
+   "tests": ["psi/test_kl0.py", "psi/test_cal_esp.py", "psi/test_csp.py"]
   },
   {
    "name": "input_system_ops_off",

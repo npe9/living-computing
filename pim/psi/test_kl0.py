@@ -2382,7 +2382,8 @@ class F6EleventhMilestone(unittest.TestCase):
       held_clauses_record_order: test_papyrus test_held_clauses.
       symbolizer_unbound_refuses: test_symbolizer_unbound_fails;
         test_cal_esp test_commands, test_retrieve_answers_no, test_route,
-        test_tree_drawings.
+        test_tree_drawings; test_csp test_categories, test_totals (two
+        census rows, refused -> failure).
       input_system_ops_off: test_input_system_ops; test_cal_esp
         test_commands, test_route, test_tree_drawings.
       input_tab_layout_off: test_file_text_tab.

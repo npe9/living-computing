@@ -383,7 +383,10 @@ class Census(unittest.TestCase):
         # refused +8
         # GRAPE past the fuzzy clustering (the 12 regrow_menu/1 rows
         # above): success +12
-        self.assertEqual(dict(out), {'success': 3936, 'failure': 1391, 'refused': 5809, 'step limit': 29,
+        # F6 eleventh milestone (decision F6-18): two rows that refused at
+        # symbolizer get_atom_string/3 on an unbound atom now fail:
+        # refused -2, failure +2
+        self.assertEqual(dict(out), {'success': 3936, 'failure': 1393, 'refused': 5807, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -467,7 +470,9 @@ class Census(unittest.TestCase):
         # GRAPE past the average tree (2026-12-12, test_totals' 8 new rows):
         # artefact +8 (the refused rows)
         # GRAPE past the fuzzy clustering (test_totals' 12 new rows): run +12
-        self.assertEqual(dict(cats), {'run': 5359, 'artefact': 5561, 'standin': 53, 'machine': 8,
+        # F6-18 (test_totals' two rows, refused -> failure): artefact -2,
+        # run +2
+        self.assertEqual(dict(cats), {'run': 5361, 'artefact': 5559, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
