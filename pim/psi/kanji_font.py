@@ -207,6 +207,7 @@ def font():
     if _FONT is None:
         import winfb
         _FONT = winfb.Font(font_bytes())
+        _FONT.name = NAME           # for winfb's missing-glyph counter
     return _FONT
 
 

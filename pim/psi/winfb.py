@@ -108,7 +108,12 @@ screen; windows are clipped by the stand-in window manager).
     drawn with its cell's top-left at (x, y) (OURS: the bias field, 3
     in test_11, is not applied; it is the stand-in's business for the
     baseline).  Codes are looked up as the plan's §2.5 index does: JIS
-    rows/columns 0x21-0x7e, control codes 0-0x1f and 0xffff.
+    rows/columns 0x21-0x7e, control codes 0-0x1f and 0xffff.  A host
+    font (id >= 1, drawn by this reference only) is looked up by any
+    code its records hold (2026-12-12, the font sweep, OURS): euod's
+    held ifr_icon.font keys its icons 0x0100-0x0105 and 0x0200-0x0205,
+    which the index's rule refused, so they drew nothing.  Font 0
+    (test_11) holds no such code, so the box's rule is unchanged.
   - save id x y w h base: the rectangle, cut to the frame, is copied to
     bitmap memory (65,536 words of 16 bits; the plan's §2.3 says save
     areas first go to spare block RAM) at word `base`, ceil(w/16) words
@@ -273,7 +278,36 @@ def test_11():
     global _FONT
     if _FONT is None:
         _FONT = Font(font_bytes())
+        _FONT.name = 'test_11.font'
     return _FONT
+
+
+# ------------------------------------------------- the missing-glyph counter
+# (the font sweep, 2026-12-12, OURS; agent_rules "Fonts: greatest fidelity,
+# no boxes").  Every MISSING draw (a code the font lacks, drawn as the font's
+# 0xffff box, or as nothing when the font has none) is counted here, keyed
+# (font name, code), so a run can say which boxes it drew and a test can fail
+# on one.  WINFB_MISSING_LOG=PATH also appends one line a draw to PATH:
+#   <app> <font> <code hex> <x> <y> <surface> <caller>
+# where <app> is $WINFB_APP (else the script's name), for tools/font_sweep.py.
+MISSING_DRAWS = {}
+CONTEXT = None          # the caller (psi/windev.py glyph sets it), for the log
+
+
+def font_name(f, fid=None):
+    return getattr(f, 'name', None) or ('font#%s' % fid)
+
+
+def missing_glyph(f, fid, code, x, y, dst=None):
+    key = (font_name(f, fid), code)
+    MISSING_DRAWS[key] = MISSING_DRAWS.get(key, 0) + 1
+    path = os.environ.get('WINFB_MISSING_LOG')
+    if path:
+        app = os.environ.get('WINFB_APP') or os.path.basename(sys.argv[0] or '?')
+        with open(path, 'a') as fh:
+            fh.write('%s %s %04x %d %d %s %s\n' % (
+                app, key[0], code, x, y, 'frame' if dst is None else 'area',
+                str(CONTEXT() if callable(CONTEXT) else CONTEXT).replace(' ', '_')))
 
 
 def jis_indexable(code):
@@ -421,9 +455,10 @@ class Frame:
         if f is None:
             return BADFONT
         st = OK
-        rec = f.records.get(code) if jis_indexable(code) else None
+        rec = f.records.get(code) if (font or jis_indexable(code)) else None
         if rec is None:
             st = MISSING
+            missing_glyph(f, font, code, x, y, self.dst)
             rec = f.records.get(0xffff)
             if rec is None:
                 return st

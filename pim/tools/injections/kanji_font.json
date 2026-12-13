@@ -21,7 +21,6 @@
    "old": "        self.frame.fonts[len(self.fonts) - 1] = font\n",
    "new": "",
    "expect": [
-    "test_default_font_fallback",
     "test_ends",
     "test_install_and_draw",
     "test_title_kanji_dots"
@@ -44,6 +43,7 @@
    "old": "        f = self.fonts.get(font)\n        if f is None:\n            return BADFONT",
    "new": "        f = self.fonts.get(0)\n        if f is None:\n            return BADFONT",
    "expect": [
+    "test_default_font_fallback",
     "test_install_and_draw",
     "test_missing_box",
     "test_title_kanji_dots"
@@ -64,7 +64,7 @@
   {
    "name": "default_font_fallback_off",
    "file": "psi/windev.py",
-   "old": "        a[0] = fallback(device(m), a[0], a[1])\n",
+   "old": "        a[0] = d.partner(a[0], a[1])\n",
    "new": "",
    "expect": [
     "test_default_font_fallback"

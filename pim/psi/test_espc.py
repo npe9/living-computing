@@ -5318,8 +5318,11 @@ class Window(unittest.TestCase):
         self.assertTrue(self.send(m, p, 'put_string', self.jis(
             K.Str('xyz').codes() + [10] + K.Str('qq').codes() + [13] + K.Str('Z').codes())))
         self.assertEqual(text(), ['klmno', 'xyz', 'Z[q]'])
-        # a code test_11 lacks (16#2422, hiragana) shows the 0xffff box
-        self.assertTrue(self.send(m, p, 'put_code', 0x2422))
+        # a code no font holds (16#2f21: JIS row 0x2f is empty, in test_11
+        # and every font of its ladder, windev Device.partner) shows the
+        # 0xffff box (a code test_11 lacks that the ladder holds, 16#2422,
+        # is drawn since the font sweep, 2026-12-12: psi/test_font_sweep.py)
+        self.assertTrue(self.send(m, p, 'put_code', 0x2f21))
         self.assertEqual(text(), ['klmno', 'xyz', 'Z<ffff>#'])
         self.assertEqual(fr.status.count(winfb.MISSING), 1)
         # deselect: the block cursor is erased (xor twice); select again

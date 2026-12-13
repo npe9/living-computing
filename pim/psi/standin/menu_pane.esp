@@ -38,7 +38,11 @@
 %   - the menu's top-left at the mouse, kept on the 1,280 x 944 screen
 %     (OURS: the 1984 code's placement is lost);
 %   - the font test_11, the device's default (the menu font is not held:
-%     the plan §1.4);
+%     the plan §1.4), unless the program gives the menu a font (create/9,
+%     a temporary_menu's font and label_font: MENDELS lib_win.esp, disc
+%     system_data.esp:86-87, KNOV): the items in its font, the title in
+%     its label font, each line as high as its font's cell (the font
+%     sweep, 2026-12-12; OURS layout, the fonts the program's);
 %   - window M7 (2026-11-25): before it is drawn the dots under it are
 %     saved (save_memory.esp: the save areas of TM-225 p10, PROSE), and
 %     closed, they are restored, so a menu opened over a window leaves the
@@ -51,7 +55,7 @@ class menu_pane has
 % INTERPOLATED (selector and body OURS): create; basis above and in
 % the head comment.
 :create(Class, Title, Columns, X, Y, Menu) :-
-        made(Class, Title, Columns, X, Y, on, Menu);
+        made(Class, Title, Columns, X, Y, on, 0, 0, Menu);
 
 % :create(#menu_pane, Title, Columns, X, Y, Label, Menu) -- MENDELS
 % (2026-11-27), selector OURS: as create/6, with Label off no title strip
@@ -59,7 +63,16 @@ class menu_pane has
 % frame is then the 2-dot border round the items (OURS).
 % INTERPOLATED (selector and body OURS): create/7; basis above.
 :create(Class, Title, Columns, X, Y, Label, Menu) :-
-        made(Class, Title, Columns, X, Y, Label, Menu);
+        made(Class, Title, Columns, X, Y, Label, 0, 0, Menu);
+
+% :create(#menu_pane, Title, Columns, X, Y, Label, Font, LabelFont, Menu)
+% -- the font sweep (2026-12-12), selector OURS: as create/7, the items
+% drawn in Font and the title in LabelFont (font objects, font.esp; 0 the
+% device's default font): a temporary_menu's font/label_font (TM-125 p14
+% options, USAGE above).
+% INTERPOLATED (selector and body OURS): create/9; basis above.
+:create(Class, Title, Columns, X, Y, Label, Font, LabelFont, Menu) :-
+        made(Class, Title, Columns, X, Y, Label, Font, LabelFont, Menu);
 
 instance
 
@@ -73,6 +86,8 @@ attribute x := 0, y := 0, w := 0, h := 0, font := 0, cw := 0, ch := 0,
 attribute label := on;
 % window M7, OURS: the save area holding the dots under the menu.
 attribute under := 0;
+% the font sweep (2026-12-12), OURS: the title's font and its cell.
+attribute lfont := 0, lcw := 0, lch := 0;
 % window M7, OURS: while the pop-up is lifted off the screen so that a
 % window under it can write (coordinator.esp uncover/3), the area holding
 % its own dots (0: on the screen).
@@ -140,19 +155,21 @@ local
 
 % create/6 and create/7: the label strip Ch + 7 dots high (on) or none,
 % only the 2-dot border (off)
-made(Class, Title, Columns, X, Y, Label, Menu) :-
+made(Class, Title, Columns, X, Y, Label, Font, LabelFont, Menu) :-
         :new(Class, Menu),
-        :default_font(#bitmap_display, Id, Cw, Ch),
+        font_cell(Font, Id, Cw, Ch),
         Menu!font := Id, Menu!cw := Cw, Menu!ch := Ch,
+        font_cell(LabelFont, Lid, Lcw, Lch),
+        Menu!lfont := Lid, Menu!lcw := Lcw, Menu!lch := Lch,
         Menu!title := Title, Menu!columns := Columns,
         Menu!label := Label,
         widths(Columns, Cw, Ws0, 0, Iw0),
-        title_width(Label, Title, Cw, Tw),
+        title_width(Label, Title, Lcw, Tw),
         widen(Ws0, Iw0, Tw, Ws, Iw),
         Menu!widths := Ws,
         most(Columns, 0, Rows),
         times(Rows, Ch + 2, 0, Ih),
-        label_height(Label, Ch, Lh),
+        label_height(Label, Lch, Lh),
         sizes(Menu, Iw + 4, Ih + Lh + 2),
         :get_size(#bitmap_display, Sw, Sh),
         clamp(X, Sw, Menu!w, Mx), clamp(Y, Sh, Menu!h, My),
@@ -161,6 +178,11 @@ made(Class, Title, Columns, X, Y, Label, Menu) :-
         :save(#save_memory, Mx, My, Menu!w, Menu!h, Area),
         Menu!under := Area,
         draw(Menu);
+
+% a font object's device id and cell; 0, the device's default font (as
+% basic_window.esp's font_cell/4)
+font_cell(0, Id, Cw, Ch) :- !, :default_font(#bitmap_display, Id, Cw, Ch);
+font_cell(F, Id, Cw, Ch) :- Id = F!id, Cw = F!width, Ch = F!height;
 
 title_width(off, _, _, 0) :- !;
 title_width(_, Title, Cw, Tw) :-
@@ -221,10 +243,10 @@ draw(Menu) :-
 
 label(_, off) :- !;
 label(Menu, _) :-
-        :fill(#bitmap_display, Menu!x + 2, Menu!y + Menu!ch + 4,
+        :fill(#bitmap_display, Menu!x + 2, Menu!y + Menu!lch + 4,
               Menu!w - 4, 1, set),
         string(Menu!title, N, _),
-        glyphs(Menu, Menu!title, 0, N, Menu!x + 3, Menu!y + 3);
+        glyphs(Menu!lfont, Menu!lcw, Menu!title, 0, N, Menu!x + 3, Menu!y + 3);
 
 columns(_, [], _, _);
 columns(Menu, [C | Cs], [W | Ws], X) :-
@@ -240,13 +262,13 @@ items(Menu, [{L, _} | Is], X, W, Y) :-
 centred(Menu, S, X, W, Y) :-
         string(S, N, _),
         times(N, Menu!cw, 0, Tw),
-        glyphs(Menu, S, 0, N, X + (W - Tw) / 2, Y);
+        glyphs(Menu!font, Menu!cw, S, 0, N, X + (W - Tw) / 2, Y);
 
-glyphs(_, _, I, N, _, _) :- I >= N, !;
-glyphs(Menu, S, I, N, X, Y) :-
+glyphs(_, _, _, I, N, _, _) :- I >= N, !;
+glyphs(F, Cw, S, I, N, X, Y) :-
         string_element(S, I, C),
-        :glyph(#bitmap_display, Menu!font, C, X, Y, copy),
-        glyphs(Menu, S, I + 1, N, X + Menu!cw, Y);
+        :glyph(#bitmap_display, F, C, X, Y, copy),
+        glyphs(F, Cw, S, I + 1, N, X + Cw, Y);
 
 % the column and row under (X, Y)
 cell_at(Menu, X, Y, C, R) :-

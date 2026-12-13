@@ -1,5 +1,5 @@
 {
-  "about": "psi/readme/fuzclust.md (GRAPE, fuzclust, IFS No.29, 2026-12-09; the OURS datagram loopback and the one-PSI route 2026-12-10; the participant past the title window to the knowledge tree, 2026-12-10): the kl0, loader and stand-in rules the GRAPE sessions needed; re-run by tools/inject_run.py; past average_tree to the similarity matrix and the GRAPE mark, 2026-12-12; past fuzzy_clustering (RECONSTRUCTED-FROM-MANUAL) to make_oyako_relation/2 and the GRAPE-local switches (reset opaque, font_13 cell, menu regrow, fallback), 2026-12-12 (later)",
+  "about": "psi/readme/fuzclust.md (GRAPE, fuzclust, IFS No.29, 2026-12-09; the OURS datagram loopback and the one-PSI route 2026-12-10; the participant past the title window to the knowledge tree, 2026-12-10): the kl0, loader and stand-in rules the GRAPE sessions needed; re-run by tools/inject_run.py; past average_tree to the similarity matrix and the GRAPE mark, 2026-12-12; past fuzzy_clustering (RECONSTRUCTED-FROM-MANUAL) to make_oyako_relation/2 and the GRAPE-local switches (reset opaque, font_13 cell, menu regrow, fallback), 2026-12-12 (later); default_font_fallback_off dropped at the font sweep's merge (2026-12-12): the default font's ladder is on for every device, so GRAPE's fallback switch no longer changes a dot; the ladder's own injections are font_sweep.json P1/P5/P8 and kanji_font.json default_font_fallback_off",
   "tests": ["psi/test_fuzclust.py"],
   "injections": [
     {"name": "login_user_list_missing", "file": "psi/standin/network_login_user.esp",
@@ -202,10 +202,6 @@
     {"name": "menu_regrow_missing", "file": "psi/standin/as_menu.esp",
      "old": "regrown(W) :- #basic_window!menu_regrow == on, !, :regrow_menu(W);",
      "new": "regrown(W) :- #basic_window!menu_regrow == on, !;",
-     "expect": ["test_grape_switches", "test_self_route"]},
-    {"name": "default_font_fallback_off", "file": "psi/fuzclust.py",
-     "old": "    windev.device(m).fallback = True\n",
-     "new": "",
-     "expect": ["test_grape_switches", "test_route", "test_self_route"]}
+     "expect": ["test_grape_switches", "test_self_route"]}
   ]
 }

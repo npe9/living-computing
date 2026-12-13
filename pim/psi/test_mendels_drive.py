@@ -945,8 +945,10 @@ TSL_STEPS = [
      ('4429047291ed10f9599867bb74067845e5d0dcf01ccfefab96e3ff5d44ea6577', 151000)),
     ('waits: mendel##mendel_window < mendel##tsl_input',
      ('ad63edcbf4518278f2b57ccb7f4cf01e02bdb2e8b91602a97f4ebeca8c117431', 152474)),
+    # re-pinned 2026-12-12 (the font sweep): the `** empty **` menu drawn
+    # in the fonts MENDELS gives the temporary_menu (lib_win.esp)
     ('waits: mendel##tsl_input < mendel##mendel_main',
-     ('9612f8fff184488e0bf8d25b7aa163a129e52cf3554951218774974bea9d80cd', 154109)),
+     ('6c6df43e69ad15919403bb8accfdcba1af217ee7748a181ec38cddb7868aeeb7', 154249)),
     ('waits: mendel##tsl_input',
      ('28b4c69acc70d8f0e8dac52ad19b772f717aef9b6ab225285869266e5d7c2584', 153890)),
 ]
