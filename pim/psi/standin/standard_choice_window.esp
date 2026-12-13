@@ -117,14 +117,12 @@ attribute popup := no;
 % (its cells, its rows and the title), so the held code's kanji_16 reaches
 % the glyphs; before, the pane was made in font 0 and the default font's
 % partner drew them (psi/fonts/README.md "Open").  The label font is kept:
-% the pane draws its title in its one font (OURS).
+% the pane draws its title in its one font (OURS).  set_font/2 and
+% set_label_font/2 are popup_choice_window.esp's (the sheets that call them
+% have that nature); a second definition here answered twice (ICOTEXT
+% create_w, test_icotext test_all_samples_draw: 16 solutions).
 attribute font := 0, label_font := 0;
 
-% :set_font(W, F), :set_label_font(W, F) -- INTERPOLATED (selectors
-% PRINTED-INTERFACE TM-112 p16 / window.md §2.2, USAGE above; body OURS):
-% kept, used when the pane is made (activate/1).
-:set_font(W, F) :- W!font := F;
-:set_label_font(W, F) :- W!label_font := F;
 % KNOV (OURS): no when the class has no do_it item (the
 % `..._with_no_execute` classes, temporary_choice_window_with_no_execute.esp)
 attribute execute := yes;

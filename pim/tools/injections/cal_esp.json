@@ -129,6 +129,13 @@
     "test_route",
     "test_solver_smplx"
    ]
+  },
+  {
+   "name": "framed_by_cut_form",
+   "file": "psi/standin/coordinator.esp",
+   "old": "framed(Q) :- Q \\== 0, Q!frame == yes, Q!under = [cut | _];",
+   "new": "framed(Q) :- Q \\== 0, Q!under = [cut | _];",
+   "expect": []
   }
  ]
 }

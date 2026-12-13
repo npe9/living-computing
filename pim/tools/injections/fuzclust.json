@@ -202,6 +202,7 @@
     {"name": "menu_regrow_missing", "file": "psi/standin/as_menu.esp",
      "old": "regrown(W) :- #basic_window!menu_regrow == on, !, :regrow_menu(W);",
      "new": "regrown(W) :- #basic_window!menu_regrow == on, !;",
-     "expect": ["test_grape_switches", "test_self_route"]}
+     "expect": ["test_grape_switches", "test_self_route"]},
+    {"name": "inferior_clear_uncut", "file": "psi/standin/as_graphics.esp", "old": "boxy([fill, _, _, _, _, reset]);", "new": "boxy([fill, _, _, _, _, never_drawn]);", "expect": []}
   ]
 }

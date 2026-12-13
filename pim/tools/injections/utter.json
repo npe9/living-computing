@@ -256,6 +256,13 @@
    "expect": [
     "test_repair_stop"
    ]
+  },
+  {
+   "name": "lay_saves_whole",
+   "file": "psi/standin/window_pane.esp",
+   "old": "        :save_under_laid(#save_memory, Pane, Pane!x, Pane!y, Pane!w, Pane!h, Under),",
+   "new": "        :save(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Under),",
+   "expect": []
   }
  ]
 }

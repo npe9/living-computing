@@ -360,6 +360,13 @@
     "test_infer_contra_modify",
     "test_verification"
    ]
+  },
+  {
+   "name": "inferior_show_redrawn",
+   "file": "psi/standin/basic_window.esp",
+   "old": "        :inferior_on_top(S, W), !, raised(W);",
+   "new": "        :inferior_on_top(S, W), fail, !, raised(W);",
+   "expect": []
   }
  ]
 }
