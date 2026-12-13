@@ -102,6 +102,6 @@
         "test_text_pane"
       ]
     },
-    {"name": "create_saves_whole", "file": "psi/standin/window_pane.esp", "old": "        % create_frame/8's; the whole rectangle until then\n        :save_under(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),", "new": "        % create_frame/8's; the whole rectangle until then\n        :save(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),", "expect": []}
+    {"name": "create_saves_whole", "file": "psi/standin/window_pane.esp", "old": "        % create_frame/8's; the whole rectangle until then\n        :save_under(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),", "new": "        % create_frame/8's; the whole rectangle until then\n        :save(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),", "expect": ["test_t5_save_memory", "test_unders_cut"]}
   ]
 }

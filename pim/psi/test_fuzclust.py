@@ -82,7 +82,8 @@ test_route, R = test_self_route):
   fuzzy_clustering_resolves_to_simpos  test_fuzzy_clustering_bound, R
   fuzzy_clustering_missing        test_average_tree, test_fuzzy_clustering,
                                   test_fuzzy_clustering_bound, R
-  string_reset_not_reversed       (to be re-observed)
+  string_reset_not_reversed       test_grape_switches, test_self_route (2026-12-13)
+  inferior_clear_uncut            test_self_route (2026-12-13)
   font_13_cells_off               test_grape_switches, R
   font_13_cell_test_11            test_grape_switches, R
   menu_regrow_missing             test_grape_switches, R

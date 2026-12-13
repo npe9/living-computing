@@ -146,13 +146,6 @@
     "test_make_txt",
     "test_make_wmdata"
    ]
-  },
-  {
-   "name": "sheet_font_dropped",
-   "file": "psi/standin/popup_choice_window.esp",
-   "old": ":set_font(W, F) :- W!font := F;",
-   "new": ":set_font(_, _);",
-   "expect": []
   }
  ]
 }

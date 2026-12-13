@@ -135,7 +135,7 @@
    "file": "psi/standin/coordinator.esp",
    "old": "framed(Q) :- Q \\== 0, Q!frame == yes, Q!under = [cut | _];",
    "new": "framed(Q) :- Q \\== 0, Q!under = [cut | _];",
-   "expect": []
+   "expect": ["test_halt", "test_route"]
   }
  ]
 }
