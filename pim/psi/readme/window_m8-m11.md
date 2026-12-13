@@ -891,3 +891,17 @@ Faults the app agents found in the window stand-ins, fixed in one step
    inferiors' edges, so either the PSI did not cut there or our inferior
    rectangles are too small. Recommended: keep clears only until a held
    screenshot of either screen decides it.
+4. **Choice sheets in the font the program names.**
+   `standard_choice_window.esp` takes the option `font(F)` and the font
+   popup_choice_window's set_font/2 keeps, and makes its pane (cells,
+   rows, title) in it (the font(F) path unproven on the routes: injection
+   font_option_dropped not caught). KNOV's sheets and TXTSTRCT's file menus draw in
+   kanji_16 with no partner draw left; KNOV's POS row_h 14 -> 16 and
+   atms_both re-measured. ICOTEXT's window titles and Utter's Tour-window
+   labels still need pmacs_window.esp to pass set_label_font/2 to its pane
+   (held by the Pmacs agent: a follow-up; psi/fonts/README.md "Open").
+5. **`reset` in reverse video for every run** (owner decision 10 (b);
+   window_pane.esp string_op/3): the cell set, the glyph's dots cleared.
+   GRAPE's switch string_reset_opaque is gone.
+6. **KWIC driver clean-up**: layout_tabs and kwic_input_terms' no-pool
+   branch removed (psi/readme/kwic_esp.md).

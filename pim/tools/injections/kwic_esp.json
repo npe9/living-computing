@@ -159,9 +159,8 @@
    "file": "psi/kwic_esp.py",
    "old": "    windev.device(m).fallback = True\n",
    "new": "",
-   "expect": [
-    "test_sheet"
-   ]
-  }
+   "expect": []
+  },
+  {"name": "font_option_dropped", "file": "psi/standin/standard_choice_window.esp", "old": "font_option([{font, F} | _], W) :- !, W!font := F;", "new": "font_option([{font, _} | _], _) :- !;", "tests": ["psi/test_kwic_esp.py", "psi/test_fuzclust.py"], "expect": []}
  ]
 }

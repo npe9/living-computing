@@ -884,22 +884,20 @@ psi/standin/sound_generator.esp	17	sound_generator:class get/2	INTERPOLATED	bloc
 psi/standin/sound_generator.esp	28	sound_generator:play/2	INTERPOLATED	block	-
 psi/standin/standard_choice_window.esp	77	standard_choice_window:class create/3	INTERPOLATED	block	-
 psi/standin/standard_choice_window.esp	81	standard_choice_window:class create/4	OURS	block	-
-psi/standin/standard_choice_window.esp	126	standard_choice_window:set_font/2	INTERPOLATED	block	yes
-psi/standin/standard_choice_window.esp	127	standard_choice_window:set_label_font/2	UNLABELLED	-	-
-psi/standin/standard_choice_window.esp	134	standard_choice_window:set_item_value/3	INTERPOLATED	block	-
-psi/standin/standard_choice_window.esp	142	standard_choice_window:get_size/3	INTERPOLATED	block	-
-psi/standin/standard_choice_window.esp	146	standard_choice_window:set_position/3	INTERPOLATED	block	-
-psi/standin/standard_choice_window.esp	150	standard_choice_window:activate/1	INTERPOLATED	block	-
-psi/standin/standard_choice_window.esp	163	standard_choice_window:read/2	INTERPOLATED	block	-
-psi/standin/standard_choice_window.esp	168	standard_choice_window:deactivate/1	INTERPOLATED	block	-
-psi/standin/standard_choice_window.esp	185	standard_choice_window:kill/1	INTERPOLATED	block	-
-psi/standin/standard_choice_window.esp	192	standard_choice_window:choose/3	OURS	block	-
-psi/standin/standard_choice_window.esp	202	standard_choice_window:contains/3	INTERPOLATED	block	-
-psi/standin/standard_choice_window.esp	205	standard_choice_window:status_name/3	INTERPOLATED	block	-
-psi/standin/standard_choice_window.esp	213	standard_choice_window:selected/1	INFERENCE	block	yes
-psi/standin/standard_choice_window.esp	215	standard_choice_window:has_been_selected/1	INTERPOLATED	block	-
-psi/standin/standard_choice_window.esp	217	standard_choice_window:deselect_window/1	INTERPOLATED	block	-
-psi/standin/standard_choice_window.esp	219	standard_choice_window:typed/2	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	132	standard_choice_window:set_item_value/3	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	140	standard_choice_window:get_size/3	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	144	standard_choice_window:set_position/3	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	148	standard_choice_window:activate/1	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	161	standard_choice_window:read/2	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	166	standard_choice_window:deactivate/1	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	183	standard_choice_window:kill/1	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	190	standard_choice_window:choose/3	OURS	block	-
+psi/standin/standard_choice_window.esp	200	standard_choice_window:contains/3	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	203	standard_choice_window:status_name/3	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	211	standard_choice_window:selected/1	INFERENCE	block	yes
+psi/standin/standard_choice_window.esp	213	standard_choice_window:has_been_selected/1	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	215	standard_choice_window:deselect_window/1	INTERPOLATED	block	-
+psi/standin/standard_choice_window.esp	217	standard_choice_window:typed/2	INTERPOLATED	block	-
 psi/standin/standard_editor.esp	100	standard_editor:class push_yank/2	OURS	block	-
 psi/standin/standard_editor.esp	104	standard_editor:class top_yank/2	OURS	block	-
 psi/standin/standard_editor.esp	116	standard_editor:class put_whiteboard/2	OURS	block	-

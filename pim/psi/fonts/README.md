@@ -377,10 +377,12 @@ so a new one fails the suite:
 
 Fixed in the window clean-up milestone (2026-12-13): KNOV's choice sheets
 (kvs_menu.esp:32-125, set_font/2 after create), TXTSTRCT's file and rule
-menus (ctx_system.esp:513-532) and the sheets with font(F) (GRAPE
-g_menu_pro.ctl:23-77, KWIC outDev.esp:72, 622-669): standard_choice_window
-(and so popup_choice_window, its nature) makes its pane in the font
-font(F) or set_font/2 gave (THE NAMED FONT); KNOV's POS row_h 14 -> 16 and
+menus (ctx_system.esp:513-532): standard_choice_window makes its pane in
+the font popup_choice_window's set_font/2 kept, or the option font(F)
+gave (THE NAMED FONT). The font(F) path (GRAPE g_menu_pro.ctl:23-77, KWIC
+outDev.esp:72, 622-669) is in the stand-in but unproven on the routes:
+the injection font_option_dropped is caught by neither test_kwic_esp nor
+test_fuzclust; KNOV's POS row_h 14 -> 16 and
 atms_both re-measured, screens knov_11-12, txtstrct_3 and 5. Utter's body
 text was reclassified: its window_pane draws are traces in the debugger
 window, which names no font (NO_FONT). KWIC's two sites are pmacs_windows

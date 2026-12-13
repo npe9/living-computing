@@ -355,4 +355,5 @@ because db29s##dic is now catalogued and that path runs on no route.
 | ttt_reverse_order | test_two_three_tree |
 | font_13_clause_off | test_sheet |
 | set_mode_model_off | test_sheet |
-| kwic_font_fallback_off | test_sheet |
+| kwic_font_fallback_off | not caught since the window clean-up milestone (2026-12-13) |
+| font_option_dropped | not caught (test_kwic_esp, test_fuzclust): the font(F) path is unproven on the routes |
