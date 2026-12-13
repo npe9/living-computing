@@ -2384,8 +2384,13 @@ class Standins(unittest.TestCase):
         # since standard_editor execute_command/2 (GOG, 2026-12-10); 85 since
         # the documented feature set (pmacs.md §9, 2026-12-11: 42 methods,
         # and show_menu/1, whose comment now cites §9); 86 since M-x
-        # catalogue_and_save (§9.2 row X, owner decision 1, 2026-12-11)
-        self.assertEqual(n, 86)     # the methods whose block cites pmacs.md
+        # catalogue_and_save (§9.2 row X, owner decision 1, 2026-12-11); 96
+        # since the kana-kanji conversion and the mark drawn (§9.2 row J,
+        # §4.2, 2026-12-12: convert_region, status_band show_conversion,
+        # kana_kanji_dictionary loaded/candidates/longest/romaji,
+        # editor_text_buffer set_/clear_/get_input_start, window_pane
+        # set_marks)
+        self.assertEqual(n, 96)     # the methods whose block cites pmacs.md
 
     def test_source_check_labels(self):
         # docs/simpos/source_check_2026-11-24.md §5, applied 2026-11-25:
@@ -8815,7 +8820,7 @@ end."""),
         'pmacs': ('e97b20724a743011d4f833375f3f1e289a0a7929a386f70c5aadfdb5c2d1386b', 130238),
         'editor_menu': ('7ff1735f90724d70a4c6d6292e591abc09bec1de4aa8f6fb03a5fd5781dc6b3e', 134987),
         # the Pmacs reconstruction (2026-11-27): test_win_pmacs_live's sequence
-        'pmacs_edit': ('1cbb82893a183d8ed9d3a5c902e551d96186596e209ad7fdad970007e866742b', 166833),
+        'pmacs_edit': ('aac6bb462d388efe495c0b574933dd342c6ea7c665a33dc3b9573d594f7223d6', 166891),
     }
 
     @classmethod

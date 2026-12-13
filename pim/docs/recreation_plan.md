@@ -566,10 +566,14 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   stand-ins (`standard_editor`, `pmacs_window`, `pmacs_display`,
   `editor_text_buffer`, `editor_command_interpreter`,
   `pmacs_standard_editor`), every selector held code sends (window M10).
-- Open (`pmacs.md` §9.3): kana-kanji conversion (no dictionary held),
-  how the mark and input start are drawn and the 「 cursor (owner
-  decision 2), the rest of the "over 100 commands" (the list is not
-  printed).
+- Since 2026-12-12 all 21 documented features run (`pmacs.md` §9.2):
+  kana-kanji conversion of a region or while typing, sequential or
+  batch, next candidate or a menu (IPSJ 114007 §4, the museum video),
+  with SKK-JISYO as the dictionary (OURS-SUBSTITUTE, `psi/skk_jisyo/`);
+  the mark and the input start drawn in reverse video (owner decision 2,
+  `pmacs.md` §4.2).
+- Open (`pmacs.md` §9.3): the rest of the "over 100 commands" (the list
+  is not printed); the 「 cursor (the block cursor is kept).
 - Route / oracle: §1.3 P1, then the open items, each from `pmacs.md`.
   Oracles: TM-229 p6's menu; TM-134 T3 (the saved file equals the
   transcription).

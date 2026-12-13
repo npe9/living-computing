@@ -490,8 +490,12 @@ class LiveMemory(unittest.TestCase):
     test_win_pmacs_page_and_input FAIL (test_espc.py)."""
 
     # OBSERVED on master 8f84e17e (the whole-text redisplay, the recursive
-    # loop): 1,032 batches
-    LONG_EDIT = (1032, '7fac8d26ff77e84d', '2272c8bd31c1a92f')
+    # loop): 1,032 batches.  Re-pinned 2026-12-12 for the mark drawn in
+    # reverse video (pmacs.md §4.2, owner decision 2): with mark_at/2 and
+    # input_at/2 in pmacs_display made to fail, the old pin
+    # (1032, '7fac8d26ff77e84d', '2272c8bd31c1a92f') still held, every
+    # batch's frame alike, so only the mark cells moved
+    LONG_EDIT = (1032, 'f1063ac4c8cdc517', 'c4ef26161b08922b')
 
     def test_leaf_cuts(self):
         import kl0 as K

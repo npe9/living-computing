@@ -1,6 +1,6 @@
 # Pmacs: the editor reconstructed from the held manuals and call sites
 
-Status 2026-11-27; the documented feature set, §9, 2026-12-11. SIMPOS's Pmacs editor is lost: no source, no binary,
+Status 2026-11-27; the documented feature set, §9, 2026-12-11; 21 of 21 since 2026-12-12 (kana-kanji conversion, the mark drawn). SIMPOS's Pmacs editor is lost: no source, no binary,
 and the SIMPOS User's and Operating Manuals, which would describe it, are
 **not held**. This file gathers what the held manuals and the held
 programs say about Pmacs, and specifies the stand-ins built from it
@@ -152,8 +152,34 @@ INFERENCE (Emacs analogy) for everything else:
 - The mark is a buffer position, kept inside the text (`editor_text_buffer` set_mark/1, set_mark_at/2,
   get_mark/2, all OURS selectors).
 
-**Gap:** the manual says Pmacs draws its mark on the screen. The stand-in
-does not draw it.
+**Drawn since 2026-12-12 (owner decision 2, decided):** the mark is drawn
+as the marked character's cell in reverse video. This is INFERENCE, from
+three pieces of evidence:
+- KWIC classSpec.doc:1317-1318 draws markers "like pmacs's mark" and
+  "like pmacs's input start point", stored as cwi character-attribute
+  bits 21-22;
+- the window system has a `reverse` marker kind;
+- SIMPOS uses reverse video for what is selected.
+
+The input start point is drawn the same way (`editor_text_buffer`
+input_start, set in word-processor mode, §9.2 row J). The drawing is
+cell-addressed: the mark is a buffer position, drawn on whichever cell
+holds it, so it scrolls with the text, and it is not drawn when its line
+is off the screen or past the text's width. Where the mark or the input
+start shares the cursor's cell, only the block cursor shows (INFERENCE).
+The cells show while the window shows its cursor (the selected window,
+OURS). In two views, only the active view shows them (OURS).
+
+Where it is done:
+- `pmacs_display.esp` THE MARK finds the cells at each redisplay;
+- `window_pane.esp` `set_marks/2` keeps them and draws them by
+  exclusive_or. Every drawing method takes them off and puts them back
+  with the block cursor, so a row drawn again keeps them.
+
+The tests are `psi/test_pmacs_kanji.py` test_mark_drawn,
+test_mark_exchange, test_mark_same_cell and test_mark_scroll, and
+test_romaji_typed for the input start. The pins this moved are listed in
+§9.4.
 
 ### 4.3 The yank buffer
 
@@ -313,6 +339,11 @@ plus the methods and selectors added for them.
 | `set_mark/1`, `set_mark_at/2`, `get_mark/2`, `move_to_cell/3`, `line_count/2`, `term_region/3` | editor_text_buffer | none | OURS |
 | `redisplay/4`, `split/2`, `view_rows/5`, `set_view_top/3` | pmacs_display | none | OURS |
 | `escape/3` | standard_editor (table) | none | OURS (§3.3) |
+| `set_marks/2` | window_pane | none (2026-12-12, §4.2: the mark and the input start drawn) | OURS selector; the look INFERENCE (owner decision 2) |
+| `set_input_start/2`, `clear_input_start/1`, `get_input_start/2` | editor_text_buffer | none (2026-12-12, §4.2, §9.2 row J) | OURS |
+| `convert_region/1` | standard_editor | none (2026-12-12, §9.2 row J; ESC \, M-x convert_region) | RECONSTRUCTED-FROM-MANUAL (IPSJ 114007 §4) |
+| `show_conversion/3` | status_band (class) | none (2026-12-12, §9.2 row J: the candidates in the band, simpos.wmv@108-113) | OURS selector; the look SCREENSHOT |
+| `loaded/1`, `candidates/3`, `longest/4`, `romaji/3` | kana_kanji_dictionary (class) | none (2026-12-12, §9.2 row J: SKK-JISYO, OURS-SUBSTITUTE) | OURS |
 
 Counts for the methods added by the Pmacs reconstruction (2026-11-27), by
 the label of their body (getl/2, added later the same day for MENDELS,
@@ -395,7 +426,9 @@ covers none of these methods.
 3. push_to_yank/3's direction argument. Whether consecutive kills
    append. Yank-pop. How named yank buffers relate to the kill store.
 4. How the mark is drawn (KWIC: "like pmacs's mark"), and the input
-   start; the CIL manual draws the input cursor as 「 (§9.3).
+   start: decided 2026-12-12 (owner decision 2, §4.2), reverse video,
+   INFERENCE. The CIL manual draws the input cursor as 「; the block
+   cursor stays (§9.3).
 5. What C-x 2 splits (rows, or windows of their own) and how
    get_activate_window_count/2 counts.
 6. M-x and execute_command/2's string form: stood in since 2026-12-11
@@ -408,7 +441,9 @@ covers none of these methods.
 9. editor_menu/3 (cil ds_edt): extending the EDITOR MENU. Its eight
    items all run since 2026-12-11 (§9.2 row E).
 11. The kana-kanji dictionary and the keyboard handler's conversion
-    (IPSJ 114007 §4): not held (§9.3).
+    (IPSJ 114007 §4): not held. Stood in since 2026-12-12 (§9.2 row J):
+    SKK-JISYO as the dictionary (OURS-SUBSTITUTE, owner decision), the
+    conversion reconstructed from IPSJ §4 and the museum video.
 12. `M-x catalogue_and_save` (chal INSTALL): which route SIMPOS took and
     its "messages of cataloguing". Stood in since 2026-12-11 through the
     Librarian's library_utility route (§9.2 row X, INFERENCE; owner
@@ -455,10 +490,14 @@ and why. §9.4 records the injections.
 | chal INSTALL | `chal/INSTALL:5-11` | `M-x set_package` asks `Package Name(user):`; `M-x catalogue_and_save` "outputs some messages of cataloguing" |
 | KWIC class manual | `classSpec.doc:1310-1319`, kwic `displays.esp:871-873` | the two marker attributes "like pmacs's input start point" and "like pmacs's mark" are cwi character-attribute bits 21-22; how either looks is not held |
 | TM-229 p6, TM-134 p66 | | nothing beyond IPSJ 114007 |
+| IPSJ SIG-DPS 36239 p6 (read again 2026-12-12) | `lit/ipsj/36239_IPSJ-DPS86031001.pdf`, page image at 600 dpi; `notes/ipsj.md` 36239 "kana-kanji in Pmacs" | a 2.50 screen of the conversion in Pmacs: romaji `dekikru` left as letters after converted text, the echo line `M-\` (the key, INFERENCE), the pop-up `KANAKAN` with numbered candidates, the reading last; the status band with the reading, the numbered candidates and `>MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.`; the converted text underlined. Row J follows it |
+| the museum video (2026-12-12) | `notes/video.md` §2, simpos.wmv@108-116 | `jinnkou`, `0. 人工 1. 人口 2. じんこう` in the band, 人工 then 人工知能 in pmacs_1; the block cursor after the text |
 | held programs (grep for editor selectors) | listed in §9.2 rows G, J, N, X, V | `see_region/2` (cal-esp dedit.esp:495, :513; kappa2 inwin.esp:357), `replace_region/3` (dedit.esp:420), `mark_position/2` (dedit.esp:534), `mark_whole_buffer/1` (inwin.esp:356), `read_only_buffer/1` (euod DB/db3.esp:675; papyrus rule_editor.esp.1:32 overrides it), `view_two_windows/1` (euod DB/db2.esp:172), `romaji_mode/1` and `word_processor_mode/1` (kwic windows.esp:614-628 after-demons), `narrow_buffer/3` and `widen_buffer/1` (papyrus my_changer.esp.1:111, :151; my_pdl_print.esp.1:36-38), `kill_region/1` (sum src/main.wkm:119: goto_beginning, mark, goto_end, kill_region: now HELD), execute_command/2 with a string (kappa2 typewin.esp:303) and with control and meta codes (cil es_trc.esp:765-775), the state variables `overwrite_mode` and `next_new_line` (kappa KMACS.ESP:31-32, KMACS2.ESP:52-53, REPPROCESS.ESP:302-303; euod def.esp:463-469 reads overwrite_mode) |
 
 No kana-kanji dictionary is held (GOG's KANJI_DIC and icotext's
-dictionaries are other things), so §9.3 keeps kanji conversion out.
+dictionaries are other things). On 2026-12-12 the owner decided on
+SKK-JISYO (GPL) as the dictionary, committed in `psi/skk_jisyo/`, and
+row J has converted since then.
 
 With the CIL list, the §3.2 rows for C-f C-b C-n C-p C-a C-e C-d DEL C-k
 C-v ESC v C-@ C-w C-y C-x 2 C-x 1 C-x o C-x C-f C-x C-w C-x C-z are
@@ -491,13 +530,12 @@ Labels: R = RECONSTRUCTED-FROM-MANUAL, I = INFERENCE, O = OURS (§0).
 | O | C-x o in one-window mode shows the hidden window | CIL editor.tex:98-100 | R; I that the hidden window is the view C-x 1 took away | C-x o; window `show_hidden_view/`, attribute hidden | test_other_window_one_view | done |
 | G | the held region and buffer selectors | HELD sites in §9.1 | HELD selectors; I bodies | `see_region/`, `replace_region/`, `mark_position/`, `mark_whole_buffer/` (also C-x h), `read_only_buffer/`, `toggle_read_only/` (C-x C-q, O), `view_two_windows/` | test_region_selectors, test_read_only, test_view_two_windows | done; read-only refuses typed codes only (I) |
 | E | the EDITOR MENU's items | SCREENSHOT (window.md §2.11), IPSJ 36239 (the whiteboard), TR-046 p28 | R the items; I what each does | `set_window_size_by_menu/` → set_size, `set_font_by_menu/`, `set_echo_font_by_menu/`, `to_whiteboard/`, `from_whiteboard/`; class `put_whiteboard/`, `whiteboard/`; window `set_text_cells/` | test_menu_set_window_size, test_menu_set_font, test_menu_whiteboard | done (Set Echo Font not driven by a test: same route as Set Font) |
-| J | Japanese input modes | IPSJ §4; HELD kwic windows.esp:614-628 | HELD selectors; I the switch | `romaji_mode/`, `word_processor_mode/` (one argument: a switch; the two-argument form was stood in before) | test_modes | switches only; no conversion (§9.3) |
+| J | Japanese input: kana-kanji conversion of a region, while typing or over a marked region; sequential or batch selection; the next candidate or a menu | IPSJ §4 (PRINTED prose); HELD kwic windows.esp:614-628 (the two modes); IPSJ 36239 p6 (2.50, SCREENSHOT, eyed at 600 dpi: romaji `dekikru` left as letters, echo `M-\`, pop-up `KANAKAN` of `0.  洗濯する 1.  選択する 2.  せんたくする`, the band with the reading, the candidates and `>MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.`); museum video simpos.wmv@108-116 (SCREENSHOT: `jinnkou` typed, `0. 人工 1. 人口 2. じんこう` in the band, 人工 then 人工知能 in pmacs_1) | R the capability; HELD the mode selectors; I the keys (ESC \ converts what was typed in word-processor mode, else the region; SPACE the next candidate; a digit picks; PF16 the menu KANAKAN; PF7 or C-g cancels; PF10 the switch), the band drawn by Pmacs; the reading offered last (both screens); O the segmentation (longest match), the romaji table, kanji_selection's name; dictionary OURS-SUBSTITUTE (SKK-JISYO, owner decision 2026-12-12, `psi/skk_jisyo/`) | `romaji_mode/`, `word_processor_mode/` (PF10), `convert_region/` (ESC \), M-x set_variable kanji_selection (0 sequential, 1 batch); kana_kanji_dictionary `candidates/`, `longest/`, `romaji/`; status_band `show_conversion/` | test_pmacs_kanji: test_romaji_typed, test_next_candidate, test_candidate_menu, test_video_sequence, test_quit_and_other_key, test_region_batch, test_region_sequential, test_no_dictionary, test_dictionary_numbers; test_modes | done (2026-12-12) |
 | D | redisplay interrupted by typed commands | IPSJ §3 prose | R | editor_command_interpreter `deferred` (P1) | psi/readme/pmacs_program.md | done (before 2026-12-11) |
 | T | the window with Pmacs function (standard_io_window) | IPSJ §6 | R | window.md, standard_io_window.esp | test_espc Window | done (before 2026-12-11) |
 
-Counts. Rows: 21; implemented 20, partly 1 (J: the modes switch, no
-conversion). Every row's capability is stated by a held document (20 R,
-J HELD selectors). Within rows, INFERENCE fills the details: the
+Counts. Rows: 21; implemented 21 (J since 2026-12-12). Every row's
+capability is stated by a held document (21 R; J also HELD selectors). Within rows, INFERENCE fills the details: the
 sentence and paragraph moves of W (IPSJ says only "等"), the commands of
 C, M, P and K (Emacs's keys), what N, A, V's held names and J do. OURS is
 kept to echo words (`I-search:`, `Undefined command`, `Auto saving...done`,
@@ -526,15 +564,42 @@ Narrow)`), `pmacs_2_isearch.png` (`I-search: wor`), `pmacs_3_kbd_macro.png`
 set_variable's prompt), `pmacs_5_set_package.png` (`Package Name(user):`),
 `pmacs_6_catalogue_and_save.png` (a one-class file visited with C-x C-f,
 M-x set_package paragraph, then M-x catalogue_and_save: `Catalogued
->sys>user>pmpsi>cnt.esp.1`).
+>sys>user>pmpsi>cnt.esp.1`). These six were drawn before the mark was
+(2026-12-12) and are not drawn again.
+
+Screens of row J and the mark (2026-12-12, `python3 -I
+psi/test_pmacs_kanji.py --shots`; not pinned; font sweep scan: 0 boxes):
+`../screens/pmacs_7_romaji_typed.png` (`jinnkou` typed in word-processor
+mode, its `j` reversed: the input start), `pmacs_8_first_candidate.png`
+(ESC \: 人工, the band `じんこう 0. 人工 1. 人口 ...` over the key help),
+`pmacs_9_next_candidate.png` (SPACE: 人口), `pmacs_10_candidate_menu.png`
+(PF16: KANAKAN, `0.  人工` to `7.  じんこう`), `pmacs_11_menu_chosen.png`
+(人工 clicked), `pmacs_12_jinkou_chinou.png` (the video's 人工知能),
+`pmacs_13_region_batch.png` (`abc` then the region `kanjichinou` in batch
+selection: 漢字知能, the mark reversed on 漢), `pmacs_14_mark.png` (the
+mark reversed on `f`, the block cursor on the second line). The kanji in
+the text are drawn from M+ kanji_11 (OURS-SUBSTITUTE, the font ladder of
+`psi/fonts/README.md`); those in the band from kanji_16.
+
+Pins moved by the mark (2026-12-12), each checked to differ only in mark
+cells: `test_espc.py` M10_PINS['pmacs_edit'] (`1cbb8289...`, 166,833 dots
+-> `aac6bb46...`, 166,891: the frame differs from the committed screen in
+one cell, (1, 1), all 154 of its dots, the mark at position 4 after C-y;
+`docs/simpos/screens/pmacs_edit.png` drawn again by `psi/winshot.py`; the
+same pin serves `test_live.py` test_live_pins); `test_live.py`
+LiveMemory.LONG_EDIT (`(1032, '7fac8d26ff77e84d', '2272c8bd31c1a92f')` ->
+`(1032, 'f1063ac4c8cdc517', 'c4ef26161b08922b')`: with pmacs_display's
+mark_at/2 and input_at/2 made to fail the old value held, all 1,032
+frames alike). `test_espc.py` test_pmacs_methods_labelled counts 96
+methods (86 before): the ten new ones of §5.
 
 ### 9.3 Not implemented, and why
 
 | capability | source | why not |
 |---|---|---|
-| kana-kanji conversion of a region, sequential or batch selection, next candidate or a menu | IPSJ 114007 §4 | no dictionary is held; the conversion sits in the keyboard handler, which is not held either. romaji_mode/1 and word_processor_mode/1 only switch |
-| how the mark and the input start are drawn | KWIC classSpec.doc:1317-1318 | not held (§7 item 4); drawing one would move every Pmacs pin. Owner decision 2 |
-| the input cursor 「 | CIL workspace.tex:201-203 | the cursor is the window system's (window.md); changing it moves every pin. Owner decision 2 |
+| the input cursor 「 | CIL workspace.tex:201-203 | the cursor is the window system's block (window.md), as the museum video shows it after the conversion (`人工知能█`, simpos.wmv@114, SCREENSHOT); owner decision 2 (2026-12-12) keeps the block cursor and draws the mark and the input start in reverse video beside it (§4.2) |
+| the converted text underlined | IPSJ 36239 p6 (`洗濯する事が` underlined) | the pane draws no underline (window_pane has the block cursor and, since 2026-12-12, reverse cells only); what ends the underline is not shown |
+| the keyboard handler's own conversion (every window), PF0-PF6 MANAGE_KEY | IPSJ 36239 §2, p6 | the keyboard handler is lost; the conversion is Pmacs's here. What MANAGE_KEY does is not printed |
 | over 100 commands | IPSJ §2 | the count is printed, the list is not; the stand-in binds 78 keys and menu items. each command added belongs to a capability a source names |
 
 ### 9.4 Injections, OBSERVED 2026-12-11
@@ -588,3 +653,33 @@ delete and insert do not move the mark).
 | catalogue_no_set_package | standard_editor.esp | test_catalogue_and_save |
 | catalogue_without_save | standard_editor.esp | test_catalogue_and_save |
 | catalogue_package_kept | standard_editor.esp | test_catalogue_and_save |
+
+### 9.5 Injections for row J and the mark, OBSERVED 2026-12-12
+
+`python3 tools/inject_run.py tools/injections/pmacs_kanji.json` (the
+pim-inject-run skill; tests `psi/test_pmacs_kanji.py`): 19 of 19 caught,
+each failed set as documented in the file. Each line is the planted
+bug's name, the file, and the cases that failed (every other case
+passed).
+
+| injection | file | failed |
+|---|---|---|
+| dictionary_not_loaded | kana_kanji_dictionary.esp | test_candidate_menu, test_next_candidate, test_quit_and_other_key, test_region_batch, test_region_sequential, test_video_sequence |
+| candidate_order_l_first | kana_kanji.py | test_candidate_menu, test_dictionary_numbers, test_next_candidate, test_quit_and_other_key, test_video_sequence |
+| reading_offered_first | standard_editor.esp | test_candidate_menu, test_next_candidate, test_quit_and_other_key, test_region_batch, test_region_sequential, test_video_sequence |
+| region_start_one_late | standard_editor.esp | test_region_batch, test_region_sequential |
+| region_end_one_short | standard_editor.esp | test_region_batch, test_region_sequential |
+| nn_read_as_n_n | kana_kanji_dictionary.esp | test_candidate_menu, test_next_candidate, test_quit_and_other_key, test_video_sequence |
+| batch_by_default | standard_editor.esp | test_candidate_menu, test_next_candidate, test_quit_and_other_key, test_region_sequential, test_video_sequence |
+| next_candidate_stuck | standard_editor.esp | test_next_candidate |
+| menu_index_shifted | standard_editor.esp | test_candidate_menu |
+| band_not_restored | standard_editor.esp | test_next_candidate |
+| other_key_dropped | standard_editor.esp | test_quit_and_other_key |
+| typed_conversion_sets_mark | standard_editor.esp | test_next_candidate, test_quit_and_other_key, test_video_sequence |
+| mark_not_drawn | pmacs_display.esp | test_mark_drawn, test_mark_exchange, test_mark_scroll |
+| input_start_not_drawn | pmacs_display.esp | test_romaji_typed |
+| same_cell_both_drawn | window_pane.esp | test_mark_same_cell |
+| mark_not_scrolled | pmacs_display.esp | test_mark_scroll |
+| menu_untitled | standard_editor.esp | test_candidate_menu |
+| pf7_not_cancel | standard_editor.esp | test_quit_and_other_key |
+| wp_input_start_not_set | standard_editor.esp | test_candidate_menu, test_next_candidate, test_no_dictionary, test_quit_and_other_key, test_romaji_typed, test_video_sequence |

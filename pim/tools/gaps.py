@@ -596,8 +596,9 @@ ORDER = [
      '32d2 backed by a table-format reading against the CSP\'s make_builtin_table',
      ['BOOT-22', 'BOOT-06', 'MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'BOOT-01']),
     ('Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut '
-     'down (A1, T1-T7); Pmacs\'s documented feature set merged 2026-12-11 (pmacs.md section 9: 20 of 21). '
-     'Left: Pmacs\'s kana-kanji (no dictionary held; owner 2026-12-12: SKK-JISYO, GPL, committed) and the mark\'s drawing (owner decision 2), the Librarian\'s last four commands (Check, Uncompile, Delete, '
+     'down (A1, T1-T7); Pmacs\'s documented feature set done (pmacs.md section 9: 21 of 21 since 2026-12-12, '
+     'the kana-kanji conversion with SKK-JISYO as the dictionary, and the mark drawn in reverse video, owner decision 2). '
+     'Left: the Librarian\'s last four commands (Check, Uncompile, Delete, '
      'Predicates) and its other natures as reached, the held librarian_class_generator (L3), the '
      'debugger\'s leash, Debugger Menu and state window (deb2.12, DERIVED), the 5.0 session as a second '
      'script (recreation_plan.md section 1.3 item 7)',

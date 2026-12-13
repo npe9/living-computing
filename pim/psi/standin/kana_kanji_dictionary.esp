@@ -1,0 +1,344 @@
+% SCAFFOLDING, OURS: the kana-kanji dictionary that Pmacs's conversion
+% reads, compiled by psi/espc.py into the package `simpos`.
+% `kana_kanji_dictionary` is NOT a SIMPOS class name.  SIMPOS's kana-kanji
+% conversion sat in the keyboard handler, the lowest layer, "so that every
+% program can use it" (IPSJ 114007 §4, PDF p2, PRINTED prose, read as page
+% images; docs/simpos/subsystems/notes/ipsj.md 4D-2).  The handler is lost,
+% and so is its dictionary.  Pmacs milestone, kana-kanji (2026-12-12;
+% docs/simpos/subsystems/pmacs.md §9 row J).
+%
+% THE DICTIONARY, OURS-SUBSTITUTE (the owner's decision of 2026-12-12):
+% SKK-JISYO M and L (GPL, psi/skk_jisyo/README.md: source, commit, sha256,
+% terms), converted by psi/kana_kanji.py into the text file
+% >sys>dictionary>skk_jisyo.dic (OURS path, placed in a run by
+% kana_kanji.install).  Each line is SKK's form in JIS codes: the reading
+% in hiragana, a space (16#2121), then `/` (16#213F) after each
+% candidate, then 10.  The lines are sorted by the reading's codes, so a
+% reading is found by a binary search over the file's text (one string,
+% the file's contents): about 17 lines read for 131,692 readings.  The
+% search_character/5 built-in finds each line's ends, as
+% pmacs_display.esp does.  OURS.
+%
+% THE ROMAJI (OURS table; INFERENCE that Pmacs read romaji: IPSJ 114007
+% §4 converts "a specified region of romaji in the buffer", and the museum
+% video types `jinnkou` for じんこう, simpos.wmv@108-110, SCREENSHOT).  The
+% table is word-processor romaji (wapuro), Hepburn and kunrei spellings
+% both accepted: a vowel, consonant + vowel, consonant + y + vowel (kya,
+% sha, cha, ja, ...), shi chi tsu fu ji, x or l + vowel for small kana,
+% xtu for small tsu, `nn` and `n'` for ん, `-` for ー.  A doubled consonant
+% (other than n) is small tsu and the consonant (`kk` っk).  `n` before a
+% consonant other than y, or before a code that is not a letter, is ん.
+% A last `n` is ん; any other letters left over stay letters.  The table
+% below lists every spelling read; nothing else is converted.
+
+class kana_kanji_dictionary has
+
+% OURS representation: the dictionary file's text (0 until first read),
+% its length.
+attribute text := 0, size := 0;
+
+% :loaded(#kana_kanji_dictionary) -- OURS selector: the dictionary file
+% is in the file system (read once, kept); fails when it is not.
+% INTERPOLATED (selector and body OURS): see THE DICTIONARY; pmacs.md §9 row J.
+:loaded(Class) :- dictionary(Class, _, _);
+
+% :candidates(#kana_kanji_dictionary, Reading, Cands) -- OURS selector:
+% Cands, the strings of the line for Reading (a list of JIS codes), in the
+% line's order; fails when the reading has no line (or no dictionary).
+% INTERPOLATED (selector and body OURS): see THE DICTIONARY; pmacs.md §9 row J.
+:candidates(Class, Reading, Cands) :-
+        dictionary(Class, S, N),
+        find(S, N, Reading, 0, N, LS),
+        after_reading(S, LS, I),
+        cands(S, N, I, Cands);
+
+% :longest(#kana_kanji_dictionary, Codes, K, Cands) -- OURS selector: the
+% longest first part of Codes, K codes (at most 12), that has a line, and
+% its Cands; fails when no first part has one.  The segmentation of a
+% batch conversion (standard_editor.esp KANA-KANJI CONVERSION): longest
+% match first, OURS (neither SKK nor IPSJ 114007 gives one).
+% INTERPOLATED (selector and body OURS): see THE DICTIONARY; pmacs.md §9 row J.
+:longest(Class, Codes, K, Cands) :-
+        dictionary(Class, S, N),
+        count(Codes, 0, L), least(L, 12, K0),
+        longest(S, N, Codes, K0, K, Cands);
+
+% :romaji(#kana_kanji_dictionary, Codes, Kana) -- OURS selector: Codes
+% (JIS codes) read as romaji (see THE ROMAJI): Kana the codes made; codes
+% that are not romaji are kept.
+% INTERPOLATED (selector and body OURS): see THE ROMAJI; pmacs.md §9 row J.
+:romaji(Class, Codes, Kana) :- romaji(Codes, Kana);
+
+local
+
+dictionary(Class, S, N) :- Class!text \== 0, !, S = Class!text, N = Class!size;
+dictionary(Class, S, N) :-
+        :retrieve(#directory, F, ">sys>dictionary>skk_jisyo.dic", _),
+        S = F!contents, string(S, N, _),
+        Class!text := S, Class!size := N;
+
+% the binary search: the line in Lo .. Hi-1 (line starts at Lo, Hi a line
+% start or the end) whose reading is Key; LS its start
+find(S, N, Key, Lo, Hi, LS) :- Lo < Hi,
+        value((Lo + Hi) / 2, Mid),
+        line_from(S, Lo, Mid, L0),
+        search_character(S, L0, N - 1, 10, LE),
+        compared(S, L0, Key, Ord),
+        found(Ord, S, N, Key, Lo, Hi, L0, LE, LS);
+
+found(eq, _, _, _, _, _, L0, _, L0) :- !;
+found(lt, S, N, Key, Lo, _, L0, _, LS) :- !, find(S, N, Key, Lo, L0, LS);
+found(gt, S, N, Key, _, Hi, _, LE, LS) :- find(S, N, Key, LE + 1, Hi, LS);
+
+% the start of the line holding Mid, at or after Lo
+line_from(_, Lo, Mid, Lo) :- Mid =< Lo, !;
+line_from(S, Lo, Mid, L0) :- search_character(S, Mid - 1, Lo, 10, P), !, value(P + 1, L0);
+line_from(_, Lo, _, Lo);
+
+% Key against the reading starting at I: lt, eq or gt (the order the
+% converter sorts by: code by code, a shorter one first)
+compared(S, I, [], Ord) :- string_element(S, I, C), C == 16#"2121", !, Ord = eq;
+compared(_, _, [], lt) :- !;
+compared(S, I, [K | Ks], Ord) :- string_element(S, I, C), compared(S, I, K, C, Ks, Ord);
+
+compared(_, _, _, 16#"2121", _, gt) :- !;
+compared(_, _, K, C, _, lt) :- K < C, !;
+compared(_, _, K, C, _, gt) :- K > C, !;
+compared(S, I, _, _, Ks, Ord) :- compared(S, I + 1, Ks, Ord);
+
+% the first candidate's start: past the reading, its space and `/`
+after_reading(S, I, J) :- string_element(S, I, 16#"2121"), !, value(I + 2, J);
+after_reading(S, I, J) :- after_reading(S, I + 1, J);
+
+% the candidates from I to the line's end, each a new string
+cands(S, _, I, []) :- string_element(S, I, 10), !;
+cands(S, N, I, [C | Cs]) :-
+        search_character(S, I, N - 1, 16#"213F", E),
+        substring_of(S, I, E, C),
+        cands(S, N, E + 1, Cs);
+
+substring_of(S, I, E, C) :- new_string(C, E - I, 16), copied(S, I, E, C, 0);
+copied(_, I, E, _, _) :- I >= E, !;
+copied(S, I, E, C, J) :- string_element(S, I, X), set_string_element(C, J, X),
+        copied(S, I + 1, E, C, J + 1);
+
+longest(S, N, Codes, K0, K0, Cands) :- K0 > 0,
+        first(Codes, K0, Key), find(S, N, Key, 0, N, LS), !,
+        after_reading(S, LS, I), cands(S, N, I, Cands);
+longest(S, N, Codes, K0, K, Cands) :- K0 > 1, longest(S, N, Codes, K0 - 1, K, Cands);
+
+first(_, 0, []) :- !;
+first([C | Cs], K, [C | F]) :- first(Cs, K - 1, F);
+
+least(A, B, A) :- A =< B, !;
+least(_, B, B);
+
+count([], N, N);
+count([_ | R], N0, N) :- count(R, N0 + 1, N);
+
+value(V, V);
+
+append([], L, L) :- !;
+append([X | R], L, [X | T]) :- append(R, L, T);
+
+% THE ROMAJI (see the head comment)
+romaji([], []) :- !;
+romaji([C, C | R], [16#"2443" | K]) :- doubled(C), !, romaji([C | R], K);
+romaji([#"n", C | R], [16#"2473" | K]) :- n_before(C), !, romaji([C | R], K);
+romaji([#"n"], [16#"2473"]) :- !;
+romaji(Cs, K) :- syl(Cs, R, K0), !, append(K0, K1, K), romaji(R, K1);
+romaji([C | R], [C | K]) :- romaji(R, K);
+
+doubled(C) :- consonant(C), C \== #"n";
+
+n_before(C) :- vowel(C), !, fail;
+n_before(#"y") :- !, fail;
+n_before(#"n") :- !, fail;
+n_before(#"'") :- !, fail;
+n_before(_);
+
+consonant(C) :- C >= #"a", C =< #"z", not_vowel(C);
+not_vowel(C) :- vowel(C), !, fail;
+not_vowel(_);
+vowel(#"a");
+vowel(#"i");
+vowel(#"u");
+vowel(#"e");
+vowel(#"o");
+
+syl([A, B, C | R], R, K) :- tri(A, B, C, K), !;
+syl([A, B | R], R, K) :- bi(A, B, K), !;
+syl([A | R], R, K) :- uni(A, K);
+
+% the table (OURS, see THE ROMAJI): uni/2, bi/3, tri/4 a spelling's
+% letters and its kana
+uni(#"-", [16#"213C"]);  % ー
+uni(#"a", [16#"2422"]);  % あ
+uni(#"e", [16#"2428"]);  % え
+uni(#"i", [16#"2424"]);  % い
+uni(#"o", [16#"242A"]);  % お
+uni(#"u", [16#"2426"]);  % う
+bi(#"b", #"a", [16#"2450"]);  % ba ば
+bi(#"b", #"e", [16#"2459"]);  % be べ
+bi(#"b", #"i", [16#"2453"]);  % bi び
+bi(#"b", #"o", [16#"245C"]);  % bo ぼ
+bi(#"b", #"u", [16#"2456"]);  % bu ぶ
+bi(#"d", #"a", [16#"2440"]);  % da だ
+bi(#"d", #"e", [16#"2447"]);  % de で
+bi(#"d", #"i", [16#"2442"]);  % di ぢ
+bi(#"d", #"o", [16#"2449"]);  % do ど
+bi(#"d", #"u", [16#"2445"]);  % du づ
+bi(#"f", #"a", [16#"2455", 16#"2421"]);  % fa ふぁ
+bi(#"f", #"e", [16#"2455", 16#"2427"]);  % fe ふぇ
+bi(#"f", #"i", [16#"2455", 16#"2423"]);  % fi ふぃ
+bi(#"f", #"o", [16#"2455", 16#"2429"]);  % fo ふぉ
+bi(#"f", #"u", [16#"2455"]);  % fu ふ
+bi(#"g", #"a", [16#"242C"]);  % ga が
+bi(#"g", #"e", [16#"2432"]);  % ge げ
+bi(#"g", #"i", [16#"242E"]);  % gi ぎ
+bi(#"g", #"o", [16#"2434"]);  % go ご
+bi(#"g", #"u", [16#"2430"]);  % gu ぐ
+bi(#"h", #"a", [16#"244F"]);  % ha は
+bi(#"h", #"e", [16#"2458"]);  % he へ
+bi(#"h", #"i", [16#"2452"]);  % hi ひ
+bi(#"h", #"o", [16#"245B"]);  % ho ほ
+bi(#"h", #"u", [16#"2455"]);  % hu ふ
+bi(#"j", #"a", [16#"2438", 16#"2463"]);  % ja じゃ
+bi(#"j", #"e", [16#"2438", 16#"2427"]);  % je じぇ
+bi(#"j", #"i", [16#"2438"]);  % ji じ
+bi(#"j", #"o", [16#"2438", 16#"2467"]);  % jo じょ
+bi(#"j", #"u", [16#"2438", 16#"2465"]);  % ju じゅ
+bi(#"k", #"a", [16#"242B"]);  % ka か
+bi(#"k", #"e", [16#"2431"]);  % ke け
+bi(#"k", #"i", [16#"242D"]);  % ki き
+bi(#"k", #"o", [16#"2433"]);  % ko こ
+bi(#"k", #"u", [16#"242F"]);  % ku く
+bi(#"l", #"a", [16#"2421"]);  % la ぁ
+bi(#"l", #"e", [16#"2427"]);  % le ぇ
+bi(#"l", #"i", [16#"2423"]);  % li ぃ
+bi(#"l", #"o", [16#"2429"]);  % lo ぉ
+bi(#"l", #"u", [16#"2425"]);  % lu ぅ
+bi(#"m", #"a", [16#"245E"]);  % ma ま
+bi(#"m", #"e", [16#"2461"]);  % me め
+bi(#"m", #"i", [16#"245F"]);  % mi み
+bi(#"m", #"o", [16#"2462"]);  % mo も
+bi(#"m", #"u", [16#"2460"]);  % mu む
+bi(#"n", #"'", [16#"2473"]);  % n' ん
+bi(#"n", #"a", [16#"244A"]);  % na な
+bi(#"n", #"e", [16#"244D"]);  % ne ね
+bi(#"n", #"i", [16#"244B"]);  % ni に
+bi(#"n", #"n", [16#"2473"]);  % nn ん
+bi(#"n", #"o", [16#"244E"]);  % no の
+bi(#"n", #"u", [16#"244C"]);  % nu ぬ
+bi(#"p", #"a", [16#"2451"]);  % pa ぱ
+bi(#"p", #"e", [16#"245A"]);  % pe ぺ
+bi(#"p", #"i", [16#"2454"]);  % pi ぴ
+bi(#"p", #"o", [16#"245D"]);  % po ぽ
+bi(#"p", #"u", [16#"2457"]);  % pu ぷ
+bi(#"r", #"a", [16#"2469"]);  % ra ら
+bi(#"r", #"e", [16#"246C"]);  % re れ
+bi(#"r", #"i", [16#"246A"]);  % ri り
+bi(#"r", #"o", [16#"246D"]);  % ro ろ
+bi(#"r", #"u", [16#"246B"]);  % ru る
+bi(#"s", #"a", [16#"2435"]);  % sa さ
+bi(#"s", #"e", [16#"243B"]);  % se せ
+bi(#"s", #"i", [16#"2437"]);  % si し
+bi(#"s", #"o", [16#"243D"]);  % so そ
+bi(#"s", #"u", [16#"2439"]);  % su す
+bi(#"t", #"a", [16#"243F"]);  % ta た
+bi(#"t", #"e", [16#"2446"]);  % te て
+bi(#"t", #"i", [16#"2441"]);  % ti ち
+bi(#"t", #"o", [16#"2448"]);  % to と
+bi(#"t", #"u", [16#"2444"]);  % tu つ
+bi(#"w", #"a", [16#"246F"]);  % wa わ
+bi(#"w", #"e", [16#"2426", 16#"2427"]);  % we うぇ
+bi(#"w", #"i", [16#"2426", 16#"2423"]);  % wi うぃ
+bi(#"w", #"o", [16#"2472"]);  % wo を
+bi(#"w", #"u", [16#"2426"]);  % wu う
+bi(#"x", #"a", [16#"2421"]);  % xa ぁ
+bi(#"x", #"e", [16#"2427"]);  % xe ぇ
+bi(#"x", #"i", [16#"2423"]);  % xi ぃ
+bi(#"x", #"o", [16#"2429"]);  % xo ぉ
+bi(#"x", #"u", [16#"2425"]);  % xu ぅ
+bi(#"y", #"a", [16#"2464"]);  % ya や
+bi(#"y", #"e", [16#"2424", 16#"2427"]);  % ye いぇ
+bi(#"y", #"i", [16#"2424"]);  % yi い
+bi(#"y", #"o", [16#"2468"]);  % yo よ
+bi(#"y", #"u", [16#"2466"]);  % yu ゆ
+bi(#"z", #"a", [16#"2436"]);  % za ざ
+bi(#"z", #"e", [16#"243C"]);  % ze ぜ
+bi(#"z", #"i", [16#"2438"]);  % zi じ
+bi(#"z", #"o", [16#"243E"]);  % zo ぞ
+bi(#"z", #"u", [16#"243A"]);  % zu ず
+tri(#"b", #"y", #"a", [16#"2453", 16#"2463"]);  % bya びゃ
+tri(#"b", #"y", #"o", [16#"2453", 16#"2467"]);  % byo びょ
+tri(#"b", #"y", #"u", [16#"2453", 16#"2465"]);  % byu びゅ
+tri(#"c", #"h", #"a", [16#"2441", 16#"2463"]);  % cha ちゃ
+tri(#"c", #"h", #"e", [16#"2441", 16#"2427"]);  % che ちぇ
+tri(#"c", #"h", #"i", [16#"2441"]);  % chi ち
+tri(#"c", #"h", #"o", [16#"2441", 16#"2467"]);  % cho ちょ
+tri(#"c", #"h", #"u", [16#"2441", 16#"2465"]);  % chu ちゅ
+tri(#"c", #"y", #"a", [16#"2441", 16#"2463"]);  % cya ちゃ
+tri(#"c", #"y", #"e", [16#"2441", 16#"2427"]);  % cye ちぇ
+tri(#"c", #"y", #"o", [16#"2441", 16#"2467"]);  % cyo ちょ
+tri(#"c", #"y", #"u", [16#"2441", 16#"2465"]);  % cyu ちゅ
+tri(#"d", #"h", #"i", [16#"2447", 16#"2423"]);  % dhi でぃ
+tri(#"d", #"y", #"a", [16#"2442", 16#"2463"]);  % dya ぢゃ
+tri(#"d", #"y", #"o", [16#"2442", 16#"2467"]);  % dyo ぢょ
+tri(#"d", #"y", #"u", [16#"2442", 16#"2465"]);  % dyu ぢゅ
+tri(#"g", #"y", #"a", [16#"242E", 16#"2463"]);  % gya ぎゃ
+tri(#"g", #"y", #"o", [16#"242E", 16#"2467"]);  % gyo ぎょ
+tri(#"g", #"y", #"u", [16#"242E", 16#"2465"]);  % gyu ぎゅ
+tri(#"h", #"y", #"a", [16#"2452", 16#"2463"]);  % hya ひゃ
+tri(#"h", #"y", #"o", [16#"2452", 16#"2467"]);  % hyo ひょ
+tri(#"h", #"y", #"u", [16#"2452", 16#"2465"]);  % hyu ひゅ
+tri(#"j", #"y", #"a", [16#"2438", 16#"2463"]);  % jya じゃ
+tri(#"j", #"y", #"e", [16#"2438", 16#"2427"]);  % jye じぇ
+tri(#"j", #"y", #"o", [16#"2438", 16#"2467"]);  % jyo じょ
+tri(#"j", #"y", #"u", [16#"2438", 16#"2465"]);  % jyu じゅ
+tri(#"k", #"y", #"a", [16#"242D", 16#"2463"]);  % kya きゃ
+tri(#"k", #"y", #"o", [16#"242D", 16#"2467"]);  % kyo きょ
+tri(#"k", #"y", #"u", [16#"242D", 16#"2465"]);  % kyu きゅ
+tri(#"l", #"t", #"u", [16#"2443"]);  % ltu っ
+tri(#"l", #"y", #"a", [16#"2463"]);  % lya ゃ
+tri(#"l", #"y", #"o", [16#"2467"]);  % lyo ょ
+tri(#"l", #"y", #"u", [16#"2465"]);  % lyu ゅ
+tri(#"m", #"y", #"a", [16#"245F", 16#"2463"]);  % mya みゃ
+tri(#"m", #"y", #"o", [16#"245F", 16#"2467"]);  % myo みょ
+tri(#"m", #"y", #"u", [16#"245F", 16#"2465"]);  % myu みゅ
+tri(#"n", #"y", #"a", [16#"244B", 16#"2463"]);  % nya にゃ
+tri(#"n", #"y", #"o", [16#"244B", 16#"2467"]);  % nyo にょ
+tri(#"n", #"y", #"u", [16#"244B", 16#"2465"]);  % nyu にゅ
+tri(#"p", #"y", #"a", [16#"2454", 16#"2463"]);  % pya ぴゃ
+tri(#"p", #"y", #"o", [16#"2454", 16#"2467"]);  % pyo ぴょ
+tri(#"p", #"y", #"u", [16#"2454", 16#"2465"]);  % pyu ぴゅ
+tri(#"r", #"y", #"a", [16#"246A", 16#"2463"]);  % rya りゃ
+tri(#"r", #"y", #"o", [16#"246A", 16#"2467"]);  % ryo りょ
+tri(#"r", #"y", #"u", [16#"246A", 16#"2465"]);  % ryu りゅ
+tri(#"s", #"h", #"a", [16#"2437", 16#"2463"]);  % sha しゃ
+tri(#"s", #"h", #"e", [16#"2437", 16#"2427"]);  % she しぇ
+tri(#"s", #"h", #"i", [16#"2437"]);  % shi し
+tri(#"s", #"h", #"o", [16#"2437", 16#"2467"]);  % sho しょ
+tri(#"s", #"h", #"u", [16#"2437", 16#"2465"]);  % shu しゅ
+tri(#"s", #"y", #"a", [16#"2437", 16#"2463"]);  % sya しゃ
+tri(#"s", #"y", #"e", [16#"2437", 16#"2427"]);  % sye しぇ
+tri(#"s", #"y", #"o", [16#"2437", 16#"2467"]);  % syo しょ
+tri(#"s", #"y", #"u", [16#"2437", 16#"2465"]);  % syu しゅ
+tri(#"t", #"h", #"i", [16#"2446", 16#"2423"]);  % thi てぃ
+tri(#"t", #"s", #"a", [16#"2444", 16#"2421"]);  % tsa つぁ
+tri(#"t", #"s", #"e", [16#"2444", 16#"2427"]);  % tse つぇ
+tri(#"t", #"s", #"o", [16#"2444", 16#"2429"]);  % tso つぉ
+tri(#"t", #"s", #"u", [16#"2444"]);  % tsu つ
+tri(#"t", #"y", #"a", [16#"2441", 16#"2463"]);  % tya ちゃ
+tri(#"t", #"y", #"o", [16#"2441", 16#"2467"]);  % tyo ちょ
+tri(#"t", #"y", #"u", [16#"2441", 16#"2465"]);  % tyu ちゅ
+tri(#"x", #"t", #"u", [16#"2443"]);  % xtu っ
+tri(#"x", #"w", #"a", [16#"246E"]);  % xwa ゎ
+tri(#"x", #"y", #"a", [16#"2463"]);  % xya ゃ
+tri(#"x", #"y", #"o", [16#"2467"]);  % xyo ょ
+tri(#"x", #"y", #"u", [16#"2465"]);  % xyu ゅ
+tri(#"z", #"y", #"a", [16#"2438", 16#"2463"]);  % zya じゃ
+tri(#"z", #"y", #"o", [16#"2438", 16#"2467"]);  % zyo じょ
+tri(#"z", #"y", #"u", [16#"2438", 16#"2465"]);  % zyu じゅ
+
+end.
