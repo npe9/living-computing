@@ -1191,6 +1191,13 @@ def crr_runout(m, g):
     if 'runout_no_charge' not in pimf.INJECTED:
         m.setM(c + 6, (INT, t))
     m.setR(0x15, (INT, 0))
+    if 'runout_r0e_off' not in pimf.INJECTED:
+        # F4 twenty-fifth milestone (OBSERVED ipl:boot/0 1274353, the first
+        # run-out after new_module left R0e non-zero): 219d / 219f write
+        # R0e, {INT, 0} on cell 10 = 1800 (the cell read at 219e); how the
+        # value depends on the cell is NOT decided (one value run; R0e was
+        # already 0 at 660895).  Injection 'runout_r0e_off'
+        m.setR(0x0e, (INT, 0))
     if 'runout_r06' in pimf.INJECTED:
         # owner decision 33's rival (2): the run-out also sets R06 (f4.md
         # section 5 read 219b / 219d as 'R05 / R06'; they are EM immediates)

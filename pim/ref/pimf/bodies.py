@@ -22,7 +22,8 @@ def int_operand(m, n):
     v, refs = sderef(m, w, hooked=hooked)
     if v is None and ba and len(refs) == 1 \
             and (m.name, w[0], m.M(refs[0][1])[0]) in BA_UNBOUND \
-            and 'ba_unbound_off' not in pimf.INJECTED:
+            and 'ba_unbound_off' not in pimf.INJECTED \
+            and BA_UNBOUND_INJ.get((m.name, w[0], m.M(refs[0][1])[0])) not in pimf.INJECTED:
         # F4 twenty-first milestone, owner decision 31: x through one REF
         # to an unbound variable: the entry's unbound row (setup
         # ODPF2_UNBOUND_ROW, entry | 4 = 'call 0d87') -> 0dd9 -> 4d80, the
@@ -51,7 +52,15 @@ BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, 
               ('b_and', REF, UNDF),           # F4 twenty-third: 556199
               ('b_or', REF, UNDF),            # F4 twenty-third: 556206
               ('b_and', REFx, UNDF),          # F4 twenty-third: 556208
-              ('b_multiply', REF, UNDF)}      # F4 twenty-third: 562452
+              ('b_multiply', REF, UNDF),      # F4 twenty-third: 562452
+              # F4 twenty-fifth: 760052 (x a REFx to UNDF)
+              ('b_shift_left', REFx, UNDF),
+              ('b_shift_right', REF, UNDF),   # F4 twenty-fifth: 760056
+              ('b_shift_left', REFx, 0x0b)}   # F4 twenty-fifth: 760078 (hooked by 760052's goal)
+# the twenty-fifth milestone's arms, each with its own injection (the old raise)
+BA_UNBOUND_INJ = {('b_shift_left', REFx, UNDF): 'bshl_unbound_off',
+                  ('b_shift_right', REF, UNDF): 'bshr_unbound_off',
+                  ('b_shift_left', REFx, 0x0b): 'bshl_hookx_off'}
 # collect_value's string records run (the words L after the record word; F4
 # twenty-first milestone, ipl:boot/0 5232 and 7296; 1987: twenty-second, 67547)
 CVAL_STRG_RUN = {2, 423, 420, 1987, 1984,
@@ -609,7 +618,13 @@ def collect_long_vector(m, w):
     # (32: F4 twenty-fourth milestone, OBSERVED ipl:boot/0 708046: onto
     # (10 : a), f32p; injection 'cv_long_a_off')
     cls_a = n == (INT, 32) and 'cv_long_a_off' not in pimf.INJECTED
-    if h[0] != VDESC or n != (INT, 7) and not r1b and not cls_b and not cls_c and not cls_a:
+    # (8: F4 twenty-fifth milestone, OBSERVED ipl:boot/0 1118521, HELD 22
+    # words 3010 3034 303d 303e 30bd 33a1 33af 33b6-33b8 30be-30c4 30a5 30a7
+    # 3097 3098 303f: the body onto (10 : 8), the class new_vector's 8 pops
+    # (30a0 | jr row 5); injection 'cv_long_8_off')
+    cls_8 = n == (INT, 8) and 'cv_long_8_off' not in pimf.INJECTED
+    if h[0] != VDESC or n != (INT, 7) and not r1b and not cls_b and not cls_c and not cls_a \
+            and not cls_8:
         raise Unreached('%s of a long vector %s (header %s, size %s), not run'
                         % (m.name, fmt(w), fmt(h), fmt(n)))
     old = m.M(0xa0000003)
@@ -626,7 +641,8 @@ def collect_long_vector(m, w):
         m.setM(h[1], (VECT0 | 1, old[1]))
         m.setR(0x1b, (VECT0 | 1, h[1]))
         return
-    head = 0xa000000b if cls_b else 0xa000000c if cls_c else 0xa000000a if cls_a else 0xa0000007
+    head = 0xa000000b if cls_b else 0xa000000c if cls_c else 0xa000000a if cls_a \
+        else 0xa0000008 if cls_8 else 0xa0000007
     old = m.M(head)
     m.setM(head, (VECT0 | 1, h[1]))
     m.setM(h[1], old)

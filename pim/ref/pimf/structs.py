@@ -94,7 +94,13 @@ def read_variable_34a0(m):
             m.setA(m.x, v)
             m.setM(sp[1], v)
             retag_r19(m)
-        elif t[0] & ~1 == STRG and 'read_refx_strg_off' not in pimf.INJECTED:
+        elif t[0] & ~1 == STRG and 'read_refx_strg_off' not in pimf.INJECTED \
+                or t[0] == 0x27 and 'read_refx_mod_off' not in pimf.INJECTED:
+            # (0x27 MOD: F4 twenty-fifth milestone, OBSERVED ipl:boot/0
+            # 826552, a REFx to the module new_module made, HELD the same 6
+            # words 34a0-34a2 349c 349d 3463: column 5's byte 03 row, which
+            # holds STRGx and MOD alike (the rvwd table below).  Injection
+            # 'read_refx_mod_off'; R19's retag NOT discriminated: VECT0x)
             # F4 eighteenth milestone (OBSERVED MODEL-STARTED, f4_segments
             # start 2000 +61, a list's car a REFx to a STRGx, HELD 6 words
             # 34a0-34a2 349c 349d 3463): 349c 'MDR2 <- MDR1 em2_30' (rassy
@@ -129,10 +135,15 @@ def read_variable_34a0(m):
             # before while R19 held VECT0x).  Injection 'rv_unbound_retag_off'
             if 'rv_unbound_retag_off' not in pimf.INJECTED:
                 retag_r19(m)
-        elif (t[0] == 0x0a or t[0] == 0x0c and 'rv_mhook_off' not in pimf.INJECTED) \
+        elif (t[0] == 0x0a or t[0] == 0x0c and 'rv_mhook_off' not in pimf.INJECTED
+              or t[0] == 0x0b and 'rv_hookx_off' not in pimf.INJECTED) \
                 and 'read_hooked_off' not in pimf.INJECTED:
             # (0x0c MHOOK: F4 sixth milestone, f4_arms rv_mh_o, the same 3499 /
             # 3452 / 3458 words; injection 'rv_mhook_off')
+            # (0x0b HOOKx: F4 twenty-fifth milestone, OBSERVED ipl:boot/0
+            # 760688, HELD 7 words 34a0-34a2 3498 3499 3452 3458, the
+            # variable b_shift_left's suspended goal hooked; injection
+            # 'rv_hookx_off')
             # F4 second milestone (boot0 instruction 113): a REFo to a
             # hooked variable ({HOOKo, goal}): 34a2 -> 3498 / 3499 -> 3452 /
             # 3458 put the cells back as they were (the REFo's cell briefly
@@ -140,7 +151,13 @@ def read_variable_34a0(m):
             # 34a2 does (HELD)
             m.setA(m.x, c)
             retag_r19(m)
-        elif t[0] == REF and m.M(t[1])[0] == INT and 'rv_chain2_off' not in pimf.INJECTED:
+        elif t[0] == REF and (m.M(t[1])[0] == INT or m.M(t[1])[0] == STRG
+                              and 'rv_chain2_strg_off' not in pimf.INJECTED) \
+                and 'rv_chain2_off' not in pimf.INJECTED:
+            # (STRGo at the end: F4 twenty-fifth milestone, OBSERVED
+            # ipl:boot/0 1029916, HELD 9 words 34a0-34a2 3498 3499 3440 3498
+            # 3499 3450: the same frees, the end row 3450, the string as
+            # held.  Injection 'rv_chain2_strg_off')
             # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4695, HELD 9
             # words 34a0-34a2 3498 3499 3440 3498 3499 3442): a chain of
             # two REFo to an MRB-off INT: both cells freed in chain order
@@ -153,6 +170,21 @@ def read_variable_34a0(m):
             retag_r19(m)
             free_refo(m, c, FREE_STAMP)
             free_refo(m, t, FREE_STAMP)
+        elif t[0] == REF and m.M(t[1])[0] in (INT | 1, ATOM | 1) \
+                and 'rv_chain2_atomicx_off' not in pimf.INJECTED:
+            # F4 twenty-fifth milestone (OBSERVED ipl:boot/0 2310957, HELD
+            # 11 words 34a0-34a2 3498 3499 3440 3498 3499 3445 3454 3455: a
+            # chain of two REFo to an ATOMx): both REF cells pushed (3499
+            # twice), then the MRB-on row 3445 / 3455 undoes the second push
+            # (R19 back, the shared cell's value restored): only the first
+            # cell freed; A[x] and the cell := the value with its MRB off.
+            # Injection 'rv_chain2_atomicx_off'
+            u = m.M(t[1])
+            v = (u[0] & ~1, u[1])
+            m.setA(m.x, v)
+            m.setM(sp[1], v)
+            retag_r19(m)
+            free_refo(m, c, FREE_STAMP)
         elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x0c, 0x28):
             # (0x0c MHOOK only under 'rv_mhook_off' / 'read_hooked_off':
             # the arm above)
@@ -496,7 +528,23 @@ def wait_value_38d6(m):
         i = next(k for k in range(n) if m.M(a[1] + 1 + k) != m.M(v[1] + 1 + k))
         if refs:
             m.setA(m.y, v)
-        m.setR(3, (d[0], (n - (i + 2)) & 0xffffff))
+        if i == n - 1 and 'wv_content_last_r03' not in pimf.INJECTED:
+            # F4 twenty-fifth milestone (OBSERVED ipl:boot/0 1581469, n 4,
+            # i 3, HELD 33 words .. 353f 3540-3542 3541 3542 3541 3542 3541
+            # 3544-3546): the last words differ: the loop's last compare
+            # leaves by 3541 -> 3544, 'W03 <- XR' (mekbn), not 3543's
+            # count.  XR is 34be's 'XR <- R19' when A[y] came through a REF
+            # (the walk 34be-34db, R19 back as it was): R19's word.  Held
+            # directly (no walk), XR is what an earlier instruction left
+            # (ipl:boot/0 2730960: not R19), which pimf does not carry:
+            # raised.  Injection 'wv_content_last_r03' (the count, the i =
+            # 1 reading)
+            if not refs:
+                raise Unreached('wait_value: the last words differ, A[y] held directly: R03 := XR'
+                                ' as an earlier instruction left it (3544), not modelled')
+            m.setR(3, m.R(0x19))
+        else:
+            m.setR(3, (d[0], (n - (i + 2)) & 0xffffff))
         fail_alt_plus1(m)
         return
     if a[0] & ~1 != STRG or v[0] & ~1 != STRG or not same_string(m, a, v):

@@ -328,7 +328,7 @@ def apply_1aa6(m):
 # 1edc-1ede one misc command per step of 4 over the code (pu.MISC_NOP_WORDS:
 # no memory effect, INFERENCE, NOT discriminated); 1ede-1ee1 a two-cell
 # record carved at R1f onto R1a: [R1f] := R1a, [R1f + 1] := {INT, 0}, R1a
-# := {VECT0x, R1f}, R1f := {VECT0x, R1f + 2}; R0e := the old R1a (1edf),
+# := {VECT0x, R1f}, R1f := R1f + 2 (its own tag); R0e := the old R1a (1edf),
 # R03 := {CDESC, -1} (the step count's end).  The {INT, 0} at R1f + 1 and
 # R03's value are copied from the held trace (HELD-derived, not from a
 # contract: what the record is for is not established).  Every other
@@ -364,5 +364,9 @@ def new_module_1eb3(m):
         m.setM(hp[1], r1a)
         m.setM(hp[1] + 1, (INT, 0))
         m.setR(0x1a, (pimf.VECT0x, hp[1]))
-        m.setR(0x1f, (pimf.VECT0x, hp[1] + 2))
+        # R1f keeps its own tag (F4 twenty-fifth milestone, OBSERVED
+        # ipl:boot/0 1123144 with R1f a REFo: the held words leave 06;
+        # at 754232 it held VECT0x, so the stamp was not discriminated).
+        # Injection 'nm_r1f_stamp' (the old VECT0x stamp)
+        m.setR(0x1f, (pimf.VECT0x if 'nm_r1f_stamp' in pimf.INJECTED else hp[0], hp[1] + 2))
     m.setR(3, (pimf.CDESC, pimf.M32))
