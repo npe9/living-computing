@@ -1406,6 +1406,18 @@ words do not suspend: they shift by the cell's value (2981 / 2982 not
 taken, 2983 writes A[z]). This is an owner question (f4.md
 twenty-fourth, section 5).
 
+**Status (F4 twenty-fifth milestone, ref/pu/readme/f4.md):** the
+twenty-fourth's stop had x and y swapped: the IR is c50b0a0a, x = A[b] a
+REFx to an unbound cell, y = A[a] = {INT, 0}. 29b9 is read correctly
+(mekbn 'w3 <- opda': it re-tests A[y] after x's detour), so the
+recommended 29b9 misreading is not supported; the owner's remedy holds
+as decision 31's unbound row (entry | 4 = 2984 'call 0d87') plus decision
+25's cell for b_shift_left (and b_shift_right). boot0 stays 2030 (37,738
+words). boot/0 goes 760052 -> 2730960 (15,696,109 words, 152 kinds,
+end_diff 0). The stop is pimf's: wait_value whose strings differ in the
+last word with A[y] held directly, where the held 3544 loads R03 := XR as
+an earlier instruction left it (section 5 of the twenty-fifth).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 

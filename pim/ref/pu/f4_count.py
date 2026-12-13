@@ -102,7 +102,7 @@ import pimm  # noqa: E402
 BENCH_HEAP = (0xe0000000 + u3e_ipl.PIMM_HEAP[0], 0xe0000000 + 2 * u3e_ipl.PIMM_HEAP[0])
 BOOT0_ENTRY = ('ipl', 'boot0/0')          # OURS (see THE START)
 BOOT_ENTRY = ('ipl', 'boot/0')            # stadr's predicate (--boot)
-LIMIT = 3000000                           # instructions (the pinned run stops well before; 400000 until F4 twenty-third)
+LIMIT = 6000000                           # instructions (the pinned run stops well before; 400000 until F4 twenty-third, 3000000 until twenty-fifth)
 ORDER_N = 62000                           # pimm.py's instructions for the order compare
 
 # The pinned run (2026-12-08): instructions matched, held words, distinct
@@ -328,9 +328,13 @@ F4_PINNED = {'matched': 2030, 'words': 37738, 'kinds': 97, 'order_diff': 102, 'e
 # run-out arm (pimf shoen.crr_runout) once ECR cell 10 is laid, the long
 # vectors of 32 / 128, new_module; stop b_shift_left with y a REFx to an
 # unbound cell, which the held words shift by (f4.md, twenty-fourth, 5)
-F4_BOOT_PINNED = {'matched': 760052, 'words': 4431447, 'kinds': 150, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 760052, 'e00005a1', 'b_shift_left'),
-                  'held': '8 words, A none written'}
+F4_BOOT_PINNED = {'matched': 2730960, 'words': 15696109, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 2730960, 'e000332d', 'wait_value'),
+                  'held': '17 words, A none written'}
+# F4 twenty-fifth milestone (2026-12-12): 760052 -> 2730960 (decision 31's
+# unbound row for b_shift_left / b_shift_right, the arms of f4.md's
+# twenty-fifth section); before: 760052, 4431447 words, 150 kinds, stop
+# pimf b_shift_left (8 words, A none written)
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry

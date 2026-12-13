@@ -532,9 +532,16 @@ def wait_value_38d6(m):
             # F4 twenty-fifth milestone (OBSERVED ipl:boot/0 1581469, n 4,
             # i 3, HELD 33 words .. 353f 3540-3542 3541 3542 3541 3542 3541
             # 3544-3546): the last words differ: the loop's last compare
-            # leaves by 3541 -> 3544, which loads R03 as the equal strings'
-            # end does (R19's word, as below), not 3543's count.  Injection
-            # 'wv_content_last_r03' (the count, the i = 1 reading)
+            # leaves by 3541 -> 3544, 'W03 <- XR' (mekbn), not 3543's
+            # count.  XR is 34be's 'XR <- R19' when A[y] came through a REF
+            # (the walk 34be-34db, R19 back as it was): R19's word.  Held
+            # directly (no walk), XR is what an earlier instruction left
+            # (ipl:boot/0 2730960: not R19), which pimf does not carry:
+            # raised.  Injection 'wv_content_last_r03' (the count, the i =
+            # 1 reading)
+            if not refs:
+                raise Unreached('wait_value: the last words differ, A[y] held directly: R03 := XR'
+                                ' as an earlier instruction left it (3544), not modelled')
             m.setR(3, m.R(0x19))
         else:
             m.setR(3, (d[0], (n - (i + 2)) & 0xffffff))
