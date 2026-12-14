@@ -1760,3 +1760,26 @@ under `lit/journals/jstage/` and only these rows are committed.
 | `lit/journals/jstage/gi1990/8/0/8_0_326/_pdf.pdf` | https://www.jstage.jst.go.jp/article/gi1990/8/0/8_0_326/_pdf | 230711 | `7016393aeb00667de05edeb78270c61b72bc0b8acbd9935f3c2fd0fbc287d3e1` |
 | `lit/journals/jstage/jjsai/2/2/2_150/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/2/2/2_150/_pdf | 618128 | `d38c70230c6bafc6c2e8ddb966ad242442cb54e85bf931024aab0b8901926a75` |
 | `lit/journals/jstage/jsmemag/89/815/89_KJ00004490938/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jsmemag/89/815/89_KJ00004490938/_pdf | 1296599 | `ecc5d2eff5b829f907eb65bdeed331c7f97556205b2d2cc54e939868e420d0f8` |
+
+### Foreign-evaluator sources behind `source_search_2026-12-14.md` §2
+
+On disk under `lit/web/` (gitignored); URL, bytes and full SHA-256 in `lit/SOURCES.tsv` and
+`lit/SHA256SUMS`. The archive.org items are DTIC/JPRS/NIH US-government reports or items
+archive.org marks as public, but the OCR texts are kept disk-only like the rest of `web/`; the
+ATIP pages carry no reuse statement, and JTEC is "Copyright 1993 by Loyola College in Maryland".
+
+| Path (under `lit/`) | Bytes | SHA-256 (prefix) |
+|---|---|---|
+| `web/archive.org/DTIC_ADA242203/DTIC_ADA242203_djvu.txt` | 417164 | `2a2d31cd0b871486` |
+| `web/archive.org/DTIC_ADA202943/DTIC_ADA202943_djvu.txt` | 203669 | `e8cf373e851cde86` |
+| `web/archive.org/argonnecomputing211990argo/argonnecomputing211990argo_djvu.txt` | 1363325 | `15cff6e53839f245` |
+| `web/archive.org/annualreportn1992nation/annualreportn1992nation_djvu.txt` | 183877 | `b660dfc25f445feb` |
+| `web/archive.org/jprs-report_jprs-jst-89-053-l/jprs-report_jprs-jst-89-053-l_djvu.txt` | 159501 | `1512cb58656740a5` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.90/fgcs.html` | 3692 | `037fc8466fb3d3b0` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.92/fgcs.toc.html` | 33812 | `ff5889c9582b0b9a` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.92/oki-ps.html` | 21038 | `3c195bc1adf785b7` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.93/fgcs.93.html` | 25820 | `48b37bd7f3ee6b82` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.94/j-pp.94a.html` | 52371 | `1fdd93d35784f96b` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.94/j-pp.94b.html` | 76674 | `fbb6bc95ca335bf1` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.94/j-pp.94c.html` | 53101 | `77345c990abe6a9a` |
+| `web/web.archive.org/wtec.org/loyola/kb/c5_s3.htm` | 39586 | `cd5e3ebb26cc9bfe` |

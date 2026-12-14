@@ -23,8 +23,9 @@ concatenated corpus, searched with Python, not grep), and the J-STAGE paths in
 
 ## 1. Patents (task 1; gap row MC-ACQ-8)
 
-**Result: mostly FAILED for access, so no negative is claimed.** No patent was found that
-bears on `ref/pu/STATE.md`'s open undecoded fields or on the window hardware.
+**Result: searching FAILED for access (503/403), so no negative is claimed.** Seven candidate
+bodies were later fetched in part (below); none bears on `ref/pu/STATE.md`'s open undecoded
+fields or on the window hardware.
 
 | Source | What was run | Result |
 |---|---|---|
@@ -45,8 +46,8 @@ fetched. **None names the PSI, SIMPOS, ESP, KL0/KL1 or PIM**; only one names ICO
 | JPS6370332A | 1986-09-12 | Mitsubishi Electric | Yoshinao Masuda (益田 嘉直) | Data processor | m x n inference units (IUs) with broadcast structure-memory units (SMUs), each with a cache; parallel Prolog. A parallel-machine study, not the PSI |
 | JPH01166223A | 1987-12-23 | Mitsubishi Electric | Masuda | Information processing system | unify non-structure arguments first, defer structure arguments in the structure memory; Prolog. Not shown to be the PSI-II firmware |
 | JPH02213242A | 1989-02-13 | Mitsubishi Electric | Masuda | Clock phase adjusting method | not fetched (META) |
-| JPS6426937A | 1987-07-23 | Mitsubishi Electric (with NEC family members) | 小林 健三, 佐々木 道雄 | Execution system for logical language | a predicate-form fact database shared by two Prolog systems on two processors; no PSI |
-| JPS6142035A | 1984-08-03 | Hitachi | 廣瀬 健二 et al. | Logical type information processor | x4 word addressing for tagged words. Its background cites "ICOT ... Logic Programming '85 conference record 7.2 (1985)": a 32-bit data part with an 8-bit tag. Prior art only; nothing new on the PSI word |
+| JPS6426937A | 1987-07-23 | Mitsubishi Electric (the other assignee names and dates on the scraped page come from its citation lists, not this filing) | 小林 健三, 佐々木 道雄 | Execution system for logical language | a predicate-form fact database shared by two Prolog systems on two processors; no PSI |
+| JPS6142035A | 1984-08-03 | Hitachi | 廣瀬 健二 et al. | Logical type information processor | x4 word addressing for tagged words. Its background cites an ICOT machine in a "Logic Programming '8? Conference" record, item 7.2: a 32-bit data part with an 8-bit tag. The OCR reads '85 and 1985, which cannot precede a 1984-08 priority, and is garbled elsewhere (32 renders as 52), so the year is OCR-doubtful. INFERENCE: this is the PSI-I hardware paper of the Logic Programming Conference '84, which the Hitachi US 4,896,258 also cites (`pu_acquisition_targets.md`). Prior art only; nothing new on the PSI word |
 | JPS60107137A | 1983-11-15 | NEC | 中崎 良成 | Data processor with tag | a tag-decode instruction branching through a table indexed by the tag; no PSI |
 | JPS62151939A | 1985-12-25 | Agency of Industrial Science and Technology (工業技術院) | 米山 貢, 杉江 衛, 菅谷 正弘, 森 利明, 岩崎 正明, 坂部 俊文 | Parallel processing device for unification | tag-only comparison detects unify failure early; the inventors are Hitachi-side names (INFERENCE), filed by the agency, not ICOT |
 | JPH0449440A | 1990-06-19 | Oki Electric | 新谷 義弘 | Garbage collection method | a mark bit on moved data; Lisp/Prolog symbol processors; no PSI |
@@ -60,7 +61,11 @@ before citing any.
 
 ## 2. Foreign evaluators and visitors (task 2)
 
-A research agent ran this part. Its finds were checked here by content on the downloaded
+A research agent ran this part. The cited sources are kept on disk (not in git) under
+`nonlocal/lit/web/archive.org/` (the five archive.org OCR texts) and
+`nonlocal/lit/web/web.archive.org/` (seven ATIP pages, the JTEC ch. 5 §3 page), with rows in
+`lit/SOURCES.tsv`, `lit/SHA256SUMS` and `LIT_MANIFEST.md`. The seven patent pages of §1 are
+not kept (the session log only). Its finds were checked here by content on the downloaded
 OCR text (`ADA242203`, `ADA202943`, NIH FY1992: the quoted sentences were found) and against
 the corpus (`ADA242203`, `ADA202943`, Dally, Goguen, Mellor-Crummey, JTEC "Knowledge-Based
 Systems in Japan", `fgcs.93`, `j-pp.94b`: 0 hits; NIH's PSI pair and the five Discmaster ATIP
