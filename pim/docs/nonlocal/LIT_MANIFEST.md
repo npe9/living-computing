@@ -1783,3 +1783,16 @@ ATIP pages carry no reuse statement, and JTEC is "Copyright 1993 by Loyola Colle
 | `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.94/j-pp.94b.html` | 76674 | `fbb6bc95ca335bf1` |
 | `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.94/j-pp.94c.html` | 53101 | `77345c990abe6a9a` |
 | `web/web.archive.org/wtec.org/loyola/kb/c5_s3.htm` | 39586 | `cd5e3ebb26cc9bfe` |
+
+### KLIC 3.003 (`source_search_2026-12-14.md` §5)
+
+| Path (under `lit/`) | Bytes | SHA-256 |
+|---|---|---|
+| `web/web.archive.org/www.klic.org/files/v3.0/klic-3.003.tgz` | 1044732 | `e9afe94cf7d260da9db8cc6e9852d6e2d6dfe6b97807a2db39d5acbbd616eaeb` |
+
+From `https://web.archive.org/web/20031006015341id_/http://www.klic.org/files/v3.0/klic-3.003.tgz`. Its own `klic-3.003/COPYRIGHT` is the "TERMS AND CONDITIONS FOR USE OF ICOT FREE
+SOFTWARE" (free use, modification, copying and distribution, Section 3 NO WARRANTY kept), so
+it MAY be committed, as `icot-other/pub/klic/v3.0/klic-3.002.tgz` is. It is held disk-only for
+now because a committed archive under `docs/nonlocal/` needs a row or an EXCLUDE in
+`tools/run_everything.py` (its `--check` fails "unclaimed archive" otherwise), and this search
+was docs-only. 549 members (`tar -tzf`); not built or run.

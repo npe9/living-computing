@@ -197,17 +197,20 @@ not held is post-ICOT KLIC and Waseda KL1 tools.
 | Software Heritage (`origin/search`, 17 terms) | | URL-substring matches only: GunterMueller/KLIC (last visit 2021-01-18), Launchpad ubuntu/intrepid klic, this project's own repository. HTTP 429 three times, retried |
 | Wayback CDX, `ftp.icot.or.jp` | | 1,180 captures, all HTTP Museum/FTS pages; no `ftp://` file or `/ifs` file was ever captured |
 | Wayback CDX, `www.icot.or.jp/*` (20,000-row cap hit; completed with an archive-extension query, 538 rows, and prefix queries `/ifs`, `/pub`, `/klic`, `/IFS`, `/Free-Software`, `/ICOT`) | | 10 KL1-contest tarballs of 1997-07-05: **held** (two re-downloaded, SHA-256 equal to `icot-other/pub/contest/1996/SRC/…`); 525 `cgi-bin/downloadgif.sh` TR/TM page scans (literature); 199 AITEC/IFS pages, 19 basenames not held: Japanese catalogue pages (`list/catalogue-rest-{E,J}.html`, `ifs-J*.html`, `H7-8-IFS-Houkoku.html`, `IFS-column-J.html`) |
-| Wayback CDX, `klic.org` | | `files/v2.0/klic-2.002.tgz` (2003-08-29): held, SHA-256 equal. **`files/v3.0/klic-3.003.tgz` (capture 20031006015341): not held; downloaded and committed** (below). Also `contrib/tutorial/kl1-intro.ppt` (2005-02-08) |
+| Wayback CDX, `klic.org` | | `files/v2.0/klic-2.002.tgz` (2003-08-29): held, SHA-256 equal. **`files/v3.0/klic-3.003.tgz` (capture 20031006015341): not held; downloaded** (below). Also `contrib/tutorial/kl1-intro.ppt` (2005-02-08) |
 | Wayback CDX, Waseda (Ueda lab; the live host fails DNS) | | not held: `~ueda/software/klic-3.014.tgz` (captures 20231231193908 and 20251006000048, record sizes differ by about 150 KB: possibly two builds), `klint-v22.tgz`; `~takagi/kl1/klic-3.003/` (about 89 dated snapshots 2001-11 to 2002-03, the socket / shared-library extension); `~ajiro/ftp/kima-2.000`…`2.200` (7 versions; Kima, JSSST 18:122); `~satoshi/klijava/` KLIJava and jkrbs (1999); `~kaneki/` klic-mode 1.21, 2.0, 4.1; `~ryo/dklic/` (DKLIC). The mirror's `AITEC_ICOT_ARCHIVES` (pimos, pimosobj, pimosman, cui.tgz): held |
 | Usenet: archive.org giganews mboxes, comp.lang.prolog (52,467 messages) and comp.parallel | grep for ICOT, IFS, KLIC, PIMOS, SIMPOS, ESP | IFS Newsletter No. 2 (1992-08-12: 43 first-release packages with sizes, PIMOS 7.7 MB), Chikayama 1992-12-28 (`README`, `INFO.tar.Z`), Newsletter No. 8 (1994-07-07, `klic-1.410.tgz`, held): **no file named that is not held**. fj.* on archive.org starts in 2003 (0 hits); 1990s fj.* would need Google Groups (not fetched) |
 | CDX failures | | `ftp.aitec.or.jp/*` 504; `aitec.or.jp` domain 503 twice ("Temporarily Offline"); `www.aitec.or.jp/*` 0 rows; `waseda.ac.jp` domain 504 (narrowed host succeeded) |
 
-**Committed:** `nonlocal/klic-org/v3.0/klic-3.003.tgz` (1,044,732 B, SHA-256
+**Downloaded, disk-only for now:** `nonlocal/lit/web/web.archive.org/www.klic.org/files/v3.0/klic-3.003.tgz` (1,044,732 B, SHA-256
 `e9afe94c…d616eaeb`, from `https://web.archive.org/web/20031006015341id_/http://www.klic.org/files/v3.0/klic-3.003.tgz`).
 Its `COPYRIGHT` is the "TERMS AND CONDITIONS FOR USE OF ICOT FREE SOFTWARE" (free use,
 modification, copying and distribution; Section 3 NO WARRANTY kept), the same terms as the
-committed `icot-other/pub/klic/v3.0/klic-3.002.tgz`. Row in `nonlocal/MANIFEST.md` and
-`nonlocal/SHA256SUMS`. Not built or run.
+committed `icot-other/pub/klic/v3.0/klic-3.002.tgz`, so it may be committed. It is not, yet:
+a committed archive under `docs/nonlocal/` must be claimed by a row or an EXCLUDE in
+`tools/run_everything.py` (`--check` fails "unclaimed archive" otherwise), a code change outside
+this docs-only search. Rows in `lit/SOURCES.tsv`, `lit/SHA256SUMS` and `LIT_MANIFEST.md`. Not
+built or run.
 
 ## 6. What each new find could decide (ranked)
 
@@ -220,7 +223,7 @@ what the find can settle or constrain; none of these settles a microcode field.
 | 2 | 溝口, 人工知能学会誌 2(2), 1987: 図5 / 図6, hard copies of a PSI display (1986) with kanji menus and windows | the same, for SIMPOS of 1986, with kanji text in menus and window titles: glyph shapes and window layout to compare with ours | SIMPOS stand-ins; `psi/fonts` (kanji rendering, the "no boxes" rule) |
 | 3 | Ehime 生物環境調節 30(2), 1992: a PSI II with SIMPOS on Ethernet beside UNIX, FTP measured | that SIMPOS's TCP/IP FTP served outside sites in 1992, with measured rates; a reference for our network stand-in's behaviour | SIMPOS network (TCP/IP) stand-in |
 | 4 | **OKITAC-PSI** (Oki lab profile, 人工知能学会誌 3(1), 1988) | that Oki had its own branded PSI: a second commercial line, and so a second place (Oki) where PSI media, manuals or microcode might survive | `psi_acquisition.md` who-to-ask; MC-ACQ-5/7 (Oki shared the microprogram work) |
-| 5 | KLIC 3.003 (klic.org, committed) and KLIC 3.005-3.014 (GunterMueller/KLIC, Waseda) | KLIC's later runtime and library, to compare with our KLIC-based runs; 3.003 is the last ICOT/JIPDEC release | KLIC oracle (`docs/oracle_suite.md`); multicore side quest |
+| 5 | KLIC 3.003 (klic.org, on disk, free to commit) and KLIC 3.005-3.014 (GunterMueller/KLIC, Waseda) | KLIC's later runtime and library, to compare with our KLIC-based runs; 3.003 is the last ICOT/JIPDEC release | KLIC oracle (`docs/oracle_suite.md`); multicore side quest |
 | 6 | ONRFE 14(4), 1989 (Dally, Goguen, Mellor-Crummey, Touati) | public-domain outside measurements of Multi-PSI V2 (64 PEs, 5 MB/s channels, wormhole routing, 100K LIPS per PE, ~160 KL1-B instructions, all I/O through the FEP); fixes the "front end does all I/O" model for the Multi-PSI PIMOS | `multi_pe.md` (network); `fep_services.md` |
 | 7 | "SIMPOS II" / "EXTkernel II" on MELCOM PSI (ISIJ 1990; Ehime 1992) | the commercial product names of 1989-92 (SIMPOS II with EXTKERNEL II): a product-release label our version list lacks | SIMPOS version list; ask list (manual titles) |
 | 8 | TUS 溝口研究室 network, 1989: PSI II *Earth* 60 MB, *Saturn* 40 MB, *Neptune* 60 MB | three named PSI IIs and their memory sizes at TUS, earlier than the 1995 `mzpsi003/004`; strengthens the TUS lead; real memory sizes for a configurable model | `acquisition_research_2026-12-13.md` §7 lead 3 |
