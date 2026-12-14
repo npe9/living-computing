@@ -213,7 +213,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 369 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10); the score route's judgement displayed (putf `\N.Md` and `~`, F6 eleventh) |
 | [`readme/cal_esp.md`](readme/cal_esp.md) | 301 | CAL in ESP (IFS No.19), the tenth: espc over cal2.12; the CAL window, Fig. 1's goal and the manual's linear-solver session as printed, to halt. (2026-12-10); its three kl0.py workarounds removed by F6-7..F6-9 (2026-12-11); `--route contexts`, manual 4.4.1's commands past halt (F6-18, F6-19, 2026-12-12) |
 | [`readme/kwic_esp.md`](readme/kwic_esp.md) | 339 | KWIC in ESP (IFS No.47), the eleventh: espc over kwic-esp-002; the top menu and its exit; INSTALL (4) dtc and (5) dbm in the shell to their ends (OURS built-ins behind one flag); the keyword sheet, its command window and its end; the keyword editor shows no window (FINDING) (2026-12-12) |
-| [`readme/papyrus.md`](readme/papyrus.md) | 544 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stopped at pmi 31 in nj_prover (2026-12-10), then pmi c6 on an integer in nj_prover big/2, now pmi ce at nj_prover @15c (F6-6, 2026-12-11); the held asserted clauses read (F6-16/17): a=>(a=>b)=>b proved and pressed, the main pane drawn blank (2026-12-12) |
+| [`readme/papyrus.md`](readme/papyrus.md) | 544 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stopped at pmi 31 in nj_prover (2026-12-10), then pmi c6 on an integer in nj_prover big/2, now pmi ce at nj_prover @15c (F6-6, 2026-12-11); the held asserted clauses read (F6-16/17): a=>(a=>b)=>b proved and pressed (2026-12-12); manual 3.9 driven to its last step: Extract "end." through the RECONSTRUCTED filter classes, execute "fail!" (no P_TERM execution system) (2026-12-14) |
 | [`readme/font_editor.md`](readme/font_editor.md) | 227 | The PSI font editor (REC-S19), rebuilt from TM-112 and TM-115 (2026-12-14): on the system menu; TM-112 ch. 3's first trip headless, screens vs PDF p25; a glyph saved and read back equal through SIMPOS's font loader; owner decisions 1-8 |
 | [`readme/simpos_fs_classes.md`](readme/simpos_fs_classes.md) | 103 | The SIMPOS file classes of TR-524 App. A (S9 / C4, 2026-12-10): nine stood in, PRINTED vs the rest, the OURS physical side, TR-524's p12-p14 examples run |
 | [`readme/simpos_shell.md`](readme/simpos_shell.md) | 146 | The SIMPOS shell and debugger rebuilt from the held manuals: commands, tracer, spy, inspector, error window (2026-12-10) |
@@ -445,7 +445,11 @@ F6's pmi 31 row (merged 2026-12-11) it was pmi c6 switch_on_term on an
 integer in nj_prover big/2 (nj.esp `big(1,_)`); since decision F6-6 (F6
 ninth milestone) an integer takes c6's constant target, and the stop is
 pmi ce at nj_prover @15c on a vector whose element 0 is a vector, a kl0.py
-question.
+question. Since then (F6-10, F6-16/17, 2026-12-12) the prover proves the
+theorem, and since the filter-class milestone (2026-12-14) manual 3.9 runs
+to its last step: Extract writes "end." through the filter classes
+system_filter##nj and ##implication_logic (RECONSTRUCTED-FROM-MANUAL, not
+held), and execute writes "fail!" (no P_TERM execution system).
 Page: [`readme/papyrus.md`](readme/papyrus.md); test `test_papyrus.py`.
 
 **CAL in ESP** (IFS No.19, 2026-12-10), the tenth: espc over the held
