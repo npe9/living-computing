@@ -605,7 +605,7 @@ ORDER = [
      'script (recreation_plan.md section 1.3 item 7)',
      ['REC-S3', 'REC-S1', 'REC-S2', 'REC-S4', 'REC-A1', 'REC-A2']),
     ('The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme\'s '
-     'open decisions): PAPYRUS after its proof (a=>(a=>b)=>b proved; the main pane drawn blank, a stand-in redraw; past the held clauses, F6-16/17), GRAPE at '
+     'open decisions): PAPYRUS at execute (manual 3.9 driven to its last step: proved, Extract "end." through the RECONSTRUCTED filter classes; execute "fail!", no P_TERM execution system), GRAPE at '
      'make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held '
      'definition: open decision 11), EUODHILOS at read_with_code/4, COGITO\'s .con '
      'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d), Utter\'s next turn\'s menu (the save memory full, a window stand-in finding), TXTSTRCT\'s '

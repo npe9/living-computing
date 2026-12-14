@@ -1,0 +1,48 @@
+% RECONSTRUCTED filter classes of PAPYRUS (IFS No.23), compiled by
+% psi/papyrus.py (filter_classes) into the package `system_filter` beside
+% the held system_filter##mu.  They are NOT held: the held
+% PACKAGE/system_filter.pak.1 holds one class, `mu` (MEASURED,
+% `papyrus.py packages`), while system_type, system_ext, system_macro and
+% system_pr_ref each hold `nj` and `implication_i`.
+%
+% THE MANUAL (manual.ps in the archive, PRINTED; folio = PostScript page):
+%   - p16, the setup window's "filter class": "Name of the filter that
+%     converts the extracted program. ... The initial value is that for
+%     "logic"."  So the logic system(nj) (papyrus.init) looks for
+%     system_filter##nj, and manual 3.9 1(c)'s logic implication_logic for
+%     system_filter##implication_logic.
+%   - p26-27, 3.8.2 "Filter class": `:evaluate(Class,Program,Out)`,
+%     "Optimize the extracted program", Program and Out lists (terms), the
+%     class "defined in the package whose name is the user name ... plus
+%     "_filter"".
+%   - p25, 3.5: Extract ends with "end" in the input window.
+% THE HELD CALLER: EDITOR/my_extract.esp realize/3 -> filter/3 ->
+% current_filter/2 (`:get_class_object(#library,Package##Class,Object)`)
+% -> `:evaluate(Filter,Program,Out)`.
+%
+% THE BODY (INFERENCE): the held filter system_filter##mu
+% (P_TERM/ESP/mu_filter.esp, HELD source and compiled class) evaluates
+% exactly the term language that EXT/nj.ext's rules produce: lambda/2,
+% app/2, proj(N) on [pair,A,B], [l,[A,nop]] / [r,[nop,A]], select/3,
+% mu(lambda(..)) (nj.ext's wf_ind) and nop; EXT/implication_i.ext produces
+% only lambda/2 and app/2.  So the logics' filters are taken to be that
+% evaluator: each class hands the program to the held mu's :evaluate
+% (beta reduction, projections, the select / mu simplifications).  Rival:
+% no filter at all, the held fallback `filter(_,Program,Program)`
+% (my_extract.esp), which runs if get_class_object fails for a class not
+% loaded (psi/readme/papyrus.md, owner decision).  On manual 3.9's
+% theorem both give the same program, lambda(X,lambda(Y,app(Y,X)))
+% (OBSERVED, papyrus.md).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (the classes, their package, names and
+% the method's interface: p16, p26-27); INFERENCE (the body: the held mu
+% filter's evaluator).
+
+class nj has
+:evaluate(Class,Program,Out):-
+    :evaluate(#system_filter##mu,Program,Out);
+end.
+
+class implication_logic has
+:evaluate(Class,Program,Out):-
+    :evaluate(#system_filter##mu,Program,Out);
+end.
