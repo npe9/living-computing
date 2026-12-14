@@ -11,9 +11,20 @@ in a held report; INFERENCE = ours, with the reasoning given. TRANSLATION
 marks a fact read from Japanese. Citations are `<report> PDF p<N>`, with the
 printed folio as `f<N>` where it differs. Folio offsets, checked on page
 images: TR-059 f = PDF − 2 (p9 = f7); TR-524 f = PDF − 1 (p9 = f8, p16 =
-f15, p36 = f35); TR-180 f = PDF − 1 (p12 = f11). Facts marked "(OCR)" were
-read from the three-engine OCR (`tools/ocr_grep.py`) without a page-image
-check; everything else was checked on the page image.
+f15, p17 = f16, p36 = f35); TR-180 f = PDF − 1 (p12 = f11).
+
+**How each page was read.** On the page image: TR-524 PDF p9, p13 (Fig. 3),
+p16, p17, p33, p36 (Table 3); TR-059 p9; TR-180 p7, p9, p12, p13; TM-388
+p21; and, by the subagent that read them (its report, 2026-12-14), every
+page cited from 7G-2, 4D-11, 4E-9, 36239, TM-065/061, TR-055/056/057,
+TR-283, TM-401, TM-181, TM-143, TM-146, TM-785/786, 84jJ06 and Giho 9106
+(the Giho p82 disk-count line and TR-056 p29 excepted). All other cites
+(the rest of TR-059 and TR-524, TR-180's prose, TM-985) were read from the
+OCR (macOS Vision, plus tesseract and NDLOCR for the held corpus: one
+reading is a lead, two agreeing engines a reading); TR-059 and TR-524 are
+clean typescript and their OCR is reliable for prose, but a selector or
+number cited only from OCR should be checked on the image before a
+stand-in depends on it. "(OCR)" marks the ones known to be doubtful.
 
 **Already in the repo, verified here and not repeated:** the docstrings of
 `psi/simpos_fs.py` (the boot-route tree) and `psi/simpos_files.py` (the
@@ -34,8 +45,8 @@ rows; `layers/FORMATS.md` §6; `psi/standin/file_manipulator.esp` header
   file system / ファイル / volume / ボリューム / directory / ディレクトリ /
   pathname / file server / floppy / フロッピ / 磁気テープ / binary_file /
   file manipulator), with the hits read on the page image (§1); every held
-  archive member by content (364 archives, 3,018 ESP members, 16 compiled
-  packages; §3); the web (IPSJ, CiNii Research, NDL Search, J-STAGE, the ICOT
+  archive member by content (364 archives, 3,018 ESP members; 21 compiled
+  packages read, the 5 with no held source counted; §3); the web (IPSJ, CiNii Research, NDL Search, J-STAGE, the ICOT
   index; §5).
 - **Not searched before and now read:** TR-059 (the 1984 file-system
   report, held but unread), TR-180 (the 1986 shared file system, fetched
@@ -71,6 +82,15 @@ rows; `layers/FORMATS.md` §6; `psi/standin/file_manipulator.esp` header
 | Yoshida, "Remote Object Access Mechanism", J. Inf. Proc. 14(1) (IPSJ 59715) | 1991 | the GFS over the LFS | §6 p53-54 (tesseract OCR). NEW: fetched 2026-12-14 |
 | Mitsubishi Denki Giho 65(6) 9106 (PSI/UX) | 1991 | the SIMPOS volume on UNIX | p82-86 |
 | FGCS'92 92ePOSP-2 (PIMOS file system), TM-1254 (PIMOS directories) | 1992-93 | PIMOS, not SIMPOS: out of scope, named for contrast | titles only |
+
+Residual OCR hits, triaged: TM-388 (ESP Guide) has the floppy example
+added in §2.1 and nothing else on files; TM-066 (the font-editor port)
+prints Lisp Machine `FS:` pathname calls, not SIMPOS; TR-064 is the
+relational database machine's directory; TM-125 names the file system as
+one of three medium subsystems, nothing more; TM-100 (the supervisor's
+construction) has no file-system hit; TM-958, TM-945, TM-720, TM-883,
+TM-884 (PDSS / PIMOS manuals), TM-1254 and FGCS'92 POSP-2 (PIMOS's file
+system) are out of scope.
 
 Sources with nothing new: IPSJ 114011, 114013; TR-061; TM-225; TM-134;
 TM-112, TM-115 (already `notes/tm115.md`); TM-229 (= 36239); the AITEC
@@ -110,6 +130,8 @@ flagged ⚠.
 | HELD floppy interface: `:create(#fdd_volume,V)`, `:mount(V, DeviceDir, Unit)` with `DeviceDir` from `>device>fdd1`, `:link(V, ">fd0")`, `:dismount(V)`, `:get_sub_info(V, {_,_,FileCount,FreeSectors,_})` (256-byte sectors), `:file_names/2`, `:get_physical_units(#fdd_volume, Units)`, `:initialize(#fdd_volume_utility, Unit, VolumeId)` | HELD-SOURCE, `librarian.md` table; kappa2 `utility/bck/BCKCMN.ESP`, `BCKFIF.ESP`; cil `src/ms_ist.esp` |
 | HELD raw disk interface (used by Kappa-II's own file manager, not by SIMPOS's): `:get(#disk_unit, Disk, VolName)`, `:create(#disk_unit, DK, VolumeName, StartPage, SetPage)`, `:get_free_map_with_unit(#disk_unit, FreeAreas)`, `:take(#disk_io_request, Req, Command, Buffer, Unit, Page, 0)`, `:take(#disk_io_message, Msg)` | HELD-SOURCE, kappa2 `kernel/flm/VOL1.ESP:53-167`, `FILEM1.ESP:367`, `utility/lvm/LVM.ESP:110, 589` |
 | Kappa-II's own volume format on a SIMPOS raw area (an analogue, NOT SIMPOS's): 4096-byte pages; volume label page 1, free-extent page 2, VTOC pages 4-50 (26 entries a page, 78 words each: name 22, extension 5, owner 10, creation date and time, ten 3-word extents), file area from page 51; volume type 200; the I/O bus buffer at `16#40000`, size `16#10000` | HELD-SOURCE, kappa2 `kernel/flm/FLM.MAC` (macro_bank disk_layout, 1988) |
+| A printed floppy example: `:create(#fdd_volume, Volume)`, `:retrieve(#directory, Device, ">device>fdd1")`, `:mount(Volume, Device, 0)`, `:link(Volume, ">FD1")`, `:make(#fdd_binary_file, File, "FD1>MYFILE", 20)`, `:close(File)` (the fourth argument of make/4 is not explained) | PRINTED, TM-388 (ESP Guide, 1987) PDF p21 (f9), Fig. 1-7 |
+| "Device management controls input/output of disk, floppy disk drive, magnetic tape, printer and bitmap display"; the IPL "loads SIMPOS stored on the fixed disk" in user, developer or system mode; the file system "manages files and directories on secondary storage devices, such as fixed and flexible disks"; the magnetic tape system handles ANSI/JIS-labelled and unlabelled tape files and exchange with other models; "the user area is divided into a system area and directories, with a directory for each user" | PROSE, HELD manual `ifs/manuals/esp/ESPtex.tar.Z` `overview-e.tex:918-926, 1168-1180, 1255-1258, 1262-1268` |
 | ⚠ TR-059's `:mount(Volume, Disk)` (1984) vs the held `fdd_volume` `:mount(V, DeviceDir, Unit)`: the stand-ins follow the held arity | — |
 
 ### 2.2 The on-disk layout (versions 4 and 5, 1990)
@@ -160,7 +182,7 @@ page-table design (§2.1, TR-059 PDF p8-9) is ⚠ older.
 | **Open modes** (four) and the physical file's state they are allowed from: `input` from closed or input; `shared` from closed, shared or output; `output` from closed or shared (and then suppresses the shared files' writes); `exclusive` only from closed. Input forbids writes | PRINTED, TR-180 PDF p7 (f6) Table 5.1; PROSE TR-524 PDF p14 (f13) |
 | **Request modes**: `suppress` (wait until the suppression is released) and `immediate` (withdraw at once); given at open/make and on each request | PROSE, TR-524 PDF p14 (f13); TR-180 PDF p7 |
 | A physical file queues suppressed requests in arrival order; a request that arrives while others wait is queued even if acceptable. Messages are `normal` or `express`; an aborted process's files send express abort messages that clear their requests and suppressions | PROSE, TR-524 PDF p15 (f14); TR-180 PDF p7-8 |
-| Session semantics for input/output/exclusive; time-dependent for read/write in shared; UNIX semantics for add in shared | PROSE, TR-524 PDF p24 (f23) |
+| Session semantics for input/output/exclusive; time-dependent for read/write in shared; UNIX semantics for add in shared | PROSE, TR-524 PDF p23 (f22) |
 
 ### 2.4 Names, versions, worlds
 
@@ -193,9 +215,9 @@ page-table design (§2.1, TR-059 PDF p8-9) is ⚠ older.
 | ⚠ 1984 design: every global object (files included) has an owner and protection seals for owner, same group, public and super user, plus creation / modification / reference dates, a version and a lock (mixin `as_global_object`) | PROSE, TR-056 PDF p26 (f24) (OCR) |
 | 1986+ (the built system): no user groups; a user holds up to ten passwords of at most 16 characters plus an implicit default password; a process gets a copy at its start | PROSE, TR-524 PDF p10, p16 (f9, f15) |
 | Ranks: `super_U` (whole network), `super_A` (resident area), `super_N` (resident site), `general`; super users skip the access-list check, and are ranked down outside their region (the printed text says "super_N users" twice; the second is surely `super_A`) | PROSE, TR-524 PDF p16-17 (f15-16) |
-| Each **directory entry** (not each file) has a network publicity `g` / `l` and an access list of up to five `<Password, ControlRight, AccessRight>`: the meta password `$owner`, up to three user passwords, one default. Control right `f` find, `d` delete and rename, `n` modify the rights, `a` add passwords. Access right `r` read / look up, `w` overwrite / delete entries, `a` append / register entries | PROSE, TR-524 PDF p17 (f16) |
+| Each **directory entry** (not each file) has a network publicity `g` / `l` and an access list of up to five `<Password, ControlRight, AccessRight>`: the meta password `$owner`, up to three user passwords, one default. Control right `f` find, `d` delete and rename, `m` modify the rights, `a` add passwords (read on the image; the OCR's `n` is wrong). Access right `r` read / look up, `w` overwrite / delete entries, `a` append / register entries | PROSE, TR-524 PDF p17 (f16) |
 | Granting: at each entry on the path, publicity check, rank check, access-list check; the logical object gets the union of the granted rights (original capability), cut by the open mode (current capability, e.g. input drops `w`, `a`) | PROSE, TR-524 PDF p17-18 (f16-17) |
-| Fig. 3's example password list names `$owner`, `olive` and `brute` with control and access rights (the rights only partly legible in the OCR); the text says `olive` gives `rwa` | PRINTED + PROSE, TR-524 PDF p13, p18 (f12, f17) (OCR) |
+| Fig. 3: process P4's password list `$owner`, `olive`, `brute`; the directory entry of `humm.txt` in `>sys>user>gee` has password / control / access rows `$owner` fdma rwa, `olive` f rwa, `popeye` f r, *default* none none; P4's logical file gets rwa / rwa (original / current), open mode shared | PRINTED, TR-524 PDF p13 (f12) |
 | The 1987 manipulator: files and directories protected by passwords; the password used at login sets the rights (update, delete, read); a user's network reach is one PSI, the composite network, or the whole network | PROSE TRANSLATION, TM-401 PDF p11 (f10) |
 
 ### 2.7 Implementation
@@ -216,7 +238,7 @@ page-table design (§2.1, TR-059 PDF p8-9) is ⚠ older.
 | 1986: a file server process on each PSI takes other PSIs' requests and issues them like a local user process | PROSE TRANSLATION, TR-180 PDF p2 (f1) |
 | 4D-11 (1986): one request command per file-object method; `open` returns the file's management information; every manipulator command works on another PSI as locally; NETCP to a VAX needs a program on the VAX; 100 KB in 13-52 s (RS-232C about 480 s) | PROSE + PRINTED, IPSJ 114016 p1-2 |
 | Remote file functions: create/delete, open/close, read/write, status inquiry, transfer both ways; a PSI with a large disk can serve files | PROSE TRANSLATION, IPSJ 36239 p8 |
-| 1987+: ROAM gives proxy objects; files and directories are complete global objects (inherit `remote_object`), buffers and markers incomplete ones (`as_remote_object`) carried as extra information; method stubs `:g_call`, `:r_call`, `:l_call`, `:x_call`; PSI-NET preferred over TCP/IP; 4200-byte packets | PROSE, TR-524 PDF p18-21 (f17-20), p24 (f23) |
+| 1987+: ROAM gives proxy objects; files and directories are complete global objects (inherit `remote_object`), buffers and markers incomplete ones (`as_remote_object`) carried as extra information; method stubs `:g_call`, `:r_call`, `:l_call`, `:x_call`; PSI-NET preferred over TCP/IP; 4200-byte packets | PROSE, TR-524 PDF p18-21 (f17-20), p24 (f23), p28 (f27) |
 | Costs: open and close 16 ms local, 922 ms remote; read 420 bytes/s local, 14 remote (as printed; surely kbytes/s) | PROSE, TR-524 PDF p28 (f27) (OCR) |
 | FTP (1988): image and ASCII modes (ASCII ↔ JIS 16-bit), remote delete and rename, change and list directories both sides; wildcard transfers from the directory window | PROSE TRANSLATION, IPSJ 115248 p1-2 |
 
@@ -228,7 +250,7 @@ page-table design (§2.1, TR-059 PDF p8-9) is ⚠ older.
 | 1987 file manipulator: works on files, directories and volumes; directory menu; copy and append local↔remote and remote→remote; delete (recoverable until expunge); expunge all deleted files in the current directory; undelete; **purge** (expunge all same-name files but the latest version); attribute display; character display; hex dump; rename; make a child directory; erase a directory | PROSE TRANSLATION, TM-401 PDF p8, p10-11 |
 | The drawing tool saves only to the fixed disk; floppy copies go through the manipulator (`copy`, and a `copy_te?t` item for drawings, partly legible) | PROSE, TM-785 PDF p21-23 |
 | `file_backup` (`superuser##file_backup`): `:create/2`, `:set_input/2`, `:set_output/2`, `:restore(B, 0, ">sys>user>cgs")` ("load from drive 0"); the shell command `far` runs it | HELD-SOURCE, gog-esp `CGS_INSTALLER.esp:97-105`; kappa2 `login.com:89` `{far,'superuser##file_backup'}` |
-| The MT manipulator: initialise a tape, save disk files to cartridge MT | PROSE, ESPtex `overview-e.tex:1334, 1437-1440` (ifs/manuals/esp) |
+| The MT manipulator: "initializes magnetic tape, saves disk files on magnetic tape, and restores it; provides the I/O function for cartridge magnetic tape (CMT)"; the file manipulator "displays files and directories, copies, deletes and lists the contents" | PROSE, ESPtex `overview-e.tex:1418-1422, 1437-1440` (ifs/manuals/esp) |
 | **Fileman** (田中裕一, ICOT 6th lab, manual 1st ed. 1989-12-01): a keyboard-driven file shell on the PSI combining "SIMPOS's pmacs, file manipulator, Librarian (part), ftp, code conversion"; no PSI-net functions, no floppy; chapters: start, pmacs, shell, file, ftp, code-conversion commands | PROSE TRANSLATION, TM-985 PDF p2-3. NOT HELD (the archives' only `fileman` is GNU readline's example) |
 
 ## 3. Selectors: held code against our stand-ins
@@ -281,9 +303,12 @@ CESP ports' own library, kept apart).
 | `permanent_directory` (no class) | 2 | c:make/3 (2) |
 | `world` | 2 | c:world/2 (2) |
 | `standard_input_file` | 1 | get_unparsing_operator/2 |
+| `as_pimos_string_io_device` (PIMOS's, pimfep) | 5 | c:class_object/2 (3), create_menu/1 (1), get_distribute_info/3 (1); and slot/2 (2 sites), the one AMBIGUOUS row |
 | `cmt_device`, `fdd_multi_volume`, `vax_file_transfer` (no class) | 3 | c:release/1, c:remove_at/3, c:create/2 |
 
-The as_pimos_string_io_device row (PIMOS's, in pimfep) is the ambiguous one.
+"MISSING" means no registered stand-in, model or held class answers the
+selector; it is not a run failure observed. The sums of this table are the
+103 MISSING rows / 322 sites plus the one ambiguous row.
 Untyped MISSING rows are dominated by non-file receivers (`class_object/2`,
 window `set_position/3`, `kill/1`); the file ones among them are kappa2's
 backup (`write/3`, `open/2`, `define/2` on a volume, `file_name/2`), cil's
@@ -363,7 +388,7 @@ and the stand-in audit, so no hand-kept row is added here.
 | TR-180 (the 1986 shared file system; TR-524 ref. [46] misprints it "TR-108", checked on TR-524 PDF p33) | NEW, HELD: fetched 2026-12-14, `lit/trtm/tr0180.pdf` (`LIT_MANIFEST.md` addendum 2026-12-14) |
 | TM-985 (Fileman) | NEW, HELD: fetched 2026-12-14, `lit/trtm/tm0985.pdf` |
 | Yoshida, "Remote Object Access Mechanism", J. Inf. Proc. 14(1), 1991 (TR-524 ref. [47]) | NEW, HELD disk-only: `lit/ipsj/59715_IPSJ-JIP1401006.pdf` |
-| Komatsu, Mano, Konagaya, Hattori, 「SIMPOSのファイル・サブシステム」, IPSJ 29th convention (1984) 4E-8 | NOT HELD (named in 84jJ06 PDF p9 and TR-180 PDF p11 [小松84]); not in the IPSJ library's on-line years searched |
+| Komatsu, Mano, Konagaya, Hattori, 「SIMPOSのファイル・サブシステム」, IPSJ 29th convention (1984) 4E-8 | NOT HELD (named in 84jJ06 PDF p9 and TR-180 PDF p11 [小松84]); two title searches on the web, 2026-12-14, found no copy |
 | Kawakami, Ueda, Horie, Hattori, 「SIMPOSの資源管理」, IPSJ 29th (1984) 4E-2; Takayama, Hattori, 「SIMPOSのネットワーク・サブシステム」, 29th (1984) 4E-7 | NOT HELD (84jJ06 PDF p9) |
 | Hattori, Yokoi, "Concepts and Facilities of SIMPOS Network System", ICOT TR "to appear" | NOT HELD; no such title in the TR list (TM-061 ref. [8]) |
 | 「SIMPOSプログラミング説明書(II) 入出力編」 (1987), MELCOM PSI manuals MP3002-* | NOT HELD; no new catalogue hit 2026-12-14 (NDL Search, CiNii Research) |

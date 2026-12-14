@@ -12,7 +12,11 @@ import os
 import subprocess
 import tarfile
 
-NONLOCAL = os.environ.get('PIM_NONLOCAL', '/Users/npe/src/living-computing/pim/docs/nonlocal')  # the main checkout's gitignored archives
+import sys  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), *['..'] * 5, 'tools', 'ocr'))
+import ocr_lib  # noqa: E402  (main_checkout(): the gitignored archives live in the main checkout)
+
+NONLOCAL = os.environ.get('PIM_NONLOCAL') or ocr_lib.nonlocal_dir()
 ARCH_EXT = ('.tar.z', '.tar.gz', '.tgz', '.tar', '.taz')
 PLAIN_ROOTS = ('ifs', 'cmu', 'icot-other')
 SKIP_PLAIN_EXT = ('.pdf', '.gif', '.png', '.jpg', '.jpeg', '.ps', '.dvi', '.zip', '.lzh', '.exe')
