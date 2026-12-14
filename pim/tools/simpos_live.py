@@ -294,7 +294,7 @@ class Screen:
     takes the protocol's messages (a socket's sendall, or a Peer's)."""
 
     def __init__(self, sink, title='SIMPOS (kl0 stand-ins)'):
-        self.frame = winfb.Frame(winfb.test_11())
+        self.frame = winfb.Frame(winfb.test_11(), windev.SAVE_WORDS)   # as the device's
         self.sink = sink
         self.title = title
         self.sent = None

@@ -195,7 +195,7 @@ def check(inp, up):
         return 'error records %r, expected %r' % (got_errs, errs)
     stats = [(s, p[0]) for s, t, p in recs if t == T_STATUS]
     # the accepted commands through the reference
-    fr = winfb.Frame(winfb.test_11())
+    fr = winfb.Frame(winfb.test_11(), winfb.BOARD_SAVE_WORDS)   # the board's memory
     want = []
     for s, op, a in acc:
         want.append((s, fr.command(op, a)))
@@ -205,7 +205,7 @@ def check(inp, up):
     # the data records the reference implies, command by command: a dump's
     # frame and a read's words, each cut into records of at most 64 words
     want, what = [], []
-    fr = winfb.Frame(winfb.test_11())
+    fr = winfb.Frame(winfb.test_11(), winfb.BOARD_SAVE_WORDS)   # the board's memory
     nd = 0
     for s, op, a in acc:
         r0 = len(fr.reads)

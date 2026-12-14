@@ -222,7 +222,8 @@ class RepairRoute(unittest.TestCase):
         # F6 eleventh: the next turn's double click (stage menu_2, USAGE
         # 4.3) raised the dialogue window, and the window stand-in's lay/1
         # saved the whole rectangle under the pmacs window: the save
-        # memory (65,536 words, OURS) was full (areas to word 66,930).
+        # memory (65,536 words then, OURS; 1,310,720 since 2026-12-13) was
+        # full (areas to word 66,930).
         # Since the window clean-up milestone (2026-12-13) lay/1 and
         # create/7 save only the part that holds other windows
         # (save_memory.esp save_under_laid/7, TM-225 p10): the menu opens

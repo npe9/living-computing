@@ -847,19 +847,19 @@ psi/standin/remote_binary_file.esp	37	remote_binary_file:set_returns/4	PRINTED	b
 psi/standin/remote_binary_file.esp	43	remote_binary_file:get_returns/4	PRINTED	block	yes
 psi/standin/remote_binary_file.esp	49	remote_binary_file:set_buffer_marker/5	PRINTED	block	yes
 psi/standin/remote_binary_file.esp	54	remote_binary_file:get_buffer_marker/5	PRINTED	block	yes
-psi/standin/save_memory.esp	58	save_memory:class clear/5	OURS	block	-
-psi/standin/save_memory.esp	68	save_memory:class save/6	OURS	block	-
-psi/standin/save_memory.esp	99	save_memory:class save_under/6	OURS	block	yes
-psi/standin/save_memory.esp	120	save_memory:class save_under_laid/7	OURS	block	yes
-psi/standin/save_memory.esp	142	save_memory:class lift_under/6	OURS	block	yes
-psi/standin/save_memory.esp	157	save_memory:class save_under_below/7	INTERPOLATED	block	-
-psi/standin/save_memory.esp	179	save_memory:class drawn_below/6	OURS	block	yes
-psi/standin/save_memory.esp	191	save_memory:class kept_below/6	INTERPOLATED	block	-
-psi/standin/save_memory.esp	202	save_memory:class restore/2	OURS	block	-
-psi/standin/save_memory.esp	215	save_memory:class restore/3	OURS	block	-
-psi/standin/save_memory.esp	225	save_memory:class put_back/2	OURS	block	-
-psi/standin/save_memory.esp	239	save_memory:class allocate/3	OURS	block	-
-psi/standin/save_memory.esp	249	save_memory:class free/2	OURS	block	-
+psi/standin/save_memory.esp	62	save_memory:class clear/5	OURS	block	-
+psi/standin/save_memory.esp	72	save_memory:class save/6	OURS	block	-
+psi/standin/save_memory.esp	103	save_memory:class save_under/6	OURS	block	yes
+psi/standin/save_memory.esp	124	save_memory:class save_under_laid/7	OURS	block	yes
+psi/standin/save_memory.esp	146	save_memory:class lift_under/6	OURS	block	yes
+psi/standin/save_memory.esp	161	save_memory:class save_under_below/7	INTERPOLATED	block	-
+psi/standin/save_memory.esp	183	save_memory:class drawn_below/6	OURS	block	yes
+psi/standin/save_memory.esp	195	save_memory:class kept_below/6	INTERPOLATED	block	-
+psi/standin/save_memory.esp	206	save_memory:class restore/2	OURS	block	-
+psi/standin/save_memory.esp	219	save_memory:class restore/3	OURS	block	-
+psi/standin/save_memory.esp	229	save_memory:class put_back/2	OURS	block	-
+psi/standin/save_memory.esp	244	save_memory:class allocate/3	OURS	block	-
+psi/standin/save_memory.esp	255	save_memory:class free/2	OURS	block	-
 psi/standin/screen.esp	18	screen:class get_size/3	INFERENCE	block	-
 psi/standin/sdatagram.esp	53	sdatagram:class mailbox/3	OURS	block	-
 psi/standin/sdatagram.esp	80	sdatagram:send_dgm/3	OURS	block	-
@@ -1339,6 +1339,7 @@ psi/windev.py	0	bitmap_display:class load_font/5	OURS	module	-
 psi/windev.py	0	bitmap_display:class read/7	OURS	module	-
 psi/windev.py	0	bitmap_display:class restore/3	OURS	module	-
 psi/windev.py	0	bitmap_display:class save/7	OURS	module	-
+psi/windev.py	0	bitmap_display:class save_words/2	OURS	module	-
 psi/windev.py	0	bitmap_display:class show/7	OURS	module	-
 psi/windev.py	0	bitmap_display:class show_part/11	OURS	module	-
 psi/windev.py	0	bitmap_display:class surface/2	OURS	module	-

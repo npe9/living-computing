@@ -295,7 +295,9 @@ class TestDrive(unittest.TestCase):
         self.assertEqual(got, [(0, 0, 743, 807), (0, 0, 446, 513)])
 
     def test_t5_save_memory(self):
-        # Fig. 6-3 within the device's 65,536 words (psi/winfb.py): the
+        # Fig. 6-3 within the board's 65,536 words (winfb.BOARD_SAVE_WORDS;
+        # the software model's memory is 1,310,720 since 2026-12-13, so
+        # this checks the tutorial still fits the board): the
         # areas in use at the end, [Id, Base, Size] by base (save_memory
         # `used`), MEASURED 2026-12-03: the Librarian's and the debugger's
         # whole-rectangle saves (since the window clean-up milestone,

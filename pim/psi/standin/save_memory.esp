@@ -17,8 +17,12 @@
 %   - the device: winfb's `save id x y w h base` and `restore id R`
 %     (psi/winfb.py, frozen; bsv/WinFbBox.bsv runs them in lockstep),
 %     reached as simpos##bitmap_display save/7 and restore/3
-%     (psi/windev.py).  16 slots, 65,536 words of 16 bits, ceil(w/16)
-%     words a row: winfb's numbers, OURS (the plan §2.3);
+%     (psi/windev.py).  16 slots, ceil(w/16) words a row: winfb's
+%     numbers, OURS (the plan §2.3).  The bitmap memory: 1,310,720 words
+%     of 16 bits in the software model (16 frames, INFERENCE within TM-225
+%     p10's "several to several tens of times" the frame memory; owner
+%     2026-12-13, window.md "Save memory size"), 65,536 on the board
+%     (block RAM, OURS); the device answers save_words/2;
 %   - the allocation, OURS: the lowest free slot and the lowest base where
 %     the area fits between the areas in use (first fit, the areas kept
 %     sorted by base).  Nothing here checks the limits: an area past the
@@ -93,7 +97,7 @@ attribute used := [];
 % older panes (window_pane.esp create/7, and lay/1 on every restack
 % through save_under_laid/7 below).  Until this step
 % the whole rectangle was saved: MENDELS's base, 1,280 x 944, needs
-% 75,520 words that way, more than the device's 65,536
+% 75,520 words that way, more than the device's 65,536 (then: 1,310,720 since 2026-12-13)
 % (docs/simpos/subsystems/window.md §7, the save-memory decision).
 % INTERPOLATED (selector and body OURS): save_under; basis above.
 :save_under(Class, X, Y, W, H, Area) :-
@@ -113,7 +117,7 @@ attribute used := [];
 % Before this step lay/1 saved the whole rectangle for every pane but a
 % frame: Utter's menu_2 stage (USAGE 4.3's double click in the dialogue
 % window) laid the 1,446 x 281 pmacs window back with 25,571 words, and
-% the areas reached word 66,930 of the device's 65,536 (psi/readme/
+% the areas reached word 66,930 of the device's 65,536 then (psi/readme/
 % utter.md).  TM-225 p10 (PROSE, window.md §4.1): it is a hidden window's
 % image, "all of it or its hidden part", that is kept in a save area.
 % INTERPOLATED (selector and body OURS): save_under_laid; basis above.
@@ -233,12 +237,14 @@ attribute used := [];
 % surface (window_pane.esp create_surface/6), from the same first-fit list
 % as the save areas, so the two never share a word.  A surface has no
 % device slot: its Id is -1 - Base (unique, never a slot).  Fails when no
-% gap of Size words is left below 65,536 (the device's bitmap memory,
-% psi/winfb.py; until H8 moves it to SDRAM).
+% gap of Size words is left in the device's bitmap memory (save_words/2:
+% 1,310,720 words in the software model since 2026-12-13, 65,536 on the
+% board's block RAM until H8 moves it to SDRAM; psi/windev.py SAVE_WORDS).
 % INTERPOLATED (selector and body OURS): allocate; basis above.
 :allocate(Class, Size, [Id, Base, Size]) :-
         base(Class!used, 0, Size, Base),
-        Base + Size =< 65536,
+        :save_words(#bitmap_display, Words),
+        Base + Size =< Words,
         value(0 - 1 - Base, Id),
         insert(Class!used, [Id, Base, Size], Used),
         Class!used := Used;
