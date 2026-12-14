@@ -1,0 +1,137 @@
+{
+ "about": "psi/readme/font_editor.md (REC-S19, the PSI font editor rebuilt from TM-112 and TM-115, 2026-12-14): the codec, the system-menu item, the editor's dialogues and the edit read back; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_font_editor.py"
+ ],
+ "injections": [
+  {
+   "name": "f822_y_not_zero",
+   "file": "psi/font_files.py",
+   "old": "        recs += [g.code, x, 0, g.w, g.h, g.bias, 0, 0]",
+   "new": "        recs += [g.code, x, 1, g.w, g.h, g.bias, 0, 0]",
+   "expect": [
+    "test_held_fonts_byte_equal",
+    "test_read_back_equal"
+   ]
+  },
+  {
+   "name": "names_length_excludes_word0",
+   "file": "psi/font_files.py",
+   "old": "    return [len(body) + 1] + body",
+   "new": "    return [len(body)] + body",
+   "expect": [
+    "test_bad_grid_kept",
+    "test_dialogues",
+    "test_names_file",
+    "test_saved_files"
+   ]
+  },
+  {
+   "name": "menu_item_missing",
+   "file": "psi/font_editor.py",
+   "old": "    return held.replace(MENU_ANCHOR, MENU_ANCHOR + ',\\n           ' + MENU_ITEM)",
+   "new": "    return held",
+   "expect": [
+    "test_bad_grid_kept",
+    "test_char_mode_screen",
+    "test_dialogues",
+    "test_login_com_item",
+    "test_pair_read_back_equal",
+    "test_pattern_mode_screen",
+    "test_read_back_equal",
+    "test_route_ends_at_exit",
+    "test_saved_files",
+    "test_scroll"
+   ]
+  },
+  {
+   "name": "white_brush_paints",
+   "file": "psi/font_editor.py",
+   "old": "            elif e.colour == 'white':\n                e.black.discard(p)",
+   "new": "            elif e.colour == 'white':\n                e.black.add(p)",
+   "expect": [
+    "test_pair_read_back_equal",
+    "test_read_back_equal"
+   ]
+  },
+  {
+   "name": "record_ignores_box",
+   "file": "psi/font_editor.py",
+   "old": "                if bx <= x < bx + bw and by <= y < by + bh}",
+   "new": "                if bx <= x < bx + bw and by < y < by + bh}",
+   "expect": [
+    "test_pair_read_back_equal",
+    "test_read_back_equal"
+   ]
+  },
+  {
+   "name": "params_not_followed",
+   "file": "psi/font_editor.py",
+   "old": "            self.params = (g.w, g.h, g.bias)\n",
+   "new": "\n",
+   "expect": [
+    "test_pattern_mode_screen"
+   ]
+  },
+  {
+   "name": "name_not_registered",
+   "file": "psi/font_editor.py",
+   "old": "    if font.name not in names:",
+   "new": "    if font.name not in names and font.name != 'font_test':",
+   "expect": [
+    "test_bad_grid_kept",
+    "test_dialogues",
+    "test_saved_files"
+   ]
+  },
+  {
+   "name": "create_name_unchecked",
+   "file": "psi/font_editor/program.esp",
+   "old": "named(FE, Name, F) :- :registered(#font_store, Name), !,",
+   "new": "named(FE, Name, F) :- fail, :registered(#font_store, Name), !,",
+   "expect": [
+    "test_bad_grid_kept",
+    "test_dialogues"
+   ]
+  },
+  {
+   "name": "scroll_wrong_step",
+   "file": "psi/font_editor/program.esp",
+   "old": "        in_range(FE!row0 + DR, 0, 255, R1), in_range(FE!col0 + DC, 0, 255, C1),",
+   "new": "        in_range(FE!row0 + DR + 1, 0, 255, R1), in_range(FE!col0 + DC, 0, 255, C1),",
+   "expect": [
+    "test_pair_read_back_equal",
+    "test_pattern_mode_screen",
+    "test_read_back_equal",
+    "test_scroll"
+   ]
+  },
+  {
+   "name": "floppy_silent",
+   "file": "psi/font_editor/program.esp",
+   "old": "        told(FE, \"FLOPPY is not yet implemented.\");",
+   "new": "        true;",
+   "expect": [
+    "test_dialogues"
+   ]
+  },
+  {
+   "name": "guard_open",
+   "file": "psi/font_editor.py",
+   "old": "    if not path.startswith(FONT_DIR + '>'):\n        raise ValueError",
+   "new": "    if False:\n        raise ValueError",
+   "expect": [
+    "test_refuses_held_and_outside"
+   ]
+  },
+  {
+   "name": "guard_held_open",
+   "file": "psi/font_editor.py",
+   "old": "    if FS.raw_of(path) is not None and path not in FS.PLACED:",
+   "new": "    if False:",
+   "expect": [
+    "test_refuses_held_and_outside"
+   ]
+  }
+ ]
+}

@@ -817,7 +817,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   format family f822 is decoded; the held `psdpim/FONT.DIR` holds 6
   fonts and an icon.
 - Completeness: behaviour and screens.
-- Today: nothing.
+- Today: built 2026-12-14 (psi/readme/font_editor.md): system-menu item, char and pattern modes, TM-112's first trip, an edit saved and read back equal; ROTATE, REFLECT, DRAW LINE, FLOPPY not implemented, as in TM-112.
 - Route / oracle: from TM-115's screens and dialogues. The oracle is
   TM-115 plus the held fonts read back.
 - Size: L. Unblocks: no held program.
