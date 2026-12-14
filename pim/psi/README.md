@@ -164,6 +164,42 @@ What to do:
   replaying the session from the boot, which looked like old windows
   coming back).
 
+### KL1 development (2026-12-14)
+
+PIMOS behind the PSI, the PIMOS 2.5 primer's session done by hand
+(`psi/kl1dev.py`'s header has the route and its labels):
+
+    tools/simpos.sh --pimos ~/pim-checkpoints/LINK.pkl
+
+It needs the IPL's link checkpoint (LINK.pkl, not PROMPT.pkl: the prompt
+checkpoint's login and console are fep.py's, and it is refused) and about
+16 GB of memory. Then:
+
+1. Wait about 45-65 s (the title says `PIMOS: loading ...`, then `PIMOS is
+   up`): the checkpoint loads (about 15 s) and PIMOS boots (about 30 s).
+2. The system menu (right button twice), `Login PIMOS` (the HELD
+   login.com item). In `Pimos remote login`: `local` RETURN, `pimos`
+   RETURN, RETURN (no password). PIMOS answers `Good luck!` and its shell
+   opens as `PIMOS CONSOLE` with `Shell>>` (about 1 s).
+3. The system menu, `pmacs`, sweep its window (left click, move, left
+   click). Type the program, e.g. the primer's sample1 (primer25.tex:
+   592-605), then C-x C-w `sample1.kl1` RETURN: `write end`. The file is
+   in the SIMPOS home directory, >sys>user>pmpsi.
+4. Click in PIMOS CONSOLE and type `compile`, then at `COMPILE>`:
+   `!package work`, `sample1`, `!exit` (a few seconds: `Compile Succeeded
+   : sample1`, `"work:: sample1" Loaded`). `!package work` is ours: the
+   login user `pimos` has no package of its own, and the held compiler
+   answers `module registration error` for `pimos`.
+5. `listener`, then sweep the Listener's window with two left clicks
+   (the primer: "set the position and size of the window ... after
+   clicking"). In ` KL1 Listener`: `default_package(work).`, then
+   `sample1:sieve([1,2,3],E,O).`: ` E =[2]`, ` O =[1,3]` (under 1 s).
+
+Edit, save (C-x C-s) and type `compile` again to recompile. The same
+session headless: `python3 -I psi/kl1dev.py drive LINK.pkl --png DIR`
+(about 85 s); the tape `kl1dev_tapes/primer.json` replays it in 5 s
+(`test_kl1dev.py`). Screens: `../docs/simpos/screens/kl1dev_*.png`.
+
 How fast: boot to the listener about 1 s; a key in Pmacs about 1 ms
 (pypy3, warm) or 2-3 ms (python3) in a file of a few hundred lines
 (about 25 ms python3 at 2,000 lines), and

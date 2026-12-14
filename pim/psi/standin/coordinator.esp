@@ -479,6 +479,16 @@ attribute shut := no, collections := 0;
         Class!placement = [X, Y, W, H],
         Class!placement := [];
 
+% :sweep_window(#coordinator, S) -- KL1 development (2026-12-14; selector
+% and body OURS): a window that asks to be placed by the mouse (pmacs_window
+% reshape/5 with `manipulator`, the held pimos_window_editor
+% reshape_by_mouse/3: PIMOS's 126, the Listener's window) is swept as a
+% create is, two corners with the outline between; {X, Y, W, H} is then
+% put on S, or `none` when the sweep is cancelled.  RECONSTRUCTED-FROM-
+% MANUAL (primer25.tex:1328-1330: "set the position and size of the window
+% that appears after clicking the mouse button"), the mechanism OURS.
+:sweep_window(Class, S) :- Class!dialogue := [window_sweep, S];
+
 % :draw_status(#coordinator) -- window M6 (selector and body OURS): the
 % status band (status_band.esp).
 % INTERPOLATED (selector and body OURS): draw_status; basis above and in
@@ -723,6 +733,14 @@ corner(Class, [corner, Name, X1, Y1], X2, Y2) :- !,
         Class!placement := [X, Y, W, H],
         Class!dialogue := [],
         start(Class, Name);
+% KL1 development: a window's own sweep (sweep_window/2)
+corner(Class, [window_sweep, S], X, Y) :- !,
+        Class!dialogue := [window_corner, S, X, Y];
+corner(Class, [window_corner, S, X1, Y1], X2, Y2) :- !,
+        unoutline(Class),
+        span(X1, X2, X, W), span(Y1, Y2, Y, H),
+        Class!dialogue := [],
+        :put(S, {X, Y, W, H});
 % window M7: RESHAPE's corners, MOVE's place
 corner(Class, [reshape, Win], X, Y) :- !,
         Class!dialogue := [reshape_corner, Win, X, Y];
@@ -747,6 +765,10 @@ moved(Class, _, [corner, _, X1, Y1], X2, Y2) :- !,
         unoutline(Class),
         span(X1, X2, X, W), span(Y1, Y2, Y, H),
         outline(Class, X, Y, W, H);
+moved(Class, _, [window_corner, _, X1, Y1], X2, Y2) :- !,
+        unoutline(Class),
+        span(X1, X2, X, W), span(Y1, Y2, Y, H),
+        outline(Class, X, Y, W, H);
 moved(Class, _, [reshape_corner, _, X1, Y1], X2, Y2) :- !,
         unoutline(Class),
         span(X1, X2, X, W), span(Y1, Y2, Y, H),
@@ -758,6 +780,8 @@ cancel(Class) :- unoutline(Class), aborted(Class!dialogue), Class!dialogue := []
 % MENDELS: a temporary_menu whose pop-up another one replaces answers abort
 % (temporary_menu/5 above)
 aborted([temporary_menu, M]) :- !, :chosen(M, abort);
+aborted([window_sweep, S]) :- !, :put(S, none);
+aborted([window_corner, S | _]) :- !, :put(S, none);
 aborted(_);
 
 % the low end and the width of the dots from A to B, both included

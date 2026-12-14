@@ -78,6 +78,8 @@ Use:
             [--program exshow|cal|select] [--record F.events] [--scale N]
     python3 -I tools/simpos_live.py live --program mendels [--pimos PROMPT.pkl]
             [--record F.events] [--scale N]
+    python3 -I tools/simpos_live.py live --pimos LINK.pkl   (KL1 development:
+            PIMOS behind Login PIMOS, psi/kl1dev.py; README "KL1 development")
     python3 -I tools/simpos_live.py replay F.events OUT.pbm [--view SOCKET] [--pimos PROMPT.pkl]
     python3 -I tools/simpos_live.py compile F.script OUT.events
     python3 -I tools/simpos_live.py shots F.script DIR   (screenshots, headless)
@@ -525,11 +527,16 @@ class MendelsSession:
 
 def make_session(screen, programs=(), pimos=None):
     """A Session, or with the program mendels a MendelsSession (MENDELS
-    is the whole session: no other program beside it)."""
+    is the whole session: no other program beside it), or with --pimos
+    alone a psi/kl1dev.py Kl1DevSession (2026-12-14: PIMOS from the link
+    checkpoint behind the system menu's Login PIMOS)."""
     if 'mendels' in programs:
         if len(set(programs)) > 1:
             raise SystemExit('simpos_live: --program mendels runs alone')
         return MendelsSession(screen, pimos)
+    if pimos:
+        import kl1dev
+        return kl1dev.Kl1DevSession(screen, pimos)
     return Session(screen, programs)
 
 
@@ -669,9 +676,13 @@ def live(argv):
     # memory (winfb BADSAVE): with --program the start is Login PIMOS
     # MENDELS is a session of its own (psi/mendels.py's boot): no start
     pimos = argv[argv.index('--pimos') + 1] if '--pimos' in argv else None
-    if pimos and 'mendels' not in programs:
-        raise SystemExit('simpos_live: --pimos is for --program mendels')
-    if 'mendels' in programs:
+    if pimos and programs and 'mendels' not in programs:
+        raise SystemExit('simpos_live: --pimos runs MENDELS (--program mendels) or alone')
+    if pimos and not programs:
+        # KL1 development (psi/kl1dev.py): PIMOS behind Login PIMOS, the
+        # bare screen: the user opens the system menu
+        start = argv[argv.index('--start') + 1] if '--start' in argv else 'none'
+    elif 'mendels' in programs:
         start = argv[argv.index('--start') + 1] if '--start' in argv else 'none'
         if start != 'none':
             raise SystemExit('simpos_live: --program mendels has its own start: --start none')
@@ -759,6 +770,8 @@ def live_run(v, taken, programs, pimos=None):
     inp = Input()
     screen = Screen(None)
     say('booting the stand-in SIMPOS (kl0)%s...' % (', replaying %d events' % len(taken) if taken else ''))
+    if pimos and not programs:
+        v.send(message('T', b'PIMOS: loading the checkpoint, then its boot (about 70 s)'))
     sess = make_session(screen, programs, pimos)
     replayed = file_source(list(taken), inp)
     st = dict(replay=True, start=len(taken), last=None)
@@ -771,7 +784,7 @@ def live_run(v, taken, programs, pimos=None):
             st['replay'] = False
             screen.sink = v.send
             screen.flush()
-            v.send(message('T', b'SIMPOS (kl0 stand-ins)'))
+            v.send(message('T', getattr(sess, 'title', 'SIMPOS (kl0 stand-ins)').encode()))
         while True:
             for ev in v.poll(POLL_S):
                 if ev[1] == 'X':
