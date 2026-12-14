@@ -95,6 +95,9 @@ ALLOW_PARTNER = {
     ('mendels', 'simpos##menu_pane'): STANDIN + " (MENDELS's menus)",
     ('pmacs_kanji', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text; Pmacs is lost, no font named)",
     ('pmacs_kanji', 'simpos##menu_pane'): STANDIN + " (Pmacs's KANAKAN menu, a stand-in's own)",
+    # the Pmacs follow-ups (2026-12-14, docs/simpos/subsystems/pmacs.md §9.6)
+    ('pmacs_followups', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text, and the keyboard handler's taken kanji in the test's window made with no font)",
+    ('pmacs_followups', 'simpos##basic_window'): "psi/test_pmacs_followups.py inner_plain: the label 対話ウインドウ drawn with no set_label_font on purpose, against which test_label_font_inner_form proves kanji_16 (§9.6 (c))",
 }
 
 
