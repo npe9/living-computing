@@ -1394,6 +1394,9 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # set_vector_element's (boot/0 5134, F4 twenty-first: 5007
             # 'call 0d87', return 5008; as above)
             ('bb_susp_frame_sve', {0x5008}, 'END_PENDING_FRAMES'),
+            # F4 twenty-seventh milestone: b_vector_element's (boot/0
+            # 13475527, V unbound: 5000 'call 0d87', return 5001; as above)
+            ('bb_susp_frame_bve', {0x5001}, 'END_PENDING_FRAMES'),
             # b_multiply's (boot/0 5138: the unbound row 294c 'call 0d87',
             # return 294d; as above)
             ('bb_susp_frame_bm', {0x294d}, 'END_PENDING_FRAMES'),
@@ -1875,7 +1878,45 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # := {VECT1o, MAR1}, CCF f cancel): MAR2 kept, so 0d95 returns
             # the vector (as F3 family (B)'s FAMB_CANCEL_WORDS).  INFERENCE,
             # word-scoped
-            ('sve_cancel_v4', {0x0dcc}, 'CANCEL_KEEP_MAR2_WORDS'))
+            ('sve_cancel_v4', {0x0dcc}, 'CANCEL_KEEP_MAR2_WORDS'),
+            # F4 twenty-seventh milestone (owner decision 35, the twenty-
+            # sixth's section 5 rival 1): 0d94, the operand walk's JMPF 3
+            # (base 0dc0, 0d90's word less MCF EM1 03 reset_sw00), on a
+            # chain of two REFo.  The set-up is HELD: the trace 0d90 0dc0
+            # 0d93 0d94, and 0dc0 is CNDF 7 EM1 35, case_tag_setup mdr2 2
+            # (rassy, HELD-SOURCE; 0d8f's own set-up for 0d90) on MDR2 =
+            # the cell 0d90 read; 0d93 (JMPF 0, CNDF 0) forms none.  So 0d94
+            # cases on the tag of the cell the walk last read, as 0d90 does,
+            # through the TDAR held across 0d93 (TDAR_HELD_WORDS, as 354a's
+            # 3548 / 3549).  INFERENCE, word-scoped
+            ('sve_chain2_tdar_held', {0x0d94}, 'TDAR_HELD_WORDS'),
+            # 0d93 'MAR1 <- W1d; W0d <- MAR1; [MAR1] <- MDR1' (TGIF 3, EM2
+            # 12 = VECT1o): the free of the middle cell; the stamp goes on
+            # the ALU's value (the old MAR1, the freed cell, as R19's new
+            # head {VECT1o, cell}, 0dc2's stamp) and NOT on the S1 value
+            # (MAR1 := W1d = the second REFo as read), as 3346's
+            # (TGIF3_S1_PLAIN_WORDS).  0dd9 'opd9 <- MAR1' makes it the
+            # suspended goal's V: {REFo, the variable} as for one REFo; the
+            # stamp would hand the goal a VECT1o.  INFERENCE, word-scoped
+            ('sve_chain2_s1_plain', {0x0d93}, 'TGIF3_S1_PLAIN_WORDS'),
+            # 3457 'MAR1 <- select d; R19 <- XR' (WRBF clear, EM1 1c, JMPF 3
+            # case_branch, page-relative: EM1 not the target's), the 3440
+            # table's row after 3456 'MDR2, W1c <- MDR1': select d = W1c,
+            # the word 3456 just wrote (as 3452 / 3443 read W1d).
+            # read_variable through a REFo to a REFx (ipl:boot/0
+            # 13474825).  INFERENCE, word-scoped
+            ('rv_refo_refx_w1c', {0x3457}, 'LONG_EM1_FREE_W_WORDS'),
+            # 1c3d 'MDR1 <- R0c (++ rfar); -- lc; return' (JMPF 1, EM bit 3
+            # clear: a return, CNDF 6 not an address) forms 'cond lc_one' on
+            # lc as it stood (= W1a, the extension's size less one), which
+            # 1c30's first pass ('goto 1c30 if not cond') tests (J1_CNDF_
+            # WORDS, as new_vector's 1ef6 / 1ef8).  Without it 1c30 tests
+            # the allocator's list-end COND (332e, false) and runs on: for
+            # arity 12 (W1a 1, lc 0 at 1c30) it never ends (boot/0
+            # 13475689, the read of A12 never set).  With it the copy is
+            # W1a + 1 cells for arity 12 and 13 alike (13: as before).
+            # INFERENCE, word-scoped
+            ('otw_ext_lc_j1', {0x1c3d}, 'J1_CNDF_WORDS'))
 # F4 sixteenth milestone: entry-scoped S-stage rules (setup.py, INFERENCE,
 # inert outside F4): name -> (setup set, the entry)
 F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
@@ -1915,6 +1956,10 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             # write_marked_value (3238, the same ODPF 0 / TDPF 2 nano-code;
             # 323c -> 3241 -> 323d / 323e -> 3252 / 3257)
             'odpf0_refx_wmv_undf': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x08)),   # 72418
+            # F4 twenty-seventh: write_marked_value on a REFx to a HOOKx
+            # (read_variable's {REFx, the variable} handed on; HOOKx's row
+            # as put_marked_value's)
+            'odpf0_refx_wmv_hookx': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0b)),   # 13475096
             # an operand held directly, MRB off: MRP false (setup.S_OTHER_ROW_MRP;
             # switch_on_non_atom on a VECT2o, 68014)
             'sona_direct_mrp': ('S_OTHER_ROW_MRP', 'switch_on_non_atom'),
@@ -2367,7 +2412,13 @@ BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               0xc5: dict(name='b_shift_left', form='astage', at=0x263),
               # b_shift_right on a REFo to an unbound variable (x; boot/0
               # 760056): continuation 265 / 266 (free, as 263)
-              0xc6: dict(name='b_shift_right', form='astage', at=0x265)}
+              0xc6: dict(name='b_shift_right', form='astage', at=0x265),
+              # F4 twenty-seventh milestone: b_vector_element on an unbound
+              # operand (boot/0 13475527), a two-cell instruction (2 in, 2
+              # out, as set_vector_element's form): 2cc := jump 267, the
+              # instruction at 267 / 268, get_value 269 / 26a, proceed 26b
+              # (free: named by no S2 immediate, f4_ahead2 dsites)
+              0xcc: dict(name='b_vector_element', form='jump', at=0x267)}
 BB_SUSPEND_OFF = set()           # opcodes whose cells are left out
 BB_SUSPEND_CONT_OFF = set()      # opcodes whose A-stage rule / jump is left out
 BB_SUSPEND_GETV_OFF = set()      # opcodes whose get_value is left out
@@ -3084,6 +3135,20 @@ def _inj_jr_plus1():
                           for n, v in c['sregw']]
         return orig(self, c)
     PU.PU.commit = commit
+
+
+@injection('sve_chain2_tdar_0d93')
+def _inj_chain2_tdar_0d93():
+    """F4 twenty-seventh milestone, the rival 2 of decision 35: 0d94's case
+    on tag 09, the TGIF 3 tag 0d93 writes (TDAR := the TGT column 5 byte of
+    tag 09, set at 0d93), not 0dc0's held set-up"""
+    orig = PU.PU.step
+
+    def step(self, upc):
+        if upc == 0x0d94:
+            self.tdar = (len(self.trace) - 1, self.tgt[5][0x09])
+        return orig(self, upc)
+    PU.PU.step = step
 
 
 # F4 second milestone: each word-scoped reading, set-up form and FINDING
