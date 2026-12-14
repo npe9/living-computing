@@ -100,6 +100,17 @@ def unify(m, a, b):
         if kb == 'hook' and ka == 'value' and len(rb) == 2 and rb[0][0] == REF \
                 and rb[1][0] == REF and 'gv_hook_chain_free_off' not in pimf.INJECTED:
             free_refo(m, rb[0], VECT1o)
+        # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 15141632, A[y] a
+        # chain of three REFo to a hooked variable, HELD 56 words 38b0-38b3
+        # 0c0c 0c15 0e38 0e75, 0e60 0e3d-0e40 twice, 0e72 .. 0a59 .. 0b24):
+        # each cell but the last freed in chain order (0e3d, R19 :=
+        # {VECT1o, cell}), then the wake through the last as through one.
+        # INFERENCE (one case).  Injection 'gv_hook_chain3_free_off'
+        elif kb == 'hook' and ka == 'value' and len(rb) >= 3 and all(r[0] == REF for r in rb) \
+                and 'gv_hook_chain3_free_off' not in pimf.INJECTED:
+            for r in rb[:-1]:
+                free_refo(m, r, VECT1o)
+            rb = rb[-1:]
         # F4 eighteenth milestone (OBSERVED, ipl:boot/0 4094, decision 25's
         # OURS get_value 4, 2 at 242 after the D-code string_operation: A4
         # a STRGo held directly, A2 REFo -> a cell holding REFo -> {UNDF,
@@ -164,21 +175,30 @@ def unify(m, a, b):
         free_refo(m, rb[0], VECT1o)
         m.setM(wa[1], (REF, wb[1]))
     elif ka == 'var' and (kb == 'var' or kb == 'hook' and m.M(wb[1])[0] == HOOK
-                          and 'pimf_gv_vh_xchain2_off' not in pimf.INJECTED) \
+                          and 'gv_vh_xchain2_off' not in pimf.INJECTED) \
             and m.name == 'get_value' and len(ra) == 2 \
-            and len(rb) == 1 and ra[0][0] == REF and ra[1][0] == REF and rb[0][0] == REF \
-            and wa[1] != wb[1] and 'pimf_gv_vv_xchain2_off' not in pimf.INJECTED:
+            and (len(rb) == 1 or len(rb) == 2 and rb[1][0] == REF and kb == 'var'
+                 and 'gv_vv_xychain2_off' not in pimf.INJECTED) \
+            and ra[0][0] == REF and ra[1][0] == REF and rb[0][0] == REF \
+            and wa[1] != wb[1] and 'gv_vv_xchain2_off' not in pimf.INJECTED:
+        # (both two REFo away: OBSERVED ipl:boot/0 15191833, HELD 21 words
+        # .. 0e38 0e75 0e60 0e3d-0e40 0e72 .. 2e6f: A[y]'s first cell freed
+        # at 0e3d (R19 := {VECT1o, cell}, as gv_vv_chain2's), A[x]'s
+        # chain kept, then the same bind.  Injection 'gv_vv_xychain2_off')
+        if len(rb) == 2:
+            free_refo(m, rb[0], VECT1o)
         # (A[y]'s variable hooked, {HOOKo, goal}: the same 16 words with
         # 0954 0955 for 0950 0951, the hook stays, as the one-REFo var-hook
         # arm below; OBSERVED ipl:boot/0 13479147.  Injection
-        # 'pimf_gv_vh_xchain2_off')
+        # 'gv_vh_xchain2_off')
         # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13479079, HELD 16
         # words 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e72 0c10 0c11 0800 0950
         # 0951 2e0f 2e00 2e6f): A[x] two REFo away from its variable, A[y]
-        # one: nothing freed (A[x]'s walk 0e38 0e75 0e72 writes no cell,
-        # unlike A[y]'s 0e3d / 0e3e above), then [A[x]'s variable] :=
+        # one: nothing freed (0e38 0e75 0e72 is A[y]'s walk; A[x]'s chain
+        # is followed by no word that frees, unlike A[y]'s 0e3d / 0e3e
+        # above), then [A[x]'s variable] :=
         # {REFo, A[y]'s cell} as the one-REFo arm below.  INFERENCE (one
-        # case).  Injection 'pimf_gv_vv_xchain2_off' (the old raise)
+        # case).  Injection 'gv_vv_xchain2_off' (the old raise)
         m.setM(wa[1], (REF, wb[1]))
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and (ra[0][0] == REF or ra[0][0] == REFx and rb[0][0] == REF
@@ -233,7 +253,8 @@ def unify(m, a, b):
         free_refo(m, rb[0], VECT1o)
         m.setM(wa[1], (REF, wb[1]))
     elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
-            and len(rb) == 1 and ra[0][0] == REF and rb[0][0] == REF \
+            and len(rb) == 1 and rb[0][0] == REF \
+            and (ra[0][0] == REF or ra[0][0] == REFx and 'gv_xrefx_var_hook_off' not in pimf.INJECTED) \
             and (m.M(wb[1])[0] & ~1 == HOOK
                  # F4 twenty-first milestone (OBSERVED ipl:boot/0 5561, HELD
                  # 16 words 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e72 0c10 0c11
@@ -244,7 +265,12 @@ def unify(m, a, b):
         # F4 tenth milestone (SYNTHETIC on the held words, f4_arms
         # gv_var_hook): A[x] unbound, A[y]'s variable hooked: [A[x]'s cell]
         # := {REFo, A[y]'s cell}, as the var-var arm (the hook stays)
-        m.setM(wa[1], (REF, wb[1]))
+        # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 15191641, A[x]
+        # one REFx away, A[y]'s variable HOOKx, HELD 18 words 38a4-38a6
+        # 38af 0c12 0c15 0e38 0e75 0e72 0c13 0c14 0801 0954 0955 2e0f 2e00
+        # 2e6f 2e70): {REFx, A[y]'s cell}, the REFx's MRB (2e70), as the
+        # var-var arm's xrefx.  Injection 'gv_xrefx_var_hook_off'
+        m.setM(wa[1], (ra[0][0], wb[1]))
     elif ka == 'hook' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and rb[0][0] == REF \
             and (ra[0][0] == REF or ra[0][0] == REFx and 'gv_xrefx_hook_var_off' not in pimf.INJECTED) \
@@ -373,15 +399,15 @@ def bind_hook(m, var, refs, value, hookx_marks=True, y_side=False):
     # first cell freed as get_bound_value's, when the chain is A[x]'s
     # (A[y]'s is freed by unify's gv_hook_chain_free, 0e3d / 0e3e, before
     # this: y_side).  Injection
-    # 'pimf_gv_hook_chain2_free_off' (get_bound_value only, as before)
+    # 'gv_hook_chain2_free_off' (get_bound_value only, as before)
     if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
             and (m.name == 'get_bound_value' or m.name == 'get_value' and not y_side
-                 and 'pimf_gv_hook_chain2_free_off' not in pimf.INJECTED
+                 and 'gv_hook_chain2_free_off' not in pimf.INJECTED
                  # (get_atom the same: OBSERVED ipl:boot/0 13479159, HELD
                  # 47 words 3818 3819 0cda 0cdb 0d52 0cf1-0cf5 0cf8 0cf9 381a
                  # 0c00 0c01 0c26 09fa .. 0b24; injection
-                 # 'pimf_gat_hook_chain2_free_off')
-                 or m.name.startswith('get_atom') and 'pimf_gat_hook_chain2_free_off' not in pimf.INJECTED) \
+                 # 'gat_hook_chain2_free_off')
+                 or m.name.startswith('get_atom') and 'gat_hook_chain2_free_off' not in pimf.INJECTED) \
             and 'gbv_hook_chain2_free_off' not in pimf.INJECTED:
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 72072): a REFo to
         # a REFo to a HOOKed variable: the first cell freed (0cf8 / 0cf9:
@@ -657,7 +683,7 @@ def reuse_tail_bound(cdr, kind, t, refs):
     to a bound LISTo (MRB off), the next message.  Other bound tails (a
     longer chain, a LISTx, [], a vector) are NOT run"""
     return (kind == 'value' and cdr[0] == REF and len(refs) == 1 and t[0] == LIST
-            and 'pimf_merger_reuse_loop_off' not in pimf.INJECTED)
+            and 'merger_reuse_loop_off' not in pimf.INJECTED)
 
 
 def reuse_list_check(m, v):
@@ -712,9 +738,9 @@ def merger_message(m, c, rec, v):
             # word, 0dfb; the single-reference collection), and the loop
             # takes the next cons through the same arm, so that cell is the
             # next pass's new variable (3d01's pop).  Injections
-            # 'pimf_merger_reuse_loop_off' (the old raise),
-            # 'pimf_merger_reuse_loop_keep' (the cell not freed)
-            if 'pimf_merger_reuse_loop_keep' not in pimf.INJECTED:
+            # 'merger_reuse_loop_off' (the old raise),
+            # 'merger_reuse_loop_keep' (the cell not freed)
+            if 'merger_reuse_loop_keep' not in pimf.INJECTED:
                 free_refo(m, cdr, VECT1o)
             return t
         m.setM(t[1], (REF, c))
@@ -837,11 +863,11 @@ def other_entry_ok(m, g, n, gs=None):
     (the one-noting chain), all of one priority whose entry E is another
     than the current one: the first takes E empty (the event arm), the
     rest are pushed on it (4d21 returns).  Goals of different entries NOT
-    run.  Injection 'pimf_wake_many_other_off' (the old raise)"""
+    run.  Injection 'wake_many_other_off' (the old raise)"""
     if 'wake_other_entry_off' in pimf.INJECTED:
         return False
     if n != 1:
-        if not gs or 'pimf_wake_many_other_off' in pimf.INJECTED:
+        if not gs or 'wake_many_other_off' in pimf.INJECTED:
             return False
         es = {pimf.prio_entry(m, m.M(x + 13)[1]) for x in gs}
         if len(es) != 1:

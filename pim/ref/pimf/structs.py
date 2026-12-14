@@ -37,8 +37,15 @@ def rv_shared(m, sp, c):
         last = w
         w = m.M(w[1])
         n += 1
-        if n > 2:
-            raise Unreached('read_variable (shared): a chain of %d REFs, not run' % n)
+        if n > 64:
+            raise Unreached('read_variable (shared): a cycle')
+    # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 14350830, a REFo then
+    # two REFx to an ATOMx, HELD 15 words 34a0 34a1, 349c 349d 3460 / 3461
+    # per REF, 3465 3459): a longer chain to an atomic value is walked the
+    # same way (A[x] and the cell := the value, MRB off).  Longer chains to
+    # other ends NOT run.  Injection 'rv_shared_chain3_off'
+    if n > 2 and (w[0] & ~1 not in (INT, ATOM) or 'rv_shared_chain3_off' in pimf.INJECTED):
+        raise Unreached('read_variable (shared): a chain of %d REFs, not run' % n)
     if w[0] not in RV_SHARED_RUN or 'rv_shared_rows_off' in pimf.INJECTED and w[0] not in (0, 2, 3) \
             or w[0] == 0x1c and 'rv_shared_1c_off' in pimf.INJECTED:   # (1c: f4_segments 1282 / 2023, F4 twenty-third)
         raise Unreached('read_variable (shared, 349c): the end %s, that row not run' % fmt(w))
@@ -83,13 +90,13 @@ def read_variable_34a0(m):
             raise Unreached('read_variable: a variable in the cell itself')
         m.setA(m.x, c)
         retag_r19(m)
-        if 'pimf_xr_carry_rv_off' not in pimf.INJECTED:
+        if 'xr_carry_rv_off' not in pimf.INJECTED:
             # F4 twenty-eighth milestone (decision 34's shadow carried; read
             # at ipl:boot/0 13478076): a value held in the cell, HELD 34a0
             # 34a1 34a2 3490 | tag, none of which writes XR (3494 for an
             # INT): XR as the previous instruction left it.  INFERENCE
             # (mekbn; the other tags' rows of 3490 NOT read).  Injection
-            # 'pimf_xr_carry_rv_off'
+            # 'xr_carry_rv_off'
             m.xr = m.xr_prev
     elif c[0] == REFx:
         t = m.M(c[1])
@@ -242,7 +249,7 @@ def read_variable_34a0(m):
             m.setM(sp[1], v)
             retag_r19(m)
         elif t[0] == REF | 1 and refx_chain_atomic(m, t) is not None \
-                and 'pimf_rv_refo_refx_atomic_off' not in pimf.INJECTED:
+                and 'rv_refo_refx_atomic_off' not in pimf.INJECTED:
             # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13482764, a
             # REFo to a chain of four REFx to an ATOMx, HELD 19 words
             # 34a0-34a2 3498 3499 3441 3456 3457, 3461 349c 349d x3, 3465
@@ -251,7 +258,7 @@ def read_variable_34a0(m):
             # the REFx walk to the value; A[x] and the cell := the atomic
             # value with its MRB off (3459, as read_refx_atomic's 3464 /
             # 3459).  INFERENCE (one case, an ATOMx).  Injection
-            # 'pimf_rv_refo_refx_atomic_off' (the old raise)
+            # 'rv_refo_refx_atomic_off' (the old raise)
             v = refx_chain_atomic(m, t)
             m.setA(m.x, v)
             m.setM(sp[1], v)
@@ -509,9 +516,9 @@ def set_vector_element_5007(m):
     # {VECT1o, cell}: decision 35's stamp on the ALU value), the second at
     # 0d95 (the same), then the element written as for one REFo.
     # INFERENCE (one case: a long vector, MRB off).  Injection
-    # 'pimf_sve_chain2_bound_off' (the old raise)
+    # 'sve_chain2_bound_off' (the old raise)
     bound2 = v is not None and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
-        and not v[0] & 1 and 'pimf_sve_chain2_bound_off' not in pimf.INJECTED
+        and not v[0] & 1 and 'sve_chain2_bound_off' not in pimf.INJECTED
     if v is None or len(refs) > 1 and not bound2 or (refs and refs[0][0] != REF) \
             or (v[0] & 1 and not mrb_ok):
         raise Unreached('set_vector_element on %s' % fmt(m.A(m.x)))

@@ -1448,6 +1448,10 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # REFx to an unbound variable, decision 31's row 2984 'call
             # 0d87', return 2985; as above)
             ('bb_susp_frame_bshl', {0x2985}, 'END_PENDING_FRAMES'),
+            # F4 twenty-eighth milestone: b_subtract's (boot/0 15191589, x a
+            # REFx to a hooked variable, decision 31's row 293c 'call
+            # 0d87', return 293d; as above)
+            ('bb_susp_frame_bsub', {0x293d}, 'END_PENDING_FRAMES'),
             # b_shift_right's (boot/0 760056, x a REFo to an unbound
             # variable: 2994 'call 0d87', return 2995)
             ('bb_susp_frame_bshr', {0x2995}, 'END_PENDING_FRAMES'),
@@ -1966,6 +1970,7 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf2_unbound_shl_refx': ('ODPF2_UNBOUND', ('b_shift_left', 0x07, 0x08)),  # 760052 (F4 twenty-fifth)
             'odpf2_unbound_shr_refo': ('ODPF2_UNBOUND', ('b_shift_right', 0x06, 0x08)),  # 760056 (F4 twenty-fifth)
             'odpf2_unbound_shl_hookx': ('ODPF2_UNBOUND', ('b_shift_left', 0x07, 0x0b)),  # 760078 (F4 twenty-fifth)
+            'odpf2_unbound_sub_hookx': ('ODPF2_UNBOUND', ('b_subtract', 0x07, 0x0b)),  # 15191589 (F4 twenty-eighth)
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
             'wint_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_integer'),
@@ -1985,6 +1990,9 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             # (read_variable's {REFx, the variable} handed on; HOOKx's row
             # as put_marked_value's)
             'odpf0_refx_wmv_hookx': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0b)),   # 13475096
+            # F4 twenty-eighth milestone: write_marked_value on a REFx to a
+            # HOOKo (boot/0 15260231; decision 32's row, as the others)
+            'odpf0_refx_wmv_hooko': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0a)),   # 15260231
             # an operand held directly, MRB off: MRP false (setup.S_OTHER_ROW_MRP;
             # switch_on_non_atom on a VECT2o, 68014)
             'sona_direct_mrp': ('S_OTHER_ROW_MRP', 'switch_on_non_atom'),
@@ -2443,7 +2451,12 @@ BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               # out, as set_vector_element's form): 2cc := jump 267, the
               # instruction at 267 / 268, get_value 269 / 26a, proceed 26b
               # (free: named by no S2 immediate, f4_ahead2 dsites)
-              0xcc: dict(name='b_vector_element', form='jump', at=0x267)}
+              0xcc: dict(name='b_vector_element', form='jump', at=0x267),
+              # F4 twenty-eighth milestone: b_subtract on a REFx to a hooked
+              # variable (x; boot/0 15191589, owner decision 31's unbound
+              # row): continuation 26c / 26d (free: named by no S2
+              # immediate, f4_ahead2 dsites)
+              0xc1: dict(name='b_subtract', form='astage', at=0x26c)}
 BB_SUSPEND_OFF = set()           # opcodes whose cells are left out
 BB_SUSPEND_CONT_OFF = set()      # opcodes whose A-stage rule / jump is left out
 BB_SUSPEND_GETV_OFF = set()      # opcodes whose get_value is left out
@@ -3305,7 +3318,18 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            # F4 twenty-seventh milestone (decision 35 and the run past 13474512)
            'sve_chain2_off', 'bb_suspend_chain2_off', 'bve_refo_refx_unbound_off',
            'rv_refo_refx_unbound_off', 'rv_refx_hookx_off', 'sonl_chain2_unbound_off',
-           'sonl_refx_hookx_off', 'goal_ext12_off', 'rv_refx_chain_off'):
+           'sonl_refx_hookx_off', 'goal_ext12_off', 'rv_refx_chain_off',
+           # F4 twenty-eighth milestone (the merger reuse arm's loop and the
+           # run past 13476457)
+           'merger_reuse_loop_off', 'merger_reuse_loop_keep', 'sonl_refx_atomx_off',
+           'sve_chain2_bound_off', 'wake_many_other_off', 'xr_sonv_off', 'xr_carry_wint_off',
+           'xr_carry_rv_off', 'bve_refo2_unbound_off', 'gv_hook_chain2_free_off',
+           'gv_vv_xchain2_off', 'gv_vh_xchain2_off', 'gat_hook_chain2_free_off',
+           'sonv_refx_hookx_off', 'rv_refo_refx_atomic_off', 'wait_refx_hookx_off',
+           'bve_refo_refx_atomic_off', 'bve_refo_vect3_off', 'rv_shared_chain3_off',
+           'smv_refx_undf_off', 'wait_refo_hookx_off', 'smv_refx_hookx_off', 'bve_refx_atomic_off',
+           'wait_ref_atomx_off', 'sonv_refo_hookx_off', 'gv_hook_chain3_free_off', 'nv_small1_off',
+           'bve_refo_unbound_off', 'bve_refo_hookx_off', 'bsub_hookx_off', 'gv_xrefx_var_hook_off', 'gv_vv_xychain2_off', 'ns_class_b_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

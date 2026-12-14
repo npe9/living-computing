@@ -186,6 +186,11 @@ def body_operand(m, n, pos, prior=()):
 # vector (F4 twenty-third milestone, ipl:boot/0 555246 INTo, 555362 STRGo,
 # 555447 LISTo, 555517 VECT2o)
 BVE_REFO_RUN = {INT, STRG, pimf.LIST, VECT0 + 4}
+# F4 twenty-eighth milestone (OBSERVED ipl:boot/0 14251402, a VECT2x's
+# element a REFo to a VECT3o, HELD 36 words .. 0df6 0e0b 0dfb 502f 5003
+# 3df6 3df7 3e0b 5004-5006): the same arm, VECT3x into the cell.
+# Injection 'bve_refo_vect3_off'
+BVE_REFO_VECT3 = VECT0 + 6
 
 
 @routine('b_vector_element')
@@ -204,7 +209,9 @@ def b_vector_element_5000(m):
     if not i[1] < n:
         raise Unreached('b_vector_element: index %d of %d (the exception)' % (i[1], n))
     raw = m.M(base + i[1])
-    if v[0] & 1 and raw[0] == REF and m.M(raw[1])[0] in BVE_REFO_RUN and 'bve_refo_atomic_off' not in pimf.INJECTED:
+    if v[0] & 1 and raw[0] == REF and (m.M(raw[1])[0] in BVE_REFO_RUN or m.M(raw[1])[0] == BVE_REFO_VECT3
+                                         and 'bve_refo_vect3_off' not in pimf.INJECTED) \
+            and 'bve_refo_atomic_off' not in pimf.INJECTED:
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 555246, an MRB-on
         # vector whose element is a REFo to an INTo, HELD 37 words; 555362
         # STRGo, 555447 LISTo): the element cell := the value (a pointer
@@ -213,7 +220,7 @@ def b_vector_element_5000(m):
         # body_operand's), A[z] := the same value.  Injection
         # 'bve_refo_atomic_off' (the old raise)
         t = m.M(raw[1])
-        if t[0] in (STRG, pimf.LIST, VECT0 + 4):
+        if t[0] in (STRG, pimf.LIST, VECT0 + 4, BVE_REFO_VECT3):
             t = mrb_on(t)
         m.setM(base + i[1], t)
         free_refo(m, raw, VECT1)
@@ -255,9 +262,34 @@ def b_vector_element_5000(m):
         m.setA(w4, v)
         end_two_cells(m)
         return
-    if v[0] & 1 and raw[0] == REF and 'bve_refo_refx_unbound_off' not in pimf.INJECTED:
+    if v[0] & 1 and raw[0] == REFx and 'bve_refx_atomic_off' not in pimf.INJECTED:
         ev, erefs = sderef(m, raw)
-        if ev is None and len(erefs) >= 2 and all(r[0] == REFx for r in erefs[1:]):
+        if ev is not None and all(r[0] == REFx for r in erefs) and ev[0] & ~1 in (INT, pimf.ATOM):
+            # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 14421869, an
+            # MRB-on VECT2x whose element is a REFx to an ATOMx, HELD 36
+            # words .. 4d70-4d73 4d7b 0df3 0e35 0e36 0e25 502f 5003 3df6
+            # 3df7 3e02 5004-5006): the element cell := the value with its
+            # MRB off, nothing freed, A[z] := the same (as through a REFo
+            # then REFx, above).  INFERENCE (one case).  Injection
+            # 'bve_refx_atomic_off'
+            t = (ev[0] & ~1, ev[1])
+            m.setM(base + i[1], t)
+            size_r03(m, v, n)
+            m.setA(m.z, t)
+            m.setA(w4, v)
+            end_two_cells(m)
+            return
+    if v[0] & 1 and raw[0] == REF and 'bve_refo_refx_unbound_off' not in pimf.INJECTED:
+        # (a HOOKx at the end as an unbound variable: F4 twenty-eighth
+        # milestone, OBSERVED ipl:boot/0 15187893, one REFo to a HOOKx, the
+        # same 35 words; injection 'bve_refo_hookx_off')
+        ev, erefs = sderef(m, raw, hooked=() if 'bve_refo_hookx_off' in pimf.INJECTED else (0x0b,))
+        # (one REFo, the variable its cell: F4 twenty-eighth milestone,
+        # OBSERVED ipl:boot/0 15187528, an MRB-on VECT1x, HELD 35 words ..
+        # 4d78 0df0 0df6 0e12 502f 5003 3df6 3df7 3e00 5004-5006: the same,
+        # {REFx, the variable}; injection 'bve_refo_unbound_off')
+        if ev is None and (len(erefs) >= 2 or len(erefs) == 1 and 'bve_refo_unbound_off' not in pimf.INJECTED) \
+                and all(r[0] == REFx for r in erefs[1:]):
             # F4 twenty-seventh milestone (OBSERVED ipl:boot/0 13474774, an
             # MRB-on VECT2x whose element is a REFo, then five REFx, to an
             # unbound variable, HELD 54 words 5000-5002 501a-502e 4d70-4d78
@@ -273,8 +305,25 @@ def b_vector_element_5000(m):
             m.setA(w4, v)
             end_two_cells(m)
             return
+        if ev is not None and len(erefs) >= 2 and all(r[0] == REFx for r in erefs[1:]) \
+                and ev[0] & ~1 in (INT, pimf.ATOM) and 'bve_refo_refx_atomic_off' not in pimf.INJECTED:
+            # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 14250643, an
+            # MRB-on VECT3x whose element is a REFo, then three REFx, to an
+            # ATOMx, HELD 47 words 5000-5002 501a-502e 4d70-4d78 0df0 0df6
+            # 0e01, 0e35 0e36 0e21 x3, 0e35 0e36 0e25, 502f 5003 3df6 3df7
+            # 3e02 5004-5006): the element cell := the value with its MRB
+            # off, nothing freed, A[z] := the same (as bve_refo_atomicx's
+            # 3e02 and the REFx walk of bve_refo_refx_unbound's).
+            # INFERENCE (one case).  Injection 'bve_refo_refx_atomic_off'
+            t = (ev[0] & ~1, ev[1])
+            m.setM(base + i[1], t)
+            size_r03(m, v, n)
+            m.setA(m.z, t)
+            m.setA(w4, v)
+            end_two_cells(m)
+            return
         if ev is None and len(erefs) == 2 and erefs[1][0] == REF \
-                and 'pimf_bve_refo2_unbound_off' not in pimf.INJECTED:
+                and 'bve_refo2_unbound_off' not in pimf.INJECTED:
             # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13478943, an
             # MRB-on VECT2x whose element is a chain of two REFo to an
             # unbound variable, HELD 40 words 5000-5002 501a-5021 502d 502e
@@ -283,7 +332,7 @@ def b_vector_element_5000(m):
             # (0df7: the cell := R19's word, R19 := {VECT1o, cell}), the
             # element cell := {REFx, the variable} (the last reference, MRB
             # on: shared), A[z] := the same.  INFERENCE (one case).
-            # Injection 'pimf_bve_refo2_unbound_off' (the old raise)
+            # Injection 'bve_refo2_unbound_off' (the old raise)
             free_refo(m, raw, VECT1)
             t = (REFx, erefs[-1][1])
             m.setM(base + i[1], t)
@@ -667,6 +716,12 @@ def _new_string_cell(m, n):
         return m.popn(8)
     if 17 <= n <= 32 and 'new_string_big_off' not in pimf.INJECTED:
         return _pop_big(m, 0xa)
+    if 33 <= n <= 64 and 'ns_class_b_off' not in pimf.INJECTED:
+        # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 15308181, 38
+        # cells, HELD 84 words .. 1eeb 1f07-1f0a 1e3a 3359 335a 335f-3363
+        # ..): 33-64 cells off (10 : b), as new_vector's 64 (twenty-third).
+        # INFERENCE for sizes other than 38.  Injection 'ns_class_b_off'
+        return _pop_big(m, 0xb)
     if n in NS_R1B_RUN and 'new_string_r1b_off' not in pimf.INJECTED \
             and not (n != 9 and 'new_string_r1b11_off' in pimf.INJECTED):
         # (11 and 10: F4 twenty-second milestone, OBSERVED ipl:boot/0 71256 and 74499, HELD
