@@ -216,7 +216,7 @@ tested code 37, which the drive never sends: it types `%` as JIS
 | swept_size_ignored | psi/standin/coordinator.esp | test_frames, test_pmacs_window, test_t5_save_memory, test_t7_frames, test_t7_killed |
 | save_words_changed | psi/standin/pmacs_program_editor.esp | test_frames, test_pmacs_echo, test_t7_saved |
 | percent_not_typed | psi/standin/editor_command_interpreter.esp | test_catalogue, test_frames, test_held_transcript, test_sin_runs, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window, test_text_pane, test_typed_equals_placed |
-| new_buffers_named_main | psi/standin/standard_editor.esp | test_frames, test_pmacs_buffers |
+| new_buffers_named_main | psi/standin/standard_editor.esp | test_frames, test_pmacs_buffers, test_t7_frames (2026-12-14: OBSERVED on re-run after live fault (g), which gives each Pmacs program its own pool; test_t7_frames newly fails) |
 | post_queue_lifo | psi/standin/post_queue.esp | test_post_queue_order |
 | set_substring_offset | psi/espc.py | test_frames, test_set_substring, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_variables, test_t7_window |
 | immediate_over_255 | psi/espc.py | test_catalogue, test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_window |

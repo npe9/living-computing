@@ -82,7 +82,8 @@
       "new": "new_buffer(Editor, Path, B) :- ident(Path, _), pooled_new(Editor, B, \"main\"), !;",
       "expect": [
         "test_frames",
-        "test_pmacs_buffers"
+        "test_pmacs_buffers",
+        "test_t7_frames"
       ]
     },
     {

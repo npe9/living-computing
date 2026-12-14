@@ -856,7 +856,7 @@ class LiveMemory(unittest.TestCase):
         sess = L.Session(L.Screen(None))
         m = sess.m
         src = L.file_source(evs, L.Input())
-        shas, bad, first = [], [], []
+        shas, bad, first, seen = [], [], [], []
         pool = K.ClassRef('simpos##editor_text_buffer')
 
         def nb():
@@ -864,7 +864,13 @@ class LiveMemory(unittest.TestCase):
             if first:
                 shas.append(windev.pbm_sha256(sess.dev.frame)[:16])
             first.append(1)
-            p = K.deref(m.get_slot(pool, 'pool'))
+            # the Pmacs program's own pool (its editor's, live fault (g)
+            # 2026-12-14) once it runs, before that the system's
+            w = K.deref(m.get_slot(K.ClassRef('simpos##pmacs'), 'last'))
+            p = K.deref(m.get_slot(K.deref(m.get_slot(w, 'editor')), 'pool') if w != 0 else
+                        m.get_slot(pool, 'pool'))
+            if w != 0:
+                seen.append(1)
             while isinstance(p, K.Cons):
                 b = K.deref(p.args[0])
                 text = K.deref(m.get_slot(b, 'text'))
@@ -886,6 +892,7 @@ class LiveMemory(unittest.TestCase):
         digest = hashlib.sha256(''.join(shas).encode()).hexdigest()[:16]
         self.assertEqual((len(shas), digest, windev.pbm_sha256(sess.dev.frame)[:16]), self.LONG_EDIT)
         self.assertEqual(bad, [])
+        self.assertGreater(len(seen), 1000)
 
 
 if __name__ == '__main__':
