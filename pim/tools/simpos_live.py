@@ -697,6 +697,11 @@ def live(argv):
             pre.append((t_end, 'S', [prog]))
     d = tempfile.mkdtemp(prefix='simpos_live')
     extra = [argv[i + 1] for i, a in enumerate(argv) if a == '--viewer-arg']
+    # the frame at its full size (owner 2026-12-14: "don't compress the
+    # window to fit the screen, I can move it to a larger screen"); --fit
+    # shrinks it to the display as before (OURS)
+    if '--fit' not in argv and '--no-fit' not in extra:
+        extra = ['--no-fit'] + extra
     vp = subprocess.Popen([viewer, 'v.sock', '--scale', scale] + extra, cwd=d)
     cwd = os.getcwd()
     os.chdir(d)                         # the socket's path is short (sun_path)

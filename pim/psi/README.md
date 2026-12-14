@@ -98,6 +98,11 @@ window to stop. Everything you see is the stand-in SIMPOS on kl0
 stand-ins, labelled in `standin/*.esp`; no PIMOS is run, the login is
 local as `pmpsi`).
 
+The window is the whole 1,280 x 1,024 frame, one dot a pixel, even when it
+is larger than the display (owner 2026-12-14: move it to a larger screen);
+`tools/simpos.sh --fit` shrinks it to the display instead, `--scale 2`
+doubles it.
+
 What to do:
 - **The system menu**: the right button twice on the background (the
   PSI's mouse#rr). `debugger`, `pmacs`, `librarian`, `file` (the file
