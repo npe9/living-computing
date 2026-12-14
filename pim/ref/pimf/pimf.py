@@ -617,7 +617,12 @@ def execute_4cc0(m):
     if m.s.flags.get('slit_check'):
         return execute_slit(m)
     crr = m.R(0x15)
-    if (crr[1] < 2 or crr[1] == 2 and 'exec_runout2_off' not in INJECTED) \
+    # (crr negative, -1: F4 twenty-eighth milestone, OBSERVED ipl:boot/0
+    # 17676636, HELD 33 words, the same path: 4cc1 takes the sign of crr - 2,
+    # so a negative crr is a run-out too, R15 := crr - 1.  Injection
+    # 'exec_runout_neg_off' (crr compared unsigned, the old reading))
+    neg = crr[1] & 0x80000000 and 'exec_runout_neg_off' not in INJECTED
+    if (crr[1] < 2 or neg or crr[1] == 2 and 'exec_runout2_off' not in INJECTED) \
             and 'exec_runout_off' not in INJECTED:
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 660894, crr 1,
         # HELD 34 words 4cc0-4cc2 4cc4 4cd3 4cf4-4cf7 1c2c-1c32 4d02 4d00
@@ -629,7 +634,7 @@ def execute_4cc0(m):
         # (crr 2: F4 twenty-fifth milestone, OBSERVED ipl:boot/0 1274352,
         # HELD 37 words, the same path: crr - 2 = 0 is a run-out too, R15
         # := 1.  Injection 'exec_runout2_off' (crr - 2, the label))
-        if crr[1] not in (1, 2):
+        if crr[1] not in (1, 2, M32):
             raise Unreached('execute: crr %d at the run-out, not run' % crr[1])
         return execute_slit(m, runout=True)
     m.setR(0x15, (crr[0], (crr[1] - 2) & M32))
@@ -1087,7 +1092,10 @@ def proceed_216c(m):
     m.setM(g[1], (VECT0x, m.R(0x1b)[1]))
     m.setR(0x1b, (INT, g[1]))
     crr = m.R(0x15)
-    if crr[1] - 1 <= 0:
+    # (a negative crr, F4 twenty-eighth milestone, OBSERVED ipl:boot/0
+    # 17676637 after execute's run-out on crr -1: 216e's sign test, so the
+    # run-out arm too.  Injection 'proceed_runout_neg_off' (unsigned))
+    if crr[1] - 1 <= 0 or crr[1] & 0x80000000 and 'proceed_runout_neg_off' not in INJECTED:
         # F4 twenty-fourth milestone (owner decision 33): the held run-out
         # arm 216d-2224 (shoen.crr_runout)
         import shoen

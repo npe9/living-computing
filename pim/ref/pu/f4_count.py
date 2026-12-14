@@ -1104,6 +1104,53 @@ INJECT = {
     'b_shift_right_susp_unlaid@boot': {'_boot': True, 'matched': 760056, 'stop': ('pimf', 760056, 'e00005a5', 'b_shift_right'), 'end_diff': 0},   # F4 twenty-fifth
     'b_shift_right_susp_cont_off@boot': {'_boot': True, 'matched': 822781, 'stop': ('pimf', 822781, '000002c7', 'b_and'), 'end_diff': 0},   # F4 twenty-fifth
     'b_shift_right_susp_getv_off@boot': {'_boot': True, 'matched': 1027930, 'stop': ('pimf', 1027930, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 twenty-fifth
+    'b_subtract_susp_cont_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'b_subtract_susp_getv_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'b_subtract_susp_unlaid@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'off_bb_susp_frame_bsub@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'off_bve_elem_vect1_w1d@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'off_odpf0_refx_wmv_hooko@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'off_odpf2_unbound_sub_hookx@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_bsub_hookx_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_bve_refo_hookx_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_bve_refo_refx_atomic_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_bve_refo_unbound_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_bve_refo_vect1_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_bve_refo_vect3_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_bve_refo2_unbound_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_bve_refx_atomic_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_exec_runout_neg_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_proceed_runout_neg_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_gat_hook_chain2_free_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_gv_hook_chain2_free_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_gv_hook_chain3_free_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_gv_hook_value_ychain2_free_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_gv_value_ychain2_free_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_gv_value_ychain3_free_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_gv_vh_xchain2_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_gv_vv_chain3_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_gv_vv_xchain2_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_gv_vv_xychain2_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_gv_xrefx_var_hook_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_merger_reuse_loop_keep@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_merger_reuse_loop_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_ns_class_b_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_nv_small1_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_rv_refo_refx_atomic_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_rv_shared_chain3_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_smv_refx_hookx_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_smv_refx_undf_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_sonl_refx_atomx_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_sonv_refo_hookx_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_sonv_refx_hookx_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_sve_chain2_bound_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_wait_ref_atomx_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_wait_refo_hookx_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_wait_refx_hookx_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_wake_many_other_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_xr_carry_rv_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_xr_carry_wint_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
+    'pimf_xr_sonv_off@boot': {'_boot': True, 'matched': None, 'stop': None, 'end_diff': None},   # F4 twenty-eighth (PLACEHOLDER)
 }
 
 
@@ -3333,7 +3380,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'bve_refo_refx_atomic_off', 'bve_refo_vect3_off', 'rv_shared_chain3_off',
            'smv_refx_undf_off', 'wait_refo_hookx_off', 'smv_refx_hookx_off', 'bve_refx_atomic_off',
            'wait_ref_atomx_off', 'sonv_refo_hookx_off', 'gv_hook_chain3_free_off', 'nv_small1_off',
-           'bve_refo_unbound_off', 'bve_refo_hookx_off', 'bsub_hookx_off', 'gv_xrefx_var_hook_off', 'gv_vv_xychain2_off', 'ns_class_b_off', 'gv_value_ychain2_free_off', 'gv_value_ychain3_free_off', 'gv_vv_chain3_off', 'gv_hook_value_ychain2_free_off', 'bve_refo_vect1_off'):
+           'bve_refo_unbound_off', 'bve_refo_hookx_off', 'bsub_hookx_off', 'gv_xrefx_var_hook_off', 'gv_vv_xychain2_off', 'ns_class_b_off', 'gv_value_ychain2_free_off', 'gv_value_ychain3_free_off', 'gv_vv_chain3_off', 'gv_hook_value_ychain2_free_off', 'bve_refo_vect1_off', 'exec_runout_neg_off', 'proceed_runout_neg_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
