@@ -10,8 +10,8 @@ primer's session on the PSI's screen.
 
 The tape psi/kl1dev_tapes/primer.json was recorded by `kl1dev.py drive
 LINK.pkl --record` (2026-12-14, LINK.pkl 0f15d680..): the user's events
-(kl1dev.script(), the primer's session typed hand-like) and the 111
-exchanges.  The replay runs the PSI side alone, PIMOS's packets from the
+(kl1dev.script(), the primer's session typed hand-like, then an edit and
+a recompile) and the (223 since the development loop was added).  The replay runs the PSI side alone, PIMOS's packets from the
 tape, each of the PSI's checked against the live run's.
 
 Injections, OBSERVED (2026-12-14; tools/injections/kl1dev.json, run by
@@ -44,7 +44,7 @@ import kl1dev as D  # noqa: E402
 import kl0 as K  # noqa: E402
 
 # the replay's final frame (sha256 of the PBM, set dots)
-FINAL_PIN = ('39e329d7693739989a4af74497450912ac56bb9f22e3dd193c821e3389c99bbe', 150436)
+FINAL_PIN = ('97e88201f59e5b1e073bbd37b309a80657640566c4ade4a1d787711919ef5f60', 154182)
 
 
 def frame_pin(fr):
@@ -75,7 +75,7 @@ class Replay(unittest.TestCase):
         self.assertEqual(len(self.sess.exchanges), len(self.t['exchanges']))
         self.assertEqual(len(self.sess.left), 0)
         self.assertEqual(self.stop.cause, 'would suspend')
-        self.assertEqual(len(self.sess.batches), 25)
+        self.assertEqual(len(self.sess.batches), 92)
 
     def test_saved_file(self):
         # Pmacs saved sample1.kl1 (version 1) in >sys>user>pmpsi: the
@@ -83,15 +83,36 @@ class Replay(unittest.TestCase):
         # file (the R7 runs' sample1.kl1)
         import longrun_ipl as L
         d = bytes(L.home_file('sample1.kl1'))
-        self.assertEqual(D.saved_codes(self.sess.m),
-                         [(1, list(struct.unpack('>%dH' % (len(d) // 2), d)))])
+        v1 = list(struct.unpack('>%dH' % (len(d) // 2), d))
+        # version 2 (C-x C-s after the edit): the two guards' 0 made a 1
+        text = D.primer_text().split('\n')
+        for n in (8, 12):
+            ln = text[n - 1]
+            self.assertEqual(ln[D.EDIT_COL], '0')
+            text[n - 1] = ln[:D.EDIT_COL] + '1' + ln[D.EDIT_COL + 1:]
+        import tutorial
+        v2 = tutorial.file_codes('\n'.join(text))
+        self.assertEqual(D.saved_codes(self.sess.m), [(1, v1), (2, v2)])
+
+    def stage(self, name):
+        import winfb
+        fr = winfb.Frame()
+        fr.rows = list(self.frames[name])
+        return fr
 
     def test_console(self):
-        got = D.window_text(self.sess.m, self.sess.dev.frame, 'PIMOS CONSOLE')
+        # the primer's compile (after `!exit`), then the loop's recompile
+        got = D.window_text(self.sess.m, self.stage('compiler_exit'), 'PIMOS CONSOLE')
         for want in ('COMPILE> sample1', 'Compile File : >sys>user>pmpsi>sample1.kl1.1',
                      '[sample1.kl1@0] Compile Module : sample1',
                      'Compile Succeeded : sample1', '"work:: sample1" Loaded',
-                     'COMPILE> !exit', 'Shell>> listener'):
+                     'COMPILE> !exit'):
+            self.assertIn(want, got)
+        got = D.window_text(self.sess.m, self.sess.dev.frame, 'PIMOS CONSOLE')
+        for want in (' The value of task: package is work .',
+                     'Shell>> compile(["sample1"])',
+                     'Compile File : >sys>user>pmpsi>sample1.kl1.2',
+                     'Compile Succeeded : sample1', '"work:: sample1" Updated'):
             self.assertIn(want, got)
 
     def test_compile_read_the_psi_file(self):
@@ -121,14 +142,18 @@ class Replay(unittest.TestCase):
         # the height is whole text lines (pmacs_window text_fits/3): 359 of 361
         self.assertEqual(g, [x1, y1, x2 - x1 + 1, 359])
         got = D.window_text(m, self.sess.dev.frame, 'KL1 Listener')
-        self.assertEqual([ln for ln in got if ln.strip()][:7], [
+        self.assertEqual([ln for ln in got if ln.strip()][:10], [
             '*** KL1 LISTENER (V 3.600 20-May-93) ***',
             'DEFAULT PACKAGE   : pimos',
             'CURRENT DIRECTORY : >sys>user>pmpsi',
             '[1] default_package(work).',
             '[2] sample1:sieve([1,2,3],E,O).',
             ' E =[2]',
-            ' O =[1,3]'])
+            ' O =[1,3]',
+            # after the edit and the recompile, in the same Listener
+            '[3] sample1:sieve([1,2,3],E,O).',
+            ' E =[1,3]',
+            ' O =[2]'])
 
     def test_screen(self):
         # no glyph box drawn; the final frame pinned

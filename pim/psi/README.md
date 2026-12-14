@@ -173,32 +173,45 @@ PIMOS behind the PSI, the PIMOS 2.5 primer's session done by hand
 
 It needs the IPL's link checkpoint (LINK.pkl, not PROMPT.pkl: the prompt
 checkpoint's login and console are fep.py's, and it is refused) and about
-16 GB of memory. Then:
+16 GB of memory. The primer's first two steps, the system menu's `Pseudo
+Multi-PSI` (the CSP) and `boot` typed in its command window
+(primer25.tex:250-290, 412-418), are stood in: PIMOS boots from LINK.pkl
+when the session starts (OURS). Then, from the primer's "Logging In":
 
-1. Wait about 45-65 s (the title says `PIMOS: loading ...`, then `PIMOS is
-   up`): the checkpoint loads (about 15 s) and PIMOS boots (about 30 s).
+1. Wait about 40-60 s (the title says `PIMOS: loading ...`, then `PIMOS is
+   up`): the checkpoint loads (15-30 s) and PIMOS boots (about 25 s).
 2. The system menu (right button twice), `Login PIMOS` (the HELD
    login.com item). In `Pimos remote login`: `local` RETURN, `pimos`
    RETURN, RETURN (no password). PIMOS answers `Good luck!` and its shell
-   opens as `PIMOS CONSOLE` with `Shell>>` (about 1 s).
+   opens as `PIMOS CONSOLE` with `Shell>>` (about 3 s).
 3. The system menu, `pmacs`, sweep its window (left click, move, left
    click). Type the program, e.g. the primer's sample1 (primer25.tex:
    592-605), then C-x C-w `sample1.kl1` RETURN: `write end`. The file is
    in the SIMPOS home directory, >sys>user>pmpsi.
 4. Click in PIMOS CONSOLE and type `compile`, then at `COMPILE>`:
-   `!package work`, `sample1`, `!exit` (a few seconds: `Compile Succeeded
+   `!package work`, `sample1`, `!exit` (about 2 s: `Compile Succeeded
    : sample1`, `"work:: sample1" Loaded`). `!package work` is ours: the
    login user `pimos` has no package of its own, and the held compiler
    answers `module registration error` for `pimos`.
-5. `listener`, then sweep the Listener's window with two left clicks
-   (the primer: "set the position and size of the window ... after
-   clicking"). In ` KL1 Listener`: `default_package(work).`, then
-   `sample1:sieve([1,2,3],E,O).`: ` E =[2]`, ` O =[1,3]` (under 1 s).
+5. `listener &` (the primer's background form; a plain `listener` holds
+   the shell until the Listener ends). The title says `PIMOS asks for a
+   window`: sweep it with two left clicks (the primer: "set the position
+   and size of the window ... after clicking"). In ` KL1 Listener`:
+   `default_package(work).`, then `sample1:sieve([1,2,3],E,O).`:
+   ` E =[2]`, ` O =[1,3]` (under 1 s).
+6. The loop: edit in Pmacs (click the window, then the line), C-x C-s
+   (`sample1.kl1.2`). In PIMOS CONSOLE, once: `setenv task:package = work .`;
+   then after each save `compile(["sample1"])` (the primer's batch form):
+   `"work:: sample1" Updated`. The open Listener runs the new code at once.
+   (`compile sample1` is a syntax error in PIMOS's shell.)
 
-Edit, save (C-x C-s) and type `compile` again to recompile. The same
-session headless: `python3 -I psi/kl1dev.py drive LINK.pkl --png DIR`
-(about 85 s); the tape `kl1dev_tapes/primer.json` replays it in 5 s
-(`test_kl1dev.py`). Screens: `../docs/simpos/screens/kl1dev_*.png`.
+A key in Pmacs or a window with PIMOS behind it: about 5 ms (python3,
+median of 56 one-key batches). PIMOS's heap has no limit on this route,
+so a long session grows (13-16 GB at the drive's end). The same session
+headless: `python3 -I psi/kl1dev.py drive LINK.pkl --png DIR` (about
+100 s); the tape `kl1dev_tapes/primer.json` replays it in a few seconds
+(`test_kl1dev.py`; `KL1DEV_LIVE=LINK.pkl` adds the live leg). Screens:
+`../docs/simpos/screens/kl1dev_*.png`.
 
 How fast: boot to the listener about 1 s; a key in Pmacs about 1 ms
 (pypy3, warm) or 2-3 ms (python3) in a file of a few hundred lines

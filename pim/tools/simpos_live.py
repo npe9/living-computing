@@ -771,7 +771,7 @@ def live_run(v, taken, programs, pimos=None):
     screen = Screen(None)
     say('booting the stand-in SIMPOS (kl0)%s...' % (', replaying %d events' % len(taken) if taken else ''))
     if pimos and not programs:
-        v.send(message('T', b'PIMOS: loading the checkpoint, then its boot (about 70 s)'))
+        v.send(message('T', b'PIMOS: loading the checkpoint, then its boot (about 40 s)'))
     sess = make_session(screen, programs, pimos)
     replayed = file_source(list(taken), inp)
     st = dict(replay=True, start=len(taken), last=None)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KL1 development inside SIMPOS, the Pseudo PIM/m way (2026-12-14).  OURS.
+r"""KL1 development inside SIMPOS, the Pseudo PIM/m way (2026-12-14).  OURS.
 
 The PIMOS 2.5 primer's session (docs/nonlocal/ifs/manuals/pimos/
 primer25.tex.Z) done on the PSI's screen, as a user of a Pseudo Multi-PSI
@@ -19,6 +19,16 @@ in PIMOS's Listener.
         the same by hand, live (tools/simpos_live.py, Kl1DevSession)
 
 THE ROUTE (HELD where it can be).
+  0. The boot (STOOD IN).  The primer boots PIMOS first: the system menu's
+     "Pseudo Multi-PSI" starts the Multi-PSI CSP (Monitor Panel, CSP
+     Command Window, primer25.tex:250-290), and `boot` typed there boots
+     PIMOS (:412-418), whose console then shows "DC> TCPIP LOGIN STARTED"
+     (:423-427).  Here PIMOS's boot is run from the IPL's link checkpoint
+     when the session starts (OURS stand-in for those two steps: the held
+     pimmcsp route is the CSP-boot milestone's, not this file's), so the
+     user's first step is the primer's "Logging In" (:420).  LINK.pkl is
+     the state just before that step; PROMPT.pkl (MENDELS's) is after a
+     login fep.py made, and is refused.
   1. The system menu's `Login PIMOS` (HELD: psdpim INSTALL.DIR/login.com,
      `{"Login PIMOS", pimfep##pimos_login_requester}`; the primer's
      "PIMOS LOGIN", primer25.tex:420-450), the requester's three answers
@@ -39,7 +49,9 @@ THE ROUTE (HELD where it can be).
      R7); the primer's own run printed `"nak::sample1" Loaded`, its
      writer's package.  So `"work:: sample1" Loaded` (OURS input, as R7's
      APPS compile_work).
-  4. `listener` (:1327-1330): PIMOS's 126, reshape_by_mouse, and the
+  4. `listener &` (:1327-1330, and :1852-1853 "a Listener in the
+     background": in the foreground the shell waits for it and reads no
+     more lines, OBSERVED): PIMOS's 126, reshape_by_mouse, and the
      window is swept with the mouse (two corners, the primer's "set the
      position and size of the window ... after clicking the mouse
      button"; standin/pmacs_window.esp reshape/5 `manipulator`,
@@ -48,6 +60,17 @@ THE ROUTE (HELD where it can be).
      the primer's, for the reason in 3), then the primer's goal
      `sample1:sieve([1,2,3],E,O).` (:1340-1345): ` E =[2]`, ` O =[1,3]`
      (the held unparser's spacing; the primer typesets `E = [2]`).
+  5. The development loop (OURS input): in Pmacs, sample1's two guards
+     edited (`N mod 2 =:= 0` -> `=:= 1`, `=\= 0` -> `=\= 1`: even and odd
+     swapped), C-x C-s (`sample1.kl1.2`); in PIMOS CONSOLE `setenv
+     task:package = work .` and the primer's batch form `compile(["sample1"])`
+     (:1314-1316): `Compile File : ...>sample1.kl1.2`, `"work:: sample1"
+     Updated`; the Listener still open answers the same goal from the new
+     code: ` E =[1,3]`, ` O =[2]`.  OBSERVED in a probe run (2026-12-14,
+     not in the drive): `compile sample1` typed at `Shell>>` is `*** Syntax
+     Error ***` (the shell's commands are KL1 terms); `compile(["sample1"])`
+     with task:package `pimos` compiles and then answers `module
+     registration error : pimos:: sample1`.
 
 THE FILES (new here: PIMOS's files are SIMPOS's).  PIMOS's file and
 directory devices (201-205) are the PSI's: the held pimfep##pimos_file and
@@ -88,6 +111,7 @@ import kl0 as K  # noqa: E402
 fepm = FB.fepm
 T0 = time.time()
 FILE_CODES = (201, 202, 203, 204, 205)
+RESHAPE_BY_MOUSE = 126
 PIMOS_PREFIX = 'pimos:'
 TAPES = os.path.join(HERE, 'kl1dev_tapes')
 PRIMER_TAPE = os.path.join(TAPES, 'primer.json')
@@ -182,8 +206,10 @@ def pim_side(pkl):
 # -- the session -------------------------------------------------------------
 
 def gc_quiet():
-    import gc
-    gc.collect()
+    """tools/simpos_live.py's (gc.freeze at a quiet moment: a full
+    collection over PIMOS's machine would stop every key)"""
+    import simpos_live as SL
+    SL.gc_quiet()
 
 
 class Kl1DevSession:
@@ -196,7 +222,9 @@ class Kl1DevSession:
 
     def __init__(self, screen, pimos=None, tape=None, lenient=False):
         import windev
-        self.psi = psi = FB.PsiSide()
+        # the step budget of a live session (simpos_live.MAX_STEPS), not
+        # fep_bridge's 20,000,000: a long hand session edits a lot
+        self.psi = psi = FB.PsiSide(max_steps=10 ** 12)
         psi.user, psi.shell = [], []
         self.m = psi.m
         self.screen = screen
@@ -204,6 +232,8 @@ class Kl1DevSession:
         self.dev.tees.append(screen.tee)
         screen.frame.fonts = self.dev.frame.fonts
         self.batches = []
+        self.lat = []               # [(keys in the batch, seconds to the next quiet moment)]
+        self.t_given = None
         self.exchanges = []         # [{from_psi, to_psi}] hex, as the tapes
         self.pim = None
         self.left = None
@@ -248,6 +278,13 @@ class Kl1DevSession:
 
         def exchange(out):
             got = self.pim_exchange(out)
+            for raw in got:
+                if FB.show(raw)[2] == RESHAPE_BY_MOUSE:
+                    # the cue (OURS): the next two left clicks are the
+                    # window's corners (coordinator sweep_window/2)
+                    self.title = ('PIMOS asks for a window: sweep it, a left click at one '
+                                  'corner, then at the other')
+                    self.screen.set_title(self.title)
             if got:
                 return got
             if self.ready is None:
@@ -260,6 +297,10 @@ class Kl1DevSession:
                     self.screen.set_title(self.title)
             self.screen.flush()
             gc_quiet()
+            if self.t_given is not None:
+                self.lat.append((sum(1 for e in self.batches[-1] if e[0] == 'key'),
+                                 time.time() - self.t_given))
+                self.t_given = None
             while not psi.shell:
                 b = next_batch()
                 if b is None:
@@ -270,6 +311,7 @@ class Kl1DevSession:
                     continue
                 self.batches.append(b)
                 psi.shell, psi.getl = [FB.event(e) for e in b], True
+                self.t_given = time.time()
             return []
         stop = psi.run(exchange)
         self.screen.flush()
@@ -290,6 +332,13 @@ PMACS_AT = (300, 600)
 # the Listener swept right of the console, above the login window (OURS)
 LISTENER_SWEEP = ((760, 40), (1260, 400))
 LISTENER_AT = (1000, 200)
+# the edit (the development loop): a click on sample1's line 8 (clause
+# (1-4)'s guard `N mod 2 =:= 0`) and line 12 ((1-5)'s `N mod 2 =\= 0`) in
+# Pmacs (cursor_with_mouse; a first click selects the window and does not
+# move the cursor, OBSERVED, so the drive clicks the window first), C-a, 28 C-f to the 0, C-d, `1`: even and odd
+# swapped, so the goal's answer changes (OURS: an edit whose effect shows)
+PMACS_LINE = lambda n: (300, 456 + 14 * (n - 1))     # MEASURED on the drawn window
+EDIT_COL = 28
 KEY_MS = 90                             # a key every 90 ms: hand-like (OURS)
 
 
@@ -324,7 +373,7 @@ def sweep(corners, mid):
             'click l %d %d' % (x2, y2), 'quiet']
 
 
-def script():
+def script(dev=True, extra=()):
     """[(stage, [script lines])]: the primer's session (module doc)"""
     out = [
         ('login_menu', ['click r %d %d' % MENU_AT, 'click r %d %d' % MENU_AT, 'quiet']),
@@ -343,12 +392,32 @@ def script():
         ('compiler_package', line('!package work')),
         ('compiled', line('sample1')),
         ('compiler_exit', line('!exit')),
-        ('listener', line('listener')),
+        ('listener', line('listener &')),
         ('listener_window', sweep(LISTENER_SWEEP, LISTENER_AT)),
         ('listener_package', ['click l %d %d' % LISTENER_AT, 'quiet'] + line('default_package(work).')),
         ('listener_answer', line('sample1:sieve([1,2,3],E,O).')),
     ]
+    if dev:
+        out += [
+            ('edit_1', ['click l %d %d' % PMACS_AT, 'quiet'] + edit(8)),
+            ('edit_2', edit(12)),
+            ('edit_saved', ['ctrlkey x', 'ctrlkey s', 'quiet']),
+            ('recompile_selected', ['click l %d %d' % CONSOLE_AT, 'quiet']),
+            ('package_set', line('setenv task:package = work .')),
+            ('recompiled', line('compile(["sample1"])')),
+            ('listener_again', ['click l %d %d' % LISTENER_AT, 'quiet']
+             + line('sample1:sieve([1,2,3],E,O).')),
+        ]
+    for i, ln in enumerate(extra):
+        out.append(('extra_%d' % (i + 1), (['click l %d %d' % CONSOLE_AT, 'quiet'] if i == 0 else [])
+                    + line(ln)))
     return out
+
+
+def edit(n):
+    """the 0 on line N made a 1 (PMACS_LINE, EDIT_COL)"""
+    return (['click l %d %d' % PMACS_LINE(n), 'quiet', 'ctrlkey a']
+            + ['ctrlkey f', 'quiet'] * EDIT_COL + ['ctrlkey d', ('text', '1'), 'quiet'])
 
 
 def compile_lines(lines, t, pos):
@@ -374,10 +443,10 @@ def compile_lines(lines, t, pos):
     return out, t, pos
 
 
-def events():
+def events(dev=True, extra=()):
     """-> ([event lines], [(index after the stage's last event, stage)])"""
     evs, t, pos, marks = [], 0, None, []
-    for name, lines in script():
+    for name, lines in script(dev, extra):
         ev, t, pos = compile_lines(lines, t, pos)
         evs += ev
         marks.append((len(evs), name))
@@ -465,12 +534,18 @@ def main(argv):
     if len(argv) > 2 and argv[1] in ('drive', 'replay'):
         pngdir = argv[argv.index('--png') + 1] if '--png' in argv else None
         if argv[1] == 'drive':
-            evs, marks = events()
+            extra = [argv[i + 1] for i, a in enumerate(argv) if a == '--extra']
+            evs, marks = events(extra=extra)
             sess, stop, frames = run(pimos=argv[2], evs=evs, marks=marks)
         else:
             t, evs, marks = load_tape(argv[2])
             sess, stop, frames = run(tape=t['exchanges'], evs=evs, marks=marks)
-        say('stop: %s; %d exchanges, %d batches' % (stop, len(sess.exchanges), len(sess.batches)))
+        say('stop: %s; %d exchanges, %d batches, %d PSI steps' % (
+            stop, len(sess.exchanges), len(sess.batches), sess.m.steps))
+        one = [s for k, s in sess.lat if k == 1]
+        if one:
+            say('a one-key batch to the next quiet moment: median %.3f s, max %.3f s (%d)'
+                % (sorted(one)[len(one) // 2], max(one), len(one)))
         m = sess.m
         for title in ('PIMOS CONSOLE', 'KL1 Listener'):
             print('%s:' % title)
