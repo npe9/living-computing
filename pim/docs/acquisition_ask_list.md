@@ -29,7 +29,15 @@ repository (`docs/esp_census.md`, `docs/simpos/subsystems/`,
   システムディスク).
 - On PSI/UX: a UNIX file system with `/usr/psi/simpos`.
 - Printed manuals: SIMPOS user's or reference manuals, ESP manuals,
-  window-system or librarian manuals (any edition).
+  window-system or librarian manuals (any edition). One title known only
+  from a citation: 「MELCOM-PSI Extended Self-Contained Prolog説明書」
+  (三菱電機, 1986).
+- PSI machines named by host, such as `mzpsi003` and `mzpsi004` (a
+  university's PSIs in 1995), and their backup cartridges.
+- From ICOT's 1983-84 development: DEC-2060 (TOPS-20) backup tapes holding
+  the ESP cross compiler, simulator and early SIMPOS sources, and the IPL
+  flexible disks of partially linked modules (TR-087 §5.3; TR-086 p8;
+  TM-143 p6).
 
 ## 3. Directory and file names (SIMPOS paths use `>`)
 
@@ -64,8 +72,9 @@ holds. Any file containing one of these words is worth a look.
 
 1. Any SIMPOS system disk or tape, or a PSI/UX disk: the whole
    environment at once.
-2. The cross-development host backups ICOT used to build SIMPOS (TR-087
-   describes compiling and linking off the PSI and downloading).
+2. The cross-development host backups ICOT used to build SIMPOS: the
+   DEC 2060 ("main-frame") cross system and the LSI-11/PDP-11/23 SVP it
+   downloaded through (TR-087 PDF p10-11; TR-086 PDF p8; TM-143 PDF p6).
 3. Common ESP distribution tapes, which may carry ported SIMPOS classes.
 4. Manuals and listings, even partial.
 
