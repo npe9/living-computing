@@ -54,6 +54,16 @@ def free_merger_refs(m, refs):
 def unify(m, a, b):
     ka, wa, ra = chain_end(m, a)
     kb, wb, rb = chain_end(m, b)
+    # F4 twenty-seventh milestone: the merger reuse arm's refusal (a
+    # message list whose tail is not a REFo to a variable) is raised before
+    # the input's reference is freed, so the stop leaves memory as the held
+    # words found it (boot/0 13476457: end_diff 0)
+    for k, r, v in ((ka, ra, wb), (kb, rb, wa)):
+        if k == 'merger' and v[0] == LIST and not any(x[0] == REFx for x in r):
+            cdr = m.M(v[1] + 1)
+            kind = chain_end(m, cdr)[0]
+            if kind != 'var' or cdr[0] != REF:
+                raise Unreached('merger reuse arm: the tail %s (%s) not run' % (fmt(cdr), kind))
     for k, r in ((ka, ra), (kb, rb)):
         if k == 'merger' and not any(x[0] == REFx for x in r):
             free_merger_refs(m, r)

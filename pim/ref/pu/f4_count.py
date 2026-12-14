@@ -334,9 +334,15 @@ F4_PINNED = {'matched': 2030, 'words': 37738, 'kinds': 97, 'order_diff': 102, 'e
 # run-out arm (pimf shoen.crr_runout) once ECR cell 10 is laid, the long
 # vectors of 32 / 128, new_module; stop b_shift_left with y a REFx to an
 # unbound cell, which the held words shift by (f4.md, twenty-fourth, 5)
-F4_BOOT_PINNED = {'matched': 13474512, 'words': 75605414, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 13474512, 'e000315e', 'set_vector_element'),
-                  'held': 'STOP 0d94: JMPF 3 case_branch without a set-up in the word before'}
+F4_BOOT_PINNED = {'matched': 13476457, 'words': 75621697, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 13476457, 'e0002c07', 'get_bound_value'),
+                  'held': '159 words, A none written'}
+# F4 twenty-seventh milestone (2026-12-13): 13474512 -> 13476457 (owner
+# decision 35: 0d94 cases on 0dc0's held set-up; set_vector_element's V
+# two REFo away, REFx chains to a variable, b_vector_element's suspension,
+# an arity-12 goal save; f4.md twenty-seventh); stop get_bound_value on a
+# merger input bound to a message list of more than one cons (the reuse
+# arm, not run); was 13474512 / 75605414 / set_vector_element
 # F4 twenty-sixth milestone (2026-12-13): 2730960 -> 13474512 (decision
 # 34's XR shadow past wait_value; then the run-out's budget exit, W10
 # carried through the packet arms, new_module past 1000, and size rules;
@@ -1073,6 +1079,25 @@ INJECT = {
     'pimf_cv_long_d_off@boot': {'_boot': True, 'matched': 13370040, 'stop': ('pimf', 13370040, 'e00032c5', 'collect_value'), 'end_diff': 1},   # F4 twenty-sixth
     'pimf_egp_nonempty_off@boot': {'_boot': True, 'matched': 13390285, 'stop': ('pimf', 13390285, 'e0000084', 'enqueue_goal_with_priority'), 'end_diff': 0},   # F4 twenty-sixth
     'pimf_gv_vv_xx_off@boot': {'_boot': True, 'matched': 13394176, 'stop': ('pimf', 13394176, 'e0003521', 'get_value'), 'end_diff': 0},   # F4 twenty-sixth
+    'off_sve_chain2_tdar_held@boot': {'_boot': True, 'matched': 13474512, 'stop': ('ref/pu', 13474512, 'e000315e', 'set_vector_element'), 'end_diff': 17},   # F4 twenty-seventh
+    'off_sve_chain2_s1_plain@boot': {'_boot': True, 'matched': 13474512, 'stop': ('DIFF', 13474512, 'e000315e', 'set_vector_element'), 'end_diff': 1},   # F4 twenty-seventh
+    'off_rv_refo_refx_w1c@boot': {'_boot': True, 'matched': 13474825, 'stop': ('ref/pu', 13474825, 'e0002e1c', 'read_variable'), 'end_diff': 1},   # F4 twenty-seventh
+    'off_otw_ext_lc_j1@boot': {'_boot': True, 'matched': 13475581, 'stop': ('ref/pu', 13475581, 'e0002d81', 'otherwise'), 'end_diff': 9},   # F4 twenty-seventh
+    'off_odpf0_refx_wmv_hookx@boot': {'_boot': True, 'matched': 13474990, 'stop': ('ref/pu', 13474990, 'e0002e35', 'write_marked_value'), 'end_diff': 1},   # F4 twenty-seventh
+    'off_bb_susp_frame_bve@boot': {'_boot': True, 'matched': 13475421, 'stop': ('ref/pu', 13475421, 'e0002f13', 'b_vector_element'), 'end_diff': 0},   # F4 twenty-seventh
+    'sve_chain2_tdar_0d93@boot': {'_boot': True, 'matched': 13474512, 'stop': ('ref/pu', 13474512, 'e000315e', 'set_vector_element'), 'end_diff': 17},   # F4 twenty-seventh
+    'b_vector_element_susp_unlaid@boot': {'_boot': True, 'matched': 13475421, 'stop': ('pimf', 13475421, 'e0002f13', 'b_vector_element'), 'end_diff': 0},   # F4 twenty-seventh
+    'b_vector_element_susp_cont_off@boot': {'_boot': True, 'matched': 13476457, 'stop': ('pimf', 13476457, 'e0002c07', 'get_bound_value'), 'end_diff': 0},   # F4 twenty-seventh (NOT caught: runs to the stop)
+    'b_vector_element_susp_getv_off@boot': {'_boot': True, 'matched': 13476457, 'stop': ('pimf', 13476457, 'e0002c07', 'get_bound_value'), 'end_diff': 0},   # F4 twenty-seventh (NOT caught: runs to the stop)
+    'pimf_sve_chain2_off@boot': {'_boot': True, 'matched': 13474512, 'stop': ('pimf', 13474512, 'e000315e', 'set_vector_element'), 'end_diff': 0},   # F4 twenty-seventh
+    'pimf_bb_suspend_chain2_off@boot': {'_boot': True, 'matched': 13474512, 'stop': ('pimf', 13474512, 'e000315e', 'set_vector_element'), 'end_diff': 0},   # F4 twenty-seventh
+    'pimf_bve_refo_refx_unbound_off@boot': {'_boot': True, 'matched': 13474774, 'stop': ('pimf', 13474774, 'e000319f', 'b_vector_element'), 'end_diff': 0},   # F4 twenty-seventh
+    'pimf_rv_refo_refx_unbound_off@boot': {'_boot': True, 'matched': 13474825, 'stop': ('pimf', 13474825, 'e0002e1c', 'read_variable'), 'end_diff': 0},   # F4 twenty-seventh
+    'pimf_rv_refx_hookx_off@boot': {'_boot': True, 'matched': 13474966, 'stop': ('pimf', 13474966, 'e0002e1c', 'read_variable'), 'end_diff': 0},   # F4 twenty-seventh
+    'pimf_sonl_chain2_unbound_off@boot': {'_boot': True, 'matched': 13474931, 'stop': ('DIFF', 13474931, 'e000313a', 'switch_on_non_list'), 'end_diff': 1},   # F4 twenty-seventh
+    'pimf_sonl_refx_hookx_off@boot': {'_boot': True, 'matched': 13475075, 'stop': ('pimf', 13475075, 'e000313a', 'switch_on_non_list'), 'end_diff': 0},   # F4 twenty-seventh
+    'pimf_goal_ext12_off@boot': {'_boot': True, 'matched': 13475581, 'stop': ('pimf', 13475581, 'e0002d81', 'otherwise'), 'end_diff': 0},   # F4 twenty-seventh
+    'pimf_rv_refx_chain_off@boot': {'_boot': True, 'matched': 13475645, 'stop': ('DIFF', 13475645, 'e0002bd0', 'read_variable'), 'end_diff': 1},   # F4 twenty-seventh
     'b_shift_left_susp_unlaid@boot': {'_boot': True, 'matched': 760052, 'stop': ('pimf', 760052, 'e00005a1', 'b_shift_left'), 'end_diff': 0},   # F4 twenty-fifth
     'b_shift_left_susp_cont_off@boot': {'_boot': True, 'matched': 13474940, 'stop': ('pimf', 13474940, 'e000315e', 'set_vector_element'), 'end_diff': 0},   # F4 twenty-fifth (re-pinned twenty-sixth, count only: was 2731388 wait_value)
     'b_shift_left_susp_getv_off@boot': {'_boot': True, 'matched': 1026868, 'stop': ('pimf', 1026868, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 twenty-fifth
@@ -3276,7 +3301,11 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'runout_budget_off', 'runout_budget_clear', 'runout_fp_state_low16_off',
            'w10_arm_top12', 'nm_long_off', 'nm_long_r03_cdesc', 'nv_class9_off',
            'di_len_rule_off', 'ns_top_rule_off', 'cval_strg_rule_off', 'cval_refo_long_off',
-           'cval_refo_long_stamp', 'cv_long_d_off', 'egp_nonempty_off', 'gv_vv_xx_off'):
+           'cval_refo_long_stamp', 'cv_long_d_off', 'egp_nonempty_off', 'gv_vv_xx_off',
+           # F4 twenty-seventh milestone (decision 35 and the run past 13474512)
+           'sve_chain2_off', 'bb_suspend_chain2_off', 'bve_refo_refx_unbound_off',
+           'rv_refo_refx_unbound_off', 'rv_refx_hookx_off', 'sonl_chain2_unbound_off',
+           'sonl_refx_hookx_off', 'goal_ext12_off', 'rv_refx_chain_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -3926,16 +3955,20 @@ def injections():
             return {'synth': 'not caught' if last.endswith('PASS') else 'caught'}
         got = [ln for ln in r.stdout.splitlines() if ln.startswith('SUMMARY ')]
         return ast.literal_eval(got[0][8:]) if got else {}
+    # F4_INJ_ONLY=a,b: only these names (a milestone's new injections,
+    # observed before the full table is re-run; F4 twenty-seventh)
+    only = set(filter(None, os.environ.get('F4_INJ_ONLY', '').split(',')))
+    items = [kv for kv in INJECT.items() if not only or kv[0] in only]
     with ThreadPoolExecutor(int(os.environ.get('F4_JOBS', '6'))) as ex:
-        res = list(ex.map(one, INJECT.items()))
-    for (name, want), got in zip(INJECT.items(), res):
+        res = list(ex.map(one, items))
+    for (name, want), got in zip(items, res):
         keys = [k for k in want if not k.startswith('_')]
         ok = all(got.get(k) == want[k] for k in keys)
         bad += not ok
         print('%-4s %-24s %s%s' % ('ok' if ok else 'FAIL', name, '(boot) ' if want.get('_boot') else '',
                                    ', '.join('%s %s' % (k, got.get(k)) for k in keys)))
     print('f4_count injections: %d of %d as pinned: %s'
-          % (len(INJECT) - bad, len(INJECT), 'PASS' if not bad else 'FAIL'))
+          % (len(items) - bad, len(items), 'PASS' if not bad else 'FAIL'))
     return 1 if bad else 0
 
 
