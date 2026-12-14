@@ -73,6 +73,7 @@ EXCLUDE = [
     (r'ifs/kbms-clp/unix/cuprolog/cupdoc\.tar\.gz$', 'cu-Prolog manual'),
     (r'ifs/kbms-clp/klic/bigqxt/qxtdoc\.tgz$', 'Quixote manual'),
     (r'ifs/exper-apps/klic/alignga/image\.tgz$', 'alignga figures'),
+    (r'^klic\.org/', 'KLIC 3.003 from klic.org (reference runtime; KLIC 2.002 is the oracle in use; klic.org/README.md)'),
 ]
 
 # Held archives a row stands for that the survey's file lists do not name:

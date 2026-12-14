@@ -1752,3 +1752,63 @@ were read by OCR and on the page images.
 | ICOT TR-0180 | 並列オブジェクト指向による大規模システムの実現 -SIMPOS共有ファイル・システムの開発- (真野, 斎藤, 小松, 吉田, 近山; May 1986): the 1986 shared file system, its class diagrams and open-mode table | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0180.pdf | `lit/trtm/tr0180.pdf` | 752575 | `2dfdbf495c1a97853914fa106f1ecd9e5145ab0e4a0b3baeae2605b35c9a0b2e` |
 | ICOT TM-0985 | ディスク節約週間 アイデア大賞応募作品の紹介 (平田圭二, Dec 1990): names Fileman, a PSI file shell | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TM/TMpdf/tm0985.pdf | `lit/trtm/tm0985.pdf` | 493856 | `7ac2942e4e5d648e9159ee41bc51383a464979bc7f17effd8b156a11bb9ee0cb` |
 | IPSJ 59715 | K. Yoshida, "Remote Object Access Mechanism", J. Information Processing 14(1):43-55, 1991 (TR-524's reference [47]): the global file system over the local one | https://ipsj.ixsq.nii.ac.jp/record/59715/files/IPSJ-JIP1401006.pdf | `lit/ipsj/59715_IPSJ-JIP1401006.pdf` | 1526734 | `cf28eb6bee0f9bbdd779b417d7b8dbd825c5cf27f0b5956d3bcd4eee85998ccc` |
+
+## Addendum 2026-12-14: the source-type search (J-STAGE)
+
+`docs/source_search_2026-12-14.md` §4 fetched 15 J-STAGE PDFs, free to read. The J-STAGE terms
+(`lit/web/_rights/jstage_terms_en.html`) grant no redistribution, so the files stay gitignored
+under `lit/journals/jstage/` and only these rows are committed.
+
+| Path | URL | Bytes | SHA-256 |
+|---|---|---|---|
+| `lit/journals/jstage/jjsai/2/4/2_525/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/2/4/2_525/_pdf | 84444 | `ff6d74b4e09aa7af402fd3043013677d452ee1dbe5d5e9b05292c52d6a984a68` |
+| `lit/journals/jstage/jjsai/3/1/3_112/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/3/1/3_112/_pdf | 91025 | `66150e3904b8bbdcaca8936c8d052ca67bd5e185c1ba56204c14445305c1499b` |
+| `lit/journals/jstage/jjsai/4/4/4_464/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/4/4/4_464/_pdf | 127074 | `4293b6d24c15603b0852f81f85bf050e8ddc18c3abb239562c450b44e14f1b3e` |
+| `lit/journals/jstage/jjsai/3/3/3_379/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/3/3/3_379/_pdf | 96712 | `56d97fe9d8f1f7e5eb60d217e732f86659cecb7f33e249d12ec27ae0fbfab22b` |
+| `lit/journals/jstage/ecb1963/30/2/30_2_81/_pdf.pdf` | https://www.jstage.jst.go.jp/article/ecb1963/30/2/30_2_81/_pdf | 628192 | `e4ccb759e2173a4685b9475cd47602753aba7593a88b90c782e28a73e90986bd` |
+| `lit/journals/jstage/isijinternational1989/30/2/30_2_150/_pdf.pdf` | https://www.jstage.jst.go.jp/article/isijinternational1989/30/2/30_2_150/_pdf | 650982 | `e59e7df7196c229001506482517dab6e3517338137b4e0b668b2d288be0caf56` |
+| `lit/journals/jstage/jjsai/4/1/4_52/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/4/1/4_52/_pdf | 988612 | `aaad3c4749996342ef066c61a44dcdd9ff77957899ddd11e9d727b4bf6e83cbc` |
+| `lit/journals/jstage/ecb1963/30/4/30_4_185/_pdf.pdf` | https://www.jstage.jst.go.jp/article/ecb1963/30/4/30_4_185/_pdf | 702118 | `a7a543503a1f3b25a77871506725c658edb63a8843700159cfbe0b6990b292a0` |
+| `lit/journals/jstage/jjsai/4/3/4_358/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/4/3/4_358/_pdf | 214309 | `227a92a6bd528cbf3bffd1f1ad53c6a801535fe32d0c75f59f0510d2ae2d1914` |
+| `lit/journals/jstage/jjsai/7/6/7_1109/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/7/6/7_1109/_pdf | 152286 | `86208221a624d5d9a546b966f2796192083995eb160377aa59cdbcb1fb14a050` |
+| `lit/journals/jstage/itej1978/38/11/38_11_985/_pdf.pdf` | https://www.jstage.jst.go.jp/article/itej1978/38/11/38_11_985/_pdf | 1880833 | `ef25f36a4b6b706d3734f093413bb7615c9933311741d73ae7ded4d0ea946112` |
+| `lit/journals/jstage/jjsai/4/5/4_547/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/4/5/4_547/_pdf | 737936 | `8a7f19423d127b098b18f76cfd14791fffc93a5f8d9a72711a5273448d9a5b7d` |
+| `lit/journals/jstage/gi1990/8/0/8_0_326/_pdf.pdf` | https://www.jstage.jst.go.jp/article/gi1990/8/0/8_0_326/_pdf | 230711 | `7016393aeb00667de05edeb78270c61b72bc0b8acbd9935f3c2fd0fbc287d3e1` |
+| `lit/journals/jstage/jjsai/2/2/2_150/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/2/2/2_150/_pdf | 618128 | `d38c70230c6bafc6c2e8ddb966ad242442cb54e85bf931024aab0b8901926a75` |
+| `lit/journals/jstage/jsmemag/89/815/89_KJ00004490938/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jsmemag/89/815/89_KJ00004490938/_pdf | 1296599 | `ecc5d2eff5b829f907eb65bdeed331c7f97556205b2d2cc54e939868e420d0f8` |
+
+### Foreign-evaluator sources behind `source_search_2026-12-14.md` §2
+
+On disk under `lit/web/` (gitignored); URL, bytes and full SHA-256 in `lit/SOURCES.tsv` and
+`lit/SHA256SUMS`. The archive.org items are DTIC/JPRS/NIH US-government reports or items
+archive.org marks as public, but the OCR texts are kept disk-only like the rest of `web/`; the
+ATIP pages carry no reuse statement, and JTEC is "Copyright 1993 by Loyola College in Maryland".
+
+| Path (under `lit/`) | Bytes | SHA-256 (prefix) |
+|---|---|---|
+| `web/archive.org/DTIC_ADA242203/DTIC_ADA242203_djvu.txt` | 417164 | `2a2d31cd0b871486` |
+| `web/archive.org/DTIC_ADA202943/DTIC_ADA202943_djvu.txt` | 203669 | `e8cf373e851cde86` |
+| `web/archive.org/argonnecomputing211990argo/argonnecomputing211990argo_djvu.txt` | 1363325 | `15cff6e53839f245` |
+| `web/archive.org/annualreportn1992nation/annualreportn1992nation_djvu.txt` | 183877 | `b660dfc25f445feb` |
+| `web/archive.org/jprs-report_jprs-jst-89-053-l/jprs-report_jprs-jst-89-053-l_djvu.txt` | 159501 | `1512cb58656740a5` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.90/fgcs.html` | 3692 | `037fc8466fb3d3b0` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.92/fgcs.toc.html` | 33812 | `ff5889c9582b0b9a` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.92/oki-ps.html` | 21038 | `3c195bc1adf785b7` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.93/fgcs.93.html` | 25820 | `48b37bd7f3ee6b82` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.94/j-pp.94a.html` | 52371 | `1fdd93d35784f96b` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.94/j-pp.94b.html` | 76674 | `fbb6bc95ca335bf1` |
+| `web/web.archive.org/cs.arizona.edu/japan/atip/public/atip.reports.94/j-pp.94c.html` | 53101 | `77345c990abe6a9a` |
+| `web/web.archive.org/wtec.org/loyola/kb/c5_s3.htm` | 39586 | `cd5e3ebb26cc9bfe` |
+
+### KLIC 3.003 (`source_search_2026-12-14.md` §5)
+
+| Path (under `lit/`) | Bytes | SHA-256 |
+|---|---|---|
+| `web/web.archive.org/www.klic.org/files/v3.0/klic-3.003.tgz` | 1044732 | `e9afe94cf7d260da9db8cc6e9852d6e2d6dfe6b97807a2db39d5acbbd616eaeb` |
+
+From `https://web.archive.org/web/20031006015341id_/http://www.klic.org/files/v3.0/klic-3.003.tgz`. Its own `klic-3.003/COPYRIGHT` is the "TERMS AND CONDITIONS FOR USE OF ICOT FREE
+SOFTWARE" (free use, modification, copying and distribution, Section 3 NO WARRANTY kept), so
+it MAY be committed, as `icot-other/pub/klic/v3.0/klic-3.002.tgz` is. It is held disk-only for
+now because a committed archive under `docs/nonlocal/` needs a row or an EXCLUDE in
+`tools/run_everything.py` (its `--check` fails "unclaimed archive" otherwise), and this search
+was docs-only. 549 members (`tar -tzf`); not built or run.
