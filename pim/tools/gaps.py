@@ -586,11 +586,10 @@ def hand_rows():
 # ---------------------------------------------------------------- the order
 # (what, row ids it advances).  Hand-kept; a judgement (see the docstring).
 ORDER = [
-    ('PIM/m first, F4 past the twenty-sixth milestone (docs/pu_fast_plan.md F4 status; '
-     'ref/pu/readme/f4.md "F4, twenty-sixth milestone"): with decision 34\'s XR shadow ipl:boot/0 runs to '
-     '13474512 and stops at set_vector_element whose V is a chain of two REFo to an unbound variable, where '
-     'the held words stop in ref/pu at 0d94 (JMPF 3 case_branch without a set-up): an owner question, '
-     'recommended reading 0d94 as 0d90 (the same word, the tag-case set-up of the cell it reads); then '
+    ('PIM/m first, F4 past the twenty-seventh milestone (docs/pu_fast_plan.md F4 status; '
+     'ref/pu/readme/f4.md "F4, twenty-seventh milestone"): with decision 35 (0d94 on 0dc0\'s held set-up) '
+     'ipl:boot/0 runs to 13476457 and stops in pimf at get_bound_value, a merger input bound to a message '
+     'list of more than one cons (the reuse arm\'s loop, 159 held words: pimf work); then '
      'the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the '
      'sweep\'s stops (MC-F4-1..3); '
      'toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and '

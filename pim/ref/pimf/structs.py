@@ -123,6 +123,20 @@ def read_variable_34a0(m):
                 m.setA(m.x, v)
                 m.setM(sp[1], v)
                 retag_r19(m)
+            elif t[0] == REFx and refx_chain_end(m, c) is not None \
+                    and 'rv_refx_chain_off' not in pimf.INJECTED:
+                # F4 twenty-seventh milestone (OBSERVED ipl:boot/0 13475753,
+                # a REFx then five more to a HOOKx, HELD 22 words 34a0-34a2,
+                # 349c 349d 3461 x5, 349c 349d 3472 3473): the walk 349c /
+                # 3461 follows the REFx chain to the variable; A[x] and the
+                # cell := {REFx, the variable}, nothing freed, R19 retagged
+                # as the REFx arms' (34a2; NOT discriminated: R19 held
+                # VECT0x).  INFERENCE (one case).
+                # Injection 'rv_refx_chain_off' (A[x] := the first REFx)
+                v = (REFx, refx_chain_end(m, c))
+                m.setA(m.x, v)
+                m.setM(sp[1], v)
+                retag_r19(m)
             else:
                 m.setA(m.x, c)
     else:
@@ -202,6 +216,23 @@ def read_variable_34a0(m):
             m.setM(sp[1], v)
             retag_r19(m)
             free_refo(m, c, FREE_STAMP)
+        elif t[0] == REF | 1 and refx_chain_end(m, t) is not None \
+                and 'rv_refo_refx_unbound_off' not in pimf.INJECTED:
+            # F4 twenty-seventh milestone (OBSERVED ipl:boot/0 13474825, a
+            # list element a REFo to a REFx to a REFx to an unbound
+            # variable, HELD 13 words 34a0-34a2 3498 3499 3441 3456 3457
+            # 3461 349c 349d 3472 3473): 3499 pushes the REFo's cell, 3456
+            # puts its word back, 3457 (select d = W1c, f4_count
+            # 'rv_refo_refx_w1c') R19 := XR undoes the push: nothing freed;
+            # A[x] and the cell := {REFx, the variable} (the last
+            # reference, shared).  INFERENCE (one case).  And a REFo to a
+            # REFx to a HOOKx (ipl:boot/0 13475072, HELD 10 words, the same
+            # less 3461 349c 349d): the same.  Injection
+            # 'rv_refo_refx_unbound_off' (the old raise)
+            v = (REF | 1, refx_chain_end(m, t))
+            m.setA(m.x, v)
+            m.setM(sp[1], v)
+            retag_r19(m)
         elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x0c, 0x28):
             # (0x0c MHOOK only under 'rv_mhook_off' / 'read_hooked_off':
             # the arm above)
@@ -387,6 +418,18 @@ def vector_cells(m, v):
     raise Unreached('not a vector: %s' % fmt(v))
 
 
+def refx_chain_end(m, t):
+    """t a REFx: the cell its chain of REFx ends at when that cell is
+    unbound (UNDF) or a hooked variable with its MRB on (HOOKx, 0b);
+    else None (F4 twenty-seventh milestone, read_variable)"""
+    while t[0] == REF | 1:
+        c = m.M(t[1])
+        if c[0] == UNDF or c[0] == 0x0b and 'rv_refx_hookx_off' not in pimf.INJECTED:
+            return t[1]
+        t = c
+    return None
+
+
 @routine('set_vector_element')
 def set_vector_element_5007(m):
     """two cells (w4, w5 in the second): set_vector_element(V = A[x], I =
@@ -398,7 +441,14 @@ def set_vector_element_5007(m):
     w45 = m.M(m.pc + 1)[1]
     w4, w5 = w45 >> 24, w45 >> 16 & 0xff
     v, refs = sderef(m, m.A(m.x))
-    if v is None and len(refs) == 1 and refs[0][0] == REF and 'sve_unbound_off' not in pimf.INJECTED:
+    chain2 = len(refs) == 2 and refs[1][0] == REF and 'sve_chain2_off' not in pimf.INJECTED
+    if v is None and (len(refs) == 1 or chain2) and refs[0][0] == REF \
+            and 'sve_unbound_off' not in pimf.INJECTED:
+        # F4 twenty-seventh milestone (owner decision 35): V unbound two
+        # REFo away (ipl:boot/0 13474512): the walk 0d8e-0d94 (0d94's case
+        # on 0dc0's held set-up) frees the middle cell at 0d93 onto R19,
+        # then 0dd2 -> 0de0 -> 0dd9 -> 4d80 as for one REFo
+        # (bodies.body_builtin_suspend).  Injection 'sve_chain2_off'
         # F4 twenty-first milestone: V unbound through one REFo (ipl:boot/0
         # 5134, new_vector's deferred output): 5007 'call 0d87' -> 0dd9 ->
         # 4d80, the shared suspension (owner decision 25;

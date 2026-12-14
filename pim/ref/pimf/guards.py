@@ -168,8 +168,25 @@ def switch_on_non_list_3300(m):
     (a REF's value left in A[x], u3e fifth step DEREF_REG_STORED).
     HELD 347, 649, 472, 1116, 176, 523, 39, 51"""
     w = m.A(m.x)
-    v, refs = sderef(m, w, mhook=True)
+    v, refs = sderef(m, w, mhook=True,
+                     hooked=(0x0b,) if 'sonl_refx_hookx_off' not in pimf.INJECTED else ())
+    if v is None and m.M(refs[-1][1])[0] == 0x0b and not (len(refs) == 1 and refs[0][0] == REFx):
+        raise Unreached('switch_on_non_list: %s to a HOOKx, not run' % fmt(w))
+    # F4 twenty-seventh milestone (OBSERVED ipl:boot/0 13475181, HELD 14
+    # words 3314 3315 2447 2446 24b1 24b8 24b2 3a34 3a33 3a3c-3a40): a REFx
+    # to a HOOKx (a hooked variable, shared) is noted as an unbound one
+    # (R18 := the REFx, A[x] kept).  Injection 'sonl_refx_hookx_off'
     if v is None:
+        if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+                and m.M(refs[1][1])[0] == UNDF and 'sonl_chain2_unbound_off' not in pimf.INJECTED:
+            # F4 twenty-seventh milestone (OBSERVED ipl:boot/0 13474931, a
+            # chain of two REFo to an unbound variable, HELD 21 words 3318
+            # 3319 2447 2444 24b1-24b5 24b3-24b7 3a34 3a33 3a3c-3a40): 24b7
+            # frees the first REFo's cell onto R19 (R19 := that REFo, its
+            # own tag), A[x] := the second REFo, then noted as for one.
+            # INFERENCE (one case).  Injection 'sonl_chain2_unbound_off'
+            free_refo(m, refs[0])
+            m.setA(m.x, refs[1])
         note_suspension(m, refs[-1])
         return
     if v[0] & ~1 == LIST:
