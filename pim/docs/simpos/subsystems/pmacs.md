@@ -141,6 +141,25 @@ Covered at window M10: named buffers in a pool, select_buffer/2 (makes
 the buffer when it is missing; man15 p72, p75), the mode line and the echo
 line (window.md §2.11).
 
+Live fault (g), 2026-12-14: a Pmacs PROGRAM keeps a pool of its own.
+The system menu's Pmacs and the file manipulator's `type` both use the
+editor `pmacs_program_editor`, and that editor answers `buffer_pool/2`
+with itself. Its buffer commands (select_buffer/1, list_buffers/1,
+save_all_files/1, find_file/2) and the first buffer `main` therefore use
+the editor's own pool (`editor_text_buffer` create_in/5). Buffer numbers
+count from 1 in each pool. Every other editor keeps the system's pool,
+the class `#editor_text_buffer`; this includes held programs' editors
+(exshow, MENDELS, cal, pimos_window_editor). Before the fix, pmacs.esp
+looked up `main` in the system's pool once it was taken, so every Pmacs
+window showed one text.
+
+FINDING, with label OURS: IPSJ 114007 §3 and Fig. 1 (PROSE) describe ONE
+pool, reachable by name from any SIMPOS process, in which several Pmacs
+may edit one buffer. A Pmacs pool per program departs from that. It was
+chosen for the owner's live fault and recorded so the lost Pmacs can
+settle it. Under the paper's reading, each Pmacs would need its first
+buffer under a fresh name instead. The kill store (§4.3) stays shared.
+
 ### 4.2 The mark
 
 RECONSTRUCTED-FROM-MANUAL that Pmacs has a mark (KWIC classSpec.doc:1318).
@@ -462,7 +481,7 @@ labels, sources and the tutorial run that uses it are in
   move, left click: TM-134 PDF p66, §6.5 (3), RECONSTRUCTED-FROM-MANUAL;
   coordinator.esp `chosen/5`, `swept/5`), at the swept place and size;
 - it is titled `pmacs_<n>` (video, SCREENSHOT) and visits a first buffer
-  `main` (OURS);
+  `main` (OURS), in a pool of its own (§4.1, live fault (g), OURS);
 - its editor is `pmacs_program_editor` (OURS class, nature
   pmacs_standard_editor): every command of §3-§4, with TM-134's 1.00
   save words `<name> > write end` (PRINTED, Fig. 6-4) through

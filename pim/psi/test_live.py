@@ -447,7 +447,13 @@ def one_key_a_batch(lines):
 #       position (HID usage = SDL scancode), so a US Mac keyboard types what
 #       is printed on its keys: every printable US character, typed, is the
 #       JIS code of that character.
-# Injections, OBSERVED 2026-12-13 (tools/inject_run.py
+#   (g) (2026-12-14) every Pmacs window showed one text: pmacs.esp took
+#       `main` from the system's buffer pool when it was taken, so a new
+#       Pmacs typed into the old ones' buffer and an exited Pmacs's text
+#       came back.  Since 2026-12-14 a Pmacs program's editor
+#       (pmacs_program_editor) keeps a pool of its own, with its own `main`
+#       (OURS; docs/simpos/subsystems/pmacs.md §4.1).
+# Injections, OBSERVED 2026-12-13(tools/inject_run.py
 # tools/injections/live_faults.json, the whole of psi/test_live.py run;
 # each restored, cmp clean):
 #   dclick_no_distance (the Adapter's DCLICK_DOTS test removed):
@@ -460,6 +466,12 @@ def one_key_a_batch(lines):
 #     test_option_is_meta FAIL
 #   quote_key_is_grave (wininput HOST: usage 0x34 -> the ` key):
 #     test_us_layout FAIL
+# and OBSERVED 2026-12-14 (fault (g), the same tool and table):
+#   pmacs_main_shared (pmacs.esp first_buffer/2 back to `main` from the
+#     system's pool when taken): test_long_edit, test_pmacs_own_buffers FAIL
+#   pmacs_editor_system_pool (pmacs_program_editor buffer_pool/2 answers
+#     the system's pool): test_four_windows_raise, test_pmacs_own_buffers
+#     FAIL
 class LiveFaults(unittest.TestCase):
 
     START = 'debugger'
@@ -641,6 +653,68 @@ class LiveFaults(unittest.TestCase):
         # is printed on its keys
         J = L.W.jis
         self.assertEqual(self.keys(['type ' + self.US]), [['key', J(c)] for c in self.US])
+
+    def start_pmacs(self, i, c1, c2):
+        import tutorial as TU
+        ls = ['click r %d %d' % TU.SYSTEM_MENU, 'click r %d %d' % TU.SYSTEM_MENU, 'quiet',
+              'click l %d %d' % TU.PMACS_ITEM, 'quiet']
+        if i:
+            ls += ['click l %d %d' % self.CREATE_AT, 'quiet']
+        return ls + ['click l %d %d' % c1, 'quiet', 'moveto %d %d' % c2, 'quiet',
+                     'click l %d %d' % c2, 'quiet']
+
+    @staticmethod
+    def ascii(codes):
+        back = {L.W.jis(chr(c)): chr(c) for c in range(32, 127)}
+        return ''.join(back.get(c, '?') for c in codes)
+
+    @staticmethod
+    def buffer_text(m, b):
+        import kl0 as K
+        buf = K.deref(m.get_slot(b, 'buf'))
+        if isinstance(buf, K.Str):
+            cs = buf.code_list()
+            g, e = K.deref(m.get_slot(b, 'gap')), K.deref(m.get_slot(b, 'gap_end'))
+            cs = cs[:g] + cs[e:]
+        else:
+            cs, t = [], K.deref(m.get_slot(b, 'text'))
+            while isinstance(t, K.Cons):
+                cs.append(K.deref(t.args[0]))
+                t = K.deref(t.args[1])
+        return cs
+
+    def test_pmacs_own_buffers(self):
+        # (g): pmacs_1 typed `aaa`, pmacs_2 `bbb` then C-x C-z, pmacs_3
+        # (`pmacs_2`'s place) `ccc`: each window's buffer is its own `main`
+        # (number 1 in its own pool), holding only what was typed in it;
+        # pmacs_3 starts empty (before: one `main` in the system's pool,
+        # pmacs_3 showing `aaabbbccc`); the system's pool stays empty
+        import kl0 as K
+        import windev
+        A, B = ((40, 60), (600, 400)), ((650, 450), (1200, 900))
+        lines = list(L.STARTS[self.START])
+        lines += self.start_pmacs(0, *A) + ['type aaa', 'quiet']
+        lines += self.start_pmacs(1, *B) + ['type bbb', 'quiet', 'ctrlkey x', 'ctrlkey z', 'quiet']
+        lines += self.start_pmacs(2, *B) + ['type ccc', 'quiet']
+        evs, _t, _p = L.compile_script(lines)
+        sess, stop, _inp = L.replay(evs)
+        self.assertEqual(stop.cause, 'would suspend')
+        m = sess.m
+        got = {}
+        ws = K.deref(self.coordinator(sess, 'windows'))
+        while isinstance(ws, K.Cons):
+            w = K.deref(ws.args[0])
+            ws = K.deref(ws.args[1])
+            if not str(w).startswith('<simpos##pmacs_window'):
+                continue
+            b = K.deref(m.get_slot(K.deref(m.get_slot(w, 'interpreter')), 'buffer'))
+            got[self.ascii(K.deref(m.get_slot(w, 'title')).code_list())] = (
+                self.ascii(K.deref(m.get_slot(b, 'name')).code_list()), K.deref(m.get_slot(b, 'number')),
+                self.ascii(self.buffer_text(m, b)))
+        self.assertEqual(got, {'pmacs_1': ('main', 1, 'aaa'), 'pmacs_3': ('main', 1, 'ccc')})
+        self.assertEqual(str(K.deref(m.get_slot(K.ClassRef('simpos##editor_text_buffer'), 'pool'))), '[]')
+        fr = windev.device(m).frame
+        self.assertEqual(windev.read_cells(fr, 653, 470, 4, 1), ['ccc#'])
 
 
 def pmacs_registers(m):

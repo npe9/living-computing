@@ -54,6 +54,7 @@ before. Since T5 nothing is refused: `with_user_window` and
 | the window at the swept place; both corners inside it | pmacs.esp `place/4` | INFERENCE | as above |
 | title `pmacs_<n>` | pmacs.esp | SCREENSHOT | the video (pmacs.md §2) |
 | a first buffer `main` | pmacs.esp | OURS | - |
+| each program's buffers in a pool of its own (2026-12-14, live fault (g)) | pmacs_program_editor.esp `buffer_pool/2`; editor_text_buffer.esp `create_in/5` | OURS (IPSJ 114007's one pool departed from, a FINDING) | pmacs.md §4.1 |
 | the EDITOR MENU on the right button | pmacs_window (existing) | as pmacs.md §4.2 | TM-229 p6 |
 | C-x C-f `Find File:`, C-x C-w `Write File:`, C-x C-s | standard_editor.esp (existing) | as pmacs.md §3 | KWIC kwme.tex, pmacs.md §3 |
 | the save echo `<name> > write end` | pmacs_program_editor.esp `written/3` | PRINTED words; that the name is the one typed is INFERENCE | TM-134 Fig. 6-4 (PDF p71) |
