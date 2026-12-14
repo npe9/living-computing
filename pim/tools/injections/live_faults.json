@@ -71,6 +71,17 @@
     "test_four_windows_raise",
     "test_pmacs_own_buffers"
    ]
+  },
+  {
+   "name": "drag_click_at_up",
+   "file": "tools/win_kl0_host.py",
+   "old": "            self._drag(t, b, c)\n",
+   "new": "",
+   "expect": [
+    "test_adapter_drag",
+    "test_drag_manipulator",
+    "test_drag_sweep_band"
+   ]
   }
  ]
 }
