@@ -849,6 +849,13 @@ def live_run(v, taken, programs, pimos=None):
     screen = Screen(None)
     say('booting the stand-in SIMPOS (kl0)%s...' % (', replaying %d events' % len(taken) if taken else ''))
     sess = make_session(screen, programs, pimos)
+    # the font editor's system-menu item, after `pattern editor` (owner
+    # 2026-12-14 "do recommended": permanent in the live session; the
+    # replay/test boots keep the held login.com; psi/readme/font_editor.md
+    # decision 2) (OURS)
+    if isinstance(sess, Session) and '--no-font-editor' not in sys.argv:
+        import font_editor
+        font_editor.install(sess.m)
     replayed = file_source(list(taken), inp)
     st = dict(replay=True, start=len(taken), last=None)
 

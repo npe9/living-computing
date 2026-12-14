@@ -39,7 +39,8 @@ trace, the read-back verdict); `python3 -I psi/font_editor.py roundtrip`
   The held 1989 file has no such item, so the place is **OURS**. The
   held file is not changed; this is the CHAL install pattern. The item is
   in sessions prepared with `font_editor.install` (the drive, the tests).
-  The owner's live `tools/simpos.sh` does not show it until decision 2.
+  The owner's live `tools/simpos.sh` installs it too (decision 2;
+  `--no-font-editor` leaves it out).
 - `:goal` creates a `font_executive` and runs its top loop (TM-115
   p109; TM-112 p8 §2.3) **RM**.
 - The editor makes a full-screen superior window, then the character
@@ -206,8 +207,10 @@ these:
 1. **Format.** We keep writing both formats. The 1985 pair is written as
    TM-115 documents it (**RM**). The f822 copy is **OURS**, for our
    loader.
-2. **System-menu item.** It is install-only: added in sessions prepared
-   by `font_editor.install`. The default boot pins do not change.
+2. **System-menu item.** The live session (`tools/simpos.sh`) always
+   installs it (owner 2026-12-14, "do recommended"). Replays and tests
+   install it only through `font_editor.install`, so the default boot
+   pins do not change.
 
 Open questions for the owner:
 
