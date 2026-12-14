@@ -170,7 +170,8 @@ class Live(unittest.TestCase):
                          [['key', espc.PF_BASE + n] for n in (0, 11, 12, 18, 7)])
         self.assertEqual(self.keys(['ctrlkey x', 'ctrlkey s', 'ctrlkey n', 'ctrlkey a', 'ctrlkey j',
                                     'ctrlkey g', 'ctrlkey 1', 'altkey q']),
-                         [['key', c] for c in (24, 19, 14, 1, 10, 7, J('1'), J('q'))])
+                         # Option (Alt) + q: ESC, q (Meta, since 2026-12-13)
+                         [['key', c] for c in (24, 19, 14, 1, 10, 7, J('1'), 27, J('q'))])
         # Ctrl-Space and Ctrl-2: control#"@", 0 (the Pmacs
         # reconstruction's mark key, OURS); Ctrl with another digit is the digit
         self.assertEqual(self.keys(['ctrlkey 2', 'down ctrl', 'type x y', 'up ctrl', 'ctrlkey 3']),
@@ -418,6 +419,228 @@ def one_key_a_batch(lines):
         if e[1] == 'K' and e[2][0] == 0:
             out.append((e[0], 'Q', []))
     return out
+
+
+
+# ---------------------------------------------------------------------------
+# The owner's live-mode faults (2026-12-13, tools/simpos.sh; the brief's
+# step 3), each reproduced headless with hand-like event timing through
+# simpos_live's own Input -> Adapter -> Session path.
+#   (a) the sweep's rubber band did not start after the first corner when
+#       the mouse went from the `pmacs` item to the corner and clicked within
+#       DCLICK_MS: the two left clicks were one double click (mouse#ll at
+#       the item), so the corner click was swallowed.  Since 2026-12-13 a
+#       double click also needs its second down within DCLICK_DOTS of the
+#       first click (tools/win_kl0_host.py Adapter, OURS).
+#   (b), (c), (d) old windows coming back after a `pmacs` click, an older
+#       Pmacs window that would not come to the front, and Pmacs that would
+#       not start: with several windows the save memory (65,536 words)
+#       refused (bitmap_display save/7, winfb status 4), and the live loop
+#       took the batch back and replayed the session from the boot, which
+#       put the old screen back.  Since 2026-12-13 the software model's
+#       bitmap memory is 1,310,720 words (window.md "Save memory size").
+#   (c) also the manipulator: Option + left is the middle button, SHOW
+#       raises the window under it.
+#   (e) Option as Meta: Option + key is ESC + key (INFERENCE, the Emacs
+#       convention; Pmacs's meta is the ESC prefix only).
+#   (f) the keyboard: tools/wininput.py's tables read a key by its US
+#       position (HID usage = SDL scancode), so a US Mac keyboard types what
+#       is printed on its keys: every printable US character, typed, is the
+#       JIS code of that character.
+# Injections, OBSERVED 2026-12-13 (tools/inject_run.py
+# tools/injections/live_faults.json, the whole of psi/test_live.py run;
+# each restored, cmp clean):
+#   dclick_no_distance (the Adapter's DCLICK_DOTS test removed):
+#     test_adapter_double_needs_one_place, test_fast_sweep_band FAIL
+#   save_memory_board_sized (windev.SAVE_WORDS = 65,536):
+#     test_four_windows_raise, test_manipulator_show FAIL
+#   manipulator_show_does_nothing (coordinator manipulate show -> !):
+#     test_manipulator_show FAIL
+#   option_not_meta (no ESC before an Alt key): test_live_keys,
+#     test_option_is_meta FAIL
+#   quote_key_is_grave (wininput HOST: usage 0x34 -> the ` key):
+#     test_us_layout FAIL
+class LiveFaults(unittest.TestCase):
+
+    START = 'debugger'
+
+    @staticmethod
+    def human(start='debugger'):
+        """A hand-like event list: moves every 10 ms, a quiet moment every
+        20 ms (the live loop's poll), clicks held 90 ms."""
+        class H:
+            def __init__(s):
+                pre, t, _p = L.compile_script(L.STARTS[start])
+                s.ev, s.t, s.x, s.y = list(pre), t + 1000, 640, 480
+
+            def tick(s, ms):
+                for _ in range(ms // 20):
+                    s.t += 20
+                    s.ev.append((s.t, 'Q', []))
+
+            def glide(s, x, y, ms=300):
+                n = ms // 10
+                for i in range(1, n + 1):
+                    s.t += 10
+                    s.ev.append((s.t, 'M', [s.x + (x - s.x) * i // n, s.y + (y - s.y) * i // n]))
+                    if i % 2 == 0:
+                        s.ev.append((s.t, 'Q', []))
+                s.x, s.y = x, y
+
+            def click(s, b, hold=90):
+                s.t += 5
+                s.ev += [(s.t, 'B', [b, 1, s.x, s.y]), (s.t, 'Q', [])]
+                s.t += hold
+                s.ev += [(s.t, 'B', [b, 0, s.x, s.y]), (s.t, 'Q', [])]
+        return H()
+
+    def coordinator(self, sess, slot):
+        import kl0
+        return sess.m.get_slot(kl0.ClassRef('simpos##coordinator'), slot)
+
+    def test_adapter_double_needs_one_place(self):
+        # (a): two left clicks 150 ms apart are a double only at one place
+        def clicks(x2, y2):
+            a = L.LiveAdapter()
+            a.record(4, 0, 100, 100, 1, 0)
+            a.record(4, 0, 100, 100, 0, 90)
+            a.record(4, 0, x2, y2, 1, 240)
+            a.record(4, 0, x2, y2, 0, 330)
+            a.quiet(2000)
+            return [e for _t, e in a.out]
+        self.assertEqual(clicks(102, 99), [['mouse', 'll', 100, 100]])
+        self.assertEqual(clicks(400, 300), [['mouse', 'l', 100, 100], ['mouse', 'l', 400, 300]])
+
+    def test_fast_sweep_band(self):
+        # (a) in the session: the item, then the first corner 200 ms later
+        # (the mouse glides there), then a move with no button held: the
+        # band is drawn from the corner to the mouse (TM-134 §6.5 (3):
+        # left click, move, left click)
+        import tutorial as TU
+        h = self.human()
+        h.glide(*TU.SYSTEM_MENU)
+        h.click(2)
+        h.tick(100)
+        h.click(2)
+        h.tick(1500)
+        h.glide(*TU.PMACS_ITEM)
+        h.click(0)
+        (x1, y1), _c2 = TU.SWEEP
+        h.glide(x1, y1, 200)
+        h.click(0)
+        h.tick(100)
+        h.glide(300, 300, 400)
+        h.tick(1500)
+        sess, stop, _inp = L.replay(h.ev)
+        self.assertEqual(stop.cause, 'would suspend')
+        self.assertEqual(str(self.coordinator(sess, 'dialogue')), '[corner,{##,simpos,pmacs},40,60]')
+        self.assertEqual(str(self.coordinator(sess, 'outline')), '[40,60,261,241]')
+
+    FOUR = [((40, 60), (620, 520)), ((100, 300), (700, 800)), ((300, 100), (1000, 600)),
+            ((500, 400), (1200, 900))]
+    CREATE_AT = (775, 633)              # the `pmacs` pop-up's `create` (at the item)
+
+    def four_pmacs(self, after=()):
+        import tutorial as TU
+        lines = list(L.STARTS[self.START])
+        for i, ((x1, y1), (x2, y2)) in enumerate(self.FOUR):
+            lines += ['click r %d %d' % TU.SYSTEM_MENU, 'click r %d %d' % TU.SYSTEM_MENU, 'quiet',
+                      'click l %d %d' % TU.PMACS_ITEM, 'quiet']
+            if i:
+                lines += ['click l %d %d' % self.CREATE_AT, 'quiet']
+            lines += ['click l %d %d' % (x1, y1), 'quiet',
+                      'moveto %d %d' % ((x1 + x2) // 2, (y1 + y2) // 2), 'quiet',
+                      'click l %d %d' % (x2, y2), 'quiet', 'type win', 'quiet']
+        lines += list(after)
+        evs, _t, _p = L.compile_script(lines)
+        peer = L.Peer()
+        sess, stop, inp = L.replay(evs, peer)
+        return sess, stop, peer
+
+    def pane_xy(self, sess, w):
+        import kl0
+        p = kl0.deref(sess.m.get_slot(w, 'pane'))
+        return (kl0.deref(sess.m.get_slot(p, 'x')), kl0.deref(sess.m.get_slot(p, 'y')))
+
+    def top_xy(self, sess):
+        import kl0
+        return self.pane_xy(sess, kl0.deref(kl0.deref(self.coordinator(sess, 'windows')).args[0]))
+
+    def test_four_windows_raise(self):
+        # (b), (c), (d): four Pmacs windows over the debugger's two, then a
+        # left click on each of pmacs_1, pmacs_2, the debugger and pmacs_1
+        # again raises it: no refusal (with 65,536 words the fourth click
+        # was BADSAVE, winfb status 4, and the live loop took it back), the
+        # save areas run past word 65,535 (the WIDE BASE), pmacs_1 is on
+        # top with its text, and the viewer's frame is the device's
+        import kl0
+        import windev
+        sess, stop, peer = self.four_pmacs(['click l 60 200', 'quiet', 'click l 120 700', 'quiet',
+                                            'click l 1100 200', 'quiet', 'click l 60 200', 'quiet'])
+        self.assertEqual(stop.cause, 'would suspend')
+        areas = str(sess.m.get_slot(kl0.ClassRef('simpos##save_memory'), 'used'))
+        self.assertEqual(areas, '[[3,0,2862],[1,7161,21956],[2,29117,12768],[4,41885,13761],[0,55646,18962]]')
+        self.assertEqual(self.top_xy(sess), (40, 60))
+        fr = windev.device(sess.m).frame
+        self.assertEqual(peer.pbm(), fr.pbm())
+        self.assertEqual(windev.read_cells(fr, 43, 80, 3, 1), ['win'])
+
+    def test_manipulator_show(self):
+        # (c): Option + left on pmacs_1's uncovered part is the middle
+        # button (the WINDOW MANIPULATOR at the mouse, (60, 200)); its SHOW
+        # (the first item, at (160, 228)) brings pmacs_1 to the front
+        sess, stop, _peer = self.four_pmacs(['down alt', 'click l 60 200', 'up alt', 'quiet',
+                                             'click l 160 228', 'quiet'])
+        self.assertEqual(stop.cause, 'would suspend')
+        self.assertEqual(self.top_xy(sess), (40, 60))
+        self.assertEqual(str(self.coordinator(sess, 'menu_pane')), '0')
+
+    def test_option_is_meta(self):
+        # (e): Option (Alt) + a key is ESC, then the key (INFERENCE, the
+        # Emacs convention); Ctrl + Option + x is ESC, then C-x
+        J = L.W.jis
+        self.assertEqual(self.keys(['altkey x', 'altkey v', 'type v', 'down ctrl', 'altkey x', 'up ctrl']),
+                         [['key', c] for c in (27, J('x'), 27, J('v'), J('v'), 27, 24)])
+        # in Pmacs: Option-v after C-v pages back as ESC v does
+        import tutorial as TU
+        text = ['type line %d' % i for i in range(40)]
+        body = []
+        for ln in text:
+            body += [ln, 'key enter']
+
+        def frame(tail):
+            lines = list(L.STARTS['debugger'])
+            lines += ['click r %d %d' % TU.SYSTEM_MENU, 'click r %d %d' % TU.SYSTEM_MENU, 'quiet',
+                      'click l %d %d' % TU.PMACS_ITEM, 'quiet', 'click l 40 60', 'quiet',
+                      'moveto 600 400', 'quiet', 'click l 600 400', 'quiet'] + body + \
+                ['ctrlkey v', 'quiet'] + tail + ['quiet']
+            evs, _t, _p = L.compile_script(lines)
+            sess, stop, _inp = L.replay(evs)
+            self.assertEqual(stop.cause, 'would suspend')
+            import windev
+            return windev.device(sess.m).frame.pbm()
+        paged = frame([])
+        esc_v = frame(['key esc', 'type v'])
+        self.assertNotEqual(esc_v, paged)
+        self.assertEqual(frame(['altkey v']), esc_v)
+
+    def keys(self, lines):
+        evs, _t, _p = L.compile_script(lines)
+        inp = L.Input()
+        for e in evs:
+            if e[1] != 'Q':
+                inp.take(e)
+        return inp.quiet(10 ** 7)
+
+    US = "abc ABC 0123456789 !@#$%^&*()-_=+[]{}\\|;:'\",.<>/?`~"
+
+    def test_us_layout(self):
+        # (f): every printable US character typed by its US key position
+        # (the HID usages wininput.expand gives a US keyboard) arrives as
+        # the JIS code of that character, so a US Mac keyboard types what
+        # is printed on its keys
+        J = L.W.jis
+        self.assertEqual(self.keys(['type ' + self.US]), [['key', J(c)] for c in self.US])
 
 
 def pmacs_registers(m):
