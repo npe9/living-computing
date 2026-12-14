@@ -1,0 +1,353 @@
+class	kind	selector/arity	call_sites	archives	example_site	argument_shape	implemented_by
+(file-ish)	untyped	putf/2	151	11	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/tool/del_tool/KP_DEL.ESP:59	:putf(Output," [ Kappa_delete_record_tool START ]\n")	any-of standard_output_file:i(model)
+(file-ish)	untyped	putf/3	111	9	ifs/exper-apps/pimos/celplace.tar.Z:celplace/handler.esp:351	:putf(File,"domain_name(\q).\n",[Domain_name])	any-of standard_output_file:i(model)
+(file-ish)	untyped	putl/2	77	13	ifs/exper-apps/pimos/mendels.tar.Z:mendels/interf.esp:47	:putl(WriteFile, ":- module interface.")	any-of standard_output_file:i(model)
+(file-ish)	untyped	putt/2	71	19	ifs/exper-apps/pimos/celplace.tar.Z:celplace/parser.esp:633	:putt(Domain_file,domain(Name,{Width,Height},[],List))	any-of standard_output_file:i(model)
+(file-ish)	untyped	get/2	66	14	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/redraw.esp:26	:get(Stream,Hinsi)	any-of stream:i
+(file-ish)	untyped	putb/3	66	16	ifs/exper-apps/pimos/celplace.tar.Z:celplace/parser.esp:634	:putb(Domain_file,". ",2)	any-of standard_output_file:i(model)
+(file-ish)	untyped	putl/1	64	12	ifs/exper-apps/pimos/desq.tar.Z:desq/src/qucomp/compt.esp:116	:putl(F)	any-of standard_output_file:i(model)
+(file-ish)	untyped	put/2	54	6	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/redraw.esp:54	:put(Stream,Data)	any-of stream:i
+(file-ish)	untyped	close_input/1	51	18	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/circuit.esp:133	:close_input(File)	any-of standard_input_file:i
+(file-ish)	untyped	close_output/1	50	19	ifs/exper-apps/pimos/celplace.tar.Z:celplace/handler.esp:371	:close_output(File)	any-of standard_output_file:i(model)
+(file-ish)	untyped	gett/2	39	19	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/circuit.esp:129	:gett(File,Data)	any-of standard_input_file:i(model)
+(file-ish)	untyped	class_object/2	35	3	ifs/solver-prover/simpos/fuzclust.tar.Z:fuzclust/src/msgport.grape:40	:class_object(Streamset,#stream_set)	MISSING
+(file-ish)	untyped	getl/2	35	6	ifs/exper-apps/pimos/mendels.tar.Z:mendels/lib_win.esp:869	:getl(File,String)	any-of standard_input_file:i(model)
+(file-ish)	untyped	putc/2	33	10	ifs/kbms-clp/simpos/cal-esp.tar.Z:deb2.12/init.esp:1268	:putc(Tap,key#lf)	any-of standard_output_file:i(model)
+(file-ish)	untyped	reset/1	32	10	ifs/exper-apps/pimos/examds.tar.Z:examds/simulator/sim_win2.esp:80	:reset(Tap)	any-of binary_file_accessor:i
+(file-ish)	untyped	read/2	30	6	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/tool/del_tool/KP_DEL.ESP:130	:read(Input,Code)	any-of binary_file_accessor:i
+(file-ish)	untyped	close/1	27	6	ifs/exper-apps/pimos/celplace.tar.Z:celplace/vpnr_parser.esp:24	:close(Vpnr_file)	any-of binary_file:i(model)
+(file-ish)	untyped	end_of_input/1	26	16	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/circuit.esp:132	:end_of_input(File)	any-of standard_input_file:i(model)
+(file-ish)	untyped	size/2	26	7	ifs/exper-apps/pimos/celplace.tar.Z:celplace/vpnr_parser.esp:20	:size(Vpnr_file,Size)	any-of binary_file:i
+(file-ish)	untyped	read/4	25	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILE.ESP:138	:read(Volume, Buffer, Physical_address, Status)	any-of binary_file:i,physical_binary_file:i(model)
+(file-ish)	untyped	append/3	24	3	ptf pimfep simpos_user_device $or$3/2 @c8	(compiled, in simpos_user_device)	MISSING
+(file-ish)	untyped	reply_message/2	21	1	ptf pimfep pimos_file create/9 @62	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	set_position/3	21	2	ptf pimfep pimos_window_editor set_position/5 @5a	(compiled, in pimos_window_editor)	MISSING
+(file-ish)	untyped	write/4	21	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILE.ESP:152	:write(Volume, Buffer, Physical_address, Status)	any-of binary_file:i,physical_binary_file:i(model)
+(file-ish)	untyped	putt/4	17	2	ifs/kbms-clp/simpos/knov.tar.Z:src/system/fman.esp:228	:putt(Out,I,Cvi,Nv0)	any-of standard_output_file:i(model)
+(file-ish)	untyped	open/4	16	3	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/dbi/DBIPR.ESP:372	:open(Obj!file_manager,DB_file,DBobj,Obj!kpstatus)	any-of physical_binary_file:i(model)
+(file-ish)	untyped	at_end/1	15	9	ifs/exper-apps/pimos/examds.tar.Z:examds/simulator/sim_win2.esp:83	:at_end(Tap)	MISSING
+(file-ish)	untyped	add/2	14	3	ifs/solver-prover/simpos/fuzclust.tar.Z:fuzclust/src/msgport.grape:41	:add(Streamset,Stream)	any-of binary_file_accessor:i
+(file-ish)	untyped	write/2	14	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1023	:write(Tap,Work)	any-of binary_file_accessor:i
+(file-ish)	untyped	kill/1	13	4	ptf pimfep pimos_standard_io_window kill_window/1 @22d	(compiled, in pimos_standard_io_window)	MISSING
+(file-ish)	untyped	copy/9	12	1	ptf pimmcsp performance_meter show_workrate/5 @2a5	(compiled, in performance_meter)	MISSING
+(file-ish)	untyped	open/1	10	5	ifs/exper-apps/pimos/celplace.tar.Z:celplace/vpnr_parser.esp:37	:open(File)	any-of binary_file:i
+(file-ish)	untyped	open/3	10	3	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:2438	:open(File,Volume,TAS)	any-of logical_file:i
+(file-ish)	untyped	define/2	9	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:893	:define(Volume,Define_list)	MISSING
+(file-ish)	untyped	open/2	9	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:998	:open(File,Volume)	MISSING
+(file-ish)	untyped	refute/3	9	2	ptf pimscsi scsi_device $or$0/4 @3d7	(compiled, in scsi_device)	MISSING
+(file-ish)	untyped	write/3	9	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:2730	:write(Tap,Work,TAS)	MISSING
+(file-ish)	untyped	close/2	8	3	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:2456	:close(File,TAS)	MISSING
+(file-ish)	untyped	dispose/1	8	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1235	:dispose(Deleted_file)	MISSING
+(file-ish)	untyped	file_name/2	8	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM2.ESP:65	:file_name(File_obj, File_name)	MISSING
+(file-ish)	untyped	find_with_wildcard/3	8	4	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:475	:find_with_wildcard(Directory,"*.bck",List)	any-of directory:i(model)
+(file-ish)	untyped	mount/3	8	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM1.ESP:383	:mount(VOLUME, Vol_name, Status)	MISSING
+(file-ish)	untyped	position/3	8	2	ptf pimfep pimos_window_editor putb/4 @18a	(compiled, in pimos_window_editor)	MISSING
+(file-ish)	untyped	remove_at/3	8	5	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM2.ESP:1038	:remove_at(File_pool, KEY, Name)	MISSING
+(file-ish)	untyped	tap/2	8	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1000	:tap(File,Tap)	MISSING
+(file-ish)	untyped	wait/3	8	2	ptf pimfep pimos_remote_login_server accept/5 @38e	(compiled, in pimos_remote_login_server)	MISSING
+(file-ish)	untyped	is_directory/1	7	4	ifs/exper-apps/pimos/mendels.tar.Z:metis/metis_main.esp:3030	:is_directory(DirObj)	any-of binary_file:i,directory:i
+(file-ish)	untyped	write_next/1	7	3	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:594	:write_next(Dest_file)	any-of binary_file_accessor:i
+(file-ish)	untyped	dismount/1	6	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:625	:dismount(Volume)	MISSING
+(file-ish)	untyped	full_pathname/2	6	6	ifs/exper-apps/pimos/celplace.tar.Z:celplace/handler.esp:390	:full_pathname(In_file,Path)	any-of binary_file:i
+(file-ish)	untyped	remove/3	6	2	ptf pimfep pimos_file remove/2 @1ea	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	request_data_size/2	6	2	ptf pimfep pimos_file putb/4 @288	(compiled, in pimos_file)	any-of binary_file_accessor:i
+(file-ish)	untyped	see/2	6	2	ifs/solver-prover/simpos/fuzclust.tar.Z:fuzclust/src/froms.eism:239	:see(Dtap, D1)	any-of stream:i
+(file-ish)	untyped	stream/2	6	1	ptf pimfep pimos_file create/9 @32	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	write_data/2	6	2	ptf pimfep pimos_file putb/4 @28c	(compiled, in pimos_file)	any-of binary_file_accessor:i
+(file-ish)	untyped	delete/2	5	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_mdm.esp:1219	:delete(Index_file, Pathname)	MISSING
+(file-ish)	untyped	find/3	5	3	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:698	:find(Directory,Last_name,Last_obj)	MISSING
+(file-ish)	untyped	last_vtoc/2	5	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM1.ESP:264	:last_vtoc(Volume, Last)	MISSING
+(file-ish)	untyped	make/4	5	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_mdm.esp:1150	:make(Index_file, Refer_file, Pathname,IO_mode)	MISSING
+(file-ish)	untyped	set_last_vtoc/2	5	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM2.ESP:434	:set_last_vtoc(Volume, Page)	MISSING
+(file-ish)	untyped	set_size/3	5	1	ptf pimmutil csp_param_file_maker $or$4/5 @1241	(compiled, in csp_param_file_maker)	MISSING
+(file-ish)	untyped	write_list/4	5	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/bfm/KP_BFMBSC.ESP:320	:write_list(Swap_file,[SBS],Swaped_LPN_list,Status_OBJ)	MISSING
+(file-ish)	untyped	at_eov/1	4	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:945	:at_eov(Volume)	MISSING
+(file-ish)	untyped	copy/3	4	2	ptf pimfep pimos_remote_login_replier send/7 @1a4	(compiled, in pimos_remote_login_replier)	any-of file_utility:c(model)
+(file-ish)	untyped	dismount/3	4	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:2364	:dismount(Volume,rewind,TAS)	MISSING
+(file-ish)	untyped	expunge/1	4	4	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/net/SRVCNF.ESP:57	:expunge(Dir)	any-of directory:i(model)
+(file-ish)	untyped	file/2	4	3	ifs/exper-apps/pimos/celplace.tar.Z:celplace/handler.esp:389	:file(File,In_file)	any-of binary_file_accessor:i,standard_input_file:i
+(file-ish)	untyped	get_contents/2	4	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_mdm.esp:1166	:get_contents(Direct_refer_capsule_pool, Refer_capsules)	MISSING
+(file-ish)	untyped	initialize/2	4	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:951	:initialize(Volume,0)	MISSING
+(file-ish)	untyped	initialize/8	4	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/pcm/PCPRTAPP.ESP:72	:initialize(Tap_obj,User_obj,Access_type,nil, Attr_name,Table_name,Child_tap_obj,Child_...	MISSING
+(file-ish)	untyped	multi_volume/1	4	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1026	:multi_volume(File)	MISSING
+(file-ish)	untyped	new_buffer/3	4	4	ifs/exper-apps/pimos/celplace.tar.Z:celplace/vpnr_parser.esp:21	:new_buffer(Vpnr_file,Size/2,16)	MISSING
+(file-ish)	untyped	pathname/2	4	3	ptf pimfep pimos_window_editor get_font/3 @1fb	(compiled, in pimos_window_editor)	MISSING
+(file-ish)	untyped	read_list/4	4	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/bfm/KP_BFMBSC.ESP:715	:read_list(Swap_file, [OBJ!swapout_work_string], Swapin_AI, Status_OBJ)	MISSING
+(file-ish)	untyped	set_parsing_operator/2	4	5	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/adviser.esp:1338	:set_parsing_operator(FileObj,Obj!opeP)	any-of standard_input_file:i
+(file-ish)	untyped	set_position/4	4	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/pcm/PCPSETRED.ESP:106	:set_position(Record_tap_obj,User_obj,set_sequence,RID)	MISSING
+(file-ish)	untyped	unconditional_mount/4	4	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:2331	:unconditional_mount(Volume,0,Mode,TAS)	MISSING
+(file-ish)	untyped	world/2	4	2	ptf pimfep simpos_user_device io/4 @53	(compiled, in simpos_user_device)	MISSING
+(file-ish)	untyped	write_data/5	4	2	ptf pimfep pimos_remote_login_server send_reply/4 @642	(compiled, in pimos_remote_login_server)	MISSING
+(file-ish)	untyped	activate/2	3	1	ptf pimfep pimos_file create/9 @52	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	close/3	3	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/dbi/DBIPR.ESP:398	:close(Obj!file_manager,DB_file,Obj!kpstatus)	MISSING
+(file-ish)	untyped	delete/3	3	3	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/net/SRVCNF.ESP:56	:delete(Dir,Class!config_file_name,_)	any-of directory:c(model)
+(file-ish)	untyped	delete_with_wildcard/3	3	3	ifs/natural-lang/simpos/cil.tar.gz:src/ds_bep.esp:2563	:delete_with_wildcard(Dir_object,File,_)	any-of directory:i(model)
+(file-ish)	untyped	get/4	3	3	ifs/natural-lang/simpos/kwic-esp-002.tar.Z:kwic-esp/src/dbOutput.esp:398	:get(Tap, Syutten , Bango , PositionString)	MISSING
+(file-ish)	untyped	get_data/2	3	3	ifs/exper-apps/pimos/celplace.tar.Z:celplace/vpnr_parser.esp:23	:get_data(Vpnr_file,S_data)	any-of file_accessor:i
+(file-ish)	untyped	get_number_string/3	3	1	ptf pimfep pimos_file make_string/2 @2d7	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	initialize/3	3	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:979	:initialize(Volume,0,TAS)	MISSING
+(file-ish)	untyped	is_fdd/1	3	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:682	:is_fdd(Directory)	any-of binary_file:i
+(file-ish)	untyped	process/4	3	1	ptf pimfep pimos_file create/9 @2e	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	read/1	3	3	ifs/exper-apps/pimos/celplace.tar.Z:celplace/vpnr_parser.esp:22	:read(Vpnr_file)	MISSING
+(file-ish)	untyped	set_creation_status_stream/2	3	1	ptf pimfep pimos_file create/9 @42	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	set_device_id/2	3	1	ptf pimfep pimos_file create/9 @46	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	set_input_stream/2	3	1	ptf pimfep pimos_file create/9 @36	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	set_output_stream/2	3	1	ptf pimfep pimos_file create/9 @3a	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	wait/1	3	2	ptf pimfep pimos_timer on_after/4 @127	(compiled, in pimos_timer)	MISSING
+(file-ish)	untyped	accessor/2	2	1	ptf pimmcsp pimos_binary_file create/4 @55	(compiled, in pimos_binary_file)	any-of binary_file:i
+(file-ish)	untyped	append_open/3	2	1	ptf pimmcsp pimos_file_manager append_open/6 @154	(compiled, in pimos_file_manager)	MISSING
+(file-ish)	untyped	ask_status/4	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/tgt/TGTSMT.ESP:209	:ask_status(File,_,eof_detected_and_closed,_)	MISSING
+(file-ish)	untyped	creation_date/2	2	2	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1786	:creation_date(File, Date_time)	any-of binary_file:i(model)
+(file-ish)	untyped	creation_status_stream/2	2	1	ptf pimfep pimos_file initiate/1 @ae	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	default_logical_name/2	2	2	ptf pimfep simpos_user_device $or$3/2 @c0	(compiled, in simpos_user_device)	any-of world:i
+(file-ish)	untyped	define/3	2	2	ptf pimfep simpos_user create/4 @43	(compiled, in simpos_user)	any-of world:i
+(file-ish)	untyped	get_parsing_operator/2	2	3	ifs/exper-apps/pimos/desq.tar.Z:desq/src/qucomp/operat1.esp:30	:get_parsing_operator(File,Op_pool)	any-of standard_input_file:i
+(file-ish)	untyped	get_string/3	2	1	ptf pimfep pimos_file get_describe_info/2 @3b8	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	getb/3	2	2	ptf pimfep pimos_file getb/4 @25f	(compiled, in pimos_file)	any-of standard_input_file:i(model)
+(file-ish)	untyped	gett/4	2	2	ifs/exper-apps/pimos/mendels.tar.Z:mendels/mdl_check.esp:67	:gett(File,MDL,[],CVI)	any-of standard_input_file:i,standard_input_file:i(model)
+(file-ish)	untyped	go_to_end/1	2	2	ptf pimfep pimos_file open_file/4 @38d	(compiled, in pimos_file)	any-of binary_file_accessor:i
+(file-ish)	untyped	purge/2	2	2	ptf pimfep pimos_directory purge/4 @157	(compiled, in pimos_directory)	MISSING
+(file-ish)	untyped	put_contents_with_key/2	2	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_mdm.esp:1182	:put_contents_with_key(Direct_refer_capsule_pool, Pool_capsules)	MISSING
+(file-ish)	untyped	putt/3	2	2	ifs/kbms-clp/simpos/cal-esp.tar.Z:cal2.12/translate.esp:403	:putt(Out,Out_clause,CVI)	MISSING
+(file-ish)	untyped	read/3	2	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_mdm.esp:1437	:read(Info_file, Capsule_string, Directory)	MISSING
+(file-ish)	untyped	read_open/3	2	1	ptf pimmcsp pimos_file_manager read_open/6 @94	(compiled, in pimos_file_manager)	MISSING
+(file-ish)	untyped	record_length/2	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/tgt/TGTSMT.ESP:118	:record_length(File,R_L)	MISSING
+(file-ish)	untyped	root_path/3	2	2	ptf pimfep simpos_user_device $or$3/2 @cd	(compiled, in simpos_user_device)	any-of world:i(model)
+(file-ish)	untyped	set_default_logical_name/2	2	2	ptf pimfep simpos_user create/4 @48	(compiled, in simpos_user)	any-of world:i
+(file-ish)	untyped	set_output/2	2	2	ptf pimmcsp csp_user_command_processor reinitiate/2 @164	(compiled, in csp_user_command_processor)	MISSING
+(file-ish)	untyped	set_volume_size/2	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM1.ESP:382	:set_volume_size(VOLUME, Pages)	MISSING
+(file-ish)	untyped	shut_down/1	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM2.ESP:59	:shut_down(File)	MISSING
+(file-ish)	untyped	try_to_get/2	2	2	ifs/exper-apps/pimos/celplace.tar.Z:celplace/annealing.esp:1101	:try_to_get(Reply_stream,Ans)	any-of stream:i
+(file-ish)	untyped	undelete/3	2	1	ptf pimfep pimos_file remove/2 @1f4	(compiled, in pimos_file)	MISSING
+(file-ish)	untyped	write_open/3	2	1	ptf pimmcsp pimos_file_manager write_open/6 @f4	(compiled, in pimos_file_manager)	MISSING
+(file-ish)	untyped	add_at/3	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM2.ESP:1043	:add_at(File_pool, KEY3, Name)	MISSING
+(file-ish)	untyped	add_contents_with_key/2	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_mdm.esp:1203	:add_contents_with_key(Direct_refer_capsule_pool, Pool_contents)	MISSING
+(file-ish)	untyped	at_eof/1	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/tgt/TGTSMT.ESP:205	:at_eof(File)	MISSING
+(file-ish)	untyped	creation_date/7	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:259	:creation_date(File_obj,Year,Month,Day,Hour,Minute,Second)	MISSING
+(file-ish)	untyped	deleted/5	1	1	ptf pimfep pimos_directory deleted_all/4 @19d	(compiled, in pimos_directory)	MISSING
+(file-ish)	untyped	directory/4	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1136	:directory(Installer!file_io, Node, Wildcard, Pathnames)	MISSING
+(file-ish)	untyped	directory/5	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1681	:directory(File_transfer, file_name, Node, Wildcard, Pathnames)	MISSING
+(file-ish)	untyped	end_of_file/1	1	1	ptf pimmcsp pimos_physical_file simpos_eof/3 @1b6	(compiled, in pimos_physical_file)	MISSING
+(file-ish)	untyped	execute/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/VOL1.ESP:171	:execute(VOLUME, Message)	MISSING
+(file-ish)	untyped	extent_size/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:558	:extent_size(Dest_file,Dsize1)	MISSING
+(file-ish)	untyped	file_names/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:595	:file_names(Volume,File_names)	MISSING
+(file-ish)	untyped	file_owner/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:258	:file_owner(File_obj,Owner)	MISSING
+(file-ish)	untyped	file_type/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:816	:file_type(File,bf)	MISSING
+(file-ish)	untyped	get/7	1	1	ifs/kbms-clp/simpos/cal-esp.tar.Z:deb2.12/pmod.esp:547	:get(P_tap,Class_id,Category,Type,Name,Arity,Code)	MISSING
+(file-ish)	untyped	get_a_code/7	1	1	ptf pimscsi scsi_device_bus_management check_device/1 @171	(compiled, in scsi_device_bus_management)	MISSING
+(file-ish)	untyped	get_data/3	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:539	:get_data(Source_file,Buffer,Size)	MISSING
+(file-ish)	untyped	get_file_extent/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM2.ESP:734	:get_file_extent(File, Extent)	MISSING
+(file-ish)	untyped	get_unparsing_operator/2	1	2	ifs/kbms-clp/pimos/quixote.tar.gz:src/QS/pm/pm_simIF.esp:754	:get_unparsing_operator(FileObj,OpPool)	MISSING
+(file-ish)	untyped	initialize/11	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/pcm/PCPITAPP.ESP:91	:initialize(Tap_obj,User_obj,Access_type, Table_name,Attr_name,Value,Index_ID,Index_mod...	MISSING
+(file-ish)	untyped	initialize/5	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM1.ESP:429	:initialize(VOLUME, Vol_name, Vol_owner, @volume_type, Status)	MISSING
+(file-ish)	untyped	initialize/9	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/pcm/PCPSTAPP.ESP:59	:initialize(Tap_obj,User_obj,Read_type,Set_ID, Table_name,Quantity,Start_LPN,Start_posi...	MISSING
+(file-ish)	untyped	kill/2	1	1	ptf pimfep pimos_directory kill/4 @b8	(compiled, in pimos_directory)	MISSING
+(file-ish)	untyped	link/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:586	:link(Volume,SLink)	MISSING
+(file-ish)	untyped	link_counter/2	1	1	ptf pimfep pimos_file get_describe_info/2 @3c5	(compiled, in pimos_file)	any-of binary_file:i(model)
+(file-ish)	untyped	modification_date/2	1	1	ptf pimfep pimos_file get_describe_info/2 @3bc	(compiled, in pimos_file)	any-of binary_file:i(model)
+(file-ish)	untyped	not_directory/1	1	1	ptf pimfep pimos_file check_file_size/1 @3da	(compiled, in pimos_file)	any-of binary_file:i,directory:i
+(file-ish)	untyped	owner_name/2	1	1	ptf pimfep pimos_file get_describe_info/2 @3ab	(compiled, in pimos_file)	any-of binary_file:i(model)
+(file-ish)	untyped	purge/1	1	2	ifs/kbms-clp/pimos/quixote.tar.gz:src/QS/pm/pm_simIF.esp:1069	:purge(DirObj)	MISSING
+(file-ish)	untyped	put/3	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/user_if/pb/sheet_obj.esp:2656	:put(AttrPathTab,AttrName,CurrPath)	MISSING
+(file-ish)	untyped	putb/2	1	1	ptf pimmcsp pimos_physical_file simpos_putb/3 @1a5	(compiled, in pimos_physical_file)	MISSING
+(file-ish)	untyped	putt/1	1	1	ifs/natural-lang/simpos/sum.tar.Z:src/michigo.v32:210	:putt(F,Con)	MISSING
+(file-ish)	untyped	read_next/1	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:538	:read_next(Source_file)	MISSING
+(file-ish)	untyped	receive_file/4	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1696	:receive_file(File_transfer, Node, Source, Target)	MISSING
+(file-ish)	untyped	remove/2	1	1	ptf pimmcsp pimos_timer_process $or$5/2 @244	(compiled, in pimos_timer_process)	MISSING
+(file-ish)	untyped	remove_all/3	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM2.ESP:941	:remove_all(File_pool, Info, Name)	MISSING
+(file-ish)	untyped	set_creation_date/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM2.ESP:240	:set_creation_date(File, Creation_date)	MISSING
+(file-ish)	untyped	set_creation_time/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM2.ESP:241	:set_creation_time(File, Creation_time)	MISSING
+(file-ish)	untyped	set_data_buffer/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:593	:set_data_buffer(Dest_file,Buffer)	MISSING
+(file-ish)	untyped	set_file_owner/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM2.ESP:239	:set_file_owner(File, Owner)	MISSING
+(file-ish)	untyped	set_unparsing_operator/2	1	2	ifs/kbms-clp/pimos/quixote.tar.gz:src/QS/pm/pm_simIF.esp:756	:set_unparsing_operator(FileObj,OpPool)	MISSING
+(file-ish)	untyped	set_user/3	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1686	:set_user(File_transfer, "superuser", "superuser")	MISSING
+(file-ish)	untyped	set_volume_id/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM1.ESP:379	:set_volume_id(VOLUME, Vol_name)	MISSING
+(file-ish)	untyped	set_volume_no/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM1.ESP:380	:set_volume_no(VOLUME, N)	MISSING
+(file-ish)	untyped	string/3	1	1	ifs/kbms-clp/simpos/cal-esp.tar.Z:deb2.12/deb_cont.esp:366	:string(File, _,_)	MISSING
+(file-ish)	untyped	sync/1	1	1	ifs/kbms-clp/pimos/kappa-p.tar.Z:src/flm/io.esp:103	:sync(Volume)	MISSING
+(file-ish)	untyped	tab/2	1	1	ifs/symbolic-proc/pimos/exreps.tar.Z:exreps/cwio.esp:204	:tab(O,N)	MISSING
+(file-ish)	untyped	try_to_see/2	1	1	ptf pimfep pimos_tcpip_socket abort_loop/1 @315	(compiled, in pimos_tcpip_socket)	any-of stream:i
+(file-ish)	untyped	undelete_with_wildcard/3	1	1	ptf pimfep pimos_directory undelete/4 @126	(compiled, in pimos_directory)	MISSING
+(file-ish)	untyped	unquote_atom/1	1	1	ptf pimmutil micro_reverse_assembler save_rassy_com/5 @3dc	(compiled, in micro_reverse_assembler)	any-of standard_output_file:i
+(file-ish)	untyped	update_user_name/2	1	1	ptf pimfep pimos_file get_describe_info/2 @3af	(compiled, in pimos_file)	any-of binary_file:i(model)
+(file-ish)	untyped	volume_size/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM2.ESP:502	:volume_size(Volume, Volume_size)	MISSING
+as_pimos_string_io_device	class	new/2	11	6	ifs/exper-apps/pimos/aligndp.tar.Z:aligndp/dna3d.esp:23 [self-inherited]	:new(C, O)	kl0:generic (class `class` protocol in kl0.py send)
+as_pimos_string_io_device	class	get_slot/3	5	1	ifs/exper-apps/pimos/examds.tar.Z:examds/editor2/ed_super.esp:136 [self-inherited]	:get_slot(Class,buffer,Buf)	kl0:generic (class `class` protocol in kl0.py send)
+as_pimos_string_io_device	class	class_object/2	3	1	ifs/exper-apps/pimos/examds.tar.Z:examds/editor2/ed_super.esp:44 [self-inherited]	:class_object(Obj,Class)	MISSING (class provided)
+as_pimos_string_io_device	class	set_slot/3	2	1	ifs/exper-apps/pimos/examds.tar.Z:examds/editor2/editor.esp:61 [class-inherited]	:set_slot(#editor_supervisor,instance_object,Obj)	kl0:generic (class `class` protocol in kl0.py send)
+as_pimos_string_io_device	instance	get_slot/3	20	2	ifs/exper-apps/pimos/examds.tar.Z:examds/editor_kl1/super.esp:237 [self-inherited]	:get_slot(Obj,diag_mode,Mode)	kl0:generic (class `class` protocol in kl0.py send)
+as_pimos_string_io_device	instance	set_slot/3	20	5	ifs/exper-apps/pimos/celplace.tar.Z:celplace/init_para.esp:55 [self-inherited]	:set_slot(Obj,Slot,Value)	kl0:generic (class `class` protocol in kl0.py send)
+as_pimos_string_io_device	instance	class_object/2	9	2	ifs/exper-apps/pimos/examds.tar.Z:examds/editor2/m_super.esp:65 [self-inherited]	:class_object(Obj,Class)	kl0:generic (class `class` protocol in kl0.py send)
+as_pimos_string_io_device	instance	trace_string_io/1	3	3	ifs/exper-apps/pimos/examds.tar.Z:examds/Utility/test.esp:15 [self-inherited]	:trace_string_io(Obj)	held:pimfep##as_pimos_string_io_device
+as_pimos_string_io_device	instance	slot/2	2	1	ifs/exper-apps/pimos/celplace.tar.Z:celplace/handler.esp:109 [self-inherited]	:slot(Obj,Name)	AMBIGUOUS (inherited via several natures: *|as_pimos_string_io_device; MISSING among the file ones)
+as_pimos_string_io_device	instance	create_menu/1	1	1	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/recovery.esp:55 [self-inherited]	:create_menu(Obj)	MISSING (class provided)
+as_pimos_string_io_device	instance	get_distribute_info/3	1	1	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/str_io_dev.esp:22 [self-inherited]	:get_distribute_info(Obj,RootFuncLS,DistrInfoS)	MISSING (class provided)
+as_pimos_string_io_device	instance	refute/3	1	1	ifs/natural-lang/pimos/dulcinea.tar.Z:dul/dul_if.esp:302 [self-inherited]	:refute(Obj, Method, {Arg, Result})	kl0:generic (class `class` protocol in kl0.py send)
+binary_file	class	make/3	11	7	ifs/exper-apps/pimos/celplace.tar.Z:celplace/annealing.esp:1092	:make(#binary_file,File,Pathname)	standin:binary_file.esp
+binary_file	class	make_only/3	11	3	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1501	:make_only(#binary_file,File,Path)	model:simpos_files
+binary_file	class	open/3	10	6	ifs/exper-apps/pimos/gog-kl1.tar.Z:gog-kl1/ESP/MONDAIZU.ESP:21	:open(#binary_file,File,Fn)	MISSING (class provided)
+binary_file	class	open/5	9	3	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1519	:open(#binary_file,File,FIF!file_name,FIF!open_mode,FIF!request_mode)	standin:logical_file.esp (via logical_file)
+binary_file	class	open/4	4	4	ifs/kbms-clp/pimos/kappa-p.tar.Z:src/flm/io.esp:55	:open(#binary_file,File,Name,shared)	MISSING (class provided)
+binary_file	class	open_/3	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:769	:open_(#binary_file,File_obj,Path)	MISSING (class provided)
+binary_file	instance	close/1	18	7	ifs/exper-apps/pimos/celplace.tar.Z:celplace/annealing.esp:1094 [create-bound]	:close(File)	model:simpos_files
+binary_file	instance	size/2	7	4	ifs/exper-apps/pimos/lsirout.tar.Z:lsirout/ESP/GRAPHIC.esp:229 [create-bound]	:size(File,Size)	standin:binary_file.esp
+binary_file	instance	close/2	6	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1533 [create-bound]	:close(File,FIF!request_mode)	MISSING (class provided)
+binary_file	instance	new_buffer/3	6	3	ifs/exper-apps/pimos/lsirout.tar.Z:lsirout/ESP/GRAPHIC.esp:230 [create-bound]	:new_buffer(File,Size/2,16)	MISSING (class provided)
+binary_file	instance	add_data/2	4	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/dbc/DBCOUWIN.ESP:192 [create-bound]	:add_data(File,A)	standin:binary_file_accessor.esp (via binary_file_accessor)
+binary_file	instance	get_data/2	4	3	ifs/exper-apps/pimos/lsirout.tar.Z:lsirout/ESP/GRAPHIC.esp:232 [create-bound]	:get_data(File,Data)	MISSING (class provided)
+binary_file	instance	read/1	4	3	ifs/exper-apps/pimos/lsirout.tar.Z:lsirout/ESP/GRAPHIC.esp:231 [create-bound]	:read(File)	MISSING (class provided)
+binary_file	instance	move/2	3	1	ifs/kbms-clp/pimos/kappa-p.tar.Z:src/flm/io.esp:80 [create-bound]	:move(File, Position)	MISSING (class provided)
+binary_file	instance	read/3	3	3	ifs/exper-apps/pimos/gog-kl1.tar.Z:gog-kl1/ESP/MONDAIZU.ESP:27 [create-bound]	:read(File,Buffer,File_marker)	MISSING (class provided)
+binary_file	instance	write_data/2	3	3	ifs/exper-apps/pimos/celplace.tar.Z:celplace/annealing.esp:1093 [create-bound]	:write_data(File,Data)	standin:binary_file_accessor.esp (via binary_file_accessor)
+binary_file	instance	put_data/2	2	1	ifs/kbms-clp/pimos/kappa-p.tar.Z:src/flm/io.esp:81 [create-bound]	:put_data(File, Str)	MISSING (class provided)
+binary_file	instance	write/1	2	1	ifs/kbms-clp/pimos/kappa-p.tar.Z:src/flm/io.esp:82 [create-bound]	:write(File)	standin:binary_file_accessor.esp (via binary_file_accessor)
+binary_file	instance	write/3	2	2	ifs/exper-apps/pimos/gog-kl1.tar.Z:gog-kl1/ESP/MONDAIZU.ESP:40 [create-bound]	:write(File,Buffer,File_marker)	MISSING (class provided)
+binary_file	instance	full_pathname/2	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_mdm.esp:1706 [create-bound]	:full_pathname(File, New_pathname)	standin:binary_file.esp
+binary_file	instance	set_size/2	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1985 [create-bound]	:set_size(File, File_size)	MISSING (class provided)
+binary_file	instance	tap/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/tgt/TGTSDIS.ESP:46 [create-bound]	:tap(File,Tap)	MISSING (class provided)
+binary_file	instance	volume/2	1	1	ifs/kbms-clp/pimos/kappa-p.tar.Z:src/flm/io.esp:102 [create-bound]	:volume(Obj!file, Volume)	MISSING (class provided)
+binary_file_marker	class	create/2	6	4	ifs/exper-apps/pimos/gog-kl1.tar.Z:gog-kl1/ESP/MONDAIZU.ESP:22	:create(#binary_file_marker,File_marker)	standin:binary_file_marker.esp
+binary_file_marker	instance	set_position/2	5	3	ifs/exper-apps/pimos/gog-kl1.tar.Z:gog-kl1/ESP/MONDAIZU.ESP:23 [create-bound]	:set_position(File_marker,0)	standin:binary_file_marker.esp
+binary_file_tap	class	create/3	6	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:680	:create(#binary_file_tap,Tap,File_obj)	MISSING (class not provided)
+binary_file_tap	instance	at_end/1	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1603 [create-bound]	:at_end(FIF!tap)	MISSING (class not provided)
+binary_file_tap	instance	read/2	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1555 [create-bound]	:read(Tap,Work)	MISSING (class not provided)
+binary_file_tap	instance	write/2	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1544 [create-bound]	:write(Tap,Work)	MISSING (class not provided)
+cmt_device	class	release/1	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:2369	:release(#cmt_device)	MISSING (class not provided)
+date_time	class	now/2	2	2	ptf pimfep pimos_timer get_date_time/3 @c2	(compiled)	standin:date_time.esp
+date_time	class	create/2	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:735	:create(#date_time, Date_time)	standin:date_time.esp
+date_time	instance	set_count/3	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:736 [create-bound]	:set_count(Date_time, Day, Msec)	standin:date_time.esp
+directory	class	retrieve/4	108	22	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/analyzer.esp:483	:retrieve(#directory,Dir,Directory,_)	model:kl0
+directory	class	retrieve/3	46	10	ifs/exper-apps/pimos/celplace.tar.Z:celplace/DRIVERs.esp:149	:retrieve(#directory,File,Path)	model:kl0
+directory	class	retrieve_with_wildcard/4	39	12	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/str_io_dev.esp:266	:retrieve_with_wildcard(#directory,ObjectList,Pathname,_)	model:apps_simpos
+directory	class	make/4	30	6	ifs/exper-apps/pimos/mendels.tar.Z:mendels/init_path.esp:160	:make(#directory, _, MD, _)	MISSING (class provided)
+directory	class	retrieve_with_wildcard/3	13	3	ifs/exper-apps/pimos/helic2.tar.Z:helic2/IF/PROGRAM/CBR/ESP/namePool.esp:130	:retrieve_with_wildcard(#directory,RuleFileNameContents1,RuleFileName)	MISSING (class provided)
+directory	class	remove/4	11	4	ifs/exper-apps/simpos/gog-esp.tar.Z:CGS_INSTALLER.esp:90	:remove(#directory,_, %cgs: wo clear suru ">sys>user>cgs",_)	MISSING (class provided)
+directory	class	directory/6	9	6	ifs/kbms-clp/pimos/voronoi.tar.Z:src/vfile.esp:72	:directory(#directory,File,_,_,_,Full)	MISSING (class provided)
+directory	class	rename/5	9	3	ifs/exper-apps/simpos/gog-esp.tar.Z:CGS_INSTALLER.esp:180	:rename(#directory, %install.org ni rename ">sys>user>cgs>install.init", ">sys>user>cgs...	model:simpos_files
+directory	class	current_directory/3	8	5	ifs/exper-apps/pimos/mendels.tar.Z:mendels/comp_main.esp:388	:current_directory(#directory, _, P)	model:apps_simpos
+directory	class	parent_directory/5	8	3	ifs/natural-lang/simpos/cil.tar.gz:src/ds_bep.esp:3104	:parent_directory(#directory,Parent,_,_,Directory)	model:simpos_files
+directory	class	make/3	4	3	ifs/natural-lang/simpos/cil.tar.gz:src/ds_bep.esp:3077	:make(#directory,_,string#">sys>librarian")	MISSING (class provided)
+directory	class	remove_with_wildcard/4	4	2	ifs/kbms-clp/pimos/quixote.tar.gz:src/QS/pm/kapIFmac.esp:37	:remove_with_wildcard(#directory,OL,P,_FP)	MISSING (class provided)
+directory	class	change_directory/3	3	2	ifs/exper-apps/pimos/mendels.tar.Z:metis/metis_main.esp:3031	:change_directory(#directory,FullPath,CurrentDir)	model:apps_simpos
+directory	class	delete/3	3	1	ifs/solver-prover/simpos/euod.tar.Z:BUP/bup.esp:162	:delete(#directory,_,Fname11)	model:simpos_files
+directory	class	directory/5	3	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:466	:directory(#directory, Pathname, _, _, Strings)	MISSING (class provided)
+directory	class	delete/4	2	2	ifs/exper-apps/pimos/mendels.tar.Z:mendels/path_name.esp:116	:delete(#directory,Obj,Path,Full_path)	model:simpos_files
+directory	class	kill/3	2	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:468	:kill(#directory, Path, _)	MISSING (class provided)
+directory	class	current_directory/2	1	1	ifs/exper-apps/pimos/mendels.tar.Z:metis/metis_main.esp:3057	:current_directory(#directory,Dir)	MISSING (class provided)
+directory	class	rename_with_wildcard/6	1	2	ifs/kbms-clp/pimos/quixote.tar.gz:src/QS/pm/pm_simIF.esp:35	:rename_with_wildcard(#directory,OldPath,NewPath,_,_,_)	MISSING (class provided)
+directory	instance	find/4	2	1	ifs/kbms-clp/simpos/knov.tar.Z:src/system/aman.esp:93 [create-bound]	:find(Cdir,File,_,_)	model:apps_simpos
+directory	instance	find/3	1	1	ifs/kbms-clp/pimos/voronoi.tar.Z:src/vfile.esp:122 [create-bound]	:find(C,File,_)	MISSING (class provided)
+disk_io_message	class	take/2	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/VOL1.ESP:156	:take(#disk_io_message, Message)	MISSING (class not provided)
+disk_io_message	class	create/2	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/VOL1.ESP:53	:create(#disk_io_message, Message)	MISSING (class not provided)
+disk_io_request	class	take/3	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/VOL1.ESP:158	:take(#disk_io_request, Request, Command)	MISSING (class not provided)
+disk_io_request	class	take/7	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/VOL1.ESP:167	:take(#disk_io_request, Request, Command, Buffer, Obj!unit, Page, 0)	MISSING (class not provided)
+disk_unit	class	get/3	3	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/flm/FILEM1.ESP:367	:get(#disk_unit, Disk, Vol_name)	MISSING (class not provided)
+disk_unit	class	get_free_map_with_unit/2	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/lvm/LVM.ESP:110	:get_free_map_with_unit(#disk_unit,Free_area_list)	MISSING (class not provided)
+disk_unit	class	create/5	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/lvm/LVM.ESP:589	:create(#disk_unit,DK,Volume_name,Start_page,Set_page)	MISSING (class not provided)
+fdd_binary_file	class	make/3	3	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:639	:make(#fdd_binary_file,File_obj,Path)	MISSING (class not provided)
+fdd_binary_file	class	open/3	3	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:630	:open(#fdd_binary_file,File_obj,Path)	MISSING (class not provided)
+fdd_binary_file	class	make_only/3	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1821	:make_only(#fdd_binary_file,File,Path_name)	MISSING (class not provided)
+fdd_binary_file	class	open/5	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1849	:open(#fdd_binary_file,File,Path_name,FIF!open_mode,FIF!request_mode)	MISSING (class not provided)
+fdd_binary_file	class	make/4	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1803	:make(#fdd_binary_file, File, ">fd0>INFO", Sector)	MISSING (class not provided)
+fdd_binary_file	class	make_only/4	1	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:737	:make_only(#fdd_binary_file,Destination_file,Fullname,Fdd_size)	MISSING (class not provided)
+fdd_binary_file	instance	close/2	4	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1870 [create-bound]	:close(File,FIF!request_mode)	MISSING (class not provided)
+fdd_binary_file	instance	size/2	4	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1854 [create-bound]	:size(File,Sector_size)	MISSING (class not provided)
+fdd_binary_file	instance	close/1	3	1	ifs/natural-lang/simpos/cil.tar.gz:src/ds_bep.esp:2170 [create-bound]	:close(In_object)	MISSING (class not provided)
+fdd_binary_file	instance	file_name/2	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1916 [create-bound]	:file_name(File,File_name)	MISSING (class not provided)
+fdd_binary_file	instance	open/3	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1845 [create-bound]	:open(File_object,FIF!open_mode,FIF!request_mode)	MISSING (class not provided)
+fdd_binary_file	instance	get_data/2	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1894 [create-bound]	:get_data(File, String)	MISSING (class not provided)
+fdd_binary_file	instance	new_buffer/3	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1892 [create-bound]	:new_buffer(File, Sector_size*128, 16)	MISSING (class not provided)
+fdd_binary_file	instance	read/1	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1893 [create-bound]	:read(File)	MISSING (class not provided)
+fdd_binary_file	instance	read/3	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ds_bep.esp:2169 [create-bound]	:read(In_object,S_buf,Marker)	MISSING (class not provided)
+fdd_binary_file	instance	write_data/2	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1804 [create-bound]	:write_data(File, String)	MISSING (class not provided)
+fdd_binary_file_tap	class	create/3	6	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:631	:create(#fdd_binary_file_tap,Tap,File_obj)	MISSING (class not provided)
+fdd_binary_file_tap	instance	write/2	6	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1883 [create-bound]	:write(Tap,Work)	MISSING (class not provided)
+fdd_binary_file_tap	instance	read/2	5	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1899 [create-bound]	:read(Tap,Work)	MISSING (class not provided)
+fdd_binary_file_tap	instance	at_end/1	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1972 [create-bound]	:at_end(FIF!tap)	MISSING (class not provided)
+fdd_multi_volume	class	remove_at/3	1	1	ifs/exper-apps/simpos/gog-esp.tar.Z:CGS_INSTALLER.esp:114	:remove_at(#superuser##fdd_multi_volume,_,">file_backup")	MISSING (class not provided)
+fdd_volume	class	create/2	4	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:473	:create(#fdd_volume,Volume)	MISSING (class not provided)
+fdd_volume	class	get_physical_units/2	3	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:471	:get_physical_units(#fdd_volume,Units)	MISSING (class not provided)
+fdd_volume	instance	dismount/1	16	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:546 [create-bound]	:dismount(Volume)	MISSING (class not provided)
+fdd_volume	instance	mount/3	7	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1760 [create-bound]	:mount(Volume,Device,Unit)	MISSING (class not provided)
+fdd_volume	instance	get_sub_info/2	6	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:540 [create-bound]	:get_sub_info(Volume,Information)	MISSING (class not provided)
+fdd_volume	instance	file_names/2	3	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1989 [create-bound]	:file_names(Volume,FD_list)	MISSING (class not provided)
+fdd_volume	instance	link/2	3	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:2083 [create-bound]	:link(FIF!fd_volume,Name)	MISSING (class not provided)
+fdd_volume_utility	class	initialize/3	4	2	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:1008	:initialize(#fdd_volume_utility,Unit,Volume_id)	MISSING (class not provided)
+file_backup	class	create/2	1	1	ifs/exper-apps/simpos/gog-esp.tar.Z:CGS_INSTALLER.esp:97	:create(#superuser##file_backup,%file backup shokika Backup)	MISSING (class not provided)
+file_backup	instance	restore/3	1	1	ifs/exper-apps/simpos/gog-esp.tar.Z:CGS_INSTALLER.esp:105 [create-bound]	:restore(Backup,0, %dirve 0 yori file no load ">sys>user>cgs")	MISSING (class not provided)
+file_backup	instance	set_input/2	1	1	ifs/exper-apps/simpos/gog-esp.tar.Z:CGS_INSTALLER.esp:100 [create-bound]	:set_input(Backup,Win)	MISSING (class not provided)
+file_backup	instance	set_output/2	1	1	ifs/exper-apps/simpos/gog-esp.tar.Z:CGS_INSTALLER.esp:99 [create-bound]	:set_output(Backup,Win)	MISSING (class not provided)
+file_utility	class	copy/3	13	5	ifs/exper-apps/pimos/mendels.tar.Z:mendels/fmnet.esp:168	:copy(#file_utility,Skl1,Str)	model:simpos_files
+file_utility	class	delete/3	12	5	ifs/exper-apps/pimos/mendels.tar.Z:metis/metis_buildin.:589	:delete(#file_utility,[FileExt],_)	MISSING (class provided)
+file_utility	class	compress/4	2	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:394	:compress(#file_utility, [Ptf_pathname], [Executor_pathname], expunge)	MISSING (class provided)
+file_utility	class	decompress/4	2	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:852	:decompress(#file_utility, [Pathname], [Ptf_pathname], normal)	MISSING (class provided)
+file_utility	class	delete_file/3	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKFIF.ESP:1593	:delete_file(#file_utility,[FIF!file_name],_)	MISSING (class provided)
+file_utility	class	append/3	1	2	ifs/symbolic-proc/pimos/kl1graph.tar.Z:kl1graph/file.esp:146	:append(#file_utility,["temp.pp"],FN)	MISSING (class provided)
+file_utility	class	kill/2	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/INSTALL.esp:271	:kill(#file_utility, ">sys>spec")	MISSING (class provided)
+file_utility	class	rename/4	1	1	ifs/exper-apps/pimos/mendels.tar.Z:metis/metis_buildin.:593	:rename(#file_utility,[FileS],[NewFileS],_)	MISSING (class provided)
+image_file	class	load/5	3	2	ifs/kbms-clp/pimos/voronoi.tar.Z:src/draw_widow.esp:166	:load(#image_file,W,W!home,XX,YY)	MISSING (class not provided)
+image_file	class	get_attribute/8	1	1	ptf pimfep pimos_fep_superviser create_window/1 @1ea	(compiled)	MISSING (class not provided)
+librarian_fdd	class	new/2	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ds_bep.esp:3139 [self-inherited]	:new(Class,UT)	kl0:generic (class `class` protocol in kl0.py send)
+librarian_fdd	instance	refute/3	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ds_bep.esp:3392 [self-inherited]	:refute(UT,Name,Arg)	kl0:generic (class `class` protocol in kl0.py send)
+pathname	class	append/4	132	17	ifs/exper-apps/pimos/celplace.tar.Z:celplace/parser.esp:107	:append(#pathname,Parent,Last2,Path2)	standin:pathname.esp
+pathname	class	last_name/4	70	13	ifs/exper-apps/pimos/celplace.tar.Z:celplace/parser.esp:105	:last_name(#pathname,Path,Parent,Last)	standin:pathname.esp
+pathname	class	check_pathname/3	25	12	ifs/exper-apps/pimos/examds.tar.Z:examds/Utility/democomp2.esp:38	:check_pathname(#pathname,FullPath0,FullPath)	standin:pathname.esp
+pathname	class	remote_or_local/6	23	10	ifs/exper-apps/pimos/celplace.tar.Z:celplace/annealing.esp:215	:remote_or_local(#pathname,Pathname,_,Local_pathname,_,_)	model:simpos_files
+pathname	class	get_last/4	11	2	ifs/natural-lang/simpos/cil.tar.gz:src/ds_bep.esp:568	:get_last(#pathname, Source_name, Directory_pathname, _)	standin:pathname.esp
+pathname	class	last/4	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/fmp/KFILMP.ESP:696	:last(#pathname,Pathname,Directory,Last_name)	MISSING (class provided)
+pathname	class	straighten_up/5	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1725	:straighten_up(#pathname, Path, Path, Dir_list, _)	MISSING (class provided)
+permanent_directory	class	make/3	2	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/kernel/net/SRVCNF.ESP:45	:make(#permanent_directory,_,Class!directory)	MISSING (class not provided)
+retrieved(directory)	instance	find_with_wildcard/3	8	7	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/analyzer.esp:485 [create-bound]	:find_with_wildcard(Dir,Wild,FileList)	any-of directory:i(model)
+retrieved(directory)	instance	find/3	6	2	ifs/natural-lang/simpos/kwic-esp-002.tar.Z:kwic-esp/src/dbOutput.esp:140 [create-bound]	:find(DicDirectory , BunName , BunFile)	MISSING
+retrieved(directory)	instance	expunge/1	4	2	ifs/natural-lang/simpos/cil.tar.gz:src/ds_edt.esp:974 [create-bound]	:expunge(Directory)	any-of directory:i(model)
+retrieved(directory)	instance	modification_date/2	4	1	ifs/solver-prover/simpos/euod.tar.Z:BUP/bup.esp:404 [create-bound]	:modification_date(Data,Date1)	any-of binary_file:i(model)
+retrieved(directory)	instance	creation_date/2	3	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1269 [create-bound]	:creation_date(File, Date_time)	any-of binary_file:i(model)
+retrieved(directory)	instance	delete/3	3	1	ifs/natural-lang/simpos/icotext.tar.Z:src/initialize.esp:108 [create-bound]	:delete(Dir,"bunkatu.cond",_)	MISSING
+retrieved(directory)	instance	find/4	3	1	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/bck/BCKCMN.ESP:709 [create-bound]	:find(Directory_obj,File_name,F_obj,F_name)	any-of directory:i(model)
+retrieved(directory)	instance	open/1	3	3	ifs/exper-apps/pimos/celplace.tar.Z:celplace/DRIVERs.esp:150 [create-bound]	:open(File)	any-of binary_file:i
+retrieved(directory)	instance	purge/1	3	3	ifs/kbms-clp/simpos/kappa2.tar.Z:kappa2/utility/tool/KAPPA_PURGE.ES:21 [create-bound]	:purge(Directory)	MISSING
+retrieved(directory)	instance	change_creation_date/2	2	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1271 [create-bound]	:change_creation_date(File, Date_time)	MISSING
+retrieved(directory)	instance	is_directory/1	2	2	ifs/exper-apps/pimos/gpsstap.tar.Z:gpsstap/esp/pSaveLoad.esp:164 [create-bound]	:is_directory(DirObj)	any-of binary_file:i,directory:i
+retrieved(directory)	instance	purge/2	2	1	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/analyzer.esp:748 [create-bound]	:purge(Dir,Obj!pred_name)	MISSING
+retrieved(directory)	instance	size/2	2	2	ifs/exper-apps/pimos/celplace.tar.Z:celplace/DRIVERs.esp:151 [create-bound]	:size(File,Size)	any-of binary_file:i
+retrieved(directory)	instance	close/1	1	1	ifs/exper-apps/pimos/celplace.tar.Z:celplace/DRIVERs.esp:156 [create-bound]	:close(File)	any-of binary_file:i(model)
+retrieved(directory)	instance	directory/5	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_mdm.esp:1384 [create-bound]	:directory(Directory, "*.key", _, _, Contents)	MISSING
+retrieved(directory)	instance	dismount/1	1	1	ifs/exper-apps/simpos/gog-esp.tar.Z:CGS_INSTALLER.esp:113 [create-bound]	:dismount(Volume)	MISSING
+retrieved(directory)	instance	get_data/2	1	1	ifs/exper-apps/pimos/celplace.tar.Z:celplace/DRIVERs.esp:155 [create-bound]	:get_data(File,S_data)	any-of file_accessor:i
+retrieved(directory)	instance	new_buffer/3	1	1	ifs/exper-apps/pimos/celplace.tar.Z:celplace/DRIVERs.esp:153 [create-bound]	:new_buffer(File,Size_H,16)	MISSING
+retrieved(directory)	instance	read/1	1	1	ifs/exper-apps/pimos/celplace.tar.Z:celplace/DRIVERs.esp:154 [create-bound]	:read(File)	MISSING
+standard_input_file	class	create/3	283	39	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/adviser.esp:618	:create(#standard_input_file,FileObj,Obj!smeantName)	standin:standard_input_file.esp
+standard_input_file	instance	close_input/1	212	30	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/adviser.esp:623 [create-bound]	:close_input(FileObj)	standin:standard_input_file.esp
+standard_input_file	instance	gett/2	147	27	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/adviser.esp:625 [create-bound]	:gett(FileObj,factIdNo(No))	model:kl0
+standard_input_file	instance	end_of_input/1	95	23	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/adviser.esp:622 [create-bound]	:end_of_input(FileObj)	model:simpos_files
+standard_input_file	instance	getl/2	29	11	ifs/exper-apps/pimos/desq.tar.Z:desq/src/esp/long/data_get_iso.esp:82 [create-bound]	:getl(Obj!fobj,Data)	model:simpos_files
+standard_input_file	instance	get_parsing_operator/2	22	11	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/psData.esp:44 [create-bound]	:get_parsing_operator(File,OP)	standin:standard_input_file.esp
+standard_input_file	instance	set_parsing_operator/2	12	5	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/adviser.esp:736 [create-bound]	:set_parsing_operator(FileObj,Obj!opeP)	standin:standard_input_file.esp
+standard_input_file	instance	gett/4	11	4	ifs/exper-apps/pimos/mendels.tar.Z:mendels/cpro_sys.esp:104 [create-bound]	:gett(Class!current_see_obj,X,_,_)	model:kl0
+standard_input_file	instance	getc/2	9	4	ifs/exper-apps/pimos/gog-kl1.tar.Z:gog-kl1/ESP/CGS_UTIL.ESP:393 [create-bound]	:getc(Ifile,Char)	model:apps_simpos
+standard_input_file	instance	getb/3	2	2	ifs/natural-lang/simpos/kwic-esp-002.tar.Z:kwic-esp/src/windows.esp:393 [create-bound]	:getb(Stdin," ",5)	model:simpos_files
+standard_input_file	instance	gett/3	2	2	ifs/kbms-clp/simpos/cal-esp.tar.Z:cal2.12/translate.esp:401 [create-bound]	:gett(In,Term,CVI)	standin:standard_input_file.esp
+standard_input_file	instance	get_unparsing_operator/2	1	1	ifs/exper-apps/pimos/mendels.tar.Z:metis/metis_buildin.:151 [create-bound]	:get_unparsing_operator(Obj,OP)	MISSING (class provided)
+standard_output_file	class	create/3	164	32	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/analyzer.esp:632	:create(#standard_output_file,FileObj,PathName)	model:simpos_files
+standard_output_file	instance	putf/3	159	9	ifs/exper-apps/pimos/cohlex.tar.Z:cohlex/kio_main.esp:568 [create-bound]	:putf(Outfile,"\n",[])	model:apps_simpos
+standard_output_file	instance	putl/2	155	11	ifs/exper-apps/pimos/desq.tar.Z:desq/src/qucomp/compp4t.esp:256 [create-bound]	:putl(Fo,"add_operator(++,yfx,500).")	model:simpos_files
+standard_output_file	instance	close_output/1	117	24	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/analyzer.esp:643 [create-bound]	:close_output(File)	model:simpos_files
+standard_output_file	instance	putt/2	94	18	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/analyzer.esp:645 [create-bound]	:putt(File,H)	model:simpos_files
+standard_output_file	instance	putf/2	84	8	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/analyzer.esp:646 [create-bound]	:putf(File,".\n")	model:apps_simpos
+standard_output_file	instance	putb/3	63	11	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/concept_b.esp:197 [create-bound]	:putb(FileObj,". ",2)	model:simpos_files
+standard_output_file	instance	putl/1	44	10	ifs/exper-apps/pimos/desq.tar.Z:desq/src/qucomp/compp4t.esp:223 [create-bound]	:putl(Fo)	model:simpos_files
+standard_output_file	instance	putc/2	38	8	ifs/exper-apps/pimos/gog-kl1.tar.Z:gog-kl1/ESP/CGS_UTIL.ESP:424 [create-bound]	:putc(Ofile,Char)	model:simpos_files
+standard_output_file	instance	putt/4	18	3	ifs/exper-apps/pimos/mendels.tar.Z:mendels/cpro_sys.esp:31 [create-bound]	:putt(Class!current_tell_obj,X,CVI,NVI)	model:simpos_files
+standard_output_file	instance	unquote_atom/1	14	5	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/analyzer.esp:639 [create-bound]	:unquote_atom(FileObj)	standin:standard_output_file.esp
+standard_output_file	instance	set_unparsing_operator/2	3	3	ifs/exper-apps/pimos/cbcdss.tar.Z:cbsdss/analyzer.esp:633 [create-bound]	:set_unparsing_operator(FileObj,Obj!opeP)	MISSING (class provided)
+standard_output_file	instance	putt/3	2	1	ifs/exper-apps/pimos/desq.tar.Z:desq/src/qucomp/compp4t.esp:222 [create-bound]	:putt(Fo,Comp_buff,Nvi)	MISSING (class provided)
+standard_output_file	instance	quote_atom/1	2	1	ifs/exper-apps/pimos/mendels.tar.Z:metis/metis_buildin.:431 [create-bound]	:quote_atom(Class!tell)	MISSING (class provided)
+stream	class	create/2	116	16	ifs/exper-apps/pimos/desq.tar.Z:desq/src/esp/common/call_to_kl1.esp:28	:create(#stream,Str1)	standin:stream.esp
+stream	instance	put/2	23	5	ifs/exper-apps/pimos/mendels.tar.Z:mendels/blink.esp:60 [create-bound]	:put(ToMENDEL,exit)	standin:stream.esp
+stream	instance	get/2	22	8	ifs/exper-apps/pimos/mendels.tar.Z:mendels/blink.esp:68 [create-bound]	:get(ToFmnet, BkEnd)	standin:stream.esp
+table_file	class	make_only/4	1	2	ifs/natural-lang/simpos/kwic-esp-002.tar.Z:kwic-esp/src/dbFile.esp:15	:make_only(#table_file , TableFile , Pathname , Real_RecordSize)	MISSING (class not provided)
+table_file	instance	get_data/2	1	2	ifs/natural-lang/simpos/kwic-esp-002.tar.Z:kwic-esp/src/dbFile.esp:22 [create-bound]	:get_data(TableFile , Buffer)	MISSING (class not provided)
+table_file	instance	read/1	1	2	ifs/natural-lang/simpos/kwic-esp-002.tar.Z:kwic-esp/src/dbFile.esp:24 [create-bound]	:read(TableFile)	MISSING (class not provided)
+vax_file_transfer	class	create/2	1	1	ifs/natural-lang/simpos/cil.tar.gz:src/ms_ist.esp:1685	:create(#vax_file_transfer, File_transfer)	MISSING (class not provided)
+world	class	create/2	2	2	ptf pimfep simpos_user create/4 @31	(compiled)	standin:world.esp
+world	class	world/2	2	2	ifs/exper-apps/pimos/examds.tar.Z:examds/editor_kl1/super.esp:28	:world(#world,W)	MISSING (class provided)

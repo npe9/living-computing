@@ -376,3 +376,29 @@ they were at master `8fb13eec`, before the links to this file were added.
 | EBG / EBL experimental systems | TR-471* (89.06, 打橋知孝); TM-787* (n.d., 打橋 知孝) | 2/2 | **CITED-ONLY** | none | UNKNOWN | no | |
 | Occam-to-CMOS logic design support | TR-093* (84.12, T.Mano) | 1/1 | **CITED-ONLY** | none | UNKNOWN | no | |
 | Parallel PARI on KLIC | TM-1322* (95.02, 藤瀬 哲朗) | 1/1 | **CITED-ONLY** | none | KLIC / UNIX (title) | no | |
+
+## 5. Documents and programs named in the file-system search, not held (2026-12-14)
+
+Not systems named in a TR/TM title, so outside §4's sweep and its counts (and
+outside `tools/gaps.py`, which reads only §4's CITED-ONLY rows). Found by the
+file-system search, `simpos/subsystems/file_system.md` §5, which has the
+held leads too.
+
+- Komatsu M., Mano T., Konagaya A., Hattori T., 「SIMPOSのファイル・サブシステム」,
+  IPSJ 29th national convention (autumn 1984), paper 4E-8 of 1984 (not the
+  1988 37th-convention 4E-8 that `simpos/subsystems/notes/ipsj.md` holds).
+  Named in 84jJ06 PDF p9 and TR-180 PDF p11. NOT HELD.
+- Kawakami, Ueda, Horie, Hattori, 「SIMPOSの資源管理」, IPSJ 29th (1984) 4E-2; Takayama,
+  Hattori, 「SIMPOSのネットワーク・サブシステム」, IPSJ 29th (1984) 4E-7. Named
+  in 84jJ06 PDF p9. NOT HELD.
+- Hattori, Yokoi, "Concepts and Facilities of SIMPOS Network System", ICOT
+  TR "to appear" (TM-061 reference [8]); no such title in the TR list. NOT
+  HELD.
+- 「SIMPOSプログラミング説明書(II) 入出力編」 (1987) and the MELCOM PSI
+  manuals MP3002-*: no catalogue hit in NDL Search or CiNii Research,
+  2026-12-14. NOT HELD.
+- **Fileman**, 田中裕一 (ICOT 6th laboratory), a keyboard-driven file shell
+  on the PSI, manual 1st edition 1989-12-01; named in TM-985 PDF p2-3.
+  Searched by content in every held archive member: the only `fileman` is
+  GNU readline's example program. NOT HELD; a reconstruction candidate from
+  TM-985's excerpt only (its chapter list), so low.
