@@ -351,9 +351,9 @@ psi/standin/coordinator.esp	448	coordinator:class remove_choice/2	INTERPOLATED	b
 psi/standin/coordinator.esp	456	coordinator:class choice_done/3	OURS	block	-
 psi/standin/coordinator.esp	468	coordinator:class placement/3	OURS	block	-
 psi/standin/coordinator.esp	478	coordinator:class swept/5	OURS	block	-
-psi/standin/coordinator.esp	490	coordinator:class sweep_window/2	OURS	block	-
-psi/standin/coordinator.esp	496	coordinator:class draw_status/1	OURS	block	-
-psi/standin/coordinator.esp	508	coordinator:class logged_in/2	OURS	block	yes
+psi/standin/coordinator.esp	491	coordinator:class sweep_window/2	OURS	block	-
+psi/standin/coordinator.esp	497	coordinator:class draw_status/1	OURS	block	-
+psi/standin/coordinator.esp	509	coordinator:class logged_in/2	OURS	block	yes
 psi/standin/coordinator_program.esp	21	coordinator_program:goal/1	INTERPOLATED	block	-
 psi/standin/date_time.esp	38	date_time:class create/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-
