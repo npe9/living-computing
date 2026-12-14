@@ -1,5 +1,5 @@
 {
- "about": "psi/test_live.py LiveFaults (2026-12-13): the owner's live-mode faults (a)-(g) in tools/simpos.sh, reproduced headless; re-run by tools/inject_run.py",
+ "about": "psi/test_live.py LiveFaults (2026-12-13): the owner's live-mode faults (a)-(g) in tools/simpos.sh ((g) as the owner decided 2026-12-14: one pool, a fresh first buffer), reproduced headless; re-run by tools/inject_run.py",
  "tests": [
   "psi/test_live.py"
  ],
@@ -55,20 +55,18 @@
   {
    "name": "pmacs_main_shared",
    "file": "psi/standin/pmacs.esp",
-   "old": "first_buffer(E, B) :- :buffer_pool(E, H),\n        :create_in(#editor_text_buffer, H, B, \"main\", 0);\n",
-   "new": "first_buffer(_, B) :- :create(#editor_text_buffer, B, \"main\", 0), !;\nfirst_buffer(_, B) :- :get_buffer_instance(#editor_text_buffer, \"main\", B);\n",
+   "old": "first_buffer(B) :- fresh_main(2, B);",
+   "new": "first_buffer(B) :- :get_buffer_instance(#editor_text_buffer, \"main\", B);",
    "expect": [
-    "test_long_edit",
     "test_pmacs_own_buffers"
    ]
   },
   {
-   "name": "pmacs_editor_system_pool",
-   "file": "psi/standin/pmacs_program_editor.esp",
-   "old": ":buffer_pool(Editor, Editor);",
-   "new": ":buffer_pool(_, #editor_text_buffer);",
+   "name": "pmacs_exited_buffer_reused",
+   "file": "psi/standin/pmacs.esp",
+   "old": "fresh_main(N, B) :- value(N + 1, N1), fresh_main(N1, B);",
+   "new": "fresh_main(N, B) :- :get_number_string(#symbolizer, N, NS),\n        :append(#string, [\"main_\", NS], Name),\n        :get_buffer_instance(#editor_text_buffer, Name, B);",
    "expect": [
-    "test_four_windows_raise",
     "test_pmacs_own_buffers"
    ]
   }

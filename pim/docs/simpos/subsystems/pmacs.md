@@ -141,24 +141,30 @@ Covered at window M10: named buffers in a pool, select_buffer/2 (makes
 the buffer when it is missing; man15 p72, p75), the mode line and the echo
 line (window.md §2.11).
 
-Live fault (g), 2026-12-14: a Pmacs PROGRAM keeps a pool of its own.
-The system menu's Pmacs and the file manipulator's `type` both use the
-editor `pmacs_program_editor`, and that editor answers `buffer_pool/2`
-with itself. Its buffer commands (select_buffer/1, list_buffers/1,
-save_all_files/1, find_file/2) and the first buffer `main` therefore use
-the editor's own pool (`editor_text_buffer` create_in/5). Buffer numbers
-count from 1 in each pool. Every other editor keeps the system's pool,
-the class `#editor_text_buffer`; this includes held programs' editors
-(exshow, MENDELS, cal, pimos_window_editor). Before the fix, pmacs.esp
-looked up `main` in the system's pool once it was taken, so every Pmacs
-window showed one text.
+Live fault (g), 2026-12-14, and the owner's decision of the same day:
+ONE pool. IPSJ 114007 §3 and Fig. 1 (PROSE, p409) register every buffer
+Pmacs handles in the buffer pool, reachable by name from any SIMPOS
+process. Several Pmacs processes may edit one buffer, and one Pmacs may
+edit several. Fig. 1's caption: "Pmacs can select and edit any buffer
+registered in the buffer pool. The same holds for user processes". So
+every editor's buffer commands (select_buffer/1, list_buffers/1,
+save_all_files/1, find_file/2) use the system's pool, the class
+`#editor_text_buffer` (`standard_editor` buffer_pool/2, THE POOL).
 
-FINDING, with label OURS: IPSJ 114007 §3 and Fig. 1 (PROSE) describe ONE
-pool, reachable by name from any SIMPOS process, in which several Pmacs
-may edit one buffer. A Pmacs pool per program departs from that. It was
-chosen for the owner's live fault and recorded so the lost Pmacs can
-settle it. Under the paper's reading, each Pmacs would need its first
-buffer under a fresh name instead. The kill store (§4.3) stays shared.
+Each new Pmacs gets a first buffer of its own under a fresh name
+(pmacs.esp first_buffer/1): `main` when it is free, else the first of
+`main_2`, `main_3`, ... not taken. The first Pmacs's buffer is therefore
+`*-1* main`, as the tutorial pins. LABEL: `main` OURS; the fresh names
+INFERENCE. No held source names a second Pmacs's buffer; Fig. 1 only
+draws Pmacs-1..N beside バッファ-1..N.
+
+An exited Pmacs's buffer stays in the pool. A new Pmacs does not show it,
+but List Buffers and select reach it. Before the fault was found, a taken
+`main` was looked up and visited, so every Pmacs window showed one text
+and an exited Pmacs's text came back in the next. The owner's decision
+replaced a pool per Pmacs program (branch of 2026-12-14, merged as
+36fbf0d3), so the FINDING recorded with it is resolved. The kill store
+(§4.3) is shared, as before.
 
 ### 4.2 The mark
 
@@ -481,7 +487,8 @@ labels, sources and the tutorial run that uses it are in
   move, left click: TM-134 PDF p66, §6.5 (3), RECONSTRUCTED-FROM-MANUAL;
   coordinator.esp `chosen/5`, `swept/5`), at the swept place and size;
 - it is titled `pmacs_<n>` (video, SCREENSHOT) and visits a first buffer
-  `main` (OURS), in a pool of its own (§4.1, live fault (g), OURS);
+  `main` (OURS), or `main_2`, `main_3`, ... when that is taken, in the
+  system's one pool (§4.1, owner decision 2026-12-14; names INFERENCE);
 - its editor is `pmacs_program_editor` (OURS class, nature
   pmacs_standard_editor): every command of §3-§4, with TM-134's 1.00
   save words `<name> > write end` (PRINTED, Fig. 6-4) through
@@ -791,4 +798,25 @@ alone. LABEL: OURS (the fix); the expected screen HELD
 ### 9.7 Injections for §9.6, OBSERVED 2026-12-14
 
 `python3 tools/inject_run.py tools/injections/pmacs_followups.json` (the
-pim-inject-run skill; tests `psi/test_pmacs_followups.py`): @INJ@
+pim-inject-run skill; tests `psi/test_pmacs_followups.py`).
+14 injections, all caught:
+
+| injection | the bug planted | tests that fail (OBSERVED) |
+|---|---|---|
+| underline_not_set | standard_editor chosen/10 sets no `converting` | test_underline_while_choosing, test_underline_whole_conversion |
+| underline_rest_dropped | the span stops at the piece shown (no `conv_rest`) | test_underline_whole_conversion |
+| underline_not_cleared | converted/5 leaves `converting` set | test_underline_gone_after |
+| underline_not_drawn | window_pane lines_on/1 draws nothing | test_underline_while_choosing, test_underline_whole_conversion |
+| handler_never_on | PF10 leaves the handler off | test_handler_converts, test_handler_kana_and_cancel, test_handler_letters_in_band, test_handler_other_key_and_off |
+| handler_takes_pmacs | the handler takes a Pmacs window's keys too | test_handler_leaves_pmacs, test_manage_keys_pmacs, test_underline_while_choosing |
+| handler_reading_first | the reading is option 0, before the candidates | test_handler_converts, test_handler_other_key_and_off |
+| handler_band_no_prompt | the band shows the letters without `>` and `_` | test_handler_letters_in_band |
+| handler_other_key_dropped | a key that ends a choice is not typed | test_handler_other_key_and_off |
+| handler_return_converts | RETURN on bare letters converts instead of giving kana | test_handler_kana_and_cancel |
+| katakana_same_row | katakana/3 keeps JIS row 4 (hiragana) | test_handler_kana_and_cancel, test_manage_keys_pmacs |
+| pmacs_pf3_kanji | Pmacs's PF3 is kanji, not hiragana | test_manage_keys_pmacs |
+| label_font_kept | set_label_font/2 keeps the font on the window only | test_label_font_inner_form |
+| refresh_first_buffer | refresh/1 redisplays the window's first buffer | test_pressed_buffer_shown |
+
+`handler_takes_pmacs` also fails the two Pmacs tests: the handler then
+takes PF10 and the letters from Pmacs's own conversion.

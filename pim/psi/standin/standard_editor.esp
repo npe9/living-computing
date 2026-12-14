@@ -138,19 +138,16 @@ instance
 % INTERPOLATED: the representation (OURS; see above).
 attribute window := 0;
 
-% LIVE FAULT (g) (2026-12-14): THE POOL A PMACS PROGRAM KEEPS.
+% LIVE FAULT (g) (2026-12-14): THE POOL.
 % :buffer_pool(Editor, Holder) -- OURS selector: what holds the pool the
 % editor's buffer commands use (select_buffer/1, list_buffers/1,
 % save_all_files/1, find_file/2; editor_text_buffer.esp create_in/5).
-% Here the system's pool, the class #editor_text_buffer (IPSJ 114007 §3,
-% Fig. 1, PROSE: every buffer "registered in the buffer pool", reachable
-% by name from any SIMPOS process); held programs' editors (exshow,
-% MENDELS, cal, pimos_window_editor) keep it.  pmacs_program_editor (the
-% editor of the system menu's Pmacs and of the file manipulator's type)
-% answers itself: each such program has a pool of its own, so two Pmacs
-% windows do not share `main` and a Pmacs started after another's C-x C-z
-% starts empty (the owner's live fault, 2026-12-13).  OURS; it departs
-% from IPSJ's one pool (a FINDING: the lost Pmacs would show which).
+% The system's pool, the class #editor_text_buffer, for every editor
+% (IPSJ 114007 §3, Fig. 1, PROSE: every buffer "registered in the buffer
+% pool", reachable by name from any SIMPOS process, several Pmacs may
+% edit one buffer; owner decision 2026-12-14, which replaced a pool per
+% Pmacs program).  A new Pmacs gets a fresh first buffer instead
+% (pmacs.esp first_buffer/1).
 % INTERPOLATED (selector and body OURS): the note above.
 :buffer_pool(_, #editor_text_buffer);
 
@@ -1242,7 +1239,7 @@ new_buffer(Editor, Path, B) :- ident(Path, Name), pooled_new(Editor, B, Name), !
 new_buffer(Editor, Path, B) :- pooled_new(Editor, B, Path);
 
 % LIVE FAULT (g) (2026-12-14, OURS): the pool this editor's buffers are
-% in (buffer_pool/2, THE POOL A PMACS PROGRAM KEEPS)
+% in (buffer_pool/2, THE POOL)
 pooled_buffers(Editor, L) :- :buffer_pool(Editor, H),
         :get_buffer_instance_list_in(#editor_text_buffer, H, L);
 pooled_new(Editor, B, Name) :- :buffer_pool(Editor, H),

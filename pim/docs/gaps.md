@@ -69,7 +69,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (166 files with methods) | 1328 | 98 | 79 | 0 | 75 | 610 | 215 | 0 | 4 | 0 | 247 | 0 | block 1297, group 31 |
+| ESP stand-ins (166 files with methods) | 1327 | 98 | 79 | 0 | 75 | 609 | 215 | 0 | 4 | 0 | 247 | 0 | block 1296, group 31 |
 | Python models | 184 | 2 | 1 | 0 | 15 | 83 | 33 | 0 | 0 | 0 | 50 | 0 | LABELS 124, docstring 40, module 20 |
 
 59 of the 225 stand-in files define no method of their own (natures and slots only).
@@ -745,7 +745,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-physical_binary_file | physical_binary_file: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/physical_binary_file.esp` |
 | SI-pmacs | pmacs: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/pmacs.esp` |
 | SI-pmacs_display | pmacs_display: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | OURS 8 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/pmacs_display.esp` |
-| SI-pmacs_program_editor | pmacs_program_editor: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/pmacs_program_editor.esp` |
+| SI-pmacs_program_editor | pmacs_program_editor: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/pmacs_program_editor.esp` |
 | SI-pmacs_request | pmacs_request: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/pmacs_request.esp` |
 | SI-pmacs_window | pmacs_window: 83 of 87 methods not PRINTED/HELD | RECONSTRUCT | HELD 4, RECONSTRUCTED-FROM-MANUAL 2, INTERPOLATED 49, INFERENCE 21, OURS 11 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/pmacs_window.esp` |
 | SI-popup_choice_window | popup_choice_window: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INTERPOLATED 1, INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/popup_choice_window.esp` |

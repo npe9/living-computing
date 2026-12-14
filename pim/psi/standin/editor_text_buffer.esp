@@ -104,16 +104,14 @@ attribute pool := [], count := 0;
 % INTERPOLATED (body OURS): see THE BUFFER POOL above.
 :get_buffer_instance_list(Class, List) :- List = Class!pool;
 
-% LIVE FAULT (g) (2026-12-14): A POOL OF ITS OWN.  create_in/5,
+% LIVE FAULT (g) (2026-12-14): THE POOL NAMED.  create_in/5,
 % get_buffer_instance_in/4 and get_buffer_instance_list_in/3 are OURS
 % selectors: create/4, get_buffer_instance/3 and get_buffer_instance_list/2
-% on the pool Holder keeps, Holder being this class (the system's pool,
-% the held selectors above go there) or any object with the slots `pool`
-% (the buffers, newest first) and `count` (the numbers given), such as a
-% standard_editor whose own_pool is on (standard_editor.esp THE POOL A
-% PMACS PROGRAM KEEPS).  The numbers (`*-n*`) count from 1 in each pool.
-% OURS throughout; IPSJ 114007 §3 / Fig. 1 (PROSE) has ONE pool for every
-% process, see standard_editor.esp for why the Pmacs program keeps its own.
+% on the pool Holder keeps, Holder any object with the slots `pool` (the
+% buffers, newest first) and `count` (the numbers given).  Every editor
+% names this class, the system's ONE pool (IPSJ 114007 §3 / Fig. 1,
+% PROSE; owner decision 2026-12-14; standard_editor.esp THE POOL).
+% OURS throughout.
 % INTERPOLATED (selector and body OURS): the note above.
 :create_in(Class, H, Buffer, Name, Size) :- unbound(Name), !,
         fresh_name(H, H!count + 1, Name),

@@ -22,14 +22,6 @@ nature pmacs_standard_editor;
 
 instance
 
-% LIVE FAULT (g) (2026-12-14): a pool of buffers of its own (standard_editor.esp
-% THE POOL A PMACS PROGRAM KEEPS): the slots editor_text_buffer's
-% create_in/5 keeps it in, the buffers newest first and the numbers given.
-attribute pool := [], count := 0;
-
-% INTERPOLATED (selector and body OURS): standard_editor.esp buffer_pool/2.
-:buffer_pool(Editor, Editor);
-
 % :written(Editor, Name, Full) -- INTERPOLATED (selector OURS,
 % standard_editor.esp; body PRINTED / INFERENCE, see the head):
 % `<Name> > write end` in the echo line.
