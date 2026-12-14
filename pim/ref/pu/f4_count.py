@@ -334,9 +334,13 @@ F4_PINNED = {'matched': 2030, 'words': 37738, 'kinds': 97, 'order_diff': 102, 'e
 # run-out arm (pimf shoen.crr_runout) once ECR cell 10 is laid, the long
 # vectors of 32 / 128, new_module; stop b_shift_left with y a REFx to an
 # unbound cell, which the held words shift by (f4.md, twenty-fourth, 5)
-F4_BOOT_PINNED = {'matched': 13476457, 'words': 75621697, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 13476457, 'e0002c07', 'get_bound_value'),
-                  'held': '159 words, A none written'}
+F4_BOOT_PINNED = {'matched': 19303640, 'words': 108955467, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 19303640, 'e0003521', 'get_value'),
+                  'held': '110 words, A none written'}
+# F4 twenty-eighth milestone (2026-12-14): 13476457 -> 19303640 (the merger
+# reuse arm's loop, then about forty pimf arms and readings: f4.md
+# "twenty-eighth"); was {'matched': 13476457, 'words': 75621697, 'stop':
+# ('pimf', 13476457, 'e0002c07', 'get_bound_value'), 'held': '159 words'}
 # F4 twenty-seventh milestone (2026-12-13): 13474512 -> 13476457 (owner
 # decision 35: 0d94 cases on 0dc0's held set-up; set_vector_element's V
 # two REFo away, REFx chains to a variable, b_vector_element's suspension,
