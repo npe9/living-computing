@@ -20,6 +20,7 @@
    "old": "    return [len(body) + 1] + body",
    "new": "    return [len(body)] + body",
    "expect": [
+    "test_bad_grid_kept",
     "test_dialogues",
     "test_names_file",
     "test_saved_files"
@@ -31,6 +32,7 @@
    "old": "    return held.replace(MENU_ANCHOR, MENU_ANCHOR + ',\\n           ' + MENU_ITEM)",
    "new": "    return held",
    "expect": [
+    "test_bad_grid_kept",
     "test_char_mode_screen",
     "test_dialogues",
     "test_login_com_item",
@@ -77,6 +79,7 @@
    "old": "    if font.name not in names:",
    "new": "    if font.name not in names and font.name != 'font_test':",
    "expect": [
+    "test_bad_grid_kept",
     "test_dialogues",
     "test_saved_files"
    ]
@@ -87,6 +90,7 @@
    "old": "named(FE, Name, F) :- :registered(#font_store, Name), !,",
    "new": "named(FE, Name, F) :- fail, :registered(#font_store, Name), !,",
    "expect": [
+    "test_bad_grid_kept",
     "test_dialogues"
    ]
   },
@@ -109,6 +113,24 @@
    "new": "        true;",
    "expect": [
     "test_dialogues"
+   ]
+  },
+  {
+   "name": "guard_open",
+   "file": "psi/font_editor.py",
+   "old": "    if not path.startswith(FONT_DIR + '>'):\n        raise ValueError",
+   "new": "    if False:\n        raise ValueError",
+   "expect": [
+    "test_refuses_held_and_outside"
+   ]
+  },
+  {
+   "name": "guard_held_open",
+   "file": "psi/font_editor.py",
+   "old": "    if FS.raw_of(path) is not None and path not in FS.PLACED:",
+   "new": "    if False:",
+   "expect": [
+    "test_refuses_held_and_outside"
    ]
   }
  ]

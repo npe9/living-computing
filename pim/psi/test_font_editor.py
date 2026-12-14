@@ -15,17 +15,19 @@ loader (:create(#font, Path, F), standin/font.esp) and must equal the
 held glyph plus the two painted dots.
 
 Injections, OBSERVED 2026-12-14 (tools/injections/font_editor.json,
-re-run by tools/inject_run.py), 10 of 10 caught:
+re-run by tools/inject_run.py), 12 of 12 caught:
   f822_y_not_zero: test_held_fonts_byte_equal, test_read_back_equal
-  names_length_excludes_word0: test_dialogues, test_names_file, test_saved_files
-  menu_item_missing: test_char_mode_screen, test_dialogues, test_login_com_item, test_pair_read_back_equal, test_pattern_mode_screen, test_read_back_equal, test_route_ends_at_exit, test_saved_files, test_scroll
+  names_length_excludes_word0: test_bad_grid_kept, test_dialogues, test_names_file, test_saved_files
+  menu_item_missing: test_bad_grid_kept, test_char_mode_screen, test_dialogues, test_login_com_item, test_pair_read_back_equal, test_pattern_mode_screen, test_read_back_equal, test_route_ends_at_exit, test_saved_files, test_scroll
   white_brush_paints: test_pair_read_back_equal, test_read_back_equal
   record_ignores_box: test_pair_read_back_equal, test_read_back_equal
   params_not_followed: test_pattern_mode_screen
-  name_not_registered: test_dialogues, test_saved_files
-  create_name_unchecked: test_dialogues
+  name_not_registered: test_bad_grid_kept, test_dialogues, test_saved_files
+  create_name_unchecked: test_bad_grid_kept, test_dialogues
   scroll_wrong_step: test_pair_read_back_equal, test_pattern_mode_screen, test_read_back_equal, test_scroll
   floppy_silent: test_dialogues
+  guard_open: test_refuses_held_and_outside
+  guard_held_open: test_refuses_held_and_outside
 """
 import os
 import sys
@@ -118,6 +120,27 @@ class Codec(unittest.TestCase):
         self.assertEqual(FF.decode_names(w), ['font_test', 'test_11'])
 
 
+class Guard(unittest.TestCase):
+    """the brief: never overwrite a held font file"""
+
+    def test_refuses_held_and_outside(self):
+        import simpos_fs as FS
+        FS.population()
+        for p in (FS.FONT + '>test_11.font', '>sys>user>x.font', FE.FONT_DIR + 'x>a.font'):
+            with self.assertRaises(ValueError, msg=p):
+                FE.guard(p)
+        FE.guard(FE.FONT_DIR + '>test_11.font')
+        # a held file inside >sys>user>font (none is held today: planted
+        # for the test, then removed) is refused too
+        held = FE.FONT_DIR + '>planted.font'
+        FS._RAW[held] = b'\0\0'
+        try:
+            with self.assertRaises(ValueError):
+                FE.guard(held)
+        finally:
+            del FS._RAW[held]
+
+
 class MenuItem(unittest.TestCase):
 
     def test_login_com_item(self):
@@ -176,6 +199,7 @@ class Trip(unittest.TestCase):
         d = [x for x in self.t if isinstance(x, K.Vec) and str(x.args[0]) in ('asked', 'confirmed', 'told')]
         got = [(str(x.args[0]), text(x.args[1])) for x in d]
         self.assertEqual(got, [
+            ('told', 'No font is being edited.'),
             ('told', 'ROTATE is not implemented yet.'),
             ('asked', 'Font name ? '),
             ('confirmed', 'Save font_test ?'),
@@ -183,9 +207,23 @@ class Trip(unittest.TestCase):
             ('asked', 'Already used. Another font name ? '),
             ('told', 'FLOPPY is not yet implemented.'),
             ('asked', 'Font name ? '),
+            ('asked', 'No such font. Font name ? '),
             ('asked', 'Codes ? '),
             ('asked', 'Grid size (5-25) ? '),
+            ('asked', 'Grid size (5-25) ? '),
+            ('confirmed', 'Save test_11 ?'),
             ('confirmed', 'Save test_11 ?')])
+        # the n answer saves nothing: one `saved` after each yes and at EXIT
+        n = [i for i, x in enumerate(self.t) if isinstance(x, K.Vec) and str(x.args[0]) == 'confirmed']
+        self.assertEqual([str(self.t[i].args[2]) for i in n[-2:]], ['no', 'yes'])
+        self.assertNotEqual(str(self.t[n[-2] + 1]), 'saved')
+        self.assertEqual(str(self.t[n[-1] + 1]), 'saved')
+        self.assertEqual(line(self.f['21_unknown'], 423, 420, 40, span=1), 'No such font. Font name ? #')
+
+    def test_bad_grid_kept(self):
+        # TM-115 p104 check_grid_size: `x` is refused, the grid stays 10
+        fe = FE.executive(self.r['sess'].m)
+        self.assertEqual(K.deref(self.r['sess'].m.get_slot(fe, 'grid')), 10)
         self.assertEqual(line(self.f['20b_used'], 423, 420, 40, span=1), 'Already used. Another font name ? #')
 
     def test_scroll(self):

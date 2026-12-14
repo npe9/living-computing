@@ -7,9 +7,10 @@ psi/readme/font_editor.md; the ESP program is psi/font_editor/*.esp
 
     python3 -I psi/font_editor.py run [--png DIR] [--upto STAGE]
         the system menu's font_editor item, then TM-112 ch. 3's "first
-        trip" as a script (TRIP below): the character mode, DISC "load
-        from file" test_11, the pattern mode, a glyph edited, CHAR MODE,
-        the glyph stored, DISC "save into file", EXIT; prints each stage
+        trip" as a script (TRIP below): the character mode, the pattern
+        mode's commands, CREATE, FLOPPY, DISC save and load (an unknown
+        name first), the scroll menus, SET SAMPLE, SCALE, test_11's `A`
+        edited, stored, a save answered n then y, EXIT; prints each stage
         and the read-back verdict (the saved font loaded by SIMPOS's own
         :create(#font, ...), psi/standin/font.esp, and compared)
     python3 -I psi/font_editor.py roundtrip
@@ -871,6 +872,7 @@ A_CELL = cell(14, 0)                # test_11's page 0x15/0x41 (first_view): row
 TRIP = [
     ('1_char_mode', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet',
                      click(FONT_EDITOR_ITEM), 'quiet']),                         # §3.1
+    ('1b_no_font', [click(CHAR['disc']), 'quiet', click(CHAR['save into file']), 'quiet']),
     ('2_pattern_mode', [click(CHAR['edit']), 'quiet']),                         # §3.1 EDIT
     ('3_dots', [click(sq(10, 10)), 'quiet', click(sq(11, 10)), 'quiet',
                 click(sq(12, 11)), 'quiet']),                                    # §3.2.1
@@ -901,6 +903,7 @@ TRIP = [
     ('20c_other', typed('font_two')),
     ('20d_floppy', [click(CHAR['floppy']), 'quiet']),                           # B.2.3 FLOPPY
     ('20e_load', [click(CHAR['disc']), 'quiet', click(CHAR['load from file']), 'quiet']),  # §3.5
+    ('21_unknown', typed('nofont')),                                            # TM-115 p107
     ('21_load_name', typed('test_11')),
     ('21b_down', [click(CHAR['down']), 'quiet']),                               # §3.3.2, B.2.1
     ('21c_back', [click(CHAR['up']), 'quiet', click(CHAR['right']), 'quiet',
@@ -915,8 +918,11 @@ TRIP = [
     ('24c_codes', typed('9025,9026,9027,')),
     ('24d_scale', [click(PAT['scale']), 'quiet']),                              # B.3.3 5
     ('24e_grid', typed('10')),
+    ('24f_bad_grid', [click(PAT['scale']), 'quiet'] + typed('x')),               # TM-115 p104
     ('25_back', [click(PAT['char mode']), 'quiet', click(CHAR['black']), 'quiet',
                  click(A_CELL), 'quiet']),
+    ('25b_save_no', [click(CHAR['disc']), 'quiet', click(CHAR['save into file']), 'quiet']),
+    ('25c_answer_no', typed('n')),                                              # TM-115 p93
     ('26_save_a', [click(CHAR['disc']), 'quiet', click(CHAR['save into file']), 'quiet']),
     ('27_confirm_a', typed('y')),
     ('28_exit', [click(CHAR['exit']), 'quiet']),                                # B.2.3 EXIT
@@ -924,7 +930,7 @@ TRIP = [
 # the screens kept as PNGs (docs/simpos/screens/font_editor_<n>_<step>.png)
 SHOTS = ['1_char_mode', '2_pattern_mode', '5_square_line', '7_cut', '8_register',
          '9_swap', '11_add', '12_real_size', '16_create', '18_save', '20b_used',
-         '21_load_name', '21b_down', '22_select_a', '23_edit_a', '24_paint_a', '24c_codes',
+         '21_unknown', '21_load_name', '21b_down', '22_select_a', '23_edit_a', '24_paint_a', '24c_codes',
          '24e_grid', '28_exit']
 # the dots painted in `A` at 24_paint_a, in the glyph's own coordinates: the
 # box takes A's 11 x 14 at (18, 12) (Edit.put), so squares (24, 21) and

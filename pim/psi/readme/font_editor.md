@@ -37,7 +37,9 @@ trace, the read-back verdict); `python3 -I psi/font_editor.py roundtrip`
   The museum video shows `font_editor` there (SCREENSHOT,
   `notes/video.md` §3), and TM-115 p109 recommends a system-menu entry.
   The held 1989 file has no such item, so the place is **OURS**. The
-  held file is not changed; this is the CHAL install pattern.
+  held file is not changed; this is the CHAL install pattern. The item is
+  in sessions prepared with `font_editor.install` (the drive, the tests).
+  The owner's live `tools/simpos.sh` does not show it until decision 2.
 - `:goal` creates a `font_executive` and runs its top loop (TM-115
   p109; TM-112 p8 §2.3) **RM**.
 - The editor makes a full-screen superior window, then the character
@@ -85,6 +87,24 @@ trace, the read-back verdict); `python3 -I psi/font_editor.py roundtrip`
   character edited goes back at its own size.
 - Grey is the `dotted` fill, one dot in four (TM-115 p78) **RM**.
 
+**TM-115's own figures.** TM-115 ch. 3 (printed p25 = PDF p30, p28-29)
+refers to "the figure above" for both modes. The held scan has no such
+figure: those pages hold text only. What TM-115 gives instead is each
+window's place in words. These all hold on our screens:
+
+- the horizontal scroll menu is at the top right;
+- the vertical scroll menu is at the top left;
+- the horizontal code window is along the top;
+- the vertical code window is on the left;
+- the font display is the biggest window;
+- the pattern window is a multiple of the grid;
+- the registers are at the top.
+
+So the text-cell comparison is against TM-112 PDF p25, the only
+screenshots held. One difference between the manuals: TM-115 p25's
+command menu lists EXIT DISC FLOPPY EDIT, while TM-112 p25 (the later
+guide) adds CREATE. We follow TM-112 **RM**.
+
 ## Commands
 
 | Command | Source | Label |
@@ -114,6 +134,27 @@ placed at (420, 400) **OURS**.
 - `ask_for` accepts letters, digits and `_`, at most 256 **RM**.
 - `ask_confirmation` treats y, Y or CR as yes **RM**.
 
+The trip covers these dialogues (TM-115 p92-94 ask_for, ask_confirmation,
+tell; p107-108):
+
+- `Font name ? ` for CREATE, for the first store, and for load;
+- `Already used. Another font name ? `;
+- `No such font. Font name ? `;
+- `Save NAME ? (Y/N)` answered y, and answered n (nothing saved);
+- `No font is being edited.` (DISC save before any font);
+- `Codes ? `;
+- `Grid size (5-25) ? `, with `10` taken and `x` refused;
+- the FLOPPY and ROTATE messages;
+- the DISC popup.
+
+Not driven:
+
+- HELP, REFLECT and DRAW LINE. These give the same message path as
+  ROTATE.
+- DRAW.
+- An abort (an empty answer) at a name prompt.
+- The middle-button box commands (decision 3).
+
 ## File formats (`psi/font_files.py`, each rule labelled there)
 
 - **TM-115's 1985 pair**, in `>sys>user>font` (TM-112 p8; TM-115
@@ -135,7 +176,7 @@ placed at (420, 400) **OURS**.
 - Load reads a registered pair. Failing that, it reads the held
   `>sys>font>NAME.font` **OURS**.
 
-## Verified (`psi/test_font_editor.py`, 14 tests)
+## Verified (`psi/test_font_editor.py`, 16 tests)
 
 - The codec:
   - the six held fonts re-encode byte-equal;
@@ -153,16 +194,23 @@ placed at (420, 400) **OURS**.
   loader and equals the held `A` plus the two dots. The pair agrees.
   The held `>sys>font>test_11.font` is untouched.
 - 0 glyph boxes (`winfb.MISSING_DRAWS` empty).
-- 10 injections, all caught as documented (the test's header).
-- Screens: `docs/simpos/screens/font_editor_<n>_<step>.png`, 19 of them.
+- 12 injections, all caught as documented (the test's header), two of
+  them the held-file guard.
+- Screens: `docs/simpos/screens/font_editor_<n>_<step>.png`, 20 of them.
 
 ## Owner decisions
 
-1. **Format.** TM-115 documents the 1985 pair, but the SIMPOS we run
-   loads f822. We write both. Should the f822 copy stay, or should
-   SIMPOS's loader learn the pair?
-2. **System-menu item.** It is added per session, after `pattern
-   editor`. Should it become permanent, and is that the right place?
+Decided for now by the coordinator (2026-12-14). The owner may change
+these:
+
+1. **Format.** We keep writing both formats. The 1985 pair is written as
+   TM-115 documents it (**RM**). The f822 copy is **OURS**, for our
+   loader.
+2. **System-menu item.** It is install-only: added in sessions prepared
+   by `font_editor.install`. The default boot pins do not change.
+
+Open questions for the owner:
+
 3. **Middle button.** The coordinator always opens the window
    manipulator on a middle click, so the box can't be reshaped or moved
    live. The code exists but is not tested. In SIMPOS 1.00 the
