@@ -180,7 +180,7 @@ PROJ_INJECT = {
     'eex_crr_goal': (1282, 2000),   # F4 twenty-second: execute_external's crr - 2 forces GOAL again (pimf)
     # F4 twenty-third milestone: the segment-only arms past 34a1's shared walk
     'wint_refo_intx_off': (942,),
-    'soni_refx_ptr_off': (942,),
+    'soni_refx_ptr_off': (942, 61000),   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
     'soni_refo_intx_off': (67565, 69924),
     'bo_refo_mrb_on_off': (67565, 69924),
     'nstr_adf3_0dc4': (67565, 69924),
@@ -192,10 +192,10 @@ PROJ_INJECT = {
     'rv_shared_1c_off': (1282, 2000),
     'free_tags_boot': (),    # 18th: + 2000          # R19 / R1a keep the boot's REFo tag  # 21st: NOT caught (was (1282, 2000, 61000, 69924)); the likely cause, not isolated: pimf now stamps the R19 / R1a heads VECT0x as the held words do (collect_list 30a8, wait_nil 3981, collect_value 3075), so the projected tag no longer shows.  22nd: ISOLATED (OBSERVED): with pimf's collect_list 30a8 stamp off (pimf clist_stamp_off) it is caught again at all four (1282 +11, 2023 +26, 61113 +24, 69924 +50, DIFF at collect_list); the other two stamps off (cval_head_stamp_off, wait_nil_refo_off) do not bring it back.  Every pinned segment meets collect_list before any word reads R1a's tag, and pimf and the held words then write the same word, so the tag is unobservable here; free_heads_swap replaces it
     # pimf's REFx arms (guards.refx_value, F4 third milestone)
-    'refx_mrb_off': (185, 455, 1282, 2000, 21088, 30000, 67565, 69924, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);          # the arms raise again (wait, switch_on_non_list)  # 22nd: + 69924 (the segments run further)
-    'refx_mrb_keep': (185, 455, 1282, 2000, 67565, 69924, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);                      # A[x] := the value, its MRB not set  # 22nd: + 69924 (the segments run further)  # 23rd: was (185, 455, 1282, 2000, 67565, 69924, 233500) (OBSERVED: the segments run further after 34a1's reading)
+    'refx_mrb_off': (185, 455, 1282, 2000, 21088, 30000, 61000, 67565, 69924, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);          # the arms raise again (wait, switch_on_non_list)  # 22nd: + 69924 (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
+    'refx_mrb_keep': (185, 455, 1282, 2000, 61000, 67565, 69924, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);                      # A[x] := the value, its MRB not set  # 22nd: + 69924 (the segments run further)  # 23rd: was (185, 455, 1282, 2000, 67565, 69924, 233500) (OBSERVED: the segments run further after 34a1's reading)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
     # F4 fourth milestone (each arm's own cases: ref/pu/f4_arms.py)
-    'wait_ref_off': (0, 60, 185, 942, 2980, 17429, 67565, 69924, 233500, 516267),  # 10th: + 0, 60, 185  # 22nd: + 67565, 69924 (the segments run further)
+    'wait_ref_off': (0, 60, 185, 942, 2980, 17429, 61000, 67565, 69924, 233500, 516267),  # 10th: + 0, 60, 185  # 22nd: + 67565, 69924 (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
                           # the guards raise on a REF again
     'soc_else_off': (21088, 30000, 67565, 69924),                  # switch_on_constant's else arm raises again  # 22nd: + 67565, 69924 (the segments run further)
     'kept_free': (0, 60, 185, 1282, 2000, 2980, 60000),  # 10th: + 0, 60, 185  # 21st: was (0, 60, 185, 2980, 60000) (the segments run further)
@@ -219,9 +219,9 @@ PROJ_INJECT = {
     'fp_child_keep': (),                             # a child shoen's {FPREC, s} kept: the sweep's 3de7 rows (not in the pinned segments)
     # pimf's MHOOK arms (each also in f4_arms.py)
     'suspend_stack_off': (0, 60, 185, 455, 942, 1282, 2000),   # 19th: + 455 (they run past the copy / the 4001-cell record);          # 11th: + 0, 60, 185 (they run past 942's shape)  # 21st: was (0, 60, 185, 455, 942) (the segments run further)
-    'mhook_wake_off': (0, 60, 185, 942, 1282, 2000, 2980, 3353),     # 17th: + 3353;     # 12th: + 0, 60, 185 (past the packet arm)  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)
-    'mhook_unlink_off': (0, 60, 185, 942, 1282, 2000, 2980, 3353),   # 17th: + 3353;   # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)
-    'mhook_free_off': (0, 60, 185, 942, 1282, 2000, 2980, 3353),     # 17th: + 3353;     # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)
+    'mhook_wake_off': (0, 60, 185, 942, 1282, 2000, 2980, 3353, 61000),     # 17th: + 3353;     # 12th: + 0, 60, 185 (past the packet arm)  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
+    'mhook_unlink_off': (0, 60, 185, 942, 1282, 2000, 2980, 3353, 61000),   # 17th: + 3353;   # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
+    'mhook_free_off': (0, 60, 185, 942, 1282, 2000, 2980, 3353, 61000),     # 17th: + 3353;     # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
     # pimf arms of the fifth milestone (each also in f4_arms.py)
     'gv_free_off': (1282, 2000, 2980, 67565, 69924, 516267),        # 18th: + 2000; 17th: + 1282  # 21st: was (1282, 2000, 516267) (the segments run further)  # 22nd: + 67565, 69924 (the segments run further)
     'reduction_end_suspf_off': (0, 60, 185, 1282, 2000, 17429),   # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 17429) (the segments run further)

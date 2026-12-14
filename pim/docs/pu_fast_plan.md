@@ -1470,6 +1470,21 @@ merger input to a message list of more than one cons (the reuse arm's
 loop, 159 held words): pimf work, not an owner question (f4.md
 twenty-seventh, section 5).
 
+**Status (F4 twenty-eighth milestone, ref/pu/readme/f4.md):** the
+merger reuse arm's loop is modelled. boot0 stays 2030. boot/0 goes
+13476457 -> 19303640 (108,955,467 words, 152 kinds, end_diff 0), past
+about forty further pimf arms: REFo / REFx chain shapes in get_value,
+b_vector_element, read_variable, wait, switch_on_non_vector and
+set_marked_value; decision 34's XR shadow on switch_on_non_vector /
+wait_integer / read_variable; new_string 33-64 off (10 : b); new_vector
+1; reading 0e09; execute's and proceed's run-out on a negative crr
+(signed tests). Existing decisions applied to new triples: 25 / 31 for
+b_subtract (five OURS cells), 32 for write_marked_value on a REFx to a
+HOOKo. The stop is pimf's: get_bound_value wakes goals of different
+priority entries at once (110 held words): pimf work, not an owner
+question (f4.md twenty-eighth, section 5). Estimate to "Shell>>": 15 to
+30 further milestones (f4.md twenty-eighth, section 7).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 
