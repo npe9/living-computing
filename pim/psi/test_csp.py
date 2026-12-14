@@ -406,7 +406,12 @@ class Census(unittest.TestCase):
         # Pmacs's kana-kanji conversion (2026-12-12, the 2 convert_region/1
         # rows above): refused +2; the CAL debugger (2026-12-13, catch_for_specified_throw/6 on pseudo_pe_process): refused +1
         # window clean-up milestone: failure +4 (inferior_on_top/2, above)
-        self.assertEqual(dict(out), {'success': 3936, 'failure': 1397, 'refused': 5810, 'step limit': 29,
+        # the whiteboard (2026-12-14): success -2, failure +2: class
+        # put_whiteboard/2 on the two editors now writes the coordinator's
+        # whiteboard, whose write/2 refuses the census's unbound argument
+        # (DERIVED, cal-esp dmenu.esp:862, standin/whiteboard.esp); matched
+        # by count and by that rule, not row by row
+        self.assertEqual(dict(out), {'success': 3934, 'failure': 1399, 'refused': 5810, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):

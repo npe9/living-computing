@@ -129,6 +129,10 @@ typed(W, 13, Acc, Codes) :- ends_term(Acc), !,
 typed(W, 13, Acc, Codes) :- !,
         :write(W, 10),
         typed(W, [32 | Acc], Codes);
+typed(W, control#"r", Acc, Codes) :- !,
+        pasted(W, Acc, Acc1), typed(W, Acc1, Codes);
+typed(W, control#"w", Acc, Codes) :- !,
+        wrote(Acc), typed(W, Acc, Codes);
 typed(W, C, Acc, Codes) :-
         integer(C), !,
         :write(W, C),
@@ -142,6 +146,11 @@ line_typed(W, Acc, Codes) :-
 line_typed(W, 13, Acc, Codes) :- !,
         :write(W, 10),
         reversed(Acc, [], Codes);
+% the whiteboard (2026-12-14): as standard_io_window.esp's line reader
+line_typed(W, control#"r", Acc, Codes) :- !,
+        pasted(W, Acc, Acc1), line_typed(W, Acc1, Codes);
+line_typed(W, control#"w", Acc, Codes) :- !,
+        wrote(Acc), line_typed(W, Acc, Codes);
 line_typed(W, C, Acc, Codes) :-
         integer(C), !,
         :write(W, C),
@@ -155,6 +164,14 @@ ends_term([46 | _]);
 
 blank(32);
 blank(8481);
+
+pasted(W, Acc, Acc1) :- :line_codes(#whiteboard, Cs), !, pasted_codes(W, Cs, Acc, Acc1);
+pasted(_, Acc, Acc);
+pasted_codes(_, [], Acc, Acc) :- !;
+pasted_codes(W, [C | Cs], Acc, Acc1) :- :write(W, C), pasted_codes(W, Cs, [C | Acc], Acc1);
+
+wrote(Acc) :- :write_line(#whiteboard, Acc), !;
+wrote(_);
 
 reversed([], R, R);
 reversed([X | Xs], R0, R) :- reversed(Xs, [X | R0], R);

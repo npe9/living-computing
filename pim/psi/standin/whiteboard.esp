@@ -1,0 +1,146 @@
+% SCAFFOLDING stand-in for SIMPOS's whiteboard, compiled by psi/espc.py
+% into the package `simpos`.  It is NOT SIMPOS: no part of the class is
+% held or printed (its name as a class is INFERENCE: TR-061 PDF p12
+% Fig. 1 has the coordinator "has-a whiteboard"; IPSJ 36239 Fig. 2-1
+% puts "whiteboard" in the supervisor ring).  2026-12-14, the whiteboard
+% milestone (docs/simpos/subsystems/shell.md §2.5 "Whiteboard object").
+%
+% PRINTED (prose, page images read 2026-12-14):
+%   - TR-061 PDF p7 (folio 6): "The 'whiteboard' is a buffer in which an
+%     object is stored by the expert as directed by the user.  The user
+%     can also order the expert to pick an object from the whiteboard.
+%     For example, it is possible to route an object from the interpreter
+%     to the whiteboard, the user then visits the editor expert to edit
+%     the object, then, re-visits the interpreter to execute the edited
+%     program."  It has "no control over the process activation".
+%   - TR-061 PDF p8 (folio 7): the meta-commands "9) write: Causes the
+%     expert to write an object to the whiteboard.  This command is
+%     mediated by the Coordinator." and "10) read: Reads the object from
+%     the whiteboard.  The processing of the object is up to the user."
+%   - TR-057 p8: "Using the whiteboard, we can set virtually complete
+%     communication channels between experts.  The user can select any
+%     expert after he has ordered one to put the message.  This operation
+%     will be realized with one mouse click."
+%   - TR-046 PDF p28 = TR-061 PDF p13 (the translation table):
+%     control#"r" "read whiteboard", control#"w" "write whiteboard".
+% USAGE (held programs, SIMPOS 7-8.1): `:whiteboard(#coordinator, WB)`
+% then `:write(WB, PBM)`, an OBJECT written (kappa2 user_if/pb/pcn.esp
+% :4840-4841); the CAL debugger 2.12, a held copy of the debugger
+% (cal-esp deb2.12/dmenu.esp:853-866): `:get_instance(#coordinator, C)`,
+% `:get_whiteboard(C, WB)`, `:read(WB, X)`, `:write(WB, X)`.
+% DERIVED (from that held copy's code, by its own use):
+%   - write refuses an unbound term and a stack vector (dmenu.esp
+%     :862-864 write_wb/2 fails on both before it sends :write);
+%   - read fails when nothing is there (dmenu.esp:361-369: the menu's
+%     second from_wb clause, a warning, is reached when read_whiteboard/1
+%     fails);
+%   - READ TAKES THE OBJECT OFF (INFERENCE from dmenu.esp:769-774: when
+%     the object read cannot be used, from_wb/4's second clause writes it
+%     back, which is needed only if the read emptied the whiteboard).
+%     The switch is the class slot `read_takes` (yes: taken off; no: a
+%     read leaves it), an OWNER DECISION (docs/simpos/subsystems/shell.md
+%     §2.5); the default follows the held code.
+% OURS: one object at a time (a write replaces it, INFERENCE from "a
+% buffer in which an object is stored"); `writes`, a count of the writes
+% (the live bridge, tools/simpos_live.py, watches it to see a new
+% object); text/3, the text a line reader or an editor puts in for an
+% object read (a string as it is; any other term as the debugger prints
+% it, debugger_window.esp putt/2's term_text/4).
+
+class whiteboard has
+
+% the owner decision above: yes, a read takes the object off (DERIVED
+% from dmenu.esp:769-774, INFERENCE); no, it stays for the next read
+attribute read_takes := yes;
+
+% LABEL: INFERENCE (USAGE: the object a coordinator has; body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:create(Class, WB) :- :new(Class, WB);
+
+% :text(#whiteboard, Term, ^String) -- OURS (selector and body): the text
+% of an object read: a string itself, any other term its printed form
+% (as the debugger window prints it).
+% LABEL: OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:text(_, T, T) :- string(T, _, _), !;
+:text(_, T, S) :- :term_text(#pmacs_window, 0, T, S);
+
+% :line_codes(#whiteboard, ^Codes) -- OURS (selector and body): control#"r"
+% in a line reader (standard_io_window.esp, debugger_listener_window.esp,
+% as_standard_io_window.esp): the object read off the coordinator's
+% whiteboard as the codes of its text, oldest first; a line break (10 or
+% 13) becomes a space (the typed space's code, JIS 0x2121), so a line
+% read is not ended by a paste (OURS).
+% Fails when the whiteboard is empty.
+% LABEL: OURS (the key PRINTED TR-046 p28 "read whiteboard"; the codes OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:line_codes(Class, Codes) :-
+        :whiteboard(#coordinator, WB), :read(WB, T),
+        :text(Class, T, S), string(S, N, _),
+        codes(S, 0, N, Codes);
+
+% :write_line(#whiteboard, Reversed) -- OURS (selector and body):
+% control#"w" in a line reader: the line typed so far (its codes newest
+% first, as the readers keep them) written to the coordinator's whiteboard
+% as a string; an empty line is not written (fails).
+% LABEL: OURS (the key PRINTED TR-046 p28 "write whiteboard"; TR-061 PDF
+% p8 "causes the expert to write an object"; that a line reader's object
+% is its line, INFERENCE)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:write_line(_, [C | Cs]) :-
+        reversed([C | Cs], [], Codes),
+        count(Codes, 0, N),
+        new_string(S, N, 16),
+        fill(Codes, S, 0),
+        :whiteboard(#coordinator, WB), :write(WB, S);
+
+instance
+
+% OURS: the object (`term`), whether one is there (`full`), the writes so
+% far (`writes`).
+attribute term := 0, full := no, writes := 0;
+
+% :write(WB, Term) -- USAGE (kappa2 pcn.esp:4841; dmenu.esp:864): Term is
+% the whiteboard's object from now on.  An unbound term or a stack vector
+% is refused (fails), DERIVED dmenu.esp:862-863.
+% LABEL: DERIVED (selector USAGE; the refusals the held copy's write_wb/2;
+% one object, replaced: INFERENCE)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:write(_, T) :- unbound(T), !, fail;
+:write(_, T) :- stack_vector(T, _), !, fail;
+:write(WB, T) :- WB!term := T, WB!full := yes, WB!writes := WB!writes + 1;
+
+% :read(WB, ^Term) -- USAGE (dmenu.esp:853-854): the whiteboard's object;
+% fails when there is none; taken off when #whiteboard!read_takes is yes.
+% LABEL: DERIVED (selector USAGE; the failure and the taking off from the
+% held copy's from_wb, see the head; the taking off INFERENCE)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:read(WB, T) :- WB!full == yes, T = WB!term, taken(WB, #whiteboard!read_takes);
+
+% :clear(WB) -- OURS (selector and body): nothing on the whiteboard.
+% LABEL: OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:clear(WB) :- WB!full := no, WB!term := 0;
+
+local
+
+codes(_, N, N, []) :- !;
+codes(S, I, N, [C | Cs]) :- string_element(S, I, C0), unbroken(C0, C), codes(S, I + 1, N, Cs);
+
+unbroken(10, 8481) :- !;
+unbroken(13, 8481) :- !;
+unbroken(C, C);
+
+reversed([], R, R);
+reversed([X | Xs], R0, R) :- reversed(Xs, [X | R0], R);
+
+count([], N, N);
+count([_ | R], N0, N) :- count(R, N0 + 1, N);
+
+fill([], _, _);
+fill([C | R], S, I) :- set_string_element(S, I, C), fill(R, S, I + 1);
+
+taken(WB, yes) :- !, WB!full := no, WB!term := 0;
+taken(_, _);
+
+end.

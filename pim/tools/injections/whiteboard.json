@@ -1,0 +1,152 @@
+{
+ "about": "the SIMPOS whiteboard and the live view's host clipboard bridge (2026-12-14; psi/standin/whiteboard.esp, docs/simpos/subsystems/shell.md §2.5): psi/test_whiteboard.py, and the whiteboard's items in psi/test_simpos_shell.py (Debugger Menu, inspector) and psi/test_simpos_files.py (file manipulator); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_whiteboard.py"
+ ],
+ "injections": [
+  {
+   "name": "read_leaves_object",
+   "file": "psi/standin/whiteboard.esp",
+   "old": "attribute read_takes := yes;",
+   "new": "attribute read_takes := no;",
+   "expect": [
+    "test_pmacs_to_debugger"
+   ]
+  },
+  {
+   "name": "paste_ignored",
+   "file": "psi/standin/debugger_listener_window.esp",
+   "old": "rest(W, control#\"r\", R, Out) :- !, pasted(W, R, R1), line(W, R1, Out);",
+   "new": "rest(W, control#\"r\", R, Out) :- !, line(W, R, Out);",
+   "expect": [
+    "test_host_to_debugger",
+    "test_pmacs_to_debugger"
+   ]
+  },
+  {
+   "name": "line_not_written",
+   "file": "psi/standin/debugger_listener_window.esp",
+   "old": "rest(W, control#\"w\", R, Out) :- !, wrote(R), line(W, R, Out);",
+   "new": "rest(W, control#\"w\", R, Out) :- !, line(W, R, Out);",
+   "expect": [
+    "test_debugger_to_pmacs"
+   ]
+  },
+  {
+   "name": "pmacs_keeps_its_own",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":put_whiteboard(Class, S) :- :whiteboard(#coordinator, WB), :write(WB, S);",
+   "new": ":put_whiteboard(_, _);",
+   "expect": [
+    "test_host_round_trip",
+    "test_pmacs_to_debugger"
+   ]
+  },
+  {
+   "name": "line_break_ends_paste",
+   "file": "psi/standin/whiteboard.esp",
+   "old": "unbroken(10, 8481) :- !;",
+   "new": "unbroken(10, 13) :- !;",
+   "expect": [
+    "test_host_to_debugger"
+   ]
+  },
+  {
+   "name": "echo_not_suppressed",
+   "file": "tools/simpos_live.py",
+   "old": "        if text == self.host_text:\n            return\n",
+   "new": "",
+   "expect": [
+    "test_host_round_trip",
+    "test_host_to_debugger"
+   ]
+  },
+  {
+   "name": "bridge_never_sends",
+   "file": "tools/simpos_live.py",
+   "old": "            self.screen.sink(message('P', text.encode('utf-8')))",
+   "new": "            pass",
+   "expect": [
+    "test_debugger_to_pmacs",
+    "test_host_round_trip",
+    "test_pmacs_to_debugger"
+   ]
+  },
+  {
+   "name": "kanji_lost",
+   "file": "psi/clipboard.py",
+   "old": "            if len(b) == 2 and b[0] >= 0xa1 and b[1] >= 0xa1:",
+   "new": "            if False:",
+   "expect": [
+    "test_host_round_trip"
+   ]
+  },
+  {
+   "name": "event_file_drops_clipboard",
+   "file": "tools/simpos_live.py",
+   "old": "        return (t, 'C', [bytes.fromhex(w[2] if len(w) > 2 else '').decode('utf-8')])",
+   "new": "        return (t, 'Q', [])",
+   "expect": [
+    "test_event_file"
+   ]
+  },
+  {
+   "name": "viewer_events_clipboard_unsent",
+   "file": "tools/winview/winview.c",
+   "old": "            SDL_SetClipboardText(v->text);\n            clip_offer(1);",
+   "new": "            SDL_SetClipboardText(v->text);",
+   "expect": [
+    "test_viewer_clipboard"
+   ]
+  },
+  {
+   "name": "debugger_to_wb_writes_nothing",
+   "file": "psi/standin/debugger.esp",
+   "old": "        :whiteboard(#coordinator, WB), :write(WB, V), !;",
+   "new": "        !;",
+   "tests": [
+    "psi/test_simpos_shell.py"
+   ],
+   "expect": [
+    "test_from_whiteboard",
+    "test_inspector_from_wb"
+   ]
+  },
+  {
+   "name": "debugger_from_wb_name_ignored",
+   "file": "psi/standin/debugger.esp",
+   "old": "given(D, A, T) :- append(D!variables, [[A, T]], Vs), D!variables := Vs;",
+   "new": "given(_, _, _);",
+   "tests": [
+    "psi/test_simpos_shell.py"
+   ],
+   "expect": [
+    "test_from_whiteboard"
+   ]
+  },
+  {
+   "name": "inspector_from_wb_same_object",
+   "file": "psi/standin/inspector.esp",
+   "old": "        :write(WB, T), :inspect(I, T);",
+   "new": "        :write(WB, T), :inspect(I, Obj);",
+   "tests": [
+    "psi/test_simpos_shell.py"
+   ],
+   "expect": [
+    "test_inspector_from_wb"
+   ]
+  },
+  {
+   "name": "file_to_wb_writes_label",
+   "file": "psi/standin/file_manipulator.esp",
+   "old": "file_op(F, to_whiteboard, _, Full) :-\n        :whiteboard(#coordinator, WB), :write(WB, Full), !,",
+   "new": "file_op(F, to_whiteboard, Label, Full) :-\n        :whiteboard(#coordinator, WB), :write(WB, Label), !,",
+   "tests": [
+    "psi/test_simpos_files.py"
+   ],
+   "expect": [
+    "test_to_whiteboard"
+   ]
+  }
+ ]
+}

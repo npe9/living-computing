@@ -53,10 +53,23 @@ THE EVENT FILE (OURS), one event a line, MS the session's milliseconds:
     MS B BUTTON DOWN X Y a button (0 l, 1 m, 2 r), as winview's B
     MS Q                 a quiet moment: what the adapter holds is one batch
     MS S PROGRAM         start a window M10 program (OURS harness below)
+    MS C HEX             the host's clipboard holds the text (UTF-8, in hex):
+                         the clipboard bridge, below
 `--record F` writes a live session's events in this form, `replay` runs
 one headless through the same Session.  A SCRIPT (wininput.py's input
 script lines: type, key, shiftkey, ctrlkey, down, up, click, moveto,
 wait; and `quiet`, `start PROGRAM`) compiles to it (`compile`).
+
+THE CLIPBOARD BRIDGE (OURS, 2026-12-14): the viewer's C message (the
+host's clipboard changed: a Cmd-C in a Mac application) is a C event; at
+the next quiet moment it goes on the coordinator's event stream as
+{whiteboard, String} (psi/clipboard.py: text as JIS codes), which puts it
+on the SIMPOS whiteboard (psi/standin/whiteboard.esp).  At each quiet
+moment, an object a SIMPOS tool wrote to the whiteboard since the last
+goes to the viewer as a P message (its text), which sets the host's
+clipboard (ClipBridge below: no echo of the host's own text, nothing sent
+while a take-back replays).  Script line: `clipboard TEXT` (\n a line
+break).
 
 PROGRAMS (`--program`, `start`): the HELD disc/exshow.esp etc. on the
 Pmacs stand-ins, by test_espc.py Window's M10 harness (an as_program heir,
@@ -103,6 +116,7 @@ sys.path.insert(0, HERE)
 import kl0 as K  # noqa: E402
 import espc  # noqa: E402
 import fep_bridge as FB  # noqa: E402
+import clipboard  # noqa: E402
 import windev  # noqa: E402
 import winfb  # noqa: E402
 import wininput as W  # noqa: E402
@@ -187,6 +201,7 @@ class Input:
         self.alt = set()
         self.held = {}          # a viewer button -> the PSI button it went down as
         self.errors = 0
+        self.clip = []          # the host clipboard's texts, for the next batch
 
     def key(self, down, usage, t):
         if usage in ALT_USAGES:
@@ -215,8 +230,8 @@ class Input:
     def quiet(self, t):
         """The adapter's events at a quiet moment T: [json event]."""
         self.ad.quiet(t)
-        out = [e for _t, e in self.ad.out]
-        self.ad.out = []
+        out = [e for _t, e in self.ad.out] + [['whiteboard', c] for c in self.clip]
+        self.ad.out, self.clip = [], []
         return out
 
     def take(self, ev):
@@ -228,6 +243,8 @@ class Input:
             self.move(a[0], a[1], t)
         elif typ == 'B':
             self.button(a[0], a[1], a[2], a[3], t)
+        elif typ == 'C':
+            self.clip.append(a[0])
 
 
 def parse_line(ln):
@@ -243,6 +260,8 @@ def parse_line(ln):
         return (t, 'Q', [])
     if typ == 'S':
         return (t, 'S', [w[2]])
+    if typ == 'C':
+        return (t, 'C', [bytes.fromhex(w[2] if len(w) > 2 else '').decode('utf-8')])
     raise ValueError('an event line %r' % ln)
 
 
@@ -250,6 +269,8 @@ def fmt(ev):
     t, typ, a = ev
     if typ == 'K':
         return '%d K %d %02x' % (t, a[0], a[1])
+    if typ == 'C':
+        return '%d C %s' % (t, a[0].encode('utf-8').hex())
     return ' '.join([str(t), typ] + [str(v) for v in a])
 
 
@@ -268,6 +289,11 @@ def compile_script(lines, t=0, pos=W.MOUSE0):
         elif op == 'start':
             t += 1
             out.append((t, 'S', [w[1]]))
+        elif op == 'clipboard':
+            # the clipboard bridge (OURS): the host's clipboard becomes
+            # the rest of the line, \n a line break
+            t += 1
+            out.append((t, 'C', [ln.split(None, 1)[1].replace('\\n', '\n') if len(ln.split(None, 1)) > 1 else '']))
         elif op == 'wait':
             t += int(w[1])
         elif op in ('moveto', 'click'):
@@ -356,6 +382,7 @@ class Peer:
         self.rows = []
         self.buf = b''
         self.counts = {}
+        self.clip = []          # the P messages' texts (the clipboard bridge)
 
     def __call__(self, data):
         self.buf += data
@@ -373,6 +400,8 @@ class Peer:
                 self.blit(0, 0, w, h, p[4:])
             elif typ == 'R':
                 self.blit(*struct.unpack('>HHHH', p[:8]), p[8:])
+            elif typ == 'P':
+                self.clip.append(p.decode('utf-8'))
 
     def blit(self, x, y, w, h, data):
         rb = (w + 7) // 8
@@ -397,7 +426,42 @@ def m10_window_harness():
     return T, T.Window('test_win_m10_exshow')
 
 
-class Session:
+class ClipBridge:
+    """THE CLIPBOARD BRIDGE (OURS, 2026-12-14), the sessions' part: an
+    object written to the whiteboard (psi/standin/whiteboard.esp, its
+    `writes` count) since the last quiet moment goes to the viewer's
+    clipboard as a P message, as text (psi/clipboard.py term_text), unless
+    the host's clipboard holds that text already (the host's own text
+    coming back: no echo).  Nothing is sent while the screen has no sink
+    (a take-back's replay), but the writes are counted, so a replayed
+    write is not sent again later.  The host's text comes in as the
+    batch event ['whiteboard', TEXT] (Input, the viewer's C message)."""
+
+    def clip_check(self):
+        m = self.m
+        wb = K.deref(m.get_slot(K.ClassRef('simpos##coordinator'), 'whiteboard'))
+        if not isinstance(wb, K.Instance):
+            return
+        n = K.deref(m.get_slot(wb, 'writes'))
+        if n == self.wb_writes:
+            return
+        self.wb_writes = n
+        if str(K.deref(m.get_slot(wb, 'full'))) != 'yes':
+            return
+        text = clipboard.term_text(m.get_slot(wb, 'term'))
+        if text == self.host_text:
+            return
+        self.host_text = text
+        if self.screen.sink:
+            self.screen.sink(message('P', text.encode('utf-8')))
+
+    def from_host(self, batch):
+        for e in batch:
+            if e[0] == 'whiteboard':
+                self.host_text = e[1]
+
+
+class Session(ClipBridge):
     """The stand-in SIMPOS on kl0 with its screen teed to SCREEN; NEXT()
     (the event source) is asked for a batch at every quiet moment and
     answers [json event], ('start', PROGRAM) or None (the end)."""
@@ -425,6 +489,8 @@ class Session:
         self.dev.tees.append(screen.tee)
         screen.frame.fonts = self.dev.frame.fonts   # the loaded fonts (kanji_16)
         self.batches = []
+        self.wb_writes = 0      # the whiteboard's writes seen (clip_check)
+        self.host_text = None   # the text the host's clipboard holds, as far as known
 
     def harness(self):
         if self.T is None:
@@ -436,6 +502,7 @@ class Session:
 
         def exchange(out):
             self.screen.flush()
+            self.clip_check()
             gc_quiet()
             while not psi.shell:
                 b = next_batch()
@@ -452,6 +519,7 @@ class Session:
                     if not b:
                         continue
                     evs = [FB.event(e) for e in b]
+                    self.from_host(b)
                     self.batches.append(b)
                 psi.shell, psi.getl = evs, True
             return []
@@ -463,7 +531,7 @@ class Session:
 MENDELS_TAPE = os.path.join(PSI, 'mendels_tapes', 'doc.json')
 
 
-class MendelsSession:
+class MendelsSession(ClipBridge):
     """MENDELS (psi/mendels.py, `--program mendels`): its PSI side on kl0
     with its screen teed to SCREEN, run as mendels.py runs it: the
     scripted batches first (the path dialog's two lines, the title
@@ -487,6 +555,8 @@ class MendelsSession:
         self.dev.tees.append(screen.tee)
         screen.frame.fonts = self.dev.frame.fonts   # the loaded fonts (kanji_16)
         self.batches = []
+        self.wb_writes = 0      # the whiteboard's writes seen (clip_check)
+        self.host_text = None   # the text the host's clipboard holds, as far as known
         self.next_batch = None
         if pimos:
             self.pim = mendels.PimSide(pimos, mendels.row_for('doc'))
@@ -500,6 +570,7 @@ class MendelsSession:
 
     def source(self):
         self.screen.flush()
+        self.clip_check()
         gc_quiet()
         if getattr(self.psi, 'diverged', None) is not None and not self.told:
             self.told = True
@@ -514,6 +585,7 @@ class MendelsSession:
                 continue
             if b:
                 self.batches.append(b)
+                self.from_host(b)
                 return [FB.event(e) for e in b]
 
     def run(self, next_batch):
@@ -657,6 +729,10 @@ class Viewer:
             elif typ == 'B':
                 b, d, x, y = struct.unpack('>BBHH', p[:6])
                 out.append((self.stamp(), 'B', [b, d, x, y]))
+            elif typ == 'C':
+                # the clipboard bridge (2026-12-14, OURS): the host's
+                # clipboard text, UTF-8
+                out.append((self.now(), 'C', [p.decode('utf-8', 'replace')]))
             elif typ == 'Q':
                 self.closed = True
                 out.append((self.now(), 'X', []))

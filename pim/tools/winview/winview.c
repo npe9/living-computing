@@ -94,6 +94,9 @@ static int nofit;
 static uint32_t last_frame;            /* SDL ms of the last frame received */
 static char sockdir[1024] = ".";
 static int nsaved;
+/* the clipboard bridge (2026-12-14, OURS): the text this viewer last put
+   on the host clipboard (a P message) and last sent (a C message) */
+static char *clip_set, *clip_sent;
 
 static int write_all(int fd, const void *p, size_t n)
 {
@@ -232,7 +235,31 @@ static void handle(char typ, const uint8_t *p, uint32_t len)
             present();
         }
         break;
+    case 'P': {
+        /* the clipboard bridge: the whiteboard's text to the host clipboard */
+        char *t = malloc(len + 1);
+        memcpy(t, p, len); t[len] = 0;
+        SDL_SetClipboardText(t);
+        free(clip_set);
+        clip_set = t;
+        break; }
     }
+}
+
+/* the clipboard bridge: the host clipboard's text to the client as C,
+   unless (FORCE aside) it is the text sent last or the text this viewer
+   put there itself (a P coming back) */
+static void clip_offer(int force)
+{
+    if (cfd < 0 || !SDL_HasClipboardText()) return;
+    char *t = SDL_GetClipboardText();
+    if (!t) return;
+    if (force || ((!clip_set || strcmp(t, clip_set)) && (!clip_sent || strcmp(t, clip_sent)))) {
+        send_msg('C', (const uint8_t *)t, (uint32_t)strlen(t));
+        free(clip_sent);
+        clip_sent = strdup(t);
+    }
+    SDL_free(t);
 }
 
 static void read_client(void)
@@ -280,7 +307,7 @@ static int win_of(int d, int dots, int horizontal)
 }
 
 /* --events (window M11): the file's events, pushed at their times */
-struct ev { long ms; char typ; int a[4]; };
+struct ev { long ms; char typ; int a[4]; char *text; };
 static struct ev *evs;
 static int nevs, evi;
 static uint32_t ev_t0;
@@ -289,7 +316,7 @@ static void load_events(void)
 {
     FILE *f = fopen(events_path, "r");
     if (!f) { perror(events_path); exit(1); }
-    char ln[256];
+    char ln[8192];
     int cap = 0;
     while (fgets(ln, sizeof ln, f)) {
         struct ev e;
@@ -301,6 +328,16 @@ static void load_events(void)
         if (e.typ == 'K') ok = sscanf(ln, "%*d %*s %d %x", &e.a[0], &e.a[1]) == 2;
         else if (e.typ == 'M') ok = sscanf(ln, "%*d %*s %d %d", &e.a[0], &e.a[1]) == 2;
         else if (e.typ == 'B') ok = sscanf(ln, "%*d %*s %d %d %d %d", &e.a[0], &e.a[1], &e.a[2], &e.a[3]) == 4;
+        else if (e.typ == 'C') {
+            /* the clipboard bridge: MS C HEX, the host's text in UTF-8 hex */
+            char hex[8192] = "";
+            sscanf(ln, "%*d %*s %8191s", hex);
+            size_t n = strlen(hex) / 2;
+            e.text = malloc(n + 1);
+            for (size_t i = 0; i < n; i++) { unsigned v; sscanf(hex + 2 * i, "%2x", &v); e.text[i] = (char)v; }
+            e.text[n] = 0;
+            ok = 1;
+        }
         if (!ok) continue;
         if (nevs == cap) { cap = cap * 2 + 64; evs = realloc(evs, cap * sizeof *evs); }
         evs[nevs++] = e;
@@ -317,6 +354,13 @@ static void push_events(void)
         struct ev *v = &evs[evi++];
         SDL_Event e;
         memset(&e, 0, sizeof e);
+        if (v->typ == 'C') {
+            /* the host's clipboard changes (as a Cmd-C in another
+               application would): set it, then offer it as the update would */
+            SDL_SetClipboardText(v->text);
+            clip_offer(1);
+            continue;
+        }
         if (v->typ == 'K') {
             e.type = v->a[0] ? SDL_KEYDOWN : SDL_KEYUP;
             e.key.keysym.scancode = (SDL_Scancode)v->a[1];
@@ -561,6 +605,12 @@ int main(int argc, char **argv)
             uint8_t p[8];
             switch (e.type) {
             case SDL_QUIT: send_msg('Q', p, 0); running = 0; break;
+            /* the clipboard bridge: a copy made in another application
+               (SDL's update, or the window coming to the front) */
+            case SDL_CLIPBOARDUPDATE: clip_offer(0); break;
+            case SDL_WINDOWEVENT:
+                if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) clip_offer(0);
+                break;
             case SDL_KEYDOWN: case SDL_KEYUP:
                 /* Cmd (GUI) keys are the viewer's: Cmd-S saves the frame shown */
                 if ((e.key.keysym.mod & KMOD_GUI) || e.key.keysym.scancode == SDL_SCANCODE_LGUI ||
@@ -570,6 +620,10 @@ int main(int argc, char **argv)
                         snprintf(n, sizeof n, "winview_%d.pbm", ++nsaved);
                         save_shown(n);
                     }
+                    /* Cmd-V: the host clipboard to the whiteboard again
+                       (the clipboard bridge), even if it was sent before */
+                    if (e.type == SDL_KEYDOWN && !e.key.repeat && e.key.keysym.scancode == SDL_SCANCODE_V)
+                        clip_offer(1);
                     break;
                 }
                 send_time(e.key.timestamp);

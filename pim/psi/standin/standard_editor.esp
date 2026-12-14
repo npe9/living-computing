@@ -103,21 +103,25 @@ attribute yanks := [];
 % INTERPOLATED (selector and body OURS): see THE YANK BUFFER above.
 :top_yank(Class, S) :- [S | _] = Class!yanks;
 
-% PMACS FEATURES (2026-12-11, pmacs.md §9 row E): THE WHITEBOARD, the
-% coordinator's one text shared by every window (TR-046 p28, PRINTED: its
-% control#"r" and control#"w" read and write it), which the EDITOR MENU's
-% To Whiteboard and From Whiteboard use; kept here (OURS place), 0 while
-% nothing was written.  INFERENCE.
-% INTERPOLATED (representation OURS): see the note above.
-attribute whiteboard := 0;
-% :put_whiteboard(#standard_editor, String) -- OURS selector: String is
-% the whiteboard's text (pmacs.md §9 row E).  INFERENCE.
+% PMACS FEATURES (2026-12-11, pmacs.md §9 row E): THE WHITEBOARD, which
+% the EDITOR MENU's To Whiteboard and From Whiteboard use.  Since
+% 2026-12-14 it is the coordinator's whiteboard object
+% (standin/whiteboard.esp: `:whiteboard(#coordinator, WB)`, :write/2,
+% :read/2, USAGE kappa2 pcn.esp:4840, cal-esp dmenu.esp:853-866), shared
+% with the debugger, the inspector, the file manipulator and the line
+% readers' control#"r" / control#"w" (TR-046 p28, PRINTED).
+% :put_whiteboard(#standard_editor, String) -- OURS selector: String
+% written to the whiteboard (pmacs.md §9 row E).  INFERENCE.
+% LABEL: INFERENCE (selector OURS)
 % INTERPOLATED (selector OURS, body INFERENCE): see THE WHITEBOARD.
-:put_whiteboard(Class, S) :- Class!whiteboard := S;
-% :whiteboard(#standard_editor, String) -- OURS selector: the whiteboard's
-% text; fails while nothing was written (pmacs.md §9 row E).  INFERENCE.
+:put_whiteboard(Class, S) :- :whiteboard(#coordinator, WB), :write(WB, S);
+% :whiteboard(#standard_editor, String) -- OURS selector: the text of the
+% whiteboard's object, read off it (a string as it is, another term
+% printed: whiteboard.esp text/3); fails while it is empty (pmacs.md §9
+% row E).  INFERENCE.
+% LABEL: INFERENCE (selector OURS)
 % INTERPOLATED (selector OURS, body INFERENCE): see THE WHITEBOARD.
-:whiteboard(Class, S) :- S = Class!whiteboard, S \== 0;
+:whiteboard(Class, S) :- :whiteboard(#coordinator, WB), :read(WB, T), :text(#whiteboard, T, S);
 
 % :create(#Class, Window, Interpreter, ^Editor) -- MENDELS's method editor
 % (2026-11-27), INTERPOLATED (selector and arguments USAGE: MENDELS
@@ -1034,8 +1038,8 @@ attribute kanji_selection := 0;
 % p5): the region's text put on the whiteboard, or the whiteboard's text
 % put in at the point (the mark before it, as yank/1).  The whiteboard is
 % the coordinator's (TR-046 p28, PRINTED: control#"r" read whiteboard,
-% control#"w" write whiteboard), one text shared by every window
-% (INFERENCE from the name); kept here in a class slot (OURS place).
+% control#"w" write whiteboard), one object shared by every window
+% (standin/whiteboard.esp, since 2026-12-14).
 % INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9 row E.
 :to_whiteboard(Editor) :-
         :see_region(Editor, S), :put_whiteboard(#standard_editor, S),

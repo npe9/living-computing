@@ -16,8 +16,11 @@
 % (no heap address: kl0 has none), one item per slot `name = value`, then
 % `exit`; choosing a slot whose value is an object shows that object, any
 % other slot shows the same object again; `exit`, or the mouse leaving
-% the menu, returns to the caller.  Not stood in: changing a value,
-% `parameters`, `break`, `from_WB`, the Memory pane.
+% the menu, returns to the caller.  `from_WB` (2026-12-14), after exit:
+% the inspector goes on to the whiteboard's object (standin/whiteboard.esp),
+% which stays on the whiteboard (written back: looking does not take it,
+% OURS); an empty whiteboard shows the same object again.  Not stood in:
+% changing a value, `parameters`, `break`, the Memory pane.
 
 class inspector has
 
@@ -45,11 +48,19 @@ instance
 
 local
 
-items([], _, [{"exit", 0, exit, ""}]) :- !;
+% `from_WB` after `exit` (the 2.50 Command pane's order: exit, parameters,
+% break, from_WB; SCREENSHOT IPSJ 36239 p6)
+items([], _, [{"exit", 0, exit, ""}, {"from_WB", 0, from_wb, ""}]) :- !;
 items([[L, _, _] | Ss], K, [{L, 0, K, ""} | Is]) :- items(Ss, K + 1, Is);
 
 went(_, _, _, exit) :- !;
 went(_, _, _, abort) :- !;
+% from_WB: LABEL RECONSTRUCTED-FROM-MANUAL (the item, SCREENSHOT IPSJ 36239
+% p6; that it inspects the whiteboard's object INFERENCE from its name and
+% TR-061 PDF p7 "route an object ... to the whiteboard"; the write-back OURS)
+went(I, Obj, _, from_wb) :- :whiteboard(#coordinator, WB), :read(WB, T), !,
+        :write(WB, T), :inspect(I, T);
+went(I, Obj, _, from_wb) :- !, :inspect(I, Obj);
 went(I, Obj, Slots, K) :- nth(Slots, K, [_, V, object]), !, :inspect(I, V);
 went(I, Obj, _, _) :- :inspect(I, Obj);
 

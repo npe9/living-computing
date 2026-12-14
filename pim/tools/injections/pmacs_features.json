@@ -350,7 +350,7 @@
   {
    "name": "whiteboard_not_put",
    "file": "psi/standin/standard_editor.esp",
-   "old": ":put_whiteboard(Class, S) :- Class!whiteboard := S;",
+   "old": ":put_whiteboard(Class, S) :- :whiteboard(#coordinator, WB), :write(WB, S);",
    "new": ":put_whiteboard(_, _);",
    "expect": [
     "test_menu_whiteboard"

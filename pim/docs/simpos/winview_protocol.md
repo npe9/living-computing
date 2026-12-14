@@ -33,6 +33,7 @@ buses (`window_hardware_plan.md` §1.1).
 | `F` | W (2), H (2), H rows of ceil(W/8) bytes | a whole frame |
 | `R` | X (2), Y (2), W (2), H (2), H rows of ceil(W/8) bytes | a dirty rectangle at (X, Y) |
 | `T` | title | a new title |
+| `P` | text (UTF-8) | put TEXT on the host's clipboard (the clipboard bridge, added 2026-12-14) |
 
 - **Rows** are 1 bit a dot, MSB first, each row padded to a byte. **1 is a black dot** on white
   paper. This is PBM P4's raster: the frame of `../../psi/winfb.py` and the PSI's bit order
@@ -50,6 +51,7 @@ buses (`window_hardware_plan.md` §1.1).
 | `Q` | none | the window was closed |
 | `W` | T (4) | the time of the next `K`, `M` or `B`: SDL's event timestamp, ms (added 2026-11-26) |
 | `E` | none | a `--play` file has ended (added 2026-11-26) |
+| `C` | text (UTF-8) | the host's clipboard holds TEXT (the clipboard bridge, added 2026-12-14) |
 
 - Events are raw: no click classification and no key translation. A client maps them:
   - `WinHostDev.c` turns keys into PS/2 set 2 bytes (its HOST table, checked against
@@ -67,6 +69,17 @@ buses (`window_hardware_plan.md` §1.1).
 - `simpos_live.py` classifies double clicks by `W`'s time, so two clicks stay two even when it
   reads them late, after a long kl0 run. (Window M11 first appended a 4-byte time to K, M and B;
   at the merge with the Bluesim live-view fix, both clients took `W` instead, 2026-11-26.)
+
+- **The clipboard bridge** (2026-12-14, OURS; `psi/README.md` "Using SIMPOS live"). The viewer
+  sends `C` when the host's clipboard changes (SDL's `SDL_CLIPBOARDUPDATE`, which SDL's Cocoa
+  driver raises from the pasteboard's change count as it pumps events, or the window coming to the
+  front), unless the text is the one it sent last or the one a `P` put there (the client's own text
+  coming back); Cmd-V in the viewer sends it again in any case. On `P` it sets the host's clipboard.
+  `simpos_live.py` puts a `C` on the SIMPOS whiteboard and sends a `P` when a SIMPOS tool writes the
+  whiteboard. `WinHostDev.c` and `winview_client.py` skip both by their length. Under
+  `SDL_VIDEODRIVER=dummy` SDL keeps a clipboard of its own, so the headless check
+  (`psi/test_whiteboard.py`) never touches the Mac's. The event file's `MS C HEX` line (the text's
+  UTF-8 in hex) is pushed by `--events` as a clipboard change: SDL's clipboard set, then `C` sent.
 
 ## Running it
 

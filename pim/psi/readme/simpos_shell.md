@@ -200,3 +200,22 @@ in `test_simpos_shell.py`'s header).
    in simpos_live (a shared tool).
 4. **The goal prompt** `:- ` (1.00) vs `?- ` (2.x): kept `:- `, as every
    pinned session prints it.
+
+## The whiteboard items (2026-12-14)
+
+The Debugger Menu gains `To whiteboard` and `From whiteboard` after
+`Inspector` (the A00 video's order, simpos.wmv@129-137; TM-126 p6 Fig 3
+has both in 1.00). **To whiteboard** pops up the variables, each its name
+then its value from the eighth column, and `[EXIT]` (DERIVED, the held CAL
+copy dmenu.esp:673-740); the chosen value goes on the SIMPOS whiteboard
+(an unbound one beeps). **From whiteboard** writes `value : <term>`, asks
+`variable name> ` and keeps the object as that variable (a capital first;
+a new variable, or one still unbound; else the object goes back and the
+window beeps), so the next goal can use it (dmenu.esp:769-800). The
+inspector's Command items gain `from_WB` after `exit` (IPSJ 36239 p6): it
+inspects the whiteboard's object and leaves it there. control#"r" and
+control#"w" in the listener paste the whiteboard's text and write the line
+typed so far. Sources, grades and owner decisions:
+`docs/simpos/subsystems/shell.md` §2.5; the session's stages `to_wb_menu`
+.. `from_wb_used` (simpos_shell.py menus_script); tests Menus
+test_to_whiteboard_menu, test_inspector_from_wb, test_from_whiteboard.
