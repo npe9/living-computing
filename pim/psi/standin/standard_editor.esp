@@ -142,6 +142,22 @@ instance
 % INTERPOLATED: the representation (OURS; see above).
 attribute window := 0;
 
+% LIVE FAULT (g) (2026-12-14): THE POOL A PMACS PROGRAM KEEPS.
+% :buffer_pool(Editor, Holder) -- OURS selector: what holds the pool the
+% editor's buffer commands use (select_buffer/1, list_buffers/1,
+% save_all_files/1, find_file/2; editor_text_buffer.esp create_in/5).
+% Here the system's pool, the class #editor_text_buffer (IPSJ 114007 §3,
+% Fig. 1, PROSE: every buffer "registered in the buffer pool", reachable
+% by name from any SIMPOS process); held programs' editors (exshow,
+% MENDELS, cal, pimos_window_editor) keep it.  pmacs_program_editor (the
+% editor of the system menu's Pmacs and of the file manipulator's type)
+% answers itself: each such program has a pool of its own, so two Pmacs
+% windows do not share `main` and a Pmacs started after another's C-x C-z
+% starts empty (the owner's live fault, 2026-12-13).  OURS; it departs
+% from IPSJ's one pool (a FINDING: the lost Pmacs would show which).
+% INTERPOLATED (selector and body OURS): the note above.
+:buffer_pool(_, #editor_text_buffer);
+
 % GRAPE (2026-12-09, OURS): word_processor_mode/2's mode
 attribute wp_mode := 1;
 
@@ -340,7 +356,7 @@ attribute wp_mode := 1;
 % prompt is stood in), its name in the echo line.
 :select_buffer(Editor) :-
         buffer(Editor, B),
-        :get_buffer_instance_list(#editor_text_buffer, L),
+        pooled_buffers(Editor, L),
         next_in(L, B, L, N),
         :select_buffer(Editor, N),
         :get_name(N, Name),
@@ -350,7 +366,7 @@ attribute wp_mode := 1;
 % numbers in the echo line (OURS look: Pmacs's buffer list is not shown
 % anywhere held).
 :list_buffers(Editor) :-
-        :get_buffer_instance_list(#editor_text_buffer, L),
+        pooled_buffers(Editor, L),
         names(L, Parts),
         :append(#string, ["Buffers:" | Parts], S),
         :message(Editor, S);
@@ -359,7 +375,7 @@ attribute wp_mode := 1;
 % INTERPOLATED (selector OURS from the EDITOR MENU's "Save All Files",
 % body OURS): every pooled buffer read from a file and modified.
 :save_all_files(Editor) :-
-        :get_buffer_instance_list(#editor_text_buffer, L),
+        pooled_buffers(Editor, L),
         all_saved(Editor, L);
 % PMACS RECONSTRUCTION (2026-11-27): the selectors held code sends to a
 % Pmacs editor, and the commands bound to them (docs/simpos/subsystems/
@@ -486,10 +502,10 @@ attribute wp_mode := 1;
 % INTERPOLATED (selector HELD, body INFERENCE): pmacs.md §4.8.
 :find_file(Editor, Path) :-
         :retrieve(#directory, F, Path, Full), :not_directory(F), !,
-        :get_buffer_instance_list(#editor_text_buffer, L),
+        pooled_buffers(Editor, L),
         found(Editor, L, F, Full);
 :find_file(Editor, Path) :-
-        new_buffer(Path, B),
+        new_buffer(Editor, Path, B),
         B!path := Path,
         :select_buffer(Editor, B),
         :message(Editor, "New File");
@@ -1210,7 +1226,7 @@ ordered(P, M, M, P);
 % already visiting it, else a new one (pmacs.md §4.8)
 found(Editor, L, _, Full) :- visiting(L, Full, B), !, :select_buffer(Editor, B);
 found(Editor, _, F, Full) :-
-        new_buffer(F!name, B),
+        new_buffer(Editor, F!name, B),
         :load_file(B, F),
         :select_buffer(Editor, B),
         :append(#string, ["Read: ", Full], S),
@@ -1221,8 +1237,15 @@ visiting([_ | Bs], Full, B) :- visiting(Bs, Full, B);
 
 % a new pooled buffer named after the pathname's identifier, or after
 % the whole pathname when that name is taken (OURS)
-new_buffer(Path, B) :- ident(Path, Name), :create(#editor_text_buffer, B, Name, 0), !;
-new_buffer(Path, B) :- :create(#editor_text_buffer, B, Path, 0);
+new_buffer(Editor, Path, B) :- ident(Path, Name), pooled_new(Editor, B, Name), !;
+new_buffer(Editor, Path, B) :- pooled_new(Editor, B, Path);
+
+% LIVE FAULT (g) (2026-12-14, OURS): the pool this editor's buffers are
+% in (buffer_pool/2, THE POOL A PMACS PROGRAM KEEPS)
+pooled_buffers(Editor, L) :- :buffer_pool(Editor, H),
+        :get_buffer_instance_list_in(#editor_text_buffer, H, L);
+pooled_new(Editor, B, Name) :- :buffer_pool(Editor, H),
+        :create_in(#editor_text_buffer, H, B, Name, 0);
 
 % the identifier of a pathname: its last name, up to the first `.`
 % (`demo` for demo.esp, SCREENSHOT IPSJ 36239 p5, pmacs.md §4.8)

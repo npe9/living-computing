@@ -3283,11 +3283,15 @@ end.''', 'simpos')
         # listed): 1 new inherited row, nothing else: pimos_window_editor
         # convert_region/1 (standard_editor), refused at get_interpreter/2
         # to a slot constant: 1,685, 891 / 273 / 503
+        # live fault (g) (2026-12-14): 1 new inherited row, nothing else:
+        # pimos_window_editor buffer_pool/2 (standard_editor, OURS: the
+        # system's pool), success: 1,686, 892 / 273 / 503
         # the whiteboard (2026-12-14): success -1, failure +1: the editor's
         # class put_whiteboard/2 now writes the coordinator's whiteboard,
         # whose write/2 refuses the census's unbound argument (DERIVED,
         # dmenu.esp:862); matched by count and that rule: 1,685, 890 / 274 / 503
-        self.assertEqual((len(rows), out), (1685, {'success': 890, 'failure': 274, 'refused': 503, 'exception': 17,
+        # merged with master 36fbf0d3: both, 1,686, 891 / 274 / 503
+        self.assertEqual((len(rows), out), (1686, {'success': 891, 'failure': 274, 'refused': 503, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3519,9 +3523,12 @@ end.''', 'simpos')
         # Pmacs's kana-kanji conversion (2026-12-12): test_fep_census's new
         # row; with the recipes convert_region/1 fails (no mark, no input
         # pending in the recipe's buffer): 1,685, 958 / 321 / 388
+        # live fault (g) (2026-12-14): test_fep_census's new row
+        # buffer_pool/2, success with the recipes too: 1,686, 959 / 321 / 388
         # the whiteboard (2026-12-14): test_fep_census's put_whiteboard/2
         # row, success -> failure here too: 1,685, 957 / 322 / 388
-        self.assertEqual((len(rows), out), (1685, {'success': 957, 'failure': 322, 'refused': 388,
+        # merged with master 36fbf0d3: both, 1,686, 958 / 322 / 388
+        self.assertEqual((len(rows), out), (1686, {'success': 958, 'failure': 322, 'refused': 388,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3791,7 +3798,7 @@ end.''', 'simpos')
             # (2026-12-09): 1; the shell's as_program get_arguments/2
             # (2026-12-10): 28; Pmacs's features (2026-12-11): 50;
             # Pmacs's convert_region/1 (2026-12-12): 1
-            self.assertEqual(len(fwd), 1685)       # 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
+            self.assertEqual(len(fwd), 1686)       # 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

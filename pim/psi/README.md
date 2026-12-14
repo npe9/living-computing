@@ -131,7 +131,11 @@ What to do:
   window does too).
 - **A second Pmacs** (or any program already running): its menu item
   opens a small pop-up titled with the item, `create` / `kill`; `create`,
-  then sweep the window.
+  then sweep the window. Each Pmacs keeps its own buffers and starts in
+  an empty `main` (since 2026-12-14: before, every Pmacs window showed
+  one shared `main`, and an exited Pmacs's text came back in the next;
+  `test_live.py` LiveFaults test_pmacs_own_buffers). The kill (yank)
+  store stays shared, so C-y in one Pmacs yanks what another killed.
 - **Option is Meta** (2026-12-13, INFERENCE, the Emacs convention):
   Pmacs's meta is the ESC prefix only, so Option + key is sent as ESC,
   then the key: Option-x is M-x, Option-v is ESC v. Plain ESC then a key
