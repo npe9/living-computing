@@ -1,0 +1,33 @@
+% SCAFFOLDING stand-in for the class `debugger_error_with_retry`, compiled
+% by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% not held and no held report names it (gaps row
+% CLS-debugger_error_with_retry).  2026-12-13, for the CAL debugger 2.12.
+%
+% THE CALL SITE (deb2.12 winpar.esp:266-268, held COPY, marked `%@????????`
+% there): `error(IO) :- !, :raise(#debugger_error_with_retry, _, {},
+% "Would you retry failed debugger window creation ?")`, the last clause
+% of the window creator's error/1.
+%
+% LABELS: raise/4 INTERPOLATED (selector and arguments HELD COPY, above;
+% body OURS): SIMPOS's error window (standin/error_window.esp) with the
+% question and the items `Retry` and `Kill this process`; `Retry` makes
+% the raise succeed, so the caller's clause succeeds and its caller goes
+% on (INFERENCE from the question's words); `Kill this process` kills the
+% process.
+
+class debugger_error_with_retry has
+
+% INTERPOLATED (see the head)
+:raise(_, _, _, Message) :-
+        :self(#process, P),
+        :show(#error_window, "debugger", P, [Message],
+              [{"Retry", 0, retry, ""},
+               {"Kill this process", 0, kill, ""}], C),
+        recovered(P, C);
+
+local
+
+recovered(P, kill) :- !, :exterminate(P);
+recovered(_, _);
+
+end.

@@ -158,7 +158,14 @@ def unify(m, a, b):
         m.setM(wa[1], (REF, wb[1]))
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and (ra[0][0] == REF or ra[0][0] == REFx and rb[0][0] == REF
-                                  and 'gv_vv_xrefx_off' not in pimf.INJECTED) \
+                                  and 'gv_vv_xrefx_off' not in pimf.INJECTED
+                                  # F4 twenty-sixth milestone (OBSERVED ipl:boot/0
+                                  # 13394176, HELD 19 words .. 0950 0951 2e0f 2e00
+                                  # 2e6f 2e70): both one REFx away: {REFx, A[y]'s
+                                  # cell} into A[x]'s as the REFx / REFo arm.
+                                  # Injection 'gv_vv_xx_off' (the old raise)
+                                  or ra[0][0] == REFx and rb[0][0] == REFx
+                                  and 'gv_vv_xx_off' not in pimf.INJECTED) \
             and (rb[0][0] == REF or rb[0][0] == REFx and 'gv_vv_refx_off' not in pimf.INJECTED) \
             and 'gv_var_var_off' not in pimf.INJECTED:
         # F4 tenth milestone (OBSERVED, boot0 instruction 378, 16 words):

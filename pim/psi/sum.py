@@ -368,7 +368,7 @@ def run(upto=None, route='held', session='analyse'):
 
     def recording(lib, cid, m=None):
         inst = orig(lib, cid, m)
-        if cid == 'simpos##debugger_window':
+        if cid in ('simpos##debugger_window', 'simpos##debugger_listener_window'):
             made['debugger'].append(inst)
         return inst
     K.new_instance = recording

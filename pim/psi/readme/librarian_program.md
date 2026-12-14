@@ -81,7 +81,7 @@ text pane. Its legible text is in
 | `Input Class Name.`, `@ ` | PRINTED (Fig. 6-4) |
 | `Input File Name.`, `Registering`/`Registered`/`Compiling`/`Compiled` | INFERENCE (Fig. 6-4's prefixes) |
 | Print: `Input Class Name.` INFERENCE, `Printed.` PRINTED (Fig. 6-4), the text kept in `#librarian!printed` OURS (2026-12-03) | see the label column |
-| nine other commands answer `<Command>: not stood in.` | OURS |
+| the nine other commands: Execute, Save, Load, Classes, Info since 2026-12-10, Check, Uncompile, Delete, Predicates since 2026-12-13 ([`simpos_tools.md`](simpos_tools.md) sections 2, 2a); none answers `<Command>: not stood in.` any more | see there |
 | class `librarian_command_menu` (multi_column_menu + as_input) | OURS |
 | `psi/librarian_simpos.py`: held classes compiled into package `spec_ds` | HELD COPY, unedited |
 | library models get_class_id_in_package/6, catalogue_class/2, make_class_template_from_internal_format/4, abolish_class_object/2, update_class_source_file/4, register/2 | INTERPOLATED (selector HELD COPY; body OURS) |
@@ -211,5 +211,5 @@ What is left from this step:
 1. **L3's other half:** the held `librarian_class_generator` making the
    object in place of espc's template, checked against
    `psi/librarian.py`.
-2. **The other commands:** Print (`Printed.`), and the nine that are not
-   stood in.
+2. **The other commands:** done (Print 2026-12-03; the other nine by
+   2026-12-13, [`simpos_tools.md`](simpos_tools.md) sections 2 and 2a).

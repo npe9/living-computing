@@ -36,6 +36,13 @@ the printed transcript it reconstructs:
     - a spy point (TM-229 p7): the trace starts at the spied send; `leap`;
     - an error the goal meets (no such method): the error window by the
       error hook, `Cancel this input`, the prompt again.
+  menus (2026-12-13; the same start, plus the OURS class leash_demo):
+    - the Debugger Menu by a double left click (cal-esp deb2.12
+      create.esp top_menu1, DERIVED); the state window (create.esp
+      state_window): top-level redo, display vars new, heap counter,
+      timer, length 3; Mode_Leash tight (EXIT traced, not asked), full,
+      half (no method traced); `print` and `retry` at the ports; the spy
+      window's set; the inspector chosen from the variables; Abort.
 
 Injections, OBSERVED 2026-12-10 (python3 tools/inject_run.py
 tools/injections/simpos_shell.json; 13 of 13 caught, each failed set as
@@ -55,6 +62,23 @@ listed there):
   error_title_spaced       test_command_error, test_macro_error, test_run_error
   inspector_no_descent     test_inspector
   spy_ignored              test_run_error, test_spy
+Added 2026-12-13 (the `menus` session: the leash, the Debugger Menu, the
+state window; class Menus), OBSERVED, 12 of 12 caught:
+  menu_item_manual_spelling  test_debugger_menu
+  double_click_ignored       test_debugger_menu, test_inspector_from_menu, test_leash_half_and_abort,
+                             test_leash_tight_and_length, test_print_and_retry, test_spy_window,
+                             test_state_window
+  tight_exit_leashed         test_debugger_menu, test_inspector_from_menu, test_leash_half_and_abort,
+                             test_leash_tight_and_length, test_spy_window, test_state_window
+  retry_as_step              test_print_and_retry
+  print_as_step              test_print_and_retry
+  redo_never                 test_state_window
+  length_ignored             test_leash_tight_and_length
+  display_vars_new_as_all    test_state_window
+  half_traces_methods        test_debugger_menu, test_leash_half_and_abort
+  spy_window_sets_nothing    test_spy_window
+  redo_asked_not_cut         test_state_window
+  heap_counter_ignored       test_state_window
 """
 import json
 import os
@@ -225,6 +249,67 @@ class Debugger(unittest.TestCase):
                          ['Error handling menu:', 'Continue', 'Cancel this input', 'Kill this process'])
         self.assertTrue(in_order(self.lines(), [':- :no_such_method(W).', '', ':- :test(W).',
                                                 '(3)1 CALL> :test($my_window) ? ']))
+
+
+class Menus(unittest.TestCase):
+    """the `menus` session (2026-12-13): the Debugger Menu, the state
+    window, the leash, retry, print, the spy window, the inspector"""
+
+    def lines(self):
+        stop, r = session('menus')
+        self.assertTrue(stop.startswith('would suspend'), stop)
+        return window(r, 'debugger_window', 'debugger_1')
+
+    def menus(self):
+        return session('menus')[1].get('windows', {}).get('standard_popup_menu', [])
+
+    def test_debugger_menu(self):
+        # cal-esp deb2.12 create.esp:1375-1392 top_menu1, opened by a double
+        # left click (debug.tex:127-133)
+        dm = ['Debugger Menu', 'Mode_Leash', 'State', 'Set Spy', 'Inspector', 'Re-display', 'Abort', '[EXIT]']
+        self.assertEqual([m for m in self.menus() if m[0] == 'Debugger Menu'], [dm] * 7)
+
+    def test_state_window(self):
+        # top-level redo on: `;` gives the next solution; heap and time on;
+        # display vars new
+        self.assertTrue(in_order(self.lines(), [':- :item(#leash_demo,X).', 'X = 1;', ' ? ;', 'X = 2;', ' ? ',
+                                                '> heap : 0 objects']))
+        self.assertTrue(any(x.startswith('> time : ') and x.endswith(' steps') for x in self.lines()))
+        stop, r = session('menus')
+        self.assertEqual(window(r, 'debugger_window', 'Variable Window')[:3],
+                         ['W = $my_window;', 'X = 2;', 'L = [1,2,3,4,5,6,7,8,9];'])
+
+    def test_leash_tight_and_length(self):
+        # tight: EXIT traced, not asked (init.esp:711); length 3 from the
+        # state window
+        self.assertTrue(in_order(self.lines(), [':- :items(#leash_demo,L).',
+                                                '(1)1 CALL> :items(#leash_demo,A) ? step',
+                                                '(1)1 EXIT> :items(#leash_demo,[1,2,3|...])',
+                                                'L = [1,2,3,4,5,6,7,8,9];']))
+
+    def test_print_and_retry(self):
+        self.assertTrue(in_order(self.lines(), [':- :item(#leash_demo,Y).',
+                                                '(2)1 CALL> :item(#leash_demo,A) ? print',
+                                                ':item(#leash_demo,A)', ' ? step',
+                                                '(2)1 EXIT> :item(#leash_demo,1) ? retry',
+                                                '(2)1 CALL> :item(#leash_demo,A) ? step',
+                                                '(2)1 EXIT> :item(#leash_demo,1) ? no_trace',
+                                                'Y = 1;']))
+
+    def test_spy_window(self):
+        # the spy set in the spy window: the untraced goal stops at its CALL
+        self.assertTrue(in_order(self.lines(), [':- :item(#leash_demo,Z).',
+                                                '(3)1 CALL> :item(#leash_demo,A) ? leap', 'Z = 1;']))
+
+    def test_inspector_from_menu(self):
+        self.assertIn(['Inspector', 'W', 'X', 'L', 'Y', 'Z', 'exit'], self.menus())
+        self.assertIn(['Inspector', '$my_window', 'window = $standard_io_window', 'exit'], self.menus())
+
+    def test_leash_half_and_abort(self):
+        # half: the method target off, so a traced send shows no port
+        self.assertTrue(in_order(self.lines(), [':- trace.', '> Success !!', '', ':- :test(W).',
+                                                'W = $my_window;']))
+        self.assertTrue(in_order(self.lines(), [':- :none(#leash_demo).', '> Fail !!']))
 
 
 if __name__ == '__main__':

@@ -19,7 +19,11 @@ as a user would (psi/simpos_tools.py; psi/readme/simpos_tools.md).  OURS.
    (its cont_inc.esp) through the held library_utility; Save writes the
    class's template file; Load reads it back and rebuilds the class;
    Classes and Info list the package.  `Input Class Name.` and the `@ `
-   line are TM-134 p71's.
+   line are TM-134 p71's.  Since 2026-12-13: Check prints TM-181 p4's
+   rows (source, template, file, object, the code lines), Uncompile turns
+   the object's line to `   interpretive`, Predicates lists the class's
+   predicates by kind, Delete (through the held command/2) takes
+   solver_menu out of the library, the catalogue and Classes.
 
 Injections, OBSERVED 2026-12-10 (tools/injections/simpos_tools.json,
 run with tools/inject_run.py, which restores each by reversing the
@@ -37,6 +41,13 @@ patch; 13 caught, as documented):
   load_not_from_template: save_wrote_template_and_load_read_it
   classes_every_package: dialogue
   librarian_commands_unhooked: catalogued_with_objects, dialogue, question_is_printed, save_wrote_template_and_load_read_it
+Added 2026-12-13 (Check, Uncompile, Delete, Predicates), OBSERVED, 6 caught:
+  check_code_line_always_compiled: uncompile_makes_interpretive
+  check_file_row_from_template: check_screen, uncompile_makes_interpretive
+  uncompile_keeps_mark: uncompile_makes_interpretive
+  delete_not_forgotten: delete
+  delete_not_through_command: delete, dialogue
+  predicates_locals_as_instance: predicates
 """
 import os
 import sys
@@ -228,7 +239,10 @@ class Librarian(unittest.TestCase):
     def test_catalogued_with_objects(self):
         m = librarian()['m']
         cat = m.catalogue
+        # solver_menu is taken away by the drive's Delete (2026-12-13)
         for c in CHAL_CLASSES:
+            if c == 'solver_menu':
+                continue
             self.assertTrue(cat['chal##' + c].get('object'), c)
             self.assertIn('chal##' + c, m.lib.templates)
 
@@ -242,6 +256,50 @@ class Librarian(unittest.TestCase):
         e = m.catalogue['chal##cal_start']
         self.assertTrue(e.get('saved'))
         self.assertTrue(e.get('loaded_from'))
+
+
+    # -- Check, Uncompile, Delete, Predicates (2026-12-13) ----------------
+
+    def after(self, stage_line):
+        """the lines after the first `@ <x>` following the Compile"""
+        lines = librarian()['lines']
+        i = lines.index('Compiled chal##cal_start.')
+        return lines[i + 1:]
+
+    def test_check_screen(self):
+        rest = self.after(None)
+        self.assertEqual(rest[:11], [
+            'Input Class Name.', '@ chal##cal_start', 'chal##cal_start',
+            'source   present', 'template present', '   interpretive', '  file   present',
+            'object   present', '   compiled', RULE, 'Input Class Name.'])
+
+    def test_uncompile_makes_interpretive(self):
+        rest = self.after(None)
+        self.assertEqual(rest[11:15], ['@ chal##cal_start', 'Uncompiling chal##cal_start ...',
+                                       'Uncompiled chal##cal_start.', 'Input Class Name.'])
+        # the Check after it: the object's code line
+        self.assertEqual(rest[17:24], ['source   present', 'template present', '   interpretive',
+                                       '  file   present', 'object   present', '   interpretive', RULE])
+        self.assertFalse(librarian()['m'].catalogue['chal##cal_start'].get('compiled'))
+
+    def test_predicates(self):
+        rest = self.after(None)
+        i = rest.index('PREDICATE')
+        self.assertEqual(rest[i - 1:i + 7], ['@ chal##cal_start', 'PREDICATE', 'class:', '   goal/1',
+                                             'instance:', '   goal/1', 'local:', RULE])
+
+    def test_delete(self):
+        m = librarian()['m']
+        rest = self.after(None)
+        i = rest.index('@ chal##solver_menu')
+        self.assertEqual(rest[i:i + 8], [
+            '@ chal##solver_menu', 'Deleting chal##solver_menu...', ' end.', RULE,
+            'Input Class Name.', '@ chal##solver_menu', 'Class chal##solver_menu not catalogued.', RULE])
+        self.assertNotIn('chal##solver_menu', m.lib.templates)
+        self.assertNotIn('chal##solver_menu', m.catalogue)
+        # Classes after it: the package without the class
+        self.assertEqual(rest[i + 8:], ['Package: chal'] + ['    ' + c for c in sorted(CHAL_CLASSES)
+                                                             if c != 'solver_menu'] + [RULE])
 
 
 if __name__ == '__main__':

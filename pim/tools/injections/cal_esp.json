@@ -9,28 +9,66 @@
    "file": "psi/standin/basic_window.esp",
    "old": ":get_inside_pixel_size(W, Iw, Ih) :- :get_inside_dots(W, Iw, Ih);",
    "new": ":get_inside_pixel_size(W, Iw, Ih) :- fail, :get_inside_dots(W, Iw, Ih);",
-   "expect": ["test_alg2", "test_commands", "test_context_tree_drawings", "test_fig_1_goal", "test_halt", "test_inside_pixel_size", "test_linear_session", "test_retrieve_answers_no", "test_route", "test_solver_smplx", "test_tree_drawings"]
+   "expect": [
+    "test_alg2",
+    "test_commands",
+    "test_context_tree_drawings",
+    "test_fig_1_goal",
+    "test_halt",
+    "test_inside_pixel_size",
+    "test_linear_session",
+    "test_retrieve_answers_no",
+    "test_route",
+    "test_solver_smplx",
+    "test_tree_drawings"
+   ]
   },
   {
    "name": "tree_clear_keeps_drawings",
    "file": "psi/cal_esp.py",
    "old": ":clear(W) :- W!drawings := [], :redraw(W);",
    "new": ":clear(W) :- :redraw(W);",
-   "expect": ["test_context_tree_drawings", "test_tree_drawings"]
+   "expect": [
+    "test_context_tree_drawings",
+    "test_tree_drawings"
+   ]
   },
   {
    "name": "io_position_manipulator_refused",
    "file": "psi/standin/standard_io_window.esp",
    "old": "        C = #coordinator, X = C!mouse_x, Y = C!mouse_y,",
    "new": "        fail, C = #coordinator, X = C!mouse_x, Y = C!mouse_y,",
-   "expect": ["test_alg2", "test_commands", "test_context_tree_drawings", "test_fig_1_goal", "test_halt", "test_io_window_position", "test_linear_session", "test_retrieve_answers_no", "test_route", "test_solver_smplx", "test_tree_drawings"]
+   "expect": [
+    "test_alg2",
+    "test_commands",
+    "test_context_tree_drawings",
+    "test_fig_1_goal",
+    "test_halt",
+    "test_io_window_position",
+    "test_linear_session",
+    "test_retrieve_answers_no",
+    "test_route",
+    "test_solver_smplx",
+    "test_tree_drawings"
+   ]
   },
   {
    "name": "context_pool_missing",
    "file": "psi/cal_esp.py",
    "old": ":get_parsing_operator(C, W, P) :- :create(#operator_pool, P), C!pools := [{W, P} | C!pools];",
    "new": ":get_parsing_operator(C, W, P) :- fail, :create(#operator_pool, P), C!pools := [{W, P} | C!pools];",
-   "expect": ["test_alg2", "test_commands", "test_context_tree_drawings", "test_fig_1_goal", "test_halt", "test_linear_session", "test_retrieve_answers_no", "test_route", "test_solver_smplx", "test_tree_drawings"]
+   "expect": [
+    "test_alg2",
+    "test_commands",
+    "test_context_tree_drawings",
+    "test_fig_1_goal",
+    "test_halt",
+    "test_linear_session",
+    "test_retrieve_answers_no",
+    "test_route",
+    "test_solver_smplx",
+    "test_tree_drawings"
+   ]
   },
   {
    "name": "input_position_missing",
@@ -55,14 +93,36 @@
    "file": "psi/kl0.py",
    "old": "WRITE_DEREF = True\n",
    "new": "WRITE_DEREF = False\n",
-   "expect": ["test_alg2", "test_commands", "test_context_tree_drawings", "test_halt", "test_linear_session", "test_retrieve_answers_no", "test_route", "test_solver_smplx", "test_tree_drawings"]
+   "expect": [
+    "test_alg2",
+    "test_commands",
+    "test_context_tree_drawings",
+    "test_halt",
+    "test_linear_session",
+    "test_retrieve_answers_no",
+    "test_route",
+    "test_solver_smplx",
+    "test_tree_drawings"
+   ]
   },
   {
    "name": "manipulator_size_full",
    "file": "psi/standin/basic_window.esp",
    "old": "        W!w := 0, W!h := 0, W!sized := yes, options(W, Os);",
    "new": "        options(W, Os);",
-   "expect": ["test_alg2", "test_commands", "test_context_tree_drawings", "test_fig_1_goal", "test_halt", "test_linear_session", "test_manipulator_options", "test_retrieve_answers_no", "test_route", "test_solver_smplx", "test_tree_drawings"]
+   "expect": [
+    "test_alg2",
+    "test_commands",
+    "test_context_tree_drawings",
+    "test_fig_1_goal",
+    "test_halt",
+    "test_linear_session",
+    "test_manipulator_options",
+    "test_retrieve_answers_no",
+    "test_route",
+    "test_solver_smplx",
+    "test_tree_drawings"
+   ]
   },
   {
    "name": "atom_token_not_modelled",
@@ -82,14 +142,93 @@
    "file": "psi/kl0.py",
    "old": "NAMED_SEND = True\n",
    "new": "NAMED_SEND = False\n",
-   "expect": ["test_alg2", "test_commands", "test_context_tree_drawings", "test_fig_1_goal", "test_halt", "test_linear_session", "test_retrieve_answers_no", "test_route", "test_solver_smplx", "test_tree_drawings"]
+   "expect": [
+    "test_alg2",
+    "test_commands",
+    "test_context_tree_drawings",
+    "test_fig_1_goal",
+    "test_halt",
+    "test_linear_session",
+    "test_retrieve_answers_no",
+    "test_route",
+    "test_solver_smplx",
+    "test_tree_drawings"
+   ]
   },
   {
    "name": "framed_by_cut_form",
    "file": "psi/standin/coordinator.esp",
    "old": "framed(Q) :- Q \\== 0, Q!frame == yes, Q!under = [cut | _];",
    "new": "framed(Q) :- Q \\== 0, Q!under = [cut | _];",
-   "expect": ["test_halt", "test_route"]
+   "expect": [
+    "test_halt",
+    "test_route"
+   ]
+  },
+  {
+   "name": "gate_get_swaps",
+   "file": "psi/standin/debugger_gate.esp",
+   "old": ":get(G, target, V) :- !, V = G!target;",
+   "new": ":get(G, target, V) :- !, V = G!gate;",
+   "expect": [
+    "test_gate_levels"
+   ]
+  },
+  {
+   "name": "gate_set_any_slot",
+   "file": "psi/standin/debugger_gate.esp",
+   "old": ":set(G, gate, V) :- !, G!gate := V;",
+   "new": ":set(G, gate, V) :- !, G!gate := V;\n:set(_, _, _);",
+   "expect": [
+    "test_gate_unknown_slot_fails"
+   ]
+  },
+  {
+   "name": "recorder_restores_nothing",
+   "file": "psi/standin/debugger_recorder.esp",
+   "old": ":restore(R, D) :- D!debug_mode := R!debug_mode;",
+   "new": ":restore(R, D);",
+   "expect": [
+    "test_recorder_round_trip"
+   ]
+  },
+  {
+   "name": "stop_watch_no_lap",
+   "file": "psi/standin/debugger_stop_watch.esp",
+   "old": "W!laps := [{Message, Objects, Steps} | W!laps];",
+   "new": "true;",
+   "expect": [
+    "test_stop_watch_laps"
+   ]
+  },
+  {
+   "name": "catch_specified_missing",
+   "file": "psi/standin/process.esp",
+   "old": ":catch_for_specified_throw(Process, Name, Object, Method, Args, Tag) :-\n        :refute(Object, Method, Args);",
+   "new": "",
+   "expect": [
+    "test_catch_for_specified_throw_runs_goal",
+    "test_stop_at_interpreter"
+   ]
+  },
+  {
+   "name": "debugger_item_left_out",
+   "file": "psi/cal_esp.py",
+   "old": "items = MENU_ITEM + (',\\n           ' + DEBUGGER_ITEM if debugger else '')",
+   "new": "items = MENU_ITEM",
+   "expect": [
+    "test_menu_item",
+    "test_stop_at_interpreter"
+   ]
+  },
+  {
+   "name": "debugger_not_compiled",
+   "file": "psi/cal_esp.py",
+   "old": "        for t in compile_debugger()[0]:\n            m.lib.add(t)",
+   "new": "        for t in compile_debugger()[0][:0]:\n            m.lib.add(t)",
+   "expect": [
+    "test_stop_at_interpreter"
+   ]
   }
  ]
 }

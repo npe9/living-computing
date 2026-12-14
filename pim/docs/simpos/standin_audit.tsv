@@ -359,8 +359,21 @@ psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	53	date_time:get_count/3	INTERPOLATED	block	-
 psi/standin/date_time.esp	59	date_time:set_count/3	INTERPOLATED	block	-
 psi/standin/date_time.esp	70	date_time:get_value/8	INTERPOLATED	block	-
-psi/standin/debugger.esp	73	debugger:goal/1	INTERPOLATED	block	-
-psi/standin/debugger.esp	100	debugger:error_in/3	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/debugger.esp	89	debugger:goal/1	INTERPOLATED	block	-
+psi/standin/debugger.esp	116	debugger:error_in/3	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/debugger_error.esp	27	debugger_error:class raise/4	INTERPOLATED	block	-
+psi/standin/debugger_error.esp	29	debugger_error:class raise/5	INTERPOLATED	block	-
+psi/standin/debugger_error_with_retry.esp	21	debugger_error_with_retry:class raise/4	INTERPOLATED	block	-
+psi/standin/debugger_gate.esp	26	debugger_gate:set/3	INTERPOLATED	block	-
+psi/standin/debugger_gate.esp	29	debugger_gate:get/3	INTERPOLATED	block	-
+psi/standin/debugger_listener_window.esp	38	debugger_listener_window:double_click/3	OURS	block	-
+psi/standin/debugger_listener_window.esp	43	debugger_listener_window:getl/2	OURS	block	-
+psi/standin/debugger_recorder.esp	20	debugger_recorder:class save/3	INTERPOLATED	block	-
+psi/standin/debugger_recorder.esp	28	debugger_recorder:restore/2	INTERPOLATED	block	-
+psi/standin/debugger_stop_watch.esp	23	debugger_stop_watch:class create/2	INTERPOLATED	block	-
+psi/standin/debugger_stop_watch.esp	31	debugger_stop_watch:start/2	INTERPOLATED	block	-
+psi/standin/debugger_stop_watch.esp	33	debugger_stop_watch:stop/3	INTERPOLATED	block	-
+psi/standin/debugger_stop_watch.esp	37	debugger_stop_watch:start_stop/3	INTERPOLATED	block	-
 psi/standin/debugger_window.esp	17	debugger_window:putt/2	INTERPOLATED	block	-
 psi/standin/debugger_window.esp	32	debugger_window:new_line/1	INTERPOLATED	block	-
 psi/standin/debugger_window.esp	38	debugger_window:putf/3	INTERPOLATED	block	-
@@ -503,6 +516,7 @@ psi/standin/librarian_catalogue.esp	29	librarian_catalogue:add_class_name/2	INTE
 psi/standin/librarian_catalogue.esp	34	librarian_catalogue:add_file_name/2	INTERPOLATED	block	-
 psi/standin/librarian_catalogue.esp	40	librarian_catalogue:add_discordant_class/2	INTERPOLATED	block	-
 psi/standin/librarian_commands.esp	38	librarian_commands:class command/3	OURS	block	-
+psi/standin/librarian_delete.esp	33	librarian_delete:delete/2	INTERPOLATED	block	-
 psi/standin/librarian_transcript.esp	17	librarian_transcript:class create/3	INTERPOLATED	block	-
 psi/standin/librarian_transcript.esp	29	librarian_transcript:putl/2	INTERPOLATED	block	-
 psi/standin/librarian_transcript.esp	34	librarian_transcript:putf/3	INTERPOLATED	block	-
@@ -792,39 +806,40 @@ psi/standin/process.esp	263	process:allow_forced_event/1	INTERPOLATED	block	-
 psi/standin/process.esp	265	process:inhibit_forced_event/1	INTERPOLATED	block	-
 psi/standin/process.esp	297	process:tag_catch/5	INTERPOLATED	block	yes
 psi/standin/process.esp	300	process:tag_catch/6	INTERPOLATED	block	-
-psi/standin/process.esp	304	process:tag_catch/9	INTERPOLATED	block	-
-psi/standin/process.esp	316	process:catch/8	INTERPOLATED	block	-
-psi/standin/process.esp	328	process:throwing_hook/7	INTERPOLATED	block	-
-psi/standin/process.esp	357	process:status/3	INTERPOLATED	block	yes
-psi/standin/process.esp	377	process:alive/1	INTERPOLATED	block	-
-psi/standin/process.esp	383	process:clear_masks/1	INTERPOLATED	block	yes
-psi/standin/process.esp	386	process:activate/2	PRINTED	block	yes
-psi/standin/process.esp	400	process:resume/2	PRINTED	block	yes
-psi/standin/process.esp	435	process:suspend/2	PRINTED	block	yes
-psi/standin/process.esp	466	process:add_program/2	INTERPOLATED	block	yes
-psi/standin/process.esp	474	process:create_name/1	INTERPOLATED	block	-
-psi/standin/process.esp	485	process:set_status/2	INTERPOLATED	block	yes
-psi/standin/process.esp	498	process:remove_program/2	INTERPOLATED	block	yes
-psi/standin/process.esp	506	process:no_program/1	INTERPOLATED	block	yes
-psi/standin/process.esp	521	process:invocation_stack/2	INTERPOLATED	block	yes
-psi/standin/process.esp	536	process:children/2	INTERPOLATED	block	yes
-psi/standin/process.esp	548	process:add_child/2	INTERPOLATED	block	-
-psi/standin/process.esp	550	process:remove_child/2	INTERPOLATED	block	-
-psi/standin/process.esp	558	process:die/1	INTERPOLATED	block	-
-psi/standin/process.esp	573	process:exterminate/1	INTERPOLATED	block	yes
-psi/standin/process.esp	587	process:set_area_limit_execution/7	INTERPOLATED	block	-
-psi/standin/process.esp	589	process:set_package/2	INTERPOLATED	block	-
-psi/standin/process.esp	604	process:standard_output/2	INTERPOLATED	block	-
-psi/standin/process.esp	614	process:standard_input/2	INTERPOLATED	block	-
-psi/standin/process.esp	619	process:set_standard_output/2	OURS	block	-
-psi/standin/process.esp	632	process:get_package/2	INTERPOLATED	block	-
-psi/standin/process.esp	646	process:set_library_environment/3	INTERPOLATED	block	-
-psi/standin/process.esp	650	process:get_library_environment/3	INTERPOLATED	block	-
-psi/standin/process.esp	653	process:check_library_environment/3	INTERPOLATED	block	-
-psi/standin/process.esp	670	process:wait/1	INFERENCE	block	-
-psi/standin/process.esp	674	process:post/1	INTERPOLATED	block	-
-psi/standin/process.esp	691	process:terminate/1	INTERPOLATED	block	yes
-psi/standin/process.esp	697	process:release/1	INTERPOLATED	block	-
+psi/standin/process.esp	309	process:catch_for_specified_throw/6	INTERPOLATED	block	-
+psi/standin/process.esp	313	process:tag_catch/9	INTERPOLATED	block	-
+psi/standin/process.esp	325	process:catch/8	INTERPOLATED	block	-
+psi/standin/process.esp	337	process:throwing_hook/7	INTERPOLATED	block	-
+psi/standin/process.esp	366	process:status/3	INTERPOLATED	block	yes
+psi/standin/process.esp	386	process:alive/1	INTERPOLATED	block	-
+psi/standin/process.esp	392	process:clear_masks/1	INTERPOLATED	block	yes
+psi/standin/process.esp	395	process:activate/2	PRINTED	block	yes
+psi/standin/process.esp	409	process:resume/2	PRINTED	block	yes
+psi/standin/process.esp	444	process:suspend/2	PRINTED	block	yes
+psi/standin/process.esp	475	process:add_program/2	INTERPOLATED	block	yes
+psi/standin/process.esp	483	process:create_name/1	INTERPOLATED	block	-
+psi/standin/process.esp	494	process:set_status/2	INTERPOLATED	block	yes
+psi/standin/process.esp	507	process:remove_program/2	INTERPOLATED	block	yes
+psi/standin/process.esp	515	process:no_program/1	INTERPOLATED	block	yes
+psi/standin/process.esp	530	process:invocation_stack/2	INTERPOLATED	block	yes
+psi/standin/process.esp	545	process:children/2	INTERPOLATED	block	yes
+psi/standin/process.esp	557	process:add_child/2	INTERPOLATED	block	-
+psi/standin/process.esp	559	process:remove_child/2	INTERPOLATED	block	-
+psi/standin/process.esp	567	process:die/1	INTERPOLATED	block	-
+psi/standin/process.esp	582	process:exterminate/1	INTERPOLATED	block	yes
+psi/standin/process.esp	596	process:set_area_limit_execution/7	INTERPOLATED	block	-
+psi/standin/process.esp	598	process:set_package/2	INTERPOLATED	block	-
+psi/standin/process.esp	613	process:standard_output/2	INTERPOLATED	block	-
+psi/standin/process.esp	623	process:standard_input/2	INTERPOLATED	block	-
+psi/standin/process.esp	628	process:set_standard_output/2	OURS	block	-
+psi/standin/process.esp	641	process:get_package/2	INTERPOLATED	block	-
+psi/standin/process.esp	655	process:set_library_environment/3	INTERPOLATED	block	-
+psi/standin/process.esp	659	process:get_library_environment/3	INTERPOLATED	block	-
+psi/standin/process.esp	662	process:check_library_environment/3	INTERPOLATED	block	-
+psi/standin/process.esp	679	process:wait/1	INFERENCE	block	-
+psi/standin/process.esp	683	process:post/1	INTERPOLATED	block	-
+psi/standin/process.esp	700	process:terminate/1	INTERPOLATED	block	yes
+psi/standin/process.esp	706	process:release/1	INTERPOLATED	block	-
 psi/standin/process_clock.esp	12	process_clock:class create/2	INTERPOLATED	block	-
 psi/standin/remote_binary_file.esp	25	remote_binary_file:set_parameters/4	PRINTED	block	yes
 psi/standin/remote_binary_file.esp	31	remote_binary_file:get_parameters/4	PRINTED	block	yes
@@ -1334,7 +1349,14 @@ psi/tools_simpos.py	0	class_descriptor:check_info/2	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	class_descriptor:write_class_template/1	INTERPOLATED	LABELS	yes
 psi/simpos_files.py	0	date_time:get_string/3	INTERPOLATED	LABELS	-
 psi/simpos_shell.py	0	debugger:class goal_text/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/simpos_shell.py	0	debugger:class goal_text/5	RECONSTRUCTED-FROM-MANUAL	LABELS	-
+psi/simpos_shell.py	0	debugger:class macro_class/2	OURS	LABELS	-
+psi/simpos_shell.py	0	debugger:class measure/2	OURS	LABELS	-
+psi/simpos_shell.py	0	debugger:class measured/4	OURS	LABELS	-
+psi/simpos_shell.py	0	debugger:class number_text/3	OURS	LABELS	-
 psi/kl0.py	0	debugger:class read_goal/4	OURS	docstring	yes
+psi/simpos_shell.py	0	debugger:class redo_answer/3	INFERENCE	LABELS	-
+psi/simpos_shell.py	0	debugger:class spy_selector/3	OURS	LABELS	-
 psi/simpos_shell.py	0	debugger:class super_command/3	INFERENCE	LABELS	yes
 psi/simpos_shell.py	0	debugger:class trace_answer/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/kl0.py	0	debugger:class variable_lines/3	OURS	docstring	yes
@@ -1369,6 +1391,7 @@ psi/librarian_simpos.py	0	librarian:class load_held/1	OURS	docstring	-
 psi/tools_simpos.py	0	librarian_commands:class class_lines/2	OURS	LABELS	-
 psi/tools_simpos.py	0	librarian_commands:class package_lines/2	OURS	LABELS	-
 psi/tools_simpos.py	0	librarian_commands:class type_is/3	OURS	LABELS	-
+psi/tools_simpos.py	0	librarian_version:check/3	INTERPOLATED	LABELS	yes
 psi/tools_simpos.py	0	library:class abolish/2	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class abolish_class_object/2	INTERPOLATED	docstring	-
 psi/kl0.py	0	library:class assign/1	INTERPOLATED	docstring	-
@@ -1380,16 +1403,20 @@ psi/kl0.py	0	library:class check_info/3	INTERPOLATED	docstring	yes
 psi/librarian_simpos.py	0	library:class check_package/2	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class check_package/3	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class compile/2	INTERPOLATED	docstring	-
+psi/tools_simpos.py	0	library:class compiled/2	OURS	LABELS	yes
+psi/tools_simpos.py	0	library:class forget/2	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class get_a_code/7	INTERPOLATED	docstring	-
 psi/tools_simpos.py	0	library:class get_class_descriptor/6	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class get_class_id_in_package/6	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class get_class_object/3	INTERPOLATED	docstring	-
 psi/kl0.py	0	library:class get_class_object/3	INTERPOLATED	docstring	-
+psi/tools_simpos.py	0	library:class get_predicates_with_information/4	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	library:class make_class_object/2	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	library:class make_class_template/2	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class make_class_template_from_internal_format/4	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class register/2	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class source/3	OURS	docstring	-
+psi/tools_simpos.py	0	library:class uncompile/2	INTERPOLATED	LABELS	yes
 psi/librarian_simpos.py	0	library:class update_class_source_file/4	INTERPOLATED	docstring	-
 psi/apps_simpos.py	0	library_utility:class assert/3	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	library_utility:class asserta/3	INTERPOLATED	LABELS	-

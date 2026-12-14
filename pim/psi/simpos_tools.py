@@ -280,6 +280,16 @@ def librarian_plan():
         ('4_load', cmd('Load', 'chal##cal_start')),
         ('5_classes', cmd('Classes')),
         ('6_info', cmd('Info')),
+        # 2026-12-13: Check, Uncompile, Delete and Predicates (librarian.md
+        # §5.5; standin/librarian_commands.esp)
+        ('7_compile', cmd('Compile', 'chal##cal_start')),
+        ('8_check', cmd('Check', 'chal##cal_start')),
+        ('9_uncompile', cmd('Uncompile', 'chal##cal_start')),
+        ('10_check', cmd('Check', 'chal##cal_start')),
+        ('11_predicates', cmd('Predicates', 'chal##cal_start')),
+        ('12_delete', cmd('Delete', 'chal##solver_menu')),
+        ('13_check', cmd('Check', 'chal##solver_menu')),
+        ('14_classes', cmd('Classes')),
     ]
 
 

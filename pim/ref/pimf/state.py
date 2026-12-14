@@ -61,6 +61,12 @@ MRP and COL are the S stage's chain reports, made new by every
 instruction's set-up (setup.setup pops them).  TDAR and the alf latch
 never outlive a word; COND does not either (live_u3e.py poisons it before
 every instruction), except into put_structured_constant.
+XR past u3e (F4 twenty-sixth milestone, decision 34): ipl:boot/0's
+wait_value 3544 / 3547 'W03 <- XR' reads XR as the previous instruction
+left it.  pimf keeps it as a shadow on the Machine (pimf.Machine.xr,
+not here): set by the routines whose last XR write is known
+(read_variable's push 3498, wait_value's fail exits), unknown otherwise,
+and a read of an unknown shadow raises.
 
 COND INTO put_structured_constant (F2's finding, ref/pu/routine_check.py
 --fields; recorded at F1's close, 2026-12-05): the entry word 31db's JMPF 1

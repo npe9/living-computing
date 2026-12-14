@@ -1,0 +1,89 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The window `debugger_N` of the SIMPOS debugger
+% (standin/debugger.esp), 2026-12-13: a debugger_window that also takes
+% the left button's double click, which opens the Debugger Menu.
+%
+% THE SOURCE: the CAL debugger 2.12 manual (cal-esp deb_jman/debug.tex
+% :127-133, DERIVED, SIMPOS 7.0): "to call the Debugger Menu, click the
+% left mouse button twice on the debugger window"
+% (デバッガメニューを呼び出すには，デバッガウィンドウを左2回マウスクリック
+% をする).  The coordinator gives a double click on the selected window
+% to it as double_click/3 (coordinator.esp, kl1graph's `mouse#ll`).
+%
+% LABELS:
+%   - double_click/3: the click turned into the atom `debugger_menu` on
+%     the window's input, so the debugger's reading sees it in order with
+%     the keys (OURS mechanism; the gesture DERIVED, above);
+%   - getl/2: standard_io_window.esp's getl/2 (the codes up to RETURN,
+%     echoed, BS and DEL taking the last code back) done here again over
+%     the same input, with one addition: `debugger_menu` read on an empty
+%     line answers the atom `debugger_menu` in place of a string, and on
+%     a line already begun it is dropped (OURS); the line once read is
+%     not read again on backtracking (the cut after it: a goal the
+%     debugger fails back over, `retry` and the top-level redo, would
+%     otherwise go back into the input stream's get/2 and take the next
+%     line, OBSERVED 2026-12-13).
+% The class is its own (OURS) so that the shared debugger_window (also
+% the Librarian's text pane) is unchanged.
+
+class debugger_listener_window has
+
+nature debugger_window;
+
+instance
+
+% INTERPOLATED (selector OURS, the coordinator protocol; body OURS): see
+% the head.
+% LABEL: OURS (the gesture DERIVED debug.tex:127-133)
+:double_click(W, _, _) :- :put(W!input, debugger_menu);
+
+% INTERPOLATED (selector and meaning standard_io_window.esp getl/2; body
+% OURS, as there, plus `debugger_menu`): see the head.
+% LABEL: OURS
+:getl(W, Line) :-
+        line(W, [], R), !,
+        line_of(R, Line);
+
+local
+
+line_of(debugger_menu, debugger_menu) :- !;
+line_of(R, Line) :-
+        reverse(R, [], Codes),
+        count(Codes, 0, N),
+        new_string(Line, N, 16),
+        fill(Codes, Line, 0);
+
+line(W, R, Out) :- :get(W!input, C), rest(W, C, R, Out);
+
+rest(_, debugger_menu, [], debugger_menu) :- !;
+rest(W, debugger_menu, R, Out) :- !, line(W, R, Out);
+rest(W, 13, R, R) :- !, echo(W, 13);
+rest(W, C, [_ | R], Out) :- rubout(C), !, echo(W, C), rubbed(W), line(W, R, Out);
+rest(W, C, [], Out) :- rubout(C), !, echo(W, C), line(W, [], Out);
+rest(W, C, R, Out) :- echo(W, C), line(W, [C | R], Out);
+
+% standard_io_window.esp echo/2 and drawn_code/2, as there
+echo(W, C) :- W!echo == on, !, W!history := [C | W!history], drawn_code(W, C);
+echo(_, _);
+
+drawn_code(W, 13) :- W!pane \== 0, !, :new_line(W!pane);
+drawn_code(_, C) :- rubout(C), !;
+drawn_code(W, C) :- W!pane \== 0, !, :put_code(W!pane, C);
+drawn_code(_, _);
+
+rubbed(W) :- W!echo == on, W!pane \== 0, !, :rub_out(W!pane);
+rubbed(_);
+
+rubout(8);
+rubout(127);
+
+reverse([], R, R) :- !;
+reverse([X | Xs], R0, R) :- reverse(Xs, [X | R0], R);
+
+count([], N, N) :- !;
+count([_ | Cs], N0, N) :- count(Cs, N0 + 1, N);
+
+fill([], _, _) :- !;
+fill([C | Cs], S, I) :- set_string_element(S, I, C), fill(Cs, S, I + 1);
+
+end.

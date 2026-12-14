@@ -127,6 +127,23 @@ def read_variable_34a0(m):
                 m.setA(m.x, c)
     else:
         t = m.M(c[1])
+        # F4 twenty-sixth milestone (decision 34, the XR shadow): every
+        # REFo arm runs 34a2 -> 3498 'XR <- {.., R19}; R19 <- {.., MAR1}'
+        # (the push of the REFo's cell) and no word after it writes XR
+        # (an OURS probe over boot/0's 2730960: 74096 read_variables, the
+        # last XR writer 3498 in each that runs it).  XR := {VECT0x, R19's
+        # word} (ref/pu's tag; mekbn prints the field EXVALo), R19 as it
+        # stood before the push: the word on entry for one push; for the
+        # chains of two the second push's R19 = {.., the first REFo's
+        # cell} (c's word).  Checked against the held XR at every
+        # boundary by f4_count.  Injections 'xr_rv_off' (no shadow),
+        # 'xr_rv_tag' (R19's own tag kept), 'xr_rv_chain2_first' (the
+        # first push's R19 for a chain too)
+        if 'xr_rv_off' not in pimf.INJECTED:
+            r19 = m.R(0x19)
+            m.xr = (r19[0] if 'xr_rv_tag' in pimf.INJECTED else VECT0x, r19[1])
+            if t[0] == REF and 'xr_rv_chain2_first' not in pimf.INJECTED:
+                m.xr = (VECT0x, c[1])
         if t[0] == UNDF:
             m.setA(m.x, c)
             # F4 twenty-first milestone (OBSERVED ipl:boot/0 64890, HELD 7
@@ -454,6 +471,17 @@ def same_string(m, a, b):
     return all(m.M(a[1] + 1 + i) == m.M(b[1] + 1 + i) for i in range(da[1] & 0xffffff))
 
 
+def wv_fail(m):
+    """wait_value's fail exits: R04 := R11 + 1 (fail_alt_plus1).  F4
+    twenty-sixth milestone (decision 34, the XR shadow): each exit's last
+    XR write is 'XR <- R11' (3543, 3545; 3919 for two INTo), R11 as it
+    stands (the OURS probe over boot/0: 924 such exits, XR = R11 in
+    each).  Checked against the held XR by f4_count at every boundary.
+    Injection 'xr_wv_fail_r19' (XR := R19, the on arms' value)"""
+    fail_alt_plus1(m)
+    m.xr = m.R(0x19 if 'xr_wv_fail_r19' in pimf.INJECTED else 0x11)
+
+
 @routine('wait_value')
 def wait_value_38d6(m):
     """wait_value x y: A[y] dereferenced (a REFo to a value with its MRB
@@ -485,7 +513,7 @@ def wait_value_38d6(m):
         # 193118352 not: 38c2 -> 391b -> 3918 (-391a)): two INTo held
         # directly: equal on, else the fail exit (R04 := R11 + 1)
         if a0 != b0:
-            fail_alt_plus1(m)
+            wv_fail(m)
         return
     v, refs = sderef(m, m.A(m.y))
     a = m.A(m.x)
@@ -511,7 +539,7 @@ def wait_value_38d6(m):
         # 'wait_value_str_fail_off'
         d = m.M(v[1])
         m.setR(3, (d[0], d[1] & 0xffffff))
-        fail_alt_plus1(m)
+        wv_fail(m)
         return
     if a[0] & ~1 == STRG and v[0] & ~1 == STRG and m.M(a[1]) == m.M(v[1]) \
             and m.M(a[1])[0] == CDESC and not same_string(m, a, v) \
@@ -539,13 +567,19 @@ def wait_value_38d6(m):
             # (ipl:boot/0 2730960: not R19), which pimf does not carry:
             # raised.  Injection 'wv_content_last_r03' (the count, the i =
             # 1 reading)
-            if not refs:
-                raise Unreached('wait_value: the last words differ, A[y] held directly: R03 := XR'
-                                ' as an earlier instruction left it (3544), not modelled')
-            m.setR(3, m.R(0x19))
+            # F4 twenty-sixth milestone (decision 34, the XR shadow; OBSERVED
+            # ipl:boot/0 2730960, HELD 17 words 38d6 392f 390a 390f 3910
+            # 3548-354a 3536 354b 354c 353f 3540 3541 3544-3546): held
+            # directly, 3544 reads XR as the previous instruction left it
+            # (pimf.Machine.xr_in: loud when the shadow is unknown).
+            # Injection 'wv_last_xr_r19' (R19, the through-a-REF value)
+            if refs or 'wv_last_xr_r19' in pimf.INJECTED:
+                m.setR(3, m.R(0x19))
+            else:
+                m.setR(3, m.xr_in('wait_value 3544'))
         else:
             m.setR(3, (d[0], (n - (i + 2)) & 0xffffff))
-        fail_alt_plus1(m)
+        wv_fail(m)
         return
     if a[0] & ~1 != STRG or v[0] & ~1 != STRG or not same_string(m, a, v):
         raise Unreached('wait_value: %s vs %s not run' % (fmt(a), fmt(v)))
@@ -558,7 +592,12 @@ def wait_value_38d6(m):
         # R03 untouched.  Injection 'wait_value_same_r03' (R03 := R19's
         # word, the content loop's)
         return
-    m.setR(3, m.R(0x19))
+    # equal strings at two addresses: the loop runs out at 3540 -> 3547 (or
+    # 3541 -> 3544 -> 354d), 'W03 <- XR'.  Through a REF, 34be left XR :=
+    # R19 (HELD 72405, 1559, 1648); held directly XR is the previous
+    # instruction's (F4 twenty-sixth milestone, decision 34: the shadow,
+    # loud when unknown; NOT run on boot/0 to its twenty-sixth stop)
+    m.setR(3, m.R(0x19) if refs else m.xr_in('wait_value 3547'))
 
 
 @routine('wait_vector_N')

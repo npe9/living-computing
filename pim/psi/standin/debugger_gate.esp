@@ -1,0 +1,32 @@
+% SCAFFOLDING stand-in for the class `debugger_gate`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% not held and no held report names it (gaps row CLS-debugger_gate).
+% 2026-12-13, for the CAL debugger 2.12 (cal-esp deb2.12, held COPY).
+%
+% THE CALL SITES (deb2.12 init.esp:693-714, :414-417, read 2026-12-13):
+% `:new(#debugger_gate, Full)` for each leash level full, tight, half,
+% loose and no; `:set(Full, target, {on,on,on})`, `:set(Full, gate,
+% {leash,leash,leash,leash})`; get_gate/3's `:get(Obj, target, Target)`,
+% `:get(Obj, gate, Gate)`.  A leash level is a pair, its target
+% {Builtin, Method, Predicate} and its gate {CALL, EXIT, REDO, FAIL}
+% (entry.esp:645-651; debug.tex:373-386).
+%
+% LABELS: the class, the two slots and set/3, get/3: INTERPOLATED
+% (selectors, the names target and gate and their values HELD COPY call
+% sites; bodies OURS: a slot each, 0 until set).
+
+class debugger_gate has
+
+instance
+
+% INTERPOLATED (see the head)
+attribute target := 0, gate := 0;
+
+% INTERPOLATED (see the head)
+:set(G, target, V) :- !, G!target := V;
+:set(G, gate, V) :- !, G!gate := V;
+% INTERPOLATED (see the head)
+:get(G, target, V) :- !, V = G!target;
+:get(G, gate, V) :- !, V = G!gate;
+
+end.

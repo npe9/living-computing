@@ -133,6 +133,62 @@
     "test_question_is_printed",
     "test_save_wrote_template_and_load_read_it"
    ]
+  },
+  {
+   "name": "check_code_line_always_compiled",
+   "file": "psi/standin/librarian_commands.esp",
+   "old": "check_code(T, 4, Atom) :- :compiled(#library, Atom), !, :putl(T, \"   compiled\");",
+   "new": "check_code(T, 4, Atom) :- !, :putl(T, \"   compiled\");",
+   "expect": [
+    "test_uncompile_makes_interpretive"
+   ]
+  },
+  {
+   "name": "check_file_row_from_template",
+   "file": "psi/tools_simpos.py",
+   "old": "('  file   ', template_file(m, cid) is not None),",
+   "new": "('  file   ', e.get('text') is not None and False),",
+   "expect": [
+    "test_check_screen",
+    "test_uncompile_makes_interpretive"
+   ]
+  },
+  {
+   "name": "uncompile_keeps_mark",
+   "file": "psi/tools_simpos.py",
+   "old": "        e['compiled'] = False\n",
+   "new": "        e['compiled'] = e.get('compiled')\n",
+   "expect": [
+    "test_uncompile_makes_interpretive"
+   ]
+  },
+  {
+   "name": "delete_not_forgotten",
+   "file": "psi/standin/librarian_delete.esp",
+   "old": "        :forget(#library, Id),\n",
+   "new": "",
+   "expect": [
+    "test_delete"
+   ]
+  },
+  {
+   "name": "delete_not_through_command",
+   "file": "psi/standin/librarian_commands.esp",
+   "old": "        :command(L!utility, [{delete, Atom}]),",
+   "new": "        :command(L!utility, [{deleted, Atom}]),",
+   "expect": [
+    "test_delete",
+    "test_dialogue"
+   ]
+  },
+  {
+   "name": "predicates_locals_as_instance",
+   "file": "psi/tools_simpos.py",
+   "old": "kinds = {'c': 'class_preds', 'i': 'instance_preds', 'l': 'locals'}",
+   "new": "kinds = {'c': 'class_preds', 'i': 'instance_preds', 'l': 'instance_preds'}",
+   "expect": [
+    "test_predicates"
+   ]
   }
  ]
 }
