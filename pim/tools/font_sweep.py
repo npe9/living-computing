@@ -79,20 +79,20 @@ NO_FONT = 'held code gives the window no font: the default font, so its partner'
 STANDIN = 'a stand-in draws it, no held caller on the stack: the default font'
 FONT_LOST = 'OPEN: held code names a font the stand-in drops (psi/fonts/README.md)'
 ALLOW_PARTNER = {
-    ('utter', 'tour##'): FONT_LOST + " (Utter's Tour windows: WIN.esp:84-127, STA.esp:33 give kanji_16)",
+    # the window clean-up milestone (2026-12-13): Utter's window_pane draws
+    # (tt_renew_belief, inf_graph, converter, sancho_interface) write to
+    # the debugger window, standard output, which no held code gives a font
+    ('utter', 'window_pane<-tour##'): NO_FONT + " (Utter's traces in the debugger window)",
+    ('utter', 'basic_window<-tour##'): FONT_LOST + " (Utter's Tour windows' labels: WIN.esp:91-92 set_font and set_label_font on pmacs_window; pmacs_window.esp follow-up)",
     ('cal_esp', 'as_menu<-contrainte##context_pane_window'): NO_FONT,
     ('icotext', 'basic_window<-ict4##'): FONT_LOST + ' (ICOTEXT ki_window family)',
-    ('knov', 'window_pane<-user##kvs_menu'): FONT_LOST + ' (KNOV kvs_menu)',
-    ('knov', 'simpos##window_pane'): STANDIN + ' (KNOV; its choice sheets: ' + FONT_LOST + ')',
-    ('kwic_esp', 'window_pane<-yourei_v2##'): FONT_LOST + ' (KWIC; the KWIC agent\'s)',
+    ('kwic_esp', 'window_pane<-yourei_v2##'): NO_FONT + ' (KWIC dbDM.esp:27, dtCompiler.esp:29: a pmacs_window made with no font)',
     ('simpos_shell', 'simpos##menu_pane'): STANDIN + ' (the debugger menu)',
     ('test_font_sweep', 'None'): 'psi/test_font_sweep.py: the partner proven on purpose',
     ('test_kanji_font', ''): 'psi/test_kanji_font.py test_default_font_fallback: the ladder proven on purpose',
     ('kl1graph', 'window_pane<-user##pp_window_mnger'): NO_FONT + ' (｀ from b_8_14)',
     ('mendels', 'simpos##as_menu'): STANDIN + " (MENDELS's command bar)",
     ('mendels', 'simpos##menu_pane'): STANDIN + " (MENDELS's menus)",
-    ('txtstrct', 'window_pane<-user##ctx_system_commands'): FONT_LOST + ' (TXTSTRCT ctx_system)',
-    ('txtstrct', 'simpos##window_pane'): STANDIN,
     ('pmacs_kanji', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text; Pmacs is lost, no font named)",
     ('pmacs_kanji', 'simpos##menu_pane'): STANDIN + " (Pmacs's KANAKAN menu, a stand-in's own)",
 }

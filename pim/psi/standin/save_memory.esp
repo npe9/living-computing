@@ -17,8 +17,12 @@
 %   - the device: winfb's `save id x y w h base` and `restore id R`
 %     (psi/winfb.py, frozen; bsv/WinFbBox.bsv runs them in lockstep),
 %     reached as simpos##bitmap_display save/7 and restore/3
-%     (psi/windev.py).  16 slots, 65,536 words of 16 bits, ceil(w/16)
-%     words a row: winfb's numbers, OURS (the plan §2.3);
+%     (psi/windev.py).  16 slots, ceil(w/16) words a row: winfb's
+%     numbers, OURS (the plan §2.3).  The bitmap memory: 1,310,720 words
+%     of 16 bits in the software model (16 frames, INFERENCE within TM-225
+%     p10's "several to several tens of times" the frame memory; owner
+%     2026-12-13, window.md "Save memory size"), 65,536 on the board
+%     (block RAM, OURS); the device answers save_words/2;
 %   - the allocation, OURS: the lowest free slot and the lowest base where
 %     the area fits between the areas in use (first fit, the areas kept
 %     sorted by base).  Nothing here checks the limits: an area past the
@@ -89,16 +93,38 @@ attribute used := [];
 % box [X0, Y0, X1, Y1], or none, since the title raise step); restore/2
 % and put_back/2 clear the rectangle and draw Inner back.  Used for the frame
 % of a mixin window (window_pane.esp create_frame/8, basic_window.esp)
-% only: the older panes (window_pane.esp create/7, and lay/1 on every
-% restack) still save the whole rectangle, as the window M7 tests pin
-% (OURS; bringing them over is open).  Until this step
+% first; since the window clean-up milestone (2026-12-13) also for the
+% older panes (window_pane.esp create/7, and lay/1 on every restack
+% through save_under_laid/7 below).  Until this step
 % the whole rectangle was saved: MENDELS's base, 1,280 x 944, needs
-% 75,520 words that way, more than the device's 65,536
+% 75,520 words that way, more than the device's 65,536 (then: 1,310,720 since 2026-12-13)
 % (docs/simpos/subsystems/window.md §7, the save-memory decision).
 % INTERPOLATED (selector and body OURS): save_under; basis above.
 :save_under(Class, X, Y, W, H, Area) :-
         C = #coordinator,
         boxed(C!windows, X, Y, X + W, Y + H, none, Box),
+        band(X, Y, X + W, Y + H, Box, Box1),
+        under_area(Class, X, Y, W, H, Box1, Area);
+
+% :save_under_laid(#save_memory, Pane, X, Y, W, H, Area) -- the window
+% clean-up milestone (2026-12-13; selector and body OURS): what lies under
+% a pane laid back by window_pane.esp lay/1 (any pane, its whole
+% rectangle), saved by save_under/6's rule.  A pane of the coordinator's
+% stack counts only the windows BELOW its window (save_under_below/7's
+% rule); any other pane (an open pop-up, the coordinator's menu_pane, a
+% temporary window "never hidden by an ordinary window", TM-125 p6-7, so
+% over every window) counts every window on the frame and not lifted.
+% Before this step lay/1 saved the whole rectangle for every pane but a
+% frame: Utter's menu_2 stage (USAGE 4.3's double click in the dialogue
+% window) laid the 1,446 x 281 pmacs window back with 25,571 words, and
+% the areas reached word 66,930 of the device's 65,536 then (psi/readme/
+% utter.md).  TM-225 p10 (PROSE, window.md §4.1): it is a hidden window's
+% image, "all of it or its hidden part", that is kept in a save area.
+% INTERPOLATED (selector and body OURS): save_under_laid; basis above.
+:save_under_laid(Class, Pane, X, Y, W, H, Area) :-
+        C = #coordinator,
+        laid_below(C!windows, Pane, Below),
+        boxed(Below, X, Y, X + W, Y + H, none, Box),
         band(X, Y, X + W, Y + H, Box, Box1),
         under_area(Class, X, Y, W, H, Box1, Area);
 
@@ -211,12 +237,14 @@ attribute used := [];
 % surface (window_pane.esp create_surface/6), from the same first-fit list
 % as the save areas, so the two never share a word.  A surface has no
 % device slot: its Id is -1 - Base (unique, never a slot).  Fails when no
-% gap of Size words is left below 65,536 (the device's bitmap memory,
-% psi/winfb.py; until H8 moves it to SDRAM).
+% gap of Size words is left in the device's bitmap memory (save_words/2:
+% 1,310,720 words in the software model since 2026-12-13, 65,536 on the
+% board's block RAM until H8 moves it to SDRAM; psi/windev.py SAVE_WORDS).
 % INTERPOLATED (selector and body OURS): allocate; basis above.
 :allocate(Class, Size, [Id, Base, Size]) :-
         base(Class!used, 0, Size, Base),
-        Base + Size =< 65536,
+        :save_words(#bitmap_display, Words),
+        Base + Size =< Words,
         value(0 - 1 - Base, Id),
         insert(Class!used, [Id, Base, Size], Used),
         Class!used := Used;
@@ -272,6 +300,14 @@ band(X0, Y0, X1, Y1, B0, B) :- met(0, 944, 1280, 1024, X0, Y0, X1, Y1, B0, B);
 below_pane([], _, []);
 below_pane([Win | Ws], Pane, Ws) :- P = Win!pane, P == Pane, !;
 below_pane([_ | Ws], Pane, B) :- below_pane(Ws, Pane, B);
+
+% save_under_laid/7 (OURS): the windows below Pane's window when it is one
+% of the stack's, else every window
+laid_below(Ws, Pane, B) :- listed(Ws, Pane), !, below_pane(Ws, Pane, B);
+laid_below(Ws, _, Ws);
+
+listed([Win | _], Pane) :- P = Win!pane, P == Pane, !;
+listed([_ | Ws], Pane) :- listed(Ws, Pane);
 
 inside(none, _, _, _, _) :- !;
 inside([L, T, R, D], X0, Y0, X1, Y1) :- X0 =< L, Y0 =< T, R =< X1, D =< Y1;

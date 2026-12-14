@@ -372,13 +372,24 @@ so a new one fails the suite:
 
 | app | window | font the held code names | stand-in that drops it |
 |---|---|---|---|
-| KNOV | its menus and choice sheets | kanji_16, set_font/2 after create (kvs_menu.esp:32-125) | standard_choice_window.esp (its pane made in font 0; no set_font/2) |
-| TXTSTRCT | the file and rule menus | kanji_16, set_font/2 and set_label_font/2 (ctx_system.esp:513-532) | popup_choice_window.esp (keeps the font, draws in font 0) |
 | ICOTEXT | the window titles | kanji_16, set_label_font/2 (ki_window.esp:194-205) | pmacs_window.esp set_label_font/2 (kept, not passed to its pane) |
-| Utter | the Tour windows (dialogue, belief, inference graph) | kanji_16 (WIN.esp:84-127, STA.esp:33, s_drive.esp:27-28) | basic_window.esp / window_pane.esp (the body text in font 0) |
-| GRAPE, KWIC | choice sheets with font(F) (g_menu_pro.ctl:23-77; outDev.esp:72, 622-669) | their fonts | standard_choice_window.esp, as KNOV |
+| Utter | the Tour windows' labels | kanji_16 (WIN.esp:91-92, set_font and set_label_font on a pmacs_window) | pmacs_window.esp (as ICOTEXT) |
 
-Not fixed in the sweep: the same two classes carry GRAPE's and KWIC's
+Fixed in the window clean-up milestone (2026-12-13): KNOV's choice sheets
+(kvs_menu.esp:32-125, set_font/2 after create), TXTSTRCT's file and rule
+menus (ctx_system.esp:513-532): standard_choice_window makes its pane in
+the font popup_choice_window's set_font/2 kept, or the option font(F)
+gave (THE NAMED FONT). The font(F) path (GRAPE g_menu_pro.ctl:23-77, KWIC
+outDev.esp:72, 622-669) is in the stand-in but unproven on the routes:
+the injection font_option_dropped is caught by neither test_kwic_esp nor
+test_fuzclust; KNOV's POS row_h 14 -> 16 and
+atms_both re-measured, screens knov_11-12, txtstrct_3 and 5. Utter's body
+text was reclassified: its window_pane draws are traces in the debugger
+window, which names no font (NO_FONT). KWIC's two sites are pmacs_windows
+made with no font (dbDM.esp:27, dtCompiler.esp:29; NO_FONT). The two rows
+left need pmacs_window.esp, which the Pmacs agent holds: a follow-up.
+
+Not fixed in the sweep (history): the same two classes carry GRAPE's and KWIC's
 sheets and GRAPE's message windows, which the GRAPE and KWIC agents were
 changing when the sweep ran; giving the pane the named font changes the
 sheets' cell (16 dots for kanji_16) and so the click positions their

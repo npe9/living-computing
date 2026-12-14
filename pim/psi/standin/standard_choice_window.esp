@@ -88,7 +88,8 @@ class standard_choice_window has
         W!answers := S,
         W!owner := Owner,
         rows(Items, 0, R), value(R + 1, Rows), W!rows := Rows,
-        widest(Items, 14, C), value(C + 1, Cols), W!cols := Cols;
+        widest(Items, 14, C), value(C + 1, Cols), W!cols := Cols,
+        font_option(Options, W);
 
 instance
 
@@ -108,6 +109,20 @@ attribute editing := 0, before := 0;
 % TXTSTRCT (OURS): taken off when read/2 has its answer (yes: a pop-up,
 % popup_choice_window.esp)
 attribute popup := no;
+% THE NAMED FONT (the window clean-up milestone, 2026-12-13; OURS
+% representation): the font the program gives the sheet, by the option
+% font(F) (KWIC outDev.esp:72, 622-669; GRAPE g_menu_pro.ctl:23-77) or
+% set_font/2 (KNOV kvs_menu.esp:32-125, TXTSTRCT ctx_system.esp:513-532,
+% after create), 0 for none (the device's default).  The pane is made in it
+% (its cells, its rows and the title), so the held code's kanji_16 reaches
+% the glyphs; before, the pane was made in font 0 and the default font's
+% partner drew them (psi/fonts/README.md "Open").  The label font is kept:
+% the pane draws its title in its one font (OURS).  set_font/2 and
+% set_label_font/2 are popup_choice_window.esp's (the sheets that call them
+% have that nature); a second definition here answered twice (ICOTEXT
+% create_w, test_icotext test_all_samples_draw: 16 solutions).
+attribute font := 0, label_font := 0;
+
 % KNOV (OURS): no when the class has no do_it item (the
 % `..._with_no_execute` classes, temporary_choice_window_with_no_execute.esp)
 attribute execute := yes;
@@ -122,7 +137,7 @@ attribute execute := yes;
 
 % INTERPOLATED (selector: the superviser's send, cited above; body OURS):
 % get_size, the outer size in dots (window_pane.esp's layout).
-:get_size(W, Wd, Ht) :- :outer_size(#window_pane, W!cols, W!rows, 0, Wd, Ht);
+:get_size(W, Wd, Ht) :- :outer_size(#window_pane, W!cols, W!rows, W!font, Wd, Ht);
 
 % INTERPOLATED (selector: the superviser's send, cited above; body OURS):
 % set_position, the outer top-left; a shown window moves there.
@@ -133,7 +148,7 @@ attribute execute := yes;
 :activate(W) :- W!pane \== 0, !;
 :activate(W) :-
         place(W!at, X, Y),
-        :create(#window_pane, X, Y, W!cols, W!rows, 0, P),
+        :create(#window_pane, X, Y, W!cols, W!rows, W!font, P),
         W!pane := P,
         :add_window(#coordinator, W, N),
         W!number := N,
@@ -217,6 +232,11 @@ attribute execute := yes;
 local
 
 % the choice_list option (Options is a list of {Name, Value} vectors)
+% the option font(F), if given (THE NAMED FONT above)
+font_option([{font, F} | _], W) :- !, W!font := F;
+font_option([_ | R], W) :- !, font_option(R, W);
+font_option(_, _);
+
 items([{choice_list, L} | _], L) :- !;
 items([_ | R], L) :- items(R, L);
 items([], []);

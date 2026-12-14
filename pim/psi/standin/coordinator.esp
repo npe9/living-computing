@@ -850,7 +850,10 @@ lifted_in([U | Us], Part) :- hidden(U!pane), !, :lift_over(U!pane, Part), lifted
 lifted_in([U | Us], Part) :- framed(U!pane), !, :lift_in(U!pane, Part), lifted_in(Us, Part);
 lifted_in([U | Us], Part) :- :lift(U!pane), lifted_in(Us, Part);
 
-framed(Q) :- Q \== 0, Q!under = [cut | _];
+% (since the window clean-up milestone, 2026-12-13, a create/7 pane's
+% under is the cut form too, but it is lifted whole: a frame is a
+% create_frame/8 pane, window_pane.esp attribute frame)
+framed(Q) :- Q \== 0, Q!frame == yes, Q!under = [cut | _];
 
 % the TM-134 tutorial (2026-12-03, OURS): a hidden-part pane
 % (window_pane.esp create_hidden_part/7) is lifted over the part only

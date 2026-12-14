@@ -115,7 +115,8 @@ screen; windows are clipped by the stand-in window manager).
     which the index's rule refused, so they drew nothing.  Font 0
     (test_11) holds no such code, so the box's rule is unchanged.
   - save id x y w h base: the rectangle, cut to the frame, is copied to
-    bitmap memory (65,536 words of 16 bits; the plan's §2.3 says save
+    bitmap memory (65,536 words of 16 bits on the board; the software
+    model's is larger, THE WIDE BASE below; the plan's §2.3 says save
     areas first go to spare block RAM) at word `base`, ceil(w/16) words
     a row, each row's dots left-aligned from bit 15 of its first word;
     the pad dots of a row's last word are left as they were.  The host
@@ -180,6 +181,25 @@ by this reference only: no bench stream does (bsv/run_win_tb.sh's gen
 and win_streams streams use font 0, or a font id the bench answers
 BADFONT, which the table leaves BADFONT since the bench enters none).
 
+THE WIDE BASE (2026-12-13, OURS; owner: the 65,536-word save memory
+"seems wrong", docs/simpos/subsystems/window.md "Save memory size").  A
+Frame's bitmap memory is BOARD_SAVE_WORDS (65,536, the board's block RAM)
+or the software model's SAVE_WORDS (1,310,720 = 16 frames, INFERENCE
+within TM-225 p10's "several to several tens of times" the frame memory).
+Every "65,536" in the rules above reads "the frame's bitmap memory".  A
+base past 65,535 does not fit a 16-bit operand, so on a frame larger than
+the board's the base's high bits ride in the FIRST operand's bits 8-15:
+save's id (A = id | hi << 8, F = the base's low 16 bits) and target's
+`which` (A = which | hi << 8, C = the low 16 bits); wide_base() packs
+them.  The low byte is the id (which) as before, so on either size an
+id of 16-255 is BADSAVE and a which of 2-255 BADOP.  On a board-sized
+frame nothing changes: an id >= 16 is BADSAVE and a which > 1 BADOP, so every stream the board takes is
+unchanged and a stream whose bases stay below 65,536 is byte-identical
+on both.  The `run` command (the bench's reference) uses the board's
+size; psi/windev.py's devices use SAVE_WORDS (tools/win_kl0_host.py,
+whose device log goes to the board, sets windev.SAVE_WORDS to the
+board's).
+
 Use:
     python3 -I psi/winfb.py run STREAM OUT.pbm STATUS.txt [READS.txt]
     python3 -I psi/winfb.py asm MNEMONICS.txt STREAM     (mnemonic -> stream)
@@ -188,6 +208,7 @@ Use:
     python3 -I psi/winfb.py streams                      (list gen NAMEs)
 The unit tests are psi/test_winfb.py.
 """
+import array
 import io
 import os
 import random
@@ -203,7 +224,19 @@ FONT_MEMBER = 'psdpim/FONT.DIR/test_11.font'
 W, H = 1280, 1024           # OURS (plan §2.1)
 WPR = W // 16
 FULL = (1 << W) - 1
-SAVE_WORDS = 65536          # OURS
+# Bitmap memory (the save areas and drawing areas): two sizes since
+# 2026-12-13 (owner: the 65,536-word limit "seems wrong";
+# docs/simpos/subsystems/window.md "Save memory size").
+#   BOARD_SAVE_WORDS  OURS, a block-RAM fit: bsv/WinFbBox.bsv SaveWords,
+#                     the bench (`run`, `gen`), tools/win_kl0_host.py.
+#   SAVE_WORDS        the software model's (psi/windev.py Device, the live
+#                     view): 16 frames of 81,920 words, INFERENCE within
+#                     TM-225 p10's "several to several tens of times" the
+#                     frame memory (listings/TM-225_p08-11_window.txt).
+# A Frame takes its size at creation (Frame(save_words=...)).  Above
+# 65,536 words a base does not fit the 16-bit operand: THE WIDE BASE below.
+BOARD_SAVE_WORDS = 65536            # OURS
+SAVE_WORDS = 16 * (W * H // 16)     # 1,310,720: INFERENCE (TM-225 p10)
 SAVE_SLOTS = 16             # OURS
 
 END, FILL, LINE, GLYPH, COPY, SAVE, RESTORE, DUMP = range(8)
@@ -318,9 +351,11 @@ def jis_indexable(code):
 
 # ------------------------------------------------------------ the device
 class Frame:
-    def __init__(self, font=None):
+    def __init__(self, font=None, save_words=SAVE_WORDS):
         self.rows = [0] * H          # row y as an int; dot x is bit W-1-x
-        self.save = [0] * SAVE_WORDS
+        # bitmap memory, 16-bit words (an array: 1,310,720 of them; the
+        # rules index it as they indexed the list)
+        self.save = array.array('H', bytes(2 * save_words))
         self.slots = [None] * SAVE_SLOTS
         self.font = font
         # the host's font table (the 2026-12-09 EXTENSION, OURS: font ids
@@ -467,7 +502,12 @@ class Frame:
                       [f.bits(gx, gy, gw, j) for j in range(gh)], self.dst)
         return st
 
+    def wide(self):
+        return len(self.save) > BOARD_SAVE_WORDS
+
     def save_area(self, sid, x, y, w, h, base):
+        if self.wide():
+            sid, base = sid & 0xff, (sid >> 8) << 16 | base     # THE WIDE BASE
         if sid >= SAVE_SLOTS:
             return BADSAVE
         if x >= W or y >= H or w == 0 or h == 0:
@@ -475,7 +515,7 @@ class Frame:
         else:
             w, h = min(w, W - x), min(h, H - y)
         pitch = (w + 15) // 16
-        if base + pitch * h > SAVE_WORDS:
+        if base + pitch * h > len(self.save):
             return BADSAVE
         for j in range(h):
             v = ((self.rows[y + j] >> (W - x - w)) & ((1 << w) - 1)) \
@@ -521,12 +561,14 @@ class Frame:
         return OK
 
     def target(self, which, kind, base, pitch, w, h):
+        if self.wide():
+            which, base = which & 0xff, (which >> 8) << 16 | base   # THE WIDE BASE
         if which > 1 or kind > 1:
             return BADOP
         if kind == 0:
             s = None
         elif (w == 0 or h == 0 or pitch == 0 or pitch > 255 or
-              16 * pitch < w or base + pitch * h > SAVE_WORDS):
+              16 * pitch < w or base + pitch * h > len(self.save)):
             return BADSURF
         else:
             s = (base, pitch, w, h)
@@ -636,10 +678,21 @@ def assemble(text):
     return '\n'.join(out) + '\n'
 
 
-def run_stream(text, font=None, fonts=None):
+def wide_base(first, base):
+    """THE WIDE BASE (the header): (the first operand with the base's
+    high bits in its bits 8-15, the base's low 16 bits).  A base below
+    65,536 leaves both as they were.  FIRST keeps its low byte, so an id
+    of 16 or more is still BADSAVE (and a which of 2 or more BADOP)."""
+    if base >> 16 > 0xff or first > 0xff:
+        raise ValueError('wide base: base %d or first operand %d out of range' % (base, first))
+    return first | (base >> 16) << 8, base & 0xffff
+
+
+def run_stream(text, font=None, fonts=None, save_words=SAVE_WORDS):
     """FONTS: {id: Font} for ids >= 1 (the 2026-12-09 extension), as the
-    device that wrote the stream had loaded them."""
-    fr = Frame(font if font is not None else test_11())
+    device that wrote the stream had loaded them.  SAVE_WORDS: the bitmap
+    memory of the device that wrote it (BOARD_SAVE_WORDS for the bench)."""
+    fr = Frame(font if font is not None else test_11(), save_words)
     for i, f in (fonts or {}).items():
         if i:
             fr.fonts[i] = f
@@ -1025,8 +1078,9 @@ def main(argv):
         return 2
     cmd = argv[0]
     if cmd == 'run':
+        # the bench's reference: the board's bitmap memory (65,536 words)
         with open(argv[1]) as fh:
-            fr = run_stream(fh.read())
+            fr = run_stream(fh.read(), save_words=BOARD_SAVE_WORDS)
         with open(argv[2], 'wb') as fh:
             fh.write(b''.join(fr.dumps))
         with open(argv[3], 'w') as fh:

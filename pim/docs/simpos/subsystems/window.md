@@ -1483,7 +1483,7 @@ Screens: `../screens/mendels_system_window.png` (the harness) and
 Not built: an inferior Pmacs window's own keyboard input and its Pmacs
 screen (mode line, echo line).
 
-**Save memory size: decided 2026-11-27, unchanged at 65,536 words.**
+**Save memory size: decided 2026-11-27, unchanged at 65,536 words; the software model raised to 1,310,720 words on 2026-12-13 (owner, below), the board kept at 65,536.**
 The question: winfb's save memory (`psi/winfb.py` SAVE_WORDS,
 `bsv/WinFbBox.bsv`) holds 65,536 words, OURS, and the 1,280 x 944 base
 of MENDELS needs 75,520 words to be saved whole. Evidence:
@@ -1572,6 +1572,40 @@ tutorial peaks at 61,131 words. SAVE_WORDS, the format and WinFbBox.bsv
 are unchanged. Still open: moving such a pane (the manipulator's MOVE,
 which Fig. 6-3's caption says the user did) saves its image while its
 under is still held (68,706 words for Fig. 6-3's second window, ESTIMATE from the areas in use).
+
+**Owner, 2026-12-13 (in-session, on `bitmap_display save` refusals in
+live use with several windows): the 65,536-word limit "seems wrong".
+Decided: the software model's bitmap memory is 1,310,720 words; the
+board keeps 65,536.** 65,536 was OURS, a block-RAM fit, never a PSI
+number. TM-225 p10 (`listings/TM-225_p08-11_window.txt`) puts PSI's
+bitmap memory at "several to several tens of times" the frame memory;
+16 x the 81,920-word frame = 1,310,720 words is INFERENCE inside that
+range (no held document gives the size). Built:
+- `psi/winfb.py`: `SAVE_WORDS` = 1,310,720 (the software model) and
+  `BOARD_SAVE_WORDS` = 65,536 (OURS, a board constraint:
+  `bsv/WinFbBox.bsv` SaveWords, its BRAM at 156 of 208 DP16KD); a Frame
+  takes its size at creation. The command format is unchanged for the
+  board: a base past 65,535 is sent in THE WIDE BASE form (winfb.py's
+  header, OURS), its high bits in the first operand's bits 8-15 (save's
+  id, target's `which`, whose low byte is unchanged, so a seventeenth
+  slot is still BADSAVE), which on a board-sized frame stays BADSAVE /
+  BADOP exactly as before. A stream whose bases stay below 65,536 is
+  byte-identical on both sizes. `winfb.py run` (the bench's reference)
+  and `psi/test_winfb.py`'s frozen-set tests use the board's size;
+  TestWide checks the wide form.
+- `psi/windev.py`: devices are `SAVE_WORDS` big; `save_words/2` answers
+  the size; save/7, surface/5, show/7, show_part/11 and keep_part/11 take
+  a base up to it and send the wide form. `tools/win_kl0_host.py`, whose
+  device log goes to the board, makes board-sized devices.
+- `standin/save_memory.esp` allocate/3 asks save_words/2 instead of a
+  literal 65,536.
+Evidence (MEASURED 2026-12-13, headless `tools/simpos_live.py` replay):
+the debugger start, four Pmacs windows swept, then clicks raising
+pmacs_1, pmacs_2, the debugger and pmacs_1 again refused at the fourth
+click with 65,536 words (winfb status 4; areas to word 59,322 plus the
+next) and completes with 1,310,720 (areas to word 74,608). The 16 slots
+are unchanged (OURS); that run uses 5. Moving the save areas to the
+board's SDRAM (H8) is still the board's way to a larger memory.
 
 **The title step (MENDELS, 2026-11-28; `psi/readme/mendels_title.md`).** After the
 RETURN, title.esp hides its top standard_io_window and kills it. hide/1

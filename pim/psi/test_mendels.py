@@ -708,9 +708,8 @@ RAISED_FRAME = ('e78ce6f9e63c1a18c29c027e1d2e64f0bd85896286f618c56486e14b9da2b8e
 
 
 # the title step's saves after the RETURN (OBSERVED; test_replay)
-TITLE_SAVES = [[1, 417, 390, 446, 163, 4564], [0, 417, 390, 446, 163, 0],
-               [2, 417, 390, 446, 163, 9128], [1, 417, 390, 446, 163, 4564],
-               [0, 417, 390, 446, 163, 0]]
+TITLE_SAVES = [[0, 417, 390, 446, 163, 0], [1, 417, 390, 446, 163, 4564],
+               [0, 417, 390, 446, 163, 0], [1, 417, 390, 446, 163, 4564]]
 
 
 def mendels_chain(regs, depth=80):
@@ -831,23 +830,30 @@ class Run(unittest.TestCase):
         title = ((1 << 446) - 1) << (1280 - 417 - 446)
         changed = [y for y in range(1024) if (zone[y] ^ raised[y]) & ~(title if 390 <= y < 553 else 0)]
         self.assertEqual((changed[0], changed[-1], len(changed)), (972, 989, 18))
-        # the raise's three saves, each the title screen's rectangle: the
-        # base's part (slot 2), the title screen's image (slot 1, while
-        # lifted) and its new under (slot 0); save memory's high-water mark
-        # before the RETURN 13,692 words
+        # the raise's saves, each the title screen's rectangle: the base's
+        # part (slot 1), the title screen's image (slot 0, while lifted)
+        # and its new under (slot 1); save memory's high-water mark before
+        # the RETURN 9,128 words.  Until the window clean-up milestone
+        # (2026-12-13) the title screen's first under (create/7) was a
+        # whole save that held the stipple where the base did not reach;
+        # now create/7 and lay/1 keep only the part over other windows
+        # (save_memory.esp save_under/6, save_under_laid/7): one area
+        # fewer in use, 13,692 words then (the frames unchanged: RAISED,
+        # ZONE and BIND below are the same PNGs)
         d = windev.device(m)
         before = [a for op, a in d.log[:psi.title_log] if op >> 4 == winfb.SAVE]
-        self.assertEqual(before[-3:], [[2, 417, 390, 446, 163, 9128],
-                                       [1, 417, 390, 446, 163, 4564],
-                                       [0, 417, 390, 446, 163, 0]])
-        self.assertEqual(max(a[5] + (a[3] + 15) // 16 * a[4] for a in before), 13692)
+        self.assertEqual(before[-3:], [[1, 417, 390, 446, 163, 4564],
+                                       [0, 417, 390, 446, 163, 0],
+                                       [1, 417, 390, 446, 163, 4564]])
+        self.assertEqual(max(a[5] + (a[3] + 15) // 16 * a[4] for a in before), 9128)
         # after it (the title step): title.esp:57's read takes the RETURN;
         # :hide (title.esp:58; standard_io_window.esp hide/1, the
         # coordinator's hide/2: the title screen lowered under the base,
         # whose part over it is drawn back, and the base selected), then
         # :kill (title.esp:59: its rectangle restored under the base, which
         # is lifted over the part and laid back again).  Each save is the
-        # title screen's rectangle, none past word 13,692: hide's lift of
+        # title screen's rectangle, none past word 9,128 (13,692 before the
+        # window clean-up milestone, one slot more): hide's lift of
         # the title screen (its image, slot 1) and of the base's part (slot
         # 0), the title screen laid at the bottom (its under, slot 2) and
         # the base laid over it (its under's inner, over the title screen,
@@ -855,7 +861,7 @@ class Run(unittest.TestCase):
         # follows the kill: nothing is below the base
         after = [a for op, a in d.log[psi.title_log:psi.pick_logs[1]] if op >> 4 == winfb.SAVE]
         self.assertEqual(after, TITLE_SAVES)
-        self.assertEqual(max(a[5] + (a[3] + 15) // 16 * a[4] for a in after), 13692)
+        self.assertEqual(max(a[5] + (a[3] + 15) // 16 * a[4] for a in after), 9128)
         # the frame when the Top Menu's pick was given (exchange TOP_AT):
         # the zone again, PNG byte for byte (the title screen gone under the
         # base and killed; the base selected, its name in the status band as
@@ -2356,10 +2362,13 @@ end.
         before = list(fr.rows)
         top = make('simpos##temporary_superior_window', 250, 250, 400, 200)
         self.assertNotEqual(fr.rows[:944], before[:944])
-        self.assertEqual(used(), '[[0,0,74],[1,74,74]]')
+        # since the window clean-up milestone (2026-12-13) the low window
+        # saved nothing under it (the empty screen: create/7 by save_under's
+        # rule), so the mixin window's part is the one area
+        self.assertEqual(used(), '[[0,0,74]]')
         self.assertEqual(len(send(top, 'kill')), 1)
         self.assertEqual(fr.rows[:944], before[:944])
-        self.assertEqual(used(), '[[0,0,74]]')
+        self.assertEqual(used(), '[]')
 
     def test_cut_move(self):
         # save_memory put_back/2 of the cut form (window_pane.esp moved/3,
@@ -2413,18 +2422,27 @@ end.
     # test_hide_top after the hide (OBSERVED): f's and w's rectangles, and
     # save memory: f's under the cut form over its overlap with w (90 x 70,
     # 420 words), w's under its whole rectangle (204 x 79, 1,027 words)
-    HIDE_AFTER = ([250, 250, 400, 200], [560, 380, 204, 79], '[[1,420,420],[2,2054,1027]]')
+    # since the window clean-up milestone (2026-12-13): w's under is f's
+    # part only (create/7 and lay/1 by save_under's rule), no whole save
+    HIDE_AFTER = ([250, 250, 400, 200], [560, 380, 204, 79], '[[1,420,420]]')
+    # re-pinned at the window clean-up milestone (2026-12-13): the two
+    # standard_io_windows saved nothing under them (the empty screen,
+    # create/7 by save_under's rule), so every area is top's box or a
+    # lift's; the frames are the same up to killlow; at killlow2 low2's
+    # rectangle is drawn back as the empty screen's stipple where the old
+    # whole save gave back this test's blank frame (13 dots, x 480-496,
+    # rows 384-416; this test draws no stipple first)
     PART_STEPS = [
-        ('low2', '9c1dbe526eb4843b', 245, 74, '[[0,0,74]]'),
-        ('low', '762a1b050c59c74e', 483, 74, '[[0,0,74],[1,74,74]]'),
-        ('top', 'c4c9586c3b9f18e7', 11604, 1521, '[[0,0,74],[1,74,74],[2,148,1521]]'),
-        ('far', '23e2d8dd5a2f2fa7', 13686, 0, '[[0,0,74],[1,74,74],[2,148,1521]]'),
-        ('write', '23e2d8dd5a2f2fa7', 13686, 1521, '[[0,0,74],[1,74,74],[2,148,1521]]'),
-        ('raise', '78c4c1b0b248a6c4', 12948, 1521, '[[0,0,74],[1,74,74],[3,222,74]]'),
-        ('killtop', '8852a26660b9df0d', 11638, 74, '[[0,0,74],[1,74,74]]'),
-        ('killlow', 'ef09434a76d19446', 15082, 0, '[[0,0,74]]'),
-        ('killlow2', 'f47d15393005c620', 14837, 0, '[]'),
-        ('killfar', 'f325fdf2c8555b10', 13469, 0, '[]')]
+        ('low2', '9c1dbe526eb4843b', 245, 0, '[]'),
+        ('low', '762a1b050c59c74e', 483, 0, '[]'),
+        ('top', 'c4c9586c3b9f18e7', 11604, 1521, '[[0,0,1521]]'),
+        ('far', '23e2d8dd5a2f2fa7', 13686, 0, '[[0,0,1521]]'),
+        ('write', '23e2d8dd5a2f2fa7', 13686, 1521, '[[0,0,1521]]'),
+        ('raise', '78c4c1b0b248a6c4', 12948, 1521, '[[2,74,74],[1,148,74]]'),
+        ('killtop', '8852a26660b9df0d', 11638, 74, '[[1,74,74]]'),
+        ('killlow', 'ef09434a76d19446', 15082, 0, '[]'),
+        ('killlow2', '23403cee734c518c', 14850, 0, '[]'),
+        ('killfar', '45005e273ccbbaf3', 13482, 0, '[]')]
 
     def test_frame_part(self):
         # the title raise step: a restack lifts a frame (a mixin window,
@@ -2533,6 +2551,12 @@ end.
             bits = ((1 << w) - 1) << (1280 - x - w)
             return [bits if y <= r < y + h else 0 for r in range(944)]
         d = windev.device(m)
+        # the empty screen first, as the coordinator's :goal draws it (since
+        # the window clean-up milestone, 2026-12-13, w saves only its part
+        # over f, and its kill draws the rest back as the empty screen's
+        # stipple, save_memory.esp clear/5, as on every run)
+        m.reset()
+        self.assertTrue(list(K.call_class_method(m, 'simpos##save_memory', 'clear', [0, 0, 1280, 944])))
         f = make('simpos##temporary_superior_window', 250, 250, 400, 200)
         rows0, used0 = list(d.frame.rows[:944]), used()
         w = make('simpos##standard_io_window', 560, 380, 200, 60)

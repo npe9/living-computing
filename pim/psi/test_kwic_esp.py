@@ -38,7 +38,7 @@ catalogued now, so that path runs on no route):
   time_present_missing: test_dbm, test_dtc, test_sheet
   options_dropped: test_dbm, test_dtc, test_sheet
   ours_builtins_off: test_compile, test_dbm, test_sheet
-  idiom_tabs_kept: test_dbm, test_dtc, test_layout_tabs, test_sheet
+  idiom_tabs_placed: test_idiom_tabs_kept
   dic_package_rewrite_off: test_dbm, test_sheet
   prefix_section_word_off: test_dbm, test_prefix_section_word, test_sheet
   ttt_reverse_order: test_two_three_tree
@@ -302,11 +302,19 @@ class Units(unittest.TestCase):
         self.assertEqual(LS.class_term_text(K, 'c', body),
                          'class c has\n    p(A):-true;\nlocal\n    q(A):-r(A);\nend.\n')
 
-    def test_layout_tabs(self):
-        # db/idiom's tabs (12) read as spaces: text_of renders a tab as the
-        # cell <0009>, and the 133rd jukugo term then never read
+    def test_idiom_tabs_kept(self):
+        # db/idiom's 12 tabs reach the machine as they are: kl0.file_text
+        # gives the reader a tab as layout (F6-20), so the driver no longer
+        # places them as spaces (its layout_tabs, removed 2026-12-13); the
+        # routes reading the idiom file (test_dbm, test_dtc, test_sheet)
+        # pass with the tabs in.  A guard on install's source: the DB files
+        # are put unchanged
+        import inspect
         import kwic_esp
-        self.assertEqual(kwic_esp.layout_tabs('a\tb\n'), 'a b\n')
+        self.assertEqual(kwic_esp.text(kwic_esp.DB_DIR + 'idiom').count('\t'), 12)
+        self.assertIn('txtstrct.put_file(m, SOURCE, n, text(DB_DIR + n))\n',
+                      inspect.getsource(kwic_esp.install))
+        self.assertFalse(hasattr(kwic_esp, 'layout_tabs'))
 
     def test_cells_as_chars(self):
         import librarian_simpos as LS

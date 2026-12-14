@@ -161,7 +161,10 @@ typedef 1280 FbW;
 typedef 1024 FbH;
 typedef 80 FbWpr;
 typedef 81920 FbWords;
-typedef 65536 SaveWords;
+typedef 65536 SaveWords;   // a BOARD constraint (OURS, block RAM): the software model's bitmap
+   // memory is 1,310,720 words since 2026-12-13 (psi/winfb.py SAVE_WORDS,
+   // THE WIDE BASE; docs/simpos/subsystems/window.md "Save memory size");
+   // this box keeps 65,536 and the frozen format (an id >= 16 BADSAVE)
 typedef 16 SaveSlots;
 typedef 8869 IndexSize;
 

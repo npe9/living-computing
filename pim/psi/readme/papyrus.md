@@ -20,9 +20,20 @@ Labels as in `tools/agent_rules.md`.
 manual 3.9 step 1 (the definition window, seT up) and step 2(a)-(b) (Load,
 structure mode, the Prover call), DO IT, "Proving success !!", the types
 of a and b asked, and the proof pressed (`*1.` before goal 1).** The
-stop since the F6 eleventh milestone (2026-12-12): the main text pane is
-drawn blank after the prover, although the proof buffer holds the
-pressed goal (a window stand-in redraw FINDING, below). The stops before
+stop of the F6 eleventh milestone (2026-12-12), the main text pane drawn
+blank after the prover, is fixed (window clean-up milestone, 2026-12-13:
+basic_window.esp show/1 no longer clears an inferior already shown;
+psi/readme/window_m8-m11.md). Manual 3.9 step 3 is now driven: Extract
+(STRUCTURE menu) stops at `library get_class_object/3:
+system_filter##nj is not loaded` (start route; manual route:
+`system_filter##implication_logic`), in my_papyrus_extract. FINDING:
+the held PACKAGE/system_filter.pak.1 holds one class, `mu`; no filter
+class for nj or implication_logic is held. Recommendation: reconstruct
+the logic's filter class from my_papyrus_extract's sends and the `mu`
+filter (RECONSTRUCTED, the goal rule), in the next PAPYRUS round. Open
+(Pmacs stand-in, not this milestone's files): after the press the pane
+still shows `1.`, not `*1.`: the editor does not redisplay the pressed
+buffer on show/1 (pmacs_window.esp show/1 hands it to the form). The stops before
 it (pmi 31, pmi c6, pmi ce, the unread held clauses) are recorded in
 the route bullets below.
 
@@ -423,8 +434,11 @@ Route `manual` (a selection of its 30 stages):
 - `papyrus_16_prover.png`: " - prover - Please input by prover menu.", the
   label menu DO IT / ABORT / CLEAR / ALL ON.
 - `papyrus_17_prover_do_it.png`: "Proving start ...", "Proving success
-  !!", and the main pane drawn blank (F6 eleventh milestone; at the tenth,
-  "undefined type : a in 1;1" and its prompt).
+  !!", and the main pane keeping goal 1 and the theorem (window clean-up
+  milestone, 2026-12-13; drawn blank at the F6 eleventh, and at the tenth
+  "undefined type : a in 1;1" and its prompt). Manual route.
+- `papyrus_18_extract.png`: "Extracting start ...", the stop at
+  system_filter##implication_logic (manual 3.9 step 3).
 
 The first milestone's `papyrus_6_superclass_stop.png` is gone: that stop
 is passed.

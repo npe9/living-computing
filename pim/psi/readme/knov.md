@@ -185,8 +185,10 @@ draw their kanji in `font:kanji_16.font` (`psi/kanji_font.py`,
 held glyphs (fuzclust grape_16, level 1 and the symbol rows) and Shinonome 16 for level 2; before, the substitute test_11's boxes,
 MENDELS's owner decision 2026-12-03).  The menu's items are now 18 dots
 apart, so POS's main-menu and pop-up rows were re-measured on the
-glyph commands; the choice sheets and pop-up menus are stand-ins in
-test_11 and still show boxes.  `psi/test_knov.py test_title_kanji_dots`
+glyph commands; the choice sheets were stand-ins in test_11 (the
+default font's partner drew their kanji) until the window clean-up
+milestone (2026-12-13), when standard_choice_window took the font the
+program names (screens 11-12).  `psi/test_knov.py test_title_kanji_dots`
 reads the window title back from the dots.
 1. `knov_1_window.png`: KNOV's window, its menu on the left.
 2. `knov_2_setup.png`: 初期設定 done (Fig. 4-5's messages).
@@ -199,6 +201,13 @@ reads the window title back from the dots.
 8. `knov_8_cont_end.png`: 矛盾検出, IDs 2002 and 2005.
 9. `knov_9_modify_refer2_1.png`: Modify, the added row read back.
 10. `knov_10_exit_menu.png`: 終了's yes/no.
+11. `knov_11_setup_menu.png`: 初期設定's choice sheet, its labels in
+    kanji_16 (window clean-up milestone, 2026-12-13: the sheet is made in
+    the font kvs_menu gives it by set_font/2; the rows are 16 dots apart,
+    POS row_h re-measured; before, test_11 and the default font's
+    partner).
+12. `knov_12_atms_sheet.png`: the ATMS sheet (Fig. 4-14) in kanji_16, 無矛盾
+    reversed (POS atms_both re-measured).
 
 ## Injections
 

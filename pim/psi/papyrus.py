@@ -276,7 +276,12 @@ STEP1 = [('definition', ['click l 80 375', 'quiet']),
          ('setup_do_it', ['click l 40 194', 'quiet'])]
 PROVE = [('goal_select', ['click r 300 54', 'quiet']),
          ('prover', ['click l 58 478', 'quiet']),
-         ('prover_do_it', ['click l 205 567', 'quiet'])]
+         ('prover_do_it', ['click l 205 567', 'quiet']),
+         # manual 3.9 step 3 (the window clean-up milestone, 2026-12-13):
+         # Extract from the STRUCTURE menu (y 509 on the drawn screens,
+         # MEASURED); it stops at system_filter##<logic>, not held
+         # (papyrus.md), so execute (y 525) is not reached
+         ('extract', ['click l 63 509', 'quiet'])]
 # the logic system(nj) (papyrus.init): since the F6 eleventh milestone its
 # held type and macro data are read (kl0.load_held_clauses), so Load asks
 # the types of a and b as the manual route does, and the nj prover proves

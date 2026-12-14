@@ -48,13 +48,16 @@ argument order here is OURS, as the plan §4.1 says it would be):
                                                     INFERENCE, psi/readme/window_m8-m11.md
                                                     "The PSI's line geometry")
   :get_size(#bitmap_display, ^W, ^H)                1280 x 944
+  :save_words(#bitmap_display, ^N)                  the bitmap memory's
+                                                    words (2026-12-13, OURS)
 
 Op is an atom: set, reset, exclusive_or (W§2.5's drawing operations),
 copy, reverse (W§2.5's transfer operations).  save/restore (window M7,
 2026-11-25) are the save areas of TM-225 p10 / TM-126 p5 (PROSE, window.md
 §4.1: "a hidden window's image is kept in a per-window save area in bitmap
-memory"): the slot Id (0-15) and the word Base in winfb's 65,536-word
-bitmap memory are chosen by the ESP stand-in standin/save_memory.esp, not
+memory"): the slot Id (0-15) and the word Base in the device's bitmap memory
+(1,310,720 words since 2026-12-13, SAVE_WORDS below; 65,536 on the
+board) are chosen by the ESP stand-in standin/save_memory.esp, not
 here; a slot or area the memory cannot hold is winfb's BADSAVE, so a
 Refusal, and a restore of a slot never saved is NOSAVE, also a Refusal.  A refused command (winfb
 status BADOP, BADFONT, BADSAVE, NOSAVE) is a kl0 Refusal: nothing is ever
@@ -112,11 +115,31 @@ HELD_PARTNER_ID = 254   # its held partner ahead of it, b_8_14's row 0x21 symbol
 SCALED_ID = 253         # the last rung: kanji_16 scaled (scaled_font, below)
 
 
+# The bitmap memory of the devices made here (2026-12-13, owner: the
+# 65,536-word limit "seems wrong"): the software model's, winfb.SAVE_WORDS
+# (1,310,720 words, 16 frames: INFERENCE within TM-225 p10's "several to
+# several tens of times" the frame memory).  tools/win_kl0_host.py, whose
+# device log is sent to the board (bsv/WinFbBox.bsv's 65,536-word block
+# RAM), sets it to winfb.BOARD_SAVE_WORDS before its first device; the
+# allocator (standin/save_memory.esp) asks save_words/2 for the size, so it
+# never hands out a base the device cannot hold.  A base past 65,535 goes
+# out in winfb's WIDE BASE form (target_args, save/7 below).
+SAVE_WORDS = winfb.SAVE_WORDS
+
+
+def target_args(which, area):
+    """winfb `target` operands for WHICH and AREA (base, pitch, w, h)."""
+    base, pitch, w, h = area
+    a, c = winfb.wide_base(which, base)
+    return [a, 1, c, pitch, w, h]
+
+
 class Device:
     """One machine's screen: a winfb frame and the commands run on it."""
 
-    def __init__(self):
-        self.frame = winfb.Frame(winfb.test_11())
+    def __init__(self, save_words=None):
+        # the bitmap memory: SAVE_WORDS (below) unless given
+        self.frame = winfb.Frame(winfb.test_11(), SAVE_WORDS if save_words is None else save_words)
         self.log = []                   # [(op byte, [A..F])], in order
         self.fonts = []                 # id -> winfb.Font (id 0 test_11)
         self.aim = None                 # the surface drawn on: None = the frame
@@ -148,7 +171,7 @@ class Device:
         if area == self.aim:
             return winfb.OK
         for which in (0, 1):
-            a = [which, 0, 0, 0, 0, 0] if area is None else [which, 1] + list(area)
+            a = [which, 0, 0, 0, 0, 0] if area is None else target_args(which, area)
             st = self.run(winfb.TARGET, 0, a)
             if st != winfb.OK:
                 return st
@@ -352,13 +375,16 @@ def install(models, K):
     module object (passed in: kl0 may be __main__)."""
     D = 'simpos##bitmap_display'
 
-    def ints(m, n, what):
+    def ints(m, n, what, base=None):
+        # BASE: the index of a bitmap-memory base argument, which may run
+        # to the device's memory size (the WIDE BASE, winfb's header)
         out = []
         for i in range(n):
             v = K.deref(m.x[i])
             if isinstance(v, K.Var):
                 raise K.Refusal('unbound argument', 'bitmap_display %s: argument %d unbound' % (what, i + 1))
-            if not isinstance(v, int) or not 0 <= v <= 0xffff:
+            top = len(device(m).frame.save) - 1 if i == base else 0xffff
+            if not isinstance(v, int) or not 0 <= v <= top:
                 raise K.Refusal('simpos', 'bitmap_display %s: argument %d is %r, not a dot coordinate' % (what, i + 1, v))
             out.append(v)
         return out
@@ -408,7 +434,12 @@ def install(models, K):
         return m.proceed()
 
     def save(m):
-        a = ints(m, 6, 'save/7')
+        a = ints(m, 6, 'save/7', base=5)
+        if a[0] > 0xff:
+            # the wide form keeps the id's low byte (winfb's header): an id
+            # past it is no slot, refused as winfb refuses id >= 16
+            raise K.Refusal('simpos', 'bitmap_display save/7: winfb status %d' % winfb.BADSAVE)
+        a[0], a[5] = winfb.wide_base(a[0], a[5])
         check(device(m).run(winfb.SAVE, 0, a), 'save/7')
         return m.proceed()
 
@@ -456,15 +487,15 @@ def install(models, K):
         # M8 stops step 3 (OURS): surface(#bitmap_display, Base, Pitch, W,
         # H): they act on that area of bitmap memory (winfb's target, the
         # 2026-11-26 extension) until the next surface/2 or /5
-        return aimed(m, tuple(ints(m, 4, 'surface/5')), 'surface/5')
+        return aimed(m, tuple(ints(m, 4, 'surface/5', base=0)), 'surface/5')
 
     def show(m):
         # M8 stops step 3 (OURS): show(#bitmap_display, Base, Pitch, W, H,
         # DX, DY): the area's W x H dots copied to the frame at (DX, DY);
         # the surfaces are the frame after it
-        base, pitch, w, h, dx, dy = ints(m, 6, 'show/7')
+        base, pitch, w, h, dx, dy = ints(m, 6, 'show/7', base=0)
         d = device(m)
-        check(d.run(winfb.TARGET, 0, [1, 1, base, pitch, w, h]), 'show/7')
+        check(d.run(winfb.TARGET, 0, target_args(1, (base, pitch, w, h))), 'show/7')
         check(d.run(winfb.TARGET, 0, [0, 0, 0, 0, 0, 0]), 'show/7')
         check(d.run(winfb.COPY, OPS['copy'], [0, 0, w, h, dx, dy]), 'show/7')
         check(d.run(winfb.TARGET, 0, [1, 0, 0, 0, 0, 0]), 'show/7')
@@ -486,9 +517,9 @@ def install(models, K):
         return part(m, 'keep_part/11', 0)
 
     def part(m, what, which):
-        base, pitch, w, h, sx, sy, cw, ch, dx, dy = ints(m, 10, what)
+        base, pitch, w, h, sx, sy, cw, ch, dx, dy = ints(m, 10, what, base=0)
         d = device(m)
-        check(d.run(winfb.TARGET, 0, [which, 1, base, pitch, w, h]), what)
+        check(d.run(winfb.TARGET, 0, target_args(which, (base, pitch, w, h))), what)
         check(d.run(winfb.TARGET, 0, [1 - which, 0, 0, 0, 0, 0]), what)
         check(d.run(winfb.COPY, OPS['copy'], [sx, sy, cw, ch, dx, dy]), what)
         check(d.run(winfb.TARGET, 0, [which, 0, 0, 0, 0, 0]), what)
@@ -542,6 +573,13 @@ def install(models, K):
         ok = font is not None and code in font.records and (fid or winfb.jis_indexable(code))
         return m.proceed() if ok else m.fail()
 
+    def save_words(m):
+        # 2026-12-13 (OURS): the device's bitmap memory in words, for the
+        # allocator (standin/save_memory.esp allocate/3, save/6)
+        if not m.unify(m.x[0], len(device(m).frame.save)):
+            return m.fail()
+        return m.proceed()
+
     def get_size(m):
         ok = m.unify(m.x[0], SCREEN_W) and m.unify(m.x[1], SCREEN_H)
         return m.proceed() if ok else m.fail()
@@ -582,6 +620,7 @@ def install(models, K):
         (D, 'class', 'load_font', 5): load_font,
         (D, 'class', 'default_font', 4): default_font,
         (D, 'class', 'get_size', 3): get_size,
+        (D, 'class', 'save_words', 2): save_words,
     })
 
 

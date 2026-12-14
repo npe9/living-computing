@@ -93,7 +93,10 @@ class window_pane has
         Pane!left := Pane!x + 3, Pane!top := Pane!y + Ch + 6,
         Pane!cx := Pane!left, Pane!cy := Pane!top,
         :cursor_aside(#coordinator),
-        :save(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),
+        % the window clean-up milestone (2026-12-13, OURS): only the part
+        % that holds other windows (save_memory.esp save_under/6), as
+        % create_frame/8's; the whole rectangle until then
+        :save_under(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),
         Pane!under := Area,
         frame(Pane);
 
@@ -184,6 +187,7 @@ class window_pane has
         Pane!iw := W - B - B - M - M, Pane!ih := H - B - B - L - M - M,
         Pane!cx := Pane!left, Pane!cy := Pane!top,
         Pane!title := Title,
+        Pane!frame := yes,
         :cursor_aside(#coordinator),
         % MENDELS's resume/0 (2026-11-27, OURS): only the part that holds
         % other windows (save_memory.esp save_under/6)
@@ -241,6 +245,11 @@ attribute part := 0;
 % create_hidden_part/7 (lifted by lift_over/2; while lifted so, part is
 % [over, Image, L, T, R, D]).
 attribute hidden_part := no;
+% the window clean-up milestone (2026-12-13, OURS): yes for a frame
+% (create_frame/8), the panes the coordinator lifts only over a part
+% (coordinator.esp framed/1).  Since create/7 and lay/1 also leave a cut
+% form under, the form alone no longer tells a frame.
+attribute frame := no;
 % window M8's stops, step 3, OURS: a surface pane's area of bitmap memory
 % (save_memory.esp [Id, Base, Size]; 0: the pane is on the frame) and its
 % words a row.
@@ -348,8 +357,11 @@ attribute marks := [], mdrawn := [];
         Pane!under := Under,
         :restore(#save_memory, Pane!image),
         Pane!image := 0;
+% the window clean-up milestone (2026-12-13, OURS): any other pane saves
+% only the part of its rectangle that holds other windows below it
+% (save_memory.esp save_under_laid/7); the whole rectangle until then
 :lay(Pane) :-
-        :save(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Under),
+        :save_under_laid(#save_memory, Pane, Pane!x, Pane!y, Pane!w, Pane!h, Under),
         Pane!under := Under,
         :restore(#save_memory, Pane!image),
         Pane!image := 0;
@@ -1411,19 +1423,21 @@ letters(Pane, S, I, N, X, Y, Id, Cw, Ch, Op, Place) :-
 letters(Pane, S, I, N, X, Y, Id, Cw, Ch, Op, Place) :-
         letters(Pane, S, I + 1, N, X + Cw, Y, Id, Cw, Ch, Op, Place);
 
-% GRAPE (fuzclust, owner decision 6, 2026-12-12, option (a)): draw_string
-% with the op `reset` draws the string opaque, each glyph's cell put as it
-% is (the device's `copy`: the glyph's dots set, the rest of its cell
-% cleared).  GRAPE draws its matrix's title, 終了, 一つ戻る, the row and
-% column names (matrix.clu:125-128, 491-493) and the meter's abort, clear,
-% do_it (input_mat.clu:44-46) with `reset` on white windows the user must
-% read to click, so on the PSI `reset` cannot have cleared only the
-% glyph's dots.  INFERENCE (from that usage); the op mapping OURS.  The
-% cell text of string_in/6 is not changed.  Under basic_window's OURS
-% switch string_reset_opaque, which psi/fuzclust.py install sets: off,
-% the other runs keep `reset` clearing the glyph's dots (test_espc pins
-% it), until the owner takes the reading everywhere.
-string_op(line, reset, copy) :- #basic_window!string_reset_opaque == on, !;
+% draw_string with the op `reset` draws the string in REVERSE VIDEO, each
+% glyph's cell put inverted (the device's `reverse`, ~s: the cell set, the
+% glyph's dots cleared).  Owner decision 10 (GRAPE round two, recommended
+% (b), taken in the window clean-up milestone, 2026-12-13), for every run:
+% matrix.clu set_column1/3 and set_row1/3 draw this participant's own
+% objects with `reset` and the others' with the default op, which differ on
+% screen only if `reset` looks different; sh_window.net:49, 53 draws a
+% title bar's text and mark with `reset`; GRAPE's matrix title, 終了,
+% 一つ戻る and the meter's abort, clear, do_it (matrix.clu:125-128,
+% 491-493, input_mat.clu:44-46) must stay readable, so `reset` cannot have
+% cleared only the glyph's dots.  INFERENCE (from that usage); the op
+% mapping OURS.  Decision 6 (a) drew it opaque (copy) under GRAPE's OURS
+% switch string_reset_opaque, now gone; before that, `reset` cleared only
+% the glyph's dots.  The cell text of string_in/6 is not changed.
+string_op(line, reset, reverse) :- !;
 string_op(_, Op, Op);
 
 % rows from Y to the glyph: none for cell text, the bias for draw_string
