@@ -110,6 +110,7 @@ import win_kl0_host as WH  # noqa: E402
 
 FLUSH_MS = 40
 POLL_S = 0.02
+SYNC_S = 0.25       # the live disk's sync at most this often (psi/simpos_disk.py)
 MAX_STEPS = 10 ** 12
 WINVIEW = os.path.join(PIM, 'bsv', 'build-win', 'winview', 'winview')
 ALT_USAGES = (0xe2, 0xe6)
@@ -437,6 +438,10 @@ class Session:
         def exchange(out):
             self.screen.flush()
             gc_quiet()
+            if FB.FS.DISK is not None:
+                # every batch before this idle moment ran well: what it
+                # wrote goes to the host disk (psi/simpos_disk.py)
+                FB.FS.DISK.sync(self.m)
             while not psi.shell:
                 b = next_batch()
                 if b is None:
@@ -457,6 +462,8 @@ class Session:
             return []
         stop = psi.run(exchange)
         self.screen.flush()
+        if stop is None and FB.FS.DISK is not None:
+            FB.FS.DISK.sync(self.m, force=True)
         return stop
 
 
@@ -663,6 +670,34 @@ class Viewer:
         return out
 
 
+def attach_disk(argv, ok=True):
+    """The host disk and the sources (psi/simpos_disk.py, 2026-12-14):
+    `--disk DIR` (default ~/simpos-disk), `--no-disk` (the tree in memory
+    only, as before), `--no-sources` (no app or stand-in sources in the
+    tree), `--held` (boot ignores the user's edits of the stand-ins and
+    held apps).  OK False (a MENDELS session): neither, as before."""
+    import simpos_disk
+    if not ok:
+        return
+    FB.FS.SOURCES = '--no-sources' not in argv
+    if '--held' in argv:
+        os.environ['SIMPOS_HELD'] = '1'
+    if '--no-disk' not in argv:
+        where = argv[argv.index('--disk') + 1] if '--disk' in argv else simpos_disk.DEFAULT_DISK
+        FB.FS.DISK = simpos_disk.Disk(where, interval=SYNC_S)
+        say('the SIMPOS disk: %s (files saved in SIMPOS are kept here; files put here appear '
+            'at the next start)' % FB.FS.DISK.root)
+
+
+def tell_disk():
+    d = FB.FS.DISK
+    if d is not None:
+        for n in d.notices:
+            if n not in d.told:
+                d.told.add(n)
+                say(n)
+
+
 def live(argv):
     programs = [argv[i + 1] for i, a in enumerate(argv) if a == '--program']
     # a program's window over the debugger's two does not fit the save
@@ -682,6 +717,7 @@ def live(argv):
                          '(winfb BADSAVE): use --start login or none')
     record = argv[argv.index('--record') + 1] if '--record' in argv else None
     scale = argv[argv.index('--scale') + 1] if '--scale' in argv else '1'
+    attach_disk(argv, 'mendels' not in programs)
     viewer = os.environ.get('WINVIEW', WINVIEW)
     if not os.path.exists(viewer):
         raise SystemExit('simpos_live: no viewer at %s: run tools/winview/build.sh first' % viewer)
@@ -760,6 +796,7 @@ def live_run(v, taken, programs, pimos=None):
     screen = Screen(None)
     say('booting the stand-in SIMPOS (kl0)%s...' % (', replaying %d events' % len(taken) if taken else ''))
     sess = make_session(screen, programs, pimos)
+    tell_disk()
     replayed = file_source(list(taken), inp)
     st = dict(replay=True, start=len(taken), last=None)
 

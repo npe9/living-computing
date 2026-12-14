@@ -374,6 +374,11 @@ installer.
 8. **On-disk layout**: last. No held program reads SIMPOS's own disk
    format; if a disk image is ever written (for PSI/UX fidelity), follow
    7G-2's system core with 1 KB pages and 4-page blocks; offsets OURS.
+   Since 2026-12-14 the live tree persists on a HOST directory instead
+   (`psi/simpos_disk.py`, OURS: one host file per `PATH.VERSION`, 16-bit
+   text words; `psi/readme/simpos_disk.md`). It needed none of the
+   MISSING selectors above: the edit-recompile loop runs on Pmacs's save
+   (kl0 `file_new_version`) and the held catalogue's reads.
 
 The rows go to the stand-in work as one RECONSTRUCT item per class; the
 register (`docs/gaps.md`) already counts these classes through the census

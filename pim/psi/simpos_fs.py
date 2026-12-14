@@ -129,6 +129,14 @@ def population():
     return _POP
 
 
+# 2026-12-14 (OURS, psi/simpos_disk.py): the host directory backing the
+# tree (a simpos_disk.Disk, or None: the tree lives in memory only), and
+# whether the apps' and stand-ins' sources are placed in it.  Set by
+# tools/simpos_live.py live (--disk, --no-sources) and by tests; off by
+# default, so every other boot is as before.
+DISK = None
+SOURCES = False
+
 # Binary files a run places that no held archive has (OURS, 2026-12-09):
 # {path: bytes}, filled by psi/kanji_font.py install (kanji_16.font).
 PLACED = {}
@@ -195,6 +203,11 @@ def mount(m, homes=(ME,)):
             s.set_codes(codes)
             m.set_slot(f, 'contents', s)
         add(directory(d), base, f)
+    if SOURCES or DISK is not None:
+        # 2026-12-14 (OURS): the apps' sources and the host disk
+        # (psi/simpos_disk.py), when a run attached them
+        import simpos_disk
+        simpos_disk.mount(m, directory, SOURCES, DISK)
     m.set_slot(K.ClassRef('simpos##directory'), 'root', root)
     # step 3l, B7 (OURS): the alias every world sees, `user` := [">sys>user"]
     # (INFERENCE: TM-143 p3 and the held homes >sys>user>NAME, shell.md

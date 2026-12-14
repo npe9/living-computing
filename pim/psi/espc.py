@@ -4224,6 +4224,34 @@ def check_standin_refusals(ts, where):
                                        for k, why, detail in new)))
 
 
+def _edited_standin(f):
+    """(templates, failures) of the stand-in F as the user last saved it in
+    SIMPOS (>sys>src>standin>F.N on the attached host disk,
+    psi/simpos_disk.py), or (None, None): no disk, no edit, or the edit
+    does not compile whole (then the repository's file is used and the
+    disk's notices say why).  OURS, 2026-12-14."""
+    import simpos_fs
+    if simpos_fs.DISK is None:
+        return None, None
+    import simpos_disk
+    got = simpos_disk.edited_standin(f)
+    if got is None:
+        return None, None
+    name, text = got
+    try:
+        ts, failed = compile_text(text, 'simpos', path=name)
+        if not failed:
+            check_standin_refusals(ts, f)
+    except CompileRefusal as e:
+        failed = {f: str(e)}
+    if failed:
+        simpos_fs.DISK.notices.append('boot: %s does not compile (%s): the repository\'s %s is used'
+                                      % (name, str(failed)[:200], f))
+        return None, None
+    simpos_fs.DISK.notices.append('boot: %s (edited) in place of the repository\'s %s' % (name, f))
+    return ts, failed
+
+
 def standins(names=None):
     """The SIMPOS stand-ins of psi/standin/ (scaffolding: OURS, or printed
     source with marked corrections), compiled into package `simpos`; each
@@ -4238,7 +4266,9 @@ def standins(names=None):
         path = os.path.join(STANDIN, f)
         with open(path, 'rb') as fh:
             text, _enc = esplex.decode(fh.read())
-        ts, failed = compile_text(text, 'simpos', path=path)
+        ts, failed = _edited_standin(f)    # 2026-12-14: a user's edit on the host disk
+        if ts is None:
+            ts, failed = compile_text(text, 'simpos', path=path)
         if failed:
             raise CompileRefusal('stand-in', '%s: %s' % (f, failed))
         check_standin_refusals(ts, f)
