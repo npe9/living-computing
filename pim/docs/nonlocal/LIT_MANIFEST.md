@@ -1720,3 +1720,19 @@ were removed. The grades cite PDF pages in `reconstruction_survey.md` §3.
 | ICOT TR-0830 | Time Warp router (parallel gridless wiring) | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0830.pdf | `lit/trtm/tr0830.pdf` | 631375 | `3ea9e88464148d7b62054469ad8e6b7b459323d0199bda428184c08bf1d5fbd4` |
 | ICOT TM-0688 | EPSILON, EPSILON/One, EPSILON/EM (knowledge acquisition) | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TM/TMpdf/tm0688.pdf | — | — | FAILED [NOT-IN-ARCHIVE]: HTTP 500, no link in `TMlist.html` |
 | ICOT TM-1168 | Process-oriented GHC debugger (Maeda) | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TM/TMpdf/tm1168.pdf | — | — | FAILED [NOT-IN-ARCHIVE]: HTTP 500, no link in `TMlist.html` |
+
+## Addendum 2026-12-13: the acquisition research (PSI sites)
+
+`docs/acquisition_research_2026-12-13.md` §2 names organisations that used a PSI. Six IPSJ
+national-convention papers were fetched to read the sentence each row rests on (no text layer;
+read by OCR and on the page image). Terms: IPSJ digital library, free to read, no redistribution
+terms found, so the files stay gitignored (`lit/ipsj/`) and only these rows are committed.
+
+| Item | Why | URL | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|
+| IPSJ 115609 | 定性推論を組み込んだ医療診断システム (東京理科大学, 37th conv., 1988) | https://ipsj.ixsq.nii.ac.jp/record/115609/files/KJ00001331592.pdf | `lit/ipsj/115609_KJ00001331592.pdf` | 202076 | `5559d9cd9e107d2d0493b5cbcb6f244456ce863395ebfc3c767b84b7dc943e47` |
+| IPSJ 115718 | 知識獲得支援システムにおけるモデルベース診断機能の利用 (東京理科大学, 37th conv., 1988) | https://ipsj.ixsq.nii.ac.jp/record/115718/files/KJ00001331701.pdf | `lit/ipsj/115718_KJ00001331701.pdf` | 192082 | `e3a680bb166ff70b6ee3fd9445e8ad8c50a81e9c514d2f0dac3274d4f48b8c45` |
+| IPSJ 116297 | 階層的定性シミュレーションによる因果ネットワークの生成 (東京理科大学, 38th conv., 1989) | https://ipsj.ixsq.nii.ac.jp/record/116297/files/KJ00001333035.pdf | `lit/ipsj/116297_KJ00001333035.pdf` | 161446 | `40f831745c508bc4323ac50bc2af69da7eff3165ab0b404fc6b16f10db225679` |
+| IPSJ 119280 | 論理設計エキスパートシステム(1) (松下電器, 41st conv., 1990) | https://ipsj.ixsq.nii.ac.jp/record/119280/files/KJ00001336404.pdf | `lit/ipsj/119280_KJ00001336404.pdf` | 125297 | `900179244eda15cfc1fd16d8b82e9557dd0292cfc9c47112d857bdad6f556dcd` |
+| IPSJ 119331 | ATMSを利用した並列制約充足 (東京理科大学, 41st conv., 1990) | https://ipsj.ixsq.nii.ac.jp/record/119331/files/KJ00001336459.pdf | `lit/ipsj/119331_KJ00001336459.pdf` | 155296 | `2c02d477572fa2bb10a4563044ca1f7cf8eee6243141bf785d0bd8bb3be8723e` |
+| IPSJ 127397 | 並列論理型言語処理系によるマルチロボットシステムの協調動作計画 (東京理科大学, 50th conv., 1995) | https://ipsj.ixsq.nii.ac.jp/record/127397/files/KJ00001333779.pdf | `lit/ipsj/127397_KJ00001333779.pdf` | 169893 | `0d2d3d9e346cc875ebca54f3880af7fbf8ff72a90e593209f3eb6eaf90708a6e` |
