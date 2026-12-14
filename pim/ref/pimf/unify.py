@@ -60,10 +60,7 @@ def unify(m, a, b):
     # words found it (boot/0 13476457: end_diff 0)
     for k, r, v in ((ka, ra, wb), (kb, rb, wa)):
         if k == 'merger' and v[0] == LIST and not any(x[0] == REFx for x in r):
-            cdr = m.M(v[1] + 1)
-            kind = chain_end(m, cdr)[0]
-            if kind != 'var' or cdr[0] != REF:
-                raise Unreached('merger reuse arm: the tail %s (%s) not run' % (fmt(cdr), kind))
+            reuse_list_check(m, v)
     for k, r in ((ka, ra), (kb, rb)):
         if k == 'merger' and not any(x[0] == REFx for x in r):
             free_merger_refs(m, r)
@@ -154,7 +151,7 @@ def unify(m, a, b):
             # through a HOOKx is (f4_arms gv_wake3_refo, SYNTHETIC).  Only
             # this shape run on A[y]'s side.  Injection 'gv_y_hookx_mark'
             # (marked as A[x]'s)
-            bind_hook(m, wb, rb, wa, hookx_marks='gv_y_hookx_mark' in pimf.INJECTED)
+            bind_hook(m, wb, rb, wa, hookx_marks='gv_y_hookx_mark' in pimf.INJECTED, y_side=True)
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 2 and ra[0][0] == REF and rb[0][0] == REF and rb[1][0] == REF \
             and wa[1] != wb[1] and 'gv_vv_chain2_off' not in pimf.INJECTED:
@@ -165,6 +162,23 @@ def unify(m, a, b):
         # cell}), then [A[x]'s cell] := {REFo, A[y]'s cell} as the one-REFo
         # arm below.  Injection 'gv_vv_chain2_off'
         free_refo(m, rb[0], VECT1o)
+        m.setM(wa[1], (REF, wb[1]))
+    elif ka == 'var' and (kb == 'var' or kb == 'hook' and m.M(wb[1])[0] == HOOK
+                          and 'pimf_gv_vh_xchain2_off' not in pimf.INJECTED) \
+            and m.name == 'get_value' and len(ra) == 2 \
+            and len(rb) == 1 and ra[0][0] == REF and ra[1][0] == REF and rb[0][0] == REF \
+            and wa[1] != wb[1] and 'pimf_gv_vv_xchain2_off' not in pimf.INJECTED:
+        # (A[y]'s variable hooked, {HOOKo, goal}: the same 16 words with
+        # 0954 0955 for 0950 0951, the hook stays, as the one-REFo var-hook
+        # arm below; OBSERVED ipl:boot/0 13479147.  Injection
+        # 'pimf_gv_vh_xchain2_off')
+        # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13479079, HELD 16
+        # words 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e72 0c10 0c11 0800 0950
+        # 0951 2e0f 2e00 2e6f): A[x] two REFo away from its variable, A[y]
+        # one: nothing freed (A[x]'s walk 0e38 0e75 0e72 writes no cell,
+        # unlike A[y]'s 0e3d / 0e3e above), then [A[x]'s variable] :=
+        # {REFo, A[y]'s cell} as the one-REFo arm below.  INFERENCE (one
+        # case).  Injection 'pimf_gv_vv_xchain2_off' (the old raise)
         m.setM(wa[1], (REF, wb[1]))
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and (ra[0][0] == REF or ra[0][0] == REFx and rb[0][0] == REF
@@ -322,7 +336,7 @@ def vect_dcode_goal(m, va, vb, n):
     m.setR(0x16, (pimf.INT, m.R(0x16)[1] + 1))
 
 
-def bind_hook(m, var, refs, value, hookx_marks=True):
+def bind_hook(m, var, refs, value, hookx_marks=True, y_side=False):
     """get_bound_value binding a variable with one goal hooked on it (F4
     second milestone, boot0 instruction 126; HELD, 40 words: 0c84 binds,
     0b20-0b23 take the goal off the hook, its link := nil, 4d1a-4d3e
@@ -353,8 +367,22 @@ def bind_hook(m, var, refs, value, hookx_marks=True):
             from guards import free_refo
             free_refo(m, refs[0], REF, head_tag=pimf.VECT0x)
         return bind_mhook(m, var, refs, value, h)
+    # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13479029, get_value,
+    # HELD 51 words 38b8 0cda 0cdb 0d52 0cf1-0cf5 0cf8 0cf9 38b9 .. 0a08 ..
+    # 0b20-0b24): get_value runs the same S-stage walk (0cf8 / 0cf9), the
+    # first cell freed as get_bound_value's, when the chain is A[x]'s
+    # (A[y]'s is freed by unify's gv_hook_chain_free, 0e3d / 0e3e, before
+    # this: y_side).  Injection
+    # 'pimf_gv_hook_chain2_free_off' (get_bound_value only, as before)
     if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
-            and m.name == 'get_bound_value' and 'gbv_hook_chain2_free_off' not in pimf.INJECTED:
+            and (m.name == 'get_bound_value' or m.name == 'get_value' and not y_side
+                 and 'pimf_gv_hook_chain2_free_off' not in pimf.INJECTED
+                 # (get_atom the same: OBSERVED ipl:boot/0 13479159, HELD
+                 # 47 words 3818 3819 0cda 0cdb 0d52 0cf1-0cf5 0cf8 0cf9 381a
+                 # 0c00 0c01 0c26 09fa .. 0b24; injection
+                 # 'pimf_gat_hook_chain2_free_off')
+                 or m.name.startswith('get_atom') and 'pimf_gat_hook_chain2_free_off' not in pimf.INJECTED) \
+            and 'gbv_hook_chain2_free_off' not in pimf.INJECTED:
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 72072): a REFo to
         # a REFo to a HOOKed variable: the first cell freed (0cf8 / 0cf9:
         # the cell := R19's word as it stands, 12:.. at 72594, so not
@@ -382,7 +410,7 @@ def bind_hook(m, var, refs, value, hookx_marks=True):
                             % fmt(nxt))
         g = nxt[1]
     for g in gs:
-        if not same_entry(m, m.M(g + 13), m.R(0x12)) and not other_entry_ok(m, g, len(gs)):
+        if not same_entry(m, m.M(g + 13), m.R(0x12)) and not other_entry_ok(m, g, len(gs), gs):
             raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
                             % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
     shared = any(r[0] == REFx for r in refs) or h[0] == HOOKx and hookx_marks
@@ -624,6 +652,33 @@ def merger_vector(m, c, rec, v, parts):
     m.setR(3, (v[0], 0))
 
 
+def reuse_tail_bound(cdr, kind, t, refs):
+    """the reuse arm's tail followed (F4 twenty-eighth milestone): one REFo
+    to a bound LISTo (MRB off), the next message.  Other bound tails (a
+    longer chain, a LISTx, [], a vector) are NOT run"""
+    return (kind == 'value' and cdr[0] == REF and len(refs) == 1 and t[0] == LIST
+            and 'pimf_merger_reuse_loop_off' not in pimf.INJECTED)
+
+
+def reuse_list_check(m, v):
+    """the reuse arm's refusal, raised before anything is written (F4
+    twenty-seventh milestone): walk the message list as merger_message
+    will; a tail it does not run raises here, so the stop leaves memory as
+    the held words found it"""
+    seen = 0
+    while True:
+        cdr = m.M(v[1] + 1)
+        kind, t, refs = chain_end(m, cdr)
+        if kind == 'var' and cdr[0] == REF:
+            return
+        if not reuse_tail_bound(cdr, kind, t, refs):
+            raise Unreached('merger reuse arm: the tail %s (%s) not run' % (fmt(cdr), kind))
+        v = t
+        seen += 1
+        if seen > 1 << 20:
+            raise Unreached('merger reuse arm: a cycle')
+
+
 def merger_message(m, c, rec, v):
     """one message, the list v on the input c: the 'listx' arm (3c04 ->
     3d8b-3d97): the car and the cdr cell marked in place, a new cons off
@@ -639,7 +694,8 @@ def merger_message(m, c, rec, v):
     cdr = m.M(cons + 1)
     if not (v[0] & 1):
         kind, t, refs = chain_end(m, cdr)
-        if kind != 'var' or cdr[0] != REF:
+        loop = reuse_tail_bound(cdr, kind, t, refs)
+        if kind != 'var' and not loop or cdr[0] != REF:
             raise Unreached('merger reuse arm: the tail %s (%s) not run' % (fmt(cdr), kind))
         var = m.pop1()
         m.setM(var, (UNDF, var))
@@ -647,6 +703,20 @@ def merger_message(m, c, rec, v):
         old = m.M(rec)
         m.setM(rec, (REF, var))
         merger_output(m, old, (LIST, cons))
+        if loop:
+            # F4 twenty-eighth milestone (OBSERVED, ipl:boot/0 13476457,
+            # get_bound_value, HELD 159 words: 3d01-3d0c, 3d0e-3d64, then
+            # 3d87 -> 0df6 0e08 0dfb, 3d88 3d89 3d65 3d09 -> 3c43 again):
+            # the old cdr is one REFo to a bound LISTo, the next message.
+            # Its cell is freed onto R19 ({VECT1o, cell}, the cell := R19's
+            # word, 0dfb; the single-reference collection), and the loop
+            # takes the next cons through the same arm, so that cell is the
+            # next pass's new variable (3d01's pop).  Injections
+            # 'pimf_merger_reuse_loop_off' (the old raise),
+            # 'pimf_merger_reuse_loop_keep' (the cell not freed)
+            if 'pimf_merger_reuse_loop_keep' not in pimf.INJECTED:
+                free_refo(m, cdr, VECT1o)
+            return t
         m.setM(t[1], (REF, c))
         return None
     car = mark(m.M(cons))
@@ -757,12 +827,25 @@ def merger_output(m, out, w):
     wake(m, g[1])
 
 
-def other_entry_ok(m, g, n):
+def other_entry_ok(m, g, n, gs=None):
     """F4 twenty-second milestone: a single woken goal whose priority takes
     another stack entry than the current goal's, that entry empty and no
-    higher entry pending (pstr bit 16 clear): wake() pushes it there"""
-    if n != 1 or 'wake_other_entry_off' in pimf.INJECTED:
+    higher entry pending (pstr bit 16 clear): wake() pushes it there.
+    F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13477443,
+    get_value, HELD 112 words: 0a24 0a2f 0b20-0b23 4d1a .. 4d1f-4d2c
+    for the first goal, 4d1f-4d21 for the next two): several goals hooked
+    (the one-noting chain), all of one priority whose entry E is another
+    than the current one: the first takes E empty (the event arm), the
+    rest are pushed on it (4d21 returns).  Goals of different entries NOT
+    run.  Injection 'pimf_wake_many_other_off' (the old raise)"""
+    if 'wake_other_entry_off' in pimf.INJECTED:
         return False
+    if n != 1:
+        if not gs or 'pimf_wake_many_other_off' in pimf.INJECTED:
+            return False
+        es = {pimf.prio_entry(m, m.M(x + 13)[1]) for x in gs}
+        if len(es) != 1:
+            return False
     e = pimf.prio_entry(m, m.M(g + 13)[1])
     if m.M(e)[0] == HOOK and 'wake_nonempty_off' not in pimf.INJECTED:
         return True         # a non-empty entry: wake() pushes onto it (4d20 / 4d21)

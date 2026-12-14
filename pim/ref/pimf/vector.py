@@ -273,6 +273,25 @@ def b_vector_element_5000(m):
             m.setA(w4, v)
             end_two_cells(m)
             return
+        if ev is None and len(erefs) == 2 and erefs[1][0] == REF \
+                and 'pimf_bve_refo2_unbound_off' not in pimf.INJECTED:
+            # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13478943, an
+            # MRB-on VECT2x whose element is a chain of two REFo to an
+            # unbound variable, HELD 40 words 5000-5002 501a-5021 502d 502e
+            # 4d70-4d73 4d78 0df0 0df6 0e00 0df7-0dfa 0e12 502f 5003 3df6
+            # 3df7 3e00 5004-5006): the first REFo's cell freed onto R19
+            # (0df7: the cell := R19's word, R19 := {VECT1o, cell}), the
+            # element cell := {REFx, the variable} (the last reference, MRB
+            # on: shared), A[z] := the same.  INFERENCE (one case).
+            # Injection 'pimf_bve_refo2_unbound_off' (the old raise)
+            free_refo(m, raw, VECT1)
+            t = (REFx, erefs[-1][1])
+            m.setM(base + i[1], t)
+            size_r03(m, v, n)
+            m.setA(m.z, t)
+            m.setA(w4, v)
+            end_two_cells(m)
+            return
     e = read_or(m, v, base + i[1])
     if e[0] & ~1 in (REF, UNDF) or e[0] in (0x0a, 0x0b, 0x0c, 0x28):
         raise Unreached('b_vector_element: the element %s, not run' % fmt(e))

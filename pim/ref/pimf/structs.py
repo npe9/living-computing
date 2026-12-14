@@ -83,6 +83,14 @@ def read_variable_34a0(m):
             raise Unreached('read_variable: a variable in the cell itself')
         m.setA(m.x, c)
         retag_r19(m)
+        if 'pimf_xr_carry_rv_off' not in pimf.INJECTED:
+            # F4 twenty-eighth milestone (decision 34's shadow carried; read
+            # at ipl:boot/0 13478076): a value held in the cell, HELD 34a0
+            # 34a1 34a2 3490 | tag, none of which writes XR (3494 for an
+            # INT): XR as the previous instruction left it.  INFERENCE
+            # (mekbn; the other tags' rows of 3490 NOT read).  Injection
+            # 'pimf_xr_carry_rv_off'
+            m.xr = m.xr_prev
     elif c[0] == REFx:
         t = m.M(c[1])
         if t[0] & ~1 in (INT, ATOM) and 'read_refx_atomic_off' not in pimf.INJECTED:
@@ -230,6 +238,21 @@ def read_variable_34a0(m):
             # less 3461 349c 349d): the same.  Injection
             # 'rv_refo_refx_unbound_off' (the old raise)
             v = (REF | 1, refx_chain_end(m, t))
+            m.setA(m.x, v)
+            m.setM(sp[1], v)
+            retag_r19(m)
+        elif t[0] == REF | 1 and refx_chain_atomic(m, t) is not None \
+                and 'pimf_rv_refo_refx_atomic_off' not in pimf.INJECTED:
+            # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13482764, a
+            # REFo to a chain of four REFx to an ATOMx, HELD 19 words
+            # 34a0-34a2 3498 3499 3441 3456 3457, 3461 349c 349d x3, 3465
+            # 3459): the push undone as rv_refo_refx_unbound's (3456 puts
+            # the REFo's cell's word back, 3457 R19 := XR: nothing freed),
+            # the REFx walk to the value; A[x] and the cell := the atomic
+            # value with its MRB off (3459, as read_refx_atomic's 3464 /
+            # 3459).  INFERENCE (one case, an ATOMx).  Injection
+            # 'pimf_rv_refo_refx_atomic_off' (the old raise)
+            v = refx_chain_atomic(m, t)
             m.setA(m.x, v)
             m.setM(sp[1], v)
             retag_r19(m)
@@ -430,6 +453,19 @@ def refx_chain_end(m, t):
     return None
 
 
+def refx_chain_atomic(m, t):
+    """t a REFx: the value its chain of REFx ends at, MRB off, when that
+    is an INT or an ATOM; else None (F4 twenty-eighth milestone,
+    read_variable)"""
+    n = 0
+    while t[0] == REF | 1 and n < 64:
+        t = m.M(t[1])
+        n += 1
+    if t[0] & ~1 in (INT, ATOM):
+        return (t[0] & ~1, t[1])
+    return None
+
+
 @routine('set_vector_element')
 def set_vector_element_5007(m):
     """two cells (w4, w5 in the second): set_vector_element(V = A[x], I =
@@ -466,7 +502,18 @@ def set_vector_element_5007(m):
     # (a GAP, not a wrong DIFF; f4.md seventh milestone)
     mrb_ok = (VECT0 + 2 <= v[0] <= VECT0 + 13 or v[0] == VECT | 1) and not refs \
         and 'sve_mrb_on' in pimf.INJECTED if v is not None else False
-    if v is None or len(refs) > 1 or (refs and refs[0][0] != REF) or (v[0] & 1 and not mrb_ok):
+    # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13477253, HELD 35
+    # words 5007 0d87 0d8e 0d8f 0d90 0dc0 0d93 0d94 0dcf 0d95 5008 ..
+    # 500e): V bound two REFo away (a long VECTo): the walk frees both
+    # cells onto R19, the first at 0d93 (the cell := R19's word, R19 :=
+    # {VECT1o, cell}: decision 35's stamp on the ALU value), the second at
+    # 0d95 (the same), then the element written as for one REFo.
+    # INFERENCE (one case: a long vector, MRB off).  Injection
+    # 'pimf_sve_chain2_bound_off' (the old raise)
+    bound2 = v is not None and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+        and not v[0] & 1 and 'pimf_sve_chain2_bound_off' not in pimf.INJECTED
+    if v is None or len(refs) > 1 and not bound2 or (refs and refs[0][0] != REF) \
+            or (v[0] & 1 and not mrb_ok):
         raise Unreached('set_vector_element on %s' % fmt(m.A(m.x)))
     i = m.A(m.y)
     if i[0] != INT:
@@ -474,7 +521,10 @@ def set_vector_element_5007(m):
     base, n = vector_cells(m, v)
     if not 0 <= i[1] < n:
         raise Unreached('set_vector_element: out of bounds')
-    if refs:
+    if bound2:
+        free_refo(m, refs[0], VECT1)
+        free_refo(m, refs[1], VECT1)
+    elif refs:
         free_refo(m, refs[0], VECT1)
     new = m.A(m.z)
     old = m.M(base + i[1])
