@@ -1736,3 +1736,27 @@ terms found, so the files stay gitignored (`lit/ipsj/`) and only these rows are 
 | IPSJ 119280 | 論理設計エキスパートシステム(1) (松下電器, 41st conv., 1990) | https://ipsj.ixsq.nii.ac.jp/record/119280/files/KJ00001336404.pdf | `lit/ipsj/119280_KJ00001336404.pdf` | 125297 | `900179244eda15cfc1fd16d8b82e9557dd0292cfc9c47112d857bdad6f556dcd` |
 | IPSJ 119331 | ATMSを利用した並列制約充足 (東京理科大学, 41st conv., 1990) | https://ipsj.ixsq.nii.ac.jp/record/119331/files/KJ00001336459.pdf | `lit/ipsj/119331_KJ00001336459.pdf` | 155296 | `2c02d477572fa2bb10a4563044ca1f7cf8eee6243141bf785d0bd8bb3be8723e` |
 | IPSJ 127397 | 並列論理型言語処理系によるマルチロボットシステムの協調動作計画 (東京理科大学, 50th conv., 1995) | https://ipsj.ixsq.nii.ac.jp/record/127397/files/KJ00001333779.pdf | `lit/ipsj/127397_KJ00001333779.pdf` | 169893 | `0d2d3d9e346cc875ebca54f3880af7fbf8ff72a90e593209f3eb6eaf90708a6e` |
+
+## Addendum 2026-12-14: the source-type search (J-STAGE)
+
+`docs/source_search_2026-12-14.md` §4 fetched 15 J-STAGE PDFs, free to read. The J-STAGE terms
+(`lit/web/_rights/jstage_terms_en.html`) grant no redistribution, so the files stay gitignored
+under `lit/journals/jstage/` and only these rows are committed.
+
+| Path | URL | Bytes | SHA-256 |
+|---|---|---|---|
+| `lit/journals/jstage/jjsai/2/4/2_525/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/2/4/2_525/_pdf | 84444 | `ff6d74b4e09aa7af402fd3043013677d452ee1dbe5d5e9b05292c52d6a984a68` |
+| `lit/journals/jstage/jjsai/3/1/3_112/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/3/1/3_112/_pdf | 91025 | `66150e3904b8bbdcaca8936c8d052ca67bd5e185c1ba56204c14445305c1499b` |
+| `lit/journals/jstage/jjsai/4/4/4_464/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/4/4/4_464/_pdf | 127074 | `4293b6d24c15603b0852f81f85bf050e8ddc18c3abb239562c450b44e14f1b3e` |
+| `lit/journals/jstage/jjsai/3/3/3_379/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/3/3/3_379/_pdf | 96712 | `56d97fe9d8f1f7e5eb60d217e732f86659cecb7f33e249d12ec27ae0fbfab22b` |
+| `lit/journals/jstage/ecb1963/30/2/30_2_81/_pdf.pdf` | https://www.jstage.jst.go.jp/article/ecb1963/30/2/30_2_81/_pdf | 628192 | `e4ccb759e2173a4685b9475cd47602753aba7593a88b90c782e28a73e90986bd` |
+| `lit/journals/jstage/isijinternational1989/30/2/30_2_150/_pdf.pdf` | https://www.jstage.jst.go.jp/article/isijinternational1989/30/2/30_2_150/_pdf | 650982 | `e59e7df7196c229001506482517dab6e3517338137b4e0b668b2d288be0caf56` |
+| `lit/journals/jstage/jjsai/4/1/4_52/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/4/1/4_52/_pdf | 988612 | `aaad3c4749996342ef066c61a44dcdd9ff77957899ddd11e9d727b4bf6e83cbc` |
+| `lit/journals/jstage/ecb1963/30/4/30_4_185/_pdf.pdf` | https://www.jstage.jst.go.jp/article/ecb1963/30/4/30_4_185/_pdf | 702118 | `a7a543503a1f3b25a77871506725c658edb63a8843700159cfbe0b6990b292a0` |
+| `lit/journals/jstage/jjsai/4/3/4_358/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/4/3/4_358/_pdf | 214309 | `227a92a6bd528cbf3bffd1f1ad53c6a801535fe32d0c75f59f0510d2ae2d1914` |
+| `lit/journals/jstage/jjsai/7/6/7_1109/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/7/6/7_1109/_pdf | 152286 | `86208221a624d5d9a546b966f2796192083995eb160377aa59cdbcb1fb14a050` |
+| `lit/journals/jstage/itej1978/38/11/38_11_985/_pdf.pdf` | https://www.jstage.jst.go.jp/article/itej1978/38/11/38_11_985/_pdf | 1880833 | `ef25f36a4b6b706d3734f093413bb7615c9933311741d73ae7ded4d0ea946112` |
+| `lit/journals/jstage/jjsai/4/5/4_547/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/4/5/4_547/_pdf | 737936 | `8a7f19423d127b098b18f76cfd14791fffc93a5f8d9a72711a5273448d9a5b7d` |
+| `lit/journals/jstage/gi1990/8/0/8_0_326/_pdf.pdf` | https://www.jstage.jst.go.jp/article/gi1990/8/0/8_0_326/_pdf | 230711 | `7016393aeb00667de05edeb78270c61b72bc0b8acbd9935f3c2fd0fbc287d3e1` |
+| `lit/journals/jstage/jjsai/2/2/2_150/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jjsai/2/2/2_150/_pdf | 618128 | `d38c70230c6bafc6c2e8ddb966ad242442cb54e85bf931024aab0b8901926a75` |
+| `lit/journals/jstage/jsmemag/89/815/89_KJ00004490938/_pdf.pdf` | https://www.jstage.jst.go.jp/article/jsmemag/89/815/89_KJ00004490938/_pdf | 1296599 | `ecc5d2eff5b829f907eb65bdeed331c7f97556205b2d2cc54e939868e420d0f8` |

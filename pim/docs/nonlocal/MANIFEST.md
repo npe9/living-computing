@@ -315,3 +315,14 @@ for u in ...; do curl -sSI "$u" | head -1; done
 ```
 
 Observed totals: 706 / 35 / 59 / 69 / 472 entries respectively.
+
+## Addendum 2026-12-14: KLIC 3.003 (`klic-org/`)
+
+`docs/source_search_2026-12-14.md` §5 found KLIC 3.003, the last ICOT/JIPDEC KLIC release,
+which no held tree has (held: 1.000-2.002, 3.001, 3.002).
+
+| Path | Source | Bytes | SHA-256 | Terms |
+|---|---|---|---|---|
+| `klic-org/v3.0/klic-3.003.tgz` | Wayback capture of `http://www.klic.org/files/v3.0/klic-3.003.tgz`, timestamp 20031006015341 (`https://web.archive.org/web/20031006015341id_/http://www.klic.org/files/v3.0/klic-3.003.tgz`) | 1044732 | `e9afe94cf7d260da9db8cc6e9852d6e2d6dfe6b97807a2db39d5acbbd616eaeb` | its own `klic-3.003/COPYRIGHT`: "TERMS AND CONDITIONS FOR USE OF ICOT FREE SOFTWARE" (free use, modification, copying and distribution, with the Section 3 NO WARRANTY text kept), so committed, as `icot-other/pub/klic/v3.0/klic-3.002.tgz` is |
+
+`tar -tzf` lists 549 members. Not built or run here.
