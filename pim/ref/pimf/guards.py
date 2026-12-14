@@ -711,6 +711,7 @@ def switch_on_non_vector_2401(m):
         829339, 201087205: 2414 -> 2463 -> 0b43-0b65 -> 2464-2469; cell 1
         vs cell 2, both n, NOT discriminated, as wait_vector's)."""
     w = m.A(m.x)
+    direct = w[0] & ~1 != REF
     if w[0] & ~1 == REF:
         # F3 (C) continued (setup.X_TDAR_DEREF): the S stage's dereference;
         # unbound: 241a -> 24b1 A[x] := the last pointer, 3a34-3a40 noted
@@ -768,7 +769,7 @@ def switch_on_non_vector_2401(m):
             raise Unreached('switch_on_non_vector through %s to %s, not run' % (fmt(ref), fmt(v)))
         w = v
     if VECT0 + 2 <= w[0] <= VECT0 + 13:
-        if w == m.A(m.x) and m.A(m.x)[0] & ~1 != REF and 'xr_sonv_off' not in pimf.INJECTED:
+        if direct and 'xr_sonv_off' not in pimf.INJECTED:
             # F4 twenty-eighth milestone (decision 34's shadow; read at
             # ipl:boot/0 13478076, wait_value 3547): a short vector held
             # directly, HELD 2401 'XR <- W04' (R04 = {COD, pc + 1}, the A

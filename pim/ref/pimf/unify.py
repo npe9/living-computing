@@ -117,6 +117,23 @@ def unify(m, a, b):
         # 0}; HELD 38b0 0c0c 0c15 0e38 0e75 0e60 0e3d-0e40 0e72 .. 0802 084c
         # 0910): the same free of A[y]'s first cell (0e3d-0e3e, R19 :=
         # {VECT1o, cell}), then the bind.  Injection 'gv_var_chain_free_off'
+        # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 16574145, A[x] one
+        # REFo to an unbound variable, A[y] two REFo to an ATOMo, HELD 19
+        # words .. 0e38 0e75 0e60 0e3d-0e40 0e62 0e76 .. 0800 0940 09d0):
+        # both of A[y]'s cells freed in chain order (0e3d, 0e76; R19 :=
+        # {VECT1o, cell} each), then the bind.  INFERENCE (one case).
+        # Injection 'gv_value_ychain2_free_off'.  (Three REFo the same,
+        # 0e3d twice then 0e76: OBSERVED ipl:boot/0 16574904, HELD 24
+        # words; injection 'gv_value_ychain3_free_off')
+        # (A[x]'s variable hooked the same, then the wake: OBSERVED
+        # ipl:boot/0 16581866, HELD 55 words; injection
+        # 'gv_hook_value_ychain2_free_off')
+        if (ka == 'var' or ka == 'hook' and 'gv_hook_value_ychain2_free_off' not in pimf.INJECTED) \
+                and kb == 'value' and len(rb) >= 2 and all(r[0] == REF for r in rb) \
+                and wb[0] < 0x20 and not wb[0] & 1 and 'gv_value_ychain2_free_off' not in pimf.INJECTED \
+                and not (len(rb) > 2 and 'gv_value_ychain3_free_off' in pimf.INJECTED):
+            for r in rb:
+                free_refo(m, r, VECT1o)
         if kb == 'var' and ka == 'value' and len(rb) == 2 and rb[0][0] == REF \
                 and rb[1][0] == REF and 'gv_var_chain_free_off' not in pimf.INJECTED:
             free_refo(m, rb[0], VECT1o)
@@ -164,15 +181,20 @@ def unify(m, a, b):
             # (marked as A[x]'s)
             bind_hook(m, wb, rb, wa, hookx_marks='gv_y_hookx_mark' in pimf.INJECTED, y_side=True)
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
-            and len(rb) == 2 and ra[0][0] == REF and rb[0][0] == REF and rb[1][0] == REF \
+            and (len(rb) == 2 or len(rb) > 2 and 'gv_vv_chain3_off' not in pimf.INJECTED) \
+            and ra[0][0] == REF and all(r[0] == REF for r in rb) \
             and wa[1] != wb[1] and 'gv_vv_chain2_off' not in pimf.INJECTED:
+        # (three REFo: F4 twenty-eighth milestone, OBSERVED ipl:boot/0
+        # 16574934, HELD 26 words, 0e3d twice: every cell but the last
+        # freed in chain order; injection 'gv_vv_chain3_off')
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 71779, HELD 21
         # words 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e60 0e3d-0e40 0e72 0c10
         # 0c11 0800 0950 0951 2e0f 2e00 2e6f): A[y] two REFo away from its
         # variable: the first cell freed (0e3d / 0e3e, R19 := {VECT1o,
         # cell}), then [A[x]'s cell] := {REFo, A[y]'s cell} as the one-REFo
         # arm below.  Injection 'gv_vv_chain2_off'
-        free_refo(m, rb[0], VECT1o)
+        for r in rb[:-1]:
+            free_refo(m, r, VECT1o)
         m.setM(wa[1], (REF, wb[1]))
     elif ka == 'var' and (kb == 'var' or kb == 'hook' and m.M(wb[1])[0] == HOOK
                           and 'gv_vh_xchain2_off' not in pimf.INJECTED) \

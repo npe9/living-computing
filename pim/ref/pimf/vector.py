@@ -210,7 +210,12 @@ def b_vector_element_5000(m):
         raise Unreached('b_vector_element: index %d of %d (the exception)' % (i[1], n))
     raw = m.M(base + i[1])
     if v[0] & 1 and raw[0] == REF and (m.M(raw[1])[0] in BVE_REFO_RUN or m.M(raw[1])[0] == BVE_REFO_VECT3
-                                         and 'bve_refo_vect3_off' not in pimf.INJECTED) \
+                                         and 'bve_refo_vect3_off' not in pimf.INJECTED
+                                         # (a VECT1o: F4 twenty-eighth, OBSERVED ipl:boot/0
+                                         # 17629360 with f4_count's 0e09 reading
+                                         # bve_elem_vect1_w1d; injection 'bve_refo_vect1_off')
+                                         or m.M(raw[1])[0] == VECT0 + 2
+                                         and 'bve_refo_vect1_off' not in pimf.INJECTED) \
             and 'bve_refo_atomic_off' not in pimf.INJECTED:
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 555246, an MRB-on
         # vector whose element is a REFo to an INTo, HELD 37 words; 555362
@@ -220,7 +225,7 @@ def b_vector_element_5000(m):
         # body_operand's), A[z] := the same value.  Injection
         # 'bve_refo_atomic_off' (the old raise)
         t = m.M(raw[1])
-        if t[0] in (STRG, pimf.LIST, VECT0 + 4, BVE_REFO_VECT3):
+        if t[0] in (STRG, pimf.LIST, VECT0 + 2, VECT0 + 4, BVE_REFO_VECT3):
             t = mrb_on(t)
         m.setM(base + i[1], t)
         free_refo(m, raw, VECT1)
