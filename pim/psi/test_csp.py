@@ -332,7 +332,11 @@ class Census(unittest.TestCase):
         # csp_break_superior_window, all failure (the probe's fresh window
         # is not a shown inferior); none gone, none changed
         # (merged with the CAL debugger 2026-12-13: 11,200 + 4)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11204, 280))
+        # live fault (g), a Pmacs program's own buffer pool (2026-12-14,
+        # rows listed): 2 rows more, the new standard_editor buffer_pool/2
+        # (OURS) inherited by fep_editor and pimos_window_editor, both
+        # success (the system's pool); none gone, none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11206, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -406,7 +410,8 @@ class Census(unittest.TestCase):
         # Pmacs's kana-kanji conversion (2026-12-12, the 2 convert_region/1
         # rows above): refused +2; the CAL debugger (2026-12-13, catch_for_specified_throw/6 on pseudo_pe_process): refused +1
         # window clean-up milestone: failure +4 (inferior_on_top/2, above)
-        self.assertEqual(dict(out), {'success': 3936, 'failure': 1397, 'refused': 5810, 'step limit': 29,
+        # live fault (g) (2026-12-14): success +2 (buffer_pool/2, above)
+        self.assertEqual(dict(out), {'success': 3938, 'failure': 1397, 'refused': 5810, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -495,7 +500,8 @@ class Census(unittest.TestCase):
         # Pmacs's kana-kanji conversion (test_totals' 2 new rows): artefact +2
         # The CAL debugger (test_totals' 1 new row): artefact +1
         # window clean-up milestone (test_totals' 4 new rows): run +4
-        self.assertEqual(dict(cats), {'run': 5365, 'artefact': 5562, 'standin': 53, 'machine': 8,
+        # live fault (g) (test_totals' 2 new rows): run +2
+        self.assertEqual(dict(cats), {'run': 5367, 'artefact': 5562, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

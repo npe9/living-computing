@@ -78,11 +78,12 @@
     {
       "name": "new_buffers_named_main",
       "file": "psi/standin/standard_editor.esp",
-      "old": "new_buffer(Path, B) :- ident(Path, Name), :create(#editor_text_buffer, B, Name, 0), !;",
-      "new": "new_buffer(Path, B) :- ident(Path, _), :create(#editor_text_buffer, B, \"main\", 0), !;",
+      "old": "new_buffer(Editor, Path, B) :- ident(Path, Name), pooled_new(Editor, B, Name), !;",
+      "new": "new_buffer(Editor, Path, B) :- ident(Path, _), pooled_new(Editor, B, \"main\"), !;",
       "expect": [
         "test_frames",
-        "test_pmacs_buffers"
+        "test_pmacs_buffers",
+        "test_t7_frames"
       ]
     },
     {
