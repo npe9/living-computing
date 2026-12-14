@@ -42,7 +42,7 @@ endfunction
 function Bool wJ1Cndf(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h1ef6, 'h1ef8, 'h252e, 'h2933, 'h2943, 'h297a, 'h29b9, 'h29bc, 'h34db: True; default: False; endcase;  // @ J1_CNDF_WORDS base
   Bool blt = False;  // @ J1_CNDF_WORDS blt
-  Bool fam = case (u) 'h0950, 'h15a4, 'h1f0f, 'h1f15, 'h2568, 'h256e, 'h34c2, 'h3602, 'h360a, 'h360f, 'h361a, 'h3622, 'h4707, 'h502f, 'h509e, 'h50ba, 'h50d6, 'h50d9, 'h50f4, 'h50fa, 'h51b9, 'h51bc, 'h56e1, 'h56ea, 'h56ef, 'h56f0, 'h62c4, 'h6622, 'h6669: True; default: False; endcase;  // @ J1_CNDF_WORDS fam
+  Bool fam = case (u) 'h0950, 'h15a4, 'h1c3d, 'h1f0f, 'h1f15, 'h2568, 'h256e, 'h34c2, 'h3602, 'h360a, 'h360f, 'h361a, 'h3622, 'h4707, 'h502f, 'h509e, 'h50ba, 'h50d6, 'h50d9, 'h50f4, 'h50fa, 'h51b9, 'h51bc, 'h56e1, 'h56ea, 'h56ef, 'h56f0, 'h62c4, 'h6622, 'h6669: True; default: False; endcase;  // @ J1_CNDF_WORDS fam
   Bool pkt = case (u) 'h46fb, 'h4707: True; default: False; endcase;  // @ J1_CNDF_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -213,7 +213,7 @@ endfunction
 function Bool wLongEm1FreeW(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0e0b, 'h3443, 'h3452, 'h3c5e, 'h3da2, 'h4c60: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS base
   Bool blt = False;  // @ LONG_EM1_FREE_W_WORDS blt
-  Bool fam = case (u) 'h0ddb, 'h0e02, 'h0e08, 'h0e0a, 'h0e0d, 'h0e10, 'h3347, 'h3364, 'h511c, 'h560f, 'h572e: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
+  Bool fam = case (u) 'h0ddb, 'h0e02, 'h0e08, 'h0e0a, 'h0e0d, 'h0e10, 'h3347, 'h3364, 'h3457, 'h511c, 'h560f, 'h572e: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
   Bool pkt = False;  // @ LONG_EM1_FREE_W_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -267,7 +267,7 @@ endfunction
 function Bool wTgif3S1Plain(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h3346: True; default: False; endcase;  // @ TGIF3_S1_PLAIN_WORDS base
   Bool blt = False;  // @ TGIF3_S1_PLAIN_WORDS blt
-  Bool fam = case (u) 'h3363: True; default: False; endcase;  // @ TGIF3_S1_PLAIN_WORDS fam
+  Bool fam = case (u) 'h0d93, 'h3363: True; default: False; endcase;  // @ TGIF3_S1_PLAIN_WORDS fam
   Bool pkt = False;  // @ TGIF3_S1_PLAIN_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -285,7 +285,7 @@ endfunction
 function Bool wEndPending(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h4cc2: True; default: False; endcase;  // @ END_PENDING_FRAMES base
   Bool blt = False;  // @ END_PENDING_FRAMES blt
-  Bool fam = case (u) 'h1e7b, 'h1e8b, 'h1eac, 'h2216, 'h292a, 'h292d, 'h2931, 'h294d, 'h2985, 'h2995, 'h29a2, 'h29a5, 'h29aa, 'h29ad, 'h29bb, 'h354d, 'h3adc, 'h4ce0, 'h5008, 'h5063, 'h5065, 'h5410, 'h5418: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
+  Bool fam = case (u) 'h1e7b, 'h1e8b, 'h1eac, 'h2216, 'h292a, 'h292d, 'h2931, 'h294d, 'h2985, 'h2995, 'h29a2, 'h29a5, 'h29aa, 'h29ad, 'h29bb, 'h354d, 'h3adc, 'h4ce0, 'h5001, 'h5008, 'h5063, 'h5065, 'h5410, 'h5418: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
   Bool pkt = False;  // @ END_PENDING_FRAMES pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction

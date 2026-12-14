@@ -343,12 +343,16 @@ def suspend(m, arity, label):
         # off its size list ((10 : arity - 10), pimf.popn), cell 11 :=
         # {VECT(arity - 10)o, it} (pimf.dispatch reads it back).  Only
         # arity 13 run.  Injection 'goal_ext_off'
+        # F4 twenty-seventh milestone (OBSERVED ipl:boot/0 13475689, arity
+        # 12: 1c40 -> 332c, the VECT2o pop; the copy's end by 1c3d's
+        # lc_one, f4_count 'otw_ext_lc_j1'): j = 2 as 3.  Injection
+        # 'goal_ext12_off'
         j = arity - 10
-        if j != 3:
+        if j not in (2, 3) or j == 2 and 'goal_ext12_off' in pimf.INJECTED:
             raise Unreached('suspend: arity %d, the extension not run' % arity)
         for i in range(10):
             m.setM(a + 1 + i, m.A(i))
-        b = m.popn(j)
+        b = m.pop2() if j == 2 else m.popn(j)      # (j 2: R1a, 332c-332f)
         for i in range(j):
             m.setM(b + i, m.A(10 + i))
         m.setM(a + 11, (pimf.VECT0 + 2 * j, b))
