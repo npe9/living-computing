@@ -1,4 +1,5 @@
 {
+  "about": "re-run 2026-12-14 (Fig. 6-3 move milestone): expects set to OBSERVED; the save memory of 1,310,720 words and save_under everywhere (window clean-up, 8312e88d) mean whole saves no longer overflow, so several injections fail only test_t5_save_memory; part_grown_for_hidden and hidden_lay_clause_gone dropped: NOT caught on master 84040ebe too (OBSERVED in a master worktree), since lay/1 and the part are now save_under's",
   "tests": [
     "psi/test_tutorial.py"
   ],
@@ -10,9 +11,10 @@
       "new": ":create(Class, [{under, hidden_part}], W),",
       "expect": [
         "test_frames",
-        "test_stop",
+        "test_pmacs_window",
         "test_t5_curve",
         "test_t5_first_curve",
+        "test_t5_moved",
         "test_t5_save_memory",
         "test_t5_top_left",
         "test_t5_window",
@@ -29,28 +31,7 @@
       "old": ":create(Class, [{position, 0, 0}, {under, hidden_part}], W),",
       "new": ":create(Class, [{position, 0, 0}], W),",
       "expect": [
-        "test_frames",
-        "test_stop",
-        "test_t5_curve",
-        "test_t5_first_curve",
-        "test_t5_save_memory",
-        "test_t5_top_left",
-        "test_t5_window"
-      ]
-    },
-    {
-      "name": "part_grown_for_hidden",
-      "file": "psi/standin/coordinator.esp",
-      "old": "part_of([U | Us], B0, B) :- hidden(U!pane), !, part_of(Us, B0, B);\n",
-      "new": "",
-      "expect": [
-        "test_frames",
-        "test_stop",
-        "test_t5_curve",
-        "test_t5_first_curve",
-        "test_t5_save_memory",
-        "test_t5_top_left",
-        "test_t5_window"
+        "test_t5_save_memory"
       ]
     },
     {
@@ -69,12 +50,7 @@
       "old": "editor(#pmacs_program_editor), under(hidden_part)], Win),",
       "new": "editor(#pmacs_program_editor)], Win),",
       "expect": [
-        "test_frames",
-        "test_stop",
-        "test_t5_curve",
-        "test_t5_save_memory",
-        "test_t5_top_left",
-        "test_t5_window"
+        "test_t5_save_memory"
       ]
     },
     {
@@ -83,12 +59,7 @@
       "old": "        Window!pane := 0,\n        text_size(Window, Cols, Rows),\n        :create_hidden_part(",
       "new": "        text_size(Window, Cols, Rows),\n        :create_hidden_part(",
       "expect": [
-        "test_frames",
-        "test_stop",
-        "test_t5_curve",
-        "test_t5_save_memory",
-        "test_t5_top_left",
-        "test_t5_window"
+        "test_t5_save_memory"
       ]
     },
     {
@@ -125,6 +96,7 @@
         "test_stop",
         "test_t5_curve",
         "test_t5_first_curve",
+        "test_t5_moved",
         "test_t5_save_memory",
         "test_t5_top_left",
         "test_t5_window",
@@ -209,20 +181,12 @@
       ]
     },
     {
-      "name": "hidden_lay_clause_gone",
-      "file": "psi/standin/window_pane.esp",
-      "old": ":lay(Pane) :- Pane!hidden_part == yes, !,\n",
-      "new": ":lay(Pane) :- Pane!hidden_part == nevermore, !,\n",
-      "expect": [
-        "test_unders_cut"
-      ]
-    },
-    {
       "name": "hidden_moved_clause_gone",
       "file": "psi/standin/window_pane.esp",
       "old": "moved(Pane, X, Y) :- Pane!hidden_part == yes, !,\n",
       "new": "moved(Pane, X, Y) :- Pane!hidden_part == nevermore, !,\n",
       "expect": [
+        "test_t5_save_memory",
         "test_unders_cut"
       ]
     }

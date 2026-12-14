@@ -614,6 +614,21 @@ test_filter_classes only (manual 3.9's program is already normal, so the
 routes cannot tell); filter_classes_not_installed fails test_manual_route
 and test_route (Extract stops at get_class_object).
 
+`tools/injections/papyrus.json` re-run the same day (OBSERVED, 35 of 35
+caught as the file now documents): the start route goes the manual
+route's way from Load since the F6 eleventh milestone, so the injections
+that failed only test_manual_route (right_click_not_routed,
+mouse_r_in_editor_table, cell_at_row_off, shared_buffer_not_read,
+read_only_mode_missing, region_type_missing) fail test_route too; the
+models read at import (tools_simpos) make make_package_missing fail
+setUpClass and the live-machine tests (test_filter_classes,
+test_held_clauses) too; class_term_not_written's line was refreshed
+(cells_as_chars, F6 tenth); get_class_object_term_not_read is dropped:
+NOT caught, because kl0's library_get_class_object reads a `##` term
+itself since the F6 tenth milestone (class_atom_name), so
+librarian_simpos's wrapper is no longer the only reader. The 2026-12-10
+list below is kept as history.
+
 F6 eleventh milestone (2026-12-12): `tools/injections/kl0_f6_eleventh.json`
 (OBSERVED): held_clauses_off, clause_link_off_by_one, clause_pool_base_13
 and clause_args_unshared fail test_held_clauses, test_manual_route and
