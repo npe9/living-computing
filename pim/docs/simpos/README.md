@@ -649,6 +649,11 @@ Also in `subsystems/`:
   (ESP overview, PIMOS man15, the KWIC manual) and call sites, each
   behaviour labelled RECONSTRUCTED-FROM-MANUAL, INFERENCE or OURS
   (2026-11-27);
+- `file_system.md`: every piece of evidence on the SIMPOS file system
+  (1984-91 reports, the 1990 on-disk layout, protection, the network
+  file system), the held selectors against the stand-ins
+  (`notes/file_system_selectors.tsv`) and a ranked interpolation plan
+  (2026-12-14);
 - `finds.md`: possible SIMPOS code. `cil/src/ds_bep.esp` carries a
   patched copy of three SIMPOS 6.1 Librarian classes, and `cal-esp`
   has a debugger derived from SIMPOS's;

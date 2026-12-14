@@ -227,13 +227,14 @@ It also shows logical names, e.g. `sys` = `>sys>csp>SYSTEM.DIR`.
 
 ## 6. Disk and file system
 
-**KNOWN** (TR-524, *The SIMPOS Distributed File System*):
+**KNOWN** (TR-059 and TR-524; the whole evidence, with the late layout from IPSJ 7G-2, is
+`../subsystems/file_system.md` §2):
 
 - Each volume has, in a fixed area, a **volume descriptor**: the volume id, a **VTOC**, the root
-  directory file and a **free page pool**.
+  directory file and a **free page pool** (TR-059 PDF p6, the 1984 design).
 - The VTOC is an object storage of file objects (an "instance file").
-- File blocks were one page, later four pages. The page size is 1 KB if "4K bytes" = 4 pages
-  (INFERENCE).
+- Pages are 1 KB, allocated in blocks of four pages (one page in the original design): PRINTED,
+  TR-524 PDF p9 and its footnote 3.
 - The i-node table and free-block map are cached in memory and written back on close.
 - Path names look like `>sys>user>gee>humm.txt`, and global names are `Host::LocalName`.
 

@@ -1736,3 +1736,19 @@ terms found, so the files stay gitignored (`lit/ipsj/`) and only these rows are 
 | IPSJ 119280 | 論理設計エキスパートシステム(1) (松下電器, 41st conv., 1990) | https://ipsj.ixsq.nii.ac.jp/record/119280/files/KJ00001336404.pdf | `lit/ipsj/119280_KJ00001336404.pdf` | 125297 | `900179244eda15cfc1fd16d8b82e9557dd0292cfc9c47112d857bdad6f556dcd` |
 | IPSJ 119331 | ATMSを利用した並列制約充足 (東京理科大学, 41st conv., 1990) | https://ipsj.ixsq.nii.ac.jp/record/119331/files/KJ00001336459.pdf | `lit/ipsj/119331_KJ00001336459.pdf` | 155296 | `2c02d477572fa2bb10a4563044ca1f7cf8eee6243141bf785d0bd8bb3be8723e` |
 | IPSJ 127397 | 並列論理型言語処理系によるマルチロボットシステムの協調動作計画 (東京理科大学, 50th conv., 1995) | https://ipsj.ixsq.nii.ac.jp/record/127397/files/KJ00001333779.pdf | `lit/ipsj/127397_KJ00001333779.pdf` | 169893 | `0d2d3d9e346cc875ebca54f3880af7fbf8ff72a90e593209f3eb6eaf90708a6e` |
+
+## Addendum 2026-12-14: the file-system search
+
+`docs/simpos/subsystems/file_system.md` (the exhaustive search for the SIMPOS file system).
+TR-180 is the 1986 report that TR-524 cites as "TR-108" (its reference [46]; the misprint is in
+the original, checked on the page image). TM-985 names the PSI program Fileman. Both come from
+the AIST-hosted ICOT archive and are committed like the other TR/TMs. The IPSJ journal paper
+(J. Information Processing 14(1), 1991) is free to read with no redistribution terms found, so
+it stays gitignored (`lit/ipsj/`) and only its row is committed. None has a text layer; they
+were read by OCR and on the page images.
+
+| Item | Why | URL | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|
+| ICOT TR-0180 | 並列オブジェクト指向による大規模システムの実現 -SIMPOS共有ファイル・システムの開発- (真野, 斎藤, 小松, 吉田, 近山; May 1986): the 1986 shared file system, its class diagrams and open-mode table | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0180.pdf | `lit/trtm/tr0180.pdf` | 752575 | `2dfdbf495c1a97853914fa106f1ecd9e5145ab0e4a0b3baeae2605b35c9a0b2e` |
+| ICOT TM-0985 | ディスク節約週間 アイデア大賞応募作品の紹介 (平田圭二, Dec 1990): names Fileman, a PSI file shell | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TM/TMpdf/tm0985.pdf | `lit/trtm/tm0985.pdf` | 493856 | `7ac2942e4e5d648e9159ee41bc51383a464979bc7f17effd8b156a11bb9ee0cb` |
+| IPSJ 59715 | K. Yoshida, "Remote Object Access Mechanism", J. Information Processing 14(1):43-55, 1991 (TR-524's reference [47]): the global file system over the local one | https://ipsj.ixsq.nii.ac.jp/record/59715/files/IPSJ-JIP1401006.pdf | `lit/ipsj/59715_IPSJ-JIP1401006.pdf` | 1526734 | `cf28eb6bee0f9bbdd779b417d7b8dbd825c5cf27f0b5956d3bcd4eee85998ccc` |
