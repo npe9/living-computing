@@ -122,9 +122,38 @@ What to do:
   C-x C-w `trigonometric_function.esp`; then the `librarian` item, its
   Catalogue (class name, RETURN, file name, RETURN) and Compile (class
   name, RETURN); then `debugger` and the goals above.
-- **Clicks are the PSI's**: two clicks of one button within 400 ms are
-  a double; leave a moment between left clicks. Option + left is the
-  middle button (the window manipulator).
+- **Clicks are the PSI's**: two clicks of one button within 400 ms AND
+  within 8 dots of each other are a double (since 2026-12-13: a `pmacs`
+  click followed quickly by the sweep's first corner elsewhere was read
+  as one double click, so the rubber band never started). Option + left
+  is the middle button: the WINDOW MANIPULATOR, whose SHOW brings a
+  covered window to the front (a left click on any visible part of a
+  window does too).
+- **A second Pmacs** (or any program already running): its menu item
+  opens a small pop-up titled with the item, `create` / `kill`; `create`,
+  then sweep the window.
+- **Option is Meta** (2026-12-13, INFERENCE, the Emacs convention):
+  Pmacs's meta is the ESC prefix only, so Option + key is sent as ESC,
+  then the key: Option-x is M-x, Option-v is ESC v. Plain ESC then a key
+  still works.
+- **The keyboard layout**: keys are read by their US position (the HID
+  usage = SDL's scancode, `tools/wininput.py` HOST and KEYS), not by the
+  macOS input source. A US keyboard types what is printed on its keys
+  (every printable US character checked, `test_live.py` LiveFaults
+  test_us_layout); on another layout each key gives the character a US
+  keyboard has at that position (on a JIS Mac keyboard, Shift-2 gives
+  `@`, the key right of P gives `[`). The typed character is the PSI's
+  full-width JIS code (`'` is 16#2147, drawn as the font's apostrophe).
+  Not mapped (reported on stderr and dropped): the keypad but Enter,
+  Home, End, Page Up/Down, the ISO key left of Z (HID 0x64), the JIS keys
+  ¥, ろ, 英数 and かな; Caps Lock does nothing (OURS). Cmd keys stay with the
+  viewer (Cmd-S saves the frame shown).
+- **Save memory**: 1,310,720 words since 2026-12-13 (16 screens,
+  INFERENCE from TM-225 p10; `docs/simpos/subsystems/window.md` "Save
+  memory size"), so many overlapping windows can be raised; until then
+  four Pmacs windows and a few raises ran out (a refusal, taken back by
+  replaying the session from the boot, which looked like old windows
+  coming back).
 
 How fast: boot to the listener about 1 s; a key in Pmacs about 1 ms
 (pypy3, warm) or 2-3 ms (python3) in a file of a few hundred lines

@@ -423,12 +423,12 @@ boxes.
 7. **Fixed on the screens** (GRAPE-local OURS switches that
    fuzclust.install sets, each off for the other runs; test_grape_
    switches):
-   - *`reset` drawn opaque* (decision 6 (a); window_pane.esp
-     string_op/3 under basic_window's `string_reset_opaque`): the
-     matrix's title 類似度・クラスタリング, 一つ戻る, 終了, its row and
-     column names, the meter's abort, clear, do_it now show. Taken
-     everywhere it would break test_espc's pin of `reset` (the glyph's
-     dots cleared).
+   - *`reset` drawn in reverse video* (decision 10 (b), for every run
+     since the window clean-up milestone, 2026-12-13; window_pane.esp
+     string_op/3; was decision 6 (a), opaque, under the GRAPE switch
+     `string_reset_opaque`, now gone): the matrix's title
+     類似度・クラスタリング, 一つ戻る, 終了, its row and column names, the
+     meter's abort, clear, do_it show, white on a black cell.
    - *The meter whole* (decision 7; basic_window.esp ch_cell/3 under
      `font_13_cells`): a ch() size in the default font counts font_13's
      PRINTED 13 x 19 cell (TM-125 p20, window.md "font_13"), not
@@ -447,12 +447,13 @@ boxes.
      are drawn from kanji_16 scaled (OURS-SCALED of HELD grape_16), not
      as boxes.
 8. **Not fixed, noted.**
-   - The info window's label (matrix.clu: `title("infomation")`) shows
-     only "ir": set_column1/3 clears name cells down to row 10
+   - FIXED (window clean-up milestone, 2026-12-13): the info window's
+     label (matrix.clu: `title("infomation")`) showed only "ir":
+     set_column1/3 clears name cells down to row 10
      (`set_column1([],N,...)`, held), and the clear below the matrix
-     window's 280 dots falls on the info window. An inferior's drawing is
-     cut at the top window's pane, not at the inferior's own rectangle
-     (as_graphics.esp `at/4`, shared): FINDING for the window stand-ins.
+     window's 280 dots fell on the info window. An inferior's clear is
+     now cut at its own rectangle (as_graphics.esp `viewed/5`);
+     fuzclust_17-24 re-rendered.
    - Device row 0x20 not indexable (winfb.jis_indexable, WinFbBox
      indexOf; shared): for the font sweep. GRAPE's mark stays aliased
      to 0x2121.
@@ -522,8 +523,8 @@ Methods and rules:
   fuzclust.text() (code INFERENCE, alias OURS).
 - 2026-12-12 (later; "Past the fuzzy clustering" item 7), OURS scope
   switches set by fuzclust.install, off elsewhere: basic_window
-  `string_reset_opaque` (window_pane.esp string_op/3, INFERENCE),
-  `font_13_cells` (ch_cell/3, the cell PRINTED), `menu_regrow`
+  `string_reset_opaque` (window_pane.esp string_op/3, INFERENCE; gone
+  2026-12-13, decision 10 (b) for every run), `font_13_cells` (ch_cell/3, the cell PRINTED), `menu_regrow`
   (regrow_menu/1, as_menu.esp regrown/1, INFERENCE); windev's fallback
   on the GRAPE device.
 - kl0: a slot's initialisation runs on a sub-machine, which now shares
@@ -602,7 +603,9 @@ Methods and rules:
    fork nodes, README's "Objective Decision Tree") compare siblings
    under one fork. Options: (a) keep the 0.0 level; (b) drop it.
    Recommended: (a).
-10. **The reading of `reset`** (open, 2026-12-12). Decision 6 (a) draws
+10. **The reading of `reset`** (TAKEN (b), owner, window clean-up
+    milestone 2026-12-13: reverse video for every run, the switch gone;
+    window_pane.esp string_op/3). Decision 6 (a) drew
     it opaque (glyph set, its cell cleared). The held code also fits a
     second reading, reverse video (cell set, glyph cleared):
     matrix.clu set_column1/3 and set_row1/3 draw this participant's own

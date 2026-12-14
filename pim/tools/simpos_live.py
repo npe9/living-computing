@@ -34,7 +34,15 @@ Ctrl with a letter gives its ASCII control code; Ctrl-Space and Ctrl-2
 give 0 (control#"@", the Pmacs reconstruction's mark key; OURS, as
 Emacs's C-SPC and a terminal's Ctrl-2 NUL; docs/simpos/subsystems/
 pmacs.md §3.2).
-Alt is not passed on (meta# keys are not stood in): the code goes alone.
+Alt (Option on a Mac) as Meta (2026-12-13, INFERENCE, the Emacs
+convention): Alt + a character key is ESC (27), then the key, so Option-x
+is Pmacs's M-x and Option-v its ESC v (Pmacs's meta is the ESC prefix
+only; meta# keys are not stood in).  Until 2026-12-13 the code went alone.
+THE LAYOUT: tools/wininput.py reads a key by its US position (the HID
+usage = SDL's scancode, not the macOS input source), so a US keyboard
+types what is printed on its keys (psi/test_live.py LiveFaults); other
+layouts get the US character of each position (psi/README.md "Using
+SIMPOS live").
 OURS MOUSE ALTERNATES (for a Mac trackpad): Option (Alt) held with the
 left button is the middle button (the window manipulator).  The system
 menu is the PSI's: the right button twice (mouse#rr).
@@ -157,6 +165,11 @@ class LiveAdapter(WH.Adapter):
                 code = (a - 0x2340) & 0x1f          # control#"c": its ASCII control code
             elif flags & 1 and a in (0x2121, 0x2332):
                 code = 0                            # Ctrl-Space, Ctrl-2: control#"@", NUL (OURS)
+            if flags & 2:
+                # Option/Alt as Meta (2026-12-13, INFERENCE: the Emacs
+                # convention; Pmacs's meta is the ESC prefix only, pmacs.md):
+                # Alt + key is ESC, then the key
+                self.out.append((t, ['key', espc.KEY_CODES['esc']]))
             self.out.append((t, ['key', code]))
         elif kind == 2:
             n = W.NAMES[a]
@@ -294,7 +307,7 @@ class Screen:
     takes the protocol's messages (a socket's sendall, or a Peer's)."""
 
     def __init__(self, sink, title='SIMPOS (kl0 stand-ins)'):
-        self.frame = winfb.Frame(winfb.test_11())
+        self.frame = winfb.Frame(winfb.test_11(), windev.SAVE_WORDS)   # as the device's
         self.sink = sink
         self.title = title
         self.sent = None

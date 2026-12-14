@@ -358,8 +358,52 @@ moved([K, A, B | R], OX, OY, [K, C, D | R]) :- C = A + OX, D = B + OY;
 again(_, []) :- !;
 again(W, [D | Ds]) :- drawn(W, D), again(W, Ds);
 
-drawn(W, D) :- at(W, P, DX, DY), !, shape(P, DX, DY, D);
+drawn(W, D) :- at(W, P, DX, DY), !, viewed(W, P, DX, DY, D);
 drawn(_, _);
+
+% THE INFERIOR'S CUT (the window clean-up milestone, 2026-12-13; OURS): an
+% inferior's clears (a fill with the op reset) are cut at the inferior's
+% own shown inside
+% (basic_window.esp clip_inside/5), not only at its top window's: GRAPE's
+% matrix window clears its name cells down to row 10 (matrix.clu
+% set_column1/3, `set_column1([],N,...)`, HELD) and the clear's part below
+% the matrix window's 280 dots fell on the info window under it, whose
+% label then read "ir" (psi/readme/fuzclust.md 8).  TM-125 p8 4.1: a
+% superior "can have the sub-windows"; that a sub-window's drawing stays
+% in its rectangle is INFERENCE (window.md §1.5's screens show no
+% sub-window drawn over its neighbour).  How (OURS): the top pane's inside
+% is narrowed to the view for the one drawing (its left, top, iw, ih) and
+% put back after, so every *_in method of window_pane.esp cuts there.
+% Every other drawing keeps the top window's cut (OURS limit, an open
+% question in psi/readme/window_m8-m11.md): cutting strings and icons too
+% (tried) dropped EUOD's inference-rule icons and its `name:` label
+% (euod_14_rule_new), and cutting every fill narrowed kl1graph's side tabs
+% (W M S D Q C H, kl1graph_6-13), both drawn by the held code across their
+% inferiors' edges; window_pane refuses a slanted line that leaves the
+% inside.
+viewed(W, P, DX, DY, D) :- W!superior \== 0, boxy(D),
+        :clip_inside(W, X0, Y0, X1, Y1), !,
+        L = P!left, T = P!top, IW = P!iw, IH = P!ih,
+        high(X0, L, VL), high(Y0, T, VT),
+        low(X1, L + IW, VR), low(Y1, T + IH, VD),
+        in_view(W, P, DX, DY, D, L, T, IW, IH, VL, VT, VR, VD);
+viewed(_, P, DX, DY, D) :- shape(P, DX, DY, D);
+
+in_view(_, _, _, _, _, _, _, _, _, VL, VT, VR, VD) :- (VR =< VL ; VD =< VT), !;
+in_view(_, P, DX, DY, D, L, T, IW, IH, VL, VT, VR, VD) :-
+        P!left := VL, P!top := VT, P!iw := VR - VL, P!ih := VD - VT,
+        shape(P, DX + L - VL, DY + T - VT, D), !,
+        P!left := L, P!top := T, P!iw := IW, P!ih := IH;
+in_view(_, P, _, _, _, L, T, IW, IH, _, _, _, _) :-
+        P!left := L, P!top := T, P!iw := IW, P!ih := IH, fail;
+
+% only a clear: a fill with the op reset ([fill, X, Y, W, H, Op])
+boxy([fill, _, _, _, _, reset]);
+
+high(A, B, A) :- A >= B, !;
+high(_, B, B);
+low(A, B, A) :- A =< B, !;
+low(_, B, B);
 
 shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :- !,
         :draw_line_in(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Wd, Op);

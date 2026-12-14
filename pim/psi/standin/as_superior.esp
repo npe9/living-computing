@@ -72,6 +72,14 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 :inferior_raised(S, W) :- without(S!shown_inferiors, W, Ss),
         appended(Ss, [W], Ts), S!shown_inferiors := Ts;
 
+% :inferior_on_top(S, W) -- the window clean-up milestone (2026-12-13;
+% selector and body OURS): W is one of the shown inferiors and none shown
+% after it (above it) overlaps its outer rectangle, so showing it again
+% changes no dot (basic_window.esp show/1).
+% INTERPOLATED (selector and body OURS): see above.
+% LABEL: OURS
+:inferior_on_top(S, W) :- after(S!shown_inferiors, W, Later), none_over(Later, W);
+
 % INTERPOLATED (selector and body OURS): the shown inferiors drawn, the
 % first shown first (basic_window.esp drawn/1), while the top window's
 % pane is uncovered.
@@ -164,5 +172,21 @@ reversed([X | L], R0, R) :- reversed(L, [X | R0], R);
 without([], _, []);
 without([X | R], W, R) :- X == W, !;
 without([X | R], W, [X | T]) :- without(R, W, T);
+
+
+% inferior_on_top/2 (OURS): the shown inferiors after W, and that none of
+% them overlaps W
+after([X | R], W, R) :- X == W, !;
+after([_ | R], W, L) :- after(R, W, L);
+
+none_over([], _) :- !;
+none_over([V | Vs], W) :-
+        :outer_rectangle(V, X1, Y1, W1, H1), :outer_rectangle(W, X2, Y2, W2, H2),
+        apart(X1, Y1, W1, H1, X2, Y2, W2, H2), none_over(Vs, W);
+
+apart(X1, _, W1, _, X2, _, _, _) :- X1 + W1 =< X2, !;
+apart(X1, _, _, _, X2, _, W2, _) :- X2 + W2 =< X1, !;
+apart(_, Y1, _, H1, _, Y2, _, _) :- Y1 + H1 =< Y2, !;
+apart(_, Y1, _, _, _, Y2, _, H2) :- Y2 + H2 =< Y1;
 
 end.

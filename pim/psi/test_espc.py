@@ -295,6 +295,12 @@ def code(t, name):
             if c[1] in (0x20, 0x21)]
 
 
+
+# draw_string 10, 100 'by op' with `reset` (reverse video) on the graphics
+# window: the rectangle changed, x and y from the window's inside, width
+# and height (OBSERVED 2026-12-13)
+REVERSE_BY_OP = (10, 103, 55, 14)    # 5 cells of test_11, 11 x 14
+
 class Emission(unittest.TestCase):
     def test_only_witnessed_opcodes(self):
         rows = {(r['class'], r['opcode']) for r in K.load_table()}
@@ -5355,7 +5361,13 @@ class Window(unittest.TestCase):
         # the device's log is a winfb command stream: replayed, the same frame
         self.assertEqual(winfb.run_stream(windev.device(m).stream_text()).pbm(), fr.pbm())
         self.assertTrue(self.send(m, p, 'erase'))
-        self.assertEqual(fr.count(), 0)
+        # what lay under the pane (nothing: since the window clean-up
+        # milestone, 2026-12-13, create/7 saves only the part over other
+        # windows) is drawn back as the empty screen, its stipple
+        # (save_memory.esp clear/5): 116 dots, each on the stipple's grid
+        # (rows at multiples of 8); the blank frame it was saved from before
+        self.assertEqual(fr.count(), 116)
+        self.assertTrue(all(r == 0 for y, r in enumerate(fr.rows) if y % 8))
 
     # the live screens: keys typed (None: the password's first three
     # letters, not ended), the window's text read back from the frame, the
@@ -6118,7 +6130,9 @@ end.
         want.command(winfb.FILL << 4 | 2, [758, 578, 11, 14, 0, 0])      # the cursor off
         want.command(winfb.FILL << 4 | 0, [296, 972, 440, 18, 0, 0])     # the box cleared (row 2, F3)
         self.assertEqual(fk.rows, want.rows)
-        self.assertEqual(len(self._walk(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))), 1)
+        # the first window lies on the empty screen: no area (save_under's
+        # rule since the window clean-up milestone, 2026-12-13; one before)
+        self.assertEqual(len(self._walk(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))), 0)
         self.assertEqual(set(fk.status) | set(fd.status), {winfb.OK})
 
     @staticmethod
@@ -6158,12 +6172,15 @@ end.
         #      the system menu and test_win_m6_create_kill FAIL.
         import fep_bridge as FB
         import windev
+        import winfb
         x, y = FB.MENU_AT
         login = [FB.mouse('rr', x, y), FB.mouse('l', *FB.LOGIN_ITEM_AT)]
         m, before, stop = self.later_run(login)
         self.assertEqual(stop.cause, 'would suspend')
-        self.assertEqual(self.saves(m), ['save 0 640 560 499 135 0', 'restore 0 copy',
-                                         'save 0 755 544 446 121 0'])
+        # (the Login PIMOS window, made on the empty screen, saves nothing
+        # under it since the window clean-up milestone, 2026-12-13:
+        # save_memory.esp save_under/6; a third save, slot 0, before)
+        self.assertEqual(self.saves(m), ['save 0 640 560 499 135 0', 'restore 0 copy'])
         self.assertEqual(windev.read_cells(before, 758, 564, 40, 2),
                          ['Enter FEP node name--------->', '#'])
         # the menu at (700, 500) covers the window's left part: what is
@@ -6173,7 +6190,7 @@ end.
                     for j in range(500, 635))
         self.assertEqual(under, 3402)
         m, opened, stop = self.later_run(login, [FB.mouse('rr', 700, 500)])
-        self.assertEqual(self.saves(m)[3:], ['save 1 700 500 499 135 3388'])
+        self.assertEqual(self.saves(m)[2:], ['save 0 700 500 499 135 0'])
         self.assertNotEqual(opened.rows, before.rows)
         self.assertEqual((windev.pbm_sha256(opened), opened.count()), self.SHOT_PINS['over'])
         move = lambda px, py: K.Vec([K.Atom('move'), px, py])   # noqa: E731
@@ -6185,10 +6202,13 @@ end.
             m, closed, stop = self.later_run(login, [FB.mouse('rr', 1100 if name == 'clamped' else at[0], at[1])]
                                              + then)
             self.assertEqual(stop.cause, 'would suspend', name)
-            self.assertEqual(self.saves(m)[3:], ['save 1 %d %d 499 135 3388' % at, 'restore 1 copy'], name)
+            # (slot 0 at word 0 since the window clean-up milestone,
+            # 2026-12-13: the window under it holds no area; slot 1 at word
+            # 3,388 before)
+            self.assertEqual(self.saves(m)[2:], ['save 0 %d %d 499 135 0' % at, 'restore 0 copy'], name)
             self.assertEqual(closed.rows, before.rows, name)
             self.assertEqual(len(self._walk(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))),
-                             1, name)
+                             0, name)
         # (the item was `librarian` until 2026-12-02, when the Librarian
         # program was made, psi/readme/librarian_program.md, then `shell`
         # until 2026-12-10, when the shell was made, psi/readme/
@@ -6199,11 +6219,22 @@ end.
                          ('simpos', 'library get_class_object/3: simpos##spooler_manipulator is not loaded'))
         self.assertEqual(closed.rows, before.rows)
         # out of save memory: loud.  A full-screen area is 80 x 944 =
-        # 75,520 words > 65,536 (BADSAVE); so is a seventeenth area
+        # 75,520 words: more than the board's 65,536 (BADSAVE on a
+        # board-sized device, winfb.BOARD_SAVE_WORDS), within the software
+        # model's 1,310,720 (owner 2026-12-13, window.md "Save memory
+        # size"); a seventeenth area is BADSAVE on both
+        old = windev.SAVE_WORDS
+        windev.SAVE_WORDS = winfb.BOARD_SAVE_WORDS
+        try:
+            m = self.fs_machine()
+            with self.assertRaises(K.Refusal) as e:
+                K.call_class_method(m, 'simpos##save_memory', 'save', [0, 0, 1280, 944, K.Var()])
+            self.assertEqual(e.exception.detail, 'bitmap_display save/7: winfb status 4')
+        finally:
+            windev.SAVE_WORDS = old
         m = self.fs_machine()
-        with self.assertRaises(K.Refusal) as e:
-            K.call_class_method(m, 'simpos##save_memory', 'save', [0, 0, 1280, 944, K.Var()])
-        self.assertEqual(e.exception.detail, 'bitmap_display save/7: winfb status 4')
+        ((_x, _y, _w, _h, area),) = K.call_class_method(m, 'simpos##save_memory', 'save', [0, 0, 1280, 944, K.Var()])
+        self.assertEqual(str(K.deref(area)), '[0,0,75520]')
         m = self.fs_machine()
         for i in range(16):
             K.call_class_method(m, 'simpos##save_memory', 'save', [0, 0, 16, 1, K.Var()])
@@ -6294,7 +6325,23 @@ end.
         ws = self._walk(m.get_slot(C, 'windows'))
         self.assertEqual([[m.get_slot(m.get_slot(w, 'pane'), k) for k in ('x', 'y', 'w', 'h')] for w in ws],
                          windows)
-        self.assertEqual(len(self._walk(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))), len(ws))
+        # since the window clean-up milestone (2026-12-13) a window over
+        # the empty screen saves nothing (create/7 and lay/1 by save_under's
+        # rule, save_memory.esp save_under/6, save_under_laid/7): every
+        # area in use is a window's under (whole, or a cut form's inner),
+        # and no window holds two
+        used = sorted(K.resolve(a[0]) for a in
+                      (self._walk(x) for x in self._walk(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))))
+        held = []
+        for w in ws:
+            u = K.deref(m.get_slot(m.get_slot(w, 'pane'), 'under'))
+            u = self._walk(u) if isinstance(u, K.Cons) else []
+            if u and str(K.deref(u[0])) == 'cut':
+                u = K.deref(u[5])
+                u = self._walk(u) if isinstance(u, K.Cons) else []
+            if u:
+                held.append(K.resolve(u[0]))
+        self.assertEqual(used, sorted(held))
         self.assertEqual(set(fr.status), {winfb.OK})
         self.assertEqual(winfb.run_stream(windev.device(m).stream_text()).pbm(), fr.pbm())
         return ws
@@ -6697,7 +6744,10 @@ end.
         rr = L('rr', 620, 510)
         m, a, _ = self.later_run(login, two, late + [rr])
         self.assertNotEqual(m.get_slot(C, 'menu_pane'), 0)
-        self.assertEqual(len(self._walk(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))), 3)
+        # the menu's save and window 1's under where window 2 covers it
+        # (3 before the window clean-up milestone, 2026-12-13: window 2's
+        # whole under too)
+        self.assertEqual(len(self._walk(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))), 2)
         m, b, _ = self.later_run(login, two, late, [rr])
         self.assertEqual(a.rows, b.rows)
         m, closed, _ = self.later_run(login, two, late + [rr], [L('l', 625, 515)])
@@ -7197,8 +7247,21 @@ end."""
         self.assertTrue(self.send(m, w, 'draw_string', 10, 140, K.Str('both'), font, K.Atom('exclusive_or')))
         self.assertEqual(windev.read_cells(fr, X0 + 10, Y0 + 143, 4, 1), ['both'])
         self.assertTrue(self.send(m, w, 'draw_string', 10, 140, K.Str('both'), font, K.Atom('exclusive_or')))
+        # `reset` is reverse video (owner decision 10 (b), the window
+        # clean-up milestone, 2026-12-13; until then it cleared the glyph's
+        # dots and this frame was want's again): over "by op" the five
+        # cells are set and the glyph's dots cleared, so the change is the
+        # cells' whole rectangle
+        pre = list(fr.rows)
         self.assertTrue(self.send(m, w, 'draw_string', 10, 100, K.Str('by op'), K.Atom('reset')))
-        self.assertEqual(fr.rows, want.rows)
+        diff = [a ^ b for a, b in zip(pre, fr.rows)]
+        ys = [y for y, d in enumerate(diff) if d]
+        self.assertEqual(len({diff[y] for y in ys}), 1)
+        d = diff[ys[0]]
+        xs = sorted(1279 - k for k in range(1280) if d >> k & 1)
+        self.assertEqual(xs, list(range(xs[0], xs[-1] + 1)))
+        self.assertEqual((xs[0] - X0, ys[0] - Y0, len(xs), len(ys)), REVERSE_BY_OP)
+        self.assertTrue(all(pre[y] & fr.rows[y] & d == 0 for y in ys))
         # the held g_window mono list
         cid = 'paragraph##g_window'
         ps = {(p.name, p.arity): p for p in m.lib.templates[cid].locals}
@@ -7798,9 +7861,11 @@ end."""
         #   - a surface pane's uncover/3 with no unpeel/2 after it (a drawing
         #     refused there), then a fill in a shown window: it lands on the
         #     frame (uncover/3 aims every shown pane at the frame);
-        #   - icotext util_scroll.esp's 2000 x 2000 canvas (250,000 words)
-        #     refuses loudly at its first drawing: bitmap_memory (65,536
-        #     words of block RAM until H8, SDRAM);
+        #   - a canvas past the bitmap memory refuses loudly at its first
+        #     drawing: since 2026-12-13 (owner; window.md "Save memory
+        #     size") 4,080 x 5,200 (1,326,000 words > the software model's
+        #     1,310,720); until then icotext util_scroll.esp's 2000 x 2000
+        #     (250,000 words > 65,536), which now fits;
         #   - copy/9 from a window never shown refuses loudly (surface_copy).
         #   - the device's stream replays to the same frame AND bitmap
         #     memory (winfb.run_stream).
@@ -7891,7 +7956,7 @@ end."""
         self.assertNotEqual(fr.rows, rows)
         self.assertEqual(fr.rows[Y0] >> (1280 - X0 - 8) & 0xff, 0xff)
         # icotext's canvas; copy from a window never shown
-        opts = K.Cons(K.Vec([A('size'), 2000, 2000]), K.NIL)
+        opts = K.Cons(K.Vec([A('size'), 4080, 5200]), K.NIL)
         ((_o, big),) = K.call_class_method(m, 'simpos##standard_io_window', 'create', [opts, K.Var()])
         rows = list(fr.rows)
         for obj, args in [(big, ('draw_filled_rectangle', 0, 0, 10, 10, SET)),
@@ -7901,7 +7966,7 @@ end."""
             self.assertIn('graphics_refused', str(e.exception.detail))
         self.assertEqual(m.get_slot(big, 'pane'), 0)
         m.reset()
-        self.assertEqual(K.call_class_method(m, 'simpos##save_memory', 'allocate', [250000, K.Var()]), [])
+        self.assertEqual(K.call_class_method(m, 'simpos##save_memory', 'allocate', [1310721, K.Var()]), [])
         self.assertEqual(fr.rows, rows)
         self.assertTrue(self.send(m, u, 'kill'))
         self.assertEqual(m.get_slot(U, 'surface'), 0)

@@ -194,12 +194,7 @@
    "file": "psi/kl0.py",
    "old": "        return (0, 1) if xv else (1, 0)",
    "new": "        return (1, 0) if xv else (0, 1)",
-   "expect": [
-    "test_less_than_unbound",
-    "test_repair_output",
-    "test_standard_output",
-    "test_stop"
-   ]
+   "expect": ["test_dialogue", "test_less_than_unbound", "test_repair_output", "test_standard_output", "test_stop"]
   },
   {
    "name": "flash_missing",
@@ -256,6 +251,13 @@
    "expect": [
     "test_repair_stop"
    ]
+  },
+  {
+   "name": "lay_saves_whole",
+   "file": "psi/standin/window_pane.esp",
+   "old": "        :save_under_laid(#save_memory, Pane, Pane!x, Pane!y, Pane!w, Pane!h, Under),",
+   "new": "        :save(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Under),",
+   "expect": ["test_repair_output", "test_repair_stop"]
   }
  ]
 }

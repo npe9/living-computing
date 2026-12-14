@@ -187,9 +187,9 @@
      "old": "OURS_SOURCES = ((AVERAGE_TREE, AVERAGE_TREE_NAME), (FUZZY_CLUSTERING, FUZZY_CLUSTERING_NAME))",
      "new": "OURS_SOURCES = ((AVERAGE_TREE, AVERAGE_TREE_NAME),)",
      "expect": ["test_average_tree", "test_fuzzy_clustering", "test_fuzzy_clustering_bound", "test_self_route"]},
-    {"name": "string_reset_not_opaque", "file": "psi/standin/window_pane.esp",
-     "old": "string_op(line, reset, copy) :- #basic_window!string_reset_opaque == on, !;",
-     "new": "string_op(line, reset, reset) :- #basic_window!string_reset_opaque == on, !;",
+    {"name": "string_reset_not_reversed", "file": "psi/standin/window_pane.esp",
+     "old": "string_op(line, reset, reverse) :- !;",
+     "new": "string_op(line, reset, reset) :- !;",
      "expect": ["test_grape_switches", "test_self_route"]},
     {"name": "font_13_cells_off", "file": "psi/fuzclust.py",
      "old": "    m.set_slot(K.ClassRef('simpos##basic_window'), 'font_13_cells', K.Atom('on'))\n",
@@ -202,6 +202,7 @@
     {"name": "menu_regrow_missing", "file": "psi/standin/as_menu.esp",
      "old": "regrown(W) :- #basic_window!menu_regrow == on, !, :regrow_menu(W);",
      "new": "regrown(W) :- #basic_window!menu_regrow == on, !;",
-     "expect": ["test_grape_switches", "test_self_route"]}
+     "expect": ["test_grape_switches", "test_self_route"]},
+    {"name": "inferior_clear_uncut", "file": "psi/standin/as_graphics.esp", "old": "boxy([fill, _, _, _, _, reset]);", "new": "boxy([fill, _, _, _, _, never_drawn]);", "expect": ["test_self_route"]}
   ]
 }

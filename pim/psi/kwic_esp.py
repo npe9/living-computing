@@ -390,18 +390,6 @@ DB_FILES = ('5G.cil', 'idiom')
 DATA_FILES = ('idiom.def', 'keyMacro.def', 'keyword.def', 'standard.decl', 'yourei.constant')
 
 
-def layout_tabs(t):
-    """db/idiom has 12 tabs, each at a line's start before a `{` (layout).
-    txtstrct.file_codes keeps a tab as 0x0009, and the shared reader's
-    text (simpos_fs.text_of, which kl0 input_terms reads) renders it as the
-    cell `<0009>`, so the 133rd jukugo/2 term does not read; gett/2 then
-    fails at it and the held read_keyword_loop/3 (dbDM_Tsearch.esp:78-88)
-    retries forever (its third clause).  INFERENCE: SIMPOS's reader took a
-    tab as layout.  OURS: each tab placed as a space, for KWIC's database
-    files only (the shared text_of is a kl0/reader question, readme)"""
-    return t.replace('\t', ' ')
-
-
 def add_alias(m, name, path):
     """a system logical name NAME: -> PATH (INSTALL (1)(a) "define logical
     name"; simpos_fs's system alias list, OURS form)"""
@@ -448,7 +436,10 @@ def install(m):
     # 5G.cil (94,332 bytes of the 16 .cil, 11 MB; MEASURED, the tar
     # listing) and the idiom file (db/idiom) that (5) names
     for n in DB_FILES:
-        txtstrct.put_file(m, SOURCE, n, layout_tabs(text(DB_DIR + n)))
+        # db/idiom's 12 tabs go in as they are: kl0.file_text gives the
+        # reader a tab as layout (F6-20; until F6's eleventh milestone the
+        # driver placed each as a space, layout_tabs)
+        txtstrct.put_file(m, SOURCE, n, text(DB_DIR + n))
     for n in DATA_FILES:
         txtstrct.put_file(m, SOURCE, n, text(SRC_DIR + n))
     for n in ('yourei.constant', 'keyMacro.def'):
@@ -779,12 +770,14 @@ def time_present(m):
 
 def kwic_input_terms(m):
     """KWIC's files read with gett/2 (FILES, LTBROOT only): a wrapper of the
-    machine's input_terms that caches each file's terms and reads a file
-    with no operator pool with the system operators.  Until F6's tenth
-    milestone it was qualified_terms/1 and also turned an atom 'pkg##name'
-    into the term '##'(pkg, name); the shared reader gives that term now
-    (psi/esp_reader.py QUALIFIED_TERM, decision F6-13), so that part is
-    gone."""
+    machine's input_terms that caches each file's terms when an operator
+    pool is asked for (the shared input_terms reads the whole file again at
+    each gett/2).  Until F6's tenth milestone it was qualified_terms/1 and
+    also turned an atom 'pkg##name' into the term '##'(pkg, name); the
+    shared reader gives that term now (decision F6-13).  Until the window
+    clean-up milestone (2026-12-13) it also read a file with no pool with
+    the system operators; kl0 does that now (F6-19), so that branch is
+    gone and a no-pool read is kl0's own."""
     import kl0 as K
     import simpos_fs
     orig = m.input_terms
@@ -800,28 +793,11 @@ def kwic_input_terms(m):
             return orig(inp, var_names=var_names)
         pool = m.input_pool(inp)
         text = m.get_slot(f, 'contents')
-        if var_names is not None or not isinstance(text, K.Str):
+        if var_names is not None or not isinstance(text, K.Str) or pool is None:
             return orig(inp, var_names=var_names)
-        if pool is not None:
-            key = (id(text), len(text.codes()), tuple(pool))
-            if key not in cache:
-                terms, _pos, err = orig(inp)
-                cache[key] = (terms, err)
-            terms, err = cache[key]
-            return terms, m.get_slot(inp, 'position'), err
-        # no operator pool asked for: dbD_Maker reads the .cil texts so
-        # (dbDM.esp:442-450, `:create(#standard_input_file, ...)` then
-        # gett/2), and the shared reader's no-pool form (the login files')
-        # has no operators, so `{品詞/名詞, ...}` does not read.
-        # INFERENCE: SIMPOS's standard_input_file read with the system's
-        # operators when none was set; OURS: esp_reader with an empty pool
-        # (op_table: the system operators), for KWIC's files only (a kl0
-        # question, readme).  The terms are cached per text (the shared
-        # input_terms reads the whole file again at each gett/2)
-        key = (id(text), len(text.codes()))
+        key = (id(text), len(text.codes()), tuple(pool))
         if key not in cache:
-            import esp_reader
-            terms, err = esp_reader.read_terms(K, simpos_fs.text_of(text.codes()), [], upto_error=True)
+            terms, _pos, err = orig(inp)
             cache[key] = (terms, err)
         terms, err = cache[key]
         return terms, m.get_slot(inp, 'position'), err

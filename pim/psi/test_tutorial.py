@@ -295,10 +295,14 @@ class TestDrive(unittest.TestCase):
         self.assertEqual(got, [(0, 0, 743, 807), (0, 0, 446, 513)])
 
     def test_t5_save_memory(self):
-        # Fig. 6-3 within the device's 65,536 words (psi/winfb.py): the
+        # Fig. 6-3 within the board's 65,536 words (winfb.BOARD_SAVE_WORDS;
+        # the software model's memory is 1,310,720 since 2026-12-13, so
+        # this checks the tutorial still fits the board): the
         # areas in use at the end, [Id, Base, Size] by base (save_memory
         # `used`), MEASURED 2026-12-03: the Librarian's and the debugger's
-        # whole-rectangle saves, Object1's window's hidden part (its box
+        # whole-rectangle saves (since the window clean-up milestone,
+        # 2026-12-13, only their parts over other windows: create/7 and
+        # lay/1 by save_under's rule; RE-MEASURED), Object1's window's hidden part (its box
         # over Pmacs, the Librarian and the debugger, 703 x 477 dots) and
         # Object2's (all of it lies on Object1's window, 446 x 513)
         used = [[K.deref(x) for x in _walk(a)] for a in _walk(self.m.get_slot(
@@ -638,9 +642,14 @@ class TestHiddenPart(unittest.TestCase):
         # and after the move (moved/3's: save_under/6): the cut form, its
         # box the window below's part under the pane
         self.assertEqual(self.hidden[2], [
-            '[cut,300,250,237,121,[3,2922,1105],[300,250,503,335]]',
-            '[cut,330,280,237,121,[3,2922,605],[330,280,503,335]]'])
-        self.assertEqual(self.whole[2], ['[3,2922,1815]', '[4,6552,1815]'])
+            '[cut,300,250,237,121,[2,357,1105],[300,250,503,335]]',
+            '[cut,330,280,237,121,[2,357,605],[330,280,503,335]]'])
+        # without the hidden part: the raise's lay/1 also saves only what
+        # covers the window below (save_under_laid/7, the window clean-up
+        # milestone, 2026-12-13; was whole, [3,2922,1815]); the move saves
+        # whole (moved/3 without the hidden part)
+        self.assertEqual(self.whole[2], [
+            '[cut,300,250,237,121,[2,357,1105],[300,250,503,335]]', '[3,3277,1815]'])
 
 
 # Fig. 6-4's Librarian Text, what is legible of each line
@@ -680,8 +689,8 @@ def _walk(t):
 # T5: the Hypocycloid windows' lines, oldest first (test_t5_window)
 T5_LINES = [['Ratio(2,3,..<350)= ', '3', ''], ['Ratio(2,3,..<199)= ', '4', '']]
 # the save areas in use after Fig. 6-3 (test_t5_save_memory), MEASURED
-T5_USED = [[0, 0, 1944], [1, 1944, 8242], [2, 10186, 2015], [3, 12201, 6789],
-           [4, 18990, 20988], [5, 39978, 14364]]
+T5_USED = [[0, 0, 1944], [1, 1944, 3804], [2, 5748, 520], [4, 7380, 20988],
+           [3, 35157, 1752], [5, 36909, 14364]]
 # the curves' points on the screen, MEASURED 2026-12-03 on the frames:
 # Object2's outer circle centred at (217, 244), radius 200 (its window's
 # inside at (3, 20), centre_x/y = R+14, R+24); Object1's at (368, 395),

@@ -195,6 +195,13 @@
     "test_infer_contra_modify",
     "test_verification"
    ]
+  },
+  {
+   "name": "sheet_font_dropped",
+   "file": "psi/standin/popup_choice_window.esp",
+   "old": ":set_font(W, F) :- W!font := F;",
+   "new": ":set_font(_, _);",
+   "expect": ["test_ends", "test_fig_4_13_hypotheses", "test_fig_4_15_atms", "test_fig_4_5_setup", "test_infer_contra_modify", "test_verification"]
   }
  ]
 }

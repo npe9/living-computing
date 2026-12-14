@@ -1,0 +1,56 @@
+{
+ "about": "psi/test_live.py LiveFaults (2026-12-13): the owner's live-mode faults (a)-(f) in tools/simpos.sh, reproduced headless; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_live.py"
+ ],
+ "injections": [
+  {
+   "name": "dclick_no_distance",
+   "file": "tools/win_kl0_host.py",
+   "old": "if self.click and (self.click[0] != name or t - self.click[1] > DCLICK_MS or\n                                   abs(b - self.click[2]) > DCLICK_DOTS or\n                                   abs(c - self.click[3]) > DCLICK_DOTS):",
+   "new": "if self.click and (self.click[0] != name or t - self.click[1] > DCLICK_MS):",
+   "expect": [
+    "test_adapter_double_needs_one_place",
+    "test_fast_sweep_band"
+   ]
+  },
+  {
+   "name": "save_memory_board_sized",
+   "file": "psi/windev.py",
+   "old": "SAVE_WORDS = winfb.SAVE_WORDS\n",
+   "new": "SAVE_WORDS = winfb.BOARD_SAVE_WORDS\n",
+   "expect": [
+    "test_four_windows_raise",
+    "test_manipulator_show"
+   ]
+  },
+  {
+   "name": "manipulator_show_does_nothing",
+   "file": "psi/standin/coordinator.esp",
+   "old": "manipulate(Class, show, W) :- !, :select_window(Class, W);",
+   "new": "manipulate(Class, show, W) :- !;",
+   "expect": [
+    "test_manipulator_show"
+   ]
+  },
+  {
+   "name": "option_not_meta",
+   "file": "tools/simpos_live.py",
+   "old": "                self.out.append((t, ['key', espc.KEY_CODES['esc']]))\n",
+   "new": "                pass\n",
+   "expect": [
+    "test_live_keys",
+    "test_option_is_meta"
+   ]
+  },
+  {
+   "name": "quote_key_is_grave",
+   "file": "tools/wininput.py",
+   "old": "(0x34, (0, 0x52))",
+   "new": "(0x34, (0, 0x0e))",
+   "expect": [
+    "test_us_layout"
+   ]
+  }
+ ]
+}

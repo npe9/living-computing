@@ -468,9 +468,10 @@ def install(m):
     # (syncer.grape:68-77, the state window; basic_window.esp
     # regrow_menu/1, OURS switch)
     m.set_slot(K.ClassRef('simpos##basic_window'), 'menu_regrow', K.Atom('on'))
-    # draw_string with the op reset draws opaque (owner decision 6,
-    # option (a), 2026-12-12; window_pane.esp string_op/3)
-    m.set_slot(K.ClassRef('simpos##basic_window'), 'string_reset_opaque', K.Atom('on'))
+    # draw_string with the op reset: reverse video for every run since the
+    # window clean-up milestone (owner decision 10 (b), 2026-12-13;
+    # window_pane.esp string_op/3); GRAPE's switch string_reset_opaque
+    # (decision 6 (a), opaque) is gone
     for name in FONTS:
         place_font(m, name, f822_of(archive()['fuzclust/install/' + name]))
 

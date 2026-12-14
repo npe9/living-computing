@@ -19,8 +19,10 @@ sys.path.insert(0, HERE)
 import winfb as F  # noqa: E402
 
 
-def run(mn):
-    return F.run_stream(F.assemble(mn + '\nend\n'))
+def run(mn, save_words=F.BOARD_SAVE_WORDS):
+    # the frozen set's rules are the board's (the bench's reference, `run`);
+    # the software model's larger bitmap memory is TestWide's
+    return F.run_stream(F.assemble(mn + '\nend\n'), save_words=save_words)
 
 
 def row_bytes(fr, y, n):
@@ -93,7 +95,7 @@ class TestFill(unittest.TestCase):
         self.assertEqual(run('fill 1279 1023 9 9 set').dot(1279, 1023), 1)
 
     def test_bad_op_draws_nothing(self):
-        fr = F.Frame()
+        fr = F.Frame(save_words=F.BOARD_SAVE_WORDS)
         fr.run([(0x17, [0, 0, 9, 9, 0, 0]), (0x90, [0] * 6), (0, [0] * 6)])
         self.assertEqual(fr.status, [F.BADOP, F.BADOP])
         self.assertEqual(fr.count(), 0)
@@ -142,6 +144,54 @@ class TestSave(unittest.TestCase):
                  'save 0 0 0 17 2 65534')
         self.assertEqual(fr.status, [F.NOSAVE, F.BADSAVE, F.BADSAVE,
                                      F.OK, F.BADSAVE])
+
+
+class TestWide(unittest.TestCase):
+    # THE WIDE BASE (2026-12-13, psi/winfb.py's header): the software
+    # model's bitmap memory is 16 frames (INFERENCE, TM-225 p10); a base
+    # past 65,535 rides its high bits in the first operand's bits 8-15
+    def test_sizes(self):
+        self.assertEqual(F.SAVE_WORDS, 16 * 81920)
+        self.assertEqual(F.BOARD_SAVE_WORDS, 65536)
+        self.assertEqual(len(F.Frame().save), 1310720)
+
+    def test_wide_save_restore(self):
+        draw = 'fill 100 100 77 33 set\nfill 103 104 13 5 xor\n'
+        want = run(draw, F.SAVE_WORDS).pbm()
+        base = 1310720 - 6 * 40          # the memory's last 240 words
+        a, f = F.wide_base(3, base)
+        self.assertEqual((a, f), (3 | 19 << 8, base & 0xffff))
+        fr = run(draw + 'save %d 95 97 90 40 %d\nfill 96 98 80 30 xor\n'
+                 'restore 3 copy' % (a, f), F.SAVE_WORDS)
+        self.assertEqual(fr.status, [0, 0, 0, 0, 0])
+        self.assertEqual(fr.pbm(), want)
+        self.assertEqual(fr.slots[3][4], base)
+        # a word more: past the end, BADSAVE
+        a, f = F.wide_base(3, base + 1)
+        fr = run('save %d 95 97 90 40 %d' % (a, f), F.SAVE_WORDS)
+        self.assertEqual(fr.status, [F.BADSAVE])
+        # the same record on the board's memory: id >= 16, BADSAVE as before
+        a, f = F.wide_base(3, 70000)
+        self.assertEqual(run('save %d 0 0 16 1 %d' % (a, f)).status, [F.BADSAVE])
+        self.assertEqual(run('save %d 0 0 16 1 %d' % (a, f), F.SAVE_WORDS).status, [F.OK])
+        # the id keeps its byte: a seventeenth slot is BADSAVE on both
+        self.assertEqual(run('save 16 0 0 16 1 16', F.SAVE_WORDS).status, [F.BADSAVE])
+        self.assertEqual(run('target 2 1 0 4 64 4', F.SAVE_WORDS).status, [F.BADOP])
+
+    def test_wide_target(self):
+        a, c = F.wide_base(0, 200000)
+        fr = run('target %d 1 %d 4 64 4\nfill 0 0 64 4 set' % (a, c), F.SAVE_WORDS)
+        self.assertEqual(fr.status, [0, 0])
+        self.assertEqual(list(fr.save[200000:200016]), [0xffff] * 16)
+        self.assertEqual(fr.dst, (200000, 4, 64, 4))
+        # on the board's memory the same record is BADOP (which > 1)
+        self.assertEqual(run('target %d 1 %d 4 64 4' % (a, c)).status, [F.BADOP])
+
+    def test_narrow_streams_unchanged(self):
+        # a base below 65,536 packs to the operands it had
+        self.assertEqual(F.wide_base(5, 65535), (5, 65535))
+        mn = 'fill 1 1 30 30 set\nsave 2 0 0 40 40 100\nfill 0 0 40 40 xor\nrestore 2 copy'
+        self.assertEqual(run(mn).pbm(), run(mn, F.SAVE_WORDS).pbm())
 
 
 class TestLine(unittest.TestCase):
@@ -235,7 +285,7 @@ class TestExtension(unittest.TestCase):
         # 100 + 2j, 101 + 2j; dots 16..19 are bits 15..12 of the second
         fr = run('target 0 1 100 2 20 3\nfill 0 0 20 3 set\n'
                  'fill 18 0 5 1 xor\nline 0 2 19 2 1 43690 reset')
-        self.assertEqual(fr.save[100:106], [0xffff, 0xc000, 0xffff, 0xf000,
+        self.assertEqual(list(fr.save[100:106]), [0xffff, 0xc000, 0xffff, 0xf000,
                                             0x5555, 0x5000])
         self.assertEqual(fr.save[99], 0)
         self.assertEqual(fr.save[106], 0)
@@ -264,7 +314,7 @@ class TestExtension(unittest.TestCase):
         B = F.BADSURF
         self.assertEqual(fr.status, [B, B, B, B, B, B, F.OK, F.OK, F.OK,
                                      B, F.OK, F.OK, F.OK, F.OK])
-        fr = F.Frame()
+        fr = F.Frame(save_words=F.BOARD_SAVE_WORDS)
         fr.run([(0xb0, [2, 0, 0, 0, 0, 0]), (0xb0, [0, 2, 0, 0, 0, 0]),
                 (0xa5, [0, 0, 1, 1, 0, 0]), (0x80, [0] * 6), (0x90, [0] * 6),
                 (0xc0, [0] * 6), (0, [0] * 6)])

@@ -26,7 +26,10 @@ Adapter's click and move rules too, with its own key codes):
     pf# keys have no stand-in handler: reported on stderr and dropped;
   - a button down then up is a click at the down's position; a second
     click of the same button whose down comes within DCLICK_MS of the
-    first's up makes a double click (mouse#ll, mm, rr), else the first is
+    first's up AND within DCLICK_DOTS dots of the first click (both axes;
+    since 2026-12-13: the owner's live sweep, a `pmacs` item click and
+    the first corner 200 ms later, read as one mouse#ll and the corner
+    was lost) makes a double click (mouse#ll, mm, rr), else the first is
     a single (mouse#l, m, r), decided by the next record or the quiet
     time;
   - moves are held: consecutive moves keep the last; a held move is
@@ -89,6 +92,7 @@ sys.path.insert(0, PSI)
 sys.path.insert(0, HERE)
 
 DCLICK_MS = 400
+DCLICK_DOTS = 8         # 2026-12-13, OURS: a double click's second down this near the first
 BATCH_MS = 1000
 LIVE_BASE = 600000              # test_espc.py fs_machine's limit
 LIVE_PER_EVENT = 10000          # > the ~3,000 a typed key measured
@@ -143,7 +147,9 @@ class Adapter:
             name = BTN[a]
             if flags & 1:
                 self.move = None                        # the click carries the place
-                if self.click and (self.click[0] != name or t - self.click[1] > DCLICK_MS):
+                if self.click and (self.click[0] != name or t - self.click[1] > DCLICK_MS or
+                                   abs(b - self.click[2]) > DCLICK_DOTS or
+                                   abs(c - self.click[3]) > DCLICK_DOTS):
                     self._flush_click()
                 self.down[name] = (t, b, c)
                 return
@@ -225,9 +231,21 @@ def window():
     return T, T.Window('test_win_m5_login_screen')
 
 
+def board_sized():
+    """2026-12-13: this host's device log goes to the board, whose bitmap
+    memory is bsv/WinFbBox.bsv's 65,536-word block RAM (OURS), not the
+    software model's 1,310,720 (psi/windev.py SAVE_WORDS): the devices made
+    from here on are board-sized, so the allocator (save_words/2) keeps
+    every base inside it and the stream is the board's format."""
+    import windev
+    import winfb
+    windev.SAVE_WORDS = winfb.BOARD_SAVE_WORDS
+
+
 def probe_run(t, evs, max_steps=None):
     import fep_bridge as FB
     import windev
+    board_sized()
     if max_steps:
         # t.boot_to_top builds its machine by t.fs_machine (test_espc.py,
         # max_steps 600000): this run's limit is set on that machine
@@ -250,6 +268,7 @@ def probe_run(t, evs, max_steps=None):
 def tape_run(path, script):
     import fep_bridge as FB
     import windev
+    board_sized()
     with open(path) as f:
         tp = json.load(f)
     psi = FB.PsiSide(script=script)

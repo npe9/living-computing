@@ -134,17 +134,18 @@ class Session(unittest.TestCase):
         # system_macro##nj, so Load asks the types of a and b (manual 3.9
         # 2(a)vi-vii), structure mode starts, and Prover, DO IT: "Proving
         # success !!" with nj's own data; the main editor then waits for a
-        # key with its text pane drawn blank (papyrus.md FINDING)
+        # key with its text pane drawn blank (papyrus.md FINDING) until the
+        # window clean-up milestone (2026-12-13: basic_window show/1 keeps
+        # an inferior already shown); then manual 3.9 step 3's Extract
+        # stops at the filter class of the logic, which no held package
+        # has (system_filter.pak holds only mu)
         stop, rep = session('start')
-        self.assertTrue(stop.startswith('would suspend: no process is ready'), stop)
+        self.assertEqual(stop, 'simpos: library get_class_object/3: system_filter##nj is not loaded')
         self.assertEqual(rep['stages'], ['menu', 'papyrus', 'load', 'name', 'theorem',
                                          'type_class', 'ext_class', 'type_a', 'type_b',
-                                         'goal_select', 'prover', 'prover_do_it'])
-        # the key wait: :get(I!input, X) in the interpreter's local got/2
-        # at @291, called from the loop at @de, in the main editor window
-        self.assertEqual(rep['where'][3:6], ['simpos##editor_command_interpreter @291',
-                                             'simpos##editor_command_interpreter @de',
-                                             'papyrus##main_editor_window @f2'])
+                                         'goal_select', 'prover', 'prover_do_it', 'extract'])
+        self.assertEqual(rep['where'][:2], ['papyrus##my_papyrus_extract @10a',
+                                            'papyrus##my_papyrus_extract @5f'])
         # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_1-8); from
         # ext_class on, the F6 eleventh milestone's (the a / b prompts, the
         # prover's lines)
@@ -153,7 +154,7 @@ class Session(unittest.TestCase):
                                        'type_class': 165117, 'ext_class': 164672,
                                        'type_a': 163566, 'type_b': 164410,
                                        'goal_select': 164410, 'prover': 163723,
-                                       'prover_do_it': 163260})
+                                       'prover_do_it': 165392, 'extract': 165743})
 
     def test_manual_route(self):
         # manual 3.9 step 1 (owner decision 2): the definition window
@@ -186,18 +187,19 @@ class Session(unittest.TestCase):
         # main editor waits for a key, its text pane drawn blank (the held
         # set_result_to_buffer presses the proof, my_prover.esp:183-195;
         # papyrus.md FINDING)
+        # since the window clean-up milestone (2026-12-13): the pane keeps
+        # its text, and Extract stops at system_filter##implication_logic
         stop, rep = session('manual')
-        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(stop, 'simpos: library get_class_object/3: system_filter##implication_logic is not loaded')
         self.assertEqual(rep['stages'], [
             'menu', 'papyrus', 'definition', 'macro_mode', 'macro_compile', 'macro_file',
             'macro_user', 'macro_class', 'macro_nature', 'macro_done', 'type_mode',
             'type_file', 'type_macro', 'type_done', 'ext_mode', 'ext_file', 'ext_done',
             'definition_exit', 'setup', 'setup_default', 'setup_logic', 'setup_do_it',
             'load', 'name', 'theorem', 'type_class', 'ext_class', 'type_a', 'type_b',
-            'goal_select', 'prover', 'prover_do_it'])
-        self.assertEqual(rep['where'][3:6], ['simpos##editor_command_interpreter @291',
-                                             'simpos##editor_command_interpreter @de',
-                                             'papyrus##main_editor_window @f2'])
+            'goal_select', 'prover', 'prover_do_it', 'extract'])
+        self.assertEqual(rep['where'][:2], ['papyrus##my_papyrus_extract @10a',
+                                            'papyrus##my_papyrus_extract @5f'])
         # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_9-17, a selection;
         # prover_do_it 165756 -> 165670 at the F6 tenth milestone, the
         # prover's output; ext_class to prover_do_it moved at the F6
@@ -212,7 +214,7 @@ class Session(unittest.TestCase):
             'setup_logic': 163133, 'setup_do_it': 158722, 'load': 159373, 'name': 160735,
             'theorem': 165537, 'type_class': 165023, 'ext_class': 163599, 'type_a': 163566,
             'type_b': 164410, 'goal_select': 164410, 'prover': 163723,
-            'prover_do_it': 163260})
+            'prover_do_it': 165392, 'extract': 165743})
 
 
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')
