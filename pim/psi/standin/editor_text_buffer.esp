@@ -93,13 +93,7 @@ attribute pool := [], count := 0;
 % the buffer by that name later, :124) is given a new name, `buffer-<n>`
 % with n the pool's count after it (INFERENCE that the pool names it;
 % the form OURS).
-:create(Class, Buffer, Name, Size) :- unbound(Name), !,
-        fresh_name(Class, Class!count + 1, Name),
-        :create(Class, Buffer, Name, Size);
-:create(Class, _, Name, _) :- pooled(Class!pool, Name, _), !, fail;
-:create(Class, Buffer, Name, _) :-
-        :new_buffer(Class, Name, Buffer),
-        pool_in(Class, Buffer);
+:create(Class, Buffer, Name, Size) :- :create_in(Class, Class, Buffer, Name, Size);
 % INTERPOLATED (body OURS): see THE BUFFER POOL above; an unnamed buffer
 % is not in the pool (OURS: the pool is by name).
 :create(Class, Buffer, _) :- :new_buffer(Class, "", Buffer);
@@ -109,6 +103,29 @@ attribute pool := [], count := 0;
 
 % INTERPOLATED (body OURS): see THE BUFFER POOL above.
 :get_buffer_instance_list(Class, List) :- List = Class!pool;
+
+% LIVE FAULT (g) (2026-12-14): A POOL OF ITS OWN.  create_in/5,
+% get_buffer_instance_in/4 and get_buffer_instance_list_in/3 are OURS
+% selectors: create/4, get_buffer_instance/3 and get_buffer_instance_list/2
+% on the pool Holder keeps, Holder being this class (the system's pool,
+% the held selectors above go there) or any object with the slots `pool`
+% (the buffers, newest first) and `count` (the numbers given), such as a
+% standard_editor whose own_pool is on (standard_editor.esp THE POOL A
+% PMACS PROGRAM KEEPS).  The numbers (`*-n*`) count from 1 in each pool.
+% OURS throughout; IPSJ 114007 §3 / Fig. 1 (PROSE) has ONE pool for every
+% process, see standard_editor.esp for why the Pmacs program keeps its own.
+% INTERPOLATED (selector and body OURS): the note above.
+:create_in(Class, H, Buffer, Name, Size) :- unbound(Name), !,
+        fresh_name(H, H!count + 1, Name),
+        :create_in(Class, H, Buffer, Name, Size);
+:create_in(_, H, _, Name, _) :- pooled(H!pool, Name, _), !, fail;
+:create_in(Class, H, Buffer, Name, _) :-
+        :new_buffer(Class, Name, Buffer),
+        pool_in(H, Buffer);
+% INTERPOLATED (selector and body OURS): see create_in/5.
+:get_buffer_instance_in(_, H, Name, Buffer) :- pooled(H!pool, Name, Buffer);
+% INTERPOLATED (selector and body OURS): see create_in/5.
+:get_buffer_instance_list_in(_, H, List) :- List = H!pool;
 
 instance
 

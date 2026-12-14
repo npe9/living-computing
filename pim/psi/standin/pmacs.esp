@@ -38,7 +38,10 @@
 %   - the title `pmacs_<n>`, n counted from 1: SCREENSHOT (video) +
 %     INFERENCE (the count);
 %   - the first buffer, named `main`: OURS (the buffer Pmacs starts in is
-%     not shown anywhere held);
+%     not shown anywhere held); (2026-12-14, the owner's live fault (g))
+%     made in the program's own pool (pmacs_program_editor buffer_pool/2),
+%     so each Pmacs starts empty and keeps its own text: OURS, departing
+%     from IPSJ 114007's one pool (docs/simpos/subsystems/pmacs.md §4.1);
 %   - the session's shape (create, buffer, activate, command_interpret,
 %     kill): HELD (exshow, a held program's own Pmacs session), applied
 %     to the system's program by INFERENCE;
@@ -76,7 +79,8 @@ instance
         % the tutorial's Fig. 6-3 fits the save memory
         :create(#pmacs_window, [title(Title), position(X, Y), size(W, H),
                                 editor(#pmacs_program_editor), under(hidden_part)], Win),
-        first_buffer(B),
+        :get_editor(Win, E),
+        first_buffer(E, B),
         :set_input_buffer(Win, B),
         :activate(Win),
         #pmacs!last := Win,
@@ -92,7 +96,10 @@ local
 place(X, Y, W, H) :- :swept(#coordinator, X, Y, W, H), !;
 place(40, 40, 640, 480);
 
-first_buffer(B) :- :create(#editor_text_buffer, B, "main", 0), !;
-first_buffer(B) :- :get_buffer_instance(#editor_text_buffer, "main", B);
+% `main`, the first buffer of the program's own pool (pmacs_program_editor
+% buffer_pool/2; live fault (g), 2026-12-14: before, `main` was looked up
+% in the system's pool when taken, so every Pmacs shared one text)
+first_buffer(E, B) :- :buffer_pool(E, H),
+        :create_in(#editor_text_buffer, H, B, "main", 0);
 
 end.
