@@ -491,6 +491,32 @@ attribute input_start := none;
 % INTERPOLATED (selector and body OURS): see THE INPUT START POINT, pmacs.md §4.2.
 :get_input_start(B, P) :- P0 = B!input_start, P0 \== none, P0 =< B!point, !, P = P0;
 
+% THE TEXT BEING CONVERTED (2026-12-14, the Pmacs follow-ups; pmacs.md
+% §9.2 row J): From .. To, the text a sequential kana-kanji conversion is
+% choosing for (standard_editor.esp KANA-KANJI CONVERSION), drawn
+% underlined (pmacs_display.esp THE MARK, window_pane.esp
+% set_underlines/2); `none` when no conversion is under way.  SCREENSHOT
+% IPSJ 36239 p6 (2.50, eyed at 600 dpi): while the pop-up KANAKAN offers
+% the candidates of the first piece, the converted text `洗濯する事が` is
+% underlined and the romaji after it (`dekikru`) is not.  That the
+% underline goes when the conversion ends is INFERENCE from the museum
+% video (simpos.wmv@114, SCREENSHOT: `人工` after RETURN, the block cursor
+% after it, not underlined).  Representation OURS.
+% INTERPOLATED (representation OURS): see the note above.
+attribute converting := none;
+% :set_converting(B, From, To) -- OURS selector: From .. To is being
+% converted.
+% INTERPOLATED (selector and body OURS): see THE TEXT BEING CONVERTED.
+:set_converting(B, From, To) :- B!converting := {From, To};
+% :clear_converting(B) -- OURS selector: no conversion under way.
+% INTERPOLATED (selector and body OURS): see THE TEXT BEING CONVERTED.
+:clear_converting(B) :- B!converting := none;
+% :get_converting(B, From, To) -- OURS selector: the text being converted,
+% cut to the text; fails when none is.
+% INTERPOLATED (selector and body OURS): see THE TEXT BEING CONVERTED.
+:get_converting(B, From, To) :- C = B!converting, C \== none, !,
+        C = {F0, T0}, inside(F0, B!length, From), inside(T0, B!length, To), From < To;
+
 % :move_to_cell(B, Line, Col) -- OURS selector: the point to column Col
 % of line Line (from 0), or the line's end if it is shorter; the last
 % line if there are fewer lines (pmacs.md §4.6, cursor_with_mouse/1 and

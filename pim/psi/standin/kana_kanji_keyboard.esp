@@ -1,0 +1,245 @@
+% SCAFFOLDING, OURS: the keyboard handler's kana-kanji conversion, for
+% every window that is not a Pmacs window, compiled by psi/espc.py into
+% the package `simpos`.  `kana_kanji_keyboard` is NOT a SIMPOS class
+% name: the keyboard handler is lost (TM-125 PDF p4 Fig. 1 draws the
+% Kana-Kanji Translation Module beside the window subsystem, over the
+% keyboard handler; docs/simpos/printed/listings/tm0125_p04.txt).  The
+% Pmacs follow-ups (2026-12-14, owner "do recommended" 2026-12-13;
+% docs/simpos/subsystems/pmacs.md §9.2 row J, §9.3).
+%
+% THE SOURCES:
+%   - IPSJ SIG-DPS 36239 p6 §4(10) (1986, PROSE, TRANSLATION): "SIMPOS's
+%     Japanese input is provided by taking kana-kanji conversion into the
+%     keyboard (in software).  So every program can take kana-kanji data
+%     directly from the keyboard."  TM-229 p3-4 (1986, PROSE): kana-kanji
+%     conversion is built into the keyboard handler "so kanji can be
+%     input anywhere" (docs/simpos/printed/parts/TM-229.structure.md);
+%   - IPSJ 114007 §4 (PRINTED prose): Pmacs's word-processor input is
+%     "besides" the keyboard handler's, so a Pmacs window keeps its own
+%     (standard_editor.esp KANA-KANJI CONVERSION) and this handler leaves
+%     its keys alone (INFERENCE; a Pmacs window is one that answers
+%     get_interpreter/2, the held pmacs_window selector);
+%   - the museum video simpos.wmv@108-113 (SCREENSHOT, notes/video.md §2,
+%     line 69): the band's first line echoes the romaji typed after `>`
+%     (`>jinnkou_`), then shows the hiragana `じんこう` and the numbered
+%     candidates `0.人工 1.人口 2.じんこう`; its second line is the key help
+%     `>MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE…`; IPSJ 36239 p6's screen
+%     (SCREENSHOT, eyed at 600 dpi) the same band in full:
+%     `>MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.`
+%
+% THE HANDLER (INFERENCE unless marked):
+%   - PF10 (`PF10=ON_OFF`) turns it on and off.  While it is off, or the
+%     selected window is a Pmacs window, every key goes to the window as
+%     typed (coordinator.esp key/3);
+%   - on, a letter typed is kept by the handler, not given to the window,
+%     and the band shows `>` and the letters and `_` (the video); DEL or
+%     BS takes the last letter back; PF7 (`PF7=CANCEL`) drops them; with
+%     no letters kept, every other key goes to the window as typed;
+%   - SPACE converts: the letters read as romaji (kana_kanji_dictionary.esp
+%     THE ROMAJI) are the reading, and its options are the dictionary's
+%     candidates for the whole reading, then the reading (both screens:
+%     the reading last); a reading with no line of its own is cut into
+%     the longest pieces the dictionary has and offered as the pieces'
+%     first candidates, then the reading (OURS, the segmentation of
+%     standard_editor.esp); with no dictionary, the reading alone.  The
+%     band shows the reading and the first ten options numbered (both
+%     screens), the option shown first;
+%   - while choosing: SPACE the next option (IPSJ 114007's "next
+%     candidate"), a digit takes that numbered option, RETURN takes the
+%     one shown, PF7 goes back to the letters, PF0 PF3 PF4 the kanji,
+%     hiragana, katakana conversion (standard_editor.esp manage_key/2:
+%     the kinds IPSJ 36239 p6's screen lists), PF1 PF2 PF5 PF6 beep, any
+%     other key takes the one shown and is then handled as typed;
+%   - RETURN with letters kept and no conversion gives the window the
+%     reading (the romaji read as kana), not converted;
+%   - what is taken goes to the window code by code, as keys typed
+%     (window typed/2), and the band is drawn again as before.
+% PF16, the candidate menu (`MENU(PF16)`), is not stood in here: the
+% handler runs in the coordinator's event loop, which a menu read would
+% block (Pmacs's own conversion has it).  It beeps (pmacs.md §9.3).
+
+class kana_kanji_keyboard has
+
+% OURS representation: `switch` on or off (PF10); the letters kept; while choosing,
+% the reading, the options (strings), the one shown (its index) and its
+% codes (a MANAGE key may show a text that is not an option)
+attribute switch := off, letters := [], reading := [], opts := [], index := 0, text := [];
+
+% :key(#kana_kanji_keyboard, W, Code) -- OURS selector: the key Code
+% typed for the selected window W (coordinator.esp key/3).  Succeeds when
+% the handler took it (and gave W what it made), fails when Code goes to
+% W as typed.  See THE HANDLER.
+% INTERPOLATED (selector and body OURS): see the head comment.
+:key(_, W, _) :- :method(W, get_interpreter, 2), !, fail;
+:key(Class, W, pf#10) :- !, switched(Class, W);
+:key(Class, _, _) :- Class!switch == off, !, fail;
+:key(Class, W, Code) :- Class!opts \== [], !, choosing(Class, W, Code);
+:key(Class, _, Code) :- letter(Code), !,
+        appended(Class!letters, [Code], L), Class!letters := L,
+        typed_band(Class);
+:key(Class, _, _) :- Class!letters == [], !, fail;
+:key(Class, W, Code) :- kept_key(Class, W, Code);
+
+local
+
+switched(Class, W) :- Class!switch == on, !,
+        Class!switch := off, cleared(Class),
+        :draw(#status_band), :retitled(#coordinator, W);
+switched(Class, _) :- Class!switch := on, typed_band(Class);
+
+cleared(Class) :- Class!letters := [], Class!reading := [], Class!opts := [],
+        Class!index := 0, Class!text := [];
+
+% a key while letters are kept and no conversion is shown
+kept_key(Class, _, Code) :- space_code(Code), !, converted(Class);
+kept_key(Class, _, Code) :- rubout(Code), !,
+        dropped_last(Class!letters, L), Class!letters := L, typed_band(Class);
+kept_key(Class, W, key#cr) :- !,
+        reading_of(Class!letters, R), taken(Class, W, R);
+kept_key(Class, _, pf#7) :- !, Class!letters := [], typed_band(Class);
+kept_key(Class, W, Code) :-
+        reading_of(Class!letters, R), taken(Class, W, R), :typed(W, Code);
+
+% a key while the options are shown
+choosing(Class, _, Code) :- space_code(Code), !,
+        count(Class!opts, 0, N), next_index(Class!index, N, K),
+        shown(Class, K);
+choosing(Class, W, Code) :- digit_value(Code, K), count(Class!opts, 0, N), K < N, !,
+        nth(Class!opts, K, S), codes_of(S, Cs), taken(Class, W, Cs);
+choosing(Class, W, key#cr) :- !, taken(Class, W, Class!text);
+choosing(Class, _, pf#7) :- !,
+        Class!opts := [], Class!reading := [], Class!text := [], typed_band(Class);
+choosing(Class, _, pf#0) :- !, shown(Class, 0);
+choosing(Class, _, pf#3) :- !, Class!text := Class!reading, choice_band(Class);
+choosing(Class, _, pf#4) :- !,
+        :katakana(#kana_kanji_dictionary, Class!reading, K), Class!text := K,
+        choice_band(Class);
+choosing(_, W, Code) :- beeped_key(Code), !, :beep(W);
+choosing(Class, W, Code) :-
+        taken(Class, W, Class!text),
+        again(Class, W, Code);
+
+% after a conversion taken by another key, the key as if typed now
+again(Class, W, Code) :- :key(Class, W, Code), !;
+again(_, W, Code) :- :typed(W, Code);
+
+beeped_key(pf#1);
+beeped_key(pf#2);
+beeped_key(pf#5);
+beeped_key(pf#6);
+beeped_key(pf#16);
+
+% SPACE on the letters: the reading and its options, the first shown
+converted(Class) :-
+        reading_of(Class!letters, R),
+        options(R, Opts),
+        Class!reading := R, Class!opts := Opts,
+        shown(Class, 0);
+
+shown(Class, K) :-
+        nth(Class!opts, K, S), codes_of(S, Cs),
+        Class!index := K, Class!text := Cs,
+        choice_band(Class);
+
+% the codes Cs given to W as typed; the handler empty again, the band
+% drawn as before (still on: the prompt)
+taken(Class, W, Cs) :-
+        cleared(Class),
+        typed_codes(W, Cs),
+        typed_band(Class);
+
+typed_codes(_, []);
+typed_codes(W, [C | Cs]) :- :typed(W, C), typed_codes(W, Cs);
+
+reading_of(Letters, R) :- :romaji(#kana_kanji_dictionary, Letters, R);
+
+% the options of reading R (see THE HANDLER)
+options(R, Opts) :- :loaded(#kana_kanji_dictionary), !, loaded_options(R, Opts);
+options(R, [S]) :- string_of(R, S);
+
+loaded_options(R, Opts) :- :candidates(#kana_kanji_dictionary, R, Cands), !,
+        string_of(R, S), appended(Cands, [S], Opts);
+loaded_options(R, [P, S]) :- pieces(R, Ps), Ps \== R, !,
+        string_of(Ps, P), string_of(R, S);
+loaded_options(R, [S]) :- string_of(R, S);
+
+% the codes of each longest piece's first candidate (a code that starts
+% no piece kept)
+pieces([], []) :- !;
+pieces(Cs, Out) :-
+        :longest(#kana_kanji_dictionary, Cs, K, [C | _]), !,
+        drop(Cs, K, R), codes_of(C, Cc), pieces(R, Rest), appended(Cc, Rest, Out);
+pieces([C | R], [C | Out]) :- pieces(R, Out);
+
+% THE BAND (the video's first line while letters are typed; the
+% screens' reading and options while choosing; the key help verbatim)
+typed_band(Class) :-
+        string_of(Class!letters, L),
+        :append(#string, [">", L, "_"], Row),
+        :show_conversion(#status_band, Row, ">MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.");
+choice_band(Class) :-
+        string_of(Class!reading, R),
+        band_row(Class!opts, 0, Pieces),
+        :append(#string, [R, "    " | Pieces], Row),
+        :show_conversion(#status_band, Row, ">MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.");
+
+band_row([], _, []) :- !;
+band_row(_, 10, []) :- !;
+band_row([S | Ss], K, [L | Ps]) :-
+        digit_string(K, D), :append(#string, [D, ". ", S, " "], L),
+        band_row(Ss, K + 1, Ps);
+
+digit_string(K, D) :- new_string(D, 1, 16), value(16#"2330" + K, C), set_string_element(D, 0, C);
+
+% the letters kept: letters, `-` and `'` (the romaji table's), as the
+% keyboard gives them (JIS: 16#2341 .. 16#235A, 16#2361 .. 16#237A,
+% 16#215D, 16#2147) or ASCII
+letter(C) :- C >= 16#"2361", C =< 16#"237A", !;
+letter(C) :- C >= 16#"2341", C =< 16#"235A", !;
+letter(16#"215D") :- !;
+letter(16#"2147") :- !;
+letter(C) :- C >= 97, C =< 122, !;
+letter(C) :- C >= 65, C =< 90, !;
+letter(45);
+letter(39);
+
+
+space_code(32);
+space_code(16#"2121");
+
+rubout(127);
+rubout(8);
+
+digit_value(C, D) :- C >= 16#"2330", C =< 16#"2339", !, value(C - 16#"2330", D);
+digit_value(C, D) :- integer(C), C >= 48, C =< 57, value(C - 48, D);
+
+next_index(K, N, 0) :- K + 1 >= N, !;
+next_index(K, _, K1) :- value(K + 1, K1);
+
+nth([X | _], 0, X) :- !;
+nth([_ | R], K, X) :- nth(R, K - 1, X);
+
+drop(Cs, 0, Cs) :- !;
+drop([_ | Cs], K, R) :- drop(Cs, K - 1, R);
+
+dropped_last([], []);
+dropped_last([_], []) :- !;
+dropped_last([C | Cs], [C | R]) :- dropped_last(Cs, R);
+
+appended([], L, L);
+appended([X | R], L, [X | T]) :- appended(R, L, T);
+
+count([], N, N);
+count([_ | R], N0, N) :- count(R, N0 + 1, N);
+
+codes_of(S, Cs) :- string(S, N, _), codes(S, 0, N, Cs);
+codes(_, I, N, []) :- I >= N, !;
+codes(S, I, N, [C | Cs]) :- string_element(S, I, C), codes(S, I + 1, N, Cs);
+
+string_of(Codes, S) :- count(Codes, 0, N), new_string(S, N, 16), fill(Codes, S, 0);
+fill([], _, _);
+fill([C | Cs], S, I) :- set_string_element(S, I, C), fill(Cs, S, I + 1);
+
+value(V, V);
+
+end.

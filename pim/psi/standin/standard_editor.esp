@@ -681,6 +681,11 @@ attribute typed := 0, last_search := [], package := "user", romaji := 0;
 % between the two (IPSJ 114007 §4); that the choice is a state variable
 % (IPSJ §5) INFERENCE; the name and the default (sequential) OURS.
 attribute kanji_selection := 0;
+% the Pmacs follow-ups (2026-12-14, OURS): while a sequential conversion
+% chooses, where it began and how many codes of later pieces follow the
+% piece shown (the text being converted, drawn underlined:
+% editor_text_buffer.esp THE TEXT BEING CONVERTED)
+attribute conv_from := 0, conv_rest := 0;
 
 % THE BINDINGS (pmacs.md §9; the table's key column).  CIL man/
 % editor.tex:75-76 (m-< m->), :104-117 (c-s, c-r), :121 (c-x c-v), :124
@@ -1798,7 +1803,9 @@ converted(Editor, B, From, To, How) :-
         pieces(Kana, Pieces),
         :move_to(B, From),
         :get_interpreter(Editor!window, I),
+        Editor!conv_from := From,
         selected(Editor, B, I, Editor!kanji_selection, Pieces, From, End, Stop),
+        :clear_converting(B),
         :clear_input_start(B),
         marked(How, B, From), :move_to(B, End), :message(Editor, ""),
         stopped(I, Stop);
@@ -1836,6 +1843,7 @@ selected(Editor, B, I, 1, [{P, Cands} | Ps], Pos, End, Stop) :- !,
         selected(Editor, B, I, 1, Ps, Pos + Len, End, Stop);
 selected(Editor, B, I, Sel, [{P, Cands} | Ps], Pos, End, Stop) :-
         options(P, Cands, Opts), put_option(B, Pos, P, Opts, Len),
+        rest_length(Ps, 0, Rest), Editor!conv_rest := Rest,
         chosen(Editor, B, I, P, Opts, Pos, 0, Len, Next, Len1),
         band_restored(Editor),
         went_on(Editor, B, I, Sel, Next, Ps, Pos + Len1, End, Stop);
@@ -1866,6 +1874,7 @@ put_option(B, Pos, P, [S | _], Len) :-
 chosen(Editor, B, I, P, Opts, Pos, K, Len, Next, Len1) :-
         band_shown(P, Opts),
         :move_to(B, Pos + Len),
+        :set_converting(B, Editor!conv_from, Pos + Len + Editor!conv_rest),
         :refresh(Editor!window),
         :next_input(I, X),
         choice_key(Editor, B, I, P, Opts, Pos, K, Len, X, Next, Len1);
@@ -1881,10 +1890,44 @@ choice_key(Editor, B, I, P, Opts, Pos, K, Len, pf#16, Next, Len1) :- !,
         menu_index(P, Opts, Id),
         menu_taken(Editor, B, I, P, Opts, Pos, K, Len, Id, Next, Len1);
 choice_key(_, _, _, _, _, _, _, Len, key#cr, next, Len) :- !;
+choice_key(Editor, B, I, P, Opts, Pos, K, Len, X, Next, Len1) :- manage_key(X, How), !,
+        managed(Editor, B, P, Opts, Pos, Len, How, L1),
+        chosen(Editor, B, I, P, Opts, Pos, K, L1, Next, Len1);
 choice_key(_, B, _, P, _, Pos, _, Len, X, {stop, none}, N) :- cancel_key(X), !,
         string_of(P, S), string(S, N, _),
         :delete(B, Pos, Pos + Len), :move_to(B, Pos), :insert_string(B, S);
 choice_key(_, _, _, _, _, _, _, Len, X, {stop, X}, Len);
+
+% PF0-PF6, the key help's `PF0-PF6=MANAGE_KEY` (IPSJ 36239 p6, the museum
+% video simpos.wmv@112, SCREENSHOT): what each does is not printed.  The
+% same screen's buffer lists the kinds of conversion, `変換には、漢字変換、
+% 単語変換、文節変換、ひらがな変換、カタカナ変換などがある。` (SCREENSHOT,
+% eyed at 600 dpi); the keys are read as choosing among them, in that
+% order (INFERENCE): PF0 kanji (the dictionary's first candidate), PF3
+% hiragana (the reading), PF4 katakana (the reading's kana as katakana).
+% PF1 (word) and PF2 (phrase) conversion and PF5, PF6 are not read
+% anywhere: the key is taken and beeps (an owner decision, pmacs.md
+% §9.3).  The choice goes on after each (OURS).
+manage_key(pf#0, kanji);
+manage_key(pf#1, none);
+manage_key(pf#2, none);
+manage_key(pf#3, hiragana);
+manage_key(pf#4, katakana);
+manage_key(pf#5, none);
+manage_key(pf#6, none);
+
+% a MANAGE key's text in place of the Len codes at Pos; L1 its length
+managed(_, B, _, Opts, Pos, Len, kanji, L1) :- !, replaced_option(B, Pos, Len, Opts, 0, L1);
+managed(_, B, P, _, Pos, Len, hiragana, L1) :- !,
+        string_of(P, S), replaced_string(B, Pos, Len, S, L1);
+managed(_, B, P, _, Pos, Len, katakana, L1) :- !,
+        :katakana(#kana_kanji_dictionary, P, Kt), string_of(Kt, S),
+        replaced_string(B, Pos, Len, S, L1);
+managed(Editor, _, _, _, _, Len, none, Len) :- :beep(Editor!window);
+
+replaced_string(B, Pos, Len, S, L1) :-
+        string(S, L1, _),
+        :delete(B, Pos, Pos + Len), :move_to(B, Pos), :insert_string(B, S);
 
 cancel_key(control#"g");
 cancel_key(pf#7);

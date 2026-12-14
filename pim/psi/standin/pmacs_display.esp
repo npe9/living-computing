@@ -189,7 +189,22 @@ marks(D, B, A, L, Top, H, R0) :-
         cell(S, G, E, A, L, M, Top, H, R0, D!cols, [], C1),
         input_at(B, I),
         cell(S, G, E, A, L, I, Top, H, R0, D!cols, C1, Cells),
-        :set_marks(D!pane, Cells);
+        :set_marks(D!pane, Cells),
+        underlined(S, G, E, A, L, B, Top, H, R0, D!cols, U),
+        :set_underlines(D!pane, U);
+
+% THE TEXT BEING CONVERTED (2026-12-14; editor_text_buffer.esp, the note of
+% that name): each code of it that is shown, its cell underlined
+% (window_pane.esp set_underlines/2), as the mark's cells are found
+underlined(S, G, E, A, L, B, Top, H, R0, Cols, U) :-
+        :get_converting(B, From, To), !,
+        under_cells(S, G, E, A, L, From, To, Top, H, R0, Cols, [], U);
+underlined(_, _, _, _, _, _, _, _, _, _, []);
+
+under_cells(_, _, _, _, _, P, To, _, _, _, _, U, U) :- P >= To, !;
+under_cells(S, G, E, A, L, P, To, Top, H, R0, Cols, U0, U) :-
+        cell(S, G, E, A, L, P, Top, H, R0, Cols, U0, U1),
+        under_cells(S, G, E, A, L, P + 1, To, Top, H, R0, Cols, U1, U);
 
 active_marks(D, upper, B, Top1, H1, _, _, _) :- !, marks(D, B, 0, 0, Top1, H1, 0);
 active_marks(D, lower, B, _, _, Top2, H2, R2) :- marks(D, B, 0, 0, Top2, H2, R2);

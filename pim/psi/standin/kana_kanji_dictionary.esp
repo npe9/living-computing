@@ -69,7 +69,21 @@ attribute text := 0, size := 0;
 % INTERPOLATED (selector and body OURS): see THE ROMAJI; pmacs.md §9 row J.
 :romaji(Class, Codes, Kana) :- romaji(Codes, Kana);
 
+% :katakana(#kana_kanji_dictionary, Codes, Kata) -- OURS selector (the
+% Pmacs follow-ups, 2026-12-14): Codes (JIS codes) with each hiragana
+% (16#2421 ぁ .. 16#2473 ん) made the katakana of the same row (16#2521
+% ァ .. 16#2573 ン: JIS X 0208 rows 4 and 5 are laid out alike); other
+% codes kept.  カタカナ変換, one of the conversions IPSJ 36239 p6's screen
+% lists (SCREENSHOT; standard_editor.esp manage_key/2).
+% INTERPOLATED (selector and body OURS): basis above.
+:katakana(_, Codes, Kata) :- katakana(Codes, Kata);
+
 local
+
+katakana([], []);
+katakana([C | Cs], [K | Ks]) :- C >= 16#"2421", C =< 16#"2473", !,
+        value(C + 16#"0100", K), katakana(Cs, Ks);
+katakana([C | Cs], [C | Ks]) :- katakana(Cs, Ks);
 
 dictionary(Class, S, N) :- Class!text \== 0, !, S = Class!text, N = Class!size;
 dictionary(Class, S, N) :-
