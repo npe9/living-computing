@@ -44,6 +44,9 @@
 %     standard_editor.esp); with no dictionary, the reading alone.  The
 %     band shows the reading and the first ten options numbered (both
 %     screens), the option shown first;
+%     The option shown is drawn after the reading in 「」 (OURS: Pmacs
+%     shows it in the buffer; this handler gives the window nothing
+%     until an option is taken, so the band is where it is seen);
 %   - while choosing: SPACE the next option (IPSJ 114007's "next
 %     candidate"), a digit takes that numbered option, RETURN takes the
 %     one shown, PF7 goes back to the letters, PF0 PF3 PF4 the kanji,
@@ -178,9 +181,9 @@ typed_band(Class) :-
         :append(#string, [">", L, "_"], Row),
         :show_conversion(#status_band, Row, ">MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.");
 choice_band(Class) :-
-        string_of(Class!reading, R),
+        string_of(Class!reading, R), string_of(Class!text, T),
         band_row(Class!opts, 0, Pieces),
-        :append(#string, [R, "    " | Pieces], Row),
+        :append(#string, [R, " 「", T, "」  " | Pieces], Row),
         :show_conversion(#status_band, Row, ">MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.");
 
 band_row([], _, []) :- !;

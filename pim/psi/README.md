@@ -136,6 +136,14 @@ What to do:
   one shared `main`, and an exited Pmacs's text came back in the next;
   `test_live.py` LiveFaults test_pmacs_own_buffers). The kill (yank)
   store stays shared, so C-y in one Pmacs yanks what another killed.
+- **Kana-kanji input** (2026-12-14): F1-F12 are PF0-PF11 and Shift-F1 to
+  Shift-F7 are PF12-PF18 (`tools/wininput.py`), so F11 is PF10, F8 is
+  PF7 and Shift-F5 is PF16. In a Pmacs window, F11 switches word-processor
+  mode and ESC \ converts (`../docs/simpos/subsystems/pmacs.md` §9.2
+  row J). In any other window, F11 turns the keyboard handler's
+  conversion on and off. Letters wait in the band; SPACE converts and
+  gives the next option; RETURN or a digit takes one; F8 cancels; F1, F4
+  and F5 give kanji, hiragana and katakana (§9.6).
 - **Option is Meta** (2026-12-13, INFERENCE, the Emacs convention):
   Pmacs's meta is the ESC prefix only, so Option + key is sent as ESC,
   then the key: Option-x is M-x, Option-v is ESC v. Plain ESC then a key

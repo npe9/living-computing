@@ -1141,8 +1141,8 @@ attribute conv_from := 0, conv_rest := 0;
 %     piece;
 %   - after it, the point at the converted text's end, no input start
 %     point, and for a region the mark at its start (INFERENCE).
-% Not drawn: 36239 p6 underlines the converted text (`洗濯する事が`);
-% here it is not underlined (pmacs.md §9.3).
+% 36239 p6 underlines the converted text (`洗濯する事が`): drawn while a
+% sequential conversion chooses, since 2026-12-14 (pmacs.md §9.6 (a)).
 % INTERPOLATED (bodies OURS): see KANA-KANJI CONVERSION.
 :escape(Editor, 16#"2140", convert_region);
 :command(Editor, pf#10, word_processor_mode);
