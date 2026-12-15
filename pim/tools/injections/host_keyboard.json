@@ -1,0 +1,43 @@
+{
+ "about": "psi/test_live.py's host-layout tests (2026-12-14, the host keyboard's characters: winview --text C messages, simpos_live text_code/Input.text); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_live.py::test_host_text,test_live_winview_text,test_live_winview,test_us_layout,test_live_keys"
+ ],
+ "injections": [
+  {
+   "name": "yen_not_mapped",
+   "file": "tools/simpos_live.py",
+   "old": "        ch = '\\uffe5'                      # a JIS keyboard's yen key: the yen sign",
+   "new": "        pass",
+   "expect": ["test_host_text"]
+  },
+  {
+   "name": "ascii_by_codec",
+   "file": "tools/simpos_live.py",
+   "old": "    if ' ' <= ch <= '~':\n        return W.jis(ch)",
+   "new": "    if ' ' <= ch <= '}':\n        return W.jis(ch)",
+   "expect": ["test_host_text"]
+  },
+  {
+   "name": "alt_not_meta",
+   "file": "tools/simpos_live.py",
+   "old": "        self.ad.record(1, code, 0, 0, 2 if self.alt else 0, t)",
+   "new": "        self.ad.record(1, code, 0, 0, 0, t)",
+   "expect": ["test_host_text"]
+  },
+  {
+   "name": "synthetic_keys_suppressed",
+   "file": "tools/winview/winview.c",
+   "old": "    if (textmode && k->windowID && (unsigned)s < SDL_NUM_SCANCODES) {",
+   "new": "    if (textmode && (unsigned)s < SDL_NUM_SCANCODES) {",
+   "expect": ["test_live_winview"]
+  },
+  {
+   "name": "text_not_sent",
+   "file": "tools/winview/winview.c",
+   "old": "    send_time(e->timestamp);\n    send_msg('C', t, n);",
+   "new": "    send_time(e->timestamp);",
+   "expect": ["test_live_winview_text"]
+  }
+ ]
+}

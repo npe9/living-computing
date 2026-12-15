@@ -154,18 +154,45 @@ What to do:
   Pmacs's meta is the ESC prefix only, so Option + key is sent as ESC,
   then the key: Option-x is M-x, Option-v is ESC v. Plain ESC then a key
   still works.
-- **The keyboard layout**: keys are read by their US position (the HID
-  usage = SDL's scancode, `tools/wininput.py` HOST and KEYS), not by the
-  macOS input source. A US keyboard types what is printed on its keys
-  (every printable US character checked, `test_live.py` LiveFaults
-  test_us_layout); on another layout each key gives the character a US
-  keyboard has at that position (on a JIS Mac keyboard, Shift-2 gives
-  `@`, the key right of P gives `[`). The typed character is the PSI's
-  full-width JIS code (`'` is 16#2147, drawn as the font's apostrophe).
-  Not mapped (reported on stderr and dropped): the keypad but Enter,
-  Home, End, Page Up/Down, the ISO key left of Z (HID 0x64), the JIS keys
-  ¥, ろ, 英数 and かな; Caps Lock does nothing (OURS). Cmd keys stay with the
-  viewer (Cmd-S saves the frame shown).
+- **The keyboard layout** (since 2026-12-14, owner: "fix the keyboard to
+  match the keyboard on the host machine"): characters come from the
+  host's own layout and input method. The viewer runs with `--text`
+  (SDL's text input), so each key that types a character sends that
+  character, and `tools/simpos_live.py` gives it its JIS X 0208 code. On a
+  JIS keyboard `@` `[` `]` `:` `^` `_` `"` `¥` type what is printed on
+  their keys (`¥` is 16#216F; Option-¥, a Mac JIS keyboard's backslash,
+  is `\`, 16#2140). Kana and kanji committed by the Japanese input
+  method arrive as their codes (euc_jp; half-width kana as full-width),
+  and the stand-in fonts draw them. Printing ASCII gets the same code as
+  before, so a US keyboard types exactly what it did (`test_live.py`
+  LiveFaults test_us_layout, test_host_text). A character JIS X 0208
+  lacks (e.g. `€`) is reported on stderr and dropped. Ctrl keys, Return,
+  Backspace, Delete, Tab, Esc, the arrows, F-keys, Insert, Pause and keypad
+  Enter are still read by their key position, as before. Option + key
+  is Meta (ESC, then the layout's own unshifted character). The 英数/かな
+  keys switch the Mac's input method and reach SIMPOS as nothing (a
+  stderr note). Keypad digits type with Num Lock on. Caps Lock does
+  nothing (OURS). Cmd keys stay with the viewer (Cmd-S saves the frame
+  shown). `tools/simpos.sh --keys us` keeps the old way: every key is
+  read by its US position, through `tools/wininput.py`'s HOST and KEYS
+  (the board's tables), whatever the layout.
+  Not tried by hand on the owner's Mac. Kotoeri's committed text uses
+  the same SDL path as the Linux test below, and keys typed while it
+  composes stay with it (SDL_TEXTEDITING), but no automated check covers
+  that composing state.
+- **Linux** (2026-12-14): `tools/linux_container_test.sh` builds a
+  Debian bookworm image (SDL2 2.26.5, Xvfb, XTest). In it, it builds the
+  viewer, runs `tools/simpos.sh` and presses physical keys by X keycode
+  under `setxkbmap jp` and then `us`. Under `jp`, the key at US `[`
+  reaches the coordinator as `@` 16#2177, and `]`'s as `[`. The others:
+  `'` gives `:`, `=` gives `^`, Shift-2 gives `"`, the ろ key with Shift
+  gives `_`, and the ¥ key gives `\` (X's `jp` keymap gives that key
+  backslash, not yen). Under `us` the same keys give `[ ] ' = @`, and
+  the JIS-only keys are dropped. For both, the viewer's frame equals the
+  replayed record. PASS, 2026-12-14. Xvfb needs `-noreset`: without it,
+  the server resets when its last client leaves, and setxkbmap's layout
+  is lost. No source change was needed for Linux. Screens:
+  `../docs/simpos/screens/live_keyboard_1_linux_jp.png`, `live_keyboard_2_kana.png`.
 - **Save memory**: 1,310,720 words since 2026-12-13 (16 screens,
   INFERENCE from TM-225 p10; `docs/simpos/subsystems/window.md` "Save
   memory size"), so many overlapping windows can be raised; until then

@@ -38,11 +38,25 @@ Alt (Option on a Mac) as Meta (2026-12-13, INFERENCE, the Emacs
 convention): Alt + a character key is ESC (27), then the key, so Option-x
 is Pmacs's M-x and Option-v its ESC v (Pmacs's meta is the ESC prefix
 only; meta# keys are not stood in).  Until 2026-12-13 the code went alone.
-THE LAYOUT: tools/wininput.py reads a key by its US position (the HID
-usage = SDL's scancode, not the macOS input source), so a US keyboard
-types what is printed on its keys (psi/test_live.py LiveFaults); other
-layouts get the US character of each position (psi/README.md "Using
-SIMPOS live").
+THE LAYOUT (2026-12-14, owner: "fix the keyboard to match the keyboard on
+the host machine"): `live` runs the viewer with --text, so a key that
+types a character arrives as the character the host's layout (or input
+method) gives, winview's C message, not as its key position: a JIS
+keyboard types `@` `[` `:` `^` `¥` `_` where its keys say so, and a
+Japanese input method's committed kana and kanji arrive too.  Each
+character is its JIS X 0208 code (text_code below): printing ASCII as
+wininput.KEYS gives it for the same character (so a US keyboard types
+exactly what it did; psi/test_live.py LiveFaults test_us_layout and
+test_host_text), `¥` the yen sign 16#216F, half-width katakana as
+full-width, everything else by Python's euc_jp codec (the codes kl0's Str
+decodes); a character with no JIS X 0208 code is reported on stderr and
+dropped.  Ctrl and Alt keys, Return, Backspace, Tab, Esc, the arrows,
+F-keys, Insert, Delete, Pause and keypad Enter still come as keys (K) by
+their US position, as before; Alt + a character key comes as the
+layout's own character (Meta: ESC, then it), except Option-yen, the Mac
+JIS keyboard's backslash, which stays the backslash.  `live --keys us` keeps the
+old way, every key by its US position (wininput.py HOST and KEYS, the
+board's tables): what a US keyboard prints, on any layout.
 OURS MOUSE ALTERNATES (for a Mac trackpad): Option (Alt) held with the
 left button is the middle button (the window manipulator).  The system
 menu is the PSI's: the right button twice (mouse#rr).
@@ -51,6 +65,8 @@ THE EVENT FILE (OURS), one event a line, MS the session's milliseconds:
     MS K DOWN USAGE      a key (USAGE hex), as winview's K
     MS M X Y             the mouse at (X, Y), as winview's M
     MS B BUTTON DOWN X Y a button (0 l, 1 m, 2 r), as winview's B
+    MS C HEX             a typed character, by its Unicode code point (hex),
+                         one of winview's C message's (2026-12-14)
     MS Q                 a quiet moment: what the adapter holds is one batch
     MS S PROGRAM         start a window M10 program (OURS harness below)
 `--record F` writes a live session's events in this form, `replay` runs
@@ -76,6 +92,7 @@ Use:
     tools/winview/build.sh                    # once: SDL2 (brew install sdl2)
     python3 -I tools/simpos_live.py live [--start debugger|login|none]
             [--program exshow|cal|select] [--record F.events] [--scale N]
+            [--keys us]
     python3 -I tools/simpos_live.py live --program mendels [--pimos PROMPT.pkl]
             [--record F.events] [--scale N]
     python3 -I tools/simpos_live.py live --pimos LINK.pkl   (KL1 development:
@@ -180,6 +197,46 @@ class LiveAdapter(WH.Adapter):
             self.out.append((t, ['key', espc.PF_BASE + a]))
 
 
+YEN = 0x216f                    # JIS X 0208 1-79, the yen sign ('\uffe5' by euc_jp)
+_HALFWIDTH_KANA = range(0xff61, 0xffa0)
+
+
+def text_code(ch):
+    """The JIS X 0208 code of a typed character CH (winview's C), or None
+    (THE LAYOUT in the module header; OURS rules)."""
+    if ' ' <= ch <= '~':
+        return W.jis(ch)                    # as wininput.KEYS gives the character
+    if ch == '\u00a5':
+        ch = '\uffe5'                      # a JIS keyboard's yen key: the yen sign
+    try:
+        b = ch.encode('euc_jp')
+    except UnicodeEncodeError:
+        return None
+    if len(b) == 2 and b[0] >= 0xa1 and b[1] >= 0xa1:
+        return (b[0] & 0x7f) << 8 | (b[1] & 0x7f)
+    return None
+
+
+def text_chars(text):
+    """TEXT (a C message's) as the characters to code: half-width katakana
+    as full-width (NFKC, which also joins a voiced mark to its kana)."""
+    if not any(ord(c) in _HALFWIDTH_KANA for c in text):
+        return text
+    import unicodedata
+    out, run = [], ''
+    for c in text:
+        if ord(c) in _HALFWIDTH_KANA:
+            run += c
+            continue
+        if run:
+            out.append(unicodedata.normalize('NFKC', run))
+            run = ''
+        out.append(c)
+    if run:
+        out.append(unicodedata.normalize('NFKC', run))
+    return ''.join(out)
+
+
 class Input:
     """Raw viewer events -> the coordinator's events (the module header)."""
 
@@ -189,6 +246,22 @@ class Input:
         self.alt = set()
         self.held = {}          # a viewer button -> the PSI button it went down as
         self.errors = 0
+        self.dropped = 0        # typed characters with no JIS X 0208 code
+
+    def text(self, cp, t):
+        """A typed character (winview's C, by code point): its JIS code as
+        a key; with Alt held, Meta (ESC first: LiveAdapter)."""
+        code = text_code(chr(cp))
+        if code is None:
+            self.dropped += 1
+            say('typed U+%04X %r has no JIS X 0208 code: dropped' % (cp, chr(cp)))
+            return
+        if self.alt and code == YEN:
+            # Option-yen is the backslash on a Mac JIS keyboard (OURS: the
+            # macOS convention kept, not Meta + yen)
+            self.ad.record(1, W.jis('\\'), 0, 0, 0, t)
+            return
+        self.ad.record(1, code, 0, 0, 2 if self.alt else 0, t)
 
     def key(self, down, usage, t):
         if usage in ALT_USAGES:
@@ -230,6 +303,8 @@ class Input:
             self.move(a[0], a[1], t)
         elif typ == 'B':
             self.button(a[0], a[1], a[2], a[3], t)
+        elif typ == 'C':
+            self.text(a[0], t)
 
 
 def parse_line(ln):
@@ -241,6 +316,8 @@ def parse_line(ln):
         return (t, 'K', [int(w[2]), int(w[3], 16)])
     if typ in ('M', 'B'):
         return (t, typ, [int(v) for v in w[2:]])
+    if typ == 'C':
+        return (t, 'C', [int(w[2], 16)])
     if typ == 'Q':
         return (t, 'Q', [])
     if typ == 'S':
@@ -252,6 +329,8 @@ def fmt(ev):
     t, typ, a = ev
     if typ == 'K':
         return '%d K %d %02x' % (t, a[0], a[1])
+    if typ == 'C':
+        return '%d C %04x' % (t, a[0])
     return ' '.join([str(t), typ] + [str(v) for v in a])
 
 
@@ -664,6 +743,11 @@ class Viewer:
             elif typ == 'B':
                 b, d, x, y = struct.unpack('>BBHH', p[:6])
                 out.append((self.stamp(), 'B', [b, d, x, y]))
+            elif typ == 'C':
+                # typed text (winview --text): one event a character
+                t = self.stamp()
+                for ch in text_chars(p.decode('utf-8', 'replace')):
+                    out.append((t, 'C', [ord(ch)]))
             elif typ == 'Q':
                 self.closed = True
                 out.append((self.now(), 'X', []))
@@ -693,6 +777,9 @@ def live(argv):
                          '(winfb BADSAVE): use --start login or none')
     record = argv[argv.index('--record') + 1] if '--record' in argv else None
     scale = argv[argv.index('--scale') + 1] if '--scale' in argv else '1'
+    keys = argv[argv.index('--keys') + 1] if '--keys' in argv else 'host'
+    if keys not in ('host', 'us'):
+        raise SystemExit("simpos_live: --keys host (the default: the host's layout) or us")
     viewer = os.environ.get('WINVIEW', WINVIEW)
     if not os.path.exists(viewer):
         raise SystemExit('simpos_live: no viewer at %s: run tools/winview/build.sh first' % viewer)
@@ -713,6 +800,8 @@ def live(argv):
     # shrinks it to the display as before (OURS)
     if '--fit' not in argv and '--no-fit' not in extra:
         extra = ['--no-fit'] + extra
+    if keys == 'host':
+        extra = ['--text'] + extra      # THE LAYOUT (the module header)
     vp = subprocess.Popen([viewer, 'v.sock', '--scale', scale] + extra, cwd=d)
     cwd = os.getcwd()
     os.chdir(d)                         # the socket's path is short (sun_path)
