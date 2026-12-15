@@ -536,7 +536,6 @@ MODELS = {
 # HELD USAGE and meaning (INFERENCE) is at its entry in FORWARD.
 FORWARD_SRC = """class cil_simpos has
 :hash_add_contents_with_key(C, I, L) :- add_pairs(L, I);
-:process_catch_for_specified_throw(C, P, O, M, A, T) :- :refute(O, M, A);
 :window_activate(C, W, How) :- :activate(W);
 :list_add_contents(C, L, []) :- !;
 :list_add_contents(C, L, [X | Xs]) :- :add(L, X), :list_add_contents(C, L, Xs);
@@ -554,12 +553,6 @@ FORWARD = {
          'HELD USAGE cil ms_mdm.esp module_info (the compiled module\'s tables, '
          '`:add_contents_with_key(Index, Key_assign_list)`); INFERENCE: each {Object, Key} put, '
          'as put_contents_with_key/2 without the clear'),
-    ('simpos##process', 'instance', 'catch_for_specified_throw', 5):
-        ('process_catch_for_specified_throw',
-         'HELD USAGE cil ms_etl.esp:61-73 (the syntax expanders, tag syntax_error) and es_wks.esp:426-428 '
-         '(the workspace goal, tag abort): `:catch_for_specified_throw(Process, Object, Method, Args, Tag)`, '
-         'the stand-in\'s /6 form (psi/standin/process.esp) without its Name; as /6: no throw is modelled, '
-         'the goal :Method(Object, Args...) is run'),
     ('simpos##pmacs_window', 'instance', 'activate', 2):
         ('window_activate',
          'HELD USAGE cil ms_msm.esp message_boy create_window/2 (:503-516), `:activate(Window, mouse)` on '
@@ -1123,6 +1116,109 @@ MODELS[('simpos##library', 'class', 'make_package', 2)] = library_make_package
 MODELS[('simpos##library', 'class', 'change_environment_in_package', 3)] = succeed
 
 
+# The workspace's variable information VI.  HELD (cil es_wks.esp:924, the
+# whiteboard's get_variable/2): `CVI = {0,b([],V_name,V,[]),b([],V,
+# V_name,[])}`, a vector {0, VT, ST} of two two_three_trees, VT from each
+# variable's name (a string) to the variable and ST back (es_wks.esp:
+# 895-902 send_variable/4 builds the same pair with add_at/5), read with
+# get_variable_tree({_,VT,_},VT) (:568) and show_variables/5's
+# `:get_contents(#two_three_tree,VT,VL)` [{Str,Value}|R] (:526-534); the
+# empty VI is [] (es_utl.esp get_new_info/1).  The workspace reads a goal
+# with `:gett(Command_window,Goal,[],CVI)` (:356) and the SIMPOS gett/4 of
+# the stand-in (psi/standin/pmacs_window.esp, INFERENCE) gives its table as
+# a list [{Name, Var}, ...] (kl1graph's form): in the CIL session the
+# workspace command window's gett/4 from [] gives {0, VT, ST} (OURS
+# conversion; the 0 kept as the held literal has it, its meaning UNKNOWN)
+def vi_term(pairs):
+    """{0, VT, ST} of [(name Str, Var)] (two_three_tree's OURS lists)"""
+    import kl0 as K
+    import two_three_tree as T
+    vt = T._term([(T._probe(n)[0], n, v) for n, v in pairs])
+    st = T._term([(T._probe(v)[0], v, n) for n, v in pairs])
+    return K.Vec([0, vt, st])
+
+
+def vi_pairs(vi):
+    """[(name, Var)] of a VI ([] or {_, VT, _})"""
+    import kl0 as K
+    import two_three_tree as T
+    vi = K.deref(vi)
+    if vi == K.NIL:
+        return []
+    if isinstance(vi, K.Vec) and len(vi.args) == 3:
+        return [(k, v) for _s, k, v in T._items(vi.args[1])]
+    raise K.Refusal('simpos', 'variable information %r' % (vi,))
+
+
+def workspace_term_of_line(held):
+    def model(m):
+        import kl0 as K
+        w = K.deref(m.x[0])
+        if not (isinstance(w, K.Instance) and w.cid == 'spec_es##workspace_command_window'
+                and K.deref(m.x[3]) == K.NIL):
+            return held(m)
+        vo, v = m.x[4], K.Var()
+        m.x[4] = v
+        held(m)
+        lst = K.deref(v)
+        if isinstance(lst, K.Var):          # the line did not read: failed
+            return None
+        pairs = []
+        while isinstance(lst, K.Cons):
+            e = K.deref(lst.args[0])
+            pairs.append((K.deref(e.args[0]), e.args[1]))
+            lst = K.deref(lst.args[1])
+        if not m.unify(vo, vi_term(pairs)):
+            return m.fail()
+        return None
+    return model
+
+
+def merge_variable_tree(m):
+    """:merge_variable_tree(#variable_symbolizer, OVI, CVI, ^NVI) (a class
+    of SIMPOS's or the SPEC environment's, not held: census row
+    CLS-variable_symbolizer).  HELD USAGE es_wks.esp:493-499 exec_goal/4:
+    OVI the workspace's top-level variables, CVI the goal's, NVI set as the
+    new top-level ones before the goal runs (manual workspace.tex §2.1
+    "トップ・レベル変数の保持", the variable menu).  INFERENCE: a name in
+    both is one variable (CVI's unified with OVI's: a goal that names a
+    top-level variable gets its value); NVI has OVI's names and CVI's new
+    ones.  Body OURS"""
+    import kl0 as K
+    old, cur = vi_pairs(m.x[0]), vi_pairs(m.x[1])
+    seen = {n.text if isinstance(n, K.Str) else n: v for n, v in old}
+    out = list(old)
+    for n, v in cur:
+        k = n.text if isinstance(n, K.Str) else n
+        if k in seen:
+            if not m.unify(seen[k], v):
+                return m.fail()
+        else:
+            seen[k] = v
+            out.append((n, v))
+    return m.proceed() if m.unify(m.x[2], vi_term(out)) else m.fail()
+
+
+def process_catch_for_specified_throw(m):
+    """:catch_for_specified_throw(Process, Object, Method, Args, Tag).  HELD
+    USAGE cil ms_etl.esp:61-73 (the syntax expanders, tag syntax_error) and
+    es_wks.esp:426-428 (the workspace goal, tag abort); the stand-in's /6
+    form (psi/standin/process.esp) without its Name.  As /6: no throw is
+    modelled, the goal :Method(Object, Args...) is run -- by the dynamic
+    call itself (kl0 Machine.refute, as tools_simpos process_catch5), not
+    by a send of refute/3: the workspace_command class defines its own
+    refute/3 (es_wks.esp:1105-1112, a goal interpreted in the workspace's
+    environment), and a send of refute/3 reached it (OBSERVED 2026-12-15:
+    `environment.` ran as the goal exec_goal_with_abort_situation/3 in the
+    spec environment, and the workspace printed 実行が中止されました)"""
+    obj, meth, args = m.x[0], m.x[1], m.x[2]
+    m.x[0], m.x[1], m.x[2] = meth, args, obj
+    return m.refute()
+
+
+MODELS[('simpos##process', 'instance', 'catch_for_specified_throw', 5)] = process_catch_for_specified_throw
+
+
 def character_to_uppercase(m):
     """character to_uppercase/3 (SIMPOS's class character; not printed or
     held).  HELD USAGE: cil ms_msm.esp prompt making (:236-246),
@@ -1337,10 +1433,21 @@ def install_models(m):
     # them elsewhere), the limits not kept.  set_key_assign/4 (es_wks.esp
     # :1462 set_command/2, `:set_key_assign(Command_window, Object, do_menu,
     # command_table)`): INFERENCE, a key of the window bound to an editor
-    # command; OURS: not bound (the session drives the command menu with
-    # the mouse, workspace.tex §ワークスペースの起動と終了)
+    # command; OURS: not bound (so a click on the command menu does not reach
+    # the editor: the session types the command do_menu would write, WORKSPACE)
     for sel, n in (('set_max_depth', 2), ('set_max_length', 2), ('set_key_assign', 4)):
         m.models[('simpos##as_inferior', 'instance', sel, n)] = succeed
+    # put_back/2 (HELD USAGE es_wks.esp:1412-1413, workspace_command_window
+    # `after:gett(Pmacs_window,_,_,_) :- :put_back(Pmacs_window,key#lf)`):
+    # INFERENCE, the code given back to the window's input, read next.  OURS:
+    # not given back (each line typed here is read whole by getl/2, so the
+    # line feed after the term has no reader to reach)
+    m.models[('spec_es##workspace_command_window', 'instance', 'put_back', 2)] = succeed
+    # the workspace's variable information (VI)
+    T6 = ('simpos##pmacs_window', 'class', 'term_of_line', 6)
+    if T6 in m.models:
+        m.models[T6] = workspace_term_of_line(m.models[T6])
+    m.models[('simpos##variable_symbolizer', 'class', 'merge_variable_tree', 4)] = merge_variable_tree
     for key, (meth, _why) in FORWARD.items():
         m.models[key] = forward(meth, key[3])
     # The SPEC back end hands each module to the library as a class term
@@ -1449,6 +1556,10 @@ def install_models(m):
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
     'spec_item': (977, 637),
+    'spec_es': (1053, 708),     # coordinator_2's capsule list (screen cil_5)
+    'workspace': (1120, 604),   # the selection menu (screen cil_6)
+    'cil': (1075, 567),         # the capsule selection menu (screen cil_8)
+    'idle': (300, 400),         # on no window (screens cil_7, cil_8)
 }
 MENU = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
 COORDINATOR = [('coordinator', ['click l %d %d' % POS['spec_item'], 'quiet'])]
@@ -1464,9 +1575,41 @@ INSTALL = [('shell', ['click l %d %d' % (730, 652), 'quiet']),
 # after the install, the coordinator again (its capsules now include those
 # INSTALL catalogued), from the system menu
 AFTER = [('menu_2', MENU[0][1]), ('coordinator_2', COORDINATOR[0][1])]
+# the manual's session (HELD man/workspace.tex §2.5, PRINTED in the
+# manual): "コーディネータ・メニューでspec_esを選択すると、選択メニューが
+# 表示されます。その中のworkspaceを選択すると、ワークスペースが起動され
+# ます"; then §環境の設定: the command menu's 「モジュール」, its
+# 「環境を設定する」, the capsule cil, and the prompt becomes "CIL>"
+def command(text):
+    """a line typed in the workspace's command window.  After reading it
+    the workspace polls its variable menu once (top_level_interpret/2,
+    es_wks.esp:287-290, sense_variable/2 read_sense/2), which gives way
+    (psi/standin/basic_window.esp read_sense/2, kl0 process_give_way); a
+    mouse move then (OURS, a place on no window) is the input that lets
+    it go on, as any input would"""
+    return typed(text) + ['moveto %d %d' % POS['idle'], 'quiet']
+
+
+WORKSPACE = [('spec_es', ['click l %d %d' % POS['spec_es'], 'quiet']),
+             ('workspace', ['click l %d %d' % POS['workspace'], 'quiet']),
+             # 「モジュール」 then 「環境を設定する」: the held do_menu/1
+             # (es_wks.esp:1590-1626) writes the chosen command's name and
+             # "." in the command window and ends the line (put_window/3),
+             # so the workspace reads the command `environment.` (exec_goal
+             # environment, :437).  OURS route: the two clicks are replaced
+             # by typing that line -- a click on the command menu does not
+             # reach the command window's editor here (its key assign,
+             # set_key_assign/4 do_menu, is modelled as succeeding only)
+             ('environment', command('environment.')),
+             # the capsule selection menu (「どれを?」, screen cil_8): cil;
+             # the prompt becomes "CIL>" (workspace.tex §環境の設定)
+             ('cil', ['click l %d %d' % POS['cil'], 'quiet']),
+             # workspace.tex §ゴールの実行 (PRINTED): the goal and its answer
+             # `A => {a/1}`, `B => 1`, `yes`
+             ('goal', command('A = {a/1},  B= A!a.'))]
 ROUTES = {'start': MENU + COORDINATOR,
           'install': MENU + INSTALL,
-          'session': MENU + INSTALL + AFTER}
+          'session': MENU + INSTALL + AFTER + WORKSPACE}
 
 
 def script(upto=None, route='start'):

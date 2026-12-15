@@ -110,3 +110,127 @@ end.'''
         # gen/1's other answers and aa's second clause both cut: one
         # answer; X=9 (no gen answer) reaches the second clause
         self.assertEqual([self.run_('a', x) for x in (2, 9)], ['[[2, 2]]', '[[9, none]]'])
+
+
+class Shared(unittest.TestCase):
+    """The shared rows CIL needed, each on a small case (no archive): the
+    reader (psi/esp_reader.py, psi/mendels_simpos.py read_one), the SPEC
+    back end's `` (cil.unsuppress), constant macros (cil.macro_constant),
+    two_three_tree (psi/two_three_tree.py) and the session classes
+    hash_set and character (cil.SIMPOS_SRC and MODELS)."""
+
+    def read(self, text):
+        import kl0 as K
+        import mendels_simpos as MS
+        pool = [('^', 'xfy', 200), ('!', 'xfx', 100)]
+        out, rest = [], text
+        while rest.strip():
+            r = MS.read_one(K, rest, pool)
+            if r is None:
+                break
+            t, rest = r
+            out.append(t)
+        return out
+
+    def shape(self, t):
+        """T's text with its variables as _"""
+        import re
+        return re.sub(r'_G\d+', '_', repr(t))
+
+    def test_reader_braces(self):
+        # `{}` the empty vector (INFERENCE, cil_pst.spec:245)
+        self.assertEqual([self.shape(t) for t in self.read('X = {}.')], ['{=,_,{}}'])
+
+    def test_reader_functional(self):
+        # a name followed by `(` with no space is a functional term, an
+        # operator or not (cil_pst.spec `^(...)`, cil_tst.spec `@@(`)
+        self.assertEqual([self.shape(t) for t in self.read('f(^(a,b)).')], ['{f,{^,a,b}}'])
+        self.assertEqual([self.shape(t) for t in self.read('g(@@(a)).')], ['{g,{@@,a}}'])
+
+    def test_reader_next_clause(self):
+        # read_one's rest after a clause ending in `N-1,...)`: the next
+        # clause's `-1` is read whole (cil_tst.spec same_vector/3)
+        self.assertEqual([self.shape(t) for t in self.read('same(N-1,X,Y).\nsame(-1,_,_).')],
+                         ['{same,{-,_,1},_,_}', '{same,-1,_,_}'])
+
+    def test_unsuppress(self):
+        # ``(h(f(X)) :- unify(X, L/V)) as a method: each compound argument
+        # of the head and of the body goal keeps a `` (espc reads L/V as a
+        # structure, not a division)
+        import kl0 as K
+        import cil
+        X, L, V = K.Var(), K.Var(), K.Var()
+        A = K.Atom
+        meth = K.Vec([A(':-'), K.Vec([A('h'), K.Vec([A('f'), X])]),
+                      K.Vec([A('unify'), X, K.Vec([A('/'), L, V])])])
+        self.assertEqual(self.shape(cil.unsuppress(K.Vec([A('``'), meth]))),
+                         '{:-,{h,{``,{f,_}}},{unify,_,{``,{/,_,_}}}}')
+
+    def test_macro_constant(self):
+        import kl0 as K
+        import cil
+        a = K.Str('a')
+        self.assertEqual(cil.macro_constant(K, K.Vec([K.Atom('#'), a])), a.codes()[0])
+        s = K.Str('ab')
+        self.assertIs(cil.macro_constant(K, K.Vec([K.Atom('#'), K.Atom('string'), s])), s)
+        self.assertIsNone(cil.macro_constant(K, K.Vec([K.Atom('f'), a])))
+
+    def machine(self, src):
+        import espc
+        import kl0 as K
+        ts, failed = espc.compile_text(src, 'user')
+        self.assertFalse(failed)
+        return K.Machine(espc.library(ts))
+
+    def test_two_three_tree(self):
+        import kl0 as K
+        import two_three_tree as T
+        m = self.machine('''class t has
+:put(C, T, O, Key, T2) :- :add_at(#two_three_tree, T, O, Key, T2);
+:get(C, T, O, Key) :- :get_at(#two_three_tree, T, O, Key);
+:rm(C, T, O, Key, T2) :- :remove_at(#two_three_tree, T, O, Key, T2);
+:all(C, T, L) :- :get_contents(#two_three_tree, T, L);
+end.''')
+        T.install(m)
+
+        def call(sel, args):
+            return K.call_class_method(m, 'user##t', sel, args)
+        (r,) = call('put', [K.NIL, K.Atom('one'), K.Str('b'), K.Var()])
+        (r,) = call('put', [r[-1], K.Atom('two'), K.Str('a'), K.Var()])
+        t2 = r[-1]
+        (r,) = call('all', [t2, K.Var()])
+        # in key order: strings by their text
+        self.assertEqual([K.deref(o) for _s, _k, o in T._items(r[-1])], [K.Atom('two'), K.Atom('one')])
+        # a string made anew finds its key (== on the text)
+        self.assertEqual(K.deref(call('get', [t2, K.Var(), K.Str('b')])[0][1]), K.Atom('one'))
+        # any term as a key: by ==, a variable only itself
+        v = K.Var()
+        (r,) = call('put', [K.NIL, K.Atom('x'), v, K.Var()])
+        self.assertEqual(K.deref(call('get', [r[-1], K.Var(), v])[0][1]), K.Atom('x'))
+        self.assertEqual(call('get', [r[-1], K.Var(), K.Var()]), [])
+        (r,) = call('rm', [t2, K.Var(), K.Str('a'), K.Var()])
+        self.assertEqual(K.deref(r[1]), K.Atom('two'))
+        self.assertEqual(len(T._items(r[-1])), 1)
+        # the held one-entry tree b([], Key, Object, []) (es_wks.esp:924)
+        b = K.Vec([K.Atom('b'), K.NIL, K.Str('V'), K.Atom('val'), K.NIL])
+        self.assertEqual(K.deref(call('get', [b, K.Var(), K.Str('V')])[0][1]), K.Atom('val'))
+
+    def test_hash_set_and_character(self):
+        import cil
+        import espc
+        import kl0 as K
+        ts, failed = espc.compile_text(cil.SIMPOS_SRC + '''
+class u has
+:hs(C, L) :- :create(#hash_set, S), :add(S, b), :add(S, a), :add(S, b), :get_contents(S, L);
+:up(C, X, Y) :- :to_uppercase(#character, X, Y);
+end.''', 'simpos')
+        self.assertFalse(failed)
+        m = K.Machine(espc.library(ts))
+        for key, f in cil.MODELS.items():
+            if key[0] == 'simpos##character':
+                m.models[key] = f
+        (r,) = K.call_class_method(m, 'simpos##u', 'hs', [K.Var()])
+        self.assertEqual(repr(r[-1]), '[b,a]')
+        (r,) = K.call_class_method(m, 'simpos##u', 'up', [0x2361, K.Var()])
+        self.assertEqual(r[-1], 0x2341)
+        self.assertEqual(K.call_class_method(m, 'simpos##u', 'up', [0x2330, K.Var()]), [])
