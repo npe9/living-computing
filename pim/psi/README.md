@@ -119,7 +119,7 @@ What to do:
   login dialogue and the tutorial's `:new(#hypocycloid_drawer,Object1).`
   / `:initiate(Object1).` work (the second needs the class compiled).
 - **Pmacs** (`pmacs` item, then sweep the window: left click, move, left
-  click; from either start): type text; C-f C-b C-n C-p C-a C-e C-d C-k, Backspace,
+  click, or a drag from corner to corner; from either start): type text; C-f C-b C-n C-p C-a C-e C-d C-k, Backspace,
   RETURN, C-x C-w (write file), C-x C-f (find file), C-x C-s (save),
   C-x C-z (exit); the right button gives the EDITOR MENU.
 - **The TM-134 tutorial** (`tutorial.py`'s script, by hand): in Pmacs
@@ -130,7 +130,16 @@ What to do:
 - **Clicks are the PSI's**: two clicks of one button within 400 ms AND
   within 8 dots of each other are a double (since 2026-12-13: a `pmacs`
   click followed quickly by the sweep's first corner elsewhere was read
-  as one double click, so the rubber band never started). Option + left
+  as one double click, so the rubber band never started). A left DRAG
+  (pressed, moved more than 8 dots, released) is the PSI's click, move,
+  click: the press clicks at once, so the sweep's rubber band (and
+  RESHAPE's) follows the mouse while the button is held, and the release
+  clicks the other corner (since 2026-12-14, OURS: before, the click came
+  only at the release, so the band showed after the drag;
+  `tools/win_kl0_host.py` Adapter, `test_live.py` LiveFaults (h)). Every
+  left drag clicks twice, so a click that slips more than 8 dots while
+  held is two clicks, and MOVE by a drag places the window at the press;
+  for MOVE, click, move, click. Option + left
   is the middle button: the WINDOW MANIPULATOR, whose SHOW brings a
   covered window to the front (a left click on any visible part of a
   window does too).
