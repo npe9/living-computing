@@ -9,7 +9,17 @@ made from class terms, "undefined type : true", "Error : apply(true,...)"
 definition window's compiles of implication_logic, the default logic,
 Load, structure mode, the right click on goal 1, Prover, DO IT, "Proving
 start ...", and since the F6 tenth milestone (decision F6-10) "Proving
-success !!", then the input editor waits for a key (no kl0 stop).
+success !!", then the input editor waits for a key (no kl0 stop).  Since
+the filter-class milestone (2026-12-14) both routes go on to manual 3.9
+step 3: Extract ("end.", through the RECONSTRUCTED filter classes
+system_filter##nj / ##implication_logic, psi/papyrus_esp/system_filter.esp)
+and execute ("fail!": no P_TERM execution system), then wait for a key.
+
+Injections, OBSERVED 2026-12-14 (tools/injections/papyrus_filter.json,
+the filter-class milestone):
+  nj_filter_identity, implication_filter_identity: test_filter_classes
+    (manual 3.9's program is already normal: the routes cannot tell)
+  filter_classes_not_installed: test_manual_route, test_route
 
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it (a checkout
@@ -122,6 +132,14 @@ def live():
     return sess.m
 
 
+# the end of both routes since the filter-class milestone (2026-12-14):
+# execute has written "fail!" and the main editor waits for a key
+WAIT = 'would suspend: no process is ready: <simpos##process> is suspended'
+WAITING = ['simpos##process:suspend/2 + dispatcher @4', 'simpos##stream @78',
+           'simpos##stream @54', 'simpos##editor_command_interpreter @291',
+           'simpos##editor_command_interpreter @de', 'papyrus##main_editor_window @f2']
+
+
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')
 class Session(unittest.TestCase):
     def test_route(self):
@@ -138,23 +156,31 @@ class Session(unittest.TestCase):
         # window clean-up milestone (2026-12-13: basic_window show/1 keeps
         # an inferior already shown); then manual 3.9 step 3's Extract
         # stops at the filter class of the logic, which no held package
-        # has (system_filter.pak holds only mu)
+        # has (system_filter.pak holds only mu), until the filter-class
+        # milestone (2026-12-14): system_filter##nj RECONSTRUCTED
+        # (papyrus_esp/system_filter.esp, test_filter_classes), so Extract
+        # writes "end." (manual 3.5) and execute "Put program to executor
+        # ..." / "fail!" (no P_TERM execution system: manual p30 "if the
+        # execution system is created"); the editor then waits for a key
         stop, rep = session('start')
-        self.assertEqual(stop, 'simpos: library get_class_object/3: system_filter##nj is not loaded')
+        self.assertEqual(stop, WAIT)
         self.assertEqual(rep['stages'], ['menu', 'papyrus', 'load', 'name', 'theorem',
                                          'type_class', 'ext_class', 'type_a', 'type_b',
-                                         'goal_select', 'prover', 'prover_do_it', 'extract'])
-        self.assertEqual(rep['where'][:2], ['papyrus##my_papyrus_extract @10a',
-                                            'papyrus##my_papyrus_extract @5f'])
+                                         'goal_select', 'prover', 'prover_do_it', 'extract',
+                                         'execute'])
+        self.assertEqual(rep['where'][:6], WAITING)
         # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_1-8); from
         # ext_class on, the F6 eleventh milestone's (the a / b prompts, the
-        # prover's lines)
+        # prover's lines); theorem to ext_class moved at the filter-class
+        # milestone: Load no longer writes "filter class(system(nj)) does
+        # not exist." (editor_lib.esp load_system_main/6)
         self.assertEqual(rep['dots'], {'menu': 124316, 'papyrus': 158722, 'load': 159373,
-                                       'name': 160735, 'theorem': 165252,
-                                       'type_class': 165117, 'ext_class': 164672,
+                                       'name': 160735, 'theorem': 164170,
+                                       'type_class': 164385, 'ext_class': 163590,
                                        'type_a': 163566, 'type_b': 164410,
                                        'goal_select': 164410, 'prover': 163723,
-                                       'prover_do_it': 165392, 'extract': 165743})
+                                       'prover_do_it': 165392, 'extract': 165866,
+                                       'execute': 166217})
 
     def test_manual_route(self):
         # manual 3.9 step 1 (owner decision 2): the definition window
@@ -188,22 +214,25 @@ class Session(unittest.TestCase):
         # set_result_to_buffer presses the proof, my_prover.esp:183-195;
         # papyrus.md FINDING)
         # since the window clean-up milestone (2026-12-13): the pane keeps
-        # its text, and Extract stops at system_filter##implication_logic
+        # its text, and Extract stopped at system_filter##implication_logic
+        # until the filter-class milestone (2026-12-14, test_route): now
+        # "end." and execute's "fail!", manual 3.9 step 3(a)-(b)
         stop, rep = session('manual')
-        self.assertEqual(stop, 'simpos: library get_class_object/3: system_filter##implication_logic is not loaded')
+        self.assertEqual(stop, WAIT)
         self.assertEqual(rep['stages'], [
             'menu', 'papyrus', 'definition', 'macro_mode', 'macro_compile', 'macro_file',
             'macro_user', 'macro_class', 'macro_nature', 'macro_done', 'type_mode',
             'type_file', 'type_macro', 'type_done', 'ext_mode', 'ext_file', 'ext_done',
             'definition_exit', 'setup', 'setup_default', 'setup_logic', 'setup_do_it',
             'load', 'name', 'theorem', 'type_class', 'ext_class', 'type_a', 'type_b',
-            'goal_select', 'prover', 'prover_do_it', 'extract'])
-        self.assertEqual(rep['where'][:2], ['papyrus##my_papyrus_extract @10a',
-                                            'papyrus##my_papyrus_extract @5f'])
+            'goal_select', 'prover', 'prover_do_it', 'extract', 'execute'])
+        self.assertEqual(rep['where'][:6], WAITING)
         # OBSERVED 2026-12-10 (docs/simpos/screens/papyrus_9-17, a selection;
         # prover_do_it 165756 -> 165670 at the F6 tenth milestone, the
         # prover's output; ext_class to prover_do_it moved at the F6
-        # eleventh: the a / b prompts, the blank pane)
+        # eleventh: the a / b prompts, the blank pane; theorem to ext_class
+        # at the filter-class milestone: no "filter class(...) does not
+        # exist." at Load, so from Load on the two routes draw the same)
         self.assertEqual(rep['dots'], {
             'menu': 124316, 'papyrus': 158722, 'definition': 168116, 'macro_mode': 168038,
             'macro_compile': 163384, 'macro_file': 164627, 'macro_user': 165039,
@@ -212,9 +241,9 @@ class Session(unittest.TestCase):
             'type_done': 169351, 'ext_mode': 170566, 'ext_file': 171128, 'ext_done': 169351,
             'definition_exit': 161027, 'setup': 159352, 'setup_default': 165163,
             'setup_logic': 163133, 'setup_do_it': 158722, 'load': 159373, 'name': 160735,
-            'theorem': 165537, 'type_class': 165023, 'ext_class': 163599, 'type_a': 163566,
+            'theorem': 164170, 'type_class': 164385, 'ext_class': 163590, 'type_a': 163566,
             'type_b': 164410, 'goal_select': 164410, 'prover': 163723,
-            'prover_do_it': 165392, 'extract': 165743})
+            'prover_do_it': 165392, 'extract': 165866, 'execute': 166217})
 
 
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')
@@ -240,6 +269,45 @@ class Install(unittest.TestCase):
                   'variable_menu', 'assumption_menu', 'goal_number_window', 'my_pmacs',
                   'string_utility'):
             self.assertTrue(any(i.split('##')[1] == c for i in ids), c)
+
+    def test_filter_classes(self):
+        # the filter classes system_filter##nj and ##implication_logic,
+        # RECONSTRUCTED (papyrus_esp/system_filter.esp: manual p16 "filter
+        # class", p26-27 3.8.2 :evaluate/3; the body the held
+        # system_filter##mu's evaluator, INFERENCE).  The routes' program,
+        # lambda(X,lambda(Y,app(Y,X))), is already normal, so they cannot
+        # tell a filter from the identity; these redexes can
+        import espc
+        import kl0 as K
+        import ptfdump as P
+        import papyrus
+        m = live()
+        data = papyrus.archive()['PACKAGE/system_filter.pak.1']
+        m.lib.load_ptf(data, 'system_filter')
+        for r in P.parse_bytes(data)[2]:
+            K._RECORDS[r['id']] = r
+        papyrus.filter_classes(m)
+        cases = [
+            # beta reduction (nj.ext / implication_i.ext imp_intro, imp_elim)
+            ':evaluate(#system_filter##nj, app(lambda(x,x),c), O), O == c',
+            ':evaluate(#system_filter##implication_logic, app(lambda(x,app(x,x)),c), O), '
+            'O == app(c,c)',
+            # a projection of a pair (nj.ext and_intro, and_eliml)
+            ':evaluate(#system_filter##nj, app(proj(2),[pair,a,b]), O), O == a',
+            # a select on a known side (nj.ext or_elim)
+            ':evaluate(#system_filter##nj, select(l,a,b), O), O == a',
+            # manual 3.9's program, already normal, kept
+            ':evaluate(#system_filter##implication_logic, lambda(x,lambda(y,app(y,x))), O), '
+            'O == lambda(x,lambda(y,app(y,x)))']
+        for i, body in enumerate(cases):
+            src = 'class papyrus_filter_unit%d has\n:go(_) :- %s;\nend.\n' % (i, body)
+            ts, failed = espc.compile_text(src, 'user')
+            self.assertFalse(failed, failed)
+            for t in ts:
+                m.lib.add(t)
+            m.reset()
+            self.assertTrue(K.call_class_method(m, 'user##papyrus_filter_unit%d' % i, 'go', [],
+                                                limit=1), body)
 
     def test_held_clauses(self):
         # F6 eleventh milestone (kl0.load_held_clauses, papyrus.md open

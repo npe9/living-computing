@@ -5,6 +5,7 @@ import pimf
 from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, STRG, CDESC, VECT0, COD, VECT, VDESC
 from guards import FREE_STAMP, sderef, free_refo, fail_alt
 from state import MHOOK
+VECT1 = 0x12       # VECT1o, R19's free-cell stamp (0dc2)
 
 
 def int_operand(m, n):
@@ -281,6 +282,18 @@ def body_builtin_suspend(m, w, refs, pos, prior=()):
     more than one REF.  Injection 'bb_suspend_off' (the old raise)"""
     if 'bb_suspend_off' in pimf.INJECTED:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
+    chain2 = pos == 1 and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+        and 'bb_suspend_chain2_off' not in pimf.INJECTED
+    if chain2:
+        # F4 twenty-seventh milestone (owner decision 35, OBSERVED ipl:boot/0
+        # 13474512, set_vector_element's V: 0d8e 0d8f 0d90 0dc0 0d93 0d94
+        # 0dd2 0de0 0dd9): a chain of two REFo to an unbound variable.  0d93
+        # frees the middle cell (the first REFo's) onto R19 ('[MAR1] <-
+        # MDR1', MDR1 := R19 at 0dc0), the tag VECT1o as 0dc2's; the
+        # suspension then runs on the second REFo as for one.  INFERENCE
+        # (the held words, one case).  Injection 'bb_suspend_chain2_off'
+        free_refo(m, refs[0], VECT1)
+        refs = refs[1:]
     if pos not in (1, 2, 3) or len(refs) != 1 or refs[0][0] not in (REF, REFx) \
             or pos == 3 and 'bb_suspend_pos3_off' in pimf.INJECTED \
             or pos == 2 and 'bb_suspend_pos2_off' in pimf.INJECTED \

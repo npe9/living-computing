@@ -73,6 +73,7 @@ EXCLUDE = [
     (r'ifs/kbms-clp/unix/cuprolog/cupdoc\.tar\.gz$', 'cu-Prolog manual'),
     (r'ifs/kbms-clp/klic/bigqxt/qxtdoc\.tgz$', 'Quixote manual'),
     (r'ifs/exper-apps/klic/alignga/image\.tgz$', 'alignga figures'),
+    (r'^klic\.org/', 'KLIC 3.003 from klic.org (reference runtime; KLIC 2.002 is the oracle in use; klic.org/README.md)'),
 ]
 
 # Held archives a row stands for that the survey's file lists do not name:
@@ -422,9 +423,16 @@ def build():
                   'success !!"; with the held asserted clauses read (F6 eleventh milestone, decisions '
                   'F6-16/17: the macro and type classes\' clauses, HELD, tried in the source\'s order) '
                   'both routes ask the types of a and b, prove a=>(a=>b)=>b and press the proof '
-                  '(`*1.` in the proof buffer); the main pane is drawn blank (a stand-in redraw FINDING)')
-            nxt = ('the main pane\'s redraw after the prover, then manual 3.9 step 3 (Extract, execute) '
-                   '(psi/readme/papyrus.md)')
+                  '(`*1.` in the proof buffer); the main pane keeps goal 1 (window clean-up, 2026-12-13); '
+                  'manual 3.9 step 3 (filter-class milestone, 2026-12-14): Extract writes "Extracting start '
+                  '..." and "end." (manual 3.5) through the filter classes system_filter##nj and '
+                  '##implication_logic, RECONSTRUCTED-FROM-MANUAL (p16, p26-27; the body the held mu '
+                  'filter\'s evaluator, INFERENCE; not held: system_filter.pak holds only mu), the program '
+                  'lambda(X,lambda(Y,app(Y,X))); execute writes "Put program to executor ..." and "fail!" '
+                  '(no P_TERM execution system; manual p30 "if the execution system is created")')
+            nxt = ('the P_TERM execution system (KL1 papyrus.sav on PIMOS) for execute; the pane\'s `*1.` '
+                   'redisplay (pmacs_window stand-in); owner decision: get_class_object on a class not '
+                   'loaded, fail (the held my_extract.esp fallback) or raise (psi/readme/papyrus.md)')
         if name == 'cal_esp':
             # 2026-12-10 (psi/readme/cal_esp.md, psi/test_cal_esp.py)
             cls = 'PARTIAL'

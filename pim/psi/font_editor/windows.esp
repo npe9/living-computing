@@ -1,0 +1,104 @@
+% The PSI font editor (REC-S19), RECONSTRUCTED-FROM-MANUAL: its window and
+% menu classes.  Compiled by psi/espc.py into the package `font_editor`
+% (psi/font_editor.py).  NOT ICOT's code: the program is lost (TM-115
+% prints no ESP source, docs/simpos/subsystems/notes/tm115.md).  The design
+% note, with every label, is psi/readme/font_editor.md.
+%
+% SOURCES: TM-115 "PSI Font Editor Implementation Notes" (Touati, May 1985;
+% docs/nonlocal/lit/trtm/tm0115.pdf) ch. 4 (PDF p39-65) and 6.3 (PDF p92-94);
+% TM-112 "PSI Font Editor User Guide" (tm0112.pdf).
+%
+% LABELS:
+%   - the class names and what each window does: RECONSTRUCTED-FROM-MANUAL
+%     (TM-115 p40-63, p92; TM-112 PDF p18 Appendix A);
+%   - the natures: TM-115 p40-43 prints font_inferior_window = with_
+%     superior_input_buffer, as_input, as_mouse_input, as_output,
+%     as_graphics, user_window; font_superior_window = as_input_buffer,
+%     as_superior, user_window; the menus sash, with_superior_input_buffer,
+%     as_menu, as_multiple_select (or as_multiple_column), as_mouse_input,
+%     user_window.  `user_window` is not stood in: inferior_window takes
+%     its place, as in the held GOG (IFS No.52) go_disp_window and
+%     menu_disp_window (INFERENCE); labeled_sash for sash (OURS, as GOG's);
+%     as_single_select for as_multiple_select (OURS: one item a click is
+%     all the editor reads, TM-115 p105);
+%   - right_click/3 delivering `mouse#r` to the superior's buffer: OURS (the
+%     stand-in coordinator gives the right button to the window under the
+%     mouse; TM-112 PDF p19 B.1 "single right click: stops the font
+%     editor"; TM-115 p106);
+%   - name/2, set_name/2 (the slot TM-115 p28 calls the window's "name"):
+%     RECONSTRUCTED-FROM-MANUAL (TM-115 p28 give_names, p101 execute_order
+%     "asks to the input channel its name").
+
+class font_superior_window has
+
+nature as_superior, as_input_buffer, inferior_window;
+
+instance
+
+attribute name := superior;
+
+% :next_input(W, ^Source, ^Data, ^X, ^Y) -- the next input with the window
+% or menu it came from (TM-115 p105: "read through it, in a single
+% instruction, each input from the user, with the window or the menu
+% through which the input was done").  The method's name is not printed:
+% OURS.  Body OURS: the superior's buffer (basic_window.esp delivered/5).
+:next_input(W, Source, Data, X, Y) :- :get(W!buffer, {Source, Data, _, X, Y});
+
+% :pending(W) -- some input waits (OURS; DRAW mode's "without waiting",
+% TM-115 p85)
+:pending(W) :- :try_to_see(W!buffer, _);
+
+end.
+
+class font_inferior_window has
+
+nature with_superior_input_buffer, labeled_sash, as_output, as_graphics,
+       as_mouse_input, inferior_window;
+
+instance
+
+attribute name := 0;
+
+:name(W, N) :- N = W!name;
+:set_name(W, N) :- W!name := N;
+
+:right_click(W, X, Y) :- !, :delivered(W, 'mouse#r', 'mouse#r', X, Y);
+
+end.
+
+class font_multiple_select_menu has
+
+nature with_superior_input_buffer, labeled_sash, as_menu, as_single_select,
+       as_mouse_input, inferior_window;
+
+instance
+
+attribute name := 0;
+
+:name(W, N) :- N = W!name;
+:set_name(W, N) :- W!name := N;
+
+:right_click(W, X, Y) :- !, :delivered(W, 'mouse#r', 'mouse#r', X, Y);
+
+end.
+
+% TM-115 p42: the multi-column menu has as_multiple_column and no as_menu;
+% here the stand-in as_menu lays a menu's columns (its items_list is a
+% list of columns), so the class is the single-column one's (OURS)
+class font_multiple_select_multi_column_menu has
+
+nature font_multiple_select_menu;
+
+end.
+
+% the windows of the two modes, by TM-115's class names (p43-63, p78, p86;
+% TM-112 PDF p18): font_graphics_window = font_inferior_window (p43)
+class font_graphics_window has nature font_inferior_window; end.
+class font_display_window has nature font_graphics_window; end.
+class pattern_display_window has nature font_graphics_window; end.
+class display_sample_window has nature font_graphics_window; end.
+class pattern_registers_window has nature font_graphics_window; end.
+class horizontal_code_display_window has nature font_inferior_window; end.
+class vertical_code_display_window has nature font_inferior_window; end.
+class as_edit_pattern_window has nature font_inferior_window; end.
+class edit_pattern_window has nature as_edit_pattern_window; end.

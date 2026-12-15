@@ -1446,6 +1446,30 @@ unbound two REFo away, where the held words stop in ref/pu at 0d94
 (JMPF 3 without a set-up). This is an owner question (f4.md
 twenty-sixth, section 5); the recommendation is to read 0d94 as 0d90.
 
+35. **0d94 dispatches like 0d90** (owner, 2026-12-13, the recommended
+    reading of f4.md twenty-sixth section 5). Verified on the held
+    words: the trace is 0d90 0dc0 0d93 0d94, and 0dc0 is CNDF 7 EM1 35,
+    rassy's `case_tag_setup mdr2 2` (HELD-SOURCE), the same set-up 0d8f
+    makes for 0d90, on MDR2 = the cell the walk last read. 0d93 (JMPF 0,
+    CNDF 0) forms none. So 0d94's JMPF 3 takes 0dc0's set-up held across
+    0d93 (`pu.TDAR_HELD_WORDS`, as 354a; f4_count `sve_chain2_tdar_held`,
+    INFERENCE, word-scoped). The only difference between 0d90 and 0d94
+    is MCF EM1 03, rassy's reset_sw00. Rival 2 (tag 09 from 0d93) is the
+    injection `sve_chain2_tdar_0d93`.
+
+**Status (F4 twenty-seventh milestone, ref/pu/readme/f4.md):** decision
+35 is laid. boot0 stays 2030 (37,738 words). boot/0 goes 13474512 ->
+13476457 (75,621,697 words, 152 kinds, end_diff 0). Along the way:
+0d93's S1 value unstamped (TGIF3_S1_PLAIN, as 3346), the suspension on
+a chain of two REFo, REFx chains to a variable in read_variable /
+b_vector_element / switch_on_non_list, 3457 select d = W1c,
+write_marked_value on a REFx to a HOOKx (decision 32's row),
+b_vector_element's decision-25 cells, and an arity-12 goal save (1c3d's
+lc_one, J1_CNDF_WORDS). The stop is pimf's: get_bound_value binds a
+merger input to a message list of more than one cons (the reuse arm's
+loop, 159 held words): pimf work, not an owner question (f4.md
+twenty-seventh, section 5).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 

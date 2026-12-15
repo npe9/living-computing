@@ -19,12 +19,12 @@ Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/r
 
 ## U4a: the Bluespec PU (bsv/PimKl1Pu.bsv; bsv/run_pu_lockstep.sh, pins in ref/pu/u4_lockstep.py)
 - lockstep: 21 runs, 892744 held words matched word for word, stops 203a, 216c,21be,31ee, 219f, 2212, 336a,3378,337d, 4697,46f0,4833, 4e8a matched
-- sweep of the whole WCS (each non-zero word once): 21266 records and 2289 stops identical; with the harness-filled reading groups on (F5, sweep_on): 21575 and 1980
+- sweep of the whole WCS (each non-zero word once): 21266 records and 2289 stops identical; with the harness-filled reading groups on (F5, sweep_on): 21576 and 1979
 - coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 1220 of 18343 non-zero words (6.7%), syspsi 0 of 5213
 - coverage, Bluespec PU in lockstep: image 2 3481 of 18343, syspsi 0 of 5213
 
 ## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)
-- 1192 in all: check_pu 11, u2_append 81, u3_goals 116, u3e_ipl 254, u3e_merger 20, check_hash 5, u3e_packet 30, u3e_atom 3, u3e_blttbl 21, f4_count 651; and f4_segments 48 (--segments-injections), f4_arms 91 (--injections), not in inject_rediff
+- 1211 in all: check_pu 11, u2_append 81, u3_goals 116, u3e_ipl 254, u3e_merger 20, check_hash 5, u3e_packet 30, u3e_atom 3, u3e_blttbl 21, f4_count 670; and f4_segments 48 (--segments-injections), f4_arms 91 (--injections), not in inject_rediff
 
 ## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)
 - 203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe, crr_proceed_short)
