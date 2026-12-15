@@ -54,7 +54,8 @@ FRAMES_ME = {
     'login_prompt': 'f86e4eecff714ec5',
     'login_typed': '2f5272d94deb13bd',
     'login': 'a868565022e78a17',
-    'kill_menu': 'f23b5098413e8db9',
+    # re-measured 2026-12-14: the menu opens over Fig. 6-3's moved window
+    'kill_menu': 'cec8d362155d603d',
     'kill': 'da01a60e8c22981d',
     'shut_down_menu': 'f158d191a9030cea',
     'shut_down': 'a868565022e78a17',

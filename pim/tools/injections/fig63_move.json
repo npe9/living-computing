@@ -1,0 +1,52 @@
+{
+ "about": "psi/readme/pmacs_program.md \"Fig. 6-3's move\" (2026-12-14): window_pane.esp moved/3's frame-to-frame clause for a hidden-part pane moved clear of its old rectangle (owner 2026-12-13: frame-to-frame copy when not overlapping), apart/3, and the tutorial drive's manipulator move (tutorial.py t5_script); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_tutorial.py"
+ ],
+ "injections": [
+  {
+   "name": "frame_to_frame_clause_gone",
+   "file": "psi/standin/window_pane.esp",
+   "old": "moved(Pane, X, Y) :- Pane!hidden_part == yes, apart(Pane, X, Y), !,",
+   "new": "moved(Pane, X, Y) :- Pane!hidden_part == yes, apart(Pane, X, Y), fail, !,",
+   "expect": [
+    "test_disjoint_move_frame_to_frame",
+    "test_unders_cut"
+   ]
+  },
+  {
+   "name": "frame_to_frame_old_under_kept",
+   "file": "psi/standin/window_pane.esp",
+   "old": "        :copy(#bitmap_display, Pane!x, Pane!y, W, H, X, Y, copy),\n        :restore(#save_memory, Old),\n        Pane!under := Under,",
+   "new": "        :copy(#bitmap_display, Pane!x, Pane!y, W, H, X, Y, copy),\n        Pane!under := Under,",
+   "expect": [
+    "test_screens_as_whole_saves",
+    "test_unders_cut"
+   ]
+  },
+  {
+   "name": "apart_takes_overlap",
+   "file": "psi/standin/window_pane.esp",
+   "old": "apart(Pane, X, Y) :- X >= Pane!x + Pane!w, !;",
+   "new": "apart(Pane, X, Y) :- X >= Pane!x, !;",
+   "expect": [
+    "test_frames",
+    "test_screens_as_whole_saves",
+    "test_t5_moved",
+    "test_t5_save_memory",
+    "test_unders_cut"
+   ]
+  },
+  {
+   "name": "fig63_move_not_driven",
+   "file": "psi/tutorial.py",
+   "old": "            ('t5_moved', ['click l %d %d' % FIG63_PLACE, 'quiet'])]",
+   "new": "            ('t5_moved', ['quiet'])]",
+   "expect": [
+    "test_frames",
+    "test_t5_moved",
+    "test_t5_top_left"
+   ]
+  }
+ ]
+}

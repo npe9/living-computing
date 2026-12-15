@@ -217,6 +217,14 @@ DEBUGGER_ITEM = (730, 589)
 OBJECT1_AT = (300, 600)
 OBJECT2_AT = (200, 200)
 DEBUGGER_AT = (1000, 200)
+# Fig. 6-3's move (2026-12-14): MOVE in the window manipulator opened at
+# OBJECT2_AT (MEASURED on the drawn menu, tutorial_t5_manipulator.png);
+# the second window's top-left after the move, MEASURED on TM-134 PDF p68
+# (folio 64) at 300 dpi: its left border 507 px and its top 10 px from the
+# first window's (the screen's 0, 0), 1,888 px to the screen's 1,280 dots
+# (1.475 px a dot): (344, 7), +-2 dots
+MOVE_ITEM = (311, 275)
+FIG63_PLACE = (344, 7)
 
 
 def t5_script():
@@ -226,8 +234,9 @@ def t5_script():
     the debugger (it takes the keyboard back), `:new(#hypocycloid_drawer,
     Object2).`, `:initiate(Object2).` (the default radius 200), a click in
     the second window, the ratio 4.  Fig. 6-3's second window was then
-    moved to the centre with the window manipulator (folio 64's caption);
-    that move is not driven (psi/readme/pmacs_program.md "Fig. 6-3")."""
+    moved to the centre with the window manipulator (folio 64's caption):
+    driven since 2026-12-14, to the place MEASURED on the figure
+    (FIG63_PLACE; psi/readme/pmacs_program.md "Fig. 6-3's move")."""
     return [('t5_debugger', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet',
                              'click l %d %d' % DEBUGGER_ITEM, 'quiet']),
             ('t5_new', ['type :new(#hypocycloid_drawer,Object1).', 'key enter', 'quiet']),
@@ -236,7 +245,14 @@ def t5_script():
             ('t5_new2', ['click l %d %d' % DEBUGGER_AT, 'quiet',
                          'type :new(#hypocycloid_drawer,Object2).', 'key enter', 'quiet']),
             ('t5_initiate2', ['type :initiate(Object2).', 'key enter', 'quiet']),
-            ('t5_ratio2', ['click l %d %d' % OBJECT2_AT, 'quiet', 'type 4', 'key enter', 'quiet'])]
+            ('t5_ratio2', ['click l %d %d' % OBJECT2_AT, 'quiet', 'type 4', 'key enter', 'quiet']),
+            # the caption's move (2026-12-14): the middle button over the
+            # second window opens the window manipulator (coordinator.esp,
+            # OURS menu with TM-125 p8's items), MOVE, the outline follows
+            # the mouse, a left click puts the window's top-left there
+            ('t5_manipulator', ['click m %d %d' % OBJECT2_AT, 'quiet']),
+            ('t5_move', ['click l %d %d' % MOVE_ITEM, 'quiet', 'moveto %d %d' % FIG63_PLACE, 'quiet']),
+            ('t5_moved', ['click l %d %d' % FIG63_PLACE, 'quiet'])]
 
 
 # T1 and T6 (2026-12-10), `--me`: the session from SIMPOS's login to its

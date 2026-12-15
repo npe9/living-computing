@@ -507,6 +507,15 @@ def one_key_a_batch(lines):
 #       came back.  Since 2026-12-14 a Pmacs program's editor
 #       (pmacs_program_editor) keeps a pool of its own, with its own `main`
 #       (OURS; docs/simpos/subsystems/pmacs.md §4.1).
+#   (h) (2026-12-14) "The rubber band still doesn't show up until I am
+#       done dragging": the Adapter made a click only at the button's up,
+#       so during a press-and-drag the coordinator had no first corner and
+#       the moves drew nothing.  Since 2026-12-14 a left drag (a move more
+#       than DCLICK_DOTS from the down while held) sends the down's click
+#       at once and a click at the release (tools/win_kl0_host.py, OURS):
+#       test_drag_sweep_band (the band on the viewer's raster before the
+#       release, hand-like timing), test_adapter_drag, test_drag_manipulator
+#       (RESHAPE by a drag; MOVE by a drag places at the press).
 # Injections, OBSERVED 2026-12-13(tools/inject_run.py
 # tools/injections/live_faults.json, the whole of psi/test_live.py run;
 # each restored, cmp clean):
@@ -526,6 +535,11 @@ def one_key_a_batch(lines):
 #   pmacs_editor_system_pool (pmacs_program_editor buffer_pool/2 answers
 #     the system's pool): test_four_windows_raise, test_pmacs_own_buffers
 #     FAIL
+# and OBSERVED 2026-12-14 (fault (h); the whole table re-run, 8 of 8
+# caught as documented):
+#   drag_click_at_up (the Adapter's self._drag call removed: the click at
+#     the up again): test_adapter_drag, test_drag_manipulator,
+#     test_drag_sweep_band FAIL
 class LiveFaults(unittest.TestCase):
 
     START = 'debugger'
@@ -558,7 +572,50 @@ class LiveFaults(unittest.TestCase):
                 s.ev += [(s.t, 'B', [b, 1, s.x, s.y]), (s.t, 'Q', [])]
                 s.t += hold
                 s.ev += [(s.t, 'B', [b, 0, s.x, s.y]), (s.t, 'Q', [])]
+
+            def drag(s, b, x, y, ms=500, step=12):
+                """Press B here, move to (X, Y) a move every STEP ms over
+                MS ms with a quiet moment every 20 ms (the poll), still
+                held; release() lets go."""
+                s.t += 5
+                s.ev += [(s.t, 'B', [b, 1, s.x, s.y]), (s.t, 'Q', [])]
+                n, q = ms // step, s.t
+                for i in range(1, n + 1):
+                    s.t += step
+                    s.ev.append((s.t, 'M', [s.x + (x - s.x) * i // n, s.y + (y - s.y) * i // n]))
+                    if s.t - q >= 20:
+                        s.ev.append((s.t, 'Q', []))
+                        q = s.t
+                if s.ev[-1][1] != 'Q':
+                    s.ev.append((s.t, 'Q', []))     # a poll at the last move
+                s.x, s.y = x, y
+
+            def release(s, b):
+                s.t += 8
+                s.ev += [(s.t, 'B', [b, 0, s.x, s.y]), (s.t, 'Q', [])]
         return H()
+
+    def run_split(self, ev, ats):
+        """Run EV through one Session; at each event index in ATS (its
+        batch not yet run) a snapshot: the Peer's raster and the
+        coordinator's dialogue and outline -> (session, stop, peer,
+        [snapshot])."""
+        peer = L.Peer()
+        sess = L.Session(L.Screen(peer))
+        inp = L.Input()
+        cuts = [0] + list(ats) + [len(ev)]
+        srcs = [L.file_source(ev[a:b], inp) for a, b in zip(cuts, cuts[1:])]
+        snaps = []
+
+        def nb():
+            while True:
+                b = srcs[len(snaps)]()
+                if b is not None or len(snaps) == len(ats):
+                    return b
+                snaps.append(dict(rows=list(peer.rows), dialogue=str(self.coordinator(sess, 'dialogue')),
+                                  outline=str(self.coordinator(sess, 'outline'))))
+        stop = sess.run(nb)
+        return sess, stop, peer, snaps
 
     def coordinator(self, sess, slot):
         import kl0
@@ -601,6 +658,142 @@ class LiveFaults(unittest.TestCase):
         self.assertEqual(stop.cause, 'would suspend')
         self.assertEqual(str(self.coordinator(sess, 'dialogue')), '[corner,{##,simpos,pmacs},40,60]')
         self.assertEqual(str(self.coordinator(sess, 'outline')), '[40,60,261,241]')
+
+    def band_dots(self, a, b, x, y, w, h):
+        """Of the outline [X, Y, W, H]'s top and bottom rows, the dots in
+        X..X+W-1 that differ between rasters A and B (the band is drawn by
+        exclusive or, so it shows as a difference)."""
+        import winfb
+        n = 0
+        for r in (y, y + h - 1):
+            d = a[r] ^ b[r]
+            n += sum(1 for i in range(x, x + w) if d >> (winfb.W - 1 - i) & 1)
+        return n
+
+    def pmacs_drag(self, corner2, after=None):
+        """The system menu, `pmacs`, then the sweep as a Mac drag from
+        TU.SWEEP's first corner to CORNER2 (hand-like timing) -> (session,
+        stop, peer, the snapshot just before the release, the one just
+        before the press); AFTER(h) adds more events after it."""
+        import tutorial as TU
+        h = self.human()
+        h.glide(*TU.SYSTEM_MENU)
+        h.click(2)
+        h.tick(100)
+        h.click(2)
+        h.tick(1500)
+        h.glide(*TU.PMACS_ITEM)
+        h.click(0)
+        h.glide(*TU.SWEEP[0], 200)
+        h.tick(100)
+        press = len(h.ev)
+        h.drag(0, *corner2)
+        at = len(h.ev)
+        h.release(0)
+        h.tick(1500)
+        if after:
+            after(h)
+        sess, stop, peer, (before, snap) = self.run_split(h.ev, [press, at])
+        return sess, stop, peer, snap, before
+
+    def test_drag_sweep_band(self):
+        # (h) 2026-12-14, the owner: "The rubber band still doesn't show up
+        # until I am done dragging".  A Mac drag (press at the first corner,
+        # moves every 12 ms for 500 ms, held, release at the second): the
+        # band must be on the viewer's raster BEFORE the release, and the
+        # window ends at the release corner (TM-134 §6.5 (3): click, move,
+        # click; the Adapter's drag rule, OURS)
+        import tutorial as TU
+        (x1, y1), (x2, y2) = TU.SWEEP
+        sess, stop, _peer, snap, before = self.pmacs_drag((x2, y2))
+        self.assertEqual(stop.cause, 'would suspend')
+        # mid-drag: the first corner taken, the band from it to the mouse
+        self.assertEqual(snap['dialogue'], '[corner,{##,simpos,pmacs},%d,%d]' % (x1, y1))
+        self.assertEqual(snap['outline'], '[%d,%d,%d,%d]' % (x1, y1, x2 - x1 + 1, y2 - y1 + 1))
+        # ... and on the raster sent to the viewer: its top and bottom rows
+        # differ from the raster before the press along the whole width
+        w, h = x2 - x1 + 1, y2 - y1 + 1
+        self.assertEqual(before['outline'], '[]')
+        self.assertEqual(self.band_dots(before['rows'], snap['rows'], x1, y1, w, h), 2 * w)
+        # after the release: no dialogue, the Pmacs window at the swept place
+        self.assertEqual(str(self.coordinator(sess, 'dialogue')), '[]')
+        self.assertEqual(str(self.coordinator(sess, 'outline')), '[]')
+        self.assertEqual(self.top_xy(sess), (x1, y1))
+
+    def test_adapter_drag(self):
+        # (h) the Adapter's drag rule (OURS): a left press moved more than
+        # DCLICK_DOTS while held is a click at the down AT ONCE (before the
+        # release), its moves streamed, and a click at the release; a press
+        # that moves less is the plain click at the up; the middle (Option +
+        # left) and right buttons keep the click at the up, so mouse#rr
+        # and the manipulator are as before
+        def run(b, dx, dy):
+            a = L.LiveAdapter()
+            a.record(4, b, 100, 100, 1, 0)
+            seen = []
+            for i in range(1, 5):
+                a.record(5, 0, 100 + dx * i, 100 + dy * i, 0, 10 * i)
+                a.quiet(10 * i + 5)
+                seen.append([e for _t, e in a.out])
+            a.record(4, b, 100 + 4 * dx, 100 + 4 * dy, 0, 60)
+            a.quiet(2000)
+            return seen, [e for _t, e in a.out]
+        seen, out = run(0, 30, 20)
+        self.assertEqual(seen[0], [['mouse', 'l', 100, 100], ['move', 130, 120]])
+        self.assertEqual(out, [['mouse', 'l', 100, 100], ['move', 130, 120], ['move', 160, 140],
+                               ['move', 190, 160], ['move', 220, 180], ['mouse', 'l', 220, 180]])
+        # jitter within DCLICK_DOTS: one click, at the down, after the up
+        seen, out = run(0, 2, 1)
+        self.assertEqual(seen[-1][-1:], [['move', 108, 104]])
+        self.assertEqual(out[-1], ['mouse', 'l', 100, 100])
+        self.assertEqual(sum(1 for e in out if e[0] == 'mouse'), 1)
+        for b, n in ((1, 'm'), (2, 'r')):
+            seen, out = run(b, 30, 20)
+            self.assertEqual([e for s in seen for e in s if e[0] == 'mouse'], [])
+            self.assertEqual([e for e in out if e[0] == 'mouse'], [['mouse', n, 100, 100]])
+        # a drag right after a click at the same place: the click stays a
+        # single (no mouse#ll), then the drag's two
+        a = L.LiveAdapter()
+        a.record(4, 0, 100, 100, 1, 0)
+        a.record(4, 0, 100, 100, 0, 90)
+        a.record(4, 0, 100, 100, 1, 200)
+        a.record(5, 0, 200, 200, 0, 220)
+        a.record(4, 0, 300, 300, 0, 400)
+        a.quiet(2000)
+        self.assertEqual([e for _t, e in a.out], [['mouse', 'l', 100, 100], ['mouse', 'l', 100, 100],
+                                                  ['mouse', 'l', 300, 300]])
+
+    def test_drag_manipulator(self):
+        # (h) the manipulator by drag: after the drag-swept Pmacs window,
+        # the middle button (Option + left) on it, then RESHAPE (item 3)
+        # and a drag from (100, 120) to (500, 400): reshaped to those
+        # corners, the band on the raster mid-drag.  MOVE (item 4) by a
+        # drag: the down's click places the window at the PRESS (TM-125
+        # p8's MOVE is a click; the drag's release then only selects the
+        # window under it): the documented cost of the OURS rule
+        def manip(item_dy):
+            def after(h):
+                h.glide(300, 300)
+                h.click(1)
+                h.tick(500)
+                h.glide(400, 300 + item_dy)
+                h.click(0)
+                h.tick(500)
+                h.glide(100, 120)
+                h.tick(100)
+                h.drag(0, 500, 400)
+                h.release(0)
+                h.tick(1500)
+            return after
+        import kl0
+        for dy, want in ((60, [100, 120, 391, 275]), (76, [100, 120, 578, 457])):
+            sess, stop, _peer, _snap, _before = self.pmacs_drag((620, 520), manip(dy))
+            self.assertEqual(stop.cause, 'would suspend')
+            w = kl0.deref(kl0.deref(self.coordinator(sess, 'windows')).args[0])
+            p = kl0.deref(sess.m.get_slot(w, 'pane'))
+            self.assertEqual([kl0.deref(sess.m.get_slot(p, k)) for k in ('x', 'y', 'w', 'h')], want)
+            self.assertEqual(str(self.coordinator(sess, 'dialogue')), '[]')
+            self.assertEqual(str(self.coordinator(sess, 'menu_pane')), '0')
 
     FOUR = [((40, 60), (620, 520)), ((100, 300), (700, 800)), ((300, 100), (1000, 600)),
             ((500, 400), (1200, 900))]
