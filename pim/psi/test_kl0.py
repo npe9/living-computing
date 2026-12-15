@@ -319,18 +319,19 @@ class Table(unittest.TestCase):
                          # pmi 31 get_vector_1, blt e9 if_atomic: INFERENCE from
                          # the mnemonic table (F6 sixth milestone); blt e5 is
                          # KNOWN-PLAINTEXT on utter's CTS.esp:190/196
-                         [('pmi', '31'), ('blt', '0d'), ('blt', '6a'), ('blt', '94'), ('blt', 'e9'),
+                         [('pmi', '31'), ('blt', '0d'), ('blt', '6a'), ('blt', '53'), ('blt', '94'), ('blt', 'e9'),
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
                           ('blt', '18'), ('blt', '12'), ('table', 'cd02'), ('blt', 'e7'),
-                          ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'fd')])
+                          ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'd8'), ('pmi', 'fd')])
         # blt 6a search_string_difference: its shape KNOWN-PLAINTEXT, its
         # sign INFERENCE (decision F6-11, F6 tenth milestone), so the row is.
         # pmi fd jump_external: Utter (IFS No.48, 2026-12-09), a dynamic
         # predicate's stub (tour##tt_belief_system)
         # blt 81 level/1, pmi d9 relative_cut/1, pmi da
         # absolute_cut_and_fail/1: KNOV
-        # (IFS No.21, 2026-12-09), kl0_opcodes.tsv's rows
+        # (IFS No.21, 2026-12-09), kl0_opcodes.tsv's rows; blt 53
+        # complement/2 and pmi d8 absolute_cut/1: CIL (IFS No.40, 2026-12-15)
         # c1, c4: P5b step 4 (area_top_pointer, area_size_limit); 91, c3:
         # P5b step 5 (system_register, area_size)
         m = machine()
@@ -392,8 +393,10 @@ class Table(unittest.TestCase):
         # new_obj_term_cell/2); 203 since the F6 tenth milestone
         # (2026-12-12): blt 6a search_string_difference (INFERENCE: the
         # shape KNOWN-PLAINTEXT, the sign INFERENCE, decision F6-11); 204
-        # with blt 12 value (KWIC question 4, INFERENCE beyond its operands)
-        self.assertEqual(len(rows), 204)
+        # with blt 12 value (KWIC question 4, INFERENCE beyond its operands);
+        # 206 with CIL's blt 53 complement and pmi d8 absolute_cut (INFERENCE,
+        # 2026-12-15, psi/readme/cil.md)
+        self.assertEqual(len(rows), 206)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

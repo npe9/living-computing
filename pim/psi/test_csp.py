@@ -589,7 +589,10 @@ class Scan(unittest.TestCase):
         # 72 since Utter (2026-12-09): pmi 6d (8 cells) and blt 63 (2)
         # 32 since the F6 sixth milestone (2026-12-10): pmi 31 get_vector_1
         # (32 cells), blt e5, e9, f3 (8) (kl0_opcodes.tsv)
-        self.assertEqual(len(self.s['unnamed']), 32)
+        # 23 since CIL (2026-12-15): blt 53 complement and pmi d8
+        # absolute_cut rows (kl0_opcodes.tsv, INFERENCE; 9 cells; the only
+        # table change, MEASURED)
+        self.assertEqual(len(self.s['unnamed']), 23)
         self.assertEqual(c['pmi 31'], 0)
         self.assertEqual(c['pmi f4'], 15)
 
