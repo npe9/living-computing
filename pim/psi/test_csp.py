@@ -414,8 +414,9 @@ class Census(unittest.TestCase):
         # the whiteboard (2026-12-14): success -2, failure +2: class
         # put_whiteboard/2 on the two editors now writes the coordinator's
         # whiteboard, whose write/2 refuses the census's unbound argument
-        # (DERIVED, cal-esp dmenu.esp:862, standin/whiteboard.esp); matched
-        # by count and by that rule, not row by row
+        # (DERIVED, cal-esp dmenu.esp:862, standin/whiteboard.esp); row by
+        # row against origin/master 841191de's stand-ins (2026-12-15): those
+        # two rows (fep_editor, pimos_window_editor), nothing else
         # merged with master 36fbf0d3 (live fault (g)): both, 3,936 / 1,399
         self.assertEqual(dict(out), {'success': 3936, 'failure': 1399, 'refused': 5810, 'step limit': 29,
                                      'exception': 32})

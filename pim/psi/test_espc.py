@@ -3289,7 +3289,9 @@ end.''', 'simpos')
         # the whiteboard (2026-12-14): success -1, failure +1: the editor's
         # class put_whiteboard/2 now writes the coordinator's whiteboard,
         # whose write/2 refuses the census's unbound argument (DERIVED,
-        # dmenu.esp:862); matched by count and that rule: 1,685, 890 / 274 / 503
+        # dmenu.esp:862); row by row against origin/master 841191de's
+        # stand-ins (2026-12-15): pimfep##pimos_window_editor's row only,
+        # nothing else: 1,685, 890 / 274 / 503
         # merged with master 36fbf0d3: both, 1,686, 891 / 274 / 503
         self.assertEqual((len(rows), out), (1686, {'success': 891, 'failure': 274, 'refused': 503, 'exception': 17,
                                                    'step limit': 1}))
