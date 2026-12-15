@@ -213,7 +213,7 @@ endfunction
 function Bool wLongEm1FreeW(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0e0b, 'h3443, 'h3452, 'h3c5e, 'h3da2, 'h4c60: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS base
   Bool blt = False;  // @ LONG_EM1_FREE_W_WORDS blt
-  Bool fam = case (u) 'h0ddb, 'h0e02, 'h0e08, 'h0e0a, 'h0e0d, 'h0e10, 'h3347, 'h3364, 'h3457, 'h511c, 'h560f, 'h572e: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
+  Bool fam = case (u) 'h0ddb, 'h0e02, 'h0e08, 'h0e09, 'h0e0a, 'h0e0d, 'h0e10, 'h3347, 'h3364, 'h3457, 'h511c, 'h560f, 'h572e: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
   Bool pkt = False;  // @ LONG_EM1_FREE_W_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -285,7 +285,7 @@ endfunction
 function Bool wEndPending(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h4cc2: True; default: False; endcase;  // @ END_PENDING_FRAMES base
   Bool blt = False;  // @ END_PENDING_FRAMES blt
-  Bool fam = case (u) 'h1e7b, 'h1e8b, 'h1eac, 'h2216, 'h292a, 'h292d, 'h2931, 'h294d, 'h2985, 'h2995, 'h29a2, 'h29a5, 'h29aa, 'h29ad, 'h29bb, 'h354d, 'h3adc, 'h4ce0, 'h5001, 'h5008, 'h5063, 'h5065, 'h5410, 'h5418: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
+  Bool fam = case (u) 'h1e7b, 'h1e8b, 'h1eac, 'h2216, 'h292a, 'h292d, 'h2931, 'h293d, 'h294d, 'h2985, 'h2995, 'h29a2, 'h29a5, 'h29aa, 'h29ad, 'h29bb, 'h354d, 'h3adc, 'h4ce0, 'h5001, 'h5008, 'h5063, 'h5065, 'h5410, 'h5418: True; default: False; endcase;  // @ END_PENDING_FRAMES fam
   Bool pkt = False;  // @ END_PENDING_FRAMES pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction

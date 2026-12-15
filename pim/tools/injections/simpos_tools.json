@@ -18,8 +18,8 @@
   {
    "name": "command_column_no_make",
    "file": "psi/standin/file_manipulator.esp",
-   "old": "                    {\"make\", string, make, \"\"}]],",
-   "new": "                    {\"mkdir\", string, make, \"\"}]],",
+   "old": "                    {\"make\", string, make, \"\"},\n",
+   "new": "                    {\"mkdir\", string, make, \"\"},\n",
    "expect": [
     "test_command_column_is_printed"
    ]

@@ -58,6 +58,9 @@ line(W, R, Out) :- :get(W!input, C), rest(W, C, R, Out);
 rest(_, debugger_menu, [], debugger_menu) :- !;
 rest(W, debugger_menu, R, Out) :- !, line(W, R, Out);
 rest(W, 13, R, R) :- !, echo(W, 13);
+% the whiteboard (2026-12-14): as standard_io_window.esp's line reader
+rest(W, control#"r", R, Out) :- !, pasted(W, R, R1), line(W, R1, Out);
+rest(W, control#"w", R, Out) :- !, wrote(R), line(W, R, Out);
 rest(W, C, [_ | R], Out) :- rubout(C), !, echo(W, C), rubbed(W), line(W, R, Out);
 rest(W, C, [], Out) :- rubout(C), !, echo(W, C), line(W, [], Out);
 rest(W, C, R, Out) :- echo(W, C), line(W, [C | R], Out);
@@ -76,6 +79,14 @@ rubbed(_);
 
 rubout(8);
 rubout(127);
+
+pasted(W, R, R1) :- :line_codes(#whiteboard, Cs), !, pasted_codes(W, Cs, R, R1);
+pasted(W, R, R) :- :beep(W);
+pasted_codes(_, [], R, R) :- !;
+pasted_codes(W, [C | Cs], R, R1) :- echo(W, C), pasted_codes(W, Cs, [C | R], R1);
+
+wrote(R) :- :write_line(#whiteboard, R), !;
+wrote(_);
 
 reverse([], R, R) :- !;
 reverse([X | Xs], R0, R) :- reverse(Xs, [X | R0], R);

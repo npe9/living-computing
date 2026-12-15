@@ -54,6 +54,11 @@ LABELS = {
     ('simpos##directory', 'class', 'delete', 4):
         'INTERPOLATED (selector and order HELD-SOURCE MENDELS path_name.esp:116, retrieve/4\'s order; TR-524 '
         'Table 3 :delete/i; a miss failing INFERENCE; body OURS)',
+    ('simpos##directory', 'instance', 'purge', 1):
+        'INTERPOLATED (selector and order HELD-SOURCE kappa2 utility/tool/KAPPA_PURGE.ES:21 '
+        '`:purge(Directory)`; the meaning RECONSTRUCTED-FROM-MANUAL TM-401 PDF p11 (folio 10) (7): of the files '
+        'in the remote side\'s current directory, every same-name file but the latest version erased; the same on '
+        'a local directory INFERENCE; TR-524 PDF p9: versions kept until the user purges them; body OURS)',
     ('simpos##directory', 'instance', 'expunge', 1):
         'INTERPOLATED (selector HELD, pimos_directory expunge/3 @13f-142; TR-524 Table 3 :expunge/i; body OURS)',
     ('simpos##directory', 'class', 'parent_directory', 5):
@@ -550,6 +555,28 @@ def install(models, K):
         m.set_slot(node, 'name', K.Str(new))
         m.set_slot(node, 'full_name', K.Str('%s>%s.%d' % (dfull, new, m.get_slot(node, 'version'))))
         m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(new), node]), as_list(keep)))
+        return m.proceed()
+
+    def purge(m):
+        """:purge(Dir) (2026-12-14, LABELS).  Each name's binary files in
+        Dir but its newest version are taken out of the directory for good
+        (抹消, not the deleted list: TM-401's purge, beside its separate
+        expunge of deleted files).  A directory entry is kept.  OURS: a
+        file with no version counts as version 0."""
+        d = directory(m, 0)
+        es = items(m.get_slot(d, 'entries'))
+        newest = {}
+        for e in es:
+            x = K.deref(e.args[1])
+            if isinstance(x, K.Instance) and x.cid == 'simpos##binary_file':
+                n, v = K.deref(e.args[0]).text, K.deref(m.get_slot(x, 'version'))
+                v = v if isinstance(v, int) else 0
+                if n not in newest or v > newest[n][0]:
+                    newest[n] = (v, x)
+        keep = [e for e in es if not (isinstance(K.deref(e.args[1]), K.Instance)
+                                      and K.deref(e.args[1]).cid == 'simpos##binary_file')
+                or newest[K.deref(e.args[0]).text][1] is K.deref(e.args[1])]
+        m.set_slot(d, 'entries', as_list(keep))
         return m.proceed()
 
     def expunge(m):
@@ -1199,6 +1226,7 @@ def install(models, K):
         (('simpos##directory', 'instance', 'find_with_wildcard', 3), find_with_wildcard),
         (('simpos##directory', 'instance', 'delete_with_wildcard', 3), delete_with_wildcard),
         (('simpos##directory', 'instance', 'expunge', 1), expunge),
+        (('simpos##directory', 'instance', 'purge', 1), purge),
         (('simpos##directory', 'class', 'delete', 4), class_delete),
         (('simpos##directory', 'class', 'delete', 3), class_delete3),
         (('simpos##directory', 'class', 'rename', 5), class_rename),

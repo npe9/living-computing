@@ -356,6 +356,47 @@ ad-hoc transfer between tools: "one mouse click" (TR-057 p8). The `From Whiteboa
 Whiteboard` items of the Debugger Menu, Pmacs menu, inspector `from_WB` and the file manipulator
 are its user interface (§5.4; IPSJ 36239 p5-p7).
 
+**The whiteboard, built 2026-12-14** (`psi/standin/whiteboard.esp`; tests `psi/test_whiteboard.py`,
+`test_simpos_shell.py` Menus, `test_simpos_files.py`). Nothing of it is HELD as code. What each
+piece rests on:
+
+| piece | grade | source |
+|---|---|---|
+| a buffer holding one object, put by an expert "as directed by the user", picked by another; no control over processes | PRINTED (prose) | TR-061 PDF p7 (folio 6); TR-057 p8 |
+| meta-commands `write` ("causes the expert to write an object", mediated by the coordinator) and `read` | PRINTED (prose) | TR-061 PDF p8 (folio 7), p6 (read_from_whiteboard, write_to_whiteboard) |
+| keys control#"r" read, control#"w" write | PRINTED (code) | TR-046 PDF p28 = TR-061 PDF p13 |
+| coordinator has-a whiteboard | PRINTED (figure) | TR-061 PDF p12 Fig. 1 |
+| `:whiteboard(#coordinator, WB)`, `:write(WB, Obj)` with an object | USAGE | kappa2 user_if/pb/pcn.esp:4840-4841 |
+| `:get_instance(#coordinator, C)`, `:get_whiteboard(C, WB)`, `:read/2` | USAGE (COPY) | cal-esp deb2.12/dmenu.esp:853-866 |
+| write refuses an unbound term and a stack vector; read fails when empty | DERIVED | dmenu.esp:361-369, :862-864 |
+| **a read takes the object off** | INFERENCE from DERIVED | dmenu.esp:769-774 (the object written back when not used) |
+| Debugger Menu `To whiteboard` / `From whiteboard`: the variables menu (name, value from column 8, `[EXIT]`); `value : `, `variable name> `, a capital first, the variable added | DERIVED (items' place SCREENSHOT) | dmenu.esp:673-800; simpos.wmv@129-137; TM-126 p6 Fig 3 |
+| Pmacs EDITOR MENU `From Whiteboard` / `To Whiteboard` (region out, text in at the point) | RECONSTRUCTED-FROM-MANUAL (items SCREENSHOT) | IPSJ 36239 p5; TM-229 p6 |
+| inspector `from_WB`: inspects the whiteboard's object, which stays | RECONSTRUCTED-FROM-MANUAL (item SCREENSHOT; meaning INFERENCE) | IPSJ 36239 p6 |
+| file manipulator `to whiteboard`: the file's full pathname | RECONSTRUCTED-FROM-MANUAL (item SCREENSHOT; object INFERENCE) | IPSJ 36239 p7 |
+| control#"r" / control#"w" in the line readers (standard_io_window, debugger listener, as_standard_io_window): the text typed in / the line so far written; a line break pasted as a space; an empty read beeps | OURS (keys PRINTED) | per-window key tables: TR-057 p8, TR-061 PDF p6 |
+| Pmacs keeps C-w (kill-region) and C-r (search-backward); it pastes from the EDITOR MENU | INFERENCE (per-window key table, TR-057 p8) | pmacs.md §3.2 |
+| a non-string object as text (Pmacs, control#"r", the Mac): the debugger's print form | OURS | whiteboard.esp text/3 |
+| the macOS clipboard bridge | OURS | tools/simpos_live.py ClipBridge, tools/winview V/P, psi/clipboard.py |
+
+Owner decisions (each a one-line switch, the recommended default in place):
+1. Does a read take the object off? Default yes (`#whiteboard!read_takes`), following the held
+   CAL copy's write-back. The other reading: the object stays and can be pasted again.
+2. What the file manipulator's `to whiteboard` writes: the pathname (default) or the file's text.
+3. How a non-text object reaches the Mac clipboard: its printed form (default,
+   `psi/clipboard.py` term_text), or nothing (the Mac keeps its clipboard).
+4. control#"r" / control#"w" in Pmacs: the Emacs bindings stay (default); TR-046's table would
+   take both keys in every window.
+
+Not built (documented, no behaviour held): the system menu's MEDIA SYSTEMS item `whiteboard`
+(TM-143 p3, TM-181 p3, TM-229 p5), the Librarian's `FROM WHITE BOARD` in its CLASS NAME menu (IPSJ
+36239 p5, TM-229 p6) and Edips's `from_whiteboard` / `to_whiteboard` (TM-126 p6).
+
+Injections, OBSERVED (`tools/injections/whiteboard.json`; `python3 tools/inject_run.py
+tools/injections/whiteboard.json`), 2026-12-15 (after the bridge's letters became V / `MS V`): 16 of 16 caught, each failed set written to that
+file's `expect` and to `psi/test_whiteboard.py`'s header; pmacs_features.json whiteboard_not_put
+re-run on the new body: caught, test_menu_whiteboard.
+
 **1984 coordinator commands** (PRINTED, TR-046 p28): the translation table sends
 `{Cmd,E_process,Arg3,Arg4}` to `#coordinator`, with Cmd one of `kill`, `lull`, `arouse`, `status`,
 `visit`, `memorize`, `broadcast`, `remember`, `invoke_system_menu`, `read`, `write`. Table in §3.4.

@@ -11,7 +11,8 @@ as a user would (psi/simpos_tools.py; psi/readme/simpos_tools.md).  OURS.
    file_manipulator_screens.txt: TM-134 p71's four commands, IPSJ 36239
    p7's eleven items in order); the listing is NAME.TYPE.VERSION in code
    order with the path first; chal> opens CHAL's directory; describe,
-   word count, copy, rename, delete (yes), dump, make answer the
+   word count, copy, rename, delete (yes), dump, to whiteboard (the
+   pathname written, 2026-12-14), make answer the
    dialogue below in the message pane; the disk shows the effects; type
    opens a Pmacs window on the file holding its text; abort takes the
    manipulator's windows away.
@@ -133,6 +134,7 @@ FILES_DIALOGUE = [
     'Delete: meet3.cal.1 ? (yes/no) > yes',
     'Deleted !',
 ] + ['%04x: %s' % (16 * i, ' '.join(['2173'] * 8)) for i in range(8)] + [
+    'Written to the whiteboard',
     'Directory Name > work',
     'Made !',
 ]
@@ -147,7 +149,9 @@ class Files(unittest.TestCase):
     def test_command_column_is_printed(self):
         d = files()
         cols = items(d['m'].get_slot(d['F'], 'columns'))
-        self.assertEqual(labels(cols[1]), printed('commands'))
+        # the four printed ones, then purge (2026-12-14, TM-401's purge,
+        # RECONSTRUCTED-FROM-MANUAL: psi/readme/simpos_disk.md)
+        self.assertEqual(labels(cols[1]), printed('commands') + ['purge'])
 
     def test_popup_is_printed(self):
         d = files()
@@ -180,6 +184,15 @@ class Files(unittest.TestCase):
         self.assertIn('meeting.cal', names)
         work = m.fs_lookup(root, FS.ME + '>work', 0)
         self.assertTrue(isinstance(work, K.Instance) and work.cid == 'simpos##directory')
+
+    def test_to_whiteboard(self):
+        # 2026-12-14: `to whiteboard` (IPSJ 36239 p7) writes the file's full
+        # pathname, a string (INFERENCE, standin/file_manipulator.esp)
+        d = files()
+        m = d['m']
+        wb = K.deref(m.get_slot(K.ClassRef('simpos##coordinator'), 'whiteboard'))
+        self.assertEqual(str(m.get_slot(wb, 'full')), 'yes')
+        self.assertEqual(text(m.get_slot(wb, 'term')), FS.ME + '>chal>meeting.cal.1')
 
     def test_type_opens_pmacs(self):
         d = files()

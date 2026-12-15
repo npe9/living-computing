@@ -223,6 +223,14 @@ def switch_on_non_list_3300(m):
     if refs:
         if len(refs) != 1:
             raise Unreached('switch_on_non_list: a chain of %d to a non-list' % len(refs))
+        if refs[0][0] == REFx and v[0] == ATOM | 1 and 'sonl_refx_atomx_off' not in pimf.INJECTED:
+            # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13476460, HELD
+            # 6 words 3314 3315 2447 2440 2461 241d): a REFx to an ATOMx
+            # (MRB on in its cell): A[x] := the atom MRB off (refx_value,
+            # as read_variable's and switch_on_non_atom's), to the label.
+            # INFERENCE (one case; a REFx to an INTx NOT run).  Injection
+            # 'sonl_refx_atomx_off'
+            v = refx_value(v)
         m.setA(m.x, v)
         if refs[0][0] == REF and v[0] < 0x20 and not kept(v) and 'mar2_free_off' not in pimf.INJECTED:
             # F4 fifth milestone: a REFo to an MRB-off non-list: the shared
@@ -371,10 +379,25 @@ def wait_38c0(m):
     """bound: on (38d4, HELD 41); a REFo to a value: A[x] := it, the cell
     freed with R19's own tag (38c0, HELD 163)"""
     w = m.A(m.x)
-    if w[0] == REFx and m.M(w[1])[0] == HOOK and 'wait_hooked_off' not in pimf.INJECTED:
+    # (a REFx to a HOOKx the same: F4 twenty-eighth milestone, OBSERVED
+    # ipl:boot/0 13483373, HELD the same 10 words 38d4 38f5 3a30 3a32 3a33
+    # 3a3c-3a40; injection 'wait_refx_hookx_off')
+    if w[0] == REFx and (m.M(w[1])[0] == HOOK or m.M(w[1])[0] == HOOK | 1
+                         and 'wait_refx_hookx_off' not in pimf.INJECTED) \
+            and 'wait_hooked_off' not in pimf.INJECTED:
         # F4 fourth milestone (OBSERVED MODEL-STARTED: 200653757 and 10
         # more, a REFx to {HOOKo, goal}: 38d4 -> 38f5 -> 3a30-3a40): a
         # variable some goal already waits on is unbound here: noted
+        note_suspension(m, w)
+        return
+    if w[0] == REF and m.M(w[1])[0] == HOOK | 1 and 'wait_refo_hookx_off' not in pimf.INJECTED:
+        # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 14386325, a REFo
+        # to a HOOKx, HELD the same 10 words 38d4 38f5 3a30 3a32 3a33
+        # 3a3c-3a40, A[x] written {REFx, cell}): the REF made MRB on (the
+        # variable is shared), then noted as the REFx arm above.
+        # INFERENCE (one case).  Injection 'wait_refo_hookx_off'
+        w = (REFx, w[1])
+        m.setA(m.x, w)
         note_suspension(m, w)
         return
     v, refs = sderef(m, w, mhook=True)
@@ -400,7 +423,11 @@ def wait_38c0(m):
         if len(refs) != 1 or refs[0][0] != REF:
             raise Unreached('wait: chain %s to %s' % (refs, fmt(v)))
         m.setA(m.x, v)
-        if v[0] == INT | 1 and 'wait_ref_intx_off' not in pimf.INJECTED:
+        # (an ATOMx the same: F4 twenty-eighth milestone, OBSERVED
+        # ipl:boot/0 14435004, HELD 2 words 38d4 38e1, A[x] := {ATOMo, ..};
+        # injection 'wait_ref_atomx_off')
+        if (v[0] == INT | 1 or v[0] == ATOM | 1 and 'wait_ref_atomx_off' not in pimf.INJECTED) \
+                and 'wait_ref_intx_off' not in pimf.INJECTED:
             # F4 nineteenth milestone (ipl:boot/0 4594, HELD 1 word 38c4): a
             # REFo to an MRB-on INT (a variable get_integer bound at 4587,
             # before any reply): A[x] := the value with its MRB off, as
@@ -472,6 +499,13 @@ def wait_integer_39a0(m):
         return
     if v != (INT, m.c16):
         fail_alt_plus1(m)
+    elif not refs and 'xr_carry_wint_off' not in pimf.INJECTED:
+        # F4 twenty-eighth milestone (decision 34's shadow carried; read at
+        # ipl:boot/0 13478076): an INT held directly and equal, HELD 39a0
+        # 39a1 3985, none of which writes XR: XR as the previous
+        # instruction left it.  INFERENCE (mekbn).  Injection
+        # 'xr_carry_wint_off'
+        m.xr = m.xr_prev
 
 
 @routine('wait_nil')
@@ -677,11 +711,26 @@ def switch_on_non_vector_2401(m):
         829339, 201087205: 2414 -> 2463 -> 0b43-0b65 -> 2464-2469; cell 1
         vs cell 2, both n, NOT discriminated, as wait_vector's)."""
     w = m.A(m.x)
+    direct = w[0] & ~1 != REF
     if w[0] & ~1 == REF:
         # F3 (C) continued (setup.X_TDAR_DEREF): the S stage's dereference;
         # unbound: 241a -> 24b1 A[x] := the last pointer, 3a34-3a40 noted
         # (HELD 1152); a REF to a bound word is not run
-        v, refs = sderef(m, w)
+        # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13480291, HELD 12
+        # words 2401 241a 24b1 24b8 24b2 3a34 3a33 3a3c-3a40): a REFx to a
+        # HOOKx (a hooked variable, shared) is noted as an unbound one, as
+        # switch_on_non_list's (sonl_refx_hookx).  INFERENCE (one case: one
+        # REFx).  Injection 'sonv_refx_hookx_off'
+        if w[0] == REF and m.M(w[1])[0] == HOOK | 1 and 'sonv_refo_hookx_off' not in pimf.INJECTED:
+            # (a REFo to a HOOKx: the same 12 words, A[x] := {REFx, cell},
+            # as wait's; OBSERVED ipl:boot/0 15140930; injection
+            # 'sonv_refo_hookx_off')
+            w = (REF | 1, w[1])
+            m.setA(m.x, w)
+        hk = (0x0b,) if w[0] == REF | 1 and 'sonv_refx_hookx_off' not in pimf.INJECTED else ()
+        v, refs = sderef(m, w, hooked=hk)
+        if v is None and hk and len(refs) != 1:
+            raise Unreached('switch_on_non_vector: %s, a chain to a HOOKx, not run' % fmt(w))
         if v is None and 'sonv_ref_label' in pimf.INJECTED:
             m.jump(m.pc + 2 + sx16(m.M(m.pc + 1)[1]))   # injection: pimm.py's branch, no noting
             return
@@ -720,6 +769,14 @@ def switch_on_non_vector_2401(m):
             raise Unreached('switch_on_non_vector through %s to %s, not run' % (fmt(ref), fmt(v)))
         w = v
     if VECT0 + 2 <= w[0] <= VECT0 + 13:
+        if direct and 'xr_sonv_off' not in pimf.INJECTED:
+            # F4 twenty-eighth milestone (decision 34's shadow; read at
+            # ipl:boot/0 13478076, wait_value 3547): a short vector held
+            # directly, HELD 2401 'XR <- W04' (R04 = {COD, pc + 1}, the A
+            # stage) and no later XR write on 240c 240d 2407 241b 2497
+            # 2496: XR := {COD, pc + 1}.  INFERENCE (mekbn), compared at
+            # every boundary of this arm.  Injection 'xr_sonv_off'
+            m.xr = (pimf.COD, (m.pc + 1) & pimf.M32)
         m.setA(m.y, (INT, (w[0] - VECT0) >> 1))
         m.setR(2, w)
         m.jump(m.pc + 2)

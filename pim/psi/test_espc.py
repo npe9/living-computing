@@ -2335,6 +2335,7 @@ class Standins(unittest.TestCase):
         'simpos##debugger_error', 'simpos##debugger_error_with_retry',      # the CAL debugger (2026-12-13)
         'simpos##debugger_gate', 'simpos##debugger_recorder', 'simpos##debugger_stop_watch',
         'simpos##as_debugger_goal_input', 'simpos##as_debugger_input_buffer_processing',
+        'simpos##whiteboard',                                               # the whiteboard (2026-12-14)
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -3299,7 +3300,14 @@ end.''', 'simpos')
         # live fault (g) (2026-12-14): 1 new inherited row, nothing else:
         # pimos_window_editor buffer_pool/2 (standard_editor, OURS: the
         # system's pool), success: 1,686, 892 / 273 / 503
-        self.assertEqual((len(rows), out), (1686, {'success': 892, 'failure': 273, 'refused': 503, 'exception': 17,
+        # the whiteboard (2026-12-14): success -1, failure +1: the editor's
+        # class put_whiteboard/2 now writes the coordinator's whiteboard,
+        # whose write/2 refuses the census's unbound argument (DERIVED,
+        # dmenu.esp:862); row by row against origin/master 841191de's
+        # stand-ins (2026-12-15): pimfep##pimos_window_editor's row only,
+        # nothing else: 1,685, 890 / 274 / 503
+        # merged with master 36fbf0d3: both, 1,686, 891 / 274 / 503
+        self.assertEqual((len(rows), out), (1686, {'success': 891, 'failure': 274, 'refused': 503, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3533,7 +3541,10 @@ end.''', 'simpos')
         # pending in the recipe's buffer): 1,685, 958 / 321 / 388
         # live fault (g) (2026-12-14): test_fep_census's new row
         # buffer_pool/2, success with the recipes too: 1,686, 959 / 321 / 388
-        self.assertEqual((len(rows), out), (1686, {'success': 959, 'failure': 321, 'refused': 388,
+        # the whiteboard (2026-12-14): test_fep_census's put_whiteboard/2
+        # row, success -> failure here too: 1,685, 957 / 322 / 388
+        # merged with master 36fbf0d3: both, 1,686, 958 / 322 / 388
+        self.assertEqual((len(rows), out), (1686, {'success': 958, 'failure': 322, 'refused': 388,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;

@@ -43,6 +43,9 @@ the printed transcript it reconstructs:
       timer, length 3; Mode_Leash tight (EXIT traced, not asked), full,
       half (no method traced); `print` and `retry` at the ports; the spy
       window's set; the inspector chosen from the variables; Abort.
+    - (2026-12-14) the whiteboard: To whiteboard (W's value), the
+      inspector's from_WB on it (left there), From whiteboard into V,
+      `:test(V).` (cal-esp deb2.12 dmenu.esp, DERIVED; IPSJ 36239 p6).
 
 Injections, OBSERVED 2026-12-10 (python3 tools/inject_run.py
 tools/injections/simpos_shell.json; 13 of 13 caught, each failed set as
@@ -230,10 +233,10 @@ class Debugger(unittest.TestCase):
     def test_inspector(self):
         stop, r = session('debugger')
         ms = r['windows']['standard_popup_menu']
-        self.assertEqual(ms[1], ['Inspector', '$my_window', 'window = $standard_io_window', 'exit'])
+        self.assertEqual(ms[1], ['Inspector', '$my_window', 'window = $standard_io_window', 'exit', 'from_WB'])
         self.assertEqual(ms[2][:2], ['Inspector', '$standard_io_window'])
         self.assertIn('history = ["Pmacs ..."]', ms[2])
-        self.assertEqual(ms[2][-1], 'exit')
+        self.assertEqual(ms[2][-2:], ['exit', 'from_WB'])
 
     def test_spy(self):
         self.assertTrue(in_order(self.lines(), [':- spy(test).', '> Success !!', '', ':- :test(W).',
@@ -266,8 +269,11 @@ class Menus(unittest.TestCase):
     def test_debugger_menu(self):
         # cal-esp deb2.12 create.esp:1375-1392 top_menu1, opened by a double
         # left click (debug.tex:127-133)
-        dm = ['Debugger Menu', 'Mode_Leash', 'State', 'Set Spy', 'Inspector', 'Re-display', 'Abort', '[EXIT]']
-        self.assertEqual([m for m in self.menus() if m[0] == 'Debugger Menu'], [dm] * 7)
+        # + To whiteboard, From whiteboard (2026-12-14, the A00 video's
+        # Debugger Menu, simpos.wmv@129-137)
+        dm = ['Debugger Menu', 'Mode_Leash', 'State', 'Set Spy', 'Inspector', 'To whiteboard',
+              'From whiteboard', 'Re-display', 'Abort', '[EXIT]']
+        self.assertEqual([m for m in self.menus() if m[0] == 'Debugger Menu'], [dm] * 10)
 
     def test_state_window(self):
         # top-level redo on: `;` gives the next solution; heap and time on;
@@ -303,13 +309,37 @@ class Menus(unittest.TestCase):
 
     def test_inspector_from_menu(self):
         self.assertIn(['Inspector', 'W', 'X', 'L', 'Y', 'Z', 'exit'], self.menus())
-        self.assertIn(['Inspector', '$my_window', 'window = $standard_io_window', 'exit'], self.menus())
+        self.assertIn(['Inspector', '$my_window', 'window = $standard_io_window', 'exit', 'from_WB'], self.menus())
 
     def test_leash_half_and_abort(self):
         # half: the method target off, so a traced send shows no port
         self.assertTrue(in_order(self.lines(), [':- trace.', '> Success !!', '', ':- :test(W).',
                                                 'W = $my_window;']))
         self.assertTrue(in_order(self.lines(), [':- :none(#leash_demo).', '> Fail !!']))
+
+
+    def test_to_whiteboard_menu(self):
+        # 2026-12-14: the variables, name then value from the eighth column,
+        # and [EXIT] (cal-esp deb2.12 dmenu.esp:707-740, DERIVED)
+        self.assertIn(['To whiteboard', 'W      $my_window', 'X      2', 'L      [1,2,3,4,5,6,7,8,9]',
+                       'Y      1', 'Z      1', '[EXIT]'], self.menus())
+
+    def test_inspector_from_wb(self):
+        # the inspector on W's window, its from_WB: the whiteboard's object
+        # ($my_window, written by To whiteboard) inspected (IPSJ 36239 p6)
+        ms = self.menus()
+        i = next(k for k, m in enumerate(ms) if m[:2] == ['Inspector', '$standard_io_window'])
+        self.assertEqual(ms[i][-2:], ['exit', 'from_WB'])
+        self.assertEqual(ms[i + 1], ['Inspector', '$my_window', 'window = $standard_io_window', 'exit', 'from_WB'])
+
+    def test_from_whiteboard(self):
+        # W's value, written by To whiteboard, read into the new variable V
+        # (dmenu.esp:769-800 from_wb_window: `value : `, `variable name> `),
+        # which the next goal uses
+        self.assertIn('value : $my_window', self.lines())
+        self.assertTrue(in_order(self.lines(), ['variable name> V', ':- :test(V).', 'V = $my_window;']))
+        stop, r = session('menus')
+        self.assertIn('V = $my_window;', window(r, 'debugger_window', 'Variable Window'))
 
 
 if __name__ == '__main__':

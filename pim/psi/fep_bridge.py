@@ -361,6 +361,12 @@ def event(j):
         return K.Vec([K.Atom('select'), jstr(j[1])])
     if kind == 'invoke_system_menu':
         return K.Atom(kind)
+    if kind == 'whiteboard':
+        # the live view's clipboard bridge (2026-12-14, OURS): the host's
+        # clipboard text, put on the whiteboard (coordinator.esp
+        # host_clipboard/2; psi/clipboard.py the codes)
+        import clipboard
+        return K.Vec([K.Atom('whiteboard'), clipboard.string(j[1])])
     raise ValueError('a script event %r' % (j,))
 
 

@@ -445,6 +445,13 @@ fresh([B | Ns], Old, [B | New]) :- fresh(Ns, Old, New);
 % with the A00 video's `Set Spy` and `Re-display`, simpos.wmv@129-137;
 % the menu's title `Debugger Menu` SCREENSHOT TM-126 p6 Fig 3 and the
 % window label of winpar.esp:207-227); the pop-up's place OURS
+% 2026-12-14, the whiteboard: `To whiteboard` and `From whiteboard` added
+% after Inspector (SCREENSHOT (VHS) simpos.wmv@129-137, the A00 Debugger
+% Menu: ... Inspector, To whiteboard, From whiteboard, Re-display; 1.00's
+% TM-126 p6 Fig 3 has From Whiteboard, To Whiteboard; the CAL copy's
+% window labels `To whiteboard`, `From whiteboard`, winpar.esp:207-227,
+% and its commands to_wb, from_wb, dmenu.esp:357-369; its top_menu1 has
+% neither, so the A00 spelling and place are used)
 debugger_menu(D) :-
         :create(#standard_popup_menu,
                 [{title, "Debugger Menu"},
@@ -452,6 +459,8 @@ debugger_menu(D) :-
                                {"State", 0, state_window, ""},
                                {"Set Spy", 0, spy_window, ""},
                                {"Inspector", 0, inspector, ""},
+                               {"To whiteboard", 0, to_wb, ""},
+                               {"From whiteboard", 0, from_wb, ""},
                                {"Re-display", 0, display, ""},
                                {"Abort", 0, do_abort, ""},
                                {"[EXIT]", 0, exit, ""}]}], M),
@@ -524,6 +533,36 @@ menu_command(D, inspector) :- !,
         :create(#standard_popup_menu, [{title, "Inspector"}, {items_list, Is}], M),
         :show(M), :read(M, K),
         inspected(D, K);
+% To whiteboard: a menu of the variables, each `name` then its value
+% from the eighth column, and [EXIT]; the value of the one chosen is
+% written to the coordinator's whiteboard (standin/whiteboard.esp); an
+% unbound one is refused with a beep.
+% LABEL: DERIVED (the held CAL copy, dmenu.esp:673-705 to_wb/3: the
+% variables menu `name`, tab to 7, the value, `[EXIT]`; write_wb/2's
+% refusals; the beep its warning_bell; the menu's title `To whiteboard`,
+% winpar.esp:207-227; that the value, not CAL's debugger_variable_with_name
+% object, is written: OURS, so another tool reads a plain term)
+menu_command(D, to_wb) :- !,
+        to_wb_items(D!variables, 1, Is),
+        :create(#standard_popup_menu, [{title, "To whiteboard"}, {items_list, Is}], M),
+        :show(M), :read(M, K),
+        to_wb(D, K);
+% From whiteboard: the object read off the whiteboard is shown, `value :
+% <term>`, then `variable name> ` asks which variable gets it: a name
+% that starts with a capital letter, kept with the debugger's variables
+% from then on (a new one, or one still unbound), so the next goal can use
+% it; an empty whiteboard, `> whiteboard is empty !!`; a name refused (not
+% a capital, or a variable bound already) puts the object back.  The
+% prompt `:- ` is then written again (OURS: the dialogue's lines start on a
+% line of their own, as CAL's from_wb_window is a window of its own).
+% LABEL: DERIVED (the held CAL copy, dmenu.esp:361-369 and :769-800
+% from_wb/4, from_wb_window/4: `value : `, `variable name> `, the capital
+% check check_sc/1, symbolizer get_variable/5 adds the variable, the
+% object written back when it is not used; the empty answer's words OURS,
+% CAL's warning/2 text is not in the copy)
+menu_command(D, from_wb) :- !,
+        W = D!window,
+        from_wb(D, W);
 % Re-display: "the debugger window shown again" (debug.tex:148): both
 % windows raised (OURS: what is redrawn)
 menu_command(D, display) :- !,
@@ -532,6 +571,48 @@ menu_command(D, display) :- !,
 % Abort and [EXIT]: back, nothing done (debug.tex:149 Abort "returns to
 % the debugger window without running a command")
 menu_command(_, _);
+
+to_wb_items([], _, [{"[EXIT]", 0, exit, ""}]) :- !;
+to_wb_items([[N, V] | Vs], K, [{T, 0, K, ""} | Is]) :-
+        :get_atom_string(#symbolizer, N, NS),
+        string(NS, L, _),
+        padding(L, P),
+        :term_text(#pmacs_window, 0, V, VS),
+        :append(#string, [NS, P, VS], T),
+        to_wb_items(Vs, K + 1, Is);
+
+padding(L, P) :- L < 7, !, substring("       ", 0, 7 - L, P);
+padding(_, " ");
+
+to_wb(D, K) :- integer(K), nth_variable(D!variables, K, V),
+        :whiteboard(#coordinator, WB), :write(WB, V), !;
+to_wb(D, K) :- integer(K), !, :beep(D!window);
+to_wb(_, _);
+
+from_wb(D, W) :- :whiteboard(#coordinator, WB), :read(WB, T), !,
+        :putl(W, ""),
+        :putt(W, "value : "), :putt(W, T), :new_line(W),
+        :putt(W, "variable name> "),
+        :getl(W, S),
+        named(D, WB, T, S),
+        :putt(W, ":- ");
+from_wb(_, W) :- :putl(W, ""), :putl(W, "> whiteboard is empty !!"), :putt(W, ":- ");
+
+named(D, _, T, S) :- string(S, N, _), N > 0,
+        string_element(S, 0, C), capital(C),
+        :enter_atom(#symbolizer, A, S),
+        given(D, A, T), !,
+        :variable_lines(#debugger, D!variables, Lines),
+        V = D!variable_window,
+        :clear(V),
+        put_lines(V, Lines);
+named(D, WB, T, _) :- :write(WB, T), :beep(D!window);
+
+capital(C) :- C >= #"A", C =< #"Z", !;
+capital(C) :- C >= 65, C =< 90;
+
+given(D, A, T) :- value_of(D!variables, A, V), !, unbound(V), V = T;
+given(D, A, T) :- append(D!variables, [[A, T]], Vs), D!variables := Vs;
 
 % a choice window put left of the debugger's window, so it stays on the
 % screen (OURS place: a pop-up shown at the mouse there would run off the

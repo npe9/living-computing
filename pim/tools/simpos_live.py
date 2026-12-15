@@ -69,10 +69,23 @@ THE EVENT FILE (OURS), one event a line, MS the session's milliseconds:
                          one of winview's C message's (2026-12-14)
     MS Q                 a quiet moment: what the adapter holds is one batch
     MS S PROGRAM         start a window M10 program (OURS harness below)
+    MS V HEX             the host's clipboard holds the text (UTF-8, in hex):
+                         the clipboard bridge, below
 `--record F` writes a live session's events in this form, `replay` runs
 one headless through the same Session.  A SCRIPT (wininput.py's input
 script lines: type, key, shiftkey, ctrlkey, down, up, click, moveto,
 wait; and `quiet`, `start PROGRAM`) compiles to it (`compile`).
+
+THE CLIPBOARD BRIDGE (OURS, 2026-12-14): the viewer's V message (the
+host's clipboard changed: a Cmd-C in a Mac application) is a V event; at
+the next quiet moment it goes on the coordinator's event stream as
+{whiteboard, String} (psi/clipboard.py: text as JIS codes), which puts it
+on the SIMPOS whiteboard (psi/standin/whiteboard.esp).  At each quiet
+moment, an object a SIMPOS tool wrote to the whiteboard since the last
+goes to the viewer as a P message (its text), which sets the host's
+clipboard (ClipBridge below: no echo of the host's own text, nothing sent
+while a take-back replays).  Script line: `clipboard TEXT` (\n a line
+break).
 
 PROGRAMS (`--program`, `start`): the HELD disc/exshow.esp etc. on the
 Pmacs stand-ins, by test_espc.py Window's M10 harness (an as_program heir,
@@ -122,6 +135,7 @@ sys.path.insert(0, HERE)
 import kl0 as K  # noqa: E402
 import espc  # noqa: E402
 import fep_bridge as FB  # noqa: E402
+import clipboard  # noqa: E402
 import windev  # noqa: E402
 import winfb  # noqa: E402
 import wininput as W  # noqa: E402
@@ -129,6 +143,7 @@ import win_kl0_host as WH  # noqa: E402
 
 FLUSH_MS = 40
 POLL_S = 0.02
+SYNC_S = 0.25       # the live disk's sync at most this often (psi/simpos_disk.py)
 MAX_STEPS = 10 ** 12
 WINVIEW = os.path.join(PIM, 'bsv', 'build-win', 'winview', 'winview')
 ALT_USAGES = (0xe2, 0xe6)
@@ -246,6 +261,7 @@ class Input:
         self.alt = set()
         self.held = {}          # a viewer button -> the PSI button it went down as
         self.errors = 0
+        self.clip = []          # the host clipboard's texts, for the next batch
         self.dropped = 0        # typed characters with no JIS X 0208 code
 
     def text(self, cp, t):
@@ -290,8 +306,8 @@ class Input:
     def quiet(self, t):
         """The adapter's events at a quiet moment T: [json event]."""
         self.ad.quiet(t)
-        out = [e for _t, e in self.ad.out]
-        self.ad.out = []
+        out = [e for _t, e in self.ad.out] + [['whiteboard', c] for c in self.clip]
+        self.ad.out, self.clip = [], []
         return out
 
     def take(self, ev):
@@ -305,6 +321,8 @@ class Input:
             self.button(a[0], a[1], a[2], a[3], t)
         elif typ == 'C':
             self.text(a[0], t)
+        elif typ == 'V':
+            self.clip.append(a[0])
 
 
 def parse_line(ln):
@@ -322,6 +340,8 @@ def parse_line(ln):
         return (t, 'Q', [])
     if typ == 'S':
         return (t, 'S', [w[2]])
+    if typ == 'V':
+        return (t, 'V', [bytes.fromhex(w[2] if len(w) > 2 else '').decode('utf-8')])
     raise ValueError('an event line %r' % ln)
 
 
@@ -331,6 +351,8 @@ def fmt(ev):
         return '%d K %d %02x' % (t, a[0], a[1])
     if typ == 'C':
         return '%d C %04x' % (t, a[0])
+    if typ == 'V':
+        return '%d V %s' % (t, a[0].encode('utf-8').hex())
     return ' '.join([str(t), typ] + [str(v) for v in a])
 
 
@@ -349,6 +371,11 @@ def compile_script(lines, t=0, pos=W.MOUSE0):
         elif op == 'start':
             t += 1
             out.append((t, 'S', [w[1]]))
+        elif op == 'clipboard':
+            # the clipboard bridge (OURS): the host's clipboard becomes
+            # the rest of the line, \n a line break
+            t += 1
+            out.append((t, 'V', [ln.split(None, 1)[1].replace('\\n', '\n') if len(ln.split(None, 1)) > 1 else '']))
         elif op == 'wait':
             t += int(w[1])
         elif op in ('moveto', 'click'):
@@ -437,6 +464,7 @@ class Peer:
         self.rows = []
         self.buf = b''
         self.counts = {}
+        self.clip = []          # the P messages' texts (the clipboard bridge)
 
     def __call__(self, data):
         self.buf += data
@@ -454,6 +482,8 @@ class Peer:
                 self.blit(0, 0, w, h, p[4:])
             elif typ == 'R':
                 self.blit(*struct.unpack('>HHHH', p[:8]), p[8:])
+            elif typ == 'P':
+                self.clip.append(p.decode('utf-8'))
 
     def blit(self, x, y, w, h, data):
         rb = (w + 7) // 8
@@ -478,7 +508,42 @@ def m10_window_harness():
     return T, T.Window('test_win_m10_exshow')
 
 
-class Session:
+class ClipBridge:
+    """THE CLIPBOARD BRIDGE (OURS, 2026-12-14), the sessions' part: an
+    object written to the whiteboard (psi/standin/whiteboard.esp, its
+    `writes` count) since the last quiet moment goes to the viewer's
+    clipboard as a P message, as text (psi/clipboard.py term_text), unless
+    the host's clipboard holds that text already (the host's own text
+    coming back: no echo).  Nothing is sent while the screen has no sink
+    (a take-back's replay), but the writes are counted, so a replayed
+    write is not sent again later.  The host's text comes in as the
+    batch event ['whiteboard', TEXT] (Input, the viewer's V message)."""
+
+    def clip_check(self):
+        m = self.m
+        wb = K.deref(m.get_slot(K.ClassRef('simpos##coordinator'), 'whiteboard'))
+        if not isinstance(wb, K.Instance):
+            return
+        n = K.deref(m.get_slot(wb, 'writes'))
+        if n == self.wb_writes:
+            return
+        self.wb_writes = n
+        if str(K.deref(m.get_slot(wb, 'full'))) != 'yes':
+            return
+        text = clipboard.term_text(m.get_slot(wb, 'term'))
+        if text == self.host_text:
+            return
+        self.host_text = text
+        if self.screen.sink:
+            self.screen.sink(message('P', text.encode('utf-8')))
+
+    def from_host(self, batch):
+        for e in batch:
+            if e[0] == 'whiteboard':
+                self.host_text = e[1]
+
+
+class Session(ClipBridge):
     """The stand-in SIMPOS on kl0 with its screen teed to SCREEN; NEXT()
     (the event source) is asked for a batch at every quiet moment and
     answers [json event], ('start', PROGRAM) or None (the end)."""
@@ -506,6 +571,8 @@ class Session:
         self.dev.tees.append(screen.tee)
         screen.frame.fonts = self.dev.frame.fonts   # the loaded fonts (kanji_16)
         self.batches = []
+        self.wb_writes = 0      # the whiteboard's writes seen (clip_check)
+        self.host_text = None   # the text the host's clipboard holds, as far as known
 
     def harness(self):
         if self.T is None:
@@ -517,7 +584,12 @@ class Session:
 
         def exchange(out):
             self.screen.flush()
+            self.clip_check()
             gc_quiet()
+            if FB.FS.DISK is not None:
+                # every batch before this idle moment ran well: what it
+                # wrote goes to the host disk (psi/simpos_disk.py)
+                FB.FS.DISK.sync(self.m)
             while not psi.shell:
                 b = next_batch()
                 if b is None:
@@ -533,18 +605,21 @@ class Session:
                     if not b:
                         continue
                     evs = [FB.event(e) for e in b]
+                    self.from_host(b)
                     self.batches.append(b)
                 psi.shell, psi.getl = evs, True
             return []
         stop = psi.run(exchange)
         self.screen.flush()
+        if stop is None and FB.FS.DISK is not None:
+            FB.FS.DISK.sync(self.m, force=True)
         return stop
 
 
 MENDELS_TAPE = os.path.join(PSI, 'mendels_tapes', 'doc.json')
 
 
-class MendelsSession:
+class MendelsSession(ClipBridge):
     """MENDELS (psi/mendels.py, `--program mendels`): its PSI side on kl0
     with its screen teed to SCREEN, run as mendels.py runs it: the
     scripted batches first (the path dialog's two lines, the title
@@ -568,6 +643,8 @@ class MendelsSession:
         self.dev.tees.append(screen.tee)
         screen.frame.fonts = self.dev.frame.fonts   # the loaded fonts (kanji_16)
         self.batches = []
+        self.wb_writes = 0      # the whiteboard's writes seen (clip_check)
+        self.host_text = None   # the text the host's clipboard holds, as far as known
         self.next_batch = None
         if pimos:
             self.pim = mendels.PimSide(pimos, mendels.row_for('doc'))
@@ -581,6 +658,7 @@ class MendelsSession:
 
     def source(self):
         self.screen.flush()
+        self.clip_check()
         gc_quiet()
         if getattr(self.psi, 'diverged', None) is not None and not self.told:
             self.told = True
@@ -595,6 +673,7 @@ class MendelsSession:
                 continue
             if b:
                 self.batches.append(b)
+                self.from_host(b)
                 return [FB.event(e) for e in b]
 
     def run(self, next_batch):
@@ -748,10 +827,43 @@ class Viewer:
                 t = self.stamp()
                 for ch in text_chars(p.decode('utf-8', 'replace')):
                     out.append((t, 'C', [ord(ch)]))
+            elif typ == 'V':
+                # the clipboard bridge (2026-12-14, OURS): the host's
+                # clipboard text, UTF-8
+                out.append((self.now(), 'V', [p.decode('utf-8', 'replace')]))
             elif typ == 'Q':
                 self.closed = True
                 out.append((self.now(), 'X', []))
         return out
+
+
+def attach_disk(argv, ok=True):
+    """The host disk and the sources (psi/simpos_disk.py, 2026-12-14):
+    `--disk DIR` (default ~/simpos-disk), `--no-disk` (the tree in memory
+    only, as before), `--no-sources` (no app or stand-in sources in the
+    tree), `--held` (boot ignores the user's edits of the stand-ins and
+    held apps).  OK False (a MENDELS or KL1 development session): neither,
+    as before."""
+    import simpos_disk
+    if not ok:
+        return
+    FB.FS.SOURCES = '--no-sources' not in argv
+    if '--held' in argv:
+        os.environ['SIMPOS_HELD'] = '1'
+    if '--no-disk' not in argv:
+        where = argv[argv.index('--disk') + 1] if '--disk' in argv else simpos_disk.DEFAULT_DISK
+        FB.FS.DISK = simpos_disk.Disk(where, interval=SYNC_S)
+        say('the SIMPOS disk: %s (files saved in SIMPOS are kept here; files put here appear '
+            'at the next start)' % FB.FS.DISK.root)
+
+
+def tell_disk():
+    d = FB.FS.DISK
+    if d is not None:
+        for n in d.notices:
+            if n not in d.told:
+                d.told.add(n)
+                say(n)
 
 
 def live(argv):
@@ -777,6 +889,10 @@ def live(argv):
                          '(winfb BADSAVE): use --start login or none')
     record = argv[argv.index('--record') + 1] if '--record' in argv else None
     scale = argv[argv.index('--scale') + 1] if '--scale' in argv else '1'
+    # neither MENDELS nor a KL1 development session (--pimos) attaches the
+    # disk: their runs have their own exchange loop (no sync) and PIMOS's
+    # tape/FEP view of me: stays as before (psi/readme/simpos_disk.md)
+    attach_disk(argv, 'mendels' not in programs and not pimos)
     keys = argv[argv.index('--keys') + 1] if '--keys' in argv else 'host'
     if keys not in ('host', 'us'):
         raise SystemExit("simpos_live: --keys host (the default: the host's layout) or us")
@@ -862,6 +978,7 @@ def live_run(v, taken, programs, pimos=None):
     if pimos and not programs:
         v.send(message('T', b'PIMOS: loading the checkpoint, then its boot (about 40 s)'))
     sess = make_session(screen, programs, pimos)
+    tell_disk()
     # the font editor's system-menu item, after `pattern editor` (owner
     # 2026-12-14 "do recommended": permanent in the live session; the
     # replay/test boots keep the held login.com; psi/readme/font_editor.md

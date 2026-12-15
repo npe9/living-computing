@@ -842,7 +842,11 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Layer: S.
 - Docs: TM-143, TM-181, TM-229 menus; TM-181 p3.
 - Completeness: screens.
-- Today: the window manipulator is stood in (M7). The others: nothing.
+- Today: the window manipulator is stood in (M7). The whiteboard (2026-12-14,
+  `psi/standin/whiteboard.esp`, shell.md §2.5): the coordinator's object, Pmacs's
+  From/To Whiteboard, the Debugger Menu's items, the inspector's from_WB, the file
+  manipulator's to whiteboard, control#"r"/"w" in the line readers, and the OURS
+  macOS clipboard bridge; its system-menu item is not built. The others: nothing.
 - Route / oracle: from the screens.
 - Size: S each. Unblocks: system-menu completeness.
 - Verdict: **partial**. U1 D2 S2.

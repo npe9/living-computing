@@ -698,10 +698,11 @@ def click(xy):
 
 # the Debugger Menu pops up at the double click (POS['debugger_window']);
 # its items and the choice windows' rows MEASURED on the drawn screens
-# (--png), 2026-12-13
+# (--png), 2026-12-13; To whiteboard and From whiteboard (2026-12-14) push
+# the last three down a row (16 dots)
 DMENU = {'Mode_Leash': (1044, 268), 'State': (1044, 284), 'Set Spy': (1044, 300),
-         'Inspector': (1044, 316), 'Re-display': (1044, 332), 'Abort': (1044, 348),
-         '[EXIT]': (1044, 364)}
+         'Inspector': (1044, 316), 'To whiteboard': (1044, 332), 'From whiteboard': (1044, 348),
+         'Re-display': (1044, 364), 'Abort': (1044, 380), '[EXIT]': (1044, 396)}
 
 # the choice windows at (360, 280) (debugger.esp shown_choice/1): rows 14
 # dots apart from 305, cells 11 dots wide from 362
@@ -714,8 +715,11 @@ STATE = {'length': (450, 319), 'redo_on': _cell(17, 3), 'vars_new': _cell(27, 4)
 LEASH = {'full': _cell(8, 2), 'tight': _cell(14, 2), 'half': _cell(19, 2), 'do_it': _cell(3, 3)}
 SPY = {'predicate': _cell(4, 0), 'do_it': _cell(3, 2)}
 # the variable pop-up at the Inspector item, the inspector at its W
-INSPECTOR = {'W': (1105, 343), 'exit': (1150, 402)}
+INSPECTOR = {'W': (1105, 343), 'exit': (1150, 402), 'window': (1150, 387), 'from_WB': (985, 927),
+             'wb_exit': (1112, 917)}
 ENTER = ['key enter', 'quiet']
+# the To whiteboard pop-up at its item (2026-12-14), its first row W
+TO_WB = {'W': (1105, 359)}
 
 
 def menus_script():
@@ -747,6 +751,16 @@ def menus_script():
         ('leash_half', click(INSPECTOR['exit']) + dclick(W) + click(DMENU['Mode_Leash']) + click(LEASH['half'])
          + click(LEASH['do_it']) + typed('trace.') + typed(':test(W).') + ENTER),
         ('abort', dclick(W) + click(DMENU['Abort']) + typed(':none(#leash_demo).')),
+        # the whiteboard (2026-12-14): W's value written by To whiteboard;
+        # the inspector on W's window, then its from_WB on the whiteboard's
+        # object (left there); read by From whiteboard into the new
+        # variable V, used by a goal
+        ('to_wb_menu', dclick(W) + click(DMENU['To whiteboard'])),
+        ('to_wb', click(TO_WB['W'])),
+        ('inspect_wb', dclick(W) + click(DMENU['Inspector']) + click(INSPECTOR['W'])
+         + click(INSPECTOR['window']) + click(INSPECTOR['from_WB']) + click(INSPECTOR['wb_exit'])),
+        ('from_wb', dclick(W) + click(DMENU['From whiteboard']) + typed('V')),
+        ('from_wb_used', typed(':test(V).')),
     ]
 
 
