@@ -95,6 +95,10 @@ ALLOW_PARTNER = {
     ('mendels', 'simpos##menu_pane'): STANDIN + " (MENDELS's menus)",
     ('pmacs_kanji', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text; Pmacs is lost, no font named)",
     ('pmacs_kanji', 'simpos##menu_pane'): STANDIN + " (Pmacs's KANAKAN menu, a stand-in's own)",
+    # the host's keyboard layout (2026-12-14): yen, kana and kanji typed
+    # (winview --text) into the debugger's listener, a stand-in naming no font
+    ('simpos_live', 'simpos##window_pane'): STANDIN + " (the debugger's listener: typed yen, kana, kanji)",
+    ('test_live', 'simpos##window_pane'): STANDIN + " (the debugger's listener: typed yen, kana, kanji)",
 }
 
 
