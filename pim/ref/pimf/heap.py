@@ -50,7 +50,16 @@ def marked(m, n, unbound=False):
         # 'pmv_refx_hook_off' (the old raise)
         m.setA(n, w)
         return w
-    if w[0] == REFx and mh and not unbound and m.M(w[1])[0] == MHOOK:
+    if w[0] == REFx and mh and not unbound and (
+            m.M(w[1])[0] == MHOOK
+            # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 14376238,
+            # set_marked_value of a REFx to an unbound variable, HELD 7
+            # words 32b8 32b9 32a1 3298 3299 32b2 32b4): the same.
+            # INFERENCE (one case).  Injection 'smv_refx_undf_off'
+            or m.M(w[1])[0] == UNDF and 'smv_refx_undf_off' not in pimf.INJECTED
+            # (a REFx to a HOOKx the same: OBSERVED ipl:boot/0 14392378, the
+            # same 7 words; injection 'smv_refx_hookx_off')
+            or m.M(w[1])[0] == HOOK | 1 and 'smv_refx_hookx_off' not in pimf.INJECTED):
         # F4 sixth milestone (f4_arms smv_mh_x: 32b4): set_marked_value of a
         # REFx to an MHOOKed variable: the REFx as held, A[n] unchanged.
         return w
@@ -114,7 +123,7 @@ def write_marked_value_323c(m):
 
 
 VECTOR_LIMIT_CELL = 0xa000002a      # (10 : 42), decimal 42, u3e_ipl.VECTOR_LIMIT (meaning INFERENCE, value OURS)
-NV_SMALL_RUN = {2, 3, 4, 6}            # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128; twenty-fifth: 6 at 1143344, HELD 37 words, injection 'nv_small6_off')
+NV_SMALL_RUN = {1, 2, 3, 4, 6}            # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128; twenty-fifth: 6 at 1143344, HELD 37 words, injection 'nv_small6_off')
 NV_CLASS_RUN = {8, 9, 16, 17, 32, 64, 128, 0x93, 0x9f}   # (twenty-sixth: 9 at 10758096, HELD 50 words, off R1b as 16, injection 'nv_class9_off')
 # (twenty-fifth: 93 at 1115801, 9f at 1405728, off (10 : d))        # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b; 64 at 629570, off (10 : b))
 VECT0 = 0x10
@@ -151,7 +160,12 @@ def new_vector_1e7a(m):
     n = w[1]
     if n in NV_SMALL_RUN and 'nv_small_off' not in pimf.INJECTED \
             and not (n == 6 and 'nv_small6_off' in pimf.INJECTED) \
-            and not (n == 4 and 'nv_small4_off' in pimf.INJECTED):
+            and not (n == 4 and 'nv_small4_off' in pimf.INJECTED) \
+            and not (n == 1 and 'nv_small1_off' in pimf.INJECTED):
+        # (1: F4 twenty-eighth milestone, OBSERVED ipl:boot/0 15170797, HELD
+        # 28 words 1e7a .. 1eea 1f0b-1f0d 1e31 3326-3328 1e81 1f0e-1f10 1f15
+        # 1e82 1e83 1e89: one cell off R19, {VECT1o, cell}, R03 := 0, the
+        # fill loop skipped as for 2 and 3.  Injection 'nv_small1_off')
         # F4 twenty-first milestone (OBSERVED ipl:boot/0 5209, new_vector
         # 2 after the woken b_add, HELD 32 words 1e7b-1eea -> 1f0b-1f0d ->
         # 1e32 -> 332d-332f, 1f0e-1f16, 1e82-1e89): no header; the body of
@@ -169,7 +183,7 @@ def new_vector_1e7a(m):
         # out, ffffffff; 2 and 3 skip it at 1f10 with R03 := n - 1 from
         # 1f0e.  Which sizes take the loop is read from these three only:
         # 4, 5, 7 NOT run.  Injection 'nv_small6_r03' (n - 1 for 6 too))
-        lc = n - 1 if n in (2, 3) or 'nv_small6_r03' in pimf.INJECTED else M32
+        lc = n - 1 if n in (1, 2, 3) or 'nv_small6_r03' in pimf.INJECTED else M32
         m.setR(3, (INT, lc))
         m.setA(m.y, (VECT0 + 2 * n, body))
         return
