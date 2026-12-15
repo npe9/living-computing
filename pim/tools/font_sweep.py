@@ -94,7 +94,9 @@ ALLOW_PARTNER = {
     ('mendels', 'simpos##as_menu'): STANDIN + " (MENDELS's command bar)",
     ('mendels', 'simpos##menu_pane'): STANDIN + " (MENDELS's menus)",
     ('pmacs_kanji', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text; Pmacs is lost, no font named)",
+    ('test_simpos_disk', 'simpos##window_pane'): STANDIN + " (Pmacs on the placed sources, 2026-12-14: CHAL's ` (b_8_14 has no 0x212e) and a stand-in comment's § (0x2178) from the partner; Pmacs is lost, no font named)",
     ('pmacs_kanji', 'simpos##menu_pane'): STANDIN + " (Pmacs's KANAKAN menu, a stand-in's own)",
+    ('test_whiteboard', 'simpos##window_pane'): STANDIN + " (the Mac clipboard's Japanese pasted into Pmacs from the whiteboard; Pmacs is lost, no font named)",
     # the host's keyboard layout (2026-12-14): yen, kana and kanji typed
     # (winview --text) into the debugger's listener, a stand-in naming no font
     ('simpos_live', 'simpos##window_pane'): STANDIN + " (the debugger's listener: typed yen, kana, kanji)",

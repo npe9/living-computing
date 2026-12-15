@@ -26,7 +26,9 @@ way the manuals show. Both start from the system menu. The test is
 Sources, all read on the page:
 - TM-134 PDF p71, Fig. 6-4 (SIMPOS 1.00), SCREENSHOT: the window
   `file_manipulator_1`, a name ending `.1`, a command column `abort`,
-  `parent`, `refresh`, `make`.
+  `parent`, `refresh`, `make`. (Since 2026-12-15 a fifth, `purge`,
+  follows them: TM-401 PDF p11 (7), RECONSTRUCTED-FROM-MANUAL;
+  [`simpos_disk.md`](simpos_disk.md).)
 - IPSJ 36239 p7 (SIMPOS 2.50, 08-Sep-86), SCREENSHOT: the path line
   `>sys>user>...` above the listing; one file a line, `NAME.TYPE.VERSION`,
   capitals first (character-code order); a pop-up titled with the file's
@@ -60,8 +62,10 @@ What it does now (the drive, `simpos_files_<n>_<step>.png` in
 | 12 | make | `Directory Name > work`, `Made !`, `work>` listed |
 | 13 | abort | the manipulator's two windows taken away; the Pmacs window stays (its own process) |
 
-`copy to fdd`, `pattern search` and `to whiteboard` answer `<item>: not
-stood in.` (OURS): there is no floppy, search dialogue or whiteboard.
+`copy to fdd` and `pattern search` answer `<item>: not
+stood in.` (OURS): there is no floppy or search dialogue. `to whiteboard`
+(2026-12-14) writes the file's full pathname to the SIMPOS whiteboard and
+answers `Written to the whiteboard` (the object INFERENCE; shell.md §2.5).
 `refresh` lists the directory again. A destination may be a name in the
 same directory or a full path.
 

@@ -68,6 +68,14 @@ def archive():
 
 def text(member):
     import espc
+    import simpos_fs
+    if simpos_fs.DISK is not None:
+        # 2026-12-14 (psi/simpos_disk.py): the user's edit of the member
+        # (me:src>chal>MEMBER saved in SIMPOS) over the held text
+        import simpos_disk
+        t = simpos_disk.edited_member_text('chal', member)
+        if t is not None:
+            return t
     return espc.esplex.decode(archive()[member])[0]
 
 
@@ -78,15 +86,19 @@ def include_order():
 
 
 _COMPILED = None
+_COMPILED_KEY = None     # the user's edits it was compiled from (simpos_disk.edits_key)
 
 
 def compile_package():
     """The package `chal`: the included files compiled as one unit by
     espc.  -> (templates, report) with every item dropped by the parser
     and every predicate espc refuses (none expected)"""
-    global _COMPILED
-    if _COMPILED is None:
+    global _COMPILED, _COMPILED_KEY
+    import simpos_disk
+    key = simpos_disk.edits_key(PACKAGE)
+    if _COMPILED is None or key != _COMPILED_KEY:
         import espc
+        _COMPILED_KEY = key
         defs, dropped = [], []
         for name in include_order():
             d, nerr = espc.parse_text(text(name), name)

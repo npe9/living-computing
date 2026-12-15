@@ -977,6 +977,7 @@ pop([C | R], C, R);
 append([], L, L);
 append([X | R], L, [X | T]) :- append(R, L, T);
 
+echo(_, Code) :- whiteboard_key(Code), !;
 echo(W, Code) :- W!echo == on, !, W!history := [Code | W!history],
         drawn_code(W, Code);
 echo(_, _);
@@ -1337,6 +1338,13 @@ drawn_code(_, _);
 line(W, Codes) :- line(W, [], R), reverse(R, [], Codes);
 line(W, R, Codes) :- next_code(W, C), rest(W, C, R, Codes);
 rest(_, 13, R, R) :- !;
+% the whiteboard (2026-12-14, standin/whiteboard.esp): control#"r" puts
+% the whiteboard's object in the line as typed text, control#"w" writes
+% the line typed so far to it (the keys PRINTED TR-046 p28, the table of
+% this window's expert, TR-061 PDF p6, TR-057 p8; what each puts or
+% writes OURS); an empty whiteboard beeps (OURS)
+rest(W, control#"r", R, Codes) :- !, pasted(W, R, R1), line(W, R1, Codes);
+rest(W, control#"w", R, Codes) :- !, wrote(R), line(W, R, Codes);
 rest(W, C, [_ | R], Codes) :- rubout(C), !, rubbed(W), line(W, R, Codes);
 rest(W, C, [], Codes) :- rubout(C), !, line(W, [], Codes);
 rest(W, C, R, Codes) :- line(W, [C | R], Codes);
@@ -1346,6 +1354,17 @@ rubout(127);
 
 rubbed(W) :- W!echo == on, W!pane \== 0, !, :rub_out(W!pane);
 rubbed(_);
+
+pasted(W, R, R1) :- :line_codes(#whiteboard, Cs), !, pasted_codes(W, Cs, R, R1);
+pasted(W, R, R) :- :beep(W);
+pasted_codes(_, [], R, R) :- !;
+pasted_codes(W, [C | Cs], R, R1) :- echo(W, C), pasted_codes(W, Cs, [C | R], R1);
+
+wrote(R) :- :write_line(#whiteboard, R), !;
+wrote(_);
+
+whiteboard_key(control#"r");
+whiteboard_key(control#"w");
 
 count([], N, N);
 count([_ | R], N0, N) :- count(R, N0 + 1, N);

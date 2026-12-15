@@ -199,7 +199,7 @@ def chal_placed(m):
 
 ROW0 = 108
 COMMANDS_X = {'home': 298, 'chal': 352}
-COMMAND_ROW = {'abort': 0, 'parent': 1, 'refresh': 2, 'make': 3}
+COMMAND_ROW = {'abort': 0, 'parent': 1, 'refresh': 2, 'make': 3, 'purge': 4}
 POPUP = ['delete', 'rename', 'copy', 'copy to fdd', 'append', 'describe', 'type',
          'dump', 'word count', 'pattern search', 'to whiteboard']
 
@@ -244,6 +244,8 @@ def files_plan():
         ('7_rename', popup('meet2.cal.1', with2, 'rename', 'meet3.cal')),
         ('8_delete', popup('meet3.cal.1', with3, 'delete', 'yes')),
         ('9_dump', popup('meeting.cal.1', rows, 'dump')),
+        # 2026-12-14: the file's pathname written to the whiteboard
+        ('9w_to_whiteboard', popup('meeting.cal.1', rows, 'to whiteboard')),
         ('10_parent', command('parent')),
         # type shows our own NOTES.TXT (not a held file: the screenshot
         # is committed)

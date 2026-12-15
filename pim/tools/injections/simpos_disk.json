@@ -1,0 +1,135 @@
+{
+ "about": "psi/simpos_disk.py (SIMPOS as a development environment, 2026-12-14): the sources in the tree, the host disk and its replay rule, the edit-recompile loop; psi/test_simpos_disk.py checks them; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_simpos_disk.py"
+ ],
+ "injections": [
+  {
+   "name": "snapshot_reread_each_boot",
+   "file": "psi/simpos_disk.py",
+   "old": "        self._adopt(m, directory)\n",
+   "new": "        self.files, self.dirs = {}, set()\n        self._scan()\n        self._adopt(m, directory)\n",
+   "expect": [
+    "test_adopted_and_deleted",
+    "test_no_double_write"
+   ]
+  },
+  {
+   "name": "no_sync_at_idle",
+   "file": "tools/simpos_live.py",
+   "old": "                FB.FS.DISK.sync(self.m)\n",
+   "new": "                pass\n",
+   "expect": [
+    "test_adopted_and_deleted",
+    "test_held_app_two_sessions",
+    "test_no_double_write",
+    "test_purge_two_sessions",
+    "test_standin_two_sessions"
+   ]
+  },
+  {
+   "name": "sync_ignores_boot_tree",
+   "file": "psi/simpos_disk.py",
+   "old": "            if b is not None and b[1] is c and b[2:] == (p, n, v):",
+   "new": "            if False:",
+   "expect": [
+    "test_adopted_and_deleted",
+    "test_held_app_two_sessions",
+    "test_no_double_write",
+    "test_purge_two_sessions"
+   ]
+  },
+  {
+   "name": "padding_kept",
+   "file": "psi/simpos_disk.py",
+   "old": "    return raw.rstrip(b'\\0')",
+   "new": "    return raw",
+   "expect": [
+    "test_held_app_two_sessions",
+    "test_placed_byte_equal"
+   ]
+  },
+  {
+   "name": "jis_pairs_strict",
+   "file": "psi/simpos_disk.py",
+   "old": "        if mode == 'k' and b not in (0x0a, 0x0d, 0x1b) and i + 1 < n and raw[i + 1] not in (0x0a, 0x0d, 0x1b):",
+   "new": "        if mode == 'k' and 0x21 <= b < 0x7f and i + 1 < n and 0x21 <= raw[i + 1] < 0x7f:",
+   "expect": [
+    "test_placed_byte_equal"
+   ]
+  },
+  {
+   "name": "newest_is_oldest",
+   "file": "psi/simpos_disk.py",
+   "old": "        return (max(vs), self.files[spath][max(vs)]) if vs else None",
+   "new": "        return (min(vs), self.files[spath][min(vs)]) if vs else None",
+   "expect": [
+    "test_standin_two_sessions"
+   ]
+  },
+  {
+   "name": "standin_edit_ignored",
+   "file": "psi/espc.py",
+   "old": "        ts, failed = _edited_standin(f)    # 2026-12-14: a user's edit on the host disk",
+   "new": "        ts, failed = None, None",
+   "expect": [
+    "test_standin_two_sessions"
+   ]
+  },
+  {
+   "name": "chal_edit_ignored",
+   "file": "psi/chal.py",
+   "old": "        t = simpos_disk.edited_member_text('chal', member)",
+   "new": "        t = None",
+   "expect": [
+    "test_held_app_two_sessions"
+   ]
+  },
+  {
+   "name": "dropin_not_adopted",
+   "file": "psi/simpos_disk.py",
+   "old": "        for spath, full in self.dropins:\n",
+   "new": "        for spath, full in []:\n",
+   "expect": [
+    "test_adopted_and_deleted"
+   ]
+  },
+  {
+   "name": "delete_not_moved",
+   "file": "psi/simpos_disk.py",
+   "old": "            if os.path.exists(path):\n                dest = os.path.join(self.root, '.deleted'",
+   "new": "            if False:\n                dest = os.path.join(self.root, '.deleted'",
+   "expect": [
+    "test_adopted_and_deleted",
+    "test_purge_two_sessions"
+   ]
+  },
+  {
+   "name": "purge_keeps_every_version",
+   "file": "psi/simpos_files.py",
+   "old": "        m.set_slot(d, 'entries', as_list(keep))\n        return m.proceed()\n\n    def expunge(m):",
+   "new": "        m.set_slot(d, 'entries', as_list(es))\n        return m.proceed()\n\n    def expunge(m):",
+   "expect": [
+    "test_purge_two_sessions"
+   ]
+  },
+  {
+   "name": "removed_not_applied",
+   "file": "psi/simpos_disk.py",
+   "old": "        for line in sorted(self.removed):",
+   "new": "        for line in []:",
+   "expect": [
+    "test_purge_two_sessions"
+   ]
+  },
+  {
+   "name": "removed_hides_disk_file",
+   "file": "psi/simpos_disk.py",
+   "old": "                        and id(x) not in origin):     # the disk's own file is never hidden",
+   "new": "                        ):     # the disk's own file is never hidden",
+   "expect": [
+    "test_purge_two_sessions"
+   ]
+  }
+ ]
+}

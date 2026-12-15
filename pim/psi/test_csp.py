@@ -411,7 +411,14 @@ class Census(unittest.TestCase):
         # rows above): refused +2; the CAL debugger (2026-12-13, catch_for_specified_throw/6 on pseudo_pe_process): refused +1
         # window clean-up milestone: failure +4 (inferior_on_top/2, above)
         # live fault (g) (2026-12-14): success +2 (buffer_pool/2, above)
-        self.assertEqual(dict(out), {'success': 3938, 'failure': 1397, 'refused': 5810, 'step limit': 29,
+        # the whiteboard (2026-12-14): success -2, failure +2: class
+        # put_whiteboard/2 on the two editors now writes the coordinator's
+        # whiteboard, whose write/2 refuses the census's unbound argument
+        # (DERIVED, cal-esp dmenu.esp:862, standin/whiteboard.esp); row by
+        # row against origin/master 841191de's stand-ins (2026-12-15): those
+        # two rows (fep_editor, pimos_window_editor), nothing else
+        # merged with master 36fbf0d3 (live fault (g)): both, 3,936 / 1,399
+        self.assertEqual(dict(out), {'success': 3936, 'failure': 1399, 'refused': 5810, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
