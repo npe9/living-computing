@@ -421,13 +421,18 @@ def install(models, K):
         `:get_class_object(#library, solver, Solver)`; exe/4 the same for
         `solver(X)`.  Every class here is loaded with its object (OURS), so
         a class this library has succeeds and any other is refused, as
-        get_class_object/3 refuses one (kl0 library_get_class_object)."""
+        get_class_object/3 refuses one (kl0 library_get_class_object).
+        The name may be the term '##'(P, N), as check_info/3 and
+        get_class_object/3 take it (K.class_atom_name, F6 tenth): cil
+        ms_cdn.esp get_class/2 (:65-70, HELD) sends `Capsule##Module` made
+        by mid_to_cid/2 (:90-92) to all three (CIL, 2026-12-15)."""
         name = K.deref(m.x[0])
-        if not isinstance(name, K.Atom):
+        cname = K.class_atom_name(name)
+        if cname is None:
             raise K.Refusal('unbound argument' if isinstance(name, K.Var) else 'simpos',
                             'library make_class_object/2 on %r' % (name,))
-        if m.lib_class_named(name.name) is None:
-            raise K.Refusal('simpos', 'library make_class_object/2: %s is not loaded' % name.name)
+        if m.lib_class_named(cname) is None:
+            raise K.Refusal('simpos', 'library make_class_object/2: %s is not loaded' % cname)
         return m.proceed()
 
     def current_directory(m):
