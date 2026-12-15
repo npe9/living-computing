@@ -63,6 +63,7 @@ PINNED = {
     'mmi': ('STOPS', 'failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp'),
     'rodin': ('RUNS-NO-ORACLE', '-'),
     'rodin+alt': ('RUNS-NO-ORACLE', '-'),
+    'rodin_run': ('RUNS-NO-ORACLE', '-'),
     'dulcinea': ('STOPS', 'memory: the heap full'),
     'dulcinea+alt': ('STOPS', 'memory: the heap full'),
     'aligndp': ('NEEDS-SIMPOS', 'budget'),
@@ -299,7 +300,8 @@ def define_rows(row0, archive):
         # limit).  With 40M (2026-12-15) it is past that and still compiling
         # at 2G (in m_dict170.kl1;
         # 37 collections, 11.6M cells live at the last): BUDGET, its end not
-        # observed.  The budget is that run's
+        # observed.  The budget is that run's; the runner's limit 40M
+        heap_limit=40_000_000,
         budget=2_000_000_000)
     row('multialign', no=75, archive='exper-apps/pimos/multialign.tar.Z',
         doc='INSTALL:32-34; DOC.pia:27-123',
@@ -394,15 +396,36 @@ def define_rows(row0, archive):
         # it ended at 250,178,389 instructions (heap full, the runner's 50M
         # limit); with 40M (2026-12-15, ifs_sweep.run_row) the take compiles
         # every file to the end of rodin.com at 847,808,363, the +alt row
-        # 846,183,039 (nothing left to run): the budget is above that
+        # 846,183,039 (nothing left to run): the budget is above that.  The
+        # runner's limit for it is 40M (ifs_sweep.run_row's comment)
+        heap_limit=40_000_000,
         budget=1_000_000_000,
         alt=['listener', '{TAKE prog>compile>rodin}'])
+    row('rodin_run', alt_of='rodin', no=70, archive='exper-apps/pimos/rodin.tar.Z',
+        doc='USAGE:58-59 (the eight-processor example, after the compile as in rodin)',
+        serve=[(r'^rodin/(prog|data)/.*(?<!\.sav)$', 'rodin/')],
+        typed=['listener', 'take("prog>compile>rodin").',
+               'rodin:go("ell", "ex1", "ex1", 8, 1, cancel).'],
+        note='the sample files (USAGE:34-44: data>spec>ell_spec.dat, data>lib>ex1_cost.dat, '
+             'ex1_delay.dat); the Verilog file it writes is data>verilog>ell_vrg.dat (USAGE:62-64). '
+             'Not the first example (USAGE:53): its processor count is current_node\'s, 1 here, '
+             'and gcls then makes no master (cls_init.kl1 go: NumPE - 1 masters) and fails '
+             '(`Failure> cls_list: get_min_cost/ 3`, OBSERVED 2026-12-15).  The eight '
+             'masters\' goals @node(1..7) are made on the one PE, as for mgtp_n',
+        # 2026-12-15, at 40M under PyPy: RODIN's four phases announced,
+        # data>verilog>ell_vrg.dat written (18,377 bytes), the Listener's
+        # next prompt, nothing left to run at 1,426,534,850 instructions.
+        # The archive's own ell_vrg.dat (20,707 bytes; its run's seed, cost
+        # and processor count not stated) differs (mi_size 126 against our
+        # 117): not an oracle, RUNS-NO-ORACLE
+        heap_limit=40_000_000,
+        budget=2_000_000_000)
     row('dulcinea', no=42, archive='natural-lang/pimos/dulcinea.tar.Z',
         doc='INSTALL:6-9; install.com:1-23; doc/manual-e:11-37',
         serve=[(r'^(rosi|Bel|soc1|soc2|sancho|dul)/', '/'), (r'^(install\.com|aliases)$', None)],
         typed=['listener', 'take "install.com".'],
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
-        # it ends at 105,039,404 (105,053,615 at the 40M limit, 2026-12-15), the +alt row 407,135,418 instructions (heap full): the budget is above that
+        # it ends at 105,039,404 (105,053,615 in a run at 40M, 2026-12-15, the same stop), the +alt row 407,135,418 instructions (heap full): the budget is above that
         budget=450_000_000)
     # ================= KL1 half of an application with an ESP half ===
     for name, no, arc, serve, typed, doc in [

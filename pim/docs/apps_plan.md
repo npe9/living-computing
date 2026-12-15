@@ -228,9 +228,11 @@ Ordered:
    try p_chal_gdcc3, a 16-PE query, is a deferred multi-PE row, owner
    2026-11-30).
    **Status 2026-12-15 (`ifs_apps.md` §9):** colodex runs to its end
-   (the guard `complement` added to pimm.py); the runner's heap limit
-   is 40M (the 50M limit's to-space arithmetic overran the memory), and
-   rodin and rodin+alt compile to the end of `rodin.com`; laputa is past
+   (its Par-Par test; the guard `complement` added to pimm.py); the
+   runner's heap limit is 40M for the rows rerun (the 50M limit's
+   to-space arithmetic overran the memory), and rodin and rodin+alt
+   compile to the end of `rodin.com`, and rodin_run (USAGE:58's
+   example after it) generates its Verilog file and returns; laputa is past
    its memory stop and spends a 2G budget; dulcinea's stop is a model
    one (set_string_element copying a string per call with no goal
    switch before the limit), left open.

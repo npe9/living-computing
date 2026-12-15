@@ -242,7 +242,7 @@ def build():
     variants = {'h907_nogc': 'h907_nseq', 'h907_shell': 'h907_nseq',
                 'multialign_run': 'multialign', 'ldlib_mended': 'ldlib',
                 'p_chal_normon': 'p_chal', 'p_chal_gdcc3': 'p_chal',
-                'mgtp_tarZ': 'mgtp'}
+                'mgtp_tarZ': 'mgtp', 'rodin_run': 'rodin'}
     by = {r['row']: r for r in base}
     covered_no = set()
     for r in base:
@@ -281,6 +281,14 @@ def build():
             # E1, 2026-12-04, multialign_run stops at memory)
             cls = by[pv]['out']
             nxt = f'{pv} (the documented query): {by[pv]["stop"][:90]}'
+        elif out == 'RUNS-NO-ORACLE' and name + '_run' in vs \
+                and by[name + '_run']['out'] not in ('RUNS-MATCHES', 'RUNS-NO-ORACLE'):
+            # the documented execution after the compile (rodin_run,
+            # 2026-12-15): the row is done when that runs, not the compile
+            v = name + '_run'
+            cls = by[v]['out'] if by[v]['out'] != 'BUDGET' else 'BUDGET'
+            nxt = (f'E1 speed: {v} (the documented run) spends its budget' if by[v]['out'] == 'BUDGET'
+                   else f'{v} (the documented run): {by[v]["stop"][:90]}')
         elif out == 'RUNS-DIFFERS':
             nxt = 'the difference (ifs_apps.md §4)'
         elif out == 'RUNS-NO-ORACLE':
@@ -293,6 +301,11 @@ def build():
                 nxt += '; ' + ', '.join(x if x != name else '+alt' for x in at_budget) + ' spends its budget (E1)'
         if cen:
             nxt += f'; ESP half: B1 + {cen["beyond"]} SIMPOS classes / {cen["bi_beyond"]} built-ins beyond MENDELS (census)'
+            if cls == 'DONE' and (cen['beyond'] or cen['bi_beyond']):
+                # the KL1 half runs to its end, the ESP half does not yet
+                # (colodex, 2026-12-15): the row stays open on its ESP half
+                cls = 'NEEDS-SIMPOS'
+                nxt = nxt.replace('none (done bar met)', 'the KL1 half done')
         if name in ('mendels', 'kl1graph'):
             cls = 'IN-FLIGHT'
             nxt = ('MENDELS agent in flight: `psi/MENDELS_STATE.md`' if name == 'mendels' else
