@@ -22,7 +22,24 @@ the repository).  The archive is read in memory; without it the Session
 tests are skipped.  Session runs the route once in a child process (about
 5 minutes).
 
-Injections: see INJECTIONS below (tools/injections/cil.json).
+Injections, OBSERVED 2026-12-15 (python3 tools/inject_run.py
+tools/injections/cil.json; 13 caught; the failed sets):
+  braces_not_a_vector (esp_reader `{}`)         test_reader_braces
+  sym_paren_not_functional (esp_reader)         test_reader_functional
+  read_one_rest_by_tokens (mendels_simpos)      test_reader_next_clause
+  unsuppress_drops_quote (cil.py)               test_unsuppress
+  string_macro_not_constant (cil.py)            test_macro_constant
+  ttt_string_key_by_storage (two_three_tree)    test_two_three_tree
+  hash_set_keeps_duplicates (cil.py)            test_hash_set_and_character
+  complement_is_negation (kl0 blt 53)           test_complement
+  absolute_cut_keeps_own (kl0 pmi d8)           test_absolute_cut
+  putf_at_not_taken (apps_simpos putf `@`)      test_catalogue, test_install_messages,
+                                                test_stages, test_stop, test_workspace
+  catch_by_refute_send (cil.py model removed)   test_catalogue, test_install_messages,
+                                                test_stop, test_workspace
+  compiler_state_dropped (INSTALL rewrite)      test_catalogue, test_install_messages,
+                                                test_stages, test_stop, test_workspace
+  workspace_vi_a_list (term_of_line wrap)       test_stop, test_workspace
 """
 import json
 import os
