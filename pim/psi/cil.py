@@ -639,6 +639,9 @@ put([P | L], K, V, [P | L1]) :- put(L, K, V, L1);
 get([{K1, V1} | _], K, V) :- K1 == K, !, V = V1;
 get([_ | L], K, V) :- get(L, K, V);
 end.
+class character has
+:to_uppercase(C, X, Y);
+end.
 class hash_set has
 :create(C, S) :- :new(C, S);
 instance
@@ -1120,6 +1123,25 @@ MODELS[('simpos##library', 'class', 'make_package', 2)] = library_make_package
 MODELS[('simpos##library', 'class', 'change_environment_in_package', 3)] = succeed
 
 
+def character_to_uppercase(m):
+    """character to_uppercase/3 (SIMPOS's class character; not printed or
+    held).  HELD USAGE: cil ms_msm.esp prompt making (:236-246),
+    `upper([H|T],[UH|UT],Character) :- :to_uppercase(Character,H,UH),!`,
+    else the code kept: the capsule name made the workspace prompt (the
+    manual's "CIL>", workspace.tex §ゴールの実行).  INFERENCE: a lower-case
+    letter's upper case, and failure for any other code.  Body OURS: the
+    JIS letters (0x2361-0x237a -> 0x2341-) and ASCII ones"""
+    x = m.x[0]
+    import kl0 as K
+    x = K.deref(x)
+    if isinstance(x, int) and (0x2361 <= x <= 0x237a or 0x61 <= x <= 0x7a):
+        return m.proceed() if m.unify(m.x[1], x - 0x20) else m.fail()
+    return m.fail()
+
+
+MODELS[('simpos##character', 'class', 'to_uppercase', 3)] = character_to_uppercase
+
+
 def process_get_name(m):
     """process get_name/2 (HELD USAGE: cil ms_msm.esp prompt/1, :539-543,
     `:self(#process, User), :get_name(User, Name), :putf(Window, "\\n\\s>",
@@ -1291,6 +1313,8 @@ def install_models(m):
     import espc
     import table_file
     table_file.install(m)
+    import two_three_tree       # the workspace's variable trees (es_wks.esp)
+    two_three_tree.install(m)
     ts, failed = espc.compile_text(SIMPOS_SRC, 'simpos')
     assert not failed, failed
     for t in ts:
@@ -1299,6 +1323,24 @@ def install_models(m):
         m.lib.add(t)
     for key, f in MODELS.items():
         m.models[key] = f
+    # as_inferior set_mode/2 `exposed`: KWIC's model (psi/kwic_esp.py
+    # window_set_mode, INFERENCE: the window exposed); HELD USAGE in cil
+    # es_wks.esp:1221 (workspace_window, `:set_mode(Window,exposed)`, "m-o
+    # current window only select")
+    import kwic_esp
+    m.models[('simpos##as_inferior', 'instance', 'set_mode', 2)] = kwic_esp.window_set_mode
+    # set_max_depth/2, set_max_length/2 on a pmacs window (HELD USAGE cil
+    # es_wks.esp:1448-1450 "horophrasting depth/length", the workspace's
+    # print_depth and print_length states; es_trc.esp:1273-1274 the
+    # tracer's goal window): INFERENCE, the depth and length its putt/2
+    # writes a term to.  OURS: terms are written whole (as putt/2 writes
+    # them elsewhere), the limits not kept.  set_key_assign/4 (es_wks.esp
+    # :1462 set_command/2, `:set_key_assign(Command_window, Object, do_menu,
+    # command_table)`): INFERENCE, a key of the window bound to an editor
+    # command; OURS: not bound (the session drives the command menu with
+    # the mouse, workspace.tex §ワークスペースの起動と終了)
+    for sel, n in (('set_max_depth', 2), ('set_max_length', 2), ('set_key_assign', 4)):
+        m.models[('simpos##as_inferior', 'instance', sel, n)] = succeed
     for key, (meth, _why) in FORWARD.items():
         m.models[key] = forward(meth, key[3])
     # The SPEC back end hands each module to the library as a class term
@@ -1505,7 +1547,17 @@ def main(argv):
             import json
             dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
             import simpos_shell
-            r = dict(stages=list(frames), where=where(sess), dots=dots, texts=simpos_shell.window_texts(sess))
+            # the classes the SPEC back end made and the library compiled
+            # (librarian_simpos's catalogue): each one's refused
+            # predicates, and the causes other than a refused local's
+            cat = {}
+            for cid, e in sorted(getattr(sess.m, 'catalogue', {}).items()):
+                ref = e.get('refused') or []
+                cat[cid] = dict(failed=bool(e.get('failed')), loaded=cid in sess.m.lib.templates,
+                                refused=len(ref),
+                                causes=sorted({r[2] for r in ref if r[2] != 'calls a refused local'}))
+            r = dict(stages=list(frames), where=where(sess), dots=dots, texts=simpos_shell.window_texts(sess),
+                     catalogue=cat)
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:

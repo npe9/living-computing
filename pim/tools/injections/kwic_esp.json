@@ -129,9 +129,9 @@
   },
   {
    "name": "ttt_reverse_order",
-   "file": "psi/kwic_esp.py",
-   "old": "    for _s, k, v in sorted(items, key=lambda x: x[0], reverse=True):\n",
-   "new": "    for _s, k, v in sorted(items, key=lambda x: x[0]):\n",
+   "file": "psi/two_three_tree.py",
+   "old": "    for _s, k, v in reversed(sorted(items, key=lambda x: _order(x[0]))):\n",
+   "new": "    for _s, k, v in sorted(items, key=lambda x: _order(x[0])):\n",
    "expect": [
     "test_two_three_tree"
    ]

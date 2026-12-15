@@ -834,78 +834,8 @@ def date_get_string2(m):
 
 
 # two_three_tree (a SIMPOS class, missing from the stand-ins: docs/gaps.md
-# row CLS-two_three_tree).  PRINTED: TM-146 PDF p40 (folio 36, OCR
-# ndl+tes agree): "SIMPOS supports the 2-3 tree (class two_three_tree),
-# with which one searches, adds and deletes by key; it is made of stack
-# vectors and reaches any datum in order log n" (in Japanese).  The
-# argument places are HELD USAGE, class methods with the tree as a value:
-#   :get_at(#two_three_tree, Tree, Object, Key)  dbDM.esp:461, :498
-#   :add_at(#two_three_tree, Tree1, Object, Key, Tree2)  :465, :473
-#   :put_at(#two_three_tree, Tree1, Object, Key, Tree2)  :502-503, :764
-#   :get_contents(#two_three_tree, Tree, [{Key, Object}, ...])  :714-718
-# (the object before the key, as the pool classes' add_at/3, :600; the
-# empty tree is [] (:499, :752); get_contents's {Key, Object} from
-# put_ManagerFiles_loop's `{SyuttenCode, BPool}`).  INFERENCE from those
-# uses: get_at fails on a missing key; put_at replaces or adds; add_at
-# adds a key not there (every held add_at follows a failed get_at; a key
-# already there is refused, loud: OURS); get_contents in key order (a
-# search tree; the order of atoms OURS: their names).  OURS
-# representation: the list [{Key, Object}, ...] in key order (not a
-# balanced tree; log n not modelled).  Kept in the driver: a new stand-in
-# class in simpos moves test_csp (cal_esp.md "Pins moved")
-def _ttt_key(k):
-    import kl0 as K
-    k = K.deref(k)
-    if isinstance(k, bool) or not isinstance(k, (int, K.Atom)):
-        raise K.Refusal('simpos', 'two_three_tree: key %r (OURS model: integers and atoms)' % (k,))
-    return (0, k, '') if isinstance(k, int) else (1, 0, k.name)
-
-
-def _ttt_items(t):
-    import kl0 as K
-    out = []
-    t = K.deref(t)
-    while isinstance(t, K.Cons):
-        e = K.deref(t.args[0])
-        out.append((_ttt_key(e.args[0]), K.deref(e.args[0]), e.args[1]))
-        t = K.deref(t.args[1])
-    if t != K.NIL:
-        raise K.Refusal('simpos', 'two_three_tree: not a tree %r' % (t,))
-    return out
-
-
-def _ttt_term(items):
-    import kl0 as K
-    t = K.NIL
-    for _s, k, v in sorted(items, key=lambda x: x[0], reverse=True):
-        t = K.Cons(K.Vec([k, v]), t)
-    return t
-
-
-def ttt_get_at(m):
-    key = _ttt_key(m.x[2])
-    for s, _k, v in _ttt_items(m.x[0]):
-        if s == key:
-            return m.proceed() if m.unify(m.x[1], v) else m.fail()
-    return m.fail()
-
-
-def ttt_put(add):
-    def model(m):
-        import kl0 as K
-        key = _ttt_key(m.x[2])
-        items = _ttt_items(m.x[0])
-        if add and any(s == key for s, _k, _v in items):
-            raise K.Refusal('simpos', 'two_three_tree add_at/5: key %r is there (OURS: not modelled)'
-                            % (K.deref(m.x[2]),))
-        items = [x for x in items if x[0] != key] + [(key, K.deref(m.x[2]), m.x[1])]
-        return m.proceed() if m.unify(m.x[3], _ttt_term(items)) else m.fail()
-    return model
-
-
-def ttt_get_contents(m):
-    items = sorted(_ttt_items(m.x[0]), key=lambda x: x[0])
-    return m.proceed() if m.unify(m.x[1], _ttt_term(items)) else m.fail()
+# row CLS-two_three_tree): psi/two_three_tree.py (moved there 2026-12-15,
+# shared with CIL; KWIC's dbDM.esp uses are cited there)
 
 
 # as_esp_unparser (a SIMPOS nature, missing from the stand-ins; named in
@@ -1005,10 +935,6 @@ def window_set_mode(m):
     return m.run_combined(co, meth, None)
 
 
-TTT_MODELS = {('get_at', 4): ttt_get_at, ('add_at', 5): ttt_put(True), ('put_at', 5): ttt_put(False),
-              ('get_contents', 3): ttt_get_contents}
-
-
 def install_models(m):
     install_simpos(m)
     kwic_input_terms(m)
@@ -1016,8 +942,8 @@ def install_models(m):
     m.models[('simpos##directory', 'class', 'retrieve_with_wildcard', 3)] = retrieve_with_wildcard3
     m.models[('simpos##directory', 'class', 'make', 3)] = directory_make
     m.models[('simpos##date', 'instance', 'get_string', 2)] = date_get_string2
-    for (name, n), f in TTT_MODELS.items():
-        m.models[('simpos##two_three_tree', 'class', name, n)] = f
+    import two_three_tree
+    two_three_tree.install(m)
     import table_file
     table_file.install(m)
     m.models[('simpos##library_utility', 'instance', 'delete', 2)] = utility_delete

@@ -278,16 +278,17 @@ class Units(unittest.TestCase):
         self.assertEqual(espc.shared_anonymous(dict(b), once)['X'][1], '_')
 
     def test_two_three_tree(self):
-        # the OURS two_three_tree representation: [{Key, Object}, ...] in
-        # key order (integers before atoms, atoms by name)
-        import kwic_esp
+        # the OURS two_three_tree representation (psi/two_three_tree.py,
+        # shared with CIL): [{Key, Object}, ...] in key order (integers
+        # before atoms, atoms by name)
+        import two_three_tree as T
         import kl0 as K
-        items = [(kwic_esp._ttt_key(k), k, K.Atom('v%s' % i))
+        items = [(T._probe(k)[0], k, K.Atom('v%s' % i))
                  for i, k in enumerate([K.Atom('b'), 3, K.Atom('a'), 1])]
-        t = kwic_esp._ttt_term(items)
-        self.assertEqual([K.deref(k) for _s, k, _v in kwic_esp._ttt_items(t)],
+        t = T._term(items)
+        self.assertEqual([K.deref(k) for _s, k, _v in T._items(t)],
                          [1, 3, K.Atom('a'), K.Atom('b')])
-        self.assertEqual(kwic_esp._ttt_term([]), K.NIL)
+        self.assertEqual(T._term([]), K.NIL)
 
     def test_prefix_section_word(self):
         # librarian class_term_text: a section word read as a prefix
