@@ -95,6 +95,7 @@ ALLOW_PARTNER = {
     ('mendels', 'simpos##menu_pane'): STANDIN + " (MENDELS's menus)",
     ('pmacs_kanji', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text; Pmacs is lost, no font named)",
     ('pmacs_kanji', 'simpos##menu_pane'): STANDIN + " (Pmacs's KANAKAN menu, a stand-in's own)",
+    ('test_whiteboard', 'simpos##window_pane'): STANDIN + " (the Mac clipboard's Japanese pasted into Pmacs from the whiteboard; Pmacs is lost, no font named)",
 }
 
 
