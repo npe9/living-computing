@@ -289,12 +289,35 @@ class TestDrive(unittest.TestCase):
     def test_t5_top_left(self):
         # both windows made at the screen's top-left corner, TM-134 folio
         # 64's caption (PRINTED): pane (x, y, w, h), 2*(R+20) + 3 dots
-        # across and that + 54 + 10 down (the stand-in's frame)
+        # across and that + 54 + 10 down (the stand-in's frame).  Since
+        # 2026-12-14 the drive ends with the caption's move: the second
+        # window's top-left at (344, 7), MEASURED on Fig. 6-3 (tutorial.py
+        # FIG63_PLACE); it was made at (0, 0), as t5_ratio2's frame and
+        # test_t5_curve show
         got = []
         for w in self._hypocycloid_windows():
             p = self.m.get_slot(w, 'pane')
             got.append(tuple(self.m.get_slot(p, a) for a in ('x', 'y', 'w', 'h')))
-        self.assertEqual(got, [(0, 0, 743, 807), (0, 0, 446, 513)])
+        self.assertEqual(got, [(0, 0, 743, 807), (344, 7, 446, 513)])
+
+    def test_t5_moved(self):
+        # Fig. 6-3 after the move (folio 64): the first window's prompt
+        # line `Ratio(2,3,..<350)= 3` and its left cusp, which the second
+        # window covered at (0, 0), are drawn again; the second window's
+        # prompt is at its new place
+        # window is at its new place, dot for dot as it was at (0, 0)
+        first, before, after = (self.frames[k] for k in ('t5_ratio', 't5_ratio2', 't5_moved'))
+        # the first window left of the second's new place, as it was before
+        # the second window was made, but for rows 34-47: t5_ratio's block
+        # cursor at the start of the line after `3` (the window then had
+        # the keyboard; MEASURED, an 11-dot cell at x 3)
+        def left(rows):
+            b = _block(rows, 0, 0, 344, 807)
+            return b[:34] + b[48:]
+        self.assertEqual(left(after), left(first))
+        self.assertNotEqual(left(before), left(first))
+        # the second window (446 x 513), moved whole by (344, 7)
+        self.assertEqual(_block(after, 344, 7, 446, 513), _block(before, 0, 0, 446, 513))
 
     def test_t5_save_memory(self):
         # Fig. 6-3 within the board's 65,536 words (winfb.BOARD_SAVE_WORDS;
@@ -621,11 +644,25 @@ class TestHiddenPart(unittest.TestCase):
         oks.append(send(pa, 'move_to', 330, 280))
         shots.append(list(fr.rows[:944]))
         unders.append(str(K.resolve(m.get_slot(pa, 'under'))))
+        # a move whose new rectangle does not meet the old one, over the
+        # window below (Fig. 6-3's frame-to-frame move, 2026-12-14): the
+        # device commands it sends are kept
+        dev = windev.device(m)
+        n0 = len(dev.log)
+        oks.append(send(pa, 'move_to', 60, 150))
+        moved_log = dev.log[n0:]
+        shots.append(list(fr.rows[:944]))
+        unders.append(str(K.resolve(m.get_slot(pa, 'under'))))
+        # and back (frame to frame too), so the raise of `top` below lifts
+        # it over the part `top` covers (lift_over/2: kept_below, show_part)
+        oks.append(send(pa, 'move_to', 330, 280))
+        shots.append(list(fr.rows[:944]))
+        unders.append(str(K.resolve(m.get_slot(pa, 'under'))))
         oks.append(send(C, 'select_window', top))
         shots.append(list(fr.rows[:944]))
         oks += [send(top, 'kill'), send(a, 'kill')]
         shots.append(list(fr.rows[:944]))
-        return oks, shots, unders
+        return oks, shots, unders, moved_log
 
     @classmethod
     def setUpClass(cls):
@@ -633,25 +670,46 @@ class TestHiddenPart(unittest.TestCase):
         cls.whole = cls.scenario(False)
 
     def test_runs(self):
-        self.assertEqual(self.hidden[0], [1] * 5)
+        self.assertEqual(self.hidden[0], [1] * 7)
 
     def test_screens_as_whole_saves(self):
-        self.assertEqual([h == w for h, w in zip(self.hidden[1], self.whole[1])], [True] * 6)
+        self.assertEqual([h == w for h, w in zip(self.hidden[1], self.whole[1])], [True] * 8)
         self.assertEqual(self.hidden[1][-1], self.hidden[1][0])
+
+    def test_disjoint_move_frame_to_frame(self):
+        # window_pane.esp moved/3's frame-to-frame clause (2026-12-14):
+        # the pane's 237 x 121 dots are copied in the frame (one frame copy
+        # of that size, from the old place to the new) and never saved;
+        # the whole-save pane (moved/3's last clause) saves them
+        import winfb
+
+        def ops(log):
+            return [(op >> 4, a) for op, a in log]
+        hid = ops(self.hidden[3])
+        self.assertIn((winfb.COPY, [330, 280, 237, 121, 60, 150]), hid)
+        self.assertEqual([a for p, a in hid if p == winfb.SAVE and a[3:5] == [237, 121]], [])
+        whole = ops(self.whole[3])
+        self.assertTrue([a for p, a in whole if p == winfb.SAVE and a[3:5] == [237, 121]])
 
     def test_unders_cut(self):
         # after the raise (lay/1's hidden-part clause: save_under_below/7)
         # and after the move (moved/3's: save_under/6): the cut form, its
-        # box the window below's part under the pane
+        # box the window below's part under the pane; after the disjoint
+        # move (moved/3's frame-to-frame clause, 2026-12-14: save_under/6
+        # too) the box is the window below's part under the new place, and
+        # after the move back the one it had there
         self.assertEqual(self.hidden[2], [
             '[cut,300,250,237,121,[2,357,1105],[300,250,503,335]]',
+            '[cut,330,280,237,121,[2,357,605],[330,280,503,335]]',
+            '[cut,60,150,237,121,[1,962,497],[200,200,297,271]]',
             '[cut,330,280,237,121,[2,357,605],[330,280,503,335]]'])
         # without the hidden part: the raise's lay/1 also saves only what
         # covers the window below (save_under_laid/7, the window clean-up
-        # milestone, 2026-12-13; was whole, [3,2922,1815]); the move saves
+        # milestone, 2026-12-13; was whole, [3,2922,1815]); the moves save
         # whole (moved/3 without the hidden part)
         self.assertEqual(self.whole[2], [
-            '[cut,300,250,237,121,[2,357,1105],[300,250,503,335]]', '[3,3277,1815]'])
+            '[cut,300,250,237,121,[2,357,1105],[300,250,503,335]]', '[3,3277,1815]',
+            '[2,5092,1815]', '[3,2172,1815]'])
 
 
 # Fig. 6-4's Librarian Text, what is legible of each line
@@ -678,6 +736,11 @@ def _stipple(x, y):
 
 def _pixel(rows, x, y):
     return rows[y] >> (1279 - x) & 1
+
+
+def _block(rows, x, y, w, h):
+    # the W x H dots at (X, Y), a row an integer
+    return [rows[y + j] >> (1280 - x - w) & ((1 << w) - 1) for j in range(h)]
 
 
 def _walk(t):
@@ -738,6 +801,11 @@ FRAMES = {
     't5_new2': '42b2ca3ddf9ba0ce',
     't5_initiate2': 'f3d10d715e0181f0',
     't5_ratio2': '1629a77562726a17',
+    # Fig. 6-3's move (2026-12-14): the manipulator, MOVE's outline at
+    # (344, 7), the second window moved there (tutorial_t5_moved.png)
+    't5_manipulator': '16a291cf1eb9d56d',
+    't5_move': '07591cb16e0040ca',
+    't5_moved': '4791ec347585aa22',
 }
 
 # T7 (2026-12-03): each stage's frame, MEASURED as FRAMES

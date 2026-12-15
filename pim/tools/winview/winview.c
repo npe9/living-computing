@@ -136,11 +136,29 @@ static void resize(int w, int h)
     tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, W, H);
 }
 
+/* where the frame is drawn in the window: the largest W x H rectangle of
+   the frame's own aspect, centred (2026-12-14, owner: "still looks
+   compressed": macOS clamps a 1,280 x 1,024 window to a shorter screen,
+   and the frame was stretched to it; now it keeps its shape, with bars
+   beside it, and dot_of / win_of map through the same rectangle) */
+static void view_rect(SDL_Rect *v)
+{
+    int ww, wh;
+    SDL_GetWindowSize(win, &ww, &wh);
+    if (ww <= 0 || wh <= 0) { v->x = v->y = 0; v->w = W * scale; v->h = H * scale; return; }
+    if ((long)ww * H <= (long)wh * W) { v->w = ww; v->h = (int)((long)ww * H / W); }
+    else { v->h = wh; v->w = (int)((long)wh * W / H); }
+    v->x = (ww - v->w) / 2; v->y = (wh - v->h) / 2;
+}
+
 static void present(void)
 {
+    SDL_Rect v;
+    view_rect(&v);
     SDL_UpdateTexture(tex, NULL, pix, W * 4);
+    SDL_SetRenderDrawColor(ren, 64, 64, 64, 255);
     SDL_RenderClear(ren);
-    SDL_RenderCopy(ren, tex, NULL, NULL);
+    SDL_RenderCopy(ren, tex, NULL, &v);
     SDL_RenderPresent(ren);
 }
 
@@ -262,9 +280,10 @@ static void put16(uint8_t *p, int v) { p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t
    (SDL reports positions outside the window while a button is held) */
 static int dot_of(int v, int dots, int horizontal)
 {
-    int ww, wh;
-    SDL_GetWindowSize(win, &ww, &wh);
-    int n = horizontal ? ww : wh;
+    SDL_Rect r;
+    view_rect(&r);
+    int n = horizontal ? r.w : r.h;
+    v -= horizontal ? r.x : r.y;
     long d = n > 0 ? (long)v * dots / n : v / scale;
     return d < 0 ? 0 : d >= dots ? dots - 1 : (int)d;
 }
@@ -273,10 +292,10 @@ static int dot_of(int v, int dots, int horizontal)
    maps back to the same dot) */
 static int win_of(int d, int dots, int horizontal)
 {
-    int ww, wh;
-    SDL_GetWindowSize(win, &ww, &wh);
-    long n = horizontal ? ww : wh;
-    return n > 0 ? (int)(((long)d * n + dots - 1) / dots) : d * scale;
+    SDL_Rect r;
+    view_rect(&r);
+    long n = horizontal ? r.w : r.h;
+    return (horizontal ? r.x : r.y) + (n > 0 ? (int)(((long)d * n + dots - 1) / dots) : d * scale);
 }
 
 /* --events (window M11): the file's events, pushed at their times */
@@ -561,6 +580,22 @@ int main(int argc, char **argv)
             uint8_t p[8];
             switch (e.type) {
             case SDL_QUIT: send_msg('Q', p, 0); running = 0; break;
+            case SDL_WINDOWEVENT:
+                /* --no-fit: moved to another display, the window asks for
+                   the full size again (macOS clamps it where it does not
+                   fit); any new size is redrawn in the frame's shape */
+                if (nofit && (e.window.event == SDL_WINDOWEVENT_MOVED
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+                              || e.window.event == SDL_WINDOWEVENT_DISPLAY_CHANGED
+#endif
+                              )) {
+                    int ww, wh;
+                    SDL_GetWindowSize(win, &ww, &wh);
+                    if (ww < W * scale || wh < H * scale) SDL_SetWindowSize(win, W * scale, H * scale);
+                }
+                if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED || e.window.event == SDL_WINDOWEVENT_EXPOSED)
+                    present();
+                break;
             case SDL_KEYDOWN: case SDL_KEYUP:
                 /* Cmd (GUI) keys are the viewer's: Cmd-S saves the frame shown */
                 if ((e.key.keysym.mod & KMOD_GUI) || e.key.keysym.scancode == SDL_SCANCODE_LGUI ||

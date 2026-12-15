@@ -1572,6 +1572,11 @@ tutorial peaks at 61,131 words. SAVE_WORDS, the format and WinFbBox.bsv
 are unchanged. Still open: moving such a pane (the manipulator's MOVE,
 which Fig. 6-3's caption says the user did) saves its image while its
 under is still held (68,706 words for Fig. 6-3's second window, ESTIMATE from the areas in use).
+Since 2026-12-14 the move is driven (`psi/readme/pmacs_program.md`
+"Fig. 6-3's move"): it overlaps the old place, so it still saves the
+image, within the software model's 1,310,720 words; a move clear of the
+old place is a frame-to-frame copy (window_pane.esp moved/3, OURS; owner
+2026-12-13).
 
 **Owner, 2026-12-13 (in-session, on `bitmap_display save` refusals in
 live use with several windows): the 65,536-word limit "seems wrong".

@@ -1,0 +1,607 @@
+% The PSI font editor (REC-S19), RECONSTRUCTED-FROM-MANUAL: the program.
+% Compiled by psi/espc.py into the package `font_editor` (psi/font_editor.py
+% install).  NOT ICOT's code: TM-115 prints no ESP source.  Design note and
+% labels: psi/readme/font_editor.md.  The data side (fonts, patterns, the
+% registers, the font files) is kl0 models on the class font_store
+% (psi/font_editor.py MODELS, each labelled there): TM-115 names its classes
+% (edited_font, char_record_with_pattern, edit_record, as_font_file,
+% font_file_manipulator) and their methods but prints no bodies.
+%
+% THE STRUCTURE (TM-115 ch. 6, PDF p91-109), RECONSTRUCTED-FROM-MANUAL:
+%   - font_editor (as_program): goal/1 makes a font_executive and runs its
+%     top loop (TM-115 p109; TM-112 PDF p8 §2.3.2);
+%   - font_executive: one superior window over all the windows and menus of
+%     both modes (p105); execute_orders/1 repeats execute_order until it
+%     succeeds; execute_order reads one input with its source through the
+%     superior, succeeds on a right click (p106; TM-112 PDF p19 B.1: "single
+%     right click: stops the font editor"), else runs the order and fails;
+%     EXIT kills the editor and fails (p107);
+%   - the character mode (8 windows, TM-112 PDF p9) and the pattern mode (9
+%     windows), each made once and shown in turn (p105-106);
+%   - the screen layout: TM-112 PDF p25 (both screens, SCREENSHOT) and
+%     TM-115 p25-37 (the margins from the menus' sizes), the dots OURS:
+%     measured from the figure on the 1,280 x 944 screen above the status
+%     band, as `layout/2` below lists them.
+% LABELS of each command: on its clause; RM = RECONSTRUCTED-FROM-MANUAL.
+
+class font_editor has
+
+nature as_program;
+
+attribute last := 0;
+
+instance
+
+% :goal(E) -- RM (TM-115 p109 "creates an instance of the class
+% font_executive, and calls the method :execute_orders of this instance")
+:goal(E) :-
+        :create(#font_executive, FE),
+        #font_editor!last := FE,
+        :execute_orders(FE);
+
+end.
+
+class font_executive has
+
+attribute last := 0;
+
+:create(Class, FE) :-
+        :new(Class, FE),
+        #font_executive!last := FE,
+        :create(#font_superior_window,
+                [{position, 0, 0}, {size, 1280, 944}, {label_flag, off},
+                 {border_flag, off}, {margin_flag, off},
+                 {title, "font_editor"}], S),
+        FE!superior := S,
+        :activate(S),
+        :select_window(#coordinator, S),
+        :new_edit(#font_store, FE!grid, E),
+        FE!edit := E,
+        made(FE, char_mode),
+        made(FE, pattern_mode),
+        shown(FE, char_mode);
+
+instance
+
+% THE SLOTS (TM-115 p105 superior, char_mode, pattern_mode, display_mode;
+% the rest OURS): the windows and menus by name ({Name, Window}), the font
+% being edited (0: none; a font_store handle), the view's first row and
+% column, the selected code (nil), the flags of the grey and black windows
+% (TM-112 PDF p16 B.2.4 "an internal flag"), the records they show (nil
+% or a handle), the pattern mode's edit handle, the grid size, the DRAW
+% state, the sample.
+attribute superior := 0, display_mode := char_mode, windows := [],
+          font := 0, row0 := 0, col0 := 0, selected := nil,
+          grey_flag := 0, black_flag := 0, grey := nil, black := nil,
+          edit := 0, grid := 20, sample := [], killed := 0, trace := [];
+
+% :execute_orders(FE) -- RM (TM-115 p105; TM-112 PDF p8 §2.3.1)
+:execute_orders(FE) :- FE!killed == 0, repeat, :execute_order(FE), !;
+:execute_orders(_);
+
+% :execute_order(FE) -- RM (TM-115 p106): succeeds on a right click (or
+% when the editor is killed), else fails after the order
+:execute_order(FE) :- FE!killed == 1, !;
+:execute_order(FE) :-
+        :next_input(FE!superior, Source, Data, X, Y),
+        order(FE, Source, Data, X, Y);
+
+% :kill(FE) -- RM (TM-115 p106-107; TM-112 PDF p16 B.2.3 EXIT "stops the
+% font editor, saves the currently edited font, and kills all the windows")
+:kill(FE) :-
+        saved(FE),
+        killed_all(FE!windows),
+        :kill(FE!superior),
+        FE!killed := 1;
+
+% :window(FE, Name, ^W) -- the window or menu of that name (OURS access)
+:window(FE, Name, W) :- found(FE!windows, Name, W);
+
+local
+
+% -- the top level ------------------------------------------------------
+order(FE, _, 'mouse#r', _, _) :- !, said(FE, stopped);
+order(FE, S, Data, X, Y) :-
+        :name(S, Name), !,
+        traced(FE, Name, Data),
+        mode_order(FE, FE!display_mode, Name, Data, X, Y), !, fail;
+order(_, _, _, _, _) :- fail;
+
+traced(FE, Name, Data) :- FE!trace := [{Name, Data} | FE!trace];
+said(FE, What) :- FE!trace := [What | FE!trace];
+
+% -- the character mode (TM-112 PDF p15-16 B.2; TM-115 p98-108) ----------
+mode_order(FE, char_mode, vert_scroll_menu, up, _, _) :- !, scrolled(FE, -21, 0);
+mode_order(FE, char_mode, vert_scroll_menu, down, _, _) :- !, scrolled(FE, 21, 0);
+mode_order(FE, char_mode, horz_scroll_menu, left, _, _) :- !, scrolled(FE, 0, -13);
+mode_order(FE, char_mode, horz_scroll_menu, right, _, _) :- !, scrolled(FE, 0, 13);
+mode_order(FE, char_mode, command_menu, exit, _, _) :- !, :kill(FE);
+mode_order(FE, char_mode, command_menu, create, _, _) :- !,
+        created(FE, F), F \== abort,
+        new_font(FE, F);
+mode_order(FE, char_mode, command_menu, disc, _, _) :- !, disc(FE);
+mode_order(FE, char_mode, command_menu, floppy, _, _) :- !,
+        told(FE, "FLOPPY is not yet implemented.");
+mode_order(FE, char_mode, command_menu, edit, _, _) :- !,
+        to_pattern_mode(FE);
+mode_order(FE, char_mode, grey_window, 'mouse#l', _, _) :- !, colour_window(FE, grey);
+mode_order(FE, char_mode, black_window, 'mouse#l', _, _) :- !, colour_window(FE, black);
+mode_order(FE, char_mode, font_display, 'mouse#l', X, Y) :- !,
+        :code_at(#font_store, FE!font, FE!row0, FE!col0, X, Y, Code),
+        code_clicked(FE, Code);
+% -- the pattern mode (TM-112 PDF p17-19 B.3; TM-115 p101-104) ----------
+mode_order(FE, pattern_mode, brush_menu, Item, _, _) :- atom(Item), Item \== 'mouse#ll', !,
+        :brush(#font_store, FE!edit, Item);
+mode_order(FE, pattern_mode, outside_menu, char_mode, _, _) :- !, to_char_mode(FE);
+mode_order(FE, pattern_mode, outside_menu, help, _, _) :- !,
+        told(FE, "HELP is not implemented yet.");
+mode_order(FE, pattern_mode, global_menu, clear, _, _) :- !,
+        :clear(#font_store, FE!edit, all), drawn(FE, pattern_window);
+mode_order(FE, pattern_mode, global_menu, move, _, _) :- !, moved(FE, all);
+mode_order(FE, pattern_mode, global_menu, set_sample, _, _) :- !, sampled(FE);
+mode_order(FE, pattern_mode, global_menu, real_size, _, _) :- !,
+        :real_sample(#font_store, FE!edit),
+        drawn(FE, sample_window), drawn(FE, parameters_menu);
+mode_order(FE, pattern_mode, global_menu, scale, _, _) :- !, scaled(FE);
+mode_order(FE, pattern_mode, black_menu, clear_black, _, _) :- !,
+        :clear(#font_store, FE!edit, black), drawn(FE, pattern_window);
+mode_order(FE, pattern_mode, black_menu, move_black, _, _) :- !, moved(FE, black);
+mode_order(FE, pattern_mode, black_menu, cut, _, _) :- !, cut(FE);
+mode_order(FE, pattern_mode, black_menu, draw, _, _) :- !, drawing(FE);
+mode_order(FE, pattern_mode, black_menu, Item, _, _) :- !,
+        item_name(Item, N), :append(#string, [N, " is not implemented yet."], M),
+        told(FE, M);
+mode_order(FE, pattern_mode, grey_menu, clear_grey, _, _) :- !,
+        :clear(#font_store, FE!edit, grey), drawn(FE, pattern_window);
+mode_order(FE, pattern_mode, grey_menu, move_grey, _, _) :- !, moved(FE, grey);
+mode_order(FE, pattern_mode, grey_menu, add, _, _) :- !,
+        :add(#font_store, FE!edit), drawn(FE, pattern_window);
+mode_order(FE, pattern_mode, grey_menu, swap, _, _) :- !,
+        :swap(#font_store, FE!edit), drawn(FE, pattern_window);
+mode_order(FE, pattern_mode, parameters_menu, _, _, _) :- !, drawn(FE, parameters_menu);
+mode_order(FE, pattern_mode, pattern_window, 'mouse#l', X, Y) :- !,
+        :paint(#font_store, FE!edit, X, Y, FE!grid),
+        drawn(FE, pattern_window);
+mode_order(FE, pattern_mode, pattern_window, 'mouse#ll', _, _) :- !,
+        :brush(#font_store, FE!edit, cycle);
+mode_order(FE, pattern_mode, pattern_window, 'mouse#m', X, Y) :- !,
+        :box_reshape(#font_store, FE!edit, X, Y, FE!grid), drawn(FE, pattern_window);
+mode_order(FE, pattern_mode, pattern_window, 'mouse#mm', X, Y) :- !,
+        :box_move(#font_store, FE!edit, X, Y, FE!grid), drawn(FE, pattern_window);
+mode_order(FE, pattern_mode, registers_window, Click, X, _) :- !,
+        :register_at(#font_store, FE!edit, X, N),
+        :register_click(#font_store, FE!edit, N, Click),
+        drawn(FE, registers_window), drawn(FE, pattern_window);
+mode_order(_, _, _, _, _, _);
+
+% -- the character mode's orders ----------------------------------------
+scrolled(FE, DR, DC) :-
+        in_range(FE!row0 + DR, 0, 255, R1), in_range(FE!col0 + DC, 0, 255, C1),
+        FE!row0 := R1, FE!col0 := C1,
+        drawn(FE, horz_code_window), drawn(FE, vert_code_window),
+        drawn(FE, font_display);
+
+in_range(V, Lo, _, Lo) :- V < Lo, !;
+in_range(V, _, Hi, Hi) :- V > Hi, !;
+in_range(V, _, _, V);
+
+% the grey or black window (TM-112 PDF p16 B.2.4): with a code selected in
+% the font display, that code's pattern is loaded in the window; else the
+% window's flag is set or reset
+colour_window(FE, Colour) :- FE!selected \== nil, !,
+        :get_record(#font_store, FE!font, FE!selected, R),
+        set_colour(FE, Colour, R),
+        FE!selected := nil,
+        colour_name(Colour, Name),
+        drawn(FE, font_display), drawn(FE, Name);
+colour_window(FE, grey) :- !, FE!grey_flag := 1 - FE!grey_flag, drawn(FE, grey_window);
+colour_window(FE, black) :- FE!black_flag := 1 - FE!black_flag, drawn(FE, black_window);
+
+colour_name(grey, grey_window);
+colour_name(black, black_window);
+
+set_colour(FE, grey, R) :- FE!grey := R;
+set_colour(FE, black, R) :- FE!black := R;
+
+% the font display (TM-112 PDF p16-17 B.2.6; TM-115 p99-100)
+code_clicked(_, nil) :- !;
+code_clicked(FE, Code) :- FE!black_flag == 1, !,
+        FE!black_flag := 0,
+        loaded(FE, FE!black, Code), drawn(FE, black_window);
+code_clicked(FE, Code) :- FE!grey_flag == 1, !,
+        FE!grey_flag := 0,
+        loaded(FE, FE!grey, Code), drawn(FE, grey_window);
+code_clicked(FE, Code) :- FE!selected \== nil, FE!selected \== Code, !,
+        :get_record(#font_store, FE!font, FE!selected, R),
+        FE!selected := nil,
+        loaded(FE, R, Code);
+code_clicked(FE, Code) :- FE!selected == Code, !,
+        FE!selected := nil, drawn(FE, font_display);
+code_clicked(FE, Code) :- FE!selected := Code, drawn(FE, font_display);
+
+% loading_in_font (TM-115 p108): no font yet: the user is asked to create
+% one (TM-112 PDF p10 §3.3.1 "A window will appear, asking for a font name")
+loaded(FE, R, Code) :- FE!font == 0, !,
+        created(FE, F), F \== abort,
+        new_font(FE, F),
+        loaded(FE, R, Code);
+loaded(FE, R, Code) :-
+        :set_record(#font_store, FE!font, Code, R),
+        drawn(FE, font_display);
+
+new_font(FE, F) :-
+        FE!font := F, FE!selected := nil,
+        drawn(FE, font_display);
+
+% CREATE (TM-112 PDF p16 B.2.3) and create_font (TM-115 p107): a name is
+% asked until one not used is given, or the user aborts
+created(FE, F) :-
+        asked(FE, "Font name ? ", Name),
+        named(FE, Name, F);
+
+named(_, abort, abort) :- !;
+named(FE, Name, F) :- :registered(#font_store, Name), !,
+        asked(FE, "Already used. Another font name ? ", N2),
+        named(FE, N2, F);
+named(_, Name, F) :- :new_font(#font_store, Name, F);
+
+% DISC (TM-112 PDF p11 §3.4, p12 §3.5, p16 B.2.3; TM-115 p107)
+disc(FE) :-
+        :create(#standard_popup_menu,
+                [{title, "DISC"},
+                 {items_list, [{"save into file", string, save, ""},
+                               {"load from file", string, load, ""}]}], P),
+        :activate(P),
+        :read(P, Op),
+        :kill(P),
+        :select_window(#coordinator, FE!superior),
+        disc(FE, Op);
+
+disc(FE, save) :- FE!font \== 0, !,
+        :font_name(#font_store, FE!font, Name),
+        :append(#string, ["Save ", Name, " ?"], Q),
+        confirmed(FE, Q, A),
+        saved(FE, A);
+disc(FE, save) :- !, told(FE, "No font is being edited.");
+disc(FE, load) :- !,
+        asked(FE, "Font name ? ", Name),
+        loaded_font(FE, Name);
+disc(_, _);
+
+saved(FE, yes) :- !, :save_font(#font_store, FE!font), said(FE, saved);
+saved(_, _);
+% the EXIT save (TM-115 p106 kill: "saves the currently edited font, if any")
+saved(FE) :- FE!font == 0, !;
+saved(FE) :- :save_font(#font_store, FE!font), said(FE, saved);
+
+loaded_font(_, abort) :- !;
+loaded_font(FE, Name) :- :load_font(#font_store, Name, F), !,
+        FE!row0 := 0, FE!col0 := 0,
+        :first_view(#font_store, F, R0, C0), FE!row0 := R0, FE!col0 := C0,
+        new_font(FE, F),
+        drawn(FE, horz_code_window), drawn(FE, vert_code_window);
+loaded_font(FE, _) :-
+        asked(FE, "No such font. Font name ? ", N2),
+        loaded_font(FE, N2);
+
+% -- mode changes (TM-115 p107 edit, p108 char_mode) --------------------
+to_pattern_mode(FE) :-
+        :put(#font_store, FE!edit, black, FE!black),
+        :put(#font_store, FE!edit, grey, FE!grey),
+        shown(FE, pattern_mode);
+to_char_mode(FE) :-
+        :record(#font_store, FE!edit, black, B), FE!black := B,
+        :record(#font_store, FE!edit, grey, G), FE!grey := G,
+        shown(FE, char_mode);
+
+% -- the pattern mode's orders ------------------------------------------
+% MOVE, MOVE BLACK, MOVE GREY (TM-112 PDF p18 B.3.3 2, B.3.4 2, B.3.5 2):
+% two left clicks in the main window; a middle click aborts
+moved(FE, Which) :-
+        vector(FE, X0, Y0, X1, Y1, normal), !,
+        :move(#font_store, FE!edit, Which, X0, Y0, X1, Y1, FE!grid),
+        drawn(FE, pattern_window);
+moved(_, _);
+
+% CUT (B.3.4 5): two opposite corners; the part of the black pattern in the
+% rectangle goes to the first register
+cut(FE) :-
+        vector(FE, X0, Y0, X1, Y1, normal), !,
+        :cut(#font_store, FE!edit, X0, Y0, X1, Y1, FE!grid),
+        drawn(FE, registers_window);
+cut(_);
+
+% wait_for_vector (TM-115 p104): two left clicks in the pattern window;
+% anything else aborts
+vector(FE, X0, Y0, X1, Y1, M) :-
+        point(FE, X0, Y0, M0),
+        vector2(FE, M0, X1, Y1, M);
+vector2(FE, normal, X1, Y1, M) :- !, point(FE, X1, Y1, M);
+vector2(_, M, _, _, M);
+point(FE, X, Y, M) :-
+        :next_input(FE!superior, S, D, X0, Y0),
+        :name(S, N),
+        pointed(N, D, X0, Y0, X, Y, M);
+pointed(pattern_window, 'mouse#l', X0, Y0, X0, Y0, normal) :- !;
+pointed(_, _, _, _, _, _, abort);
+
+% DRAW (B.3.4 7): the pen follows the mouse; a left click quits (OURS: the
+% mouse positions are read at each input, not between them: the stand-in
+% sends no moves to a window)
+drawing(FE) :- told(FE, "DRAW: click left to quit.");
+
+% SCALE (B.3.3 5): a grid size from 5 to 25 (TM-115 p36, p104)
+scaled(FE) :-
+        asked(FE, "Grid size (5-25) ? ", S),
+        :grid_size(#font_store, S, G), G \== abort, !,
+        FE!grid := G,
+        :set_grid(#font_store, FE!edit, G),
+        killed_mode(FE, pattern_mode),
+        made(FE, pattern_mode),
+        shown(FE, pattern_mode);
+scaled(_);
+
+% SET SAMPLE (B.3.3 3): up to 10 codes `Code_0,Code_1,...,Code_n,`
+sampled(FE) :- FE!font == 0, !, told(FE, "No font is being edited.");
+sampled(FE) :-
+        asked_codes(FE, "Codes ? ", L),
+        L \== abort, !,
+        :set_sample(#font_store, FE!edit, FE!font, L),
+        drawn(FE, sample_window);
+sampled(_);
+
+item_name(rotate, "ROTATE") :- !;
+item_name(reflect, "REFLECT") :- !;
+item_name(draw_line, "DRAW LINE") :- !;
+item_name(_, "This command");
+
+% -- the dialogues: font_temporary_window (TM-115 p92-94) ----------------
+% a question in a temporary window, the answer typed after it; only
+% letters, digits and `_` are kept; an empty answer aborts (OURS: the
+% stand-in cannot tell the mouse leaving the window)
+asked(FE, Q, A) :-
+        temporary(FE, T),
+        :putt(T, Q),
+        :select_window(#coordinator, T),
+        :getl(T, S),
+        :kill(T),
+        :select_window(#coordinator, FE!superior),
+        :filtered(#font_store, S, A),
+        said(FE, {asked, Q, A});
+asked_codes(FE, Q, L) :-
+        temporary(FE, T),
+        :putt(T, Q),
+        :select_window(#coordinator, T),
+        :getl(T, S),
+        :kill(T),
+        :select_window(#coordinator, FE!superior),
+        :codes_list(#font_store, S, L),
+        said(FE, {asked, Q, L});
+confirmed(FE, Q, A) :-
+        :append(#string, [Q, " (Y/N) "], Q2),
+        temporary(FE, T),
+        :putt(T, Q2),
+        :select_window(#coordinator, T),
+        :getl(T, S),
+        :kill(T),
+        :select_window(#coordinator, FE!superior),
+        :yes_no(#font_store, S, A),
+        said(FE, {confirmed, Q, A});
+told(FE, M) :-
+        temporary(FE, T),
+        :putl(T, M),
+        FE!trace := [{told, M} | FE!trace],
+        :kill(T);
+
+temporary(_, T) :-
+        :create(#debugger_window, [{size, {ch, 44}, {ch, 3}}, {position, 420, 400}], T),
+        :set_title(T, "font_temporary_window"), :activate(T);
+
+% -- the displays (TM-115 ch. 3, p24-38) ---------------------------------
+made(FE, Mode) :-
+        layout(Mode, L),
+        :grid_layout(#font_store, FE!grid, Mode, L, L2),
+        made_all(FE, FE!superior, L2);
+
+made_all(_, _, []) :- !;
+made_all(FE, S, [{Name, Class, X, Y, Wd, Ht, Items} | Ls]) :-
+        options(S, X, Y, Wd, Ht, Items, Os0),
+        bare(Name, Os0, Os),
+        :create(Class, Os, W),
+        :set_name(W, Name),
+        FE!windows := [{Name, W} | FE!windows],
+        made_all(FE, S, Ls);
+
+options(S, X, Y, Wd, Ht, [], [{superior, S}, {position, X, Y}, {size, Wd, Ht},
+                              {label_flag, off}, {permission, out}]) :- !;
+options(S, X, Y, Wd, Ht, Items, [{superior, S}, {position, X, Y}, {size, Wd, Ht},
+                                 {label_flag, off}, {items_list, Items}]);
+
+% the pattern window and the registers have no border, so the grid fills
+% them (TM-115 p35-37; OURS flags)
+bare(pattern_window, Os, [{border_flag, off}, {margin_flag, off} | Os]) :- !;
+bare(registers_window, Os, [{border_flag, off}, {margin_flag, off} | Os]) :- !;
+bare(_, Os, Os);
+
+% the mode's windows shown, the other mode's hidden (TM-115 p105)
+shown(FE, Mode) :-
+        other(Mode, Other),
+        names(Other, Hs), hidden(FE, Hs),
+        FE!display_mode := Mode,
+        names(Mode, Ns), activated(FE, Ns),
+        drawn_all(FE, Ns);
+
+other(char_mode, pattern_mode);
+other(pattern_mode, char_mode);
+
+hidden(_, []) :- !;
+hidden(FE, [N | Ns]) :- found(FE!windows, N, W), !, :hide(W), hidden(FE, Ns);
+hidden(FE, [_ | Ns]) :- hidden(FE, Ns);
+activated(_, []) :- !;
+activated(FE, [N | Ns]) :- found(FE!windows, N, W), :activate(W), activated(FE, Ns);
+drawn_all(_, []) :- !;
+drawn_all(FE, [N | Ns]) :- drawn(FE, N), drawn_all(FE, Ns);
+
+killed_mode(FE, Mode) :-
+        names(Mode, Ns), killed_named(FE, Ns);
+killed_named(_, []) :- !;
+killed_named(FE, [N | Ns]) :- found(FE!windows, N, W), !, :kill(W),
+        without(FE!windows, N, Ws), FE!windows := Ws,
+        killed_named(FE, Ns);
+killed_named(FE, [_ | Ns]) :- killed_named(FE, Ns);
+
+killed_all([]) :- !;
+killed_all([{_, W} | Ws]) :- :kill(W), killed_all(Ws);
+
+found([{N, W} | _], N, W) :- !;
+found([_ | L], N, W) :- found(L, N, W);
+without([], _, []) :- !;
+without([{N, _} | L], N, L) :- !;
+without([X | L], N, [X | M]) :- without(L, N, M);
+
+names(Mode, Ns) :- layout(Mode, L), names_of(L, Ns);
+names_of([], []) :- !;
+names_of([{N, _, _, _, _, _, _} | L], [N | Ns]) :- names_of(L, Ns);
+
+% drawn(FE, Name): the window drawn again from the state (TM-115 :draw);
+% each window's look is in psi/readme/font_editor.md
+drawn(FE, Name) :- found(FE!windows, Name, W), !, look(FE, Name, W);
+drawn(_, _);
+
+look(FE, horz_code_window, W) :- !,
+        :clear(W),
+        :column_labels(#font_store, FE!font, FE!col0, Ls),
+        strings(W, Ls);
+look(FE, vert_code_window, W) :- !,
+        :clear(W),
+        :row_labels(#font_store, FE!font, FE!row0, Ls),
+        strings(W, Ls);
+look(FE, font_display, W) :- !,
+        :clear(W),
+        :display_runs(#font_store, FE!font, FE!row0, FE!col0, FE!selected, Rs, Bs),
+        runs(W, Rs, 0, 0, 1),
+        frames(W, Bs);
+look(FE, grey_window, W) :- !, colour_look(W, FE!grey, FE!grey_flag);
+look(FE, black_window, W) :- !, colour_look(W, FE!black, FE!black_flag);
+look(FE, pattern_window, W) :- !,
+        :clear(W),
+        G = FE!grid,
+        :get_inside_size(W, Iw, Ih),
+        grid(W, G, Iw, Ih),
+        :edit_runs(#font_store, FE!edit, grey, Gs),
+        grey_runs(W, Gs, G),
+        :edit_runs(#font_store, FE!edit, black, Bs),
+        runs(W, Bs, 0, 0, G),
+        :box_lines(#font_store, FE!edit, G, Ls),
+        lines(W, Ls);
+look(FE, registers_window, W) :- !,
+        :clear(W),
+        :register_look(#font_store, FE!edit, Fs, Rs),
+        frames(W, Fs),
+        runs(W, Rs, 0, 0, 1);
+look(FE, sample_window, W) :- !,
+        :clear(W),
+        :sample_runs(#font_store, FE!edit, Rs),
+        runs(W, Rs, 0, 0, 1);
+look(FE, parameters_menu, W) :- !,
+        :parameter_items(#font_store, FE!edit, Items),
+        W!items := Items, :redraw(W);
+look(_, _, _);
+
+colour_look(W, R, Flag) :-
+        :clear(W),
+        :record_look(#font_store, R, Flag, Rs, Fs),
+        runs(W, Rs, 0, 0, 1),
+        frames(W, Fs);
+
+strings(_, []) :- !;
+strings(W, [{X, Y, S} | L]) :- :draw_string(W, X, Y, S), strings(W, L);
+
+% a run {X, Y, Len} of black dots, scaled by G (1: real size)
+runs(_, [], _, _, _) :- !;
+runs(W, [{X, Y, L} | Rs], OX, OY, G) :-
+        :draw_filled_rectangle(W, OX + X * G, OY + Y * G, L * G, G, exclusive_or),
+        runs(W, Rs, OX, OY, G);
+% grey (TM-115 p78: one dot in four), drawn with the `dotted` pattern
+grey_runs(_, [], _) :- !;
+grey_runs(W, [{X, Y, L} | Rs], G) :-
+        :draw_filled_rectangle(W, X * G, Y * G, L * G, G, 0, dotted, exclusive_or),
+        grey_runs(W, Rs, G);
+frames(_, []) :- !;
+frames(W, [{X, Y, Wd, Ht} | Fs]) :-
+        :draw_rectangle(W, X, Y, Wd, Ht, 1, solid, exclusive_or),
+        frames(W, Fs);
+lines(_, []) :- !;
+lines(W, [{X1, Y1, X2, Y2} | Ls]) :-
+        :draw_line(W, X1, Y1, X2, Y2, 1, solid, exclusive_or),
+        lines(W, Ls);
+
+% the grid's dots, one at each square's top-left corner (TM-112 PDF p25):
+% one dot, then copied doubling across, then down (OURS: a few transfers
+% instead of a dot each)
+grid(W, G, Iw, Ih) :-
+        :draw_filled_rectangle(W, 0, 0, 1, 1, set),
+        across(W, G, G, Iw),
+        down(W, G, Iw, Ih);
+across(W, G, K, Iw) :- K < Iw, !,
+        :transfer(W, 0, 0, K, 0, K, 1, copy),
+        across(W, G, K + K, Iw);
+across(_, _, _, _);
+down(W, K, Iw, Ih) :- K < Ih, !,
+        :transfer(W, 0, 0, 0, K, Iw, K, copy),
+        down(W, K + K, Iw, Ih);
+down(_, _, _, _);
+
+% THE LAYOUT, {Name, Class, X, Y, Width, Height, Items}: TM-112 PDF p25's
+% two screens measured on the 1,280 x 944 screen (OURS dots; which window
+% is where RM, TM-112 PDF p18 Appendix A, TM-115 p25-37).  The pattern
+% mode's dots are adjusted to the grid size by the model grid_layout/5
+% (TM-115 p37 adapt_margins_to_grid_size).
+layout(char_mode, [
+  {vert_scroll_menu, #font_multiple_select_multi_column_menu, 0, 0, 106, 63,
+   [[{"^", string, up, ""}], [{"v", string, down, ""}]]},
+  {horz_code_window, #horizontal_code_display_window, 106, 0, 1037, 63, []},
+  {horz_scroll_menu, #font_multiple_select_multi_column_menu, 1143, 0, 137, 63,
+   [[{"<", string, left, ""}], [{">", string, right, ""}]]},
+  {vert_code_window, #vertical_code_display_window, 0, 63, 106, 881, []},
+  {font_display, #font_display_window, 106, 63, 1037, 881, []},
+  {command_menu, #font_multiple_select_menu, 1143, 63, 137, 372,
+   [[{"EXIT", string, exit, ""}, {"CREATE", string, create, ""},
+     {"DISC", string, disc, ""}, {"FLOPPY", string, floppy, ""},
+     {"EDIT", string, edit, ""}]]},
+  {grey_window, #pattern_display_window, 1143, 435, 137, 255, []},
+  {black_window, #pattern_display_window, 1143, 690, 137, 254, []}]) :- !;
+layout(pattern_mode, [
+  {brush_menu, #font_multiple_select_multi_column_menu, 0, 0, 280, 84,
+   [[{"black", string, black, ""}, {"white", string, white, ""},
+     {"inverse", string, inverse, ""}],
+    [{"dot", string, dot, ""}, {"square", string, square, ""},
+     {"line", string, line, ""}]]},
+  {outside_menu, #font_multiple_select_multi_column_menu, 0, 84, 280, 44,
+   [[{"CHAR MODE", string, char_mode, ""}], [{"HELP", string, help, ""}]]},
+  {global_menu, #font_multiple_select_menu, 0, 128, 280, 136,
+   [[{"CLEAR", string, clear, ""}, {"MOVE", string, move, ""},
+     {"SET SAMPLE", string, set_sample, ""}, {"REAL SIZE", string, real_size, ""},
+     {"SCALE", string, scale, ""}]]},
+  {black_menu, #font_multiple_select_menu, 0, 264, 280, 184,
+   [[{"CLEAR BLACK", string, clear_black, ""}, {"MOVE BLACK", string, move_black, ""},
+     {"ROTATE", string, rotate, ""}, {"REFLECT", string, reflect, ""},
+     {"CUT", string, cut, ""}, {"DRAW LINE", string, draw_line, ""},
+     {"DRAW", string, draw, ""}]]},
+  {grey_menu, #font_multiple_select_multi_column_menu, 0, 448, 280, 60,
+   [[{"CLEAR GREY", string, clear_grey, ""}, {"MOVE GREY", string, move_grey, ""}],
+    [{"ADD", string, add, ""}, {"SWAP", string, swap, ""}]]},
+  {parameters_menu, #font_multiple_select_multi_column_menu, 0, 508, 280, 84,
+   [[{"Width", string, width, ""}, {"Height", string, height, ""},
+     {"Bias", string, bias, ""}],
+    [{"13", string, width, ""}, {"19", string, height, ""}, {"3", string, bias, ""}]]},
+  {sample_window, #display_sample_window, 0, 592, 280, 352, []},
+  {registers_window, #pattern_registers_window, 280, 0, 1000, 64, []},
+  {pattern_window, #edit_pattern_window, 280, 64, 1000, 880, []}]);
+
+end.
+
+% font_store: the class whose class methods are the data models
+% (psi/font_editor.py LABELS, each labelled there); no ESP body (OURS)
+class font_store has
+end.

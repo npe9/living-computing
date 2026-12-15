@@ -1290,6 +1290,29 @@ rem16(V, R) :- value(V - V / 16 * 16, R);
 rem64(V, R) :- value(V - V / 64 * 64, R);
 
 moved(Pane, X, Y) :- X == Pane!x, Y == Pane!y, !;
+% THE FRAME-TO-FRAME MOVE (Fig. 6-3's move, 2026-12-14; owner 2026-12-13
+% "do recommended": "frame-to-frame copy when not overlapping"; OURS): a
+% hidden-part pane whose new rectangle does not meet its old one keeps no
+% image of itself.  What lies under the new place is saved as
+% create_hidden_part/7 saves it (save_under/6: the pane's old rectangle
+% does not meet it, so only the other windows count), the pane's dots are
+% copied across in the frame (the device's copy, frame to frame), and its
+% old under is drawn back (restore/2).  TM-225 p10 (PROSE, window.md
+% §4.1): restacking copies between the save areas and frame memory; a
+% move that needs no save area for the moved dots is the cheapest such
+% (INFERENCE).  The screens are those of the lifted-image clause below
+% (test_tutorial.py TestHiddenPart's disjoint move); the save memory holds
+% one under less during the move.
+moved(Pane, X, Y) :- Pane!hidden_part == yes, apart(Pane, X, Y), !,
+        W = Pane!w, H = Pane!h, Old = Pane!under,
+        :save_under(#save_memory, X, Y, W, H, Under),
+        :copy(#bitmap_display, Pane!x, Pane!y, W, H, X, Y, copy),
+        :restore(#save_memory, Old),
+        Pane!under := Under,
+        value(X - Pane!x, Dx), value(Y - Pane!y, Dy),
+        Pane!x := X, Pane!y := Y,
+        Pane!left := Pane!left + Dx, Pane!top := Pane!top + Dy,
+        Pane!cx := Pane!cx + Dx, Pane!cy := Pane!cy + Dy;
 % the TM-134 tutorial (2026-12-03, OURS): a hidden-part pane is lifted
 % whole (its under drawn back and freed), its new under saved as
 % create_hidden_part/7 saves it (the pane is skipped as lifted: image set),
@@ -1324,6 +1347,12 @@ moved(Pane, X, Y) :-
         Pane!x := X, Pane!y := Y,
         Pane!left := Pane!left + Dx, Pane!top := Pane!top + Dy,
         Pane!cx := Pane!cx + Dx, Pane!cy := Pane!cy + Dy;
+
+% the pane's rectangle at (X, Y) does not meet the one it has (OURS)
+apart(Pane, X, Y) :- X >= Pane!x + Pane!w, !;
+apart(Pane, X, Y) :- Pane!x >= X + Pane!w, !;
+apart(Pane, X, Y) :- Y >= Pane!y + Pane!h, !;
+apart(Pane, X, Y) :- Pane!y >= Y + Pane!h;
 
 % N x C as a sum (OURS: see the slots)
 times(0, _, P, P) :- !;

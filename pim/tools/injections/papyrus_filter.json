@@ -1,0 +1,36 @@
+{
+ "about": "psi/readme/papyrus.md \"The filter classes\" (2026-12-14): the RECONSTRUCTED filter classes system_filter##nj and ##implication_logic (psi/papyrus_esp/system_filter.esp) and their installation (papyrus.filter_classes); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_papyrus.py"
+ ],
+ "injections": [
+  {
+   "name": "nj_filter_identity",
+   "file": "psi/papyrus_esp/system_filter.esp",
+   "old": "class nj has\n:evaluate(Class,Program,Out):-\n    :evaluate(#system_filter##mu,Program,Out);",
+   "new": "class nj has\n:evaluate(Class,Program,Program);",
+   "expect": [
+    "test_filter_classes"
+   ]
+  },
+  {
+   "name": "implication_filter_identity",
+   "file": "psi/papyrus_esp/system_filter.esp",
+   "old": "class implication_logic has\n:evaluate(Class,Program,Out):-\n    :evaluate(#system_filter##mu,Program,Out);",
+   "new": "class implication_logic has\n:evaluate(Class,Program,Program);",
+   "expect": [
+    "test_filter_classes"
+   ]
+  },
+  {
+   "name": "filter_classes_not_installed",
+   "file": "psi/papyrus.py",
+   "old": "    filter_classes(m)\n    for name in FONTS:",
+   "new": "    for name in FONTS:",
+   "expect": [
+    "test_manual_route",
+    "test_route"
+   ]
+  }
+ ]
+}

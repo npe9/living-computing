@@ -1,0 +1,82 @@
+class	kind	selector/arity	call_sites	archives	example_site	argument_shape	implemented_by
+(file-ish)	untyped	putl/2	55	2	ifs/natural-lang/cesp/linguist.tar.Z:prog/token_pool.esp:173	:putl(F,Item)	any-of standard_output_file:i(model)
+(file-ish)	untyped	putc/2	37	2	ifs/natural-lang/cesp/linguist.tar.Z:prog/number.esp:220	:putc(Output, " ")	any-of standard_output_file:i(model)
+(file-ish)	untyped	putl/1	28	2	ifs/kbms-clp/cesp/cal-cesp.tar.Z:cal.package.tar!cal/system/translate.esp:93	:putl(Output)	any-of standard_output_file:i(model)
+(file-ish)	untyped	close/1	25	3	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbDMb.esp:33	:close(IndexFileObj)	any-of binary_file:i(model)
+(file-ish)	untyped	putf/2	19	2	ifs/natural-lang/cesp/linguist.tar.Z:prog/trans.esp:498	:putf(Output, ";\n")	any-of standard_output_file:i(model)
+(file-ish)	untyped	move/2	15	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbFile-B.esp:193	:move(BinaryFile , FCB_BufferSize)	MISSING
+(file-ish)	untyped	putf/3	15	1	ifs/natural-lang/cesp/linguist.tar.Z:prog/number.esp:142	:putf(Output, "\c\n", [#"."])	any-of standard_output_file:i(model)
+(file-ish)	untyped	putt/2	13	3	ifs/kbms-clp/cesp/cal-cesp.tar.Z:cal.package.tar!cal/system/translate.esp:91	:putt(Output,File_name)	any-of standard_output_file:i(model)
+(file-ish)	untyped	putt/4	13	1	ifs/natural-lang/cesp/linguist.tar.Z:prog/trans.esp:790	:putt(Output, Head, CVI, VI1)	any-of standard_output_file:i(model)
+(file-ish)	untyped	write/3	11	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/binary/bfiles.esp:376	:write(Ins!file,Ins!buffer,Ins!marker)	MISSING
+(file-ish)	untyped	read/3	10	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/binary/bfiles.esp:373	:read(Ins!file,Ins!buffer,Ins!marker)	MISSING
+(file-ish)	untyped	set_data_buffer/2	10	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbFile-B.esp:195	:set_data_buffer(BinaryFile , Buffer)	MISSING
+(file-ish)	untyped	putb/3	9	3	ifs/kbms-clp/cesp/cal-cesp.tar.Z:cal.package.tar!cal/system/translate.esp:84	:putb(Output,"class ",6)	any-of standard_output_file:i(model)
+(file-ish)	untyped	class_object/2	8	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbFile-B.esp:287	:class_object(BinaryFile , Class)	MISSING
+(file-ish)	untyped	close_input/1	8	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/defcat.esp:121	:close_input(File2)	any-of standard_input_file:i
+(file-ish)	untyped	create_buffer/4	7	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/cat.esp:156	:create_buffer(File,Buf,(Basebytes-12)/4,32)	MISSING
+(file-ish)	untyped	is_open/1	7	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/hash_files.esp:103	:is_open(File)	MISSING
+(file-ish)	untyped	end_of_input/1	6	1	ifs/natural-lang/cesp/linguist.tar.Z:prog/number.esp:108	:end_of_input(Input)	any-of standard_input_file:i(model)
+(file-ish)	untyped	file_marker/2	5	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbFile-B.esp:237	:file_marker(BinaryFile , Marker)	any-of binary_file_accessor:i
+(file-ish)	untyped	reset/1	5	3	ifs/kbms-clp/cesp/cal-cesp.tar.Z:cal.package.tar!cal/system/astrnd.esp:131	:reset(Tap)	any-of binary_file_accessor:i
+(file-ish)	untyped	write/2	5	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/fixrec_file.esp:137	:write(Tap,Buf)	any-of binary_file_accessor:i
+(file-ish)	untyped	gett/4	4	1	ifs/natural-lang/cesp/linguist.tar.Z:prog/number.esp:119	:gett(Input, Term, _, NVI)	any-of standard_input_file:i,standard_input_file:i(model)
+(file-ish)	untyped	new_buffer/3	4	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/fixrec_file.esp:271	:new_buffer(File,S2,SS)	MISSING
+(file-ish)	untyped	putt/3	4	2	ifs/kbms-clp/cesp/cal-cesp.tar.Z:cal.package.tar!cal/system/translate.esp:393	:putt(Out,Out_clause,CVI)	MISSING
+(file-ish)	untyped	read/1	4	1	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbFile-B.esp:225	:read(BinaryFile)	MISSING
+(file-ish)	untyped	read/2	4	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/cat.esp:159	:read(Tap,Buf)	any-of binary_file_accessor:i
+(file-ish)	untyped	at_end/1	3	2	ifs/kbms-clp/cesp/cal-cesp.tar.Z:cal.package.tar!cal/system/astrnd.esp:123	:at_end(Tap)	MISSING
+(file-ish)	untyped	full_pathname/2	3	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbFile-B.esp:110	:full_pathname(File!file , FullPathName)	any-of binary_file:i
+(file-ish)	untyped	read_data/2	3	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/fixrec_file.esp:272	:read_data(File,Data)	any-of binary_file_accessor:i
+(file-ish)	untyped	set_buffer/2	3	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/cat.esp:161	:set_buffer(File,InfB)	MISSING
+(file-ish)	untyped	size/2	3	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/fixrec_file.esp:261	:size(File,Size)	any-of binary_file:i
+(file-ish)	untyped	add/2	2	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/hash_files.esp:48	:add(File,Data)	any-of binary_file_accessor:i
+(file-ish)	untyped	add/3	2	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/hash_files.esp:52	:add(File,Data,Recno)	MISSING
+(file-ish)	untyped	flush/1	2	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/binary/bfiles.esp:259	:flush(File)	MISSING
+(file-ish)	untyped	get/2	2	2	ifs/kbms-clp/cesp/cal-cesp.tar.Z:cal.package.tar!cal/system/astrnd.esp:121	:get(Tap,Child)	any-of stream:i
+(file-ish)	untyped	get_data/2	2	1	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbFile-B.esp:236	:get_data(BinaryFile , Buffer)	any-of file_accessor:i
+(file-ish)	untyped	get_size/2	2	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/binary/bfiles.esp:255	:get_size(File,Pos0)	MISSING
+(file-ish)	untyped	getl/2	2	1	ifs/natural-lang/cesp/linguist.tar.Z:prog/number.esp:223	:getl(Input, Comment)	any-of standard_input_file:i(model)
+(file-ish)	untyped	gett/2	2	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/mdif.esp:233	:gett(F,Data)	any-of standard_input_file:i(model)
+(file-ish)	untyped	new_buffer/1	2	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/binary/bfiles.esp:215	:new_buffer(File)	MISSING
+(file-ish)	untyped	new_marker/1	2	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/binary/bfiles.esp:214	:new_marker(File)	MISSING
+(file-ish)	untyped	open/2	2	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/fixrec_file.esp:191	:open(File,shared)	MISSING
+(file-ish)	untyped	remove/2	2	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/hash_files.esp:60	:remove(File,Recno)	MISSING
+(file-ish)	untyped	tap/2	2	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/fixrec_file.esp:196	:tap(File,Tap)	MISSING
+(file-ish)	untyped	write/1	2	1	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbFile-B.esp:241	:write(BinaryFile)	any-of binary_file_accessor:i
+(file-ish)	untyped	write_data/2	2	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/fixrec_file.esp:485	:write_data(File,DS)	any-of binary_file_accessor:i
+(file-ish)	untyped	add/1	1	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/flex_file.esp:161	:add(FILE)	any-of binary_file_accessor:i
+(file-ish)	untyped	add_data/2	1	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/fixrec_file.esp:488	:add_data(File,S1)	any-of binary_file_accessor:i
+(file-ish)	untyped	close_output/1	1	1	ifs/natural-lang/cesp/linguist.tar.Z:prog/structure_pool.esp:68	:close_output(F)	any-of standard_output_file:i(model)
+(file-ish)	untyped	get/4	1	1	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbOutput.esp:439	:get(Tap, Syutten , Bango , PositionString)	MISSING
+(file-ish)	untyped	get_unparsing_operator/2	1	1	ifs/natural-lang/cesp/linguist.tar.Z:prog/trans.esp:165	:get_unparsing_operator(Ofile, OPO)	MISSING
+(file-ish)	untyped	getc/2	1	1	ifs/natural-lang/cesp/linguist.tar.Z:prog/number.esp:212	:getc(Input, Char)	any-of standard_input_file:i(model)
+(file-ish)	untyped	new_buffer/2	1	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/flex_file.esp:160	:new_buffer(FILE,Data)	MISSING
+(file-ish)	untyped	open/1	1	1	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbFile-B.esp:102	:open(File!file)	any-of binary_file:i
+(file-ish)	untyped	read_string/1	1	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/hash_files.esp:115	:read_string(File)	MISSING
+(file-ish)	untyped	remove_string/1	1	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/hash_files.esp:181	:remove_string(File)	MISSING
+(file-ish)	untyped	write_byte_position2/3	1	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/hash_files.esp:189	:write_byte_position2(FILE,HASH,12)	MISSING
+directory	class	retrieve/3	19	3	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/binary/bfiles.esp:94	:retrieve(#cesp##directory,Ins!uname,NName)	model:kl0
+directory	class	retrieve/4	9	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/entry_to_file.esp:46	:retrieve(#directory,_,DF,_)	model:kl0
+directory	class	retrieve_with_wildcard/4	6	4	ifs/kbms-clp/cesp/cal-cesp.tar.Z:cal.package.tar!cal/system/control.esp:322	:retrieve_with_wildcard(#directory,File_name_list,Solver_file,_)	model:apps_simpos
+directory	class	make/4	3	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/hash_files.esp:14	:make(#directory,_,Path,_)	MISSING (class provided)
+directory	class	remove/4	3	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/fixrec_file.esp:176	:remove(#directory,_,Name,_)	MISSING (class provided)
+directory	class	make/3	2	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbDMa.esp:146	:make(#directory,DicDirPath,_)	MISSING (class provided)
+directory	class	retrieve_with_wildcard/3	2	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/dbDMa.esp:624	:retrieve_with_wildcard(#directory , ObjectList , MF_Path)	MISSING (class provided)
+directory	class	remove/3	1	1	ifs/natural-lang/cesp/morphana.tar.Z:_simpos/lax_dir.esp:38 [self-inherited]	:remove(Class,B1,C1)	MISSING (class provided)
+directory	class	remove_with_wildcard/3	1	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/mdif.esp:131	:remove_with_wildcard(#directory,_,FP)	MISSING (class provided)
+directory	class	rename_with_wildcard/6	1	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/mdif.esp:127	:rename_with_wildcard(#directory,FP,FP1,_,_,_)	MISSING (class provided)
+file_utility	class	kill/3	3	2	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/xinterface/xkwic.esp:25	:kill(#file_utility,["rm *.dsp"],_)	MISSING (class provided)
+retrieved(directory)	instance	remove_with_wildcard/3	3	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/trans.esp:598 [create-bound]	:remove_with_wildcard(DIR,"*.tmp.*",_)	MISSING
+retrieved(directory)	instance	category/3	1	1	ifs/natural-lang/cesp/linguist.tar.Z:prog/trans.esp:236 [create-bound]	:category(Object, Category, _)	MISSING
+retrieved(directory)	instance	purge/2	1	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/trans.esp:625 [create-bound]	:purge(Dir,"*")	MISSING
+standard_input_file	class	create/3	3	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/imf_dic.esp:397	:create(#standard_input_file,F,Obj!sav_path)	standin:standard_input_file.esp
+standard_input_file	instance	close_input/1	3	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/imf_dic.esp:438 [create-bound]	:close_input(F)	standin:standard_input_file.esp
+standard_input_file	instance	gett/2	3	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/imf_dic.esp:441 [create-bound]	:gett(F,T)	model:kl0
+standard_output_file	class	create/3	5	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/entry_to_file.esp:15	:create(#standard_output_file,File,DIR)	model:simpos_files
+standard_output_file	instance	putf/2	7	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/entry_to_file.esp:92 [create-bound]	:putf(SOURCE,HeadStr)	model:apps_simpos
+standard_output_file	instance	close_output/1	4	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/entry_to_file.esp:39 [create-bound]	:close_output(F)	model:simpos_files
+standard_output_file	instance	putf/3	3	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/entry_to_file.esp:42 [create-bound]	:putf(F,"% \s\n\n",[Catname])	model:apps_simpos
+standard_output_file	instance	putt/2	3	1	ifs/natural-lang/cesp/morphana.tar.Z:_source/entry_to_file.esp:147 [create-bound]	:putt(F,N)	model:simpos_files
+stream	class	create/2	1	1	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/v2_tool.mac:17	:create(#stream , Stream)	standin:stream.esp
+stream	instance	get/2	1	1	ifs/natural-lang/cesp/kwic-cesp.tar.Z:kwic_install.tar!source/engine/v2_tool.mac:23 [create-bound]	:get(Stream , _)	standin:stream.esp

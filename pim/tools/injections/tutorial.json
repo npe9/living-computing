@@ -17,7 +17,9 @@
       "file": "psi/espc.py",
       "old": "    ('floating_point', 1): ('02', ('in',)),\n",
       "new": "",
-      "expect": ["setUpClass"]
+      "expect": [
+        "setUpClass"
+      ]
     },
     {
       "name": "reader_comment_not_skipped",
@@ -71,6 +73,7 @@
         "test_stop",
         "test_t5_curve",
         "test_t5_first_curve",
+        "test_t5_moved",
         "test_t5_save_memory",
         "test_t5_top_left",
         "test_t5_window",
@@ -86,6 +89,15 @@
         "test_text_pane"
       ]
     },
-    {"name": "create_saves_whole", "file": "psi/standin/window_pane.esp", "old": "        % create_frame/8's; the whole rectangle until then\n        :save_under(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),", "new": "        % create_frame/8's; the whole rectangle until then\n        :save(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),", "expect": ["test_t5_save_memory", "test_unders_cut"]}
+    {
+      "name": "create_saves_whole",
+      "file": "psi/standin/window_pane.esp",
+      "old": "        % create_frame/8's; the whole rectangle until then\n        :save_under(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),",
+      "new": "        % create_frame/8's; the whole rectangle until then\n        :save(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),",
+      "expect": [
+        "test_t5_save_memory",
+        "test_unders_cut"
+      ]
+    }
   ]
 }
