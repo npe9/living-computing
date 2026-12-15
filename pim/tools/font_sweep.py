@@ -94,6 +94,7 @@ ALLOW_PARTNER = {
     ('mendels', 'simpos##as_menu'): STANDIN + " (MENDELS's command bar)",
     ('mendels', 'simpos##menu_pane'): STANDIN + " (MENDELS's menus)",
     ('pmacs_kanji', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text; Pmacs is lost, no font named)",
+    ('test_simpos_disk', 'simpos##window_pane'): STANDIN + " (Pmacs on the placed sources, 2026-12-14: CHAL's ` (b_8_14 has no 0x212e) and a stand-in comment's § (0x2178) from the partner; Pmacs is lost, no font named)",
     ('pmacs_kanji', 'simpos##menu_pane'): STANDIN + " (Pmacs's KANAKAN menu, a stand-in's own)",
 }
 
