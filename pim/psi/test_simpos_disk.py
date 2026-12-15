@@ -249,8 +249,9 @@ class Sources(unittest.TestCase):
             # the one that differs: a full-width comma, the same SIMPOS
             # code as the ASCII one (row 0x21: the PSI has one comma)
             self.assertEqual(back, t.replace('\uff0c', ','), p)
-        # 225 since master's kana_kanji_keyboard.esp (2026-12-14), exact
-        self.assertEqual((len(same), sum(same)), (225, 224))
+        # 225 since master's kana_kanji_keyboard.esp (2026-12-14), 226
+        # since the whiteboard stand-in (2026-12-15); each new one exact
+        self.assertEqual((len(same), sum(same)), (226, 225))
 
 
 class Loop(unittest.TestCase):
