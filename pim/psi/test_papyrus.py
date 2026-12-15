@@ -179,8 +179,12 @@ class Session(unittest.TestCase):
                                        'type_class': 164385, 'ext_class': 163590,
                                        'type_a': 163566, 'type_b': 164410,
                                        'goal_select': 164410, 'prover': 163723,
-                                       'prover_do_it': 165392, 'extract': 165866,
-                                       'execute': 166217})
+                                       'prover_do_it': 165440, 'extract': 165914,
+                                       'execute': 166265})
+        # 2026-12-14 (the Pmacs follow-ups, pmacs.md §9.6 (d)): prover_do_it,
+        # extract and execute +48 each, the press mark `*` before goal 1
+        # drawn (pmacs_window refresh/1 now redisplays the proof buffer the
+        # editor visits), nothing else
 
     def test_manual_route(self):
         # manual 3.9 step 1 (owner decision 2): the definition window
@@ -243,7 +247,8 @@ class Session(unittest.TestCase):
             'setup_logic': 163133, 'setup_do_it': 158722, 'load': 159373, 'name': 160735,
             'theorem': 164170, 'type_class': 164385, 'ext_class': 163590, 'type_a': 163566,
             'type_b': 164410, 'goal_select': 164410, 'prover': 163723,
-            'prover_do_it': 165392, 'extract': 165866, 'execute': 166217})
+            'prover_do_it': 165440, 'extract': 165914, 'execute': 166265})
+        # 2026-12-14: the press mark `*` drawn (+48), as on the start route
 
 
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')

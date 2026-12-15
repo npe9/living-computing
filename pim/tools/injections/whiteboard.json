@@ -10,7 +10,8 @@
    "old": "attribute read_takes := yes;",
    "new": "attribute read_takes := no;",
    "expect": [
-    "test_pmacs_to_debugger"
+    "test_pmacs_to_debugger",
+    "test_typed_and_pasted"
    ]
   },
   {
@@ -20,7 +21,8 @@
    "new": "rest(W, control#\"r\", R, Out) :- !, line(W, R, Out);",
    "expect": [
     "test_host_to_debugger",
-    "test_pmacs_to_debugger"
+    "test_pmacs_to_debugger",
+    "test_typed_and_pasted"
    ]
   },
   {
@@ -58,7 +60,8 @@
    "new": "",
    "expect": [
     "test_host_round_trip",
-    "test_host_to_debugger"
+    "test_host_to_debugger",
+    "test_typed_and_pasted"
    ]
   },
   {
@@ -84,7 +87,7 @@
   {
    "name": "event_file_drops_clipboard",
    "file": "tools/simpos_live.py",
-   "old": "        return (t, 'C', [bytes.fromhex(w[2] if len(w) > 2 else '').decode('utf-8')])",
+   "old": "        return (t, 'V', [bytes.fromhex(w[2] if len(w) > 2 else '').decode('utf-8')])",
    "new": "        return (t, 'Q', [])",
    "expect": [
     "test_event_file"
@@ -146,6 +149,26 @@
    ],
    "expect": [
     "test_to_whiteboard"
+   ]
+  },
+  {
+   "name": "viewer_clipboard_sent_as_typed",
+   "file": "tools/winview/winview.c",
+   "old": "        send_msg('V', (const uint8_t *)t, (uint32_t)strlen(t));",
+   "new": "        send_msg('C', (const uint8_t *)t, (uint32_t)strlen(t));",
+   "expect": [
+    "test_viewer_clipboard"
+   ]
+  },
+  {
+   "name": "paste_dropped_with_typing",
+   "file": "tools/simpos_live.py",
+   "old": "        elif typ == 'V':\n            self.clip.append(a[0])\n",
+   "new": "        elif typ == 'V':\n            pass\n",
+   "expect": [
+    "test_host_round_trip",
+    "test_host_to_debugger",
+    "test_typed_and_pasted"
    ]
   }
  ]

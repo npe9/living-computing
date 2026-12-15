@@ -70,6 +70,25 @@ cp and checked with cmp; this file run; the subtests named by session):
      only.
 (I1-I5 were run before test_live_takeback existed, I6 after it; all six
 before manipulator_hide and editor_menu joined test_live_pins.)
+
+The host's layout (2026-12-14): LiveFaults test_host_text (winview's C
+messages -> JIS codes: `@ : ^ yen _ [ ] \`, kana, kanji, Option as Meta,
+Option-yen the backslash, an unmapped character dropped; the event file's
+C lines; in the debugger, `@:^_` as text = the same typed by keys) and
+Live test_live_winview_text (the real viewer, --text: --events C lines
+pushed as SDL_TEXTINPUT leave as C, a pushed Return as K; the record
+replays to the viewer's dump).  The real keys of a JIS layout are
+checked on Linux by tools/linux_container_test.sh.  Injections, OBSERVED
+(tools/injections/host_keyboard.json, run by tools/inject_run.py on
+test_host_text, test_live_winview_text, test_live_winview,
+test_us_layout, test_live_keys):
+  yen_not_mapped (the yen sign left to euc_jp, which gives none):
+     test_host_text only.
+  ascii_by_codec (`~` left to euc_jp): test_host_text only.
+  alt_not_meta (no ESC with Option held): test_host_text only.
+  synthetic_keys_suppressed (winview --text holds back pushed keys too):
+     test_live_winview only.
+  text_not_sent (winview sends no C): test_live_winview_text only.
 """
 import hashlib
 import os
@@ -376,6 +395,41 @@ class Live(unittest.TestCase):
         sess, stop, inp = L.replay(L.read_events(rec), peer)
         self.assertEqual(hashlib.sha256(peer.pbm()).hexdigest(), BR.SCREEN_SHA)
 
+    def test_live_winview_text(self):
+        # (2026-12-14) the real viewer with --text (the live launcher's
+        # default): --events pushes SDL_TEXTINPUT events (C lines) and
+        # synthetic key events (K, always sent as K) into SDL's queue; they
+        # leave as winview's C and K, the launcher records them (C lines)
+        # and the viewer's own dump is the replay of the record
+        if subprocess.run(['pkg-config', '--exists', 'sdl2']).returncode != 0:
+            self.skipTest('pkg-config finds no sdl2: the winview leg is not run')
+        viewer = os.path.join(self.tmp, 'winview')
+        r = subprocess.run([os.path.join(TOOLS, 'winview', 'build.sh'), viewer],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        text = LiveFaults.JP
+        events = os.path.join(self.tmp, 't.events')
+        evs = [(i * 40, 'C', [ord(c)]) for i, c in enumerate(text)]
+        n = len(evs) * 40
+        evs += [(n, 'K', [1, 0x28]), (n + 40, 'K', [0, 0x28])]      # Return, as K
+        L.write_events(events, evs)
+        dump, rec = os.path.join(self.tmp, 'dump.pbm'), os.path.join(self.tmp, 't.rec')
+        env = dict(os.environ, SDL_VIDEODRIVER='dummy', WINVIEW=viewer)
+        r = subprocess.run([sys.executable, '-I', os.path.join(TOOLS, 'simpos_live.py'), 'live',
+                            '--viewer-arg', '--events', '--viewer-arg', events,
+                            '--viewer-arg', '--dump', '--viewer-arg', dump, '--viewer-arg', '--linger',
+                            '--viewer-arg', '5000', '--record', rec],
+                           env=env, capture_output=True, text=True, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        self.assertNotIn('refused', r.stderr)
+        got = L.read_events(rec)
+        self.assertEqual([a[0] for _t, typ, a in got if typ == 'C'], [ord(c) for c in text])
+        self.assertEqual([a for _t, typ, a in got if typ == 'K'], [[1, 0x28], [0, 0x28]])
+        peer = L.Peer()
+        L.replay(got, peer)
+        with open(dump, 'rb') as f:
+            self.assertEqual(f.read(), peer.pbm())
+
 
 # ------------------------------------------------- long sessions (2026-12-08)
 def long_edit(reps=1):
@@ -450,9 +504,11 @@ def one_key_a_batch(lines):
 #   (g) (2026-12-14) every Pmacs window showed one text: pmacs.esp took
 #       `main` from the system's buffer pool when it was taken, so a new
 #       Pmacs typed into the old ones' buffer and an exited Pmacs's text
-#       came back.  Since 2026-12-14 a Pmacs program's editor
-#       (pmacs_program_editor) keeps a pool of its own, with its own `main`
-#       (OURS; docs/simpos/subsystems/pmacs.md §4.1).
+#       came back.  Owner decision 2026-12-14: ONE pool (IPSJ 114007 §3 /
+#       Fig. 1), and each new Pmacs a fresh first buffer, `main`, then
+#       `main_2`, `main_3`, ... (pmacs.esp first_buffer/1; names
+#       INFERENCE; docs/simpos/subsystems/pmacs.md §4.1).  It replaced a
+#       pool per Pmacs program, made earlier that day.
 #   (h) (2026-12-14) "The rubber band still doesn't show up until I am
 #       done dragging": the Adapter made a click only at the button's up,
 #       so during a press-and-drag the coordinator had no first corner and
@@ -475,12 +531,13 @@ def one_key_a_batch(lines):
 #     test_option_is_meta FAIL
 #   quote_key_is_grave (wininput HOST: usage 0x34 -> the ` key):
 #     test_us_layout FAIL
-# and OBSERVED 2026-12-14 (fault (g), the same tool and table):
-#   pmacs_main_shared (pmacs.esp first_buffer/2 back to `main` from the
-#     system's pool when taken): test_long_edit, test_pmacs_own_buffers FAIL
-#   pmacs_editor_system_pool (pmacs_program_editor buffer_pool/2 answers
-#     the system's pool): test_four_windows_raise, test_pmacs_own_buffers
-#     FAIL
+# and OBSERVED 2026-12-14 (fault (g) as the owner decided it, the same
+# tool and table):
+#   pmacs_main_shared (pmacs.esp first_buffer/1 visits the taken `main`
+#     instead of a fresh buffer): test_pmacs_own_buffers FAIL
+#   pmacs_exited_buffer_reused (fresh_main/2 visits a taken `main_<n>`,
+#     so pmacs_3 shows the exited pmacs_2's `main_2`):
+#     test_pmacs_own_buffers FAIL
 # and OBSERVED 2026-12-14 (fault (h); the whole table re-run, 8 of 8
 # caught as documented):
 #   drag_click_at_up (the Adapter's self._drag call removed: the click at
@@ -847,6 +904,65 @@ class LiveFaults(unittest.TestCase):
         J = L.W.jis
         self.assertEqual(self.keys(['type ' + self.US]), [['key', J(c)] for c in self.US])
 
+    # the host's layout (2026-12-14): winview --text's C messages, one
+    # character each, by code point; a JIS keyboard's special keys, the
+    # yen key, kana and kanji from an input method, Option as Meta
+    JP = '@:^\u00a5_[]\\\u3042\u30a2\u6f22'
+    JP_CODES = [0x2177, 0x2127, 0x2130, 0x216f, 0x2132, 0x214e, 0x214f, 0x2140,
+                0x2422, 0x2522, 0x3441]
+
+    def text_events(self, text, t=0):
+        out = []
+        for ch in text:
+            t += 1
+            out.append((t, 'C', [ord(ch)]))
+        return out, t
+
+    def test_host_text(self):
+        # (h): each typed character arrives as its JIS X 0208 code: what
+        # KEYS gives for the same printing ASCII character (so a US
+        # keyboard types as before), the yen sign 16#216F for the JIS
+        # keyboard's yen key, kana and kanji by euc_jp; Alt held is Meta
+        # (ESC first), but Option-yen is the backslash (a Mac JIS
+        # keyboard's); a character JIS X 0208 lacks is dropped and counted
+        J = L.W.jis
+        for c in self.US:
+            self.assertEqual(L.text_code(c), J(c), c)
+        evs, t = self.text_events(self.JP)
+        evs += [(t + 1, 'K', [1, 0xe2]), (t + 2, 'C', [ord('x')]), (t + 3, 'C', [0xa5]),
+                (t + 4, 'K', [0, 0xe2]), (t + 5, 'C', [0x20ac]), (t + 6, 'C', [ord('z')])]
+        inp = L.Input()
+        for e in evs:
+            inp.take(e)
+        self.assertEqual(inp.quiet(10 ** 7),
+                         [['key', c] for c in self.JP_CODES + [27, J('x'), J('\\'), J('z')]])
+        self.assertEqual(inp.dropped, 1)
+        # half-width katakana as full-width, a voiced mark joined
+        self.assertEqual(L.text_chars('\uff76\uff9e\uff77a'), '\u30ac\u30ada')
+        # the event file keeps them (replay, --record)
+        path = os.path.join(tempfile.mkdtemp(prefix='test_live'), 't.events')
+        try:
+            L.write_events(path, evs)
+            self.assertEqual(L.read_events(path), evs)
+        finally:
+            shutil.rmtree(os.path.dirname(path), ignore_errors=True)
+        # in the debugger: `@:^_` typed as text is the frame typed by keys
+        # (the US positions), and the JIS line reaches the listener
+        pre, t, _p = L.compile_script(L.STARTS['debugger'])
+        by_keys, _t, _p = L.compile_script(['type @:^_', 'quiet'], t)
+        typed, t2 = self.text_events('@:^_', t)
+        peer_k, peer_c = L.Peer(), L.Peer()
+        L.replay(pre + by_keys, peer_k)
+        _s, stop, _i = L.replay(pre + typed + [(t2 + 1000, 'Q', [])], peer_c)
+        self.assertEqual(stop.cause, 'would suspend')
+        self.assertEqual(peer_c.pbm(), peer_k.pbm())
+        jp, t3 = self.text_events(self.JP, t)
+        peer_j = L.Peer()
+        _s, stop, inp = L.replay(pre + jp + [(t3 + 1000, 'Q', [])], peer_j)
+        self.assertEqual(stop.cause, 'would suspend')
+        self.assertEqual((inp.errors, inp.dropped), (0, 0))
+        self.assertNotEqual(peer_j.pbm(), peer_c.pbm())
+
     def start_pmacs(self, i, c1, c2):
         import tutorial as TU
         ls = ['click r %d %d' % TU.SYSTEM_MENU, 'click r %d %d' % TU.SYSTEM_MENU, 'quiet',
@@ -878,10 +994,12 @@ class LiveFaults(unittest.TestCase):
 
     def test_pmacs_own_buffers(self):
         # (g): pmacs_1 typed `aaa`, pmacs_2 `bbb` then C-x C-z, pmacs_3
-        # (`pmacs_2`'s place) `ccc`: each window's buffer is its own `main`
-        # (number 1 in its own pool), holding only what was typed in it;
-        # pmacs_3 starts empty (before: one `main` in the system's pool,
-        # pmacs_3 showing `aaabbbccc`); the system's pool stays empty
+        # (`pmacs_2`'s place) `ccc`.  Owner decision 2026-12-14: one pool
+        # (IPSJ 114007 §3 / Fig. 1), each new Pmacs a fresh first buffer:
+        # pmacs_1 visits `main` (*-1*), pmacs_3 `main_3` (*-3*; pmacs_2's
+        # `main_2` stays in the pool with `bbb`, not shown), each holding
+        # only what was typed in it (before: one `main`, pmacs_3 showing
+        # `aaabbbccc`)
         import kl0 as K
         import windev
         A, B = ((40, 60), (600, 400)), ((650, 450), (1200, 900))
@@ -904,8 +1022,14 @@ class LiveFaults(unittest.TestCase):
             got[self.ascii(K.deref(m.get_slot(w, 'title')).code_list())] = (
                 self.ascii(K.deref(m.get_slot(b, 'name')).code_list()), K.deref(m.get_slot(b, 'number')),
                 self.ascii(self.buffer_text(m, b)))
-        self.assertEqual(got, {'pmacs_1': ('main', 1, 'aaa'), 'pmacs_3': ('main', 1, 'ccc')})
-        self.assertEqual(str(K.deref(m.get_slot(K.ClassRef('simpos##editor_text_buffer'), 'pool'))), '[]')
+        self.assertEqual(got, {'pmacs_1': ('main', 1, 'aaa'), 'pmacs_3': ('main_3', 3, 'ccc')})
+        pool, p = [], K.deref(m.get_slot(K.ClassRef('simpos##editor_text_buffer'), 'pool'))
+        while isinstance(p, K.Cons):
+            b = K.deref(p.args[0])
+            pool.append((self.ascii(K.deref(m.get_slot(b, 'name')).code_list()),
+                         self.ascii(self.buffer_text(m, b))))
+            p = K.deref(p.args[1])
+        self.assertEqual(pool, [('main_3', 'ccc'), ('main_2', 'bbb'), ('main', 'aaa')])
         fr = windev.device(m).frame
         self.assertEqual(windev.read_cells(fr, 653, 470, 4, 1), ['ccc#'])
 
@@ -1057,12 +1181,11 @@ class LiveMemory(unittest.TestCase):
             if first:
                 shas.append(windev.pbm_sha256(sess.dev.frame)[:16])
             first.append(1)
-            # the Pmacs program's own pool (its editor's, live fault (g)
-            # 2026-12-14) once it runs, before that the system's
-            w = K.deref(m.get_slot(K.ClassRef('simpos##pmacs'), 'last'))
-            p = K.deref(m.get_slot(K.deref(m.get_slot(w, 'editor')), 'pool') if w != 0 else
-                        m.get_slot(pool, 'pool'))
-            if w != 0:
+            # the system's one pool (owner decision 2026-12-14); the batches
+            # that found buffers in it are counted, so the check below is
+            # known to have run over the tutorial's text
+            p = K.deref(m.get_slot(pool, 'pool'))
+            if isinstance(p, K.Cons):
                 seen.append(1)
             while isinstance(p, K.Cons):
                 b = K.deref(p.args[0])

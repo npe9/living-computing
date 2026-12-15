@@ -74,3 +74,25 @@ Tests: `psi/test_pmacs.py` (class PmacsFeatures on test_espc's M10
 harness, 37 cases since M-x catalogue_and_save, run_tests.sh). Injections: 
 `tools/injections/pmacs_features.json`, OBSERVED in pmacs.md §9.4.
 
+
+### The follow-ups (2026-12-14)
+
+The owner's "do recommended" of 2026-12-13: four items. Detail and
+sources are in `../docs/simpos/subsystems/pmacs.md` §9.6, the injections
+in §9.7.
+
+- The converted text is underlined while a sequential conversion chooses
+  (IPSJ 36239 p6). The span is editor_text_buffer `converting`, and
+  window_pane `set_underlines/2` draws it.
+- The keyboard handler's conversion works in every window that is not a
+  Pmacs window. It lives in `standin/kana_kanji_keyboard.esp` and is
+  hooked into coordinator key/3. PF10 turns it on; the letters wait in
+  the band as `>jinnkou_`; SPACE converts. PF0, PF3 and PF4 give kanji,
+  hiragana and katakana, in the handler and in Pmacs.
+- pmacs_window set_label_font/2 now goes to the inferior form, so the
+  titles of Utter's 対話ウインドウ and ICOTEXT's p_window are drawn in
+  kanji_16.
+- pmacs_window refresh/1 now redisplays the buffer the editor visits.
+  PAPYRUS's pressed proof shows `*1.`.
+
+Tests: `psi/test_pmacs_followups.py` (12 cases).

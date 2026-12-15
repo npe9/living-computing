@@ -15,21 +15,23 @@
      out  K (a key, by USB HID usage = SDL_Scancode), M (the mouse moved),
           B (a button), Q (the window was closed), W (the time of the
           next K, M or B: SDL's event timestamp, ms), E (a --play file's
-          end).  W and E were added 2026-11-26 for the live view's real-time
-          PS/2 model (bsv/WinHostDev.c); a client that does not know them
-          skips them by their length (the protocol's rule).
+          end), C (with --text: typed text, UTF-8).  W and E were added
+          2026-11-26 for the live view's real-time PS/2 model
+          (bsv/WinHostDev.c), C 2026-12-14; a client that does not know
+          them skips them by their length (the protocol's rule).
      the clipboard bridge (2026-12-14, OURS): in P (UTF-8 text: set the
-          host's clipboard), out C (UTF-8 text: the host's clipboard
+          host's clipboard), out V (UTF-8 text: the host's clipboard
           changed, sent on SDL_CLIPBOARDUPDATE, focus gained or Cmd-V,
-          never the text it last sent or set; an --events `MS C HEX` line
-          sets SDL's clipboard and sends C).
+          never the text it last sent or set; an --events `MS V HEX` line
+          sets SDL's clipboard and sends V).  V, not C: C is --text's
+          typed text (2026-12-15).
    A dot of 1 is black on white paper (the PSI's, TM-115 p74-76).
    Mouse positions are clamped to the screen: SDL reports positions
    outside the window while a button is held (a drag past the edge).
 
    Use:  winview SOCKET [--scale N] [--dump FILE.pbm] [--fake-events]
                         [--frames N] [--play FILE] [--events FILE]
-                        [--linger MS] [--no-fit]
+                        [--linger MS] [--no-fit] [--text]
      --scale N      each dot N x N pixels (default 1; 2 for 640 x 480); a
                     window larger than the display's usable area is made
                     smaller to fit (unless --no-fit or the dummy driver),
@@ -68,6 +70,23 @@
                     session goes out through the same code as a user's
      --linger MS    with --events: once all are pushed and no frame has
                     come for MS ms (default 3000), close (Q) and exit
+     --text         (2026-12-14, OURS; tools/simpos_live.py passes it) the
+                    host's keyboard layout and input method: a key that
+                    types a character goes out as the character SDL's text
+                    input gives (C, UTF-8: the layout's, e.g. `@` from a
+                    JIS keyboard's key right of P, or a Japanese input
+                    method's committed kana and kanji), not as its K; the
+                    rest stay K (Ctrl or Alt held, Return, Backspace, Tab,
+                    Esc, the arrows, F-keys, Insert, Delete, Pause, keypad
+                    Enter, the modifiers).  Alt (Option) + a character key
+                    is C of the layout's unshifted character for that key
+                    (SDL_GetKeyFromScancode; the client adds Meta's ESC).
+                    A key whose down was not sent as K sends no up.  While
+                    an input method composes (SDL_TEXTEDITING), keys go to
+                    it only.  Events pushed by --events, --play and
+                    --fake-events (window id 0) always go out as K.
+                    --events takes `MS C HEX` lines too (one character,
+                    by its Unicode code point): pushed as SDL_TEXTINPUT
    Keys with Cmd (SDL's GUI modifier) are the viewer's own, not sent:
    Cmd-S writes the frame shown as winview_N.pbm next to the socket.  On
    exit the frame shown is written as winview_last.pbm there.
@@ -100,8 +119,11 @@ static uint32_t last_frame;            /* SDL ms of the last frame received */
 static char sockdir[1024] = ".";
 static int nsaved;
 /* the clipboard bridge (2026-12-14, OURS): the text this viewer last put
-   on the host clipboard (a P message) and last sent (a C message) */
+   on the host clipboard (a P message) and last sent (a V message) */
 static char *clip_set, *clip_sent;
+static int textmode;                   /* --text */
+static int composing;                  /* an input method's text is being composed */
+static uint8_t ksent[SDL_NUM_SCANCODES]; /* --text: the key's down went out as K */
 
 static int write_all(int fd, const void *p, size_t n)
 {
@@ -269,7 +291,7 @@ static void handle(char typ, const uint8_t *p, uint32_t len)
     }
 }
 
-/* the clipboard bridge: the host clipboard's text to the client as C,
+/* the clipboard bridge: the host clipboard's text to the client as V,
    unless (FORCE aside) it is the text sent last or the text this viewer
    put there itself (a P coming back) */
 static void clip_offer(int force)
@@ -278,7 +300,7 @@ static void clip_offer(int force)
     char *t = SDL_GetClipboardText();
     if (!t) return;
     if (force || ((!clip_set || strcmp(t, clip_set)) && (!clip_sent || strcmp(t, clip_sent)))) {
-        send_msg('C', (const uint8_t *)t, (uint32_t)strlen(t));
+        send_msg('V', (const uint8_t *)t, (uint32_t)strlen(t));
         free(clip_sent);
         clip_sent = strdup(t);
     }
@@ -306,6 +328,7 @@ static void read_client(void)
 }
 
 static void put16(uint8_t *p, int v) { p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t)v; }
+static void send_time(uint32_t t);
 
 /* window M11: a window position in dots, by the window's real size (it
    may have been fitted to the display or resized), clamped to the screen
@@ -330,6 +353,90 @@ static int win_of(int d, int dots, int horizontal)
     return (horizontal ? r.x : r.y) + (n > 0 ? (int)(((long)d * n + dots - 1) / dots) : d * scale);
 }
 
+/* code point C as UTF-8 in OUT (at least 5 bytes), 0-terminated */
+static int utf8(unsigned c, char *out)
+{
+    int n = 0;
+    if (c < 0x80) out[n++] = (char)c;
+    else if (c < 0x800) { out[n++] = (char)(0xc0 | c >> 6); out[n++] = (char)(0x80 | (c & 63)); }
+    else if (c < 0x10000) {
+        out[n++] = (char)(0xe0 | c >> 12); out[n++] = (char)(0x80 | (c >> 6 & 63));
+        out[n++] = (char)(0x80 | (c & 63));
+    } else {
+        out[n++] = (char)(0xf0 | c >> 18); out[n++] = (char)(0x80 | (c >> 12 & 63));
+        out[n++] = (char)(0x80 | (c >> 6 & 63)); out[n++] = (char)(0x80 | (c & 63));
+    }
+    out[n] = 0;
+    return n;
+}
+
+/* --text (2026-12-14, OURS): does key S type a character (which SDL's
+   text input then gives)?  By the layout's key code: a printing one, not
+   a named key's (Return 13, Tab 9, Backspace 8, Esc 27, Delete 127) and
+   not one SDL names by its scancode (the arrows, F-keys, modifiers, the
+   JIS 英数/かな LANG keys); the keypad's character keys too (their text
+   comes with Num Lock; Num Lock off they type nothing, as before) */
+static int text_key(SDL_Scancode s)
+{
+    SDL_Keycode k = SDL_GetKeyFromScancode(s);
+    if ((s >= SDL_SCANCODE_KP_DIVIDE && s <= SDL_SCANCODE_KP_PLUS) ||
+        (s >= SDL_SCANCODE_KP_1 && s <= SDL_SCANCODE_KP_PERIOD))
+        return 1;
+    return !(k & SDLK_SCANCODE_MASK) && k >= 0x20 && k != 0x7f;
+}
+
+/* a key event: K (and its W), or with --text the rules above */
+static void key_event(const SDL_KeyboardEvent *k)
+{
+    uint8_t p[8];
+    SDL_Scancode s = k->keysym.scancode;
+    int down = k->type == SDL_KEYDOWN;
+    if (textmode && k->windowID && (unsigned)s < SDL_NUM_SCANCODES) {
+        if (!down) {
+            if (!ksent[s]) return;              /* its down went as text, or nowhere */
+            ksent[s] = 0;
+        } else {
+            Uint16 m = k->keysym.mod;
+            if (composing) return;              /* the input method's key */
+            if (!(m & KMOD_CTRL) && text_key(s)) {
+                if (m & KMOD_ALT) {
+                    /* Alt (Option) + a key: the layout's character, not
+                       the Option character text input would give */
+                    SDL_Keycode c = SDL_GetKeyFromScancode(s);
+                    char t[8];
+                    if ((m & KMOD_SHIFT) && c >= 'a' && c <= 'z') c -= 32;
+                    if (c & SDLK_SCANCODE_MASK) return;
+                    int n = utf8((unsigned)c, t);
+                    send_time(k->timestamp);
+                    send_msg('C', (const uint8_t *)t, (uint32_t)n);
+                }
+                return;                         /* SDL_TEXTINPUT brings it */
+            }
+            ksent[s] = 1;
+        }
+    }
+    send_time(k->timestamp);
+    p[0] = (uint8_t)down; put16(p + 1, s);
+    send_msg('K', p, 3);
+}
+
+/* --text: committed text (the layout's character, an input method's
+   kana or kanji), less control characters; none while Ctrl, Alt or GUI is
+   held (Ctrl and Alt keys went as K or as the layout's character above) */
+static void text_event(const SDL_TextInputEvent *e)
+{
+    if (!textmode) return;
+    composing = 0;
+    if (SDL_GetModState() & (KMOD_CTRL | KMOD_ALT | KMOD_GUI)) return;
+    uint8_t t[sizeof e->text];
+    uint32_t n = 0;
+    for (const unsigned char *c = (const unsigned char *)e->text; *c && n < sizeof t; c++)
+        if (*c >= 0x20 && *c != 0x7f) t[n++] = *c;
+    if (!n) return;
+    send_time(e->timestamp);
+    send_msg('C', t, n);
+}
+
 /* --events (window M11): the file's events, pushed at their times */
 struct ev { long ms; char typ; int a[4]; char *text; };
 static struct ev *evs;
@@ -352,8 +459,8 @@ static void load_events(void)
         if (e.typ == 'K') ok = sscanf(ln, "%*d %*s %d %x", &e.a[0], &e.a[1]) == 2;
         else if (e.typ == 'M') ok = sscanf(ln, "%*d %*s %d %d", &e.a[0], &e.a[1]) == 2;
         else if (e.typ == 'B') ok = sscanf(ln, "%*d %*s %d %d %d %d", &e.a[0], &e.a[1], &e.a[2], &e.a[3]) == 4;
-        else if (e.typ == 'C') {
-            /* the clipboard bridge: MS C HEX, the host's text in UTF-8 hex */
+        else if (e.typ == 'V') {
+            /* the clipboard bridge: MS V HEX, the host's text in UTF-8 hex */
             char hex[8192] = "";
             sscanf(ln, "%*d %*s %8191s", hex);
             size_t n = strlen(hex) / 2;
@@ -362,6 +469,7 @@ static void load_events(void)
             e.text[n] = 0;
             ok = 1;
         }
+        else if (e.typ == 'C') ok = sscanf(ln, "%*d %*s %x", &e.a[0]) == 1;
         if (!ok) continue;
         if (nevs == cap) { cap = cap * 2 + 64; evs = realloc(evs, cap * sizeof *evs); }
         evs[nevs++] = e;
@@ -378,14 +486,17 @@ static void push_events(void)
         struct ev *v = &evs[evi++];
         SDL_Event e;
         memset(&e, 0, sizeof e);
-        if (v->typ == 'C') {
+        if (v->typ == 'V') {
             /* the host's clipboard changes (as a Cmd-C in another
                application would): set it, then offer it as the update would */
             SDL_SetClipboardText(v->text);
             clip_offer(1);
             continue;
         }
-        if (v->typ == 'K') {
+        if (v->typ == 'C') {
+            e.type = SDL_TEXTINPUT;
+            utf8(v->a[0], e.text.text);
+        } else if (v->typ == 'K') {
             e.type = v->a[0] ? SDL_KEYDOWN : SDL_KEYUP;
             e.key.keysym.scancode = (SDL_Scancode)v->a[1];
             e.key.state = v->a[0] ? SDL_PRESSED : SDL_RELEASED;
@@ -557,7 +668,7 @@ static void send_time(uint32_t t)
 int main(int argc, char **argv)
 {
     if (argc < 2) {
-        fprintf(stderr, "use: winview SOCKET [--scale N] [--dump F] [--fake-events] [--frames N] [--play F] [--events F] [--linger MS] [--no-fit]\n");
+        fprintf(stderr, "use: winview SOCKET [--scale N] [--dump F] [--fake-events] [--frames N] [--play F] [--events F] [--linger MS] [--no-fit] [--text]\n");
         return 2;
     }
     const char *path = argv[1];
@@ -571,6 +682,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--events") && i + 1 < argc) events_path = argv[++i];
         else if (!strcmp(argv[i], "--linger") && i + 1 < argc) linger = atol(argv[++i]);
         else if (!strcmp(argv[i], "--no-fit")) nofit = 1;
+        else if (!strcmp(argv[i], "--text")) textmode = 1;
     }
     if (scale < 1) scale = 1;
     if (play && load_play(play)) return 1;
@@ -589,6 +701,9 @@ int main(int argc, char **argv)
     resize(W, H);
     present();
     if (events_path) load_events();
+    /* --text: SDL's text input (the layout, an input method); without it
+       none, so an input method does not take the keys (K only, as before) */
+    if (textmode) SDL_StartTextInput(); else SDL_StopTextInput();
 
     lfd = socket(AF_UNIX, SOCK_STREAM, 0);
     struct sockaddr_un a;
@@ -645,6 +760,8 @@ int main(int argc, char **argv)
                     SDL_GetWindowSize(win, &ww, &wh);
                     if (ww < W * scale || wh < H * scale) SDL_SetWindowSize(win, W * scale, H * scale);
                 }
+                if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+                    composing = 0;      /* --text: an input method's composition ends */
                 if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED || e.window.event == SDL_WINDOWEVENT_EXPOSED)
                     present();
                 if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) clip_offer(0);
@@ -664,9 +781,13 @@ int main(int argc, char **argv)
                         clip_offer(1);
                     break;
                 }
-                send_time(e.key.timestamp);
-                p[0] = e.type == SDL_KEYDOWN; put16(p + 1, e.key.keysym.scancode);
-                send_msg('K', p, 3);
+                key_event(&e.key);
+                break;
+            case SDL_TEXTEDITING:
+                composing = textmode && e.edit.text[0];
+                break;
+            case SDL_TEXTINPUT:
+                text_event(&e.text);
                 break;
             case SDL_MOUSEMOTION:
                 send_time(e.motion.timestamp);

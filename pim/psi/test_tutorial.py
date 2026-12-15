@@ -231,12 +231,9 @@ class TestDrive(unittest.TestCase):
     def test_pmacs_buffers(self):
         # the first buffer `main` holds trigonometric_function (written by
         # C-x C-w); C-x C-f made one buffer for each of the other two; all
-        # three in the Pmacs program's own pool (its editor's, live fault
-        # (g) 2026-12-14); the system's pool (editor_text_buffer's) stays
-        # empty
-        self.assertEqual(str(self.m.get_slot(K.ClassRef('simpos##editor_text_buffer'), 'pool')), '[]')
-        w = K.deref(self.m.get_slot(K.ClassRef('simpos##pmacs'), 'last'))
-        pool = _walk(self.m.get_slot(K.deref(self.m.get_slot(w, 'editor')), 'pool'))
+        # three in the system's one pool (IPSJ 114007 §3; owner decision
+        # 2026-12-14, which replaced a pool per Pmacs program)
+        pool = _walk(self.m.get_slot(K.ClassRef('simpos##editor_text_buffer'), 'pool'))
         names = [K.deref(self.m.get_slot(b, 'name')).text for b in pool]
         self.assertEqual(sorted(names), ['hypocycloid_drawer', 'main', 'with_user_window'])
 

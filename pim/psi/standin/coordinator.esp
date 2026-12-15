@@ -1290,6 +1290,9 @@ clicked(Class, W, X, Y) :-
 clicked(Class, W, _, _) :- :select_window(Class, W);
 
 key(0, Code, Class) :- !, :put(Class!keyboard, Code);
+% the keyboard handler's kana-kanji conversion takes the keys it
+% converts (the Pmacs follow-ups, 2026-12-14: kana_kanji_keyboard.esp)
+key(W, Code, _) :- :key(#kana_kanji_keyboard, W, Code), !;
 key(W, Code, _) :- :typed(W, Code);
 
 % window M7: the keys typed while no window was selected go, oldest

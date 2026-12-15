@@ -10,7 +10,7 @@ shell.md §2.5) carries a term from one tool to another: Pmacs's EDITOR
 MENU To Whiteboard / From Whiteboard, the line readers' control#"r" /
 control#"w" (TR-046 p28), the Debugger Menu, the inspector's from_WB, the
 file manipulator's `to whiteboard`.  The bridge (OURS, tools/simpos_live.py
-ClipBridge, tools/winview C and P messages, psi/clipboard.py) keeps the
+ClipBridge, tools/winview V and P messages, psi/clipboard.py) keeps the
 host's clipboard and the whiteboard in step.
 
 Every session here runs the live launcher's own path headless
@@ -29,7 +29,7 @@ the viewer was sent (simpos_live.Peer) and the P messages it got.
     (the line written; the control code not echoed), then Pmacs's EDITOR
     MENU From Whiteboard puts it in the buffer; the host got it.
   - test_host_round_trip: the host's clipboard (Japanese and ASCII) put on
-    the whiteboard (a C event), no P back (no echo), Pmacs's From
+    the whiteboard (a V event), no P back (no echo), Pmacs's From
     Whiteboard puts it in with no glyph box (winfb.MISSING_DRAWS), two
     letters (x2) typed after it, To Whiteboard: the host gets the edited text,
     the Japanese intact.
@@ -37,22 +37,27 @@ the viewer was sent (simpos_live.Peer) and the P messages it got.
     by control#"r", its line break as a space (a paste does not end the
     line); no P back (no echo); an empty whiteboard's control#"r" beeps
     and pastes nothing.
-  - test_event_file: a C event survives the event file (write_events /
+  - test_typed_and_pasted (2026-12-15): winview --text's typed characters
+    (C events) and a Mac paste (V) in one debugger line: typed, pasted by
+    control#"r", typed again; the goal runs.
+  - test_event_file: a V event (and a --text C) survives the event file (write_events /
     read_events: UTF-8 hex), so --record and a take-back's replay keep it.
   - test_viewer_clipboard: (only if pkg-config finds sdl2) the real viewer,
     headless (SDL_VIDEODRIVER=dummy, SDL's own clipboard, not the Mac's):
-    an event file's C line goes out as a C message with the text; a P
-    message sets the viewer's clipboard and does not come back as a C.
+    with --text, an event file's C lines go out as C (typed) and its V
+    line as a V message with the text, in order; a P
+    message sets the viewer's clipboard and does not come back as a V.
 
-Injections, OBSERVED 2026-12-14 (tools/inject_run.py
-tools/injections/whiteboard.json, 14 of 14 caught; the last four run
-test_simpos_shell.py / test_simpos_files.py, the rest this file):
-  read_leaves_object              test_pmacs_to_debugger
-  paste_ignored                   test_host_to_debugger, test_pmacs_to_debugger
+Injections, OBSERVED 2026-12-15 (tools/inject_run.py
+tools/injections/whiteboard.json on the tree merged with master 98d2f3a6,
+16 of 16 caught; debugger_to_wb .. file_to_wb run test_simpos_shell.py /
+test_simpos_files.py, the rest this file):
+  read_leaves_object              test_pmacs_to_debugger, test_typed_and_pasted
+  paste_ignored                   test_host_to_debugger, test_pmacs_to_debugger, test_typed_and_pasted
   line_not_written                test_debugger_to_pmacs
   pmacs_keeps_its_own             test_host_round_trip, test_pmacs_to_debugger
   line_break_ends_paste           test_host_to_debugger
-  echo_not_suppressed             test_host_round_trip, test_host_to_debugger
+  echo_not_suppressed             test_host_round_trip, test_host_to_debugger, test_typed_and_pasted
   bridge_never_sends              test_debugger_to_pmacs, test_host_round_trip, test_pmacs_to_debugger
   kanji_lost                      test_host_round_trip
   event_file_drops_clipboard      test_event_file
@@ -61,6 +66,8 @@ test_simpos_shell.py / test_simpos_files.py, the rest this file):
   debugger_from_wb_name_ignored   test_from_whiteboard
   inspector_from_wb_same_object   test_inspector_from_wb
   file_to_wb_writes_label         test_to_whiteboard
+  viewer_clipboard_sent_as_typed  test_viewer_clipboard
+  paste_dropped_with_typing       test_host_round_trip, test_host_to_debugger, test_typed_and_pasted
 """
 import os
 import shutil
@@ -143,9 +150,18 @@ class Hand:
                 self.ev.append((self.t, 'K', [0, p[1]]))
         self.tick(100)
 
+    def typed(self, text):
+        """characters typed with winview --text (its C message, one event a
+        character), 120 ms apart"""
+        for ch in text:
+            self.t += 120
+            self.ev.append((self.t, 'C', [ord(ch)]))
+            self.ev.append((self.t, 'Q', []))
+        self.tick(100)
+
     def host(self, text):
         self.t += 1
-        self.ev.append((self.t, 'C', [text]))
+        self.ev.append((self.t, 'V', [text]))
         self.tick(100)
 
     def pmacs(self):
@@ -253,11 +269,28 @@ class Whiteboard(unittest.TestCase):
         beeps = [K.deref(sess.m.get_slot(w, 'beeps')) for w in windows(sess, 'debugger_listener_window')]
         self.assertEqual(beeps, [1])
 
+    def test_typed_and_pasted(self):
+        # winview --text's typed characters (C) and a Mac paste (V) in one
+        # session: the goal's head typed, its tail pasted by control#"r",
+        # then more typed after the paste
+        h = Hand()
+        h.at(DEBUGGER)
+        h.typed(':get_number_string(')
+        h.host('#symbolizer,7,')
+        h.keys('ctrlkey r')
+        h.typed('S).')
+        h.keys('key enter')
+        sess, stop, peer = h.run()
+        self.assertEqual(stop.cause, 'would suspend', stop.detail)
+        self.assertEqual(peer.clip, [])
+        self.assertEqual(cells(peer, DEBUGGER_TEXT, 44, 2), [':- ' + GOAL, '> Success !!'])
+        self.assertEqual(whiteboard(sess)[1], 'no')
+
     def test_event_file(self):
         d = tempfile.mkdtemp(prefix='wb_events')
         try:
             p = os.path.join(d, 'e.events')
-            evs = [(5, 'C', [self.TEXT + '\nline # 2']), (6, 'Q', [])]
+            evs = [(4, 'C', [ord('ね')]), (5, 'V', [self.TEXT + '\nline # 2']), (6, 'Q', [])]
             L.write_events(p, evs)
             self.assertEqual(L.read_events(p), evs)
         finally:
@@ -273,8 +306,10 @@ class Whiteboard(unittest.TestCase):
                                capture_output=True, text=True)
             self.assertEqual(b.returncode, 0, b.stderr)
             with open(os.path.join(d, 'ev.events'), 'w') as f:
-                f.write('100 M 10 10\n200 C %s\n400 M 20 20\n' % self.TEXT.encode().hex())
-            vp = subprocess.Popen([viewer, 'v.sock', '--events', 'ev.events', '--linger', '1500'], cwd=d,
+                f.write('100 M 10 10\n150 C 61\n200 V %s\n250 C 306d\n400 M 20 20\n'
+                        % self.TEXT.encode().hex())
+            vp = subprocess.Popen([viewer, 'v.sock', '--events', 'ev.events', '--linger', '1500', '--text'],
+                                  cwd=d,
                                   env=dict(os.environ, SDL_VIDEODRIVER='dummy'),
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             cwd = os.getcwd()
@@ -290,7 +325,10 @@ class Whiteboard(unittest.TestCase):
             while not v.closed and time.time() - t0 < 20:
                 got += v.poll(0.1)
             vp.wait(timeout=20)
-            self.assertEqual([g[2] for g in got if g[1] == 'C'], [[self.TEXT]])
+            self.assertEqual([g[2] for g in got if g[1] == 'V'], [[self.TEXT]])
+            # --text's typed characters arrive too, as C, around the paste
+            self.assertEqual([g[2] for g in got if g[1] in ('C', 'V')],
+                             [[ord('a')], [self.TEXT], [ord('ね')]])
         finally:
             shutil.rmtree(d, ignore_errors=True)
 

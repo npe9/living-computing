@@ -31,10 +31,12 @@ system_filter##implication_logic (manual route), RECONSTRUCTED-FROM-MANUAL
 (not held), and execute writes "Put program to executor ..." and "fail!":
 the held p_term_execute put/2 needs the P_TERM execution system's device
 open, which nothing here starts (manual p30: "if the execution system is
-created"). The manual names no step after execute. Open (Pmacs stand-in,
-not this milestone's files): after the press the pane still shows `1.`,
-not `*1.`: the editor does not redisplay the pressed buffer on show/1
-(pmacs_window.esp show/1 hands it to the form). The stops before
+created"). The manual names no step after execute. After the press the
+pane shows `*1.` (since 2026-12-14, the Pmacs follow-ups,
+docs/simpos/subsystems/pmacs.md §9.6 (d): pmacs_window refresh/1
+redisplayed the window's first buffer, not the proof buffer the editor
+visits; prover_do_it, extract and execute each +48 dots, the `*`). The
+stops before
 it (pmi 31, pmi c6, pmi ce, the unread held clauses) are recorded in
 the route bullets below.
 
@@ -242,7 +244,8 @@ routing below).
 - **What 3.3.4 5(e) shows after DO IT.** "When automatic theorem proving
   ends successfully, the results are output" (manual p22): the proof in
   the main pane. The held set_result_to_buffer/4 presses it (`*1.`), and
-  our pane shows `1.` (the redisplay entry in the verdict; Pmacs stand-in).
+  our pane shows `*1.` (fixed 2026-12-14 in the Pmacs stand-in, pmacs.md
+  §9.6 (d); before, `1.`).
 - **The held asserted clauses (read since the F6 eleventh milestone,
   decision F6-16).** The logics' type, ext and macro data, the held
   proofs and lemmas are held as one block per clause after each class's
@@ -528,7 +531,8 @@ Route `manual` (a selection of its 30 stages):
 - `papyrus_16_prover.png`: " - prover - Please input by prover menu.", the
   label menu DO IT / ABORT / CLEAR / ALL ON.
 - `papyrus_17_prover_do_it.png`: "Proving start ...", "Proving success
-  !!", and the main pane keeping goal 1 and the theorem (window clean-up
+  !!", and the main pane keeping the pressed goal `*1.` and the theorem
+  (the `*` since 2026-12-14, pmacs.md §9.6 (d); window clean-up
   milestone, 2026-12-13; drawn blank at the F6 eleventh, and at the tenth
   "undefined type : a in 1;1" and its prompt). Manual route.
 - `papyrus_18_extract.png`: "Extracting start ...", "end." (manual 3.9

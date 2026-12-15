@@ -141,24 +141,30 @@ Covered at window M10: named buffers in a pool, select_buffer/2 (makes
 the buffer when it is missing; man15 p72, p75), the mode line and the echo
 line (window.md §2.11).
 
-Live fault (g), 2026-12-14: a Pmacs PROGRAM keeps a pool of its own.
-The system menu's Pmacs and the file manipulator's `type` both use the
-editor `pmacs_program_editor`, and that editor answers `buffer_pool/2`
-with itself. Its buffer commands (select_buffer/1, list_buffers/1,
-save_all_files/1, find_file/2) and the first buffer `main` therefore use
-the editor's own pool (`editor_text_buffer` create_in/5). Buffer numbers
-count from 1 in each pool. Every other editor keeps the system's pool,
-the class `#editor_text_buffer`; this includes held programs' editors
-(exshow, MENDELS, cal, pimos_window_editor). Before the fix, pmacs.esp
-looked up `main` in the system's pool once it was taken, so every Pmacs
-window showed one text.
+Live fault (g), 2026-12-14, and the owner's decision of the same day:
+ONE pool. IPSJ 114007 §3 and Fig. 1 (PROSE, p409) register every buffer
+Pmacs handles in the buffer pool, reachable by name from any SIMPOS
+process. Several Pmacs processes may edit one buffer, and one Pmacs may
+edit several. Fig. 1's caption: "Pmacs can select and edit any buffer
+registered in the buffer pool. The same holds for user processes". So
+every editor's buffer commands (select_buffer/1, list_buffers/1,
+save_all_files/1, find_file/2) use the system's pool, the class
+`#editor_text_buffer` (`standard_editor` buffer_pool/2, THE POOL).
 
-FINDING, with label OURS: IPSJ 114007 §3 and Fig. 1 (PROSE) describe ONE
-pool, reachable by name from any SIMPOS process, in which several Pmacs
-may edit one buffer. A Pmacs pool per program departs from that. It was
-chosen for the owner's live fault and recorded so the lost Pmacs can
-settle it. Under the paper's reading, each Pmacs would need its first
-buffer under a fresh name instead. The kill store (§4.3) stays shared.
+Each new Pmacs gets a first buffer of its own under a fresh name
+(pmacs.esp first_buffer/1): `main` when it is free, else the first of
+`main_2`, `main_3`, ... not taken. The first Pmacs's buffer is therefore
+`*-1* main`, as the tutorial pins. LABEL: `main` OURS; the fresh names
+INFERENCE. No held source names a second Pmacs's buffer; Fig. 1 only
+draws Pmacs-1..N beside バッファ-1..N.
+
+An exited Pmacs's buffer stays in the pool. A new Pmacs does not show it,
+but List Buffers and select reach it. Before the fault was found, a taken
+`main` was looked up and visited, so every Pmacs window showed one text
+and an exited Pmacs's text came back in the next. The owner's decision
+replaced a pool per Pmacs program (branch of 2026-12-14, merged as
+36fbf0d3), so the FINDING recorded with it is resolved. The kill store
+(§4.3) is shared, as before.
 
 ### 4.2 The mark
 
@@ -481,7 +487,8 @@ labels, sources and the tutorial run that uses it are in
   move, left click: TM-134 PDF p66, §6.5 (3), RECONSTRUCTED-FROM-MANUAL;
   coordinator.esp `chosen/5`, `swept/5`), at the swept place and size;
 - it is titled `pmacs_<n>` (video, SCREENSHOT) and visits a first buffer
-  `main` (OURS), in a pool of its own (§4.1, live fault (g), OURS);
+  `main` (OURS), or `main_2`, `main_3`, ... when that is taken, in the
+  system's one pool (§4.1, owner decision 2026-12-14; names INFERENCE);
 - its editor is `pmacs_program_editor` (OURS class, nature
   pmacs_standard_editor): every command of §3-§4, with TM-134's 1.00
   save words `<name> > write end` (PRINTED, Fig. 6-4) through
@@ -549,7 +556,7 @@ Labels: R = RECONSTRUCTED-FROM-MANUAL, I = INFERENCE, O = OURS (§0).
 | O | C-x o in one-window mode shows the hidden window | CIL editor.tex:98-100 | R; I that the hidden window is the view C-x 1 took away | C-x o; window `show_hidden_view/`, attribute hidden | test_other_window_one_view | done |
 | G | the held region and buffer selectors | HELD sites in §9.1 | HELD selectors; I bodies | `see_region/`, `replace_region/`, `mark_position/`, `mark_whole_buffer/` (also C-x h), `read_only_buffer/`, `toggle_read_only/` (C-x C-q, O), `view_two_windows/` | test_region_selectors, test_read_only, test_view_two_windows | done; read-only refuses typed codes only (I) |
 | E | the EDITOR MENU's items | SCREENSHOT (window.md §2.11), IPSJ 36239 (the whiteboard), TR-046 p28 | R the items; I what each does | `set_window_size_by_menu/` → set_size, `set_font_by_menu/`, `set_echo_font_by_menu/`, `to_whiteboard/`, `from_whiteboard/`; class `put_whiteboard/`, `whiteboard/`; window `set_text_cells/` | test_menu_set_window_size, test_menu_set_font, test_menu_whiteboard | done (Set Echo Font not driven by a test: same route as Set Font); since 2026-12-14 the whiteboard is the coordinator's object (`standin/whiteboard.esp`, shell.md §2.5), shared with the other tools and the Mac clipboard |
-| J | Japanese input: kana-kanji conversion of a region, while typing or over a marked region; sequential or batch selection; the next candidate or a menu | IPSJ §4 (PRINTED prose); HELD kwic windows.esp:614-628 (the two modes); IPSJ 36239 p6 (2.50, SCREENSHOT, eyed at 600 dpi: romaji `dekikru` left as letters, echo `M-\`, pop-up `KANAKAN` of `0.  洗濯する 1.  選択する 2.  せんたくする`, the band with the reading, the candidates and `>MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.`); museum video simpos.wmv@108-116 (SCREENSHOT: `jinnkou` typed, `0. 人工 1. 人口 2. じんこう` in the band, 人工 then 人工知能 in pmacs_1) | R the capability; HELD the mode selectors; I the keys (ESC \ converts what was typed in word-processor mode, else the region; SPACE the next candidate; a digit picks; PF16 the menu KANAKAN; PF7 or C-g cancels; PF10 the switch), the band drawn by Pmacs; the reading offered last (both screens); O the segmentation (longest match), the romaji table, kanji_selection's name; dictionary OURS-SUBSTITUTE (SKK-JISYO, owner decision 2026-12-12, `psi/skk_jisyo/`) | `romaji_mode/`, `word_processor_mode/` (PF10), `convert_region/` (ESC \), M-x set_variable kanji_selection (0 sequential, 1 batch); kana_kanji_dictionary `candidates/`, `longest/`, `romaji/`; status_band `show_conversion/` | test_pmacs_kanji: test_romaji_typed, test_next_candidate, test_candidate_menu, test_video_sequence, test_quit_and_other_key, test_region_batch, test_region_sequential, test_no_dictionary, test_dictionary_numbers; test_modes | done (2026-12-12) |
+| J | Japanese input: kana-kanji conversion of a region, while typing or over a marked region; sequential or batch selection; the next candidate or a menu | IPSJ §4 (PRINTED prose); HELD kwic windows.esp:614-628 (the two modes); IPSJ 36239 p6 (2.50, SCREENSHOT, eyed at 600 dpi: romaji `dekikru` left as letters, echo `M-\`, pop-up `KANAKAN` of `0.  洗濯する 1.  選択する 2.  せんたくする`, the band with the reading, the candidates and `>MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.`); museum video simpos.wmv@108-116 (SCREENSHOT: `jinnkou` typed, `0. 人工 1. 人口 2. じんこう` in the band, 人工 then 人工知能 in pmacs_1) | R the capability; HELD the mode selectors; I the keys (ESC \ converts what was typed in word-processor mode, else the region; SPACE the next candidate; a digit picks; PF16 the menu KANAKAN; PF7 or C-g cancels; PF10 the switch), the band drawn by Pmacs; the reading offered last (both screens); O the segmentation (longest match), the romaji table, kanji_selection's name; dictionary OURS-SUBSTITUTE (SKK-JISYO, owner decision 2026-12-12, `psi/skk_jisyo/`) | `romaji_mode/`, `word_processor_mode/` (PF10), `convert_region/` (ESC \), M-x set_variable kanji_selection (0 sequential, 1 batch); kana_kanji_dictionary `candidates/`, `longest/`, `romaji/`; status_band `show_conversion/` | test_pmacs_kanji: test_romaji_typed, test_next_candidate, test_candidate_menu, test_video_sequence, test_quit_and_other_key, test_region_batch, test_region_sequential, test_no_dictionary, test_dictionary_numbers; test_modes; test_pmacs_followups (§9.6) | done (2026-12-12); the underline, PF0-PF6 and the keyboard handler's conversion in every window 2026-12-14 (§9.6) |
 | D | redisplay interrupted by typed commands | IPSJ §3 prose | R | editor_command_interpreter `deferred` (P1) | psi/readme/pmacs_program.md | done (before 2026-12-11) |
 | T | the window with Pmacs function (standard_io_window) | IPSJ §6 | R | window.md, standard_io_window.esp | test_espc Window | done (before 2026-12-11) |
 
@@ -617,8 +624,8 @@ methods (86 before): the ten new ones of §5.
 | capability | source | why not |
 |---|---|---|
 | the input cursor 「 | CIL workspace.tex:201-203 | the cursor is the window system's block (window.md), as the museum video shows it after the conversion (`人工知能█`, simpos.wmv@114, SCREENSHOT); owner decision 2 (2026-12-12) keeps the block cursor and draws the mark and the input start in reverse video beside it (§4.2) |
-| the converted text underlined | IPSJ 36239 p6 (`洗濯する事が` underlined) | the pane draws no underline (window_pane has the block cursor and, since 2026-12-12, reverse cells only); what ends the underline is not shown |
-| the keyboard handler's own conversion (every window), PF0-PF6 MANAGE_KEY | IPSJ 36239 §2, p6 | the keyboard handler is lost; the conversion is Pmacs's here. What MANAGE_KEY does is not printed |
+| PF1, PF2, PF5, PF6 (MANAGE_KEY) | IPSJ 36239 p6 key help | what they do is not printed; they beep (§9.6 (b)). Owner decision O1 |
+| PF16, the candidate menu, in the keyboard handler | IPSJ 36239 p6 key help `MENU(PF16)` | the handler runs in the coordinator's event loop, which a menu read would block; it beeps. Pmacs's own conversion has the menu |
 | over 100 commands | IPSJ §2 | the count is printed, the list is not; the stand-in binds 78 keys and menu items. each command added belongs to a capability a source names |
 
 ### 9.4 Injections, OBSERVED 2026-12-11
@@ -702,3 +709,114 @@ passed).
 | menu_untitled | standard_editor.esp | test_candidate_menu |
 | pf7_not_cancel | standard_editor.esp | test_quit_and_other_key |
 | wp_input_start_not_set | standard_editor.esp | test_candidate_menu, test_next_candidate, test_no_dictionary, test_quit_and_other_key, test_romaji_typed, test_video_sequence |
+
+### 9.6 The follow-ups (2026-12-14)
+
+The owner's "do recommended" of 2026-12-13 (docs/handoff/pim-2026-12-13.md
+"Next"). Two items of §9.3 are now implemented, and two window faults
+found by other apps are fixed. Tests: `psi/test_pmacs_followups.py`, 12
+cases (run_tests.sh). Screens: `../screens/pmacs_15..19_*.png`, made by
+`python3 -I psi/test_pmacs_followups.py --shots`.
+
+**Sources read again.** IPSJ 36239 p6 was eyed again at 600 dpi. The
+buffer in its Pmacs screen holds the sentence `メニューを使って漢字の候補を洗濯する事がdekikru.`.
+Only `洗濯する事が` is underlined; the block is on the `d` and `ekikru` is not
+underlined. The buffer also lists the kinds of conversion:
+`変換には、漢字変換、単語変換、文節変換、ひらがな変換、カタカナ変換などがある。` (SCREENSHOT).
+§4(10) (PROSE): "kana-kanji conversion is taken into the keyboard (in
+software), so every program can take kana-kanji data directly from the
+keyboard". Museum video simpos.wmv@114 (SCREENSHOT, a frame enlarged):
+`人工` after RETURN, the block cursor after it, and no line under it.
+
+(a) **The converted text underlined.** While a sequential conversion
+chooses, the text being converted (the piece shown and the kana of the
+pieces after it) is underlined. That is 36239 p6's `洗濯する事が`, with the
+romaji after it not underlined. The line ends with the conversion: RETURN, a digit, the
+menu, PF7 or C-g, or another key. That it ends there is INFERENCE from
+simpos.wmv@114. The span is the buffer's `converting` (editor_text_buffer
+THE TEXT BEING CONVERTED, OURS selectors set_/clear_/get_converting). The
+display gives its shown cells to window_pane `set_underlines/2`, which
+draws each cell's last dot row by exclusive_or, as the mark is drawn. It
+is taken off and put back with the cursor, and drawn whether the window
+is selected or not. Batch selection ends at once, so it shows no line.
+LABEL: RECONSTRUCTED-FROM-MANUAL (the line and its extent, SCREENSHOT);
+INFERENCE (when it ends); OURS (the dot row, the representation).
+
+(b) **The keyboard handler's conversion, in every window.** This is
+`kana_kanji_keyboard.esp` (an OURS class: the handler is lost), hooked
+into coordinator.esp key/3. PF10 (`PF10=ON_OFF`) turns it on in any
+window that is not a Pmacs window. A Pmacs window keeps its own
+conversion and its PF10 (word-processor mode), because IPSJ 114007 §4
+gives Pmacs's input "besides" the handler's (INFERENCE).
+
+While the handler is on:
+- letters wait in the band as `>jinnkou_` (simpos.wmv@108-113,
+  SCREENSHOT);
+- SPACE converts: the dictionary's candidates for the whole reading, then
+  the reading. A reading with no line of its own gets the longest pieces'
+  first candidates instead (OURS);
+- the band shows the reading and the numbered options over the verbatim
+  key help;
+- SPACE gives the next option, a digit or RETURN takes one, and PF7 goes
+  back to the letters;
+- another key takes the option shown and is then typed;
+- RETURN on bare letters gives their kana;
+- what is taken reaches the window as typed keys.
+
+INFERENCE throughout, except the band's look (SCREENSHOT) and that every
+window gets the conversion (PROSE).
+
+**PF0-PF6, MANAGE_KEY** (in the handler and in Pmacs's choice): PF0 is
+kanji conversion (the first candidate), PF3 hiragana (the reading), PF4
+katakana (`kana_kanji_dictionary katakana/3`: JIS row 4 to row 5).
+INFERENCE: the keys taken as the kinds that 36239 p6's screen lists, in
+its order. PF1 (単語変換?), PF2 (文節変換?), PF5 and PF6 beep and the
+choice goes on: what they do is not read anywhere (owner decision O1).
+
+(c) **pmacs_window set_label_font/2.** Every held sender sends it to a
+window made with superior(S), so it is the inferior form's: Utter
+(source/Tour/WIN.esp:76-77, kanji_16, `対話ウインドウ`) and ICOTEXT's p_window
+(src/select_win.esp:67-74). The font is handed to the form, whose label
+strip becomes the font's line plus 4 (labeled_sash). Before, the kanji
+title was drawn in the default font's 8-dot cell, the 16-dot glyphs
+overlapping (utter_1_start.png of 2026-12-10). A top window keeps the font
+and draws its label as before (no held sender). LABEL: INFERENCE.
+
+(d) **The visited buffer flashed (PAPYRUS `*1.`).** This is a fault of
+this stand-in, not of PAPYRUS. After the press, PAPYRUS's proof buffer
+held `*1.` (shown 24, valid 0, length 25: MEASURED). But
+pmacs_window refresh/1, which flash/1 and the interpreter's loop call,
+redisplayed the window's first buffer (`original_buffer`, empty), not
+the buffer the editor visits (`buffer`, set by set_input_buffer/2). Both
+were drawn in the same inferior form, so the form kept `1.`. refresh/1
+now redisplays current_buffer/2's buffer. PAPYRUS's prover screen now
+shows `*1.` (manual 3.9 step 2's pressed proof).
+psi/test_papyrus.py's dots for prover_do_it and extract moved by the `*`
+alone. LABEL: OURS (the fix); the expected screen HELD
+(my_press.esp.1:83-86).
+
+### 9.7 Injections for §9.6, OBSERVED 2026-12-14
+
+`python3 tools/inject_run.py tools/injections/pmacs_followups.json` (the
+pim-inject-run skill; tests `psi/test_pmacs_followups.py`).
+14 injections, all caught:
+
+| injection | the bug planted | tests that fail (OBSERVED) |
+|---|---|---|
+| underline_not_set | standard_editor chosen/10 sets no `converting` | test_underline_while_choosing, test_underline_whole_conversion |
+| underline_rest_dropped | the span stops at the piece shown (no `conv_rest`) | test_underline_whole_conversion |
+| underline_not_cleared | converted/5 leaves `converting` set | test_underline_gone_after |
+| underline_not_drawn | window_pane lines_on/1 draws nothing | test_underline_while_choosing, test_underline_whole_conversion |
+| handler_never_on | PF10 leaves the handler off | test_handler_converts, test_handler_kana_and_cancel, test_handler_letters_in_band, test_handler_other_key_and_off |
+| handler_takes_pmacs | the handler takes a Pmacs window's keys too | test_handler_leaves_pmacs, test_manage_keys_pmacs, test_underline_while_choosing |
+| handler_reading_first | the reading is option 0, before the candidates | test_handler_converts, test_handler_other_key_and_off |
+| handler_band_no_prompt | the band shows the letters without `>` and `_` | test_handler_letters_in_band |
+| handler_other_key_dropped | a key that ends a choice is not typed | test_handler_other_key_and_off |
+| handler_return_converts | RETURN on bare letters converts instead of giving kana | test_handler_kana_and_cancel |
+| katakana_same_row | katakana/3 keeps JIS row 4 (hiragana) | test_handler_kana_and_cancel, test_manage_keys_pmacs |
+| pmacs_pf3_kanji | Pmacs's PF3 is kanji, not hiragana | test_manage_keys_pmacs |
+| label_font_kept | set_label_font/2 keeps the font on the window only | test_label_font_inner_form |
+| refresh_first_buffer | refresh/1 redisplays the window's first buffer | test_pressed_buffer_shown |
+
+`handler_takes_pmacs` also fails the two Pmacs tests: the handler then
+takes PF10 and the letters from Pmacs's own conversion.

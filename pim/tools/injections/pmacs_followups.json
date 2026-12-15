@@ -1,0 +1,143 @@
+{
+ "about": "docs/simpos/subsystems/pmacs.md §9.6-9.7 (the Pmacs follow-ups, 2026-12-14: the converted text underlined, the keyboard handler's conversion in every window, PF0-PF6, pmacs_window set_label_font/2 on the inferior form, the visited buffer flashed): each planted bug in the stand-ins; re-run by tools/inject_run.py (the pim-inject-run skill).",
+ "tests": [
+  "psi/test_pmacs_followups.py"
+ ],
+ "injections": [
+  {
+   "name": "underline_not_set",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        :set_converting(B, Editor!conv_from, Pos + Len + Editor!conv_rest),\n",
+   "new": "",
+   "expect": [
+    "test_underline_while_choosing",
+    "test_underline_whole_conversion"
+   ]
+  },
+  {
+   "name": "underline_rest_dropped",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":set_converting(B, Editor!conv_from, Pos + Len + Editor!conv_rest)",
+   "new": ":set_converting(B, Editor!conv_from, Pos + Len)",
+   "expect": [
+    "test_underline_whole_conversion"
+   ]
+  },
+  {
+   "name": "underline_not_cleared",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        :clear_converting(B),\n",
+   "new": "",
+   "expect": [
+    "test_underline_gone_after"
+   ]
+  },
+  {
+   "name": "underline_not_drawn",
+   "file": "psi/standin/window_pane.esp",
+   "old": "lines_on(Pane) :- Pane!underlines == [], !;",
+   "new": "lines_on(_) :- !;",
+   "expect": [
+    "test_underline_while_choosing",
+    "test_underline_whole_conversion"
+   ]
+  },
+  {
+   "name": "handler_never_on",
+   "file": "psi/standin/kana_kanji_keyboard.esp",
+   "old": "switched(Class, _) :- Class!switch := on, typed_band(Class);",
+   "new": "switched(Class, _) :- Class!switch := off;",
+   "expect": [
+    "test_handler_converts",
+    "test_handler_kana_and_cancel",
+    "test_handler_letters_in_band",
+    "test_handler_other_key_and_off"
+   ]
+  },
+  {
+   "name": "handler_takes_pmacs",
+   "file": "psi/standin/kana_kanji_keyboard.esp",
+   "old": ":key(_, W, _) :- :method(W, get_interpreter, 2), !, fail;\n",
+   "new": "",
+   "expect": [
+    "test_handler_leaves_pmacs",
+    "test_manage_keys_pmacs",
+    "test_underline_while_choosing"
+   ]
+  },
+  {
+   "name": "handler_reading_first",
+   "file": "psi/standin/kana_kanji_keyboard.esp",
+   "old": "string_of(R, S), appended(Cands, [S], Opts);",
+   "new": "string_of(R, S), appended([S], Cands, Opts);",
+   "expect": [
+    "test_handler_converts",
+    "test_handler_other_key_and_off"
+   ]
+  },
+  {
+   "name": "handler_band_no_prompt",
+   "file": "psi/standin/kana_kanji_keyboard.esp",
+   "old": ":append(#string, [\">\", L, \"_\"], Row),",
+   "new": ":append(#string, [L], Row),",
+   "expect": [
+    "test_handler_letters_in_band"
+   ]
+  },
+  {
+   "name": "handler_other_key_dropped",
+   "file": "psi/standin/kana_kanji_keyboard.esp",
+   "old": "again(Class, W, Code) :- :key(Class, W, Code), !;\nagain(_, W, Code) :- :typed(W, Code);",
+   "new": "again(_, _, _);",
+   "expect": [
+    "test_handler_other_key_and_off"
+   ]
+  },
+  {
+   "name": "handler_return_converts",
+   "file": "psi/standin/kana_kanji_keyboard.esp",
+   "old": "        reading_of(Class!letters, R), taken(Class, W, R);\nkept_key(Class, _, pf#7)",
+   "new": "        converted(Class);\nkept_key(Class, _, pf#7)",
+   "expect": [
+    "test_handler_kana_and_cancel"
+   ]
+  },
+  {
+   "name": "katakana_same_row",
+   "file": "psi/standin/kana_kanji_dictionary.esp",
+   "old": "value(C + 16#\"0100\", K)",
+   "new": "value(C + 16#\"0000\", K)",
+   "expect": [
+    "test_handler_kana_and_cancel",
+    "test_manage_keys_pmacs"
+   ]
+  },
+  {
+   "name": "pmacs_pf3_kanji",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "manage_key(pf#3, hiragana);",
+   "new": "manage_key(pf#3, kanji);",
+   "expect": [
+    "test_manage_keys_pmacs"
+   ]
+  },
+  {
+   "name": "label_font_kept",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": ":set_label_font(Window, F) :- inner(Window, I), !, Window!label_font := F, :set_label_font(I, F);\n",
+   "new": "",
+   "expect": [
+    "test_label_font_inner_form"
+   ]
+  },
+  {
+   "name": "refresh_first_buffer",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": ":refresh(Window) :- :current_buffer(Window, B), :redisplay(B);",
+   "new": ":refresh(Window) :- buffer(Window, B), :redisplay(B);",
+   "expect": [
+    "test_pressed_buffer_shown"
+   ]
+  }
+ ]
+}

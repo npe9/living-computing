@@ -377,7 +377,7 @@ piece rests on:
 | control#"r" / control#"w" in the line readers (standard_io_window, debugger listener, as_standard_io_window): the text typed in / the line so far written; a line break pasted as a space; an empty read beeps | OURS (keys PRINTED) | per-window key tables: TR-057 p8, TR-061 PDF p6 |
 | Pmacs keeps C-w (kill-region) and C-r (search-backward); it pastes from the EDITOR MENU | INFERENCE (per-window key table, TR-057 p8) | pmacs.md §3.2 |
 | a non-string object as text (Pmacs, control#"r", the Mac): the debugger's print form | OURS | whiteboard.esp text/3 |
-| the macOS clipboard bridge | OURS | tools/simpos_live.py ClipBridge, tools/winview C/P, psi/clipboard.py |
+| the macOS clipboard bridge | OURS | tools/simpos_live.py ClipBridge, tools/winview V/P, psi/clipboard.py |
 
 Owner decisions (each a one-line switch, the recommended default in place):
 1. Does a read take the object off? Default yes (`#whiteboard!read_takes`), following the held
@@ -393,7 +393,7 @@ Not built (documented, no behaviour held): the system menu's MEDIA SYSTEMS item 
 36239 p5, TM-229 p6) and Edips's `from_whiteboard` / `to_whiteboard` (TM-126 p6).
 
 Injections, OBSERVED (`tools/injections/whiteboard.json`; `python3 tools/inject_run.py
-tools/injections/whiteboard.json`), 2026-12-14: 14 of 14 caught, each failed set written to that
+tools/injections/whiteboard.json`), 2026-12-15 (after the bridge's letters became V / `MS V`): 16 of 16 caught, each failed set written to that
 file's `expect` and to `psi/test_whiteboard.py`'s header; pmacs_features.json whiteboard_not_put
 re-run on the new body: caught, test_menu_whiteboard.
 
