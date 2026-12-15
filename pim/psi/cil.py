@@ -92,17 +92,40 @@ def text(member):
 # cil_install's capsule step) catalogue the ESP files with the library
 # utility and save them.  Here those classes were compiled and put in the
 # machine's library before login (OURS time, as psi/cal_esp.py, the
-# module head), so catalog/2 succeeds without cataloguing them again; the
-# rest of cil_install (the packages made, the messages, the SPEC
-# directories, the SPEC compiler over the .spec files) runs as held.
+# module head), so catalog/2 does not catalogue them again; it sends the
+# OURS cil_catalogue catalogued/2 (SIMPOS_SRC, model catalogued), which
+# counts the classes of those files as loaded for check_class_id/3 (Info
+# 8; INFERENCE: cataloguing makes the class, as the SPEC code's own
+# "loading module" check, ms_mdm.esp :1940-1948, assumes a catalogued
+# class needs no loading).  Without it every get of the message dictionary
+# spec_ms##message after INSTALL showed its own loading message, which got
+# the dictionary again, without end (OBSERVED 2026-12-15).  The rest of
+# cil_install (the packages made, the messages, the SPEC directories, the
+# SPEC compiler over the .spec files) runs as held.
 REWRITES = {
     SRC_DIR + 'INSTALL.esp': [
         ('catalog(Install, Source_list):-\n'
          '    L = Install!library_utility,\n'
          '    :catalogue(L, Source_list, Class_id_list),\n'
          '    :save(L, Class_id_list);',
-         'catalog(_, _);',
+         'catalog(_, Source_list):-\n    :catalogued(#cil_catalogue, Source_list);',
          'the ESP files catalogued before login'),
+        # create_compiler/1 sets confirm, esp_file, auto_save and warning on
+        # a compiler_state S it makes and then drops: S is not given to the
+        # compiler, whose own state (ds_cmp.esp compiler_state
+        # create_table/1, :240-251) has confirm(on) and warning(on).  With
+        # those the SPEC syntax checker stops the install at its first
+        # warning with a confirm menu (OBSERVED 2026-12-15, cil_dcg.spec).
+        # The install guide (INSTALL 2.2 (2), HELD) lists only the
+        # "!!... end!!" messages for the 22 minutes, so the settings
+        # reached the compiler.  OURS: S given to it with the compiler's
+        # own set_state/2 (ds_cmp.esp :44-45, `:set_state(CMP, State)`).
+        # Open for the owner: SIMPOS may instead have shared one state
+        # table among the compiler_state instances (initiation_table is
+        # not printed)
+        ('    :set_state(S,warning,off);',
+         '    :set_state(S,warning,off),\n    :set_state(Spec_compiler,S);',
+         'the compiler state set on the compiler'),
     ],
     # bind_hook(V, Goal) (PRINTED, ESPtex: Goal is run when V is bound;
     # census row BLT-bind_hook_2): kl0 has no binding hooks (the held
@@ -139,6 +162,18 @@ REWRITES = {
          'clear(Operator_pool):-\n'
          '    Operator_pool!operators := [];',
          'the operator pool emptied, the stand-in\'s way'),
+    ],
+    # the position parser's white-character skip (ds_fep.esp check_token/2,
+    # :1865-1868, `Code < key#enter` "white character skipping") holds only
+    # if key#enter is below every printable code.  espc's key#enter is OURS
+    # (16#8007, espc.KEY_CODES: "only their distinctness matters"), above
+    # every JIS code, so every character would be skipped and no clause
+    # found.  OURS: the bound written as 32, below the printable codes (the
+    # value of key#enter is not printed; CIL's two uses, here and es_trc.esp
+    # pmacs_command/1, are evidence that it is a small code; reported as an
+    # open item, espc's table not changed for one app)
+    SRC_DIR + 'ds_fep.esp': [
+        ('    Code < key#enter, !,', '    Code < 32, !,', 'key#enter below the printable codes'),
     ],
     SRC_DIR + 'es_trc.esp': [
         ('min_in_list([H|T],N):-\n'
@@ -378,8 +413,12 @@ def directory_list(m, n):
     of the entry names (strings) matching the pattern's last part, in name
     order, each once (a file's versions one name); the second and third
     arguments are not bound (their meaning UNKNOWN); a directory that is
-    not there gives [] (OURS).  Body OURS, as apps_simpos
-    retrieve_with_wildcard/4."""
+    not there fails (INFERENCE from ms_mdm.esp get_capsule/3, :985-994,
+    whose second clause sets a capsule up from its directory, and
+    make_capsule/3, :961-972, which makes the capsule's package and
+    directory only when get_capsule/3 fails: before, [] here, so a new
+    capsule's package was never made, OBSERVED 2026-12-15 for dcg).  Body
+    OURS, as apps_simpos retrieve_with_wildcard/4."""
     import kl0 as K
     import simpos_fs
     recv = K.deref(m.x[n - 1])
@@ -395,7 +434,7 @@ def directory_list(m, n):
         dpart, npart = t[:cut + 1], t[cut + 1:]
         d = m.fs_lookup(root, dpart.rstrip('>') if dpart.endswith('>') and len(dpart) > 1 else dpart, 0)
     if not isinstance(d, K.Instance) or d.cid != 'simpos##directory':
-        names, full = [], ''
+        return m.fail()
     else:
         names = directory_names(m, d, npart)
         full = simpos_fs.text_of(K.deref(m.get_slot(d, 'full_name')).codes())
@@ -490,7 +529,82 @@ MODELS = {
 # buffer, as the as_input stand-in's read/2 (TM-125 p18 5.6).  For this
 # session only (a new stand-in class moves test_csp, kwic_esp.py's note).
 # LABEL: INTERPOLATED (as as_input.esp read/2)
+# SIMPOS methods the SPEC environment sends that the shared stand-ins lack,
+# written in ESP for this session (OURS bodies) as class methods of
+# cil_simpos, `:Name(Class, Receiver, Args...)`; the send to the stand-in
+# class is forwarded to them by a model (forward/2, FORWARD).  Each one's
+# HELD USAGE and meaning (INFERENCE) is at its entry in FORWARD.
+FORWARD_SRC = """class cil_simpos has
+:hash_add_contents_with_key(C, I, L) :- add_pairs(L, I);
+:process_catch_for_specified_throw(C, P, O, M, A, T) :- :refute(O, M, A);
+:window_activate(C, W, How) :- :activate(W);
+:window_putt3(C, W, T, VI) :- :putt(W, T);
+:window_putt4(C, W, T, VI, NVI) :- :putt(W, T), NVI = VI;
+local
+add_pairs([], _) :- !;
+add_pairs([{O, K} | L], I) :- :put_at(I, O, K), add_pairs(L, I);
+end.
+"""
+# {(class, kind, selector, arity): (cil_simpos method, why)}
+FORWARD = {
+    ('simpos##monogyny_hash_index', 'instance', 'add_contents_with_key', 2):
+        ('hash_add_contents_with_key',
+         'HELD USAGE cil ms_mdm.esp module_info (the compiled module\'s tables, '
+         '`:add_contents_with_key(Index, Key_assign_list)`); INFERENCE: each {Object, Key} put, '
+         'as put_contents_with_key/2 without the clear'),
+    ('simpos##process', 'instance', 'catch_for_specified_throw', 5):
+        ('process_catch_for_specified_throw',
+         'HELD USAGE cil ms_etl.esp:61-73 (the syntax expanders, tag syntax_error) and es_wks.esp:426-428 '
+         '(the workspace goal, tag abort): `:catch_for_specified_throw(Process, Object, Method, Args, Tag)`, '
+         'the stand-in\'s /6 form (psi/standin/process.esp) without its Name; as /6: no throw is modelled, '
+         'the goal :Method(Object, Args...) is run'),
+    ('simpos##pmacs_window', 'instance', 'activate', 2):
+        ('window_activate',
+         'HELD USAGE cil ms_msm.esp message_boy create_window/2 (:503-516), `:activate(Window, mouse)` on '
+         'the SPEC message window; INFERENCE: the window activated as activate/1, the second argument '
+         '(mouse) how it is selected, not modelled'),
+    ('simpos##pmacs_window', 'instance', 'putt', 3):
+        ('window_putt3',
+         'HELD USAGE cil ms_msm.esp message_boy putt/3 (:546-560), `:putt(Window, Term, VI)` with the '
+         'variable-name table VI of the reader (gett/4); INFERENCE: Term written with those names.  OURS: '
+         'written as putt/2 writes it (variables A, B, ...), the table not used'),
+    ('simpos##pmacs_window', 'instance', 'putt', 4):
+        ('window_putt4', 'as putt/3, the table passed on unchanged (OURS)'),
+}
+
+
+def forward(method, n):
+    """a model sending the call (args, receiver last) on as cil_simpos's
+    `:method(Class, Receiver, Args...)`"""
+    def model(m):
+        import kl0 as K
+        regs = [m.x[n - 1]] + [m.x[i] for i in range(n - 1)]
+        for i, a in enumerate(regs):
+            m.x[i] = a
+        c = K.ClassRef('simpos##cil_simpos')
+        m.x[n] = c
+        return m.dispatch(c, method, n + 1)
+    return model
+
+
+# builtin (SIMPOS's class of the built-in predicates; not printed or held;
+# census class rows name it for cil).  HELD USAGE: cil ds_bep.esp
+# check_kl0/2 (:457-471): the SPEC back end refuses a clause that calls a
+# KL0 built-in directly, `:is_builtin(#builtin, X)` from the package
+# spec_ds (environment simpos, INSTALL.esp make_package/1), error
+# kl0_predicate; cil_esp.esp:400 `:is_builtin(#simpos##builtin, Predicate,
+# Arity)`.  INFERENCE: is_builtin/2 succeeds for a goal whose name and
+# arity is a built-in espc compiles (espc.BUILTINS, LEVEL_CUTS,
+# ARITH_BUILTINS, COMPARE_BUILTINS: the built-ins with an opcode), /3 the
+# same for a name and arity.  Body OURS (Python, builtin_is_builtin)
 SIMPOS_SRC = """class code_conversion_utility has
+end.
+class builtin has
+:is_builtin(C, X);
+:is_builtin(C, P, A);
+end.
+class cil_catalogue has
+:catalogued(C, L);
 end.
 class with_key_select has
 instance
@@ -512,7 +626,7 @@ put([P | L], K, V, [P | L1]) :- put(L, K, V, L1);
 get([{K1, V1} | _], K, V) :- K1 == K, !, V = V1;
 get([_ | L], K, V) :- get(L, K, V);
 end.
-"""
+""" + FORWARD_SRC
 
 
 def cc_string_to_vector(m):
@@ -688,25 +802,242 @@ MODELS[('simpos##binary_file', 'instance', 'read', 1)] = binary_read1
 MODELS[('simpos##binary_file', 'instance', 'get_data', 2)] = binary_get_data2
 
 
-# search_table copy/2 and set/2: the SPEC front end's position parser
-# (HELD USAGE: cil ds_fep.esp make_search_table/1, :1710-1725: a table
-# made, copied, given the stopper characters `)` `:` `.` (heads) and `)`
-# `,` `;` `.` (goals) with set/2, and read with get_table/3 into the
-# parser's slots; the stand-in search_table.esp names both as cil's, not
-# stood in).  INFERENCE: copy/2 a new table holding what the first holds,
-# set/2 a character added to the table's stoppers.  OURS: the stand-in's
-# tables hold nothing (its head: "what it holds is not printed"), so
-# copy/2 is a new table and set/2 succeeds; the position parser is used
-# only to place an error in the source (set_error_position/3), which this
-# session does not reach
+# search_table copy/2 and set/2, and the text buffer's lexer methods: the
+# SPEC front end's position parser, which finds where every clause and
+# goal of a source file starts and ends (HELD: cil ds_fep.esp
+# position_parser, :1688-1960; it is run on each file the compiler reads,
+# parse/3, and on an error, set_error_position/3).
+#   make_search_table/1 (:1710-1725): a table made, copied, given the
+#   stopper characters `)` `:` `.` (heads) and `)` `,` `;` `.` (goals) with
+#   set/2, read with get_table/3.  INFERENCE: set/2 adds a character to
+#   the table's stoppers, copy/2 makes a new table holding what the first
+#   holds.  The stand-in's table (psi/standin/search_table.esp) has no
+#   slots; the characters are kept here by the instance (OURS).
+#   lex/7 and its callers (:1833-1958) send, on the buffer: see/2 (the code
+#   at the point), see/3 (the next N codes as a string), see_position/3
+#   (the code at a position), move/2 (the point moved by N),
+#   move_to_nonblank/1, move_to_backward_nonblank/3 (set_end/2: "backward
+#   seach pointer is plus one"), search_with_kakko/5 (from a position to
+#   the first stopper of the table outside brackets, "kakko").  The
+#   selectors and arguments are HELD USAGE; the meanings INFERENCE from the
+#   names and the callers; failing at the ends of the text OURS (the
+#   parser ends a file when a token is not found, program/6's last clause).
+#   Bodies OURS, kept in the driver (the buffer stand-in is shared).
+def _tables(m):
+    if not hasattr(m, 'cil_tables'):
+        m.cil_tables = {}
+    return m.cil_tables
+
+
 def search_table_copy(m):
     import kl0 as K
+    src = K.deref(m.x[1])
     t = K.new_instance(m.lib, 'simpos##search_table', m)
+    _tables(m)[id(t)] = set(_tables(m).get(id(src), ()))
     return m.proceed() if m.unify(m.x[0], t) else m.fail()
 
 
-MODELS[('simpos##search_table', 'instance', 'copy', 2)] = search_table_copy
-MODELS[('simpos##search_table', 'instance', 'set', 2)] = lambda m: m.proceed()
+def search_table_set(m):
+    import kl0 as K
+    c = K.deref(m.x[0])
+    if not isinstance(c, int):
+        raise K.Refusal('simpos', 'search_table set/2 with %r' % (c,))
+    _tables(m).setdefault(id(K.deref(m.x[1])), set()).add(c)
+    return m.proceed()
+
+
+def _buffer(m, reg):
+    """the buffer in register REG, its codes and its point"""
+    import kl0 as K
+    b = K.deref(m.x[reg])
+    buf = K.deref(m.get_slot(b, 'buf'))
+    if isinstance(buf, K.Str):
+        c = buf.codes()
+        codes = list(c[:m.get_slot(b, 'gap')]) + list(c[m.get_slot(b, 'gap_end'):])
+    else:
+        codes, t = [], K.deref(m.get_slot(b, 'text'))
+        while isinstance(t, K.Cons):
+            codes.append(K.deref(t.args[0]))
+            t = K.deref(t.args[1])
+    return b, codes, K.deref(m.get_slot(b, 'point'))
+
+
+def _blank(c):
+    import espc
+    return c in (9, 0x20, espc.jis_code(' '))
+
+
+def buffer_see2(m):
+    b, codes, p = _buffer(m, 1)
+    if p >= len(codes):
+        return m.fail()
+    return m.proceed() if m.unify(m.x[0], codes[p]) else m.fail()
+
+
+def buffer_see3(m):
+    import kl0 as K
+    b, codes, p = _buffer(m, 2)
+    n = K.deref(m.x[0])
+    s = K.Str('')
+    s.set_codes(codes[p:p + n])
+    return m.proceed() if m.unify(m.x[1], s) else m.fail()
+
+
+def buffer_see_position3(m):
+    import kl0 as K
+    b, codes, _ = _buffer(m, 2)
+    q = K.deref(m.x[0])
+    if not 0 <= q < len(codes):
+        return m.fail()
+    return m.proceed() if m.unify(m.x[1], codes[q]) else m.fail()
+
+
+def buffer_move2(m):
+    import kl0 as K
+    b, codes, p = _buffer(m, 1)
+    q = p + K.deref(m.x[0])
+    if not 0 <= q <= len(codes):
+        return m.fail()
+    m.set_slot(b, 'point', q)
+    return m.proceed()
+
+
+def buffer_move_to_nonblank1(m):
+    b, codes, p = _buffer(m, 0)
+    while p < len(codes) and _blank(codes[p]):
+        p += 1
+    m.set_slot(b, 'point', p)
+    return m.proceed()
+
+
+def buffer_backward_nonblank3(m):
+    import kl0 as K
+    b, codes, _ = _buffer(m, 2)
+    q = K.deref(m.x[0])
+    while q > 0 and (_blank(codes[q - 1]) or codes[q - 1] == 10):
+        q -= 1
+    return m.proceed() if m.unify(m.x[1], q) else m.fail()
+
+
+def buffer_search_with_kakko5(m):
+    """from P1 to the first code of the table's stoppers at bracket depth
+    0, outside "..." and '...' (INFERENCE: kakko, brackets; the quotes
+    OURS); fails if there is none"""
+    import kl0 as K
+    import espc
+    b, codes, _ = _buffer(m, 4)
+    p, t = K.deref(m.x[0]), K.deref(m.x[1])
+    stops = _tables(m).get(id(t), set())
+    opens = {espc.jis_code(c): espc.jis_code(d) for c, d in ('()', '[]', '{}')}
+    quotes = {espc.jis_code('"'), espc.jis_code("'")}
+    want, quote = [], None
+    while p < len(codes):
+        c = codes[p]
+        if quote is not None:
+            quote = None if c == quote else quote
+        elif c in quotes:
+            quote = c
+        elif not want and c in stops:
+            return m.proceed() if m.unify(m.x[3], p) else m.fail()
+        elif c in opens:
+            want.append(opens[c])
+        elif want and c == want[-1]:
+            want.pop()
+        p += 1
+    return m.fail()
+
+
+for _sel, _n, _fn in (('copy', 2, search_table_copy), ('set', 2, search_table_set)):
+    MODELS[('simpos##search_table', 'instance', _sel, _n)] = _fn
+for _sel, _n, _fn in (('see', 2, buffer_see2), ('see', 3, buffer_see3),
+                      ('see_position', 3, buffer_see_position3), ('move', 2, buffer_move2),
+                      ('move_to_nonblank', 1, buffer_move_to_nonblank1),
+                      ('move_to_backward_nonblank', 3, buffer_backward_nonblank3),
+                      ('search_with_kakko', 5, buffer_search_with_kakko5)):
+    MODELS[('simpos##editor_text_buffer', 'instance', _sel, _n)] = _fn
+
+
+def catalogued(m):
+    """cil_catalogue catalogued/2 (OURS, the INSTALL.esp catalog/2
+    rewrite): every class of the packages of the files in the list counted
+    as loaded (m.loaded_ids, librarian_simpos check_class_id/3)"""
+    import kl0 as K
+    import simpos_fs
+    t = K.deref(m.x[0])
+    if not hasattr(m, 'loaded_ids'):
+        m.loaded_ids = set()
+    while isinstance(t, K.Cons):
+        path = simpos_fs.text_of(K.deref(t.args[0]).codes())
+        member = SRC_DIR + path.rsplit('>', 1)[-1]
+        for pkg, _ in parts(member):
+            m.loaded_ids.update(i for i, x in m.lib.templates.items() if getattr(x, 'package', None) == pkg)
+        t = K.deref(t.args[1])
+    return m.proceed()
+
+
+MODELS[('simpos##cil_catalogue', 'class', 'catalogued', 2)] = catalogued
+
+
+# standard_io_buffer create/3 with a string: a buffer holding that text,
+# read from its start.  HELD USAGE: cil ds_fep.esp open_source_file/3
+# (:889-894) reads the source file's whole text from its editor buffer
+# (`:see_position(Buffer, 0, Buffer_size, Buffer_string)`) and makes
+# `:create(#standard_io_buffer, Buffer_string, File)`, then reads clauses
+# from File with gett/4 (get_clause/2, :961-971).  The stand-in's create/3
+# (psi/standin/standard_io_buffer.esp) takes kl1graph's Size there and
+# makes an empty buffer, so the SPEC compiler read no clause and compiled
+# no module (OBSERVED 2026-12-15: back_end/2 given [] for every .spec
+# file).  INFERENCE: the second argument is the buffer's text when it is a
+# string.  Body OURS, kept in the driver (the stand-in is shared); any
+# other argument keeps the stand-in's empty buffer
+def io_buffer_create3(m):
+    import kl0 as K
+    s = K.deref(m.x[0])
+    b = K.new_instance(m.lib, 'simpos##standard_io_buffer', m)
+    if isinstance(s, K.Str):
+        # the text as the buffer's reader takes it (psi/mendels_simpos.py
+        # gett/4): line ends 0x000a and tabs as '\n' and '\t' (Str.text
+        # writes a control code as its <xxxx> token), the rest as Str.text
+        v = K.Str('')
+        v.text = ''.join('\n' if c == 10 else '\t' if c == 9 else K._letter(c) for c in s.codes())
+        m.set_slot(b, 'text', v)
+    else:
+        m.set_slot(b, 'text', K.Str(''))
+    m.set_slot(b, 'position', 0)
+    return m.proceed() if m.unify(m.x[1], b) else m.fail()
+
+
+MODELS[('simpos##standard_io_buffer', 'class', 'create', 3)] = io_buffer_create3
+
+
+def _builtin_names():
+    import espc
+    out = set(espc.BUILTINS) | set(espc.ARITH_BUILTINS) | set(espc.COMPARE_BUILTINS)
+    return out | {(n, 1) for n in espc.LEVEL_CUTS}
+
+
+def builtin_is_builtin(m):
+    import kl0 as K
+    x = K.deref(m.x[0])
+    if isinstance(x, K.Atom):
+        key = (x.name, 0)
+    elif isinstance(x, K.Vec) and x.args and isinstance(K.deref(x.args[0]), K.Atom):
+        key = (K.deref(x.args[0]).name, len(x.args) - 1)
+    else:
+        return m.fail()
+    return m.proceed() if key in _builtin_names() else m.fail()
+
+
+def builtin_is_builtin3(m):
+    import kl0 as K
+    p, a = K.deref(m.x[0]), K.deref(m.x[1])
+    if not isinstance(p, K.Atom) or not isinstance(a, int):
+        return m.fail()
+    return m.proceed() if (p.name, a) in _builtin_names() else m.fail()
+
+
+MODELS[('simpos##builtin', 'class', 'is_builtin', 2)] = builtin_is_builtin
+MODELS[('simpos##builtin', 'class', 'is_builtin', 3)] = builtin_is_builtin3
 
 
 def succeed(m):
@@ -725,9 +1056,77 @@ MODELS[('spec_es##cil_bind_hook', 'class', 'bind_hook', 3)] = bind_hook_refused
 MODELS[('simpos##process', 'instance', 'context', 2)] = process_context
 MODELS[('simpos##context', 'instance', 'set_area_limit_execution', 7)] = succeed
 MODELS[('simpos##process', 'instance', 'set_library_environment', 3)] = succeed
+# binary_file dispose/1: a file taken out of its directory (directory
+# remove/4) freed (HELD USAGE: cil ms_mdm.esp create_standard_output_file/2,
+# :1793-1795, `:remove(#directory, Deleted_file, Pathname, _),
+# :dispose(Deleted_file)`, before a position file is written again;
+# INFERENCE: its storage released).  OURS: the removed file is no longer in
+# the tree; nothing else to do
+MODELS[('simpos##binary_file', 'instance', 'dispose', 1)] = succeed
+# editor_text_buffer clear_lock/2, clear_lock/1 and pmacs_window
+# assign_window/1, resign_window/1: the SPEC message window's lock around
+# each write (HELD USAGE: cil ms_msm.esp message_boy lock/2 and unlock/2,
+# :663-673, `:clear_lock(Text_buffer, Process), :assign_window(Window)`
+# ... `:clear_lock(Text_buffer), :resign_window(Window)`, inside the class
+# lock message_resource).  INFERENCE: the buffer and window taken for the
+# writing process and given back.  OURS: the session's processes run one
+# at a time, so there is nothing to lock: they succeed
+def library_make_package(m):
+    """library make_package/2 (HELD USAGE: cil ms_mdm.esp make_package/1,
+    :974-978, and INSTALL.esp :224-228, `:make_package(#library, Capsule),
+    :change_environment_in_package(#library, Capsule, simpos)` when
+    check_package/2 fails: each SPEC capsule is an ESP package).
+    INFERENCE: an empty package of that name made.  Body OURS: the package
+    entered in the machine's library (the librarian's check_package/2 then
+    knows it)"""
+    import kl0 as K
+    p = K.deref(m.x[0])
+    if not isinstance(p, K.Atom):
+        raise K.Refusal('simpos', 'library make_package/2 on %r' % (p,))
+    m.lib.packages.setdefault(p.name, dict(file=None, attrs={}, classes=[]))
+    return m.proceed()
+
+
+MODELS[('simpos##library', 'class', 'make_package', 2)] = library_make_package
+# change_environment_in_package/3 (same uses): the package's environment
+# set to simpos.  OURS: a package's unqualified class names already fall
+# back to simpos's (psi/librarian_simpos.py made/2), so it succeeds
+MODELS[('simpos##library', 'class', 'change_environment_in_package', 3)] = succeed
+
+
+def process_get_name(m):
+    """process get_name/2 (HELD USAGE: cil ms_msm.esp prompt/1, :539-543,
+    `:self(#process, User), :get_name(User, Name), :putf(Window, "\\n\\s>",
+    [Name])`, the writing process's name before each message).  INFERENCE:
+    the process's name, a string.  OURS: the stand-in's processes have no
+    name, so every one is "process\""""
+    import kl0 as K
+    return m.proceed() if m.unify(m.x[0], K.Str('process')) else m.fail()
+
+
+MODELS[('simpos##process', 'instance', 'get_name', 2)] = process_get_name
+for _key in (('simpos##editor_text_buffer', 'instance', 'clear_lock', 2),
+             ('simpos##editor_text_buffer', 'instance', 'clear_lock', 1),
+             ('simpos##pmacs_window', 'instance', 'assign_window', 1),
+             ('simpos##pmacs_window', 'instance', 'resign_window', 1)):
+    MODELS[_key] = succeed
 MODELS[('simpos##library', 'class', 'write_class_template', 2)] = library_write_class_template
 MODELS[('simpos##code_conversion_utility', 'class', 'string_to_vector', 3)] = cc_string_to_vector
 MODELS[('simpos##code_conversion_utility', 'class', 'vector_to_string', 3)] = cc_vector_to_string
+
+
+def strip_suppressor(t):
+    """T with every ``(X) replaced by X (install_models: the library's
+    class terms from the SPEC back end)"""
+    import kl0 as K
+    t = K.deref(t)
+    while isinstance(t, K.Vec) and len(t.args) == 2 and K.deref(t.args[0]) == K.Atom('``'):
+        t = K.deref(t.args[1])
+    if isinstance(t, K.Vec):
+        return K.Vec([strip_suppressor(a) for a in t.args])
+    if isinstance(t, K.Cons):
+        return K.Cons(strip_suppressor(t.args[0]), strip_suppressor(t.args[1]))
+    return t
 
 
 def install_models(m):
@@ -742,6 +1141,88 @@ def install_models(m):
         m.lib.add(t)
     for key, f in MODELS.items():
         m.models[key] = f
+    for key, (meth, _why) in FORWARD.items():
+        m.models[key] = forward(meth, key[3])
+    # The SPEC back end hands each module to the library as a class term
+    # whose method clauses, local heads and some goals are wrapped in the
+    # all-level suppressor ``(...) (HELD: cil ds_bep.esp
+    # suppress_esp_macro/3, :480-530, and its log, :27 "ESP macro
+    # suppression to avoid expansion in ESP catalog", :42).  INFERENCE: the
+    # ESP catalogue takes ``(X) as X, not macro-expanded.  The library's
+    # term model (psi/librarian_simpos.py class_term_text, OURS) writes the
+    # term back as text for espc, which read '``'(...) as a clause of its
+    # own ("local clause ``/1 outside the local part", OBSERVED
+    # 2026-12-15), so the wrapper is taken off first (OURS, here: the
+    # library model is shared; espc expands no macro inside these terms on
+    # the session's route)
+    L = ('simpos##library', 'class', 'make_class_template_from_internal_format', 4)
+    held_mct = m.models[L]
+
+    def unsuppressed(m):
+        import kl0 as K
+        m.x[1] = strip_suppressor(m.x[1])
+        name = K.deref(m.x[0])
+        r = held_mct(m)
+        # the class's package: the name catalogue_class/2 was just given
+        # (HELD COPY ds_bep.esp :2720-2734 sends it with '##'(P, C) before
+        # this call with the bare name; librarian_simpos catalogue_current)
+        cur = getattr(m, 'catalogue_current', None)
+        if isinstance(name, K.Atom) and cur and cur.split('##', 1)[1] == name.name.split('##')[-1]:
+            if not hasattr(m, 'cil_made'):
+                m.cil_made = {}
+            m.cil_made[cur.split('##', 1)[1]] = cur
+        return r
+    m.models[L] = unsuppressed
+    # library register/2 with the bare class names the library utility's
+    # catalogue gave (HELD COPY ds_bep.esp as_class_maker make_all_classes/2
+    # via the stand-in, psi/standin/as_class_maker.esp): the SPEC capsules
+    # each have classes named syntax, builtin, operator, so a bare name
+    # names several (OBSERVED 2026-12-15: syntax in kl0, esp_call, meta,
+    # dcg).  INFERENCE: the name is the class just made from its term in
+    # the package being catalogued (the same rule the librarian model uses
+    # for one class, librarian_simpos entry_named, catalogue_current); kept
+    # here per name (OURS), the shared model unchanged
+    R = ('simpos##library', 'class', 'register', 2)
+    held_reg = m.models[R]
+
+    def register(m):
+        import kl0 as K
+        made = getattr(m, 'cil_made', {})
+        ids, t = [], K.deref(m.x[0])
+        while isinstance(t, K.Cons):
+            a = K.deref(t.args[0])
+            if isinstance(a, K.Atom) and '##' not in a.name and a.name in made:
+                a = K.Atom(made[a.name])
+            ids.append(a)
+            t = K.deref(t.args[1])
+        out = K.NIL
+        for a in reversed(ids):
+            out = K.Cons(a, out)
+        m.x[0] = out
+        return held_reg(m)
+    m.models[R] = register
+    # library make_class_object/2 on a class the library does not have
+    # fails (the shared model refuses it).  HELD USAGE: cil ms_mdm.esp
+    # setup_environment/3 (:2298-2302) tries `get(class(`(Environment_name/
+    # Object_name)), _, Class_object)` (make_class_object/2 then
+    # get_class_object/3, :1932-1938) for each of syntax, builtin, operator
+    # and portray of an environment, and its last clause takes an
+    # environment without one: the meta capsule has no portray module
+    # (cil_mta.esp defines builtin, syntax, operator, solution_list), so
+    # compiling cil_mes.spec (`:-with meta`) asked for meta##portray
+    # (OBSERVED 2026-12-15).  INFERENCE: the library's make_class_object/2
+    # fails for a class it has not.  Kept in the driver (OURS), the shared
+    # model unchanged for the other applications' pins
+    L = ('simpos##library', 'class', 'make_class_object', 2)
+    held = m.models[L]
+
+    def make_class_object(m):
+        import kl0 as K
+        name = K.class_atom_name(K.deref(m.x[0]))
+        if name is not None and m.lib_class_named(name) is None:
+            return m.fail()
+        return held(m)
+    m.models[L] = make_class_object
 
 
 # ---------------------------------------------------------------- the session
@@ -760,8 +1241,12 @@ def typed(text):
 # (psi/simpos_shell.py, RECONSTRUCTED-FROM-MANUAL; kwic_esp.py's POS)
 INSTALL = [('shell', ['click l %d %d' % (730, 652), 'quiet']),
            ('cil_install', typed('call cil_install'))]
+# after the install, the coordinator again (its capsules now include those
+# INSTALL catalogued), from the system menu
+AFTER = [('menu_2', MENU[0][1]), ('coordinator_2', COORDINATOR[0][1])]
 ROUTES = {'start': MENU + COORDINATOR,
-          'install': MENU + INSTALL}
+          'install': MENU + INSTALL,
+          'session': MENU + INSTALL + AFTER}
 
 
 def script(upto=None, route='start'):
@@ -805,10 +1290,24 @@ def run(upto=None, route='start'):
             name = pending.pop(0)[1]
             frames[name] = list(sess.dev.frame.rows)
         return None
-    stop = sess.run(next_batch)
+    # the shell's windows recorded for their texts (kwic_esp.run's way)
+    import kl0 as K
+    made, orig = {}, K.new_instance
+
+    def recording(lib, cid, m=None):
+        inst = orig(lib, cid, m)
+        if cid in ('simpos##shell_window', 'simpos##standard_io_window'):  # the shell, MESSAGE
+            made.setdefault(cid.split('##')[1], []).append(inst)
+        return inst
+    K.new_instance = recording
+    try:
+        stop = sess.run(next_batch)
+    finally:
+        K.new_instance = orig
     while pending:
         name = pending.pop(0)[1]
         frames[name] = list(sess.dev.frame.rows)
+    sess.made = made
     return sess, stop, frames
 
 
@@ -827,7 +1326,8 @@ def main(argv):
         if '--report' in argv:
             import json
             dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
-            r = dict(stages=list(frames), where=where(sess), dots=dots)
+            import simpos_shell
+            r = dict(stages=list(frames), where=where(sess), dots=dots, texts=simpos_shell.window_texts(sess))
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:

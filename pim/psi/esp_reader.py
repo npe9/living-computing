@@ -387,7 +387,15 @@ TOKEN_OPS = re.compile(r'''
  # standard.decl:8-25, which dtCompiler reads with gett/2); before, the
  # cell's `<` and `>` were read as symbol characters (an artifact of OURS
  # cell form, simpos_fs.text_of).  OURS.
- | (?P<sym>(?:[-+*/\\^>=~:.?@\#&$]|<(?![0-9a-f]{4}>))+|[;!])
+ # CIL (IFS No.40, 2026-12-15): the backquote is a symbol character, so
+ # the macro-suppression operators ` and `` (PRINTED, ESP manual
+ # program-e.tex:7771-7779 "Macro development is suppressed in two
+ # levels", and the system table's ('`', fx, 999), esplex SYSTEM_TABLE)
+ # read as operators: the held SPEC sources the SPEC compiler reads with
+ # gett/4 use them (cil cil_dcg.spec:99-100 `convert_or(_,true,
+ # `(S0=S1),S0,S1)`); before, a syntax error.  INFERENCE (that ` groups
+ # with the other symbol characters: `` is one operator)
+ | (?P<sym>(?:[-+*/\\^>=~:.?@\#&$`]|<(?![0-9a-f]{4}>))+|[;!])
  | (?P<punct>[()\[\]{},|])
 ''', re.X)
 
@@ -424,6 +432,12 @@ def tokens_ops(text):
 # a pool's default (module doc, "The pool's default"): the system
 # operators, (name, type, priority) as esplex.SYSTEM_TABLE
 SYSTEM_OPS = list(esplex.SYSTEM_TABLE)
+# CIL (IFS No.40, 2026-12-15): `` beside ` (fx 999, the printed table's
+# row, program-e.tex:7852).  The manual names `` as the all-level
+# suppression operator in prose (program-e.tex:7777-7779), not in the
+# table; INFERENCE: of ` 's type and priority.  HELD USE: the SPEC sources
+# (cil ms_etl.esp:83 `X == (``)`, the .spec files the SPEC compiler reads)
+SYSTEM_OPS.append(('``', 'fx', 999))
 
 
 def kind_of(typ):
