@@ -24,7 +24,7 @@ a logic's syntax, generating its parser and testing it, to the empty
 INFERENCE_RULE window.**
 
 - Compiled from the held source by espc. The archive holds no compiled
-  code: 162 classes, 0 failed, 42 refused predicates. The repairs are
+  code: 162 classes, 0 failed, 42 refused predicates (36 since 2026-12-15: espc's set_slot/3 row, added for CIL, compiles kk_delete). The repairs are
   below.
 - No EUODHILOS manual is held. DOCUMENT says to ask IIAS, and
   `named_not_held.md` lists 0 of 15 TR/TMs held. The only printed

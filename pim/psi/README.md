@@ -308,6 +308,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/fuzclust.md`](readme/fuzclust.md) | 763 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant to the similarity matrix and the fuzzy clustering's tree (reconstructed); stops at make_oyako_relation/2 (held nowhere) |
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 369 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10); the score route's judgement displayed (putf `\N.Md` and `~`, F6 eleventh) |
 | [`readme/cal_esp.md`](readme/cal_esp.md) | 301 | CAL in ESP (IFS No.19), the tenth: espc over cal2.12; the CAL window, Fig. 1's goal and the manual's linear-solver session as printed, to halt. (2026-12-10); its three kl0.py workarounds removed by F6-7..F6-9 (2026-12-11); `--route contexts`, manual 4.4.1's commands past halt (F6-18, F6-19, 2026-12-12) |
+| [`readme/cil.md`](readme/cil.md) | 166 | CIL v4.0 and SPEC (IFS No.40), the twelfth: espc over the SPEC environment; cil_install's SPEC compiler to its end; the workspace in the cil environment answers the manual's goal (2026-12-15) |
 | [`readme/kwic_esp.md`](readme/kwic_esp.md) | 339 | KWIC in ESP (IFS No.47), the eleventh: espc over kwic-esp-002; the top menu and its exit; INSTALL (4) dtc and (5) dbm in the shell to their ends (OURS built-ins behind one flag); the keyword sheet, its command window and its end; the keyword editor shows no window (FINDING) (2026-12-12) |
 | [`readme/papyrus.md`](readme/papyrus.md) | 544 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stopped at pmi 31 in nj_prover (2026-12-10), then pmi c6 on an integer in nj_prover big/2, now pmi ce at nj_prover @15c (F6-6, 2026-12-11); the held asserted clauses read (F6-16/17): a=>(a=>b)=>b proved and pressed (2026-12-12); manual 3.9 driven to its last step: Extract "end." through the RECONSTRUCTED filter classes, execute "fail!" (no P_TERM execution system) (2026-12-14) |
 | [`readme/font_editor.md`](readme/font_editor.md) | 227 | The PSI font editor (REC-S19), rebuilt from TM-112 and TM-115 (2026-12-14): on the system menu; TM-112 ch. 3's first trip headless, screens vs PDF p25; a glyph saved and read back equal through SIMPOS's font loader; owner decisions 1-8 |
@@ -566,6 +567,16 @@ OURS built-ins new_atom/1, value/2, apply/2 behind one flag); the keyword
 sheet, its command window and its end match kwman §2.2.1 (RUNS-MATCHES the
 text); the keyword editor shows no window (FINDING).
 Page: [`readme/kwic_esp.md`](readme/kwic_esp.md); test `test_kwic_esp.py`.
+
+**CIL v4.0 and SPEC** (IFS No.40, 2026-12-15), the twelfth: espc over the
+held SPEC environment (151 ESP classes, 0 failed); `call cil_install` in
+the shell runs the held SPEC compiler over every `.spec` file to
+`!!install end !!` (187 classes catalogued and loaded); from "spec" in the
+system menu the coordinator, spec_es, the workspace, the capsule cil and
+the manual's goal `A = {a/1},  B= A!a.` answered `A => {a/1}`, `B => 1`
+(RUNS-MATCHES workspace.tex §2.5; two OURS route steps). bind_hook/2
+refuses 80 capsule predicates (pst, tst, constraint).
+Page: [`readme/cil.md`](readme/cil.md); test `test_cil.py`.
 
 **The shell and the debugger** (2026-12-10), rebuilt from the held
 manuals (shell.md §5.3-§6.1): the system menu's `shell` gives `shell_1`

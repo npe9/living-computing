@@ -187,6 +187,8 @@ echo "=== PSI side: the PSI font editor (REC-S19) rebuilt from TM-112 and TM-115
 python3 -I psi/test_font_editor.py
 echo "=== PSI side: KWIC in ESP (IFS No.47): espc over kwic-esp-002, the top menu and its exit, INSTALL (4) dtc in the shell, the keyword sheet's stop (psi/readme/kwic_esp.md) ==="
 python3 -I psi/test_kwic_esp.py
+echo "=== PSI side: CIL v4.0 and SPEC (IFS No.40): espc over the held source, cil_install's SPEC compiler to its end, the workspace in the cil environment and the manual's goal A => {a/1}, B => 1 (psi/readme/cil.md) ==="
+python3 -I psi/test_cil.py
 echo "=== PSI side: the SIMPOS shell and debugger rebuilt from the manuals: TM-786 p5's call, kappa2's shell_transient, kwic's alias; TM-181 p4-5's trace and error window (psi/readme/simpos_shell.md) ==="
 python3 -I psi/test_simpos_shell.py
 echo "=== PSI side: Pmacs's documented features (IPSJ 114007, the CIL manual's command list, chal INSTALL, held call sites) on the stand-ins (docs/simpos/subsystems/pmacs.md §9) ==="

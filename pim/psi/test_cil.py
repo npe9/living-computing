@@ -10,13 +10,17 @@ man/workspace.tex §2.5):
            (Fig. cdn.ps), waiting for a command;
   install  the system menu, shell, `call cil_install` (INSTALL 2.2 (2)):
            the held cil_install catalogues spec_ms, spec_es, spec_ds,
-           compiles the SPEC capsules (spc_*.spec) and the CIL capsule
+           compiles the SPEC capsules (spc_*.spec) and the CIL capsules
            with the held SPEC compiler, to "!!install end !!";
-  session  install, then the coordinator again (SESSION_NOTE).
+  session  install, the coordinator again, spec_es, workspace, the
+           command `environment.`, the capsule cil, and the manual's goal
+           `A = {a/1},  B= A!a.` (workspace.tex §ゴールの実行):
+           `A => {a/1}`, `B => 1`, 成功 (the manual's English `yes`).
 
-Only ASCII fragments and counts are pinned (the archive's text is not in
-the repository).  The archive is read in memory; without it the tests are
-skipped.
+Only short fragments and counts are pinned (the archive's text is not in
+the repository).  The archive is read in memory; without it the Session
+tests are skipped.  Session runs the route once in a child process (about
+5 minutes).
 
 Injections: see INJECTIONS below (tools/injections/cil.json).
 """
@@ -50,7 +54,8 @@ def session(route):
     if route not in _RUN:
         args = [sys.executable, '-I', os.path.join(HERE, 'cil.py'), 'run', '--route', route, '--report']
         try:
-            p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
+            env = dict(os.environ, PYTHONIOENCODING='utf-8')
+            p = subprocess.run(args, capture_output=True, text=True, encoding='utf-8', timeout=LIMIT, env=env)
         except subprocess.TimeoutExpired:
             _RUN[route] = ('timeout', {})
             return _RUN[route]
@@ -234,3 +239,51 @@ end.''', 'simpos')
         (r,) = K.call_class_method(m, 'simpos##u', 'up', [0x2361, K.Var()])
         self.assertEqual(r[-1], 0x2341)
         self.assertEqual(K.call_class_method(m, 'simpos##u', 'up', [0x2330, K.Var()]), [])
+
+
+@unittest.skipUnless(have_archive(), 'the CIL archive is not here')
+class Session(unittest.TestCase):
+    """the `session` route (module doc)"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.stop, cls.rep = session('session')
+
+    def test_stages(self):
+        self.assertEqual(self.rep.get('stages'),
+                         ['menu', 'shell', 'cil_install', 'menu_2', 'coordinator_2', 'spec_es',
+                          'workspace', 'environment', 'cil', 'goal'])
+
+    def test_install_messages(self):
+        # INSTALL.esp's messages in the MESSAGE window, in order
+        lines = [t[1] for t in self.rep['texts'].get('standard_io_window', []) if t[1]]
+        self.assertEqual(lines[:7], ['!!install starting !!\n', '!!ms install end!!\n', '!!es install end!!\n',
+                                     '!!ds install end!!\n', '!!spec install end!!\n',
+                                     '!!cil install end!!\n', '!!install end !! 0:0\n'])
+        self.assertEqual(self.rep['texts'].get('shell_window'), [['shell_1', '$ call cil_install\n$ ']])
+
+    def test_catalogue(self):
+        # every class the SPEC back end made is catalogued and loaded; the
+        # refusals are bind_hook/2's (BLT-bind_hook_2) and their callers
+        cat = self.rep['catalogue']
+        self.assertEqual(len(cat), 187)
+        self.assertEqual([c for c, e in cat.items() if e['failed'] or not e['loaded']], [])
+        self.assertEqual({c: (e['refused'], e['causes']) for c, e in cat.items() if e['refused']},
+                         {'constraint##builtin': (64, ['built-in bind_hook/2']),
+                          'pst##builtin': (11, ['built-in bind_hook/2']),
+                          'tst##builtin': (5, ['built-in bind_hook/2'])})
+
+    def test_workspace(self):
+        # the workspace's command window: the environment set, the prompt
+        # CIL> and the manual's goal answered as printed
+        self.assertEqual(self.rep.get('workspace'),
+                         '\n\nSPEC> environment.\n\n環境 cil が設定されました\n\n'
+                         'CIL> A = {a/1},  B= A!a.\n\nA => {a/1}\nB => 1\n成功\n\nCIL> ')
+
+    def test_stop(self):
+        # waiting for the next goal: every process waits
+        self.assertTrue((self.stop or '').startswith('would suspend: no process is ready'), self.stop)
+
+
+if __name__ == '__main__':
+    unittest.main()

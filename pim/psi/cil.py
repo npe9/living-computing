@@ -1559,6 +1559,7 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'spec_es': (1053, 708),     # coordinator_2's capsule list (screen cil_5)
     'workspace': (1120, 604),   # the selection menu (screen cil_6)
     'cil': (1075, 567),         # the capsule selection menu (screen cil_8)
+    'command_window': (760, 860),   # the workspace's command window (screen cil_9)
     'idle': (300, 400),         # on no window (screens cil_7, cil_8)
 }
 MENU = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
@@ -1606,7 +1607,10 @@ WORKSPACE = [('spec_es', ['click l %d %d' % POS['spec_es'], 'quiet']),
              ('cil', ['click l %d %d' % POS['cil'], 'quiet']),
              # workspace.tex §ゴールの実行 (PRINTED): the goal and its answer
              # `A => {a/1}`, `B => 1`, `yes`
-             ('goal', command('A = {a/1},  B= A!a.'))]
+             # (a click on the command window first: the selection menu
+             # had the keyboard, and the window it leaves is not selected
+             # again here, OURS step)
+             ('goal', ['click l %d %d' % POS['command_window'], 'quiet'] + command('A = {a/1},  B= A!a.'))]
 ROUTES = {'start': MENU + COORDINATOR,
           'install': MENU + INSTALL,
           'session': MENU + INSTALL + AFTER + WORKSPACE}
@@ -1655,12 +1659,14 @@ def run(upto=None, route='start'):
         return None
     # the shell's windows recorded for their texts (kwic_esp.run's way)
     import kl0 as K
-    made, orig = {}, K.new_instance
+    made, orig, workspace = {}, K.new_instance, []
 
     def recording(lib, cid, m=None):
         inst = orig(lib, cid, m)
         if cid in ('simpos##shell_window', 'simpos##standard_io_window'):  # the shell, MESSAGE
             made.setdefault(cid.split('##')[1], []).append(inst)
+        if cid == 'spec_es##workspace_command_window':
+            workspace.append(inst)
         return inst
     K.new_instance = recording
     try:
@@ -1671,12 +1677,33 @@ def run(upto=None, route='start'):
         name = pending.pop(0)[1]
         frames[name] = list(sess.dev.frame.rows)
     sess.made = made
+    sess.workspace = workspace
     return sess, stop, frames
 
 
 def where(sess):
     import disc
     return disc.where(sess)
+
+
+def workspace_text(sess):
+    """the text of the workspace's command window (a pmacs_window: its
+    interpreter's original_buffer, a gap buffer, read from its slots as
+    psi/cal_esp.py window_texts reads the CAL window's), or None.  OURS"""
+    import kl0 as K
+    import knov
+    m = sess.m
+    for w in getattr(sess, 'workspace', [])[-1:]:
+        try:
+            b = K.deref(m.get_slot(K.deref(m.get_slot(w, 'interpreter')), 'original_buffer'))
+            buf = K.deref(m.get_slot(b, 'buf'))
+            gap, end = K.deref(m.get_slot(b, 'gap')), K.deref(m.get_slot(b, 'gap_end'))
+            n = K.deref(m.get_slot(b, 'length'))
+        except Exception:
+            return None
+        codes = buf.codes() if isinstance(buf, K.Str) else []
+        return knov.jis_text((codes[:gap] + codes[end:])[:n])
+    return None
 
 
 def main(argv):
@@ -1700,7 +1727,7 @@ def main(argv):
                                 refused=len(ref),
                                 causes=sorted({r[2] for r in ref if r[2] != 'calls a refused local'}))
             r = dict(stages=list(frames), where=where(sess), dots=dots, texts=simpos_shell.window_texts(sess),
-                     catalogue=cat)
+                     catalogue=cat, workspace=workspace_text(sess))
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:

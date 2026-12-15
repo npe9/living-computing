@@ -112,9 +112,9 @@ Of the 63:
     it in a trace). Used only by cwindow.v32:95-111, behind the analysis
     menu's 5.デバッグ. Six cwindow predicates are refused for it.
     Recommendation: leave it until a route needs it (open decision 4).
-  - `set_slot/3` in the bare form (kl0 has the send form only):
-    cprolog.v32 set_debug/reset_debug, not called on the route.
-    Recommendation: as method_call (open decision 5).
+  - `set_slot/3` in the bare form: cprolog.v32 set_debug/reset_debug,
+    not called on the route. Closed 2026-12-15: espc compiles it (blt 2f,
+    INFERENCE row added for CIL, psi/readme/cil.md); 8 refused now.
 
 The census's own count is not changed here (open decision 6).
 
@@ -193,7 +193,7 @@ files are not in the archive either. None of these is SIMPOS.
    the alternative (the last catalogued, if_pro's) stops at
    if1000_wk:rel/3, a class not held.
 4. **method_call/3..11 as a KL0 row.** Recommend later, off route.
-5. **bare set_slot/3 as a KL0 row.** Recommend later, off route.
+5. **bare set_slot/3 as a KL0 row.** Done 2026-12-15 for CIL (blt 2f).
 6. **The census counts `:- dynamic` locals as built-ins** (51 of sum's
    63). Recommend fixing `psi/esp_census.py` in its own commit and
    listing the rows that move (utter's too).

@@ -79,8 +79,8 @@ through a game: DEMO, start, a black move, a white move, black's pass,
     below).
   - heap_time is compiled twice, and the later copy is kept.
   - 17 predicates are refused (24 before the three files were read), each
-    named by `gog_esp.py compile`. Among them: `divide/3` has no witnessed
-    opcode, so the joseki learning tool (gakushu) is refused; the `keypad#`
+    named by `gog_esp.py compile` (7 since 2026-12-15: espc's divide/3 row,
+    blt 43, added for CIL, compiles the joseki learning tool gakushu); the `keypad#`
     and `bytes#` constant macros have no held value table (in_window,
     se_sound, se_window).
 - **Install** (INSTALL.e, HELD):

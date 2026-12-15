@@ -202,7 +202,7 @@ def install(models, K):
     # it is: INFERENCE (`~` has no effect here, as there); the name says
     # SIMPOS gave it a meaning ("complemental") that no held text shows.
     # Before, `\3.3~d` was not a directive: `\s` then took the integer
-    DIRECTIVE = re.compile(r'\\([0-9.]*)([<~]*)([A-Za-z])')
+    DIRECTIVE = re.compile(r'\\([0-9.@]*)([<~]*)([A-Za-z])')
     PUTF_TILDE = True        # False: `~` not a modifier, as before (injection putf_tilde_not_a_modifier)
 
     def putf3(m):
@@ -251,6 +251,26 @@ def install(models, K):
             if '~' in mods and not PUTF_TILDE:
                 out.append(fmt[i])
                 i += 1
+                continue
+            if '@' in ps:
+                # `@` takes a parameter from the argument list (window.md
+                # putf directives, INFERENCE from kwic's fncSPutf.esp); CIL
+                # (2026-12-15): es_wks.esp indent/4 `:putf(W, "\\.@b" + FMT,
+                # [Tab|List])`, the workspace's messages indented by Tab
+                ps = ''.join(str(arg('@')) if ch == '@' else ch for ch in ps)
+            if ps and not ps.strip('.'):
+                # parameters all empty (`\.s`, CIL es_dic.esp input_variable
+                # "\.s => ", the workspace's answer `A => ...`): as none
+                # (INFERENCE: an empty parameter takes its default)
+                ps = ''
+            if d == 'b' and '.' in ps:
+                # `\N.Mb`: the count is the product of the parameters
+                # (window.md, `\.@b`), an empty one 1 (INFERENCE)
+                cnt = 1
+                for q in ps.split('.'):
+                    cnt *= int(q) if q else 1
+                out.append(' ' * cnt)
+                i = mt.end()
                 continue
             left = '<' in mods
             n = int(ps) if ps.isdigit() else None

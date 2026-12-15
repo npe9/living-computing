@@ -92,10 +92,13 @@ class Compile(unittest.TestCase):
         self.assertEqual(len(rep['dropped']), 2)
         self.assertTrue(all(x.startswith('src/title.v32') for x in rep['dropped']))
         self.assertEqual(sorted(rep['replaced']), ['dummy', 'focus_pro', 'inherit'])
-        # the refusals: bare set_slot/3 and method_call/3, both off the route
+        # the refusals: method_call/3, off the route.  CIL (2026-12-15):
+        # espc's set_slot/3 row (blt 2f, psi/readme/cil.md) compiles
+        # cprolog set_debug/1 and reset_debug/1: 10 -> 8 (MEASURED against
+        # espc.py before that row)
         why = sorted({r[2] for r in rep['refused'] if r[2].startswith('built-in')})
-        self.assertEqual(why, ['built-in method_call/3', 'built-in set_slot/3'])
-        self.assertEqual(len(rep['refused']), 10)
+        self.assertEqual(why, ['built-in method_call/3'])
+        self.assertEqual(len(rep['refused']), 8)
         # data.wkm's operator-form `:- dynamic ...` (espc): prohibit/1 is
         # a dynamic predicate of the class data, not a refusal
         data = [t for t in ts if t.id == 'cogito_v32##data']

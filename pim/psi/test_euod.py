@@ -130,11 +130,14 @@ class Install(unittest.TestCase):
 
     def test_compile(self):
         # INSTALL 3's seven directories and the reconstructed classes
-        # (MEASURED 2026-12-10)
+        # (MEASURED 2026-12-10).  CIL (2026-12-15): espc's set_slot/3 row
+        # (blt 2f, psi/readme/cil.md) compiles kk_delete delete/2 and the 5
+        # locals calling it: 42 -> 36 refused (MEASURED against espc.py
+        # before that row)
         import euod
         ts, rep = euod.compile_package()
         self.assertEqual((len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused']),
-                          rep['replaced']), (162, 1, 0, 42, ['euodhilos##kk_gc']))
+                          rep['replaced']), (162, 1, 0, 36, ['euodhilos##kk_gc']))
         self.assertEqual(rep['dropped'], ['WFFED/wffed1.esp: 3 items not parsed'])
 
     def test_fonts(self):

@@ -1,0 +1,125 @@
+{
+ "about": "psi/readme/cil.md (CIL v4.0 and SPEC, IFS No.40, 2026-12-15): the reader, driver, kl0, two_three_tree and putf changes the CIL session needed; re-run by tools/inject_run.py. The Session ones run the session route (about 5 minutes each)",
+ "tests": [
+  "psi/test_cil.py::Shared,Units"
+ ],
+ "injections": [
+  {
+   "name": "braces_not_a_vector",
+   "file": "psi/esp_reader.py",
+   "old": "                self.take()\n                return K.Vec([])\n",
+   "new": "                pass\n",
+   "tests": [
+    "psi/test_cil.py::Shared,Units"
+   ]
+  },
+  {
+   "name": "sym_paren_not_functional",
+   "file": "psi/esp_reader.py",
+   "old": "            if k == 'sym' and nxt == ('punct', '('):\n                return Reader.primary(self), 0\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Shared,Units"
+   ]
+  },
+  {
+   "name": "read_one_rest_by_tokens",
+   "file": "psi/mendels_simpos.py",
+   "old": "    if ops is not None:\n        # the `.` token's end",
+   "new": "    if False:\n        # the `.` token's end",
+   "tests": [
+    "psi/test_cil.py::Shared,Units"
+   ]
+  },
+  {
+   "name": "unsuppress_drops_quote",
+   "file": "psi/cil.py",
+   "old": "        return K.Vec([K.Atom('``'), a])\n",
+   "new": "        return a\n",
+   "tests": [
+    "psi/test_cil.py::Shared,Units"
+   ]
+  },
+  {
+   "name": "string_macro_not_constant",
+   "file": "psi/cil.py",
+   "old": "    if fam.name == 'string' and isinstance(b, K.Str):",
+   "new": "    if False and fam.name == 'string' and isinstance(b, K.Str):",
+   "tests": [
+    "psi/test_cil.py::Shared,Units"
+   ]
+  },
+  {
+   "name": "ttt_string_key_by_storage",
+   "file": "psi/two_three_tree.py",
+   "old": "    if isinstance(k, K.Str):\n        return (2, 0, k.text)\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Shared,Units"
+   ]
+  },
+  {
+   "name": "hash_set_keeps_duplicates",
+   "file": "psi/cil.py",
+   "old": ":add(S, X) :- in(S!members, X), !;\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Shared,Units"
+   ]
+  },
+  {
+   "name": "complement_is_negation",
+   "file": "psi/kl0.py",
+   "old": "        self.x[b] = ~x\n",
+   "new": "        self.x[b] = -x\n",
+   "tests": [
+    "psi/test_cil.py::Shared,Units"
+   ]
+  },
+  {
+   "name": "absolute_cut_keeps_own",
+   "file": "psi/kl0.py",
+   "old": "        self.cut_to(at)\n        self.nxt(code, off)\n\n    def op_level",
+   "new": "        self.nxt(code, off)\n\n    def op_level",
+   "tests": [
+    "psi/test_cil.py::Shared,Units"
+   ]
+  },
+  {
+   "name": "putf_at_not_taken",
+   "file": "psi/apps_simpos.py",
+   "old": "            if '@' in ps:\n",
+   "new": "            if False:\n",
+   "tests": [
+    "psi/test_cil.py::Session"
+   ]
+  },
+  {
+   "name": "catch_by_refute_send",
+   "file": "psi/cil.py",
+   "old": "MODELS[('simpos##process', 'instance', 'catch_for_specified_throw', 5)] = process_catch_for_specified_throw\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Session"
+   ]
+  },
+  {
+   "name": "compiler_state_dropped",
+   "file": "psi/cil.py",
+   "old": "         '    :set_state(S,warning,off),\\n    :set_state(Spec_compiler,S);',\n",
+   "new": "         '    :set_state(S,warning,off);',\n",
+   "tests": [
+    "psi/test_cil.py::Session"
+   ]
+  },
+  {
+   "name": "workspace_vi_a_list",
+   "file": "psi/cil.py",
+   "old": "        m.models[T6] = workspace_term_of_line(m.models[T6])\n",
+   "new": "        pass\n",
+   "tests": [
+    "psi/test_cil.py::Session"
+   ]
+  }
+ ]
+}

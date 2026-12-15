@@ -459,6 +459,19 @@ def build():
                   'figures are blank); the keyword editor (2.2.2) shows no window (FINDING)')
             nxt = ('the keyword editor (kwman.tex 2.2.2) after the sheet, then the other top-menu items '
                    '(psi/readme/kwic_esp.md)')
+        if name == 'cil':
+            # 2026-12-15 (psi/readme/cil.md, psi/test_cil.py)
+            cls = 'PARTIAL'
+            st = ('espc over the held source: 151 ESP classes compile (0 dropped, 0 failed, 151 predicates '
+                  'refused, the kl0/meta capsules\' built-in wrappers); `call cil_install` in the shell runs '
+                  'the held SPEC compiler over every .spec file to "!!install end !!" (187 classes '
+                  'catalogued and loaded; constraint/pst/tst builtins refuse 80 predicates on bind_hook/2); '
+                  'from "spec" (OURS login.com item) the coordinator, spec_es, the workspace, '
+                  '`environment.` (typed: what the command menu writes, OURS step), the capsule cil and '
+                  'the manual\'s goal `A = {a/1},  B= A!a.` answered A => {a/1}, B => 1, 成功 '
+                  '(RUNS-MATCHES workspace.tex §2.5; the manual\'s English `yes`)')
+            nxt = ('bind_hook/2 (pst/tst/constraint), the command menu click (set_key_assign/4), the '
+                   'tracer, inspectors and editor (psi/readme/cil.md)')
         if name == 'sum':
             # 2026-12-10 (psi/readme/sum.md, psi/test_sum.py)
             cls = 'PARTIAL'

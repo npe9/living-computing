@@ -614,7 +614,8 @@ ORDER = [
     ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; '
      'its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, '
      'value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor shows no window, '
-     'psi/readme/kwic_esp.md), then CIL, Kappa-II last; each takes the class and built-in rows it needs, one row per '
+     'psi/readme/kwic_esp.md), CIL (cil_install\'s SPEC compiler to its end; the workspace in the cil environment '
+     'answers the manual\'s goal; bind_hook/2 refuses 80 capsule predicates, psi/readme/cil.md), Kappa-II last; each takes the class and built-in rows it needs, one row per '
      'class or built-in, shared across the apps',
      ['APP-E:cal_esp', 'APP-E:kwic_esp', 'APP-E:cil', 'APP-E:kappa2', '@CLS', '@BLT']),
     ('F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (F6-10..F6-12 '
