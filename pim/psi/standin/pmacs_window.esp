@@ -548,6 +548,16 @@ attribute x := 0, y := 0, width := 0, height := 0,
 % set_inside_size/5 sets the text size, @26e, before has_been_reshaped/1,
 % @271).  `manipulator` in place of the size (the held reshape_by_mouse/1,
 % $or$16/1 @56d) leaves the text size alone.
+% KL1 development (2026-12-14): the held reshape_by_mouse/3 sends
+% reshape(W, manipulator, _, _, _) (docs/simpos/subsystems/notes/ptf.md);
+% the window is then swept with the mouse (coordinator sweep_window/2),
+% its place and size the outline's; a cancelled sweep leaves it as it was.
+% RECONSTRUCTED-FROM-MANUAL (primer25.tex:1328-1330), the mechanism OURS.
+:reshape(Window, X, _, _, _) :- X == manipulator, !,
+        :create(#stream, S),
+        :sweep_window(#coordinator, S),
+        :get(S, R),
+        swept_to(Window, R);
 :reshape(Window, X, Y, W, H) :-
         Window!x := X, Window!y := Y,
         Window!width := W, Window!height := H,
@@ -1103,6 +1113,12 @@ taken_off(Window) :-
         :take_off(#coordinator, Window),
         :remove_window(#coordinator, Window),
         Window!pane := 0, Window!display := 0;
+
+swept_to(Window, {X, Y, W, H}) :- !,
+        Window!x := X, Window!y := Y,
+        Window!width := W, Window!height := H,
+        text_fits(Window, W, H);
+swept_to(_, _);
 
 % window M7: the text size that fits W x H dots (reshape/5)
 text_fits(Window, W, H) :- integer(W), integer(H), !,

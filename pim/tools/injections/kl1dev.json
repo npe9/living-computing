@@ -1,0 +1,52 @@
+{
+ "tests": [
+  "psi/test_kl1dev.py"
+ ],
+ "injections": [
+  {
+   "name": "path_rule_off",
+   "file": "psi/kl1dev.py",
+   "old": "            if p is not None and p.startswith(PIMOS_PREFIX):\n                return False\n",
+   "new": "",
+   "expect": [
+    "test_path_rule"
+   ]
+  },
+  {
+   "name": "sweep_ignored",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": ":reshape(Window, X, _, _, _) :- X == manipulator, !,\n        :create(#stream, S),\n        :sweep_window(#coordinator, S),\n        :get(S, R),\n        swept_to(Window, R);\n",
+   "new": "",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "sweep_one_corner",
+   "file": "psi/standin/coordinator.esp",
+   "old": "corner(Class, [window_sweep, S], X, Y) :- !,\n        Class!dialogue := [window_corner, S, X, Y];\n",
+   "new": "corner(Class, [window_sweep, S], X, Y) :- !,\n        Class!dialogue := [],\n        :put(S, {X, Y, 400, 300});\n",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "pmacs_no_newline",
+   "file": "psi/kl1dev.py",
+   "old": "            out.append(('text', ln))\n        out.append('key enter')\n",
+   "new": "            out.append(('text', ln))\n",
+   "expect": [
+    "test_events"
+   ]
+  },
+  {
+   "name": "prompt_pickle_accepted",
+   "file": "psi/kl1dev.py",
+   "old": "        if isinstance(info, dict) and 'prompt' in info:\n",
+   "new": "        if False:\n",
+   "expect": [
+    "test_prompt_checkpoint_refused"
+   ]
+  }
+ ]
+}
