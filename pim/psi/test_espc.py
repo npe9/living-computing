@@ -2224,6 +2224,7 @@ class Standins(unittest.TestCase):
             'simpos##font', 'simpos##hash_index',
             'simpos##library_utility',      # MENDELS (2026-11-27)
             'simpos##kana_kanji_dictionary',    # Pmacs's kana-kanji conversion (2026-12-12)
+            'simpos##kana_kanji_keyboard',      # the keyboard handler's conversion (2026-12-14)
             'simpos##list', 'simpos##list_index',
             'simpos##marker',       # window M8's markers (2026-11-26)
             'simpos##menu_pane',
@@ -2400,8 +2401,9 @@ class Standins(unittest.TestCase):
         # §4.2, 2026-12-12: convert_region, status_band show_conversion,
         # kana_kanji_dictionary loaded/candidates/longest/romaji,
         # editor_text_buffer set_/clear_/get_input_start, window_pane
-        # set_marks)
-        self.assertEqual(n, 96)     # the methods whose block cites pmacs.md
+        # set_marks); 97 since the Pmacs follow-ups (pmacs.md §9.6,
+        # 2026-12-14: window_pane set_underlines)
+        self.assertEqual(n, 97)     # the methods whose block cites pmacs.md
 
     def test_source_check_labels(self):
         # docs/simpos/source_check_2026-11-24.md §5, applied 2026-11-25:

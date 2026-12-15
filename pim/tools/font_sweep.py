@@ -99,6 +99,9 @@ ALLOW_PARTNER = {
     # (winview --text) into the debugger's listener, a stand-in naming no font
     ('simpos_live', 'simpos##window_pane'): STANDIN + " (the debugger's listener: typed yen, kana, kanji)",
     ('test_live', 'simpos##window_pane'): STANDIN + " (the debugger's listener: typed yen, kana, kanji)",
+    # the Pmacs follow-ups (2026-12-14, docs/simpos/subsystems/pmacs.md §9.6)
+    ('pmacs_followups', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text, and the keyboard handler's taken kanji in the test's window made with no font)",
+    ('pmacs_followups', 'simpos##basic_window'): "psi/test_pmacs_followups.py inner_plain: the label 対話ウインドウ drawn with no set_label_font on purpose, against which test_label_font_inner_form proves kanji_16 (§9.6 (c))",
 }
 
 

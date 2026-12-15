@@ -92,12 +92,18 @@ class Session(unittest.TestCase):
         # 2026-12-12 (the font sweep): rule_new 139172 -> 139600, the held
         # ifr_icon.font icons 0x0105/0x0205 now drawn (a host font indexes
         # any code), nothing else moved
+        # 2026-12-14 (the Pmacs follow-ups, pmacs.md §9.6 (d)): the SYNTAX
+        # pane shows the syntax typed (pmacs_window refresh/1 redisplays
+        # the buffer the editor visits, not the window's first one), so
+        # type_syntax, save, make, test_exit, inference_rule and rule_new
+        # gain the text's 8,616 dots (7,450 from test_exit on); before,
+        # the pane stayed blank (psi/readme/euod.md "Also noted")
         self.assertEqual(rep['dots'], {'menu': 124390, 'euod': 118688, 'new': 121138,
-                                       'name': 124084, 'syntax': 129810, 'type_syntax': 129810,
-                                       'save': 130935, 'make': 131260, 'test': 128416,
+                                       'name': 124084, 'syntax': 129810, 'type_syntax': 138426,
+                                       'save': 139551, 'make': 139876, 'test': 128416,
                                        'expression': 128424, 'all_syntax': 130076,
-                                       'test_exit': 134011, 'inference_rule': 131927,
-                                       'rule_new': 139600})
+                                       'test_exit': 142627, 'inference_rule': 139377,
+                                       'rule_new': 147050})
 
     def test_theory_files(self):
         # save wrote the syntax, make wrote it again (generate_parser/1

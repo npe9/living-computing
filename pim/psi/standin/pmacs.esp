@@ -38,10 +38,13 @@
 %   - the title `pmacs_<n>`, n counted from 1: SCREENSHOT (video) +
 %     INFERENCE (the count);
 %   - the first buffer, named `main`: OURS (the buffer Pmacs starts in is
-%     not shown anywhere held); (2026-12-14, the owner's live fault (g))
-%     made in the program's own pool (pmacs_program_editor buffer_pool/2),
-%     so each Pmacs starts empty and keeps its own text: OURS, departing
-%     from IPSJ 114007's one pool (docs/simpos/subsystems/pmacs.md §4.1);
+%     not shown anywhere held); (owner decision 2026-12-14, live fault
+%     (g)) in the system's ONE pool (IPSJ 114007 §3 / Fig. 1, PROSE), and
+%     when `main` is taken, under a fresh name `main_2`, `main_3`, ...
+%     (INFERENCE: no held source names a second Pmacs's buffer; Fig. 1
+%     only draws Pmacs-1..N beside バッファ-1..N), so a new Pmacs starts
+%     empty and an exited Pmacs's buffer stays in the pool, reachable by
+%     select/list (docs/simpos/subsystems/pmacs.md §4.1);
 %   - the session's shape (create, buffer, activate, command_interpret,
 %     kill): HELD (exshow, a held program's own Pmacs session), applied
 %     to the system's program by INFERENCE;
@@ -79,8 +82,7 @@ instance
         % the tutorial's Fig. 6-3 fits the save memory
         :create(#pmacs_window, [title(Title), position(X, Y), size(W, H),
                                 editor(#pmacs_program_editor), under(hidden_part)], Win),
-        :get_editor(Win, E),
-        first_buffer(E, B),
+        first_buffer(B),
         :set_input_buffer(Win, B),
         :activate(Win),
         #pmacs!last := Win,
@@ -96,10 +98,17 @@ local
 place(X, Y, W, H) :- :swept(#coordinator, X, Y, W, H), !;
 place(40, 40, 640, 480);
 
-% `main`, the first buffer of the program's own pool (pmacs_program_editor
-% buffer_pool/2; live fault (g), 2026-12-14: before, `main` was looked up
-% in the system's pool when taken, so every Pmacs shared one text)
-first_buffer(E, B) :- :buffer_pool(E, H),
-        :create_in(#editor_text_buffer, H, B, "main", 0);
+% the first buffer, in the system's one pool: `main`, else the first of
+% `main_2`, `main_3`, ... not taken (owner decision 2026-12-14, live fault
+% (g); the names INFERENCE).  Before the fault was found, a taken `main`
+% was looked up and visited, so every Pmacs showed one text.
+first_buffer(B) :- :create(#editor_text_buffer, B, "main", 0), !;
+first_buffer(B) :- fresh_main(2, B);
+
+fresh_main(N, B) :-
+        :get_number_string(#symbolizer, N, NS),
+        :append(#string, ["main_", NS], Name),
+        :create(#editor_text_buffer, B, Name, 0), !;
+fresh_main(N, B) :- value(N + 1, N1), fresh_main(N1, B);
 
 end.

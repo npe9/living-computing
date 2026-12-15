@@ -176,8 +176,11 @@ INFERENCE):
    gives the real values.
 
 Also noted, not driven:
-- The typed syntax is saved correctly, but the SYNTAX pane stays blank
-  (euod_6 and euod_7 have the same dots as euod_5).
+- The typed syntax is saved correctly, but the SYNTAX pane stayed blank
+  (euod_6 and euod_7 had the same dots as euod_5). Fixed 2026-12-14:
+  pmacs_window refresh/1 drew the window's first buffer, not the one the
+  editor visits (`../docs/simpos/subsystems/pmacs.md` §9.6 (d)). The
+  pane now shows the syntax; euod_6 onwards were drawn again.
 - The function menu needs two clicks once another window has been
   used. The first click selects the window (OURS, as observed).
 - The rule name menu is drawn narrower than its items. Its size comes
