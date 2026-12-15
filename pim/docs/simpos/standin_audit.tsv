@@ -486,7 +486,7 @@ psi/standin/file_accessor.esp	16	file_accessor:class create/3	PRINTED	block	yes
 psi/standin/file_accessor.esp	27	file_accessor:put_data/2	PRINTED	block	yes
 psi/standin/file_accessor.esp	31	file_accessor:get_data/2	PRINTED	block	yes
 psi/standin/file_accessor.esp	40	file_accessor:set_accessor/2	INTERPOLATED	block	-
-psi/standin/file_manipulator.esp	98	file_manipulator:goal/1	INTERPOLATED	block	-
+psi/standin/file_manipulator.esp	107	file_manipulator:goal/1	INTERPOLATED	block	-
 psi/standin/file_type.esp	32	file_type:goal/1	INTERPOLATED	block	-
 psi/standin/font.esp	30	font:class create/3	INTERPOLATED	block	-
 psi/standin/font.esp	45	font:pathname/2	INTERPOLATED	block	-
@@ -1385,6 +1385,7 @@ psi/simpos_files.py	0	directory:delete_with_wildcard/3	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	directory:expunge/1	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	directory:find/4	INFERENCE	LABELS	yes
 psi/simpos_files.py	0	directory:find_with_wildcard/3	INTERPOLATED	LABELS	-
+psi/simpos_files.py	0	directory:purge/1	INTERPOLATED	LABELS	yes
 psi/simpos_shell.py	0	error_window:class closed/2	OURS	LABELS	-
 psi/librarian_simpos.py	0	esp_macro_expander:expand_goals/3	INTERPOLATED	docstring	-
 psi/tools_simpos.py	0	file_manipulator:class appended/3	RECONSTRUCTED-FROM-MANUAL	LABELS	-
