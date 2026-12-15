@@ -142,5 +142,9 @@ solver)`), 5 `next_session` (the same, a new session on the same disk),
 - `purge` (TR-524's "until the user explicitly purges them") is not stood
   in; versions pile up on the host disk until removed by hand.
 - Undelete across sessions; the MENDELS session (`--program mendels`)
-  runs without the disk and sources, as before.
+  and the KL1 development session (`--pimos`, `psi/kl1dev.py`
+  Kl1DevSession) run without the disk and sources, as before: their run
+  loops have their own exchange (no sync), and PIMOS's view of `me:`
+  through the FEP stays the taped one. Attaching it there means a sync
+  call in Kl1DevSession's exchange and a retape.
 - The other drive modules' boot-time precedence (section 3).

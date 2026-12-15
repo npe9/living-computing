@@ -170,6 +170,7 @@ def install(m, rule=False):
     mendels.install_fonts(m)
     if rule:
         rule_class(m)
+    filter_classes(m)
     for name in FONTS:
         fuzclust.place_font(m, name + '.font', fuzclust.f822_of(archive()['FONT/%s.font.1' % name]))
 
@@ -197,6 +198,30 @@ def rule_class(m):
     if failed or len(ts) != 1 or ts[0].refusals:
         raise espc.CompileRefusal('papyrus', 'the rule class: %r %r' % (failed, [t.refusals for t in ts]))
     m.lib.add(ts[0])
+
+
+FILTER_ESP = os.path.join(HERE, 'papyrus_esp', 'system_filter.esp')
+FILTERS = ('nj', 'implication_logic')           # setup window p16: the logic's name
+
+
+def filter_classes(m):
+    """The filter classes system_filter##nj and system_filter##
+    implication_logic, RECONSTRUCTED (psi/papyrus_esp/system_filter.esp:
+    manual p16 "filter class", p26-27 3.8.2 `:evaluate(Class,Program,
+    Out)`; the body hands the program to the held system_filter##mu,
+    INFERENCE).  Not held: system_filter.pak holds only `mu`.  Compiled by
+    psi/espc.py into system_filter and put in the library before login, as
+    the .pak files are (OURS time and route); Extract (manual 3.5, 3.9
+    step 3) finds them through my_extract.esp current_filter/2."""
+    import espc
+    with open(FILTER_ESP, encoding='utf-8') as f:
+        txt = f.read()
+    ts, failed = espc.compile_text(txt, 'system_filter', path='papyrus_esp/system_filter.esp')
+    if failed or sorted(x.id for x in ts) != sorted('system_filter##' + n for n in FILTERS) or \
+            any(x.refusals for x in ts):
+        raise espc.CompileRefusal('papyrus', 'the filter classes: %r %r' % (failed, [x.refusals for x in ts]))
+    for x in ts:
+        m.lib.add(x)
 
 
 def package_name(m):
@@ -277,11 +302,15 @@ STEP1 = [('definition', ['click l 80 375', 'quiet']),
 PROVE = [('goal_select', ['click r 300 54', 'quiet']),
          ('prover', ['click l 58 478', 'quiet']),
          ('prover_do_it', ['click l 205 567', 'quiet']),
-         # manual 3.9 step 3 (the window clean-up milestone, 2026-12-13):
-         # Extract from the STRUCTURE menu (y 509 on the drawn screens,
-         # MEASURED); it stops at system_filter##<logic>, not held
-         # (papyrus.md), so execute (y 525) is not reached
-         ('extract', ['click l 63 509', 'quiet'])]
+         # manual 3.9 step 3(a) (3.5): Extract from the STRUCTURE menu (y
+         # 509 on the drawn screens, MEASURED): "Extracting start ...",
+         # the logic's filter class (RECONSTRUCTED, filter_classes), "end."
+         ('extract', ['click l 63 509', 'quiet']),
+         # 3(b) (3.6): execute (y 525, MEASURED): "Put program to executor
+         # ..." and "fail!": p_term_execute put/2 needs the P_TERM execution
+         # system's string-io device open ("if the execution system is
+         # created", manual p30), which nothing here starts (papyrus.md)
+         ('execute', ['click l 63 525', 'quiet'])]
 # the logic system(nj) (papyrus.init): since the F6 eleventh milestone its
 # held type and macro data are read (kl0.load_held_clauses), so Load asks
 # the types of a and b as the manual route does, and the nj prover proves

@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/papyrus.md (PAPYRUS, IFS No.23, 2026-12-10): the stand-ins, models and installation the PAPYRUS Load route needed; re-run by tools/inject_run.py; make_package_missing re-observed 2026-12-11: the Units class now fails in setUpClass (psi/tools_simpos.py, the SIMPOS tools merge, reads the make_package model at import), not in test_library_utility_make_package",
+ "about": "psi/readme/papyrus.md (PAPYRUS, IFS No.23, 2026-12-10): the stand-ins, models and installation the PAPYRUS Load route needed; re-run by tools/inject_run.py; make_package_missing re-observed 2026-12-11: the Units class now fails in setUpClass (psi/tools_simpos.py, the SIMPOS tools merge, reads the make_package model at import), not in test_library_utility_make_package; re-run 2026-12-14 (the filter-class milestone): the start route now goes the manual route's way from Load (F6 eleventh), so injections that failed only test_manual_route fail test_route too; models read at import (tools_simpos) make make_package_missing fail setUpClass and the live-machine tests; get_class_object_term_not_read dropped: kl0 library_get_class_object reads a ## term itself since the F6 tenth milestone (class_atom_name), so librarian_simpos's wrapper is no longer the only reader (NOT caught, OBSERVED); class_term_not_written's line refreshed (cells_as_chars)",
  "tests": [
   "psi/test_papyrus.py"
  ],
@@ -69,6 +69,8 @@
    "new": "    pass",
    "expect": [
     "setUpClass",
+    "test_filter_classes",
+    "test_held_clauses",
     "test_manual_route",
     "test_route"
    ]
@@ -149,7 +151,7 @@
   {
    "name": "class_term_not_written",
    "file": "psi/librarian_simpos.py",
-   "old": "            src = class_term_text(K, K.deref(has.args[1]).name, text)",
+   "old": "            src = cells_as_chars(class_term_text(K, K.deref(has.args[1]).name, text))",
    "new": "            raise K.Refusal('simpos', 'class term')",
    "expect": [
     "test_manual_route",
@@ -161,16 +163,6 @@
    "file": "psi/librarian_simpos.py",
    "old": "            if cur in hits:\n                return cur",
    "new": "            if cur in hits and False:\n                return cur",
-   "expect": [
-    "test_manual_route",
-    "test_route"
-   ]
-  },
-  {
-   "name": "get_class_object_term_not_read",
-   "file": "psi/librarian_simpos.py",
-   "old": "            m.x[0] = K.Atom(class_id(m, 0, 'get_class_object/3'))",
-   "new": "            pass",
    "expect": [
     "test_manual_route",
     "test_route"
@@ -258,7 +250,8 @@
    "new": ":set_read_only_mode_x(B) :- B!read_only := on;",
    "expect": [
     "test_manual_route",
-    "test_region_type"
+    "test_region_type",
+    "test_route"
    ]
   },
   {
@@ -268,7 +261,8 @@
    "new": ":get_type_x(R, T) :- T = R!type;",
    "expect": [
     "test_manual_route",
-    "test_region_type"
+    "test_region_type",
+    "test_route"
    ]
   },
   {
@@ -286,7 +280,8 @@
    "old": ":right_click(W, X, Y) :- under(W, X, Y, U), U \\== W, !, source(U, S), :right_click(S, X, Y);",
    "new": ":right_click(W, X, Y) :- fail;",
    "expect": [
-    "test_manual_route"
+    "test_manual_route",
+    "test_route"
    ]
   },
   {
@@ -295,7 +290,8 @@
    "old": ":command(Editor, control#\"c\", control_c);\n",
    "new": ":command(Editor, control#\"c\", control_c);\n:command(Editor, mouse#r, show_menu);\n",
    "expect": [
-    "test_manual_route"
+    "test_manual_route",
+    "test_route"
    ]
   },
   {
@@ -304,7 +300,8 @@
    "old": "cells(Y - Y0, Ch, Row);",
    "new": "cells(Y - Y0 + Ch, Ch, Row);",
    "expect": [
-    "test_manual_route"
+    "test_manual_route",
+    "test_route"
    ]
   },
   {
@@ -313,7 +310,8 @@
    "old": ":read(W, Code) :- :input_buffer(W, B), !, :get(B, {_, Code, _, _, _});",
    "new": ":read(W, Code) :- fail, :input_buffer(W, B), !, :get(B, {_, Code, _, _, _});",
    "expect": [
-    "test_manual_route"
+    "test_manual_route",
+    "test_route"
    ]
   },
   {
@@ -366,7 +364,10 @@
    "file": "psi/standin/basic_window.esp",
    "old": "        :inferior_on_top(S, W), !, raised(W);",
    "new": "        :inferior_on_top(S, W), fail, !, raised(W);",
-   "expect": ["test_manual_route", "test_route"]
+   "expect": [
+    "test_manual_route",
+    "test_route"
+   ]
   }
  ]
 }

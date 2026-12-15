@@ -54,7 +54,7 @@ before. Since T5 nothing is refused: `with_user_window` and
 | the window at the swept place; both corners inside it | pmacs.esp `place/4` | INFERENCE | as above |
 | title `pmacs_<n>` | pmacs.esp | SCREENSHOT | the video (pmacs.md §2) |
 | a first buffer `main` | pmacs.esp | OURS | - |
-| each program's buffers in a pool of its own (2026-12-14, live fault (g)) | pmacs_program_editor.esp `buffer_pool/2`; editor_text_buffer.esp `create_in/5` | OURS (IPSJ 114007's one pool departed from, a FINDING) | pmacs.md §4.1 |
+| one pool for every Pmacs; each new Pmacs a fresh first buffer `main`, `main_2`, ... (2026-12-14, live fault (g), owner decision) | pmacs.esp `first_buffer/1`; standard_editor.esp `buffer_pool/2` | PROSE (IPSJ 114007 §3 / Fig. 1, the one pool); INFERENCE (the names) | pmacs.md §4.1 |
 | the EDITOR MENU on the right button | pmacs_window (existing) | as pmacs.md §4.2 | TM-229 p6 |
 | C-x C-f `Find File:`, C-x C-w `Write File:`, C-x C-s | standard_editor.esp (existing) | as pmacs.md §3 | KWIC kwme.tex, pmacs.md §3 |
 | the save echo `<name> > write end` | pmacs_program_editor.esp `written/3` | PRINTED words; that the name is the one typed is INFERENCE | TM-134 Fig. 6-4 (PDF p71) |
@@ -216,7 +216,7 @@ tested code 37, which the drive never sends: it types `%` as JIS
 | swept_size_ignored | psi/standin/coordinator.esp | test_frames, test_pmacs_window, test_t5_save_memory, test_t7_frames, test_t7_killed |
 | save_words_changed | psi/standin/pmacs_program_editor.esp | test_frames, test_pmacs_echo, test_t7_saved |
 | percent_not_typed | psi/standin/editor_command_interpreter.esp | test_catalogue, test_frames, test_held_transcript, test_sin_runs, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window, test_text_pane, test_typed_equals_placed |
-| new_buffers_named_main | psi/standin/standard_editor.esp | test_frames, test_pmacs_buffers, test_t7_frames (2026-12-14: OBSERVED on re-run after live fault (g), which gives each Pmacs program its own pool; test_t7_frames newly fails) |
+| new_buffers_named_main | psi/standin/standard_editor.esp | test_frames, test_pmacs_buffers (2026-12-14: OBSERVED on re-run after the owner's one-pool decision for live fault (g); test_t7_frames, which failed under the pool per program, no longer does) |
 | post_queue_lifo | psi/standin/post_queue.esp | test_post_queue_order |
 | set_substring_offset | psi/espc.py | test_frames, test_set_substring, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_variables, test_t7_window |
 | immediate_over_255 | psi/espc.py | test_catalogue, test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_window |
@@ -228,12 +228,11 @@ tested code 37, which the drive never sends: it types `%` as JIS
 
 ## Next
 
-1. **Fig. 6-3's manipulator move:** the caption says the ratio-4 window
-   was moved to the centre with the window manipulator. Moving a
-   hidden-part pane saves its image while its under is held (68,706
-   words here, ESTIMATE): over the 65,536-word save memory. Either a move
-   that saves less, or the save memory on SDRAM (H8,
-   `docs/simpos/subsystems/window.md` §7).
+1. ~~Fig. 6-3's manipulator move~~: driven since 2026-12-14 ("Fig. 6-3's
+   move" below). Open: the move overlaps the window's old place, so it
+   still saves the pane's image (the lifted-image clause); it fits the
+   software model's 1,310,720 words, not the board's 65,536 (the board
+   build's limit, window.md "Save memory size").
 2. **Pmacs:** two left clicks closer together than the double-click time
    merge into `ll`, so the sweep needs a pause between its corners (the
    drive's `quiet`). TM-134 says nothing about the time.
@@ -326,7 +325,68 @@ typing linear, and the Librarian's Print. All four run;
 | t5_ratio | `tutorial_t5_ratio.png`: three cusps | matches the first window's curve |
 | t5_new2 | `tutorial_t5_new2.png`: the debugger raised over the window's right edge | Fig. 6-3 also has the debugger over the first window |
 | t5_initiate2 | `tutorial_t5_initiate2.png`: the second window over the first, `<199)= ` | |
-| t5_ratio2 | `tutorial_t5_ratio2.png`: four cusps; the debugger's four goals, each `> Success !!`; the Variable Window's `Object1 = ...,` and `Object2 = ...;` | matches the dialogue and the Variable Window's lines; DIFFERS: Object1's 743-dot window covers the left 23 dots of the Variable Window and the Librarian's panes (stacking: it was made after them; the same frame as the enlarged-memory whole-save run, placed shas identical, so not a lift_over artefact); the second window stays at the top-left (not moved to the centre), so it hides `Ratio(2,3,..<350)= 3` and part of the first curve; `debugger_1` (theirs `debugger_3`); the status band's user and version are the boot route's |
+| t5_ratio2 | `tutorial_t5_ratio2.png`: four cusps; the debugger's four goals, each `> Success !!`; the Variable Window's `Object1 = ...,` and `Object2 = ...;` | matches the dialogue and the Variable Window's lines; DIFFERS: Object1's 743-dot window covers the left 23 dots of the Variable Window and the Librarian's panes (stacking: it was made after them; the same frame as the enlarged-memory whole-save run, placed shas identical, so not a lift_over artefact); the second window at the top-left until the move (t5_moved below), so here it hides `Ratio(2,3,..<350)= 3` and part of the first curve; `debugger_1` (theirs `debugger_3`); the status band's user and version are the boot route's |
+
+| t5_manipulator | `tutorial_t5_manipulator.png`: the middle button over the second window, the WINDOW MANIPULATOR menu (OURS menu, TM-125 p8's items) | Fig. 6-3 shows the real manipulator as a window `..nipulator_1` with `abort` (not stood in) |
+| t5_move | `tutorial_t5_move.png`: MOVE, the window's outline at the mouse, (344, 7) | |
+| t5_moved | `tutorial_t5_moved.png`: the second window at (344, 7); `Ratio(2,3,..<350)= 3` and the first curve's left cusp drawn again | matches the caption's move and the two windows' arrangement; DIFFERS as t5_ratio2 (Object1's window over the debugger's left part, the stand-in's window sizes) |
+
+### Fig. 6-3's move (2026-12-14)
+
+The brief (owner 2026-12-13, "do recommended": "frame-to-frame copy when
+not overlapping"):
+
+- **The place, MEASURED:** TM-134 PDF p68 (folio 64) at 300 dpi: the
+  second window's left border is 507 px right of the first window's
+  (the screen's x 0) and its top 10 px below; the screen's 1,280 dots
+  are 1,888 px, so (344, 7), +-2 dots (`tutorial.py` FIG63_PLACE). The
+  caption says "the centre"; the figure puts it between the first window's
+  left part and the debugger.
+- **The drive** (`tutorial.py` t5_script, stages t5_manipulator, t5_move,
+  t5_moved): the middle button at OBJECT2_AT opens the WINDOW
+  MANIPULATOR (coordinator.esp, OURS menu), MOVE (MEASURED at (311, 275)
+  on the drawn menu), the mouse to (344, 7), a left click there.
+  coordinator move/4 raises the window, window_pane.esp move_to/3 moves
+  it, has_been_reshaped/1 tells the window.
+- **The move** overlaps the window's old rectangle (446 x 513 at (0, 0)
+  to (344, 7)), so window_pane.esp moved/3's lifted-image clause moves it
+  (as before; it now fits the software model's save memory, 1,310,720
+  words since 2026-12-13).
+- **The frame-to-frame clause (OURS):** a hidden-part pane moved clear of
+  its old rectangle keeps no image of itself: its new under is saved
+  (save_under/6, cut form), its dots copied across in the frame by the
+  device's copy, and its old under drawn back. TestHiddenPart moves its
+  hidden-part window from (330, 280) to (60, 150), over the window below,
+  and back (so the raise after it still lifts the pane over `top`):
+  every screen equals the whole-save run's, the new under is the cut form
+  (box [200, 200, 297, 271], the window below's part), and the device
+  log holds one frame copy 237 x 121 from (330, 280) to (60, 150) and no
+  save of the pane's size (test_disjoint_move_frame_to_frame).
+- **Tests:** test_t5_moved (the first window left of x 344 as t5_ratio
+  drew it, but for t5_ratio's block cursor at rows 34-47; the second
+  window dot for dot at its new place), test_t5_top_left (the panes'
+  places after the move), test_frames (three new stages).
+- **Injections, OBSERVED** (`tools/injections/fig63_move.json`, 4 of 4
+  caught as documented):
+  frame_to_frame_clause_gone: test_disjoint_move_frame_to_frame,
+  test_unders_cut; frame_to_frame_old_under_kept:
+  test_screens_as_whole_saves, test_unders_cut; apart_takes_overlap (an overlapping move
+  taken as apart): test_frames, test_screens_as_whole_saves,
+  test_t5_moved, test_t5_save_memory, test_unders_cut;
+  fig63_move_not_driven: test_frames, test_t5_moved, test_t5_top_left.
+- **The older tables re-run** (2026-12-14): `tutorial.json` (8 of 8;
+  held_catalogue_skipped also fails test_t5_moved), `tutorial_me.json`
+  (16 of 16; kill_menu re-pinned, the menu opens over the moved window),
+  `tutorial_t7.json` (expects set to OBSERVED, the file's `about` says
+  why; window_whole_save, pmacs_whole_save and erased_pane_counted now
+  fail only test_t5_save_memory, since the save memory no longer
+  overflows; hidden_moved_clause_gone now also fails test_t5_save_memory,
+  as Fig. 6-3's move goes through that clause; part_grown_for_hidden and
+  hidden_lay_clause_gone dropped, NOT caught on master 84040ebe too).
+  The injection table above is the 2026-12-03 state; the json files are
+  current. `pmacs_program.json`'s percent_not_typed no longer applies
+  (its line in editor_command_interpreter.esp is gone): Pmacs's files,
+  left to the Pmacs agent.
 
 ### T7: the process form, Fig. 6-4
 

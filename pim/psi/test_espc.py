@@ -2224,6 +2224,7 @@ class Standins(unittest.TestCase):
             'simpos##font', 'simpos##hash_index',
             'simpos##library_utility',      # MENDELS (2026-11-27)
             'simpos##kana_kanji_dictionary',    # Pmacs's kana-kanji conversion (2026-12-12)
+            'simpos##kana_kanji_keyboard',      # the keyboard handler's conversion (2026-12-14)
             'simpos##list', 'simpos##list_index',
             'simpos##marker',       # window M8's markers (2026-11-26)
             'simpos##menu_pane',
@@ -2400,8 +2401,9 @@ class Standins(unittest.TestCase):
         # §4.2, 2026-12-12: convert_region, status_band show_conversion,
         # kana_kanji_dictionary loaded/candidates/longest/romaji,
         # editor_text_buffer set_/clear_/get_input_start, window_pane
-        # set_marks)
-        self.assertEqual(n, 96)     # the methods whose block cites pmacs.md
+        # set_marks); 97 since the Pmacs follow-ups (pmacs.md §9.6,
+        # 2026-12-14: window_pane set_underlines)
+        self.assertEqual(n, 97)     # the methods whose block cites pmacs.md
 
     def test_source_check_labels(self):
         # docs/simpos/source_check_2026-11-24.md §5, applied 2026-11-25:
@@ -3532,8 +3534,13 @@ end.''', 'simpos')
         # 114 -> 115, select_buffer/4 (above); MENDELS: 115 -> 118, scsi
         # reset/1-3 (as in test_fep_census); the Librarian step: 118 -> 119,
         # pimscsi cmt out/2 (as in test_fep_census); GOG: 119 -> 120,
-        # pimos_window_editor execute_command/2 (recenter/1 succeeds here)
-        self.assertEqual(slot_const, 120)
+        # pimos_window_editor execute_command/2 (recenter/1 succeeds here);
+        # KL1 development (2026-12-14): 120 -> 119, reshape_by_mouse/3 now
+        # waits for the user's sweep (pmacs_window reshape/5 `manipulator`,
+        # coordinator sweep_window/2): refused, would suspend
+        self.assertEqual(slot_const, 119)
+        self.assertEqual(by[('pimos_window_editor', 'instance', 'reshape_by_mouse/3')][:2],
+                         ('refused', 'would suspend'))
         self.assertEqual(by[('pimos_timer', 'instance', 'get_count/3')][0], 'success')
         self.assertEqual(by[('pimos_timer', 'instance', 'get_date_time/3')][0], 'success')
         self.assertEqual(by[('pimos_tcpip_socket', 'instance', 'loop_main/1')][:2], ('refused', 'would suspend'))
@@ -3573,8 +3580,10 @@ end.''', 'simpos')
         # bind_keyboard_macro, visit_file, search_forward, search_backward
         # and the three menu items set_font, set_echo_font,
         # set_window_size: each waits at its read in the echo line)
-        # CAL in ESP: 44, pimos_window read/2 (new row, waiting for a key)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 44)
+        # CAL in ESP: 44, pimos_window read/2 (new row, waiting for a key);
+        # KL1 development (2026-12-14): 45, pimos_window_editor
+        # reshape_by_mouse/3 (waiting for the user's sweep, above)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 45)
         self.assertNotIn('simpos##stream:see/2', {K.simpos_target(r[5]) for r in rows})
         self.assertEqual(by[('as_pimos_device', 'instance', 'loop_main/1')][:2],
                          ('refused', 'receiver a slot constant'))

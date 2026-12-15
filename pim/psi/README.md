@@ -120,7 +120,7 @@ What to do:
   login dialogue and the tutorial's `:new(#hypocycloid_drawer,Object1).`
   / `:initiate(Object1).` work (the second needs the class compiled).
 - **Pmacs** (`pmacs` item, then sweep the window: left click, move, left
-  click; from either start): type text; C-f C-b C-n C-p C-a C-e C-d C-k, Backspace,
+  click, or a drag from corner to corner; from either start): type text; C-f C-b C-n C-p C-a C-e C-d C-k, Backspace,
   RETURN, C-x C-w (write file), C-x C-f (find file), C-x C-s (save),
   C-x C-z (exit); the right button gives the EDITOR MENU.
 - **The TM-134 tutorial** (`tutorial.py`'s script, by hand): in Pmacs
@@ -131,33 +131,80 @@ What to do:
 - **Clicks are the PSI's**: two clicks of one button within 400 ms AND
   within 8 dots of each other are a double (since 2026-12-13: a `pmacs`
   click followed quickly by the sweep's first corner elsewhere was read
-  as one double click, so the rubber band never started). Option + left
+  as one double click, so the rubber band never started). A left DRAG
+  (pressed, moved more than 8 dots, released) is the PSI's click, move,
+  click: the press clicks at once, so the sweep's rubber band (and
+  RESHAPE's) follows the mouse while the button is held, and the release
+  clicks the other corner (since 2026-12-14, OURS: before, the click came
+  only at the release, so the band showed after the drag;
+  `tools/win_kl0_host.py` Adapter, `test_live.py` LiveFaults (h)). Every
+  left drag clicks twice, so a click that slips more than 8 dots while
+  held is two clicks, and MOVE by a drag places the window at the press;
+  for MOVE, click, move, click. Option + left
   is the middle button: the WINDOW MANIPULATOR, whose SHOW brings a
   covered window to the front (a left click on any visible part of a
   window does too).
 - **A second Pmacs** (or any program already running): its menu item
   opens a small pop-up titled with the item, `create` / `kill`; `create`,
-  then sweep the window. Each Pmacs keeps its own buffers and starts in
-  an empty `main` (since 2026-12-14: before, every Pmacs window showed
-  one shared `main`, and an exited Pmacs's text came back in the next;
-  `test_live.py` LiveFaults test_pmacs_own_buffers). The kill (yank)
-  store stays shared, so C-y in one Pmacs yanks what another killed.
+  then sweep the window. Every Pmacs shares the system's one buffer
+  pool (IPSJ 114007 §3, owner decision 2026-12-14), and each new Pmacs
+  starts in an empty buffer of its own: `main`, then `main_2`, `main_3`,
+  .... An exited Pmacs's buffer stays in the pool (List Buffers, select)
+  but no new Pmacs shows it. Before the fault was found, every Pmacs
+  window showed one shared `main` (`test_live.py` LiveFaults
+  test_pmacs_own_buffers). The kill (yank) store is shared too, so C-y
+  in one Pmacs yanks what another killed.
+- **Kana-kanji input** (2026-12-14): F1-F12 are PF0-PF11 and Shift-F1 to
+  Shift-F7 are PF12-PF18 (`tools/wininput.py`), so F11 is PF10, F8 is
+  PF7 and Shift-F5 is PF16. In a Pmacs window, F11 switches word-processor
+  mode and ESC \ converts (`../docs/simpos/subsystems/pmacs.md` §9.2
+  row J). In any other window, F11 turns the keyboard handler's
+  conversion on and off. Letters wait in the band; SPACE converts and
+  gives the next option; RETURN or a digit takes one; F8 cancels; F1, F4
+  and F5 give kanji, hiragana and katakana (§9.6).
 - **Option is Meta** (2026-12-13, INFERENCE, the Emacs convention):
   Pmacs's meta is the ESC prefix only, so Option + key is sent as ESC,
   then the key: Option-x is M-x, Option-v is ESC v. Plain ESC then a key
   still works.
-- **The keyboard layout**: keys are read by their US position (the HID
-  usage = SDL's scancode, `tools/wininput.py` HOST and KEYS), not by the
-  macOS input source. A US keyboard types what is printed on its keys
-  (every printable US character checked, `test_live.py` LiveFaults
-  test_us_layout); on another layout each key gives the character a US
-  keyboard has at that position (on a JIS Mac keyboard, Shift-2 gives
-  `@`, the key right of P gives `[`). The typed character is the PSI's
-  full-width JIS code (`'` is 16#2147, drawn as the font's apostrophe).
-  Not mapped (reported on stderr and dropped): the keypad but Enter,
-  Home, End, Page Up/Down, the ISO key left of Z (HID 0x64), the JIS keys
-  ¥, ろ, 英数 and かな; Caps Lock does nothing (OURS). Cmd keys stay with the
-  viewer (Cmd-S saves the frame shown).
+- **The keyboard layout** (since 2026-12-14, owner: "fix the keyboard to
+  match the keyboard on the host machine"): characters come from the
+  host's own layout and input method. The viewer runs with `--text`
+  (SDL's text input), so each key that types a character sends that
+  character, and `tools/simpos_live.py` gives it its JIS X 0208 code. On a
+  JIS keyboard `@` `[` `]` `:` `^` `_` `"` `¥` type what is printed on
+  their keys (`¥` is 16#216F; Option-¥, a Mac JIS keyboard's backslash,
+  is `\`, 16#2140). Kana and kanji committed by the Japanese input
+  method arrive as their codes (euc_jp; half-width kana as full-width),
+  and the stand-in fonts draw them. Printing ASCII gets the same code as
+  before, so a US keyboard types exactly what it did (`test_live.py`
+  LiveFaults test_us_layout, test_host_text). A character JIS X 0208
+  lacks (e.g. `€`) is reported on stderr and dropped. Ctrl keys, Return,
+  Backspace, Delete, Tab, Esc, the arrows, F-keys, Insert, Pause and keypad
+  Enter are still read by their key position, as before. Option + key
+  is Meta (ESC, then the layout's own unshifted character). The 英数/かな
+  keys switch the Mac's input method and reach SIMPOS as nothing (a
+  stderr note). Keypad digits type with Num Lock on. Caps Lock does
+  nothing (OURS). Cmd keys stay with the viewer (Cmd-S saves the frame
+  shown). `tools/simpos.sh --keys us` keeps the old way: every key is
+  read by its US position, through `tools/wininput.py`'s HOST and KEYS
+  (the board's tables), whatever the layout.
+  Not tried by hand on the owner's Mac. Kotoeri's committed text uses
+  the same SDL path as the Linux test below, and keys typed while it
+  composes stay with it (SDL_TEXTEDITING), but no automated check covers
+  that composing state.
+- **Linux** (2026-12-14): `tools/linux_container_test.sh` builds a
+  Debian bookworm image (SDL2 2.26.5, Xvfb, XTest). In it, it builds the
+  viewer, runs `tools/simpos.sh` and presses physical keys by X keycode
+  under `setxkbmap jp` and then `us`. Under `jp`, the key at US `[`
+  reaches the coordinator as `@` 16#2177, and `]`'s as `[`. The others:
+  `'` gives `:`, `=` gives `^`, Shift-2 gives `"`, the ろ key with Shift
+  gives `_`, and the ¥ key gives `\` (X's `jp` keymap gives that key
+  backslash, not yen). Under `us` the same keys give `[ ] ' = @`, and
+  the JIS-only keys are dropped. For both, the viewer's frame equals the
+  replayed record. PASS, 2026-12-14. Xvfb needs `-noreset`: without it,
+  the server resets when its last client leaves, and setxkbmap's layout
+  is lost. No source change was needed for Linux. Screens:
+  `../docs/simpos/screens/live_keyboard_1_linux_jp.png`, `live_keyboard_2_kana.png`.
 - **Save memory**: 1,310,720 words since 2026-12-13 (16 screens,
   INFERENCE from TM-225 p10; `docs/simpos/subsystems/window.md` "Save
   memory size"), so many overlapping windows can be raised; until then
@@ -198,6 +245,55 @@ then the menu's `file`: the new title. At the next start the edited
 stand-in is compiled at boot (the launcher says so); `--held` boots the
 repository's, and removing the `.N` files from the disk goes back for
 good. `--no-sources` leaves the sources out of the tree.
+
+### KL1 development (2026-12-14)
+
+PIMOS behind the PSI, the PIMOS 2.5 primer's session done by hand
+(`psi/kl1dev.py`'s header has the route and its labels):
+
+    tools/simpos.sh --pimos ~/pim-checkpoints/LINK.pkl
+
+It needs the IPL's link checkpoint (LINK.pkl, not PROMPT.pkl: the prompt
+checkpoint's login and console are fep.py's, and it is refused) and about
+16 GB of memory. The primer's first two steps, the system menu's `Pseudo
+Multi-PSI` (the CSP) and `boot` typed in its command window
+(primer25.tex:250-290, 412-418), are stood in: PIMOS boots from LINK.pkl
+when the session starts (OURS). Then, from the primer's "Logging In":
+
+1. Wait about 40-60 s (the title says `PIMOS: loading ...`, then `PIMOS is
+   up`): the checkpoint loads (15-30 s) and PIMOS boots (about 25 s).
+2. The system menu (right button twice), `Login PIMOS` (the HELD
+   login.com item). In `Pimos remote login`: `local` RETURN, `pimos`
+   RETURN, RETURN (no password). PIMOS answers `Good luck!` and its shell
+   opens as `PIMOS CONSOLE` with `Shell>>` (about 3 s).
+3. The system menu, `pmacs`, sweep its window (left click, move, left
+   click). Type the program, e.g. the primer's sample1 (primer25.tex:
+   592-605), then C-x C-w `sample1.kl1` RETURN: `write end`. The file is
+   in the SIMPOS home directory, >sys>user>pmpsi.
+4. Click in PIMOS CONSOLE and type `compile`, then at `COMPILE>`:
+   `!package work`, `sample1`, `!exit` (about 2 s: `Compile Succeeded
+   : sample1`, `"work:: sample1" Loaded`). `!package work` is ours: the
+   login user `pimos` has no package of its own, and the held compiler
+   answers `module registration error` for `pimos`.
+5. `listener &` (the primer's background form; a plain `listener` holds
+   the shell until the Listener ends). The title says `PIMOS asks for a
+   window`: sweep it with two left clicks (the primer: "set the position
+   and size of the window ... after clicking"). In ` KL1 Listener`:
+   `default_package(work).`, then `sample1:sieve([1,2,3],E,O).`:
+   ` E =[2]`, ` O =[1,3]` (under 1 s).
+6. The loop: edit in Pmacs (click the window, then the line), C-x C-s
+   (`sample1.kl1.2`). In PIMOS CONSOLE, once: `setenv task:package = work .`;
+   then after each save `compile(["sample1"])` (the primer's batch form):
+   `"work:: sample1" Updated`. The open Listener runs the new code at once.
+   (`compile sample1` is a syntax error in PIMOS's shell.)
+
+A key in Pmacs or a window with PIMOS behind it: about 5 ms (python3,
+median of 56 one-key batches). PIMOS's heap has no limit on this route,
+so a long session grows (13-16 GB at the drive's end). The same session
+headless: `python3 -I psi/kl1dev.py drive LINK.pkl --png DIR` (about
+100 s); the tape `kl1dev_tapes/primer.json` replays it in a few seconds
+(`test_kl1dev.py`; `KL1DEV_LIVE=LINK.pkl` adds the live leg). Screens:
+`../docs/simpos/screens/kl1dev_*.png`.
 
 How fast: boot to the listener about 1 s; a key in Pmacs about 1 ms
 (pypy3, warm) or 2-3 ms (python3) in a file of a few hundred lines
@@ -248,8 +344,9 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 369 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10); the score route's judgement displayed (putf `\N.Md` and `~`, F6 eleventh) |
 | [`readme/cal_esp.md`](readme/cal_esp.md) | 301 | CAL in ESP (IFS No.19), the tenth: espc over cal2.12; the CAL window, Fig. 1's goal and the manual's linear-solver session as printed, to halt. (2026-12-10); its three kl0.py workarounds removed by F6-7..F6-9 (2026-12-11); `--route contexts`, manual 4.4.1's commands past halt (F6-18, F6-19, 2026-12-12) |
 | [`readme/kwic_esp.md`](readme/kwic_esp.md) | 339 | KWIC in ESP (IFS No.47), the eleventh: espc over kwic-esp-002; the top menu and its exit; INSTALL (4) dtc and (5) dbm in the shell to their ends (OURS built-ins behind one flag); the keyword sheet, its command window and its end; the keyword editor shows no window (FINDING) (2026-12-12) |
-| [`readme/papyrus.md`](readme/papyrus.md) | 544 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stopped at pmi 31 in nj_prover (2026-12-10), then pmi c6 on an integer in nj_prover big/2, now pmi ce at nj_prover @15c (F6-6, 2026-12-11); the held asserted clauses read (F6-16/17): a=>(a=>b)=>b proved and pressed, the main pane drawn blank (2026-12-12) |
 | [`readme/simpos_disk.md`](readme/simpos_disk.md) | 150 | SIMPOS as a development environment (2026-12-14): the 13 running apps' and the stand-ins' sources in the tree, the host disk (`~/simpos-disk`, versions kept, the replay rule), the edit-recompile loop for CHAL and a stand-in |
+| [`readme/papyrus.md`](readme/papyrus.md) | 544 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stopped at pmi 31 in nj_prover (2026-12-10), then pmi c6 on an integer in nj_prover big/2, now pmi ce at nj_prover @15c (F6-6, 2026-12-11); the held asserted clauses read (F6-16/17): a=>(a=>b)=>b proved and pressed (2026-12-12); manual 3.9 driven to its last step: Extract "end." through the RECONSTRUCTED filter classes, execute "fail!" (no P_TERM execution system) (2026-12-14) |
+| [`readme/font_editor.md`](readme/font_editor.md) | 227 | The PSI font editor (REC-S19), rebuilt from TM-112 and TM-115 (2026-12-14): on the system menu; TM-112 ch. 3's first trip headless, screens vs PDF p25; a glyph saved and read back equal through SIMPOS's font loader; owner decisions 1-8 |
 | [`readme/simpos_fs_classes.md`](readme/simpos_fs_classes.md) | 103 | The SIMPOS file classes of TR-524 App. A (S9 / C4, 2026-12-10): nine stood in, PRINTED vs the rest, the OURS physical side, TR-524's p12-p14 examples run |
 | [`readme/simpos_shell.md`](readme/simpos_shell.md) | 146 | The SIMPOS shell and debugger rebuilt from the held manuals: commands, tracer, spy, inspector, error window (2026-12-10) |
 | [`readme/sum.md`](readme/sum.md) | 224 | COGITO (sum, IFS No.45): 109 classes; from the debugger as MAN.j says, the analysis and :eval to `> Success !!` on GOLF (OURS .con route); フレームの表示; extract, edit and wkm stops named; RUNS-NO-ORACLE (2026-12-10) |
@@ -491,7 +588,11 @@ F6's pmi 31 row (merged 2026-12-11) it was pmi c6 switch_on_term on an
 integer in nj_prover big/2 (nj.esp `big(1,_)`); since decision F6-6 (F6
 ninth milestone) an integer takes c6's constant target, and the stop is
 pmi ce at nj_prover @15c on a vector whose element 0 is a vector, a kl0.py
-question.
+question. Since then (F6-10, F6-16/17, 2026-12-12) the prover proves the
+theorem, and since the filter-class milestone (2026-12-14) manual 3.9 runs
+to its last step: Extract writes "end." through the filter classes
+system_filter##nj and ##implication_logic (RECONSTRUCTED-FROM-MANUAL, not
+held), and execute writes "fail!" (no P_TERM execution system).
 Page: [`readme/papyrus.md`](readme/papyrus.md); test `test_papyrus.py`.
 
 **CAL in ESP** (IFS No.19, 2026-12-10), the tenth: espc over the held

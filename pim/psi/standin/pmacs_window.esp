@@ -287,7 +287,7 @@ attribute background := white;
 % INTERPOLATED (selector and body OURS): see the head comment.
 :refresh(Window) :- D = Window!display, D \== 0, !,
         :current_buffer(Window, B), shown(Window, D, B);
-:refresh(Window) :- buffer(Window, B), :redisplay(B);
+:refresh(Window) :- :current_buffer(Window, B), :redisplay(B);
 % :echo(W, String) -- OURS selector: the echo line's message
 % (standard_editor message/2).
 % INTERPOLATED (selector and body OURS): see the head comment.
@@ -548,6 +548,16 @@ attribute x := 0, y := 0, width := 0, height := 0,
 % set_inside_size/5 sets the text size, @26e, before has_been_reshaped/1,
 % @271).  `manipulator` in place of the size (the held reshape_by_mouse/1,
 % $or$16/1 @56d) leaves the text size alone.
+% KL1 development (2026-12-14): the held reshape_by_mouse/3 sends
+% reshape(W, manipulator, _, _, _) (docs/simpos/subsystems/notes/ptf.md);
+% the window is then swept with the mouse (coordinator sweep_window/2),
+% its place and size the outline's; a cancelled sweep leaves it as it was.
+% RECONSTRUCTED-FROM-MANUAL (primer25.tex:1328-1330), the mechanism OURS.
+:reshape(Window, X, _, _, _) :- X == manipulator, !,
+        :create(#stream, S),
+        :sweep_window(#coordinator, S),
+        :get(S, R),
+        swept_to(Window, R);
 :reshape(Window, X, Y, W, H) :-
         Window!x := X, Window!y := Y,
         Window!width := W, Window!height := H,
@@ -589,6 +599,22 @@ attribute x := 0, y := 0, width := 0, height := 0,
 % label_font, as standard_io_window.esp's); body OURS: kept, the label
 % drawn as before (one font per window here).
 % LABEL: INFERENCE (the body OURS)
+% The Pmacs follow-ups (2026-12-14, owner "do recommended" 2026-12-13):
+% every held sender makes the window with superior(S), so it is the
+% inferior form's label: tour##tt_create_window create_dialogue/1
+% (utter source/Tour/WIN.esp:76-77, kanji_16 then the title 対話ウインドウ)
+% and icotext's p_window, a with_superior_input_buffer pmacs_window
+% (icotext src/select_win.esp:67-74, kanji_16 then 現在-現在 ...; the
+% class at :118-122).  The font is handed to the form, whose label strip
+% is then drawn in it, its height the font's line plus 4 (labeled_sash.esp
+% set_label_font/2, basic_window.esp's look), so the kanji title is
+% drawn in the font the program gave, at its own cell (before: in the
+% device's default font's 8-dot cell, the 16-dot kanji overlapping;
+% docs/simpos/screens/utter_1_start.png of 2026-12-10).  A top window
+% keeps the font and draws its label as before (no held sender; the
+% top form's label strip is its text font's line: window_pane.esp).
+% LABEL: INFERENCE (the inferior form's label font; body OURS)
+:set_label_font(Window, F) :- inner(Window, I), !, Window!label_font := F, :set_label_font(I, F);
 :set_label_font(Window, F) :- Window!label_font := F;
 % PAPYRUS (IFS No.23, 2026-12-10): `:set_echo_font(TextWindow, Font)`
 % (demo/EDITOR/main_window.esp.1:42, the held main_editor_window) on a
@@ -1103,6 +1129,12 @@ taken_off(Window) :-
         :take_off(#coordinator, Window),
         :remove_window(#coordinator, Window),
         Window!pane := 0, Window!display := 0;
+
+swept_to(Window, {X, Y, W, H}) :- !,
+        Window!x := X, Window!y := Y,
+        Window!width := W, Window!height := H,
+        text_fits(Window, W, H);
+swept_to(_, _);
 
 % window M7: the text size that fits W x H dots (reshape/5)
 text_fits(Window, W, H) :- integer(W), integer(H), !,

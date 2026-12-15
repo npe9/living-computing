@@ -32,6 +32,23 @@ Adapter's click and move rules too, with its own key codes):
     was lost) makes a double click (mouse#ll, mm, rr), else the first is
     a single (mouse#l, m, r), decided by the next record or the quiet
     time;
+  - a DRAG (2026-12-14, the owner's live fault "the rubber band still
+    doesn't show up until I am done dragging"): a left down followed,
+    while still held, by a move more than DCLICK_DOTS from it sends the
+    down's click (mouse#l at the down's place) at once, the moves stream
+    as {move} while held, and the release sends a second mouse#l at the
+    release's place at once (never half of a double).  So a Mac-style
+    drag is TM-134 §6.5 (3)'s click, move, click, and the sweep's band
+    follows the mouse during the drag.  The release click is sent for
+    EVERY left drag, not only while a band is up: the adapter sees no
+    coordinator state (the board's probe route re-runs kl0 from the boot
+    at each quiet time), so the rule is stateless.  Its costs, measured
+    (psi/test_live.py LiveFaults): a left click that wobbles more than
+    DCLICK_DOTS while held is two clicks (on the `pmacs` item: the item,
+    then the first corner at the release); MOVE by a drag places the
+    window at the press (its click), the release then selects the window
+    under it.  The middle (Option + left) and right buttons keep the
+    click at the up (the manipulator, mouse#rr).  OURS;
   - moves are held: consecutive moves keep the last; a held move is
     dropped when the next record is a button down (the click carries the
     position), else sent as {move, X, Y} before it or at the quiet time;
@@ -138,9 +155,21 @@ class Adapter:
             self.out.append((t, ['mouse', b, x, y]))
             self.click = None
 
+    def _drag(self, t, x, y):
+        """A move with the left button held more than DCLICK_DOTS from its
+        down starts a drag (2026-12-14, OURS): the down's click goes out
+        now, at the down's place (a single not yet decided goes first)."""
+        d = self.down.get('l')
+        if d and len(d) == 3 and (abs(x - d[1]) > DCLICK_DOTS or abs(y - d[2]) > DCLICK_DOTS):
+            self._flush_click()
+            self.move = None
+            self.out.append((d[0], ['mouse', 'l', d[1], d[2]]))
+            self.down['l'] = d + ('drag',)
+
     def record(self, kind, a, b, c, flags, t16):
         t = self._time(t16)
         if kind == 5:
+            self._drag(t, b, c)
             self.move = (t, b, c)
             return
         if kind == 4:
@@ -153,8 +182,13 @@ class Adapter:
                     self._flush_click()
                 self.down[name] = (t, b, c)
                 return
-            t0, x, y = self.down.pop(name, (t, b, c))
-            if self.click and self.click[0] == name:
+            t0, x, y, *drag = self.down.pop(name, (t, b, c))
+            if drag:
+                # a drag's release: a click here at once, never half of a
+                # double; the held move is dropped (this click carries it)
+                self.move = None
+                self.out.append((t, ['mouse', name, b, c]))
+            elif self.click and self.click[0] == name:
                 self.out.append((self.click[1], ['mouse', name + name, self.click[2], self.click[3]]))
                 self.click = None
             else:

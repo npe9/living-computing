@@ -96,6 +96,13 @@ ALLOW_PARTNER = {
     ('pmacs_kanji', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text; Pmacs is lost, no font named)",
     ('test_simpos_disk', 'simpos##window_pane'): STANDIN + " (Pmacs on the placed sources, 2026-12-14: CHAL's ` (b_8_14 has no 0x212e) and a stand-in comment's § (0x2178) from the partner; Pmacs is lost, no font named)",
     ('pmacs_kanji', 'simpos##menu_pane'): STANDIN + " (Pmacs's KANAKAN menu, a stand-in's own)",
+    # the host's keyboard layout (2026-12-14): yen, kana and kanji typed
+    # (winview --text) into the debugger's listener, a stand-in naming no font
+    ('simpos_live', 'simpos##window_pane'): STANDIN + " (the debugger's listener: typed yen, kana, kanji)",
+    ('test_live', 'simpos##window_pane'): STANDIN + " (the debugger's listener: typed yen, kana, kanji)",
+    # the Pmacs follow-ups (2026-12-14, docs/simpos/subsystems/pmacs.md §9.6)
+    ('pmacs_followups', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text, and the keyboard handler's taken kanji in the test's window made with no font)",
+    ('pmacs_followups', 'simpos##basic_window'): "psi/test_pmacs_followups.py inner_plain: the label 対話ウインドウ drawn with no set_label_font on purpose, against which test_label_font_inner_form proves kanji_16 (§9.6 (c))",
 }
 
 

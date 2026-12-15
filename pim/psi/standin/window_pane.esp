@@ -262,6 +262,9 @@ attribute inverted := no;
 % window's mark and input start point, set_marks/2), and the cells
 % inverted now (each drawn by exclusive_or, as the cursor; [] none).
 attribute marks := [], mdrawn := [];
+% the Pmacs follow-ups (2026-12-14, OURS): [Col, Row] cells drawn
+% underlined (set_underlines/2), and the cells underlined now
+attribute underlines := [], udrawn := [];
 
 % :invert(Pane) -- MENDELS's title (2026-11-27; selector and body OURS):
 % the inside's dots inverted and the text drawn inverted from now on (a
@@ -578,6 +581,27 @@ attribute marks := [], mdrawn := [];
         cursor_on(Pane),
         :unpeel(#coordinator, Lifted);
 
+% :set_underlines(Pane, Cells) -- THE TEXT BEING CONVERTED (2026-12-14,
+% the Pmacs follow-ups; pmacs.md §9.2 row J; selector and body OURS):
+% Cells, a list of [Col, Row], each drawn with a line under it: the
+% cell's last dot row inverted (exclusive_or), as the mark's cells are
+% (set_marks/2), so every drawing method takes the lines off with the
+% cursor and puts them back after it, and a row drawn again keeps them.
+% Unlike the mark they are drawn whether the window is selected or not.
+% The look: SCREENSHOT IPSJ 36239 p6 (2.50, eyed at 600 dpi), a 1-dot
+% line under `洗濯する事が` while it is being converted; the line on the
+% cell's last dot row is OURS (the mode line's rules use the same row,
+% pmacs_display.esp rules/2: test_11's last row holds only descenders,
+% and a kanji or kana glyph leaves it blank).
+% INTERPOLATED (selector and body OURS): basis above.
+:set_underlines(Pane, Cells) :- Pane!underlines == Cells, !;
+:set_underlines(Pane, Cells) :-
+        :uncover(#coordinator, Pane, Lifted),
+        cursor_off(Pane),
+        Pane!underlines := Cells,
+        cursor_on(Pane),
+        :unpeel(#coordinator, Lifted);
+
 % :select(Pane) and :deselect(Pane) -- INTERPOLATED (body OURS) from
 % TM-126 p7 (PROSE, window.md §4.1): the selected window shows its
 % cursor.
@@ -589,7 +613,7 @@ attribute marks := [], mdrawn := [];
 % the window leaves the screen; since window M7 the dots under it are
 % restored from its save area (until M6 the rectangle was cleared).
 :erase(Pane) :-
-        Pane!want := off, Pane!cursor := off, Pane!mdrawn := [],
+        Pane!want := off, Pane!cursor := off, Pane!mdrawn := [], Pane!udrawn := [],
         :restore(#save_memory, Pane!under),
         Pane!under := 0;
 
@@ -1266,6 +1290,29 @@ rem16(V, R) :- value(V - V / 16 * 16, R);
 rem64(V, R) :- value(V - V / 64 * 64, R);
 
 moved(Pane, X, Y) :- X == Pane!x, Y == Pane!y, !;
+% THE FRAME-TO-FRAME MOVE (Fig. 6-3's move, 2026-12-14; owner 2026-12-13
+% "do recommended": "frame-to-frame copy when not overlapping"; OURS): a
+% hidden-part pane whose new rectangle does not meet its old one keeps no
+% image of itself.  What lies under the new place is saved as
+% create_hidden_part/7 saves it (save_under/6: the pane's old rectangle
+% does not meet it, so only the other windows count), the pane's dots are
+% copied across in the frame (the device's copy, frame to frame), and its
+% old under is drawn back (restore/2).  TM-225 p10 (PROSE, window.md
+% §4.1): restacking copies between the save areas and frame memory; a
+% move that needs no save area for the moved dots is the cheapest such
+% (INFERENCE).  The screens are those of the lifted-image clause below
+% (test_tutorial.py TestHiddenPart's disjoint move); the save memory holds
+% one under less during the move.
+moved(Pane, X, Y) :- Pane!hidden_part == yes, apart(Pane, X, Y), !,
+        W = Pane!w, H = Pane!h, Old = Pane!under,
+        :save_under(#save_memory, X, Y, W, H, Under),
+        :copy(#bitmap_display, Pane!x, Pane!y, W, H, X, Y, copy),
+        :restore(#save_memory, Old),
+        Pane!under := Under,
+        value(X - Pane!x, Dx), value(Y - Pane!y, Dy),
+        Pane!x := X, Pane!y := Y,
+        Pane!left := Pane!left + Dx, Pane!top := Pane!top + Dy,
+        Pane!cx := Pane!cx + Dx, Pane!cy := Pane!cy + Dy;
 % the TM-134 tutorial (2026-12-03, OURS): a hidden-part pane is lifted
 % whole (its under drawn back and freed), its new under saved as
 % create_hidden_part/7 saves it (the pane is skipped as lifted: image set),
@@ -1300,6 +1347,12 @@ moved(Pane, X, Y) :-
         Pane!x := X, Pane!y := Y,
         Pane!left := Pane!left + Dx, Pane!top := Pane!top + Dy,
         Pane!cx := Pane!cx + Dx, Pane!cy := Pane!cy + Dy;
+
+% the pane's rectangle at (X, Y) does not meet the one it has (OURS)
+apart(Pane, X, Y) :- X >= Pane!x + Pane!w, !;
+apart(Pane, X, Y) :- Pane!x >= X + Pane!w, !;
+apart(Pane, X, Y) :- Y >= Pane!y + Pane!h, !;
+apart(Pane, X, Y) :- Pane!y >= Y + Pane!h;
 
 % N x C as a sum (OURS: see the slots)
 times(0, _, P, P) :- !;
@@ -1573,13 +1626,37 @@ inverted_box(_, _, _, _, _);
 
 % the block cursor: drawn by exclusive_or, so drawing it twice erases it;
 % with it the mark cells (set_marks/2), taken off exactly as drawn
-cursor_off(Pane) :- Pane!cursor == on, !, block(Pane), Pane!cursor := off, marks_off(Pane);
-cursor_off(Pane) :- marks_off(Pane);
+cursor_off(Pane) :- Pane!cursor == on, !, block(Pane), Pane!cursor := off, marks_off(Pane),
+        lines_off(Pane);
+cursor_off(Pane) :- marks_off(Pane), lines_off(Pane);
 
 cursor_on(Pane) :-
         Pane!want == on, Pane!cursor == off, Pane!col < Pane!cols, !,
-        block(Pane), Pane!cursor := on, marks_on(Pane);
-cursor_on(Pane) :- marks_on(Pane);
+        block(Pane), Pane!cursor := on, marks_on(Pane), lines_on(Pane);
+cursor_on(Pane) :- marks_on(Pane), lines_on(Pane);
+
+% the underlined cells (set_underlines/2): drawn whether the cursor is
+% wanted or not, each inside the text; udrawn the cells drawn
+lines_off(Pane) :- Pane!udrawn == [], !;
+lines_off(Pane) :- under_lines(Pane, Pane!udrawn), Pane!udrawn := [];
+
+lines_on(Pane) :- Pane!underlines == [], !;
+lines_on(Pane) :- Pane!udrawn == [], !,
+        line_cells(Pane, Pane!underlines, Cells),
+        under_lines(Pane, Cells), Pane!udrawn := Cells;
+lines_on(_);
+
+line_cells(_, [], []);
+line_cells(Pane, [[C, R] | Us], Cells) :-
+        C >= 0, C < Pane!cols, R >= 0, R < Pane!rows, not_listed(Us, C, R), !,
+        line_cells(Pane, Us, Cells1), Cells = [[C, R] | Cells1];
+line_cells(Pane, [_ | Us], Cells) :- line_cells(Pane, Us, Cells);
+
+under_lines(_, []);
+under_lines(Pane, [[C, R] | Cs]) :-
+        :fill(#bitmap_display, Pane!left + C * Pane!cw, Pane!top + R * Pane!ch + Pane!ch - 1,
+              Pane!cw, 1, exclusive_or),
+        under_lines(Pane, Cs);
 
 % the mark cells (set_marks/2): drawn while the cursor is wanted, each
 % inside the text and not the cursor's cell; mdrawn the cells inverted

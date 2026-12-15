@@ -23,17 +23,20 @@ of a and b asked, and the proof pressed (`*1.` before goal 1).** The
 stop of the F6 eleventh milestone (2026-12-12), the main text pane drawn
 blank after the prover, is fixed (window clean-up milestone, 2026-12-13:
 basic_window.esp show/1 no longer clears an inferior already shown;
-psi/readme/window_m8-m11.md). Manual 3.9 step 3 is now driven: Extract
-(STRUCTURE menu) stops at `library get_class_object/3:
-system_filter##nj is not loaded` (start route; manual route:
-`system_filter##implication_logic`), in my_papyrus_extract. FINDING:
-the held PACKAGE/system_filter.pak.1 holds one class, `mu`; no filter
-class for nj or implication_logic is held. Recommendation: reconstruct
-the logic's filter class from my_papyrus_extract's sends and the `mu`
-filter (RECONSTRUCTED, the goal rule), in the next PAPYRUS round. Open
-(Pmacs stand-in, not this milestone's files): after the press the pane
-still shows `1.`, not `*1.`: the editor does not redisplay the pressed
-buffer on show/1 (pmacs_window.esp show/1 hands it to the form). The stops before
+psi/readme/window_m8-m11.md). **Manual 3.9 is now driven to its last
+step (filter-class milestone, 2026-12-14; FINDINGS "The filter classes"):**
+Extract (STRUCTURE menu) writes "Extracting start ..." and "end." (manual
+3.5) through the filter classes system_filter##nj (start route) and
+system_filter##implication_logic (manual route), RECONSTRUCTED-FROM-MANUAL
+(not held), and execute writes "Put program to executor ..." and "fail!":
+the held p_term_execute put/2 needs the P_TERM execution system's device
+open, which nothing here starts (manual p30: "if the execution system is
+created"). The manual names no step after execute. After the press the
+pane shows `*1.` (since 2026-12-14, the Pmacs follow-ups,
+docs/simpos/subsystems/pmacs.md §9.6 (d): pmacs_window refresh/1
+redisplayed the window's first buffer, not the proof buffer the editor
+visits; prover_do_it, extract and execute each +48 dots, the `*`). The
+stops before
 it (pmi 31, pmi c6, pmi ce, the unread held clauses) are recorded in
 the route bullets below.
 
@@ -128,13 +131,31 @@ Two routes are scripted (`psi/papyrus.py --route`):
     pane does not redraw it; `refresh` (STRUCTURE menu) stops at
     `papyrus##main_text_window:message/2` (no stand-in). Manual 3.9 step
     3 (Extract, execute) is next.
+  - **Since the window clean-up milestone (2026-12-13)** the pane keeps
+    goal 1, and Extract stopped at `library get_class_object/3:
+    system_filter##implication_logic is not loaded` (my_extract.esp
+    current_filter/2).
+  - **Since the filter-class milestone (2026-12-14):** Extract (3(a))
+    writes "Extracting start ..." and "end."; the held cc_trans realize/4
+    turns the proof term into lambda(X,lambda(Y,app(Y,X))) with
+    cap_ext##implication (which inherits system_ext##implication_logic),
+    the reconstructed filter keeps it (already normal), and the buffer's
+    set_program/2 stores it (OBSERVED with a send trace). execute (3(b))
+    writes "Put program to executor ..." and "fail!". The editor then
+    waits for a key (the run's end). Screens papyrus_18_extract.png,
+    papyrus_19_execute.png.
 - **`start`** (papyrus.init's logic `system(nj)`, no step 1): Load, the
   name, the theorem, RETURN, RETURN. Until the F6 eleventh milestone:
   "undefined type : true", `prop`, "Error : apply(true,a=>(a=>b)=>b)",
   because the held nj type data was not read. Now (the held clauses
   read) the route is the manual route's from Load: a and b typed `prop`,
   structure mode, Prover, DO IT, "Proving success !!" with nj's own type
-  and macro data, and the same blank pane.
+  and macro data, and the same blank pane. Since the filter-class
+  milestone (2026-12-14) Extract goes through system_filter##nj and
+  execute ends as on the manual route; the program is the same. Load no
+  longer writes "filter class(system(nj)) does not exist." (the held
+  editor_lib.esp load_system_main/6 warning), so from Load on the two
+  routes draw the same dots.
 
 The macro class stays `system(nj)` on the manual route, as the manual's
 1(c) sets only the logic. Setting it to `implication_logic` too (tried)
@@ -157,6 +178,10 @@ The installation (INSTALL, HELD) is done before login:
   replaced by `implication_logic`, into `system_pr_ref`, and added to the
   library before login. OURS: the manual has the user compile it with
   the Librarian; that window is not scripted here.
+- Both routes (since 2026-12-14): the filter classes system_filter##nj
+  and ##implication_logic (`psi/papyrus_esp/system_filter.esp`,
+  RECONSTRUCTED-FROM-MANUAL, FINDINGS) are compiled into `system_filter`
+  and added to the library before login (OURS time).
 
 The scripts (`SESSION`, `TRUE`, `AB`, `STEP1`, `PROVE` in papyrus.py; the
 coordinates MEASURED on the drawn screens). A click in INPUT before
@@ -165,6 +190,62 @@ routing below).
 
 ## FINDINGS
 
+- **The filter classes (filter-class milestone, 2026-12-14).** The held
+  system_filter.pak holds one class, `mu`, while system_type, system_ext,
+  system_macro and system_pr_ref each hold `nj` and `implication_i`
+  (MEASURED, `papyrus.py packages`). The manual's "filter class" (p16:
+  "Name of the filter that converts the extracted program ... The
+  initial value is that for "logic"", PRINTED) and 3.8.2 (p26-27:
+  `:evaluate(Class,Program,Out)`, "Optimize the extracted program", the
+  package user name + "_filter", PRINTED) give the classes' names,
+  package and interface. RECONSTRUCTED-FROM-MANUAL in
+  `psi/papyrus_esp/system_filter.esp`, compiled into system_filter by
+  `papyrus.filter_classes` before login (OURS time). The body is
+  INFERENCE: each hands the program to the held system_filter##mu's
+  `:evaluate` (P_TERM/ESP/mu_filter.esp), whose evaluator takes exactly
+  the term language EXT/nj.ext produces (lambda, app, proj(N) on
+  [pair,A,B], [l,[A,nop]] / [r,[nop,A]], select, mu(lambda(..)) from
+  wf_ind, nop); EXT/implication_i.ext produces only lambda and app. It
+  runs on kl0 unchanged: test_filter_classes reduces app(lambda(x,x),c)
+  to c, app(proj(2),[pair,a,b]) to a, select(l,a,b) to a, and keeps
+  manual 3.9's program.
+- **The rival reading: no filter at all (owner decision 5 below).** The
+  held caller has a fallback: my_extract.esp `filter(_,Program,Program)
+  :- !;` after `filter/3`'s clause through current_filter/2, which ends
+  in `:get_class_object(#library,Package##Class,Object)`. With the
+  shipped papyrus.init (logic system(nj)), the held Load already warns
+  "filter class(system(nj)) does not exist." and goes on (editor_lib.esp
+  load_system_main/6; manual p23 3.3.6 "If there is no relevant file, a
+  warning message is output"; manual 3.9 step 1 builds macro, type, ext
+  and rule classes, never a filter). So the 1992 system probably ran
+  Extract with no filter class, through that fallback, which needs
+  get_class_object to FAIL on a class not loaded. kl0 raises there
+  (`library get_class_object/3: ... is not loaded`; fail or raise is not
+  known, gaps.md librarian row 1), and the system menu's refused items
+  rely on the raise. OBSERVED in a private copy (a scratch hook making
+  that one miss fail, nothing committed): Extract writes "end." and
+  stores the same program, lambda(X,lambda(Y,app(Y,X))), and execute
+  writes "fail!", as with the reconstructed classes. The two readings
+  differ only on a program with a redex (not manual 3.9's).
+- **The INPUT pane's line breaks are a stand-in fault, with a PRINTED
+  witness.** Fig. 18 (manual p23, a screenshot) shows "Loading proof ...
+  End." on one line: the held my_load.esp writes it as
+  `:write_line(PE,"Loading proof ...")` then `:write_string(PE," End.")`,
+  and write_line is input_editor.esp's `:putl(Window,String)`. So in this
+  window putl starts the line and the next putb continues it. Our
+  pmacs_window stand-in ends the line instead, which gives "Create" /
+  "type definition.Nature >>", "end of" / "compile", "a" / "in" and
+  "end.Put program to executor ..." (the cosmetic entry below). Not fixed
+  here: pmacs_window.esp is shared window code another agent is editing.
+- **The STRUCTURE menu's last item.** Fig. 17 and Fig. 18 (manual p22-23)
+  end the STRUCTURE menu with `macrO`; the held EDITOR/structure.esp
+  (and papyrus.pak) has `press`. The screenshots are of an earlier build
+  than the 1992 code; ours draws the held menu.
+- **What 3.3.4 5(e) shows after DO IT.** "When automatic theorem proving
+  ends successfully, the results are output" (manual p22): the proof in
+  the main pane. The held set_result_to_buffer/4 presses it (`*1.`), and
+  our pane shows `*1.` (fixed 2026-12-14 in the Pmacs stand-in, pmacs.md
+  §9.6 (d); before, `1.`).
 - **The held asserted clauses (read since the F6 eleventh milestone,
   decision F6-16).** The logics' type, ext and macro data, the held
   proofs and lemmas are held as one block per clause after each class's
@@ -404,6 +485,22 @@ GOG's decisions 8 and 10 are recorded on `psi/readme/gog_esp.md`.
    `class`; `_RECORDS` entries for nested .pak files).
 4. **The cap fonts' conversion** (`fuzclust.f822_of`). Recommendation:
    keep.
+5. **get_class_object/3 on a class not loaded: fail or raise (filter-class
+   milestone, 2026-12-14).** The held my_extract.esp fallback
+   `filter(_,Program,Program)` and the held Load's "filter class(...) does
+   not exist." warning say the 1992 Extract ran with no filter class, so
+   get_class_object failed there (FINDINGS). The brief's reconstruction
+   (the filter classes, done) makes Extract run either way. Recommendation:
+   keep the reconstructed classes (they are what manual p16 and 3.8.2
+   describe, and they reduce nj's programs), and decide fail-or-raise in
+   kl0.py separately (F6's file), as a library question: fail would also
+   change the system menu's refused items (spooler, pattern editor) from a
+   loud refusal to a silent no-op.
+6. **The P_TERM execution system (execute's "fail!").** The held KL1
+   P_TERM (P_TERM/KL1, KL1_SAV/papyrus.sav) runs on PIMOS and opens the
+   string-io device p_term_execute reads (pimfep as_pimos_string_io_device).
+   Recommendation: bring it up after the window and Pmacs work, through the
+   PIMOS bridge, as its own milestone; the manual marks it optional (p30).
 
 ## Screens
 
@@ -434,11 +531,23 @@ Route `manual` (a selection of its 30 stages):
 - `papyrus_16_prover.png`: " - prover - Please input by prover menu.", the
   label menu DO IT / ABORT / CLEAR / ALL ON.
 - `papyrus_17_prover_do_it.png`: "Proving start ...", "Proving success
-  !!", and the main pane keeping goal 1 and the theorem (window clean-up
+  !!", and the main pane keeping the pressed goal `*1.` and the theorem
+  (the `*` since 2026-12-14, pmacs.md §9.6 (d); window clean-up
   milestone, 2026-12-13; drawn blank at the F6 eleventh, and at the tenth
   "undefined type : a in 1;1" and its prompt). Manual route.
-- `papyrus_18_extract.png`: "Extracting start ...", the stop at
-  system_filter##implication_logic (manual 3.9 step 3).
+- `papyrus_18_extract.png`: "Extracting start ...", "end." (manual 3.9
+  step 3(a), 3.5; the filter-class milestone, 2026-12-14; before, the stop
+  at system_filter##implication_logic).
+- `papyrus_19_execute.png`: "Put program to executor ...", "fail!" (3(b),
+  3.6; no P_TERM execution system).
+
+`papyrus_5_theorem.png` to `papyrus_7_ext_class.png` were re-rendered at the
+filter-class milestone: Load no longer writes "filter class(system(nj))
+does not exist." Compared with the manual's figures: the PROOF EDITOR's
+panes, menus and the INPUT / VARIABLE / ASSUMPTION / LEMMA POOL titles are
+Fig. 17-18's (p22-23); the differences are the INPUT pane's line breaks
+(a stand-in, FINDINGS), the STRUCTURE menu's `press` for `macrO` (the held
+code's), and the unpressed `1.` (the redisplay).
 
 The first milestone's `papyrus_6_superclass_stop.png` is gone: that stop
 is passed.
@@ -500,6 +609,29 @@ is passed.
   their tests pin no dots that change.
 
 ## Injections
+
+Filter-class milestone (2026-12-14): `tools/injections/papyrus_filter.json`
+(OBSERVED, `python3 tools/inject_run.py tools/injections/papyrus_filter.json`,
+3 of 3 caught as documented): nj_filter_identity and
+implication_filter_identity (the class returns its input) fail
+test_filter_classes only (manual 3.9's program is already normal, so the
+routes cannot tell); filter_classes_not_installed fails test_manual_route
+and test_route (Extract stops at get_class_object).
+
+`tools/injections/papyrus.json` re-run the same day (OBSERVED, 35 of 35
+caught as the file now documents): the start route goes the manual
+route's way from Load since the F6 eleventh milestone, so the injections
+that failed only test_manual_route (right_click_not_routed,
+mouse_r_in_editor_table, cell_at_row_off, shared_buffer_not_read,
+read_only_mode_missing, region_type_missing) fail test_route too; the
+models read at import (tools_simpos) make make_package_missing fail
+setUpClass and the live-machine tests (test_filter_classes,
+test_held_clauses) too; class_term_not_written's line was refreshed
+(cells_as_chars, F6 tenth); get_class_object_term_not_read is dropped:
+NOT caught, because kl0's library_get_class_object reads a `##` term
+itself since the F6 tenth milestone (class_atom_name), so
+librarian_simpos's wrapper is no longer the only reader. The 2026-12-10
+list below is kept as history.
 
 F6 eleventh milestone (2026-12-12): `tools/injections/kl0_f6_eleventh.json`
 (OBSERVED): held_clauses_off, clause_link_off_by_one, clause_pool_base_13

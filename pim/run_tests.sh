@@ -186,6 +186,8 @@ echo "=== PSI side: PAPYRUS (IFS No.23): the held .pak files, the PROOF EDITOR, 
 python3 -I psi/test_papyrus.py
 echo "=== PSI side: CAL in ESP (IFS No.19): espc over cal2.12, the CAL window, Fig. 1's goal and the manual's linear-solver session to halt. (psi/readme/cal_esp.md) ==="
 python3 -I psi/test_cal_esp.py
+echo "=== PSI side: the PSI font editor (REC-S19) rebuilt from TM-112 and TM-115: the system-menu item, TM-112 ch. 3's first trip, screens vs PDF p25, a glyph saved and read back equal (psi/readme/font_editor.md) ==="
+python3 -I psi/test_font_editor.py
 echo "=== PSI side: KWIC in ESP (IFS No.47): espc over kwic-esp-002, the top menu and its exit, INSTALL (4) dtc in the shell, the keyword sheet's stop (psi/readme/kwic_esp.md) ==="
 python3 -I psi/test_kwic_esp.py
 echo "=== PSI side: the SIMPOS shell and debugger rebuilt from the manuals: TM-786 p5's call, kappa2's shell_transient, kwic's alias; TM-181 p4-5's trace and error window (psi/readme/simpos_shell.md) ==="
@@ -194,6 +196,8 @@ echo "=== PSI side: Pmacs's documented features (IPSJ 114007, the CIL manual's c
 python3 -I psi/test_pmacs.py
 echo "=== PSI side: Pmacs's kana-kanji conversion (IPSJ 114007 §4, SKK-JISYO as the dictionary) and its mark drawn (docs/simpos/subsystems/pmacs.md §9 row J, §4.2) ==="
 python3 -I psi/test_pmacs_kanji.py
+echo "=== PSI side: the Pmacs follow-ups: the converted text underlined, the keyboard handler's conversion in every window (PF10, PF0-PF6), pmacs_window set_label_font/2 on the inferior form, the visited buffer flashed (docs/simpos/subsystems/pmacs.md §9.6) ==="
+python3 -I psi/test_pmacs_followups.py
 echo "=== PSI side: the font sweep: no missing-glyph box, the default font's partner, the band's kanji, the committed screens (psi/fonts/README.md) ==="
 python3 -I psi/test_font_sweep.py
 python3 -I tools/font_sweep.py check "$WINFB_MISSING_LOG" "$WINFB_PARTNER_LOG"
