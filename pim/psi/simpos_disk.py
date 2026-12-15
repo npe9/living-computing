@@ -40,8 +40,11 @@ are preserved until the user purges them).  Boot mounts the held tree
 version the tree has is replaced, the others added.  A host file with no
 version (`a.esp`, dropped in by the user) is read as UTF-8 text at the
 next start, becomes the next version of its name, and moves to `.adopted/`.
-A disk file that SIMPOS deletes moves to `.deleted/` (not mounted again:
-undelete across sessions is not stood in).
+A disk file that SIMPOS deletes, purges or renames moves to `.deleted/`
+(not mounted again: undelete across sessions is not stood in).  A held or
+placed file (the archive brings it back at each boot) deleted, purged or
+renamed is recorded as `PATH.VERSION` in `.removed`, and the next start
+leaves it out (never a file the disk itself holds).
 
 THE REPLAY RULE.  The live view takes back a refused batch by booting
 again and replaying every batch taken before it (tools/simpos_live.py
@@ -433,7 +436,8 @@ sys/user/pmpsi/a.esp.3, its bytes SIMPOS text codes (16-bit JIS words, high
 byte first).  `python3 -I pim/psi/simpos_disk.py cat FILE` prints one.
 A file put here with no version (a.esp) is read as UTF-8 text at the next
 start, becomes the next version of its name, and moves to .adopted/.
-A file deleted in SIMPOS moves to .deleted/.
+A file deleted or purged in SIMPOS moves to .deleted/; a held file deleted
+or purged is listed in .removed (remove its line to have it back).
 '''
 
 
@@ -465,6 +469,13 @@ class Disk:
         return os.path.join(self.root, rel + ('' if version is None else '.%d' % version))
 
     def _scan(self):
+        self.removed = set()        # SIMPOS PATH.VERSION of held files removed (.removed)
+        try:
+            with open(os.path.join(self.root, '.removed'), encoding='utf-8') as fh:
+                self.removed = {ln.strip() for ln in fh if ln.strip()}
+        except OSError:
+            pass
+        self.tombstones = set(self.removed)     # .removed as it is now (written by _gone)
         for dirpath, dirnames, filenames in os.walk(self.root):
             dirnames[:] = sorted(d for d in dirnames if not d.startswith('.'))
             rel = os.path.relpath(dirpath, self.root)
@@ -541,6 +552,25 @@ class Disk:
                     f = add_file(m, d, dpath, name, v, s, 2 * len(codes))
                 origin[id(f)] = (f, self.host(spath, v))
         m.disk_origin = origin
+        for line in sorted(self.removed):
+            dpath, nv = line.rsplit('>', 1)
+            name, v = split_version(nv)
+            if not dpath or v is None:
+                continue
+            d = directory(dpath)
+            keep, t = [], K.deref(m.get_slot(d, 'entries'))
+            while isinstance(t, K.Cons):
+                e = K.deref(t.args[0])
+                x = K.deref(e.args[1])
+                if not (K.deref(e.args[0]).text == name and isinstance(x, K.Instance)
+                        and x.cid == 'simpos##binary_file' and K.deref(m.get_slot(x, 'version')) == v
+                        and id(x) not in origin):     # the disk's own file is never hidden
+                    keep.append(e)
+                t = K.deref(t.args[1])
+            lst = K.NIL
+            for e in reversed(keep):
+                lst = K.Cons(e, lst)
+            m.set_slot(d, 'entries', lst)
 
     def walk(self, m):
         """[(directory path, name, file)], [directory paths] of M's tree"""
@@ -575,6 +605,7 @@ class Disk:
             return 0
         wrote = 0
         seen = set()
+        origin = m.__dict__.setdefault('disk_origin', {})
         for p, n, f in files:
             seen.add(id(f))
             c = K.deref(m.get_slot(f, 'contents'))
@@ -582,11 +613,14 @@ class Disk:
             b = base.get(id(f))
             if b is not None and b[1] is c and b[2:] == (p, n, v):
                 continue
+            if b is not None and b[2:] != (p, n, v):
+                self._gone(m, f, *b[2:])        # renamed: its old place is gone
             base[id(f)] = (f, c, p, n, v)
             if not isinstance(c, K.Str) or not isinstance(v, int):
                 continue
             data = words(c.codes())
             path = self.host(p + '>' + n, v)
+            origin[id(f)] = (f, path)
             try:
                 with open(path, 'rb') as fh:
                     if fh.read() == data:
@@ -600,14 +634,33 @@ class Disk:
             if p not in m.disk_dirs:
                 m.disk_dirs.add(p)
                 os.makedirs(self.host(p), exist_ok=True)
-        for k, (f, path) in getattr(m, 'disk_origin', {}).items():
-            if k not in seen and os.path.exists(path):
+        for k in [k for k in base if k not in seen]:
+            f, _c, p, n, v = base.pop(k)
+            self._gone(m, f, p, n, v)
+        return wrote
+
+    def _gone(self, m, f, p, n, v):
+        """File F is no longer P>N.V (deleted, purged, renamed): a file the
+        disk holds there moves to .deleted/; a held or placed one (the
+        archive brings it back at each boot) is recorded in .removed, and
+        mount leaves it out from the next start on.  OURS."""
+        if not isinstance(v, int):
+            return
+        hit = getattr(m, 'disk_origin', {}).get(id(f))
+        path = self.host(p + '>' + n, v)
+        if hit is not None and hit[1] == path:
+            if os.path.exists(path):
                 dest = os.path.join(self.root, '.deleted', os.path.relpath(path, self.root))
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 os.replace(path, dest)
                 self.deleted.append(path)
-        return wrote
-
+            return
+        line = '%s>%s.%d' % (p, n, v)
+        if line not in self.tombstones:
+            self.tombstones.add(line)
+            with open(os.path.join(self.root, '.removed'), 'a', encoding='utf-8') as fh:
+                fh.write(line + '\n')
+            self.deleted.append(line)
 
 def disk():
     import simpos_fs as FS

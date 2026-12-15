@@ -17,7 +17,7 @@ demo --png DIR`).
 | Where (OURS place) | What | How many |
 |---|---|---|
 | `>sys>user>pmpsi>src>APP>...` (`me:src>APP>`) | the ESP members (by content, `esp_census.esp_files`) of the 13 SIMPOS applications that run (`docs/run_everything_plan.md` rows E: DONE or PARTIAL): cal_esp, chal, disc, euod, fuzclust, gog_esp, icotext, knov, kwic_esp, papyrus, sum, txtstrct, utter | 985 files, 11 MB |
-| `>sys>src>standin>NAME.esp` | our stand-ins, `standin/*.esp` | 224 files |
+| `>sys>src>standin>NAME.esp` | our stand-ins, `standin/*.esp` | 225 files |
 
 A member's path keeps its archive directories (`/`, and a nested archive's
 `!`, become `>`); papyrus's `buffer_goal.esp.1` keeps its version 1, every
@@ -57,12 +57,31 @@ text files' own form). `python3 -I psi/simpos_disk.py ls` lists it,
 
 - Versions are kept: every save is the next version, none is removed
   (TR-524 PDF p9, folio 8: versions are preserved until the user purges
-  them). Delete old `.N` files by hand to purge.
+  them): the file manipulator's `purge` (below) removes the old ones.
 - A file dropped in with no version (`a.esp`, UTF-8) is adopted at the
   next start: it becomes the next version of its name, the original moves
   to `.adopted/`.
 - A disk file deleted in SIMPOS (the file manipulator's delete) moves to
   `.deleted/`. Undelete across sessions is not stood in.
+- **Purge** (2026-12-15, the owner's "do recommended"): the file
+  manipulator's fifth command, `purge`, keeps only the newest version of
+  each name in the listed directory and says `Purged !`. RECONSTRUCTED-
+  FROM-MANUAL: TM-401 PDF p11 (folio 10) (7) ファイル・パージ機能, "of the
+  files in the remote side's current directory, all same-name files other
+  than the latest version can be erased from the local side", the 1987
+  manipulator's, beside its separate expunge of deleted files; TR-524 PDF
+  p9: versions are kept until the user purges them. INFERENCE: the same
+  on the local directory (TM-401 lists it among the remote-access
+  functions). The manuals put it in the file manipulator; the shell's
+  pages (docs/simpos/subsystems/shell.md) name no purge. The selector is the held `:purge(Directory)` (kappa2
+  `KAPPA_PURGE.ES:21`), a model in `simpos_files.py`; its place in the
+  column (under TM-134's four printed commands) and the words OURS. On
+  the host a purged disk version moves to `.deleted/`; a purged held or
+  placed version (which the archive would bring back) is recorded in
+  `.removed` (one `PATH.VERSION` a line) and left out at every later
+  start (remove the line to have it back; the disk's own files are never
+  hidden by it). The same holds, since this change, for a held file
+  deleted or renamed in SIMPOS (before, it came back at the next start).
 - Boot mounts the held tree (`simpos_fs.py`), then the sources, then the
   disk on top. The tree is never written into the repository.
 
@@ -125,7 +144,9 @@ edit's `.N` files are removed (the launcher names each edit it boots).
 Loop (CHAL and the file manipulator, two sessions each, `--held`, an
 edit that does not compile), TakeBack (`simpos_live.sessions` with two
 take-backs: keep.txt.1 and .2 written once each, no .3 from the batch that
-saved and was refused), DropIn (adopted, deleted to `.deleted/`).
+saved and was refused), DropIn (adopted, deleted to `.deleted/`), Purge (the manipulator's
+purge over two sessions: disk versions to `.deleted/`, the held
+`login.com.1` to `.removed`).
 
 Injections, OBSERVED: the test's header (`tools/injections/simpos_disk.json`).
 
@@ -139,8 +160,6 @@ solver)`), 5 `next_session` (the same, a new session on the same disk),
 
 ## 5. Open
 
-- `purge` (TR-524's "until the user explicitly purges them") is not stood
-  in; versions pile up on the host disk until removed by hand.
 - Undelete across sessions; the MENDELS session (`--program mendels`)
   and the KL1 development session (`--pimos`, `psi/kl1dev.py`
   Kl1DevSession) run without the disk and sources, as before: their run

@@ -378,7 +378,10 @@ installer.
    (`psi/simpos_disk.py`, OURS: one host file per `PATH.VERSION`, 16-bit
    text words; `psi/readme/simpos_disk.md`). It needed none of the
    MISSING selectors above: the edit-recompile loop runs on Pmacs's save
-   (kl0 `file_new_version`) and the held catalogue's reads.
+   (kl0 `file_new_version`) and the held catalogue's reads. Since
+   2026-12-15 `directory` instance `purge/1` is stood in (TM-401's purge,
+   `psi/simpos_files.py`, RECONSTRUCTED-FROM-MANUAL) and the file
+   manipulator offers it as `purge`; `purge/2` is still MISSING.
 
 The rows go to the stand-in work as one RECONSTRUCT item per class; the
 register (`docs/gaps.md`) already counts these classes through the census

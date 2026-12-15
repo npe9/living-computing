@@ -147,7 +147,9 @@ class Files(unittest.TestCase):
     def test_command_column_is_printed(self):
         d = files()
         cols = items(d['m'].get_slot(d['F'], 'columns'))
-        self.assertEqual(labels(cols[1]), printed('commands'))
+        # the four printed ones, then purge (2026-12-14, TM-401's purge,
+        # RECONSTRUCTED-FROM-MANUAL: psi/readme/simpos_disk.md)
+        self.assertEqual(labels(cols[1]), printed('commands') + ['purge'])
 
     def test_popup_is_printed(self):
         d = files()

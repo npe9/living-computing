@@ -59,6 +59,15 @@
 %   - `make` makes a directory, asking `Directory Name > `: INFERENCE (the
 %     word; kappa's CREATE FILE asks for a name, FMP.ESP:437) with OURS
 %     words;
+%   - `purge` (2026-12-14), a fifth command under the four printed ones:
+%     every file in the listed directory but the newest version of each
+%     name erased, then `Purged !`: RECONSTRUCTED-FROM-MANUAL (TM-401 PDF
+%     p11, folio 10, (7) ファイル・パージ機能, the 1987 manipulator's: of the
+%     files in the remote side's current directory, all same-name files
+%     other than the latest version erased from the local side; TR-524 PDF
+%     p9: versions are kept until the user purges them) + INFERENCE (the
+%     same on the local directory: TM-401 lists it among the remote-access
+%     functions); its place in the column and the words OURS;
 %   - a click on a file row opens the pop-up titled `NAME.TYPE.VERSION`
 %     at the mouse: SCREENSHOT (IPSJ 36239 p7) + INFERENCE (the click);
 %   - delete, rename, copy, append, describe: the operations of IPSJ
@@ -136,7 +145,8 @@ listed(F) :-
                    [{"abort", string, abort, ""},
                     {"parent", string, parent, ""},
                     {"refresh", string, refresh, ""},
-                    {"make", string, make, ""}]],
+                    {"make", string, make, ""},
+                    {"purge", string, purge, ""}]],
         F!columns := Columns,
         :create(#librarian_command_menu, [{position, X, Y}, {items_list, Columns}], M),
         :set_title(M, F!title),
@@ -163,6 +173,9 @@ command(F, refresh) :- !, listed(F);
 command(F, make) :- !,
         asked(F, ["Directory Name > "], Name),
         made(F, Name),
+        listed(F);
+command(F, purge) :- !,
+        purged(F),
         listed(F);
 command(F, {row, N}) :-
         nth(F!rows, N, {Label, Full, Kind}),
@@ -256,6 +269,12 @@ done(F, _, _, _) :- said(F, "Fail !!");
 made(F, Name) :- :made_directory(#file_manipulator, F!path, Name), !,
         said(F, "Made !");
 made(F, _) :- said(F, "Fail !!");
+
+% purge (2026-12-14): every file of the listed directory but the newest
+% version of each name erased (directory purge/1, psi/simpos_files.py)
+purged(F) :- :retrieve(#directory, D, F!path), !, :purge(D),
+        said(F, "Purged !");
+purged(F) :- said(F, "Fail !!");
 
 % a question in the text pane, the answer typed after it
 asked(F, Parts, Answer) :-

@@ -13,7 +13,7 @@ cache ($SIMPOS_CACHE in a temporary directory); none touches ~/simpos-disk.
    those of the member's bytes (less the NUL padding at its end, 75
    members); the bytes written back from those codes equal the unpadded
    member for 856 of them (the other 129: escape choices SIMPOS's form
-   does not record, psi/simpos_disk.py); the 224 stand-ins are at
+   does not record, psi/simpos_disk.py); the 225 stand-ins are at
    >sys>src>standin> and read back to their text exactly.
 2. Loop.held_app_two_sessions (CHAL): in Pmacs, C-x C-f
    me:src>chal>control.esp, the title line edited, C-x C-s (version 2,
@@ -41,20 +41,28 @@ cache ($SIMPOS_CACHE in a temporary directory); none touches ~/simpos-disk.
    is SIMPOS's next version of its name at the next start, and moves to
    .adopted/; a disk file deleted in SIMPOS (the file manipulator's
    delete) moves to .deleted/.
+6. Purge.purge_two_sessions: the file manipulator's `purge` (TM-401's
+   purge, RECONSTRUCTED-FROM-MANUAL) keeps only each name's newest
+   version; the purged disk versions move to .deleted/, a held version
+   purged is recorded in .removed and left out at the next start, but a
+   file the disk holds at that PATH.VERSION is mounted.
 
-Injections, OBSERVED 2026-12-14 (tools/injections/simpos_disk.json, run
-with tools/inject_run.py, which restores each by reversing the patch; 10
+Injections, OBSERVED 2026-12-15 (tools/injections/simpos_disk.json, run
+with tools/inject_run.py, which restores each by reversing the patch; 13
 caught, as documented):
   snapshot_reread_each_boot: test_adopted_and_deleted, test_no_double_write
-  no_sync_at_idle: test_adopted_and_deleted, test_held_app_two_sessions, test_no_double_write, test_standin_two_sessions
-  sync_ignores_boot_tree: test_adopted_and_deleted, test_held_app_two_sessions, test_no_double_write
+  no_sync_at_idle: test_adopted_and_deleted, test_held_app_two_sessions, test_no_double_write, test_purge_two_sessions, test_standin_two_sessions
+  sync_ignores_boot_tree: test_adopted_and_deleted, test_held_app_two_sessions, test_no_double_write, test_purge_two_sessions
   padding_kept: test_held_app_two_sessions, test_placed_byte_equal
   jis_pairs_strict: test_placed_byte_equal
   newest_is_oldest: test_standin_two_sessions
   standin_edit_ignored: test_standin_two_sessions
   chal_edit_ignored: test_held_app_two_sessions
   dropin_not_adopted: test_adopted_and_deleted
-  delete_not_moved: test_adopted_and_deleted
+  delete_not_moved: test_adopted_and_deleted, test_purge_two_sessions
+  purge_keeps_every_version: test_purge_two_sessions (directory purge/1 a no-op)
+  removed_not_applied: test_purge_two_sessions (.removed not read at mount)
+  removed_hides_disk_file: test_purge_two_sessions (a disk file put back hidden)
 """
 import os
 import shutil
@@ -195,7 +203,9 @@ def chal_titles(m, made):
 CHAL_SHOWN = ['CAL ver1.4 (solver: solver)', 'CAL EDITED (solver: solver)']
 
 
-FM_LINE = 102           # standin/file_manipulator.esp's title line
+FM_LINE = 1 + [i for i, ln in enumerate(open(os.path.join(HERE, 'standin', 'file_manipulator.esp'),
+                                            encoding='utf-8'))
+               if '"file_manipulator_"' in ln][0]   # standin/file_manipulator.esp's title line
 FM_NEW = '        :append(#string, ["files_EDITED_", NS], Title),'
 FM_PATH = D.STANDIN_SRC + '>file_manipulator.esp'
 FM_EXECUTE = '[use_package(simpos),fxd("%s")].' % FM_PATH
@@ -239,7 +249,8 @@ class Sources(unittest.TestCase):
             # the one that differs: a full-width comma, the same SIMPOS
             # code as the ASCII one (row 0x21: the PSI has one comma)
             self.assertEqual(back, t.replace('\uff0c', ','), p)
-        self.assertEqual((len(same), sum(same)), (224, 223))
+        # 225 since master's kana_kanji_keyboard.esp (2026-12-14), exact
+        self.assertEqual((len(same), sum(same)), (225, 224))
 
 
 class Loop(unittest.TestCase):
@@ -371,6 +382,55 @@ class DropIn(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(home)), ['hello.esp.1'])
         self.assertTrue(os.path.exists(os.path.join(root, '.adopted', 'sys', 'user', 'pmpsi', 'hello.esp')))
         self.assertTrue(os.path.exists(os.path.join(root, '.deleted', 'sys', 'user', 'pmpsi', 'old.txt.4')))
+
+
+class Purge(unittest.TestCase):
+    def test_purge_two_sessions(self):
+        # the file manipulator's purge (TM-401 PDF p11 (7)) in the home
+        # directory: notes.txt 1-3 and login.com 2 on the disk, the held
+        # login.com 1 under it; after purge only notes.txt.3 and
+        # login.com.2 are left; on the host the purged disk versions move
+        # to .deleted/ and the held login.com.1 is recorded in .removed, so
+        # the next session (booting from login.com.2) has neither
+        import simpos_tools as ST
+        import fep_bridge as FB
+        root = fresh_disk()
+        home = os.path.join(root, 'sys', 'user', 'pmpsi')
+        os.makedirs(home)
+        for v in (1, 2, 3):
+            with open(os.path.join(home, 'notes.txt.%d' % v), 'wb') as f:
+                f.write(D.words(D.codes_from_text('notes %d' % v)))
+        held = [p for p in FS.population() if p[0] == FS.ME + '>login.com'][0][2]
+        with open(os.path.join(home, 'login.com.2'), 'wb') as f:
+            f.write(D.words(held))
+        with Attached(root, sources=False) as dsk:
+            sess, stop, _ = run([('file', ST.menu('file')), ('purge', ST.command('purge', 'home'))])
+            m = sess.m
+            self.assertIsNone(lookup(m, FS.ME + '>notes.txt.1'), stop)
+            self.assertIsNone(lookup(m, FS.ME + '>notes.txt.2'))
+            self.assertIsNone(lookup(m, FS.ME + '>login.com.1'))
+            self.assertEqual(text_of(m.get_slot(lookup(m, FS.ME + '>notes.txt'), 'contents')), 'notes 3')
+            self.assertIn('Purged !', ST.pane_history(m, m.get_slot(
+                m.get_slot(K.ClassRef('simpos##file_manipulator'), 'last'), 'text')))
+        self.assertEqual(sorted(os.listdir(home)), ['login.com.2', 'notes.txt.3'])
+        self.assertEqual(sorted(os.listdir(os.path.join(root, '.deleted', 'sys', 'user', 'pmpsi'))),
+                         ['notes.txt.1', 'notes.txt.2'])
+        with open(os.path.join(root, '.removed')) as f:
+            self.assertEqual(f.read(), FS.ME + '>login.com.1\n')
+        with Attached(root, sources=False):
+            m = FB.PsiSide(max_steps=10 ** 9).m
+            self.assertIsNone(lookup(m, FS.ME + '>login.com.1'))
+            self.assertEqual(K.deref(m.get_slot(lookup(m, FS.ME + '>login.com'), 'version')), 2)
+            self.assertIsNone(lookup(m, FS.ME + '>notes.txt.2'))
+            sess, stop, _ = run([('file', ST.menu('file'))])
+            self.assertEqual(fm_title(sess.m), 'file_manipulator_1', stop)
+        # a file the disk itself holds at a removed PATH.VERSION is never
+        # hidden by .removed (put back by the user: mounted)
+        with open(os.path.join(home, 'login.com.1'), 'wb') as f:
+            f.write(D.words(D.codes_from_text('mine')))
+        with Attached(root, sources=False):
+            m = FB.PsiSide(max_steps=10 ** 9).m
+            self.assertEqual(text_of(m.get_slot(lookup(m, FS.ME + '>login.com.1'), 'contents')), 'mine')
 
 
 if __name__ == '__main__':

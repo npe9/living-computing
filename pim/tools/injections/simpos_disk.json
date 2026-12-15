@@ -23,6 +23,7 @@
     "test_adopted_and_deleted",
     "test_held_app_two_sessions",
     "test_no_double_write",
+    "test_purge_two_sessions",
     "test_standin_two_sessions"
    ]
   },
@@ -34,7 +35,8 @@
    "expect": [
     "test_adopted_and_deleted",
     "test_held_app_two_sessions",
-    "test_no_double_write"
+    "test_no_double_write",
+    "test_purge_two_sessions"
    ]
   },
   {
@@ -95,10 +97,38 @@
   {
    "name": "delete_not_moved",
    "file": "psi/simpos_disk.py",
-   "old": "            if k not in seen and os.path.exists(path):",
-   "new": "            if False:",
+   "old": "            if os.path.exists(path):\n                dest = os.path.join(self.root, '.deleted'",
+   "new": "            if False:\n                dest = os.path.join(self.root, '.deleted'",
    "expect": [
-    "test_adopted_and_deleted"
+    "test_adopted_and_deleted",
+    "test_purge_two_sessions"
+   ]
+  },
+  {
+   "name": "purge_keeps_every_version",
+   "file": "psi/simpos_files.py",
+   "old": "        m.set_slot(d, 'entries', as_list(keep))\n        return m.proceed()\n\n    def expunge(m):",
+   "new": "        m.set_slot(d, 'entries', as_list(es))\n        return m.proceed()\n\n    def expunge(m):",
+   "expect": [
+    "test_purge_two_sessions"
+   ]
+  },
+  {
+   "name": "removed_not_applied",
+   "file": "psi/simpos_disk.py",
+   "old": "        for line in sorted(self.removed):",
+   "new": "        for line in []:",
+   "expect": [
+    "test_purge_two_sessions"
+   ]
+  },
+  {
+   "name": "removed_hides_disk_file",
+   "file": "psi/simpos_disk.py",
+   "old": "                        and id(x) not in origin):     # the disk's own file is never hidden",
+   "new": "                        ):     # the disk's own file is never hidden",
+   "expect": [
+    "test_purge_two_sessions"
    ]
   }
  ]

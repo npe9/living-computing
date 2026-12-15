@@ -221,7 +221,10 @@ SIMPOS is there when you start again, every version kept
 SIMPOS's 16-bit text form; `python3 -I psi/simpos_disk.py ls` lists
 them, `cat FILE` prints one). A UTF-8 file you put there with no version
 (`sys/user/pmpsi/mine.esp`) is in SIMPOS at the next start, as the next
-version of its name.
+version of its name. To drop old versions: the file manipulator's `purge`
+(its fifth command, since 2026-12-15, TM-401's purge) keeps only the
+newest version of each name in the listed directory, for good (the old
+disk files move to `.deleted/`).
 
 **Changing an app.** The sources are in the tree: the 13 held SIMPOS
 applications that run under `me:src>APP>` (`>sys>user>pmpsi>src>`), our
@@ -244,7 +247,8 @@ A stand-in the same way: edit `>sys>src>standin>file_manipulator.esp`
 then the menu's `file`: the new title. At the next start the edited
 stand-in is compiled at boot (the launcher says so); `--held` boots the
 repository's, and removing the `.N` files from the disk goes back for
-good. `--no-sources` leaves the sources out of the tree.
+good (a held version purged or deleted in SIMPOS is listed in the disk's
+`.removed`: remove its line to have it back). `--no-sources` leaves the sources out of the tree.
 
 ### KL1 development (2026-12-14)
 
@@ -488,7 +492,7 @@ Page: [`readme/simpos_tools.md`](readme/simpos_tools.md); test
 
 **SIMPOS as a development environment** (2026-12-14, OURS): the live
 tree holds the sources of the 13 running SIMPOS apps (985 held members,
-`me:src>APP>`, the held codes) and of the 224 stand-ins
+`me:src>APP>`, the held codes) and of the 225 stand-ins
 (`>sys>src>standin>`); it is kept on a host directory (`~/simpos-disk`,
 versions kept, read once per process and written at idle moments, so a
 take-back's replay writes nothing twice); an app or stand-in edited in

@@ -26,7 +26,9 @@ way the manuals show. Both start from the system menu. The test is
 Sources, all read on the page:
 - TM-134 PDF p71, Fig. 6-4 (SIMPOS 1.00), SCREENSHOT: the window
   `file_manipulator_1`, a name ending `.1`, a command column `abort`,
-  `parent`, `refresh`, `make`.
+  `parent`, `refresh`, `make`. (Since 2026-12-15 a fifth, `purge`,
+  follows them: TM-401 PDF p11 (7), RECONSTRUCTED-FROM-MANUAL;
+  [`simpos_disk.md`](simpos_disk.md).)
 - IPSJ 36239 p7 (SIMPOS 2.50, 08-Sep-86), SCREENSHOT: the path line
   `>sys>user>...` above the listing; one file a line, `NAME.TYPE.VERSION`,
   capitals first (character-code order); a pop-up titled with the file's
