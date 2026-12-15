@@ -59,8 +59,13 @@ echo "=== the routine harness: the held words from the model's mid-run pre-state
 python3 ref/pu/routine_check.py --suite
 echo "=== F4: the counted run, the held words on held ipl:boot0/0 from u3e's boot, carried, pimf at every boundary (ref/pu/f4_count.py, docs/pu_fast_plan.md F4) ==="
 python3 ref/pu/f4_count.py
-python3 ref/pu/f4_count.py --boot
-python3 ref/pu/f4_count.py --injections
+# F4 twenty-ninth milestone (speed only, the same results): --boot and the
+# injection table under PyPy when it is installed (about 2x), and the
+# --boot run records the checkpoint set (ref/pu/f4_ckpt.py) that the
+# table's pimf injections resume from
+F4PY=$(command -v pypy3 || echo python3)
+$F4PY ref/pu/f4_count.py --boot
+$F4PY ref/pu/f4_count.py --injections
 python3 ref/pu/f4_count.py --string-ops
 python3 ref/pu/f4_count.py --to-processor
 python3 ref/pu/f4_count.py --unifier-cells

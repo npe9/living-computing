@@ -9,7 +9,13 @@ which drives the order (decision 4).
     python3 ref/pu/f4_count.py [-v] [N]     the run, pinned (F4_PINNED); N = an instruction limit
     python3 ref/pu/f4_count.py --inject NAME
     python3 ref/pu/f4_count.py --injections
-    python3 ref/pu/f4_count.py --boot              from stadr's ipl:boot/0 (F4_BOOT_PINNED)
+    python3 ref/pu/f4_count.py --boot              from stadr's ipl:boot/0 (F4_BOOT_PINNED); with
+                                                   no checkpoint set for this code, records one
+                                                   (f4_ckpt.py, build/f4_ckpt/; F4_CKPT=0: none)
+    python3 ref/pu/f4_count.py --boot --from N|last   resume from checkpoint N (a probe;
+                                                   F4_CKPT_ANY=1 takes a stale set: never a pin)
+    python3 ref/pu/f4_count.py --ckpt-verify [N..] each checkpoint (default first, middle,
+                                                   last) resumed to the end = the full run
     python3 ref/pu/f4_count.py --missing-kinds [--boot0] [N]   the census kinds (tools/boot_census/
                                                    full_kinds.tsv) boot/0 has not run, and its
                                                    kinds not in the census (one run, not pinned)
@@ -104,6 +110,7 @@ import record_u3e as RU  # noqa: E402
 import pimf  # noqa: E402
 import state as ST  # noqa: E402
 import pimm  # noqa: E402
+import f4_ckpt as CK  # noqa: E402  (checkpoints of --boot, F4 twenty-ninth)
 
 BENCH_HEAP = (0xe0000000 + u3e_ipl.PIMM_HEAP[0], 0xe0000000 + 2 * u3e_ipl.PIMM_HEAP[0])
 BOOT0_ENTRY = ('ipl', 'boot0/0')          # OURS (see THE START)
@@ -3038,10 +3045,47 @@ def held_alone(p, pc):
     return '%d words, A %s written' % (n, ','.join('%x' % k for k in out) or 'none')
 
 
-def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True):
+def events_state():
+    """EVENTS as a checkpoint keeps it (the FEP model's data, not its
+    callables; f4_ckpt)"""
+    ev = {}
+    for k, v in EVENTS.items():
+        ev[k] = {a: b for a, b in vars(v).items() if not callable(b)} if k == 'fep' else v
+    return ev
+
+
+def events_restore(ev):
+    EVENTS.clear()
+    for k, v in ev.items():
+        if k == 'fep':
+            fe = fep_device()
+            vars(fe).update(v)
+            EVENTS[k] = fe
+        else:
+            EVENTS[k] = v
+
+
+def ckpt_flags(pred):
+    """what besides the code decides a --boot run (f4_ckpt's fingerprint)"""
+    return dict(pred=list(pred), families=FAMILIES[0], stop_form_none=STOP_FORM_NONE[0],
+                limit=LIMIT)
+
+
+def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True, record=False, resume=None):
+    """record: save f4_ckpt checkpoints (a plain --boot run); resume: a
+    checkpoint count to start from (f4_ckpt.load) instead of the start"""
     t0 = time.time()
+    rec = CK.Recorder(pred, ckpt_flags(pred)) if record else None
     p, m = start(pred)
-    out = loop(p, m, limit, verbose, idle=pred)
+    if rec is not None:
+        rec.loaded()
+    out0 = None
+    if resume is not None:
+        ck = CK.load(pred, resume)
+        p, m = ck['p'], ck['m']
+        events_restore(ck['events'])
+        out0 = ck['out']
+    out = loop(p, m, limit, verbose, idle=pred, ckpt=rec, out0=out0, pcs=pred == BOOT0_ENTRY)
     _LAST_RUN[0] = (p, m)
     end = PU.changed_cells({a: RU.plain(v) for a, v in p.mem.items()}, m.s.mem)
     out['end_diff'] = len(end)
@@ -3056,21 +3100,35 @@ def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True):
                 out['order_diff'] = (i, a, b)
                 break
         out['order_n'] = min(len(out['pcs']), len(ref))
+    if rec is not None:
+        out['ckpt_dir'] = rec.finish(summary(out))
     return out
 
 
-def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None):
+def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None, ckpt=None, out0=None,
+         pcs=True):
     """the counted steps from (p, m) until a stop or the limit -> out.
     guard(pc): None, or a stop reason checked before each step
     (f4_segments: the projection's limits); catch: more exceptions of
     the held words' run taken as a ref/pu stop (f4_segments: Exception,
-    an engine error on a projected state is a stop, not a crash)"""
+    an engine error on a projected state is a stop, not a crash); ckpt:
+    an f4_ckpt.Recorder (saves at every f4_ckpt.EVERY instructions);
+    out0: the counts a checkpoint carries (matched, words, kinds); pcs:
+    keep each instruction's address in out['pcs'] (boot0's order check,
+    f4_segments; --boot does not keep them, 19M of them)"""
     caught = (PU.Unmodelled, KeyError) + tuple(catch)
     caught_cmp = tuple(catch)
     out = dict(matched=0, words=0, kinds={}, stop=None, order_diff=None, pcs=[])
+    if out0:
+        out.update(matched=out0['matched'], words=out0['words'], kinds=dict(out0['kinds']))
+    step_no = CK.STEP
+    every = CK.EVERY if ckpt is not None else 0
     while out['matched'] < limit:
         pc = m.npc
         n = out['matched']
+        step_no[0] = n
+        if every and n and not n % every:
+            ckpt.save(n, p, m, out, events_state())
         if guard is not None:
             why = guard(pc)
             if why:
@@ -3148,7 +3206,8 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None):
         out['matched'] += 1
         out['words'] += w
         out['kinds'][name] = out['kinds'].get(name, 0) + 1
-        out['pcs'].append(pc)
+        if pcs:
+            out['pcs'].append(pc)
         if verbose:
             print('ok   %6d %08x %-28s %4d words' % (n, pc, name, w))
         # the run's logs grow without bound: only this step's are read
@@ -3256,6 +3315,7 @@ def _pimf_inj(name):
     def fn():
         pimf.INJECTED.add(name)
     fn.__doc__ = 'pimf injection %s' % name
+    fn.pimf_name = name     # f4_ckpt: a --boot run of it may resume from a checkpoint
     return fn
 
 
@@ -4051,6 +4111,38 @@ def injections():
     return 1 if bad else 0
 
 
+def ckpt_verify(counts):
+    """f4_ckpt: resume --boot from checkpoints (default: the first, the
+    middle and the last saved), each in its own process, and compare each
+    SUMMARY with the full run's (the manifest's)"""
+    import ast
+    import json
+    import subprocess
+    from concurrent.futures import ThreadPoolExecutor
+    man = CK.manifest(BOOT_ENTRY, ckpt_flags(BOOT_ENTRY))
+    if man is None:
+        print('f4_count --ckpt-verify: no checkpoint set for this code: FAIL')
+        return 1
+    saved = man['saved']
+    counts = counts or sorted({saved[0], saved[len(saved) // 2], saved[-1]})
+    want = json.loads(json.dumps(man['summary']))
+
+    def one(n):
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), '--boot', '--from', str(n)],
+                           capture_output=True, text=True)
+        got = [ln for ln in r.stdout.splitlines() if ln.startswith('SUMMARY ')]
+        return json.loads(json.dumps(ast.literal_eval(got[0][8:]))) if got else None
+    with ThreadPoolExecutor(int(os.environ.get('F4_JOBS', '6'))) as ex:
+        res = list(ex.map(one, counts))
+    bad = 0
+    for n, got in zip(counts, res):
+        bad += got != want
+        print('%-4s from %d: %s' % ('ok' if got == want else 'FAIL', n, got))
+    print('f4_count --ckpt-verify: %d of %d checkpoints resume to the full run\'s summary: %s'
+          % (len(counts) - bad, len(counts), 'PASS' if not bad else 'FAIL'))
+    return 1 if bad else 0
+
+
 # Decision 10 (owner, 2026-12-08): every F3 family's runner must still pass
 # with apply_families on.  --families-check runs each runner's --suite in
 # its own process after apply_families() (all families and F4's word-scoped
@@ -4213,12 +4305,16 @@ def main(argv):
         return f4_segments.main([a for a in argv if a != '--segments'])
     if '--families-check' in argv:
         return families_check()
+    injected = None
     if '--inject' in argv:
         name = argv[argv.index('--inject') + 1]
         INJECT_FNS[name]()
+        injected = INJECT_FNS[name]
         print('injected: %s' % name)
     if '--injections' in argv:
         return injections()
+    if '--ckpt-verify' in argv:
+        return ckpt_verify([int(a) for a in argv[argv.index('--ckpt-verify') + 1:] if a.isdigit()])
     if '--bench' in argv:
         return bench(int(argv[-1]) if argv[-1].isdigit() else 3)
     if '--stop-form-none' in argv:
@@ -4250,11 +4346,41 @@ def main(argv):
         return 0
     if '--missing-kinds' in argv:
         return missing_kinds('--boot0' not in argv, int(argv[-1]) if argv[-1].isdigit() else LIMIT)
-    limit = int(argv[-1]) if argv[-1].isdigit() else LIMIT
+    limit = int(argv[-1]) if argv[-1].isdigit() and argv[-2:-1] != ['--from'] else LIMIT
     if '--no-families' in argv:
         FAMILIES[0] = False
     pred = BOOT_ENTRY if '--boot' in argv else BOOT0_ENTRY
-    out = run(pred, limit, '-v' in argv)
+    # f4_ckpt (F4 twenty-ninth milestone, speed only): a plain --boot run
+    # saves checkpoints; a --boot run of a pimf injection resumes from the
+    # latest one before the injection's name is first asked about; --from
+    # N resumes from checkpoint N (a probe: F4_CKPT_ANY=1 takes a set whose
+    # fingerprint is stale, i.e. edited code; never a pin)
+    use = os.environ.get('F4_CKPT', '1') != '0' and pred == BOOT_ENTRY
+    # (a plain run records only when this code has no set yet: a set in
+    # use by injection runs is not replaced under them; F4_CKPT=record
+    # forces it)
+    record = use and injected is None and limit == LIMIT and '--from' not in argv \
+        and (os.environ.get('F4_CKPT') == 'record' or CK.manifest(pred, ckpt_flags(pred)) is None)
+    resume = None
+    if use and '--from' in argv:
+        man = CK.manifest(pred, ckpt_flags(pred), check=not os.environ.get('F4_CKPT_ANY'))
+        if man is None:
+            print('f4_count: no checkpoint set for this code (F4_CKPT_ANY=1 for a stale one)')
+            return 2
+        want = argv[argv.index('--from') + 1]
+        resume = max(man['saved']) if want == 'last' else int(want)
+        record = False
+        sys.stderr.write('f4_count: resumed from checkpoint %d%s\n' % (
+            resume, '' if CK.fresh(man) else ' (STALE fingerprint: a probe, not a pin)'))
+    elif use and getattr(injected, 'pimf_name', None):
+        man = CK.manifest(pred, ckpt_flags(pred))
+        resume = man and CK.choose(man, injected.pimf_name)
+        if resume:
+            sys.stderr.write('f4_count: resumed from checkpoint %d (first asked at %s)\n'
+                             % (resume, man['firstq'].get(injected.pimf_name, 'never')))
+        else:
+            resume = None
+    out = run(pred, limit, '-v' in argv, record=record, resume=resume)
     got = summary(out)
     s = out['stop']
     if s:
