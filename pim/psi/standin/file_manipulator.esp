@@ -83,8 +83,15 @@
 %     hexadecimal", IPSJ 114016) with the form OURS;
 %   - word count: `Lines : <n>  Words : <n>  Characters : <n>`: the
 %     command RECONSTRUCTED-FROM-MANUAL (IPSJ 36239 p7), the words OURS;
-%   - copy to fdd, pattern search, to whiteboard answer `<item>: not
-%     stood in.` (OURS): no floppy, search dialogue or whiteboard here;
+%   - to whiteboard (2026-12-14): the file's full pathname, a string,
+%     written to the coordinator's whiteboard (standin/whiteboard.esp),
+%     then `Written to the whiteboard` (OURS words): the item
+%     SCREENSHOT (IPSJ 36239 p7), that the object is the pathname
+%     INFERENCE (the pop-up's items each act on the file; a pathname is
+%     what another tool's text input takes; the file's contents are the
+%     other reading, an owner decision, shell.md §2.5);
+%   - copy to fdd, pattern search answer `<item>: not stood in.` (OURS):
+%     no floppy or search dialogue here;
 %   - the instance slots `columns` and `popup` (the newest menu's
 %     items and the newest pop-up's title and items, kept for
 %     psi/test_simpos_files.py): OURS;
@@ -245,13 +252,15 @@ file_op(F, word_count, _, Full) :- !,
         :get_number_string(#symbolizer, W, WS),
         :get_number_string(#symbolizer, C, CS),
         said(F, ["Lines : ", LS, "  Words : ", WS, "  Characters : ", CS]);
+file_op(F, to_whiteboard, _, Full) :-
+        :whiteboard(#coordinator, WB), :write(WB, Full), !,
+        said(F, "Written to the whiteboard");
 file_op(F, Op, _, _) :-
         item_name(Op, N),
         said(F, [N, ": not stood in."]);
 
 item_name(copy_to_fdd, "copy to fdd") :- !;
-item_name(pattern_search, "pattern search") :- !;
-item_name(to_whiteboard, "to whiteboard");
+item_name(pattern_search, "pattern search");
 
 deleted(F, A, Full) :- yes(A), !,
         ( :delete(#directory, _, Full, _) -> said(F, "Deleted !")

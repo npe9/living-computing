@@ -192,6 +192,8 @@ echo "=== PSI side: KWIC in ESP (IFS No.47): espc over kwic-esp-002, the top men
 python3 -I psi/test_kwic_esp.py
 echo "=== PSI side: the SIMPOS shell and debugger rebuilt from the manuals: TM-786 p5's call, kappa2's shell_transient, kwic's alias; TM-181 p4-5's trace and error window (psi/readme/simpos_shell.md) ==="
 python3 -I psi/test_simpos_shell.py
+echo "=== PSI side: the SIMPOS whiteboard (TR-061, TR-046 p28 control#r/w, IPSJ 36239 p5-7) across Pmacs and the debugger, and the live view's host clipboard bridge (psi/test_whiteboard.py) ==="
+python3 -I psi/test_whiteboard.py
 echo "=== PSI side: Pmacs's documented features (IPSJ 114007, the CIL manual's command list, chal INSTALL, held call sites) on the stand-ins (docs/simpos/subsystems/pmacs.md §9) ==="
 python3 -I psi/test_pmacs.py
 echo "=== PSI side: Pmacs's kana-kanji conversion (IPSJ 114007 §4, SKK-JISYO as the dictionary) and its mark drawn (docs/simpos/subsystems/pmacs.md §9 row J, §4.2) ==="

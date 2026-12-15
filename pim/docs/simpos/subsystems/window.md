@@ -1353,8 +1353,8 @@ PRINTED TR-046 p28; TR-061 p13. The table is `default_translation_table`, looked
 | `control#"b"` | broadcast | |
 | `control#"v"` | remember | |
 | `control#"s"`, `mouse#rr` | invoke_system_menu | |
-| `control#"r"` | read whiteboard | |
-| `control#"w"` | write whiteboard | |
+| `control#"r"` | read whiteboard | since 2026-12-14 in the line readers (the text typed in), not in Pmacs (shell.md §2.5) |
+| `control#"w"` | write whiteboard | since 2026-12-14 in the line readers (the line so far written), not in Pmacs |
 | default | pass-through | "send character as it is" |
 
 ### 5.2 Pmacs bindings

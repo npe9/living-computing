@@ -62,8 +62,10 @@ What it does now (the drive, `simpos_files_<n>_<step>.png` in
 | 12 | make | `Directory Name > work`, `Made !`, `work>` listed |
 | 13 | abort | the manipulator's two windows taken away; the Pmacs window stays (its own process) |
 
-`copy to fdd`, `pattern search` and `to whiteboard` answer `<item>: not
-stood in.` (OURS): there is no floppy, search dialogue or whiteboard.
+`copy to fdd` and `pattern search` answer `<item>: not
+stood in.` (OURS): there is no floppy or search dialogue. `to whiteboard`
+(2026-12-14) writes the file's full pathname to the SIMPOS whiteboard and
+answers `Written to the whiteboard` (the object INFERENCE; shell.md §2.5).
 `refresh` lists the directory again. A destination may be a name in the
 same directory or a full path.
 

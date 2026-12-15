@@ -178,6 +178,9 @@ attribute sheet := [];
 % chosen (every event is then ignored); `collections`, how many times
 % `garbage collection` has been chosen (the model collects nothing).
 attribute shut := no, collections := 0;
+% 2026-12-14, OURS: the whiteboard (whiteboard/2) and the instance
+% get_instance/2 answers, 0 until first asked for.
+attribute whiteboard := 0, instance := 0;
 % Step 3m, OURS: `keyboard`, a stream of the character codes typed (the
 % keyboard handler's output, B4: its class is lost), read by the selected
 % window (standard_io_window.esp) until window M7, since then holding only
@@ -514,6 +517,42 @@ attribute shut := no, collections := 0;
         Class!menu := Menu,
         :draw_status(Class);
 
+% THE WHITEBOARD (2026-12-14; standin/whiteboard.esp has the sources).
+% :whiteboard(#coordinator, ^WB) -- USAGE (kappa2 user_if/pb/pcn.esp:4840
+% `:whiteboard(#coordinator, Whiteboard)`, then :write/2 on it): the
+% system's one whiteboard, made at the first request (OURS: when).
+% PRINTED that the coordinator has it: TR-061 PDF p12 Fig. 1 (coordinator
+% has-a whiteboard), PDF p7.
+% LABEL: INFERENCE (selector USAGE; that it is one object for the whole
+% system, from TR-061 "the Coordinator's whiteboard"; body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:whiteboard(Class, WB) :- Class!whiteboard == 0, !,
+        :create(#whiteboard, WB), Class!whiteboard := WB;
+:whiteboard(Class, WB) :- WB = Class!whiteboard;
+% :get_instance(#coordinator, ^C) -- USAGE (cal-esp deb2.12/dmenu.esp:865,
+% kwic-esp src/searchMan.esp:278): the coordinator object.  Here the
+% coordinator's state is in its class slots (see the head), so the
+% instance is a handle made once that answers for them (OURS).
+% LABEL: INFERENCE (selector USAGE; body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:get_instance(Class, C) :- Class!instance == 0, !,
+        :new(Class, C), Class!instance := C;
+:get_instance(Class, C) :- C = Class!instance;
+% :host_clipboard(#coordinator, String) -- OURS (selector and body): the
+% live view's bridge (tools/simpos_live.py, OURS): the Mac's clipboard
+% text, a string, written to the whiteboard as an object of the host.
+% LABEL: OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:host_clipboard(Class, S) :- :whiteboard(Class, WB), :write(WB, S);
+
+instance
+
+% :get_whiteboard(C, ^WB) -- USAGE (cal-esp deb2.12/dmenu.esp:866, on the
+% instance get_instance/2 answers): the coordinator's whiteboard.
+% LABEL: INFERENCE (selector USAGE; body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:get_whiteboard(_, WB) :- :whiteboard(#coordinator, WB);
+
 local
 
 value(V, V);
@@ -522,6 +561,8 @@ value(V, V);
 % writers that may now write and offers a pending notify window)
 handle(Class, invoke_system_menu) :- !,
         open_menu(Class);
+handle(Class, {whiteboard, S}) :- !,
+        :host_clipboard(Class, S);
 handle(Class, {key, Code}) :- !,
         key(Class!selected, Code, Class);
 handle(Class, {select, Label}) :- !,

@@ -205,6 +205,31 @@ What to do:
   the server resets when its last client leaves, and setxkbmap's layout
   is lost. No source change was needed for Linux. Screens:
   `../docs/simpos/screens/live_keyboard_1_linux_jp.png`, `live_keyboard_2_kana.png`.
+- **The whiteboard and the Mac clipboard** (2026-12-14;
+  `standin/whiteboard.esp`, `docs/simpos/subsystems/shell.md` §2.5). The
+  SIMPOS whiteboard is one shared object that every tool can put on and
+  take off (TR-061, TR-057 p8). Put something on it with Pmacs's EDITOR
+  MENU `To Whiteboard` (the region, between the mark C-@ and the point),
+  control#"w" in the debugger or another line-input window (the line
+  typed so far), the Debugger Menu's `To whiteboard` (a variable's
+  value), or the file manipulator's `to whiteboard` (the file's
+  pathname). Take it off with Pmacs's `From Whiteboard`, control#"r" in a
+  line-input window (typed in as text; a line break becomes a space), the
+  Debugger Menu's `From whiteboard` (into a variable you name), or the
+  inspector's `from_WB` (looking leaves it on). A read takes the object
+  off (DERIVED from the held CAL debugger; an owner decision, shell.md
+  §2.5), so paste once per copy. In Pmacs, C-w and C-r stay kill-region
+  and search-backward: paste there from the EDITOR MENU.
+  The bridge to the Mac (OURS): **Cmd-C in any Mac application** puts
+  that text on the whiteboard (the viewer sees the clipboard change, or
+  the window coming to the front); Cmd-V in the viewer puts the Mac's
+  clipboard on it again. Anything a SIMPOS tool puts on the whiteboard
+  goes to the **Mac clipboard** at once, so Cmd-V in a Mac application
+  pastes it. Text goes as JIS: Japanese stays Japanese; a character JIS
+  X 0208 does not have becomes 〓; full-width letters come back as ASCII.
+  A non-text object (a window object, a list) goes to the Mac as its
+  printed form, e.g. `$my_window` (an owner decision, `psi/clipboard.py`).
+  Checked headless with hand-like timing: `test_whiteboard.py`.
 - **Save memory**: 1,310,720 words since 2026-12-13 (16 screens,
   INFERENCE from TM-225 p10; `docs/simpos/subsystems/window.md` "Save
   memory size"), so many overlapping windows can be raised; until then
