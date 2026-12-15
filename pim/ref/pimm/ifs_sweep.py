@@ -59,7 +59,7 @@ flat in HOME, as a tree below it (HOME>prog>compile>X) or in an absolute
 directory it names (serve(), install_listing()); text in 7-bit JIS is
 served as EUC (jis_to_euc).  What the runner adds, each OURS and in
 docs/ifs_apps.md 1: the package work typed first (WORK), R7G's collector
-with a 50M-cell limit (run_row), FEP services fep.py lacks
+with a 40M-cell limit (run_row; 50M until 2026-12-15), FEP services fep.py lacks
 (install_write_files; since 2026-11-27 also the root and the
 directories on the way, 237 with any wildcard, versioned opens, "..",
 221 on a written file: install_listing, checked by services_check), for a Listener take the file's commands typed
@@ -137,7 +137,7 @@ import longrun_ipl as L  # noqa: E402
 import pimm  # noqa: E402
 
 IFS = os.path.join(HERE, '..', '..', 'docs', 'nonlocal', 'ifs')
-HEAP_LIMIT = 50_000_000   # cells; why this size: run_row
+HEAP_LIMIT = 40_000_000   # cells; why this size: run_row (50M until 2026-12-15)
 
 _tars = {}
 
@@ -629,7 +629,18 @@ def run_row(m, loaded, kind, row):
     # collection is made at once.  A first version had 130M: the first
     # collection then came near the memory's end with no room for its
     # to-space (`gc: the to-space is full`, aya, laputa) or not at all
-    # (`heap full`, mgtp_n, alignsa), OBSERVED 2026-11-26
+    # (`heap full`, mgtp_n, alignsa), OBSERVED 2026-11-26.
+    # 40M since 2026-12-15 (OURS, the runner's arithmetic): the
+    # collector puts the to-space at the bottom only when hp - lo <=
+    # lo - base, and a collection asked for at the limit less the
+    # insurance leaves both sides about L, so which side wins is chance
+    # (rodin at 50M: 49,995,918 against 49,995,916 cells, OBSERVED).  When
+    # the bottom loses, the copy goes above hp, near base + 2L, and the
+    # heap then grows to 3L: past the memory's 134.2M cells at 50M (the
+    # plain `heap full` of rodin, laputa, ...), inside it at 40M (3L =
+    # 120M, room left for the live part).  The first collection's
+    # copy, above the prompt's 80.9M, still leaves L above it.  rodin
+    # then compiles to its end (847,808,363 instructions, 17 collections)
     m.heap_limit = row.get('heap_limit', HEAP_LIMIT)
     m.gc_paths = None
     served = serve(row)

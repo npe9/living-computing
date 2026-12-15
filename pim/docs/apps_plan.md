@@ -227,6 +227,13 @@ Ordered:
    an owner decision on the index rule, `ifs_apps.md` §4); its second
    try p_chal_gdcc3, a 16-PE query, is a deferred multi-PE row, owner
    2026-11-30).
+   **Status 2026-12-15 (`ifs_apps.md` §9):** colodex runs to its end
+   (the guard `complement` added to pimm.py); the runner's heap limit
+   is 40M (the 50M limit's to-space arithmetic overran the memory), and
+   rodin and rodin+alt compile to the end of `rodin.com`; laputa is past
+   its memory stop and spends a 2G budget; dulcinea's stop is a model
+   one (set_string_element copying a string per call with no goal
+   switch before the limit), left open.
 2. **The 27 undetermined**, after E1.
 3. **MGTP's reduction count** (21,497 vs the manual's 18,759; R9's open
    item): the first candidate for RUNS-MATCHES.

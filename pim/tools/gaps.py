@@ -643,8 +643,10 @@ ORDER = [
     ('U4b stage 2 (goal-argument and structure writes: the write-only CU adapter), then stage 3 '
      '(split-phase read, the Bluespec S stage) (ref/pu/readme/u4b.md; F5 batched at milestones)',
      ['U4-2', 'U4-3']),
-    ('PIMOS sweep: the one-row stops (apps_plan.md section 2 item 1), then E1 speed for the undetermined '
-     'rows', ['APP-S:rodin']),
+    ('PIMOS sweep: the one-row stops (apps_plan.md section 2 item 1; colodex and rodin done 2026-12-15, '
+     'ifs_apps.md section 9; dulcinea next: set_string_element copying with no goal switch, a model '
+     'and core change), then E1 speed for the undetermined rows (laputa past its heap stop)',
+     ['APP-S:dulcinea', 'APP-S:laputa']),
     ('The multi-core sidequest\'s leftovers (owner 2026-12-10; S0-S5 done, docs/multicore_demo.md): '
      'priorities per PE, the stale-hook rule in the Bluespec core', ['MCORE-1']),
     ('Acquisition, owner letters (no contact by agents): the PU microassembler definition file and '

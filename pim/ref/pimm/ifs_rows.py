@@ -42,7 +42,7 @@ PINNED = {
     'aya': ('STOPS', 'missing: !ERROR! unable to open file : ayaparse'),
     'aya+alt': ('STOPS', 'memory: the heap full'),
     'gdcc': ('RUNS-DIFFERS', '-'),
-    'laputa': ('STOPS', 'memory: the heap full'),
+    'laputa': ('BUDGET', 'budget'),
     'multialign': ('RUNS-NO-ORACLE', '-'),
     'multialign+alt': ('RUNS-NO-ORACLE', '-'),
     'multialign_run': ('STOPS', 'memory: the heap full'),
@@ -61,8 +61,8 @@ PINNED = {
     # owner) its `Error> multiply_keyed_bag` report is the stop, no
     # longer RUNS-NO-ORACLE
     'mmi': ('STOPS', 'failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp'),
-    'rodin': ('STOPS', 'memory: the heap full'),
-    'rodin+alt': ('STOPS', 'memory: the heap full'),
+    'rodin': ('RUNS-NO-ORACLE', '-'),
+    'rodin+alt': ('RUNS-NO-ORACLE', '-'),
     'dulcinea': ('STOPS', 'memory: the heap full'),
     'dulcinea+alt': ('STOPS', 'memory: the heap full'),
     'aligndp': ('NEEDS-SIMPOS', 'budget'),
@@ -295,8 +295,12 @@ def define_rows(row0, archive):
         typed=['compile([{KL1}])'],
         note='"compile every file" (INSTALL:23); the example needs all 55 (60,483 lines)',
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
-        # it ends at 301,160,852 instructions (heap full): the budget is above that
-        budget=400_000_000)
+        # it ended at 301,160,852 instructions (heap full, the runner's 50M
+        # limit).  With 40M (2026-12-15) it is past that and still compiling
+        # at 2G (in m_dict170.kl1;
+        # 37 collections, 11.6M cells live at the last): BUDGET, its end not
+        # observed.  The budget is that run's
+        budget=2_000_000_000)
     row('multialign', no=75, archive='exper-apps/pimos/multialign.tar.Z',
         doc='INSTALL:32-34; DOC.pia:27-123',
         serve=[(r'^src/[^/]+$', None)],
@@ -387,15 +391,18 @@ def define_rows(row0, archive):
         note='rodin.sav is damaged (a JIS text conversion put ESC $ B before the magic): '
              'rebuilt from source as INSTALL:122-130 says',
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
-        # it ends at 250,178,389 instructions (heap full): the budget is above that
-        budget=300_000_000,
+        # it ended at 250,178,389 instructions (heap full, the runner's 50M
+        # limit); with 40M (2026-12-15, ifs_sweep.run_row) the take compiles
+        # every file to the end of rodin.com at 847,808,363, the +alt row
+        # 846,183,039 (nothing left to run): the budget is above that
+        budget=1_000_000_000,
         alt=['listener', '{TAKE prog>compile>rodin}'])
     row('dulcinea', no=42, archive='natural-lang/pimos/dulcinea.tar.Z',
         doc='INSTALL:6-9; install.com:1-23; doc/manual-e:11-37',
         serve=[(r'^(rosi|Bel|soc1|soc2|sancho|dul)/', '/'), (r'^(install\.com|aliases)$', None)],
         typed=['listener', 'take "install.com".'],
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
-        # it ends at 105,039,404, the +alt row 407,135,418 instructions (heap full): the budget is above that
+        # it ends at 105,039,404 (105,053,615 at the 40M limit, 2026-12-15), the +alt row 407,135,418 instructions (heap full): the budget is above that
         budget=450_000_000)
     # ================= KL1 half of an application with an ESP half ===
     for name, no, arc, serve, typed, doc in [
