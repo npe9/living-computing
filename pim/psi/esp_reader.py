@@ -341,6 +341,13 @@ class Reader:
             self.take(')')
             return t
         if v == '{':
+            if self.peek()[1] == '}':
+                # `{}`: the empty vector, as espc compiles it in a body
+                # (pmi b0, kl0_opcodes.tsv).  INFERENCE for the reader
+                # (2026-12-15, HELD USE cil cil_pst.spec:245 `mk_pst({},
+                # x(_,_)):-!.`); before, `unexpected '}'`
+                self.take()
+                return K.Vec([])
             return K.Vec(self.args('}'))
         if v == '[':
             if self.peek()[1] == ']':
@@ -402,10 +409,17 @@ TOKEN_OPS = re.compile(r'''
 PREFIX_TYPES, INFIX_TYPES, POSTFIX_TYPES = ('fx', 'fy'), ('xfx', 'xfy', 'yfx'), ('xf', 'yf')
 
 
-def tokens_ops(text):
+def tokens_ops(text, ends=None):
     """tokens of TEXT read with an operator pool: symbol-character atoms
-    are tokens, and `-N` after an operand is `-` and N (module doc)"""
+    are tokens, and `-N` after an operand is `-` and N (module doc).
+    ENDS, a list, gets each token's end offset in TEXT (CIL 2026-12-15:
+    psi/mendels_simpos.py read_one finds the text after a term by them;
+    before, it matched the text again token by token, one short for each
+    `-N` split here, and the next clause lost its first token: HELD cil
+    cil_tst.spec `same_vector(N-1, X, Y).` then `same_vector(-1,_,_)`)"""
     i, out = 0, []
+    if ends is None:
+        ends = []
     while i < len(text):
         mt = TOKEN_OPS.match(text, i)
         if not mt:
@@ -424,20 +438,20 @@ def tokens_ops(text):
                 and (out[-1][0] in ('atom', 'qatom', 'var', 'num', 'flt', 'str')
                      or out[-1][1] in (')', ']', '}'))):
             out.append(('sym', '-'))
+            ends.append(i)
             v = v[1:]
         out.append((k, v))
+        ends.append(i)
     return out
 
 
 # a pool's default (module doc, "The pool's default"): the system
 # operators, (name, type, priority) as esplex.SYSTEM_TABLE
 SYSTEM_OPS = list(esplex.SYSTEM_TABLE)
-# CIL (IFS No.40, 2026-12-15): `` beside ` (fx 999, the printed table's
-# row, program-e.tex:7852).  The manual names `` as the all-level
-# suppression operator in prose (program-e.tex:7777-7779), not in the
-# table; INFERENCE: of ` 's type and priority.  HELD USE: the SPEC sources
-# (cil ms_etl.esp:83 `X == (``)`, the .spec files the SPEC compiler reads)
-SYSTEM_OPS.append(('``', 'fx', 999))
+# (CIL, 2026-12-15: `` is not added.  The SPEC sources write it only as
+# ``(Term), a functional term (OpReader.primary_p), and the class terms
+# written back for espc then keep the functional form, which espc reads
+# as its one `` (psi/cil.py unsuppress))
 
 
 def kind_of(typ):
@@ -533,6 +547,16 @@ class OpReader(Reader):
             # is not a prefix operator, a functional term as before
             if k == 'atom' and nxt[1] == '(' and not (nxt[0] == 'lpar' and 'prefix' in defs):
                 return Reader.primary(self), 0
+            # CIL (IFS No.40, 2026-12-15): a symbol-character operator
+            # then `(` with no space is a functional term, as a name is:
+            # HELD cil cil_pst.spec:735-736 `Y = ^(`(X - Z),_)` (^ only
+            # infix, xfy 200) and cil_tst.spec `@@(Pst,Type)`, `<=(Type,
+            # PstVector)`, which the SPEC compiler reads with gett/4.
+            # INFERENCE (Prolog's rule, as for a name above); before, a
+            # syntax error, and a prefix one applied to the bracketed term
+            # (the same term for one argument)
+            if k == 'sym' and nxt == ('punct', '('):
+                return Reader.primary(self), 0
             pre = defs.get('prefix')
             if pre is not None and pre[0] <= maxp and self.can_start(nxt):
                 p, typ = pre
@@ -552,7 +576,9 @@ class OpReader(Reader):
                 raise ValueError('reader: operator %r as an atom where %d is the most' % (v, maxp))
             self.take()
             return K.Atom(v), ap
-        if k == 'sym':
+        if k == 'sym' and (self.t[self.i + 1] if self.i + 1 < len(self.t) else None) != ('punct', '('):
+            # (a symbol name then `(` with no space: a functional term,
+            # Reader.primary; CIL 2026-12-15, as above)
             self.take()
             return K.Atom(v), 0
         return Reader.primary(self), 0

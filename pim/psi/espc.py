@@ -4196,7 +4196,11 @@ def source_refusals(defs, path):
         for line, why in d['unparsed']:
             bad.append('%s line %s: %s' % (d['name'], line, why))
         for c in d['clauses']:
-            if c['name'] in BODY_ONLY_HEADS:
+            # \+ heads a lost body as \+/1; a \+/2 is a definition of the
+            # predicate (HELD cil cil_prg.spec:74-77, `:-view (\+)/1.` and
+            # `\+(_).`, which the SPEC back end makes a method and a local
+            # predicate '\+'(Goal, Object); 2026-12-15)
+            if c['name'] in BODY_ONLY_HEADS and not (c['name'] == '\\+' and len(c['head']) != 1):
                 bad.append('%s: a clause headed by %s/%d (a body whose head is lost, perhaps in a comment)'
                            % (d['name'], c['name'], len(c['head'])))
     return bad

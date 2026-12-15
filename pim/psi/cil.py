@@ -538,6 +538,8 @@ FORWARD_SRC = """class cil_simpos has
 :hash_add_contents_with_key(C, I, L) :- add_pairs(L, I);
 :process_catch_for_specified_throw(C, P, O, M, A, T) :- :refute(O, M, A);
 :window_activate(C, W, How) :- :activate(W);
+:list_add_contents(C, L, []) :- !;
+:list_add_contents(C, L, [X | Xs]) :- :add(L, X), :list_add_contents(C, L, Xs);
 :window_putt3(C, W, T, VI) :- :putt(W, T);
 :window_putt4(C, W, T, VI, NVI) :- :putt(W, T), NVI = VI;
 local
@@ -568,6 +570,11 @@ FORWARD = {
          'HELD USAGE cil ms_msm.esp message_boy putt/3 (:546-560), `:putt(Window, Term, VI)` with the '
          'variable-name table VI of the reader (gett/4); INFERENCE: Term written with those names.  OURS: '
          'written as putt/2 writes it (variables A, B, ...), the table not used'),
+    ('simpos##list', 'instance', 'add_contents', 2):
+        ('list_add_contents',
+         'HELD USAGE cil ms_mdm.esp :2366 and :2401, `:add_contents(Use_pool, Use_list)` on a list '
+         'made with :create(#list, Pool), the modules a module uses or is with; INFERENCE: each element '
+         'added at the end, in order (as add/2, psi/standin/list.esp)'),
     ('simpos##pmacs_window', 'instance', 'putt', 4):
         ('window_putt4', 'as putt/3, the table passed on unchanged (OURS)'),
 }
@@ -597,6 +604,12 @@ def forward(method, n):
 # arity is a built-in espc compiles (espc.BUILTINS, LEVEL_CUTS,
 # ARITH_BUILTINS, COMPARE_BUILTINS: the built-ins with an opcode), /3 the
 # same for a name and arity.  Body OURS (Python, builtin_is_builtin)
+# hash_set (SIMPOS's set class; not printed or held).  HELD USAGE: cil
+# cil_esp.esp put_slot/2, put_nature/2 (:326-346), `:create(#hash_set, S),
+# :add(S, X)`, and add_attribute/2, add_nature/2 (:350-370) `:get_contents
+# (S, List)`: the slots and natures a CIL class collects.  INFERENCE: a set
+# (an element added twice is there once, compared with ==); the order of
+# get_contents/2 UNKNOWN, OURS the order added.  Body OURS
 SIMPOS_SRC = """class code_conversion_utility has
 end.
 class builtin has
@@ -625,6 +638,19 @@ put([{K1, _} | L], K, V, [{K, V} | L]) :- K1 == K, !;
 put([P | L], K, V, [P | L1]) :- put(L, K, V, L1);
 get([{K1, V1} | _], K, V) :- K1 == K, !, V = V1;
 get([_ | L], K, V) :- get(L, K, V);
+end.
+class hash_set has
+:create(C, S) :- :new(C, S);
+instance
+attribute members := [];
+:add(S, X) :- in(S!members, X), !;
+:add(S, X) :- S!members := [X | S!members];
+:get_contents(S, L) :- reverse(S!members, [], L);
+local
+in([Y | _], X) :- Y == X, !;
+in([_ | L], X) :- in(L, X);
+reverse([], L, L) :- !;
+reverse([X | L], A, R) :- reverse(L, [X | A], R);
 end.
 """ + FORWARD_SRC
 
@@ -1115,6 +1141,50 @@ MODELS[('simpos##code_conversion_utility', 'class', 'string_to_vector', 3)] = cc
 MODELS[('simpos##code_conversion_utility', 'class', 'vector_to_string', 3)] = cc_vector_to_string
 
 
+def macro_constant(K, t):
+    """the value of a constant macro term (#"c", key#lf, control#"c",
+    pf#N, mouse#B, meta#"c" ...) as espc compiles it, or None"""
+    import espc
+    t = K.deref(t)
+    f = K.deref(t.args[0]) if isinstance(t, K.Vec) and t.args else None
+    if not (isinstance(f, K.Atom) and f.name == '#'):
+        return None
+    args = [K.deref(a) for a in t.args[1:]]
+    if len(args) == 1:
+        a = args[0]
+        if isinstance(a, K.Str) and len(a.codes()) == 1:
+            return a.codes()[0]
+        return None
+    fam, b = args
+    if not isinstance(fam, K.Atom):
+        return None
+    if fam.name == 'string' and isinstance(b, K.Str):
+        # string#"..." the 16-bit string itself (espc classify/2, PRINTED
+        # program-e.tex); the reader already made the string 16-bit
+        return b
+    if isinstance(b, K.Atom):
+        bt = ('atom', b.name)
+    elif isinstance(b, int):
+        bt = ('num', str(b))
+    elif isinstance(b, K.Str) and len(b.codes()) == 1:
+        c = b.codes()[0]
+        if c >> 8 not in (0x21, 0x23):
+            return None
+        ch = K._letter(c)
+        if len(ch) != 1:
+            return None
+        bt = ('str', ch)
+    else:
+        return None
+    try:
+        r = espc.key_constant(fam.name, bt)
+    except Exception:
+        return None
+    if r is None:
+        return None
+    return K.Atom(r[1]) if r[0] == 'atom' else r[1]
+
+
 def strip_suppressor(t):
     """T with every ``(X) replaced by X (install_models: the library's
     class terms from the SPEC back end)"""
@@ -1127,6 +1197,94 @@ def strip_suppressor(t):
     if isinstance(t, K.Cons):
         return K.Cons(strip_suppressor(t.args[0]), strip_suppressor(t.args[1]))
     return t
+
+
+def unsuppress(t):
+    """the class term T from the SPEC back end with each `` (deep macro
+    suppression) at a method, head or goal written so espc reads the same
+    term: ``(G) becomes G with each compound argument in `` (espc keeps a
+    ``(Term) argument as written, espc.classify).  HELD COPY ds_bep.esp
+    suppress_methods/2, suppress_local_clause/2, suppress_body/2 (:493-
+    528): each method ``(M), each local head ``(H), each body goal ``(G),
+    and `:refute(O, P, ``(A))` with only the argument suppressed.  PRINTED
+    (ESP manual program-e.tex:7770-7779): `` suppresses every macro in its
+    term, so a goal's `X/Y` is the structure, not a division (OBSERVED
+    2026-12-15: with every `` removed, cil_pst.spec add_bq/3 `unify(X,
+    `(L/V))` compiled as a division and was refused).  INFERENCE: the
+    `` on a method, head or goal reaches the library's expander as written
+    (the library is lost).  OURS: the term written back as text"""
+    import kl0 as K
+    STRUCT = (';', 'instance', 'local')
+
+    def fn(x):
+        x = K.deref(x)
+        if isinstance(x, K.Vec) and x.args and isinstance(K.deref(x.args[0]), K.Atom):
+            return K.deref(x.args[0]).name
+        return None
+
+    def sup(x):
+        x = K.deref(x)
+        return K.deref(x.args[1]) if fn(x) == '``' and len(x.args) == 2 else None
+
+    def prot(a):
+        a = K.deref(a)
+        if sup(a) is not None or not (isinstance(a, K.Cons) or (isinstance(a, K.Vec) and a.args)):
+            return a
+        return K.Vec([K.Atom('``'), a])
+
+    def goal(g):
+        g = K.deref(g)
+        f = fn(g)
+        if f == ':' and len(g.args) == 2:
+            return K.Vec([g.args[0], goal(g.args[1])])
+        if isinstance(g, K.Vec) and g.args:
+            return K.Vec([g.args[0]] + [prot(a) for a in g.args[1:]])
+        return g
+
+    def deep(x):
+        x = K.deref(x)
+        if sup(x) is not None:
+            return deep(sup(x))
+        if fn(x) in (':-', ',', ';', '->'):
+            return K.Vec([x.args[0]] + [deep(a) for a in x.args[1:]])
+        return goal(x)
+
+    def head(h):
+        return goal(sup(h)) if sup(h) is not None else h
+
+    def body(b):
+        b = K.deref(b)
+        if sup(b) is not None:
+            return deep(sup(b))
+        f = fn(b)
+        if f in (',', ';', '->'):
+            return K.Vec([b.args[0]] + [body(a) for a in b.args[1:]])
+        if f in ('not', 'bind_hook') and len(b.args) >= 2:
+            return K.Vec(list(b.args[:-1]) + [body(b.args[-1])])
+        return b
+
+    def part(x):
+        x = K.deref(x)
+        if sup(x) is not None:
+            return deep(sup(x))
+        if fn(x) == ':-' and len(x.args) == 3:
+            return K.Vec([x.args[0], head(x.args[1]), body(x.args[2])])
+        return x
+
+    def walk(x):
+        x = K.deref(x)
+        if fn(x) in STRUCT:
+            return K.Vec([x.args[0]] + [walk(a) for a in x.args[1:]])
+        if isinstance(x, K.Cons):
+            return K.Cons(walk(x.args[0]), walk(x.args[1]))
+        return part(x)
+
+    t = K.deref(t)
+    # {class, {has, Name, Body}}: Body walked
+    if fn(t) == 'class' and fn(t.args[1]) == 'has':
+        has = K.deref(t.args[1])
+        return K.Vec([t.args[0], K.Vec([has.args[0], has.args[1], walk(has.args[2])])])
+    return walk(t)
 
 
 def install_models(m):
@@ -1160,7 +1318,7 @@ def install_models(m):
 
     def unsuppressed(m):
         import kl0 as K
-        m.x[1] = strip_suppressor(m.x[1])
+        m.x[1] = unsuppress(m.x[1])
         name = K.deref(m.x[0])
         r = held_mct(m)
         # the class's package: the name catalogue_class/2 was just given
@@ -1182,6 +1340,26 @@ def install_models(m):
     # the package being catalogued (the same rule the librarian model uses
     # for one class, librarian_simpos entry_named, catalogue_current); kept
     # here per name (OURS), the shared model unchanged
+    # esp_macro_expander expand_goals/3 on a constant macro: CIL's syntax
+    # module (HELD cil_esp.esp syntax/4, :157-196) hands the expander each
+    # ``(#"c"), ``(key#Name), ``(control#"c"), ``(pf#N), ``(mouse#B) ...
+    # it meets in a CIL program and puts the value in the clause.  The
+    # shared model refuses every operator form (its expansion not stood
+    # in).  INFERENCE: the value is the one espc gives the same macro in
+    # an ESP program (psi/espc.py key_constant/2, jis_code/1: #"c" the
+    # character's code; the key#/pf#/control# values OURS as there); kept
+    # in the driver, the shared model unchanged; any other form still
+    # goes to it (and is refused)
+    E = ('simpos##esp_macro_expander', 'instance', 'expand_goals', 3)
+    held_expand = m.models[E]
+
+    def expand_goals(m):
+        import kl0 as K
+        v = macro_constant(K, strip_suppressor(m.x[0]))
+        if v is None:
+            return held_expand(m)
+        return m.proceed() if m.unify(m.x[1], v) else m.fail()
+    m.models[E] = expand_goals
     R = ('simpos##library', 'class', 'register', 2)
     held_reg = m.models[R]
 
