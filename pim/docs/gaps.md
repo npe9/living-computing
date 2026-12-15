@@ -17,7 +17,7 @@ the source file has the detail.
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
 | apps PIMOS | 95 | 0 | 0 | 95 |
-| apps both | 27 | 0 | 0 | 27 |
+| apps both | 26 | 0 | 0 | 26 |
 | apps SIMPOS | 16 | 0 | 0 | 16 |
 | apps other | 3 | 0 | 0 | 3 |
 | census classes | 1 | 94 | 0 | 95 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **318** | **363** | **63** | **744** |
+| **all** | **317** | **363** | **63** | **743** |
 
 ## What next, in order (across tracks)
 
@@ -294,11 +294,10 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-U:parallel | PIMOS src_util/parallel | BUILD | NOT-RUN: not run; esp 0, kl1 3, c/h 0 | serve as home files, compile and load (B3), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-U:plib | PIMOS src_util/plib | BUILD | NOT-RUN: not run; esp 0, kl1 14, c/h 0 | serve as home files, compile and load (B3), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 
-### apps both (27)
+### apps both (26)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
-| APP-S:colodex | colodex (No. 66) | BUILD | STOPS: STOPS: model: complement at 50634394 (217,345,765 instr.) (ifs_apps.md §3); +alt: model: complement at 50632773 | model: complement at 50634394; ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:dulcinea | dulcinea (No. 42) | BUILD | STOPS: STOPS: memory: RuntimeError: heap full: past the heap limit (105,039,404 instr.) (ifs_apps.md §3); +alt: memory: Runt... | memory: RuntimeError: heap full: past the heap limit; ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO... | `docs/run_everything_plan.md` |
 | APP-S:aligndp | aligndp (No. 55) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:alignsa | alignsa (No. 56) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |

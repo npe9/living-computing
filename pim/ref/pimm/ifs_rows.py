@@ -51,8 +51,8 @@ PINNED = {
     'ldlib+alt': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
     'ldlib_mended': ('STOPS', 'compile: !ERROR! invalid macro argument: vector'),
     'ppss': ('STOPS', 'model: a variable goals wait on bound to a merger input: not read on the firmware'),
-    'colodex': ('STOPS', 'model: complement at N'),
-    'colodex+alt': ('STOPS', 'model: complement at N'),
+    'colodex': ('RUNS-NO-ORACLE', '-'),
+    'colodex+alt': ('RUNS-NO-ORACLE', '-'),
     # mmi, mssd: since the float stubs (2026-11-30) b_floating_point_multiply
     # waits on its unbound input (asm/pimm_stubs.py FLOAT_FORMS) and the
     # runs spend their budgets; before, both stopped there (no stub).
@@ -366,7 +366,10 @@ def define_rows(row0, archive):
         typed=['listener', 'take("s.com").', 'test_ex:t.'],
         note='the Par-Par part, the KL1-alone goal test_ex:t (readme:117-133)',
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
-        # it ends at 217,345,765, the +alt row 217,233,847 instructions (a model stop): the budget is above that
+        # it ended at 217,345,765, the +alt row 217,233,847 instructions (a model
+        # stop, the guard complement); since the guard (2026-12-15) it ends at
+        # 217,433,807, the +alt row 217,321,889 (nothing left to run, the
+        # Listener's 931 goals waiting, as mgtp_n's): the budget is above that
         budget=250_000_000)
     row('mmi', no=71, archive='exper-apps/pimos/mmi.tar.Z',
         doc='README:120-176',

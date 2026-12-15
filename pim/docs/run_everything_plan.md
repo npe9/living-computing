@@ -130,7 +130,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | S:dpool | dpool (No. 86) | `ifs/symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | PIMOS | STOPS | STOPS: failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2 (14,822,099 instr.) (ifs_apps.md §3) | failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2 | RUNS-NO-ORACLE |  |
 | S:ldlib | ldlib (No. 74) | `ifs/symbolic-proc/pimos/ldlib.tar.Z` | PIMOS | STOPS | STOPS: compile: !ERROR![misc.kl1@0] *** Syntax Error *** (80,000,001 instr.); ldlib_mended: STOPS (ifs_apps.md §3); +alt: compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | RUNS-NO-ORACLE |  |
 | S:ppss | ppss (No. 30) | `ifs/solver-prover/pimos/ppss.tar.Z` | PIMOS | STOPS | STOPS: model: a variable goals wait on bound to a merger input: not read on the firmware (195,974,854 instr.) (ifs_apps.md §3) | model: a variable goals wait on bound to a merger input: not read on the firmware | RUNS-NO-ORACLE |  |
-| S:colodex | colodex (No. 66) | `ifs/exper-apps/pimos/colodex.tar.Z` | both | STOPS | STOPS: model: complement at 50634394 (217,345,765 instr.) (ifs_apps.md §3); +alt: model: complement at 50632773 | model: complement at 50634394; ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
+| S:colodex | colodex (No. 66) | `ifs/exper-apps/pimos/colodex.tar.Z` | both | DONE | RUNS-NO-ORACLE (217,433,807 instr.) (ifs_apps.md §3) | none (done bar met); ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:mmi | mmi (No. 71) | `ifs/exper-apps/pimos/mmi.tar.Z` | PIMOS | STOPS | STOPS: failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0,model(condTBL,qualTBL,swTBL,p (120,697,672 instr.) (ifs_apps.md §3) | failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0 | RUNS-NO-ORACLE |  |
 | S:rodin | rodin (No. 70) | `ifs/exper-apps/pimos/rodin.tar.Z` | PIMOS | STOPS | STOPS: memory: RuntimeError: heap full (250,178,389 instr.) (ifs_apps.md §3); +alt: memory: RuntimeError: heap full: past the heap limit | memory: RuntimeError: heap full | RUNS-NO-ORACLE |  |
 | S:dulcinea | dulcinea (No. 42) | `ifs/natural-lang/pimos/dulcinea.tar.Z` | both | STOPS | STOPS: memory: RuntimeError: heap full: past the heap limit (105,039,404 instr.) (ifs_apps.md §3); +alt: memory: RuntimeError: heap full | memory: RuntimeError: heap full: past the heap limit; ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
@@ -540,11 +540,11 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 54 | 0 | 2 | 18 | 0 | 2 | 76 | 62 | 8 |
+| DONE | 54 | 1 | 2 | 18 | 0 | 2 | 77 | 62 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 15 | 0 | 0 | 1 | 17 | 0 | 0 |
 | RUNS-DIFFERS | 18 | 0 | 0 | 0 | 0 | 0 | 18 | 14 | 0 |
-| STOPS | 45 | 2 | 0 | 3 | 0 | 0 | 50 | 39 | 0 |
+| STOPS | 45 | 1 | 0 | 3 | 0 | 0 | 49 | 39 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 21 | 0 | 0 | 0 | 0 | 21 | 0 | 0 |
 | NEEDS-OTHER | 3 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
