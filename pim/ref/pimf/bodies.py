@@ -89,40 +89,32 @@ def strg_record_free(m, rec, first=None):
     k = ln + 1 if ln < 8 else 5 + ln.bit_length()
     if ln >= 8 and 'cval_strg_class_minus1' in pimf.INJECTED:
         k -= 1                  # the old reading, 4 + the bit length of L
-    if k > 13 and 'cval_strg_cap_off' not in pimf.INJECTED:
-        # F4 twenty-second milestone (OBSERVED ipl:boot/0 67547, L 1987,
-        # HELD 18 words .. 30c0-30c4 30a0 30a7 3097 3098: the record onto
-        # (10 : d)): the multiway 30c4 'jump 30a0 | jr' has five rows,
-        # 30a0-30a4 = (10 : d) .. (10 : a), R1b, so the class stops at d
-        # (13) (INFERENCE from the table's extent; only L 1987 run above
-        # 13; row 30a4 since the twenty-third milestone).
-        # Injection 'cval_strg_cap_off'
-        k = 13
     # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 13183658, L 940,
-    # HELD 18 words, (10 : d) as L 1987): a length not run by itself takes
-    # the class formula above.  INFERENCE for each length first met by the
-    # rule (listed in f4.md).  Injection 'cval_strg_rule_off' (only
-    # CVAL_STRG_RUN)
+    # HELD 18 words): a length not run by itself takes the class formula
+    # above.  INFERENCE for each length first met by the rule (listed in
+    # f4.md).  Injection 'cval_strg_rule_off' (only CVAL_STRG_RUN)
     if ln not in CVAL_STRG_RUN and 'cval_strg_rule_off' in pimf.INJECTED:
         raise Unreached('collect_value of a string record of %d words, not run' % ln)
-    # F4 twenty-ninth milestone (ipl:boot/0 23385567, L 1910 = 0x776): the
-    # held words with f4_count's cv_shift / cv_prior readings (30c1 'xr
-    # shift_left' by 24, 30c2 prior) class a record by the leading zeros
-    # of L's low byte: 0x76 -> row 1, (10 : c).  The rule above (5 + the
-    # bit length, capped at d) gives d.  Every L >= 256 run before (420,
-    # 423, 940, 1984, 1987) has bit 7 of its low byte set, so both gave d;
-    # 1910 is the first to separate them.  VPIM's s_ReclaimString
-    # (str_string.psl.c, HELD-SOURCE for the algorithm) reclaims a string of
-    # a page or more by pages, not onto a size-class list, and 30c0 (L >>
-    # 8, CNDF 2) with 30c0 / 30c1's conditional returns looks like that
-    # test; its polarity is not decided.  Two readings disagree here, so
-    # pimf stops (an owner question, f4.md twenty-ninth, section 5).
-    # Injection 'cval_strg_big_off' (the bit-length rule, as before)
-    if ln >= 256 and k != 13 - min(4, 8 - (ln & 0xff).bit_length()) \
-            and 'cval_strg_big_off' not in pimf.INJECTED:
-        raise Unreached('collect_value: a string record of %d words (L >= 256): (10 : %x) by the'
-                        ' bit length, (10 : %x) by the low byte (cv_shift); not decided'
-                        % (ln, k, 13 - min(4, 8 - (ln & 0xff).bit_length())))
+    # F4 thirtieth milestone (owner decision 2026-12-16, "do recommended";
+    # OBSERVED ipl:boot/0 7296, L 423, HELD 11 words 3018 3036 3037 3076
+    # 30b7-30ba 30c0 30c1 3077): a record of 256 words or more goes on no
+    # free list.  30c0 forms CNDF 2 on L >> 8 (f4_count cv_page_cnd,
+    # INFERENCE, word-scoped) and 30c1's 'return?' is taken when L >> 8 is
+    # not zero, back to 3076's call, 3077 end: only the REFo's cell is
+    # freed.  Such strings come off the heap top R1f (vector.py NS_TOP_RUN,
+    # n > 256), never off a class list; VPIM's s_ReclaimString reclaims
+    # them by pages (HELD-SOURCE for the algorithm, not the microcode).
+    # The earlier reading classed them (10 : d) (5 + the bit length,
+    # capped at d; the cap, cval_strg_cap_off, only ever applied here), and
+    # the twenty-ninth's 30c1 / 30c2 low-byte reading is only reached for
+    # L < 256, where it equals the bit-length class.
+    # Injection 'cval_strg_big_off' (the old rule: onto (10 : d))
+    if ln >= 256:
+        if 'cval_strg_big_off' not in pimf.INJECTED:
+            if first is not None:
+                first()
+            return
+        k = 13
     if first is not None:
         first()
     if k == 9 and 'cval_strg_r1b_off' not in pimf.INJECTED:
@@ -616,8 +608,9 @@ def collect_value_3000(m):
             # the record's words after it, L + 1 cells): L under 8 (30b8):
             # k = L + 1 (30ba add_with_one; L 2 run, 5232); 8 and up: the
             # size-class twins 30c0-30c4 -> 30a0 (shift, prior, jr; as
-            # collect_vector's cv_*): k = 4 + the bit length of L (L 423 ->
-            # (10 : d) run, 7296: L vs L + 1 vs L - 1 NOT discriminated).
+            # collect_vector's cv_*): k = 5 + the bit length of L (see
+            # strg_record_free; since the thirtieth milestone L >= 256, as
+            # L 423 at 7296, leaves at 30c1 and goes on no list).
             # The R19 / R1a classes (30b5 / 30b6) NOT run.  Injection
             # 'cval_refo_strg_off'
             strg_record_free(m, c[1], lambda: free_refo(m, w, FREE_STAMP, head_tag=FREE_STAMP))
@@ -676,9 +669,12 @@ def collect_long_vector(m, w):
     cls_8 = n == (INT, 8) and 'cv_long_8_off' not in pimf.INJECTED
     # (400: F4 twenty-sixth milestone, OBSERVED ipl:boot/0 13370040, HELD 23
     # words .. 30be-30c4 30a0 30a7 3097 3098: the body onto (10 : d), the
-    # last row of 30a0 | jr, as the strings past 256 cells (cval_strg_cap).
+    # last row of 30a0 | jr.  Since the thirtieth milestone 400 leaves at
+    # 30c1 instead (cv_long_page_off below), as the strings of 256 or more.
     # Past 128 cells the class is d (INFERENCE from the table's extent;
-    # only 400 run).  Injection 'cv_long_d_off')
+    # only 400 run).  Injection 'cv_long_d_off'.  Since the thirtieth
+    # milestone 256 cells and up take the page arm below (cv_long_page_off),
+    # so d is 129-255 only, NOT run)
     cls_d = n[0] == INT and n[1] > 128 and 'cv_long_d_off' not in pimf.INJECTED
     if h[0] != VDESC or n != (INT, 7) and not r1b and not cls_b and not cls_c and not cls_a \
             and not cls_8 and not cls_d:
@@ -687,6 +683,14 @@ def collect_long_vector(m, w):
     old = m.M(0xa0000003)
     m.setM(0xa0000003, (VECT0 | 1, w[1]))
     m.setM(w[1], old)
+    if n[0] == INT and n[1] >= 256 and 'cv_long_page_off' not in pimf.INJECTED:
+        # F4 thirtieth milestone (OBSERVED ipl:boot/0 13370040, 400: the
+        # held words leave (10 : d) as it was): a body of 256 cells or more
+        # leaves at 30c1's conditional return (cv_page_cnd, as the strings'
+        # page arm, strg_record_free), on no free list; the header still
+        # onto (10 : 3).  The edge 256 vs 255 / 257 NOT discriminated (only
+        # 400 run).  Injection 'cv_long_page_off' (the body onto (10 : d))
+        return
     if r1b:
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 555035, a long
         # vector of 10, HELD 17 words; 16 at 560902): the body by the

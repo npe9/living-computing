@@ -366,8 +366,8 @@ def scsi_command_6030(m):
 #     Length] + W1c words from c1c, W1c = (Length + W1b + 3) >> 2 (6692-
 #     6698); then c10 := Length (66a1-66a3, the bytes sent).
 #   each packet's room test (46c4-46c7) compares the entry's limit - wp with
-#     W1d: 8, [c0c] + 7, W1c + 7 (the no-room arm 469e NOT run; pimf keeps
-#     the ninth milestone's 50 as a floor).
+#     W1d: 8, [c0c] + 7, W1c + 7 (the no-room arm 469e NOT run; the
+#     ninth milestone's floor of 50 dropped at the thirtieth, _host_packet).
 #   R03 := the last packet's start - (its length - 2) (the byte loop's lc).
 # A third case (instruction 4556: READ(6) 08 20 00 40 00, LUN 1, Length
 # 4000, Direction 2, 455 held words): identify c1; Direction 2 sends no
@@ -430,7 +430,16 @@ def _host_packet(m, phase, body, w1d):
     the header, the body cells as given, the tail -> (its start, its length)"""
     entry = (m.M(NCAB)[1] - 4) & M32
     start, limit, wp = m.M(entry)[1], m.M(entry + 1)[1], m.M(entry + 2)[1]
-    if limit - wp < max(w1d, ROOM_FLOOR) or not start <= wp:
+    # F4 thirtieth milestone (OBSERVED ipl:boot/0 28153517, limit - wp =
+    # 44h, W1d 8: the held words take 46c9 on, not 469e): the room test
+    # 46c4-46c7 compares limit - wp with W1d alone.  46c4 tests exsw01
+    # (CNDF 7 EM1 16), which this path's own 4690 sets (MCF 1 EM1 0a sub
+    # 16, as start_shoen's 4697), so 46c5's 'call 46d5 if not cond' (W1d
+    # := 50) is not taken on the host path: the ninth milestone's floor of
+    # 50 was OURS.  HELD path; the floor's other arm NOT run.  Injection
+    # 'host_room_floor' (the floor kept)
+    need = max(w1d, ROOM_FLOOR) if 'host_room_floor' in pimf.INJECTED else w1d
+    if limit - wp < need or not start <= wp:
         raise Unreached('scsi_command: the host entry has no room (469e arm, not run)')
     tail = 0 if 'scsi_fep_tail_const' in pimf.INJECTED else m.M(PENO)[1]
     cells = [0x00, HOST_PE, SCSI_TYPE, phase] + list(body) + [tail, 0x00]

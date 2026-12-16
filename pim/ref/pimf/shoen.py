@@ -668,7 +668,12 @@ def fp_load(m, fp):
     """1310-1314, 12ed-12f6: crr := [fp + 6] - [c3], [fp + 6] := [c3]"""
     q = m.M(QUOTA_C)[1]
     t = m.M(fp + 6)[1]
-    if sx32(t) < sx32(q) and 'fp_load_low_off' not in pimf.INJECTED:
+    # F4 thirtieth milestone (OBSERVED ipl:boot/0 26525548, the run-out's
+    # dispatch 2250-2282 -> 1312 12ed-12f3: [fp + 6] = [c3] = 10000h): fp +
+    # 6 EQUAL to the quota takes the same arm (12f1's jump 12f5 not taken),
+    # crr := all of it.  Injection 'fp_load_eq_off' (equal: the other arm)
+    low = sx32(t) < sx32(q) or t == q and 'fp_load_eq_off' not in pimf.INJECTED
+    if low and 'fp_load_low_off' not in pimf.INJECTED:
         # F4 fourteenth milestone (OBSERVED, boot0 1875, 12f0-12f3): fp + 6
         # below the quota: crr := all of it, fp + 6 := 0.  Injection
         # 'fp_load_low_off'
@@ -1138,6 +1143,26 @@ def packet_event_arm(m):
 ECR_10 = 0x10              # the Extended Control Register cell 10 (219d-219e; f4_count ECR10_VALUE)
 FP_REQ_BIT = 0x20000       # [C + 1] bit 17: a resource request sent (104d-104e, 1058)
 SHOEN_LOCAL_TAG = 3        # [C]'s tag on 1051 / 1052's arm 1058 (OBSERVED; the other, 1053-1057 -> 1599, NOT run)
+
+
+def runout_precheck(m):
+    """called by proceed before 216c's push when crr runs out"""
+    # F4 thirtieth milestone (ipl:boot/0 35408447): R14's goal (e001ba30,
+    # its code {COD, 2d0}) holds in cell 14 not a foster parent but {VECT3o,
+    # e012297c} (cells {FPREC, e00047f0}, {27, e0001457}, {INT, 518}
+    # repeated), already on entry; the dispatch 2250-2279 reads it after
+    # the packets.  Refused here, before any write, so the stop leaves
+    # memory as the held words found it (OPEN: which goal record this is).
+    # Injection 'runout_fp_precheck_off' (refused at the dispatch, after
+    # the packets' writes)
+    top = m.R(0x14)
+    if top[0] != pimf.HOOK:
+        return
+    c2 = m.M(top[1] + 14)
+    if c2 is not None and (c2[0] != pimf.FPREC or (m.M(c2[1] + 1) or (None,))[0] != INT) \
+            and 'runout_fp_precheck_off' not in pimf.INJECTED:
+        raise Unreached('the run-out: the goal\'s foster parent %s (state %s), not run'
+                        % (fmt(c2), fmt(m.M(c2[1] + 1))))
 
 
 def crr_runout(m, g):

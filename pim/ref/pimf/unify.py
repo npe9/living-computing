@@ -263,7 +263,15 @@ def unify(m, a, b):
             m.setM(wb[1], (REF, wa[1]))
         else:
             m.setM(wa[1], (tag, wb[1]))
-    elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
+    elif ka == 'var' and kb == 'hook' and m.name == 'get_value' \
+            and (len(ra) == 1 or len(ra) == 2 and ra[1][0] == REF
+                 # F4 thirtieth milestone (OBSERVED ipl:boot/0 26644008,
+                 # get_value 2, 4: A[x] two REFo from its unbound variable,
+                 # the same 21 held words as 69732: A[x]'s chain is walked in
+                 # the S stage (38a0 38a1 38ae) and nothing of it freed;
+                 # [the variable] := {REFo, A[y]'s hooked cell}).  INFERENCE
+                 # (one case).  Injection 'gv_xchain2_var_hook2_off'
+                 and 'gv_xchain2_var_hook2_off' not in pimf.INJECTED) \
             and len(rb) == 2 and ra[0][0] == REF and rb[0][0] == REF and rb[1][0] == REF \
             and m.M(wb[1])[0] & ~1 == HOOK and 'gv_var_hook2_off' not in pimf.INJECTED:
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 69732, HELD 21

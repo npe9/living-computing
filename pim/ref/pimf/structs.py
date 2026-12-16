@@ -73,6 +73,19 @@ def rv_refx_atomic_end(m, c):
     return (w[0] & ~1, w[1]) if w[0] & ~1 in (INT, ATOM) else None
 
 
+def _xr_carry_refx(m):
+    """F4 thirtieth milestone (decision 34's shadow carried; read at
+    ipl:boot/0 32387648, a REFx to an INTx, HELD 34a0-34a2 349c 349d 3465
+    3459, the held XR unchanged): read_variable's REFx arms (34a2 -> 349c /
+    349d, 3461, 3463 / 3464 / 3465, 3459, 3472 / 3473) write no XR (mekbn),
+    so XR is as the previous instruction left it.  INFERENCE (mekbn);
+    the REFx-to-atomic arm checked against the held XR at the boundary,
+    the others NOT run with a known shadow.  Injection
+    'xr_carry_rv_refx_off'"""
+    if 'xr_carry_rv_refx_off' not in pimf.INJECTED:
+        m.xr = m.xr_prev
+
+
 @routine('read_variable')
 def read_variable_34a0(m):
     """A[x] := the cell at sp, sp + 1 (34a0; u3e thirteenth step, the
@@ -121,6 +134,7 @@ def read_variable_34a0(m):
             m.setA(m.x, v)
             m.setM(sp[1], v)
             retag_r19(m)
+            _xr_carry_refx(m)
         elif t[0] & ~1 == STRG and 'read_refx_strg_off' not in pimf.INJECTED \
                 or t[0] == 0x27 and 'read_refx_mod_off' not in pimf.INJECTED:
             # (0x27 MOD: F4 twenty-fifth milestone, OBSERVED ipl:boot/0
@@ -139,6 +153,7 @@ def read_variable_34a0(m):
             m.setA(m.x, v)
             m.setM(sp[1], v)
             retag_r19(m)
+            _xr_carry_refx(m)
         else:
             v = m.M(t[1]) if t[0] == REF else None
             if v is not None and v[0] in (INT, ATOM) and 'read_refx_refo_off' not in pimf.INJECTED:
@@ -164,6 +179,7 @@ def read_variable_34a0(m):
                 m.setA(m.x, v)
                 m.setM(sp[1], v)
                 retag_r19(m)
+                _xr_carry_refx(m)
             elif t[0] & ~1 == REF and rv_refx_atomic_end(m, c) is not None \
                     and 'rv_refx2_atomic_off' not in pimf.INJECTED:
                 # F4 twenty-ninth milestone (OBSERVED ipl:boot/0 23304225, a
@@ -179,6 +195,7 @@ def read_variable_34a0(m):
                 m.setA(m.x, v)
                 m.setM(sp[1], v)
                 retag_r19(m)
+                _xr_carry_refx(m)
             else:
                 m.setA(m.x, c)
     else:
