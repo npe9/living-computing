@@ -2,8 +2,10 @@
 
 This page is for a reader who has just cloned the public repository and
 wants to see PIMOS run, with the n-queens programs on it. Every command
-below was run on 2026-12-16 from a fresh `git clone` (master 614a93d7),
-on an Apple M4 Max (16 cores, 64 GB) shared with other jobs (load
+below was run on 2026-12-16 from a fresh `git clone` of master 614a93d7
+(cloned from the local copy; the same commit is on GitHub's master),
+except the ones marked "not run" (the SIMPOS windows, the full suite).
+The machine was an Apple M4 Max (16 cores, 64 GB) shared with other jobs (load
 average 8-35). The times are from that run, so an idle machine should
 be faster. `README.md` "Quick start" is the short form of this page.
 
@@ -11,17 +13,20 @@ be faster. `README.md` "Quick start" is the short form of this page.
 
 | What | Used here | Notes |
 |---|---|---|
-| Python 3 | CPython 3.15.2 | runs the IPL link and the single-PE runs. No older version was tried for this page; 3.9 is known to break the suite |
-| PyPy 3 | PyPy 8.1.1 (Python 3.12) | runs `demo.py` as its docs show; `tools/simpos.sh` uses it when it is installed |
+| Python 3 | CPython 3.15.2 | runs the IPL link and the single-PE runs. No older version was tried for this page |
+| PyPy 3 (optional) | PyPy 8.1.1 (Python 3.12) | `demo.py` as its docs show it; under CPython the small run also passed (15.8 s). `tools/simpos.sh` uses PyPy when it is installed |
 | Rust and cargo | 1.102 nightly | builds `ref/native`, the multi-PE emulator. A stable toolchain was not tried |
 | SDL2 and pkg-config | Homebrew sdl2 2.32.10 | needed only for the SIMPOS window viewer, `tools/winview` |
 | Disk | about 7 GB for the clone, plus 1.1 GB for `LINK.pkl` | the repository holds the held archives in `docs/nonlocal/` |
 | Memory | 28 GB peak while making `LINK.pkl`; 13-17 GB for each run from it | |
 
-Every command below runs from `pim/`:
+Every command below runs from `pim/`. The checkpoints are kept outside
+the tree, in `~/pim-checkpoints/` (the path the other docs use), because
+git does not ignore them:
 
     git clone https://github.com/npe9/living-computing
     cd living-computing/pim
+    mkdir -p ~/pim-checkpoints
 
 ## 2. The link checkpoint, LINK.pkl (made once)
 
@@ -30,7 +35,7 @@ the held IPL has loaded and linked the held PIMOS 3.6 objects
 (`docs/nonlocal/pimosobj.tar.Z`, which is in git). The reference model
 runs the IPL to make it:
 
-    python3 ref/pimm/longrun_ipl.py --reference --save LINK.pkl
+    python3 ref/pimm/longrun_ipl.py --reference --save ~/pim-checkpoints/LINK.pkl
 
 OBSERVED: 794 s, 28 GB peak resident. The run ends with `pimm longrun
 ipl: PASS (... 20 files loaded and linked ... 'atoms': 10032,
@@ -66,14 +71,17 @@ as PIMOS gets it:
 and a timing table.
 
     cargo build --release --manifest-path ref/native/Cargo.toml
-    M5_CACHE=slim.pkl pypy3 ref/native/demo.py LINK.pkl --n 2 --goals cn,nq8 --det
-    M5_CACHE=slim.pkl pypy3 ref/native/demo.py LINK.pkl --n 16
+    export M5_CACHE=~/pim-checkpoints/slim.pkl
+    pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 2 --goals cn,nq8 --det
+    pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
 
 OBSERVED:
 
 - **The build:** 17 s.
 - **The small run** (2 PEs, deterministic, 8 queens): `demo: PASS (N =
-  2, 4 steps, 13.6 s in all)`, answer `92`. That time includes making
+  2, 4 steps, 13.6 s in all)`, answer `92`. KLIC prints no answer for 8
+  queens, so this expected count is DERIVED (`s0_nq.py`); the cmpdir
+  files cover 12, 13 and 14. That time includes making
   `slim.pkl` (17 MB) from `LINK.pkl`; later runs reuse it.
 - **The full run** (16 OS threads, every goal): `demo: PASS (N = 16, 9
   steps, 23.2 s in all)`, 14 GB peak. The answers:
@@ -96,7 +104,8 @@ user would:
 4. The same for `nqueen.kl1` with 12 and with 14, and for MGTP/N, which
    needs N >= 6.
 
-It compares each answer byte for byte with the KLIC `cmpdir` file. A
+It compares the answers for 12, 13 and 14 byte for byte with KLIC's
+`cmpdir` files. A
 miss prints a `FAIL` line and exits with status 1. `--window FILE`
 writes the console text PIMOS produced, for example:
 
@@ -116,7 +125,7 @@ a file only inside the Python process that calls it. Two routes work.
 (interactive).** This is how a Pseudo Multi-PSI user worked, following
 the PIMOS 2.5 primer.
 
-    tools/simpos.sh --pimos LINK.pkl
+    tools/simpos.sh --pimos ~/pim-checkpoints/LINK.pkl
 
 A window opens, with SIMPOS on the PSI side and PIMOS behind it. Then:
 
@@ -133,13 +142,13 @@ A window opens, with SIMPOS on the PSI side and PIMOS behind it. Then:
 what each step prints. That session, run headless as a check (no
 window):
 
-    python3 -I psi/kl1dev.py drive LINK.pkl
+    python3 -I psi/kl1dev.py drive ~/pim-checkpoints/LINK.pkl
 
 OBSERVED: 32 s, 17 GB peak. The Listener's text shows the primer's
 answers ` E =[2]`, ` O =[1,3]`. After the program is edited in Pmacs and
 recompiled (`"work:: sample1" Updated`), it shows ` E =[1,3]`,
-` O =[2]`. The window session itself (`tools/simpos.sh --pimos`) was
-not opened for this page. Only its viewer build was checked: 0.4 s,
+` O =[2]`. Not run: the window session itself (`tools/simpos.sh
+--pimos`). Only its viewer build was checked: 0.4 s,
 `winview build: ... (SDL2 2.32.10)`.
 
 **Route 2: scripted lines at the shell, on one PE (the Python reference
@@ -147,7 +156,7 @@ model).** Each `--type` line is typed into the shell's window after the
 login, in order. This command compiles and runs the primer's held
 `sample1.kl1`:
 
-    python3 ref/pimm/longrun_ipl.py --load LINK.pkl --go --fep \
+    python3 ref/pimm/longrun_ipl.py --load ~/pim-checkpoints/LINK.pkl --go --fep \
       --type compile --type '!package work' --type sample1 --type '!exit' \
       --type listener --type 'default_package(work).' \
       --type 'sample1:sieve([1,2,3],E,O).'
@@ -170,14 +179,15 @@ has no package of its own, and the held compiler refuses the package
   - It builds the SDL2 viewer on first use (`tools/winview/build.sh`).
   - It keeps files saved in SIMPOS in `~/simpos-disk`. Use `--disk DIR`
     or `--no-disk` to change that.
-  - It was not opened for this page.
+  - Not run for this page.
 - **The microcode level**: the held PIM/m microprogram on the PU
   simulator (`ref/pu/`, `ref/pimf/`, plan stage F4). This is still in
   progress, and the boot does not yet reach `Shell>>`
   (`ref/pu/STATE.md`).
 - **`run_tests.sh`** is the full regression suite (long; judge its log
-  with `tools/suite_verdict.py`). `tools/quick_checks.sh` runs the checks
-  that take about a minute.
+  with `tools/suite_verdict.py`; not run for this page).
+  `tools/quick_checks.sh` runs the short checks: about a minute
+  documented, 31 min observed on 2026-12-16 under load.
 
 ## 6. What is held and what is ours
 
