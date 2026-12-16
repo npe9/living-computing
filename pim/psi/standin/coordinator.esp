@@ -924,11 +924,14 @@ framed(Q) :- Q \== 0, Q!frame == yes, Q!under = [cut | _];
 % the TM-134 tutorial (2026-12-03, OURS): a hidden-part pane
 % (window_pane.esp create_hidden_part/7) is lifted over the part only
 % (lift_over/2), whatever its under's form, and does not grow the part:
-% what is under it is copied out of its under's area piece by piece
+% what is under it is copied out of its under's area piece by piece.
+% part_of/3 needs no clause for it (removed 2026-12-16, owner "do
+% recommended" 2026-12-15): a hidden-part pane is never a frame (only
+% create_frame/8 sets frame := yes, only create_hidden_part/7 sets
+% hidden_part := yes), so it fails framed/1 and takes the last clause
 hidden(Q) :- Q \== 0, Q!hidden_part == yes;
 
 part_of([], B, B) :- !;
-part_of([U | Us], B0, B) :- hidden(U!pane), !, part_of(Us, B0, B);
 part_of([U | Us], B0, B) :- Q = U!pane, framed(Q), !,
         Q!under = [cut, _, _, _, _, _, Box],
         grown_by(Box, B0, B1),

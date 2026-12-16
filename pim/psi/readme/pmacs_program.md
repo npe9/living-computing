@@ -145,7 +145,8 @@ All additive, or with behaviour unchanged for the existing callers:
     `hidden_part` attribute, lay/1 and moved/3 clauses for such panes;
   - `standin/save_memory.esp`: drawn_below/6, kept_below/6;
   - `standin/coordinator.esp`: lifted_in/2 and part_of/3 first clauses
-    for hidden-part panes;
+    for hidden-part panes (part_of/3's, and window_pane.esp lay/1's,
+    deleted 2026-12-16: "Tests, injections" below);
   - `standin/standard_io_window.esp`: open/1 for `{under, hidden_part}`;
   - `standin/pmacs_window.esp`, `standin/pmacs.esp`: the Pmacs window
     hidden-part;
@@ -305,9 +306,11 @@ typing linear, and the Librarian's Print. All four run;
   TestHiddenPart (1.3 s, a bare PSI side) now raises a hidden-part
   standard_io_window from under another and moves it: every screen equals
   the same run with whole-rectangle saves, the end equals the start, and
-  its under keeps the cut form; hidden_lay_clause_gone and
-  hidden_moved_clause_gone fail test_unders_cut (the fallback clauses
-  draw the same screens but save the whole rectangle).
+  its under keeps the cut form; hidden_moved_clause_gone fails
+  test_unders_cut (the fallback clause draws the same screens but saves
+  the whole rectangle). lay/1's hidden-part clause was deleted 2026-12-16
+  ("Tests, injections" below): since the window clean-up milestone the
+  general clause saves the same cut form.
 - **The windows' place, PRINTED:** folio 64's caption (TRANSLATION):
   "the window of ratio 4 has been moved to the centre with the window
   manipulator, but its original display position is the top-left
@@ -382,7 +385,9 @@ not overlapping"):
   fail only test_t5_save_memory, since the save memory no longer
   overflows; hidden_moved_clause_gone now also fails test_t5_save_memory,
   as Fig. 6-3's move goes through that clause; part_grown_for_hidden and
-  hidden_lay_clause_gone dropped, NOT caught on master 84040ebe too).
+  hidden_lay_clause_gone dropped, NOT caught on master 84040ebe too; the
+  two clauses they disabled were deleted 2026-12-16, see "Tests,
+  injections").
   The injection table above is the 2026-12-03 state; the json files are
   current. `pmacs_program.json`'s percent_not_typed no longer applies
   (its line in editor_command_interpreter.esp is gone): Pmacs's files,
@@ -454,13 +459,14 @@ test_gap_buffer, test_process_form_differs_only_where_corrected, and
 TestT7's ten, TestHiddenPart's three (40 tests in all). Changed: test_t5_window (both windows), test_t5_curve
 (Fig. 6-3's last frame), FRAMES (the T5 stages). The injections are in
 `tools/injections/tutorial_t7.json`, all 16 caught (pim-inject-run,
-re-run after TestHiddenPart was added):
+re-run after TestHiddenPart was added; the table is that 2026-12-03 state,
+the json is current, 14 injections since 2026-12-14):
 
 | injection | file | failed |
 |---|---|---|
 | window_not_top_left | `window.esp` | test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_window |
 | window_whole_save | `window.esp` | test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
-| part_grown_for_hidden | `coordinator.esp` | test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
+| part_grown_for_hidden | `coordinator.esp` | (dropped 2026-12-14, clause deleted 2026-12-16) test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
 | kept_below_not_copied | `save_memory.esp` | test_frames, test_screens_as_whole_saves |
 | pmacs_whole_save | `pmacs.esp` | test_frames, test_stop, test_t5_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
 | erased_pane_counted | `pmacs_window.esp` | test_frames, test_stop, test_t5_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
@@ -472,8 +478,24 @@ re-run after TestHiddenPart was added):
 | operate_no_kill | `hypocycloid_drawer_process.esp` | test_process_form_differs_only_where_corrected, test_t7_frames, test_t7_killed |
 | show_part_wrong_way | `windev.py` | test_frames, test_screens_as_whole_saves |
 | edit_keys_no_kill | `tutorial.py` | test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window |
-| hidden_lay_clause_gone | `window_pane.esp` | test_unders_cut |
+| hidden_lay_clause_gone | `window_pane.esp` | (dropped 2026-12-14, clause deleted 2026-12-16) test_unders_cut |
 | hidden_moved_clause_gone | `window_pane.esp` | test_unders_cut |
+
+**Two clauses deleted (2026-12-16, owner "do recommended" 2026-12-15).**
+`coordinator.esp` part_of/3's clause for a hidden-part pane and
+`window_pane.esp` lay/1's clause for one were each ENTERED (a probe
+calling a missing method from each body failed test_tutorial.py: the
+first in setUpClass and eight T5 tests, the second in setUpClass;
+pim-inject-run, OBSERVED) but did what the next applicable clause does:
+part_of's, because a hidden-part pane is never a frame (`frame := yes`
+only in create_frame/8, `hidden_part := yes` only in create_hidden_part/7),
+so it fails framed/1 and the last clause passes the box on unchanged;
+lay/1's, because every caller (coordinator.esp unpeel/1, raised/2,
+lowered/4) lays the pane of a window then in the stack, where
+save_memory.esp save_under_laid/7 counts the windows below it
+(laid_below/3 = below_pane/3), as save_under_below/7 did, over the same
+rectangle. That is why part_grown_for_hidden and hidden_lay_clause_gone
+were not caught; test_tutorial.py (42 tests) passes unchanged without them.
 
 ## T1 and T6: from the `me`/`me` login to shut down (2026-12-10)
 
