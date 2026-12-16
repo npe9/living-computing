@@ -43,7 +43,16 @@ the code where it is done:
   the 56.4M cells above the prompt's heap. A first sweep had 130M: the
   first collection then came with no room for its to-space
   (`gc: the to-space is full`) or not at all (`heap full`), and 14 rows
-  stopped on memory (OBSERVED, superseded).
+  stopped on memory (OBSERVED, superseded). **40M for the rows that
+  name it, since 2026-12-15** (OURS, the row's `heap_limit`): the to-space goes to the bottom only when hp - lo <= lo -
+  base, and a collection asked for at the limit leaves both sides about
+  L, so when the bottom loses by a few cells the copy goes above hp, near
+  base + 2L, and the heap grows to 3L: past the 134.2M cells at 50M (the
+  plain `heap full` of rodin, which lost by 2 cells, 49,995,918 against
+  49,995,916, OBSERVED), inside them at 40M. The rows at 40M are named
+  in section 9; the rest keep 50M and their pins until a re-sweep at 40M
+  (not made: aya+alt, h907_nogc, dulcinea+alt and multialign_run end
+  close to their budgets, so their pins would move).
 - **Text in EUC.** Several archives keep their text in 7-bit JIS
   (rodin's INSTALL:61,101 asks for the conversion when the files go to
   the FEP); `jis_to_euc` does it, as the PSI's file transfer would.
@@ -415,16 +424,17 @@ from the committed results.
 | h907_shell | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | RUNS-DIFFERS | - |  | `package:define(mgtp,pimos); setenv task:package=mgtp; load("SYN002-1-020dom_merc"); load("mgtpNS7"); relink(main,problem); listener; default_package(mgtp).; ...` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `Number of Models = 0` (aitec19980402.log:27); `unsat` (aitec19980402.log:29) | 767,034,124 instr.; [2] ; doc aitec19980402.log:1-33 with the held objects: the problem's compile stops at the shell as at the Listener (wait_value of a variable with itself, OBSERVED 2026-11-26), so the held SYN002-1-020dom_merc.sav is loaded instead (aliases.com l_syn2), then mgtpNS7.sav, relink(main,problem) (aliases.com r), and the query at the Listener |
 | aya | 73 | `symbolic-proc/pimos/aya.tar.Z` | STOPS | missing: !ERROR! unable to open file : ayaparse | memory: RuntimeError: heap full: past the heap limit | `take("ayainst.com"); compile; prime.aya; !exit; listener; prime:top(20).` | `2 3 5 7 11 13 17 19` (doc/INSTALL:55-63) | 150,000,001 instr.; =>  :- module sceneCl .; doc doc/INSTALL:18-63 |
 | gdcc | 18 | `kbms-clp/pimos/gdcc.tar.gz` | RUNS-DIFFERS | - |  | `take("gdcc.init"); {WINDOW}alloc(0,X,Y), alg#X**2 + Y**2 = 1, alg#(X-1)**2 + (Y-1)**2 = 1.` | `Y = -X + 1` (README:55); `X**2 = X` (README:56) | 44,536,540 instr.; [13] ; doc README:37-56 |
-| laputa | 51 | `natural-lang/pimos/laputa.tar.Z` | STOPS | memory: RuntimeError: heap full |  | `compile([{KL1}])` | none | 301,160,852 instr.; Shell>> ; doc INSTALL:23; jikken.data:5-60 |
+| laputa | 51 | `natural-lang/pimos/laputa.tar.Z` | BUDGET | budget |  | `compile([{KL1}])` | none | 2,000,000,001 instr.; Compile File : PSI::>sys>user>pmpsi>m_dict170.kl1.1; doc INSTALL:23; jikken.data:5-60 |
 | multialign | 75 | `exper-apps/pimos/multialign.tar.Z` | RUNS-NO-ORACLE | - | - | `setenv task:package=work; listener; take"load.pia".` | none | 4,811,047 instr.; [3] ; doc INSTALL:32-34; DOC.pia:27-123 |
 | multialign_run | 75 | `exper-apps/pimos/multialign.tar.Z` | STOPS | memory: RuntimeError: heap full |  | `setenv task:package=work; take"load.pia"; listener; pia_s2:top(["KLGQGCFGEVWMGTWNGTTRVAIKTLKPGTMSPEAFLQEAQVMKKLRHEKLVQLYAVVSEEPIYIVTEYMSKGSLLDFLK","KLGGGQYGE...` | `Count = 33` (DOC.pia:61); `Energy = -19749` (DOC.pia:62) | 1,346,945,136 instr.; [1] ; doc DOC.pia:27-60 (the query as printed, its comments dropped, one line), after the load as in multialign+alt |
 | dpool | 86 | `symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | STOPS | failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2 |  | `setenv task:package=work; listener; load("obj>owner-migration>dpool.sav").; compile(["dp_bench","dp_bench_main_int"]).; dp_bench:test_pool(2,int,put_cc,10,0,...` | none | 14,822,099 instr.;  !! Exception (2 msec)? ; doc INSTALL:28-35; test/eval_access.com:14 |
 | ldlib | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | `listener; take("Make.com").; compile_all.` | none | 80,000,001 instr.; !ERROR! This module can't be accessed :pimosx; doc INSTALL:11-24 |
 | ldlib_mended | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR! invalid macro argument: vector({atom( #),atom(res0)}) |  | `listener; take("Make.com").; compile_all.` | none | 207,991,594 instr.; [32] ; doc INSTALL:11-24, with src/util/misc.kl1:10 mended |
 | ppss | 30 | `solver-prover/pimos/ppss.tar.Z` | STOPS | model: a variable goals wait on bound to a merger input: not read on the firmware |  | `compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil","mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"]); listener;...` | none | 195,974,854 instr.; [1] ; doc INSTALL:45-47; README:53-66 |
-| colodex | 66 | `exper-apps/pimos/colodex.tar.Z` | STOPS | model: complement at 50634394 | model: complement at 50632773 | `listener; take("s.com").; test_ex:t.` | none | 217,345,765 instr.; [3] ; doc install:23-25; Par-Par/test_ex.kl1:14 |
+| colodex | 66 | `exper-apps/pimos/colodex.tar.Z` | RUNS-NO-ORACLE | - | - | `listener; take("s.com").; test_ex:t.` | none | 217,433,807 instr.; [4] ; doc install:23-25; Par-Par/test_ex.kl1:14 |
 | mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | STOPS | failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0,model(condTBL,qualTBL,swTBL,p |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 120,697,672 instr.;  !! --------- (14165 msec)? ; doc README:120-176 |
-| rodin | 70 | `exper-apps/pimos/rodin.tar.Z` | STOPS | memory: RuntimeError: heap full | memory: RuntimeError: heap full: past the heap limit | `listener; take("prog>compile>rodin").` | none | 250,178,389 instr.; =>  :- module make_time .; doc INSTALL:122-135; USAGE:31-64 |
+| rodin | 70 | `exper-apps/pimos/rodin.tar.Z` | RUNS-NO-ORACLE | - | - | `listener; take("prog>compile>rodin").` | none | 847,808,363 instr.; [28] ; doc INSTALL:122-135; USAGE:31-64 |
+| rodin_run | 70 | `exper-apps/pimos/rodin.tar.Z` | RUNS-NO-ORACLE | - |  | `listener; take("prog>compile>rodin").; rodin:go("ell", "ex1", "ex1", 8, 1, cancel).` | none | 1,426,534,850 instr.; [29] ; doc USAGE:58-59 (the eight-processor example, after the compile as in rodin) |
 | dulcinea | 42 | `natural-lang/pimos/dulcinea.tar.Z` | STOPS | memory: RuntimeError: heap full: past the heap limit | memory: RuntimeError: heap full | `listener; take "install.com".` | none | 105,039,404 instr.; meta:[26]% unload: package(meta,"save>metalib") .; doc INSTALL:6-9; install.com:1-23; doc/manual-e:11-37 |
 | aligndp | 55 | `exper-apps/pimos/aligndp.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; =>  :- module input .; doc INSTALL:21-25; dp_color.kl1:57 string_io |
 | alignsa | 56 | `exper-apps/pimos/alignsa.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; =>  :- module sa .; doc INSTALL:22-27; io3.kl1:31-34 string_io |
@@ -498,25 +508,24 @@ of applications each stands in front of. Generated by `--markdown`
 
 | Rank | First stop | Applications | Each, with its next stop (second try) |
 |---|---|---|---|
-| 1 | `memory: the heap full` | 3 | laputa, rodin (next: memory: the heap full), dulcinea (next: memory: the heap full) |
-| 2 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: compile: !ERROR![misc.kl1@0] *** Syntax Error ***; compile: !ERROR! invalid macro argument: vector) |
-| 3 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
-| 4 | `failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp` | 1 | mmi |
-| 5 | `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c) |
-| 6 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
-| 7 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
+| 1 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: compile: !ERROR![misc.kl1@0] *** Syntax Error ***; compile: !ERROR! invalid macro argument: vector) |
+| 2 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
+| 3 | `failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp` | 1 | mmi |
+| 4 | `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c) |
+| 5 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
+| 6 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
+| 7 | `memory: the heap full` | 1 | dulcinea (next: memory: the heap full) |
 | 8 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: memory: the heap full) |
 | 9 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
 | 10 | `model: a variable goals wait on bound to a merger input: not read on the firmware` | 1 | ppss |
-| 11 | `model: complement at N` | 1 | colodex (next: model: complement at N) |
-| 12 | `other: Quixote Ver.III ` | 1 | qxt_motif |
-| 13 | `other: a UNIX client ` | 1 | quixote |
-| 14 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
+| 11 | `other: Quixote Ver.III ` | 1 | qxt_motif |
+| 12 | `other: a UNIX client ` | 1 | quixote |
+| 13 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
 
-undetermined, the budget spent with no stop (21): aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, mssd
+undetermined, the budget spent with no stop (22): laputa, aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, mssd
 
 every stop met, first or next (applications it stands in front of):
-- `memory: the heap full`: 6 (laputa, rodin, dulcinea, h907_nseq, aya, multialign)
+- `memory: the heap full`: 4 (dulcinea, h907_nseq, aya, multialign)
 - `compile: !ERROR! invalid macro argument: vector`: 1 (ldlib)
 - `compile: Shell>> *** Syntax Error ***`: 1 (h907_nseq)
 - `failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c`: 1 (p_chal)
@@ -1569,6 +1578,60 @@ else keep five). Kept: five slots, still INFERENCE.
   way to a served one), how its 237 matches a wildcard (here fnmatch's,
   a file without its version), that it resolves `..`; and they stay in
   the runner, not `fep.py`, whose tapes pin 237 with `*.*` alone.
+- **The runner's heap limit, 40M: 2026-12-15** (section 1). rodin
+  compiles to the end of `rodin.com` (847,808,363 instructions, 17
+  collections, the Listener's 931 goals waiting), rodin+alt the same
+  (846,183,039): RUNS-NO-ORACLE. The new variant **rodin_run** types the
+  documented execution after the compile, USAGE:58's eight-processor
+  example `rodin:go("ell", "ex1", "ex1", 8, 1, cancel).` (the masters'
+  @node goals made on the one PE): RODIN announces its four phases
+  (behaviour analysis, inference, register allocation, Verilog
+  generation), writes `data>verilog>ell_vrg.dat` (18,377 bytes) and
+  returns to the Listener, nothing left to run at 1,426,534,850
+  instructions: RUNS-NO-ORACLE. USAGE:53's one-argument example takes
+  current_node's count, 1 here, so gcls makes no master and fails
+  (`Failure> cls_list: get_min_cost/ 3`, OBSERVED): a one-PE fact, not a
+  model gap. The archive's own ell_vrg.dat (20,707 bytes, run not
+  stated) differs from ours (mi_size 126 against 117; simulated
+  annealing with a seed over eight masters): not an oracle. laputa is past its stop and still
+  compiling at a 2G budget (in m_dict170.kl1; 37 collections, 11.6M
+  cells live at the last): BUDGET, its end not observed (row budget 2G).
+  The rows at 40M: rodin, rodin+alt, rodin_run, laputa. dulcinea
+  (its row at 50M) still stops, at `heap full: past the heap limit`, and that
+  is not the runner's arithmetic (OBSERVED 2026-12-15, with the
+  allocations traced): the collection is asked for at
+  set_string_element (88 instructions before the stop) and the same
+  goal goes on copying a 1001-cell string per set_string_element with
+  no goal switch, so the limit is passed before the collection the
+  model makes only at a goal switch. aya+alt at 40M (one run,
+  2026-12-15, not pinned) stops the same way: 822.9M instructions into
+  the row, the collection asked for 88 instructions before, a 1001-cell
+  copy per set_string_element. The cause: the model collects only at a
+  goal switch, where VPIM's event check runs between reductions
+  (f_SelfIntHandler; pimm_gc.py's docstring); pimm.py's `set_element`
+  copying every time (the machine may update a string in place when its
+  path is single, as set_vector_element does here, M92 p. 430) only
+  makes the goal allocate faster. Either change moves the lockstep pins
+  that hold the present rule (lockstep_shell LIMITS, ts_heap_full) and
+  needs the Bluespec core (PimmGBox / PimmGcBox, set_string_element in
+  PimmStages) to follow: a decision for the lead, not made here.
+- **colodex: done 2026-12-15** (PIMOS sweep, gaps.md "What next" 10).
+  Its stop `complement at N` was the guard `complement(Integer,
+  ^NewInteger)` (23:ED r_r) missing from pimm.py: now every bit inverted,
+  a non-integer failing the guard, an unbound one waited on (the PIMOS
+  manual e-builtin.tex 405-419, the only contract: VPIM deleted
+  kblt_integer_complement; the firmware model's routine,
+  `ref/pimf/arith.py` complement_3b20, is SYNTHETIC from the same page).
+  The row's Par-Par test, `test_ex:t` (readme:117-133), then runs to
+  its end: the Listener's next prompt, nothing left to run, the 931
+  goals the Listener leaves waiting (mgtp_n's count). RUNS-NO-ORACLE (t
+  prints nothing). Not tried: co-LODEX proper (readme 5(1), the goals
+  of `co-LODEX/Sample/ex*.kl1` without string_io), Par-Seq, and the ESP
+  half (`co-LODEX/FEP/demo.esp`); the row stays open on its ESP half
+  (run_everything.py: a "both" row whose KL1 half runs is NEEDS-SIMPOS,
+  2026-12-15). Test:
+  `ref_ifs_stops.py` part 6, its injections in the header. The Bluespec
+  core has no complement guard (no lockstep reaches it).
 - mendels: done 2026-11-27 (§6 item 1): the prompt asks the package
   name, and the two halves run linked as far as mendel_main's
   temporary_menu; since the temporary_menu step (2026-11-27) as far as

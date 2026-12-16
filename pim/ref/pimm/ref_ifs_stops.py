@@ -61,6 +61,12 @@ of 2026-11-28 (docs/ifs_apps.md 4), after ref_prio_list.py's.
    Position not an integer illegal_input at 2, negative or past the end
    out_of_bounds at 2, Vector not a vector (or {}) illegal_input at 1;
    Old and V1 fresh variables, in ArgV too; the handler's goal waits.
+6. The guard `complement` (colodex's test_ex:t: `complement at ..`,
+   2026-12-15), 23:ED r_r, complement(Integer, ^NewInteger): every bit
+   inverted; a non-integer fails the guard, an unbound one is waited on
+   (PIMOS manual e-builtin.tex 405-419; the firmware model's routine,
+   ref/pimf/arith.py complement_3b20, itself SYNTHETIC from the manual:
+   VPIM deleted kblt_integer_complement, so the manual is the contract).
 
 The code, cells in the heap of a bare machine of each model:
   c(R, S) :- true | R = 1, S = 2, with clause_info before each unify:
@@ -79,6 +85,9 @@ The code, cells in the heap of a bare machine of each model:
   g(X, Y) :- true | X = Y: get_value r1, r0
   p(N, C) :- true | processor_profile(N, C0), C = C0, below the heap:
       processor_profile r0, r2; get_value r2, r1; proceed
+  k(X, R) :- complement(X, Y) | R = Y, else suspend:
+      try_me_else L; complement r0, r2; get_value r2, r1; proceed;
+      L: suspend 2, k
   s(V, I, New, Old, V1) :- true | set_vector_element(V, I, Old, New, V1),
       in a module of its own in the heap (place_module):
       set_vector_element r0, r1, r2, r5, r6; get_value r5, r3;
@@ -129,6 +138,9 @@ The parts, worked by hand:
                                caller's; the handler's goal waits
   s(a, 0, x), s({}, 0, x)       {2, 0, {0, 1, ..}, ..} (illegal_input at 1)
   s({1}, a, x)                  {2, 0, {0, 2, ..}, ..} (illegal_input at 2)
+  k(5, R) k(0, R) k(-1, R) k(2^31-1, R)   R = -6, -1, 0, -2^31
+  k(a, R)                      fails
+  k(X, R)                      waits on X; X = 7: R = -8
   s({1,2,3}, 3, x) in a shoen whose mask lacks bit 18, and outside a
       shoen                     refused, `an exception (tag 40000) no
                                shoen accepts`
@@ -242,6 +254,15 @@ are all, parts named once for both models):
   Offs one on                          the five reported parts (the
                                         instruction not at Offs - 1),
                                         each model (10)
+the guard complement (2026-12-15, the same way, into a private copy of
+ref/pimm/pimm.py restored from a backup and cmp'd; the failures listed
+are all, both models):
+  i_complement absent (colodex's       every k part refused, `complement
+    stop)                               at ..` (12 lines)
+  negate, not invert                   the four values and X = 7 (10)
+  the result to the z field            k(5), k(0), k(2^31-1) and X = 7
+                                        (8; k(-1)'s 0 matches by chance)
+  an unbound X not noted               k(X, R) fails, not waiting (2)
 """
 import os
 import sys
@@ -662,11 +683,46 @@ def check_sve(name, make):
     return bad
 
 
+KCODE = [klb(0x68, c16=2),                  # try_me_else +2 (the label: pc + 2 + 2)
+         klb(0xed, 0, 2),                    # complement r0, r2
+         klb(0xbc, 2, 1),                    # get_value r2, r1
+         klb(0x60),                          # proceed
+         klb(0x69, 2, c16=-6)]               # suspend 2, the entry (4 + 2 - 6)
+KNAMES = ['try_me_else', 'complement', 'get_value', 'proceed', 'suspend']
+
+
+def check_complement(name, make):
+    """k(X, R) :- complement(X, Y) | R = Y: every bit inverted, a
+    non-integer failing the guard, an unbound X waited on"""
+    bad = []
+    m = make()
+    k = place(m, KCODE, KNAMES)
+    for x, want in ((5, -6), (0, -1), (-1, 0), (0x7fffffff, -0x80000000)):
+        r = m.new_var()
+        out = go(m, k, [I(x), r])
+        if out is not None or term(m, r) != want:
+            bad.append((name, 'k(%d, R)' % x, term(m, r), out))
+    r = m.new_var()
+    out = go(m, k, [(pimm.ATOM, 0x55), r])
+    if not (out or '').startswith('failed') or term(m, r) is not None:
+        bad.append((name, 'k(a, R) must fail', term(m, r), out))
+    x, r = m.new_var(), m.new_var()
+    out = go(m, k, [x, r])
+    if not (out or '').startswith('Suspend') or term(m, r) is not None:
+        bad.append((name, 'k(X, R), waiting', term(m, r), out))
+    else:
+        m.unify(x, I(7))
+        out = go(m, None, [])
+        if out is not None or term(m, r) != -8:
+            bad.append((name, 'k(X, R), X = 7', term(m, r), out))
+    return bad
+
+
 def main():
     bad = []
     for name, make in (('pimm', pimm.Machine), ('pimm_pe', pe)):
         bad += check(name, make) + check_gc(name, make) + check_profile(name, make) \
-            + check_sve(name, make)
+            + check_sve(name, make) + check_complement(name, make)
     if bad:
         print('ref ifs stops: FAIL %d: %r' % (len(bad), bad))
         return 1
@@ -676,8 +732,9 @@ def main():
           'not spread, and through a collection; two null vectors unified, {} against {a} '
           'and a failing; processor_profile on and off, waiting, its slots checked, its '
           'records installed and terminated as VPIM\'s firmware does, through a collection; set_vector_element\'s exceptions reported as PIM/m\'s '
-          'firmware gives them, Old and V1 left to the handler; on pimm.py and pimm_pe.py, '
-          '70 parts)')
+          'firmware gives them, Old and V1 left to the handler; the guard complement inverting '
+          'every bit, failing on a non-integer, waiting on a variable; on pimm.py and pimm_pe.py, '
+          '84 parts)')
     return 0
 
 

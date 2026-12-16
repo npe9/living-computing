@@ -2515,6 +2515,17 @@ class Machine:
             return self.guard_fail()
         self.reg[z] = (INT, (a ^ b) & 0xffffffff)
 
+    def i_complement(self, pc, x, y, z, c16):    # guard arithmetic
+        # complement(Integer, ^NewInteger), 23:ED r_r (docs/kl1_encoding.md):
+        # every bit inverted; a non-integer fails the guard, an unbound
+        # one is noted (PIMOS manual, e-builtin.tex 405-419; the firmware
+        # model's routine, ref/pimf/arith.py complement_3b20).  Met in
+        # colodex's test_ex:t (2026-12-15)
+        a = self.g_int(x)
+        if a is None:
+            return self.guard_fail()
+        self.reg[y] = (INT, ~a & 0xffffffff)
+
     def i_and(self, pc, x, y, z, c16):           # guard arithmetic
         a, b = self.g_int(x), self.g_int(y)
         if a is None or b is None:
