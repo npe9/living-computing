@@ -115,7 +115,7 @@ import f4_ckpt as CK  # noqa: E402  (checkpoints of --boot, F4 twenty-ninth)
 BENCH_HEAP = (0xe0000000 + u3e_ipl.PIMM_HEAP[0], 0xe0000000 + 2 * u3e_ipl.PIMM_HEAP[0])
 BOOT0_ENTRY = ('ipl', 'boot0/0')          # OURS (see THE START)
 BOOT_ENTRY = ('ipl', 'boot/0')            # stadr's predicate (--boot)
-LIMIT = 40000000                          # instructions (the pinned run stops well before; 400000 until F4 twenty-third, 3000000 until twenty-fifth, 6000000 until twenty-sixth, 20000000 until twenty-eighth)
+LIMIT = 40000000                          # instructions (the pinned run stops well before; 400000 until F4 twenty-third, 3000000 until twenty-fifth, 6000000 until twenty-sixth, 20000000 until twenty-eighth, 40000000 until thirty-first)
 ORDER_N = 62000                           # pimm.py's instructions for the order compare
 
 # The pinned run (2026-12-08): instructions matched, held words, distinct
@@ -3525,7 +3525,11 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            # F4 thirtieth milestone
            'big_refill_d_off', 'cv_long_page_off', 'fp_load_eq_off',
            'gv_xchain2_var_hook2_off', 'host_room_floor', 'nv_small5_off',
-           'xr_carry_rv_refx_off', 'runout_fp_precheck_off'):
+           'xr_carry_rv_refx_off', 'runout_fp_precheck_off',
+           # F4 thirty-first milestone
+           'runout_fp_vect3o_off', 'so_w10_off', 'ns_class_cd_off',
+           'bve_refo2_flt_off', 'string_fail_flt_off',
+           'enq_w10_off', 'susp_w10_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

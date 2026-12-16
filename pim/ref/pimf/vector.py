@@ -47,7 +47,7 @@ Injection 'vect_r03_off'.
 import pimf
 from pimf import routine, Unreached, fmt, INT, REF, REFx, UNDF, VDESC, VECT, VECT0, STRG, CDESC
 from guards import sderef, free_refo, fail_alt_plus1
-from state import MHOOK
+from state import MHOOK, FLT
 
 VECT1 = 0x12
 
@@ -251,7 +251,16 @@ def b_vector_element_5000(m):
         m.setA(w4, v)
         end_two_cells(m)
         return
-    if raw[0] == REF and m.M(raw[1])[0] == REF and m.M(m.M(raw[1])[1])[0] == pimf.ATOM \
+    if raw[0] == REF and m.M(raw[1])[0] == REF and (
+            m.M(m.M(raw[1])[1])[0] == pimf.ATOM
+            # F4 thirty-first milestone (OBSERVED ipl:boot/0 46034198, an
+            # MRB-on VECT2x's element a chain of two REFo to a FLT {30,
+            # bf800000}, HELD 41 words .. 4d70-4d73 4d78 0df0 0df6 0e00
+            # 0df7-0dfa 0e02 0dfb 502f 5003 3df6 3df7 3e02 5004-5006: 0e02
+            # the row string_operation's INTo takes): the same as the
+            # ATOMo's, both cells freed.  INFERENCE (one case; an INTo by
+            # the same row NOT run).  Injection 'bve_refo2_flt_off'
+            or m.M(m.M(raw[1])[1])[0] == FLT and 'bve_refo2_flt_off' not in pimf.INJECTED) \
             and 'bve_refo2_off' not in pimf.INJECTED:
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 556295, an MRB-on
         # VECT2x's element a chain of two REFo to an ATOMo, HELD 41 words):
@@ -732,6 +741,18 @@ def _new_string_cell(m, n):
         # ..): 33-64 cells off (10 : b), as new_vector's 64 (twenty-third).
         # INFERENCE for sizes other than 38.  Injection 'ns_class_b_off'
         return _pop_big(m, 0xb)
+    if 65 <= n <= 256 and 'ns_class_cd_off' not in pimf.INJECTED:
+        # F4 thirty-first milestone (OBSERVED ipl:boot/0 44437827, 192
+        # cells, HELD 498 words .. 1eeb 1f07-1f0a 1e38 335d-3364 336c
+        # 3372-3374 ..): (10 : d), empty there, so the one-block refill
+        # (BIG_REFILL1_RUN), as new_vector's 93h (twenty-fifth).  The class
+        # by new_vector's rule, 32 << (k - a) (65-128 -> c, 129-256 -> d);
+        # INFERENCE for every size but 192 (65-128 NOT run for a string).
+        # Injection 'ns_class_cd_off' (the old raise)
+        k = 0xa
+        while n > 32 << (k - 0xa):
+            k += 1
+        return _pop_big(m, k)
     if n in NS_R1B_RUN and 'new_string_r1b_off' not in pimf.INJECTED \
             and not (n != 9 and 'new_string_r1b11_off' in pimf.INJECTED):
         # (11 and 10: F4 twenty-second milestone, OBSERVED ipl:boot/0 71256 and 74499, HELD

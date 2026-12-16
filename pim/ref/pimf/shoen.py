@@ -1145,20 +1145,40 @@ FP_REQ_BIT = 0x20000       # [C + 1] bit 17: a resource request sent (104d-104e,
 SHOEN_LOCAL_TAG = 3        # [C]'s tag on 1051 / 1052's arm 1058 (OBSERVED; the other, 1053-1057 -> 1599, NOT run)
 
 
+def runout_fp(m, c2):
+    """the run-out dispatch's foster parent from the goal's cell 14 (F4
+    thirty-first milestone, OBSERVED ipl:boot/0 35408447, HELD .. 2213-2215
+    2250 2251 2252-2256 2257 2258 2263 2264 2268-2279 1312 .. 2216-2224):
+    a goal a body built-in suspended from heap code holds {VECT3o, b} in
+    cell 14, b = {the foster parent then, MOD, pc - m} (HELD 4e8b-4ede,
+    bodies.body_builtin_suspend; here set_vector_element at e000196f,
+    boot/0 35408367).  2251's tag branch reads the foster parent from [b]
+    (2252-2256), as other_foster_parent does on the plain dispatch
+    (fifteenth milestone).  Only R13 0 (the run-out's) and [b] an FPREC
+    run.  Injection 'runout_fp_vect3o_off' (the cell taken as it is)"""
+    if c2 is not None and c2[0] == pimf.VECT3o_TAG and 'runout_fp_vect3o_off' not in pimf.INJECTED:
+        return m.M(c2[1])
+    return c2
+
+
 def runout_precheck(m):
     """called by proceed before 216c's push when crr runs out"""
     # F4 thirtieth milestone (ipl:boot/0 35408447): R14's goal (e001ba30,
     # its code {COD, 2d0}) holds in cell 14 not a foster parent but {VECT3o,
     # e012297c} (cells {FPREC, e00047f0}, {27, e0001457}, {INT, 518}
     # repeated), already on entry; the dispatch 2250-2279 reads it after
-    # the packets.  Refused here, before any write, so the stop leaves
-    # memory as the held words found it (OPEN: which goal record this is).
-    # Injection 'runout_fp_precheck_off' (refused at the dispatch, after
-    # the packets' writes)
+    # the packets.  F4 thirty-first milestone: the record is a
+    # set_vector_element goal suspended from heap code (bodies.
+    # body_builtin_suspend, HELD 4e8b-4ede, boot/0 35408367), and the held
+    # dispatch reads its foster parent through the VECT3o (runout_fp).  A
+    # cell 14 that is still no FPREC is refused here, before any write, so
+    # such a stop leaves memory as the held words found it.  Injection
+    # 'runout_fp_precheck_off' (refused at the dispatch, after the packets'
+    # writes)
     top = m.R(0x14)
     if top[0] != pimf.HOOK:
         return
-    c2 = m.M(top[1] + 14)
+    c2 = runout_fp(m, m.M(top[1] + 14))
     if c2 is not None and (c2[0] != pimf.FPREC or (m.M(c2[1] + 1) or (None,))[0] != INT) \
             and 'runout_fp_precheck_off' not in pimf.INJECTED:
         raise Unreached('the run-out: the goal\'s foster parent %s (state %s), not run'
@@ -1298,7 +1318,7 @@ def crr_runout(m, g):
     m.setR(0x1b, (pimf.HOOK, g))
     m.setR(0x10, top)
     a = top[1]
-    c2 = m.M(a + 14)
+    c2 = runout_fp(m, m.M(a + 14))
     # F4 twenty-sixth milestone (OBSERVED ipl:boot/0 9501572, HELD 238
     # words .. 2268 2269 226a-2271 1312 ..): the dispatch tests the foster
     # parent's state at 2269 'alu <- (MDR1)/16', its low 16 bits, so a
@@ -1316,7 +1336,9 @@ def crr_runout(m, g):
     m.setR(0x13, c2)
     m.setR(0x16, m.M(c2[1] + 3))
     fp_load(m, c2[1])
-    pimf.dispatch(m, a)
+    # 2279 -> 2216: on past the foster-parent test (a VECT3o cell 14 is not
+    # R13, so the test must not be made again)
+    pimf.dispatch(m, a, fp_done=True)
 
 
 def arm_check(m):
