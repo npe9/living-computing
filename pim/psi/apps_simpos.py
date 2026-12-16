@@ -202,7 +202,7 @@ def install(models, K):
     # it is: INFERENCE (`~` has no effect here, as there); the name says
     # SIMPOS gave it a meaning ("complemental") that no held text shows.
     # Before, `\3.3~d` was not a directive: `\s` then took the integer
-    DIRECTIVE = re.compile(r'\\([0-9.]*)([<~]*)([A-Za-z])')
+    DIRECTIVE = re.compile(r'\\([0-9.@]*)([<~]*)([A-Za-z])')
     PUTF_TILDE = True        # False: `~` not a modifier, as before (injection putf_tilde_not_a_modifier)
 
     def putf3(m):
@@ -251,6 +251,26 @@ def install(models, K):
             if '~' in mods and not PUTF_TILDE:
                 out.append(fmt[i])
                 i += 1
+                continue
+            if '@' in ps:
+                # `@` takes a parameter from the argument list (window.md
+                # putf directives, INFERENCE from kwic's fncSPutf.esp); CIL
+                # (2026-12-15): es_wks.esp indent/4 `:putf(W, "\\.@b" + FMT,
+                # [Tab|List])`, the workspace's messages indented by Tab
+                ps = ''.join(str(arg('@')) if ch == '@' else ch for ch in ps)
+            if ps and not ps.strip('.'):
+                # parameters all empty (`\.s`, CIL es_dic.esp input_variable
+                # "\.s => ", the workspace's answer `A => ...`): as none
+                # (INFERENCE: an empty parameter takes its default)
+                ps = ''
+            if d == 'b' and '.' in ps:
+                # `\N.Mb`: the count is the product of the parameters
+                # (window.md, `\.@b`), an empty one 1 (INFERENCE)
+                cnt = 1
+                for q in ps.split('.'):
+                    cnt *= int(q) if q else 1
+                out.append(' ' * cnt)
+                i = mt.end()
                 continue
             left = '<' in mods
             n = int(ps) if ps.isdigit() else None
@@ -421,13 +441,18 @@ def install(models, K):
         `:get_class_object(#library, solver, Solver)`; exe/4 the same for
         `solver(X)`.  Every class here is loaded with its object (OURS), so
         a class this library has succeeds and any other is refused, as
-        get_class_object/3 refuses one (kl0 library_get_class_object)."""
+        get_class_object/3 refuses one (kl0 library_get_class_object).
+        The name may be the term '##'(P, N), as check_info/3 and
+        get_class_object/3 take it (K.class_atom_name, F6 tenth): cil
+        ms_cdn.esp get_class/2 (:65-70, HELD) sends `Capsule##Module` made
+        by mid_to_cid/2 (:90-92) to all three (CIL, 2026-12-15)."""
         name = K.deref(m.x[0])
-        if not isinstance(name, K.Atom):
+        cname = K.class_atom_name(name)
+        if cname is None:
             raise K.Refusal('unbound argument' if isinstance(name, K.Var) else 'simpos',
                             'library make_class_object/2 on %r' % (name,))
-        if m.lib_class_named(name.name) is None:
-            raise K.Refusal('simpos', 'library make_class_object/2: %s is not loaded' % name.name)
+        if m.lib_class_named(cname) is None:
+            raise K.Refusal('simpos', 'library make_class_object/2: %s is not loaded' % cname)
         return m.proceed()
 
     def current_directory(m):

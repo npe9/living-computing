@@ -114,7 +114,8 @@ def read_one(K, text, pool=None, names=None):
         end = esp_reader.class_end(text, mt.end())
         return esp_reader.class_term(K, mt.group(1), text[lead:end]), text[end:]
     ops = None if pool is None else esp_reader.op_table(pool)
-    toks = esp_reader.tokens(text) if ops is None else esp_reader.tokens_ops(text)
+    ends = []
+    toks = esp_reader.tokens(text) if ops is None else esp_reader.tokens_ops(text, ends)
     if not toks:
         return None
     if toks[0][0] == 'end':
@@ -148,14 +149,18 @@ def read_one(K, text, pool=None, names=None):
     # (OURS: the text after the `.`, or nothing)
     if j == len(toks):
         return t, ''
-    n = 0
-    pos = 0
-    token = esp_reader.TOKEN if ops is None else esp_reader.TOKEN_OPS
-    while n <= j:
-        mt = token.match(text, pos)
-        pos = mt.end()
-        if mt.lastgroup != 'ws':
-            n += 1
+    if ops is not None:
+        # the `.` token's end (esp_reader.tokens_ops ENDS: a `-N` it split
+        # is two tokens there, one in the text)
+        pos = ends[j]
+    else:
+        n = 0
+        pos = 0
+        while n <= j:
+            mt = esp_reader.TOKEN.match(text, pos)
+            pos = mt.end()
+            if mt.lastgroup != 'ws':
+                n += 1
     # the layout character after the `.` goes with it (module doc)
     if text[pos:pos + 1].isspace():
         pos += 1

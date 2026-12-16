@@ -107,6 +107,27 @@ LABELS = {
         'class-id form"; category `l` local INFERENCE there, `c` class and `i` instance INFERENCE here; body OURS: '
         'the loaded class\'s own predicates of that kind from its template (psi/librarian.py), in name order, '
         'Category the kind given, Code 0 (no code object is modelled); a class not loaded fails)',
+    # CIL (2026-12-15): the SPEC module manager makes an "esp module" of
+    # an ESP class from the library (cil ms_mdm.esp make_esp_module/2,
+    # :2121-2137, HELD USAGE)
+    ('simpos##library', 'class', 'get_all_predicates_with_information', 4):
+        'INTERPOLATED (selector and argument places USAGE cil ms_mdm.esp:2131 `:get_all_predicates_with_'
+        'information(#library,Class_id,i,All_methods)`; each element of the answer a two-element list whose '
+        'second is a list of `{Predicate,Arity,_,_}` (set_esp_views/2 :2139-2143, set_esp_view/2 :2145-2157); '
+        'INFERENCE: one element per class of the class\'s order (itself first, then what it inherits), the first '
+        'the class id `pkg##name`, the second that class\'s own predicates as get_predicates_with_information/4 '
+        'gives them; body OURS)',
+    ('simpos##library', 'class', 'get_direct_superclasses', 3):
+        'INTERPOLATED (selector and argument places USAGE cil ms_mdm.esp:2136 `:get_direct_superclasses('
+        '#library,Class_id,Class_ids)`, each element then given to get_class_id/5 (:2138-2140); INFERENCE: the '
+        'natures the class names, in their order, each the atom `pkg##name`; body OURS: the template\'s natures '
+        'after itself)',
+    ('simpos##library', 'class', 'get_class_id', 5):
+        'INTERPOLATED (selector and argument places USAGE cil ms_mdm.esp:2165 `:get_class_id(#library,'
+        'Capsule_name,Module_name,Class_id,_)` on an element of get_direct_superclasses/3, then compared with '
+        '`Capsule_name##Module_name`; INFERENCE: the package and the name of the class id (an atom `pkg##name`, '
+        'a bare name resolved as class_id_of does, or a \'##\'(P,N) term); the fifth argument is not bound (its '
+        'meaning UNKNOWN); body OURS)',
     # the file manipulator (psi/standin/file_manipulator.esp; its head
     # gives the sources)
     ('simpos##file_manipulator', 'class', 'home', 2):
@@ -661,6 +682,55 @@ def install(models, K):
             out = K.Cons(K.Vec([K.Atom(name), arity, cat, 0]), out)
         return m.proceed() if m.unify(m.x[2], out) else m.fail()
 
+    def own_predicates(m, cid, cat):
+        """[{Name, Arity, Category, 0}] of class CID's own predicates of
+        category CAT ('c', 'i', 'l'), in name order (lib_predicates)"""
+        kinds = {'c': 'class_preds', 'i': 'instance_preds', 'l': 'locals'}
+        t = m.lib.templates[cid]
+        sels = sorted({(p.name, p.arity) for p in getattr(t, kinds[cat.name])})
+        out = K.NIL
+        for name, arity in reversed(sels):
+            out = K.Cons(K.Vec([K.Atom(name), arity, cat, 0]), out)
+        return out
+
+    def lib_all_predicates(m):
+        """:get_all_predicates_with_information(#library, Id, Category,
+        ^[[Class, List], ...]) -- LABELS"""
+        cid = class_id_of(m, m.x[0])
+        cat = K.deref(m.x[1])
+        if not isinstance(cat, K.Atom) or cat.name not in ('c', 'i', 'l'):
+            raise K.Refusal('unbound argument' if isinstance(cat, K.Var) else 'simpos',
+                            'library get_all_predicates_with_information/4 category %r' % (cat,))
+        if cid is None or cid not in m.lib.templates:
+            return m.fail()
+        out = K.NIL
+        for c in reversed([c for c in m.lib.build(cid).order if c in m.lib.templates]):
+            out = K.Cons(K.Cons(K.Atom(c), K.Cons(own_predicates(m, c, cat), K.NIL)), out)
+        return m.proceed() if m.unify(m.x[2], out) else m.fail()
+
+    def lib_direct_superclasses(m):
+        """:get_direct_superclasses(#library, Id, ^Ids) -- LABELS"""
+        cid = class_id_of(m, m.x[0])
+        if cid is None or cid not in m.lib.templates:
+            return m.fail()
+        out = K.NIL
+        for c in reversed([c for c in m.lib.templates[cid].natures if c != cid]):
+            out = K.Cons(K.Atom(c), out)
+        return m.proceed() if m.unify(m.x[1], out) else m.fail()
+
+    def lib_class_id(m):
+        """:get_class_id(#library, ^Package, ^Name, Id, _) -- LABELS"""
+        t = K.deref(m.x[2])
+        if isinstance(t, K.Var):
+            raise K.Refusal('unbound argument', 'library get_class_id/5 on an unbound class id')
+        cid = class_id_of(m, t)
+        if cid is None and isinstance(t, K.Atom) and '##' in t.name:
+            cid = t.name
+        if cid is None:
+            return m.fail()
+        p, n = cid.split('##', 1)
+        return m.proceed() if m.unify(m.x[0], K.Atom(p)) and m.unify(m.x[1], K.Atom(n)) else m.fail()
+
     def version_check(m):
         """:check(UT, [Id], ^[Info]) of the held library_utility -- LABELS"""
         none, present = K.Atom('none'), K.Atom('present')
@@ -689,6 +759,9 @@ def install(models, K):
     new[(L, 'class', 'uncompile', 2)] = lib_uncompile
     new[(L, 'class', 'forget', 2)] = lib_forget
     new[(L, 'class', 'get_predicates_with_information', 4)] = lib_predicates
+    new[(L, 'class', 'get_all_predicates_with_information', 4)] = lib_all_predicates
+    new[(L, 'class', 'get_direct_superclasses', 3)] = lib_direct_superclasses
+    new[(L, 'class', 'get_class_id', 5)] = lib_class_id
 
     C = 'simpos##librarian_commands'
     new[(C, 'class', 'type_is', 3)] = type_is

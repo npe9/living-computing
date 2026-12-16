@@ -16,13 +16,14 @@ katakana byte B (ESC ( I) is 0x0e00 + B; in two-byte mode every pair is
 one code (papyrus and euod hold pairs such as 0x005d and 0x0104).
 
 THE SOURCES (`place_sources`, when simpos_fs.SOURCES): every ESP member
-(by content, psi/esp_census.py esp_files) of the 13 SIMPOS applications
+(by content, psi/esp_census.py esp_files) of the 14 SIMPOS applications
 that run (APPS) is placed at `>sys>user>pmpsi>src>APP>MEMBER` (OURS place;
 `/` and a nested archive's `!` become `>`; papyrus's `x.esp.1` keeps its
 version, every other member is version 1), its contents
 codes_from_jis(the member's bytes less the NUL padding at its end,
 `unpadded`).  Measured 2026-12-14 on the 985 members: jis_from_codes gives
-back the unpadded bytes exactly for 856; the other 129 differ only in
+back the unpadded bytes exactly for 856 (2026-12-15 with cil's 32: 1,017
+members, 888 exact, the same 129 differing); the other 129 differ only in
 choices SIMPOS's 16-bit form does not record (which escape the Unix copy
 used to leave two-byte mode, `ESC ( J` or `ESC ( H`; a full-width letter or
 comma written in two-byte mode, the same code as its ASCII one), so their
@@ -248,8 +249,10 @@ IFS = os.path.join(HERE, '..', 'docs', 'nonlocal', 'ifs')
 # the SIMPOS applications that run: docs/run_everything_plan.md's rows E:
 # with status DONE or PARTIAL (2026-12-14), each from the archive its row
 # compiles (psi/esp_census.py ROWS, the first archive); the members that
-# are ESP by content (esp_census.esp_files) are placed
-APPS = ['cal_esp', 'chal', 'disc', 'euod', 'fuzclust', 'gog_esp', 'icotext', 'knov', 'kwic_esp',
+# are ESP by content (esp_census.esp_files) are placed; cil since its
+# row turned PARTIAL (2026-12-15, psi/readme/cil.md: 32 ESP members; its
+# .spec files are not ESP by content and are not placed)
+APPS = ['cal_esp', 'chal', 'cil', 'disc', 'euod', 'fuzclust', 'gog_esp', 'icotext', 'knov', 'kwic_esp',
         'papyrus', 'sum', 'txtstrct', 'utter']
 INDEX_VERSION = 2
 
@@ -296,8 +299,8 @@ def member_place(app, member):
 
 
 def unpadded(raw):
-    """a held member's bytes without the NUL bytes padding its end (75 of
-    the 985 placed members: the Unix copy's padding to a block, not text,
+    """a held member's bytes without the NUL bytes padding its end (76 of
+    the 1,017 placed members, 75 of 985 before cil: the Unix copy's padding to a block, not text,
     INFERENCE as esplex reads a NUL; the held SIMPOS reader refuses them:
     CHAL pre.esp's catalogue stopped at `second on <0000>...`).  OURS."""
     return raw.rstrip(b'\0')

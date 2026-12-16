@@ -473,10 +473,12 @@ end.''')
         # before the method ran without it and a call reaching it failed
         # silently.  p's own primary answers first (TM-388 p.43, the
         # primaries ORed in the class order); backtracking reaches q's.
-        # A selector whose every primary was refused says so too
+        # A selector whose every primary was refused says so too.  (Until
+        # 2026-12-15 the refused call was divide/3, which CIL's built-in
+        # rows made a built-in, blt 43; a name no class or row has now)
         ts, failed = espc.compile_text('''class q has
-:m(C, X) :- divide(6, 2, X);
-:k(C, X) :- divide(6, 2, X);
+:m(C, X) :- no_such_predicate(6, 2, X);
+:k(C, X) :- no_such_predicate(6, 2, X);
 end.
 class p has
 nature q;
@@ -489,7 +491,7 @@ end.''', 'user')
         with self.assertRaises(K.Refusal) as e:
             next(sols)
         self.assertEqual(e.exception.cause, 'compile')
-        self.assertIn('the primary of user##q was refused at compile (built-in divide/3', e.exception.detail)
+        self.assertIn('the primary of user##q was refused at compile (built-in no_such_predicate/3', e.exception.detail)
         with self.assertRaises(K.Refusal) as e:
             list(m.solve_send(K.ClassRef('user##p'), 'k', [K.Var(), K.ClassRef('user##p')]))
         self.assertEqual(e.exception.cause, 'compile')
@@ -2036,7 +2038,17 @@ end.'''
         # 19,770 -> 19,773 compared, exact unchanged.  term_code
         # str8_to_str16/1, the held value/2 use, stays refused (built-in
         # inhibit_interrupt/0), so the held cells do not check this row
-        self.assertEqual((c['pred compared'], c['pred exact']), (19773, 2012))
+        # CIL's built-in rows (2026-12-15: slot/3, set_slot/3, identical/2,
+        # not_identical/2, divide/3, not_less_than/2, first_location/2,
+        # set_location_element/2, the interrupt pair, search_string_
+        # difference/3, system_register/2, complement/2; row by row against
+        # them off): 78 rows leave refused (10 exact: kappaHLC_ext_selection
+        # 6 operation predicates, kappaHLC_erase_duplicate erase_duplicate/4
+        # twice, kappaMST top_manipulator/2, kappaHLC_struct row_nest/6; 26
+        # moves and environment, 24 indexing and other, 18 other) and 41
+        # $or$ rows of them are compared: 19,773 -> 19,892 compared, 2,012 ->
+        # 2,022 exact; no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2022))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])

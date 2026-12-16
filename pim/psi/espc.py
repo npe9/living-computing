@@ -1569,6 +1569,47 @@ BUILTINS = {
     # 00` then get_variable of A0); its meaning PRINTED (TM-388 4.6 p.112
     # "Unifies the depth of the current predicate call with Level")
     ('level', 1): ('81', ('out',)),
+    # CIL (IFS No.40, 2026-12-15): built-ins the census rows BLT-* name
+    # for cil whose blt rows kl0 already runs (kl0_opcodes.tsv; each row's
+    # status is the status here).  slot/3 and set_slot/3 are the PRINTED
+    # expansions of the slot macros (ESPtex program-e.tex:7013 `X =
+    # Obj!elem` -> slot(Obj,elem,X); :7239 `Obj!Slot_name := X` ->
+    # set_slot(Obj,slot_name,X); :7237 "Obj and Slot_name may be
+    # variables, but they must have object and slot name atoms before
+    # execution"), which espc emits as blt 27 slot_get and 2f slot_set
+    # (KNOWN-PLAINTEXT rows, the name in a register); cil ms_obm.esp
+    # :168, :214, :344 use them with the slot name a variable.
+    # identical/2 and not_identical/2 are the PRINTED generated predicates
+    # of `=:=` and `=\=` (program-e.tex:7163-7164), blt 62 and 65
+    # (KNOWN-PLAINTEXT); the others are each a row's mnemonic: divide 43,
+    # not_less_than 67, first_location 39, set_location_element 2d,
+    # inhibit_interrupt 9a, allow_interrupt 9b, pcb 90 (KNOWN-PLAINTEXT);
+    # search_string_difference 6a (F6-11, its sign INFERENCE), area_size
+    # c3, area_size_limit c4, physical_word 72, set_physical_word 73,
+    # system_register 91 (INFERENCE rows).  Users: cil's class builtin of
+    # the kl0 capsule (cil_kl0.esp:74-547) for every one; spec_ms
+    # object_manager (slot/3, set_slot/3), spec_es workspace_variable_menu
+    # (identical/2), graphic_inspector_bdtree (search_string_difference/3)
+    ('slot', 3): ('27', ('in', 'in', 'out')),
+    ('set_slot', 3): ('2f', ('in', 'in', 'in')),
+    ('identical', 2): ('62', ('in', 'in')),
+    ('not_identical', 2): ('65', ('in', 'in')),
+    ('divide', 3): ('43', ('in', 'in', 'out')),
+    ('not_less_than', 2): ('67', ('in', 'in')),
+    ('first_location', 2): ('39', ('in', 'out')),
+    ('set_location_element', 2): ('2d', ('in', 'in')),
+    ('inhibit_interrupt', 0): ('9a', ()),
+    ('allow_interrupt', 0): ('9b', ()),
+    ('pcb', 3): ('90', ('in', 'in', 'out')),
+    ('search_string_difference', 3): ('6a', ('in', 'in', 'out')),
+    ('area_size', 3): ('c3', ('in', 'in', 'out')),
+    ('area_size_limit', 3): ('c4', ('in', 'in', 'out')),
+    ('physical_word', 3): ('72', ('in', 'out', 'out')),
+    ('set_physical_word', 3): ('73', ('in', 'in', 'in')),
+    ('system_register', 2): ('91', ('in', 'out')),
+    # and complement/2, blt 53 (a new row, INFERENCE: the mnemonic table's
+    # 153 CMPLMNT; meaning from cil es_gin.esp absolute_position/2)
+    ('complement', 2): ('53', ('in', 'out')),
 }
 # KNOV (IFS No.21, 2026-12-09): the cuts by level, TM-388 4.6 p.111-112
 # (PRINTED meanings): relative_cut(Level) cuts "all alternatives below the
@@ -1584,7 +1625,11 @@ BUILTINS = {
 # witnessed.  relative_cut_and_fail(Level) for Level other than 1 (KNOV
 # assum_n.esp:295 `relative_cut_and_fail(2)`) is put the same way: Level
 # in A0, db (the witnessed form), INFERENCE
-LEVEL_CUTS = {'relative_cut': 0xd9, 'absolute_cut_and_fail': 0xda}
+# CIL (2026-12-15): absolute_cut(Level), pmi d8 (the mnemonic table's 0d8
+# ACUT; its meaning PRINTED, TM-388 4.6 folio 112), the Level in A0 as da's
+# (INFERENCE); cil's workspace, tracer and core interpreter use it with a
+# level/1 value (es_wks.esp interpret_goal/4, es_int.esp interpret_real/5)
+LEVEL_CUTS = {'relative_cut': 0xd9, 'absolute_cut_and_fail': 0xda, 'absolute_cut': 0xd8}
 # comparison macros: source operator -> (blt opcode, swap operands)
 # (witnessed by source text, not by mnemonic: kl0_opcodes.tsv rows 62,
 # 65, 66, 67; `X =< Y` compiles to `67 Y X`, p_icon.esp `Y=<Icon!height/2`)
@@ -4151,7 +4196,11 @@ def source_refusals(defs, path):
         for line, why in d['unparsed']:
             bad.append('%s line %s: %s' % (d['name'], line, why))
         for c in d['clauses']:
-            if c['name'] in BODY_ONLY_HEADS:
+            # \+ heads a lost body as \+/1; a \+/2 is a definition of the
+            # predicate (HELD cil cil_prg.spec:74-77, `:-view (\+)/1.` and
+            # `\+(_).`, which the SPEC back end makes a method and a local
+            # predicate '\+'(Goal, Object); 2026-12-15)
+            if c['name'] in BODY_ONLY_HEADS and not (c['name'] == '\\+' and len(c['head']) != 1):
                 bad.append('%s: a clause headed by %s/%d (a body whose head is lost, perhaps in a comment)'
                            % (d['name'], c['name'], len(c['head'])))
     return bad

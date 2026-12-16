@@ -8,11 +8,12 @@ host directory, and the edit-recompile loop, driven as a user would.
 Every test uses its own fresh host directory (tempfile) and its own index
 cache ($SIMPOS_CACHE in a temporary directory); none touches ~/simpos-disk.
 
-1. Sources.placed_byte_equal: every one of the 985 held members of the 13
+1. Sources.placed_byte_equal: every one of the 1,017 held members of the 14
    running apps is in the tree at >sys>user>pmpsi>src>APP>..., its codes
-   those of the member's bytes (less the NUL padding at its end, 75
+   those of the member's bytes (less the NUL padding at its end, 76
    members); the bytes written back from those codes equal the unpadded
-   member for 856 of them (the other 129: escape choices SIMPOS's form
+   member for 888 of them (985 / 75 / 856 before cil was placed,
+   2026-12-15: its 32 members, 1 padded, 32 exact) (the other 129: escape choices SIMPOS's form
    does not record, psi/simpos_disk.py); the 225 stand-ins are at
    >sys>src>standin> and read back to their text exactly.
 2. Loop.held_app_two_sessions (CHAL): in Pmacs, C-x C-f
@@ -225,7 +226,7 @@ class Sources(unittest.TestCase):
         rows = D.source_index()
         apps = [r for r in rows if r[3][0] == 'app']
         stand = [r for r in rows if r[3][0] == 'standin']
-        self.assertEqual(len(apps), 985)
+        self.assertEqual(len(apps), 1017)   # 985 before cil (2026-12-15)
         exact = padded = 0
         for p, v, n, (_k, app, member) in apps:
             f = lookup(m, '%s.%d' % (p, v))
@@ -238,7 +239,7 @@ class Sources(unittest.TestCase):
             self.assertEqual(codes, want, p)
             self.assertEqual(m.get_slot(f, 'size'), 2 * len(codes), p)
             exact += D.jis_from_codes(codes, esc) == held
-        self.assertEqual((exact, padded), (856, 75))
+        self.assertEqual((exact, padded), (888, 76))   # (856, 75) before cil
         same = []
         for p, v, n, (_k, fname) in stand:
             f = lookup(m, '%s.%d' % (p, v))

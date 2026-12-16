@@ -16,7 +16,7 @@ demo --png DIR`).
 
 | Where (OURS place) | What | How many |
 |---|---|---|
-| `>sys>user>pmpsi>src>APP>...` (`me:src>APP>`) | the ESP members (by content, `esp_census.esp_files`) of the 13 SIMPOS applications that run (`docs/run_everything_plan.md` rows E: DONE or PARTIAL): cal_esp, chal, disc, euod, fuzclust, gog_esp, icotext, knov, kwic_esp, papyrus, sum, txtstrct, utter | 985 files, 11 MB |
+| `>sys>user>pmpsi>src>APP>...` (`me:src>APP>`) | the ESP members (by content, `esp_census.esp_files`) of the 14 SIMPOS applications that run (`docs/run_everything_plan.md` rows E: DONE or PARTIAL): cal_esp, chal, cil (since 2026-12-15), disc, euod, fuzclust, gog_esp, icotext, knov, kwic_esp, papyrus, sum, txtstrct, utter | 1,017 files, 12 MB |
 | `>sys>src>standin>NAME.esp` | our stand-ins, `standin/*.esp` | 225 files |
 
 A member's path keeps its archive directories (`/`, and a nested archive's
@@ -28,10 +28,10 @@ The bytes. A SIMPOS text file is 16-bit JIS words (the held psdpim
 `login.com`, MEASURED): an ASCII letter is its full-width code. The held
 members are ISO-2022-JP; `codes_from_jis` reads them pair by pair (no
 Unicode detour), so the file in SIMPOS holds the held codes. Measured on
-the 985: the NUL bytes padding the end of 75 members (the Unix copy's
+the 1,017 (985 before cil was placed, 2026-12-15): the NUL bytes padding the end of 76 members (the Unix copy's
 block padding; the held catalogue refuses them: CHAL `pre.esp` stopped at
 `second on <0000>...`) are left out (OURS, `unpadded`); writing the codes
-back as ISO-2022-JP gives the unpadded member byte for byte for 856; the
+back as ISO-2022-JP gives the unpadded member byte for byte for 888; the
 other 129 differ only in what SIMPOS's form cannot record (which escape the
 Unix copy used to leave two-byte mode, `ESC ( J` or `ESC ( H`, 101 of them
 icotext; a full-width letter or comma written in two-byte mode, the same
@@ -140,7 +140,7 @@ edit's `.N` files are removed (the launcher names each edit it boots).
 ## 4. Tests and injections
 
 `test_simpos_disk.py` (about 90 s, in `../run_tests.sh`): Sources
-(985 placed, codes equal, 856 byte-exact, 75 padded, the stand-ins),
+(1,017 placed, codes equal, 888 byte-exact, 76 padded, the stand-ins),
 Loop (CHAL and the file manipulator, two sessions each, `--held`, an
 edit that does not compile), TakeBack (`simpos_live.sessions` with two
 take-backs: keep.txt.1 and .2 written once each, no .3 from the batch that

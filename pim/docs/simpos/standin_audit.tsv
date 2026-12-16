@@ -1430,10 +1430,13 @@ psi/librarian_simpos.py	0	library:class compile/2	INTERPOLATED	docstring	-
 psi/tools_simpos.py	0	library:class compiled/2	OURS	LABELS	yes
 psi/tools_simpos.py	0	library:class forget/2	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class get_a_code/7	INTERPOLATED	docstring	-
+psi/tools_simpos.py	0	library:class get_all_predicates_with_information/4	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	library:class get_class_descriptor/6	INTERPOLATED	LABELS	-
+psi/tools_simpos.py	0	library:class get_class_id/5	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class get_class_id_in_package/6	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class get_class_object/3	INTERPOLATED	docstring	-
 psi/kl0.py	0	library:class get_class_object/3	INTERPOLATED	docstring	-
+psi/tools_simpos.py	0	library:class get_direct_superclasses/3	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	library:class get_predicates_with_information/4	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	library:class make_class_object/2	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	library:class make_class_template/2	INTERPOLATED	LABELS	-

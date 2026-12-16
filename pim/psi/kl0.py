@@ -2732,6 +2732,27 @@ class Machine:
         self.cut_to(at)
         self.fail()
 
+    def op_complement(self, code, off, a, b, c, v):
+        # blt 53 (kl0_opcodes.tsv, INFERENCE; CIL 2026-12-15):
+        # complement(X, ^R), R := ~X on an integer
+        x = deref(self.x[a])
+        if not isinstance(x, int) or isinstance(x, bool):
+            raise Refusal('built-in', 'complement(%r): not an integer' % (x,))
+        self.x[b] = ~x
+        self.nxt(code, off)
+
+    def op_absolute_cut(self, code, off, a, b, c, v):
+        # pmi d8 (kl0_opcodes.tsv, INFERENCE; CIL 2026-12-15): absolute_cut(
+        # Level), the Level a level/1 gave in A_a; cut to that call's entry
+        # barrier (its alternatives too, TM-388 4.6 folio 112) and go on,
+        # as pmi da without the fail
+        d = self._level_reg(code, off, a, b, c, 'absolute_cut')
+        at = self.b0.at_depth(d) if isinstance(self.b0, Level) else None
+        if at is None:
+            raise Refusal('code', '%s @%x: absolute_cut(%d): no current call at that depth' % (code.id, off, d))
+        self.cut_to(at)
+        self.nxt(code, off)
+
     def op_level(self, code, off, a, b, c, v):
         # blt 81 (kl0_opcodes.tsv, INFERENCE): level(^L), the current
         # call's depth (Level.depth) into A_a

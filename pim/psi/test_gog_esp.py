@@ -123,8 +123,11 @@ class Compile(unittest.TestCase):
         # EUODHILOS (2026-12-10): keypad#"c" a constant (espc,
         # psi/readme/euod.md): constant macro keypad# 1 -> 0 and the locals
         # calling it, calls a refused local 12 -> 7: 11 refused (bytes# 3,
-        # divide/3 1, the 7 locals; docs/esp_census.md's gog_esp row)
-        self.assertEqual(len(rep['refused']), 11)
+        # divide/3 1, the 7 locals; docs/esp_census.md's gog_esp row).
+        # CIL (2026-12-15): espc's divide/3 row (blt 43, psi/readme/cil.md)
+        # compiles gakushu_set get_center/8 and the 3 locals calling it:
+        # 7 refused (MEASURED against espc.py before that row)
+        self.assertEqual(len(rep['refused']), 7)
 
 
 class Session(unittest.TestCase):

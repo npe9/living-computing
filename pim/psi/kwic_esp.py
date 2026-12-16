@@ -538,41 +538,9 @@ class date has
 instance
 attribute day := 0;
 end.
-class table_file has
-instance
-attribute name := 0, full_name := 0, directory := 0, record_size := 0, data := 0, position := 0;
-:full_pathname(F, Name) :- Name = F!full_name;
-:open(F);
-:open(F, Mode);
-:close(F);
-:file_marker(F, F);
-:number(F, N) :- N = F!position;
-:move(F, N) :- F!position := N;
-:get_data(F, F!data);
-end.
 """
-# table_file (a SIMPOS class: "a table file is an ordered collection of
-# fixed-length records ... When a file is created, the record size must be
-# specified", TR-059 PDF p16 (folio 12) (2), PRINTED, OCR ndl; TR-055 PDF
-# p16 "a table file which stores fixed-length records").  KWIC's dbFile
-# (dbFile.esp:13-233, HELD USAGE) is its one user: make_only/4 with the
-# record size in bytes, get_data/2 the file's buffer (a heap vector of
-# record_size/4 words: dbFile divides its length by RecordSize/4), move/2
-# and read/1, write/1 at the record position, file_marker/2 and number/2,
-# read_data/2 and write_data/2 (the header record 0), open/1,2, close/1,
-# full_pathname/2, and :retrieve(#directory, ...) finding it again by its
-# path (get_table_file/2, :158-164).  INFERENCE from those uses: read/1
-# copies the record at the position into the buffer and FAILS past the
-# last record (make_only/5's `(:read(TableFile), !; set_first(Buffer,
-# 1))` on a new file); write/1 copies the buffer to the record at the
-# position (one past the last adds a record); neither moves the position
-# (dbFile moves first, :180-181, :204-207); read_data/2 gives the record
-# at the position as a new vector and write_data/2 writes a vector there
-# (sync/3, :214-222); the marker is the file, its number the position
-# (as dbFile's own file_marker/2, :142).  OURS: the records held on the
-# Python side (m.kwic_tables), the file placed in its directory as a
-# binary_file is; open and close do nothing.  For this session only, in
-# the package simpos (as as_menu_input above)
+# table_file: psi/table_file.py (moved there 2026-12-15, shared with CIL;
+# KWIC's dbFile is one of its users, its head)
 # date now/2 and the date's get_string/2: dbD_Maker make_dictionary/12
 # (dbDM.esp:215-217, HELD USAGE) prints `% <the date>` at the start of its
 # report.  INFERENCE: a date object of today, its string the date half of
@@ -866,176 +834,8 @@ def date_get_string2(m):
 
 
 # two_three_tree (a SIMPOS class, missing from the stand-ins: docs/gaps.md
-# row CLS-two_three_tree).  PRINTED: TM-146 PDF p40 (folio 36, OCR
-# ndl+tes agree): "SIMPOS supports the 2-3 tree (class two_three_tree),
-# with which one searches, adds and deletes by key; it is made of stack
-# vectors and reaches any datum in order log n" (in Japanese).  The
-# argument places are HELD USAGE, class methods with the tree as a value:
-#   :get_at(#two_three_tree, Tree, Object, Key)  dbDM.esp:461, :498
-#   :add_at(#two_three_tree, Tree1, Object, Key, Tree2)  :465, :473
-#   :put_at(#two_three_tree, Tree1, Object, Key, Tree2)  :502-503, :764
-#   :get_contents(#two_three_tree, Tree, [{Key, Object}, ...])  :714-718
-# (the object before the key, as the pool classes' add_at/3, :600; the
-# empty tree is [] (:499, :752); get_contents's {Key, Object} from
-# put_ManagerFiles_loop's `{SyuttenCode, BPool}`).  INFERENCE from those
-# uses: get_at fails on a missing key; put_at replaces or adds; add_at
-# adds a key not there (every held add_at follows a failed get_at; a key
-# already there is refused, loud: OURS); get_contents in key order (a
-# search tree; the order of atoms OURS: their names).  OURS
-# representation: the list [{Key, Object}, ...] in key order (not a
-# balanced tree; log n not modelled).  Kept in the driver: a new stand-in
-# class in simpos moves test_csp (cal_esp.md "Pins moved")
-def _ttt_key(k):
-    import kl0 as K
-    k = K.deref(k)
-    if isinstance(k, bool) or not isinstance(k, (int, K.Atom)):
-        raise K.Refusal('simpos', 'two_three_tree: key %r (OURS model: integers and atoms)' % (k,))
-    return (0, k, '') if isinstance(k, int) else (1, 0, k.name)
-
-
-def _ttt_items(t):
-    import kl0 as K
-    out = []
-    t = K.deref(t)
-    while isinstance(t, K.Cons):
-        e = K.deref(t.args[0])
-        out.append((_ttt_key(e.args[0]), K.deref(e.args[0]), e.args[1]))
-        t = K.deref(t.args[1])
-    if t != K.NIL:
-        raise K.Refusal('simpos', 'two_three_tree: not a tree %r' % (t,))
-    return out
-
-
-def _ttt_term(items):
-    import kl0 as K
-    t = K.NIL
-    for _s, k, v in sorted(items, key=lambda x: x[0], reverse=True):
-        t = K.Cons(K.Vec([k, v]), t)
-    return t
-
-
-def ttt_get_at(m):
-    key = _ttt_key(m.x[2])
-    for s, _k, v in _ttt_items(m.x[0]):
-        if s == key:
-            return m.proceed() if m.unify(m.x[1], v) else m.fail()
-    return m.fail()
-
-
-def ttt_put(add):
-    def model(m):
-        import kl0 as K
-        key = _ttt_key(m.x[2])
-        items = _ttt_items(m.x[0])
-        if add and any(s == key for s, _k, _v in items):
-            raise K.Refusal('simpos', 'two_three_tree add_at/5: key %r is there (OURS: not modelled)'
-                            % (K.deref(m.x[2]),))
-        items = [x for x in items if x[0] != key] + [(key, K.deref(m.x[2]), m.x[1])]
-        return m.proceed() if m.unify(m.x[3], _ttt_term(items)) else m.fail()
-    return model
-
-
-def ttt_get_contents(m):
-    items = sorted(_ttt_items(m.x[0]), key=lambda x: x[0])
-    return m.proceed() if m.unify(m.x[1], _ttt_term(items)) else m.fail()
-
-
-def table_make_only(m):
-    """table_file make_only/4 (#table_file, ^File, Pathname, RecordSize)
-    (above): a new, empty table file in the directory the path names
-    (the same name replaced: OURS)"""
-    import kl0 as K
-    import simpos_fs
-    p, size = K.deref(m.x[1]), K.deref(m.x[2])
-    if not isinstance(p, K.Str) or not isinstance(size, int) or size % 4:
-        raise K.Refusal('simpos', 'table_file make_only/4 on %r, %r' % (p, size))
-    t = simpos_fs.text_of(p.codes())
-    cut = max(t.rfind('>'), t.rfind(':'))
-    root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
-    d = m.fs_lookup(root, t[:cut] if t[cut] == '>' else t[:cut + 1], 0)
-    if not isinstance(d, K.Instance) or d.cid != 'simpos##directory':
-        raise K.Refusal('simpos', 'table_file make_only/4: no directory %r' % t[:cut + 1])
-    name = t[cut + 1:]
-    f = K.new_instance(m.lib, 'simpos##table_file', m)
-    full = simpos_fs.text_of(K.deref(m.get_slot(d, 'full_name')).codes()) + '>' + name
-    for slot, v in (('name', K.Str(name)), ('full_name', K.Str(full)), ('directory', d), ('record_size', size),
-                    ('data', K.Vec([0] * (size // 4), heap=True)), ('position', 0)):
-        m.set_slot(f, slot, v)
-    ents, t2 = [], K.deref(m.get_slot(d, 'entries'))
-    while isinstance(t2, K.Cons):
-        e = K.deref(t2.args[0])
-        if K.deref(e.args[0]).text != name:
-            ents.append(e)
-        t2 = K.deref(t2.args[1])
-    new = K.NIL
-    for e in reversed(ents):
-        new = K.Cons(e, new)
-    m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(name), f]), new))
-    if not hasattr(m, 'kwic_tables'):
-        m.kwic_tables = {}
-    m.kwic_tables[f.serial] = (f, [])
-    return m.proceed() if m.unify(m.x[0], f) else m.fail()
-
-
-def _table(m, reg, what):
-    import kl0 as K
-    f = K.deref(m.x[reg])
-    if not isinstance(f, K.Instance) or f.serial not in getattr(m, 'kwic_tables', {}):
-        raise K.Refusal('simpos', 'table_file %s on %r' % (what, f))
-    return f, m.kwic_tables[f.serial][1], K.deref(m.get_slot(f, 'position'))
-
-
-def _words(v):
-    import kl0 as K
-    return [K.deref(a) for a in K.deref(v).args]
-
-
-def table_read(m):
-    """table_file read/1 (above)"""
-    import kl0 as K
-    f, recs, pos = _table(m, 0, 'read/1')
-    if not 0 <= pos < len(recs):
-        return m.fail()
-    data = K.deref(m.get_slot(f, 'data'))
-    data.args[:] = list(recs[pos])
-    return m.proceed()
-
-
-def table_write(m):
-    """table_file write/1 (above)"""
-    import kl0 as K
-    f, recs, pos = _table(m, 0, 'write/1')
-    if not 0 <= pos <= len(recs):
-        raise K.Refusal('simpos', 'table_file write/1 at %r of %d records' % (pos, len(recs)))
-    w = _words(m.get_slot(f, 'data'))
-    if pos == len(recs):
-        recs.append(w)
-    else:
-        recs[pos] = w
-    return m.proceed()
-
-
-def table_read_data(m):
-    """table_file read_data/2 (above): (^Vector, File), the receiver last"""
-    import kl0 as K
-    f, recs, pos = _table(m, 1, 'read_data/2')
-    if not 0 <= pos < len(recs):
-        return m.fail()
-    return m.proceed() if m.unify(m.x[0], K.Vec(list(recs[pos]), heap=True)) else m.fail()
-
-
-def table_write_data(m):
-    """table_file write_data/2 (above)"""
-    import kl0 as K
-    f, recs, pos = _table(m, 1, 'write_data/2')
-    if not 0 <= pos <= len(recs):
-        raise K.Refusal('simpos', 'table_file write_data/2 at %r of %d records' % (pos, len(recs)))
-    w = _words(m.x[0])
-    if pos == len(recs):
-        recs.append(w)
-    else:
-        recs[pos] = w
-    return m.proceed()
+# row CLS-two_three_tree): psi/two_three_tree.py (moved there 2026-12-15,
+# shared with CIL; KWIC's dbDM.esp uses are cited there)
 
 
 # as_esp_unparser (a SIMPOS nature, missing from the stand-ins; named in
@@ -1135,15 +935,6 @@ def window_set_mode(m):
     return m.run_combined(co, meth, None)
 
 
-TABLE_MODELS = {('class', 'make_only', 4): table_make_only, ('instance', 'read', 1): table_read,
-                ('instance', 'write', 1): table_write, ('instance', 'read_data', 2): table_read_data,
-                ('instance', 'write_data', 2): table_write_data}
-
-
-TTT_MODELS = {('get_at', 4): ttt_get_at, ('add_at', 5): ttt_put(True), ('put_at', 5): ttt_put(False),
-              ('get_contents', 3): ttt_get_contents}
-
-
 def install_models(m):
     install_simpos(m)
     kwic_input_terms(m)
@@ -1151,10 +942,10 @@ def install_models(m):
     m.models[('simpos##directory', 'class', 'retrieve_with_wildcard', 3)] = retrieve_with_wildcard3
     m.models[('simpos##directory', 'class', 'make', 3)] = directory_make
     m.models[('simpos##date', 'instance', 'get_string', 2)] = date_get_string2
-    for (name, n), f in TTT_MODELS.items():
-        m.models[('simpos##two_three_tree', 'class', name, n)] = f
-    for (sec, name, n), f in TABLE_MODELS.items():
-        m.models[('simpos##table_file', sec, name, n)] = f
+    import two_three_tree
+    two_three_tree.install(m)
+    import table_file
+    table_file.install(m)
     m.models[('simpos##library_utility', 'instance', 'delete', 2)] = utility_delete
     m.models[('simpos##as_inferior', 'instance', 'set_mode', 2)] = window_set_mode
     for (name, n), f in UNPARSER_MODELS.items():
