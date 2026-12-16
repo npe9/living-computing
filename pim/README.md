@@ -12,6 +12,65 @@ comparative sources until PIM/m is reproduced. Beside it, the PSI side
 recreates SIMPOS, the PSI's operating system, which PIMOS's front end
 and many ICOT applications ran on.
 
+## Quick start: running the emulators
+
+How to boot the held PIMOS 3.6 and run the n-queens programs on it;
+[`docs/quickstart.md`](docs/quickstart.md) has the full version, with
+the observed output of every step. Every command below was run from a
+fresh clone on 2026-12-16, except the SIMPOS window (`tools/simpos.sh`).
+
+You need Python 3 (3.15 was used; PyPy 3 is optional) and Rust/cargo.
+You also need about 9 GB of disk, and about 28 GB of memory for step 1.
+Run everything from `pim/`. The checkpoints go outside the tree, in
+`~/pim-checkpoints/`, because git does not ignore them.
+
+1. **Make the link checkpoint (once).** The reference model runs the
+   held IPL over the held PIMOS objects (`docs/nonlocal/pimosobj.tar.Z`,
+   in git). It took 13 min, and the result is 1.1 GB; keep it out of
+   git.
+
+       mkdir -p ~/pim-checkpoints
+       python3 ref/pimm/longrun_ipl.py --reference --save ~/pim-checkpoints/LINK.pkl
+
+2. **Run n-queens on N PE threads** with the native emulator
+   (`ref/native`, Rust). The programs are KLIC 2.002's
+   `disttest/nq13.kl1` and `disttest/nqueen.kl1`, held in
+   `docs/nonlocal/klic-2.002.tgz`. Their small PIMOS port edits are
+   listed in `ref/pimm/s0_nq.py`; `python3 -I ref/pimm/s0_nq.py --port
+   nq13` prints the port. `demo.py` boots PIMOS to `Shell>>`, types
+   `compile`, `listener` and `main:main.` as a user would, and checks
+   the answers for 12, 13 and 14 against KLIC's `cmpdir` (see
+   [`docs/multicore_demo.md`](docs/multicore_demo.md)).
+
+       cargo build --release --manifest-path ref/native/Cargo.toml
+       export M5_CACHE=~/pim-checkpoints/slim.pkl
+       pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 2 --goals cn,nq8 --det
+       pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
+
+   The second command printed `92` (8 queens; the expected count is
+   DERIVED, since KLIC prints none) and `demo: PASS` in 14 s. The third
+   printed nq13 `73712`, nq12 `14200`, nq14 `365596`, MGTP/N `unsat`
+   and `demo: PASS`, in 23 s on 16 threads.
+
+3. **Your own KL1 program.** No command-line option hands PIMOS a file
+   of yours. Type it in SIMPOS instead:
+   `tools/simpos.sh --pimos ~/pim-checkpoints/LINK.pkl` (needs SDL2). Log in to PIMOS from
+   the system menu, type the program in Pmacs and save it, then
+   `compile` in PIMOS CONSOLE, then `listener &`. The steps are in
+   [`psi/README.md`](psi/README.md) "KL1 development". On one PE without
+   a window, `--type` lines are typed at the shell, and the held primer
+   `sample1.kl1` runs in 27 s:
+
+       python3 ref/pimm/longrun_ipl.py --load ~/pim-checkpoints/LINK.pkl --go --fep --type compile \
+         --type '!package work' --type sample1 --type '!exit' --type listener \
+         --type 'default_package(work).' --type 'sample1:sieve([1,2,3],E,O).'
+
+The microcode-level boot (`ref/pu`, stage F4) does not reach `Shell>>`
+yet. PIMOS, its compiler and shell, and the queens programs are HELD
+(ICOT's, unchanged). The emulators, the FEP stand-in that answers
+PIMOS's console and files, the demo driver and the port edits are OURS
+(`docs/quickstart.md` §6).
+
 ## Where things are (2026-12-09)
 
 Start with the generated state, then the one page your task names:
