@@ -552,6 +552,16 @@ import shoen  # noqa: E402
 
 @routine('suspend')
 def suspend_1c08(m):
+    if m.s.flags.get('slit_check') and (m.s.w1f[1] != shoen.PSTR_PACKET
+                                        or 'susp_slit_arm_off' in pimf.INJECTED):
+        # F4 thirty-first milestone (OBSERVED ipl:boot/0 54112429, HELD 538
+        # words 1c08 .. 1c80 2209 339f 33a0 220a-220d 21d5 21d6 3349 ..
+        # 21d7-21f7 4820-4848 (two packets) .. 21f8-2215 2250 ..): with
+        # the slit event pending and only the packet bit in pstr, suspend
+        # takes the same arm as otherwise's suspension (suspend_end, owner
+        # decision 18's run, boot/0 2007).  Other pstr bits NOT run.
+        # Injection 'susp_slit_arm_off' (the old stop)
+        raise Unreached('suspend: a slit event pending, its event arm not run')
     suspend(m, m.x, m.label())
 
 

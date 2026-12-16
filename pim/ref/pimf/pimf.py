@@ -87,7 +87,8 @@ SLIT_TESTERS = {'create_shoen', 'create_profiling_shoen', 'apply', 'apply_spying
 # F3 family (C) continued (2026-12-05): the event arms run on the held words
 # (u3e 1150 execute, 1150.1 proceed at cell 201): these routines take the
 # flag themselves (execute_slit, proceed_slit)
-SLIT_ARMS = {'execute', 'proceed', 'enqueue_goal', 'execute_external'}
+SLIT_ARMS = {'execute', 'proceed', 'enqueue_goal', 'execute_external',
+             'suspend'}     # (F4 thirty-first milestone: suspend_1c08's own test)
 
 
 class Unreached(Exception):

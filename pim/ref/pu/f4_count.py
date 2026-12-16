@@ -115,7 +115,7 @@ import f4_ckpt as CK  # noqa: E402  (checkpoints of --boot, F4 twenty-ninth)
 BENCH_HEAP = (0xe0000000 + u3e_ipl.PIMM_HEAP[0], 0xe0000000 + 2 * u3e_ipl.PIMM_HEAP[0])
 BOOT0_ENTRY = ('ipl', 'boot0/0')          # OURS (see THE START)
 BOOT_ENTRY = ('ipl', 'boot/0')            # stadr's predicate (--boot)
-LIMIT = 40000000                          # instructions (the pinned run stops well before; 400000 until F4 twenty-third, 3000000 until twenty-fifth, 6000000 until twenty-sixth, 20000000 until twenty-eighth, 40000000 until thirty-first)
+LIMIT = 120000000                         # instructions (the pinned run stops well before; 400000 until F4 twenty-third, 3000000 until twenty-fifth, 6000000 until twenty-sixth, 20000000 until twenty-eighth, 40000000 until thirty-first)
 ORDER_N = 62000                           # pimm.py's instructions for the order compare
 
 # The pinned run (2026-12-08): instructions matched, held words, distinct
@@ -341,9 +341,16 @@ F4_PINNED = {'matched': 2030, 'words': 37738, 'kinds': 97, 'order_diff': 102, 'e
 # run-out arm (pimf shoen.crr_runout) once ECR cell 10 is laid, the long
 # vectors of 32 / 128, new_module; stop b_shift_left with y a REFx to an
 # unbound cell, which the held words shift by (f4.md, twenty-fourth, 5)
-F4_BOOT_PINNED = {'matched': 35408447, 'words': 197554143, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 35408447, '00000255', 'proceed'),
-                  'held': '626 words, A 0,1,2,3,4 written'}
+F4_BOOT_PINNED = {'matched': 58619151, 'words': 324717930, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'),
+                  'held': 'STOP 0e0c: select d (WRBF clear) with EM1 1d: not decided (EM1 under 10 or over 1f, or used by another field)'}
+# F4 thirty-first milestone (2026-12-16): 35408447 -> 58619151 (the
+# run-out reads a VECT3o foster parent through [b], 2251-2256; W10 from
+# held words: string_operation 540d / 5430, enqueue_goal 4c00, suspend /
+# otherwise 1c08; new_string 65-256 cells; b_vector_element's chain of two
+# REFo to a FLT; string fails on a FLT; suspend's slit arm with the packet
+# bit).  The stop is a b_vector_element element pimf does not read, where
+# ref/pu itself stops on an undecided select (0e0c, EM1 1d).
 # F4 thirtieth milestone (2026-12-16): 23385567 -> 35408447 (owner decision
 # 2026-12-16: 30c0's CNDF 2 on L >> 8 read by 30c1's return, so records of
 # 256 words or more go on no free list; the (10 : d) refill, fp_load at the
@@ -3529,7 +3536,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            # F4 thirty-first milestone
            'runout_fp_vect3o_off', 'so_w10_off', 'ns_class_cd_off',
            'bve_refo2_flt_off', 'string_fail_flt_off',
-           'enq_w10_off', 'susp_w10_off'):
+           'enq_w10_off', 'susp_w10_off', 'susp_slit_arm_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
