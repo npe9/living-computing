@@ -116,7 +116,9 @@ def fingerprint(digs, flags):
 
 
 def _tag(pred):
-    return '_'.join(pred).replace('/', '_')
+    # one set per predicate and interpreter (a python3 --boot does not
+    # replace the pypy3 set, which is stale for it anyway)
+    return '_'.join(pred).replace('/', '_') + '.' + platform.python_implementation().lower()
 
 
 def _name(n):

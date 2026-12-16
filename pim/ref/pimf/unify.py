@@ -293,8 +293,46 @@ def unify(m, a, b):
         # 2e6f 2e70): {REFx, A[y]'s cell}, the REFx's MRB (2e70), as the
         # var-var arm's xrefx.  Injection 'gv_xrefx_var_hook_off'
         m.setM(wa[1], (ra[0][0], wb[1]))
+    elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
+            and ra[0][0] == REFx and len(rb) == 2 and rb[0][0] == REF and rb[1][0] == REFx \
+            and m.M(wb[1])[0] & ~1 == HOOK and 'gv_xrefx_hook_yrefx_off' not in pimf.INJECTED:
+        # F4 twenty-ninth milestone (OBSERVED ipl:boot/0 21258464, HELD 22
+        # words 38a4-38a6 38af 0c12 0c15 0e38 0e75 0e61 0e77-0e79 0e92 0c13
+        # 0c14 0801 0954 0955 2e0f 2e00 2e6f 2e70): A[x] one REFx away from
+        # its variable, A[y] a REFo to a REFx to a hooked variable.  A[y]'s
+        # walk takes the REFx row (0e61 0e77-0e79 0e92) and frees nothing
+        # (no 0e3d / 0e3e: a REFx cell is shared); [A[x]'s cell] := {REFx,
+        # the hooked variable's cell} (2e6f, 2e70 the MRB), the hook stays.
+        # HELD for this shape (REFx written: both sides' REFx agree, which
+        # one decides it is not separated, INFERENCE).  Injection
+        # 'gv_xrefx_hook_yrefx_off' (the old raise)
+        m.setM(wa[1], (REFx, wb[1]))
+    elif ka == 'hook' and kb == 'var' and m.name == 'get_value' and len(ra) == 2 \
+            and ra[0][0] == REF and ra[1][0] == REF and len(rb) == 1 and rb[0][0] == REF \
+            and m.M(wa[1])[0] == HOOK and 'gv_hook_xchain2_var_off' not in pimf.INJECTED:
+        # F4 twenty-ninth milestone (OBSERVED ipl:boot/0 21258487, HELD 31
+        # words 38b8 0cda 0cdb 0d52 0cf1-0cf5 0cf8 0cf9 38b9 38ba 0c0c 0c15
+        # 0e38 0e75 0e72 0c0d 0c0e 0802 0854 0855 0990 0991 2e0f 2e03 2e12
+        # 2e60 2e79 2e7a): A[x] two REFo away from its hooked variable
+        # ({HOOKo, goal}), A[y] one REFo away from an unbound one.  A[x]'s
+        # first cell is freed in the S-stage walk (0cf8 / 0cf9: the cell :=
+        # R19's word, R19 := {REFo, cell}, as gat_hook_chain2_free), then
+        # the hook-var arm below: [A[y]'s cell] := {REFo, A[x]'s cell}, the
+        # hook stays.  Injection 'gv_hook_xchain2_var_off' (the old raise)
+        free_refo(m, ra[0], REF)
+        m.setM(wb[1], (REF, wa[1]))
     elif ka == 'hook' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
-            and len(rb) == 1 and rb[0][0] == REF \
+            and len(rb) == 1 and (rb[0][0] == REF
+                                  # F4 twenty-ninth milestone (OBSERVED ipl:boot/0
+                                  # 21350445, HELD 27 words 38b4 0cd4 0cd5 0cd7 0d72
+                                  # 38b5 38b6 0c0c 0c15 0e3b 0e78 0e79 0e92 0c0d 0c0e
+                                  # 0802 0854 0855 0990 0991 2e0f 2e03 2e12 2e60 2e79
+                                  # 2e7a 2e7b): both one REFx away (A[x]'s variable
+                                  # hooked): [A[y]'s cell] := {REFx, A[x]'s cell}, the
+                                  # MRB kept (2e7b), as the REFx / REFo arm.  Injection
+                                  # 'gv_xx_hook_var_off' (the old raise)
+                                  or rb[0][0] == REFx and ra[0][0] == REFx
+                                  and 'gv_xx_hook_var_off' not in pimf.INJECTED) \
             and (ra[0][0] == REF or ra[0][0] == REFx and 'gv_xrefx_hook_var_off' not in pimf.INJECTED) \
             and m.M(wa[1])[0] & ~1 == HOOK and 'gv_hook_var_off' not in pimf.INJECTED:
         # F4 tenth milestone (OBSERVED, boot0 instruction 381, 25 words):
@@ -457,8 +495,10 @@ def bind_hook(m, var, refs, value, hookx_marks=True, y_side=False):
             raise Unreached('get_bound_value: more than one goal hooked (link %s), not run'
                             % fmt(nxt))
         g = nxt[1]
+    mixed = mixed_entries_ok(m, gs)
     for g in gs:
-        if not same_entry(m, m.M(g + 13), m.R(0x12)) and not other_entry_ok(m, g, len(gs), gs):
+        if not same_entry(m, m.M(g + 13), m.R(0x12)) and not mixed \
+                and not other_entry_ok(m, g, len(gs), gs):
             raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
                             % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
     shared = any(r[0] == REFx for r in refs) or h[0] == HOOKx and hookx_marks
@@ -898,6 +938,46 @@ def other_entry_ok(m, g, n, gs=None):
     if m.M(e)[0] == HOOK and 'wake_nonempty_off' not in pimf.INJECTED:
         return True         # a non-empty entry: wake() pushes onto it (4d20 / 4d21)
     return m.M(e) == pimf.NIL and not m.s.w1f[1] & pimf.PSTR_HIGH_PRIO
+
+
+def mixed_entries_ok(m, gs):
+    """F4 twenty-ninth milestone (OBSERVED ipl:boot/0 19303640, get_value,
+    HELD 110 words: 0a24 0a2f 0b20-0b23 4d1a .. 4d1c 4d1d 4d1e 0b24 for the
+    first goal, 4d1c 4d1d 4d1f-4d22 4d24 4d25 4d2a-4d2c for the second,
+    4d1c 4d1d 4d1f-4d21 for the third): a hook chain whose goals take
+    different stack entries.  Each goal takes 4d1c's compare on its own
+    (the current entry C against its own), in chain order: a goal of C
+    goes onto R14 (4d1e); a goal of another entry E is pushed on E's stack
+    (4d1f-4d21), and the first onto an empty E with no higher entry pending
+    (pstr bit 16 clear) takes the event arm (4d22-4d2c), which sets bit 16
+    (wake()).  The chain met: C, E, E (E empty).  HELD for that shape;
+    INFERENCE for other orders of the same three cases, since each goal's
+    path depends only on the entries as the goals before it left them.  A
+    second empty entry after the event arm (bit 16 set) is NOT run (no
+    held words on it): False, and the run raises as before.  -> True when
+    the chain holds goals of at least two entries (C among them, or two
+    others) and every goal's wake is one of those three cases.  Injection
+    'wake_mixed_off' (the old raise)"""
+    c = m.R(0x12)
+    if len(gs) < 2:
+        return False
+    ce = pimf.prio_entry(m, c[1])
+    es = [None if same_entry(m, m.M(g + 13), c) else pimf.prio_entry(m, m.M(g + 13)[1]) for g in gs]
+    if len(set(es)) < 2 or ce in es:
+        return False
+    filled = set()
+    high = m.s.w1f[1] & pimf.PSTR_HIGH_PRIO
+    for e in es:
+        if e is None:
+            continue
+        if e in filled or m.M(e)[0] == HOOK:
+            filled.add(e)
+            continue
+        if m.M(e) != pimf.NIL or high:
+            return False
+        filled.add(e)
+        high = True
+    return 'wake_mixed_off' not in pimf.INJECTED
 
 
 def wake(m, g):

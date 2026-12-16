@@ -239,8 +239,13 @@ def load(path=None, quiet=False, old_order=False):
             return rec
     rec = record(old_order)
     rec['hash'] = want
-    with open(path, 'wb') as f:
+    # written to a private file, then renamed: parallel runners (the
+    # families check) re-record at once after a source change, and one
+    # used to read another's half-written file (F4 twenty-ninth)
+    tmp = '%s.%d.tmp' % (path, os.getpid())
+    with open(tmp, 'wb') as f:
         pickle.dump(rec, f, protocol=4)
+    os.replace(tmp, path)
     if not quiet:
         print('record_u3e: re-recorded %d instructions -> %s' % (len(rec['steps']), path))
     return rec

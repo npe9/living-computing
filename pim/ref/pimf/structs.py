@@ -61,6 +61,18 @@ def rv_shared(m, sp, c):
     m.setM(sp[1], v)
 
 
+def rv_refx_atomic_end(m, c):
+    """the INT / ATOM (MRB off) a chain of REFs from the REFx c ends at,
+    else None (rv_refx2_atomic)"""
+    w, n = c, 0
+    while w[0] & ~1 == REF:
+        w = m.M(w[1])
+        n += 1
+        if n > 64:
+            return None
+    return (w[0] & ~1, w[1]) if w[0] & ~1 in (INT, ATOM) else None
+
+
 @routine('read_variable')
 def read_variable_34a0(m):
     """A[x] := the cell at sp, sp + 1 (34a0; u3e thirteenth step, the
@@ -149,6 +161,21 @@ def read_variable_34a0(m):
                 # VECT0x).  INFERENCE (one case).
                 # Injection 'rv_refx_chain_off' (A[x] := the first REFx)
                 v = (REFx, refx_chain_end(m, c))
+                m.setA(m.x, v)
+                m.setM(sp[1], v)
+                retag_r19(m)
+            elif t[0] & ~1 == REF and rv_refx_atomic_end(m, c) is not None \
+                    and 'rv_refx2_atomic_off' not in pimf.INJECTED:
+                # F4 twenty-ninth milestone (OBSERVED ipl:boot/0 23304225, a
+                # REFx to a REFx to an ATOMx, HELD 10 words 34a0-34a2 349c
+                # 349d 3461 349c 349d 3465 3459): the walk 349c / 3461 follows
+                # the chain to the atomic value; A[x] and the cell := the
+                # value with its MRB off (3465 / 3459, as the REFx-to-atomic
+                # arm above), nothing freed, R19 retagged (34a2; NOT
+                # discriminated).  Chains of two REFs met; longer ones the
+                # same walk (INFERENCE).  Injection 'rv_refx2_atomic_off'
+                # (A[x] := the REFx, the old arm)
+                v = rv_refx_atomic_end(m, c)
                 m.setA(m.x, v)
                 m.setM(sp[1], v)
                 retag_r19(m)
@@ -621,6 +648,15 @@ def wait_value_38d6(m):
         # directly: equal on, else the fail exit (R04 := R11 + 1)
         if a0 != b0:
             wv_fail(m)
+        return
+    if a0[0] == ATOM and b0[0] == ATOM and a0 != b0 and 'wait_value_atoms_fail_off' not in pimf.INJECTED:
+        # F4 twenty-ninth milestone (OBSERVED ipl:boot/0 21850822, HELD 11
+        # words 38d2 3900 390a 390f 3910 3548-354a 3522 3523 3521, with
+        # f4_count's wv_odsf2_mar1 entry rule): two unequal ATOMo held
+        # directly: the fail exit, R04 := R11 + 1 (3521), XR := R11
+        # (3523), as wv_fail.  Equal atoms NOT run (not met).  Injection
+        # 'wait_value_atoms_fail_off' (the old raise)
+        wv_fail(m)
         return
     v, refs = sderef(m, m.A(m.y))
     a = m.A(m.x)
