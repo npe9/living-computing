@@ -586,10 +586,11 @@ def hand_rows():
 # ---------------------------------------------------------------- the order
 # (what, row ids it advances).  Hand-kept; a judgement (see the docstring).
 ORDER = [
-    ('PIM/m first, F4 past the twenty-eighth milestone (docs/pu_fast_plan.md F4 status; '
-     'ref/pu/readme/f4.md "F4, twenty-eighth milestone"): with the merger reuse loop and about forty pimf arms '
-     'ipl:boot/0 runs to 19303640 and stops in pimf at get_bound_value, woken goals of different priority '
-     'entries at once (110 held words: pimf work); then '
+    ('PIM/m first, F4 past the twenty-ninth milestone (docs/pu_fast_plan.md F4 status; '
+     'ref/pu/readme/f4.md "F4, twenty-ninth milestone"): with the mixed-entry wake and five pimf arms '
+     'ipl:boot/0 runs to 23385567 and stops in pimf at collect_value, a string record of 1910 words that '
+     'pimf\'s class rule and ref/pu\'s cv_shift reading class differently (an owner question: read 30c0\'s '
+     'conditional return for L >= 256); then '
      'the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the '
      'sweep\'s stops (MC-F4-1..3); '
      'toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and '

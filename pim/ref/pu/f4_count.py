@@ -9,7 +9,13 @@ which drives the order (decision 4).
     python3 ref/pu/f4_count.py [-v] [N]     the run, pinned (F4_PINNED); N = an instruction limit
     python3 ref/pu/f4_count.py --inject NAME
     python3 ref/pu/f4_count.py --injections
-    python3 ref/pu/f4_count.py --boot              from stadr's ipl:boot/0 (F4_BOOT_PINNED)
+    python3 ref/pu/f4_count.py --boot              from stadr's ipl:boot/0 (F4_BOOT_PINNED); with
+                                                   no checkpoint set for this code, records one
+                                                   (f4_ckpt.py, build/f4_ckpt/; F4_CKPT=0: none)
+    python3 ref/pu/f4_count.py --boot --from N|last   resume from checkpoint N (a probe;
+                                                   F4_CKPT_ANY=1 takes a stale set: never a pin)
+    python3 ref/pu/f4_count.py --ckpt-verify [N..] each checkpoint (default first, middle,
+                                                   last) resumed to the end = the full run
     python3 ref/pu/f4_count.py --missing-kinds [--boot0] [N]   the census kinds (tools/boot_census/
                                                    full_kinds.tsv) boot/0 has not run, and its
                                                    kinds not in the census (one run, not pinned)
@@ -104,6 +110,7 @@ import record_u3e as RU  # noqa: E402
 import pimf  # noqa: E402
 import state as ST  # noqa: E402
 import pimm  # noqa: E402
+import f4_ckpt as CK  # noqa: E402  (checkpoints of --boot, F4 twenty-ninth)
 
 BENCH_HEAP = (0xe0000000 + u3e_ipl.PIMM_HEAP[0], 0xe0000000 + 2 * u3e_ipl.PIMM_HEAP[0])
 BOOT0_ENTRY = ('ipl', 'boot0/0')          # OURS (see THE START)
@@ -334,9 +341,13 @@ F4_PINNED = {'matched': 2030, 'words': 37738, 'kinds': 97, 'order_diff': 102, 'e
 # run-out arm (pimf shoen.crr_runout) once ECR cell 10 is laid, the long
 # vectors of 32 / 128, new_module; stop b_shift_left with y a REFx to an
 # unbound cell, which the held words shift by (f4.md, twenty-fourth, 5)
-F4_BOOT_PINNED = {'matched': 19303640, 'words': 108955467, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 19303640, 'e0003521', 'get_value'),
-                  'held': '110 words, A none written'}
+F4_BOOT_PINNED = {'matched': 23385567, 'words': 132243332, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 23385567, 'e000198d', 'collect_value'),
+                  'held': '18 words, A none written'}
+# F4 twenty-ninth milestone (2026-12-15): 19303640 -> 23385567 (the
+# mixed-entry wake, five pimf arms, wait_value's ODSF 2 entry; the stop is a
+# string record of 1910 words that two readings class differently, an owner
+# question: f4.md twenty-ninth, part 2)
 # F4 twenty-eighth milestone (2026-12-14): 13476457 -> 19303640 (the merger
 # reuse arm's loop, then about forty pimf arms and readings: f4.md
 # "twenty-eighth"); was {'matched': 13476457, 'words': 75621697, 'stop':
@@ -740,7 +751,7 @@ INJECT = {
     'idle_proceed': {'matched': 2030, 'stop': ('pimf', 2030, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('pimf', 2027, '00000202', 'proceed')
     'idle_proceed@boot': {'_boot': True, 'matched': 2219, 'stop': ('pimf', 2219, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2216, 'stop': ('pimf', 2216, '00000202', 'proceed')
     'unify_vector_unlaid@boot': {'_boot': True, 'matched': 2721, 'stop': ('pimf', 2721, '0000021d', '?'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2718, 'stop': ('pimf', 2718, '0000021d', '?')
-    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0},   # F4 twenty-eighth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 13476457, 'stop': ('pimf', 13476457, 'e0002c07', 'get_bound_value'), 'end_diff': 0}
+    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0},   # F4 twenty-ninth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, NOT caught: runs to the new stop)
     'wake_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'wake_no_slit@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'reply_unlaid@boot': {'_boot': True, 'matched': 2220, 'stop': ('pimf', 2220, '00000201', 'proceed'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed')
@@ -865,7 +876,7 @@ INJECT = {
     'b_multiply_susp_unlaid@boot': {'_boot': True, 'matched': 5138, 'stop': ('pimf', 5138, 'e0001972', 'b_multiply'), 'end_diff': 0},   # F4 twenty-first
     'data_in_words_zero@boot': {'_boot': True, 'matched': 5509, 'stop': ('pimf', 5509, 'e0001ef7', 'wait_atom[02]'), 'end_diff': 0},   # F4 twenty-third (re-observed): was 5486 DIFF wait_integer;  # F4 twenty-second (re-observed): was 5433 get_nil
     'odpf0_refx_mar1_stale@boot': {'_boot': True, 'matched': 72418, 'stop': ('ref/pu', 72418, 'e0002c0c', 'write_marked_value'), 'end_diff': 0},   # F4 twenty-second
-    'odpf0_refx_row0@boot': {'_boot': True, 'words': 108955637, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0},   # F4 twenty-eighth (re-observed, still caught by the word count only): was {'_boot': True, 'words': 75621701, 'matched': 13476457, 'stop': ('pimf', 13476457, 'e0002c07', 'get_bound_value'), 'end_diff': 0}
+    'odpf0_refx_row0@boot': {'_boot': True, 'words': 132243536, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0},   # F4 twenty-ninth (re-observed, still caught by the word count only, +204): was {'_boot': True, 'words': 108955637, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, still caught by the word count only)
     'odpf0_refx_row3@boot': {'_boot': True, 'matched': 66757, 'stop': ('DIFF', 66757, 'e0001c3f', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
     'off_odpf0_refx_hooko@boot': {'_boot': True, 'matched': 66757, 'stop': ('ref/pu', 66757, 'e0001c3f', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
     'off_odpf0_refx_undf@boot': {'_boot': True, 'matched': 68715, 'stop': ('ref/pu', 68715, 'e0002bfd', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
@@ -878,7 +889,7 @@ INJECT = {
     'off_wv_deref_j1@boot': {'_boot': True, 'matched': 67963, 'stop': ('DIFF', 67963, 'e000006c', 'wait_value'), 'end_diff': 0},   # F4 twenty-second
     'pimf_cpfm_r03_three@boot': {'_boot': True, 'matched': 67985, 'stop': ('DIFF', 67985, 'e0000082', 'calculate_priority_from_minimum'), 'end_diff': 0},   # F4 twenty-second
     'pimf_cv2_r1a_tag_keep@boot': {'_boot': True, 'matched': 83203, 'stop': ('DIFF', 83203, 'e00028ff', 'collect_vector'), 'end_diff': 0},   # F4 twenty-second
-    'pimf_cval_strg_cap_off@boot': {'_boot': True, 'matched': 7296, 'stop': ('pimf', 7296, 'e000198d', 'collect_value'), 'end_diff': 1},   # F4 twenty-third (re-observed, earlier): was 67547;  # F4 twenty-second
+    'pimf_cval_strg_cap_off@boot': {'_boot': True, 'matched': 7296, 'stop': ('pimf', 7296, 'e000198d', 'collect_value'), 'end_diff': 0},   # F4 twenty-ninth (re-observed: the same stop, now the L >= 256 raise, end_diff 1 -> 0): was {'_boot': True, 'matched': 7296, 'stop': ('pimf', 7296, 'e000198d', 'collect_value'), 'end_diff': 1}; F4 twenty-third (re-observed, earlier)
     'pimf_egp_same_off@boot': {'_boot': True, 'matched': 67987, 'stop': ('pimf', 67987, 'e0000084', 'enqueue_goal_with_priority'), 'end_diff': 0},   # F4 twenty-second
     'pimf_gbv_hook_chain2_free_off@boot': {'_boot': True, 'matched': 72072, 'stop': ('DIFF', 72072, 'e0000734', 'get_bound_value'), 'end_diff': 1},   # F4 twenty-second
     'pimf_get_nil_merger2_off@boot': {'_boot': True, 'matched': 66762, 'stop': ('pimf', 66762, 'e0001c49', 'get_nil'), 'end_diff': 0},   # F4 twenty-second
@@ -1027,7 +1038,7 @@ INJECT = {
     'off_nm_sub1@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
     'off_nm_cnd1@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
     'off_nm_misc@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
-    'pimf_runout_r06@boot': {'_boot': True, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0},   # F4 twenty-eighth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 13476457, 'stop': ('pimf', 13476457, 'e0002c07', 'get_bound_value'), 'end_diff': 0}
+    'pimf_runout_r06@boot': {'_boot': True, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0},   # F4 twenty-ninth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, NOT caught: runs to the new stop)
     'off_bb_susp_frame_bshl@boot': {'_boot': True, 'matched': 760052, 'stop': ('ref/pu', 760052, 'e00005a1', 'b_shift_left'), 'end_diff': 0},   # F4 twenty-fifth
     'off_bb_susp_frame_bshr@boot': {'_boot': True, 'matched': 760056, 'stop': ('ref/pu', 760056, 'e00005a5', 'b_shift_right'), 'end_diff': 0},   # F4 twenty-fifth
     'off_bb_susp_frame_sse_x@boot': {'_boot': True, 'matched': 760084, 'stop': ('ref/pu', 760084, 'e00005a7', 'set_string_element'), 'end_diff': 0},   # F4 twenty-fifth
@@ -1103,7 +1114,7 @@ INJECT = {
     'pimf_goal_ext12_off@boot': {'_boot': True, 'matched': 13475581, 'stop': ('pimf', 13475581, 'e0002d81', 'otherwise'), 'end_diff': 0},   # F4 twenty-seventh
     'pimf_rv_refx_chain_off@boot': {'_boot': True, 'matched': 13475645, 'stop': ('DIFF', 13475645, 'e0002bd0', 'read_variable'), 'end_diff': 1},   # F4 twenty-seventh
     'b_shift_left_susp_unlaid@boot': {'_boot': True, 'matched': 760052, 'stop': ('pimf', 760052, 'e00005a1', 'b_shift_left'), 'end_diff': 0},   # F4 twenty-fifth
-    'b_shift_left_susp_cont_off@boot': {'_boot': True, 'matched': 19304068, 'stop': ('pimf', 19304068, 'e0003521', 'get_value'), 'end_diff': 0},   # F4 twenty-eighth (re-observed, count only: matched past the pin, the same stop): was {'_boot': True, 'matched': 13476885, 'stop': ('pimf', 13476885, 'e0002c07', 'get_bound_value'), 'end_diff': 0}
+    'b_shift_left_susp_cont_off@boot': {'_boot': True, 'matched': 23385995, 'stop': ('pimf', 23385995, 'e000198d', 'collect_value'), 'end_diff': 0},   # F4 twenty-ninth (re-observed, count only: matched past the pin, the same stop): was {'_boot': True, 'matched': 19304068, 'stop': ('pimf', 19304068, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, count only: matched past the pin, the same stop)
     'b_shift_left_susp_getv_off@boot': {'_boot': True, 'matched': 1026868, 'stop': ('pimf', 1026868, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 twenty-fifth
     'b_shift_right_susp_unlaid@boot': {'_boot': True, 'matched': 760056, 'stop': ('pimf', 760056, 'e00005a5', 'b_shift_right'), 'end_diff': 0},   # F4 twenty-fifth
     'b_shift_right_susp_cont_off@boot': {'_boot': True, 'matched': 822781, 'stop': ('pimf', 822781, '000002c7', 'b_and'), 'end_diff': 0},   # F4 twenty-fifth
@@ -1155,6 +1166,14 @@ INJECT = {
     'pimf_xr_carry_rv_off@boot': {'_boot': True, 'matched': 13478076, 'stop': ('pimf', 13478076, 'e000332d', 'wait_value'), 'end_diff': 0},   # F4 twenty-eighth
     'pimf_xr_carry_wint_off@boot': {'_boot': True, 'matched': 13478076, 'stop': ('pimf', 13478076, 'e000332d', 'wait_value'), 'end_diff': 0},   # F4 twenty-eighth
     'pimf_xr_sonv_off@boot': {'_boot': True, 'matched': 13478076, 'stop': ('pimf', 13478076, 'e000332d', 'wait_value'), 'end_diff': 0},   # F4 twenty-eighth
+    'pimf_wake_mixed_off@boot': {'_boot': True, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0},   # F4 twenty-ninth
+    'pimf_gv_xrefx_hook_yrefx_off@boot': {'_boot': True, 'matched': 21258464, 'stop': ('pimf', 21258464, 'e0002f9d', 'get_value'), 'end_diff': 0},   # F4 twenty-ninth
+    'pimf_gv_hook_xchain2_var_off@boot': {'_boot': True, 'matched': 21258487, 'stop': ('pimf', 21258487, 'e0003160', 'get_value'), 'end_diff': 0},   # F4 twenty-ninth
+    'pimf_gv_xx_hook_var_off@boot': {'_boot': True, 'matched': 21350445, 'stop': ('pimf', 21350445, 'e0003521', 'get_value'), 'end_diff': 0},   # F4 twenty-ninth
+    'pimf_wait_value_atoms_fail_off@boot': {'_boot': True, 'matched': 21850822, 'stop': ('pimf', 21850822, 'e000347f', 'wait_value'), 'end_diff': 0},   # F4 twenty-ninth
+    'pimf_rv_refx2_atomic_off@boot': {'_boot': True, 'matched': 23304225, 'stop': ('DIFF', 23304225, 'e000332b', 'read_variable'), 'end_diff': 1},   # F4 twenty-ninth
+    'pimf_cval_strg_big_off@boot': {'_boot': True, 'matched': 23385567, 'stop': ('DIFF', 23385567, 'e000198d', 'collect_value'), 'end_diff': 3},   # F4 twenty-ninth
+    'off_wv_odsf2_mar1@boot': {'_boot': True, 'matched': 21850822, 'stop': ('ref/pu', 21850822, 'e000347f', 'wait_value'), 'end_diff': 0},   # F4 twenty-ninth
 }
 
 
@@ -2005,6 +2024,11 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
 # inert outside F4): name -> (setup set, the entry)
 F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'gbv_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_bound_value'),
+            # F4 twenty-ninth milestone: wait_value's ODPF 6 ODSF 2 entry
+            # (38d2) on an operand held directly, MAR1 := its value field,
+            # as get_value's (boot/0 21850822, two unequal ATOMo held
+            # directly: 3900 XR := MAR1, the fail exit)
+            'wv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'wait_value'),
             # F4 seventeenth milestone (decision 23): put_reused_structure's
             # own row on a VECTo held directly, MAR1 := its address
             # (setup.S_MAR1_ODPF3_ENTRIES; boot/0 instruction 2986)
@@ -3038,10 +3062,47 @@ def held_alone(p, pc):
     return '%d words, A %s written' % (n, ','.join('%x' % k for k in out) or 'none')
 
 
-def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True):
+def events_state():
+    """EVENTS as a checkpoint keeps it (the FEP model's data, not its
+    callables; f4_ckpt)"""
+    ev = {}
+    for k, v in EVENTS.items():
+        ev[k] = {a: b for a, b in vars(v).items() if not callable(b)} if k == 'fep' else v
+    return ev
+
+
+def events_restore(ev):
+    EVENTS.clear()
+    for k, v in ev.items():
+        if k == 'fep':
+            fe = fep_device()
+            vars(fe).update(v)
+            EVENTS[k] = fe
+        else:
+            EVENTS[k] = v
+
+
+def ckpt_flags(pred):
+    """what besides the code decides a --boot run (f4_ckpt's fingerprint)"""
+    return dict(pred=list(pred), families=FAMILIES[0], stop_form_none=STOP_FORM_NONE[0],
+                limit=LIMIT)
+
+
+def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True, record=False, resume=None):
+    """record: save f4_ckpt checkpoints (a plain --boot run); resume: a
+    checkpoint count to start from (f4_ckpt.load) instead of the start"""
     t0 = time.time()
+    rec = CK.Recorder(pred, ckpt_flags(pred)) if record else None
     p, m = start(pred)
-    out = loop(p, m, limit, verbose, idle=pred)
+    if rec is not None:
+        rec.loaded()
+    out0 = None
+    if resume is not None:
+        ck = CK.load(pred, resume)
+        p, m = ck['p'], ck['m']
+        events_restore(ck['events'])
+        out0 = ck['out']
+    out = loop(p, m, limit, verbose, idle=pred, ckpt=rec, out0=out0, pcs=pred == BOOT0_ENTRY)
     _LAST_RUN[0] = (p, m)
     end = PU.changed_cells({a: RU.plain(v) for a, v in p.mem.items()}, m.s.mem)
     out['end_diff'] = len(end)
@@ -3056,21 +3117,35 @@ def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True):
                 out['order_diff'] = (i, a, b)
                 break
         out['order_n'] = min(len(out['pcs']), len(ref))
+    if rec is not None:
+        out['ckpt_dir'] = rec.finish(summary(out))
     return out
 
 
-def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None):
+def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None, ckpt=None, out0=None,
+         pcs=True):
     """the counted steps from (p, m) until a stop or the limit -> out.
     guard(pc): None, or a stop reason checked before each step
     (f4_segments: the projection's limits); catch: more exceptions of
     the held words' run taken as a ref/pu stop (f4_segments: Exception,
-    an engine error on a projected state is a stop, not a crash)"""
+    an engine error on a projected state is a stop, not a crash); ckpt:
+    an f4_ckpt.Recorder (saves at every f4_ckpt.EVERY instructions);
+    out0: the counts a checkpoint carries (matched, words, kinds); pcs:
+    keep each instruction's address in out['pcs'] (boot0's order check,
+    f4_segments; --boot does not keep them, 19M of them)"""
     caught = (PU.Unmodelled, KeyError) + tuple(catch)
     caught_cmp = tuple(catch)
     out = dict(matched=0, words=0, kinds={}, stop=None, order_diff=None, pcs=[])
+    if out0:
+        out.update(matched=out0['matched'], words=out0['words'], kinds=dict(out0['kinds']))
+    step_no = CK.STEP
+    every = CK.EVERY if ckpt is not None else 0
     while out['matched'] < limit:
         pc = m.npc
         n = out['matched']
+        step_no[0] = n
+        if every and n and not n % every:
+            ckpt.save(n, p, m, out, events_state())
         if guard is not None:
             why = guard(pc)
             if why:
@@ -3148,7 +3223,8 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None):
         out['matched'] += 1
         out['words'] += w
         out['kinds'][name] = out['kinds'].get(name, 0) + 1
-        out['pcs'].append(pc)
+        if pcs:
+            out['pcs'].append(pc)
         if verbose:
             print('ok   %6d %08x %-28s %4d words' % (n, pc, name, w))
         # the run's logs grow without bound: only this step's are read
@@ -3256,6 +3332,7 @@ def _pimf_inj(name):
     def fn():
         pimf.INJECTED.add(name)
     fn.__doc__ = 'pimf injection %s' % name
+    fn.pimf_name = name     # f4_ckpt: a --boot run of it may resume from a checkpoint
     return fn
 
 
@@ -3384,7 +3461,10 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'bve_refo_refx_atomic_off', 'bve_refo_vect3_off', 'rv_shared_chain3_off',
            'smv_refx_undf_off', 'wait_refo_hookx_off', 'smv_refx_hookx_off', 'bve_refx_atomic_off',
            'wait_ref_atomx_off', 'sonv_refo_hookx_off', 'gv_hook_chain3_free_off', 'nv_small1_off',
-           'bve_refo_unbound_off', 'bve_refo_hookx_off', 'bsub_hookx_off', 'gv_xrefx_var_hook_off', 'gv_vv_xychain2_off', 'ns_class_b_off', 'gv_value_ychain2_free_off', 'gv_value_ychain3_free_off', 'gv_vv_chain3_off', 'gv_hook_value_ychain2_free_off', 'bve_refo_vect1_off', 'exec_runout_neg_off', 'proceed_runout_neg_off'):
+           'bve_refo_unbound_off', 'bve_refo_hookx_off', 'bsub_hookx_off', 'gv_xrefx_var_hook_off', 'gv_vv_xychain2_off', 'ns_class_b_off', 'gv_value_ychain2_free_off', 'gv_value_ychain3_free_off', 'gv_vv_chain3_off', 'gv_hook_value_ychain2_free_off', 'bve_refo_vect1_off', 'exec_runout_neg_off', 'proceed_runout_neg_off',
+           # F4 twenty-ninth milestone
+           'wake_mixed_off', 'gv_xrefx_hook_yrefx_off', 'gv_hook_xchain2_var_off',
+           'gv_xx_hook_var_off', 'wait_value_atoms_fail_off', 'rv_refx2_atomic_off', 'cval_strg_big_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -4051,6 +4131,38 @@ def injections():
     return 1 if bad else 0
 
 
+def ckpt_verify(counts):
+    """f4_ckpt: resume --boot from checkpoints (default: the first, the
+    middle and the last saved), each in its own process, and compare each
+    SUMMARY with the full run's (the manifest's)"""
+    import ast
+    import json
+    import subprocess
+    from concurrent.futures import ThreadPoolExecutor
+    man = CK.manifest(BOOT_ENTRY, ckpt_flags(BOOT_ENTRY))
+    if man is None:
+        print('f4_count --ckpt-verify: no checkpoint set for this code: FAIL')
+        return 1
+    saved = man['saved']
+    counts = counts or sorted({saved[0], saved[len(saved) // 2], saved[-1]})
+    want = json.loads(json.dumps(man['summary']))
+
+    def one(n):
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), '--boot', '--from', str(n)],
+                           capture_output=True, text=True)
+        got = [ln for ln in r.stdout.splitlines() if ln.startswith('SUMMARY ')]
+        return json.loads(json.dumps(ast.literal_eval(got[0][8:]))) if got else None
+    with ThreadPoolExecutor(int(os.environ.get('F4_JOBS', '6'))) as ex:
+        res = list(ex.map(one, counts))
+    bad = 0
+    for n, got in zip(counts, res):
+        bad += got != want
+        print('%-4s from %d: %s' % ('ok' if got == want else 'FAIL', n, got))
+    print('f4_count --ckpt-verify: %d of %d checkpoints resume to the full run\'s summary: %s'
+          % (len(counts) - bad, len(counts), 'PASS' if not bad else 'FAIL'))
+    return 1 if bad else 0
+
+
 # Decision 10 (owner, 2026-12-08): every F3 family's runner must still pass
 # with apply_families on.  --families-check runs each runner's --suite in
 # its own process after apply_families() (all families and F4's word-scoped
@@ -4213,12 +4325,16 @@ def main(argv):
         return f4_segments.main([a for a in argv if a != '--segments'])
     if '--families-check' in argv:
         return families_check()
+    injected = None
     if '--inject' in argv:
         name = argv[argv.index('--inject') + 1]
         INJECT_FNS[name]()
+        injected = INJECT_FNS[name]
         print('injected: %s' % name)
     if '--injections' in argv:
         return injections()
+    if '--ckpt-verify' in argv:
+        return ckpt_verify([int(a) for a in argv[argv.index('--ckpt-verify') + 1:] if a.isdigit()])
     if '--bench' in argv:
         return bench(int(argv[-1]) if argv[-1].isdigit() else 3)
     if '--stop-form-none' in argv:
@@ -4250,11 +4366,41 @@ def main(argv):
         return 0
     if '--missing-kinds' in argv:
         return missing_kinds('--boot0' not in argv, int(argv[-1]) if argv[-1].isdigit() else LIMIT)
-    limit = int(argv[-1]) if argv[-1].isdigit() else LIMIT
+    limit = int(argv[-1]) if argv[-1].isdigit() and argv[-2:-1] != ['--from'] else LIMIT
     if '--no-families' in argv:
         FAMILIES[0] = False
     pred = BOOT_ENTRY if '--boot' in argv else BOOT0_ENTRY
-    out = run(pred, limit, '-v' in argv)
+    # f4_ckpt (F4 twenty-ninth milestone, speed only): a plain --boot run
+    # saves checkpoints; a --boot run of a pimf injection resumes from the
+    # latest one before the injection's name is first asked about; --from
+    # N resumes from checkpoint N (a probe: F4_CKPT_ANY=1 takes a set whose
+    # fingerprint is stale, i.e. edited code; never a pin)
+    use = os.environ.get('F4_CKPT', '1') != '0' and pred == BOOT_ENTRY
+    # (a plain run records only when this code has no set yet: a set in
+    # use by injection runs is not replaced under them; F4_CKPT=record
+    # forces it)
+    record = use and injected is None and limit == LIMIT and '--from' not in argv \
+        and (os.environ.get('F4_CKPT') == 'record' or CK.manifest(pred, ckpt_flags(pred)) is None)
+    resume = None
+    if use and '--from' in argv:
+        man = CK.manifest(pred, ckpt_flags(pred), check=not os.environ.get('F4_CKPT_ANY'))
+        if man is None:
+            print('f4_count: no checkpoint set for this code (F4_CKPT_ANY=1 for a stale one)')
+            return 2
+        want = argv[argv.index('--from') + 1]
+        resume = max(man['saved']) if want == 'last' else int(want)
+        record = False
+        sys.stderr.write('f4_count: resumed from checkpoint %d%s\n' % (
+            resume, '' if CK.fresh(man) else ' (STALE fingerprint: a probe, not a pin)'))
+    elif use and getattr(injected, 'pimf_name', None):
+        man = CK.manifest(pred, ckpt_flags(pred))
+        resume = man and CK.choose(man, injected.pimf_name)
+        if resume:
+            sys.stderr.write('f4_count: resumed from checkpoint %d (first asked at %s)\n'
+                             % (resume, man['firstq'].get(injected.pimf_name, 'never')))
+        else:
+            resume = None
+    out = run(pred, limit, '-v' in argv, record=record, resume=resume)
     got = summary(out)
     s = out['stop']
     if s:

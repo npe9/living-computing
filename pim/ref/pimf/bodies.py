@@ -105,6 +105,24 @@ def strg_record_free(m, rec, first=None):
     # CVAL_STRG_RUN)
     if ln not in CVAL_STRG_RUN and 'cval_strg_rule_off' in pimf.INJECTED:
         raise Unreached('collect_value of a string record of %d words, not run' % ln)
+    # F4 twenty-ninth milestone (ipl:boot/0 23385567, L 1910 = 0x776): the
+    # held words with f4_count's cv_shift / cv_prior readings (30c1 'xr
+    # shift_left' by 24, 30c2 prior) class a record by the leading zeros
+    # of L's low byte: 0x76 -> row 1, (10 : c).  The rule above (5 + the
+    # bit length, capped at d) gives d.  Every L >= 256 run before (420,
+    # 423, 940, 1984, 1987) has bit 7 of its low byte set, so both gave d;
+    # 1910 is the first to separate them.  VPIM's s_ReclaimString
+    # (str_string.psl.c, HELD-SOURCE for the algorithm) reclaims a string of
+    # a page or more by pages, not onto a size-class list, and 30c0 (L >>
+    # 8, CNDF 2) with 30c0 / 30c1's conditional returns looks like that
+    # test; its polarity is not decided.  Two readings disagree here, so
+    # pimf stops (an owner question, f4.md twenty-ninth, section 5).
+    # Injection 'cval_strg_big_off' (the bit-length rule, as before)
+    if ln >= 256 and k != 13 - min(4, 8 - (ln & 0xff).bit_length()) \
+            and 'cval_strg_big_off' not in pimf.INJECTED:
+        raise Unreached('collect_value: a string record of %d words (L >= 256): (10 : %x) by the'
+                        ' bit length, (10 : %x) by the low byte (cv_shift); not decided'
+                        % (ln, k, 13 - min(4, 8 - (ln & 0xff).bit_length())))
     if first is not None:
         first()
     if k == 9 and 'cval_strg_r1b_off' not in pimf.INJECTED:

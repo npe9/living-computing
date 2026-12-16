@@ -1485,6 +1485,21 @@ priority entries at once (110 held words): pimf work, not an owner
 question (f4.md twenty-eighth, section 5). Estimate to "Shell>>": 15 to
 30 further milestones (f4.md twenty-eighth, section 7).
 
+**Status (F4 twenty-ninth milestone, ref/pu/readme/f4.md):** part 1
+makes the counted run faster with every result unchanged: PyPy for
+`--boot` and the injection table, and checkpoints every 1M instructions
+that pimf injections resume from (`ref/pu/f4_ckpt.py`). `--boot` 1,407 s
+-> 633 s; the injection table about 4.8 h -> 70 min. Part 2 models the
+mixed-entry wake (110 held words, HELD for the chain met). boot/0 goes
+19303640 -> 23385567 (132,243,332 words, 152 kinds, end_diff 0), past
+five pimf arms and wait_value's ODSF 2 entry rule. The stop is an
+**owner question**: collect_value frees a string record of 1910 words,
+and pimf's class rule (bit length, capped at d) and ref/pu's cv_shift
+reading (class by L's low byte) disagree for the first time. The
+recommendation is to read 30c0's conditional return as leaving the class
+path for L >= 256 (VPIM's page reclaim) (f4.md twenty-ninth, part 2,
+section 5).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 
