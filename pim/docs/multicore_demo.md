@@ -51,12 +51,12 @@ every answer:
 ```
 cd pim
 cargo build --release --manifest-path ref/native/Cargo.toml
-M5_CACHE=/tmp/slim.pkl pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
+M5_CACHE=~/pim-checkpoints/slim.pkl pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
 ```
 
-It needs the link checkpoint LINK.pkl, which is not in git (1.1 GB).
+It needs the link checkpoint LINK.pkl, which is not in git (1.1 GB); keep it and slim.pkl in `~/pim-checkpoints/` as `docs/quickstart.md` does.
 It is made from the held objects by
-`python3 ref/pimm/longrun_ipl.py --reference --save LINK.pkl`, in about
+`python3 ref/pimm/longrun_ipl.py --reference --save ~/pim-checkpoints/LINK.pkl`, in about
 13 minutes (`docs/oracle_suite.md` "The checkpoint rebuilt").
 `M5_CACHE` keeps the slimmed machine (17 MB), so the first run makes it
 and later runs reuse it.
@@ -75,7 +75,7 @@ The table below comes from one command, which runs one fresh process
 at a time:
 
 ```
-M5_CACHE=/tmp/slim.pkl pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --table --reps 3 --mgtp-runs 5 --json T.json
+M5_CACHE=~/pim-checkpoints/slim.pkl pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --table --reps 3 --mgtp-runs 5 --json T.json
 ```
 
 What the demo checks (it prints `FAIL` lines and exits 1 on any miss):

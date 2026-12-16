@@ -1,0 +1,2 @@
+# Checkpoints and caches (LINK.pkl, PROMPT.pkl, slim.pkl) live in ~/pim-checkpoints, never in git.
+*.pkl
