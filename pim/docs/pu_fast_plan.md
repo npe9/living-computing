@@ -1500,6 +1500,18 @@ recommendation is to read 30c0's conditional return as leaving the class
 path for L >= 256 (VPIM's page reclaim) (f4.md twenty-ninth, part 2,
 section 5).
 
+**Status (F4 thirtieth milestone, ref/pu/readme/f4.md):** owner decision
+2026-12-16 ("do recommended"): 30c0's CNDF 2 on L >> 8, read by 30c1's
+return, so a string record or long-vector body of 256 words or more goes
+on no free list (INFERENCE, word-scoped; 280 such records on the run, all
+leaving at 30c1). boot/0 goes 23385567 -> 35408447 (197,554,143 words,
+152 kinds, end_diff 0), past seven pimf arms and the host's drain of its
+network entry (HELD-SOURCE reset from the held CSP, OURS timing: an owner
+item, recommended kept). The stop is pimf work: a crr run-out whose goal
+holds a vector, not a foster parent, in cell 14 (OPEN). Estimate to
+"Shell>>": 15 to 30 further milestones, nearer the lower end (f4.md
+thirtieth, section 9).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 

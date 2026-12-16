@@ -638,6 +638,10 @@ def put_vector_320a(m):
 # the size classes whose refill carves one block (F4 twenty-third
 # milestone, ipl:boot/0: (10 : b) at 629570, (10 : c) at 657841)
 BIG_REFILL1_RUN = {0xb, 0xc}
+# (10 : d): F4 thirtieth milestone (ipl:boot/0 1115801, new_vector; the
+# strings of 256 words or more no longer feed (10 : d), cv_page_cnd).
+# Injection 'big_refill_d_off' (the old raise)
+BIG_REFILL1_RUN.add(0xd)
 
 
 def _pop_big(m, k):
@@ -649,7 +653,8 @@ def _pop_big(m, k):
     h = m.M(head)
     c = h[1]
     nxt = m.M(c)
-    if nxt[0] == pimf.ATOM and k in BIG_REFILL1_RUN and 'big_refill_b_off' not in pimf.INJECTED:
+    if nxt[0] == pimf.ATOM and k in BIG_REFILL1_RUN and 'big_refill_b_off' not in pimf.INJECTED \
+            and not (k == 0xd and 'big_refill_d_off' in pimf.INJECTED):
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 629570, new_vector
         # of 64, HELD 176 words): (10 : b)'s last block popped as it stands,
         # then the same refill carving one 64-cell block from R1f (its link

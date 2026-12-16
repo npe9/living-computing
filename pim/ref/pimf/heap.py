@@ -123,7 +123,11 @@ def write_marked_value_323c(m):
 
 
 VECTOR_LIMIT_CELL = 0xa000002a      # (10 : 42), decimal 42, u3e_ipl.VECTOR_LIMIT (meaning INFERENCE, value OURS)
-NV_SMALL_RUN = {1, 2, 3, 4, 6}            # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128; twenty-fifth: 6 at 1143344, HELD 37 words, injection 'nv_small6_off')
+NV_SMALL_RUN = {1, 2, 3, 4, 5, 6}            # new_vector's small sizes run (F4 twenty-first: 2 at 5209, 3 at 7128; twenty-fifth: 6 at 1143344, HELD 37 words, injection 'nv_small6_off')
+# (5: F4 thirtieth milestone, OBSERVED ipl:boot/0 30974553, HELD 36 words
+# 1e7a .. 1f0b-1f0d 1e35 3338-3346 1e81 1f0e-1f12 1f12 1f13 1f14 1f17 1e82
+# 1e83 1e89: five cells off (10 : 5), the fill loop run as 6's, R03 run out;
+# injection 'nv_small5_off')
 NV_CLASS_RUN = {8, 9, 16, 17, 32, 64, 128, 0x93, 0x9f}   # (twenty-sixth: 9 at 10758096, HELD 50 words, off R1b as 16, injection 'nv_class9_off')
 # (twenty-fifth: 93 at 1115801, 9f at 1405728, off (10 : d))        # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b; 64 at 629570, off (10 : b))
 VECT0 = 0x10
@@ -161,6 +165,7 @@ def new_vector_1e7a(m):
     if n in NV_SMALL_RUN and 'nv_small_off' not in pimf.INJECTED \
             and not (n == 6 and 'nv_small6_off' in pimf.INJECTED) \
             and not (n == 4 and 'nv_small4_off' in pimf.INJECTED) \
+            and not (n == 5 and 'nv_small5_off' in pimf.INJECTED) \
             and not (n == 1 and 'nv_small1_off' in pimf.INJECTED):
         # (1: F4 twenty-eighth milestone, OBSERVED ipl:boot/0 15170797, HELD
         # 28 words 1e7a .. 1eea 1f0b-1f0d 1e31 3326-3328 1e81 1f0e-1f10 1f15
@@ -236,7 +241,10 @@ def new_vector_1e7a(m):
             # 192 words 1e7a 0d87 .. 1f07-1f0a 1e38 335d-3363 1e81 1f0e-1f17
             # 1e82-1e84 3331-3346 1e85-1e88): 129-256 cells off (10 : d),
             # as new_string's (vector._pop_big).  Injection 'nv_class_d_off'
-            # (9f at 1405728, HELD 204 words; injection 'nv_class_d_9f_off')
+            # (9f at 1405728, HELD 204 words; injection 'nv_class_d_9f_off').
+            # Since the thirtieth milestone the strings of 256 or more no
+            # longer feed (10 : d), so 1115801 meets it empty and takes the
+            # one-block refill (vector.BIG_REFILL1_RUN, 'big_refill_d_off')
             if 'nv_class_d_off' in pimf.INJECTED and n == 0x93 \
                     or 'nv_class_d_9f_off' in pimf.INJECTED and n == 0x9f:
                 raise Unreached('new_vector size %x: (10 : d) (injection)' % n)

@@ -1089,6 +1089,12 @@ def proceed_216c(m):
     if m.s.flags.get('slit_check'):
         return proceed_slit(m)
     g = m.R(0x10)
+    crr0 = m.R(0x15)
+    if crr0[1] - 1 <= 0 or crr0[1] & 0x80000000 and 'proceed_runout_neg_off' not in INJECTED:
+        # F4 thirtieth milestone: the run-out's refusal of a goal with no
+        # foster parent in cell 14 comes before 216c's push (shoen)
+        import shoen
+        shoen.runout_precheck(m)
     m.setM(g[1], (VECT0x, m.R(0x1b)[1]))
     m.setR(0x1b, (INT, g[1]))
     crr = m.R(0x15)

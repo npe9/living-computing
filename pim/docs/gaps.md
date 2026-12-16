@@ -12,7 +12,7 @@ the source file has the detail.
 
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
-| boot | 9 | 0 | 39 | 48 |
+| boot | 10 | 0 | 39 | 49 |
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **299** | **364** | **64** | **727** |
+| **all** | **300** | **364** | **64** | **728** |
 
 ## What next, in order (across tracks)
 
@@ -80,7 +80,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 
 ## The rows
 
-### boot (48)
+### boot (49)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -132,6 +132,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-46 | 32c5 := {INTo, 00211000}, 3c5 := {COD, 2c5}, code cell 2c5 := `b_shift_left 0, 1, 3`, 263 := `get_value 3, 2`, 264 := proceed; the same f... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xc5 / 0xc6)` (decision 25 in...; path: F4 counted run (ipl:boot/0 760052 / 760056 / 760078, x unbound) | the original producer: none (263-266 named by no S2 immediate, f4_ahead2 dsites) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-47 | 32cc := {INTo, 00221000}, 3cc := {COD, 2cc}, code cell 2cc := jump 267, 267 / 268 := `b_vector_element 0, 1, 4` with w4 5 (inputs V, I; o... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xcc)` (decision 25 in set_vec...; path: F4 counted run (ipl:boot/0 13475527, V unbound through one REFo) | the original producer: none (267-26b named by no S2 immediate, f4_ahead2 dsites) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-48 | 32c1 := {INTo, 00211000}, 3c1 := {COD, 2c1}, code cell 2c1 := `b_subtract 0, 1, 3`, 26c := `get_value 3, 2`, 26d := proceed (inputs 2, ou... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xc1)` (decision 25 in its one...; path: F4 counted run (ipl:boot/0 15191589, x a REFx to a HOOKx) | the original producer: none (26c-26d named by no S2 immediate, f4_ahead2 dsites) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-49 | The host's drain of its network entry: [30000002] (the host entry's write pointer) := [30000000] (its start), on both sides, each time th... | BUILD | OURS, laid by `f4_count.deliver_reply` (NO_HOST_DRAIN, HOST_WP; F4 thir...; path: F4 counted run (ipl:boot/0: without it the entry's 1800h cells fill... | the original producer: the CSP's own read, by its poll of the PE's send event | `ref/pu/readme/boot_assumptions.md` |
 
 ### microcode (38)
 
