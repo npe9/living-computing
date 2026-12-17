@@ -234,8 +234,8 @@ Run from the coordinator as the manual says (`python3 -I psi/cil.py run
 graphic_inspector, editor, browser, and `tools`, the tracer then the
 editor after one install).  What each did, 2026-12-16:
 
-- **Tracer** (tracer.tex §トレーサの起動と終了; screens cil_7_tracer,
-  cil_8_tracer_exit).  It opens with its command menu and goal window and
+- **Tracer** (tracer.tex §トレーサの起動と終了; screens cil_tools_7_tracer
+  .. cil_tools_9_tracer_yes).  It opens with its command menu and goal window and
   waits for a command.  Ported: pmacs_window get1/2 (es_trc.esp:164-176
   reads every command with it: a key, a click or the command menu's
   item_id; INFERENCE, the stand-in's next_key/2); basic_window
@@ -253,8 +253,8 @@ editor after one install).  What each did, 2026-12-16:
   $or$ whose cut is local (a small class probe: `(true, !, fail ; ...)`
   falls to the next clause), so the loop should end and kill the window.
   Not found which step differs.
-- **Editor** (editor.tex §エディタの起動と終了; screens cil_7_editor ..
-  cil_10_editor_yes).  It opens (エディタ(8), the command menu コンパイル
+- **Editor** (editor.tex §エディタの起動と終了; screens cil_tools_11_spec_ds
+  .. cil_tools_15_editor_yes).  It opens (エディタ(8), the command menu コンパイル
   セーブ 状態 アイコン 終了 ヘルプ, the PMACS window) and a typed line is
   in its buffer.  Ported: pmacs_window input_window/2 and
   change_input_window/2 (ds_edt.esp:77-82, kept and answered; the compile
@@ -264,7 +264,7 @@ editor after one install).  What each did, 2026-12-16:
   manager keeps its menu and asks alive/1 the second time (a model for
   this session: not killed).  「終了」 then 「はい」 ends the editor's
   process; its window stays drawn, as the tracer's.
-- **Graphic inspector** (graphic.tex; screen cil_7_graphic_inspector):
+- **Graphic inspector** (graphic.tex; screen cil_ginspector_7_graphic_inspector):
   opens (two panes, each with its arrow menu and ホワイトボード 状態保存
   終了する) and waits for input.  Nothing is inspected: the manual's
   examples start from a goal's variables in the workspace.
