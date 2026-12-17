@@ -285,6 +285,17 @@ attribute drawings := [];
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): set_size, drawn again where it is shown.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS)
+% CIL (2026-12-16): set_size(W, ch(C), ch(R)), C characters by R lines of
+% the window's font, as the option size(ch(C), ch(R)) (options/2 below;
+% sized/1's dots).  USAGE cil ms_cfm.esp get_answer/3 (the confirm menu:
+% `:set_size(Menu, ch(Size), ch(2))`); before, the ch() terms reached the
+% arithmetic and trapped (illegal_input, OBSERVED 2026-12-16 at the
+% tracer's 終了).  LABEL: INTERPOLATED (selector USAGE cil; the option's
+% reading INFERENCE, body OURS)
+:set_size(W, Wd, Ht) :- ch_count(Wd, C), ch_count(Ht, R), !,
+        ch_cell(W!font, Cw, Ch),
+        insets(W, L, T, Ri, B),
+        moved(W, W!x, W!y, C * Cw + L + Ri, R * (Ch + 2) + T + B);
 :set_size(W, Wd, Ht) :- moved(W, W!x, W!y, Wd, Ht);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
@@ -768,6 +779,10 @@ flag(_, _, 0);
 
 label_height(W, 0) :- W!label_flag \== on, !;
 label_height(W, H) :- font_cell(W!label_font, _, _, Ch), H = Ch + 4;
+
+% ch(N) given (an unbound argument is not one: set_size/3 above)
+ch_count(X, _) :- unbound(X), !, fail;
+ch_count({ch, N}, N);
 
 % a ch() cell: the font's, or font_13's printed 13 x 19 for the default
 % font under the switch font_13_cells (see the head; LABEL: PRINTED cell

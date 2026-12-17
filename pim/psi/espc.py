@@ -1610,6 +1610,15 @@ BUILTINS = {
     # and complement/2, blt 53 (a new row, INFERENCE: the mnemonic table's
     # 153 CMPLMNT; meaning from cil es_gin.esp absolute_position/2)
     ('complement', 2): ('53', ('in', 'out')),
+    # bind_hook(V, Goal) (CIL follow-ups, 2026-12-16): blt 8a BIND_HK
+    # (the microcode's name, asm/pu_sysinit.py --mnemonics) with V, the
+    # hook's code and the vector of the goal's shared variables; emitted
+    # by ClauseCompiler.builtin from ClassCompiler.bind_hook (kl0_opcodes.tsv
+    # row 8a, KNOWN-PLAINTEXT sancho2##sancho5)
+    ('$bind_hook', 3): ('8a', ('in', 'in', 'in')),
+    # the source goal (listed for the census, psi/esp_census.py; goal()
+    # compiles it by ClassCompiler.bind_hook into the row above)
+    ('bind_hook', 2): ('8a', ('in', 'in')),
 }
 # KNOV (IFS No.21, 2026-12-09): the cuts by level, TM-388 4.6 p.111-112
 # (PRINTED meanings): relative_cut(Level) cuts "all alternatives below the
@@ -2442,6 +2451,13 @@ class ClauseCompiler:
             self.cc.ref(v[1])
             R.set(r, ('val', id(v)))
             return r
+        if k == 'codepred':
+            # a code reference to a local predicate (bind_hook's goal):
+            # put_constant of a pool cell resolved by layout
+            r = pick()
+            a.pool(0xa9, r, v)
+            R.set(r, ('val', id(v)))
+            return r
         if (k == 'vec' and not v[1]) or v == ('atom', '{}'):
             # `{}` (which the reader gives as the atom '{}') put in a body
             # is pmi b0, the empty vector (typewin.esp:259, PCAACCA.ESP:93;
@@ -2909,6 +2925,23 @@ class ClauseCompiler:
     def builtin(self, g):
         op, roles = BUILTINS[(g.name, len(g.args))]
         args = g.args
+        if g.name == '$bind_hook' and args[0][0] == 'var' and args[0][1] not in self.seen:
+            # the hooked variable's first occurrence (ms_utl.esp
+            # list_size/2 `bind_hook(TS,add(TS,1,S)),!, list_size(T, TS)`):
+            # a new variable put first, as a call argument's (pmi a0 for a
+            # permanent one, a1 for a temporary)
+            name, R = args[0][1], self.R
+            self.seen.add(name)
+            if name in self.y:
+                self.ensure_env()
+                r = R.lowest(R.pending)
+                self.asm.pmi(0xa0, r, self.y[name])
+                self.unsafe.add(name)
+                R.set(r, ('perm', name))
+            else:
+                r = R.lowest(R.pending)
+                self.asm.pmi(0xa1, r, r)
+                R.set(r, ('var', name))
         if g.name == 'set_substring':
             # T5 (BUILTINS): copy_string_elements(Dst, Pos, Len, Src, 0)
             args = list(g.args) + [('int', 0)]
@@ -3337,6 +3370,8 @@ class ClassCompiler:
         self.or_path = {}
         self.or_count = collections.Counter()
         self.peeled = set()                        # parents of an inlined `->` (number_ors)
+        self.hook_parent = None                    # bind_hook: the clause's name/arity
+        self.hook_count = collections.Counter()
         self.refs = []
         self.refusals = []                         # (pred key or None, construct, detail)
         self.locals_ = set()
@@ -3474,6 +3509,8 @@ class ClassCompiler:
             fresh = never_bound_identity(t, outside) if op in NEVER_BOUND_OPS else set()
             return [Goal('compare', op=op, left=l, right=r, fresh=fresh,
                          vars=self.vcount([v for v in (l, r) if not (v[0] == 'var' and v[1] in fresh)]))]
+        if f == 'bind_hook' and len(args) == 2 and ('bind_hook', 2) not in self.locals_:
+            return [self.bind_hook(t, outside)]
         if f == 'relative_cut_and_fail' and len(args) == 1:
             n = num_value(args[0])
             if not isinstance(n, int) or not 1 <= n < 0x8000:
@@ -3603,6 +3640,45 @@ class ClassCompiler:
         vals = [('var', v) for v in shared]
         return Goal('call', name=name, args=vals, vars=self.vcount(vals))
 
+    def bind_hook(self, t, outside):
+        """bind_hook(V, Goal) (PRINTED, ESPtex program-e.tex:1865-1890:
+        "Goal string is invoked when the variable is assigned a value ...
+        If the variable has a value, the goal string is invoked
+        immediately"; "The goal string is a code") -> blt 8a with V, a code
+        reference to a new local predicate whose one clause is Goal, and
+        the vector of Goal's variables shared with the clause.
+
+        KNOWN-PLAINTEXT, the one held site (utter sancho5.esp
+        `bind_hook(Hook, :sancho_utter(#sancho, [...]))`, sancho2##sancho5
+        sancho_connective/2 @118-11b): `a2 01 00` (V in A1), `a9 00 fe fd`
+        (A0 the pool cell `0c00 0546`, a code reference to @546), `b0 02`
+        (A2 `{}`: that goal shares no variable), `8a 01 00 02`; @546 is
+        `<local or $sancho_connective/2$0/1>`, arity 1, beginning `30 00`
+        (get_vector_0 of A0).  So the goal is a local predicate named
+        `$Parent/N$K`, of kind 0x12, whose one argument is the vector.
+        INFERENCE: with shared variables the vector holds them, in the
+        order of first occurrence in Goal (the held site has none).  OURS:
+        the predicate ends as any other (proceed); the held one ends with
+        `6f 08` and blt 8c (endBHKH, no row), and kl0 resumes the
+        interrupted code from the hook's continuation instead."""
+        v, g = t[2]
+        in_v = vars_of(v)
+        shared = [x for x in vars_of(g) if x in outside or x in in_v]
+        parent = self.hook_parent or '?'
+        name = '$%s$%d' % (parent, self.hook_count[parent])
+        self.hook_count[parent] += 1
+        pred = PredDef(name, 1, 0x12)
+        self.locals_.add((name, 1))
+        self.preds[pred.key] = pred
+        head = [('vec', [('var', x) for x in shared])]
+        try:
+            pred.clauses.append(Clause(head, self.goals(g, list(shared)), g))
+        except CompileRefusal as e:
+            pred.refusal = e
+            raise
+        vals = [classify(v, self.unit), ('codepred', (name, 1)), ('vec', [('var', x) for x in shared])]
+        return Goal('builtin', name='$bind_hook', args=vals, vars=self.vcount(vals))
+
     # -- clauses -------------------------------------------------------------
     def add_clause(self, section, role, name, head_terms, body, receiver_last):
         if section == 'local':
@@ -3641,6 +3717,7 @@ class ClassCompiler:
             if body is not None:
                 body = split_repeat(expand_not(body))
                 self.number_ors(body, '%s/%d.%02x' % (name, len(head_terms), kind))
+            self.hook_parent = '%s/%d' % (name, len(head_terms))
             # the variables of a lifted head expression are used by its
             # unification after the body, so a disjunction shares them:
             # kappa2 REPDB.ESP `count_element(CFT,..,[P1|PR],No1 + No2) :-
@@ -3741,11 +3818,15 @@ class ClassCompiler:
         while True:
             have = {(k[0], k[1]) for k in bodies if k[2] in (0x11, 0x12)}
             bad = [k for k, asm in bodies.items()
-                   if any(it[0] == 'local' and it[3] not in have for it in asm.items)]
+                   if any((it[0] == 'local' and it[3] not in have)
+                          or (it[0] == 'pool' and it[3][0] == 'codepred' and it[3][1] not in have)
+                          for it in asm.items)]
             if not bad:
                 break
             for k in bad:
-                miss = sorted({it[3] for it in bodies[k].items if it[0] == 'local' and it[3] not in have})
+                miss = sorted({it[3] for it in bodies[k].items if it[0] == 'local' and it[3] not in have}
+                              | {it[3][1] for it in bodies[k].items
+                                 if it[0] == 'pool' and it[3][0] == 'codepred' and it[3][1] not in have})
                 self.preds[k].refusal = CompileRefusal(
                     'calls a refused local', ' '.join('%s/%d' % m for m in miss))
                 del bodies[k]
@@ -3928,6 +4009,11 @@ class ClassCompiler:
             sizes[k] = size
             n += size
         by_sel = {(k[0], k[1]): s for k, s in starts.items() if k[2] in (0x11, 0x12)}
+        # bind_hook's code references, now that the predicates are placed:
+        # the pool cell `0c00 off` (kl0._pterm's 'code')
+        for i, term in enumerate(pool):
+            if term[0] == 'codepred':
+                pool[i] = ('code', by_sel[term[1]])
         preds = {}
         for k, asm in bodies.items():
             p = self.preds[k]
@@ -4030,7 +4116,13 @@ def item_clause(term):
         if m[0] in ('atom', 'qatom'):
             raise CompileRefusal('method head', ':%s with no receiver' % m[1])
         return None
-    if t[0] == 'cmp' and t[1] in ('=>', '==>', '-->', 'when', 'where', 'with', 'by'):
+    # a macro's tails (`when`, `where`, `with`, `by`) are infix: binary.  A
+    # clause whose head has another arity is a local predicate of that name
+    # (CIL follow-ups, 2026-12-16: cil_mta.esp:335 `when(X, P, Builtin):-
+    # suspend(X, [], P, Builtin);`, the local when/3 that solve/2 calls;
+    # before, it was taken for a macro and dropped, and solve/2 refused)
+    if t[0] == 'cmp' and (t[1] in ('=>', '==>', '-->')
+                          or t[1] in ('when', 'where', 'with', 'by') and len(t[2]) == 2):
         return ('macro', None, t[1], [], None)
     if t[0] == 'cmp':
         return (role, 'local', t[1], t[2], body)
@@ -4387,7 +4479,10 @@ def canonical(t):
         # compiled here: the paths were recorded from the source
         for q in preds:
             if q.kind == 0x12:
-                names[q.offset] = paths[q.name]
+                # a bind_hook goal (bind_hook/1 above) is no disjunction:
+                # its own name, as the held one is named below (reached by
+                # a pool code reference, not a local call)
+                names[q.offset] = paths.get(q.name, '%s/%d' % (q.name, q.arity))
         return names
     queue = [q for q in preds if q.kind != 0x12]
     while queue:

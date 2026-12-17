@@ -13,9 +13,16 @@ man/workspace.tex §2.5):
            compiles the SPEC capsules (spc_*.spec) and the CIL capsules
            with the held SPEC compiler, to "!!install end !!";
   session  install, the coordinator again, spec_es, workspace, the
-           command `environment.`, the capsule cil, and the manual's goal
-           `A = {a/1},  B= A!a.` (workspace.tex §ゴールの実行):
-           `A => {a/1}`, `B => 1`, 成功 (the manual's English `yes`).
+           command menu's 「モジュール」 then 環境設定をする (since
+           2026-12-16; typed `environment.` before), the capsule cil, and
+           the manual's goal `A = {a/1},  B= A!a.` (workspace.tex
+           §ゴールの実行): `A => {a/1}`, `B => 1`, 成功 (the manual's
+           English `yes`);
+  tools    install, the coordinator again, the tracer started, 「終了」,
+           「はい」 (it does not end: OPEN), then the editor started, a
+           line typed, 「終了」, 「はい」 and ended (2026-12-16; tracer.tex,
+           editor.tex).
+BindHook needs no archive: bind_hook/2 (blt 8a) on small classes.
 
 Only short fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the Session
@@ -40,6 +47,33 @@ tools/injections/cil.json; 13 caught; the failed sets):
   compiler_state_dropped (INSTALL rewrite)      test_catalogue, test_install_messages,
                                                 test_stages, test_stop, test_workspace
   workspace_vi_a_list (term_of_line wrap)       test_stop, test_workspace
+
+Injections, OBSERVED 2026-12-16 (the same command; 16 more, all caught):
+  bind_hook_off (kl0 BIND_HOOK)                 test_bound_runs_at_once, test_chain_and_nested,
+                                                test_failing_goal_fails_binding,
+                                                test_head_binding_sees_whole_value,
+                                                test_runs_when_bound, test_two_hooked_made_one,
+                                                test_undone_on_backtracking
+  hook_never_woken (kl0 bind)                   test_chain_and_nested, test_failing_goal_fails_binding,
+                                                test_head_binding_sees_whole_value,
+                                                test_runs_when_bound, test_two_hooked_made_one
+  hook_not_undone (kl0 HookUndo)                test_undone_on_backtracking
+  var_var_hooks_lost (kl0 hook_bound)           test_two_hooked_made_one
+  wake_mid_structure (kl0 wake_hooks)           test_head_binding_sees_whole_value
+  hook_registers_lost (kl0 resume)              test_bound_runs_at_once, test_chain_and_nested,
+                                                test_two_hooked_made_one
+  hook_goal_no_shared_vars (espc bind_hook)     test_bound_runs_at_once, test_chain_and_nested,
+                                                test_head_binding_sees_whole_value,
+                                                test_runs_when_bound, test_two_hooked_made_one
+  when_3_a_macro (espc item_clause)             setUpClass
+  messenger_width_11 (messenger.esp)            test_messenger_fits
+  menu_item_id_passed_over (pmacs_window)       test_workspace
+  key_assign_not_run (pmacs_window line_key)    test_workspace
+  submenu_no_regrow (cil.py menu_regrow)        test_workspace
+  get1_missing (pmacs_window get1/2)            test_editor_ended, test_tracer_and_editor_opened
+  set_size_ch_missing (basic_window set_size)   test_editor_ended, test_tracer_and_editor_opened
+  die_runs_on (cil.py die/1 model)              test_editor_ended
+  input_window_missing (pmacs_window)           test_editor_ended, test_tracer_and_editor_opened
 """
 import json
 import os
@@ -53,7 +87,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
 
-LIMIT = 900      # s for a session (install about 240 s measured, 2026-12-15)
+LIMIT = 1200     # s for a session (install about 240 s measured, 2026-12-15; 1200 since the tools route, 2026-12-16)
 _RUN = {}
 
 
@@ -132,6 +166,92 @@ end.'''
         # gen/1's other answers and aa's second clause both cut: one
         # answer; X=9 (no gen answer) reaches the second clause
         self.assertEqual([self.run_('a', x) for x in (2, 9)], ['[[2, 2]]', '[[9, none]]'])
+
+
+class BindHook(unittest.TestCase):
+    """bind_hook/2 (CIL follow-ups, 2026-12-16): espc compiles the goal as a
+    local predicate of one argument, the vector of its shared variables,
+    and a blt 8a with the variable, a code reference and that vector
+    (kl0_opcodes.tsv row 8a, KNOWN-PLAINTEXT sancho2##sancho5); kl0 runs
+    the goal at once when the variable is bound, else when it is bound
+    (PRINTED, ESPtex program-e.tex:1865-1890), at the next instruction
+    boundary with the registers kept (kl0 wake_hooks, OURS).  The cases are
+    the forms the CIL capsules use (cil_con.spec, cil_pst.spec, cil_mta.esp,
+    ms_utl.esp list_size/2): a goal that fails the binding, a hook undone
+    on backtracking, two hooked variables made one, a hook that binds
+    another hooked variable, nested hooks, a hook on a variable's first
+    occurrence, and a binding by head unification."""
+    T = '''class tb has
+:b1(C, R) :- X = 3, bind_hook(X, R = X);
+:b2(C, R) :- bind_hook(X, R = done(X)), X = 5;
+:b3(C, R) :- (bind_hook(X, X > 10), X = 5, R = no ; R = failed);
+:b4(C, R) :- (bind_hook(X, fail), fail ; true), X = 1, R = ok;
+:b5(C, R) :- bind_hook(X, add(X, 1, A)), bind_hook(Y, add(Y, 2, B)), X = Y, Y = 10, R = {A, B};
+:b6(C, R) :- bind_hook(X, Y = X), bind_hook(Y, R = got(Y)), X = 7;
+:b7(C, L, S) :- ls(L, S);
+:b8(C, X, R) :- bind_hook(X, true), R = {X, X};
+:b9(C, R) :- bind_hook(X, whole(X, R)), p(X);
+:b10(C, R) :- bind_hook(A, bind_hook(B, R = both(A, B))), A = 1, B = 2;
+:b11(C, R) :- when(1, R, 2);
+local
+when(A, B, C) :- B = {A, C};
+ls([], 0) :- !;
+ls([H|T], S) :- bind_hook(TS, add(TS, 1, S)), !, ls(T, TS);
+p(f(_, 1));
+whole(f(A, B), R) :- unbound(B), !, R = partial;
+whole(_, whole);
+end.'''
+
+    @classmethod
+    def setUpClass(cls):
+        import espc
+        import kl0 as K
+        ts, failed = espc.compile_text(cls.T, 'user')
+        assert not failed and not any(t.refusals for t in ts), (failed, [t.refusals for t in ts])
+        cls.K = K
+        cls.m = K.Machine(espc.library(ts))
+        cls.listing = espc.listing(ts[0])
+
+    def run_(self, sel, *args):
+        K = self.K
+        return repr(K.call_class_method(self.m, 'user##tb', sel, list(args) + [K.Var()]))
+
+    def test_compiled_form(self):
+        # the goal a local of one argument named $Parent/N$K, called by
+        # code reference; blt 8a in the clause
+        self.assertIn('<local or $b2/2$0/1>', self.listing)
+        self.assertIn('blt 8a', self.listing)
+        self.assertIn("pool ('code',", self.listing)
+
+    def test_bound_runs_at_once(self):
+        self.assertEqual(self.run_('b1'), '[[3]]')
+        self.assertEqual(self.run_('b8', 4), '[[4, {4,4}]]')
+
+    def test_runs_when_bound(self):
+        self.assertEqual(self.run_('b2'), '[[{done,5}]]')
+        self.assertEqual(self.run_('b7', self.K.Cons(1, self.K.Cons(2, self.K.Cons(3, self.K.Atom('[]'))))),
+                         '[[[1,2,3], 3]]')
+
+    def test_failing_goal_fails_binding(self):
+        self.assertEqual(self.run_('b3'), '[[failed]]')
+
+    def test_undone_on_backtracking(self):
+        self.assertEqual(self.run_('b4'), '[[ok]]')
+
+    def test_two_hooked_made_one(self):
+        self.assertEqual(self.run_('b5'), '[[{11,12}]]')
+
+    def test_chain_and_nested(self):
+        self.assertEqual(self.run_('b6'), '[[{got,7}]]')
+        self.assertEqual(self.run_('b10'), '[[{both,1,2}]]')
+
+    def test_head_binding_sees_whole_value(self):
+        self.assertEqual(self.run_('b9'), '[[whole]]')
+
+    def test_local_when_3(self):
+        # a local when/3 (cil_mta.esp:335, which solve/2 calls) is a
+        # predicate, not a macro's `when` tail
+        self.assertEqual(self.run_('b11'), '[[{1,2}]]')
 
 
 class Shared(unittest.TestCase):
@@ -269,7 +389,7 @@ class Session(unittest.TestCase):
     def test_stages(self):
         self.assertEqual(self.rep.get('stages'),
                          ['menu', 'shell', 'cil_install', 'menu_2', 'coordinator_2', 'spec_es',
-                          'workspace', 'environment', 'cil', 'goal'])
+                          'workspace', 'module', 'environment', 'cil', 'goal'])
 
     def test_install_messages(self):
         # INSTALL.esp's messages in the MESSAGE window, in order
@@ -280,19 +400,31 @@ class Session(unittest.TestCase):
         self.assertEqual(self.rep['texts'].get('shell_window'), [['shell_1', '$ call cil_install\n$ ']])
 
     def test_catalogue(self):
-        # every class the SPEC back end made is catalogued and loaded; the
-        # refusals are bind_hook/2's (BLT-bind_hook_2) and their callers
+        # every class the SPEC back end made is catalogued and loaded, with
+        # no predicate refused: since bind_hook/2 (blt 8a, 2026-12-16) the
+        # 80 of constraint##builtin (64), pst##builtin (11) and tst##builtin
+        # (5) compile.  186: the 187 of 2026-12-15 less the OURS class
+        # spec_es##cil_bind_hook, which is gone
         cat = self.rep['catalogue']
-        self.assertEqual(len(cat), 187)
+        self.assertEqual(len(cat), 186)
         self.assertEqual([c for c, e in cat.items() if e['failed'] or not e['loaded']], [])
-        self.assertEqual({c: (e['refused'], e['causes']) for c, e in cat.items() if e['refused']},
-                         {'constraint##builtin': (64, ['built-in bind_hook/2']),
-                          'pst##builtin': (11, ['built-in bind_hook/2']),
-                          'tst##builtin': (5, ['built-in bind_hook/2'])})
+        self.assertEqual({c: (e['refused'], e['causes']) for c, e in cat.items() if e['refused']}, {})
+
+    def test_messenger_fits(self):
+        # the MESSAGE window holds its last line whole: cells of the
+        # font's width (SPEC's 16-dot font), not 11 dots a character
+        # (2026-12-16: only "をロード中です" stayed before)
+        m = self.rep['messenger']
+        last = [t[1] for t in self.rep['texts'].get('standard_io_window', [])
+                if t[0] == ' MESSAGE' and t[1]]
+        self.assertEqual(m['cw'], 16)
+        self.assertTrue(last and len(last[-1].rstrip('\n')) <= m['cols'], (last[-1:], m))
 
     def test_workspace(self):
-        # the workspace's command window: the environment set, the prompt
-        # CIL> and the manual's goal answered as printed
+        # the workspace's command window: `environment.` from the clicks
+        # 「モジュール」 then 環境設定をする (do_menu/1 by set_key_assign/4,
+        # 2026-12-16; nothing is typed before the capsule), the environment
+        # set, the prompt CIL> and the manual's goal answered as printed
         self.assertEqual(self.rep.get('workspace'),
                          '\n\nSPEC> environment.\n\n環境 cil が設定されました\n\n'
                          'CIL> A = {a/1},  B= A!a.\n\nA => {a/1}\nB => 1\n成功\n\nCIL> ')
@@ -300,6 +432,55 @@ class Session(unittest.TestCase):
     def test_stop(self):
         # waiting for the next goal: every process waits
         self.assertTrue((self.stop or '').startswith('would suspend: no process is ready'), self.stop)
+
+
+
+@unittest.skipUnless(have_archive(), 'the CIL archive is not here')
+class Tools(unittest.TestCase):
+    """the `tools` route (2026-12-16, psi/readme/cil.md "The tools"): the
+    tracer from spec_es (tracer.tex §トレーサの起動と終了), its command
+    menu's 「終了」 and the confirm menu's 「はい」 (the tracer does not end:
+    OPEN); then the editor from spec_ds (editor.tex §エディタの起動と終了),
+    a line typed, 「終了」 and 「はい」, and the editor ends"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.stop, cls.rep = session('tools')
+
+    def test_stages(self):
+        self.assertEqual(self.rep.get('stages'),
+                         ['menu', 'shell', 'cil_install', 'menu_2', 'coordinator_2', 'spec_es',
+                          'tracer', 'tracer_exit', 'tracer_yes', 'raise', 'spec_ds', 'editor',
+                          'editor_text', 'editor_exit', 'editor_yes'])
+
+    def test_tracer_and_editor_opened(self):
+        # one tracer window and one editor (its frame and edit window); the
+        # line typed is in the edit window (input_window/2 stood in)
+        t = self.rep.get('tools', {})
+        self.assertEqual(len(t.get('tracer_window', [])), 1, t)
+        self.assertEqual(len(t.get('editor_frame_window', [])), 1, t)
+        self.assertEqual([e.get('text') for e in t.get('editor_edit_window', [])], ['goal :- true.\n'])
+
+    def test_editor_ended(self):
+        # OBSERVED 2026-12-16: the route runs to its end with no refusal
+        # (the tracer's get1/2 read the menu's exit, its confirm menu sized
+        # in ch() and read; the editor's input_window/2; the confirm menu
+        # kept and asked alive/1) and the editor's 「はい」 ends its process
+        # by die/1: the run stops with no process ready, the editor's the
+        # one that ended, its registers under die/1's dispatcher
+        where = self.rep.get('where', [])
+        self.assertEqual(where[:1], ['simpos##process:die/1 + dispatcher @4'])
+        self.assertIn('spec_ds##editor_body @81', where)
+        self.assertEqual(self.stop, 'would suspend: no process is ready: <simpos##process> has ended')
+
+    def test_tracer_not_ended(self):
+        # OBSERVED 2026-12-16, OPEN (psi/readme/cil.md): the confirm menu
+        # answers yes (a probe recorded its read/2), yet the tracer's
+        # command_loop reads the next command and its window is not
+        # killed; the editor's window stays too (a dead process's windows
+        # are not released)
+        t = self.rep.get('tools', {})
+        self.assertEqual(t.get('tracer_window'), [{'active': 1, 'killed': 0}])
 
 
 if __name__ == '__main__':

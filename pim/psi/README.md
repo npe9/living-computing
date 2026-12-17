@@ -650,8 +650,11 @@ the shell runs the held SPEC compiler over every `.spec` file to
 `!!install end !!` (187 classes catalogued and loaded); from "spec" in the
 system menu the coordinator, spec_es, the workspace, the capsule cil and
 the manual's goal `A = {a/1},  B= A!a.` answered `A => {a/1}`, `B => 1`
-(RUNS-MATCHES workspace.tex §2.5; two OURS route steps). bind_hook/2
-refuses 80 capsule predicates (pst, tst, constraint).
+(RUNS-MATCHES workspace.tex §2.5; OURS route steps in the page). Since
+2026-12-16 bind_hook/2 binds (blt 8a; 186 classes, none refusing), the
+command menu's clicks write `environment.`, the MESSAGE window fits its
+line, the tracer and editor open from the coordinator, and the editor
+ends on 「終了」 「はい」 (the tracer does not: open).
 Page: [`readme/cil.md`](readme/cil.md); test `test_cil.py`.
 
 **The shell and the debugger** (2026-12-10), rebuilt from the held

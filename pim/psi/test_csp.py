@@ -336,7 +336,15 @@ class Census(unittest.TestCase):
         # rows listed): 2 rows more, the new standard_editor buffer_pool/2
         # (OURS) inherited by fep_editor and pimos_window_editor, both
         # success (the system's pool); none gone, none changed
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11206, 280))
+        # CIL follow-ups (2026-12-16, row by row against master 9075bf6c's
+        # stand-ins, variable names normalised): 15 rows more, the new
+        # pmacs_window set_key_assign/4, get_insert_code/2, input_window/2,
+        # change_input_window/2 (success) and get1/2 (refused, buffer/2
+        # to a slot constant) inherited by fep_window,
+        # pimos_physical_window and fep_monitor_window; none gone, none
+        # changed (basic_window set_size/3's new ch() clause takes no
+        # unbound argument)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11221, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -418,7 +426,9 @@ class Census(unittest.TestCase):
         # row against origin/master 841191de's stand-ins (2026-12-15): those
         # two rows (fep_editor, pimos_window_editor), nothing else
         # merged with master 36fbf0d3 (live fault (g)): both, 3,936 / 1,399
-        self.assertEqual(dict(out), {'success': 3936, 'failure': 1399, 'refused': 5810, 'step limit': 29,
+        # CIL follow-ups (2026-12-16, test_totals' 15 rows): success +12,
+        # refused +3
+        self.assertEqual(dict(out), {'success': 3948, 'failure': 1399, 'refused': 5813, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -508,7 +518,8 @@ class Census(unittest.TestCase):
         # The CAL debugger (test_totals' 1 new row): artefact +1
         # window clean-up milestone (test_totals' 4 new rows): run +4
         # live fault (g) (test_totals' 2 new rows): run +2
-        self.assertEqual(dict(cats), {'run': 5367, 'artefact': 5562, 'standin': 53, 'machine': 8,
+        # CIL follow-ups (test_totals' 15 new rows): run +12, artefact +3
+        self.assertEqual(dict(cats), {'run': 5379, 'artefact': 5565, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

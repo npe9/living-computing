@@ -395,8 +395,10 @@ class Table(unittest.TestCase):
         # shape KNOWN-PLAINTEXT, the sign INFERENCE, decision F6-11); 204
         # with blt 12 value (KWIC question 4, INFERENCE beyond its operands);
         # 206 with CIL's blt 53 complement and pmi d8 absolute_cut (INFERENCE,
-        # 2026-12-15, psi/readme/cil.md)
-        self.assertEqual(len(rows), 206)
+        # 2026-12-15, psi/readme/cil.md); 207 with blt 8a bind_hook
+        # (KNOWN-PLAINTEXT on sancho2##sancho5 @118-11b, 2026-12-16,
+        # psi/readme/cil.md)
+        self.assertEqual(len(rows), 207)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

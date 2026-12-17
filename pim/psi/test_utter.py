@@ -285,9 +285,12 @@ class RepairRoute(unittest.TestCase):
         self.assertEqual(c[0], 'svec')
         self.assertEqual(c[1][0], ('atom', 'sancho'))
         self.assertEqual(c[1][1][1][1:], [('atom', 'perspective'), ('atom', 'none')])
+        # built, it is a code reference to @546 (since bind_hook/2, blt 8a,
+        # 2026-12-16, psi/readme/cil.md; a refusal before)
         stub = collections.namedtuple('Code', 'id')('sancho2##sancho5')
-        with self.assertRaises(K.Refusal):
-            K.build(stub, pool[0x16 - 13])
+        r = K.build(stub, pool[0x16 - 13])
+        self.assertIsInstance(r, K.CodeRef)
+        self.assertEqual((r.code, r.off), (stub, 0x546))
 
     def test_repair_output(self):
         # the turn as on the held route up to tour_6's two traces; then

@@ -162,6 +162,9 @@ attribute quote_atom := on;
 attribute input_from := -1;
 % utter (OURS representation): where written/2's last output ended, -1 none
 attribute output_end := -1;
+% CIL (OURS representation): set_key_assign/4's codes, [{Code, Command}],
+% and the code that ran the last of them (get_insert_code/2)
+attribute key_assigns := [], insert_code := 0, input_window := 0;
 % utter (OURS representation): background/2's colour
 attribute background := white;
 
@@ -279,6 +282,26 @@ attribute background := white;
 :set_input_position(Window) :-
         :current_buffer(Window, B), :current_position(B, P),
         Window!input_from := P;
+
+% :set_key_assign(W, Code, Command, Table), :get_insert_code(W, ^Code) --
+% CIL (IFS No.40, 2026-12-16).  HELD USAGE cil es_wks.esp: set_command/2
+% (:1457-1466) binds each item_id of the workspace's command menu
+% (workspace_command_menu, a with_superior_input_buffer menu in the same
+% frame: :1650-1700) with `:set_key_assign(Command_window, Object, do_menu,
+% command_table)`; the editor's do_menu/1 (:1585-1626) asks
+% `:get_insert_code(Window, Object)` which item it was, pops up that
+% item's commands (workspace.tex §環境の設定: 「モジュール」, then
+% 「環境を設定する」) and writes the chosen one and "." in the window and
+% ends the line (put_window/3).  INFERENCE: the code given the window's
+% input runs the editor command bound to it (the PMACS key table named
+% by Table), and get_insert_code/2 answers that code.  OURS: one table per
+% window, the Table name not kept; the code runs its command while a line
+% is read (line_key/5 below), as utter's mouse#ll does.
+% LABEL: INTERPOLATED (selectors USAGE cil; bodies OURS, INFERENCE)
+:set_key_assign(Window, Code, Command, _) :-
+        Window!key_assigns := [{Code, Command} | Window!key_assigns];
+% INTERPOLATED (selector USAGE cil, es_wks.esp do_menu/1): see above.
+:get_insert_code(Window, Code) :- Code = Window!insert_code;
 % INTERPOLATED (selector HELD, USAGE pmacs_window current_buffer/2 6U,
 % cal_pmacs run/4; body OURS): the buffer the editor visits.
 :current_buffer(Window, B) :- :buffer(Window!interpreter, B);
@@ -746,6 +769,33 @@ attribute label_font := 0;
 % inputs that are not key codes passed over, OURS); not echoed (OURS).
 % LABEL: INTERPOLATED (selector USAGE cal-esp; body OURS, as getc/2's)
 :read(Window, C) :- :refresh(Window), key_code(Window, C);
+
+% :get1(W, ^Code) -- CIL (IFS No.40, 2026-12-16).  HELD USAGE cil
+% es_trc.esp:164-176 get_tracer_command/2 (the tracer's goal window, a
+% with_pmacs_window): `:get1(Goal_window, Code)`, then code_to_command/2
+% (:786-830) maps the code: a key (#"c", key#cr, ...), a click (mouse#l,
+% mouse#ll, ...) or an item_id of the tracer's command menu (trace, gate,
+% spy, ...: the with_superior_input_buffer menu of the same frame); a key
+% that is a Pmacs command goes to the editor (pmacs_command/1).  So get1/2
+% reads the next input code of any kind (window.md's get1/2 row: meaning
+% unknown).  INFERENCE (USAGE cil; body OURS, as read/2 above but
+% keeping the codes that are not keys)
+% LABEL: INTERPOLATED (selector USAGE cil; body OURS, INFERENCE)
+:get1(Window, C) :- :refresh(Window), next_key(Window, C);
+
+% :input_window(W, ^I), :change_input_window(W, I) -- CIL (2026-12-16).
+% HELD USAGE cil ds_edt.esp:77-82 (the editor keeps its frame's input
+% window, and a 100x100 standard_window as a dummy) and :1111-1119
+% (enable_input/disable_input switch to the dummy while a compile runs,
+% so keys typed meanwhile do not reach the editor).  OURS: the window
+% given is kept and answered (the window itself until one is given); the
+% keys are still read from the window's own buffer (the switch is not
+% modelled: no compile is on the route).
+% LABEL: INTERPOLATED (selectors USAGE cil; body OURS, INFERENCE)
+:input_window(Window, I) :- I = Window!input_window, I \== 0, !;
+:input_window(Window, Window);
+% INTERPOLATED (selector USAGE cil ds_edt.esp:1111-1119): see above.
+:change_input_window(Window, I) :- Window!input_window := I;
 
 % CHAL (IFS No.15, 2026-12-08; psi/chal.py): its cal_window, a
 % pmacs_window subclass (cal_pmacs.esp), is CHAL's console.  control.esp
@@ -1270,13 +1320,25 @@ next_key(Window, X) :- :next_input(Window!interpreter, X);
 % superior's buffer (with_superior_input_buffer: kl1graph's cwindow, whose
 % program window this is) is passed over to the buffer the keys reach
 superior_key(S, X) :- S!input_to == superior, S!superior \== 0, !, superior_key(S!superior, X);
-superior_key(S, X) :- :read(S, _, _, C, _, _), key_or_command(C), !, X = C;
+% CIL (2026-12-16): a menu's choice in the superior's buffer is the event
+% {Menu, Item_id, mouse#l, X, Y} (as_menu.esp, delivered/5): its item_id
+% is the input, which a key assign may bind (set_key_assign/4; the
+% workspace's command menu, es_wks.esp set_command/2).  Before, the code
+% mouse#l was taken and the choice passed over (OBSERVED 2026-12-16).
+% LABEL: INFERENCE (TM-125 p18 "by the selection of menu item the item_id
+% associated to that item will be returned as code"; body OURS)
+superior_key(S, X) :- :read(S, _, D, C, _, _), key_or_command(C), !, chosen(D, C, X);
 superior_key(S, X) :- superior_key(S, X);
-own_key(I, X) :- :get(I!buffer, {_, _, C, _, _}), key_or_command(C), !, X = C;
+own_key(I, X) :- :get(I!buffer, {_, D, C, _, _}), key_or_command(C), !, chosen(D, C, X);
 own_key(I, X) :- own_key(I, X);
 key_code(Window, C) :- next_key(Window, X), integer(X), !, C = X;
+chosen(D, 'mouse#l', X) :- atom(D), D \== 'mouse#l', !, X = D;
+chosen(_, C, C);
 key_or_command(C) :- integer(C), !;
-key_or_command('mouse#ll');
+key_or_command('mouse#ll') :- !;
+% CIL (2026-12-16): a menu's item_id (an atom) may be bound to a command
+% (set_key_assign/4); one that is not is passed over by line_key/5
+key_or_command(C) :- atom(C);
 key_code(Window, C) :- key_code(Window, C);
 line_key(_, _, _, _, 13) :- !;
 % utter (IFS No.48, 2026-12-09): the left button's double click on the
@@ -1296,6 +1358,16 @@ line_key(Window, B, From, N, 'mouse#ll') :-
         :refute(E, M, {}),
         :redisplay(B),
         line_typed(Window, B, From, N);
+% CIL (2026-12-16): a code bound by set_key_assign/4 (above) runs its
+% editor command, `:refute(Editor, Command, {})` as mouse#ll's; a command
+% that ended the line (do_menu/1's put_window/3 writes the command and "."
+% and sends carriage_return/1, which puts a key#lf in the buffer) ends the
+% line read here, the key#lf taken back (getl/2 puts its own)
+line_key(Window, B, From, N, X) :- assigned(Window!key_assigns, X, M), !,
+        Window!insert_code := X,
+        :refute(Window!interpreter!editor, M, {}),
+        :redisplay(B),
+        after_command(Window, B, From, N);
 line_key(Window, B, From, N, X) :- rubout(X), N > 0, !,
         :current_position(B, P), :delete(B, P - 1, P), :redisplay(B),
         line_typed(Window, B, From, N - 1);
@@ -1306,6 +1378,15 @@ line_key(Window, B, From, N, _) :- line_typed(Window, B, From, N);
 
 rubout(8);
 rubout(127);
+
+assigned(L, _, _) :- unbound(L), !, fail;
+assigned([{X, M} | _], X, M) :- !;
+assigned([_ | L], X, M) :- assigned(L, X, M);
+
+after_command(Window, B, _, _) :- :current_position(B, P), P > 0,
+        :see_position(B, P - 1, 1, S), string_element(S, 0, 10), !,
+        :delete(B, P - 1, P), :redisplay(B);
+after_command(Window, B, From, N) :- line_typed(Window, B, From, N);
 
 typable(X) :- integer(X), X >= 32, X < 127, !;
 typable(X) :- integer(X), X >= 16#"2121", X =< 16#"7E7E";

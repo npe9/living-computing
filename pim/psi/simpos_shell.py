@@ -510,6 +510,8 @@ def resume(m):
         pc = m.pc
         if pc is None:
             return
+        if m.wake and m.wake_hooks():       # bind_hook/2 (kl0 wake_hooks)
+            continue
         if pc == ('halt',):
             yield True
             m.fail()

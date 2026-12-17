@@ -822,7 +822,49 @@ def build(code, x):
         return Vec([build(code, e) for e in x[1]])
     if k == 'list':
         return Cons(build(code, x[1]), build(code, x[2]))
+    if k == 'code' and BIND_HOOK:
+        # a code reference (pool `0c00 off`): bind_hook/2's goal (CIL
+        # follow-ups, 2026-12-16; op_bind_hook)
+        return CodeRef(code, x[1])
     raise Refusal('pool', '%s: constant of kind %r not modelled' % (code.id, k))
+
+
+# bind_hook/2 (blt 8a, CIL follow-ups 2026-12-16).  False: blt 8a and the
+# code reference refuse as before (injection bind_hook_off)
+BIND_HOOK = True
+
+
+class CodeRef:
+    """A code reference: the predicate at OFF of CODE (a pool cell `0c00
+    off`, KNOWN-PLAINTEXT sancho2##sancho5 @119 -> @546)"""
+    __slots__ = ('code', 'off')
+
+    def __init__(self, code, off):
+        self.code, self.off = code, off
+
+    def __repr__(self):
+        p = self.code.preds.get(self.off)
+        return '<code %s @%x %s>' % (self.code.id, self.off, p.name if p else '?')
+
+
+class HookUndo:
+    """A trail entry that takes back a hook put on a variable (or moved to
+    it): undone by `entry.ref = None`, as a trailed variable is"""
+    __slots__ = ('m', 'var', 'prev')
+
+    def __init__(self, m, var, prev):
+        self.m, self.var, self.prev = m, var, prev
+
+    @property
+    def ref(self):
+        return None
+
+    @ref.setter
+    def ref(self, _none):
+        if self.prev is None:
+            self.m.hooked.pop(self.var, None)
+        else:
+            self.m.hooked[self.var] = self.prev
 
 
 def same_term(x, y):
@@ -949,15 +991,67 @@ class Machine:
         return c
 
     # -- unification -------------------------------------------------------
+    # bind_hook/2 (op_bind_hook): the hooks put on unbound variables, {Var:
+    # [(CodeRef, args vector), ...]}, and the hooks woken by a binding, to
+    # run at the next instruction boundary (wake_hooks).  Class defaults:
+    # None until a hook is put (a machine unpickled from an older
+    # checkpoint has neither)
+    hooked = None
+    wake = None
+
     def bind(self, v, t):
         v.ref = t
         self.trail.append(v)
+        if self.hooked is not None and v in self.hooked:
+            self.hook_bound(v, t)
+
+    def hook_bound(self, v, t):
+        """V, which has hooks, was just bound to T.  T a variable (still
+        unbound): the hooks move to it (INFERENCE: the manual's hook runs
+        when the variable "is assigned a value"; one unbound variable made
+        equal to another is not yet a value).  Otherwise they wake."""
+        hs = self.hooked[v]
+        t = deref(t)
+        if isinstance(t, Var):
+            prev = self.hooked.get(t)
+            self.hooked[t] = (prev or []) + hs
+            self.trail.append(HookUndo(self, t, prev))
+            return
+        self.wake = (self.wake or []) + list(hs)
+
+    def put_hook(self, v, ref, args):
+        if self.hooked is None:
+            self.hooked = {}
+        prev = self.hooked.get(v)
+        self.hooked[v] = (prev or []) + [(ref, args)]
+        self.trail.append(HookUndo(self, v, prev))
+
+    def wake_hooks(self):
+        """At an instruction boundary with hooks woken: run them, in the
+        order woken, then resume where the machine was (OURS: the PSI's
+        hook interrupt and endBHKH, blt 8c, are not held).  Not inside a
+        structure's unify sequence (the S register not used up: a binding
+        by get_list/get_structure in write mode has its arguments still to
+        fill), so a hook sees the whole value.  -> True when it ran."""
+        S = self.S
+        if S is not None and S[1] < len(S[0]):
+            return False
+        hs, self.wake = self.wake, None
+        snap = (self.pc, dict(self.x), self.env, self.cont, self.b0, self.S)
+        ops = [('hook', ref, args) for ref, args in hs] + [('resume', snap)]
+        self.pc = (Syn('endBHKH', ops), 0)
+        return True
 
     def unify(self, a, b):
         a, b = deref(a), deref(b)
         if a is b:
             return True
         if isinstance(a, Var):
+            if (isinstance(b, Var) and self.hooked is not None and a in self.hooked
+                    and b not in self.hooked):
+                # the variable with hooks keeps them (hook_bound)
+                self.bind(b, a)
+                return True
             self.bind(a, b)
             return True
         if isinstance(b, Var):
@@ -1007,6 +1101,7 @@ class Machine:
         self.trail = []
         self.S = None
         self.steps = 0
+        self.wake = None
 
     def fail(self):
         if not self.stack:
@@ -1015,6 +1110,7 @@ class Machine:
         ch = self.stack[-1]
         while len(self.trail) > ch.trail:
             self.trail.pop().ref = None
+        self.wake = None            # the bindings that woke them are undone
         self.x = collections.defaultdict(Var, ch.x)
         self.env, self.cont, self.b0 = ch.env, ch.cont, ch.b0
         self.pc = ch.alt
@@ -1036,6 +1132,8 @@ class Machine:
             pc = self.pc
             if pc is None:
                 return
+            if self.wake and self.wake_hooks():
+                continue
             if pc == ('halt',):
                 yield True
                 self.fail()
@@ -1560,7 +1658,26 @@ class Machine:
             self.env = env.prev
             self.cont = env.cont
             return self.proceed()
+        if k == 'hook':
+            # a woken bind_hook goal (wake_hooks): its predicate called with
+            # the vector in A0, returning to the next op
+            return self.call_hook(op[1], op[2], (code, off + 1, None, self.b0))
+        if k == 'resume':
+            pc, x, self.env, self.cont, self.b0, self.S = op[1]
+            self.x = collections.defaultdict(Var, x)
+            self.pc = pc
+            return
         raise Refusal('code', 'synthetic op %r' % (op,))
+
+    def call_hook(self, ref, args, cont):
+        p = ref.code.preds.get(ref.off) if isinstance(ref, CodeRef) else None
+        if p is None:
+            raise Refusal('built-in', 'bind_hook: the goal %r is not a code reference' % (ref,))
+        self.x = collections.defaultdict(Var)
+        self.x[0] = args
+        self.cont = cont
+        self.enter_pred(p)
+        self.pc = (ref.code, ref.off)
 
     # -- SIMPOS's library and atom table (step 3f, OURS) --------------------
     # Not held, and not writable as ESP stand-ins: they answer from the
@@ -1810,7 +1927,7 @@ class Machine:
         self.pc = (Syn('%s:suspend/2 + dispatcher' % PROCESS,
                        [('save', 2), ('restore', 2), ('call', cid, p.offset), ('yield',), ('return',)]), 0)
 
-    def process_exterminate(self):
+    def process_exterminate(self, sel='exterminate'):
         """:exterminate(Process) (step 3n): the stand-in's body
         (standin/process.esp: the status becomes nil, dead), then, OURS,
         the dispatcher: a process that kills itself (the held front end's
@@ -1820,10 +1937,24 @@ class Machine:
         if proc is not self.running_process():
             self.saved.pop(id(proc), None)
         co = self.lib.build(PROCESS)
-        m = self.lib.send(co, 'instance', 'exterminate', 1)
+        m = self.lib.send(co, 'instance', sel, 1)
         cid, p = [(c, q) for c, q in m.primaries if c == PROCESS][0]
-        self.pc = (Syn('%s:exterminate/1 + dispatcher' % PROCESS,
+        self.pc = (Syn('%s:%s/1 + dispatcher' % (PROCESS, sel),
                        [('save', 1), ('restore', 1), ('call', cid, p.offset), ('ifdead',), ('return',)]), 0)
+
+    def process_die(self):
+        """:die(Process) (CIL, 2026-12-16): as exterminate/1 above, the
+        stand-in's body (the status nil, dead) and then the dispatcher.  HELD
+        USAGE cil ds_edt.esp spec_confirm_exit/1 (:555-562): the editor's
+        「終了」 answered 「はい」 is `:self(#process, P), :die(P)`, and the
+        manual (editor.tex §終了する) says the window goes and the editor
+        ends.  Before, the status was set and the dying process went on
+        running (OBSERVED 2026-12-16: it read keys again and stopped at
+        suspend/2 with status nil).  A model for CIL's session only
+        (psi/cil.py install_models): in the shared table it would move the
+        census's invoke/1 rows (5, success -> refused) and every program's
+        end.  LABEL: INFERENCE (as exterminate/1)"""
+        self.process_exterminate('die')
 
     # -- the dispatcher (step 3j, OURS) -------------------------------------
     # TR-055 PDF p5 (folio 2): "Interrupts and traps cause direct context
@@ -1864,10 +1995,14 @@ class Machine:
         return self.get_slot(ClassRef(PROCESS), 'current')
 
     def registers(self):
-        return (self.pc, self.x, self.env, self.cont, self.b0, self.stack, self.trail, self.S, self.sender)
+        return (self.pc, self.x, self.env, self.cont, self.b0, self.stack, self.trail, self.S, self.sender,
+                self.wake)
 
     def set_registers(self, r):
-        (self.pc, self.x, self.env, self.cont, self.b0, self.stack, self.trail, self.S, self.sender) = r
+        (self.pc, self.x, self.env, self.cont, self.b0, self.stack, self.trail, self.S, self.sender) = r[:9]
+        # bind_hook's woken hooks are the process's (a checkpoint made
+        # before them saved nine registers)
+        self.wake = r[9] if len(r) > 9 else None
 
     def ready_processes(self):
         q = self.get_slot(ClassRef(PROCESS), 'ready_queue')
@@ -1948,6 +2083,7 @@ class Machine:
             ops.append(('isend', stream, 'put', [obj]))
         ops.append(('dispatch',))
         self.x, self.env, self.trail, self.S, self.sender = collections.defaultdict(Var), None, [], None, None
+        self.wake = None
         self.b0, self.stack = 0, []
         self.cont = None
         self.pc = (Syn('idle interrupt', ops), 0)
@@ -1975,6 +2111,7 @@ class Machine:
         if not (isinstance(entry, Vec) and len(entry.args) == 2 and deref(entry.args[1]) == Atom('invoke')):
             raise Refusal('simpos', 'dispatch %r: entry %r' % (nxt, entry))
         self.x, self.env, self.trail, self.S, self.sender = collections.defaultdict(Var), None, [], None, None
+        self.wake = None
         self.b0, self.stack = 0, []
         end = Syn('%r ends' % (nxt,), [('exit',)])
         self.cont = (end, 0, None, 0)
@@ -2731,6 +2868,26 @@ class Machine:
             raise Refusal('code', '%s @%x: absolute_cut_and_fail(%d): no current call at that depth' % (code.id, off, d))
         self.cut_to(at)
         self.fail()
+
+    def op_bind_hook(self, code, off, a, b, c, v):
+        # blt 8a BIND_HK (kl0_opcodes.tsv, KNOWN-PLAINTEXT sancho2##sancho5
+        # @11b `8a 01 00 02`): bind_hook(V, Code, Args).  V bound: the
+        # goal runs now ("If the variable has a value, the goal string is
+        # invoked immediately", program-e.tex); unbound: the goal is put on
+        # V (undone on backtracking) and runs when V is bound (bind,
+        # wake_hooks)
+        if not BIND_HOOK:
+            raise Refusal('opcode', 'blt 8a (%s @%x)' % (code.id, off))
+        t, ref, args = deref(self.x[a]), deref(self.x[b]), deref(self.x[c])
+        if not isinstance(ref, CodeRef):
+            raise Refusal('built-in', 'bind_hook: the goal %r is not a code reference' % (ref,))
+        if isinstance(t, Var):
+            self.put_hook(t, ref, args)
+        else:
+            # woken at once: run before the next instruction, the registers
+            # kept (wake_hooks), as after a binding
+            self.wake = (self.wake or []) + [(ref, args)]
+        self.nxt(code, off)
 
     def op_complement(self, code, off, a, b, c, v):
         # blt 53 (kl0_opcodes.tsv, INFERENCE; CIL 2026-12-15):
@@ -5215,6 +5372,8 @@ def _solve_send(self, recv, name, regs):
         pc = self.pc
         if pc is None:
             return
+        if self.wake and self.wake_hooks():
+            continue
         if pc == ('halt',):
             yield True
             self.fail()
