@@ -129,6 +129,18 @@ def string_operation_5400(m):
                         % (p1[1], ln[1], p2[1]))
     for i in range(5):
         m.setM(base + i, e[i])
+    if 'so_w10_off' not in pimf.INJECTED:
+        # F4 thirty-first milestone (OBSERVED ipl:boot/0 35408447: the
+        # run-out's %request_resource send writes (10 : 2e) := W10 at 46bc,
+        # and the last held writer of W10 before it is this routine, at
+        # 35408410): 540d W10 := P1 (MDR1, the vector's element 0), 542f /
+        # 5430 W10 := W10 shift_left W18 (the element size's shift), so
+        # W10 = {INT, P1 * size}, the bit offset.  OBSERVED on the 86 equal
+        # cases of --string-ops (P1 0..17, sizes 1, 8, 16, 32) and the
+        # counted run.  INFERENCE, word-scoped: the main path only (the
+        # suspension and exception arms leave W10 otherwise, not run here).
+        # Injection 'so_w10_off' (W10 left as the last named writer left it)
+        m.w10 = (INT, (p1[1] * size1) & pimf.M32)
     if s1[0] & 1:
         if 'so_copy_off' in pimf.INJECTED:
             raise Unreached('string_operation: S1 with its MRB on (f_CopyStringMRB\'s copy) not run')

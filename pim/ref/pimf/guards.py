@@ -1,6 +1,7 @@
 """pimf: the guard routines (switch_on_*, wait*, the compares, string,
 otherwise).  See pimf.py for the labels."""
 import pimf
+from state import FLT  # noqa: E402  (F4 thirty-first milestone)
 from pimf import (routine, Unreached, sx16, fmt, M32, INT, ATOM, LIST, REF, UNDF, STRG,
                   CDESC, VECT0, VECT, NIL, COD, VDESC, HOOK)
 
@@ -594,7 +595,11 @@ def string_3ad7(m):
             # F4 twenty-third milestone (OBSERVED ipl:boot/0 555626, HELD the
             # same 4 words): an ATOMo held directly, the same arm.
             # Injection 'string_fail_atom_off'
-            or w[0] == pimf.ATOM and 'string_fail_atom_off' not in pimf.INJECTED):
+            or w[0] == pimf.ATOM and 'string_fail_atom_off' not in pimf.INJECTED
+            # F4 thirty-first milestone (OBSERVED ipl:boot/0 46034215, HELD
+            # the same 4 words): a FLT {30, bf800000} held directly, the
+            # same arm.  Injection 'string_fail_flt_off'
+            or w[0] == FLT and 'string_fail_flt_off' not in pimf.INJECTED):
         # F4 seventeenth milestone (ipl:boot/0 3383, HELD 4 words 3ad7-3ada:
         # 3ad7's CNDF d tag test not STRG, no branch to 3ae1; 3ad9 XR :=
         # R11, 3ada R04 := XR + 1, end): an INTo held directly is not a
