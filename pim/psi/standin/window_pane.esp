@@ -355,14 +355,14 @@ attribute underlines := [], udrawn := [];
         Pane!under := Under,
         :restore(#save_memory, Image),
         Pane!part := 0;
-:lay(Pane) :- Pane!hidden_part == yes, !,
-        :save_under_below(#save_memory, Pane, Pane!x, Pane!y, Pane!w, Pane!h, Under),
-        Pane!under := Under,
-        :restore(#save_memory, Pane!image),
-        Pane!image := 0;
 % the window clean-up milestone (2026-12-13, OURS): any other pane saves
 % only the part of its rectangle that holds other windows below it
-% (save_memory.esp save_under_laid/7); the whole rectangle until then
+% (save_memory.esp save_under_laid/7); the whole rectangle until then.
+% A hidden-part pane (create_hidden_part/7) lifted whole by lift/1 is laid
+% back here too: its own clause (save_under_below/7 over its rectangle)
+% was removed 2026-12-16 (owner "do recommended" 2026-12-15), since every
+% pane laid so is its window's pane in the coordinator's stack, where
+% save_under_laid/7 counts the same windows (laid_below/3 = below_pane/3)
 :lay(Pane) :-
         :save_under_laid(#save_memory, Pane, Pane!x, Pane!y, Pane!w, Pane!h, Under),
         Pane!under := Under,

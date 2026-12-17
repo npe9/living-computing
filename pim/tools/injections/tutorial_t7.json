@@ -1,5 +1,5 @@
 {
-  "about": "re-run 2026-12-14 (Fig. 6-3 move milestone): expects set to OBSERVED; the save memory of 1,310,720 words and save_under everywhere (window clean-up, 8312e88d) mean whole saves no longer overflow, so several injections fail only test_t5_save_memory; part_grown_for_hidden and hidden_lay_clause_gone dropped: NOT caught on master 84040ebe too (OBSERVED in a master worktree), since lay/1 and the part are now save_under's",
+  "about": "re-run 2026-12-14 (Fig. 6-3 move milestone): expects set to OBSERVED; the save memory of 1,310,720 words and save_under everywhere (window clean-up, 8312e88d) mean whole saves no longer overflow, so several injections fail only test_t5_save_memory; part_grown_for_hidden and hidden_lay_clause_gone dropped: NOT caught on master 84040ebe too (OBSERVED in a master worktree), since lay/1 and the part are now save_under's; both clauses deleted 2026-12-16 (owner \"do recommended\" 2026-12-15): each was entered but did what the next clause does (psi/readme/pmacs_program.md \"Tests, injections\")",
   "tests": [
     "psi/test_tutorial.py"
   ],
