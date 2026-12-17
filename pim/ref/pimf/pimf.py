@@ -87,7 +87,8 @@ SLIT_TESTERS = {'create_shoen', 'create_profiling_shoen', 'apply', 'apply_spying
 # F3 family (C) continued (2026-12-05): the event arms run on the held words
 # (u3e 1150 execute, 1150.1 proceed at cell 201): these routines take the
 # flag themselves (execute_slit, proceed_slit)
-SLIT_ARMS = {'execute', 'proceed', 'enqueue_goal', 'execute_external'}
+SLIT_ARMS = {'execute', 'proceed', 'enqueue_goal', 'execute_external',
+             'suspend'}     # (F4 thirty-first milestone: suspend_1c08's own test)
 
 
 class Unreached(Exception):
@@ -713,6 +714,15 @@ def enqueue_goal_4c00(m):
             raise Unreached('enqueue_goal: pstr %08x, the bit 18 arm (4c0a -> 4d3f) not run'
                             % m.s.w1f[1])
     enqueue(m, m.x, m.label())
+    if 'enq_w10_off' not in INJECTED:
+        # F4 thirty-first milestone (OBSERVED ipl:boot/0 52734466, the last
+        # W10 writer before the run-out's send at 52734477): 4c00 W10 :=
+        # MDR1, the label as an INT (4c03 writes {COD, W10} into cell 12;
+        # mekbn rtl).  Every enqueue_goal that changed the held W10 on
+        # 35000000-52734477 (136094) left {INT, label}.  INFERENCE,
+        # word-scoped (the arms past 4c08 that rewrite it, 4c0f 4c12 4c1a,
+        # NOT run).  Injection 'enq_w10_off'
+        m.w10 = (INT, m.label())
 
 
 def module_entry(m, a, key):

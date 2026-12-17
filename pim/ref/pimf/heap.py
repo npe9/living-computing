@@ -350,6 +350,13 @@ def suspend(m, arity, label):
     cells 1.., {COD, label} in 12, nil in 15; the variable's cell :=
     {HOOKo, record}; SUSPF reset; R1b retagged HOOKo; then the next goal
     off R14 as proceed takes it"""
+    if 'susp_w10_off' not in pimf.INJECTED:
+        # F4 thirty-first milestone: 1c08 W10 := {COD, MDR1}, the label
+        # (mekbn rtl; on 35000000-52734477 117447 suspend and 102276
+        # otherwise steps changed the held W10, all to {COD, label} but the
+        # multi-noting arm's, below).  INFERENCE, word-scoped.  Injection
+        # 'susp_w10_off'
+        m.w10 = (COD, label)
     if not m.s.flags.get('SUSPF') and not isinstance(m.R(0x18), tuple):
         # F4 fourth milestone: reached with nothing noted (switch_on_constant's
         # else label on a REF, 2700): not run
@@ -396,6 +403,9 @@ def suspend(m, arity, label):
             # (the fifth milestone's reading: 1d20 not run)
             raise Unreached('suspend with %s on the suspension stack (more than one noting), not run'
                             % fmt(m.R(0x17)))
+        # (F4 thirty-first milestone: the multi-noting arm writes W10 again,
+        # 1d18 / 1d26 / 1d27: {INT, a000000x} on 223 calls, NOT modelled; a
+        # send that reads it shows as a DIFF at (10 : 2e))
         suspend_multi(m, a, var)
         return suspend_end(m)
     old = m.M(var[1]) if var[0] & ~1 == REF else None
@@ -542,6 +552,16 @@ import shoen  # noqa: E402
 
 @routine('suspend')
 def suspend_1c08(m):
+    if m.s.flags.get('slit_check') and (m.s.w1f[1] != shoen.PSTR_PACKET
+                                        or 'susp_slit_arm_off' in pimf.INJECTED):
+        # F4 thirty-first milestone (OBSERVED ipl:boot/0 54112429, HELD 538
+        # words 1c08 .. 1c80 2209 339f 33a0 220a-220d 21d5 21d6 3349 ..
+        # 21d7-21f7 4820-4848 (two packets) .. 21f8-2215 2250 ..): with
+        # the slit event pending and only the packet bit in pstr, suspend
+        # takes the same arm as otherwise's suspension (suspend_end, owner
+        # decision 18's run, boot/0 2007).  Other pstr bits NOT run.
+        # Injection 'susp_slit_arm_off' (the old stop)
+        raise Unreached('suspend: a slit event pending, its event arm not run')
     suspend(m, m.x, m.label())
 
 
