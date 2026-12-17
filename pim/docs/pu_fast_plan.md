@@ -1512,6 +1512,19 @@ holds a vector, not a foster parent, in cell 14 (OPEN). Estimate to
 "Shell>>": 15 to 30 further milestones, nearer the lower end (f4.md
 thirtieth, section 9).
 
+**Status (F4 thirty-first milestone, ref/pu/readme/f4.md):** the
+thirtieth's OPEN is resolved with no owner question: the vector in cell
+14 is the held parent record b of a body built-in's suspension from heap
+code (set_vector_element, 2d0; held 4e8b-4ede), and the run-out's
+dispatch reads the foster parent through it (2251-2256), as the plain
+dispatch already did. boot/0 goes 35408447 -> 58619151 (324,717,930
+words, 152 kinds, end_diff 0), past W10 rules read from held words
+(string_operation 540d / 5430, enqueue_goal 4c00, suspend 1c08), three
+vector / string arms and suspend's slit arm. The stop is a
+b_vector_element on a REFx element where ref/pu itself stops on an
+undecided select (0e0c, EM1 1d). Estimate to "Shell>>": 15 to 30
+further milestones, nearer the lower end (f4.md thirty-first, section 8).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 
