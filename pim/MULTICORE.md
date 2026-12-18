@@ -24,11 +24,10 @@ and [`docs/quickstart.md`](docs/quickstart.md).
   with KLIC's own expected output (`disttest/cmpdir`). The ports change
   only two things: `@lower_priority` becomes `@priority($,-1)`, and
   output goes through `io:outstream`.
-- **The demo types at the PIMOS shell as a user would:** `cn`, then
-  `compile`, then `listener`, then `main:main.` The answer appears on
-  the PIMOS console.
+- **You type at the PIMOS shell yourself.** The programs are compiled
+  with PIMOS's own compiler and run from its own Listener.
 
-## Running it
+## Setting up (once)
 
 You need Python 3, Rust/cargo, about 9 GB of disk and about 28 GB of
 memory for the one-time setup. PyPy 3 is optional. It was tested on an
@@ -38,24 +37,85 @@ Apple M4 Max with 16 cores.
     cd living-computing/pim
     mkdir -p ~/pim-checkpoints
 
-    # Once, about 13 minutes: run ICOT's IPL to load and link PIMOS.
+    # About 13 minutes: run ICOT's IPL to load and link PIMOS.
     python3 ref/pimm/longrun_ipl.py --reference --save ~/pim-checkpoints/LINK.pkl
 
-    # Build the emulator, then boot PIMOS on 16 PE threads and run the programs.
+    # Build the emulator.
     cargo build --release --manifest-path ref/native/Cargo.toml
+
+## Starting PIMOS on N PEs
+
     export M5_CACHE=~/pim-checkpoints/slim.pkl
+    pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --shell --n 16
+
+`--n` sets the number of PEs; each PE is one OS thread. After about 30
+seconds (loading the checkpoint), PIMOS prints its greeting and
+`Shell>>`. From then on, every line you type goes to PIMOS, and PIMOS's
+reply is printed. After each reply, a bracketed line gives the time,
+the number of PE threads and the reductions. The console does not echo,
+so your typing appears only as you type it. Type `quit` or press Ctrl-D
+to end.
+
+## Running 13 queens from `Shell>>`
+
+Type these lines one at a time. The program is KLIC 2.002's
+`disttest/nq13.kl1`, already in your home directory as `nq13_s0.kl1`.
+`klicshim.kl1` supplies `io:outstream`, which the KLIC programs use.
+
+    Shell>> cn
+    Current node   = 0
+    Number of node = 16
+
+    Shell>> compile
+    ** KL1 Compiler **
+    COMPILE> !package work
+    COMPILE> klicshim
+    "work:: io" Loaded
+    COMPILE> nq13_s0
+    "work:: main" Loaded
+    COMPILE> !exit
+
+    Shell>> listener
+    *** KL1 LISTENER (V 3.600 20-May-93) ***
+    [1] default_package(work).
+    [2] statistics.
+    [3] main:main.
+    73712
+     153117247 reductions
+    [4] exit.
+    Shell>>
+
+`statistics.` makes the Listener print the reduction count after each
+goal. The compiler prints more lines than are shown here, including
+warnings that are expected: "not included in the working packages :
+work" when the package is first made, and "no with_macro declaraion.
+assumed `pimos'" (PIMOS's spelling) for each KLIC file.
+`73712` is the answer in KLIC's `disttest/cmpdir/nqueen13.out`.
+
+To run other board sizes, compile `nqueen_s0` (KLIC's `nqueen.kl1`) in
+the same way, then type `main:main(12).` (answer 14200) or
+`main:main(14).` (answer 365596) at the Listener.
+
+## Your own KL1 program
+
+Name the file when you start, and it appears in the PIMOS home
+directory:
+
+    pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --shell --n 16 --file hello.kl1
+
+Then compile it as above (`compile`, `!package work`, `hello`, `!exit`),
+and call it from the Listener after `default_package(work).`. Tested
+with a three-line module, `hello:main(X).`, which printed `X = 42`.
+
+## Checking that it works, without typing
+
+`demo.py` without `--shell` types the steps above by itself and checks
+every answer against KLIC's expected output. It prints `demo: PASS` or
+`FAIL` lines. A run on 2026-12-18 on 16 threads, with the machine
+heavily loaded (load average about 180):
+
     pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
 
-`--n` sets the number of PEs (threads). `--goals cn,nq13` picks the
-programs. `--window FILE` saves the PIMOS console text.
-
-## What you should see
-
-Output from a run on 2026-12-18 (16 threads, a heavily loaded machine
-with load average about 180):
-
-    boot     drive    0.365 s  answer Shell>>
-    cn       drive    0.024 s  answer 16
     nq13     drive    8.274 s  answer 73712
     nq12     drive    1.046 s  answer 14200
     nq14     drive   49.649 s  answer 365596
@@ -64,17 +124,6 @@ with load average about 180):
 
 On a quieter machine (load 8-35), the same run took 2.4 s for 13
 queens and 14.2 s for 14 queens.
-
-And the PIMOS console:
-
-    Shell>> cn
-    Current node   = 0
-    Number of node = 16
-    ...
-    *** KL1 LISTENER (V 3.600 20-May-93) ***
-    [3] > main:main.
-    73712
-     153117247 reductions
 
 ## How fast
 
@@ -110,10 +159,9 @@ one instruction at a time. No tuning has been done yet.
   rules stand in for them, and `docs/multicore_demo.md` lists each one.
   The answers are fixed by the programs. Reduction counts and MGTP/N's
   step count vary slightly with the thread schedule.
-- There is no command-line option yet for running your own KL1 file on
-  N threads. On one PE you can type a program at the shell with
-  `longrun_ipl.py --type` (`docs/quickstart.md` §4). You can also enter
-  it in the SIMPOS window (`tools/simpos.sh`).
+- A file of your own goes in with `--file` when PIMOS starts. There
+  is no editor at this console; to type a program inside the system,
+  use the SIMPOS window (`tools/simpos.sh`, `docs/quickstart.md` §4).
 - PIMOS, the KLIC programs and MGTP/N are ICOT Free Software and come
   with NO WARRANTY. The emulator, the console stand-in and the demo
   driver are this project's own.

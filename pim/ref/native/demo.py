@@ -7,6 +7,10 @@ answers printed; one command, the System kept in the server.
     pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp]
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
+    pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...]
+        boot PIMOS on N PE threads and hand its shell to you: each line
+        you type goes to PIMOS, its reply is printed; nothing is typed
+        for you and nothing is judged (--file: served as HOME>my.kl1)
     pypy3 ref/native/demo.py LINK.pkl --table [--n 1,2,4,8,12,16] [--reps 3]
           [--table-goals nq13,nq14] [--mgtp-runs 5] [--json OUT]
         the S5 table: one fresh demo process per (rep, N), one at a
@@ -177,7 +181,7 @@ def run(argv):
     inject = opt(argv, '--inject', '')
     if inject not in ('', 'answer'):
         raise SystemExit('--inject: answer')
-    if 'mgtp' in goals and n < MGTP_PES:
+    if 'mgtp' in goals and n < MGTP_PES and '--shell' not in argv:
         say('mgtp skipped: INSTALL.j\'s run places workers on PEs 1..5, so it needs %d PEs (N = %d)' % (MGTP_PES, n))
         goals.remove('mgtp')
     if det:
@@ -194,6 +198,16 @@ def run(argv):
         P = s0.PROGRAMS[p]
         lr.add_home_file(P['port'] + '.kl1', s0.port_text(P, inject == 'answer').encode('latin-1'))
     m6.serve()
+    for path in [argv[i + 1] for i, a in enumerate(argv) if a == '--file']:
+        # a KL1 file of the user's own, served as HOME>name (this run only)
+        with open(path, 'rb') as f:
+            raw = f.read().replace(b'\r\n', b'\n')
+        if not raw.endswith(b'\n'):
+            raw += b'\n'
+        lr.add_home_file(os.path.basename(path), raw)
+        say('home file %s (%d bytes) from %s' % (os.path.basename(path), len(raw), path))
+    if '--shell' in argv:
+        return shell(blob, loaded, n, quota, heap, det)
     say('PIM/m on multi-core: N = %d PE %s, quota %d, heap_limit %d cells a PE; goals %s; load %.1f' % (
         n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', quota, heap,
         ','.join(goals), os.getloadavg()[0]))
@@ -314,6 +328,70 @@ def run(argv):
     total = time.time() - T0
     print('demo: %s (N = %d, %d steps, %.1f s in all)' % ('FAIL' if bad else 'PASS', n, len(rows), total))
     return 1 if bad else 0
+
+
+def shell(blob, loaded, n, quota, heap, det):
+    """--shell: boot PIMOS on n PE threads, then type each line read from
+    the terminal at it and print what PIMOS writes, until end of input
+    (Ctrl-D) or `quit` typed on a line of its own (never passed to PIMOS).
+    Nothing is typed for you and nothing is judged."""
+    say('PIM/m on multi-core: N = %d PE %s, heap_limit %d cells a PE; booting PIMOS 3.6' % (
+        n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', heap))
+    d = Demo(blob, loaded, n, quota, heap)
+    print(SHELL_HELP % dict(n=n), flush=True)
+
+    def show(lines):
+        text, r = d.go(lines)
+        sys.stdout.write(text)
+        sys.stdout.flush()
+        st = stop_of(r)
+        red = sum(r['d_reductions'])
+        sys.stderr.write('\n    [%.3f s on %d PE threads, %d reductions%s]\n' % (
+            r['secs'], n, red, '' if st.startswith('nothing left') else '; stop: %s' % st))
+        if r['d_anomalies']:
+            sys.stderr.write('    [anomaly: %r]\n' % (r['anomalies_first'],))
+        sys.stderr.flush()
+        return st.startswith('nothing left')
+
+    show([])
+    while True:
+        try:
+            line = input()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if line.strip() == 'quit':
+            break
+        if not show([line]):
+            sys.stderr.write('    [the run stopped; quitting]\n')
+            return 1
+    return 0
+
+
+SHELL_HELP = """
+You are at the PIMOS shell, on %(n)d PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+"""
 
 
 def median(xs):

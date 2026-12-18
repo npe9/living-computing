@@ -50,14 +50,19 @@ Run everything from `pim/`. The checkpoints go outside the tree, in
        export M5_CACHE=~/pim-checkpoints/slim.pkl
        pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 2 --goals cn,nq8 --det
        pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
+       pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --shell --n 16
+
+   The last command leaves you at PIMOS's `Shell>>` on 16 PE threads,
+   to type the steps yourself; [`MULTICORE.md`](MULTICORE.md) walks
+   through them (`--file my.kl1` adds a program of your own).
 
    The second command printed `92` (8 queens; the expected count is
    DERIVED, since KLIC prints none) and `demo: PASS` in 14 s. The third
    printed nq13 `73712`, nq12 `14200`, nq14 `365596`, MGTP/N `unsat`
    and `demo: PASS`, in 23 s on 16 threads.
 
-3. **Your own KL1 program.** No command-line option hands PIMOS a file
-   of yours. Type it in SIMPOS instead:
+3. **Your own KL1 program.** On N threads, `demo.py --shell --file
+   my.kl1` serves your file in PIMOS's home directory ([`MULTICORE.md`](MULTICORE.md)). Or type it in SIMPOS:
    `tools/simpos.sh --pimos ~/pim-checkpoints/LINK.pkl` (needs SDL2). Log in to PIMOS from
    the system menu, type the program in Pmacs and save it, then
    `compile` in PIMOS CONSOLE, then `listener &`. The steps are in

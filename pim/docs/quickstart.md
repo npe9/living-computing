@@ -115,7 +115,11 @@ writes the console text PIMOS produced, for example:
 
 ## 4. Your own KL1 program
 
-There is no command-line option to give PIMOS a file of your own. The
+On N PE threads, `ref/native/demo.py LINK.pkl --shell --n N --file
+my.kl1` serves your file as `my.kl1` in PIMOS's home directory and
+leaves you at `Shell>>` (`MULTICORE.md`; tested 2026-12-18 with a
+three-line module, `X = 42`). The rest of this section is for the
+single-PE runs. The
 FEP stand-in serves a fixed home directory, `HOME_FILES` in
 `ref/pimm/longrun_ipl.py`. It holds the PIMOS primer's `sample1.kl1`,
 the pkl1 samples and the MGTP files. `add_home_file()` in that file adds
