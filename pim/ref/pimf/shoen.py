@@ -1038,6 +1038,14 @@ def _pk_scsi(m, a):
             # completion).  Injection 'scsi_deq_last_off' (the old write)
             m.setM(SCSI_QUIET[2], (pimf.ATOM, 0))
         scsi.fep_send(m, waiting)
+        # F4 thirty-second milestone (OBSERVED ipl:boot/0 90964564, the
+        # first such send after new_module left R0e = R1a: HELD .. 6621-6623
+        # 60b6 65f5 .. 65fe 65ff 60b7 .. 6606-660d 60b9 ..): 65ff and 660d
+        # (DSTF e, no source) write R0e := {INT, 0}, as scsi_command's own
+        # send does (scsi.py).  INFERENCE (mekbn, one case).  Injection
+        # 'scsi_wait_r0e_off'
+        if 'scsi_wait_r0e_off' not in pimf.INJECTED:
+            m.setR(0xe, (INT, 0))
 
 
 def _data_in_check(m, rec):

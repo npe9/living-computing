@@ -683,7 +683,19 @@ def collect_long_vector(m, w):
     old = m.M(0xa0000003)
     m.setM(0xa0000003, (VECT0 | 1, w[1]))
     m.setM(w[1], old)
-    if n[0] == INT and n[1] >= 256 and 'cv_long_page_off' not in pimf.INJECTED:
+    # F4 thirty-second milestone (OBSERVED ipl:boot/0 97614712, HELD 22
+    # words 3010 3034 303d 303e 30bd 33a1 33af 33b6-33b8 30be 30bf 30c0-30c4
+    # 30a0 30a7 3097 3098 303f: a long vector's body pushed onto (10 : d)
+    # where the page arm left it): 30c0's page test shifts XR, which 30be
+    # 'XR <- as1_2 - MDR2' forms as the size less one (303d YR := 1), the
+    # twin of the strings' 30ba 'XR <- W1c' (L, the cells after the record
+    # word).  So the edge is n - 1 >= 256: a body of 256 cells is classed
+    # d (5 + the bit length of 255), 400 still leaves at 30c1.  INFERENCE
+    # (mekbn rtl; the size at 97614712 not printed, only n >= 256 by
+    # pimf's page arm, so 256 by the edge).  Injection 'cv_long_page_edge_off'
+    # (the old edge n >= 256)
+    if n[0] == INT and (n[1] >= 257 or n[1] == 256 and 'cv_long_page_edge_off' in pimf.INJECTED) \
+            and 'cv_long_page_off' not in pimf.INJECTED:
         # F4 thirtieth milestone (OBSERVED ipl:boot/0 13370040, 400: the
         # held words leave (10 : d) as it was): a body of 256 cells or more
         # leaves at 30c1's conditional return (cv_page_cnd, as the strings'

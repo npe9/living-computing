@@ -3561,7 +3561,8 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'bve_refo_vect4_off', 'nv_small0_off', 'exec_runout0_off',
            'bve_refo_vect0_off', 'gv_xrefx_var_yrefx_off',
            'gv_var_chain3_free_off', 'rv_chain2_refx_atomic_off',
-           'rv_shared_1a_off', 'sderef_64'):
+           'rv_shared_1a_off', 'sderef_64', 'scsi_wait_r0e_off',
+           'cv_long_page_edge_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
