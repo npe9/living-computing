@@ -475,19 +475,19 @@ def build():
         if name == 'cil':
             # 2026-12-15, follow-ups 2026-12-16 (psi/readme/cil.md, psi/test_cil.py)
             cls = 'PARTIAL'
-            st = ('espc over the held source: 150 ESP classes compile (0 dropped, 0 failed, 113 predicates '
-                  'refused, the kl0 capsule\'s machine built-in wrappers and inspector_body code/3); '
+            st = ('espc over the held source: 150 ESP classes compile (0 dropped, 0 failed, 103 predicates '
+                  'refused, the kl0 capsule\'s machine built-in wrappers); '
                   '`call cil_install` in the shell runs the held SPEC compiler over every .spec file to '
                   '"!!install end !!" (186 classes catalogued and loaded, none refusing: bind_hook/2 is '
                   'blt 8a since 2026-12-16); from "spec" (OURS login.com item) the coordinator, spec_es, '
                   'the workspace, the command menu clicks 「モジュール」 then 環境設定をする (do_menu/1 '
                   'writes `environment.`), the capsule cil and the manual\'s goal `A = {a/1},  B= A!a.` '
                   'answered A => {a/1}, B => 1, 成功 (RUNS-MATCHES workspace.tex §2.5; the manual\'s '
-                  'English `yes`); the tracer, the graphic inspector and the editor open from the '
-                  'coordinator, and the editor ends on 「終了」 「はい」')
-            nxt = ('the tracer does not end on 「はい」, the inspector does not start, the tools past '
-                   'their first window '
-                   '(psi/readme/cil.md Open)')
+                  'English `yes`); the tracer, the inspector, the graphic inspector and the editor open '
+                  'from the coordinator, and the tracer, the inspector and the editor end on 「終了」 '
+                  '「はい」 (the tracer\'s and inspector\'s windows killed)')
+            nxt = ('the tools past their first window: tracing a goal, inspecting a variable, the '
+                   'editor\'s compile, the browser (psi/readme/cil.md Open)')
         if name == 'sum':
             # 2026-12-10 (psi/readme/sum.md, psi/test_sum.py)
             cls = 'PARTIAL'

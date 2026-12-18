@@ -2889,6 +2889,30 @@ class Machine:
             self.wake = (self.wake or []) + [(ref, args)]
         self.nxt(code, off)
 
+    def op_code(self, code, off, a, b, c, v):
+        # blt 07 (kl0_opcodes.tsv, INFERENCE; CIL 2026-12-18): code(X, ^Z),
+        # what code(X, Y, Z) compiles to (cil src/cil_kl0.esp:67, HELD).
+        # Succeeds if A_X is code (ESP manual program-e.tex:1083: "Code is
+        # a data type used to manage the program"), here a code reference
+        # (CodeRef) or a class's code (Code); else fails, as the other type
+        # tests.  What A_Z receives is NOT settled (the held caller, cil
+        # es_ins.esp is_type/3, has `_`): left unbound, as object/3's
+        t = deref(self.x[a])
+        if isinstance(t, (CodeRef, Code)):
+            self.x[b] = Var()
+            self.nxt(code, off)
+        else:
+            self.fail()
+
+    def op_location(self, code, off, a, b, c, v):
+        # blt 0a (kl0_opcodes.tsv, INFERENCE; CIL 2026-12-18): location(X)
+        # succeeds if A_X is a location (kl0.Loc, what blt 39
+        # first_location makes), else fails, as the other type tests
+        if isinstance(deref(self.x[a]), Loc):
+            self.nxt(code, off)
+        else:
+            self.fail()
+
     def op_complement(self, code, off, a, b, c, v):
         # blt 53 (kl0_opcodes.tsv, INFERENCE; CIL 2026-12-15):
         # complement(X, ^R), R := ~X on an integer

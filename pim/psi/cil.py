@@ -753,6 +753,30 @@ def window_alive(m):
     return m.proceed() if killed == 0 else m.fail()
 
 
+def show_once(m):
+    """:show(Window) on the tracer's goal window (es_trc.esp
+    tracer_goal_window; CIL, 2026-12-18): its combined method has two
+    primaries, both OURS stand-ins (psi/standin/pmacs_window.esp, through
+    with_pmacs_window, and basic_window.esp, through inferior_window), and
+    a combined method ORs its primaries (TM-388 §3.4, PRINTED), so the
+    second was left as an alternative.  The held tracer's exit
+    (es_trc.esp:145-162, command_loop/1: `:yes(...), !, fail` in a
+    disjunction, then the clause `command_loop(_) :- !;` and goal/1's
+    `:kill(Tracer!tracer_window)`) fails back past get_tracer_command/2's
+    :show and lands on that alternative, which shows the window again and
+    reads the next command.  INFERENCE: SIMPOS's show/1 is one method, so
+    the held loop finds no alternative there; modelled as the combination
+    with its first primary only (the one that ran forward), for this
+    session.  OURS"""
+    import copy
+    import kl0 as K
+    cid = K.deref(m.x[0]).cid
+    co = m.lib.build(cid)
+    meth = copy.copy(m.lib.send(co, 'instance', 'show', 1))
+    meth.primaries = meth.primaries[:1]
+    return m.run_combined(co, meth, None)
+
+
 def buffer_size(m):
     """size/2 (ds_fep.esp open_source_file/3 :891-893, `:size(Buffer, N),
     :see_position(Buffer, 0, N, String)`, the whole text): the stand-in's
@@ -1389,6 +1413,8 @@ def install_models(m):
     # alive/1 on a window (window_alive above; the confirm menu, kept by
     # spec_ms##confirm_manager, is asked again at the second confirmation)
     m.models[('simpos##as_inferior', 'instance', 'alive', 1)] = window_alive
+    # show/1 on the tracer's goal window: its first primary only (show_once)
+    m.models[('spec_es##tracer_goal_window', 'instance', 'show', 1)] = show_once
     # as_inferior set_mode/2 `exposed`: KWIC's model (psi/kwic_esp.py
     # window_set_mode, INFERENCE: the window exposed); HELD USAGE in cil
     # es_wks.esp:1221 (workspace_window, `:set_mode(Window,exposed)`, "m-o
@@ -1405,6 +1431,11 @@ def install_models(m):
     # do_menu/1)
     for sel, n in (('set_max_depth', 2), ('set_max_length', 2)):
         m.models[('simpos##as_inferior', 'instance', sel, n)] = succeed
+        # and on a string buffer (HELD USAGE es_ins.esp initiate_inspector/1
+        # :69-70, the inspector's inspector_string_buffer, a
+        # standard_io_buffer: `:set_max_length(Buffer,20),
+        # :set_max_depth(Buffer,3)`), the same INFERENCE and the same OURS
+        m.models[('simpos##standard_io_buffer', 'instance', sel, n)] = succeed
     # put_back/2 (HELD USAGE es_wks.esp:1412-1413, workspace_command_window
     # `after:gett(Pmacs_window,_,_,_) :- :put_back(Pmacs_window,key#lf)`):
     # INFERENCE, the code given back to the window's input, read next.  OURS:
@@ -1538,6 +1569,8 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'coordinator_empty': (1075, 900),  # below the capsules (screen cil_7_inspector)
     'tracer_exit': (928, 620),  # the tracer's command menu 「終了」 (screen cil_7_tracer)
     'tracer_yes': (950, 650),   # the confirm menu's 「はい」, drawn at the mouse
+    'inspector_exit': (466, 879),   # the inspector's command menu 「終了」 (screen cil_insp_7_inspector)
+    'inspector_yes': (488, 909),    # the confirm menu's 「はい」, drawn at the mouse
     'editor_exit': (868, 377),  # the editor's command menu 「終了」 (screen cil_7_editor)
     'editor_yes': (890, 407),   # the confirm menu's 「はい」, drawn at the mouse
     'browser': (1105, 550),     # spec_ds's selection menu (screen cil_6_spec_ds)
@@ -1609,7 +1642,12 @@ TOOLS = {
     'tracer': SPEC_ES + [('tracer', ['click l %d %d' % POS['tracer'], 'quiet']),
                          ('tracer_exit', ['click l %d %d' % POS['tracer_exit'], 'quiet']),
                          ('tracer_yes', ['click l %d %d' % POS['tracer_yes'], 'quiet'])],
-    'inspector': SPEC_ES + [('inspector', ['click l %d %d' % POS['inspector'], 'quiet'])],
+    # inspector.tex §インスペクタの起動と終了: the three windows (display
+    # menu, memory menu, command menu); 「終了」 in the command menu, then
+    # 「はい」, and the windows go
+    'inspector': SPEC_ES + [('inspector', ['click l %d %d' % POS['inspector'], 'quiet']),
+                            ('inspector_exit', ['click l %d %d' % POS['inspector_exit'], 'quiet']),
+                            ('inspector_yes', ['click l %d %d' % POS['inspector_yes'], 'quiet'])],
     'graphic_inspector': SPEC_ES + [('graphic_inspector', ['click l %d %d' % POS['graphic_inspector'], 'quiet'])],
     # editor.tex §エディタの起動と終了: a line typed in the PMACS window,
     # then 「終了」 and 「はい」, and the editor ends
@@ -1624,12 +1662,19 @@ ROUTES = {'start': MENU + COORDINATOR,
           'session': MENU + INSTALL + AFTER + WORKSPACE}
 for _tool, _steps in TOOLS.items():
     ROUTES[_tool] = MENU + INSTALL + AFTER + _steps
-# the tracer started and ended, then the editor (one install; test_cil Tools).
-# OURS step: the tracer's window stays drawn after its 「はい」 (it does not
-# end: psi/readme/cil.md, OPEN) over the coordinator's capsule list, so a
-# click on the coordinator's empty part brings it to the front first
+# the tracer started and ended, the inspector started and ended, then the
+# editor (one install; test_cil Tools).  Since 2026-12-18 the tracer's and
+# the inspector's windows are killed at their 「はい」 (tracer.tex,
+# inspector.tex 「ウインドウが消えて」).  OURS step before the next tool: a
+# click on the coordinator's empty part, which selects it (the first click
+# on a window not selected selects it, OBSERVED: a click on spec_es straight
+# after the tracer's end only selected the coordinator).  Until 2026-12-18
+# the step (then `raise`) also brought the coordinator to the front over the
+# tracer's window left drawn
+SELECT = ['click l %d %d' % POS['coordinator_empty'], 'quiet']
 ROUTES['tools'] = (MENU + INSTALL + AFTER + TOOLS['tracer']
-                   + [('raise', ['click l %d %d' % POS['coordinator_empty'], 'quiet'])] + TOOLS['editor'])
+                   + [('select_1', SELECT), ('spec_es_2', SPEC_ES[0][1])] + TOOLS['inspector'][1:]
+                   + [('select_2', SELECT)] + TOOLS['editor'])
 
 
 def script(upto=None, route='start'):
@@ -1746,7 +1791,8 @@ def pmacs_text(m, w):
 # the tools' windows (the tools route, test_cil Tools): each one made, at the
 # end of the run whether it is active or killed, and an edit window's text
 TOOL_WINDOWS = ('spec_es##tracer_window', 'spec_ds##editor_frame_window',
-                'spec_ds##editor_edit_window')
+                'spec_ds##editor_edit_window', 'spec_es##inspector_frame_window',
+                'spec_es##inspector_message_window')
 
 
 def tool_windows(sess):

@@ -1610,6 +1610,17 @@ BUILTINS = {
     # and complement/2, blt 53 (a new row, INFERENCE: the mnemonic table's
     # 153 CMPLMNT; meaning from cil es_gin.esp absolute_position/2)
     ('complement', 2): ('53', ('in', 'out')),
+    # and code/2, blt 07 (CIL, 2026-12-18; a new row, INFERENCE: the
+    # mnemonic table's 107 CODE?, among the type tests 100 ATOM? .. 10d
+    # OBJ?; code/3 is compiled to it, ClassCompiler.goal)
+    ('code', 2): ('07', ('in', 'out')),
+    # the source goal code/3 (listed for the census, psi/esp_census.py;
+    # goal() compiles it as Y = 0 and code/2, as bind_hook/2 below)
+    ('code', 3): ('07', ('in', 'out', 'out')),
+    # and location/1, blt 0a (CIL, 2026-12-18; a new row, INFERENCE: the
+    # mnemonic table's 10a LOC?; cil src/cil_kl0.esp:161 lists location/1
+    # among the KL0 built-ins; es_ins.esp is_type/3 uses it)
+    ('location', 1): ('0a', ('in',)),
     # bind_hook(V, Goal) (CIL follow-ups, 2026-12-16): blt 8a BIND_HK
     # (the microcode's name, asm/pu_sysinit.py --mnemonics) with V, the
     # hook's code and the vector of the goal's shared variables; emitted
@@ -3509,6 +3520,17 @@ class ClassCompiler:
             fresh = never_bound_identity(t, outside) if op in NEVER_BOUND_OPS else set()
             return [Goal('compare', op=op, left=l, right=r, fresh=fresh,
                          vars=self.vcount([v for v in (l, r) if not (v[0] == 'var' and v[1] in fresh)]))]
+        if f == 'code' and len(args) == 3 and ('code', 3) not in self.locals_:
+            # code(X, Y, Z) (CIL, 2026-12-18: es_ins.esp is_type/3 `code(Obj,
+            # _,_)`, the inspector's type test).  HELD SOURCE, PRINTED
+            # there: cil src/cil_kl0.esp:67, in its list of what "The
+            # followings are converted by esp compiler", `code(X,Y,Z) ->
+            # unify(Y,0),code(X,Z)`; so Y = 0, then code/2, blt 07 (the
+            # held mnemonic table's 107 CODE?, kl0_opcodes.tsv row 07,
+            # INFERENCE: no held cell)
+            y = classify(args[1], u)
+            g = self.goal(['cmp', 'code', [args[0], args[2]]] + list(t[3:]), outside, body)
+            return [Goal('unify', left=y, right=('int', 0), vars=self.vcount([y]))] + g
         if f == 'bind_hook' and len(args) == 2 and ('bind_hook', 2) not in self.locals_:
             return [self.bind_hook(t, outside)]
         if f == 'relative_cut_and_fail' and len(args) == 1:

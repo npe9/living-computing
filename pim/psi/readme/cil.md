@@ -16,8 +16,10 @@ source, and the session follows the routes the held INSTALL and manual give.
 - Screens: `docs/simpos/screens/cil_1-11` (the `session` route, since
   2026-12-16: cil_8_module, cil_9_environment, cil_10_cil, cil_11_goal;
   the 2026-12-15 cil_8_environment, cil_9_cil and cil_10_goal are the
-  typed route's), `cil_tools_7-15` (the `tools` route) and
-  `cil_ginspector_7_graphic_inspector`
+  typed route's), `cil_tools_7-20` (the `tools` route; since 2026-12-18
+  the tracer's end and the inspector's start and end are cil_tools_9 to
+  cil_tools_14, the editor's screens 16-20, 11-15 before, and
+  cil_tools_10_raise is cil_tools_10_select_1) and `cil_ginspector_7_graphic_inspector`
 
 The archive is read in memory only. Nothing from it is in git except short
 fragments and counts.
@@ -74,14 +76,14 @@ getl/2: no more input in the route).
 `python3 -I psi/cil.py compile` gives 151 classes (spec_ms 39, spec_es 54,
 spec_ds 43, kl0 2, esp_call 4, meta 4, user 2), 0 dropped, 0 failed and 151
 predicates refused (2026-12-15).  Since 2026-12-16 (bind_hook/2, below): 150
-classes (spec_es 53: the OURS cil_bind_hook is gone) and 113 refused:
-
-- 105 in kl0##builtin: this capsule wraps ESP's built-ins one by one for
-  SPEC programs, and the refused ones are the machine built-ins espc has no
-  opcode for (or_string_elements/5, and_string_elements/5,
-  complement_string_elements/3, apply/2, word/3, type/2, the register and
-  page-map built-ins ...) and their callers;
-- 8 in spec_es##inspector_body (code/3 and its callers).
+classes (spec_es 53: the OURS cil_bind_hook is gone) and 113 refused.
+Since 2026-12-18 (code/3 and location/1, "The inspector" below): 103, all
+in kl0##builtin: this capsule wraps ESP's built-ins one by one for SPEC
+programs, and the refused ones are the machine built-ins espc has no opcode
+for (or_string_elements/5, and_string_elements/5,
+complement_string_elements/3, apply/2, word/3, type/2, the register and
+page-map built-ins ...) and their callers.  spec_es##inspector_body's 8
+(code/3 and its callers) compile now.
 
 meta##builtin's 38 (bind_hook/2 and when/3) compile now.  The SPEC back
 end's classes (made during the install, 186) refuse none: the 80 of
@@ -243,18 +245,11 @@ editor after one install).  What each did, 2026-12-16:
   trapped `illegal_input` before); the class as_menu_input with read/2
   for this session (the confirm menu's answer; as KWIC's).  「終了」 brings
   the confirm menu 「終了する」 (はい/いいえ) and 「はい」 is read as `yes`
-  (a probe recording read/2's answers, 2026-12-16).  OPEN: the tracer does
-  not end.  After the yes its command_loop/1 reads the next command
-  (stopped in get1/2 under tracer_body's command_loop again) and the
-  window is not killed.  The held loop (es_trc.esp:145-162) is `( exit not
-  read ... ; :yes(Confirm_manager, exit, spec_es), !, fail ; true ), !,
-  command_loop(Tracer)`, then `command_loop(_) :- !;` and goal/1's
-  `:kill(Tracer!tracer_window)`; espc compiles the disjunction as a local
-  $or$ whose cut is local (a small class probe: `(true, !, fail ; ...)`
-  falls to the next clause), so the loop should end and kill the window.
-  Not found which step differs.
-- **Editor** (editor.tex §エディタの起動と終了; screens cil_tools_11_spec_ds
-  .. cil_tools_15_editor_yes).  It opens (エディタ(8), the command menu コンパイル
+  (a probe recording read/2's answers, 2026-12-16).  Since 2026-12-18 the
+  tracer ends and its window is killed (「ウインドウが消えて」); "The
+  tracer's end" below.
+- **Editor** (editor.tex §エディタの起動と終了; screens cil_tools_16_spec_ds
+  .. cil_tools_20_editor_yes; 11-15 before 2026-12-18).  It opens (エディタ(8), the command menu コンパイル
   セーブ 状態 アイコン 終了 ヘルプ, the PMACS window) and a typed line is
   in its buffer.  Ported: pmacs_window input_window/2 and
   change_input_window/2 (ds_edt.esp:77-82, kept and answered; the compile
@@ -268,19 +263,78 @@ editor after one install).  What each did, 2026-12-16:
   opens (two panes, each with its arrow menu and ホワイトボード 状態保存
   終了する) and waits for input.  Nothing is inspected: the manual's
   examples start from a goal's variables in the workspace.
-- **Inspector** (inspector.tex): not reached.  spec_es##inspector is
-  loaded (MESSAGE "モジュール(spec_es/inspector)をロード中です") and then
-  runs without a stop or a window: a run stopped by CIL_TIMEOUT after
-  600 s was at `spec_es##inspector @27` (its goal/0, spc_ins.spec
-  `goal:-goal.`, which for the tracer and the graphic inspector reaches
-  the used body class's goal/1).  OPEN: what it runs there (a goal/0
-  calling itself instead of inspector_body's would look like this, not
-  checked; inspector_body's 8 refused predicates, code/3, did not stop it).
+- **Inspector** (inspector.tex §インスペクタの起動と終了): since
+  2026-12-18 it starts, with the three windows the manual names (ディスプ
+  レイ・メニュー, メモリ・メニュー, コマンド・メニュー: 終了 WBより WBへ
+  状態 メモリの削除), and 「終了」 then 「はい」 kill its windows; "The
+  inspector" below.
 - **Browser**: not run (spec_ds's selection menu has it; no step taken).
 
 Test: test_cil.py Tools (the `tools` route, one install, about 6 minutes
-alone).  The route clicks the coordinator once between the two tools
-(OURS step: the tracer's window covers the capsule list).
+alone).  Before each tool after the first the route clicks the
+coordinator's empty part (OURS steps select_1, select_2: the first click on
+a window not selected only selects it).  Until 2026-12-18 the step (then
+`raise`) also brought the coordinator over the tracer's window left
+drawn.
+
+### The tracer's end (2026-12-18)
+
+Cause: the held loop (es_trc.esp:145-162) is `get_tracer_command(...),
+( Read_command \== exit, ... ; :yes(Confirm_manager, exit, spec_es), !,
+fail ; true ), !, command_loop(Tracer)`, then `command_loop(_) :- !;`, and
+goal/1 `command_loop(Tracer), :kill(Tracer!tracer_window)`.  The
+disjunction is a local $or$ (espc's form, KNOWN-PLAINTEXT), so its `!,
+fail` (pmi d5) fails the $or$ and falls back to the newest alternative left
+before it: in the held design command_loop/1's second clause, which ends
+the loop.  Here two alternatives lay in between, both left by OURS
+stand-ins in get_tracer_command/2's `:show(Goal_window)` (a probe of the
+choice-point stack at the d5, 2026-12-18): (1) the goal window's combined
+show/1 has two primaries, both stand-ins (pmacs_window.esp through
+with_pmacs_window, basic_window.esp through inferior_window), and a
+combined method ORs its primaries (TM-388 §3.4, PRINTED), so the second
+was an alternative; (2) as_superior.esp appended/3, called with a list
+given, left its second clause as one.  The fail landed in (2), then (1),
+which showed the window again and read the next command.
+
+Fix: (2) as_superior.esp's list helpers (appended/3, reversed/3,
+without/3) cut in their first clauses (OURS helpers, always given the
+list: no answer changes); (1) for this session the goal window's show/1
+runs its first primary only (psi/cil.py show_once; INFERENCE: SIMPOS's
+show/1 is one method, as the held loop needs).  Now 「はい」 fails the
+$or$ to command_loop/1's second clause, goal/1 kills the tracer window
+and the program ends (the run stops with no process ready, its process
+ended).  Screen cil_tools_9_tracer_yes: the coordinator, no tracer.
+
+### The inspector (2026-12-18)
+
+Cause: spc_ins.spec is `:-use spec_es/inspector_body.` and `goal:-goal.`,
+the tracer's text; the held SPEC compiler made the tracer's goal/0 a call
+of tracer_body's goal/1 (`get_object_from_compiled/4` then refute/3) but
+the inspector's a jump to itself (`spec_es##inspector` local goal/1, `61
+00 ff fe`, a listing of the catalogued class): inspector_body's goal/1 was
+refused at compile, so the used module did not export it.  It was refused
+through is_type/3 (es_ins.esp:572-597), whose `code(Obj,_,_)` and
+`location(Obj)` had no opcode.
+
+Fix (espc, kl0, kl0_opcodes.tsv): code(X, Y, Z) compiles to `Y = 0` and
+code/2 (HELD SOURCE: cil src/cil_kl0.esp:67, in its list of what "The
+followings are converted by esp compiler", `code(X,Y,Z) ->
+unify(Y,0),code(X,Z)`); code/2 is blt 07 and location/1 blt 0a, two new
+INFERENCE rows (the held microcode's mnemonic table, asm/pu_sysinit.py
+--mnemonics: 107 CODE? and 10a LOC?, among 100 ATOM? .. 10d OBJ?, the type
+tests; no held cell has either, MEASURED over the eleven held packages).
+kl0: code/2 succeeds on a code reference or a class's code (program-e.tex
+:1083, "Code is a data type used to manage the program"), location/1 on a
+location, else each fails.  Then the inspector starts, past one more
+model: set_max_length/2 and set_max_depth/2 on its string buffer (a
+standard_io_buffer; es_ins.esp:69-70), succeed as on a pmacs window.  Its
+frame window shows the display menu, the memory menu and the command menu
+(終了 WBより WBへ 状態 メモリの削除), and 「終了」 then 「はい」
+(inspect_flow(exit, ...), es_ins.esp:121-125) kill the message window and
+the frame window.  Screens cil_tools_12_inspector, cil_tools_13_
+inspector_exit (the confirm menu 終了する はい いいえ), cil_tools_14_
+inspector_yes.  Nothing is inspected yet (the manual's examples start
+from a goal's variables in the workspace, sent through the whiteboard).
 
 ## Tests
 
@@ -305,13 +359,14 @@ header.
   no row; espc's ends with proceed, and the wake-up is OURS (kl0
   wake_hooks).  A second held witness of the code-reference vector form
   would settle the shared-variable vector (INFERENCE).
-- The tracer does not end on 「はい」 (above).  The editor's window
-  stays drawn after its process dies: SIMPOS's release of a process's
-  resources is not modelled.
+- (Closed 2026-12-18: the tracer ends on 「はい」, the inspector starts
+  and ends; above.)
+- The editor's window stays drawn after its process dies: SIMPOS's
+  release of a process's resources is not modelled.
 - The tools past their first window: tracing a goal (the manual's
-  `a(X)` example prints bind_hook boxes), inspecting a variable, the
-  editor's compile, the browser.
+  `a(X)` example prints bind_hook boxes), inspecting a variable (from the
+  workspace through the whiteboard, 「WBより」), the editor's compile, the
+  browser.
 - The workspace's 「モジュール」 menu and the tools' confirm menus open at
   the mouse; the route's click positions are read off the screens
   (POS in psi/cil.py).
-- The inspector does not start (above).
