@@ -294,13 +294,15 @@ with_pmacs_window, basic_window.esp through inferior_window), and a
 combined method ORs its primaries (TM-388 §3.4, PRINTED), so the second
 was an alternative; (2) as_superior.esp appended/3, called with a list
 given, left its second clause as one.  The fail landed in (2), then (1),
-which showed the window again and read the next command.
+which showed the window again and read the next command.  Only (1)
+matters: (2)'s second clause fails at once on retry (the injection
+appended_no_cut is not caught), so its cut is hygiene, not the fix.
 
-Fix: (2) as_superior.esp's list helpers (appended/3, reversed/3,
-without/3) cut in their first clauses (OURS helpers, always given the
-list: no answer changes); (1) for this session the goal window's show/1
+Fix: (1) for this session the goal window's show/1
 runs its first primary only (psi/cil.py show_once; INFERENCE: SIMPOS's
-show/1 is one method, as the held loop needs).  Now 「はい」 fails the
+show/1 is one method, as the held loop needs); (2) as_superior.esp's list
+helpers (appended/3, reversed/3, without/3) cut in their first clauses
+(OURS helpers, always given the list: no answer changes).  Now 「はい」 fails the
 $or$ to command_loop/1's second clause, goal/1 kills the tracer window
 and the program ends (the run stops with no process ready, its process
 ended).  Screen cil_tools_9_tracer_yes: the coordinator, no tracer.
@@ -338,7 +340,8 @@ from a goal's variables in the workspace, sent through the whiteboard).
 
 ## Tests
 
-`psi/test_cil.py`: Units (complement, absolute_cut), Shared (the reader,
+`psi/test_cil.py`: Units (complement, absolute_cut, code/3 and
+location/1), Shared (the reader,
 unsuppress, macro_constant, two_three_tree, hash_set and character),
 BindHook (bind_hook/2 on small classes, no archive), Session (the
 `session` route once, about 5 minutes: the MESSAGE lines and the MESSAGE
@@ -349,7 +352,10 @@ route once). Injections, OBSERVED: the test file's header.
 Injections, OBSERVED 2026-12-16: 16 more in tools/injections/cil.json
 (bind_hook 8 on BindHook, the click and the MESSAGE window 4 on Session,
 the tools 4 on Tools), all caught; the failed sets are in the test file's
-header.
+header.  Injections, OBSERVED 2026-12-18: all 35 re-run, all caught (six
+new: code/3's rewrite, blt 07, the code/2 and location/1 rows, the string
+buffer's set_max models, show_once; Units 2, Tools 4); several earlier
+sets widened by the new Tools tests, as the header lists.
 
 ## Open
 

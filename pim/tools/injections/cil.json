@@ -124,6 +124,7 @@
    "expect": [
     "test_catalogue",
     "test_install_messages",
+    "test_messenger_fits",
     "test_stages",
     "test_stop",
     "test_workspace"
@@ -140,6 +141,7 @@
    "expect": [
     "test_catalogue",
     "test_install_messages",
+    "test_messenger_fits",
     "test_stop",
     "test_workspace"
    ]
@@ -155,7 +157,7 @@
    "expect": [
     "test_catalogue",
     "test_install_messages",
-    "test_stages",
+    "test_messenger_fits",
     "test_stop",
     "test_workspace"
    ]
@@ -343,7 +345,10 @@
    ],
    "expect": [
     "test_editor_ended",
-    "test_tracer_and_editor_opened"
+    "test_inspector_ended",
+    "test_inspector_started",
+    "test_tracer_and_editor_opened",
+    "test_tracer_ended"
    ]
   },
   {
@@ -356,7 +361,10 @@
    ],
    "expect": [
     "test_editor_ended",
-    "test_tracer_and_editor_opened"
+    "test_inspector_ended",
+    "test_inspector_started",
+    "test_tracer_and_editor_opened",
+    "test_tracer_ended"
    ]
   },
   {
@@ -417,7 +425,15 @@
     "psi/test_cil.py::Shared,Units",
     "psi/test_cil.py::Tools"
    ],
-   "expect": []
+   "expect": [
+    "setUpClass",
+    "test_editor_ended",
+    "test_inspector_ended",
+    "test_inspector_started",
+    "test_stages",
+    "test_tracer_and_editor_opened",
+    "test_tracer_ended"
+   ]
   },
   {
    "name": "code2_no_row",
@@ -428,7 +444,15 @@
     "psi/test_cil.py::Shared,Units",
     "psi/test_cil.py::Tools"
    ],
-   "expect": []
+   "expect": [
+    "setUpClass",
+    "test_editor_ended",
+    "test_inspector_ended",
+    "test_inspector_started",
+    "test_stages",
+    "test_tracer_and_editor_opened",
+    "test_tracer_ended"
+   ]
   },
   {
    "name": "string_buffer_set_max_missing",
@@ -438,7 +462,12 @@
    "tests": [
     "psi/test_cil.py::Tools"
    ],
-   "expect": []
+   "expect": [
+    "test_editor_ended",
+    "test_inspector_ended",
+    "test_inspector_started",
+    "test_tracer_and_editor_opened"
+   ]
   },
   {
    "name": "show_both_primaries",
@@ -448,17 +477,10 @@
    "tests": [
     "psi/test_cil.py::Tools"
    ],
-   "expect": []
-  },
-  {
-   "name": "appended_no_cut",
-   "file": "psi/standin/as_superior.esp",
-   "old": "appended([], L, L) :- !;",
-   "new": "appended([], L, L);",
-   "tests": [
-    "psi/test_cil.py::Tools"
-   ],
-   "expect": []
+   "expect": [
+    "test_inspector_started",
+    "test_tracer_ended"
+   ]
   }
  ]
 }

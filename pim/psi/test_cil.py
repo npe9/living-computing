@@ -75,6 +75,27 @@ Injections, OBSERVED 2026-12-16 (the same command; 16 more, all caught):
   set_size_ch_missing (basic_window set_size)   test_editor_ended, test_tracer_and_editor_opened
   die_runs_on (cil.py die/1 model)              test_editor_ended
   input_window_missing (pmacs_window)           test_editor_ended, test_tracer_and_editor_opened
+
+Injections, OBSERVED 2026-12-18 (the same command, all 35 re-run; 35
+caught).  The 2026-12-18 tests widened earlier sets: putf_at_not_taken,
+catch_by_refute_send and compiler_state_dropped now also fail
+test_messenger_fits (and compiler_state_dropped no longer test_stages);
+get1_missing and set_size_ch_missing now fail test_editor_ended,
+test_inspector_ended, test_inspector_started,
+test_tracer_and_editor_opened, test_tracer_ended.  Six more:
+  code3_not_rewritten (espc code/3)             test_code_and_location
+  code_never_code (kl0 blt 07)                  test_code_and_location
+  location_no_row (espc BUILTINS)               setUpClass, test_editor_ended, test_inspector_ended,
+                                                test_inspector_started, test_stages,
+                                                test_tracer_and_editor_opened, test_tracer_ended
+  code2_no_row (espc BUILTINS)                  the same seven
+  string_buffer_set_max_missing (cil.py)        test_editor_ended, test_inspector_ended,
+                                                test_inspector_started, test_tracer_and_editor_opened
+  show_both_primaries (cil.py show_once off)    test_inspector_started, test_tracer_ended
+  appended_no_cut (as_superior.esp) was NOT caught and is not in the
+  table: appended/3's second clause, left as an alternative, fails at once
+  on retry, so the tracer's fall-back passes it; the cut is kept as
+  hygiene (no answer changes), the load-bearing fix is show_once
 """
 import json
 import os
