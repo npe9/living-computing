@@ -30,7 +30,14 @@ def sderef(m, w, mhook=False, hooked=()):
             # a hooked variable or a merger's input cell: no arm of the
             # S stage's dereference for it was run (u3e)
             raise Unreached('%s: deref reaches %s, not run' % (m.name, fmt(c)))
-        if len(refs) > 64:
+        # F4 thirty-second milestone (OBSERVED ipl:boot/0 90803978, a
+        # b_vector_element's element a REFo then 135 REFx to an ATOMx, HELD
+        # 443 words .. 0e01, 0e35 0e36 0e21 x135, 0e35 0e36 0e25 502f ..
+        # 3e02 5004-5006): the held walk has no bound, so the S stage's
+        # dereference follows the chain to its end as pimf.deref does
+        # (pimf.DEREF_PLAIN_MAX, OURS bound: a real cycle loops on the
+        # held words too).  Injection 'sderef_64' (the old 64)
+        if len(refs) > 64 and ('sderef_64' in pimf.INJECTED or len(refs) > pimf.DEREF_PLAIN_MAX):
             raise Unreached('deref: a cycle')
         w = c
     return w, refs

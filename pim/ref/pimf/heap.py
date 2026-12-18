@@ -162,6 +162,17 @@ def new_vector_1e7a(m):
     if w[0] != INT:
         raise Unreached('new_vector of %s' % fmt(w))
     n = w[1]
+    if n == 0 and 'nv_small0_off' not in pimf.INJECTED:
+        # F4 thirty-second milestone (OBSERVED ipl:boot/0 61320735, HELD 23
+        # words 1e7a 0d87 0d8e 0d91 1e7b-1e80 1ee8-1eea 1f0b-1f0d 1e30 1e81
+        # 1f0e 1f0f 1e82 1e83 1e89): 1f0d's multiway goes to 1e30 (no cell
+        # taken; 1e31 is size 1's R19 pop, 1e32 size 2's), 1f0e R03 := n
+        # and 1f0f returns before the fill loop's decrement, so R03 := 0
+        # (not n - 1 as for 1-3); A[y] := {VECT0o, 0}, an empty vector.
+        # INFERENCE (one case).  Injection 'nv_small0_off' (the old raise)
+        m.setR(3, (INT, 0))
+        m.setA(m.y, (VECT0, 0))
+        return
     if n in NV_SMALL_RUN and 'nv_small_off' not in pimf.INJECTED \
             and not (n == 6 and 'nv_small6_off' in pimf.INJECTED) \
             and not (n == 4 and 'nv_small4_off' in pimf.INJECTED) \

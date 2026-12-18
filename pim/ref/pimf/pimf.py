@@ -635,7 +635,12 @@ def execute_4cc0(m):
         # (crr 2: F4 twenty-fifth milestone, OBSERVED ipl:boot/0 1274352,
         # HELD 37 words, the same path: crr - 2 = 0 is a run-out too, R15
         # := 1.  Injection 'exec_runout2_off' (crr - 2, the label))
-        if crr[1] not in (1, 2, M32):
+        # (crr 0: F4 thirty-second milestone, OBSERVED ipl:boot/0 61718260,
+        # HELD 41 words 4cc0-4cc2 4cc4 4cd3 4cf4 4cf5 1c2c-1c2f 1c30 x11
+        # 1c31 1c32 4cf6 4cf7 4d02 4d00 4d01 4cd4 4c11 4c12 4c25-4c28 4c2d
+        # 4c2e 4c13-4c15, the same path: crr - 2 negative, R15 := ffffffff.
+        # Injection 'exec_runout0_off')
+        if crr[1] not in (1, 2, M32) and not (crr[1] == 0 and 'exec_runout0_off' not in INJECTED):
             raise Unreached('execute: crr %d at the run-out, not run' % crr[1])
         return execute_slit(m, runout=True)
     m.setR(0x15, (crr[0], (crr[1] - 2) & M32))

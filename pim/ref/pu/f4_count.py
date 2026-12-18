@@ -1635,6 +1635,17 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # b_vector_element's element a REFo to a VECT1o, boot/0
             # 17629360; as above, INFERENCE, word-scoped)
             ('bve_elem_vect1_w1d', {0x0e09}, 'LONG_EM1_FREE_W_WORDS'),
+            # F4 thirty-second milestone: 0e0c, the same word's VECT4o row
+            # (observed: VECT1o 0e09, VECT2o 0e0a, VECT3o 0e0b, VECT4o 0e0c,
+            # with the 3e0b / 3e0c twins; a b_vector_element's element a
+            # REFo to a VECT4o, boot/0 58619151, which pimf's read with V's
+            # MRB ORed printed as {REFx, e0139806}).  The held word 0cdc8282030075fb
+            # (pimm.MEkbn kl1_wcs, mekbn.fmt: CCF 3, DSTF d, SC1F 19, SD1F
+            # 5, AS1F 4, JMPF 6, EM 75fb: EM1 1d, a long jump to 0dfb) is
+            # bit for bit the word at 0e02, 0e08-0e0b, 0e0d-0e11, the rows
+            # already read W1d := MDR1 (u3e eighteenth step, 0e0b); as
+            # above, INFERENCE, word-scoped
+            ('bve_elem_vect4_w1d', {0x0e0c}, 'LONG_EM1_FREE_W_WORDS'),
             # F4 twenty-first milestone: otherwise's goal save of arity 13
             # (boot/0 64887; 1c36-1c38 W1a = 2 past the ten cells, alu :=
             # W1a - 1): 1c39 'R0e <- 0' (DSTF e, EM1 10) = jr := the
@@ -3545,7 +3556,12 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            # F4 thirty-first milestone
            'runout_fp_vect3o_off', 'so_w10_off', 'ns_class_cd_off',
            'bve_refo2_flt_off', 'string_fail_flt_off',
-           'enq_w10_off', 'susp_w10_off', 'susp_slit_arm_off'):
+           'enq_w10_off', 'susp_w10_off', 'susp_slit_arm_off',
+           # F4 thirty-second milestone
+           'bve_refo_vect4_off', 'nv_small0_off', 'exec_runout0_off',
+           'bve_refo_vect0_off', 'gv_xrefx_var_yrefx_off',
+           'gv_var_chain3_free_off', 'rv_chain2_refx_atomic_off',
+           'rv_shared_1a_off', 'sderef_64'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
