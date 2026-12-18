@@ -657,6 +657,15 @@ def switch_on_constant_2425(m):
     Other tags (an MRB-on constant held directly, a VECTno, a REF to a
     structure, a chain) NOT run."""
     w = m.A(m.x)
+    # F4 thirty-second milestone (OBSERVED ipl:boot/0 133417615: the
+    # run-out's send wrote (10 : 2e) := {INT, 1}, the W10 switch_on_constant
+    # left at 133417610): the entry word 2425 'YR <- W01; W10 <- MAR2'
+    # (mekbn rtl), MAR2 the S stage's A[x] (X_TDAR_MAR2), so W10 := A[x] as
+    # it stood before the step, as the thirty-first milestone's scratch
+    # check found on about 244k switch_on_constant steps (f4.md, thirty-
+    # first, section 2).  INFERENCE, word-scoped.  Injection 'soc_w10_off'
+    if 'soc_w10_off' not in pimf.INJECTED:
+        m.w10 = w
     if w[0] & ~1 == REF and 'soc_no_deref' not in pimf.INJECTED:
         v = m.M(w[1])
         if v[0] == UNDF:

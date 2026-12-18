@@ -1102,7 +1102,19 @@ def proceed_216c(m):
     arguments into A0.. (cells 1.., at least two), R03 := arity - 3"""
     reduction_end(m)
     if m.s.flags.get('slit_check'):
-        return proceed_slit(m)
+        # F4 thirty-second milestone (OBSERVED ipl:boot/0 114192942, HELD
+        # 644 words 216c-216f 217a-217d 219b-21a0 217e-2187 104a-105f
+        # 2188-2190 2209 .. 21d7-21f7 4820-4848 (4811 -> 13bf, 4812 -> 1000)
+        # 4822-4825 21f8-2224): with the slit event pending AND crr run
+        # out, 216e's sign test of crr - 1 goes to the run-out arm 217a
+        # first; its own packet loop then takes the pending packets.  Seen
+        # apart before: the event alone (216f-2172 21d4, 90964564) and the
+        # run-out alone.  INFERENCE (one case).  Injection
+        # 'runout_before_slit_off' (the event arm first, the old order)
+        c = m.R(0x15)
+        if not ((c[1] - 1 <= 0 or c[1] & 0x80000000 and 'proceed_runout_neg_off' not in INJECTED)
+                and 'runout_before_slit_off' not in INJECTED):
+            return proceed_slit(m)
     g = m.R(0x10)
     crr0 = m.R(0x15)
     if crr0[1] - 1 <= 0 or crr0[1] & 0x80000000 and 'proceed_runout_neg_off' not in INJECTED:
