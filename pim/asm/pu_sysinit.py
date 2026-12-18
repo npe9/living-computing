@@ -392,8 +392,10 @@ PINNED = {'header': (20480, 8286, 20480),
                # blt 12 value VALUE? (1 hit, the same milestone); 199, 160
                # with CIL's blt 53 complement and pmi d8 absolute_cut
                # (2026-12-15, kl0_opcodes.tsv INFERENCE rows); index +1
+               # and -1 unchanged; 200, 161 with CIL's blt 8a bind_hook
+               # (2026-12-16, KNOWN-PLAINTEXT sancho2##sancho5); index +1
                # and -1 unchanged
-               'kl0': (199, 160, 60, 78),
+               'kl0': (200, 161, 60, 78),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),

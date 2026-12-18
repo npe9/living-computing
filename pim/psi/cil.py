@@ -127,25 +127,10 @@ REWRITES = {
          '    :set_state(S,warning,off),\n    :set_state(Spec_compiler,S);',
          'the compiler state set on the compiler'),
     ],
-    # bind_hook(V, Goal) (PRINTED, ESPtex: Goal is run when V is bound;
-    # census row BLT-bind_hook_2): kl0 has no binding hooks (the held
-    # microcode names blt 8a BIND_HK, asm/pu_sysinit.py --mnemonics; no
-    # held cell, and a hook would change kl0's unify).  Its two uses in the
-    # SPEC environment's own code are a count and a minimum, each hook's
-    # variable bound by the recursive call just after it: list_size/2 (the
-    # core interpreter's level count, es_int.esp:400-405) and the tracer's
-    # min_in_list/2.  OURS: the hooked goal is run after that call, which
-    # gives the same answer (the hook would have run when the call bound
-    # the variable, and nothing between reads the result)
-    SRC_DIR + 'ms_utl.esp': [
-        ('list_size([H|T], S):-\n'
-         '    bind_hook(TS,add(TS,1,S)),!,\n'
-         '    list_size(T, TS);',
-         'list_size([H|T], S):- !,\n'
-         '    list_size(T, TS),\n'
-         '    add(TS,1,S);',
-         'bind_hook: the count after the call'),
-    ],
+    # (bind_hook/2: until 2026-12-16 four bind_hook goals were rewritten
+    # here, list_size/2 and min_in_list/2 to run the goal after the call
+    # and the interpreters' demon hooks to a loud refusal; kl0 now has
+    # blt 8a, so the held text is compiled: kl0.py op_bind_hook)
     # operator_tool clear/1 (ms_etl.esp:533-540) empties a SIMPOS operator
     # pool through its slots current_cell, current_op and op_table; its
     # comment says "This clearance depends on implementation of simpos
@@ -175,56 +160,7 @@ REWRITES = {
     SRC_DIR + 'ds_fep.esp': [
         ('    Code < key#enter, !,', '    Code < 32, !,', 'key#enter below the printable codes'),
     ],
-    SRC_DIR + 'es_trc.esp': [
-        ('min_in_list([H|T],N):-\n'
-         '    bind_hook(N1,lower(N1,H,N)),!,\n'
-         '    min_in_list(T,N1);',
-         'min_in_list([H|T],N):- !,\n'
-         '    min_in_list(T,N1),\n'
-         '    lower(N1,H,N);',
-         'bind_hook: the minimum after the call'),
-    ],
-    # and the interpreters' own bind_hook/2 goal (the workspace's
-    # interpret_goal/4, es_wks.esp:1004-1014; the core interpreter's
-    # interpret_real/5, es_int.esp:408-421): a user goal bind_hook(V, G)
-    # with V bound runs G at once (the held first clause, kept); with V
-    # unbound the held code hooks interpret_demon(...) on V, or `true` when
-    # G is unbound.  OURS: hooking `true` does nothing, so it is left out;
-    # the demon hook is a send to the OURS class cil_bind_hook (HOOK_SRC),
-    # which refuses loud: kl0 has no binding hooks (row BLT-bind_hook_2
-    # open).  Without this the whole predicate is refused at compile and the
-    # workspace runs no goal at all
-    SRC_DIR + 'es_wks.esp': [
-        ('      bind_hook(V,interpret_demon(G,Info,Command))\n'
-         '    ; bind_hook(V,true));',
-         '      :bind_hook(#cil_bind_hook,V,interpret_demon(G,Info,Command))\n'
-         '    ; true);',
-         'bind_hook: a demon refused loud'),
-    ],
-    SRC_DIR + 'es_int.esp': [
-        ('      bind_hook(V,interpret_demon(G,Dgen_info,Info,Core))\n'
-         '    ; bind_hook(V,true));',
-         '      :bind_hook(#cil_bind_hook,V,interpret_demon(G,Dgen_info,Info,Core))\n'
-         '    ; true);',
-         'bind_hook: a demon refused loud'),
-    ],
 }
-# the OURS class the bind_hook rewrites send to, compiled into spec_es
-# (where both rewritten files are); its one method is modelled
-# (bind_hook_refused)
-HOOK_SRC = """class cil_bind_hook has
-:bind_hook(C, V, G);
-end.
-"""
-
-
-def bind_hook_refused(m):
-    """cil_bind_hook bind_hook/3 (REWRITES above): refused loud"""
-    import kl0 as K
-    raise K.Refusal('built-in', 'bind_hook(%r, %r): a hook on an unbound variable; kl0 has no binding hooks '
-                    '(census row BLT-bind_hook_2)' % (K.deref(m.x[0]), K.deref(m.x[1])))
-
-
 def compiled_text(member):
     """the held file's text as compiled here (REWRITES applied)"""
     t = text(member)
@@ -289,9 +225,6 @@ def compile_package():
                 if pkg == librarian_simpos.PACKAGE:
                     d = [x for x in d if not (x['kw'] == 'class' and x['name'] in LIBRARIAN_HELD)]
                 by_pkg.setdefault(pkg, []).extend(d)
-        d, nerr = espc.parse_text(HOOK_SRC, "cil.py HOOK_SRC")
-        assert not nerr
-        by_pkg["spec_es"].extend(d)
         ts = []
         for pkg, defs in by_pkg.items():
             names = [d['name'] for d in defs if d['kw'] == 'class']
@@ -603,7 +536,18 @@ def forward(method, n):
 # (S, List)`: the slots and natures a CIL class collects.  INFERENCE: a set
 # (an element added twice is there once, compared with ==); the order of
 # get_contents/2 UNKNOWN, OURS the order added.  Body OURS
-SIMPOS_SRC = """class code_conversion_utility has
+# as_menu_input (2026-12-16): spec_ms##confirm_menu (ms_cfm.esp, natures
+# labeled_sash, as_menu, as_single_select, as_menu_input, as_mouse_input,
+# ...) is read with `:read(Menu, Answer)` (confirm_manager get_answer/3)
+# and the item's id comes back (yes/no).  For this session only, as KWIC's
+# (psi/kwic_esp.py SIMPOS_SRC, reasons there: a shared stand-in class moves
+# test_csp): read/2 as the standard_menu stand-in's (TM-125 p18 5.6).
+# LABEL: INTERPOLATED (as standard_menu.esp read/2)
+SIMPOS_SRC = """class as_menu_input has
+instance
+:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
+end.
+class code_conversion_utility has
 end.
 class builtin has
 :is_builtin(C, X);
@@ -794,6 +738,19 @@ def buffer_slot_set(slot, value_reg):
         m.set_slot(b, slot, 0 if value_reg is None else K.deref(m.x[value_reg]))
         return m.proceed()
     return model
+
+
+def window_alive(m):
+    """:alive(Window) (HELD USAGE cil ms_cfm.esp get_menu/2: the confirm
+    manager makes its menu again unless the one kept is alive): INFERENCE,
+    the window is not killed (basic_window's slot killed, OURS)"""
+    import kl0 as K
+    w = K.deref(m.x[0])
+    try:
+        killed = K.deref(m.get_slot(w, 'killed'))
+    except Exception:
+        return m.fail()
+    return m.proceed() if killed == 0 else m.fail()
 
 
 def buffer_size(m):
@@ -1074,7 +1031,6 @@ def succeed(m):
 # error_mode, off)`, "librarian message hold"): the Librarian's error
 # messages off for the process; the stand-in Librarian prints none on a
 # catalogue (OURS: succeeds)
-MODELS[('spec_es##cil_bind_hook', 'class', 'bind_hook', 3)] = bind_hook_refused
 MODELS[('simpos##process', 'instance', 'context', 2)] = process_context
 MODELS[('simpos##context', 'instance', 'set_area_limit_execution', 7)] = succeed
 MODELS[('simpos##process', 'instance', 'set_library_environment', 3)] = succeed
@@ -1407,6 +1363,13 @@ def unsuppress(t):
 
 def install_models(m):
     import espc
+    import kl0 as K
+    # the workspace's command submenu is a standard_menu made with
+    # items_list([]) (es_wks.esp:1227-1230) whose items do_menu/1 adds
+    # before showing it (select/4, :1600-1612): the menu grows to them
+    # (basic_window.esp regrow_menu/1, GRAPE's OURS switch).  Off, it showed
+    # one letter of its title and no item (OBSERVED 2026-12-16)
+    m.set_slot(K.ClassRef('simpos##basic_window'), 'menu_regrow', K.Atom('on'))
     import table_file
     table_file.install(m)
     import two_three_tree       # the workspace's variable trees (es_wks.esp)
@@ -1419,6 +1382,13 @@ def install_models(m):
         m.lib.add(t)
     for key, f in MODELS.items():
         m.models[key] = f
+    # die/1 ends the running process as exterminate/1 does (kl0
+    # Machine.process_die: the editor's 「終了」 then 「はい」, ds_edt.esp
+    # spec_confirm_exit/1); for this session only
+    m.models[('simpos##process', 'instance', 'die', 1)] = K.Machine.process_die
+    # alive/1 on a window (window_alive above; the confirm menu, kept by
+    # spec_ms##confirm_manager, is asked again at the second confirmation)
+    m.models[('simpos##as_inferior', 'instance', 'alive', 1)] = window_alive
     # as_inferior set_mode/2 `exposed`: KWIC's model (psi/kwic_esp.py
     # window_set_mode, INFERENCE: the window exposed); HELD USAGE in cil
     # es_wks.esp:1221 (workspace_window, `:set_mode(Window,exposed)`, "m-o
@@ -1430,12 +1400,10 @@ def install_models(m):
     # print_depth and print_length states; es_trc.esp:1273-1274 the
     # tracer's goal window): INFERENCE, the depth and length its putt/2
     # writes a term to.  OURS: terms are written whole (as putt/2 writes
-    # them elsewhere), the limits not kept.  set_key_assign/4 (es_wks.esp
-    # :1462 set_command/2, `:set_key_assign(Command_window, Object, do_menu,
-    # command_table)`): INFERENCE, a key of the window bound to an editor
-    # command; OURS: not bound (so a click on the command menu does not reach
-    # the editor: the session types the command do_menu would write, WORKSPACE)
-    for sel, n in (('set_max_depth', 2), ('set_max_length', 2), ('set_key_assign', 4)):
+    # them elsewhere), the limits not kept.  (set_key_assign/4 is the
+    # pmacs_window stand-in's since 2026-12-16: the command menu's click runs
+    # do_menu/1)
+    for sel, n in (('set_max_depth', 2), ('set_max_length', 2)):
         m.models[('simpos##as_inferior', 'instance', sel, n)] = succeed
     # put_back/2 (HELD USAGE es_wks.esp:1412-1413, workspace_command_window
     # `after:gett(Pmacs_window,_,_,_) :- :put_back(Pmacs_window,key#lf)`):
@@ -1558,9 +1526,22 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'spec_item': (977, 637),
     'spec_es': (1053, 708),     # coordinator_2's capsule list (screen cil_5)
     'workspace': (1120, 604),   # the selection menu (screen cil_6)
-    'cil': (1075, 567),         # the capsule selection menu (screen cil_8)
+    'cil': (575, 567),          # the capsule selection menu, drawn at the mouse (screen cil_9)
     'command_window': (760, 860),   # the workspace's command window (screen cil_9)
+    'module': (490, 638),       # the command menu's 「モジュール」 (screen cil_7)
+    'environment': (530, 686),  # the submenu's 「環境を設定する」 (screen cil_8)
     'idle': (300, 400),         # on no window (screens cil_7, cil_8)
+    'spec_ds': (1053, 690),     # coordinator_2's capsule list, above spec_es
+    'graphic_inspector': (1150, 550),   # the selection menu (screen cil_6)
+    'inspector': (1120, 568),
+    'tracer': (1100, 586),
+    'coordinator_empty': (1075, 900),  # below the capsules (screen cil_7_inspector)
+    'tracer_exit': (928, 620),  # the tracer's command menu 「終了」 (screen cil_7_tracer)
+    'tracer_yes': (950, 650),   # the confirm menu's 「はい」, drawn at the mouse
+    'editor_exit': (868, 377),  # the editor's command menu 「終了」 (screen cil_7_editor)
+    'editor_yes': (890, 407),   # the confirm menu's 「はい」, drawn at the mouse
+    'browser': (1105, 550),     # spec_ds's selection menu (screen cil_6_spec_ds)
+    'editor': (1100, 568),
 }
 MENU = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
 COORDINATOR = [('coordinator', ['click l %d %d' % POS['spec_item'], 'quiet'])]
@@ -1593,15 +1574,19 @@ def command(text):
 
 WORKSPACE = [('spec_es', ['click l %d %d' % POS['spec_es'], 'quiet']),
              ('workspace', ['click l %d %d' % POS['workspace'], 'quiet']),
-             # 「モジュール」 then 「環境を設定する」: the held do_menu/1
-             # (es_wks.esp:1590-1626) writes the chosen command's name and
-             # "." in the command window and ends the line (put_window/3),
-             # so the workspace reads the command `environment.` (exec_goal
-             # environment, :437).  OURS route: the two clicks are replaced
-             # by typing that line -- a click on the command menu does not
-             # reach the command window's editor here (its key assign,
-             # set_key_assign/4 do_menu, is modelled as succeeding only)
-             ('environment', command('environment.')),
+             # 「モジュール」 then 「環境を設定する」 (the held dictionary's
+             # 環境設定をする): the menu's item_id reaches the command
+             # window's line reader, whose key assign (set_key_assign/4,
+             # es_wks.esp set_command/2) runs the held do_menu/1
+             # (:1585-1626): the submenu, then the chosen command's name and
+             # "." written and the line ended (put_window/3), so the
+             # workspace reads the command `environment.` (exec_goal
+             # environment, :437).  Typed until 2026-12-16; clicked since
+             # (psi/standin/pmacs_window.esp line_key/5).  The mouse move
+             # after: read_sense/2, command/1's comment
+             ('module', ['click l %d %d' % POS['module'], 'quiet']),
+             ('environment', ['click l %d %d' % POS['environment'], 'quiet',
+                              'moveto %d %d' % POS['idle'], 'quiet']),
              # the capsule selection menu (「どれを?」, screen cil_8): cil;
              # the prompt becomes "CIL>" (workspace.tex §環境の設定)
              ('cil', ['click l %d %d' % POS['cil'], 'quiet']),
@@ -1611,9 +1596,40 @@ WORKSPACE = [('spec_es', ['click l %d %d' % POS['spec_es'], 'quiet']),
              # had the keyboard, and the window it leaves is not selected
              # again here, OURS step)
              ('goal', ['click l %d %d' % POS['command_window'], 'quiet'] + command('A = {a/1},  B= A!a.'))]
+# the other tools of the manual (CIL follow-ups, 2026-12-16): each one from
+# the coordinator after the install, as its chapter says.  tracer.tex
+# §トレーサの起動と終了, inspector.tex §インスペクタの起動と終了 and
+# graphic.tex: spec_es, then the tool in the selection menu (screen
+# cil_6); editor.tex §エディタの起動と終了: spec_ds, then editor
+SPEC_ES = [('spec_es', ['click l %d %d' % POS['spec_es'], 'quiet'])]
+SPEC_DS = [('spec_ds', ['click l %d %d' % POS['spec_ds'], 'quiet'])]
+TOOLS = {
+    # tracer.tex §トレーサの起動と終了: 「終了」 in the command menu, then
+    # 「はい」 in the confirm menu, and the tracer ends
+    'tracer': SPEC_ES + [('tracer', ['click l %d %d' % POS['tracer'], 'quiet']),
+                         ('tracer_exit', ['click l %d %d' % POS['tracer_exit'], 'quiet']),
+                         ('tracer_yes', ['click l %d %d' % POS['tracer_yes'], 'quiet'])],
+    'inspector': SPEC_ES + [('inspector', ['click l %d %d' % POS['inspector'], 'quiet'])],
+    'graphic_inspector': SPEC_ES + [('graphic_inspector', ['click l %d %d' % POS['graphic_inspector'], 'quiet'])],
+    # editor.tex §エディタの起動と終了: a line typed in the PMACS window,
+    # then 「終了」 and 「はい」, and the editor ends
+    'editor': SPEC_DS + [('editor', ['click l %d %d' % POS['editor'], 'quiet']),
+                         ('editor_text', typed('goal :- true.')),
+                         ('editor_exit', ['click l %d %d' % POS['editor_exit'], 'quiet']),
+                         ('editor_yes', ['click l %d %d' % POS['editor_yes'], 'quiet'])],
+    'browser': SPEC_DS + [('browser', ['click l %d %d' % POS['browser'], 'quiet'])],
+}
 ROUTES = {'start': MENU + COORDINATOR,
           'install': MENU + INSTALL,
           'session': MENU + INSTALL + AFTER + WORKSPACE}
+for _tool, _steps in TOOLS.items():
+    ROUTES[_tool] = MENU + INSTALL + AFTER + _steps
+# the tracer started and ended, then the editor (one install; test_cil Tools).
+# OURS step: the tracer's window stays drawn after its 「はい」 (it does not
+# end: psi/readme/cil.md, OPEN) over the coordinator's capsule list, so a
+# click on the coordinator's empty part brings it to the front first
+ROUTES['tools'] = (MENU + INSTALL + AFTER + TOOLS['tracer']
+                   + [('raise', ['click l %d %d' % POS['coordinator_empty'], 'quiet'])] + TOOLS['editor'])
 
 
 def script(upto=None, route='start'):
@@ -1659,7 +1675,7 @@ def run(upto=None, route='start'):
         return None
     # the shell's windows recorded for their texts (kwic_esp.run's way)
     import kl0 as K
-    made, orig, workspace = {}, K.new_instance, []
+    made, orig, workspace, tools = {}, K.new_instance, [], {}
 
     def recording(lib, cid, m=None):
         inst = orig(lib, cid, m)
@@ -1667,10 +1683,24 @@ def run(upto=None, route='start'):
             made.setdefault(cid.split('##')[1], []).append(inst)
         if cid == 'spec_es##workspace_command_window':
             workspace.append(inst)
+        if cid in TOOL_WINDOWS:
+            tools.setdefault(cid, []).append(inst)
         return inst
     K.new_instance = recording
+    # CIL_TIMEOUT=N (OURS, a probe): after N seconds the run stops with a
+    # refusal where it is, so a tool that loops can be located (where/1)
+    if os.environ.get('CIL_TIMEOUT'):
+        import signal
+
+        def timeout(_sig, _frame):
+            raise K.Refusal('timeout', 'CIL_TIMEOUT %s s' % os.environ['CIL_TIMEOUT'])
+        signal.signal(signal.SIGALRM, timeout)
+        signal.alarm(int(os.environ['CIL_TIMEOUT']))
     try:
         stop = sess.run(next_batch)
+    except K.Trapped as e:
+        # a trap no handler took (OURS: the stop, so --report says where)
+        stop = 'trapped: %r' % (e.args,)
     finally:
         K.new_instance = orig
     while pending:
@@ -1678,6 +1708,7 @@ def run(upto=None, route='start'):
         frames[name] = list(sess.dev.frame.rows)
     sess.made = made
     sess.workspace = workspace
+    sess.tools = tools
     return sess, stop, frames
 
 
@@ -1692,18 +1723,63 @@ def workspace_text(sess):
     psi/cal_esp.py window_texts reads the CAL window's), or None.  OURS"""
     import kl0 as K
     import knov
-    m = sess.m
     for w in getattr(sess, 'workspace', [])[-1:]:
-        try:
-            b = K.deref(m.get_slot(K.deref(m.get_slot(w, 'interpreter')), 'original_buffer'))
-            buf = K.deref(m.get_slot(b, 'buf'))
-            gap, end = K.deref(m.get_slot(b, 'gap')), K.deref(m.get_slot(b, 'gap_end'))
-            n = K.deref(m.get_slot(b, 'length'))
-        except Exception:
-            return None
-        codes = buf.codes() if isinstance(buf, K.Str) else []
-        return knov.jis_text((codes[:gap] + codes[end:])[:n])
+        return pmacs_text(sess.m, w)
     return None
+
+
+def pmacs_text(m, w):
+    """a pmacs window's text (workspace_text's reading), or None.  OURS"""
+    import kl0 as K
+    import knov
+    try:
+        b = K.deref(m.get_slot(K.deref(m.get_slot(w, 'interpreter')), 'original_buffer'))
+        buf = K.deref(m.get_slot(b, 'buf'))
+        gap, end = K.deref(m.get_slot(b, 'gap')), K.deref(m.get_slot(b, 'gap_end'))
+        n = K.deref(m.get_slot(b, 'length'))
+    except Exception:
+        return None
+    codes = buf.codes() if isinstance(buf, K.Str) else []
+    return knov.jis_text((codes[:gap] + codes[end:])[:n])
+
+
+# the tools' windows (the tools route, test_cil Tools): each one made, at the
+# end of the run whether it is active or killed, and an edit window's text
+TOOL_WINDOWS = ('spec_es##tracer_window', 'spec_ds##editor_frame_window',
+                'spec_ds##editor_edit_window')
+
+
+def tool_windows(sess):
+    """{class: [{active, killed, text}]} for TOOL_WINDOWS.  OURS"""
+    import kl0 as K
+    m = sess.m
+    out = {}
+    for cid, ws in sorted(getattr(sess, 'tools', {}).items()):
+        for w in ws:
+            e = {}
+            for k in ('active', 'killed'):
+                try:
+                    v = K.deref(m.get_slot(w, k))
+                    e[k] = v if isinstance(v, int) else str(v)
+                except Exception:
+                    e[k] = None
+            if cid.endswith('edit_window'):
+                e['text'] = pmacs_text(m, w)
+            out.setdefault(cid.split('##')[1], []).append(e)
+    return out
+
+
+def messenger_pane(sess):
+    """the MESSAGE window's pane (psi/standin/messenger.esp, its last
+    window): {cols, cw, width} or None.  OURS"""
+    import kl0 as K
+    m = sess.m
+    try:
+        w = K.deref(m.get_slot(K.ClassRef('simpos##messenger'), 'window'))
+        p = K.deref(m.get_slot(w, 'pane'))
+        return {k: K.deref(m.get_slot(p, k)) for k in ('cols', 'cw', 'w')}
+    except Exception:
+        return None
 
 
 def main(argv):
@@ -1727,9 +1803,11 @@ def main(argv):
                                 refused=len(ref),
                                 causes=sorted({r[2] for r in ref if r[2] != 'calls a refused local'}))
             r = dict(stages=list(frames), where=where(sess), dots=dots, texts=simpos_shell.window_texts(sess),
-                     catalogue=cat, workspace=workspace_text(sess))
+                     catalogue=cat, workspace=workspace_text(sess), messenger=messenger_pane(sess),
+                     tools=tool_windows(sess))
             print('report: ' + json.dumps(r, ensure_ascii=False))
-            return 0
+            if '--png' not in argv:
+                return 0
         for w in where(sess)[:8]:
             print('  at', w)
         if '--png' in argv:

@@ -35,11 +35,20 @@ attribute window := 0;
 % message in a small window; the caller goes on (body OURS)
 :show(Class, Message) :- :show(Class, Message, []);
 
+% CIL (2026-12-16): the window as wide as the message in the font it is
+% written in: a pane gives every character one cell of its font
+% (window_pane.esp put_char/2), so L cells of the font's width; before, 11
+% dots a character whatever the font, and SPEC's messages, in its 16-dot
+% kanji font (ms_msm.esp messenger/3 `:show(#messenger, Message,
+% [font(Font)])`), wrapped, leaving only "をロード中です" of "モジュール
+% (spec_es/workspace)をロード中です" on the window's one row (OBSERVED,
+% screen cil_7).  OURS (the window's size is OURS, see the head)
 :show(Class, Message, Options) :-
         hide(Class!window),
         string(Message, L, _),
+        cell_width(Options, Cw),
         :create(#standard_io_window,
-                [title(" MESSAGE"),size(L * 11 + 24, 40),position(400,460)], W),
+                [title(" MESSAGE"),size(L * Cw + 24, 40),position(400,460)], W),
         font_option(Options, W),
         :activate(W),
         :putl(W, Message),
@@ -61,6 +70,10 @@ local
 hide(0) :- !;
 hide(W) :- :deactivate(W), !;
 hide(_);
+
+cell_width([font(F)|_], Cw) :- F \== 0, Cw = F!width, Cw > 0, !;
+cell_width([_|L], Cw) :- !, cell_width(L, Cw);
+cell_width(_, 11);
 
 font_option([], _) :- !;
 font_option([font(F)|_], W) :- !, :set_font(W, F);

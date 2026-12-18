@@ -1,7 +1,8 @@
 {
  "about": "psi/readme/cil.md (CIL v4.0 and SPEC, IFS No.40, 2026-12-15): the reader, driver, kl0, two_three_tree and putf changes the CIL session needed; re-run by tools/inject_run.py. The Session ones run the session route (about 5 minutes each)",
  "tests": [
-  "psi/test_cil.py::Shared,Units"
+  "psi/test_cil.py::Shared,Units",
+  "psi/test_cil.py::BindHook"
  ],
  "injections": [
   {
@@ -170,6 +171,217 @@
    "expect": [
     "test_stop",
     "test_workspace"
+   ]
+  },
+  {
+   "name": "bind_hook_off",
+   "file": "psi/kl0.py",
+   "old": "BIND_HOOK = True\n",
+   "new": "BIND_HOOK = False\n",
+   "tests": [
+    "psi/test_cil.py::BindHook"
+   ],
+   "expect": [
+    "test_bound_runs_at_once",
+    "test_chain_and_nested",
+    "test_failing_goal_fails_binding",
+    "test_head_binding_sees_whole_value",
+    "test_runs_when_bound",
+    "test_two_hooked_made_one",
+    "test_undone_on_backtracking"
+   ]
+  },
+  {
+   "name": "hook_never_woken",
+   "file": "psi/kl0.py",
+   "old": "        if self.hooked is not None and v in self.hooked:\n            self.hook_bound(v, t)\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::BindHook"
+   ],
+   "expect": [
+    "test_chain_and_nested",
+    "test_failing_goal_fails_binding",
+    "test_head_binding_sees_whole_value",
+    "test_runs_when_bound",
+    "test_two_hooked_made_one"
+   ]
+  },
+  {
+   "name": "hook_not_undone",
+   "file": "psi/kl0.py",
+   "old": "    @ref.setter\n    def ref(self, _none):\n        if self.prev is None:",
+   "new": "    @ref.setter\n    def ref(self, _none):\n        return\n        if self.prev is None:",
+   "tests": [
+    "psi/test_cil.py::BindHook"
+   ],
+   "expect": [
+    "test_undone_on_backtracking"
+   ]
+  },
+  {
+   "name": "var_var_hooks_lost",
+   "file": "psi/kl0.py",
+   "old": "            self.hooked[t] = (prev or []) + hs\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::BindHook"
+   ],
+   "expect": [
+    "test_two_hooked_made_one"
+   ]
+  },
+  {
+   "name": "wake_mid_structure",
+   "file": "psi/kl0.py",
+   "old": "        if S is not None and S[1] < len(S[0]):\n            return False\n        hs, self.wake",
+   "new": "        hs, self.wake",
+   "tests": [
+    "psi/test_cil.py::BindHook"
+   ],
+   "expect": [
+    "test_head_binding_sees_whole_value"
+   ]
+  },
+  {
+   "name": "hook_registers_lost",
+   "file": "psi/kl0.py",
+   "old": "            self.x = collections.defaultdict(Var, x)\n            self.pc = pc\n",
+   "new": "            self.x = collections.defaultdict(Var)\n            self.pc = pc\n",
+   "tests": [
+    "psi/test_cil.py::BindHook"
+   ],
+   "expect": [
+    "test_bound_runs_at_once",
+    "test_chain_and_nested",
+    "test_two_hooked_made_one"
+   ]
+  },
+  {
+   "name": "hook_goal_no_shared_vars",
+   "file": "psi/espc.py",
+   "old": "        shared = [x for x in vars_of(g) if x in outside or x in in_v]\n",
+   "new": "        shared = []\n",
+   "tests": [
+    "psi/test_cil.py::BindHook"
+   ],
+   "expect": [
+    "test_bound_runs_at_once",
+    "test_chain_and_nested",
+    "test_head_binding_sees_whole_value",
+    "test_runs_when_bound",
+    "test_two_hooked_made_one"
+   ]
+  },
+  {
+   "name": "when_3_a_macro",
+   "file": "psi/espc.py",
+   "old": "                          or t[1] in ('when', 'where', 'with', 'by') and len(t[2]) == 2):",
+   "new": "                          or t[1] in ('when', 'where', 'with', 'by')):",
+   "tests": [
+    "psi/test_cil.py::BindHook"
+   ],
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "messenger_width_11",
+   "file": "psi/standin/messenger.esp",
+   "old": "cell_width([font(F)|_], Cw) :- F \\== 0, Cw = F!width, Cw > 0, !;\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Session"
+   ],
+   "expect": [
+    "test_messenger_fits"
+   ]
+  },
+  {
+   "name": "menu_item_id_passed_over",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "chosen(D, 'mouse#l', X) :- atom(D), D \\== 'mouse#l', !, X = D;\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Session"
+   ],
+   "expect": [
+    "test_workspace"
+   ]
+  },
+  {
+   "name": "key_assign_not_run",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "line_key(Window, B, From, N, X) :- assigned(Window!key_assigns, X, M), !,",
+   "new": "line_key(Window, B, From, N, X) :- fail, assigned(Window!key_assigns, X, M), !,",
+   "tests": [
+    "psi/test_cil.py::Session"
+   ],
+   "expect": [
+    "test_workspace"
+   ]
+  },
+  {
+   "name": "submenu_no_regrow",
+   "file": "psi/cil.py",
+   "old": "    m.set_slot(K.ClassRef('simpos##basic_window'), 'menu_regrow', K.Atom('on'))\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Session"
+   ],
+   "expect": [
+    "test_workspace"
+   ]
+  },
+  {
+   "name": "get1_missing",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": ":get1(Window, C) :- :refresh(Window), next_key(Window, C);\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Tools"
+   ],
+   "expect": [
+    "test_editor_ended",
+    "test_tracer_and_editor_opened"
+   ]
+  },
+  {
+   "name": "set_size_ch_missing",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":set_size(W, Wd, Ht) :- ch_count(Wd, C), ch_count(Ht, R), !,",
+   "new": ":set_size(W, Wd, Ht) :- fail, ch_count(Wd, C), ch_count(Ht, R), !,",
+   "tests": [
+    "psi/test_cil.py::Tools"
+   ],
+   "expect": [
+    "test_editor_ended",
+    "test_tracer_and_editor_opened"
+   ]
+  },
+  {
+   "name": "die_runs_on",
+   "file": "psi/cil.py",
+   "old": "    m.models[('simpos##process', 'instance', 'die', 1)] = K.Machine.process_die\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Tools"
+   ],
+   "expect": [
+    "test_editor_ended"
+   ]
+  },
+  {
+   "name": "input_window_missing",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": ":input_window(Window, I) :- I = Window!input_window, I \\== 0, !;\n:input_window(Window, Window);\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Tools"
+   ],
+   "expect": [
+    "test_editor_ended",
+    "test_tracer_and_editor_opened"
    ]
   }
  ]

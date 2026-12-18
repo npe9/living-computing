@@ -245,7 +245,9 @@ program's slip; the held route stays the default and stays pinned.
     KNOWN-PLAINTEXT: its seven later references then agree with the
     source's argument types, lists for sancho_utter, strings for
     display_string/3, the structure at @26c), and a code-reference
-    constant refuses if built (none is built on the route). The same
+    constant refuses if built (none is built on the route; since
+    2026-12-16 it builds as kl0.CodeRef, bind_hook/2's goal,
+    psi/readme/cil.md). The same
     two-word form is held in kappa and pimscsi classes, and there it is a
     second witness: espc's kappa2 comparison (which reads the held pool
     with the same reader) moves 7 predicates out of 'other', one of them
