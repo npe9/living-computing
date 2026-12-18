@@ -12,6 +12,10 @@ comparative sources until PIM/m is reproduced. Beside it, the PSI side
 recreates SIMPOS, the PSI's operating system, which PIMOS's front end
 and many ICOT applications ran on.
 
+**PIMOS on a multi-core computer:** [`MULTICORE.md`](MULTICORE.md) is
+a short page for KL1 researchers. It runs ICOT's unchanged PIMOS 3.6 on
+N PE threads, with ICOT's parallel n-queens programs typed at its shell.
+
 ## Quick start: running the emulators
 
 How to boot the held PIMOS 3.6 and run the n-queens programs on it;
