@@ -14,7 +14,7 @@ cache ($SIMPOS_CACHE in a temporary directory); none touches ~/simpos-disk.
    members); the bytes written back from those codes equal the unpadded
    member for 888 of them (985 / 75 / 856 before cil was placed,
    2026-12-15: its 32 members, 1 padded, 32 exact) (the other 129: escape choices SIMPOS's form
-   does not record, psi/simpos_disk.py); the 225 stand-ins are at
+   does not record, psi/simpos_disk.py); the 226 stand-ins are at
    >sys>src>standin> and read back to their text exactly.
 2. Loop.held_app_two_sessions (CHAL): in Pmacs, C-x C-f
    me:src>chal>control.esp, the title line edited, C-x C-s (version 2,
@@ -252,7 +252,8 @@ class Sources(unittest.TestCase):
             self.assertEqual(back, t.replace('\uff0c', ','), p)
         # 225 since master's kana_kanji_keyboard.esp (2026-12-14), 226
         # since the whiteboard stand-in (2026-12-15); each new one exact
-        self.assertEqual((len(same), sum(same)), (226, 225))
+        # 227 and 226 since with_character.esp (2026-12-18, pmeter)
+        self.assertEqual((len(same), sum(same)), (227, 226))
 
 
 class Loop(unittest.TestCase):

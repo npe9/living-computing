@@ -2265,7 +2265,8 @@ class Standins(unittest.TestCase):
             'simpos##unix_file',
             'simpos##area',         # P5b step 5 (2026-12-02)
             'simpos##trap_process', 'simpos##as_trap_program',  # P5b step 5 continued (2026-12-03)
-            'simpos##temporary_single_scrolling_menu', 'simpos##with_click_information',  # CHAL (2026-12-08)
+            'simpos##temporary_single_scrolling_menu', 'simpos##with_character',  # the performance meter (2026-12-18)
+            'simpos##with_click_information',  # CHAL (2026-12-08)
             'simpos##as_multiple_column', 'simpos##popup_choice_window',     # txtstrct (2026-12-08)
             'simpos##cascade', 'simpos##list_bucket', 'simpos##list_tap',   # KNOV (2026-12-09)
             'simpos##standard_menu', 'simpos##standard_temporary_choice_window',  # KNOV

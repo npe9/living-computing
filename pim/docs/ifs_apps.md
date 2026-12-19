@@ -755,7 +755,11 @@ What each is:
   and any other (HELD-SOURCE); PIMOS's side sends 3, 1, then 2 per
   sample (`debugger/paragraph/processor/rmonitor.kl1` 25-45, 264-268).
   The stand-in answers `[1, ""]` to each, draws nothing and counts the
-  draws (OURS: a screen wide enough taken). `ref_scsi.py` checks the
+  draws (OURS: a screen wide enough taken). **Since 2026-12-18** the
+  held class itself runs on the PSI side when one is present (the
+  bridge hands every 601 device to it): rmonitor, pmeter and amonitor
+  draw from paragraph.ptf on kl0 with the same replies
+  (`psi/pmeter.py`, `psi/readme/pmeter.md`). `ref_scsi.py` checks the
   clauses against the ESP text. p_chal then goes on: GDCC's window
   raises `Nonexistent package (simplex)` as in p_chal_normon, and the
   run stopped in PIMOS's profiler, `server/profiler/converter.kl1`
