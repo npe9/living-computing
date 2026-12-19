@@ -693,6 +693,13 @@ def set_vector_element_5007(m):
             and 'sve_old_chain2_off' not in pimf.INJECTED:
         free_refo(m, orefs[0], VECT1)
         old, orefs = orefs[1], orefs[1:]
+    if ov is None and len(orefs) > 2 and all(r[0] == REF for r in orefs) \
+            and 'sve_old_chain_n_off' not in pimf.INJECTED:
+        # (longer, every cell but the last the same, 0df7 in order:
+        # 199719342, six REFo; injection 'sve_old_chain_n_off')
+        for r in orefs[:-1]:
+            free_refo(m, r, VECT1)
+        old, orefs = orefs[-1], orefs[-1:]
     if ov is None and orefs[0][0] == REFx and 'sve_old_refx_unbound_off' not in pimf.INJECTED:
         # (a REFx, one or more, to an unbound or hooked variable: {REFx, the
         # variable} handed back, nothing freed; F4 thirty-third milestone,
@@ -838,7 +845,7 @@ def sve_version(m, v, w4, w5):
         m.setM(v[1] + k, w)
     m.setA(w4, old)
     m.setA(w5, (VECT | 1, h))
-    m.setR(3, (INT, 5))         # the sized pop's (3343)
+    # (R03 the sized pop's: 5, or -1 from its refill, 199511230)
     m.jump(m.pc + 2)
 
 
@@ -894,7 +901,7 @@ def sve_difference(m, v, i, w4, w5):
         m.setM(h + k, w)
     m.setA(w4, old)
     m.setA(w5, (VECT, h))
-    m.setR(3, (INT, 5))         # the sized pop's (3343)
+    # (R03 the sized pop's: 5, or -1 from its refill, 199511230)
     m.jump(m.pc + 2)
 
 

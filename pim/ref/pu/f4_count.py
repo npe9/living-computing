@@ -1797,6 +1797,7 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('deref_adf3_0dac', {0x0dac}, 'ADF3_WORDS'),
             ('deref_adf3_0d64', {0xd64}, 'ADF3_WORDS'),       # 199481952
             ('deref_adf3_0d65', {0x0d65}, 'ADF3_WORDS'),
+            ('deref_adf3_0d68', {0x0d68}, 'ADF3_WORDS'),       # 199505037
             ('sve_cancel_v5', {0x0dcd}, 'CANCEL_KEEP_MAR2_WORDS'),
             # F4 twenty-first milestone: otherwise's goal save of arity 13
             # (boot/0 64887; 1c36-1c38 W1a = 2 past the ten cells, alu :=
@@ -2303,6 +2304,7 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'gbv_direct_mrb': ('S_DIRECT_MRB_ODPF4_ENTRIES', 'get_bound_value'),  # 199293709
             'gbv_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_bound_value'),
             'wat_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'wait_atom'),    # 199294950, a LISTo held directly
+            'wint_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'wait_integer'),    # 199757931, an ATOM held directly
             'gat_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_atom'),    # 199126059, the atom held directly
             # F4 twenty-ninth milestone: wait_value's ODPF 6 ODSF 2 entry
             # (38d2) on an operand held directly, MAR1 := its value field,
@@ -2360,6 +2362,7 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             # ATOMx (decision 32's row, as the others)
             'odpf0_refx_wmv_atomo': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x02)),   # 199499708
             'odpf0_refx_listx': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x05)),   # 199501791
+            'odpf0_refx_mhook': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x0c)),   # 199514019
             'odpf0_refx_wmv_code': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x26)),   # 199331784
             'odpf0_refx_wmv_intx': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x01)),   # 199284979
             'odpf0_refx_wmv_mhook': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0c)),   # 199297002

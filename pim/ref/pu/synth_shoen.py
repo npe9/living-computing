@@ -185,7 +185,7 @@ SHOEN_OPS = [(SH, {}), (AT, {}), (I(3), {}), (UV, UVMEM), ((ST.REF, REF2), {REF2
 # ADF 3 = rassy's (mdr1, mar1), family (B)'s reading there.  INFERENCE,
 # word-scoped (pu.ADF3_WORDS at run time).
 FAMH_ADF3_WORDS = {0x0dd3}
-FAMH_FORMS.update({'start_shoen': ('x', None), 'allow_shoen_resource_report': ('x', None),
+FAMH_FORMS.update({'start_shoen': ('x', None), 'remove_shoen': ('x', None), 'allow_shoen_resource_report': ('x', None),
                    'add_shoen_resource': ('x', None), 'raise': (None, None)})
 
 
