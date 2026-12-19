@@ -105,6 +105,9 @@ def apply_fame():
         _ALF2.append(PU.PU._alf2)
         PU.PU._alf2 = _alf2_v2t
     SU.FORMS.update(FAME_FORMS)
+    # F4 thirty-third milestone (OBSERVED ipl:boot/0 199977653): a key
+    # through a REF is dereferenced by the S stage (f4_count 'hoc_deref')
+    SU.X_TDAR_DEREF.add('hash_on_constant')
     PU.GSET_SHIFT_WORDS.update(FAME_SHIFT_WORDS)
 
 
@@ -394,14 +397,24 @@ def held_words():
 # (code.py 'ni_unbound_off', OBSERVED ipl:boot/0 568909), which reads the
 # builtin cell 32d5 this SYNTHETIC state does not lay (was 10 class-equal;
 # model_newinst_swap 30 -> 32)
+# F4 thirty-third milestone: hash_on_constant 30 and 32 (a key through a REF)
+# now equal, the S stage's dereference applied ('hoc_deref') and pimf's arm
+# 'hoc_ref_off'; 29 frees the REFo's cell in both, R19 STALE here (F4's
+# reading of 2470 is not applied in this suite; equal on ipl:boot/0
+# 199977653); 31 (a REFo to an MRB-on value) not modelled, as before.
+# predicate_to_code 30 and 31 (an unbound operand) left class-equal as
+# new_instruction 39 did: pimf takes decision 25's suspension, whose cell
+# 32f3 this state does not lay (was hash_on_constant 26 equal, 32 words;
+# predicate_to_code 7 class-equal; 136 words)
 PIN = {'new_instruction': (40, 28, 9, 50),
- 'hash_on_constant': (35, 26, 0, 32),
+ 'hash_on_constant': (35, 28, 0, 40),
  'atom': (15, 11, 0, 4),
- 'predicate_to_code': (33, 22, 7, 88)}
+ 'predicate_to_code': (33, 22, 5, 88)}
 # the cases where the held words and the contract differ (family_e.md FINDINGs)
 FINDINGS = {'hash_on_constant': [(26, 'unequal: an 7 pimf 03:00000005, held 02:00000005'),
                       (27, 'unequal: an 7 pimf 01:00000003, held 00:00000003'),
-                      (28, 'unequal: an 7 pimf 03:00000001, held 02:00000001')],
+                      (28, 'unequal: an 7 pimf 03:00000001, held 02:00000001'),
+                      (29, 'unequal: r 19 pimf 06:e0400100, held STALE')],
  'predicate_to_code': [(28, 'class-unequal: pimf exception range, held end'),
                        (29, 'class-unequal: pimf exception range, held end')]}
 # the cases pimf does not model or the held words STOP on: their held exits (held only)
@@ -409,18 +422,17 @@ OBSERVED = {'atom': [(11, 'UNREACHED: npc pc+6'),
           (12, 'UNREACHED: npc pc+6'),
           (13, 'UNREACHED: npc pc+6'),
           (14, 'UNREACHED: npc pc+6')],
- 'hash_on_constant': [(29, 'UNREACHED: npc pc+34'),
-                      (30, 'UNREACHED: npc pc+34'),
-                      (31, 'UNREACHED: npc pc+34; R19 STALE; [e0400108] 11:f2000006'),
-                      (32, 'UNREACHED: npc pc+34'),
+ 'hash_on_constant': [(31, 'UNREACHED: npc pc+24; A7 02:00000005; R19 STALE; [e0400100] 11:f2000006'),
                       (33, 'UNREACHED: npc pc+35'),
                       (34, 'UNREACHED: npc pc+35')],
  'new_instruction': [(21, 'UNREACHED: held exception illegal'),
                      (22, 'UNREACHED: held exception illegal'),
                      (39, 'UNREACHED: held suspend')],
  'predicate_to_code': [(20, 'STOP: npc pc+1; R3 00:00000001; ref/pu STOP 0dc3'),
+                       (30, 'UNREACHED: held suspend'),
+                       (31, 'UNREACHED: held suspend'),
                        (32, 'STOP: npc pc+1; R3 00:00000002; Re 00:00000000; ref/pu STOP 0de2')]}
-WORDS = 136
+WORDS = 144
 # injection -> (cases changed in result, detail or held observation, the kinds)
 INJECT = {'synth_code_forms_off': (123,
                           ['atom', 'hash_on_constant', 'new_instruction', 'predicate_to_code']),

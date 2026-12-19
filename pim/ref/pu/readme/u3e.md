@@ -2881,7 +2881,8 @@ sets in u3e_packet.py, put into pu.py's sets only while a probe runs):
 
 **A finding, not adopted:** the held initialize writes [a0] (pmp_pes) :=
 1, where u3_goals.PARAM_A0 is OURS 0. u3e passes with either (a scratch
-run): NOT discriminated.
+run): NOT discriminated. (Adopted in F4's thirty-third milestone:
+PARAM_A0 is {INT, 1}; PIMOS's timers need it.)
 
 **Item 4** (the pseudo_multi_psi process draining the packet stream) was
 not reached in this milestone: the hop to send_to_PE/2 stays OURS.

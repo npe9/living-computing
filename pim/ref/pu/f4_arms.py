@@ -642,7 +642,8 @@ def mhook_cases(g):
 ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held words trap (6c21)
                'rvwd_listx_atomx': 'held-stop',  # an ATOMx element: the same trap (35c5; tenth milestone)
                'wmv_refx_unbound': 'equal',  # F4 twenty-second: decision 32's odpf0_refx_wmv_undf (was held-stop: the immediate's row not run)
-               'gat_atom_eq': 'held-stop',       # ODPF 4 on the atom held directly: row entry UNKNOWN
+               # ('gat_atom_eq', 'sve_vectx', 'pmv_mh_x', 'wmv_mh_x' equal since F4 33rd)
+               #       # ODPF 4 on the atom held directly: row entry UNKNOWN
                'gbv_refo_int_refo_var': 'held-stop',  # 0d42 frees, then 1946 CNDF 1 (ref/pu)
                # (sixth milestone: suspend_stacked, 1c65 -> 1d20, now equal)
                # (seventh milestone: gv_mh_mid, the middle unlink 0ab8, now equal)
@@ -653,12 +654,12 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                # take the copy arm for the short MRB-on vectors and stop at
                # 5034 (W1b never set: the copy not read); were pimf-stop
                'sve_vect1x': 'held-stop', 'sve_vect2x': 'held-stop', 'sve_vect3x': 'held-stop',
-               'sve_vect6x': 'held-stop', 'sve_vectx': 'pimf-stop',
+               'sve_vect6x': 'held-stop',
                'pv_100': 'pimf-stop',            # put_vector of 100: (10 : c) empty; since owner decision 18's 3364 reading (na_refill_w1d) the held refill runs and pimf's size class over 32 is not run (was held-stop at 3364)
                'eex_walk_c2_absent': 'held-stop',   # the key in no entry: 4c59 -> 4c38 -> 4c3b, the
                'eex_walk_c3_absent': 'held-stop',
-               'pmv_mh_x': 'held-stop',          # ODPF 0 on a REFx: the row not run
-               'wmv_mh_x': 'held-stop'}   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
+               # (pmv_mh_x: ODPF 0 on a REFx, owner decision 32)
+               }   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
 ARMS_N = 301            # thirty-third milestone: + 8 code_* / module_* / unbound_* / c2p_*
 #                                   # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
 

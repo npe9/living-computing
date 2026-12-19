@@ -105,7 +105,7 @@ arms, and PARAM_READERS: no held word reads bmadr (10 : 49) or stadr
    ..)), the PE's own number.  The firmware's network poll (035e-035f)
    and receive routine (46f4-46f5) read it: PE p's entry is [a1] + 4p.
    pe0_param_words() is what ref/pu/u3e_packet.py lays from it.  Also
-   pinned: [a0] (pmp_pes) := 1, where u3_goals.PARAM_A0 is OURS 0 (a
+   pinned: [a0] (pmp_pes) := 1, where u3_goals.PARAM_A0 was OURS 0 until F4's 33rd milestone (a
    FINDING: u3e passes with either, NOT discriminated); and b8 / b9
    (wpkbb / wpkbl, mreg/2 @3e4 / @3e8) NOT written -- START's 20aa reads
    [b8] (u3e_packet.py's START_NET note).  The boot step `clear` writes
@@ -640,7 +640,7 @@ def run_init():
 INIT_CONTEXT = 1
 INIT_COUNT = 89
 INIT_PENO = (0xa0000000, (0, 0))      # (10 : 0) peno, PE 0's number
-INIT_A0 = (0xa0, (0, 1))              # pmp_pes (u3_goals.PARAM_A0: OURS 0)
+INIT_A0 = (0xa0, (0, 1))              # pmp_pes (u3_goals.PARAM_A0)
 INIT_NOT_WRITTEN = (0xb8, 0xb9)       # wpkbb, wpkbl
 INIT_PECXY = ((0xa4, (0, 1)), (0xa5, (0, 1)))   # pecx, pecy (ref/pu/f4_count.pecxy_words)
 

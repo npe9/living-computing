@@ -226,8 +226,11 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # F4 twenty-third milestone: 37726 -> 37738 held words, the 2030 instructions
 # the same: 34a1's goto to 349c (rv_shared_jmpf8) on boot0's shared reads
 # (off_rv_shared_jmpf8 is NOT caught on boot0: the old count only)
-F4_PINNED = {'matched': 2030, 'words': 37738, 'kinds': 97, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('idle', 2030, '00000202', 'execute'),
+# F4 thirty-third milestone: 2030 -> 2133 (37738 words, 97 kinds before): the
+# node count a0 := 1 (u3_goals.PARAM_A0, one PE) and the scheduling
+# correction at 4d21 change boot0's route before the same idle goal
+F4_PINNED = {'matched': 2133, 'words': 38769, 'kinds': 98, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('idle', 2133, '00000202', 'execute'),
              'held': '4 words, A none written'}
 # F4 ninth milestone (2026-12-09): pimf's create_shoen (ref/pimf/shoen.py,
 # OBSERVED at this one instance) matches the held words' 423; boot/0 27 ->
@@ -4691,7 +4694,8 @@ def toproc_cases():
 
 
 # OBSERVED 2026-12-08 (--to-processor)
-TOPROC_PINNED = {'n_other_pe': 'held-stop', 'n_unbound': 'held-stop'}
+# (n_unbound 'held-stop' until the thirty-third milestone's suspension arm)
+TOPROC_PINNED = {'n_other_pe': 'held-stop'}
 TOPROC_N = 7
 
 

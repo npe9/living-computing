@@ -529,7 +529,13 @@ MIRROR = (('GSET_SHIFT_WORDS', 'wShift'), ('SHIFT_LOW5_WORDS', 'wShiftLow5'),
           ('ALF_EQUAL_WORDS', 'wAlfEqual'),
           # F4 twenty-third milestone: 34a1's JMPF 8 read as 'goto if cond'
           # past the dereference set-up (f4_count 'rv_shared_jmpf8')
-          ('JMPF8_SETUP_GOTO_WORDS', 'wJmpf8SetupGoto'))
+          ('JMPF8_SETUP_GOTO_WORDS', 'wJmpf8SetupGoto'),
+          # F4 thirty-third milestone: the packet term tables' six-bit JR
+          # (4477, 4043), CNDF 1 on a word that does not add (34c8-34d1),
+          # CCF 1b's write of an ECR cell.  TIMER_HIGH_WORDS (2156, a cell
+          # outside the 32-bit space) is NOT mirrored: no played run meets it
+          ('MULTIWAY_JR6_WORDS', 'wMultiwayJr6'), ('CND1_NOADD_WORDS', 'wCnd1NoAdd'),
+          ('ECR_WRITE_WORDS', 'wEcrWrite'))
 MODE_GROUPS = ('blt', 'fam', 'pkt')           # MODE bit k = group k
 WORDS_BSV = os.path.join(HERE, '..', '..', 'bsv', 'PimKl1PuWords.bsv')
 
@@ -984,6 +990,8 @@ class Rec:
         if p.mem is not self.mem:
             raise Bad('the harness replaced PU.mem')
         for a in sorted(p.mem.dirty):
+            if a == PU.TIMER_HIGH:
+                continue        # (system_timer's cell outside the 32-bit space: no played run reads it)
             if not 0 <= a <= M32:
                 raise Bad('memory address %r' % (a,))
             out += [word('MEMA', val=a), vword('MEMV', 0, p.mem.get(a))]

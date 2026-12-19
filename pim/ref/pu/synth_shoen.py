@@ -86,6 +86,9 @@ def apply_famh():
     SU.FORMS.update(FAMH_FORMS)
     PU.GSET_SHIFT_WORDS.update(FAMH_SHIFT_WORDS)
     PU.ADF3_WORDS.update(FAMH_ADF3_WORDS)
+    # F4 thirty-third milestone: 2156 reads main memory's cell 3a (the timer's
+    # upper half), not the register (f4_count 'timer_high')
+    PU.TIMER_HIGH_WORDS.add(0x2156)
 
 
 def I(n):
@@ -153,10 +156,10 @@ CPC = [cpc(I(0)), cpc(I(100)), cpc(I(4096)), cpc(I(1)), cpc(I(7), cur=0x1000, hi
        cpc(REFC, mem={CELL: (ST.ATOM, 1)}),
        cpc(REFC, mem={CELL: (ST.UNDF, CELL)})]
 # system_timer: the timer cells 10 / 3a hold OURS values (no held source)
-TIMER = [C('system_timer', (7, 8, 0), mem={0x10: I(0x12345678), 0x3a: I(0x9abc)}),
-         C('system_timer', (7, 8, 0), mem={0x10: I(0), 0x3a: I(1)}),
-         C('system_timer', (7, 8, 0), mem={0x10: I(0x80000000), 0x3a: I(0)}),
-         C('system_timer', (7, 7, 0), mem={0x10: I(0), 0x3a: I(0x1234)})]
+TIMER = [C('system_timer', (7, 8, 0), mem={PU.TIMER_HIGH: I(0x77), 0x10: I(0x12345678), 0x3a: I(0x9abc)}),
+         C('system_timer', (7, 8, 0), mem={PU.TIMER_HIGH: I(0x77), 0x10: I(0), 0x3a: I(1)}),
+         C('system_timer', (7, 8, 0), mem={PU.TIMER_HIGH: I(0x77), 0x10: I(0x80000000), 0x3a: I(0)}),
+         C('system_timer', (7, 7, 0), mem={PU.TIMER_HIGH: I(0x77), 0x10: I(0), 0x3a: I(0x1234)})]
 CASES = {'save': SAVE, 'restore': RESTORE, 'current_processor': PRC, 'current_node': NODE,
          'calculate_priority_from_current': CPC, 'system_timer': TIMER}
 
@@ -252,7 +255,7 @@ def held_class(p, stop, kind):
 def pimf_class(msg):
     """'start_shoen: exception illegal_input 0 (not modelled)' -> 'exception
     illegal_input 0'"""
-    return msg.split(': ', 1)[-1].replace(' (not modelled)', '')
+    return msg.split(': ', 1)[-1].split(' (not modelled)')[0]
 
 
 def make(case):
@@ -392,11 +395,14 @@ PIN = {   'add_shoen_resource': (12, 0, 0, 11, 0, 0, 1, 0, 0, 38),
     'calculate_priority_from_current': (21, 14, 6, 0, 0, 0, 0, 1, 0, 76),
     'current_node': (7, 6, 0, 0, 1, 0, 0, 0, 0, 7),
     'current_processor': (6, 5, 0, 0, 1, 0, 0, 0, 0, 7),
-    'raise': (8, 0, 0, 7, 0, 0, 1, 0, 0, 52),
+    # F4 thirty-third milestone: raise 3 (Info unbound) class-equal (was the
+    # one class-unequal); system_timer modelled, its upper half laid (was 4
+    # UNREACHED)
+    'raise': (8, 0, 0, 8, 0, 0, 0, 0, 0, 52),
     'restore': (5, 4, 0, 0, 0, 0, 0, 1, 0, 6),
     'save': (6, 5, 0, 0, 0, 0, 0, 1, 0, 4),
     'start_shoen': (7, 0, 0, 7, 0, 0, 0, 0, 0, 36),
-    'system_timer': (4, 0, 0, 0, 0, 0, 0, 4, 0, 12)}
+    'system_timer': (4, 4, 0, 0, 0, 0, 0, 0, 0, 12)}
 # kind -> [(case, result, the held words' observation)]: each unequal case a
 # FINDING against the contract, each UNREACHED pinned as held only
 FINDINGS = {   'add_shoen_resource': [   (   0, 'class-equal',
@@ -422,7 +428,6 @@ FINDINGS = {   'add_shoen_resource': [   (   0, 'class-equal',
     'raise': [   (   0, 'class-equal',
                      'accepted (ref/pu STOP 195d: CCF: write of MDR1, read from memory never '
                      'written)'),
-                 (3, 'class-unequal', 'suspend'),
                  (   4, 'class-equal',
                      'accepted (ref/pu STOP 195d: CCF: write of MDR1, read from memory never '
                      'written)'),
@@ -441,11 +446,7 @@ FINDINGS = {   'add_shoen_resource': [   (   0, 'class-equal',
                            'written (AS1F 4, AS2F 0))'),
                        (   4, 'class-equal',
                            'accepted (ref/pu STOP 157f: ALU input from a read of memory never '
-                           'written (AS1F 4, AS2F 0))')],
-    'system_timer': [   (0, 'UNREACHED', 'A0=00:00000001 A7=00:00009abc A8=00:ffff6544'),
-                        (1, 'UNREACHED', 'A0=00:00000001 A7=00:00000001 A8=00:ffffffff'),
-                        (2, 'UNREACHED', 'A0=00:00000001 A7=00:00000000 A8=00:00000000'),
-                        (3, 'UNREACHED', 'A0=00:00000001 A7=00:ffffedcc')]}
+                           'written (AS1F 4, AS2F 0))')]}
 
 
 def _inj_forms_off(*kinds):
@@ -477,7 +478,7 @@ INJECTIONS = {
 INJECT = {   'model_h_asr_low_first': (2, ['add_shoen_resource']),
     'model_h_cpc_limit_4097': (2, ['calculate_priority_from_current']),
     'model_h_cpc_low_is_high': (3, ['calculate_priority_from_current']),
-    'model_h_node_halves_swap': (6, ['current_node']),
+    'model_h_node_halves_swap': (7, ['current_node']),     # F4 33rd: 6 until [a0] := 1 (case 0's Total)
     'model_h_prc_keep_tag': (2, ['current_node', 'current_processor']),
     'model_h_prc_xy_swap': (5, ['current_processor']),
     'model_h_save_offset_z': (0, []),

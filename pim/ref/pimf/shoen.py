@@ -39,7 +39,7 @@ address only the held words give):
                (24) and _FP_NODE_COUNT (25) packed, min << 16 | count
                (str_fp_record.psl.c 284-285 keep them in two words).  The
                cell is the one the held boot fills from [a0] (pmp_pes in
-               the CSP's table; u3_goals.PARAM_A0, OURS {INT, 0}).  The
+               the CSP's table; u3_goals.PARAM_A0, {INT, 1}).  The
                packing is read off the held 1dbb / 1dbd (circular for the
                packing only; the subtract, its order and the count are
                VPIM's).
@@ -425,6 +425,10 @@ def system_timer_2152(m):
                         % ' / '.join('%x' % c for c in TIMER_CELLS))
     m.setA(m.x, (INT, m.s.mem[TIMER_HIGH][1]))      # (past 32 bits: not m.M, which masks)
     m.setA(m.y, (INT, -t[1] & pimf.M32))
+    if 'system_timer_r0e_off' not in pimf.INJECTED:
+        # 2154 / 215f write R0e := {INT, 0} (it was 0 already on ipl:boot/0;
+        # seen by synth_shoen's cases.  Injection 'system_timer_r0e_off')
+        m.setR(0xe, (INT, 0))
 
 
 ALARM_VAR = 0xa0000047      # the alarm's Wakeup variable (2a0f-2a12; VPIM's AlarmTimerVar)

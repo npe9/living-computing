@@ -73,11 +73,13 @@ def raise_1adc(m):
         from vector import body_operand
         data, ref_v = body_operand(m, m.z, 3), True
     if info[0] & ~1 == REF or data[0] & ~1 == REF and not open_ref:
-        raise Unreached('raise: Info %s, Data %s (the dereference), not run' % (fmt(info), fmt(data)))
+        unb = any(w[0] & ~1 == pimf.REF and m.M(w[1])[0] == pimf.UNDF for w in (info, data))
+        raise Unreached('raise: %s (not modelled): Info %s, Data %s (the dereference)'
+                        % ('suspend' if unb else 'accepted', fmt(info), fmt(data)))
     fp = m.R(0x13)
     kid = m.M(m.M(fp[1])[1]) if m.M(fp[1])[0] == pimf.ATOMx else None
     if kid is None:
-        raise Unreached('raise: the foster parent %s (the root: 1a5a), not run' % fmt(m.M(fp[1])))
+        raise Unreached('raise: accepted (not modelled): the foster parent %s (the root: 1a5a)' % fmt(m.M(fp[1])))
     pe = kid[1] >> 24
     if pe != m.M(shoen.PENO)[1]:
         raise Unreached('raise: %exception to another PE (469e), not run')

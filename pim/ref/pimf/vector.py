@@ -189,6 +189,16 @@ def vector_element_5011(m):
             m.setM(base + i[1], w)
             m.setA(m.z, w)
             return
+    if v[0] & 1 and e[0] == REF and m.M(e[1])[0] == UNDF \
+            and 'velem_x_unbound_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED on the MODEL-STARTED segment
+        # 455 only, boot0's D-code goal 227: a VECT2x's element a REFo to an
+        # unbound variable, HELD 25 words .. 0df6 0e12 502f 5012 5018 3df6
+        # 3df7 3e00 5019): the pointer marked (3e00 {REFx, ..}) in the cell
+        # and in A[z].  Injection 'velem_x_unbound_off'
+        m.setM(base + i[1], (REF | 1, e[1]))
+        m.setA(m.z, (REF | 1, e[1]))
+        return
     m.setA(m.z, read_or(m, v, base + i[1]))
 
 
