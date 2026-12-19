@@ -126,6 +126,13 @@ def unify(m, a, b):
             # (bind_hook's free, after A[y]'s)
             free_refo(m, ra[0], REF)
             ra = ra[1:]
+        if ka == 'hook' and len(ra) > 2 and all(r[0] == REF for r in ra) \
+                and 'gv_hook_chain3_x_off' not in pimf.INJECTED:
+            # (longer: every cell but the last at once, as bind_hook's chain
+            # of three, before A[y]'s: 199913727)
+            m.setM(ra[-2][1], m.R(0x19))
+            m.setR(0x19, ra[0])
+            ra = ra[-1:]
         if ka == 'value' and kb == 'merger' and len(ra) == 1 and ra[0][0] == REF \
                 and (wa[0] == LIST or wa[0] in (0x14, 0x16)) and 'gv_merger_value_free_off' not in pimf.INJECTED:
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 191746448, HELD
@@ -470,6 +477,15 @@ def unify(m, a, b):
         for r in rb[:-1]:
             free_refo(m, r, VECT1o)
         m.setM(wb[1], (REF, wa[1]))
+    elif ka == 'hook' and kb == 'var' and m.name == 'get_value' and len(ra) > 1 \
+            and all(r[0] == REFx for r in ra) and len(rb) == 1 \
+            and m.M(wa[1])[0] in (HOOK, HOOK | 1, MHOOK) and 'gv_xx2_hook_var_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199890156, HELD 27
+        # words 38b4 0cd4 0cd5 0cd7 0d72 38b5 38b6 .. 2e0f 2e06 2e15 2db0
+        # 2e79-2e7b): A[x] two REFx from its hooked variable: as one REFx
+        # away, [A[y]'s cell] := {REFx, the variable's cell}.  Injection
+        # 'gv_xx2_hook_var_off' (the old raise)
+        m.setM(wb[1], (REFx, wa[1]))
     elif ka == 'hook' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and (rb[0][0] == REF
                                   # F4 twenty-ninth milestone (OBSERVED ipl:boot/0
@@ -503,7 +519,10 @@ def unify(m, a, b):
             # (A[x] one REFx away: {REFx, A[x]'s cell}; F4 twenty-third
             # milestone, OBSERVED MODEL-STARTED f4_segments 1282 / 2023;
             # injection 'gv_xrefx_hook_var_off')
-            m.setM(wb[1], (ra[0][0], wa[1]))
+            # (a HOOKx's the same through a REFo: F4 thirty-third milestone,
+            # OBSERVED ipl:boot/0 199945073; injection 'gv_hookx_var_ref_off')
+            m.setM(wb[1], (REFx if m.M(wa[1])[0] == HOOKx and 'gv_hookx_var_ref_off' not in pimf.INJECTED
+                           else ra[0][0], wa[1]))
     elif ka == 'value' and kb == 'value' and m.name == 'get_value' and not ra and not rb \
             and (wa[0] == wb[0] == pimf.ATOM
                  # F4 twenty-first milestone (OBSERVED ipl:boot/0 5475, the
@@ -543,7 +562,11 @@ def unify(m, a, b):
         # 0cd4 0cd5 0cd7 0d63 3896 0c0a .. 0810-081e: the same goal, the
         # vector word as held.  Injection 'gbv_vect_mrb_off')
         vect_dcode_goal(m, wa, wb, short_vect_size((wa[0] & ~1, 0)) or m.M(wa[1] + 1)[1])
-    elif ka == 'value' and kb == 'value' and m.name == 'get_bound_value' and not ra and not rb \
+    elif ka == 'value' and kb == 'value' and (m.name == 'get_bound_value'
+            # (get_value's, both held directly: 199980356, HELD 23 words 38b0-38b3 0c0c-0c0e 0802
+            # 0842 0843 0882 0804-080f; injection 'gv_list_dcode_off')
+            or m.name == 'get_value' and not ra and 'gv_list_dcode_off' not in pimf.INJECTED) and not rb \
+            and (not ra or len(ra) == 1 and ra[0][0] == REF and 'gbv_list_dcode_ref_off' not in pimf.INJECTED) \
             and wa[0] == wb[0] == LIST and wa != wb and 'gbv_list_dcode_off' not in pimf.INJECTED:
         # F4 thirty-third milestone (OBSERVED ipl:boot/0 199462710, HELD 20
         # words 3890-3892 0c0a 0c0b 0c62 0c8d 0803-080f): two LISTo held
@@ -551,6 +574,10 @@ def unify(m, a, b):
         # 212} (0804's immediate), queued as the vector unifier's.  VPIM
         # _Dcode_list_unifier's uni_l(L1, L2) (HELD-SOURCE for the
         # arguments).  Injection 'gbv_list_dcode_off' (the old raise)
+        # (A[x] through one REFo: its cell freed first, 0d48, R19 := the REFo;
+        # 199895940; injection 'gbv_list_dcode_ref_off')
+        if ra:
+            free_refo(m, ra[0], REF)
         vect_dcode_goal(m, wa, wb, None)
     else:
         raise Unreached('unify %s (%s) with %s (%s): not run' % (fmt(a), ka, fmt(b), kb))
@@ -1197,7 +1224,7 @@ def merger_message(m, c, rec, v):
     car = mark(m.M(cons))
     if car != m.M(cons):
         m.setM(cons, car)
-    if mark(cdr) != cdr:
+    if mark(cdr) != cdr and cdr != pimf.NIL:        # ([] as it is, 3e02: 199944893)
         m.setM(cons + 1, mark(cdr))
     new = m.pop2()
     var = m.pop1()
@@ -1208,6 +1235,15 @@ def merger_message(m, c, rec, v):
     m.setM(rec, (REF, var))
     merger_output(m, old, (LIST, new), rec)
     kind, t, refs = chain_end(m, mark(cdr))
+    if cdr[0] & ~1 == LIST and 'merger_x_tail_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199944893, HELD 305
+        # words .. 3d98 3df6 3df7 3e08 3d99 3d9a 3c43 ..): the next message
+        # in the cons itself, marked too.  Injection 'merger_x_tail_off'
+        return mark(cdr)
+    if cdr == pimf.NIL and 'merger_x_tail_off' not in pimf.INJECTED:
+        # (3d98 .. 3e02: the end: the input closed)
+        merger_close(m, (REF, c))
+        return None
     if kind != 'var':
         raise Unreached('merger: the input\'s tail %s (%s) not run' % (fmt(t), kind))
     m.setM(t[1], (REFx, c))

@@ -750,6 +750,8 @@ def collect_value_3000(m):
             m.setM(head, (VECT0 | 1, c[1]))
             m.setM(c[1], old)
             return
+        if c[0] == REF and m.M(c[1])[0] in (UNDF, 0x0a, 0x0b, 0x0c, 0x28) and 'cval_chain2_var_off' not in pimf.INJECTED:
+            return      # (two REFo to a variable: nothing; 199960117, HELD 3018 303a 30c5-30c9 303b)
         if c[0] == VECT0 and 'cval_refo_v0_off' not in pimf.INJECTED:
             # ({} through one REFo: its cell freed, 3026 3027; 199517631.
             # Injection 'cval_refo_v0_off')

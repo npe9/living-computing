@@ -740,8 +740,11 @@ def set_vector_element_5007(m):
         elif ov[0] < 0x20 and ov[0] & 1 and 'sve_old_refo_mrb_off' not in pimf.INJECTED:
             # (a REFo to an MRB-on value: its cell kept, A[w4] := the value;
             # F4 thirty-third milestone, OBSERVED ipl:boot/0 199294088, HELD
-            # 33 words .. 0df0 0df6 0e03 502f ..; injection 'sve_old_refo_mrb_off')
-            pass
+            # 33 words .. 0df0 0df6 0e03 502f ..; injection 'sve_old_refo_mrb_off'.
+            # An INTx / ATOMx with its MRB off: 199884645, .. 0e04 502f ..;
+            # injection 'sve_old_refo_atomicx_off')
+            if ov[0] in (INT | 1, ATOM | 1) and 'sve_old_refo_atomicx_off' not in pimf.INJECTED:
+                ov = (ov[0] & ~1, ov[1])
         else:
             free_refo(m, orefs[0], VECT1)
     m.setA(w4, ov)
@@ -1114,6 +1117,17 @@ def wait_value_38d6(m):
         return
     if v is not None and VECT0 + 2 <= v[0] <= VECT0 + 13 and a[0] & ~1 == v[0] & ~1 \
             and 'wv_vectors_off' not in pimf.INJECTED and wv_vectors(m, a, v, refs):
+        return
+    if v is not None and len(refs) == 1 and refs[0][0] == REF and v[0] == STRG and a[0] & ~1 == STRG \
+            and a[1] != v[1] and same_string(m, a, v) and 'wv_ref_strg_free_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199940705, HELD 28
+        # words 38d6 392f 390a 390b 34be-34c0 34d4 34d5 34d0 390c-390e 3548
+        # .. 3544 354d): an equal STRGo one REFo away: R03 := R19's word
+        # (34be's XR), A[y] := the string, the cell freed ({VECT0x, cell}).
+        # Injection 'wv_ref_strg_free_off' (the old raise)
+        m.setR(3, m.R(0x19))
+        m.setA(m.y, v)
+        free_refo(m, refs[0], VECT0 | 1)
         return
     if v is None or len(refs) > 1 or (refs and not v[0] & 1):
         raise Unreached('wait_value on %s' % fmt(m.A(m.y)))

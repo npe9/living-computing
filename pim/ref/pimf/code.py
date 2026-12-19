@@ -155,12 +155,37 @@ def hash_on_constant_2437(m):
     mask); a pair whose key's VALUE equals A[x]'s: R04 := the pair's
     second cell + 1 + its offset; else R04 := pc + 3 + the else cell"""
     w = m.A(m.x)
+    if w[0] & ~1 == pimf.REF and 'hoc_ref_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199977653, with the
+        # S stage's dereference as switch_on_constant's, f4_count's
+        # 'hoc_deref'): through a REF as switch_on_constant: the value in
+        # A[x], a REFo's cell freed when its MRB is off; unbound: noted.
+        # Injection 'hoc_ref_off' (the old raise)
+        from guards import free_refo, note_suspension, refx_value
+        v = m.M(w[1])
+        m.w10 = w
+        if v[0] == UNDF:
+            note_suspension(m, w)
+            return
+        if v[0] & ~1 not in (INT, ATOM):
+            raise Unreached('hash_on_constant through %s to %s, not run' % (fmt(w), fmt(v)))
+        m.setA(m.x, refx_value(v))
+        if w[0] == pimf.REF and not v[0] & 1:
+            free_refo(m, w)
+        ref, w = w, refx_value(v)
+        hash_search(m, w)
+        return
     if w[0] & ~1 not in (INT, ATOM):
         raise Unreached('hash_on_constant on %s: outside VPIM\'s precondition (not modelled)'
                         % fmt(w))
     # F4 eleventh milestone: the held words leave W10 := A[x] (OBSERVED at
     # ipl:boot/0 43; read by start_shoen's 46bc, the next instruction)
     m.w10 = w
+    hash_search(m, w)
+
+
+def hash_search(m, w):
+    """hash_on_constant's table (above) for the word w"""
     mask = m.c16
     # the else cell relative to pc + 3 (pimm.py); the injection reads it
     # relative to the cell itself + 1 (klb_opr's Myaddress + 1 alone)
@@ -305,7 +330,7 @@ def code_3aca(m):
     ATOMo enters 3ada, which adds 1 to an XR no word has set, so the fail row
     of the multiway at 3aca is not decided"""
     w = m.A(m.x)
-    if pimf.VECT0 <= w[0] <= pimf.VECT0 + 13 and not w[0] & 1 and 'code_vect_off' not in pimf.INJECTED:
+    if pimf.VECT0 <= w[0] <= pimf.VECT and not w[0] & 1 and 'code_vect_off' not in pimf.INJECTED:
         # (a short vector held directly fails, 3aca 3ac6, R04 := R11 as it
         # is, with f4_count's code_at_entry reading: F4 thirty-third
         # milestone, OBSERVED ipl:boot/0 199878607, a VECT3o; injection
@@ -333,7 +358,7 @@ def module_3ac7(m):
     w = m.A(m.x)
     if 'guard_module_off' in pimf.INJECTED:
         raise Unreached('module on %s' % fmt(w))
-    if w[0] in (INT, ATOM) or pimf.VECT0 <= w[0] <= pimf.VECT0 + 13 and not w[0] & 1 \
+    if w[0] in (INT, ATOM) or pimf.VECT0 <= w[0] <= pimf.VECT and not w[0] & 1 \
             and 'module_vect_off' not in pimf.INJECTED:
         # (a short vector too: F4 thirty-third milestone, OBSERVED
         # ipl:boot/0 199878605, a VECT3o; injection 'module_vect_off')

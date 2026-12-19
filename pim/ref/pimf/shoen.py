@@ -241,7 +241,9 @@ def is_int(v):
 def allow_shoen_resource_report(m):
     """allow_shoen_resource_report(Shoen, ^New)"""
     sh = m.A(m.x)
-    if is_shrec(sh) and m.s.mem.get(sh[1] + 1) == (INT, SH_WAIT_RES) \
+    if is_shrec(sh) and (m.s.mem.get(sh[1] + 1) == (INT, SH_WAIT_RES)
+                         # (a running one: 199931673; 'allow_running_off')
+                         or m.s.mem.get(sh[1] + 1) == (INT, 0) and 'allow_running_off' not in pimf.INJECTED) \
             and 'allow_arm_off' not in pimf.INJECTED:
         # F4 fifteenth milestone: the arm for a shoen in the resource_low
         # wait (S + 1 = 200), peeked without a read, as add_shoen_resource's
@@ -402,7 +404,9 @@ def add_shoen_resource_131c(m):
     if sh[0] == REF and is_shrec(m.M(sh[1])):
         sh = m.M(sh[1])
     if is_shrec(sh) and m.A(m.y)[0] == INT and m.A(m.z)[0] == INT \
-            and m.s.mem.get(sh[1] + 1) == (INT, 1) and 'asr_dormant_off' not in pimf.INJECTED:
+            and (m.s.mem.get(sh[1] + 1) == (INT, 1)
+                 # (running, no PE waiting: 199931304; 'asr_running_off')
+                 or m.s.mem.get(sh[1] + 1) == (INT, 0) and 'asr_running_off' not in pimf.INJECTED) and 'asr_dormant_off' not in pimf.INJECTED:
         return add_shoen_resource_dormant(m, sh[1])
     classify(m, checks)
 
@@ -588,6 +592,17 @@ def create_shoen_1694(m):
     r7 = m.M(m.pc + 1)[1]
     regs = [r7 >> 24, r7 >> 16 & 255, r7 >> 8 & 255, r7 & 255]
     lo, hi, mask = (m.A(r) for r in (m.x, m.y, m.z))
+    two = None
+    if lo is not None and hi is not None and (lo[0] & ~1, hi[0] & ~1) == (pimf.VECT0 + 4, pimf.VECT0 + 4) \
+            and 'create_shoen_two_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199992950, 16a9-
+        # 16e4; kernel shoen.kl1's execute/9, HELD-SOURCE for the form):
+        # {MinPrio, MaxPrio}, {MinNode, NumNode} in place of the two
+        # priorities.  Every element held directly only.  Injection
+        # 'create_shoen_two_off' (the old raise)
+        two = [m.M(w[1] + i) for w in (lo, hi) for i in (0, 1)]
+        if any(w[0] != INT for w in two):
+            raise Unreached('create_shoen: the two-vector form with %s, not run' % [fmt(w) for w in two])
     if mask is not None and mask[0] & ~1 == REF and 'create_shoen_susp_off' not in pimf.INJECTED:
         # F4 thirty-third milestone (OBSERVED ipl:boot/0 199342536, ExcepMask
         # one REFo from an unbound variable, HELD .. 0d89 0d8e-0d90 0dd2
@@ -596,6 +611,8 @@ def create_shoen_1694(m):
         # 'create_shoen_susp_off' (the old raise)
         from vector import body_operand
         mask = body_operand(m, m.z, 3, (lo, hi))
+    if two:
+        raise Unreached('create_shoen: the two-vector form %s past ExcepMask, not run' % [fmt(w) for w in two])
     for w, n in ((lo, 'MinPrio'), (hi, 'MaxPrio'), (mask, 'ExcepMask')):
         if w is None or w[0] != INT:
             raise Unreached('create_shoen: %s %s (the dereference / suspension arms) not run' % (n, fmt(w)))
@@ -2104,7 +2121,9 @@ def allow_report_arm(m, s):
     fp = m.M(s + 4)
     blk = m.M(s + 8)
     rep = m.M(s + 7)
-    if fp != m.R(0x13) or rep[0] != REF or m.M(rep[1]) != (UNDF, 0):
+    hooked = m.M(rep[1]) if rep[0] == REF and m.M(rep[1])[0] == pimf.HOOK \
+        and 'allow_hook_off' not in pimf.INJECTED else None
+    if fp != m.R(0x13) or rep[0] != REF or m.M(rep[1]) != (UNDF, 0) and not hooked:
         raise Unreached('allow_shoen_resource_report: R13 %s, S + 4 %s, the Report tail %s: not run'
                         % (fmt(m.R(0x13)), fmt(fp), fmt(rep)))
     bits = [m.M(blk[1] + 1 + i)[1] for i in range(8)]
@@ -2117,6 +2136,12 @@ def allow_report_arm(m, s):
     m.setM(c + 1, (REF, v1))
     m.setM(s + 7, (REF, v1))
     m.setM(rep[1], (pimf.LIST, c))
+    if hooked:
+        # (a goal waiting on the stream woken, 2c46 2c33 0a57 .. 0b24: F4
+        # thirty-third milestone, OBSERVED ipl:boot/0 199930689.  Injection
+        # 'allow_hook_off')
+        from unify import wake
+        wake(m, hooked[1])
     if 'allow_state_off' not in pimf.INJECTED:
         st = m.M(s + 1)
         m.setM(s + 1, (st[0], st[1] & ~SH_WAIT_RES))

@@ -375,6 +375,18 @@ def b_vector_element_5000(m):
         m.setA(w4, v)
         end_two_cells(m)
         return
+    if v[0] & 1 and raw[0] == REFx and m.M(raw[1])[0] in (UNDF, 0x0a, 0x0b, 0x0c, 0x28) \
+            and 'bve_refx_var_off' not in pimf.INJECTED:
+        # (a REFx to a variable, a merger's input: handed back as it is; F4
+        # thirty-third milestone, OBSERVED ipl:boot/0 199896202, HELD 37
+        # words .. 4d7b 0df3 0e35 0e36 0e32 502f .. 3e01 5004-5006.
+        # Injection 'bve_refx_var_off')
+        m.setM(base + i[1], raw)
+        size_r03(m, v, n)
+        m.setA(m.z, raw)
+        m.setA(w4, v)
+        end_two_cells(m)
+        return
     if v[0] & 1 and raw[0] == REFx and 'bve_refx_atomic_off' not in pimf.INJECTED:
         ev, erefs = sderef(m, raw)
         if ev is not None and all(r[0] == REFx for r in erefs) and ev[0] & ~1 in (INT, pimf.ATOM):
@@ -464,6 +476,16 @@ def b_vector_element_5000(m):
         # value with its MRB off, or a pointer with its MRB on.  INFERENCE
         # for a chain not listed.  Injection 'bve_rows_off' (the old raise)
         ev, erefs = sderef(m, raw, hooked=(0x0a, 0x0b, 0x0c, 0x28))
+        if ev is not None and ev[0] == 0x26 and raw[0] == REF and len(erefs) == 1 \
+                and 'bve_refo_code_off' not in pimf.INJECTED:
+            # (a REFo to a code: 199976394, HELD .. 0e13 502f 5003 3df6 3df7
+            # 3e13 ..: the code, nothing freed; injection 'bve_refo_code_off')
+            m.setM(base + i[1], ev)
+            size_r03(m, v, n)
+            m.setA(m.z, ev)
+            m.setA(w4, v)
+            end_two_cells(m)
+            return
         if ev is None or ev[0] < 0x20:
             words = erefs[1:] + [ev if ev is not None else (REFx, 0)]
             for r, nx in zip(erefs, words):
@@ -471,7 +493,8 @@ def b_vector_element_5000(m):
                     break
                 free_refo(m, r, VECT1)
             t = (REFx, erefs[-1][1]) if ev is None else (ev[0] & ~1, ev[1]) \
-                if ev[0] & ~1 in (INT, pimf.ATOM) else mrb_on(ev)
+                if ev[0] & ~1 in (INT, pimf.ATOM) or ev == (VECT0, 0) and 'bve_refo_empty_off' not in pimf.INJECTED \
+                else mrb_on(ev)     # ({} as it is, 3e02: 199976421; 'bve_refo_empty_off')
             m.setM(base + i[1], t)
             size_r03(m, v, n)
             m.setA(m.z, t)

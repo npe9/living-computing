@@ -1746,6 +1746,8 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # the same at element 2, Len (boot/0 4172: 5417 'call 5728',
             # return 5418; as above)
             ('bb_susp_frame_so2', {0x5418}, 'END_PENDING_FRAMES'),
+            # and at element 4, S2 (199977356: 5423 'call 5728')
+            ('bb_susp_frame_so4', {0x5424}, 'END_PENDING_FRAMES'),
             # 572e 'MDR1 <- select d; opd9 <- XR' (WRBF clear, EM1 1d, with a
             # long JMPF to 572f): select d = W1d, the element's REF that the
             # tag case 0e12 left there (LONG_EM1_FREE_W_WORDS, as 0e0b /
@@ -2084,6 +2086,17 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # resources handed back, 15c7-15d1): the same readings
             ('fp_end_shift', {0x1573, 0x14ae}, 'GSET_SHIFT_WORDS'),
             ('fp_end_borrow', {0x15ca}, 'CND1_WORDS'),
+            # create_shoen with {MinPrio, MaxPrio}, {MinNode, NumNode} (kernel
+            # shoen.kl1's execute/9; ipl:boot/0 199992950): 16be MaxPrio -
+            # MinPrio, its exception 16bf -> 1736 on a borrow (as 1699 tests
+            # the plain form's); 16d0 the priority entry's shift; 16d8 the
+            # second node element's tag test (EM1 1), its goto 16dd over the
+            # suspension 16d9-16dc, as 16c6's branch to 16cb for the first
+            ('cs_two_range', {0x16be}, 'CND1_WORDS'),
+            ('cs_two_shift', {0x16d0}, 'GSET_SHIFT_WORDS'),
+            ('cs_two_jmpf8', {0x16d8}, 'JMPF8_SETUP_GOTO_WORDS'),
+            # (ExcepMask unbound there: 16e2's 'call 0d89' inside 16a9's call)
+            ('bb_susp_frame_cs_two', {0x16e3, 0x16aa}, 'END_PENDING_FRAMES'),
             # %supply_resource (4812 -> 1000, the packet add_shoen_resource
             # sent): 101f alf_overflow on 101e's set_alf add (as 1329).
             # (The twelfth milestone wrote 1020's condition as 'EM1 20': a
@@ -2337,6 +2350,9 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
             # a packed guard entry runs its own branch (199878605, 199878607)
+            # hash_on_constant through a REF (199977653): the S stage's
+            # dereference, as switch_on_constant's and pimm.py's g_word
+            'hoc_deref': ('X_TDAR_DEREF', 'hash_on_constant'),
             'module_at_entry': ('S_OTHER_AT_ENTRY', 'module'),
             'watom_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_atom'),    # 199879941, a REFx to an ATOMx
             'code_at_entry': ('S_OTHER_AT_ENTRY', 'code'),

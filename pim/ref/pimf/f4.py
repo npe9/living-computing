@@ -118,6 +118,20 @@ def string_operation_5400(m):
             from vector import VECT1
             free_refo(m, w, VECT1)
             e[i] = w = c
+        elif w[0] == REF and c[0] & ~1 == STRG and 'so_elem_strgx_off' not in pimf.INJECTED:
+            # (a STRGx: 0e03, nothing freed: F4 thirty-third milestone,
+            # OBSERVED ipl:boot/0 199977813; injection 'so_elem_strgx_off')
+            e[i] = w = c
+        elif w[0] == REF and c[0] == REF and m.M(c[1])[0] in (STRG, INT) \
+                and 'so_elem_chain2_off' not in pimf.INJECTED:
+            # (two REFo: both cells freed in order, 0e00 0df7-0dfa 0e10 0dfb:
+            # 199977823; injection 'so_elem_chain2_off')
+            from guards import free_refo
+            from vector import VECT1
+            v2 = m.M(c[1])
+            free_refo(m, w, VECT1)
+            free_refo(m, c, VECT1)
+            e[i] = w = v2
         if w[0] & ~1 in (REF, UNDF) or w[0] in (0x0a, 0x0b, 0x28):
             raise Unreached('string_operation: an element %s (the suspension) not run' % fmt(w))
     p1, s1, ln, p2, s2 = e
@@ -414,7 +428,9 @@ def apply_1aa6(m):
         if argv and argv[0] == REF and (pimf.VECT0 < m.M(argv[1])[0] or m.M(argv[1])[0] == pimf.VECT0
                      # (VECT0o, an empty Argv: 199342872; 'apply_deref0_off')
                      and 'apply_deref0_off' not in pimf.INJECTED) \
-                and m.M(argv[1])[0] <= pimf.VECT0 + 12 \
+                and (m.M(argv[1])[0] <= pimf.VECT0 + 12
+                     # (a long one: 199934197; 'apply_deref_long_off')
+                     or m.M(argv[1])[0] == pimf.VECT and 'apply_deref_long_off' not in pimf.INJECTED) \
                 and not m.M(argv[1])[0] & 1:
             w, argv = argv, m.M(argv[1])
             free_refo(m, w, pimf.VECT0 + 2)

@@ -136,14 +136,25 @@ def marked(m, n, unbound=False):
         free_refo(m, w, FREE_STAMP)
         m.setA(n, v)
         return v
+    if unbound and w[0] == REF and m.M(w[1])[0] == REF and m.M(m.M(w[1])[1])[0] in (0x0a, 0x0b, MHOOK) \
+            and 'pmv_chain2_hook_off' not in pimf.INJECTED:
+        # (two REFo to a hooked variable the same: 199978934; injection
+        # 'pmv_chain2_hook_off')
+        v = (REFx, m.M(w[1])[1])
+        free_refo(m, w, FREE_STAMP)
+        m.setA(n, v)
+        return v
     v, refs = sderef(m, w)
     if unbound and v is not None and len(refs) == 1 and refs[0][0] == REF and v[0] == pimf.COD \
             and 'pmv_refo_code_off' not in pimf.INJECTED:
         # (a REFo to a code: the code as it is, its cell lost: F4
         # thirty-third milestone, OBSERVED ipl:boot/0 199831244, HELD 6
         # words 3278 3279 327a 327b 3273 3296.  Injection 'pmv_refo_code_off')
-        # 3279's push is undone on R19 (3273) but the cell keeps the link
-        m.setM(refs[0][1], m.R(0x19))
+        # 3279's push is undone on R19 (3273) but the cell keeps the link;
+        # write_marked_value's 3255 puts the code back (199925070; injection
+        # 'wmv_refo_code_lost')
+        if m.name != 'write_marked_value' or 'wmv_refo_code_lost' in pimf.INJECTED:
+            m.setM(refs[0][1], m.R(0x19))
         m.setA(n, v)
         return v
     if unbound and v is not None and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
@@ -713,5 +724,11 @@ def otherwise_1c00(m):
     """SUSPF clear: on (1c00-1c01, HELD 391); set: the goal suspends, as
     suspend with the instruction's own operands (1c02 -> 1c08, HELD 931)"""
     if not m.s.flags.get('SUSPF'):
+        if 'xr_otherwise_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (read at ipl:boot/0 199956869,
+            # wait_value 3547, seven instructions on): the held XR after
+            # 1c00 1c01 is as before.  INFERENCE, compared with the held XR
+            # at every boundary.  Injection 'xr_otherwise_off'
+            pimf.xr_carry(m)
         return
     suspend(m, m.x, m.label())

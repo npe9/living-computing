@@ -88,6 +88,8 @@ def fail_alt_plus1(m):
     alt = m.R(0x11)
     m.setR(4, (alt[0], alt[1] + 1))
     m.npc = alt[1]
+    if 'xr_otherwise_off' not in pimf.INJECTED:
+        m.xr = alt          # (3971 / 3986 'XR <- R11', mekbn)
 
 
 def fail_alt(m):
@@ -213,7 +215,17 @@ def switch_on_non_list_3300(m):
     # to a HOOKx (a hooked variable, shared) is noted as an unbound one
     # (R18 := the REFx, A[x] kept).  Injection 'sonl_refx_hookx_off'
     if v is None:
-        if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+        if len(refs) > 2 and all(r[0] == REF for r in refs) and m.M(refs[-1][1])[0] == UNDF \
+                and 'sonl_chain_unbound_off' not in pimf.INJECTED:
+            # (longer, 24b3-24b5 once per REFo: the cells but the last on R19
+            # at once, linked through their own REFo; F4 thirty-third
+            # milestone, OBSERVED ipl:boot/0 199933393, four REFo, HELD 23
+            # words.  Injection 'sonl_chain_unbound_off')
+            m.setM(refs[-2][1], m.R(0x19))
+            m.setR(0x19, refs[0])
+            m.setA(m.x, refs[-1])
+            m.w10 = refs[-1]
+        elif len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
                 and m.M(refs[1][1])[0] == UNDF and 'sonl_chain2_unbound_off' not in pimf.INJECTED:
             # F4 twenty-seventh milestone (OBSERVED ipl:boot/0 13474931, a
             # chain of two REFo to an unbound variable, HELD 21 words 3318
@@ -490,7 +502,8 @@ def wait_38c0(m):
         m.setA(m.x, w)
         note_suspension(m, w)
         return
-    v, refs = sderef(m, w, mhook=True)
+    v, refs = sderef(m, w, mhook=True, hooked=() if w[0] != REFx or 'wait_refx_chain2_hook_off' in pimf.INJECTED
+                     else (0x0a, 0x0b))     # (199886009: two REFx to a HOOKx; injection 'wait_refx_chain2_hook_off')
     if v is None:
         if 'wait_unbound_off' in pimf.INJECTED:
             raise Unreached('wait on an unbound variable')
@@ -738,8 +751,18 @@ def wait_atom_3960(m):
             # 3945 3905 3907-3909; injection 'watom_ref_mrb_off')
             fail_alt(m)
             return
+        if refs[0][0] == REFx and v[0] == ATOM | 1 and v[1] != m.c24 and 'watom_refx_fail_off' not in pimf.INJECTED:
+            # (another ATOMx through a REFx: A[x] := the atom, MRB off, the
+            # fail exit R11 + 1; F4 thirty-third milestone, OBSERVED
+            # ipl:boot/0 199879941, 199882100, HELD 3964-3967.  Injection
+            # 'watom_refx_fail_off')
+            m.setA(reg, (ATOM, v[1]))
+            fail_alt_plus1(m)
+            return
         w = v
-    if w[0] == ATOM and w[1] != m.c24 and not refs_ and 'watom_fail_off' not in pimf.INJECTED:
+    if (w[0] == ATOM and w[1] != m.c24
+            # (an INTo the same, 3970 3971 3973: 199943895; 'watom_int_fail_off')
+            or w[0] == INT and 'watom_int_fail_off' not in pimf.INJECTED) and not refs_ and 'watom_fail_off' not in pimf.INJECTED:
         # F4 thirty-third milestone (OBSERVED ipl:boot/0 199274025, another
         # ATOMo held directly, HELD 3960 3961 3985-3987): the fail exit
         # R11 + 1.  Injection 'watom_fail_off'

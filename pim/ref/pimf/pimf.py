@@ -1143,7 +1143,9 @@ def proceed_slit(m):
     current entry's cell is written only when it is left).  VPIM
     f_HigherPriorityGoal + i_DequeueNewGoal (HELD-SOURCE for the algorithm)."""
     pstr = m.s.w1f[1]
-    if pstr == 1 << 20:
+    # (bit 16 too, a goal above waiting: the packets first, then the switch:
+    # 199930397; injection 'pk_high_off')
+    if pstr == 1 << 20 or pstr == 1 << 20 | PSTR_HIGH_PRIO and 'pk_high_off' not in INJECTED:
         # F4 twelfth milestone: the packet event arm (shoen.packet_event_arm)
         return shoen.packet_event_arm(m)
     if pstr == 1 << 19:
