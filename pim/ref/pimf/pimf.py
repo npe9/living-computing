@@ -418,6 +418,12 @@ def put_structured_constant_31db(m):
             # write seen on the held words)
             w = (w[0] | 1, w[1])
             m.setM(m.label(), w)
+        elif w[0] == REF and 'psc_refo_off' not in INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 191744620, HELD
+            # 1 word 31db): a REFo (the module's constant not yet bound):
+            # A[x] := it marked; the label cell is NOT written back (31dc
+            # not run, unlike the structure above).  Injection 'psc_refo_off'
+            w = (REF | 1, w[1])
         else:
             raise Unreached('put_structured_constant of %s: the MRB-off arm not run' % fmt(w))
     m.setA(m.x, w)

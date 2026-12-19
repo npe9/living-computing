@@ -45,7 +45,7 @@ mark_element.
 """
 import pimf
 from pimf import routine, Unreached, sx16, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, VDESC, VECT, VECT0, COD
-from guards import FREE_STAMP, sderef, note_suspension, fail_alt_plus1, free_refo
+from guards import FREE_STAMP, sderef, note_suspension, fail_alt, fail_alt_plus1, free_refo
 from unify import chain_end
 
 
@@ -258,6 +258,16 @@ def guard_operand(m, r, keep_list_ref=False):
             m.setA(r, v)
             free_refo(m, refs[0], FREE_STAMP)
             return v
+        if keep_list_ref and len(refs) == 1 and refs[0][0] == REF and v[0] == pimf.ATOM \
+                and 'wl_refo_atom_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 190458965, HELD
+            # 3 words 39f8 39f9 3940): wait_list through one REFo to an
+            # ATOMo ([]): the same collection, then the fail.  Other values
+            # NOT run.  Injection 'wl_refo_atom_off' (the old raise)
+            m.setA(r, v)
+            free_refo(m, refs[0], FREE_STAMP)
+            m.refo_fail = True          # 3940's own end word: R04 := R11, not + 1
+            return v
         raise Unreached('%s through %s, not run' % (m.name, fmt(refs[0])))
     return v
 
@@ -275,11 +285,12 @@ def end_word(m, a):
 
 @routine('wait_list')
 def wait_list_39e0(m):
+    m.refo_fail = False
     v = guard_operand(m, m.x, keep_list_ref=True)
     if v is None:
         return
     if v[0] & ~1 != LIST:
-        fail_alt_plus1(m)
+        (fail_alt if m.refo_fail else fail_alt_plus1)(m)
         return
     m.setR(2, v)
 

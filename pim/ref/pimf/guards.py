@@ -453,6 +453,19 @@ def wait_38c0(m):
                 and 'refx_mrb_off' not in pimf.INJECTED:
             m.setA(m.x, refx_value(v))      # other tags through a REFx NOT run
             return
+        if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF and v[0] == STRG \
+                and 'wait_chain2_strg_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 191743676, HELD
+            # 2 words 38d8 38ec): a chain of two REFo to an MRB-off string:
+            # A[x] := the string; 38ec writes R19's word into the last
+            # reference's cell and points R19 at the first one's, which
+            # still holds {REFo, the last}: both cells freed by one write.
+            # Other values at the end NOT run.  INFERENCE (one case).
+            # Injection 'wait_chain2_strg_off' (the old raise)
+            m.setA(m.x, v)
+            m.setM(refs[1][1], m.R(0x19))
+            m.setR(0x19, (FREE_STAMP, refs[0][1]))
+            return
         if len(refs) != 1 or refs[0][0] != REF:
             raise Unreached('wait: chain %s to %s' % (refs, fmt(v)))
         m.setA(m.x, v)
@@ -525,6 +538,11 @@ def wait_integer_39a0(m):
         m.setA(m.x, v)
     elif refs:
         wait_ref(m, m.x, refs, v, refx_free=True)
+    if m.c16 & 0x8000 and v == (INT, sx16(m.c16) & M32) and 'wint_neg_equal_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 191745414, HELD 3
+        # words 39a0 39a1 3985): the constant -1 against ffffffff: equal,
+        # the 16-bit constant sign-extended.  Injection 'wint_neg_equal_off'
+        return
     if m.c16 & 0x8000:
         if v[0] == INT and v[1] in (m.c16, sx16(m.c16) & M32) or 'wait_int_neg_off' in pimf.INJECTED:
             raise Unreached('wait_integer: a negative constant')

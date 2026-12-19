@@ -146,6 +146,11 @@ def scsi_where_61b2(m):
     m.setM(c, (VECT4, v))
     m.setM(c + 1, NIL)
     m.setA(m.x, (LIST, c))
+    if 'scsi_where_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: 61b5 MAR1 := a4, 61b6 MDR2 := [a4],
+        # 61c4 W10 := it (mekbn rtl): pecx (OBSERVED {INT, 1}, ipl:boot/0
+        # 191744716).  Injection 'scsi_where_w10_off'
+        m.w10 = m.M(PECX)
 
 
 # -- second milestone: scsi_command, scsi_abort, scsi_reset, scsi_bus_reset --
@@ -469,7 +474,10 @@ def _fep_shape(m, v, e):
     if not (v[0] == pimf.VECT or v[0] == pimf.VECT | 1 and 'scsi_cmd_vectx_off' not in pimf.INJECTED) \
             or vector_parts(m, v)[1] != 7:
         return 'the command vector'
-    if unit != (INT, FEP_UNIT):
+    if unit[0] == INT and unit[1] != FEP_UNIT and 'scsi_absent_off' not in pimf.INJECTED:
+        if any(m.M(a)[0] != pimf.ATOM for a in (DONE_LIST, 0xa0000054, BUSY_HEAD, 0xa0000058)):
+            return 'a unit other than 7 with a command queued (6311)'
+    elif unit != (INT, FEP_UNIT):
         return 'a unit other than 7 (65f8 -> 6602)'
     if lun[0] != INT or not 0 <= lun[1] <= 1:
         return 'LUN %s (only LUN 0 and 1 run: identify c0 + LUN; 666d LUN - 4)' % fmt(lun)
@@ -575,6 +583,9 @@ def fep_command(m):
         raise Unreached('scsi_command: the vector MRB on (not freed), not run')
     # (a VECTx, shared: not freed; F4 twenty-third milestone, OBSERVED
     # MODEL-STARTED f4_segments 1282 / 2023)
+    if unit != (INT, FEP_UNIT):
+        absent_unit(m, rec)
+        return
     # (10 : 5c) / (10 : 56) empty = {ATOM, 0}; a record held = {ATOMx, rec}
     if m.M(DONE_LIST)[0] != pimf.ATOM and 'scsi_fep_queue_off' not in pimf.INJECTED:
         # 6662-6668 -> 6242-624b, 624e: (10 : 5c) holds a command already
@@ -599,6 +610,36 @@ def fep_command(m):
         m.npc = m.pc + 2
         return
     fep_send(m, rec)
+    m.setR(0xe, (INT, 0))
+    m.setR(4, (pimf.COD, m.pc + 3))
+    m.npc = m.pc + 2
+
+
+def absent_unit(m, rec):
+    """F4 thirty-third milestone (OBSERVED ipl:boot/0 191747837, TEST UNIT
+    READY to unit 0, HELD 65f5-65f9 6602-6604, 60c4 60c6 6660 60c7-60c9
+    6380-639d, 60ca 630b 6214-621d 622c-6234 60cb 6311 ..; GMI clear, OURS:
+    f4_count): a unit that is not the FEP's has no path to a device in the
+    held words: c13 := 2 (6603) and the record completes at once (6380):
+    the three goals get their first arguments, Data (c07), the Result c13 <<
+    16 | c14 << 8 | c12 (20c00: completion code c, the select time-out of
+    VPIM's _SCSI table as synth_scsi's OUTPUTS) and the transferred count c10,
+    and are pushed in that order (4d1a); the record goes back on (10 : 5d)
+    (621c / 621d).  Injections 'scsi_absent_off' (the old raise),
+    'scsi_absent_result' (VPIM's PIM/s 20d00)"""
+    import shoen
+    m.setM(rec + 0x13, (INT, 2))
+    code = (2 << 16 | m.M(rec + 0x14)[1] << 8 | m.M(rec + 0x12)[1])
+    if 'scsi_absent_result' in pimf.INJECTED:
+        code = SIMPLE_TIME_OUT
+    for k, w in ((4, m.M(rec + 7)), (6, (INT, code)), (5, m.M(rec + 0x10))):
+        g = m.M(rec + k)[1]
+        m.setM(g + 1, w)
+        shoen._push_prio(m, g)
+    _push(m, CMD_LIST, rec)
+    m.setM(CMD_LIST, (INT, rec))
+    refilled = getattr(m, 'last_pop_refilled', False)
+    m.setR(3, (INT, pimf.M32 if refilled else 0xd))
     m.setR(0xe, (INT, 0))
     m.setR(4, (pimf.COD, m.pc + 3))
     m.npc = m.pc + 2

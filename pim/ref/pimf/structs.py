@@ -331,7 +331,12 @@ def read_variable_34a0(m):
             m.setM(sp[1], v)
             retag_r19(m)
             free_refo(m, c, FREE_STAMP)
-        elif t[0] == REF and m.M(t[1])[0] == UNDF and 'rv_chain2_unbound_off' not in pimf.INJECTED:
+        elif t[0] == REF and (m.M(t[1])[0] == UNDF
+                              # (a merger input {MGHOK, rec}: the same 10
+                              # words, OBSERVED ipl:boot/0 191143102;
+                              # injection 'rv_chain2_mghok_off')
+                              or m.M(t[1])[0] == 0x28 and 'rv_chain2_mghok_off' not in pimf.INJECTED) \
+                and 'rv_chain2_unbound_off' not in pimf.INJECTED:
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 146682101, a
             # REFo to a REFo to an unbound variable, HELD 10 words 34a0-34a2
             # 3498 3499 3440 3498 3499 3452 3458): both cells pushed (3498 /
@@ -346,6 +351,20 @@ def read_variable_34a0(m):
             m.setA(m.x, t)
             m.setM(sp[1], t)
             m.setM(t[1], m.M(t[1]))
+            retag_r19(m)
+            free_refo(m, c, FREE_STAMP)
+        elif t[0] == REF and m.M(t[1])[0] == REF | 1 and refx_chain_end(m, m.M(t[1])) is not None \
+                and 'rv_chain2_refx_hook_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 184881040, a
+            # REFo to a REFo to a REFx to a hooked variable, HELD 13 words
+            # 34a0-34a2 3498 3499 3440 3498 3499 3441 3456 3457 3472 3473):
+            # both cells pushed, 3456 / 3457 undo the second push (as
+            # rv_chain2_refx_atomic's): the first cell freed; A[x] and the
+            # cell := {REFx, the variable} (as rv_refo_refx_unbound's).
+            # INFERENCE (one case).  Injection 'rv_chain2_refx_hook_off'
+            v = (REF | 1, refx_chain_end(m, m.M(t[1])))
+            m.setA(m.x, v)
+            m.setM(sp[1], v)
             retag_r19(m)
             free_refo(m, c, FREE_STAMP)
         elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x0c, 0x28):
@@ -641,8 +660,18 @@ def set_vector_element_5007(m):
         return
     if orefs:
         if orefs[0][0] != REF:
-            raise Unreached('set_vector_element: old element through a REFx')
-        free_refo(m, orefs[0], VECT1)
+            if 'sve_old_refx_off' in pimf.INJECTED:
+                raise Unreached('set_vector_element: old element through a REFx')
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 191746682,
+            # 191746764, HELD 34 words 5007 .. 502e 4d70-4d73 4d7b 0df3 0e35
+            # 0e36 0e24 502f ..): the old element one REFx from its value:
+            # nothing freed, A[w4] := the value (refx_value: an INT's MRB
+            # dropped).  Injection
+            # 'sve_old_refx_off' (the old raise)
+            from guards import refx_value
+            ov = refx_value(ov)
+        else:
+            free_refo(m, orefs[0], VECT1)
     m.setA(w4, ov)
     m.setA(w5, v)
     # R03 := n with the vector word's tag for a short vector (F4 seventh

@@ -1602,6 +1602,21 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # b_shift_right's (boot/0 760056, x a REFo to an unbound
             # variable: 2994 'call 0d87', return 2995)
             ('bb_susp_frame_bshr', {0x2995}, 'END_PENDING_FRAMES'),
+            # F4 thirty-third milestone: predicate_to_code's x (its 'call
+            # 0d87' at 1ae4; boot/0 191143235)
+            # 0da5, the dereference column's ATOMx row ('w3 <- MAR2 ..;
+            # MDR2 <- [MAR2++]; return', bit for bit 0da4's word): ADF 3 as
+            # 0da3's and 0dc4's (boot/0 191180459, predicate_to_code's Name
+            # through a REFx); INFERENCE, word-scoped
+            ('deref_adf3_0da5', {0x0da5}, 'ADF3_WORDS'),
+            # the merger's output itself a merger input (boot/0 191746458):
+            # 3d4d is 3d64's word less its store: the pair (mdr1, mar1);
+            # INFERENCE, word-scoped
+            ('merger_out_adf3', {0x3d4d}, 'ADF3_WORDS'),
+            ('bb_susp_frame_p2c', {0x1ae5}, 'END_PENDING_FRAMES'),
+            # ... and its y (the 'call 0d88' at 1ae5; the D-code's second
+            # suspension, boot/0 191143321)
+            ('bb_susp_frame_p2c_y', {0x1ae6}, 'END_PENDING_FRAMES'),
             # set_string_element's x (operand 1) unbound (boot/0 760084:
             # 5062 'call 0d87', return 5063)
             ('bb_susp_frame_sse_x', {0x5063}, 'END_PENDING_FRAMES'),
@@ -2177,6 +2192,9 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             # F4 twenty-eighth milestone: write_marked_value on a REFx to a
             # HOOKo (boot/0 15260231; decision 32's row, as the others)
             'odpf0_refx_wmv_hooko': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0a)),   # 15260231
+            # F4 thirty-third milestone: write_marked_value on a REFx to an
+            # ATOMx (decision 32's row, as the others)
+            'odpf0_refx_wmv_atomx': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x03)),   # 191143119
             # an operand held directly, MRB off: MRP false (setup.S_OTHER_ROW_MRP;
             # switch_on_non_atom on a VECT2o, 68014)
             'sona_direct_mrp': ('S_OTHER_ROW_MRP', 'switch_on_non_atom'),
@@ -2550,6 +2568,7 @@ def idle_word():
     return (EXEC_SELF[0], 0x60 << 24) if IDLE_PROCEED[0] else EXEC_SELF
 
 NO_VECT_UNIFIER = [False]
+GMI_UNSET = [False]         # injection 'gmi_unset': 60c7's flag left without a value
 NO_LIST_UNIFIER = [False]
 
 # Owner decision 25 (2026-12-11, docs/pu_fast_plan.md; ref/pu/readme/f4.md
@@ -2640,7 +2659,13 @@ BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               # variable (x; boot/0 15191589, owner decision 31's unbound
               # row): continuation 26c / 26d (free: named by no S2
               # immediate, f4_ahead2 dsites)
-              0xc1: dict(name='b_subtract', form='astage', at=0x26c)}
+              0xc1: dict(name='b_subtract', form='astage', at=0x26c),
+              # F4 thirty-third milestone: predicate_to_code on a REFo to an
+              # unbound Module (x; boot/0 191143235), a two-cell instruction
+              # (3 in, 1 out): 2f3 := jump 26e, the instruction at 26e /
+              # 26f, get_value 270, proceed 271 (free: named by no S2
+              # immediate, f4_ahead2 dsites)
+              0xf3: dict(name='predicate_to_code', form='jump', at=0x26e)}
 BB_SUSPEND_OFF = set()           # opcodes whose cells are left out
 BB_SUSPEND_CONT_OFF = set()      # opcodes whose A-stage rule / jump is left out
 BB_SUSPEND_GETV_OFF = set()      # opcodes whose get_value is left out
@@ -2981,6 +3006,12 @@ def deliver_reply(p, m):
     w = p.w.get(0x1f) or (0, 0)
     p.w[0x1f] = (w[0], w[1] | PSTR_NET)
     p.flags['slit_check'] = not WAKE_NO_SLIT[0]
+    if not GMI_UNSET[0]:
+        # F4 thirty-third milestone: 60c7's 'cond GMI' (scsi_command to a
+        # unit other than the FEP's, boot/0 191747837): clear, as
+        # synth_scsi's GMI_DEFAULT (OURS: no collection is in progress; the
+        # flag's writers 05c5 / 0700 are the collector's)
+        p.flags['GMI'] = False
     m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_NET)
     m.s.flags['slit_check'] = not WAKE_NO_SLIT[0]
 

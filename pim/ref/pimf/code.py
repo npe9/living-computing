@@ -232,7 +232,15 @@ def predicate_to_code_1ae4(m):
     for n, pos in ((m.x, 1), (m.y, 2), (m.z, 3)):
         w = _operand(m, n, pos)
         if w is None:
-            raise Unreached('predicate_to_code: suspend (not modelled)')
+            if 'p2c_suspend_off' in pimf.INJECTED:
+                raise Unreached('predicate_to_code: suspend (not modelled)')
+            # F4 thirty-third milestone (owner decision 25's standing rule;
+            # OBSERVED ipl:boot/0 191143235, Module unbound: 1ae4 0d87 ..
+            # 0de0 0dd9 4d80): the shared suspension.  Injection
+            # 'p2c_suspend_off' (the old raise)
+            import bodies
+            from guards import sderef
+            return bodies.body_builtin_suspend(m, m.A(n), sderef(m, m.A(n))[1], pos, ops)
         ops.append(w)
     mod, name, ar = ops
     if mod[0] != pimf.MOD:

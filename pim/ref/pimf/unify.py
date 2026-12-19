@@ -86,6 +86,27 @@ def unify(m, a, b):
         # free when the other side is a hooked variable (the wake), with
         # the same stamps.  Injection 'gv_free_hook_off'
         others = ('var',) if 'gv_free_hook_off' in pimf.INJECTED else ('var', 'hook')
+        if ka == 'hook' and kb == 'value' and len(ra) == 2 and ra[0][0] == REF and ra[1][0] == REF \
+                and len(rb) == 1 and rb[0][0] == REF and wb[0] < 0x20 and not wb[0] & 1 \
+                and m.M(wa[1])[0] & ~1 == HOOK and 'gv_hook_chain2_order_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 191743408, HELD
+            # 56 words 38b8 .. 0cf8 0cf9 38b9 38ba 0c0c 0c15 0e38 0e75 0e62
+            # 0e76 ..): A[x] two REFo from its hooked variable and A[y] one
+            # REFo to its value: A[x]'s S-stage walk (0cf9, R19 := {REFo,
+            # cell}) frees its first cell before A[y]'s (0e76), then the
+            # bind through the second.  Injection 'gv_hook_chain2_order_off'
+            # (bind_hook's free, after A[y]'s)
+            free_refo(m, ra[0], REF)
+            ra = ra[1:]
+        if ka == 'value' and kb == 'merger' and len(ra) == 1 and ra[0][0] == REF \
+                and (wa[0] == LIST or wa[0] in (0x14, 0x16)) and 'gv_merger_value_free_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 191746448, HELD
+            # 74 words 38b8 0cda 0cdb 0d48 38b9 ..): a LISTo through one
+            # REFo onto a merger input: A[x]'s cell freed by its S-stage row
+            # (0d48), so it is the merger arm's next variable (3d01's pop).
+            # (A VECT2o / 3o the same, 0d4a; 191747941.)
+            # Injection 'gv_merger_value_free_off' (the cell kept)
+            free_refo(m, ra[0], None)
         for k, w, r, ko, tag in ((ka, wa, ra, kb, None), (kb, wb, rb, ka, VECT1o)):
             if k == 'value' and ko in others and len(r) == 1 and r[0][0] == REF \
                     and w[0] < 0x20 and not w[0] & 1:
@@ -353,6 +374,19 @@ def unify(m, a, b):
         # the hook-var arm below: [A[y]'s cell] := {REFo, A[x]'s cell}, the
         # hook stays.  Injection 'gv_hook_xchain2_var_off' (the old raise)
         free_refo(m, ra[0], REF)
+        m.setM(wb[1], (REF, wa[1]))
+    elif ka == 'hook' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
+            and ra[0][0] == REF and len(rb) > 1 and all(r[0] == REF for r in rb) \
+            and m.M(wa[1])[0] & ~1 == HOOK and 'gv_hook_var_ychain_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 184888989, HELD 35
+        # words 38b0 38b1 0cd8 0cd9 0d32 38b2 38b3 0c0c 0c15 0e38 0e75 (0e60
+        # 0e3d-0e40) x2 0e72 .. 2e7a): A[x] one REFo from its hooked
+        # variable, A[y] three REFo from an unbound one: each of A[y]'s
+        # cells but the last freed in chain order (0e3d, R19 := {VECT1o,
+        # cell}), then the hook-var arm below.  INFERENCE (one case, n 3; n
+        # 2 is the same loop run once).  Injection 'gv_hook_var_ychain_off'
+        for r in rb[:-1]:
+            free_refo(m, r, VECT1o)
         m.setM(wb[1], (REF, wa[1]))
     elif ka == 'hook' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and (rb[0][0] == REF
@@ -691,7 +725,9 @@ def merger_bind(m, strm_mrb, c, v):
         import vector
         parts = vector.vector_parts(m, v)
         if parts is not None:
-            return merger_vector(m, c, rec, v, parts)
+            v = merger_vector(m, c, rec, v, parts)
+            if v is None:
+                return
     while True:
         if v[0] & ~1 != LIST:
             raise Unreached('merger input bound to %s: not run' % fmt(v))
@@ -702,6 +738,42 @@ def merger_bind(m, strm_mrb, c, v):
 
 MERGER_CODE = 0x210         # 3d6d's immediate: the goal's {COD, 210} (decision 11)
 MERGER_PRIO = 0xffffffff    # the goal's priority word (4d1a; u3e_merger 'vect2')
+
+
+def merger_goal(m, a1, a2):
+    """3d6a-3d78, 4d1a: a goal off R1b {GOAL, 2}, a1, a2, {COD, 210},
+    priority ffffffff, R13, pushed on that priority's goal-stack entry
+    (merger_vector's docstring)"""
+    import shoen
+    e, cur = pimf.prio_entry(m, MERGER_PRIO), pimf.prio_entry(m, m.R(0x12)[1])
+    other = e == cur and 'merger_vect_push_off' not in pimf.INJECTED
+    if not other and (m.s.flags.get('slit_check') or m.s.w1f[1] & pimf.PSTR_HIGH_PRIO
+                      or e == cur or m.M(e) != pimf.NIL):
+        raise Unreached('merger vector: the goal stack not in the run arm (4d1a-4d2c)')
+    a = m.R(0x1b)[1]
+    link = m.M(a)
+    if link[0] == pimf.ATOM:
+        raise Unreached('merger vector: the R1b refill 3350 not run')
+    m.setR(0x1b, link)
+    m.setM(a, (pimf.GOAL, 2))
+    m.setM(a + 1, a1)
+    m.setM(a + 2, a2)
+    m.setM(a + 12, (pimf.COD, MERGER_CODE))
+    m.setM(a + 13, (pimf.INT, MERGER_PRIO))
+    m.setM(a + 14, m.R(0x13))
+    if other:
+        shoen._push_prio(m, a)
+    else:
+        m.setM(a + 15, m.M(e))
+        m.setM(e, (HOOK, a))
+        m.setM(pimf.HPR, (REF, e))
+        m.setM(e + 1, (REF, cur))
+        m.setM(cur + 2, (REF, e))
+        m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
+        m.s.flags['slit_check'] = True
+    crr = m.R(0x15)
+    m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
+    m.setR(0x16, (pimf.INT, m.R(0x16)[1] + 1))
 
 
 def merger_vector(m, c, rec, v, parts):
@@ -719,7 +791,10 @@ def merger_vector(m, c, rec, v, parts):
     tag, 0}.  Only n = 2 with REFo elements and an unbound first one is
     run; the rest raise.  Injection 'merger_vect_off' (the old raise)."""
     base, n = parts
-    if v[0] & 1 or n != 2:
+    # (n 3: F4 thirty-third milestone, OBSERVED ipl:boot/0 191745124, HELD
+    # 160 words, the element loop 3dac-3db4 run twice; injection
+    # 'merger_vect3_off')
+    if v[0] & 1 or n != 2 and (n != 3 or 'merger_vect3_off' in pimf.INJECTED):
         raise Unreached('merger input bound to %s (n %d): only a VECT2o run' % (fmt(v), n))
     for i in range(n - 1, 0, -1):
         e = m.M(base + i)
@@ -727,7 +802,16 @@ def merger_vector(m, c, rec, v, parts):
             raise Unreached('merger vector: element %s not a REFo, not run' % fmt(e))
     e0 = m.M(base)
     kind, t, refs = chain_end(m, e0)
-    if e0[0] != REF or kind != 'var' or m.M(t[1])[0] != UNDF:
+    # (a REFo to a LISTo: F4 thirty-third milestone, OBSERVED ipl:boot/0
+    # 191747941, HELD 190 words .. 3dbc 3dbd 3d87 .. 0dfb 3d88 3d89 3dbe
+    # 3d09 3c43 ..: after the loop the first element's cell is freed
+    # ({VECT1o, cell}) and its list goes on as the input's next value;
+    # injection 'merger_vect_first_list_off')
+    first_list = kind == 'value' and e0[0] == REF and len(refs) == 1 and t[0] == LIST \
+        and 'merger_vect_first_list_off' not in pimf.INJECTED
+    if first_list:
+        reuse_list_check(m, t)
+    elif e0[0] != REF or kind != 'var' or m.M(t[1])[0] != UNDF:
         raise Unreached('merger vector: the first element %s (%s) not run' % (fmt(e0), kind))
     e, cur = pimf.prio_entry(m, MERGER_PRIO), pimf.prio_entry(m, m.R(0x12)[1])
     # F4 fourteenth milestone (OBSERVED, ipl:boot/0 385, 108 held words):
@@ -739,46 +823,41 @@ def merger_vector(m, c, rec, v, parts):
     if not other and (m.s.flags.get('slit_check') or m.s.w1f[1] & pimf.PSTR_HIGH_PRIO
                       or e == cur or m.M(e) != pimf.NIL):
         raise Unreached('merger vector: the goal stack not in the run arm (4d1a-4d2c)')
-    import shoen
     for i in range(n - 1, 0, -1):
         c2 = m.pop1()
         m.setM(c2, (MGHOK, rec))
-        a = m.R(0x1b)[1]
-        link = m.M(a)
-        if link[0] == pimf.ATOM:
-            raise Unreached('merger vector: the R1b refill 3350 not run')
-        m.setR(0x1b, link)
-        m.setM(a, (pimf.GOAL, 2))
-        m.setM(a + 1, m.M(base + i))
-        m.setM(a + 2, (REF, c2))
-        m.setM(a + 12, (pimf.COD, MERGER_CODE))
-        m.setM(a + 13, (pimf.INT, MERGER_PRIO))
-        m.setM(a + 14, m.R(0x13))
-        if other:
-            shoen._push_prio(m, a)
-        else:
-            m.setM(a + 15, m.M(e))
-            m.setM(e, (HOOK, a))
-            m.setM(pimf.HPR, (REF, e))
-            m.setM(e + 1, (REF, cur))
-            m.setM(cur + 2, (REF, e))
-            m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
-            m.s.flags['slit_check'] = True
-        crr = m.R(0x15)
-        m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
-        m.setR(0x16, (pimf.INT, m.R(0x16)[1] + 1))
+        merger_goal(m, m.M(base + i), (REF, c2))
     k = m.M(rec + 1)
     m.setM(rec + 1, (k[0], k[1] + n - 1))
+    if first_list:
+        free_refo(m, e0, VECT1o)
+        m.setR(3, (v[0], 0))
+        return t
     m.setM(t[1], (REF, c))
     m.setR(3, (v[0], 0))
+    return None
 
 
 def reuse_tail_bound(cdr, kind, t, refs):
     """the reuse arm's tail followed (F4 twenty-eighth milestone): one REFo
     to a bound LISTo (MRB off), the next message.  Other bound tails (a
-    longer chain, a LISTx, [], a vector) are NOT run"""
+    longer chain, a LISTx, a vector) are NOT run.  A LISTo held in the cons
+    itself (F4 thirty-third milestone, OBSERVED ipl:boot/0 191143233, HELD
+    134 words: 3d00-3d0d .. 3d65 3d09 twice, nothing freed between): the
+    next message too; injection 'merger_tail_list_off'"""
+    if not refs and cdr[0] == LIST and 'merger_tail_list_off' not in pimf.INJECTED:
+        return True
     return (kind == 'value' and cdr[0] == REF and len(refs) == 1 and t[0] == LIST
             and 'merger_reuse_loop_off' not in pimf.INJECTED)
+
+
+def reuse_tail_nil(cdr):
+    """the reuse arm's tail [] held in the cons itself: the message is the
+    last one (F4 thirty-third milestone, OBSERVED ipl:boot/0 190459021,
+    191040858, HELD 98 / 128 words: 3d00-3d0d, 3d63-3d65 the message as any
+    other, then 3c43-3c51, 3c00, 3c6f 3e53 3c70-3c82 3c94: merger_close's
+    words on the input).  Injection 'merger_tail_nil_off' (the old raise)"""
+    return cdr == pimf.NIL and 'merger_tail_nil_off' not in pimf.INJECTED
 
 
 def reuse_list_check(m, v):
@@ -790,7 +869,7 @@ def reuse_list_check(m, v):
     while True:
         cdr = m.M(v[1] + 1)
         kind, t, refs = chain_end(m, cdr)
-        if kind == 'var' and cdr[0] == REF:
+        if kind == 'var' and cdr[0] == REF or reuse_tail_nil(cdr):
             return
         if not reuse_tail_bound(cdr, kind, t, refs):
             raise Unreached('merger reuse arm: the tail %s (%s) not run' % (fmt(cdr), kind))
@@ -816,7 +895,8 @@ def merger_message(m, c, rec, v):
     if not (v[0] & 1):
         kind, t, refs = chain_end(m, cdr)
         loop = reuse_tail_bound(cdr, kind, t, refs)
-        if kind != 'var' and not loop or cdr[0] != REF:
+        last = reuse_tail_nil(cdr)
+        if not last and not loop and (kind != 'var' or cdr[0] != REF):
             raise Unreached('merger reuse arm: the tail %s (%s) not run' % (fmt(cdr), kind))
         var = m.pop1()
         m.setM(var, (UNDF, var))
@@ -824,6 +904,9 @@ def merger_message(m, c, rec, v):
         old = m.M(rec)
         m.setM(rec, (REF, var))
         merger_output(m, old, (LIST, cons))
+        if last:
+            merger_close(m, (REF, c))
+            return None
         if loop:
             # F4 twenty-eighth milestone (OBSERVED, ipl:boot/0 13476457,
             # get_bound_value, HELD 159 words: 3d01-3d0c, 3d0e-3d64, then
@@ -835,7 +918,7 @@ def merger_message(m, c, rec, v):
             # next pass's new variable (3d01's pop).  Injections
             # 'merger_reuse_loop_off' (the old raise),
             # 'merger_reuse_loop_keep' (the cell not freed)
-            if 'merger_reuse_loop_keep' not in pimf.INJECTED:
+            if refs and 'merger_reuse_loop_keep' not in pimf.INJECTED:
                 free_refo(m, cdr, VECT1o)
             return t
         m.setM(t[1], (REF, c))
@@ -941,6 +1024,17 @@ def merger_output(m, out, w):
         return
     # (a HOOKx too: F4 twenty-third milestone, OBSERVED MODEL-STARTED
     # f4_segments 1282 / 2023; injection 'merger_out_hookx_off')
+    if kind == 'merger' and len(refs) == 2 and refs[0][0] == REF and o[0] == REF \
+            and 'merger_out_merger_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 191746458, HELD 336
+        # words: 3d38 3d39 3d46-3d4e, 3d6a-3d78, 4d1a): the output is itself
+        # a merger's input: a goal at {COD, 210} is made as merger_vector's,
+        # a1 the new cons, a2 the input, so the unify happens later; the
+        # first reference's cell is freed (0df7, {VECT1o, cell}).  INFERENCE
+        # (one case).  Injection 'merger_out_merger_off' (the old raise)
+        free_refo(m, refs[0], VECT1o)
+        merger_goal(m, w, o)
+        return
     if kind != 'hook' or o[0] != REF or not (g[0] == HOOK or g[0] == HOOK | 1
                                              and 'merger_out_hookx_off' not in pimf.INJECTED):
         raise Unreached('merger output %s (%s) not run' % (fmt(o), kind))
@@ -1084,6 +1178,21 @@ def get_nil_3820(m):
         # goal woken, as get_integer's (bind_hook).  Injection
         # 'get_nil_hook_off'
         return bind_hook(m, w, refs, pimf.NIL)
+    if kind == 'hook' and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+            and 'get_nil_hook2_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 191040846, HELD 46
+        # words 3838 0cda 0cdb 0d52 0cf1-0cf5 0cf8 0cf9 3839 0c02 0c03 0c26
+        # 09fa ..): a hooked variable through two REFo: the first cell on
+        # R19 under the REFo's own tag (as the merger's above), then the
+        # bind and the wake as through one.  Injection 'get_nil_hook2_off'
+        free_refo(m, refs[0])
+        return bind_hook(m, w, refs[1:], pimf.NIL)
+    if kind == 'var' and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+            and 'get_nil_chain2_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 191175548, HELD 2
+        # words 3820 3821): an unbound variable through two REFo: the bind
+        # as through one, nothing freed.  Injection 'get_nil_chain2_off'
+        refs = refs[1:]
     if kind != 'var' or len(refs) != 1 or refs[0][0] != REF or 'get_nil_off' in pimf.INJECTED:
         raise Unreached('get_nil: %s (%s) through %s, not run' % (fmt(w), kind, [fmt(r) for r in refs]))
     m.setM(w[1], pimf.NIL)

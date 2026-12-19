@@ -755,7 +755,16 @@ def _new_string_cell(m, n):
         h = m.R(0x19)
         nxt = m.M(h[1])
         if nxt[0] == pimf.ATOM:
-            raise Unreached('new_string: R19 empty, the refill not run')
+            if 'ns_r19_refill_off' in pimf.INJECTED:
+                raise Unreached('new_string: R19 empty, the refill not run')
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 191747510, HELD
+            # 41 words .. 3326-3329 3365-336a 1ea9 1ea7): the last cell
+            # taken, then R19's refill, as pop1's.  Injection
+            # 'ns_r19_refill_off' (the old raise)
+            m.refill_cells()
+            m.last_pop_refilled = True
+            return h[1]
+        m.last_pop_refilled = False
         m.setR(0x19, nxt)
         return h[1]
     if n == 2:
@@ -867,7 +876,9 @@ def new_string_1e8a(m):
     # 0d for the one-cell record (no fill).  Injection 'new_string_r03_off'.
     if 'new_string_r03_off' not in pimf.INJECTED:
         cells = words + 1
-        m.setR(3, (INT, 0xd if cells == 1 else cells - 1 if cells < 4 else 0xffffffff))
+        # (one cell with R19's refill: the refill's lc, -1)
+        m.setR(3, (INT, (0xffffffff if m.last_pop_refilled else 0xd) if cells == 1
+                   else cells - 1 if cells < 4 else 0xffffffff))
     m.setA(m.z, (STRG, c))
 
 

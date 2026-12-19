@@ -645,6 +645,18 @@ def collect_value_3000(m):
                       in pimf.INJECTED else None)
             collect_long_vector(m, c)
             return
+        if c[0] == VECT0 + 8 and 'cval_refo_v4_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 191746440, HELD
+            # 8 words 3018 302e 302f 3078-307c): a REFo to a VECT4o: the
+            # REFo's cell onto R19 (302f, the old head as it stands; R19 :=
+            # {VECT0x, cell}), the vector onto (10 : 4) as held directly.
+            # Other sizes NOT run.  Injection 'cval_refo_v4_off'
+            free_refo(m, w, FREE_STAMP)
+            head = 0xa0000004
+            old = m.M(head)
+            m.setM(head, (VECT0 | 1, c[1]))
+            m.setM(c[1], old)
+            return
         if c[0] == LIST and 'cval_refo_atomic_off' not in pimf.INJECTED:
             # a REFo to an MRB-off LIST (f4_arms cval_refo_listo: 3018 3024
             # 3025 3075): the REFo's cell onto R19, the cons onto R1a
