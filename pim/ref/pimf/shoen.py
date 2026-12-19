@@ -534,6 +534,11 @@ def create_shoen_1694(m):
         raise Unreached('create_shoen: [3f1] %s not a COD word (4ef5) not run' % fmt(dcode))
     wn = (pimf.ATOM, lo[1])             # W1a {VECT4x, MinPrio}: tag 2 OBSERVED
     w10 = pimf.NIL                      # W10 {VECT4x, 0}
+    if 'create_shoen_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: left in W10 at the end too (169e /
+        # 16aa, mekbn rtl); OBSERVED at ipl:boot/0 27.  INFERENCE,
+        # word-scoped.  Injection 'create_shoen_w10_off'
+        m.w10 = w10
     # 16a0-16a3, 16ec-16ef: the operands; 3354-3363 the shoen block
     s = _free_pop(m, SHOEN_FREE, 'the shoen')
     m.setR(0x1f, (REF, m.R(0x1f)[1]))   # 3363 R1f := {VECT6o, R1f}: tag 6 OBSERVED

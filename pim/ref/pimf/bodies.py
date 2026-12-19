@@ -495,6 +495,12 @@ def supply_atom_number_1e5c(m):
         if 'supply_wake_off' not in pimf.INJECTED:
             shoen._push_prio(m, g)
     m.setM(ATOM_WAITERS, pimf.NIL)
+    if 'supply_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: 1e6f 'MAR1, W10 <- as1_2 - MDR1'
+        # (mekbn rtl), the waiters' cell {INT, a0000067}; OBSERVED at
+        # ipl:boot/0 1931.  INFERENCE, word-scoped.  Injection
+        # 'supply_w10_off'
+        m.w10 = (INT, ATOM_WAITERS)
     m.setA(m.z, (INT, 0))
     m.setR(3, (INT, 2))         # 0d88's R03 := 2 (the second operand's loader), left
 

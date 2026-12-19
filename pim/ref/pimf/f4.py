@@ -249,6 +249,11 @@ def enqueue_goal_to_processor_4c67(m):
     m.setM(a + 14, m.R(0x13))
     m.setM(a + 15, m.R(0x14))
     m.setR(0x14, (g[0], a))
+    if 'to_proc_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: the label as an INT, read back at 4c71
+        # 'MAR1 <- W10' (mekbn rtl); OBSERVED at ipl:boot/0 211 ({INT,
+        # e0001a95}).  INFERENCE, word-scoped.  Injection 'to_proc_w10_off'
+        m.w10 = (INT, m.label())
     nxt = m.R(0x1b)
     link = m.M(nxt[1])
     if link[0] == pimf.ATOM:
