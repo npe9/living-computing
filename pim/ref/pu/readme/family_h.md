@@ -193,3 +193,10 @@ synth_check and synth_scsi.
   not a FINDING).
 - The accepted shoen arms (the record's layout), raise's exception record
   (195d), system_timer's 2161 arm, the suspensions past 4d82.
+
+## Moved by F4's thirty-third milestone (2026-12-19)
+
+system_timer is modelled (4 equal): X1 is main memory's cell 3a, X2 is
+0 - the register [3a], R0e := 0; the cells' values stay OURS
+(boot_assumptions.md). raise runs on ipl:boot/0 (ref/pimf/raises.py); here
+its 8 cases are class-equal. current_node's Total is 1 (PARAM_A0).

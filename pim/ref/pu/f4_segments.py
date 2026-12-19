@@ -178,13 +178,13 @@ INJECTED = set()
 PROJ_INJECT = {
     'args_shift': (60, 100, 185, 455, 942, 985, 1282, 2000, 2980, 3353, 17429, 21088, 30000, 60000, 61000, 67565, 69924, 233500, 516267),  # A[i] := pimm.py's A[i + 1] (60 added, F4 seventh: it now runs 74 -> 303)  # 22nd: + 67565 (the segments run further)
     'r15_int': (),   # crr keeps the boot's INT tag; 14th: proceed keeps crr's tag too (held, the proceed at 212), so no pinned segment differs any more: NOT caught (was 455, 2980, 60000); 12th: execute keeps crr's tag (held, boot/0 63), so the segments that met it only at execute no longer differ (was 100, 185, 455, 942, 2980, 17429, 21088, 30000, 60000, 61000, 67565, 69924)
-    'no_ready': (60, 100, 185, 300, 942, 1282, 2000, 2980, 60000, 61000, 67565, 69924, 233500, 516267),  # 18th: + 2000; 10th: + 60, 185 (they reach further)  # 23rd: was (60, 100, 185, 300, 942, 1282, 2000, 2980, 60000, 61000, 67565, 69924, 233500) (OBSERVED: the segments run further after 34a1's reading)
+    'no_ready': (60, 100, 185, 300, 455, 942, 985, 1282, 2000, 2980, 60000, 61000, 67565, 69924, 233500, 516267),  # 18th: + 2000; 10th: + 60, 185 (they reach further)  # 23rd: was (60, 100, 185, 300, 942, 1282, 2000, 2980, 60000, 61000, 67565, 69924, 233500) (OBSERVED: the segments run further after 34a1's reading)
      # no ready chain: the idle goal reached
     'free_heads_swap': (0, 60, 185, 455, 1282, 2980, 21088, 30000, 60000, 61000, 67565, 69924),   # F4 twenty-second: free_tags_boot's reachable replacement (the projected R19 / R1a heads exchanged)  # OBSERVED 22nd  # 23rd: was (0, 60, 185, 1282, 2980, 21088, 30000, 60000, 61000, 67565, 69924) (OBSERVED: the segments run further after 34a1's reading)
     'eex_crr_goal': (1282, 2000),   # F4 twenty-second: execute_external's crr - 2 forces GOAL again (pimf)
     # F4 twenty-third milestone: the segment-only arms past 34a1's shared walk
-    'wint_refo_intx_off': (942,),
-    'soni_refx_ptr_off': (942, 61000),   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
+    'wint_refo_intx_off': (942, 985),
+    'soni_refx_ptr_off': (942, 985, 61000),   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
     'soni_refo_intx_off': (67565, 69924),
     'bo_refo_mrb_on_off': (67565, 69924),
     'nstr_adf3_0dc4': (67565, 69924),
@@ -199,13 +199,13 @@ PROJ_INJECT = {
     'refx_mrb_off': (185, 455, 1282, 2000, 21088, 30000, 61000, 67565, 69924, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);          # the arms raise again (wait, switch_on_non_list)  # 22nd: + 69924 (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
     'refx_mrb_keep': (185, 455, 1282, 2000, 61000, 67565, 69924, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);                      # A[x] := the value, its MRB not set  # 22nd: + 69924 (the segments run further)  # 23rd: was (185, 455, 1282, 2000, 67565, 69924, 233500) (OBSERVED: the segments run further after 34a1's reading)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
     # F4 fourth milestone (each arm's own cases: ref/pu/f4_arms.py)
-    'wait_ref_off': (0, 60, 185, 942, 2980, 17429, 61000, 67565, 69924, 233500, 516267),  # 10th: + 0, 60, 185  # 22nd: + 67565, 69924 (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
+    'wait_ref_off': (0, 60, 185, 942, 985, 2980, 17429, 61000, 67565, 69924, 233500, 516267),  # 10th: + 0, 60, 185  # 22nd: + 67565, 69924 (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
                           # the guards raise on a REF again
     'soc_else_off': (21088, 30000, 67565, 69924),                  # switch_on_constant's else arm raises again  # 22nd: + 67565, 69924 (the segments run further)
     'kept_free': (0, 60, 185, 1282, 2000, 2980, 60000),  # 10th: + 0, 60, 185  # 21st: was (0, 60, 185, 2980, 60000) (the segments run further)
                                # an MRB-on value freed through a REFo
-    'suspend_refx_off': (185, 300, 1282, 2000, 2980, 3353, 67565, 69924),            # 17th: + 3353 (the segment runs past the merger's MHOOK arm)                      # suspend raises on a REFx variable again  # 21st: was (300, 3353) (the segments run further)  # 23rd: was (300, 1282, 2000, 2980, 3353) (OBSERVED: the segments run further after 34a1's reading)
-    'suspend_refx_hooko': (185, 300, 1282, 2000, 2980, 3353, 67565, 69924),          # 17th: + 3353                    # the hook word without the REFx's MRB  # 21st: was (300, 3353) (the segments run further)  # 23rd: was (300, 1282, 2000, 2980, 3353) (OBSERVED: the segments run further after 34a1's reading)
+    'suspend_refx_off': (185, 300, 942, 985, 1282, 2000, 2980, 3353, 67565, 69924),            # 17th: + 3353 (the segment runs past the merger's MHOOK arm)                      # suspend raises on a REFx variable again  # 21st: was (300, 3353) (the segments run further)  # 23rd: was (300, 1282, 2000, 2980, 3353) (OBSERVED: the segments run further after 34a1's reading)
+    'suspend_refx_hooko': (185, 300, 942, 985, 1282, 2000, 2980, 3353, 67565, 69924),          # 17th: + 3353                    # the hook word without the REFx's MRB  # 21st: was (300, 3353) (the segments run further)  # 23rd: was (300, 1282, 2000, 2980, 3353) (OBSERVED: the segments run further after 34a1's reading)
     # F4 fifth milestone, the hook projection (OBSERVED 2026-12-08)
     'nohook_absent': (985, 17429),                   # a hooked variable with no goal left: unwritten
     'multi_hook_dup_ok': (1282, 2000, 2980, 3353),                    # the MHOOK form off: a record per variable (6th)  # 21st: was (3353,) (the segments run further)  # 22nd: + 1282, 2000 (the segments run further)
@@ -222,13 +222,13 @@ PROJ_INJECT = {
     'fp_root_keep': (185, 942, 985, 1282, 2000, 2980, 3353, 60000),   # 19th: + 2000 (they run past the copy / the 4001-cell record);   # 17th: + 1282, 3353                   # {FPREC, 0} not taken as R13: 3de7 again
     'fp_child_keep': (),                             # a child shoen's {FPREC, s} kept: the sweep's 3de7 rows (not in the pinned segments)
     # pimf's MHOOK arms (each also in f4_arms.py)
-    'suspend_stack_off': (0, 60, 185, 455, 942, 1282, 2000),   # 19th: + 455 (they run past the copy / the 4001-cell record);          # 11th: + 0, 60, 185 (they run past 942's shape)  # 21st: was (0, 60, 185, 455, 942) (the segments run further)
-    'mhook_wake_off': (0, 60, 185, 942, 1282, 2000, 2980, 3353, 61000),     # 17th: + 3353;     # 12th: + 0, 60, 185 (past the packet arm)  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
-    'mhook_unlink_off': (0, 60, 185, 942, 1282, 2000, 2980, 3353, 61000),   # 17th: + 3353;   # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
-    'mhook_free_off': (0, 60, 185, 942, 1282, 2000, 2980, 3353, 61000),     # 17th: + 3353;     # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
+    'suspend_stack_off': (0, 60, 185, 455, 942, 985, 1282, 2000),   # 19th: + 455 (they run past the copy / the 4001-cell record);          # 11th: + 0, 60, 185 (they run past 942's shape)  # 21st: was (0, 60, 185, 455, 942) (the segments run further)
+    'mhook_wake_off': (0, 60, 185, 942, 985, 1282, 2000, 2980, 3353, 61000),     # 17th: + 3353;     # 12th: + 0, 60, 185 (past the packet arm)  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
+    'mhook_unlink_off': (0, 60, 185, 942, 985, 1282, 2000, 2980, 3353, 61000),   # 17th: + 3353;   # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
+    'mhook_free_off': (0, 60, 185, 942, 985, 1282, 2000, 2980, 3353, 61000),     # 17th: + 3353;     # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
     # pimf arms of the fifth milestone (each also in f4_arms.py)
     'gv_free_off': (1282, 2000, 2980, 67565, 69924, 516267),        # 18th: + 2000; 17th: + 1282  # 21st: was (1282, 2000, 516267) (the segments run further)  # 22nd: + 67565, 69924 (the segments run further)
-    'reduction_end_suspf_off': (0, 60, 185, 1282, 2000, 17429),   # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 17429) (the segments run further)
+    'reduction_end_suspf_off': (0, 60, 185, 942, 985, 1282, 2000, 17429),   # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 17429) (the segments run further)
     'free_stamp_r19': (0, 60, 185, 1282, 2000, 2980, 60000, 67565, 69924, 516267),  # 18th: + 1282, 2000; 11th: + 0; 10th: + 60, 185  # 22nd: + 67565, 69924 (the segments run further)
     # F4 eighteenth milestone: read_variable on a REFx to a STRGx (pimf
     # structs, OBSERVED only in segment 2000)
