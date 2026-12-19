@@ -116,7 +116,10 @@ def unify(m, a, b):
         others = ('var',) if 'gv_free_hook_off' in pimf.INJECTED else ('var', 'hook')
         if ka == 'hook' and kb == 'value' and len(ra) == 2 and ra[0][0] == REF and ra[1][0] == REF \
                 and len(rb) == 1 and rb[0][0] == REF and wb[0] < 0x20 and not wb[0] & 1 \
-                and m.M(wa[1])[0] & ~1 == HOOK and 'gv_hook_chain2_order_off' not in pimf.INJECTED:
+                and (m.M(wa[1])[0] & ~1 == HOOK
+                     # (an MHOOK ring the same: 200086308; 'gv_mhook_chain2_order_off')
+                     or m.M(wa[1])[0] == MHOOK and 'gv_mhook_chain2_order_off' not in pimf.INJECTED) \
+                and 'gv_hook_chain2_order_off' not in pimf.INJECTED:
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 191743408, HELD
             # 56 words 38b8 .. 0cf8 0cf9 38b9 38ba 0c0c 0c15 0e38 0e75 0e62
             # 0e76 ..): A[x] two REFo from its hooked variable and A[y] one
@@ -452,7 +455,11 @@ def unify(m, a, b):
         m.setM(wa[1], (REFx, wb[1]))
     elif ka == 'hook' and kb == 'var' and m.name == 'get_value' and len(ra) == 2 \
             and ra[0][0] == REF and ra[1][0] == REF and len(rb) == 1 and rb[0][0] == REF \
-            and m.M(wa[1])[0] == HOOK and 'gv_hook_xchain2_var_off' not in pimf.INJECTED:
+            and (m.M(wa[1])[0] == HOOK
+                 # (an MHOOK ring the same, 2e06 2e15 2db0 for 2e03 2e12
+                 # 2e60: 200086399; injection 'gv_mhook_xchain2_var_off')
+                 or m.M(wa[1])[0] == MHOOK and 'gv_mhook_xchain2_var_off' not in pimf.INJECTED) \
+            and 'gv_hook_xchain2_var_off' not in pimf.INJECTED:
         # F4 twenty-ninth milestone (OBSERVED ipl:boot/0 21258487, HELD 31
         # words 38b8 0cda 0cdb 0d52 0cf1-0cf5 0cf8 0cf9 38b9 38ba 0c0c 0c15
         # 0e38 0e75 0e72 0c0d 0c0e 0802 0854 0855 0990 0991 2e0f 2e03 2e12

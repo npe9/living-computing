@@ -417,6 +417,7 @@ def apply_1aa6(m):
     if 'apply_off' in pimf.INJECTED:
         raise Unreached('apply: not modelled (injection)')
     code, argv = m.A(m.x), m.A(m.y)
+    shared = False
     if 'apply_deref_off' not in pimf.INJECTED:
         # F4 thirty-third milestone (OBSERVED ipl:boot/0 191749973, raise's
         # apply(NewCode, NewArgv), HELD 75 words 1aa6 .. 0d8f 0d90 0dd3 ..
@@ -434,6 +435,13 @@ def apply_1aa6(m):
                 and not m.M(argv[1])[0] & 1:
             w, argv = argv, m.M(argv[1])
             free_refo(m, w, pimf.VECT0 + 2)
+        elif argv and argv[0] == REF and m.M(argv[1])[0] & 1 and pimf.VECT0 < m.M(argv[1])[0] <= pimf.VECT0 + 13 \
+                and 'apply_mrb_off' not in pimf.INJECTED:
+            # (MRB on: the cell kept, 0dc3; the elements copied with their
+            # MRB on, written back so too, 3df6-3e01, and the vector kept:
+            # 200013911.  Injection 'apply_mrb_off' (the old raise))
+            argv, shared = m.M(argv[1]), True
+            argv = (argv[0] & ~1, argv[1])
     if code is None or code[0] != pimf.COD:
         raise Unreached('apply: Code %s (the dereference / exception arms) not run' % fmt(code))
     t = argv[0] if argv else None
@@ -472,12 +480,17 @@ def apply_1aa6(m):
     m.setM(g + 15, pimf.NIL)
     m.setM(g, (pimf.GOAL, n))
     args = [m.M(argv[1] + i) for i in range(n)]
+    if shared:
+        from data import mrb_on
+        args = [mrb_on(w) for w in args]
+        for i, w in enumerate(args):
+            m.setM(argv[1] + i, w)
     if 'apply_args_rev' in pimf.INJECTED:
         args.reverse()
     for i, w in enumerate(args):
         m.setM(g + 1 + i, w)
     m.setR(3, (pimf.GOAL, 0))
-    if n and 'apply_free_off' not in pimf.INJECTED:
+    if n and not shared and 'apply_free_off' not in pimf.INJECTED:
         if long_:
             from bodies import collect_long_vector
             collect_long_vector(m, header)

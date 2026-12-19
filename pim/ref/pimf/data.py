@@ -333,6 +333,11 @@ def wait_vector_3a00(m):
         v = m.M(w[1])
         m.setA(m.x, v)
         free_refo(m, w, VECT0 | 1)
+    elif w[0] == REF and m.M(w[1])[0] == VECT | 1 and 'wvect_refo_x_off' not in pimf.INJECTED:
+        # (an MRB-on one: the cell kept, 3a06; 200180729.  Injection
+        # 'wvect_refo_x_off')
+        v = m.M(w[1])
+        m.setA(m.x, v)
     else:
         v = guard_operand(m, m.x)
     if v is None:

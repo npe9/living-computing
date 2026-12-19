@@ -1353,6 +1353,19 @@ def dispatch(m, a, fp_done=False):
         # R1a := {VECT0x, b}), not on a (10 : k) list.  Injection
         # 'goal_ext2_off'
         j = n - 10
+        if ext[0] == VECT and 'goal_ext_long_off' not in INJECTED:
+            # (17 and more: a long vector, its body the rest; both collected,
+            # 30bc-30c4; F4 thirty-third milestone, OBSERVED ipl:boot/0
+            # 200188885 (17), 200188960 (18).  Injection 'goal_ext_long_off')
+            from bodies import collect_long_vector
+            body = m.M(ext[1])[1]
+            for i in range(10):
+                m.setA(i, m.M(a + 1 + i))
+            for i in range(j):
+                m.setA(10 + i, m.M(body + i))
+            collect_long_vector(m, ext)
+            m.jump(code[1], code[0])
+            return
         # (arity 14, a VECT4o, on (10 : 4): F4 thirty-third milestone, OBSERVED
         # ipl:boot/0 199296942; injection 'goal_ext4_off')
         # (15, a VECT5o: 199333899; injection 'goal_ext5_off'; 16, a VECT6o:

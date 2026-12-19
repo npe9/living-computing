@@ -66,6 +66,12 @@ def raise_1adc(m):
     # 0df0 0df6 0e12 1ae1.  Injection 'raise_data_ref_off')
     open_ref = data[0] == REF and m.M(data[1])[0] in (UNDF, HOOK, HOOK | 1, 0x0c) \
         and 'raise_data_ref_off' not in pimf.INJECTED
+    ref_v = False
+    if data[0] == REF and not open_ref and 'raise_data_value_off' not in pimf.INJECTED:
+        # (a value through one REFo: the value sent, the cell freed, 0dfb;
+        # 200156957.  Injection 'raise_data_value_off' (the old raise))
+        from vector import body_operand
+        data, ref_v = body_operand(m, m.z, 3), True
     if info[0] & ~1 == REF or data[0] & ~1 == REF and not open_ref:
         raise Unreached('raise: Info %s, Data %s (the dereference), not run' % (fmt(info), fmt(data)))
     fp = m.R(0x13)
@@ -115,7 +121,7 @@ def raise_1adc(m):
     m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | shoen.PSTR_PACKET)
     m.s.flags['slit_check'] = True
     m.setR(3, (kid[0], RAISE_R03))
-    if open_ref and 'raise_r06_off' not in pimf.INJECTED:
+    if (open_ref or ref_v) and 'raise_r06_off' not in pimf.INJECTED:
         m.setR(6, (INT, 2))     # 0d80 / 0d83: R06 := R01 on the reference's walk (199298296)
 
 

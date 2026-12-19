@@ -1089,7 +1089,12 @@ def b_vector_3ad1(m):
     if n is None:
         raise Unreached('b_vector of %s: the exception' % fmt(v))
     out = v
-    if v[0] & 1 and 'b_vector_no_copy' not in pimf.INJECTED:
+    # F4 thirty-third milestone (OBSERVED ipl:boot/0 200013637, a VECT1x
+    # through one REFo, HELD .. 3aa9 3aa6): A[z] := V as it is, no copy (the
+    # held words', ref/pu's FINDING of the synthetic family; VPIM copies).
+    # Injection 'b_vector_copy' (VPIM's copy)
+    if v[0] & 1 and 'b_vector_no_copy' not in pimf.INJECTED and (
+            'b_vector_copy' in pimf.INJECTED or v[0] & ~1 == VECT):
         if v[0] & ~1 == VECT:
             raise Unreached('b_vector: an MRB-on long vector (VPIM\'s copy) not modelled')
         out = copy_short_vector(m, v, n)

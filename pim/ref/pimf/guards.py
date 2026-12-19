@@ -249,14 +249,17 @@ def switch_on_non_list_3300(m):
         note_suspension(m, refs[-1])
         return
     if v[0] & ~1 == LIST:
-        if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF and v[0] == LIST \
+        # (longer, 3305 once per REFo: 200159131, five; injection
+        # 'sonl_chain_n_list_off')
+        if len(refs) > 1 and all(r[0] == REF for r in refs) and v[0] == LIST \
+                and (len(refs) == 2 or 'sonl_chain_n_list_off' not in pimf.INJECTED) \
                 and 'sonl_chain2_list_off' not in pimf.INJECTED:
             # (a LISTo two REFo away: both cells freed at once, as 2445's
             # below; F4 thirty-third milestone, OBSERVED ipl:boot/0
             # 199344697, HELD 3 words 3300 3305 3309.  Injection
             # 'sonl_chain2_list_off' (the old raise))
             m.setA(m.x, v)
-            m.setM(refs[1][1], m.R(0x19))
+            m.setM(refs[-1][1], m.R(0x19))
             m.setR(0x19, refs[0])
         elif refs:
             if len(refs) != 1:
@@ -759,6 +762,11 @@ def wait_atom_3960(m):
             m.setA(reg, (ATOM, v[1]))
             fail_alt_plus1(m)
             return
+        if refs[0][0] == REFx and v == (ATOM | 1, m.c24) and 'watom_refx_atomx_off' not in pimf.INJECTED:
+            # (the atom itself, ATOMx through a REFx: A[x] := it, MRB off, on;
+            # 200156840, HELD 3964 3965.  Injection 'watom_refx_atomx_off')
+            v = (ATOM, v[1])
+            m.setA(reg, v)
         w = v
     if (w[0] == ATOM and w[1] != m.c24
             # (an INTo the same, 3970 3971 3973: 199943895; 'watom_int_fail_off')

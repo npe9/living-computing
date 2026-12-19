@@ -611,8 +611,19 @@ def create_shoen_1694(m):
         # 'create_shoen_susp_off' (the old raise)
         from vector import body_operand
         mask = body_operand(m, m.z, 3, (lo, hi))
+    node = None
     if two:
-        raise Unreached('create_shoen: the two-vector form %s past ExcepMask, not run' % [fmt(w) for w in two])
+        # 16bd-16bf MaxPrio - MinPrio (as 1699); 16cb-16e1: the parent's node
+        # range [R13 + f] = {INT, base << 16 | count}: MinNode + NumNode <=
+        # count, the child's (base + MinNode) << 16 | NumNode (W14), its cell
+        # f.  (16df -> 16e6, the parent's range as it is; 1736, the
+        # exceptions: not run)
+        lo, hi = two[:2]
+        pr = m.M(m.R(0x13)[1] + 0xf)
+        mn, nn = two[2][1], two[3][1]
+        if nn == 0 or mn + nn > pr[1] & 0xffff or mn + nn > m.M(0xa0)[1]:
+            raise Unreached('create_shoen: the nodes %d + %d of %s, not run' % (mn, nn, fmt(pr)))
+        node = (INT, ((pr[1] >> 16) + mn << 16 | nn) & M32)
     for w, n in ((lo, 'MinPrio'), (hi, 'MaxPrio'), (mask, 'ExcepMask')):
         if w is None or w[0] != INT:
             raise Unreached('create_shoen: %s %s (the dereference / suspension arms) not run' % (n, fmt(w)))
@@ -639,7 +650,7 @@ def create_shoen_1694(m):
     dcode = m.M(DCODE_APPLY_CELL)
     if dcode[0] != pimf.COD:
         raise Unreached('create_shoen: [3f1] %s not a COD word (4ef5) not run' % fmt(dcode))
-    wn = (pimf.ATOM, lo[1])             # W1a {VECT4x, MinPrio}: tag 2 OBSERVED
+    wn = lo if two else (pimf.ATOM, lo[1])      # (held as read: W1a := MDR1, 16b1)  W1a {VECT4x, MinPrio}: tag 2 OBSERVED
     w10 = pimf.NIL                      # W10 {VECT4x, 0}
     if 'create_shoen_w10_off' not in pimf.INJECTED:
         # F4 thirty-third milestone: left in W10 at the end too (169e /
@@ -725,7 +736,7 @@ def create_shoen_1694(m):
     # reads (4c69-4c75); MinPrio until F4's thirty-third milestone (0 in
     # both at the instances seen), OBSERVED apart ipl:boot/0 191749157
     # (MinPrio fff, the cell 0).  Injection 'create_shoen_range_lo'
-    rng = lo if 'create_shoen_range_lo' in pimf.INJECTED else m.M(parent[1] + 0xf)
+    rng = lo if 'create_shoen_range_lo' in pimf.INJECTED else node or m.M(parent[1] + 0xf)
     for i, w in enumerate(((ATOMX, e2), (INT, 0x104), pimf.NIL, (INT, 1),
                            (pimf.FPREC, c), (pimf.FPREC, c), (INT, M32), w10,
                            (INT, 0), hi, wn, pimf.NIL, (INT, 0), (INT, 0), w10, rng)):
@@ -1744,6 +1755,11 @@ def _arm_body(m, g, top, fp):
         m.setM(CELL9, (c9[0], c9[1] + 1))
         h(m, a)
         n += 1
+    if budget and m.s.w1f[1] & pimf.PSTR_HIGH_PRIO and 'pk_budget_high_off' not in pimf.INJECTED:
+        # (a goal above too: the switch, the packet event still pending; F4
+        # thirty-third milestone, OBSERVED ipl:boot/0 200083463, 16 packets,
+        # HELD .. 4839 21f8-21ff 22de ..  Injection 'pk_budget_high_off')
+        return _arm_exit_high(m, g, top, fp, budget=True)
     if budget:
         # the exit as below, the event left pending (21f8-21fe, 2204,
         # 339f-33a0, 2205-2215, 2250-2282 -> 1312, 2216-2226)
@@ -1806,7 +1822,9 @@ def _arm_exit_high(m, g, top, fp, runout=False, budget=False):
     if 'pk_exit_high_off' in pimf.INJECTED:
         raise Unreached('the packet arm: pstr %08x left, not run' % m.s.w1f[1])
     c = pimf.prio_entry(m, m.R(0x12)[1])
-    m.setM(c, top)
+    # (R14 as it is now, 22df: a goal woken at the current priority on top;
+    # 200083463.  Injection 'arm_high_top_old')
+    m.setM(c, top if 'arm_high_top_old' in pimf.INJECTED else m.R(0x14))
     h = m.M(pimf.HPR)
     t2 = m.M(h[1]) if h and h[0] == REF else None
     if t2 is None or t2[0] != pimf.HOOK:
@@ -1826,6 +1844,12 @@ def _arm_exit_high(m, g, top, fp, runout=False, budget=False):
         c2 = runout_fp(m, c2)
         st2 = c2 and m.M(c2[1] + 1)
         if st2 is not None and st2[0] == INT and st2[1] & 0xffff == 0:
+            st_ok = st2
+    elif 'arm_high_req_off' not in pimf.INJECTED:
+        # (a resource request sent (bit 17) does not stop it: the state's low
+        # 16 bits, as the run-out's: 200083463.  Injection 'arm_high_req_off')
+        st2 = c2 and c2[0] == pimf.FPREC and m.M(c2[1] + 1)
+        if st2 and st2[0] == INT and st2[1] & 0xffff == 0:
             st_ok = st2
     if c2 == fp:
         if not fp_runs(m, fp[1]):

@@ -2095,6 +2095,12 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('cs_two_range', {0x16be}, 'CND1_WORDS'),
             ('cs_two_shift', {0x16d0}, 'GSET_SHIFT_WORDS'),
             ('cs_two_jmpf8', {0x16d8}, 'JMPF8_SETUP_GOTO_WORDS'),
+            # suspend at arity 17 and more (200188963, 18): 1c46's shift and
+            # 1c49 prior (arity - 10, less one or not: its size class)
+            ('otw_ext_long_shift', {0x1c46}, 'GSET_SHIFT_WORDS'),
+            ('otw_ext_long_prior', {0x1c49}, 'PRIOR_WORDS'),
+            ('otw_ext_long_jr', {0x1c4a}, 'SPECIAL_DST_WORDS'),
+            ('otw_ext_long_multiway', {0x1c54}, 'MULTIWAY_JR_WORDS'),
             # (ExcepMask unbound there: 16e2's 'call 0d89' inside 16a9's call)
             ('bb_susp_frame_cs_two', {0x16e3, 0x16aa}, 'END_PENDING_FRAMES'),
             # %supply_resource (4812 -> 1000, the packet add_shoen_resource
