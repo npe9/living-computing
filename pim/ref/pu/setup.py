@@ -655,6 +655,13 @@ FORMS = {
 # 61b2-61b4; set_nil has the same zero fields and a MAR1 form, so the
 # nano-code alone does not decide it).  Injection 'synth_scsi_form_off'.
 FORMS.update({'scsi_init': (None, None), 'scsi_where': (None, None)})
+# F4 thirty-third milestone (2026-12-19): code (3aca) and module (3ac7), the
+# nano-code of atom / integer (ODPF 6, OS1F 4, a tag immediate: COD, MOD) but
+# ODSF 1: the S-stage tag test on x; unbound (1df1) and code_to_predicate
+# (1b09): body built-ins that dereference x themselves (call 0d78 / 0d87), no
+# S-stage operand.  OURS (pimm.py's readings), with support: the f4_arms cases
+FORMS.update({'code': ('s_tag', 'x'), 'module': ('s_tag', 'x'),
+              'unbound': (None, None), 'code_to_predicate': (None, None)})
 # the injection 'frr_f_as_y': MDR2 := A[y] instead of the function
 FRR_MDR2_FUNCTION = True
 ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)

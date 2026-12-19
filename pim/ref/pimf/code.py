@@ -274,3 +274,100 @@ def atom_3abe(m):
         return
     from guards import fail_alt, fail_alt_plus1
     (fail_alt_plus1 if 'atom_fail_plus1' in pimf.INJECTED else fail_alt)(m)
+
+
+# -- F4 thirty-third milestone (2026-12-19): the late-route kinds with no
+# routine (census: past 192.5M).  Contracts: pimm.py's i_code / i_module /
+# i_unbound / i_code_to_predicate (PIMOS manual, e-builtin.tex 86-109,
+# 1304-1311); SYNTHETIC on the held words (f4_arms code_*, module_*,
+# unbound_*, c2p_*), NOT yet met on the carried run.
+def _pred_head(m, code, what):
+    """(module, head word) of a code address: the head at code - 2"""
+    head = m.M(code - 2)
+    if head[0] != pimf.PREDH:
+        raise Unreached('%s: no predicate head at %08x' % (what, code - 2))
+    return (code - 2 - (head[1] & 0xffffff)) & M32, head
+
+
+@routine('code')
+def code_3aca(m):
+    """guard code(X, ^Arity, ^Module, ^Position), two cells (w4 the second's
+    top byte): a code held directly: 3acb-3acf, 3aeb: the head's top byte,
+    {MOD, the module}, the head's offset + 2.  Anything else NOT run: an INTo /
+    ATOMo enters 3ada, which adds 1 to an XR no word has set, so the fail row
+    of the multiway at 3aca is not decided"""
+    w = m.A(m.x)
+    if w[0] != pimf.COD or 'guard_code_off' in pimf.INJECTED:
+        raise Unreached('code on %s, not run' % fmt(w))
+    mod, head = _pred_head(m, w[1], 'code')
+    m.setA(m.y, (INT, head[1] >> 24))
+    m.setA(m.z, (pimf.MOD, mod))
+    m.setA(m.M(m.pc + 1)[1] >> 24, (INT, (head[1] & 0xffffff)
+                                    + (0 if 'guard_code_pos' in pimf.INJECTED else 2)))
+    m.setR(4, (pimf.COD, m.pc + 2))     # 3acb, 3aeb an end word that leaves it
+    m.npc = m.pc + 2
+
+
+@routine('module')
+def module_3ac7(m):
+    """guard module(X, ^Size): a module held directly: its descriptor's low
+    24 bits (3ac7-3ac9); an INTo / ATOMo / a vector held directly fails
+    (3ad7-3ada).  A REF: NOT run"""
+    from guards import fail_alt_plus1
+    w = m.A(m.x)
+    if 'guard_module_off' in pimf.INJECTED:
+        raise Unreached('module on %s' % fmt(w))
+    if w[0] in (INT, ATOM):
+        fail_alt_plus1(m)
+        return
+    if w[0] != pimf.MOD:
+        raise Unreached('module on %s, not run' % fmt(w))
+    m.setA(m.y, (INT, m.M(w[1])[1] & (M32 if 'guard_module_whole' in pimf.INJECTED else 0xffffff)))
+
+
+@routine('unbound')
+def unbound_1df1(m):
+    """unbound(X, ^Result): X bound and held directly: {X}, a one-cell
+    vector off R19 (1df8-1dfa); one REFo to an unbound variable: the
+    3-vector {0, the variable's address, the reference} off f3p (1dfb-1e00;
+    cell 0 the word read at 1dfb, 0 here: the cluster, INFERENCE).  Chains,
+    hooked variables, a REF to a value: NOT run"""
+    w = m.A(m.x)
+    if 'unbound_off' in pimf.INJECTED:
+        raise Unreached('unbound on %s' % fmt(w))
+    if w[0] & ~1 != REF and w[0] != UNDF:
+        c = m.pop1()
+        m.setM(c, w)
+        m.setA(m.y, (0x12, c))
+        m.setR(3, (INT, 0xd))
+    elif w[0] == REF and m.M(w[1])[0] == UNDF:
+        c = m.popn(3)
+        m.setM(c, (INT, 0))
+        m.setM(c + 1, (INT, w[1]))
+        m.setM(c + 2, w)
+        m.setA(m.y, (0x16, c))
+        m.setR(6, (INT, 4))         # 0d78 / 0d7b: R01, 4 here (OBSERVED), on a REF
+    else:
+        raise Unreached('unbound on %s, not run' % fmt(w))
+    if 'unbound_w10_off' not in pimf.INJECTED:
+        m.w10 = w                   # 1df3 W10 := XR, the operand (OBSERVED)
+
+
+@routine('code_to_predicate')
+def code_to_predicate_1b09(m):
+    """code_to_predicate(Code, ^Module, ^Name, ^Arity, ^Info), two cells (w4,
+    w5 the second's two top bytes): Code held directly: {MOD, m}, the name
+    [Code - 4], the head's top byte, [Code - 3] (1b0a-1b11).  A REF and the
+    exception: NOT run"""
+    from vector import end_two_cells
+    w = m.A(m.x)
+    if w[0] != pimf.COD or 'c2p_off' in pimf.INJECTED:
+        raise Unreached('code_to_predicate on %s, not run' % fmt(w))
+    mod, head = _pred_head(m, w[1], 'code_to_predicate')
+    w45 = m.M(m.pc + 1)[1]
+    m.setR(3, (INT, 1))
+    m.setA(m.y, (pimf.MOD, mod))
+    m.setA(m.z, m.M(w[1] - 4))
+    m.setA(w45 >> 24, (INT, head[1] >> 24))
+    m.setA(w45 >> 16 & 0xff, m.M(w[1] - 3))
+    end_two_cells(m)

@@ -730,12 +730,18 @@ def wait_value_38d6(m):
         if a0 != b0:
             wv_fail(m)
         return
+    if a0[0] == ATOM and b0 == a0 and 'wv_atoms_same_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 175039998,
+        # 175125775, HELD 9 words 38d2 3900 390a 390f 3910 3548-354a 3522):
+        # the same ATOMo held directly twice: on, nothing written.
+        # Injection 'wv_atoms_same_off' (the old raise)
+        return
     if a0[0] == ATOM and b0[0] == ATOM and a0 != b0 and 'wait_value_atoms_fail_off' not in pimf.INJECTED:
         # F4 twenty-ninth milestone (OBSERVED ipl:boot/0 21850822, HELD 11
         # words 38d2 3900 390a 390f 3910 3548-354a 3522 3523 3521, with
         # f4_count's wv_odsf2_mar1 entry rule): two unequal ATOMo held
         # directly: the fail exit, R04 := R11 + 1 (3521), XR := R11
-        # (3523), as wv_fail.  Equal atoms NOT run (not met).  Injection
+        # (3523), as wv_fail.  Equal atoms: above.  Injection
         # 'wait_value_atoms_fail_off' (the old raise)
         wv_fail(m)
         return

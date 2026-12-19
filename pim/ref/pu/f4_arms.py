@@ -448,6 +448,20 @@ def cases():
     # laid by f4_count.start from the held initialize: injection pecxy_unlaid)
     out += [case('cur_proc', ins('current_processor', 0, 1, 2), {}),
             case('cur_proc_same', ins('current_processor', 3, 3, 3), {})]
+    # F4 thirty-third milestone: the late route's kinds with no pimf routine
+    # (code, module, unbound, code_to_predicate)
+    mod, code = B + 0x40, B + 0x66
+    cells = {mod: (ST.CDESC, 0x06000040), code - 4: (ATOM, 0x123), code - 3: (INT, 0x77),
+             code - 2: (ST.PREDH, 3 << 24 | 0x24), code - 1: (INT, 9), code: (0x23, 0)}
+    two = ((INT, 7 << 24 | 8 << 16),)
+    out += [case('code_direct', ins('code', 4, 5, 6), {4: (COD, code)}, cells, extra=two),
+            case('module_direct', ins('module', 4, 5), {4: (ST.MOD, mod)}, cells),
+            case('module_int', ins('module', 4, 5), {4: (INT, 5)}),
+            case('module_atom', ins('module', 4, 5), {4: (ATOM, 5)}),
+            case('unbound_int', ins('unbound', 4, 5), {4: (INT, 7)}),
+            case('unbound_atom', ins('unbound', 4, 5), {4: (ATOM, 5)}),
+            case('unbound_var', ins('unbound', 4, 5), {4: (REF, c1)}, {c1: (UNDF, c1)}),
+            case('c2p_direct', ins('code_to_predicate', 4, 5, 6), {4: (COD, code)}, cells, extra=two)]
     return out
 
 
@@ -645,7 +659,8 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'eex_walk_c3_absent': 'held-stop',
                'pmv_mh_x': 'held-stop',          # ODPF 0 on a REFx: the row not run
                'wmv_mh_x': 'held-stop'}   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
-ARMS_N = 293            # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
+ARMS_N = 301            # thirty-third milestone: + 8 code_* / module_* / unbound_* / c2p_*
+#                                   # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
 
 
 def run():
@@ -697,6 +712,13 @@ MH_WAKE = ('gat_mh', 'gbv_mh', 'gv_hook_then_mh', 'gv_mh', 'gv_mh_refo_listo', '
 INJECT = {
     # F4 eighth milestone: pecx / pecy not laid (f4_count.pecxy_words)
     'f4:pecxy_unlaid': ('cur_proc', 'cur_proc_same'),
+    # F4 thirty-third milestone: the late route's four kinds
+    'pimf:guard_code_off': ('code_direct',), 'pimf:guard_code_pos': ('code_direct',),
+    'pimf:guard_module_off': ('module_atom', 'module_direct', 'module_int'),
+    'pimf:guard_module_whole': ('module_direct',),
+    'pimf:unbound_off': ('unbound_atom', 'unbound_int', 'unbound_var'),
+    'pimf:c2p_off': ('c2p_direct',),
+    'setup:c2p_const_em2_off': ('c2p_direct',),
     'pimf:sona_ref_off': ('sona_mh_o', 'sona_mh_x', 'sona_refo_atom', 'sona_refo_int', 'sona_refo_listo',
                           'sona_refo_unbound', 'sona_refo_vect2x', 'sona_refx_atom',
                           'sona_refx_int', 'sona_refx_vect4x'),
@@ -883,6 +905,8 @@ def inject(name):
         SU.ODPF0_REFX_ROW = None
     elif n == 'smv_mhook_r19_off':
         F.F4_OFF.add('smv_mhook_r19')
+    elif n == 'c2p_const_em2_off':
+        F.F4_OFF.add('c2p_const_em2')
     else:
         raise SystemExit('f4_arms: no injection %s' % name)
 

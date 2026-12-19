@@ -1897,6 +1897,10 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # suspend): 14da 'MDR1 <- as1_2 shift_left 0', as 4236's and
             # 424e's immediate shifts; INFERENCE, word-scoped
             ('pk_type10_shift', {0x14da}, 'GSET_SHIFT_WORDS'),
+            # code_to_predicate's 1b0a 'YR <- #2; MAR2 <- MDR1 - 2' with EM1
+            # the COD tag its CNDF 9 tests: the constant is EM2, shared
+            # with S2's, as the other shared words; INFERENCE, word-scoped
+            ('c2p_const_em2', {0x1b0a}, 'ALU_CONST_EM2_SHARED_WORDS'),
             ('pk_mcf30_end', {0x420c}, 'MCF_30_SR_WORDS'),
             ('pk_pstr_sub1', {0x42f1}, 'SUB_WITH_ONE_WORDS'),
             ('pk_loop_shift', {0x4823}, 'GSET_SHIFT_WORDS'),
@@ -3605,7 +3609,15 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'gv_var_chain3_free_off', 'rv_chain2_refx_atomic_off',
            'rv_shared_1a_off', 'sderef_64', 'scsi_wait_r0e_off',
            'cv_long_page_edge_off', 'runout_before_slit_off',
-           'runout_exit_high_off', 'nv_class7_off', 'soc_w10_off'):
+           'runout_exit_high_off', 'nv_class7_off', 'soc_w10_off',
+           # F4 thirty-third milestone
+           'rv_chain2_unbound_off', 'sonv_w10_after', 'sonl_w10_off', 'new_atom_w10_off',
+           'supply_w10_off', 'console_w10_off', 'put_vector_w10_off', 'bve_refo2_strg_off',
+           'egx_w10_off', 'read_eagerly_w10_off', 'egp_w10_off', 'susp_multi_w10_off',
+           'merge_w10_off', 'so_susp_w10_off', 'to_proc_w10_off', 'create_shoen_w10_off',
+           'wv_refo_int_fail_off', 'wv_refo_int_direct_off', 'runout_budget_high_off',
+           'suspend_empty_arm_off', 'import_weight_carry_off', 'pk_return_wtc_off',
+           'export_borrow_off', 'wv_atoms_same_off', 'unbound_w10_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
