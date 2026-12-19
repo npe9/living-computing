@@ -596,6 +596,11 @@ def wait_integer_39a0(m):
             # 199397208, 199411260.  Injection 'wint_ref_pointer_plus1')
             fail_alt(m)
             return
+    elif v[0] & 1 and LIST <= v[0] < 0x20 and 'wint_direct_mrb_plus1' not in pimf.INJECTED:
+        # (a pointer held directly with its MRB on: the same row 39b4;
+        # 199411270.  Injection 'wint_direct_mrb_plus1')
+        fail_alt(m)
+        return
     if m.c16 & 0x8000 and v == (INT, sx16(m.c16) & M32) and 'wint_neg_equal_off' not in pimf.INJECTED:
         # F4 thirty-third milestone (OBSERVED ipl:boot/0 191745414, HELD 3
         # words 39a0 39a1 3985): the constant -1 against ffffffff: equal,
@@ -709,9 +714,12 @@ def wait_atom_3960(m):
         # R11 + 1.  Injection 'watom_fail_off'
         fail_alt_plus1(m)
         return
-    if w[0] == pimf.LIST and not refs_ and 'watom_list_fail_off' not in pimf.INJECTED:
+    if (w[0] == pimf.LIST or VECT0 <= w[0] <= VECT and not w[0] & 1
+            and 'watom_vect_fail_off' not in pimf.INJECTED) and not refs_ \
+            and 'watom_list_fail_off' not in pimf.INJECTED:
         # (a LISTo held directly: F4 thirty-third milestone, OBSERVED
         # ipl:boot/0 199294950; injection 'watom_list_fail_off')
+        # (a vector: 199415932, HELD 3970 3971 3973; 'watom_vect_fail_off')
         fail_alt_plus1(m)
         return
     if w != (ATOM, m.c24):

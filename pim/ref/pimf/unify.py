@@ -92,14 +92,6 @@ def unify(m, a, b):
             wb = (wb[0] | 1, wb[1])
         elif kb == 'var' and ka == 'value' and wa[0] == LIST and any(r[0] == REFx for r in ra):
             wa = (wa[0] | 1, wa[1])
-        # (an INTx or ATOMx through a REFx: its MRB dropped, 0940; F4
-        # thirty-third milestone, OBSERVED ipl:boot/0 199398409.  Injection
-        # 'gv_refx_atomicx_off')
-        elif 'gv_refx_atomicx_off' not in pimf.INJECTED:
-            if ka == 'var' and kb == 'value' and wb[0] in (pimf.INT | 1, pimf.ATOM | 1) and rb and rb[-1][0] == REFx:
-                wb = (wb[0] & ~1, wb[1])
-            elif kb == 'var' and ka == 'value' and wa[0] in (pimf.INT | 1, pimf.ATOM | 1) and ra and ra[-1][0] == REFx:
-                wa = (wa[0] & ~1, wa[1])
     if m.name == 'get_value' and 'gv_free_off' not in pimf.INJECTED:
         # F4 fifth milestone (SYNTHETIC on the held words, f4_arms
         # gv_refo_*_refo_var, gv_refo_var_refo_int; OBSERVED MODEL-STARTED
@@ -135,6 +127,12 @@ def unify(m, a, b):
             # (A VECT2o / 3o the same, 0d4a; 191747941.)
             # Injection 'gv_merger_value_free_off' (the cell kept)
             free_refo(m, ra[0], None)
+        if kb == 'value' and ka == 'merger' and len(rb) == 1 and rb[0][0] == REF \
+                and (wb[0] == LIST or VECT1o <= wb[0] <= VECT1o + 10 and not wb[0] & 1) \
+                and 'gv_merger_yvalue_free_off' not in pimf.INJECTED:
+            # (A[y]'s side the same, 0e76, {VECT1o, cell}: OBSERVED
+            # 199430209, a VECT2o.  Injection 'gv_merger_yvalue_free_off')
+            free_refo(m, rb[0], VECT1o)
         for k, w, r, ko, tag in ((ka, wa, ra, kb, None), (kb, wb, rb, ka, VECT1o)):
             if k == 'value' and ko in others and len(r) == 1 and r[0][0] == REF \
                     and w[0] < 0x20 and not w[0] & 1:
@@ -198,6 +196,15 @@ def unify(m, a, b):
                 and 'gv_var_chain3_free_off' not in pimf.INJECTED:
             for r in rb[:-1]:
                 free_refo(m, r, VECT1o)
+    if m.name == 'get_value' and 'gv_refx_atomicx_off' not in pimf.INJECTED:
+        # (an INTx or ATOMx through a REF, its cell kept above: bound with
+        # its MRB off, 0940; F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 199398409 (REFx), 199418157 (REFo).  Injection
+        # 'gv_refx_atomicx_off')
+        if ka == 'var' and kb == 'value' and wb[0] in (pimf.INT | 1, pimf.ATOM | 1) and rb:
+            wb = (wb[0] & ~1, wb[1])
+        elif kb == 'var' and ka == 'value' and wa[0] in (pimf.INT | 1, pimf.ATOM | 1) and ra:
+            wa = (wa[0] & ~1, wa[1])
     if ka == 'var' and kb == 'value':
         bind(m, wa, ra, wb)
     elif kb == 'var' and ka == 'value':
@@ -573,6 +580,15 @@ def bind_hook(m, var, refs, value, hookx_marks=True, y_side=False):
     goals (resume): the goals go back on the ready queue; the order
     within the queue is the held words'."""
     multi = 'hook_chain_off' not in pimf.INJECTED
+    if len(refs) > 2 and all(r[0] == REF for r in refs) and m.name == 'get_bound_value' \
+            and 'gbv_hook_chain3_off' not in pimf.INJECTED:
+        # three REFo: 0cf6-0cf9 put every cell but the last on R19 at once,
+        # linked through their REFo (the last freed one := R19's word, R19
+        # := the first REFo).  F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 199434827, 199434882.  Injection 'gbv_hook_chain3_off' (the raise)
+        m.setM(refs[-2][1], m.R(0x19))
+        m.setR(0x19, refs[0])
+        refs = refs[-1:]
     # (a chain of two, REFo -> REFx -> the hook: OBSERVED MODEL-STARTED 920,
     # nothing freed; f4_arms gbv_wake_chain2)
     if not (len(refs) == 1 or multi and len(refs) == 2 and 'hook_chain2_off' not in pimf.INJECTED) \
@@ -755,7 +771,11 @@ def bind_mhook(m, var, refs, value, h):
                 if m.M(ob + 2) != m.M(b + 2):
                     raise Unreached('get_bound_value: a ring of two goals, not run')
                 older = m.M(ob + 1)
-                if back[0] & ~1 == HOOK and (older == pimf.NIL or older[0] == MHOOK) \
+                # (its older chain a goal record: 199416644, HELD 0ab4 0ab5
+                # 0b04; injection 'mhook_mid_record_hook_off')
+                if back[0] & ~1 == HOOK and (older == pimf.NIL or older[0] == MHOOK
+                                             or older[0] & ~1 == HOOK
+                                             and 'mhook_mid_record_hook_off' not in pimf.INJECTED) \
                         and 'mhook_mid_record_off' not in pimf.INJECTED:
                     # (the newer one a one-noting goal's record: its link,
                     # cell 15, := this block's older chain (0ab4 / 0ab5, the

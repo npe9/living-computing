@@ -58,11 +58,13 @@ BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, 
               ('b_shift_left', REFx, UNDF),
               ('b_shift_right', REF, UNDF),   # F4 twenty-fifth: 760056
               ('b_shift_left', REFx, 0x0b),   # F4 twenty-fifth: 760078 (hooked by 760052's goal)
-              ('b_subtract', REFx, 0x0b)}     # F4 twenty-eighth: 15191589
+              ('b_subtract', REFx, 0x0b),     # F4 twenty-eighth: 15191589
+              ('b_subtract', REFx, UNDF)}     # F4 thirty-third: 199418388
 # the twenty-fifth milestone's arms, each with its own injection (the old raise)
 BA_UNBOUND_INJ = {('b_shift_left', REFx, UNDF): 'bshl_unbound_off',
                   ('b_shift_right', REF, UNDF): 'bshr_unbound_off',
                   ('b_shift_left', REFx, 0x0b): 'bshl_hookx_off',
+                  ('b_subtract', REFx, UNDF): 'bsub_unbound_x_off',
                   ('b_subtract', REFx, 0x0b): 'bsub_hookx_off'}
 # collect_value's string records run (the words L after the record word; F4
 # twenty-first milestone, ipl:boot/0 5232 and 7296; 1987: twenty-second, 67547)

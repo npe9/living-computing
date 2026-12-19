@@ -1601,6 +1601,7 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # set_vector_element's (boot/0 5134, F4 twenty-first: 5007
             # 'call 0d87', return 5008; as above)
             ('bb_susp_frame_sve', {0x5008}, 'END_PENDING_FRAMES'),
+            ('bb_susp_frame_sve_y', {0x5009}, 'END_PENDING_FRAMES'),    # (its index: 199430182)
             # F4 twenty-seventh milestone: b_vector_element's (boot/0
             # 13475527, V unbound: 5000 'call 0d87', return 5001; as above)
             ('bb_susp_frame_bve', {0x5001}, 'END_PENDING_FRAMES'),
@@ -2304,6 +2305,7 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf2_unbound_shl_refx': ('ODPF2_UNBOUND', ('b_shift_left', 0x07, 0x08)),  # 760052 (F4 twenty-fifth)
             'odpf2_unbound_shr_refo': ('ODPF2_UNBOUND', ('b_shift_right', 0x06, 0x08)),  # 760056 (F4 twenty-fifth)
             'odpf2_unbound_shl_hookx': ('ODPF2_UNBOUND', ('b_shift_left', 0x07, 0x0b)),  # 760078 (F4 twenty-fifth)
+            'odpf2_unbound_sub_refx': ('ODPF2_UNBOUND', ('b_subtract', 0x07, 0x08)),  # 199418388 (F4 thirty-third)
             'odpf2_unbound_sub_hookx': ('ODPF2_UNBOUND', ('b_subtract', 0x07, 0x0b)),  # 15191589 (F4 twenty-eighth)
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
@@ -2407,7 +2409,9 @@ def apply_f4():
     # buffer) runs 4178 held words: a run limit, not a reading
     U3.STEP_LIMIT.setdefault('new_string', 20000)
     U3.STEP_LIMIT.setdefault('otherwise', 20000)    # (the packets handled on its way: 199342871)
-    U3.STEP_LIMIT.setdefault('suspend', 20000)
+    for _k in ('suspend', 'get_value', 'get_bound_value', 'get_nil', 'get_list', 'execute',
+               'execute_external', 'enqueue_goal', 'set_vector_element', 'raise'):
+        U3.STEP_LIMIT.setdefault(_k, 20000)         # (long merger lists, wakes, packets)
     # F4 nineteenth milestone: string_operation's f_CopyStringMRB copy of a
     # 4001-cell string (f4_segments start 2000) runs past 2000 held words:
     # a run limit, not a reading

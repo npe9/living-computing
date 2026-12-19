@@ -833,6 +833,13 @@ def body_bignum(m, n, pos):
     word (VPIM kblt_b_add_bignum: the type first, the leading zero after
     both types)"""
     w = m.A(n)
+    if w[0] & ~1 == REF and len(sderef(m, w)[1]) == 1 and sderef(m, w)[0] is not None \
+            and sderef(m, w)[0][0] & ~1 == STRG and 'bignum_ref_off' not in pimf.INJECTED:
+        # (a string through one REF, 0d87's walk; F4 thirty-third milestone,
+        # OBSERVED ipl:boot/0 199418222, multiply_bignum_word's X a REFo to
+        # a STRGx, the cell kept.  Injection 'bignum_ref_off')
+        from vector import body_operand
+        w = body_operand(m, n, pos + 1)
     if w[0] & ~1 != STRG:
         if w[0] in UNBOUND_TAGS or w[0] & ~1 == REF:
             raise Unreached('%s: operand %s (the dereference / suspension) not run' % (m.name, fmt(w)))
@@ -1063,7 +1070,11 @@ def multiply_bignum_word_51bd(m):
         raise_exception(m, ILLEGAL, 1)
     yv = y[1] & M32
     if not ex:
-        m.setA(m.z, copy_mrb(m, wx))
+        # (through a REF the string itself, its MRB on, no copy: F4 thirty-
+        # third milestone, OBSERVED ipl:boot/0 199418222, HELD .. 51d6.
+        # Injection 'bignum_empty_copy')
+        m.setA(m.z, wx if m.A(m.x)[0] & ~1 == REF and 'bignum_empty_copy' not in pimf.INJECTED
+               else copy_mrb(m, wx))
         return
     if yv == 0:
         c = _new_string_cell(m, 1)

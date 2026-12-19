@@ -656,6 +656,16 @@ def set_vector_element_5007(m):
             or (v[0] & 1 and not mrb_ok):
         raise Unreached('set_vector_element on %s' % fmt(m.A(m.x)))
     i = m.A(m.y)
+    if i[0] & ~1 == REF and not bound2 and 'sve_index_ref_off' not in pimf.INJECTED:
+        # the index through a REF (5008 -> 0d88, after V's own walk): a
+        # value, or unbound: the shared suspension on operand 2 (4d80, the
+        # frame 5009 left).  F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 199430182.  Injection 'sve_index_ref_off'
+        from vector import body_operand
+        if refs:
+            free_refo(m, refs[0], VECT1)
+            refs = []
+        i = body_operand(m, m.y, 2, (v,))
     if i[0] != INT:
         raise Unreached('set_vector_element index %s' % fmt(i))
     base, n = vector_cells(m, v)

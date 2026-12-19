@@ -105,7 +105,11 @@ def raise_1adc(m):
         m.setM(wp[1] + i, w)
     m.setM(shoen.RPKBWP, (wp[0], wp[1] + len(cells)))
     m.setM(shoen.SEND_TARGET, (kid[0], pe))
-    m.w10 = info
+    # W10 as the instructions before left it (F4 thirty-third milestone,
+    # OBSERVED ipl:boot/0 199425993; at the first raises it was Info's word
+    # too).  Injection 'raise_w10_info'
+    if 'raise_w10_info' in pimf.INJECTED:
+        m.w10 = info
     m.setM(shoen.SEND_W10, m.w10)
     m.setM(shoen.SEND_PAIR, (INT, shoen.RPKBWP))
     m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | shoen.PSTR_PACKET)

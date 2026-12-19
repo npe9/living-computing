@@ -408,7 +408,7 @@ def system_timer_2152(m):
     if t is None or 'system_timer_off' in pimf.INJECTED:
         raise Unreached('system_timer: the hardware timer registers (plain cells %s) not modelled'
                         % ' / '.join('%x' % c for c in TIMER_CELLS))
-    m.setA(m.x, (INT, m.M(TIMER_HIGH)[1]))
+    m.setA(m.x, (INT, m.s.mem[TIMER_HIGH][1]))      # (past 32 bits: not m.M, which masks)
     m.setA(m.y, (INT, -t[1] & pimf.M32))
 
 
