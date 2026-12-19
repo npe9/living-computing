@@ -312,10 +312,33 @@ def first(man, names):
     return min(man['firstq'].get(k, float('inf')) for k in tuple(names) + (ALL,))
 
 
+def effects_path(pred):
+    return os.path.join(DIR, _tag(pred), 'effects.json')
+
+
+def effect_from(man, names):
+    """the checkpoint up to which f4_effects.py (pimf alone) found the run
+    with a pimf injection to be the recorded run, or None (no such file for
+    this set, or a name asked in the start)"""
+    try:
+        with open(effects_path(man['pred'])) as f:
+            eff = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if eff.get('fingerprint') != man['fingerprint'] or len(names) != 1 \
+            or not man['firstq'].get(names[0], 1) or ALL in man['firstq']:
+        return None
+    e = eff['names'].get(names[0])
+    return e and e['from']
+
+
 def choose(man, names):
     """the latest checkpoint count C <= the first of the questions names
-    (or '*'), or None"""
+    (or '*'), or the later one f4_effects.py allows, or None"""
     first_ = first(man, names)
+    far = effect_from(man, names)
+    if far in man['saved']:
+        return far
     ok = [n for n in man['saved'] if n <= first_]
     return max(ok) if ok else None
 
