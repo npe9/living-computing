@@ -69,10 +69,10 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (167 files with methods) | 1344 | 98 | 79 | 2 | 75 | 613 | 221 | 0 | 4 | 0 | 252 | 0 | block 1314, group 30 |
+| ESP stand-ins (167 files with methods) | 1348 | 98 | 79 | 2 | 75 | 614 | 224 | 0 | 4 | 0 | 252 | 0 | block 1318, group 30 |
 | Python models | 188 | 2 | 1 | 0 | 15 | 87 | 33 | 0 | 0 | 0 | 50 | 0 | LABELS 128, docstring 40, module 20 |
 
-59 of the 226 stand-in files define no method of their own (natures and slots only).
+60 of the 227 stand-in files define no method of their own (natures and slots only).
 
 Spot check of the cited pages (`docs/simpos/standin_spotcheck_2026-12-09.tsv`; a sample of
 45 methods whose label cites a manual page, chosen by `standin_audit.py --sample`): PASS 45.
@@ -346,7 +346,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-E:gog_esp | Go Playing Game System "GOG"(The Sequential Version) (No. 52) | BUILD | PARTIAL: 227 classes compile (cgscmp.com's list, HELD; 17 predicates refused, 2026-12-10, the joseki learning tool among them)... | OPERATION.e 7's [exit] (in the setup menu the replay does not show); the score route's next move (psi/readme/gog_esp.md), then RUNS-NO-OR... | `docs/run_everything_plan.md` |
 | APP-C:41 | The Syntactic Analyzer (No. 41) | BUILD | NOT-RUN: SIMPOS entry held under unix/ (apps_plan.md §4) | B1, then an ESP census row, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-U:paragraph | PIMOS src_util/paragraph | BUILD | NOT-RUN: held object paragraph.ptf loads on kl0 (librarian.py); the meter 601 stood in for p_chal (ifs_apps.md §9); esp 83, kl... | B1, then run on kl0, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-U:pmeter | PIMOS src_util/pmeter | BUILD | NOT-RUN: not run; esp 7, kl1 0, c/h 0 | B1, then run on kl0, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-U:pmeter | PIMOS src_util/pmeter | BUILD | PARTIAL: rmonitor, pmeter and amonitor draw from the held paragraph.ptf classes on kl0, reached by 601/620 through the held pi... | over 64 PEs: blt 57 move_string_elements; then live PIMOS `rmonitor &` (psi/kl1dev.py), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 
 ### apps other (3)
 
@@ -629,7 +629,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-as_class_maker | as_class_maker: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_class_maker.esp` |
 | SI-as_class_with_lock | as_class_with_lock: 2 of 3 methods not PRINTED/HELD | RECONSTRUCT | HELD 1, INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_class_with_lock.esp` |
 | SI-as_event_handler | as_event_handler: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_event_handler.esp` |
-| SI-as_graphics | as_graphics: 28 of 28 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 27, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_graphics.esp` |
+| SI-as_graphics | as_graphics: 32 of 32 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1, INFERENCE 30, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_graphics.esp` |
 | SI-as_input | as_input: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_input.esp` |
 | SI-as_input_buffer | as_input_buffer: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1, INFERENCE 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_input_buffer.esp` |
 | SI-as_markers | as_markers: 9 of 9 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 3, INFERENCE 6 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/as_markers.esp` |

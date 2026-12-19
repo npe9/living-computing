@@ -548,7 +548,9 @@ def pmeter():
     Then 601 of the name is accepted, io 3, 1 and 2 (in r_monitor:
     p_meter0/7's order, debugger/paragraph/processor/rmonitor.kl1
     25-45, 264-268) and another command answered [1, ""], the draws
-    counted, and the device closed by 60.
+    counted, and the device closed by 60.  (fep.py alone; with a PSI the
+    held class itself answers the same bytes and draws:
+    psi/test_pmeter.py, 2026-12-18.)
 
     Observed injection (2026-11-30): PMETER taken out of 601's names
     in fep.py; this check then gave exactly [('601', "device 52:

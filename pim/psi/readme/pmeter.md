@@ -1,0 +1,101 @@
+# The PIMOS performance meter (src_util/pmeter, 2026-12-18)
+
+`psi/pmeter.py`, `psi/test_pmeter.py`. The meter's PSI half runs from
+ICOT's own object code: `paragraph.ptf` (pimosobj.tar.Z) holds every class
+of `pimos.tar.Z src_util/pmeter/` (performance_meter, runtime_monitor,
+runtime_window, overall_runtime_monitor, p_meter, c_p_meter,
+performance_pes, performance_pe, hidden_window, x_performance_meter).
+Nothing of it is compiled by espc.
+
+## The manual
+
+pimosman.tar.Z `Eman/e-tuning.tex` §"Performance Meter" (lines 9-111),
+PRINTED:
+- `pmeter` shows each node on the node configuration diagram, `rmonitor`
+  shows each node's operating ratio as a gradation graph, and `amonitor`
+  shows the average ratio of all nodes as a bar graph (:16, :35-63).
+- rmonitor: "The axis of abscissas is the cycle number, and the axis of
+  the ordinates is the node number." If GC occurs, a triangle mark is
+  drawn for that node (:43). The graph fills from the left and scrolls
+  when it is full (:47).
+- The environment variables `pmeter:interval` (default 2,000 ms),
+  `pmeter:display` (color/mono; "For monochrome displays, the display
+  will be in monochrome mode regardless", :88) and `pmeter:item` (a 3-bit
+  string, calculation, transmission, receipt; default 111) (:82-109).
+- The two figures, `rmonitor.ps` and `amonitor.ps` (:49-53, :60-64), are
+  not held. pimosman.tar.Z has no `.ps` member at all, and no other
+  archive under docs/nonlocal has a member named rmonitor, amonitor or
+  pmeter outside `src_util/pmeter*` and `debugger/paragraph/processor/`
+  (searched 2026-12-18). FINDING: the screen's oracle is the text and
+  rmon.esp's geometry.
+
+## The route
+
+PIMOS's side is held: `debugger/paragraph/processor/rmonitorio.kl1` makes a
+string I/O device of the PSI program `paragraph##performance_meter` (601)
+and `rmonitor.kl1` r_monitor:p_meter0/7 sends io 3 (the type: 0 rmonitor,
+1 pmeter, 2 amonitor), io 1 (PEx, PEy, Interval, Info, Color), then io 2
+for each sample. Each sample is 5 words per PE: idle time high and low,
+run time high and low, and a GC flag (filter/6, 105-123). For amonitor it
+is 4 per cent values over all PEs (counter2/7).
+
+`psi/pmeter.py` gives a fresh PSI (`fep_bridge.PsiSide`: the stand-in
+SIMPOS booted with the held pimfep front end; nothing typed) these
+packets, one at a time. The held front end makes the held object, its
+nature `pimfep##as_pimos_string_io_device` calls `:io/4`, and the held
+`execute/4` answers. The 601 is answered `[1]` and every 620 `[1, ""]`,
+which is what fep.py's own stand-in answers (`ref/pimm/fep.py` PMETER), so
+the p_chal sweep pins do not move. In a bridged run (`BridgeFep`, psi/kl1dev.py),
+the 601 already goes to the PSI. This is the same path, but it has not
+yet been run from PIMOS's shell (open item 2).
+
+## The samples (OURS)
+
+The model measures nothing here. `--samples idle` gives every PE run 0,
+which is ratio 0, the white box. `--samples test` is an OURS TEST PATTERN,
+not a measurement: PE k at sample c runs ((c + k) mod 10) * 10 + 5 per
+cent, and PE 0 has a GC every fourth sample.
+
+## What runs, and how far
+
+| type | result (2026-12-18) |
+|---|---|
+| rmonitor | Runs. The window is the held size (set_rec_size/6: 16 x 15 cells, 30 cycles, scroll 2). The PE numbers and "100%"/"0%" are in the held tiny_7.font. The legend of ten boxes is drawn, and each sample is a transfer from the legend. GC triangles and scrolling work. Title from `make_title/2`. |
+| amonitor | Runs. Bars per cycle (rmon2.esp performance_draw/10) and the legend (idle, GC, receive, send, compute). |
+| pmeter | Runs. The node diagram (pmeter.esp init/3). An idle PE stays black: its workrate 0 equals the pool's first value, so nothing is copied (pmeter.esp show_workrate/7, HELD behaviour). |
+| over 64 PEs | Stops: `opcode: blt 57 (paragraph##runtime_monitor @97a)`, `move_string_elements/4` (rmon.esp copy_extend_image/4, copy_image_one_line/3). kl0 has no row for it, and espc refuses the same predicates for the same reason. |
+| colour | Not reached. `:get_plane_count(#bitmap, N)` is 1 (bitmap.esp), so `execute/4` takes mono whatever Color says (manual :88). |
+
+## Stand-ins added (psi/standin/, SCAFFOLDING, each labelled in its file)
+
+- `as_graphics.esp`:
+  - `execute_graphics_command/2`: transfer/7, draw_filled_polygon/4, draw_polygon/4, draw_filled_rectangle/7, draw_rectangle/7.
+  - `draw_filled_polygon/5`: a row fill, exact for convex polygons.
+  - `save_full_color_image/6` and `restore_full_color_image/6`: the 1-plane layout, Y counted from the window's top. A window that is not shown is read from a surface pane that its kept drawings are replayed into.
+- `with_character.esp` (new): the class slot `character_font`, set to `#font_13` (rmon.esp:77-80, TM-115 p41).
+
+FINDING: deciles 3 and 4 look the same on our screen. rmon.esp gives decile 3 the named pattern `dotted` and decile 4 the held words 0000/AAAA. The stand-in's `dotted` (window_pane.esp named/3, its look OURS) has the same rows. The real `dotted` is not known.
+
+## Tests (psi/test_pmeter.py, about 25 s)
+
+test_route, test_mono, test_title, test_axes_and_deciles,
+test_fill_left_to_right, test_gc_triangle, test_scroll. Each test's
+property and its manual line are in the file header, together with the
+injections OBSERVED.
+
+## Screens (docs/simpos/screens/)
+
+`python3 -I psi/pmeter.py screens DIR` writes:
+- `pmeter_1_rmonitor_created.png`
+- `pmeter_2_rmonitor_idle.png`
+- `pmeter_3_rmonitor_test_pattern.png` (OURS test pattern)
+- `pmeter_4_rmonitor_scrolled.png` (OURS test pattern, 31 samples)
+- `pmeter_5_amonitor_idle.png`
+- `pmeter_6_pmeter_idle.png`
+
+## Open
+
+1. Over 64 PEs: blt 57 `move_string_elements/4` in kl0. It needs an opcode row with a witness: rmon.esp copy_image_one_line/3 is the held source next to its cells.
+2. Live: `rmonitor &` typed in PIMOS's shell in a bridged session (psi/kl1dev.py, PROMPT.pkl or LINK.pkl). This would give the samples of the model's processor_profile instead of OURS input.
+3. The look of the named pattern `dotted` (the FINDING above).
+4. The multi-core demo (MULTICORE.md, ref/native) has no FEP 601 path. Its per-PE counts could feed `MeterRun` as samples. Not done.

@@ -1,0 +1,24 @@
+{
+ "about": "psi/readme/pmeter.md (the PIMOS performance meter, src_util/pmeter, 2026-12-18): the stand-in and harness lines the held rmonitor rests on; re-run by tools/inject_run.py",
+ "tests": ["psi/test_pmeter.py"],
+ "injections": [
+  {"name": "P1_transfer_swapped", "file": "psi/standin/as_graphics.esp",
+   "old": "        :transfer(W, SX, SY, DX, DY, Wd, Ht, Op);\ncommand(W, draw_filled_polygon",
+   "new": "        :transfer(W, DX, DY, SX, SY, Wd, Ht, Op);\ncommand(W, draw_filled_polygon"},
+  {"name": "P2_polygon_unfilled", "file": "psi/standin/as_graphics.esp",
+   "old": "fpoly_row(P, XA, XB, Y, Op) :- XA =< XB, !, :fill_in(P, XA, Y, XB - XA + 1, 1, Op);",
+   "new": "fpoly_row(P, XA, XB, Y, Op) :- XA =< XB, !;"},
+  {"name": "P3_polygon_outline_missing", "file": "psi/standin/as_graphics.esp",
+   "old": "        :draw_polygon(W, Ps, Wd, St, Op);\n\n% save_full_color_image/6 (above)",
+   "new": "        true;\n\n% save_full_color_image/6 (above)"},
+  {"name": "P4_colour_screen", "file": "psi/standin/bitmap.esp",
+   "old": ":get_plane_count(_, 1);",
+   "new": ":get_plane_count(_, 6);"},
+  {"name": "P5_run_idle_swapped", "file": "psi/pmeter.py",
+   "old": "        out += [idle >> 16, idle & 0xffff, run >> 16, run & 0xffff, 1 if gc else 0]",
+   "new": "        out += [run >> 16, run & 0xffff, idle >> 16, idle & 0xffff, 1 if gc else 0]"},
+  {"name": "P6_scroll_shift_zero", "file": "psi/standin/as_graphics.esp",
+   "old": ":transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :- op_name(Op), !,\n        kept(W, [transfer, SX, SY, DX, DY, Wd, Ht, Op]);",
+   "new": ":transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :- op_name(Op), Wd > 16, !;\n:transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :- op_name(Op), !,\n        kept(W, [transfer, SX, SY, DX, DY, Wd, Ht, Op]);"}
+ ]
+}

@@ -212,10 +212,14 @@ STD_WINDOW = 'pimos_standard_io_window'
 # answers "" (or "abnormal" when the screen is too small, set_rec_size/6
 # and check_width/4, or a runtime_monitor cannot be made); command 2 a
 # draw of one sample, answers ""; any other command answers "".
-# OURS: no screen, nothing drawn; command 1 answered "" (a PSI screen
-# wide enough, rmonitor.esp set_rec_size/6 for one PE: 16x15, cycle
-# 30); command 2's count kept in Fep.meter_draws, its last data in
-# Fep.meter_last
+# OURS here (fep.py alone, no PSI: ref_scsi.py, the IFS sweep): no
+# screen, nothing drawn; command 1 answered "" (a PSI screen wide
+# enough, rmonitor.esp set_rec_size/6 for one PE: 16x15, cycle 30);
+# command 2's count kept in Fep.meter_draws, its last data in
+# Fep.meter_last.  With a PSI (psi/fep_bridge.py BridgeFep, which hands
+# every 601 device to it) the HELD class runs and draws: the replies are
+# the same bytes, [1] then [1, ""] (psi/pmeter.py, psi/readme/pmeter.md,
+# 2026-12-18)
 PMETER = 'paragraph##performance_meter'
 # The scripted login (fep_services.md 7.5): Node "local" (SOURCED,
 # login.kl1:1256), RN "pmpsi" and RP "" (OURS; the name HELD in
