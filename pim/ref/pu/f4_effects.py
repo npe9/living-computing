@@ -26,7 +26,8 @@ Machine.step (the start, the harness's events) is left out: its first question
 decides (FIRSTQ).
 
 Checks: the pass must end at the recorded run's matched count, or no file is
-written.  OBSERVED 2026-12-19: the hard effects of 34 names equal the matched
+written; f4_ckpt uses a name's entry only when its first question here is the
+recorded run's (a name asked on the held side too would differ).  OBSERVED 2026-12-19: the hard effects of 34 names equal the matched
 counts of their counted runs from their first questions, and see f4.md.
 """
 import json
@@ -118,7 +119,7 @@ def effects(saved, stop=None):
         setattr(K, k, _shadow_property(k))
     K.setM = _setM
     todo = {f.pimf_name for f in F.INJECT_FNS.values() if getattr(f, 'pimf_name', None)}
-    own, last, hard, soft, n = {}, dict.fromkeys(todo, 0), {}, {}, 0
+    own, last, hard, soft, first, n = {}, dict.fromkeys(todo, 0), {}, {}, {}, 0
     grid = set(saved)
     while stop is None or n < stop:
         if n in grid:
@@ -151,6 +152,9 @@ def effects(saved, stop=None):
             m.step()
         except pimf.Unreached:
             break
+        for k in asked.asked:
+            if k not in first:
+                first[k] = n
         hit = todo.intersection(asked.asked) if asked.asked else set()
         if own:
             if READS[0] > 1:        # (Machine.step reads w10 once itself)
@@ -199,7 +203,8 @@ def effects(saved, stop=None):
             _put(m, post)
             m.console.extend(console)
         n += 1
-    return n, {nm: {'from': last[nm], 'hard': hard.get(nm), 'soft': soft.get(nm)} for nm in last}
+    return n, {nm: {'from': last[nm], 'hard': hard.get(nm), 'soft': soft.get(nm), 'first': first.get(nm)}
+               for nm in last}
 
 
 def main():

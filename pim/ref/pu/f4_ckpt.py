@@ -337,7 +337,9 @@ def effect_from(man, names):
             or not man['firstq'].get(names[0], 1) or ALL in man['firstq']:
         return None
     e = eff['names'].get(names[0])
-    return e and e['from']
+    if not e or e['first'] != man['firstq'].get(names[0]):
+        return None         # (asked by the held side or the harness as well)
+    return e['from']
 
 
 def choose(man, names):

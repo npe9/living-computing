@@ -403,6 +403,10 @@ F4_BOOT_PINNED = {'matched': 200226415, 'words': 1094520003, 'kinds': 219, 'orde
 # unbound row for b_shift_left / b_shift_right, the arms of f4.md's
 # twenty-fifth section); before: 760052, 4431447 words, 150 kinds, stop
 # pimf b_shift_left (8 words, A none written)
+# '_from': N: the injection is switched on at the recorded run's checkpoint N
+# (a word read early that decides late: a run from its first execution would
+# take hours; the stop is the first one after N, not the first of the route).
+# '_limit': N: the run ends at instruction N at the latest.
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -788,7 +792,7 @@ INJECT = {
     'idle_proceed': {'matched': 2133, 'stop': ('pimf', 2133, '00000202', 'proceed'), 'end_diff': 1},   # F4 thirty-third (re-observed): was 2030
     'idle_proceed@boot': {'_boot': True, 'matched': 2219, 'stop': ('pimf', 2219, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2216, 'stop': ('pimf', 2216, '00000202', 'proceed')
     'unify_vector_unlaid@boot': {'_boot': True, 'matched': 2721, 'stop': ('pimf', 2721, '0000021d', '?'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2718, 'stop': ('pimf', 2718, '0000021d', '?')
-    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 146682101, 'stop': ('pimf', 146682101, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 thirty-second (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0}; F4 thirty-first (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 0}; F4 thirtieth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0}; F4 twenty-ninth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, NOT caught: runs to the new stop)
+    'list_unifier_unlaid@boot': {'_boot': True, '_limit': 1000000, 'matched': 1000000, 'words': 6147465, 'stop': None, 'end_diff': 0},   # F4 thirty-third: the first 1000000 instructions only; NOT caught here (the clean run has the same words); #cells catches it. Was run to 146682101, the same
     'wake_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'wake_no_slit@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'reply_unlaid@boot': {'_boot': True, 'matched': 2220, 'stop': ('pimf', 2220, '00000201', 'proceed'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed')
@@ -913,7 +917,7 @@ INJECT = {
     'b_multiply_susp_unlaid@boot': {'_boot': True, 'matched': 5138, 'stop': ('pimf', 5138, 'e0001972', 'b_multiply'), 'end_diff': 0},   # F4 twenty-first
     'data_in_words_zero@boot': {'_boot': True, 'matched': 5509, 'stop': ('pimf', 5509, 'e0001ef7', 'wait_atom[02]'), 'end_diff': 0},   # F4 twenty-third (re-observed): was 5486 DIFF wait_integer;  # F4 twenty-second (re-observed): was 5433 get_nil
     'odpf0_refx_mar1_stale@boot': {'_boot': True, 'matched': 72418, 'stop': ('ref/pu', 72418, 'e0002c0c', 'write_marked_value'), 'end_diff': 0},   # F4 twenty-second
-    'odpf0_refx_row0@boot': {'_boot': True, 'words': 815023741, 'matched': 146682101, 'stop': ('pimf', 146682101, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 thirty-second (re-observed, still caught by the word count only, +2194): was {'_boot': True, 'words': 324718622, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0}; F4 thirty-first (re-observed, still caught by the word count only, +692): was {'_boot': True, 'words': 197554522, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 0}; F4 thirtieth (re-observed, still caught by the word count only, +379): was {'_boot': True, 'words': 132243536, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0}; F4 twenty-ninth (re-observed, still caught by the word count only, +204): was {'_boot': True, 'words': 108955637, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, still caught by the word count only)
+    'odpf0_refx_row0@boot': {'_boot': True, '_limit': 1000000, 'matched': 1000000, 'words': 6147466, 'stop': None, 'end_diff': 0},   # F4 thirty-third: the first 1000000 instructions only; caught by the word count only, +1. Was run to 146682101, +2194
     'odpf0_refx_row3@boot': {'_boot': True, 'matched': 66757, 'stop': ('DIFF', 66757, 'e0001c3f', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
     'off_odpf0_refx_hooko@boot': {'_boot': True, 'matched': 66757, 'stop': ('ref/pu', 66757, 'e0001c3f', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
     'off_odpf0_refx_undf@boot': {'_boot': True, 'matched': 68715, 'stop': ('ref/pu', 68715, 'e0002bfd', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
@@ -4819,7 +4823,9 @@ def injections():
         r = subprocess.run([sys.executable, os.path.abspath(__file__), '--inject',
                             name.split('@')[0].split('#')[0]]
                            + (['--boot'] if want.get('_boot') else [])
-                           + ([want['_mode']] if want.get('_mode') else []),
+                           + ([want['_mode']] if want.get('_mode') else [])
+                           + (['--from', str(want['_from'])] if '_from' in want else [])
+                           + ([str(want['_limit'])] if '_limit' in want else []),
                            capture_output=True, text=True)
         if want.get('_mode'):
             last = (r.stdout.strip().splitlines() or [''])[-1]
@@ -5204,6 +5210,8 @@ def main(argv):
         record = False
         sys.stderr.write('f4_count: resumed from checkpoint %d%s\n' % (
             resume, '' if CK.fresh(man) else ' (STALE fingerprint: a probe, not a pin)'))
+        if injected is not None and not getattr(injected, 'pimf_name', None):
+            cells = dict(sig=man['start_sig'], cells={a: tuple(w) for a, w in man['start_cells']})
     elif use and injected is not None and ckpt_questions(name):
         man = CK.manifest(pred, ckpt_flags(pred), check=not os.environ.get('F4_CKPT_ANY'))
         qs = ckpt_questions(name)
@@ -5232,12 +5240,14 @@ def main(argv):
     top = sorted(out['kinds'].items(), key=lambda kv: -kv[1])
     print('kinds matched (%d): %s' % (len(top), ', '.join('%s %d' % kv for kv in top)))
     print('SUMMARY %r' % (got,))
+    eff_rc = 0
     if record and out.get('ckpt_dir') and pred == BOOT_ENTRY:
         # where each pimf injection first has an effect (f4_effects.py):
         # its --inject runs start from the checkpoint there
         import subprocess
         sys.stdout.flush()
-        subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'f4_effects.py')])
+        eff_rc = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                             'f4_effects.py')]).returncode
     # an injected run is judged against the same pin: PASS = NOT caught
     # (tools/inject_rediff.sh reads the exit code and the lines)
     pin = F4_BOOT_PINNED if pred == BOOT_ENTRY else F4_PINNED
@@ -5248,7 +5258,7 @@ def main(argv):
              got['end_diff'],
              ('PASS' if ok else 'FAIL (pinned %s, got %s)' % (pin, got)) if pin is not None
              else 'NOT PINNED %s' % (got,)))
-    return 0 if ok and pin is not None else 1
+    return 0 if ok and pin is not None and not eff_rc else 1
 
 
 if __name__ == '__main__':
