@@ -61,7 +61,12 @@ def raise_1adc(m):
     tag, info, data = m.A(m.x), m.A(m.y), m.A(m.z)
     if tag[0] != INT or 'raise_off' in pimf.INJECTED:
         shoen.classify(m, [(m.x, shoen.is_int, 0)])
-    if info[0] & ~1 == REF or data[0] & ~1 == REF:
+    # (Data a REFo to an unbound or hooked variable: as held; F4
+    # thirty-third milestone, OBSERVED ipl:boot/0 199298296, HELD .. 0d80-0d83
+    # 0df0 0df6 0e12 1ae1.  Injection 'raise_data_ref_off')
+    open_ref = data[0] == REF and m.M(data[1])[0] in (UNDF, HOOK, HOOK | 1, 0x0c) \
+        and 'raise_data_ref_off' not in pimf.INJECTED
+    if info[0] & ~1 == REF or data[0] & ~1 == REF and not open_ref:
         raise Unreached('raise: Info %s, Data %s (the dereference), not run' % (fmt(info), fmt(data)))
     fp = m.R(0x13)
     kid = m.M(m.M(fp[1])[1]) if m.M(fp[1])[0] == pimf.ATOMx else None
@@ -106,6 +111,8 @@ def raise_1adc(m):
     m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | shoen.PSTR_PACKET)
     m.s.flags['slit_check'] = True
     m.setR(3, (kid[0], RAISE_R03))
+    if open_ref and 'raise_r06_off' not in pimf.INJECTED:
+        m.setR(6, (INT, 2))     # 0d80 / 0d83: R06 := R01 on the reference's walk (199298296)
 
 
 def decode(m, a):

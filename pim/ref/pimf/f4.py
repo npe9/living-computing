@@ -227,10 +227,17 @@ def to_proc_suspend(m, n, ref, old):
     chain are NOT run (raised).  Injection 'to_proc_susp_off'"""
     from heap import code_module
     arity = m.M(m.pc + 1)[1] >> 24
-    if not 9 <= arity <= 11 or m.pc < 0xc0000000:
+    # (1 to 6 arguments: a short vector {VECTn, cells} off the size's list,
+    # 4e39's multiway; F4 thirty-third milestone, OBSERVED ipl:boot/0
+    # 199323566, 2 arguments.  Injection 'to_proc_susp_short_off')
+    short = 1 <= arity <= 6 and 'to_proc_susp_short_off' not in pimf.INJECTED
+    # (7 and 8: a body off the sized list, as new_vector 7's, under a
+    # descriptor; 199341760.  Injection 'to_proc_susp_mid_off')
+    mid = arity in (7, 8) and 'to_proc_susp_mid_off' not in pimf.INJECTED
+    if not short and not mid and not 9 <= arity <= 11 or m.pc < 0xc0000000:
         raise Unreached('enqueue_goal_to_processor: the suspension with %d arguments, not run' % arity)
     r = m.R(0x1b)
-    nxt = m.M(r[1])
+    nxt = r if short or mid else m.M(r[1])
     link = m.M(nxt[1])
     if nxt[0] == pimf.ATOM or link[0] == pimf.ATOM:
         raise Unreached("enqueue_goal_to_processor: the suspension with R1b's refill, not run")
@@ -239,17 +246,27 @@ def to_proc_suspend(m, n, ref, old):
     b = m.popn(3)
     for i, w in enumerate((m.R(0x13), (pimf.MOD, mod), (INT, m.pc - mod))):
         m.setM(b + i, w)
-    desc = m.popn(3)
+    if short:
+        from vector import _new_string_cell
+        cells = _new_string_cell(m, arity)
+        argv = (pimf.VECT0 + 2 * arity, cells)
+    else:
+        cells = m.popn(arity) if mid else r[1]
+        desc = m.popn(3)
+        argv = (pimf.VECT, desc)
     for i in range(arity):
-        m.setM(r[1] + i, m.M(a + 1 + i))
-    for i, w in enumerate(((pimf.VDESC, r[1]), (INT, arity), (INT, arity))):
-        m.setM(desc + i, w)
-    for i, w in ((0, (pimf.GOAL, 3)), (1, ref), (2, (pimf.COD, m.label())), (3, (pimf.VECT, desc)),
+        m.setM(cells + i, m.M(a + 1 + i))
+    if not short:
+        for i, w in enumerate(((pimf.VDESC, cells), (INT, arity), (INT, arity))):
+            m.setM(desc + i, w)
+    for i, w in ((0, (pimf.GOAL, 3)), (1, ref), (2, (pimf.COD, m.label())), (3, argv),
                  (12, (pimf.COD, m.M(DCODE_TO_PROC)[1])), (13, m.R(0x12)),
                  (14, (pimf.VECT0 + 6, b)), (15, pimf.NIL)):
         m.setM(a + i, w)
     m.setM(ref[1], (0x0a | ref[0] & 1, a))
     m.setA(m.x, ref)
+    if 'to_proc_susp_w10_off' not in pimf.INJECTED:
+        m.w10 = (INT, m.label())        # (the code's address, untagged: OBSERVED 199294507, the W10 shadow)
     m.setR(0x10, (nxt[0], nxt[1]))       # (4dd3 4d86: MAR1 as read off the list, no {HOOKo} stamp)
     m.setR(0x1b, link)
     m.setR(3, (INT, 0))                  # 4df3's copy loop run out

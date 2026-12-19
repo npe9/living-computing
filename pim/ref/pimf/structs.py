@@ -640,6 +640,8 @@ def set_vector_element_5007(m):
     if v is not None and not refs and VECT0 + 2 <= v[0] <= VECT0 + 13 and v[0] & 1 \
             and not mrb_ok and 'sve_copy_off' not in pimf.INJECTED:
         return sve_copy(m, v, w4, w5)
+    if v is not None and not refs and v[0] == VECT | 1 and not mrb_ok and 'sve_version_off' not in pimf.INJECTED:
+        return sve_version(m, v, w4, w5)
     if v is None or len(refs) > 1 and not bound2 or (refs and refs[0][0] != REF) \
             or (v[0] & 1 and not mrb_ok):
         raise Unreached('set_vector_element on %s' % fmt(m.A(m.x)))
@@ -668,7 +670,14 @@ def set_vector_element_5007(m):
             and 'sve_old_chain2_off' not in pimf.INJECTED:
         free_refo(m, orefs[0], VECT1)
         old, orefs = orefs[1], orefs[1:]
-    unbound = ov is None and len(orefs) == 1 and old[0] == REF \
+    if ov is None and orefs[0][0] == REFx and 'sve_old_refx_unbound_off' not in pimf.INJECTED:
+        # (a REFx, one or more, to an unbound or hooked variable: {REFx, the
+        # variable} handed back, nothing freed; F4 thirty-third milestone,
+        # OBSERVED ipl:boot/0 199295672, HELD 37 words .. 4d7b 0df3 (0e35
+        # 0e36 0e21) 0e35 0e36 0e32 502f ..)
+        # Injection 'sve_old_refx_unbound_off' (the old raise)
+        old, orefs = (REFx, orefs[-1][1]), [(REF, 0)]
+    unbound = ov is None and len(orefs) == 1 and (old[0] == REF or orefs[0] == (REF, 0)) \
         and 'sve_old_unbound_off' not in pimf.INJECTED
     if (ov is None and not unbound) or len(orefs) > 1:
         raise Unreached('set_vector_element: old element %s' % fmt(old))
@@ -746,6 +755,39 @@ def sve_copy(m, v, w4, w5):
     m.jump(m.pc + 2)
 
 
+def sve_version(m, v, w4, w5):
+    """set_vector_element on a long vector held with its MRB on (F4
+    thirty-third milestone, OBSERVED ipl:boot/0 199341275 and six more, HELD
+    52 / 53 words .. 500a 500f 3df6 3df7 3e02 / 3e03 / 3e0a 5010 .. 5032
+    5034 5040 5041 3331-3346 5042-5048 500e): the body is updated in place
+    under a new header off f3p and the old header is made a difference:
+    {VECTx, the new header}, {INT, i}, the old element (its MRB on); A[w4]
+    := the old element, A[w5] := {VECTx, the new header}.  Run: an old
+    element held directly, the header a {VDESC, ..} one (a reader that
+    meets a difference, 5024's other row, raises in vector_cells).
+    Injection 'sve_version_off' (the old raise)"""
+    from vector import mrb_on
+    base, n = vector_cells(m, v)
+    i = m.A(m.y)
+    if i[0] != INT or not 0 <= i[1] < n:
+        raise Unreached('set_vector_element index %s' % fmt(i))
+    old = m.M(base + i[1])
+    if old[0] & ~1 == REF or old[0] in (0x0a, 0x0b, 0x0c, 0x28, UNDF):
+        raise Unreached('set_vector_element: a difference of %s, not run' % fmt(old))
+    old = mrb_on(old)
+    new = m.A(m.z)
+    m.setM(base + i[1], new)
+    h = m.popn(3)
+    for k, w in enumerate(((VDESC, base), (INT, n), (INT, n))):
+        m.setM(h + k, w)
+    for k, w in enumerate(((VECT | 1, h), (INT, i[1]), old)):
+        m.setM(v[1] + k, w)
+    m.setA(w4, old)
+    m.setA(w5, (VECT | 1, h))
+    m.setR(3, (INT, 5))         # the sized pop's (3343)
+    m.jump(m.pc + 2)
+
+
 def same_string(m, a, b):
     da, db = m.M(a[1]), m.M(b[1])
     if da[0] != CDESC or db[0] != CDESC:
@@ -783,11 +825,15 @@ def wv_vectors(m, a, v, refs):
         for base in (a[1], v[1]):
             e = m.M(base + i)
             t = m.M(e[1]) if e[0] == REF else e
-            if t[0] & ~1 != INT or e[0] != REF and t[0] != INT:
+            # (atoms the same: 199330244, HELD 92 words; injection
+            # 'wv_vectors_atom_off')
+            k = t[0] & ~1
+            if k not in ((INT,) if 'wv_vectors_atom_off' in pimf.INJECTED else (INT, ATOM)) \
+                    or e[0] != REF and t[0] & 1:
                 return False
-            vals.append(t[1])
+            vals.append((k, t[1]))
             if e[0] == REF:
-                plan.append((base + i, (INT, t[1]), None if t[0] & 1 else e))
+                plan.append((base + i, (k, t[1]), None if t[0] & 1 else e))
         if vals[0] != vals[1]:
             return False
     if len(refs) > 1 or refs and (refs[0][0] != REF or v[0] & 1):
@@ -878,6 +924,17 @@ def wait_value_38d6(m):
         return
     v, refs = sderef(m, m.A(m.y))
     a = m.A(m.x)
+    if v is not None and a[0] == ATOM and len(refs) == 1 and refs[0][0] == REF and v[0] < 0x20 \
+            and not v[0] & 1 and v[0] != ATOM and 'wv_atom_other_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199332190, an ATOMo
+        # against a REFo to a VECT2o, HELD 19 words 38d2 3900 390a 390b
+        # 34be-34c0 34d4 34d5 34ca 390c-390e 3548-354a 3522 3523 3521): A[y]
+        # := the value, its cell freed ({VECT0x, cell}), the fail exit.
+        # Injection 'wv_atom_other_off'
+        m.setA(m.y, v)
+        free_refo(m, refs[0], VECT0 | 1, head_tag=VECT0 | 1)
+        wv_fail(m)
+        return
     if v is not None and VECT0 + 2 <= v[0] <= VECT0 + 13 and a[0] & ~1 == v[0] & ~1 \
             and 'wv_vectors_off' not in pimf.INJECTED and wv_vectors(m, a, v, refs):
         return

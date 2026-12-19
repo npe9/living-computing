@@ -1461,6 +1461,10 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # 0ab4-0abc among the 21 such words): YR := 3, so 0ab9 writes
             # [W1d + 3], the newer block's ring cell
             ('mid_unlink_s2', {0x0ab8}, 'S2_IMM_WRBF_WORDS'),
+            # F4 thirty-third milestone: the HOOKo row 0ab4 (the newer one a
+            # goal record), the same word but EM2 f for 1: the immediate 15,
+            # the record's link cell (199334592)
+            ('mid_unlink_rec_s2', {0x0ab4}, 'S2_IMM_WRBF_WORDS'),
             # F4 eighth milestone (2026-12-09): create_shoen on ipl:boot/0
             # (instruction 27; the held words alone, pimf has no routine).
             # 1699 CNDF 1 = carry (MaxPrio - MinPrio, CND1_WORDS' reading:
@@ -1637,6 +1641,8 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('bb_susp_frame_p2c', {0x1ae5}, 'END_PENDING_FRAMES'),
             # add_extended's y (boot/0 199293725: 29c9 'call 0d88', return 29ca)
             ('bb_susp_frame_addx', {0x29ca}, 'END_PENDING_FRAMES'),
+            # create_shoen's ExcepMask (169b's call 0d89), 199342536
+            ('bb_susp_frame_cs', {0x169c}, 'END_PENDING_FRAMES'),
             # enqueue_goal_to_processor's (boot/0 199286583): 4c68 'call
             # 4caa', 4caa 'call 0d87', then 4d83 'call 4e9c' and 4e9c 'call
             # 4e84', whose D-code goal arm 4dbd-4dd3 jumps back into 4d86
@@ -1689,6 +1695,13 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # word-scoped; rival jr as it stood
             ('bb_susp_pos_jr', {0x0de1}, 'SPECIAL_DST_WORDS'),
             ('bb_susp_pos_multiway', {0x0de2}, 'MULTIWAY_JR_WORDS'),
+            # F4 thirty-third milestone: the argument vector of
+            # enqueue_goal_to_processor's suspension (199323566): 4e38 'R0e
+            # <- 0' = jr := 4e37's ALU result, the arity, 4e39 'jump 4e40 |
+            # jr': 4e41 R19 .. 4e46 333a, the pop by size, as 1c39 / 1c3e.
+            # INFERENCE, word-scoped
+            ('to_proc_args_jr', {0x4e38}, 'SPECIAL_DST_WORDS'),
+            ('to_proc_args_multiway', {0x4e39}, 'MULTIWAY_JR_WORDS'),
             # 0ddb 'XR <- R0d; opd9 <- XR' (WRBF clear, EM1 12, a long jump
             # to 0de4): opd9 := XR as it stood (0de0's R11, operand 1's
             # value) and XR := select d = W12, operand 2's value (5064 'W12
@@ -1748,6 +1761,13 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # already read W1d := MDR1 (u3e eighteenth step, 0e0b); as
             # above, INFERENCE, word-scoped
             ('bve_elem_vect4_w1d', {0x0e0c}, 'LONG_EM1_FREE_W_WORDS'),
+            # F4 thirty-third milestone: 0e0e, the same word's VECT6o row
+            # (set_vector_element's old element, 199302380)
+            ('sve_old_vect6_w1d', {0x0e0e}, 'LONG_EM1_FREE_W_WORDS'),
+            # 0dce, VECT6o's row of set_vector_element's vector, as 0dca /
+            # 0dcc (199295547); 0da4, as 0da3 / 0da5 (199294772)
+            ('sve_cancel_v6', {0x0dce}, 'CANCEL_KEEP_MAR2_WORDS'),
+            ('deref_adf3_0da4', {0x0da4}, 'ADF3_WORDS'),
             # F4 twenty-first milestone: otherwise's goal save of arity 13
             # (boot/0 64887; 1c36-1c38 W1a = 2 past the ten cells, alu :=
             # W1a - 1): 1c39 'R0e <- 0' (DSTF e, EM1 10) = jr := the
@@ -2292,6 +2312,9 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf0_refx_wmv_hooko': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0a)),   # 15260231
             # F4 thirty-third milestone: write_marked_value on a REFx to an
             # ATOMx (decision 32's row, as the others)
+            'odpf0_refx_wmv_code': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x26)),   # 199331784
+            'odpf0_refx_wmv_intx': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x01)),   # 199284979
+            'odpf0_refx_wmv_mhook': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0c)),   # 199297002
             'odpf0_refx_wmv_atomx': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x03)),   # 191143119
             # an operand held directly, MRB off: MRP false (setup.S_OTHER_ROW_MRP;
             # switch_on_non_atom on a VECT2o, 68014)
@@ -2366,6 +2389,8 @@ def apply_f4():
     # F4 sixteenth milestone: new_string of 4097 cells (the SCSI driver's
     # buffer) runs 4178 held words: a run limit, not a reading
     U3.STEP_LIMIT.setdefault('new_string', 20000)
+    U3.STEP_LIMIT.setdefault('otherwise', 20000)    # (the packets handled on its way: 199342871)
+    U3.STEP_LIMIT.setdefault('suspend', 20000)
     # F4 nineteenth milestone: string_operation's f_CopyStringMRB copy of a
     # 4001-cell string (f4_segments start 2000) runs past 2000 held words:
     # a run limit, not a reading
@@ -2801,7 +2826,12 @@ BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               # an unbound Y (boot/0 199293725), a two-cell instruction (2
               # in, 2 out): 2b2 := jump 277, the instruction at 277 / 278,
               # get_value 279 / 27a, proceed 27b (free, as 26e)
-              0xb2: dict(name='add_extended', form='jump', at=0x277)}
+              0xb2: dict(name='add_extended', form='jump', at=0x277),
+              # create_shoen on a REFo to an unbound ExcepMask (z; boot/0
+              # 199342536), a two-cell instruction (5 in, 2 out): 2e0 := jump
+              # 27c, the instruction at 27c / 27d, get_value 27e / 27f,
+              # proceed 280 (free, as 26e)
+              0xe0: dict(name='create_shoen', form='jump', at=0x27c)}
 
 # F4 thirty-third milestone: enqueue_goal_to_processor on an unbound N
 # (boot/0 199286583).  The held words (4d80-4dcf) make the goal's arguments

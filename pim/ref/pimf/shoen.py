@@ -269,7 +269,10 @@ def _start_shoen_shape(m, s):
             return None
         v0 = rep[1]
         hook = m.M(v0)
-        if hook is None or hook[0] != pimf.HOOK:
+        # (an unbound tail the same, nobody woken: F4 thirty-third milestone,
+        # OBSERVED ipl:boot/0 199342864; injection 'start_shoen_unbound_off')
+        if hook is None or hook[0] != pimf.HOOK and (
+                hook[0] != UNDF or 'start_shoen_unbound_off' in pimf.INJECTED):
             return None
         blk = m.M(s + 2)
         if [m.M(blk[1] + 1 + i) for i in range(8)] != [(INT, 1)] + [(INT, 0)] * 7:
@@ -332,9 +335,10 @@ def start_shoen_1400(m):
     m.setM(c + 1, (REF, v1))
     m.setM(s + 7, (REF, v1))
     m.setM(v0, (pimf.LIST, c))
-    g = hook[1]
-    m.setM(g + 15, m.R(0x14))
-    m.setR(0x14, (pimf.HOOK, g))
+    if hook[0] == pimf.HOOK:
+        g = hook[1]
+        m.setM(g + 15, m.R(0x14))
+        m.setR(0x14, (pimf.HOOK, g))
     m.setM(s + 1, (INT, 0))
     # the message to PE 0 (its own): the receive ring
     a = wp[1]
@@ -384,6 +388,11 @@ def add_shoen_resource_131c(m):
         # the arm only for a shoen in the resource_low wait (S + 1 = 200,
         # peeked without a read); the rest classify as before (synth_shoen)
         return add_shoen_resource_arm(m, sh[1])
+    if sh[0] == REF and is_shrec(m.M(sh[1])):
+        sh = m.M(sh[1])
+    if is_shrec(sh) and m.A(m.y)[0] == INT and m.A(m.z)[0] == INT \
+            and m.s.mem.get(sh[1] + 1) == (INT, 1) and 'asr_dormant_off' not in pimf.INJECTED:
+        return add_shoen_resource_dormant(m, sh[1])
     classify(m, checks)
 
 
@@ -568,6 +577,14 @@ def create_shoen_1694(m):
     r7 = m.M(m.pc + 1)[1]
     regs = [r7 >> 24, r7 >> 16 & 255, r7 >> 8 & 255, r7 & 255]
     lo, hi, mask = (m.A(r) for r in (m.x, m.y, m.z))
+    if mask is not None and mask[0] & ~1 == REF and 'create_shoen_susp_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199342536, ExcepMask
+        # one REFo from an unbound variable, HELD .. 0d89 0d8e-0d90 0dd2
+        # 0de0-0de2 0ddb 0de4 0de5 4d80 ..): the shared suspension (decision
+        # 25's cells for create_shoen, f4_count.BB_SUSPEND).  Injection
+        # 'create_shoen_susp_off' (the old raise)
+        from vector import body_operand
+        mask = body_operand(m, m.z, 3, (lo, hi))
     for w, n in ((lo, 'MinPrio'), (hi, 'MaxPrio'), (mask, 'ExcepMask')):
         if w is None or w[0] != INT:
             raise Unreached('create_shoen: %s %s (the dereference / suspension arms) not run' % (n, fmt(w)))
@@ -653,11 +670,15 @@ def create_shoen_1694(m):
     m.setM(e1 + 2, (INT, (m.M(e1 + 2)[1] - 1) & M32))
     # 176d-1776: S into the parent's child ring (empty: [R13 + 5] = R13)
     old = m.M(parent[1] + 5)
-    if old != (pimf.FPREC, parent[1]):
+    # (a child there already: it becomes the new one's right brother and its
+    # left link, S + 5, the new one (1772-1776); F4 thirty-third milestone,
+    # OBSERVED ipl:boot/0 199297444.  Injection 'create_shoen_ring_off')
+    ring = old[0] == SHREC and 'create_shoen_ring_off' not in pimf.INJECTED
+    if old != (pimf.FPREC, parent[1]) and not ring:
         raise Unreached('create_shoen: the parent\'s child ring %s not empty, not run' % fmt(old))
     m.setM(parent[1] + 5, sref)
     m.setM(s + 6, old)
-    m.setM(parent[1] + 4, sref)
+    m.setM(old[1] + 5 if ring else parent[1] + 4, sref)
     m.setM(s + 5, (pimf.FPREC, parent[1]))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))      # 1744-1745
     # 1f5e-1f78: the import entry
@@ -1808,6 +1829,15 @@ def _supply_pe(m, s, fp, w10, what):
     raise"""
     blk = m.M(s + 8)
     pe = 0
+    if what == '%supply_resource' and not m.M(blk[1] + 1)[1] and not m.M(blk[1] + 2)[1] \
+            and 'supply_no_pe_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199297977, the second
+        # child of the walk): no PE of this shoen waits: the bitmap's words
+        # written back as they are (1369), nothing sent.  Injection
+        # 'supply_no_pe_off'
+        m.setR(2, (blk[0], blk[1] + 2))
+        m.setR(3, (INT, 0x3f))
+        return
     if pe != m.M(PENO)[1]:
         raise Unreached('%s: %%supply_resource to another PE, not run' % what)
     q = m.M(QUOTA_C)[1]
@@ -1916,6 +1946,53 @@ def _request_parent(m, fp, w10, what):
     if 'asr_parent_pending_off' not in pimf.INJECTED:
         m.setM(fp + 1, (st[0], st[1] | FP_REQ_PENDING))
     _send_request(m, m.M(e[1]), w10=w10)
+
+
+def add_shoen_resource_dormant(m, s):
+    """F4 thirty-third milestone (OBSERVED ipl:boot/0 199342853, a shoen not
+    started (S + 1 = 1) reached through a REFo, HELD 149 words 131c .. 1369
+    1356 1332-1334 1312-1336): as add_shoen_resource_arm's, with no PE bit
+    set in S + 8's bitmap: the resource added, resource_added on the Report
+    stream (its tail two REFo away: the first cell freed, 0e3d), R13's
+    counters saved and loaded, the scan's word 1 := 0; nothing sent.
+    Injection 'asr_dormant_off' (classify's old stop)"""
+    fp = m.M(s + 4)
+    hi, lo = m.A(m.y)[1], m.A(m.z)[1]
+    blk = m.M(s + 8)
+    tail, refs = m.M(s + 7), []
+    while tail[0] == REF:
+        refs.append(tail)
+        tail = m.M(tail[1])
+    if fp != m.R(0x13) or tail[0] not in (pimf.HOOK, UNDF) or not 1 <= len(refs) <= 2 \
+            or any(m.M(blk[1] + 1 + i)[1] for i in range(8)):
+        raise Unreached('add_shoen_resource: a dormant shoen, S + 4 %s, the Report tail %s: not run'
+                        % (fmt(fp), fmt(tail)))
+    rl, rh = m.M(s + 0x12)[1], m.M(s + 0x13)[1]
+    nl = rl + lo
+    nh = rh + hi + (nl > M32)
+    if nh > 0x7fffffff:
+        raise Unreached('add_shoen_resource: the resource overflows (1329), not run')
+    m.setM(s + 0x12, (INT, nl & M32))
+    m.setM(s + 0x13, (INT, nh & M32))
+    v1 = m.pop1()
+    c = m.pop2()
+    m.setM(c, (INT, REPORT_RESOURCE_ADDED))
+    m.setM(c + 1, (REF, v1))
+    m.setM(s + 7, (REF, v1))
+    if len(refs) == 2:
+        free_refo(m, refs[0], VECT1)
+    m.setM(refs[-1][1], (pimf.LIST, c))
+    if tail[0] == pimf.HOOK:
+        from unify import wake
+        wake(m, tail[1])
+    fp_save(m, fp[1])
+    m.setM(blk[1] + 1, (INT, 0))
+    fp_load(m, fp[1])
+    m.setR(2, (blk[0], blk[1] + 1))
+    m.setR(3, (INT, 0x1f))
+    m.setA(m.M(m.pc + 1)[1] >> 24, (SHREC, s))
+    m.setR(4, (pimf.COD, m.pc + 2))
+    m.npc = m.pc + 2
 
 
 def add_shoen_resource_arm(m, s):
@@ -2156,7 +2233,9 @@ def _distribute(m, c, st):
     link = m.M(c + 5)
     n = 0
     while link != (pimf.FPREC, c):
-        if link is None or link[0] != SHREC or n:
+        # (a second child: F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 199297977; injection 'sr_second_child_off')
+        if link is None or link[0] != SHREC or n and 'sr_second_child_off' in pimf.INJECTED:
             raise Unreached('%%supply_resource: the child link %s (1069) at child %d, not run'
                             % (fmt(link), n))
         _supply_pe(m, link[1], c, m.w10, '%supply_resource')

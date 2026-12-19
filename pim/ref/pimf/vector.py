@@ -139,6 +139,11 @@ def vector_element_5011(m):
             return
     if not v[0] & 1 and e[0] == REF | 1 and 'velem_refx_int_off' not in pimf.INJECTED:
         c = m.M(e[1])
+        # (an ATOM the same: 199302310; injection 'velem_refx_atom_off')
+        if c[0] & ~1 == pimf.ATOM and 'velem_refx_atom_off' not in pimf.INJECTED:
+            m.setM(base + i[1], (pimf.ATOM, c[1]))
+            m.setA(m.z, (pimf.ATOM, c[1]))
+            return
         if c[0] & ~1 == INT:
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 199285654, a
             # REFx to an INT, HELD 21 words .. 4d7b 0df3 0e35 0e36 0e24 ..):
@@ -182,6 +187,10 @@ def body_operand(m, n, pos, prior=()):
         # REFx.  (REFx, REFx the same, 0da1 for 0da0: F4 thirty-third
         # milestone, OBSERVED ipl:boot/0 191749951; injection
         # 'two_refx_off'.)  Other two-reference chains NOT run.
+        return mrb_on(v)
+    if v is not None and len(refs) > 2 and all(r[0] == REFx for r in refs) \
+            and 'many_refx_off' not in pimf.INJECTED:
+        # (0da1 once per REFx; 199338747, HELD nine; injection 'many_refx_off')
         return mrb_on(v)
     if v is None:
         # owner decision 25 (F4 eighteenth milestone): the shared
@@ -402,6 +411,30 @@ def b_vector_element_5000(m):
             # Injection 'bve_refo2_unbound_off' (the old raise)
             free_refo(m, raw, VECT1)
             t = (REFx, erefs[-1][1])
+            m.setM(base + i[1], t)
+            size_r03(m, v, n)
+            m.setA(m.z, t)
+            m.setA(w4, v)
+            end_two_cells(m)
+            return
+    if raw[0] & ~1 == REF and 'bve_rows_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199331431 REFx REFx
+        # INTx, 199331458 REFo LISTo, 199333257 REFo to a variable, 199334381
+        # REFo ATOMo, each on an MRB-off vector; HELD 4d70's walk and 3df7's
+        # rows as the arms above on an MRB-on one): each REFo whose next word
+        # has its MRB off is freed ({VECT1o, cell}), the walk's REFx free
+        # nothing; the element and A[z] := {REFx, the variable}, an atomic
+        # value with its MRB off, or a pointer with its MRB on.  INFERENCE
+        # for a chain not listed.  Injection 'bve_rows_off' (the old raise)
+        ev, erefs = sderef(m, raw, hooked=(0x0a, 0x0b, 0x0c, 0x28))
+        if ev is None or ev[0] < 0x20:
+            words = erefs[1:] + [ev if ev is not None else (REFx, 0)]
+            for r, nx in zip(erefs, words):
+                if r[0] != REF or nx[0] & 1:
+                    break
+                free_refo(m, r, VECT1)
+            t = (REFx, erefs[-1][1]) if ev is None else (ev[0] & ~1, ev[1]) \
+                if ev[0] & ~1 in (INT, pimf.ATOM) else mrb_on(ev)
             m.setM(base + i[1], t)
             size_r03(m, v, n)
             m.setA(m.z, t)

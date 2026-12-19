@@ -349,6 +349,7 @@ def body_builtin_suspend(m, w, refs, pos, prior=()):
 # b_string (1, 3)
 BB_SHAPES = {(0, 2, 1), (0, 2, 2), (0, 1, 3), (0, 1, 1),     # + new_vector (F4 twentieth)
              (0, 3, 2),                                    # + set_vector_element (F4 twenty-first)
+             (0, 5, 2),                                    # + create_shoen (F4 thirty-third)
              (0, 3, 1)}                                    # + set_string_element (F4 twenty-third)
 
 
@@ -404,6 +405,10 @@ def bb_suspend(m, var_ref, ops):
             # set_vector_element_5007's layout)
             w45 = m.M(m.pc + 1)[1]
             ops = (m.x, m.y, m.z, w45 >> 24, w45 >> 16 & 0xff)
+        if n_in + n_out == 7:
+            # create_shoen: the second cell's four bytes
+            r7 = m.M(m.pc + 1)[1]
+            ops = (m.x, m.y, m.z) + tuple(r7 >> k & 255 for k in (24, 16, 8, 0))
         ops = ops[:max(2, n_in + n_out)]      # new_vector (1 in, 1 out): x, y
     if (mrb, n_in, n_out) not in BB_SHAPES or n_in + n_out != len(ops):
         raise Unreached('%s: the builtin table word %s (MRB %d, %d in, %d out), not run'
@@ -558,6 +563,8 @@ def collect_value_3000(m):
     w = m.A(m.x)
     if w[0] & 1 or w[0] in (INT, ATOM):
         return
+    if w[0] == pimf.COD and 'cval_code_off' not in pimf.INJECTED:
+        return      # a code word: nothing (F4 thirty-third, 199333923, HELD 3010 303c; injection 'cval_code_off')
     if 'collect_value_off' in pimf.INJECTED:
         raise Unreached('collect_value of %s' % fmt(w))
     if 'cval_seventh_off' not in pimf.INJECTED:
@@ -668,7 +675,10 @@ def collect_value_3000(m):
             collect_long_vector(m, c)
             return
         if c[0] == VECT0 + 8 and 'cval_refo_v4_off' not in pimf.INJECTED \
-                or c[0] == VECT0 + 6 and 'cval_refo_v3_off' not in pimf.INJECTED:
+                or c[0] == VECT0 + 6 and 'cval_refo_v3_off' not in pimf.INJECTED \
+                or c[0] == VECT0 + 12 and 'cval_refo_v6_off' not in pimf.INJECTED:
+            # (a VECT6o: 199331042, HELD 3018 3032 3033 3078-307c; injection
+            # 'cval_refo_v6_off')
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 191746440, HELD
             # 8 words 3018 302e 302f 3078-307c): a REFo to a VECT4o: the
             # REFo's cell onto R19 (302f, the old head as it stands; R19 :=

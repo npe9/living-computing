@@ -218,6 +218,8 @@ def mark_element_30a9(m):
         # f4_count 'off_me_atom'
         m.setM(c, w)
         return
+    if w == (pimf.VECT0, 0) and 'me_empty_off' not in pimf.INJECTED:
+        return      # (the empty vector as it is: 199342649, HELD .. 3e02 30ab; injection 'me_empty_off')
     if 'me_off' not in pimf.INJECTED:
         m.setM(c, mrb_on(w))
 
@@ -322,7 +324,17 @@ def wait_vector_3a00(m):
     """... R02 := the body as soon as the header is read, the fail on the
     size too (OBSERVED, held only: 3a16 writes R02, then 3a17 fails)"""
     n = m.c16
-    v = guard_operand(m, m.x)
+    w = m.A(m.x)
+    if w[0] == REF and m.M(w[1])[0] == VECT and 'wvect_refo_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199342697, HELD 9
+        # words 3a00-3a02 0b43 0b44 0b65 3a03 3a07 3a16): through one REFo
+        # to an MRB-off long vector: A[x] := it, the cell freed onto R19
+        # (VECT0x), then the same test.  Injection 'wvect_refo_off'
+        v = m.M(w[1])
+        m.setA(m.x, v)
+        free_refo(m, w, VECT0 | 1)
+    else:
+        v = guard_operand(m, m.x)
     if v is None:
         return
     if v[0] & ~1 != VECT:
@@ -392,6 +404,15 @@ def get_constant_3860(m):
     if kind == 'var':
         m.setM(w[1], (k[0] & ~1, k[1]))
         end_word(m, m.pc + 2)
+        return
+    if kind == 'hook' and 'gc_hook_off' not in pimf.INJECTED:
+        # (a hooked variable: bound and woken as get_integer's; F4
+        # thirty-third milestone, OBSERVED ipl:boot/0 199340031, HELD 40
+        # words 3870-3872 0c06 0c07 0c46 0c54 0c55 09fc .. 0b24 0a30 0a31
+        # 0a22.  Injection 'gc_hook_off')
+        import unify
+        unify.bind_hook(m, w, refs, (k[0] & ~1, k[1]))
+        m.jump(m.pc + 2)
         return
     if kind == 'value' and not refs and (w[0] & ~1, w[1]) == (k[0] & ~1, k[1]):
         m.jump(m.pc + 2)            # C held directly: no end word (OBSERVED)

@@ -1070,11 +1070,13 @@ def execute_slit(m, code=None, runout=False):
         # 1c3b 1c3c 1c30-1c32): A0..A9 into the cells, the arguments from
         # A10 into a vector record off f(n - 10)p, cell 11 := it, as
         # suspend's.  Only 12 run.  Injection 'exec_slit_long_off'
-        if n != 12:
+        # (14: 199332944, 1c42 -> 3334; 13 and 15 by the same multiway,
+        # INFERENCE.  Injection 'exec_slit_long14_off')
+        if n != 12 and (not 13 <= n <= 15 or 'exec_slit_long14_off' in INJECTED):
             raise Unreached('execute: %d arguments at the run-out, not run' % n)
         for i in range(10):
             m.setM(a + 1 + i, m.A(i))
-        v = m.pop2()
+        v = m.pop2() if n == 12 else m.popn(n - 10)
         m.setM(a + 11, (VECT0 + 2 * (n - 10), v))
         for i in range(10, n):
             m.setM(v + i - 10, m.A(i))
@@ -1324,7 +1326,12 @@ def dispatch(m, a, fp_done=False):
         # R1a := {VECT0x, b}), not on a (10 : k) list.  Injection
         # 'goal_ext2_off'
         j = n - 10
-        if ext[0] != VECT0 + 2 * j or j not in (2, 3) \
+        # (arity 14, a VECT4o, on (10 : 4): F4 thirty-third milestone, OBSERVED
+        # ipl:boot/0 199296942; injection 'goal_ext4_off')
+        # (15, a VECT5o: 199333899; injection 'goal_ext5_off')
+        if ext[0] != VECT0 + 2 * j or j not in (2, 3, 4, 5) \
+                or j == 4 and 'goal_ext4_off' in INJECTED \
+                or j == 5 and 'goal_ext5_off' in INJECTED \
                 or j == 2 and 'goal_ext2_off' in INJECTED:
             raise Unreached('dispatch: arity %d, the extension %s not run' % (n, fmt(ext)))
         for i in range(10):

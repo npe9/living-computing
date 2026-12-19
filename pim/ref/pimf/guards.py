@@ -176,7 +176,7 @@ def wait_ref(m, r, refs, v, refx_free=False):
         free_refo(m, ref, FREE_STAMP)
 
 
-SONL_W10_TAGS = (0x22, 0x23, 0x24)     # the 244c row's tags run
+SONL_W10_TAGS = (0x22, 0x23, 0x24, 0x26)     # the 244c row's tags run
 
 
 @routine('switch_on_non_list')
@@ -256,7 +256,13 @@ def switch_on_non_list_3300(m):
     if refs:
         if len(refs) != 1:
             raise Unreached('switch_on_non_list: a chain of %d to a non-list' % len(refs))
-        if refs[0][0] == REFx and v[0] == ATOM | 1 and 'sonl_refx_atomx_off' not in pimf.INJECTED:
+        # (a REFo the same, nothing freed: F4 thirty-third milestone, OBSERVED
+        # ipl:boot/0 199330591, HELD the same 6 words; injection
+        # 'sonl_refo_atomx_off')
+        # (an INTx the same: 199332130; injection 'sonl_intx_off')
+        if (v[0] == ATOM | 1 or v[0] == INT | 1 and 'sonl_intx_off' not in pimf.INJECTED) \
+                       and (refs[0][0] == REFx and 'sonl_refx_atomx_off' not in pimf.INJECTED
+                                 or refs[0][0] == REF and 'sonl_refo_atomx_off' not in pimf.INJECTED):
             # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13476460, HELD
             # 6 words 3314 3315 2447 2440 2461 241d): a REFx to an ATOMx
             # (MRB on in its cell): A[x] := the atom MRB off (refx_value,
@@ -264,6 +270,9 @@ def switch_on_non_list_3300(m):
             # INFERENCE (one case; a REFx to an INTx NOT run).  Injection
             # 'sonl_refx_atomx_off'
             v = refx_value(v)
+            m.setA(m.x, v)
+            m.jump(m.label())
+            return
         m.setA(m.x, v)
         if refs[0][0] == REF and v[0] < 0x20 and not kept(v) and 'mar2_free_off' not in pimf.INJECTED:
             # F4 fifth milestone: a REFo to an MRB-off non-list: the shared
@@ -456,9 +465,20 @@ def wait_38c0(m):
             # A[x] := the last REF (the S stage's dereference), nothing
             # freed, then noted.  Injection 'wait_chain2_off'
             m.setA(m.x, refs[-1])
+        elif len(refs) == 2 and refs[0][0] == REFx and 'wait_refx_chain2_off' not in pimf.INJECTED:
+            # (the first a REFx: A[x] := {REFx, the variable}; F4 thirty-third
+            # milestone, OBSERVED ipl:boot/0 199295020, HELD 9 words 38d4 38f1
+            # 3a35 3a33 3a3c-3a40.  Injection 'wait_refx_chain2_off')
+            m.setA(m.x, (REFx, refs[-1][1]))
         note_suspension(m, refs[-1])
         return
     if refs:
+        if len(refs) == 1 and refs[0][0] == REFx and v[0] == pimf.COD and 'wait_refx_code_off' not in pimf.INJECTED:
+            # (a code word through a REFx: as it stands; F4 thirty-third
+            # milestone, OBSERVED ipl:boot/0 199319266, HELD 38d4 38fd.
+            # Injection 'wait_refx_code_off')
+            m.setA(m.x, v)
+            return
         if len(refs) == 1 and refs[0][0] == REFx and v[0] & ~1 in (INT, ATOM, STRG) \
                 and 'refx_mrb_off' not in pimf.INJECTED:
             m.setA(m.x, refx_value(v))      # other tags through a REFx NOT run
@@ -530,6 +550,12 @@ def wait_integer_39a0(m):
         return
     v, refs = sderef(m, w, mhook=True)
     if v is None:
+        if len(refs) == 2 and refs[0][0] == REFx and 'wint_refx_chain2_off' not in pimf.INJECTED:
+            # (as wait's wait_refx_chain2: A[x] := {REFx, the variable};
+            # 199330053, HELD 12 words 39b4 39b5 3951 3a2c ..; injection
+            # 'wint_refx_chain2_off')
+            m.setA(m.x, (REFx, refs[-1][1]))
+            refs = refs[1:]
         if len(refs) != 1 or 'wait_ref_off' in pimf.INJECTED:
             raise Unreached('wait_integer on an unbound variable through %d' % len(refs))
         note_suspension(m, refs[-1])
@@ -639,7 +665,16 @@ def wait_atom_3960(m):
         # F4 fourth milestone (4525, OBSERVED MODEL-STARTED: 3960-3962,
         # R19 := {11, cell}): wait_ref; the fail arm through a REF NOT run
         wait_ref(m, reg, refs, v)
-        if refs[0][0] == REF and v[0] == pimf.LIST and 'watom_refo_list_off' not in pimf.INJECTED:
+        # (another ATOMo the same: 199329987, HELD 3960-3963 3967; injection
+        # 'watom_refo_atom_off')
+        if refs[0][0] == REF and v[0] == ATOM and v[1] != m.c24 and 'watom_refo_atom_off' not in pimf.INJECTED:
+            fail_alt_plus1(m)
+            return
+        # (a vector, the row 3948, the same as the list's 3942: 199341711;
+        # injection 'watom_refo_vect_off')
+        if refs[0][0] == REF and (v[0] == pimf.LIST and 'watom_refo_list_off' not in pimf.INJECTED
+                                  or 0x10 <= v[0] < 0x20 and not v[0] & 1
+                                  and 'watom_refo_vect_off' not in pimf.INJECTED):
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 199283692, HELD
             # 3978 3979 3942): a REFo to a list: the alternative, R04 := R11
             # as it is, as wait_nil's.  Injection 'watom_refo_list_off'
@@ -680,7 +715,9 @@ def string_3ad7(m):
             or w[0] == FLT and 'string_fail_flt_off' not in pimf.INJECTED
             # (a LISTx: F4 thirty-third milestone, OBSERVED ipl:boot/0
             # 199294645; injection 'string_fail_listx_off')
-            or w[0] == pimf.LIST | 1 and 'string_fail_listx_off' not in pimf.INJECTED):
+            or w[0] == pimf.LIST | 1 and 'string_fail_listx_off' not in pimf.INJECTED
+            # (a LISTo: 199302534; injection 'string_fail_list_off')
+            or w[0] == pimf.LIST and 'string_fail_list_off' not in pimf.INJECTED):
         # F4 seventeenth milestone (ipl:boot/0 3383, HELD 4 words 3ad7-3ada:
         # 3ad7's CNDF d tag test not STRG, no branch to 3ae1; 3ad9 XR :=
         # R11, 3ada R04 := XR + 1, end): an INTo held directly is not a
