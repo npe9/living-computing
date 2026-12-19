@@ -2279,6 +2279,7 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
 # F4 sixteenth milestone: entry-scoped S-stage rules (setup.py, INFERENCE,
 # inert outside F4): name -> (setup set, the entry)
 F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
+            'wat_direct_mrb': ('S_DIRECT_MRB_ODPF4_ENTRIES', 'wait_atom'),       # 199501798, a LISTx
             'wint_direct_mrb': ('S_DIRECT_MRB_ODPF4_ENTRIES', 'wait_integer'),   # 199411270, a LISTx
             'gbv_direct_mrb': ('S_DIRECT_MRB_ODPF4_ENTRIES', 'get_bound_value'),  # 199293709
             'gbv_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_bound_value'),
@@ -2336,6 +2337,8 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf0_refx_wmv_hooko': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0a)),   # 15260231
             # F4 thirty-third milestone: write_marked_value on a REFx to an
             # ATOMx (decision 32's row, as the others)
+            'odpf0_refx_wmv_atomo': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x02)),   # 199499708
+            'odpf0_refx_listx': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x05)),   # 199501791
             'odpf0_refx_wmv_code': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x26)),   # 199331784
             'odpf0_refx_wmv_intx': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x01)),   # 199284979
             'odpf0_refx_wmv_mhook': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0c)),   # 199297002

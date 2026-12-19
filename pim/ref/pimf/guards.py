@@ -727,6 +727,13 @@ def wait_atom_3960(m):
         # (a vector: 199415932, HELD 3970 3971 3973; 'watom_vect_fail_off')
         fail_alt_plus1(m)
         return
+    if w[0] & 1 and pimf.LIST <= w[0] < 0x20 and not refs_ \
+            and 'watom_direct_mrb_off' not in pimf.INJECTED:
+        # (a pointer held directly with its MRB on, as wait_integer's: F4
+        # thirty-third milestone, OBSERVED ipl:boot/0 199501798.  Injection
+        # 'watom_direct_mrb_off')
+        fail_alt(m)
+        return
     if w != (ATOM, m.c24):
         raise Unreached('wait_atom: fail arm not run (%s)' % fmt(w))
 

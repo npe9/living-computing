@@ -141,7 +141,11 @@ def marked(m, n, unbound=False):
     t = v[0] & ~1
     atomic = t in (INT, ATOM)
     pointer = more and (t in (LIST, STRG, VECT) or VECT1 <= t <= VECT6)
-    if not atomic and not pointer or refs and refs[0][0] == REFx and not atomic:
+    # (a REFx to an MRB-on pointer, put / write_marked_value: the value, its
+    # MRB on, nothing freed; F4 thirty-third milestone, OBSERVED ipl:boot/0
+    # 199501791, HELD 327c 3281 327d 327e 3283.  Injection 'pmv_refx_ptr_off')
+    if not atomic and not pointer or refs and refs[0][0] == REFx and not atomic \
+            and not (unbound and v[0] & 1 and 'pmv_refx_ptr_off' not in pimf.INJECTED):
         raise Unreached('%s of %s' % (m.name, fmt(w)))
     # (an atomic value with its MRB on the same: F4 thirty-third milestone,
     # OBSERVED ipl:boot/0 199282739, write_marked_value of a REFo to an INTx,
