@@ -901,6 +901,12 @@ def enqueue_goal_with_priority_4c5c(m):
     if (prio[1] & M32) >> m.M(GSESH_CELL)[1] < (m.R(0x12)[1] & M32) >> m.M(GSESH_CELL)[1] \
             and 'egp_below_raise' in INJECTED:
         raise Unreached('enqueue_goal_with_priority: an entry below the current (4d23) not run')
+    if 'egp_w10_off' not in INJECTED:
+        # F4 thirty-third milestone: W10 := the label as an INT, as
+        # enqueue_goal's 4c00 (4c26 writes {COD, W10} into cell 12);
+        # OBSERVED on 4 steps (ipl:boot/0 13382322 .., 155065002: {INT,
+        # e00027b2}).  INFERENCE, word-scoped.  Injection 'egp_w10_off'
+        m.w10 = (INT, m.label())
     w1f = m.s.w1f
     if w1f[1] & PSTR_HIGH_PRIO and not same and not nonempty:
         raise Unreached('enqueue_goal_with_priority: an existing higher entry (4d26) not run')
