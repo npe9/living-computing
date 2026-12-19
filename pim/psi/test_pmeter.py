@@ -13,26 +13,30 @@ are not held):
     stand-in answers, so PIMOS's r_monitor:p_meter1/7 goes on (its
     normal("") clause, rmonitor.kl1 43-46);
   - mono: Color 1 asked, the display mono on the 1-plane screen
-    (e-tuning.tex:88 "For monochrome displays, the display will be in
+    (e-tuning.tex:68 "For monochrome displays, the display will be in
     monochrome mode regardless of the value of the environmental
     variable"; rmonitor.esp execute/4's get_plane_count test);
   - axes: "The axis of abscissas is the cycle number ... the axis of the
     ordinates is the node number.  The operating ratio each node is
-    indicated by the gradation" (e-tuning.tex:43): the cell of sample c,
+    indicated by the gradation" (e-tuning.tex:34): the cell of sample c,
     node k, at (48 + 16c, 20 + 15k) of the window's inside, is the
     legend's box for the decile of k's ratio (rmon.esp make_com/11,
     performance_draw/9: a transfer from the legend);
-  - fill: "displayed from the left side" (e-tuning.tex:47): after n
+  - fill: "displayed from the left side" (e-tuning.tex:38): after n
     samples the columns 0..n-1 hold them and column n is still empty;
   - GC: "If GC occurs, a triangle mark is displayed on the graph
-    corresponding to the node with GC" (e-tuning.tex:43): the cell of a
+    corresponding to the node with GC" (e-tuning.tex:34): the cell of a
     GC sample carries the triangle (rmon.esp draw_gc/7: its inside
     cleared, its outline set), the corners still the legend's;
   - scroll: "the screen is automatically scrolled when the full display
-    is on the screen" (e-tuning.tex:47): with cycle 30 and scroll 2
+    is on the screen" (e-tuning.tex:38): with cycle 30 and scroll 2
     (rmonitor.esp init/4), the 31st sample moves the last 15 columns to
     the left (rmon.esp scroll/1, do_scroll/6) and is drawn at column 15;
-  - title: rmonitor.esp make_title/2 for pmeter:item 111 and 100.
+  - title: rmonitor.esp make_title/2 for pmeter:item 111 and 100;
+  - images: the words save_full_color_image/6 gives rmon.esp put_pool/1
+    before the window is shown are the legend's dots as later shown (1 =
+    white), box by box; restore_full_color_image/6, whose only held caller
+    (over 64 PEs) is behind blt 57, is sent directly.
 
 The samples are psi/pmeter.py's OURS TEST PATTERN (not a measurement).
 
@@ -46,11 +50,16 @@ file run: psi/test_pmeter.py):
   P4 bitmap.esp get_plane_count answers 6 (a colour screen: rmonitor.esp
      takes color, whose palette and full-colour paths the stand-in does
      not have) -> every test: test_axes_and_deciles, test_fill_left_to_
-     right, test_gc_triangle, test_mono, test_route, test_scroll, test_title
+     right, test_gc_triangle, test_mono, test_pool_is_the_legend,
+     test_restore_image, test_route, test_scroll, test_title
   P5 pmeter.py sample/1 packs run before idle -> test_axes_and_deciles,
      test_fill_left_to_right, test_gc_triangle, test_scroll
   P6 as_graphics.esp transfer/8 drops a transfer wider than one cell (the
      scroll's) -> test_scroll
+  P7 as_graphics.esp save_full_color_image/6 of a window not shown reads
+     one row lower -> test_pool_is_the_legend
+  P8 as_graphics.esp restore_full_color_image/6 ignores the label height
+     -> test_restore_image
 """
 import os
 import sys
@@ -185,6 +194,38 @@ class Meter(unittest.TestCase):
         for k in range(2):
             self.assertEqual(self.cell(after, ox, oy, 15, k), boxes[P.test_ratio(30, k) // 10], k)
         self.assertNotEqual(self.cell(after, ox, oy, 15, 1), blank)
+
+    def test_pool_is_the_legend(self):
+        # set_lookup_flag/5: 16 x 4 dots from (SX + 2, SY + 1) of each box;
+        # put_pool/1: pool element d is decile d's
+        r = runs('four')
+        mon, ox, oy, sx, sy = self.geometry(r)
+        pool = K.resolve(r.m.get_slot(mon, 'pool'))
+        self.assertEqual(len(pool.args), 10)
+        for d in range(10):
+            dots = P.block(r.frames[3], ox + sx + 2, oy + sy + (9 - d) * SH + 1, 16, 4)
+            want = [int(''.join(str(1 - b) for b in row), 2) for row in dots]
+            self.assertEqual([w & 0xffff for w in pool.args[d].args], want, d)
+
+    def test_restore_image(self):
+        # a run of its own: it draws on the meter's window
+        r = P.run('rmonitor', (1, 2), samples='idle', count=0)
+        m = r.m
+        mon, ox, oy, _, _ = self.geometry(r)
+        win = K.deref(m.get_slot(mon, 'window'))
+        m.reset()
+        h = K.Var()
+        for _ in m.solve_send(win, 'get_label_height', [h, win]):
+            label = K.resolve(h)
+            break
+        words = [0xF00F, 0x1234, 0x8001, 0xFFFF, 0x0000]
+        image = K.Str('')
+        image.set_codes(words)
+        m.reset()
+        self.assertTrue(any(True for _ in m.solve_send(
+            win, 'restore_full_color_image', [image, 100, 120 + label, 16, 5, win])))
+        dots = P.block(list(r.dev.frame.rows), ox + 100, oy + 120, 16, 5)
+        self.assertEqual([int(''.join(str(1 - b) for b in row), 2) for row in dots], words)
 
 
 if __name__ == '__main__':

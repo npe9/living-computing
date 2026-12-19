@@ -18,12 +18,19 @@ harness).
         writes pmeter_1_created.png and pmeter_2_samples.png; --report
         one JSON line
     python3 -I psi/pmeter.py screens DIR
-        the six screenshots of docs/simpos/screens/pmeter_*.png (SCREENS)
+        screenshots 1-6 of docs/simpos/screens/pmeter_*.png (SCREENS)
+    python3 psi/pmeter.py live LINK.pkl [--count 8] [--png FILE]
+        PIMOS itself (ref/pimm/pimm.py from the link checkpoint, ~15 GB,
+        about 1 min): the login, then `rmonitor &` typed in its shell;
+        PIMOS's own 601, 620s and samples reach the held meter.  Each
+        sample is printed; stops after COUNT.  NOT A MEASUREMENT: see
+        THE SAMPLES, live
 
 THE ROUTE.  psi/fep_bridge.py's BridgeFep (ref/pimm/fep.py's Fep) hands a
 device made by 601 to the PSI, so in a bridged run (psi/kl1dev.py, PIMOS
 from the link checkpoint) `rmonitor &` typed in PIMOS's shell reaches the
-same held code.  This harness gives the PSI the packets PIMOS would send
+same held code (observed 2026-12-18 by `live`, whose PIMOS side delivers
+waiting packets before the next alarm: LiveSide).  This harness gives the PSI the packets PIMOS would send
 (the 601's form, node "" and integers 0 for user and password, as the
 bridge tape login_pwd.json's 601s; the 620s {Id, 620, Command, String},
 fep_services.md 6.4) and takes its replies off the front end's output
@@ -34,7 +41,7 @@ THE SAMPLES.  Command 2's string is 5 16-bit words per PE (rmonitor.kl1
 filter/6, 105-123: idle time high and low, run time high and low, then 1
 when the PE had a GC in the interval), which runtime_monitor draw/2 reads
 (rmon.esp make_com/11: the ratio run * 100 / (run + idle), cal_ratio/3).
-The model measures nothing here, so the samples are labelled:
+The samples are labelled:
   idle  every PE idle for the interval (run 0): the ratio 0, as PIMOS's
         own make_data/5 would give for a PE whose profile shows no run
         time.  OURS input, no utilisation invented.
@@ -42,6 +49,11 @@ The model measures nothing here, so the samples are labelled:
         ((c + k) mod 10) * 10 + 5 per cent, and PE 0 marks a GC every
         fourth sample, so the tests can see every decile, the axes, the
         fill order and the GC triangle.
+  live  what PIMOS sends on the model: run 2000, idle 0 for every
+        interval, so a full black bar though PIMOS waits for input.  That
+        is NOT utilisation: pimm.py processor_profile logs no idle time
+        (its header, "nothing is measured while the profile is on"), so
+        the whole interval counts as run time.
 
 What is held and what is not: the meter's classes (performance_meter,
 runtime_monitor, runtime_window, overall_runtime_monitor, p_meter,
@@ -75,9 +87,9 @@ PMETER = 'paragraph##performance_meter'      # rmonitorio.kl1 275 (HELD)
 DEVICE = 52                                  # the device id: OURS (ref_scsi.py's)
 # command 3's type (rmonitor.esp execute/4: 0 rmonitor, 1 pmeter, 2 amonitor)
 TYPES = {'rmonitor': 0, 'pmeter': 1, 'amonitor': 2}
-INTERVAL = 2000             # pmeter:interval unset (manual e-tuning.tex:84; rmonitorio.kl1 check_interval/4)
-ITEM = 111                  # pmeter:item unset: all states (e-tuning.tex:108-109)
-COLOR = 1                   # pmeter:display unset: colour asked (e-tuning.tex:88)
+INTERVAL = 2000             # pmeter:interval unset (manual e-tuning.tex:64; rmonitorio.kl1 check_interval/4)
+ITEM = 111                  # pmeter:item unset: all states (e-tuning.tex:96)
+COLOR = 1                   # pmeter:display unset: colour asked (e-tuning.tex:68)
 
 
 def packet(msg, dev=DEVICE):
@@ -210,7 +222,7 @@ def run(kind='rmonitor', pes=(2, 2), item=ITEM, color=COLOR, samples='idle', cou
 SCREENS = [('rmonitor_created', 'rmonitor', (2, 2), 'idle', 0, 3),
            ('rmonitor_idle', 'rmonitor', (2, 2), 'idle', 8, 11),
            ('rmonitor_test_pattern', 'rmonitor', (2, 2), 'test', 8, 11),
-           ('rmonitor_scrolled', 'rmonitor', (1, 2), 'test', 31, 34),
+           ('rmonitor_test_pattern_scrolled', 'rmonitor', (1, 2), 'test', 31, 34),
            ('amonitor_idle', 'amonitor', (2, 2), 'idle', 4, 7),
            ('pmeter_idle', 'pmeter', (2, 2), 'idle', 2, 5)]
 
@@ -227,9 +239,84 @@ def screens(out):
         print(path)
 
 
+class _Enough(Exception):
+    pass
+
+
+def live(pkl, count=8, png=None):
+    """PIMOS's own `rmonitor &` (module doc).  -> the samples, as words"""
+    import fep_bridge as FB
+    import windev
+
+    class LiveSide(FB.PimSide):
+        """fep_bridge.PimSide, but packets waiting for the PSI are
+        delivered before the next alarm is skipped (OURS order): PIMOS's
+        profiler sets an alarm every interval, so the base class's order
+        skipped alarms for ever (its 100-alarm stop) with the 601 unsent"""
+
+        def run(self):
+            m, dev, pimm = self.m, self.dev, self.pimm
+            skips = 0
+            while True:
+                try:
+                    m.run(limit=10 ** 12)
+                except pimm.Suspend:
+                    pass
+                if m.scsi_poll():
+                    skips = 0
+                    continue
+                if dev.to_psi:
+                    break
+                if m.alarm_var is not None:
+                    skips += 1
+                    if skips > 100:
+                        raise pimm.Unimplemented('100 alarms in a row with nothing else to do')
+                    m.alarm_skip()
+                    continue
+                if not dev.idle():
+                    break
+            out, dev.to_psi = dev.to_psi, []
+            return out
+
+    pim = LiveSide(pkl)
+    psi = FB.PsiSide(shell=['rmonitor &'])
+    samples, meter = [], []
+
+    def exchange(out):
+        for raw in out:
+            pim.dev.from_psi(raw)
+        if len(samples) >= count:
+            raise _Enough
+        to_psi = pim.run()
+        for raw in to_psi:
+            p = FB.show(raw)
+            if p[2] == pim_create and p[-1] == name:
+                meter.append(p[0])
+            elif meter and p[0] == meter[-1] and p[2] == pim_io and p[3] == 2:
+                samples.append(struct.unpack('>%dH' % (len(p[4]) // 2), p[4]))
+        return to_psi
+    pim_create, pim_io, name = FB.fepm.CREATE_STRING_IO, FB.fepm.IO, FB.fepm.jis(PMETER)
+    stop = None
+    try:
+        stop = psi.run(exchange)
+    except _Enough:
+        pass
+    for i, w in enumerate(samples):
+        print('sample %d %r' % (i + 1, w))
+    print('stop: %s' % (stop or '%d samples drawn' % len(samples)))
+    if png:
+        import tutorial
+        tutorial.png(list(windev.device(psi.m).frame.rows), png)
+    return samples
+
+
 def main(argv):
     if argv and argv[0] == 'screens' and len(argv) > 1:
         screens(argv[1])
+        return 0
+    if argv and argv[0] == 'live' and len(argv) > 1:
+        live(argv[1], int(argv[argv.index('--count') + 1]) if '--count' in argv else 8,
+             argv[argv.index('--png') + 1] if '--png' in argv else None)
         return 0
     if not argv or argv[0] != 'run':
         print(__doc__)

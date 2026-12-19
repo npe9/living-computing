@@ -519,7 +519,7 @@ Page: [`readme/simpos_tools.md`](readme/simpos_tools.md); test
 
 **SIMPOS as a development environment** (2026-12-14, OURS): the live
 tree holds the sources of the 13 running SIMPOS apps (985 held members,
-`me:src>APP>`, the held codes) and of the 225 stand-ins
+`me:src>APP>`, the held codes) and of the 226 stand-ins
 (`>sys>src>standin>`); it is kept on a host directory (`~/simpos-disk`,
 versions kept, read once per process and written at idle moments, so a
 take-back's replay writes nothing twice); an app or stand-in edited in
@@ -663,7 +663,7 @@ Page: [`readme/cil.md`](readme/cil.md); test `test_cil.py`.
 pimfep front end, run ICOT's own paragraph.ptf classes on kl0: rmonitor's
 gradation graph (cycle across, node down, GC triangles, scrolling),
 amonitor's bars and pmeter's node diagram, mono on the 1-plane screen
-(manual e-tuning.tex:88); replies `[1, ""]`, as fep.py's stand-in. OURS
+(manual e-tuning.tex:68); replies `[1, ""]`, as fep.py's stand-in. OURS
 samples (idle, or a labelled test pattern). Over 64 PEs stops at blt 57.
 Page: [`readme/pmeter.md`](readme/pmeter.md); test `test_pmeter.py`.
 

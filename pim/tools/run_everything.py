@@ -773,7 +773,7 @@ def build():
             cls = 'PARTIAL'
             st = ('rmonitor, pmeter and amonitor draw from the held paragraph.ptf classes on kl0, '
                   'reached by 601/620 through the held pimfep front end (psi/pmeter.py, test_pmeter.py)')
-            nxt = 'over 64 PEs: blt 57 move_string_elements; then live PIMOS `rmonitor &` (psi/kl1dev.py)'
+            nxt = 'over 64 PEs: blt 57 move_string_elements; idle time not logged by pimm.py, so live bars read 100%'
         rows.append(Row('U:' + g, f'PIMOS src_util/{g}', '`pimos.tar.Z` src_util/', env, cls,
                         f'{st}; esp {esp}, kl1 {kl}, c/h {c}', nxt,
                         'RUNS-NO-ORACLE' if env != 'other' else 'n/a', ['src_util/' + g, g], []))

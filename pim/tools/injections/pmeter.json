@@ -43,6 +43,8 @@
     "test_fill_left_to_right",
     "test_gc_triangle",
     "test_mono",
+    "test_pool_is_the_legend",
+    "test_restore_image",
     "test_route",
     "test_scroll",
     "test_title"
@@ -67,6 +69,24 @@
    "new": ":transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :- op_name(Op), Wd > 16, !;\n:transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :- op_name(Op), !,\n        kept(W, [transfer, SX, SY, DX, DY, Wd, Ht, Op]);",
    "expect": [
     "test_scroll"
+   ]
+  },
+  {
+   "name": "P7_save_one_row_low",
+   "file": "psi/standin/as_graphics.esp",
+   "old": "        :read_in(P, S, X, Y - L, Wd, Ht), :free(P);",
+   "new": "        :read_in(P, S, X, Y - L + 1, Wd, Ht), :free(P);",
+   "expect": [
+    "test_pool_is_the_legend"
+   ]
+  },
+  {
+   "name": "P8_restore_no_label",
+   "file": "psi/standin/as_graphics.esp",
+   "old": "        kept(W, [image, S, X, Y - L, Wd, Ht]);",
+   "new": "        kept(W, [image, S, X, Y, Wd, Ht]);",
+   "expect": [
+    "test_restore_image"
    ]
   }
  ]

@@ -17,7 +17,7 @@ demo --png DIR`).
 | Where (OURS place) | What | How many |
 |---|---|---|
 | `>sys>user>pmpsi>src>APP>...` (`me:src>APP>`) | the ESP members (by content, `esp_census.esp_files`) of the 14 SIMPOS applications that run (`docs/run_everything_plan.md` rows E: DONE or PARTIAL): cal_esp, chal, cil (since 2026-12-15), disc, euod, fuzclust, gog_esp, icotext, knov, kwic_esp, papyrus, sum, txtstrct, utter | 1,017 files, 12 MB |
-| `>sys>src>standin>NAME.esp` | our stand-ins, `standin/*.esp` | 225 files |
+| `>sys>src>standin>NAME.esp` | our stand-ins, `standin/*.esp` | 226 files |
 
 A member's path keeps its archive directories (`/`, and a nested archive's
 `!`, become `>`); papyrus's `buffer_goal.esp.1` keeps its version 1, every
