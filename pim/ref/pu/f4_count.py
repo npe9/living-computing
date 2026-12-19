@@ -458,7 +458,7 @@ INJECT = {
     'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
-    'order_skip': {'matched': 2030, 'order_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2027
+    'order_skip': {'matched': 2133, 'order_diff': 0},   # F4 thirty-third (re-observed): was 2030
     # F4 eighth milestone: create_shoen's readings, form and decision 12's
     # D-code cell, on ipl:boot/0 (the held words alone at 27; OBSERVED)
     'off_cs_cnd1': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
@@ -540,7 +540,7 @@ INJECT = {
     'peno_unlaid': {'matched': 83, 'stop': ('pimf', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 0},
     'pimf_big_off': {'matched': 51, 'stop': ('pimf', 51, 'e0002358', 'new_string'), 'end_diff': 0},
     'pimf_big_r1f': {'matched': 51, 'stop': ('DIFF', 51, 'e0002358', 'new_string'), 'end_diff': 0},
-    'pimf_merger_vect_off': {'matched': 257, 'stop': ('pimf', 257, 'e00039d2', 'get_bound_value'), 'end_diff': 0},
+    'pimf_merger_vect_off': {'matched': 2133, 'stop': ('idle', 2133, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 257
     'pimf_bind_hook_off': {'matched': 126, 'stop': ('pimf', 126, 'e00014c5', 'get_bound_value'), 'end_diff': 0},
     'pimf_collect_v2_off': {'matched': 155, 'stop': ('pimf', 155, 'e0003a26', 'collect_vector'), 'end_diff': 0},
     'pimf_collect_v3_off': {'matched': 190, 'stop': ('pimf', 190, 'e00014e1', 'collect_vector'), 'end_diff': 0},
@@ -555,7 +555,7 @@ INJECT = {
     'pimf_suspend_link_off': {'matched': 102, 'stop': ('DIFF', 102, 'e0003a54', 'otherwise'), 'end_diff': 1},
     'pimf_suspend_link_off@boot': {'_boot': True, 'matched': 20, 'stop': ('DIFF', 20, 'e00020ea', 'suspend')},
     'pimf_two_ref_off': {'_boot': True, 'matched': 3, 'stop': ('pimf', 3, 'e0001e84', 'predicate_to_code')},
-    'pimf_wait_atom_reg_x': {'matched': 114, 'stop': ('pimf', 114, 'e00014b9', 'wait_atom[06]'), 'end_diff': 0},
+    'pimf_wait_atom_reg_x': {'matched': 114, 'stop': ('DIFF', 114, 'e00014b9', 'wait_atom[06]'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 114
     'pimf_wait_unbound_off': {'_boot': True, 'matched': 19, 'stop': ('pimf', 19, 'e00020e6', 'wait')},
     'pimf_wait_vect_pass_off': {'matched': 144, 'stop': ('pimf', 144, 'e0003a1b', 'wait_vector_N[04]'), 'end_diff': 0},
     'pimf_walk_r03_plain': {'_boot': True, 'matched': 12, 'stop': ('DIFF', 12, 'e0001e8e', 'enqueue_goal_external')},
@@ -644,7 +644,7 @@ INJECT = {
     'pimf_sr_flag_off@boot': {'_boot': True, 'matched': 125, 'stop': ('pimf', 125, '00000201', 'proceed'), 'end_diff': 12},
     'pimf_sr_resume_off': {'matched': 1679, 'stop': ('DIFF', 1679, '00000201', 'proceed'), 'end_diff': 6},
     'pimf_sr_resume_off@boot': {'_boot': True, 'matched': 125, 'stop': ('DIFF', 125, '00000201', 'proceed'), 'end_diff': 6},
-    'pimf_sr_rerequest_off': {'matched': 1679, 'stop': ('pimf', 1679, '00000201', 'proceed'), 'end_diff': 13},
+    'pimf_sr_rerequest_off': {'matched': 1679, 'stop': ('DIFF', 1679, '00000201', 'proceed'), 'end_diff': 11},   # F4 thirty-third (re-observed): was 1679
     'pimf_sr_rerequest_off@boot': {'_boot': True, 'matched': 125, 'stop': ('pimf', 125, '00000201', 'proceed'), 'end_diff': 13},
     'pimf_sr_cc_off': {'matched': 1679, 'stop': ('DIFF', 1679, '00000201', 'proceed'), 'end_diff': 1},
     'pimf_sr_cc_off@boot': {'_boot': True, 'matched': 125, 'stop': ('DIFF', 125, '00000201', 'proceed'), 'end_diff': 1},
@@ -697,75 +697,75 @@ INJECT = {
     'pimf_egx_cached_off': {'matched': 1700, 'stop': ('pimf', 1700, 'e0004402', 'enqueue_goal_external'), 'end_diff': 0},
     'pimf_smv_mhook_o_off': {'matched': 1703, 'stop': ('pimf', 1703, 'e0004405', 'set_marked_value'), 'end_diff': 0},
     'pimf_push_prio_nonempty_off': {'matched': 1733, 'stop': ('pimf', 1733, 'e0004686', 'supply_atom_number'), 'end_diff': 2},
-    'pimf_push_prio_same_off': {'matched': 1781, 'stop': ('pimf', 1781, 'e0003cc1', 'create_shoen'), 'end_diff': 0},
+    'pimf_push_prio_same_off': {'matched': 1752, 'stop': ('pimf', 1752, 'e00046a3', 'get_bound_value'), 'end_diff': 24},   # F4 thirty-third (re-observed): was 1781
     'pimf_push_prio_same_off@boot': {'_boot': True, 'matched': 385, 'stop': ('pimf', 385, 'e00039d2', 'get_bound_value'), 'end_diff': 7},
     'pimf_supply_atom_off': {'matched': 1733, 'stop': ('pimf', 1733, 'e0004686', 'supply_atom_number'), 'end_diff': 0},
     'pimf_supply_wake_off': {'matched': 1733, 'stop': ('DIFF', 1733, 'e0004686', 'supply_atom_number'), 'end_diff': 4},
-    'pimf_merger_close_off': {'matched': 1753, 'stop': ('pimf', 1753, 'e00046b7', 'get_nil'), 'end_diff': 0},
-    'pimf_merger_close_r16_off': {'matched': 1753, 'stop': ('DIFF', 1753, 'e00046b7', 'get_nil'), 'end_diff': 0},
-    'pimf_gi_hook_off': {'matched': 1766, 'stop': ('pimf', 1766, 'e000460d', 'get_integer'), 'end_diff': 0},
-    'pimf_import_hash_noshift': {'matched': 1781, 'stop': ('DIFF', 1781, 'e0003cc1', 'create_shoen'), 'end_diff': 2},
+    'pimf_merger_close_off': {'matched': 2133, 'stop': ('idle', 2133, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 1753
+    'pimf_merger_close_r16_off': {'matched': 2133, 'stop': ('idle', 2133, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 1753
+    'pimf_gi_hook_off': {'matched': 2133, 'stop': ('idle', 2133, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 1766
+    'pimf_import_hash_noshift': {'matched': 1884, 'stop': ('DIFF', 1884, 'e0003cc1', 'create_shoen'), 'end_diff': 2},   # F4 thirty-third (re-observed): was 1781
     'pimf_import_hash_noshift@boot': {'_boot': True, 'matched': 1699, 'stop': ('DIFF', 1699, 'e0003cc1', 'create_shoen'), 'end_diff': 2},
-    'pimf_ss_packet_ident_old': {'matched': 1797, 'stop': ('DIFF', 1797, 'e0003d8b', 'start_shoen'), 'end_diff': 2},
+    'pimf_ss_packet_ident_old': {'matched': 1900, 'stop': ('DIFF', 1900, 'e0003d8b', 'start_shoen'), 'end_diff': 2},   # F4 thirty-third (re-observed): was 1797
     'pimf_ss_packet_ident_old@boot': {'_boot': True, 'matched': 1715, 'stop': ('DIFF', 1715, 'e0003d8b', 'start_shoen'), 'end_diff': 2},
-    'pimf_asr_parent_req_off': {'matched': 1875, 'stop': ('pimf', 1875, 'e0003dab', 'add_shoen_resource'), 'end_diff': 22},
+    'pimf_asr_parent_req_off': {'matched': 1978, 'stop': ('pimf', 1978, 'e0003dab', 'add_shoen_resource'), 'end_diff': 22},   # F4 thirty-third (re-observed): was 1875
     'pimf_asr_parent_req_off@boot': {'_boot': True, 'matched': 1802, 'stop': ('pimf', 1802, 'e0003dab', 'add_shoen_resource'), 'end_diff': 22},
-    'pimf_asr_parent_pending_off': {'matched': 1875, 'stop': ('DIFF', 1875, 'e0003dab', 'add_shoen_resource'), 'end_diff': 1},
+    'pimf_asr_parent_pending_off': {'matched': 1978, 'stop': ('DIFF', 1978, 'e0003dab', 'add_shoen_resource'), 'end_diff': 1},   # F4 thirty-third (re-observed): was 1875
     'pimf_asr_parent_pending_off@boot': {'_boot': True, 'matched': 1802, 'stop': ('DIFF', 1802, 'e0003dab', 'add_shoen_resource'), 'end_diff': 1},
-    'pimf_fp_load_low_off': {'matched': 1875, 'stop': ('DIFF', 1875, 'e0003dab', 'add_shoen_resource'), 'end_diff': 1},
+    'pimf_fp_load_low_off': {'matched': 1978, 'stop': ('DIFF', 1978, 'e0003dab', 'add_shoen_resource'), 'end_diff': 1},   # F4 thirty-third (re-observed): was 1875
     'pimf_fp_load_low_off@boot': {'_boot': True, 'matched': 1802, 'stop': ('DIFF', 1802, 'e0003dab', 'add_shoen_resource'), 'end_diff': 1},
     'pimf_merger_vect_push_off@boot': {'_boot': True, 'matched': 385, 'stop': ('pimf', 385, 'e00039d2', 'get_bound_value'), 'end_diff': 0},
     'pimf_new_atom_refill_off@boot': {'_boot': True, 'matched': 1057, 'stop': ('pimf', 1057, 'e0002bb4', 'new_atom'), 'end_diff': 0},
     'pimf_new_atom_cell13_off@boot': {'_boot': True, 'matched': 1057, 'stop': ('DIFF', 1057, 'e0002bb4', 'new_atom'), 'end_diff': 1},
     # F4 fifteenth milestone (the seven packets, allow_shoen_resource_report,
     # the child foster parent switch): each caught on both entries
-    'pimf_pk_multi_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_pk_multi_off': {'matched': 1981, 'stop': ('pimf', 1981, '00000201', 'proceed'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 1878
     'pimf_pk_multi_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 0},
-    'pimf_pk_ring_more_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 4},
+    'pimf_pk_ring_more_off': {'matched': 1981, 'stop': ('pimf', 1981, '00000201', 'proceed'), 'end_diff': 4},   # F4 thirty-third (re-observed): was 1878
     'pimf_pk_ring_more_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 4},
-    'pimf_pk_append_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 26},
+    'pimf_pk_append_off': {'matched': 1981, 'stop': ('pimf', 1981, '00000201', 'proceed'), 'end_diff': 26},   # F4 thirty-third (re-observed): was 1878
     'pimf_pk_append_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 26},
-    'pimf_pk_short_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 46},
+    'pimf_pk_short_off': {'matched': 1981, 'stop': ('pimf', 1981, '00000201', 'proceed'), 'end_diff': 46},   # F4 thirty-third (re-observed): was 1878
     'pimf_pk_short_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 46},
-    'pimf_pk_short_flag_off': {'matched': 1878, 'stop': ('DIFF', 1878, '00000201', 'proceed'), 'end_diff': 16},
+    'pimf_pk_short_flag_off': {'matched': 1981, 'stop': ('DIFF', 1981, '00000201', 'proceed'), 'end_diff': 16},   # F4 thirty-third (re-observed): was 1878
     'pimf_pk_short_flag_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('DIFF', 1805, '00000201', 'proceed'), 'end_diff': 16},
-    'pimf_sr_distribute_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 49},
+    'pimf_sr_distribute_off': {'matched': 1981, 'stop': ('pimf', 1981, '00000201', 'proceed'), 'end_diff': 49},   # F4 thirty-third (re-observed): was 1878
     'pimf_sr_distribute_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 49},
-    'pimf_sr_dist_flag_off': {'matched': 1878, 'stop': ('pimf', 1878, '00000201', 'proceed'), 'end_diff': 47},
+    'pimf_sr_dist_flag_off': {'matched': 1981, 'stop': ('DIFF', 1981, '00000201', 'proceed'), 'end_diff': 1},   # F4 thirty-third (re-observed): was 1878
     'pimf_sr_dist_flag_off@boot': {'_boot': True, 'matched': 1805, 'stop': ('pimf', 1805, '00000201', 'proceed'), 'end_diff': 47},
-    'pimf_allow_arm_off': {'matched': 1886, 'stop': ('pimf', 1886, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 0},
+    'pimf_allow_arm_off': {'matched': 1989, 'stop': ('pimf', 1989, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 1886
     'pimf_allow_arm_off@boot': {'_boot': True, 'matched': 1813, 'stop': ('pimf', 1813, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 0},
-    'pimf_allow_state_off': {'matched': 1886, 'stop': ('DIFF', 1886, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
+    'pimf_allow_state_off': {'matched': 1989, 'stop': ('DIFF', 1989, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},   # F4 thirty-third (re-observed): was 1886
     'pimf_allow_state_off@boot': {'_boot': True, 'matched': 1813, 'stop': ('DIFF', 1813, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
-    'pimf_allow_report_added': {'matched': 1886, 'stop': ('DIFF', 1886, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
+    'pimf_allow_report_added': {'matched': 1989, 'stop': ('DIFF', 1989, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},   # F4 thirty-third (re-observed): was 1886
     'pimf_allow_report_added@boot': {'_boot': True, 'matched': 1813, 'stop': ('DIFF', 1813, 'e0003d9f', 'allow_shoen_resource_report'), 'end_diff': 1},
-    'pimf_fp_switch_off': {'matched': 1941, 'stop': ('pimf', 1941, 'e00045a9', 'otherwise'), 'end_diff': 3},
+    'pimf_fp_switch_off': {'matched': 2044, 'stop': ('pimf', 2044, 'e00045a9', 'otherwise'), 'end_diff': 3},   # F4 thirty-third (re-observed): was 1941
     'pimf_fp_switch_off@boot': {'_boot': True, 'matched': 1877, 'stop': ('pimf', 1877, 'e0004534', 'suspend'), 'end_diff': 7},
-    'pimf_fp_switch_nosave': {'matched': 1941, 'stop': ('DIFF', 1941, 'e00045a9', 'otherwise'), 'end_diff': 1},
+    'pimf_fp_switch_nosave': {'matched': 2044, 'stop': ('DIFF', 2044, 'e00045a9', 'otherwise'), 'end_diff': 1},   # F4 thirty-third (re-observed): was 1941
     'pimf_fp_switch_nosave@boot': {'_boot': True, 'matched': 1877, 'stop': ('DIFF', 1877, 'e0004534', 'suspend'), 'end_diff': 1},
-    'pimf_fp_vect3o_off': {'matched': 1946, 'stop': ('pimf', 1946, 'e0004421', 'suspend'), 'end_diff': 4},
+    'pimf_fp_vect3o_off': {'matched': 2049, 'stop': ('pimf', 2049, 'e0004421', 'suspend'), 'end_diff': 4},   # F4 thirty-third (re-observed): was 1946
     'pimf_fp_vect3o_off@boot': {'_boot': True, 'matched': 1972, 'stop': ('pimf', 1972, 'e00045cb', 'proceed'), 'end_diff': 1},
     # owner decision 18 (2d2 / 213, the na_* readings, the runs to 202): each
     # on both entries
-    'new_atom_unlaid': {'matched': 1947, 'stop': ('pimf', 1947, '000002d2', '?'), 'end_diff': 0},
+    'new_atom_unlaid': {'matched': 2050, 'stop': ('pimf', 2050, '000002d2', '?'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 1947
     'new_atom_unlaid@boot': {'_boot': True, 'matched': 1973, 'stop': ('pimf', 1973, '000002d2', '?'), 'end_diff': 0},
-    'new_atom_cont_off': {'matched': 1948, 'stop': ('pimf', 1948, '000002d3', 'new_vector'), 'end_diff': 0},   # F4 twentieth (re-observed): was 'stop': ('pimf', 1948, '000002d3', '?')
+    'new_atom_cont_off': {'matched': 2051, 'stop': ('pimf', 2051, '000002d3', 'new_vector'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 1948
     'new_atom_cont_off@boot': {'_boot': True, 'matched': 1974, 'stop': ('pimf', 1974, '000002d3', 'new_vector'), 'end_diff': 0},   # F4 twentieth (re-observed): was 'stop': ('pimf', 1974, '000002d3', '?')
-    'off_na_refill_w1d': {'matched': 2030, 'stop': ('idle', 2030, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute')
+    'off_na_refill_w1d': {'matched': 2133, 'stop': ('idle', 2133, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 2030
     'off_na_refill_w1d@boot': {'_boot': True, 'matched': 1988, 'stop': ('ref/pu', 1988, 'e0003cc1', 'create_shoen'), 'end_diff': 187},   # F4 nineteenth (re-observed): was 'matched': 1985, 'stop': ('ref/pu', 1985, 'e0003cc1', 'create_shoen')
-    'off_na_event_shift': {'matched': 2030, 'stop': ('idle', 2030, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute')
+    'off_na_event_shift': {'matched': 2133, 'stop': ('idle', 2133, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 2030
     'off_na_event_shift@boot': {'_boot': True, 'matched': 2007, 'stop': ('ref/pu', 2007, '00000201', 'proceed'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2004, 'stop': ('ref/pu', 2004, '00000201', 'proceed')
-    'off_na_suspend_shift': {'matched': 2030, 'stop': ('idle', 2030, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute')
+    'off_na_suspend_shift': {'matched': 2133, 'stop': ('idle', 2133, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 2030
     'off_na_suspend_shift@boot': {'_boot': True, 'matched': 2010, 'stop': ('ref/pu', 2010, 'e0003db2', 'otherwise'), 'end_diff': 12},   # F4 nineteenth (re-observed): was 'matched': 2007, 'stop': ('ref/pu', 2007, 'e0003db2', 'otherwise')
-    'pimf_fp_vect3o_same_off': {'matched': 1949, 'stop': ('pimf', 1949, '0000024c', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 1948, 'stop': ('pimf', 1948, '00000213', 'proceed')
+    'pimf_fp_vect3o_same_off': {'matched': 2052, 'stop': ('pimf', 2052, '0000024c', 'proceed'), 'end_diff': 1},   # F4 thirty-third (re-observed): was 1949
     'pimf_fp_vect3o_same_off@boot': {'_boot': True, 'matched': 1975, 'stop': ('pimf', 1975, '0000024c', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 1974, 'stop': ('pimf', 1974, '00000213', 'proceed')
-    'pimf_shoen_refill_off': {'matched': 2030, 'stop': ('idle', 2030, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute')
+    'pimf_shoen_refill_off': {'matched': 2133, 'stop': ('idle', 2133, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 2030
     'pimf_shoen_refill_off@boot': {'_boot': True, 'matched': 1988, 'stop': ('pimf', 1988, 'e0003cc1', 'create_shoen'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 1985, 'stop': ('pimf', 1985, 'e0003cc1', 'create_shoen')
-    'pimf_pk_budget_off': {'matched': 2030, 'stop': ('idle', 2030, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute')
+    'pimf_pk_budget_off': {'matched': 2133, 'stop': ('idle', 2133, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 2030
     'pimf_pk_budget_off@boot': {'_boot': True, 'matched': 2007, 'stop': ('DIFF', 2007, '00000201', 'proceed'), 'end_diff': 9},   # F4 nineteenth (re-observed): was 'matched': 2004, 'stop': ('DIFF', 2004, '00000201', 'proceed')
-    'pimf_suspend_arm_off': {'matched': 2030, 'stop': ('idle', 2030, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute')
+    'pimf_suspend_arm_off': {'matched': 2133, 'stop': ('idle', 2133, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 2030
     'pimf_suspend_arm_off@boot': {'_boot': True, 'matched': 2010, 'stop': ('DIFF', 2010, 'e0003db2', 'otherwise'), 'end_diff': 10},   # F4 nineteenth (re-observed): was 'matched': 2007, 'stop': ('DIFF', 2007, 'e0003db2', 'otherwise')
-    'pimf_rr_supply_s1_off': {'matched': 2030, 'stop': ('idle', 2030, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute')
+    'pimf_rr_supply_s1_off': {'matched': 2133, 'stop': ('idle', 2133, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 2030
     'pimf_rr_supply_s1_off@boot': {'_boot': True, 'matched': 2085, 'stop': ('pimf', 2085, '00000201', 'proceed'), 'end_diff': 12},   # F4 nineteenth (re-observed): was 'matched': 2082, 'stop': ('pimf', 2082, '00000201', 'proceed')
     'pimf_strop_low_first': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_strop_r03_zero': {'_mode': '--string-ops', 'synth': 'caught'},
@@ -777,9 +777,9 @@ INJECT = {
     # F4 sixteenth milestone (owner decisions 19-22; OBSERVED 2026-12-11).
     # boot0's rows that only echoed its pin now end ('idle', 2027, ...);
     # wake_off and wake_no_slit end alike (the slit check needs both)
-    'idle_unlaid': {'matched': 2030, 'stop': ('pimf', 2030, '00000202', '?'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('pimf', 2027, '00000202', '?')
+    'idle_unlaid': {'matched': 2133, 'stop': ('pimf', 2133, '00000202', '?'), 'end_diff': 0},   # F4 thirty-third (re-observed): was 2030
     'idle_unlaid@boot': {'_boot': True, 'matched': 2219, 'stop': ('pimf', 2219, '00000202', '?'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2216, 'stop': ('pimf', 2216, '00000202', '?')
-    'idle_proceed': {'matched': 2030, 'stop': ('pimf', 2030, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('pimf', 2027, '00000202', 'proceed')
+    'idle_proceed': {'matched': 2133, 'stop': ('pimf', 2133, '00000202', 'proceed'), 'end_diff': 1},   # F4 thirty-third (re-observed): was 2030
     'idle_proceed@boot': {'_boot': True, 'matched': 2219, 'stop': ('pimf', 2219, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2216, 'stop': ('pimf', 2216, '00000202', 'proceed')
     'unify_vector_unlaid@boot': {'_boot': True, 'matched': 2721, 'stop': ('pimf', 2721, '0000021d', '?'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2718, 'stop': ('pimf', 2718, '0000021d', '?')
     'list_unifier_unlaid@boot': {'_boot': True, 'matched': 146682101, 'stop': ('pimf', 146682101, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 thirty-second (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0}; F4 thirty-first (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 0}; F4 thirtieth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0}; F4 twenty-ninth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, NOT caught: runs to the new stop)
@@ -862,7 +862,7 @@ INJECT = {
     'pimf_gv_var_chain_free_off@boot': {'_boot': True, 'matched': 4097, 'stop': ('DIFF', 4097, '00000242', 'get_value'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 4094, 'stop': ('DIFF', 4094, '00000242', 'get_value')
     'pimf_bb_susp_dcode_parent@boot': {'_boot': True, 'matched': 4221, 'stop': ('pimf', 4221, '00000240', 'string_operation'), 'end_diff': 2},   # F4 nineteenth (re-observed): was 'matched': 4218, 'stop': ('pimf', 4218, '00000240', 'string_operation')
     'idle_pending_stop@boot': {'_boot': True, 'matched': 4613, 'stop': ('idle', 4613, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth: the idle goal stops with an event pending; F4 twentieth (re-observed): the WRITE's reply asked of fep.py twice, it refuses the second read_open (was 'matched': 4614, 'stop': ('pimf', 4614, '00000201', 'proceed'))
-    'new_atom_getv_off': {'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth: decision 27 off: 2d2 continues to 213 (the eighteenth's), 3 instructions fewer
+    'new_atom_getv_off': {'matched': 2130, 'stop': ('idle', 2130, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth: decision 27 off: 2d2 continues to 213 (the eighteenth's), 3 instructions fewer   # F4 thirty-third (re-observed): was 2027
     'new_atom_getv_off@boot': {'_boot': True, 'matched': 1339332, 'stop': ('idle', 1339332, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-second (re-observed, still caught, later: the run goes idle at 1339332): was {'_boot': True, 'matched': 1214884, 'stop': ('pimf', 1214884, 'e0003274', 'execute'), 'end_diff': 0}; F4 twenty-eighth (re-observed, still caught, later (the new arms)): was {'_boot': True, 'matched': 61248, 'stop': ('pimf', 61248, 'e00027c7', 'set_marked_value'), 'end_diff': 0}
     'off_fep_busy_cnd@boot': {'_boot': True, 'matched': 4556, 'stop': ('DIFF', 4556, 'e0003a82', 'scsi_command'), 'end_diff': 20},   # F4 nineteenth: 6669's J1 condition not read
     'off_fep_next_cnd@boot': {'_boot': True, 'matched': 4614, 'stop': ('ref/pu', 4614, '00000201', 'proceed'), 'end_diff': 7},   # F4 thirtieth (end_diff 21 -> 7 with the host drain at the reply): was {'_boot': True, 'matched': 4614, 'stop': ('ref/pu', 4614, '00000201', 'proceed'), 'end_diff': 21}; F4 nineteenth: 6622's J1 condition not read
