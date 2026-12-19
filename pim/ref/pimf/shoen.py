@@ -1329,6 +1329,15 @@ def crr_runout(m, g):
         # (2190), so the new top's foster parent is loaded.  INFERENCE (one
         # case).  Injection 'runout_exit_high_off' (the old raise)
         return _arm_exit_high(m, (pimf.HOOK, g), top, m.R(0x13), runout=True)
+    if budget and m.s.w1f[1] & pimf.PSTR_HIGH_PRIO and 'runout_budget_high_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 170548702, the
+        # run-out whose sixteenth packet count stops the packets (4838 ->
+        # 4839) with a goal above the current priority waiting (pstr bit
+        # 16): 21f8-21ff 22de 21bb-21c1 22df-22e1 21c2-21c5 22e2 22e3
+        # 2200-2207 220f ..): the high exit, the packet event left pending
+        # (bit 20 and slit_check; 2208's reset skipped, as the plain budget
+        # exit).  INFERENCE (one case).  Injection 'runout_budget_high_off'
+        return _arm_exit_high(m, (pimf.HOOK, g), top, m.R(0x13), runout=True, budget=True)
     if m.s.w1f[1] and not budget:
         raise Unreached('the run-out: pstr %08x left, not run' % m.s.w1f[1])
     if not budget or 'runout_budget_clear' in pimf.INJECTED:
@@ -1452,7 +1461,7 @@ def _arm_body(m, g, top, fp):
     pimf.dispatch(m, top[1])
 
 
-def _arm_exit_high(m, g, top, fp, runout=False):
+def _arm_exit_high(m, g, top, fp, runout=False, budget=False):
     """the packet arm's exit with pstr bit 16 set (4825 -> 21f8-21fb, then
     proceed_slit's switch, 22de-22e3, 2200-2208, 339f-33a0): the current
     entry (R12's) := R14's top, R14 := the higher entry's (hpr) top, pstr
@@ -1471,8 +1480,8 @@ def _arm_exit_high(m, g, top, fp, runout=False):
     t2 = m.M(h[1]) if h and h[0] == REF else None
     if t2 is None or t2[0] != pimf.HOOK:
         raise Unreached('the packet arm: hpr %s, its top %s, not run' % (fmt(h), fmt(t2)))
-    m.s.w1f = (m.s.w1f[0], 0)
-    m.s.flags['slit_check'] = False
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] & ~pimf.PSTR_HIGH_PRIO if budget else 0)
+    m.s.flags['slit_check'] = budget    # (budget: the packet event still pending)
     m.setR(0x1b, (pimf.HOOK, g[1]))
     m.setR(0x14, t2)
     m.setR(0x10, t2)

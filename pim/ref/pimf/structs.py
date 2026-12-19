@@ -700,6 +700,29 @@ def wait_value_38d6(m):
             m.setA(m.y, vb)
             free_refo(m, rb[0], VECT0 | 1, head_tag=VECT0 | 1)
             return
+        if va is not None and vb is not None and len(ra) == 1 and len(rb) == 1 \
+                and va[0] == INT and vb[0] == INT and 'wv_refo_int_fail_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 170389109, HELD
+            # 14 words 38c2 38c3 391b 391c 34be-34c0 34d4 34d5 34c2 391d 391e
+            # 391f 391a): the same with unequal values: both registers and
+            # both frees as above, then the fail exit (391f 'XR <- R11', 391a
+            # R04 := XR + 1, mekbn rtl).  INFERENCE (one case).  Injection
+            # 'wv_refo_int_fail_off' (the old raise)
+            m.setA(m.x, va)
+            free_refo(m, ra[0])
+            m.setA(m.y, vb)
+            free_refo(m, rb[0], VECT0 | 1, head_tag=VECT0 | 1)
+            wv_fail(m)
+            return
+    if a0[0] == REF and b0[0] == INT and m.M(a0[1]) == b0 and 'wv_refo_int_direct_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 170389111, HELD 4
+        # words 38c2 38c3 391b 3918): A[x] through one REFo to an INTo, A[y]
+        # an INTo held directly, equal: A[x] := the value, its cell freed
+        # (38c3 R19 := MAR2, the cell := R19's word), on.  Unequal values NOT
+        # run.  INFERENCE (one case).  Injection 'wv_refo_int_direct_off'
+        m.setA(m.x, b0)
+        free_refo(m, a0)
+        return
     if a0[0] == INT and b0[0] == INT and 'wait_value_int_off' not in pimf.INJECTED:
         # F4 fourth milestone (OBSERVED MODEL-STARTED: 193118385 equal,
         # 193118352 not: 38c2 -> 391b -> 3918 (-391a)): two INTo held

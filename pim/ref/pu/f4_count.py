@@ -1884,6 +1884,11 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('pk_dispatch5', {0x4848}, 'MULTIWAY_JR5_WORDS'),
             ('pk_weight_cnd1', {0x1f6d}, 'CND1_WORDS'),
             ('pk_weight_adf3', {0x1f6f}, 'ADF3_WORDS'),
+            # F4 thirty-third milestone (met at ipl:boot/0 170548717): 1f70,
+            # 1f6f's twin on 1f6e's other branch ('w3 <- as1_2 - MDR1;
+            # return', the same ADF 3 destination; mekbn rtl).  INFERENCE,
+            # word-scoped
+            ('pk_weight_adf3_carry', {0x1f70}, 'ADF3_WORDS'),
             ('pk_mcf30_end', {0x420c}, 'MCF_30_SR_WORDS'),
             ('pk_pstr_sub1', {0x42f1}, 'SUB_WITH_ONE_WORDS'),
             ('pk_loop_shift', {0x4823}, 'GSET_SHIFT_WORDS'),
