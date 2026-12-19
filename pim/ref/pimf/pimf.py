@@ -91,6 +91,9 @@ SLIT_ARMS = {'execute', 'proceed', 'enqueue_goal', 'execute_external',
              # (thirty-third: OBSERVED ipl:boot/0 199292911, HELD 415 words
              # .. 4c10 4c11 4c18 4c19 4c12 ..: the event leaves it as it is)
              'enqueue_goal_external',
+             # (its own test, on pstr: the packet bit the same words,
+             # thirty-third, OBSERVED ipl:boot/0 199342872)
+             'apply',
              # (its suspension with the event pending: 199294507; the direct
              # arm still raises on pstr, f4.py)
              'enqueue_goal_to_processor',

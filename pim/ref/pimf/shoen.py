@@ -1630,12 +1630,23 @@ def crr_runout(m, g):
     pimf.dispatch(m, a, fp_done=True)
 
 
+def goal_fp(m, t):
+    """the foster parent of the goal t: its cell 14, through {VECT3o, b} to
+    [b] (2251-2256, pimf.other_foster_parent; at the packet arm's exit F4
+    thirty-third milestone, OBSERVED ipl:boot/0 95253075, a deferred goal
+    next).  Injection 'arm_vect3o_off' (cell 14 as it stands)"""
+    c = m.M(t[1] + 14)
+    if c is not None and c[0] == pimf.VECT3o_TAG and 'arm_vect3o_off' not in pimf.INJECTED:
+        c = m.M(c[1])
+    return c
+
+
 def arm_check(m):
     """the shapes the arm runs, checked before any write (a stop leaves
     the state as it was)"""
     top = m.R(0x14)
     fp = m.R(0x13)
-    if top[0] != pimf.HOOK or fp[0] != pimf.FPREC or m.M(top[1] + 14) != fp:
+    if top[0] != pimf.HOOK or fp[0] != pimf.FPREC or goal_fp(m, top) != fp:
         raise Unreached('proceed: the packet arm with R14 %s, R13 %s, not run' % (fmt(top), fmt(fp)))
     ty0 = m.M((m.M(RPKBRP)[1] + 3) & M32)
     if ty0 is None or ty0[1] not in PK_HANDLERS:
@@ -1709,6 +1720,16 @@ def _arm_body(m, g, top, fp):
         # the exit as below, the event left pending (21f8-21fe, 2204,
         # 339f-33a0, 2205-2215, 2250-2282 -> 1312, 2216-2226)
         m.setR(0x1b, g)
+        t2 = m.R(0x14)
+        if t2 != top and 'arm_budget_top_old' not in pimf.INJECTED:
+            # (a goal woken before the budget ran out runs next, as below:
+            # F4 thirty-third milestone, OBSERVED ipl:boot/0 199342871, 15
+            # packets.  Injection 'arm_budget_top_old')
+            top, c2 = t2, goal_fp(m, t2)
+            if c2 != fp:
+                fp = c2
+                m.setR(0x13, c2)
+                m.setR(0x16, m.M(c2[1] + 3))
         if not fp_runs(m, fp[1]):
             raise Unreached('the packet arm: R13\'s state %s, not run' % fmt(m.M(fp[1] + 1)))
         m.setR(0x10, top)
@@ -1731,7 +1752,7 @@ def _arm_body(m, g, top, fp):
         # loaded; the old one's stay saved).  Injection 'arm_top_old' (the
         # goal that was on top before the packets)
         top = t2
-        c2 = m.M(t2[1] + 14)
+        c2 = goal_fp(m, t2)
         if c2 != fp:
             fp = c2
             m.setR(0x13, c2)

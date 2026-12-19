@@ -169,7 +169,7 @@ def _pk_exception(m, a):
     m.setM(c, (VECT0 + 10, r))
     m.setM(c + 1, (REF, v1))
     m.setM(s + 7, (REF, v1))
-    other = fp != m.R(0x13)
+    other, was = fp != m.R(0x13), (m.R(0x13), m.R(0x16))
     if other:                       # 158d: S's foster parent for the wake
         m.setR(0x13, fp)
         m.setR(0x16, m.M(fp[1] + 3))
@@ -179,6 +179,12 @@ def _pk_exception(m, a):
         shoen._push_prio(m, tail[1])
     if other:                       # 158f
         shoen.fp_save(m, fp[1])
+        if 'pk_exception_fp_kept' not in pimf.INJECTED:
+            # (the arm's exit loads the next goal's own foster parent, 2257
+            # on, not S's: OBSERVED 199342922.  Injection
+            # 'pk_exception_fp_kept')
+            m.setR(0x13, was[0])
+            m.setR(0x16, was[1])
 
 
 shoen.PK_HANDLERS[NW_EXCEPTION] = _pk_exception

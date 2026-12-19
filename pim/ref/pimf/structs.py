@@ -745,7 +745,9 @@ def sve_copy(m, v, w4, w5):
         raise Unreached('set_vector_element: the copy of %s with elements %s, not run'
                         % (fmt(v), [fmt(e) for e in els]))
     new = m.A(m.z)
-    c = m.popn(n)
+    # (2 cells off R1a, 1f0d's row 1e32: OBSERVED ipl:boot/0 199344890;
+    # injection 'sve_copy2_off')
+    c = m.pop2() if n == 2 and 'sve_copy2_off' not in pimf.INJECTED else m.popn(n)
     for k, e in enumerate(els):
         m.setM(c + k, e)
     m.setM(c + i[1], new)
@@ -819,7 +821,7 @@ def wv_vectors(m, a, v, refs):
     element, unequal ones (35b1) NOT run: raised before anything is
     written.  Injection 'wv_vectors_off' (the old raise)"""
     n = (v[0] - VECT0) >> 1
-    plan = []
+    plan, left = [], 0
     for i in range(n):
         vals = []
         for base in (a[1], v[1]):
@@ -835,7 +837,15 @@ def wv_vectors(m, a, v, refs):
             if e[0] == REF:
                 plan.append((base + i, (k, t[1]), None if t[0] & 1 else e))
         if vals[0] != vals[1]:
-            return False
+            # (element i differs, both atomic: the elements so far as
+            # below, then the fail exit 357c-357e 3580 3584 3587-358a, R03
+            # the elements left; OBSERVED ipl:boot/0 199349513, HELD 59
+            # words.  INFERENCE (one case).  Injection
+            # 'wv_vectors_fail_off')
+            if 'wv_vectors_fail_off' in pimf.INJECTED:
+                return False
+            left = n - i
+            break
     if len(refs) > 1 or refs and (refs[0][0] != REF or v[0] & 1):
         return False
     if refs:
@@ -847,7 +857,9 @@ def wv_vectors(m, a, v, refs):
         else:
             free_refo(m, e, VECT0x, head_tag=VECT0x)
         m.setM(c, w)
-    m.setR(3, (INT, 0))     # the element count run out
+    m.setR(3, (INT, left))  # (0: the element count run out)
+    if left:
+        wv_fail(m)
     return True
 
 

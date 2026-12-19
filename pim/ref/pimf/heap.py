@@ -98,6 +98,23 @@ def marked(m, n, unbound=False):
         v = (REFx, w[1])
         m.setA(n, v)
         return v
+    if w[0] & ~1 == REF and m.M(w[1])[0] == REFx and m.M(m.M(w[1])[1])[0] == MHOOK \
+            and 'mv_refx_mhook_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: a chain to an MHOOKed variable whose
+        # second word is a REFx.  set_marked_value (OBSERVED ipl:boot/0
+        # 199344750, 199347689, HELD 10 words 32b8 32b9 (32a1 3298 3299) x2
+        # 32b2 32b4): A[n] := the second REFx.  write_marked_value of a REFo
+        # (199344513, HELD 9 words 3238-323b 3221 3234 3235 3252 3257): A[n]
+        # := the REF itself, MRB on, the push on R19 undone.  Injection
+        # 'mv_refx_mhook_off'
+        if not unbound and w[0] == REFx:
+            v = m.M(w[1])
+            m.setA(n, v)
+            return v
+        if unbound and w[0] == REF:
+            v = (REFx, w[1])
+            m.setA(n, v)
+            return v
     v, refs = sderef(m, w)
     if v is None or len(refs) > 1:
         raise Unreached('%s of %s' % (m.name, fmt(w)))

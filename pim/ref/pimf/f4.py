@@ -261,7 +261,7 @@ def to_proc_suspend(m, n, ref, old):
             m.setM(desc + i, w)
     for i, w in ((0, (pimf.GOAL, 3)), (1, ref), (2, (pimf.COD, m.label())), (3, argv),
                  (12, (pimf.COD, m.M(DCODE_TO_PROC)[1])), (13, m.R(0x12)),
-                 (14, (pimf.VECT0 + 6, b)), (15, pimf.NIL)):
+                 (14, (pimf.VECT0 + 6, b)), (15, pimf.NIL if old[0] == UNDF else old)):
         m.setM(a + i, w)
     m.setM(ref[1], (0x0a | ref[0] & 1, a))
     m.setA(m.x, ref)
@@ -305,7 +305,11 @@ def enqueue_goal_to_processor_4c67(m):
         while e[0] & ~1 == REF and len(refs) < 3:
             refs.append(e)
             e = m.M(e[1])
-        if e[0] == UNDF and len(refs) == 1:
+        # (a variable other goals wait on, HOOKo / HOOKx: the old hook into
+        # the goal's link, as bb_suspend's; F4 thirty-third milestone,
+        # OBSERVED ipl:boot/0 199347698.  Injection 'to_proc_susp_hook_off')
+        if len(refs) == 1 and (e[0] == UNDF or e[0] & ~1 == pimf.HOOK
+                               and 'to_proc_susp_hook_off' not in pimf.INJECTED):
             to_proc_suspend(m, n, refs[-1], e)
         if e[0] & ~1 == INT and len(refs) == 1 and n[0] == REF | 1:
             # (one REFx to an integer, the D-code goal woken: OBSERVED
@@ -356,6 +360,9 @@ def enqueue_goal_to_processor_4c67(m):
     m.jump(m.pc + 2)
 
 
+PSTR_PACKET = 1 << 20       # pstr bit 20 (shoen.PSTR_PACKET)
+
+
 @routine('apply')
 def apply_1aa6(m):
     """apply(Code, Argv) (22:F1 x y; F4 fourteenth milestone, the OURS
@@ -395,7 +402,10 @@ def apply_1aa6(m):
         # Injection 'apply_deref_off' (the old raise)
         if code and code[0] == REF and m.M(code[1])[0] == pimf.COD:
             code = m.M(code[1])
-        if argv and argv[0] == REF and pimf.VECT0 < m.M(argv[1])[0] <= pimf.VECT0 + 12 \
+        if argv and argv[0] == REF and (pimf.VECT0 < m.M(argv[1])[0] or m.M(argv[1])[0] == pimf.VECT0
+                     # (VECT0o, an empty Argv: 199342872; 'apply_deref0_off')
+                     and 'apply_deref0_off' not in pimf.INJECTED) \
+                and m.M(argv[1])[0] <= pimf.VECT0 + 12 \
                 and not m.M(argv[1])[0] & 1:
             w, argv = argv, m.M(argv[1])
             free_refo(m, w, pimf.VECT0 + 2)
@@ -420,7 +430,10 @@ def apply_1aa6(m):
     if head[0] != pimf.PREDH or head[1] >> 24 != n:
         raise Unreached('apply: the predicate header %s against %d arguments (1b2a) not run'
                         % (fmt(head), n))
-    if m.s.w1f[1] & ~(0 if 'apply_high_prio_off' in pimf.INJECTED else pimf.PSTR_HIGH_PRIO):
+    if m.s.w1f[1] & ~((0 if 'apply_high_prio_off' in pimf.INJECTED else pimf.PSTR_HIGH_PRIO)
+                      # (bit 20, a packet waiting: the event left as it is,
+                      # OBSERVED 199342872; injection 'apply_packet_off')
+                      | (0 if 'apply_packet_off' in pimf.INJECTED else PSTR_PACKET)):
         # (bit 16, a goal above waiting: the same words, 1aaf 1ab6 1ab7 and
         # 1ac7 1ac8 1acb; F4 thirty-third milestone, OBSERVED ipl:boot/0
         # 191749262.  Injection 'apply_high_prio_off')

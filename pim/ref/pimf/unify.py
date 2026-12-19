@@ -448,7 +448,11 @@ def unify(m, a, b):
                                   or rb[0][0] == REFx and ra[0][0] == REFx
                                   and 'gv_xx_hook_var_off' not in pimf.INJECTED) \
             and (ra[0][0] == REF or ra[0][0] == REFx and 'gv_xrefx_hook_var_off' not in pimf.INJECTED) \
-            and m.M(wa[1])[0] & ~1 == HOOK and 'gv_hook_var_off' not in pimf.INJECTED:
+            and (m.M(wa[1])[0] & ~1 == HOOK
+                 # (an MHOOK ring the same, rows 2e06 2e15 2db0 2e79: F4
+                 # thirty-third milestone, OBSERVED ipl:boot/0 199344405
+                 # (REFx), 199344573 (REFo); injection 'gv_mhook_var_off')
+                 or m.M(wa[1])[0] == MHOOK and 'gv_mhook_var_off' not in pimf.INJECTED) and 'gv_hook_var_off' not in pimf.INJECTED:
         # F4 tenth milestone (OBSERVED, boot0 instruction 381, 25 words):
         # A[x]'s variable hooked ({HOOKo, goal}), A[y]'s unbound.  0854's
         # set-up (column 6) cases A[y]'s cell: UNDF row 0990, whose set-up
@@ -1024,6 +1028,9 @@ def reuse_tail_bound(cdr, kind, t, refs):
     if not refs and VECT1o <= cdr[0] <= VECT1o + 10 and not cdr[0] & 1 \
             and 'merger_tail_vect_off' not in pimf.INJECTED:
         return True             # (a short vector there: merger_bind)
+    if kind == 'value' and cdr[0] == REF and len(refs) == 1 and VECT1o <= t[0] <= VECT1o + 10 \
+            and not t[0] & 1 and 'merger_tail_refvect_off' not in pimf.INJECTED:
+        return True             # (through one REFo: OBSERVED 199348835, HELD 353 words .. 0e0a 0dfb ..)
     return (kind == 'value' and cdr[0] == REF and len(refs) == 1 and t[0] == LIST
             and 'merger_reuse_loop_off' not in pimf.INJECTED)
 
@@ -1214,6 +1221,12 @@ def merger_output(m, out, w, rec=None):
         return
     # (a HOOKx too: F4 twenty-third milestone, OBSERVED MODEL-STARTED
     # f4_segments 1282 / 2023; injection 'merger_out_hookx_off')
+    if kind == 'merger' and len(refs) == 1 and o[0] == REF \
+            and 'merger_out_merger1_off' not in pimf.INJECTED:
+        # (reached through one REFo: nothing freed; OBSERVED ipl:boot/0
+        # 199346343, HELD 131 words.  Injection 'merger_out_merger1_off')
+        merger_goal(m, w, o, rec and m.M(rec + 2))
+        return
     if kind == 'merger' and len(refs) == 2 and refs[0][0] == REF and o[0] == REF \
             and 'merger_out_merger_off' not in pimf.INJECTED:
         # F4 thirty-third milestone (OBSERVED ipl:boot/0 191746458, HELD 336

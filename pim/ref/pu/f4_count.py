@@ -1465,6 +1465,16 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # goal record), the same word but EM2 f for 1: the immediate 15,
             # the record's link cell (199334592)
             ('mid_unlink_rec_s2', {0x0ab4}, 'S2_IMM_WRBF_WORDS'),
+            # (wait_value's vector loop, 'YR <- the immediate 1': EM3 1; the
+            # next element, 199349513)
+            ('wv_vect_next_s2', {0x357c}, 'S2_IMM_WRBF_WORDS'),
+            # (two elements that differ: 357e 'XR <- tag_to_value(XR)', the
+            # tag of A[x]'s element, then the test of 3580 / 3584)
+            ('wv_vect_ttv', {0x357e}, 'TAG_TO_VALUE_WORDS'),
+            # (3587 CNDF 7 EM1 05 alf_equal on 354a's latch, the two
+            # vectors; 3588's jump goes on only when they are one, else
+            # 3589 / 358a, the fail exit.  INFERENCE, one case)
+            ('wv_vect_alf_equal', {0x3587}, 'ALF_EQUAL_WORDS'),
             # F4 eighth milestone (2026-12-09): create_shoen on ipl:boot/0
             # (instruction 27; the held words alone, pimf has no routine).
             # 1699 CNDF 1 = carry (MaxPrio - MinPrio, CND1_WORDS' reading:

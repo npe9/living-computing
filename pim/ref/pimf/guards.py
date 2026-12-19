@@ -223,7 +223,16 @@ def switch_on_non_list_3300(m):
         note_suspension(m, refs[-1])
         return
     if v[0] & ~1 == LIST:
-        if refs:
+        if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF and v[0] == LIST \
+                and 'sonl_chain2_list_off' not in pimf.INJECTED:
+            # (a LISTo two REFo away: both cells freed at once, as 2445's
+            # below; F4 thirty-third milestone, OBSERVED ipl:boot/0
+            # 199344697, HELD 3 words 3300 3305 3309.  Injection
+            # 'sonl_chain2_list_off' (the old raise))
+            m.setA(m.x, v)
+            m.setM(refs[1][1], m.R(0x19))
+            m.setR(0x19, refs[0])
+        elif refs:
             if len(refs) != 1:
                 raise Unreached('switch_on_non_list: a chain of %d' % len(refs))
             if refs[0][0] == REFx and v[0] == LIST and 'refx_mrb_off' not in pimf.INJECTED:
@@ -717,7 +726,10 @@ def string_3ad7(m):
             # 199294645; injection 'string_fail_listx_off')
             or w[0] == pimf.LIST | 1 and 'string_fail_listx_off' not in pimf.INJECTED
             # (a LISTo: 199302534; injection 'string_fail_list_off')
-            or w[0] == pimf.LIST and 'string_fail_list_off' not in pimf.INJECTED):
+            or w[0] == pimf.LIST and 'string_fail_list_off' not in pimf.INJECTED
+            # (a vector: 199344150, 199344158, VECT5o; injection
+            # 'string_fail_vect_off')
+            or VECT0 <= w[0] <= VECT | 1 and 'string_fail_vect_off' not in pimf.INJECTED):
         # F4 seventeenth milestone (ipl:boot/0 3383, HELD 4 words 3ad7-3ada:
         # 3ad7's CNDF d tag test not STRG, no branch to 3ae1; 3ad9 XR :=
         # R11, 3ada R04 := XR + 1, end): an INTo held directly is not a
