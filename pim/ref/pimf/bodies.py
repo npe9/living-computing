@@ -513,6 +513,42 @@ def supply_atom_number_1e5c(m):
     if x[0] != INT or y[0] != INT:
         raise Unreached('supply_atom_number: X %s, Y %s not integers, not run' % (fmt(x), fmt(y)))
     cur = m.M(0xa0000068)
+    if cur[0] & ~1 == ATOM and m.M(ATOM_WAITERS) == pimf.NIL and 'supply_full_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 2053 with the node
+        # count 1, HELD 45 words 1e5c .. 1e64-1e69 3d6a-3d78 1e6a-1e6c): a
+        # block held already: the second one goes to (10 : 6a) / (10 : 6b);
+        # Done is bound later: two new variables, a {COD, 210} goal on them
+        # (3d6a, as merger_goal's, not pushed), the first hooked to the goal
+        # and left at (10 : 67) as {REFo, it} (new_atom binds it), A[z] :=
+        # {REFo, the second}.  Injection 'supply_full_off' (the old raise)
+        import unify
+        m.setM(ATOM_WAITERS + 3, (ATOM, x[1]))
+        m.setM(ATOM_WAITERS + 4, (INT, y[1]))
+        v1, v2 = m.pop1(), m.pop1()
+        a = m.R(0x1b)[1]
+        link = m.M(a)
+        if link == pimf.NIL:
+            pimf.refill_records(m)
+        elif link[0] == pimf.ATOM:
+            raise Unreached('supply_atom_number: an R1b link %s not run' % fmt(link))
+        else:
+            m.setR(0x1b, link)
+        m.setM(a, (pimf.GOAL, 2))
+        m.setM(a + 1, (REF, v1))
+        m.setM(a + 2, (REF, v2))
+        m.setM(a + 12, (pimf.COD, unify.MERGER_CODE))
+        m.setM(a + 13, (INT, unify.MERGER_PRIO))
+        m.setM(a + 14, m.R(0x13))
+        m.setM(a + 15, pimf.NIL)
+        crr = m.R(0x15)
+        m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
+        m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+        m.setM(v1, (HOOK_TAG, a))
+        m.setM(ATOM_WAITERS, (REF, v1))
+        m.setA(m.z, (REF, v2))
+        m.setR(3, (INT, 0xd))
+        m.w10 = (INT, ATOM_WAITERS)
+        return
     if cur[0] & ~1 == ATOM:
         raise Unreached('supply_atom_number: (10 : 68) %s, the full-supply arm 1e65 not run'
                         % fmt(cur))
@@ -544,6 +580,14 @@ def display_console_0e97(m):
     mcr 100, read by the CSP's register_halt): kept as the console line
     (HELD 56; u3_goals.cmp_console)"""
     w = m.A(m.x)
+    if w[0] == INT and 'console_int_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199789144, the login
+        # server's number after its line, HELD 28 words 0e97-0ea0 0f1f ..
+        # 0f2f): an INTo: the request, no word of main memory or register
+        # moved.  The line kept as the decimal, as pimm.py's.  Injection
+        # 'console_int_off'
+        m.console.append('%d' % (w[1] - (w[1] >> 31 << 32)))
+        return
     if w[0] & ~1 != STRG:
         raise Unreached('display_console of %s' % fmt(w))
     d = m.M(w[1])

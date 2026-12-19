@@ -342,6 +342,14 @@ def switch_on_non_atom_32f6(m):
             m.setA(m.x, v)
             free_refo(m, ref)
             return
+        if v[0] == INT | 1 and 'sona_refo_intx_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 2049 with the
+            # node count 1, HELD 6 words 32f6 32f7 2447 2440 2461 241d): an
+            # INT with its MRB on is taken MRB off (2440 opd9 <- MDR2),
+            # nothing freed.  Injection 'sona_refo_intx_off' (as the vectors)
+            m.setA(m.x, (INT, v[1]))
+            m.jump(m.label())
+            return
         if v[0] < 0x20 and v[0] & 1 and v[0] & ~1 != ATOM:
             m.setA(m.x, v)
             m.jump(m.label())

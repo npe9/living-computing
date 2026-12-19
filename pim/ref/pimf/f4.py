@@ -317,6 +317,12 @@ def enqueue_goal_to_processor_4c67(m):
             # it is, nothing freed; R03 := 1, 0d87's operand number)
             m.setR(3, (INT, 1))
             n = (INT, e[1])
+        elif e[0] == INT and len(refs) == 1 and 'to_proc_refo_off' not in pimf.INJECTED:
+            # (one REFo: its cell freed by 0d95, {VECT1o, cell}, A[x] as it
+            # is: 199842506, HELD 30 words; injection 'to_proc_refo_off')
+            free_refo(m, refs[0], pimf.VECT0 + 2)
+            m.setR(3, (INT, 1))
+            n = e
     if n is None or n[0] != INT:
         raise Unreached('enqueue_goal_to_processor: N %s (4caa, the suspension) not run' % fmt(n))
     peno = m.M(PENO_CELL)
@@ -325,7 +331,10 @@ def enqueue_goal_to_processor_4c67(m):
     if n[1] != peno[1] and 'to_proc_any_pe' not in pimf.INJECTED:
         raise Unreached('enqueue_goal_to_processor: N %d is not this PE (%d): the send not run'
                         % (n[1], peno[1]))
-    if m.s.w1f[1]:
+    # (bit 16, a goal above waiting: the same words, 4c28 4c29 4c2e: F4
+    # thirty-third milestone, OBSERVED ipl:boot/0 199826629; injection
+    # 'to_proc_high_prio_off')
+    if m.s.w1f[1] & ~(0 if 'to_proc_high_prio_off' in pimf.INJECTED else pimf.PSTR_HIGH_PRIO):
         raise Unreached('enqueue_goal_to_processor: pstr %x (4c28\'s event test) not run'
                         % m.s.w1f[1])
     arity = m.M(m.pc + 1)[1] >> 24
@@ -456,6 +465,11 @@ def apply_1aa6(m):
         if long_:
             from bodies import collect_long_vector
             collect_long_vector(m, header)
+        elif n == 1 and 'apply_free1_off' not in pimf.INJECTED:
+            # (3089: a VECT1o's cell onto R19, F4 thirty-third milestone,
+            # OBSERVED ipl:boot/0 199830709; injection 'apply_free1_off')
+            m.setM(argv[1], m.R(0x19))
+            m.setR(0x19, (pimf.VECT0x, argv[1]))
         elif n == 2:
             # (F4 thirty-third milestone, 308a: a VECT2o onto R1a, as
             # pimf.dispatch's)

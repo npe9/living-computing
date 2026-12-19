@@ -833,9 +833,7 @@ def sve_version(m, v, w4, w5):
     if i[0] != INT or not 0 <= i[1] < n:
         raise Unreached('set_vector_element index %s' % fmt(i))
     old = m.M(base + i[1])
-    if old[0] & ~1 == REF or old[0] in (0x0a, 0x0b, 0x0c, 0x28, UNDF):
-        raise Unreached('set_vector_element: a difference of %s, not run' % fmt(old))
-    old = mrb_on(old)
+    old = _version_old(m, old)
     new = m.A(m.z)
     m.setM(base + i[1], new)
     h = m.popn(3)
@@ -847,6 +845,26 @@ def sve_version(m, v, w4, w5):
     m.setA(w5, (VECT | 1, h))
     # (R03 the sized pop's: 5, or -1 from its refill, 199511230)
     m.jump(m.pc + 2)
+
+
+def _version_old(m, old):
+    """4d70-4d78, 0df0-0dfb: the old element of a version array through its
+    REFs, with its MRB on: one REFo to an MRB-off value (OBSERVED ipl:boot/0
+    199877728, a STRGo): the cell freed ({VECT1o, cell}); two REFo to an
+    unbound variable (199878304, HELD .. 0e00 0df7-0dfa 0e12 ..): the first
+    cell freed, {REFx, the variable}.  Injection 'sve_old_version_ref_off'"""
+    from vector import mrb_on
+    if old[0] == REF and 'sve_old_version_ref_off' not in pimf.INJECTED:
+        v, refs = sderef(m, old)
+        if v is not None and len(refs) == 1 and v[0] < 0x20 and not v[0] & 1:
+            free_refo(m, refs[0], VECT1)
+            return mrb_on(v)
+        if v is None and len(refs) == 2 and refs[1][0] == REF and m.M(refs[1][1])[0] == UNDF:
+            free_refo(m, refs[0], VECT1)
+            return (REF | 1, refs[1][1])
+    if old[0] & ~1 == REF or old[0] >= 0x20 and old[0] != 0x26 or old[0] in (0x0a, 0x0b, 0x0c, UNDF):
+        raise Unreached('set_vector_element: a difference of %s, not run' % fmt(old))
+    return mrb_on(old)
 
 
 def version_cell(m, v, i):
@@ -882,19 +900,21 @@ def sve_difference(m, v, i, w4, w5):
     if i[0] != INT:
         raise Unreached('set_vector_element index %s' % fmt(i))
     c, n = version_cell(m, v, i[1])
-    if n is not None:
+    # (an element still in the body: the same, 199818913; injection
+    # 'sve_diff_body_off')
+    if n is not None and 'sve_diff_body_off' in pimf.INJECTED:
         raise Unreached('set_vector_element: a difference, element %d in the body, not run' % i[1])
     old, new = m.M(c), m.A(m.z)
-    if old[0] & ~1 == REF or old[0] >= 0x20 or old[0] in (0x0a, 0x0b, 0x0c, UNDF):
-        raise Unreached('set_vector_element: a difference of %s, not run' % fmt(old))
     if not v[0] & 1 and c == v[1] + 2:
+        if old[0] & ~1 == REF or old[0] >= 0x20 or old[0] in (0x0a, 0x0b, 0x0c, UNDF):
+            raise Unreached('set_vector_element: a difference of %s, not run' % fmt(old))
         m.setM(c, new)
         m.setA(w4, old)
         m.setA(w5, v)
         m.setR(3, (INT, 2))     # 5008's position, no size read (502e not run)
         m.jump(m.pc + 2)
         return
-    old = mrb_on(old)
+    old = _version_old(m, old)
     m.setM(c, old)
     h = m.popn(3)
     for k, w in enumerate((v, (INT, i[1]), new)):
@@ -1049,6 +1069,22 @@ def wait_value_38d6(m):
         # 'wait_value_atoms_fail_off' (the old raise)
         wv_fail(m)
         return
+    if a0[0] & ~1 == REF and b0[0] & ~1 not in (REF, UNDF) and 'wv_x_ref_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: A[x] through one REFo, A[y] held
+        # directly.  Unbound (OBSERVED ipl:boot/0 199794661, against a
+        # STRGo, HELD 11 words 38d2 3900 3901 3930 3a35 3a33 3a3c-3a40):
+        # noted.  A STRGo against a STRG (199794791, HELD 20 words 38da
+        # 392c 390a ..): A[x] := it, its cell freed with the REFo's tag,
+        # then as two held directly.  Injection 'wv_x_ref_off'
+        va, ra = sderef(m, a0)
+        if va is None and len(ra) == 1 and a0[0] == REF:
+            guards.note_suspension(m, ra[0])
+            return
+        if va is not None and len(ra) == 1 and a0[0] == REF and va[0] == STRG and b0[0] & ~1 == STRG:
+            m.setA(m.x, va)
+            free_refo(m, a0)
+        else:
+            raise Unreached('wait_value: A[x] %s to %s, not run' % (fmt(a0), fmt(va) if va else 'unbound'))
     v, refs = sderef(m, m.A(m.y))
     a = m.A(m.x)
     if a[0] < 0x20 and b0[0] < 0x20 and not refs and v is not None and a[0] & ~1 != v[0] & ~1 \
@@ -1187,7 +1223,11 @@ def wait_vector_N_39f0(m):
                 raise Unreached('wait_vector_N: an unbound variable through %d' % len(refs))
             guards.note_suspension(m, refs[-1])
             return
-        if len(refs) == 1 and refs[0][0] == REF and v[0] < VECT0 and not v[0] & 1 \
+        if len(refs) == 1 and refs[0][0] == REF and not v[0] & 1 and (
+                v[0] < VECT0 or VECT0 <= v[0] <= VECT0 + 13 and (v[0] - VECT0) >> 1 != m.fam
+                # (a vector of another size, 3948 for 3940: 199843487;
+                # injection 'wvn_refo_size_off')
+                and 'wvn_refo_size_off' not in pimf.INJECTED) \
                 and 'wvn_refo_fail_off' not in pimf.INJECTED:
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 199148191, a
             # REFo to an INTo, HELD 39f8 39f9 3940): wait_ref's free, then

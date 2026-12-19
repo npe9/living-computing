@@ -137,6 +137,22 @@ def marked(m, n, unbound=False):
         m.setA(n, v)
         return v
     v, refs = sderef(m, w)
+    if unbound and v is not None and len(refs) == 1 and refs[0][0] == REF and v[0] == pimf.COD \
+            and 'pmv_refo_code_off' not in pimf.INJECTED:
+        # (a REFo to a code: its cell freed, the code as it is: F4
+        # thirty-third milestone, OBSERVED ipl:boot/0 199831244, HELD 6
+        # words 3278 3279 327a 327b 3273 3296.  Injection 'pmv_refo_code_off')
+        free_refo(m, refs[0], FREE_STAMP)
+        m.setA(n, v)
+        return v
+    if unbound and v is not None and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+            and not v[0] & 1 and v[0] < 0x20 and 'mv_chain2_off' not in pimf.INJECTED:
+        # (two REFo to an MRB-off value: the first cell freed, then as one
+        # REFo: F4 thirty-third milestone, OBSERVED ipl:boot/0 199806377,
+        # 199832995, a STRGo, HELD 8 words (3238-323a) x2 323b 3230.
+        # Injection 'mv_chain2_off')
+        free_refo(m, refs[0], FREE_STAMP)
+        refs = refs[1:]
     if v is None or len(refs) > 1:
         raise Unreached('%s of %s' % (m.name, fmt(w)))
     t = v[0] & ~1
@@ -201,6 +217,10 @@ NV_CLASS_RUN = {8, 9, 16, 17, 32, 64, 128, 0x93, 0x9f}   # (twenty-sixth: 9 at 1
 # (1f0d's multiway row 1e37), filled, then the header off (10 : 3) (here
 # empty: the sized refill).  INFERENCE (one case).  Injection 'nv_class7_off'
 NV_CLASS_RUN.add(7)
+# F4 thirty-third milestone (OBSERVED ipl:boot/0 199877624, new_vector 10,
+# HELD 51 words .. 1f07-1f0a 1e3c 334d-334f ..): off R1b as 9.  Injection
+# 'nv_class10_off'
+NV_CLASS_RUN.add(10)
 # (twenty-fifth: 93 at 1115801, 9f at 1405728, off (10 : d))        # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b; 64 at 629570, off (10 : b))
 VECT0 = 0x10
 
@@ -278,6 +298,7 @@ def new_vector_1e7a(m):
     by_rule = 17 <= n <= 256 and n not in NV_CLASS_RUN and 'nv_class_rule_off' not in pimf.INJECTED
     if (n in NV_CLASS_RUN or by_rule) and 'nv_class8_off' not in pimf.INJECTED \
             and not (n == 9 and 'nv_class9_off' in pimf.INJECTED) \
+            and not (n == 10 and 'nv_class10_off' in pimf.INJECTED) \
             and not (n == 7 and 'nv_class7_off' in pimf.INJECTED):
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 69631, new_vector
         # 8, HELD 53 words 1e7a-1e80 1ee8-1eeb 1f07-1f0a 1e3d 3340-3346 1e81
