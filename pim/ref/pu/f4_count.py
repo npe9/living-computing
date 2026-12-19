@@ -1635,6 +1635,9 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # REFx to a hooked variable, decision 31's row 293c 'call
             # 0d87', return 293d; as above)
             ('bb_susp_frame_bsub', {0x293d}, 'END_PENDING_FRAMES'),
+            # b_modulo's (boot/0 199481998, x a REFo to an unbound variable:
+            # 296c 'call 0d87', return 296d; F4 thirty-third)
+            ('bb_susp_frame_bmod', {0x296d}, 'END_PENDING_FRAMES'),
             # b_shift_right's (boot/0 760056, x a REFo to an unbound
             # variable: 2994 'call 0d87', return 2995)
             ('bb_susp_frame_bshr', {0x2995}, 'END_PENDING_FRAMES'),
@@ -1783,6 +1786,7 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # an ATOMx; run at 199382162, 199410320, 199394770)
             ('deref_adf3_0dc3', {0x0dc3}, 'ADF3_WORDS'),
             ('deref_adf3_0dac', {0x0dac}, 'ADF3_WORDS'),
+            ('deref_adf3_0d64', {0xd64}, 'ADF3_WORDS'),       # 199481952
             ('deref_adf3_0d65', {0x0d65}, 'ADF3_WORDS'),
             ('sve_cancel_v5', {0x0dcd}, 'CANCEL_KEEP_MAR2_WORDS'),
             # F4 twenty-first milestone: otherwise's goal save of arity 13
@@ -2306,6 +2310,7 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf2_unbound_shr_refo': ('ODPF2_UNBOUND', ('b_shift_right', 0x06, 0x08)),  # 760056 (F4 twenty-fifth)
             'odpf2_unbound_shl_hookx': ('ODPF2_UNBOUND', ('b_shift_left', 0x07, 0x0b)),  # 760078 (F4 twenty-fifth)
             'odpf2_unbound_sub_refx': ('ODPF2_UNBOUND', ('b_subtract', 0x07, 0x08)),  # 199418388 (F4 thirty-third)
+            'odpf2_unbound_mod_refo': ('ODPF2_UNBOUND', ('b_modulo', 0x06, 0x08)),    # 199481998 (F4 thirty-third)
             'odpf2_unbound_sub_hookx': ('ODPF2_UNBOUND', ('b_subtract', 0x07, 0x0b)),  # 15191589 (F4 twenty-eighth)
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
@@ -2852,7 +2857,9 @@ BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               # 199342536), a two-cell instruction (5 in, 2 out): 2e0 := jump
               # 27c, the instruction at 27c / 27d, get_value 27e / 27f,
               # proceed 280 (free, as 26e)
-              0xe0: dict(name='create_shoen', form='jump', at=0x27c)}
+              0xe0: dict(name='create_shoen', form='jump', at=0x27c),
+              # (b_modulo: x a REFo to an unbound variable, 199481998)
+              0xc4: dict(name='b_modulo', form='astage', at=0x281)}
 
 # F4 thirty-third milestone: enqueue_goal_to_processor on an unbound N
 # (boot/0 199286583).  The held words (4d80-4dcf) make the goal's arguments

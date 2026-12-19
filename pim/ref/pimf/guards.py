@@ -420,6 +420,11 @@ def switch_on_non_integer_32e0(m):
             # (as switch_on_non_atom's)
             m.setA(m.x, v)
             free_refo(m, refs[0])
+            if m.name == 'switch_on_non_integer' and 'xr_soni_off' not in pimf.INJECTED:
+                # 32f8 32f9 'XR <- R04 + the displacement' (mekbn), read at
+                # 199462591 by wait_value 3547: {COD, label - 1}.  INFERENCE.
+                # Injection 'xr_soni_off'
+                m.xr = (pimf.COD, (m.label() - 1) & M32)
             m.jump(m.label())
             return
         if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF and v[0] == INT \
@@ -841,7 +846,9 @@ def switch_on_constant_2425(m):
             raise Unreached('switch_on_constant through %s to %s, not run' % (fmt(w), fmt(v)))
     if w[0] & ~1 not in (INT, ATOM):
         if 'soc_else_off' not in pimf.INJECTED and (
-                w[0] & ~1 == REF or VECT0 + 2 <= w[0] <= VECT0 + 13 and w[0] & 1):
+                w[0] & ~1 == REF or VECT0 + 2 <= w[0] <= VECT0 + 13
+                # (MRB off too: 199462661, a VECT2o; injection 'soc_vecto_off')
+                and (w[0] & 1 or 'soc_vecto_off' not in pimf.INJECTED)):
             m.jump(else_label(m))
             return
         raise Unreached('switch_on_constant on %s' % fmt(w))

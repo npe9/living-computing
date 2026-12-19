@@ -225,6 +225,11 @@ def int_operand_y(m):
         m.setR(3, (INT, 2))
         raise_exception(m, ILLEGAL, 1, x=X_VALUE[0])
     v, refs = sderef(m, w)
+    if v is not None and v[0] == INT | 1 and len(refs) == 1 and 'iy_intx_off' not in pimf.INJECTED:
+        # (a REF to an INTx: the value, its cell kept, 0dc4; F4 thirty-third
+        # milestone, OBSERVED ipl:boot/0 199482061.  Injection 'iy_intx_off')
+        m.setR(3, (INT, 2))
+        return (INT, v[1])
     if v is None and m.name in Y_UNBOUND_RUN and len(refs) == 1 and refs[0][0] == REF \
             and m.M(refs[0][1])[0] == UNDF and 'ba_y_unbound_off' not in pimf.INJECTED \
             and not (m.name == 'add_extended' and 'addx_y_unbound_off' in pimf.INJECTED):

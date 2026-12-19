@@ -225,7 +225,11 @@ def unify(m, a, b):
         # 'gv_merger_var_off' (the old raise)
         m.setM(wb[1], wa)
     elif m.name == 'get_value' and ka == 'value' and kb == 'merger' and wa == pimf.NIL \
-            and len(ra) == 1 and ra[0][0] == REF and rb[0][0] == REF \
+            and (len(ra) == 1 and ra[0][0] == REF
+                 # ([] held directly, the input two REFo away: 199464753;
+                 # injection 'gv_merger_nil_direct2_off')
+                 or not ra and len(rb) == 2 and 'gv_merger_nil_direct2_off' not in pimf.INJECTED) \
+            and rb[0][0] == REF \
             and (len(rb) == 1 or len(rb) == 2 and rb[1][0] == REF
                  and 'gv_merger_nil_chain2_off' not in pimf.INJECTED) \
             and 'gv_merger_nil_off' not in pimf.INJECTED:
@@ -234,7 +238,8 @@ def unify(m, a, b):
         # [] through one REFo onto a merger input through one REFo: A[x]'s
         # cell freed first (0d42, the REFo as held, as gv_free's), then the
         # input closed (merger_close).  Injection 'gv_merger_nil_off'
-        free_refo(m, ra[0], None)
+        if ra:
+            free_refo(m, ra[0], None)
         if len(rb) == 2:
             # (the input two REFo away: F4 thirty-third milestone, OBSERVED
             # ipl:boot/0 199279743: its first cell freed (0e3d, {VECT1o,
@@ -359,7 +364,10 @@ def unify(m, a, b):
                  # (one case).  Injection 'gv_xchain2_var_hook2_off'
                  and 'gv_xchain2_var_hook2_off' not in pimf.INJECTED) \
             and len(rb) == 2 and ra[0][0] == REF and rb[0][0] == REF and rb[1][0] == REF \
-            and m.M(wb[1])[0] & ~1 == HOOK and 'gv_var_hook2_off' not in pimf.INJECTED:
+            and (m.M(wb[1])[0] & ~1 == HOOK
+                 # (an MHOOK ring the same: 199456670; injection 'gv_var_mhook2_off')
+                 or m.M(wb[1])[0] == MHOOK and 'gv_var_mhook2_off' not in pimf.INJECTED) \
+            and 'gv_var_hook2_off' not in pimf.INJECTED:
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 69732, HELD 21
         # words 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e60 0e3d-0e40 0e72 0c10
         # 0c11 0800 0954 0955 2e0f 2e00 2e6f): A[y] through two REFo to a
@@ -523,10 +531,20 @@ def unify(m, a, b):
         # 0cd4 0cd5 0cd7 0d63 3896 0c0a .. 0810-081e: the same goal, the
         # vector word as held.  Injection 'gbv_vect_mrb_off')
         vect_dcode_goal(m, wa, wb, short_vect_size((wa[0] & ~1, 0)) or m.M(wa[1] + 1)[1])
+    elif ka == 'value' and kb == 'value' and m.name == 'get_bound_value' and not ra and not rb \
+            and wa[0] == wb[0] == LIST and wa != wb and 'gbv_list_dcode_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199462710, HELD 20
+        # words 3890-3892 0c0a 0c0b 0c62 0c8d 0803-080f): two LISTo held
+        # directly: the list unifier's goal, {GOAL, 2}, A[x], A[y] at {COD,
+        # 212} (0804's immediate), queued as the vector unifier's.  VPIM
+        # _Dcode_list_unifier's uni_l(L1, L2) (HELD-SOURCE for the
+        # arguments).  Injection 'gbv_list_dcode_off' (the old raise)
+        vect_dcode_goal(m, wa, wb, None)
     else:
         raise Unreached('unify %s (%s) with %s (%s): not run' % (fmt(a), ka, fmt(b), kb))
 
 
+LIST_DCODE = 0x212      # the list unifier's (HELD, the 080a write)
 VECT_DCODE = 0x21d      # 081d's S2 immediate: the vector unifier's D-code cell (HELD)
 
 
@@ -557,11 +575,17 @@ def vect_dcode_goal(m, va, vb, n):
     if link[0] & ~1 == pimf.ATOM:
         raise Unreached('get_bound_value: the vector goal with R1b\'s link %s (the refill), not run'
                         % fmt(link))
-    m.setM(a + 2, va)
-    m.setM(a + 3, vb)
-    m.setM(a, (pimf.GOAL, 3))
-    m.setM(a + 1, (pimf.INT, n))
-    m.setM(a + 12, (pimf.COD, VECT_DCODE))
+    if n is None:       # (the list unifier: 0805 0806 0808 080a)
+        m.setM(a + 1, va)
+        m.setM(a + 2, vb)
+        m.setM(a, (pimf.GOAL, 2))
+        m.setM(a + 12, (pimf.COD, LIST_DCODE))
+    else:
+        m.setM(a + 2, va)
+        m.setM(a + 3, vb)
+        m.setM(a, (pimf.GOAL, 3))
+        m.setM(a + 1, (pimf.INT, n))
+        m.setM(a + 12, (pimf.COD, VECT_DCODE))
     m.setM(a + 13, m.R(0x12))
     m.setM(a + 14, m.R(0x13))
     m.setM(a + 15, m.R(0x14))
@@ -1243,6 +1267,17 @@ def merger_output(m, out, w, rec=None):
     goals wait on ({HOOKo, goal}) written and the goal woken onto R14
     (HELD 484)"""
     kind, o, refs = chain_end(m, out)
+    if kind in ('var', 'hook') and len(refs) > 1 and all(r[0] == REF for r in refs) \
+            and 'merger_out_chain_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199460935, the old
+        # output two REFo from its hooked variable, HELD 107 words .. 0df6
+        # 0e00 0df7-0dfa 0e12 ..; 199465890, three): every cell of the chain
+        # but the last freed in order ({VECT1o, cell}).  An unbound variable
+        # at the end the same (the walk is before the case).  Injection
+        # 'merger_out_chain_off'
+        for r in refs[:-1]:
+            free_refo(m, r, VECT1o)
+        refs = refs[-1:]
     if kind == 'var':
         m.setM(o[1], w)
         return

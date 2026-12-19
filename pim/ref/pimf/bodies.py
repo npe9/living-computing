@@ -59,12 +59,14 @@ BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, 
               ('b_shift_right', REF, UNDF),   # F4 twenty-fifth: 760056
               ('b_shift_left', REFx, 0x0b),   # F4 twenty-fifth: 760078 (hooked by 760052's goal)
               ('b_subtract', REFx, 0x0b),     # F4 twenty-eighth: 15191589
-              ('b_subtract', REFx, UNDF)}     # F4 thirty-third: 199418388
+              ('b_subtract', REFx, UNDF),     # F4 thirty-third: 199418388
+              ('b_modulo', REF, UNDF)}        # F4 thirty-third: 199481998
 # the twenty-fifth milestone's arms, each with its own injection (the old raise)
 BA_UNBOUND_INJ = {('b_shift_left', REFx, UNDF): 'bshl_unbound_off',
                   ('b_shift_right', REF, UNDF): 'bshr_unbound_off',
                   ('b_shift_left', REFx, 0x0b): 'bshl_hookx_off',
                   ('b_subtract', REFx, UNDF): 'bsub_unbound_x_off',
+                  ('b_modulo', REF, UNDF): 'bmod_unbound_off',
                   ('b_subtract', REFx, 0x0b): 'bsub_hookx_off'}
 # collect_value's string records run (the words L after the record word; F4
 # twenty-first milestone, ipl:boot/0 5232 and 7296; 1987: twenty-second, 67547)
@@ -87,6 +89,16 @@ def strg_record_free(m, rec, first=None):
             first()
         m.setM(rec, m.R(0x19))
         m.setR(0x19, (VECT0 | 1, rec))
+        return
+    if ln == 1 and 'cval_strg1_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199482043, HELD 8
+        # words 3010 3036 3076 30b7-30b9 30b6 3077): a two-cell record onto
+        # R1a.  Injection 'cval_strg1_off'
+        if first is not None:
+            first()
+        old = m.R(0x1a)
+        m.setM(rec, (VECT0 | 1, old[1]))
+        m.setR(0x1a, (VECT0 | 1, rec))
         return
     k = ln + 1 if ln < 8 else 5 + ln.bit_length()
     if ln >= 8 and 'cval_strg_class_minus1' in pimf.INJECTED:
@@ -694,7 +706,17 @@ def collect_value_3000(m):
             m.setM(head, (VECT0 | 1, c[1]))
             m.setM(c[1], old)
             return
+        if c[0] == VECT0 + 2 and 'cval_refo_v1_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 199465872): a
+            # VECT1o through one REFo: its body cell := {VECT0x, R19}, R19 :=
+            # {VECT0x, the REFo's cell}; that cell keeps its VECT1o word,
+            # which is the link to the body (3029 alone writes).  Injection
+            # 'cval_refo_v1_off' (the old raise)
+            m.setM(c[1], (FREE_STAMP, m.R(0x19)[1]))
+            m.setR(0x19, (FREE_STAMP, w[1]))
+            return
         if c[0] == VECT0 + 4 and 'cval_refo_v2_off' not in pimf.INJECTED:
+            # (a VECT1o: 199465872, HELD 3018 3028 3029, below)
             # (a VECT2o onto R1a: 199357890, HELD 3018 302a 302b 3075;
             # injection 'cval_refo_v2_off')
             free_refo(m, w, FREE_STAMP)

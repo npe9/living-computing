@@ -1331,8 +1331,10 @@ def dispatch(m, a, fp_done=False):
         j = n - 10
         # (arity 14, a VECT4o, on (10 : 4): F4 thirty-third milestone, OBSERVED
         # ipl:boot/0 199296942; injection 'goal_ext4_off')
-        # (15, a VECT5o: 199333899; injection 'goal_ext5_off')
-        if ext[0] != VECT0 + 2 * j or j not in (2, 3, 4, 5) \
+        # (15, a VECT5o: 199333899; injection 'goal_ext5_off'; 16, a VECT6o:
+        # 199455996, HELD .. 308e 3094 30a7 3097 3098; injection 'goal_ext6_off')
+        if ext[0] != VECT0 + 2 * j or j not in (2, 3, 4, 5, 6) \
+                or j == 6 and 'goal_ext6_off' in INJECTED \
                 or j == 4 and 'goal_ext4_off' in INJECTED \
                 or j == 5 and 'goal_ext5_off' in INJECTED \
                 or j == 2 and 'goal_ext2_off' in INJECTED:

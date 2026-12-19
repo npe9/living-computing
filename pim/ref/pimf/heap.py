@@ -473,8 +473,9 @@ def suspend(m, arity, label):
         # 'goal_ext12_off'
         j = arity - 10
         # (14, 15: F4 thirty-third milestone, OBSERVED 199333907, 1c43 ->
-        # 3337; injection 'goal_ext5_off')
-        if j not in (2, 3, 4, 5) or j == 2 and 'goal_ext12_off' in pimf.INJECTED \
+        # 3337; injection 'goal_ext5_off'; 16: 199456004, 333a-3346;
+        # injection 'goal_ext6_off')
+        if j not in (2, 3, 4, 5, 6) or j == 6 and 'goal_ext6_off' in pimf.INJECTED or j == 2 and 'goal_ext12_off' in pimf.INJECTED \
                 or j > 3 and 'goal_ext5_off' in pimf.INJECTED:
             raise Unreached('suspend: arity %d, the extension not run' % arity)
         for i in range(10):
