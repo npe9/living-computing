@@ -14,6 +14,7 @@ Arms not run raise Unreached.
 """
 import pimf
 from pimf import routine, Unreached, fmt, INT, STRG, UNDF, REF
+from guards import free_refo
 from vector import second_w4, body_operand, vector_parts, string_parts
 
 # The 16 operations, op(S1, S2) element by element: VPIM
@@ -300,6 +301,18 @@ def apply_1aa6(m):
     if 'apply_off' in pimf.INJECTED:
         raise Unreached('apply: not modelled (injection)')
     code, argv = m.A(m.x), m.A(m.y)
+    if 'apply_deref_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 191749973, raise's
+        # apply(NewCode, NewArgv), HELD 75 words 1aa6 .. 0d8f 0d90 0dd3 ..
+        # 0d8f 0d90 0dca 0d95 ..): each one REFo from its value: Code's cell
+        # kept (a COD), Argv's freed (0d95, R19 := {VECT1o, cell}).
+        # Injection 'apply_deref_off' (the old raise)
+        if code and code[0] == REF and m.M(code[1])[0] == pimf.COD:
+            code = m.M(code[1])
+        if argv and argv[0] == REF and pimf.VECT0 < m.M(argv[1])[0] <= pimf.VECT0 + 12 \
+                and not m.M(argv[1])[0] & 1:
+            w, argv = argv, m.M(argv[1])
+            free_refo(m, w, pimf.VECT0 + 2)
     if code is None or code[0] != pimf.COD:
         raise Unreached('apply: Code %s (the dereference / exception arms) not run' % fmt(code))
     t = argv[0] if argv else None
@@ -331,10 +344,16 @@ def apply_1aa6(m):
         m.setM(g + 1 + i, w)
     m.setR(3, (pimf.GOAL, 0))
     if n and 'apply_free_off' not in pimf.INJECTED:
-        fl = 0xa0000000 + n
-        old = m.M(fl)
-        m.setM(argv[1], (pimf.VECT0x, old[1]))
-        m.setM(fl, (pimf.VECT0x, argv[1]))
+        if n == 2:
+            # (F4 thirty-third milestone, 308a: a VECT2o onto R1a, as
+            # pimf.dispatch's)
+            m.setM(argv[1], (pimf.VECT0x, m.R(0x1a)[1]))
+            m.setR(0x1a, (pimf.VECT0x, argv[1]))
+        else:
+            fl = 0xa0000000 + n
+            old = m.M(fl)
+            m.setM(argv[1], (pimf.VECT0x, old[1]))
+            m.setM(fl, (pimf.VECT0x, argv[1]))
     top = m.R(0x14)
     m.setM(g + 15, top)
     m.setR(0x14, (pimf.HOOK, g))

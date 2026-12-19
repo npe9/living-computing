@@ -2059,6 +2059,9 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             #        = 00100000 bits a and d are clear either way
             ('na_refill_w1d', {0x3364}, 'LONG_EM1_FREE_W_WORDS'),
             ('na_event_shift', {0x2225}, 'GSET_SHIFT_WORDS'),
+            ('na_ext_event_shift', {0x2233}, 'GSET_SHIFT_WORDS'),   # 2225's twin past ten arguments; boot/0 192547597
+            ('egp_slit_shift', {0x4c92}, 'GSET_SHIFT_WORDS'),       # pstr << d (bit 18, as 4cc5); boot/0 13395143
+            ('na_ext_event_j1', {0x2233}, 'J1_CNDF_WORDS'),         # 2233 packs 2224's end? and 2225's test: 2234 ends on its COND
             ('na_suspend_shift', {0x1c22, 0x1c24}, 'GSET_SHIFT_WORDS'),
             # F4 sixteenth milestone (owner decisions 19-22; ref/pu/readme/
             # f4.md "sixteenth milestone"), each INFERENCE, word-scoped:
@@ -2338,6 +2341,8 @@ def apply_f4():
             SU.ENQ_HEAD_STALE.add(3)
         else:
             SU.ENQ_HEAD[3] = 'MAR1'
+    if 'psc_cond' not in F4_OFF:        # thirty-third milestone: 31db's end? (INFERENCE)
+        SU.LABEL_CELL_COND = True
     for k in F4_FOLLOW:
         if k not in F4_OFF:
             pimf.FOLLOW_WORDS.add(k)

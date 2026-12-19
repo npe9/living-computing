@@ -758,6 +758,7 @@ ODPF0_REFX_MAR1 = True      # injection 'odpf0_refx_mar1_stale'
 ODPF0_COLUMN = lambda tdpf: 7 - tdpf    # noqa: E731 (injections 'pmv_tdar_col6' / '_col7')
 LABEL_CELL_ADDR = False     # injection 'psc_form_label' (u3e_ipl.py)
 LABEL_CELL_MAR1 = True      # injection 'psc_mar1_off' (u3e_ipl.py)
+LABEL_CELL_COND = False     # put_structured_constant's S-stage tag test; True in f4_count ('psc_cond', F4 thirty-third)
 # 'label_odsf' (U3e): ODSF 1 (enqueue_goal_external) and 3 (execute_external)
 # the label in MAR1; injections 'ege_label_mar2', 'eex_label_mar2' (u3e_ipl.py)
 LABEL_ODSF_MAR = {1: 'MAR1', 3: 'MAR1'}
@@ -1573,6 +1574,13 @@ def setup(pu, name):
             # from the label, not the label from another address holding
             # the same value: that is NOT discriminated
             pu.wr[mekbn.MAR1] = (0, a)
+        w = pu.wr[mekbn.MDR1]
+        if LABEL_CELL_COND and isinstance(w, tuple) and not _pu.is_stale(w) and not _pu.is_poison(w):
+            # INFERENCE (routine_check.py's 's_tag', the tag compared as
+            # the other ODPF rows here compare it, MRB included): 31db's
+            # 'end?' ends when the constant is a LISTx already; else 31dc
+            # writes it back marked
+            pu.cond, pu.cond_cycle = w[0] == imm, 'S'
         return start
     if mdr == 'label_mdr1':
         # F3 (C), enqueue_goal_with_priority (LABEL_MDR1_ODSF, below): the

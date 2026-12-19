@@ -6,6 +6,13 @@ from state import HOOKx, MHOOK, DREF
 from guards import sderef, free_refo
 
 
+# F4 thirty-third milestone: an exported variable (raise's NewCode / NewArgv,
+# pimf.raises), hooked or not, binds and wakes as a plain one (OBSERVED
+# ipl:boot/0 191749967, 191749968: 085c .. 09fc .. 0b20-0b24, 0848 0849 08d0
+# 09d0).  Injection 'exported_var_off'
+EHOOK, EUNDF = 0x2c, 0x2a
+
+
 def chain_end(m, w):
     """-> (kind, word): 'var' and the REF word to the unbound cell, 'merger'
     and the last REF word before a {MGHOK, ..} cell, or 'value' and the
@@ -14,8 +21,10 @@ def chain_end(m, w):
     while w[0] & ~1 == REF:
         c = m.M(w[1])
         refs.append(w)
-        if c[0] == UNDF:
+        if c[0] == UNDF or c[0] == EUNDF and 'exported_var_off' not in pimf.INJECTED:
             return 'var', w, refs
+        if c[0] == EHOOK and 'exported_var_off' not in pimf.INJECTED:
+            return 'hook', w, refs
         if c[0] == MGHOK:
             return 'merger', w, refs
         if c[0] in (HOOK, HOOK | 1) or c[0] == MHOOK and 'mhook_wake_off' not in pimf.INJECTED:
@@ -507,7 +516,7 @@ def bind_hook(m, var, refs, value, hookx_marks=True, y_side=False):
                         % [fmt(r) for r in refs])
     h = m.M(var[1])
     mh = 'mhook_wake_off' not in pimf.INJECTED
-    if h[0] != HOOK and not (multi and h[0] == HOOKx) and not (mh and h[0] == MHOOK):
+    if h[0] not in (HOOK, EHOOK) and not (multi and h[0] == HOOKx) and not (mh and h[0] == MHOOK):
         raise Unreached('get_bound_value: the hook %s, not run' % fmt(h))
     if mh and (h[0] == MHOOK or 'mhook_any' in chain_kinds(m, h)):
         if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
@@ -706,13 +715,27 @@ def mark(w):
     return w
 
 
+def merger_fp_ok(m, rec):
+    """the merger's foster parent C (its record's cell 2) is the goal's, or
+    another one that runs.  F4 thirty-third milestone (OBSERVED ipl:boot/0
+    191749975, HELD 140 words .. 3d00 3de7-3ded 3d01 .., 3c54 3de8-3ded ..):
+    3de8-3ded test C + 1's low 16 bits and go on.  Injection
+    'merger_other_fp_off' (the old raise)"""
+    c = m.M(rec + 2)
+    if c == m.R(0x13):
+        return True
+    st = m.M(c[1] + 1) if c[0] == pimf.FPREC else None
+    return st is not None and st[0] == pimf.INT and not st[1] & 0xffff \
+        and 'merger_other_fp_off' not in pimf.INJECTED
+
+
 def merger_bind(m, strm_mrb, c, v):
     """the merger input cell c ({MGHOK, rec}) unified with the bound value
     v: the get_value's 0842 dispatch to the merger's 3c42-3dxx (u3e
     twelfth step; pimm.Machine.merger_bind, written from u3e_merger.py's
     probes on the held words; HELD 339, 484, 501)"""
     rec = m.M(c)[1]
-    if m.M(rec + 2) != m.R(0x13):
+    if not merger_fp_ok(m, rec):
         raise Unreached('merger: another foster parent (3de7)')
     if strm_mrb:
         # 'strmx' (3e35-3e40): the old input cell := the value MRB on, a
@@ -968,7 +991,7 @@ def merger_close(m, ref):
     Injection 'merger_close_off' (the old raise), 'merger_close_r16_off'"""
     c = ref[1]
     rec = m.M(c)[1]
-    if m.M(rec + 2) != m.R(0x13):
+    if not merger_fp_ok(m, rec):
         raise Unreached('merger close: another foster parent (3de7)')
     k = m.M(rec + 1)
     if k[1] > 1 and 'merger_close_k_off' not in pimf.INJECTED:

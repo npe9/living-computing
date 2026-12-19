@@ -281,6 +281,7 @@ class Machine:
         h = self.R(0x1a)
         c = h[1]
         nxt = self.M(c)
+        self.last_pop2_refilled = nxt[0] == ATOM
         if nxt[0] == ATOM:
             if 'r1a_refill_off' in INJECTED:
                 raise Unreached('R1a empty: the refill not modelled')
@@ -420,10 +421,10 @@ def put_structured_constant_31db(m):
             m.setM(m.label(), w)
         elif w[0] == REF and 'psc_refo_off' not in INJECTED:
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 191744620, HELD
-            # 1 word 31db): a REFo (the module's constant not yet bound):
-            # A[x] := it marked; the label cell is NOT written back (31dc
-            # not run, unlike the structure above).  Injection 'psc_refo_off'
+            # 31db 31dc): a REFo (the module's constant not yet bound): as
+            # the structure above.  Injection 'psc_refo_off'
             w = (REF | 1, w[1])
+            m.setM(m.label(), w)
         else:
             raise Unreached('put_structured_constant of %s: the MRB-off arm not run' % fmt(w))
     m.setA(m.x, w)
@@ -608,6 +609,18 @@ def set_marked_variable_318d(m):
 def try_me_else_216a(m):
     """R11 := {REFo, the alternative} (HELD 38)"""
     m.setR(0x11, (REF, m.label()))
+    xr_carry(m)
+
+
+def xr_carry(m):
+    """decision 34's shadow carried: the arm writes no XR.  F4 thirty-third
+    milestone (read at ipl:boot/0 192088215, wait_value 3544: the execute's
+    4cc2 'XR <- {.., R04}', then try_me_else 216a, wait_vector_N 39e0 39e5
+    39e1 and read_variable_without_deref 345a-345c, none of which writes
+    XR).  INFERENCE (mekbn), compared with the held XR at every boundary.
+    Injection 'xr_carry_exec_off'"""
+    if 'xr_carry_exec_off' not in INJECTED:
+        m.xr = m.xr_prev
 
 
 def reduction_end(m):
@@ -656,6 +669,8 @@ def execute_4cc0(m):
             raise Unreached('execute: crr %d at the run-out, not run' % crr[1])
         return execute_slit(m, runout=True)
     m.setR(0x15, (crr[0], (crr[1] - 2) & M32))
+    if 'xr_carry_exec_off' not in INJECTED:
+        m.xr = (COD, (m.pc + 1) & M32)      # 4cc2 (xr_carry)
     m.jump(m.label())
 
 
@@ -917,7 +932,9 @@ def enqueue_goal_with_priority_4c5c(m):
     if prio is None or prio[0] != INT:
         raise Unreached('enqueue_goal_with_priority: priority %s, the dereference call 4caa not run'
                         % fmt(prio))
-    if m.s.flags.get('slit_check'):
+    if m.s.flags.get('slit_check') and (m.s.w1f[1] & 1 << 18 or 'egp_slit_off' in INJECTED):
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 13395143): 4c92
+        # tests pstr bit 18 and returns on it clear.  Injection 'egp_slit_off'
         raise Unreached('enqueue_goal_with_priority: a slit event at 4c60 (4c92) not run')
     arity = m.M(m.pc + 1)[1] >> 24
     g = m.R(0x10)
@@ -1029,8 +1046,23 @@ def execute_slit(m, code=None, runout=False):
     g = m.R(0x10)
     a = g[1]
     m.setM(a, (GOAL, n))
-    for i in range(n):
-        m.setM(a + 1 + i, m.A(i))
+    if n > 11 and 'exec_slit_long_off' not in INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 192547596, arity
+        # 12, HELD 56 words .. 1c35 x10 1c36 1c37 1c38-1c3e 1c40 332c 332d
+        # 1c3b 1c3c 1c30-1c32): A0..A9 into the cells, the arguments from
+        # A10 into a vector record off f(n - 10)p, cell 11 := it, as
+        # suspend's.  Only 12 run.  Injection 'exec_slit_long_off'
+        if n != 12:
+            raise Unreached('execute: %d arguments at the run-out, not run' % n)
+        for i in range(10):
+            m.setM(a + 1 + i, m.A(i))
+        v = m.pop2()
+        m.setM(a + 11, (VECT0 + 2 * (n - 10), v))
+        for i in range(10, n):
+            m.setM(v + i - 10, m.A(i))
+    else:
+        for i in range(n):
+            m.setM(a + 1 + i, m.A(i))
     if n == 0 and 'exec_slit_zero_off' not in INJECTED:
         # F4 sixteenth milestone (decision 19's idle goal, execute 0 to 202,
         # with the wake set; HELD 31 words): 1c2d's test leaves the copy loop
@@ -1154,11 +1186,18 @@ def empty_unlink(m):
 @routine('execute_external')
 def execute_external_4cdc(m):
     reduction_end(m)
-    if m.s.flags.get('slit_check') and m.M(m.label())[0] == DREF:
+    cached = m.M(m.label())[0] == DREF
+    if m.s.flags.get('slit_check') and cached and 'eex_slit_cached_off' in INJECTED:
         raise Unreached('execute_external: the slit event pending with the cache filled'
                         ' (4c30\'s return, then 4cdf) not run')
     code = external(m, cached=True)
     if m.s.flags.get('slit_check'):
+        if cached and 'eex_slit_cached_w10_off' not in INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 195463547, HELD
+            # 44 words 4cdc 4c2f 4c30 4cdd-4cdf 4ce4 4ce5 ..): the cached
+            # code, then the same requeue; W10 := {COD, code}.  Injections
+            # 'eex_slit_cached_off' (the old raise), 'eex_slit_cached_w10_off'
+            m.w10 = (COD, code)
         return execute_slit(m, code)
     crr = m.R(0x15)
     # F4 twenty-second milestone (OBSERVED MODEL-STARTED, f4_segments 1282

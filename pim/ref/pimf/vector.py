@@ -152,13 +152,16 @@ def body_operand(m, n, pos, prior=()):
     if w[0] & ~1 not in (REF, UNDF):
         return w
     v, refs = sderef(m, w)
-    if v is not None and len(refs) == 2 and refs[0][0] == REFx and refs[1][0] == REF \
+    if v is not None and len(refs) == 2 and refs[0][0] == REFx \
+            and (refs[1][0] == REF or 'two_refx_off' not in pimf.INJECTED) \
             and 'two_ref_off' not in pimf.INJECTED:
         # F4 second milestone, decision 9 (ipl:boot/0 instruction 3,
         # predicate_to_code's Module: a REFx to a REFo to the module; HELD
         # 0d87 0d8e 0d8f 0d9c 0da0 0d9c 0da3): the chain followed, nothing
         # freed (the path is shared: a REFx first), the value as for one
-        # REFx.  Other two-reference chains NOT run.
+        # REFx.  (REFx, REFx the same, 0da1 for 0da0: F4 thirty-third
+        # milestone, OBSERVED ipl:boot/0 191749951; injection
+        # 'two_refx_off'.)  Other two-reference chains NOT run.
         return mrb_on(v)
     if v is None:
         # owner decision 25 (F4 eighteenth milestone): the shared

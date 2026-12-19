@@ -485,6 +485,8 @@ def read_variable_without_deref_345a(m):
         t = m.M(c[1])                   # injection: read_variable's dereference (pimm.py)
         if t[0] != UNDF:
             c = t
+    if not shared:
+        pimf.xr_carry(m)
     m.setA(m.x, c)
     m.setR(2, (sp[0], sp[1] + 1))
 
@@ -507,6 +509,11 @@ def put_reused_structure_31ec(m):
         c = m.pop2()
         m.setA(m.x, (LIST, c))
         m.setR(2, (LIST, c))
+        if 'prs_copy_r03_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 191750180): the
+            # pop's R03 (332f), not read while it was 5 before.  Injection
+            # 'prs_copy_r03_off'
+            m.setR(3, (INT, 0xffffffff if m.last_pop2_refilled else 5))
         return
     if v[0] == VECT and 'prs_long_raise_off' not in pimf.INJECTED:
         # F4 seventeenth milestone (owner decision 23; ipl:boot/0 2986): a
@@ -896,6 +903,8 @@ def wait_vector_N_39f0(m):
         if 'wait_vect_pass_off' in pimf.INJECTED:
             raise Unreached('wait_vector_N: the pass arm on %s not run' % fmt(w))
         m.setR(2, w)
+        if m.A(m.x) == w and not w[0] & 1:
+            pimf.xr_carry(m)
         return
     if VECT0 + 2 <= w[0] <= VECT0 + 13 and w[0] & 1 and 'wvn_mrb_alt_off' not in pimf.INJECTED:
         # F4 fourth milestone (OBSERVED MODEL-STARTED 193108069, 200850391,
