@@ -855,13 +855,14 @@ def _version_old(m, old):
     cell freed, {REFx, the variable}.  Injection 'sve_old_version_ref_off'"""
     from vector import mrb_on
     if old[0] == REF and 'sve_old_version_ref_off' not in pimf.INJECTED:
+        w1 = m.M(old[1])
+        if w1[0] == REF and m.M(w1[1])[0] in (UNDF, 0x0a, 0x0b, 0x0c, 0x28):
+            free_refo(m, old, VECT1)
+            return (REF | 1, w1[1])
         v, refs = sderef(m, old)
         if v is not None and len(refs) == 1 and v[0] < 0x20 and not v[0] & 1:
             free_refo(m, refs[0], VECT1)
             return mrb_on(v)
-        if v is None and len(refs) == 2 and refs[1][0] == REF and m.M(refs[1][1])[0] == UNDF:
-            free_refo(m, refs[0], VECT1)
-            return (REF | 1, refs[1][1])
     if old[0] & ~1 == REF or old[0] >= 0x20 and old[0] != 0x26 or old[0] in (0x0a, 0x0b, 0x0c, UNDF):
         raise Unreached('set_vector_element: a difference of %s, not run' % fmt(old))
     return mrb_on(old)

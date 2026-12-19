@@ -306,11 +306,12 @@ def code_3aca(m):
     of the multiway at 3aca is not decided"""
     w = m.A(m.x)
     if pimf.VECT0 <= w[0] <= pimf.VECT0 + 13 and not w[0] & 1 and 'code_vect_off' not in pimf.INJECTED:
-        # (a short vector held directly fails, 3ada alone: F4 thirty-third
+        # (a short vector held directly fails, 3aca 3ac6, R04 := R11 as it
+        # is, with f4_count's code_at_entry reading: F4 thirty-third
         # milestone, OBSERVED ipl:boot/0 199878607, a VECT3o; injection
         # 'code_vect_off')
-        from guards import fail_alt_plus1
-        fail_alt_plus1(m)
+        from guards import fail_alt
+        fail_alt(m)
         return
     if w[0] != pimf.COD or 'guard_code_off' in pimf.INJECTED:
         raise Unreached('code on %s, not run' % fmt(w))
@@ -359,15 +360,15 @@ def unbound_1df1(m):
         m.setA(m.y, (0x12, c))
         m.setR(3, (INT, 0xd))
     elif (w[0] == REF or w[0] == REFx and 'unbound_refx_off' not in pimf.INJECTED) \
-            and m.M(w[1])[0] == UNDF:
-        # (a REFx the same, the REFx as held: F4 thirty-third milestone,
+            and m.M(w[1])[0] in (UNDF, 0x0a, 0x0b, 0x0c, 0x28):
+        # (a hooked one, a merger's input (199878307) the same; a REFx the same, the REFx as held: F4 thirty-third milestone,
         # OBSERVED ipl:boot/0 199878307; injection 'unbound_refx_off')
         c = m.popn(3)
         m.setM(c, (INT, 0))
         m.setM(c + 1, (INT, w[1]))
         m.setM(c + 2, w)
         m.setA(m.y, (0x16, c))
-        m.setR(6, m.R(1))           # 0d78 / 0d7b: R06 := MDR2 := R01, on a REF
+        m.setR(6, (INT, m.x))       # 0d78 / 0d7b: R06 := MDR2 := the x field (4 and 0e OBSERVED), on a REF
     else:
         raise Unreached('unbound on %s, not run' % fmt(w))
     if 'unbound_w10_off' not in pimf.INJECTED:

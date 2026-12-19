@@ -2336,6 +2336,10 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf2_unbound_sub_hookx': ('ODPF2_UNBOUND', ('b_subtract', 0x07, 0x0b)),  # 15191589 (F4 twenty-eighth)
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
+            # a packed guard entry runs its own branch (199878605, 199878607)
+            'module_at_entry': ('S_OTHER_AT_ENTRY', 'module'),
+            'watom_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_atom'),    # 199879941, a REFx to an ATOMx
+            'code_at_entry': ('S_OTHER_AT_ENTRY', 'code'),
             'wint_chain_match': ('S_CHAIN_MATCH_ODPF4', 'wait_integer'),
             'watom_chain_match': ('S_CHAIN_MATCH_ODPF4', 'wait_atom'),       # 199504818
             'wint_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_integer'),

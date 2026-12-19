@@ -139,10 +139,11 @@ def marked(m, n, unbound=False):
     v, refs = sderef(m, w)
     if unbound and v is not None and len(refs) == 1 and refs[0][0] == REF and v[0] == pimf.COD \
             and 'pmv_refo_code_off' not in pimf.INJECTED:
-        # (a REFo to a code: its cell freed, the code as it is: F4
+        # (a REFo to a code: the code as it is, its cell lost: F4
         # thirty-third milestone, OBSERVED ipl:boot/0 199831244, HELD 6
         # words 3278 3279 327a 327b 3273 3296.  Injection 'pmv_refo_code_off')
-        free_refo(m, refs[0], FREE_STAMP)
+        # 3279's push is undone on R19 (3273) but the cell keeps the link
+        m.setM(refs[0][1], m.R(0x19))
         m.setA(n, v)
         return v
     if unbound and v is not None and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \

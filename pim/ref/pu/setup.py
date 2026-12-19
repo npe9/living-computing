@@ -1278,6 +1278,16 @@ S_MATCH_MRB_ODPF4 = set()
 #   3334, 'the S stage's MRB test reads the value's MRB'), which this
 #   replaces.
 S_CHAIN_MATCH_ODPF4 = set()
+#   S_OTHER_AT_ENTRY (F4 thirty-third milestone; INFERENCE, entry-scoped,
+#   inert outside F4): no TGT row for a packed guard entry (3abe / 3ac1 /
+#   3ac4 / 3ac7 / 3aca are three words apart, family_e.md's open question on
+#   them): another tag held directly starts at the entry itself, whose own
+#   branch then fails.  Decided at `code` on a VECT3o (ipl:boot/0 199878607):
+#   with the row, 3ada alone adds 1 to the XR of the routine before and the
+#   program loops on the instruction; at the entry, 3aca (XR := R04, MDR2 :=
+#   R11) jumps to 3ac6, R04 := MDR2, the alternative.  module the same: 3ac7
+#   jumps to 3ad9 3ada, R04 := R11 + 1 (3ad7 3ad8 are another routine's)
+S_OTHER_AT_ENTRY = set()
 #   S_CHAIN_MAR1_PTR (INFERRED): on these rows MAR1 holds the last pointer
 #   the dereference followed, its tag included ({REFx, cell} for a shared
 #   variable), not the bare address S_ENTRY gives (tag 0).  Decided at
@@ -1700,7 +1710,7 @@ def setup(pu, name):
             if base(name) in S_OTHER_ROW_MRP:
                 # S_OTHER_ROW_MRP (F4 twenty-second milestone, below)
                 pu.flags.update(MRP=S_OTHER_ROW_MRP_VALUE)
-            if S_OTHER_ROW is None:
+            if S_OTHER_ROW is None or base(name) in S_OTHER_AT_ENTRY:
                 return start
             return start | S_OTHER_ROW << 2
         if nc['ODPF'] == 4 and base(name) in S_OTHER_ODPF4_ENTRIES and last is None \

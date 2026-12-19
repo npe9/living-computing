@@ -438,6 +438,8 @@ def put_structured_constant_31db(m):
         else:
             raise Unreached('put_structured_constant of %s: the MRB-off arm not run' % fmt(w))
     m.setA(m.x, w)
+    if 'xr_proceed_off' not in INJECTED:
+        xr_carry(m)                 # (31db / 31dc write no XR)
 
 
 @routine('put_vector_N')
@@ -1311,6 +1313,12 @@ def proceed_216c(m):
     a = top[1]
     m.setR(0x10, top)
     m.setR(0x16, (INT, m.R(0x16)[1] - 1))
+    if m.M(a + 14) == m.R(0x13) and m.M(a)[1] <= 11 and 'xr_proceed_off' not in INJECTED:
+        # F4 thirty-third milestone (read at ipl:boot/0 199794791, wait_value
+        # 3544 after proceed, try_me_else and put_structured_constant): 2224
+        # 'XR <- W1f', the pstr word.  INFERENCE (mekbn), compared with the
+        # held XR at every boundary.  Injection 'xr_proceed_off'
+        m.xr = m.s.w1f
     dispatch(m, a)
 
 
