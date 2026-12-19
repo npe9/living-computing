@@ -344,9 +344,15 @@ F4_PINNED = {'matched': 2133, 'words': 38769, 'kinds': 98, 'order_diff': 102, 'e
 # run-out arm (pimf shoen.crr_runout) once ECR cell 10 is laid, the long
 # vectors of 32 / 128, new_module; stop b_shift_left with y a REFx to an
 # unbound cell, which the held words shift by (f4.md, twenty-fourth, 5)
-F4_BOOT_PINNED = {'matched': 146682101, 'words': 815021547, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 146682101, 'e0002de6', 'read_variable'),
-                  'held': '10 words, A 8 written'}
+F4_BOOT_PINNED = {'matched': 200226415, 'words': 1094520003, 'kinds': 219, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('idle', 200226415, '00000202', 'execute'),
+                  'held': '4 words, A none written'}
+# F4 thirty-third milestone (2026-12-19): 146682101 -> 200226415, PIMOS's
+# `Shell>> ` on window 32 and its GETL held by the FEP model (idle, no reply
+# queued).  A scheduling correction moved the route from 61258 on (4d21's own
+# CNDF 3), [a0] is 1; the arms and readings: f4.md thirty-third.  Was
+# {'matched': 146682101, 'words': 815021547, 'kinds': 152, 'stop': ('pimf',
+# 146682101, 'e0002de6', 'read_variable'), 'held': '10 words, A 8 written'}
 # F4 thirty-second milestone (2026-12-18): 58619151 -> 146682101 (0e0c
 # read as the VECT4o row, W1d := MDR1, the word of 0e0b's reading; pimf's
 # b_vector_element REFo arms for VECT4o and VECT0o, new_vector 0 and 7,

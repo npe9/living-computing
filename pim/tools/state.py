@@ -383,7 +383,8 @@ PU_OPEN = [
      ' (INFERENCE, the triples run; rival row 0 caught only by f4_arms pmv_refx_into); wakes onto'
      ' another priority entry, sized lists 8 / 10-13, wait_value\'s string arms; boot/0 66757 ->'
      ' 247030, stop set_string_element unbound on operand 3 (held words stop at 0de2, the'
-     ' operand exit\'s multiway on jr)'),
+     ' operand exit\'s multiway on jr); later milestones: f4.md and f4_count.F4_STROP / F4_SETUP. F4 thirty-third:'
+     ' boot/0 reaches PIMOS\'s `Shell>> ` (idle at 200226415, the FEP model holding the GETL)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

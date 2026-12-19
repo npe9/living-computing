@@ -12,7 +12,7 @@ the source file has the detail.
 
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
-| boot | 10 | 0 | 39 | 49 |
+| boot | 10 | 0 | 48 | 58 |
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **295** | **364** | **64** | **723** |
+| **all** | **295** | **364** | **73** | **732** |
 
 ## What next, in order (across tracks)
 
@@ -80,7 +80,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 
 ## The rows
 
-### boot (49)
+### boot (58)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -88,12 +88,12 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-02 | cell 202 := {23, 71000000} (KL1-B HALT, decode 371); halt's MDR1 {0, 0} | ACQUIRE | OURS, laid by `u3_goals.PROBE_CELL_202`, `PROBE_HALT_MDR1`; path: u3e old boot, PROBE 202 only (not matched) | the original producer: the patch `.com` (`change` at area 0) or INIT `.mbn` | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-03 | [b8] wpkbb := a0020000, [b9] wpkbl := a0027fff | BUILD | OURS, laid by `u3_goals.WPKB`; path: u3e firmware-order boot (START 209f-20c0), u3e_packet probes, F4 | the original producer: the CSP's initialize / PARAM loader, or the patch `.com` (`change` 0:b8) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-04 | (10 : 9) = [a0000009] := {INT, 0} | ACQUIRE | OURS, laid by `u3e_packet.CELL9_VALUE`; `f4_count.CELL9_VALUE` (F4 twel...; path: u3e_packet `event_arm_c9`; F4 counted run and the segments laid fro... | the original producer: the patch `.com` (`change` a:9) or INIT `.mbn` | `ref/pu/readme/boot_assumptions.md` |
-| BOOT-05 | ECR cell 10 = [00000010] := {INT, 00001800} | ACQUIRE | OURS, laid by `f4_count.ECR10_VALUE` (F4 twenty-fourth milestone, owner...; path: F4 counted run, ipl:boot/0 only (boot0 2030 does not reach it; boot... | the original producer: area 5's 'Extended Control Registers (constant area)' (PIMM.PARAM) | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-05 | ECR cell 10 = [00000010] := {INT, 00001000} (00001800 until F4's thirty-third milestone; OWNER QUESTION: decision 33 named 1800) | ACQUIRE | OURS, laid by `f4_count.ECR10_VALUE` (F4 twenty-fourth milestone, owner...; path: F4 counted run, ipl:boot/0 only (boot0 2030 does not reach it; boot... | the original producer: area 5's 'Extended Control Registers (constant area)' (PIMM.PARAM) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-06 | (10 : 68) := {ATOM, NEW_ATOM0}, (10 : 69) := {INT, 1000000 - NEW_ATOM0} (the atom-supply seed) | BUILD | OURS, laid by `u3e_ipl.ATOM_SUPPLY`; path: u3e (both orders), u3e_packet probes, F4 (`f4_count` lays it too):... | the original producer: the held supply_atom_number (top:go1/4: (512, 15872)), which runs after the first new_atom in held order (`u3e_atom.py` order) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-07 | 32d2 := {INTo, 00011000} (builtin table, index 2d2 new_atom; bits 15..0 body_builtin_type 1000 since F4's sixteenth milestone, was 00010000) | ACQUIRE | OURS, laid by `u3e_blttbl.BLT_OURS` / `apply_blttbl()`; path: u3e_blttbl probe (`na_run`, `u3e_past_475`); F4 counted run and seg... | the original producer: none held; the patch `.com` (`change` 0:32d2) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-08 | 3d2 := {COD, 2d2} (D-code table [300 + opcode], new_atom) | ACQUIRE | OURS, laid by `u3e_blttbl.BLT_OURS` / `apply_blttbl()`; path: as 32d2 | the original producer: none held; sysinit's two blocks at 200 hold {00, 0} there (PSI-III data) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-09 | (10 : 42) := {INT, 800000} (new_vector's size limit, 8 M words) | BUILD | OURS, laid by `u3e_ipl.VECTOR_LIMIT` (via `U3.PARAM_OURS`); path: u3e (both orders), F4, u3e_blttbl's probe | the original producer: the CSP's syspara_init/1 (csp_pes initialize/3 @1ec) or the patch `.com` (`change` a:42) | `ref/pu/readme/boot_assumptions.md` |
-| BOOT-10 | [a0] pmp_pes := {INT, 0} | BUILD | OURS, laid by `u3_goals.PARAM_A0` (boot()); path: every u3_goals boot: u3e, F4 | the original producer: the CSP's parameter loader (syspara_init/1) or the patch `.com` | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-10 | [a0] pmp_pes := {INT, 1} ({INT, 0} until F4's thirty-third milestone) | BUILD | OURS, laid by `u3_goals.PARAM_A0` (boot()); the value is HELD (the held...; path: every u3_goals boot: u3e, F4 | the original producer: the held CSP initialize | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-11 | peno, (10 : 0) = [a0000000] := {INT, 0} (PE 0's number) | BUILD | OURS, laid by `f4_count.peno_words()` = `psi/csp_after_start.pe0_param_...; path: F4 counted run (boot0, from instruction 83) | the original producer: the CSP's initialize (held, not run on this route) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-12 | cells 210, 211 := {23, bc000100} get_value 0, 1; {23, 60000000} proceed (pimm.py's `$merger_unify`) | ACQUIRE | OURS, laid by `f4_count.code210_words()` (from `asm/pimm_stubs.py`; own...; path: F4 counted run (B2) and the segments laid from its start | the original producer: none held; kl1kp.kbn's low block or the CSP's code-area load (not found in held sources) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-13 | [a4] pecx := {INT, 1}, [a5] pecy := {INT, 1} (the mesh's width and height) | BUILD | OURS, laid by `f4_count.pecxy_words()` = `psi/csp_after_start.INIT_PECX...; path: F4 counted run and the segments laid from its start | the original producer: the CSP's initialize (held, not run on this route) | `ref/pu/readme/boot_assumptions.md` |
@@ -133,6 +133,15 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-47 | 32cc := {INTo, 00221000}, 3cc := {COD, 2cc}, code cell 2cc := jump 267, 267 / 268 := `b_vector_element 0, 1, 4` with w4 5 (inputs V, I; o... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xcc)` (decision 25 in set_vec...; path: F4 counted run (ipl:boot/0 13475527, V unbound through one REFo) | the original producer: none (267-26b named by no S2 immediate, f4_ahead2 dsites) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-48 | 32c1 := {INTo, 00211000}, 3c1 := {COD, 2c1}, code cell 2c1 := `b_subtract 0, 1, 3`, 26c := `get_value 3, 2`, 26d := proceed (inputs 2, ou... | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xc1)` (decision 25 in its one...; path: F4 counted run (ipl:boot/0 15191589, x a REFx to a HOOKx) | the original producer: none (26c-26d named by no S2 immediate, f4_ahead2 dsites) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-49 | The host's drain of its network entry: [30000002] (the host entry's write pointer) := [30000000] (its start), on both sides, each time th... | BUILD | OURS, laid by `f4_count.deliver_reply` (NO_HOST_DRAIN, HOST_WP; F4 thir...; path: F4 counted run (ipl:boot/0: without it the entry's 1800h cells fill... | the original producer: the CSP's own read, by its poll of the PE's send event | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-50 | ECR cell 3a = [0000003a] := {INT, 0} (the hardware timer, low half) and the main-memory cell 3a (its high half, `pu.TIMER_HIGH`) := {INT, 0} | ACQUIRE | OURS, laid by `f4_count.ECR3A_VALUE` (F4 thirty-third milestone; OWNER...; path: F4 counted run (ipl:boot/0, the first system_timer) | the original producer: the hardware | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-51 | the alarm event: at the idle cell 202 with no event and no reply pending and (10 : 47) holding an armed alarm variable, [3a] := [3a] - [3... | ACQUIRE | OURS, laid by `f4_count.fire_alarm()` (F4 thirty-third milestone); path: F4 counted run (ipl:boot/0) | the original producer: the hardware timer's interrupt | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-52 | the FEP's disconnect and reselect: a command the FEP model holds (no reply yet) while another command waits is answered with a DISCONNECT... | ACQUIRE | OURS, laid by `f4_count.deliver_reply()` (F4 thirty-third milestone); path: F4 counted run (ipl:boot/0, the first console GETL and on) | the original producer: the FEP | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-53 | GMI (the collection flag 60c7 tests) := clear, at each reply | ACQUIRE | OURS, laid by `f4_count.lay_packets()` (GMI_UNSET; F4 thirty-third mile...; path: F4 counted run (ipl:boot/0, scsi_command to a unit other than the F... | the original producer: the collector's start-up | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-54 | 2ff := {COD, 272}; code cells 272-276 := `set_value 1, A1`, `set_value 2, A2`, `enqueue_goal_to_processor A0, 2f1` (arity 2, two cells),... | ACQUIRE | OURS, laid by `f4_count.dcode_to_proc_words()` (F4 thirty-third milestone); path: F4 counted run (ipl:boot/0, enqueue_goal_to_processor on an unbound N) | the original producer: none held | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-55 | 32f3, 3f3 := {COD, 2f3}, code cell 2f3 := jump 26e; 26e-26f `predicate_to_code` (3 in, 1 out), 270 get_value, 271 proceed | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xf3)` (decision 25 in its jum...; path: F4 counted run (ipl:boot/0, Module unbound through a REFo) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-56 | 32b2, 3b2 := {COD, 2b2}, code cell 2b2 := jump 277; 277-278 `add_extended` (2 in, 2 out), 279 / 27a get_value, 27b proceed | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xb2)` (as 32f3); path: F4 counted run (Y unbound through a REFo) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-57 | 32e0, 3e0 := {COD, 2e0}, code cell 2e0 := jump 27c; 27c-27d `create_shoen` (5 in, 2 out), 27e / 27f get_value, 280 proceed | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xe0)` (as 32f3); path: F4 counted run (ExcepMask unbound through a REFo) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
+| BOOT-58 | 32c4, 3c4 := {COD, 2c4}, code cell 2c4 := `b_modulo 0, 1, 3`, 281 get_value, 282 proceed (2 in, 1 out) | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xc4)` (decision 25 in its one...; path: F4 counted run (x unbound through a REFo) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 
 ### microcode (38)
 
