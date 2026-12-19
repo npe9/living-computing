@@ -36,18 +36,21 @@ are not held):
 
 The samples are psi/pmeter.py's OURS TEST PATTERN (not a measurement).
 
-Injections, OBSERVED (2026-12-18, each planted by pim-inject-run and
-restored by reversing the patch; the files run: psi/test_pmeter.py):
-  P1 as_graphics.esp command/4 transfer: source and destination swapped
-     -> test_axes_and_deciles, test_fill_left_to_right, test_gc_triangle,
-        test_scroll FAIL
-  P2 as_graphics.esp fpoly_row/5 fills nothing -> test_gc_triangle FAILS
-  P3 as_graphics.esp command/4 draw_polygon left out -> every run stops
-     at the first GC sample: test_gc_triangle, test_route ...
-  P4 bitmap.esp get_plane_count answers 6 -> test_mono FAILS ...
+Injections, OBSERVED (2026-12-18, tools/injections/pmeter.json, each
+planted by tools/inject_run.py and restored by reversing the patch; the
+file run: psi/test_pmeter.py):
+  P1 as_graphics.esp command/4 transfer, source and destination swapped
+     -> test_axes_and_deciles, test_fill_left_to_right, test_scroll
+  P2 as_graphics.esp fpoly_row/5 fills nothing -> test_gc_triangle
+  P3 as_graphics.esp command/4 draw_polygon does nothing -> test_gc_triangle
+  P4 bitmap.esp get_plane_count answers 6 (a colour screen: rmonitor.esp
+     takes color, whose palette and full-colour paths the stand-in does
+     not have) -> every test: test_axes_and_deciles, test_fill_left_to_
+     right, test_gc_triangle, test_mono, test_route, test_scroll, test_title
   P5 pmeter.py sample/1 packs run before idle -> test_axes_and_deciles,
-     test_gc_triangle FAIL
-(the observed sets are filled in by the run; see psi/readme/pmeter.md)
+     test_fill_left_to_right, test_gc_triangle, test_scroll
+  P6 as_graphics.esp transfer/8 drops a transfer wider than one cell (the
+     scroll's) -> test_scroll
 """
 import os
 import sys
