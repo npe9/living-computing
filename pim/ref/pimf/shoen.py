@@ -648,6 +648,7 @@ RPKBB_C = 0xba              # [ba] rpkbb, the receive ring's base (u3e_packet)
 QUOTA_C = 0xc3              # [c3]: the reduction quota a foster parent hands crr (12ee, 10d2)
 RES_PEND = 0xa0000035       # (10 : 35): the shoen waiting for resource (1387)
 NW_START, NW_REQUEST_RESOURCE = 3, 0x11
+NW_RETURN_WTC = 0x10         # VPIM _NW_RETURN_WTC 16 (HELD-SOURCE)
 FP_STOPPED, FP_STARTED_REQ = 0x104, 0x20100     # [C + 1] before / after %start (10d7, 1058)
 SH_WAIT_RES = 0x200         # [S + 1] after the request (1385)
 REPORT_RESOURCE_LOW = 6     # asm/pimm_layout.py REPORT_RESOURCE_LOW (VPIM's resource_low)
@@ -724,8 +725,70 @@ def _import_entry(m, a, what):
     e = ent[1]
     m.setM(e + 2, (INT, m.M(e + 2)[1] + 1))
     if 'pk_wtc_off' not in pimf.INJECTED:
-        m.setM(e + 1, (INT, (m.M(e + 1)[1] + wtc) & M32))
+        old = m.M(e + 1)[1]
+        if old + wtc > M32 and 'import_weight_carry_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 170548717, a
+            # %supply_resource whose weight 01000000 on the entry's ff000001
+            # carries out of 1f6d): 1f70 in place of 1f6f (the sum is not
+            # written), then 4256 / 4257 -> 4272-4282: the entry keeps the
+            # packet's weight and the old one goes back to the key's owner,
+            # %return_WTC.  INFERENCE (one case).  Injection
+            # 'import_weight_carry_off' (the sum modulo 2^32)
+            _return_wtc(m, e, key, old, what)
+            m.setM(e + 1, (INT, wtc))
+        else:
+            m.setM(e + 1, (INT, (old + wtc) & M32))
     return e
+
+
+def _return_wtc(m, e, key, weight, what):
+    """%return_WTC (type 10h, VPIM _NW_RETURN_WTC 16, HELD-SOURCE for the
+    name; 4272-4282): 13 cells 100, the PE, 10, the key's four bytes, the
+    weight's four, 0, 180, to the key's PE, here the own ring.  4272 / 4282
+    leave the entry's address in cells 1 and 2 of the free goal record on
+    R1b's head (a scratch save, OBSERVED).  Another PE is not run"""
+    pe = key >> 24
+    if pe != m.M(PENO)[1]:
+        raise Unreached('%s: %%return_WTC to another PE, not run' % what)
+    rec = m.R(0x1b)[1]
+    m.setM(rec + 1, (REF, e))
+    m.setM(rec + 2, (REF, e))
+    wp = m.M(RPKBWP)
+    cells = [(INT, 0x100), (INT, pe), (INT, NW_RETURN_WTC)]
+    cells += [(INT, key >> k & 255) for k in (24, 16, 8, 0)]
+    cells += [(INT, weight >> k & 255) for k in (24, 16, 8, 0)]
+    cells += [(INT, 0), (INT, PACKET_END)]
+    for i, w in enumerate(cells):
+        m.setM(wp[1] + i, w)
+    m.setM(RPKBWP, (wp[0], wp[1] + len(cells)))
+    m.setM(SEND_TARGET, (INT, pe))
+    m.setM(SEND_W10, m.w10)
+    m.setM(SEND_PAIR, (INT, RPKBWP))
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_PACKET)
+
+
+def _pk_return_wtc(m, a):
+    """%return_WTC (4810 -> 485a): the export entry of the id (betb + id)
+    gets the weight back, a 64-bit pair (4241 the low word, 4242 the carry
+    into the high one); then 485c -> 14d8-14e0, the shoen's own export
+    weight tested: not zero, return (zero, 14e2 -> 14a1, the termination:
+    raised).  OBSERVED at ipl:boot/0 170548717.  Injection
+    'pk_return_wtc_off' (the packet type not run)"""
+    if 'pk_return_wtc_off' in pimf.INJECTED:
+        raise Unreached('the packet arm: type 10 (4810), not run')
+    sid = _pk_word(m, a + 3)
+    if sid >> 24 != m.M(PENO)[1]:
+        raise Unreached('%return_WTC: an id of another PE, not run')
+    x = (m.M(BETB_C)[1] + (sid & 0xffffff)) & M32
+    if m.M(x)[0] != SHREC or m.M(m.M(x)[1]) != (INT, sid):
+        raise Unreached('%%return_WTC: the export entry %s, not run' % fmt(m.M(x)))
+    lo = m.M(x + 1)[1] + _pk_word(m, a + 7)
+    m.setM(x + 1, (INT, lo & M32))
+    if lo > M32:
+        m.setM(x + 2, (INT, (m.M(x + 2)[1] + 1) & M32))
+    if not lo & M32:
+        raise Unreached('%return_WTC: the low weight zero (14e0), not run')
+    _ring_done(m, a + PK_LEN[NW_RETURN_WTC])
 
 
 def packet_cell1(m, target, ident):
@@ -1585,6 +1648,12 @@ def _supply_pe(m, s, fp, w10, what):
     m.s.flags['slit_check'] = True      # 46e5-46e6, as start_shoen's send
     e = m.M(BETB_C)[1] + (sid[1] & 0xffffff) + 1
     if 'asr_weight_off' not in pimf.INJECTED:
+        if m.M(e)[1] < wt and 'export_borrow_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 170548717): the
+            # low word below the weight sent borrows from the high one
+            # (4418 / 4419 -> 441c), the pair _pk_return_wtc adds to.
+            # INFERENCE (one case).  Injection 'export_borrow_off'
+            m.setM(e + 1, (INT, (m.M(e + 1)[1] - 1) & M32))
         m.setM(e, (INT, (m.M(e)[1] - wt) & M32))
     f6 = (m.M(fp + 6)[1] - q) & M32
     if sx32(f6) < sx32(q) and 'asr_parent_req_off' in pimf.INJECTED:
@@ -1899,3 +1968,5 @@ def _distribute(m, c, st):
 
 PK_HANDLERS[NW_SUPPLY_RESOURCE] = _pk_supply_resource
 PK_LEN[NW_SUPPLY_RESOURCE] = 17
+PK_HANDLERS[NW_RETURN_WTC] = _pk_return_wtc
+PK_LEN[NW_RETURN_WTC] = 13

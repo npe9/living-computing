@@ -576,6 +576,10 @@ def suspend_end(m):
             # 'suspend_empty_arm_off' (the old raise)
             top = pimf.empty_unlink(m)
             m.setR(0x14, top)
+        # 21d6 -> 3349: the record popped off R1b for the arm, so a packet
+        # handler's scratch cells (_return_wtc) are the next free record's;
+        # the arm's exit puts it back (F4 thirty-third milestone, 170548717)
+        m.setR(0x1b, m.M(head))
         shoen.arm_check(m)
         return shoen._arm_body(m, (HOOK, head), top, m.R(0x13))
     m.setR(0x1b, (HOOK, head))
