@@ -1778,6 +1778,8 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # F4 thirty-third milestone: 0e0e, the same word's VECT6o row
             # (set_vector_element's old element, 199302380)
             ('sve_old_vect6_w1d', {0x0e0e}, 'LONG_EM1_FREE_W_WORDS'),
+            # 0e0f, its VECTo row (vector_element, 199575729)
+            ('velem_vect_w1d', {0x0e0f}, 'LONG_EM1_FREE_W_WORDS'),
             # 0dce, VECT6o's row of set_vector_element's vector, as 0dca /
             # 0dcc (199295547); 0da4, as 0da3 / 0da5 (199294772)
             ('sve_cancel_v6', {0x0dce}, 'CANCEL_KEEP_MAR2_WORDS'),
@@ -2315,6 +2317,8 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf2_unbound_sub_hookx': ('ODPF2_UNBOUND', ('b_subtract', 0x07, 0x0b)),  # 15191589 (F4 twenty-eighth)
             # wait_integer on a REFx to an INTx, row 1 (5229;
             # setup.S_MATCH_MRB_ODPF4, INFERENCE)
+            'wint_chain_match': ('S_CHAIN_MATCH_ODPF4', 'wait_integer'),
+            'watom_chain_match': ('S_CHAIN_MATCH_ODPF4', 'wait_atom'),       # 199504818
             'wint_mrb_match': ('S_MATCH_MRB_ODPF4', 'wait_integer'),
             # F4 twenty-second milestone (owner decision 32): put_marked_value
             # (ODPF 0, immediate REFo) on a REFx starts at the other row,

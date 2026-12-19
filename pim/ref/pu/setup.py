@@ -1267,6 +1267,17 @@ S_MATCH_DIRECT_MRB = 1
 #   re-stamps too).  Rows 2 / 3 (COL) and the INTx held directly NOT run.
 #   Injection 'off_wint_mrb_match' (f4_count: the old raise).
 S_MATCH_MRB_ODPF4 = set()
+#   S_CHAIN_MATCH_ODPF4 (F4 thirty-third milestone; INFERENCE, entry-scoped,
+#   inert outside F4): S_CHAIN_MATCH's row 1 for an ODPF 4 s_tag entry whose
+#   operand reaches the immediate's tag, MRB off, through a chain with an
+#   MRB on ({REFx, cell} -> {ATOMo, 0}, wait_atom, ipl:boot/0 199504818):
+#   SRP false: 3964 3965 (the value re-tagged, nothing freed), where the
+#   entry's row 0 (3961 3962) puts the cell on R19 although other words
+#   still hold the REFx (two in memory at 199504818).  wait_integer's 39a4
+#   39a5 the same; the fourth milestone read row 0 there (MODEL-STARTED
+#   3334, 'the S stage's MRB test reads the value's MRB'), which this
+#   replaces.
+S_CHAIN_MATCH_ODPF4 = set()
 #   S_CHAIN_MAR1_PTR (INFERRED): on these rows MAR1 holds the last pointer
 #   the dereference followed, its tag included ({REFx, cell} for a shared
 #   variable), not the bare address S_ENTRY gives (tag 0).  Decided at
@@ -1661,6 +1672,9 @@ def setup(pu, name):
         # match rows for the ODPF 4 entries run
         m4 = nc['ODPF'] == 4 and base(name) in S_MATCH_MRB_ODPF4 and data[0] == imm | 1 \
             and data[0] != imm and last is not None
+        # S_CHAIN_MATCH_ODPF4 (F4 thirty-third milestone, above)
+        m4 = m4 or nc['ODPF'] == 4 and base(name) in S_CHAIN_MATCH_ODPF4 and data[0] == imm \
+            and last is not None
         if data[0] == imm or S_MATCH_MRB_ON and (odpf6 or m4) and data[0] == imm | 1 \
                 and last is not None:
             # S_MATCH_MRB_ON (U3e eleventh step, below): the immediate's

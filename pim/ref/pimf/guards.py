@@ -167,6 +167,13 @@ def wait_ref(m, r, refs, v, refx_free=False):
     if len(refs) != 1 or 'wait_ref_off' in pimf.INJECTED:
         raise Unreached('%s: a chain %s to %s, not run' % (m.name, [fmt(x) for x in refs], fmt(v)))
     ref = refs[0]
+    if ref[0] == REFx and not kept(v) and m.name.split('[')[0] in ('wait_integer', 'wait_atom') \
+            and 'wait_refx_keep_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (setup.S_CHAIN_MATCH_ODPF4: 3964 3965 /
+        # 39a4 39a5): through a REFx the cell is shared: kept.  Injection
+        # 'wait_refx_keep_off' (wait_integer's free, wait_atom's raise)
+        m.setA(r, v)
+        return
     if ref[0] == REFx and not refx_free and not kept(v):
         raise Unreached('%s through a REFx to %s, not run' % (m.name, fmt(v)))
     if v[0] >= 0x20 and v[0] != COD:
@@ -351,7 +358,9 @@ def switch_on_non_atom_32f6(m):
     if v[0] & ~1 == ATOM:
         m.setA(m.x, refx_value(v))
         return
-    if v[0] & ~1 == INT or VECT0 + 2 <= v[0] <= VECT0 + 13 and v[0] & 1:
+    if v[0] & ~1 == INT or VECT0 + 2 <= v[0] <= VECT0 + 13 \
+            and (v[0] & 1 or 'sona_refx_vecto_off' not in pimf.INJECTED):
+        # (an MRB-off vector too: 199505738; injection 'sona_refx_vecto_off')
         m.setA(m.x, refx_value(v))
         m.jump(m.label())
         return
@@ -971,6 +980,11 @@ def switch_on_non_vector_2401(m):
         return
     if w[0] in (VECT, VECT | 1) and 'sonv_long_off' not in pimf.INJECTED:
         h = m.M(w[1])
+        if h[0] & ~1 == VECT and 'sonv_reroot_off' not in pimf.INJECTED:
+            reroot(m, w[1])
+            # (the header changed: A[x] and R02 MRB on, 0b45)
+            w, h = (VECT | 1, w[1]), m.M(w[1])
+            m.setA(m.x, w)
         if h[0] != VDESC:
             raise Unreached('switch_on_non_vector: a long vector\'s header %s' % fmt(h))
         m.setR(2, (w[0], h[1]))
@@ -980,6 +994,37 @@ def switch_on_non_vector_2401(m):
     if w[0] in (VECT0, VECT0 | 1, VECT, VECT | 1):
         raise Unreached('switch_on_non_vector on %s' % fmt(w))
     m.jump(m.pc + 2 + sx16(m.M(m.pc + 1)[1]))
+
+
+def reroot(m, top):
+    """0b43-0b56 (F4 thirty-third milestone, OBSERVED ipl:boot/0 199510739, a
+    chain of nine differences, HELD 108 words): the long vector whose header
+    top is a difference made the one that holds the body: from the header
+    {VDESC, ..} back up, each difference (index, element) is exchanged with
+    the body's element and the pointers turned round ({VECTx, the header
+    above}), and top := {VDESC, body}, n, n.  R03 := {VECTx, the old
+    header}.  Injection 'sonv_reroot_off' (the old raise)"""
+    chain, h = [], top
+    while m.M(h)[0] & ~1 == VECT:
+        chain.append(h)
+        h = m.M(h)[1]
+        if len(chain) > 1 << 16:
+            raise Unreached('switch_on_non_vector: a cycle of differences')
+    if m.M(h)[0] != VDESC:
+        raise Unreached('switch_on_non_vector: a difference chain to %s' % fmt(m.M(h)))
+    vd, n, n2 = m.M(h), m.M(h + 1), m.M(h + 2)
+    m.setR(3, (VECT | 1, h))
+    low = h
+    for c in reversed(chain):
+        i, e = m.M(c + 1), m.M(c + 2)
+        b = vd[1] + i[1]
+        old = m.M(b)
+        m.setM(b, e)
+        for k, w in enumerate(((VECT | 1, c), i, old)):
+            m.setM(low + k, w)
+        low = c
+    for k, w in enumerate((vd, n, n2)):
+        m.setM(top + k, w)
 
 
 @routine('switch_on_non_vector')

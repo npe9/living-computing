@@ -26,7 +26,8 @@ def marked(m, n, unbound=False):
     Other shapes raise."""
     w = m.A(n)
     more = 'mv_more_off' not in pimf.INJECTED
-    if w[0] == pimf.MOD and m.name == 'write_marked_value' and 'wmv_mod_off' not in pimf.INJECTED:
+    # (put_marked_value the same, 327c 3283: 199508121; injection 'pmv_mod_off')
+    if w[0] == pimf.MOD and (m.name == 'write_marked_value' or unbound and 'pmv_mod_off' not in pimf.INJECTED) and 'wmv_mod_off' not in pimf.INJECTED:
         # F4 thirty-third milestone (OBSERVED ipl:boot/0 199273199, HELD
         # 323c 3243): a module held directly as it stands.  Injection
         # 'wmv_mod_off'

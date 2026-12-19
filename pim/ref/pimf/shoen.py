@@ -269,6 +269,9 @@ def _start_shoen_shape(m, s):
             return None
         v0 = rep[1]
         hook = m.M(v0)
+        if hook is not None and hook[0] == REF and 'start_shoen_chain2_off' not in pimf.INJECTED:
+            v0 = hook[1]        # (the Report two REFo from its variable: 199512191)
+            hook = m.M(v0)
         # (an unbound tail the same, nobody woken: F4 thirty-third milestone,
         # OBSERVED ipl:boot/0 199342864; injection 'start_shoen_unbound_off')
         if hook is None or hook[0] != pimf.HOOK and (
@@ -322,6 +325,11 @@ def start_shoen_1400(m):
     exception, or "accepted (not modelled)").  Injections 'start_shoen_off' (the old raise),
     'start_shoen_weight_off', 'start_shoen_w10_off', 'start_shoen_w10_nil'"""
     sh = m.A(m.x)
+    if sh[0] == REF and is_shrec(m.M(sh[1])) and 'start_shoen_ref_off' not in pimf.INJECTED:
+        # (the shoen through one REFo, nothing freed, 0dd3: F4 thirty-third
+        # milestone, OBSERVED ipl:boot/0 199512191; injection 'start_shoen_ref_off')
+        sh = m.M(sh[1])
+        m.setA(m.x, sh)
     if not is_shrec(sh) or 'start_shoen_off' in pimf.INJECTED:
         classify(m, [(m.x, is_shrec, 0)])
     shape = _start_shoen_shape(m, sh[1])
@@ -333,6 +341,10 @@ def start_shoen_1400(m):
     c = m.pop2()
     m.setM(c, (INT, REPORT_STARTED))
     m.setM(c + 1, (REF, v1))
+    rep = m.M(s + 7)
+    if rep[1] != v0:
+        # (0e3d-0e40: the first cell freed; injection 'start_shoen_chain2_off')
+        free_refo(m, rep, pimf.VECT0 + 2)
     m.setM(s + 7, (REF, v1))
     m.setM(v0, (pimf.LIST, c))
     if hook[0] == pimf.HOOK:

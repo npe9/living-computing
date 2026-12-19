@@ -464,7 +464,9 @@ def apply_1aa6(m):
         else:
             fl = 0xa0000000 + n
             old = m.M(fl)
-            m.setM(argv[1], (pimf.VECT0x, old[1]))
+            # (the old head as it stands: OBSERVED ipl:boot/0 199527048, a
+            # REFo after the refill; injection 'apply_free_stamp')
+            m.setM(argv[1], (pimf.VECT0x, old[1]) if 'apply_free_stamp' in pimf.INJECTED else old)
             m.setM(fl, (pimf.VECT0x, argv[1]))
     top = m.R(0x14)
     m.setM(g + 15, top)

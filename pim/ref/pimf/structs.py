@@ -650,6 +650,9 @@ def set_vector_element_5007(m):
             and VECT0 + 2 <= v[0] <= VECT0 + 13 and 'sve_copy_ref_off' not in pimf.INJECTED:
         v = (v[0] | 1, v[1])    # (0dac: marked through a REFx)
         return sve_copy(m, v, w4, w5)
+    if v is not None and not refs and v[0] == VECT and m.M(v[1])[0] & ~1 == VECT \
+            and 'sve_diff_off' not in pimf.INJECTED:
+        return sve_difference(m, v, m.A(m.y), w4, w5)
     if v is not None and not refs and v[0] == VECT | 1 and not mrb_ok and 'sve_version_off' not in pimf.INJECTED:
         return sve_version(m, v, w4, w5)
     if v is None or len(refs) > 1 and not bound2 or (refs and refs[0][0] != REF) \
@@ -816,8 +819,10 @@ def sve_version(m, v, w4, w5):
     meets a difference, 5024's other row, raises in vector_cells).
     Injection 'sve_version_off' (the old raise)"""
     from vector import mrb_on
-    base, n = vector_cells(m, v)
     i = m.A(m.y)
+    if m.M(v[1])[0] & ~1 == VECT and 'sve_diff_off' not in pimf.INJECTED:
+        return sve_difference(m, v, i, w4, w5)
+    base, n = vector_cells(m, v)
     if i[0] != INT or not 0 <= i[1] < n:
         raise Unreached('set_vector_element index %s' % fmt(i))
     old = m.M(base + i[1])
@@ -833,6 +838,64 @@ def sve_version(m, v, w4, w5):
         m.setM(v[1] + k, w)
     m.setA(w4, old)
     m.setA(w5, (VECT | 1, h))
+    m.setR(3, (INT, 5))         # the sized pop's (3343)
+    m.jump(m.pc + 2)
+
+
+def version_cell(m, v, i):
+    """5022-502c: the cell that holds element i of the long vector v whose
+    header is a difference ({VECTx, the next header}, {INT, index}, the
+    element): the first difference for i on the way, else the body's"""
+    h = v[1]
+    for _ in range(1 << 16):
+        w = m.M(h)
+        if w[0] == VDESC:
+            return w[1] + i, m.M(h + 1)[1]
+        if w[0] & ~1 != VECT:
+            break
+        if m.M(h + 1)[1] == i:
+            return h + 2, None
+        h = w[1]
+    raise Unreached('vector header %s' % fmt(m.M(h)))
+
+
+def sve_difference(m, v, i, w4, w5):
+    """set_vector_element on a long vector whose header is itself a
+    difference (F4 thirty-third milestone; 5022 5023 (5031) 5024 5026-502b).
+    MRB on (OBSERVED ipl:boot/0 199510674, HELD 65 words .. 5032 5034 5040
+    5049 3331-3346 504a-504d): nothing of the old version changes; a new
+    three-cell record off f3p {VECTx, v's address}, {INT, i}, the new
+    element, and A[w5] := {VECTo, it}; A[w4] and the cell found := the old
+    element, MRB on (500f 5010).  MRB off (199510691, HELD 40 words .. 5032
+    5033): the cell found := the new element in place, A[w5] := v.  There the
+    cell was six differences down, in a record older versions share, and the
+    new element equalled the old: the held words (sw01, v's own MRB, set at
+    5031 for the first word only) do not protect the older versions; NOT
+    discriminated.  An element found in the body itself NOT run.  Injection
+    'sve_diff_off' (the old raise)"""
+    from vector import mrb_on
+    if i[0] != INT:
+        raise Unreached('set_vector_element index %s' % fmt(i))
+    c, n = version_cell(m, v, i[1])
+    if n is not None:
+        raise Unreached('set_vector_element: a difference, element %d in the body, not run' % i[1])
+    old, new = m.M(c), m.A(m.z)
+    if old[0] & ~1 == REF or old[0] >= 0x20 or old[0] in (0x0a, 0x0b, 0x0c, UNDF):
+        raise Unreached('set_vector_element: a difference of %s, not run' % fmt(old))
+    if not v[0] & 1:
+        m.setM(c, new)
+        m.setA(w4, old)
+        m.setA(w5, v)
+        m.setR(3, (INT, 2))     # 5008's position, no size read (502e not run)
+        m.jump(m.pc + 2)
+        return
+    old = mrb_on(old)
+    m.setM(c, old)
+    h = m.popn(3)
+    for k, w in enumerate(((VECT | 1, v[1]), (INT, i[1]), new)):
+        m.setM(h + k, w)
+    m.setA(w4, old)
+    m.setA(w5, (VECT, h))
     m.setR(3, (INT, 5))         # the sized pop's (3343)
     m.jump(m.pc + 2)
 

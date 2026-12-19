@@ -58,6 +58,14 @@ def free_merger_refs(m, refs):
     3d02 pops it again as its new variable).  Longer chains NOT run."""
     if len(refs) == 1:
         return
+    if len(refs) > 2 and all(r[0] == REF for r in refs) and 'merger_chain3_off' not in pimf.INJECTED:
+        # three REFo (0cf6-0cf9 as bind_hook's chain of three: the cells go
+        # on R19 at once, linked through their own REFo): F4 thirty-third
+        # milestone, OBSERVED ipl:boot/0 199518986, get_bound_value.
+        # Injection 'merger_chain3_off' (the old raise)
+        m.setM(refs[-2][1], m.R(0x19))
+        m.setR(0x19, refs[0])
+        return
     if len(refs) != 2 or refs[0][0] != REF:
         raise Unreached('get_value: a chain %s to a merger input not run' % [fmt(r) for r in refs])
     free_refo(m, refs[0], VECT1o)
@@ -363,7 +371,8 @@ def unify(m, a, b):
                  # [the variable] := {REFo, A[y]'s hooked cell}).  INFERENCE
                  # (one case).  Injection 'gv_xchain2_var_hook2_off'
                  and 'gv_xchain2_var_hook2_off' not in pimf.INJECTED) \
-            and len(rb) == 2 and ra[0][0] == REF and rb[0][0] == REF and rb[1][0] == REF \
+            and (len(rb) == 2 or len(rb) > 2 and 'gv_var_hook3_off' not in pimf.INJECTED) \
+            and ra[0][0] == REF and all(r[0] == REF for r in rb) \
             and (m.M(wb[1])[0] & ~1 == HOOK
                  # (an MHOOK ring the same: 199456670; injection 'gv_var_mhook2_off')
                  or m.M(wb[1])[0] == MHOOK and 'gv_var_mhook2_off' not in pimf.INJECTED) \
@@ -374,7 +383,10 @@ def unify(m, a, b):
         # hooked variable: its first cell freed (0e3d / 0e3e, R19 :=
         # {VECT1o, cell}, as gv_var_chain_free), then the var-hook arm
         # below.  Injection 'gv_var_hook2_off'
-        free_refo(m, rb[0], VECT1o)
+        # (three REFo: every cell but the last, 0e3d twice: 199554604;
+        # injection 'gv_var_hook3_off')
+        for r in rb[:-1]:
+            free_refo(m, r, VECT1o)
         m.setM(wa[1], (REF, wb[1]))
     elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and rb[0][0] == REF \
@@ -909,10 +921,11 @@ def merger_bind(m, strm_mrb, c, v):
     if v[0] & ~1 != LIST and 'merger_vect_off' not in pimf.INJECTED:
         import vector
         parts = vector.vector_parts(m, v)
-        if parts is not None:
+        while parts is not None:
             v = merger_vector(m, c, rec, v, parts)
             if v is None:
                 return
+            parts = vector.vector_parts(m, v)
     while True:
         if v[0] & ~1 != LIST and 'merger_tail_vect_off' not in pimf.INJECTED:
             # a message list whose tail is a vector (F4 thirty-third
@@ -1031,12 +1044,18 @@ def merger_vector(m, c, rec, v, parts):
         # words .. 0df6 0e02 0dfb .. 3c6f 3e53 3c70-3c72 ..  Injection
         # 'merger_vect_first_nil_off')
         first_list = True
+    elif kind == 'value' and e0[0] == REF and len(refs) == 1 and VECT1o <= t[0] <= VECT1o + 10 \
+            and not t[0] & 1 and 'merger_vect_first_vect_off' not in pimf.INJECTED:
+        # (a REFo to a short vector: its cell freed, the vector the input's
+        # next value; 199506242, HELD 209 words.  Injection
+        # 'merger_vect_first_vect_off')
+        first_list = True
     elif e0[0] == LIST and 'merger_vect_first_direct_off' not in pimf.INJECTED:
         # (a LISTo held directly: the input's next value, nothing freed;
         # 199331908.  Injection 'merger_vect_first_direct_off')
         first_list, t = True, e0
     if first_list:
-        if t != pimf.NIL:
+        if t[0] == LIST:
             reuse_list_check(m, t)
     elif e0[0] != REF or kind != 'var' or m.M(t[1])[0] != UNDF:
         raise Unreached('merger vector: the first element %s (%s) not run' % (fmt(e0), kind))
@@ -1249,6 +1268,12 @@ def merger_close(m, ref):
     if kind == 'var':
         m.setM(o[1], pimf.NIL)
     elif kind == 'hook':
+        if len(refs) > 2 and all(r[0] == REF for r in refs) and 'merger_close_chain3_off' not in pimf.INJECTED:
+            # (every cell but the last freed in order, 0df7 twice:
+            # 199517841; injection 'merger_close_chain3_off')
+            for r in refs[:-1]:
+                free_refo(m, r, VECT1o)
+            refs = refs[-1:]
         bind_hook(m, o, refs, pimf.NIL)
     elif kind == 'merger' and all(r[0] == REF for r in refs) and 'merger_close_merger_off' not in pimf.INJECTED:
         # (the output another merger's input: that one closed in turn, the

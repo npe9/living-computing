@@ -1165,6 +1165,20 @@ def proceed_slit(m):
     c = prio_entry(m, m.R(0x12)[1])
     if 'switch_no_save' not in INJECTED:
         m.setM(c, m.R(0x14))
+    low = m.M(c + 1) if m.R(0x14)[0] & ~1 == ATOM else NIL
+    if low[0] == REF and 'slit_unlink_off' not in INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199532832, HELD ..
+        # 22e0 22e4 21cb-21d3 22e5 ..): the entry left is empty (R14 nil) and
+        # has a lower one: it is taken out of the middle of the links
+        # ([E + 1] := the lower, [the lower + 2] := E), its cells := nil.
+        # Injection 'slit_unlink_off'
+        up = m.M(c + 2)
+        m.setM(c, NIL)
+        m.setM(c + 1, NIL)
+        m.setM(c + 2, NIL)
+        if up[0] == REF:
+            m.setM(up[1] + 1, low)
+        m.setM(low[1] + 2, up)
     h = m.M(HPR)
     if h[0] != REF:
         raise Unreached('proceed: hpr %s' % fmt(h))

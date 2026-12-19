@@ -171,6 +171,21 @@ def vector_element_5011(m):
             m.setM(base + i[1], (INT, c[1]))
             m.setA(m.z, (INT, c[1]))
             return
+    if 'velem_walk_off' not in pimf.INJECTED and (
+            v[0] & 1 and (e[0] & ~1 == REF or pimf.LIST <= e[0] < 0x20)
+            or not v[0] & 1 and e[0] == REF | 1):
+        # F4 thirty-third milestone: an MRB-on vector's element, read as
+        # set_vector_element's copy reads it (4d70-4d7b, 5018 3df6 3df7
+        # 5019), and the cell := it, MRB on (OBSERVED ipl:boot/0 199505221 a
+        # VECT2o, 199505557 a REFx to one); an MRB-off vector's REFx to a
+        # pointer the same without 5018 (199504989).  Injection
+        # 'velem_walk_off' (the word as it stands)
+        from structs import sve_copy_element
+        w = sve_copy_element(m, e)
+        if w is not None:
+            m.setM(base + i[1], w)
+            m.setA(m.z, w)
+            return
     m.setA(m.z, read_or(m, v, base + i[1]))
 
 

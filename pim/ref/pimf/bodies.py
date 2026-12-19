@@ -706,6 +706,11 @@ def collect_value_3000(m):
             m.setM(head, (VECT0 | 1, c[1]))
             m.setM(c[1], old)
             return
+        if c[0] == VECT0 and 'cval_refo_v0_off' not in pimf.INJECTED:
+            # ({} through one REFo: its cell freed, 3026 3027; 199517631.
+            # Injection 'cval_refo_v0_off')
+            free_refo(m, w, FREE_STAMP, head_tag=FREE_STAMP)
+            return
         if c[0] == VECT0 + 2 and 'cval_refo_v1_off' not in pimf.INJECTED:
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 199465872): a
             # VECT1o through one REFo: its body cell := {VECT0x, R19}, R19 :=
