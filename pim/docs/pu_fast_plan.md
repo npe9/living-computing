@@ -1539,7 +1539,18 @@ whose cell holds another pointer (held 3440 / 3452 / 3458). The census route is 
 counted run is at about 72%. Estimate to "Shell>>": 5 to 15 further
 milestones (f4.md thirty-second, section 7).
 
-**Status (F4 thirty-third milestone, ref/pu/readme/f4.md):** @STATUS33@
+**Status (F4 thirty-third milestone, ref/pu/readme/f4.md):**
+the counted run reaches PIMOS's prompt. boot/0 goes 146682101 -> 200226415
+(1,094,520,003 words, 219 kinds, end_diff 0) and stops idle: PIMOS has sent
+`Shell>> ` to window 32 and waits in getl for a typed line. The route
+itself changed: 4d21's own condition (a goal enqueued below the current
+priority raises no event) corrects the twenty-first milestone's reading, so
+instruction numbers above 61258 in milestones 21-32 belong to the old
+route; [a0] pmp_pes is 1. The timer, the SCSI reselect, the login and the
+typed input are events of the FEP model and the harness (OURS). Injection
+runs start from checkpoints at the first point where they can matter
+(`f4_ckpt.py`, `f4_effects.py`). Four owner questions and the list of
+shapes not run are in f4.md thirty-third, sections 8 and 9.
 
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
