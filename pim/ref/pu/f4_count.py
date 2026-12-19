@@ -3310,6 +3310,7 @@ def deliver_reply(p, m):
     """decision 20's boundary: the reply into PE 0's network entry and the
     wake, on both sides (the held PU and pimf), between two instructions.
     -> None, or the reason no reply is laid (the FEP model holds it)"""
+    pkts = ()               # ('reply_unlaid': the wake alone)
     if not NO_REPLY[0]:
         pkts = TUR_REPLY
         import fep as fepm
@@ -3945,6 +3946,7 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            # F4 fourteenth milestone, the runs past 2f1
            'proceed_crr_goal', 'enq_cell13_off', 'egx_cached_off', 'smv_mhook_o_off',
            'push_prio_nonempty_off', 'push_prio_same_off', 'supply_atom_off', 'supply_wake_off',
+           'pv1_refill_off', 'ns_r1b_refill_off', 'to_proc_susp_refill_off', 'apply_mrb_atom_off',
            'merger_close_off', 'merger_close_r16_off', 'gi_hook_off', 'import_hash_noshift',
            'ss_packet_ident_old', 'asr_parent_req_off', 'asr_parent_pending_off',
            'fp_load_low_off', 'merger_vect_push_off', 'new_atom_refill_off',

@@ -253,7 +253,8 @@ def to_proc_suspend(m, n, ref, old):
     r = m.R(0x1b)
     nxt = r if short or mid else m.M(r[1])
     link = m.M(nxt[1])
-    if nxt[0] == pimf.ATOM or link[0] == pimf.ATOM:
+    refill = link == pimf.NIL and nxt[0] != pimf.ATOM and 'to_proc_susp_refill_off' not in pimf.INJECTED
+    if nxt[0] == pimf.ATOM or link[0] == pimf.ATOM and not refill:
         raise Unreached("enqueue_goal_to_processor: the suspension with R1b's refill, not run")
     a = m.R(0x10)[1]
     mod = code_module(m, m.pc)
@@ -284,6 +285,10 @@ def to_proc_suspend(m, n, ref, old):
     m.setR(0x10, (nxt[0], nxt[1]))       # (4dd3 4d86: MAR1 as read off the list, no {HOOKo} stamp)
     m.setR(0x1b, link)
     m.setR(3, (INT, 0))                  # 4df3's copy loop run out
+    if refill:
+        # (4d87 -> 3349-3350 336b-3375: R1b's eight records, OBSERVED
+        # 199993911, 7 arguments.  Injection 'to_proc_susp_refill_off')
+        pimf.refill_records(m)
     m.setR(0x15, (m.R(0x15)[0], (m.R(0x15)[1] - 1) & pimf.M32))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
     m.jump(m.pc + 2)
@@ -482,7 +487,11 @@ def apply_1aa6(m):
     args = [m.M(argv[1] + i) for i in range(n)]
     if shared:
         from data import mrb_on
-        args = [mrb_on(w) for w in args]
+        # (an atomic element held MRB off stays so, 3df7's row 3e02, as
+        # mark_element's: an atom OBSERVED 199929036; an integer and the
+        # empty vector by that rule, INFERENCE.  Injection 'apply_mrb_atom_off')
+        args = [w if w[0] in (pimf.ATOM, INT, pimf.VECT0) and 'apply_mrb_atom_off' not in pimf.INJECTED
+                else mrb_on(w) for w in args]
         for i, w in enumerate(args):
             m.setM(argv[1] + i, w)
     if 'apply_args_rev' in pimf.INJECTED:

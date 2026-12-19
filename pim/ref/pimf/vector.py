@@ -720,7 +720,13 @@ def _pop_list(m, reg):
     c = h[1]
     nxt = m.M(c)
     if nxt[0] == pimf.ATOM:
-        raise Unreached('put_vector_N[%02x]: R%02x empty, the refill not modelled' % (m.fam, reg))
+        if reg != 0x19 or 'pv1_refill_off' in pimf.INJECTED:
+            raise Unreached('put_vector_N[%02x]: R%02x empty, the refill not modelled' % (m.fam, reg))
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199433025, HELD 25
+        # words 31f9-31fc 3378 3379 3365-337a): R19's refill as pop1's (the
+        # same words 3378-336a).  Injection 'pv1_refill_off' (the old raise)
+        m.refill_cells()
+        return c
     m.setR(reg, nxt)
     return c
 
@@ -964,6 +970,12 @@ def _new_string_cell(m, n):
         # (the refill from 334d) raises.  Injection 'new_string_r1b_off'
         a = m.R(0x1b)
         link = m.M(a[1])
+        if link == pimf.NIL and 'ns_r1b_refill_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 200099154, HELD
+            # 182 words .. 334d-334f 3350 336b-3375 1ea4 ..): R1b's refill,
+            # eight goal records, as elsewhere.  Injection 'ns_r1b_refill_off'
+            pimf.refill_records(m)
+            return a[1]
         if link == pimf.NIL or link[0] == pimf.ATOM:
             raise Unreached('new_string: R1b\'s link %s (the refill) not run' % fmt(link))
         m.setR(0x1b, link)
