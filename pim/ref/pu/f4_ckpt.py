@@ -63,6 +63,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PIM = os.path.normpath(os.path.join(HERE, '..', '..'))
 DIR = os.environ.get('F4_CKPT_DIR') or os.path.join(HERE, 'build', 'f4_ckpt')
 EVERY = int(os.environ.get('F4_CKPT_EVERY', '1000000'))
+# the millions where most injections decide (f4_count.INJECT's pins): saved
+# ten times as often, so that their runs are short
+DENSE, DENSE_EVERY = (0, 191, 199, 200), 100000
+
+
+def due(n):
+    """a recording run saves a checkpoint at instruction n"""
+    return n > 0 and (n % EVERY == 0 or n % DENSE_EVERY == 0 and n // 1000000 in DENSE)
 STEP = [0]          # the loop's instruction count (0-based), set at each step
 FIRSTQ = {}         # name -> the first step asking about it (QueryLog)
 ALL = '*'

@@ -3672,7 +3672,7 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None, ckpt
     (f4_segments: the projection's limits); catch: more exceptions of
     the held words' run taken as a ref/pu stop (f4_segments: Exception,
     an engine error on a projected state is a stop, not a crash); ckpt:
-    an f4_ckpt.Recorder (saves at every f4_ckpt.EVERY instructions);
+    an f4_ckpt.Recorder (saves where f4_ckpt.due says);
     out0: the counts a checkpoint carries (matched, words, kinds); pcs:
     keep each instruction's address in out['pcs'] (boot0's order check,
     f4_segments; --boot does not keep them, 19M of them)"""
@@ -3682,12 +3682,11 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None, ckpt
     if out0:
         out.update(matched=out0['matched'], words=out0['words'], kinds=dict(out0['kinds']))
     step_no = CK.STEP
-    every = CK.EVERY if ckpt is not None else 0
     while out['matched'] < limit:
         pc = m.npc
         n = out['matched']
         step_no[0] = n
-        if every and n and not n % every:
+        if ckpt is not None and CK.due(n):
             ckpt.save(n, p, m, out, events_state())
         if guard is not None:
             why = guard(pc)
