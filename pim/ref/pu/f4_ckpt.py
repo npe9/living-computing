@@ -248,6 +248,20 @@ class Recorder:
                                            kinds=dict(out['kinds'])),
                              p=p, m=m, events=events), f, protocol=pickle.HIGHEST_PROTOCOL)
         self.saved.append(n)
+        self.manifest(None, self.digs)      # the set so far (used while the run goes on)
+
+    def manifest(self, summary, now):
+        man = dict(pred=list(self.pred), flags=self.flags, every=EVERY, saved=self.saved,
+                   summary=summary, firstq=dict({k: v for k, v in FIRSTQ.items() if isinstance(k, str)},
+                               **{'w:%04x' % u: v for u, v in WORDS.items()},
+                               **{'s:%s' % k: v for k, v in SUSPENDED.items()}),
+                   start_sig=self.sig,
+                   start_cells=sorted([a, list(w)] for a, w in self.cells.items()),
+                   digests=now, fingerprint=fingerprint(now, self.flags))
+        f = os.path.join(self.tmp, 'manifest.json')
+        with open(f + '.new', 'w') as out:
+            json.dump(man, out, indent=0, sort_keys=True)
+        os.rename(f + '.new', f)
 
     def finish(self, summary):
         import pimf
@@ -259,15 +273,7 @@ class Recorder:
             shutil.rmtree(self.tmp, ignore_errors=True)
             print('f4_ckpt: %s changed during the run: no checkpoint set kept' % ', '.join(moved))
             return None
-        man = dict(pred=list(self.pred), flags=self.flags, every=EVERY, saved=self.saved,
-                   summary=summary, firstq=dict({k: v for k, v in FIRSTQ.items() if isinstance(k, str)},
-                               **{'w:%04x' % u: v for u, v in WORDS.items()},
-                               **{'s:%s' % k: v for k, v in SUSPENDED.items()}),
-                   start_sig=self.sig,
-                   start_cells=sorted([a, list(w)] for a, w in self.cells.items()),
-                   digests=now, fingerprint=fingerprint(now, self.flags))
-        with open(os.path.join(self.tmp, 'manifest.json'), 'w') as f:
-            json.dump(man, f, indent=0, sort_keys=True)
+        self.manifest(summary, now)
         final = os.path.join(DIR, _tag(self.pred))
         old = final + '.old'
         shutil.rmtree(old, ignore_errors=True)
