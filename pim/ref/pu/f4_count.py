@@ -2389,6 +2389,8 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf0_refx_wmv_atomo': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x02)),   # 199499708
             'odpf0_refx_listx': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x05)),   # 199501791
             'odpf0_refx_mhook': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x0c)),   # 199514019
+            'odpf0_refx_strgx': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x0f)),   # 199883660
+            'odpf0_refx_wmv_strgx': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0f)),   # 199994109
             'odpf0_refx_wmv_code': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x26)),   # 199331784
             'odpf0_refx_wmv_intx': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x01)),   # 199284979
             'odpf0_refx_wmv_mhook': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0c)),   # 199297002
@@ -4044,6 +4046,111 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'suspend_empty_arm_off', 'import_weight_carry_off', 'pk_return_wtc_off',
            'export_borrow_off', 'wv_atoms_same_off', 'unbound_w10_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
+
+
+# F4 thirty-third milestone: the arms the run past 146,682,101 met; each
+# name's first instruction on ipl:boot/0 is in its INJECT row (or in the
+# f4.md section's "not discriminated" list)
+for _n in (
+    'addx_y_unbound_off', 'alarm_arm_off', 'allow_hook_off', 'allow_running_off',
+    'allow_supply_off', 'apply_deref0_off', 'apply_deref_long_off', 'apply_deref_off',
+    'apply_free1_off', 'apply_free_stamp', 'apply_high_prio_off', 'apply_long_off',
+    'apply_mrb_off', 'apply_packet_off', 'arm_budget_top_old', 'arm_high_req_off',
+    'arm_high_top_old', 'arm_top_old', 'arm_vect3o_off', 'asr_dormant_off', 'asr_new_y',
+    'asr_running_off', 'b_string_mrb_off', 'b_vector_copy', 'bb_susp_dcode_next',
+    'bignum_empty_copy', 'bignum_ref_off', 'bind_code_mark', 'bo_chain2_off',
+    'bve_refo_code_off', 'bve_refo_empty_off', 'bve_refx_var_off', 'bve_rows_off', 'c2p_off',
+    'code_vect_off', 'collect_v0_off', 'collect_v1_off', 'console_int_off',
+    'create_shoen_range_lo', 'create_shoen_ring_off', 'create_shoen_susp_off',
+    'create_shoen_two_off', 'cval_chain2_var_off', 'cval_code_off', 'cval_refo_v0_off',
+    'cval_refo_v1_off', 'cval_refo_v2_off', 'cval_refo_v3_off', 'cval_refo_v4_off',
+    'cval_refo_v6_off', 'cval_strg1_off', 'cval_v1_stamp_off', 'cval_v5_off', 'di_tail_off',
+    'eex_runout_off', 'eex_slit_cached_off', 'eex_slit_cached_w10_off', 'egp_slit_off',
+    'egx_slit_off', 'entry_below_event', 'exec_runout_neg4_off', 'exec_slit_long14_off',
+    'exec_slit_long_off', 'exported_var_off', 'fp_runs_whole', 'gbv_chain2_head_stamp',
+    'gbv_hook_chain3_off', 'gbv_list_dcode_off', 'gbv_list_dcode_ref_off', 'gbv_long_dcode_off',
+    'gbv_vect_mrb_off', 'gc_hook_off', 'get_nil_chain2_off', 'get_nil_hook2_off',
+    'get_nil_merger_refx_off', 'get_nil_nil_off', 'goal_ext4_off', 'goal_ext5_off',
+    'goal_ext6_off', 'goal_ext_long_off', 'guard_code_off', 'guard_code_pos',
+    'guard_module_off', 'guard_module_whole', 'gv_hook_chain2_order_off',
+    'gv_hook_chain3_x_off', 'gv_hook_var_ychain_off', 'gv_hookx_var_ref_off',
+    'gv_list_dcode_off', 'gv_merger_chain2_var_off', 'gv_merger_nil_chain2_off',
+    'gv_merger_nil_direct2_off', 'gv_merger_value_first_off', 'gv_merger_value_free_off',
+    'gv_merger_var_off', 'gv_merger_x_stamp', 'gv_merger_yvalue_free_off',
+    'gv_mhook_chain2_order_off', 'gv_mhook_var_off', 'gv_mhook_xchain2_var_off',
+    'gv_refx_atomicx_off', 'gv_var_hook3_off', 'gv_var_mhook2_off', 'gv_xx2_hook_var_off',
+    'gv_xx_var_hook_off', 'hash_atomic_off', 'hoc_ref_off', 'iy_intx_off', 'many_refx_off',
+    'me_empty_off', 'merger_chain3_off', 'merger_close_chain3_off', 'merger_close_merger_off',
+    'merger_goal_fp_off', 'merger_other_fp_off', 'merger_out_chain_off',
+    'merger_out_merger1_off', 'merger_out_merger_off', 'merger_push_nonempty_off',
+    'merger_tail_list_off', 'merger_tail_nil_off', 'merger_tail_ref_nil_off',
+    'merger_tail_refvect_off', 'merger_tail_vect_off', 'merger_vect3_off',
+    'merger_vect_elem_value_off', 'merger_vect_first_direct_off', 'merger_vect_first_list_off',
+    'merger_vect_first_nil_off', 'merger_vect_first_vect_off', 'merger_vect_n_off',
+    'merger_x_tail_off', 'mhook_mid_hook_off', 'mhook_mid_older_off',
+    'mhook_mid_record_hook_off', 'mhook_mid_record_off', 'mhook_other_entry_off',
+    'mhook_static_walk', 'module_vect_off', 'mv_chain2_off', 'mv_refo_intx_free',
+    'mv_refx_mhook_off', 'ns_r19_refill_off', 'nv_class10_off', 'nv_top_header_first',
+    'p2c_suspend_off', 'pk_budget_high_off', 'pk_exception_fp_kept', 'pk_exception_off',
+    'pk_high_off', 'pmv_chain2_hook_off', 'pmv_chain2_merger_off', 'pmv_mod_off',
+    'pmv_refo_code_off', 'pmv_refx_mhook_off', 'pmv_refx_ptr_off', 'prs_copy_r03_off',
+    'psc_refo_off', 'push_prio_lower_off', 'pv_r1b_refill_off', 'raise_data_ref_off',
+    'raise_data_value_off', 'raise_off', 'raise_r06_off', 'raise_w10_info',
+    'read_refx_vect_off', 'rv_chain2_mghok_off', 'rv_chain2_refx_hook_off', 'rv_shared_01_off',
+    'rvwd_mod_off', 'scsi_absent_off', 'scsi_absent_result', 'scsi_disconnect_off',
+    'scsi_identify_off', 'scsi_queue_r0e', 'scsi_where_w10_off', 'set_timer_off',
+    'slit_unlink_off', 'smv_chain2_off', 'smv_refo_refx_mhook_off', 'so_elem_chain2_off',
+    'so_elem_strgx_off', 'soc_chain2_off', 'soc_refx_mrb_off', 'soc_vecto_off',
+    'sona_refo_intx_off', 'sona_refx_vecto_off', 'soni_chain2_off', 'sonl_chain2_list_off',
+    'sonl_chain_n_list_off', 'sonl_chain_unbound_off', 'sonl_intx_off', 'sonl_refo_atomx_off',
+    'sonl_refo_refx_unbound_off', 'sonv_reroot_off', 'sr_second_child_off',
+    'start_shoen_chain2_off', 'start_shoen_ref_off', 'start_shoen_unbound_off',
+    'start_shoen_y_off', 'string_fail_list_off', 'string_fail_listx_off',
+    'string_fail_vect_off', 'supply_full_off', 'supply_no_pe_off', 'susp_ext_long_off',
+    'sve_copy2_off', 'sve_copy_off', 'sve_copy_ref_off', 'sve_copy_walk_off',
+    'sve_diff_body_off', 'sve_diff_off', 'sve_index_ref_off', 'sve_old_chain2_off',
+    'sve_old_chain_n_off', 'sve_old_hook_off', 'sve_old_mhook_off', 'sve_old_refo_atomicx_off',
+    'sve_old_refo_mrb_off', 'sve_old_refx_off', 'sve_old_refx_unbound_off',
+    'sve_old_version_ref_off', 'sve_version_off', 'system_timer_off', 'to_proc_high_prio_off',
+    'to_proc_refo_off', 'to_proc_susp_hook_off', 'to_proc_susp_mid_off', 'to_proc_susp_off',
+    'to_proc_susp_short_off', 'to_proc_susp_w10_off', 'two_refx_off', 'unbound_off',
+    'unbound_refx_off', 'velem_chain2_off', 'velem_chain2_value_off', 'velem_chain2_var_off',
+    'velem_intx_off', 'velem_mrb_kept_off', 'velem_refx_atom_off', 'velem_refx_int_off',
+    'velem_walk_off', 'wait_chain2_strg_off', 'wait_intx_off', 'wait_refx_chain2_hook_off',
+    'wait_refx_chain2_off', 'wait_refx_code_off', 'wait_refx_keep_off', 'watom_chain_note_off',
+    'watom_direct_mrb_off', 'watom_fail_off', 'watom_int_fail_off', 'watom_list_fail_off',
+    'watom_ref_code_off', 'watom_ref_mrb_off', 'watom_refo_atom_off', 'watom_refo_list_off',
+    'watom_refo_vect_off', 'watom_refx_atomx_off', 'watom_refx_fail_off', 'watom_vect_fail_off',
+    'wint_direct_mrb_plus1', 'wint_neg_equal_off', 'wint_ref_pointer_plus1',
+    'wint_refx_chain2_off', 'wl_refo_atom_off', 'wmv_code_off', 'wmv_mod_off',
+    'wmv_refo_code_lost', 'wmv_refx2_off', 'wmv_refx_code_off', 'write_int_no_sign',
+    'wv0_refo_off', 'wv_atom_other_off', 'wv_int_other_off', 'wv_intx_off',
+    'wv_ref_strg_free_off', 'wv_tags_differ_off', 'wv_vectors_atom_off', 'wv_vectors_fail_off',
+    'wv_vectors_off', 'wv_x_ref_off', 'wv_xchain2_strg_off', 'wv_xref_strgx_off',
+    'wv_xrefx_intx_off', 'wvect_refo_off', 'wvect_refo_x_off', 'wvn_refo_fail_off',
+    'wvn_refo_size_off', 'xr_carry_exec_off', 'xr_otherwise_off', 'xr_proceed_off',
+    'xr_soni_off'):
+    injection('pimf_%s' % _n)(_pimf_inj(_n))
+
+
+def _switch_inj(name, cell, doc):
+    def f():
+        cell[0] = True
+    f.__doc__ = doc
+    injection(name)(f)
+
+
+_switch_inj('gmi_unset', GMI_UNSET, "GMI's initial flag left without a value (60c7)")
+_switch_inj('toproc_mar1_off', TOPROC_STALE, "ODSF 3's head register not loaded (enqueue_goal_to_processor)")
+_switch_inj('dcode_to_proc_unlaid', NO_DCODE_TO_PROC, "the D-code words 2ff, 272-276 (OURS) not laid")
+_switch_inj('disconnect_off', NO_DISCONNECT, "the FEP never disconnects or identifies")
+
+
+@injection('pmp_pes_zero')
+def _inj_pmp_pes_zero():
+    """cell a0, the node count, back to {INT, 0} (one PE is 1)"""
+    import u3_goals
+    u3_goals.PARAM_A0 = (0, 0)
 
 
 @injection('odpf2_unbound_row7')
