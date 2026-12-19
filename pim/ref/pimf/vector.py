@@ -279,7 +279,16 @@ def b_vector_element_5000(m):
             # the row string_operation's INTo takes): the same as the
             # ATOMo's, both cells freed.  INFERENCE (one case; an INTo by
             # the same row NOT run).  Injection 'bve_refo2_flt_off'
-            or m.M(m.M(raw[1])[1])[0] == FLT and 'bve_refo2_flt_off' not in pimf.INJECTED) \
+            or m.M(m.M(raw[1])[1])[0] == FLT and 'bve_refo2_flt_off' not in pimf.INJECTED
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 165397555 and
+            # 165397682, an MRB-on VECT2x's element a chain of two REFo to a
+            # STRGo, HELD 41 words .. 4d70-4d73 4d78 0df0 0df6 0e00 0df7-0dfa
+            # 0e10 0dfb 502f 5003 3df6 3df7 3e10 5004-5006): both cells freed
+            # as the ATOMo's, the string with its MRB on (3e10 'MDR1, W1d <-
+            # {STRGx, MDR1}', mekbn rtl) into the element and A[z].
+            # INFERENCE.  Injection 'bve_refo2_strg_off'
+            or v[0] & 1 and m.M(m.M(raw[1])[1])[0] == STRG
+            and 'bve_refo2_strg_off' not in pimf.INJECTED) \
             and 'bve_refo2_off' not in pimf.INJECTED:
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 556295, an MRB-on
         # VECT2x's element a chain of two REFo to an ATOMo, HELD 41 words):
@@ -287,6 +296,8 @@ def b_vector_element_5000(m):
         # order (VECT1o), A[z] := the atom.  Injection 'bve_refo2_off'
         t1 = m.M(raw[1])
         t = m.M(t1[1])
+        if t[0] == STRG:
+            t = mrb_on(t)
         m.setM(base + i[1], t)
         free_refo(m, raw, VECT1)
         free_refo(m, t1, VECT1)
