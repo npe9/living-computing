@@ -991,6 +991,7 @@ DATA_IN_RUN = (16, 1700, 7956)    # the data_in lengths run on the held words (b
 SCSI_RP_TAG = 3             # the byte reader's '++ sr' leaves rp {03, end - 1} (42ec, OBSERVED)
 SCSI_DONE = 0xa000005c      # (10 : 5c) the commands sent (pimf scsi.DONE_LIST)
 SCSI_FREE = 0xa000005d      # (10 : 5d) the command-record pool (scsi.CMD_LIST)
+SCSI_GONE = 0xa0000058      # (10 : 58 / 59) the commands disconnected
 SCSI_QUIET = (0xa0000050, 0xa0000056, 0xa0000057)   # read by 622c-6234 / 62b9-62c4: {ATOMo, 0} only run
 NET_NCAB = 0xa1             # [a1] pmp_ncab: the network entries, PE n's at [a1] + 4n (46f3-46f6)
 
@@ -1119,6 +1120,8 @@ def _pk_scsi(m, a):
     phase, byte = m.M(a + 3)[1], m.M(a + 4)[1]
     if m.M(a + 1)[1] == 0xff:
         raise Unreached('the SCSI reply: destination ff (41f1 -> 6c20, the trap), not run')
+    if phase == SCSI_MESSAGE_IN and byte & 0x80 and 'scsi_identify_off' not in pimf.INJECTED:
+        return _scsi_identify(m, a, byte)
     head = m.M(SCSI_DONE)
     if head[0] & ~1 != pimf.ATOM or not head[1]:
         raise Unreached('the SCSI reply: (10 : 5c) %s, no command sent' % fmt(head))
@@ -1133,6 +1136,8 @@ def _pk_scsi(m, a):
         m.setM(rec + 0x12, (INT, byte))
         m.setM(rec + 0x14, (st[0], st[1] ^ 4))
         return
+    if phase == SCSI_MESSAGE_IN and byte == 4 and 'scsi_disconnect_off' not in pimf.INJECTED:
+        return _scsi_disconnect(m, a)
     if phase != SCSI_MESSAGE_IN or byte != 0 or 'scsi_complete_off' in pimf.INJECTED:
         raise Unreached('the SCSI reply: phase %d byte %02x (6408-640f, 65b0), not run' % (phase, byte))
     # [rec + 0eh], the Direction: 0 (TUR) and, since the nineteenth
@@ -1148,20 +1153,7 @@ def _pk_scsi(m, a):
     for gw in goals:
         if gw[0] != pimf.HOOK or m.M(gw[1] + 13) != m.M(rec + 8):
             raise Unreached('the SCSI reply: a goal %s at the record, not run' % fmt(gw))
-    waiting = None
-    if m.M(SCSI_QUIET[1])[0] == pimf.ATOMx and 'scsi_next_off' not in pimf.INJECTED:
-        # F4 nineteenth milestone (OBSERVED, ipl:boot/0's second reply, the
-        # WRITE completed with the READ waiting, HELD 598 words: 6620 ->
-        # 62b9-62c8, 6621-6623 (f4_count 'fep_next_cnd') -> 60b6 ..
-        # 6017): one record waiting on (10 : 56), its [rec] {ATOM, 0} (the
-        # last): taken off ((10 : 56) := [rec], (10 : 57) := [rec + 1], the
-        # queue's head cell) and sent (scsi.fep_send).  Longer queues NOT
-        # run.  Injection 'scsi_next_off' (the old raise)
-        waiting = m.M(SCSI_QUIET[1])[1]
-        if m.M(waiting) != (pimf.ATOM, 0) or m.M(SCSI_QUIET[2]) != (pimf.ATOMx, waiting):
-            raise Unreached('the SCSI reply: more than one command waiting on (10 : 56), not run')
-    elif any(m.M(c) != (pimf.ATOM, 0) for c in SCSI_QUIET[1:]):
-        raise Unreached('the SCSI reply: a command waiting (10 : 56 / 57), not run')
+    waiting = _scsi_waiting(m)
     if m.M(SCSI_QUIET[0]) != (pimf.ATOM, 0):
         raise Unreached('the SCSI reply: (10 : 50) %s, not run' % fmt(m.M(SCSI_QUIET[0])))
     if m.M(rec + 0xe) == (INT, 2):
@@ -1198,29 +1190,93 @@ def _pk_scsi(m, a):
         m.setM(rec, m.M(SCSI_FREE))
         m.setM(SCSI_FREE, (INT, rec))
     if waiting is not None:
-        import scsi
-        m.setM(SCSI_QUIET[1], m.M(waiting))
-        if 'scsi_deq_last_off' in pimf.INJECTED:
-            m.setM(SCSI_QUIET[2], m.M(waiting + 1))
-        else:
-            # F4 twentieth milestone, a FINDING on the nineteenth: the
-            # record was the only one (tail = head), so 62c4's own CNDF 5
-            # (f4_count 'fep_deq_cnd', J1_CNDF_WORDS) forms COND for 62c5's
-            # 'goto 62c9 if cond', and 62c9-62cb empty the queue: (10 : 57)
-            # := {ATOM, 0} too, not [rec + 1] (the head cell, {INT, 56}),
-            # which the next empty test 6621 / 6622 took for a record and
-            # trapped at 665f.  OBSERVED on the held words (the READ's
-            # completion).  Injection 'scsi_deq_last_off' (the old write)
-            m.setM(SCSI_QUIET[2], (pimf.ATOM, 0))
-        scsi.fep_send(m, waiting)
-        # F4 thirty-second milestone (OBSERVED ipl:boot/0 90964564, the
-        # first such send after new_module left R0e = R1a: HELD .. 6621-6623
-        # 60b6 65f5 .. 65fe 65ff 60b7 .. 6606-660d 60b9 ..): 65ff and 660d
-        # (DSTF e, no source) write R0e := {INT, 0}, as scsi_command's own
-        # send does (scsi.py).  INFERENCE (mekbn, one case).  Injection
-        # 'scsi_wait_r0e_off'
-        if 'scsi_wait_r0e_off' not in pimf.INJECTED:
-            m.setR(0xe, (INT, 0))
+        _scsi_send_next(m, waiting)
+
+
+def _scsi_waiting(m):
+    """the one record waiting on (10 : 56), or None (62b9-62c4)"""
+    waiting = None
+    if m.M(SCSI_QUIET[1])[0] == pimf.ATOMx and 'scsi_next_off' not in pimf.INJECTED:
+        # F4 nineteenth milestone (OBSERVED, ipl:boot/0's second reply, the
+        # WRITE completed with the READ waiting, HELD 598 words: 6620 ->
+        # 62b9-62c8, 6621-6623 (f4_count 'fep_next_cnd') -> 60b6 ..
+        # 6017): one record waiting on (10 : 56), its [rec] {ATOM, 0} (the
+        # last): taken off ((10 : 56) := [rec], (10 : 57) := [rec + 1], the
+        # queue's head cell) and sent (scsi.fep_send).  Longer queues NOT
+        # run.  Injection 'scsi_next_off' (the old raise)
+        waiting = m.M(SCSI_QUIET[1])[1]
+        if m.M(waiting) != (pimf.ATOM, 0) or m.M(SCSI_QUIET[2]) != (pimf.ATOMx, waiting):
+            raise Unreached('the SCSI reply: more than one command waiting on (10 : 56), not run')
+    elif any(m.M(c) != (pimf.ATOM, 0) for c in SCSI_QUIET[1:]):
+        raise Unreached('the SCSI reply: a command waiting (10 : 56 / 57), not run')
+    return waiting
+
+
+def _scsi_send_next(m, waiting):
+    """(10 : 56)'s record taken off and sent (6621-6623 / 65d6-65d8, 60b6 ..)"""
+    import scsi
+    m.setM(SCSI_QUIET[1], m.M(waiting))
+    if 'scsi_deq_last_off' in pimf.INJECTED:
+        m.setM(SCSI_QUIET[2], m.M(waiting + 1))
+    else:
+        # F4 twentieth milestone, a FINDING on the nineteenth: the
+        # record was the only one (tail = head), so 62c4's own CNDF 5
+        # (f4_count 'fep_deq_cnd', J1_CNDF_WORDS) forms COND for 62c5's
+        # 'goto 62c9 if cond', and 62c9-62cb empty the queue: (10 : 57)
+        # := {ATOM, 0} too, not [rec + 1] (the head cell, {INT, 56}),
+        # which the next empty test 6621 / 6622 took for a record and
+        # trapped at 665f.  OBSERVED on the held words (the READ's
+        # completion).  Injection 'scsi_deq_last_off' (the old write)
+        m.setM(SCSI_QUIET[2], (pimf.ATOM, 0))
+    scsi.fep_send(m, waiting)
+    # F4 thirty-second milestone (OBSERVED ipl:boot/0 90964564, the
+    # first such send after new_module left R0e = R1a: HELD .. 6621-6623
+    # 60b6 65f5 .. 65fe 65ff 60b7 .. 6606-660d 60b9 ..): 65ff and 660d
+    # (DSTF e, no source) write R0e := {INT, 0}, as scsi_command's own
+    # send does (scsi.py).  INFERENCE (mekbn, one case).  Injection
+    # 'scsi_wait_r0e_off'
+    if 'scsi_wait_r0e_off' not in pimf.INJECTED:
+        m.setR(0xe, (INT, 0))
+
+
+def _scsi_disconnect(m, a):
+    """message_in 04, DISCONNECT (F4 thirty-third milestone, OBSERVED ipl:boot/0
+    199289583, HELD 65a4-65aa 65b4 65d2-65d8 ..; the contract: VPIM
+    f_scsi_intr_*'s disconnect, HELD-SOURCE): the connected record off (10 :
+    5c) (65ee-65f4) onto the list of the disconnected (10 : 58 / 59) (6245-
+    624e: [rec] := {ATOM, 0}, [rec + 1] := the list's head cell), then the
+    command waiting on (10 : 56), if any, sent (62b9-62c8, 65d8 -> 60b6).
+    Run: the list empty before.  Injection 'scsi_disconnect_off'"""
+    rec = m.M(SCSI_DONE)[1]
+    if m.M(SCSI_GONE) != (pimf.ATOM, 0) or m.M(rec) != (pimf.ATOM, 0):
+        raise Unreached('the SCSI reply: DISCONNECT with (10 : 58) %s, not run' % fmt(m.M(SCSI_GONE)))
+    waiting = _scsi_waiting(m)
+    if waiting is None:
+        raise Unreached('the SCSI reply: DISCONNECT with no command waiting (65d9), not run')
+    _scsi_ring_done(m, a)
+    m.setM(SCSI_DONE, (pimf.ATOM, 0))
+    m.setM(SCSI_GONE, (pimf.ATOMx, rec))
+    m.setM(rec + 1, (INT, SCSI_GONE))
+    m.setM(SCSI_GONE + 1, (pimf.ATOMx, rec))
+    _scsi_send_next(m, waiting)
+
+
+def _scsi_identify(m, a, byte):
+    """message_in 80 or more, IDENTIFY (the same milestone, OBSERVED
+    199289696, HELD 65a7 65bd-65c6 6272-6283 ..): the record of the target
+    (bits 5-3) and LUN (the low bits; 65c1 keeps two, INFERENCE) found on
+    the disconnected list (its [rec + 9], [rec + 0ah]), taken off and
+    connected again on (10 : 5c).  Run: the list's only record.  Injection
+    'scsi_identify_off'"""
+    gone = m.M(SCSI_GONE)
+    if gone[0] != pimf.ATOMx or m.M(gone[1]) != (pimf.ATOM, 0) \
+            or m.M(gone[1] + 9) != (INT, byte >> 3 & 7) or m.M(gone[1] + 10) != (INT, byte & 3) \
+            or m.M(SCSI_DONE) != (pimf.ATOM, 0):
+        raise Unreached('the SCSI reply: IDENTIFY %02x with (10 : 58) %s, not run' % (byte, fmt(gone)))
+    _scsi_ring_done(m, a)
+    m.setM(SCSI_GONE, (pimf.ATOM, 0))
+    m.setM(SCSI_GONE + 1, (pimf.ATOM, 0))
+    m.setM(SCSI_DONE, (pimf.ATOMx, gone[1]))
 
 
 def _data_in_check(m, rec):
@@ -1645,6 +1701,20 @@ def _arm_body(m, g, top, fp):
         raise Unreached('the packet arm: pstr %08x left, not run' % m.s.w1f[1])
     m.s.flags['slit_check'] = False
     m.setR(0x1b, g)
+    t2 = m.R(0x14)
+    if t2 != top and 'arm_top_old' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199294183, HELD 434
+        # words .. 2204 339f 33a0 2205-2215 2250-2279 -> 1312 ..): a packet
+        # woke a goal at the current priority (R14 := it): it runs next,
+        # under its own foster parent (2257: R13 := it, R16 and the counters
+        # loaded; the old one's stay saved).  Injection 'arm_top_old' (the
+        # goal that was on top before the packets)
+        top = t2
+        c2 = m.M(t2[1] + 14)
+        if c2 != fp:
+            fp = c2
+            m.setR(0x13, c2)
+            m.setR(0x16, m.M(c2[1] + 3))
     if not fp_runs(m, fp[1]):
         raise Unreached('the packet arm: R13\'s state %s, not run' % fmt(m.M(fp[1] + 1)))
     m.setR(0x10, top)

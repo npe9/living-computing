@@ -637,6 +637,9 @@ def set_vector_element_5007(m):
     # 'sve_chain2_bound_off' (the old raise)
     bound2 = v is not None and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
         and not v[0] & 1 and 'sve_chain2_bound_off' not in pimf.INJECTED
+    if v is not None and not refs and VECT0 + 2 <= v[0] <= VECT0 + 13 and v[0] & 1 \
+            and not mrb_ok and 'sve_copy_off' not in pimf.INJECTED:
+        return sve_copy(m, v, w4, w5)
     if v is None or len(refs) > 1 and not bound2 or (refs and refs[0][0] != REF) \
             or (v[0] & 1 and not mrb_ok):
         raise Unreached('set_vector_element on %s' % fmt(m.A(m.x)))
@@ -656,7 +659,15 @@ def set_vector_element_5007(m):
     # (hooked the same, through one REFo: F4 thirty-third milestone, OBSERVED
     # ipl:boot/0 199287311, HELD 33 words .. 4d73 4d78 0df0 0df6 0e12 502f
     # ..: the REFo handed back.  Injection 'sve_old_hook_off')
-    ov, orefs = sderef(m, old, hooked=() if 'sve_old_hook_off' in pimf.INJECTED else (0x0a, 0x0b))
+    # (a merger's input MGHOK two REFo away, 199290965 HELD 41 words: the
+    # first cell freed (0df7-0dfa), the second REFo handed back; an MHOOK one
+    # REFo away, 199293249.  Injections 'sve_old_chain2_off', 'sve_old_mhook_off')
+    ov, orefs = sderef(m, old, hooked=() if 'sve_old_hook_off' in pimf.INJECTED else (0x0a, 0x0b)
+                       + (() if 'sve_old_mhook_off' in pimf.INJECTED else (0x0c, 0x28)))
+    if ov is None and len(orefs) == 2 and orefs[0][0] == REF and orefs[1][0] == REF \
+            and 'sve_old_chain2_off' not in pimf.INJECTED:
+        free_refo(m, orefs[0], VECT1)
+        old, orefs = orefs[1], orefs[1:]
     unbound = ov is None and len(orefs) == 1 and old[0] == REF \
         and 'sve_old_unbound_off' not in pimf.INJECTED
     if (ov is None and not unbound) or len(orefs) > 1:
@@ -687,6 +698,11 @@ def set_vector_element_5007(m):
             # 'sve_old_refx_off' (the old raise)
             from guards import refx_value
             ov = refx_value(ov)
+        elif ov[0] < 0x20 and ov[0] & 1 and 'sve_old_refo_mrb_off' not in pimf.INJECTED:
+            # (a REFo to an MRB-on value: its cell kept, A[w4] := the value;
+            # F4 thirty-third milestone, OBSERVED ipl:boot/0 199294088, HELD
+            # 33 words .. 0df0 0df6 0e03 502f ..; injection 'sve_old_refo_mrb_off')
+            pass
         else:
             free_refo(m, orefs[0], VECT1)
     m.setA(w4, ov)
@@ -697,6 +713,36 @@ def set_vector_element_5007(m):
     # 610, 999).  Injection 'sve_r03_int'
     short = VECT0 + 2 <= v[0] <= VECT0 + 13 and 'sve_r03_int' not in pimf.INJECTED
     m.setR(3, (v[0] if short else INT, n))
+    m.jump(m.pc + 2)
+
+
+def sve_copy(m, v, w4, w5):
+    """set_vector_element on a short vector held with its MRB on (F4
+    thirty-third milestone, OBSERVED ipl:boot/0 199291403, VECT3x, HELD 86
+    words .. 500a 500f 3df6 3df7 3e02 5010 .. 5032 5034 5035 1f04-1f0d 1e33
+    3332 3333 3343-3346 5036-503f 500e; this is the copy arm the seventh
+    milestone's MODEL-STARTED segments took): the old one is kept; a new
+    vector off the sized list takes its elements (each read through 4d70 and
+    written back, 503e), then the new element (503f): A[w5] := it, A[w4] :=
+    the old element.  Run: atomic elements only (a pointer is marked by
+    3df7's multiway, not run).  Injection 'sve_copy_off' (the old raise)"""
+    base, n = vector_cells(m, v)
+    i = m.A(m.y)
+    if i[0] != INT or not 0 <= i[1] < n:
+        raise Unreached('set_vector_element index %s' % fmt(i))
+    els = [m.M(base + k) for k in range(n)]
+    # (an element with its MRB on already, 199294670: copied as it is)
+    if any(e[0] not in (INT, ATOM) and not (e[0] & 1 and e[0] < 0x20) for e in els):
+        raise Unreached('set_vector_element: the copy of %s with elements %s, not run'
+                        % (fmt(v), [fmt(e) for e in els]))
+    new = m.A(m.z)
+    c = m.popn(n)
+    for k, e in enumerate(els):
+        m.setM(c + k, e)
+    m.setM(c + i[1], new)
+    m.setA(w4, els[i[1]])
+    m.setA(w5, (v[0] & ~1, c))
+    m.setR(3, (v[0], 0))        # the loop's count run out (5039)
     m.jump(m.pc + 2)
 
 

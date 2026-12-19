@@ -605,7 +605,11 @@ def fep_command(m):
         refilled = getattr(m, 'last_pop_refilled', False) \
             and 'scsi_queue_r03_13' not in pimf.INJECTED
         m.setR(3, (INT, pimf.M32 if refilled else 0xd))
-        m.setR(0xe, (INT, 0))
+        # R0e is left (F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 199289480 with the timer's word in it: this arm's words do not
+        # reach 65ff / 660d).  Injection 'scsi_queue_r0e' (:= 0, the old rule)
+        if 'scsi_queue_r0e' in pimf.INJECTED:
+            m.setR(0xe, (INT, 0))
         m.setR(4, (pimf.COD, m.pc + 3))
         m.npc = m.pc + 2
         return

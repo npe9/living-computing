@@ -201,7 +201,9 @@ def body_x(m):
 # the bodies whose y was run unbound (decision 25; F4 twenty-third: b_add
 # at ipl:boot/0 562454, b_and at 568907: 29a1 'call 29ba', 29ba 'call 0d88')
 # and b_or at 568908 (29a9 'call 29ba')
-Y_UNBOUND_RUN = {'b_add', 'b_and', 'b_or'}
+# (add_extended: F4 thirty-third milestone, OBSERVED ipl:boot/0 199293725,
+# 29c9 'call 0d88', return 29ca; injection 'addx_y_unbound_off')
+Y_UNBOUND_RUN = {'b_add', 'b_and', 'b_or', 'add_extended'}
 
 
 def int_operand_y(m):
@@ -224,7 +226,8 @@ def int_operand_y(m):
         raise_exception(m, ILLEGAL, 1, x=X_VALUE[0])
     v, refs = sderef(m, w)
     if v is None and m.name in Y_UNBOUND_RUN and len(refs) == 1 and refs[0][0] == REF \
-            and m.M(refs[0][1])[0] == UNDF and 'ba_y_unbound_off' not in pimf.INJECTED:
+            and m.M(refs[0][1])[0] == UNDF and 'ba_y_unbound_off' not in pimf.INJECTED \
+            and not (m.name == 'add_extended' and 'addx_y_unbound_off' in pimf.INJECTED):
         # F4 twenty-third milestone (owner decision 25; OBSERVED ipl:boot/0
         # 562454, b_add's y a REFo to an unbound variable): 2929 'call
         # 2930', 2930 'W11 <- MDR1' (x's value) 'call 0d88' -> 0dd2 ->

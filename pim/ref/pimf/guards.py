@@ -652,6 +652,11 @@ def wait_atom_3960(m):
         # R11 + 1.  Injection 'watom_fail_off'
         fail_alt_plus1(m)
         return
+    if w[0] == pimf.LIST and not refs_ and 'watom_list_fail_off' not in pimf.INJECTED:
+        # (a LISTo held directly: F4 thirty-third milestone, OBSERVED
+        # ipl:boot/0 199294950; injection 'watom_list_fail_off')
+        fail_alt_plus1(m)
+        return
     if w != (ATOM, m.c24):
         raise Unreached('wait_atom: fail arm not run (%s)' % fmt(w))
 
@@ -672,7 +677,10 @@ def string_3ad7(m):
             # F4 thirty-first milestone (OBSERVED ipl:boot/0 46034215, HELD
             # the same 4 words): a FLT {30, bf800000} held directly, the
             # same arm.  Injection 'string_fail_flt_off'
-            or w[0] == FLT and 'string_fail_flt_off' not in pimf.INJECTED):
+            or w[0] == FLT and 'string_fail_flt_off' not in pimf.INJECTED
+            # (a LISTx: F4 thirty-third milestone, OBSERVED ipl:boot/0
+            # 199294645; injection 'string_fail_listx_off')
+            or w[0] == pimf.LIST | 1 and 'string_fail_listx_off' not in pimf.INJECTED):
         # F4 seventeenth milestone (ipl:boot/0 3383, HELD 4 words 3ad7-3ada:
         # 3ad7's CNDF d tag test not STRG, no branch to 3ae1; 3ad9 XR :=
         # R11, 3ada R04 := XR + 1, end): an INTo held directly is not a
@@ -738,8 +746,13 @@ def switch_on_constant_2425(m):
             note_suspension(m, w)
             return
         if w[0] == REFx and v[0] in (INT, ATOM) \
+                or w[0] == REFx and v[0] in (INT | 1, ATOM | 1) \
+                and 'soc_refx_mrb_off' not in pimf.INJECTED \
                 or w[0] == REF and v[0] in (INT | 1, ATOM | 1) \
                 and 'soc_refo_mrb_off' not in pimf.INJECTED:
+            # (a REFx to an MRB-on one the same: F4 thirty-third milestone,
+            # OBSERVED ipl:boot/0 199290636, HELD 12 words; injection
+            # 'soc_refx_mrb_off')
             # (a REFo to an MRB-on atomic value the same, nothing freed:
             # F4 twenty-first milestone, OBSERVED ipl:boot/0 21278, HELD 14
             # words 2425 2420 2421 246b-2470 2481-2483 248b; injection

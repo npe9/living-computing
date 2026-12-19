@@ -465,8 +465,16 @@ def unify(m, a, b):
                 # 080a-080f: the same arm).  Injection 'gv_vect_dcode_off'
                 or m.name == 'get_value' and not ra and not rb
                 and 'gv_vect_dcode_off' not in pimf.INJECTED) \
-            and short_vect_size(wa) and short_vect_size(wa) == short_vect_size(wb):
-        vect_dcode_goal(m, wa, wb, short_vect_size(wa))
+            and short_vect_size(wa) and short_vect_size(wa) == short_vect_size(wb) \
+            or ka == 'value' and kb == 'value' and m.name == 'get_bound_value' and not ra and not rb \
+            and wa[0] & 1 and short_vect_size((wa[0] & ~1, 0)) \
+            and short_vect_size((wa[0] & ~1, 0)) == short_vect_size(wb) \
+            and 'gbv_vect_mrb_off' not in pimf.INJECTED:
+        # (A[x] held with its MRB on, a constant vector: F4 thirty-third
+        # milestone, OBSERVED ipl:boot/0 199293709, HELD 44 words 3894 3895
+        # 0cd4 0cd5 0cd7 0d63 3896 0c0a .. 0810-081e: the same goal, the
+        # vector word as held.  Injection 'gbv_vect_mrb_off')
+        vect_dcode_goal(m, wa, wb, short_vect_size((wa[0] & ~1, 0)))
     else:
         raise Unreached('unify %s (%s) with %s (%s): not run' % (fmt(a), ka, fmt(b), kb))
 
@@ -543,7 +551,14 @@ def bind_hook(m, var, refs, value, hookx_marks=True, y_side=False):
             # into it, R19 := {REFo, cell}), the second kept.  Injection
             # 'gbv_chain2_free_off'
             from guards import free_refo
-            free_refo(m, refs[0], REF, head_tag=pimf.VECT0x)
+            # The link is R19's word as it stands (F4 thirty-third milestone,
+            # OBSERVED ipl:boot/0 13395190, R19 a VECT1o: 0cf9 writes it
+            # unstamped; 61311's was VECT0x already).  Injection
+            # 'gbv_chain2_head_stamp' (the old VECT0x)
+            if 'gbv_chain2_head_stamp' in pimf.INJECTED:
+                free_refo(m, refs[0], REF, head_tag=pimf.VECT0x)
+            else:
+                free_refo(m, refs[0], REF)
         return bind_mhook(m, var, refs, value, h)
     # F4 twenty-eighth milestone (OBSERVED ipl:boot/0 13479029, get_value,
     # HELD 51 words 38b8 0cda 0cdb 0d52 0cf1-0cf5 0cf8 0cf9 38b9 .. 0a08 ..
@@ -768,6 +783,17 @@ def merger_bind(m, strm_mrb, c, v):
             if v is None:
                 return
     while True:
+        if v[0] & ~1 != LIST and 'merger_tail_vect_off' not in pimf.INJECTED:
+            # a message list whose tail is a vector (F4 thirty-third
+            # milestone, OBSERVED ipl:boot/0 199294484, HELD 342 words ..
+            # 3d59 .. 3da3-3db4 ..): the vector arm, as on an input bound to
+            # one.  Injection 'merger_tail_vect_off' (the old raise)
+            import vector
+            parts = vector.vector_parts(m, v)
+            if parts is not None:
+                v = merger_vector(m, c, rec, v, parts)
+                if v is None:
+                    return
         if v[0] & ~1 != LIST:
             raise Unreached('merger input bound to %s: not run' % fmt(v))
         v = merger_message(m, c, rec, v)
@@ -786,6 +812,11 @@ def merger_goal(m, a1, a2):
     import shoen
     e, cur = pimf.prio_entry(m, MERGER_PRIO), pimf.prio_entry(m, m.R(0x12)[1])
     other = e == cur and 'merger_vect_push_off' not in pimf.INJECTED
+    # (the entry holding goals already: F4 thirty-third milestone, OBSERVED
+    # ipl:boot/0 199292852, HELD 150 words .. 4d1a-4d21 3d53 ..: _push_prio's
+    # arm, the event bits left.  Injection 'merger_push_nonempty_off')
+    if not other and m.M(e) != pimf.NIL and 'merger_push_nonempty_off' not in pimf.INJECTED:
+        other = True
     if not other and (m.s.flags.get('slit_check') or m.s.w1f[1] & pimf.PSTR_HIGH_PRIO
                       or e == cur or m.M(e) != pimf.NIL):
         raise Unreached('merger vector: the goal stack not in the run arm (4d1a-4d2c)')
@@ -858,6 +889,11 @@ def merger_vector(m, c, rec, v, parts):
     # that arm and the run arm are admitted.  Injection
     # 'merger_vect_push_off' (the old raise)
     other = e == cur and 'merger_vect_push_off' not in pimf.INJECTED
+    # (the entry holding goals already: F4 thirty-third milestone, OBSERVED
+    # ipl:boot/0 199292852, HELD 150 words .. 4d1a-4d21 3d53 ..: _push_prio's
+    # arm, the event bits left.  Injection 'merger_push_nonempty_off')
+    if not other and m.M(e) != pimf.NIL and 'merger_push_nonempty_off' not in pimf.INJECTED:
+        other = True
     if not other and (m.s.flags.get('slit_check') or m.s.w1f[1] & pimf.PSTR_HIGH_PRIO
                       or e == cur or m.M(e) != pimf.NIL):
         raise Unreached('merger vector: the goal stack not in the run arm (4d1a-4d2c)')
@@ -885,6 +921,9 @@ def reuse_tail_bound(cdr, kind, t, refs):
     next message too; injection 'merger_tail_list_off'"""
     if not refs and cdr[0] == LIST and 'merger_tail_list_off' not in pimf.INJECTED:
         return True
+    if not refs and VECT1o <= cdr[0] <= VECT1o + 10 and not cdr[0] & 1 \
+            and 'merger_tail_vect_off' not in pimf.INJECTED:
+        return True             # (a short vector there: merger_bind)
     return (kind == 'value' and cdr[0] == REF and len(refs) == 1 and t[0] == LIST
             and 'merger_reuse_loop_off' not in pimf.INJECTED)
 
@@ -920,6 +959,8 @@ def reuse_list_check(m, v):
         if not reuse_tail_bound(cdr, kind, t, refs):
             raise Unreached('merger reuse arm: the tail %s (%s) not run' % (fmt(cdr), kind))
         v = t
+        if v[0] & ~1 != LIST:
+            return
         seen += 1
         if seen > 1 << 20:
             raise Unreached('merger reuse arm: a cycle')

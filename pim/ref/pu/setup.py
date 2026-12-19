@@ -1113,6 +1113,12 @@ S_MAR1_ODSF1 = True
 #     would bind A3 as a variable.
 S_MAR1_ODSF2_ENTRIES = set()
 S_OTHER_ODPF4_ENTRIES = set()
+# F4 thirty-third milestone, INFERENCE, entry-scoped, inert outside F4:
+#   S_DIRECT_MRB_ODPF4_ENTRIES: S_DIRECT_MRB_ROW's rule (another tag held
+#     directly, MRB on: SRP false, COL false, row 5) at an ODPF 4 entry.
+#     Decided at get_bound_value on a constant VECT2x against a VECT2o
+#     (ipl:boot/0 199293709, 3894 -> 0cd4 -> 0c0a, the unifier's vector arm)
+S_DIRECT_MRB_ODPF4_ENTRIES = set()
 # F4 seventeenth milestone (owner decision 23; ref/pu/readme/f4.md
 # "seventeenth milestone"), INFERENCE, entry-scoped, inert outside F4:
 #   S_MAR1_ODPF3_ENTRIES: an ODPF 3 entry whose nano-code ODSF is 1 and
@@ -1688,6 +1694,12 @@ def setup(pu, name):
             # S_OTHER_ODPF4_ENTRIES (F4 sixteenth milestone, above)
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'
             return start | S_OTHER_ROW << 2
+        if nc['ODPF'] == 4 and base(name) in S_DIRECT_MRB_ODPF4_ENTRIES and last is None \
+                and data[0] & ~1 not in (imm & ~1, 0x06) and data[0] & 1:
+            # S_DIRECT_MRB_ODPF4_ENTRIES (F4 thirty-third milestone, above)
+            pu.flags.update(MRP=mrp_flag(False), COL=False)
+            pu.cond, pu.cond_cycle = own[0] == imm, 'S'
+            return start | (4 | S_DIRECT_MRB_ROW) << 2
         if odpf6 and data[0] & ~1 != imm & ~1 and last is None and S_DIRECT_MRB_ROW is not None:
             # S_DIRECT_MRB_ROW (U3e fourth step, above): another tag, held
             # directly, MRB on: SRP false, COL false, row 4 | 1

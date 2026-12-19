@@ -165,6 +165,13 @@ def hash_26e1(m):
     count plus the mix of its first and last words (the firmware's 26e9-
     26f6 = pimm.Machine.i_hash, ref/pu/check_hash.py; HELD 417)"""
     w = m.A(m.x)
+    if w[0] in (INT, ATOM) and 'hash_atomic_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199291437, HELD 5
+        # words 26e1-26e4 26c2, atoms): the value itself.  Injection
+        # 'hash_atomic_off' (the old raise)
+        m.setA(m.y, (INT, w[1]))
+        m.setA(m.z, w)
+        return
     if w[0] & ~1 != STRG:
         raise Unreached('hash of %s' % fmt(w))
     d = m.M(w[1])
@@ -454,7 +461,14 @@ def bb_suspend(m, var_ref, ops):
     m.setM(var, (HOOK_TAG | 1 if shared else HOOK_TAG, a))
     m.setR(3, (INT, M32))
     ncells = 2 if len(ops) > 3 and 'bb_susp_r04_one' not in pimf.INJECTED else 1
-    m.jump(m.pc + ncells)
+    if ncells == 1 and 'bb_susp_dcode_next' not in pimf.INJECTED:
+        # the next instruction as the A stage left it in R04: for a D-code
+        # cell (pc 2c0, b_add's second suspension, OBSERVED ipl:boot/0
+        # 199293807, F4 thirty-third milestone) decision 25's continuation,
+        # not pc + 1.  Injection 'bb_susp_dcode_next' (pc + 1)
+        m.jump(pimf.a_stage_r04(m.pc)[1])
+    else:
+        m.jump(m.pc + ncells)
     raise pimf.InstrEnd()
 
 
@@ -583,18 +597,26 @@ def collect_value_3000(m):
         collect_long_vector(m, w)
         return
     if w[0] == VECT0 + 2:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199289569, HELD 3010
+        # 3028 3074, R19 a REFo after the refill): both words stamped
+        # VECT0x, not R19's own tag (193117215's was VECT0x already).
+        # Injection 'cval_v1_stamp_off' (R19's tag kept)
         h = m.R(0x19)
-        m.setM(w[1], h)
-        m.setR(0x19, (h[0], w[1]))
+        t = h[0] if 'cval_v1_stamp_off' in pimf.INJECTED else VECT0 | 1
+        m.setM(w[1], (t, h[1]))
+        m.setR(0x19, (t, w[1]))
         return
-    if w[0] == VECT0 + 12 or w[0] == VECT0 + 8 and 'cval_v4_off' not in pimf.INJECTED \
+    if w[0] == VECT0 + 10 and 'cval_v5_off' not in pimf.INJECTED or w[0] == VECT0 + 12 or w[0] == VECT0 + 8 and 'cval_v4_off' not in pimf.INJECTED \
             or w[0] == VECT0 + 6 and 'cval_v3_off' not in pimf.INJECTED:
         # (a VECT3o: F4 twenty-first milestone, OBSERVED ipl:boot/0 5839,
         # HELD 7 words 3010 302c 3078-307c: onto (10 : 3); injection
         # 'cval_v3_off')
         # (a VECT4o: F4 nineteenth milestone, OBSERVED ipl:boot/0 4604, HELD
         # 7 words 3010 302e 3078-307c: onto (10 : 4) the same; injection
-        # 'cval_v4_off'.  VECT2o / 3o / 5o NOT run)
+        # 'cval_v4_off')
+        # (a VECT5o: F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 199289652, HELD 7 words 3010 3030 3078-307c: onto (10 : 5) the
+        # same; injection 'cval_v5_off')
         head = 0xa0000000 + (w[0] - VECT0) // 2
         old = m.M(head)
         m.setM(head, (VECT0 | 1, w[1]))

@@ -268,6 +268,14 @@ def guard_operand(m, r, keep_list_ref=False):
             free_refo(m, refs[0], FREE_STAMP)
             m.refo_fail = True          # 3940's own end word: R04 := R11, not + 1
             return v
+        if m.name == 'wait_vector_0' and len(refs) == 1 and refs[0][0] == REF and v[0] == VECT0 \
+                and 'wv0_refo_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 199289993, HELD
+            # 2 words 39e2 39e3): {} through one REFo: the same collection.
+            # Injection 'wv0_refo_off' (the old raise)
+            m.setA(r, v)
+            free_refo(m, refs[0], FREE_STAMP)
+            return v
         raise Unreached('%s through %s, not run' % (m.name, fmt(refs[0])))
     return v
 

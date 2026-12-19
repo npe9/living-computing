@@ -88,6 +88,12 @@ SLIT_TESTERS = {'create_shoen', 'create_profiling_shoen', 'apply', 'apply_spying
 # (u3e 1150 execute, 1150.1 proceed at cell 201): these routines take the
 # flag themselves (execute_slit, proceed_slit)
 SLIT_ARMS = {'execute', 'proceed', 'enqueue_goal', 'execute_external',
+             # (thirty-third: OBSERVED ipl:boot/0 199292911, HELD 415 words
+             # .. 4c10 4c11 4c18 4c19 4c12 ..: the event leaves it as it is)
+             'enqueue_goal_external',
+             # (its suspension with the event pending: 199294507; the direct
+             # arm still raises on pstr, f4.py)
+             'enqueue_goal_to_processor',
              'suspend',     # (F4 thirty-first milestone: suspend_1c08's own test)
              'enqueue_goal_with_priority'}  # (thirty-third: its own test, pstr bit 18)
 
@@ -861,6 +867,8 @@ def enqueue_goal_external_4c0d(m):
     # F4 fourteenth milestone (OBSERVED, ipl:boot0 1700: 4c0d 4c2f 4c30,
     # 17 words): a filled cache field is taken as execute_external's is.
     # Injection 'egx_cached_off'
+    if m.s.flags.get('slit_check') and 'egx_slit_off' in INJECTED:
+        raise Unreached('enqueue_goal_external: a slit event pending, its event arm not run')
     code = external(m, cached='egx_cached_off' not in INJECTED)
     enqueue(m, m.x, code)
     if 'egx_w10_off' not in INJECTED:
@@ -1212,6 +1220,14 @@ def execute_external_4cdc(m):
             m.w10 = (COD, code)
         return execute_slit(m, code)
     crr = m.R(0x15)
+    if (crr[1] <= 2 or crr[1] & 0x80000000) and 'eex_runout_off' not in INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 62354854, crr 1,
+        # HELD 43 words 4cdc 4c2f 4c30 4cdd-4ce3 4cf2 4cf4 ..): 4cde takes
+        # the sign as execute's 4cc1: the run-out, the goal requeued, W10
+        # := {COD, code} (4ce3).  Injection 'eex_runout_off' (crr - 2, the
+        # code)
+        m.w10 = (COD, code)
+        return execute_slit(m, code, runout=True)
     # F4 twenty-second milestone (OBSERVED MODEL-STARTED, f4_segments 1282
     # +3105 and 2023 +2365: an INTo crr, held 00:..): crr - 2 keeps the
     # tag, as proceed's.  Injection 'eex_crr_goal' (GOAL always)

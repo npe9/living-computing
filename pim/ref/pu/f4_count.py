@@ -1635,6 +1635,8 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # INFERENCE, word-scoped
             ('merger_out_adf3', {0x3d4d}, 'ADF3_WORDS'),
             ('bb_susp_frame_p2c', {0x1ae5}, 'END_PENDING_FRAMES'),
+            # add_extended's y (boot/0 199293725: 29c9 'call 0d88', return 29ca)
+            ('bb_susp_frame_addx', {0x29ca}, 'END_PENDING_FRAMES'),
             # enqueue_goal_to_processor's (boot/0 199286583): 4c68 'call
             # 4caa', 4caa 'call 0d87', then 4d83 'call 4e9c' and 4e9c 'call
             # 4e84', whose D-code goal arm 4dbd-4dd3 jumps back into 4d86
@@ -1651,6 +1653,19 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # the alarm's event arm (pstr bit 23; boot/0 199288014): 21f2
             # tests the next pstr bit as 21ed
             ('alarm_shift', {0x21f2}, 'GSET_SHIFT_WORDS'),
+            # the FEP's DISCONNECT (boot/0 199289583): 65d7 'return if' 65d6's
+            # condition (no command waiting) forms its own CNDF 9 (the tag
+            # ATOMx, a record) for 65d8's jump to the send 60b6, not the
+            # trap 65d9
+            ('disconnect_j1', {0x65d7}, 'J1_CNDF_WORDS'),
+            # the D-code goal's parent record with the slit event pending
+            # (boot/0 199294507): 4ede 'return if' 4edd's condition (no
+            # event) forms its own CNDF 3 (pstr's bit 18, as 4c92's) for
+            # 4ee1's return
+            ('dcode_goal_slit_j1', {0x4ede}, 'J1_CNDF_WORDS'),
+            # its IDENTIFY (boot/0 199289696): 6278 'return if' the list's
+            # end (6277) likewise tests the tag ATOMx for 6279's jump
+            ('identify_j1', {0x6278}, 'J1_CNDF_WORDS'),
             ('timer_ecr', {0x2a16, 0x2a17, 0x2a24, 0x2a26}, 'ECR_WRITE_WORDS'),
             ('wv_const', {0x3569}, 'ALU_CONST_EM2_SHARED_WORDS'),
             # and its JMPF 8: 'goto 3575 if' 3568's condition (rassy's arm
@@ -2223,7 +2238,9 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
 # F4 sixteenth milestone: entry-scoped S-stage rules (setup.py, INFERENCE,
 # inert outside F4): name -> (setup set, the entry)
 F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
+            'gbv_direct_mrb': ('S_DIRECT_MRB_ODPF4_ENTRIES', 'get_bound_value'),  # 199293709
             'gbv_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_bound_value'),
+            'wat_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'wait_atom'),    # 199294950, a LISTo held directly
             'gat_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_atom'),    # 199126059, the atom held directly
             # F4 twenty-ninth milestone: wait_value's ODPF 6 ODSF 2 entry
             # (38d2) on an operand held directly, MAR1 := its value field,
@@ -2779,7 +2796,12 @@ BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               # (3 in, 1 out): 2f3 := jump 26e, the instruction at 26e /
               # 26f, get_value 270, proceed 271 (free: named by no S2
               # immediate, f4_ahead2 dsites)
-              0xf3: dict(name='predicate_to_code', form='jump', at=0x26e)}
+              0xf3: dict(name='predicate_to_code', form='jump', at=0x26e),
+              # (272-276 are DCODE_TO_PROC's below) add_extended on a REFo to
+              # an unbound Y (boot/0 199293725), a two-cell instruction (2
+              # in, 2 out): 2b2 := jump 277, the instruction at 277 / 278,
+              # get_value 279 / 27a, proceed 27b (free, as 26e)
+              0xb2: dict(name='add_extended', form='jump', at=0x277)}
 
 # F4 thirty-third milestone: enqueue_goal_to_processor on an unbound N
 # (boot/0 199286583).  The held words (4d80-4dcf) make the goal's arguments
@@ -2968,6 +2990,12 @@ def reply_wanted(m):
     """None, or (rec, why): the command a reply is laid for at this idle,
     why None when its reply is laid, else the reason it is not"""
     head = m.s.mem.get(SCSI_CONNECTED)
+    if (not head or head[0] != 3) and EVENTS.get('disconnected'):
+        # (F4 thirty-third milestone: no command connected, one or more the
+        # FEP has disconnected: reselect())
+        e = [m.s.mem.get(NET_ENTRY + k, (0, None))[1] for k in range(4)]
+        return EVENTS['disconnected'][0], \
+            None if e[0] == e[2] == e[3] == NET_AT else 'the network entry not drained (%s)' % e
     if not head or head[0] != 3:
         return None
     rec = head[1]
@@ -3022,7 +3050,23 @@ def fep_device():
                     lfile.file_words(name[len(ref_scsi.DIR):]))
             return ref_scsi.FILES[name]
         return None
-    return fepm.Fep(open_file)
+
+    # F4 thirty-third milestone: after the link the kernel asks too.  Its
+    # files and directories are longrun_ipl's go phase's (kernel_file,
+    # home_listing: the held object files as pimos:NAME, the OURS home
+    # directory), and its getb counts 16-bit characters (getb_unit 2, OURS,
+    # 2026-11-24, longrun_ipl.go) where the IPL's counts bytes: the unit
+    # follows the file opened last (the IPL has closed its own by then)
+    import longrun_ipl as LR
+
+    def any_file(path):
+        got = open_file(path)
+        dev.getb_unit = 2 if got is None else 1
+        if got is not None:
+            return got
+        return LR.kernel_file(path)
+    dev = fepm.Fep(any_file, list_dir=LR.home_listing)
+    return dev
 
 
 def fep_answer(m, rec):
@@ -3155,12 +3199,24 @@ def deliver_reply(p, m):
     -> None, or the reason no reply is laid (the FEP model holds it)"""
     if not NO_REPLY[0]:
         pkts = TUR_REPLY
-        rec = m.s.mem[SCSI_CONNECTED][1]
         import fep as fepm
+        head = m.s.mem[SCSI_CONNECTED]
+        if head[0] != 3:
+            recs = list(EVENTS['disconnected'])
+        else:
+            recs = [head[1]]
+        got = None
         try:
-            got = fep_answer(m, rec)
+            for rec in recs:
+                got = fep_answer(m, rec)
+                if got is not None:
+                    break
         except fepm.FepError as e:
             return 'the FEP model refuses the command %08x: %s' % (rec, e)
+        if got is None and head[0] == 3 and m.s.mem[SCSI_WAITING][0] == 3 and not NO_DISCONNECT[0]:
+            # the FEP lets the bus go (DISCONNECT below)
+            EVENTS.setdefault('disconnected', []).append(rec)
+            return lay_packets(p, m, (DISCONNECT,))
         if got is None and fire_alarm(p, m):
             return None
         if got is None and not NO_FEP_EVENT[0] and EVENTS['fep'].idle():
@@ -3168,13 +3224,47 @@ def deliver_reply(p, m):
             # armed: the FEP's next scripted event (fep.py's, OURS: the
             # login) answers a held request, as longrun_ipl.go does; the
             # command is then asked again.  Injection 'fep_event_off'
-            got = fep_answer(m, rec)
+            for rec in recs:
+                got = fep_answer(m, rec)
+                if got is not None:
+                    break
         if got is None:
             return 'the FEP model holds the command %08x (fep.py: no reply queued)' % rec
         if got[0] != 0:
             return 'the FEP model answers the command %08x with result %d: not laid' % (rec, got[0])
         if m.s.mem.get(rec + 0xe) == (0, 2) and got[1] and not DATA_IN_STATUS_ONLY[0]:
             pkts = (data_in_packet(got[1]),) + TUR_REPLY
+        if head[0] != 3:
+            EVENTS['disconnected'].remove(rec)
+            pkts = (identify_packet(m, rec),) + pkts
+    return lay_packets(p, m, pkts)
+
+
+# F4 thirty-third milestone: the FEP disconnects.  At ipl:boot/0 199289582
+# the RECEIVE (the READ, nothing to give yet) is connected and the next SEND
+# waits behind it on (10 : 56): on one SCSI bus the target must let the bus
+# go before the SEND can reach it.  The held receiver has the arms: message
+# 04 (DISCONNECT, 65b4 -> 65d2-65d8: the record onto (10 : 5a), the next
+# waiting command sent) and a message of 80 or more (IDENTIFY, 65bd-65c6:
+# the record found on (10 : 5a) by unit and LUN and connected again).  The
+# bench lays message 04 when the FEP model holds the connected command and
+# another waits, and IDENTIFY with the reply once fep.py has one and no
+# command is connected.  OURS: the timing and that it only disconnects then;
+# the message bytes are SCSI's (bsc_scsi_const.psl.c), the layout TUR_REPLY's.
+# Injections 'disconnect_off'
+SCSI_WAITING = 0xa0000056
+NO_DISCONNECT = [False]
+DISCONNECT = (0x00, 0x00, 0x1d, 7, 0x04, 0x00, 0x00)
+
+
+def identify_packet(m, rec):
+    unit, lun = m.s.mem[rec + 9][1], m.s.mem[rec + 0xa][1]
+    return (0x00, 0x00, 0x1d, 7, 0x80 | unit << 3 | lun, 0x00, 0x00)
+
+
+def lay_packets(p, m, pkts):
+    """the packets into PE 0's network entry and the wake, on both sides"""
+    if not NO_REPLY[0]:
         for a, v in reply_cells(pkts).items():
             p.mem[a] = v
             m.s.mem[a] = v
