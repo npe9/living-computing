@@ -137,6 +137,18 @@ def unify(m, a, b):
         if kb == 'var' and ka == 'value' and len(rb) == 2 and rb[0][0] == REF \
                 and rb[1][0] == REF and 'gv_var_chain_free_off' not in pimf.INJECTED:
             free_refo(m, rb[0], VECT1o)
+        # F4 thirty-second milestone (OBSERVED ipl:boot/0 79008909, the
+        # suspended set_vector_element's get_value at 254: A[x] a value
+        # held directly, A[y] three REFo to an unbound variable, HELD 26
+        # words 38b0-38b3 0c0c 0c15 0e38 0e75, 0e60 0e3d-0e40 twice, 0e72
+        # 0c0d 0c0e 0802 0848 0849 08d0 09d0): every cell but the last
+        # freed in chain order (0e3d, R19 := {VECT1o, cell}), as
+        # gv_vv_chain3's, then the bind.  INFERENCE (one case).  Injection
+        # 'gv_var_chain3_free_off'
+        elif kb == 'var' and ka == 'value' and len(rb) >= 3 and all(r[0] == REF for r in rb) \
+                and 'gv_var_chain3_free_off' not in pimf.INJECTED:
+            for r in rb[:-1]:
+                free_refo(m, r, VECT1o)
     if ka == 'var' and kb == 'value':
         bind(m, wa, ra, wb)
     elif kb == 'var' and ka == 'value':
@@ -314,6 +326,19 @@ def unify(m, a, b):
         # HELD for this shape (REFx written: both sides' REFx agree, which
         # one decides it is not separated, INFERENCE).  Injection
         # 'gv_xrefx_hook_yrefx_off' (the old raise)
+        m.setM(wa[1], (REFx, wb[1]))
+    elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
+            and ra[0][0] == REFx and len(rb) == 2 and rb[0][0] == REF and rb[1][0] == REFx \
+            and wa[1] != wb[1] and 'gv_xrefx_var_yrefx_off' not in pimf.INJECTED:
+        # F4 thirty-second milestone (OBSERVED ipl:boot/0 68447926, HELD 22
+        # words 38a4-38a6 38af 0c12 0c15 0e38 0e75 0e61 0e77-0e79 0e92 0c13
+        # 0c14 0801 0950 0951 2e0f 2e00 2e6f 2e70): A[x] one REFx away from
+        # its variable, A[y] a REFo to a REFx to an unbound one: the same
+        # words as gv_xrefx_hook_yrefx above with 0950 / 0951 (the UNDF
+        # row) for 0954 / 0955.  A[y]'s walk takes the REFx row and frees
+        # nothing; [A[x]'s cell] := {REFx, A[y]'s variable's cell} (2e6f,
+        # 2e70 the MRB).  INFERENCE (one case).  Injection
+        # 'gv_xrefx_var_yrefx_off' (the old raise)
         m.setM(wa[1], (REFx, wb[1]))
     elif ka == 'hook' and kb == 'var' and m.name == 'get_value' and len(ra) == 2 \
             and ra[0][0] == REF and ra[1][0] == REF and len(rb) == 1 and rb[0][0] == REF \

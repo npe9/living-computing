@@ -24,6 +24,12 @@ def retag_r19(m):
 # REFs (REFo or REFx).  Any other end raises
 RV_SHARED_RUN = {0x00, 0x02, 0x03, 0x04, 0x05, 0x08, 0x0a, 0x0b, 0x0e, 0x0f, 0x14, 0x15, 0x16, 0x17, 0x1c,
                  0x18, 0x1d, 0x1e}
+# F4 thirty-second milestone (OBSERVED ipl:boot/0 87178206, an MRB-on R02,
+# the cell a REF to a VECT5o, HELD 8 words 34a0 34a1 349c 349d 3460 349c
+# 349d 346d): row 346d, A[x] and the cell := {VECT5x, ..}, the pointer
+# with its MRB on as the other pointer rows.  INFERENCE (one case).
+# Injection 'rv_shared_1a_off'
+RV_SHARED_RUN.add(0x1a)
 
 
 def rv_shared(m, sp, c):
@@ -47,7 +53,8 @@ def rv_shared(m, sp, c):
     if n > 2 and (w[0] & ~1 not in (INT, ATOM) or 'rv_shared_chain3_off' in pimf.INJECTED):
         raise Unreached('read_variable (shared): a chain of %d REFs, not run' % n)
     if w[0] not in RV_SHARED_RUN or 'rv_shared_rows_off' in pimf.INJECTED and w[0] not in (0, 2, 3) \
-            or w[0] == 0x1c and 'rv_shared_1c_off' in pimf.INJECTED:   # (1c: f4_segments 1282 / 2023, F4 twenty-third)
+            or w[0] == 0x1c and 'rv_shared_1c_off' in pimf.INJECTED \
+            or w[0] == 0x1a and 'rv_shared_1a_off' in pimf.INJECTED:   # (1c: f4_segments 1282 / 2023, F4 twenty-third)
         raise Unreached('read_variable (shared, 349c): the end %s, that row not run' % fmt(w))
     if w[0] in (UNDF, 0x0a, 0x0b):
         if last is None:
@@ -307,6 +314,23 @@ def read_variable_34a0(m):
             m.setA(m.x, v)
             m.setM(sp[1], v)
             retag_r19(m)
+        elif t[0] == REF and m.M(t[1])[0] == REF | 1 and refx_chain_atomic(m, m.M(t[1])) is not None \
+                and 'rv_chain2_refx_atomic_off' not in pimf.INJECTED:
+            # F4 thirty-second milestone (OBSERVED ipl:boot/0 87173880, a
+            # REFo to a REFo to a chain of three REFx to an atomic value,
+            # HELD 22 words 34a0-34a2 3498 3499 3440 3498 3499 3441 3456
+            # 3457, 3461 349c 349d x3, 3465 3459): both REFo cells pushed
+            # (3499 twice), then 3456 / 3457 put the second cell's REFx
+            # back and undo its push (as rv_refo_refx_atomic's): only the
+            # first cell freed (as rv_chain2_atomicx's); the REFx walk to
+            # the value; A[x] and the cell := it with its MRB off (3459).
+            # INFERENCE (one case).  Injection 'rv_chain2_refx_atomic_off'
+            # (the old raise)
+            v = refx_chain_atomic(m, m.M(t[1]))
+            m.setA(m.x, v)
+            m.setM(sp[1], v)
+            retag_r19(m)
+            free_refo(m, c, FREE_STAMP)
         elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x0c, 0x28):
             # (0x0c MHOOK only under 'rv_mhook_off' / 'read_hooked_off':
             # the arm above)

@@ -1038,6 +1038,14 @@ def _pk_scsi(m, a):
             # completion).  Injection 'scsi_deq_last_off' (the old write)
             m.setM(SCSI_QUIET[2], (pimf.ATOM, 0))
         scsi.fep_send(m, waiting)
+        # F4 thirty-second milestone (OBSERVED ipl:boot/0 90964564, the
+        # first such send after new_module left R0e = R1a: HELD .. 6621-6623
+        # 60b6 65f5 .. 65fe 65ff 60b7 .. 6606-660d 60b9 ..): 65ff and 660d
+        # (DSTF e, no source) write R0e := {INT, 0}, as scsi_command's own
+        # send does (scsi.py).  INFERENCE (mekbn, one case).  Injection
+        # 'scsi_wait_r0e_off'
+        if 'scsi_wait_r0e_off' not in pimf.INJECTED:
+            m.setR(0xe, (INT, 0))
 
 
 def _data_in_check(m, rec):
@@ -1305,6 +1313,17 @@ def crr_runout(m, g):
             m.setM(CELL9, (c9[0], c9[1] + 1))
             h(m, a)
             n += 1
+    if m.s.w1f[1] == pimf.PSTR_HIGH_PRIO and not budget and 'runout_exit_high_off' not in pimf.INJECTED:
+        # F4 thirty-second milestone (OBSERVED ipl:boot/0 114192942, the
+        # run-out with the slit event pending: its packets, %request_
+        # resource 4811 -> 13bf and %supply_resource 4812 -> 1000 -> 1060-
+        # 1064, woke a goal above the current priority; HELD .. 4822-4825
+        # 21f8-21ff 22de 21bb-21c1 22df-22e1 21c2-21c5 22e2 22e3 2200-2204
+        # 339f 33a0 2205-2208 220f-2215 2250-2279 1312 .. 2216-2224): the
+        # packet arm's high exit (_arm_exit_high) with R13 already 0
+        # (2190), so the new top's foster parent is loaded.  INFERENCE (one
+        # case).  Injection 'runout_exit_high_off' (the old raise)
+        return _arm_exit_high(m, (pimf.HOOK, g), top, m.R(0x13), runout=True)
     if m.s.w1f[1] and not budget:
         raise Unreached('the run-out: pstr %08x left, not run' % m.s.w1f[1])
     if not budget or 'runout_budget_clear' in pimf.INJECTED:
@@ -1428,7 +1447,7 @@ def _arm_body(m, g, top, fp):
     pimf.dispatch(m, top[1])
 
 
-def _arm_exit_high(m, g, top, fp):
+def _arm_exit_high(m, g, top, fp, runout=False):
     """the packet arm's exit with pstr bit 16 set (4825 -> 21f8-21fb, then
     proceed_slit's switch, 22de-22e3, 2200-2208, 339f-33a0): the current
     entry (R12's) := R14's top, R14 := the higher entry's (hpr) top, pstr
@@ -1454,12 +1473,21 @@ def _arm_exit_high(m, g, top, fp):
     m.setR(0x10, t2)
     a = t2[1]
     c2 = m.M(a + 14)
+    st_ok = (INT, 0)
+    if runout:
+        # from crr_runout (thirty-second milestone): the foster parent read
+        # as the run-out's dispatch reads it (runout_fp; its state's low 16
+        # bits, runout_fp_state_low16)
+        c2 = runout_fp(m, c2)
+        st2 = c2 and m.M(c2[1] + 1)
+        if st2 is not None and st2[0] == INT and st2[1] & 0xffff == 0:
+            st_ok = st2
     if c2 == fp:
         if m.M(fp[1] + 1) != (INT, 0) or m.M(fp[1] + 7) != pimf.NIL:
             raise Unreached('the packet arm: R13\'s state %s, not run' % fmt(m.M(fp[1] + 1)))
         fp_load(m, fp[1])
         return pimf.dispatch(m, a)
-    if c2 is None or c2[0] != pimf.FPREC or m.M(c2[1] + 1) != (INT, 0) \
+    if c2 is None or c2[0] != pimf.FPREC or m.M(c2[1] + 1) != st_ok \
             or m.M(c2[1] + 7) != pimf.NIL:
         raise Unreached('the packet arm: the goal\'s foster parent %s (state %s), not run'
                         % (fmt(c2), fmt(c2 and m.M(c2[1] + 1))))

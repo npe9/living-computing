@@ -213,7 +213,7 @@ endfunction
 function Bool wLongEm1FreeW(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0e0b, 'h3443, 'h3452, 'h3c5e, 'h3da2, 'h4c60: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS base
   Bool blt = False;  // @ LONG_EM1_FREE_W_WORDS blt
-  Bool fam = case (u) 'h0ddb, 'h0e02, 'h0e08, 'h0e09, 'h0e0a, 'h0e0d, 'h0e10, 'h3347, 'h3364, 'h3457, 'h511c, 'h560f, 'h572e: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
+  Bool fam = case (u) 'h0ddb, 'h0e02, 'h0e08, 'h0e09, 'h0e0a, 'h0e0c, 'h0e0d, 'h0e10, 'h3347, 'h3364, 'h3457, 'h511c, 'h560f, 'h572e: True; default: False; endcase;  // @ LONG_EM1_FREE_W_WORDS fam
   Bool pkt = False;  // @ LONG_EM1_FREE_W_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction

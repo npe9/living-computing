@@ -129,6 +129,13 @@ NV_SMALL_RUN = {1, 2, 3, 4, 5, 6}            # new_vector's small sizes run (F4 
 # 1e83 1e89: five cells off (10 : 5), the fill loop run as 6's, R03 run out;
 # injection 'nv_small5_off')
 NV_CLASS_RUN = {8, 9, 16, 17, 32, 64, 128, 0x93, 0x9f}   # (twenty-sixth: 9 at 10758096, HELD 50 words, off R1b as 16, injection 'nv_class9_off')
+# F4 thirty-second milestone (OBSERVED ipl:boot/0 129454089, new_vector 7,
+# HELD 60 words 1e7a 0d87 .. 1f0b-1f0d 1e37 333e 333f 3343-3346 1e81
+# 1f0e-1f12 1f12 x3 1f13 1f14 1f17 1e82-1e84 3331-3333 3343-3347 3366
+# 3367 x6 3368-336a 1e85-1e88): as 8, the body off its sized list (10 : 7)
+# (1f0d's multiway row 1e37), filled, then the header off (10 : 3) (here
+# empty: the sized refill).  INFERENCE (one case).  Injection 'nv_class7_off'
+NV_CLASS_RUN.add(7)
 # (twenty-fifth: 93 at 1115801, 9f at 1405728, off (10 : d))        # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b; 64 at 629570, off (10 : b))
 VECT0 = 0x10
 
@@ -162,6 +169,17 @@ def new_vector_1e7a(m):
     if w[0] != INT:
         raise Unreached('new_vector of %s' % fmt(w))
     n = w[1]
+    if n == 0 and 'nv_small0_off' not in pimf.INJECTED:
+        # F4 thirty-second milestone (OBSERVED ipl:boot/0 61320735, HELD 23
+        # words 1e7a 0d87 0d8e 0d91 1e7b-1e80 1ee8-1eea 1f0b-1f0d 1e30 1e81
+        # 1f0e 1f0f 1e82 1e83 1e89): 1f0d's multiway goes to 1e30 (no cell
+        # taken; 1e31 is size 1's R19 pop, 1e32 size 2's), 1f0e R03 := n
+        # and 1f0f returns before the fill loop's decrement, so R03 := 0
+        # (not n - 1 as for 1-3); A[y] := {VECT0o, 0}, an empty vector.
+        # INFERENCE (one case).  Injection 'nv_small0_off' (the old raise)
+        m.setR(3, (INT, 0))
+        m.setA(m.y, (VECT0, 0))
+        return
     if n in NV_SMALL_RUN and 'nv_small_off' not in pimf.INJECTED \
             and not (n == 6 and 'nv_small6_off' in pimf.INJECTED) \
             and not (n == 4 and 'nv_small4_off' in pimf.INJECTED) \
@@ -194,7 +212,8 @@ def new_vector_1e7a(m):
         return
     by_rule = 17 <= n <= 256 and n not in NV_CLASS_RUN and 'nv_class_rule_off' not in pimf.INJECTED
     if (n in NV_CLASS_RUN or by_rule) and 'nv_class8_off' not in pimf.INJECTED \
-            and not (n == 9 and 'nv_class9_off' in pimf.INJECTED):
+            and not (n == 9 and 'nv_class9_off' in pimf.INJECTED) \
+            and not (n == 7 and 'nv_class7_off' in pimf.INJECTED):
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 69631, new_vector
         # 8, HELD 53 words 1e7a-1e80 1ee8-1eeb 1f07-1f0a 1e3d 3340-3346 1e81
         # 1f0e-1f17 1e82-1e88): the body of n cells off the size class
@@ -203,7 +222,7 @@ def new_vector_1e7a(m):
         # A[y] := {VECT, header}; R03 := 5 (the sized pop).  No cell past
         # the body (the 400-multiple arm's nv_top).  Only n = 8 run; 4 .. 7
         # and 9 .. 16 NOT run.  Injection 'nv_class8_off' (the old raise)
-        if n == 8:
+        if n in (8, 7):
             body = m.popn(n)
         elif n in (32, 17):
             # F4 twenty-fourth milestone (OBSERVED ipl:boot/0 697697, HELD
