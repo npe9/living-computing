@@ -32,6 +32,21 @@ or no manifest runs from the start as before.  A question that is not a
 membership test (len, iteration, ...) is recorded as '*': every name's
 first question.
 
+Other injections (F4 thirty-third milestone: with the stop at 200M a run
+from the start takes hours) resume in the same way, on other questions
+kept in FIRSTQ (f4_count.ckpt_questions names each injection's):
+  'w:hhhh'      the held word's first execution (note): a word-scoped
+                reading (F4_STROP, 'off_*') is asked only there (the word
+                before it is taken too);
+  'k:SET:key'   the first time the S stage's set SET held key when asked
+                (KeyLog; F4_SETUP's entries, and pu.py's frames set
+                END_PENDING_FRAMES, asked at an end with a call pending);
+  's:kind'      kind's first suspension (4e84 executed: decision 25's
+                cells are read there first).
+An injection that lays other cells at the start (or none) is resumed on
+the checkpoint with those cells put as its own start has them
+(start_cells, patch).
+
 Verified (f4_count --ckpt-verify): each checkpoint resumed to the end
 gives the full run's summary exactly."""
 import glob
@@ -51,6 +66,81 @@ EVERY = int(os.environ.get('F4_CKPT_EVERY', '1000000'))
 STEP = [0]          # the loop's instruction count (0-based), set at each step
 FIRSTQ = {}         # name -> the first step asking about it (QueryLog)
 ALL = '*'
+
+
+def note(n, trace, kind):
+    """instruction n ran the held words in trace (a recording run)"""
+    for u, _x in trace:
+        if u not in WORDS:
+            WORDS[u] = n
+        if u == 0x4e84 and kind not in SUSPENDED:
+            SUSPENDED[kind] = n
+
+
+WORDS, SUSPENDED = {}, {}       # upc / kind -> the first instruction
+
+
+class KeyLog(set):
+    """a setup.py set during a recording run: the first instruction at
+    which each member was asked for and found"""
+    name = None
+
+    def __contains__(self, k):
+        if not set.__contains__(self, k):
+            return False
+        q = 'k:%s:%r' % (self.name, k)
+        if q not in FIRSTQ:
+            FIRSTQ[q] = STEP[0]
+        return True
+
+
+def key_logs(mod, names):
+    """mod's sets of those names made KeyLogs (after start())"""
+    for n in names:
+        s = getattr(mod, n)
+        assert type(s) is set, n
+        k = KeyLog(s)
+        k.name = n
+        setattr(mod, n, k)
+
+
+LOW = 1 << 16           # the start's OURS cells are below it, or past 32 bits
+
+
+def start_cells(p):
+    """{address: word} of the start's low cells (and the timer's)"""
+    return {a: tuple(w) for a, w in p.mem.items() if a < LOW or a > 0xffffffff}
+
+
+def start_sig(p):
+    """a digest of the rest of the start's state: an injection whose start
+    differs there is not resumed"""
+    h = hashlib.sha256()
+    for a in sorted(p.mem):
+        if not (a < LOW or a > 0xffffffff):
+            h.update(('%x %r\n' % (a, tuple(p.mem[a]))).encode())
+    for d in (p.r, p.w, p.an, p.flags):
+        it = d.items() if hasattr(d, 'items') else enumerate(d)
+        h.update(repr(sorted((k, repr(v)) for k, v in it if k != 'GMI')).encode())
+    return h.hexdigest()
+
+
+def patch(p, m, base, own):
+    """the checkpoint (p, m) of the run whose start had the cells base, as
+    the run whose start has the cells own -> the number of cells changed"""
+    n = 0
+    for a in sorted(set(base) | set(own)):
+        if base.get(a) == own.get(a):
+            continue
+        n += 1
+        for mem in (p.mem, m.s.mem):
+            if mem.get(a) != base.get(a):
+                raise ValueError('f4_ckpt: cell %x changed before the checkpoint' % a)
+            if a in own:
+                mem[a] = own[a]
+            else:
+                mem.pop(a, None)
+    return n
 
 
 class QueryLog(set):
@@ -136,6 +226,8 @@ class Recorder:
         os.makedirs(self.tmp)
         self.saved = []
         FIRSTQ.clear()
+        WORDS.clear()
+        SUSPENDED.clear()
         assert not set.__len__(pimf.INJECTED), 'a recording run with an injection'
         # made BEFORE start(): a name asked during the start (apply_families,
         # the u3e boot) is recorded at 0, so no checkpoint is used for it
@@ -143,10 +235,12 @@ class Recorder:
         pimf.INJECTED = QueryLog()
         self.digs = None
 
-    def loaded(self):
+    def loaded(self, p=None):
         """after start(): the code as this run loaded it (a file edited
         during the run, checked again at the end, leaves no set)"""
         self.digs = digests(module_paths())
+        self.cells = start_cells(p) if p is not None else {}
+        self.sig = start_sig(p) if p is not None else ''
 
     def save(self, n, p, m, out, events):
         with gzip.open(os.path.join(self.tmp, _name(n)), 'wb', compresslevel=1) as f:
@@ -166,7 +260,11 @@ class Recorder:
             print('f4_ckpt: %s changed during the run: no checkpoint set kept' % ', '.join(moved))
             return None
         man = dict(pred=list(self.pred), flags=self.flags, every=EVERY, saved=self.saved,
-                   summary=summary, firstq={k: v for k, v in FIRSTQ.items() if isinstance(k, str)},
+                   summary=summary, firstq=dict({k: v for k, v in FIRSTQ.items() if isinstance(k, str)},
+                               **{'w:%04x' % u: v for u, v in WORDS.items()},
+                               **{'s:%s' % k: v for k, v in SUSPENDED.items()}),
+                   start_sig=self.sig,
+                   start_cells=sorted([a, list(w)] for a, w in self.cells.items()),
                    digests=now, fingerprint=fingerprint(now, self.flags))
         with open(os.path.join(self.tmp, 'manifest.json'), 'w') as f:
             json.dump(man, f, indent=0, sort_keys=True)
@@ -190,7 +288,7 @@ def manifest(pred, flags, check=True):
     except (OSError, ValueError):
         return None
     if not isinstance(man, dict) or man.get('flags') != flags \
-            or not all(k in man for k in ('digests', 'fingerprint', 'saved', 'firstq', 'summary')):
+            or not all(k in man for k in ('digests', 'fingerprint', 'saved', 'firstq', 'summary', 'start_cells')):
         return None
     if check and not fresh(man):
         return None
@@ -202,11 +300,17 @@ def fresh(man):
     return fingerprint(digests(man['digests']), man['flags']) == man['fingerprint']
 
 
-def choose(man, name):
-    """the latest checkpoint count C <= the first question about name
+def first(man, names):
+    """the first instruction at which one of the questions names (or '*')
+    was asked, or inf"""
+    return min(man['firstq'].get(k, float('inf')) for k in tuple(names) + (ALL,))
+
+
+def choose(man, names):
+    """the latest checkpoint count C <= the first of the questions names
     (or '*'), or None"""
-    first = min(man['firstq'].get(name, float('inf')), man['firstq'].get(ALL, float('inf')))
-    ok = [n for n in man['saved'] if n <= first]
+    first_ = first(man, names)
+    ok = [n for n in man['saved'] if n <= first_]
     return max(ok) if ok else None
 
 

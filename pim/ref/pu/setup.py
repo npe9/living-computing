@@ -1680,11 +1680,13 @@ def setup(pu, name):
             return start | pu.tgt[nc['TDPF']][data[0] & 63] << 2
         # S_MATCH_MRB_ODPF4 (F4 twenty-first milestone, below): the same
         # match rows for the ODPF 4 entries run
-        m4 = nc['ODPF'] == 4 and base(name) in S_MATCH_MRB_ODPF4 and data[0] == imm | 1 \
-            and data[0] != imm and last is not None
+        # (the sets asked last: f4_ckpt.KeyLog records when an entry first
+        # decides a step)
+        m4 = nc['ODPF'] == 4 and data[0] == imm | 1 \
+            and data[0] != imm and last is not None and base(name) in S_MATCH_MRB_ODPF4
         # S_CHAIN_MATCH_ODPF4 (F4 thirty-third milestone, above)
-        m4 = m4 or nc['ODPF'] == 4 and base(name) in S_CHAIN_MATCH_ODPF4 and data[0] == imm \
-            and last is not None
+        m4 = m4 or nc['ODPF'] == 4 and data[0] == imm and last is not None \
+            and not chain_reports(pu.mem, own, data, pu.tgt[5])[0] and base(name) in S_CHAIN_MATCH_ODPF4
         if data[0] == imm or S_MATCH_MRB_ON and (odpf6 or m4) and data[0] == imm | 1 \
                 and last is not None:
             # S_MATCH_MRB_ON (U3e eleventh step, below): the immediate's
@@ -1713,13 +1715,13 @@ def setup(pu, name):
             if S_OTHER_ROW is None or base(name) in S_OTHER_AT_ENTRY:
                 return start
             return start | S_OTHER_ROW << 2
-        if nc['ODPF'] == 4 and base(name) in S_OTHER_ODPF4_ENTRIES and last is None \
-                and data[0] & ~1 not in (imm & ~1, 0x06) and not data[0] & 1:
+        if nc['ODPF'] == 4 and last is None and data[0] & ~1 not in (imm & ~1, 0x06) \
+                and not data[0] & 1 and base(name) in S_OTHER_ODPF4_ENTRIES:
             # S_OTHER_ODPF4_ENTRIES (F4 sixteenth milestone, above)
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'
             return start | S_OTHER_ROW << 2
-        if nc['ODPF'] == 4 and base(name) in S_DIRECT_MRB_ODPF4_ENTRIES and last is None \
-                and data[0] & ~1 not in (imm & ~1, 0x06) and data[0] & 1:
+        if nc['ODPF'] == 4 and last is None and data[0] & ~1 not in (imm & ~1, 0x06) \
+                and data[0] & 1 and base(name) in S_DIRECT_MRB_ODPF4_ENTRIES:
             # S_DIRECT_MRB_ODPF4_ENTRIES (F4 thirty-third milestone, above)
             pu.flags.update(MRP=mrp_flag(False), COL=False)
             if S_TDAR_ODPF4:

@@ -3286,17 +3286,14 @@ def reply_cells(pkts=TUR_REPLY):
 # OURS.  Injections 'alarm_off', 'alarm_time_still'
 PSTR_ALARM = 1 << 23
 ALARM_VAR, ALARM_COUNT = 0xa0000047, 0x3e
-NO_ALARM = [False]
-ALARM_TIME_STILL = [False]
-NO_FEP_EVENT = [False]
 
 
 def fire_alarm(p, m):
     """True if an alarm was armed and its event is now pending"""
     v = m.s.mem.get(ALARM_VAR)
-    if NO_ALARM[0] or not v or v[0] != pimm.REF:
+    if not v or v[0] != pimm.REF or 'alarm_off' in pimf.INJECTED:
         return False
-    if not ALARM_TIME_STILL[0]:
+    if 'alarm_time_still' not in pimf.INJECTED:
         t = m.s.mem[ECR3A]
         for mem in (p.mem, m.s.mem):
             mem[ECR3A] = (t[0], (t[1] - m.s.mem[ALARM_COUNT][1]) & 0xffffffff)
@@ -3329,13 +3326,14 @@ def deliver_reply(p, m):
                     break
         except fepm.FepError as e:
             return 'the FEP model refuses the command %08x: %s' % (rec, e)
-        if got is None and head[0] == 3 and m.s.mem[SCSI_WAITING][0] == 3 and not NO_DISCONNECT[0]:
+        if got is None and head[0] == 3 and m.s.mem[SCSI_WAITING][0] == 3 \
+                and 'disconnect_off' not in pimf.INJECTED:
             # the FEP lets the bus go (DISCONNECT below)
             EVENTS.setdefault('disconnected', []).append(rec)
             return lay_packets(p, m, (DISCONNECT,))
         if got is None and fire_alarm(p, m):
             return None
-        if got is None and not NO_FEP_EVENT[0] and EVENTS['fep'].idle():
+        if got is None and 'fep_event_off' not in pimf.INJECTED and EVENTS['fep'].idle():
             # F4 thirty-third milestone: the machine idles and no alarm is
             # armed: the FEP's next scripted event (fep.py's, OURS: the
             # login) answers a held request, as longrun_ipl.go does; the
@@ -3369,7 +3367,6 @@ def deliver_reply(p, m):
 # the message bytes are SCSI's (bsc_scsi_const.psl.c), the layout TUR_REPLY's.
 # Injections 'disconnect_off'
 SCSI_WAITING = 0xa0000056
-NO_DISCONNECT = [False]
 DISCONNECT = (0x00, 0x00, 0x1d, 7, 0x04, 0x00, 0x00)
 
 
@@ -3646,18 +3643,31 @@ def ckpt_flags(pred):
                 limit=LIMIT)
 
 
-def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True, record=False, resume=None):
+def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True, record=False, resume=None, cells=None):
     """record: save f4_ckpt checkpoints (a plain --boot run); resume: a
-    checkpoint count to start from (f4_ckpt.load) instead of the start"""
+    checkpoint count to start from (f4_ckpt.load) instead of the start;
+    cells: the recorded run's start cells, where an injection's start has
+    others they are put in the checkpoint (f4_ckpt.patch)"""
     t0 = time.time()
     rec = CK.Recorder(pred, ckpt_flags(pred)) if record else None
     p, m = start(pred)
     if rec is not None:
-        rec.loaded()
+        rec.loaded(p)
+        CK.key_logs(SU, sorted({t_ for t_, _e in F4_SETUP.values()}))
+        CK.key_logs(PU, ['END_PENDING_FRAMES'])
     out0 = None
+    if resume is not None:
+        own = CK.start_cells(p) if cells is not None else None
+        if cells is not None and CK.start_sig(p) != cells['sig']:
+            sys.stderr.write('f4_count: the injected start differs: run from the start\n')
+            resume = None
     if resume is not None:
         ck = CK.load(pred, resume)
         p, m = ck['p'], ck['m']
+        if cells is not None:
+            CK.patch(p, m, cells['cells'], own)
+            if GMI_UNSET[0]:
+                p.flags.pop('GMI', None)
         events_restore(ck['events'])
         out0 = ck['out']
     out = loop(p, m, limit, verbose, idle=pred, ckpt=rec, out0=out0, pcs=pred == BOOT0_ENTRY)
@@ -3780,6 +3790,8 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None, ckpt
             break
         if os.environ.get('F4_TRACE_AT') and str(n) in os.environ['F4_TRACE_AT'].split(','):
             print('TRACE %d %s R11 %r R1b %r' % (n, ' '.join('%04x' % u for u, _x in p.trace), p.r.get(0x11) if hasattr(p.r, 'get') else p.r[0x11], p.r.get(0x1b) if hasattr(p.r, 'get') else p.r[0x1b]))
+        if ckpt is not None:
+            CK.note(n, p.trace, name)
         out['matched'] += 1
         out['words'] += w
         out['kinds'][name] = out['kinds'].get(name, 0) + 1
@@ -3894,6 +3906,16 @@ def _pimf_inj(name):
     fn.__doc__ = 'pimf injection %s' % name
     fn.pimf_name = name     # f4_ckpt: a --boot run of it may resume from a checkpoint
     return fn
+
+
+# the harness's events (F4 thirty-third milestone), asked as pimf's arms are so
+# that f4_ckpt knows when each first decides:
+#   alarm_off         the alarm never goes off
+#   alarm_time_still  its event without the timer moving on
+#   disconnect_off    the FEP never disconnects or identifies
+#   fep_event_off     the FEP's scripted events (the login) never come
+for _n in ('alarm_off', 'alarm_time_still', 'disconnect_off', 'fep_event_off'):
+    injection(_n)(_pimf_inj(_n))
 
 
 for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_any_pe',
@@ -4146,7 +4168,6 @@ def _switch_inj(name, cell, doc):
 _switch_inj('gmi_unset', GMI_UNSET, "GMI's initial flag left without a value (60c7)")
 _switch_inj('toproc_mar1_off', TOPROC_STALE, "ODSF 3's head register not loaded (enqueue_goal_to_processor)")
 _switch_inj('dcode_to_proc_unlaid', NO_DCODE_TO_PROC, "the D-code words 2ff, 272-276 (OURS) not laid")
-_switch_inj('disconnect_off', NO_DISCONNECT, "the FEP never disconnects or identifies")
 
 
 @injection('pmp_pes_zero')
@@ -4222,24 +4243,6 @@ def _inj_ecr10():
 def _inj_ecr3a():
     """the timer cell 3a not laid: system_timer reads it unwritten at 2156"""
     NO_ECR3A[0] = True
-
-
-@injection('alarm_off')
-def _inj_alarm_off():
-    """the alarm never goes off: the run idles at the first wait for it"""
-    NO_ALARM[0] = True
-
-
-@injection('alarm_time_still')
-def _inj_alarm_still():
-    """the alarm's event without the timer moving on"""
-    ALARM_TIME_STILL[0] = True
-
-
-@injection('fep_event_off')
-def _inj_fep_event():
-    """the FEP's scripted events (the login) never come"""
-    NO_FEP_EVENT[0] = True
 
 
 @injection('ecr3a_one')
@@ -4865,6 +4868,38 @@ def injections():
     return 1 if bad else 0
 
 
+# the injections that lay other cells at the start, or leave a flag: the
+# question whose first asking is their first use (f4_ckpt)
+CKPT_CELLS = {'dcode_to_proc_unlaid': ('to_proc_susp_off',),
+              'ecr3a_unlaid': ('system_timer_off', 'set_timer_off', 'alarm_off'),
+              'ecr3a_one': ('system_timer_off', 'set_timer_off', 'alarm_off'),
+              'ecr10_bit11': ('system_timer_off',),     # (2156 tests bit 11; 219e reads the cell for bit 0)
+              'gmi_unset': ('w:60c7',)}
+
+
+def ckpt_questions(name):
+    """the questions (f4_ckpt FIRSTQ) before the first of which the run with
+    injection name is the recorded run, or () (not known: from the start)"""
+    fn = INJECT_FNS[name]
+    if getattr(fn, 'pimf_name', None):
+        return (fn.pimf_name,)
+    if name in CKPT_CELLS:
+        return CKPT_CELLS[name]
+    for d in BB_SUSPEND.values():
+        if name.startswith(d['name'] + '_susp_') and name[len(d['name']):] in (
+                '_susp_unlaid', '_susp_cont_off', '_susp_getv_off'):
+            return ('s:' + d['name'],)
+    if name.startswith('off_'):
+        us = sorted({(t, u) for n, words, t in F4_STROP if n == name[4:] for u in words})
+        if us:
+            return tuple('k:%s:%r' % (t, u) if t == 'END_PENDING_FRAMES' else 'w:%04x' % (u - k)
+                         for t, u in us for k in (0, 1))
+        if name[4:] in F4_SETUP:
+            t, key = F4_SETUP[name[4:]]
+            return ('k:%s:%r' % (t, key),)
+    return ()
+
+
 def ckpt_verify(counts):
     """f4_ckpt: resume --boot from checkpoints (default: the first, the
     middle and the last saved), each in its own process, and compare each
@@ -5129,7 +5164,7 @@ def main(argv):
     # forces it)
     record = use and injected is None and limit == LIMIT and '--from' not in argv \
         and (os.environ.get('F4_CKPT') == 'record' or CK.manifest(pred, ckpt_flags(pred)) is None)
-    resume = None
+    resume = cells = None
     if use and '--from' in argv:
         man = CK.manifest(pred, ckpt_flags(pred), check=not os.environ.get('F4_CKPT_ANY'))
         if man is None:
@@ -5140,15 +5175,18 @@ def main(argv):
         record = False
         sys.stderr.write('f4_count: resumed from checkpoint %d%s\n' % (
             resume, '' if CK.fresh(man) else ' (STALE fingerprint: a probe, not a pin)'))
-    elif use and getattr(injected, 'pimf_name', None):
-        man = CK.manifest(pred, ckpt_flags(pred))
-        resume = man and CK.choose(man, injected.pimf_name)
+    elif use and injected is not None and ckpt_questions(name):
+        man = CK.manifest(pred, ckpt_flags(pred), check=not os.environ.get('F4_CKPT_ANY'))
+        qs = ckpt_questions(name)
+        resume = man and CK.choose(man, qs)
         if resume:
             sys.stderr.write('f4_count: resumed from checkpoint %d (first asked at %s)\n'
-                             % (resume, man['firstq'].get(injected.pimf_name, 'never')))
+                             % (resume, CK.first(man, qs)))
+            if not getattr(injected, 'pimf_name', None):
+                cells = dict(sig=man['start_sig'], cells={a: tuple(w) for a, w in man['start_cells']})
         else:
             resume = None
-    out = run(pred, limit, '-v' in argv, record=record, resume=resume)
+    out = run(pred, limit, '-v' in argv, record=record, resume=resume, cells=cells)
     got = summary(out)
     s = out['stop']
     if s:
