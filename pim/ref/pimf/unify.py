@@ -92,6 +92,14 @@ def unify(m, a, b):
             wb = (wb[0] | 1, wb[1])
         elif kb == 'var' and ka == 'value' and wa[0] == LIST and any(r[0] == REFx for r in ra):
             wa = (wa[0] | 1, wa[1])
+        # (an INTx or ATOMx through a REFx: its MRB dropped, 0940; F4
+        # thirty-third milestone, OBSERVED ipl:boot/0 199398409.  Injection
+        # 'gv_refx_atomicx_off')
+        elif 'gv_refx_atomicx_off' not in pimf.INJECTED:
+            if ka == 'var' and kb == 'value' and wb[0] in (pimf.INT | 1, pimf.ATOM | 1) and rb and rb[-1][0] == REFx:
+                wb = (wb[0] & ~1, wb[1])
+            elif kb == 'var' and ka == 'value' and wa[0] in (pimf.INT | 1, pimf.ATOM | 1) and ra and ra[-1][0] == REFx:
+                wa = (wa[0] & ~1, wa[1])
     if m.name == 'get_value' and 'gv_free_off' not in pimf.INJECTED:
         # F4 fifth milestone (SYNTHETIC on the held words, f4_arms
         # gv_refo_*_refo_var, gv_refo_var_refo_int; OBSERVED MODEL-STARTED
@@ -768,7 +776,10 @@ def bind_mhook(m, var, refs, value, h):
                     m.setM(older[1], back)
                     free4(m, ob)
                     continue
-                if back[0] == MHOOK and older == pimf.NIL \
+                # (the older chain a goal record, {HOOKx, g}, the same: 199355756,
+                # HELD 0ab8 0ab9 0b04; injection 'mhook_mid_hook_off')
+                if back[0] == MHOOK and (older == pimf.NIL or older[0] & ~1 == HOOK
+                                         and 'mhook_mid_hook_off' not in pimf.INJECTED) \
                         and 'mhook_mid_unlink_off' not in pimf.INJECTED:
                     # F4 seventh milestone (f4_arms gv_mh_mid; HELD 0ab0's
                     # case row 0ab8 / 0ab9, ref/pu S2_IMM_WRBF at 0ab8): a
@@ -870,7 +881,7 @@ def merger_bind(m, strm_mrb, c, v):
                 v = merger_vector(m, c, rec, v, parts)
                 if v is None:
                     return
-        if v == pimf.NIL and 'merger_vect_first_nil_off' not in pimf.INJECTED:
+        if (v[0] & ~1, v[1]) == pimf.NIL and 'merger_vect_first_nil_off' not in pimf.INJECTED:
             # (a vector's first element []: the input closed, 3c00 3c6f ..)
             merger_close(m, (REF, c))
             return
@@ -1195,6 +1206,14 @@ def merger_close(m, ref):
         m.setM(o[1], pimf.NIL)
     elif kind == 'hook':
         bind_hook(m, o, refs, pimf.NIL)
+    elif kind == 'merger' and all(r[0] == REF for r in refs) and 'merger_close_merger_off' not in pimf.INJECTED:
+        # (the output another merger's input: that one closed in turn, the
+        # REFo cells before it freed, 0df7; F4 thirty-third milestone,
+        # OBSERVED ipl:boot/0 199389921, HELD 139 words, two mergers deep.
+        # Injection 'merger_close_merger_off')
+        for r in refs[:-1]:
+            free_refo(m, r, VECT1o)
+        merger_close(m, o)
     else:
         raise Unreached('merger close: the output %s (%s), not run' % (fmt(o), kind))
 
@@ -1359,6 +1378,18 @@ def get_nil_3820(m):
     if kind == 'merger' and len(refs) == 1 and refs[0][0] == REF \
             and 'merger_close_off' not in pimf.INJECTED:
         return merger_close(m, w)
+    if kind == 'merger' and len(refs) == 1 and refs[0][0] == REFx \
+            and 'get_nil_merger_refx_off' not in pimf.INJECTED:
+        # (through a REFx: the old input cell := [] MRB on, a new input
+        # closed, 3e35-3e40; F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 199394764, HELD 44 words.  Injection 'get_nil_merger_refx_off')
+        return merger_bind(m, True, w[1], pimf.NIL)
+    if kind == 'value' and (w[0] & ~1, w[1]) == pimf.NIL and (not refs or refs[0][0] == REFx and len(refs) == 1) \
+            and 'get_nil_nil_off' not in pimf.INJECTED:
+        # ([] already: nothing; 199394770, a REFx to it, HELD 10 words 3834
+        # 0cd4 0cd5 0cd7 0d65 3835 0c02 0c03 0c20 0c16.  Injection
+        # 'get_nil_nil_off')
+        return
     if kind == 'merger' and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
             and 'get_nil_merger2_off' not in pimf.INJECTED:
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 66762, 35 held

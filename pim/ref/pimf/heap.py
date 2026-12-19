@@ -111,10 +111,30 @@ def marked(m, n, unbound=False):
             v = m.M(w[1])
             m.setA(n, v)
             return v
-        if unbound and w[0] == REF:
+        # (set_marked_value of a REFo the same as write's: 199352610, HELD
+        # 10 words; injection 'smv_refo_refx_mhook_off')
+        if w[0] == REF and (unbound or 'smv_refo_refx_mhook_off' not in pimf.INJECTED):
             v = (REFx, w[1])
             m.setA(n, v)
             return v
+    if unbound and w[0] == REFx and m.M(w[1])[0] == REFx \
+            and m.M(m.M(w[1])[1])[0] in (UNDF, HOOK, HOOK | 1, MHOOK) and 'wmv_refx2_off' not in pimf.INJECTED:
+        # (two REFx to a variable: A[n] := the second; F4 thirty-third
+        # milestone, OBSERVED ipl:boot/0 199380414, HELD 9 words 323c (3241
+        # 323d 323e) x2 3252 3257.  Injection 'wmv_refx2_off')
+        v = m.M(w[1])
+        m.setA(n, v)
+        return v
+    if unbound and w[0] == REF and m.M(w[1])[0] == REF \
+            and m.M(m.M(w[1])[1])[0] == 0x28 and 'pmv_chain2_merger_off' not in pimf.INJECTED:
+        # (two REFo to a merger's input: the first cell freed, A[n] := the
+        # second, MRB on; F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 199394763, HELD 10 words (3278 3279 327a) x2 327b 3272 3295 3296.
+        # Injection 'pmv_chain2_merger_off')
+        v = (REFx, m.M(w[1])[1])
+        free_refo(m, w, FREE_STAMP)
+        m.setA(n, v)
+        return v
     v, refs = sderef(m, w)
     if v is None or len(refs) > 1:
         raise Unreached('%s of %s' % (m.name, fmt(w)))

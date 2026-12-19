@@ -123,11 +123,30 @@ def vector_element_5011(m):
             # cell freed (R19 := {VECT1o, cell}), the element cell := the
             # value, A[z] := it.  A chain, an unbound element, an MRB-on
             # vector NOT run.  Injection 'velem_deref_free_off'
-            free_refo(m, e, 0x12)
+            # (a value with its MRB on: the cell kept, rows 0e03; OBSERVED
+            # ipl:boot/0 199350068, a STRGx.  Injection 'velem_mrb_kept_off')
+            if not (c[0] < 0x20 and c[0] & 1) or 'velem_mrb_kept_off' in pimf.INJECTED:
+                free_refo(m, e, 0x12)
             m.setM(base + i[1], c)
             m.setA(m.z, c)
             return
-        if c[0] == REF and m.M(c[1])[0] == pimf.MGHOK and 'velem_chain2_off' not in pimf.INJECTED:
+        c2 = m.M(c[1]) if c[0] == REF else None
+        if c2 is not None and c2[0] & ~1 not in (REF, UNDF, pimf.HOOK, MHOOK, pimf.MGHOK) \
+                and not (c2[0] < 0x20 and c2[0] & 1) and 'velem_chain2_value_off' not in pimf.INJECTED:
+            # (two REFo to a value: both cells freed in chain order, 0df7
+            # then 0dfb, the element and A[z] := the value; F4 thirty-third
+            # milestone, OBSERVED ipl:boot/0 199350675, HELD 26 words.
+            # Injection 'velem_chain2_value_off')
+            free_refo(m, e, 0x12)
+            free_refo(m, c, 0x12)
+            m.setM(base + i[1], c2)
+            m.setA(m.z, c2)
+            return
+        # (an unbound or hooked end the same: 199356495, 199378510, HELD 25
+        # words; injection 'velem_chain2_var_off')
+        if c[0] == REF and (m.M(c[1])[0] == pimf.MGHOK
+                            or m.M(c[1])[0] & ~1 in (UNDF, pimf.HOOK, MHOOK)
+                            and 'velem_chain2_var_off' not in pimf.INJECTED) and 'velem_chain2_off' not in pimf.INJECTED:
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 199282954, two
             # REFo to a merger's input, HELD 25 words .. 0df6 0e00 0df7-0dfa
             # 0e12 ..): the first cell freed ({VECT1o, cell}), the element
@@ -487,7 +506,12 @@ def b_string_3adb(m):
     s = body_operand(m, m.x, 1)
     if s[0] & ~1 != STRG:
         raise Unreached('b_string of %s: the exception' % fmt(s))
-    if s[0] & 1:
+    if s[0] & 1 and 'b_string_mrb_off' in pimf.INJECTED:
+        # (F4 thirty-third milestone, OBSERVED ipl:boot/0 199400217, HELD 18
+        # words 3adb 0d87 0d8e 0d91 0d92 3adc 3add 3ae1-3aeb: the same words
+        # as with its MRB off, no copy: A[w4] := the string as held, its MRB
+        # on.  VPIM's f_CopyStringMRB has no counterpart in the held words.
+        # Injection 'b_string_mrb_off' (the old raise))
         raise Unreached('b_string: a string with its MRB on (f_CopyStringMRB) not run')
     size, n = string_parts(m, s)
     m.setA(m.y, (INT, n))

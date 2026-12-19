@@ -692,6 +692,14 @@ def collect_value_3000(m):
             m.setM(head, (VECT0 | 1, c[1]))
             m.setM(c[1], old)
             return
+        if c[0] == VECT0 + 4 and 'cval_refo_v2_off' not in pimf.INJECTED:
+            # (a VECT2o onto R1a: 199357890, HELD 3018 302a 302b 3075;
+            # injection 'cval_refo_v2_off')
+            free_refo(m, w, FREE_STAMP)
+            h = m.R(0x1a)
+            m.setM(c[1], h)
+            m.setR(0x1a, (VECT0 | 1, c[1]))
+            return
         if c[0] == LIST and 'cval_refo_atomic_off' not in pimf.INJECTED:
             # a REFo to an MRB-off LIST (f4_arms cval_refo_listo: 3018 3024
             # 3025 3075): the REFo's cell onto R19, the cons onto R1a

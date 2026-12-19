@@ -1698,6 +1698,10 @@ def setup(pu, name):
                 and data[0] & ~1 not in (imm & ~1, 0x06) and data[0] & 1:
             # S_DIRECT_MRB_ODPF4_ENTRIES (F4 thirty-third milestone, above)
             pu.flags.update(MRP=mrp_flag(False), COL=False)
+            if S_TDAR_ODPF4:
+                # (the tag's set-up too, as the chain rows': 39b5's case on
+                # it, wait_integer on a LISTx, 199411270)
+                pu.tdar = ('S', pu.tgt[TDAR_COLUMN(nc['TDPF'])][data[0] & 63])
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'
             return start | (4 | S_DIRECT_MRB_ROW) << 2
         if odpf6 and data[0] & ~1 != imm & ~1 and last is None and S_DIRECT_MRB_ROW is not None:

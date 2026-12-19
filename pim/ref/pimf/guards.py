@@ -220,6 +220,13 @@ def switch_on_non_list_3300(m):
                 # 24b3 'W10 <- MAR2', the second REFo (F4 thirty-third
                 # milestone; OBSERVED 13474931 and two more)
                 m.w10 = refs[1]
+        elif len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REFx \
+                and 'sonl_refo_refx_unbound_off' not in pimf.INJECTED:
+            # (a REFo to a REFx to the variable: nothing freed, A[x] := the
+            # REFx; F4 thirty-third milestone, OBSERVED ipl:boot/0
+            # 199350816, HELD 14 words 3314 3315 2447 2446 24b1 24b8 24b2
+            # 3a34 ..  Injection 'sonl_refo_refx_unbound_off')
+            m.setA(m.x, refs[1])
         note_suspension(m, refs[-1])
         return
     if v[0] & ~1 == LIST:
@@ -583,6 +590,12 @@ def wait_integer_39a0(m):
         m.setA(m.x, v)
     elif refs:
         wait_ref(m, m.x, refs, v, refx_free=True)
+        if LIST <= v[0] < 0x20 and v[0] & ~1 not in (REF, UNDF) and 'wint_ref_pointer_plus1' not in pimf.INJECTED:
+            # (a pointer through a REF: the rows 39b4 / 39b8 end with R04 :=
+            # R11 as it is; F4 thirty-third milestone, OBSERVED ipl:boot/0
+            # 199397208, 199411260.  Injection 'wint_ref_pointer_plus1')
+            fail_alt(m)
+            return
     if m.c16 & 0x8000 and v == (INT, sx16(m.c16) & M32) and 'wint_neg_equal_off' not in pimf.INJECTED:
         # F4 thirty-third milestone (OBSERVED ipl:boot/0 191745414, HELD 3
         # words 39a0 39a1 3985): the constant -1 against ffffffff: equal,

@@ -1778,6 +1778,12 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # 0dcc (199295547); 0da4, as 0da3 / 0da5 (199294772)
             ('sve_cancel_v6', {0x0dce}, 'CANCEL_KEEP_MAR2_WORDS'),
             ('deref_adf3_0da4', {0x0da4}, 'ADF3_WORDS'),
+            # (the twin rows, one per tag: 0dc3 a VECT5x, 0dac a VECT4x, 0d65
+            # an ATOMx; run at 199382162, 199410320, 199394770)
+            ('deref_adf3_0dc3', {0x0dc3}, 'ADF3_WORDS'),
+            ('deref_adf3_0dac', {0x0dac}, 'ADF3_WORDS'),
+            ('deref_adf3_0d65', {0x0d65}, 'ADF3_WORDS'),
+            ('sve_cancel_v5', {0x0dcd}, 'CANCEL_KEEP_MAR2_WORDS'),
             # F4 twenty-first milestone: otherwise's goal save of arity 13
             # (boot/0 64887; 1c36-1c38 W1a = 2 past the ten cells, alu :=
             # W1a - 1): 1c39 'R0e <- 0' (DSTF e, EM1 10) = jr := the
@@ -2268,6 +2274,7 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
 # F4 sixteenth milestone: entry-scoped S-stage rules (setup.py, INFERENCE,
 # inert outside F4): name -> (setup set, the entry)
 F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
+            'wint_direct_mrb': ('S_DIRECT_MRB_ODPF4_ENTRIES', 'wait_integer'),   # 199411270, a LISTx
             'gbv_direct_mrb': ('S_DIRECT_MRB_ODPF4_ENTRIES', 'get_bound_value'),  # 199293709
             'gbv_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_bound_value'),
             'wat_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'wait_atom'),    # 199294950, a LISTo held directly

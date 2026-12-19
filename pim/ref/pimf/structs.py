@@ -148,7 +148,10 @@ def read_variable_34a0(m):
             retag_r19(m)
             _xr_carry_refx(m)
         elif t[0] & ~1 == STRG and 'read_refx_strg_off' not in pimf.INJECTED \
+                or VECT0 + 2 <= t[0] <= VECT | 1 and 'read_refx_vect_off' not in pimf.INJECTED \
                 or t[0] == 0x27 and 'read_refx_mod_off' not in pimf.INJECTED:
+            # (a vector the same, 346c: F4 thirty-third milestone, OBSERVED
+            # ipl:boot/0 199382289; injection 'read_refx_vect_off')
             # (0x27 MOD: F4 twenty-fifth milestone, OBSERVED ipl:boot/0
             # 826552, a REFx to the module new_module made, HELD the same 6
             # words 34a0-34a2 349c 349d 3463: column 5's byte 03 row, which
@@ -637,8 +640,15 @@ def set_vector_element_5007(m):
     # 'sve_chain2_bound_off' (the old raise)
     bound2 = v is not None and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
         and not v[0] & 1 and 'sve_chain2_bound_off' not in pimf.INJECTED
-    if v is not None and not refs and VECT0 + 2 <= v[0] <= VECT0 + 13 and v[0] & 1 \
-            and not mrb_ok and 'sve_copy_off' not in pimf.INJECTED:
+    # (reached through one REF, nothing freed: F4 thirty-third milestone,
+    # OBSERVED ipl:boot/0 199382162 (REFo), 199410320 (REFx); injection
+    # 'sve_copy_ref_off')
+    if v is not None and (not refs or len(refs) == 1 and 'sve_copy_ref_off' not in pimf.INJECTED) \
+            and VECT0 + 2 <= v[0] <= VECT0 + 13 and v[0] & 1 \
+            and not mrb_ok and 'sve_copy_off' not in pimf.INJECTED \
+            or v is not None and len(refs) == 1 and refs[0][0] == REFx \
+            and VECT0 + 2 <= v[0] <= VECT0 + 13 and 'sve_copy_ref_off' not in pimf.INJECTED:
+        v = (v[0] | 1, v[1])    # (0dac: marked through a REFx)
         return sve_copy(m, v, w4, w5)
     if v is not None and not refs and v[0] == VECT | 1 and not mrb_ok and 'sve_version_off' not in pimf.INJECTED:
         return sve_version(m, v, w4, w5)
@@ -725,6 +735,23 @@ def set_vector_element_5007(m):
     m.jump(m.pc + 2)
 
 
+def sve_copy_element(m, e):
+    """an element of a shared vector as the copy reads it (4d70-4d7b, 0df0 /
+    0df3, 3df7): through REFs to its value, the cells of REFo to an MRB-off
+    value freed ({VECT1o, cell}), an INT or ATOM with its MRB off, a pointer
+    with its MRB on; None: another shape, kept as it stands"""
+    refs, w = [], e
+    while w[0] & ~1 == REF and len(refs) < 64:
+        refs.append(w)
+        w = m.M(w[1])
+    if w[0] >= 0x20 or w[0] & ~1 in (REF, UNDF, 0x0a, 0x0c):
+        return None
+    if refs and all(r[0] == REF for r in refs) and not w[0] & 1:
+        for r in refs:
+            free_refo(m, r, VECT1)
+    return (w[0] & ~1, w[1]) if w[0] & ~1 in (INT, ATOM) else (w[0] | 1, w[1])
+
+
 def sve_copy(m, v, w4, w5):
     """set_vector_element on a short vector held with its MRB on (F4
     thirty-third milestone, OBSERVED ipl:boot/0 199291403, VECT3x, HELD 86
@@ -740,6 +767,16 @@ def sve_copy(m, v, w4, w5):
     if i[0] != INT or not 0 <= i[1] < n:
         raise Unreached('set_vector_element index %s' % fmt(i))
     els = [m.M(base + k) for k in range(n)]
+    if 'sve_copy_walk_off' not in pimf.INJECTED:
+        # each element dereferenced and marked, the one replaced first
+        # (500f), then all in order (503a-503e): F4 thirty-third milestone,
+        # OBSERVED ipl:boot/0 199397278, 199397284, 199410320.  Injection
+        # 'sve_copy_walk_off' (the elements as they stand)
+        for k in [i[1]] + [k for k in range(n) if k != i[1]]:
+            w = sve_copy_element(m, els[k])
+            if w is not None and w != els[k]:
+                m.setM(base + k, w)
+                els[k] = w
     # (an element with its MRB on already, 199294670: copied as it is)
     if any(e[0] not in (INT, ATOM) and not (e[0] & 1 and e[0] < 0x20) for e in els):
         raise Unreached('set_vector_element: the copy of %s with elements %s, not run'
@@ -821,7 +858,7 @@ def wv_vectors(m, a, v, refs):
     element, unequal ones (35b1) NOT run: raised before anything is
     written.  Injection 'wv_vectors_off' (the old raise)"""
     n = (v[0] - VECT0) >> 1
-    plan, left = [], 0
+    plan, left = [], -1
     for i in range(n):
         vals = []
         for base in (a[1], v[1]):
@@ -844,7 +881,7 @@ def wv_vectors(m, a, v, refs):
             # 'wv_vectors_fail_off')
             if 'wv_vectors_fail_off' in pimf.INJECTED:
                 return False
-            left = n - i
+            left = n - 1 - i
             break
     if len(refs) > 1 or refs and (refs[0][0] != REF or v[0] & 1):
         return False
@@ -857,8 +894,8 @@ def wv_vectors(m, a, v, refs):
         else:
             free_refo(m, e, VECT0x, head_tag=VECT0x)
         m.setM(c, w)
-    m.setR(3, (INT, left))  # (0: the element count run out)
-    if left:
+    m.setR(3, (INT, max(left, 0)))  # (0: the element count run out)
+    if left >= 0:
         wv_fail(m)
     return True
 
@@ -936,8 +973,21 @@ def wait_value_38d6(m):
         return
     v, refs = sderef(m, m.A(m.y))
     a = m.A(m.x)
-    if v is not None and a[0] == ATOM and len(refs) == 1 and refs[0][0] == REF and v[0] < 0x20 \
-            and not v[0] & 1 and v[0] != ATOM and 'wv_atom_other_off' not in pimf.INJECTED:
+    if a[0] < 0x20 and b0[0] < 0x20 and not refs and v is not None and a[0] & ~1 != v[0] & ~1 \
+            and 'wv_tags_differ_off' not in pimf.INJECTED:
+        # (two values held directly of different kinds: the fail exit;
+        # OBSERVED 199398987, a VECT2o against an INT, HELD 13 words 38d2
+        # 3900 390a 390f 3910 3548-354a 352a 352b 3561-3563.  Injection
+        # 'wv_tags_differ_off')
+        if VECT0 + 2 <= a[0] <= VECT0 + 13:
+            m.setR(3, (INT, (a[0] - VECT0) >> 1))   # (the element count, loaded for the loop)
+        wv_fail(m)
+        return
+    # (an INT against one the same: 199382259, HELD 13 words 38c2 391b 391c
+    # 34be .. 391d-391f 391a; injection 'wv_int_other_off')
+    if v is not None and (a[0] == ATOM or a[0] == INT and 'wv_int_other_off' not in pimf.INJECTED) \
+            and len(refs) == 1 and refs[0][0] == REF and v[0] < 0x20 \
+            and not v[0] & 1 and v[0] != a[0] and 'wv_atom_other_off' not in pimf.INJECTED:
         # F4 thirty-third milestone (OBSERVED ipl:boot/0 199332190, an ATOMo
         # against a REFo to a VECT2o, HELD 19 words 38d2 3900 390a 390b
         # 34be-34c0 34d4 34d5 34ca 390c-390e 3548-354a 3522 3523 3521): A[y]

@@ -2097,7 +2097,7 @@ def allow_report_arm(m, s):
         raise Unreached('allow_shoen_resource_report: R13 %s, S + 4 %s, the Report tail %s: not run'
                         % (fmt(m.R(0x13)), fmt(fp), fmt(rep)))
     bits = [m.M(blk[1] + 1 + i)[1] for i in range(8)]
-    if any(bits):
+    if any(bits) and (bits != [1] + [0] * 7 or 'allow_supply_off' in pimf.INJECTED):
         raise Unreached('allow_shoen_resource_report: the PE bitmap %s (a supply), not run' % bits)
     v1 = m.pop1()
     c = m.pop2()
@@ -2109,6 +2109,14 @@ def allow_report_arm(m, s):
     if 'allow_state_off' not in pimf.INJECTED:
         st = m.M(s + 1)
         m.setM(s + 1, (st[0], st[1] & ~SH_WAIT_RES))
+    if any(bits):
+        # (this PE waits: supplied, or the foster parent short, 134c-1397 as
+        # %request_resource's; F4 thirty-third milestone, OBSERVED
+        # ipl:boot/0 199361488, 199376122, HELD 117 words.  Injection
+        # 'allow_supply_off')
+        _supply_pe(m, s, fp[1], m.w10_prev, 'allow_shoen_resource_report')
+        m.setA(m.y, (SHREC, s))
+        return
     m.setM(blk[1] + 1, (INT, 0))
     m.setR(2, (blk[0], blk[1] + 1))     # the scan's word (OBSERVED, 1356 -> 1349)
     m.setR(3, (INT, 0x1f))              # OBSERVED (the scan's count, not decoded)
