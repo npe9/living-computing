@@ -43,6 +43,14 @@ def sderef(m, w, mhook=False, hooked=()):
     return w, refs
 
 
+def chain_end_tag(m, w):
+    """the tag a chain of REFs from w ends at (a plain read, for the W10
+    rules; nothing written)"""
+    while isinstance(w, tuple) and w[0] & ~1 == REF:
+        w = m.M(w[1])
+    return w[0] if isinstance(w, tuple) else -1
+
+
 def note_suspension(m, var):
     """a guard met an unbound variable (the 3310-row path, 3a33-3a3f;
     u3_goals: R17 'ssp' := [b4] - 1, the stack empty; R18 'sst' := the
@@ -168,6 +176,9 @@ def wait_ref(m, r, refs, v, refx_free=False):
         free_refo(m, ref, FREE_STAMP)
 
 
+SONL_W10_TAGS = (0x22, 0x23, 0x24)     # the 244c row's tags run
+
+
 @routine('switch_on_non_list')
 def switch_on_non_list_3300(m):
     """3300 LISTo (or a REFo to one: A[x] := the list, the REFo's cell
@@ -178,6 +189,16 @@ def switch_on_non_list_3300(m):
     w = m.A(m.x)
     v, refs = sderef(m, w, mhook=True,
                      hooked=(0x0b,) if 'sonl_refx_hookx_off' not in pimf.INJECTED else ())
+    if v is not None and v[0] in SONL_W10_TAGS and 'sonl_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: the code / record tags' row 244c 'W10 <-
+        # MAR2' .. 248d 'MDR2, W10 <- MAR2' (mekbn rtl; HELD 8 words 3310
+        # 3311 2447 244c 24ae 24b0 248d 2496 at ipl:boot/0 146276190): W10
+        # := A[x] as it stood before the step (a REFo to a 23: the REFo).
+        # No other row writes W10 but 24b3's (the chain of two to a
+        # variable, below).  OBSERVED on the held words over 1.0M-1.9M,
+        # 13.0M-13.9M, 35.0M-35.9M, about 7600 steps, tags 22, 23, 24
+        # only.  INFERENCE, word-scoped.  Injection 'sonl_w10_off'
+        m.w10 = w
     if v is None and m.M(refs[-1][1])[0] == 0x0b and not (len(refs) == 1 and refs[0][0] == REFx):
         raise Unreached('switch_on_non_list: %s to a HOOKx, not run' % fmt(w))
     # F4 twenty-seventh milestone (OBSERVED ipl:boot/0 13475181, HELD 14
@@ -195,6 +216,10 @@ def switch_on_non_list_3300(m):
             # INFERENCE (one case).  Injection 'sonl_chain2_unbound_off'
             free_refo(m, refs[0])
             m.setA(m.x, refs[1])
+            if 'sonl_w10_off' not in pimf.INJECTED:
+                # 24b3 'W10 <- MAR2', the second REFo (F4 thirty-third
+                # milestone; OBSERVED 13474931 and two more)
+                m.w10 = refs[1]
         note_suspension(m, refs[-1])
         return
     if v[0] & ~1 == LIST:
@@ -824,7 +849,21 @@ def switch_on_non_vector_w10(m):
     """switch_on_non_vector, and W10 := A[x] after it (F4 twelfth milestone:
     OBSERVED at ipl:boot/0 121, read by add_shoen_resource's send 46bc,
     the next instruction; as hash_on_constant's, Machine.w10)"""
+    # F4 thirty-third milestone: the held word is 2497 / 2481 / 248d 'MDR2,
+    # W10 <- MAR2' (mekbn rtl), MAR2 the S stage's A[x] as it stood BEFORE
+    # the step (a REFo to a vector or an atomic value: the REFo, not the
+    # value the old reading took), and no word writes W10 on an unbound
+    # variable (noted) or a long vector (VECT / VECTx).  OBSERVED on the held
+    # words over 1.0M-1.9M, 13.0M-13.9M, 35.0M-35.9M, every step by operand
+    # shape (about 48k steps).  INFERENCE, word-scoped.  Injection
+    # 'sonv_w10_after' (the old reading, A[x] after, on every arm)
+    w, end = m.A(m.x), None
+    if 'sonv_w10_after' not in pimf.INJECTED:
+        end = chain_end_tag(m, w)
     try:
         switch_on_non_vector_2401(m)
     finally:
-        m.w10 = m.A(m.x)
+        if end is None:
+            m.w10 = m.A(m.x)
+        elif end not in (UNDF, 0x0a, 0x0b, 0x0c, 0x28, VECT, VECT | 1):
+            m.w10 = w

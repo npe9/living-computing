@@ -91,6 +91,12 @@ def string_operation_5400(m):
             # A REF to a bound value, a chain, a hooked variable: NOT run.
             # Injection 'so_suspend_off' (the old raise)
             import bodies
+            if i and 'so_susp_w10_off' not in pimf.INJECTED:
+                # F4 thirty-third milestone: 540d 'W10 <- MDR1', element 0
+                # (P1), already run when a later element suspends (5430's
+                # shift is not); OBSERVED on 148 steps, {INT, 0}.
+                # INFERENCE, word-scoped.  Injection 'so_susp_w10_off'
+                m.w10 = e[0]
             for k in range(i + 1):
                 m.setM(base + k, e[k])
             m.setA(m.y, v)

@@ -361,6 +361,12 @@ def merge_3e54(m):
     m.setM(rec + 4, (INT, m.pc - mod))
     m.setA(m.y, (REF, c))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+    if 'merge_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: 3e5b 'W10 <- MAR1 - YR' (mekbn rtl),
+        # in the module walk: {COD, module - 3}; OBSERVED once (ipl:boot/0
+        # 13386133: e00031f1, the module e00031f4).  INFERENCE,
+        # word-scoped.  Injection 'merge_w10_off'
+        m.w10 = (COD, (mod - 3) & 0xffffffff)
 
 
 def suspend(m, arity, label):
@@ -422,9 +428,13 @@ def suspend(m, arity, label):
             # (the fifth milestone's reading: 1d20 not run)
             raise Unreached('suspend with %s on the suspension stack (more than one noting), not run'
                             % fmt(m.R(0x17)))
-        # (F4 thirty-first milestone: the multi-noting arm writes W10 again,
-        # 1d18 / 1d26 / 1d27: {INT, a000000x} on 223 calls, NOT modelled; a
-        # send that reads it shows as a DIFF at (10 : 2e))
+        if 'susp_multi_w10_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone: 1d26 W10 := [b4], 1d27 'W10 <-
+            # as1_2 + MDR1' per entry (mekbn rtl): past the last entry,
+            # {INT, R17 + 1}; OBSERVED on 49 multi-noting suspends (a0000401
+            # and a0000402).  INFERENCE, word-scoped.  Injection
+            # 'susp_multi_w10_off' ({COD, label} left)
+            m.w10 = (INT, (m.R(0x17)[1] + 1) & 0xffffffff)
         suspend_multi(m, a, var)
         return suspend_end(m)
     old = m.M(var[1]) if var[0] & ~1 == REF else None

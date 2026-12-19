@@ -188,6 +188,11 @@ def new_atom_1e40(m):
     deferred), when it is not one: START 20b4 leaves {INT, 0} there on the
     firmware-order route (boot0's 896).  That arm is NOT run here"""
     a, n = m.M(0xa0000068), m.M(0xa0000069)
+    if 'new_atom_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: 1e43 'W10 <- MAR1 - YR' (mekbn rtl):
+        # the supply's cell less one, {INT, a0000067}; OBSERVED on 309
+        # new_atoms.  INFERENCE, word-scoped.  Injection 'new_atom_w10_off'
+        m.w10 = (INT, ATOM_WAITERS)
     if (a is None or a[0] & ~1 != ATOM) and 'new_atom_slow_off' not in pimf.INJECTED:
         if 'new_atom_defer_off' in pimf.INJECTED:
             raise Unreached('new_atom: (10 : 68) %s is not an atom: the slow arm 1e54 (the deferred'
@@ -506,6 +511,12 @@ def display_console_0e97(m):
     n = d[1] >> 24 & 0xff
     data = b''.join(m.M(w[1] + 1 + i)[1].to_bytes(4, 'big') for i in range(d[1] & 0xffffff))
     m.console.append(data[:n].decode('latin-1'))
+    if 'console_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: 0ec4 W10 := MAR1, the string's first
+        # word's address, {INT, descriptor + 1} (the tag as held); OBSERVED
+        # once (ipl:boot/0 13645736).  INFERENCE, word-scoped.  Injection
+        # 'console_w10_off'
+        m.w10 = (INT, (w[1] + 1) & pimf.M32)
 
 
 @routine('collect_value')

@@ -638,6 +638,11 @@ def put_vector_320a(m):
     n = m.c16
     if n < 7 or 'put_vector_off' in pimf.INJECTED:
         raise Unreached('put_vector of %d: not run' % n)
+    if 'put_vector_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: 320a 'MAR2, W10 <- MDR1' (mekbn rtl),
+        # the size {INT, n}; OBSERVED on 43 put_vectors, n 7 and 10.
+        # INFERENCE, word-scoped.  Injection 'put_vector_w10_off'
+        m.w10 = (INT, n)
     h = m.popn(3)
     body, tag = _pv_body(m, n)
     m.setM(h, (tag, body))

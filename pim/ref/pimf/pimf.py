@@ -485,6 +485,12 @@ def read_eagerly_1ce2(m):
             if w[0] & ~1 != REF or m.M(w[1])[0] & ~1 == 0x32:
                 raise Unreached('read_eagerly: a noted %s holding %s (1cf3, an EXREF), not run'
                                 % (fmt(w), fmt(m.M(w[1])) if w[0] & ~1 == REF else '-'))
+        if 'read_eagerly_w10_off' not in INJECTED:
+            # F4 thirty-third milestone: 1ce8 W10 := R17 + 1, 1cec W10 :=
+            # W10 - 1 per stack entry down to [b4] (mekbn rtl), so W10 ends
+            # {INT, [b4]}; OBSERVED on 97 walks (0 and 1 entries).
+            # INFERENCE, word-scoped.  Injection 'read_eagerly_w10_off'
+            m.w10 = (INT, lo)
 
 
 @routine('put_list')
@@ -826,6 +832,11 @@ def enqueue_goal_external_4c0d(m):
     # Injection 'egx_cached_off'
     code = external(m, cached='egx_cached_off' not in INJECTED)
     enqueue(m, m.x, code)
+    if 'egx_w10_off' not in INJECTED:
+        # F4 thirty-third milestone: 4c12 'W10 <- MAR1' (mekbn rtl), the
+        # code address {COD, code} 4c26 writes into cell 12; OBSERVED on 33
+        # steps.  INFERENCE, word-scoped.  Injection 'egx_w10_off'
+        m.w10 = (COD, code)
 
 
 HPR = 0xa0000014           # (10 : 14), the CSP's 'hpr' (csp_system_address_table)

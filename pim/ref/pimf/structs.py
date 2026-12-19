@@ -331,6 +331,23 @@ def read_variable_34a0(m):
             m.setM(sp[1], v)
             retag_r19(m)
             free_refo(m, c, FREE_STAMP)
+        elif t[0] == REF and m.M(t[1])[0] == UNDF and 'rv_chain2_unbound_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 146682101, a
+            # REFo to a REFo to an unbound variable, HELD 10 words 34a0-34a2
+            # 3498 3499 3440 3498 3499 3452 3458): both cells pushed (3498 /
+            # 3499 twice), then the UNDF row undoes the second push: 3452
+            # 'R19 <- XR; [MAR2] <- MDR2' (mekbn rtl) R19 := the first
+            # REFo's cell again and the structure's cell := the second REFo,
+            # 3458 '[MAR1] <- MDR1' the variable's cell as it was.  So only
+            # the first REFo's cell is freed, A[x] and the cell := the
+            # second REFo, XR the second push's (the shadow above).
+            # INFERENCE; a hooked end NOT run.  Injection
+            # 'rv_chain2_unbound_off' (the old raise)
+            m.setA(m.x, t)
+            m.setM(sp[1], t)
+            m.setM(t[1], m.M(t[1]))
+            retag_r19(m)
+            free_refo(m, c, FREE_STAMP)
         elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x0c, 0x28):
             # (0x0c MHOOK only under 'rv_mhook_off' / 'read_hooked_off':
             # the arm above)
