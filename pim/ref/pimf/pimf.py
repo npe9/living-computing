@@ -856,6 +856,50 @@ def prio_entry(m, prio):
     return (m.M(GSEB_CELL)[1] + ((prio & M32) >> m.M(GSESH_CELL)[1] << 2)) & M32
 
 
+def entry_links_ok(m, e, c):
+    """link_entry below runs for the empty entry E, the current entry C"""
+    if e < c and 'entry_below_event' not in INJECTED:
+        return True
+    return not m.s.w1f[1] & PSTR_HIGH_PRIO
+
+
+def link_entry(m, e, c):
+    """4d21-4d37, a goal just pushed on the empty entry E (not C, the
+    current goal's), VPIM f_PushGoalToStackWithPriority_Sub's cases
+    (HELD-SOURCE for the algorithm):
+      E above C (4d22 goes to 4d24), no higher entry yet (2.a): pstr |=
+        bit 16 and slit_check (the event: 4d25), hpr := {REFo, E}, [E + 1]
+        := {REFo, C}, [C + 2] := {REFo, E} (4d2a-4d2c);
+      E below C (4d23 -> 4d2d, F4 thirty-third milestone, (1.c)): no event;
+        E goes into the list below C in order: down the lower links (cell
+        1) while the next entry is above E (4d2f-4d31), then [E + 1] := the
+        next lower one, [E + 2] := the one above, and their links to E
+        (4d32-4d37).
+    4d22 is 'goto 4d24 if' 4d21's own condition, C - E negative (CNDF 3 on
+    4d1c's YR).  Until the thirty-third milestone ref/pu did not form that
+    condition (4d21 is a JMPF 1 word: pu.J1_CNDF_WORDS) and 4d22 tested the
+    'E empty' of 4d20, so an entry below C took the event arm and ran
+    before the goals above it: wrong against VPIM, found at ipl:boot/0
+    191749261.  Injection 'entry_below_event' (the old reading)"""
+    if e < c and 'entry_below_event' not in INJECTED:
+        hi, lo = c, m.M(c + 1)
+        while lo[0] == REF and lo[1] > e:
+            hi, lo = lo[1], m.M(lo[1] + 1)
+        m.setM(e + 1, lo)
+        m.setM(e + 2, (REF, hi))
+        m.setM(hi + 1, (REF, e))
+        if lo[0] == REF:
+            m.setM(lo[1] + 2, (REF, e))
+        return
+    if m.s.w1f[1] & PSTR_HIGH_PRIO:
+        raise Unreached('a goal enqueued on entry %08x with a higher entry waiting (4d26), not run' % e)
+    m.setM(HPR, (REF, e))
+    m.setM(e + 1, (REF, c))
+    m.setM(c + 2, (REF, e))
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_HIGH_PRIO)
+    m.s.flags['slit_check'] = True
+
+
 @routine('enqueue_goal_with_priority')
 def enqueue_goal_with_priority_4c5c(m):
     """x the priority, the label, the arity in the next cell's top byte
@@ -899,11 +943,9 @@ def enqueue_goal_with_priority_4c5c(m):
     nonempty = old != NIL and not same
     if nonempty and 'egp_nonempty_off' in INJECTED:
         raise Unreached('enqueue_goal_with_priority: a non-empty entry %08x not run' % e)
-    # F4 twenty-first milestone (OBSERVED ipl:boot/0 61258, HELD 45 words
-    # 4c5c-4c66 4d1a-4d25 4d2a-4d2c, E below C): the held words compare E
-    # with C only for equality (4d1c); an entry below the current takes the
-    # same arm (4d22's pstr test, 4d24 / 4d25, 4d2a-4d2c).  The raise was an
-    # OURS caution.  Injection 'egp_below_raise' (the old raise)
+    # F4 twenty-first milestone, corrected in the thirty-third (ipl:boot/0
+    # 61258, E below C): the goal goes into the list below C, no event
+    # (link_entry).  Injection 'egp_below_raise' (the raise before both)
     if (prio[1] & M32) >> m.M(GSESH_CELL)[1] < (m.R(0x12)[1] & M32) >> m.M(GSESH_CELL)[1] \
             and 'egp_below_raise' in INJECTED:
         raise Unreached('enqueue_goal_with_priority: an entry below the current (4d23) not run')
@@ -914,7 +956,7 @@ def enqueue_goal_with_priority_4c5c(m):
         # e00027b2}).  INFERENCE, word-scoped.  Injection 'egp_w10_off'
         m.w10 = (INT, m.label())
     w1f = m.s.w1f
-    if w1f[1] & PSTR_HIGH_PRIO and not same and not nonempty:
+    if not same and not nonempty and not entry_links_ok(m, e, c):
         raise Unreached('enqueue_goal_with_priority: an existing higher entry (4d26) not run')
     m.setM(a, (GOAL, arity))
     m.setM(a + 12, (COD, m.label()))
@@ -923,10 +965,13 @@ def enqueue_goal_with_priority_4c5c(m):
     m.setM(a + 15, old)
     nxt = m.R(0x1b)
     link = m.M(nxt[1])
-    if link[0] == ATOM:
-        raise Unreached('enqueue_goal_with_priority: the R1b refill 3350 not run')
+    if link[0] == ATOM and link != NIL:
+        raise Unreached('enqueue_goal_with_priority: an R1b link %s not run' % fmt(link))
     m.setR(0x10, nxt)                    # 4c2e MAR1 := R1b, 4c62 R10 := MAR1: the tag as R1b holds it (u3_goals prio: REFo)
-    m.setR(0x1b, link)
+    if link == NIL:
+        refill_records(m)                # 3350, as elsewhere (INFERENCE here until a run takes it)
+    else:
+        m.setR(0x1b, link)
     if same:
         m.setR(0x14, (HOOK, a))
         crr = m.R(0x15)
@@ -944,11 +989,10 @@ def enqueue_goal_with_priority_4c5c(m):
         m.npc = m.pc + 2
         return
     if 'egp_no_links' not in INJECTED:
-        m.setM(HPR, (REF, e))
-        m.setM(e + 1, (REF, c))
-        m.setM(c + 2, (REF, e))
-    m.s.w1f = (w1f[0], w1f[1] | PSTR_HIGH_PRIO)
-    m.s.flags['slit_check'] = True
+        link_entry(m, e, c)
+    else:
+        m.s.w1f = (w1f[0], w1f[1] | PSTR_HIGH_PRIO)
+        m.s.flags['slit_check'] = True
     crr = m.R(0x15)
     m.setR(0x15, (crr[0], (crr[1] - 1) & M32))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
@@ -1328,6 +1372,7 @@ import arith  # noqa: E402,F401  (F3 family (A): the integer built-ins)
 import vector  # noqa: E402,F401  (F3 family (B): the vector and string built-ins)
 import scsi  # noqa: E402,F401  (F3 family (D): the SCSI built-ins)
 import shoen  # noqa: E402,F401  (F3 family (H): shoen, processor and timer built-ins)
+import raises  # noqa: E402,F401  (F4 thirty-third milestone: raise and %exception)
 import data  # noqa: E402,F401  (F3 family (G): data, unify and wait)
 import f4  # noqa: E402,F401  (F4: the routines the counted run adds)
 

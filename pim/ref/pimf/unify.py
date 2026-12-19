@@ -752,9 +752,12 @@ def merger_goal(m, a1, a2):
         raise Unreached('merger vector: the goal stack not in the run arm (4d1a-4d2c)')
     a = m.R(0x1b)[1]
     link = m.M(a)
-    if link[0] == pimf.ATOM:
-        raise Unreached('merger vector: the R1b refill 3350 not run')
-    m.setR(0x1b, link)
+    if link[0] == pimf.ATOM and link != pimf.NIL:
+        raise Unreached('merger vector: an R1b link %s not run' % fmt(link))
+    if link == pimf.NIL:
+        pimf.refill_records(m)           # 3350, as elsewhere (INFERENCE here until a run takes it)
+    else:
+        m.setR(0x1b, link)
     m.setM(a, (pimf.GOAL, 2))
     m.setM(a + 1, a1)
     m.setM(a + 2, a2)
@@ -766,11 +769,7 @@ def merger_goal(m, a1, a2):
     else:
         m.setM(a + 15, m.M(e))
         m.setM(e, (HOOK, a))
-        m.setM(pimf.HPR, (REF, e))
-        m.setM(e + 1, (REF, cur))
-        m.setM(cur + 2, (REF, e))
-        m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
-        m.s.flags['slit_check'] = True
+        pimf.link_entry(m, e, cur)
     crr = m.R(0x15)
     m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
     m.setR(0x16, (pimf.INT, m.R(0x16)[1] + 1))
@@ -1064,7 +1063,7 @@ def other_entry_ok(m, g, n, gs=None):
     e = pimf.prio_entry(m, m.M(g + 13)[1])
     if m.M(e)[0] == HOOK and 'wake_nonempty_off' not in pimf.INJECTED:
         return True         # a non-empty entry: wake() pushes onto it (4d20 / 4d21)
-    return m.M(e) == pimf.NIL and not m.s.w1f[1] & pimf.PSTR_HIGH_PRIO
+    return m.M(e) == pimf.NIL and pimf.entry_links_ok(m, e, pimf.prio_entry(m, m.R(0x12)[1]))
 
 
 def mixed_entries_ok(m, gs):
@@ -1100,10 +1099,11 @@ def mixed_entries_ok(m, gs):
         if e in filled or m.M(e)[0] == HOOK:
             filled.add(e)
             continue
-        if m.M(e) != pimf.NIL or high:
+        below = e < ce and 'entry_below_event' not in pimf.INJECTED
+        if m.M(e) != pimf.NIL or high and not below:
             return False
         filled.add(e)
-        high = True
+        high = high or not below
     return 'wake_mixed_off' not in pimf.INJECTED
 
 
@@ -1114,10 +1114,9 @@ def wake(m, g):
     4d38-4d3e 4d1b 4d3a-4d3e 4d1c 4d1d 4d1f-4d22 4d24 4d25 4d2a-4d2c 0b24):
     a priority of another entry E (gseb + (prio >> gsesh) * 4) than the
     current goal's C: onto E's stack as enqueue_goal_with_priority's run
-    arm (4d1f-4d21 [E] := {HOOKo, g}, cell 15 := E's old top, nil; 4d24 /
-    4d25 pstr bit 16 and slit_check, hpr := {REFo, E}; 4d2a-4d2c [E + 1]
-    := {REFo, C}, [C + 2] := {REFo, E}).  Only an empty E below C with no
-    higher entry pending run (other_entry_ok).  Injection
+    arm (4d1f-4d21 [E] := {HOOKo, g}, cell 15 := E's old top, nil; then
+    pimf.link_entry).  An E above C only with no higher entry pending
+    (other_entry_ok).  Injection
     'wake_other_entry_off' (the old raise)"""
     p, c = m.M(g + 13), m.R(0x12)
     if not same_entry(m, p, c):
@@ -1130,11 +1129,7 @@ def wake(m, g):
             # empty: pushed, 4d21 returns; no event, no links.  Injection
             # 'wake_nonempty_off')
             return
-        m.setM(pimf.HPR, (REF, e))
-        m.setM(e + 1, (REF, ce))
-        m.setM(ce + 2, (REF, e))
-        m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
-        m.s.flags['slit_check'] = True
+        pimf.link_entry(m, e, ce)
         return
     m.setM(g + 15, m.R(0x14))
     m.setR(0x14, (HOOK, g))

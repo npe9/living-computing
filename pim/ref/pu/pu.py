@@ -886,6 +886,12 @@ MULTIWAY_JR_WORDS = {0x1da3}
 # the start handler's reply type 11.  Inert outside F4 (f4_count fills
 # it); injection 'off_pk_dispatch5' (f4_count: & f, 4801 -> 148b).
 MULTIWAY_JR5_WORDS = set()
+# F4 thirty-third milestone: the packet term encoder's 4477 (goto 44c0 | jr)
+# and decoder's 4043 (goto 4000 | jr) take SIX bits of JR: their tables have
+# 64 entries, one per tag.  INFERENCE, word-scoped (f4_ahead.md sec. 1, 2:
+# four bits trap in 6c21); inert here, filled by ref/pu/f4_count.py
+# ('ex_jr6').
+MULTIWAY_JR6_WORDS = set()
 SPECIAL_REGS ={0x10: 'jr', 0x18: 'wcs0', 0x19: 'wcs1', 0x1a: 'wcs2', 0x1b: 'wcs3',
                 0x1c: 'gevc_low', 0x1d: 'gevc_high', 0x1e: 'mcr', 0x1f: 'msr'}
 # U3 third step (2026-11-27): alf_high (rassy position 7) is formed from the
@@ -3874,7 +3880,8 @@ class PU:
                 jr = self.sreg.get('jr')
                 if jr is None or is_stale(jr) or is_poison(jr):
                     raise Unmodelled(upc, 'JMPF 1 goto jr with no JR value')
-                target |= (jr[1] + RULES['multiway_jr_add']) & (31 if upc in MULTIWAY_JR5_WORDS else 15)
+                target |= (jr[1] + RULES['multiway_jr_add']) & (
+                    63 if upc in MULTIWAY_JR6_WORDS else 31 if upc in MULTIWAY_JR5_WORDS else 15)
             elif kind == 'jump' and em & 4:
                 # S2b: a multiway, low target bits ORed in at run time
                 # from a source not identified (INFERRED, inference doc 2.2)

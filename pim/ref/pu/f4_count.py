@@ -1343,6 +1343,20 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # parameter area: the read of peno), 4c70's ALU constant EM2
             # shared with SC2F 9's immediate (R16 + 1)
             ('toproc_shift', {0x4c6a}, 'GSET_SHIFT_WORDS'),
+            # F4 thirty-third milestone: 4d21 'alu <- YR; return?' (YR =
+            # 4d1c's C - E, the current goal stack entry less the goal's)
+            # forms its own CNDF 3, negative, for 4d22's 'goto 4d24 if': E
+            # above C takes the event arm, E below C 4d23 -> 4d2d, the list
+            # below C (VPIM f_PushGoalToStackWithPriority_Sub (2.a) / (1.c),
+            # HELD-SOURCE).  J1_CNDF_WORDS, INFERENCE, word-scoped.  Without
+            # it 4d22 tests 4d20's 'E empty' and a goal below the current
+            # one runs before it (pimf.link_entry)
+            ('entry_below_j1', {0x4d21}, 'J1_CNDF_WORDS'),
+            # the walk down the list: 4d30 'goto 4d35 if' 4d2f's CNDF b (the
+            # lower link nil, the end of the list), beside its own alf
+            # condition for 4d31 (JMPF8_SETUP_GOTO_WORDS: rassy's arm 8 in a
+            # CNDF 7 word, as 34a1; INFERENCE, word-scoped)
+            ('entry_below_jmpf8', {0x4d30}, 'JMPF8_SETUP_GOTO_WORDS'),
             ('toproc_const', {0x4c70}, 'ALU_CONST_EM2_SHARED_WORDS'),
             # switch_on_non_vector through a REFo to a short vector (instruction
             # 110): 24a1's cancel keeps MDR2 (2497's MAR2, the REFo's cell),
@@ -1897,6 +1911,19 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             #   instance, no overflow), the shift amounts (PE 0), prior on a
             #   word with more than one bit.
             ('pk_dispatch5', {0x4848}, 'MULTIWAY_JR5_WORDS'),
+            # F4 thirty-third milestone, raise's %exception packet (f4_ahead.md
+            # secs. 1 and 2, the scouting probe's readings; each INFERENCE,
+            # word-scoped): the encoder's tag_to_value of the term (4475, 4479,
+            # 4677), jr := it (4476, as 4847), 'goto 44c0 | jr' by six bits
+            # (4477), and the PE byte's shift_left 18 (4582, 461d: peno is 0,
+            # NOT discriminated); the receiver's decoder (4042 jr := the tag
+            # byte, 4043 'goto 4000 | jr'), the export id's shifts (410d, 4113,
+            # the entry's free 1f35) and 1a50 (1 << number, not run by raise)
+            ('ex_ttv', {0x4475, 0x4479, 0x4677}, 'TAG_TO_VALUE_WORDS'),
+            ('ex_jr', {0x4476, 0x4042}, 'SPECIAL_DST_WORDS'),
+            ('ex_jr6', {0x4477, 0x4043}, 'MULTIWAY_JR_WORDS'),
+            ('ex_jr6', {0x4477, 0x4043}, 'MULTIWAY_JR6_WORDS'),
+            ('ex_shift', {0x4582, 0x461d, 0x410d, 0x4113, 0x1f35, 0x1a50}, 'GSET_SHIFT_WORDS'),
             ('pk_weight_cnd1', {0x1f6d}, 'CND1_WORDS'),
             ('pk_weight_adf3', {0x1f6f}, 'ADF3_WORDS'),
             # F4 thirty-third milestone (met at ipl:boot/0 170548717): 1f70,
@@ -1940,6 +1967,14 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             #   NOT discriminated: the carry 15d3 and the overflow (one
             #   instance, neither set).
             ('asr_cnd1', {0x15d3}, 'CND1_WORDS'),
+            # F4 thirty-third milestone: 1329 SC2F 3 with WRBF set = the pull
+            # of the second cell into IR (PULL_WRBF_WORDS, as 16ec), so
+            # 1336's opd8 is ^New, the second cell's top byte, not the first
+            # cell's y (High).  Support: pimm.py i_add_shoen_resource (w4);
+            # PIMOS's shoen manager goes on with A[w4] (ipl:boot/0
+            # 191749258, 'put_value A1 := A3'), and with the old reading the
+            # next use of the shoen was an atom (illegal_input at 191749268)
+            ('asr_pull', {0x1329}, 'PULL_WRBF_WORDS'),
             ('asr_ovf', {0x1329}, 'ALF_OVF_WORDS'),
             ('asr_borrow', {0x15a4}, 'CND1_WORDS'),
             ('asr_borrow', {0x15a4}, 'J1_CNDF_WORDS'),
@@ -2207,9 +2242,15 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
 #   enqueue_goal_to_processor ('label', None): its nano-code (DFF 1, ODPF
 #   1, OS1F 4, EMO1 3, ODSF 3) is enqueue_goal's but ODSF / EMO1, so the
 #   label in MDR1 (INFERENCE as enqueue_goal's; support: 4c67 keeps the
-#   S-stage MDR1 in R0d, the record's code cell later); ODSF 3's head
-#   register not loaded (setup.ENQ_HEAD_STALE, OURS, NOT discriminated:
-#   4c69-4c70 write MAR1, MDR2, MAR2 before reading them).
+#   S-stage MDR1 in R0d, the record's code cell later); ODSF 3: MAR1 :=
+#   R(10 | EMO1) = R13, the foster parent (F4 thirty-third milestone;
+#   INFERENCE as ENQ_HEAD's 2, ODSF 3 = MAR1 as LABEL_ODSF_MAR's).
+#   Support: 4c69 reads MAR1 (+ 0f), and 4cab, the arm that dereferences
+#   N and returns to 4c69, reloads 'MAR1 <- R13' itself.  [R13 + f] =
+#   {INT, base << 16 | count}: 4c6e adds the base to N, 4c6f compares with
+#   peno, 4c75 the count.  It was left unloaded (OURS) until boot/0
+#   191749026, where the previous instruction's MAR1 (a goal record) gave a
+#   base of e000 and the stop 4c75.
 # FINDINGs the counted run follows (pimf.FOLLOW_WORDS; f4.md "FINDINGs"):
 #   gi_mrb_reg  get_integer binding a variable reached through an MRB-on
 #               pointer writes {INTx, c16} (3844-3845, row 1; family (G)'s
@@ -2293,7 +2334,10 @@ def apply_f4():
         if k not in F4_OFF:
             SU.FORMS.setdefault(k, v)
     if 'enqueue_goal_to_processor' not in F4_OFF:
-        SU.ENQ_HEAD_STALE.add(3)
+        if TOPROC_STALE[0]:
+            SU.ENQ_HEAD_STALE.add(3)
+        else:
+            SU.ENQ_HEAD[3] = 'MAR1'
     for k in F4_FOLLOW:
         if k not in F4_OFF:
             pimf.FOLLOW_WORDS.add(k)
@@ -2568,6 +2612,7 @@ def idle_word():
     return (EXEC_SELF[0], 0x60 << 24) if IDLE_PROCEED[0] else EXEC_SELF
 
 NO_VECT_UNIFIER = [False]
+TOPROC_STALE = [False]      # injection 'toproc_mar1_off': ODSF 3's head register not loaded
 GMI_UNSET = [False]         # injection 'gmi_unset': 60c7's flag left without a value
 NO_LIST_UNIFIER = [False]
 

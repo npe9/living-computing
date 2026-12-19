@@ -311,7 +311,7 @@ def start_shoen_1400(m):
         pstr bit 20 set and the slit event raised (46e5-46e6);
       R02 := {INT, block + 9}, R03 := {INT, 1f} (the bitmap loop's ends),
       R0e := 0.
-    ^New is the same register here (x = y): not written.  Raised: a shoen
+    ^New is the same register there (x = y): not written.  Raised: a shoen
     not dormant, a Report not hooked by one goal, another bitmap, a ring
     not empty, W10 unknown (the previous instruction not one pimf follows
     for W10: Machine.w10), each through classify as before (suspend,
@@ -361,6 +361,10 @@ def start_shoen_1400(m):
         m.setM(e, (INT, (m.M(e)[1] - 1) & M32))
     m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_PACKET)
     m.s.flags['slit_check'] = True
+    if m.y != m.x and 'start_shoen_y_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 191749175, x 1, y
+        # 3): ^New := the shoen as given.  Injection 'start_shoen_y_off'
+        m.setA(m.y, sh)
     m.setR(2, (INT, blk[1] + 9))       # past the eighth bitmap word
     m.setR(3, (INT, 0x1f))
     m.setR(0xe, (INT, 0))
@@ -380,12 +384,6 @@ def add_shoen_resource_131c(m):
         # peeked without a read); the rest classify as before (synth_shoen)
         return add_shoen_resource_arm(m, sh[1])
     classify(m, checks)
-
-
-@routine('raise')
-def raise_1adc(m):
-    """raise(Tag, Info, Data): Tag dereferenced (VPIM: Tag only)"""
-    classify(m, [(m.x, is_int, 0)])
 
 
 @routine('system_timer')
@@ -527,7 +525,10 @@ def create_shoen_1694(m):
     # arm only; an entry already holding goals is not admitted here)
     nonempty = e == cur and 'push_prio_same_off' not in pimf.INJECTED
     if not nonempty and (m.s.w1f[1] & pimf.PSTR_HIGH_PRIO or e == cur or m.M(e) != pimf.NIL
-                         or (hi[1] >> sh) < (m.R(0x12)[1] & M32) >> sh):
+                         or ('push_prio_lower_off' in pimf.INJECTED
+                             and (hi[1] >> sh) < (m.R(0x12)[1] & M32) >> sh)) \
+            and not (e != cur and m.M(e) == pimf.NIL and pimf.entry_links_ok(m, e, cur)
+                     and 'push_prio_lower_off' not in pimf.INJECTED):
         raise Unreached('create_shoen: the goal stack not in the run arm (4d1a-4d2c)')
     dcode = m.M(DCODE_APPLY_CELL)
     if dcode[0] != pimf.COD:
@@ -609,9 +610,15 @@ def create_shoen_1694(m):
     # 1746-175b: the child's foster-parent record C
     c = _r1b_pop(m)
     m.setM(e2 + 3, (pimf.FPREC, c))
+    # cell f: the parent's own cell f (16a0-16a2 [R13 + f], 16ec W11, 175a),
+    # the node range {INT, base << 16 | count} that enqueue_goal_to_processor
+    # reads (4c69-4c75); MinPrio until F4's thirty-third milestone (0 in
+    # both at the instances seen), OBSERVED apart ipl:boot/0 191749157
+    # (MinPrio fff, the cell 0).  Injection 'create_shoen_range_lo'
+    rng = lo if 'create_shoen_range_lo' in pimf.INJECTED else m.M(parent[1] + 0xf)
     for i, w in enumerate(((ATOMX, e2), (INT, 0x104), pimf.NIL, (INT, 1),
                            (pimf.FPREC, c), (pimf.FPREC, c), (INT, M32), w10,
-                           (INT, 0), hi, wn, pimf.NIL, (INT, 0), (INT, 0), w10, lo)):
+                           (INT, 0), hi, wn, pimf.NIL, (INT, 0), (INT, 0), w10, rng)):
         m.setM(c + i, w)
     # 175c-176c, 4eef-4ef4, 4d1a-4d2c: the goal apply(Code, Argv)
     g = _r1b_pop(m)
@@ -1469,6 +1476,18 @@ def arm_check(m):
         a1 = (a1 + n1) & M32
 
 
+def fp_runs(m, c):
+    """the foster parent C goes on: nothing at C + 7, and C + 1 = 0.  F4
+    thirty-third milestone (OBSERVED ipl:boot/0 191749261): the arm's exit
+    tests C + 1's low 16 bits alone, as the run-out's dispatch
+    (runout_fp_state_low16): a request still open (bit 17, 20000) goes on.
+    Injection 'fp_runs_whole' (the whole word)"""
+    st = m.M(c + 1)
+    if 'fp_runs_whole' not in pimf.INJECTED and st is not None and st[0] == INT:
+        st = (INT, st[1] & 0xffff)
+    return st == (INT, 0) and m.M(c + 7) == pimf.NIL
+
+
 def _arm_body(m, g, top, fp):
     """the arm from 21d7 on (the counters saved, the packets, the exit);
     g the record pushed back on R1b at the exit"""
@@ -1504,7 +1523,7 @@ def _arm_body(m, g, top, fp):
         # the exit as below, the event left pending (21f8-21fe, 2204,
         # 339f-33a0, 2205-2215, 2250-2282 -> 1312, 2216-2226)
         m.setR(0x1b, g)
-        if m.M(fp[1] + 1) != (INT, 0) or m.M(fp[1] + 7) != pimf.NIL:
+        if not fp_runs(m, fp[1]):
             raise Unreached('the packet arm: R13\'s state %s, not run' % fmt(m.M(fp[1] + 1)))
         m.setR(0x10, top)
         fp_load(m, fp[1])
@@ -1517,7 +1536,7 @@ def _arm_body(m, g, top, fp):
         raise Unreached('the packet arm: pstr %08x left, not run' % m.s.w1f[1])
     m.s.flags['slit_check'] = False
     m.setR(0x1b, g)
-    if m.M(fp[1] + 1) != (INT, 0) or m.M(fp[1] + 7) != pimf.NIL:
+    if not fp_runs(m, fp[1]):
         raise Unreached('the packet arm: R13\'s state %s, not run' % fmt(m.M(fp[1] + 1)))
     m.setR(0x10, top)
     fp_load(m, fp[1])
@@ -1560,7 +1579,7 @@ def _arm_exit_high(m, g, top, fp, runout=False, budget=False):
         if st2 is not None and st2[0] == INT and st2[1] & 0xffff == 0:
             st_ok = st2
     if c2 == fp:
-        if m.M(fp[1] + 1) != (INT, 0) or m.M(fp[1] + 7) != pimf.NIL:
+        if not fp_runs(m, fp[1]):
             raise Unreached('the packet arm: R13\'s state %s, not run' % fmt(m.M(fp[1] + 1)))
         fp_load(m, fp[1])
         return pimf.dispatch(m, a)
@@ -1731,7 +1750,7 @@ def add_shoen_resource_arm(m, s):
     and R13's (S + 12h / 13h, R13 + c / d, 15a3-15a8), %supply_resource to
     the PE (here this one: the own ring), the export entry's weight - the
     weight sent, R13 + 6 - quota, the bit cleared (134c-13a9); R13's
-    counters loaded (1332-1334); A[y] := S (^New, 1336: OBSERVED)"""
+    counters loaded (1332-1334); ^New := S (1336)"""
     fp = m.M(s + 4)
     hi, lo = m.A(m.y)[1], m.A(m.z)[1]
     shape = (m.M(s + 1) == (INT, SH_WAIT_RES) and fp == m.R(0x13) and fp[0] == pimf.FPREC
@@ -1765,7 +1784,10 @@ def add_shoen_resource_arm(m, s):
     fp_save(m, fp)
     _supply_pe(m, s, fp, m.w10_prev, 'add_shoen_resource')
     fp_load(m, fp)
-    m.setA(m.y, (SHREC, s))
+    # ^New is the second cell's register (its top byte; F4 thirty-third
+    # milestone, f4_count 'asr_pull'; it was read as the first cell's y).
+    # Injection 'asr_new_y' (the old reading)
+    m.setA(m.y if 'asr_new_y' in pimf.INJECTED else m.M(m.pc + 1)[1] >> 24, (SHREC, s))
     m.setR(4, (pimf.COD, m.pc + 2))
     m.npc = m.pc + 2
 
@@ -1831,11 +1853,9 @@ FP_RES_STOPPED = 0x100      # C + 1: stopped for resource (1024-1026)
 
 def _push_prio(m, g):
     """4d1a-4d2c: the goal record g onto the stack of its priority's entry
-    E ([g + 13]): [E] := {HOOKo, g}, [g + 15] := E's old top; E above the
-    current entry C (R12's), E empty, no higher entry yet (pstr bit 16
-    clear): pstr |= bit 16, slit_check, hpr := {REFo, E}, [E + 1] :=
-    {REFo, C}, [C + 2] := {REFo, E} (the run arm, as
-    enqueue_goal_with_priority's and the merger's)"""
+    E ([g + 13]): [E] := {HOOKo, g}, [g + 15] := E's old top; E empty and
+    not the current entry C (R12's): its links and the event
+    (pimf.link_entry)"""
     prio = m.M(g + 13)
     e, cur = pimf.prio_entry(m, prio[1]), pimf.prio_entry(m, m.R(0x12)[1])
     sh = m.M(pimf.GSESH_CELL)[1]
@@ -1857,16 +1877,15 @@ def _push_prio(m, g):
         m.setM(g + 15, m.M(e))
         m.setM(e, (pimf.HOOK, g))
         return
-    if e == cur or m.M(e) != pimf.NIL or m.s.w1f[1] & pimf.PSTR_HIGH_PRIO \
-            or (prio[1] & M32) >> sh < (m.R(0x12)[1] & M32) >> sh:
+    if e == cur or m.M(e) != pimf.NIL or not pimf.entry_links_ok(m, e, cur) \
+            or ('push_prio_lower_off' in pimf.INJECTED
+                and (prio[1] & M32) >> sh < (m.R(0x12)[1] & M32) >> sh):
+        # (F4 thirty-third milestone: an entry below the current one runs
+        # too, pimf.link_entry.  Injection 'push_prio_lower_off')
         raise Unreached('resume: the goal stack not in the run arm (4d1a-4d2c), not run')
     m.setM(g + 15, m.M(e))
     m.setM(e, (pimf.HOOK, g))
-    m.setM(pimf.HPR, (REF, e))
-    m.setM(e + 1, (REF, cur))
-    m.setM(cur + 2, (REF, e))
-    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
-    m.s.flags['slit_check'] = True
+    pimf.link_entry(m, e, cur)
 
 
 def _pk_supply_resource(m, a):

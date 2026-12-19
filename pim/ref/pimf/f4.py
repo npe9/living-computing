@@ -256,10 +256,13 @@ def enqueue_goal_to_processor_4c67(m):
         m.w10 = (INT, m.label())
     nxt = m.R(0x1b)
     link = m.M(nxt[1])
-    if link[0] == pimf.ATOM:
-        raise Unreached('enqueue_goal_to_processor: the R1b refill not run')
+    if link[0] == pimf.ATOM and link != pimf.NIL:
+        raise Unreached('enqueue_goal_to_processor: an R1b link %s not run' % fmt(link))
     m.setR(0x10, (g[0], nxt[1]))
-    m.setR(0x1b, link)
+    if link == pimf.NIL:
+        pimf.refill_records(m)           # 3350, as elsewhere (INFERENCE here until a run takes it)
+    else:
+        m.setR(0x1b, link)
     crr = m.R(0x15)
     m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & pimf.M32))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
@@ -308,7 +311,10 @@ def apply_1aa6(m):
     if head[0] != pimf.PREDH or head[1] >> 24 != n:
         raise Unreached('apply: the predicate header %s against %d arguments (1b2a) not run'
                         % (fmt(head), n))
-    if m.s.w1f[1]:
+    if m.s.w1f[1] & ~(0 if 'apply_high_prio_off' in pimf.INJECTED else pimf.PSTR_HIGH_PRIO):
+        # (bit 16, a goal above waiting: the same words, 1aaf 1ab6 1ab7 and
+        # 1ac7 1ac8 1acb; F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 191749262.  Injection 'apply_high_prio_off')
         raise Unreached('apply: pstr %x (1aaf / 1ac8, the event arms) not run' % m.s.w1f[1])
     import shoen
     g = shoen._r1b_pop(m)

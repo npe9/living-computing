@@ -632,9 +632,16 @@ def _pv_body(m, n):
     if 9 <= n <= 16:
         h = m.R(0x1b)
         nxt = m.M(h[1])
-        if nxt[0] == pimf.ATOM:
+        if nxt[0] == pimf.ATOM and (nxt != pimf.NIL or 'pv_r1b_refill_off' in pimf.INJECTED):
             raise Unreached('put_vector of %d: R1b empty, the refill (3350) not run' % n)
-        m.setR(0x1b, nxt)
+        if nxt == pimf.NIL:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 704339, HELD
+            # 160 words .. 334f 3350 336b-3375 320f): the last record
+            # taken, then the refill, as elsewhere.  Injection
+            # 'pv_r1b_refill_off' (the old raise)
+            pimf.refill_records(m)
+        else:
+            m.setR(0x1b, nxt)
         return h[1], VDESC
     if 17 <= n <= 32:
         # F4 tenth milestone: VDESC, as the other classes, since 3363 leaves
