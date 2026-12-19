@@ -635,7 +635,12 @@ def execute_4cc0(m):
         # (crr 2: F4 twenty-fifth milestone, OBSERVED ipl:boot/0 1274352,
         # HELD 37 words, the same path: crr - 2 = 0 is a run-out too, R15
         # := 1.  Injection 'exec_runout2_off' (crr - 2, the label))
-        if crr[1] not in (1, 2, M32):
+        # (crr 0: F4 thirty-second milestone, OBSERVED ipl:boot/0 61718260,
+        # HELD 41 words 4cc0-4cc2 4cc4 4cd3 4cf4 4cf5 1c2c-1c2f 1c30 x11
+        # 1c31 1c32 4cf6 4cf7 4d02 4d00 4d01 4cd4 4c11 4c12 4c25-4c28 4c2d
+        # 4c2e 4c13-4c15, the same path: crr - 2 negative, R15 := ffffffff.
+        # Injection 'exec_runout0_off')
+        if crr[1] not in (1, 2, M32) and not (crr[1] == 0 and 'exec_runout0_off' not in INJECTED):
             raise Unreached('execute: crr %d at the run-out, not run' % crr[1])
         return execute_slit(m, runout=True)
     m.setR(0x15, (crr[0], (crr[1] - 2) & M32))
@@ -1097,7 +1102,19 @@ def proceed_216c(m):
     arguments into A0.. (cells 1.., at least two), R03 := arity - 3"""
     reduction_end(m)
     if m.s.flags.get('slit_check'):
-        return proceed_slit(m)
+        # F4 thirty-second milestone (OBSERVED ipl:boot/0 114192942, HELD
+        # 644 words 216c-216f 217a-217d 219b-21a0 217e-2187 104a-105f
+        # 2188-2190 2209 .. 21d7-21f7 4820-4848 (4811 -> 13bf, 4812 -> 1000)
+        # 4822-4825 21f8-2224): with the slit event pending AND crr run
+        # out, 216e's sign test of crr - 1 goes to the run-out arm 217a
+        # first; its own packet loop then takes the pending packets.  Seen
+        # apart before: the event alone (216f-2172 21d4, 90964564) and the
+        # run-out alone.  INFERENCE (one case).  Injection
+        # 'runout_before_slit_off' (the event arm first, the old order)
+        c = m.R(0x15)
+        if not ((c[1] - 1 <= 0 or c[1] & 0x80000000 and 'proceed_runout_neg_off' not in INJECTED)
+                and 'runout_before_slit_off' not in INJECTED):
+            return proceed_slit(m)
     g = m.R(0x10)
     crr0 = m.R(0x15)
     if crr0[1] - 1 <= 0 or crr0[1] & 0x80000000 and 'proceed_runout_neg_off' not in INJECTED:

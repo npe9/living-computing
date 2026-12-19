@@ -1525,6 +1525,20 @@ b_vector_element on a REFx element where ref/pu itself stops on an
 undecided select (0e0c, EM1 1d). Estimate to "Shell>>": 15 to 30
 further milestones, nearer the lower end (f4.md thirty-first, section 8).
 
+**Status (F4 thirty-second milestone, ref/pu/readme/f4.md):** 0e0c is
+the 0e00 table's VECT4o row, bit for bit the word of the rows already
+read W1d := MDR1 (0e0b's reading, word-scoped); the thirty-first's
+"REFx" element was a REFo printed with the vector's MRB ORed in.
+boot/0 goes 58619151 -> @NEW@ (@WORDS@ words, 152 kinds,
+end_diff 0) with no owner question, past fifteen pimf arms or rules,
+each with an injection (f4.md thirty-second, section 2): among them the
+run-out taken before a pending slit event (216e) with its high-priority
+exit, the long-vector page edge at n - 1 >= 256 (30be), and
+switch_on_constant's W10 (2425). The stop is read_variable on a REFo
+whose cell holds another pointer (held 3440 / 3452 / 3458). The census route is 203.7M, so the
+counted run is at about 72%. Estimate to "Shell>>": 5 to 15 further
+milestones (f4.md thirty-second, section 7).
+
 **F6 (PSI-III kl0) decisions** are numbered F6-1.. so they do not collide with the F4
 series above (merge of 2026-12-11; F6-1 was called 18, F6-2..F6-4 were called 19-21 on the F6 branch).
 

@@ -30,7 +30,14 @@ def sderef(m, w, mhook=False, hooked=()):
             # a hooked variable or a merger's input cell: no arm of the
             # S stage's dereference for it was run (u3e)
             raise Unreached('%s: deref reaches %s, not run' % (m.name, fmt(c)))
-        if len(refs) > 64:
+        # F4 thirty-second milestone (OBSERVED ipl:boot/0 90803978, a
+        # b_vector_element's element a REFo then 135 REFx to an ATOMx, HELD
+        # 443 words .. 0e01, 0e35 0e36 0e21 x135, 0e35 0e36 0e25 502f ..
+        # 3e02 5004-5006): the held walk has no bound, so the S stage's
+        # dereference follows the chain to its end as pimf.deref does
+        # (pimf.DEREF_PLAIN_MAX, OURS bound: a real cycle loops on the
+        # held words too).  Injection 'sderef_64' (the old 64)
+        if len(refs) > 64 and ('sderef_64' in pimf.INJECTED or len(refs) > pimf.DEREF_PLAIN_MAX):
             raise Unreached('deref: a cycle')
         w = c
     return w, refs
@@ -650,6 +657,15 @@ def switch_on_constant_2425(m):
     Other tags (an MRB-on constant held directly, a VECTno, a REF to a
     structure, a chain) NOT run."""
     w = m.A(m.x)
+    # F4 thirty-second milestone (OBSERVED ipl:boot/0 133417615: the
+    # run-out's send wrote (10 : 2e) := {INT, 1}, the W10 switch_on_constant
+    # left at 133417610): the entry word 2425 'YR <- W01; W10 <- MAR2'
+    # (mekbn rtl), MAR2 the S stage's A[x] (X_TDAR_MAR2), so W10 := A[x] as
+    # it stood before the step, as the thirty-first milestone's scratch
+    # check found on about 244k switch_on_constant steps (f4.md, thirty-
+    # first, section 2).  INFERENCE, word-scoped.  Injection 'soc_w10_off'
+    if 'soc_w10_off' not in pimf.INJECTED:
+        m.w10 = w
     if w[0] & ~1 == REF and 'soc_no_deref' not in pimf.INJECTED:
         v = m.M(w[1])
         if v[0] == UNDF:

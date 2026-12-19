@@ -191,6 +191,21 @@ BVE_REFO_RUN = {INT, STRG, pimf.LIST, VECT0 + 4}
 # 3df6 3df7 3e0b 5004-5006): the same arm, VECT3x into the cell.
 # Injection 'bve_refo_vect3_off'
 BVE_REFO_VECT3 = VECT0 + 6
+# F4 thirty-second milestone (OBSERVED ipl:boot/0 58619151, a VECT2x's
+# element a REFo to a VECT4o {18, e01a14cf}, HELD 36 words 5000 0d87 0d8e
+# 0d91 0d92 5001 0d88 0d8e 0d91 5002 501a-501f 5020 5021 502d 502e
+# 4d70-4d73 4d78 0df0 0df6 0e0c 0dfb 502f 5003 3df6 3df7 3e0c 5004-5006):
+# the same arm, 0dfb frees the REFo's cell onto R19, 5004 writes VECT4x
+# {19, e01a14cf} into the element cell.  INFERENCE (one case).  Injection
+# 'bve_refo_vect4_off'
+BVE_REFO_VECT4 = VECT0 + 8
+# F4 thirty-second milestone (OBSERVED ipl:boot/0 62663362, a VECT2x's
+# element a REFo to the empty vector {VECT0o, 0} (new_vector of size 0),
+# HELD 36 words .. 4d78 0df0 0df6 0e02 0dfb 502f 5003 3df6 3df7 3e02
+# 5004-5006: the INTo / FLT rows 0e02 / 3e02, not 0e08): the REFo's cell
+# freed onto R19, the element := {VECT0o, 0} as it is (MRB off).
+# INFERENCE (one case).  Injection 'bve_refo_vect0_off'
+BVE_REFO_VECT0 = VECT0
 
 
 @routine('b_vector_element')
@@ -215,7 +230,11 @@ def b_vector_element_5000(m):
                                          # 17629360 with f4_count's 0e09 reading
                                          # bve_elem_vect1_w1d; injection 'bve_refo_vect1_off')
                                          or m.M(raw[1])[0] == VECT0 + 2
-                                         and 'bve_refo_vect1_off' not in pimf.INJECTED) \
+                                         and 'bve_refo_vect1_off' not in pimf.INJECTED
+                                         or m.M(raw[1])[0] == BVE_REFO_VECT4
+                                         and 'bve_refo_vect4_off' not in pimf.INJECTED
+                                         or m.M(raw[1])[0] == BVE_REFO_VECT0
+                                         and 'bve_refo_vect0_off' not in pimf.INJECTED) \
             and 'bve_refo_atomic_off' not in pimf.INJECTED:
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 555246, an MRB-on
         # vector whose element is a REFo to an INTo, HELD 37 words; 555362
@@ -225,7 +244,7 @@ def b_vector_element_5000(m):
         # body_operand's), A[z] := the same value.  Injection
         # 'bve_refo_atomic_off' (the old raise)
         t = m.M(raw[1])
-        if t[0] in (STRG, pimf.LIST, VECT0 + 2, VECT0 + 4, BVE_REFO_VECT3):
+        if t[0] in (STRG, pimf.LIST, VECT0 + 2, VECT0 + 4, BVE_REFO_VECT3, BVE_REFO_VECT4):
             t = mrb_on(t)
         m.setM(base + i[1], t)
         free_refo(m, raw, VECT1)

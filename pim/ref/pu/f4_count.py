@@ -115,7 +115,7 @@ import f4_ckpt as CK  # noqa: E402  (checkpoints of --boot, F4 twenty-ninth)
 BENCH_HEAP = (0xe0000000 + u3e_ipl.PIMM_HEAP[0], 0xe0000000 + 2 * u3e_ipl.PIMM_HEAP[0])
 BOOT0_ENTRY = ('ipl', 'boot0/0')          # OURS (see THE START)
 BOOT_ENTRY = ('ipl', 'boot/0')            # stadr's predicate (--boot)
-LIMIT = 120000000                         # instructions (the pinned run stops well before; 400000 until F4 twenty-third, 3000000 until twenty-fifth, 6000000 until twenty-sixth, 20000000 until twenty-eighth, 40000000 until thirty-first)
+LIMIT = 250000000                         # instructions (the pinned run stops well before; 400000 until F4 twenty-third, 3000000 until twenty-fifth, 6000000 until twenty-sixth, 20000000 until twenty-eighth, 40000000 until thirty-first, 120000000 until thirty-second)
 ORDER_N = 62000                           # pimm.py's instructions for the order compare
 
 # The pinned run (2026-12-08): instructions matched, held words, distinct
@@ -341,9 +341,21 @@ F4_PINNED = {'matched': 2030, 'words': 37738, 'kinds': 97, 'order_diff': 102, 'e
 # run-out arm (pimf shoen.crr_runout) once ECR cell 10 is laid, the long
 # vectors of 32 / 128, new_module; stop b_shift_left with y a REFx to an
 # unbound cell, which the held words shift by (f4.md, twenty-fourth, 5)
-F4_BOOT_PINNED = {'matched': 58619151, 'words': 324717930, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'),
-                  'held': 'STOP 0e0c: select d (WRBF clear) with EM1 1d: not decided (EM1 under 10 or over 1f, or used by another field)'}
+F4_BOOT_PINNED = {'matched': 146682101, 'words': 815021547, 'kinds': 152, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 146682101, 'e0002de6', 'read_variable'),
+                  'held': '10 words, A 8 written'}
+# F4 thirty-second milestone (2026-12-18): 58619151 -> 146682101 (0e0c
+# read as the VECT4o row, W1d := MDR1, the word of 0e0b's reading; pimf's
+# b_vector_element REFo arms for VECT4o and VECT0o, new_vector 0 and 7,
+# execute at the run-out with crr 0, two get_value arms, read_variable's
+# chain of two to an atomic REFx and the VECT5o shared row, the deref
+# bound, scsi's waiting send R0e, the long-vector page edge n - 1, the
+# run-out before a pending slit event and its high-priority exit,
+# switch_on_constant's W10).  The stop is read_variable on a chain of two
+# REFo to an unbound variable (f4.md thirty-second); was {'matched':
+# 58619151, 'words': 324717930, 'stop': ('pimf', 58619151, 'e000319f',
+# 'b_vector_element'), 'held': 'STOP 0e0c: select d (WRBF clear) with EM1
+# 1d: not decided'}
 # F4 thirty-first milestone (2026-12-16): 35408447 -> 58619151 (the
 # run-out reads a VECT3o foster parent through [b], 2251-2256; W10 from
 # held words: string_operation 540d / 5430, enqueue_goal 4c00, suspend /
@@ -767,7 +779,7 @@ INJECT = {
     'idle_proceed': {'matched': 2030, 'stop': ('pimf', 2030, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2027, 'stop': ('pimf', 2027, '00000202', 'proceed')
     'idle_proceed@boot': {'_boot': True, 'matched': 2219, 'stop': ('pimf', 2219, '00000202', 'proceed'), 'end_diff': 1},   # F4 nineteenth (re-observed): was 'matched': 2216, 'stop': ('pimf', 2216, '00000202', 'proceed')
     'unify_vector_unlaid@boot': {'_boot': True, 'matched': 2721, 'stop': ('pimf', 2721, '0000021d', '?'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2718, 'stop': ('pimf', 2718, '0000021d', '?')
-    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0},   # F4 thirty-first (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 0}; F4 thirtieth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0}; F4 twenty-ninth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, NOT caught: runs to the new stop)
+    'list_unifier_unlaid@boot': {'_boot': True, 'matched': 146682101, 'stop': ('pimf', 146682101, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 thirty-second (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0}; F4 thirty-first (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 0}; F4 thirtieth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0}; F4 twenty-ninth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, NOT caught: runs to the new stop)
     'wake_off@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'wake_no_slit@boot': {'_boot': True, 'matched': 2220, 'stop': ('idle', 2220, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('idle', 2217, '00000202', 'execute')
     'reply_unlaid@boot': {'_boot': True, 'matched': 2220, 'stop': ('pimf', 2220, '00000201', 'proceed'), 'end_diff': 0},   # F4 nineteenth (re-observed): was 'matched': 2217, 'stop': ('pimf', 2217, '00000201', 'proceed')
@@ -848,7 +860,7 @@ INJECT = {
     'pimf_bb_susp_dcode_parent@boot': {'_boot': True, 'matched': 4221, 'stop': ('pimf', 4221, '00000240', 'string_operation'), 'end_diff': 2},   # F4 nineteenth (re-observed): was 'matched': 4218, 'stop': ('pimf', 4218, '00000240', 'string_operation')
     'idle_pending_stop@boot': {'_boot': True, 'matched': 4613, 'stop': ('idle', 4613, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth: the idle goal stops with an event pending; F4 twentieth (re-observed): the WRITE's reply asked of fep.py twice, it refuses the second read_open (was 'matched': 4614, 'stop': ('pimf', 4614, '00000201', 'proceed'))
     'new_atom_getv_off': {'matched': 2027, 'stop': ('idle', 2027, '00000202', 'execute'), 'end_diff': 0},   # F4 nineteenth: decision 27 off: 2d2 continues to 213 (the eighteenth's), 3 instructions fewer
-    'new_atom_getv_off@boot': {'_boot': True, 'matched': 1214884, 'stop': ('pimf', 1214884, 'e0003274', 'execute'), 'end_diff': 0},   # F4 twenty-eighth (re-observed, still caught, later (the new arms)): was {'_boot': True, 'matched': 61248, 'stop': ('pimf', 61248, 'e00027c7', 'set_marked_value'), 'end_diff': 0}
+    'new_atom_getv_off@boot': {'_boot': True, 'matched': 1339332, 'stop': ('idle', 1339332, '00000202', 'execute'), 'end_diff': 0},   # F4 thirty-second (re-observed, still caught, later: the run goes idle at 1339332): was {'_boot': True, 'matched': 1214884, 'stop': ('pimf', 1214884, 'e0003274', 'execute'), 'end_diff': 0}; F4 twenty-eighth (re-observed, still caught, later (the new arms)): was {'_boot': True, 'matched': 61248, 'stop': ('pimf', 61248, 'e00027c7', 'set_marked_value'), 'end_diff': 0}
     'off_fep_busy_cnd@boot': {'_boot': True, 'matched': 4556, 'stop': ('DIFF', 4556, 'e0003a82', 'scsi_command'), 'end_diff': 20},   # F4 nineteenth: 6669's J1 condition not read
     'off_fep_next_cnd@boot': {'_boot': True, 'matched': 4614, 'stop': ('ref/pu', 4614, '00000201', 'proceed'), 'end_diff': 7},   # F4 thirtieth (end_diff 21 -> 7 with the host drain at the reply): was {'_boot': True, 'matched': 4614, 'stop': ('ref/pu', 4614, '00000201', 'proceed'), 'end_diff': 21}; F4 nineteenth: 6622's J1 condition not read
     'pimf_cval_v4_off@boot': {'_boot': True, 'matched': 4604, 'stop': ('pimf', 4604, 'e0003a51', 'collect_value'), 'end_diff': 0},   # F4 nineteenth
@@ -892,7 +904,7 @@ INJECT = {
     'b_multiply_susp_unlaid@boot': {'_boot': True, 'matched': 5138, 'stop': ('pimf', 5138, 'e0001972', 'b_multiply'), 'end_diff': 0},   # F4 twenty-first
     'data_in_words_zero@boot': {'_boot': True, 'matched': 5509, 'stop': ('pimf', 5509, 'e0001ef7', 'wait_atom[02]'), 'end_diff': 0},   # F4 twenty-third (re-observed): was 5486 DIFF wait_integer;  # F4 twenty-second (re-observed): was 5433 get_nil
     'odpf0_refx_mar1_stale@boot': {'_boot': True, 'matched': 72418, 'stop': ('ref/pu', 72418, 'e0002c0c', 'write_marked_value'), 'end_diff': 0},   # F4 twenty-second
-    'odpf0_refx_row0@boot': {'_boot': True, 'words': 324718622, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0},   # F4 thirty-first (re-observed, still caught by the word count only, +692): was {'_boot': True, 'words': 197554522, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 0}; F4 thirtieth (re-observed, still caught by the word count only, +379): was {'_boot': True, 'words': 132243536, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0}; F4 twenty-ninth (re-observed, still caught by the word count only, +204): was {'_boot': True, 'words': 108955637, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, still caught by the word count only)
+    'odpf0_refx_row0@boot': {'_boot': True, 'words': 815023741, 'matched': 146682101, 'stop': ('pimf', 146682101, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 thirty-second (re-observed, still caught by the word count only, +2194): was {'_boot': True, 'words': 324718622, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0}; F4 thirty-first (re-observed, still caught by the word count only, +692): was {'_boot': True, 'words': 197554522, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 0}; F4 thirtieth (re-observed, still caught by the word count only, +379): was {'_boot': True, 'words': 132243536, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0}; F4 twenty-ninth (re-observed, still caught by the word count only, +204): was {'_boot': True, 'words': 108955637, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, still caught by the word count only)
     'odpf0_refx_row3@boot': {'_boot': True, 'matched': 66757, 'stop': ('DIFF', 66757, 'e0001c3f', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
     'off_odpf0_refx_hooko@boot': {'_boot': True, 'matched': 66757, 'stop': ('ref/pu', 66757, 'e0001c3f', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
     'off_odpf0_refx_undf@boot': {'_boot': True, 'matched': 68715, 'stop': ('ref/pu', 68715, 'e0002bfd', 'put_marked_value'), 'end_diff': 0},   # F4 twenty-second
@@ -1028,7 +1040,7 @@ INJECT = {
     'set_string_element_susp_getv_off@boot': {'_boot': True, 'matched': 1028204, 'stop': ('pimf', 1028204, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 twenty-fifth (re-observed: the 247069 stop is passed since 5063's frame reading; caught later): was 247069 ref/pu set_string_element;  # F4 twenty-third
     'b_and_susp_unlaid@boot': {'_boot': True, 'matched': 556199, 'stop': ('pimf', 556199, 'e00030f5', 'b_and'), 'end_diff': 0},   # F4 twenty-third
     'b_and_susp_cont_off@boot': {'_boot': True, 'matched': 556224, 'stop': ('pimf', 556224, '000002c8', 'b_or'), 'end_diff': 0},   # F4 twenty-third
-    'b_and_susp_getv_off@boot': {'_boot': True, 'matched': 645799, 'stop': ('pimf', 645799, 'e000304c', 'execute'), 'end_diff': 0},   # F4 twenty-seventh (re-observed, still caught: b_vector_element now suspends (opcode cc), the run goes on): was {'_boot': True, 'matched': 556844, 'stop': ('pimf', 556844, 'e0002f13', 'b_vector_element'), 'end_diff': 0}; # F4 twenty-third
+    'b_and_susp_getv_off@boot': {'_boot': True, 'matched': 677526, 'stop': ('DIFF', 677526, 'e0003a82', 'scsi_command'), 'end_diff': 0},   # F4 thirty-second (re-observed, still caught, later: a DIFF at scsi_command): was {'_boot': True, 'matched': 645799, 'stop': ('pimf', 645799, 'e000304c', 'execute'), 'end_diff': 0}; F4 twenty-seventh (re-observed, still caught: b_vector_element now suspends (opcode cc), the run goes on): was {'_boot': True, 'matched': 556844, 'stop': ('pimf', 556844, 'e0002f13', 'b_vector_element'), 'end_diff': 0}; # F4 twenty-third
     'b_or_susp_unlaid@boot': {'_boot': True, 'matched': 556206, 'stop': ('pimf', 556206, 'e00030fd', 'b_or'), 'end_diff': 0},   # F4 twenty-third
     'b_or_susp_cont_off@boot': {'_boot': True, 'matched': 556233, 'stop': ('pimf', 556233, '000002c9', '?'), 'end_diff': 0},   # F4 twenty-third
     'b_or_susp_getv_off@boot': {'_boot': True, 'matched': 753343, 'stop': ('idle', 753343, '00000202', 'execute'), 'end_diff': 0},   # F4 twenty-eighth (re-observed, still caught, later (the new arms)): was {'_boot': True, 'matched': 563019, 'stop': ('pimf', 563019, 'e0002f9c', 'get_value'), 'end_diff': 0}
@@ -1053,7 +1065,7 @@ INJECT = {
     'off_nm_sub1@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
     'off_nm_cnd1@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
     'off_nm_misc@boot': {'_boot': True, 'matched': 754232, 'stop': ('ref/pu', 754232, 'e0002d9f', 'new_module'), 'end_diff': 2},   # F4 twenty-fourth
-    'pimf_runout_r06@boot': {'_boot': True, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0},   # F4 thirty-first (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 0}; F4 thirtieth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0}; F4 twenty-ninth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, NOT caught: runs to the new stop)
+    'pimf_runout_r06@boot': {'_boot': True, 'matched': 146682101, 'stop': ('pimf', 146682101, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 thirty-second (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0}; F4 thirty-first (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 0}; F4 thirtieth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 23385567, 'stop': ('pimf', 23385567, 'e000198d', 'collect_value'), 'end_diff': 0}; F4 twenty-ninth (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 19303640, 'stop': ('pimf', 19303640, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, NOT caught: runs to the new stop)
     'off_bb_susp_frame_bshl@boot': {'_boot': True, 'matched': 760052, 'stop': ('ref/pu', 760052, 'e00005a1', 'b_shift_left'), 'end_diff': 0},   # F4 twenty-fifth
     'off_bb_susp_frame_bshr@boot': {'_boot': True, 'matched': 760056, 'stop': ('ref/pu', 760056, 'e00005a5', 'b_shift_right'), 'end_diff': 0},   # F4 twenty-fifth
     'off_bb_susp_frame_sse_x@boot': {'_boot': True, 'matched': 760084, 'stop': ('ref/pu', 760084, 'e00005a7', 'set_string_element'), 'end_diff': 0},   # F4 twenty-fifth
@@ -1129,13 +1141,13 @@ INJECT = {
     'pimf_goal_ext12_off@boot': {'_boot': True, 'matched': 13475581, 'stop': ('pimf', 13475581, 'e0002d81', 'otherwise'), 'end_diff': 0},   # F4 twenty-seventh
     'pimf_rv_refx_chain_off@boot': {'_boot': True, 'matched': 13475645, 'stop': ('DIFF', 13475645, 'e0002bd0', 'read_variable'), 'end_diff': 1},   # F4 twenty-seventh
     'b_shift_left_susp_unlaid@boot': {'_boot': True, 'matched': 760052, 'stop': ('pimf', 760052, 'e00005a1', 'b_shift_left'), 'end_diff': 0},   # F4 twenty-fifth
-    'b_shift_left_susp_cont_off@boot': {'_boot': True, 'matched': 58619579, 'stop': ('pimf', 58619579, 'e000319f', 'b_vector_element'), 'end_diff': 0},   # F4 thirty-first (re-observed, count only: matched past the pin, the same stop): was {'_boot': True, 'matched': 35408875, 'stop': ('pimf', 35408875, '00000255', 'proceed'), 'end_diff': 0}; F4 thirtieth (re-observed, count only: matched past the pin, the same stop): was {'_boot': True, 'matched': 23385995, 'stop': ('pimf', 23385995, 'e000198d', 'collect_value'), 'end_diff': 0}; F4 twenty-ninth (re-observed, count only: matched past the pin, the same stop): was {'_boot': True, 'matched': 19304068, 'stop': ('pimf', 19304068, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, count only: matched past the pin, the same stop)
+    'b_shift_left_susp_cont_off@boot': {'_boot': True, 'matched': 146682745, 'stop': ('pimf', 146682745, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 thirty-second (re-observed, count only: matched past the pin, the same stop): was {'_boot': True, 'matched': 58619579, 'stop': ('pimf', 58619579, 'e000319f', 'b_vector_element'), 'end_diff': 0}; F4 thirty-first (re-observed, count only: matched past the pin, the same stop): was {'_boot': True, 'matched': 35408875, 'stop': ('pimf', 35408875, '00000255', 'proceed'), 'end_diff': 0}; F4 thirtieth (re-observed, count only: matched past the pin, the same stop): was {'_boot': True, 'matched': 23385995, 'stop': ('pimf', 23385995, 'e000198d', 'collect_value'), 'end_diff': 0}; F4 twenty-ninth (re-observed, count only: matched past the pin, the same stop): was {'_boot': True, 'matched': 19304068, 'stop': ('pimf', 19304068, 'e0003521', 'get_value'), 'end_diff': 0}; F4 twenty-eighth (re-observed, count only: matched past the pin, the same stop)
     'b_shift_left_susp_getv_off@boot': {'_boot': True, 'matched': 1026868, 'stop': ('pimf', 1026868, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 twenty-fifth
     'b_shift_right_susp_unlaid@boot': {'_boot': True, 'matched': 760056, 'stop': ('pimf', 760056, 'e00005a5', 'b_shift_right'), 'end_diff': 0},   # F4 twenty-fifth
     'b_shift_right_susp_cont_off@boot': {'_boot': True, 'matched': 822781, 'stop': ('pimf', 822781, '000002c7', 'b_and'), 'end_diff': 0},   # F4 twenty-fifth
     'b_shift_right_susp_getv_off@boot': {'_boot': True, 'matched': 1027930, 'stop': ('pimf', 1027930, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 twenty-fifth
     'b_subtract_susp_cont_off@boot': {'_boot': True, 'matched': 15191864, 'stop': ('DIFF', 15191864, '000002c2', 'b_multiply'), 'end_diff': 0},   # F4 twenty-eighth
-    'b_subtract_susp_getv_off@boot': {'_boot': True, 'matched': 18345380, 'stop': ('pimf', 18345380, 'e000300b', 'execute'), 'end_diff': 0},   # F4 thirty-first (re-observed, still caught, now a pimf stop at a later instruction: the DIFF at 16330536 is gone with the W10 rules): was {'_boot': True, 'matched': 16330536, 'stop': ('DIFF', 16330536, 'e0003126', 'proceed'), 'end_diff': 1}; F4 twenty-eighth
+    'b_subtract_susp_getv_off@boot': {'_boot': True, 'matched': 23067070, 'stop': ('pimf', 23067070, 'e000300b', 'execute'), 'end_diff': 0},   # F4 thirty-second (re-observed, still caught, later: a pimf stop at execute): was {'_boot': True, 'matched': 18345380, 'stop': ('pimf', 18345380, 'e000300b', 'execute'), 'end_diff': 0}; F4 thirty-first (re-observed, still caught, now a pimf stop at a later instruction: the DIFF at 16330536 is gone with the W10 rules): was {'_boot': True, 'matched': 16330536, 'stop': ('DIFF', 16330536, 'e0003126', 'proceed'), 'end_diff': 1}; F4 twenty-eighth
     'b_subtract_susp_unlaid@boot': {'_boot': True, 'matched': 15191589, 'stop': ('pimf', 15191589, 'e0002f65', 'b_subtract'), 'end_diff': 0},   # F4 twenty-eighth
     'off_bb_susp_frame_bsub@boot': {'_boot': True, 'matched': 15191589, 'stop': ('ref/pu', 15191589, 'e0002f65', 'b_subtract'), 'end_diff': 0},   # F4 twenty-eighth
     'off_bve_elem_vect1_w1d@boot': {'_boot': True, 'matched': 17629360, 'stop': ('ref/pu', 17629360, 'e000319f', 'b_vector_element'), 'end_diff': 2},   # F4 twenty-eighth
@@ -1196,7 +1208,7 @@ INJECT = {
     'pimf_bve_refo2_flt_off@boot': {'_boot': True, 'matched': 46034198, 'stop': ('pimf', 46034198, 'e000319f', 'b_vector_element'), 'end_diff': 0},
     'pimf_string_fail_flt_off@boot': {'_boot': True, 'matched': 46034215, 'stop': ('pimf', 46034215, 'e000318b', 'string'), 'end_diff': 0},
     'pimf_enq_w10_off@boot': {'_boot': True, 'matched': 52734477, 'stop': ('DIFF', 52734477, 'e0003133', 'proceed'), 'end_diff': 1},
-    'pimf_susp_w10_off@boot': {'_boot': True, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0},   # NOT caught: no send on the run reads the W10 suspend / otherwise write
+    'pimf_susp_w10_off@boot': {'_boot': True, 'matched': 122467767, 'stop': ('DIFF', 122467767, 'e0002b12', 'suspend'), 'end_diff': 1},   # F4 thirty-second (re-observed, now caught: a send at 122467767 reads the W10 suspend writes): was {'_boot': True, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0}; NOT caught: no send on the run reads the W10 suspend / otherwise write
     'pimf_susp_slit_arm_off@boot': {'_boot': True, 'matched': 54112429, 'stop': ('pimf', 54112429, 'e00002b6', 'suspend'), 'end_diff': 0},
     # F4 thirtieth milestone (OBSERVED, F4_INJ_ONLY on the committed code)
     'off_cv_page_cnd@boot': {'_boot': True, 'matched': 7296, 'stop': ('DIFF', 7296, 'e000198d', 'collect_value'), 'end_diff': 2},
@@ -1204,11 +1216,28 @@ INJECT = {
     'pimf_cv_long_page_off@boot': {'_boot': True, 'matched': 13370040, 'stop': ('DIFF', 13370040, 'e00032c5', 'collect_value'), 'end_diff': 2},
     'pimf_fp_load_eq_off@boot': {'_boot': True, 'matched': 26525548, 'stop': ('DIFF', 26525548, 'e0003161', 'proceed'), 'end_diff': 1},
     'pimf_gv_xchain2_var_hook2_off@boot': {'_boot': True, 'matched': 26644008, 'stop': ('pimf', 26644008, 'e0002f9c', 'get_value'), 'end_diff': 0},
-    'pimf_host_room_floor@boot': {'_boot': True, 'words': 324717930, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0},   # F4 thirty-first (re-observed, NOT caught: the same run word for word): was {'_boot': True, 'words': 197554143, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 0}; NOT caught: with the host drain the room never falls below 50; the run is the same word for word
+    'pimf_host_room_floor@boot': {'_boot': True, 'words': 815021547, 'matched': 146682101, 'stop': ('pimf', 146682101, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 thirty-second (re-observed, NOT caught: the same run word for word): was {'_boot': True, 'words': 324717930, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0}; F4 thirty-first (re-observed, NOT caught: the same run word for word): was {'_boot': True, 'words': 197554143, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 0}; NOT caught: with the host drain the room never falls below 50; the run is the same word for word
     'pimf_nv_small5_off@boot': {'_boot': True, 'matched': 30974553, 'stop': ('pimf', 30974553, 'e00005c7', 'new_vector'), 'end_diff': 0},
     'pimf_xr_carry_rv_refx_off@boot': {'_boot': True, 'matched': 32387650, 'stop': ('pimf', 32387650, 'e000332d', 'wait_value'), 'end_diff': 0},
-    'pimf_runout_fp_precheck_off@boot': {'_boot': True, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0},   # F4 thirty-first (re-observed, NOT caught now: with runout_fp the precheck never refuses): was {'_boot': True, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 29}; caught by end_diff only: refused at the dispatch after the packets
+    'pimf_runout_fp_precheck_off@boot': {'_boot': True, 'matched': 146682101, 'stop': ('pimf', 146682101, 'e0002de6', 'read_variable'), 'end_diff': 0},   # F4 thirty-second (re-observed, NOT caught: runs to the new stop): was {'_boot': True, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0}; F4 thirty-first (re-observed, NOT caught now: with runout_fp the precheck never refuses): was {'_boot': True, 'matched': 35408447, 'stop': ('pimf', 35408447, '00000255', 'proceed'), 'end_diff': 29}; caught by end_diff only: refused at the dispatch after the packets
     'host_drain_off@boot': {'_boot': True, 'matched': 28572542, 'stop': ('pimf', 28572542, 'e0003a82', 'scsi_command'), 'end_diff': 46},   # the entry full at 28572542
+    # F4 thirty-second milestone (OBSERVED 2026-12-18, each `--inject NAME --boot` on the code of the pin run)
+    'off_bve_elem_vect4_w1d@boot': {'_boot': True, 'matched': 58619151, 'stop': ('ref/pu', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 2},   # ref/pu stops on 0e0c's select d again
+    'pimf_bve_refo_vect4_off@boot': {'_boot': True, 'matched': 58619151, 'stop': ('pimf', 58619151, 'e000319f', 'b_vector_element'), 'end_diff': 0},
+    'pimf_nv_small0_off@boot': {'_boot': True, 'matched': 61320735, 'stop': ('pimf', 61320735, 'e00005c7', 'new_vector'), 'end_diff': 0},
+    'pimf_exec_runout0_off@boot': {'_boot': True, 'matched': 61718260, 'stop': ('pimf', 61718260, 'e00032a2', 'execute'), 'end_diff': 0},
+    'pimf_bve_refo_vect0_off@boot': {'_boot': True, 'matched': 62663362, 'stop': ('pimf', 62663362, 'e000319f', 'b_vector_element'), 'end_diff': 0},
+    'pimf_gv_xrefx_var_yrefx_off@boot': {'_boot': True, 'matched': 68447926, 'stop': ('pimf', 68447926, 'e0002f9d', 'get_value'), 'end_diff': 0},
+    'pimf_gv_var_chain3_free_off@boot': {'_boot': True, 'matched': 79008909, 'stop': ('DIFF', 79008909, '00000254', 'get_value'), 'end_diff': 2},
+    'pimf_rv_chain2_refx_atomic_off@boot': {'_boot': True, 'matched': 87173880, 'stop': ('pimf', 87173880, 'e000313c', 'read_variable'), 'end_diff': 0},
+    'pimf_rv_shared_1a_off@boot': {'_boot': True, 'matched': 87178206, 'stop': ('pimf', 87178206, 'e0003175', 'read_variable'), 'end_diff': 0},
+    'pimf_sderef_64@boot': {'_boot': True, 'matched': 90803978, 'stop': ('pimf', 90803978, 'e000319f', 'b_vector_element'), 'end_diff': 0},
+    'pimf_scsi_wait_r0e_off@boot': {'_boot': True, 'matched': 90964564, 'stop': ('DIFF', 90964564, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_cv_long_page_edge_off@boot': {'_boot': True, 'matched': 97614712, 'stop': ('DIFF', 97614712, 'e00030bb', 'collect_value'), 'end_diff': 2},
+    'pimf_runout_before_slit_off@boot': {'_boot': True, 'matched': 114192942, 'stop': ('DIFF', 114192942, '00000201', 'proceed'), 'end_diff': 27},
+    'pimf_runout_exit_high_off@boot': {'_boot': True, 'matched': 114192942, 'stop': ('pimf', 114192942, '00000201', 'proceed'), 'end_diff': 28},
+    'pimf_nv_class7_off@boot': {'_boot': True, 'matched': 129454089, 'stop': ('pimf', 129454089, 'e00005c7', 'new_vector'), 'end_diff': 0},
+    'pimf_soc_w10_off@boot': {'_boot': True, 'matched': 133417615, 'stop': ('DIFF', 133417615, 'e000040f', 'proceed'), 'end_diff': 1},
 }
 
 
@@ -1635,6 +1664,17 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # b_vector_element's element a REFo to a VECT1o, boot/0
             # 17629360; as above, INFERENCE, word-scoped)
             ('bve_elem_vect1_w1d', {0x0e09}, 'LONG_EM1_FREE_W_WORDS'),
+            # F4 thirty-second milestone: 0e0c, the same word's VECT4o row
+            # (observed: VECT1o 0e09, VECT2o 0e0a, VECT3o 0e0b, VECT4o 0e0c,
+            # with the 3e0b / 3e0c twins; a b_vector_element's element a
+            # REFo to a VECT4o, boot/0 58619151, which pimf's read with V's
+            # MRB ORed printed as {REFx, e0139806}).  The held word 0cdc8282030075fb
+            # (pimm.MEkbn kl1_wcs, mekbn.fmt: CCF 3, DSTF d, SC1F 19, SD1F
+            # 5, AS1F 4, JMPF 6, EM 75fb: EM1 1d, a long jump to 0dfb) is
+            # bit for bit the word at 0e02, 0e08-0e0b, 0e0d-0e11, the rows
+            # already read W1d := MDR1 (u3e eighteenth step, 0e0b); as
+            # above, INFERENCE, word-scoped
+            ('bve_elem_vect4_w1d', {0x0e0c}, 'LONG_EM1_FREE_W_WORDS'),
             # F4 twenty-first milestone: otherwise's goal save of arity 13
             # (boot/0 64887; 1c36-1c38 W1a = 2 past the ten cells, alu :=
             # W1a - 1): 1c39 'R0e <- 0' (DSTF e, EM1 10) = jr := the
@@ -3545,7 +3585,14 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            # F4 thirty-first milestone
            'runout_fp_vect3o_off', 'so_w10_off', 'ns_class_cd_off',
            'bve_refo2_flt_off', 'string_fail_flt_off',
-           'enq_w10_off', 'susp_w10_off', 'susp_slit_arm_off'):
+           'enq_w10_off', 'susp_w10_off', 'susp_slit_arm_off',
+           # F4 thirty-second milestone
+           'bve_refo_vect4_off', 'nv_small0_off', 'exec_runout0_off',
+           'bve_refo_vect0_off', 'gv_xrefx_var_yrefx_off',
+           'gv_var_chain3_free_off', 'rv_chain2_refx_atomic_off',
+           'rv_shared_1a_off', 'sderef_64', 'scsi_wait_r0e_off',
+           'cv_long_page_edge_off', 'runout_before_slit_off',
+           'runout_exit_high_off', 'nv_class7_off', 'soc_w10_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
