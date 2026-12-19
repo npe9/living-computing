@@ -1078,6 +1078,13 @@ def empty_arm(m):
     link) := nil, and the lower entry L's higher link L + 2 := nil (21c6-
     21ca); L's top goal dispatched (R14 := L's stack).  hpr is left as it
     was.  The lowest entry (no lower link) is not run."""
+    top = empty_unlink(m)
+    m.setR(0x10, top)
+    dispatch(m, top[1])
+
+
+def empty_unlink(m):
+    """21b2-21ca, the unlinking part of empty_arm -> the lower entry's top"""
     if m.s.w1f[1] & PSTR_HIGH_PRIO:
         raise Unreached('the empty arm with pstr bit 16 set (21b4) not run')
     c = prio_entry(m, m.R(0x12)[1])
@@ -1091,8 +1098,7 @@ def empty_arm(m):
     top = m.M(low[1])
     if top[0] != HOOK:
         raise Unreached('the empty arm: the lower entry %08x holds %s' % (low[1], fmt(top)))
-    m.setR(0x10, top)
-    dispatch(m, top[1])
+    return top
 
 
 @routine('execute_external')

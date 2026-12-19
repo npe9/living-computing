@@ -1889,6 +1889,14 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # return', the same ADF 3 destination; mekbn rtl).  INFERENCE,
             # word-scoped
             ('pk_weight_adf3_carry', {0x1f70}, 'ADF3_WORDS'),
+            # 4241 'MDR1 <- XR + MDR1' CNDF 1 = carry, the export entry's
+            # weight and the packet's, as 1f6d's and 4418's (the same
+            # suspend, 170548717); INFERENCE, word-scoped
+            ('pk_export_weight_cnd1', {0x4241}, 'CND1_WORDS'),
+            # packet type 10 (4810 -> 485a-485c -> 14d8; met in the same
+            # suspend): 14da 'MDR1 <- as1_2 shift_left 0', as 4236's and
+            # 424e's immediate shifts; INFERENCE, word-scoped
+            ('pk_type10_shift', {0x14da}, 'GSET_SHIFT_WORDS'),
             ('pk_mcf30_end', {0x420c}, 'MCF_30_SR_WORDS'),
             ('pk_pstr_sub1', {0x42f1}, 'SUB_WITH_ONE_WORDS'),
             ('pk_loop_shift', {0x4823}, 'GSET_SHIFT_WORDS'),

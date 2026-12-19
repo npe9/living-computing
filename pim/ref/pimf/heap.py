@@ -567,6 +567,15 @@ def suspend_end(m):
         # popped back off R1b (3349, 334e), then the packet arm from 21d7
         # (shoen._arm_body; no crr / R16 step, as 216c-2172 are not on
         # this path).  Injection 'suspend_arm_off' (the plain dispatch)
+        if top == NIL and 'suspend_empty_arm_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 170548717, a
+            # suspend with the packet event pending and R14 empty): 220b ->
+            # 21b2-21ca unlink the empty entry first (pimf.empty_arm's
+            # words), then 220c / 220d 21d5 the packet arm with the lower
+            # entry's top.  INFERENCE (one case).  Injection
+            # 'suspend_empty_arm_off' (the old raise)
+            top = pimf.empty_unlink(m)
+            m.setR(0x14, top)
         shoen.arm_check(m)
         return shoen._arm_body(m, (HOOK, head), top, m.R(0x13))
     m.setR(0x1b, (HOOK, head))
