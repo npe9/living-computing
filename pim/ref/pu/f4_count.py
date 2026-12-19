@@ -1382,6 +1382,9 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # [cell] := the old head: the REFo's cell freed as 24a1-24a2
             # free switch_on_non_vector's (INFERENCE, word-scoped)
             ('soc_cancel_mdr2', {0x248b}, 'CANCEL_KEEP_MDR2_WORDS'),
+            # 2488, the two-REF walk's twin (2484 2485 2488-248a; F4
+            # thirty-third milestone, boot/0 199591286)
+            ('soc_cancel_mdr2_2', {0x2488}, 'CANCEL_KEEP_MDR2_WORDS'),
             # F4 seventh milestone (2026-12-09): enqueue_goal with the slit
             # event pending (boot0 instruction 266, after the merger vector
             # arm's enqueue_goal_with_priority set pstr bit 16): 4c00 XR :=
@@ -2208,6 +2211,11 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # an element of a VECTx out unmarked, a use-after-free at
             # 568367).  Discriminated at 556677
             ('sve_walk_j1', {0x502f}, 'J1_CNDF_WORDS'),
+            # 502b, the same walk's other return (an element found in a
+            # difference, 5026-502a), with 502f's CNDF and EM1 (sw01): F4
+            # thirty-third milestone, boot/0 199510691 / 199510708.  Without
+            # it the caller tested 4d71's COND (is the element a pointer)
+            ('sve_diff_walk_j1', {0x502b}, 'J1_CNDF_WORDS'),
             # F4 twenty-third milestone: 34a1 (read_variable; JMPF 8, EM3 b,
             # CNDF 7 EM1 2d the dereference set-up) read as rassy's arm 8,
             # 'goto short if cond' (as JMPF8_CTS_WORDS' 32b8 / 32bc / 610b):

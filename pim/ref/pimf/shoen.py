@@ -329,7 +329,6 @@ def start_shoen_1400(m):
         # (the shoen through one REFo, nothing freed, 0dd3: F4 thirty-third
         # milestone, OBSERVED ipl:boot/0 199512191; injection 'start_shoen_ref_off')
         sh = m.M(sh[1])
-        m.setA(m.x, sh)
     if not is_shrec(sh) or 'start_shoen_off' in pimf.INJECTED:
         classify(m, [(m.x, is_shrec, 0)])
     shape = _start_shoen_shape(m, sh[1])

@@ -701,6 +701,10 @@ def wait_atom_3960(m):
     if w[0] & ~1 == REF:
         v, refs = sderef(m, w, mhook=True)
         if v is None:
+            if len(refs) > 1 and 'watom_chain_note_off' not in pimf.INJECTED:
+                # (A[x] := the last REF, 24b1's twin 3a38: 199590912;
+                # injection 'watom_chain_note_off')
+                m.setA(reg, refs[-1])
             note_suspension(m, refs[-1])
             return
         # F4 fourth milestone (4525, OBSERVED MODEL-STARTED: 3960-3962,
@@ -719,6 +723,11 @@ def wait_atom_3960(m):
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 199283692, HELD
             # 3978 3979 3942): a REFo to a list: the alternative, R04 := R11
             # as it is, as wait_nil's.  Injection 'watom_refo_list_off'
+            fail_alt(m)
+            return
+        if v[0] & 1 and pimf.LIST <= v[0] < 0x20 and 'watom_ref_mrb_off' not in pimf.INJECTED:
+            # (an MRB-on pointer through a REF: 199590547, HELD 3974 3975
+            # 3945 3905 3907-3909; injection 'watom_ref_mrb_off')
             fail_alt(m)
             return
         w = v
@@ -858,6 +867,16 @@ def switch_on_constant_2425(m):
             ref, w = w, v
             m.setA(m.x, w)
             free_refo(m, ref)
+        elif w[0] == REF and v[0] == REF and m.M(v[1])[0] in (INT, ATOM) \
+                and 'soc_chain2_off' not in pimf.INJECTED:
+            # (two REFo to an MRB-off atomic value: both cells on R19, the
+            # first one's REFo the link, as switch_on_non_integer's: F4
+            # thirty-third milestone, OBSERVED ipl:boot/0 199591286, HELD 18
+            # words .. 2484 2485 2488 248a 2489.  Injection 'soc_chain2_off')
+            ref, c, w = w, v[1], m.M(v[1])
+            m.setA(m.x, w)
+            m.setM(c, m.R(0x19))
+            m.setR(0x19, ref)
         else:
             raise Unreached('switch_on_constant through %s to %s, not run' % (fmt(w), fmt(v)))
     if w[0] & ~1 not in (INT, ATOM):
@@ -1004,9 +1023,9 @@ def reroot(m, top):
     the body's element and the pointers turned round ({VECTx, the header
     above}), and top := {VDESC, body}, n, n.  R03 := {VECTx, the old
     header}.  Injection 'sonv_reroot_off' (the old raise)"""
-    chain, h = [], top
+    chain, h = [(VECT | 1, top)], top       # (each pointer keeps its tag: 0b46 0b47)
     while m.M(h)[0] & ~1 == VECT:
-        chain.append(h)
+        chain.append(m.M(h))
         h = m.M(h)[1]
         if len(chain) > 1 << 16:
             raise Unreached('switch_on_non_vector: a cycle of differences')
@@ -1015,12 +1034,13 @@ def reroot(m, top):
     vd, n, n2 = m.M(h), m.M(h + 1), m.M(h + 2)
     m.setR(3, (VECT | 1, h))
     low = h
-    for c in reversed(chain):
+    for ptr in reversed(chain[:-1]):
+        c = ptr[1]
         i, e = m.M(c + 1), m.M(c + 2)
         b = vd[1] + i[1]
         old = m.M(b)
         m.setM(b, e)
-        for k, w in enumerate(((VECT | 1, c), i, old)):
+        for k, w in enumerate((ptr, i, old)):
             m.setM(low + k, w)
         low = c
     for k, w in enumerate((vd, n, n2)):

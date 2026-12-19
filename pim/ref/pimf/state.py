@@ -155,6 +155,8 @@ def fmt(w):
         return '-'
     if isinstance(w, str):
         return w[7:] if w.startswith('POISON:') else w
+    if not isinstance(w[1], int):
+        return '%02x:%s' % w        # (an address part ref/pu holds as STALE)
     return '%02x:%08x' % (w[0], w[1] & M32)
 
 

@@ -862,17 +862,15 @@ def version_cell(m, v, i):
 def sve_difference(m, v, i, w4, w5):
     """set_vector_element on a long vector whose header is itself a
     difference (F4 thirty-third milestone; 5022 5023 (5031) 5024 5026-502b).
-    MRB on (OBSERVED ipl:boot/0 199510674, HELD 65 words .. 5032 5034 5040
-    5049 3331-3346 504a-504d): nothing of the old version changes; a new
-    three-cell record off f3p {VECTx, v's address}, {INT, i}, the new
-    element, and A[w5] := {VECTo, it}; A[w4] and the cell found := the old
-    element, MRB on (500f 5010).  MRB off (199510691, HELD 40 words .. 5032
-    5033): the cell found := the new element in place, A[w5] := v.  There the
-    cell was six differences down, in a record older versions share, and the
-    new element equalled the old: the held words (sw01, v's own MRB, set at
-    5031 for the first word only) do not protect the older versions; NOT
-    discriminated.  An element found in the body itself NOT run.  Injection
-    'sve_diff_off' (the old raise)"""
+    Shared, that is v's MRB on (5031 sets sw01) or the cell found past the
+    first difference (5028 sets it; OBSERVED ipl:boot/0 199510674, HELD 65
+    words, 199510691, 58, .. 5032 5034 5040 5049 3331-3346 504a-504d):
+    nothing of the old version changes; a new three-cell record off f3p {v
+    as held}, {INT, i}, the new element, and A[w5] := {VECTo, it}; A[w4] and
+    the cell found := the old element, MRB on (500f 5010).  Else (5033, as
+    set_vector_element's own arm, NOT run) the cell := the new element in
+    place, A[w5] := v.  An element found in the body itself NOT run.
+    Injection 'sve_diff_off' (the old raise)"""
     from vector import mrb_on
     if i[0] != INT:
         raise Unreached('set_vector_element index %s' % fmt(i))
@@ -882,7 +880,7 @@ def sve_difference(m, v, i, w4, w5):
     old, new = m.M(c), m.A(m.z)
     if old[0] & ~1 == REF or old[0] >= 0x20 or old[0] in (0x0a, 0x0b, 0x0c, UNDF):
         raise Unreached('set_vector_element: a difference of %s, not run' % fmt(old))
-    if not v[0] & 1:
+    if not v[0] & 1 and c == v[1] + 2:
         m.setM(c, new)
         m.setA(w4, old)
         m.setA(w5, v)
@@ -892,7 +890,7 @@ def sve_difference(m, v, i, w4, w5):
     old = mrb_on(old)
     m.setM(c, old)
     h = m.popn(3)
-    for k, w in enumerate(((VECT | 1, v[1]), (INT, i[1]), new)):
+    for k, w in enumerate((v, (INT, i[1]), new)):
         m.setM(h + k, w)
     m.setA(w4, old)
     m.setA(w5, (VECT, h))
