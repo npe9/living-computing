@@ -645,14 +645,17 @@ def collect_value_3000(m):
                       in pimf.INJECTED else None)
             collect_long_vector(m, c)
             return
-        if c[0] == VECT0 + 8 and 'cval_refo_v4_off' not in pimf.INJECTED:
+        if c[0] == VECT0 + 8 and 'cval_refo_v4_off' not in pimf.INJECTED \
+                or c[0] == VECT0 + 6 and 'cval_refo_v3_off' not in pimf.INJECTED:
             # F4 thirty-third milestone (OBSERVED ipl:boot/0 191746440, HELD
             # 8 words 3018 302e 302f 3078-307c): a REFo to a VECT4o: the
             # REFo's cell onto R19 (302f, the old head as it stands; R19 :=
             # {VECT0x, cell}), the vector onto (10 : 4) as held directly.
-            # Other sizes NOT run.  Injection 'cval_refo_v4_off'
+            # (a VECT3o the same onto (10 : 3), 302c 302d: OBSERVED
+            # 199286425.)  Other sizes NOT run.  Injections
+            # 'cval_refo_v4_off', 'cval_refo_v3_off'
             free_refo(m, w, FREE_STAMP)
-            head = 0xa0000004
+            head = 0xa0000000 + (c[0] - VECT0) // 2
             old = m.M(head)
             m.setM(head, (VECT0 | 1, c[1]))
             m.setM(c[1], old)
@@ -671,6 +674,7 @@ def collect_value_3000(m):
 # collect_vector's long vectors whose body goes on R1b (F4 twenty-third
 # milestone, ipl:boot/0 555035: size 10; collect_value's 560902: 16)
 CV_LONG_R1B_RUN = {(INT, 10), (INT, 16)}
+CV_LONG_R1B_RUN.add((INT, 9))       # the D-code enqueue's Argv (F4 thirty-third, 199286749)
 
 
 def collect_long_vector(m, w):
@@ -761,6 +765,10 @@ def collect_vector_3016(m):
     w = m.A(m.x)
     if w[0] & 1 and VECT0 <= w[0] <= VECT0 + 15:
         return
+    if w[0] == VECT0 and 'collect_v0_off' not in pimf.INJECTED:
+        # the empty vector: nothing (F4 thirty-third milestone, OBSERVED
+        # ipl:boot/0 199282853, HELD 3012 3062).  Injection 'collect_v0_off'
+        return
     if w[0] == VECT0 + 4 and 'collect_v2_off' not in pimf.INJECTED:
         # F4 second milestone (boot0 instruction 155, HELD: 3012 -> 306a):
         # a VECT2o, the one reference, back on R1a (the two-cell list, as
@@ -771,6 +779,13 @@ def collect_vector_3016(m):
         h = m.R(0x1a)
         m.setM(w[1], h)
         m.setR(0x1a, (h[0] if 'cv2_r1a_tag_keep' in pimf.INJECTED else VECT0 | 1, w[1]))
+        return
+    if w[0] == VECT0 + 2 and 'collect_v1_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199273195, HELD
+        # 3012 3069): a VECT1o onto R19, the cell list: its cell := R19's
+        # word, R19 := {VECT0x, it}.  Injection 'collect_v1_off'
+        m.setM(w[1], m.R(0x19))
+        m.setR(0x19, (VECT0 | 1, w[1]))
         return
     if w[0] == VECT0 + 6 and 'collect_v3_off' not in pimf.INJECTED:
         # F4 second milestone (boot0 instruction 190, HELD: 3012 -> 306b ->

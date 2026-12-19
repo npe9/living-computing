@@ -30,6 +30,10 @@ RV_SHARED_RUN = {0x00, 0x02, 0x03, 0x04, 0x05, 0x08, 0x0a, 0x0b, 0x0e, 0x0f, 0x1
 # with its MRB on as the other pointer rows.  INFERENCE (one case).
 # Injection 'rv_shared_1a_off'
 RV_SHARED_RUN.add(0x1a)
+# (an INTx the same as an INTo: F4 thirty-third milestone, OBSERVED ipl:boot/0
+# 199283842, two REFx to it, HELD 34a0 34a1 349c 349d 3461 349c 349d 3464
+# 3459.  Injection 'rv_shared_01_off')
+RV_SHARED_RUN.add(0x01)
 
 
 def rv_shared(m, sp, c):
@@ -54,6 +58,7 @@ def rv_shared(m, sp, c):
         raise Unreached('read_variable (shared): a chain of %d REFs, not run' % n)
     if w[0] not in RV_SHARED_RUN or 'rv_shared_rows_off' in pimf.INJECTED and w[0] not in (0, 2, 3) \
             or w[0] == 0x1c and 'rv_shared_1c_off' in pimf.INJECTED \
+            or w[0] == 0x01 and 'rv_shared_01_off' in pimf.INJECTED \
             or w[0] == 0x1a and 'rv_shared_1a_off' in pimf.INJECTED:   # (1c: f4_segments 1282 / 2023, F4 twenty-third)
         raise Unreached('read_variable (shared, 349c): the end %s, that row not run' % fmt(w))
     if w[0] in (UNDF, 0x0a, 0x0b):
@@ -471,7 +476,9 @@ def read_variable_without_deref_345a(m):
     sp = m.R(2)
     c = m.M(sp[1])
     shared = sp[0] & 1 and 'rvwd_marked_off' not in pimf.INJECTED
-    if (c[0] in (UNDF, 0x0a, 0x0b, 0x0c) or c[0] >= 0x20 and c[0] != COD) and not shared:
+    if (c[0] in (UNDF, 0x0a, 0x0b, 0x0c) or c[0] >= 0x20 and c[0] != COD
+            and (c[0] != pimf.MOD or 'rvwd_mod_off' in pimf.INJECTED)) and not shared:
+        # (a MOD: F4 thirty-third milestone, ipl:boot/0 199146436)
         raise Unreached('read_variable_without_deref: the element %s, not run' % fmt(c))
     if shared:
         v, write = rvwd_marked(m, c)
@@ -646,7 +653,10 @@ def set_vector_element_5007(m):
         free_refo(m, refs[0], VECT1)
     new = m.A(m.z)
     old = m.M(base + i[1])
-    ov, orefs = sderef(m, old)
+    # (hooked the same, through one REFo: F4 thirty-third milestone, OBSERVED
+    # ipl:boot/0 199287311, HELD 33 words .. 4d73 4d78 0df0 0df6 0e12 502f
+    # ..: the REFo handed back.  Injection 'sve_old_hook_off')
+    ov, orefs = sderef(m, old, hooked=() if 'sve_old_hook_off' in pimf.INJECTED else (0x0a, 0x0b))
     unbound = ov is None and len(orefs) == 1 and old[0] == REF \
         and 'sve_old_unbound_off' not in pimf.INJECTED
     if (ov is None and not unbound) or len(orefs) > 1:
@@ -708,6 +718,45 @@ def wv_fail(m):
     Injection 'xr_wv_fail_r19' (XR := R19, the on arms' value)"""
     fail_alt_plus1(m)
     m.xr = m.R(0x19 if 'xr_wv_fail_r19' in pimf.INJECTED else 0x11)
+
+
+def wv_vectors(m, a, v, refs):
+    """two short vectors of one size whose elements are equal integers (F4
+    thirty-third milestone, OBSERVED ipl:boot/0 199284081, 199284359,
+    VECT3o, HELD 77 / 104 words 3548-354a 352c 352d 3561 3565-357b ..
+    35aa): A[y]'s REFo freed (34d5: {VECT0x, cell}); per element x's then
+    y's: held directly (3568), or through a REFo to an INTx, whose cell is
+    kept and the element := {INTo, n} (34db, 3575 / 3579), or to an INTo,
+    whose cell is freed (199287136, two VECT3x held directly).  Any other
+    element, unequal ones (35b1) NOT run: raised before anything is
+    written.  Injection 'wv_vectors_off' (the old raise)"""
+    n = (v[0] - VECT0) >> 1
+    plan = []
+    for i in range(n):
+        vals = []
+        for base in (a[1], v[1]):
+            e = m.M(base + i)
+            t = m.M(e[1]) if e[0] == REF else e
+            if t[0] & ~1 != INT or e[0] != REF and t[0] != INT:
+                return False
+            vals.append(t[1])
+            if e[0] == REF:
+                plan.append((base + i, (INT, t[1]), None if t[0] & 1 else e))
+        if vals[0] != vals[1]:
+            return False
+    if len(refs) > 1 or refs and (refs[0][0] != REF or v[0] & 1):
+        return False
+    if refs:
+        m.setA(m.y, v)
+        free_refo(m, refs[0], VECT0x, head_tag=VECT0x)
+    for c, w, e in plan:
+        if e is None:
+            retag_r19(m)
+        else:
+            free_refo(m, e, VECT0x, head_tag=VECT0x)
+        m.setM(c, w)
+    m.setR(3, (INT, 0))     # the element count run out
+    return True
 
 
 @routine('wait_value')
@@ -783,6 +832,9 @@ def wait_value_38d6(m):
         return
     v, refs = sderef(m, m.A(m.y))
     a = m.A(m.x)
+    if v is not None and VECT0 + 2 <= v[0] <= VECT0 + 13 and a[0] & ~1 == v[0] & ~1 \
+            and 'wv_vectors_off' not in pimf.INJECTED and wv_vectors(m, a, v, refs):
+        return
     if v is None or len(refs) > 1 or (refs and not v[0] & 1):
         raise Unreached('wait_value on %s' % fmt(m.A(m.y)))
     if a[0] & ~1 == STRG and v[0] & ~1 == STRG and (
@@ -891,6 +943,15 @@ def wait_vector_N_39f0(m):
             if len(refs) != 1:
                 raise Unreached('wait_vector_N: an unbound variable through %d' % len(refs))
             guards.note_suspension(m, refs[-1])
+            return
+        if len(refs) == 1 and refs[0][0] == REF and v[0] < VECT0 and not v[0] & 1 \
+                and 'wvn_refo_fail_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 199148191, a
+            # REFo to an INTo, HELD 39f8 39f9 3940): wait_ref's free, then
+            # the alternative, R04 := R11 as it is.  INFERENCE for the other
+            # plain tags.  Injection 'wvn_refo_fail_off'
+            guards.wait_ref(m, m.x, refs, v)
+            guards.fail_alt(m)
             return
         if not (VECT0 <= v[0] <= VECT0 + 13 and (v[0] - VECT0) >> 1 == m.fam) \
                 or refs[0][0] == REFx and not v[0] & 1:

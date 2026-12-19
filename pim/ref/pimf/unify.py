@@ -70,7 +70,9 @@ def unify(m, a, b):
     for k, r, v in ((ka, ra, wb), (kb, rb, wa)):
         if k == 'merger' and v[0] == LIST and not any(x[0] == REFx for x in r):
             reuse_list_check(m, v)
-    for k, r in ((ka, ra), (kb, rb)):
+    for k, r, o, w in ((ka, ra, kb, wb), (kb, rb, ka, wa)):
+        if k == 'merger' and r is rb and o == 'value' and w == pimf.NIL and m.name == 'get_value':
+            continue        # (the [] arm below frees A[x]'s cell first)
         if k == 'merger' and not any(x[0] == REFx for x in r):
             free_merger_refs(m, r)
     if m.name == 'get_value' and 'gv_refx_value_off' not in pimf.INJECTED:
@@ -187,8 +189,17 @@ def unify(m, a, b):
         if any(r[0] == REFx for r in ra):
             raise Unreached('unify: a shared variable to a merger')
         m.setM(wa[1], wb)
+    elif ka == 'merger' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 and len(rb) == 1 \
+            and ra[0][0] == REF and rb[0][0] == REF and 'gv_merger_var_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199282958, HELD 31
+        # words .. 3c10 3ccb 3cca): the mirror of the arm above: [A[y]'s
+        # variable] := A[x]'s REFo to the merger input.  Injection
+        # 'gv_merger_var_off' (the old raise)
+        m.setM(wb[1], wa)
     elif m.name == 'get_value' and ka == 'value' and kb == 'merger' and wa == pimf.NIL \
-            and len(ra) == 1 and ra[0][0] == REF and len(rb) == 1 and rb[0][0] == REF \
+            and len(ra) == 1 and ra[0][0] == REF and rb[0][0] == REF \
+            and (len(rb) == 1 or len(rb) == 2 and rb[1][0] == REF
+                 and 'gv_merger_nil_chain2_off' not in pimf.INJECTED) \
             and 'gv_merger_nil_off' not in pimf.INJECTED:
         # F4 nineteenth milestone (OBSERVED, ipl:boot/0 4597, HELD 38b8 0cda
         # 0cdb 0d42 .. 0802 0840 0841 086a 09ce 3c42-3c51 3c00 3c6f 3e53 ..):
@@ -196,7 +207,12 @@ def unify(m, a, b):
         # cell freed first (0d42, the REFo as held, as gv_free's), then the
         # input closed (merger_close).  Injection 'gv_merger_nil_off'
         free_refo(m, ra[0], None)
-        merger_close(m, rb[0])
+        if len(rb) == 2:
+            # (the input two REFo away: F4 thirty-third milestone, OBSERVED
+            # ipl:boot/0 199279743: its first cell freed (0e3d, {VECT1o,
+            # cell}) before the close.  Injection 'gv_merger_nil_chain2_off')
+            free_refo(m, rb[0], VECT1o)
+        merger_close(m, rb[-1])
     elif ka == 'merger' and kb == 'value':
         merger_bind(m, any(r[0] == REFx for r in ra), wa[1], wb)
     elif kb == 'merger' and ka == 'value':
@@ -882,6 +898,14 @@ def reuse_tail_nil(cdr):
     return cdr == pimf.NIL and 'merger_tail_nil_off' not in pimf.INJECTED
 
 
+def reuse_tail_ref_nil(m, cdr):
+    """the same [] through one REFo (OBSERVED ipl:boot/0 199279855, HELD 147
+    words .. 3d87 3d8a 3cf8 0df6 0e02 0dfb 3d88 3d89 ..): the REFo's cell
+    freed ({VECT1o, cell}), as the loop's, before the close.  Injection
+    'merger_tail_ref_nil_off' (the old raise)"""
+    return cdr[0] == REF and m.M(cdr[1]) == pimf.NIL and 'merger_tail_ref_nil_off' not in pimf.INJECTED
+
+
 def reuse_list_check(m, v):
     """the reuse arm's refusal, raised before anything is written (F4
     twenty-seventh milestone): walk the message list as merger_message
@@ -891,7 +915,7 @@ def reuse_list_check(m, v):
     while True:
         cdr = m.M(v[1] + 1)
         kind, t, refs = chain_end(m, cdr)
-        if kind == 'var' and cdr[0] == REF or reuse_tail_nil(cdr):
+        if kind == 'var' and cdr[0] == REF or reuse_tail_nil(cdr) or reuse_tail_ref_nil(m, cdr):
             return
         if not reuse_tail_bound(cdr, kind, t, refs):
             raise Unreached('merger reuse arm: the tail %s (%s) not run' % (fmt(cdr), kind))
@@ -917,7 +941,8 @@ def merger_message(m, c, rec, v):
     if not (v[0] & 1):
         kind, t, refs = chain_end(m, cdr)
         loop = reuse_tail_bound(cdr, kind, t, refs)
-        last = reuse_tail_nil(cdr)
+        ref_nil = reuse_tail_ref_nil(m, cdr)
+        last = reuse_tail_nil(cdr) or ref_nil
         if not last and not loop and (kind != 'var' or cdr[0] != REF):
             raise Unreached('merger reuse arm: the tail %s (%s) not run' % (fmt(cdr), kind))
         var = m.pop1()
@@ -927,6 +952,8 @@ def merger_message(m, c, rec, v):
         m.setM(rec, (REF, var))
         merger_output(m, old, (LIST, cons))
         if last:
+            if ref_nil:
+                free_refo(m, cdr, VECT1o)
             merger_close(m, (REF, c))
             return None
         if loop:

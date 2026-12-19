@@ -1427,6 +1427,13 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # 30c1 'xr shift_left' (EM 60c7, EM2 as 320c / 1f07), 30c2
             # prior (on MDR2, 30c1's result), 30c3 DSTF e EM1 10 = jr,
             # 30c4 goto 30a0 | jr
+            # 31b1-31b5, the sized pop's class (30c1-30c4's twin), on the
+            # suspension of enqueue_goal_to_processor (4e48 -> 31dd);
+            # boot/0 199286583
+            ('sp_shift', {0x31b4}, 'GSET_SHIFT_WORDS'),
+            ('sp_prior', {0x31b5}, 'PRIOR_WORDS'),
+            ('sp_jr', {0x31b3}, 'SPECIAL_DST_WORDS'),
+            ('sp_multiway', {0x31b1}, 'MULTIWAY_JR_WORDS'),
             ('cv_shift', {0x30c1}, 'GSET_SHIFT_WORDS'),
             ('cv_prior', {0x30c2}, 'PRIOR_WORDS'),
             ('cv_jr', {0x30c3}, 'SPECIAL_DST_WORDS'),
@@ -1628,6 +1635,28 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # INFERENCE, word-scoped
             ('merger_out_adf3', {0x3d4d}, 'ADF3_WORDS'),
             ('bb_susp_frame_p2c', {0x1ae5}, 'END_PENDING_FRAMES'),
+            # enqueue_goal_to_processor's (boot/0 199286583): 4c68 'call
+            # 4caa', 4caa 'call 0d87', then 4d83 'call 4e9c' and 4e9c 'call
+            # 4e84', whose D-code goal arm 4dbd-4dd3 jumps back into 4d86
+            # (4dd3) instead of returning
+            # wait_value's element pair, both vectors (boot/0 199287136): 3569
+            # SC2F 9 'YR <- #EM2' and the ALU's constant (AS1F 2) share EM2
+            # = 1 (EM1 = 13 is the branch's tag), as 4d82
+            # set_timer (boot/0 199287404): CCF 1b at 2a16 / 2a17 (the pairs
+            # [3c] := 0, the alarm counter stopped; [10] := 1000, flag 12
+            # cleared), 2a24 / 2a26 (the alarm counter loaded)
+            # system_timer (boot/0 199287402): 2156 reads the timer's upper
+            # half in main memory (pu.TIMER_HIGH_WORDS)
+            ('timer_high', {0x2156}, 'TIMER_HIGH_WORDS'),
+            # the alarm's event arm (pstr bit 23; boot/0 199288014): 21f2
+            # tests the next pstr bit as 21ed
+            ('alarm_shift', {0x21f2}, 'GSET_SHIFT_WORDS'),
+            ('timer_ecr', {0x2a16, 0x2a17, 0x2a24, 0x2a26}, 'ECR_WRITE_WORDS'),
+            ('wv_const', {0x3569}, 'ALU_CONST_EM2_SHARED_WORDS'),
+            # and its JMPF 8: 'goto 3575 if' 3568's condition (rassy's arm
+            # 8), with a CNDF 7 of its own, as 4d30
+            ('wv_jmpf8', {0x3569}, 'JMPF8_SETUP_GOTO_WORDS'),
+            ('to_proc_susp_frames', {0x4c69, 0x4cab, 0x4d84, 0x4e9d}, 'END_PENDING_FRAMES'),
             # ... and its y (the 'call 0d88' at 1ae5; the D-code's second
             # suspension, boot/0 191143321)
             ('bb_susp_frame_p2c_y', {0x1ae6}, 'END_PENDING_FRAMES'),
@@ -1793,6 +1822,12 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             #   offsets): 6524's jr is then length & 3 (1-3, its two bits
             #   discriminated), and 6529-652b stop on a STALE MAR2 before
             #   the completion's copy is reached
+            # F4 thirty-third milestone (boot/0 199279706, a data_in of 5
+            # bytes): 6506's CCF 0f 'cancel' keeps MAR2, the cell after the
+            # last whole word, which 6529 reads and 6530 writes back with
+            # the tail's bytes over its top ones (652c-652f, shift_left)
+            ('di_tail_cancel', {0x6506}, 'CANCEL_KEEP_MAR2_WORDS'),
+            ('di_tail_shift', {0x652e, 0x6533, 0x6538, 0x63e1, 0x63e6, 0x63eb}, 'GSET_SHIFT_WORDS'),   # 63e1..: the completion's copy
             ('di_s2imm', {0x63d6}, 'S2_IMM_WRBF_WORDS'),
             #   a fifth pair, not in the brief: 63d8 jr := 63d7's ALU (the
             #   bytes & 3), 63d9 goto 63dc | jr (63dc-63df; 63e0 code).
@@ -2061,6 +2096,11 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('na_event_shift', {0x2225}, 'GSET_SHIFT_WORDS'),
             ('na_ext_event_shift', {0x2233}, 'GSET_SHIFT_WORDS'),   # 2225's twin past ten arguments; boot/0 192547597
             ('egp_slit_shift', {0x4c92}, 'GSET_SHIFT_WORDS'),       # pstr << d (bit 18, as 4cc5); boot/0 13395143
+            # 34be's other bound exits (pu.J1_CNDF_WORDS' note at 34db: CNDF 1
+            # on the value, so 390c does not suspend); boot/0 199284081, a
+            # VECT3x through a REFo
+            ('wv_exit_j1', set(range(0x34c8, 0x34d2)), 'J1_CNDF_WORDS'),
+            ('wv_exit_cnd1', set(range(0x34c8, 0x34d2)), 'CND1_NOADD_WORDS'),
             ('na_ext_event_j1', {0x2233}, 'J1_CNDF_WORDS'),         # 2233 packs 2224's end? and 2225's test: 2234 ends on its COND
             ('na_suspend_shift', {0x1c22, 0x1c24}, 'GSET_SHIFT_WORDS'),
             # F4 sixteenth milestone (owner decisions 19-22; ref/pu/readme/
@@ -2140,6 +2180,8 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # the vector (as F3 family (B)'s FAMB_CANCEL_WORDS).  INFERENCE,
             # word-scoped
             ('sve_cancel_v4', {0x0dcc}, 'CANCEL_KEEP_MAR2_WORDS'),
+            # ... and the VECT1o row (boot/0 199287286)
+            ('sve_cancel_v1', {0x0dc9}, 'CANCEL_KEEP_MAR2_WORDS'),
             # F4 twenty-seventh milestone (owner decision 35, the twenty-
             # sixth's section 5 rival 1): 0d94, the operand walk's JMPF 3
             # (base 0dc0, 0d90's word less MCF EM1 03 reset_sw00), on a
@@ -2182,6 +2224,7 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
 # inert outside F4): name -> (setup set, the entry)
 F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'gbv_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_bound_value'),
+            'gat_odpf4_other': ('S_OTHER_ODPF4_ENTRIES', 'get_atom'),    # 199126059, the atom held directly
             # F4 twenty-ninth milestone: wait_value's ODPF 6 ODSF 2 entry
             # (38d2) on an operand held directly, MAR1 := its value field,
             # as get_value's (boot/0 21850822, two unequal ATOMo held
@@ -2455,8 +2498,29 @@ NO_CELL9 = [False]
 # discriminated (injections 'ecr10_unlaid', 'ecr10_bit0').  A
 # boot_assumptions row.
 ECR10 = 0x10
-ECR10_VALUE = (pimm.INT, 0x1800)
+# F4 thirty-third milestone: bit 11 (800) is now read too, by system_timer
+# (2156, ipl:boot/0 199287402): when set, 2158-2159 write 800 back to cell 10
+# (CCF 1b) and one more than [3a] to [3a].  A bit answered by writing it
+# back is a flag cleared by writing 1, so the cold start's 1800 is the
+# clearing of flags 11 and 12, not the value read later (INFERENCE).  Read
+# as 1000: bit 11 clear, the rest as decision 33 laid it (1000 is also what
+# the other held writer, 2a16-2a17, writes).  This changes the literal value
+# of decision 33: recorded for the owner.  Injection 'ecr10_bit11' (1800)
+ECR10_VALUE = (pimm.INT, 0x1000)
 NO_ECR10 = [False]
+# F4 thirty-third milestone: ECR cell 3a, the hardware timer system_timer
+# reads (2152-2160, first on ipl:boot/0 at 199287402; 215a-215d read it
+# until two reads agree): it counts down, X2 := 0 - [3a], and X1 := the
+# main memory cell 3a (pu.TIMER_HIGH_WORDS), the upper half.  No held source
+# gives the rate.  OURS: both start at 0 (the cold start's 203b-203c write
+# -1 to [3a], one tick; u3e's boot does not run it) and the timer stands
+# still while instructions run; it moves on to an alarm's time when the
+# machine waits for one (fire_alarm), as pimm.py's alarm_skip.  pimm.py's
+# own clock also counts instructions, at an OURS rate.  What the timer
+# should read is an owner decision.  Injections 'ecr3a_unlaid', 'ecr3a_one'
+ECR3A = 0x3a
+ECR3A_VALUE = [(pimm.INT, 0)]
+NO_ECR3A = [False]
 NO_POOL = [False]
 POOL_RUN = [None]
 POOL_INIT = 0x6342
@@ -2716,6 +2780,33 @@ BB_SUSPEND = {0xd4: dict(name='new_string', form='astage', at=0x215),
               # 26f, get_value 270, proceed 271 (free: named by no S2
               # immediate, f4_ahead2 dsites)
               0xf3: dict(name='predicate_to_code', form='jump', at=0x26e)}
+
+# F4 thirty-third milestone: enqueue_goal_to_processor on an unbound N
+# (boot/0 199286583).  The held words (4d80-4dcf) make the goal's arguments
+# a vector and build the D-code goal {GOAL, 3} (N, the code, the vector)
+# whose code is {COD, [2ff]}: 4dcc / 4dcd name cell 2ff (HELD).  Its code is
+# VPIM's (klb_fork.psl.c, klb_enqueue_to_processor's explanation, HELD-
+# SOURCE): dcode_enqueue_processor(Processor, Code, Argv) :-
+# integer(Processor) | dcode_apply(Code, Argv)@processor(Processor).  No
+# held source writes 2ff or the code (the CSP's table names index 2ff
+# 'monmod', the encoding set_timer), so the cells are OURS: [2ff] := {COD,
+# 272}, and at 272-276 set_value 1, A1; set_value 2, A2;
+# enqueue_goal_to_processor A0, 2f1 (decision 17's apply), arity 2;
+# proceed.  The guard integer(Processor) is left to the instruction, which
+# dereferences and suspends by itself.  272-276 are free (named by no S2
+# immediate, f4_ahead2 dsites).  Injection 'dcode_to_proc_unlaid'
+NO_DCODE_TO_PROC = [False]
+DCODE_TO_PROC, DCODE_TO_PROC_AT = 0x2ff, 0x272
+
+
+def dcode_to_proc_words():
+    a = DCODE_TO_PROC_AT
+    return {DCODE_TO_PROC: (0x26, a),
+            a: (0x23, 0x14010100), a + 1: (0x23, 0x14020200),
+            a + 2: (0x23, 0x65000000 | _lab(a + 2, APPLY_CELL)), a + 3: (0x00, 0x02000000),
+            a + 4: (0x23, 0x60000000)}
+
+
 BB_SUSPEND_OFF = set()           # opcodes whose cells are left out
 BB_SUSPEND_CONT_OFF = set()      # opcodes whose A-stage rule / jump is left out
 BB_SUSPEND_GETV_OFF = set()      # opcodes whose get_value is left out
@@ -3024,6 +3115,40 @@ def reply_cells(pkts=TUR_REPLY):
     return out
 
 
+# F4 thirty-third milestone: the alarm set_timer arms (2a0e-2a28).  On the
+# machine the alarm counter [3e] runs out and raises an interrupt; the
+# held event arm 21eb-21f0 -> 2a29-2a32 (pstr bit 23, HELD) then binds the
+# Wakeup variable (10 : 47) to the timer.  The interrupt's own path to pstr is
+# not run: as decision 20's wake for a reply, the harness writes pstr bit
+# 23 and slit_check on both sides, and only when the machine has nothing
+# else to do and no SCSI command finishes (pimm.py's alarm_skip, longrun_
+# ipl.go's order).  The timer moves on by the count: [3a] := [3a] - [3e].
+# OURS.  Injections 'alarm_off', 'alarm_time_still'
+PSTR_ALARM = 1 << 23
+ALARM_VAR, ALARM_COUNT = 0xa0000047, 0x3e
+NO_ALARM = [False]
+ALARM_TIME_STILL = [False]
+NO_FEP_EVENT = [False]
+
+
+def fire_alarm(p, m):
+    """True if an alarm was armed and its event is now pending"""
+    v = m.s.mem.get(ALARM_VAR)
+    if NO_ALARM[0] or not v or v[0] != pimm.REF:
+        return False
+    if not ALARM_TIME_STILL[0]:
+        t = m.s.mem[ECR3A]
+        for mem in (p.mem, m.s.mem):
+            mem[ECR3A] = (t[0], (t[1] - m.s.mem[ALARM_COUNT][1]) & 0xffffffff)
+    w = p.w.get(0x1f) or (0, 0)
+    p.w[0x1f] = (w[0], w[1] | PSTR_ALARM)
+    p.flags['slit_check'] = True
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_ALARM)
+    m.s.flags['slit_check'] = True
+    EVENTS['alarms'] = EVENTS.get('alarms', 0) + 1
+    return True
+
+
 def deliver_reply(p, m):
     """decision 20's boundary: the reply into PE 0's network entry and the
     wake, on both sides (the held PU and pimf), between two instructions.
@@ -3036,6 +3161,14 @@ def deliver_reply(p, m):
             got = fep_answer(m, rec)
         except fepm.FepError as e:
             return 'the FEP model refuses the command %08x: %s' % (rec, e)
+        if got is None and fire_alarm(p, m):
+            return None
+        if got is None and not NO_FEP_EVENT[0] and EVENTS['fep'].idle():
+            # F4 thirty-third milestone: the machine idles and no alarm is
+            # armed: the FEP's next scripted event (fep.py's, OURS: the
+            # login) answers a held request, as longrun_ipl.go does; the
+            # command is then asked again.  Injection 'fep_event_off'
+            got = fep_answer(m, rec)
         if got is None:
             return 'the FEP model holds the command %08x (fep.py: no reply queued)' % rec
         if got[0] != 0:
@@ -3113,6 +3246,10 @@ def start(pred):
         for a, v in DCODE_APPLY.items():
             assert a not in p.mem, 'the u3e state already holds %x' % a
             p.mem[a] = v
+    if not NO_DCODE_TO_PROC[0]:
+        for a, v in dcode_to_proc_words().items():
+            assert a not in p.mem, 'the u3e state already holds %x' % a
+            p.mem[a] = v
     ST.A_STAGE_NEXT.pop(APPLY_CELL, None)
     if not NO_APPLY[0]:
         for a, v in apply_words().items():
@@ -3167,6 +3304,10 @@ def start(pred):
     if not NO_ECR10[0]:
         assert ECR10 not in p.mem, 'the u3e state already holds %x' % ECR10
         p.mem[ECR10] = ECR10_VALUE
+    if not NO_ECR3A[0]:
+        assert ECR3A not in p.mem, 'the u3e state already holds %x' % ECR3A
+        p.mem[ECR3A] = ECR3A_VALUE[0]
+        p.mem[PU.TIMER_HIGH] = (pimm.INT, 0)
     if not NO_POOL[0]:
         POOL_RUN[0] = build_pool(p)
     del p.trace[:]
@@ -3372,7 +3513,7 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None, ckpt
             # as at the first arrival; only with none pending is it the
             # stop (decision 19's "no event pending"; boot0 unchanged).
             # Injection 'idle_pending_stop' (the old rule: stop anyway)
-            pending = m.s.flags.get('slit_check') and m.s.w1f[1] & (PSTR_NET | PSTR_PKT) \
+            pending = m.s.flags.get('slit_check') and m.s.w1f[1] & (PSTR_NET | PSTR_PKT | PSTR_ALARM) \
                 and not IDLE_PENDING_STOP[0]
             want = reply_wanted(m) if idle == BOOT_ENTRY and not pending else None
             if REPLY_ONCE[0] and EVENTS.get('replied'):
@@ -3389,6 +3530,8 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=(), idle=None, ckpt
                 pass
             elif idle == BOOT_ENTRY and pending:
                 pass
+            elif idle == BOOT_ENTRY and not want and fire_alarm(p, m):
+                pass            # (no command connected, an alarm armed)
             elif want:
                 out['stop'] = ('idle', n, pc, 'execute', 'the idle goal: %s' % want[1])
                 out['stop_pc'] = pc
@@ -3764,12 +3907,50 @@ def _inj_ecr10():
     NO_ECR10[0] = True
 
 
+@injection('ecr3a_unlaid')
+def _inj_ecr3a():
+    """the timer cell 3a not laid: system_timer reads it unwritten at 2156"""
+    NO_ECR3A[0] = True
+
+
+@injection('alarm_off')
+def _inj_alarm_off():
+    """the alarm never goes off: the run idles at the first wait for it"""
+    NO_ALARM[0] = True
+
+
+@injection('alarm_time_still')
+def _inj_alarm_still():
+    """the alarm's event without the timer moving on"""
+    ALARM_TIME_STILL[0] = True
+
+
+@injection('fep_event_off')
+def _inj_fep_event():
+    """the FEP's scripted events (the login) never come"""
+    NO_FEP_EVENT[0] = True
+
+
+@injection('ecr3a_one')
+def _inj_ecr3a_one():
+    """the timer cell 3a holds 1"""
+    ECR3A_VALUE[0] = (pimm.INT, 1)
+
+
 @injection('ecr10_bit0')
 def _inj_ecr10_bit0():
     """ECR cell 10's bit 0 set (1801): 21a1 sets pstr bit 19 (the rival
     the value's bit 0 decides)"""
     global ECR10_VALUE
-    ECR10_VALUE = (pimm.INT, 0x1801)
+    ECR10_VALUE = (pimm.INT, 0x1001)
+
+
+@injection('ecr10_bit11')
+def _inj_ecr10_bit11():
+    """ECR cell 10 as the cold start writes it (1800, decision 33's value):
+    system_timer takes 2158-2159 and stops at 2159's CCF 1b"""
+    global ECR10_VALUE
+    ECR10_VALUE = (pimm.INT, 0x1800)
 
 
 @injection('blt_unlaid')

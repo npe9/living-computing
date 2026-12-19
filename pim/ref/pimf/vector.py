@@ -127,6 +127,26 @@ def vector_element_5011(m):
             m.setM(base + i[1], c)
             m.setA(m.z, c)
             return
+        if c[0] == REF and m.M(c[1])[0] == pimf.MGHOK and 'velem_chain2_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 199282954, two
+            # REFo to a merger's input, HELD 25 words .. 0df6 0e00 0df7-0dfa
+            # 0e12 ..): the first cell freed ({VECT1o, cell}), the element
+            # and A[z] := the second REFo.  Other ends NOT run.  Injection
+            # 'velem_chain2_off' (the REFo read as it stands)
+            free_refo(m, e, 0x12)
+            m.setM(base + i[1], c)
+            m.setA(m.z, c)
+            return
+    if not v[0] & 1 and e[0] == REF | 1 and 'velem_refx_int_off' not in pimf.INJECTED:
+        c = m.M(e[1])
+        if c[0] & ~1 == INT:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 199285654, a
+            # REFx to an INT, HELD 21 words .. 4d7b 0df3 0e35 0e36 0e24 ..):
+            # the element and A[z] := {INTo, n}, nothing freed.  Injection
+            # 'velem_refx_int_off' (the REFx read as it stands)
+            m.setM(base + i[1], (INT, c[1]))
+            m.setA(m.z, (INT, c[1]))
+            return
     m.setA(m.z, read_or(m, v, base + i[1]))
 
 

@@ -142,6 +142,22 @@ CCF_NAMES = {0x04: 'wait', 0x05: 'undo', 0x06: 'reset_TRB', 0x07: 'read_TRB_top 
 # new_module was written from the same trace; only 'off_nm_misc' (the
 # held words stop at 1edc) is caught.
 MISC_NOP_WORDS = set()
+# F4 thirty-third milestone: CCF 1b, rassy's 'unify_write mar2 mdr2', at
+# these words is a plain write of MDR2 at MAR2 (both as loaded by the words
+# before), the Extended Control Register cells 08-3c (the only cells its 20
+# words name).  INFERENCE, word-scoped, empty unless a harness fills it
+# (f4_count 'timer_ecr')
+ECR_WRITE_WORDS = set()
+# F4 thirty-third milestone: address 3a on the MAR1 port is main memory, on
+# the MAR2 port the ECR cell.  system_timer's 2152 loads MAR1 and 2155 MAR2
+# with the one immediate 3a: X1 (the upper 16 bits, PIMOS manual) comes from
+# the first, X2 from the second; when cell 10's bit 11 is set (the timer
+# passed 0), 2157-2158 write the first back one more, as a software count
+# of the passes, while CCF 1b writes ECR cells on MAR2 alone.  INFERENCE,
+# word-scoped, empty unless a harness fills it (f4_count 'timer_high'): the
+# words' [3a] is the cell TIMER_HIGH, an address outside the 32-bit space
+TIMER_HIGH_WORDS = set()
+TIMER_HIGH = 0x10000003a
 SPECIAL_EM = 0x7fff     # S9: JMPF 1 with EM = 7fff, a special form (INFERRED, open)
 TGT_KL1 = 0x5300        # sysinit's KL1 tag table, 64 tags x 8 columns
 # set-up EM1 -> column by the ALU's AS1 input (the old rule): since U2's
@@ -2755,9 +2771,17 @@ def _cnd_s1_tag_eq(which, mask=63):
     return rule
 
 
+# F4 thirty-third milestone (f4_count 'wv_exit_cnd1'): CNDF 1 on a word whose
+# ALU operation is no add / subtract (ALF 3, 34c8-34d1's MRB stamp): no
+# carry, COND false (INFERENCE, word-scoped)
+CND1_NOADD_WORDS = set()
+
+
 def _cnd1(pu, upc, x, a):
     """CNDF 1, rassy's 'cond carry' (RULES['cnd1_carry']): the carry out of
     the word's add / subtract."""
+    if upc in CND1_NOADD_WORDS and field(x, 'ALF') not in (0, 1):
+        return False
     mode = RULES['cnd1_carry'] or (CND1_MODE.get(upc, RULES['cnd1_scoped'])
                                    if upc in CND1_WORDS else None)
     if not mode:
@@ -3594,6 +3618,8 @@ class PU:
             rd = wr = step = False      # MISC_NOP_WORDS: the misc unit, no memory operation
         if RULES['ccf_rassy'] and (rd or wr or step):
             op = CCF_RASSY.get(field(x, 'CCF'))
+            if field(x, 'CCF') == 0x1b and upc in ECR_WRITE_WORDS:
+                op = ('write', MAR2, MDR2, False)       # ECR_WRITE_WORDS
             if op is None:
                 raise Unmodelled(upc, 'CCF %02x (rassy %s): not modelled'
                                  % (field(x, 'CCF'), CCF_NAMES.get(field(x, 'CCF'), '?')))
@@ -3617,6 +3643,8 @@ class PU:
                 raise Unmodelled(upc, 'CCF: %s holds a value the harness does not know (STALE)'
                                  % WNAME[mar])
             addr = old[mar][1]
+            if upc in TIMER_HIGH_WORDS and addr == 0x3a and mar == MAR1:
+                addr = TIMER_HIGH
             if rd and wr:
                 raise Unmodelled(upc, 'CCF %02x: read and write in one word' % field(x, 'CCF'))
             if wr:

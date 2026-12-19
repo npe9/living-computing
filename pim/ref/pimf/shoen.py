@@ -190,6 +190,7 @@ def calculate_priority_from_current_1dbe(m):
 # result on OURS cell values is pinned in synth_shoen.py (OBSERVED, held
 # only).
 TIMER_CELLS = (0x10, 0x3a)
+TIMER_HIGH = 0x10000003a     # main memory's cell 3a (pu.TIMER_HIGH)
 
 
 # -- the shoen built-ins and raise: classified, not modelled (second
@@ -388,8 +389,68 @@ def add_shoen_resource_131c(m):
 
 @routine('system_timer')
 def system_timer_2152(m):
-    raise Unreached('system_timer: the hardware timer registers (plain cells %s) not modelled'
-                    % ' / '.join('%x' % c for c in TIMER_CELLS))
+    """system_timer(^X1, ^X2) (23:78 x y; F4 thirty-third milestone, OBSERVED
+    ipl:boot/0 199287402, HELD 2152-2157 215a-215d 215f 2160): X1 := the
+    upper half in main memory's cell 3a, X2 := 0 - the timer register [3a].
+    The register's value is OURS
+    (f4_count.ECR3A_VALUE); where no state lays it, not modelled.
+    Injection 'system_timer_off'"""
+    t = m.s.mem.get(TIMER_CELLS[1])
+    if t is None or 'system_timer_off' in pimf.INJECTED:
+        raise Unreached('system_timer: the hardware timer registers (plain cells %s) not modelled'
+                        % ' / '.join('%x' % c for c in TIMER_CELLS))
+    m.setA(m.x, (INT, m.M(TIMER_HIGH)[1]))
+    m.setA(m.y, (INT, -t[1] & pimf.M32))
+
+
+ALARM_VAR = 0xa0000047      # the alarm's Wakeup variable (2a0f-2a12; VPIM's AlarmTimerVar)
+ALARM_COUNT, ALARM_CTL, ECR_CTL = 0x3e, 0x3c, 0x10
+
+
+@routine('modname_to_module')
+def set_timer_2a0e(m):
+    """set_timer(Time, ^Wakeup) (22:FF x y; the held table's name for 2a0e
+    is modname_to_module, PIMOS's assembler gives 22:FF to both; F4 thirty-
+    third milestone, OBSERVED ipl:boot/0 199287404, HELD 53 words 2a0e-2a28;
+    the contract: VPIM kblt_b_set_timer, HELD-SOURCE): no alarm armed
+    ((10 : 47) []), Time not before now (the timer 0 - [3a], Time - now's
+    sign, 2a1a-2a1b) arms one:
+      the alarm counter stopped ([3c] := -1) and flag 12 of cell 10
+        cleared ([10] := 1000);
+      a fresh variable v1 = (10 : 47)'s, a fresh v2 = A[y], joined by the
+        goal {COD, 210}(v1, v2) (decision 11's) hooked on v1;
+      [3e] := Time - now + 1, the count; [3c] := 3c1, the counter started.
+    Nothing here counts the alarm down: the interrupt that binds v1 is NOT
+    modelled.  An alarm already armed (2a2d), a Time before now (2a1c), PMPF
+    set (2a11), Time not an integer held directly, are NOT run (raised).
+    Injection 'set_timer_off'"""
+    t = m.A(m.x)
+    if 'set_timer_off' in pimf.INJECTED or t is None or t[0] != INT:
+        raise Unreached('set_timer: Time %s, not run' % fmt(t))
+    if m.M(ALARM_VAR) != pimf.NIL:
+        raise Unreached('set_timer: an alarm armed already %s, not run' % fmt(m.M(ALARM_VAR)))
+    now = -m.M(TIMER_CELLS[1])[1] & pimf.M32
+    d = (t[1] - now) & pimf.M32
+    if d & 0x80000000:
+        raise Unreached('set_timer: a Time before now, not run')
+    m.setM(ALARM_VAR, pimf.NIL)
+    m.setM(ECR_CTL, (INT, 0x1000))
+    v1, v2 = m.pop1(), m.pop1()
+    g = _r1b_pop(m)
+    m.setM(v2, (pimf.UNDF, 0))           # (3321: R07's value, 0)
+    for i, w in ((0, (pimf.GOAL, 2)), (1, (pimf.REF, v1)), (2, (pimf.REF, v2)), (12, (pimf.COD, 0x210)),
+                 (13, m.R(0x12)), (14, m.R(0x13)), (15, pimf.NIL)):
+        m.setM(g + i, w)
+    m.setM(v1, (pimf.HOOK, g))
+    m.setM(ALARM_VAR, (pimf.REF, v1))
+    m.setM(ALARM_COUNT, (INT, (d + 1) & pimf.M32))
+    m.setM(ALARM_CTL, (INT, 0x3c1))
+    m.setA(m.y, (pimf.REF, v2))
+    crr = m.R(0x15)
+    m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+    m.setR(3, (INT, 13))
+    m.w10 = (INT, ALARM_VAR)
 
 
 # -- create_shoen (F4 ninth milestone, 2026-12-09; ref/pu/readme/f4.md
@@ -989,6 +1050,42 @@ def network_event_arm(m):
     return _arm_body(m, g, top, fp)
 
 
+PSTR_ALARM = 1 << 23
+
+
+def alarm_event_arm(m):
+    """proceed (cell 201) with pstr = bit 23 alone and the slit event (F4
+    thirty-third milestone, OBSERVED ipl:boot/0 199288014, HELD 144 words
+    216c-2172 21d4-21d9 21e0 21e6 21ed-21f0 2a29-2a32 4d1a .. 21f1-21fe ..;
+    the contract: VPIM f_WakeupGoalByAlarmClock, HELD-SOURCE): the alarm
+    went off.  Entry as network_event_arm's; bit 23 cleared; (10 : 47)'s
+    variable taken ((10 : 47) := []) and bound to the timer now, 0 - [3a],
+    its one hooked goal pushed at its priority; then the arm's body and
+    exit.  The bit and the slit event are the harness's (f4_count.
+    fire_alarm, OURS).  No alarm variable (2a33), one not hooked, or more
+    than one goal on it are NOT run.  Injection 'alarm_arm_off'"""
+    if 'alarm_arm_off' in pimf.INJECTED:
+        raise Unreached('proceed: pstr %08x, an event arm of 21d8-21ed not run' % m.s.w1f[1])
+    g, r1b, top, fp = m.R(0x10), m.R(0x1b), m.R(0x14), m.R(0x13)
+    if top[0] != pimf.HOOK or fp[0] != pimf.FPREC or m.M(top[1] + 14) != fp:
+        raise Unreached('proceed: the alarm arm with R14 %s, R13 %s, not run' % (fmt(top), fmt(fp)))
+    v = m.M(ALARM_VAR)
+    w = m.M(v[1]) if v[0] == REF else None
+    if w is None or w[0] != pimf.HOOK or m.M(w[1] + 15) != pimf.NIL:
+        raise Unreached('proceed: the alarm arm with (10 : 47) %s holding %s, not run' % (fmt(v), fmt(w)))
+    m.setM(g[1], (pimf.VECT0x, r1b[1]))
+    crr = m.R(0x15)
+    m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] - 1))
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] & ~PSTR_ALARM)
+    m.setM(ALARM_VAR, pimf.NIL)
+    m.setM(v[1], (INT, -m.M(TIMER_CELLS[1])[1] & M32))
+    m.w10 = (INT, ALARM_VAR)
+    m.setR(0xe, m.M(v[1]))               # 2a30's R0e, the time (HELD-derived scratch)
+    _push_prio(m, w[1])
+    return _arm_body(m, g, top, fp)
+
+
 def _scsi_ring_done(m, a, n=7):
     """42e2-42f3 for an n-cell SCSI packet (seven but a data_in): the end
     mark at a + n - 1 (42e7-42e8: R0c = 180), then _ring_done with rp's
@@ -1085,6 +1182,9 @@ def _pk_scsi(m, a):
         data, nb = m.M(rec + 7), m.M(rec + 0x10)[1]
         for k in range(nb >> 2):
             m.setM(data[1] + 1 + k, m.M(rec + SCSI_BUF + k))
+        if nb & 3:          # 63dd-63ee, the tail's bytes over the cell's top
+            c, low = data[1] + 1 + (nb >> 2), M32 >> 8 * (nb & 3)
+            m.setM(c, (INT, m.M(rec + SCSI_BUF + (nb >> 2))[1] & ~low | m.M(c)[1] & low))
     r12, r13, r14 = (m.M(rec + k)[1] for k in (0x12, 0x13, 0x14))
     vals = [m.M(rec + 7), (INT, (r12 | r13 << 16 | r14 << 8) & M32), m.M(rec + 0x10)]
     if 'scsi_goal_order' in pimf.INJECTED:
@@ -1129,7 +1229,7 @@ def _data_in_check(m, rec):
     holding them; else not run"""
     from vector import string_parts
     data, nb = m.M(rec + 7), m.M(rec + 0x10)
-    if m.M(rec + 0xf) != (INT, 0) or nb[0] != INT or nb[1] & 3 or \
+    if m.M(rec + 0xf) != (INT, 0) or nb[0] != INT or nb[1] & 3 and 'di_tail_off' in pimf.INJECTED or \
             data[0] != pimf.STRG or string_parts(m, data)[0] != 8 or \
             string_parts(m, data)[1] < nb[1]:
         raise Unreached('the SCSI reply: COMMAND COMPLETE on data in, Data %s, DataPos %s, '
@@ -1165,13 +1265,22 @@ def _scsi_data_in(m, a, rec):
     # dispatch on length & 3 = 0.  INFERENCE (a rule, checked on 3768,
     # which it was not fitted on).  Injection 'di_len_rule_off' (only the
     # listed lengths)
-    whole = ln & 3 == 0 and 'di_len_rule_off' not in pimf.INJECTED
+    # (F4 thirty-third milestone, OBSERVED ipl:boot/0 199279706, length 5:
+    # the last partial word's bytes over the top of the record's cell,
+    # 6529-6530, 6531-6535, 6536-653a by length & 3.  Injection
+    # 'di_tail_off' (the old raise))
+    whole = (ln & 3 == 0 or 'di_tail_off' not in pimf.INJECTED) \
+        and 'di_len_rule_off' not in pimf.INJECTED
     if off or pos or not (ln in DATA_IN_RUN or whole) or ln > m.M(rec + 0xd)[1]:
         raise Unreached('the SCSI reply: data_in offset %d length %d at position %d (the'
                         ' arms past 6440 / 6448 / 6528 other than the first), not run'
                         % (off, ln, pos))
     for k in range(nw):
-        m.setM(rec + SCSI_BUF + k, (INT, m.M(a + 6 + k)[1]))
+        w = m.M(a + 6 + k)[1]
+        if k == nw - 1 and ln & 3:
+            low = M32 >> 8 * (ln & 3)
+            w = w & ~low | m.M(rec + SCSI_BUF + k)[1] & low
+        m.setM(rec + SCSI_BUF + k, (INT, w))
     if 'scsi_data_in_count_off' not in pimf.INJECTED:
         m.setM(rec + 0x10, (INT, pos + ln))
     _scsi_ring_done(m, a, 8 + nw)

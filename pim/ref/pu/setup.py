@@ -662,6 +662,10 @@ FORMS.update({'scsi_init': (None, None), 'scsi_where': (None, None)})
 # S-stage operand.  OURS (pimm.py's readings), with support: the f4_arms cases
 FORMS.update({'code': ('s_tag', 'x'), 'module': ('s_tag', 'x'),
               'unbound': (None, None), 'code_to_predicate': (None, None)})
+# set_timer (22:FF, 2a0e; the held table's name is modname_to_module): ODPF
+# 6, OS1F 4, the tag immediate INT: the S-stage tag test on x, as module /
+# code (family_h.md's probe; OBSERVED ipl:boot/0 199287404)
+FORMS['modname_to_module'] = ('s_tag', 'x')
 # the injection 'frr_f_as_y': MDR2 := A[y] instead of the function
 FRR_MDR2_FUNCTION = True
 ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)

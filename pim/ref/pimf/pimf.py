@@ -88,7 +88,8 @@ SLIT_TESTERS = {'create_shoen', 'create_profiling_shoen', 'apply', 'apply_spying
 # (u3e 1150 execute, 1150.1 proceed at cell 201): these routines take the
 # flag themselves (execute_slit, proceed_slit)
 SLIT_ARMS = {'execute', 'proceed', 'enqueue_goal', 'execute_external',
-             'suspend'}     # (F4 thirty-first milestone: suspend_1c08's own test)
+             'suspend',     # (F4 thirty-first milestone: suspend_1c08's own test)
+             'enqueue_goal_with_priority'}  # (thirty-third: its own test, pstr bit 18)
 
 
 class Unreached(Exception):
@@ -527,6 +528,12 @@ def write_atom_31c8(m):
 
 @routine('write_integer')
 def write_integer_31c7(m):
+    if m.c24 & 0x800000 and 'write_int_no_sign' not in INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199288572, HELD
+        # 31c7): the 24-bit constant sign-extended, as put_integer's 16-bit
+        # one.  Injection 'write_int_no_sign' (the old raise)
+        sp_write(m, (INT, m.c24 | 0xff000000))
+        return
     if m.c24 & 0x800000:
         raise Unreached('write_integer: a negative constant')
     sp_write(m, (INT, m.c24))
@@ -665,7 +672,10 @@ def execute_4cc0(m):
         # 1c31 1c32 4cf6 4cf7 4d02 4d00 4d01 4cd4 4c11 4c12 4c25-4c28 4c2d
         # 4c2e 4c13-4c15, the same path: crr - 2 negative, R15 := ffffffff.
         # Injection 'exec_runout0_off')
-        if crr[1] not in (1, 2, M32) and not (crr[1] == 0 and 'exec_runout0_off' not in INJECTED):
+        # (any negative crr, the sign 4cc1 takes: -4 OBSERVED ipl:boot/0
+        # 30492138, F4 thirty-third milestone, HELD 33 words.  Injection
+        # 'exec_runout_neg4_off')
+        if crr[1] not in (1, 2, M32) and not (neg and 'exec_runout_neg4_off' not in INJECTED) and not (crr[1] == 0 and 'exec_runout0_off' not in INJECTED):
             raise Unreached('execute: crr %d at the run-out, not run' % crr[1])
         return execute_slit(m, runout=True)
     m.setR(0x15, (crr[0], (crr[1] - 2) & M32))
@@ -1125,6 +1135,8 @@ def proceed_slit(m):
         # F4 sixteenth milestone: the network receive, then the packet arm
         # (shoen.network_event_arm; decision 20's OURS wake sets bit 19)
         return shoen.network_event_arm(m)
+    if pstr == shoen.PSTR_ALARM:
+        return shoen.alarm_event_arm(m)
     if pstr & PSTR_PROCEED_TESTED:
         raise Unreached('proceed: pstr %08x, an event arm of 21d8-21ed not run' % pstr)
     if not pstr & PSTR_HIGH_PRIO:

@@ -26,6 +26,11 @@ def marked(m, n, unbound=False):
     Other shapes raise."""
     w = m.A(n)
     more = 'mv_more_off' not in pimf.INJECTED
+    if w[0] == pimf.MOD and m.name == 'write_marked_value' and 'wmv_mod_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199273199, HELD
+        # 323c 3243): a module held directly as it stands.  Injection
+        # 'wmv_mod_off'
+        return w
     mh = 'mhook_marked_off' not in pimf.INJECTED
     if w[0] == REF and more and unbound and (
             m.M(w[1])[0] == UNDF or mh and m.M(w[1])[0] == MHOOK
@@ -88,7 +93,12 @@ def marked(m, n, unbound=False):
     pointer = more and (t in (LIST, STRG, VECT) or VECT1 <= t <= VECT6)
     if not atomic and not pointer or refs and refs[0][0] == REFx and not atomic:
         raise Unreached('%s of %s' % (m.name, fmt(w)))
-    if refs and refs[0][0] == REF and not (pointer and v[0] & 1):
+    # (an atomic value with its MRB on the same: F4 thirty-third milestone,
+    # OBSERVED ipl:boot/0 199282739, write_marked_value of a REFo to an INTx,
+    # HELD 3238-323b 3224 3254 3255: the push undone, the cell as it was.
+    # Injection 'mv_refo_intx_free')
+    if refs and refs[0][0] == REF and not (
+            (pointer or 'mv_refo_intx_free' not in pimf.INJECTED) and v[0] & 1):
         free_refo(m, refs[0], FREE_STAMP)
     v = (t, v[1]) if atomic else (v[0] | 1, v[1])
     if v != w:

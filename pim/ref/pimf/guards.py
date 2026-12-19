@@ -397,6 +397,16 @@ def switch_on_non_integer_32e0(m):
             free_refo(m, refs[0])
             m.jump(m.label())
             return
+        if len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF and v[0] == INT \
+                and 'soni_chain2_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 199279771, HELD
+            # 32e0 32e1): two REFo to an INTo: the last cell := R19's word,
+            # R19 := A[x]'s REFo as held, so both cells go on the list (the
+            # first one's REFo is the link).  Injection 'soni_chain2_off'
+            m.setA(m.x, v)
+            m.setM(refs[1][1], m.R(0x19))
+            m.setR(0x19, refs[0])
+            return
         if len(refs) != 1 or refs[0][0] != REF or v[0] != INT:
             raise Unreached('switch_on_non_integer: chain %s to %s' % (refs, fmt(v)))
         m.setA(m.x, v)
@@ -614,6 +624,7 @@ def wait_atom_3960(m):
     wait_atom[06] on A6, where the earlier runs had register 0)"""
     reg = m.x if 'wait_atom_reg_x' in pimf.INJECTED else m.cell[1] >> 24 & 31
     w = m.A(reg)
+    refs_ = w[0] & ~1 == REF
     if w[0] == REFx and m.M(w[1])[0] & ~1 == HOOK and 'watom_hooked_off' not in pimf.INJECTED:
         # F4 fifth milestone (OBSERVED MODEL-STARTED: 200655614, 3974 3975
         # 3955 3a2c-3a40): a REFx to a variable goals already wait on:
@@ -628,7 +639,19 @@ def wait_atom_3960(m):
         # F4 fourth milestone (4525, OBSERVED MODEL-STARTED: 3960-3962,
         # R19 := {11, cell}): wait_ref; the fail arm through a REF NOT run
         wait_ref(m, reg, refs, v)
+        if refs[0][0] == REF and v[0] == pimf.LIST and 'watom_refo_list_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 199283692, HELD
+            # 3978 3979 3942): a REFo to a list: the alternative, R04 := R11
+            # as it is, as wait_nil's.  Injection 'watom_refo_list_off'
+            fail_alt(m)
+            return
         w = v
+    if w[0] == ATOM and w[1] != m.c24 and not refs_ and 'watom_fail_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199274025, another
+        # ATOMo held directly, HELD 3960 3961 3985-3987): the fail exit
+        # R11 + 1.  Injection 'watom_fail_off'
+        fail_alt_plus1(m)
+        return
     if w != (ATOM, m.c24):
         raise Unreached('wait_atom: fail arm not run (%s)' % fmt(w))
 
