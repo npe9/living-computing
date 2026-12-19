@@ -81,6 +81,15 @@ def unify(m, a, b):
     for k, r, v in ((ka, ra, wb), (kb, rb, wa)):
         if k == 'merger' and v[0] == LIST and not any(x[0] == REFx for x in r):
             reuse_list_check(m, v)
+    if m.name == 'get_value' and ka == 'value' and kb == 'merger' and len(rb) > 1 and len(ra) == 1 \
+            and ra[0][0] == REF and (wa[0] == LIST or wa[0] in (0x14, 0x16)) \
+            and not any(x[0] == REFx for x in rb) and 'gv_merger_value_free_off' not in pimf.INJECTED \
+            and 'gv_merger_value_first_off' not in pimf.INJECTED:
+        # (with A[y] two REFo away, A[x]'s cell (its S-stage row 0d48) goes
+        # before A[y]'s first (0e3d), which is then the next variable:
+        # 200300104.  Injection 'gv_merger_value_first_off')
+        free_refo(m, ra[0], None)
+        ra = []
     for k, r, o, w in ((ka, ra, kb, wb), (kb, rb, ka, wa)):
         if k == 'merger' and r is rb and o == 'value' and w == pimf.NIL and m.name == 'get_value':
             continue        # (the [] arm below frees A[x]'s cell first)
@@ -1061,7 +1070,10 @@ def merger_vector(m, c, rec, v, parts):
         raise Unreached('merger input bound to %s (n %d): only a VECT2o run' % (fmt(v), n))
     for i in range(n - 1, 0, -1):
         e = m.M(base + i)
-        if e[0] != REF:
+        # (a value held directly the same: 200190758, a VECT2o; injection
+        # 'merger_vect_elem_value_off')
+        if e[0] != REF and (e[0] & 1 or not LIST <= e[0] < 0x20 or e[0] == UNDF
+                            or 'merger_vect_elem_value_off' in pimf.INJECTED):
             raise Unreached('merger vector: element %s not a REFo, not run' % fmt(e))
     e0 = m.M(base)
     kind, t, refs = chain_end(m, e0)

@@ -1009,6 +1009,31 @@ def wait_value_38d6(m):
     content, 390a-354d): on; R03 := R19's word (HELD 1012).  Other kinds
     and the fail arm NOT run."""
     a0, b0 = m.A(m.x), m.A(m.y)
+    if a0[0] == REFx and b0[0] & ~1 == INT and m.M(a0[1])[0] == INT | 1 and 'wv_xrefx_intx_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 200233226, HELD 5
+        # words 38c6 391b 3918-391a): A[x] a REFx to an INTx: A[x] := it as
+        # it stands, nothing freed, then as held directly.  Injection
+        # 'wv_xrefx_intx_off'
+        a0 = m.M(a0[1])
+        m.setA(m.x, a0)
+    elif a0[0] == REF and b0[0] & ~1 == STRG and m.M(a0[1])[0] == STRG | 1 and 'wv_xref_strgx_off' not in pimf.INJECTED:
+        # (a REFo to an STRGx the same: 200233744; injection
+        # 'wv_xref_strgx_off')
+        a0 = m.M(a0[1])
+        m.setA(m.x, a0)
+    elif a0[0] == REF and b0[0] == REF and m.M(b0[1])[0] == STRG | 1 and m.M(a0[1])[0] == REF \
+            and m.M(m.M(a0[1])[1])[0] == STRG and 'wv_xchain2_strg_off' not in pimf.INJECTED:
+        # (A[x] two REFo from an STRGo, A[y] one from an STRGx: 200233894,
+        # HELD 34 words 38da 392c 390a 390b 34be ..: A[x] := the string, its
+        # cells freed at once (392c: the last := R19's word, R19 := the
+        # first REFo), then A[y]'s walk stamps R19's word (34d5, 34db).
+        # Injection 'wv_xchain2_strg_off')
+        last = m.M(a0[1])[1]
+        m.setA(m.x, m.M(last))
+        m.setM(last, m.R(0x19))
+        m.setR(0x19, a0)
+        a0 = m.A(m.x)
+        retag_r19(m)
     if a0[0] == REF and b0[0] == REF and 'wait_value_refo_int_off' not in pimf.INJECTED:
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 67963, HELD 12
         # words 38c2 38c3 391b 391c 34be-34c0 34d4 34d5 34c2 391d 391e, with
@@ -1051,11 +1076,14 @@ def wait_value_38d6(m):
         m.setA(m.x, b0)
         free_refo(m, a0)
         return
-    if a0[0] == INT and b0[0] == INT and 'wait_value_int_off' not in pimf.INJECTED:
+    # (an INTx too, the values alone compared: 200233240, 200247642;
+    # injection 'wv_intx_off')
+    if a0[0] & ~1 == INT and b0[0] & ~1 == INT and 'wait_value_int_off' not in pimf.INJECTED \
+            and (a0[0] == b0[0] == INT or 'wv_intx_off' not in pimf.INJECTED):
         # F4 fourth milestone (OBSERVED MODEL-STARTED: 193118385 equal,
         # 193118352 not: 38c2 -> 391b -> 3918 (-391a)): two INTo held
         # directly: equal on, else the fail exit (R04 := R11 + 1)
-        if a0 != b0:
+        if a0[1] != b0[1]:
             wv_fail(m)
         return
     if a0[0] == ATOM and b0 == a0 and 'wv_atoms_same_off' not in pimf.INJECTED:

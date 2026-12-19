@@ -578,6 +578,11 @@ def wait_38c0(m):
         # before it ref/pu's MAR2 was the previous instruction's: 12 DIFF
         # rows R19 := a000001f)
         free_refo(m, refs[0], FREE_STAMP)
+    elif v[0] in (INT | 1, ATOM | 1) and 'wait_intx_off' not in pimf.INJECTED:
+        # (an INTx held directly: its MRB off, 38c4 as through a REFo: F4
+        # thirty-third milestone, OBSERVED ipl:boot/0 200233472; an ATOMx the
+        # same, INFERENCE.  Injection 'wait_intx_off')
+        m.setA(m.x, refx_value(v))
 
 
 @routine('wait_integer')
@@ -761,6 +766,12 @@ def wait_atom_3960(m):
             # 'watom_refx_fail_off')
             m.setA(reg, (ATOM, v[1]))
             fail_alt_plus1(m)
+            return
+        if v[0] == pimf.COD and 'watom_ref_code_off' not in pimf.INJECTED:
+            # (a code word through a REFo: A[x] := it, its cell kept, the
+            # alternative; 200190716, HELD 3978 3979 395c.  Injection
+            # 'watom_ref_code_off')
+            fail_alt(m)
             return
         if refs[0][0] == REFx and v == (ATOM | 1, m.c24) and 'watom_refx_atomx_off' not in pimf.INJECTED:
             # (the atom itself, ATOMx through a REFx: A[x] := it, MRB off, on;

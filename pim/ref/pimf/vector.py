@@ -234,6 +234,15 @@ def body_operand(m, n, pos, prior=()):
         # suspension 0dd9 -> 4d80 (bodies.body_builtin_suspend)
         import bodies
         bodies.body_builtin_suspend(m, w, refs, pos, prior)
+    if len(refs) > 1 and all(r[0] == REF for r in refs) and v[0] < 0x20 and not v[0] & 1 \
+            and 'bo_chain2_off' not in pimf.INJECTED:
+        # (two REFo to an MRB-off value: the cells freed in chain order,
+        # 0d93, 0d95; F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 200189690, HELD 0d8f 0d90 0dc0 0d93 0d94 0dd0 0d95.  Injection
+        # 'bo_chain2_off')
+        for r in refs[:-1]:
+            free_refo(m, r, VECT1)
+        refs = refs[-1:]
     if len(refs) != 1:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
     if refs[0][0] == REF and v[0] < 0x20 and v[0] & 1 and 'bo_refo_mrb_on_off' not in pimf.INJECTED:

@@ -157,7 +157,9 @@ def marked(m, n, unbound=False):
             m.setM(refs[0][1], m.R(0x19))
         m.setA(n, v)
         return v
-    if unbound and v is not None and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+    # (set_marked_value the same: 200241177, HELD 9 words 32b8 (32ba-32bc)
+    # x2 32bd 32d0; injection 'smv_chain2_off')
+    if (unbound or 'smv_chain2_off' not in pimf.INJECTED) and v is not None and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
             and not v[0] & 1 and v[0] < 0x20 and 'mv_chain2_off' not in pimf.INJECTED:
         # (two REFo to an MRB-off value: the first cell freed, then as one
         # REFo: F4 thirty-third milestone, OBSERVED ipl:boot/0 199806377,
@@ -510,18 +512,27 @@ def suspend(m, arity, label):
         # lc_one, f4_count 'otw_ext_lc_j1'): j = 2 as 3.  Injection
         # 'goal_ext12_off'
         j = arity - 10
+        long_ = j > 6 and 'susp_ext_long_off' not in pimf.INJECTED
+        # (17 and more: a long vector: its header off (10 : 3) (1c47 -> 3331),
+        # then the body off its size class (1c54's rows), {VDESC, body}, n,
+        # n; F4 thirty-third milestone, OBSERVED ipl:boot/0 200188963 (18),
+        # 200236018 (17).  Injection 'susp_ext_long_off')
         # (14, 15: F4 thirty-third milestone, OBSERVED 199333907, 1c43 ->
         # 3337; injection 'goal_ext5_off'; 16: 199456004, 333a-3346;
         # injection 'goal_ext6_off')
-        if j not in (2, 3, 4, 5, 6) or j == 6 and 'goal_ext6_off' in pimf.INJECTED or j == 2 and 'goal_ext12_off' in pimf.INJECTED \
+        if not long_ and j not in (2, 3, 4, 5, 6) or j > 8 or j == 6 and 'goal_ext6_off' in pimf.INJECTED or j == 2 and 'goal_ext12_off' in pimf.INJECTED \
                 or j > 3 and 'goal_ext5_off' in pimf.INJECTED:
             raise Unreached('suspend: arity %d, the extension not run' % arity)
         for i in range(10):
             m.setM(a + 1 + i, m.A(i))
+        h = m.popn(3) if long_ else None
         b = m.pop2() if j == 2 else m.popn(j)      # (j 2: R1a, 332c-332f)
         for i in range(j):
             m.setM(b + i, m.A(10 + i))
-        m.setM(a + 11, (pimf.VECT0 + 2 * j, b))
+        if long_:
+            for i, w in enumerate(((VDESC, b), (INT, j), (INT, j))):
+                m.setM(h + i, w)
+        m.setM(a + 11, (VECT, h) if long_ else (pimf.VECT0 + 2 * j, b))
     else:
         for i in range(arity):
             m.setM(a + 1 + i, m.A(i))
