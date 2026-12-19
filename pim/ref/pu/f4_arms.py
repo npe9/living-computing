@@ -734,7 +734,7 @@ INJECT = {
                           'wint_refx_match', 'wvn_refo_unbound', 'wvn_refo_vect2o',
                           'wvn_refo_vect2x', 'wvn_refx_unbound', 'wvn_refx_vect2x'),
     'pimf:wait_ref_keep': ('wait_refo_strgx', 'wait_refo_vect3x', 'watom_refo', 'wint_refo_fail',
-                           'wint_refo_match', 'wint_refx_match', 'wvn_refo_vect2o'),
+                           'wint_refo_match', 'wvn_refo_vect2o'),
     'pimf:wait_int_neg_off': ('wint_neg_fail',),
     'pimf:wait_hooked_off': ('wait_refx_hook',),
     'pimf:wait_value_int_off': ('wvalue_int_eq', 'wvalue_int_ne'),
@@ -745,7 +745,7 @@ INJECT = {
     'pimf:collect_listx_off': ('clist_listx',),
     'pimf:get_nil_off': ('get_nil_refo',),
     'pimf:put_atom_none': ('put_atom_a0',),
-    'pimf:rvwd_marked_off': ('rvwd_listx_flto', 'rvwd_listx_listo', 'rvwd_listx_mod', 'rvwd_listx_refo',
+    'pimf:rvwd_marked_off': ('rvwd_listx_flto', 'rvwd_listx_listo', 'rvwd_listx_refo',
                              'rvwd_listx_strgo', 'rvwd_listx_vect0x', 'rvwd_listx_vect1o',
                              'rvwd_listx_vect3o', 'rvwd_listx_vecto'),
     'pimf:gv_wake_off': ('gv_hook_then_mh', 'gv_mh', 'gv_mh_mid', 'gv_mh_refo_listo', 'gv_refo_listo_mh',
@@ -819,7 +819,7 @@ INJECT = {
     'pimf:psc_mrb_off_off': ('psc_listo', 'psc_strgo', 'psc_vect1o', 'psc_vect3o', 'psc_vect6o',
                              'psc_vecto'),
     'pimf:external_cached_off': ('eex_cached', 'eex_cached_suspf'),
-    'pimf:get_atom_off': ('gat_mh', 'gat_refo_atom_eq', 'gat_refo_hooked', 'gat_refo_unbound',
+    'pimf:get_atom_off': ('gat_atom_eq', 'gat_mh', 'gat_refo_atom_eq', 'gat_refo_hooked', 'gat_refo_unbound',
                           'gat_refx_hooked', 'gat_refx_unbound'),
     'pimf:second_noting_off': ('wait_second_other', 'wait_second_same'),
     # F4 sixth milestone: the two-noting MHOOK form (OBSERVED 2026-12-09)
@@ -871,8 +871,8 @@ INJECT = {
     # F4 twenty-second milestone (owner decision 32)
     'pimf:pmv_refx_hook_off': ('pmv_refx_hooko',),
     'setup:odpf0_refx_row0': ('pmv_refx_into',),
-    'setup:odpf0_refx_row3': ('pmv_refx_hooko', 'pmv_refx_into', 'wmv_refx_unbound'),
-    'setup:odpf0_refx_off': ('pmv_refx_hooko', 'pmv_refx_into', 'wmv_refx_unbound'),
+    'setup:odpf0_refx_row3': ('pmv_mh_x', 'pmv_refx_hooko', 'pmv_refx_into', 'wmv_mh_x', 'wmv_refx_unbound'),
+    'setup:odpf0_refx_off': ('pmv_mh_x', 'pmv_refx_hooko', 'pmv_refx_into', 'wmv_mh_x', 'wmv_refx_unbound'),
 }
 
 

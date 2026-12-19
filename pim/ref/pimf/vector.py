@@ -262,6 +262,13 @@ def body_operand(m, n, pos, prior=()):
         # REFo: the value, the cell kept (it is shared).  Injection
         # 'bo_refo_mrb_on_off' (freed as an MRB-off one)
         return v
+    if refs[0][0] == REF and v[0] in (0x26, 0x27) and 'bo_refo_code_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: a code or a module address the same (the
+        # dereference's rows 13 / 3 of TGT column 5: 0dd3 / 0dc3 return, no
+        # R19 write), as guards.kept's COD.  OBSERVED on synth_code's
+        # predicate_to_code case 20 (a MOD) only; NOT met on ipl:boot/0.
+        # Injection 'bo_refo_code_off' (the cell freed)
+        return v
     if refs[0][0] == REF:
         free_refo(m, refs[0], VECT1)
         return v

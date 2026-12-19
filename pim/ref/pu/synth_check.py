@@ -589,6 +589,7 @@ FAMB_INJECTIONS = {
     'synth_ttv_501a_off': lambda: PU.TAG_TO_VALUE_WORDS.discard(0x501a),
     'model_vect_r03_off': lambda: pimf.INJECTED.add('vect_r03_off'),
     'model_vect_no_mrb_or': lambda: pimf.INJECTED.add('vect_no_mrb_or'),
+    'model_velem_walk_off': lambda: pimf.INJECTED.update(('velem_walk_off', 'vect_no_mrb_or')),
     'model_vect_no_mrb_on': lambda: pimf.INJECTED.add('vect_no_mrb_on'),
     'model_refx_no_mrb': lambda: pimf.INJECTED.add('refx_no_mrb'),
     'model_r03_pos_off': lambda: pimf.INJECTED.add('r03_pos_off'),
@@ -610,7 +611,10 @@ FAMB_INJECT = {     # OBSERVED 2026-12-06 (re-measured with the second milestone
     'synth_famb_pull_off': (6, ['b_string']),
     'synth_ttv_501a_off': (25, ['b_vector_element', 'vector_element']),
     'model_vect_r03_off': (23, ['b_vector_element', 'vector_element']),
-    'model_vect_no_mrb_or': (2, ['vector_element']),
+    # (2 of vector_element's until F4's thirty-third milestone gave an MRB-on
+    # vector's pointer its own arm: model_velem_walk_off)
+    'model_vect_no_mrb_or': (0, []),
+    'model_velem_walk_off': (2, ['vector_element']),
     'model_vect_no_mrb_on': (3, ['b_vector_element']),
     'model_refx_no_mrb': (3, ['b_string_element', 'b_vector_element', 'set_string_element']),
     'model_r03_pos_off': (41, ['b_string', 'b_string_element', 'b_vector', 'set_string_element']),
@@ -1098,17 +1102,19 @@ FAMB5_CASES = {'vector': VEC_GUARD, 'b_vector': VEC_BODY}
 # the vector through as it is (3ad1 -> 3aad: A[z] := MDR1, no memory
 # written); VPIM kblt_b_vector_size copies it (f_CopyShortVectorMRB, 'A3
 # := a copy of A1').  pimm.py gives X itself (OURS).
-FAMB5_UNEQUAL = {('b_vector', 'body', V3x, KEEP, EXT_NS), ('b_vector', 'body', X_V3, KEEP, EXT_NS)}
-FAMB5_PIN = {'vector': (11, 11, 14), 'b_vector': (9, 7, 22)}     # OBSERVED 2026-12-06
+# F4 thirty-third milestone: pimf follows the held words (an MRB-on vector
+# is not copied, OBSERVED ipl:boot/0); V3x and X_V3 were unequal before
+FAMB5_UNEQUAL = set()
+FAMB5_PIN = {'vector': (11, 11, 14), 'b_vector': (9, 9, 22)}     # OBSERVED 2026-12-06, 2026-12-19 (7 equal)
 FAMB5_INJECT = {    # OBSERVED 2026-12-06
     'synth_vec_form_off': (20, ['b_vector', 'vector']),
     'synth_vec_tdar_col5': (14, ['b_vector', 'vector']),
-    'model_b_vector_no_copy': (2, ['b_vector']),
+    'model_b_vector_copy': (2, ['b_vector']),       # (model_b_vector_no_copy until pimf's rule was that)
 }
 FAMB5_INJECTIONS = {
     'synth_vec_form_off': _inj_forms_off('vector', 'b_vector'),
     'synth_vec_tdar_col5': lambda: VEC_TDAR_COL.__setitem__(0, 5),
-    'model_b_vector_no_copy': lambda: pimf.INJECTED.add('b_vector_no_copy'),
+    'model_b_vector_copy': lambda: pimf.INJECTED.add('b_vector_copy'),
 }
 
 
@@ -1648,8 +1654,8 @@ FAMB6_INJECTIONS.update({
 FAMB6_INJECT = {
     'synth_famb_cancel_off': (8, ['b_string', 'b_string_element', 'b_vector', 'b_vector_element', 'change_element_size', 'search_character', 'set_string_element']),
     'synth_famb_adf3_off': (32, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_string_element', 'b_subtract', 'b_vector', 'b_vector_element', 'change_element_size', 'new_string', 'search_character', 'set_string_element', 'subtract_extended']),
-    'model_refx_no_mrb': (5, ['b_string_element', 'b_vector_element', 'change_element_size', 'search_character', 'set_string_element']),
-    'model_r03_pos_off': (65, ['b_string', 'b_string_element', 'b_vector', 'change_element_size', 'set_string_element']),
+    'model_refx_no_mrb': (6, ['b_string_element', 'b_vector', 'b_vector_element', 'change_element_size', 'search_character', 'set_string_element']),
+    'model_r03_pos_off': (66, ['b_string', 'b_string_element', 'b_vector', 'change_element_size', 'set_string_element']),
     'synth_se_adf3_off': (4, ['b_string_element', 'change_element_size', 'search_character', 'set_string_element']),
     'synth_ns_jr_off': (33, ['change_element_size', 'new_string', 'set_string_element']),
     'synth_ns_jr_same_alu': (33, ['change_element_size', 'new_string', 'set_string_element']),

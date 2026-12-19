@@ -506,6 +506,7 @@ def wait_38c0(m):
         note_suspension(m, w)
         return
     v, refs = sderef(m, w, mhook=True, hooked=() if w[0] != REFx or 'wait_refx_chain2_hook_off' in pimf.INJECTED
+                     or 'wait_hooked_off' in pimf.INJECTED
                      else (0x0a, 0x0b))     # (199886009: two REFx to a HOOKx; injection 'wait_refx_chain2_hook_off')
     if v is None:
         if 'wait_unbound_off' in pimf.INJECTED:

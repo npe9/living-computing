@@ -4114,7 +4114,7 @@ for _n in (
     'sve_diff_body_off', 'sve_diff_off', 'sve_index_ref_off', 'sve_old_chain2_off',
     'sve_old_chain_n_off', 'sve_old_hook_off', 'sve_old_mhook_off', 'sve_old_refo_atomicx_off',
     'sve_old_refo_mrb_off', 'sve_old_refx_off', 'sve_old_refx_unbound_off',
-    'sve_old_version_ref_off', 'sve_version_off', 'system_timer_off', 'to_proc_high_prio_off',
+    'sve_old_version_ref_off', 'sve_version_off', 'system_timer_off', 'system_timer_r0e_off', 'velem_x_unbound_off', 'bo_refo_code_off', 'to_proc_high_prio_off',
     'to_proc_refo_off', 'to_proc_susp_hook_off', 'to_proc_susp_mid_off', 'to_proc_susp_off',
     'to_proc_susp_short_off', 'to_proc_susp_w10_off', 'two_refx_off', 'unbound_off',
     'unbound_refx_off', 'velem_chain2_off', 'velem_chain2_value_off', 'velem_chain2_var_off',
@@ -4945,16 +4945,30 @@ FAMILY_MOVED = {'synth_scsi': ("'scsi_command': (41, 0, 37, 397), 'scsi_abort': 
                 # back with its MRB on (a mem FINDING instead; 9 equal as
                 # before, 28 -> 29 held words), so model_vect_no_mrb_or no
                 # longer changes a case's class
+                # F4 thirty-third: pimf's velem_walk arm writes the element back
+                # the same way, so the two FINDINGs are gone (11 equal) and
+                # two injections change the two cases more
                 'synth_check': ("synth_bnb_reclaim_cnd1_borrow 44 cases changed",
-                                "'vector_element': (11, 9, 29)",
-                                "model_vect_no_mrb_or     0 cases changed"),
+                                "'vector_element': (11, 11, 29)",
+                                "KNOWN_UNEQUAL (24",
+                                "model_vect_r03_off       25 cases changed",
+                                "synth_ttv_501a_plus2     16 cases changed"),
                 # F4 twenty-third: set_string_element's 0de1 / 0de2 / 0ddb
                 # readings carry predicate_to_code 32 (operand 3 unbound)
                 # to the suspension, class-equal (7 -> 8; it leaves the
                 # OBSERVED list); 145 -> 149 distinct held words
-                'synth_code': ("'predicate_to_code': (33, 22, 8, 101)",
-                               "(39, 'UNREACHED: held suspend')], 'predicate_to_code': [(20, 'STOP: npc pc+1; R3 00:00000001; ref/pu STOP 0dc3')]}",
-                               "149 distinct held words run (pinned 136)"),
+                # F4 thirty-third: 0dc3 read (the MOD row), so predicate_to_code
+                # 20 equal; with pimf's suspension arms 30-32 are held only
+                'synth_code': ("'predicate_to_code': (33, 23, 5, 102)",
+                               "5 cases where the held words and the contract differ",
+                               "13 cases pimf does not model, the held exits pinned",
+                               "158 distinct held words run (pinned 144)",
+                               "synth_code_p2c_shl_off     25 cases changed",
+                               "model_p2c_key_no_plus      17 cases changed"),
+                # F4 thirty-third: get_integer 13 (INTx 5; 0d64, 0d65 read)
+                # runs to its end and is equal
+                'synth_data': ("'get_integer': (15, 10, 27)",
+                               "9 cases UNREACHED in pimf or STOPped"),
                 'synth_shoen': ("'calculate_priority_from_current': (21, 14, 6, 0, 0, 0, 0, 1, 0, 85)",
                                 "(20, 'UNREACHED', 'ref/pu STOP 4e8a: CNDF 1 (condition not known)')")}
 FAMILY_RUNNERS = ('synth_check', 'synth_scsi', 'synth_code', 'synth_shoen', 'synth_data',
