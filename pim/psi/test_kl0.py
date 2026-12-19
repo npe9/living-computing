@@ -318,8 +318,11 @@ class Table(unittest.TestCase):
         self.assertEqual([(r['class'], r['opcode']) for r in rows if r['status'] == 'INFERENCE'],
                          # pmi 31 get_vector_1, blt e9 if_atomic: INFERENCE from
                          # the mnemonic table (F6 sixth milestone); blt e5 is
-                         # KNOWN-PLAINTEXT on utter's CTS.esp:190/196
-                         [('pmi', '31'), ('blt', '0d'), ('blt', '6a'), ('blt', '53'), ('blt', '94'), ('blt', 'e9'),
+                         # KNOWN-PLAINTEXT on utter's CTS.esp:190/196; blt 07
+                         # code, 0a location: CIL (2026-12-18), the mnemonic
+                         # table's 107 CODE?, 10a LOC?
+                         [('pmi', '31'), ('blt', '0d'), ('blt', '6a'), ('blt', '53'), ('blt', '07'), ('blt', '0a'),
+                          ('blt', '94'), ('blt', 'e9'),
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
                           ('blt', '18'), ('blt', '12'), ('table', 'cd02'), ('blt', 'e7'),
@@ -397,8 +400,9 @@ class Table(unittest.TestCase):
         # 206 with CIL's blt 53 complement and pmi d8 absolute_cut (INFERENCE,
         # 2026-12-15, psi/readme/cil.md); 207 with blt 8a bind_hook
         # (KNOWN-PLAINTEXT on sancho2##sancho5 @118-11b, 2026-12-16,
-        # psi/readme/cil.md)
-        self.assertEqual(len(rows), 207)
+        # psi/readme/cil.md); 209 with blt 07 code and blt 0a location
+        # (INFERENCE, 2026-12-18, psi/readme/cil.md "The inspector")
+        self.assertEqual(len(rows), 209)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

@@ -19,9 +19,10 @@ man/workspace.tex §2.5):
            §ゴールの実行): `A => {a/1}`, `B => 1`, 成功 (the manual's
            English `yes`);
   tools    install, the coordinator again, the tracer started, 「終了」,
-           「はい」 (it does not end: OPEN), then the editor started, a
-           line typed, 「終了」, 「はい」 and ended (2026-12-16; tracer.tex,
-           editor.tex).
+           「はい」 and ended, the inspector started, 「終了」, 「はい」 and
+           ended (2026-12-18), then the editor started, a line typed,
+           「終了」, 「はい」 and ended (2026-12-16; tracer.tex,
+           inspector.tex, editor.tex).
 BindHook needs no archive: bind_hook/2 (blt 8a) on small classes.
 
 Only short fragments and counts are pinned (the archive's text is not in
@@ -74,6 +75,27 @@ Injections, OBSERVED 2026-12-16 (the same command; 16 more, all caught):
   set_size_ch_missing (basic_window set_size)   test_editor_ended, test_tracer_and_editor_opened
   die_runs_on (cil.py die/1 model)              test_editor_ended
   input_window_missing (pmacs_window)           test_editor_ended, test_tracer_and_editor_opened
+
+Injections, OBSERVED 2026-12-18 (the same command, all 35 re-run; 35
+caught).  The 2026-12-18 tests widened earlier sets: putf_at_not_taken,
+catch_by_refute_send and compiler_state_dropped now also fail
+test_messenger_fits (and compiler_state_dropped no longer test_stages);
+get1_missing and set_size_ch_missing now fail test_editor_ended,
+test_inspector_ended, test_inspector_started,
+test_tracer_and_editor_opened, test_tracer_ended.  Six more:
+  code3_not_rewritten (espc code/3)             test_code_and_location
+  code_never_code (kl0 blt 07)                  test_code_and_location
+  location_no_row (espc BUILTINS)               setUpClass, test_editor_ended, test_inspector_ended,
+                                                test_inspector_started, test_stages,
+                                                test_tracer_and_editor_opened, test_tracer_ended
+  code2_no_row (espc BUILTINS)                  the same seven
+  string_buffer_set_max_missing (cil.py)        test_editor_ended, test_inspector_ended,
+                                                test_inspector_started, test_tracer_and_editor_opened
+  show_both_primaries (cil.py show_once off)    test_inspector_started, test_tracer_ended
+  appended_no_cut (as_superior.esp) was NOT caught and is not in the
+  table: appended/3's second clause, left as an alternative, fails at once
+  on retry, so the tracer's fall-back passes it; the cut is kept as
+  hygiene (no answer changes), the load-bearing fix is show_once
 """
 import json
 import os
@@ -141,7 +163,12 @@ class Units(unittest.TestCase):
     T = '''class t has
 :c(C, X, R) :- complement(X, R);
 :a(C, X, R) :- aa(X, R);
+:k(C, X, R) :- kind(X, R);
+:l(C, R) :- V = {a, b}, first_location(V, L), kind(L, R);
 local
+kind(X, {code, Y}) :- code(X, Y, _), !;
+kind(X, location) :- location(X), !;
+kind(_, other);
 gen(1); gen(2); gen(3);
 aa(X, R) :- level(L), gen(R), R >= X, absolute_cut(L);
 aa(_, none);
@@ -161,6 +188,18 @@ end.'''
 
     def test_complement(self):
         self.assertEqual([self.run_('c', x) for x in (0, 5, -6)], ['[[0, -1]]', '[[5, -6]]', '[[-6, 5]]'])
+
+    def test_code_and_location(self):
+        # code/3 is Y = 0 and code/2, blt 07 (cil src/cil_kl0.esp:67, HELD);
+        # location/1 blt 0a (2026-12-18, INFERENCE rows; es_ins.esp
+        # is_type/3): a code reference is code, a location a location, the
+        # rest neither
+        K = self.K
+        co = self.m.code('user##t')
+        ref = K.CodeRef(co, min(co.preds))
+        self.assertEqual(self.run_('k', ref), '[[%r, {code,0}]]' % ref)
+        self.assertEqual([self.run_('k', x) for x in (5, K.Atom('a'))], ['[[5, other]]', '[[a, other]]'])
+        self.assertEqual(repr(K.call_class_method(self.m, 'user##t', 'l', [K.Var()])), '[[location]]')
 
     def test_absolute_cut(self):
         # gen/1's other answers and aa's second clause both cut: one
@@ -439,9 +478,12 @@ class Session(unittest.TestCase):
 class Tools(unittest.TestCase):
     """the `tools` route (2026-12-16, psi/readme/cil.md "The tools"): the
     tracer from spec_es (tracer.tex §トレーサの起動と終了), its command
-    menu's 「終了」 and the confirm menu's 「はい」 (the tracer does not end:
-    OPEN); then the editor from spec_ds (editor.tex §エディタの起動と終了),
-    a line typed, 「終了」 and 「はい」, and the editor ends"""
+    menu's 「終了」 and the confirm menu's 「はい」, and the tracer ends, its
+    window killed (2026-12-18); the inspector from spec_es (inspector.tex
+    §インスペクタの起動と終了), its three windows, 「終了」 and 「はい」, and
+    it ends, its windows killed (2026-12-18); then the editor from spec_ds
+    (editor.tex §エディタの起動と終了), a line typed, 「終了」 and 「はい」,
+    and the editor ends"""
 
     @classmethod
     def setUpClass(cls):
@@ -450,7 +492,8 @@ class Tools(unittest.TestCase):
     def test_stages(self):
         self.assertEqual(self.rep.get('stages'),
                          ['menu', 'shell', 'cil_install', 'menu_2', 'coordinator_2', 'spec_es',
-                          'tracer', 'tracer_exit', 'tracer_yes', 'raise', 'spec_ds', 'editor',
+                          'tracer', 'tracer_exit', 'tracer_yes', 'select_1', 'spec_es_2', 'inspector',
+                          'inspector_exit', 'inspector_yes', 'select_2', 'spec_ds', 'editor',
                           'editor_text', 'editor_exit', 'editor_yes'])
 
     def test_tracer_and_editor_opened(self):
@@ -473,14 +516,33 @@ class Tools(unittest.TestCase):
         self.assertIn('spec_ds##editor_body @81', where)
         self.assertEqual(self.stop, 'would suspend: no process is ready: <simpos##process> has ended')
 
-    def test_tracer_not_ended(self):
-        # OBSERVED 2026-12-16, OPEN (psi/readme/cil.md): the confirm menu
-        # answers yes (a probe recorded its read/2), yet the tracer's
-        # command_loop reads the next command and its window is not
-        # killed; the editor's window stays too (a dead process's windows
-        # are not released)
+    def test_tracer_ended(self):
+        # 2026-12-18 (was OPEN): the confirm menu's yes fails command_loop/1's
+        # first clause (`!, fail` in its disjunction, es_trc.esp:145-162),
+        # the second ends the loop and goal/1 kills the tracer's window
+        # (tracer.tex 「ウインドウが消えて」); the goal window's show/1 and
+        # as_superior's list helpers leave no alternative to fail back to
         t = self.rep.get('tools', {})
-        self.assertEqual(t.get('tracer_window'), [{'active': 1, 'killed': 0}])
+        self.assertEqual(t.get('tracer_window'), [{'active': 0, 'killed': 1}])
+
+    def test_inspector_started(self):
+        # 2026-12-18 (was OPEN): inspector_body's goal/1 compiles (code/3 and
+        # location/1 in is_type/3, blt 07 and 0a), so the SPEC compiler's
+        # spec_es##inspector goal/0 calls it; the frame window, its
+        # display, memory and command menus (inspector.tex: ディスプレイ・
+        # メニュー, メモリ・メニュー, コマンド・メニュー) are drawn
+        t = self.rep.get('tools', {})
+        self.assertEqual(len(t.get('inspector_frame_window', [])), 1, t)
+        self.assertEqual(len(t.get('inspector_message_window', [])), 1, t)
+        self.assertGreater(self.rep['dots']['inspector'], self.rep["dots"]["spec_es_2"] + 2000)
+
+    def test_inspector_ended(self):
+        # 2026-12-18: 「終了」 then 「はい」: inspect_flow(exit, ...) kills the
+        # message window and the frame window (inspector.tex 「ウインドウが
+        # 消えてインスペクタが終了します」)
+        t = self.rep.get('tools', {})
+        self.assertEqual(t.get('inspector_frame_window'), [{'active': 0, 'killed': 1}])
+        self.assertEqual(t.get('inspector_message_window'), [{'active': 0, 'killed': 1}])
 
 
 if __name__ == '__main__':

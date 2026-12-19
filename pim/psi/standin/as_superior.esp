@@ -163,13 +163,18 @@ hit([_ | Is], X, Y, I) :- hit(Is, X, Y, I);
 member(X, [Y | _]) :- X == Y, !;
 member(X, [_ | R]) :- member(X, R);
 
-appended([], L, L);
+% The lists are always given (OURS helpers), so the first clauses cut: no
+% dead alternative is left behind a window method (CIL, 2026-12-18: the
+% held tracer's exit, cil es_trc.esp:145-162 command_loop/1, `!, fail` in a
+% disjunction, fails back past :show/:get1 to the loop's second clause
+% only when they leave none; appended/3's was the one it fell into)
+appended([], L, L) :- !;
 appended([X | R], L, [X | S]) :- appended(R, L, S);
 
-reversed([], R, R);
+reversed([], R, R) :- !;
 reversed([X | L], R0, R) :- reversed(L, [X | R0], R);
 
-without([], _, []);
+without([], _, []) :- !;
 without([X | R], W, R) :- X == W, !;
 without([X | R], W, [X | T]) :- without(R, W, T);
 

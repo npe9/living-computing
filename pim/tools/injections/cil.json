@@ -124,6 +124,7 @@
    "expect": [
     "test_catalogue",
     "test_install_messages",
+    "test_messenger_fits",
     "test_stages",
     "test_stop",
     "test_workspace"
@@ -140,6 +141,7 @@
    "expect": [
     "test_catalogue",
     "test_install_messages",
+    "test_messenger_fits",
     "test_stop",
     "test_workspace"
    ]
@@ -155,7 +157,7 @@
    "expect": [
     "test_catalogue",
     "test_install_messages",
-    "test_stages",
+    "test_messenger_fits",
     "test_stop",
     "test_workspace"
    ]
@@ -343,7 +345,10 @@
    ],
    "expect": [
     "test_editor_ended",
-    "test_tracer_and_editor_opened"
+    "test_inspector_ended",
+    "test_inspector_started",
+    "test_tracer_and_editor_opened",
+    "test_tracer_ended"
    ]
   },
   {
@@ -356,7 +361,10 @@
    ],
    "expect": [
     "test_editor_ended",
-    "test_tracer_and_editor_opened"
+    "test_inspector_ended",
+    "test_inspector_started",
+    "test_tracer_and_editor_opened",
+    "test_tracer_ended"
    ]
   },
   {
@@ -382,6 +390,96 @@
    "expect": [
     "test_editor_ended",
     "test_tracer_and_editor_opened"
+   ]
+  },
+  {
+   "name": "code3_not_rewritten",
+   "file": "psi/espc.py",
+   "old": "        if f == 'code' and len(args) == 3 and ('code', 3) not in self.locals_:",
+   "new": "        if False and f == 'code' and len(args) == 3 and ('code', 3) not in self.locals_:",
+   "tests": [
+    "psi/test_cil.py::Shared,Units"
+   ],
+   "expect": [
+    "test_code_and_location"
+   ]
+  },
+  {
+   "name": "code_never_code",
+   "file": "psi/kl0.py",
+   "old": "        if isinstance(t, (CodeRef, Code)):\n            self.x[b] = Var()",
+   "new": "        if False:\n            self.x[b] = Var()",
+   "tests": [
+    "psi/test_cil.py::Shared,Units"
+   ],
+   "expect": [
+    "test_code_and_location"
+   ]
+  },
+  {
+   "name": "location_no_row",
+   "file": "psi/espc.py",
+   "old": "    ('location', 1): ('0a', ('in',)),\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Shared,Units",
+    "psi/test_cil.py::Tools"
+   ],
+   "expect": [
+    "setUpClass",
+    "test_editor_ended",
+    "test_inspector_ended",
+    "test_inspector_started",
+    "test_stages",
+    "test_tracer_and_editor_opened",
+    "test_tracer_ended"
+   ]
+  },
+  {
+   "name": "code2_no_row",
+   "file": "psi/espc.py",
+   "old": "    ('code', 2): ('07', ('in', 'out')),\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Shared,Units",
+    "psi/test_cil.py::Tools"
+   ],
+   "expect": [
+    "setUpClass",
+    "test_editor_ended",
+    "test_inspector_ended",
+    "test_inspector_started",
+    "test_stages",
+    "test_tracer_and_editor_opened",
+    "test_tracer_ended"
+   ]
+  },
+  {
+   "name": "string_buffer_set_max_missing",
+   "file": "psi/cil.py",
+   "old": "        m.models[('simpos##standard_io_buffer', 'instance', sel, n)] = succeed\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Tools"
+   ],
+   "expect": [
+    "test_editor_ended",
+    "test_inspector_ended",
+    "test_inspector_started",
+    "test_tracer_and_editor_opened"
+   ]
+  },
+  {
+   "name": "show_both_primaries",
+   "file": "psi/cil.py",
+   "old": "    m.models[('spec_es##tracer_goal_window', 'instance', 'show', 1)] = show_once\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Tools"
+   ],
+   "expect": [
+    "test_inspector_started",
+    "test_tracer_ended"
    ]
   }
  ]
