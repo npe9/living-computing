@@ -1268,9 +1268,9 @@ def merger_close(m, ref):
     if kind == 'var':
         m.setM(o[1], pimf.NIL)
     elif kind == 'hook':
-        if len(refs) > 2 and all(r[0] == REF for r in refs) and 'merger_close_chain3_off' not in pimf.INJECTED:
-            # (every cell but the last freed in order, 0df7 twice:
-            # 199517841; injection 'merger_close_chain3_off')
+        if len(refs) > 1 and all(r[0] == REF for r in refs) and 'merger_close_chain3_off' not in pimf.INJECTED:
+            # (every cell but the last freed in order, 0df7: 199517841,
+            # twice, 199715280, once; injection 'merger_close_chain3_off')
             for r in refs[:-1]:
                 free_refo(m, r, VECT1o)
             refs = refs[-1:]

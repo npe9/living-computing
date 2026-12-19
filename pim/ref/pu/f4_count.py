@@ -1424,6 +1424,10 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('pv_jr', {0x320e}, 'SPECIAL_DST_WORDS'),
             ('pv_multiway', {0x3210}, 'MULTIWAY_JR_WORDS'),
             ('pv_s2_imm', {0x320d}, 'S2_IMM_WRBF_WORDS'),
+            # 1f80 'YR <- #4', as its twin 1f7b's 'YR <- #3' (the export
+            # table's entry searched by another cell; F4 thirty-third
+            # milestone, boot/0 199718896, a foster parent's end)
+            ('fp_end_s2_imm', {0x1f80}, 'S2_IMM_WRBF_WORDS'),
             # F4 seventeenth milestone (boot/0 instruction 3179, collect_vector
             # on the long vector put_reused_structure reused at 2986): the
             # size class of the body freed, the same four words' twins:
@@ -2074,6 +2078,11 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('asr_ovf', {0x1329}, 'ALF_OVF_WORDS'),
             ('asr_borrow', {0x15a4}, 'CND1_WORDS'),
             ('asr_borrow', {0x15a4}, 'J1_CNDF_WORDS'),
+            # F4 thirty-third milestone (boot/0 199718896, a foster parent's
+            # end: the goal count's bit cleared, the ident made an index, the
+            # resources handed back, 15c7-15d1): the same readings
+            ('fp_end_shift', {0x1573, 0x14ae}, 'GSET_SHIFT_WORDS'),
+            ('fp_end_borrow', {0x15ca}, 'CND1_WORDS'),
             # %supply_resource (4812 -> 1000, the packet add_shoen_resource
             # sent): 101f alf_overflow on 101e's set_alf add (as 1329).
             # (The twelfth milestone wrote 1020's condition as 'EM1 20': a

@@ -127,6 +127,9 @@ def vector_element_5011(m):
             # ipl:boot/0 199350068, a STRGx.  Injection 'velem_mrb_kept_off')
             if not (c[0] < 0x20 and c[0] & 1) or 'velem_mrb_kept_off' in pimf.INJECTED:
                 free_refo(m, e, 0x12)
+            # (an INTx: its MRB dropped, 0e04: 199706992; injection 'velem_intx_off')
+            if c[0] in (INT | 1, pimf.ATOM | 1) and 'velem_intx_off' not in pimf.INJECTED:
+                c = (c[0] & ~1, c[1])
             m.setM(base + i[1], c)
             m.setA(m.z, c)
             return
