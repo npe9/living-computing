@@ -2291,6 +2291,33 @@ switches), except where it says so.
    the 737 calls of Python models in the boot are not checked for a frozen
    list handed to one.
 
+### Injections, OBSERVED (2026-12-20)
+
+`tools/inject_run.py tools/injections/kl0_held_stricter.json`
+(psi/test_kl0.py HeldStricter and SlotListSharing), 11 of 11 caught:
+
+| Injection | Fails |
+|---|---|
+| melt_copies, melt_stack_vector_copied | test_melt_not_frozen |
+| frozen_list_read | test_frozen_list_read, test_queue_keeps_the_callers_freezing |
+| frozen_list_eq, frozen_list_unify | test_frozen_list_read |
+| unbound_stored | test_unbound_stored, test_unbound_not_made_a_list |
+| freeze_gives_the_variable | test_unbound_frozen_is_stored |
+| queue_melts_the_callers, queue_all_melted | test_queue_keeps_the_callers_freezing |
+| slot_sends_by_the_model | test_slot_sends_are_the_slot |
+| stack_vector_refused (the decision's stopped half) | test_stack_vector_still_stored |
+
+`kl0_count.py --inject`: 58 injections, 45 caught. The 42 of the twelfth
+milestone are caught still and the same 13 are not. The three new ones put
+kl0.py's old behaviour back: kl0_unbound_stored and kl0_frozen_read are
+caught on held code (the census; ICOT's switches) and on our cells,
+kl0_melt_copies on our cells only (cases 15 and 16: no held run melts what
+is not frozen).
+
+Specs whose text this milestone changed were corrected and run again
+(cal_esp, fuzclust, kl0_if_list_get_vector_1), and those that plant in a
+stand-in it changed.
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
