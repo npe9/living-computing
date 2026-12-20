@@ -2316,7 +2316,7 @@ is not frozen).
 
 Specs whose text this milestone changed were corrected and run again
 (cal_esp, fuzclust, kl0_if_list_get_vector_1), and those that plant in a
-stand-in it changed: 47 injections, all caught. Two documented sets were
+stand-in it changed: 40 injections, 39 caught as documented. Two documented sets were
 older than a test added later (test_repair_sancho, 2026-12-12;
 test_to_whiteboard, 2026-12-14), the same on the starting commit, and now
 name it. kwic_font_fallback_off stays not caught, as documented.
