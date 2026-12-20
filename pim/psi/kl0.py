@@ -215,6 +215,9 @@ CLASS_TERM_NAME = True
 # class_name/2 answers the bare name for a class of every package (KWIC's
 # question 3; before, simpos## classes only)
 CLASS_NAME_ANY_PACKAGE = True
+# blt 3f melt refuses a list or a stack vector that is not frozen (decision
+# F6-25; op_melt).  False: a copy, as before
+MELT_REFUSES = True
 # step 3j: the dispatcher's names
 PROCESS = 'simpos##process'
 ATOM_READY = Atom('ready')
@@ -1391,11 +1394,18 @@ class Machine:
                 if not isinstance(slot, Atom):
                     raise Refusal('unbound argument' if isinstance(slot, Var) else 'built-in',
                                   '%s/3 slot name %r' % (name, slot))
+                # The slot's own word, as blt 27 / 2f give and take it: a
+                # frozen list stays frozen, a list is refused (F6-25,
+                # 2026-12-20; GRAPE ctl.grape:73-74 `:get_slot(Obj,party,
+                # FMembers), melt(FMembers,Members)`, HELD SOURCE).  Before,
+                # the Python models' get_slot / set_slot below were used
+                # here, which melt and freeze, and hid both
                 try:
+                    sco, ssec, k = self.slot_index(obj, slot.name)
+                    store = self.slot_store(obj, sco, ssec)
                     if name == 'get_slot':
-                        return self.proceed() if self.unify(self.x[1], self.get_slot(obj, slot.name)) \
-                            else self.fail()
-                    self.set_slot(obj, slot.name, deref(self.x[1]))
+                        return self.proceed() if self.unify(self.x[1], store[k]) else self.fail()
+                    store[k] = heap_value(self.x[1], 'slot', slot.name)
                 except (KeyError, LookupError) as e:
                     raise Refusal('no method', '%s/3: %r has no slot %s (%s)' % (name, obj, slot.name, e))
                 return self.proceed()
@@ -5001,8 +5011,18 @@ class Machine:
             self.fail()
 
     def op_melt(self, code, off, a, b, c, v):
-        """blt 3f (kl0_opcodes.tsv), melt/2: melted_copy"""
-        self.x[b] = melted_copy(self.x[a], {})
+        """blt 3f (kl0_opcodes.tsv), melt/2: melted_copy.  Decision F6-25
+        (owner, 2026-12-20, "Do recommended"): a list or a stack vector
+        that is not frozen is refused, as the held words refuse it (21ea-
+        21ee to 682c, code 2, run by ref/psi3/kl0_count.py).  They refuse
+        an unbound variable too; kl0.py gives back a new one, as before
+        (the decision does not name it: ref/psi3/README.md, open)"""
+        t = deref(self.x[a])
+        if MELT_REFUSES and not getattr(t, 'frozen', False) and (
+                isinstance(t, Cons) or isinstance(t, Vec) and not t.heap):
+            raise Trapped('illegal_input', 'melt of a %s that is not frozen: %.80r' % (
+                'list' if isinstance(t, Cons) else 'stack vector', t))
+        self.x[b] = melted_copy(t, {})
         self.nxt(code, off)
 
     def op_first(self, code, off, a, b, c, v):
@@ -5397,8 +5417,8 @@ def melted_copy(t, seen):
     which tests stack_vector/2 (control.esp:699-703).  HELD (2026-12-20, as
     frozen_copy): a heap vector that is not frozen is given back itself, at
     the top and inside (before, kl0.py made a stack copy of it); an atom,
-    number, string or object too.  The held words stop (682c, code 2) on a
-    list or stack vector that is not frozen; kl0.py copies it (OURS)."""
+    number, string or object too.  A list or stack vector that is not
+    frozen is refused before this (op_melt, F6-25)."""
     t = deref(t)
     if isinstance(t, Cons) and getattr(t, 'frozen', False):
         u = Cons(t.args[0], t.args[1])
