@@ -45,6 +45,7 @@ This is our recreated SIMPOS on the held PSI-III microcode, not ICOT's.
 """
 import collections
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -2102,7 +2103,7 @@ def run_held(only=None):
 # unbound list of drawing commands, its end [] (predicate_top_icon has the
 # same cells).  get_at/7: the rows of a table whose column 1 is 7 (index,
 # rows left, row size, column, key, table, the unbound list): three shallow
-# clauses, a failure that gives the arguments back, a call, recursion.
+# clauses, a failure that undoes a binding, a call, recursion.
 def _rows():
     V = kl0.Vec
     return V([V([1, 7, 9]), V([2, 5, 4]), V([3, 7, 8]), V([4, 0, 0])])
@@ -2199,7 +2200,7 @@ def run_injections(names):
         for name, got in ex.map(one, names or injections()):
             diff = [g for g in got if g not in plain]
             n += bool(diff)
-            by = sorted({'our cells' if g.startswith('our') and ': simpos##' in g else 'held code' for g in diff})
+            by = sorted({'our cells' if g.startswith('our') and re.search(r'(\w+)##', g)[1] == 'simpos' else 'held code' for g in diff})
             print('%-28s %s' % (name, 'caught by ' + ' and '.join(by) if diff else 'NOT CAUGHT'))
             for g in diff:
                 print('      ' + g)

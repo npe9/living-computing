@@ -90,7 +90,9 @@ class Session(unittest.TestCase):
         # INSTALL 3's steps all taken: the session ends with the display
         # waiting for its next input (context_disp select_disp/1's read/3)
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
-        self.assertEqual(rep['where'][3:6], ['tjbunmyaku##context_disp @170',
+        # (the same instructions: offsets moved 2026-12-19 by the LOCelm after
+        # each class constant, espc.CLASS_LOC; with it off the old ones hold)
+        self.assertEqual(rep['where'][3:6], ['tjbunmyaku##context_disp @175',
                                              'tjbunmyaku##context_disp @41',
                                              'tjbunmyaku##demo_through_tmp @de'])
         self.assertEqual(rep['stages'], ['menu', 'bun_cut', 'to_pool', 'bun_cut_exit',

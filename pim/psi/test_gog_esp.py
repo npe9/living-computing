@@ -186,9 +186,11 @@ class Session(unittest.TestCase):
         # a click on the board (RUNS-NO-ORACLE: the text says the game is
         # over)
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
-        self.assertEqual(rep['where'][3:7], ['cgs##display_big @57f', 'cgs##display_big @143',
+        # (the same instructions: offsets moved 2026-12-19 by the LOCelm after
+        # each class constant, espc.CLASS_LOC; with it off the old ones hold)
+        self.assertEqual(rep['where'][3:7], ['cgs##display_big @580', 'cgs##display_big @143',
                                              'cgs##demo_taikyoku:select_input/2 @4',
-                                             'cgs##read_move @3a3'])
+                                             'cgs##read_move @3a4'])
         self.assertEqual(rep['stages'], ['menu', 'cgs', 'demo', 'start', 'move', 'white', 'pass',
                                          'pass2'])
         self.assertIn('\n            black   white \nterritory   180.5   180.5\n'

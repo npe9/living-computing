@@ -1499,7 +1499,9 @@ class SmallVectorsAndClassConstants(unittest.TestCase):
     README.md).  A class constant loaded into a register (pmi a9) is a
     location, followed by LOCelm (blt 25) on that register.
 
-    Injections, OBSERVED: see ref/psi3/README.md, twelfth milestone.
+    Injections, OBSERVED (2026-12-19): espc.VEC_SIZED False fails test_ours
+    alone of this class and TryKind; CLASS_LOC False fails
+    test_class_constant_argument alone.
     """
 
     @staticmethod
@@ -1525,6 +1527,17 @@ end."""
         self.assertIn((0x20, 0x37, 7), ops)
         i = next(k for k, o in enumerate(ops) if o[:2] == (0x20, 0xa9))
         self.assertEqual(ops[i + 1][:2], (0x21, 0x25))
+
+    def test_class_constant_argument(self):
+        """A class constant as an argument; as a receiver (test_ours) another
+        path of espc.py gives the LOCelm, so that one does not see CLASS_LOC."""
+        for body in (':p(X, R) :- :foo(X, #t, R)', ':p(X) :- X == #t'):
+            got, failed = espc.compile_text('class t has\n%s;\nend.' % body, 'user')
+            self.assertFalse(failed)
+            ops = [(c[1], c[3] >> 24, c[3] >> 16 & 255) for p in got[0].preds() if p is not None and p.name == 'p'
+                   for c in p.cells if c[1] in (0x20, 0x21)]
+            i = next(k for k, o in enumerate(ops) if o[:2] == (0x20, 0xa9))
+            self.assertEqual(ops[i + 1], (0x21, 0x25, ops[i][2]), body)
 
 
 class NestedDisjunction(unittest.TestCase):
