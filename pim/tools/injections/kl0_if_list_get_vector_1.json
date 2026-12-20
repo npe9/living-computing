@@ -12,6 +12,7 @@
    "expect": [
     "test_if_list_get_vector_1",
     "test_repair_output",
+    "test_repair_sancho",
     "test_repair_stop"
    ]
   },
@@ -23,6 +24,7 @@
    "expect": [
     "test_if_list_get_vector_1",
     "test_repair_output",
+    "test_repair_sancho",
     "test_repair_stop"
    ]
   },
