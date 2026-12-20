@@ -836,7 +836,7 @@ their pins are unchanged (impl EQUAL, ipl EQUAL, 14,714,295 / 1,843,408
 steps). `PseudoPSI.new_context` is removed (the context stand-in numbers).
 
 **init runs whole** (`test_csp_impl.py`): past `write_kl1_heap_limit/3`
-@1f6 to `completed(on, init)`, 90 blt 83 writes, 48,922 kl0 steps. Two
+@1f6 to `completed(on, init)`, 90 blt 83 writes, 48,923 kl0 steps. Two
 changes on the way: kl0 row `pmi 48 unify_integer_word` (KNOWN-PLAINTEXT,
 kappa KP_MDMUCON.ESP:483-487), and the reader takes a radix value with bit
 31 set as the 32-bit word (PIMM.PARAM's `ihp 16'E0000000`, INFERENCE,

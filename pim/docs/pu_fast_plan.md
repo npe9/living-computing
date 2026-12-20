@@ -1798,6 +1798,42 @@ F6-4, examined (F6 eleventh milestone): two readings remain for f4 / f5
     keep (a), the owner's 2026-12-11 status, until a held route meets a
     mixed pair.
 
+F6 twelfth milestone (2026-12-19; `ref/psi3/README.md` "Twelfth
+    milestone"): **our recreated SIMPOS boots on the held PSI-III
+    microcode** to the quiet moment after Login PIMOS, 66,429
+    instructions on held words and equal to kl0.py's, no store refused
+    (169 until F6-22), 737 calls in Python for both sides; of 530 held
+    census methods 433 end as kl0.py ends with nothing stepped over, and 89
+    more only with the store of an unbound variable, which the held words
+    refuse, taken from the model.
+    The three questions it raised are decided below (F6-22 to F6-24).
+
+F6-22. **No list is stored in a slot** (owner, 2026-12-20, "Do
+    recommended"; ref/psi3/README.md FINDING 1). TM-388 (PDF p110, p138)
+    and the held words (137f, 138f: exception 682c, code 2) agree. The
+    stand-ins that did it are rewritten in a form the held words accept,
+    ICOT's own where held source shows one; kl0.py refuses the store. A
+    held class or a running app that stores one is reported, not
+    rewritten: it would be evidence against the rule. DONE 2026-12-20:
+    53 stand-ins, by freeze before the store and melt after the read
+    (kappa2 97 places, MENDELS, paragraph), post_queue by a chain of heap
+    vectors (paragraph's list_index_buffer); the boot has 0 stores refused
+    and the same quiet point. No held class or app stores an unfrozen list.
+
+F6-23. **An unbound variable against an integer: no change** (owner,
+    2026-12-20; FINDING 2, open). The order follows from a reading of
+    tag2v that is an INFERENCE; kl0.py keeps its own.
+
+F6-24. **JNC / JNVCT / JNLST on a string, float, object or heap vector**
+    (owner, 2026-12-20; FINDING 3): kl0.py follows the held words only
+    where ICOT-compiled code confirms it, case by case; elsewhere kl0.py
+    stays and the finding stays open. DONE 2026-12-20: no held switch
+    decides (every one of the PIM packages, paragraph, kappa2 and utter
+    read): the clauses only the held target reaches test for something no
+    string, float or object is. kl0.py unchanged, the cases open. New
+    beside it, an owner question: GVCT on a heap vector fails on the held
+    words and matches in kl0.py (FINDING 8).
+
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
 Three milestones, reported separately:

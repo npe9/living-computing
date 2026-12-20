@@ -32,7 +32,7 @@ attribute laps := [];
 % INTERPOLATED (see the head)
 :stop(W, T, Message) :-
         :measured(#debugger, T, Objects, Steps),
-        W!laps := [{Message, Objects, Steps} | W!laps];
+        melt(W!laps, Laps), freeze([{Message, Objects, Steps} | Laps], LapsF), W!laps := LapsF;
 % INTERPOLATED (see the head)
 :start_stop(W, T, Message) :- :stop(W, T, Message), :start(W, _);
 

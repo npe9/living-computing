@@ -83,18 +83,9 @@
   {
    "name": "retrieve_item_removed",
    "file": "psi/standin/as_menu.esp",
-   "old": ":retrieve_item(W, Id, I) :- columns(W!items, Cs), found(Cs, Id, I);",
+   "old": ":retrieve_item(W, Id, I) :- melt(W!items, Items), columns(Items, Cs), found(Cs, Id, I);",
    "new": "",
-   "expect": [
-    "test_census30_gaps",
-    "test_doit",
-    "test_extern",
-    "test_in",
-    "test_menu_delete_item",
-    "test_ok",
-    "test_retrieve_item",
-    "test_seeds"
-   ]
+   "expect": ["test_census30_gaps", "test_doit", "test_edges_steps", "test_extern", "test_in", "test_menu_delete_item", "test_ok", "test_port_replay", "test_port_steps", "test_retrieve_item", "test_save_steps", "test_seeds"]
   },
   {
    "name": "mouse_dot_removed",

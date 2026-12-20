@@ -1573,7 +1573,7 @@ class Menus(unittest.TestCase):
     DISC = """class tm_disc has
 nature as_program;
 attribute calls := [];
-:note(Class, X) :- Class!calls := [X | Class!calls];
+:note(Class, X) :- melt(Class!calls, L), freeze([X | L], F), Class!calls := F;
 instance
 :goal(P) :- :init(#system_data), :note(#tm_disc, done);
 end.
@@ -1589,7 +1589,7 @@ end."""
     EUOD = """class tm_euod has
 nature as_program;
 attribute calls := [];
-:note(Class, X) :- Class!calls := [X | Class!calls];
+:note(Class, X) :- melt(Class!calls, L), freeze([X | L], F), Class!calls := F;
 :create(Class, Obj) :- :new(Class, Obj), Obj!editor := Class, Obj!theory_db := Class;
 :current_buffer(Class, buffer);
 :get_font(Class, font);
@@ -1861,7 +1861,7 @@ class Mixins(unittest.TestCase):
     KKR = """class tm_kkr has
 nature as_program;
 attribute calls := [], super_win;
-:note(Class, X) :- Class!calls := [X | Class!calls];
+:note(Class, X) :- melt(Class!calls, L), freeze([X | L], F), Class!calls := F;
 :exit(Class) :- :note(#tm_kkr, exit);
 %s
 instance
@@ -1886,7 +1886,7 @@ end."""
     DISC = """class tm_disc2 has
 nature as_program;
 attribute calls := [], inter_menup, inter_menuw, font;
-:note(Class, X) :- Class!calls := [X | Class!calls];
+:note(Class, X) :- melt(Class!calls, L), freeze([X | L], F), Class!calls := F;
 instance
 :goal(P) :-
         Class = #tm_disc2,
@@ -2037,7 +2037,7 @@ class MethodEditor(unittest.TestCase):
     MED = """class tm_med has
 nature as_program;
 attribute calls := [], base, meth, junk;
-:note(Class, X) :- Class!calls := [X | Class!calls];
+:note(Class, X) :- melt(Class!calls, L), freeze([X | L], F), Class!calls := F;
 instance
 :goal(P) :-
         Class = #tm_med,
@@ -2087,7 +2087,7 @@ end.
     SYS = """class tm_sys has
 nature as_program;
 attribute calls := [], base, sys;
-:note(Class, X) :- Class!calls := [X | Class!calls];
+:note(Class, X) :- melt(Class!calls, L), freeze([X | L], F), Class!calls := F;
 instance
 :goal(P) :-
         Class = #tm_sys,

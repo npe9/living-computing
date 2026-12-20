@@ -17,8 +17,8 @@
   {
    "name": "frame_to_frame_old_under_kept",
    "file": "psi/standin/window_pane.esp",
-   "old": "        :copy(#bitmap_display, Pane!x, Pane!y, W, H, X, Y, copy),\n        :restore(#save_memory, Old),\n        Pane!under := Under,",
-   "new": "        :copy(#bitmap_display, Pane!x, Pane!y, W, H, X, Y, copy),\n        Pane!under := Under,",
+   "old": "        :copy(#bitmap_display, Pane!x, Pane!y, W, H, X, Y, copy),\n        :restore(#save_memory, Old),\n        to_slot(Under, UnderF)",
+   "new": "        :copy(#bitmap_display, Pane!x, Pane!y, W, H, X, Y, copy),\n        to_slot(Under, UnderF)",
    "expect": [
     "test_screens_as_whole_saves",
     "test_unders_cut"

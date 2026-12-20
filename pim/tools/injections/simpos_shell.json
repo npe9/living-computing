@@ -139,12 +139,9 @@
   {
    "name": "spy_ignored",
    "file": "psi/standin/debugger.esp",
-   "old": "exec(D, G) :- D!tracing \\== step, unspied(D!spies, G), !, sent(G);",
+   "old": "exec(D, G) :- D!tracing \\== step, melt(D!spies, Spies), unspied(Spies, G), !, sent(G);",
    "new": "exec(D, G) :- D!tracing \\== step, !, sent(G);",
-   "expect": [
-    "test_run_error",
-    "test_spy"
-   ]
+   "expect": ["test_run_error", "test_spy", "test_spy_window"]
   },
   {
    "name": "menu_item_manual_spelling",
@@ -242,7 +239,7 @@
   {
    "name": "spy_window_sets_nothing",
    "file": "psi/standin/debugger.esp",
-   "old": "spied(D, set, S) :- !, D!spies := [S | D!spies];",
+   "old": "spied(D, set, S) :- !, melt(D!spies, Spies), freeze([S | Spies], SpiesF), D!spies := SpiesF;",
    "new": "spied(_, set, _) :- !;",
    "expect": [
     "test_spy_window"

@@ -1991,19 +1991,20 @@ class Census(unittest.TestCase):
 
 
 class SlotListSharing(unittest.TestCase):
-    """resolve_value's sharing (2026-12-08, speed, OURS): a slot's list is
-    stored with its bound variables' VALUES (step 3k); a list cell
-    resolve_value made, with no variable along its spine or in its list
-    cars, is marked and shared by the next store instead of copied (a
-    queue's [X | Q!back], Q!objects := E).  What is stored is the same
-    as before.  Injections, OBSERVED (2026-12-08, each into a copy of
-    kl0.py restored with cp and checked with cmp; this file run):
-      S1 a cell marked whatever its car (a variable car marked too):
-         test_variable_car_not_shared FAIL, nothing else.
-      S2 the marked fast path off (every store copies, as before):
-         test_marked_tail_shared FAIL, nothing else.
-      S3 a frozen list returned as it is: test_frozen_mark_dropped FAIL,
-         nothing else.
+    """What a slot and a heap vector may hold, and freeze/2 and melt/2
+    (decision F6-22, 2026-12-20): a list that is not frozen is refused, as
+    the held words refuse it (ref/psi3/kl0_count.py runs the same cases on
+    them).  _struct_copy's sharing (speed, OURS): a list with no variable
+    and no vector in it is shared by the next freeze, not copied.
+    Injections, OBSERVED (2026-12-20, each into kl0.py, restored with cp
+    and checked with cmp; this class run; each FAILs the test named and
+    nothing else):
+      S1 a cell marked whatever its car: test_variable_car_not_shared.
+      S2 the marked fast path off: test_marked_tail_shared.
+      S3 the list stored, as before F6-22: test_list_refused.
+      S4 heap vectors copied, as before: test_heap_shared.
+      S5 to_slot([X|L], F) in list.esp, as first written:
+         test_unbound_not_made_a_list.
     The decoded-cell cache (exec1 by pc, the same date) is pinned by
     test_trace_sees_every_cell: a warm run (cells decoded) shows the trace
     hook every cell a cold run does.  Injections, OBSERVED (2026-12-08,
@@ -2014,30 +2015,52 @@ class SlotListSharing(unittest.TestCase):
          most tests of all five files fail or error."""
 
     def test_marked_tail_shared(self):
-        m = machine()
-        v = K.Var()
-        q = m.resolve_value(K.Cons(1, K.Cons(v, K.NIL)))
-        v.ref = 2
-        q = m.resolve_value(K.Cons(1, K.Cons(2, K.NIL)))
-        q2 = m.resolve_value(K.Cons(0, q))
-        self.assertIs(K.deref(q2.args[1]), q)
-        self.assertIs(m.resolve_value(q), q)
-        self.assertEqual(repr(q2), '[0,1,2]')
+        q = K.melted_copy(K.frozen_copy(K.Cons(1, K.Cons(2, K.NIL))), {})
+        self.assertIsNone(getattr(q, 'frozen', None))
+        f = K.frozen_copy(K.Cons(0, q))
+        self.assertIs(K.deref(f.args[1]), q)
+        self.assertIs(K.frozen_copy(f), f)
+        self.assertEqual(repr(f), '[0,1,2]')
 
     def test_variable_car_not_shared(self):
-        m = machine()
         x, y = K.Var(), K.Var()
-        t = m.resolve_value(K.Cons(x, K.Cons(3, K.NIL)))
-        self.assertIs(t.args[0], x)          # unbound: the variable itself
-        x.ref = 7
-        t2 = m.resolve_value(t)
-        self.assertIsNot(t2, t)              # a variable car: copied again
-        self.assertEqual(t2.args[0], 7)      # with the value, not the variable
-        # a list car holding a variable is not marked either
-        u = m.resolve_value(K.Cons(K.Cons(y, K.NIL), K.NIL))
-        y.ref = 5
-        self.assertEqual(K.deref(m.resolve_value(u).args[0]).args[0], 5)
-        self.assertIsNot(K.deref(m.resolve_value(u).args[0]).args[0], y)
+        t = K.frozen_copy(K.Cons(x, K.Cons(K.Cons(y, K.NIL), K.Cons(x, K.NIL))))
+        x.ref, y.ref = 7, 5                  # bound after: the copy has its own
+        a, b = K.melted_copy(t, {}), K.melted_copy(t, {})
+        v = a.args[0]
+        self.assertIsInstance(K.deref(v), K.Var)
+        self.assertIs(K.deref(v), K.deref(a.args[1].args[1].args[0]))      # the sharing kept
+        self.assertIsNot(K.deref(v), K.deref(b.args[0]))                   # each melt its own
+        self.assertIsInstance(K.deref(K.deref(a.args[1].args[0]).args[0]), K.Var)
+
+    def test_heap_shared(self):
+        # HELD: {18, A} and {1d, A} inside a list come back as they were
+        h, f = K.Vec([1], heap=True), K.frozen_copy(K.Vec([2]))
+        m = K.melted_copy(K.frozen_copy(K.Cons(h, K.Cons(f, K.Cons(K.Vec([3]), K.NIL)))), {})
+        self.assertIs(m.args[0], h)
+        self.assertIs(m.args[1].args[0], f)
+        self.assertFalse(m.args[1].args[1].args[0].heap)
+        self.assertIs(K.melted_copy(h, {}), h)
+
+    def test_list_refused(self):
+        l = K.Cons(1, K.NIL)
+        for what in ('slot', 'set_first'):
+            with self.assertRaises(K.Trapped) as e:
+                K.heap_value(l, what, 's')
+            self.assertEqual(e.exception.info[0], 'illegal_input')
+        f = K.frozen_copy(l)
+        self.assertIs(K.heap_value(f, 'slot', 's'), f)        # its mark kept
+        self.assertIs(K.heap_value(K.NIL, 'slot', 's'), K.NIL)
+
+    def test_unbound_not_made_a_list(self):
+        # a pool given an unbound variable leaves it unbound: the stand-ins'
+        # to_slot/2 tests list/1 and has no list in its head
+        m, v, o = K.fep_machine(), K.Var(), K.Var()
+        seen = []
+        for _ in m.solve_send(K.ClassRef('simpos##list'), 'create', [o, K.ClassRef('simpos##list')]):
+            for _ in m.solve_send(K.deref(o), 'put_contents', [v, K.deref(o)]):
+                seen.append(type(K.deref(v)))
+        self.assertEqual(seen, [K.Var])
 
     def test_trace_sees_every_cell(self):
         recv = K.ClassRef('paragraph##paragraph_version')
@@ -2056,14 +2079,6 @@ class SlotListSharing(unittest.TestCase):
         self.assertGreater(len(warm.dec), 0)
         self.assertGreaterEqual(len(cold), 4)
         self.assertEqual(traced(warm), cold)
-
-    def test_frozen_mark_dropped(self):
-        m = machine()
-        f = K.Cons(1, K.NIL)
-        f.frozen = True
-        r = m.resolve_value(f)
-        self.assertIsNot(r, f)
-        self.assertFalse(getattr(r, 'frozen', False))
 
 
 class F6NinthMilestone(unittest.TestCase):

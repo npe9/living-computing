@@ -1,0 +1,32 @@
+{
+ "about": "decision F6-22 (2026-12-20): what a slot keeps of a list; psi/test_espc.py's K4 restated (it patched resolve_value, gone since) and test_kl0 SlotListSharing's S5",
+ "tests": [
+  "psi/test_kl0.py::SlotListSharing"
+ ],
+ "injections": [
+  {
+   "name": "k4_frozen_uncopied",
+   "file": "psi/kl0.py",
+   "old": "        c = _struct_copy(t, {})\n",
+   "new": "        c = t\n",
+   "tests": [
+    "psi/test_espc.py::test_step3k_b4,test_step3j_supervisor",
+    "psi/test_kl0.py::SlotListSharing"
+   ],
+   "expect": [
+    "test_step3j_supervisor",
+    "test_step3k_b4",
+    "test_variable_car_not_shared"
+   ]
+  },
+  {
+   "name": "to_slot_binds_unbound",
+   "file": "psi/standin/list.esp",
+   "old": "to_slot(X, F) :- list(X), !, freeze(X, F);",
+   "new": "to_slot([X|L], F) :- !, freeze([X|L], F);",
+   "expect": [
+    "test_unbound_not_made_a_list"
+   ]
+  }
+ ]
+}

@@ -162,7 +162,8 @@ compiled(_, T) :- :putl(T, "Not compiled.");
 printed(Name, T) :-
         :enter_atom(#symbolizer, Atom, Name),
         :source(#library, Atom, Text), !,
-        #librarian!printed := [Text | #librarian!printed],
+        melt(#librarian!printed, Printed), freeze([Text | Printed], PrintedF),
+        #librarian!printed := PrintedF,
         :putl(T, "Printed.");
 printed(_, T) :- :putl(T, "Not printed.");
 

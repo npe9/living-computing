@@ -144,8 +144,7 @@
 % window (uncover/3); has_been_selected/1 sent after a selection.
 % The windows' owners (the process that made each, `:self(#process, P)`
 % at add_window/3) and the programs started ([Name, P]) are kept for kill,
-% as lists (kl0 keeps a list's values in a slot; a vector would keep its
-% variables, psi/kl0.py resolve_value).
+% as frozen lists (freeze keeps the values; F6-22).
 
 class coordinator has
 
@@ -208,7 +207,7 @@ attribute whiteboard := 0, instance := 0;
         :activate(P, Prog);
 
 % :information(#coordinator, Key, Value) -- INTERPOLATED (USAGE above).
-:information(Class, Key, Value) :- item(Class!items, Key, Value);
+:information(Class, Key, Value) :- melt(Class!items, Items), item(Items, Key, Value);
 
 % :read_login_file(#coordinator) -- INTERPOLATED (OURS selector) from
 % TM-181 p3 and TM-229 p5-p6 (prose) and the held login file syntax
@@ -274,9 +273,10 @@ attribute whiteboard := 0, instance := 0;
 :add_window(Class, W, N) :-
         value(Class!count + 1, N),
         Class!count := N,
-        Class!windows := [W | Class!windows],
+        melt(Class!windows, Windows), freeze([W | Windows], WindowsF),
+        Class!windows := WindowsF,
         :self(#process, P),
-        Class!owners := [[W, P] | Class!owners];
+        melt(Class!owners, Owners), freeze([[W, P] | Owners], OwnersF), Class!owners := OwnersF;
 
 % :remove_window(#coordinator, W) -- window M4/M6 (selector and body
 % OURS): W has left the screen; if it was selected, none is.  Its held-back
@@ -287,12 +287,12 @@ attribute whiteboard := 0, instance := 0;
 % INTERPOLATED (selector and body OURS): remove_window; basis above and in
 % the head comment.
 :remove_window(Class, W) :-
-        without(Class!windows, W, Ws),
-        Class!windows := Ws,
-        disowned(Class!owners, W, Os),
-        Class!owners := Os,
-        unwaited(Class!waiters, W, Vs),
-        Class!waiters := Vs,
+        melt(Class!windows, Windows), without(Windows, W, Ws),
+        to_slot(Ws, WindowsF), Class!windows := WindowsF,
+        melt(Class!owners, Owners), disowned(Owners, W, Os),
+        to_slot(Os, OwnersF), Class!owners := OwnersF,
+        melt(Class!waiters, Waiters), unwaited(Waiters, W, Vs),
+        to_slot(Vs, WaitersF), Class!waiters := WaitersF,
         unselect(Class, W);
 
 % :hide_window(#coordinator, W) -- MENDELS, the title step (2026-11-28;
@@ -313,7 +313,7 @@ attribute whiteboard := 0, instance := 0;
         cancel(Class),
         :create(#menu_pane, "EDITOR MENU", Columns, Class!mouse_x, Class!mouse_y, M),
         Class!menu_pane := M,
-        Class!dialogue := [editor_menu, W];
+        freeze([editor_menu, W], DialogueF), Class!dialogue := DialogueF;
 
 % :temporary_menu(#coordinator, M, Title, Label, Columns) -- MENDELS
 % (2026-11-27), selector and body OURS: a temporary_menu's pop-up
@@ -335,7 +335,7 @@ attribute whiteboard := 0, instance := 0;
 % temporary_menu's font objects; 0 the device's default font).
 % INTERPOLATED (selector and body OURS): see above.
 :temporary_menu(Class, M, Title, Label, Columns, Font, LabelFont) :-
-        Class!dialogue = [temporary_menu, M0], M0 == M, !,
+        melt(Class!dialogue, Dialogue), Dialogue = [temporary_menu, M0], M0 == M, !,
         close_menu(Class),
         Class!dialogue := [],
         temporary_pane(Class, M, Title, Label, Columns, Font, LabelFont);
@@ -349,7 +349,7 @@ attribute whiteboard := 0, instance := 0;
 % kill/1), with no answer; nothing when it is not up.
 % INTERPOLATED (selector and body OURS): see above.
 :take_down_menu(Class, M) :-
-        Class!dialogue = [temporary_menu, M0], M0 == M, !,
+        melt(Class!dialogue, Dialogue), Dialogue = [temporary_menu, M0], M0 == M, !,
         close_menu(Class),
         Class!dialogue := [];
 :take_down_menu(_, _);
@@ -370,7 +370,7 @@ attribute whiteboard := 0, instance := 0;
 % INTERPOLATED (selector and body OURS): take_off; basis above and in
 % the head comment.
 :take_off(Class, W) :-
-        above(Class!windows, W, Above),
+        melt(Class!windows, Windows), above(Windows, W, Above),
         peel(W!pane, Above, Lifted),
         :erase(W!pane),
         unpeel(Lifted),
@@ -388,11 +388,11 @@ attribute whiteboard := 0, instance := 0;
 % its place) needs its place in the stack.
 % INTERPOLATED (selector and body OURS): see above.
 :take_away(Class, W) :-
-        above(Class!windows, W, Above),
+        melt(Class!windows, Windows), above(Windows, W, Above),
         peel(W!pane, Above, Lifted),
         :erase(W!pane),
-        without(Class!windows, W, Ws),
-        Class!windows := Ws,
+        melt(Class!windows, Windows1), without(Windows1, W, Ws),
+        to_slot(Ws, WindowsF), Class!windows := WindowsF,
         unpeel(Lifted),
         wake(Class);
 
@@ -403,7 +403,7 @@ attribute whiteboard := 0, instance := 0;
 % INTERPOLATED (selector and body OURS): peel; basis above and in the
 % head comment.
 :peel(Class, W, Lifted) :-
-        above(Class!windows, W, Lifted),
+        melt(Class!windows, Windows), above(Windows, W, Lifted),
         lift_all(Lifted);
 % INTERPOLATED (selector and body OURS): unpeel; basis above and in the
 % head comment.
@@ -429,9 +429,9 @@ attribute whiteboard := 0, instance := 0;
 :uncover(Class, Pane, surface) :- Pane!surface \== 0, !, :aim(Pane);
 :uncover(Class, Pane, {M, O, Lifted}) :-
         :surface(#bitmap_display, frame),
-        owner(Class!windows, Pane, W), !,
+        melt(Class!windows, Windows), owner(Windows, Pane, W), !,
         permitted(Class, W),
-        above(Class!windows, W, Above),
+        melt(Class!windows, Windows1), above(Windows1, W, Above),
         lifting(Pane, Above, Lifted),
         outline_off(Class, O),
         menu_off(Class, Pane, Lifted, M),
@@ -446,9 +446,11 @@ attribute whiteboard := 0, instance := 0;
 % (standard_choice_window.esp), or no longer: a left click on it goes to
 % its choose/3 (visit/4).
 % INTERPOLATED (selector and body OURS): add_choice; basis above.
-:add_choice(Class, W) :- Class!choices := [W | Class!choices];
+:add_choice(Class, W) :- melt(Class!choices, Choices), freeze([W | Choices], ChoicesF),
+        Class!choices := ChoicesF;
 % INTERPOLATED (selector and body OURS): remove_choice; basis above.
-:remove_choice(Class, W) :- without(Class!choices, W, Cs), Class!choices := Cs;
+:remove_choice(Class, W) :- melt(Class!choices, Choices), without(Choices, W, Cs),
+        to_slot(Cs, ChoicesF), Class!choices := ChoicesF;
 
 % :choice_done(#coordinator, Sheet, Result) -- window M9 (selector and
 % body OURS): the ATTRIBUTE sheet ended (standard_choice_window.esp
@@ -456,7 +458,7 @@ attribute whiteboard := 0, instance := 0;
 % permission chosen (set_permission/2), then the waiting writers that may
 % now write are woken.
 % INTERPOLATED (selector and body OURS): choice_done; basis above.
-:choice_done(Class, M, R) :- Class!sheet = [W, S], S == M, !,
+:choice_done(Class, M, R) :- melt(Class!sheet, Sheet), Sheet = [W, S], S == M, !,
         Class!sheet := [],
         :kill(M),
         attribute_set(W, R),
@@ -469,7 +471,7 @@ attribute whiteboard := 0, instance := 0;
 % INTERPOLATED (selector and body OURS): placement; basis above and in
 % the head comment.
 :placement(Class, X, Y) :-
-        Class!placement = [X, Y | _],
+        melt(Class!placement, Placement), Placement = [X, Y | _],
         Class!placement := [];
 
 % :swept(#coordinator, X, Y, W, H) -- P1, the Pmacs program (2026-12-03;
@@ -479,7 +481,7 @@ attribute whiteboard := 0, instance := 0;
 % of any size").
 % INTERPOLATED (selector and body OURS): swept; basis above.
 :swept(Class, X, Y, W, H) :-
-        Class!placement = [X, Y, W, H],
+        melt(Class!placement, Placement), Placement = [X, Y, W, H],
         Class!placement := [];
 
 % :sweep_window(#coordinator, S) -- KL1 development (2026-12-14; selector
@@ -491,7 +493,7 @@ attribute whiteboard := 0, instance := 0;
 % MANUAL (primer25.tex:1328-1330: "set the position and size of the window
 % that appears after clicking the mouse button"), the mechanism OURS.
 % INTERPOLATED (selector and body OURS): sweep_window; basis above.
-:sweep_window(Class, S) :- Class!dialogue := [window_sweep, S];
+:sweep_window(Class, S) :- freeze([window_sweep, S], DialogueF), Class!dialogue := DialogueF;
 
 % :draw_status(#coordinator) -- window M6 (selector and body OURS): the
 % status band (status_band.esp).
@@ -513,8 +515,8 @@ attribute whiteboard := 0, instance := 0;
         :setup_process(SU, Class!process),
         :read_login_file(Class),
         system_items(Items),
-        with_system(Class!menu, Items, Menu),
-        Class!menu := Menu,
+        melt(Class!menu, Menu1), with_system(Menu1, Items, Menu),
+        to_slot(Menu, MenuF), Class!menu := MenuF,
         :draw_status(Class);
 
 % THE WHITEBOARD (2026-12-14; standin/whiteboard.esp has the sources).
@@ -554,6 +556,12 @@ instance
 :get_whiteboard(_, WB) :- :whiteboard(#coordinator, WB);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+
 
 value(V, V);
 
@@ -566,8 +574,8 @@ handle(Class, {whiteboard, S}) :- !,
 handle(Class, {key, Code}) :- !,
         key(Class!selected, Code, Class);
 handle(Class, {select, Label}) :- !,
-        Class!shown \== 0,
-        find_item(Class!shown, Label, Name),
+        melt(Class!shown, Shown), Shown \== 0,
+        melt(Class!shown, Shown1), find_item(Shown1, Label, Name),
         close_menu(Class),
         start(Class, Name);
 % window M6 (OURS, see the head comment)
@@ -576,7 +584,7 @@ handle(Class, {mouse, Button, X, Y}) :- !,
         click(Class, Button, X, Y);
 handle(Class, {move, X, Y}) :- !,
         Class!mouse_x := X, Class!mouse_y := Y,
-        moved(Class, Class!menu_pane, Class!dialogue, X, Y);
+        melt(Class!dialogue, Dialogue), moved(Class, Class!menu_pane, Dialogue, X, Y);
 
 settled(Class) :- wake(Class), offer(Class);
 
@@ -585,14 +593,16 @@ start(Class, Name) :-
         :create(Program_class, Program),
         :create(#process, P),
         :activate(P, Program),
-        Class!started := [P | Class!started],
-        Class!programs := [[Name, P] | Class!programs];
+        melt(Class!started, Started), freeze([P | Started], StartedF),
+        Class!started := StartedF,
+        melt(Class!programs, Programs), freeze([[Name, P] | Programs], ProgramsF),
+        Class!programs := ProgramsF;
 
 % the system menu: open (drawn at the mouse), closed (erased)
 open_menu(Class) :-
         close_menu(Class),
-        Class!shown := Class!menu,
-        :create(#menu_pane, "SYSTEM MENU", Class!menu, Class!mouse_x,
+        melt(Class!menu, Menu), to_slot(Menu, ShownF), Class!shown := ShownF,
+        melt(Class!menu, Menu1), :create(#menu_pane, "SYSTEM MENU", Menu1, Class!mouse_x,
                 Class!mouse_y, M),
         Class!menu_pane := M;
 
@@ -602,20 +612,24 @@ close_menu(Class) :-
         Class!menu_pane := 0, Class!shown := 0;
 
 click(Class, rr, _, _) :- !, cancel(Class), open_menu(Class);
-click(Class, l, X, Y) :- Class!menu_pane \== 0, !, menu_click(Class, Class!dialogue, X, Y);
-click(Class, l, X, Y) :- Class!dialogue \== [], !, corner(Class, Class!dialogue, X, Y);
-click(Class, l, X, Y) :- !, visit(Class, Class!windows, X, Y);
-click(Class, m, X, Y) :- !, cancel(Class), manipulator(Class, Class!windows, X, Y);
+click(Class, l, X, Y) :- Class!menu_pane \== 0, !, melt(Class!dialogue, Dialogue),
+        menu_click(Class, Dialogue, X, Y);
+click(Class, l, X, Y) :- Class!dialogue \== [], !, melt(Class!dialogue, Dialogue),
+        corner(Class, Dialogue, X, Y);
+click(Class, l, X, Y) :- !, melt(Class!windows, Windows), visit(Class, Windows, X, Y);
+click(Class, m, X, Y) :- !, cancel(Class), melt(Class!windows, Windows),
+        manipulator(Class, Windows, X, Y);
 % kl1graph (2026-12-03, OURS): the left button's double click `mouse#ll`
 % (window.md §3.5's held names; PRINTED ppuserman.tex:244-246 "Double
 % clicking the left mouse button on an icon to input a name") on the
 % window already selected goes to it as that code; on another window it
 % selects, as a single click does (OURS)
 click(Class, ll, X, Y) :- Class!menu_pane == 0, Class!dialogue == [], !,
-        double_visit(Class, Class!windows, X, Y);
+        melt(Class!windows, Windows), double_visit(Class, Windows, X, Y);
 % window M10 (OURS): the right button goes to the window under the mouse
 % (a Pmacs window binds it, mouse#r, to its EDITOR MENU: standard_editor.esp)
-click(Class, r, X, Y) :- !, cancel(Class), right(Class, Class!windows, X, Y);
+click(Class, r, X, Y) :- !, cancel(Class), melt(Class!windows, Windows),
+        right(Class, Windows, X, Y);
 click(_, _, _, _);
 
 right(Class, Ws, X, Y) :- under_mouse(Ws, X, Y, W), not_choice(Class, W), !,
@@ -682,7 +696,7 @@ temporary_pane(Class, M, Title, Label, Columns, Font, LabelFont) :-
         :create(#menu_pane, Title, Columns, Class!mouse_x, Class!mouse_y, Label,
                 Font, LabelFont, P),
         Class!menu_pane := P,
-        Class!dialogue := [temporary_menu, M];
+        freeze([temporary_menu, M], DialogueF), Class!dialogue := DialogueF;
 
 % MENDELS: the mouse over a temporary_menu's pop-up boxes an item that can
 % be chosen; off the pop-up it answers abort (temporary_menu/5 above)
@@ -700,17 +714,19 @@ chosen(Class, _, shut_down, _, _) :- !, shut_down(Class);
 chosen(Class, _, garbage_collection, _, _) :- !,
         Class!collections := Class!collections + 1;
 chosen(Class, Label, Name, X, Y) :-
-        running(Class!owners, Class!programs, Name, _), !,
+        melt(Class!owners, Owners), melt(Class!programs, Programs),
+        running(Owners, Programs, Name, _), !,
         :create(#menu_pane, Label, [[{"create", create}, {"kill", kill}]], X, Y, M),
         Class!menu_pane := M,
-        Class!dialogue := [which, Name];
+        freeze([which, Name], DialogueF), Class!dialogue := DialogueF;
 % P1 (2026-12-03): the editor's window is swept before it is made, "a
 % window of any size by mouse operation (left click, move, left click)"
 % (TM-134 PDF p66, folio 62, §6.5 (3): RECONSTRUCTED-FROM-MANUAL); with
 % no pop-up first INFERENCE (TM-134 names none).  Only the Pmacs program
 % (standin/pmacs.esp) is swept so; every other item starts at once, as
 % before.
-chosen(Class, _, Name, _, _) :- swept_first(Name), !, Class!dialogue := [sweep, Name];
+chosen(Class, _, Name, _, _) :- swept_first(Name), !, freeze([sweep, Name], DialogueF),
+        Class!dialogue := DialogueF;
 chosen(Class, _, Name, _, _) :- start(Class, Name);
 
 swept_first('simpos##pmacs');
@@ -749,8 +765,9 @@ with_system([Column | Columns], Items, [Column | New]) :- with_system(Columns, I
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-134 folio 63); the body OURS
 shut_down(Class) :-
         Class!dialogue := [],
-        exterminated(Class!owners, Class!programs),
-        killed(Class!windows),
+        melt(Class!owners, Owners), melt(Class!programs, Programs),
+        exterminated(Owners, Programs),
+        melt(Class!windows, Windows), killed(Windows),
         Class!shut := yes;
 
 exterminated(Owners, [[_, P] | R]) :- owns(Owners, P), !,
@@ -762,22 +779,22 @@ exterminated(_, []);
 killed([W | Ws]) :- :kill(W), killed(Ws);
 killed([]);
 
-which(Class, create, Name) :- !, Class!dialogue := [sweep, Name];
+which(Class, create, Name) :- !, freeze([sweep, Name], DialogueF), Class!dialogue := DialogueF;
 which(Class, kill, Name) :- Class!dialogue := [], kill_program(Class, Name);
 
 % the first corner, then the second: the outline erased, the program
 % started at the swept place
 corner(Class, [sweep, Name], X, Y) :- !,
-        Class!dialogue := [corner, Name, X, Y];
+        freeze([corner, Name, X, Y], DialogueF), Class!dialogue := DialogueF;
 corner(Class, [corner, Name, X1, Y1], X2, Y2) :- !,
         unoutline(Class),
         span(X1, X2, X, W), span(Y1, Y2, Y, H),
-        Class!placement := [X, Y, W, H],
+        freeze([X, Y, W, H], PlacementF), Class!placement := PlacementF,
         Class!dialogue := [],
         start(Class, Name);
 % KL1 development: a window's own sweep (sweep_window/2)
 corner(Class, [window_sweep, S], X, Y) :- !,
-        Class!dialogue := [window_corner, S, X, Y];
+        freeze([window_corner, S, X, Y], DialogueF), Class!dialogue := DialogueF;
 corner(Class, [window_corner, S, X1, Y1], X2, Y2) :- !,
         unoutline(Class),
         span(X1, X2, X, W), span(Y1, Y2, Y, H),
@@ -785,7 +802,7 @@ corner(Class, [window_corner, S, X1, Y1], X2, Y2) :- !,
         :put(S, {X, Y, W, H});
 % window M7: RESHAPE's corners, MOVE's place
 corner(Class, [reshape, Win], X, Y) :- !,
-        Class!dialogue := [reshape_corner, Win, X, Y];
+        freeze([reshape_corner, Win, X, Y], DialogueF), Class!dialogue := DialogueF;
 corner(Class, [reshape_corner, Win, X1, Y1], X2, Y2) :- !,
         unoutline(Class),
         span(X1, X2, X, W), span(Y1, Y2, Y, H),
@@ -817,7 +834,8 @@ moved(Class, _, [reshape_corner, _, X1, Y1], X2, Y2) :- !,
         outline(Class, X, Y, W, H);
 moved(_, _, _, _, _);
 
-cancel(Class) :- unoutline(Class), aborted(Class!dialogue), Class!dialogue := [];
+cancel(Class) :- unoutline(Class), melt(Class!dialogue, Dialogue), aborted(Dialogue),
+        Class!dialogue := [];
 
 % MENDELS: a temporary_menu whose pop-up another one replaces answers abort
 % (temporary_menu/5 above)
@@ -833,10 +851,10 @@ span(A, B, B, W) :- value(A - B + 1, W);
 % the outline: a 1-dot rectangle by exclusive_or; none narrower than 2
 outline(Class, X, Y, W, H) :- W >= 2, H >= 2, !,
         rect(X, Y, W, H),
-        Class!outline := [X, Y, W, H];
+        freeze([X, Y, W, H], OutlineF), Class!outline := OutlineF;
 outline(_, _, _, _, _);
 
-unoutline(Class) :- Class!outline = [X, Y, W, H], !,
+unoutline(Class) :- melt(Class!outline, Outline), Outline = [X, Y, W, H], !,
         rect(X, Y, W, H),
         Class!outline := [];
 unoutline(_);
@@ -855,9 +873,10 @@ owns([[_, P1] | _], P) :- P1 == P, !;
 owns([_ | R], P) :- owns(R, P);
 
 kill_program(Class, Name) :-
-        running(Class!owners, Class!programs, Name, P), !,
+        melt(Class!owners, Owners), melt(Class!programs, Programs),
+        running(Owners, Programs, Name, P), !,
         :exterminate(P),
-        kill_windows(Class!owners, P);
+        melt(Class!owners, Owners1), kill_windows(Owners1, P);
 kill_program(_, _);
 
 kill_windows([], _);
@@ -919,7 +938,7 @@ lifted_in([U | Us], Part) :- :lift(U!pane), lifted_in(Us, Part);
 % (since the window clean-up milestone, 2026-12-13, a create/7 pane's
 % under is the cut form too, but it is lifted whole: a frame is a
 % create_frame/8 pane, window_pane.esp attribute frame)
-framed(Q) :- Q \== 0, Q!frame == yes, Q!under = [cut | _];
+framed(Q) :- Q \== 0, Q!frame == yes, melt(Q!under, Under), Under = [cut | _];
 
 % the TM-134 tutorial (2026-12-03, OURS): a hidden-part pane
 % (window_pane.esp create_hidden_part/7) is lifted over the part only
@@ -933,7 +952,7 @@ hidden(Q) :- Q \== 0, Q!hidden_part == yes;
 
 part_of([], B, B) :- !;
 part_of([U | Us], B0, B) :- Q = U!pane, framed(Q), !,
-        Q!under = [cut, _, _, _, _, _, Box],
+        melt(Q!under, Under), Under = [cut, _, _, _, _, _, Box],
         grown_by(Box, B0, B1),
         part_of(Us, B1, B);
 part_of([_ | Us], B0, B) :- part_of(Us, B0, B);
@@ -961,11 +980,11 @@ member(X, [_ | R]) :- member(X, R);
 
 % bring to front (SHOW, and a selection: TM-225 p11, the selected window
 % is top of the stack)
-raise(Class, W) :- Class!windows = [T | _], T == W, !;
-raise(Class, W) :- member(W, Class!windows), !,
-        above(Class!windows, W, Above),
-        without(Class!windows, W, Rest),
-        Class!windows := [W | Rest],
+raise(Class, W) :- melt(Class!windows, Windows), Windows = [T | _], T == W, !;
+raise(Class, W) :- melt(Class!windows, Windows), member(W, Windows), !,
+        melt(Class!windows, Windows1), above(Windows1, W, Above),
+        melt(Class!windows, Windows2), without(Windows2, W, Rest),
+        freeze([W | Rest], WindowsF), Class!windows := WindowsF,
         peel(W!pane, Above, Lifted),
         raised(W, Lifted);
 raise(_, _);
@@ -975,13 +994,13 @@ raised(W, Lifted) :- :lift(W!pane), unpeel(Lifted), :lay(W!pane);
 
 % to the bottom (HIDE: TM-125 p8 "move it to the bottom of the window
 % list"); every window lifted, W laid first, the others over it
-lower(Class, W) :- last(Class!windows, L), L == W, !;
-lower(Class, W) :- member(W, Class!windows), !,
-        Old = Class!windows,
+lower(Class, W) :- melt(Class!windows, Windows), last(Windows, L), L == W, !;
+lower(Class, W) :- melt(Class!windows, Windows), member(W, Windows), !,
+        melt(Class!windows, Old),
         below(Old, W, Below),
         without(Old, W, Rest),
         append(Rest, [W], New),
-        Class!windows := New,
+        to_slot(New, WindowsF), Class!windows := WindowsF,
         lowered(W, Old, Rest, Below);
 lower(_, _);
 
@@ -1007,12 +1026,12 @@ manipulator(Class, Ws, X, Y) :- under_mouse(Ws, X, Y, W), not_choice(Class, W), 
                   {"PERMISSION", permission}, {"ATTRIBUTE", attribute},
                   {"EXIT", exit}]], X, Y, M),
         Class!menu_pane := M,
-        Class!dialogue := [manipulator, W];
+        freeze([manipulator, W], DialogueF), Class!dialogue := DialogueF;
 manipulator(_, _, _, _);
 
 % window M9: a choice window is not manipulated, nor listed by MENU (OURS:
 % it is a dialogue's sheet, not a window the user arranges)
-not_choice(Class, W) :- member(W, Class!choices), !, fail;
+not_choice(Class, W) :- melt(Class!choices, Choices), member(W, Choices), !, fail;
 not_choice(_, _);
 
 under_mouse([W | _], X, Y, W) :- :contains(W, X, Y), !;
@@ -1020,11 +1039,12 @@ under_mouse([_ | Ws], X, Y, W) :- under_mouse(Ws, X, Y, W);
 
 manipulate(Class, show, W) :- !, :select_window(Class, W);
 manipulate(Class, hide, W) :- !, hide(Class, W);
-manipulate(Class, reshape, W) :- !, Class!dialogue := [reshape, W];
-manipulate(Class, move, W) :- !, Class!dialogue := [move, W];
+manipulate(Class, reshape, W) :- !, freeze([reshape, W], DialogueF),
+        Class!dialogue := DialogueF;
+manipulate(Class, move, W) :- !, freeze([move, W], DialogueF), Class!dialogue := DialogueF;
 manipulate(Class, expand, W) :- !, expand(Class, W);
 manipulate(Class, menu, _) :- !,
-        listed(Class, Class!windows, Items),
+        melt(Class!windows, Windows), listed(Class, Windows, Items),
         submenu(Class, "WINDOWS", Items, [windows]);
 manipulate(Class, permission, W) :- !,
         submenu(Class, "PERMISSION",
@@ -1048,7 +1068,7 @@ manipulate(Class, attribute, W) :- !,
                 Class, M),
         :set_item_value(M, permission, W!permission),
         :set_position(M, Class!mouse_x, Class!mouse_y),
-        Class!sheet := [W, M],
+        freeze([W, M], SheetF), Class!sheet := SheetF,
         :activate(M);
 manipulate(_, exit, _) :- !;
 manipulate(_, _, _);
@@ -1059,7 +1079,7 @@ manipulate(_, _, _);
 submenu(Class, Title, Items, Dialogue) :-
         :create(#menu_pane, Title, [Items], Class!mouse_x, Class!mouse_y, M),
         Class!menu_pane := M,
-        Class!dialogue := Dialogue;
+        to_slot(Dialogue, DialogueF), Class!dialogue := DialogueF;
 
 % the status band's box for the selected window W: its label (title)
 % when it has one, as 2.x shows it (SCREENSHOT Giho 8609 PDF p16, p20;
@@ -1070,7 +1090,8 @@ boxed(W) :- :status_name(W, Kind, N), :show_selected(#status_band, Kind, N);
 % MENU's items: each window by its title (its status name's class when
 % it has none), top first (OURS)
 listed(_, [], []);
-listed(Class, [W | Ws], Is) :- member(W, Class!choices), !, listed(Class, Ws, Is);
+listed(Class, [W | Ws], Is) :- melt(Class!choices, Choices), member(W, Choices), !,
+        listed(Class, Ws, Is);
 listed(Class, [W | Ws], [{T, W} | Is]) :- named(W, T), listed(Class, Ws, Is);
 
 named(W, T) :- T = W!title, string(T, N, _), N > 0, !;
@@ -1085,7 +1106,7 @@ named(W, Kind) :- :status_name(W, Kind, _);
 % RESHAPE.
 expand(Class, W) :-
         Q = W!pane,
-        obstacles(Class, Class!windows, W, Q, Os),
+        melt(Class!windows, Windows), obstacles(Class, Windows, W, Q, Os),
         :get_size(#bitmap_display, Sw, Sh),
         value(Q!y + Q!h, Y1), value(Q!x + Q!w, X1),
         left(Os, Q!y, Y1, Q!x, 0, L),
@@ -1140,7 +1161,8 @@ down([_ | Os], L, R, Y1, D0, D) :- down(Os, L, R, Y1, D0, D);
 permitted(Class, W) :- covered(Class, W), !, held_back(Class, W, W!permission);
 permitted(_, _);
 
-covered(Class, W) :- above(Class!windows, W, Above), overlapped(W!pane, Above);
+covered(Class, W) :- melt(Class!windows, Windows), above(Windows, W, Above),
+        overlapped(W!pane, Above);
 
 held_back(_, _, out) :- !;
 held_back(Class, _, _) :- manager(Class), !;
@@ -1149,8 +1171,8 @@ held_back(Class, W, show) :- !,
         permitted(Class, W);
 held_back(Class, W, Kind) :-
         :create(#stream, S),
-        append(Class!waiters, [[W, S, Kind]], Ws),
-        Class!waiters := Ws,
+        melt(Class!waiters, Waiters), append(Waiters, [[W, S, Kind]], Ws),
+        to_slot(Ws, WaitersF), Class!waiters := WaitersF,
         offer(Class),
         :get(S, _),
         permitted(Class, W);
@@ -1160,7 +1182,8 @@ manager(Class) :- P = Class!process, P \== 0, :self(#process, Q), P == Q;
 % the writers that may write now (not covered, or their permission
 % changed to out or show) are woken, in the order they asked
 wake(Class) :- Class!waiters == [], !;
-wake(Class) :- woken(Class, Class!waiters, Ws), Class!waiters := Ws;
+wake(Class) :- melt(Class!waiters, Waiters), woken(Class, Waiters, Ws), to_slot(Ws, WaitersF),
+        Class!waiters := WaitersF;
 
 woken(_, [], []);
 woken(Class, [[W, S, _] | R], Ws) :- free(Class, W), !,
@@ -1183,13 +1206,13 @@ free(_, _);
 % the window, whose writer then goes on; `wait` (or a click off the
 % items) leaves the writer waiting until the window is uncovered.
 offer(Class) :- Class!menu_pane == 0, Class!dialogue == [],
-        notices(Class!waiters, W, Ws), !,
-        Class!waiters := Ws,
+        melt(Class!waiters, Waiters), notices(Waiters, W, Ws), !,
+        to_slot(Ws, WaitersF), Class!waiters := WaitersF,
         named(W, T),
         :create(#menu_pane, T, [[{"wait", wait}, {"show", show}]],
                 Class!mouse_x, Class!mouse_y, M),
         Class!menu_pane := M,
-        Class!dialogue := [notify, W];
+        freeze([notify, W], DialogueF), Class!dialogue := DialogueF;
 offer(_);
 
 notices([[W, S, notify] | R], W, [[W, S, notified] | R]) :- !;
@@ -1199,7 +1222,7 @@ unwaited([], _, []);
 unwaited([[X, _, _] | R], W, Vs) :- X == W, !, unwaited(R, W, Vs);
 unwaited([V | R], W, [V | Vs]) :- unwaited(R, W, Vs);
 
-notified(Class, show, W) :- member(W, Class!windows), !,
+notified(Class, show, W) :- melt(Class!windows, Windows), member(W, Windows), !,
         :select_window(Class, W);
 notified(_, _, _);
 
@@ -1226,7 +1249,7 @@ menu_over(M, P, [_ | Us]) :- menu_over(M, P, Us);
 menu_on(0) :- !;
 menu_on(M) :- :lay(M);
 
-outline_off(Class, [X, Y, W, H]) :- Class!outline = [X, Y, W, H], !,
+outline_off(Class, [X, Y, W, H]) :- melt(Class!outline, Outline), Outline = [X, Y, W, H], !,
         rect(X, Y, W, H);
 outline_off(_, []);
 
@@ -1240,7 +1263,7 @@ hide(Class, W) :- S = Class!selected, S == W, !,
         :deselect_window(W),
         Class!selected := 0,
         lower(Class, W),
-        Class!windows = [T | _],
+        melt(Class!windows, Windows), Windows = [T | _],
         :select_window(Class, T);
 hide(Class, W) :- lower(Class, W);
 
@@ -1280,7 +1303,8 @@ attribute_set(W, [{permission, P}]) :- :set_permission(W, P);
 
 % window M9: a click on a choice window is its choice (OURS), on any other
 % window a selection
-clicked(Class, W, X, Y) :- member(W, Class!choices), !, :choose(W, X, Y);
+clicked(Class, W, X, Y) :- melt(Class!choices, Choices), member(W, Choices), !,
+        :choose(W, X, Y);
 % pmacs.md §4.6 (2026-11-27, OURS): a click on the window already
 % selected goes to it (a Pmacs window's mouse#l), then is a selection
 % again as before (raise, selected/1, the waiters woken); the first one
@@ -1328,12 +1352,13 @@ read_items(Class, In) :-
 read_items(_, _);
 
 apply(Class, {':-', menu, {items_list, Columns}}) :- !,
-        Class!menu := Columns;
+        to_slot(Columns, MenuF), Class!menu := MenuF;
 apply(Class, {':-', define, Definitions}) :- !,
         :world(#process, World),
         define(World, Definitions);
 apply(Class, {':-', Key, Value}) :-
-        Class!items := [[Key | Value] | Class!items];
+        melt(Class!items, Items), freeze([[Key | Value] | Items], ItemsF),
+        Class!items := ItemsF;
 
 define(World, {',', A, B}) :- !, define(World, A), define(World, B);
 define(World, {':=', Name, Directories}) :- :define(World, Name, Directories);

@@ -112,7 +112,7 @@ the two earlier stops; both are labelled (OURS, INFERENCE).
     font: get_font/2 added (RECONSTRUCTED-FROM-MANUAL, TM-112 p16).
 - **The end.** INSTALL 3 names nothing after the numbers; the session ends
   with every process waiting (`would suspend: no process is ready`),
-  context_disp's select_disp/1 in read/3 (@170).
+  context_disp's select_disp/1 in read/3 (@175).
 
 ## Classes and rules added (labels)
 

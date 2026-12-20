@@ -105,6 +105,12 @@ instance
         cells(X - X0, Cw, Col), cells(Y - Y0, Ch, Row);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+
 
 pieces(W, [], Acc, _) :- !, flushed(W, Acc);
 pieces(W, [10 | Cs], Acc, _) :- !, flushed(W, Acc), fed(W), pieces(W, Cs, [], 0);
@@ -121,7 +127,8 @@ fed(W) :-
         cell_height(W, Ch),
         (W!row + 2) * Ch =< Ih, !,
         W!col := 0, W!row := W!row + 1;
-fed(W) :- W!col := 0, rows_up(W!text_rows, Rs), W!text_rows := Rs, :redraw(W);
+fed(W) :- W!col := 0, melt(W!text_rows, TextRows), rows_up(TextRows, Rs),
+        to_slot(Rs, TextRowsF), W!text_rows := TextRowsF, :redraw(W);
 
 rows_up([], []);
 rows_up([[R, _] | Rs], Us) :- R == 0, !, rows_up(Rs, Us);

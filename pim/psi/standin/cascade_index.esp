@@ -38,7 +38,8 @@ attribute entries := [], size := 0;
 :add_at(I, Object, Key) :- key_list(I, Key, L), !, :add_last(L, Object);
 :add_at(I, Object, Key) :-
         :create(#list, L), :add_last(L, Object),
-        append(I!entries, [{Key, L}], E), I!entries := E;
+        melt(I!entries, Entries), append(Entries, [{Key, L}], E), to_slot(E, EntriesF),
+        I!entries := EntriesF;
 
 % INTERPOLATED (the list_index selector; body OURS): Key's list
 :get_at(I, L, Key) :- key_list(I, Key, L);
@@ -46,14 +47,21 @@ attribute entries := [], size := 0;
 % INTERPOLATED (USAGE macro_pool.esp.1:87-89; body OURS): Key's list,
 % the key taken out; fails when Key has none (the held caller's `;
 % true` reads it so)
-:remove_at(I, L, Key) :- without(I!entries, Key, L, E), !, I!entries := E;
+:remove_at(I, L, Key) :- melt(I!entries, Entries), without(Entries, Key, L, E), !,
+        to_slot(E, EntriesF), I!entries := EntriesF;
 
 % INTERPOLATED (USAGE macro_pool.esp.1:70, 99; body OURS): Object taken
 % out of Key's list (list's remove/2: fails when it is not there)
 :remove(I, Object, Key) :- key_list(I, Key, L), :remove(L, Object);
 
 local
-key_list(I, Key, L) :- found(I!entries, Key, L);
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+
+key_list(I, Key, L) :- melt(I!entries, Entries), found(Entries, Key, L);
 found([{K, L} | _], Key, L) :- equal_key(K, Key), !;
 found([_ | E], Key, L) :- found(E, Key, L);
 without([{K, L} | E], Key, L, E) :- equal_key(K, Key), !;

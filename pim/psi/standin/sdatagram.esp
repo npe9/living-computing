@@ -51,10 +51,11 @@ attribute mailboxes := [];
 % INTERPOLATED (none: an OURS helper of the loopback)
 % LABEL: OURS
 :mailbox(Class, Address, Stream) :-
-        find_mailbox(Class!mailboxes, Address, Stream), !;
+        melt(Class!mailboxes, Mailboxes), find_mailbox(Mailboxes, Address, Stream), !;
 :mailbox(Class, Address, Stream) :-
         :create(#stream, Stream),
-        Class!mailboxes := [Address, Stream | Class!mailboxes];
+        melt(Class!mailboxes, Mailboxes), freeze([Address, Stream | Mailboxes], MailboxesF),
+        Class!mailboxes := MailboxesF;
 
 local
 

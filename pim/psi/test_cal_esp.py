@@ -319,7 +319,7 @@ class Units(unittest.TestCase):
             ':create(#essential_window, [size(200, 100)], V), '
             ':draw_line(S, 0, 0, 10, 10), '
             ':copy(V, S, 0, 0, 0, 0, 50, 50, copy), '
-            'V!drawings = [[line, 0, 0, 10, 10 | _]], '
+            'melt(V!drawings, Ds), Ds = [[line, 0, 0, 10, 10 | _]], '
             ':clear(V), V!drawings == []'))
 
     def test_io_window_position(self):
@@ -416,7 +416,7 @@ class DebuggerUnits(unittest.TestCase):
         self.assertTrue(self.run_goal(
             ':create(#debugger_stop_watch, W), :start(W, T), :stop(W, T, input), '
             ':start_stop(W, T, expand), '
-            'W!laps = [{expand, _, _}, {input, O, S}], O >= 0, S >= 0'))
+            'melt(W!laps, Ls), Ls = [{expand, _, _}, {input, O, S}], O >= 0, S >= 0'))
 
     def test_catch_for_specified_throw_runs_goal(self):
         # deb.esp:148's form

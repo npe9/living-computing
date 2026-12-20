@@ -81,9 +81,9 @@ class standard_choice_window has
 :create(Class, Options, Owner, W) :-
         :new(Class, W),
         items(Options, Items),
-        W!items := Items,
+        to_slot(Items, ItemsF), W!items := ItemsF,
         defaults(Items, Vs),
-        W!values := Vs,
+        to_slot(Vs, ValuesF), W!values := ValuesF,
         :create(#stream, S),
         W!answers := S,
         W!owner := Owner,
@@ -129,9 +129,9 @@ attribute execute := yes;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): set_item_value.
-:set_item_value(W, Key, V) :- keyed(W!values, Key), !,
-        replaced(W!values, Key, V, Vs),
-        W!values := Vs,
+:set_item_value(W, Key, V) :- melt(W!values, Values), keyed(Values, Key), !,
+        melt(W!values, Values1), replaced(Values1, Key, V, Vs),
+        to_slot(Vs, ValuesF), W!values := ValuesF,
         redrawn(W);
 :set_item_value(W, Key, _) :- :choice_refused(W, Key);
 
@@ -141,13 +141,13 @@ attribute execute := yes;
 
 % INTERPOLATED (selector: the superviser's send, cited above; body OURS):
 % set_position, the outer top-left; a shown window moves there.
-:set_position(W, X, Y) :- W!at := [X, Y], moved_to(W, X, Y);
+:set_position(W, X, Y) :- freeze([X, Y], AtF), W!at := AtF, moved_to(W, X, Y);
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): activate, the window drawn and registered.
 :activate(W) :- W!pane \== 0, !;
 :activate(W) :-
-        place(W!at, X, Y),
+        melt(W!at, At), place(At, X, Y),
         :create(#window_pane, X, Y, W!cols, W!rows, W!font, P),
         W!pane := P,
         :add_window(#coordinator, W, N),
@@ -217,19 +217,25 @@ attribute execute := yes;
 :typed(W, Code) :- W!editing == 0, !;
 :typed(W, 13) :- !, W!editing := 0;
 :typed(W, Code) :- erasing(Code), !,
-        current(W!values, W!editing, V),
+        melt(W!values, Values), current(Values, W!editing, V),
         shorter(V, V1),
-        replaced(W!values, W!editing, V1, Vs),
-        W!values := Vs,
+        melt(W!values, Values1), replaced(Values1, W!editing, V1, Vs),
+        to_slot(Vs, ValuesF), W!values := ValuesF,
         redrawn(W);
 :typed(W, Code) :-
-        current(W!values, W!editing, V),
+        melt(W!values, Values), current(Values, W!editing, V),
         longer(V, Code, V1),
-        replaced(W!values, W!editing, V1, Vs),
-        W!values := Vs,
+        melt(W!values, Values1), replaced(Values1, W!editing, V1, Vs),
+        to_slot(Vs, ValuesF), W!values := ValuesF,
         redrawn(W);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+
 
 % the choice_list option (Options is a list of {Name, Value} vectors)
 % the option font(F), if given (THE NAMED FONT above)
@@ -295,7 +301,7 @@ moved_to(W, X, Y) :- :move_to(W!pane, X, Y);
 result(_, abort, abort) :- !;
 % KNOV (OURS): a no-execute sheet's answer is the field clicked
 result(_, {K, V}, {K, V}) :- !;
-result(W, do_it, R) :- pairs(W!values, R);
+result(W, do_it, R) :- melt(W!values, Values), pairs(Values, R);
 
 pairs([], []);
 pairs([[K, V] | R], [{K, V} | Ps]) :- pairs(R, Ps);
@@ -310,17 +316,17 @@ cell(N, S, K0, K) :- cell(N - S, S, K0 + 1, K);
 
 % a click on row R, column C
 clicked(W, R, C) :- W!execute == yes, value(W!rows - 1, B), R == B, !, button(W, C);
-clicked(W, R, _) :- nth(W!items, R, I), text_field(I, K), !,
+clicked(W, R, _) :- melt(W!items, Items), nth(Items, R, I), text_field(I, K), !,
         W!editing := K,
-        replaced(W!values, K, "", Vs),
-        W!values := Vs,
+        melt(W!values, Values), replaced(Values, K, "", Vs),
+        to_slot(Vs, ValuesF), W!values := ValuesF,
         redrawn(W),
         selecting(W);
-clicked(W, R, C) :- nth(W!items, R, I), options(I, Os), keyed_item(I, K, _),
+clicked(W, R, C) :- melt(W!items, Items), nth(Items, R, I), options(I, Os), keyed_item(I, K, _),
         label_of(I, L), string(L, N0, _),
         hit(Os, N0, C, V), !,
-        replaced(W!values, K, V, Vs),
-        W!values := Vs,
+        melt(W!values, Values), replaced(Values, K, V, Vs),
+        to_slot(Vs, ValuesF), W!values := ValuesF,
         redrawn(W),
         executed(W, K, V);
 
@@ -346,7 +352,7 @@ redrawn(W) :- drawn_items(W);
 drawn_items(W) :-
         P = W!pane,
         :fill_in(P, 0, 0, P!iw, P!ih, reset),
-        drawn_rows(W, P, W!items, 0),
+        melt(W!items, Items), drawn_rows(W, P, Items, 0),
         buttons(W, P);
 
 buttons(W, _) :- W!execute == no, !;
@@ -366,10 +372,11 @@ drawn_row(W, P, I, R) :-
         rest(W, P, I, Y, N0);
 
 rest(W, P, I, Y, N0) :- options(I, Os), !, keyed_item(I, K, _),
-        current(W!values, K, V),
+        melt(W!values, Values), current(Values, K, V),
         drawn_options(P, Os, Y, N0, V);
 % a text field shows its current value, the typed one (TXTSTRCT)
-rest(W, P, I, Y, N0) :- text_field(I, K), current(W!values, K, V), string(V, _, _), !,
+rest(W, P, I, Y, N0) :- text_field(I, K), melt(W!values, Values), current(Values, K, V),
+        string(V, _, _), !,
         value(N0 * P!cw, X),
         :string_in(P, X, Y, V, 0, copy);
 rest(_, P, I, Y, N0) :- text_of(I, T), !, value(N0 * P!cw, X),

@@ -299,7 +299,8 @@ attribute background := white;
 % is read (line_key/5 below), as utter's mouse#ll does.
 % LABEL: INTERPOLATED (selectors USAGE cil; bodies OURS, INFERENCE)
 :set_key_assign(Window, Code, Command, _) :-
-        Window!key_assigns := [{Code, Command} | Window!key_assigns];
+        melt(Window!key_assigns, KeyAssigns),
+        freeze([{Code, Command} | KeyAssigns], KeyAssignsF), Window!key_assigns := KeyAssignsF;
 % INTERPOLATED (selector USAGE cil, es_wks.esp do_menu/1): see above.
 :get_insert_code(Window, Code) :- Code = Window!insert_code;
 % INTERPOLATED (selector HELD, USAGE pmacs_window current_buffer/2 6U,
@@ -1363,7 +1364,8 @@ line_key(Window, B, From, N, 'mouse#ll') :-
 % that ended the line (do_menu/1's put_window/3 writes the command and "."
 % and sends carriage_return/1, which puts a key#lf in the buffer) ends the
 % line read here, the key#lf taken back (getl/2 puts its own)
-line_key(Window, B, From, N, X) :- assigned(Window!key_assigns, X, M), !,
+line_key(Window, B, From, N, X) :- melt(Window!key_assigns, KeyAssigns),
+        assigned(KeyAssigns, X, M), !,
         Window!insert_code := X,
         :refute(Window!interpreter!editor, M, {}),
         :redisplay(B),

@@ -33,7 +33,7 @@ nature standard_choice_window;
 
 local
 
-positioned([position(X, Y) | _], W) :- !, W!at := [X, Y];
+positioned([position(X, Y) | _], W) :- !, freeze([X, Y], AtF), W!at := AtF;
 positioned([_ | Os], W) :- !, positioned(Os, W);
 positioned(_, _);
 
@@ -67,7 +67,7 @@ before:typed(_, _);
 % :get_item_value(W, Key, ^V) -- the field's current value (OURS helper,
 % the getter of set_item_value/3; window.md §2.10 names get_item_value/3
 % USAGE).  LABEL: INTERPOLATED (selector USAGE; body OURS)
-:get_item_value(W, K, V) :- value_of(W!values, K, V);
+:get_item_value(W, K, V) :- melt(W!values, Vs), value_of(Vs, K, V);
 
 local
 
@@ -85,6 +85,6 @@ attribute execute := no;
 % kept (get_size/3 still gives the sheet's own layout, which has one
 % size: standard_choice_window.esp's look), nothing redrawn.
 % LABEL: INTERPOLATED (selector USAGE; body OURS)
-:set_size(W, Wd, Ht) :- W!asked_size := [Wd, Ht];
+:set_size(W, Wd, Ht) :- freeze([Wd, Ht], AskedSizeF), W!asked_size := AskedSizeF;
 
 end.

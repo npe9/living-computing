@@ -71,8 +71,8 @@
   {
    "name": "no_status_redraw",
    "file": "psi/standin/coordinator.esp",
-   "old": "        Class!menu := Menu,\n        :draw_status(Class);",
-   "new": "        Class!menu := Menu;",
+   "old": "Class!menu := MenuF,\n        :draw_status(Class);",
+   "new": "Class!menu := MenuF;",
    "expect": [
     "test_footer",
     "test_frames",
@@ -94,8 +94,8 @@
   {
    "name": "shut_down_keeps_windows",
    "file": "psi/standin/coordinator.esp",
-   "old": "        killed(Class!windows),\n",
-   "new": "",
+   "old": "        melt(Class!windows, Windows), killed(Windows),\n        Class!shut := yes;",
+   "new": "        Class!shut := yes;",
    "expect": [
     "test_frames",
     "test_shut_down"

@@ -9,7 +9,7 @@
   {
    "name": "context_no_reuse",
    "file": "psi/standin/context.esp",
-   "old": "    :create(Class, Number, Stack, Context) :-\n        Class!released = [Number | Rest],\n        Class!released := Rest,\n        :new(Class, Context),\n        Context!number := Number,\n        Stack = Number ;\n",
+   "old": "    :create(Class, Number, Stack, Context) :-\n        melt(Class!released, Released), Released = [Number | Rest],\n        to_slot(Rest, ReleasedF), Class!released := ReleasedF,\n        :new(Class, Context),\n        Context!number := Number,\n        Stack = Number ;\n",
    "new": "",
    "expect": [
     "test_compile",

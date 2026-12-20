@@ -32,7 +32,7 @@ nature standard_choice_window;
 
 local
 
-positioned([position(X, Y) | _], W) :- !, W!at := [X, Y];
+positioned([position(X, Y) | _], W) :- !, freeze([X, Y], AtF), W!at := AtF;
 positioned([_ | Os], W) :- !, positioned(Os, W);
 positioned(_, _);
 

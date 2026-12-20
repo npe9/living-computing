@@ -466,10 +466,12 @@ MODELS_SRC = """class kwic_index_tap has
 instance
 attribute index := 0, rest := [];
 :set_key(Tap, Key) :-
-    ( :get_contents_at(Tap!index, L, Key), !, Tap!rest := L ; Tap!rest := [] );
+    ( :get_contents_at(Tap!index, L, Key), !, kept(L, F), Tap!rest := F ; Tap!rest := [] );
 :at_end(Tap) :- Tap!rest == [];
-:get(Tap, X) :- next(Tap!rest, X, R), Tap!rest := R;
+:get(Tap, X) :- melt(Tap!rest, L), next(L, X, R), kept(R, F), Tap!rest := F;
 local
+kept(X, F) :- list(X), !, freeze(X, F);
+kept(X, X);
 next([X | R], X, R);
 end.
 class kwic_arguments has

@@ -9,10 +9,13 @@
 %   - the selectors held programs send (docs/simpos/required/classes.tsv:
 %     add/2 add_first/2 add_last/2 clear/1 count/2 empty/1 get_contents/2
 %     get_first/2 get_last/2 remove/2 remove_first/2 remove_last/2 ...).
-% Model (OURS): the elements as a Prolog list in one slot, first element
-% first.  TM-388 p.48's footnote says structured data is kept in a slot
-% through the pool function; kl0 stores the term itself.  What a method
-% does at an empty list (fail) is OURS too.
+% Model (OURS): the elements as a frozen Prolog list in one slot, first
+% element first (F6-22, 2026-12-20: a slot may not hold a list that is not
+% frozen; MENDELS and kappa2, held source, keep theirs so).  TM-388 p.48's
+% footnote says structured data is kept in a slot through the pool
+% function; how SIMPOS's own pools held it is not printed.  freeze gives
+% an unbound variable in an element a new one.  What a method does at an
+% empty list (fail) is OURS too.
 
 class list has
 
@@ -27,30 +30,36 @@ attribute elements := [];
 
 % INTERPOLATED from: TM-100 Fig. 3.1 suspend/2, `:add_last(Process!
 % suspend_reasons, Reason)` (PDF p9).
-:add_last(List, X) :- append(List!elements, [X], E), List!elements := E;
+:add_last(List, X) :- melt(List!elements, Elements), append(Elements, [X], E),
+        to_slot(E, ElementsF), List!elements := ElementsF;
 % INTERPOLATED from: the selector add/2 in held programs (classes.tsv)
 % and TR-056 p4 (PDF p6), as_pool's `:add(Pool,Object)`; taken to be
 % add_last/2 (OURS).
-:add(List, X) :- append(List!elements, [X], E), List!elements := E;
+:add(List, X) :- melt(List!elements, Elements), append(Elements, [X], E), to_slot(E, ElementsF),
+        List!elements := ElementsF;
 % READ: TM-161 PDF p12: add_first/2 is a method of the SIMPOS pool
 % subsystem that adds its 2nd argument at the head of the list.
 % INTERPOLATED: the body.
-:add_first(List, X) :- E = List!elements, List!elements := [X|E];
+:add_first(List, X) :- melt(List!elements, E), freeze([X|E], ElementsF),
+        List!elements := ElementsF;
 % INTERPOLATED from: TM-100 Fig. 3.1 resume/2, `:remove(Process!
 % suspend_reasons, Reason), !` (PDF p9): fails if Reason is not there
 % (the printed comment there: "If there's no such Reason, then fail").
-:remove(List, X) :- E0 = List!elements, delete(E0, X, E), !, List!elements := E;
+:remove(List, X) :- melt(List!elements, E0), delete(E0, X, E), !, to_slot(E, ElementsF),
+        List!elements := ElementsF;
 % INTERPOLATED from: the selector remove_first/2 (classes.tsv).
-:remove_first(List, X) :- [X|E] = List!elements, List!elements := E;
+:remove_first(List, X) :- melt(List!elements, Elements), [X|E] = Elements,
+        to_slot(E, ElementsF), List!elements := ElementsF;
 % INTERPOLATED from: the selector remove_last/2 (classes.tsv).
-:remove_last(List, X) :- E0 = List!elements, append(E, [X], E0), !, List!elements := E;
+:remove_last(List, X) :- melt(List!elements, E0), append(E, [X], E0), !, to_slot(E, ElementsF),
+        List!elements := ElementsF;
 % INTERPOLATED from: the selector get_first/2 (classes.tsv); sent in
 % TM-100 Fig. 3.8 (PDF p16), `:get_first(Port!out_port, Out_port)`.
-:get_first(List, X) :- [X|_] = List!elements;
+:get_first(List, X) :- melt(List!elements, Elements), [X|_] = Elements;
 % INTERPOLATED from: the selector get_last/2 (classes.tsv).
-:get_last(List, X) :- E = List!elements, append(_, [X], E), !;
+:get_last(List, X) :- melt(List!elements, E), append(_, [X], E), !;
 % INTERPOLATED from: the selector get_contents/2 (classes.tsv).
-:get_contents(List, E) :- E = List!elements;
+:get_contents(List, E) :- melt(List!elements, Elements), E = Elements;
 
 % INTERPOLATED (P5b step 3, 2026-12-02) from the held source callers:
 % kappa2 kernel/hlc/HLCOPEMOD.ESP:205-208 (`Set_pool = Obj!work_pool1,
@@ -60,7 +69,7 @@ attribute elements := [];
 % create/5, which reads sys:PIMM.CONFIG into lists).  The contents become
 % the given list; that the old ones are dropped is INFERENCE (the work
 % pools are reused).
-:put_contents(List, E) :- List!elements := E;
+:put_contents(List, E) :- to_slot(E, ElementsF), List!elements := ElementsF;
 % INTERPOLATED from: TM-100 Fig. 3.1 resume/2, `:empty(Process!
 % suspend_reasons), !` (PDF p9).
 :empty(List) :- List!elements == [];
@@ -69,7 +78,7 @@ attribute elements := [];
 :clear(List) :- List!elements := [];
 % INTERPOLATED from: the selector count/2 (classes.tsv); sent in TM-100
 % Fig. 3.8 (PDF p16), `:count(Port!out_port, Count)`.
-:count(List, N) :- len(List!elements, 0, N);
+:count(List, N) :- melt(List!elements, Elements), len(Elements, 0, N);
 % :in(List, X) -- KNOV (IFS No.21, 2026-12-09): ram.esp:130 `( :in(Save,
 % Obj), cut_and_fail ; :add_last(Save,Obj), cut_and_fail )`, cg.esp:140,
 % eg.esp:187, :403: succeeds when X is an element (census row list
@@ -77,7 +86,7 @@ attribute elements := [];
 % element (as Prolog's member/2; whether SIMPOS compared by identity is
 % UNKNOWN), once.
 % LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; body OURS)
-:in(List, X) :- member(X, List!elements), !;
+:in(List, X) :- melt(List!elements, Elements), member(X, Elements), !;
 % :stick_tap(List, ^Tap) -- KNOV (2026-12-09): an iterator over the list
 % (standin/list_tap.esp, whose head gives the uses).
 % LABEL: INTERPOLATED (selector USAGE knov; body OURS)
@@ -87,9 +96,15 @@ attribute elements := [];
 % argument order as array's and the indexes from 0 (INFERENCE from that
 % use; census row list get_at/3).  Fails past the end.
 % LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; body OURS)
-:get_at(List, X, N) :- integer(N), nth(List!elements, N, X);
+:get_at(List, X, N) :- integer(N), melt(List!elements, Elements), nth(Elements, N, X);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+
 append([], L, L);
 append([X|A], B, [X|C]) :- append(A, B, C);
 delete([X|A], X, A) :- !;

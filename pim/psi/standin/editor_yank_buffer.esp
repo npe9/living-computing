@@ -19,14 +19,14 @@ attribute named := [];
 % (selector and arguments HELD COPY, ds_bep.esp:2312, :3514; body OURS):
 % the yank of that name, failing when there is none (the copy then adds
 % one, :3515).
-:get_named_yank(Class, Name, Yank) :- named(Class!named, Name, Yank);
+:get_named_yank(Class, Name, Yank) :- melt(Class!named, Named), named(Named, Name, Yank);
 
 % :add_named_yank(#editor_yank_buffer, Name, ^Yank) -- INTERPOLATED
 % (selector HELD COPY ds_bep.esp:3515; body OURS): a new yank, kept under
 % Name.
 :add_named_yank(Class, Name, Yank) :-
         :new(Class, Yank),
-        Class!named := [[Name, Yank] | Class!named];
+        melt(Class!named, Named), freeze([[Name, Yank] | Named], NamedF), Class!named := NamedF;
 
 instance
 

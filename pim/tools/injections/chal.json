@@ -7,12 +7,9 @@
   {
    "name": "melt_heap",
    "file": "psi/kl0.py",
-   "old": "        return Vec([melted_copy(e, seen) for e in t.args], heap=False)",
-   "new": "        return Vec([melted_copy(e, seen) for e in t.args], heap=t.heap)",
-   "expect": [
-    "test_melt_stack_vectors",
-    "test_solutions_are_the_readme"
-   ]
+   "old": "    if isinstance(t, Vec) and getattr(t, 'frozen', False):\n        return Vec([_struct_copy(e, seen) for e in t.args])",
+   "new": "    if isinstance(t, Vec) and getattr(t, 'frozen', False):\n        return Vec([_struct_copy(e, seen) for e in t.args], heap=True)",
+   "expect": ["test_melt_stack_vectors"]
   },
   {
    "name": "collate_atoms_reversed",

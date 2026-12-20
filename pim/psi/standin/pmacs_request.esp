@@ -15,7 +15,7 @@
 % below; editor_command_interpreter.esp runs it.
 % The one argument is kept in a slot of its own (OURS, a model need): the
 % vector put/2 builds holds a variable bound to the message, and kl0 stores
-% a vector in a slot as it is (kl0.py resolve_value), so once put/2's
+% a vector in a slot as it is (kl0.py heap_value), so once put/2's
 % process backtracks past that binding the vector's element is unbound
 % again (observed 2026-11-25: kl1_message/2 was sent an unbound message);
 % a string stored in a slot is its value.

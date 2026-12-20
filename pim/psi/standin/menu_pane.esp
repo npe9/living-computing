@@ -99,7 +99,7 @@ attribute image := 0;
 % the head comment.
 :item_at(Menu, X, Y, Label, Value) :-
         cell_at(Menu, X, Y, C, R),
-        nth(Menu!columns, C, Column),
+        melt(Menu!columns, Columns), nth(Columns, C, Column),
         nth(Column, R, {Label, Value});
 
 % :box_at(Menu, X, Y) -- OURS: the item under (X, Y) boxed, the one boxed
@@ -108,7 +108,7 @@ attribute image := 0;
 % the head comment.
 :box_at(Menu, X, Y) :-
         cell_at(Menu, X, Y, C, R),
-        nth(Menu!columns, C, Column), nth(Column, R, _), !,
+        melt(Menu!columns, Columns), nth(Columns, C, Column), nth(Column, R, _), !,
         rebox(Menu, {C, R});
 :box_at(Menu, _, _) :- rebox(Menu, none);
 
@@ -122,14 +122,14 @@ attribute image := 0;
 % INTERPOLATED (selector and body OURS): lift; basis above.
 :lift(Menu) :-
         :save(#save_memory, Menu!x, Menu!y, Menu!w, Menu!h, Image),
-        Menu!image := Image,
-        :restore(#save_memory, Menu!under),
+        to_slot(Image, ImageF), Menu!image := ImageF,
+        melt(Menu!under, Under), :restore(#save_memory, Under),
         Menu!under := 0;
 % INTERPOLATED (selector and body OURS): lay; basis above.
 :lay(Menu) :-
         :save(#save_memory, Menu!x, Menu!y, Menu!w, Menu!h, Under),
-        Menu!under := Under,
-        :restore(#save_memory, Menu!image),
+        to_slot(Under, UnderF), Menu!under := UnderF,
+        melt(Menu!image, Image), :restore(#save_memory, Image),
         Menu!image := 0;
 
 % :erase(Menu) -- OURS (see the head comment): window M7, the dots under
@@ -137,7 +137,7 @@ attribute image := 0;
 % INTERPOLATED (selector and body OURS): erase; basis above and in
 % the head comment.
 :erase(Menu) :-
-        :restore(#save_memory, Menu!under),
+        melt(Menu!under, Under), :restore(#save_memory, Under),
         Menu!under := 0;
 
 % :inside(Menu, X, Y) and :unbox(Menu) -- MENDELS (2026-11-27), selectors
@@ -152,6 +152,13 @@ attribute image := 0;
 :unbox(Menu) :- rebox(Menu, none);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, F) :- stack_vector(X, _), !, freeze(X, F);
+to_slot(X, X);
+
 
 % create/6 and create/7: the label strip Ch + 7 dots high (on) or none,
 % only the 2-dot border (off)
@@ -161,12 +168,12 @@ made(Class, Title, Columns, X, Y, Label, Font, LabelFont, Menu) :-
         Menu!font := Id, Menu!cw := Cw, Menu!ch := Ch,
         font_cell(LabelFont, Lid, Lcw, Lch),
         Menu!lfont := Lid, Menu!lcw := Lcw, Menu!lch := Lch,
-        Menu!title := Title, Menu!columns := Columns,
+        Menu!title := Title, to_slot(Columns, ColumnsF), Menu!columns := ColumnsF,
         Menu!label := Label,
         widths(Columns, Cw, Ws0, 0, Iw0),
         title_width(Label, Title, Lcw, Tw),
         widen(Ws0, Iw0, Tw, Ws, Iw),
-        Menu!widths := Ws,
+        to_slot(Ws, WidthsF), Menu!widths := WidthsF,
         most(Columns, 0, Rows),
         times(Rows, Ch + 2, 0, Ih),
         label_height(Label, Lch, Lh),
@@ -176,7 +183,7 @@ made(Class, Title, Columns, X, Y, Label, Font, LabelFont, Menu) :-
         Menu!x := Mx, Menu!y := My,
         top(Menu, My + Lh),
         :save(#save_memory, Mx, My, Menu!w, Menu!h, Area),
-        Menu!under := Area,
+        to_slot(Area, UnderF), Menu!under := UnderF,
         draw(Menu);
 
 % a font object's device id and cell; 0, the device's default font (as
@@ -239,7 +246,8 @@ draw(Menu) :-
         :fill(#bitmap_display, Menu!x + 2, Menu!y + 2, Menu!w - 4,
               Menu!h - 4, reset),
         label(Menu, Menu!label),
-        columns(Menu, Menu!columns, Menu!widths, Menu!x + 2);
+        melt(Menu!columns, Columns), melt(Menu!widths, Widths),
+        columns(Menu, Columns, Widths, Menu!x + 2);
 
 label(_, off) :- !;
 label(Menu, _) :-
@@ -273,7 +281,7 @@ glyphs(F, Cw, S, I, N, X, Y) :-
 % the column and row under (X, Y)
 cell_at(Menu, X, Y, C, R) :-
         Y >= Menu!items_top, X >= Menu!x + 2,
-        column_at(Menu!widths, X - Menu!x - 2, 0, C),
+        melt(Menu!widths, Widths), column_at(Widths, X - Menu!x - 2, 0, C),
         quotient(Y - Menu!items_top, Menu!ch + 2, 0, R);
 
 % D / Q by subtraction (OURS: espc has no witnessed opcode for a register
@@ -284,19 +292,19 @@ quotient(D, Q, R0, R) :- quotient(D - Q, Q, R0 + 1, R);
 column_at([W | _], X, C, C) :- X < W, !;
 column_at([W | Ws], X, C0, C) :- column_at(Ws, X - W, C0 + 1, C);
 
-rebox(Menu, Item) :- Menu!boxed == Item, !;
+rebox(Menu, Item) :- melt(Menu!boxed, Boxed), Boxed == Item, !;
 rebox(Menu, Item) :-
-        box(Menu, Menu!boxed),
+        melt(Menu!boxed, Boxed), box(Menu, Boxed),
         box(Menu, Item),
-        Menu!boxed := Item;
+        to_slot(Item, BoxedF), Menu!boxed := BoxedF;
 
 % the 1-dot rectangle round item {C, R}'s text, half a cell either side
 % (the text centred in its column as items/5 draws it), by exclusive_or
 box(_, none) :- !;
 box(Menu, {C, R}) :-
-        column_x(Menu!widths, C, Menu!x + 2, X, W),
+        melt(Menu!widths, Widths), column_x(Widths, C, Menu!x + 2, X, W),
         times(R, Menu!ch + 2, Menu!items_top, Y),
-        nth(Menu!columns, C, Column), nth(Column, R, {L, _}),
+        melt(Menu!columns, Columns), nth(Columns, C, Column), nth(Column, R, {L, _}),
         string(L, N, _),
         times(N, Menu!cw, 0, Tw),
         value(X + (W - Tw) / 2 - Menu!cw / 2, Bx),

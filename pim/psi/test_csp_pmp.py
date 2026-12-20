@@ -98,7 +98,10 @@ class TestPseudoMultiPSI(unittest.TestCase):
         # 5375 -> 5380 (2026-12-10): as_program entry_of_invoke/2 builds
         # the entry with new_heap_vector/set_vector_element (GRAPE);
         # OBSERVED: the old {Program, invoke} body gives 5375 again
-        self.assertEqual(r['steps'], 5380)
+        # 5380 -> 5386 (2026-12-19): espc.py's class constants are followed by
+        # LOCelm, as held (5380 with espc.CLASS_LOC off)
+        # 5386 -> 5463, F6-22 (2026-12-20): lists frozen in slots, post_queue a chain
+        self.assertEqual(r['steps'], 5463)
 
     def test_memory_manager(self):
         r = pmp_run()

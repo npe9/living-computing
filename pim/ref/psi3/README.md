@@ -18,6 +18,8 @@ committed (the tools print rows at run time and pin counts and a digest).
     python3 ref/psi3/kl0_check.py --floats       int -> single (NtoSFL) on the held words vs kl0.py
     python3 ref/psi3/kl0_check.py --cmp          blt f4 / f5's arms against LESST's / noLESST's, word by word
     python3 ref/psi3/kl0_check.py --injections --check   every injection against its OBSERVED set (~70 s)
+    python3 ref/psi3/kl0_count.py --check        whole methods and our recreated SIMPOS's boot, counted (in run_tests.sh, ~15 s)
+    python3 ref/psi3/kl0_count.py --inject       its injections (~5 min, not in run_tests.sh)
     python3 ref/psi3/kl0_pu.py --counts          the counts no pin covers (scoped addresses, nano twins, routine twins, DBGF words)
     python3 ref/psi3/alu_old.py --check          the ALU reads a register as it stood before the word: rival on image 2 (~1 min, not in run_tests.sh)
 
@@ -1968,6 +1970,237 @@ kl0. Each is answered by held code first.
 set in `test_kl0 F6TenthMilestone`'s header (six of them run
 psi/test_kwic_esp.py too). `kl0_check --injections --check` as at the
 ninth milestone (no syspsi rule changed).
+
+## Twelfth milestone (2026-12-19)
+
+Whole methods, then **our recreated SIMPOS on the held PSI-III
+microcode** (never ICOT's SIMPOS: its classes are `psi/standin/*.esp`,
+compiled by `psi/espc.py`, both OURS). `kl0_count.py` keeps one PU from
+instruction to instruction beside `psi/kl0.py` and compares, at each
+boundary, the next address, the argument registers, the environment cells
+written, the structure elements, the bindings made and undone, the strings
+changed in place, R10 and R12. It stops loud with the class, the cell and
+the micro-addresses. Its docstring lists what is compared and what is
+stood in (OURS).
+
+### What ran (MEASURED, `kl0_count.py --check`)
+
+| Run | KL0 instructions | Held words | Result |
+|---|---|---|---|
+| `paragraph##predicate_bottom_icon` draw_box/7, call to return | 109, 13 kinds | 195 (28 distinct) | 0 differences |
+| `paragraph##array_index_buffer` get_at/7, call to return: three shallow clauses, a failure that undoes a binding, a call, recursion | 154, 22 kinds | 660 (109 distinct) | 0 differences; the two rows asked for |
+| freeze, melt and the refused stores, nine cases (the program OURS) | 321 | 4,459 (467 distinct) | 5 answers equal, 4 stores of a list refused on both sides |
+| the held census, 530 methods of ICOT's compiled code, a fresh PU each | 28,504, 98 kinds | 196,250 (657 distinct) | **433 end as kl0.py ends with nothing stepped over**; 89 more end alike only because the model's store of an unbound variable stands for one the held words refuse (FINDING 1); 5 differ (FINDING 2); 3 stop |
+| our recreated SIMPOS's boot, `boot_process` to the quiet moment after Login PIMOS | 66,429, 103 kinds | 310,147 (948 distinct) | every instruction is run and equal; **0 stores refused** (169 before F6-22) |
+
+On kl0.py alone the boot needs 66,427 instructions to that moment (27,374
+to the first quiet moment, the login window). The run takes 66,429, two
+more by FINDING 3's longer chain, all on held words. Before F6-22 it was
+64,845: the stand-ins now freeze and melt.
+The stop is the model's own: every process waits, and PIMOS is not attached to this run.
+The arguments of the two paragraph methods are OURS (predicate_top_icon's
+draw_box/7 has the same cells as predicate_bottom_icon's, so it is not a
+second method). Of the 522, 163 are "refused by kl0.py": the run is
+compared up to the refusal, not the refused instruction. The census calls every method with
+unbound arguments, so many of its methods end early.
+
+1,665 sends of the boot were dispatched by the held words (CALMI 1,156,
+EXEMI 246, EXEMID 263), on class tables of OURS. What is not microcode on
+the boot, each counted: 737 calls act in Python
+for both sides (630 `bitmap_display` drawing calls, 88 new objects,
+7 `suspend/2`, 12 file, directory and library calls; the tally by name is
+`Lock.models`), 1,276 steps of combined methods run held words on KL0 cells
+of OURS (kl0.py's `Syn`), and process switches are the model's. The S stage
+is a stand-in, as in `kl0_check.py`. So this is not evidence about the held
+routines for process switching, interrupts or object creation.
+
+Kinds with an S-stage form: the sample path (`kl0_check.py`) is unchanged;
+(17 kinds); in the counted run all 98 census kinds run, and 21 more on the
+boot, 119.
+
+### FINDINGS
+
+1. **Our stand-ins stored lists in slots: fixed (decision F6-22,
+   2026-12-20).** `stSLOT`, `stVelm`, `stFRST` and `stSCND` go to the
+   exception entry 682c with code 2 on a list (137f-138f; HELD words, run).
+   TM-388 prints the same rule (PDF p110 and p138: "Use freeze/melt to
+   store terms"). kl0.py now refuses it (`heap_value`, illegal_input) and
+   the run checks that both sides do (`both_refuse`); the stand-in store is
+   gone for lists, and the boot stores none (it was 169). **ICOT's form** is
+   freeze before the store: kappa2 97 places, MENDELS and paragraph
+   too; and a chain of heap vectors (paragraph's `list_index_buffer`). 53
+   stand-ins freeze and melt; `post_queue` is the chain, so that adding
+   stays one step. No held class and no program compiled from held source
+   stores a list that is not frozen, on the boot or in any app or tutorial
+   test (MEASURED: every refusal was logged). MENDELS freezes even its
+   initial values (data_class.esp:495).
+   An unbound variable or a stack vector is refused by the held words too;
+   kl0.py still stores those (the decision names lists). The census has
+   192 such stores, all unbound (its arguments), counted as before; the
+   boot none.
+2. **An unbound variable against an integer.** On the held words `LESST`,
+   `noLESST` and `jmpILET` order two different tags by tag number (104a-104f), so an
+   unbound variable (tag 4 / 5) is the greater; TM-388 p.67-68 prints it the
+   least, and kl0.py follows the manual. 5 census methods differ. This rests
+   on rassy's `tag2v` read as the raw tag (INFERENCE;
+   `rule:TAG_TO_VALUE_WORDS`), so it is not settled which is right. It adds
+   a run to F6-4's reading (b).
+3. **JNC, JNVCT, JNLST on a string, float, object or heap vector** go to the
+   unbound argument's target, the chain over every clause (decode column 3,
+   value 12; 0d1c, 0cdc, 0d0c). kl0.py goes to its `other` target.
+   **Open, case by case; kl0.py is unchanged** (decision F6-24: follow the
+   held words only where ICOT-compiled code confirms it). Every such switch
+   of the held code was read (MEASURED, a static scan of the clauses only
+   the full chain reaches, 2026-12-20):
+
+   | Held code | JNC | JNVCT | JNLST |
+   |---|---|---|---|
+   | PIM packages and paragraph | 648 switches | 74 | 500 |
+   | kappa2 | 1,017 | 223 | 1,456 |
+   | utter | 86 | 31 | 216 |
+
+   The first test of each of those clauses is an atom, an integer, [], a
+   list, a vector, a constant that is a list or a stack vector (never a
+   string, float or object), or `unbound?` (4 clauses). None can match a
+   string, a float or an object, so both targets give the same answer and
+   only the choice points differ: **nothing held decides, for any of the
+   three instructions and those three types**. Once on the boot; the run
+   follows the held words there.
+
+   A **heap vector** also meets FINDING 8 at JNVCT.
+4. **Four faults in `espc.py` (OURS), fixed**, each shown by the boot
+   stopping and each checked against held compiled code first; kl0.py is
+   indifferent to all four. (a) e4 chains where a clause allocates or calls
+   before it cuts: e4 makes no choice point. (b) `dc` in a local, where no
+   barrier was passed. (c) a class constant without LOCelm (held: 3,298 of
+   3,300 have it). (d) GVCT with its size for vectors of 4-6 (held: GVCT
+   only from 7 on, 204 of 204). Exact rows: paragraph 300 -> 336, kappa2
+   2,022 -> 2,235, none lost.
+5. **espc's a2 after a4: fixed (2026-12-20, `espc.UNSAFE_KEPT`).** A Y
+   variable made by PVARP (a0) is loaded by a4 every time, until a 44 or a
+   22 of it, then by a2; before a call that gives the environment back an
+   argument is loaded by a5 and a send's receiver by a4. Held loads after an
+   a0 (MEASURED): after a4 / a5 only, a4 2,794, a5 354, a2 3; after a 44 or
+   22, a2 95 of 95; before 62 / 75, an argument a5 1,729 against a4 6, the
+   receiver a4 324 of 324. Exact rows 347 -> 350 and 2,275 -> 2,284, none
+   lost. The boot ends the same either way, so it does not decide this.
+6. **value_to_tag** (ALF 2, EM2 10) puts the ALU input's value into the tag
+   of the DESTINATION's old word (HELD: 18c3-18c4, 287c-287d, 29c8-29c9;
+   run at 26a2). `ref/pu` keeps the input's own value, which F4 notes as not
+   discriminated (147d / 147f). For F4 to look at; `ref/pu` is not changed.
+
+7. **espc overwrote argument registers where the held compiler never does:
+   fixed (2026-12-20, `espc.SHALLOW_ARGS`).** A shallow clause (e4 / e2)
+   makes no frame. Of the held compiler's 6,656 such clauses none writes a
+   register below the arity and can then fail before its cut (157 move a
+   value into one, each with nothing after it that can fail); arithmetic on
+   an argument goes straight to a register from the arity up (143 of 143).
+   Of espc's 1,126, 146 broke this (MEASURED, a static scan), and kl0.py
+   hides it: it gives the registers back. The held words show no give-back
+   (0d41-0d44, 08c5-08cd). espc now writes no argument register before the
+   cut, the boot needs none given back (it needed 192), and the stand-in
+   that gave them back is gone: such a failure now stops the run. Exact
+   rows 336 -> 347 and 2,235 -> 2,275, none lost, no row moved back.
+8. **A heap vector against a vector pattern: new, open (owner question).**
+   `GVCT2` on a heap vector fails on the held words (run on our cells,
+   2026-12-20: the PU goes to the next clause); kl0.py's `get_struct` takes
+   it apart. ICOT's classes read heap vectors with first / second /
+   vector_element and melt a frozen one first, which agrees with the held
+   words but does not prove it. kl0.py is unchanged.
+9. **What freeze and melt share (HELD, run): kl0.py follows.** Frozen data
+   is the word {1d, A}: A the number of variables, A + 1 the term, each
+   variable {34, its number}. A heap vector or a frozen term inside is the
+   same word afterwards, not a copy; kl0.py used to copy the vector and
+   drop the inner mark. melt gives back an atom, number, string, object or
+   heap vector itself. Still different: melt of a list or stack vector that
+   is not frozen stops on the held words (682c, code 2), kl0.py copies it;
+   freeze of an atom, string or heap vector reaches 2008 / 201c, whose
+   operand select is not decided, so the stand-ins never freeze [].
+10. **stack_vector/2's size is an integer (a misreading of ours, fixed).**
+   The TGIF stamp on a tag_to_value word (1075) was not applied, giving
+   {10 + n, n}; 97 held places give that size to get_integer. `rule:ttv`.
+
+### What PIM/m taught
+
+| Reading (F4, `ref/pu`) | On a KL0 run |
+|---|---|
+| CCF 0f cancel keeps MAR2 and MDR2 | needed: without it a later word reads a register never loaded (48 census methods stop, the boot at instruction 5) |
+| JMPF 8 `goto if c` whatever CNDF, ADF 3, the multiway on JR, shift_left, sub_with_one, alf overflow, prior, tag_to_value | needed: the word cannot run without the rule, and with it the results equal kl0.py's. That is agreement, not the refusal of a rival reading. goto JR: the same, on our espc cells only |
+| an end drops pending micro returns | needed, on held code and the boot |
+| value_to_tag keeps the input's value | generalised: the value is the DESTINATION's old word. F4's words 147d / 147f write the register they read, where the two readings are one |
+| TDAR_HELD (a case set-up holds over a word) | needed since F6-22: the held FREEZE words 202f-2031 cannot run without it (the boot at instruction 74, on our espc cells) |
+| CASE_OLD_TDAR, the shared ALU constants, JR + n, the DR words | carried, not discriminated (the last: no such word ran on the boot) |
+| flag names SUSPF / PMPF / COL, the KL1 word lists | not carried: KL0 uses the flags for choice points, and the lists are widened for syspsi in `install_rules`. CNDF 5 is read as comparing the tag too (INFERENCE, not discriminated) |
+
+### New readings
+
+- HELD: MAR1 keeps the operand's tag (129a tests it for 18); stSTelm's
+  MDR2 is the value, the index comes from A[y] (15cc); a shared substring is
+  {0f, bit offset << 27 | type << 24 | length}, {06, data} (162a-164a); a
+  shallow choice becomes a frame when the general unify starts (68f0-6907;
+  47 times on the boot before F6-22).
+- PLVAL has two rows (HELD: 0800 a reference to an unbound local cell, 0804
+  a bound cell's word); that the nano tag 5 chooses is INFERENCE
+  ('plval_one_row'), and only our espc cells show it. With
+  only the first, this milestone first read "an operand register is written
+  back dereferenced"; that reading is withdrawn, nothing needs it.
+- INFERENCE: special register 1 is the mask of the argument registers in
+  use ('amask_off', shown on our espc cells only); UTRVAR's MDR1 is R12 ('utrvar_off'); CNDF 4 is "same tag".
+- OURS: addresses, the trail buffer's layout, trail words read as cleared,
+  the interrupt words 1-1f and 30 zero.
+
+### Injections, OBSERVED (`kl0_count.py --inject`, 2026-12-20)
+
+55, 42 caught. Run on commit 32f23c0b; after the merge of master and the
+three later stand-in fixes the plain run is the same, word for word
+(`--check`), so the table was not repeated. In brackets: the boot's instruction count at its stop.
+
+- **Caught on code ICOT's compiler made** (a paragraph method, the census,
+  or a held class on the boot): trb_undo_off, trb_push_off, trb_reset_off,
+  r04_plain, v2t_own_value (get_at/7 only), utrvar_off, mar_tag_off and
+  jump1_4_off (census only), other_target (63,271, in a held pimfep class;
+  one instruction), the seeds seed_areg, seed_frame, seed_ycell, and the
+  rules ends, cancel2 (the boot at 5), jmpf8, shl, sub1,
+  alf_ovf, ADF3, TAG_TO_VALUE, END_DROPS_MSTK, MULTIWAY_JR,
+  SPECIAL_DST_WRBF, PRIOR, cancelm.
+- **Caught only on cells our espc.py made**, so weaker evidence for the
+  microcode reading: same_tag_off (36,031), amask_off (36,033),
+  plval_one_row (1,371; the census only runs other words), commit_off
+  (394), ststelm_index (537), rule:sr (318), rule:LOAD_JR (322), and
+  two new since F6-22: rule:TDAR_HELD (74, in FREEZE) and rule:ttv
+  (27,394). The compiler's own six: espc_class_loc (166), espc_try_f
+  (277), espc_shallow (356), espc_local_dc (377), espc_gvct (28,497), and
+  espc_unsafe, which moves only the word count.
+- **kl0.py's old behaviour, caught by the freeze / melt line** (held words
+  on our cells; the boot does not move): kl0_list_in_slot (cases 11-14: the
+  held words refuse, kl0.py does not), kl0_freeze_copies_heap (case 3).
+- **Not caught, the words run** (word counts of the boot before F6-22):
+  eq_value_only, JR_PLUS_N (67), CASE_OLD_TDAR (43), SPECIAL_DST (7),
+  ALU_CONST_EM2_SHARED (3).
+- **Not caught, no word of the rule was seen to run on that boot**: carry,
+  sra, alf_eq, alf_lz, ALU_CONST_EM1_SHARED, DR_WORDS, DR_SEL_WRBF; and
+  VALUE_TO_TAG, which this run replaces by its own reading
+  (v2t_own_value). These runs are no evidence for any of the 13.
+
+The espc rules' unit tests (`psi/test_espc.py`), each flag off: TRY_KIND and
+LOCAL_CUT fail TryKind.test_standins; VEC_SIZED fails
+SmallVectorsAndClassConstants.test_ours; CLASS_LOC fails
+test_class_constant_argument. SHALLOW_ARGS fails ShallowArguments'
+test_standins and test_arithmetic, UNSAFE_KEPT UnsafeLoads' test_standins
+and test_receiver (TRY_KIND and LOCAL_CUT fail ShallowArguments'
+test_standins too). Pins moved, offsets and step counts only, the
+instructions there the same and the old pins holding with the flag off: by
+CLASS_LOC in test_disc, test_icotext, test_gog_esp, test_sum (offsets),
+test_csp_pmp (+6 steps) and test_csp_impl (+1); by SHALLOW_ARGS in
+test_papyrus (an offset), test_csp_impl (+2, +4) and test_csp_ipl (+2); by
+UNSAFE_KEPT none.
+
+### Next (twelfth milestone)
+
+- Attach PIMOS (or the recorded exchanges) so the boot goes past its login.
+- nwHVCT's overflow arm (72e1; 3 census methods).
+- The held routines for new objects, process switches and interrupts in
+  place of the Python models.
 
 ## INFERENCE list
 

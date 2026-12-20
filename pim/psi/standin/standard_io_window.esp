@@ -124,7 +124,7 @@ class standard_io_window has
 % the options are kept, not acted on.
 :create(Class, Options, W) :-
         :new(Class, W),
-        W!options := Options,
+        to_slot(Options, OptionsF), W!options := OptionsF,
         :create(#stream, Input),
         W!input := Input,
         permission(Options, P),
@@ -238,12 +238,16 @@ attribute name := 0;
 % joins the transcript (and, step 3m, the history).
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :putl(W, Line0) :- inner(W, I), !, drawn_copy(Line0, Line),
-        W!transcript := [Line | W!transcript], W!history := [Line | W!history],
+        melt(W!transcript, Transcript), freeze([Line | Transcript], TranscriptF),
+        W!transcript := TranscriptF, melt(W!history, History),
+        freeze([Line | History], HistoryF), W!history := HistoryF,
         :put_line(I, Line);
 :putl(W, Line0) :- drawn_copy(Line0, Line),
-        W!transcript := [Line | W!transcript],
-        W!history := [Line | W!history],
-        W!written := [{line, Line} | W!written],
+        melt(W!transcript, Transcript), freeze([Line | Transcript], TranscriptF),
+        W!transcript := TranscriptF,
+        melt(W!history, History), freeze([Line | History], HistoryF), W!history := HistoryF,
+        melt(W!written, Written), freeze([{line, Line} | Written], WrittenF),
+        W!written := WrittenF,
         drawn_line(W, Line);
 
 % :putf(W, Format, Args), :putf(W, Format) -- GRAPE (fuzclust,
@@ -269,18 +273,24 @@ attribute name := 0;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-112 p16; the body OURS)
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :write_line(W, S0) :- inner(W, I), !, drawn_copy(S0, S),
-        W!transcript := [S | W!transcript], W!history := [S | W!history],
+        melt(W!transcript, Transcript), freeze([S | Transcript], TranscriptF),
+        W!transcript := TranscriptF, melt(W!history, History), freeze([S | History], HistoryF),
+        W!history := HistoryF,
         :write_line(I, S);
 :write_line(W, S0) :- drawn_copy(S0, S),
-        W!transcript := [S | W!transcript],
-        W!history := [S | W!history],
-        W!written := [{string, S} | W!written],
+        melt(W!transcript, Transcript), freeze([S | Transcript], TranscriptF),
+        W!transcript := TranscriptF,
+        melt(W!history, History), freeze([S | History], HistoryF), W!history := HistoryF,
+        melt(W!written, Written), freeze([{string, S} | Written], WrittenF),
+        W!written := WrittenF,
         drawn_string(W, S);
 % INTERPOLATED (selector PRINTED-INTERFACE TM-112 p16; body as write_line/2)
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-112 p16, TM-134 p70; as write_line/2)
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :write_lines(W, S0) :- inner(W, I), !, drawn_copy(S0, S),
-        W!transcript := [S | W!transcript], W!history := [S | W!history],
+        melt(W!transcript, Transcript), freeze([S | Transcript], TranscriptF),
+        W!transcript := TranscriptF, melt(W!history, History), freeze([S | History], HistoryF),
+        W!history := HistoryF,
         :write_lines(I, S);
 :write_lines(W, S) :- :write_line(W, S);
 
@@ -340,7 +350,8 @@ attribute text_cursor := on;
 :set_superior(W, S) :- P = W!pane, P \== 0, P!surface \== 0, W!killed == 0,
         W!surface_uses == W!surface_kept, !,
         W!superior := S, :free(P), W!pane := 0, inferior_made(W, S),
-        I = W!inner, I!drawings := W!drawn_before;
+        I = W!inner, melt(W!drawn_before, DrawnBefore), to_slot(DrawnBefore, DrawingsF),
+        I!drawings := DrawingsF;
 :set_superior(W, _) :- :not_stood_in(W, set_superior_of_a_drawn_window);
 
 % :set_size(W, Width, Height) -- INTERPOLATED (selector and arguments
@@ -352,7 +363,8 @@ attribute text_cursor := on;
 % in).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 PDF p15; the body OURS)
 :set_size(W, Wd, Ht) :- inner(W, I), !, :set_size(I, Wd, Ht);
-:set_size(W, Wd, Ht) :- W!pane == 0, !, options(W, Os), W!options := [{size, Wd, Ht} | Os];
+:set_size(W, Wd, Ht) :- W!pane == 0, !, options(W, Os), freeze([{size, Wd, Ht} | Os], OptionsF),
+        W!options := OptionsF;
 :set_size(W, _, _) :- :not_stood_in(W, set_size_of_a_drawn_window);
 
 % :set_position(W, X, Y) -- INTERPOLATED (selector and arguments
@@ -360,7 +372,8 @@ attribute text_cursor := on;
 % USAGE MENDELS med_win.esp:138; body OURS): as set_size/3, the position.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 PDF p15; the body OURS)
 :set_position(W, X, Y) :- inner(W, I), !, :set_position(I, X, Y);
-:set_position(W, X, Y) :- W!pane == 0, !, options(W, Os), W!options := [{position, X, Y} | Os];
+:set_position(W, X, Y) :- W!pane == 0, !, options(W, Os),
+        freeze([{position, X, Y} | Os], OptionsF), W!options := OptionsF;
 :set_position(W, _, _) :- :not_stood_in(W, set_position_of_a_drawn_window);
 
 % INTERPOLATED (selectors PRINTED-INTERFACE TM-115 p64 get_size/3,
@@ -387,7 +400,7 @@ attribute text_cursor := on;
         X = X0, Y = Y0;
 :get_position(W, X, Y) :- W!pane == 0, !, options(W, Os),
         C = #coordinator, X = C!mouse_x, Y = C!mouse_y,
-        W!options := [{position, X, Y} | Os];
+        freeze([{position, X, Y} | Os], OptionsF), W!options := OptionsF;
 :get_position(W, _, _) :- :not_stood_in(W, get_position_of_a_top_window);
 % INTERPOLATED (see the block above: the selector held, the body OURS)
 % LABEL: INFERENCE (USAGE; handed to the form, OURS)
@@ -416,7 +429,7 @@ attribute text_cursor := on;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 Table 1, the inside units 1 dot;
 % kept, OURS)
 :set_inside_units(W, UX, UY) :- inner(W, I), !, :set_inside_units(I, UX, UY);
-:set_inside_units(W, 1, 1) :- !, W!units := [1, 1];
+:set_inside_units(W, 1, 1) :- !, freeze([1, 1], UnitsF), W!units := UnitsF;
 :set_inside_units(W, _, _) :- :not_stood_in(W, inside_units_other_than_dots);
 
 % :background(W, black|white) -- INTERPOLATED (selector and arguments
@@ -475,7 +488,9 @@ attribute units := [], background := white;
 % INTERPOLATED (see the block above: the selector held, the body OURS)
 % LABEL: INFERENCE (USAGE; handed to the form, OURS)
 :put_line(W, S0) :- inner(W, I), !, drawn_copy(S0, S),
-        W!transcript := [S | W!transcript], W!history := [S | W!history],
+        melt(W!transcript, Transcript), freeze([S | Transcript], TranscriptF),
+        W!transcript := TranscriptF, melt(W!history, History), freeze([S | History], HistoryF),
+        W!history := HistoryF,
         :put_line(I, S);
 :put_line(W, _) :- :not_stood_in(W, put_line_of_a_top_window);
 
@@ -512,7 +527,8 @@ attribute superior := 0;
 % :input_data(W, Code) -- step 3m, INTERPOLATED (body OURS) from
 % check_code/4 @1e9-1eb and insert_string/4 @199: Code joins the end of
 % the window's own input queue.
-:input_data(W, Code) :- append(W!pending, [Code], P), W!pending := P;
+:input_data(W, Code) :- melt(W!pending, Pending), append(Pending, [Code], P),
+        to_slot(P, PendingF), W!pending := PendingF;
 
 % step 3m, INTERPOLATED (body OURS) from read/4 @122.
 :inhibit_echo(W) :- W!echo := off;
@@ -522,7 +538,8 @@ attribute superior := 0;
 
 % step 3m, INTERPOLATED (body OURS) from wait/1 @164, @167: a beep is
 % counted and kept in the history.
-:beep(W) :- W!beeps := W!beeps + 1, W!history := [beep | W!history];
+:beep(W) :- W!beeps := W!beeps + 1, melt(W!history, History),
+        freeze([beep | History], HistoryF), W!history := HistoryF;
 
 % step 3m, INTERPOLATED (body OURS) from wait/1 @16a: discard the pending
 % input (window.md §2.7 "discard pending input", USAGE).
@@ -554,7 +571,7 @@ attribute superior := 0;
 % once" (USAGE cal-esp cpwindow.esp:85): the new outer rectangle is kept;
 % has_been_reshaped/1 acts on it (the window manipulator sends both,
 % coordinator.esp).
-:reshape(W, X, Y, Wd, Ht) :- W!place := [X, Y, Wd, Ht];
+:reshape(W, X, Y, Wd, Ht) :- freeze([X, Y, Wd, Ht], PlaceF), W!place := PlaceF;
 
 % :has_been_reshaped(W) -- window M7, INTERPOLATED (body OURS) from
 % window.md §2.1, §2.12: the reshape notifier's callback, sent after the
@@ -566,9 +583,9 @@ attribute superior := 0;
 % last clear, oldest first: the echoed codes are not kept, so a typed
 % line is lost), and the cursor if the window is selected.
 :has_been_reshaped(W) :- W!pane == 0, !;
-:has_been_reshaped(W) :- W!place = [X, Y, Wd, Ht], P = W!pane,
+:has_been_reshaped(W) :- melt(W!place, Place), Place = [X, Y, Wd, Ht], P = W!pane,
         X == P!x, Y == P!y, Wd == P!w, Ht == P!h, !;
-:has_been_reshaped(W) :- W!place = [X, Y, Wd, Ht], !,
+:has_been_reshaped(W) :- melt(W!place, Place), Place = [X, Y, Wd, Ht], !,
         P = W!pane,
         cells(Wd - 6, P!cw, Cols),
         cells(Ht - P!ch - 9, P!ch, Rows),
@@ -576,7 +593,7 @@ attribute superior := 0;
         :create(#window_pane, X, Y, Cols, Rows, W!font, Q),
         W!pane := Q,
         drawn_title(W),
-        reverse(W!transcript, [], Lines),
+        melt(W!transcript, Transcript), reverse(Transcript, [], Lines),
         put_lines(Q, Lines),
         reselect(W);
 :has_been_reshaped(_);
@@ -932,8 +949,8 @@ attribute markers := [];
 :create_marker(W, M) :- :create_marker(W, 0, 0, 16, 16, box, M);
 :create_marker(W, X, Y, Wd, Ht, Type, M) :- marker_type(Type), !,
         :create(#marker, W, X, Y, Wd, Ht, Type, M),
-        append(W!markers, [M], Ms),
-        W!markers := Ms;
+        melt(W!markers, Markers), append(Markers, [M], Ms),
+        to_slot(Ms, MarkersF), W!markers := MarkersF;
 :create_marker(W, _, _, _, _, Type, _) :- :graphics_refused(W, Type);
 % INTERPOLATED (selector and arguments: window.md section 2.6, cited
 % above; body OURS): draw_marker.
@@ -959,15 +976,22 @@ attribute markers := [];
 % INTERPOLATED (selector and arguments: window.md section 2.6, cited
 % above; body OURS): get_marker_list, the window's markers in the order
 % made.
-:get_marker_list(W, Ms) :- Ms = W!markers;
+:get_marker_list(W, Ms) :- melt(W!markers, Markers), Ms = Markers;
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+
 
 % the window's own queue first, then the window's own input stream (M7:
 % the keys the coordinator gave it while it was selected, typed/2)
 % the inferior form's input is its own (read/2 is handed to it)
 next_code(W, _) :- W!inner \== 0, !, :not_stood_in(W, getl_of_an_inferior);
-next_code(W, Code) :- pop(W!pending, Code, Rest), !, W!pending := Rest;
+next_code(W, Code) :- melt(W!pending, Pending), pop(Pending, Code, Rest), !,
+        to_slot(Rest, PendingF), W!pending := PendingF;
 next_code(W, Code) :-
         :get(W!input, Code),
         echo(W, Code);
@@ -978,7 +1002,8 @@ append([], L, L);
 append([X | R], L, [X | T]) :- append(R, L, T);
 
 echo(_, Code) :- whiteboard_key(Code), !;
-echo(W, Code) :- W!echo == on, !, W!history := [Code | W!history],
+echo(W, Code) :- W!echo == on, !, melt(W!history, History), freeze([Code | History], HistoryF),
+        W!history := HistoryF,
         drawn_code(W, Code);
 echo(_, _);
 
@@ -989,9 +1014,9 @@ open(W) :- P = W!pane, P \== 0, P!surface == 0, !;
 % the TM-134 tutorial (2026-12-03, OURS): the option {under, hidden_part}
 % (the 1985 `window` stand-in, window.esp) saves only the part under the
 % pane that holds other windows (window_pane.esp create_hidden_part/7)
-open(W) :- hidden_part(W!options), !,
+open(W) :- melt(W!options, Options), hidden_part(Options), !,
         cell_size(W, Cols, Rows),
-        position(W!options, X, Y),
+        melt(W!options, Options1), position(Options1, X, Y),
         :create_hidden_part(#window_pane, X, Y, Cols, Rows, W!font, P),
         S = W!pane,
         W!pane := P,
@@ -1001,7 +1026,7 @@ open(W) :- hidden_part(W!options), !,
         shown_surface(S, P);
 open(W) :-
         cell_size(W, Cols, Rows),
-        position(W!options, X, Y),
+        melt(W!options, Options), position(Options, X, Y),
         :create(#window_pane, X, Y, Cols, Rows, W!font, P),
         S = W!pane,
         W!pane := P,
@@ -1022,10 +1047,10 @@ shown_surface(S, P) :- :shown_in(S, P);
 
 % the pane's size in cells: the size option in cells, or in dots (as many
 % cells of the font as fit, at least 1 x 1, OURS)
-cell_size(W, Cols, Rows) :- dots(W!options, Wd, Ht), !,
+cell_size(W, Cols, Rows) :- melt(W!options, Options), dots(Options, Wd, Ht), !,
         :cell_of(#window_pane, W!font, Cw, Ch),
         cells(Wd, Cw, Cols), cells(Ht, Ch, Rows);
-cell_size(W, Cols, Rows) :- size(W!options, Cols, Rows);
+cell_size(W, Cols, Rows) :- melt(W!options, Options), size(Options, Cols, Rows);
 
 size(Options, 40, 10) :- unbound(Options), !;
 size([{size, {ch, C}, {ch, R}} | _], C, R) :- !;
@@ -1150,15 +1175,16 @@ surface_use(W, P) :- P!surface \== 0, !, W!surface_uses := W!surface_uses + 1;
 surface_use(_, _);
 
 before(W, P, D) :- P!surface \== 0, !,
-        W!drawn_before := [D | W!drawn_before], W!surface_kept := W!surface_kept + 1;
+        melt(W!drawn_before, DrawnBefore), freeze([D | DrawnBefore], DrawnBeforeF),
+        W!drawn_before := DrawnBeforeF, W!surface_kept := W!surface_kept + 1;
 before(_, _, _);
 
 on_frame(_, P) :- P!surface == 0, !;
 on_frame(W, _) :- :graphics_refused(W, surface_copy);
 
-inside_size(W, Iw, Ih) :- dots(W!options, Iw, Ih), !;
+inside_size(W, Iw, Ih) :- melt(W!options, Options), dots(Options, Iw, Ih), !;
 inside_size(W, Iw, Ih) :-
-        size(W!options, Cols, Rows),
+        melt(W!options, Options), size(Options, Cols, Rows),
         :cell_of(#window_pane, W!font, Cw, Ch),
         times(Cols, Cw, Iw), times(Rows, Ch, Ih);
 
@@ -1384,8 +1410,8 @@ drawn_copy(S, C) :- string(S, _, _), !, :copy(#string, S, C);
 drawn_copy(S, S);
 
 % the create options (none: [])
-options(W, []) :- unbound(W!options), !;
-options(W, Os) :- Os = W!options;
+options(W, []) :- melt(W!options, Options), unbound(Options), !;
+options(W, Os) :- melt(W!options, Options), Os = Options;
 
 % the form made in S: the kept create options, the size and position
 % (set_size/3, set_position/3 or the options, in dots), the fonts, the
@@ -1399,7 +1425,7 @@ inferior_made(W, S) :-
         W!inner := I,
         input_inherited(W, I),
         cursor(W, I),
-        reverse(W!written, [], Ws),
+        melt(W!written, Written), reverse(Written, [], Ws),
         rewritten(I, Ws);
 
 % kl1graph (2026-12-03, OURS): the slot input_to, `self` here; a class

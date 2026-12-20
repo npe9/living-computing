@@ -115,7 +115,9 @@ class Session(unittest.TestCase):
         stop, rep = session()
         # the dictionary accepted, ki_2's get_dict_obj/3 asks LAX for it
         self.assertEqual(stop, 'simpos: send lax##laxinf:get_lex_obj/3 (class class not loaded)')
-        self.assertEqual(rep['where'][:4], ['ict4##ki_2 @421', 'ict4##ki_2 @168',
+        # (the same instructions: offsets moved 2026-12-19 by the LOCelm after
+        # each class constant, espc.CLASS_LOC; with it off the old ones hold)
+        self.assertEqual(rep['where'][:4], ['ict4##ki_2 @43b', 'ict4##ki_2 @16b',
                                             'ict4##ki_2 @65', 'ict4##ki:goal/1 @4'])
         self.assertEqual(rep['stages'], ['menu', 'icotext', 'close', 'imi', 'sample1', 'sample7',
                                          'sample18', 'imiclose', 'bun', 'dict'])

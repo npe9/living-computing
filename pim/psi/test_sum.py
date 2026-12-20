@@ -142,13 +142,17 @@ class Session(unittest.TestCase):
     def test_extract(self):
         stop, rep = session('extract')
         self.assertEqual(stop, 'unbound receiver: send refute/3 to an unbound receiver')
-        self.assertEqual(rep['where'][0], 'cogito_v32##michigo @2c9')
+        # (offset moved 2026-12-19 by the LOCelm after each class constant,
+        # espc.CLASS_LOC; with it off @2c9 holds)
+        self.assertEqual(rep['where'][0], 'cogito_v32##michigo @2cc')
         self.assertEqual(rep['warnings'], [])
 
     def test_edit(self):
         stop, rep = session('edit', 'held')
         self.assertEqual(stop, 'simpos: send simpos##gen_menu_win:gen_menu_win/3 (class class not loaded)')
-        self.assertEqual(rep['where'][0], 'cogito_v32##youyaku_edit @163c')
+        # (offset moved 2026-12-19 by the LOCelm after each class constant,
+        # espc.CLASS_LOC; with it off @163c holds)
+        self.assertEqual(rep['where'][0], 'cogito_v32##youyaku_edit @17be')
 
     def test_wkm(self):
         stop, rep = session('wkm', 'held')

@@ -27,8 +27,9 @@ instance
 
 % INTERPOLATED (selector and the path argument USAGE kb_m.esp:144-160;
 % body OURS, see the head)
-:get_at(B, X, [N]) :- !, nth(B!elements, N, X);
-:get_at(B, X, [N | Rest]) :- nth(B!elements, N, C), :get_at(C, X, Rest);
+:get_at(B, X, [N]) :- !, melt(B!elements, Elements), nth(Elements, N, X);
+:get_at(B, X, [N | Rest]) :- melt(B!elements, Elements), nth(Elements, N, C),
+        :get_at(C, X, Rest);
 
 local
 

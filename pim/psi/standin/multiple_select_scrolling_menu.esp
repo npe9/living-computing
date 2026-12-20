@@ -64,10 +64,10 @@ clicked(W, pick_up, Item, _, _) :- !,
         other(S0, S),
         :set_item_status(W, Id, S);
 clicked(W, do_it, _, X, Y) :- !,
-        chosen(W, W!items, Ids),
+        melt(W!items, Items), chosen(W, Items, Ids),
         :delivered(W, Ids, 'mouse#l', X, Y);
 clicked(W, abort, _, X, Y) :- !,
-        all_off(W, W!items),
+        melt(W!items, Items), all_off(W, Items),
         :delivered(W, abort, 'mouse#l', X, Y);
 clicked(W, _, Item, X, Y) :-
         vector_element(Item, 2, Id),

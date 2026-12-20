@@ -246,6 +246,8 @@ restored with cp and checked with cmp):
   built-ins and :refute, and espc's head-save fix, and what they fail
   here, are recorded in test_kl0.py's header.
 """
+import collections
+import glob
 import os
 import re
 import sys
@@ -1382,7 +1384,14 @@ class Structure(unittest.TestCase):
         # exact (scroll and scale draw_title/8, profiler_icon_image_lib
         # test/1 refused -> exact: the held cells evaluate it first too);
         # no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (2114, 300))
+        # e4 or c4 by the held rule and d0 in a local (2026-12-19, TryKind):
+        # 300 -> 334 exact (all from moves and environment, 8 more ->
+        # registers; no row moves the other way); class constants as
+        # locations and GVCT4-6 (SmallVectorsAndClassConstants): 334 -> 336
+        # argument registers kept in an e4 / e2 clause (2026-12-20,
+        # ShallowArguments): 336 -> 347; a4 / a5 at every load (UnsafeLoads):
+        # 347 -> 350.  No exact row lost, no row of either corpus moves back
+        self.assertEqual((c['pred compared'], c['pred exact']), (2114, 350))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1414,6 +1423,290 @@ class Structure(unittest.TestCase):
                                                   'search_num/4 35'])):
             for p in preds:
                 self.assertEqual(got[(cid, p)], 'exact', (cid, p))
+
+
+class TryKind(unittest.TestCase):
+    """F6 twelfth milestone (2026-12-19), FINDING: our compiler emitted e4 /
+    e2 / e0 for every chain and dc for every neck cut.  On the held
+    microcode e4 builds no choice point (0d41 keeps the alternative and the
+    trail top in registers; ref/psi3/README.md), so a clause under it must
+    cut before it allocates, calls or returns, and dc compares the barrier
+    in A_arity, which only a send leaves there.  psi/kl0.py runs the pairs
+    alike, so nothing showed it.  The rule is the held compiler's.
+
+    Injections, OBSERVED: see ref/psi3/README.md, twelfth milestone.
+    """
+
+    FIRST = {0xe4: 'F', 0xc4: 'T'}
+
+    @staticmethod
+    def clauses(p_cells):
+        """[(try op, the first op after it that commits, allocates, calls
+        or returns)] for the clauses under e4 / e2."""
+        out, pending = [], None
+        for tag, op in p_cells:
+            if tag != 0x20:
+                continue
+            if op in (0xe4, 0xe2):
+                pending = op
+            elif pending and (op == 0x5f or 0x60 <= op <= 0x7e or 0xd0 <= op <= 0xde or op in (0xf0, 0xf1)):
+                out.append((pending, op))
+                pending = None
+            elif op in (0xe0, 0xc0, 0xfe):
+                pending = None
+        return out
+
+    def cells(self, t):
+        ps = sorted((p for p in t.preds() if p is not None), key=lambda p: p.offset)
+        for p in ps:
+            yield p, [(c[1], c[3] >> 24 if c[1] == 0x20 else None) for c in p.cells]
+
+    def rule(self, ts):
+        n, bad, dc, meth = 0, [], [], []
+        for t in ts:
+            for p, cells in self.cells(t):
+                for op, first in self.clauses(cells):
+                    n += 1
+                    if first not in (0xd0, 0xd2, 0xd5):
+                        bad.append((t.id, p.name, op, first))
+                local = p.kind in (0x11, 0x12)
+                if local and any(tag == 0x20 and op in (0xdc, 0xdd, 0xde) for tag, op in cells):
+                    dc.append((t.id, p.name))
+                if not local and any(tag == 0x20 and op == 0xe4 for tag, op in cells):
+                    meth.append((t.id, p.name, p.kind))
+        return n, bad, dc, meth
+
+    def test_held(self):
+        lib = espc.LB.Librarian()
+        lib.load_held(pkgs=espc.PROGRAMS['paragraph'])
+        n, bad, dc, meth = self.rule(lib.templates.values())
+        self.assertGreater(n, 100)
+        self.assertEqual((bad, dc, meth), ([], [], []))
+
+    def test_standins(self):
+        ts = []
+        for f in sorted(glob.glob(os.path.join(espc.HERE, 'standin', '*.esp'))):
+            with open(f, encoding='utf-8') as fh:
+                got, _failed = espc.compile_text(fh.read(), 'user')
+            ts += got
+        n, bad, dc, meth = self.rule(ts)
+        self.assertGreater(n, 100)
+        self.assertEqual((bad, dc, meth), ([], [], []))
+
+
+class ShallowArguments(unittest.TestCase):
+    """F6 twelfth milestone (2026-12-20), FINDING 7 of ref/psi3/README.md: an
+    e4 / e2 clause has no frame to give its arguments back from, so nothing
+    that can fail may follow a write of a register below the arity.  The
+    rule is the held compiler's; psi/kl0.py gives the arguments back, so it
+    never showed that espc.py broke it.
+
+    Injection, OBSERVED (2026-12-20): espc.SHALLOW_ARGS False fails
+    test_standins and test_arithmetic, and nothing in the three classes
+    beside this one; the counted boot (ref/psi3/kl0_count.py) stops at
+    instruction 341.  TRY_KIND or LOCAL_CUT False fails test_standins too.
+    """
+
+    @staticmethod
+    def writes(tag, lo, w):
+        """(registers written, whether the instruction can only write)"""
+        op, f = w >> 24, (w >> 16 & 255, w >> 8 & 255, w & 255)
+        if tag == 0x60:
+            return ([lo & 31], True) if lo & 0x80 else ([], False)
+        if tag == 0x20:
+            if 0xa0 <= op <= 0xb7:
+                return [f[0]] + ([f[1]] if op == 0xa1 else []), True
+            if op == 0x21:
+                return [f[1]], True
+            if op == 0x41:
+                return [f[0]], False
+            if op in (0x2b, 0x3b):
+                return [f[1], f[2]], False
+            return [], False
+        if op in (0x27, 0x40, 0x41, 0x42, 0x43, 0x45, 0x46, 0x48, 0x49) or 0x50 <= op <= 0x55:
+            return [f[2]], False
+        if op in (0x25, 0x47):
+            return [f[1]], False
+        roles = next((r for o, r in espc.BUILTINS.values() if int(o, 16) == op), ())
+        return [v for v, r in zip(f, roles) if r == 'out'], False
+
+    def rule(self, ts):
+        """(clauses under e4 / e2, writes of an argument register before the
+        cut, those with something after them that can fail)"""
+        n, moves, bad = 0, 0, []
+        for t in ts:
+            for p in t.preds():
+                if p is None or p.kind not in (0x11, 0x12):
+                    continue
+                on, dirty = False, None
+                for c in sorted(p.cells):
+                    tag, lo, w = c[1], c[2], c[3]
+                    if tag not in (0x20, 0x21, 0x60):
+                        continue
+                    op = w >> 24 if tag != 0x60 else None
+                    if tag == 0x20 and op in (0xe4, 0xe2):
+                        n, on, dirty = n + 1, True, None
+                        continue
+                    if tag == 0x20 and (0xd0 <= op <= 0xde or 0x5f <= op <= 0x7e or op in (0xe0, 0xc0, 0xf0, 0xf1, 0xfe)):
+                        on = False
+                    if not on:
+                        continue
+                    regs, only = self.writes(tag, lo, w)
+                    if dirty is not None and not only:
+                        bad.append((t.id, p.name, p.arity, dirty))
+                        on = False
+                        continue
+                    if any(r < p.arity for r in regs):
+                        moves += 1
+                        dirty = c[0]
+        return n, moves, bad
+
+    def test_held(self):
+        lib = espc.LB.Librarian()
+        lib.load_held(pkgs=espc.PROGRAMS['paragraph'])
+        n, moves, bad = self.rule(lib.templates.values())
+        self.assertGreater(n, 1000)
+        self.assertGreater(moves, 0)
+        self.assertEqual(bad, [])
+
+    def test_standins(self):
+        ts = []
+        for f in sorted(glob.glob(os.path.join(espc.HERE, 'standin', '*.esp'))):
+            with open(f, encoding='utf-8') as fh:
+                ts += espc.compile_text(fh.read(), 'user')[0]
+        n, moves, bad = self.rule(ts)
+        self.assertGreater(n, 1000)
+        self.assertEqual((moves, bad), (0, []))
+
+    def test_arithmetic(self):
+        """X + 1 on a kept argument goes straight to a new register (held
+        pimfep##pimfep_message_log next_position/3 `45 01 01 03`)."""
+        got, failed = espc.compile_text("""class t has
+:a(O, X, Y) :- p(X, Y);
+local
+p(X, Y) :- X + 1 > 9, !, Y = 0;
+p(X, X);
+end.""", 'user')
+        self.assertFalse(failed)
+        cells = [c[3] for p in got[0].preds() if p is not None and p.name == 'p' for c in p.cells if c[1] == 0x21]
+        # X read in A0, the sum in a register from the arity (2) up
+        self.assertEqual(cells[0] >> 8, 0x450001)
+        self.assertGreaterEqual(cells[0] & 0xff, 2)
+
+
+class UnsafeLoads(unittest.TestCase):
+    """F6 twelfth milestone (2026-12-20), FINDING 5 of ref/psi3/README.md: the
+    loads of a Y variable made by put_variable_p (espc.UNSAFE_KEPT has the
+    held counts).
+
+    Injection, OBSERVED (2026-12-20): espc.UNSAFE_KEPT False fails
+    test_standins and test_receiver, and nothing in the three classes
+    beside this one; the counted boot ends the same either way (only its
+    word count moves), so the held compiler's cells are the evidence.
+    """
+
+    @staticmethod
+    def after(ts):
+        """Loads by a2 of a Y variable made by a0 with only a4 / a5 since,
+        and a4 / a5 ones: counts"""
+        c = collections.Counter()
+        for t in ts:
+            for p in t.preds():
+                made = {}
+                for x in sorted(p.cells) if p is not None else ():
+                    if x[1] != 0x20:
+                        continue
+                    op, a, b = x[3] >> 24, x[3] >> 16 & 255, x[3] >> 8 & 255
+                    if op in (0xe4, 0xe2, 0xe0, 0xc4, 0xc2, 0xc0, 0x5f, 0xf0, 0xf1, 0xfe):
+                        made = {}
+                    elif op == 0xa0:
+                        made[b] = 'a0'
+                    elif op == 0x44:
+                        made.pop(a, None)
+                    elif op == 0x22:
+                        made.pop(b, None)
+                    elif op in (0xa2, 0xa4, 0xa5) and b in made:
+                        if made[b] == 'loaded':
+                            c['%02x' % op] += 1
+                        made[b] = 'loaded'
+        return c
+
+    def test_held(self):
+        lib = espc.LB.Librarian()
+        lib.load_held(pkgs=espc.PROGRAMS['paragraph'])
+        c = self.after(lib.templates.values())
+        self.assertGreater(c['a4'], 500)
+        self.assertLess(c['a2'], 20)
+
+    def test_standins(self):
+        ts = []
+        for f in sorted(glob.glob(os.path.join(espc.HERE, 'standin', '*.esp'))):
+            with open(f, encoding='utf-8') as fh:
+                ts += espc.compile_text(fh.read(), 'user')[0]
+        c = self.after(ts)
+        self.assertGreater(c['a4'], 100)
+        self.assertEqual(c['a2'], 0)
+
+    def test_receiver(self):
+        got, failed = espc.compile_text("""class t has
+:a(C) :- :new(#t, O), :b(O, X), :c(O, X);
+end.""", 'user')
+        self.assertFalse(failed)
+        ops = [c[3] >> 16 for p in got[0].preds() if p is not None and p.name == 'a' for c in p.cells
+               if c[1] == 0x20 and c[3] >> 24 in (0xa4, 0xa5)]
+        # :b: O, the receiver, by a4; :c, the last call, its arguments from the
+        # last register down: O, the receiver, by a4, then X by a5
+        self.assertEqual([o >> 8 for o in ops], [0xa4, 0xa4, 0xa5])
+
+
+class SmallVectorsAndClassConstants(unittest.TestCase):
+    """F6 twelfth milestone (2026-12-19), FINDING: two more rules of the held
+    compiler that our compiler did not keep and psi/kl0.py does not show.
+    A vector of 0-6 elements is taken apart by GVCT0-GVCT6 (pmi 30-36),
+    GVCT with its size (pmi 37) is for 7 and more: the held microcode's
+    GVCT compares a size word and refuses a short vector (ref/psi3/
+    README.md).  A class constant loaded into a register (pmi a9) is a
+    location, followed by LOCelm (blt 25) on that register.
+
+    Injections, OBSERVED (2026-12-19): espc.VEC_SIZED False fails test_ours
+    alone of this class and TryKind; CLASS_LOC False fails
+    test_class_constant_argument alone.
+    """
+
+    @staticmethod
+    def small(ts):
+        return [(t.id, p.name, c[3] & 0xffff) for t in ts for p in t.preds() if p is not None for c in p.cells
+                if c[1] == 0x20 and c[3] >> 24 == 0x37 and c[3] & 0xffff < 7]
+
+    def test_held(self):
+        lib = espc.LB.Librarian()
+        lib.load_held(pkgs=espc.PROGRAMS['paragraph'])
+        self.assertEqual(self.small(lib.templates.values()), [])
+
+    def test_ours(self):
+        text = """class t has
+:p(C, {a, B, C1, D}, {E, F, G, H, I, J, K}, R) :- :new(#t, R);
+end."""
+        got, failed = espc.compile_text(text, 'user')
+        self.assertFalse(failed)
+        self.assertEqual(self.small(got), [])
+        ops = [(c[1], c[3] >> 24, c[3] & 0xffff) for p in got[0].preds() if p is not None and p.name == 'p'
+               for c in p.cells if c[1] in (0x20, 0x21)]
+        self.assertIn((0x20, 0x34, 0), ops)
+        self.assertIn((0x20, 0x37, 7), ops)
+        i = next(k for k, o in enumerate(ops) if o[:2] == (0x20, 0xa9))
+        self.assertEqual(ops[i + 1][:2], (0x21, 0x25))
+
+    def test_class_constant_argument(self):
+        """A class constant as an argument; as a receiver (test_ours) another
+        path of espc.py gives the LOCelm, so that one does not see CLASS_LOC."""
+        for body in (':p(X, R) :- :foo(X, #t, R)', ':p(X) :- X == #t'):
+            got, failed = espc.compile_text('class t has\n%s;\nend.' % body, 'user')
+            self.assertFalse(failed)
+            ops = [(c[1], c[3] >> 24, c[3] >> 16 & 255) for p in got[0].preds() if p is not None and p.name == 'p'
+                   for c in p.cells if c[1] in (0x20, 0x21)]
+            i = next(k for k, o in enumerate(ops) if o[:2] == (0x20, 0xa9))
+            self.assertEqual(ops[i + 1], (0x21, 0x25, ops[i][2]), body)
 
 
 class NestedDisjunction(unittest.TestCase):
@@ -1472,10 +1765,12 @@ end.'''
         ors = {p.name: p for p in t.preds() if p is not None and p.kind == 0x12}
         self.assertEqual(sorted((n, p.arity) for n, p in ors.items()),
                          [('$or$0', 2), ('$or$1', 2), ('$or$2', 2)])
-        choice = {n: [op for _tag, op, _a, _b in code(t, n) if op in (0xe4, 0xe2, 0xe0)]
-                  for n in ors}
-        self.assertEqual(choice, {'$or$0': [0xe4, 0xe0], '$or$1': [0xe4, 0xe0],
-                                  '$or$2': [0xe4, 0xe2, 0xe0]})
+        choice = {n: [op for _tag, op, _a, _b in code(t, n)
+                      if op in (0xe4, 0xe2, 0xe0, 0xc4, 0xc2, 0xc0)] for n in ors}
+        # $or$0's first clause calls $or$1 and $or$2's second returns before
+        # any cut: c4 chains (TryKind); $or$1's first is `Y < 1, !, fail`
+        self.assertEqual(choice, {'$or$0': [0xc4, 0xc0], '$or$1': [0xe4, 0xe0],
+                                  '$or$2': [0xc4, 0xc2, 0xc0]})
         self.assertEqual(sorted(v for v in espc.canonical(t).values() if '#' in v),
                          ['p/3.25#1', 'p/3.25#1#1', 'q/3.25#1'])
 
@@ -1493,7 +1788,8 @@ end.'''
         cid = 'kappa##pb_status_window'
         rows = {x[1]: x[2] for x in r['rows'] if x[0] == cid and '#' in x[1]}
         self.assertEqual(rows, {'get_number/3.35#1 12': 'moves and environment',
-                                'get_number/3.35#1#1 12': 'registers',
+                                # ('registers' until ShallowArguments, 2026-12-20)
+                                'get_number/3.35#1#1 12': 'exact',
                                 'get_font/3.35#1 12': 'moves and environment',
                                 'get_font/3.35#1#1 12': 'other'})
         ht, t = lib.templates[cid], r['templates'][cid]
@@ -2048,7 +2344,12 @@ end.'''
         # moves and environment, 24 indexing and other, 18 other) and 41
         # $or$ rows of them are compared: 19,773 -> 19,892 compared, 2,012 ->
         # 2,022 exact; no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2022))
+        # e4 or c4 by the held rule and d0 in a local (2026-12-19, TryKind):
+        # 2,022 -> 2,220 exact (198 from moves and environment; 90 more of
+        # those -> registers; no row moves the other way)
+        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2284))
+        # 2,220 -> 2,235: SmallVectorsAndClassConstants; -> 2,275:
+        # ShallowArguments; -> 2,284: UnsafeLoads; none lost
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -3707,7 +4008,7 @@ end.''', 'simpos')
         self.assertEqual(len(list(m.solve_send(inp, 'put', [msg, inp]))), 1)
         m.reset()
         self.assertTrue(any(True for _ in m.solve_send(dev, 'loop_main', [dev])))
-        self.assertEqual(repr(K.resolve(inp.slots[0].slots[0])), '[]')
+        self.assertEqual(repr(K.resolve(inp.slots[0].slots[0])), 'nil')       # the queue's chain, empty
         sl = {e.name.split('$')[-1]: K.deref(v) for e, v in zip(co.instance_slots, dev.slots)}
         self.assertEqual(sl['close_flag'], K.Atom('closed'))
         m.reset()
@@ -3734,20 +4035,16 @@ end.''', 'simpos')
             lead = K.request_args(m, dev.cid, name, n)
             regs = lead + [K.Var() for _ in range(n - 1 - len(lead))] + [dev]
             self.assertTrue(any(True for _ in m.solve_send(dev, name, regs)))
-            # the post queue's objects, oldest first: `objects`, then
-            # `back` newest first (post_queue.esp's two lists since P1,
-            # 2026-12-03)
+            # the post queue's objects, oldest first: the chain of cells
+            # {Object, Next} from `root' (post_queue.esp, F6-22)
             pq = sl['output_stream'].slots[0]
             pco = m.lib.build(pq.cid)
             ps = {e.name.split('$')[-1]: v for e, v in zip(pco.instance_slots, pq.slots)}
-
-            def items(t):
-                q, got = K.resolve(t), []
-                while isinstance(q, K.Cons):
-                    got.append(K.deref(q.args[0]).codes())
-                    q = K.deref(q.args[1])
-                return got
-            return items(ps['objects']) + items(ps['back'])[::-1]
+            got, cell = [], K.deref(ps['root'])
+            while isinstance(cell, K.Vec):
+                got.append(K.deref(cell.args[0]).codes())
+                cell = K.deref(cell.args[1])
+            return got
         # the replies the device puts on its output stream: {Id, Status} as
         # [Id, 0, Status, 0] (get_device_id/3 reads element 0,
         # get_command/3 element 2, disassemble/3 element 3)
@@ -4446,6 +4743,9 @@ end.'''
         #      m7_console_move, m8_copy, test_win_pmacs_syntax x4); test_kl0
         #      SlotListSharing 2 FAIL; test_mendels 13 FAIL 4 ERROR,
         #      test_boot_route 1 FAIL 1 ERROR, test_tutorial setUpClass.
+        #   K4 since F6-22 (2026-12-20; resolve_value is gone): frozen_copy
+        #      takes the list uncopied, tools/injections/kl0_slot_lists.json
+        #      k4_frozen_uncopied, its observed set there.
         # 60 close: {16, 1}; the device process resigns its program and
         # dies (status nil); the boot process ends after its get
         m, s = self.b4_run(60)
@@ -4457,7 +4757,7 @@ end.'''
         self.assertEqual(s['r2'].codes(), [16, 0, 1, 1, 0xffffffff, 1234])
         # the device process goes back to see/2 on its input stream,
         # suspended, and the boot process is ready again: the ready queue
-        # kept it (step 3k's slot-store fix, kl0 resolve_value)
+        # kept it (step 3k's slot-store fix; a frozen list since F6-22)
         ((dp, _regs),) = m.saved.values()
         self.assertEqual((dp.cid, m.get_slot(dp, 'status')), ('simpos##process', K.Atom('suspended')))
 
@@ -4674,7 +4974,7 @@ attribute events := 0;
     :create(#pimfep##simpos_user, "pmpsi", "pmpsi", SU),
     :self(#process, P), :setup_process(SU, P),
     :start(#coordinator),
-    put_events(Prog!events),
+    melt(Prog!events, Es), put_events(Es),
     :create(#stream, Idle), :get(Idle, _);
 local
 put_events([]) :- !;
@@ -4952,7 +5252,7 @@ attribute replier := 0, server := 0, r0 := 0, s0 := 0, ni := 0, stage := 0;
     Prog!stage := listening,
     :io(S, 1, "  ", NI), Prog!ni := NI,
     Prog!stage := answered,
-    replies(#b3m_pimos!texts, R),
+    melt(#b3m_pimos!texts, Ts), replies(Ts, R),
     Prog!stage := replied;
 local
 replies([], _) :- !;
@@ -5113,7 +5413,7 @@ end.'''
         self.assertEqual(K.resolve(stack.slots[0]), K.NIL)
         # attention/1 puts {Id, 3} on the output stream, as the timer's does
         q = K.resolve(sl['output_stream'].slots[0].slots[0])
-        self.assertEqual(q, K.NIL)
+        self.assertEqual(q, K.Atom('nil'))
         m.reset()
         self.assertTrue(any(True for _ in m.solve_send(dev, 'attention', [dev])))
         q = K.resolve(sl['output_stream'].slots[0].slots[0])
@@ -6900,7 +7200,7 @@ class probe_window has
 nature standard_io_window;
 instance
 attribute seen := [];
-after:has_been_selected(W) :- W!seen := [selected | W!seen];
+after:has_been_selected(W) :- melt(W!seen, S), freeze([selected | S], F), W!seen := F;
 end."""
 
     def test_win_m7_has_been_selected(self):

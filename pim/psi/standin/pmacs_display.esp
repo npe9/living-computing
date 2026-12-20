@@ -108,8 +108,9 @@ attribute mnarrow := 0;
 % :redisplay(D, Buffer) -- OURS selector: the screen made to show Buffer.
 % INTERPOLATED (selector and body OURS): see REDISPLAY in the head comment.
 :redisplay(D, B) :-
-        view(D, B, 0, D!rows, D!top, Top, D!shown, Shown, Ln, Col, anchor),
-        D!top := Top, D!shown := Shown,
+        melt(D!shown, Shown1),
+        view(D, B, 0, D!rows, D!top, Top, Shown1, Shown, Ln, Col, anchor),
+        D!top := Top, to_slot(Shown, ShownF), D!shown := ShownF,
         mode_line(D, B, D!status, D!rows, Top, D!rows, mode, Next),
         echo_line(D, Next),
         :set_cursor(D!pane, Col, Ln - Top),
@@ -125,12 +126,13 @@ attribute mnarrow := 0;
 :redisplay(D, B, Other, Active) :-
         halves(D!rows, H1, H2),
         which(Active, B, Other, Up, Low),
-        view(D, Up, 0, H1, D!top, Top1, D!shown, Shown1, Ln1, Col1, none),
-        D!top := Top1, D!shown := Shown1,
+        melt(D!shown, Shown), view(D, Up, 0, H1, D!top, Top1, Shown, Shown1, Ln1, Col1, none),
+        D!top := Top1, to_slot(Shown1, ShownF), D!shown := ShownF,
         mode_line(D, Up, on, H1, Top1, H1, mode2, _),
         value(H1 + 1, R2),
-        view(D, Low, R2, H2, D!top2, Top2, D!shown2, Shown2, Ln2, Col2, none),
-        D!top2 := Top2, D!shown2 := Shown2,
+        melt(D!shown2, Shown21),
+        view(D, Low, R2, H2, D!top2, Top2, Shown21, Shown2, Ln2, Col2, none),
+        D!top2 := Top2, to_slot(Shown2, Shown2F), D!shown2 := Shown2F,
         mode_line(D, Low, D!status, D!rows, Top2, H2, mode, Next),
         echo_line(D, Next),
         cursor(D, Active, Col1, Ln1 - Top1, Col2, Ln2 - Top2 + R2),
@@ -161,7 +163,8 @@ attribute mnarrow := 0;
 % :message(D, String) -- OURS selector: the echo line's text from now on
 % (drawn at the next redisplay).
 % INTERPOLATED (selector and body OURS): see THE ECHO LINE.
-:message(D, S) :- string(S, N, _), codes(S, 0, N, Codes), D!message := Codes, D!eclean := 0;
+:message(D, S) :- string(S, N, _), codes(S, 0, N, Codes), to_slot(Codes, MessageF),
+        D!message := MessageF, D!eclean := 0;
 
 % :forget(D) -- OURS selector: nothing is on the screen any more (the
 % pane was drawn again): every row is drawn at the next redisplay.
@@ -170,6 +173,12 @@ attribute mnarrow := 0;
         D!shown2 := none, D!mode2 := none;
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+
 
 % THE MARK (2026-12-12, pmacs.md §4.2; owner decision 2): the buffer's
 % mark and its input start point (editor_text_buffer.esp input_start, set
@@ -262,31 +271,32 @@ rules(P, R) :-
 mode_of(D, B, Lines, Top, H, mode, Mode) :-
         D!mbuf == B, equal_string(D!mname, B!name), D!mfile == B!file,
         D!mlines == Lines, D!mtop == Top, D!mh == H, D!mnarrow == B!narrow_head, !,
-        Mode = D!mcodes;
+        melt(D!mcodes, Mcodes), Mode = Mcodes;
 mode_of(D, B, Lines, Top, H, Cache, Mode) :-
         mode_codes(D, B, Lines, Top, H, Mode),
         mode_kept(D, B, Lines, Top, H, Cache, Mode);
 
 mode_kept(D, B, Lines, Top, H, mode, Mode) :- !,
         D!mbuf := B, D!mname := B!name, D!mfile := B!file,
-        D!mlines := Lines, D!mtop := Top, D!mh := H, D!mcodes := Mode,
+        D!mlines := Lines, D!mtop := Top, D!mh := H, to_slot(Mode, McodesF),
+        D!mcodes := McodesF,
         D!mnarrow := B!narrow_head;
 mode_kept(_, _, _, _, _, _, _);
 
-cached(D, mode, X) :- !, X = D!mode;
-cached(D, mode2, X) :- X = D!mode2;
+cached(D, mode, X) :- !, melt(D!mode, Mode), X = Mode;
+cached(D, mode2, X) :- melt(D!mode2, Mode2), X = Mode2;
 
-cache(D, mode, X) :- !, D!mode := X;
-cache(D, mode2, X) :- D!mode2 := X;
+cache(D, mode, X) :- !, to_slot(X, ModeF), D!mode := ModeF;
+cache(D, mode2, X) :- to_slot(X, Mode2F), D!mode2 := Mode2F;
 
 % the echo line at row R
 % (2026-12-08, OURS) not cut and compared again while it is drawn and its
 % message did not change (`eclean`: message/2 clears it)
-echo_line(D, _) :- D!eclean == 1, D!echoed \== none, !;
+echo_line(D, _) :- D!eclean == 1, melt(D!echoed, Echoed), Echoed \== none, !;
 echo_line(D, R) :-
-        cut(D!message, D!cols, Echo),
-        drawn_line(D, R, Echo, D!echoed, copy),
-        D!echoed := Echo, D!eclean := 1;
+        melt(D!message, Message), cut(Message, D!cols, Echo),
+        melt(D!echoed, Echoed), drawn_line(D, R, Echo, Echoed, copy),
+        to_slot(Echo, EchoedF), D!echoed := EchoedF, D!eclean := 1;
 
 % one view: B's lines from its first shown line Top0 (moved to keep the
 % point's line Ln in its H rows: Top) drawn from pane row R0 where they

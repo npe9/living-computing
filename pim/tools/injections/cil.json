@@ -80,7 +80,7 @@
   {
    "name": "hash_set_keeps_duplicates",
    "file": "psi/cil.py",
-   "old": ":add(S, X) :- in(S!members, X), !;\n",
+   "old": ":add(S, X) :- melt(S!members, Ms), in(Ms, X), !;\n",
    "new": "",
    "tests": [
     "psi/test_cil.py::Shared,Units"
@@ -314,8 +314,8 @@
   {
    "name": "key_assign_not_run",
    "file": "psi/standin/pmacs_window.esp",
-   "old": "line_key(Window, B, From, N, X) :- assigned(Window!key_assigns, X, M), !,",
-   "new": "line_key(Window, B, From, N, X) :- fail, assigned(Window!key_assigns, X, M), !,",
+   "old": "line_key(Window, B, From, N, X) :- melt(Window!key_assigns, KeyAssigns),",
+   "new": "line_key(Window, B, From, N, X) :- fail, melt(Window!key_assigns, KeyAssigns),",
    "tests": [
     "psi/test_cil.py::Session"
    ],

@@ -59,7 +59,7 @@ SCREENS = KJ.SCREENS
 KBD_HARNESS = """class m10_kbd has
 nature as_program;
 attribute lines := [];
-:keep(Class, L) :- Class!lines := [L | Class!lines];
+:keep(Class, L) :- melt(Class!lines, Ls), freeze([L | Ls], F), Class!lines := F;
 instance
 :goal(P) :-
     :create(#standard_io_window, [title("kbd"), size(500, 250), position(100, 100)], W),

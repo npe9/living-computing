@@ -199,6 +199,8 @@ Full rows: `source_check_2026-11-24_standins.tsv`.
 - **The pool and queue stand-ins keep Prolog lists in slots.** These are
   list, post_queue, waiting_queue and list_index. TM-388 PDF p138
   forbids this on the PSI. Only `list.esp` discloses it.
+  Resolved 2026-12-20 (F6-22): frozen lists, a chain of heap vectors in
+  post_queue; kl0.py refuses a list that is not frozen.
 - **TM-161 PDF p14 prints the arguments key first:**
   `:add_at(Hash,Key,Object)`. TR-056 PDF p8, the ESP manual
   (`program-e.tex`:6523, 6529) and every held caller put the object

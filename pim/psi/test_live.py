@@ -1062,7 +1062,8 @@ class LiveMemory(unittest.TestCase):
         drawn_rows/5, cached/3, cache/3 (1,018 each), coordinator
         unpeel/1 (1,933), part_of/3 and lifted_in/2 (1,900 each),
         editor_text_buffer append/3 (1,015) and put_codes/4 (994),
-        waiting_queue append/3 (1,023), post_queue reverse/3 (1,018);
+        waiting_queue append/3 (1,023), post_queue reverse/3 (1,018;
+        kept/2 since F6-22's chain of cells);
         and editor_text_buffer lines/3 (now counts put/4's codes).
       - test_pmacs_fails_back: the Pmacs program's command loop fails back
         after each input (editor_command_interpreter.esp THE LOOP FAILS
@@ -1128,7 +1129,7 @@ class LiveMemory(unittest.TestCase):
             ('simpos##coordinator', 'part_of', [K.NIL, 0, K.Var()]),
             ('simpos##coordinator', 'unpeel', [K.NIL]),
             ('simpos##waiting_queue', 'append', [K.NIL, K.NIL, K.Var()]),
-            ('simpos##post_queue', 'reverse', [K.NIL, K.NIL, K.Var()]),
+            ('simpos##post_queue', 'kept', [K.NIL, K.Var()]),
         ]
         for cid, name, args in cases:
             with self.subTest(pred='%s %s/%d' % (cid, name, len(args))):

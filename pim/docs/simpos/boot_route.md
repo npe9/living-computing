@@ -449,7 +449,8 @@ The basis table is `../../psi/readme/boot_route.md`, "Step 3k". What was added:
     `packet_generator abs/2` @280-287, and the -1 length word of the
     reply.
   - A negative element of a 32-bit string is stored in two's complement.
-  - `resolve_value` copies the cells of a stored list. Without the copy,
+  - A stored list is a copy (`resolve_value`; since F6-22, 2026-12-20, the
+    stand-ins freeze it, and kl0 refuses one not frozen). Without the copy,
     the ready queue lost the boot process when a list element was a
     variable that backtracking unbound. Its basis is TM-388 p110 (folio
     98); the copy itself is OURS.

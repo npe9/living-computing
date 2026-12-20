@@ -91,7 +91,7 @@
   {
    "name": "add_icon_same_file_fails",
    "file": "psi/standin/window_subsystem.esp",
-   "old": "        integer(Id), string(Path, _, _), same_file(Id, Path, Class!icons), !;",
+   "old": "        integer(Id), string(Path, _, _), melt(Class!icons, Icons), same_file(Id, Path, Icons),\n        !;",
    "new": "        fail;",
    "expect": [
     "test_route",

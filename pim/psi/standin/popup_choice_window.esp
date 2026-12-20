@@ -33,7 +33,7 @@ attribute font := 0, label_font := 0, popup := yes;
 :show(W) :- W!pane \== 0, !;
 :show(W) :-
         :mouse_position(#coordinator, X, Y),
-        W!at := [X, Y],
+        freeze([X, Y], AtF), W!at := AtF,
         :activate(W);
 
 % the title in the pane's label strip (OURS; the selector PRINTED-INTERFACE

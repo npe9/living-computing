@@ -110,7 +110,7 @@ again). The coordinator's control ports open through the loopback
 (ctl.grape:294-305). ndatagram_debug's list clause does not take `[]`
 (portslot.grape:95-98), so it is sdatagram's.
 - **The stop.** `simpos: send user##ndatagram_debug:sdatagram_empty_
-  destination_unwitnessed/1`, at simpos##sdatagram @6b under
+  destination_unwitnessed/1`, at simpos##sdatagram @6e under
   grape_system. What sdatagram did with `[]` is UNKNOWN, so the
   loopback refuses it loudly. Doing nothing would not help: no
   participant exists, and controll/3 would loop under its `repeat`.

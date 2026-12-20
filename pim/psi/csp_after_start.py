@@ -395,7 +395,7 @@ GET_PE = 'refused simpos: send simpos##monogyny_hash_index:get_pe/3 (not in the 
 # where each stop is (kl0's pc at the refused send): OBSERVED.
 # (0x200, True): the wait is inside stream_set get/2 since 2026-12-10
 # (above); its send at pimmcsp##csp_stream_interface @127 was the stop before.
-START_AT = {(0x200, True): 'simpos##stream_set @61',
+START_AT = {(0x200, True): 'simpos##stream_set @67',
             (0x20c, True): 'pimmcsp##pseudo_csp_pes_control @153'}
 PACKETS_IPL = (
     '00 00 00 ff 00 00 0f 7f ff ff ff 7e ff ff ff 00 00 00 01 ff ff ff ff 00 00 00 00 ff ff '

@@ -25,14 +25,14 @@ attribute table := [];
         :new(Class, C),
         C!name := Name,
         C!program_class := Program_class,
-        C!arguments := Args,
+        to_slot(Args, ArgumentsF), C!arguments := ArgumentsF,
         C!parent := Parent;
 
 % :arguments_of(#shell_command, Process, ^Arguments) -- the arguments of
 % the command Process runs; [] for a process no shell started (OURS)
 % LABEL: OURS
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
-:arguments_of(Class, P, Args) :- found(Class!table, P, Args), !;
+:arguments_of(Class, P, Args) :- melt(Class!table, Table), found(Table, P, Args), !;
 :arguments_of(_, _, []);
 
 instance
@@ -45,7 +45,8 @@ attribute name := 0, program_class := 0, arguments := [], parent := 0;
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :goal(C) :-
         :self(#process, P),
-        #shell_command!table := [[P, C!arguments] | #shell_command!table],
+        melt(C!arguments, Arguments), melt(#shell_command!table, Table),
+        freeze([[P, Arguments] | Table], TableF), #shell_command!table := TableF,
         :create(C!program_class, Program),
         ran(Program),
         :post(C!parent);
@@ -64,6 +65,12 @@ attribute name := 0, program_class := 0, arguments := [], parent := 0;
         :exterminate(P);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+
 
 ran(Program) :- :invoke(Program), !;
 ran(_);

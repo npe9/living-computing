@@ -111,9 +111,10 @@ obey(_, W, {help}) :- !,
         :putl(W, "Name arguments ...    run a command"),
         :putl(W, "alias                 list the names"),
         :putl(W, "help");
-obey(S, W, {alias}) :- !, listed(W, S!aliases), transients(W);
+obey(S, W, {alias}) :- !, melt(S!aliases, Aliases), listed(W, Aliases), transients(W);
 obey(S, _, {alias, Name, Class}) :- !,
-        S!aliases := [[Name, Class] | S!aliases];
+        melt(S!aliases, Aliases), freeze([[Name, Class] | Aliases], AliasesF),
+        S!aliases := AliasesF;
 obey(_, W, {error, Text}) :- !, :putl(W, Text);
 obey(S, W, {call, Class, Args, In}) :- !, start(S, W, Class, Args, In);
 obey(S, W, {command, Name, Args, In}) :- bound_to(S, Name, Class), !,
@@ -124,7 +125,7 @@ obey(_, W, {command, Name, _, _}) :-
         :putl(W, M);
 
 % a name: this shell's alias, else the login file's shell_transient
-bound_to(S, Name, Class) :- alias_of(S!aliases, Name, Class), !;
+bound_to(S, Name, Class) :- melt(S!aliases, Aliases), alias_of(Aliases, Name, Class), !;
 bound_to(_, Name, Class) :-
         :information(#coordinator, shell_transient, Ts),
         transient_of(Ts, Name, Class);

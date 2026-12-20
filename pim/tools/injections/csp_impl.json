@@ -35,7 +35,7 @@
     {
       "name": "standin_stream_set",
       "file": "psi/standin/stream_set.esp",
-      "old": ":try_to_get(Set, _) :-\n        any_object(Set!streams),\n        :stream_set_object_form_unwitnessed(Set);",
+      "old": ":try_to_get(Set, _) :-\n        melt(Set!streams, Streams), any_object(Streams),\n        :stream_set_object_form_unwitnessed(Set);",
       "new": ":try_to_get(Set, _);",
       "expect": [
         "test_boot_stops_at_version",
@@ -105,8 +105,8 @@
     {
       "name": "list_stack_pop_fifo",
       "file": "psi/standin/list_stack.esp",
-      "old": ":pop(Stack, X) :- [X|E] = Stack!elements, Stack!elements := E;",
-      "new": ":pop(Stack, X) :- Stack!elements = [_|_], X = 0;",
+      "old": ":pop(Stack, X) :- melt(Stack!elements, Elements), [X|E] = Elements, to_slot(E, ElementsF),\n        Stack!elements := ElementsF;",
+      "new": ":pop(Stack, X) :- melt(Stack!elements, Elements), Elements = [_|_], X = 0;",
       "expect": [
         "test_boot_stops_at_version"
       ]
