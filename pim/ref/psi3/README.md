@@ -1990,7 +1990,7 @@ stood in (OURS).
 | `paragraph##predicate_bottom_icon` draw_box/7, call to return | 109, 13 kinds | 195 (28 distinct) | 0 differences |
 | `paragraph##array_index_buffer` get_at/7, call to return: three shallow clauses, a failure that undoes a binding, a call, recursion | 154, 22 kinds | 660 (109 distinct) | 0 differences; the two rows asked for |
 | the held census, 530 methods of ICOT's compiled code, a fresh PU each | 28,504, 98 kinds | 196,250 (657 distinct) | **433 end as kl0.py ends with nothing stepped over**; 89 more end alike only because the model's store stands for one the held words refuse (FINDING 1: there the microcode takes an exception and kl0.py goes on); 5 differ (FINDING 2); 3 stop |
-| our recreated SIMPOS's boot, `boot_process` to the quiet moment after Login PIMOS | 64,633, 95 kinds | 289,062 (820 distinct) | every instruction compared is equal; 169 `stSLOT` are not run to their end (FINDING 1) |
+| our recreated SIMPOS's boot, `boot_process` to the quiet moment after Login PIMOS | 64,633, 95 kinds | 289,062 (820 distinct) | every instruction compared is equal; 169 `stSLOT` are not run to their end (FINDING 1); 192 shallow failures need our give-back of the argument registers (FINDING 7) |
 
 On kl0.py alone the boot needs 64,800 instructions to that moment (27,096
 to the first quiet moment, the login window). The run takes 64,802, two
@@ -2062,16 +2062,27 @@ boot, 119.
    run at 26a2). `ref/pu` keeps the input's own value, which F4 notes as not
    discriminated (147d / 147f). For F4 to look at; `ref/pu` is not changed.
 
+7. **espc overwrites argument registers where the held compiler never
+   does.** A shallow clause (e4 / e2) makes no frame. Of the held compiler's
+   6,656 such clauses none writes a register below the arity and can then
+   fail before its cut; of espc's 1,126, 146 do (MEASURED, a static scan).
+   The held words show no give-back (0d41-0d44, 08c5-08cd), so a PSI-III may
+   not give them back, and our code would then go wrong. kl0.py gives them
+   back, and so does this run, as a stand-in (OURS): it changed a register
+   at 192 shallow failures of the boot and at none of the held census's 604.
+   The fault is espc's (guards should use registers from the arity up); not
+   fixed, since it moves offsets and step pins in many files.
+
 ### What PIM/m taught
 
 | Reading (F4, `ref/pu`) | On a KL0 run |
 |---|---|
-| CCF 0f cancel keeps MAR2 and MDR2 | confirmed (every send's return address; without it the run stops) |
-| JMPF 8 is `goto if c` whatever CNDF; an end drops pending micro returns; goto JR; ADF 3; the multiway on JR | confirmed (each rule off stops the run) |
-| shift_left, sub_with_one, alf overflow | confirmed |
-| dereference set-up codes 0-3 | used with KL0's tags on every run; no injection of their own |
-| CASE_OLD_TDAR, TDAR_HELD, the shared ALU constants, the DR words | carried over, not discriminated (rule off: no change) |
-| flag names SUSPF / PMPF / COL, CNDF 5 as an equality of values, the KL1 word lists | not carried over: KL0 uses the flags for choice points, CNDF 5 is read as comparing the tag too (INFERENCE, not discriminated), the lists are widened for syspsi in `install_rules` |
+| CCF 0f cancel keeps MAR2 and MDR2 | needed: without it a later word reads a register never loaded (48 census methods stop, the boot at instruction 5) |
+| JMPF 8 `goto if c` whatever CNDF, ADF 3, the multiway on JR, shift_left, sub_with_one, alf overflow, prior, tag_to_value | needed: the word cannot run without the rule, and with it the results equal kl0.py's. That is agreement, not the refusal of a rival reading. goto JR: the same, on our espc cells only |
+| an end drops pending micro returns | needed, on held code and the boot |
+| value_to_tag keeps the input's value | generalised: the value is the DESTINATION's old word. F4's words 147d / 147f write the register they read, where the two readings are one |
+| CASE_OLD_TDAR, the shared ALU constants, JR + n, TDAR_HELD, the DR words | carried, not discriminated (the last two: no such word ran on the boot) |
+| flag names SUSPF / PMPF / COL, the KL1 word lists | not carried: KL0 uses the flags for choice points, and the lists are widened for syspsi in `install_rules`. CNDF 5 is read as comparing the tag too (INFERENCE, not discriminated) |
 
 ### New readings
 
@@ -2080,13 +2091,14 @@ boot, 119.
   {0f, bit offset << 27 | type << 24 | length}, {06, data} (162a-164a); a
   shallow choice becomes a frame when the general unify starts (68f0-6907;
   47 times on the boot).
-- HELD: PLVAL has two rows (0800 a reference to an unbound local cell, 0804
-  a bound cell's word), chosen by the nano tag 5 ('plval_one_row'). With
+- PLVAL has two rows (HELD: 0800 a reference to an unbound local cell, 0804
+  a bound cell's word); that the nano tag 5 chooses is INFERENCE
+  ('plval_one_row'), and only our espc cells show it. With
   only the first, this milestone first read "an operand register is written
   back dereferenced"; that reading is withdrawn, nothing needs it.
-- INFERENCE: the argument registers are given back at a shallow
-  failure ('areg_off', 'amask_off': special register 1 is the mask of those
-  in use); UTRVAR's MDR1 is R12 ('utrvar_off'); CNDF 4 is "same tag".
+- OURS: the argument registers are given back at a shallow failure
+  ('areg_off'), and special register 1 is the mask of those in use
+  ('amask_off'): FINDING 7. INFERENCE: UTRVAR's MDR1 is R12 ('utrvar_off'); CNDF 4 is "same tag".
 - OURS: addresses, the trail buffer's layout, trail words read as cleared,
   the interrupt words 1-1f and 30 zero.
 
@@ -2099,13 +2111,13 @@ boot, 119.
   r04_plain, v2t_own_value (get_at/7 only), utrvar_off, mar_tag_off and
   jump1_4_off (census only), other_target (61,516, in a held pimfep class;
   one instruction), the seeds seed_areg, seed_frame, seed_ycell, and the
-  rules ends, cancel2 (by a crash, not a comparison), jmpf8, shl, sub1,
+  rules ends, cancel2 (the boot at 5), jmpf8, shl, sub1,
   alf_ovf, ADF3, TAG_TO_VALUE, END_DROPS_MSTK, MULTIWAY_JR,
-  SPECIAL_DST_WRBF, PRIOR, cancelm. plval_one_row changes only the words
-  run in the census; the boot stops on it (1,307).
+  SPECIAL_DST_WRBF, PRIOR, cancelm.
 - **Caught only on cells our espc.py made**, so weaker evidence for the
   microcode reading: same_tag_off (35,361), areg_off (342), amask_off
-  (35,363), commit_off (380), ststelm_index (522), rule:sr (303),
+  (35,363), plval_one_row (1,307; the census only runs other words),
+  commit_off (380), ststelm_index (522), rule:sr (303),
   rule:LOAD_JR (307). The compiler's own four: espc_class_loc (245),
   espc_try_f (312), espc_local_dc (362), espc_gvct (27,911).
 - **Not caught, the words run** (boot counts): eq_value_only, JR_PLUS_N

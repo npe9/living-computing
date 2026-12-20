@@ -66,7 +66,7 @@ held for PSI.
   3: the semantic-structure window opened from its icon, three samples
   drawn, its CLOSE.
 - **The stop.** `simpos: send lax##laxinf:get_lex_obj/3 (class class
-  not loaded)` at ki_2 @421. The send fails loudly by design.
+  not loaded)` at ki_2 @43b. The send fails loudly by design.
   - LAX and SAX are separate ICOT systems: IFS No.37 (morphana, CESP on
     UNIX) and IFS No.41 (synana, Prolog/DCG).
   - The archive's BUGS (1994-01-11) says it cannot run on PSI-II from IFS

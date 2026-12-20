@@ -352,13 +352,17 @@ class CPU(K0.KL0PU):
             ALF_OP[0] = alu_op(x)
         if PU.bit(x, 18) and f(x, 'EM1') == 2 and f(x, 'EM2') & 31 == 3 and self.flags['COL'] \
                 and 'areg_off' not in INJ:
-            # (7) the shallow failure's MCF 02 / 03 gives back the argument
-            # registers as FTRYM found them.  INFERENCE: no word of FTRYM
-            # reads its operand n (0d41-0d44) and none of the shallow
-            # failure (08c5-08cd) writes an A register, yet of the held
-            # compiler's 6,586 shallow clauses 230 overwrite an argument
-            # register, can fail after it, and a later clause reads it
-            # (MEASURED, a static scan): the register file keeps them
+            # (7) OURS, not a reading of the microcode: the shallow failure
+            # gives back the argument registers as FTRYM found them.  No word
+            # of FTRYM reads its operand n (0d41-0d44) and none of the shallow
+            # failure (08c5-08cd) writes an A register.  Only espc.py's code
+            # needs it: of the held compiler's 6,656 shallow clauses none
+            # overwrites an argument register and can then fail (MEASURED, a
+            # static scan; espc's: 146 of 1,126), so held code does not say
+            # whether the machine does this.  `given' counts the failures
+            # where it changed a register
+            if LOCK[0] is not None and any(self.an.get(i) != w for i, w in self.flags['ASAVE']):
+                LOCK[0].given += 1
             c['reg_writes'] = list(c['reg_writes']) + [(('A', i), w) for i, w in self.flags['ASAVE']]
         ccf = f(x, 'CCF')
         if ccf == 5:            # undo
@@ -852,6 +856,7 @@ class Lock(object):
         self.words = self.ours_words = 0
         self.dropped = self.redeep = 0
         self.refused, self.values = collections.Counter(), collections.Counter()
+        self.given = 0
         self.ctx_made = self.deepened = self.chains = 0
         self.upcs = set()
         self.where = ''
@@ -1364,6 +1369,8 @@ class Lock(object):
         # write R04 leave the address after the target (the set-up stage has
         # taken the target already), an earlier word the target itself
         last = pu.cycles[-1]
+        if isinstance(pu.r[4], PU._Poison):
+            raise Gap('R04 was never written by this instruction')
         r4 = pu.r[4][1]
         ended = any(k == ('R', 4) for k, _ in last['reg_writes'])
         if ended and 'r04_plain' not in INJ:
@@ -2145,17 +2152,18 @@ def summary(which='all'):
         rows = run_held()
         c = collections.Counter(r[3] or r[4].split(':')[0] for r in rows)
         alike = [r for r in rows if r[3]]
-        out.append('held census: %s; %d of %d end alike with no store refused; %d instructions of %d kinds, %d held words, %d distinct; %d stores refused' % (
+        out.append('held census: %s; %d of %d end alike with no store refused; %d instructions of %d kinds, %d held words, %d distinct; %d stores refused; %d failures needed an argument register given back' % (
             ', '.join('%s %d' % x for x in sorted(c.items())), sum(not r[5].refused for r in alike),
             len(alike), sum(r[5].n for r in rows),
             len(set().union(*(set(r[5].kinds) for r in rows))), sum(r[5].words for r in rows),
-            len(set().union(*(set(r[5].upcs) for r in rows))), sum(sum(r[5].refused.values()) for r in rows)))
+            len(set().union(*(set(r[5].upcs) for r in rows))), sum(sum(r[5].refused.values()) for r in rows),
+            sum(r[5].given for r in rows)))
     if which != 'held':
         k, why, idle = run_simpos()
         out.append('our recreated SIMPOS: %d instructions of %d kinds, %d held words, %d distinct; combined steps %d;'
-                   ' Python models %d; stores refused %d; every clause %d; quiet at %s; %s' % (
+                   ' Python models %d; stores refused %d; argument registers given back %d; every clause %d; quiet at %s; %s' % (
                        k.n, len(k.kinds), k.words, len(k.upcs), sum(k.ours.values()), sum(k.models.values()),
-                       sum(k.refused.values()), k.chains, ' '.join(str(i[0]) for i in idle), why[:230]))
+                       sum(k.refused.values()), k.given, k.chains, ' '.join(str(i[0]) for i in idle), why[:230]))
     return out
 
 
@@ -2167,10 +2175,10 @@ PINS = [
     'words, 109 distinct',
     'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
     '522 end alike with no store refused; 28504 instructions of 98 kinds, 196250 held words, 657 '
-    'distinct; 192 stores refused',
+    'distinct; 192 stores refused; 0 failures needed an argument register given back',
     'our recreated SIMPOS: 64633 instructions of 95 kinds, 289062 held words, 820 distinct; combined '
-    'steps 1276; Python models 737; stores refused 169; every clause 1; quiet at 27056 64633; would '
-    'suspend: no process is ready: <simpos##process> is suspended',
+    'steps 1276; Python models 737; stores refused 169; argument registers given back 192; every '
+    'clause 1; quiet at 27056 64633; would suspend: no process is ready: <simpos##process> is suspended',
 ]
 
 
