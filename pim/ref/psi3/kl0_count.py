@@ -129,7 +129,11 @@ class Every(set):
         set.__init__(self)
         self.ends_only, self.when, self.used = ends_only, when, set()
 
+    name = None
+
     def __contains__(self, a):
+        if 'rule:%s' % self.name in INJ:
+            return False
         if self.ends_only:
             x = K0.pu_store.stores().psi[a]
             if mekbn.flow(a, x)[0] not in ('end', 'return'):
@@ -212,6 +216,8 @@ def install_rules():
     for k in (5, 6, 7):
         PU.CCF_RASSY[k] = ('wait', 6, 4, False)
     EVERY['cancelm'] = PU.CANCEL_KEEP_MDR2_WORDS = Every()
+    for k, v in EVERY.items():
+        v.name = k
 
 
 ALF_OP = [None]         # the operation set_alf latched
@@ -244,6 +250,8 @@ def cnd_carry(pu, upc, x, a):
 
 def same_tag(pu, upc, x, a):
     a1, b1, _v = pu.alu_seen
+    if 'same_tag_off' in INJ:
+        return False
     if any(not isinstance(w, tuple) for w in (a1, b1)):
         raise PU.Unmodelled(upc, 'CNDF 4 on a value not known')
     return (a1[0] ^ b1[0]) & 63 == 0
@@ -1441,6 +1449,8 @@ def step(self, m):
         nxt = self.whole_chain(m, code, off, cell, xs, nxt, pos)
     self.kinds[kind] += 1
     self.n += 1
+    if self.n == 60 and INJ & SEEDS:
+        self.seed()
     writes = [(a, d) for _u, a, d in pu.writes]
     if op in SENDS and self.direct is None:
         # (the barrier it left in A_arity: no register of the model's)
@@ -1566,6 +1576,22 @@ def sync(self, m, tl, xs, env, ys):
     for t, a in self.strings():
         for i, e in enumerate(self.strwords(t)):
             pu.mem[a + 1 + i] = (INT, e)
+
+
+SEEDS = {'seed_areg', 'seed_ycell', 'seed_frame'}
+
+
+def seed(self):
+    """One wrong bit on the PU's side (the injections seed_*)."""
+    pu = self.pu
+    a = pu.r[0x10][1]
+    if 'seed_areg' in INJ:
+        n = min(pu.an)
+        pu.an[n] = (pu.an[n][0], pu.an[n][1] ^ 1)
+    elif 'seed_ycell' in INJ:
+        pu.mem[a] = (INT, 0x55555)
+    else:
+        pu.mem[a - 3] = (CADR, pu.mem[a - 3][1] + 1)    # the continuation
 
 
 def whole_chain(self, m, code, off, cell, xs, nxt, pos):
@@ -1865,7 +1891,7 @@ def after_syn(self, m, tail, stack):
     self.check(m, failed=self.failed, stack=stack, local=True)
 
 
-for _f in (whole_chain, strings, strwords, step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
+for _f in (seed, whole_chain, strings, strwords, step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
            after_syn):
     setattr(Lock, _f.__name__, _f)
 
@@ -2060,7 +2086,102 @@ def run_held(only=None):
     return rows
 
 
+# draw_box/7 (local, kind 11) of two held classes: X, Y, width, height, a
+# fourth integer, the unbound list of drawing commands, and its end [].
+# (class, entry cell)
+PARAGRAPH = [('paragraph##predicate_bottom_icon', 0x39), ('paragraph##predicate_top_icon', 0x39)]
+
+
+def run_paragraph():
+    """The two held paragraph methods, from the call to the return."""
+    out = []
+    m = kl0.Machine(kl0.load_six(), max_steps=20000)
+    for cid, off in PARAGRAPH:
+        lock = Lock(ahead=False, limit=None)
+        attach(lock)
+        v, why = kl0.Var(), 'no solution'
+        try:
+            for _ in m.solve((m.code(cid), off), [40, 30, 200, 60, 240, v, kl0.NIL]):
+                n, t = 0, deref(v)
+                while isinstance(t, kl0.Cons):
+                    n, t = n + 1, deref(t.args[1])
+                why = 'returns, %d commands' % n
+        except (Diff, Gap, kl0.Refusal) as e:
+            why = '%s: %s' % (type(e).__name__, e)
+        finally:
+            LOCK[0] = None
+        out.append((cid, why, lock))
+    return out
+
+
+def summary(which='all'):
+    """The pinned lines."""
+    out = []
+    if which != 'simpos':
+        for cid, why, k in run_paragraph():
+            out.append('%s draw_box/7: %s; %d instructions, %d kinds, %d held words, %d distinct' % (
+                cid, why, k.n, len(k.kinds), k.words, len(k.upcs)))
+        rows = run_held()
+        c = collections.Counter(r[3] or r[4].split(':')[0] for r in rows)
+        out.append('held census: %s; %d instructions of %d kinds, %d held words, %d distinct; %d stores refused' % (
+            ', '.join('%s %d' % x for x in sorted(c.items())), sum(r[5].n for r in rows),
+            len(set().union(*(set(r[5].kinds) for r in rows))), sum(r[5].words for r in rows),
+            len(set().union(*(set(r[5].upcs) for r in rows))), sum(sum(r[5].refused.values()) for r in rows)))
+    if which != 'held':
+        k, why, idle = run_simpos()
+        out.append('our recreated SIMPOS: %d instructions of %d kinds, %d held words, %d distinct; combined steps %d;'
+                   ' Python models %d; stores refused %d; every clause %d; quiet at %s; %s' % (
+                       k.n, len(k.kinds), k.words, len(k.upcs), sum(k.ours.values()), sum(k.models.values()),
+                       sum(k.refused.values()), k.chains, ' '.join(str(i[0]) for i in idle), why[:230]))
+    return out
+
+
+ESPC = {'espc_try_f': 'TRY_KIND', 'espc_local_dc': 'LOCAL_CUT', 'espc_class_loc': 'CLASS_LOC',
+        'espc_gvct': 'VEC_SIZED'}
+
+
+def injections():
+    install_rules()
+    return ['eq_value_only', 'same_tag_off', 'trb_undo_off', 'trb_reset_off', 'trb_push_off', 'areg_off',
+            'amask_off', 'writeback_off', 'utrvar_off', 'commit_off', 'mar_tag_off', 'jump1_4_off',
+            'ststelm_index', 'r04_plain', 'other_target'] + sorted(SEEDS) + sorted(ESPC) + \
+        ['rule:%s' % k for k in EVERY]
+
+
+def run_injections(names):
+    """Each in a process of its own, three at a time: what changes."""
+    import concurrent.futures
+    import subprocess
+
+    def one(n):
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), '--summary', n], capture_output=True, text=True)
+        return n, r.stdout.splitlines() or ['ERROR ' + r.stderr.strip().splitlines()[-1]]
+    with concurrent.futures.ThreadPoolExecutor(3) as ex:
+        plain = one('none')[1]
+        n = 0
+        for name, got in ex.map(one, names or injections()):
+            diff = [g for g in got if g not in plain]
+            n += bool(diff)
+            print('%-28s %s' % (name, 'NOT CAUGHT' if not diff else ''))
+            for g in diff:
+                print('      ' + g)
+    print('%d caught of %d' % (n, len(names or injections())))
+    return 0
+
+
 def main(argv):
+    if argv[:1] == ['--summary']:
+        for n in argv[1:]:
+            if n in ESPC:
+                import espc
+                assert getattr(espc, ESPC[n]) is True
+                setattr(espc, ESPC[n], False)
+            INJ.add(n)
+        for x in summary():
+            print(x)
+        return 0
+    if argv[:1] == ['--inject']:
+        return run_injections(argv[1:])
     if argv[:1] == ['--held']:
         rows = run_held(argv[1] if len(argv) > 1 else None)
         c = collections.Counter(r[3] or r[4].split(':')[0] for r in rows)
