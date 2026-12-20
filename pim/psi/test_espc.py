@@ -246,6 +246,7 @@ restored with cp and checked with cmp):
   built-ins and :refute, and espc's head-save fix, and what they fail
   here, are recorded in test_kl0.py's header.
 """
+import collections
 import glob
 import os
 import re
@@ -1387,7 +1388,10 @@ class Structure(unittest.TestCase):
         # 300 -> 334 exact (all from moves and environment, 8 more ->
         # registers; no row moves the other way); class constants as
         # locations and GVCT4-6 (SmallVectorsAndClassConstants): 334 -> 336
-        self.assertEqual((c['pred compared'], c['pred exact']), (2114, 336))
+        # argument registers kept in an e4 / e2 clause (2026-12-20,
+        # ShallowArguments): 336 -> 347; a4 / a5 at every load (UnsafeLoads):
+        # 347 -> 350.  No exact row lost, no row of either corpus moves back
+        self.assertEqual((c['pred compared'], c['pred exact']), (2114, 350))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1488,6 +1492,171 @@ class TryKind(unittest.TestCase):
         n, bad, dc, meth = self.rule(ts)
         self.assertGreater(n, 100)
         self.assertEqual((bad, dc, meth), ([], [], []))
+
+
+class ShallowArguments(unittest.TestCase):
+    """F6 twelfth milestone (2026-12-20), FINDING 7 of ref/psi3/README.md: an
+    e4 / e2 clause has no frame to give its arguments back from, so nothing
+    that can fail may follow a write of a register below the arity.  The
+    rule is the held compiler's; psi/kl0.py gives the arguments back, so it
+    never showed that espc.py broke it.
+
+    Injection, OBSERVED (2026-12-20): espc.SHALLOW_ARGS False fails
+    test_standins and test_arithmetic, and nothing in the three classes
+    beside this one; the counted boot (ref/psi3/kl0_count.py) stops at
+    instruction 341.  TRY_KIND or LOCAL_CUT False fails test_standins too.
+    """
+
+    @staticmethod
+    def writes(tag, lo, w):
+        """(registers written, whether the instruction can only write)"""
+        op, f = w >> 24, (w >> 16 & 255, w >> 8 & 255, w & 255)
+        if tag == 0x60:
+            return ([lo & 31], True) if lo & 0x80 else ([], False)
+        if tag == 0x20:
+            if 0xa0 <= op <= 0xb7:
+                return [f[0]] + ([f[1]] if op == 0xa1 else []), True
+            if op == 0x21:
+                return [f[1]], True
+            if op == 0x41:
+                return [f[0]], False
+            if op in (0x2b, 0x3b):
+                return [f[1], f[2]], False
+            return [], False
+        if op in (0x27, 0x40, 0x41, 0x42, 0x43, 0x45, 0x46, 0x48, 0x49) or 0x50 <= op <= 0x55:
+            return [f[2]], False
+        if op in (0x25, 0x47):
+            return [f[1]], False
+        roles = next((r for o, r in espc.BUILTINS.values() if int(o, 16) == op), ())
+        return [v for v, r in zip(f, roles) if r == 'out'], False
+
+    def rule(self, ts):
+        """(clauses under e4 / e2, writes of an argument register before the
+        cut, those with something after them that can fail)"""
+        n, moves, bad = 0, 0, []
+        for t in ts:
+            for p in t.preds():
+                if p is None or p.kind not in (0x11, 0x12):
+                    continue
+                on, dirty = False, None
+                for c in sorted(p.cells):
+                    tag, lo, w = c[1], c[2], c[3]
+                    if tag not in (0x20, 0x21, 0x60):
+                        continue
+                    op = w >> 24 if tag != 0x60 else None
+                    if tag == 0x20 and op in (0xe4, 0xe2):
+                        n, on, dirty = n + 1, True, None
+                        continue
+                    if tag == 0x20 and (0xd0 <= op <= 0xde or 0x5f <= op <= 0x7e or op in (0xe0, 0xc0, 0xf0, 0xf1, 0xfe)):
+                        on = False
+                    if not on:
+                        continue
+                    regs, only = self.writes(tag, lo, w)
+                    if dirty is not None and not only:
+                        bad.append((t.id, p.name, p.arity, dirty))
+                        on = False
+                        continue
+                    if any(r < p.arity for r in regs):
+                        moves += 1
+                        dirty = c[0]
+        return n, moves, bad
+
+    def test_held(self):
+        lib = espc.LB.Librarian()
+        lib.load_held(pkgs=espc.PROGRAMS['paragraph'])
+        n, moves, bad = self.rule(lib.templates.values())
+        self.assertGreater(n, 1000)
+        self.assertGreater(moves, 0)
+        self.assertEqual(bad, [])
+
+    def test_standins(self):
+        ts = []
+        for f in sorted(glob.glob(os.path.join(espc.HERE, 'standin', '*.esp'))):
+            with open(f, encoding='utf-8') as fh:
+                ts += espc.compile_text(fh.read(), 'user')[0]
+        n, moves, bad = self.rule(ts)
+        self.assertGreater(n, 1000)
+        self.assertEqual((moves, bad), (0, []))
+
+    def test_arithmetic(self):
+        """X + 1 on a kept argument goes straight to a new register (held
+        pimfep##pimfep_message_log next_position/3 `45 01 01 03`)."""
+        got, failed = espc.compile_text("""class t has
+:a(O, X, Y) :- p(X, Y);
+local
+p(X, Y) :- X + 1 > 9, !, Y = 0;
+p(X, X);
+end.""", 'user')
+        self.assertFalse(failed)
+        cells = [c[3] for p in got[0].preds() if p is not None and p.name == 'p' for c in p.cells if c[1] == 0x21]
+        # X read in A0, the sum in a register from the arity (2) up
+        self.assertEqual(cells[0] >> 8, 0x450001)
+        self.assertGreaterEqual(cells[0] & 0xff, 2)
+
+
+class UnsafeLoads(unittest.TestCase):
+    """F6 twelfth milestone (2026-12-20), FINDING 5 of ref/psi3/README.md: the
+    loads of a Y variable made by put_variable_p (espc.UNSAFE_KEPT has the
+    held counts).
+
+    Injection, OBSERVED (2026-12-20): espc.UNSAFE_KEPT False fails
+    test_standins and test_receiver, and nothing in the three classes
+    beside this one; the counted boot ends the same either way (only its
+    word count moves), so the held compiler's cells are the evidence.
+    """
+
+    @staticmethod
+    def after(ts):
+        """Loads by a2 of a Y variable made by a0 with only a4 / a5 since,
+        and a4 / a5 ones: counts"""
+        c = collections.Counter()
+        for t in ts:
+            for p in t.preds():
+                made = {}
+                for x in sorted(p.cells) if p is not None else ():
+                    if x[1] != 0x20:
+                        continue
+                    op, a, b = x[3] >> 24, x[3] >> 16 & 255, x[3] >> 8 & 255
+                    if op in (0xe4, 0xe2, 0xe0, 0xc4, 0xc2, 0xc0, 0x5f, 0xf0, 0xf1, 0xfe):
+                        made = {}
+                    elif op == 0xa0:
+                        made[b] = 'a0'
+                    elif op == 0x44:
+                        made.pop(a, None)
+                    elif op == 0x22:
+                        made.pop(b, None)
+                    elif op in (0xa2, 0xa4, 0xa5) and b in made:
+                        if made[b] == 'loaded':
+                            c['%02x' % op] += 1
+                        made[b] = 'loaded'
+        return c
+
+    def test_held(self):
+        lib = espc.LB.Librarian()
+        lib.load_held(pkgs=espc.PROGRAMS['paragraph'])
+        c = self.after(lib.templates.values())
+        self.assertGreater(c['a4'], 500)
+        self.assertLess(c['a2'], 20)
+
+    def test_standins(self):
+        ts = []
+        for f in sorted(glob.glob(os.path.join(espc.HERE, 'standin', '*.esp'))):
+            with open(f, encoding='utf-8') as fh:
+                ts += espc.compile_text(fh.read(), 'user')[0]
+        c = self.after(ts)
+        self.assertGreater(c['a4'], 100)
+        self.assertEqual(c['a2'], 0)
+
+    def test_receiver(self):
+        got, failed = espc.compile_text("""class t has
+:a(C) :- :new(#t, O), :b(O, X), :c(O, X);
+end.""", 'user')
+        self.assertFalse(failed)
+        ops = [c[3] >> 16 for p in got[0].preds() if p is not None and p.name == 'a' for c in p.cells
+               if c[1] == 0x20 and c[3] >> 24 in (0xa4, 0xa5)]
+        # :b: O, the receiver, by a4; :c, the last call, its arguments from the
+        # last register down: O, the receiver, by a4, then X by a5
+        self.assertEqual([o >> 8 for o in ops], [0xa4, 0xa4, 0xa5])
 
 
 class SmallVectorsAndClassConstants(unittest.TestCase):
@@ -1619,7 +1788,8 @@ end.'''
         cid = 'kappa##pb_status_window'
         rows = {x[1]: x[2] for x in r['rows'] if x[0] == cid and '#' in x[1]}
         self.assertEqual(rows, {'get_number/3.35#1 12': 'moves and environment',
-                                'get_number/3.35#1#1 12': 'registers',
+                                # ('registers' until ShallowArguments, 2026-12-20)
+                                'get_number/3.35#1#1 12': 'exact',
                                 'get_font/3.35#1 12': 'moves and environment',
                                 'get_font/3.35#1#1 12': 'other'})
         ht, t = lib.templates[cid], r['templates'][cid]
@@ -2177,7 +2347,9 @@ end.'''
         # e4 or c4 by the held rule and d0 in a local (2026-12-19, TryKind):
         # 2,022 -> 2,220 exact (198 from moves and environment; 90 more of
         # those -> registers; no row moves the other way)
-        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2235))      # 2,220 -> 2,235: SmallVectorsAndClassConstants
+        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2284))
+        # 2,220 -> 2,235: SmallVectorsAndClassConstants; -> 2,275:
+        # ShallowArguments; -> 2,284: UnsafeLoads; none lost
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])

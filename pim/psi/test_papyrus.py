@@ -136,7 +136,8 @@ def live():
 # execute has written "fail!" and the main editor waits for a key
 WAIT = 'would suspend: no process is ready: <simpos##process> is suspended'
 WAITING = ['simpos##process:suspend/2 + dispatcher @4', 'simpos##stream @78',
-           'simpos##stream @54', 'simpos##editor_command_interpreter @291',
+           # (@291 before espc.SHALLOW_ARGS, 2026-12-20: the same instruction)
+           'simpos##stream @54', 'simpos##editor_command_interpreter @293',
            'simpos##editor_command_interpreter @de', 'papyrus##main_editor_window @f2']
 
 

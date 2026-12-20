@@ -117,7 +117,7 @@ class TestIpl(unittest.TestCase):
         # post_queue (standin/post_queue.esp, its add an O(1) push;
         # MEASURED by putting only that file and fep_bridge.py into a
         # bd2704f8 tree)
-        self.assertEqual(r['ipl_steps'], 1843457)
+        self.assertEqual(r['ipl_steps'], 1843459)
         self.assertEqual(psi.opened, ['>sys>csp>PIMOS.DIR>pimm_ipl.kbn'])
         # the first two are build()'s create/8 (P5b step 5, 2026-12-03)
         self.assertEqual(psi.requests, [('allocate_kl1_network_area', 0, 3, 13),

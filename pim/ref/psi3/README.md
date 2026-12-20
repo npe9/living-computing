@@ -1990,11 +1990,11 @@ stood in (OURS).
 | `paragraph##predicate_bottom_icon` draw_box/7, call to return | 109, 13 kinds | 195 (28 distinct) | 0 differences |
 | `paragraph##array_index_buffer` get_at/7, call to return: three shallow clauses, a failure that undoes a binding, a call, recursion | 154, 22 kinds | 660 (109 distinct) | 0 differences; the two rows asked for |
 | the held census, 530 methods of ICOT's compiled code, a fresh PU each | 28,504, 98 kinds | 196,250 (657 distinct) | **433 end as kl0.py ends with nothing stepped over**; 89 more end alike only because the model's store stands for one the held words refuse (FINDING 1: there the microcode takes an exception and kl0.py goes on); 5 differ (FINDING 2); 3 stop |
-| our recreated SIMPOS's boot, `boot_process` to the quiet moment after Login PIMOS | 64,633, 95 kinds | 289,062 (820 distinct) | every instruction compared is equal; 169 `stSLOT` are not run to their end (FINDING 1); 192 shallow failures need our give-back of the argument registers (FINDING 7) |
+| our recreated SIMPOS's boot, `boot_process` to the quiet moment after Login PIMOS | 64,678, 95 kinds | 289,203 (820 distinct) | every instruction compared is equal; 169 `stSLOT` are not run to their end (FINDING 1) |
 
-On kl0.py alone the boot needs 64,800 instructions to that moment (27,096
-to the first quiet moment, the login window). The run takes 64,802, two
-more by FINDING 3's longer chain: 64,633 on held words and 169 stores.
+On kl0.py alone the boot needs 64,845 instructions to that moment (27,097
+to the first quiet moment, the login window). The run takes 64,847, two
+more by FINDING 3's longer chain: 64,678 on held words and 169 stores.
 The stop is the model's own: every process waits, and PIMOS is not attached to this run.
 The arguments of the two paragraph methods are OURS (predicate_top_icon's
 draw_box/7 has the same cells as predicate_bottom_icon's, so it is not a
@@ -2053,25 +2053,31 @@ boot, 119.
    3,300 have it). (d) GVCT with its size for vectors of 4-6 (held: GVCT
    only from 7 on, 204 of 204). Exact rows: paragraph 300 -> 336, kappa2
    2,022 -> 2,235, none lost.
-5. **Open: espc's a2 after a4.** For a variable made by PVARP the held
-   compiler loads it by a4 (PLVAL) at every later use and by a5 in the last
-   call; ours uses a4 once and then a2 (PVALP), whose one row copies the
-   cell as it is. The boot does not show a fault from it. Not changed.
+5. **espc's a2 after a4: fixed (2026-12-20, `espc.UNSAFE_KEPT`).** A Y
+   variable made by PVARP (a0) is loaded by a4 every time, until a 44 or a
+   22 of it, then by a2; before a call that gives the environment back an
+   argument is loaded by a5 and a send's receiver by a4. Held loads after an
+   a0 (MEASURED): after a4 / a5 only, a4 2,794, a5 354, a2 3; after a 44 or
+   22, a2 95 of 95; before 62 / 75, an argument a5 1,729 against a4 6, the
+   receiver a4 324 of 324. Exact rows 347 -> 350 and 2,275 -> 2,284, none
+   lost. The boot ends the same either way, so it does not decide this.
 6. **value_to_tag** (ALF 2, EM2 10) puts the ALU input's value into the tag
    of the DESTINATION's old word (HELD: 18c3-18c4, 287c-287d, 29c8-29c9;
    run at 26a2). `ref/pu` keeps the input's own value, which F4 notes as not
    discriminated (147d / 147f). For F4 to look at; `ref/pu` is not changed.
 
-7. **espc overwrites argument registers where the held compiler never
-   does.** A shallow clause (e4 / e2) makes no frame. Of the held compiler's
-   6,656 such clauses none writes a register below the arity and can then
-   fail before its cut; of espc's 1,126, 146 do (MEASURED, a static scan).
-   The held words show no give-back (0d41-0d44, 08c5-08cd), so a PSI-III may
-   not give them back, and our code would then go wrong. kl0.py gives them
-   back, and so does this run, as a stand-in (OURS): it changed a register
-   at 192 shallow failures of the boot and at none of the held census's 604.
-   The fault is espc's (guards should use registers from the arity up); not
-   fixed, since it moves offsets and step pins in many files.
+7. **espc overwrote argument registers where the held compiler never does:
+   fixed (2026-12-20, `espc.SHALLOW_ARGS`).** A shallow clause (e4 / e2)
+   makes no frame. Of the held compiler's 6,656 such clauses none writes a
+   register below the arity and can then fail before its cut (157 move a
+   value into one, each with nothing after it that can fail); arithmetic on
+   an argument goes straight to a register from the arity up (143 of 143).
+   Of espc's 1,126, 146 broke this (MEASURED, a static scan), and kl0.py
+   hides it: it gives the registers back. The held words show no give-back
+   (0d41-0d44, 08c5-08cd). espc now writes no argument register before the
+   cut, the boot needs none given back (it needed 192), and the stand-in
+   that gave them back is gone: such a failure now stops the run. Exact
+   rows 336 -> 347 and 2,235 -> 2,275, none lost, no row moved back.
 
 ### What PIM/m taught
 
@@ -2096,30 +2102,29 @@ boot, 119.
   ('plval_one_row'), and only our espc cells show it. With
   only the first, this milestone first read "an operand register is written
   back dereferenced"; that reading is withdrawn, nothing needs it.
-- OURS: the argument registers are given back at a shallow failure
-  ('areg_off'), and special register 1 is the mask of those in use
-  ('amask_off'): FINDING 7. INFERENCE: UTRVAR's MDR1 is R12 ('utrvar_off'); CNDF 4 is "same tag".
+- INFERENCE: special register 1 is the mask of the argument registers in
+  use ('amask_off', shown on our espc cells only); UTRVAR's MDR1 is R12 ('utrvar_off'); CNDF 4 is "same tag".
 - OURS: addresses, the trail buffer's layout, trail words read as cleared,
   the interrupt words 1-1f and 30 zero.
 
-### Injections, OBSERVED (`kl0_count.py --inject`, 2026-12-19)
+### Injections, OBSERVED (`kl0_count.py --inject`, 2026-12-20)
 
-51, 37 caught. In brackets: the boot's instruction count at its stop.
+52, 38 caught. In brackets: the boot's instruction count at its stop.
 
 - **Caught on code ICOT's compiler made** (a paragraph method, the census,
   or a held class on the boot): trb_undo_off, trb_push_off, trb_reset_off,
   r04_plain, v2t_own_value (get_at/7 only), utrvar_off, mar_tag_off and
-  jump1_4_off (census only), other_target (61,516, in a held pimfep class;
+  jump1_4_off (census only), other_target (61,561, in a held pimfep class;
   one instruction), the seeds seed_areg, seed_frame, seed_ycell, and the
   rules ends, cancel2 (the boot at 5), jmpf8, shl, sub1,
   alf_ovf, ADF3, TAG_TO_VALUE, END_DROPS_MSTK, MULTIWAY_JR,
   SPECIAL_DST_WRBF, PRIOR, cancelm.
 - **Caught only on cells our espc.py made**, so weaker evidence for the
-  microcode reading: same_tag_off (35,361), areg_off (342), amask_off
-  (35,363), plval_one_row (1,307; the census only runs other words),
-  commit_off (380), ststelm_index (522), rule:sr (303),
-  rule:LOAD_JR (307). The compiler's own four: espc_class_loc (245),
-  espc_try_f (312), espc_local_dc (362), espc_gvct (27,911).
+  microcode reading: same_tag_off (35,372), amask_off (35,374),
+  plval_one_row (1,307; the census only runs other words), commit_off (379), ststelm_index (522), rule:sr (303),
+  rule:LOAD_JR (307). The compiler's own six: espc_class_loc (245),
+  espc_try_f (312), espc_shallow (341), espc_local_dc (362), espc_gvct
+  (27,912), and espc_unsafe, which moves only the word count.
 - **Not caught, the words run** (boot counts): eq_value_only, JR_PLUS_N
   (67), CASE_OLD_TDAR (43), SPECIAL_DST (7), ALU_CONST_EM2_SHARED (3).
 - **Not caught, no word of the rule runs on the boot**: carry, sra, alf_eq,
@@ -2130,10 +2135,15 @@ boot, 119.
 The espc rules' unit tests (`psi/test_espc.py`), each flag off: TRY_KIND and
 LOCAL_CUT fail TryKind.test_standins; VEC_SIZED fails
 SmallVectorsAndClassConstants.test_ours; CLASS_LOC fails
-test_class_constant_argument. CLASS_LOC also moved code offsets pinned in
-test_disc, test_icotext, test_gog_esp and test_sum and added 6 steps in test_csp_pmp and 1 in
-test_csp_impl:
-the old pins hold with it off, and the instructions at the pins are the same.
+test_class_constant_argument. SHALLOW_ARGS fails ShallowArguments'
+test_standins and test_arithmetic, UNSAFE_KEPT UnsafeLoads' test_standins
+and test_receiver (TRY_KIND and LOCAL_CUT fail ShallowArguments'
+test_standins too). Pins moved, offsets and step counts only, the
+instructions there the same and the old pins holding with the flag off: by
+CLASS_LOC in test_disc, test_icotext, test_gog_esp, test_sum (offsets),
+test_csp_pmp (+6 steps) and test_csp_impl (+1); by SHALLOW_ARGS in
+test_papyrus (an offset), test_csp_impl (+2, +4) and test_csp_ipl (+2); by
+UNSAFE_KEPT none.
 
 ### Next (twelfth milestone)
 

@@ -113,7 +113,9 @@ STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
 # now make (standin/basic_window.esp; MEASURED, the stop the same)
 # (one step more since 2026-12-19: the LOCelm after a class constant,
 # espc.CLASS_LOC; with it off 16610399 holds)
-BOOT_STEPS = 16610400
+# (16610400 before espc.SHALLOW_ARGS, 2026-12-20: moves after the cut; the
+# old count holds with it off)
+BOOT_STEPS = 16610404
 
 
 def impl_run():
@@ -158,7 +160,7 @@ class TestImpl(unittest.TestCase):
         # post_queue (standin/post_queue.esp: the FIFO's order unchanged,
         # its add an O(1) push; MEASURED by putting only that file into a
         # bd2704f8 tree)
-        self.assertEqual(r['steps'], 14714535)
+        self.assertEqual(r['steps'], 14714537)
         psi = r['psi']
         self.assertEqual(psi.opened, [I.IMPL_FILE1])
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('impl'))])

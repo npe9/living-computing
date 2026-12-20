@@ -350,20 +350,14 @@ class CPU(K0.KL0PU):
             c['flags'] = dict(c['flags'], SUSPF=False)
         if PU.bit(x, 18) and f(x, 'EM1') in (1, 0x11):
             ALF_OP[0] = alu_op(x)
-        if PU.bit(x, 18) and f(x, 'EM1') == 2 and f(x, 'EM2') & 31 == 3 and self.flags['COL'] \
-                and 'areg_off' not in INJ:
-            # (7) OURS, not a reading of the microcode: the shallow failure
-            # gives back the argument registers as FTRYM found them.  No word
-            # of FTRYM reads its operand n (0d41-0d44) and none of the shallow
-            # failure (08c5-08cd) writes an A register.  Only espc.py's code
-            # needs it: of the held compiler's 6,656 shallow clauses none
-            # overwrites an argument register and can then fail (MEASURED, a
-            # static scan; espc's: 146 of 1,126), so held code does not say
-            # whether the machine does this.  `given' counts the failures
-            # where it changed a register
-            if LOCK[0] is not None and any(self.an.get(i) != w for i, w in self.flags['ASAVE']):
-                LOCK[0].given += 1
-            c['reg_writes'] = list(c['reg_writes']) + [(('A', i), w) for i, w in self.flags['ASAVE']]
+        if PU.bit(x, 18) and f(x, 'EM1') == 2 and f(x, 'EM2') & 31 == 3 and self.flags['COL']:
+            # (7) the shallow failure.  No word of FTRYM reads its operand n
+            # (0d41-0d44) and none of the failure (08c5-08cd) writes an A
+            # register, so the held words do not give the arguments back; the
+            # held compiler never needs it (0 of 6,656 shallow clauses) and
+            # espc.py no longer does (SHALLOW_ARGS).  Code that does stops
+            if any(self.an.get(i) != w for i, w in self.flags['ASAVE']):
+                raise Gap('a shallow failure after a write of an argument register: nothing gives it back')
         ccf = f(x, 'CCF')
         if ccf == 5:            # undo
             if not self.trb:
@@ -856,7 +850,6 @@ class Lock(object):
         self.words = self.ours_words = 0
         self.dropped = self.redeep = 0
         self.refused, self.values = collections.Counter(), collections.Counter()
-        self.given = 0
         self.ctx_made = self.deepened = self.chains = 0
         self.upcs = set()
         self.where = ''
@@ -2152,22 +2145,21 @@ def summary(which='all'):
         rows = run_held()
         c = collections.Counter(r[3] or r[4].split(':')[0] for r in rows)
         alike = [r for r in rows if r[3]]
-        out.append('held census: %s; %d of %d end alike with no store refused; %d instructions of %d kinds, %d held words, %d distinct; %d stores refused; %d failures needed an argument register given back' % (
+        out.append('held census: %s; %d of %d end alike with no store refused; %d instructions of %d kinds, %d held words, %d distinct; %d stores refused' % (
             ', '.join('%s %d' % x for x in sorted(c.items())), sum(not r[5].refused for r in alike),
             len(alike), sum(r[5].n for r in rows),
             len(set().union(*(set(r[5].kinds) for r in rows))), sum(r[5].words for r in rows),
-            len(set().union(*(set(r[5].upcs) for r in rows))), sum(sum(r[5].refused.values()) for r in rows),
-            sum(r[5].given for r in rows)))
+            len(set().union(*(set(r[5].upcs) for r in rows))), sum(sum(r[5].refused.values()) for r in rows)))
     if which != 'held':
         k, why, idle = run_simpos()
         out.append('our recreated SIMPOS: %d instructions of %d kinds, %d held words, %d distinct; combined steps %d;'
-                   ' Python models %d; stores refused %d; argument registers given back %d; every clause %d; quiet at %s; %s' % (
+                   ' Python models %d; stores refused %d; every clause %d; quiet at %s; %s' % (
                        k.n, len(k.kinds), k.words, len(k.upcs), sum(k.ours.values()), sum(k.models.values()),
-                       sum(k.refused.values()), k.given, k.chains, ' '.join(str(i[0]) for i in idle), why[:230]))
+                       sum(k.refused.values()), k.chains, ' '.join(str(i[0]) for i in idle), why[:230]))
     return out
 
 
-# --check, 2026-12-19
+# --check, 2026-12-20
 PINS = [
     'paragraph##predicate_bottom_icon draw_box/7: returns a list of 6; 109 instructions, 13 kinds, 195 '
     'held words, 28 distinct',
@@ -2175,20 +2167,20 @@ PINS = [
     'words, 109 distinct',
     'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
     '522 end alike with no store refused; 28504 instructions of 98 kinds, 196250 held words, 657 '
-    'distinct; 192 stores refused; 0 failures needed an argument register given back',
-    'our recreated SIMPOS: 64633 instructions of 95 kinds, 289062 held words, 820 distinct; combined '
-    'steps 1276; Python models 737; stores refused 169; argument registers given back 192; every '
-    'clause 1; quiet at 27056 64633; would suspend: no process is ready: <simpos##process> is suspended',
+    'distinct; 192 stores refused',
+    'our recreated SIMPOS: 64678 instructions of 95 kinds, 289203 held words, 820 distinct; combined '
+    'steps 1276; Python models 737; stores refused 169; every clause 1; quiet at 27057 64678; would '
+    'suspend: no process is ready: <simpos##process> is suspended',
 ]
 
 
-ESPC = {'espc_try_f': 'TRY_KIND', 'espc_local_dc': 'LOCAL_CUT', 'espc_class_loc': 'CLASS_LOC',
+ESPC = {'espc_shallow': 'SHALLOW_ARGS', 'espc_unsafe': 'UNSAFE_KEPT', 'espc_try_f': 'TRY_KIND', 'espc_local_dc': 'LOCAL_CUT', 'espc_class_loc': 'CLASS_LOC',
         'espc_gvct': 'VEC_SIZED'}
 
 
 def injections():
     install_rules()
-    return ['eq_value_only', 'same_tag_off', 'trb_undo_off', 'trb_reset_off', 'trb_push_off', 'areg_off',
+    return ['eq_value_only', 'same_tag_off', 'trb_undo_off', 'trb_reset_off', 'trb_push_off',
             'amask_off', 'plval_one_row', 'utrvar_off', 'commit_off', 'mar_tag_off', 'jump1_4_off',
             'ststelm_index', 'v2t_own_value', 'r04_plain', 'other_target'] + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]

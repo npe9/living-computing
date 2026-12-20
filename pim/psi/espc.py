@@ -1922,6 +1922,7 @@ class Regs:
         self.where = {}           # var name -> register (temporaries and cached Y)
         self.remaining = collections.Counter()   # uses left in the chunk
         self.pending = set()      # argument registers of the chunk's call not yet placed
+        self.floor = 0            # the lowest register that may be written (SHALLOW_ARGS)
 
     def live(self, r):
         h = self.holder.get(r)
@@ -1934,7 +1935,8 @@ class Regs:
         return False              # a cached Y copy can always be reloaded
 
     def free(self, r):
-        return not self.live(r)
+        """R may be overwritten."""
+        return r >= self.floor and not self.live(r)
 
     def lowest(self, avoid=()):
         """The lowest free register not in AVOID, for the caller to WRITE.
@@ -1946,7 +1948,7 @@ class Regs:
         of the variable took the new contents: slotset's slot-name put
         (window_pane create/7, `add on w`) and a built-in's output bound
         to a constant (vector_element(V, 0, 5) gave W the element)."""
-        r = 0
+        r = self.floor
         while not self.free(r) or r in avoid:
             r += 1
         self.evict(r)
@@ -1974,8 +1976,20 @@ class PredCompiler:
     def __init__(self, cc, pred):
         self.cc, self.pred = cc, pred
         self.asm = Asm()
+        self.shallow = False
 
     def compile(self):
+        self.emit()
+        if SHALLOW_ARGS and self.shallow:
+            # every clause but the last commits (commits(), which no register
+            # choice changes): again, with the argument registers kept
+            self.asm = Asm()
+            self.emit(len(self.pred.clauses) - 1)
+        return self.asm
+
+    def emit(self, keep=0):
+        """The predicate's items; the first KEEP clauses write no argument
+        register before their cut (SHALLOW_ARGS)."""
         cl = self.pred.clauses
         n = len(cl)
         labels = [self.asm.label() for _ in cl]
@@ -1997,7 +2011,8 @@ class PredCompiler:
                     self.asm.choice(0xe2, 0, labels[i + 1])
                 else:
                     self.asm.pmi(0xe0)
-            ClauseCompiler(self, c).compile()
+            ClauseCompiler(self, c, self.pred.arity if i < keep else 0).compile()
+        self.shallow = n > 1
         if TRY_KIND and n > 1 and (self.pred.kind in (0x25, 0x35, 0x26, 0x27, 0x36, 0x37)
                                    or not all(self.commits(j, k) for j, k in zip(tries, tries[1:]))):
             for j in tries:
@@ -2006,7 +2021,7 @@ class PredCompiler:
                     self.asm.items[j] = ('choice', it[1] - 0x20) + it[2:]
                 else:
                     self.asm.items[j] = it[:3] + (it[3] - 0x20000000,)
-        return self.asm
+            self.shallow = False
 
     def commits(self, j, k):
         """The clause whose try is items[J] (the next one's is items[K]) cuts
@@ -2049,11 +2064,51 @@ CLASS_LOC = True
 VEC_SIZED = True
 
 
+# an e4 / e2 clause writes no argument register while it can still fail: the
+# choice is shallow, no frame holds the arguments, and the held control words
+# do not give them back (ref/psi3/README.md, twelfth milestone, FINDING 7).
+# MEASURED over the held packages: of 6,656 e4 / e2 clauses 157 write a
+# register below the arity before the cut, each by a move (pmi 21) with
+# nothing after it that can fail, and arithmetic on an argument goes straight
+# to a register from the arity up (143 of 143).  Here none is written before
+# the cut.  psi/kl0.py gives the arguments back, so it runs the two alike.
+# False: the lowest free register, as before (injection 'espc_shallow')
+SHALLOW_ARGS = True
+# a Y variable made by put_variable_p (pmi a0) is loaded by a4 (PLVAL) every
+# time, not only the first, until a unify_local_value (44) or get_value_p (22)
+# of it: then by a2.  In the chunk before a call that gives the environment
+# back (62, 75) an argument is loaded by a5, but a send's receiver by a4.
+# MEASURED on the held packages, loads after an a0: after a4 / a5 only, a4
+# 2,794, a5 354, a2 3; after a 44 or 22, a2 95, a4 and a5 none; before 62 / 75
+# an argument a5 1,729 against a4 6, the receiver a4 324 against a5 none.  The
+# held PVALP (a2) has one row, which copies the cell as it is.  psi/kl0.py
+# runs the three alike.  False: a4 / a5 once, then a2, as before (injection
+# 'espc_unsafe')
+UNSAFE_KEPT = True
+
+
 class ClauseCompiler:
-    def __init__(self, pc, clause):
+    def __init__(self, pc, clause, floor=0):
+        self.floor = floor
         self.pc, self.cc, self.asm = pc, pc.cc, pc.asm
         self.clause = clause
         self.arity = pc.pred.arity
+
+    def loaded(self, name):
+        """Y variable NAME was loaded by a4 / a5 (or copied)"""
+        if not UNSAFE_KEPT:
+            self.unsafe.discard(name)
+
+    def settled(self, name):
+        """Y variable NAME was unified by 44 or 22"""
+        if UNSAFE_KEPT:
+            self.unsafe.discard(name)
+
+    def local_op(self, name, last, receiver=False):
+        """The load of Y variable NAME as a call's argument"""
+        if name not in self.unsafe:
+            return 0xa2
+        return 0xa5 if last and self.env and not (receiver and UNSAFE_KEPT) else 0xa4
 
     def loose_unbound(self, name):
         """KNOV (to_reg): NAME is in no head argument and every goal that
@@ -2094,7 +2149,7 @@ class ClauseCompiler:
         self.env = False
         self.pending_perm = {}     # head arguments to save in Y at the allocate
         self.seen = set()          # variables already initialised
-        self.unsafe = set()        # Y variables first made by put_variable_p, not yet used
+        self.unsafe = set()        # Y variables first made by put_variable_p (UNSAFE_KEPT)
         self.after_call = False
 
     def _order(self, occ):
@@ -2131,6 +2186,7 @@ class ClauseCompiler:
     # -- the chunk's register state ----------------------------------------
     def new_chunk(self, k, call=None):
         self.R = Regs()
+        self.R.floor = self.floor
         for name, n in self.counts.get(k, {}).items():
             if name not in self.y:
                 self.R.remaining[name] = n
@@ -2199,6 +2255,7 @@ class ClauseCompiler:
 
     def cut(self, i, last):
         goals = self.clause.goals
+        self.floor = self.R.floor = 0          # committed
         if i + 1 < len(goals) and goals[i + 1].kind == 'fail' and i + 2 == len(goals):
             self.asm.pmi(0xd5)                     # !, fail
             return 'stop'
@@ -2383,6 +2440,7 @@ class ClauseCompiler:
                     else:
                         self.ensure_env()
                         a.pmi(0x44, self.y[name])
+                        self.settled(name)
                 else:
                     if name not in self.seen:
                         self.seen.add(name)
@@ -2457,7 +2515,7 @@ class ClauseCompiler:
                 self.ensure_env()
                 r = pick()
                 op = 0xa4 if name in self.unsafe else 0xa2
-                self.unsafe.discard(name)
+                self.loaded(name)
                 a.pmi(op, r, self.y[name])
                 R.set(r, ('perm', name))
                 return r
@@ -2668,8 +2726,8 @@ class ClauseCompiler:
         # LABEL: OURS (the register forms are witnessed, blt 40-43 below;
         # no held cell shows an immediate above 255, so none is emitted)
         if y[0] == 'int' and 0 <= y[1] <= 255:
-            r = self.dest(x, prefer, avoid)
-            self.asm.blt(imm[op], r, y[1], r)
+            xr, r = self.source_dest(x, prefer, avoid)
+            self.asm.blt(imm[op], xr, y[1], r)
             return r
         if op in ('-', '+', '*'):
             # blt 41 subtract and blt 40 add (step 3c), both witnessed
@@ -2688,9 +2746,9 @@ class ClauseCompiler:
             # paragraph##receiver send/7, `C*Elm*4 + C`, 2026-11-25)
             if not (y[0] == 'var' and held in (('var', y[1]), ('pvar', y[1]))):
                 self.R.set(yr, ('val', 'rhs'))
-            r = self.dest(x, prefer, avoid)
+            xr, r = self.source_dest(x, prefer, avoid)
             self.R.set(yr, held)
-            self.asm.blt({'-': 0x41, '+': 0x40, '*': 0x42}[op], r, yr, r)
+            self.asm.blt({'-': 0x41, '+': 0x40, '*': 0x42}[op], xr, yr, r)
             self.consume(y, yr)
             return r
         if op == '/':
@@ -2703,9 +2761,9 @@ class ClauseCompiler:
             held = self.R.holder.get(yr)
             if not (y[0] == 'var' and held in (('var', y[1]), ('pvar', y[1]))):
                 self.R.set(yr, ('val', 'rhs'))
-            r = self.dest(x, prefer, avoid)
+            xr, r = self.source_dest(x, prefer, avoid)
             self.R.set(yr, held)
-            self.asm.blt(0x43, r, yr, r)
+            self.asm.blt(0x43, xr, yr, r)
             self.consume(y, yr)
             return r
         raise CompileRefusal('arithmetic X%sY' % op, 'on two registers')
@@ -2790,6 +2848,20 @@ class ClauseCompiler:
         self.asm.blt(0x47, r, out, 0)
         R.set(out, ('val', 'arith'))
         return out
+
+    def source_dest(self, x, prefer, avoid):
+        """(the register X is read from, the register the result goes to):
+        dest(), but an argument register that must be kept (SHALLOW_ARGS) is
+        read where it is, without a copy first (held: `45 01 01 03`)."""
+        R = self.R
+        if x[0] == 'var' and x[1] not in self.y and x[1] in self.seen and R.where[x[1]] < R.floor:
+            r = R.where[x[1]]
+            self.use(x[1])
+            d = prefer if prefer is not None and R.free(prefer) else R.lowest(avoid)
+            R.set(d, ('val', 'arith'))
+            return r, d
+        r = self.dest(x, prefer, avoid)
+        return r, r
 
     def dest(self, x, prefer, avoid):
         """A register holding X's value that may be overwritten (the
@@ -3106,6 +3178,7 @@ class ClauseCompiler:
                     R.set(r, ('perm', name))
                 else:
                     self.asm.pmi(0x22, r, self.y[name])
+                    self.settled(name)
                     R.drop(r)
                 return
             if name not in self.seen:
@@ -3179,7 +3252,7 @@ class ClauseCompiler:
                     self.use(y[1])
                 r = self.R.where[y[1]]
                 self.seen.add(name)
-                if self.R.free(r):
+                if not self.R.live(r):
                     self.R.set(r, ('var', name))
                     self.use(name)
                 else:
@@ -3197,6 +3270,7 @@ class ClauseCompiler:
             if y[1] in self.y:
                 self.ensure_env()
                 self.asm.pmi(0x22, rx, self.y[y[1]])
+                self.settled(y[1])
             else:
                 self.asm.pmi(0x23, rx, self.R.where[y[1]])
                 self.use(y[1])
@@ -3207,6 +3281,7 @@ class ClauseCompiler:
             if x[0] == 'var' and x[1] in self.y and x[1] not in self.pending_perm:
                 self.ensure_env()
                 self.asm.pmi(0x22, r, self.y[x[1]])
+                self.settled(x[1])
                 self.R.drop(r)
                 return
             hy = self.R.holder.get(r)
@@ -3291,7 +3366,7 @@ class ClauseCompiler:
                 if name in self.y:
                     cached = R.where.get(name)
                     if cached == i and name in self.seen and R.holder.get(i) == ('perm', name):
-                        self.unsafe.discard(name)
+                        self.loaded(name)
                         R.set(i, ('val', 'arg'))
                         continue
                     self.clear_way(i, n)
@@ -3304,9 +3379,8 @@ class ClauseCompiler:
                         if cached is not None and cached != i and R.holder.get(cached) == ('perm', name):
                             a.pmi(0xa3, i, cached)
                         else:
-                            op = (0xa5 if last and self.env else 0xa4) if name in self.unsafe else 0xa2
-                            a.pmi(op, i, self.y[name])
-                        self.unsafe.discard(name)
+                            a.pmi(self.local_op(name, last, g.kind == 'send' and i == n - 1), i, self.y[name])
+                        self.loaded(name)
                     R.set(i, ('val', 'arg'))
                     continue
                 if name not in self.seen:
