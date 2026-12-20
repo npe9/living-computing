@@ -2038,6 +2038,15 @@ TRY_KIND = True
 # F6 twelfth milestone: a local predicate's neck cut is d0, not dc (cut
 # above).  False: dc, as before (injection 'espc_local_dc')
 LOCAL_CUT = True
+# the same milestone: blt 25 after every class constant (to_reg).  False:
+# only after a send's receiver, as before (injection 'espc_class_loc')
+CLASS_LOC = True
+# a vector of 0-6 elements in a head or an explicit unification is GVCT0-GVCT6
+# (pmi 30-36), never GVCT with its size (pmi 37): MEASURED, 3,655 sized and 204
+# of size 7 or more in the held classes, none smaller.  The held microcode's
+# GVCT compares a size word and refuses the short vectors' tags 11-16
+# (injection 'espc_gvct')
+VEC_SIZED = True
 
 
 class ClauseCompiler:
@@ -2337,10 +2346,8 @@ class ClauseCompiler:
             self.unify_seq([car, cdr], later, list_cdr=True)
         elif k == 'vec':
             n = len(v[1])
-            if n == 2:
-                a.pmi(0x32, r)
-            elif n == 3:
-                a.pmi(0x33, r)
+            if n < 7 if VEC_SIZED else n in (2, 3):
+                a.pmi(0x30 + n, r)
             else:
                 a.pmi(0x37, r, 0, n)
             self.unify_seq(v[1], later)
@@ -2506,8 +2513,16 @@ class ClauseCompiler:
             return r
         if k == 'class':
             r = pick()
+            # the constant is a location; LOCelm (blt 25) reads the object
+            # through it.  MEASURED (F6 twelfth milestone, 2026-12-19): of
+            # the 3,300 class constants the held classes put, 3,298 have
+            # blt 25 on the same register next (the other two are passed as
+            # they are, pimscsi##pseudo_scsi); syspsi's SLOT, stSLOT and
+            # send take the exception on the constant itself
             a.pool(0xa9, r, pool_term(v))
             self.cc.ref(v[1])
+            if CLASS_LOC:
+                a.blt(0x25, r, r, 0)
             R.set(r, ('val', id(v)))
             return r
         if k == 'codepred':

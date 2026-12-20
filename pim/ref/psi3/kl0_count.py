@@ -385,6 +385,19 @@ class CPU(K0.KL0PU):
     def save_args(self, n):
         """FTRYM / FTRY's hardware half (reading (7), OURS)."""
         self.flags['ASAVE'] = tuple((i, self.an[i]) for i in range(n) if i in self.an)
+        self.r[0xe] = (0, (1 << n) - 1 if 'amask_off' not in INJ else 0)
+
+    def read_sel(self, upc, x, sel, bus=1):
+        if sel == 0xe and bus == 1 and not PU.bit(x, mekbn.WRB_BIT):
+            # (9) a special-register read (rassy's SC1F e, the number EM1).
+            # Number 1 is the mask of the argument registers in use:
+            # FTRYM keeps it (0d43), the shallow failure writes it back to
+            # R07 (08c8-08cd) and 68fc-690f saves the registers whose bit
+            # it has (INFERENCE); FTRYM's operand n gives it (OURS)
+            k = mekbn.field(x, 'EM1')
+            if k != 1:
+                raise PU.Unmodelled(upc, 'special register %02x read' % k)
+        return K0.KL0PU.read_sel(self, upc, x, sel, bus)
 
     def reg(self, n):
         if n not in self.an:
@@ -503,7 +516,7 @@ def sstage(pu, idx, v):
             elif op == 0x29:
                 wr[MDR2] = (REF, (pc + _s16(v)) & M32)
             elif op == 0x37:
-                wr[MDR2] = (0, b)
+                wr[MDR2] = (0, v & 0xffff)
             if op not in (0x27, 0x29) and (d[0] & 63) != nc['EMO2'] | (0x10 if 0x30 <= op <= 0x37 else 0) & 0:
                 start |= 4
                 if op == 0x2a:
@@ -764,7 +777,7 @@ class Lock(object):
         self.ours, self.models = collections.Counter(), collections.Counter()
         self.words = self.ours_words = 0
         self.dropped = self.redeep = 0
-        self.ctx_made = 0
+        self.ctx_made = self.deepened = 0
         self.upcs = set()
         self.where = ''
 
@@ -1194,9 +1207,9 @@ class Lock(object):
             pu.r[0x1c] = (REF, HEAP0)
             pu.r[0x1b] = (REF, 0)       # 72bc's count of the words taken
         pu.flags.update({'COL': False, 'SUSPF': True, 'PMPF': False, 'WMODE': False, 'exsw00': False,
-                         'sw00': False, 'sw01': False, 'sw02': False, 'CGCF': False, 'ASAVE': ()})
+                         'sw00': False, 'sw01': False, 'sw02': False, 'CGCF': False, 'interrupt': False, 'ASAVE': ()})
         for ch in m.stack:
-            c.choices[id(ch)] = (LSTK, ch)
+            c.choices[id(ch)] = (LSTK, ch, 0, ())
         if m.env is not None:
             raise Gap('a context that starts inside an environment')
         self.pos = self.addr(m.pc)
@@ -1405,9 +1418,11 @@ def prepare_slot(self, m, cell, xs):
 def prepare_send(self, m, code, off, cell, xs, nxt):
     """The receiver's method table holds the selector and where it goes."""
     sel = code.cells.get(off + 1)
-    recv = deref(xs[cell[3] >> 16 & 255])
+    self.target(m, deref(xs[cell[3] >> 16 & 255]), code.sym(sel[3]), sel[2], nxt)
+
+
+def target(self, m, recv, name, arity, nxt):
     sec = 'class' if isinstance(recv, ClassRef) else 'instance'
-    name, arity = code.sym(sel[3]), sel[2]
     self.direct = None
     self.objaddr(recv)
     if self.entered is not None and not isinstance(nxt[0], Syn) and nxt[0].preds.get(nxt[1]) is self.entered \
@@ -1422,7 +1437,7 @@ def prepare_send(self, m, code, off, cell, xs, nxt):
             self.stub_top += OP_CELLS
         self.entry = b
         val = (CODE, b)
-    self.table_add(recv.cid, sec, 'm', self.word_of(code, sel), val)
+    self.table_add(recv.cid, sec, 'm', (ATOM, arity << 24 | self.atom(name)), val)
 
 
 def model_call(self, m, tl, xs, env, ys):
@@ -1493,7 +1508,7 @@ def after(self, m, op, kind, stack, env, ys, tl, writes, tail, r2, rd, S0, s0, r
     if op in (0xc4, 0xc5, 0xe4, 0xe5) and len(m.stack) == len(stack) + 1 or \
             op in (0xc4, 0xc5, 0xe4, 0xe5) and m.stack and m.stack[-1] not in stack:
         ch = m.stack[-1]
-        ctx.choices[id(ch)] = (pu.r[0x12][1] if op in (0xc4, 0xc5) else 0, ch)
+        ctx.choices[id(ch)] = (pu.r[0x12][1] if op in (0xc4, 0xc5) else 0, ch, pu.ir[1] >> 16 & 255, frozenset(ctx.dead))
         if op in (0xe4, 0xe5):
             ctx.touched = set()
     # cells the PU wrote that stand for model variables
@@ -1557,6 +1572,15 @@ def check(self, m, failed=False, stack=None, local=False):
     want = ctx.frames[id(m.env)][0] if m.env is not None else LSTK + 12
     if pu.r[0x10][1] != want:
         raise Diff('%s: R10 (environment) %x, the model\'s frame is %x' % (self.where, pu.r[0x10][1], want))
+    if m.stack and not pu.flags['COL'] and ctx.choices.get(id(m.stack[-1]), (1,))[0] == 0:
+        # the held words made the shallow choice a frame (68f0-6907, before
+        # the general unify): its link must be the choice below
+        a = pu.r[0x12][1]
+        if pu.mem.get(a) != (0x26, self.top_choice(len(m.stack) - 1)):
+            raise Diff('%s: the shallow choice is gone and R12 %x is no frame on the choice below' % (
+                self.where, a))
+        ctx.choices[id(m.stack[-1])] = (a, m.stack[-1]) + ctx.choices[id(m.stack[-1])][2:]
+        self.deepened += 1
     want = self.top_choice(len(m.stack))
     if pu.r[0x12][1] != want:
         raise Diff('%s: R12 (choice point) %x, the model\'s youngest is %x' % (self.where, pu.r[0x12][1], want))
@@ -1581,6 +1605,8 @@ def check(self, m, failed=False, stack=None, local=False):
             ctx.keep = t
             dead.pop(i, None)
             continue
+        if failed and i < self.nargs(m) and i not in ctx.choices[id(m.stack[-1])][3]:
+            raise Diff('%s: after the failure A%d is %s, the model has %r' % (self.where, i, self.describe(w), t))
         if failed or (local and isinstance(t, Barrier)):
             # a failure restores the registers the choice point saved (the
             # model keeps all of them); a local call leaves no barrier
@@ -1588,6 +1614,14 @@ def check(self, m, failed=False, stack=None, local=False):
             self.dropped += 1
             continue
         raise Diff('%s: A%d is %s, the model has %r' % (self.where, i, self.describe(w), t))
+
+
+def nargs(self, m):
+    """The argument registers the choice point failed to had saved (its
+    try's operand n)."""
+    if not m.stack:
+        return 0
+    return self.ctx.choices[id(m.stack[-1])][2]
 
 
 def describe(self, w):
@@ -1649,12 +1683,39 @@ def syn_step(self, m, code, off, at):
         pu.r[0x14] = (pu.r[0x14][0], pu.r[0x14][1] + 1)
         pu.an[self.entered.arity] = (REF, pu.r[0x12][1])
         pu.flags['SUSPF'] = True
+    elif k == 'isend':
+        # the idle interrupt's :put (OURS): the arguments, then the held
+        # send word on a cell of OURS
+        _k, recv, name, args = op
+        nxt, n = m.pc, len(args) + 1
+        for i, t in enumerate(list(args) + [recv]):
+            pu.an[i] = self.encode(t)
+        ctx.seen.clear()
+        ctx.dead.clear()
+        self.target(m, recv, name, n, nxt)
+        pu.mem.lo[at + 1] = (ATOM, n << 24 | self.atom(name))
+        pos = cell(0x73000000 | n - 1 << 16 | n << 8)
+        pu.r[0x11] = (CADR, at + OP_CELLS)
+        if self.direct is None:
+            if pos != self.entry:
+                raise Diff('%s: the held dispatch went to %x' % (self.where, pos))
+            self.pos = pos
+            if isinstance(nxt, tuple) and isinstance(nxt[0], Syn) and nxt[1] == 0:
+                self.pos = self.addr(nxt)
+            else:
+                self.model_call(m, tl, xs, env, ys)
+            return
+        self.pos = pos
+        if pos != self.addr(nxt):
+            raise Diff('%s: the held dispatch went to %x' % (self.where, pos))
+        return self.after_syn(m, tail, stack)
     elif k in ('try', 'retry'):
         d = self.addr((code, op[1])) - (at + (3 if k == 'try' else 2))
         nargs = max([i for i in m.x if i < 32] + [-1]) + 1
+        unmatched = frozenset(ctx.dead)
         cell((0xc4000000 | nargs << 16 if k == 'try' else 0xc2000000) | d & 0xffff)
         if k == 'try':
-            ctx.choices[id(m.stack[-1])] = (pu.r[0x12][1], m.stack[-1])
+            ctx.choices[id(m.stack[-1])] = (pu.r[0x12][1], m.stack[-1], nargs, unmatched)
     elif k == 'trust':
         cell(0xc0000000)
     elif k == 'fail':
@@ -1688,7 +1749,7 @@ def after_syn(self, m, tail, stack):
     self.check(m, failed=self.failed, stack=stack, local=True)
 
 
-for _f in (step, slot_kind, prepare_slot, prepare_send, model_call, sync, after, filled, check, describe, syn_step,
+for _f in (step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
            after_syn):
     setattr(Lock, _f.__name__, _f)
 
