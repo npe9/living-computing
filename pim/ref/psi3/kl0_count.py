@@ -538,6 +538,8 @@ def sstage(pu, idx, v):
                 wr[MAR1] = (0, pu.yaddr(a))
                 wr[MDR2] = new if wm else sr
                 wr[MAR2] = gr if wm else STALE
+                if op == 0x46 and 'utrvar_off' not in INJ:
+                    wr[MDR1] = r[0x12]      # 014c, 014d: trailed unless Y lies above the choice point
             elif op == 0x41:
                 wr[MAR1] = gr if wm else sr
                 wr[MDR1] = new
@@ -569,6 +571,8 @@ def sstage(pu, idx, v):
             if d[0] & 63 != OBJ:
                 raise Gap('a send to a word of tag %02x' % (d[0] & 63))
             wr[MDR1], wr[MAR1] = d, addr(d)
+        elif op == 0xa6:
+            wr[MAR1], wr[MDR2] = (0, pu.yaddr(b)), (0, a)
         elif op in (0xa0, 0xa2):
             wr[MDR1] = pu.mem[pu.yaddr(b)]
         elif op == 0xa1:
@@ -776,7 +780,7 @@ S_BLT = {0x9a: _bare, 0x9b: _bare, 0x20: _vec, 0x24: _vec, 0x28: _vec, 0x21: _ve
          0x40: _arith, 0x41: _arith, 0x42: _arith, 0x43: _arith,
          0x45: _arith_c, 0x46: _arith_c, 0x48: _arith_c, 0x49: _arith_c,
          0x66: _order, 0x67: _order, 0x62: _ident, 0x63: _ident, 0x64: _ident, 0x65: _ident,
-         0x27: _two, 0x2f: _two, 0x0b: _one, 0x23: _two, 0x2b: _two_c, 0x32: _two_c, 0x33: _two, 0x29: _vec1, 0x44: _arith,
+         0x27: _two, 0x2f: _two, 0x0b: _one, 0x23: _two, 0x2b: _two_c, 0x32: _two_c, 0x33: _two, 0x29: _vec1, 0x34: _vec1, 0x44: _arith,
          0x05: _one, 0x06: _one, 0xe0: _jump1, 0xe1: _jump1, 0xe2: _jump1, 0xe3: _jump1, 0xe4: _jump1,
          0xe5: _jump1, 0xe6: _jump1, 0xe7: _jump1, 0xeb: _jump1, 0xe8: _case1, 0xe9: _case1, 0xea: _case1,
          0xf0: _ident, 0xf2: _ident, 0xf1: _ident, 0xf3: _ident, 0xf4: _order, 0xf5: _order}
@@ -829,6 +833,7 @@ class Lock(object):
         self.ours, self.models = collections.Counter(), collections.Counter()
         self.words = self.ours_words = 0
         self.dropped = self.redeep = 0
+        self.refused = collections.Counter()
         self.ctx_made = self.deepened = self.chains = 0
         self.upcs = set()
         self.where = ''
@@ -1363,7 +1368,13 @@ def kind_of(c):
 
 
 SENDS = (0x73, 0x74, 0x75)
-LOCALS = (0x60, 0x61, 0x62)
+# FINDING (owner question): a store into a slot or a heap vector whose value is
+# a list, a stack vector or an unbound variable takes the exception 682c with
+# code 2 (137f-138f).  TM-388 (PDF p110, p138) prints the same rule: such a
+# value `cannot be saved in a slot'.  psi/kl0.py and the stand-ins do it.  The
+# model's effect stands for both sides, each one counted.
+HEAPSTORE = ('stSLOT', 'stFRST', 'stSCND', 'stVelm')
+LOCALS = (0x60, 0x61, 0x62, 0x6c)
 YSTORE = (0x20, 0x21, 0x24, 0x25, 0x2c, 0x2e, 0x3c, 0x40, 0x42, 0x44, 0x46)
 # a gap may be stepped over (look-ahead) only where the model's change is in
 # registers, variables, environment cells and slots, not in the stacks
@@ -1416,8 +1427,9 @@ def step(self, m):
             raise Gap('cell of tag %02x' % cell[1])
         pos = self.cellrun(at, w)
     except Gap as e:
-        self.gaps[(kind, str(e))] += 1
-        if not self.ahead or op in CONTROL:
+        refused = kind.split()[-1] in HEAPSTORE and str(e).startswith('682c')
+        (self.refused if refused else self.gaps)[(kind, str(e))] += 1
+        if not (self.ahead or refused) or op in CONTROL:
             raise Gap('%s %s: %s [%s]' % (self.where, kind, e, ' '.join('%04x' % a for a in self.trail_upc[-6:])))
         self.sync(m, tl, xs, env, ys)
         self.pos = self.addr(nxt)
@@ -1985,6 +1997,8 @@ def report(lock, out=print):
                               lock.ours_words, sum(lock.models.values()), lock.ctx_made, lock.dropped))
     out('  switches sent over every clause by the held words, to `other\' by kl0.py: %d; shallow choices made'
         ' frames: %d' % (lock.chains, lock.deepened))
+    for (k, e), n in lock.refused.most_common():
+        out('  stores refused by the held words, done by the model %d: %s' % (n, k))
     for (k, e), n in lock.gaps.most_common():
         out('  stepped over %d: %s %s' % (n, k, e))
 
