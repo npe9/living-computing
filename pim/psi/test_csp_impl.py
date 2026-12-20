@@ -28,7 +28,7 @@ Pinned (OBSERVED 2026-12-02):
     register 4 - 120 - size_of_area5 = (0x10000 - 120 - 87) / 2) and
     write_kl1_heap_limit/3, which hands set_area_limit_execution/7
     {16#"FFFE", 2048, 2048} built with pmi 48 (test_heap_limit_vector),
-    to completed(on, init): 90 blt 83 writes, all to context 1, 48,922 kl0
+    to completed(on, init): 90 blt 83 writes, all to context 1, 48,923 kl0
     steps (test_clear_and_init); its parameter cells against
     ref/pu/u3_goals.PARAM_PLAIN: a2..d3 EQUAL, the console break table at
     (10 : 70..97) not plain 70..97, a0 = 1 not u3's OURS 0
@@ -100,7 +100,9 @@ _RUN = {}
 
 # P5b step 5 (2026-12-03): init runs whole; boot/1 (boot.init's files in
 # the slots) stops in $version at blt 78
-INIT_STEPS = 48922
+# (one step more since 2026-12-19: the LOCelm after a class constant,
+# espc.CLASS_LOC; with it off 48922 holds)
+INIT_STEPS = 48923
 STOP_BOOT = 'refused opcode: blt 78 (pimmcsp##pseudo_mpc @5c9)'
 STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
 # Merged with P1 (2026-12-03): 16,610,093 -> 16,610,393, the two-list
@@ -109,7 +111,9 @@ STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
 # DISC's owner decisions (2026-12-09): 16,610,393 -> 16,610,399, the
 # inside_in test basic_window's get_inside_size/3 and get_inside_units/3
 # now make (standin/basic_window.esp; MEASURED, the stop the same)
-BOOT_STEPS = 16610399
+# (one step more since 2026-12-19: the LOCelm after a class constant,
+# espc.CLASS_LOC; with it off 16610399 holds)
+BOOT_STEPS = 16610400
 
 
 def impl_run():
