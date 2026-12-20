@@ -1971,7 +1971,53 @@ def run_simpos(limit=None, ahead=False):
     return lock, why, idle
 
 
+def held_rows():
+    """kl0.census(): every method of the classes of the six held packages
+    that need no SIMPOS, called once with unbound arguments.  ICOT's own
+    compiled code; the arguments are the census's."""
+    m = kl0.Machine(kl0.load_six(), max_steps=20000)
+    for cid in m.lib.free_of_simpos(list(m.lib.templates), 'union'):
+        co = m.lib.build(cid)
+        for section, table in (('class', co.class_methods), ('instance', co.instance_methods)):
+            for name, n in table:
+                m.class_slots, m.saved, m.pcb = {}, {}, {}
+                yield m, cid, section, name, n
+
+
+def run_held(only=None):
+    """The held census in lockstep, a fresh PU for each method.
+    -> [(class, section, selector, the model's outcome or None, why, Lock)]"""
+    rows = []
+    for m, cid, section, name, n in held_rows():
+        if only is not None and only not in '%s %s/%d' % (cid, name, n):
+            continue
+        lock = Lock(ahead=False, limit=None)
+        attach(lock)
+        out, why = None, ''
+        try:
+            r = kl0.census_row(m, cid, section, name, n)
+            out, why = r[3], ('%s %s' % r[4:]).strip()
+        except (Diff, Gap) as e:
+            why = '%s: %s' % (type(e).__name__, e)
+        finally:
+            LOCK[0] = None
+        rows.append((cid, section, '%s/%d' % (name, n), out, why, lock))
+    return rows
+
+
 def main(argv):
+    if argv[:1] == ['--held']:
+        rows = run_held(argv[1] if len(argv) > 1 else None)
+        c = collections.Counter(r[3] or r[4].split(':')[0] for r in rows)
+        kinds = set().union(*(set(r[5].kinds) for r in rows))
+        print('%d held methods: %s; %d KL0 instructions of %d kinds on %d held words, %d distinct' % (
+            len(rows), dict(c), sum(r[5].n for r in rows), len(kinds), sum(r[5].words for r in rows),
+            len(set().union(*(set(r[5].upcs) for r in rows)))))
+        why = collections.Counter(' '.join(r[4].split()[0:1] + r[4].split()[3:12]) for r in rows if r[3] is None)
+        for k, v in why.most_common(40):
+            x = next(r for r in rows if r[3] is None and ' '.join(r[4].split()[0:1] + r[4].split()[3:12]) == k)
+            print('  %4d %s   [%s %s]' % (v, k[:150], x[0], x[2]))
+        return 0
     if argv[:1] == ['--simpos']:
         n = [int(a) for a in argv[1:] if a.isdigit()]
         lock, why, idle = run_simpos(n[0] if n else None, '--ahead' in argv)
