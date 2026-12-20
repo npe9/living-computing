@@ -1219,6 +1219,40 @@ INJECT = {
     'pimf_runout_exit_high_off@boot': {'_boot': True, 'matched': 33899868, 'stop': ('pimf', 33899868, 'e000071a', 'proceed'), 'end_diff': 29},   # F4 thirty-third (route): was 114192942 pimf proceed
     'pimf_nv_class7_off@boot': {'_boot': True, 'matched': 129398371, 'stop': ('pimf', 129398371, 'e00005c7', 'new_vector'), 'end_diff': 0},   # F4 thirty-third (route): was 129454089 pimf new_vector
     'pimf_soc_w10_off@boot': {'_boot': True, 'matched': 11332804, 'stop': ('DIFF', 11332804, 'e000041e', 'proceed'), 'end_diff': 1},   # F4 thirty-third (route): was 133417615 DIFF proceed
+    # (the thirty-third's NOT caught rows whose reason is in SUPERSEDED / OFF_ROUTE)
+    'pimf_bve_refo2_unbound_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_bve_refo_atomic_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_bve_refo_atomicx_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_bve_refo_refx_unbound_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_bve_refo_unbound_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_bve_refo_vect0_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_bve_refo_vect1_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_bve_refo_vect3_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_bve_refo_vect4_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_bve_refx_atomic_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_merger_vect_push_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_wait_refx_hookx_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see SUPERSEDED
+    'pimf_bve_refo_hookx_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_bve_refo_refx_atomic_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_egp_nonempty_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_gv_hook_value_ychain2_free_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_gv_value_ychain2_free_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_gv_value_ychain3_free_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_gv_vv_chain3_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_gv_xchain2_var_hook2_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_rv_chain2_refx_atomic_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_rv_refo_refx_atomic_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_rv_refo_refx_unbound_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_rv_refx2_atomic_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_rv_refx_chain_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_rv_refx_hookx_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_rv_shared_chain3_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_sderef_64@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_so_w10_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_sonl_refx_hookx_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_sonv_refo_hookx_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_sonv_refx_hookx_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
+    'pimf_wake_many_other_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: see OFF_ROUTE
     # F4 thirty-third milestone: its new rules and readings, OBSERVED on the pinned run
     'add_extended_susp_cont_off@boot': {'_boot': True, 'matched': 199208935, 'stop': ('pimf', 199208935, '000002b2', '?'), 'end_diff': 0},
     'add_extended_susp_getv_off@boot': {'_boot': True, 'matched': 199909772, 'stop': ('pimf', 199909772, 'e0086f99', 'enqueue_goal_to_processor'), 'end_diff': 0},
@@ -5351,7 +5385,8 @@ def injections():
     return 1 if bad else 0
 
 
-# Injections whose @boot pin the thirty-third milestone took out of INJECT:
+# Old injections that no longer discriminate on the thirty-third milestone's
+# run (their @boot rows are pinned at the run's own end, NOT caught):
 # (a) a later, more general rule covers the arm: with both off the run differs
 #     at the instruction given, with one off it does not (pimf alone, the whole
 #     route); (b) the corrected route (f4.md thirty-third, section 1) does not
