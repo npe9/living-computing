@@ -790,7 +790,7 @@ class Lock(object):
         self.ours, self.models = collections.Counter(), collections.Counter()
         self.words = self.ours_words = 0
         self.dropped = self.redeep = 0
-        self.ctx_made = self.deepened = 0
+        self.ctx_made = self.deepened = self.chains = 0
         self.upcs = set()
         self.where = ''
 
@@ -1381,6 +1381,8 @@ def step(self, m):
             raise Gap('%s %s: the model fails at an instruction stepped over' % (self.where, kind))
         self.after(m, op, kind, stack, env, ys, tl, (), None, r2, rd, S0, s0, gap=True)
         return
+    if op in (0xc7, 0xc8, 0xc9) and pos != self.addr(nxt):
+        nxt = self.whole_chain(m, code, off, cell, xs, nxt, pos)
     self.kinds[kind] += 1
     self.n += 1
     writes = [(a, d) for _u, a, d in pu.writes]
@@ -1508,6 +1510,22 @@ def sync(self, m, tl, xs, env, ys):
     for t, a in self.strings():
         for i, e in enumerate(self.strwords(t)):
             pu.mem[a + 1 + i] = (INT, e)
+
+
+def whole_chain(self, m, code, off, cell, xs, nxt, pos):
+    """FINDING (owner question): JNC, JNVCT and JNLST on a word whose row of
+    the held decode column 3 is 12 (a string, a float, an object, a heap
+    vector ...) go to the target of an unbound argument, the chain over every
+    clause (0d1c, 0cdc, 0d0c); psi/kl0.py goes to its `other' target.  The
+    clauses that can match are the same, so the result is; the choice points
+    are not.  The model follows the held words here, counted."""
+    t = deref(xs[cell[3] >> 16 & 255])
+    to = off + 2 + _s16(code.cells[off + 1][3])
+    if 'other_target' in INJ or isinstance(t, (Var, Atom, int, Cons)) or pos != self.addr((code, to)):
+        return nxt
+    self.chains += 1
+    m.pc = (code, to)
+    return m.pc
 
 
 def strings(self):
@@ -1789,7 +1807,7 @@ def after_syn(self, m, tail, stack):
     self.check(m, failed=self.failed, stack=stack, local=True)
 
 
-for _f in (strings, strwords, step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
+for _f in (whole_chain, strings, strwords, step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
            after_syn):
     setattr(Lock, _f.__name__, _f)
 
@@ -1919,6 +1937,8 @@ def report(lock, out=print):
         ' on held words) %d, %d words; Python models %d; contexts %d; registers not restored by a failure or'
         ' a local call %d' % (lock.n, len(lock.kinds), lock.words, len(lock.upcs), sum(lock.ours.values()),
                               lock.ours_words, sum(lock.models.values()), lock.ctx_made, lock.dropped))
+    out('  switches sent over every clause by the held words, to `other\' by kl0.py: %d; shallow choices made'
+        ' frames: %d' % (lock.chains, lock.deepened))
     for (k, e), n in lock.gaps.most_common():
         out('  stepped over %d: %s %s' % (n, k, e))
 
