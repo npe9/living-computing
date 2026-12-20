@@ -2034,10 +2034,8 @@ boot, 119.
    stores a list that is not frozen, on the boot or in any app or tutorial
    test (MEASURED: every refusal was logged). MENDELS freezes even its
    initial values (data_class.esp:495).
-   An unbound variable or a stack vector is refused by the held words too;
-   kl0.py still stores those (the decision names lists). The census has
-   192 such stores, all unbound (its arguments), counted as before; the
-   boot none.
+   An unbound variable or a stack vector is refused by the held words too:
+   decided at the thirteenth milestone (F6-27).
 2. **An unbound variable against an integer.** On the held words `LESST`,
    `noLESST` and `jmpILET` order two different tags by tag number (104a-104f), so an
    unbound variable (tag 4 / 5) is the greater; TM-388 p.67-68 prints it the
@@ -2113,7 +2111,8 @@ boot, 119.
    same word afterwards, not a copy; kl0.py used to copy the vector and
    drop the inner mark. melt gives back an atom, number, string, object or
    heap vector itself. Still different: melt of a list or stack vector that
-   is not frozen stops on the held words (682c, code 2), kl0.py copies it;
+   is not frozen stops on the held words (682c, code 2), and since F6-25 on
+   kl0.py;
    freeze of an atom, string or heap vector reaches 2008 / 201c, whose
    operand select is not decided, so the stand-ins never freeze [].
 10. **stack_vector/2's size is an integer (a misreading of ours, fixed).**
@@ -2201,6 +2200,72 @@ UNSAFE_KEPT none.
 - nwHVCT's overflow arm (72e1; 3 census methods).
 - The held routines for new objects, process switches and interrupts in
   place of the Python models.
+
+## Thirteenth milestone (2026-12-20)
+
+Decisions F6-25 to F6-28 (docs/pu_fast_plan.md): the four cases where the
+held words were stricter than kl0.py. Every refusal below was run on the held
+words (`kl0_count.py --check`, "freeze and melt" cases 15-26, and ICOT's
+switches), except where it says so.
+
+| Decision | Held words (run) | kl0.py now | State |
+|---|---|---|---|
+| F6-25 melt of a list or stack vector not frozen | 21ea-21ee to 682c, code 2 | refused, illegal_input | done |
+| F6-26 a frozen list read as a list | GLIST, GVALT, EQ, LIST? fail; JNLST and SWT do not take the list target: 485 JNLST, 27 SWT at the start of ICOT's predicates | pattern, switch, unify, == stop (`frozen list`); list/1 fails | done |
+| F6-27 an unbound variable stored | stSLOT, stFRST, stSCND, stVelm to 682c, code 2; stsubVC to 682d | refused | done |
+| F6-27 a stack vector stored | stSLOT, stFRST the same trap | stored, as before | **stopped: held text does it** |
+| F6-28 a heap vector against a vector pattern | GVCT fails | matches, as before | **open** |
+
+### What ran (MEASURED)
+
+| Run | Before | Now |
+|---|---|---|
+| the held census, 530 methods | 433 of 522 end alike with nothing stepped over; 192 stores of an unbound variable taken from the model | **522 of 522; 0 stores taken from the model**; the 5 Diff (FINDING 2) and 3 Gap rows stay |
+| our recreated SIMPOS's boot | 66,429 instructions, 310,147 held words | 67,017 and 310,759, the same quiet point, 0 stores refused; post_queue's cell has one element more |
+| the CSP census (kl0.py alone, 11,225 rows) | | 993 rows now stop on the store of an unbound variable, each the census's own unbound argument (checked by identity, none a class's own); the other changed rows differ in a variable's number only |
+
+### FINDINGS
+
+1. **Two faults of ours that kl0.py's copying hid, fixed.** (a) post_queue
+   melted whatever it gave back, also what the caller had frozen itself;
+   GRAPE freezes its messages and melts what it takes out (msgport.grape:
+   30-36), so it melted twice. A cell now says whose freezing it is. (b)
+   `get_slot/3` and `set_slot/3` as sends went through the Python models'
+   helper, which melts and freezes; they now act on the slot's own word, as
+   blt 27 and 2f do. GRAPE melts after get_slot/3 (ctl.grape:73-74).
+2. **CAL stores a stack vector in a slot: evidence against the reading of
+   137f-138f for stack vectors** (or CAL's source ran into this trap, which
+   nothing held says). cal-esp ctree.esp:468 `:draw_tree(W!ctree_window,
+   {"root"})` reaches astrnd.esp:70 `Node!name := Name`, and the tree's menu
+   item gritem.esp:31 `Item!string := String`. HELD SOURCE, compiled by our
+   espc: ICOT's compiled CAL is not held, so a constant vector's word there is
+   not known. No other held text does it.
+3. **No held class stores an unbound variable of its own.** CIL's
+   position_parser (ds_fep.esp:1716-1725) stored one our search_table
+   stand-in had left unbound; get_table/3 now gives nil there (OURS).
+4. **Heap vector against a vector pattern: nothing held decides.** In the
+   held compiled code (32,901 predicates): 19,882 slot reads, none met by a
+   vector or list pattern before a melt (the values go to heap_vector/2, 11
+   calls, or melt, 9); 69 vector elements met by a vector pattern, none from
+   a vector the predicate shows to be a heap vector; 13 predicates name a
+   heap_vector test and a vector pattern on one register, 12 of them after
+   the register was written again, the last (csp_spy_manager csspy/6) size 3
+   against size 2. All of it agrees with the held words and none of it needs
+   them. (Static scan, following registers within a clause.)
+5. **Every heap vector that a vector pattern takes in Utter and PAPYRUS is
+   made by kl0.py's dynamic clauses** (`copy_fresh(..., heap=True)`): ICOT's
+   compiled tour classes take facts apart by pattern. A compiled clause would
+   build a stack vector, so this copy is probably wrong (INFERENCE), and
+   kl0.py cannot follow the held words on F6-28 before it is changed. Not
+   changed here.
+6. **Open beside the decisions**: melt of an unbound variable traps on the
+   held words, kl0.py gives a new one; a frozen VECTOR read by first, second
+   or vector_element traps and by a pattern fails, kl0.py reads it
+   (`simpos##set` and `simpos##list` compare two by ==/unify in EUODHILOS,
+   Utter and KNOV, where the held EQ fails); heap_vector/2 on a frozen vector
+   succeeds on the held words with a size that is not the vector's;
+   set_location_element has no run (FRSTloc's S stage), so an unbound
+   variable is still stored there; the code 682d puts in W16 is not read.
 
 ## INFERENCE list
 

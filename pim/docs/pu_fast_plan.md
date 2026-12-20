@@ -1834,6 +1834,41 @@ F6-24. **JNC / JNVCT / JNLST on a string, float, object or heap vector**
     beside it, an owner question: GVCT on a heap vector fails on the held
     words and matches in kl0.py (FINDING 8).
 
+F6 thirteenth milestone (2026-12-20; `ref/psi3/README.md` "Thirteenth
+    milestone"): the four cases where the held KL0 words were stricter than
+    kl0.py, decided by the owner ("Do recommended"). Rule for all four: a
+    held class, or a held application's own text, that does the thing is
+    evidence against the reading; it is reported, not rewritten, and kl0.py
+    goes on accepting it.
+
+F6-25. **melt of a list that is not frozen is refused** (owner,
+    2026-12-20). DONE, a stack vector too (the same held row): 21ea-21ee to
+    682c, code 2, run. It found two faults of ours, fixed: post_queue melted
+    what the caller had frozen, and get_slot/3 / set_slot/3 (sends) melted
+    and froze. No held text does it. The held words refuse an unbound
+    variable too; kl0.py does not (not named by the decision; open).
+
+F6-26. **A frozen list is not read without melt** (owner, 2026-12-20).
+    DONE: a list pattern, a switch, unify and == stop with `frozen list`;
+    list/1 fails. On the held words none of them takes it as a list (run,
+    485 JNLST and 27 SWT of ICOT's code among them); they go to another
+    clause, the stop is OURS, so that a new case is seen. No program did it.
+    A frozen VECTOR is the same word and is still read: open.
+
+F6-27. **An unbound variable or a stack vector in a slot** (owner,
+    2026-12-20). DONE for the unbound variable: refused, as the held words
+    refuse it (run); our classes were rewritten first. **Stopped for the
+    stack vector**: CAL's own text stores one (cal-esp ctree.esp:468
+    `:draw_tree(W!ctree_window, {"root"})` to astrnd.esp:70 `Node!name :=
+    Name`; gritem.esp:31), so kl0.py still stores it: open.
+
+F6-28. **A heap vector against a vector pattern: open, kl0.py unchanged**
+    (owner, 2026-12-20: only if ICOT-compiled code confirms it). Nothing
+    held decides. Of 19,882 slot reads in the held compiled code none is
+    matched unmelted against a vector or list pattern, which agrees with
+    the held words but works under both readings. Before kl0.py could
+    follow, its dynamic clauses must stop making heap vectors.
+
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
 Three milestones, reported separately:

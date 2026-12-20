@@ -3117,7 +3117,9 @@ end.''', 'simpos')
         m = self.m
         m.reset()
         t = K.make_instance(m, 'pimfep##fep_device_table')
-        regs = [K.Var() for _ in range(4)] + [t]
+        # (its arguments bound since F6-27, 2026-12-20: they go into a heap
+        # vector, which takes no unbound variable)
+        regs = [0, 1, 2, 3, t]
         self.assertTrue(any(True for _ in m.solve_send(t, 'add_at', regs)))
         m.reset()
         t = K.make_instance(m, 'pimfep##fep_device_table')

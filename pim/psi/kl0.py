@@ -5829,11 +5829,15 @@ apps_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 #     A3 (@1b) to set_device_id (@41-43).
 #   - create_with_buffer/10: Y0 = A0 (@57) to set_output_stream
 #     (@73-76); Y3 = A3 (@5a) to set_device_id (@80-82).
+# A fixed argument in double quotes is a string: the pathname (pimos_file
+# A7, directory A8) and the buffer name (create_with_buffer A8) go to a
+# slot, which takes no unbound variable (F6-27, 2026-12-20; MEASURED, only
+# that argument bound lets the creator reach activate/2).  Values OURS.
 DEVICE_CREATORS = {
     'pimfep##pimos_timer': ('create_timer', 9, '@19-48', 0, 3, {}),
-    'pimfep##pimos_file': ('create', 9, '@19-52', 1, 4, {0: 'read'}),
-    'pimfep##pimos_directory': ('directory', 10, '@17-4e', 0, 3, {}),
-    'pimfep##pimos_window_process': ('create_with_buffer', 10, '@56-86', 0, 3, {}),
+    'pimfep##pimos_file': ('create', 9, '@19-52', 1, 4, {0: 'read', 7: '"file"'}),
+    'pimfep##pimos_directory': ('directory', 10, '@17-4e', 0, 3, {8: '"directory"'}),
+    'pimfep##pimos_window_process': ('create_with_buffer', 10, '@56-86', 0, 3, {8: '"buffer"'}),
 }
 
 
@@ -5911,7 +5915,7 @@ def _creator_device(m, cid):
     args[outarg] = st[0]
     args[idarg] = REQUEST_ID
     for i, a in fixed.items():
-        args[i] = Atom(a)
+        args[i] = Str(a[1:-1]) if a.startswith('"') else Atom(a)
     m.stop_before = {('activate', 2)}
     try:
         for _ in m.solve_send(ClassRef(cid), sel, args + [ClassRef(cid)]):
