@@ -45,7 +45,7 @@ mark_element.
 """
 import pimf
 from pimf import routine, Unreached, sx16, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, VDESC, VECT, VECT0, COD
-from guards import FREE_STAMP, sderef, note_suspension, fail_alt_plus1, free_refo
+from guards import FREE_STAMP, sderef, note_suspension, fail_alt, fail_alt_plus1, free_refo
 from unify import chain_end
 
 
@@ -218,6 +218,8 @@ def mark_element_30a9(m):
         # f4_count 'off_me_atom'
         m.setM(c, w)
         return
+    if w == (pimf.VECT0, 0) and 'me_empty_off' not in pimf.INJECTED:
+        return      # (the empty vector as it is: 199342649, HELD .. 3e02 30ab; injection 'me_empty_off')
     if 'me_off' not in pimf.INJECTED:
         m.setM(c, mrb_on(w))
 
@@ -258,6 +260,24 @@ def guard_operand(m, r, keep_list_ref=False):
             m.setA(r, v)
             free_refo(m, refs[0], FREE_STAMP)
             return v
+        if keep_list_ref and len(refs) == 1 and refs[0][0] == REF and v[0] == pimf.ATOM \
+                and 'wl_refo_atom_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 190458965, HELD
+            # 3 words 39f8 39f9 3940): wait_list through one REFo to an
+            # ATOMo ([]): the same collection, then the fail.  Other values
+            # NOT run.  Injection 'wl_refo_atom_off' (the old raise)
+            m.setA(r, v)
+            free_refo(m, refs[0], FREE_STAMP)
+            m.refo_fail = True          # 3940's own end word: R04 := R11, not + 1
+            return v
+        if m.name == 'wait_vector_0' and len(refs) == 1 and refs[0][0] == REF and v[0] == VECT0 \
+                and 'wv0_refo_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 199289993, HELD
+            # 2 words 39e2 39e3): {} through one REFo: the same collection.
+            # Injection 'wv0_refo_off' (the old raise)
+            m.setA(r, v)
+            free_refo(m, refs[0], FREE_STAMP)
+            return v
         raise Unreached('%s through %s, not run' % (m.name, fmt(refs[0])))
     return v
 
@@ -275,11 +295,12 @@ def end_word(m, a):
 
 @routine('wait_list')
 def wait_list_39e0(m):
+    m.refo_fail = False
     v = guard_operand(m, m.x, keep_list_ref=True)
     if v is None:
         return
     if v[0] & ~1 != LIST:
-        fail_alt_plus1(m)
+        (fail_alt if m.refo_fail else fail_alt_plus1)(m)
         return
     m.setR(2, v)
 
@@ -303,7 +324,22 @@ def wait_vector_3a00(m):
     """... R02 := the body as soon as the header is read, the fail on the
     size too (OBSERVED, held only: 3a16 writes R02, then 3a17 fails)"""
     n = m.c16
-    v = guard_operand(m, m.x)
+    w = m.A(m.x)
+    if w[0] == REF and m.M(w[1])[0] == VECT and 'wvect_refo_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199342697, HELD 9
+        # words 3a00-3a02 0b43 0b44 0b65 3a03 3a07 3a16): through one REFo
+        # to an MRB-off long vector: A[x] := it, the cell freed onto R19
+        # (VECT0x), then the same test.  Injection 'wvect_refo_off'
+        v = m.M(w[1])
+        m.setA(m.x, v)
+        free_refo(m, w, VECT0 | 1)
+    elif w[0] == REF and m.M(w[1])[0] == VECT | 1 and 'wvect_refo_x_off' not in pimf.INJECTED:
+        # (an MRB-on one: the cell kept, 3a06; 200180729.  Injection
+        # 'wvect_refo_x_off')
+        v = m.M(w[1])
+        m.setA(m.x, v)
+    else:
+        v = guard_operand(m, m.x)
     if v is None:
         return
     if v[0] & ~1 != VECT:
@@ -373,6 +409,15 @@ def get_constant_3860(m):
     if kind == 'var':
         m.setM(w[1], (k[0] & ~1, k[1]))
         end_word(m, m.pc + 2)
+        return
+    if kind == 'hook' and 'gc_hook_off' not in pimf.INJECTED:
+        # (a hooked variable: bound and woken as get_integer's; F4
+        # thirty-third milestone, OBSERVED ipl:boot/0 199340031, HELD 40
+        # words 3870-3872 0c06 0c07 0c46 0c54 0c55 09fc .. 0b24 0a30 0a31
+        # 0a22.  Injection 'gc_hook_off')
+        import unify
+        unify.bind_hook(m, w, refs, (k[0] & ~1, k[1]))
+        m.jump(m.pc + 2)
         return
     if kind == 'value' and not refs and (w[0] & ~1, w[1]) == (k[0] & ~1, k[1]):
         m.jump(m.pc + 2)            # C held directly: no end word (OBSERVED)

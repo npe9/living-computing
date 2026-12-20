@@ -78,7 +78,7 @@ The ten kinds are 7,064 of the boot's instructions (census counts above).
   284-285, offsets 24 / 25); the packing is INFERENCE read off the held
   words (circular for the packing only). Cell 15 is the one the held boot
   fills from [a0], `pmp_pes` in the CSP's table (`u3_goals.PARAM_A0`,
-  OURS {INT, 0}).
+  {INT, 1} since F4's thirty-third milestone, {INT, 0} before).
 - **calculate_priority_from_current 1dbe** (VPIM `kblt_b_calculate_
   priority_from_current`, `klb_body_blt_cont.psl.c` 1253-1338): X
   dereferenced, -4096..4096; X >= 0: P := cur + ((high - cur) >> 12) * X;
@@ -126,8 +126,9 @@ The ten kinds are 7,064 of the boot's instructions (census counts above).
    non-suspending 0d80 (1ae0; unbound Data accepted, as VPIM). Held words
    1adf, 0d88, 0d8e, 0d8f, 0d90, 0dd2, 0de0, 0de1, 0dda, 0de3, 4d80, 4d81.
 3. **Against pimm.py** (decision 4: pimm.py untouched), not a contract
-   FINDING: on the boot's state current_node's Total is 0 (cell 15 =
-   PARAM_A0, OURS {INT, 0}) where pimm.py gives 1; current_processor gives
+   FINDING: on the boot's state current_node's Total was 0 (cell 15 =
+   PARAM_A0, then OURS {INT, 0}) where pimm.py gives 1; since F4's
+   thirty-third milestone PARAM_A0 is {INT, 1} and the two agree; current_processor gives
    the CSP's peno / pecx / pecy where pimm.py gives 0, 1, 1; save / restore
    use (10 : 1100) .. (10 : 11ff), pimm.py its own 256-slot area (OURS).
 
@@ -192,3 +193,10 @@ synth_check and synth_scsi.
   not a FINDING).
 - The accepted shoen arms (the record's layout), raise's exception record
   (195d), system_timer's 2161 arm, the suspensions past 4d82.
+
+## Moved by F4's thirty-third milestone (2026-12-19)
+
+system_timer is modelled (4 equal): X1 is main memory's cell 3a, X2 is
+0 - the register [3a], R0e := 0; the cells' values stay OURS
+(boot_assumptions.md). raise runs on ipl:boot/0 (ref/pimf/raises.py); here
+its 8 cases are class-equal. current_node's Total is 1 (PARAM_A0).

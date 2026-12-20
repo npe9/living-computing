@@ -448,6 +448,20 @@ def cases():
     # laid by f4_count.start from the held initialize: injection pecxy_unlaid)
     out += [case('cur_proc', ins('current_processor', 0, 1, 2), {}),
             case('cur_proc_same', ins('current_processor', 3, 3, 3), {})]
+    # F4 thirty-third milestone: the late route's kinds with no pimf routine
+    # (code, module, unbound, code_to_predicate)
+    mod, code = B + 0x40, B + 0x66
+    cells = {mod: (ST.CDESC, 0x06000040), code - 4: (ATOM, 0x123), code - 3: (INT, 0x77),
+             code - 2: (ST.PREDH, 3 << 24 | 0x24), code - 1: (INT, 9), code: (0x23, 0)}
+    two = ((INT, 7 << 24 | 8 << 16),)
+    out += [case('code_direct', ins('code', 4, 5, 6), {4: (COD, code)}, cells, extra=two),
+            case('module_direct', ins('module', 4, 5), {4: (ST.MOD, mod)}, cells),
+            case('module_int', ins('module', 4, 5), {4: (INT, 5)}),
+            case('module_atom', ins('module', 4, 5), {4: (ATOM, 5)}),
+            case('unbound_int', ins('unbound', 4, 5), {4: (INT, 7)}),
+            case('unbound_atom', ins('unbound', 4, 5), {4: (ATOM, 5)}),
+            case('unbound_var', ins('unbound', 4, 5), {4: (REF, c1)}, {c1: (UNDF, c1)}),
+            case('c2p_direct', ins('code_to_predicate', 4, 5, 6), {4: (COD, code)}, cells, extra=two)]
     return out
 
 
@@ -628,7 +642,8 @@ def mhook_cases(g):
 ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held words trap (6c21)
                'rvwd_listx_atomx': 'held-stop',  # an ATOMx element: the same trap (35c5; tenth milestone)
                'wmv_refx_unbound': 'equal',  # F4 twenty-second: decision 32's odpf0_refx_wmv_undf (was held-stop: the immediate's row not run)
-               'gat_atom_eq': 'held-stop',       # ODPF 4 on the atom held directly: row entry UNKNOWN
+               # ('gat_atom_eq', 'sve_vectx', 'pmv_mh_x', 'wmv_mh_x' equal since F4 33rd)
+               #       # ODPF 4 on the atom held directly: row entry UNKNOWN
                'gbv_refo_int_refo_var': 'held-stop',  # 0d42 frees, then 1946 CNDF 1 (ref/pu)
                # (sixth milestone: suspend_stacked, 1c65 -> 1d20, now equal)
                # (seventh milestone: gv_mh_mid, the middle unlink 0ab8, now equal)
@@ -639,13 +654,14 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                # take the copy arm for the short MRB-on vectors and stop at
                # 5034 (W1b never set: the copy not read); were pimf-stop
                'sve_vect1x': 'held-stop', 'sve_vect2x': 'held-stop', 'sve_vect3x': 'held-stop',
-               'sve_vect6x': 'held-stop', 'sve_vectx': 'pimf-stop',
+               'sve_vect6x': 'held-stop',
                'pv_100': 'pimf-stop',            # put_vector of 100: (10 : c) empty; since owner decision 18's 3364 reading (na_refill_w1d) the held refill runs and pimf's size class over 32 is not run (was held-stop at 3364)
                'eex_walk_c2_absent': 'held-stop',   # the key in no entry: 4c59 -> 4c38 -> 4c3b, the
                'eex_walk_c3_absent': 'held-stop',
-               'pmv_mh_x': 'held-stop',          # ODPF 0 on a REFx: the row not run
-               'wmv_mh_x': 'held-stop'}   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
-ARMS_N = 293            # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
+               # (pmv_mh_x: ODPF 0 on a REFx, owner decision 32)
+               }   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
+ARMS_N = 301            # thirty-third milestone: + 8 code_* / module_* / unbound_* / c2p_*
+#                                   # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
 
 
 def run():
@@ -697,6 +713,13 @@ MH_WAKE = ('gat_mh', 'gbv_mh', 'gv_hook_then_mh', 'gv_mh', 'gv_mh_refo_listo', '
 INJECT = {
     # F4 eighth milestone: pecx / pecy not laid (f4_count.pecxy_words)
     'f4:pecxy_unlaid': ('cur_proc', 'cur_proc_same'),
+    # F4 thirty-third milestone: the late route's four kinds
+    'pimf:guard_code_off': ('code_direct',), 'pimf:guard_code_pos': ('code_direct',),
+    'pimf:guard_module_off': ('module_atom', 'module_direct', 'module_int'),
+    'pimf:guard_module_whole': ('module_direct',),
+    'pimf:unbound_off': ('unbound_atom', 'unbound_int', 'unbound_var'),
+    'pimf:c2p_off': ('c2p_direct',),
+    'setup:c2p_const_em2_off': ('c2p_direct',),
     'pimf:sona_ref_off': ('sona_mh_o', 'sona_mh_x', 'sona_refo_atom', 'sona_refo_int', 'sona_refo_listo',
                           'sona_refo_unbound', 'sona_refo_vect2x', 'sona_refx_atom',
                           'sona_refx_int', 'sona_refx_vect4x'),
@@ -711,7 +734,7 @@ INJECT = {
                           'wint_refx_match', 'wvn_refo_unbound', 'wvn_refo_vect2o',
                           'wvn_refo_vect2x', 'wvn_refx_unbound', 'wvn_refx_vect2x'),
     'pimf:wait_ref_keep': ('wait_refo_strgx', 'wait_refo_vect3x', 'watom_refo', 'wint_refo_fail',
-                           'wint_refo_match', 'wint_refx_match', 'wvn_refo_vect2o'),
+                           'wint_refo_match', 'wvn_refo_vect2o'),
     'pimf:wait_int_neg_off': ('wint_neg_fail',),
     'pimf:wait_hooked_off': ('wait_refx_hook',),
     'pimf:wait_value_int_off': ('wvalue_int_eq', 'wvalue_int_ne'),
@@ -722,7 +745,7 @@ INJECT = {
     'pimf:collect_listx_off': ('clist_listx',),
     'pimf:get_nil_off': ('get_nil_refo',),
     'pimf:put_atom_none': ('put_atom_a0',),
-    'pimf:rvwd_marked_off': ('rvwd_listx_flto', 'rvwd_listx_listo', 'rvwd_listx_mod', 'rvwd_listx_refo',
+    'pimf:rvwd_marked_off': ('rvwd_listx_flto', 'rvwd_listx_listo', 'rvwd_listx_refo',
                              'rvwd_listx_strgo', 'rvwd_listx_vect0x', 'rvwd_listx_vect1o',
                              'rvwd_listx_vect3o', 'rvwd_listx_vecto'),
     'pimf:gv_wake_off': ('gv_hook_then_mh', 'gv_mh', 'gv_mh_mid', 'gv_mh_refo_listo', 'gv_refo_listo_mh',
@@ -796,7 +819,7 @@ INJECT = {
     'pimf:psc_mrb_off_off': ('psc_listo', 'psc_strgo', 'psc_vect1o', 'psc_vect3o', 'psc_vect6o',
                              'psc_vecto'),
     'pimf:external_cached_off': ('eex_cached', 'eex_cached_suspf'),
-    'pimf:get_atom_off': ('gat_mh', 'gat_refo_atom_eq', 'gat_refo_hooked', 'gat_refo_unbound',
+    'pimf:get_atom_off': ('gat_atom_eq', 'gat_mh', 'gat_refo_atom_eq', 'gat_refo_hooked', 'gat_refo_unbound',
                           'gat_refx_hooked', 'gat_refx_unbound'),
     'pimf:second_noting_off': ('wait_second_other', 'wait_second_same'),
     # F4 sixth milestone: the two-noting MHOOK form (OBSERVED 2026-12-09)
@@ -848,8 +871,8 @@ INJECT = {
     # F4 twenty-second milestone (owner decision 32)
     'pimf:pmv_refx_hook_off': ('pmv_refx_hooko',),
     'setup:odpf0_refx_row0': ('pmv_refx_into',),
-    'setup:odpf0_refx_row3': ('pmv_refx_hooko', 'pmv_refx_into', 'wmv_refx_unbound'),
-    'setup:odpf0_refx_off': ('pmv_refx_hooko', 'pmv_refx_into', 'wmv_refx_unbound'),
+    'setup:odpf0_refx_row3': ('pmv_mh_x', 'pmv_refx_hooko', 'pmv_refx_into', 'wmv_mh_x', 'wmv_refx_unbound'),
+    'setup:odpf0_refx_off': ('pmv_mh_x', 'pmv_refx_hooko', 'pmv_refx_into', 'wmv_mh_x', 'wmv_refx_unbound'),
 }
 
 
@@ -883,6 +906,8 @@ def inject(name):
         SU.ODPF0_REFX_ROW = None
     elif n == 'smv_mhook_r19_off':
         F.F4_OFF.add('smv_mhook_r19')
+    elif n == 'c2p_const_em2_off':
+        F.F4_OFF.add('c2p_const_em2')
     else:
         raise SystemExit('f4_arms: no injection %s' % name)
 

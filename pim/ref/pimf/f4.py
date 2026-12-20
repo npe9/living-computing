@@ -14,6 +14,7 @@ Arms not run raise Unreached.
 """
 import pimf
 from pimf import routine, Unreached, fmt, INT, STRG, UNDF, REF
+from guards import free_refo
 from vector import second_w4, body_operand, vector_parts, string_parts
 
 # The 16 operations, op(S1, S2) element by element: VPIM
@@ -91,6 +92,12 @@ def string_operation_5400(m):
             # A REF to a bound value, a chain, a hooked variable: NOT run.
             # Injection 'so_suspend_off' (the old raise)
             import bodies
+            if i and 'so_susp_w10_off' not in pimf.INJECTED:
+                # F4 thirty-third milestone: 540d 'W10 <- MDR1', element 0
+                # (P1), already run when a later element suspends (5430's
+                # shift is not); OBSERVED on 148 steps, {INT, 0}.
+                # INFERENCE, word-scoped.  Injection 'so_susp_w10_off'
+                m.w10 = e[0]
             for k in range(i + 1):
                 m.setM(base + k, e[k])
             m.setA(m.y, v)
@@ -111,6 +118,20 @@ def string_operation_5400(m):
             from vector import VECT1
             free_refo(m, w, VECT1)
             e[i] = w = c
+        elif w[0] == REF and c[0] & ~1 == STRG and 'so_elem_strgx_off' not in pimf.INJECTED:
+            # (a STRGx: 0e03, nothing freed: F4 thirty-third milestone,
+            # OBSERVED ipl:boot/0 199977813; injection 'so_elem_strgx_off')
+            e[i] = w = c
+        elif w[0] == REF and c[0] == REF and m.M(c[1])[0] in (STRG, INT) \
+                and 'so_elem_chain2_off' not in pimf.INJECTED:
+            # (two REFo: both cells freed in order, 0e00 0df7-0dfa 0e10 0dfb:
+            # 199977823; injection 'so_elem_chain2_off')
+            from guards import free_refo
+            from vector import VECT1
+            v2 = m.M(c[1])
+            free_refo(m, w, VECT1)
+            free_refo(m, c, VECT1)
+            e[i] = w = v2
         if w[0] & ~1 in (REF, UNDF) or w[0] in (0x0a, 0x0b, 0x28):
             raise Unreached('string_operation: an element %s (the suspension) not run' % fmt(w))
     p1, s1, ln, p2, s2 = e
@@ -201,6 +222,82 @@ def string_operation_5400(m):
 PENO_CELL = 0xa0000000      # (10 : 0) peno, this PE's number (psi/csp_after_start INIT_PENO)
 
 
+def to_proc_suspend(m, n, ref, old):
+    """N unbound (F4 thirty-third milestone, OBSERVED ipl:boot/0
+    199286583, HELD 652 words 4caa 0d87 .. 0dd9 4d80-4dcf 4de8-4deb 4dd0-
+    4dd3 4d86-4dbc; VPIM klb_fork.psl.c's explanation, HELD-SOURCE): the
+    goal's arguments go into a vector, its record is used again for the
+    D-code goal dcode_enqueue_processor(N, Code, Argv), hooked on N:
+      b a 3-cell record (R13, {MOD, m}, {INT, pc - m}), as bb_suspend's;
+      Argv of n = 9 cells: a record off R1b (the 9-16 class, 31b1's jump)
+        under a 3-cell descriptor {VDESC, r}, {INT, n}, {INT, n}; the
+        cells as they stand in the goal;
+      the goal a: {GOAL, 3}, N's REF, {COD, label}, {VECTo, desc}; 12 :=
+        {COD, [2ff]} (the OURS D-code, f4_count.dcode_to_proc_words); 13
+        := R12, 14 := {VECT3o, b}, 15 := []; [N] := {HOOKx, a} through a
+        REFx ({HOOKo, a} through a REFo, bb_suspend's rule);
+      R10 := R1b's next, R03 := 0, R15 - 1, R16 + 1, R04 := pc + 2.
+    Another arity, R1b's refill, a variable already hooked or a longer
+    chain are NOT run (raised).  Injection 'to_proc_susp_off'"""
+    from heap import code_module
+    arity = m.M(m.pc + 1)[1] >> 24
+    # (1 to 6 arguments: a short vector {VECTn, cells} off the size's list,
+    # 4e39's multiway; F4 thirty-third milestone, OBSERVED ipl:boot/0
+    # 199323566, 2 arguments.  Injection 'to_proc_susp_short_off')
+    short = 1 <= arity <= 6 and 'to_proc_susp_short_off' not in pimf.INJECTED
+    # (7 and 8: a body off the sized list, as new_vector 7's, under a
+    # descriptor; 199341760.  Injection 'to_proc_susp_mid_off')
+    mid = arity in (7, 8) and 'to_proc_susp_mid_off' not in pimf.INJECTED
+    if not short and not mid and not 9 <= arity <= 11 or m.pc < 0xc0000000:
+        raise Unreached('enqueue_goal_to_processor: the suspension with %d arguments, not run' % arity)
+    r = m.R(0x1b)
+    nxt = r if short or mid else m.M(r[1])
+    link = m.M(nxt[1])
+    refill = link == pimf.NIL and nxt[0] != pimf.ATOM and 'to_proc_susp_refill_off' not in pimf.INJECTED
+    if nxt[0] == pimf.ATOM or link[0] == pimf.ATOM and not refill:
+        raise Unreached("enqueue_goal_to_processor: the suspension with R1b's refill, not run")
+    a = m.R(0x10)[1]
+    mod = code_module(m, m.pc)
+    b = m.popn(3)
+    for i, w in enumerate((m.R(0x13), (pimf.MOD, mod), (INT, m.pc - mod))):
+        m.setM(b + i, w)
+    if short:
+        from vector import _new_string_cell
+        cells = _new_string_cell(m, arity)
+        argv = (pimf.VECT0 + 2 * arity, cells)
+    else:
+        cells = m.popn(arity) if mid else r[1]
+        desc = m.popn(3)
+        argv = (pimf.VECT, desc)
+    for i in range(arity):
+        m.setM(cells + i, m.M(a + 1 + i))
+    if not short:
+        for i, w in enumerate(((pimf.VDESC, cells), (INT, arity), (INT, arity))):
+            m.setM(desc + i, w)
+    for i, w in ((0, (pimf.GOAL, 3)), (1, ref), (2, (pimf.COD, m.label())), (3, argv),
+                 (12, (pimf.COD, m.M(DCODE_TO_PROC)[1])), (13, m.R(0x12)),
+                 (14, (pimf.VECT0 + 6, b)), (15, pimf.NIL if old[0] == UNDF else old)):
+        m.setM(a + i, w)
+    m.setM(ref[1], (0x0a | ref[0] & 1, a))
+    m.setA(m.x, ref)
+    if 'to_proc_susp_w10_off' not in pimf.INJECTED:
+        m.w10 = (INT, m.label())        # (the code's address, untagged: OBSERVED 199294507, the W10 shadow)
+    m.setR(0x10, (nxt[0], nxt[1]))       # (4dd3 4d86: MAR1 as read off the list, no {HOOKo} stamp)
+    m.setR(0x1b, link)
+    m.setR(3, (INT, 0))                  # 4df3's copy loop run out
+    if refill:
+        # (4d87 -> 3349-3350 336b-3375: R1b's eight records, OBSERVED
+        # 199993911, 7 arguments.  Injection 'to_proc_susp_refill_off')
+        pimf.refill_records(m)
+    m.setR(0x15, (m.R(0x15)[0], (m.R(0x15)[1] - 1) & pimf.M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+    m.jump(m.pc + 2)
+    raise pimf.InstrEnd()
+
+
+DCODE_TO_PROC = 0x2ff       # the cell 4dcc / 4dcd name
+
+
 @routine('enqueue_goal_to_processor')
 def enqueue_goal_to_processor_4c67(m):
     """two cells: enqueue_goal_to_processor x, label, the arity in the next
@@ -222,6 +319,29 @@ def enqueue_goal_to_processor_4c67(m):
     suspension), N not this PE (the send), pstr not clear (4c28's test),
     R1b's refill."""
     n = m.A(m.x)
+    if n is not None and n[0] & ~1 == REF and 'to_proc_susp_off' not in pimf.INJECTED:
+        e, refs = n, []
+        while e[0] & ~1 == REF and len(refs) < 3:
+            refs.append(e)
+            e = m.M(e[1])
+        # (a variable other goals wait on, HOOKo / HOOKx: the old hook into
+        # the goal's link, as bb_suspend's; F4 thirty-third milestone,
+        # OBSERVED ipl:boot/0 199347698.  Injection 'to_proc_susp_hook_off')
+        if len(refs) == 1 and (e[0] == UNDF or e[0] & ~1 == pimf.HOOK
+                               and 'to_proc_susp_hook_off' not in pimf.INJECTED):
+            to_proc_suspend(m, n, refs[-1], e)
+        if e[0] & ~1 == INT and len(refs) == 1 and n[0] == REF | 1:
+            # (one REFx to an integer, the D-code goal woken: OBSERVED
+            # 199286747, HELD 29 words .. 0da4 4cab 4cac 4c69 ..: A[x] as
+            # it is, nothing freed; R03 := 1, 0d87's operand number)
+            m.setR(3, (INT, 1))
+            n = (INT, e[1])
+        elif e[0] == INT and len(refs) == 1 and 'to_proc_refo_off' not in pimf.INJECTED:
+            # (one REFo: its cell freed by 0d95, {VECT1o, cell}, A[x] as it
+            # is: 199842506, HELD 30 words; injection 'to_proc_refo_off')
+            free_refo(m, refs[0], pimf.VECT0 + 2)
+            m.setR(3, (INT, 1))
+            n = e
     if n is None or n[0] != INT:
         raise Unreached('enqueue_goal_to_processor: N %s (4caa, the suspension) not run' % fmt(n))
     peno = m.M(PENO_CELL)
@@ -230,7 +350,10 @@ def enqueue_goal_to_processor_4c67(m):
     if n[1] != peno[1] and 'to_proc_any_pe' not in pimf.INJECTED:
         raise Unreached('enqueue_goal_to_processor: N %d is not this PE (%d): the send not run'
                         % (n[1], peno[1]))
-    if m.s.w1f[1]:
+    # (bit 16, a goal above waiting: the same words, 4c28 4c29 4c2e: F4
+    # thirty-third milestone, OBSERVED ipl:boot/0 199826629; injection
+    # 'to_proc_high_prio_off')
+    if m.s.w1f[1] & ~(0 if 'to_proc_high_prio_off' in pimf.INJECTED else pimf.PSTR_HIGH_PRIO):
         raise Unreached('enqueue_goal_to_processor: pstr %x (4c28\'s event test) not run'
                         % m.s.w1f[1])
     arity = m.M(m.pc + 1)[1] >> 24
@@ -243,16 +366,29 @@ def enqueue_goal_to_processor_4c67(m):
     m.setM(a + 14, m.R(0x13))
     m.setM(a + 15, m.R(0x14))
     m.setR(0x14, (g[0], a))
+    if 'to_proc_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: the label as an INT, read back at 4c71
+        # 'MAR1 <- W10' (mekbn rtl); OBSERVED at ipl:boot/0 211 ({INT,
+        # e0001a95}).  INFERENCE, word-scoped.  Injection 'to_proc_w10_off'
+        m.w10 = (INT, m.label())
     nxt = m.R(0x1b)
     link = m.M(nxt[1])
-    if link[0] == pimf.ATOM:
-        raise Unreached('enqueue_goal_to_processor: the R1b refill not run')
+    if link[0] == pimf.ATOM and link != pimf.NIL:
+        raise Unreached('enqueue_goal_to_processor: an R1b link %s not run' % fmt(link))
     m.setR(0x10, (g[0], nxt[1]))
-    m.setR(0x1b, link)
+    if link == pimf.NIL:
+        pimf.refill_records(m)           # 3350, as elsewhere (INFERENCE here until a run takes it)
+    else:
+        m.setR(0x1b, link)
     crr = m.R(0x15)
-    m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & pimf.M32))
+    # (R15's tag as it stands: 4c6b 'R15 <- as1_3 - YR'; {GOAL} was the one
+    # case before, {INT} at ipl:boot/0 199286747)
+    m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
     m.jump(m.pc + 2)
+
+
+PSTR_PACKET = 1 << 20       # pstr bit 20 (shoen.PSTR_PACKET)
 
 
 @routine('apply')
@@ -286,18 +422,59 @@ def apply_1aa6(m):
     if 'apply_off' in pimf.INJECTED:
         raise Unreached('apply: not modelled (injection)')
     code, argv = m.A(m.x), m.A(m.y)
+    shared = False
+    if 'apply_deref_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 191749973, raise's
+        # apply(NewCode, NewArgv), HELD 75 words 1aa6 .. 0d8f 0d90 0dd3 ..
+        # 0d8f 0d90 0dca 0d95 ..): each one REFo from its value: Code's cell
+        # kept (a COD), Argv's freed (0d95, R19 := {VECT1o, cell}).
+        # Injection 'apply_deref_off' (the old raise)
+        if code and code[0] == REF and m.M(code[1])[0] == pimf.COD:
+            code = m.M(code[1])
+        if argv and argv[0] == REF and (pimf.VECT0 < m.M(argv[1])[0] or m.M(argv[1])[0] == pimf.VECT0
+                     # (VECT0o, an empty Argv: 199342872; 'apply_deref0_off')
+                     and 'apply_deref0_off' not in pimf.INJECTED) \
+                and (m.M(argv[1])[0] <= pimf.VECT0 + 12
+                     # (a long one: 199934197; 'apply_deref_long_off')
+                     or m.M(argv[1])[0] == pimf.VECT and 'apply_deref_long_off' not in pimf.INJECTED) \
+                and not m.M(argv[1])[0] & 1:
+            w, argv = argv, m.M(argv[1])
+            free_refo(m, w, pimf.VECT0 + 2)
+        elif argv and argv[0] == REF and m.M(argv[1])[0] & 1 and pimf.VECT0 < m.M(argv[1])[0] <= pimf.VECT0 + 13 \
+                and 'apply_mrb_off' not in pimf.INJECTED:
+            # (MRB on: the cell kept, 0dc3; the elements copied with their
+            # MRB on, written back so too, 3df6-3e01, and the vector kept:
+            # 200013911.  Injection 'apply_mrb_off' (the old raise))
+            argv, shared = m.M(argv[1]), True
+            argv = (argv[0] & ~1, argv[1])
     if code is None or code[0] != pimf.COD:
         raise Unreached('apply: Code %s (the dereference / exception arms) not run' % fmt(code))
     t = argv[0] if argv else None
-    if t is None or t & 1 or not pimf.VECT0 <= t <= pimf.VECT0 + 12:
+    long_ = t == pimf.VECT and 'apply_long_off' not in pimf.INJECTED
+    if t is None or t & 1 or not (pimf.VECT0 <= t <= pimf.VECT0 + 12 or long_):
         raise Unreached('apply: Argv %s (long, MRB on, unbound or not a vector) not run'
                         % fmt(argv))
-    n = (t - pimf.VECT0) >> 1
+    if long_:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199286749, Argv of
+        # 9 cells, the D-code enqueue's; HELD 104 words .. 30b4 3095 3096
+        # 308f 30bc-30c4 30a4 ..): the elements copied from the body, then
+        # the vector collected as collect_vector collects a long one.
+        # Injection 'apply_long_off' (the old raise)
+        header, argv = argv, (t, m.M(argv[1])[1])
+        n = m.M(header[1] + 2)[1]
+    else:
+        n = (t - pimf.VECT0) >> 1
     head = m.M(code[1] - 2)
     if head[0] != pimf.PREDH or head[1] >> 24 != n:
         raise Unreached('apply: the predicate header %s against %d arguments (1b2a) not run'
                         % (fmt(head), n))
-    if m.s.w1f[1]:
+    if m.s.w1f[1] & ~((0 if 'apply_high_prio_off' in pimf.INJECTED else pimf.PSTR_HIGH_PRIO)
+                      # (bit 20, a packet waiting: the event left as it is,
+                      # OBSERVED 199342872; injection 'apply_packet_off')
+                      | (0 if 'apply_packet_off' in pimf.INJECTED else PSTR_PACKET)):
+        # (bit 16, a goal above waiting: the same words, 1aaf 1ab6 1ab7 and
+        # 1ac7 1ac8 1acb; F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 191749262.  Injection 'apply_high_prio_off')
         raise Unreached('apply: pstr %x (1aaf / 1ac8, the event arms) not run' % m.s.w1f[1])
     import shoen
     g = shoen._r1b_pop(m)
@@ -308,16 +485,41 @@ def apply_1aa6(m):
     m.setM(g + 15, pimf.NIL)
     m.setM(g, (pimf.GOAL, n))
     args = [m.M(argv[1] + i) for i in range(n)]
+    if shared:
+        from data import mrb_on
+        # (an atomic element held MRB off stays so, 3df7's row 3e02, as
+        # mark_element's: an atom OBSERVED 199929036; an integer and the
+        # empty vector by that rule, INFERENCE.  Injection 'apply_mrb_atom_off')
+        args = [w if w[0] in (pimf.ATOM, INT, pimf.VECT0) and 'apply_mrb_atom_off' not in pimf.INJECTED
+                else mrb_on(w) for w in args]
+        for i, w in enumerate(args):
+            m.setM(argv[1] + i, w)
     if 'apply_args_rev' in pimf.INJECTED:
         args.reverse()
     for i, w in enumerate(args):
         m.setM(g + 1 + i, w)
     m.setR(3, (pimf.GOAL, 0))
-    if n and 'apply_free_off' not in pimf.INJECTED:
-        fl = 0xa0000000 + n
-        old = m.M(fl)
-        m.setM(argv[1], (pimf.VECT0x, old[1]))
-        m.setM(fl, (pimf.VECT0x, argv[1]))
+    if n and not shared and 'apply_free_off' not in pimf.INJECTED:
+        if long_:
+            from bodies import collect_long_vector
+            collect_long_vector(m, header)
+        elif n == 1 and 'apply_free1_off' not in pimf.INJECTED:
+            # (3089: a VECT1o's cell onto R19, F4 thirty-third milestone,
+            # OBSERVED ipl:boot/0 199830709; injection 'apply_free1_off')
+            m.setM(argv[1], m.R(0x19))
+            m.setR(0x19, (pimf.VECT0x, argv[1]))
+        elif n == 2:
+            # (F4 thirty-third milestone, 308a: a VECT2o onto R1a, as
+            # pimf.dispatch's)
+            m.setM(argv[1], (pimf.VECT0x, m.R(0x1a)[1]))
+            m.setR(0x1a, (pimf.VECT0x, argv[1]))
+        else:
+            fl = 0xa0000000 + n
+            old = m.M(fl)
+            # (the old head as it stands: OBSERVED ipl:boot/0 199527048, a
+            # REFo after the refill; injection 'apply_free_stamp')
+            m.setM(argv[1], (pimf.VECT0x, old[1]) if 'apply_free_stamp' in pimf.INJECTED else old)
+            m.setM(fl, (pimf.VECT0x, argv[1]))
     top = m.R(0x14)
     m.setM(g + 15, top)
     m.setR(0x14, (pimf.HOOK, g))

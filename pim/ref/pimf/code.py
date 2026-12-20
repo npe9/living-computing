@@ -155,12 +155,37 @@ def hash_on_constant_2437(m):
     mask); a pair whose key's VALUE equals A[x]'s: R04 := the pair's
     second cell + 1 + its offset; else R04 := pc + 3 + the else cell"""
     w = m.A(m.x)
+    if w[0] & ~1 == pimf.REF and 'hoc_ref_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199977653, with the
+        # S stage's dereference as switch_on_constant's, f4_count's
+        # 'hoc_deref'): through a REF as switch_on_constant: the value in
+        # A[x], a REFo's cell freed when its MRB is off; unbound: noted.
+        # Injection 'hoc_ref_off' (the old raise)
+        from guards import free_refo, note_suspension, refx_value
+        v = m.M(w[1])
+        m.w10 = w
+        if v[0] == UNDF:
+            note_suspension(m, w)
+            return
+        if v[0] & ~1 not in (INT, ATOM):
+            raise Unreached('hash_on_constant through %s to %s, not run' % (fmt(w), fmt(v)))
+        m.setA(m.x, refx_value(v))
+        if w[0] == pimf.REF and not v[0] & 1:
+            free_refo(m, w)
+        ref, w = w, refx_value(v)
+        hash_search(m, w)
+        return
     if w[0] & ~1 not in (INT, ATOM):
         raise Unreached('hash_on_constant on %s: outside VPIM\'s precondition (not modelled)'
                         % fmt(w))
     # F4 eleventh milestone: the held words leave W10 := A[x] (OBSERVED at
     # ipl:boot/0 43; read by start_shoen's 46bc, the next instruction)
     m.w10 = w
+    hash_search(m, w)
+
+
+def hash_search(m, w):
+    """hash_on_constant's table (above) for the word w"""
     mask = m.c16
     # the else cell relative to pc + 3 (pimm.py); the injection reads it
     # relative to the cell itself + 1 (klb_opr's Myaddress + 1 alone)
@@ -232,7 +257,15 @@ def predicate_to_code_1ae4(m):
     for n, pos in ((m.x, 1), (m.y, 2), (m.z, 3)):
         w = _operand(m, n, pos)
         if w is None:
-            raise Unreached('predicate_to_code: suspend (not modelled)')
+            if 'p2c_suspend_off' in pimf.INJECTED:
+                raise Unreached('predicate_to_code: suspend (not modelled)')
+            # F4 thirty-third milestone (owner decision 25's standing rule;
+            # OBSERVED ipl:boot/0 191143235, Module unbound: 1ae4 0d87 ..
+            # 0de0 0dd9 4d80): the shared suspension.  Injection
+            # 'p2c_suspend_off' (the old raise)
+            import bodies
+            from guards import sderef
+            return bodies.body_builtin_suspend(m, m.A(n), sderef(m, m.A(n))[1], pos, ops)
         ops.append(w)
     mod, name, ar = ops
     if mod[0] != pimf.MOD:
@@ -274,3 +307,114 @@ def atom_3abe(m):
         return
     from guards import fail_alt, fail_alt_plus1
     (fail_alt_plus1 if 'atom_fail_plus1' in pimf.INJECTED else fail_alt)(m)
+
+
+# -- F4 thirty-third milestone (2026-12-19): the late-route kinds with no
+# routine (census: past 192.5M).  Contracts: pimm.py's i_code / i_module /
+# i_unbound / i_code_to_predicate (PIMOS manual, e-builtin.tex 86-109,
+# 1304-1311); SYNTHETIC on the held words (f4_arms code_*, module_*,
+# unbound_*, c2p_*), NOT yet met on the carried run.
+def _pred_head(m, code, what):
+    """(module, head word) of a code address: the head at code - 2"""
+    head = m.M(code - 2)
+    if head[0] != pimf.PREDH:
+        raise Unreached('%s: no predicate head at %08x' % (what, code - 2))
+    return (code - 2 - (head[1] & 0xffffff)) & M32, head
+
+
+@routine('code')
+def code_3aca(m):
+    """guard code(X, ^Arity, ^Module, ^Position), two cells (w4 the second's
+    top byte): a code held directly: 3acb-3acf, 3aeb: the head's top byte,
+    {MOD, the module}, the head's offset + 2.  Anything else NOT run: an INTo /
+    ATOMo enters 3ada, which adds 1 to an XR no word has set, so the fail row
+    of the multiway at 3aca is not decided"""
+    w = m.A(m.x)
+    if pimf.VECT0 <= w[0] <= pimf.VECT and not w[0] & 1 and 'code_vect_off' not in pimf.INJECTED:
+        # (a short vector held directly fails, 3aca 3ac6, R04 := R11 as it
+        # is, with f4_count's code_at_entry reading: F4 thirty-third
+        # milestone, OBSERVED ipl:boot/0 199878607, a VECT3o; injection
+        # 'code_vect_off')
+        from guards import fail_alt
+        fail_alt(m)
+        return
+    if w[0] != pimf.COD or 'guard_code_off' in pimf.INJECTED:
+        raise Unreached('code on %s, not run' % fmt(w))
+    mod, head = _pred_head(m, w[1], 'code')
+    m.setA(m.y, (INT, head[1] >> 24))
+    m.setA(m.z, (pimf.MOD, mod))
+    m.setA(m.M(m.pc + 1)[1] >> 24, (INT, (head[1] & 0xffffff)
+                                    + (0 if 'guard_code_pos' in pimf.INJECTED else 2)))
+    m.setR(4, (pimf.COD, m.pc + 2))     # 3acb, 3aeb an end word that leaves it
+    m.npc = m.pc + 2
+
+
+@routine('module')
+def module_3ac7(m):
+    """guard module(X, ^Size): a module held directly: its descriptor's low
+    24 bits (3ac7-3ac9); an INTo / ATOMo / a vector held directly fails
+    (3ad7-3ada).  A REF: NOT run"""
+    from guards import fail_alt_plus1
+    w = m.A(m.x)
+    if 'guard_module_off' in pimf.INJECTED:
+        raise Unreached('module on %s' % fmt(w))
+    if w[0] in (INT, ATOM) or pimf.VECT0 <= w[0] <= pimf.VECT and not w[0] & 1 \
+            and 'module_vect_off' not in pimf.INJECTED:
+        # (a short vector too: F4 thirty-third milestone, OBSERVED
+        # ipl:boot/0 199878605, a VECT3o; injection 'module_vect_off')
+        fail_alt_plus1(m)
+        return
+    if w[0] != pimf.MOD:
+        raise Unreached('module on %s, not run' % fmt(w))
+    m.setA(m.y, (INT, m.M(w[1])[1] & (M32 if 'guard_module_whole' in pimf.INJECTED else 0xffffff)))
+
+
+@routine('unbound')
+def unbound_1df1(m):
+    """unbound(X, ^Result): X bound and held directly: {X}, a one-cell
+    vector off R19 (1df8-1dfa); one REFo to an unbound variable: the
+    3-vector {0, the variable's address, the reference} off f3p (1dfb-1e00;
+    cell 0 the word read at 1dfb, 0 here: the cluster, INFERENCE).  Chains,
+    hooked variables, a REF to a value: NOT run"""
+    w = m.A(m.x)
+    if 'unbound_off' in pimf.INJECTED:
+        raise Unreached('unbound on %s' % fmt(w))
+    if w[0] & ~1 != REF and w[0] != UNDF:
+        c = m.pop1()
+        m.setM(c, w)
+        m.setA(m.y, (0x12, c))
+        m.setR(3, (INT, 0xd))
+    elif (w[0] == REF or w[0] == REFx and 'unbound_refx_off' not in pimf.INJECTED) \
+            and m.M(w[1])[0] in (UNDF, 0x0a, 0x0b, 0x0c, 0x28):
+        # (a hooked one, a merger's input (199878307) the same; a REFx the same, the REFx as held: F4 thirty-third milestone,
+        # OBSERVED ipl:boot/0 199878307; injection 'unbound_refx_off')
+        c = m.popn(3)
+        m.setM(c, (INT, 0))
+        m.setM(c + 1, (INT, w[1]))
+        m.setM(c + 2, w)
+        m.setA(m.y, (0x16, c))
+        m.setR(6, (INT, m.x))       # 0d78 / 0d7b: R06 := MDR2 := the x field (4 and 0e OBSERVED), on a REF
+    else:
+        raise Unreached('unbound on %s, not run' % fmt(w))
+    if 'unbound_w10_off' not in pimf.INJECTED:
+        m.w10 = w                   # 1df3 W10 := XR, the operand (OBSERVED)
+
+
+@routine('code_to_predicate')
+def code_to_predicate_1b09(m):
+    """code_to_predicate(Code, ^Module, ^Name, ^Arity, ^Info), two cells (w4,
+    w5 the second's two top bytes): Code held directly: {MOD, m}, the name
+    [Code - 4], the head's top byte, [Code - 3] (1b0a-1b11).  A REF and the
+    exception: NOT run"""
+    from vector import end_two_cells
+    w = m.A(m.x)
+    if w[0] != pimf.COD or 'c2p_off' in pimf.INJECTED:
+        raise Unreached('code_to_predicate on %s, not run' % fmt(w))
+    mod, head = _pred_head(m, w[1], 'code_to_predicate')
+    w45 = m.M(m.pc + 1)[1]
+    m.setR(3, (INT, 1))
+    m.setA(m.y, (pimf.MOD, mod))
+    m.setA(m.z, m.M(w[1] - 4))
+    m.setA(w45 >> 24, (INT, head[1] >> 24))
+    m.setA(w45 >> 16 & 0xff, m.M(w[1] - 3))
+    end_two_cells(m)

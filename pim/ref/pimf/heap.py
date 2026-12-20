@@ -26,6 +26,22 @@ def marked(m, n, unbound=False):
     Other shapes raise."""
     w = m.A(n)
     more = 'mv_more_off' not in pimf.INJECTED
+    # (put_marked_value the same, 327c 3283: 199508121; injection 'pmv_mod_off')
+    if w[0] == pimf.MOD and (m.name == 'write_marked_value' or unbound and 'pmv_mod_off' not in pimf.INJECTED) and 'wmv_mod_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199273199, HELD
+        # 323c 3243): a module held directly as it stands.  Injection
+        # 'wmv_mod_off'
+        return w
+    if w[0] == REFx and unbound and m.M(w[1])[0] == pimf.COD and 'wmv_refx_code_off' not in pimf.INJECTED:
+        # (a code word through a REFx: 199331784, HELD 323c 3241 323d 323e
+        # 3253; injection 'wmv_refx_code_off')
+        w = m.M(w[1])
+        m.setA(n, w)
+        return w
+    if w[0] == pimf.COD and unbound and 'wmv_code_off' not in pimf.INJECTED:
+        # (a COD the same: 199296585, HELD 323c 3253, and put_marked_value's
+        # 199342441, 327c 3293 3297; injection 'wmv_code_off')
+        return w
     mh = 'mhook_marked_off' not in pimf.INJECTED
     if w[0] == REF and more and unbound and (
             m.M(w[1])[0] == UNDF or mh and m.M(w[1])[0] == MHOOK
@@ -42,7 +58,10 @@ def marked(m, n, unbound=False):
             m.M(w[1])[0] & ~1 == HOOK and 'pmv_refx_hook_off' not in pimf.INJECTED
             # (an UNDF the same: OBSERVED ipl:boot/0 68715; injection
             # 'pmv_refx_undf_off')
-            or m.M(w[1])[0] == UNDF and 'pmv_refx_undf_off' not in pimf.INJECTED):
+            or m.M(w[1])[0] == UNDF and 'pmv_refx_undf_off' not in pimf.INJECTED
+            # (an MHOOK the same: F4 thirty-third milestone, OBSERVED
+            # ipl:boot/0 199297002; injection 'pmv_refx_mhook_off')
+            or m.M(w[1])[0] == MHOOK and 'pmv_refx_mhook_off' not in pimf.INJECTED):
         # F4 twenty-second milestone (owner decision 32; OBSERVED ipl:boot/0
         # 66757, put_marked_value on a REFx to a HOOKo: 327c 3281 327d 327e
         # 3292 3291 3297, nothing freed): A[n] := the REFx as held.  A
@@ -80,15 +99,91 @@ def marked(m, n, unbound=False):
         v = (REFx, w[1])
         m.setA(n, v)
         return v
+    if w[0] & ~1 == REF and m.M(w[1])[0] == REFx and m.M(m.M(w[1])[1])[0] == MHOOK \
+            and 'mv_refx_mhook_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: a chain to an MHOOKed variable whose
+        # second word is a REFx.  set_marked_value (OBSERVED ipl:boot/0
+        # 199344750, 199347689, HELD 10 words 32b8 32b9 (32a1 3298 3299) x2
+        # 32b2 32b4): A[n] := the second REFx.  write_marked_value of a REFo
+        # (199344513, HELD 9 words 3238-323b 3221 3234 3235 3252 3257): A[n]
+        # := the REF itself, MRB on, the push on R19 undone.  Injection
+        # 'mv_refx_mhook_off'
+        if not unbound and w[0] == REFx:
+            v = m.M(w[1])
+            m.setA(n, v)
+            return v
+        # (set_marked_value of a REFo the same as write's: 199352610, HELD
+        # 10 words; injection 'smv_refo_refx_mhook_off')
+        if w[0] == REF and (unbound or 'smv_refo_refx_mhook_off' not in pimf.INJECTED):
+            v = (REFx, w[1])
+            m.setA(n, v)
+            return v
+    if unbound and w[0] == REFx and m.M(w[1])[0] == REFx \
+            and m.M(m.M(w[1])[1])[0] in (UNDF, HOOK, HOOK | 1, MHOOK) and 'wmv_refx2_off' not in pimf.INJECTED:
+        # (two REFx to a variable: A[n] := the second; F4 thirty-third
+        # milestone, OBSERVED ipl:boot/0 199380414, HELD 9 words 323c (3241
+        # 323d 323e) x2 3252 3257.  Injection 'wmv_refx2_off')
+        v = m.M(w[1])
+        m.setA(n, v)
+        return v
+    if unbound and w[0] == REF and m.M(w[1])[0] == REF \
+            and m.M(m.M(w[1])[1])[0] == 0x28 and 'pmv_chain2_merger_off' not in pimf.INJECTED:
+        # (two REFo to a merger's input: the first cell freed, A[n] := the
+        # second, MRB on; F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 199394763, HELD 10 words (3278 3279 327a) x2 327b 3272 3295 3296.
+        # Injection 'pmv_chain2_merger_off')
+        v = (REFx, m.M(w[1])[1])
+        free_refo(m, w, FREE_STAMP)
+        m.setA(n, v)
+        return v
+    if unbound and w[0] == REF and m.M(w[1])[0] == REF and m.M(m.M(w[1])[1])[0] in (0x0a, 0x0b, MHOOK) \
+            and 'pmv_chain2_hook_off' not in pimf.INJECTED:
+        # (two REFo to a hooked variable the same: 199978934; injection
+        # 'pmv_chain2_hook_off')
+        v = (REFx, m.M(w[1])[1])
+        free_refo(m, w, FREE_STAMP)
+        m.setA(n, v)
+        return v
     v, refs = sderef(m, w)
+    if unbound and v is not None and len(refs) == 1 and refs[0][0] == REF and v[0] == pimf.COD \
+            and 'pmv_refo_code_off' not in pimf.INJECTED:
+        # (a REFo to a code: the code as it is, its cell lost: F4
+        # thirty-third milestone, OBSERVED ipl:boot/0 199831244, HELD 6
+        # words 3278 3279 327a 327b 3273 3296.  Injection 'pmv_refo_code_off')
+        # 3279's push is undone on R19 (3273) but the cell keeps the link;
+        # write_marked_value's 3255 puts the code back (199925070; injection
+        # 'wmv_refo_code_lost')
+        if m.name != 'write_marked_value' or 'wmv_refo_code_lost' in pimf.INJECTED:
+            m.setM(refs[0][1], m.R(0x19))
+        m.setA(n, v)
+        return v
+    # (set_marked_value the same: 200241177, HELD 9 words 32b8 (32ba-32bc)
+    # x2 32bd 32d0; injection 'smv_chain2_off')
+    if (unbound or 'smv_chain2_off' not in pimf.INJECTED) and v is not None and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REF \
+            and not v[0] & 1 and v[0] < 0x20 and 'mv_chain2_off' not in pimf.INJECTED:
+        # (two REFo to an MRB-off value: the first cell freed, then as one
+        # REFo: F4 thirty-third milestone, OBSERVED ipl:boot/0 199806377,
+        # 199832995, a STRGo, HELD 8 words (3238-323a) x2 323b 3230.
+        # Injection 'mv_chain2_off')
+        free_refo(m, refs[0], FREE_STAMP)
+        refs = refs[1:]
     if v is None or len(refs) > 1:
         raise Unreached('%s of %s' % (m.name, fmt(w)))
     t = v[0] & ~1
     atomic = t in (INT, ATOM)
     pointer = more and (t in (LIST, STRG, VECT) or VECT1 <= t <= VECT6)
-    if not atomic and not pointer or refs and refs[0][0] == REFx and not atomic:
+    # (a REFx to an MRB-on pointer, put / write_marked_value: the value, its
+    # MRB on, nothing freed; F4 thirty-third milestone, OBSERVED ipl:boot/0
+    # 199501791, HELD 327c 3281 327d 327e 3283.  Injection 'pmv_refx_ptr_off')
+    if not atomic and not pointer or refs and refs[0][0] == REFx and not atomic \
+            and not (unbound and v[0] & 1 and 'pmv_refx_ptr_off' not in pimf.INJECTED):
         raise Unreached('%s of %s' % (m.name, fmt(w)))
-    if refs and refs[0][0] == REF and not (pointer and v[0] & 1):
+    # (an atomic value with its MRB on the same: F4 thirty-third milestone,
+    # OBSERVED ipl:boot/0 199282739, write_marked_value of a REFo to an INTx,
+    # HELD 3238-323b 3224 3254 3255: the push undone, the cell as it was.
+    # Injection 'mv_refo_intx_free')
+    if refs and refs[0][0] == REF and not (
+            (pointer or 'mv_refo_intx_free' not in pimf.INJECTED) and v[0] & 1):
         free_refo(m, refs[0], FREE_STAMP)
     v = (t, v[1]) if atomic else (v[0] | 1, v[1])
     if v != w:
@@ -136,6 +231,10 @@ NV_CLASS_RUN = {8, 9, 16, 17, 32, 64, 128, 0x93, 0x9f}   # (twenty-sixth: 9 at 1
 # (1f0d's multiway row 1e37), filled, then the header off (10 : 3) (here
 # empty: the sized refill).  INFERENCE (one case).  Injection 'nv_class7_off'
 NV_CLASS_RUN.add(7)
+# F4 thirty-third milestone (OBSERVED ipl:boot/0 199877624, new_vector 10,
+# HELD 51 words .. 1f07-1f0a 1e3c 334d-334f ..): off R1b as 9.  Injection
+# 'nv_class10_off'
+NV_CLASS_RUN.add(10)
 # (twenty-fifth: 93 at 1115801, 9f at 1405728, off (10 : d))        # new_vector off a size class with a header (F4 twenty-second: 8 at 69631; twenty-third: 16 at 555665, off R1b; 64 at 629570, off (10 : b))
 VECT0 = 0x10
 
@@ -213,6 +312,7 @@ def new_vector_1e7a(m):
     by_rule = 17 <= n <= 256 and n not in NV_CLASS_RUN and 'nv_class_rule_off' not in pimf.INJECTED
     if (n in NV_CLASS_RUN or by_rule) and 'nv_class8_off' not in pimf.INJECTED \
             and not (n == 9 and 'nv_class9_off' in pimf.INJECTED) \
+            and not (n == 10 and 'nv_class10_off' in pimf.INJECTED) \
             and not (n == 7 and 'nv_class7_off' in pimf.INJECTED):
         # F4 twenty-second milestone (OBSERVED ipl:boot/0 69631, new_vector
         # 8, HELD 53 words 1e7a-1e80 1ee8-1eeb 1f07-1f0a 1e3d 3340-3346 1e81
@@ -297,22 +397,32 @@ def new_vector_1e7a(m):
         top = True
     if not (0x400 <= n or top) or not n < lim[1] or n % 0x400 and not top:
         raise Unreached('new_vector size %x: the arm not run' % n)
-    h = m.popn(3)
+    # (the body first, then the header's pop, whose refill takes R1f past the
+    # body: F4 thirty-third milestone, OBSERVED ipl:boot/0 199323745, HELD
+    # 1eed .. 1f12 .. 3331 .. 3366.  Injection 'nv_top_header_first')
+    h = m.popn(3) if 'nv_top_header_first' in pimf.INJECTED else None
     hp = m.R(0x1f)
     body = hp[1]
+    if h is None:
+        if n % 0x400 == 0 or 'nv_top_past_cell' in pimf.INJECTED:
+            m.setM(body + n, (ATOM, n))     # (1ef1; below)
+        m.setR(0x1f, (hp[0], body + n))
+        h = m.popn(3)
+        hp = None
     m.setM(h, (VDESC, body))
     m.setM(h + 1, (INT, n))
     m.setM(h + 2, (INT, n))
     for i in range(n):
         m.setM(body + i, (INT, 0))
-    if n % 0x400 == 0 or 'nv_top_past_cell' in pimf.INJECTED:
+    if hp is not None and (n % 0x400 == 0 or 'nv_top_past_cell' in pimf.INJECTED):
         # F4 twenty-third milestone (OBSERVED ipl:boot/0 555047, n ceb,
         # HELD 3379 words): no cell past the body is written when n is not
         # a multiple of 400 (INFERENCE: the cell past is one of the held
         # words' touches at body + 400h k, as new_string's, which the fill
         # overwrites below it).  Injection 'nv_top_past_cell' (written)
         m.setM(body + n, (ATOM, n))
-    m.setR(0x1f, (hp[0], body + n))
+    if hp is not None:
+        m.setR(0x1f, (hp[0], body + n))
     m.setA(m.y, (VECT, h))
 
 
@@ -361,6 +471,12 @@ def merge_3e54(m):
     m.setM(rec + 4, (INT, m.pc - mod))
     m.setA(m.y, (REF, c))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+    if 'merge_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: 3e5b 'W10 <- MAR1 - YR' (mekbn rtl),
+        # in the module walk: {COD, module - 3}; OBSERVED once (ipl:boot/0
+        # 13386133: e00031f1, the module e00031f4).  INFERENCE,
+        # word-scoped.  Injection 'merge_w10_off'
+        m.w10 = (COD, (mod - 3) & 0xffffffff)
 
 
 def suspend(m, arity, label):
@@ -396,14 +512,27 @@ def suspend(m, arity, label):
         # lc_one, f4_count 'otw_ext_lc_j1'): j = 2 as 3.  Injection
         # 'goal_ext12_off'
         j = arity - 10
-        if j not in (2, 3) or j == 2 and 'goal_ext12_off' in pimf.INJECTED:
+        long_ = j > 6 and 'susp_ext_long_off' not in pimf.INJECTED
+        # (17 and more: a long vector: its header off (10 : 3) (1c47 -> 3331),
+        # then the body off its size class (1c54's rows), {VDESC, body}, n,
+        # n; F4 thirty-third milestone, OBSERVED ipl:boot/0 200188963 (18),
+        # 200236018 (17).  Injection 'susp_ext_long_off')
+        # (14, 15: F4 thirty-third milestone, OBSERVED 199333907, 1c43 ->
+        # 3337; injection 'goal_ext5_off'; 16: 199456004, 333a-3346;
+        # injection 'goal_ext6_off')
+        if not long_ and j not in (2, 3, 4, 5, 6) or j > 8 or j == 6 and 'goal_ext6_off' in pimf.INJECTED or j == 2 and 'goal_ext12_off' in pimf.INJECTED \
+                or j > 3 and 'goal_ext5_off' in pimf.INJECTED:
             raise Unreached('suspend: arity %d, the extension not run' % arity)
         for i in range(10):
             m.setM(a + 1 + i, m.A(i))
+        h = m.popn(3) if long_ else None
         b = m.pop2() if j == 2 else m.popn(j)      # (j 2: R1a, 332c-332f)
         for i in range(j):
             m.setM(b + i, m.A(10 + i))
-        m.setM(a + 11, (pimf.VECT0 + 2 * j, b))
+        if long_:
+            for i, w in enumerate(((VDESC, b), (INT, j), (INT, j))):
+                m.setM(h + i, w)
+        m.setM(a + 11, (VECT, h) if long_ else (pimf.VECT0 + 2 * j, b))
     else:
         for i in range(arity):
             m.setM(a + 1 + i, m.A(i))
@@ -422,9 +551,13 @@ def suspend(m, arity, label):
             # (the fifth milestone's reading: 1d20 not run)
             raise Unreached('suspend with %s on the suspension stack (more than one noting), not run'
                             % fmt(m.R(0x17)))
-        # (F4 thirty-first milestone: the multi-noting arm writes W10 again,
-        # 1d18 / 1d26 / 1d27: {INT, a000000x} on 223 calls, NOT modelled; a
-        # send that reads it shows as a DIFF at (10 : 2e))
+        if 'susp_multi_w10_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone: 1d26 W10 := [b4], 1d27 'W10 <-
+            # as1_2 + MDR1' per entry (mekbn rtl): past the last entry,
+            # {INT, R17 + 1}; OBSERVED on 49 multi-noting suspends (a0000401
+            # and a0000402).  INFERENCE, word-scoped.  Injection
+            # 'susp_multi_w10_off' ({COD, label} left)
+            m.w10 = (INT, (m.R(0x17)[1] + 1) & 0xffffffff)
         suspend_multi(m, a, var)
         return suspend_end(m)
     old = m.M(var[1]) if var[0] & ~1 == REF else None
@@ -557,6 +690,19 @@ def suspend_end(m):
         # popped back off R1b (3349, 334e), then the packet arm from 21d7
         # (shoen._arm_body; no crr / R16 step, as 216c-2172 are not on
         # this path).  Injection 'suspend_arm_off' (the plain dispatch)
+        if top == NIL and 'suspend_empty_arm_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 170548717, a
+            # suspend with the packet event pending and R14 empty): 220b ->
+            # 21b2-21ca unlink the empty entry first (pimf.empty_arm's
+            # words), then 220c / 220d 21d5 the packet arm with the lower
+            # entry's top.  INFERENCE (one case).  Injection
+            # 'suspend_empty_arm_off' (the old raise)
+            top = pimf.empty_unlink(m)
+            m.setR(0x14, top)
+        # 21d6 -> 3349: the record popped off R1b for the arm, so a packet
+        # handler's scratch cells (_return_wtc) are the next free record's;
+        # the arm's exit puts it back (F4 thirty-third milestone, 170548717)
+        m.setR(0x1b, m.M(head))
         shoen.arm_check(m)
         return shoen._arm_body(m, (HOOK, head), top, m.R(0x13))
     m.setR(0x1b, (HOOK, head))
@@ -589,5 +735,11 @@ def otherwise_1c00(m):
     """SUSPF clear: on (1c00-1c01, HELD 391); set: the goal suspends, as
     suspend with the instruction's own operands (1c02 -> 1c08, HELD 931)"""
     if not m.s.flags.get('SUSPF'):
+        if 'xr_otherwise_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (read at ipl:boot/0 199956869,
+            # wait_value 3547, seven instructions on): the held XR after
+            # 1c00 1c01 is as before.  INFERENCE, compared with the held XR
+            # at every boundary.  Injection 'xr_otherwise_off'
+            pimf.xr_carry(m)
         return
     suspend(m, m.x, m.label())

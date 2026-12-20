@@ -201,7 +201,9 @@ def body_x(m):
 # the bodies whose y was run unbound (decision 25; F4 twenty-third: b_add
 # at ipl:boot/0 562454, b_and at 568907: 29a1 'call 29ba', 29ba 'call 0d88')
 # and b_or at 568908 (29a9 'call 29ba')
-Y_UNBOUND_RUN = {'b_add', 'b_and', 'b_or'}
+# (add_extended: F4 thirty-third milestone, OBSERVED ipl:boot/0 199293725,
+# 29c9 'call 0d88', return 29ca; injection 'addx_y_unbound_off')
+Y_UNBOUND_RUN = {'b_add', 'b_and', 'b_or', 'add_extended'}
 
 
 def int_operand_y(m):
@@ -223,8 +225,14 @@ def int_operand_y(m):
         m.setR(3, (INT, 2))
         raise_exception(m, ILLEGAL, 1, x=X_VALUE[0])
     v, refs = sderef(m, w)
+    if v is not None and v[0] == INT | 1 and len(refs) == 1 and 'iy_intx_off' not in pimf.INJECTED:
+        # (a REF to an INTx: the value, its cell kept, 0dc4; F4 thirty-third
+        # milestone, OBSERVED ipl:boot/0 199482061.  Injection 'iy_intx_off')
+        m.setR(3, (INT, 2))
+        return (INT, v[1])
     if v is None and m.name in Y_UNBOUND_RUN and len(refs) == 1 and refs[0][0] == REF \
-            and m.M(refs[0][1])[0] == UNDF and 'ba_y_unbound_off' not in pimf.INJECTED:
+            and m.M(refs[0][1])[0] == UNDF and 'ba_y_unbound_off' not in pimf.INJECTED \
+            and not (m.name == 'add_extended' and 'addx_y_unbound_off' in pimf.INJECTED):
         # F4 twenty-third milestone (owner decision 25; OBSERVED ipl:boot/0
         # 562454, b_add's y a REFo to an unbound variable): 2929 'call
         # 2930', 2930 'W11 <- MDR1' (x's value) 'call 0d88' -> 0dd2 ->
@@ -830,6 +838,13 @@ def body_bignum(m, n, pos):
     word (VPIM kblt_b_add_bignum: the type first, the leading zero after
     both types)"""
     w = m.A(n)
+    if w[0] & ~1 == REF and len(sderef(m, w)[1]) == 1 and sderef(m, w)[0] is not None \
+            and sderef(m, w)[0][0] & ~1 == STRG and 'bignum_ref_off' not in pimf.INJECTED:
+        # (a string through one REF, 0d87's walk; F4 thirty-third milestone,
+        # OBSERVED ipl:boot/0 199418222, multiply_bignum_word's X a REFo to
+        # a STRGx, the cell kept.  Injection 'bignum_ref_off')
+        from vector import body_operand
+        w = body_operand(m, n, pos + 1)
     if w[0] & ~1 != STRG:
         if w[0] in UNBOUND_TAGS or w[0] & ~1 == REF:
             raise Unreached('%s: operand %s (the dereference / suspension) not run' % (m.name, fmt(w)))
@@ -1060,7 +1075,11 @@ def multiply_bignum_word_51bd(m):
         raise_exception(m, ILLEGAL, 1)
     yv = y[1] & M32
     if not ex:
-        m.setA(m.z, copy_mrb(m, wx))
+        # (through a REF the string itself, its MRB on, no copy: F4 thirty-
+        # third milestone, OBSERVED ipl:boot/0 199418222, HELD .. 51d6.
+        # Injection 'bignum_empty_copy')
+        m.setA(m.z, wx if m.A(m.x)[0] & ~1 == REF and 'bignum_empty_copy' not in pimf.INJECTED
+               else copy_mrb(m, wx))
         return
     if yv == 0:
         c = _new_string_cell(m, 1)

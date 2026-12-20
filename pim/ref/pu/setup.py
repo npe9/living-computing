@@ -655,6 +655,17 @@ FORMS = {
 # 61b2-61b4; set_nil has the same zero fields and a MAR1 form, so the
 # nano-code alone does not decide it).  Injection 'synth_scsi_form_off'.
 FORMS.update({'scsi_init': (None, None), 'scsi_where': (None, None)})
+# F4 thirty-third milestone (2026-12-19): code (3aca) and module (3ac7), the
+# nano-code of atom / integer (ODPF 6, OS1F 4, a tag immediate: COD, MOD) but
+# ODSF 1: the S-stage tag test on x; unbound (1df1) and code_to_predicate
+# (1b09): body built-ins that dereference x themselves (call 0d78 / 0d87), no
+# S-stage operand.  OURS (pimm.py's readings), with support: the f4_arms cases
+FORMS.update({'code': ('s_tag', 'x'), 'module': ('s_tag', 'x'),
+              'unbound': (None, None), 'code_to_predicate': (None, None)})
+# set_timer (22:FF, 2a0e; the held table's name is modname_to_module): ODPF
+# 6, OS1F 4, the tag immediate INT: the S-stage tag test on x, as module /
+# code (family_h.md's probe; OBSERVED ipl:boot/0 199287404)
+FORMS['modname_to_module'] = ('s_tag', 'x')
 # the injection 'frr_f_as_y': MDR2 := A[y] instead of the function
 FRR_MDR2_FUNCTION = True
 ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)
@@ -751,6 +762,7 @@ ODPF0_REFX_MAR1 = True      # injection 'odpf0_refx_mar1_stale'
 ODPF0_COLUMN = lambda tdpf: 7 - tdpf    # noqa: E731 (injections 'pmv_tdar_col6' / '_col7')
 LABEL_CELL_ADDR = False     # injection 'psc_form_label' (u3e_ipl.py)
 LABEL_CELL_MAR1 = True      # injection 'psc_mar1_off' (u3e_ipl.py)
+LABEL_CELL_COND = False     # put_structured_constant's S-stage tag test; True in f4_count ('psc_cond', F4 thirty-third)
 # 'label_odsf' (U3e): ODSF 1 (enqueue_goal_external) and 3 (execute_external)
 # the label in MAR1; injections 'ege_label_mar2', 'eex_label_mar2' (u3e_ipl.py)
 LABEL_ODSF_MAR = {1: 'MAR1', 3: 'MAR1'}
@@ -1101,6 +1113,12 @@ S_MAR1_ODSF1 = True
 #     would bind A3 as a variable.
 S_MAR1_ODSF2_ENTRIES = set()
 S_OTHER_ODPF4_ENTRIES = set()
+# F4 thirty-third milestone, INFERENCE, entry-scoped, inert outside F4:
+#   S_DIRECT_MRB_ODPF4_ENTRIES: S_DIRECT_MRB_ROW's rule (another tag held
+#     directly, MRB on: SRP false, COL false, row 5) at an ODPF 4 entry.
+#     Decided at get_bound_value on a constant VECT2x against a VECT2o
+#     (ipl:boot/0 199293709, 3894 -> 0cd4 -> 0c0a, the unifier's vector arm)
+S_DIRECT_MRB_ODPF4_ENTRIES = set()
 # F4 seventeenth milestone (owner decision 23; ref/pu/readme/f4.md
 # "seventeenth milestone"), INFERENCE, entry-scoped, inert outside F4:
 #   S_MAR1_ODPF3_ENTRIES: an ODPF 3 entry whose nano-code ODSF is 1 and
@@ -1249,6 +1267,27 @@ S_MATCH_DIRECT_MRB = 1
 #   re-stamps too).  Rows 2 / 3 (COL) and the INTx held directly NOT run.
 #   Injection 'off_wint_mrb_match' (f4_count: the old raise).
 S_MATCH_MRB_ODPF4 = set()
+#   S_CHAIN_MATCH_ODPF4 (F4 thirty-third milestone; INFERENCE, entry-scoped,
+#   inert outside F4): S_CHAIN_MATCH's row 1 for an ODPF 4 s_tag entry whose
+#   operand reaches the immediate's tag, MRB off, through a chain with an
+#   MRB on ({REFx, cell} -> {ATOMo, 0}, wait_atom, ipl:boot/0 199504818):
+#   SRP false: 3964 3965 (the value re-tagged, nothing freed), where the
+#   entry's row 0 (3961 3962) puts the cell on R19 although other words
+#   still hold the REFx (two in memory at 199504818).  wait_integer's 39a4
+#   39a5 the same; the fourth milestone read row 0 there (MODEL-STARTED
+#   3334, 'the S stage's MRB test reads the value's MRB'), which this
+#   replaces.
+S_CHAIN_MATCH_ODPF4 = set()
+#   S_OTHER_AT_ENTRY (F4 thirty-third milestone; INFERENCE, entry-scoped,
+#   inert outside F4): no TGT row for a packed guard entry (3abe / 3ac1 /
+#   3ac4 / 3ac7 / 3aca are three words apart, family_e.md's open question on
+#   them): another tag held directly starts at the entry itself, whose own
+#   branch then fails.  Decided at `code` on a VECT3o (ipl:boot/0 199878607):
+#   with the row, 3ada alone adds 1 to the XR of the routine before and the
+#   program loops on the instruction; at the entry, 3aca (XR := R04, MDR2 :=
+#   R11) jumps to 3ac6, R04 := MDR2, the alternative.  module the same: 3ac7
+#   jumps to 3ad9 3ada, R04 := R11 + 1 (3ad7 3ad8 are another routine's)
+S_OTHER_AT_ENTRY = set()
 #   S_CHAIN_MAR1_PTR (INFERRED): on these rows MAR1 holds the last pointer
 #   the dereference followed, its tag included ({REFx, cell} for a shared
 #   variable), not the bare address S_ENTRY gives (tag 0).  Decided at
@@ -1566,6 +1605,13 @@ def setup(pu, name):
             # from the label, not the label from another address holding
             # the same value: that is NOT discriminated
             pu.wr[mekbn.MAR1] = (0, a)
+        w = pu.wr[mekbn.MDR1]
+        if LABEL_CELL_COND and isinstance(w, tuple) and not _pu.is_stale(w) and not _pu.is_poison(w):
+            # INFERENCE (routine_check.py's 's_tag', the tag compared as
+            # the other ODPF rows here compare it, MRB included): 31db's
+            # 'end?' ends when the constant is a LISTx already; else 31dc
+            # writes it back marked
+            pu.cond, pu.cond_cycle = w[0] == imm, 'S'
         return start
     if mdr == 'label_mdr1':
         # F3 (C), enqueue_goal_with_priority (LABEL_MDR1_ODSF, below): the
@@ -1634,8 +1680,13 @@ def setup(pu, name):
             return start | pu.tgt[nc['TDPF']][data[0] & 63] << 2
         # S_MATCH_MRB_ODPF4 (F4 twenty-first milestone, below): the same
         # match rows for the ODPF 4 entries run
-        m4 = nc['ODPF'] == 4 and base(name) in S_MATCH_MRB_ODPF4 and data[0] == imm | 1 \
-            and data[0] != imm and last is not None
+        # (the sets asked last: f4_ckpt.KeyLog records when an entry first
+        # decides a step)
+        m4 = nc['ODPF'] == 4 and data[0] == imm | 1 \
+            and data[0] != imm and last is not None and base(name) in S_MATCH_MRB_ODPF4
+        # S_CHAIN_MATCH_ODPF4 (F4 thirty-third milestone, above)
+        m4 = m4 or nc['ODPF'] == 4 and data[0] == imm and last is not None \
+            and not chain_reports(pu.mem, own, data, pu.tgt[5])[0] and base(name) in S_CHAIN_MATCH_ODPF4
         if data[0] == imm or S_MATCH_MRB_ON and (odpf6 or m4) and data[0] == imm | 1 \
                 and last is not None:
             # S_MATCH_MRB_ON (U3e eleventh step, below): the immediate's
@@ -1661,14 +1712,24 @@ def setup(pu, name):
             if base(name) in S_OTHER_ROW_MRP:
                 # S_OTHER_ROW_MRP (F4 twenty-second milestone, below)
                 pu.flags.update(MRP=S_OTHER_ROW_MRP_VALUE)
-            if S_OTHER_ROW is None:
+            if S_OTHER_ROW is None or base(name) in S_OTHER_AT_ENTRY:
                 return start
             return start | S_OTHER_ROW << 2
-        if nc['ODPF'] == 4 and base(name) in S_OTHER_ODPF4_ENTRIES and last is None \
-                and data[0] & ~1 not in (imm & ~1, 0x06) and not data[0] & 1:
+        if nc['ODPF'] == 4 and last is None and data[0] & ~1 not in (imm & ~1, 0x06) \
+                and not data[0] & 1 and base(name) in S_OTHER_ODPF4_ENTRIES:
             # S_OTHER_ODPF4_ENTRIES (F4 sixteenth milestone, above)
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'
             return start | S_OTHER_ROW << 2
+        if nc['ODPF'] == 4 and last is None and data[0] & ~1 not in (imm & ~1, 0x06) \
+                and data[0] & 1 and base(name) in S_DIRECT_MRB_ODPF4_ENTRIES:
+            # S_DIRECT_MRB_ODPF4_ENTRIES (F4 thirty-third milestone, above)
+            pu.flags.update(MRP=mrp_flag(False), COL=False)
+            if S_TDAR_ODPF4:
+                # (the tag's set-up too, as the chain rows': 39b5's case on
+                # it, wait_integer on a LISTx, 199411270)
+                pu.tdar = ('S', pu.tgt[TDAR_COLUMN(nc['TDPF'])][data[0] & 63])
+            pu.cond, pu.cond_cycle = own[0] == imm, 'S'
+            return start | (4 | S_DIRECT_MRB_ROW) << 2
         if odpf6 and data[0] & ~1 != imm & ~1 and last is None and S_DIRECT_MRB_ROW is not None:
             # S_DIRECT_MRB_ROW (U3e fourth step, above): another tag, held
             # directly, MRB on: SRP false, COL false, row 4 | 1
