@@ -68,7 +68,8 @@ compiler" for what was measured)
   arguments first (register order), then in order of first occurrence;
   the environment is allocated lazily, before the first instruction that
   needs it.
-- Clauses: try_me_else / retry_me_else / trust_me (e4/e2/e0) chains, no
+- Clauses: try_me_else / retry_me_else / trust_me chains, e4/e2/e0 or
+  c4/c2/c0 by TRY_KIND's rule (F6 twelfth milestone), no
   first-argument indexing (the held code indexes; counted as a class of
   difference).
 - Cut (MEASURED over paragraph and kappa, 2026-11-24): dc n=arity as the
@@ -1985,9 +1986,11 @@ class PredCompiler:
             self.asm.place(again)
             self.asm.choice(0xc2, 0, again)
             self.asm.place(body)
+        tries = []
         for i, c in enumerate(cl):
             if n > 1:
                 self.asm.place(labels[i])
+                tries.append(len(self.asm.items))
                 if i == 0:
                     self.asm.choice(0xe4, self.pred.arity, labels[1])
                 elif i < n - 1:
@@ -1995,7 +1998,46 @@ class PredCompiler:
                 else:
                     self.asm.pmi(0xe0)
             ClauseCompiler(self, c).compile()
+        if TRY_KIND and n > 1 and (self.pred.kind in (0x25, 0x35, 0x26, 0x27, 0x36, 0x37)
+                                   or not all(self.commits(j, k) for j, k in zip(tries, tries[1:]))):
+            for j in tries:
+                it = self.asm.items[j]
+                if it[0] == 'choice':
+                    self.asm.items[j] = ('choice', it[1] - 0x20) + it[2:]
+                else:
+                    self.asm.items[j] = it[:3] + (it[3] - 0x20000000,)
         return self.asm
+
+    def commits(self, j, k):
+        """The clause whose try is items[J] (the next one's is items[K]) cuts
+        (d0, d2, d5) before it allocates, calls or returns"""
+        for it in self.asm.items[j + 1:k]:
+            if it[0] == 'local':
+                return False
+            if it[0] == 'cell' and it[1] == 0x20:
+                op = it[3] >> 24
+                if op in (0xd0, 0xd2, 0xd5):
+                    return True
+                if op == 0x5f or 0x60 <= op <= 0x7e or 0xd0 <= op <= 0xde or op in (0xf0, 0xf1, 0xfe):
+                    return False
+        return False
+
+
+# e4 / e2 / e0 (FTRYM, FRETRYM, FTRUSTM) or c4 / c2 / c0 (TRYM, RETRYM,
+# TRUSTM)?  F6 twelfth milestone (2026-12-19): the held control words make an
+# e4 / e2 choice SHALLOW (0d41 keeps the alternative and the trail top in
+# registers and builds no frame; ref/psi3/README.md), so it must be cut or
+# fail before the clause allocates, calls or returns.  MEASURED over the held
+# packages' clauses (the loaded six, 782 classes): all 6,586 clauses under an
+# e4 / e2 cut by d0, d2 or d5 before any 5f, call, execute or proceed (0
+# exceptions), and no method's clauses (kinds 25 / 35) use e4.  So a chain is
+# e4 .. only if every clause but the last commits so, else c4 ..; a method's
+# is c4 ...  psi/kl0.py runs the two alike (op_try_me_else).  False: e4
+# always, as before (injection 'espc_try_f')
+TRY_KIND = True
+# F6 twelfth milestone: a local predicate's neck cut is d0, not dc (cut
+# above).  False: dc, as before (injection 'espc_local_dc')
+LOCAL_CUT = True
 
 
 class ClauseCompiler:
@@ -2162,7 +2204,13 @@ class ClauseCompiler:
         if last:
             self.asm.pmi(0xd2)
         elif i == 0 or all(g.kind in ('cut', 'true') for g in goals[:i]):
-            self.asm.pmi(0xdc, self.arity)
+            # dc compares the barrier in A_arity, which a send leaves there
+            # (held word 03a1) and a local call does not (0471-0481); the held
+            # locals cut by d0 (2,173; no dc / dd / de in any local, MEASURED)
+            if self.pc.pred.kind in (0x11, 0x12) and LOCAL_CUT:
+                self.asm.pmi(0xd0)
+            else:
+                self.asm.pmi(0xdc, self.arity)
         else:
             self.asm.pmi(0xd0)
 

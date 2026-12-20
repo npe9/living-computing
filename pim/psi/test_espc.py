@@ -246,6 +246,7 @@ restored with cp and checked with cmp):
   built-ins and :refute, and espc's head-save fix, and what they fail
   here, are recorded in test_kl0.py's header.
 """
+import glob
 import os
 import re
 import sys
@@ -1382,7 +1383,10 @@ class Structure(unittest.TestCase):
         # exact (scroll and scale draw_title/8, profiler_icon_image_lib
         # test/1 refused -> exact: the held cells evaluate it first too);
         # no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (2114, 300))
+        # e4 or c4 by the held rule and d0 in a local (2026-12-19, TryKind):
+        # 300 -> 334 exact (all from moves and environment, 8 more ->
+        # registers; no row moves the other way)
+        self.assertEqual((c['pred compared'], c['pred exact']), (2114, 334))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1414,6 +1418,75 @@ class Structure(unittest.TestCase):
                                                   'search_num/4 35'])):
             for p in preds:
                 self.assertEqual(got[(cid, p)], 'exact', (cid, p))
+
+
+class TryKind(unittest.TestCase):
+    """F6 twelfth milestone (2026-12-19), FINDING: our compiler emitted e4 /
+    e2 / e0 for every chain and dc for every neck cut.  On the held
+    microcode e4 builds no choice point (0d41 keeps the alternative and the
+    trail top in registers; ref/psi3/README.md), so a clause under it must
+    cut before it allocates, calls or returns, and dc compares the barrier
+    in A_arity, which only a send leaves there.  psi/kl0.py runs the pairs
+    alike, so nothing showed it.  The rule is the held compiler's.
+
+    Injections, OBSERVED: see ref/psi3/README.md, twelfth milestone.
+    """
+
+    FIRST = {0xe4: 'F', 0xc4: 'T'}
+
+    @staticmethod
+    def clauses(p_cells):
+        """[(try op, the first op after it that commits, allocates, calls
+        or returns)] for the clauses under e4 / e2."""
+        out, pending = [], None
+        for tag, op in p_cells:
+            if tag != 0x20:
+                continue
+            if op in (0xe4, 0xe2):
+                pending = op
+            elif pending and (op == 0x5f or 0x60 <= op <= 0x7e or 0xd0 <= op <= 0xde or op in (0xf0, 0xf1)):
+                out.append((pending, op))
+                pending = None
+            elif op in (0xe0, 0xc0, 0xfe):
+                pending = None
+        return out
+
+    def cells(self, t):
+        ps = sorted((p for p in t.preds() if p is not None), key=lambda p: p.offset)
+        for p in ps:
+            yield p, [(c[1], c[3] >> 24 if c[1] == 0x20 else None) for c in p.cells]
+
+    def rule(self, ts):
+        n, bad, dc, meth = 0, [], [], []
+        for t in ts:
+            for p, cells in self.cells(t):
+                for op, first in self.clauses(cells):
+                    n += 1
+                    if first not in (0xd0, 0xd2, 0xd5):
+                        bad.append((t.id, p.name, op, first))
+                local = p.kind in (0x11, 0x12)
+                if local and any(tag == 0x20 and op in (0xdc, 0xdd, 0xde) for tag, op in cells):
+                    dc.append((t.id, p.name))
+                if not local and any(tag == 0x20 and op == 0xe4 for tag, op in cells):
+                    meth.append((t.id, p.name, p.kind))
+        return n, bad, dc, meth
+
+    def test_held(self):
+        lib = espc.LB.Librarian()
+        lib.load_held(pkgs=espc.PROGRAMS['paragraph'])
+        n, bad, dc, meth = self.rule(lib.templates.values())
+        self.assertGreater(n, 100)
+        self.assertEqual((bad, dc, meth), ([], [], []))
+
+    def test_standins(self):
+        ts = []
+        for f in sorted(glob.glob(os.path.join(espc.HERE, 'standin', '*.esp'))):
+            with open(f, encoding='utf-8') as fh:
+                got, _failed = espc.compile_text(fh.read(), 'user')
+            ts += got
+        n, bad, dc, meth = self.rule(ts)
+        self.assertGreater(n, 100)
+        self.assertEqual((bad, dc, meth), ([], [], []))
 
 
 class NestedDisjunction(unittest.TestCase):
@@ -1472,10 +1545,12 @@ end.'''
         ors = {p.name: p for p in t.preds() if p is not None and p.kind == 0x12}
         self.assertEqual(sorted((n, p.arity) for n, p in ors.items()),
                          [('$or$0', 2), ('$or$1', 2), ('$or$2', 2)])
-        choice = {n: [op for _tag, op, _a, _b in code(t, n) if op in (0xe4, 0xe2, 0xe0)]
-                  for n in ors}
-        self.assertEqual(choice, {'$or$0': [0xe4, 0xe0], '$or$1': [0xe4, 0xe0],
-                                  '$or$2': [0xe4, 0xe2, 0xe0]})
+        choice = {n: [op for _tag, op, _a, _b in code(t, n)
+                      if op in (0xe4, 0xe2, 0xe0, 0xc4, 0xc2, 0xc0)] for n in ors}
+        # $or$0's first clause calls $or$1 and $or$2's second returns before
+        # any cut: c4 chains (TryKind); $or$1's first is `Y < 1, !, fail`
+        self.assertEqual(choice, {'$or$0': [0xc4, 0xc0], '$or$1': [0xe4, 0xe0],
+                                  '$or$2': [0xc4, 0xc2, 0xc0]})
         self.assertEqual(sorted(v for v in espc.canonical(t).values() if '#' in v),
                          ['p/3.25#1', 'p/3.25#1#1', 'q/3.25#1'])
 
@@ -2048,7 +2123,10 @@ end.'''
         # moves and environment, 24 indexing and other, 18 other) and 41
         # $or$ rows of them are compared: 19,773 -> 19,892 compared, 2,012 ->
         # 2,022 exact; no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2022))
+        # e4 or c4 by the held rule and d0 in a local (2026-12-19, TryKind):
+        # 2,022 -> 2,220 exact (198 from moves and environment; 90 more of
+        # those -> registers; no row moves the other way)
+        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2220))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
