@@ -26,9 +26,9 @@ SRC=${PU_MACHINE_SRC:-bsv}
 mkdir -p "$O"
 "$BSC" -sim -u -g mkPimKl1MachineTb -p "$SRC":+ -bdir "$O" -simdir "$O" -info-dir "$O" \
   "$SRC/PimKl1MachineTb.bsv" > "$O/bsc.log" 2>&1 || { cat "$O/bsc.log"; exit 1; }
-SRCA=$(cd "$SRC" && pwd)
+cp "$SRC/PimKl1PuMem.c" "$SRC/PimKl1Bridge.c" "$O"     # bsc puts a C object beside its source
 (cd "$O" && "$BSC" -sim -Xc -O2 -e mkPimKl1MachineTb -bdir . -simdir . -o sim_machine \
-  "$SRCA/PimKl1PuMem.c" "$SRCA/PimKl1Bridge.c" > link.log 2>&1) || { cat "$O/link.log"; exit 1; }
+  PimKl1PuMem.c PimKl1Bridge.c > link.log 2>&1) || { cat "$O/link.log"; exit 1; }
 [ "${1:-}" = --build ] && exit 0
 PU_MACHINE_OBJ=$O
 export PU_MACHINE_OBJ

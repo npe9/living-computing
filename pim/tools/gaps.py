@@ -642,8 +642,10 @@ ORDER = [
     ('MENDELS\'s last open items, both owner questions: the closed PIMOS windows left on the PSI '
      '(recommended: keep), a TSL formula in the spc pane (the manual names none) (psi/MENDELS_STATE.md '
      '"Next")', ['APP-S:mendels']),
-    ('U4b stage 2 (goal-argument and structure writes: the write-only CU adapter), then stage 3 '
-     '(split-phase read, the Bluespec S stage) (ref/pu/readme/u4b.md; F5 batched at milestones)',
+    ('U4: the held WCS on the Bluespec PU boots ipl:boot/0 to Shell>> by itself since F5\'s fourth batch '
+     '(bsv/PimKl1Machine.bsv, ref/pu/readme/f5_machine.md): an owner question whether U4b\'s staged swap '
+     'inside mkPimmExec goes on (stage 2 the write-only CU adapter, stage 3 the split-phase read) or that '
+     'machine is U4\'s route, with the memory unit (a split-phase PuMem) and the FEP bridge next',
      ['U4-2', 'U4-3']),
     ('PIMOS sweep: the one-row stops (apps_plan.md section 2 item 1; 2026-12-15, ifs_apps.md section 9: '
      'colodex\'s Par-Par test and rodin, compile and USAGE:58 run, done; dulcinea and aya+alt next, one '

@@ -754,6 +754,18 @@ suite at the end.
   (`bsv/PimmUBox.bsv`), byte-identical on every lockstep bench
   (`bsv/run_u4b_compare.sh`). Next, stage 2: set_* / write_* (a write-only
   CU adapter, the argument record projected onto `PimmRegs.a`).
+- Status (2026-12-20, third and fourth batches,
+  `ref/pu/readme/f5_machine.md`): **the held microcode boots ipl:boot/0 to
+  `Shell>> ` in Bluesim.** `bsv/PimKl1Machine.bsv` puts the D, A and S
+  stages around `mkKl1Pu`; the instructions come from the memory, not a
+  tape. One run from instruction 0: 200,226,415 instructions,
+  1,094,520,003 microinstructions, 219 kinds, equal to ref/pu (registers,
+  flags, every cell, the devices' log) at its 229 checkpoints and at the
+  idle stop, in 38 minutes. The PU mirrors every reading the route uses:
+  all 5049 of its held words also ran in checkpoint segments. Still not
+  Bluespec: the memory (a C store) and the devices (the FEP model in
+  Python, at the idle goal). Next: the memory unit behind a split-phase
+  `PuMem`, then the FEP's SCSI side as a bridge on the machine's own bus.
 
 **F6. U5, the same method for the PSI-III.**
 - The higher-level model is `psi/`'s KL0 machine.

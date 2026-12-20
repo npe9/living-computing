@@ -1283,11 +1283,10 @@ def words_check():
         raise Bad('bsv/PimKl1PuWords.bsv is not current: %s' % r.stdout.strip()[-400:])
 
 
-# f4_boot's run is played up to its cut (CUTS_PINNED, scsi_command's zero
-# word, before boot/0 10000) and ref/pu only runs on after it.  Until F4's
-# thirty-third milestone it ran on to F4_BOOT_PINNED's stop, which --boot
-# checks by itself (about 200 million instructions now, hours under CPython);
-# the words played are the same
+# f4_boot's run is the first F5_BOOT_LIMIT instructions, all of them played
+# (since F5's third batch; it was cut at scsi_command's zero word before).
+# The rest of the boot, 200 million instructions, is f5_segments.py's and
+# f5_machine.py's
 F5_BOOT_LIMIT = 10000
 
 

@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""F5: fault injections into a PRIVATE COPY of the machine around the Bluespec
+PU (PimKl1Machine.bsv, PimKl1MachineTb.bsv, PimKl1Pu.bsv, the memory), each run
+against ref/pu's checkpoints by f5_machine.piece.
+
+An injection is run on the 100000-instruction stretches of the boot (the
+millions 0, 191, 199 and 200, 40 stretches) and then, if none fails, on every
+tenth 1M stretch (WIDE), until one stretch FAILs: 'caught' names it and the
+first difference.  'NOT caught' means equal on all of them.
+
+  pypy3 ref/pu/f5_inject.py [--jobs N] [NAME ...]
+
+Needs bsc (bsv/run_pu_machine.sh) and the checkpoint set.  OBSERVED results:
+ref/pu/readme/f5_machine.md; the names expected not to be caught are UNCAUGHT.
+"""
+import contextlib
+import io
+import multiprocessing
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PIM = os.path.normpath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, HERE)
+
+FILES = ('PimKl1Pu.bsv', 'PimKl1PuShow.bsv', 'PimKl1PuWords.bsv', 'PimKl1PuMem.c', 'PimKl1Bridge.c',
+         'PimKl1Machine.bsv', 'PimKl1MachineTb.bsv')
+M, T, P = 'PimKl1Machine.bsv', 'PimKl1MachineTb.bsv', 'PimKl1Pu.bsv'
+INJECT = {
+    # --- the D and A stages
+    'dpt_as_ir': (M, "if (d.form != FLabelCell) dpt <= c;", "if (d.form != FLabelCell) dpt <= ir;"),
+    'anext_off': (M, "pc[31:10] == 0 && an33[32] == 1 ? an33[31:0] : pc + 1", "pc + 1"),
+    'npc_end_word_off': (T, "wrote ? r04.v - 1 : r04.v", "r04.v"),
+    # --- the S stage
+    'label_plus1': (M, "Bit#(32) label = pc + 2 + sx16;", "Bit#(32) label = pc + 1 + sx16;"),
+    'c16_zero_ext': (M, "1: l.mdr1 = tagged Valid pv(zeroExtend(d.emo2), sx16);",
+                     "1: l.mdr1 = tagged Valid pv(zeroExtend(d.emo2), zeroExtend(v[15:0]));"),
+    'const_c16_zero_ext': (M, "2: l.mdr2 = tagged Valid addr32(sx16);",
+                           "2: l.mdr2 = tagged Valid addr32(zeroExtend(v[15:0]));"),
+    'imm_tag_off': (M, "3: l.mdr1 = tagged Valid pv(zeroExtend(d.emo2), zeroExtend(v[23:0]));",
+                    "3: l.mdr1 = tagged Valid pv(0, zeroExtend(v[23:0]));"),
+    'walk_one_hop': (M, "else if (!isRef(w.data)) begin", "else if (!isRef(w.data) || w.n == 1) begin"),
+    'mrp_srp': (M, "Bool mrp = w1.any;", "Bool mrp = !w1.any;"),
+    'mrp_data_only': (M, "any: w.any || c.tag[0] == 1,", "any: c.tag[0] == 1,"),
+    'col_one_unbound_off': (M, "&& !(w1.n == 1 && unbound5);", ";"),
+    'col_always': (M, "Bool col = chained && !w1.first2 &&", "Bool col = chained &&"),
+    'tag_mar2_off': (M, "l.mdr1 = tagged Valid data; l.mar2 = tagged Valid own;                 // S_TAG_MAR2",
+                     "l.mdr1 = tagged Valid data;"),
+    'other_row_off': (M, "if (!d.atEntry) go = go | 16;", ""),
+    'at_entry_off': (M, "if (!d.atEntry) go = go | 16;", "go = go | 16;"),
+    'other_mrp_off': (M, "if (d.otherMrp) l.mrp = rOff;", ""),
+    'direct_mrb_row_off': (M, "l.mrp = rOn; l.col = rOff; go = go | 20;\n          end\n          else if ((o6",
+                           "l.mrp = rOn; l.col = rOff; go = go | 16;\n          end\n          else if ((o6"),
+    'match_direct_mrb_off': (M, "l.mrp = rOn; l.col = rOff; go = go | 4;", "l.mrp = rOn; l.col = rOff;"),
+    'chain_match_off': (M, "&& chained && mrp) begin           // S_CHAIN_MATCH",
+                        "&& False) begin           // S_CHAIN_MATCH"),
+    'chain_mar1_untagged': (M, "l.mar1 = tagged Valid w1.ptr;", "l.mar1 = tagged Valid last;"),
+    'm1direct_off': (M, "else if (d.m1direct) l.mar1 = tagged Valid addr32(data.v);", ""),
+    'mdr2_own_off': (M, "default: if (o6) l.mdr2 = tagged Valid own;", "default: if (o6) l.mdr2 = tagged Valid data;"),
+    'cond_s_inverted': (M, "Bool imm1 = own.tag == d.imm; ", "Bool imm1 = own.tag == d.imm && own.tag != 6; "),
+    'refx_row_off': (M, "l.mdr1 = tagged Valid own; l.mar1 = tagged Valid addr32(own.v); l.tdar = tOwn;\n          go = go | 4;",
+                     "l.mdr1 = tagged Valid own; l.mar1 = tagged Valid addr32(own.v); l.tdar = tOwn;"),
+    'odpf2_unbound_off': (M, "m[data.tag[5:0]] == 1 && unbound5) go = go | 4;", "m[data.tag[5:0]] == 1 && unbound5) go = go | 0;"),
+    'odpf2_deref_off': (M, "l.mdr1 = tagged Valid data; l.cond = tagged Valid False;",
+                        "l.mdr1 = tagged Valid own; l.cond = tagged Valid False;"),
+    'fama3_row_off': (M, "else if (d.fama3 && tg.own[own.tag[5:0]] == 1) go = go | 4;",
+                      "else if (d.fama3 && tg.own[own.tag[5:0]] == 1) go = go | 0;"),
+    'xy_row_off': (M, "l.cond = tagged Valid ok;\n        if (!ok) go = go | 4;", "l.cond = tagged Valid ok;"),
+    'xtdar_mar1_untagged': (M, "(chained ? w1.ptr : pvStale)", "(chained ? last : pvStale)"),
+    'bn_mar2_x': (M, "l.mdr2 = tagged Valid d2; l.mar2 = tagged Valid d2;", "l.mdr2 = tagged Valid d2; l.mar2 = tagged Valid data;"),
+    'coll_other_off': (M, "&& d.collOther) go = go | 4;", "&& d.collOther) go = go | 0;"),
+    'smv_mar1_x1': (M, "l.mar1 = tagged Valid addr32(r10.v + zeroExtend(fx));\n        l.cond",
+                    "l.mar1 = tagged Valid addr32(r10.v + zeroExtend(fx) + 1);\n        l.cond"),
+    'label_cell_cond_off': (M, "if (cellV.k == KVal) l.cond = tagged Valid (cellV.tag == d.imm);", ""),
+    'label_odsf_mdr2_off': (M, "(d.odsf == 1 ? orStale(rhead) : pvStale)", "pvStale"),
+    'g4match_off': (M, "|| d.g4match && eq)", ")"),
+    'mdr2y_off': (M, "l.mdr2 = tagged Valid y;", ""),
+    # --- the loop, the memory, the devices' door
+    'idle_alarm_bit_off': (T, "'h00980000;", "'h00180000;"),
+    'mem_tag_bit': ('PimKl1PuMem.c', "    (*p)[a & (PCELLS - 1)] = d;",
+                    "    (*p)[a & (PCELLS - 1)] = a == 0xa0000000 ? d ^ 1ull << 32 : d;"),
+}
+UNCAUGHT = {'fama3_row_off'}        # the boot never takes the row (f5_machine.md)
+LIFE = 180              # seconds a stretch's machine may run: an injected flow may never end
+
+
+def late():
+    """F5 third batch's readings in the PU, and the control (nothing injected)"""
+    with open(os.path.join(PIM, 'bsv', P)) as f:
+        pu = f.read()
+    INJECT['none'] = (None, None, None)
+    for name, old, new in (
+            ('timer_high_off', "Bit#(32) timerHigh = 'hffff003a;", "Bit#(32) timerHigh = 'h3a;"),
+            ('gmi_off', "|| em1 == 'h1c && rdg[3] == 1 ", "|| False "),
+            ('tdar_held_off', "(tdarClean || wTdarHeld(rdg, upc))", "(tdarClean)"),
+            ('prev_alu_untagged', "jr <= aluRes.k != KNone ? aluRes : pvStale;",
+             "jr <= aluRes.k != KNone ? pv(0, aluRes.v) : pvStale;"),
+            ('zero_nop_off', "else if (x == 0 && !wZeroNop(rdg, upc)) s", "else if (x == 0) s"),
+            ('misc_nop_off', "&& !(wMiscNop(rdg, upc) && (", "&& !(False && ("),
+            ('alf_carry_off', "else if (em1 == 2 && rdg[3] == 1 && la == alf &&", "else if (False &&")):
+        if pu.count(old) != 1:
+            raise SystemExit('injection %s: the text is not in %s once' % (name, P))
+        INJECT[name] = (P, old, new)
+
+
+def build(name, tmp):
+    f, old, new = INJECT[name]
+    src = os.path.join(tmp, 'src')
+    os.makedirs(src)
+    for fn in FILES:
+        shutil.copy(os.path.join(PIM, 'bsv', fn), src)
+    if name != 'none':
+        path = os.path.join(src, f)
+        with open(path) as h:
+            text = h.read()
+        if text.count(old) != 1:
+            raise SystemExit('injection %s: the text is not in %s once (%d)' % (name, f, text.count(old)))
+        with open(path, 'w') as h:
+            h.write(text.replace(old, new))
+    obj = os.path.join(tmp, 'obj')
+    r = subprocess.run([os.path.join(PIM, 'bsv', 'run_pu_machine.sh'), '--build'],
+                       env=dict(os.environ, PU_MACHINE_SRC=src, PU_MACHINE_OBJ=obj),
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    if r.returncode:
+        raise SystemExit('injection %s does not build: %s' % (name, r.stdout[-600:]))
+    return obj
+
+
+def job(a):
+    """one injection, built and run stretch by stretch until one fails (a worker)"""
+    name, order = a
+    import f5_machine as FM
+    late()
+    t = time.time()
+    tmp = tempfile.mkdtemp(prefix='inj.', dir=FM.WORK)
+    hit, ran = None, 0
+    try:
+        FM.OBJ = build(name, tmp)
+        FM.TIMEOUT[0] = LIFE
+        for ab in order:
+            ran += 1
+            r = FM.piece(ab)
+            if r[3]:
+                hit = r
+                break
+    except SystemExit as e:
+        return name, None, 0, time.time() - t, str(e)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return name, hit, ran, time.time() - t, None
+
+
+def main(argv):
+    import f5_machine as FM
+    import f5_segments as SEG
+    late()
+    n = 4
+    if '--jobs' in argv:
+        i = argv.index('--jobs')
+        n = int(argv[i + 1])
+        del argv[i:i + 2]
+    names = argv[1:] or sorted(INJECT)
+    F = SEG.counted()
+    with contextlib.redirect_stdout(io.StringIO()):
+        p, _m = F.start(F.BOOT_ENTRY)
+    FM.tables(p)
+    at_, _s = FM.saved(F)
+    marks = [0] + at_
+    short = [(a, b) for a, b in zip(marks, marks[1:]) if b - a <= 100000]
+    wide = [(a, b) for a, b in zip(marks, marks[1:]) if b - a > 100000][::10]
+    # a few of each million first: the shape of the route changes along it
+    order = [x for k in range(10) for x in short[k::10]] + wide
+    bad = 0
+    with multiprocessing.get_context('spawn').Pool(n, maxtasksperchild=4) as pool:
+        for name, hit, ran, dt, err in pool.imap_unordered(job, [(x, order) for x in names], 1):
+            expected = name in UNCAUGHT or name == 'none'
+            wrong = err is not None or (hit is None) != expected
+            bad += wrong
+            print('injection %-22s %s (%.0f s)%s' % (
+                name, err or ('caught in stretch %d: %s' % (hit[0], ' | '.join(hit[3])[-600:].replace('\n', ' ')) if hit
+                              else 'NOT caught, %d stretches equal' % ran), dt, ' UNEXPECTED' if wrong else ''))
+            sys.stdout.flush()
+    print('f5 injections: %d of %d as expected' % (len(names) - bad, len(names)))
+    return bad
+
+
+if __name__ == '__main__':
+    sys.exit(1 if main(sys.argv) else 0)

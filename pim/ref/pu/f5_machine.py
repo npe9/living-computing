@@ -13,7 +13,8 @@ owner decisions 19-22, 30, 36, 39) on the machine's memory.
   pypy3 ref/pu/f5_machine.py
       the bounded check of run_tests.sh: from instruction 0, BOUNDED
       instructions, every microcycle record compared with ref/pu's as text,
-      then the whole state and memory
+      then the whole state and memory; and, when the checkpoint set is there,
+      the last stretch of the boot, from its last checkpoint to the idle stop
   pypy3 ref/pu/f5_machine.py --trace START N
       the same from a checkpoint (f4_ckpt) or an instruction past one
   pypy3 ref/pu/f5_machine.py --pieces [--jobs N] [FROM TO]
@@ -39,6 +40,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import threading
 import time
 from types import SimpleNamespace as NS
 
@@ -55,6 +57,11 @@ OBJ = os.path.abspath(os.environ.get('PU_MACHINE_OBJ') or os.path.join(WORK, 'ob
 TABLES = os.path.join(WORK, 'tables')
 SAVE = os.path.join(WORK, 'save')
 SAVE_EVERY = 10000000
+# the runs outside run_tests.sh, OBSERVED (tools/state.py prints them):
+# ref/pu/readme/f5_machine.md has the commands
+COUNTED_SEEN = dict(date='2026-12-20', matched=200226415, words=1094520003, checkpoints=229,
+                    stop='the idle stop at Shell>>')
+SEGMENTS_SEEN = dict(date='2026-12-20', segments=458, words=2626717, held=5049, of=5049)
 BOUNDED = 10000
 W = U4.word
 GO, SETPC, DUMP, SETCNT, WORDLO, WORDHI = 0x20, 0x21, 0x22, 0x23, 0x24, 0x25
@@ -289,6 +296,9 @@ def unpack(d):
 
 
 # --- the Bluesim machine -----------------------------------------------------
+TIMEOUT = [None]        # seconds a machine may live (f5_inject: an injected flow may never end)
+
+
 class Sim:
     """sim_machine with its pipe; the script words wait in self.q"""
 
@@ -312,6 +322,11 @@ class Sim:
         os.close(w2)
         self.w, self.r = os.fdopen(w1, 'wb'), os.fdopen(r2, 'rb')
         self.mem = SimMem(self)
+        self.timer = None
+        if TIMEOUT[0]:
+            self.timer = threading.Timer(TIMEOUT[0], self.proc.kill)
+            self.timer.daemon = True
+            self.timer.start()
 
     def send(self, c, d=0):
         self.w.write(struct.pack('<QQ', c, d))
@@ -370,6 +385,8 @@ class Sim:
         return {i: n for i, n in enumerate(self.ask(3, 512)) if n}
 
     def close(self):
+        if self.timer:
+            self.timer.cancel()
         if self.proc.poll() is None:
             try:
                 self.script([U4.word('END')])
@@ -593,6 +610,28 @@ def piece(job):
         return a, a, 0, [traceback.format_exc()], 0, time.time() - t, 0
 
 
+def last_stretch():
+    """the bounded check's other end: from the last checkpoint to the idle
+    stop at Shell>>, when the set is there (f4_count.py --boot makes it)"""
+    import f4_ckpt as CK
+    F = SEG.counted()
+    man = CK.manifest(F.BOOT_ENTRY, F.ckpt_flags(F.BOOT_ENTRY))
+    if man is None:
+        print('f5 machine: the last stretch NOT RUN: no fresh checkpoint set for this Python'
+              ' (f4_count.py --boot)')
+        return 0
+    a, want = man['saved'][-1], man['summary']
+    _a, n, w, why, _dt, _t, pc = piece((a, want['matched'] + 1))
+    if n != want['matched']:
+        why.append('stopped at %d, the boot\'s idle stop is %d' % (n, want['matched']))
+    if why:
+        print('FAIL f5 machine from %d (at %d, pc %x):\n  %s' % (a, n, pc, '\n  '.join(why)))
+        return 1
+    print('f5 machine: PASS: instructions %d to %d, the idle stop at Shell>>: %d microinstructions, then the'
+          ' whole state, every cell and the devices equal' % (a, n, w))
+    return 0
+
+
 def saved(F):
     import f4_ckpt as CK
     man = CK.manifest(F.BOOT_ENTRY, F.ckpt_flags(F.BOOT_ENTRY))
@@ -765,7 +804,7 @@ def main(argv):
         return 1
     print('f5 machine: PASS: instructions %d to %d on the Bluespec machine (no tape): %d microinstructions'
           ' equal record by record, then the whole state and memory' % (start, e.count, k))
-    return 0
+    return 0 if tr else last_stretch()
 
 
 if __name__ == '__main__':
