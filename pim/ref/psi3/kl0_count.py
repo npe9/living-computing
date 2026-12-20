@@ -490,7 +490,7 @@ def sstage(pu, idx, v):
             imm = (ATOM, v & 0xffffff)
             if op < 0x20:
                 wr[MDR1] = d = pu.operand(op)
-                wr[MAR1] = (0, d[1])
+                wr[MAR1] = addr(d)
                 wr[MDR2] = imm
                 tdar = col(d[0])
             else:
@@ -503,15 +503,15 @@ def sstage(pu, idx, v):
                     wr[MDR2] = r[0x12]
             elif op in (0x22, 0x23):
                 wr[MDR1] = d = pu.deref(w)
-                wr[MAR1] = (0, d[1])
+                wr[MAR1] = addr(d)
                 wr[MDR2] = pu.reg(b) if op == 0x23 else pu.mem[pu.yaddr(b)]
                 tdar = col(d[0])
             elif op == 0x25:
-                raise Gap('no S-stage form')
+                wr[MAR1], wr[MDR2] = (0, pu.yaddr(b)), (0, a)
         elif op in (0x26, 0x27, 0x29, 0x2a, 0x2b, 0x2c, 0x2e, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
                     0x37, 0x3b, 0x3c):
             wr[MDR1] = d = pu.operand(a)
-            wr[MAR1] = wr[MAR2] = (0, d[1])
+            wr[MAR1] = wr[MAR2] = addr(d)
             tdar = col(d[0])
             unb = d[0] & 63 in (GUNDF, LUNDF)
             if op == 0x27:
@@ -548,7 +548,7 @@ def sstage(pu, idx, v):
                 unb = d[0] & 63 in (GUNDF, LUNDF)
                 start |= (8 if wm else 0) | (0 if unb else 4)
                 wr[MDR2] = d
-                wr[MAR1] = (0, d[1])
+                wr[MAR1] = addr(d)
                 wr[MAR2] = gr if wm else sr
                 tdar = col(d[0])
             elif op in (0x47, 0x4b, 0x4c):
@@ -568,7 +568,7 @@ def sstage(pu, idx, v):
             d = pu.operand(a)
             if d[0] & 63 != OBJ:
                 raise Gap('a send to a word of tag %02x' % (d[0] & 63))
-            wr[MDR1], wr[MAR1] = d, (0, d[1])
+            wr[MDR1], wr[MAR1] = d, addr(d)
         elif op in (0xa0, 0xa2):
             wr[MDR1] = pu.mem[pu.yaddr(b)]
         elif op == 0xa1:
@@ -579,7 +579,7 @@ def sstage(pu, idx, v):
             wr[MAR1] = (0, pu.yaddr(b))
         elif op == 0xa5:
             wr[MDR1] = d = pu.deref(pu.mem[pu.yaddr(b)])
-            wr[MAR1] = (0, d[1])
+            wr[MAR1] = addr(d)
             tdar = col(d[0])
         elif op == 0xa7:
             wr[MDR1] = (INT, _s16(v) & M32)
@@ -600,9 +600,9 @@ def sstage(pu, idx, v):
             if op == 0xe5:
                 wr[MDR1] = r[2]
                 pu.save_args(a)
-        elif op in (0xc7, 0xca, 0xcb, 0xcc, 0xcf):
+        elif op in (0x6c, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xcb, 0xcc, 0xcf):
             wr[MDR1] = d = pu.operand(a)
-            wr[MAR1] = (0, d[1])
+            wr[MAR1] = addr(d)
             wr[MDR2] = (0, _s16(v) & M32)
             if nc['TDPF']:
                 tdar = col(d[0])
@@ -618,7 +618,7 @@ def sstage(pu, idx, v):
             wr[MAR1] = r[0x10]
         elif op in (0xdc, 0xdd, 0xde):
             d = pu.reg(a)
-            wr[MAR1], wr[MDR1] = (0, d[1]), r[0x12]
+            wr[MAR1], wr[MDR1] = addr(d), r[0x12]
         elif op == 0xe4:
             wr[MAR1], wr[MDR1] = rel, r[2]
             pu.save_args(a)
@@ -645,8 +645,33 @@ def sstage(pu, idx, v):
     return start
 
 
+def addr(d):
+    """An operand as an address: MAR1 / MAR2 keep its tag.  HELD:
+    VCTelm's heap arm adds the index to MAR1 and tests that ALU input's tag
+    against 18 (129a), the exception (2, 1) otherwise; injection
+    'mar_tag_off'."""
+    return (0, d[1]) if 'mar_tag_off' in INJ else d
+
+
 def _imm(w):
     return w[0] & 62 == 0
+
+
+def _jump1(pu, nc, a, b, c, start, col):
+    """jmpU<test>: go on when A[a] passes, else the |4 entry, which jumps.
+    The tag compared is EMO2; jmpUUNB's and jmpUBND's |4 entries test the
+    other undefined tag themselves (1865, 1866: bit 2 of the tag)."""
+    d1 = pu.operand(a)
+    pu.wr[MDR1], pu.wr[MAR1] = d1, addr(d1)
+    if d1[0] & 63 != nc['EMO2'] and 'jump1_4_off' not in INJ:
+        start |= 4
+    return start, None
+
+
+def _case1(pu, nc, a, b, c, start, col):
+    d1 = pu.operand(a)
+    pu.wr[MDR1], pu.wr[MAR1] = d1, addr(d1)
+    return start, col(d1[0])
 
 
 def _arith(pu, nc, a, b, c, start, col):
@@ -666,7 +691,7 @@ def _arith_c(pu, nc, a, b, c, start, col):
 def _order(pu, nc, a, b, c, start, col):
     d1, d2 = pu.operand(a), pu.operand(b)
     pu.wr[MDR1], pu.wr[MDR2] = d1, d2
-    pu.wr[MAR1] = (0, d1[1])
+    pu.wr[MAR1] = addr(d1)
     pu.cond = d1[0] & 63 == INT and d2[0] & 63 == INT
     return (start if pu.cond else start | 4), col(d1[0])
 
@@ -674,7 +699,7 @@ def _order(pu, nc, a, b, c, start, col):
 def _ident(pu, nc, a, b, c, start, col):
     d1, d2 = pu.operand(a), pu.operand(b)
     pu.wr[MDR1], pu.wr[MDR2] = d1, d2
-    pu.wr[MAR1], pu.wr[MAR2] = (0, d1[1]), (0, d2[1])
+    pu.wr[MAR1], pu.wr[MAR2] = addr(d1), addr(d2)
     pu.cond = False
     return start, col(d1[0])
 
@@ -683,7 +708,7 @@ def _one(pu, nc, a, b, c, start, col):
     """A type test or a built-in on A[a]: MDR1 := it dereferenced, MAR1 :=
     its value; the entry's own row for the tag EMO2, | 4 otherwise."""
     d1 = pu.operand(a)
-    pu.wr[MDR1], pu.wr[MAR1] = d1, (0, d1[1])
+    pu.wr[MDR1], pu.wr[MAR1] = d1, addr(d1)
     if d1[0] & 63 != nc['EMO2']:
         start |= 4
     return start, col(d1[0]) if nc['TDPF'] else None
@@ -710,13 +735,13 @@ def _vec(pu, nc, a, b, c, start, col):
     it: 12a8, 12e0), MAR1 := its value; MDR2 := A[b] dereferenced, the |4
     entry (exception code 2, argument 2) when it is no integer."""
     d1, d2 = pu.operand(a), pu.operand(b)
-    pu.wr[MDR1], pu.wr[MAR1], pu.wr[MDR2] = d1, (0, d1[1]), d2
+    pu.wr[MDR1], pu.wr[MAR1], pu.wr[MDR2] = d1, addr(d1), d2
     return start if d2[0] & 63 == INT else start | 4, col(d1[0]) if nc['TDPF'] else None
 
 
 def _vec1(pu, nc, a, b, c, start, col):
     d1 = pu.operand(a)
-    pu.wr[MDR1], pu.wr[MAR1] = d1, (0, d1[1])
+    pu.wr[MDR1], pu.wr[MAR1] = d1, addr(d1)
     return start, col(d1[0]) if nc['TDPF'] else None
 
 
@@ -736,7 +761,7 @@ def _eqstr(pu, nc, a, b, c, start, col):
     """EQSTR: MAR2 := A[b] as it is (1104 follows its references when COND,
     'a string', is false)."""
     d1, w = pu.operand(a), pu.reg(b)
-    pu.wr[MDR1], pu.wr[MAR1], pu.wr[MAR2], pu.wr[MDR2] = d1, (0, d1[1]), w, w
+    pu.wr[MDR1], pu.wr[MAR1], pu.wr[MAR2], pu.wr[MDR2] = d1, addr(d1), w, w
     pu.cond = w[0] & 63 == STRG
     return start if d1[0] & 63 == STRG else start | 4, None
 
@@ -751,10 +776,23 @@ S_BLT = {0x9a: _bare, 0x9b: _bare, 0x20: _vec, 0x24: _vec, 0x28: _vec, 0x21: _ve
          0x40: _arith, 0x41: _arith, 0x42: _arith, 0x43: _arith,
          0x45: _arith_c, 0x46: _arith_c, 0x48: _arith_c, 0x49: _arith_c,
          0x66: _order, 0x67: _order, 0x62: _ident, 0x63: _ident, 0x64: _ident, 0x65: _ident,
-         0x27: _two, 0x2f: _two, 0x0b: _one, 0x23: _two, 0x2b: _two_c, 0x32: _two_c}
+         0x27: _two, 0x2f: _two, 0x0b: _one, 0x23: _two, 0x2b: _two_c, 0x32: _two_c, 0x33: _two, 0x29: _vec1, 0x44: _arith,
+         0x05: _one, 0x06: _one, 0xe0: _jump1, 0xe1: _jump1, 0xe2: _jump1, 0xe3: _jump1, 0xe4: _jump1,
+         0xe5: _jump1, 0xe6: _jump1, 0xe7: _jump1, 0xeb: _jump1, 0xe8: _case1, 0xe9: _case1, 0xea: _case1,
+         0xf0: _ident, 0xf2: _ident, 0xf1: _ident, 0xf3: _ident, 0xf4: _order, 0xf5: _order}
 
 
 # --------------------------------------------------------------------------
+class Regs(dict):
+    """The argument registers: one never set reads as an unknown word (the
+    arithmetic reads the old destination, 1120, before it writes it)."""
+    def __contains__(self, n):
+        return True
+
+    def __missing__(self, n):
+        return STALE
+
+
 class Ctx(object):
     """One process's (or one slot-initialising sub-machine's) registers,
     stacks and correspondence."""
@@ -763,6 +801,7 @@ class Ctx(object):
         self.trail = trail      # the model's trail list, the context's key
         self.hi = {}
         self.an, self.r, self.w, self.flags, self.trb = {}, {}, {}, {}, []
+        self.an = Regs()
         self.own, self.cell, self.st = {}, {}, {}       # hi halves of Lock's maps
         self.frames, self.choices = {}, {}
         self.seen, self.dead = {}, {}
@@ -981,7 +1020,7 @@ class Lock(object):
                 return None
         elif tag in (SVECT, HVECT):
             h = mem.get(a)
-            if h is None or h[0] & 63 != HEAD or h[1] != n:
+            if h is None or h[0] & 63 != (HEAD if n or tag == SVECT else 0xf) or h[1] != n:     # 2698: size 0
                 return None
             a += 1
         elif tag != 0x10 | n:
@@ -1557,6 +1596,8 @@ def strwords(self, t):
 
 def after(self, m, op, kind, stack, env, ys, tl, writes, tail, r2, rd, S0, s0, regs=True, gap=False):
     """The comparisons after one instruction."""
+    if self.failed and m.pc is None:
+        return      # no choice point is left: the call has failed (_drive)
     pu, ctx = self.pu, self.ctx
     # new frames and choice points: named by the registers the held words left
     if op == 0x5f and not gap:
