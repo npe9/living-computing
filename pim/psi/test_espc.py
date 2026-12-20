@@ -1385,8 +1385,9 @@ class Structure(unittest.TestCase):
         # no exact row lost
         # e4 or c4 by the held rule and d0 in a local (2026-12-19, TryKind):
         # 300 -> 334 exact (all from moves and environment, 8 more ->
-        # registers; no row moves the other way)
-        self.assertEqual((c['pred compared'], c['pred exact']), (2114, 334))
+        # registers; no row moves the other way); class constants as
+        # locations and GVCT4-6 (SmallVectorsAndClassConstants): 334 -> 336
+        self.assertEqual((c['pred compared'], c['pred exact']), (2114, 336))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1487,6 +1488,43 @@ class TryKind(unittest.TestCase):
         n, bad, dc, meth = self.rule(ts)
         self.assertGreater(n, 100)
         self.assertEqual((bad, dc, meth), ([], [], []))
+
+
+class SmallVectorsAndClassConstants(unittest.TestCase):
+    """F6 twelfth milestone (2026-12-19), FINDING: two more rules of the held
+    compiler that our compiler did not keep and psi/kl0.py does not show.
+    A vector of 0-6 elements is taken apart by GVCT0-GVCT6 (pmi 30-36),
+    GVCT with its size (pmi 37) is for 7 and more: the held microcode's
+    GVCT compares a size word and refuses a short vector (ref/psi3/
+    README.md).  A class constant loaded into a register (pmi a9) is a
+    location, followed by LOCelm (blt 25) on that register.
+
+    Injections, OBSERVED: see ref/psi3/README.md, twelfth milestone.
+    """
+
+    @staticmethod
+    def small(ts):
+        return [(t.id, p.name, c[3] & 0xffff) for t in ts for p in t.preds() if p is not None for c in p.cells
+                if c[1] == 0x20 and c[3] >> 24 == 0x37 and c[3] & 0xffff < 7]
+
+    def test_held(self):
+        lib = espc.LB.Librarian()
+        lib.load_held(pkgs=espc.PROGRAMS['paragraph'])
+        self.assertEqual(self.small(lib.templates.values()), [])
+
+    def test_ours(self):
+        text = """class t has
+:p(C, {a, B, C1, D}, {E, F, G, H, I, J, K}, R) :- :new(#t, R);
+end."""
+        got, failed = espc.compile_text(text, 'user')
+        self.assertFalse(failed)
+        self.assertEqual(self.small(got), [])
+        ops = [(c[1], c[3] >> 24, c[3] & 0xffff) for p in got[0].preds() if p is not None and p.name == 'p'
+               for c in p.cells if c[1] in (0x20, 0x21)]
+        self.assertIn((0x20, 0x34, 0), ops)
+        self.assertIn((0x20, 0x37, 7), ops)
+        i = next(k for k, o in enumerate(ops) if o[:2] == (0x20, 0xa9))
+        self.assertEqual(ops[i + 1][:2], (0x21, 0x25))
 
 
 class NestedDisjunction(unittest.TestCase):
@@ -2126,7 +2164,7 @@ end.'''
         # e4 or c4 by the held rule and d0 in a local (2026-12-19, TryKind):
         # 2,022 -> 2,220 exact (198 from moves and environment; 90 more of
         # those -> registers; no row moves the other way)
-        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2220))
+        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2235))      # 2,220 -> 2,235: SmallVectorsAndClassConstants
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])

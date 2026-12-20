@@ -1798,6 +1798,16 @@ F6-4, examined (F6 eleventh milestone): two readings remain for f4 / f5
     keep (a), the owner's 2026-12-11 status, until a held route meets a
     mixed pair.
 
+F6 twelfth milestone (2026-12-19; `ref/psi3/README.md` "Twelfth
+    milestone"): **our recreated SIMPOS boots on the held PSI-III
+    microcode** to the quiet moment after Login PIMOS, 64,633 of 64,802
+    instructions on held words and equal to kl0.py's, 737 calls in Python
+    for both sides; 522 of 530 held census methods end as kl0.py ends.
+    Open owner questions: (a) kl0.py and the stand-ins store lists in
+    slots, which the held words and TM-388 refuse; (b) an unbound variable
+    against an integer (F6-4's reading (b) now has a run); (c) kl0.py's
+    switch target for strings, floats and objects.
+
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
 Three milestones, reported separately:

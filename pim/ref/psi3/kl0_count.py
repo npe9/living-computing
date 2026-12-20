@@ -8,10 +8,12 @@ instruction (the PSI analogue of ref/pu/f4_count.py): the held control
 words build the frames, the choice points and the trail, and the next
 instruction is the one the held words leave in R04.
 
-    python3 ref/psi3/kl0_count.py --held          the held methods, call to return
+    python3 ref/psi3/kl0_count.py --check         the pins (in run_tests.sh, ~15 s)
+    python3 ref/psi3/kl0_count.py --held [TEXT]   the held census's methods (with TEXT in
+                                                  their name), call to return
     python3 ref/psi3/kl0_count.py --simpos [N]    our recreated SIMPOS's boot (at most
-                                                  N instructions) [--ahead]
-    python3 ref/psi3/kl0_count.py --inject [NAME ...]    the injections, observed
+                                                  N instructions) [--ahead: go on past a gap]
+    python3 ref/psi3/kl0_count.py --inject [NAME ...]    the injections, observed (~5 min)
 
 WHAT IS COMPARED, after each instruction (a difference stops the run with
 the class, the cell and the micro-addresses):
@@ -2136,6 +2138,20 @@ def summary(which='all'):
     return out
 
 
+# --check, 2026-12-19
+PINS = [
+    'paragraph##predicate_bottom_icon draw_box/7: returns, 6 commands; 109 instructions, 13 kinds, 195 '
+    'held words, 28 distinct',
+    'paragraph##predicate_top_icon draw_box/7: returns, 6 commands; 109 instructions, 13 kinds, 195 held '
+    'words, 28 distinct',
+    'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 28504 '
+    'instructions of 98 kinds, 196255 held words, 660 distinct; 192 stores refused',
+    'our recreated SIMPOS: 64633 instructions of 95 kinds, 289327 held words, 821 distinct; combined '
+    'steps 1276; Python models 737; stores refused 169; every clause 1; quiet at 27056 64633; would '
+    'suspend: no process is ready: <simpos##process> is suspended',
+]
+
+
 ESPC = {'espc_try_f': 'TRY_KIND', 'espc_local_dc': 'LOCAL_CUT', 'espc_class_loc': 'CLASS_LOC',
         'espc_gvct': 'VEC_SIZED'}
 
@@ -2180,6 +2196,14 @@ def main(argv):
         for x in summary():
             print(x)
         return 0
+    if argv[:1] == ['--check']:
+        bad = 0
+        for got, pin in zip(summary(), PINS):
+            bad += got != pin
+            print(('ok    ' if got == pin else 'FAIL  pinned: %s\n      got: ' % pin) + got)
+        print('%s kl0_count: our recreated SIMPOS and the held methods on the held PSI-III microcode' % (
+            'FAIL' if bad else 'PASS'))
+        return bool(bad)
     if argv[:1] == ['--inject']:
         return run_injections(argv[1:])
     if argv[:1] == ['--held']:
