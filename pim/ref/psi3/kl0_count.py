@@ -74,7 +74,8 @@ INT, ATOM, LIST, STRG, GUNDF, LUNDF, REF, FLT, LOC, OBJ, SVECT, HVECT, HEAD, COD
 W1F = 0x20000000
 GSTK, LSTK, TRAIL, HI = 0xa0000020, 0xc0000000, 0xe0000000, 0x80000000
 # lo memory, OURS places: code, our combined methods' code, objects, terms the model makes
-CODE0, STUB0, OBJ0, HOST0 = 0x24000000, 0x30000000, 0x34000000, 0x38000000
+CODE0, STUB0, OBJ0, HOST0, HEAP0 = 0x24000000, 0x30000000, 0x34000000, 0x38000000, 0x3c000000
+HEAPFREE = 0x32
 HALT, FAILED = STUB0, STUB0 + 8
 OP_CELLS = 64           # cells per combined-method step
 BASE_ALT = FAILED
@@ -181,6 +182,10 @@ def install_rules():
     EVERY['alf_eq'] = PU.ALF_EQUAL_WORDS = Every()
     EVERY['alf_lz'] = PU.ALF_LESS_ZERO_WORDS = Every()
     EVERY['alf_ovf'] = PU.ALF_OVF_WORDS = Every()
+    # CNDF 4: the two ALU inputs' tags are equal (INFERENCE: 020f-0219 and
+    # the general unify's 02ce-02d8, the same-size vectors; rassy's ALF
+    # conditions have 'same_tag' at 4 too, HELD-SOURCE)
+    PU.COND_RULES[4] = same_tag
     PU.COND_RULES[1], PU.COND_RULES[5] = cnd_carry, eq_tagged
     old = PU.alf_cond
 
@@ -192,10 +197,14 @@ def install_rules():
     PU.alf_cond = alf_cond
     for k in ('ADF3_WORDS', 'CASE_OLD_TDAR_WORDS', 'TDAR_HELD_WORDS', 'TAG_TO_VALUE_WORDS',
               'VALUE_TO_TAG_WORDS', 'ALU_CONST_EM1_SHARED_WORDS', 'ALU_CONST_EM2_SHARED_WORDS',
-              'END_DROPS_MSTK_WORDS'):
+              'END_DROPS_MSTK_WORDS', 'LOAD_JR_WORDS', 'JR_PLUS_N_WORDS', 'MULTIWAY_JR_WORDS',
+              'SPECIAL_DST_WORDS', 'SPECIAL_DST_WRBF_WORDS', 'DR_WORDS', 'DR_SEL_WRBF_WORDS',
+              'PRIOR_WORDS'):
         # (EM2 is the constant only where it is not the ALU operation)
         EVERY[k] = Every(when=(lambda x: mekbn.field(x, 'ALF') < 2) if 'EM2_SHARED' in k else None)
         setattr(PU, k, EVERY[k])
+    for k in range(64):     # written and never read back by the words run
+        PU.SPECIAL_REGS.setdefault(k, 'sreg%02x' % k)
     # 05-07: the trail buffer (CPU.evaluate), no memory operation
     for k in (5, 6, 7):
         PU.CCF_RASSY[k] = ('wait', 6, 4, False)
@@ -228,6 +237,13 @@ def cnd_carry(pu, upc, x, a):
     if pu.alu_seen is None or pu.alu_seen[2] is None:
         raise PU.Unmodelled(upc, 'CNDF 1 without an ALU operation')
     return carry(upc, pu.alu_seen, alu_op(x))
+
+
+def same_tag(pu, upc, x, a):
+    a1, b1, _v = pu.alu_seen
+    if any(not isinstance(w, tuple) for w in (a1, b1)):
+        raise PU.Unmodelled(upc, 'CNDF 4 on a value not known')
+    return (a1[0] ^ b1[0]) & 63 == 0
 
 
 def eq_tagged(pu, upc, x, a):
@@ -375,6 +391,23 @@ class CPU(K0.KL0PU):
             raise Gap('A%02x read, never set' % n)
         return self.an[n]
 
+    def operand(self, n):
+        """A[n] dereferenced, as an operand.  (8) The register then holds
+        the dereferenced word (an unbound variable: a reference to its
+        cell).  INFERENCE from what the held compiler relies on: a local
+        variable's cell is loaded by PLVAL as {06, the cell}; a last call
+        that frees the environment (EXECD, EXEMID) passes such a register
+        on only after an instruction had it as an operand: 324 times as
+        the receiver of the send itself, 44 times after stSLOT's value, 96
+        after other built-ins or gets, once after nothing (MEASURED, a
+        static scan).  Otherwise the callee would hold a reference into a
+        freed frame."""
+        w = self.reg(n)
+        d = self.deref(w)
+        if 'writeback_off' not in INJ:
+            self.an[n] = (REF, d[1]) if d[0] & 63 in (GUNDF, LUNDF) else d
+        return d
+
     def yaddr(self, n):
         return self.r[0x10][1] + n
 
@@ -440,7 +473,7 @@ def sstage(pu, idx, v):
         if op < 0x20 or 0x80 <= op < 0xa0:              # atom cells
             imm = (ATOM, v & 0xffffff)
             if op < 0x20:
-                wr[MDR1] = d = pu.deref(pu.reg(op))
+                wr[MDR1] = d = pu.operand(op)
                 wr[MAR1] = (0, d[1])
                 wr[MDR2] = imm
                 tdar = col(d[0])
@@ -461,7 +494,7 @@ def sstage(pu, idx, v):
                 raise Gap('no S-stage form')
         elif op in (0x26, 0x27, 0x29, 0x2a, 0x2b, 0x2c, 0x2e, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
                     0x37, 0x3b, 0x3c):
-            wr[MDR1] = d = pu.deref(pu.reg(a))
+            wr[MDR1] = d = pu.operand(a)
             wr[MAR1] = wr[MAR2] = (0, d[1])
             tdar = col(d[0])
             unb = d[0] & 63 in (GUNDF, LUNDF)
@@ -516,7 +549,7 @@ def sstage(pu, idx, v):
         elif op == 0x6e:
             wr[MDR2] = r[0x10]
         elif op in (0x73, 0x74, 0x75):
-            d = pu.deref(pu.reg(a))
+            d = pu.operand(a)
             if d[0] & 63 != OBJ:
                 raise Gap('a send to a word of tag %02x' % (d[0] & 63))
             wr[MDR1], wr[MAR1] = d, (0, d[1])
@@ -552,7 +585,7 @@ def sstage(pu, idx, v):
                 wr[MDR1] = r[2]
                 pu.save_args(a)
         elif op in (0xc7, 0xca, 0xcb, 0xcc, 0xcf):
-            wr[MDR1] = d = pu.deref(pu.reg(a))
+            wr[MDR1] = d = pu.operand(a)
             wr[MAR1] = (0, d[1])
             wr[MDR2] = (0, _s16(v) & M32)
             if nc['TDPF']:
@@ -590,6 +623,8 @@ def sstage(pu, idx, v):
         if form is None:
             raise Gap('no S-stage form')
         start, tdar = form(pu, nc, a, b, c, start, col)
+        if op in (0x28, 0x2b, 0x2f):
+            pu.operand(c)       # the value stored
     pu.tdar = tdar
     return start
 
@@ -599,21 +634,21 @@ def _imm(w):
 
 
 def _arith(pu, nc, a, b, c, start, col):
-    d1, d2 = pu.deref(pu.reg(a)), pu.deref(pu.reg(b))
+    d1, d2 = pu.operand(a), pu.operand(b)
     pu.wr[MDR1], pu.wr[MDR2] = d1, d2
     pu.cond = d1[0] & 63 == INT and d2[0] & 63 == INT
     return (start if pu.cond else start | 4), None
 
 
 def _arith_c(pu, nc, a, b, c, start, col):
-    d1 = pu.deref(pu.reg(a))
+    d1 = pu.operand(a)
     pu.wr[MDR1], pu.wr[MDR2] = d1, (INT, b)
     pu.cond = d1[0] & 63 == INT
     return start, None
 
 
 def _order(pu, nc, a, b, c, start, col):
-    d1, d2 = pu.deref(pu.reg(a)), pu.deref(pu.reg(b))
+    d1, d2 = pu.operand(a), pu.operand(b)
     pu.wr[MDR1], pu.wr[MDR2] = d1, d2
     pu.wr[MAR1] = (0, d1[1])
     pu.cond = d1[0] & 63 == INT and d2[0] & 63 == INT
@@ -621,7 +656,7 @@ def _order(pu, nc, a, b, c, start, col):
 
 
 def _ident(pu, nc, a, b, c, start, col):
-    d1, d2 = pu.deref(pu.reg(a)), pu.deref(pu.reg(b))
+    d1, d2 = pu.operand(a), pu.operand(b)
     pu.wr[MDR1], pu.wr[MDR2] = d1, d2
     pu.wr[MAR1], pu.wr[MAR2] = (0, d1[1]), (0, d2[1])
     pu.cond = False
@@ -631,7 +666,7 @@ def _ident(pu, nc, a, b, c, start, col):
 def _one(pu, nc, a, b, c, start, col):
     """A type test or a built-in on A[a]: MDR1 := it dereferenced, MAR1 :=
     its value; the entry's own row for the tag EMO2, | 4 otherwise."""
-    d1 = pu.deref(pu.reg(a))
+    d1 = pu.operand(a)
     pu.wr[MDR1], pu.wr[MAR1] = d1, (0, d1[1])
     if d1[0] & 63 != nc['EMO2']:
         start |= 4
@@ -644,7 +679,50 @@ def _two(pu, nc, a, b, c, start, col):
     return s, t
 
 
-S_BLT = {0x25: _one, 0x40: _arith, 0x41: _arith, 0x42: _arith, 0x43: _arith,
+def _vec(pu, nc, a, b, c, start, col):
+    """A structure and an index: MDR1 := A[a] (the held words dereference
+    it: 12a8, 12e0), MAR1 := its value; MDR2 := A[b] dereferenced, the |4
+    entry (exception code 2, argument 2) when it is no integer."""
+    d1, d2 = pu.operand(a), pu.operand(b)
+    pu.wr[MDR1], pu.wr[MAR1], pu.wr[MDR2] = d1, (0, d1[1]), d2
+    return start if d2[0] & 63 == INT else start | 4, col(d1[0]) if nc['TDPF'] else None
+
+
+def _vec1(pu, nc, a, b, c, start, col):
+    d1 = pu.operand(a)
+    pu.wr[MDR1], pu.wr[MAR1] = d1, (0, d1[1])
+    return start, col(d1[0]) if nc['TDPF'] else None
+
+
+def _size(pu, nc, a, b, c, start, col):
+    """nwHVCT, nwSVCT: MDR1 := A[b], the size."""
+    pu.wr[MDR1] = pu.operand(b)
+    return start, None
+
+
+def _size2(pu, nc, a, b, c, start, col):
+    """nwSTRG: MDR2 := A[b], the length; MDR1 := A[c], the element size."""
+    pu.wr[MDR1], pu.wr[MDR2] = pu.reg(c), pu.operand(b)
+    return start, None
+
+
+def _eqstr(pu, nc, a, b, c, start, col):
+    """EQSTR: MAR2 := A[b] as it is (1104 follows its references when COND,
+    'a string', is false)."""
+    d1, w = pu.operand(a), pu.reg(b)
+    pu.wr[MDR1], pu.wr[MAR1], pu.wr[MAR2], pu.wr[MDR2] = d1, (0, d1[1]), w, w
+    pu.cond = w[0] & 63 == STRG
+    return start if d1[0] & 63 == STRG else start | 4, None
+
+
+def _bare(pu, nc, a, b, c, start, col):
+    return start, None
+
+
+S_BLT = {0x9a: _bare, 0x9b: _bare, 0x20: _vec, 0x24: _vec, 0x28: _vec, 0x21: _vec1, 0x22: _vec1, 0x2a: _vec1,
+         0x19: _size, 0x1a: _size, 0x1c: _size2, 0x68: _eqstr, 0x69: _eqstr, 0x25: _one, 0x10: _one,
+         0x16: _one, 0x0c: _one, 0x0d: _one, 0x0e: _one, 0x00: _one, 0x01: _one, 0x11: _one,
+         0x40: _arith, 0x41: _arith, 0x42: _arith, 0x43: _arith,
          0x45: _arith_c, 0x46: _arith_c, 0x48: _arith_c, 0x49: _arith_c,
          0x66: _order, 0x67: _order, 0x62: _ident, 0x63: _ident, 0x64: _ident, 0x65: _ident,
          0x27: _two, 0x2f: _two, 0x0b: _one, 0x23: _two, 0x2b: _two}
@@ -784,6 +862,17 @@ class Lock(object):
         m = self.maps(a)
         m.own[id(v)] = (a, v)
         m.cell[a] = v
+
+    def freed(self, a):
+        """Is A above the stack tops (a cell given back)?"""
+        r = self.pu.r
+        return r[2][1] <= a < LSTK or r[0x1d][1] <= a < TRAIL
+
+    def unpair(self, v, a):
+        m = self.maps(a)
+        m.own.pop(id(v), None)
+        if m.cell.get(a) is v:
+            del m.cell[a]
 
     def same(self, w, t):
         """Does the PU's word W stand for the model's term T?"""
@@ -1027,6 +1116,11 @@ class Lock(object):
             if isinstance(t, Cons):
                 a = self.host(2)
                 w = (LIST, a)
+            elif t.heap:
+                a = self.host(n + 1)
+                mem[a] = (HEAD, n)
+                w = (HVECT, a)
+                a += 1
             elif 0 < n <= 6:
                 a = self.host(n)
                 w = (0x10 | n, a)
@@ -1090,6 +1184,15 @@ class Lock(object):
                      0x10: (REF, LSTK + 12), 0x11: (CADR, cont), 0x12: (REF, LSTK), 0x13: (REF, GSTK),
                      0x14: (0x34, 1), 0x1d: (REF, LSTK + 12), 0x1f: (REF, TRAIL)})
         pu.w[0x1f] = (INT, W1F)
+        # the heap: R1c its top, [32] its free words (nwSTRG 2350-2360,
+        # nwHVCT 265a-2676), one for every process
+        if HEAPFREE not in pu.mem.lo:
+            pu.mem.lo[HEAPFREE] = (INT, 0x1000000)
+            # the interrupt words (44c0-44c8, 45b9-45c0): no masks, none pending
+            for a in list(range(1, 0x20)) + [0x30]:
+                pu.mem.lo[a] = (INT, 0)
+            pu.r[0x1c] = (REF, HEAP0)
+            pu.r[0x1b] = (REF, 0)       # 72bc's count of the words taken
         pu.flags.update({'COL': False, 'SUSPF': True, 'PMPF': False, 'WMODE': False, 'exsw00': False,
                          'sw00': False, 'sw01': False, 'sw02': False, 'CGCF': False, 'ASAVE': ()})
         for ch in m.stack:
@@ -1106,6 +1209,7 @@ class Lock(object):
             o.an, o.r, o.w, o.flags, o.trb, o.pos = pu.an, pu.r, pu.w, pu.flags, pu.trb, self.pos
         self.ctx = c
         pu.mem.hi = c.hi
+        heap = pu.r.get(0x1c), pu.r.get(0x1b)
         if not c.r:
             base = CPU.__new__(CPU)     # a fresh register file as KL0PU.__init__ seeds it
             c.r = {n: STALE for n in range(32)}
@@ -1114,6 +1218,8 @@ class Lock(object):
                 c.r[z] = (0, 0)
             del base
         pu.an, pu.r, pu.w, pu.flags, pu.trb = c.an, c.r, c.w, c.flags, c.trb
+        if heap[0] is not None and not PU.is_stale(heap[0]):
+            pu.r[0x1c], pu.r[0x1b] = heap       # one heap
         self.pos = getattr(c, 'pos', None)
 
     def leave(self, m):
@@ -1258,14 +1364,13 @@ def step(self, m):
     if op in SENDS and self.direct is None:
         # (the barrier it left in A_arity: no register of the model's)
         n = code.cells[off + 1][2]
-        if n in m.x and not isinstance(m.x[n], Barrier):
+        if n in m.x:
             self.ctx.dead[n] = (pu.an[n], id(m.x[n]))
         # the method is not one predicate: the PU is at the entry the class
         # table gave; what stands there acts for both sides
         if pos != self.entry:
             raise Diff('%s %s: the held dispatch went to %x, not the entry %x' % (self.where, kind, pos, self.entry))
         self.pos = pos
-        self.after(m, op, kind, stack, env, ys, tl, writes, tail, r2, rd, S0, s0, regs=False)
         if isinstance(nxt, tuple) and isinstance(nxt[0], Syn) and nxt[1] == 0:
             self.pos = self.addr(nxt)
         else:
@@ -1418,7 +1523,9 @@ def after(self, m, op, kind, stack, env, ys, tl, writes, tail, r2, rd, S0, s0, r
     if self.failed:
         for v in tail or ():
             o = self.owner(v) if isinstance(v, Var) else None
-            if o is not None and deref(v) is v and not self.same((REF, o), v):
+            if o is not None and self.freed(o):
+                self.unpair(v, o)       # the failure gave its stack back
+            elif o is not None and deref(v) is v and not self.same((REF, o), v):
                 raise Diff('%s %s: %r is unbound again, its cell %x holds %s' % (
                     self.where, kind, v, o, pu.mem.get(o)))
     else:
@@ -1574,7 +1681,9 @@ def after_syn(self, m, tail, stack):
     if self.failed:
         for v in tail:
             o = self.owner(v)
-            if o is not None and deref(v) is v and not self.same((REF, o), v):
+            if o is not None and self.freed(o):
+                self.unpair(v, o)
+            elif o is not None and deref(v) is v and not self.same((REF, o), v):
                 raise Diff('%s: %r is unbound again, its cell holds %s' % (self.where, v, self.pu.mem.get(o)))
     self.check(m, failed=self.failed, stack=stack, local=True)
 
