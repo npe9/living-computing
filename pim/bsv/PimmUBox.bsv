@@ -67,6 +67,8 @@ module mkUBoxNoMem(PuMem);
   endmethod
   method Action clear;
   endmethod
+  method Action load;
+  endmethod
 endmodule
 
 function Bit#(32) sx16(Bit#(16) v) = signExtend(v);

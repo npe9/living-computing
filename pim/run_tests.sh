@@ -96,6 +96,8 @@ echo "=== image-2 coverage of the pinned ref/pu runs (ref/pu/pu_coverage.py --ch
 python3 ref/pu/pu_coverage.py --check
 echo "=== the Bluespec PU on the held KL1 WCS in lockstep with ref/pu (bsv/run_pu_lockstep.sh, rung U4a) ==="
 bsv/run_pu_lockstep.sh
+echo "=== F5: the machine around the Bluespec PU, no tape: the first 10000 instructions of ipl:boot/0 record by record, and the last stretch to Shell>> (bsv/run_pu_machine.sh; the whole boot is a manual run, ref/pu/readme/f5_machine.md) ==="
+bsv/run_pu_machine.sh
 
 # the font sweep (2026-12-12, agent_rules "Fonts: greatest fidelity, no
 # boxes"): every glyph a PSI test, app route or screen draws from here to
