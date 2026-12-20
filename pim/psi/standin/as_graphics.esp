@@ -321,7 +321,143 @@ attribute background := white;
         D!drawings := L, :redraw(D);
 :copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
 
+% The performance meter (PIMOS src_util/pmeter, 2026-12-18): the HELD
+% paragraph##runtime_monitor (pimos.tar.Z src_util/pmeter/rmon.esp, run
+% from paragraph.ptf) draws on a paragraph##runtime_window (rmon_win.esp:
+% labeled_sash, as_graphics, inferior_window), so these four selectors are
+% sent to an as_graphics window.
+%
+% :draw_filled_polygon(W, Points, _, Pattern, Op) -- INTERPOLATED
+% (selector and arguments USAGE rmon.esp draw_gc/7: the command
+% `{draw_filled_polygon, {PL, 0, fix, OP}}`, PL a closed list of (X, Y),
+% OP reset on the monochrome screen, the GC triangle's inside cleared
+% before draw_polygon outlines it; the third argument, 0 there, unknown
+% and ignored as draw_filled_rectangle/8's sixth; body OURS): every row
+% between the highest and lowest point filled from the leftmost to the
+% rightmost crossing of the polygon's edges (exact for a convex polygon,
+% the only kind the held caller draws; window_pane.esp fill_in/6 rows).
+% A pattern other than fix refuses loudly.
+% LABEL: INFERENCE (the form USAGE rmon.esp; the fill OURS)
+:draw_filled_polygon(W, Ps, _, fix, Op) :- op_name(Op), !,
+        kept(W, [fpolygon, Ps, Op]);
+:draw_filled_polygon(W, _, _, Pt, _) :- :graphics_refused(W, Pt);
+
+% :execute_graphics_command(W, Commands) -- INTERPOLATED (selector and
+% arguments as standard_io_window.esp's, a list of {Name, {Args}}, each
+% the method of that name with the vector's elements; USAGE rmon.esp
+% make_com/11 and draw_gc/7: transfer with 7 elements, draw_filled_polygon
+% and draw_polygon with 4; rmon2.esp performance_draw/10, amonitor's bars:
+% draw_filled_rectangle and draw_rectangle with 7; body OURS).  Another
+% command refuses loudly.
+% LABEL: INFERENCE (the form USAGE rmon.esp; body OURS)
+:execute_graphics_command(W, []) :- !;
+:execute_graphics_command(W, [{Name, Args} | Cs]) :-
+        stack_vector(Args, N), command(W, Name, N, Args), !,
+        :execute_graphics_command(W, Cs);
+:execute_graphics_command(W, _) :- :graphics_refused(W, command);
+
+% :save_full_color_image(W, String, X, Y, Width, Height) and
+% :restore_full_color_image(W, String, X, Y, Width, Height) -- INTERPOLATED
+% (selectors and arguments USAGE rmon.esp set_lookup_flag/5, `(Win, S,
+% SX+2, SY+1, 16, Line)`, and draw/2's restore, `(Win, Im, 48+Count*SW,
+% 20+LBH, ...)`; body OURS).  The image's layout: rmon.esp sizes the
+% string as Width/16 words a row, Height rows, one block per plane
+% (make_image/5: N*(W/16)*SH*Planes), and :get_plane_count(#bitmap, N) is
+% 1 here (bitmap.esp), so the one-plane layout of save_image/6 (window_
+% pane.esp read_in/6, image_in/6: 1 = white).  The origin: both held
+% callers add :get_label_height/2 to a Y of the window's inside, so Y
+% counts from the window's top, its label included (INFERENCE); X from
+% the inside's left.  The window need not be on the screen: rmon.esp
+% create/4 saves (put_pool/1) before rmonitor.esp's activate/1, so the
+% dots of a window not shown are those of its kept drawings, drawn again
+% into a surface pane of the window's inside (window_pane.esp
+% create_surface/5), read, and the pane freed (OURS).  Restoring needs the
+% window on the screen; it is kept as a drawing of the image (OURS).
+% LABEL: INFERENCE (the form USAGE rmon.esp; body OURS)
+:save_full_color_image(W, S, X, Y, Wd, Ht) :-
+        :get_plane_count(#bitmap, 1), :get_label_height(W, L), at(W, P, DX, DY), !,
+        :read_in(P, S, X + DX, Y - L + DY, Wd, Ht);
+:save_full_color_image(W, S, X, Y, Wd, Ht) :-
+        :get_plane_count(#bitmap, 1), :get_label_height(W, L),
+        :get_inside_dots(W, Iw, Ih),
+        :create_surface(#window_pane, Iw, Ih, 0, P), !,
+        reversed(W!drawings, [], Ds), surfaced(P, Ds),
+        :read_in(P, S, X, Y - L, Wd, Ht), :free(P);
+:save_full_color_image(W, _, _, _, _, _) :- :graphics_refused(W, image);
+% INTERPOLATED (selector and arguments USAGE rmon.esp draw/2, above; body
+% OURS): restore_full_color_image.
+:restore_full_color_image(W, S, X, Y, Wd, Ht) :-
+        :get_plane_count(#bitmap, 1), :get_label_height(W, L), !,
+        kept(W, [image, S, X, Y - L, Wd, Ht]);
+:restore_full_color_image(W, _, _, _, _, _) :- :graphics_refused(W, image);
+
 local
+
+% execute_graphics_command/2's commands (above): the method of that name
+% with the vector's elements, sent to the window
+command(W, transfer, 7, A) :- !,
+        vector_element(A, 0, SX), vector_element(A, 1, SY),
+        vector_element(A, 2, DX), vector_element(A, 3, DY),
+        vector_element(A, 4, Wd), vector_element(A, 5, Ht),
+        vector_element(A, 6, Op),
+        :transfer(W, SX, SY, DX, DY, Wd, Ht, Op);
+command(W, draw_filled_polygon, 4, A) :- !,
+        vector_element(A, 0, Ps), vector_element(A, 1, Wd),
+        vector_element(A, 2, Pt), vector_element(A, 3, Op),
+        :draw_filled_polygon(W, Ps, Wd, Pt, Op);
+command(W, draw_filled_rectangle, 7, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, Wd), vector_element(A, 3, Ht),
+        vector_element(A, 4, U), vector_element(A, 5, Pt),
+        vector_element(A, 6, Op),
+        :draw_filled_rectangle(W, X, Y, Wd, Ht, U, Pt, Op);
+command(W, draw_rectangle, 7, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, Wd), vector_element(A, 3, Ht),
+        vector_element(A, 4, L), vector_element(A, 5, St),
+        vector_element(A, 6, Op),
+        :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op);
+command(W, draw_polygon, 4, A) :-
+        vector_element(A, 0, Ps), vector_element(A, 1, Wd),
+        vector_element(A, 2, St), vector_element(A, 3, Op),
+        :draw_polygon(W, Ps, Wd, St, Op);
+
+% save_full_color_image/6 (above): the kept drawings, oldest first, drawn
+% into the surface pane P
+surfaced(_, []) :- !;
+surfaced(P, [D | Ds]) :- shape(P, 0, 0, D), surfaced(P, Ds);
+
+% draw_filled_polygon/5 (above): rows Y..Y1 of the polygon through Qs
+% (closed: an edge from the last point back to the first) filled
+fpoly_rows(_, _, Y, Y1, _) :- Y > Y1, !;
+fpoly_rows(P, [Q | Qs], Y, Y1, Op) :-
+        crossings([Q | Qs], Q, Y, 100000, -100000, XA, XB),
+        fpoly_row(P, XA, XB, Y, Op),
+        fpoly_rows(P, [Q | Qs], Y + 1, Y1, Op);
+
+fpoly_row(P, XA, XB, Y, Op) :- XA =< XB, !, :fill_in(P, XA, Y, XB - XA + 1, 1, Op);
+fpoly_row(_, _, _, _, _);
+
+% the leftmost and rightmost crossings of row Y with the edges from each
+% point to the next, and from the last to F, the first
+crossings([(XA, YA)], (XF, YF), Y, L, R, L1, R1) :- !,
+        crossing(XA, YA, XF, YF, Y, L, R, L1, R1);
+crossings([(XA, YA), (XB, YB) | Ps], F, Y, L, R, L2, R2) :-
+        crossing(XA, YA, XB, YB, Y, L, R, L1, R1),
+        crossings([(XB, YB) | Ps], F, Y, L1, R1, L2, R2);
+
+crossing(XA, YA, XB, YB, Y, L, R, L1, R1) :- YA == YB, Y == YA, !,
+        low(XA, XB, XL), high(XA, XB, XH), low(L, XL, L1), high(R, XH, R1);
+crossing(XA, YA, XB, YB, Y, L, R, L1, R1) :- YA \== YB,
+        low(YA, YB, YL), high(YA, YB, YH), Y >= YL, Y =< YH, !,
+        X = XA + (Y - YA) * (XB - XA) / (YB - YA),
+        low(L, X, L1), high(R, X, R1);
+crossing(_, _, _, _, _, L, R, L, R);
+
+% the highest and lowest rows of a list of points
+rows_of([], A, B, A, B) :- !;
+rows_of([(_, Y) | Ps], A, B, Y0, Y1) :- low(A, Y, A1), high(B, Y, B1),
+        rows_of(Ps, A1, B1, Y0, Y1);
 
 % a drawing kept (newest first) and drawn when the window is on the
 % screen (OURS: a window off the screen keeps it for when it is shown)
@@ -338,8 +474,9 @@ within([line, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
 within([transfer, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
-within([K, Ps | _], X0, Y0, X1, Y1) :- (K == polygon ; K == graph), !,
+within([K, Ps | _], X0, Y0, X1, Y1) :- (K == polygon ; K == graph ; K == fpolygon), !,
         points_in(Ps, X0, Y0, X1, Y1);
+within([image, _, A, B | _], X0, Y0, X1, Y1) :- !, point_in(A, B, X0, Y0, X1, Y1);
 within([_, A, B | _], X0, Y0, X1, Y1) :- point_in(A, B, X0, Y0, X1, Y1);
 
 point_in(A, B, X0, Y0, X1, Y1) :- A >= X0, B >= Y0, A < X1, B < Y1;
@@ -351,8 +488,9 @@ moved([line, A1, B1, A2, B2, Wd, Op], OX, OY, [line, C1, D1, C2, D2, Wd, Op]) :-
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
 moved([transfer, A1, B1, A2, B2 | R], OX, OY, [transfer, C1, D1, C2, D2 | R]) :- !,
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
-moved([K, Ps | R], OX, OY, [K, Qs | R]) :- (K == polygon ; K == graph), !,
+moved([K, Ps | R], OX, OY, [K, Qs | R]) :- (K == polygon ; K == graph ; K == fpolygon), !,
         shifted(Ps, OX, OY, Qs);
+moved([image, S, A, B | R], OX, OY, [image, S, C, D | R]) :- !, C = A + OX, D = B + OY;
 moved([K, A, B | R], OX, OY, [K, C, D | R]) :- C = A + OX, D = B + OY;
 
 again(_, []) :- !;
@@ -426,6 +564,12 @@ shape(P, DX, DY, [fellipse, CX, CY, RX, RY, Pt, Op]) :- !,
         :shape_in(P, CX + DX, CY + DY, RX, RY, 0, all, Pt, Op);
 shape(P, DX, DY, [ellipse, CX, CY, RX, RY, Wd, Op]) :- !,
         :shape_in(P, CX + DX, CY + DY, RX, RY, Wd, all, fix, Op);
+shape(P, DX, DY, [fpolygon, Ps, Op]) :- !,
+        shifted(Ps, DX, DY, Qs),
+        rows_of(Qs, 100000, -100000, Y0, Y1),
+        fpoly_rows(P, Qs, Y0, Y1, Op);
+shape(P, DX, DY, [image, S, X, Y, Wd, Ht]) :- !,
+        :image_in(P, S, X + DX, Y + DY, Wd, Ht);
 shape(P, DX, DY, [graph, Ps, Wd, Op]) :- !,
         shifted(Ps, DX, DY, Qs),
         :lines_in(P, Qs, 0, Wd, Op);

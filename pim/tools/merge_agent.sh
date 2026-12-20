@@ -100,7 +100,11 @@ echo "$CHANGED" | grep -Eq '^pim/(bsv/Win|psi/win)' && QC_WIN=1
 QC_WIN=$QC_WIN pim/tools/quick_checks.sh || exit 1
 
 if [ $PUSH = 1 ]; then
-    git push -q origin master 2>&1 | grep -v '^$' ; echo "pushed: $(git rev-parse --short HEAD)"
+    if ! git push -q origin master; then
+        echo "NOT pushed: $(git rev-parse --short HEAD) is merged locally; worktree and branch $BR kept"
+        exit 1
+    fi
+    echo "pushed: $(git rev-parse --short HEAD)"
     WT=$(git worktree list --porcelain | awk -v b="refs/heads/$BR" '
         /^worktree /{w=substr($0,10)} $0=="branch " b {print w}')
     if [ -n "$WT" ]; then

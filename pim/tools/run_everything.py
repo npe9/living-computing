@@ -764,10 +764,18 @@ def build():
         esp = sum(1 for n in ns if n.endswith('.esp')); kl = sum(1 for n in ns if n.endswith('.kl1')); c = sum(1 for n in ns if n.endswith(('.c', '.h')))
         env = 'both' if esp and kl else ('SIMPOS' if esp else ('PIMOS' if kl else 'other'))
         st = 'not run'
+        cls = 'NOT-RUN' if env != 'other' else 'NOT-TARGET'
+        nxt = {'SIMPOS': 'B1, then run on kl0', 'PIMOS': 'serve as home files, compile and load (B3)', 'both': 'B1 and B3'}.get(env, 'none (C, UNIX side)')
         if g == 'paragraph':
             st = 'held object paragraph.ptf loads on kl0 (librarian.py); the meter 601 stood in for p_chal (ifs_apps.md §9)'
-        rows.append(Row('U:' + g, f'PIMOS src_util/{g}', '`pimos.tar.Z` src_util/', env, 'NOT-RUN' if env != 'other' else 'NOT-TARGET',
-                        f'{st}; esp {esp}, kl1 {kl}, c/h {c}', {'SIMPOS': 'B1, then run on kl0', 'PIMOS': 'serve as home files, compile and load (B3)', 'both': 'B1 and B3'}.get(env, 'none (C, UNIX side)'),
+        if g == 'pmeter':
+            # 2026-12-18 (psi/readme/pmeter.md)
+            cls = 'PARTIAL'
+            st = ('rmonitor, pmeter and amonitor draw from the held paragraph.ptf classes on kl0, '
+                  'reached by 601/620 through the held pimfep front end (psi/pmeter.py, test_pmeter.py)')
+            nxt = 'over 64 PEs: blt 57 move_string_elements; idle time not logged by pimm.py, so live bars read 100%'
+        rows.append(Row('U:' + g, f'PIMOS src_util/{g}', '`pimos.tar.Z` src_util/', env, cls,
+                        f'{st}; esp {esp}, kl1 {kl}, c/h {c}', nxt,
                         'RUNS-NO-ORACLE' if env != 'other' else 'n/a', ['src_util/' + g, g], []))
     # O: the executors and system archives
     for rid, item, arch, keys in (('O:klic2', 'KLIC 2.002 system (top-level copy)', 'klic-2.002.tgz', ['KLIC 2.002']),):

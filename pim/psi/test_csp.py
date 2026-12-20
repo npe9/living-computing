@@ -344,7 +344,12 @@ class Census(unittest.TestCase):
         # pimos_physical_window and fep_monitor_window; none gone, none
         # changed (basic_window set_size/3's new ch() clause takes no
         # unbound argument)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11221, 280))
+        # The performance meter (2026-12-18, rows listed): 4 rows more, the
+        # new as_graphics draw_filled_polygon/5 and execute_graphics_command/2
+        # (success), save_full_color_image/6 (step limit: unbound sizes) and
+        # restore_full_color_image/6 (trap, subtract on an unbound Y)
+        # inherited by csp_boot_redio_back_window; none gone
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11225, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -428,8 +433,10 @@ class Census(unittest.TestCase):
         # merged with master 36fbf0d3 (live fault (g)): both, 3,936 / 1,399
         # CIL follow-ups (2026-12-16, test_totals' 15 rows): success +12,
         # refused +3
-        self.assertEqual(dict(out), {'success': 3948, 'failure': 1399, 'refused': 5813, 'step limit': 29,
-                                     'exception': 32})
+        # the performance meter (2026-12-18, test_totals' 4 rows): success
+        # +2, step limit +1, exception +1
+        self.assertEqual(dict(out), {'success': 3950, 'failure': 1399, 'refused': 5813, 'step limit': 30,
+                                     'exception': 33})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -519,7 +526,8 @@ class Census(unittest.TestCase):
         # window clean-up milestone (test_totals' 4 new rows): run +4
         # live fault (g) (test_totals' 2 new rows): run +2
         # CIL follow-ups (test_totals' 15 new rows): run +12, artefact +3
-        self.assertEqual(dict(cats), {'run': 5379, 'artefact': 5565, 'standin': 53, 'machine': 8,
+        # The performance meter (test_totals' 4 new rows): run +3, artefact +1
+        self.assertEqual(dict(cats), {'run': 5382, 'artefact': 5566, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

@@ -48,6 +48,10 @@ psi/standin/as_graphics.esp	272	as_graphics:drawings_again/1	OURS	block	-
 psi/standin/as_graphics.esp	295	as_graphics:clear/1	INFERENCE	block	-
 psi/standin/as_graphics.esp	303	as_graphics:draw_filled_ellipse/8	INFERENCE	block	yes
 psi/standin/as_graphics.esp	319	as_graphics:copy/9	INFERENCE	block	-
+psi/standin/as_graphics.esp	341	as_graphics:draw_filled_polygon/5	INFERENCE	block	-
+psi/standin/as_graphics.esp	353	as_graphics:execute_graphics_command/2	INFERENCE	block	-
+psi/standin/as_graphics.esp	377	as_graphics:save_full_color_image/6	INFERENCE	block	-
+psi/standin/as_graphics.esp	389	as_graphics:restore_full_color_image/6	INTERPOLATED	block	-
 psi/standin/as_input.esp	33	as_input:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/as_input.esp	40	as_input:clear_buffer/1	INFERENCE	block	-
 psi/standin/as_input_buffer.esp	25	as_input_buffer:read/2	INTERPOLATED	block	yes

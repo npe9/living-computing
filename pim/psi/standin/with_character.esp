@@ -1,0 +1,30 @@
+% SCAFFOLDING stand-in for SIMPOS's class `with_character`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
+% `with_character` is printed or held as source; docs/simpos/subsystems/
+% window.md §1 lists it (one use, c:get_character_font/2, UNSPECIFIED).
+% The performance meter (PIMOS src_util/pmeter, 2026-12-18).
+%
+% USAGE (HELD-SOURCE, the only use read): pimos.tar.Z src_util/pmeter/
+% rmon.esp:77-80, paragraph##runtime_monitor system_font_height/1:
+%     F = #simpos##with_character!character_font,
+%     (F == #font_13, !, H = 24; H = F!standard_line_height)
+% a class slot `character_font` holding the system's character font, and
+% the label height 24 when that font is font_13.  The held compiled code
+% (paragraph.ptf, runtime_monitor @5f6, @a73) reads the class slot by name
+% and compares it with the class constant font_13.
+% INFERENCE: the system's character font is font_13, the window's default
+% font (TM-115 p41; as_graphics.esp font_arg/2 and draw_font/6 take
+% `#font_13` for it).  font_13 is not held (windev.py draws test_11 for
+% it, OURS), so the held code's 24 rows are budgeted for the label while
+% the stand-in's own label is test_11's (labeled_sash.esp
+% get_label_height/2): the window is a few rows taller than its drawing
+% needs, nothing else.
+% LABEL: INFERENCE (the slot and its meaning USAGE rmon.esp:77-80; the
+% value font_13 from TM-115 p41)
+
+class with_character has
+
+% INFERENCE (USAGE rmon.esp:77-80; the value TM-115 p41, above)
+attribute character_font := #font_13;
+
+end.
