@@ -1294,7 +1294,7 @@ INJECT = {
     'off_cs_two_jmpf8@boot': {'_boot': True, 'matched': 199908075, 'stop': ('ref/pu', 199908075, 'e00250e5', 'create_shoen'), 'end_diff': 17},
     'off_cs_two_range@boot': {'_boot': True, 'matched': 199908075, 'stop': ('ref/pu', 199908075, 'e00250e5', 'create_shoen'), 'end_diff': 17},
     'off_cs_two_shift@boot': {'_boot': True, 'matched': 199908075, 'stop': ('ref/pu', 199908075, 'e00250e5', 'create_shoen'), 'end_diff': 17},
-    'off_dcode_goal_slit_j1@boot': {'_boot': True, '_from': 199000000, 'matched': 199209632, 'stop': ('ref/pu', 199209632, 'e0086f99', 'enqueue_goal_to_processor'), 'end_diff': 21},
+    'off_dcode_goal_slit_j1@boot': {'_boot': True, '_from': 165000000, 'matched': 165453769, 'stop': ('ref/pu', 165453769, 'e000311f', 'b_add'), 'end_diff': 8},   # (from 199000000: 199209632, enqueue_goal_to_processor)
     'off_deref_adf3_0d64@boot': {'_boot': True, '_from': 199000000, 'matched': 199397506, 'stop': ('ref/pu', 199397506, 'e012dc49', 'get_value'), 'end_diff': 1},
     'off_deref_adf3_0d65@boot': {'_boot': True, 'matched': 199309690, 'stop': ('ref/pu', 199309690, 'e046ba2a', 'get_nil'), 'end_diff': 0},
     'off_deref_adf3_0d68@boot': {'_boot': True, 'matched': 199420162, 'stop': ('ref/pu', 199420162, 'e01213ba', 'get_value'), 'end_diff': 1},
@@ -5782,6 +5782,8 @@ def main(argv):
         sys.stdout.flush()
         eff_rc = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                              'f4_effects.py')]).returncode
+        if eff_rc:
+            print('f4_effects: FAIL (exit %d): the injection table would start from the first questions' % eff_rc)
     # an injected run is judged against the same pin: PASS = NOT caught
     # (tools/inject_rediff.sh reads the exit code and the lines)
     pin = F4_BOOT_PINNED if pred == BOOT_ENTRY else F4_PINNED
