@@ -99,11 +99,14 @@ class Mem(object):
     def __getitem__(self, a):
         return (self.hi if a >= HI else self.lo)[a]
 
+    # The trail's words read as cleared before they are written (OURS): the
+    # store of a shallow frame (68f3-68f9) reads the word at the trail's
+    # top and writes the same word back.
     def get(self, a, d=None):
-        return (self.hi if a >= HI else self.lo).get(a, d)
+        return (self.hi if a >= HI else self.lo).get(a, (0, 0) if a >= 0xe0000000 else d)
 
     def __contains__(self, a):
-        return a in (self.hi if a >= HI else self.lo)
+        return a >= 0xe0000000 or a in (self.hi if a >= HI else self.lo)
 
     def __setitem__(self, a, v):
         m = self.hi if a >= HI else self.lo
@@ -605,13 +608,13 @@ def sstage(pu, idx, v):
                 tdar = col(d[0])
             if op == 0xca and d[0] & 63 not in (GUNDF, LUNDF):
                 start |= 4
-        elif op == 0xd0 or op in (0xe0,):
+        elif op in (0xd0, 0xd5, 0xe0):
             pass
         elif op == 0xd2:
             wr[MAR1], wr[MDR1] = r[0x10], r[0x11]
         elif op == 0xd3:
             wr[MDR1], wr[MAR1] = r[0x10], (0, pu.yaddr(a))
-        elif op == 0xd4:
+        elif op in (0xd4, 0xd6):
             wr[MAR1] = r[0x10]
         elif op in (0xdc, 0xdd, 0xde):
             d = pu.reg(a)
@@ -692,6 +695,16 @@ def _two(pu, nc, a, b, c, start, col):
     return s, t
 
 
+def _two_c(pu, nc, a, b, c, start, col):
+    """stSTelm: MDR2 := A[c], the value; the held words take the index
+    from A[b] themselves (15cc: MAR2 := A[y], W13 <= MDR2).  Its nano code
+    differs from STRelm's in EMO1 1 (INFERENCE: EMO1 1 under OS1F 3
+    chooses the third operand); injection 'ststelm_index'."""
+    s, t = _one(pu, nc, a, b, c, start, col)
+    pu.wr[MDR2] = pu.reg(b if 'ststelm_index' in INJ else c)
+    return s, t
+
+
 def _vec(pu, nc, a, b, c, start, col):
     """A structure and an index: MDR1 := A[a] (the held words dereference
     it: 12a8, 12e0), MAR1 := its value; MDR2 := A[b] dereferenced, the |4
@@ -738,7 +751,7 @@ S_BLT = {0x9a: _bare, 0x9b: _bare, 0x20: _vec, 0x24: _vec, 0x28: _vec, 0x21: _ve
          0x40: _arith, 0x41: _arith, 0x42: _arith, 0x43: _arith,
          0x45: _arith_c, 0x46: _arith_c, 0x48: _arith_c, 0x49: _arith_c,
          0x66: _order, 0x67: _order, 0x62: _ident, 0x63: _ident, 0x64: _ident, 0x65: _ident,
-         0x27: _two, 0x2f: _two, 0x0b: _one, 0x23: _two, 0x2b: _two}
+         0x27: _two, 0x2f: _two, 0x0b: _one, 0x23: _two, 0x2b: _two_c}
 
 
 # --------------------------------------------------------------------------
@@ -1158,11 +1171,8 @@ class Lock(object):
             per = 32 // bits
             a = self.host(1 + (len(codes) + per - 1) // per)
             mem[a] = (HEAD, {1: 0, 8: 3, 16: 4, 32: 5}[bits] << 24 | len(codes))
-            for i in range(0, len(codes), per):
-                x = 0
-                for k in range(per):
-                    x = x << bits | (codes[i + k] if i + k < len(codes) else 0)
-                mem[a + 1 + i // per] = (INT, x)
+            for i, x in enumerate(self.strwords(t)):
+                mem[a + 1 + i] = (INT, x)
             self.st[id(t)] = ((STRG, a), t)
             return (STRG, a)
         a = self.host(1)        # a term with no decided KL0 form: a handle
@@ -1495,6 +1505,31 @@ def sync(self, m, tl, xs, env, ys):
                     pu.mem[a[0] + i] = self.encode(t)
     for rec in self.objs:
         self.sync_obj(rec)
+    for t, a in self.strings():
+        for i, e in enumerate(self.strwords(t)):
+            pu.mem[a + 1 + i] = (INT, e)
+
+
+def strings(self):
+    """[(string, its address)] of the strings the model changed in place
+    since the last call, as far as the PU's side holds them."""
+    out = []
+    for t in CHANGED.values():
+        r = self.st.get(id(t)) or self.ctx.st.get(id(t))
+        if r is not None:
+            out.append((t, r[0][1]))
+    CHANGED.clear()
+    return out
+
+
+def strwords(self, t):
+    codes, bits = t.code_list(), t.type
+    per = 32 // bits
+    for i in range(0, len(codes), per):
+        x = 0
+        for k in range(per):
+            x = x << bits | (codes[i + k] if i + k < len(codes) else 0)
+        yield x
 
 
 def after(self, m, op, kind, stack, env, ys, tl, writes, tail, r2, rd, S0, s0, regs=True, gap=False):
@@ -1549,6 +1584,11 @@ def after(self, m, op, kind, stack, env, ys, tl, writes, tail, r2, rd, S0, s0, r
             if o is not None and not self.same((REF, o), v):
                 raise Diff('%s %s: %r, its cell %x holds %s, the model bound it to %r' % (
                     self.where, kind, v, o, pu.mem.get(o), deref(v)))
+    # the strings it changed in place (the gap's own were written by sync)
+    for t, a in self.strings():
+        if self.codes(a) != (t.type, t.code_list()):
+            raise Diff('%s %s: the string at %x is %.80s, the model has %.80s' % (
+                self.where, kind, a, self.codes(a), t.code_list()))
     # the structure elements it consumed or filled
     if S0 is not None and s0 is not None and not gap and not self.failed and S0[1] > s0 and len(S0) > 2:
         self.filled(S0, s0, kind)
@@ -1749,7 +1789,7 @@ def after_syn(self, m, tail, stack):
     self.check(m, failed=self.failed, stack=stack, local=True)
 
 
-for _f in (step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
+for _f in (strings, strwords, step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
            after_syn):
     setattr(Lock, _f.__name__, _f)
 
@@ -1808,6 +1848,22 @@ def _solve_send(self, recv, name, regs):
     self.cont, self.b0, self.pc = ('halt',), 0, None
     self.dispatch(recv, name, len(regs))
     yield from _drive(self)
+
+
+CHANGED = {}        # the strings the model changed in place (id -> Str)
+
+
+def _logged(name):
+    plain = getattr(kl0.Str, name)
+
+    def f(self, *a):
+        CHANGED[id(self)] = self
+        return plain(self, *a)
+    return f
+
+
+for _n in ('set_code', 'set_codes', 'set_slice'):
+    setattr(kl0.Str, _n, _logged(_n))
 
 
 def _fail(self):
