@@ -1828,6 +1828,25 @@ wpkbb / wpkbl; (10 : 9); the atom-supply seed; 32d2 and 3d2 (decision 8);
 peno (10 : 0) (F4 second milestone).
 
 
+The owner answered f4.md's thirty-third section 8 on 2026-12-20 ("Do
+recommended"), all four as recommended:
+
+36. **The hardware timer (cell 3a) stays as it is**: 0 at the start, still
+    while instructions run, moved on only when an idle machine waits for an
+    alarm (`f4_count.ECR3A_VALUE`, `fire_alarm`). OURS.
+
+37. **ECR cell 10 is 1000** (`f4_count.ECR10_VALUE`). This supersedes the
+    1800 decision 33 named: 2156-2159 read bit 11 and answer it by writing
+    800 back, so bit 11 is laid clear. INFERENCE for the reading, OURS for
+    the cell laid at the start.
+
+38. **The D-code words 2ff and 272-276 are accepted as OURS**, in decision
+    25's way (`f4_count.dcode_to_proc_words`).
+
+39. **The harness's timing is accepted as OURS**: when the alarm fires, when
+    the FEP disconnects and reselects, and the login's keystrokes
+    (`f4_count.deliver_reply`, `fep.py`'s script).
+
 ## Order and rough size
 
 ```

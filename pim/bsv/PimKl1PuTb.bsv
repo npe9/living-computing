@@ -41,7 +41,7 @@ function Action flagW(FlIx f);
     0: $write("CGCF"); 1: $write("COL"); 2: $write("MRP"); 3: $write("PMPF"); 4: $write("SUSPF");
     5: $write("csbrk"); 6: $write("exsw00"); 7: $write("interrupt"); 8: $write("interrupt_all");
     9: $write("slit_check"); 10: $write("sw00"); 11: $write("sw01"); 12: $write("sw02"); 13: $write("trcmd");
-    14: $write("exsw02"); default: $write("exsw01");
+    14: $write("exsw02"); 16: $write("GMI"); default: $write("exsw01");
   endcase
 endfunction
 
@@ -173,6 +173,7 @@ module mkPimKl1PuTb(Empty);
       'h12: pu.pokeSreg(truncate(idx), v);                     // U3e twelfth step: istr
       'h13: pu.pokeMode(truncate(w[3:0]));                     // F5: the reading groups on
       'h14: pu.pokeAlf(truncate(idx), v);                      // F5: a copied PU's set_alf latch
+      'h15: mem.load;                                          // F5 third batch: the memory from build/pu/mem.bin
       default: begin $display("BAD script op %h at %0d", op, ip); $finish(1); end
     endcase
   endrule
