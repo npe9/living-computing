@@ -41,7 +41,7 @@
 %   - the goal is run with class `class`'s refute/3 (TM-388 p46, the
 %     dynamic method call; kl0 Machine.refute), its first solution only;
 %   - the variables are kept as [Name, Value] lists in an instance slot
-%     (kl0 keeps a list's values in a slot, resolve_value); after a
+%     (a frozen list, which keeps the values; F6-22); after a
 %     failure the goal's new variables are not kept;
 %   - the windows' places and sizes (the debugger at the right, as in
 %     both figures; 44 x 14 cells, the Variable Window 44 x 3 under it);

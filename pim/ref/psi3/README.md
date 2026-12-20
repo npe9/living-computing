@@ -1989,12 +1989,11 @@ stood in (OURS).
 |---|---|---|---|
 | `paragraph##predicate_bottom_icon` draw_box/7, call to return | 109, 13 kinds | 195 (28 distinct) | 0 differences |
 | `paragraph##array_index_buffer` get_at/7, call to return: three shallow clauses, a failure that undoes a binding, a call, recursion | 154, 22 kinds | 660 (109 distinct) | 0 differences; the two rows asked for |
-| the held census, 530 methods of ICOT's compiled code, a fresh PU each | 28,504, 98 kinds | 196,250 (657 distinct) | **433 end as kl0.py ends with nothing stepped over**; 89 more end alike only because the model's store stands for one the held words refuse (FINDING 1: there the microcode takes an exception and kl0.py goes on); 5 differ (FINDING 2); 3 stop |
-| our recreated SIMPOS's boot, `boot_process` to the quiet moment after Login PIMOS | 64,678, 95 kinds | 289,203 (820 distinct) | every instruction compared is equal; 169 `stSLOT` are not run to their end (FINDING 1) |
+| freeze, melt and the refused stores, nine cases (the program OURS) | 321 | 4,459 (467 distinct) | 5 answers equal, 4 stores of a list refused on both sides |
+| the held census, 530 methods of ICOT's compiled code, a fresh PU each | 28,504, 98 kinds | 196,250 (657 distinct) | **433 end as kl0.py ends with nothing stepped over**; 89 more end alike only because the model's store of an unbound variable stands for one the held words refuse (FINDING 1); 5 differ (FINDING 2); 3 stop |
+| our recreated SIMPOS's boot, `boot_process` to the quiet moment after Login PIMOS | 66,549, 102 kinds | 311,338 (949 distinct) | every instruction is run and equal; **0 stores refused** (169 before F6-22) |
 
-On kl0.py alone the boot needs 64,845 instructions to that moment (27,097
-to the first quiet moment, the login window). The run takes 64,847, two
-more by FINDING 3's longer chain: 64,678 on held words and 169 stores.
+BOOTALONE
 The stop is the model's own: every process waits, and PIMOS is not attached to this run.
 The arguments of the two paragraph methods are OURS (predicate_top_icon's
 draw_box/7 has the same cells as predicate_bottom_icon's, so it is not a
@@ -2026,7 +2025,7 @@ boot, 119.
    the run checks that both sides do (`both_refuse`); the stand-in store is
    gone for lists, and the boot stores none (it was 169). **ICOT's form** is
    freeze before the store: kappa2 97 places, MENDELS and paragraph
-   too; and a chain of heap vectors (paragraph's `list_index_buffer`). 51
+   too; and a chain of heap vectors (paragraph's `list_index_buffer`). 53
    stand-ins freeze and melt; `post_queue` is the chain, so that adding
    stays one step. No held class and no program compiled from held source
    was seen to store a list that is not frozen (STORESEEN).

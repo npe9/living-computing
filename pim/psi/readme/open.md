@@ -47,8 +47,9 @@ Part of `psi/`; the index and the current state per topic are in
   in a `$or$`". The fix also found a second bug, in kl0: a `$or$` kept
   its caller's cut barrier, so a cut in any disjunction cut the whole
   clause, against TM-388 p.111. Fixed in the same section.
-- **A vector stored in a slot keeps its variables** (kl0 `resolve_value`
-  copies only lists): a binding undone on backtracking empties the
+- **A vector stored in a slot keeps its variables** (kl0 `heap_value`
+  stores it as it is; the held words refuse a stack vector there, TM-388
+  PDF p110, but F6-22 names lists only): a binding undone on backtracking empties the
   stored vector's element. Found in window M4 (`pmacs_request.esp`'s
   head); how the PSI copied a slot's value is not printed. Met again in
   window M10 on a stream (`{data, X}` put by `input_data/2`), worked

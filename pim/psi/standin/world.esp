@@ -16,9 +16,8 @@
 % held login files' `define` items (shell.md §4.2.2): `"Name" := [Path,
 % ...]`, searched in order, "me" may be redefined.
 % Representation (OURS): the aliases as a list of [Name | Directories],
-% the newest first (a list, not a vector: a slot keeps a list's values,
-% kl0 resolve_value, while a stack vector may not be written to a slot,
-% TM-388 PDF p110, folio 98) (so a redefinition shadows the older one); the
+% the newest first, frozen (F6-22; TM-388 PDF p110, folio 98) (so a
+% redefinition shadows the older one); the
 % default logical name; and a class slot `system` holding the aliases
 % every world sees (`user` := [">sys>user"], set by psi/simpos_fs.py
 % mount/1: INFERENCE from TM-143 p3 and the held homes `>sys>user>NAME`,

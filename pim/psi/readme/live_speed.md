@@ -46,7 +46,7 @@ a real display yet.
 
 | Change | Where | Gain |
 |---|---|---|
-| A slot's list shares its marked tail: a list cell `resolve_value` made, with no variable on its spine or in its list cars, is marked `resolved` and the next store shares it instead of copying (list cells are never written after they are made; lists compare by structure; a frozen list is never marked) | `kl0.py` `Machine.resolve_value`, `Cons.resolved` | the typed drive 39 s -> 14 s: post_queue's `[X | Q!back]` and `Q!objects := E` had copied 20 M cells (cProfile: 26.5 s of 77 s) |
+| A slot's list shares its marked tail: a list cell `resolve_value` made, with no variable on its spine or in its list cars, is marked `resolved` and the next store shares it instead of copying (list cells are never written after they are made; lists compare by structure; a frozen list is never marked) | `kl0.py` `_struct_copy` (blt 3e / 3f; until F6-22 `Machine.resolve_value`), `Cons.resolved` | the typed drive 39 s -> 14 s: post_queue's `[X | Q!back]` and `Q!objects := E` had copied 20 M cells (cProfile: 26.5 s of 77 s) |
 | Each cell's decoded handler and operands kept by pc (`functools.partial`), inlined in the two run loops; the trace hook, Syn code and every refusal take the old path | `kl0.py` `exec1`, `solve`, `_solve_send` | 14 s -> 9 s |
 | `gc.freeze()` at each quiet moment (CPython only) | `../tools/simpos_live.py` `gc_quiet` | removed pauses of up to 7.6 s per key: full collections over kl0's growing heap |
 | `tools/simpos.sh`: builds winview if missing, runs under pypy3 when installed | `../tools/simpos.sh` | 3-4x per key once warm |
@@ -150,7 +150,7 @@ changed.
 | Pmacs's screen read in place from the gap buffer (the codes 10 found by search_character/5), counted from the line starts kept at the last drawing, rows above the first changed line kept, the mode line's codes and the echo line kept while unchanged; the two views read all their rows | `standin/pmacs_display.esp` REDISPLAY FROM WHAT CHANGED | OURS (nothing held or printed on how Pmacs redisplayed: pmacs.md and pmacs_program.md have only the screen form) |
 
 A hazard found on the way, kept in the comments: a VECTOR stored in a
-slot keeps its variables (kl0 resolve_value copies lists only), and a
+slot keeps its variables (kl0 stores it as it is), and a
 fail back unbinds them. So the fail back is opt-in, and pmacs_display
 keeps its mode line's key in separate slots. (The coordinator's loop,
 tried the same way, met it at once: above, "The remaining costs".)

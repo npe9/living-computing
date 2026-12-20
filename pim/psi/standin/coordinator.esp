@@ -144,8 +144,7 @@
 % window (uncover/3); has_been_selected/1 sent after a selection.
 % The windows' owners (the process that made each, `:self(#process, P)`
 % at add_window/3) and the programs started ([Name, P]) are kept for kill,
-% as lists (kl0 keeps a list's values in a slot; a vector would keep its
-% variables, psi/kl0.py resolve_value).
+% as frozen lists (freeze keeps the values; F6-22).
 
 class coordinator has
 

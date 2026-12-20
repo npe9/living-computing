@@ -13,7 +13,7 @@
 % docs/simpos/required/classes.tsv row `sorted_sequence` (create/2 new/2;
 % add/2 get_at/3 get_contents/2 ...: only the three ICOTEXT sends are
 % stood in).
-% OURS: the model, a list in one slot; the "predefined order" taken as
+% OURS: the model, a frozen list in one slot; the "predefined order" taken as
 % ascending numbers (every held ICOTEXT element is a node number); a
 % sequence keeps a repeated element (INFERENCE: TR-056 calls only bags
 % and sets duplicate-free by name); an element that is not a number fails

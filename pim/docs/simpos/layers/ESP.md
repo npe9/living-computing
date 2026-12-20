@@ -219,7 +219,8 @@ predicates, e.g. `display_pos/1` in `time_graph_window` from p_tgraph.esp:81.
   statically.
 - A dynamic slot name reaches attributes only.
 - A slot may hold atom, integer, float, string, heap vector or object. It may **not** hold an
-  unbound variable or a stack vector (TM-388 p.133). Use `freeze`/`melt` to store terms.
+  unbound variable, a list or a stack vector (TM-388 p.133). Use `freeze`/`melt` to store terms;
+  ICOT's classes do (kappa2, MENDELS), initial values too. kl0.py refuses an unfrozen list (F6-22).
 
 **Access.** `Obj!slot` reads a slot and `Obj!slot := V` writes it (standard macros). They expand to
 `get_slot`/`set_slot` or to the `slot`/`set_slot` built-ins. MEASURED: `blt 27` reads a slot by

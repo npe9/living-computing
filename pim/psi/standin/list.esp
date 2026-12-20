@@ -9,10 +9,13 @@
 %   - the selectors held programs send (docs/simpos/required/classes.tsv:
 %     add/2 add_first/2 add_last/2 clear/1 count/2 empty/1 get_contents/2
 %     get_first/2 get_last/2 remove/2 remove_first/2 remove_last/2 ...).
-% Model (OURS): the elements as a Prolog list in one slot, first element
-% first.  TM-388 p.48's footnote says structured data is kept in a slot
-% through the pool function; kl0 stores the term itself.  What a method
-% does at an empty list (fail) is OURS too.
+% Model (OURS): the elements as a frozen Prolog list in one slot, first
+% element first (F6-22, 2026-12-20: a slot may not hold a list that is not
+% frozen; MENDELS and kappa2, held source, keep theirs so).  TM-388 p.48's
+% footnote says structured data is kept in a slot through the pool
+% function; how SIMPOS's own pools held it is not printed.  freeze gives
+% an unbound variable in an element a new one.  What a method does at an
+% empty list (fail) is OURS too.
 
 class list has
 

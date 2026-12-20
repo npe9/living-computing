@@ -226,7 +226,7 @@ then(I) :- :refresh(I!window), loop(I);
 % the program started: one key typed a batch through the tutorial's first
 % file kept 26,105 choice points and a trail of 3.2 M bindings (24.3 M
 % Python blocks, 1.7 GB, MEASURED).  What an input leaves for the next
-% must be in slots (kl0 stores a list with its bound variables' values)
+% must be in slots (a frozen list keeps its bound variables' values)
 % or on the screen; a VECTOR stored in a slot keeps its variables, which
 % the fail unbinds, so the code run here stores none (pmacs_display.esp
 % keeps its mode line's key in separate slots for that reason).  OURS

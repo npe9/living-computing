@@ -123,11 +123,12 @@ All additive, or with behaviour unchanged for the existing callers:
   method `written/3`. The words are unchanged.
 - `standin/editor_command_interpreter.esp`: a new attribute `deferred :=
   0`, and a `then/1` clause that applies only when it is 1.
-- `standin/post_queue.esp`: two lists (`objects`, plus a new `back`).
+- `standin/post_queue.esp`: two lists (`objects`, plus a new `back`);
+  since F6-22 (2026-12-20) a chain of heap vectors, adding still one step.
   - The order (FIFO) and the frames are unchanged.
   - An add is O(1). Before, it was an append, and the typed drive took
     205 s; it now takes about 90 s.
-  - `fep_bridge.py take_output` reads both lists.
+  - `fep_bridge.py take_output` reads it.
 - `espc.py`:
   - the register form for an arithmetic immediate over 255;
   - `set_substring/4` and `copy_string_elements/5` (blt 35);

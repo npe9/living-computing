@@ -15,7 +15,7 @@
 % add_contents/2 clear/1 get_contents/2 in/2 put_contents/2 remove/2:
 % only the four MENDELS sends are stood in).  The TMs that row cites
 % (tm0009 ... tm0134) have no text layer and were not read for `set`.
-% OURS: the model, a list in one slot; "the same object" taken as ==;
+% OURS: the model, a frozen list in one slot; "the same object" taken as ==;
 % the contents in the order first added (a bag is unordered, so the
 % printed text fixes no order).  The order is what tsl_interf.esp's
 % graph_data/4 lays the drawn methods and states out by, so the graph's

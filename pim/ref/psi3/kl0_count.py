@@ -2309,11 +2309,14 @@ PINS = [
     'held words, 28 distinct',
     'paragraph##array_index_buffer get_at/7: returns a list of 2; 154 instructions, 22 kinds, 660 held '
     'words, 109 distinct',
+    "freeze and melt: 1 [[a,_],[_|_],{1,_,{3,_}},<simpos##zf>,string#'abc',{1,2,3,4,5,6,7}], 2 [1,_], "
+    "3 7, 4 {1,_,[_]}, 5 [3,nil,[],string#'s'], 11 refused on both sides, 12 refused on both sides, 13 "
+    'refused on both sides, 14 refused on both sides; 321 instructions, 4459 held words, 467 distinct',
     'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
     '522 end alike with no store refused; 28504 instructions of 98 kinds, 196250 held words, 657 '
     'distinct; 192 stores refused',
-    'our recreated SIMPOS: 64678 instructions of 95 kinds, 289203 held words, 820 distinct; combined '
-    'steps 1276; Python models 737; stores refused 169; every clause 1; quiet at 27057 64678; would '
+    'our recreated SIMPOS: 66549 instructions of 102 kinds, 311338 held words, 949 distinct; combined '
+    'steps 1276; Python models 737; stores refused 0; every clause 1; quiet at 27446 66549; would '
     'suspend: no process is ready: <simpos##process> is suspended',
 ]
 

@@ -145,7 +145,7 @@ that every method carries a label.
 - The classes the printed code creates or inherits are INTERPOLATED:
   - `list`: 13 methods, from the call forms in TM-100, TM-388 p.50 and
     the selectors in `required/classes.tsv`. Its elements are one
-    Prolog list (OURS).
+    Prolog list (OURS), frozen in its slot since F6-22.
   - `post_queue` (`add_object`, `remove_object`) and `waiting_queue`
     (`empty`, `hook`, `unhook`), from TM-100 §3.2 (1)'s prose (PDF
     p13-14) and the printed `stream`. Both are first in, first out, as

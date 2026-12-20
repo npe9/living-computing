@@ -7,10 +7,9 @@
 % the queue must be instances of class 'waiting_frame'.  Class 'process'
 % inherits class 'waiting_frame'", and from the printed stream:put/2 and
 % get/2 that call it (Fig. 3.6).
-% Model (OURS): the processes as a Prolog list in one slot, first hooked
-% first; not the printed doubly-linked list through waiting_frame.  A
-% list cannot be saved in a slot on the PSI (TM-388 PDF p138, folio
-% 126).
+% Model (OURS): the processes as a frozen Prolog list in one slot, first
+% hooked first (F6-22: TM-388 PDF p138, folio 126); not the printed
+% doubly-linked list through waiting_frame.
 
 class waiting_queue has
 
@@ -21,8 +20,7 @@ class waiting_queue has
 
 instance
 
-% INTERPOLATED: the representation (OURS; a list cannot be saved in a
-% slot on the PSI, TM-388 PDF p138).
+% INTERPOLATED: the representation (OURS; a frozen list).
 attribute frames := [];
 
 % INTERPOLATED from: the printed stream:put/2, `:empty(Stream!
