@@ -751,7 +751,7 @@ S_BLT = {0x9a: _bare, 0x9b: _bare, 0x20: _vec, 0x24: _vec, 0x28: _vec, 0x21: _ve
          0x40: _arith, 0x41: _arith, 0x42: _arith, 0x43: _arith,
          0x45: _arith_c, 0x46: _arith_c, 0x48: _arith_c, 0x49: _arith_c,
          0x66: _order, 0x67: _order, 0x62: _ident, 0x63: _ident, 0x64: _ident, 0x65: _ident,
-         0x27: _two, 0x2f: _two, 0x0b: _one, 0x23: _two, 0x2b: _two_c}
+         0x27: _two, 0x2f: _two, 0x0b: _one, 0x23: _two, 0x2b: _two_c, 0x32: _two_c}
 
 
 # --------------------------------------------------------------------------
@@ -1008,8 +1008,13 @@ class Lock(object):
         bits = 1 << (h[1] >> 24 & 7)
         n = h[1] & 0xffffff
         per, out = 32 // bits, []
-        for i in range(n):
-            w = self.pu.mem.get(a + 1 + i // per)
+        first, a = 0, a + 1
+        if h[0] & 63 == 0xf:
+            # a shared substring (subSTR, 162a-164a, HELD): {0f, bit offset
+            # << 27 | type << 24 | length}, {06, the first data word}
+            first, a = (h[1] >> 27) // bits, self.pu.mem[a][1]
+        for i in range(first, first + n):
+            w = self.pu.mem.get(a + i // per)
             if w is None:
                 return None
             out.append(w[1] >> (32 - bits * (i % per + 1)) & ((1 << bits) - 1))
