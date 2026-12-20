@@ -314,6 +314,23 @@ class CPU(K0.KL0PU):
             raise PU.Unmodelled(upc, 'the trap %04x' % upc)
         return PU.PU.step(self, upc)
 
+    def alu(self, upc, x, old):
+        if mekbn.field(x, 'ALF') == 2 and mekbn.field(x, 'EM2') == 0x10:
+            # (8) value_to_tag: the tag is the ALU input's value, the value
+            # the destination register's old word.  HELD: 18c3-18c4 set XR
+            # := W15, MDR2 := W16 and then MDR2 <= it(XR); 287c-287d and
+            # 29c8-29c9 alike; 26a0-26a4 make {10 | size, R02} so.  ref/pu
+            # (F4, 147d / 147f) keeps the input's own value, its value half
+            # `not discriminated' there.  Injection 'v2t_own_value'
+            as1 = {XR: XR, MDR1: MDR1, MDR2: MDR2, MAR1: MAR1, MAR2: MAR2}.get(mekbn.alu_in(x)[0])
+            dst = mekbn.field(x, 'ADF')
+            if as1 is None or dst not in (XR, MDR1, MDR2, MAR1) or PU.is_stale(old[as1]) or PU.is_stale(old[dst]):
+                raise PU.Unmodelled(upc, 'value_to_tag on a value not known')
+            v = old[as1][1] if 'v2t_own_value' in INJ else old[dst][1]
+            self.alu_seen = (old[as1], old[dst], v & M32)
+            return (old[as1][1] & 0x3f, v & M32)
+        return K0.KL0PU.alu(self, upc, x, old)
+
     def evaluate(self, upc):
         x = self.held[upc]
         f = mekbn.field
@@ -418,21 +435,8 @@ class CPU(K0.KL0PU):
         return self.an[n]
 
     def operand(self, n):
-        """A[n] dereferenced, as an operand.  (8) The register then holds
-        the dereferenced word (an unbound variable: a reference to its
-        cell).  INFERENCE from what the held compiler relies on: a local
-        variable's cell is loaded by PLVAL as {06, the cell}; a last call
-        that frees the environment (EXECD, EXEMID) passes such a register
-        on only after an instruction had it as an operand: 324 times as
-        the receiver of the send itself, 44 times after stSLOT's value, 96
-        after other built-ins or gets, once after nothing (MEASURED, a
-        static scan).  Otherwise the callee would hold a reference into a
-        freed frame."""
-        w = self.reg(n)
-        d = self.deref(w)
-        if 'writeback_off' not in INJ:
-            self.an[n] = (REF, d[1]) if d[0] & 63 in (GUNDF, LUNDF) else d
-        return d
+        """A[n] dereferenced, as an operand (the register is unchanged)."""
+        return self.deref(self.reg(n))
 
     def yaddr(self, n):
         return self.r[0x10][1] + n
@@ -590,7 +594,12 @@ def sstage(pu, idx, v):
         elif op == 0xa3:
             wr[MDR1] = pu.reg(b)
         elif op == 0xa4:
-            wr[MAR1] = (0, pu.yaddr(b))
+            # HELD: two rows, 0800 A[x] := {06, MAR1} and, |4, 0804 A[x] :=
+            # MDR1; the nano tag EMO2 5 chooses: an unbound local cell gives
+            # a reference to it, a bound one its word.  'plval_one_row'
+            wr[MAR1], wr[MDR1] = (0, pu.yaddr(b)), pu.mem[pu.yaddr(b)]
+            if wr[MDR1][0] & 63 != nc['EMO2'] and 'plval_one_row' not in INJ:
+                start |= 4
         elif op == 0xa5:
             wr[MDR1] = d = pu.deref(pu.mem[pu.yaddr(b)])
             wr[MAR1] = addr(d)
@@ -653,8 +662,6 @@ def sstage(pu, idx, v):
         if form is None:
             raise Gap('no S-stage form')
         start, tdar = form(pu, nc, a, b, c, start, col)
-        if op in (0x28, 0x2b, 0x2f):
-            pu.operand(c)       # the value stored
     pu.tdar = tdar
     return start
 
@@ -843,7 +850,7 @@ class Lock(object):
         self.ours, self.models = collections.Counter(), collections.Counter()
         self.words = self.ours_words = 0
         self.dropped = self.redeep = 0
-        self.refused = collections.Counter()
+        self.refused, self.values = collections.Counter(), collections.Counter()
         self.ctx_made = self.deepened = self.chains = 0
         self.upcs = set()
         self.where = ''
@@ -1439,6 +1446,8 @@ def step(self, m):
     except Gap as e:
         refused = kind.split()[-1] in HEAPSTORE and str(e).startswith('682c')
         (self.refused if refused else self.gaps)[(kind, str(e))] += 1
+        if refused:
+            self.values[type(deref(xs.get(cell[3] & 255))).__name__] += 1
         if not (self.ahead or refused) or op in CONTROL:
             raise Gap('%s %s: %s [%s]' % (self.where, kind, e, ' '.join('%04x' % a for a in self.trail_upc[-6:])))
         self.sync(m, tl, xs, env, ys)
@@ -2088,31 +2097,40 @@ def run_held(only=None):
     return rows
 
 
-# draw_box/7 (local, kind 11) of two held classes: X, Y, width, height, a
-# fourth integer, the unbound list of drawing commands, and its end [].
-# (class, entry cell)
-PARAGRAPH = [('paragraph##predicate_bottom_icon', 0x39), ('paragraph##predicate_top_icon', 0x39)]
+# Two held local predicates (kind 11) with real arguments (OURS), from the
+# call to the return.  draw_box/7: X, Y, width, height, a fourth integer, the
+# unbound list of drawing commands, its end [] (predicate_top_icon has the
+# same cells).  get_at/7: the rows of a table whose column 1 is 7 (index,
+# rows left, row size, column, key, table, the unbound list): three shallow
+# clauses, a failure that gives the arguments back, a call, recursion.
+def _rows():
+    V = kl0.Vec
+    return V([V([1, 7, 9]), V([2, 5, 4]), V([3, 7, 8]), V([4, 0, 0])])
+
+
+PARAGRAPH = [('paragraph##predicate_bottom_icon', 'draw_box/7', 0x39, lambda: [40, 30, 200, 60, 240, None, kl0.NIL]),
+             ('paragraph##array_index_buffer', 'get_at/7', 0x15f, lambda: [0, 4, 3, 1, 7, _rows(), None])]
 
 
 def run_paragraph():
-    """The two held paragraph methods, from the call to the return."""
+    """-> [(class and predicate, what it gave, the Lock)]"""
     out = []
     m = kl0.Machine(kl0.load_six(), max_steps=20000)
-    for cid, off in PARAGRAPH:
+    for cid, sel, off, args in PARAGRAPH:
         lock = Lock(ahead=False, limit=None)
         attach(lock)
         v, why = kl0.Var(), 'no solution'
         try:
-            for _ in m.solve((m.code(cid), off), [40, 30, 200, 60, 240, v, kl0.NIL]):
+            for _ in m.solve((m.code(cid), off), [v if a is None else a for a in args()]):
                 n, t = 0, deref(v)
                 while isinstance(t, kl0.Cons):
                     n, t = n + 1, deref(t.args[1])
-                why = 'returns, %d commands' % n
-        except (Diff, Gap, kl0.Refusal) as e:
+                why = 'returns a list of %d' % n
+        except (Diff, Gap, kl0.Refusal, kl0.Trapped) as e:
             why = '%s: %s' % (type(e).__name__, e)
         finally:
             LOCK[0] = None
-        out.append((cid, why, lock))
+        out.append(('%s %s' % (cid, sel), why, lock))
     return out
 
 
@@ -2121,12 +2139,14 @@ def summary(which='all'):
     out = []
     if which != 'simpos':
         for cid, why, k in run_paragraph():
-            out.append('%s draw_box/7: %s; %d instructions, %d kinds, %d held words, %d distinct' % (
+            out.append('%s: %s; %d instructions, %d kinds, %d held words, %d distinct' % (
                 cid, why, k.n, len(k.kinds), k.words, len(k.upcs)))
         rows = run_held()
         c = collections.Counter(r[3] or r[4].split(':')[0] for r in rows)
-        out.append('held census: %s; %d instructions of %d kinds, %d held words, %d distinct; %d stores refused' % (
-            ', '.join('%s %d' % x for x in sorted(c.items())), sum(r[5].n for r in rows),
+        alike = [r for r in rows if r[3]]
+        out.append('held census: %s; %d of %d end alike with no store refused; %d instructions of %d kinds, %d held words, %d distinct; %d stores refused' % (
+            ', '.join('%s %d' % x for x in sorted(c.items())), sum(not r[5].refused for r in alike),
+            len(alike), sum(r[5].n for r in rows),
             len(set().union(*(set(r[5].kinds) for r in rows))), sum(r[5].words for r in rows),
             len(set().union(*(set(r[5].upcs) for r in rows))), sum(sum(r[5].refused.values()) for r in rows)))
     if which != 'held':
@@ -2140,13 +2160,14 @@ def summary(which='all'):
 
 # --check, 2026-12-19
 PINS = [
-    'paragraph##predicate_bottom_icon draw_box/7: returns, 6 commands; 109 instructions, 13 kinds, 195 '
+    'paragraph##predicate_bottom_icon draw_box/7: returns a list of 6; 109 instructions, 13 kinds, 195 '
     'held words, 28 distinct',
-    'paragraph##predicate_top_icon draw_box/7: returns, 6 commands; 109 instructions, 13 kinds, 195 held '
-    'words, 28 distinct',
-    'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 28504 '
-    'instructions of 98 kinds, 196255 held words, 660 distinct; 192 stores refused',
-    'our recreated SIMPOS: 64633 instructions of 95 kinds, 289327 held words, 821 distinct; combined '
+    'paragraph##array_index_buffer get_at/7: returns a list of 2; 154 instructions, 22 kinds, 660 held '
+    'words, 109 distinct',
+    'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
+    '522 end alike with no store refused; 28504 instructions of 98 kinds, 196250 held words, 657 '
+    'distinct; 192 stores refused',
+    'our recreated SIMPOS: 64633 instructions of 95 kinds, 289062 held words, 820 distinct; combined '
     'steps 1276; Python models 737; stores refused 169; every clause 1; quiet at 27056 64633; would '
     'suspend: no process is ready: <simpos##process> is suspended',
 ]
@@ -2159,8 +2180,8 @@ ESPC = {'espc_try_f': 'TRY_KIND', 'espc_local_dc': 'LOCAL_CUT', 'espc_class_loc'
 def injections():
     install_rules()
     return ['eq_value_only', 'same_tag_off', 'trb_undo_off', 'trb_reset_off', 'trb_push_off', 'areg_off',
-            'amask_off', 'writeback_off', 'utrvar_off', 'commit_off', 'mar_tag_off', 'jump1_4_off',
-            'ststelm_index', 'r04_plain', 'other_target'] + sorted(SEEDS) + sorted(ESPC) + \
+            'amask_off', 'plval_one_row', 'utrvar_off', 'commit_off', 'mar_tag_off', 'jump1_4_off',
+            'ststelm_index', 'v2t_own_value', 'r04_plain', 'other_target'] + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]
 
 
@@ -2178,7 +2199,8 @@ def run_injections(names):
         for name, got in ex.map(one, names or injections()):
             diff = [g for g in got if g not in plain]
             n += bool(diff)
-            print('%-28s %s' % (name, 'NOT CAUGHT' if not diff else ''))
+            by = sorted({'our cells' if g.startswith('our') and ': simpos##' in g else 'held code' for g in diff})
+            print('%-28s %s' % (name, 'caught by ' + ' and '.join(by) if diff else 'NOT CAUGHT'))
             for g in diff:
                 print('      ' + g)
     print('%d caught of %d' % (n, len(names or injections())))
