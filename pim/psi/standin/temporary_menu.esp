@@ -168,16 +168,16 @@ attribute alive := yes;
 % OURS): add_item, Item at Position 0..n.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS)
 :add_item(M, Item, Position) :-
-        inserted(M!items, [Item], Position, Is),
-        M!items := Is;
+        melt(M!items, Items), inserted(Items, [Item], Position, Is),
+        to_slot(Is, ItemsF), M!items := ItemsF;
 
 % INTERPOLATED (selector USAGE, window.md §2.9 `:add_items(M,L,0)`; body
 % OURS): add_items, the items of a list at Position, in their order.
 % LABEL: INFERENCE (add_item/3 for a list: MENDELS graph_sel.esp:455; the
 % body OURS)
 :add_items(M, Items, Position) :-
-        inserted(M!items, Items, Position, Is),
-        M!items := Is;
+        melt(M!items, Items1), inserted(Items1, Items, Position, Is),
+        to_slot(Is, ItemsF), M!items := ItemsF;
 
 % INTERPOLATED (selector USAGE, window.md §2.9; body OURS): clear_items.
 % LABEL: INFERENCE (remove all items, cal-esp deb2.12/create.esp:544,
@@ -193,14 +193,15 @@ attribute alive := yes;
 % :13-30 creates `list` as a temporary_menu); no such item, the menu kept.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS); the id
 % match INFERENCE (USAGE MENDELS)
-:delete_item(M, String) :- without_label(M!items, String, Is), M!items := Is;
+:delete_item(M, String) :- melt(M!items, Items), without_label(Items, String, Is),
+        to_slot(Is, ItemsF), M!items := ItemsF;
 
 % MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector USAGE
 % MENDELS med_comm.esp:237 slots_command/1 `:retrieve_all_items(Win,
 % Items2)`, :398 add_empty_item/1; as as_menu.esp's; body OURS): the item
 % vectors as given.
 % LABEL: INFERENCE (USAGE MENDELS; the status not merged in, OURS)
-:retrieve_all_items(M, Items) :- Items = M!items;
+:retrieve_all_items(M, Items) :- melt(M!items, Items1), Items = Items1;
 
 % MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector and
 % arguments USAGE `(M, Id, ^Vector)`, MENDELS med_comm.esp:401
@@ -208,24 +209,30 @@ attribute alive := yes;
 % item whose item_id is Id, fails when none has it (del_empty_item/1's
 % second clause reads so); a string id matched by its characters.
 % LABEL: INFERENCE (USAGE MENDELS; the body OURS)
-:retrieve_item(M, Id, I) :- found_in(M!items, Id, I);
+:retrieve_item(M, Id, I) :- melt(M!items, Items), found_in(Items, Id, I);
 
 % INTERPOLATED (selector USAGE, window.md §2.9 `(M,Id,on|off)`; body
 % OURS): set_item_status, kept (not drawn: see the head).
 % LABEL: INFERENCE (on/off of an item by its id, knov ap.esp:199, MENDELS
 % graph_sel.esp:338; kept only, OURS)
 :set_item_status(M, Id, Status) :-
-        without_key(M!status, Id, Ss),
-        M!status := [[Id, Status] | Ss];
+        melt(M!status, Status1), without_key(Status1, Id, Ss),
+        freeze([[Id, Status] | Ss], StatusF), M!status := StatusF;
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 % the initiation list (TM-125 p14: a list of option terms; title,
 % items_list PRINTED; label_flag, label_font, font USAGE; any other option,
 % e.g. euod's nature([as_menu_input]), is not used here: OURS)
 options(_, []) :- !;
 options(M, [{title, T} | Os]) :- !, M!title := T, options(M, Os);
-options(M, [{items_list, L} | Os]) :- !, M!items := L, options(M, Os);
+options(M, [{items_list, L} | Os]) :- !, to_slot(L, ItemsF), M!items := ItemsF, options(M, Os);
 options(M, [{label_flag, F} | Os]) :- !, M!label_flag := F, options(M, Os);
 options(M, [{label_font, F} | Os]) :- !, M!label_font := F, options(M, Os);
 options(M, [{font, F} | Os]) :- !, M!font := F, options(M, Os);
@@ -234,7 +241,7 @@ options(M, [_ | Os]) :- options(M, Os);
 % the pop-up, through the coordinator (it owns the mouse)
 shown(M) :-
         title(M!title, T),
-        column(M!items, C),
+        melt(M!items, Items), column(Items, C),
         M!shown := yes,
         :temporary_menu(#coordinator, M, T, M!label_flag, [C], M!font,
                         M!label_font);

@@ -4008,7 +4008,7 @@ end.''', 'simpos')
         self.assertEqual(len(list(m.solve_send(inp, 'put', [msg, inp]))), 1)
         m.reset()
         self.assertTrue(any(True for _ in m.solve_send(dev, 'loop_main', [dev])))
-        self.assertEqual(repr(K.resolve(inp.slots[0].slots[0])), '[]')
+        self.assertEqual(repr(K.resolve(inp.slots[0].slots[0])), 'nil')       # the queue's chain, empty
         sl = {e.name.split('$')[-1]: K.deref(v) for e, v in zip(co.instance_slots, dev.slots)}
         self.assertEqual(sl['close_flag'], K.Atom('closed'))
         m.reset()
@@ -4035,20 +4035,16 @@ end.''', 'simpos')
             lead = K.request_args(m, dev.cid, name, n)
             regs = lead + [K.Var() for _ in range(n - 1 - len(lead))] + [dev]
             self.assertTrue(any(True for _ in m.solve_send(dev, name, regs)))
-            # the post queue's objects, oldest first: `objects`, then
-            # `back` newest first (post_queue.esp's two lists since P1,
-            # 2026-12-03)
+            # the post queue's objects, oldest first: the chain of cells
+            # {Object, Next} from `root' (post_queue.esp, F6-22)
             pq = sl['output_stream'].slots[0]
             pco = m.lib.build(pq.cid)
             ps = {e.name.split('$')[-1]: v for e, v in zip(pco.instance_slots, pq.slots)}
-
-            def items(t):
-                q, got = K.resolve(t), []
-                while isinstance(q, K.Cons):
-                    got.append(K.deref(q.args[0]).codes())
-                    q = K.deref(q.args[1])
-                return got
-            return items(ps['objects']) + items(ps['back'])[::-1]
+            got, cell = [], K.deref(ps['root'])
+            while isinstance(cell, K.Vec):
+                got.append(K.deref(cell.args[0]).codes())
+                cell = K.deref(cell.args[1])
+            return got
         # the replies the device puts on its output stream: {Id, Status} as
         # [Id, 0, Status, 0] (get_device_id/3 reads element 0,
         # get_command/3 element 2, disassemble/3 element 3)
@@ -5414,7 +5410,7 @@ end.'''
         self.assertEqual(K.resolve(stack.slots[0]), K.NIL)
         # attention/1 puts {Id, 3} on the output stream, as the timer's does
         q = K.resolve(sl['output_stream'].slots[0].slots[0])
-        self.assertEqual(q, K.NIL)
+        self.assertEqual(q, K.Atom('nil'))
         m.reset()
         self.assertTrue(any(True for _ in m.solve_send(dev, 'attention', [dev])))
         q = K.resolve(sl['output_stream'].slots[0].slots[0])
@@ -7201,7 +7197,7 @@ class probe_window has
 nature standard_io_window;
 instance
 attribute seen := [];
-after:has_been_selected(W) :- W!seen := [selected | W!seen];
+after:has_been_selected(W) :- melt(W!seen, S), freeze([selected | S], F), W!seen := F;
 end."""
 
     def test_win_m7_has_been_selected(self):

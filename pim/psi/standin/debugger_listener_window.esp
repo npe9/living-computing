@@ -66,7 +66,8 @@ rest(W, C, [], Out) :- rubout(C), !, echo(W, C), line(W, [], Out);
 rest(W, C, R, Out) :- echo(W, C), line(W, [C | R], Out);
 
 % standard_io_window.esp echo/2 and drawn_code/2, as there
-echo(W, C) :- W!echo == on, !, W!history := [C | W!history], drawn_code(W, C);
+echo(W, C) :- W!echo == on, !, melt(W!history, History), freeze([C | History], HistoryF),
+        W!history := HistoryF, drawn_code(W, C);
 echo(_, _);
 
 drawn_code(W, 13) :- W!pane \== 0, !, :new_line(W!pane);

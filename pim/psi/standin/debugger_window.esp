@@ -15,7 +15,7 @@ instance
 % String joins the history and is drawn at the cursor, which stays on its
 % line.
 :putt(W, S) :- string(S, _, _), !,
-        W!history := [S | W!history],
+        melt(W!history, History), freeze([S | History], HistoryF), W!history := HistoryF,
         drawn_text(W, S);
 % utter (IFS No.48, 2026-12-09): the window as a program's standard output
 % (process.esp standard_output/2): the held tour##tt_renew_belief writes

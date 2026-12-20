@@ -93,7 +93,7 @@ class basic_window has
         :new(Class, W),
         :create(#stream, B),
         W!buffer := B,
-        W!options := Options,
+        to_slot(Options, OptionsF), W!options := OptionsF,
         options(W, Options),
         sized(W),
         entered(W);
@@ -124,7 +124,7 @@ instance
 % a menu is sized by its item count and longest item; that it follows
 % add_item/3 is the inference).
 % LABEL: INTERPOLATED (selector and body OURS): regrow_menu; basis above.
-:regrow_menu(W) :- W!sized \== yes, W!size_ch == 0, W!menu == yes, !,
+:regrow_menu(W) :- W!sized \== yes, melt(W!size_ch, SizeCh), SizeCh == 0, W!menu == yes, !,
         :natural_size(W, Iw, Ih),
         insets(W, L, T, R, B),
         W!w := Iw + L + R, W!h := Ih + T + B;
@@ -406,7 +406,7 @@ attribute drawings := [];
 % coordinates are dots (TM-125 Table 1's default).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 Table 1 units, TM-115 p41; kept
 % only, OURS)
-:set_inside_units(W, UX, UY) :- W!units := [UX, UY];
+:set_inside_units(W, UX, UY) :- freeze([UX, UY], UnitsF), W!units := UnitsF;
 
 % INTERPOLATED (selector USAGE window.md §2.1 get_inside_units/3, MENDELS
 % setting.esp; body OURS): the units set, else 1 dot each (TM-125 Table 1
@@ -414,21 +414,21 @@ attribute drawings := [];
 % VARIANT, window.md §2.1).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 Table 1, the default; the body
 % OURS)
-:get_inside_units(W, UX, UY) :- W!units = [UX, UY], !;
+:get_inside_units(W, UX, UY) :- melt(W!units, Units), Units = [UX, UY], !;
 :get_inside_units(W, 1, 1) :- W!inside_in == dots;
 
 % INTERPOLATED (selector USAGE MENDELS mendel_win.esp:273, 724-729
 % `(W, No, Pair)`, window.md §3.7 PSI-II colour; body OURS): the colour
 % pair of number N kept, not drawn (1-bit device).
 % LABEL: INFERENCE (PSI-II colour, window.md §3.7; kept only, OURS)
-:set_color_pair(W, N, P) :- without_key(W!color_pairs, N, Ps),
-        W!color_pairs := [[N, P] | Ps];
+:set_color_pair(W, N, P) :- melt(W!color_pairs, ColorPairs), without_key(ColorPairs, N, Ps),
+        freeze([[N, P] | Ps], ColorPairsF), W!color_pairs := ColorPairsF;
 
 % INTERPOLATED (selector USAGE MENDELS mendel_win.esp:274 `(Base, 6,
 % label)`; body OURS): the colour of a part of the window kept, not drawn.
 % LABEL: INFERENCE (PSI-II colour; kept only, OURS)
-:set_color(W, N, Part) :- without_key(W!colors, Part, Cs),
-        W!colors := [[Part, N] | Cs];
+:set_color(W, N, Part) :- melt(W!colors, Colors), without_key(Colors, Part, Cs),
+        freeze([[Part, N] | Cs], ColorsF), W!colors := ColorsF;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): the window moved to another superior (MENDELS graph_mode.esp:65
@@ -685,6 +685,12 @@ attribute drawings := [];
 
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 % the initiation list (TM-125 p14 Table 1; the other options USAGE, see
 % create/3; any other option is not used here: OURS)
@@ -698,7 +704,7 @@ options(W, [{position, X, Y} | Os]) :- !,
 % sized, after every option (font(F) may come later in the list); the
 % insets added around the cells (OURS, as a menu's natural size).
 options(W, [{size, {ch, C}, {ch, R}} | Os]) :- !,
-        W!size_ch := [C, R], options(W, Os);
+        freeze([C, R], SizeChF), W!size_ch := SizeChF, options(W, Os);
 % CAL in ESP (2026-12-10): `manipulator` for the size (USAGE cal-esp
 % cal2.12/ctree.esp:90-104 context_pane_window `[size(manipulator),
 % position(manipulator)]`, then ask_size/3, which wants 300 x 500 and
@@ -726,7 +732,7 @@ options(W, [{label_font, F} | Os]) :- !, W!label_font := F, options(W, Os);
 % items_list: an impure copy since 2026-12-01 (as_menu.esp impure_items/2:
 % program-e.tex:1899; OURS copy)
 options(W, [{items_list, L} | Os]) :- !,
-        freeze(L, F), melt(F, C), W!items := C, options(W, Os);
+        to_slot(L, ItemsF), W!items := ItemsF, options(W, Os);
 % ('nature' quoted: espscan reads `{nature,` as the keyword, OURS finding)
 options(W, [{'nature', L} | Os]) :- !, natures(W, L), options(W, Os);
 options(W, [_ | Os]) :- options(W, Os);
@@ -747,7 +753,7 @@ natures(W, [_ | L]) :- natures(W, L);
 % the size not given: a menu's items' (as_menu.esp natural_size/3), else
 % the superior's inside (TM-125 Table 1), the screen's for a top window
 sized(W) :- W!sized == yes, !;
-sized(W) :- W!size_ch = [C, R], !,
+sized(W) :- melt(W!size_ch, SizeCh), SizeCh = [C, R], !,
         ch_cell(W!font, Cw, Ch),
         insets(W, L, T, Ri, B),
         W!w := C * Cw + L + Ri, W!h := R * (Ch + 2) + T + B, W!sized := yes;
@@ -966,7 +972,8 @@ read_from(O) :- B = O!buffer, Q = B!waiting_queue, :empty(Q), !, fail;
 read_from(_);
 
 % an inferior (deepest last) with a buffer of its own a process waits on
-waiting_inferior(W, O) :- W!has_inferiors == yes, waiting_among(W!inferiors, O);
+waiting_inferior(W, O) :- W!has_inferiors == yes, melt(W!inferiors, Inferiors),
+        waiting_among(Inferiors, O);
 waiting_among([I | _], O) :- waiting_in(I, O), !;
 waiting_among([_ | Is], O) :- waiting_among(Is, O);
 waiting_in(I, I) :- I!input_to \== superior, read_from(I), !;

@@ -2018,19 +2018,22 @@ boot, 119.
 
 ### FINDINGS
 
-1. **Our stand-ins store lists in slots** (owner question: make kl0.py
-   refuse and rewrite the stand-ins, or keep it as a known departure).
-   `stSLOT`, `stVelm`, `stFRST` and `stSCND` go to the exception
-   entry 682c with code 2 for such a value (137f-138f; HELD words, run).
-   TM-388 prints the same rule (PDF p110 and p138: it "cannot be saved in a
-   slot"), and no held stSLOT stores a register a PLIST or PVCT has just
-   built (MEASURED, a static scan). The rule was known here
-   (`docs/simpos/layers/ESP.md`, `source_check_2026-11-24.md`); new is that
-   the held words enforce it and how often we break it: `psi/kl0.py` allows
-   it and our stand-ins do it, a list 169 times of 169 on the boot (`simpos##list`
-   elements, `world` aliases, `waiting_queue` frames, `post_queue` ...). The
-   fault is ours. The census's 192 are all unbound variables (its arguments). The run takes the model's
-   store and counts it.
+1. **Our stand-ins stored lists in slots: fixed (decision F6-22,
+   2026-12-20).** `stSLOT`, `stVelm`, `stFRST` and `stSCND` go to the
+   exception entry 682c with code 2 on a list (137f-138f; HELD words, run).
+   TM-388 prints the same rule (PDF p110 and p138: "Use freeze/melt to
+   store terms"). kl0.py now refuses it (`heap_value`, illegal_input) and
+   the run checks that both sides do (`both_refuse`); the stand-in store is
+   gone for lists, and the boot stores none (it was 169). **ICOT's form** is
+   freeze before the store: kappa2 97 places, MENDELS and paragraph
+   too; and a chain of heap vectors (paragraph's `list_index_buffer`). 51
+   stand-ins freeze and melt; `post_queue` is the chain, so that adding
+   stays one step. No held class and no program compiled from held source
+   was seen to store a list that is not frozen (STORESEEN).
+   An unbound variable or a stack vector is refused by the held words too;
+   kl0.py still stores those (the decision names lists). The census has
+   192 such stores, all unbound (its arguments), counted as before; the
+   boot none.
 2. **An unbound variable against an integer.** On the held words `LESST`,
    `noLESST` and `jmpILET` order two different tags by tag number (104a-104f), so an
    unbound variable (tag 4 / 5) is the greater; TM-388 p.67-68 prints it the
@@ -2040,11 +2043,27 @@ boot, 119.
    a run to F6-4's reading (b).
 3. **JNC, JNVCT, JNLST on a string, float, object or heap vector** go to the
    unbound argument's target, the chain over every clause (decode column 3,
-   value 12; 0d1c, 0cdc, 0d0c). kl0.py goes to its `other` target. No held
-   clause was found that tells the results apart (17 held predicates have a
-   pool-constant clause only in the full chain; all 17 constants are vectors
-   or lists, which both sides send alike). Once on the boot; the run follows
-   the held words.
+   value 12; 0d1c, 0cdc, 0d0c). kl0.py goes to its `other` target.
+   **Open, case by case; kl0.py is unchanged** (decision F6-24: follow the
+   held words only where ICOT-compiled code confirms it). Every such switch
+   of the held code was read (MEASURED, a static scan of the clauses only
+   the full chain reaches, 2026-12-20):
+
+   | Held code | JNC | JNVCT | JNLST |
+   |---|---|---|---|
+   | PIM packages and paragraph | 648 switches | 74 | 500 |
+   | kappa2 | 1,017 | 223 | 1,456 |
+   | utter | 86 | 31 | 216 |
+
+   The first test of each of those clauses is an atom, an integer, [], a
+   list, a vector, a constant that is a list or a stack vector (never a
+   string, float or object), or `unbound?` (4 clauses). None can match a
+   string, a float or an object, so both targets give the same answer and
+   only the choice points differ: **nothing held decides, for any of the
+   three instructions and those three types**. Once on the boot; the run
+   follows the held words there.
+
+   A **heap vector** also meets FINDING 8 at JNVCT.
 4. **Four faults in `espc.py` (OURS), fixed**, each shown by the boot
    stopping and each checked against held compiled code first; kl0.py is
    indifferent to all four. (a) e4 chains where a clause allocates or calls
@@ -2078,6 +2097,24 @@ boot, 119.
    cut, the boot needs none given back (it needed 192), and the stand-in
    that gave them back is gone: such a failure now stops the run. Exact
    rows 336 -> 347 and 2,235 -> 2,275, none lost, no row moved back.
+8. **A heap vector against a vector pattern: new, open (owner question).**
+   `GVCT2` on a heap vector fails on the held words (run on our cells,
+   2026-12-20: the PU goes to the next clause); kl0.py's `get_struct` takes
+   it apart. ICOT's classes read heap vectors with first / second /
+   vector_element and melt a frozen one first, which agrees with the held
+   words but does not prove it. kl0.py is unchanged.
+9. **What freeze and melt share (HELD, run): kl0.py follows.** Frozen data
+   is the word {1d, A}: A the number of variables, A + 1 the term, each
+   variable {34, its number}. A heap vector or a frozen term inside is the
+   same word afterwards, not a copy; kl0.py used to copy the vector and
+   drop the inner mark. melt gives back an atom, number, string, object or
+   heap vector itself. Still different: melt of a list or stack vector that
+   is not frozen stops on the held words (682c, code 2), kl0.py copies it;
+   freeze of an atom, string or heap vector reaches 2008 / 201c, whose
+   operand select is not decided, so the stand-ins never freeze [].
+10. **stack_vector/2's size is an integer (a misreading of ours, fixed).**
+   The TGIF stamp on a tag_to_value word (1075) was not applied, giving
+   {10 + n, n}; 97 held places give that size to get_integer. `rule:ttv`.
 
 ### What PIM/m taught
 

@@ -32,17 +32,17 @@ attribute removed := [];
 % entry of the same Type.
 % LABEL: INFERENCE (from the ESP declaration's arguments; kept only, OURS)
 :add_operator(P, Op, Type, Prio) :-
-        without(P!operators, Op, Type, Os),
-        P!operators := [[Op, Type, Prio] | Os];
+        melt(P!operators, Operators), without(Operators, Op, Type, Os),
+        freeze([[Op, Type, Prio] | Os], OperatorsF), P!operators := OperatorsF;
 
 % INTERPOLATED (selector and arguments USAGE MENDELS io_win.esp:168-170
 % `:remove_operator(Op_pool, Op)`, the ESP declaration remove_operator;
 % body OURS): every entry of Op removed.
 % LABEL: INFERENCE (as add_operator/4)
 :remove_operator(P, Op) :-
-        all_without(P!operators, Op, Os),
-        P!operators := Os,
-        P!removed := [Op | P!removed];
+        melt(P!operators, Operators), all_without(Operators, Op, Os),
+        to_slot(Os, OperatorsF), P!operators := OperatorsF,
+        melt(P!removed, Removed), freeze([Op | Removed], RemovedF), P!removed := RemovedF;
 
 % EUODHILOS (IFS No.28, 2026-12-10): BUP/bup.esp:339 read_initiate/3
 % `:remove_operator(Esp_op,(|),xfx)` on a fresh esp_operator_pool, then
@@ -53,11 +53,17 @@ attribute removed := [];
 % the pool's own later add_operator/4 entry stays in `operators`).
 % LABEL: INFERENCE (as add_operator/4)
 :remove_operator(P, Op, Type) :-
-        without(P!operators, Op, Type, Os),
-        P!operators := Os,
-        P!removed := [Op | P!removed];
+        melt(P!operators, Operators), without(Operators, Op, Type, Os),
+        to_slot(Os, OperatorsF), P!operators := OperatorsF,
+        melt(P!removed, Removed), freeze([Op | Removed], RemovedF), P!removed := RemovedF;
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 all_without([], _, []);
 all_without([[O, _, _] | R], Op, S) :- O == Op, !, all_without(R, Op, S);

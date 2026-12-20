@@ -269,7 +269,7 @@ attribute background := white;
 % again in order, after the window is drawn again (basic_window.esp
 % contents/1 sends it when the window's drawings are not []).
 % LABEL: OURS
-:drawings_again(W) :- reversed(W!drawings, [], Ds), again(W, Ds);
+:drawings_again(W) :- melt(W!drawings, Drawings), reversed(Drawings, [], Ds), again(W, Ds);
 
 % ICOTEXT (IFS No.46, 2026-12-10): the held semantic-structure window
 % (imi_draw_win.esp, a util_scroll.esp draw_window2: with_superior_input_
@@ -317,8 +317,9 @@ attribute background := white;
 % are refused loudly.
 % LABEL: INFERENCE (the form USAGE icotext; the copy OURS)
 :copy(D, S, SX, SY, DX, DY, Wd, Ht, copy) :- integer(SX), !,
-        moved_all(S!drawings, DX - SX, DY - SY, SX, SY, SX + Wd, SY + Ht, L),
-        D!drawings := L, :redraw(D);
+        melt(S!drawings, Drawings),
+        moved_all(Drawings, DX - SX, DY - SY, SX, SY, SX + Wd, SY + Ht, L),
+        to_slot(L, DrawingsF), D!drawings := DrawingsF, :redraw(D);
 :copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
 
 % The performance meter (PIMOS src_util/pmeter, 2026-12-18): the HELD
@@ -381,7 +382,7 @@ attribute background := white;
         :get_plane_count(#bitmap, 1), :get_label_height(W, L),
         :get_inside_dots(W, Iw, Ih),
         :create_surface(#window_pane, Iw, Ih, 0, P), !,
-        reversed(W!drawings, [], Ds), surfaced(P, Ds),
+        melt(W!drawings, Drawings), reversed(Drawings, [], Ds), surfaced(P, Ds),
         :read_in(P, S, X, Y - L, Wd, Ht), :free(P);
 :save_full_color_image(W, _, _, _, _, _) :- :graphics_refused(W, image);
 % INTERPOLATED (selector and arguments USAGE rmon.esp draw/2, above; body
@@ -392,6 +393,12 @@ attribute background := white;
 :restore_full_color_image(W, _, _, _, _, _) :- :graphics_refused(W, image);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 % execute_graphics_command/2's commands (above): the method of that name
 % with the vector's elements, sent to the window
@@ -461,7 +468,8 @@ rows_of([(_, Y) | Ps], A, B, Y0, Y1) :- low(A, Y, A1), high(B, Y, B1),
 
 % a drawing kept (newest first) and drawn when the window is on the
 % screen (OURS: a window off the screen keeps it for when it is shown)
-kept(W, D) :- W!drawings := [D | W!drawings], drawn(W, D);
+kept(W, D) :- melt(W!drawings, Drawings), freeze([D | Drawings], DrawingsF),
+        W!drawings := DrawingsF, drawn(W, D);
 
 % copy/9 (OURS): the drawings inside the source rectangle [X0, X1) x
 % [Y0, Y1), in their order (newest first), moved by (OX, OY)

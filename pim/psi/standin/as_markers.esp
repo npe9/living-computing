@@ -54,13 +54,13 @@ attribute markers := [];
 % TM-125 p17)
 :create_marker(W, X, Y, Wd, Ht, Type, M) :- marker_type(Type), !,
         :create(#marker, W, X, Y, Wd, Ht, Type, M),
-        appended(W!markers, [M], Ms),
-        W!markers := Ms;
+        melt(W!markers, Markers), appended(Markers, [M], Ms),
+        to_slot(Ms, MarkersF), W!markers := MarkersF;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
 % OURS): the window's markers, in the order made.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p17 get_marker_list/2)
-:get_marker_list(W, Ms) :- Ms = W!markers;
+:get_marker_list(W, Ms) :- melt(W!markers, Markers), Ms = Markers;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17,
 % `(W, M, Width, Height)` USAGE marker.esp:108; body OURS): the marker's
@@ -115,6 +115,12 @@ attribute markers := [];
 :warp_mouse(_, _, _);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 % the marker's dots, exclusive_or, cut at the inside's right and bottom
 % edges; nothing when the window is not on the screen (OURS)

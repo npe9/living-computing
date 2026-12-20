@@ -45,7 +45,8 @@ attribute aliases := [], default := 0;
 % pathname strings searched in order.  A later define of the same name
 % shadows the earlier one (OURS: the list is searched newest first).
 :define(W, Name, Directories) :-
-        W!aliases := [[Name | Directories] | W!aliases];
+        melt(W!aliases, Aliases), freeze([[Name | Directories] | Aliases], AliasesF),
+        W!aliases := AliasesF;
 
 % :set_default_logical_name(W, Name) -- INTERPOLATED from the held send in
 % simpos_user create/4 @45-48 and TM-229 p5 (= IPSJ 36239 p4, prose: "a

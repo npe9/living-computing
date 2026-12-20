@@ -78,12 +78,19 @@ attribute switch := off, letters := [], reading := [], opts := [], index := 0, t
 :key(Class, _, _) :- Class!switch == off, !, fail;
 :key(Class, W, Code) :- Class!opts \== [], !, choosing(Class, W, Code);
 :key(Class, _, Code) :- letter(Code), !,
-        appended(Class!letters, [Code], L), Class!letters := L,
+        melt(Class!letters, Letters), appended(Letters, [Code], L), to_slot(L, LettersF),
+        Class!letters := LettersF,
         typed_band(Class);
 :key(Class, _, _) :- Class!letters == [], !, fail;
 :key(Class, W, Code) :- kept_key(Class, W, Code);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 switched(Class, W) :- Class!switch == on, !,
         Class!switch := off, cleared(Class),
@@ -96,30 +103,35 @@ cleared(Class) :- Class!letters := [], Class!reading := [], Class!opts := [],
 % a key while letters are kept and no conversion is shown
 kept_key(Class, _, Code) :- space_code(Code), !, converted(Class);
 kept_key(Class, _, Code) :- rubout(Code), !,
-        dropped_last(Class!letters, L), Class!letters := L, typed_band(Class);
+        melt(Class!letters, Letters), dropped_last(Letters, L), to_slot(L, LettersF),
+        Class!letters := LettersF, typed_band(Class);
 kept_key(Class, W, key#cr) :- !,
-        reading_of(Class!letters, R), taken(Class, W, R);
+        melt(Class!letters, Letters), reading_of(Letters, R), taken(Class, W, R);
 kept_key(Class, _, pf#7) :- !, Class!letters := [], typed_band(Class);
 kept_key(Class, W, Code) :-
-        reading_of(Class!letters, R), taken(Class, W, R), :typed(W, Code);
+        melt(Class!letters, Letters), reading_of(Letters, R), taken(Class, W, R),
+        :typed(W, Code);
 
 % a key while the options are shown
 choosing(Class, _, Code) :- space_code(Code), !,
-        count(Class!opts, 0, N), next_index(Class!index, N, K),
+        melt(Class!opts, Opts), count(Opts, 0, N), next_index(Class!index, N, K),
         shown(Class, K);
-choosing(Class, W, Code) :- digit_value(Code, K), count(Class!opts, 0, N), K < N, !,
-        nth(Class!opts, K, S), codes_of(S, Cs), taken(Class, W, Cs);
-choosing(Class, W, key#cr) :- !, taken(Class, W, Class!text);
+choosing(Class, W, Code) :- digit_value(Code, K), melt(Class!opts, Opts), count(Opts, 0, N),
+        K < N, !,
+        melt(Class!opts, Opts1), nth(Opts1, K, S), codes_of(S, Cs), taken(Class, W, Cs);
+choosing(Class, W, key#cr) :- !, melt(Class!text, Text), taken(Class, W, Text);
 choosing(Class, _, pf#7) :- !,
         Class!opts := [], Class!reading := [], Class!text := [], typed_band(Class);
 choosing(Class, _, pf#0) :- !, shown(Class, 0);
-choosing(Class, _, pf#3) :- !, Class!text := Class!reading, choice_band(Class);
+choosing(Class, _, pf#3) :- !, melt(Class!reading, Reading), to_slot(Reading, TextF),
+        Class!text := TextF, choice_band(Class);
 choosing(Class, _, pf#4) :- !,
-        :katakana(#kana_kanji_dictionary, Class!reading, K), Class!text := K,
+        melt(Class!reading, Reading), :katakana(#kana_kanji_dictionary, Reading, K),
+        to_slot(K, TextF), Class!text := TextF,
         choice_band(Class);
 choosing(_, W, Code) :- beeped_key(Code), !, :beep(W);
 choosing(Class, W, Code) :-
-        taken(Class, W, Class!text),
+        melt(Class!text, Text), taken(Class, W, Text),
         again(Class, W, Code);
 
 % after a conversion taken by another key, the key as if typed now
@@ -134,14 +146,15 @@ beeped_key(pf#16);
 
 % SPACE on the letters: the reading and its options, the first shown
 converted(Class) :-
-        reading_of(Class!letters, R),
+        melt(Class!letters, Letters), reading_of(Letters, R),
         options(R, Opts),
-        Class!reading := R, Class!opts := Opts,
+        to_slot(R, ReadingF), Class!reading := ReadingF, to_slot(Opts, OptsF),
+        Class!opts := OptsF,
         shown(Class, 0);
 
 shown(Class, K) :-
-        nth(Class!opts, K, S), codes_of(S, Cs),
-        Class!index := K, Class!text := Cs,
+        melt(Class!opts, Opts), nth(Opts, K, S), codes_of(S, Cs),
+        Class!index := K, to_slot(Cs, TextF), Class!text := TextF,
         choice_band(Class);
 
 % the codes Cs given to W as typed; the handler empty again, the band
@@ -177,12 +190,13 @@ pieces([C | R], [C | Out]) :- pieces(R, Out);
 % THE BAND (the video's first line while letters are typed; the
 % screens' reading and options while choosing; the key help verbatim)
 typed_band(Class) :-
-        string_of(Class!letters, L),
+        melt(Class!letters, Letters), string_of(Letters, L),
         :append(#string, [">", L, "_"], Row),
         :show_conversion(#status_band, Row, ">MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.");
 choice_band(Class) :-
-        string_of(Class!reading, R), string_of(Class!text, T),
-        band_row(Class!opts, 0, Pieces),
+        melt(Class!reading, Reading), string_of(Reading, R), melt(Class!text, Text),
+        string_of(Text, T),
+        melt(Class!opts, Opts), band_row(Opts, 0, Pieces),
         :append(#string, [R, " 「", T, "」  " | Pieces], Row),
         :show_conversion(#status_band, Row, ">MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.");
 

@@ -97,7 +97,7 @@ class window_pane has
         % that holds other windows (save_memory.esp save_under/6), as
         % create_frame/8's; the whole rectangle until then
         :save_under(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),
-        Pane!under := Area,
+        to_slot(Area, UnderF), Pane!under := UnderF,
         frame(Pane);
 
 % :create_hidden_part(#window_pane, X, Y, Cols, Rows, Font, Pane) -- the
@@ -126,7 +126,7 @@ class window_pane has
         Pane!cx := Pane!left, Pane!cy := Pane!top,
         :cursor_aside(#coordinator),
         :save_under(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),
-        Pane!under := Area,
+        to_slot(Area, UnderF), Pane!under := UnderF,
         Pane!hidden_part := yes,
         frame(Pane);
 
@@ -151,7 +151,7 @@ class window_pane has
         metrics(Font, Id, Cw, Ch),
         Pane!font := Id, Pane!cw := Cw, Pane!ch := Ch,
         Pane!iw := Iw, Pane!ih := Ih, Pane!w := Iw, Pane!h := Ih,
-        Pane!pitch := N, Pane!surface := Area,
+        Pane!pitch := N, to_slot(Area, SurfaceF), Pane!surface := SurfaceF,
         cells(Iw, Cw, Cols), cells(Ih, Ch, Rows),
         Pane!cols := Cols, Pane!rows := Rows,
         :aim(Pane),
@@ -192,7 +192,7 @@ class window_pane has
         % MENDELS's resume/0 (2026-11-27, OURS): only the part that holds
         % other windows (save_memory.esp save_under/6)
         :save_under(#save_memory, Px, Py, W, H, Area),
-        Pane!under := Area,
+        to_slot(Area, UnderF), Pane!under := UnderF,
         framed(Pane, B, L, Title);
 
 % :cell_of(#window_pane, Font, Cw, Ch) -- window M8's stops (selector and
@@ -297,7 +297,7 @@ attribute underlines := [], udrawn := [];
 % :aim(Pane) -- window M8's stops, step 3 (selector and body OURS): the
 % device's surfaces set to the pane's: its area, or the frame.
 % INTERPOLATED (selector and body OURS): aim; basis at create_surface/5.
-:aim(Pane) :- Pane!surface = [_, Base, _], !,
+:aim(Pane) :- melt(Pane!surface, Surface), Surface = [_, Base, _], !,
         :surface(#bitmap_display, Base, Pane!pitch, Pane!iw, Pane!ih);
 :aim(_) :- :surface(#bitmap_display, frame);
 
@@ -307,7 +307,7 @@ attribute underlines := [], udrawn := [];
 % device's (windev show/7), under uncover/3 as any drawing.
 % INTERPOLATED (selector and body OURS): shown_in; basis at
 % create_surface/5.
-:shown_in(Pane, Q) :- Pane!surface = [_, Base, _], !,
+:shown_in(Pane, Q) :- melt(Pane!surface, Surface), Surface = [_, Base, _], !,
         low_end(Pane!iw, Q!iw, W), low_end(Pane!ih, Q!ih, H),
         :uncover(#coordinator, Q, Lifted),
         cursor_off(Q),
@@ -320,8 +320,8 @@ attribute underlines := [], udrawn := [];
 % :free(Pane) -- window M8's stops, step 3 (selector and body OURS): a
 % surface pane's area given back (a killed window that was never shown).
 % INTERPOLATED (selector and body OURS): free; basis at create_surface/5.
-:free(Pane) :- Pane!surface \== 0, !,
-        :free(#save_memory, Pane!surface), Pane!surface := 0;
+:free(Pane) :- melt(Pane!surface, Surface), Surface \== 0, !,
+        melt(Pane!surface, Surface1), :free(#save_memory, Surface1), Pane!surface := 0;
 :free(_);
 
 % Window M7, restacking (OURS selectors and bodies; the mechanism PROSE
@@ -338,21 +338,21 @@ attribute underlines := [], udrawn := [];
 % INTERPOLATED (selector and body OURS): lift; basis above.
 :lift(Pane) :-
         :save(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Image),
-        Pane!image := Image,
-        :restore(#save_memory, Pane!under),
+        to_slot(Image, ImageF), Pane!image := ImageF,
+        melt(Pane!under, Under), :restore(#save_memory, Under),
         Pane!under := 0;
 
 % :lay(Pane) -- a lifted pane put back on top: what is under it saved,
 % its own dots drawn back.
 % INTERPOLATED (selector and body OURS): lay; basis above.
 :lay(Pane) :- Pane!part == [], !, Pane!part := 0;
-:lay(Pane) :- Pane!part = [over, Image, L, T, R, D], !,
+:lay(Pane) :- melt(Pane!part, Part), Part = [over, Image, L, T, R, D], !,
         :kept_below(#save_memory, Pane, L, T, R, D),
         :restore(#save_memory, Image),
         Pane!part := 0;
-:lay(Pane) :- Pane!part = [Image, X, Y, W, H], !,
+:lay(Pane) :- melt(Pane!part, Part), Part = [Image, X, Y, W, H], !,
         :save_under_below(#save_memory, Pane, X, Y, W, H, Under),
-        Pane!under := Under,
+        to_slot(Under, UnderF), Pane!under := UnderF,
         :restore(#save_memory, Image),
         Pane!part := 0;
 % the window clean-up milestone (2026-12-13, OURS): any other pane saves
@@ -365,8 +365,8 @@ attribute underlines := [], udrawn := [];
 % save_under_laid/7 counts the same windows (laid_below/3 = below_pane/3)
 :lay(Pane) :-
         :save_under_laid(#save_memory, Pane, Pane!x, Pane!y, Pane!w, Pane!h, Under),
-        Pane!under := Under,
-        :restore(#save_memory, Pane!image),
+        to_slot(Under, UnderF), Pane!under := UnderF,
+        melt(Pane!image, Image), :restore(#save_memory, Image),
         Pane!image := 0;
 
 % :lift_over(Pane, Part) -- the TM-134 tutorial (2026-12-03; selector and
@@ -390,7 +390,7 @@ attribute underlines := [], udrawn := [];
         :save(#save_memory, L, T, R - L, D - T, Image),
         :clear(#save_memory, L, T, R - L, D - T),
         :drawn_below(#save_memory, Pane, L, T, R, D),
-        Pane!part := [over, Image, L, T, R, D];
+        freeze([over, Image, L, T, R, D], PartF), Pane!part := PartF;
 :lift_over(Pane, _) :- Pane!part := [];
 
 % :lift_in(Pane, Part) -- the title raise step (MENDELS, 2026-11-28;
@@ -410,14 +410,14 @@ attribute underlines := [], udrawn := [];
         low_end(Pane!x + Pane!w, X1, R), low_end(Pane!y + Pane!h, Y1, D),
         L < R, T < D, !,
         :save(#save_memory, L, T, R - L, D - T, Image),
-        :lift_under(#save_memory, Pane!under, L, T, R - L, D - T),
+        melt(Pane!under, Under), :lift_under(#save_memory, Under, L, T, R - L, D - T),
         Pane!under := 0,
-        Pane!part := [Image, L, T, R - L, D - T];
+        freeze([Image, L, T, R - L, D - T], PartF), Pane!part := PartF;
 :lift_in(Pane, _) :- Pane!part := [];
 
 % :lifted(Pane) -- the pane is off the screen for a restack.
 % INTERPOLATED (selector and body OURS): lifted; basis above.
-:lifted(Pane) :- Pane!image \== 0;
+:lifted(Pane) :- melt(Pane!image, Image), Image \== 0;
 
 % :overlaps(Pane, Other) -- the two outer rectangles share a dot.
 % INTERPOLATED (selector and body OURS): overlaps; basis above.
@@ -573,11 +573,11 @@ attribute underlines := [], udrawn := [];
 % back after it (cursor_off/1, cursor_on/1), so a row drawn again keeps
 % them.
 % INTERPOLATED (selector and body OURS): basis above.
-:set_marks(Pane, Cells) :- Pane!marks == Cells, !;
+:set_marks(Pane, Cells) :- melt(Pane!marks, Marks), Marks == Cells, !;
 :set_marks(Pane, Cells) :-
         :uncover(#coordinator, Pane, Lifted),
         cursor_off(Pane),
-        Pane!marks := Cells,
+        to_slot(Cells, MarksF), Pane!marks := MarksF,
         cursor_on(Pane),
         :unpeel(#coordinator, Lifted);
 
@@ -594,11 +594,11 @@ attribute underlines := [], udrawn := [];
 % pmacs_display.esp rules/2: test_11's last row holds only descenders,
 % and a kanji or kana glyph leaves it blank).
 % INTERPOLATED (selector and body OURS): basis above.
-:set_underlines(Pane, Cells) :- Pane!underlines == Cells, !;
+:set_underlines(Pane, Cells) :- melt(Pane!underlines, Underlines), Underlines == Cells, !;
 :set_underlines(Pane, Cells) :-
         :uncover(#coordinator, Pane, Lifted),
         cursor_off(Pane),
-        Pane!underlines := Cells,
+        to_slot(Cells, UnderlinesF), Pane!underlines := UnderlinesF,
         cursor_on(Pane),
         :unpeel(#coordinator, Lifted);
 
@@ -614,7 +614,7 @@ attribute underlines := [], udrawn := [];
 % restored from its save area (until M6 the rectangle was cleared).
 :erase(Pane) :-
         Pane!want := off, Pane!cursor := off, Pane!mdrawn := [], Pane!udrawn := [],
-        :restore(#save_memory, Pane!under),
+        melt(Pane!under, Under), :restore(#save_memory, Under),
         Pane!under := 0;
 
 % Window M8 (2026-11-26): GRAPHICS in the pane's inside (window.md §2.5,
@@ -987,6 +987,12 @@ attribute underlines := [], udrawn := [];
 :paint_in(_, _, _, _, _);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 % window M8's stops, reading dots back (OURS, see read_in/6, paint_in/5)
 % the dot of word Wd at B (0 = its MSB, the leftmost dot): espc divides by
@@ -1159,7 +1165,7 @@ white_words(S, Base, N, M, K) :-
 
 % a pane's image origin (see save_image_in/6): (3, 8) above-left of a
 % surface pane's inside (MEASURED), the inside's top-left on the screen
-image_origin(Pane, 3, 8) :- Pane!surface = [_, _, _], !;
+image_origin(Pane, 3, 8) :- melt(Pane!surface, Surface), Surface = [_, _, _], !;
 image_origin(_, 0, 0);
 
 % window M8's rest, images (OURS, see image_in/6)
@@ -1304,11 +1310,11 @@ moved(Pane, X, Y) :- X == Pane!x, Y == Pane!y, !;
 % (test_tutorial.py TestHiddenPart's disjoint move); the save memory holds
 % one under less during the move.
 moved(Pane, X, Y) :- Pane!hidden_part == yes, apart(Pane, X, Y), !,
-        W = Pane!w, H = Pane!h, Old = Pane!under,
+        W = Pane!w, H = Pane!h, melt(Pane!under, Old),
         :save_under(#save_memory, X, Y, W, H, Under),
         :copy(#bitmap_display, Pane!x, Pane!y, W, H, X, Y, copy),
         :restore(#save_memory, Old),
-        Pane!under := Under,
+        to_slot(Under, UnderF), Pane!under := UnderF,
         value(X - Pane!x, Dx), value(Y - Pane!y, Dy),
         Pane!x := X, Pane!y := Y,
         Pane!left := Pane!left + Dx, Pane!top := Pane!top + Dy,
@@ -1321,10 +1327,10 @@ moved(Pane, X, Y) :- Pane!hidden_part == yes, apart(Pane, X, Y), !,
 moved(Pane, X, Y) :- Pane!hidden_part == yes, !,
         W = Pane!w, H = Pane!h,
         :save(#save_memory, Pane!x, Pane!y, W, H, Image),
-        :restore(#save_memory, Pane!under),
-        Pane!under := 0, Pane!image := Image,
+        melt(Pane!under, Under1), :restore(#save_memory, Under1),
+        Pane!under := 0, to_slot(Image, ImageF), Pane!image := ImageF,
         :save_under(#save_memory, X, Y, W, H, Under),
-        Pane!under := Under, Pane!image := 0,
+        to_slot(Under, UnderF), Pane!under := UnderF, Pane!image := 0,
         Image = [_, Base, _], value((W + 15) / 16, Pitch),
         :show(#bitmap_display, Base, Pitch, W, H, X, Y),
         :free(#save_memory, Image),
@@ -1333,7 +1339,7 @@ moved(Pane, X, Y) :- Pane!hidden_part == yes, !,
         Pane!left := Pane!left + Dx, Pane!top := Pane!top + Dy,
         Pane!cx := Pane!cx + Dx, Pane!cy := Pane!cy + Dy;
 moved(Pane, X, Y) :-
-        W = Pane!w, H = Pane!h, Old = Pane!under,
+        W = Pane!w, H = Pane!h, melt(Pane!under, Old),
         :save(#save_memory, Pane!x, Pane!y, W, H, Image),
         :put_back(#save_memory, Old),
         :save(#save_memory, X, Y, W, H, Under),
@@ -1342,7 +1348,7 @@ moved(Pane, X, Y) :-
         :save(#save_memory, X, Y, W, H, Moved),
         :restore(#save_memory, Old),
         :restore(#save_memory, Moved),
-        Pane!under := Under,
+        to_slot(Under, UnderF), Pane!under := UnderF,
         value(X - Pane!x, Dx), value(Y - Pane!y, Dy),
         Pane!x := X, Pane!y := Y,
         Pane!left := Pane!left + Dx, Pane!top := Pane!top + Dy,
@@ -1638,12 +1644,12 @@ cursor_on(Pane) :- marks_on(Pane), lines_on(Pane);
 % the underlined cells (set_underlines/2): drawn whether the cursor is
 % wanted or not, each inside the text; udrawn the cells drawn
 lines_off(Pane) :- Pane!udrawn == [], !;
-lines_off(Pane) :- under_lines(Pane, Pane!udrawn), Pane!udrawn := [];
+lines_off(Pane) :- melt(Pane!udrawn, Udrawn), under_lines(Pane, Udrawn), Pane!udrawn := [];
 
 lines_on(Pane) :- Pane!underlines == [], !;
 lines_on(Pane) :- Pane!udrawn == [], !,
-        line_cells(Pane, Pane!underlines, Cells),
-        under_lines(Pane, Cells), Pane!udrawn := Cells;
+        melt(Pane!underlines, Underlines), line_cells(Pane, Underlines, Cells),
+        under_lines(Pane, Cells), to_slot(Cells, UdrawnF), Pane!udrawn := UdrawnF;
 lines_on(_);
 
 line_cells(_, [], []);
@@ -1661,12 +1667,12 @@ under_lines(Pane, [[C, R] | Cs]) :-
 % the mark cells (set_marks/2): drawn while the cursor is wanted, each
 % inside the text and not the cursor's cell; mdrawn the cells inverted
 marks_off(Pane) :- Pane!mdrawn == [], !;
-marks_off(Pane) :- mark_blocks(Pane, Pane!mdrawn), Pane!mdrawn := [];
+marks_off(Pane) :- melt(Pane!mdrawn, Mdrawn), mark_blocks(Pane, Mdrawn), Pane!mdrawn := [];
 
 marks_on(Pane) :- Pane!marks == [], !;
 marks_on(Pane) :- Pane!want == on, Pane!mdrawn == [], !,
-        mark_cells(Pane, Pane!marks, Cells),
-        mark_blocks(Pane, Cells), Pane!mdrawn := Cells;
+        melt(Pane!marks, Marks), mark_cells(Pane, Marks, Cells),
+        mark_blocks(Pane, Cells), to_slot(Cells, MdrawnF), Pane!mdrawn := MdrawnF;
 marks_on(_);
 
 mark_cells(_, [], []);

@@ -78,6 +78,7 @@ W1F = 0x20000000
 GSTK, LSTK, TRAIL, HI = 0xa0000020, 0xc0000000, 0xe0000000, 0x80000000
 # lo memory, OURS places: code, our combined methods' code, objects, terms the model makes
 CODE0, STUB0, OBJ0, HOST0, HEAP0 = 0x24000000, 0x30000000, 0x34000000, 0x38000000, 0x3c000000
+FROZEN = 0x1d               # what blt 3e gives for a list or a stack vector (Lock.same_frozen)
 HEAPFREE = 0x32
 HALT, FAILED = STUB0, STUB0 + 8
 OP_CELLS = 64           # cells per combined-method step
@@ -192,6 +193,10 @@ def install_rules():
     EVERY['alf_eq'] = PU.ALF_EQUAL_WORDS = Every()
     EVERY['alf_lz'] = PU.ALF_LESS_ZERO_WORDS = Every()
     EVERY['alf_ovf'] = PU.ALF_OVF_WORDS = Every()
+    # tag_to_value with a TGIF stamp: the result's tag is the stamp's (ref/pu:
+    # word by word).  HELD: stack_vector/2's size (1075 {00, tag}, 1078 and 7)
+    # goes to get_integer in 97 held places, so it is an integer
+    EVERY['ttv'] = PU.TTV_STAMP_WORDS = Every()
     # CNDF 4: the two ALU inputs' tags are equal (INFERENCE: 020f-0219 and
     # the general unify's 02ce-02d8, the same-size vectors; rassy's ALF
     # conditions have 'same_tag' at 4 too, HELD-SOURCE)
@@ -796,6 +801,7 @@ S_BLT = {0x9a: _bare, 0x9b: _bare, 0x20: _vec, 0x24: _vec, 0x28: _vec, 0x21: _ve
          0x40: _arith, 0x41: _arith, 0x42: _arith, 0x43: _arith,
          0x45: _arith_c, 0x46: _arith_c, 0x48: _arith_c, 0x49: _arith_c,
          0x66: _order, 0x67: _order, 0x62: _ident, 0x63: _ident, 0x64: _ident, 0x65: _ident,
+         0x3e: _vec1, 0x3f: _vec1,
          0x27: _two, 0x2f: _two, 0x0b: _one, 0x23: _two, 0x2b: _two_c, 0x32: _two_c, 0x33: _two, 0x29: _vec1, 0x34: _vec1, 0x44: _arith,
          0x05: _one, 0x06: _one, 0xe0: _jump1, 0xe1: _jump1, 0xe2: _jump1, 0xe3: _jump1, 0xe4: _jump1,
          0xe5: _jump1, 0xe6: _jump1, 0xe7: _jump1, 0xeb: _jump1, 0xe8: _case1, 0xe9: _case1, 0xea: _case1,
@@ -849,7 +855,7 @@ class Lock(object):
         self.ours, self.models = collections.Counter(), collections.Counter()
         self.words = self.ours_words = 0
         self.dropped = self.redeep = 0
-        self.refused, self.values = collections.Counter(), collections.Counter()
+        self.refused, self.values, self.trapped = (collections.Counter() for _ in range(3))
         self.ctx_made = self.deepened = self.chains = 0
         self.upcs = set()
         self.where = ''
@@ -1014,6 +1020,11 @@ class Lock(object):
                 o = m.st.get(id(t))
                 if o is not None and o[0] == w:
                     continue
+                if getattr(t, 'frozen', False):
+                    if not self.same_frozen(w, t):
+                        return False
+                    m.st[id(t)] = (w, t)
+                    continue
                 if o is not None:
                     self.redeep += 1
                 if isinstance(t, (Cons, Vec)):
@@ -1029,6 +1040,59 @@ class Lock(object):
                 else:
                     return False
         return True
+
+    def same_frozen(self, w, t):
+        """Does W stand for T, a term blt 3e froze?  HELD (the words from
+        202f run on lists, vectors, variables and nested frozen terms,
+        2026-12-20): {1d, A}, A the number of variables, A + 1 the term,
+        each variable {34, its number}; a heap vector or a frozen term
+        inside is the same word as before."""
+        if w[0] & 63 != FROZEN:
+            return False
+        mem, a, num = self.pu.mem, w[1], {}
+        todo = [(mem.get(a + 1), t)]
+        while todo:
+            e, x = todo.pop()
+            x = deref(x)
+            if e is None:
+                return False
+            if isinstance(x, Var):
+                if e[0] & 63 != 0x34 or num.setdefault(e[1], x) is not x:
+                    return False
+            elif x is t or isinstance(x, Cons) and not getattr(x, 'frozen', False) or isinstance(x, Vec) and not x.heap:
+                els = self.elements(e, x)
+                if els is None:
+                    return False
+                todo += els
+            elif not self.same(e, x):
+                return False
+        n = mem.get(a)
+        return n is not None and n[0] & 63 == INT and n[1] == len(num)
+
+    def freeze_word(self, t):
+        """A {1d, A} block for T, a frozen term the model made (Python, or a
+        slot's initial value), in same_frozen's form."""
+        mem, num = self.pu.mem, {}
+
+        def body(x):
+            x = deref(x)
+            if isinstance(x, Var):
+                return (0x34, num.setdefault(id(x), len(num)))
+            if not (x is t or isinstance(x, Cons) and not getattr(x, 'frozen', False)
+                    or isinstance(x, Vec) and not x.heap):
+                return self.encode(x)
+            es, n = [body(e) for e in x.args], len(x.args)
+            long = not isinstance(x, Cons) and n > 6
+            b = self.host(n + long) if n else 0
+            if long:
+                mem[b] = (HEAD, n)
+            for i, e in enumerate(es):
+                mem[b + long + i] = e
+            return (LIST if isinstance(x, Cons) else SVECT if long else 0x10 | n, b)
+        w, a = body(t), self.host(2)
+        mem[a], mem[a + 1] = (INT, len(num)), w
+        self.st[id(t)] = ((FROZEN, a), t)
+        return (FROZEN, a)
 
     def elements(self, w, t):
         """[(word, element)] of structure W against T's elements already
@@ -1202,6 +1266,8 @@ class Lock(object):
         o = (self.ctx.st.get(id(t)) if self.ctx else None) or self.st.get(id(t))
         if o is not None:
             return o[0]
+        if getattr(t, 'frozen', False):
+            return self.freeze_word(t)
         if isinstance(t, (Cons, Vec)):
             n = len(t.args)
             if isinstance(t, Cons):
@@ -1386,11 +1452,14 @@ def kind_of(c):
 
 
 SENDS = (0x73, 0x74, 0x75)
-# FINDING (owner question): a store into a slot or a heap vector whose value is
-# a list, a stack vector or an unbound variable takes the exception 682c with
-# code 2 (137f-138f).  TM-388 (PDF p110, p138) prints the same rule: such a
-# value `cannot be saved in a slot'.  psi/kl0.py and the stand-ins do it.  The
-# model's effect stands for both sides, each one counted.
+# FINDING 1: a store into a slot or a heap vector whose value is a list, a stack
+# vector or an unbound variable takes the exception 682c with code 2
+# (137f-138f).  TM-388 (PDF p110, p138) prints the same rule: such a value
+# `cannot be saved in a slot'.  A LIST (decision F6-22, 2026-12-20): kl0.py
+# refuses it too, and both sides must (both_refuse).  An unbound variable or a
+# stack vector kl0.py still stores: the model's effect stands for both sides
+# there, each one counted (the census's calls with unbound arguments; none on
+# the boot).
 HEAPSTORE = ('stSLOT', 'stFRST', 'stSCND', 'stVelm')
 LOCALS = (0x60, 0x61, 0x62, 0x6c)
 YSTORE = (0x20, 0x21, 0x24, 0x25, 0x2c, 0x2e, 0x3c, 0x40, 0x42, 0x44, 0x46)
@@ -1426,7 +1495,12 @@ def step(self, m):
     self.failed = self.entered = None
     xs = dict(m.x)
     mc = sum(self.models.values())
-    m.exec1()
+    try:
+        m.exec1()
+    except kl0.Trapped:
+        if kind.split()[-1] in HEAPSTORE:
+            self.both_refuse(m, cell, xs, at, kind)
+        raise
     if self.ctx is not ctx:
         # the model switched processes inside the instruction, or ran a
         # sub-machine: back to this context
@@ -1445,10 +1519,12 @@ def step(self, m):
             raise Gap('cell of tag %02x' % cell[1])
         pos = self.cellrun(at, w)
     except Gap as e:
-        refused = kind.split()[-1] in HEAPSTORE and str(e).startswith('682c')
+        val = deref(xs.get(cell[3] & 255 if kind.split()[-1] in ('stSLOT', 'stVelm') else cell[3] >> 8 & 255))
+        refused = (kind.split()[-1] in HEAPSTORE and str(e).startswith('682c')
+                   and (isinstance(val, Var) or isinstance(val, Vec) and not val.heap))
         (self.refused if refused else self.gaps)[(kind, str(e))] += 1
         if refused:
-            self.values[type(deref(xs.get(cell[3] & 255))).__name__] += 1
+            self.values[type(val).__name__] += 1
         if not (self.ahead or refused) or op in CONTROL:
             raise Gap('%s %s: %s [%s]' % (self.where, kind, e, ' '.join('%04x' % a for a in self.trail_upc[-6:])))
         self.sync(m, tl, xs, env, ys)
@@ -1604,6 +1680,21 @@ def seed(self):
         pu.mem[a] = (INT, 0x55555)
     else:
         pu.mem[a - 3] = (CADR, pu.mem[a - 3][1] + 1)    # the continuation
+
+
+def both_refuse(self, m, cell, xs, at, kind):
+    """kl0.py refused a store into a slot or a heap vector (a list, F6-22):
+    the held words must take the exception 682c on it, code 2."""
+    if self.slot_kind(cell):
+        self.prepare_slot(m, cell, xs)
+    try:
+        self.cellrun(at, self.pu.mem.lo[at])
+    except Gap as e:
+        if str(e).startswith('682c') and 'code (0, 2)' in str(e):
+            self.trapped[kind] += 1
+            return
+        raise
+    raise Diff('%s %s: kl0.py refuses the store, the held words do it' % (self.where, kind))
 
 
 def whole_chain(self, m, code, off, cell, xs, nxt, pos):
@@ -1903,7 +1994,7 @@ def after_syn(self, m, tail, stack):
     self.check(m, failed=self.failed, stack=stack, local=True)
 
 
-for _f in (seed, whole_chain, strings, strwords, step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
+for _f in (seed, both_refuse, whole_chain, strings, strwords, step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
            after_syn):
     setattr(Lock, _f.__name__, _f)
 
@@ -2135,6 +2226,55 @@ def run_paragraph():
     return out
 
 
+# freeze/2, melt/2 and the stores F6-22 refuses (the program OURS, compiled by
+# psi/espc.py; the words that run are held): each case's answer is R.
+# Variables that occur twice, a nested frozen term, a heap vector inside a
+# frozen list (the same vector after, not a copy: R is read from V), a frozen
+# vector, stack_vector/2 and melt/2 of what is not frozen; then four stores
+# of a list.
+FREEZE = """class zf has
+:go(C,K,R) :- :new(C,O), :put(O,K,R);
+instance
+attribute s := nil;
+:put(O,1,R) :- !, L=[[a,X],[X|Y],{1,X,{3,Y}},O,"abc",{1,2,3,4,5,6,7}], freeze(L,F), O!s:=F, melt(O!s,R);
+:put(O,2,R) :- !, freeze([1,X],F), freeze([{F,9},F],G), O!s:=G, melt(O!s,[_,E]), O!s:=E, melt(O!s,R);
+:put(O,3,R) :- !, new_heap_vector(V,2), set_first(V,5), set_second(V,6), freeze([V],G), O!s:=G,
+        melt(O!s,[E|_]), set_first(E,7), first(V,R);
+:put(O,4,R) :- !, freeze({1,X,[X]},F), O!s:=F, melt(O!s,R);
+:put(O,5,R) :- !, stack_vector({a,b,c},N), melt(nil,A), melt([],B), melt("s",D), R=[N,A,B,D];
+:put(O,11,R) :- !, O!s:=[1];
+:put(O,12,R) :- !, new_heap_vector(V,2), set_first(V,[1]);
+:put(O,13,R) :- !, new_heap_vector(V,2), set_second(V,[1]);
+:put(O,14,R) :- !, new_heap_vector(V,2), set_vector_element(V,1,[1]);
+end.
+"""
+
+
+def run_freeze():
+    """-> [(case, the answer or why it stopped, the Lock)]"""
+    import espc
+    ts, failed = espc.compile_text(FREEZE, 'simpos')
+    assert not failed, failed
+    out = []
+    for k in (1, 2, 3, 4, 5, 11, 12, 13, 14):
+        m = kl0.Machine(kl0.load_six(), max_steps=3000)
+        for t in ts:
+            m.lib.add(t)
+        lock = Lock(ahead=False, limit=None)
+        attach(lock)
+        try:
+            sols = kl0.call_class_method(m, 'simpos##zf', 'go', [k, kl0.Var()])
+            why = re.sub(r'_G[0-9]+', '_', '; '.join(repr(s[1]) for s in sols)) or 'fails'
+        except kl0.Trapped:
+            why = 'refused on both sides' if sum(lock.trapped.values()) == 1 else 'refused by kl0.py alone'
+        except (Diff, Gap) as e:
+            why = '%s: %s' % (type(e).__name__, e)
+        finally:
+            LOCK[0] = None
+        out.append((k, why, lock))
+    return out
+
+
 def summary(which='all'):
     """The pinned lines."""
     out = []
@@ -2142,6 +2282,10 @@ def summary(which='all'):
         for cid, why, k in run_paragraph():
             out.append('%s: %s; %d instructions, %d kinds, %d held words, %d distinct' % (
                 cid, why, k.n, len(k.kinds), k.words, len(k.upcs)))
+        fr = run_freeze()
+        out.append('freeze and melt: %s; %d instructions, %d held words, %d distinct' % (
+            ', '.join('%d %s' % r[:2] for r in fr), sum(r[2].n for r in fr), sum(r[2].words for r in fr),
+            len(set().union(*(set(r[2].upcs) for r in fr)))))
         rows = run_held()
         c = collections.Counter(r[3] or r[4].split(':')[0] for r in rows)
         alike = [r for r in rows if r[3]]
@@ -2178,11 +2322,32 @@ ESPC = {'espc_shallow': 'SHALLOW_ARGS', 'espc_unsafe': 'UNSAFE_KEPT', 'espc_try_
         'espc_gvct': 'VEC_SIZED'}
 
 
+def _list_kept(t, what, name=''):
+    return deref(t)
+
+
+def _heap_copied(old):
+    """Freeze and melt copy a heap vector (kl0.py before F6-22)."""
+    def f(t, seen):
+        t = deref(t)
+        if isinstance(t, Vec) and t.heap and not getattr(t, 'frozen', False):
+            return Vec([f(e, seen) for e in t.args], heap=True)
+        if isinstance(t, Cons) and not getattr(t, 'frozen', False):
+            return Cons(f(t.args[0], seen), f(t.args[1], seen))
+        return old(t, seen)
+    return f
+
+
+# wrong behaviours put into kl0.py (this process's module only)
+KL0INJ = {'kl0_list_in_slot': lambda: setattr(kl0, 'heap_value', _list_kept),
+          'kl0_freeze_copies_heap': lambda: setattr(kl0, '_struct_copy', _heap_copied(kl0._struct_copy))}
+
+
 def injections():
     install_rules()
     return ['eq_value_only', 'same_tag_off', 'trb_undo_off', 'trb_reset_off', 'trb_push_off',
             'amask_off', 'plval_one_row', 'utrvar_off', 'commit_off', 'mar_tag_off', 'jump1_4_off',
-            'ststelm_index', 'v2t_own_value', 'r04_plain', 'other_target'] + sorted(SEEDS) + sorted(ESPC) + \
+            'ststelm_index', 'v2t_own_value', 'r04_plain', 'other_target'] + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]
 
 
@@ -2215,6 +2380,8 @@ def main(argv):
                 import espc
                 assert getattr(espc, ESPC[n]) is True
                 setattr(espc, ESPC[n], False)
+            if n in KL0INJ:
+                KL0INJ[n]()
             INJ.add(n)
         for x in summary():
             print(x)

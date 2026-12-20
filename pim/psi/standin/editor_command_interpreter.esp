@@ -166,13 +166,13 @@ attribute recording := 0, macro := [], last_macro := [], playing := [], macros :
 % INFERENCE (Emacs analogy), pmacs.md §9 row K.
 % INTERPOLATED (selector OURS, body INFERENCE): see KEYBOARD MACROS.
 :end_macro(I) :- I!recording == 1, I!recording := 0,
-        without_ending(I!macro, M), reversed(M, [], Keys),
-        I!last_macro := Keys;
+        melt(I!macro, Macro), without_ending(Macro, M), reversed(M, [], Keys),
+        to_slot(Keys, LastMacroF), I!last_macro := LastMacroF;
 % :call_macro(I) -- OURS selector (C-x e): the last macro defined is run,
 % its inputs read before any typed after; fails when none was defined.
 % INFERENCE (Emacs analogy), pmacs.md §9 row K.
 % INTERPOLATED (selector OURS, body INFERENCE): see KEYBOARD MACROS.
-:call_macro(I) :- Keys = I!last_macro, Keys \== [], played(I, Keys);
+:call_macro(I) :- melt(I!last_macro, Keys), Keys \== [], played(I, Keys);
 % :bind_macro(I, Key) -- OURS selector (M-x bind_keyboard_macro): Key
 % runs the last macro defined from now on (before the editor's own
 % binding of it: IPSJ 114007 §5's "assign it to a key").  Fails when no
@@ -180,8 +180,8 @@ attribute recording := 0, macro := [], last_macro := [], playing := [], macros :
 % 114007 §5), the way OURS, pmacs.md §9 row K.
 % INTERPOLATED (selector OURS, body RECONSTRUCTED-FROM-MANUAL): see
 % KEYBOARD MACROS.
-:bind_macro(I, Key) :- Keys = I!last_macro, Keys \== [],
-        I!macros := [[Key | Keys] | I!macros];
+:bind_macro(I, Key) :- melt(I!last_macro, Keys), Keys \== [],
+        melt(I!macros, Macros), freeze([[Key | Keys] | Macros], MacrosF), I!macros := MacrosF;
 % :finish(I) -- OURS selector (the editor's execute_command/2 of `exit`
 % by name, pmacs.md §9 row X): the command loop ends after the input
 % being run, as after a typed C-x C-z.  OURS.
@@ -194,6 +194,12 @@ attribute recording := 0, macro := [], last_macro := [], playing := [], macros :
 :dispatch(I, X) :- input(I, X);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 % window M10: one input, then (unless it was exit) the window redisplayed
 loop(I) :- I!fails_back == 1, !, failing_loop(I);
@@ -260,7 +266,7 @@ datum(I, Request) :- request(I, Request, Request!selector);
 % window M10: the binding tables (see the head comment)
 input(I, X) :- P = I!prefix, P \== none, !, I!prefix := none, prefixed(I, P, X);
 input(I, X) :- command_of(I!editor, X, M), !, do(I, M);
-input(I, X) :- bound_macro(I!macros, X, Keys), !, played(I, Keys);
+input(I, X) :- melt(I!macros, Macros), bound_macro(Macros, X, Keys), !, played(I, Keys);
 input(I, X) :- printable(X), !, :self_insert(I!editor, X);
 input(I, X) :- :undefined_key(I!editor, X);
 
@@ -307,13 +313,16 @@ printable(X) :- integer(X), X >= 16#"2121", X =< 16#"7E7E";
 % KEYBOARD MACROS (2026-12-11, see above): the next input, from a macro
 % being played first, else the input stream (and then recorded while a
 % macro is defined)
-got(I, X) :- [X | R] = I!playing, !, I!playing := R;
+got(I, X) :- melt(I!playing, Playing), [X | R] = Playing, !, to_slot(R, PlayingF),
+        I!playing := PlayingF;
 got(I, X) :- :get(I!input, X), recorded(I, X);
 
-recorded(I, X) :- I!recording == 1, !, I!macro := [X | I!macro];
+recorded(I, X) :- I!recording == 1, !, melt(I!macro, Macro), freeze([X | Macro], MacroF),
+        I!macro := MacroF;
 recorded(_, _);
 
-played(I, Keys) :- appended(Keys, I!playing, P), I!playing := P;
+played(I, Keys) :- melt(I!playing, Playing), appended(Keys, Playing, P), to_slot(P, PlayingF),
+        I!playing := PlayingF;
 
 bound_macro([[K | Keys] | _], X, Keys) :- K == X, !;
 bound_macro([_ | Ms], X, Keys) :- bound_macro(Ms, X, Keys);

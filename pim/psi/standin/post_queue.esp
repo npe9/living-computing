@@ -7,9 +7,15 @@
 % strings, can be put into the queue", and from the printed stream:put/2
 % and get/2 that call it (Fig. 3.6).  A stream is first in, first out
 % (TR-056 pp.12-13, printed interface of stream).
-% Model (OURS): the objects as a Prolog list in one slot, oldest first.
-% A list cannot be saved in a slot on the PSI (TM-388 PDF p138, folio
-% 126), so this representation is OURS twice over.
+% Model (F6-22, 2026-12-20): a chain of heap vectors {Object, Next}, the
+% oldest at `root', the newest at `tail', as ICOT's own list_index_buffer
+% keeps one (paragraph p_buf.esp, held source; its empty cell after the
+% newest is not made here: `nil' ends the chain, so that a subclass with a
+% create/2 of its own needs nothing).  Before it was two Prolog lists in
+% two slots, which a slot may not hold (TM-388 PDF p138, folio 126).
+% Adding is one step however long the queue is (P1, 2026-12-03: 2,000 keys
+% typed in one burst, psi/tutorial.py).  That SIMPOS's post_queue was made
+% so is INFERENCE.
 
 class post_queue has
 
@@ -20,42 +26,44 @@ class post_queue has
 
 instance
 
-% INTERPOLATED: the representation (OURS; a list cannot be saved in a
-% slot on the PSI, TM-388 PDF p138).
-attribute objects := [];
-% P1 (2026-12-03), OURS: the newest objects, newest first, not yet moved
-% to `objects`.  Two lists make add_object/2 one step, where appending to
-% `objects` walked the whole queue: 2,000 keys typed in one burst into
-% the Pmacs program's window (psi/tutorial.py) cost a million append
-% steps.  Behaviour is unchanged (first in, first out); remove_object/2
-% and see_object/2 move `back`, reversed, to `objects` when it is empty.
-% psi/fep_bridge.py take_output/1 reads both.
-attribute back := [];
+% INTERPOLATED: the representation (list_index_buffer's).
+% psi/fep_bridge.py take_output/1 reads it.
+attribute root := nil, tail := nil;
 
 % INTERPOLATED from: the printed stream:put/2, `:add_object(Stream!
-% post_queue, Object)` (TM-100 Fig. 3.6, PDF p14): appends (since P1 at
-% the head of `back`, OURS, above).
-:add_object(Queue, Object) :- Queue!back := [Object | Queue!back];
+% post_queue, Object)` (TM-100 Fig. 3.6, PDF p14): appends.
+:add_object(Queue, Object) :-
+        kept(Object, F),
+        new_heap_vector(Cell, 2), set_first(Cell, F), set_second(Cell, nil),
+        linked(Queue, Queue!tail, Cell), Queue!tail := Cell;
 % INTERPOLATED from: the printed stream:get/2, `(:remove_object(Stream!
 % post_queue, Object), ! ; ...suspend...)` (TM-100 Fig. 3.6, PDF p14-15):
 % takes the oldest object, and fails when the queue is empty.
 :remove_object(Queue, Object) :-
-        front(Queue, [Object|E]), Queue!objects := E;
+        front(Queue, Object, Next), Queue!root := Next, emptied(Queue, Next);
 % INTERPOLATED (step 3g) from: the stream:see/2 and try_to_see/2
 % stand-ins (stream.esp), which need the oldest object without taking it
 % out.  The name `see_object/2` is OURS: no post_queue method is printed
 % or used by a held caller.  Fails when the queue is empty, as
 % remove_object/2 does.
 :see_object(Queue, Object) :-
-        front(Queue, [Object|_]);
+        front(Queue, Object, _);
 
 local
-% the oldest objects: `objects`, or (when it is empty) `back` reversed,
-% moved there (P1, OURS)
-front(Queue, F) :- F = Queue!objects, F \== [], !;
-front(Queue, F) :- B = Queue!back, B \== [],
-        reverse(B, [], F), Queue!objects := F, Queue!back := [];
+% the oldest object and the cell after it; fails when the queue is empty
+front(Queue, Object, Next) :-
+        Cell = Queue!root, Cell \== nil,
+        second(Cell, Next), first(Cell, F), melt(F, Object);
 
-reverse([], R, R) :- !;
-reverse([X|A], R0, R) :- reverse(A, [X|R0], R);
+linked(Queue, nil, Cell) :- !, Queue!root := Cell;
+linked(_, Last, Cell) :- set_second(Last, Cell);
+
+emptied(Queue, nil) :- !, Queue!tail := nil;
+emptied(_, _);
+
+% a heap vector, like a slot, may not hold a list or a stack vector
+% (TM-388 PDF p110, p138): such an object is frozen (OURS)
+kept([X|L], F) :- !, freeze([X|L], F);
+kept(X, F) :- stack_vector(X, _), !, freeze(X, F);
+kept(X, X);
 end.

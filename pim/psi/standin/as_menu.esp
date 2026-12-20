@@ -65,7 +65,7 @@ attribute menu_background := white, help_click := off;
 % the longest item; the dots OURS)
 :natural_size(W, Iw, Ih) :-
         cell(W, _, Cw, Ch),
-        columns(W!items, Cs),
+        melt(W!items, Items), columns(Items, Cs),
         widths(Cs, Cw, Ws),
         sum(Ws, 0, Iw),
         most(Cs, 0, N),
@@ -77,7 +77,7 @@ attribute menu_background := white, help_click := off;
 :draw_items(W) :-
         :inside_rectangle(W, X, Y, Iw, Ih),
         cell(W, Id, Cw, Ch),
-        columns(W!items, Cs),
+        melt(W!items, Items), columns(Items, Cs),
         layout(Cs, Cw, Iw, Ws),
         one(Cs, One),
         :clip_inside(W, _, _, R, B),
@@ -128,7 +128,7 @@ attribute menu_background := white, help_click := off;
 :item_at(W, X, Y, Item) :-
         :inside_rectangle(W, IX, IY, Iw, _),
         cell(W, _, Cw, Ch),
-        columns(W!items, Cs),
+        melt(W!items, Items), columns(Items, Cs),
         layout(Cs, Cw, Iw, Ws),
         column_at(Ws, X - IX, 0, C),
         quotient(Y - IY, Ch + 2, 0, R),
@@ -145,7 +145,8 @@ attribute menu_background := white, help_click := off;
 % Since 2026-12-01 the item kept is an impure copy (impure_items/2 below).
 :add_item(W, Item, Position) :-
         impure_items([Item], New),
-        inserted(W!items, New, Position, Is), W!items := Is, regrown(W),
+        melt(W!items, Items), inserted(Items, New, Position, Is), to_slot(Is, ItemsF),
+        W!items := ItemsF, regrown(W),
         :redraw(W);
 
 % INTERPOLATED (selector USAGE window.md §2.9; body OURS): the items of a
@@ -153,7 +154,8 @@ attribute menu_background := white, help_click := off;
 % LABEL: INFERENCE (add_item/3 for a list, USAGE; the body OURS)
 :add_items(W, Items, Position) :-
         impure_items(Items, New),
-        inserted(W!items, New, Position, Is), W!items := Is, regrown(W),
+        melt(W!items, Items1), inserted(Items1, New, Position, Is), to_slot(Is, ItemsF),
+        W!items := ItemsF, regrown(W),
         :redraw(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
@@ -169,15 +171,16 @@ attribute menu_background := white, help_click := off;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15 delete_item/2; the body
 % OURS); the id match INFERENCE (USAGE MENDELS)
 :delete_item(W, String) :-
-        without_label(W!items, String, Is), W!items := Is, :redraw(W);
+        melt(W!items, Items), without_label(Items, String, Is), to_slot(Is, ItemsF),
+        W!items := ItemsF, :redraw(W);
 
 % INTERPOLATED (selector and arguments USAGE `(M, Id, on|off)`, see the
 % head; body OURS): the item's status, drawn reversed when on.
 % LABEL: INFERENCE (on/off of an item by its id, USAGE; reversed TM-125 p12
 % as_on_off_menu)
 :set_item_status(W, Id, Status) :-
-        without_key(W!item_status, Id, Ss),
-        W!item_status := [[Id, Status] | Ss],
+        melt(W!item_status, ItemStatus), without_key(ItemStatus, Id, Ss),
+        freeze([[Id, Status] | Ss], ItemStatusF), W!item_status := ItemStatusF,
         :redraw(W);
 
 % INTERPOLATED (selector and arguments USAGE MENDELS mendel_win.esp:1060;
@@ -189,7 +192,7 @@ attribute menu_background := white, help_click := off;
 % as given (a single-column menu's list).
 % LABEL: INFERENCE (USAGE MENDELS turn_down.esp, kwic; the status not
 % merged in, OURS)
-:retrieve_all_items(W, Items) :- Items = W!items;
+:retrieve_all_items(W, Items) :- melt(W!items, Items1), Items = Items1;
 
 % INTERPOLATED (selector and arguments USAGE `(M, Id, ^Vector)`, window.md
 % §2.9, cal-esp astree.esp:216; MENDELS extern.esp:131, :344
@@ -203,7 +206,7 @@ attribute menu_background := white, help_click := off;
 % LABEL: INFERENCE (USAGE MENDELS, cal-esp; the status not merged in, OURS,
 % as retrieve_all_items/2)
 % MENDELS's create step drives (2026-11-28) met it first.
-:retrieve_item(W, Id, I) :- columns(W!items, Cs), found(Cs, Id, I);
+:retrieve_item(W, Id, I) :- melt(W!items, Items), columns(Items, Cs), found(Cs, Id, I);
 
 % INTERPOLATED (selector and arguments USAGE `(M, Id, NewItem)`,
 % docs/simpos/subsystems/window.md change_item/3 rows, "replace an item";
@@ -220,10 +223,17 @@ attribute menu_background := white, help_click := off;
 :change_item(W, Id, Item) :-
         vector_element(Item, 0, _), !,
         impure_items([Item], [New]),
-        replaced(W!items, Id, New, Is), W!items := Is, :redraw(W);
+        melt(W!items, Items), replaced(Items, Id, New, Is), to_slot(Is, ItemsF),
+        W!items := ItemsF, :redraw(W);
 :change_item(W, Id, Item) :- :change_item_attributes(W, Id, Item);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 % GRAPE (2026-12-12): under basic_window's OURS switch menu_regrow (off
 % but for GRAPE) a menu made with no size grows to the items added
@@ -348,11 +358,12 @@ reversed_if_on(W, I, Key, X, Y, Wd, Ht) :- status_of_item(W, I, Key, on), !,
         :fill(#bitmap_display, X, Y, Wd, Ht, exclusive_or);
 reversed_if_on(_, _, _, _, _, _, _);
 
-status_of(W, Id, S) :- key_of(W!item_status, Id, S), !;
-status_of(W, Id, S) :- columns(W!items, Cs), find(Cs, Id, I), !, fifth(I, S);
+status_of(W, Id, S) :- melt(W!item_status, ItemStatus), key_of(ItemStatus, Id, S), !;
+status_of(W, Id, S) :- melt(W!items, Items), columns(Items, Cs), find(Cs, Id, I), !,
+        fifth(I, S);
 status_of(_, _, off);
 
-status_of_item(W, _, Key, S) :- key_of(W!item_status, Key, S), !;
+status_of_item(W, _, Key, S) :- melt(W!item_status, ItemStatus), key_of(ItemStatus, Key, S), !;
 status_of_item(_, I, _, S) :- fifth(I, S);
 
 fifth(I, S) :- size_of(I, N), N >= 5, !, vector_element(I, 4, S);

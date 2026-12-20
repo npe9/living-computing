@@ -26,17 +26,21 @@ attribute class_names := [], file_names := [], discordant_classes := [];
 % that librarian_catalogue supplies it is INFERENCE (librarian.md §2.3,
 % "catalogue bookkeeping"); body OURS: the name noted.
 % LABEL: INTERPOLATED (selector HELD COPY; body OURS)
-:add_class_name(UT, Name) :- UT!class_names := [Name | UT!class_names];
+:add_class_name(UT, Name) :- melt(UT!class_names, ClassNames),
+        freeze([Name | ClassNames], ClassNamesF), UT!class_names := ClassNamesF;
 
 % :add_file_name(UT, File) -- INTERPOLATED: the selector HELD COPY,
 % ds_bep.esp:2537 (do/5, after a local file is read) and :2553; body OURS.
 % LABEL: INTERPOLATED (selector HELD COPY; body OURS)
-:add_file_name(UT, File) :- UT!file_names := [File | UT!file_names];
+:add_file_name(UT, File) :- melt(UT!file_names, FileNames),
+        freeze([File | FileNames], FileNamesF), UT!file_names := FileNamesF;
 
 % :add_discordant_class(UT, Id) -- INTERPOLATED: the selector HELD COPY,
 % ds_bep.esp:2992 set_local_disk_version/4, :3000 set_version/4, :2984
 % add_discordant_class/2; body OURS.
 % LABEL: INTERPOLATED (selector HELD COPY; body OURS)
-:add_discordant_class(UT, Id) :- UT!discordant_classes := [Id | UT!discordant_classes];
+:add_discordant_class(UT, Id) :- melt(UT!discordant_classes, DiscordantClasses),
+        freeze([Id | DiscordantClasses], DiscordantClassesF),
+        UT!discordant_classes := DiscordantClassesF;
 
 end.

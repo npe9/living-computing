@@ -564,9 +564,9 @@ class initiation_table has
 :create(C, T) :- :new(C, T);
 instance
 attribute pairs := [];
-:put_at(T, V, K) :- put(T!pairs, K, V, L), T!pairs := L;
-:get_at(T, V, K) :- get(T!pairs, K, V);
-:get_all(T, T!pairs);
+:put_at(T, V, K) :- melt(T!pairs, Ps), put(Ps, K, V, L), freeze(L, F), T!pairs := F;
+:get_at(T, V, K) :- melt(T!pairs, Ps), get(Ps, K, V);
+:get_all(T, Ps) :- melt(T!pairs, Ps);
 :put_all(T, []) :- !;
 :put_all(T, [X | L]) :- vector_element(X, 0, K), vector_element(X, 1, V), :put_at(T, V, K), :put_all(T, L);
 local
@@ -583,9 +583,9 @@ class hash_set has
 :create(C, S) :- :new(C, S);
 instance
 attribute members := [];
-:add(S, X) :- in(S!members, X), !;
-:add(S, X) :- S!members := [X | S!members];
-:get_contents(S, L) :- reverse(S!members, [], L);
+:add(S, X) :- melt(S!members, Ms), in(Ms, X), !;
+:add(S, X) :- melt(S!members, Ms), freeze([X | Ms], F), S!members := F;
+:get_contents(S, L) :- melt(S!members, Ms), reverse(Ms, [], L);
 local
 in([Y | _], X) :- Y == X, !;
 in([_ | L], X) :- in(L, X);

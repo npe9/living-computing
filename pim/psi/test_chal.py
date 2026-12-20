@@ -197,7 +197,9 @@ class Units(unittest.TestCase):
                          '[{f,public,mode}]')
 
     def test_melt_stack_vectors(self):
-        v = K.Vec([K.Atom('a'), K.Vec([K.Atom('b')])], heap=True)
+        # what stack_to_heap_vector/2 (freeze) made, not any heap vector
+        # (the held words give that back itself, F6-22)
+        v = K.frozen_copy(K.Vec([K.Atom('a'), K.Vec([K.Atom('b')])]))
         out = K.melted_copy(v, {})
         self.assertFalse(out.heap)
         self.assertFalse(out.args[1].heap)

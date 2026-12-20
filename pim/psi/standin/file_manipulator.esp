@@ -118,7 +118,7 @@ attribute path := 0, rows := [], menu := 0, text := 0, title := 0,
         :append(#string, ["file_manipulator_", NS], Title),
         F!title := Title,
         place(X, Y),
-        F!position := [X, Y],
+        freeze([X, Y], PositionF), F!position := PositionF,
         :home(#file_manipulator, Home),
         F!path := Home,
         :create(#debugger_window, [{size, {ch, 56}, {ch, 8}}, {position, X, Y + 560}], T),
@@ -129,6 +129,12 @@ attribute path := 0, rows := [], menu := 0, text := 0, title := 0,
         ended(F);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 % the swept rectangle's corner (coordinator.esp swept/5), else OURS's
 place(X, Y) :- :swept(#coordinator, X, Y, _, _), !;
@@ -145,9 +151,9 @@ ended(F) :- :kill(F!menu), :kill(F!text);
 % the directory F!path listed in a new menu (the old one taken away)
 listed(F) :-
         :listing(#file_manipulator, F!path, Rows),
-        F!rows := Rows,
+        to_slot(Rows, RowsF), F!rows := RowsF,
         row_items(Rows, 1, Items),
-        [X, Y] = F!position,
+        melt(F!position, Position), [X, Y] = Position,
         Columns = [[{F!path, no_select, path, ""} | Items],
                    [{"abort", string, abort, ""},
                     {"parent", string, parent, ""},
@@ -185,7 +191,7 @@ command(F, purge) :- !,
         purged(F),
         listed(F);
 command(F, {row, N}) :-
-        nth(F!rows, N, {Label, Full, Kind}),
+        melt(F!rows, Rows), nth(Rows, N, {Label, Full, Kind}),
         row(F, Kind, Label, Full);
 
 row(F, directory, _, Full) :- !,

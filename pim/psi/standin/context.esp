@@ -78,8 +78,8 @@ class context has
         Class!next_number := Number + 1,
         Stack = Number ;
     :create(Class, Number, Stack, Context) :-
-        Class!released = [Number | Rest],
-        Class!released := Rest,
+        melt(Class!released, Released), Released = [Number | Rest],
+        to_slot(Rest, ReleasedF), Class!released := ReleasedF,
         :new(Class, Context),
         Context!number := Number,
         Stack = Number ;
@@ -135,7 +135,17 @@ class context has
     :release(Context) :-
         Context!state \== released, !,
         Context!state := released,
-        #context!released := [Context!number | #context!released] ;
+        melt(#context!released, Released), freeze([Context!number | Released], ReleasedF),
+        #context!released := ReleasedF ;
     :release(Context) ;
+
+local
+
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 end.

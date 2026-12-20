@@ -27,7 +27,8 @@ instance
 attribute streams := [];
 
 % INTERPOLATED from: `:add(Set, S)` (initiate_streams/1 @92-9d).
-:add(Set, Stream) :- Set!streams := [Stream|Set!streams];
+:add(Set, Stream) :- melt(Set!streams, Streams), freeze([Stream|Streams], StreamsF),
+        Set!streams := StreamsF;
 
 % :get(Set, ^Object) -- the next object of any stream of the set,
 % waiting while every one is empty.  USAGE (HELD-SOURCE caller): GRAPE
@@ -49,18 +50,18 @@ attribute streams := [];
 
 % INTERPOLATED (above): fails when every stream is empty.
 :try_to_get(Set, _) :-
-        any_object(Set!streams),
+        melt(Set!streams, Streams), any_object(Streams),
         :stream_set_object_form_unwitnessed(Set);
 
 local
 
-got(Set, Object) :- taken(Set!streams, Object), !;
+got(Set, Object) :- melt(Set!streams, Streams), taken(Streams, Object), !;
 got(Set, Object) :-
         :self(#process, P),
-        hooked(Set!streams, P),
-        [S|_] = Set!streams,
+        melt(Set!streams, Streams), hooked(Streams, P),
+        melt(Set!streams, Streams1), [S|_] = Streams1,
         :suspend(P, stream(S)),
-        unhooked(Set!streams, P),
+        melt(Set!streams, Streams2), unhooked(Streams2, P),
         got(Set, Object);
 
 taken([S|_], Object) :- :try_to_get(S, Object), !;

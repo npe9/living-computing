@@ -41,7 +41,7 @@ attribute elements := [];
 :clear(Set) :- Set!elements := [];
 % INTERPOLATED from: tsl_interf.esp graphic/5 (`:get_contents(Method,
 % M_contents)`).
-:get_contents(Set, L) :- L = Set!elements;
+:get_contents(Set, L) :- melt(Set!elements, Elements), L = Elements;
 % EUODHILOS (IFS No.28, 2026-12-10): BUP/bup.esp:814-815 `:create(#set,
 % Set), :put_contents(Set,[Hfunc,Bfunc])`, and the parser class the
 % generator writes sends it too (bup.esp:1797).  The contents replaced by
@@ -54,15 +54,22 @@ attribute elements := [];
 % set in/2): succeeds when X is an element (INFERENCE, membership, as
 % add/2 tests it; body OURS).
 % LABEL: INTERPOLATED (selector USAGE euod, cal-esp; the meaning INFERENCE)
-:in(Set, X) :- in(X, Set!elements);
+:in(Set, X) :- melt(Set!elements, Elements), in(X, Elements);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 add_all(_, []) :- !;
 add_all(Set, [X|L]) :- add_one(Set, X), add_all(Set, L);
 
-add_one(Set, X) :- in(X, Set!elements), !;
-add_one(Set, X) :- append(Set!elements, [X], E), Set!elements := E;
+add_one(Set, X) :- melt(Set!elements, Elements), in(X, Elements), !;
+add_one(Set, X) :- melt(Set!elements, Elements), append(Elements, [X], E),
+        to_slot(E, ElementsF), Set!elements := ElementsF;
 
 in(X, [Y|_]) :- X == Y, !;
 in(X, [_|L]) :- in(X, L);

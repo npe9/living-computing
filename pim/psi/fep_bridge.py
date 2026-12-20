@@ -414,12 +414,14 @@ class PsiSide:
         queue (the SCSI driver's side of the stream: OURS)."""
         m = self.m
         q = m.get_slot(self.fe_out, 'post_queue')
-        # the oldest in `objects`, then `back` newest first (post_queue.esp,
-        # its two lists since P1, 2026-12-03)
-        objs = list(walk(m.get_slot(q, 'objects'))) + list(walk(m.get_slot(q, 'back')))[::-1]
-        out = [from_str32(x) for x in objs]
-        m.set_slot(q, 'objects', K.NIL)
-        m.set_slot(q, 'back', K.NIL)
+        # the chain of cells {Object, Next} from `root', ended by nil
+        # (post_queue.esp, F6-22)
+        out, cell = [], m.get_slot(q, 'root')
+        while isinstance(cell, K.Vec):
+            out.append(from_str32(K.deref(cell.args[0])))
+            cell = K.deref(cell.args[1])
+        m.set_slot(q, 'root', K.Atom('nil'))
+        m.set_slot(q, 'tail', K.Atom('nil'))
         return out
 
     def run(self, exchange):

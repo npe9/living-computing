@@ -38,7 +38,7 @@ attribute users := [];
 % password); that a mismatch fails (rather than raises) is INFERENCE: the
 % sender cuts after it (@1e dd) and has no handler.
 :identify(Class, Name, Password, U) :-
-        find(Class!users, Name, Password, U), !;
+        melt(Class!users, Users), find(Users, Name, Password, U), !;
 % T1 (2026-12-10): the unregistered user.  PRINTED, TM-134 PDF p66
 % (folio 62) §6.5 (1): "an unregistered user types "me" for both [the
 % user name and the password] and CR, and the login as a general user is
@@ -60,7 +60,7 @@ attribute users := [];
 :register(Class, Name, Password, Mode) :-
         :new(Class, U),
         U!name := Name, U!password := Password, U!initial_mode := Mode,
-        Class!users := [U | Class!users];
+        melt(Class!users, Users), freeze([U | Users], UsersF), Class!users := UsersF;
 
 % :user(#user, U) -- the user of the calling process.  INTERPOLATED from
 % kappa2 SVCTL.ESP:1703 (held source, ANALOGY) and the printed process slot

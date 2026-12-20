@@ -99,10 +99,10 @@ attribute pool := [], count := 0;
 :create(Class, Buffer, _) :- :new_buffer(Class, "", Buffer);
 
 % INTERPOLATED (body OURS): see THE BUFFER POOL above.
-:get_buffer_instance(Class, Name, Buffer) :- pooled(Class!pool, Name, Buffer);
+:get_buffer_instance(Class, Name, Buffer) :- melt(Class!pool, Pool), pooled(Pool, Name, Buffer);
 
 % INTERPOLATED (body OURS): see THE BUFFER POOL above.
-:get_buffer_instance_list(Class, List) :- List = Class!pool;
+:get_buffer_instance_list(Class, List) :- melt(Class!pool, Pool), List = Pool;
 
 % LIVE FAULT (g) (2026-12-14): THE POOL NAMED.  create_in/5,
 % get_buffer_instance_in/4 and get_buffer_instance_list_in/3 are OURS
@@ -116,14 +116,14 @@ attribute pool := [], count := 0;
 :create_in(Class, H, Buffer, Name, Size) :- unbound(Name), !,
         fresh_name(H, H!count + 1, Name),
         :create_in(Class, H, Buffer, Name, Size);
-:create_in(_, H, _, Name, _) :- pooled(H!pool, Name, _), !, fail;
+:create_in(_, H, _, Name, _) :- melt(H!pool, Pool), pooled(Pool, Name, _), !, fail;
 :create_in(Class, H, Buffer, Name, _) :-
         :new_buffer(Class, Name, Buffer),
         pool_in(H, Buffer);
 % INTERPOLATED (selector and body OURS): see create_in/5.
-:get_buffer_instance_in(_, H, Name, Buffer) :- pooled(H!pool, Name, Buffer);
+:get_buffer_instance_in(_, H, Name, Buffer) :- melt(H!pool, Pool), pooled(Pool, Name, Buffer);
 % INTERPOLATED (selector and body OURS): see create_in/5.
-:get_buffer_instance_list_in(_, H, List) :- List = H!pool;
+:get_buffer_instance_list_in(_, H, List) :- melt(H!pool, Pool), List = Pool;
 
 instance
 
@@ -167,9 +167,11 @@ attribute regions := [];
 % INTERPOLATED (USAGE pdl_print.esp.1:238; body OURS): a region made
 :set_region(B, S, E, Kind, R) :-
         :create(#buffer_region, R), :set_position(R, S, E), :set_type(R, Kind),
-        B!regions := [{R, Kind} | B!regions];
+        melt(B!regions, Regions), freeze([{R, Kind} | Regions], RegionsF),
+        B!regions := RegionsF;
 % INTERPOLATED (USAGE goal_op.esp.1:86, 96; body OURS): a region taken out
-:remove_region(B, R) :- without_region(B!regions, R, Rs), B!regions := Rs;
+:remove_region(B, R) :- melt(B!regions, Regions), without_region(Regions, R, Rs),
+        to_slot(Rs, RegionsF), B!regions := RegionsF;
 
 % PAPYRUS (IFS No.23, 2026-12-10): :set_read_only_mode(B),
 % :reset_read_only_mode(B).  INTERPOLATED (selectors USAGE: the held
@@ -374,7 +376,7 @@ attribute file := 0, modified := 0, number := 0;
         string(S, N, _),
         codes(S, 0, N, Codes),
         :reset(B),
-        B!text := Codes, B!length := N, B!point := 0, B!buf := 0,
+        to_slot(Codes, TextF), B!text := TextF, B!length := N, B!point := 0, B!buf := 0,
         lines(Codes, 0, K), B!lines := K,
         B!file := File, B!modified := 0;
 
@@ -598,6 +600,12 @@ attribute lines := 0, low := 0, low_for := 0;
 :drawn(B, D) :- value(B!length + 1, L), B!low := L, B!low_for := D;
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 % remove_region/2: the list less R (R not there: the list as it is, OURS)
 without_region([], _, []) :- !;
@@ -612,7 +620,7 @@ fresh_name(Class, N, Name) :-
         string_of(Cs, S),
         not_pooled(Class, N, S, Name);
 
-not_pooled(Class, N, S, Name) :- pooled(Class!pool, S, _), !,
+not_pooled(Class, N, S, Name) :- melt(Class!pool, Pool), pooled(Pool, S, _), !,
         fresh_name(Class, N + 1, Name);
 not_pooled(_, _, S, S);
 
@@ -638,7 +646,7 @@ pool_in(Class, B) :-
         value(Class!count + 1, N),
         Class!count := N,
         B!number := N,
-        Class!pool := [B | Class!pool];
+        melt(Class!pool, Pool), freeze([B | Pool], PoolF), Class!pool := PoolF;
 
 value(V, V);
 
@@ -757,9 +765,9 @@ fill([C | R], S, I, N) :- set_string_element(S, I, C), fill(R, S, I + 1, N);
 
 % THE GAP BUFFER (OURS, see there): the text as a list; Codes (N of
 % them) put in at P; the codes From .. To-1 cut out
-text(B, T) :- B!buf == 0, !, T = B!text;
-text(B, T) :- T0 = B!text, T0 \== stale, !, T = T0;
-text(B, T) :- whole(B, T), B!text := T;
+text(B, T) :- B!buf == 0, !, melt(B!text, Text), T = Text;
+text(B, T) :- melt(B!text, T0), T0 \== stale, !, T = T0;
+text(B, T) :- whole(B, T), to_slot(T, TextF), B!text := TextF;
 
 whole(B, T) :-
         S = B!buf, string(S, Cap, _),
@@ -788,7 +796,7 @@ tens(S, I, To, K0, K) :- tens(S, I + 1, To, K0, K);
 gapped(B) :- B!buf \== 0, !;
 gapped(B) :-
         N = B!length, value(N + 64, Cap),
-        new_string(S, Cap, 16), put_codes(B!text, S, 0, _),
+        new_string(S, Cap, 16), melt(B!text, Text), put_codes(Text, S, 0, _),
         B!buf := S, B!gap := N, B!gap_end := Cap;
 
 put_codes([], _, I, I) :- !;

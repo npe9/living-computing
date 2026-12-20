@@ -85,7 +85,7 @@ attribute output := yes, text_rows := [], col := 0, row := 0;
 % characters from the cursor to the end of the line deleted.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16 clear_line/1; the body OURS)
 :clear_line(W) :-
-        row_codes(W!text_rows, W!row, Cs),
+        melt(W!text_rows, TextRows), row_codes(TextRows, W!row, Cs),
         first(Cs, W!col, Ks),
         set_row(W, W!row, Ks);
 
@@ -101,7 +101,7 @@ attribute output := yes, text_rows := [], col := 0, row := 0;
 :draw_text(W) :-
         :clip_inside(W, X, Y, R, B),
         cell(W, Id, Cw, Ch),
-        drawn_rows(W!text_rows, Id, Cw, Ch, X, Y, R, B);
+        melt(W!text_rows, TextRows), drawn_rows(TextRows, Id, Cw, Ch, X, Y, R, B);
 
 local
 
@@ -122,7 +122,7 @@ lines(W, [C | Cs], Acc) :- lines(W, Cs, [C | Acc]);
 
 % the codes put at the cursor in its row, the cursor moved past them
 put_codes(W, Cs) :-
-        row_codes(W!text_rows, W!row, Old),
+        melt(W!text_rows, TextRows), row_codes(TextRows, W!row, Old),
         padded(Old, W!col, P),
         count(Cs, 0, N),
         first(P, W!col, Pre),
@@ -133,8 +133,8 @@ put_codes(W, Cs) :-
         set_row(W, W!row, New);
 
 set_row(W, Row, Cs) :-
-        without_key(W!text_rows, Row, Rs),
-        W!text_rows := [[Row, Cs] | Rs],
+        melt(W!text_rows, TextRows), without_key(TextRows, Row, Rs),
+        freeze([[Row, Cs] | Rs], TextRowsF), W!text_rows := TextRowsF,
         :redraw(W);
 
 row_codes([[R, Cs] | _], Row, Cs) :- R == Row, !;

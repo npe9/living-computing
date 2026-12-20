@@ -1985,11 +1985,17 @@ class Machine:
     #     'would suspend'.
     def get_slot(self, obj, name):
         co, sec, k = self.slot_index(obj, name)
-        return deref(self.slot_store(obj, co, sec)[k])
+        # a frozen list is given melted, as a class would have to melt it
+        # (F6-22; set_slot freezes it again; OURS)
+        t = deref(self.slot_store(obj, co, sec)[k])
+        return melted_copy(t, {}) if isinstance(t, Cons) and getattr(t, 'frozen', False) else t
 
     def set_slot(self, obj, name, value):
         co, sec, k = self.slot_index(obj, name)
-        self.slot_store(obj, co, sec)[k] = value
+        # a list from a Python model is frozen, as a class would have to
+        # freeze it (F6-22; OURS)
+        value = deref(value)
+        self.slot_store(obj, co, sec)[k] = frozen_copy(value) if isinstance(value, Cons) else value
 
     def running_process(self):
         return self.get_slot(ClassRef(PROCESS), 'current')
@@ -2670,9 +2676,12 @@ class Machine:
         finally:
             run.close()
             self.share_device(sub, back=True)
-        val = resolve(v)
+        val = deref(v)
+        if not getattr(val, 'frozen', False):       # MENDELS data_class.esp:495
+            val = resolve(v)                        # `fstl := FSTL :- freeze([[],[]],FSTL)'
         if has_var(val):
             raise Refusal('slot init unbound', 'slot %s of %s: value %r' % (e.name, e.owner, val))
+        heap_value(val, 'slot', e.name)
         return val
 
     def slot_index(self, obj, name):
@@ -3889,54 +3898,8 @@ class Machine:
     def op_slot_set(self, code, off, a, b, c, v):
         obj, name = deref(self.x[a]), deref(self.x[b])
         co, sec, k = self.slot_index(obj, name.name)
-        self.slot_store(obj, co, sec)[k] = self.resolve_value(self.x[c])
+        self.slot_store(obj, co, sec)[k] = heap_value(self.x[c], 'slot', name.name)
         self.nxt(code, off)
-
-    def resolve_value(self, t):
-        # Step 3k: a list stored in a slot keeps the VALUES of its bound
-        # variables, not the variables.  Before, `:add(List, X)` stored a
-        # list cell whose element was a variable bound to X; when the
-        # storing process later backtracked past that binding (the
-        # interpolated see/2's clauses), the element came unbound and the
-        # supervisor's ready queue lost the process (step 3k's B4 run of a
-        # timer get_count request).  TM-388 PDF p110 (folio 98): "Writing
-        # is carried out by overriding a value over the element", and not
-        # with an unbound variable; that list cells are copied with their
-        # bound variables replaced is OURS (how the PSI keeps a slot's
-        # value from the global stack is not printed).  Vectors, strings
-        # and objects are stored as they are (their identity matters).
-        #
-        # Speed (2026-12-08, OURS, the same values): a list cell this
-        # function made whose car is neither a variable nor an unmarked
-        # list, and whose cdr is a marked cell or a non-variable end, is
-        # marked `resolved`.  Such a list holds no variable along its
-        # spine or in its list cars, and list cells are never written
-        # after they are made (only a new structure's cells, in write
-        # mode), so copying it again would give the same cells with the
-        # same leaves: it is shared instead.  A slot's list that grows at
-        # its head ([X | Q!back]) or is stored as its own tail (Q!objects
-        # := E) was copied whole at every store (post_queue: 20 M cells
-        # over the tutorial's typed drive); now only the new cells are.
-        # A frozen list (blt 3e) is never marked, so its copy still drops
-        # the mark, as before.  Lists compare by structure (unify,
-        # same_term), never by identity.
-        t = deref(t)
-        if not isinstance(t, Cons) or getattr(t, 'resolved', False):
-            return t
-        cars = []
-        while isinstance(t, Cons) and not getattr(t, 'resolved', False):
-            c = deref(t.args[0])
-            cars.append(self.resolve_value(c) if isinstance(c, Cons) else c)
-            t = deref(t.args[1])
-        out = t
-        ok = not isinstance(t, Var)
-        for c in reversed(cars):
-            out = Cons(c, out)
-            if ok and (isinstance(c, Var) or (isinstance(c, Cons) and not getattr(c, 'resolved', False))):
-                ok = False
-            if ok:
-                out.resolved = True
-        return out
 
     def _int(self, t, what):
         t = deref(t)
@@ -4813,13 +4776,14 @@ class Machine:
         s, z, low = self.ext_cell(code, off, 'set_subvector')
         if z or low:
             raise Refusal('operand', 'set_subvector operand cell with low bytes set: unwitnessed')
-        vec = self._vec(self.x[a], 'set_subvector').args
+        whole = self._vec(self.x[a], 'set_subvector')
+        vec = whole.args
         p, n = self._int(self.x[b], 'set_subvector'), self._int(self.x[c], 'set_subvector')
         sub = self._vec(self.x[s], 'set_subvector').args
         if p < 0 or n < 0 or p + n > len(vec) or len(sub) != n:
             raise Refusal('built-in', 'set_subvector %d+%d of %d from %d' % (p, n, len(vec), len(sub)))
         for i in range(n):
-            vec[p + i] = deref(sub[i])
+            vec[p + i] = heap_value(sub[i], 'set_subvector') if whole.heap else deref(sub[i])
         self.nxt(code, off, 2)
 
     def op_object(self, code, off, a, b, c, v):
@@ -5005,16 +4969,14 @@ class Machine:
         return t
 
     def op_freeze(self, code, off, a, b, c, v):
-        """blt 3e (kl0_opcodes.tsv): a copy with new variables, its
-        vectors heap vectors (OURS form of PRINTED freeze/2).  A list or a
-        stack vector is "converted to a special format on the heap"
-        (PRINTED, program-e.tex:1913): its copy is marked frozen, which
-        blt 04 frozen/2 tests (the mark OURS)"""
-        t = deref(self.x[a])
-        f = copy_fresh(t, {}, True)
-        if isinstance(t, Cons) or (isinstance(t, Vec) and not t.heap):
-            f.frozen = True
-        self.x[b] = f
+        """blt 3e (kl0_opcodes.tsv), freeze/2: a list or a stack vector is
+        "converted to a special format on the heap" (PRINTED,
+        program-e.tex:1913).  HELD (the syspsi words 202f run by
+        ref/psi3/kl0_count.py, 2026-12-20): the word {1d, A}, A the number
+        of variables, A + 1 the term, its variables numbered.  Here the
+        copy frozen_copy makes, marked `frozen' (OURS), which blt 04
+        tests.  Anything else is given back as it is"""
+        self.x[b] = frozen_copy(self.x[a])
         self.nxt(code, off)
 
     def op_frozen(self, code, off, a, b, c, v):
@@ -5039,10 +5001,7 @@ class Machine:
             self.fail()
 
     def op_melt(self, code, off, a, b, c, v):
-        """blt 3f (kl0_opcodes.tsv): a copy with new variables (OURS form
-        of PRINTED melt/2).  Its vectors are stack vectors (CHAL, IFS
-        No.15, 2026-12-08; melted_copy): before, each kept its own kind,
-        so what freeze made (heap vectors) stayed heap vectors"""
+        """blt 3f (kl0_opcodes.tsv), melt/2: melted_copy"""
         self.x[b] = melted_copy(self.x[a], {})
         self.nxt(code, off)
 
@@ -5055,7 +5014,9 @@ class Machine:
         self.nxt(code, off)
 
     def op_set_vector_element(self, code, off, a, b, c, v):
-        self._vec(self.x[a], 'set_vector_element').args[self._int(self.x[b], 'index')] = deref(self.x[c])
+        t = self._vec(self.x[a], 'set_vector_element')
+        t.args[self._int(self.x[b], 'index')] = (
+            heap_value(self.x[c], 'set_vector_element') if t.heap else deref(self.x[c]))
         self.nxt(code, off)
 
     def op_first_location(self, code, off, a, b, c, v):
@@ -5072,15 +5033,18 @@ class Machine:
         if not isinstance(t, Loc):
             raise Refusal('unbound argument' if isinstance(t, Var) else 'built-in',
                           'set_location_element on %r' % (t,))
-        t.vec.args[t.index] = deref(self.x[b])
+        t.vec.args[t.index] = (heap_value(self.x[b], 'set_location_element') if t.vec.heap
+                               else deref(self.x[b]))
         self.nxt(code, off)
 
     def op_set_first(self, code, off, a, b, c, v):
-        self._vec(self.x[a], 'set_first').args[0] = deref(self.x[b])
+        t = self._vec(self.x[a], 'set_first')
+        t.args[0] = heap_value(self.x[b], 'set_first') if t.heap else deref(self.x[b])
         self.nxt(code, off)
 
     def op_set_second(self, code, off, a, b, c, v):
-        self._vec(self.x[a], 'set_second').args[1] = deref(self.x[b])
+        t = self._vec(self.x[a], 'set_second')
+        t.args[1] = heap_value(self.x[b], 'set_second') if t.heap else deref(self.x[b])
         self.nxt(code, off)
 
 
@@ -5348,18 +5312,34 @@ def copy_fresh(t, seen, heap):
     return t
 
 
-def melted_copy(t, seen):
-    """T copied as blt 3f melt copies it: each variable a new one, each
-    vector a STACK vector.  KNOWN-PLAINTEXT: the held tour##tt_renew_pool
-    (utter source/Tour/POOL.esp:99-108) compiles heap_to_stack_vector/2 to
-    `blt 3f` (@e9) and stack_to_heap_vector/2 to `blt 3e` (@fc), the
-    held microcode's MELT and FREEZE (asm/pu_sysinit.py --mnemonics 13f,
-    13e); INFERENCE: so melt's copy is made of stack vectors, as freeze's
-    is of heap vectors.  CHAL (IFS No.15, 2026-12-08) keeps its soft
-    constraints with stack_to_heap_vector/2 and reads them back with
-    heap_to_stack_vector/2 (chal.esp get/set_current_hierarchy), then
-    takes them apart with its own '=..'/2, which tests stack_vector/2
-    (control.esp:699-703)."""
+def heap_value(t, what, name=''):
+    """T as a slot or a heap vector's element keeps it.  F6-22 (owner,
+    2026-12-20): a list that is not frozen is refused.  TM-388 (PDF p110,
+    p138): a slot holds an atom, a number, a string, a heap vector or an
+    object; "Use freeze/melt to store terms".  HELD: stSLOT, stVelm,
+    stFRST and stSCND go to 682c with code 2 on it (137f, 138f; W16 2 is
+    `illegal_input', Trapped).  The held words refuse an unbound variable
+    and a stack vector there too; those are still let through here (the
+    decision names lists), ref/psi3/README.md FINDING 1."""
+    t = deref(t)
+    if isinstance(t, Cons) and not getattr(t, 'frozen', False):
+        raise Trapped('illegal_input', 'a list stored in a %s%s: %.80r' % (
+            'slot ' if what == 'slot' else 'heap vector by ', name if what == 'slot' else what, t))
+    return t
+
+
+def _struct_copy(t, seen):
+    """T's lists and stack vectors copied, a new variable for each of its
+    variables.  What is on the heap already is shared, not copied: an
+    object, a string, a heap vector, a frozen term (HELD, 2026-12-20:
+    ref/psi3/kl0_count.py's freeze / melt runs: {18, A} and {1d, A} inside
+    a list come back as the same words).
+
+    Speed (OURS, the same values; 2026-12-08's rule of resolve_value): a
+    list with no variable and no vector in it is marked `resolved' and
+    shared by the next copy, so a slot's list that grows at its head is not
+    copied whole each time.  Lists compare by structure, never by
+    identity."""
     t = deref(t)
     if isinstance(t, Var):
         v = seen.get(id(t))
@@ -5367,10 +5347,65 @@ def melted_copy(t, seen):
             v = seen[id(t)] = (t, Var())
         return v[1]
     if isinstance(t, Cons):
-        return Cons(melted_copy(t.args[0], seen), melted_copy(t.args[1], seen))
-    if isinstance(t, Vec):
-        return Vec([melted_copy(e, seen) for e in t.args], heap=False)
+        cars = []
+        while isinstance(t, Cons) and not (getattr(t, 'resolved', False) or getattr(t, 'frozen', False)):
+            cars.append(_struct_copy(t.args[0], seen))
+            t = deref(t.args[1])
+        if isinstance(t, Cons):
+            out, ok = t, getattr(t, 'resolved', False)
+        else:
+            out = _struct_copy(t, seen)
+            ok = not isinstance(out, (Var, Vec))
+        for c in reversed(cars):
+            ok = ok and not isinstance(c, (Var, Vec)) and (not isinstance(c, Cons) or getattr(c, 'resolved', False))
+            out = Cons(c, out)
+            if ok:
+                out.resolved = True
+        return out
+    if isinstance(t, Vec) and not t.heap:
+        return Vec([_struct_copy(e, seen) for e in t.args])
     return t
+
+
+def frozen_copy(t):
+    """What blt 3e makes of T (Machine.op_freeze)."""
+    t = deref(t)
+    if getattr(t, 'frozen', False):
+        return t
+    if isinstance(t, Cons):
+        c = _struct_copy(t, {})
+        f = Cons(c.args[0], c.args[1])      # c may be shared: the mark is on this cell only
+        f.frozen = True
+        return f
+    if isinstance(t, Vec) and not t.heap:
+        f = Vec(_struct_copy(t, {}).args, heap=True)
+        f.frozen = True
+        return f
+    return t
+
+
+def melted_copy(t, seen):
+    """T copied as blt 3f melt copies it: a frozen list or vector back on
+    the stack, each variable a new one, each vector a STACK vector.
+    KNOWN-PLAINTEXT: the held tour##tt_renew_pool (utter source/Tour/
+    POOL.esp:99-108) compiles heap_to_stack_vector/2 to `blt 3f` (@e9) and
+    stack_to_heap_vector/2 to `blt 3e` (@fc), the held microcode's MELT and
+    FREEZE (asm/pu_sysinit.py --mnemonics 13f, 13e).  CHAL (IFS No.15,
+    2026-12-08) keeps its soft constraints with stack_to_heap_vector/2 and
+    reads them back with heap_to_stack_vector/2 (chal.esp
+    get/set_current_hierarchy), then takes them apart with its own '=..'/2,
+    which tests stack_vector/2 (control.esp:699-703).  HELD (2026-12-20, as
+    frozen_copy): a heap vector that is not frozen is given back itself, at
+    the top and inside (before, kl0.py made a stack copy of it); an atom,
+    number, string or object too.  The held words stop (682c, code 2) on a
+    list or stack vector that is not frozen; kl0.py copies it (OURS)."""
+    t = deref(t)
+    if isinstance(t, Cons) and getattr(t, 'frozen', False):
+        u = Cons(t.args[0], t.args[1])
+        return _struct_copy(u, seen)
+    if isinstance(t, Vec) and getattr(t, 'frozen', False):
+        return Vec([_struct_copy(e, seen) for e in t.args])
+    return _struct_copy(t, seen)
 
 
 def resolve(t):

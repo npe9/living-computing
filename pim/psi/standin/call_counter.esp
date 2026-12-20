@@ -81,19 +81,22 @@ attribute running := no, processes := [], new_process := [], package := "*",
 % PRINTED: row 6 "Specifies the process specified by the process number
 % to be counted", Predicate_type_list builtin and/or predicate (body OURS)
 :set_process_number(Class, N, Types) :-
-        Class!processes := [{N, Types} | Class!processes];
+        melt(Class!processes, Processes), freeze([{N, Types} | Processes], ProcessesF),
+        Class!processes := ProcessesF;
 % PRINTED: row 7 "Specifies all processes in the system to be counted"
 % (body OURS)
-:set_all_process(Class, Types) :- Class!processes := [{all, Types}];
+:set_all_process(Class, Types) :- freeze([{all, Types}], ProcessesF),
+        Class!processes := ProcessesF;
 % PRINTED: row 8 "Specifies all new processes to be counted" (body OURS)
-:set_new_process(Class, Types) :- Class!new_process := Types;
+:set_new_process(Class, Types) :- to_slot(Types, NewProcessF), Class!new_process := NewProcessF;
 % PRINTED: row 9 "Does not count all processes" (body OURS)
 :reset_all_process(Class) :- Class!processes := [], Class!new_process := [];
 % PRINTED: row 10 "Returns the type of the predicate in the process
 % specified by the process number" (body OURS; [] when none was set)
-:get_process_number_state(Class, N, Types) :- types(Class!processes, N, Types);
+:get_process_number_state(Class, N, Types) :- melt(Class!processes, Processes),
+        types(Processes, N, Types);
 % PRINTED: row 11 "Returns the state of the newly created process" (body OURS)
-:get_new_process_state(Class, Types) :- Types = Class!new_process;
+:get_new_process_state(Class, Types) :- melt(Class!new_process, NewProcess), Types = NewProcess;
 % PRINTED: row 12 "Specifies the package name for counting by string
 % (wildcard is possible)", default "*" (body OURS)
 :set_package(Class, Name) :- Class!package := Name;
@@ -101,17 +104,20 @@ attribute running := no, processes := [], new_process := [], package := "*",
 :get_package(Class, Name) :- Name = Class!package;
 % PRINTED: row 14 "Specifies the class name for counting by string"
 % (state 1, row 16) (body OURS)
-:set_class(Class, Name) :- Class!classes := [{Name, 1} | Class!classes];
+:set_class(Class, Name) :- melt(Class!classes, Classes),
+        freeze([{Name, 1} | Classes], ClassesF), Class!classes := ClassesF;
 % PRINTED: row 15 "Specifies the class name excluded from counting"
 % (state 2 in the text of row 16, 0 in its example: the text taken;
 % body OURS)
-:set_except(Class, Name) :- Class!classes := [{Name, 2} | Class!classes];
+:set_except(Class, Name) :- melt(Class!classes, Classes),
+        freeze([{Name, 2} | Classes], ClassesF), Class!classes := ClassesF;
 % PRINTED: row 16 "Returns the class name (Class_list) and its state
 % (State_list)"; the default "*" when none was set INFERENCE (row 14's
 % default); body OURS
 :show_classes(Class, Names, States) :- Class!classes == [], !,
         Names = ["*"], States = [1];
-:show_classes(Class, Names, States) :- split(Class!classes, Names, States);
+:show_classes(Class, Names, States) :- melt(Class!classes, Classes),
+        split(Classes, Names, States);
 % PRINTED: row 17 "Exclude all the classes that are currently specified
 % ... The package name does not change" (body OURS)
 :reset_class(Class) :- Class!classes := [];
@@ -173,6 +179,12 @@ instance
 :goal(CC) :- :not_stood_in(CC, call_counter_program);
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 types([{N0, Types} | _], N, Types) :- N0 == N, !;
 types([{all, Types} | _], _, Types) :- !;

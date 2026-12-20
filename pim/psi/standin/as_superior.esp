@@ -43,34 +43,41 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % INTERPOLATED (selector and body OURS) from TM-125 p8 as_relation: W
 % made in this superior (basic_window.esp create/3).
 % LABEL: OURS (the allocation's representation)
-:add_inferior(S, W) :- appended(S!inferiors, [W], Is), S!inferiors := Is;
+:add_inferior(S, W) :- melt(S!inferiors, Inferiors), appended(Inferiors, [W], Is),
+        to_slot(Is, InferiorsF), S!inferiors := InferiorsF;
 
 % INTERPOLATED (selector and body OURS): W killed.
 % LABEL: OURS
 :remove_inferior(S, W) :-
-        without(S!inferiors, W, Is), S!inferiors := Is,
-        without(S!shown_inferiors, W, Ss), S!shown_inferiors := Ss;
+        melt(S!inferiors, Inferiors), without(Inferiors, W, Is), to_slot(Is, InferiorsF),
+        S!inferiors := InferiorsF,
+        melt(S!shown_inferiors, ShownInferiors), without(ShownInferiors, W, Ss),
+        to_slot(Ss, ShownInferiorsF), S!shown_inferiors := ShownInferiorsF;
 
 % INTERPOLATED (selector and body OURS): W shown in this superior (TM-125
 % p16 activate: "scheduled to be displayed on the superior window"), on
 % top of the others when it was not shown.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the list OURS)
-:inferior_shown(S, W) :- member(W, S!shown_inferiors), !;
-:inferior_shown(S, W) :- appended(S!shown_inferiors, [W], Ss),
-        S!shown_inferiors := Ss;
+:inferior_shown(S, W) :- melt(S!shown_inferiors, ShownInferiors), member(W, ShownInferiors), !;
+:inferior_shown(S, W) :- melt(S!shown_inferiors, ShownInferiors),
+        appended(ShownInferiors, [W], Ss),
+        to_slot(Ss, ShownInferiorsF), S!shown_inferiors := ShownInferiorsF;
 
 % INTERPOLATED (selector and body OURS): W off this superior's schedule
 % (TM-125 p16 deactivate).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the list OURS)
-:inferior_hidden(S, W) :- without(S!shown_inferiors, W, Ss),
-        S!shown_inferiors := Ss;
+:inferior_hidden(S, W) :- melt(S!shown_inferiors, ShownInferiors),
+        without(ShownInferiors, W, Ss),
+        to_slot(Ss, ShownInferiorsF), S!shown_inferiors := ShownInferiorsF;
 
 % INTERPOLATED (selector and body OURS): W put on top of its shown
 % siblings (TM-125 p16 show).
 % LABEL: INFERENCE (show puts it above the siblings: MENDELS
 % change_title/3; the list OURS)
-:inferior_raised(S, W) :- without(S!shown_inferiors, W, Ss),
-        appended(Ss, [W], Ts), S!shown_inferiors := Ts;
+:inferior_raised(S, W) :- melt(S!shown_inferiors, ShownInferiors),
+        without(ShownInferiors, W, Ss),
+        appended(Ss, [W], Ts), to_slot(Ts, ShownInferiorsF),
+        S!shown_inferiors := ShownInferiorsF;
 
 % :inferior_on_top(S, W) -- the window clean-up milestone (2026-12-13;
 % selector and body OURS): W is one of the shown inferiors and none shown
@@ -78,18 +85,20 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % changes no dot (basic_window.esp show/1).
 % INTERPOLATED (selector and body OURS): see above.
 % LABEL: OURS
-:inferior_on_top(S, W) :- after(S!shown_inferiors, W, Later), none_over(Later, W);
+:inferior_on_top(S, W) :- melt(S!shown_inferiors, ShownInferiors),
+        after(ShownInferiors, W, Later), none_over(Later, W);
 
 % INTERPOLATED (selector and body OURS): the shown inferiors drawn, the
 % first shown first (basic_window.esp drawn/1), while the top window's
 % pane is uncovered.
 % LABEL: OURS (the drawing order)
-:draw_inferiors(S) :- drawn_all(S!shown_inferiors);
+:draw_inferiors(S) :- melt(S!shown_inferiors, ShownInferiors), drawn_all(ShownInferiors);
 
 % INTERPOLATED (selector and body OURS): the topmost shown inferior whose
 % rectangle holds the device's (X, Y), else fail.
 % LABEL: OURS (the hit test)
-:inferior_at(S, X, Y, I) :- reversed(S!shown_inferiors, [], Rs), hit(Rs, X, Y, I);
+:inferior_at(S, X, Y, I) :- melt(S!shown_inferiors, ShownInferiors),
+        reversed(ShownInferiors, [], Rs), hit(Rs, X, Y, I);
 
 % :read(S, ^Source, ^Data) -- INTERPOLATED (selector and arguments USAGE,
 % see the head; meaning PROSE TM-115 p27, p105; body OURS): the next
@@ -152,6 +161,12 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
         :put(S!buffer, {Source, Data, Code, X, Y});
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 drawn_all([]);
 drawn_all([W | Ws]) :- :drawn(W), drawn_all(Ws);

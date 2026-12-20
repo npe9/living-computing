@@ -30,11 +30,18 @@ instance
 attribute elements := [];
 
 % INTERPOLATED from: imi_set_data.esp set_all/2 (`:add(Pool, A)`).
-:add(Seq, X) :- number(X), insert(X, Seq!elements, E), Seq!elements := E;
+:add(Seq, X) :- number(X), melt(Seq!elements, Elements), insert(X, Elements, E),
+        to_slot(E, ElementsF), Seq!elements := ElementsF;
 % INTERPOLATED from: imi_set_data.esp:47 (`:get_contents(Pool, Output)`).
-:get_contents(Seq, L) :- L = Seq!elements;
+:get_contents(Seq, L) :- melt(Seq!elements, Elements), L = Elements;
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 insert(X, [], [X]) :- !;
 insert(X, [Y|L], [X, Y|L]) :- X < Y, !;

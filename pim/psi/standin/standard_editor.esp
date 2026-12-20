@@ -97,11 +97,12 @@ attribute yanks := [];
 % :push_yank(#standard_editor, String) -- OURS selector: String the
 % newest killed text (pmacs.md §4.3).
 % INTERPOLATED (selector and body OURS): see THE YANK BUFFER above.
-:push_yank(Class, S) :- Class!yanks := [S | Class!yanks];
+:push_yank(Class, S) :- melt(Class!yanks, Yanks), freeze([S | Yanks], YanksF),
+        Class!yanks := YanksF;
 % :top_yank(#standard_editor, String) -- OURS selector: the newest
 % killed text; fails when nothing was killed (pmacs.md §4.3).
 % INTERPOLATED (selector and body OURS): see THE YANK BUFFER above.
-:top_yank(Class, S) :- [S | _] = Class!yanks;
+:top_yank(Class, S) :- melt(Class!yanks, Yanks), [S | _] = Yanks;
 
 % PMACS FEATURES (2026-12-11, pmacs.md §9 row E): THE WHITEBOARD, which
 % the EDITOR MENU's To Whiteboard and From Whiteboard use.  Since
@@ -1199,6 +1200,12 @@ attribute conv_from := 0, conv_rest := 0;
 :catalogue_and_save(Editor) :- :message(Editor, "Not catalogued");
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 buffer(Editor, B) :- :current_buffer(Editor, B);
 
@@ -1646,7 +1653,7 @@ search_again(E, B, I, Dir, Old, Pat0, Origin, Here, Hist, Ok) :-
 search_again(E, B, I, Dir, _, Pat, Origin, Here, Hist, Ok) :-
         isearch(E, B, I, Dir, Pat, Origin, Here, Hist, Ok);
 
-again_pattern(E, [], P) :- !, P = E!last_search;
+again_pattern(E, [], P) :- !, melt(E!last_search, LastSearch), P = LastSearch;
 again_pattern(_, P, P);
 
 after_match(forward, S, Pat, H) :- !, count(Pat, 0, N), value(S + N, H);
@@ -1680,7 +1687,8 @@ folded(C, U) :- lower_code(C), !, value(C - 32, U);
 folded(C, C);
 
 search_ended(E, []) :- !, :message(E, "");
-search_ended(E, Pat) :- E!last_search := Pat, :message(E, "");
+search_ended(E, Pat) :- to_slot(Pat, LastSearchF), E!last_search := LastSearchF,
+        :message(E, "");
 
 search_echo(E, Dir, Pat, Ok) :-
         search_words(Dir, Ok, W), string_of(Pat, S),

@@ -52,7 +52,8 @@ instance
 :set_size(W, Wd, Ht) :- W!pane \== 0, W!active == 0, !,
         W!pane := 0,
         :set_size(W, Wd, Ht);
-:set_size(W, Wd, Ht) :- W!pane == 0, !, W!options := [{size, Wd, Ht} | W!options];
+:set_size(W, Wd, Ht) :- W!pane == 0, !, melt(W!options, Options),
+        freeze([{size, Wd, Ht} | Options], OptionsF), W!options := OptionsF;
 :set_size(W, _, _) :- :not_stood_in(W, set_size_of_a_drawn_window);
 % :set_position/3 -- INTERPOLATED (selector as standard_io_window's; USAGE
 % basic_window.esp activate/2 at the mouse; body OURS): as set_size/3
@@ -60,7 +61,8 @@ instance
 :set_position(W, X, Y) :- W!pane \== 0, W!active == 0, !,
         W!pane := 0,
         :set_position(W, X, Y);
-:set_position(W, X, Y) :- W!pane == 0, !, W!options := [{position, X, Y} | W!options];
+:set_position(W, X, Y) :- W!pane == 0, !, melt(W!options, Options),
+        freeze([{position, X, Y} | Options], OptionsF), W!options := OptionsF;
 :set_position(W, _, _) :- :not_stood_in(W, set_position_of_a_drawn_window);
 
 end.

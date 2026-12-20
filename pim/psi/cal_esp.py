@@ -149,9 +149,9 @@ def tree_clear(m):
 POOLS = PACKAGE + '##cal_context_window_pools'
 POOLS_SRC = """class cal_context_window_pools has
 attribute pools := [];
-:get_parsing_operator(C, W, P) :- found(C!pools, W, P0), !, P = P0;
-:get_parsing_operator(C, W, P) :- :create(#operator_pool, P), C!pools := [{W, P} | C!pools];
-:set_parsing_operator(C, W, P) :- C!pools := [{W, P} | C!pools];
+:get_parsing_operator(C, W, P) :- melt(C!pools, Ps), found(Ps, W, P0), !, P = P0;
+:get_parsing_operator(C, W, P) :- :create(#operator_pool, P), :set_parsing_operator(C, W, P);
+:set_parsing_operator(C, W, P) :- melt(C!pools, Ps), freeze([{W, P} | Ps], F), C!pools := F;
 local
 found([{W1, P1} | _], W, P) :- W1 == W, !, P = P1;
 found([_ | L], W, P) :- found(L, W, P);

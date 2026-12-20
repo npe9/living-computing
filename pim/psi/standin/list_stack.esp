@@ -29,12 +29,23 @@ attribute elements := [];
 % freed icon back, else makes one; `:free/2` is `:push(RSicon_stack,
 % RSicon)`), cem.esp:221-227 and :335-355 (the same for cells): pop/2
 % gives the last pushed element and fails on an empty stack.
-:push(Stack, X) :- E = Stack!elements, Stack!elements := [X|E];
+:push(Stack, X) :- melt(Stack!elements, E), freeze([X|E], ElementsF),
+        Stack!elements := ElementsF;
 % INTERPOLATED, from the same callers as push/2 above.
-:pop(Stack, X) :- [X|E] = Stack!elements, Stack!elements := E;
+:pop(Stack, X) :- melt(Stack!elements, Elements), [X|E] = Elements, to_slot(E, ElementsF),
+        Stack!elements := ElementsF;
 
 % INTERPOLATED from its held sender, csp_command_file_processor clear/1
 % @36-3d: the stack is emptied.
 :clear(Stack) :- Stack!elements := [];
+
+local
+
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 end.

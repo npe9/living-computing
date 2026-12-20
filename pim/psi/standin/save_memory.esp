@@ -71,11 +71,11 @@ attribute used := [];
 % head comment.
 :save(Class, X, Y, W, H, [Id, Base, Size]) :-
         times(H, (W + 15) / 16, 0, Size),
-        slot(Class!used, 0, Id),
-        base(Class!used, 0, Size, Base),
+        melt(Class!used, Used1), slot(Used1, 0, Id),
+        melt(Class!used, Used2), base(Used2, 0, Size, Base),
         :save(#bitmap_display, Id, X, Y, W, H, Base),
-        insert(Class!used, [Id, Base, Size], Used),
-        Class!used := Used;
+        melt(Class!used, Used3), insert(Used3, [Id, Base, Size], Used),
+        to_slot(Used, UsedF), Class!used := UsedF;
 
 % :save_under(#save_memory, X, Y, W, H, Area) -- MENDELS's resume/0
 % (2026-11-27; selector and body OURS): what lies under a window about to
@@ -102,7 +102,7 @@ attribute used := [];
 % INTERPOLATED (selector and body OURS): save_under; basis above.
 :save_under(Class, X, Y, W, H, Area) :-
         C = #coordinator,
-        boxed(C!windows, X, Y, X + W, Y + H, none, Box),
+        melt(C!windows, Windows), boxed(Windows, X, Y, X + W, Y + H, none, Box),
         band(X, Y, X + W, Y + H, Box, Box1),
         under_area(Class, X, Y, W, H, Box1, Area);
 
@@ -123,7 +123,7 @@ attribute used := [];
 % INTERPOLATED (selector and body OURS): save_under_laid; basis above.
 :save_under_laid(Class, Pane, X, Y, W, H, Area) :-
         C = #coordinator,
-        laid_below(C!windows, Pane, Below),
+        melt(C!windows, Windows), laid_below(Windows, Pane, Below),
         boxed(Below, X, Y, X + W, Y + H, none, Box),
         band(X, Y, X + W, Y + H, Box, Box1),
         under_area(Class, X, Y, W, H, Box1, Area);
@@ -160,7 +160,7 @@ attribute used := [];
 % INTERPOLATED (selector and body OURS): save_under_below; basis above.
 :save_under_below(Class, Pane, X, Y, W, H, Area) :-
         C = #coordinator,
-        below_pane(C!windows, Pane, Below),
+        melt(C!windows, Windows), below_pane(Windows, Pane, Below),
         boxed(Below, X, Y, X + W, Y + H, none, Box),
         band(X, Y, X + W, Y + H, Box, Box1),
         under_area(Class, Pane!x, Pane!y, Pane!w, Pane!h, Box1, Area);
@@ -181,7 +181,7 @@ attribute used := [];
 % rectangle drawn on the frame (the rectangle is cleared by the caller).
 % INTERPOLATED (selector and body OURS): drawn_below; basis above.
 :drawn_below(Class, Pane, L, T, R, D) :-
-        held(Pane, Pane!under, Base, AL, AT, AR, AD), !,
+        melt(Pane!under, Under), held(Pane, Under, Base, AL, AT, AR, AD), !,
         met(AL, AT, AR, AD, L, T, R, D, none, Box),
         shown_part(Box, Base, AL, AT, AR, AD);
 :drawn_below(_, _, _, _, _, _);
@@ -194,7 +194,7 @@ attribute used := [];
 % INTERPOLATED (selector and body OURS): kept_below; basis above.
 :kept_below(Class, Pane, L, T, R, D) :-
         C = #coordinator,
-        below_pane(C!windows, Pane, Below),
+        melt(C!windows, Windows), below_pane(Windows, Pane, Below),
         boxed(Below, L, T, R, D, none, Box0),
         band(L, T, R, D, Box0, Box1),
         kept_in(Class, Pane, Box1, L, T, R, D);
@@ -208,8 +208,8 @@ attribute used := [];
         restored_inner(Class, Inner);
 :restore(Class, [Id, Base, Size]) :-
         :restore(#bitmap_display, Id, copy),
-        without(Class!used, Id, Used),
-        Class!used := Used;
+        melt(Class!used, Used1), without(Used1, Id, Used),
+        to_slot(Used, UsedF), Class!used := UsedF;
 
 % :restore(#save_memory, Area, Op) -- window M8's rest (selector and body
 % OURS): as restore/2, the saved dots drawn through Op (the device's
@@ -218,8 +218,8 @@ attribute used := [];
 % head comment.
 :restore(Class, [Id, Base, Size], Op) :-
         :restore(#bitmap_display, Id, Op),
-        without(Class!used, Id, Used),
-        Class!used := Used;
+        melt(Class!used, Used1), without(Used1, Id, Used),
+        to_slot(Used, UsedF), Class!used := UsedF;
 
 % :put_back(#save_memory, Area) -- window M7, OURS (selector and body):
 % the saved dots drawn back where they were (copy); the area stays in
@@ -242,21 +242,27 @@ attribute used := [];
 % board's block RAM until H8 moves it to SDRAM; psi/windev.py SAVE_WORDS).
 % INTERPOLATED (selector and body OURS): allocate; basis above.
 :allocate(Class, Size, [Id, Base, Size]) :-
-        base(Class!used, 0, Size, Base),
+        melt(Class!used, Used1), base(Used1, 0, Size, Base),
         :save_words(#bitmap_display, Words),
         Base + Size =< Words,
         value(0 - 1 - Base, Id),
-        insert(Class!used, [Id, Base, Size], Used),
-        Class!used := Used;
+        melt(Class!used, Used2), insert(Used2, [Id, Base, Size], Used),
+        to_slot(Used, UsedF), Class!used := UsedF;
 
 % :free(#save_memory, Area) -- window M8's stops, step 3 (OURS selector
 % and body): a surface's words given back.
 % INTERPOLATED (selector and body OURS): free; basis above.
 :free(Class, [Id, _, _]) :-
-        without(Class!used, Id, Used),
-        Class!used := Used;
+        melt(Class!used, Used1), without(Used1, Id, Used),
+        to_slot(Used, UsedF), Class!used := UsedF;
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 
 value(V, V);
 
@@ -394,12 +400,13 @@ shown_part([L, T, R, D], Base, AL, AT, AR, AD) :-
                    L - AL, T - AT, R - L, D - T, L, T);
 
 kept_in(Class, Pane, Box, L, T, R, D) :-
-        held(Pane, Pane!under, Base, AL, AT, AR, AD),
+        melt(Pane!under, Under), held(Pane, Under, Base, AL, AT, AR, AD),
         inside(Box, AL, AT, AR, AD), !,
         met(AL, AT, AR, AD, L, T, R, D, none, Part),
         kept_part(Part, Base, AL, AT, AR, AD);
 kept_in(_, _, none, _, _, _, _) :- !;
-kept_in(Class, Pane, Box, _, _, _, _) :- :lift_part_refused(Class, {Pane!under, Box});
+kept_in(Class, Pane, Box, _, _, _, _) :- melt(Pane!under, Under),
+        :lift_part_refused(Class, {Under, Box});
 
 kept_part(none, _, _, _, _, _) :- !;
 kept_part([L, T, R, D], Base, AL, AT, AR, AD) :-

@@ -31,14 +31,16 @@ attribute frames := [];
 % INTERPOLATED from: the printed stream:get/2, `:hook(Stream!
 % waiting_queue, Process)` before `:suspend(Process, ...)` (PDF p15).
 :hook(Queue, Frame) :-
-        append(Queue!frames, [Frame], E), Queue!frames := E;
+        melt(Queue!frames, Frames), append(Frames, [Frame], E), to_slot(E, FramesF),
+        Queue!frames := FramesF;
 % INTERPOLATED from: the printed stream:put/2, `:unhook(Stream!
 % waiting_queue, Process)` before `:resume(Process, ...)` (PDF p14): Process
 % is an output, the first frame hooked.  That it fails when the queue is
 % empty is OURS: the printed put/2 calls unhook only after `:empty`
 % fails.
 :unhook(Queue, Frame) :-
-        [Frame|E] = Queue!frames, Queue!frames := E;
+        melt(Queue!frames, Frames), [Frame|E] = Frames, to_slot(E, FramesF),
+        Queue!frames := FramesF;
 
 % :remove_frame(Queue, Frame) -- OURS (selector and body; 2026-12-10, for
 % stream_set.esp get/2): Frame taken out of the queue wherever it is; the
@@ -47,9 +49,16 @@ attribute frames := [];
 % can leave from the middle.
 % LABEL: OURS
 :remove_frame(Queue, Frame) :-
-        without(Queue!frames, Frame, E), Queue!frames := E;
+        melt(Queue!frames, Frames), without(Frames, Frame, E), to_slot(E, FramesF),
+        Queue!frames := FramesF;
 
 local
+% F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
+% list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
+% own classes freeze it first (kappa2, 97 places).  [] is an atom.
+to_slot([X|L], F) :- !, freeze([X|L], F);
+to_slot(X, X);
+
 without([], _, []) :- !;
 without([F|L], Frame, E) :- F == Frame, !, without(L, Frame, E);
 without([F|L], Frame, [F|E]) :- without(L, Frame, E);

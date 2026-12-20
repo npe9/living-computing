@@ -479,7 +479,7 @@ class TestDrive(unittest.TestCase):
         self.assertEqual(K.deref(R), K.Atom('same'))
 
     def test_post_queue_order(self):
-        # P1's two-list post_queue: first in, first out, also when adds
+        # post_queue (a chain of cells since F6-22): first in, first out, also when adds
         # and removes interleave
         q = K.ClassRef('simpos##post_queue')
         Q = K.Var()
