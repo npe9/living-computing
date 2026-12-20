@@ -215,6 +215,9 @@ CLASS_TERM_NAME = True
 # class_name/2 answers the bare name for a class of every package (KWIC's
 # question 3; before, simpos## classes only)
 CLASS_NAME_ANY_PACKAGE = True
+# blt 3e freeze of an unbound variable gives a frozen one (FrozenVar).
+# False: gives the variable back, as before 2026-12-20
+FREEZE_VARIABLE = True
 # blt 3f melt refuses a list or a stack vector that is not frozen (decision
 # F6-25; op_melt).  False: a copy, as before
 MELT_REFUSES = True
@@ -595,6 +598,22 @@ class Instance:
 
     def __repr__(self):
         return '<%s>' % self.cid
+
+
+class FrozenVar:
+    """An unbound variable as blt 3e freeze leaves it (F6 thirteenth
+    milestone, 2026-12-20).  PRINTED, program-e.tex:1913: "If the data is a
+    undefined variable, stack vector, or list, it is converted to a special
+    format on the heap"; HELD: the syspsi words give {1d, A} for it as for
+    a list (ref/psi3/kl0_count.py's freeze cases 27 to 29).  A slot or a heap
+    vector takes it: ICOT's pimscsi##scsi_communicator @242-243 freezes
+    each argument, a result variable too, and stores it.  Before, kl0.py
+    gave the variable back itself.  OURS form: a term of its own."""
+    __slots__ = ()
+    frozen = True
+
+    def __repr__(self):
+        return 'frozen(_)'
 
 
 class Barrier:
@@ -5018,7 +5037,8 @@ class Machine:
         ref/psi3/kl0_count.py, 2026-12-20): the word {1d, A}, A the number
         of variables, A + 1 the term, its variables numbered.  Here the
         copy frozen_copy makes, marked `frozen' (OURS), which blt 04
-        tests.  Anything else is given back as it is"""
+        tests; an unbound variable is frozen too (FrozenVar).  Anything
+        else is given back as it is"""
         self.x[b] = frozen_copy(self.x[a])
         self.nxt(code, off)
 
@@ -5034,8 +5054,8 @@ class Machine:
         items_to_slots/2 tells a frozen (SlotName, SlotDt) from the empty
         item's id `empty`).  What Y receives is NOT settled (both held
         source calls pass `_`): it is left a fresh unbound variable.  A
-        frozen variable is not marked (OURS: copy_fresh gives a plain new
-        variable), so frozen/2 fails on it"""
+        frozen variable is the same held word, so it succeeds on it too
+        (FrozenVar, 2026-12-20)"""
         t = deref(self.x[a])
         if getattr(t, 'frozen', False):
             self.x[b] = Var()
@@ -5374,11 +5394,13 @@ def heap_value(t, what, name=''):
     `illegal_input', Trapped).
     F6-27 (owner, 2026-12-20, "Do recommended"): an unbound variable is
     refused as well, as the held words refuse it.  A STACK VECTOR they
-    refuse too (run), but kl0.py still stores it: CAL's own text does that
-    (cal-esp, HELD SOURCE: ctree.esp:468 `:draw_tree(W!ctree_window,
-    {"root"})` to astrnd.esp:70 `Node!name := Name`, and gritem.esp:31),
-    which is evidence against the reading; left as it is, open
-    (ref/psi3/README.md).  set_location_element (blt 2d) has no run on the
+    refuse too (run), but kl0.py still stores it: CAL's held source does
+    that here (astrnd.esp:70 `Node!name := Name`, gritem.esp:31), but only
+    because a cut in a primary is local to it (the owner's decision 8 of
+    psi/readme/gog_esp.md): failing back into as_tree_node's name_and_id/4
+    gives the vector {"root"} for the name.  With a cut that prunes the
+    other primaries (TH p.244) CAL stores none.  Open
+    (ref/psi3/README.md, thirteenth milestone, FINDING 2).  set_location_element (blt 2d) has no run on the
     held words (FRSTloc's S stage is not decided): an unbound variable is
     still stored there."""
     t = deref(t)
@@ -5435,6 +5457,8 @@ def frozen_copy(t):
     t = deref(t)
     if getattr(t, 'frozen', False):
         return t
+    if isinstance(t, Var) and FREEZE_VARIABLE:
+        return FrozenVar()
     if isinstance(t, Cons):
         c = _struct_copy(t, {})
         f = Cons(c.args[0], c.args[1])      # c may be shared: the mark is on this cell only
@@ -5463,6 +5487,8 @@ def melted_copy(t, seen):
     number, string or object too.  A list or stack vector that is not
     frozen is refused before this (op_melt, F6-25)."""
     t = deref(t)
+    if isinstance(t, FrozenVar):
+        return Var()
     if isinstance(t, Cons) and getattr(t, 'frozen', False):
         u = Cons(t.args[0], t.args[1])
         return _struct_copy(u, seen)

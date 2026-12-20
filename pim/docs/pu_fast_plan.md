@@ -1857,10 +1857,13 @@ F6-26. **A frozen list is not read without melt** (owner, 2026-12-20).
 
 F6-27. **An unbound variable or a stack vector in a slot** (owner,
     2026-12-20). DONE for the unbound variable: refused, as the held words
-    refuse it (run); our classes were rewritten first. **Stopped for the
-    stack vector**: CAL's own text stores one (cal-esp ctree.esp:468
-    `:draw_tree(W!ctree_window, {"root"})` to astrnd.esp:70 `Node!name :=
-    Name`; gritem.esp:31), so kl0.py still stores it: open.
+    refuse it (run); our classes were rewritten first, and freeze/2 of an
+    unbound variable now gives a frozen term, as printed and as the held
+    words do (ICOT's scsi reset stores one). **Stopped for the stack
+    vector**: CAL's held source stores one (astrnd.esp:70, gritem.esp:31),
+    but only under the owner's decision 8 that a cut in a primary is local
+    to it; with TH p.244's method_cut it stores none (MEASURED). kl0.py
+    still stores it: open, with the question of the cut.
 
 F6-28. **A heap vector against a vector pattern: open, kl0.py unchanged**
     (owner, 2026-12-20: only if ICOT-compiled code confirms it). Nothing

@@ -1129,7 +1129,8 @@ class LiveMemory(unittest.TestCase):
             ('simpos##coordinator', 'part_of', [K.NIL, 0, K.Var()]),
             ('simpos##coordinator', 'unpeel', [K.NIL]),
             ('simpos##waiting_queue', 'append', [K.NIL, K.NIL, K.Var()]),
-            ('simpos##post_queue', 'kept', [K.NIL, K.Var()]),
+            ('simpos##post_queue', 'kept', [K.NIL, K.Var(), K.Var()]),
+            ('simpos##post_queue', 'given', [K.Atom('ours'), K.NIL, K.Var()]),
         ]
         for cid, name, args in cases:
             with self.subTest(pred='%s %s/%d' % (cid, name, len(args))):

@@ -101,7 +101,8 @@ class TestPseudoMultiPSI(unittest.TestCase):
         # 5380 -> 5386 (2026-12-19): espc.py's class constants are followed by
         # LOCelm, as held (5380 with espc.CLASS_LOC off)
         # 5386 -> 5463, F6-22 (2026-12-20): lists frozen in slots, post_queue a chain
-        self.assertEqual(r['steps'], 5463)
+        # 5463 -> 5465, F6-27 (2026-12-20): pmacs_request freezes its arguments (MEASURED: the old pin holds with the old class)
+        self.assertEqual(r['steps'], 5465)
 
     def test_memory_manager(self):
         r = pmp_run()

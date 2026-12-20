@@ -1052,7 +1052,7 @@ class Lock(object):
         if w[0] & 63 != FROZEN:
             return False
         mem, a, num = self.pu.mem, w[1], {}
-        todo = [(mem.get(a + 1), t)]
+        todo = [(mem.get(a + 1), Var() if isinstance(t, kl0.FrozenVar) else t)]
         while todo:
             e, x = todo.pop()
             x = deref(x)
@@ -1091,7 +1091,7 @@ class Lock(object):
             for i, e in enumerate(es):
                 mem[b + long + i] = e
             return (LIST if isinstance(x, Cons) else SVECT if long else 0x10 | n, b)
-        w, a = body(t), self.host(2)
+        w, a = body(Var() if isinstance(t, kl0.FrozenVar) else t), self.host(2)
         mem[a], mem[a + 1] = (INT, len(num)), w
         self.st[id(t)] = ((FROZEN, a), t)
         return (FROZEN, a)
@@ -2292,8 +2292,13 @@ attribute s := nil;
 :put(O,24,R) :- !, new_heap_vector(V,2), sv(V,_);
 :put(O,25,R) :- !, new_heap_vector(V,2), sb(V,_);
 :put(O,26,R) :- !, new_heap_vector(V,2), set_subvector(V,0,1,{[1]});
+:put(O,27,R) :- !, fz(_,F), melt(F,R);
+:put(O,28,R) :- !, new_heap_vector(V,2), fs(V,_), second(V,F), melt(F,R);
+:put(O,29,R) :- !, fz(_,F), O!s:=F, freeze([O!s,O!s],G), melt(G,[A|_]), melt(A,R);
 local
 ss(O,X) :- O!s := X;
+fz(X,F) :- freeze(X,F);
+fs(V,X) :- freeze(X,F), set_vector_element(V,1,F);
 s1(V,X) :- set_first(V,X);
 s2(V,X) :- set_second(V,X);
 sv(V,X) :- set_vector_element(V,1,X);
@@ -2319,7 +2324,7 @@ def run_freeze():
     ts, failed = espc.compile_text(FREEZE, 'simpos')
     assert not failed, failed
     out = []
-    for k in list(range(1, 8)) + list(range(11, 27)):
+    for k in list(range(1, 8)) + list(range(11, 30)):
         m = kl0.Machine(kl0.load_six(), max_steps=3000)
         for t in ts:
             m.lib.add(t)
@@ -2410,8 +2415,8 @@ PINS = [
     'on both sides, 13 refused on both sides, 14 refused on both sides, 15 refused on both sides, 16 '
     'refused on both sides, 17 refused on both sides, 18 refused on both sides, 19 refused on both '
     'sides, 20 refused on both sides, 21 refused on both sides, 22 refused on both sides, 23 refused '
-    'on both sides, 24 refused on both sides, 25 refused on both sides, 26 refused on both sides; '
-    '1016 instructions, 12200 held words, 560 distinct',
+    'on both sides, 24 refused on both sides, 25 refused on both sides, 26 refused on both sides, 27 '
+    '_, 28 _, 29 _; 1258 instructions, 14969 held words, 593 distinct',
     "a frozen list at ICOT's switches: JNLST refused 485, SWT operand 1, SWT pool 1, SWT refused 27",
     'held census: Diff 5, Gap 3, exception 102, failure 12, refused 161, step limit 1, success 246; '
     '522 of 522 end alike with no store refused; 28147 instructions of 97 kinds, 194951 held words, '
