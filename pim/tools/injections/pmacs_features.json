@@ -194,7 +194,7 @@
   {
    "name": "macro_not_recorded",
    "file": "psi/standin/editor_command_interpreter.esp",
-   "old": "recorded(I, X) :- I!recording == 1, !, I!macro := [X | I!macro];",
+   "old": "recorded(I, X) :- I!recording == 1, !, melt(I!macro, Macro), freeze([X | Macro], MacroF),\n        I!macro := MacroF;",
    "new": "recorded(I, _) :- I!recording == 1, !;",
    "expect": [
     "test_keyboard_macro",
@@ -214,8 +214,8 @@
   {
    "name": "bound_macro_ignored",
    "file": "psi/standin/editor_command_interpreter.esp",
-   "old": "input(I, X) :- bound_macro(I!macros, X, Keys), !, played(I, Keys);",
-   "new": "input(I, X) :- bound_macro(I!macros, X, Keys), fail, played(I, Keys);",
+   "old": "bound_macro(Macros, X, Keys), !, played(I, Keys);",
+   "new": "bound_macro(Macros, X, Keys), fail, played(I, Keys);",
    "expect": [
     "test_keyboard_macro_on_a_key"
    ]

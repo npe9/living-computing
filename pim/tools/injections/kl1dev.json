@@ -24,7 +24,7 @@
   {
    "name": "sweep_one_corner",
    "file": "psi/standin/coordinator.esp",
-   "old": "corner(Class, [window_sweep, S], X, Y) :- !,\n        Class!dialogue := [window_corner, S, X, Y];\n",
+   "old": "corner(Class, [window_sweep, S], X, Y) :- !,\n        freeze([window_corner, S, X, Y], DialogueF), Class!dialogue := DialogueF;\n",
    "new": "corner(Class, [window_sweep, S], X, Y) :- !,\n        Class!dialogue := [],\n        :put(S, {X, Y, 400, 300});\n",
    "expect": [
     "setUpClass"

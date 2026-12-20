@@ -126,7 +126,7 @@
     {
       "name": "print_nothing_kept",
       "file": "psi/standin/librarian.esp",
-      "old": "        #librarian!printed := [Text | #librarian!printed],\n",
+      "old": "        melt(#librarian!printed, Printed), freeze([Text | Printed], PrintedF),\n        #librarian!printed := PrintedF,\n",
       "new": "",
       "expect": [
         "test_t7_printed"

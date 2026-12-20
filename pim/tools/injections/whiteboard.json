@@ -118,7 +118,7 @@
   {
    "name": "debugger_from_wb_name_ignored",
    "file": "psi/standin/debugger.esp",
-   "old": "given(D, A, T) :- append(D!variables, [[A, T]], Vs), D!variables := Vs;",
+   "old": "given(D, A, T) :- melt(D!variables, Variables), append(Variables, [[A, T]], Vs),\n        to_slot(Vs, VariablesF), D!variables := VariablesF;",
    "new": "given(_, _, _);",
    "tests": [
     "psi/test_simpos_shell.py"

@@ -4743,6 +4743,9 @@ end.'''
         #      m7_console_move, m8_copy, test_win_pmacs_syntax x4); test_kl0
         #      SlotListSharing 2 FAIL; test_mendels 13 FAIL 4 ERROR,
         #      test_boot_route 1 FAIL 1 ERROR, test_tutorial setUpClass.
+        #   K4 since F6-22 (2026-12-20; resolve_value is gone): frozen_copy
+        #      takes the list uncopied, tools/injections/kl0_slot_lists.json
+        #      k4_frozen_uncopied, its observed set there.
         # 60 close: {16, 1}; the device process resigns its program and
         # dies (status nil); the boot process ends after its get
         m, s = self.b4_run(60)
@@ -4754,7 +4757,7 @@ end.'''
         self.assertEqual(s['r2'].codes(), [16, 0, 1, 1, 0xffffffff, 1234])
         # the device process goes back to see/2 on its input stream,
         # suspended, and the boot process is ready again: the ready queue
-        # kept it (step 3k's slot-store fix, kl0 resolve_value)
+        # kept it (step 3k's slot-store fix; a frozen list since F6-22)
         ((dp, _regs),) = m.saved.values()
         self.assertEqual((dp.cid, m.get_slot(dp, 'status')), ('simpos##process', K.Atom('suspended')))
 

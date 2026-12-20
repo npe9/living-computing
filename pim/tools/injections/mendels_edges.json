@@ -26,7 +26,7 @@
   {
    "name": "set_duplicates_kept",
    "file": "psi/standin/set.esp",
-   "old": "add_one(Set, X) :- in(X, Set!elements), !;\n",
+   "old": "add_one(Set, X) :- melt(Set!elements, Elements), in(X, Elements), !;\n",
    "new": "",
    "expect": [
     "test_edges_steps"

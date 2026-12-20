@@ -25,15 +25,9 @@
     {
       "name": "swept_size_ignored",
       "file": "psi/standin/coordinator.esp",
-      "old": "        Class!placement = [X, Y, W, H],\n        Class!placement := [];",
-      "new": "        Class!placement = [X, Y, _, _], W = 640, H = 480,\n        Class!placement := [];",
-      "expect": [
-        "test_frames",
-        "test_pmacs_window",
-        "test_t5_save_memory",
-        "test_t7_frames",
-        "test_t7_killed"
-      ]
+      "old": "Placement = [X, Y, W, H],\n",
+      "new": "Placement = [X, Y, _, _], W = 640, H = 480,\n",
+      "expect": ["test_frames", "test_pmacs_window", "test_t5_save_memory", "test_t7_frames"]
     },
     {
       "name": "save_words_changed",
@@ -88,8 +82,8 @@
     {
       "name": "post_queue_lifo",
       "file": "psi/standin/post_queue.esp",
-      "old": "        reverse(B, [], F), Queue!objects := F, Queue!back := [];",
-      "new": "        F = B, Queue!objects := F, Queue!back := [];",
+      "old": "linked(_, Last, Cell) :- set_second(Last, Cell);",
+      "new": "linked(Queue, _, Cell) :- set_second(Cell, Queue!root), Queue!root := Cell;",
       "expect": [
         "test_post_queue_order"
       ]

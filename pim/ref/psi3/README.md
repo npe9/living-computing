@@ -2138,7 +2138,7 @@ boot, 119.
   MDR2 is the value, the index comes from A[y] (15cc); a shared substring is
   {0f, bit offset << 27 | type << 24 | length}, {06, data} (162a-164a); a
   shallow choice becomes a frame when the general unify starts (68f0-6907;
-  47 times on the boot).
+  47 times on the boot before F6-22).
 - PLVAL has two rows (HELD: 0800 a reference to an unbound local cell, 0804
   a bound cell's word); that the nano tag 5 chooses is INFERENCE
   ('plval_one_row'), and only our espc cells show it. With
@@ -2151,7 +2151,9 @@ boot, 119.
 
 ### Injections, OBSERVED (`kl0_count.py --inject`, 2026-12-20)
 
-55, 42 caught. In brackets: the boot's instruction count at its stop.
+55, 42 caught. Run on commit 32f23c0b; after the merge of master and the
+three later stand-in fixes the plain run is the same, word for word
+(`--check`), so the table was not repeated. In brackets: the boot's instruction count at its stop.
 
 - **Caught on code ICOT's compiler made** (a paragraph method, the census,
   or a held class on the boot): trb_undo_off, trb_push_off, trb_reset_off,

@@ -55,8 +55,8 @@
   {
    "name": "context_pool_missing",
    "file": "psi/cal_esp.py",
-   "old": ":get_parsing_operator(C, W, P) :- :create(#operator_pool, P), C!pools := [{W, P} | C!pools];",
-   "new": ":get_parsing_operator(C, W, P) :- fail, :create(#operator_pool, P), C!pools := [{W, P} | C!pools];",
+   "old": ":get_parsing_operator(C, W, P) :- :create(#operator_pool, P), :set",
+   "new": ":get_parsing_operator(C, W, P) :- fail, :create(#operator_pool, P), :set",
    "expect": [
     "test_alg2",
     "test_commands",
@@ -158,8 +158,8 @@
   {
    "name": "framed_by_cut_form",
    "file": "psi/standin/coordinator.esp",
-   "old": "framed(Q) :- Q \\== 0, Q!frame == yes, Q!under = [cut | _];",
-   "new": "framed(Q) :- Q \\== 0, Q!under = [cut | _];",
+   "old": "framed(Q) :- Q \\== 0, Q!frame == yes, melt(",
+   "new": "framed(Q) :- Q \\== 0, melt(",
    "expect": [
     "test_halt",
     "test_route"
@@ -195,7 +195,7 @@
   {
    "name": "stop_watch_no_lap",
    "file": "psi/standin/debugger_stop_watch.esp",
-   "old": "W!laps := [{Message, Objects, Steps} | W!laps];",
+   "old": "melt(W!laps, Laps), freeze([{Message, Objects, Steps} | Laps], LapsF), W!laps := LapsF;",
    "new": "true;",
    "expect": [
     "test_stop_watch_laps"

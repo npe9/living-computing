@@ -96,7 +96,7 @@
   {
    "name": "handler_return_converts",
    "file": "psi/standin/kana_kanji_keyboard.esp",
-   "old": "        reading_of(Class!letters, R), taken(Class, W, R);\nkept_key(Class, _, pf#7)",
+   "old": "        melt(Class!letters, Letters), reading_of(Letters, R), taken(Class, W, R);\nkept_key(Class, _, pf#7)",
    "new": "        converted(Class);\nkept_key(Class, _, pf#7)",
    "expect": [
     "test_handler_kana_and_cancel"

@@ -225,7 +225,7 @@ kappa2 `KP_UPT.ESP`:124 and :131 (`69 02 00 00`, `69 01 00 00`), which
 set_font/4 needs (157 rows).
 
 A model hazard was found and handled in the stand-in. kl0 stores a vector
-in a slot as it is (`resolve_value` copies lists only). put/2's
+in a slot as it is (a list is frozen first since F6-22, 2026-12-20). put/2's
 `{Message}` held a variable bound to the message, and the binding was
 undone when put/2's process backtracked: kl1_message/2 was sent an
 unbound message (OBSERVED). `pmacs_request` keeps the one argument in a

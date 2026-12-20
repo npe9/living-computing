@@ -18,13 +18,9 @@
   {
    "name": "loc_set_copy",
    "file": "psi/kl0.py",
-   "old": "        t.vec.args[t.index] = deref(self.x[b])\n        self.nxt(code, off)",
-   "new": "        list(t.vec.args)[t.index] = deref(self.x[b])\n        self.nxt(code, off)",
-   "expect": [
-    "test_location_rows",
-    "test_repair_output",
-    "test_repair_stop"
-   ]
+   "old": "        t.vec.args[t.index] = (heap_value(self.x[b], 'set_location_element')",
+   "new": "        list(t.vec.args)[t.index] = (heap_value(self.x[b], 'set_location_element')",
+   "expect": ["test_location_rows", "test_repair_output", "test_repair_sancho", "test_repair_stop"]
   },
   {
    "name": "loc_read_off",

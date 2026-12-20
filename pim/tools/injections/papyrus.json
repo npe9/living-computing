@@ -121,8 +121,8 @@
   {
    "name": "cascade_remove_at_fails",
    "file": "psi/standin/cascade_index.esp",
-   "old": ":remove_at(I, L, Key) :- without(I!entries, Key, L, E), !, I!entries := E;",
-   "new": ":remove_at(I, L, Key) :- fail, without(I!entries, Key, L, E), !, I!entries := E;",
+   "old": ":remove_at(I, L, Key) :- melt(",
+   "new": ":remove_at(I, L, Key) :- fail, melt(",
    "expect": [
     "test_cascade_index"
    ]

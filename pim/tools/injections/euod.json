@@ -120,8 +120,8 @@
   {
    "name": "set_in_missing",
    "file": "psi/standin/set.esp",
-   "old": ":in(Set, X) :- in(X, Set!elements);",
-   "new": ":in_unused(Set, X) :- in(X, Set!elements);",
+   "old": ":in(Set, X) :- melt(",
+   "new": ":in_unused(Set, X) :- melt(",
    "expect": [
     "test_route",
     "test_set_put_contents_in",

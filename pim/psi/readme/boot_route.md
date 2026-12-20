@@ -323,7 +323,9 @@ restored by copy and checked clean with cmp (script: the session's
 - K3 `put_integer` not sign-extended (`u16`, as before):
   `test_step3k_b4` ERROR, `test_step3f_census_recipes` FAIL, `test_kl0`
   `test_census` FAIL, nothing else.
-- K4 `resolve_value` returns its argument dereferenced, uncopied:
+- K4 (until F6-22; now `k4_frozen_uncopied` in
+  `tools/injections/kl0_slot_lists.json`)
+  `resolve_value` returns its argument dereferenced, uncopied:
   `test_step3k_b4` ERROR, `test_step3j_supervisor` FAIL, nothing else.
 - K5 `request(Boot, release, P)` does nothing: `test_step3j_supervisor`
   FAIL, nothing else.

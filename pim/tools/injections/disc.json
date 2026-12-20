@@ -56,8 +56,8 @@
   {
    "name": "choice_window_at_origin",
    "file": "psi/standin/choice_window_with_no_execute.esp",
-   "old": "positioned([position(X, Y) | _], W) :- !, W!at := [X, Y];",
-   "new": "positioned([position(X, Y) | _], W) :- !, W!at := [0, Y];",
+   "old": "!, freeze([X, Y], AtF), W!at := AtF;",
+   "new": "!, freeze([0, Y], AtF), W!at := AtF;",
    "expect": [
     "test_choice_window_position",
     "test_display",

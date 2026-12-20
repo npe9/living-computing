@@ -68,7 +68,9 @@ most that.
   `test_trace_sees_every_cell`) the decoded-cell cache under a trace
   hook; injections S1-S3, D1, D2 OBSERVED in its docstring. K4 of
   `test_espc.py` (resolve_value uncopied) re-run, its observed set
-  written there. pypy3 (PyPy 8.1.1, Python 3.12) passes
+  written there; since F6-22 it is `k4_frozen_uncopied` in
+  `tools/injections/kl0_slot_lists.json`. The times above are from before
+  F6-22 and were not measured again. pypy3 (PyPy 8.1.1, Python 3.12) passes
   test_kl0, test_espc, test_boot_route, test_live, test_tutorial,
   test_mendels, test_mendels_drive, test_fep_bridge and test_kl1graph
   (the last four each skip their live PIMOS-checkpoint leg, as under python3 here:

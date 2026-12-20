@@ -64,11 +64,9 @@
   {
    "name": "change_item_not_stored",
    "file": "psi/standin/as_menu.esp",
-   "old": "        replaced(W!items, Id, New, Is), W!items := Is, :redraw(W);",
-   "new": "        replaced(W!items, Id, New, Is), :redraw(W);",
-   "expect": [
-    "test_port_steps"
-   ]
+   "old": "replaced(Items, Id, New, Is), to_slot(Is, ItemsF),\n        W!items := ItemsF, :redraw(W);",
+   "new": "replaced(Items, Id, New, Is), :redraw(W);",
+   "expect": ["test_port_replay", "test_port_steps"]
   },
   {
    "name": "resign_window_missing",
