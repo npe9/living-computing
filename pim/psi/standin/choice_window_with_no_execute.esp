@@ -67,7 +67,7 @@ before:typed(_, _);
 % :get_item_value(W, Key, ^V) -- the field's current value (OURS helper,
 % the getter of set_item_value/3; window.md §2.10 names get_item_value/3
 % USAGE).  LABEL: INTERPOLATED (selector USAGE; body OURS)
-:get_item_value(W, K, V) :- value_of(W!values, K, V);
+:get_item_value(W, K, V) :- melt(W!values, Vs), value_of(Vs, K, V);
 
 local
 

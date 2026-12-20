@@ -2031,7 +2031,9 @@ boot, 119.
    too; and a chain of heap vectors (paragraph's `list_index_buffer`). 53
    stand-ins freeze and melt; `post_queue` is the chain, so that adding
    stays one step. No held class and no program compiled from held source
-   was seen to store a list that is not frozen (STORESEEN).
+   stores a list that is not frozen, on the boot or in any app or tutorial
+   test (MEASURED: every refusal was logged). MENDELS freezes even its
+   initial values (data_class.esp:495).
    An unbound variable or a stack vector is refused by the held words too;
    kl0.py still stores those (the decision names lists). The census has
    192 such stores, all unbound (its arguments), counted as before; the
@@ -2149,28 +2151,34 @@ boot, 119.
 
 ### Injections, OBSERVED (`kl0_count.py --inject`, 2026-12-20)
 
-INJTOTAL In brackets: the boot's instruction count at its stop.
+55, 42 caught. In brackets: the boot's instruction count at its stop.
 
 - **Caught on code ICOT's compiler made** (a paragraph method, the census,
   or a held class on the boot): trb_undo_off, trb_push_off, trb_reset_off,
   r04_plain, v2t_own_value (get_at/7 only), utrvar_off, mar_tag_off and
-  jump1_4_off (census only), other_target (61,561, in a held pimfep class;
+  jump1_4_off (census only), other_target (63,271, in a held pimfep class;
   one instruction), the seeds seed_areg, seed_frame, seed_ycell, and the
   rules ends, cancel2 (the boot at 5), jmpf8, shl, sub1,
   alf_ovf, ADF3, TAG_TO_VALUE, END_DROPS_MSTK, MULTIWAY_JR,
   SPECIAL_DST_WRBF, PRIOR, cancelm.
 - **Caught only on cells our espc.py made**, so weaker evidence for the
-  microcode reading: same_tag_off (35,372), amask_off (35,374),
-  plval_one_row (1,307; the census only runs other words), commit_off (379), ststelm_index (522), rule:sr (303),
-  rule:LOAD_JR (307). The compiler's own six: espc_class_loc (245),
-  espc_try_f (312), espc_shallow (341), espc_local_dc (362), espc_gvct
-  (27,912), and espc_unsafe, which moves only the word count.
-- **Not caught, the words run** (boot counts): eq_value_only, JR_PLUS_N
-  (67), CASE_OLD_TDAR (43), SPECIAL_DST (7), ALU_CONST_EM2_SHARED (3).
-- **Not caught, no word of the rule runs on the boot**: carry, sra, alf_eq,
-  alf_lz, TDAR_HELD, ALU_CONST_EM1_SHARED, DR_WORDS, DR_SEL_WRBF; and
+  microcode reading: same_tag_off (36,031), amask_off (36,033),
+  plval_one_row (1,371; the census only runs other words), commit_off
+  (394), ststelm_index (537), rule:sr (318), rule:LOAD_JR (322), and
+  two new since F6-22: rule:TDAR_HELD (74, in FREEZE) and rule:ttv
+  (27,394). The compiler's own six: espc_class_loc (166), espc_try_f
+  (277), espc_shallow (356), espc_local_dc (377), espc_gvct (28,497), and
+  espc_unsafe, which moves only the word count.
+- **kl0.py's old behaviour, caught by the freeze / melt line** (held words
+  on our cells; the boot does not move): kl0_list_in_slot (cases 11-14: the
+  held words refuse, kl0.py does not), kl0_freeze_copies_heap (case 3).
+- **Not caught, the words run** (word counts of the boot before F6-22):
+  eq_value_only, JR_PLUS_N (67), CASE_OLD_TDAR (43), SPECIAL_DST (7),
+  ALU_CONST_EM2_SHARED (3).
+- **Not caught, no word of the rule was seen to run on that boot**: carry,
+  sra, alf_eq, alf_lz, ALU_CONST_EM1_SHARED, DR_WORDS, DR_SEL_WRBF; and
   VALUE_TO_TAG, which this run replaces by its own reading
-  (v2t_own_value). These runs are no evidence for any of the 14.
+  (v2t_own_value). These runs are no evidence for any of the 13.
 
 The espc rules' unit tests (`psi/test_espc.py`), each flag off: TRY_KIND and
 LOCAL_CUT fail TryKind.test_standins; VEC_SIZED fails

@@ -1818,7 +1818,7 @@ F6-22. **No list is stored in a slot** (owner, 2026-12-20, "Do
     53 stand-ins, by freeze before the store and melt after the read
     (kappa2 97 places, MENDELS, paragraph), post_queue by a chain of heap
     vectors (paragraph's list_index_buffer); the boot has 0 stores refused
-    and the same quiet point. CASESSEEN
+    and the same quiet point. No held class or app stores an unfrozen list.
 
 F6-23. **An unbound variable against an integer: no change** (owner,
     2026-12-20; FINDING 2, open). The order follows from a reading of
