@@ -1806,10 +1806,24 @@ F6 twelfth milestone (2026-12-19; `ref/psi3/README.md` "Twelfth
     for both sides; of 530 held census methods 433
     end as kl0.py ends with nothing stepped over, and 89 more only with a
     store the held words refuse taken from the model.
-    Open owner questions: (a) kl0.py and the stand-ins store lists in
-    slots, which the held words and TM-388 refuse; (b) an unbound variable
-    against an integer (F6-4's reading (b) now has a run); (c) kl0.py's
-    switch target for strings, floats and objects.
+    The three questions it raised are decided below (F6-22 to F6-24).
+
+F6-22. **No list is stored in a slot** (owner, 2026-12-20, "Do
+    recommended"; ref/psi3/README.md FINDING 1). TM-388 (PDF p110, p138)
+    and the held words (137f, 138f: exception 682c, code 2) agree. The
+    stand-ins that did it are rewritten in a form the held words accept,
+    ICOT's own where held source shows one; kl0.py refuses the store. A
+    held class or a running app that stores one is reported, not
+    rewritten: it would be evidence against the rule.
+
+F6-23. **An unbound variable against an integer: no change** (owner,
+    2026-12-20; FINDING 2, open). The order follows from a reading of
+    tag2v that is an INFERENCE; kl0.py keeps its own.
+
+F6-24. **JNC / JNVCT / JNLST on a string, float, object or heap vector**
+    (owner, 2026-12-20; FINDING 3): kl0.py follows the held words only
+    where ICOT-compiled code confirms it, case by case; elsewhere kl0.py
+    stays and the finding stays open.
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
