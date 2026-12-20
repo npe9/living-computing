@@ -481,8 +481,13 @@ PARAM_PLAIN.update((0x8c + k, (n, 0)) for k, n in enumerate(
 PARAMS = dict((a, v) for a, (_n, v) in PARAM_PLAIN.items())
 GSEB = PARAMS[0xb6]
 # [a0]: the CSP's table names it pmp_pes; PIMM.PARAM has no such line:
-# OURS, {INT, 0} (20e7 reads it into W1a, the foster parent's cell 15).
-PARAM_A0 = (pimm.INT, 0)
+# {INT, 1}, as the held CSP's initialize writes it (psi/csp_after_start.py
+# INIT_A0, pinned by check_init; HELD value, OURS placement, as peno): 20e7
+# reads it into W1a, the foster parent's cell 15, the node count
+# current_node gives.  It was OURS {INT, 0} until F4's thirty-third
+# milestone: with 0, PIMOS's system_timer_manager made an empty vector of
+# timers (boot/0 199290918).  F4 injection 'pmp_pes_zero'.
+PARAM_A0 = (pimm.INT, 1)
 # [b4]: sspb, the suspension stack base (the first noting, 3a3c-3a3f, and
 # suspend, 1c60-1c63, read it); 3a3f makes R17 (ssp) := [b4] - 1, the
 # empty stack; 1c64 tests [b4] above R17.  Discriminated only as 'not

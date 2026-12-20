@@ -234,3 +234,13 @@ Pinned in `FINDINGS`.
   MRB-on key with a contract.
 - The R03 of `module_entry` before the last pair.
 - Re-run every kind at a shape the boot reaches.
+
+## Answered by F4's thirty-third milestone (2026-12-19)
+
+- hash_on_constant through a REF: the S stage dereferences (X_TDAR_DEREF,
+  as switch_on_constant; OBSERVED on ipl:boot/0, INFERENCE as a reading).
+  Cases 30 and 32 are equal, 29 differs only in R19 (STALE in this suite).
+- `code` and `module` on an operand of another tag start at the entry
+  (f4_count S_OTHER_AT_ENTRY).
+- predicate_to_code case 20 (a MOD through a REFo): the held row 0dc3 keeps
+  the REFo's cell; pimf freed it until `bo_refo_code_off`'s rule.

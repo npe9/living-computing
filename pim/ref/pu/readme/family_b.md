@@ -1037,3 +1037,9 @@ KNOWN_UNEQUAL, and no other injection moved.
 - new_string past 7 cells (1f07 shift_left, 1f08 prior, 1f0a's goto jr).
 - An MRB-on long vector in b_vector (VPIM's copy).
 - set_vector_element's R03 tag issue (structs.py), left to its owner.
+
+## Moved by F4's thirty-third milestone (2026-12-19)
+
+b_vector on a short vector with its MRB on: pimf follows the held words
+(no copy; VPIM copies), OBSERVED on ipl:boot/0, so the two FINDING cases
+are equal. The injection is `model_b_vector_copy`.

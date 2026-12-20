@@ -777,6 +777,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       PV a = fromMaybe(pvNone, as1s);
       if (cnd == 4) s = s | sb(49);                                   // no rule
       else if (aluStale) c = CStale;                          // before the rule, as evaluate
+      else if (cnd == 1 && wCnd1NoAdd(rdg, upc) && fALF(x) > 1) c = cvOf(False);   // pu.CND1_NOADD_WORDS: no add / subtract, no carry
       else if (cnd == 1 && wCnd1(rdg, upc)) begin                    // RULES['cnd1_scoped'] 'carry', pu.CND1_WORDS
         if (!isValid(seen) || fALF(x) > 1) s = s | sb(50);
         Bit#(33) sum = zeroExtend(al.a.v) + zeroExtend(al.b.v);
@@ -985,6 +986,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (!isValid(nw[wMDR2]) && !wKeepMdr2(rdg, upc)) nw = setW(nw, wMDR2, pvStale);   // CANCEL_KEEP_MDR2_WORDS
       end
       else if (ccf == 'h04) begin end                             // wait
+      else if (ccf == 'h1b && wEcrWrite(rdg, upc)) begin          // pu.ECR_WRITE_WORDS: MDR2 at MAR2
+        wrt = True; mar = wMAR2; mdr = wMDR2;
+      end
       else s = s | sb(70);                                    // CCF not modelled
     end
     PV ma = wr[mar];
@@ -1102,7 +1106,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     if (j == 1 && (kind == 1 || kind == 3 || kind == 4)) begin
       if (kind == 1 && em[2] == 1 && wMultiwayJr(rdg, upc)) begin      // pu.MULTIWAY_JR_WORDS: goto jr
         if (jr.k != KVal) s = s | sb(88);
-        else target = target | (wMultiwayJr5(rdg, upc) ? zeroExtend(jr.v[4:0])     // pu.MULTIWAY_JR5_WORDS (4848)
+        else target = target | (wMultiwayJr6(rdg, upc) ? zeroExtend(jr.v[5:0])     // pu.MULTIWAY_JR6_WORDS (4477, 4043)
+                              : wMultiwayJr5(rdg, upc) ? zeroExtend(jr.v[4:0])     // pu.MULTIWAY_JR5_WORDS (4848)
                                                        : zeroExtend(jr.v[3:0]));
       end
       else if (kind == 1 && em[2] == 1) s = s | sb(88);         // S2b multiway

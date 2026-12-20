@@ -194,8 +194,9 @@ class TestImpl(unittest.TestCase):
         # the console break table: the CSP writes it at (10 : N), not at N
         self.assertEqual({a: got.get(a) for a in brk}, {a: None for a in brk})
         self.assertEqual({a: got.get(0xa0000000 + a) for a in brk}, {a: (0, v) for a, v in brk.items()})
-        # a0 (pmp_pes): the CSP writes 1, u3_goals' OURS PARAM_A0 is 0
-        self.assertEqual((got[0xa0], U.PARAM_A0), ((0, 1), (0, 0)))
+        # a0 (pmp_pes): the CSP writes 1; u3_goals' PARAM_A0 is the same
+        # value since F4's thirty-third milestone (it was an OURS 0)
+        self.assertEqual((got[0xa0], U.PARAM_A0), ((0, 1), (0, 1)))
         # ihp (10 : 4a) as PIMM.PARAM writes it, 16'E0000000 (ipl puts the image's end)
         self.assertEqual(got[0xa000004a], (0, 0xe0000000))
 

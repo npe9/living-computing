@@ -107,7 +107,7 @@ CASES = {'scsi_init': INIT, 'scsi_where': WHERE}
 # OBSERVED (2026-12-06): kind -> (cases, equal, distinct held words run)
 # the four second-milestone kinds: (cases, equal, class-equal, held words)
 PIN = {'scsi_abort': (6, 3, 3, 53),
-       'scsi_bus_reset': (5, 2, 2, 42),
+       'scsi_bus_reset': (5, 2, 2, 43),        # F4 33rd: one more held word run (was 42)
        'scsi_command': (41, 0, 37, 373),
        'scsi_init': (16, 15, 44),      # F4 16th: + the f4p refill case (pimf sized refill at size 4; was 14)
        'scsi_reset': (7, 3, 4, 42),

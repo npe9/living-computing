@@ -88,7 +88,17 @@ SLIT_TESTERS = {'create_shoen', 'create_profiling_shoen', 'apply', 'apply_spying
 # (u3e 1150 execute, 1150.1 proceed at cell 201): these routines take the
 # flag themselves (execute_slit, proceed_slit)
 SLIT_ARMS = {'execute', 'proceed', 'enqueue_goal', 'execute_external',
-             'suspend'}     # (F4 thirty-first milestone: suspend_1c08's own test)
+             # (thirty-third: OBSERVED ipl:boot/0 199292911, HELD 415 words
+             # .. 4c10 4c11 4c18 4c19 4c12 ..: the event leaves it as it is)
+             'enqueue_goal_external',
+             # (its own test, on pstr: the packet bit the same words,
+             # thirty-third, OBSERVED ipl:boot/0 199342872)
+             'apply',
+             # (its suspension with the event pending: 199294507; the direct
+             # arm still raises on pstr, f4.py)
+             'enqueue_goal_to_processor',
+             'suspend',     # (F4 thirty-first milestone: suspend_1c08's own test)
+             'enqueue_goal_with_priority'}  # (thirty-third: its own test, pstr bit 18)
 
 
 class Unreached(Exception):
@@ -281,6 +291,7 @@ class Machine:
         h = self.R(0x1a)
         c = h[1]
         nxt = self.M(c)
+        self.last_pop2_refilled = nxt[0] == ATOM
         if nxt[0] == ATOM:
             if 'r1a_refill_off' in INJECTED:
                 raise Unreached('R1a empty: the refill not modelled')
@@ -418,9 +429,17 @@ def put_structured_constant_31db(m):
             # write seen on the held words)
             w = (w[0] | 1, w[1])
             m.setM(m.label(), w)
+        elif w[0] == REF and 'psc_refo_off' not in INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 191744620, HELD
+            # 31db 31dc): a REFo (the module's constant not yet bound): as
+            # the structure above.  Injection 'psc_refo_off'
+            w = (REF | 1, w[1])
+            m.setM(m.label(), w)
         else:
             raise Unreached('put_structured_constant of %s: the MRB-off arm not run' % fmt(w))
     m.setA(m.x, w)
+    if 'xr_proceed_off' not in INJECTED:
+        xr_carry(m)                 # (31db / 31dc write no XR)
 
 
 @routine('put_vector_N')
@@ -485,6 +504,12 @@ def read_eagerly_1ce2(m):
             if w[0] & ~1 != REF or m.M(w[1])[0] & ~1 == 0x32:
                 raise Unreached('read_eagerly: a noted %s holding %s (1cf3, an EXREF), not run'
                                 % (fmt(w), fmt(m.M(w[1])) if w[0] & ~1 == REF else '-'))
+        if 'read_eagerly_w10_off' not in INJECTED:
+            # F4 thirty-third milestone: 1ce8 W10 := R17 + 1, 1cec W10 :=
+            # W10 - 1 per stack entry down to [b4] (mekbn rtl), so W10 ends
+            # {INT, [b4]}; OBSERVED on 97 walks (0 and 1 entries).
+            # INFERENCE, word-scoped.  Injection 'read_eagerly_w10_off'
+            m.w10 = (INT, lo)
 
 
 @routine('put_list')
@@ -514,6 +539,12 @@ def write_atom_31c8(m):
 
 @routine('write_integer')
 def write_integer_31c7(m):
+    if m.c24 & 0x800000 and 'write_int_no_sign' not in INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199288572, HELD
+        # 31c7): the 24-bit constant sign-extended, as put_integer's 16-bit
+        # one.  Injection 'write_int_no_sign' (the old raise)
+        sp_write(m, (INT, m.c24 | 0xff000000))
+        return
     if m.c24 & 0x800000:
         raise Unreached('write_integer: a negative constant')
     sp_write(m, (INT, m.c24))
@@ -596,6 +627,18 @@ def set_marked_variable_318d(m):
 def try_me_else_216a(m):
     """R11 := {REFo, the alternative} (HELD 38)"""
     m.setR(0x11, (REF, m.label()))
+    xr_carry(m)
+
+
+def xr_carry(m):
+    """decision 34's shadow carried: the arm writes no XR.  F4 thirty-third
+    milestone (read at ipl:boot/0 192088215, wait_value 3544: the execute's
+    4cc2 'XR <- {.., R04}', then try_me_else 216a, wait_vector_N 39e0 39e5
+    39e1 and read_variable_without_deref 345a-345c, none of which writes
+    XR).  INFERENCE (mekbn), compared with the held XR at every boundary.
+    Injection 'xr_carry_exec_off'"""
+    if 'xr_carry_exec_off' not in INJECTED:
+        m.xr = m.xr_prev
 
 
 def reduction_end(m):
@@ -640,10 +683,15 @@ def execute_4cc0(m):
         # 1c31 1c32 4cf6 4cf7 4d02 4d00 4d01 4cd4 4c11 4c12 4c25-4c28 4c2d
         # 4c2e 4c13-4c15, the same path: crr - 2 negative, R15 := ffffffff.
         # Injection 'exec_runout0_off')
-        if crr[1] not in (1, 2, M32) and not (crr[1] == 0 and 'exec_runout0_off' not in INJECTED):
+        # (any negative crr, the sign 4cc1 takes: -4 OBSERVED ipl:boot/0
+        # 30492138, F4 thirty-third milestone, HELD 33 words.  Injection
+        # 'exec_runout_neg4_off')
+        if crr[1] not in (1, 2, M32) and not (neg and 'exec_runout_neg4_off' not in INJECTED) and not (crr[1] == 0 and 'exec_runout0_off' not in INJECTED):
             raise Unreached('execute: crr %d at the run-out, not run' % crr[1])
         return execute_slit(m, runout=True)
     m.setR(0x15, (crr[0], (crr[1] - 2) & M32))
+    if 'xr_carry_exec_off' not in INJECTED:
+        m.xr = (COD, (m.pc + 1) & M32)      # 4cc2 (xr_carry)
     m.jump(m.label())
 
 
@@ -824,8 +872,15 @@ def enqueue_goal_external_4c0d(m):
     # F4 fourteenth milestone (OBSERVED, ipl:boot0 1700: 4c0d 4c2f 4c30,
     # 17 words): a filled cache field is taken as execute_external's is.
     # Injection 'egx_cached_off'
+    if m.s.flags.get('slit_check') and 'egx_slit_off' in INJECTED:
+        raise Unreached('enqueue_goal_external: a slit event pending, its event arm not run')
     code = external(m, cached='egx_cached_off' not in INJECTED)
     enqueue(m, m.x, code)
+    if 'egx_w10_off' not in INJECTED:
+        # F4 thirty-third milestone: 4c12 'W10 <- MAR1' (mekbn rtl), the
+        # code address {COD, code} 4c26 writes into cell 12; OBSERVED on 33
+        # steps.  INFERENCE, word-scoped.  Injection 'egx_w10_off'
+        m.w10 = (COD, code)
 
 
 HPR = 0xa0000014           # (10 : 14), the CSP's 'hpr' (csp_system_address_table)
@@ -837,6 +892,50 @@ def prio_entry(m, prio):
     """the goal stack entry of a priority: gseb + (prio >> gsesh) * 4
     (4d38-4d3e, HELD 1142; VPIM s_GetEntryPosition, 4-cell entries)"""
     return (m.M(GSEB_CELL)[1] + ((prio & M32) >> m.M(GSESH_CELL)[1] << 2)) & M32
+
+
+def entry_links_ok(m, e, c):
+    """link_entry below runs for the empty entry E, the current entry C"""
+    if e < c and 'entry_below_event' not in INJECTED:
+        return True
+    return not m.s.w1f[1] & PSTR_HIGH_PRIO
+
+
+def link_entry(m, e, c):
+    """4d21-4d37, a goal just pushed on the empty entry E (not C, the
+    current goal's), VPIM f_PushGoalToStackWithPriority_Sub's cases
+    (HELD-SOURCE for the algorithm):
+      E above C (4d22 goes to 4d24), no higher entry yet (2.a): pstr |=
+        bit 16 and slit_check (the event: 4d25), hpr := {REFo, E}, [E + 1]
+        := {REFo, C}, [C + 2] := {REFo, E} (4d2a-4d2c);
+      E below C (4d23 -> 4d2d, F4 thirty-third milestone, (1.c)): no event;
+        E goes into the list below C in order: down the lower links (cell
+        1) while the next entry is above E (4d2f-4d31), then [E + 1] := the
+        next lower one, [E + 2] := the one above, and their links to E
+        (4d32-4d37).
+    4d22 is 'goto 4d24 if' 4d21's own condition, C - E negative (CNDF 3 on
+    4d1c's YR).  Until the thirty-third milestone ref/pu did not form that
+    condition (4d21 is a JMPF 1 word: pu.J1_CNDF_WORDS) and 4d22 tested the
+    'E empty' of 4d20, so an entry below C took the event arm and ran
+    before the goals above it: wrong against VPIM, found at ipl:boot/0
+    191749261.  Injection 'entry_below_event' (the old reading)"""
+    if e < c and 'entry_below_event' not in INJECTED:
+        hi, lo = c, m.M(c + 1)
+        while lo[0] == REF and lo[1] > e:
+            hi, lo = lo[1], m.M(lo[1] + 1)
+        m.setM(e + 1, lo)
+        m.setM(e + 2, (REF, hi))
+        m.setM(hi + 1, (REF, e))
+        if lo[0] == REF:
+            m.setM(lo[1] + 2, (REF, e))
+        return
+    if m.s.w1f[1] & PSTR_HIGH_PRIO:
+        raise Unreached('a goal enqueued on entry %08x with a higher entry waiting (4d26), not run' % e)
+    m.setM(HPR, (REF, e))
+    m.setM(e + 1, (REF, c))
+    m.setM(c + 2, (REF, e))
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_HIGH_PRIO)
+    m.s.flags['slit_check'] = True
 
 
 @routine('enqueue_goal_with_priority')
@@ -856,7 +955,9 @@ def enqueue_goal_with_priority_4c5c(m):
     if prio is None or prio[0] != INT:
         raise Unreached('enqueue_goal_with_priority: priority %s, the dereference call 4caa not run'
                         % fmt(prio))
-    if m.s.flags.get('slit_check'):
+    if m.s.flags.get('slit_check') and (m.s.w1f[1] & 1 << 18 or 'egp_slit_off' in INJECTED):
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 13395143): 4c92
+        # tests pstr bit 18 and returns on it clear.  Injection 'egp_slit_off'
         raise Unreached('enqueue_goal_with_priority: a slit event at 4c60 (4c92) not run')
     arity = m.M(m.pc + 1)[1] >> 24
     g = m.R(0x10)
@@ -882,16 +983,20 @@ def enqueue_goal_with_priority_4c5c(m):
     nonempty = old != NIL and not same
     if nonempty and 'egp_nonempty_off' in INJECTED:
         raise Unreached('enqueue_goal_with_priority: a non-empty entry %08x not run' % e)
-    # F4 twenty-first milestone (OBSERVED ipl:boot/0 61258, HELD 45 words
-    # 4c5c-4c66 4d1a-4d25 4d2a-4d2c, E below C): the held words compare E
-    # with C only for equality (4d1c); an entry below the current takes the
-    # same arm (4d22's pstr test, 4d24 / 4d25, 4d2a-4d2c).  The raise was an
-    # OURS caution.  Injection 'egp_below_raise' (the old raise)
+    # F4 twenty-first milestone, corrected in the thirty-third (ipl:boot/0
+    # 61258, E below C): the goal goes into the list below C, no event
+    # (link_entry).  Injection 'egp_below_raise' (the raise before both)
     if (prio[1] & M32) >> m.M(GSESH_CELL)[1] < (m.R(0x12)[1] & M32) >> m.M(GSESH_CELL)[1] \
             and 'egp_below_raise' in INJECTED:
         raise Unreached('enqueue_goal_with_priority: an entry below the current (4d23) not run')
+    if 'egp_w10_off' not in INJECTED:
+        # F4 thirty-third milestone: W10 := the label as an INT, as
+        # enqueue_goal's 4c00 (4c26 writes {COD, W10} into cell 12);
+        # OBSERVED on 4 steps (ipl:boot/0 13382322 .., 155065002: {INT,
+        # e00027b2}).  INFERENCE, word-scoped.  Injection 'egp_w10_off'
+        m.w10 = (INT, m.label())
     w1f = m.s.w1f
-    if w1f[1] & PSTR_HIGH_PRIO and not same and not nonempty:
+    if not same and not nonempty and not entry_links_ok(m, e, c):
         raise Unreached('enqueue_goal_with_priority: an existing higher entry (4d26) not run')
     m.setM(a, (GOAL, arity))
     m.setM(a + 12, (COD, m.label()))
@@ -900,10 +1005,13 @@ def enqueue_goal_with_priority_4c5c(m):
     m.setM(a + 15, old)
     nxt = m.R(0x1b)
     link = m.M(nxt[1])
-    if link[0] == ATOM:
-        raise Unreached('enqueue_goal_with_priority: the R1b refill 3350 not run')
+    if link[0] == ATOM and link != NIL:
+        raise Unreached('enqueue_goal_with_priority: an R1b link %s not run' % fmt(link))
     m.setR(0x10, nxt)                    # 4c2e MAR1 := R1b, 4c62 R10 := MAR1: the tag as R1b holds it (u3_goals prio: REFo)
-    m.setR(0x1b, link)
+    if link == NIL:
+        refill_records(m)                # 3350, as elsewhere (INFERENCE here until a run takes it)
+    else:
+        m.setR(0x1b, link)
     if same:
         m.setR(0x14, (HOOK, a))
         crr = m.R(0x15)
@@ -921,11 +1029,10 @@ def enqueue_goal_with_priority_4c5c(m):
         m.npc = m.pc + 2
         return
     if 'egp_no_links' not in INJECTED:
-        m.setM(HPR, (REF, e))
-        m.setM(e + 1, (REF, c))
-        m.setM(c + 2, (REF, e))
-    m.s.w1f = (w1f[0], w1f[1] | PSTR_HIGH_PRIO)
-    m.s.flags['slit_check'] = True
+        link_entry(m, e, c)
+    else:
+        m.s.w1f = (w1f[0], w1f[1] | PSTR_HIGH_PRIO)
+        m.s.flags['slit_check'] = True
     crr = m.R(0x15)
     m.setR(0x15, (crr[0], (crr[1] - 1) & M32))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
@@ -962,8 +1069,25 @@ def execute_slit(m, code=None, runout=False):
     g = m.R(0x10)
     a = g[1]
     m.setM(a, (GOAL, n))
-    for i in range(n):
-        m.setM(a + 1 + i, m.A(i))
+    if n > 11 and 'exec_slit_long_off' not in INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 192547596, arity
+        # 12, HELD 56 words .. 1c35 x10 1c36 1c37 1c38-1c3e 1c40 332c 332d
+        # 1c3b 1c3c 1c30-1c32): A0..A9 into the cells, the arguments from
+        # A10 into a vector record off f(n - 10)p, cell 11 := it, as
+        # suspend's.  Only 12 run.  Injection 'exec_slit_long_off'
+        # (14: 199332944, 1c42 -> 3334; 13 and 15 by the same multiway,
+        # INFERENCE.  Injection 'exec_slit_long14_off')
+        if n != 12 and (not 13 <= n <= 15 or 'exec_slit_long14_off' in INJECTED):
+            raise Unreached('execute: %d arguments at the run-out, not run' % n)
+        for i in range(10):
+            m.setM(a + 1 + i, m.A(i))
+        v = m.pop2() if n == 12 else m.popn(n - 10)
+        m.setM(a + 11, (VECT0 + 2 * (n - 10), v))
+        for i in range(10, n):
+            m.setM(v + i - 10, m.A(i))
+    else:
+        for i in range(n):
+            m.setM(a + 1 + i, m.A(i))
     if n == 0 and 'exec_slit_zero_off' not in INJECTED:
         # F4 sixteenth milestone (decision 19's idle goal, execute 0 to 202,
         # with the wake set; HELD 31 words): 1c2d's test leaves the copy loop
@@ -1019,13 +1143,17 @@ def proceed_slit(m):
     current entry's cell is written only when it is left).  VPIM
     f_HigherPriorityGoal + i_DequeueNewGoal (HELD-SOURCE for the algorithm)."""
     pstr = m.s.w1f[1]
-    if pstr == 1 << 20:
+    # (bit 16 too, a goal above waiting: the packets first, then the switch:
+    # 199930397; injection 'pk_high_off')
+    if pstr == 1 << 20 or pstr == 1 << 20 | PSTR_HIGH_PRIO and 'pk_high_off' not in INJECTED:
         # F4 twelfth milestone: the packet event arm (shoen.packet_event_arm)
         return shoen.packet_event_arm(m)
     if pstr == 1 << 19:
         # F4 sixteenth milestone: the network receive, then the packet arm
         # (shoen.network_event_arm; decision 20's OURS wake sets bit 19)
         return shoen.network_event_arm(m)
+    if pstr == shoen.PSTR_ALARM:
+        return shoen.alarm_event_arm(m)
     if pstr & PSTR_PROCEED_TESTED:
         raise Unreached('proceed: pstr %08x, an event arm of 21d8-21ed not run' % pstr)
     if not pstr & PSTR_HIGH_PRIO:
@@ -1041,6 +1169,20 @@ def proceed_slit(m):
     c = prio_entry(m, m.R(0x12)[1])
     if 'switch_no_save' not in INJECTED:
         m.setM(c, m.R(0x14))
+    low = m.M(c + 1) if m.R(0x14)[0] & ~1 == ATOM else NIL
+    if low[0] == REF and 'slit_unlink_off' not in INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199532832, HELD ..
+        # 22e0 22e4 21cb-21d3 22e5 ..): the entry left is empty (R14 nil) and
+        # has a lower one: it is taken out of the middle of the links
+        # ([E + 1] := the lower, [the lower + 2] := E), its cells := nil.
+        # Injection 'slit_unlink_off'
+        up = m.M(c + 2)
+        m.setM(c, NIL)
+        m.setM(c + 1, NIL)
+        m.setM(c + 2, NIL)
+        if up[0] == REF:
+            m.setM(up[1] + 1, low)
+        m.setM(low[1] + 2, up)
     h = m.M(HPR)
     if h[0] != REF:
         raise Unreached('proceed: hpr %s' % fmt(h))
@@ -1061,6 +1203,13 @@ def empty_arm(m):
     link) := nil, and the lower entry L's higher link L + 2 := nil (21c6-
     21ca); L's top goal dispatched (R14 := L's stack).  hpr is left as it
     was.  The lowest entry (no lower link) is not run."""
+    top = empty_unlink(m)
+    m.setR(0x10, top)
+    dispatch(m, top[1])
+
+
+def empty_unlink(m):
+    """21b2-21ca, the unlinking part of empty_arm -> the lower entry's top"""
     if m.s.w1f[1] & PSTR_HIGH_PRIO:
         raise Unreached('the empty arm with pstr bit 16 set (21b4) not run')
     c = prio_entry(m, m.R(0x12)[1])
@@ -1074,20 +1223,34 @@ def empty_arm(m):
     top = m.M(low[1])
     if top[0] != HOOK:
         raise Unreached('the empty arm: the lower entry %08x holds %s' % (low[1], fmt(top)))
-    m.setR(0x10, top)
-    dispatch(m, top[1])
+    return top
 
 
 @routine('execute_external')
 def execute_external_4cdc(m):
     reduction_end(m)
-    if m.s.flags.get('slit_check') and m.M(m.label())[0] == DREF:
+    cached = m.M(m.label())[0] == DREF
+    if m.s.flags.get('slit_check') and cached and 'eex_slit_cached_off' in INJECTED:
         raise Unreached('execute_external: the slit event pending with the cache filled'
                         ' (4c30\'s return, then 4cdf) not run')
     code = external(m, cached=True)
     if m.s.flags.get('slit_check'):
+        if cached and 'eex_slit_cached_w10_off' not in INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 195463547, HELD
+            # 44 words 4cdc 4c2f 4c30 4cdd-4cdf 4ce4 4ce5 ..): the cached
+            # code, then the same requeue; W10 := {COD, code}.  Injections
+            # 'eex_slit_cached_off' (the old raise), 'eex_slit_cached_w10_off'
+            m.w10 = (COD, code)
         return execute_slit(m, code)
     crr = m.R(0x15)
+    if (crr[1] <= 2 or crr[1] & 0x80000000) and 'eex_runout_off' not in INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 62354854, crr 1,
+        # HELD 43 words 4cdc 4c2f 4c30 4cdd-4ce3 4cf2 4cf4 ..): 4cde takes
+        # the sign as execute's 4cc1: the run-out, the goal requeued, W10
+        # := {COD, code} (4ce3).  Injection 'eex_runout_off' (crr - 2, the
+        # code)
+        m.w10 = (COD, code)
+        return execute_slit(m, code, runout=True)
     # F4 twenty-second milestone (OBSERVED MODEL-STARTED, f4_segments 1282
     # +3105 and 2023 +2365: an INTo crr, held 00:..): crr - 2 keeps the
     # tag, as proceed's.  Injection 'eex_crr_goal' (GOAL always)
@@ -1152,6 +1315,12 @@ def proceed_216c(m):
     a = top[1]
     m.setR(0x10, top)
     m.setR(0x16, (INT, m.R(0x16)[1] - 1))
+    if m.M(a + 14) == m.R(0x13) and m.M(a)[1] <= 11 and 'xr_proceed_off' not in INJECTED:
+        # F4 thirty-third milestone (read at ipl:boot/0 199794791, wait_value
+        # 3544 after proceed, try_me_else and put_structured_constant): 2224
+        # 'XR <- W1f', the pstr word.  INFERENCE (mekbn), compared with the
+        # held XR at every boundary.  Injection 'xr_proceed_off'
+        m.xr = m.s.w1f
     dispatch(m, a)
 
 
@@ -1184,7 +1353,27 @@ def dispatch(m, a, fp_done=False):
         # R1a := {VECT0x, b}), not on a (10 : k) list.  Injection
         # 'goal_ext2_off'
         j = n - 10
-        if ext[0] != VECT0 + 2 * j or j not in (2, 3) \
+        if ext[0] == VECT and 'goal_ext_long_off' not in INJECTED:
+            # (17 and more: a long vector, its body the rest; both collected,
+            # 30bc-30c4; F4 thirty-third milestone, OBSERVED ipl:boot/0
+            # 200188885 (17), 200188960 (18).  Injection 'goal_ext_long_off')
+            from bodies import collect_long_vector
+            body = m.M(ext[1])[1]
+            for i in range(10):
+                m.setA(i, m.M(a + 1 + i))
+            for i in range(j):
+                m.setA(10 + i, m.M(body + i))
+            collect_long_vector(m, ext)
+            m.jump(code[1], code[0])
+            return
+        # (arity 14, a VECT4o, on (10 : 4): F4 thirty-third milestone, OBSERVED
+        # ipl:boot/0 199296942; injection 'goal_ext4_off')
+        # (15, a VECT5o: 199333899; injection 'goal_ext5_off'; 16, a VECT6o:
+        # 199455996, HELD .. 308e 3094 30a7 3097 3098; injection 'goal_ext6_off')
+        if ext[0] != VECT0 + 2 * j or j not in (2, 3, 4, 5, 6) \
+                or j == 6 and 'goal_ext6_off' in INJECTED \
+                or j == 4 and 'goal_ext4_off' in INJECTED \
+                or j == 5 and 'goal_ext5_off' in INJECTED \
                 or j == 2 and 'goal_ext2_off' in INJECTED:
             raise Unreached('dispatch: arity %d, the extension %s not run' % (n, fmt(ext)))
         for i in range(10):
@@ -1299,6 +1488,7 @@ import arith  # noqa: E402,F401  (F3 family (A): the integer built-ins)
 import vector  # noqa: E402,F401  (F3 family (B): the vector and string built-ins)
 import scsi  # noqa: E402,F401  (F3 family (D): the SCSI built-ins)
 import shoen  # noqa: E402,F401  (F3 family (H): shoen, processor and timer built-ins)
+import raises  # noqa: E402,F401  (F4 thirty-third milestone: raise and %exception)
 import data  # noqa: E402,F401  (F3 family (G): data, unify and wait)
 import f4  # noqa: E402,F401  (F4: the routines the counted run adds)
 

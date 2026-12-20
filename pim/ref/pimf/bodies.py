@@ -58,11 +58,15 @@ BA_UNBOUND = {('b_add', REFx, UNDF), ('b_multiply', REFx, 0x0b), ('b_add', REF, 
               ('b_shift_left', REFx, UNDF),
               ('b_shift_right', REF, UNDF),   # F4 twenty-fifth: 760056
               ('b_shift_left', REFx, 0x0b),   # F4 twenty-fifth: 760078 (hooked by 760052's goal)
-              ('b_subtract', REFx, 0x0b)}     # F4 twenty-eighth: 15191589
+              ('b_subtract', REFx, 0x0b),     # F4 twenty-eighth: 15191589
+              ('b_subtract', REFx, UNDF),     # F4 thirty-third: 199418388
+              ('b_modulo', REF, UNDF)}        # F4 thirty-third: 199481998
 # the twenty-fifth milestone's arms, each with its own injection (the old raise)
 BA_UNBOUND_INJ = {('b_shift_left', REFx, UNDF): 'bshl_unbound_off',
                   ('b_shift_right', REF, UNDF): 'bshr_unbound_off',
                   ('b_shift_left', REFx, 0x0b): 'bshl_hookx_off',
+                  ('b_subtract', REFx, UNDF): 'bsub_unbound_x_off',
+                  ('b_modulo', REF, UNDF): 'bmod_unbound_off',
                   ('b_subtract', REFx, 0x0b): 'bsub_hookx_off'}
 # collect_value's string records run (the words L after the record word; F4
 # twenty-first milestone, ipl:boot/0 5232 and 7296; 1987: twenty-second, 67547)
@@ -85,6 +89,16 @@ def strg_record_free(m, rec, first=None):
             first()
         m.setM(rec, m.R(0x19))
         m.setR(0x19, (VECT0 | 1, rec))
+        return
+    if ln == 1 and 'cval_strg1_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199482043, HELD 8
+        # words 3010 3036 3076 30b7-30b9 30b6 3077): a two-cell record onto
+        # R1a.  Injection 'cval_strg1_off'
+        if first is not None:
+            first()
+        old = m.R(0x1a)
+        m.setM(rec, (VECT0 | 1, old[1]))
+        m.setR(0x1a, (VECT0 | 1, rec))
         return
     k = ln + 1 if ln < 8 else 5 + ln.bit_length()
     if ln >= 8 and 'cval_strg_class_minus1' in pimf.INJECTED:
@@ -165,6 +179,13 @@ def hash_26e1(m):
     count plus the mix of its first and last words (the firmware's 26e9-
     26f6 = pimm.Machine.i_hash, ref/pu/check_hash.py; HELD 417)"""
     w = m.A(m.x)
+    if w[0] in (INT, ATOM) and 'hash_atomic_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199291437, HELD 5
+        # words 26e1-26e4 26c2, atoms): the value itself.  Injection
+        # 'hash_atomic_off' (the old raise)
+        m.setA(m.y, (INT, w[1]))
+        m.setA(m.z, w)
+        return
     if w[0] & ~1 != STRG:
         raise Unreached('hash of %s' % fmt(w))
     d = m.M(w[1])
@@ -188,6 +209,11 @@ def new_atom_1e40(m):
     deferred), when it is not one: START 20b4 leaves {INT, 0} there on the
     firmware-order route (boot0's 896).  That arm is NOT run here"""
     a, n = m.M(0xa0000068), m.M(0xa0000069)
+    if 'new_atom_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: 1e43 'W10 <- MAR1 - YR' (mekbn rtl):
+        # the supply's cell less one, {INT, a0000067}; OBSERVED on 309
+        # new_atoms.  INFERENCE, word-scoped.  Injection 'new_atom_w10_off'
+        m.w10 = (INT, ATOM_WAITERS)
     if (a is None or a[0] & ~1 != ATOM) and 'new_atom_slow_off' not in pimf.INJECTED:
         if 'new_atom_defer_off' in pimf.INJECTED:
             raise Unreached('new_atom: (10 : 68) %s is not an atom: the slow arm 1e54 (the deferred'
@@ -337,6 +363,7 @@ def body_builtin_suspend(m, w, refs, pos, prior=()):
 # b_string (1, 3)
 BB_SHAPES = {(0, 2, 1), (0, 2, 2), (0, 1, 3), (0, 1, 1),     # + new_vector (F4 twentieth)
              (0, 3, 2),                                    # + set_vector_element (F4 twenty-first)
+             (0, 5, 2),                                    # + create_shoen (F4 thirty-third)
              (0, 3, 1)}                                    # + set_string_element (F4 twenty-third)
 
 
@@ -392,6 +419,10 @@ def bb_suspend(m, var_ref, ops):
             # set_vector_element_5007's layout)
             w45 = m.M(m.pc + 1)[1]
             ops = (m.x, m.y, m.z, w45 >> 24, w45 >> 16 & 0xff)
+        if n_in + n_out == 7:
+            # create_shoen: the second cell's four bytes
+            r7 = m.M(m.pc + 1)[1]
+            ops = (m.x, m.y, m.z) + tuple(r7 >> k & 255 for k in (24, 16, 8, 0))
         ops = ops[:max(2, n_in + n_out)]      # new_vector (1 in, 1 out): x, y
     if (mrb, n_in, n_out) not in BB_SHAPES or n_in + n_out != len(ops):
         raise Unreached('%s: the builtin table word %s (MRB %d, %d in, %d out), not run'
@@ -449,7 +480,14 @@ def bb_suspend(m, var_ref, ops):
     m.setM(var, (HOOK_TAG | 1 if shared else HOOK_TAG, a))
     m.setR(3, (INT, M32))
     ncells = 2 if len(ops) > 3 and 'bb_susp_r04_one' not in pimf.INJECTED else 1
-    m.jump(m.pc + ncells)
+    if ncells == 1 and 'bb_susp_dcode_next' not in pimf.INJECTED:
+        # the next instruction as the A stage left it in R04: for a D-code
+        # cell (pc 2c0, b_add's second suspension, OBSERVED ipl:boot/0
+        # 199293807, F4 thirty-third milestone) decision 25's continuation,
+        # not pc + 1.  Injection 'bb_susp_dcode_next' (pc + 1)
+        m.jump(pimf.a_stage_r04(m.pc)[1])
+    else:
+        m.jump(m.pc + ncells)
     raise pimf.InstrEnd()
 
 
@@ -475,6 +513,42 @@ def supply_atom_number_1e5c(m):
     if x[0] != INT or y[0] != INT:
         raise Unreached('supply_atom_number: X %s, Y %s not integers, not run' % (fmt(x), fmt(y)))
     cur = m.M(0xa0000068)
+    if cur[0] & ~1 == ATOM and m.M(ATOM_WAITERS) == pimf.NIL and 'supply_full_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 2053 with the node
+        # count 1, HELD 45 words 1e5c .. 1e64-1e69 3d6a-3d78 1e6a-1e6c): a
+        # block held already: the second one goes to (10 : 6a) / (10 : 6b);
+        # Done is bound later: two new variables, a {COD, 210} goal on them
+        # (3d6a, as merger_goal's, not pushed), the first hooked to the goal
+        # and left at (10 : 67) as {REFo, it} (new_atom binds it), A[z] :=
+        # {REFo, the second}.  Injection 'supply_full_off' (the old raise)
+        import unify
+        m.setM(ATOM_WAITERS + 3, (ATOM, x[1]))
+        m.setM(ATOM_WAITERS + 4, (INT, y[1]))
+        v1, v2 = m.pop1(), m.pop1()
+        a = m.R(0x1b)[1]
+        link = m.M(a)
+        if link == pimf.NIL:
+            pimf.refill_records(m)
+        elif link[0] == pimf.ATOM:
+            raise Unreached('supply_atom_number: an R1b link %s not run' % fmt(link))
+        else:
+            m.setR(0x1b, link)
+        m.setM(a, (pimf.GOAL, 2))
+        m.setM(a + 1, (REF, v1))
+        m.setM(a + 2, (REF, v2))
+        m.setM(a + 12, (pimf.COD, unify.MERGER_CODE))
+        m.setM(a + 13, (INT, unify.MERGER_PRIO))
+        m.setM(a + 14, m.R(0x13))
+        m.setM(a + 15, pimf.NIL)
+        crr = m.R(0x15)
+        m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
+        m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+        m.setM(v1, (HOOK_TAG, a))
+        m.setM(ATOM_WAITERS, (REF, v1))
+        m.setA(m.z, (REF, v2))
+        m.setR(3, (INT, 0xd))
+        m.w10 = (INT, ATOM_WAITERS)
+        return
     if cur[0] & ~1 == ATOM:
         raise Unreached('supply_atom_number: (10 : 68) %s, the full-supply arm 1e65 not run'
                         % fmt(cur))
@@ -490,6 +564,12 @@ def supply_atom_number_1e5c(m):
         if 'supply_wake_off' not in pimf.INJECTED:
             shoen._push_prio(m, g)
     m.setM(ATOM_WAITERS, pimf.NIL)
+    if 'supply_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: 1e6f 'MAR1, W10 <- as1_2 - MDR1'
+        # (mekbn rtl), the waiters' cell {INT, a0000067}; OBSERVED at
+        # ipl:boot/0 1931.  INFERENCE, word-scoped.  Injection
+        # 'supply_w10_off'
+        m.w10 = (INT, ATOM_WAITERS)
     m.setA(m.z, (INT, 0))
     m.setR(3, (INT, 2))         # 0d88's R03 := 2 (the second operand's loader), left
 
@@ -500,12 +580,26 @@ def display_console_0e97(m):
     mcr 100, read by the CSP's register_halt): kept as the console line
     (HELD 56; u3_goals.cmp_console)"""
     w = m.A(m.x)
+    if w[0] == INT and 'console_int_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199789144, the login
+        # server's number after its line, HELD 28 words 0e97-0ea0 0f1f ..
+        # 0f2f): an INTo: the request, no word of main memory or register
+        # moved.  The line kept as the decimal, as pimm.py's.  Injection
+        # 'console_int_off'
+        m.console.append('%d' % (w[1] - (w[1] >> 31 << 32)))
+        return
     if w[0] & ~1 != STRG:
         raise Unreached('display_console of %s' % fmt(w))
     d = m.M(w[1])
     n = d[1] >> 24 & 0xff
     data = b''.join(m.M(w[1] + 1 + i)[1].to_bytes(4, 'big') for i in range(d[1] & 0xffffff))
     m.console.append(data[:n].decode('latin-1'))
+    if 'console_w10_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone: 0ec4 W10 := MAR1, the string's first
+        # word's address, {INT, descriptor + 1} (the tag as held); OBSERVED
+        # once (ipl:boot/0 13645736).  INFERENCE, word-scoped.  Injection
+        # 'console_w10_off'
+        m.w10 = (INT, (w[1] + 1) & pimf.M32)
 
 
 @routine('collect_value')
@@ -527,6 +621,8 @@ def collect_value_3000(m):
     w = m.A(m.x)
     if w[0] & 1 or w[0] in (INT, ATOM):
         return
+    if w[0] == pimf.COD and 'cval_code_off' not in pimf.INJECTED:
+        return      # a code word: nothing (F4 thirty-third, 199333923, HELD 3010 303c; injection 'cval_code_off')
     if 'collect_value_off' in pimf.INJECTED:
         raise Unreached('collect_value of %s' % fmt(w))
     if 'cval_seventh_off' not in pimf.INJECTED:
@@ -566,18 +662,26 @@ def collect_value_3000(m):
         collect_long_vector(m, w)
         return
     if w[0] == VECT0 + 2:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199289569, HELD 3010
+        # 3028 3074, R19 a REFo after the refill): both words stamped
+        # VECT0x, not R19's own tag (193117215's was VECT0x already).
+        # Injection 'cval_v1_stamp_off' (R19's tag kept)
         h = m.R(0x19)
-        m.setM(w[1], h)
-        m.setR(0x19, (h[0], w[1]))
+        t = h[0] if 'cval_v1_stamp_off' in pimf.INJECTED else VECT0 | 1
+        m.setM(w[1], (t, h[1]))
+        m.setR(0x19, (t, w[1]))
         return
-    if w[0] == VECT0 + 12 or w[0] == VECT0 + 8 and 'cval_v4_off' not in pimf.INJECTED \
+    if w[0] == VECT0 + 10 and 'cval_v5_off' not in pimf.INJECTED or w[0] == VECT0 + 12 or w[0] == VECT0 + 8 and 'cval_v4_off' not in pimf.INJECTED \
             or w[0] == VECT0 + 6 and 'cval_v3_off' not in pimf.INJECTED:
         # (a VECT3o: F4 twenty-first milestone, OBSERVED ipl:boot/0 5839,
         # HELD 7 words 3010 302c 3078-307c: onto (10 : 3); injection
         # 'cval_v3_off')
         # (a VECT4o: F4 nineteenth milestone, OBSERVED ipl:boot/0 4604, HELD
         # 7 words 3010 302e 3078-307c: onto (10 : 4) the same; injection
-        # 'cval_v4_off'.  VECT2o / 3o / 5o NOT run)
+        # 'cval_v4_off')
+        # (a VECT5o: F4 thirty-third milestone, OBSERVED ipl:boot/0
+        # 199289652, HELD 7 words 3010 3030 3078-307c: onto (10 : 5) the
+        # same; injection 'cval_v5_off')
         head = 0xa0000000 + (w[0] - VECT0) // 2
         old = m.M(head)
         m.setM(head, (VECT0 | 1, w[1]))
@@ -628,6 +732,49 @@ def collect_value_3000(m):
                       in pimf.INJECTED else None)
             collect_long_vector(m, c)
             return
+        if c[0] == VECT0 + 8 and 'cval_refo_v4_off' not in pimf.INJECTED \
+                or c[0] == VECT0 + 6 and 'cval_refo_v3_off' not in pimf.INJECTED \
+                or c[0] == VECT0 + 12 and 'cval_refo_v6_off' not in pimf.INJECTED:
+            # (a VECT6o: 199331042, HELD 3018 3032 3033 3078-307c; injection
+            # 'cval_refo_v6_off')
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 191746440, HELD
+            # 8 words 3018 302e 302f 3078-307c): a REFo to a VECT4o: the
+            # REFo's cell onto R19 (302f, the old head as it stands; R19 :=
+            # {VECT0x, cell}), the vector onto (10 : 4) as held directly.
+            # (a VECT3o the same onto (10 : 3), 302c 302d: OBSERVED
+            # 199286425.)  Other sizes NOT run.  Injections
+            # 'cval_refo_v4_off', 'cval_refo_v3_off'
+            free_refo(m, w, FREE_STAMP)
+            head = 0xa0000000 + (c[0] - VECT0) // 2
+            old = m.M(head)
+            m.setM(head, (VECT0 | 1, c[1]))
+            m.setM(c[1], old)
+            return
+        if c[0] == REF and m.M(c[1])[0] in (UNDF, 0x0a, 0x0b, 0x0c, 0x28) and 'cval_chain2_var_off' not in pimf.INJECTED:
+            return      # (two REFo to a variable: nothing; 199960117, HELD 3018 303a 30c5-30c9 303b)
+        if c[0] == VECT0 and 'cval_refo_v0_off' not in pimf.INJECTED:
+            # ({} through one REFo: its cell freed, 3026 3027; 199517631.
+            # Injection 'cval_refo_v0_off')
+            free_refo(m, w, FREE_STAMP, head_tag=FREE_STAMP)
+            return
+        if c[0] == VECT0 + 2 and 'cval_refo_v1_off' not in pimf.INJECTED:
+            # F4 thirty-third milestone (OBSERVED ipl:boot/0 199465872): a
+            # VECT1o through one REFo: its body cell := {VECT0x, R19}, R19 :=
+            # {VECT0x, the REFo's cell}; that cell keeps its VECT1o word,
+            # which is the link to the body (3029 alone writes).  Injection
+            # 'cval_refo_v1_off' (the old raise)
+            m.setM(c[1], (FREE_STAMP, m.R(0x19)[1]))
+            m.setR(0x19, (FREE_STAMP, w[1]))
+            return
+        if c[0] == VECT0 + 4 and 'cval_refo_v2_off' not in pimf.INJECTED:
+            # (a VECT1o: 199465872, HELD 3018 3028 3029, below)
+            # (a VECT2o onto R1a: 199357890, HELD 3018 302a 302b 3075;
+            # injection 'cval_refo_v2_off')
+            free_refo(m, w, FREE_STAMP)
+            h = m.R(0x1a)
+            m.setM(c[1], h)
+            m.setR(0x1a, (VECT0 | 1, c[1]))
+            return
         if c[0] == LIST and 'cval_refo_atomic_off' not in pimf.INJECTED:
             # a REFo to an MRB-off LIST (f4_arms cval_refo_listo: 3018 3024
             # 3025 3075): the REFo's cell onto R19, the cons onto R1a
@@ -642,6 +789,7 @@ def collect_value_3000(m):
 # collect_vector's long vectors whose body goes on R1b (F4 twenty-third
 # milestone, ipl:boot/0 555035: size 10; collect_value's 560902: 16)
 CV_LONG_R1B_RUN = {(INT, 10), (INT, 16)}
+CV_LONG_R1B_RUN.add((INT, 9))       # the D-code enqueue's Argv (F4 thirty-third, 199286749)
 
 
 def collect_long_vector(m, w):
@@ -732,6 +880,10 @@ def collect_vector_3016(m):
     w = m.A(m.x)
     if w[0] & 1 and VECT0 <= w[0] <= VECT0 + 15:
         return
+    if w[0] == VECT0 and 'collect_v0_off' not in pimf.INJECTED:
+        # the empty vector: nothing (F4 thirty-third milestone, OBSERVED
+        # ipl:boot/0 199282853, HELD 3012 3062).  Injection 'collect_v0_off'
+        return
     if w[0] == VECT0 + 4 and 'collect_v2_off' not in pimf.INJECTED:
         # F4 second milestone (boot0 instruction 155, HELD: 3012 -> 306a):
         # a VECT2o, the one reference, back on R1a (the two-cell list, as
@@ -742,6 +894,13 @@ def collect_vector_3016(m):
         h = m.R(0x1a)
         m.setM(w[1], h)
         m.setR(0x1a, (h[0] if 'cv2_r1a_tag_keep' in pimf.INJECTED else VECT0 | 1, w[1]))
+        return
+    if w[0] == VECT0 + 2 and 'collect_v1_off' not in pimf.INJECTED:
+        # F4 thirty-third milestone (OBSERVED ipl:boot/0 199273195, HELD
+        # 3012 3069): a VECT1o onto R19, the cell list: its cell := R19's
+        # word, R19 := {VECT0x, it}.  Injection 'collect_v1_off'
+        m.setM(w[1], m.R(0x19))
+        m.setR(0x19, (VECT0 | 1, w[1]))
         return
     if w[0] == VECT0 + 6 and 'collect_v3_off' not in pimf.INJECTED:
         # F4 second milestone (boot0 instruction 190, HELD: 3012 -> 306b ->
