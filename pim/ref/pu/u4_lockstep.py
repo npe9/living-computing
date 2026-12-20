@@ -1681,7 +1681,7 @@ def inject(name):
     tmp = tempfile.mkdtemp(prefix='pu_inject_', dir=os.path.join(pim, 'build', 'pu'))
     src = os.path.join(tmp, 'src')
     os.makedirs(src)
-    for fn in ('PimKl1Pu.bsv', 'PimKl1PuTb.bsv', 'PimKl1PuMem.c', 'PimKl1PuWords.bsv'):
+    for fn in ('PimKl1Pu.bsv', 'PimKl1PuShow.bsv', 'PimKl1PuTb.bsv', 'PimKl1PuMem.c', 'PimKl1PuWords.bsv'):
         shutil.copy(os.path.join(pim, 'bsv', fn), src)
     text = open(os.path.join(src, f)).read()
     if text.count(old) != 1:

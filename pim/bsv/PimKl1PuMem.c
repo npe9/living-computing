@@ -62,3 +62,62 @@ void pu_mem_load(void)
             pu_mem_write((uint32_t)buf[2 * i], buf[2 * i + 1]);
     fclose(f);
 }
+
+/* the memory against a file of the same pairs: the cells that differ, either
+ * way, and the first of them (F5, the machine's boundaries) */
+uint64_t pu_mem_compare(const char *name, uint32_t *first)
+{
+    uint64_t buf[2 * 4096], bad = 0, here = 0, there = 0;
+    uint32_t i, j;
+    size_t n, k;
+    FILE *f = fopen(name, "rb");
+    if (!f) {
+        perror(name);
+        exit(1);
+    }
+    while ((n = fread(buf, 16, 4096, f)) > 0)
+        for (k = 0; k < n; k++) {
+            there++;
+            if (pu_mem_read((uint32_t)buf[2 * k]) != buf[2 * k + 1] && !bad++)
+                *first = (uint32_t)buf[2 * k];
+        }
+    fclose(f);
+    for (i = 0; i < NPAGES; i++)
+        if (pages[i])
+            for (j = 0; j < PCELLS; j++)
+                here += pages[i][j] != 0;
+    /* every cell of the file is the memory's: then equal counts, equal memories */
+    if (!bad && here != there) {
+        bad = here > there ? here - there : there - here;
+        *first = 0xffffffff;
+    }
+    return bad;
+}
+
+uint64_t pu_mem_save(const char *name)
+{
+    uint64_t buf[2], n = 0;
+    uint32_t i, j;
+    FILE *f = fopen(name, "wb");
+    if (!f) {
+        perror(name);
+        exit(1);
+    }
+    for (i = 0; i < NPAGES; i++)
+        if (pages[i])
+            for (j = 0; j < PCELLS; j++)
+                if (pages[i][j]) {
+                    buf[0] = (uint64_t)i << PBITS | j;
+                    buf[1] = pages[i][j];
+                    if (fwrite(buf, 16, 1, f) != 1) {
+                        perror(name);
+                        exit(1);
+                    }
+                    n++;
+                }
+    if (fclose(f)) {
+        perror(name);
+        exit(1);
+    }
+    return n;
+}

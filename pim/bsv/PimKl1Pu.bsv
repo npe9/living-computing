@@ -267,7 +267,24 @@ endmodule
 // ---------------------------------------------------------------------
 // The PU
 // ---------------------------------------------------------------------
+// what the S stage loads between two instructions (PimKl1Machine.bsv), at once
+typedef struct {
+  PV ir; PV dpt; PV r04;                  // IR, the instruction's second cell, the A stage's next address
+  Maybe#(Bool) c8;
+  Maybe#(PV) mdr1; Maybe#(PV) mdr2; Maybe#(PV) mar1; Maybe#(PV) mar2;
+  Maybe#(Bool) cond;
+  Maybe#(Maybe#(Bit#(8))) tdar;           // outer Invalid: left as it is
+  Maybe#(Maybe#(Bool)) mrp; Maybe#(Maybe#(Bool)) col;
+} SLoad deriving (Bits);
+
 interface Kl1Pu;
+  method Action sLoad(SLoad l);
+  method PV peekR(Bit#(5) n);
+  method PV peekW(Bit#(5) n);
+  method PV peekA(Bit#(6) n);
+  method Maybe#(Bool) peekFlag(FlIx n);
+  method Bool stkEmpty;
+  method Bit#(64) dump(Bit#(8) i);        // the state as the bench's poke words (u4_lockstep.OP), i < 170
   method Action reset;
   method Action pokeR(Bit#(5) n, PV v);
   method Action pokeSreg(Bit#(6) n, PV v);
@@ -1245,6 +1262,57 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     istr <= pvNone; dptIr <= pvNone; prevSreg <= Invalid; prevSregW <= Invalid; aluPrev <= Invalid;
     jr <= pvNone; rdg <= 0;
     ir <= pvNone; irC8 <= False; sp <= 0; cycle <= 0; nextPc <= Invalid;
+  endmethod
+  method Action sLoad(SLoad l) if (st == Idle);
+    ir <= l.ir; dptIr <= l.dpt; rr[4] <= l.r04;
+    if (l.c8 matches tagged Valid .c) irC8 <= c;
+    if (l.mdr1 matches tagged Valid .v) wr[wMDR1] <= v;
+    if (l.mdr2 matches tagged Valid .v) wr[wMDR2] <= v;
+    if (l.mar1 matches tagged Valid .v) wr[wMAR1] <= v;
+    if (l.mar2 matches tagged Valid .v) wr[wMAR2] <= v;
+    if (l.cond matches tagged Valid .c) begin cond <= cvOf(c); condCyc <= CCyc { k: TS, cyc: 0 }; end
+    if (l.tdar matches tagged Valid .t) begin
+      tdar <= isValid(t) ? Tdar { k: TS, cyc: 0, b: validValue(t) } : Tdar { k: TNone, cyc: 0, b: 0 };
+      tdarClean <= True;
+    end
+    if (l.mrp matches tagged Valid .f) flags[fMRP] <= f;
+    if (l.col matches tagged Valid .f) flags[fCOL] <= f;
+    cycle <= 0;                                                 // the cycle numbers count within an instruction
+  endmethod
+  method PV peekR(Bit#(5) n) = rr[n];
+  method PV peekW(Bit#(5) n) = ww[n];
+  method PV peekA(Bit#(6) n) = an[n];
+  method Maybe#(Bool) peekFlag(FlIx n) = flags[n];
+  method Bool stkEmpty = sp == 0;
+  method Bit#(64) dump(Bit#(8) i);
+    function Bit#(64) w(Bit#(8) op, Bit#(8) ix, Bit#(4) k, Bit#(4) aux, Bit#(8) tag, Bit#(32) v) =
+      { op, ix, k, aux, tag, v };
+    function Bit#(64) p(Bit#(8) op, Bit#(8) ix, PV v) = w(op, ix, zeroExtend(pack(v.k)), 0, v.tag, v.v);
+    Bit#(64) none = w('hff, 0, 0, 0, 0, 0);
+    Bit#(64) r = none;
+    if (i < 32) r = p(2, i, rr[i[4:0]]);
+    else if (i < 64) r = p(3, i - 32, ww[i[4:0]]);
+    else if (i < 128) r = p(4, i - 64, an[i[5:0]]);
+    else if (i < 136) r = p(5, i - 128, wr[i[2:0]]);
+    else if (i < 153) begin
+      let f = flags[i - 136];
+      r = w('hb, i - 136, isValid(f) ? 1 : 0, 0, 0, fromMaybe(False, f) ? 1 : 0);
+    end
+    else case (i)
+      153: r = w(8, 0, cond == CNone ? 0 : cond == CPoison ? 2 : cond == CStale ? 3 : 1, 0, 0, cond == CTrue ? 1 : 0);
+      154: r = w(9, 0, 0, condCyc.k == TNone ? 0 : condCyc.k == TS ? 1 : 2, 0, condCyc.k == TE ? condCyc.cyc : 0);
+      155: r = w('ha, 0, tdar.k == TNone ? 0 : tdar.k == TS ? 1 : 2, 0, tdar.k == TNone ? 0 : tdar.b, tdar.k == TE ? tdar.cyc : 0);
+      156: r = alf.k == ANone ? w('hc, 0, 0, 0, 0, 0) : alf.k == APoison ? w('h14, 3, 0, 0, 0, 0) : p('h14, 0, alf.a);
+      157: r = alf.k == ALatch ? p('h14, 1, alf.b) : none;
+      158: r = alf.k == ALatch ? p('h14, 2, alf.v) : none;
+      159: r = p('h12, 34, istr);
+      160: r = p('h12, 16, jr);
+      161: r = p('h12, 63, dptIr);
+      162: r = w('hd, 0, zeroExtend(pack(ir.k)), irC8 ? 1 : 0, ir.tag, ir.v);
+      163: r = w('h13, 0, 0, 0, 0, zeroExtend(rdg));
+      default: r = none;
+    endcase
+    return r;
   endmethod
   method Action pokeR(Bit#(5) n, PV v) if (st == Idle) = rr[n]._write(v);
   method Action pokeSreg(Bit#(6) n, PV v) if (st == Idle);
