@@ -1031,20 +1031,24 @@ row_of(Pane, Rows, Y, S) :-
         set_vector_element(Rows, Y, S);
 
 % the scanline search: a stack of seeds; a seed of value V not yet in a
-% span gives its row's maximal run [L, R] (Spans holds each row's list of
-% {L, R}), and each run of V dots in [L, R] on the rows above and below
+% span gives its row's maximal run [L, R] (Spans holds each row's frozen
+% list of {L, R}), and each run of V dots in [L, R] on the rows above and below
 % gives a seed
 seeds(_, _, _, _, []) :- !;
 seeds(Pane, Rows, Spans, V, [{X, Y} | Q]) :-
-        dot_at(Pane, Rows, X, Y, V), vector_element(Spans, Y, Ss), not_in(Ss, X), !,
+        dot_at(Pane, Rows, X, Y, V), row_spans_of(Spans, Y, Ss), not_in(Ss, X), !,
         left_end(Pane, Rows, V, X, Y, L), right_end(Pane, Rows, V, X, Y, R),
-        set_vector_element(Spans, Y, [{L, R} | Ss]),
+        freeze([{L, R} | Ss], SsF), set_vector_element(Spans, Y, SsF),
         next_row(Pane, Rows, V, L, R, Y - 1, Q, Q1),
         next_row(Pane, Rows, V, L, R, Y + 1, Q1, Q2),
         seeds(Pane, Rows, Spans, V, Q2);
 seeds(Pane, Rows, Spans, V, [_ | Q]) :- seeds(Pane, Rows, Spans, V, Q);
 
-not_in(0, _) :- !;                      % a row with no span yet (the vector's 0)
+% a row's spans, frozen in the heap vector (F6-22); 0 is a row with none yet
+row_spans_of(Spans, Y, Ss) :- vector_element(Spans, Y, F), spans_in(F, Ss);
+spans_in(0, []) :- !;
+spans_in(F, Ss) :- melt(F, Ss);
+
 not_in([], _) :- !;
 not_in([{L, _} | Ss], X) :- X < L, !, not_in(Ss, X);
 not_in([{_, R} | Ss], X) :- X > R, not_in(Ss, X);
@@ -1076,10 +1080,9 @@ pushed(_, _, _, Q, Q);
 % never searched again), top to bottom
 painted(Pane, _, Y, _, _) :- Y >= Pane!ih, !;
 painted(Pane, Spans, Y, Pt, Op) :-
-        vector_element(Spans, Y, Ss), spans(Pane, Ss, Y, Pt, Op),
+        row_spans_of(Spans, Y, Ss), spans(Pane, Ss, Y, Pt, Op),
         painted(Pane, Spans, Y + 1, Pt, Op);
 
-spans(_, 0, _, _, _) :- !;
 spans(_, [], _, _, _) :- !;
 spans(Pane, [{L, R} | Ss], Y, Pt, Op) :- span(Pane, L, R, Y, Pt, Op), spans(Pane, Ss, Y, Pt, Op);
 

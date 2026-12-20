@@ -4971,7 +4971,7 @@ attribute events := 0;
     :create(#pimfep##simpos_user, "pmpsi", "pmpsi", SU),
     :self(#process, P), :setup_process(SU, P),
     :start(#coordinator),
-    put_events(Prog!events),
+    melt(Prog!events, Es), put_events(Es),
     :create(#stream, Idle), :get(Idle, _);
 local
 put_events([]) :- !;
@@ -5249,7 +5249,7 @@ attribute replier := 0, server := 0, r0 := 0, s0 := 0, ni := 0, stage := 0;
     Prog!stage := listening,
     :io(S, 1, "  ", NI), Prog!ni := NI,
     Prog!stage := answered,
-    replies(#b3m_pimos!texts, R),
+    melt(#b3m_pimos!texts, Ts), replies(Ts, R),
     Prog!stage := replied;
 local
 replies([], _) :- !;
