@@ -1991,10 +1991,10 @@ stood in (OURS).
 | `paragraph##array_index_buffer` get_at/7, call to return: three shallow clauses, a failure that undoes a binding, a call, recursion | 154, 22 kinds | 660 (109 distinct) | 0 differences; the two rows asked for |
 | freeze, melt and the refused stores, nine cases (the program OURS) | 321 | 4,459 (467 distinct) | 5 answers equal, 4 stores of a list refused on both sides |
 | the held census, 530 methods of ICOT's compiled code, a fresh PU each | 28,504, 98 kinds | 196,250 (657 distinct) | **433 end as kl0.py ends with nothing stepped over**; 89 more end alike only because the model's store of an unbound variable stands for one the held words refuse (FINDING 1); 5 differ (FINDING 2); 3 stop |
-| our recreated SIMPOS's boot, `boot_process` to the quiet moment after Login PIMOS | 66,549, 102 kinds | 311,338 (949 distinct) | every instruction is run and equal; **0 stores refused** (169 before F6-22) |
+| our recreated SIMPOS's boot, `boot_process` to the quiet moment after Login PIMOS | 66,429, 103 kinds | 310,147 (948 distinct) | every instruction is run and equal; **0 stores refused** (169 before F6-22) |
 
-On kl0.py alone the boot needs 66,547 instructions to that moment (27,446
-to the first quiet moment, the login window). The run takes 66,549, two
+On kl0.py alone the boot needs 66,427 instructions to that moment (27,374
+to the first quiet moment, the login window). The run takes 66,429, two
 more by FINDING 3's longer chain, all on held words. Before F6-22 it was
 64,845: the stand-ins now freeze and melt.
 The stop is the model's own: every process waits, and PIMOS is not attached to this run.

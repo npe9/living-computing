@@ -1800,7 +1800,7 @@ F6-4, examined (F6 eleventh milestone): two readings remain for f4 / f5
 
 F6 twelfth milestone (2026-12-19; `ref/psi3/README.md` "Twelfth
     milestone"): **our recreated SIMPOS boots on the held PSI-III
-    microcode** to the quiet moment after Login PIMOS, 66,549
+    microcode** to the quiet moment after Login PIMOS, 66,429
     instructions on held words and equal to kl0.py's, no store refused
     (169 until F6-22), 737 calls in Python for both sides; of 530 held
     census methods 433 end as kl0.py ends with nothing stepped over, and 89

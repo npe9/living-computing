@@ -63,7 +63,7 @@ emptied(_, _);
 
 % a heap vector, like a slot, may not hold a list or a stack vector
 % (TM-388 PDF p110, p138): such an object is frozen (OURS)
-kept([X|L], F) :- !, freeze([X|L], F);
+kept(X, F) :- list(X), !, freeze(X, F);
 kept(X, F) :- stack_vector(X, _), !, freeze(X, F);
 kept(X, X);
 end.

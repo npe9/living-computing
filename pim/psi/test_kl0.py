@@ -2003,6 +2003,8 @@ class SlotListSharing(unittest.TestCase):
       S2 the marked fast path off: test_marked_tail_shared.
       S3 the list stored, as before F6-22: test_list_refused.
       S4 heap vectors copied, as before: test_heap_shared.
+      S5 to_slot([X|L], F) in list.esp, as first written:
+         test_unbound_not_made_a_list.
     The decoded-cell cache (exec1 by pc, the same date) is pinned by
     test_trace_sees_every_cell: a warm run (cells decoded) shows the trace
     hook every cell a cold run does.  Injections, OBSERVED (2026-12-08,
@@ -2049,6 +2051,16 @@ class SlotListSharing(unittest.TestCase):
         f = K.frozen_copy(l)
         self.assertIs(K.heap_value(f, 'slot', 's'), f)        # its mark kept
         self.assertIs(K.heap_value(K.NIL, 'slot', 's'), K.NIL)
+
+    def test_unbound_not_made_a_list(self):
+        # a pool given an unbound variable leaves it unbound: the stand-ins'
+        # to_slot/2 tests list/1 and has no list in its head
+        m, v, o = K.fep_machine(), K.Var(), K.Var()
+        seen = []
+        for _ in m.solve_send(K.ClassRef('simpos##list'), 'create', [o, K.ClassRef('simpos##list')]):
+            for _ in m.solve_send(K.deref(o), 'put_contents', [v, K.deref(o)]):
+                seen.append(type(K.deref(v)))
+        self.assertEqual(seen, [K.Var])
 
     def test_trace_sees_every_cell(self):
         recv = K.ClassRef('paragraph##paragraph_version')

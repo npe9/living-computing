@@ -160,7 +160,7 @@ class Session(unittest.TestCase):
         self.assertEqual(stop, 'simpos: send user##ndatagram_debug:sdatagram_empty_destination_'
                          'unwitnessed/1 (no primary in the held classes; stand-in ancestors '
                          'simpos##sdatagram)')
-        self.assertEqual(rep['where'][:3], ['simpos##sdatagram @6b', 'user##grape_system @133',
+        self.assertEqual(rep['where'][:3], ['simpos##sdatagram @6e', 'user##grape_system @133',
                                             'user##grape_system @30'])
         self.assertEqual(rep['ports'], ['psi::ctlsender', 'psi::ctlrcver'])
         self.assertEqual(rep['stages'], ['menu', 'grape', 'me', 'new', 'problem', 'single'])

@@ -2315,8 +2315,8 @@ PINS = [
     'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
     '522 end alike with no store refused; 28504 instructions of 98 kinds, 196250 held words, 657 '
     'distinct; 192 stores refused',
-    'our recreated SIMPOS: 66549 instructions of 102 kinds, 311338 held words, 949 distinct; combined '
-    'steps 1276; Python models 737; stores refused 0; every clause 1; quiet at 27446 66549; would '
+    'our recreated SIMPOS: 66429 instructions of 103 kinds, 310147 held words, 948 distinct; combined '
+    'steps 1276; Python models 737; stores refused 0; every clause 1; quiet at 27374 66429; would '
     'suspend: no process is ready: <simpos##process> is suspended',
 ]
 
@@ -2354,6 +2354,14 @@ def injections():
         ['rule:%s' % k for k in EVERY]
 
 
+def caught_on(line):
+    """Whose compiled code a changed summary line ran: the freeze / melt
+    program is OURS, and so is the boot where it stops in a simpos class."""
+    if line.startswith('freeze'):
+        return 'our cells'
+    return 'our cells' if line.startswith('our') and re.search(r'(\w+)##', line)[1] == 'simpos' else 'held code'
+
+
 def run_injections(names):
     """Each in a process of its own, three at a time: what changes."""
     import concurrent.futures
@@ -2368,7 +2376,7 @@ def run_injections(names):
         for name, got in ex.map(one, names or injections()):
             diff = [g for g in got if g not in plain]
             n += bool(diff)
-            by = sorted({'our cells' if g.startswith('our') and re.search(r'(\w+)##', g)[1] == 'simpos' else 'held code' for g in diff})
+            by = sorted({caught_on(g) for g in diff})
             print('%-28s %s' % (name, 'caught by ' + ' and '.join(by) if diff else 'NOT CAUGHT'))
             for g in diff:
                 print('      ' + g)

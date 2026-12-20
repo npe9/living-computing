@@ -470,7 +470,7 @@ attribute index := 0, rest := [];
 :at_end(Tap) :- Tap!rest == [];
 :get(Tap, X) :- melt(Tap!rest, L), next(L, X, R), kept(R, F), Tap!rest := F;
 local
-kept([X | L], F) :- !, freeze([X | L], F);
+kept(X, F) :- list(X), !, freeze(X, F);
 kept(X, X);
 next([X | R], X, R);
 end.

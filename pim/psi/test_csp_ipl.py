@@ -117,7 +117,8 @@ class TestIpl(unittest.TestCase):
         # post_queue (standin/post_queue.esp, its add an O(1) push;
         # MEASURED by putting only that file and fep_bridge.py into a
         # bd2704f8 tree)
-        self.assertEqual(r['ipl_steps'], 1843459)
+        # 1,843,459 -> 1,843,419, F6-22 (2026-12-20): lists frozen in slots, post_queue a chain
+        self.assertEqual(r['ipl_steps'], 1843419)
         self.assertEqual(psi.opened, ['>sys>csp>PIMOS.DIR>pimm_ipl.kbn'])
         # the first two are build()'s create/8 (P5b step 5, 2026-12-03)
         self.assertEqual(psi.requests, [('allocate_kl1_network_area', 0, 3, 13),
