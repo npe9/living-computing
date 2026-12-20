@@ -12,7 +12,8 @@
    "expect": [
     "test_dialogue",
     "test_disk_effects",
-    "test_popup_is_printed"
+    "test_popup_is_printed",
+    "test_to_whiteboard"
    ]
   },
   {
