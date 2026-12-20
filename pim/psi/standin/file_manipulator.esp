@@ -160,7 +160,7 @@ listed(F) :-
                     {"refresh", string, refresh, ""},
                     {"make", string, make, ""},
                     {"purge", string, purge, ""}]],
-        F!columns := Columns,
+        to_slot(Columns, ColumnsF), F!columns := ColumnsF,
         :create(#librarian_command_menu, [{position, X, Y}, {items_list, Columns}], M),
         :set_title(M, F!title),
         old_menu(F),

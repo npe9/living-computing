@@ -90,12 +90,12 @@ attribute superior := 0, display_mode := char_mode, windows := [],
 % font editor, saves the currently edited font, and kills all the windows")
 :kill(FE) :-
         saved(FE),
-        killed_all(FE!windows),
+        windows_of(FE, Ws), killed_all(Ws),
         :kill(FE!superior),
         FE!killed := 1;
 
 % :window(FE, Name, ^W) -- the window or menu of that name (OURS access)
-:window(FE, Name, W) :- found(FE!windows, Name, W);
+:window(FE, Name, W) :- window_in(FE, Name, W);
 
 local
 
@@ -107,8 +107,13 @@ order(FE, S, Data, X, Y) :-
         mode_order(FE, FE!display_mode, Name, Data, X, Y), !, fail;
 order(_, _, _, _, _) :- fail;
 
-traced(FE, Name, Data) :- FE!trace := [{Name, Data} | FE!trace];
-said(FE, What) :- FE!trace := [What | FE!trace];
+traced(FE, Name, Data) :- said(FE, {Name, Data});
+% the lists a slot keeps are frozen (F6-22: TM-388 PDF p110, p138)
+said(FE, What) :- melt(FE!trace, T), freeze([What | T], F), FE!trace := F;
+windows_of(FE, Ws) :- melt(FE!windows, Ws);
+window_in(FE, Name, W) :- windows_of(FE, Ws), found(Ws, Name, W);
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
 
 % -- the character mode (TM-112 PDF p15-16 B.2; TM-115 p98-108) ----------
 mode_order(FE, char_mode, vert_scroll_menu, up, _, _) :- !, scrolled(FE, -21, 0);
@@ -390,7 +395,7 @@ confirmed(FE, Q, A) :-
 told(FE, M) :-
         temporary(FE, T),
         :putl(T, M),
-        FE!trace := [{told, M} | FE!trace],
+        said(FE, {told, M}),
         :kill(T);
 
 temporary(_, T) :-
@@ -409,7 +414,7 @@ made_all(FE, S, [{Name, Class, X, Y, Wd, Ht, Items} | Ls]) :-
         bare(Name, Os0, Os),
         :create(Class, Os, W),
         :set_name(W, Name),
-        FE!windows := [{Name, W} | FE!windows],
+        windows_of(FE, Ws), to_slot([{Name, W} | Ws], F), FE!windows := F,
         made_all(FE, S, Ls);
 
 options(S, X, Y, Wd, Ht, [], [{superior, S}, {position, X, Y}, {size, Wd, Ht},
@@ -435,18 +440,18 @@ other(char_mode, pattern_mode);
 other(pattern_mode, char_mode);
 
 hidden(_, []) :- !;
-hidden(FE, [N | Ns]) :- found(FE!windows, N, W), !, :hide(W), hidden(FE, Ns);
+hidden(FE, [N | Ns]) :- window_in(FE, N, W), !, :hide(W), hidden(FE, Ns);
 hidden(FE, [_ | Ns]) :- hidden(FE, Ns);
 activated(_, []) :- !;
-activated(FE, [N | Ns]) :- found(FE!windows, N, W), :activate(W), activated(FE, Ns);
+activated(FE, [N | Ns]) :- window_in(FE, N, W), :activate(W), activated(FE, Ns);
 drawn_all(_, []) :- !;
 drawn_all(FE, [N | Ns]) :- drawn(FE, N), drawn_all(FE, Ns);
 
 killed_mode(FE, Mode) :-
         names(Mode, Ns), killed_named(FE, Ns);
 killed_named(_, []) :- !;
-killed_named(FE, [N | Ns]) :- found(FE!windows, N, W), !, :kill(W),
-        without(FE!windows, N, Ws), FE!windows := Ws,
+killed_named(FE, [N | Ns]) :- window_in(FE, N, W), !, :kill(W),
+        windows_of(FE, Ws0), without(Ws0, N, Ws), to_slot(Ws, F), FE!windows := F,
         killed_named(FE, Ns);
 killed_named(FE, [_ | Ns]) :- killed_named(FE, Ns);
 
@@ -465,7 +470,7 @@ names_of([{N, _, _, _, _, _, _} | L], [N | Ns]) :- names_of(L, Ns);
 
 % drawn(FE, Name): the window drawn again from the state (TM-115 :draw);
 % each window's look is in psi/readme/font_editor.md
-drawn(FE, Name) :- found(FE!windows, Name, W), !, look(FE, Name, W);
+drawn(FE, Name) :- window_in(FE, Name, W), !, look(FE, Name, W);
 drawn(_, _);
 
 look(FE, horz_code_window, W) :- !,
@@ -505,7 +510,7 @@ look(FE, sample_window, W) :- !,
         runs(W, Rs, 0, 0, 1);
 look(FE, parameters_menu, W) :- !,
         :parameter_items(#font_store, FE!edit, Items),
-        W!items := Items, :redraw(W);
+        to_slot(Items, F), W!items := F, :redraw(W);
 look(_, _, _);
 
 colour_look(W, R, Flag) :-

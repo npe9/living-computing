@@ -2126,7 +2126,8 @@ boot, 119.
 | JMPF 8 `goto if c` whatever CNDF, ADF 3, the multiway on JR, shift_left, sub_with_one, alf overflow, prior, tag_to_value | needed: the word cannot run without the rule, and with it the results equal kl0.py's. That is agreement, not the refusal of a rival reading. goto JR: the same, on our espc cells only |
 | an end drops pending micro returns | needed, on held code and the boot |
 | value_to_tag keeps the input's value | generalised: the value is the DESTINATION's old word. F4's words 147d / 147f write the register they read, where the two readings are one |
-| CASE_OLD_TDAR, the shared ALU constants, JR + n, TDAR_HELD, the DR words | carried, not discriminated (the last two: no such word ran on the boot) |
+| TDAR_HELD (a case set-up holds over a word) | needed since F6-22: the held FREEZE words 202f-2031 cannot run without it (the boot at instruction 74, on our espc cells) |
+| CASE_OLD_TDAR, the shared ALU constants, JR + n, the DR words | carried, not discriminated (the last: no such word ran on the boot) |
 | flag names SUSPF / PMPF / COL, the KL1 word lists | not carried: KL0 uses the flags for choice points, and the lists are widened for syspsi in `install_rules`. CNDF 5 is read as comparing the tag too (INFERENCE, not discriminated) |
 
 ### New readings
@@ -2148,7 +2149,7 @@ boot, 119.
 
 ### Injections, OBSERVED (`kl0_count.py --inject`, 2026-12-20)
 
-52, 38 caught. In brackets: the boot's instruction count at its stop.
+INJTOTAL In brackets: the boot's instruction count at its stop.
 
 - **Caught on code ICOT's compiler made** (a paragraph method, the census,
   or a held class on the boot): trb_undo_off, trb_push_off, trb_reset_off,
