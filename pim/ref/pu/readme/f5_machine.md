@@ -23,7 +23,9 @@ The devices run only there, with no event pending: they read and write the
 machine's memory, set W1f's event bit and the flags slit_check and GMI.
 
 **From Python, at build time:** the tables in `build/f5_machine/tables`
-(gitignored: they hold words of the held stores). `sdec.hex` packs, for each
+(gitignored: they hold words of the held stores). Which form an entry has
+is looked up by instruction name in `setup.py`, in Python; the Bluespec does
+not derive it from the nano-code. `sdec.hex` packs, for each
 decode entry, the held start, immediate and nano fields with the form and
 entry sets `setup.py` gives it. `stags.hex` holds the tags that word-scoped
 triples admit (owner decisions 31 and 32). `f5_machine.readings()` refuses to
@@ -122,6 +124,7 @@ nothing injected, is equal on all 52.
 | label_cell_cond_off, coll_other_off, const_c16_zero_ext | 200,000,000 (stops at 200,017,657 and 200,002,563 for the last two) |
 | fama3_row_off | NOT caught, all 52 equal: the boot never takes the row (with the arm made a stop, all 230 stretches of the boot run equal) |
 
+`idle_alarm_bit_off` is caught by the time limit, not by a compare.
 Eleven of the 44 are caught only past 191 million: the first instructions
 of the boot alone would not have shown them.
 
