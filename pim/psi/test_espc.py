@@ -3952,7 +3952,7 @@ end.''', 'simpos')
             # (the recipe names the file since F6-27, 2026-12-20: they go on
             # to the file system the census does not mount)
             self.assertEqual(by[('pimos_file', 'instance', sel)][:2], ('refused', 'simpos'))
-            self.assertIn('directory retrieve/3 on an unbound pathname',
+            self.assertIn('directory retrieve/3: no file system is mounted',
                           by[('pimos_file', 'instance', sel)][2])
         # step 3g: the device replies to the request REQUEST_ID
         for c in ('pimos_timer', 'pimos_directory', 'pimos_window_process', 'pimos_file',
@@ -3979,9 +3979,12 @@ end.''', 'simpos')
         self.assertEqual(by[('pimos_window_editor', 'instance', 'get_title/3')],
                          ('refused', 'receiver a slot constant', 'send put/2 to 0 (a slot constant)'))
         # set_size/3: past has_been_reshaped/1 since window M4, to its reply
+        # F6-27 (2026-12-20): the census window's `inner' is unset, so our
+        # pmacs_window has no height to store and stops there
         self.assertEqual(by[('pimos_window_editor', 'instance', 'set_size/3')],
-                         ('refused', 'receiver a slot constant', 'send put/2 to 0 (a slot constant)'))
-        self.assertEqual(by[('pimos_window', 'instance', 'set_output_stream/2')][0], 'success')
+                         ('exception', 'trap', "('illegal_input', 'an unbound variable stored in a slot height')"))
+        # (the setter with the census's unbound argument: F6-27)
+        self.assertEqual(by[('pimos_window', 'instance', 'set_output_stream/2')][:2], ('exception', 'trap'))
 
     def test_step3g_stream_see(self):
         # stream see/2, try_to_see/2, try_to_get/2 (step 3g, INTERPOLATED

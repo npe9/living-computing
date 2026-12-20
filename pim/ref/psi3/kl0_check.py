@@ -1047,7 +1047,7 @@ PINNED = {
     # fourth milestone: 196 -> 159 run, the same shape correction: the 88
     # 'var' and 79 'var-bound' samples are 164 unbound when put_value_t ran
     # (one shape 'var', capped at 40) and 3 bound ('var-bound')
-    'pmi a3 PVALT': (159, 159, 0, 0, 0, 6, 6, '0c02'),
+    'pmi a3 PVALT': (158, 158, 0, 0, 0, 6, 6, '0c02'),
     'pmi a7 PINT': (42, 42, 0, 0, 0, 2, 2, '0806'),
     # fourth milestone (the S-stage dereference stand-in, kl0_pu.sderef):
     # a variable bound to an integer when the instruction ran dereferences
@@ -1064,8 +1064,9 @@ PINNED = {
     'blt 41 SUB': (11, 11, 0, 0, 0, 2, 2, '1130 1131 / 4 1134 1135 1136 1137 1138 -> exception,'
                    ' W16 2 | 5 1134 1135 1136 1137 1138 -> exception, W16 2'),
     'blt 45 ADDcnst': (48, 48, 0, 0, 0, 2, 2, '11a1 11a2'),
-    'blt 46 SUBcnst': (45, 45, 0, 0, 0, 2, 2, '11a7 11a8 / 4 11a7 11ab 11ac 1143 -> exception,'
-                       ' W16 2 | 5 11a7 11ab 11ac 1143 -> exception, W16 2'),
+    # F6-27 (2026-12-20): 45 -> 40; the five paragraph icons' draw/6 that
+    # trapped here stop at a store before it (an unbound argument)
+    'blt 46 SUBcnst': (40, 40, 0, 0, 0, 1, 1, '11a7 11a8'),
     # second milestone.  Utter (2026-12-09): 16 -> 18 run, all equal;
     # MEASURED against 2ab4c87a, the 2 new samples are pimmcsp##state_pe
     # @260 and @265 (one more each), the class whose stop/3 and run/3 run
@@ -1173,7 +1174,10 @@ SYNTH_REFUSED_PINNED = {}
 # 67 (an unbound operand is the less), so the census row scroll_bar_icon
 # code/4 runs past @27e (refused -> success, psi/test_kl0.py); formed 5687 ->
 # 7791: + f4 8, + f5 1, + ALLOC 2,095
-PINNED_TOTAL = (24884, 98, 7835)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095; eighth: + GSCNST 44)
+# F6-27 (2026-12-20): 24,884 -> 24,528, formed 7,835 -> 7,827: the 89 census
+# rows that stop at the store of an unbound variable (psi/test_kl0.py
+# test_census) run fewer instructions; every sample that runs is equal
+PINNED_TOTAL = (24528, 98, 7827)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095; eighth: + GSCNST 44)
 # fifth milestone: get_list @59 now has a form; its A5 is unbound (write
 # mode; lockstep now gives the PU the sample's unbound variables, as
 # run_one).  In the carried state MDR2 holds the previous instruction's
