@@ -2119,7 +2119,7 @@ The espc rules' unit tests (`psi/test_espc.py`), each flag off: TRY_KIND and
 LOCAL_CUT fail TryKind.test_standins; VEC_SIZED fails
 SmallVectorsAndClassConstants.test_ours; CLASS_LOC fails
 test_class_constant_argument. CLASS_LOC also moved code offsets pinned in
-test_disc, test_icotext and test_gog_esp and added 6 steps in test_csp_pmp:
+test_disc, test_icotext, test_gog_esp and test_sum and added 6 steps in test_csp_pmp:
 the old pins hold with it off, and the instructions at the pins are the same.
 
 ### Next (twelfth milestone)
