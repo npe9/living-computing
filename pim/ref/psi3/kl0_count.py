@@ -314,6 +314,8 @@ class CPU(K0.KL0PU):
         self.words = 0
 
     def step_kl0(self, upc):
+        if upc == 0x682d:       # stsubVC's way in (2529), its code in W16 not read (INFERENCE)
+            raise PU.Unmodelled(upc, 'the exception entry 682d')
         if upc == 0x682c:
             raise PU.Unmodelled(upc, 'the exception entry 682c, code %s' % (self.w.get(0x10),))
         if 0x6c05 <= upc <= 0x6c0f:
@@ -1455,12 +1457,14 @@ SENDS = (0x73, 0x74, 0x75)
 # FINDING 1: a store into a slot or a heap vector whose value is a list, a stack
 # vector or an unbound variable takes the exception 682c with code 2
 # (137f-138f).  TM-388 (PDF p110, p138) prints the same rule: such a value
-# `cannot be saved in a slot'.  A LIST (decision F6-22, 2026-12-20): kl0.py
-# refuses it too, and both sides must (both_refuse).  An unbound variable or a
-# stack vector kl0.py still stores: the model's effect stands for both sides
-# there, each one counted (the census's calls with unbound arguments; none on
-# the boot).
+# `cannot be saved in a slot'.  A list (decision F6-22) and an unbound variable
+# (F6-27, 2026-12-20): kl0.py refuses it too, and both sides must
+# (both_refuse).  A stack vector kl0.py still stores (CAL's held text does):
+# the model's effect stands for both sides there, each one counted (none on the
+# boot, none in the census).
 HEAPSTORE = ('stSLOT', 'stFRST', 'stSCND', 'stVelm')
+# melt/2 of a list or stack vector that is not frozen (F6-25): the same trap
+TRAPS = HEAPSTORE + ('MELT', 'stsubVC')
 LOCALS = (0x60, 0x61, 0x62, 0x6c)
 YSTORE = (0x20, 0x21, 0x24, 0x25, 0x2c, 0x2e, 0x3c, 0x40, 0x42, 0x44, 0x46)
 # a gap may be stepped over (look-ahead) only where the model's change is in
@@ -1498,8 +1502,12 @@ def step(self, m):
     try:
         m.exec1()
     except kl0.Trapped:
-        if kind.split()[-1] in HEAPSTORE:
+        if kind.split()[-1] in TRAPS:
             self.both_refuse(m, cell, xs, at, kind)
+        raise
+    except kl0.Refusal as e:
+        if e.cause == 'frozen list':
+            self.not_a_list(m, code, off, cell, at, kind)
         raise
     if self.ctx is not ctx:
         # the model switched processes inside the instruction, or ran a
@@ -1521,7 +1529,7 @@ def step(self, m):
     except Gap as e:
         val = deref(xs.get(cell[3] & 255 if kind.split()[-1] in ('stSLOT', 'stVelm') else cell[3] >> 8 & 255))
         refused = (kind.split()[-1] in HEAPSTORE and str(e).startswith('682c')
-                   and (isinstance(val, Var) or isinstance(val, Vec) and not val.heap))
+                   and isinstance(val, Vec) and not val.heap)
         (self.refused if refused else self.gaps)[(kind, str(e))] += 1
         if refused:
             self.values[type(val).__name__] += 1
@@ -1683,18 +1691,38 @@ def seed(self):
 
 
 def both_refuse(self, m, cell, xs, at, kind):
-    """kl0.py refused a store into a slot or a heap vector (a list, F6-22):
-    the held words must take the exception 682c on it, code 2."""
+    """kl0.py refused a store into a slot or a heap vector (a list, F6-22;
+    an unbound variable, F6-27) or a melt (F6-25): the held words must take
+    the exception 682c on it, code 2."""
     if self.slot_kind(cell):
         self.prepare_slot(m, cell, xs)
     try:
         self.cellrun(at, self.pu.mem.lo[at])
     except Gap as e:
-        if str(e).startswith('682c') and 'code (0, 2)' in str(e):
+        if str(e).startswith('682c') and 'code (0, 2)' in str(e) or kind.split()[-1] == 'stsubVC' and str(e).startswith('682d'):
             self.trapped[kind] += 1
             return
         raise
-    raise Diff('%s %s: kl0.py refuses the store, the held words do it' % (self.where, kind))
+    raise Diff('%s %s: kl0.py refuses it, the held words do it' % (self.where, kind))
+
+
+def not_a_list(self, m, code, off, cell, at, kind):
+    """kl0.py refused to read a frozen list (F6-26): the held words must not
+    take it as a list, that is, not go where a list goes (the next cell; the
+    list target of a switch_on_term)."""
+    op = cell[3] >> 24 if cell[1] == 0x20 else None
+    to = off + (2 if op == 0xc9 else 3 + (code.cells[off + 2][3] & 0xffff) if op == 0xc6 else 1)
+    try:
+        pos = self.cellrun(at, self.pu.mem.lo[at])
+    except Gap as e:
+        if not (str(e).startswith('682c') and 'code (0, 2)' in str(e)):
+            raise
+        pos = None
+    if pos == self.addr((code, to)) and not (op == 0xc9 and _s16(code.cells[off + 1][3]) == 0):
+        # (a JNLST whose chain over every clause starts at the list clause has
+        # one address for both: 70 of the held 485 at a predicate's start)
+        raise Diff('%s %s: kl0.py refuses the frozen list, the held words read it' % (self.where, kind))
+    self.trapped[kind] += 1
 
 
 def whole_chain(self, m, code, off, cell, xs, nxt, pos):
@@ -1994,7 +2022,7 @@ def after_syn(self, m, tail, stack):
     self.check(m, failed=self.failed, stack=stack, local=True)
 
 
-for _f in (seed, both_refuse, whole_chain, strings, strwords, step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
+for _f in (seed, both_refuse, not_a_list, whole_chain, strings, strwords, step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
            after_syn):
     setattr(Lock, _f.__name__, _f)
 

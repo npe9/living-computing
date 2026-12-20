@@ -13,7 +13,8 @@
 %
 % LABELS: the class, the two slots and set/3, get/3: INTERPOLATED
 % (selectors, the names target and gate and their values HELD COPY call
-% sites; bodies OURS: a slot each, 0 until set).
+% sites; bodies OURS: a slot each, 0 until set, the vector frozen there,
+% as a slot holds no stack vector: TM-388 PDF p138, F6-27).
 
 class debugger_gate has
 
@@ -23,10 +24,10 @@ instance
 attribute target := 0, gate := 0;
 
 % INTERPOLATED (see the head)
-:set(G, target, V) :- !, G!target := V;
-:set(G, gate, V) :- !, G!gate := V;
+:set(G, target, V) :- !, freeze(V, F), G!target := F;
+:set(G, gate, V) :- !, freeze(V, F), G!gate := F;
 % INTERPOLATED (see the head)
-:get(G, target, V) :- !, V = G!target;
-:get(G, gate, V) :- !, V = G!gate;
+:get(G, target, V) :- !, melt(G!target, V);
+:get(G, gate, V) :- !, melt(G!gate, V);
 
 end.

@@ -18,7 +18,8 @@
 % a vector in a slot as it is (kl0.py heap_value), so once put/2's
 % process backtracks past that binding the vector's element is unbound
 % again (observed 2026-11-25: kl1_message/2 was sent an unbound message);
-% a string stored in a slot is its value.
+% a string stored in a slot is its value.  Since F6-27 (2026-12-20) the
+% arguments are frozen: a slot holds no stack vector (TM-388 PDF p138).
 
 class pmacs_request has
 
@@ -26,7 +27,7 @@ class pmacs_request has
 :create(Class, Selector, Arguments, Req) :-
         :new(Class, Req),
         Req!selector := Selector,
-        Req!arguments := Arguments,
+        freeze(Arguments, ArgumentsF), Req!arguments := ArgumentsF,
         keep(Arguments, Req);
 
 instance

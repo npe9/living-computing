@@ -218,6 +218,12 @@ CLASS_NAME_ANY_PACKAGE = True
 # blt 3f melt refuses a list or a stack vector that is not frozen (decision
 # F6-25; op_melt).  False: a copy, as before
 MELT_REFUSES = True
+# a list pattern, unify or `==` that would read a frozen list is refused
+# (decision F6-26; frozen_list).  False: read as a list, as before
+FROZEN_LIST_REFUSED = True
+# an unbound variable stored in a slot or a heap vector is refused (decision
+# F6-27; heap_value).  False: stored, as before
+UNBOUND_STORE_REFUSED = True
 # step 3j: the dispatcher's names
 PROCESS = 'simpos##process'
 ATOM_READY = Atom('ready')
@@ -870,6 +876,24 @@ class HookUndo:
             self.m.hooked[self.var] = self.prev
 
 
+def is_list(t):
+    """A list cell as list/1, jmpULST and the switches see one: a frozen
+    list is none (F6-26; HELD, run: LIST? fails on {1d, A})."""
+    return isinstance(t, Cons) and not (FROZEN_LIST_REFUSED and getattr(t, 'frozen', False))
+
+
+def frozen_list(t, what):
+    """Decision F6-26 (owner, 2026-12-20, "Do recommended"): T, a frozen
+    list, read as a list without melt/2 is refused, loudly.  HELD (run by
+    ref/psi3/kl0_count.py): the word {1d, A} is no list: GLIST, the general
+    unify and EQ fail on it and JNLST does not take its list target, so the
+    program silently takes another clause there; a stop is OURS, so that a
+    new case is seen.  A frozen VECTOR is the same word, but the decision
+    names lists: unchanged, ref/psi3/README.md (open)."""
+    if FROZEN_LIST_REFUSED and isinstance(t, Cons) and getattr(t, 'frozen', False):
+        raise Refusal('frozen list', '%s on a frozen list, not melted: %.80r' % (what, t))
+
+
 def same_term(x, y):
     """`X == Y` (blt 62, and 65 its negation).  Strings: the same storage
     only (TM-388 PDF p79, p119 Table 4-3), so `is`, but two empty strings
@@ -910,6 +934,8 @@ def same_term(x, y):
             # its \== holds) whatever was typed
             continue
         elif isinstance(x, (Cons, Vec)) and type(x) is type(y) and len(x.args) == len(y.args):
+            frozen_list(x, '==')
+            frozen_list(y, '==')
             todo.extend(zip(x.args, y.args))
         else:
             return False
@@ -1067,6 +1093,8 @@ class Machine:
             # the same (INFERENCE, as two integers do)
             return a.bits == b.bits
         if isinstance(a, (Cons, Vec)) and type(a) is type(b):
+            frozen_list(a, 'unify')
+            frozen_list(b, 'unify')
             if len(a.args) != len(b.args):
                 return False
             return all(self.unify(x, y) for x, y in zip(a.args, b.args))
@@ -2005,7 +2033,8 @@ class Machine:
         # a list from a Python model is frozen, as a class would have to
         # freeze it (F6-22; OURS)
         value = deref(value)
-        self.slot_store(obj, co, sec)[k] = frozen_copy(value) if isinstance(value, Cons) else value
+        self.slot_store(obj, co, sec)[k] = heap_value(frozen_copy(value) if isinstance(value, Cons) else value,
+                                                      'slot', name)
 
     def running_process(self):
         return self.get_slot(ClassRef(PROCESS), 'current')
@@ -2760,6 +2789,7 @@ class Machine:
             self.S = [new.args, 0, WRITE]
             return True
         if kind == 'list' and isinstance(t, Cons):
+            frozen_list(t, 'a list pattern')
             self.S = [t.args, 0]
             return True
         if kind == 'vec' and isinstance(t, Vec) and len(t.args) == n:
@@ -3125,6 +3155,7 @@ class Machine:
         if isinstance(t, Var):
             self.pc = (code, off + 2 + s16(w))
         elif isinstance(t, Cons):
+            frozen_list(t, 'switch_on_list')
             self.pc = (code, off + 2)
         elif t is NIL:
             self.pc = (code, off + 2 + s16(v))
@@ -3225,6 +3256,7 @@ class Machine:
         elif isinstance(t, Atom) or SWT_INT_AS_ATOM and isinstance(t, int) and not isinstance(t, bool):
             self.pc = (code, base)
         elif isinstance(t, Cons):
+            frozen_list(t, 'switch_on_term')
             self.pc = (code, base + (w2 & 0xffff))
         elif isinstance(t, Vec):
             self.pc = (code, base + w1)
@@ -3423,7 +3455,7 @@ class Machine:
         if b:
             raise Refusal('operand', '%s @%x: blt e5 %02x %02x %02x: only a zero second byte is witnessed'
                           % (code.id, off, a, b, c))
-        if isinstance(deref(self.x[a]), Cons):
+        if is_list(deref(self.x[a])):
             self.nxt(code, off)
         else:
             self.pc = (code, off + 2 + c)
@@ -3804,6 +3836,7 @@ class Machine:
             return self.nxt(code, off)
         if not isinstance(t, Cons):
             return self.fail()
+        frozen_list(t, 'a list pattern')
         self.S = [t.args, 0]
         self.nxt(code, off)
 
@@ -4352,7 +4385,7 @@ class Machine:
         if b or c:
             raise Refusal('operand', '%s @%x: blt 0c %02x %02x %02x: only zero second and third bytes '
                           'are witnessed' % (code.id, off, a, b, c))
-        if isinstance(deref(self.x[a]), Cons):
+        if is_list(deref(self.x[a])):
             self.nxt(code, off)
         else:
             self.fail()
@@ -5338,10 +5371,20 @@ def heap_value(t, what, name=''):
     p138): a slot holds an atom, a number, a string, a heap vector or an
     object; "Use freeze/melt to store terms".  HELD: stSLOT, stVelm,
     stFRST and stSCND go to 682c with code 2 on it (137f, 138f; W16 2 is
-    `illegal_input', Trapped).  The held words refuse an unbound variable
-    and a stack vector there too; those are still let through here (the
-    decision names lists), ref/psi3/README.md FINDING 1."""
+    `illegal_input', Trapped).
+    F6-27 (owner, 2026-12-20, "Do recommended"): an unbound variable is
+    refused as well, as the held words refuse it.  A STACK VECTOR they
+    refuse too (run), but kl0.py still stores it: CAL's own text does that
+    (cal-esp, HELD SOURCE: ctree.esp:468 `:draw_tree(W!ctree_window,
+    {"root"})` to astrnd.esp:70 `Node!name := Name`, and gritem.esp:31),
+    which is evidence against the reading; left as it is, open
+    (ref/psi3/README.md).  set_location_element (blt 2d) has no run on the
+    held words (FRSTloc's S stage is not decided): an unbound variable is
+    still stored there."""
     t = deref(t)
+    if UNBOUND_STORE_REFUSED and isinstance(t, Var) and what != 'set_location_element':
+        raise Trapped('illegal_input', 'an unbound variable stored in a %s%s' % (
+            'slot ' if what == 'slot' else 'heap vector by ', name if what == 'slot' else what))
     if isinstance(t, Cons) and not getattr(t, 'frozen', False):
         raise Trapped('illegal_input', 'a list stored in a %s%s: %.80r' % (
             'slot ' if what == 'slot' else 'heap vector by ', name if what == 'slot' else what, t))
