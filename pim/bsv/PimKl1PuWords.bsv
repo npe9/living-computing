@@ -425,4 +425,40 @@ function Bool wEcrWrite(Rdg m, Bit#(16) u);
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
 
+// pu.ZERO_NOP_WORDS
+function Bool wZeroNop(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ ZERO_NOP_WORDS base
+  Bool blt = False;  // @ ZERO_NOP_WORDS blt
+  Bool fam = case (u) 'h65fe: True; default: False; endcase;  // @ ZERO_NOP_WORDS fam
+  Bool pkt = False;  // @ ZERO_NOP_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.MISC_NOP_WORDS
+function Bool wMiscNop(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ MISC_NOP_WORDS base
+  Bool blt = False;  // @ MISC_NOP_WORDS blt
+  Bool fam = case (u) 'h1edc, 'h1edd, 'h1ede: True; default: False; endcase;  // @ MISC_NOP_WORDS fam
+  Bool pkt = False;  // @ MISC_NOP_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.TIMER_HIGH_WORDS
+function Bool wTimerHigh(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ TIMER_HIGH_WORDS base
+  Bool blt = False;  // @ TIMER_HIGH_WORDS blt
+  Bool fam = case (u) 'h2156: True; default: False; endcase;  // @ TIMER_HIGH_WORDS fam
+  Bool pkt = False;  // @ TIMER_HIGH_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.TDAR_HELD_WORDS
+function Bool wTdarHeld(Rdg m, Bit#(16) u);
+  Bool base = case (u) 'h0e36, 'h354a: True; default: False; endcase;  // @ TDAR_HELD_WORDS base
+  Bool blt = False;  // @ TDAR_HELD_WORDS blt
+  Bool fam = case (u) 'h0d94: True; default: False; endcase;  // @ TDAR_HELD_WORDS fam
+  Bool pkt = False;  // @ TDAR_HELD_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
 endpackage

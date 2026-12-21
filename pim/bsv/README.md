@@ -1115,6 +1115,18 @@ put_integer, put_atom and put_nil, only in a build with `-D PIMM_U4B`;
 `run_u4b_compare.sh` checks that build byte-identical to the default one
 on the `run_pimm_lockstep.sh` benches (objects in `build_u4b/`).
 
+### The machine around it (`PimKl1Machine.bsv`, F5)
+
+`mkSStage` is the D, A and S stages (the instruction cell, its held decode
+entry, the operand set-up of `../ref/pu/setup.py`, the dereference, the start
+row); `PimKl1MachineTb.bsv` runs KL1 code from the memory on `mkKl1Pu` with
+no tape and hands the idle goal to the driver, `../ref/pu/f5_machine.py`,
+which plays the FEP, the SCSI bus and the alarm through
+`PimKl1Bridge.c`. `PimKl1PuShow.bsv` is the record printer both benches
+use. Build and run: `run_pu_machine.sh` (objects and tables in
+`../build/f5_machine/`). Method, results, the manual run of the whole boot
+and the injections: `../ref/pu/readme/f5_machine.md`.
+
 ## Regression
 
 `../run_tests.sh` chains the assembler selftest, the ISA table check,

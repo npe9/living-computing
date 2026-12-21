@@ -537,11 +537,17 @@ def pu_lines():
             ' identical; with the harness-filled reading groups on (F5, sweep_on): %d and %d'
             % (lp['sweep'][:2] + lp['sweep_on'][:2]),
             '- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 %d of %d non-zero'
-            ' words (%.1f%%), syspsi %d of %d' % (c['img2_run'], c['img2_nz'],
-                                                  100.0 * c['img2_run'] / c['img2_nz'],
-                                                  c['psi_run'], c['psi_nz']),
-            '- coverage, Bluespec PU in lockstep: image 2 %d of %d, syspsi %d of %d'
-            % (bc['img2_run'], c['img2_nz'], bc['psi_run'], c['psi_nz'])]
+            ' words (%.1f%%), syspsi %d of %d; Bluespec PU in lockstep: image 2 %d, syspsi %d'
+            % (c['img2_run'], c['img2_nz'], 100.0 * c['img2_run'] / c['img2_nz'],
+               c['psi_run'], c['psi_nz'], bc['img2_run'], bc['psi_run'])]
+    import f5_machine as FM
+    sg, cs = FM.SEGMENTS_SEEN, FM.COUNTED_SEEN
+    out += ['- F5, the machine around it, no tape (bsv/run_pu_machine.sh, ref/pu/readme/f5_machine.md; manual runs %s):'
+            ' ipl:boot/0 from instruction 0, %d instructions and %d microinstructions equal to ref/pu at %d checkpoints'
+            ' and at the stop (%s); %d segments ran %d of the boot\'s %d held words; run_tests.sh runs the first %d'
+            ' instructions and the last stretch'
+            % (cs['date'], cs['matched'], cs['words'], cs['checkpoints'], cs['stop'], sg['segments'], sg['held'],
+               sg['of'], FM.BOUNDED)]
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
          len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT), len(BT.INJECT),
          len(F4.INJECT))
