@@ -5,8 +5,8 @@ model, simulate and iterate on improving the design of the chip." The
 design ideas it would test are in `modern_pim_notes.md`. The owner's rule
 of the same day governs both documents: no modern design is built until
 the Bluespec PIM/m is identical to the original (`plan.md`, "Historical
-accuracy rule"). Phases 2 to 5 below wait for that gate. Phase 1 is an
-owner decision (section "Decisions"). Everything proposed here is
+accuracy rule"). Phases 1 to 5 below wait for that gate (owner
+decision 1, section "Decisions"). Everything proposed here is
 **OURS**. Facts about held software carry their sources.
 
 ## The idea
@@ -44,14 +44,14 @@ boot ipl:boot/0 to `Shell>> ` with every memory cell equal to `ref/pu`
 at the 229 checkpoints, and report a cycle count and a stall breakdown.
 That cycle count is the baseline every later number is measured against.
 
-### Phase 1. ICOT's CAD programs running (owner decision)
+### Phase 1. ICOT's CAD programs running (after the gate)
 
 Bring IFS 57, 58, 59 and 65 to the end of their own documented examples
 on PIMOS, on the faithful machine or on the native KL1 runtime
 (`ref/native`, about 50 million reductions a second on 16 threads,
 `MULTICORE.md`). This is an app port under the existing rules: held code
-is unchanged, and the stand-ins are labelled. It is independent of the
-gate. It gives the project historical KL1 hardware tools and a
+is unchanged, and the stand-ins are labelled. It does not need the
+faithful PIM/m, but the owner put it after the gate (decision 1). It gives the project historical KL1 hardware tools and a
 substantial parallel workload.
 
 ### Phase 2. `kpim`: the faithful PIM/m as a KL1 timing model
@@ -133,11 +133,18 @@ substantial parallel workload.
 - No variant counts as working without the boot's equality check.
 - A KL1 model is trusted only while it reproduces the faithful baseline.
 
-## Decisions for the owner
+## Decisions (owner, 2026-12-20)
 
-1. Phase 1 now or after the gate? It is an app port, independent of the
-   chip work.
-2. The area metric: ECP5 resources (measurable here) or an ASIC
-   estimate (models only)? I suggest the ECP5 first.
-3. `kpim` on `ref/native` for exploration and PIMOS for demonstration,
-   as above, or PIMOS only (slower, more faithful to the era)?
+Owner: "after the faithful pim/m, measure by chip size, kl1 can be fast
+first and then move in."
+
+1. **Phase 1 waits for the gate.** ICOT's CAD programs are brought up
+   after the faithful PIM/m, not before.
+2. **The cost axis is chip size.** Designs are ranked by cycles against
+   area. ECP5 resources (LUT4, FF, block RAM) are the measured figure for
+   finalists. The analytic model's area for the other design points is
+   labelled OURS and calibrated against those syntheses.
+3. **KL1 runs fast first, then moves in.** `kpim` and the explorer are
+   developed and run on `ref/native` first. They then move onto PIMOS on
+   the faithful machine (Bluesim, then the board), where the chip
+   simulates its successor.
