@@ -26,6 +26,12 @@ silent, mark the structure unknown rather than filling it with a
 plausible FPGA design. FPGA synthesis is a downstream check, not the
 definition of the architecture.
 
+Ideas for a modern PIM processor are kept apart, in
+`docs/modern_pim_notes.md` (OURS, notes only), and the plan for
+modelling and exploring them in KL1 in `docs/kl1_chip_design_plan.md`. The owner's rule of
+2026-12-20: none of them is built until the Bluespec PIM/m is identical to
+the original, and none may change the faithful model.
+
 ## Evidence gates
 
 1. Acquire local, checksummed copies of the 1992 ICOT proceedings,
