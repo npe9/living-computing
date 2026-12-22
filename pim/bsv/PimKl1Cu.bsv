@@ -109,6 +109,10 @@ module mkPimCU(PimCU);
   // with a plain FIFO the answer came a cycle later, hidden while the PU
   // took several cycles a word); two deep, as before
   FIFOF#(Q) rq <- mkSizedBypassFIFOF(2);
+  // F5 pipeline: the I port's reads queue apart (the D stage fetches ahead
+  // while E makes its requests); the CU still serves one request a cycle,
+  // the D port's first (OURS: one array access a cycle)
+  FIFOF#(Q) rqI <- mkSizedBypassFIFOF(2);
   FIFOF#(PV) iResp <- mkFIFOF;
   FIFOF#(PV) dResp <- mkFIFOF;
   // the timing, against a free-running cycle count: the next request is
@@ -149,7 +153,7 @@ module mkPimCU(PimCU);
   rule clock;
     now <= now + 1;
   endrule
-  rule waiting (busy && (haveResp || rq.notEmpty));
+  rule waiting (busy && (haveResp || rq.notEmpty || rqI.notEmpty));
     waited <= waited + 1;
   endrule
 
@@ -178,8 +182,10 @@ module mkPimCU(PimCU);
     if (sx == maxBound) sweep <= 0;
   endrule
 
-  rule serve (sweep == 0 && !busy && !haveResp);
-    let q = rq.first; rq.deq;
+  rule serve (sweep == 0 && !busy && !haveResp && (rq.notEmpty || rqI.notEmpty));
+    Q q = ?;
+    if (rq.notEmpty) begin q = rq.first; rq.deq; end
+    else begin q = rqI.first; rqI.deq; end
     let a = q.a;
     DIx dx = dIdx(a);
     IIx ix = iIdx(a);
@@ -284,7 +290,7 @@ module mkPimCU(PimCU);
     return (interface PuMemPort;
       method Action req(MemReq r);
         QK k = isI ? QIRead : case (r.op) MRead: QDRead; MWrite: QDWrite; default: QDWriteStack; endcase;
-        rq.enq(Q { k: k, a: r.a, d: r.d });
+        if (isI) rqI.enq(Q { k: k, a: r.a, d: r.d }); else rq.enq(Q { k: k, a: r.a, d: r.d });
       endmethod
       method ActionValue#(PV) resp;
         rs.deq; return rs.first;
@@ -299,8 +305,8 @@ module mkPimCU(PimCU);
     let c <- pu_mem_read(a);
     return dm.v && dm.t == dTag(a) && dm.wv[wOff(a)] ? dData[wOff(a)].sub(dIdx(a)) : unpackCell(c);
   endmethod
-  method Bool idle = !rq.notEmpty && !busy && !haveResp && sweep == 0;
-  method Bool drained = !rq.notEmpty && sweep == 0;
+  method Bool idle = !rq.notEmpty && !rqI.notEmpty && !busy && !haveResp && sweep == 0;
+  method Bool drained = !rq.notEmpty && !rqI.notEmpty && sweep == 0;
   method Action flush = rq.enq(Q { k: QFlush, a: 0, d: pvNone });
   method Action invalidateAll = rq.enq(Q { k: QInvAll, a: 0, d: pvNone });
   method Action snoop(Bit#(32) a) = rq.enq(Q { k: QSnoop, a: a, d: pvNone });

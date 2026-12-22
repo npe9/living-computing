@@ -332,6 +332,8 @@ interface Kl1Pu;
   method Action exec(Bit#(16) upc, Bool cont);     // one word (a step)
   method Action run(Bit#(16) upc);                 // words until the flow ends or stops; one record
   method Bit#(32) words;                           // the words the last exec / run committed
+  method Maybe#(Bit#(32)) wrote;                   // the cell E writes this cycle (the D stage's snoop)
+  method Bool cancelled;                           // the last run executed MCF 08 pipeline_cancel
   method Bit#(64) count(Bit#(4) i);                // the pipeline's counts (NPipeCount)
   method ActionValue#(PuRes) result;
 endinterface
@@ -466,6 +468,10 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
   Reg#(Bit#(32)) runWords <- mkReg(0);
   Vector#(NPipeCount, Reg#(Bit#(64))) pc <- replicateM(mkReg(0));
   Reg#(Bit#(64)) now <- mkReg(0);      // a free-running cycle count (the stall arithmetic)
+  RWire#(Bit#(32)) wroteW <- mkRWire;
+  Reg#(Bool) cancelSeen <- mkReg(False);
+  Reg#(Bit#(64)) stallW <- mkReg(0);
+  Reg#(Bit#(20)) stallN <- mkReg(0);
   // pu.SPECIAL_DST_WORDS (WRBF clear) / SPECIAL_DST_WRBF_WORDS: DSTF e names a special register
   function Bool specialDst(MW x) = fDST(x) == 'he && (!fWRB(x) && wSpecialDst(rdg, upc) || wSpecialDstWrbf(rdg, upc));
   // the records: outE from E (a word with no read), outL from doLoad (a
@@ -1314,6 +1320,8 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     if (s != 0) begin outE.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
     else begin
       let res <- commit(x, o, q, r);
+      if (q.memw matches tagged Valid {.wa, .*}) wroteW.wset(wa);
+      if (fMCF(x) && fEM1(x) == 'h08) cancelSeen <= True;
       runWords <= runWords + 1;
       pc[pcWords] <= pc[pcWords] + 1;
       Bool last = !free || !isValid(r.nxt);
@@ -1356,6 +1364,11 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
   (* fire_when_enabled, no_implicit_conditions *)
   rule countCycles;
     if (stC[0] != Idle) pc[pcCycles] <= pc[pcCycles] + 1;
+    // a word stalled 2^20 cycles: loud (a lost answer would hang the machine)
+    if (stC[0] == Idle || pc[pcWords] != stallW) begin stallW <= pc[pcWords]; stallN <= 0; end
+    else stallN <= stallN + 1;
+    if (stallN == 'hfffff)
+      $display("PU STALL upc %h st %0d read pending %0d words %0d", upc, pack(stC[0]), isValid(pend[0]), pc[pcWords]);
   endrule
   (* fire_when_enabled, no_implicit_conditions *)
   rule tickNow;
@@ -1467,16 +1480,18 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
   endmethod
   method Action exec(Bit#(16) u, Bool cont) if (st == Idle);
     mf.fetch((cont && isValid(nextPc)) ? validValue(nextPc) : u);
-    free <= False; runWords <= 0;
+    free <= False; runWords <= 0; cancelSeen <= False;
     st <= Run;
   endmethod
   method Action run(Bit#(16) u) if (st == Idle);
     mf.fetch(u);
-    free <= True; runWords <= 0;
+    free <= True; runWords <= 0; cancelSeen <= False;
     pc[pcRuns] <= pc[pcRuns] + 1;
     st <= Run;
   endmethod
   method Bit#(32) words = runWords;
+  method Maybe#(Bit#(32)) wrote = wroteW.wget;
+  method Bool cancelled = cancelSeen;
   method Bit#(64) count(Bit#(4) i) = pc[i];
   method ActionValue#(PuRes) result if (outL.notEmpty || outE.notEmpty);
     if (outL.notEmpty) begin outL.deq; return outL.first; end

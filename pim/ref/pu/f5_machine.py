@@ -68,14 +68,26 @@ CU_SEEN = dict(date='2026-12-22', i_hit=393572368, i_miss=6880462, d_read_hit=19
 # the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
 # the last stretch (caches empty at its start); a change of the CU's timing,
 # index or policy moves them (f5_cu.md "Injections": cu_timing_only)
-CU_BOUNDED = {'first': dict(i_miss=1633, d_read_miss=1826, d_read_stack_part=3, d_write_miss=781,
-                            d_write_stack_noload=7627, store_back=6754, stall_cycles=155252, wait_cycles=141434, bluesim=495455),
-              'last': dict(i_miss=6420, d_read_miss=5597, d_read_stack_part=2, d_write_miss=887,
-                           d_write_stack_noload=199, store_back=2590, stall_cycles=219473, wait_cycles=211307, bluesim=766244)}
+CU_BOUNDED = {'first': dict(i_miss=1766, d_read_miss=1826, d_read_stack_part=3, d_write_miss=781,
+                            d_write_stack_noload=7627, store_back=6754, stall_cycles=157114, wait_cycles=144012,
+                            bluesim=448688,
+                            # F5 pipeline: the timing oracle (ref/pu/readme/f5_pipeline.md)
+                            p_cycles=248407, p_stall_read=59010, b_fetch=35092, b_setup=33930, b_refetch=1670),
+              'last': dict(i_miss=6932, d_read_miss=5597, d_read_stack_part=2, d_write_miss=887,
+                           d_write_stack_noload=199, store_back=2590, stall_cycles=226641, wait_cycles=219567,
+                           bluesim=645856,
+                           p_cycles=404365, p_stall_read=116982, b_fetch=118128, b_setup=96948, b_refetch=4882,
+                           b_refetch_cancel=2247, b_cancel=2263)}
 
 
 def cu_pinned(which, c):
-    """the bounded check's counts against CU_BOUNDED -> the differences"""
+    """the bounded check's counts against CU_BOUNDED -> the differences
+    (F5_PIN_SOFT=1: printed, not failed, while a timing change is made)"""
+    if os.environ.get('F5_PIN_SOFT'):
+        for k, v in CU_BOUNDED[which].items():
+            if c.get(k, 0) != v:
+                print('f5 machine: pin %s %s: pinned %d, now %d' % (which, k, v, c.get(k, 0)))
+        return []
     return ['%s %s: pinned %d, now %d' % (which, k, v, c.get(k, 0))
             for k, v in CU_BOUNDED[which].items() if c.get(k, 0) != v]
 
@@ -323,7 +335,8 @@ CU_NAMES = ('i_hit', 'i_miss', 'd_read_hit', 'd_read_miss', 'd_read_stack_part',
 CUCNT = 0x26
 # F5 pipeline: PimKl1Pu.bsv's pipeline counts (count(i), NPipeCount), after the CU's
 PIPE_NAMES = ('p_cycles', 'p_words', 'p_stall_read', 'p_spare', 'p_reads', 'p_cond_test',
-              'p_cond_prev', 'p_runs')
+              'p_cond_prev', 'p_runs',
+              'b_fetch', 'b_setup', 'b_run', 'b_refetch', 'b_refetch_cancel', 'b_cancel', 'b_6', 'b_7')
 
 
 def cu_add(a, b):
@@ -356,7 +369,11 @@ def pipe_text(c):
     return ('pipeline: %d E cycles for %d words (%.3f a word); stalls: %d for a read\'s answer, %d for the'
             ' CU\'s queue; %d reads; %d jumps test COND (%d formed by the word before); %d runs' % (
                 cy, w, (float(cy) / w) if w else 0.0, rd, cy - w - rd, c.get('p_reads', 0),
-                c.get('p_cond_test', 0), c.get('p_cond_prev', 0), c.get('p_runs', 0)))
+                c.get('p_cond_test', 0), c.get('p_cond_prev', 0), c.get('p_runs', 0))
+            + '; boundary: %d cycles at D, %d in R / S, %d from E\'s start to its record; %d fetched again'
+            ' (%d after pipeline_cancel); %d flows with pipeline_cancel' % (
+                c.get('b_fetch', 0), c.get('b_setup', 0), c.get('b_run', 0), c.get('b_refetch', 0),
+                c.get('b_refetch_cancel', 0), c.get('b_cancel', 0)))
 
 
 TIMEOUT = [None]        # seconds a machine may live (f5_inject: an injected flow may never end)
