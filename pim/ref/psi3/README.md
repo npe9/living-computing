@@ -2255,11 +2255,14 @@ What a Y made by put_variable_p holds (MEASURED, the counted census):
 all 279 executions of pmi a0 are the single word 0c00. It writes no
 memory and sets A := {ref 6, the Y cell}. The cell keeps the word that
 allocate laid there, {lundf 5, itself}. Each of put_value_p's 552
-executions gives A the cell's word exactly as it stands. In the census
-none of them read a Y that was still unbound since its a0: a call had
-always bound it first. So the "Y cell made by put_variable_p, read back"
-pair is answered for the cell's word, but no run reads back an unbound
-one.
+executions gives A the cell's word exactly as it stands. In none of the
+552 did a2 read the word that a0's time had left at that address. This
+was measured only coarsely, keyed by address across methods and not per
+frame. It agrees with FINDING 5: a2 reads such a Y only after a 44 or a 22
+of it, and those rewrite the cell. So the pair "the Y cell made by
+put_variable_p, read back" is answered for the cell's word. No run
+reads back an unbound one, and the per-frame trace (a0, a4, a5, 22, 44,
+a2) is open.
 
 get_value_p (pmi 22, 5 executions on the counted census, the general
 unify 0163-0313) gets no sample form. It runs on the counted run only.
@@ -2309,10 +2312,12 @@ INFERENCE status, because the sign rests on three readings:
   clean rival.
 - The S stage's operand order: A[S] goes to MDR1 / MAR1 and A[T] to MAR2.
   The rival `ssd_operands_swapped` turns all eight signs and breaks
-  nothing else. EQSTR is symmetric, so it never tested the order. The
-  order is ODPF 3's rule, the field ADD and SUB share, and the census
-  decides SUB's order by its values. That supports the reading but does
-  not prove it for schSTdf.
+  nothing else. EQSTR is symmetric, so it never tested the order.
+  schSTdf's nano word is SUB's in every routing field (ACF 5, DFF 2,
+  ODPF 3, OS1F 0, OS2F 0, ODSF 2, TDPF 0, EMO1 0; `sysidat.py --row 141`
+  against `--row 16a`). Only EMO2 (3 against 0) and the start differ, and
+  the census decides SUB's order by its values. That supports the reading
+  but does not prove it for schSTdf.
 
 Recommendation: keep F6-11 as it is. The held words agree with it under
 the readings above; a run that the held code itself makes (a held
@@ -2324,10 +2329,14 @@ kl0.py's rival `kl0_ssd_sign_swapped` changes cases 1-4 and 6 to Diff.
 held words write W13 or ~W13 with no TGIF stamp. Under ref/pu's readings
 the word keeps a string operand's tag: 03 for cases 1, 2 and 6 to 9,
 and 0e for cases 3 and 4. kl0.py and every held caller treat it as an integer
-(es_gin.esp:3849 `P>=0`). Either ref/pu's default result tag (TGIF 0) is
+(es_gin.esp:3849 `P>=0`). The last writes (traced, 2026-12-22): case 1 sets W13 := {0e, 3} at
+2723, then A0 := {03, ~2} at 26f1; case 3 sets W13 := {0e, 2} at 1102,
+then A0 := {0e, ~2} at 10ff. There are three possible causes. Either
+ref/pu's default result tag (TGIF 0) is
 not what the hardware does here, or W13 is stamped by an earlier word
-whose reading is missing. The pinned line records "value equal, tag 03 /
-0e". `ref/pu` is not changed, and schSTdf does not join the boot's form
+whose reading is missing, or our own S-stage stand-in for schSTdf
+(EQSTR's, `_eqstr`) hands the held words string words where the hardware
+would not. The pinned line records "value equal, tag 03 / 0e". `ref/pu` is not changed, and schSTdf does not join the boot's form
 table (`S_BLT_SSD` is installed only for this run).
 
 ### What did not move: the Python models (737)
@@ -2350,9 +2359,20 @@ Among them:
 - the processes: blt 97 iniPROC (1888), 98 crePROC (1889), 99 chgPROC
   (4593), 9c kilPROC (188a).
 
-kl0.py has no row for any of them. ICOT's `class` `new` was SIMPOS kernel
-ESP code, which is not held, and it is the code that would call nwOBJ.
-Running the 88 `new` calls on held words needs four things:
+Their names and arities are HELD-SOURCE: the cil kl0 capsule
+(`cil src/cil_kl0.esp`, the archive psi/cil.py reads) lists the KL0
+built-ins new_object/2 (:179, :389), new_word/3 (:183), create_process/3
+(:113), initialize_process/2 (:150), change_process/1 (:100) and
+kill_process/1 (:156).
+
+No held compiled code calls any of them (MEASURED, 2026-12-22): the
+1,455 class templates of the eleven held packages hold 87,473 blt cells
+and none is blt 1e, 1f, 97, 98, 99 or 9c. Only SIMPOS's kernel would
+call them, and it is not held. kl0.py has no row for any of them. So a
+row would have the name, the arity and the held words, but no
+ICOT-compiled use to confirm its operand order. That is decision F6-24's
+situation, hence the owner question. Running the 88 `new` calls on held
+words needs four things:
 
 - nwOBJ's operands, read from 2390-23b9;
 - a kl0.py row for blt 1e that makes the model's Instance;
@@ -2453,6 +2473,15 @@ DR_WORDS, DR_SEL_WRBF.
   `pkg##name` as the term '##'(pkg, name) (F6-13), class_name/2's bare
   name for every package (F6-14), blt 12 as value/2 (F6-15: opcode
   KNOWN-PLAINTEXT, meaning not laid; every operand refused).
+- Thirteenth milestone: unify_variable_t's S-stage loads (MAR1 := R02,
+  MDR1 := {gundf, R02}, entry | 4 in write mode) and its COND, which
+  0144's end reads; put_value_p's S stage with no dereference (MDR1 := the
+  Y cell's word); schSTdf's S stage as EQSTR's (its nano word is SUB's in
+  every routing field), the three readings F6-11's sign rests on
+  (alf_carry, CNDF 3, ODPF 3's operand order). Settled: allocate's MDR1 :=
+  R10 (held code decides it; kl0_pu.py's seventh-milestone note near
+  ALLOC_MDR1 still calls it undecided, and is corrected by the note
+  beside it). MEASURED: put_variable_p (0c00) writes no memory.
 - Ninth milestone: 0202 / 0204 / 02e8 forming a TDAR in a JMPF 1 word
   (decision F6-5); 0241 / 0251's carry; the bind rows as CCF 1a. OURS:
   GSC_POOL_WORD is now on the pinned path. kl0.py: c6's integer arm (read
