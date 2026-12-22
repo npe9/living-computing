@@ -1677,7 +1677,13 @@ F6-11. **blt 6a search_string_difference(S, T, ^P)** (2026-12-12, "do
     milestone):** done (`psi/kl0_opcodes.tsv` row blt 6a, status
     INFERENCE for the sign; `psi/kl0.py` op_search_string_difference);
     Utter's turn generates its three
-    sentences.
+    sentences.  **F6 thirteenth milestone (2026-12-22):** the sign is run
+    on the held words (`ref/psi3/kl0_count.py`, the counted run's
+    search_string_difference line): the values equal kl0.py's in all
+    five cases and the fail, both arms (26ef alf_carry, which held code
+    needs; 10fd the sign), so the sign agrees with the held words
+    (MEASURED under those readings; the row stays INFERENCE). Open: the result word's
+    tag (ref/psi3/README.md FINDING 11).
 
 F6-12. **blt 6c integer_to_floating_point on a float gives the float**
     (2026-12-12, "do recommended"). HELD words (syspsi NtoSFL from 1354:

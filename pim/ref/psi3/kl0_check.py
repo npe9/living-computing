@@ -100,7 +100,7 @@ M32 = 0xffffffff
 OPAQUE = 0x3f
 INT_TAG, ATOM_TAG = 0, 1
 SAMPLES_PER_SHAPE = 40
-SHAPE_CAP = {0x029: 44}    # eighth milestone: get_short_constant's 44 held samples, every one run
+SHAPE_CAP = {0x029: 44, 0x041: 1911, 0x0a2: 403}    # thirteenth milestone: every unify_variable_t and put_value_p sample run    # eighth milestone: get_short_constant's 44 held samples, every one run
 NIL_ZERO = True        # injection 'nil_serial': nil projected as any other atom
 MODEL_TRAP = True      # injection 'model_trap_off': a held sample's model trap not looked for
 
@@ -176,6 +176,8 @@ class Sample(tuple):
     vars = {}
     env = (False, None, None)     # sixth milestone: (one frame, Y before, Y after)
     pool = None     # eighth milestone: get_short_constant's pool constant (repr, kind), as loaded
+    smode = None    # thirteenth milestone: the unify mode at the instruction ('write' | 'read' | None)
+    post_vars = {}  # thirteenth milestone: var_state of each register holding a Var after the instruction
 
 
 def var_state(t):
@@ -204,7 +206,7 @@ def workload():
 
         def tr(code, c):
             if pending:
-                p, s0, (e0, y0), pool = pending.pop()
+                p, s0, (e0, y0), pool, smode = pending.pop()
                 s = Sample(p + (dict(self.x), (code.id, c[0]) == (p[0], p[1] + 1)))
                 s1 = var_states(p[4], s0)
                 s.vars = {r: (s0[r], s1[r]) for r in s0}
@@ -213,6 +215,8 @@ def workload():
                 s.env = (e0 is not None and e0 is self.env, y0,
                          list(self.env.y) if self.env is not None else None)
                 s.pool = pool[0] if pool else None
+                s.smode = smode
+                s.post_vars = var_states(self.x)
                 if s.pool:
                     # the binding as it stands now (a string is mutable: the
                     # workload may set its elements later)
@@ -229,7 +233,7 @@ def workload():
             if c[1] in (0x20, 0x21) and isinstance(c[3], int):
                 pending.append(((code.id, c[0], c[1], c[3], dict(self.x)), var_states(self.x),
                                 (self.env, list(self.env.y) if self.env is not None else None),
-                                pool))
+                                pool, None if self.S is None else 'write' if len(self.S) > 2 else 'read'))
         self.trace = tr
     kl0.Machine.__init__ = init
     try:
@@ -281,7 +285,8 @@ DEREF_FORMS = ('xy_imm', 'x_c8', 'x_c16_tag', 'x_tag0', 'x_pool')     # the form
 BR_INT_ONLY = True
 
 
-def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, env=None, pool=None):
+def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, env=None, pool=None,
+               post_vars=None):
     """-> ('equal' | 'DIFFER' | 'STOP' | 'FINDING', detail, words); VARS
     (Sample.vars): with an unbound variable that the model binds, the
     instruction runs in every arm of ARMS and is equal only if each is;
@@ -299,7 +304,8 @@ def run_sample(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, env=
     unbound = [r for r, (s0, s1) in vars.items() if s0[0] is None and r in ops]
     binds = [r for r in unbound if vars[r][1][0] == 'bound']
     if not unbound or not kl0_pu.S_DEREF or form not in DEREF_FORMS:
-        return run_one(cell_tag, v, pre, post, went_on, flags, vars, env=env, pool=pool)
+        return run_one(cell_tag, v, pre, post, went_on, flags, vars, env=env, pool=pool,
+                       post_vars=post_vars)
     arms = ARMS if binds and kl0_pu.S_BIND else TAG_ARMS
     res = [(arm, run_one(cell_tag, v, pre, post, went_on, flags, vars, arm, pool=pool)) for arm in arms]
     for lab in ('STOP', 'DIFFER', 'FINDING'):
@@ -326,7 +332,7 @@ def model_pre(pre, vars):
 
 
 def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=None, env=None,
-            pool=None):
+            pool=None, post_vars=None):
     """-> ('equal' | 'DIFFER' | 'STOP' | 'FINDING', detail, words)
 
     A run that reaches kl0_pu.LEAVE stops there: 'fail' is equal when the
@@ -410,6 +416,38 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
     if kl0_pu.FORMS0.get(sysidat.index('pmi' if cell_tag == 0x20 else 'blt', v >> 24),
                          (None,))[0] == 'alloc':
         return run_alloc(v, env)
+    if kl0_pu.FORMS0.get(sysidat.index('pmi' if cell_tag == 0x20 else 'blt', v >> 24),
+                         (None,))[0] == 'y_env':
+        # thirteenth milestone: put_value_p A, Y.  Y traced: the model's Y
+        # before (Sample.env) is the term A holds after; the cell is the held
+        # allocate's (alloc_frame), seeded with that term's word
+        b = (v >> 8) & 255
+        one, y0, _y1 = env or (False, None, None)
+        if not one or y0 is None or b >= len(y0):
+            return 'STOP', 'Y%d not traced (no one frame across the instruction)' % b, 0
+        fr = alloc_frame(len(y0))
+        if isinstance(fr, str):
+            return 'STOP', 'allocate %d: %s' % (len(y0), fr), 0
+        w = proj(y0[b])
+        if w is None:
+            return 'STOP', 'Y%d not projectable (%s)' % (b, shape_of(y0[b])), 0
+        pu.r[0x10], pu.r[0x1d] = fr[0], fr[1]
+        pu.mem[fr[2][b]] = w
+    uvar = kl0_pu.FORMS0.get(sysidat.index('pmi' if cell_tag == 0x20 else 'blt', v >> 24),
+                             (None,))[0] == 'uvar'
+    if uvar:
+        # thirteenth milestone: unify_variable_t A in write mode (kl0_pu
+        # 'uvar').  The model's A after is the new structure's element, a
+        # fresh unbound variable; the held words must write the new cell
+        # {gundf, HEAP_TOP} at R02 = HEAP_TOP (OURS), give A the register
+        # word {ref, that cell} and step R02 by one
+        a = (v >> 16) & 255
+        t = post.get(a) if post else None
+        if not isinstance(t, kl0.Var) or (post_vars or {}).get(a) != (None,):
+            return 'STOP', "the model's A%02x after is not a fresh variable" % a, 0
+        pu.r[0x02] = (0, HEAP_TOP)
+        pu.regvar[(kl0_pu.KL0_REF, HEAP_TOP)] = proj(t)
+        want_mem[HEAP_TOP] = (kl0_pu.GUNDF, HEAP_TOP)
     if arm is not None:
         pu.undf_tag = arm[0]
     if arm is not None and arm[1]:
@@ -485,6 +523,8 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
         diffs.append('memory: held words write %s, the model %s' % (
             ' '.join('[%x] %s' % (a, fmtw(d)) for _, a, d in pu.writes[:3]) or 'nothing',
             ' '.join('[%x] %s' % (a, fmtw(d)) for a, d in sorted(want_mem.items())) or 'nothing'))
+    if uvar and pu.r.get(0x02) != (0, HEAP_TOP + 1):
+        diffs.append('heap top R02 %r' % (pu.r.get(0x02),))
     if arm is not None and arm[1] == 'below' and pu.r.get(0x1f) != (0, TRAIL_TOP + 1):
         diffs.append('trail top R1f %r' % (pu.r.get(0x1f),))
     if not diffs and want_mem and env is not None and kl0_pu.FORMS0.get(
@@ -495,6 +535,15 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
     if diffs:
         return 'DIFFER', '; '.join(diffs[:3]), n
     return 'equal', 'words %s' % words, n
+
+
+def uvar_flags(idx, smp):
+    """Thirteenth milestone: the unify mode the model was in (Sample.smode)
+    as the PU's write-mode flag, for unify_variable_t only (OURS: the
+    flag is the S stage's input, as kl0_count.sstage reads it)."""
+    if kl0_pu.FORMS0.get(idx, (None,))[0] != 'uvar':
+        return None
+    return {'WMODE': getattr(smp, 'smode', None) == 'write'}
 
 
 # Seventh milestone: allocate n on the held words (kl0_pu 'alloc').  OURS
@@ -614,7 +663,8 @@ def census(samples=None):
             r['notrun'] = r.get('notrun', 0) + 1
             continue        # seventh milestone: the non-integer arm is read, not run
         r['run'] += 1
-        res, det, n = run_sample(ct, v, pre, post, went_on, vars=smp_vars,
+        res, det, n = run_sample(ct, v, pre, post, went_on, vars=smp_vars, flags=uvar_flags(idx, smp),
+                                 post_vars=getattr(smp, 'post_vars', None),
                                  env=getattr(smp, 'env', None), pool=getattr(smp, 'pool', None))
         r[res] += 1
         if res != 'equal':
@@ -716,16 +766,24 @@ def lockstep(stretch):
             w = pu.an.get(r)
             if s0[0] is None and isinstance(w, tuple) and w[0] == OPAQUE:
                 pu.vars[w] = ('unbound', VAR_AREA + w[1])
+        fl = uvar_flags(kind(smp), smp)
+        gr = pu.r.get(0x02)
+        if fl:
+            # thirteenth milestone: unify_variable_t's mode, as run_one
+            pu.flags.update(fl)
         try:
             kl0_pu.run(pu, ct, v)
         except (S.SStageUnknown, PU.Unmodelled) as e:
             return matched, 'STOP @%x: %s' % (off, e)
+        if fl and isinstance(gr, tuple) and (v >> 16) & 255 in post:
+            # the register word {ref, the new cell} is the model's new element
+            pu.regvar[(kl0_pu.KL0_REF, gr[1])] = proj(post[(v >> 16) & 255])
         if pu.reached:
             return matched, 'STOP @%x: the held words leave by %s %04x' % ((off,) + pu.reached)
         for r in range(32):
             want = proj(post[r]) if r in post else None
             got = pu.an.get(r)
-            got = None if PU.is_stale(got) else got
+            got = None if PU.is_stale(got) else pu.regvar.get(got, got)
             if want != got:
                 return matched, 'DIFFER @%x: A%02x model %s PU %s' % (off, r, fmtw(want), fmtw(got))
         matched += 1
@@ -1110,6 +1168,14 @@ PINNED = {
     # 0464 0466, 0467 n - 1 times, 0468)
     'pmi 5f ALLOC': (215, 215, 0, 0, 0, 11, 11, '11 paths, sha1 83c2858b39c7'),
     'blt f5 jmpILET': (0, 0, 0, 0, 0, 1, 0, ''),
+    # thirteenth milestone, new kind: unify_variable_t ('uvar'): all 1,911
+    # held samples, every one in write mode (kl0.census() calls with
+    # unbound arguments), equal: the one word 0144 writes {gundf, R02} at
+    # R02, A := {ref, that cell} (the model's new element), R02 + 1
+    'pmi 41 UVART': (1911, 1911, 0, 0, 0, 1, 1, '0144 -> bind'),
+    # thirteenth milestone, new kind: put_value_p ('y_env'): all 403 held
+    # samples equal, the one word 0c01 (A := the Y cell's word)
+    'pmi a2 PVALP': (403, 403, 0, 0, 0, 1, 1, '0c01'),
     # eighth milestone, new kind: get_short_constant ('x_pool'): all 44 held
     # samples (an unbound A bound to a pool string, 42, or list, 2), equal
     # in all four arms: A's cell := {ref, the pool cell} (0316 / 031e, CCF
@@ -1173,7 +1239,7 @@ SYNTH_REFUSED_PINNED = {}
 # 67 (an unbound operand is the less), so the census row scroll_bar_icon
 # code/4 runs past @27e (refused -> success, psi/test_kl0.py); formed 5687 ->
 # 7791: + f4 8, + f5 1, + ALLOC 2,095
-PINNED_TOTAL = (24884, 98, 7835)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095; eighth: + GSCNST 44)
+PINNED_TOTAL = (24884, 98, 10149)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095; eighth: + GSCNST 44; thirteenth: + UVART 1911, PVALP 403)
 # fifth milestone: get_list @59 now has a form; its A5 is unbound (write
 # mode; lockstep now gives the PU the sample's unbound variables, as
 # run_one).  In the carried state MDR2 holds the previous instruction's
@@ -1182,8 +1248,11 @@ PINNED_TOTAL = (24884, 98, 7835)     # executed, kinds executed, executed with a
 # (SEQ_ARM: lundf, above), so get_list @59 runs to its end (32 -> 33 of 33
 # matched); the stretch's next instruction, pmi 41 unify_variable_t, has no
 # form
-PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 33, 33,
-               'STOP @5a: pmi 41 UVART, no set-up form')]
+# Thirteenth milestone: unify_variable_t @5a and @5b run (write mode, the
+# heap top carried from get_list's R02); the next, pmi 32 get_vector_2,
+# has no form
+PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 35, 35,
+               'STOP @5c: pmi 32 GVCT2, no set-up form')]
 # fifth milestone: get_list's arms one at a time ({arm: (run, equal, STOP)});
 # sixth: the lundf arms equal
 GLIST_ARMS_PINNED = {'4/above': (40, 40, 0), '4/below': (40, 40, 0),
@@ -1221,6 +1290,13 @@ INJECTIONS = {
     'br_all_shapes': lambda: globals().update(BR_INT_ONLY=False),
     # eighth milestone: get_short_constant (kl0_pu 'x_pool', README "Eighth milestone")
     'gsc_form_off': lambda: kl0_pu.FORMS0.pop(0x029),
+    # thirteenth milestone: unify_variable_t (kl0_pu 'uvar', README "Thirteenth milestone")
+    'uvar_form_off': lambda: kl0_pu.FORMS0.pop(0x041),
+    'pvalp_form_off': lambda: kl0_pu.FORMS0.pop(0x0a2),
+    'pvalp_y_offset': lambda: setattr(kl0_pu, 'Y_OFFSET', 1),
+    'alloc_mdr1_ours': lambda: setattr(kl0_pu, 'ALLOC_MDR1', (0, 0x00c0de00)),
+    'uvar_row_read': lambda: setattr(kl0_pu, 'UVAR_W_ROW', False),
+    'uvar_lundf': lambda: setattr(kl0_pu, 'UVAR_NEW_TAG', kl0_pu.LUNDF),
     'gsc_code_above': lambda: setattr(kl0_pu, 'CODE_PC', 0x7f000000),
     'gsc_cnd1_off': lambda: kl0_pu.KL0_WORDS['CND1_WORDS'].difference_update({0x0203, 0x0205}),
     'gsc_j1_off': lambda: kl0_pu.KL0_WORDS['J1_CNDF_WORDS'].difference_update({0x0316, 0x031e}),

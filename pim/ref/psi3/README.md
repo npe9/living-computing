@@ -66,7 +66,20 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
   not reached this milestone); pmi ce with a vector element 0 (PAPYRUS's
   new stop).
 
-## Current state (2026-12-12, tenth milestone)
+## Current state (2026-12-22, thirteenth milestone)
+
+- **Census** (`kl0_check --suite`): 3,313 samples run, 3,313 equal. New
+  forms: unify_variable_t (all 1,911, write mode) and put_value_p (all
+  403). Lockstep `draw_box/7` 35/35, stop @5c get_vector_2.
+- **Counted run** (`kl0_count --check`): unchanged at 66,429 instructions
+  and 310,147 held words, all equal to kl0.py; Python models 737. New
+  line: search_string_difference/3 on held words, whose values equal
+  kl0.py's in 5 of 5 cases plus the fail, so F6-11's sign agrees with
+  the held words (MEASURED under two ref/pu readings).
+  FINDING 11: the result's tag. allocate's MDR1 := R10 is decided on held
+  code.
+
+## State at the tenth milestone (2026-12-12)
 
 - **Census**: 999 run, 999 equal (unchanged; none of the tenth
   milestone's kinds is in it).
@@ -2202,6 +2215,126 @@ UNSAFE_KEPT none.
 - The held routines for new objects, process switches and interrupts in
   place of the Python models.
 
+## Thirteenth milestone (2026-12-22)
+
+The brief's items, in its order. Every reading below runs held words; the
+S-stage loads stay the stand-in's (OURS).
+
+### unify_variable_t (pmi 41, `kl0_pu` 'uvar'): the lockstep's stop, passed
+
+MEASURED on the counted census (`kl0_count`, 2026-12-22): all 1,911
+executions of UVART are in write mode, every one the single held word
+0144: `[MAR1] := MDR1` (the new cell {gundf 4, R02}), A[x] := {ref 6, the
+cell}, R02 := R02 + 1. kl0_count's S-stage rule (MAR1 := R02, MDR1 :=
+{gundf, R02}, entry | 4 in write mode) is now the sample path's form too,
+with the S stage's COND (0144 ends on it). Read mode (entry 0140) is read,
+not run: nothing in the census or the boot reaches it with a structure to
+read, since every census method is called with unbound arguments.
+
+- Census: 1,911 of 1,911 UVART samples run, all equal (`SHAPE_CAP`); the
+  sample records the model's unify mode (`Sample.smode`) and which
+  registers hold an unbound variable after it (`Sample.post_vars`).
+- Lockstep `draw_box/7` 33/33 -> 35/35; **the new stop is @5c pmi 32
+  get_vector_2 (GVCT2), no set-up form**.
+- INFERENCE: the S-stage loads. The new cell's tag (gundf) is the S
+  stage's, so `uvar_lundf` below moves only the harness's own expectation:
+  the held word copies MDR1 and does not decide the tag.
+
+### put_value_p (pmi a2, `kl0_pu` 'y_env')
+
+MEASURED on the counted census: 552 of 552 executions are the single
+word 0c01, A[x] := MDR1. Its S stage (kl0_count's, carried) is MDR1 :=
+Y's cell word at R10 + y, with no dereference. The cell is the held
+allocate's (`alloc_frame`). All 403 census samples are run, and all are
+equal. On the counted run the rival reading (`pvalp_deref`: the S stage
+dereferences Y) breaks the held census, Diff 5 -> 97. That is weaker
+evidence than it looks: the run compares register words strictly, so a
+dereferenced word differs even where it means the same term.
+
+get_value_p (pmi 22, 5 executions on the counted census, the general
+unify 0163-0313) gets no sample form. It runs on the counted run only.
+
+### allocate's S-stage MDR1: settled (R10)
+
+The header's first cell is {VECT2o, MDR1} (0460 / 0461), and the return
+reads it back as R10. kl0_count's MDR1 := R10 (the caller's environment)
+is decided on held code. The rivals `alloc_mdr1_r1d` and
+`alloc_mdr1_r11` (MDR1 := R1d / R11) take the held census from 5 Diff
+methods to 83 / 125, each a return whose R10 is not the model's frame,
+and the boot stops at its first `new/2`. The sample path now uses R10
+too (`ALLOC_MDR1 None`; the seventh milestone's OURS value is the
+injection `alloc_mdr1_ours`, which moves nothing because the sample path
+does not compare the header).
+
+### F6-11's sign, on the held words (`kl0_count` 'search_string_difference')
+
+The counted run now calls search_string_difference/3 on six pairs of
+strings. The program is OURS; the words are held. schSTdf's nano-code is
+EQSTR's except for DFF, so its S stage is EQSTR's (`_eqstr`, INFERENCE).
+The held words give:
+
+| S, T | held value | kl0.py |
+|---|---|---|
+| "abc", "abd" | -3 (~2), at 26ef-26f1 | -3 |
+| "abd", "abc" | 2, at 26f2 | 2 |
+| "ab", "abc" (prefix) | -3, at 10fd-10ff | -3 |
+| "abc", "ab" | 2, at 1100 | 2 |
+| "abc", "abc" | fails | fails |
+| "xbc", "abc" | 0 | 0 |
+
+So **decision F6-11's sign agrees with the held words**: P < 0 when S
+orders first. The sign is now MEASURED on held words, but only under the
+readings below and EQSTR's S stage. The tsv row keeps its INFERENCE
+status. The readings it rests on:
+
+- The first-difference arm is 26ef's CNDF 7 EM1 02, alf_carry read as the
+  carry (`kl0_count` alf_cond). Its rival `alf_borrow` turns case 1 to +2
+  and also breaks the held census (Gap 3 -> 18, 28,504 -> 8,483
+  instructions) and the boot (17 instructions). So held code needs the
+  carry reading.
+- The prefix arm is 10fd's CNDF 3, the sign. Flipping it (scratch only)
+  sends cases 3 and 4 down other words, so it is decisive but has no
+  clean rival.
+
+kl0.py's rival `kl0_ssd_sign_swapped` changes cases 1-4 and 6 to Diff.
+
+**FINDING 11 (open, for F4 to look at): the result word's tag.** The
+held words write W13 or ~W13 with no TGIF stamp. Under ref/pu's readings
+the word keeps a string operand's tag: 03 for cases 1, 2 and 6, and 0e
+for cases 3 and 4. kl0.py and every held caller treat it as an integer
+(es_gin.esp:3849 `P>=0`). Either ref/pu's default result tag (TGIF 0) is
+not what the hardware does here, or W13 is stamped by an earlier word
+whose reading is missing. The pinned line records "value equal, tag 03 /
+0e". `ref/pu` is not changed, and schSTdf does not join the boot's form
+table (`S_BLT_SSD` is installed only for this run).
+
+### What did not move: the Python models (737)
+
+Before and after: 737. By name: bitmap_display 630 (glyph 330, line 118,
+has_glyph 91, fill 57, surface 23, get_size 4, default_font 4, save,
+restore, load_font 1 each), `new` 88 (26 lists, 8 waiting queues, 7 post
+queues, 7 streams, ...), suspend/2 7, files and directories 12. Of the
+brief's items, only the class record could have touched these, through
+`new`. The held microcode has no instruction that makes an instance. The
+mnemonic table (`sysidat.py --names`) has nwHVCT, nwSVCT, nwSTRG, nwATOM,
+LOCelm and OBJ?, but nothing for an object. ICOT's `class` `new` was ESP
+code in SIMPOS's kernel, which is not held. Running `new` on held words
+would therefore need an OURS kernel `new` written in ESP (nwHVCT, then
+an object word over it) and a kl0.py that runs it instead of making a
+Python Instance. That is an owner question (see the report). The class
+record's cell image (8b00 9800 / 8b00 5800) was not reached this
+milestone.
+
+### Injections, OBSERVED (2026-12-22)
+
+kl0_check (new, each `--inject NAME --suite`): `uvar_form_off` moves UVART,
+seq and total; `uvar_row_read` moves UVART (all 1,911 STOP at 0140's MCF
+EM1 30) and seq; `uvar_lundf` moves UVART (the harness's own expectation,
+see above); `pvalp_form_off` moves PVALP and total; `pvalp_y_offset` moves
+PVALP and GVARP; `alloc_mdr1_ours` moves nothing. The full table is in
+`INJ_OBSERVED`. kl0_count: see "Injections" in the Twelfth milestone's
+format, re-run at this milestone (`kl0_count.py --inject`).
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
@@ -2274,21 +2407,29 @@ UNSAFE_KEPT none.
 
 ## Next
 
+- get_vector_2 (pmi 32 GVCT2): the lockstep's next stop (@5c).
+- FINDING 11 (thirteenth milestone): the tag of schSTdf's result (W13 /
+  ~W13), for F4.
 - The class record's cell image (tenth milestone's recommendation): where
   a class's constants and dynamic cells lie (tt_belief_system: its tail),
   then 8b00 9800 / 8b00 5800 / 8c00.
-- F6-11's sign: run schSTdf on the held words with a string memory (the
-  conditions at 10fd and 26ef), to settle or overturn the INFERENCE.
+- `new` on held words: the owner question in the thirteenth milestone's
+  report (an OURS kernel `new` in ESP over nwHVCT).
 - blt 6c's float arm past 1da5 (an S-stage MAR1 for NtoSFL), and the
   double (tag 1a) arm 1d70.
 - pmi ce's hi16(W) (the tag-17 row, a vector longer than 6).
-- unify_variable_t (pmi 41, 1,911 executed): the lockstep's next stop.
 - The f4 / f5 non-integer arm: CNDF 4 (rassy `same_tag`), tag_to_value
   on KL0, `alf_carry`, and the 1561 case_branch. Then two floats run on
   the held words.
-- allocate's S-stage MDR1 (the header's first cell) and 0460's flag.
-- put_value_p / get_value_p: what a Y cell made by put_variable_p holds,
-  read back into a register.
+- 0460's flag (allocate).
+- get_value_p (pmi 22) on the sample path (the general unify).
+- unify_variable_t in read mode (entry 0140): a workload that reads a
+  structure.
+
+## Next (at the twelfth milestone)
+
+- unify_variable_t (done at the thirteenth), allocate's MDR1 (done),
+  put_value_p (done), F6-11's sign (done, FINDING 11 open).
 
 ## Next (at the seventh milestone)
 
