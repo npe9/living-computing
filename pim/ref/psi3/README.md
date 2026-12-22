@@ -2375,8 +2375,24 @@ moves nothing. Eleven older injections now move UVART, PVALP or seq too
 (none lost a pin): kl1_store, alloc_form_off, gvarp_env_r1d,
 gvarp_y_offset (Y's cell, PVALP's rival too), alloc_header_3, br_ir_c16,
 start_low15, blt_class0, opd_xy_swap, s_cond_false, seed_stale_off. The
-full table is in `INJ_OBSERVED`. kl0_count: see "Injections" in the Twelfth milestone's
-format, re-run at this milestone (`kl0_count.py --inject`).
+full table is in `INJ_OBSERVED`; `--injections --check` PASS: 99 injections, 88 caught.
+
+kl0_count (`--inject`, re-run in full at commit ede17902): **61, 49
+caught** (twelfth: 55, 42). The six new ones:
+
+- `alloc_mdr1_r1d`, `alloc_mdr1_r11`, `pvalp_deref` and `alf_borrow` are
+  caught by held code (the census) and by our cells.
+- `ssd_operands_swapped` and `kl0_ssd_sign_swapped` are caught by our
+  cells: the string program is OURS.
+
+One older injection is now caught: `rule:JR_PLUS_N_WORDS`. schSTdf's
+compare uses JR + n, so it is caught by our cells, the string program
+(the twelfth milestone had it "not caught, the words run"). The other 41
+keep their outcome. Some that were caught by held code alone are now
+also caught by our cells, through the new line. Not caught (12):
+eq_value_only, rule:carry, sra, alf_eq, alf_lz, CASE_OLD_TDAR,
+VALUE_TO_TAG, ALU_CONST_EM1_SHARED, ALU_CONST_EM2_SHARED, SPECIAL_DST,
+DR_WORDS, DR_SEL_WRBF.
 
 ## INFERENCE list
 
