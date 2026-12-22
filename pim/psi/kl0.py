@@ -531,6 +531,31 @@ class ClassRef:
         return '#' + self.cid
 
 
+class Template:
+    """A class's instance template (F6 fourteenth milestone, 2026-12-22):
+    the heap vector new_object/2 (blt 1e nwOBJ) makes an instance from.
+    HELD (syspsi 2390-23ac, run by ref/psi3/kl0_count.py): the operand is
+    a heap vector {18, V} whose element 0 has tag 1e (2392, 2397); the
+    new object is {0d, R1c}, its word 0 {18, V} and its slots 0 (23a4,
+    23ab-23ac, 23cb-23df).  OURS: that the vector is the class's
+    information vector (the loader's, ref/psi3/kl0_count.py Lock.infovec)
+    and that only the kernel's `new` (KERNEL_NEW) hands one out; no held
+    compiled code names a template."""
+    __slots__ = ('cid',)
+
+    def __init__(self, cid):
+        self.cid = cid
+
+    def __eq__(self, o):
+        return isinstance(o, Template) and o.cid == self.cid
+
+    def __hash__(self):
+        return hash(('template', self.cid))
+
+    def __repr__(self):
+        return '<template %s>' % self.cid
+
+
 class Loc:
     """A location: one element cell of a vector (F6 eighth milestone,
     2026-12-11; utter's repair route).  PRINTED that the term exists: the
@@ -1601,6 +1626,8 @@ class Machine:
             return
         if k == 'new':
             self.cont = (code, off + 1, self.env, self.b0)
+            if KERNEL_NEW[0]:
+                return self.kernel_new(op[1])
             self.class_new(op[1])
             return
         if k == 'try':
@@ -2622,6 +2649,45 @@ class Machine:
         if not self.unify(self.x[0], inst):
             return self.fail()
         self.proceed()
+
+    def kernel_new(self, cid):
+        """class `class`'s new/2 by the kernel's `new` (KERNEL_NEW, F6
+        fourteenth milestone; OURS): the initial values as new_instance
+        computes them (constants, `is Class`, the slot-initialisation
+        predicates, in the slots' order), then the kernel's make/4
+        (KERNEL_ESP) with A0 the new/2's object argument, A1 the class's
+        template, A2 the slot names and A3 the values.  make/4 runs
+        new_object/2 (blt 1e) and set_slot/3 (blt 2f) for each slot, then
+        unifies.  If a slot-initialisation predicate fails, new fails
+        (TM-388 pp.49-50), before any object is made."""
+        co = self.lib.build(cid)
+        try:
+            vals = slot_values(self.lib, cid, self)
+        except InitFailed:
+            return self.fail()
+        kc = self.kernel_code()
+        obj = self.x[0]
+        self.x = collections.defaultdict(Var)
+        self.x[0], self.x[1] = obj, Template(cid)
+        names, values = NIL, NIL
+        for e, v in reversed(list(zip(co.instance_slots, vals))):
+            names, values = Cons(Atom(e.name), names), Cons(v, values)
+        self.x[2], self.x[3] = names, values
+        p = next(p for p in kc.preds.values() if (p.name, p.arity) == ('make', 4))
+        self.enter_pred(p)
+        self.pc = (kc, p.offset)
+
+    def kernel_code(self):
+        """The kernel class (KERNEL_ESP), compiled by psi/espc.py into the
+        machine's library at its first use."""
+        if KERNEL_CID not in self.lib.templates:
+            import espc
+            ts, failed = espc.compile_text(KERNEL_ESP, 'simpos', path='<kl0.KERNEL_ESP>')
+            if failed:
+                raise Refusal('compile', 'the kernel: %r' % (failed,))
+            for t in ts:
+                self.lib.add(t)
+        return self.code(KERNEL_CID)
 
     def new_object(self, q, e):
         """`slot is Q` (TM-388 p.49): :new(#Q, Obj) on its own (OURS: a
@@ -4215,6 +4281,28 @@ class Machine:
         self.x[a] = Vec([Var() for _ in range(self._int(self.x[b], 'new_stack_vector'))])
         self.nxt(code, off)
 
+    def op_new_object(self, code, off, a, b, c, v):
+        """blt 1e, new_object(^O, T) (F6 fourteenth milestone): A_O := a
+        new instance of T's class, every slot 0.  HELD-SOURCE: the name
+        and arity (cil src/cil_kl0.esp `new_object(_0,_1)`, is_builtin
+        new_object/2).  HELD, run (ref/psi3/kl0_count.py): nwOBJ writes
+        the object {0d, R1c} into A[x], the first byte (23a6, DSTF 9);
+        its slots are 0 (23cb-23df).  INFERENCE: T comes from the second
+        byte (the S stage of nwHVCT, whose decode entry 119 equals 11e in
+        every routing field; new_heap_vector's ^V, N is KNOWN-PLAINTEXT),
+        so the order is the new_* family's, the output first (cal-esp
+        deb2.12/pmod.esp:570 `new_word(New_pred_head,16#"24",Mask)`,
+        HELD-SOURCE).  Anything but a template takes the firmware's
+        exception, code 2 (2392 / 2397 -> 2315, HELD, run).  No held
+        compiled code calls blt 1e; the kernel's `new` does (KERNEL_ESP)."""
+        if c:
+            raise Refusal('operand', '%s @%x: blt 1e %02x %02x %02x: a third byte' % (code.id, off, a, b, c))
+        t = deref(self.x[b])
+        if not isinstance(t, Template):
+            raise Trapped('illegal_input', 'new_object on %r' % (t,))
+        self.x[a] = Instance(t.cid, [0] * len(self.lib.build(t.cid).instance_slots))
+        self.nxt(code, off)
+
     def _str(self, t, what):
         t = deref(t)
         if not isinstance(t, Str):
@@ -5614,6 +5702,12 @@ def new_instance(lib, cid, m=None):
     """An instance as the OURS new/2 makes it.  Slots initialised by code
     run their predicate on machine M (InitFailed if one fails); without M
     they refuse (cause 'slot init by code')."""
+    return Instance(cid, slot_values(lib, cid, m))
+
+
+def slot_values(lib, cid, m=None):
+    """The initial values of CID's instance slots, in their order (as
+    new_instance gives them)."""
     co = lib.build(cid)
     slots = []
     for e in co.instance_slots:
@@ -5627,7 +5721,7 @@ def new_instance(lib, cid, m=None):
             slots.append(m.new_object(e.slot.init[1], e))
         else:
             slots.append(slot_value(e.slot))
-    return Instance(cid, slots)
+    return slots
 
 
 def make_instance(m, cid):
@@ -5638,6 +5732,28 @@ def make_instance(m, cid):
         return new_instance(m.lib, cid, m)
     except InitFailed as e:
         raise Refusal('new fails', '%s: slot %s initialisation fails' % (cid, e.args[0].name))
+
+
+# The kernel's `new` (F6 fourteenth milestone, 2026-12-22; OURS).  With
+# KERNEL_NEW[0] set, class `class`'s new/2 (TM-388 3.6) runs this ESP in
+# place of the Python class_new: new_object/2 (blt 1e) makes the object
+# from the class's template, set_slot/3 (blt 2f, the PRINTED expansion of
+# `Obj!Slot := X`) gives each slot its initial value, then the object is
+# unified with new/2's argument.  SIMPOS's own kernel is not held; no held
+# compiled code calls blt 1e (0 of 87,473 blt cells, ref/psi3/README.md).
+# Off by default: on, every new/2 takes 2 + 2n more instructions, so it
+# is switched on only by the counted run (ref/psi3/kl0_count.py
+# run_simpos), whose pins it moves; the boot's other pins stay.
+KERNEL_NEW = [False]
+KERNEL_CID = 'simpos##kernel_new'
+KERNEL_ESP = """class kernel_new has
+local
+make(Obj, Template, Names, Values) :-
+    new_object(O, Template), fill(O, Names, Values), Obj = O;
+fill(_, [], []) :- !;
+fill(O, [N | Ns], [V | Vs]) :- set_slot(O, N, V), fill(O, Ns, Vs);
+end.
+"""
 
 
 # (class, section, selector, arity) -> the Machine method that models it

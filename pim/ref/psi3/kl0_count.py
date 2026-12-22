@@ -296,6 +296,16 @@ class _Word(object):
         return len(self.img)
 
 
+# Held-word injections (F6 fourteenth milestone): {name: (address, field,
+# value)}, the held word with that field changed.  nwOBJ's object stamp
+# 0e for 0d (23a4); its word 0 left as 23a3 laid it, {25, n} (23ac CCF 0);
+# and 23a3's stamp itself (25 -> 26), which 23ac writes over.  (A heap top
+# not stepped is 'nwobj_top_restored', in Lock.made: 23a8's destination
+# field also names the count 23cb-23d1 loops on, so a field change there
+# loops instead.)
+WORD_INJ = {'nwobj_tag_0e': (0x23a4, 'EM1', 0x0e), 'nwobj_header_kept': (0x23ac, 'CCF', 0), 'nwobj_stamp_26': (0x23a3, 'EM1', 0x26)}
+
+
 class CPU(K0.KL0PU):
     """The PU, its state kept between instructions."""
 
@@ -306,6 +316,13 @@ class CPU(K0.KL0PU):
         self.mem = Mem()
         self.trb = []           # the trail buffer: (cell, its word before)
         self.trb_max = 0
+        pat = [WORD_INJ[n] for n in sorted(INJ) if n in WORD_INJ]
+        if pat:
+            # an injection: held words with one field changed (this process only)
+            self.img = list(self.img)
+            for a, f, v in pat:
+                hi, lo = mekbn._SPAN[f]
+                self.img[a] = self.img[a] & ~(((1 << (hi - lo + 1)) - 1) << lo) | v << lo
         self.held = self.img
         self.nc = {}
         for i in range(0x200):
@@ -816,7 +833,14 @@ def _bare(pu, nc, a, b, c, start, col):
     return start, None
 
 
-S_BLT = {0x9a: _bare, 0x9b: _bare, 0x20: _vec, 0x24: _vec, 0x28: _vec, 0x21: _vec1, 0x22: _vec1, 0x2a: _vec1,
+def _nwobj_swapped(pu, nc, a, b, c, start, col):
+    """Injection 'nwobj_operands_swapped' (fourteenth milestone): nwOBJ's
+    S stage with the template from the first byte, not the second."""
+    return _size(pu, nc, b, a, c, start, col)
+
+
+S_BLT = {0x1e: _size,
+         0x9a: _bare, 0x9b: _bare, 0x20: _vec, 0x24: _vec, 0x28: _vec, 0x21: _vec1, 0x22: _vec1, 0x2a: _vec1,
          0x19: _size, 0x1a: _size, 0x1c: _size2, 0x68: _eqstr, 0x69: _eqstr, 0x25: _one, 0x10: _one,
          0x16: _one, 0x0c: _one, 0x0d: _one, 0x0e: _one, 0x00: _one, 0x01: _one, 0x11: _one,
          0x40: _arith, 0x41: _arith, 0x42: _arith, 0x43: _arith,
@@ -867,6 +891,8 @@ class Lock(object):
         self.info, self.tables = {}, {}
         self.own, self.cell, self.st = {}, {}, {}
         self.objs = []          # (instance or class id, address, the slot values last written)
+        self.kobjs = {}         # id(instance) -> its objs record, for the objects the kernel's new made
+        self.knew = 0           # the kernel's new/2 calls (F6 fourteenth)
         self.clsobj = {}
         self.ctxs = []
         self.ctx = None
@@ -1035,6 +1061,9 @@ class Lock(object):
                     return False
             elif isinstance(t, (Instance, ClassRef)):
                 if tag != OBJ or val != self.objaddr(t):
+                    return False
+            elif isinstance(t, kl0.Template):
+                if tag != HVECT or val != self.infovec(t.cid, 'instance'):
                     return False
             else:
                 m = self.maps(val)
@@ -1217,8 +1246,9 @@ class Lock(object):
             # HELD words, run.  That the word holds the slot count is
             # INFERENCE, from the size nwOBJ allocates); the class's own
             # vector keeps {0, 0} (OURS: no held word made here reads it)
-            lo[v + 1] = (TEMPLATE, len(self.m.lib.build(cid).instance_slots)) \
-                if sec == 'instance' and 'template_int' not in INJ else (INT, 0)
+            lo[v + 1] = (INT, 0)
+            if sec == 'instance' and 'template_int' not in INJ:
+                lo[v + 1] = (TEMPLATE, len(self.m.lib.build(cid).instance_slots) + ('template_count_plus1' in INJ))
             lo[v + 2] = lo[v + 4] = (INT, 15)
             for k, which in ((3, 'm'), (5, 's')):
                 t = self.obj_top
@@ -1291,6 +1321,8 @@ class Lock(object):
             return (FLT, t.bits)
         if isinstance(t, (Instance, ClassRef)):
             return (OBJ, self.objaddr(t))
+        if isinstance(t, kl0.Template):
+            return (HVECT, self.infovec(t.cid, 'instance'))
         o = (self.ctx.st.get(id(t)) if self.ctx else None) or self.st.get(id(t))
         if o is not None:
             return o[0]
@@ -1541,6 +1573,7 @@ def step(self, m):
     if self.slot_kind(cell):
         self.prepare_slot(m, cell, xs)
     r2, rd = pu.r[2][1], pu.r[0x1d][1]
+    heap0 = (pu.r.get(0x1c), pu.mem.lo.get(HEAPFREE))
     try:
         w = self.pu.mem.lo.get(at)
         if w is None:
@@ -1586,7 +1619,54 @@ def step(self, m):
             self.enter(m)
         return
     self.pos = pos
+    if cell[1] == 0x21 and cell[3] >> 24 == 0x1e:
+        self.made(m, cell, heap0)
+    elif self.slot_kind(cell) and cell[3] >> 24 == 0x2f:
+        self.kernel_slot(m, cell)
     self.after(m, op, kind, stack, env, ys, tl, writes, tail, r2, rd, S0, s0)
+
+
+def made(self, m, cell, heap0):
+    """After new_object/2 (blt 1e) ran on the held words (F6 fourteenth):
+    the model's new instance is the object the PU made, and the object is
+    what nwOBJ makes: word 0 {18, the template}, every slot 0, the heap top
+    R1c stepped by its size and the free words [32] down by it."""
+    a = cell[3] >> 16 & 255
+    inst, w = deref(m.x[a]), self.pu.an.get(a)
+    if not isinstance(inst, Instance) or w is None or w[0] & 63 != OBJ:
+        raise Diff('%s new_object: A%d is %s, the model has %r' % (self.where, a, w, inst))
+    mem, n = self.pu.mem, len(inst.slots)
+    tv = self.infovec(inst.cid, 'instance')
+    top, free = heap0
+    got = [mem.get(w[1] + i) for i in range(n + 1)]
+    want = [(HVECT, tv)] + [(INT, 0)] * n
+    if got != want:
+        raise Diff('%s new_object: the object at %x is %s, nwOBJ makes %s' % (self.where, w[1], got, want))
+    if w[1] != top[1] or self.pu.r[0x1c][1] != top[1] + n + 1 or \
+            mem.lo.get(HEAPFREE) != (INT, (free[1] - n - 1) & M32):
+        raise Diff('%s new_object: R1c %s -> %s, [32] %s -> %s, the object %x of %d words' % (
+            self.where, top, self.pu.r[0x1c], free, mem.lo.get(HEAPFREE), w[1], n + 1))
+    if 'nwobj_top_restored' in INJ:
+        self.pu.r[0x1c] = top       # the injection: as if nwOBJ left the heap top
+    self.st[id(inst)] = (w, inst)
+    self.objs.append([inst, w[1], list(inst.slots)])
+    self.kobjs[id(inst)] = self.objs[-1]
+
+
+def kernel_slot(self, m, cell):
+    """After set_slot/3 (blt 2f) on an object the kernel made: the slot's
+    word is the model's value.  Then the value counts as written, so the
+    sync after a Python model does not write it again."""
+    v = cell[3]
+    obj = deref(m.x.get(v >> 16 & 255))
+    rec = self.kobjs.get(id(obj))
+    if rec is None or rec[0] is not obj:
+        return
+    _co, _sec, k = m.slot_index(obj, deref(m.x[v >> 8 & 255]).name)
+    e = self.pu.mem.get(rec[1] + 1 + k)
+    if e is None or not self.same(self.cellword(rec[1] + 1 + k, e), obj.slots[k]):
+        raise Diff('%s set_slot: slot %d of %x is %s, the model has %r' % (self.where, k, rec[1], e, obj.slots[k]))
+    rec[2][k] = obj.slots[k]
 
 
 def slot_kind(self, cell):
@@ -1997,6 +2077,22 @@ def syn_step(self, m, code, off, at):
     elif k == 'return':
         self.pos = cell(0xf1000000 | 8 + len(env.y) << 16)
         return self.after_syn(m, tail, stack)
+    elif k == 'new' and kl0.KERNEL_NEW[0]:
+        # the kernel's new (F6 fourteenth): its four arguments (OURS: the
+        # model's initial values, the class's template), then a call of
+        # make/4, the kernel's ESP on the held words
+        if self.failed:
+            self.pos = cell(0xfe000000)
+            return self.after_syn(m, tail, stack)
+        for i in range(4):
+            pu.an[i] = self.encode(m.x[i])
+        ctx.seen.clear()
+        ctx.dead.clear()
+        self.knew += 1
+        pu.r[0x11] = (CADR, at + OP_CELLS)
+        pu.r[0x14] = (pu.r[0x14][0], pu.r[0x14][1] + 1)
+        pu.an[self.entered.arity] = (REF, pu.r[0x12][1])
+        pu.flags['SUSPF'] = True
     elif k == 'new':
         self.models['new %s' % op[1]] += 1
         self.sync(m, tl, xs, env, ys)
@@ -2022,7 +2118,7 @@ def after_syn(self, m, tail, stack):
     self.check(m, failed=self.failed, stack=stack, local=True)
 
 
-for _f in (seed, both_refuse, whole_chain, strings, strwords, step, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
+for _f in (seed, both_refuse, whole_chain, strings, strwords, step, made, kernel_slot, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
            after_syn):
     setattr(Lock, _f.__name__, _f)
 
@@ -2168,6 +2264,8 @@ def run_simpos(limit=None, ahead=False):
     idle = []
     lock = Lock(ahead=ahead, limit=limit)
     attach(lock)
+    kl0.KERNEL_NEW[0] = 'kernel_new_off' not in INJ
+    S_BLT[0x1e] = _nwobj_swapped if 'nwobj_operands_swapped' in INJ else _size
 
     def exchange(out):
         idle.append((lock.n, sum(lock.ours.values()), sum(lock.models.values())))
@@ -2179,6 +2277,8 @@ def run_simpos(limit=None, ahead=False):
         why = '%s: %s' % (stop.cause, stop.detail)
     except (Diff, Gap, Stop) as e:
         why = '%s: %s' % (type(e).__name__, e)
+    finally:
+        kl0.KERNEL_NEW[0] = False
     LOCK[0] = None
     return lock, why, idle
 
@@ -2387,13 +2487,13 @@ def summary(which='all'):
     if which != 'held':
         k, why, idle = run_simpos()
         out.append('our recreated SIMPOS: %d instructions of %d kinds, %d held words, %d distinct; combined steps %d;'
-                   ' Python models %d; stores refused %d; every clause %d; quiet at %s; %s' % (
+                   ' Python models %d; the kernel\'s new %d; stores refused %d; every clause %d; quiet at %s; %s' % (
                        k.n, len(k.kinds), k.words, len(k.upcs), sum(k.ours.values()), sum(k.models.values()),
-                       sum(k.refused.values()), k.chains, ' '.join(str(i[0]) for i in idle), why[:230]))
+                       k.knew, sum(k.refused.values()), k.chains, ' '.join(str(i[0]) for i in idle), why[:230]))
     return out
 
 
-# --check, 2026-12-20
+# --check, 2026-12-20; the SIMPOS line 2026-12-22 (the kernel's new, F6 fourteenth)
 PINS = [
     'paragraph##predicate_bottom_icon draw_box/7: returns a list of 6; 109 instructions, 13 kinds, 195 '
     'held words, 28 distinct',
@@ -2408,9 +2508,9 @@ PINS = [
     'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
     '522 end alike with no store refused; 28504 instructions of 98 kinds, 196250 held words, 657 '
     'distinct; 192 stores refused',
-    'our recreated SIMPOS: 66429 instructions of 103 kinds, 310147 held words, 948 distinct; combined '
-    'steps 1276; Python models 737; stores refused 0; every clause 1; quiet at 27374 66429; would '
-    'suspend: no process is ready: <simpos##process> is suspended',
+    'our recreated SIMPOS: 71293 instructions of 104 kinds, 335381 held words, 982 distinct; combined '
+    'steps 1276; Python models 649; the kernel\'s new 88; stores refused 0; every clause 1; quiet at '
+    '30543 71293; would suspend: no process is ready: <simpos##process> is suspended',
 ]
 
 
@@ -2446,7 +2546,9 @@ def injections():
     return ['eq_value_only', 'same_tag_off', 'trb_undo_off', 'trb_reset_off', 'trb_push_off',
             'amask_off', 'plval_one_row', 'utrvar_off', 'commit_off', 'mar_tag_off', 'jump1_4_off',
             'ststelm_index', 'v2t_own_value', 'r04_plain', 'other_target', 'alloc_mdr1_r1d',
-            'alloc_mdr1_r11', 'pvalp_deref', 'alf_borrow', 'ssd_operands_swapped'] + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
+            'alloc_mdr1_r11', 'pvalp_deref', 'alf_borrow', 'ssd_operands_swapped',
+            # fourteenth milestone: the kernel's new
+            'nwobj_operands_swapped', 'template_int', 'template_count_plus1', 'nwobj_top_restored'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]
 
 
