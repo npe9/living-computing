@@ -64,6 +64,21 @@ COUNTED_SEEN = dict(date='2026-12-20', matched=200226415, words=1094520003, chec
 # F5 CU (ref/pu/readme/f5_cu.md): the counted boot on the CU, 2026-12-22
 CU_SEEN = dict(date='2026-12-22', i_hit=393572368, i_miss=6880462, d_read_hit=191293574, d_read_miss=13445886,
                d_write_hit=128924842, d_write_miss=3582264, stall=477387653, bluesim=9370986504)
+# the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
+# the last stretch (caches empty at its start); a change of the CU's timing,
+# index or policy moves them (f5_cu.md "Injections": cu_timing_only)
+CU_BOUNDED = {'first': dict(i_miss=1633, d_read_miss=1826, d_read_stack_part=3, d_write_miss=781,
+                            d_write_stack_noload=7627, store_back=6754, stall_cycles=155252, wait_cycles=110059, bluesim=985311),
+              'last': dict(i_miss=6420, d_read_miss=5597, d_read_stack_part=2, d_write_miss=887,
+                           d_write_stack_noload=199, store_back=2590, stall_cycles=219473, wait_cycles=186227, bluesim=2253559)}
+
+
+def cu_pinned(which, c):
+    """the bounded check's counts against CU_BOUNDED -> the differences"""
+    return ['%s %s: pinned %d, now %d' % (which, k, v, c.get(k, 0))
+            for k, v in CU_BOUNDED[which].items() if c.get(k, 0) != v]
+
+
 SEGMENTS_SEEN = dict(date='2026-12-20', segments=458, words=2626717, held=5049, of=5049)
 BOUNDED = 10000
 W = U4.word
@@ -303,7 +318,7 @@ def unpack(d):
 CU_NAMES = ('i_hit', 'i_miss', 'd_read_hit', 'd_read_miss', 'd_read_stack_part', 'd_write_hit',
             'd_write_miss', 'd_write_stack_noload', 'store_back', 'flush_store_back', 'i_dropped_by_d',
             'snoop_dropped', 'snoop_dirty', 'stall_cycles', 'stack_holes', 'served', 'stack_holes_live',
-            'd_block_loads')
+            'd_block_loads', 'i_from_dirty_d', 'wait_cycles')
 CUCNT = 0x26
 
 
@@ -319,12 +334,14 @@ def cu_text(c):
     dw = c.get('d_write_hit', 0), c.get('d_write_miss', 0) + c.get('d_write_stack_noload', 0)
     return ('CU: I %d hits / %d misses (%s); D reads %d / %d (%s); D writes %d / %d (%s, %d write_stack'
             ' without a block load); %d store-backs (+%d at flushes); %d I lines dropped by D writes;'
-            ' %d by device writes; %d stall cycles of %d requests; %d Bluesim cycles; snoop of a dirty'
+            ' %d by device writes; %d I-refill words from a dirty D line; %d busy cycles (%d waited on) of %d'
+            ' requests; %d Bluesim cycles; snoop of a dirty'
             ' line %d, lines stored with words never written %d (%d over a cell holding a value)' % (
                 c.get('i_hit', 0), c.get('i_miss', 0), rate(c.get('i_hit', 0), c.get('i_miss', 0)),
                 dr[0], dr[1], rate(*dr), dw[0], dw[1], rate(*dw), c.get('d_write_stack_noload', 0),
                 c.get('store_back', 0), c.get('flush_store_back', 0), c.get('i_dropped_by_d', 0),
-                c.get('snoop_dropped', 0), c.get('stall_cycles', 0), c.get('served', 0), c.get('bluesim', 0),
+                c.get('snoop_dropped', 0), c.get('i_from_dirty_d', 0), c.get('stall_cycles', 0),
+                c.get('wait_cycles', 0), c.get('served', 0), c.get('bluesim', 0),
                 c.get('snoop_dirty', 0), c.get('stack_holes', 0), c.get('stack_holes_live', 0)))
 
 TIMEOUT = [None]        # seconds a machine may live (f5_inject: an injected flow may never end)
@@ -678,6 +695,10 @@ def last_stretch():
     print('f5 machine: PASS: instructions %d to %d, the idle stop at Shell>>: %d microinstructions, then the'
           ' whole state, every cell and the devices equal' % (a, n, w))
     print('f5 machine: from %d, the caches empty at the start: %s' % (a, cu_text(PIECE_CU[0])))
+    bad = cu_pinned('last', PIECE_CU[0])
+    if bad:
+        print('FAIL f5 machine: the CU\'s counts differ from the pin: %s' % '; '.join(bad))
+        return 1
     return 0
 
 
@@ -864,6 +885,11 @@ def main(argv):
     print('f5 machine: PASS: instructions %d to %d on the Bluespec machine (no tape): %d microinstructions'
           ' equal record by record, then the whole state and memory' % (start, e.count, k))
     print('f5 machine: %s' % cu_text(e.cu))
+    if not tr and start == 0 and n == BOUNDED:
+        bad = cu_pinned('first', e.cu)
+        if bad:
+            print('FAIL f5 machine: the CU\'s counts differ from the pin: %s' % '; '.join(bad))
+            return 1
     return 0 if tr else last_stretch()
 
 

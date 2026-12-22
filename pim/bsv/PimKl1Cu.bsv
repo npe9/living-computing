@@ -76,13 +76,19 @@ Integer cDRPart = 4; Integer cDWHit = 5; Integer cDWMiss = 6; Integer cDWStk = 7
 Integer cWb = 8;    Integer cFlushWb = 9; Integer cIInvD = 10; Integer cSnoop = 11;
 Integer cSnoopDirty = 12; Integer cStall = 13; Integer cStkHole = 14; Integer cServed = 15;
 Integer cStkLive = 16; Integer cBlock = 17;
-typedef 18 NCount;
+// 18: I-refill words taken from a dirty D line that differ from main memory
+// (what a refill from memory alone would have got wrong); 19: busy cycles
+// with a request or an answer waiting (the cycles a requester waits beyond
+// a hit's); 13: the busy cycles beyond a request's first
+Integer cIFromD = 18; Integer cWait = 19;
+typedef 20 NCount;
 
 interface PimCU;
   interface PuMemPort iport;        // the D stage: instruction cells
   interface PuMemPort dport;        // the R stage / the E stage's memory operations
   method ActionValue#(PV) peek(Bit#(32) a);   // the bench: the cell as the PU would read it; no effect
   method Bool idle;
+  method Bool drained;              // every request served (its effect made); busy cycles may remain
   method Action flush;              // store back every dirty data line (lines stay, clean)
   method Action invalidateAll;      // every line of both caches dropped (memory loaded whole), the counts cleared
   method Action snoop(Bit#(32) a);  // a device wrote main memory at a
@@ -100,8 +106,12 @@ module mkPimCU(PimCU);
   FIFOF#(Q) rq <- mkFIFOF;
   FIFOF#(PV) iResp <- mkFIFOF;
   FIFOF#(PV) dResp <- mkFIFOF;
-  Reg#(UInt#(8)) busy <- mkReg(0);          // machine cycles before the next request
-  Reg#(UInt#(8)) respAt <- mkReg(0);        // ... before the held answer goes out
+  // the timing, against a free-running cycle count: the next request is
+  // served at busyTo, the held answer goes out at respAt
+  Reg#(Bit#(64)) now <- mkReg(0);
+  Reg#(Bit#(64)) busyTo <- mkReg(0);
+  Reg#(Bit#(64)) respAt <- mkReg(0);
+  Reg#(Bit#(64)) waited <- mkReg(0);        // count 19
   Reg#(Bool) haveResp <- mkReg(False);
   Reg#(Bool) respI <- mkReg(False);
   Reg#(PV) respV <- mkRegU;
@@ -129,13 +139,16 @@ module mkPimCU(PimCU);
     endactionvalue
   endfunction
 
-  rule countdown (busy != 0);
-    busy <= busy - 1;
-    if (respAt != 0) respAt <= respAt - 1;
-    bump(cStall, 1);
+  Bool busy = now < busyTo;
+  (* fire_when_enabled, no_implicit_conditions *)
+  rule clock;
+    now <= now + 1;
+  endrule
+  rule waiting (busy && (haveResp || rq.notEmpty));
+    waited <= waited + 1;
   endrule
 
-  rule answer (haveResp && respAt == 0);
+  rule answer (haveResp && now >= respAt);
     if (respI) iResp.enq(respV); else dResp.enq(respV);
     haveResp <= False;
   endrule
@@ -160,7 +173,7 @@ module mkPimCU(PimCU);
     if (sx == maxBound) sweep <= 0;
   endrule
 
-  rule serve (sweep == 0 && busy == 0 && !haveResp);
+  rule serve (sweep == 0 && !busy && !haveResp);
     let q = rq.first; rq.deq;
     let a = q.a;
     DIx dx = dIdx(a);
@@ -182,11 +195,13 @@ module mkPimCU(PimCU);
           for (Integer i = 0; i < valueOf(LineW); i = i + 1) begin
             let c <- pu_mem_read(base | fromInteger(i));
             ln[i] = dLine && dm.wv[i] ? dData[i].sub(dx) : unpackCell(c);
+            if (dLine && dm.wv[i] && dm.dirty && packCell(dData[i].sub(dx)) != c) inc[cIFromD] = inc[cIFromD] + 1;
             iData[i].upd(ix, ln[i]);
           end
           iMeta.upd(ix, IMeta { v: True, t: iTag(a) });
           respV <= ln[o]; respI <= True; haveResp <= True;
-          respAt <= fromInteger(blockLoad - 1); busy <= fromInteger(blockLoad - 1);
+          respAt <= now + fromInteger(blockLoad - 1); busyTo <= now + fromInteger(blockLoad);
+          inc[cStall] = fromInteger(blockLoad - 1);
           inc[cIMiss] = inc[cIMiss] + 1;
         end
       end
@@ -236,11 +251,11 @@ module mkPimCU(PimCU);
           if (!load) dResp.enq(word);
           else begin
             respV <= word; respI <= False; haveResp <= True;
-            respAt <= fromInteger(blockLoad - 1);
+            respAt <= now + fromInteger(blockLoad - 1);
           end
         end
         // a write miss: the microinstruction goes on; the CU is busy (PSI-I p. 72-73)
-        if (cost != 0) busy <= cost - 1;
+        if (cost != 0) begin busyTo <= now + zeroExtend(pack(cost)); inc[cStall] = zeroExtend(pack(cost)) - 1; end
       end
       QSnoop: begin
         if (iLine) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cSnoop] = inc[cSnoop] + 1; end
@@ -257,6 +272,7 @@ module mkPimCU(PimCU);
     Bool clr = q.k == QClear || q.k == QInvAll;
     for (Integer i = 0; i < valueOf(NCount); i = i + 1)
       if (clr) cnt[i] <= 0; else if (inc[i] != 0) cnt[i] <= cnt[i] + inc[i];
+    if (clr) waited <= 0;
   endrule
 
   function PuMemPort port(Bool isI, FIFOF#(PV) rs);
@@ -278,12 +294,13 @@ module mkPimCU(PimCU);
     let c <- pu_mem_read(a);
     return dm.v && dm.t == dTag(a) && dm.wv[wOff(a)] ? dData[wOff(a)].sub(dIdx(a)) : unpackCell(c);
   endmethod
-  method Bool idle = !rq.notEmpty && busy == 0 && !haveResp && sweep == 0;
+  method Bool idle = !rq.notEmpty && !busy && !haveResp && sweep == 0;
+  method Bool drained = !rq.notEmpty && sweep == 0;
   method Action flush = rq.enq(Q { k: QFlush, a: 0, d: pvNone });
   method Action invalidateAll = rq.enq(Q { k: QInvAll, a: 0, d: pvNone });
   method Action snoop(Bit#(32) a) = rq.enq(Q { k: QSnoop, a: a, d: pvNone });
   method Action clearCounts = rq.enq(Q { k: QClear, a: 0, d: pvNone });
-  method Bit#(64) count(Bit#(5) i) = cnt[i];
+  method Bit#(64) count(Bit#(5) i) = i == fromInteger(cWait) ? waited : cnt[i];
 endmodule
 
 endpackage

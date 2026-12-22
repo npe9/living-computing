@@ -121,8 +121,9 @@ module mkPimKl1MachineTb(Empty);
   endrule
 
   // the instruction boundary: the count, the idle goal, else the next cell
-  // (F5 CU: once the CU has served every request; the idle test peeks)
-  rule fetch (st == MFetch && cu.idle);
+  // (F5 CU: once the CU has served every request, its busy cycles left to
+  // delay the next request; the idle test peeks)
+  rule fetch (st == MFetch && cu.drained);
     let c <- cu.peek(pc);
     Bool pending = pu.peekFlag(fSlit) == tagged Valid True && (pu.peekW('h1f).v & eventBits) != 0;
     if (count == limit) event_(EvLimit, 0, 0);

@@ -766,6 +766,13 @@ suite at the end.
   Bluespec: the memory (a C store) and the devices (the FEP model in
   Python, at the idle goal). Next: the memory unit behind a split-phase
   `PuMem`, then the FEP's SCSI side as a bridge on the machine's own bus.
+- Status (2026-12-22, F5 CU, `ref/pu/readme/f5_cu.md`): the CU in Bluespec
+  (`bsv/PimKl1Cu.bsv`: 1 K-word I-cache, 4 K-word D-cache, direct-mapped,
+  4-word lines, store back, write_stack) under the PU, split-phase; the
+  boot to `Shell>> ` through it equal to ref/pu at every checkpoint and the
+  stop (I 98.3% hits, D reads 93.4%). Main memory behind it is still the C
+  store. Next: the PU pipeline, D/A/R/S/E at one microinstruction a 65 ns
+  cycle (owner, 2026-12-20).
 
 **F6. U5, the same method for the PSI-III.**
 - The higher-level model is `psi/`'s KL0 machine.

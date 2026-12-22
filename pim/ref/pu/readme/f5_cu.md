@@ -59,7 +59,7 @@ printed pages; read from the page images); M92, OV92, TR659 as
 | I-cache miss refill | through the D-cache: a word the D-cache holds comes from it | OURS | no coherence protocol is documented; the held software's own purge (if new_module's misc commands are one) is not modelled (`pu.py` MISC_NOP_WORDS) |
 | A D write over an I-cache line | the I line dropped | OURS | as above |
 | A device's write (the driver at the idle goal) | to main memory; the lines holding the cell dropped | OURS | the devices are Python at the idle goal (owner decision 39) |
-| Flush before an event | the bench stores back every dirty D line so the driver reads main memory | OURS | the bench; it changes no hit or miss, only adds store-backs (counted apart) |
+| Flush before an event | the bench stores back every dirty D line so the driver reads main memory | OURS | the bench; it changes no hit or miss, but a flushed line later leaves clean, so the timed store-backs and busy cycles are low by up to 555,562 x 15 cycles over the boot (the flushes' store-backs are counted apart) |
 | Per-word valid bits in a D line | a write_stack line stores back only the words written | OURS (bench) | the hardware has none: see "write_stack's holes" |
 | Cancel (CCF 0f) | no memory operation | as `pu.py` (INFERRED there) | PSI-II's cancel annuls the preceding read's exception and its block load (thesis pp. 111-112): no read is outstanding at a cancel in this model |
 
