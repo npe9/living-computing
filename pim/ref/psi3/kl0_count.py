@@ -208,7 +208,10 @@ def install_rules():
         if name != 'alf_carry' or latch is None or PU.is_poison(latch) or any(
                 PU.is_stale(v) for v in latch):
             return old(latch, name)
-        return carry(None, latch, ALF_OP[0])
+        c = carry(None, latch, ALF_OP[0])
+        # thirteenth milestone: 'alf_borrow' (rival: alf_carry read as the
+        # borrow, the opposite); it turns schSTdf's sign at 26ef
+        return (not c) if 'alf_borrow' in INJ and isinstance(c, bool) else c
     PU.alf_cond = alf_cond
     for k in ('ADF3_WORDS', 'CASE_OLD_TDAR_WORDS', 'TDAR_HELD_WORDS', 'TAG_TO_VALUE_WORDS',
               'VALUE_TO_TAG_WORDS', 'ALU_CONST_EM1_SHARED_WORDS', 'ALU_CONST_EM2_SHARED_WORDS',
@@ -579,7 +582,15 @@ def sstage(pu, idx, v):
                 if op == 0x49:
                     wr[MDR1] = pu.mem[(pc + _s16(v)) & M32]
         elif op == 0x5f:
+            # allocate: MDR1 := R10, the caller's environment, which 0460 /
+            # 0461 stamp {VECT2o, .} into the header's first cell and the
+            # return reads back.  Thirteenth milestone: discriminated
+            # (injections 'alloc_mdr1_r1d', 'alloc_mdr1_r11': the boot stops)
             wr[MDR1], wr[MAR2] = r[0x10], r[0x10]
+            if 'alloc_mdr1_r1d' in INJ:
+                wr[MDR1] = r[0x1d]
+            elif 'alloc_mdr1_r11' in INJ:
+                wr[MDR1] = r[0x11]
         elif op in (0x60, 0x61, 0x62):
             wr[MAR1], wr[MDR2] = rel, r[0x14]
         elif op == 0x6e:
@@ -593,6 +604,8 @@ def sstage(pu, idx, v):
             wr[MAR1], wr[MDR2] = (0, pu.yaddr(b)), (0, a)
         elif op in (0xa0, 0xa2):
             wr[MDR1] = pu.mem[pu.yaddr(b)]
+            if op == 0xa2 and 'pvalp_deref' in INJ:     # rival: the S stage dereferences Y
+                wr[MDR1] = pu.deref(wr[MDR1])
         elif op == 0xa1:
             wr[MAR1], wr[MDR2] = r[2], (0, a)
         elif op == 0xa3:
@@ -789,6 +802,13 @@ def _eqstr(pu, nc, a, b, c, start, col):
     pu.wr[MDR1], pu.wr[MAR1], pu.wr[MAR2], pu.wr[MDR2] = d1, addr(d1), w, w
     pu.cond = w[0] & 63 == STRG
     return start if d1[0] & 63 == STRG else start | 4, None
+
+
+def _eqstr_swapped(pu, nc, a, b, c, start, col):
+    """Injection 'ssd_operands_swapped' (thirteenth milestone): schSTdf's S
+    stage with A[a] and A[b] the other way round (EQSTR, symmetric, never
+    tested the order)."""
+    return _eqstr(pu, nc, b, a, c, start, col)
 
 
 def _bare(pu, nc, a, b, c, start, col):
@@ -2250,6 +2270,67 @@ end.
 """
 
 
+# Thirteenth milestone: search_string_difference/3 (blt 6a schSTdf), for
+# decision F6-11's sign (the program OURS; the words that run are held).
+# schSTdf's nano-code is EQSTR's but DFF (sysidat 16a against 168), so its
+# S stage is EQSTR's (_eqstr; INFERENCE).  Cases: the first character
+# differs (both orders), one string a prefix of the other (both orders),
+# equal strings, a difference at index 0 (both orders), a difference past
+# the first word (both orders).  Injection 'ssd_operands_swapped': A[a]
+# and A[b] the other way round in the S stage turns every sign.
+SSD = """class zs has
+:go(C,K,R) :- :new(C,O), :put(O,K,R);
+instance
+:put(O,1,R) :- !, search_string_difference("abc","abd",R);
+:put(O,2,R) :- !, search_string_difference("abd","abc",R);
+:put(O,3,R) :- !, search_string_difference("ab","abc",R);
+:put(O,4,R) :- !, search_string_difference("abc","ab",R);
+:put(O,5,R) :- !, search_string_difference("abc","abc",R);
+:put(O,6,R) :- !, search_string_difference("xbc","abc",R);
+:put(O,7,R) :- !, search_string_difference("abc","xbc",R);
+:put(O,8,R) :- !, search_string_difference("abcdefgh","abcdefgx",R);
+:put(O,9,R) :- !, search_string_difference("abcdefgx","abcdefgh",R);
+end.
+"""
+S_BLT_SSD = (0x6a, '_eqstr')
+
+
+def run_ssd():
+    """-> [(case, outcome)]: the held words' answer against kl0.py's.  A
+    result whose value equals the model's but whose tag is not the
+    integer's is 'value equal, tag XX' (FINDING 11)."""
+    import espc
+    ts, failed = espc.compile_text(SSD, 'simpos')
+    assert not failed, failed
+    S_BLT[S_BLT_SSD[0]] = _eqstr_swapped if 'ssd_operands_swapped' in INJ else globals()[S_BLT_SSD[1]]
+    out = []
+    try:
+        for k in range(1, 10):
+            m = kl0.Machine(kl0.load_six(), max_steps=3000)
+            for t in ts:
+                m.lib.add(t)
+            lock = Lock(ahead=False, limit=None)
+            attach(lock)
+            try:
+                sols = kl0.call_class_method(m, 'simpos##zs', 'go', [k, kl0.Var()])
+                why = '; '.join(repr(x[1]) for x in sols) or 'fails on both sides'
+            except Diff as e:
+                g = re.search(r'A0 is \{(\w+), (\w+)\}, the model has (-?\d+)$', str(e))
+                v = int(g.group(2), 16) if g else None
+                if g and (v - (1 << 32) if v >> 31 else v) == int(g.group(3)):
+                    why = '%s value equal, tag %s' % (g.group(3), g.group(1))
+                else:
+                    why = 'Diff: %s' % e
+            except Gap as e:
+                why = 'Gap: %s' % e
+            finally:
+                LOCK[0] = None
+            out.append((k, why))
+    finally:
+        S_BLT.pop(S_BLT_SSD[0], None)
+    return out
+
+
 def run_freeze():
     """-> [(case, the answer or why it stopped, the Lock)]"""
     import espc
@@ -2286,6 +2367,7 @@ def summary(which='all'):
         out.append('freeze and melt: %s; %d instructions, %d held words, %d distinct' % (
             ', '.join('%d %s' % r[:2] for r in fr), sum(r[2].n for r in fr), sum(r[2].words for r in fr),
             len(set().union(*(set(r[2].upcs) for r in fr)))))
+        out.append('search_string_difference: %s' % ', '.join('%d %s' % r for r in run_ssd()))
         rows = run_held()
         c = collections.Counter(r[3] or r[4].split(':')[0] for r in rows)
         alike = [r for r in rows if r[3]]
@@ -2312,6 +2394,9 @@ PINS = [
     "freeze and melt: 1 [[a,_],[_|_],{1,_,{3,_}},<simpos##zf>,string#'abc',{1,2,3,4,5,6,7}], 2 [1,_], "
     "3 7, 4 {1,_,[_]}, 5 [3,nil,[],string#'s'], 11 refused on both sides, 12 refused on both sides, 13 "
     'refused on both sides, 14 refused on both sides; 321 instructions, 4459 held words, 467 distinct',
+    'search_string_difference: 1 -3 value equal, tag 03, 2 2 value equal, tag 03, 3 -3 value equal, tag 0e, '
+    '4 2 value equal, tag 0e, 5 fails on both sides, 6 0 value equal, tag 03, 7 -1 value equal, tag 03, '
+    '8 -8 value equal, tag 03, 9 7 value equal, tag 03',
     'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
     '522 end alike with no store refused; 28504 instructions of 98 kinds, 196250 held words, 657 '
     'distinct; 192 stores refused',
@@ -2343,6 +2428,8 @@ def _heap_copied(old):
 
 # wrong behaviours put into kl0.py (this process's module only)
 KL0INJ = {'kl0_list_in_slot': lambda: setattr(kl0, 'heap_value', _list_kept),
+          # thirteenth milestone: decision F6-11's rival in kl0.py (the opposite sign)
+          'kl0_ssd_sign_swapped': lambda: setattr(kl0, 'SSD_SIGN_SWAPPED', True),
           'kl0_freeze_copies_heap': lambda: setattr(kl0, '_struct_copy', _heap_copied(kl0._struct_copy))}
 
 
@@ -2350,16 +2437,20 @@ def injections():
     install_rules()
     return ['eq_value_only', 'same_tag_off', 'trb_undo_off', 'trb_reset_off', 'trb_push_off',
             'amask_off', 'plval_one_row', 'utrvar_off', 'commit_off', 'mar_tag_off', 'jump1_4_off',
-            'ststelm_index', 'v2t_own_value', 'r04_plain', 'other_target'] + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
+            'ststelm_index', 'v2t_own_value', 'r04_plain', 'other_target', 'alloc_mdr1_r1d',
+            'alloc_mdr1_r11', 'pvalp_deref', 'alf_borrow', 'ssd_operands_swapped'] + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]
 
 
 def caught_on(line):
     """Whose compiled code a changed summary line ran: the freeze / melt
     program is OURS, and so is the boot where it stops in a simpos class."""
-    if line.startswith('freeze'):
+    if line.startswith(('freeze', 'search_string')):
         return 'our cells'
-    return 'our cells' if line.startswith('our') and re.search(r'(\w+)##', line)[1] == 'simpos' else 'held code'
+    if line.startswith('our'):
+        m = re.search(r'(\w+)##', line)
+        return 'our cells' if m is None or m[1] == 'simpos' else 'held code'
+    return 'held code'
 
 
 def run_injections(names):
