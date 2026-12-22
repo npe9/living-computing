@@ -35,6 +35,7 @@ package PimKl1Cu;
 
 import RegFile::*;
 import FIFOF::*;
+import SpecialFIFOs::*;
 import Vector::*;
 import PimKl1Pu::*;
 
@@ -103,7 +104,11 @@ module mkPimCU(PimCU);
   Vector#(LineW, RegFile#(IIx, PV)) iData <- replicateM(mkRegFileFull);
   Vector#(LineW, RegFile#(DIx, PV)) dData <- replicateM(mkRegFileFull);
 
-  FIFOF#(Q) rq <- mkFIFOF;
+  // F5 pipeline: a bypass queue, so that a request is served in the cycle it
+  // is made and a hit answered the next cycle (the 'Hit' row of f5_cu.md;
+  // with a plain FIFO the answer came a cycle later, hidden while the PU
+  // took several cycles a word); two deep, as before
+  FIFOF#(Q) rq <- mkSizedBypassFIFOF(2);
   FIFOF#(PV) iResp <- mkFIFOF;
   FIFOF#(PV) dResp <- mkFIFOF;
   // the timing, against a free-running cycle count: the next request is

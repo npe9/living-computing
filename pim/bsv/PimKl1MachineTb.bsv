@@ -112,9 +112,14 @@ module mkPimKl1MachineTb(Empty);
   rule flushW (st == MFlushW && cu.idle);
     st <= MEvent;
   endrule
+  // the CU's counts, then the pipeline's (F5 pipeline: PimKl1Pu NPipeCount)
   rule counts (st == MCount);
-    if (ci == fromInteger(valueOf(NCount))) begin pu_io_emit('h44, cyc); st <= MScript; end
-    else begin pu_io_emit('h43, cu.count(truncate(ci))); ci <= ci + 1; end
+    Integer nc = valueOf(NCount);
+    if (ci == fromInteger(nc + valueOf(NPipeCount))) begin pu_io_emit('h44, cyc); st <= MScript; end
+    else begin
+      pu_io_emit('h43, ci < fromInteger(nc) ? cu.count(truncate(ci)) : pu.count(truncate(ci - fromInteger(nc))));
+      ci <= ci + 1;
+    end
   endrule
   rule tick (st == MFetch || st == MSetup || st == MRun);
     cyc <= cyc + 1;
@@ -135,15 +140,20 @@ module mkPimKl1MachineTb(Empty);
     let r <- ss.resp;
     idx <= r.idx;
     if (r.stop != 0) event_(EvSStage, zeroExtend(r.stop), 0);
-    else begin pu.exec(r.start, False); st <= MRun; end
+    else begin
+      // F5 pipeline: the PU runs the flow itself (a word a cycle); traced, a
+      // step a word so that every record comes back
+      if (trace) pu.exec(r.start, False); else pu.run(r.start);
+      st <= MRun;
+    end
   endrule
 
   rule run (st == MRun);
     let r <- pu.result;
     if (trace) showRes(r);
+    words <= words + zeroExtend(pu.words);
     if (r.stop != 0) event_(EvPu, r.stop, r.upc);
     else begin
-      words <= words + 1;
       if (r.next matches tagged Valid .n) pu.exec(n, False);
       else begin
         // routine_check.held_npc: what the end left in R04 is the next

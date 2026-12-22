@@ -81,7 +81,7 @@ interface SStage;
 endinterface
 
 // SWait: a read is out to the CU; its answer lands in `got`, then `cont`
-typedef enum { SIdle, SWait, SDecode, SOpsReq, SOps, SWalk, SWalkR, SSet, SDone } SSt deriving (Bits, Eq);
+typedef enum { SIdle, SFetch, SWait, SDecode, SOpsReq, SOps, SWalk, SWalkR, SSet, SDone } SSt deriving (Bits, Eq);
 
 // a dereference (setup.deref, chain_reports, last_pointer)
 typedef struct {
@@ -152,6 +152,11 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
   function Action fail(Bit#(8) s);
     action stop <= s; st <= SDone; endaction
   endfunction
+
+  // D: the instruction cell from the I-cache
+  rule doFetchI (st == SFetch);
+    issue(True, pc, SDecode);
+  endrule
 
   rule doDecode (st == SDecode);
     let i = got;
@@ -458,7 +463,7 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
   endrule
 
   method Action req(Bit#(32) a) if (st == SIdle);
-    pc <= a; issue(True, a, SDecode);
+    pc <= a; st <= SFetch;
   endmethod
   method ActionValue#(SRes) resp if (st == SDone);
     st <= SIdle;
