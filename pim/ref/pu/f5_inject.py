@@ -94,7 +94,7 @@ INJECT = {
     'cu_line_base': (C, "Bit#(32) base = lineOf(a);", "Bit#(32) base = a;"),
     'cu_store_back_dropped': (C, "            let h <- storeLine(dx, dm);", "            Bit#(2) h = 0;"),
     'cu_dirty_not_set': (C, "nm.wv[o] = True; nm.dirty = True;", "nm.wv[o] = True;"),
-    'cu_flush_off': (T, "    cu.flush; st <= MFlushW;", "    st <= MFlushW;"),
+    'cu_flush_off': (T, "    ds.clear; cu.flush; st <= MFlushW;", "    ds.clear; st <= MFlushW;"),
     'cu_snoop_off': (T, "if (a[32] == 1) cu.snoop(a[31:0]); else", "if (a[32] == 1) noAction; else"),
     'cu_i_stale': (C, "ln[i] = dLine && dm.wv[i] ? dData[i].sub(dx) : unpackCell(c);", "ln[i] = unpackCell(c);"),
     'cu_i_stale_kept': (C, "if (iLine) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cIInvD]", "if (False) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cIInvD]"),

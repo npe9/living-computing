@@ -67,7 +67,33 @@ word): 116,982 read stalls, 6,349 queue stalls. At the boundary: 118,128
 cycles waiting for D (I-cache misses: 6,932 at 15 cycles), 96,948 in R / S
 (3.7 an instruction).
 
-The whole boot: (to come from `--counted --check`).
+The whole boot, `bsv/run_pu_machine.sh --counted --check` on fb045fc4 (step 2,
+the dereference still 3 cycles a pointer), 2026-12-22: **PASS, equal to
+ref/pu at all 229 checkpoints and at the stop** (200,226,415 instructions,
+1,094,520,003 microinstructions, 219 kinds, registers, flags, every cell,
+the devices; the console ends `Good luck!`, `Shell>> `), 4,743 s in the
+simulator.
+
+| Count, the whole boot | F5 CU (before) | pipeline |
+|---|---|---|
+| Bluesim cycles | 9,352,568,837 | 2,699,324,440 |
+| per microinstruction | 8.54 | 2.47 |
+| E cycles (Run / Drain) | - | 1,403,094,685 (1.282 a word) |
+| of them, read stalls (the next word waits for the answer) | - | 279,358,658 |
+| of them, queue stalls (a request the CU's queue cannot take) | - | 29,216,024 |
+| reads | - | 192,765,212 |
+| COND tests / of them on the COND of the word just before | - | 373,666,628 / 318,513,470 (85%) |
+| boundary: waiting for D (I-cache misses, refetches) | - | 437,482,987 (2.18 an instruction) |
+| boundary: R and S | - | 658,520,353 (3.29 an instruction) |
+| boundary: F's first fetch and the end record | - | 200,226,415 (1 an instruction) |
+| instructions D fetched again / after a pipeline_cancel flow / such flows | - | 31,799,975 / 13,411,218 / 13,655,165 |
+| I-cache hits / misses | 393,572,368 / 6,880,462 | 456,538,159 / 7,518,061 (D reads pc + 1 ahead) |
+| D reads, D writes | as before | equal (191,293,574 / 13,445,886; 128,924,842 / 3,582,264) |
+| CU busy cycles (waited on) | 477,387,653 (356,609,088) | 486,314,039 (463,512,917) |
+
+Where the cycles go: E 52% (words 41%, read stalls 10%, queue 1%), the
+boundary 48% (R / S 24%, D 16%, start and end 7%). The boundary is the
+model's (row 16): in the hardware R and S overlap E (owner question 1).
 
 ## Injections
 
