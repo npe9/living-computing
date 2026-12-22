@@ -20,6 +20,7 @@ package PimKl1Machine;
 
 import RegFile::*;
 import PimKl1Pu::*;
+import PimKl1Cu::*;
 
 typedef enum {
   FNone, FPlain, FOdpf3, FOdpf0, FOdpf7, FFrr, FXy, FLabel, FLabelOdsf, FLabelCell,
@@ -79,7 +80,8 @@ interface SStage;
   method ActionValue#(SRes) resp;
 endinterface
 
-typedef enum { SIdle, SDecode, SOps, SWalk, SSet, SDone } SSt deriving (Bits, Eq);
+// SWait: a read is out to the CU; its answer lands in `got`, then `cont`
+typedef enum { SIdle, SWait, SDecode, SOpsReq, SOps, SWalk, SWalkR, SSet, SDone } SSt deriving (Bits, Eq);
 
 // a dereference (setup.deref, chain_reports, last_pointer)
 typedef struct {
@@ -97,7 +99,11 @@ function Bool sameTag(Bit#(8) a, Bit#(8) b) = a[7:1] == b[7:1];
 function PV addr32(Bit#(32) v) = pv(0, v);
 function PV orStale(PV v) = v.k == KNone ? pvStale : v;
 
-module mkSStage#(PuMem mem, Kl1Pu pu)(SStage);
+// F5 CU milestone: the D stage reads the instruction cells through the CU's
+// I-cache port, the dereference and a constant's cell through its D-cache
+// port (the R stage reads operands from the data cache, M92 p. 428),
+// split-phase: a read goes out, the stage waits in SWait for the answer.
+module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
   RegFile#(Bit#(9), SDec) dec <- mkRegFileFullLoad("build/pu/sdec.hex");
   RegFile#(Bit#(9), STags) tags <- mkRegFileFullLoad("build/pu/stags.hex");
   RegFile#(Bit#(9), Bit#(8)) tgt <- mkRegFileFullLoad("build/pu/tgt.hex");
@@ -118,6 +124,23 @@ module mkSStage#(PuMem mem, Kl1Pu pu)(SStage);
   Reg#(PV) cellV <- mkReg(pvNone);
   Reg#(Bit#(16)) start <- mkReg(0);
   Reg#(Bit#(8)) stop <- mkReg(0);
+  Reg#(PV) got <- mkRegU;
+  Reg#(Bool) fromI <- mkReg(False);
+  Reg#(SSt) cont <- mkReg(SIdle);
+
+  function Action issue(Bool i, Bit#(32) a, SSt k);
+    action
+      MemReq r = MemReq { op: MRead, a: a, d: pvNone };
+      if (i) cu.iport.req(r); else cu.dport.req(r);
+      fromI <= i; cont <= k; st <= SWait;
+    endaction
+  endfunction
+  rule gotI (st == SWait && fromI);
+    let c <- cu.iport.resp; got <= c; st <= cont;
+  endrule
+  rule gotD (st == SWait && !fromI);
+    let c <- cu.dport.resp; got <= c; st <= cont;
+  endrule
 
   Bit#(32) v = ir.v;
   Bit#(8) fx = v[23:16];
@@ -131,20 +154,26 @@ module mkSStage#(PuMem mem, Kl1Pu pu)(SStage);
   endfunction
 
   rule doDecode (st == SDecode);
-    let i <- mem.read(pc);
+    let i = got;
     ir <= i;
     Bit#(9) ix = { i.tag == 'h23 ? 1 : 0, i.v[31:24] };      // the class (2 or 3) and the opcode
     idx <= ix;
     d <= dec.sub(ix); tg <= tags.sub(ix);
     if (i.k != KVal) fail(ssNoCell);
     else if (i.tag != 'h22 && i.tag != 'h23) fail(ssClass);
-    else st <= SOps;
+    else st <= SOpsReq;
+  endrule
+
+  // the constant's cell is an operand (the D-cache); the second instruction
+  // cell comes with the instruction (the I-cache)
+  rule doOpsReq (st == SOpsReq);
+    if (d.form == FLabelCell) issue(False, label, SOps); else issue(True, pc + 1, SOps);
   endrule
 
   // the operands the form names, and the second instruction cell (dpt_ir) or
   // a constant's cell
   rule doOps (st == SOps);
-    let c <- mem.read(d.form == FLabelCell ? label : pc + 1);
+    let c = got;
     cellV <= c;
     if (d.form != FLabelCell) dpt <= c;
     Bit#(8) sel = case (d.opsel) 0: fx; 1: fy; default: zeroExtend(v[28:24]); endcase;
@@ -175,19 +204,29 @@ module mkSStage#(PuMem mem, Kl1Pu pu)(SStage);
   endrule
 
   // the dereference, a pointer a cycle (and FLabelCell's second read, dpt_ir)
+  // (F5 CU: a read goes to the CU only for a pointer followed, or
+  // FLabelCell's second instruction cell; the walk's step on the answer is
+  // doWalkR)
   rule doWalk (st == SWalk);
     Bool two = d.form == FXy || d.form == FBn;
     Walk w = second ? w2 : w1;
-    let c <- mem.read(d.form == FLabelCell ? pc + 1 : w.data.v);
-    if (d.form == FLabelCell) begin dpt <= c; st <= SSet; end
+    if (d.form == FLabelCell) issue(True, pc + 1, SWalkR);
     else if (!isRef(w.data)) begin
       if (two && !second) second <= True; else st <= SSet;
     end
+    else issue(False, w.data.v, SWalkR);
+  endrule
+
+  rule doWalkR (st == SWalkR);
+    Walk w = second ? w2 : w1;
+    let c = got;
+    if (d.form == FLabelCell) begin dpt <= c; st <= SSet; end
     else if (c.k != KVal || w.n == 63) fail(ssChain);
     else begin
       Walk n = Walk { own: w.own, data: c, ptr: w.data, n: w.n + 1, any: w.any || c.tag[0] == 1,
                       first2: w.n == 0 ? (w.first2 || c.tag[0] == 1) : w.first2 };
       if (second) w2 <= n; else w1 <= n;
+      st <= SWalk;
     end
   endrule
 
@@ -419,7 +458,7 @@ module mkSStage#(PuMem mem, Kl1Pu pu)(SStage);
   endrule
 
   method Action req(Bit#(32) a) if (st == SIdle);
-    pc <= a; st <= SDecode;
+    pc <= a; issue(True, a, SDecode);
   endmethod
   method ActionValue#(SRes) resp if (st == SDone);
     st <= SIdle;

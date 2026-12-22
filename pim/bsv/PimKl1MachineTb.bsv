@@ -14,12 +14,18 @@ package PimKl1MachineTb;
 import PimKl1Pu::*;
 import PimKl1PuShow::*;
 import PimKl1Machine::*;
+import PimKl1Cu::*;
 
 import "BDPI" function ActionValue#(Bit#(64)) pu_io_next();              // the driver's next word
 import "BDPI" function Action pu_io_emit(Bit#(64) a, Bit#(64) b);        // to the driver
 import "BDPI" function Action pu_io_kind(Bit#(32) idx);                  // one instruction of this decode entry done
+// F5 CU: the cells the driver wrote since the last GO ({1, address}, 0 at the end)
+import "BDPI" function ActionValue#(Bit#(64)) pu_mem_snooped();
 
-typedef enum { MScript, MDump, MFetch, MSetup, MRun, MEvent } MSt deriving (Bits, Eq);
+// F5 CU: MSnoop (after GO: the driver's writes drop their lines), MFlush /
+// MFlushW (before an event: the dirty data lines stored back, so the driver
+// sees main memory current), MCount (the CU's counts to the driver)
+typedef enum { MScript, MDump, MFetch, MSetup, MRun, MEvent, MSnoop, MFlush, MFlushW, MCount, MLoadW } MSt deriving (Bits, Eq);
 // why the machine came back to the driver
 typedef enum { EvLimit, EvIdle, EvSStage, EvPu, EvPending, EvNpc } Ev deriving (Bits, Eq);
 
@@ -29,9 +35,12 @@ Bit#(32) eventBits = 'h00980000;            // pstr bits 19 (net), 20 (packet), 
 
 (* synthesize *)
 module mkPimKl1MachineTb(Empty);
-  PuMem mem <- mkPuMemBdpi;
-  Kl1Pu pu <- mkKl1Pu(mem);
-  SStage ss <- mkSStage(mem, pu);
+  PuMem mem <- mkPuMemBdpi;             // main memory, behind the CU
+  PimCU cu <- mkPimCU;
+  Kl1Pu pu <- mkKl1Pu(cu.dport);
+  SStage ss <- mkSStage(cu, pu);
+  Reg#(Bit#(64)) cyc <- mkReg(0);       // Bluesim cycles in MFetch / MSetup / MRun
+  Reg#(Bit#(5)) ci <- mkReg(0);
 
   Reg#(MSt) st <- mkReg(MScript);
   Reg#(Bit#(32)) memA <- mkReg(0);
@@ -48,7 +57,7 @@ module mkPimKl1MachineTb(Empty);
   Reg#(Bit#(9)) idx <- mkReg(0);
 
   function Action event_(Ev e, Bit#(96) s, Bit#(16) u);
-    action ev <= e; evStop <= s; evUpc <= u; ei <= 0; st <= MEvent; endaction
+    action ev <= e; evStop <= s; evUpc <= u; ei <= 0; st <= MFlush; endaction
   endfunction
 
   rule script (st == MScript);
@@ -72,8 +81,9 @@ module mkPimKl1MachineTb(Empty);
       'h12: pu.pokeSreg(truncate(ix), v);
       'h13: pu.pokeMode(truncate(w[3:0]));
       'h14: pu.pokeAlf(truncate(ix), v);
-      'h15: mem.load;
-      'h20: begin limit <= w[31:0]; trace <= ix != 0; st <= MFetch; end      // GO
+      'h15: begin mem.load; cu.invalidateAll; cyc <= 0; st <= MLoadW; end
+      'h20: begin limit <= w[31:0]; trace <= ix != 0; st <= MSnoop; end      // GO
+      'h26: begin ci <= 0; st <= MCount; end                                 // the CU's counts
       'h21: pc <= w[31:0];
       'h22: begin di <= 0; st <= MDump; end                                  // the whole state back
       'h23: count <= w[31:0];
@@ -89,9 +99,31 @@ module mkPimKl1MachineTb(Empty);
     else begin pu_io_emit('h53, pu.dump(di)); di <= di + 1; end
   endrule
 
+  rule loadW (st == MLoadW && cu.idle);
+    st <= MScript;
+  endrule
+  rule snoopDev (st == MSnoop);
+    let a <- pu_mem_snooped;
+    if (a[32] == 1) cu.snoop(a[31:0]); else st <= MFetch;
+  endrule
+  rule flushReq (st == MFlush);
+    cu.flush; st <= MFlushW;
+  endrule
+  rule flushW (st == MFlushW && cu.idle);
+    st <= MEvent;
+  endrule
+  rule counts (st == MCount);
+    if (ci == fromInteger(valueOf(NCount))) begin pu_io_emit('h44, cyc); st <= MScript; end
+    else begin pu_io_emit('h43, cu.count(truncate(ci))); ci <= ci + 1; end
+  endrule
+  rule tick (st == MFetch || st == MSetup || st == MRun);
+    cyc <= cyc + 1;
+  endrule
+
   // the instruction boundary: the count, the idle goal, else the next cell
-  rule fetch (st == MFetch);
-    let c <- mem.read(pc);
+  // (F5 CU: once the CU has served every request; the idle test peeks)
+  rule fetch (st == MFetch && cu.idle);
+    let c <- cu.peek(pc);
     Bool pending = pu.peekFlag(fSlit) == tagged Valid True && (pu.peekW('h1f).v & eventBits) != 0;
     if (count == limit) event_(EvLimit, 0, 0);
     else if (pc == idleCell && c == pv('h23, idleWord) && !pending) event_(EvIdle, 0, 0);
