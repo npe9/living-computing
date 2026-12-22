@@ -71,11 +71,12 @@ I/D coherence rule.
 ## Counts
 
 `bsv/run_pu_machine.sh --counted --check`, 2026-12-22, one run from
-instruction 0 with no resume (log kept outside the repo): **equal to ref/pu
+instruction 0 with no resume, on 57221e0e (and before it on f970cc72, with
+the same counts but for the timing fix of 57221e0e): **equal to ref/pu
 at all 229 checkpoints and at the idle stop** (registers, flags, every
 memory cell, the devices' log), 200,226,415 instructions, 1,094,520,003
 microinstructions, 219 kinds, the console ending `Good luck!`, `Shell>> `;
-2863 s in the simulator at a load of about 30 on 16 cores.
+3189 s in the simulator at a load of 11-30 on 16 cores.
 
 | Count, the whole boot | Value |
 |---|---|
@@ -85,8 +86,10 @@ microinstructions, 219 kinds, the console ending `Good luck!`, `Shell>> `;
 | Victim store-backs | 10,732,539 (and 555,562 at the bench's flushes before an event) |
 | I lines dropped by a D write | 0 |
 | Lines dropped by a device's write | 4,032 (a dirty one: 0) |
-| CU busy (block loads and store-backs), machine cycles | 477,387,653, over 740,568,025 requests |
-| Bluesim cycles of the machine (the bench's fetch, set-up and run states) | 9,370,986,504 |
+| I-refill words taken from a dirty D line that differ from main memory | 0 |
+| CU busy beyond a request's first cycle (block loads, store-backs), machine cycles | 477,387,653, over 740,568,025 requests |
+| of which a request or an answer was waiting | 356,609,088 |
+| Bluesim cycles of the machine (the bench's fetch, set-up and run states) | 9,352,568,837 |
 | write_stack lines stored back with a word never written | 27,821; 2,306 of them over a cell that held a value |
 
 For comparison: PSI-III's simulated rates for these sizes were I 94.4%,
@@ -96,13 +99,14 @@ D 99.2% (thesis p. 216, Fig. 5-16, from PSI-II traces); PSI-II measured
 **What the CU costs in Bluesim cycles.** The same build with a block load of
 1 cycle and no store-back cycles (every access answered as a hit; the
 counts are unchanged) on the bounded check's two stretches: instructions
-0-10,000 929,984 Bluesim cycles against 988,492 with the CU (+6.3%);
-200,200,000 to the stop 2,083,140 against 2,265,057 (+8.7%). Most of the
+0-10,000 929,984 Bluesim cycles against 985,311 with the CU (+5.9%);
+200,200,000 to the stop 2,083,140 against 2,253,559 (+8.2%). Measured on
+these two stretches only, not over the whole boot. Most of the
 CU's busy cycles fall under the PU's own multi-cycle microinstruction
 (five or six Bluesim rules a word); with one microinstruction a 65 ns cycle, as
-the pipeline milestone will have, the 477 M busy cycles are 44% of the
-1,095 M microinstructions, an upper bound (a write miss's block load
-overlaps the words after it, a store-back the read it follows).
+the pipeline milestone will have, the 357 M cycles a request or an answer
+waited on the CU are 33% of the 1,095 M microinstructions (the 477 M busy
+cycles 44%), an upper bound while the PU waits for each read at its commit.
 
 **write_stack's holes.** The PSI-II rule leaves a line allocated with no
 block load holding three words the program has not written. 27,821 such
@@ -121,8 +125,9 @@ the array's old word.
 
 ## Injections, OBSERVED
 
-`pypy3 ref/pu/f5_inject.py --jobs 2 NAME ...` (2026-12-22, on f970cc72's
-CU): each in a private copy of the sources, run on the 52 stretches of
+`pypy3 ref/pu/f5_inject.py --jobs 3` (2026-12-22, the whole table on
+23edecb3: **60 of 60 as expected**, 54 caught; F5's 45 as before, the CU's
+14 below, the control): each in a private copy of the sources, run on the 52 stretches of
 `f5_machine.md` "Injections" (each from a checkpoint, the caches empty at
 its start) until one differs. The control (`none`) is equal on all 52.
 
@@ -139,8 +144,8 @@ its start) until one differs. The control (`none`) is equal on all 52.
 | `cu_snoop_off` | a device's write leaves the lines | caught, stretch 0: a stop at instruction 4826 (a stale line after the FEP's reply) |
 | `cu_stack_garbage` | write_stack's line stores back all four words (the hardware's line, the other words the array's old contents) | caught, stretch 0, by the cell compare only: 16 cells at instruction 100,000; no register or stop differs |
 | `cu_timing_only` | a block load of 2 cycles | not caught by the stretches (they compare values); caught by `bsv/run_pu_machine.sh`'s pinned counts (`f5_machine.CU_BOUNDED`: busy and Bluesim cycles differ) |
-| `cu_i_stale_kept` | a D write leaves the I line | NOT caught: no D write met an I line in the whole boot (count `i_dropped_by_d` 0) |
-| `cu_i_stale` | an I refill from main memory only, not through the D-cache | WHOLE_I |
+| `cu_i_stale_kept` | a D write leaves the I line | NOT caught on the 52, nor with `--whole` on all 230: no D write met an I line in the whole boot (count `i_dropped_by_d` 0) |
+| `cu_i_stale` | an I refill from main memory only, not through the D-cache | NOT caught on the 52, nor with `--whole` on all 230: no I refill took a word from a dirty D line that differed from memory in the whole boot (count 0) |
 | `cu_stack_part_off` | a read of a write_stack line's unwritten word gets the array's old word, no block load | NOT caught on the 52, nor with `--whole` on all 230 stretches of the boot to the stop: the boot's reads of such a word (1,436 to 200,000,000) change no register, stop, or cell at a checkpoint |
 
 ## Open
@@ -152,3 +157,8 @@ its start) until one differs. The control (`none`) is equal on all 52.
   overlap); the timing of a miss on one port under a hit on the other is the
   pipeline's.
 - Load-through, the store-back's own cycles, and the I/D coherence are OURS.
+- Next (the owner's order, 2026-12-20): the PU pipeline, D/A/R/S/E at one
+  microinstruction a 65 ns cycle (M92 p. 428). The CU's ports are ready for
+  it: the A stage's address goes to the D port a cycle ahead of S, the
+  D stage's fetch to the I port; the E stage's reads become CCF requests
+  answered into MDR, waited on only at `wait_mdrN` or a use of the MDR.

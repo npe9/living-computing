@@ -125,6 +125,9 @@ nothing injected, is equal on all 52.
 | fama3_row_off | NOT caught, all 52 equal: the boot never takes the row (with the arm made a stop, all 230 stretches of the boot run equal) |
 
 `idle_alarm_bit_off` is caught by the time limit, not by a compare.
+Re-run 2026-12-22 on the machine with the CU (23edecb3), with the CU's own
+14: 60 of 60 as expected, every one of the 44 above caught again
+(`f5_cu.md` "Injections").
 Eleven of the 44 are caught only past 191 million: the first instructions
 of the boot alone would not have shown them.
 
