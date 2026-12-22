@@ -804,6 +804,13 @@ def _eqstr(pu, nc, a, b, c, start, col):
     return start if d1[0] & 63 == STRG else start | 4, None
 
 
+def _eqstr_swapped(pu, nc, a, b, c, start, col):
+    """Injection 'ssd_operands_swapped' (thirteenth milestone): schSTdf's S
+    stage with A[a] and A[b] the other way round (EQSTR, symmetric, never
+    tested the order)."""
+    return _eqstr(pu, nc, b, a, c, start, col)
+
+
 def _bare(pu, nc, a, b, c, start, col):
     return start, None
 
@@ -2268,7 +2275,9 @@ end.
 # schSTdf's nano-code is EQSTR's but DFF (sysidat 16a against 168), so its
 # S stage is EQSTR's (_eqstr; INFERENCE).  Cases: the first character
 # differs (both orders), one string a prefix of the other (both orders),
-# equal strings, a difference at index 0.
+# equal strings, a difference at index 0 (both orders), a difference past
+# the first word (both orders).  Injection 'ssd_operands_swapped': A[a]
+# and A[b] the other way round in the S stage turns every sign.
 SSD = """class zs has
 :go(C,K,R) :- :new(C,O), :put(O,K,R);
 instance
@@ -2278,6 +2287,9 @@ instance
 :put(O,4,R) :- !, search_string_difference("abc","ab",R);
 :put(O,5,R) :- !, search_string_difference("abc","abc",R);
 :put(O,6,R) :- !, search_string_difference("xbc","abc",R);
+:put(O,7,R) :- !, search_string_difference("abc","xbc",R);
+:put(O,8,R) :- !, search_string_difference("abcdefgh","abcdefgx",R);
+:put(O,9,R) :- !, search_string_difference("abcdefgx","abcdefgh",R);
 end.
 """
 S_BLT_SSD = (0x6a, '_eqstr')
@@ -2290,10 +2302,10 @@ def run_ssd():
     import espc
     ts, failed = espc.compile_text(SSD, 'simpos')
     assert not failed, failed
-    S_BLT[S_BLT_SSD[0]] = globals()[S_BLT_SSD[1]]
+    S_BLT[S_BLT_SSD[0]] = _eqstr_swapped if 'ssd_operands_swapped' in INJ else globals()[S_BLT_SSD[1]]
     out = []
     try:
-        for k in range(1, 7):
+        for k in range(1, 10):
             m = kl0.Machine(kl0.load_six(), max_steps=3000)
             for t in ts:
                 m.lib.add(t)
@@ -2383,7 +2395,8 @@ PINS = [
     "3 7, 4 {1,_,[_]}, 5 [3,nil,[],string#'s'], 11 refused on both sides, 12 refused on both sides, 13 "
     'refused on both sides, 14 refused on both sides; 321 instructions, 4459 held words, 467 distinct',
     'search_string_difference: 1 -3 value equal, tag 03, 2 2 value equal, tag 03, 3 -3 value equal, tag 0e, '
-    '4 2 value equal, tag 0e, 5 fails on both sides, 6 0 value equal, tag 03',
+    '4 2 value equal, tag 0e, 5 fails on both sides, 6 0 value equal, tag 03, 7 -1 value equal, tag 03, '
+    '8 -8 value equal, tag 03, 9 7 value equal, tag 03',
     'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
     '522 end alike with no store refused; 28504 instructions of 98 kinds, 196250 held words, 657 '
     'distinct; 192 stores refused',
@@ -2425,16 +2438,19 @@ def injections():
     return ['eq_value_only', 'same_tag_off', 'trb_undo_off', 'trb_reset_off', 'trb_push_off',
             'amask_off', 'plval_one_row', 'utrvar_off', 'commit_off', 'mar_tag_off', 'jump1_4_off',
             'ststelm_index', 'v2t_own_value', 'r04_plain', 'other_target', 'alloc_mdr1_r1d',
-            'alloc_mdr1_r11', 'pvalp_deref', 'alf_borrow'] + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
+            'alloc_mdr1_r11', 'pvalp_deref', 'alf_borrow', 'ssd_operands_swapped'] + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]
 
 
 def caught_on(line):
     """Whose compiled code a changed summary line ran: the freeze / melt
     program is OURS, and so is the boot where it stops in a simpos class."""
-    if line.startswith('freeze'):
+    if line.startswith(('freeze', 'search_string')):
         return 'our cells'
-    return 'our cells' if line.startswith('our') and re.search(r'(\w+)##', line)[1] == 'simpos' else 'held code'
+    if line.startswith('our'):
+        m = re.search(r'(\w+)##', line)
+        return 'our cells' if m is None or m[1] == 'simpos' else 'held code'
+    return 'held code'
 
 
 def run_injections(names):

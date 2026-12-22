@@ -1293,7 +1293,6 @@ INJECTIONS = {
     # thirteenth milestone: unify_variable_t (kl0_pu 'uvar', README "Thirteenth milestone")
     'uvar_form_off': lambda: kl0_pu.FORMS0.pop(0x041),
     'pvalp_form_off': lambda: kl0_pu.FORMS0.pop(0x0a2),
-    'pvalp_y_offset': lambda: setattr(kl0_pu, 'Y_OFFSET', 1),
     'alloc_mdr1_ours': lambda: setattr(kl0_pu, 'ALLOC_MDR1', (0, 0x00c0de00)),
     'uvar_row_read': lambda: setattr(kl0_pu, 'UVAR_W_ROW', False),
     'uvar_lundf': lambda: setattr(kl0_pu, 'UVAR_NEW_TAG', kl0_pu.LUNDF),
@@ -1482,15 +1481,15 @@ def fmt_paths(ps):
 # (no case's rounding add differs under it):
 # the pin keys each injection moves ('' = none).
 INJ_OBSERVED = {
-    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 20 GVARP, pmi 21 GVART, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 5f ALLOC, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms, unbound, floats',
-    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 26 GNIL, pmi 2a GLIST, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, glist arms, unbound, floats',
-    'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, blt f5 jmpILET, pmi 20 GVARP, pmi 21 GVART, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, total, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth pmi 27 GINT 27010201, synth refused, unbound, floats',
-    'opd_xy_swap': 'pmi 21 GVART, pmi a3 PVALT, pmi a7 PINT, floats',
+    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 20 GVARP, pmi 21 GVART, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 41 UVART, pmi 5f ALLOC, pmi a2 PVALP, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms, unbound, floats',
+    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 26 GNIL, pmi 2a GLIST, pmi 41 UVART, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, glist arms, unbound, floats',
+    'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, blt f5 jmpILET, pmi 20 GVARP, pmi 21 GVART, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 41 UVART, seq, total, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth pmi 27 GINT 27010201, synth refused, unbound, floats',
+    'opd_xy_swap': 'pmi 21 GVART, pmi 41 UVART, pmi a2 PVALP, pmi a3 PVALT, pmi a7 PINT, seq, floats',
     'c16_unsigned': 'pmi a7 PINT, synth pmi 27 GINT 2700ffff',
     'int_tag1': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 26 GNIL, pmi 27 GINT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'twin_off_put_value_as_integer': 'pmi a3 PVALT',
     'opd_b_is_x': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD 40010302, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
-    's_cond_false': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, unbound',
+    's_cond_false': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 41 UVART, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, unbound',
     'c8_in_mdr1': 'blt 45 ADDcnst, blt 46 SUBcnst, seq, synth blt 46 SUBcnst 46020107, unbound',
     'no_scope_guard': '',
     'opaque_guard_off': '',
@@ -1499,7 +1498,7 @@ INJ_OBSERVED = {
     'tgt_none': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
     'cnd5_ne': 'pmi 27 GINT, pmi 29 GSCNST, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'leave_off': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 27 GINT, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, unbound',
-    'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, pmi 41 UVART, seq, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'mul_cnd1_off': 'blt 48 MULcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, glist arms, floats',
     'mul_shift_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
     'mul_jr_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
@@ -1571,12 +1570,12 @@ INJ_OBSERVED = {
     'gvarp_nonvar_off': 'pmi 20 GVARP',
     'regvar_bound_off': 'pmi 20 GVARP',
     'br_form_off': 'blt f4 jmpULET, blt f5 jmpILET, total, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209',
-    'alloc_form_off': 'pmi 20 GVARP, pmi 5f ALLOC, total',
-    'gvarp_env_r1d': 'pmi 20 GVARP',
-    'gvarp_y_offset': 'pmi 20 GVARP',
-    'alloc_header_3': 'pmi 20 GVARP, pmi 5f ALLOC',
+    'alloc_form_off': 'pmi 20 GVARP, pmi 5f ALLOC, pmi a2 PVALP, total',
+    'gvarp_env_r1d': 'pmi 20 GVARP, pmi a2 PVALP',
+    'gvarp_y_offset': 'pmi 20 GVARP, pmi a2 PVALP',
+    'alloc_header_3': 'pmi 20 GVARP, pmi 5f ALLOC, pmi a2 PVALP',
     'br_pc_off': 'blt f4 jmpULET, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209',
-    'br_ir_c16': 'pmi 20 GVARP, pmi 5f ALLOC, synth blt f4 jmpULET f4000205, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209',
+    'br_ir_c16': 'pmi 20 GVARP, pmi 5f ALLOC, pmi a2 PVALP, synth blt f4 jmpULET f4000205, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209',
     'br_lt_unsigned': 'synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209',
     'br_all_shapes': 'blt f4 jmpULET, blt f5 jmpILET',
     # eighth milestone (2026-12-11): get_short_constant joined the sets of
@@ -1599,6 +1598,14 @@ INJ_OBSERVED = {
     # rival now; it moves only the pinned path (all 44 samples are equal
     # under it too: the census does not decide it)
     'gsc_tdar_off': 'pmi 29 GSCNST',
+    # thirteenth milestone (README "Thirteenth milestone"); kl1_store, alloc_form_off,
+    # gvarp_env_r1d, gvarp_y_offset, alloc_header_3, br_ir_c16, start_low15, blt_class0,
+    # opd_xy_swap, s_cond_false and seed_stale_off now move UVART / PVALP / seq too
+    'uvar_form_off': 'pmi 41 UVART, seq, total',
+    'uvar_row_read': 'pmi 41 UVART, seq',
+    'uvar_lundf': 'pmi 41 UVART',
+    'pvalp_form_off': 'pmi a2 PVALP, total',
+    'alloc_mdr1_ours': '',
 }
 
 

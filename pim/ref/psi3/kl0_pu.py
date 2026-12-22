@@ -356,8 +356,8 @@ FORMS0[0x041] = ('uvar', None, ())
 # the same word), so what is decided is the destination (the IR's x byte),
 # that nothing else is written, and the end.  INFERENCE: no dereference in
 # the S stage (DFF 2 names one destination, not a dereference; fifth
-# milestone).  Injections 'pvalp_form_off', 'pvalp_y_offset' (rival: the
-# cell R10 + y + 1).
+# milestone).  Injections 'pvalp_form_off', and 'gvarp_y_offset' (rival:
+# the cell R10 + y + 1), which now moves PVALP too.
 FORMS0[0x0a2] = ('y_env', None, ())
 PVALP_DEREF = False
 UVAR_NEW_TAG = GUNDF

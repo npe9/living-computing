@@ -74,8 +74,8 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
 - **Counted run** (`kl0_count --check`): unchanged at 66,429 instructions
   and 310,147 held words, all equal to kl0.py; Python models 737. New
   line: search_string_difference/3 on held words, whose values equal
-  kl0.py's in 5 of 5 cases plus the fail, so F6-11's sign agrees with
-  the held words (MEASURED under two ref/pu readings).
+  kl0.py's in 8 of 8 cases plus the fail, so F6-11's sign agrees with
+  the held words, under three readings (not settled).
   FINDING 11: the result's tag. allocate's MDR1 := R10 is decided on held
   code.
 
@@ -2251,6 +2251,16 @@ dereferences Y) breaks the held census, Diff 5 -> 97. That is weaker
 evidence than it looks: the run compares register words strictly, so a
 dereferenced word differs even where it means the same term.
 
+What a Y made by put_variable_p holds (MEASURED, the counted census):
+all 279 executions of pmi a0 are the single word 0c00. It writes no
+memory and sets A := {ref 6, the Y cell}. The cell keeps the word that
+allocate laid there, {lundf 5, itself}. Each of put_value_p's 552
+executions gives A the cell's word exactly as it stands. In the census
+none of them read a Y that was still unbound since its a0: a call had
+always bound it first. So the "Y cell made by put_variable_p, read back"
+pair is answered for the cell's word, but no run reads back an unbound
+one.
+
 get_value_p (pmi 22, 5 executions on the counted census, the general
 unify 0163-0313) gets no sample form. It runs on the counted run only.
 
@@ -2268,7 +2278,7 @@ does not compare the header).
 
 ### F6-11's sign, on the held words (`kl0_count` 'search_string_difference')
 
-The counted run now calls search_string_difference/3 on six pairs of
+The counted run now calls search_string_difference/3 on nine pairs of
 strings. The program is OURS; the words are held. schSTdf's nano-code is
 EQSTR's except for DFF, so its S stage is EQSTR's (`_eqstr`, INFERENCE).
 The held words give:
@@ -2281,11 +2291,13 @@ The held words give:
 | "abc", "ab" | 2, at 1100 | 2 |
 | "abc", "abc" | fails | fails |
 | "xbc", "abc" | 0 | 0 |
+| "abc", "xbc" | -1 | -1 |
+| "abcdefgh", "abcdefgx" | -8 | -8 |
+| "abcdefgx", "abcdefgh" | 7 | 7 |
 
-So **decision F6-11's sign agrees with the held words**: P < 0 when S
-orders first. The sign is now MEASURED on held words, but only under the
-readings below and EQSTR's S stage. The tsv row keeps its INFERENCE
-status. The readings it rests on:
+So **decision F6-11's sign agrees with the held words: P < 0 when S
+orders first.** This is agreement, not settlement. The tsv row keeps its
+INFERENCE status, because the sign rests on three readings:
 
 - The first-difference arm is 26ef's CNDF 7 EM1 02, alf_carry read as the
   carry (`kl0_count` alf_cond). Its rival `alf_borrow` turns case 1 to +2
@@ -2295,13 +2307,23 @@ status. The readings it rests on:
 - The prefix arm is 10fd's CNDF 3, the sign. Flipping it (scratch only)
   sends cases 3 and 4 down other words, so it is decisive but has no
   clean rival.
+- The S stage's operand order: A[S] goes to MDR1 / MAR1 and A[T] to MAR2.
+  The rival `ssd_operands_swapped` turns all eight signs and breaks
+  nothing else. EQSTR is symmetric, so it never tested the order. The
+  order is ODPF 3's rule, the field ADD and SUB share, and the census
+  decides SUB's order by its values. That supports the reading but does
+  not prove it for schSTdf.
+
+Recommendation: keep F6-11 as it is. The held words agree with it under
+the readings above; a run that the held code itself makes (a held
+caller of blt 6a on the counted run) would settle it.
 
 kl0.py's rival `kl0_ssd_sign_swapped` changes cases 1-4 and 6 to Diff.
 
 **FINDING 11 (open, for F4 to look at): the result word's tag.** The
 held words write W13 or ~W13 with no TGIF stamp. Under ref/pu's readings
-the word keeps a string operand's tag: 03 for cases 1, 2 and 6, and 0e
-for cases 3 and 4. kl0.py and every held caller treat it as an integer
+the word keeps a string operand's tag: 03 for cases 1, 2 and 6 to 9,
+and 0e for cases 3 and 4. kl0.py and every held caller treat it as an integer
 (es_gin.esp:3849 `P>=0`). Either ref/pu's default result tag (TGIF 0) is
 not what the hardware does here, or W13 is stamped by an earlier word
 whose reading is missing. The pinned line records "value equal, tag 03 /
@@ -2313,26 +2335,47 @@ table (`S_BLT_SSD` is installed only for this run).
 Before and after: 737. By name: bitmap_display 630 (glyph 330, line 118,
 has_glyph 91, fill 57, surface 23, get_size 4, default_font 4, save,
 restore, load_font 1 each), `new` 88 (26 lists, 8 waiting queues, 7 post
-queues, 7 streams, ...), suspend/2 7, files and directories 12. Of the
-brief's items, only the class record could have touched these, through
-`new`. The held microcode has no instruction that makes an instance. The
-mnemonic table (`sysidat.py --names`) has nwHVCT, nwSVCT, nwSTRG, nwATOM,
-LOCelm and OBJ?, but nothing for an object. ICOT's `class` `new` was ESP
-code in SIMPOS's kernel, which is not held. Running `new` on held words
-would therefore need an OURS kernel `new` written in ESP (nwHVCT, then
-an object word over it) and a kl0.py that runs it instead of making a
-Python Instance. That is an owner question (see the report). The class
-record's cell image (8b00 9800 / 8b00 5800) was not reached this
-milestone.
+queues, 7 streams, ...), suspend/2 7, files and directories 12. None of
+the brief's items (sample forms, a reading, a decision's sign) runs any
+of them.
+
+The held routines that could replace them (MEASURED, 2026-12-22): syspsi's
+mnemonic table names all 455 populated decode entries. The 202 rows of
+`kl0_opcodes.tsv` are only those kl0.py runs; `st.mnemonic` names the rest.
+Among them:
+
+- **blt 1e nwOBJ** (new_object, start 2390; 23a4 is one of the two
+  syspsi words that stamp tag 0d, an object);
+- blt 1f nwWORD (23ba);
+- the processes: blt 97 iniPROC (1888), 98 crePROC (1889), 99 chgPROC
+  (4593), 9c kilPROC (188a).
+
+kl0.py has no row for any of them. ICOT's `class` `new` was SIMPOS kernel
+ESP code, which is not held, and it is the code that would call nwOBJ.
+Running the 88 `new` calls on held words needs four things:
+
+- nwOBJ's operands, read from 2390-23b9;
+- a kl0.py row for blt 1e that makes the model's Instance;
+- an OURS kernel `new` in ESP that calls it;
+- kl0_count's object layout matched to nwOBJ's.
+
+The same holds for suspend/2 through chgPROC. This is the next
+milestone's work (an owner question in the report).
+
+The class record's cell image (8b00 9800 / 8b00 5800) was not attempted
+this milestone.
 
 ### Injections, OBSERVED (2026-12-22)
 
 kl0_check (new, each `--inject NAME --suite`): `uvar_form_off` moves UVART,
 seq and total; `uvar_row_read` moves UVART (all 1,911 STOP at 0140's MCF
 EM1 30) and seq; `uvar_lundf` moves UVART (the harness's own expectation,
-see above); `pvalp_form_off` moves PVALP and total; `pvalp_y_offset` moves
-PVALP and GVARP; `alloc_mdr1_ours` moves nothing. The full table is in
-`INJ_OBSERVED`. kl0_count: see "Injections" in the Twelfth milestone's
+see above); `pvalp_form_off` moves PVALP and total; `alloc_mdr1_ours`
+moves nothing. Eleven older injections now move UVART, PVALP or seq too
+(none lost a pin): kl1_store, alloc_form_off, gvarp_env_r1d,
+gvarp_y_offset (Y's cell, PVALP's rival too), alloc_header_3, br_ir_c16,
+start_low15, blt_class0, opd_xy_swap, s_cond_false, seed_stale_off. The
+full table is in `INJ_OBSERVED`. kl0_count: see "Injections" in the Twelfth milestone's
 format, re-run at this milestone (`kl0_count.py --inject`).
 
 ## INFERENCE list
@@ -2413,8 +2456,9 @@ format, re-run at this milestone (`kl0_count.py --inject`).
 - The class record's cell image (tenth milestone's recommendation): where
   a class's constants and dynamic cells lie (tt_belief_system: its tail),
   then 8b00 9800 / 8b00 5800 / 8c00.
-- `new` on held words: the owner question in the thirteenth milestone's
-  report (an OURS kernel `new` in ESP over nwHVCT).
+- `new` on held words: blt 1e nwOBJ (2390) and the process built-ins
+  iniPROC / crePROC / chgPROC / kilPROC, none of them in kl0.py yet;
+  an OURS kernel `new` in ESP over nwOBJ (an owner question).
 - blt 6c's float arm past 1da5 (an S-stage MAR1 for NtoSFL), and the
   double (tag 1a) arm 1d70.
 - pmi ce's hi16(W) (the tag-17 row, a vector longer than 6).

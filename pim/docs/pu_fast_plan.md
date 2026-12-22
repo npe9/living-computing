@@ -1680,10 +1680,12 @@ F6-11. **blt 6a search_string_difference(S, T, ^P)** (2026-12-12, "do
     sentences.  **F6 thirteenth milestone (2026-12-22):** the sign is run
     on the held words (`ref/psi3/kl0_count.py`, the counted run's
     search_string_difference line): the values equal kl0.py's in all
-    five cases and the fail, both arms (26ef alf_carry, which held code
-    needs; 10fd the sign), so the sign agrees with the held words
-    (MEASURED under those readings; the row stays INFERENCE). Open: the result word's
-    tag (ref/psi3/README.md FINDING 11).
+    eight cases and the fail, both arms (26ef alf_carry, which held code
+    needs; 10fd the sign), so the sign agrees with the held words. It is
+    not settled: it also rests on the S stage's operand order (ODPF 3's
+    rule; rival `ssd_operands_swapped` turns every sign), and the row
+    stays INFERENCE. Open: the result word's tag (ref/psi3/README.md
+    FINDING 11).
 
 F6-12. **blt 6c integer_to_floating_point on a float gives the float**
     (2026-12-12, "do recommended"). HELD words (syspsi NtoSFL from 1354:
@@ -1825,6 +1827,16 @@ F6 twelfth milestone (2026-12-19; `ref/psi3/README.md` "Twelfth
     more only with the store of an unbound variable, which the held words
     refuse, taken from the model.
     The three questions it raised are decided below (F6-22 to F6-24).
+
+F6 thirteenth milestone (2026-12-22; `ref/psi3/README.md` "Thirteenth
+    milestone"): unify_variable_t (1,911 samples) and put_value_p (403)
+    run on the sample path, and the lockstep goes from 33/33 to 35/35,
+    stopping at @5c get_vector_2. allocate's MDR1 := R10 is decided on
+    held code. F6-11's sign agrees with the held words (not settled);
+    FINDING 11 is the result's tag. The counted boot is unchanged (66,429
+    instructions; 737 Python models). The held routines that could
+    replace `new` and the process switch are named: blt 1e nwOBJ, 97-9c
+    iniPROC / crePROC / chgPROC / kilPROC. They are not yet in kl0.py.
 
 F6-22. **No list is stored in a slot** (owner, 2026-12-20, "Do
     recommended"; ref/psi3/README.md FINDING 1). TM-388 (PDF p110, p138)
