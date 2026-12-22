@@ -78,6 +78,7 @@ W1F = 0x20000000
 GSTK, LSTK, TRAIL, HI = 0xa0000020, 0xc0000000, 0xe0000000, 0x80000000
 # lo memory, OURS places: code, our combined methods' code, objects, terms the model makes
 CODE0, STUB0, OBJ0, HOST0, HEAP0 = 0x24000000, 0x30000000, 0x34000000, 0x38000000, 0x3c000000
+TEMPLATE = 0x1e             # an instance template's element 0 (nwOBJ 2397; Lock.infovec)
 FROZEN = 0x1d               # what blt 3e gives for a list or a stack vector (Lock.same_frozen)
 HEAPFREE = 0x32
 HALT, FAILED = STUB0, STUB0 + 8
@@ -1210,7 +1211,14 @@ class Lock(object):
             self.obj_top += 8
             lo = self.pu.mem.lo
             lo[v] = (HEAD, 6)
-            lo[v + 1] = (INT, 0)
+            # element 0: {1e, the slot count} for an instance (F6
+            # fourteenth: nwOBJ 2395-2398 reads it, tests its tag against
+            # 1e at 2397 and takes the count + 1 as the object's size;
+            # HELD words, run.  That the word holds the slot count is
+            # INFERENCE, from the size nwOBJ allocates); the class's own
+            # vector keeps {0, 0} (OURS: no held word made here reads it)
+            lo[v + 1] = (TEMPLATE, len(self.m.lib.build(cid).instance_slots)) \
+                if sec == 'instance' and 'template_int' not in INJ else (INT, 0)
             lo[v + 2] = lo[v + 4] = (INT, 15)
             for k, which in ((3, 'm'), (5, 's')):
                 t = self.obj_top
