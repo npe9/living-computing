@@ -213,7 +213,7 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
       cont <= k; st <= SWait;
     endaction
   endfunction
-  rule gotD (st == SWait);
+  rule gotD (st == SWait && cont != SWalkR);
     let c <- cu.dport.resp; got <= c; st <= cont;
   endrule
 
@@ -279,11 +279,12 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
     else issue(False, w.data.v, SWalkR);
   endrule
 
-  rule doWalkR (st == SWalkR);
+  // F5 pipeline: the step is taken on the answer itself, so a pointer costs
+  // 2 cycles (the request, the answer), as the thesis's S stage (pp. 137-138)
+  rule doWalkR (st == SWait && cont == SWalkR);
     Walk w = second ? w2 : w1;
-    let c = got;
-    if (d.form == FLabelCell) begin dpt <= c; st <= SSet; end
-    else if (c.k != KVal || w.n == 63) fail(ssChain);
+    let c <- cu.dport.resp;
+    if (c.k != KVal || w.n == 63) fail(ssChain);
     else begin
       Walk n = Walk { own: w.own, data: c, ptr: w.data, n: w.n + 1, any: w.any || c.tag[0] == 1,
                       first2: w.n == 0 ? (w.first2 || c.tag[0] == 1) : w.first2 };

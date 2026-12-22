@@ -79,7 +79,7 @@ for v in $VARIANTS; do
   mkdir -p $B/$v
   D=
   [ $v = on ] && D="-D PIMM_U4B"
-  "$BSC" -sim $D -p "$SRC":generated:vendor/flute:+ -bdir $B/$v -simdir $B/$v -info-dir $B/$v \
+  "$BSC" +RTS -K2G -RTS -sim $D -p "$SRC":generated:vendor/flute:+ -bdir $B/$v -simdir $B/$v -info-dir $B/$v \
     -g mkPimmDriverTb -u "$SRC/PimmDriverTb.bsv" > $B/$v/compile.log 2>&1 \
     || { cat $B/$v/compile.log; exit 1; }
   "$BSC" -sim -bdir $B/$v -simdir $B/$v -e mkPimmDriverTb \

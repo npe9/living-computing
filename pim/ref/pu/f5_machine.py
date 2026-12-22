@@ -69,14 +69,14 @@ CU_SEEN = dict(date='2026-12-22', i_hit=393572368, i_miss=6880462, d_read_hit=19
 # the last stretch (caches empty at its start); a change of the CU's timing,
 # index or policy moves them (f5_cu.md "Injections": cu_timing_only)
 CU_BOUNDED = {'first': dict(i_miss=1766, d_read_miss=1826, d_read_stack_part=3, d_write_miss=781,
-                            d_write_stack_noload=7627, store_back=6754, stall_cycles=157114, wait_cycles=144012,
-                            bluesim=448688,
+                            d_write_stack_noload=7627, store_back=6754, stall_cycles=157114, wait_cycles=144017,
+                            bluesim=448120,
                             # F5 pipeline: the timing oracle (ref/pu/readme/f5_pipeline.md)
-                            p_cycles=248407, p_stall_read=59010, b_fetch=35092, b_setup=33930, b_refetch=1670),
+                            p_cycles=248430, p_stall_read=59033, b_fetch=35122, b_setup=33309, b_refetch=1670),
               'last': dict(i_miss=6932, d_read_miss=5597, d_read_stack_part=2, d_write_miss=887,
-                           d_write_stack_noload=199, store_back=2590, stall_cycles=226641, wait_cycles=219567,
-                           bluesim=645856,
-                           p_cycles=404365, p_stall_read=116982, b_fetch=118128, b_setup=96948, b_refetch=4882,
+                           d_write_stack_noload=199, store_back=2590, stall_cycles=226641, wait_cycles=219600,
+                           bluesim=643331,
+                           p_cycles=404568, p_stall_read=117185, b_fetch=118333, b_setup=94015, b_refetch=4882,
                            b_refetch_cancel=2247, b_cancel=2263)}
 
 

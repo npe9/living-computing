@@ -1,0 +1,87 @@
+# F5 pipeline: the Bluespec PU in stages, a microinstruction a cycle
+
+Plan: `../../../docs/pu_fast_plan.md` F5. Owner, 2026-12-20: "Our bluespec
+processor should be identical to the original pim/m" (structure and cycle
+timing); confirmed as the next step 2026-12-22. The machine: `f5_machine.md`;
+the memory unit under it: `f5_cu.md`. Sources as `docs/pim_architecture.md`
+(M92, OV92, TR659) and "thesis" = Nakashima 1991 (PSI-III, whose PU the
+PIM/m PU is: TM-862; read through `docs/psi_microword.md` §3b, printed pages).
+Labels as `pim/tools/agent_rules.md`.
+
+## What was built (2026-12-22)
+
+| Stage | Module | Does |
+|---|---|---|
+| D | `mkDStage` (`bsv/PimKl1Machine.bsv`) | the instruction cell and its second cell (dpt_ir) from the I-cache, the decode table's entry; a bundle. When R takes it, D goes on at pc + 1 while E runs |
+| A | `mkDStage` (pc + 1) and the bench's end rule (R04, `routine_check.held_npc`) | the sequential address ahead; the real next address at the end |
+| R | `mkSStage` (R part) | An / Xn, the dereference on the D port, a constant's cell |
+| S | `mkSStage` (`doSet`) | the set-up, `sLoad` into E |
+| F | `mkMicroFetch` (`bsv/PimKl1Pu.bsv`) | the WCS read at the address E's sequencer forms, into the microinstruction register |
+| E | `mkKl1Pu` rule `doE` | one word a cycle: phase 1, phase 2, the sequencer, the commit; `doLoad` puts a read's answer in its MDR |
+
+The bench (`bsv/PimKl1MachineTb.bsv`) is the orchestration: it moves D's
+bundle to R/S at the boundary, starts E with `run(start)`, and takes one
+record a flow. E runs the flow by itself (`run`); traced runs step a word
+(`exec`) so that every record comes back.
+
+Not yet as the documents describe (open, below): R and S run after E has
+ended (an interlock: no R/S overlap with E); R and S are one module.
+
+## The rows
+
+| # | Item | Model | Label | Source |
+|---|---|---|---|---|
+| 1 | Stages | D, A, R, S, E; A/R/S by nano-code, E by microprogram | CITED | M92 p. 428; OV92 p. 62; thesis pp. 121, 125 |
+| 2 | Machine cycle | one microinstruction a cycle from the 32 Kw WCS | CITED | M92 pp. 426, 428; TR-733 p. 4 (`pim_architecture.md` §5) |
+| 3 | E's two phases | in one machine cycle (phase 1 the S1 / S2 buses, phase 2 the ALU and the writes); not two pipeline stages | INFERENCE | "phase 1 and phase 2 concurrent; phase 1 shared with S" (thesis p. 125, `psi_microword.md` §3b); M92 p. 428 "two pipelined phases". The held microcode is equal to `pu.py`, which gives each word the registers the word before wrote: a phase split across words would need a forward on every path, which neither source names. The non-forwarded paths the microcode does show are rows 9-11 |
+| 4 | Next microaddress | formed in the cycle the word is in E, from the word and the state the words before left (COND, TDAR, jr, the micro stack); F reads the WCS there the same cycle | CITED (the mechanism) | M92 p. 428: "the second [cycle] generates the jump address and fetches the microinstruction" |
+| 5 | Tag-test branch cost | two words: one forms COND (CNDF), the next jumps on it; no bubble beyond | CITED | M92 p. 428; thesis p. 130 (COND one step, branch the next); `pu.py` RULES['cjump_time'] 'prev' (EXECUTED). Measured: 77,417 of 84,255 COND tests in the bounded last stretch use the COND of the word just before |
+| 6 | Branch penalty in E | none: no prediction, no delay slot, no bubble | CITED | thesis p. 130-132: no branch prediction, delay slots or multiple streams; injection `pipe_jump_bubble` |
+| 7 | A read (CCF 08-0d) | requested in its word's cycle; answered (a hit) the next cycle into its MDR, before the next word's phase 1 | INFERENCE | the R stage is one 65 ns stage (M92 p. 428); f5_cu.md 'Hit' row. Equality with `pu.py` needs the next word to see the MDR |
+| 8 | Load-use | the next word waits until the answer is in (all of a miss's cycles) | OURS | the held CCF codes `wait_mdr1` / `wait_mdr2` / `wait` (HELD-SOURCE, rassy ccf/2) say the hardware lets a read run under later words and waits where told; which words may run under a miss is not documented. Waiting at the next word is the conservative choice; the cost is the 'read' stall below |
+| 9 | Special register written through DSTF e | takes the previous word's ALU result | INFERENCE (held microcode) | `pu.py` SPECIAL_DST_PREV_ALU (console words 0f20 / 0f21, 0f30 / 0f31): a pipeline latch the microcode schedules around |
+| 10 | DR (S1 select 0) | the previous word's special-register read or ALU result | INFERENCE (held microcode) | `pu.py` DR_WORDS, DR_PREV_ALU_WORDS; thesis p. 129 DR |
+| 11 | ALF at ALF_PREV_WORDS | the previous word's ALU flags | INFERENCE (held microcode) | `pu.py` ALF_PREV_WORDS (3cff) |
+| 12 | Writes | posted: the word goes on; the CU takes the request when its queue (2) has room | INFERENCE | PSI-I: a miss stops the microinstruction only at the next memory access or the use of the data (thesis pp. 72-73; f5_cu.md 'A write miss') |
+| 13 | A full CU queue | a word with a memory request waits ('queue' stall); others go on | OURS | not documented |
+| 14 | Instruction fetch ahead | D fetches pc + 1 while E runs; a jump drops it | CITED (the mechanism) | thesis p. 130-132: "the fetch side is fixed per instruction and a miss flushes"; the held microcode cancels the prefetch on a branch: the MCF 08 pipeline_cancel words load R04 (2453, 245d, 2461, 31ee, 2035; `readme/u2.md` row MCF_NAMED 08, the name HELD-SOURCE). Measured, bounded last stretch: of 2,263 flows with pipeline_cancel, 2,247 were followed by a refetch; 2,635 refetches came without one (not yet sorted: an R04 set by the S stage's A_STAGE_NEXT, a jump with no cancel, or a stale bundle) |
+| 15 | A cell E writes after D read it | the bundle is dropped and fetched again | OURS | no I/D coherence rule is documented (f5_cu.md); the hardware's own answer may be the software's purge (new_module's misc commands) |
+| 16 | R/S of the next instruction | after E's end word (interlock), then E starts with F's fetch of the entry address | OURS | M92 p. 428 and the thesis put S beside E (phase 1 shared); the held microcode's rf_lock / rf_unlock bracket proceed's argument loads (`pu.py` MCF_SUB, `readme/u2.md` 2213-2216), which says the hardware's S read the register file ahead of E's end unless locked. Not modelled: no source gives when S may read |
+| 17 | Dereference | a pointer every 3 cycles (a D-port request, the answer, the step) | OURS | thesis pp. 137-138: 2 cycles a pointer in S. Open |
+| 18 | The CU's ports | I and D requests queue apart, one served a cycle, the D port first | OURS | Harvard ports CITED for PSI-III (thesis pp. 123, 142); one access a cycle is the CU model's |
+| 19 | Rf_lock, deref_lock, f_jump | recorded only (no effect) | as `pu.py` | rassy names (HELD-SOURCE) |
+
+## Counts
+
+`bsv/run_pu_machine.sh` (the bounded check), 2026-12-22. Bluesim cycles are
+the machine's (the bench's fetch, set-up and run states). E cycles = words +
+read stalls + queue stalls (the identity the counts keep).
+
+| | before (F5 CU, 2124b67b) | step 1 (E a word a cycle) | step 2 (D ahead) |
+|---|---|---|---|
+| 0-10,000 (traced, a word a step) | 985,311 | 495,455 | 448,688 |
+| 200,200,000 to the idle stop (281,034 words, 26,415 instructions) | 2,253,559 | 766,244 | 645,856 |
+
+The last stretch at step 2: E 404,365 cycles for 281,034 words (1.439 a
+word): 116,982 read stalls, 6,349 queue stalls. At the boundary: 118,128
+cycles waiting for D (I-cache misses: 6,932 at 15 cycles), 96,948 in R / S
+(3.7 an instruction).
+
+The whole boot: (to come from `--counted --check`).
+
+## Injections
+
+`pypy3 ref/pu/f5_inject.py NAME ...`, each into a private copy. The value
+injections run on the stretches until one differs; the timing ones
+(`PIPE_TIMING`) on the bounded check, caught when a pinned count of
+`f5_machine.CU_BOUNDED` differs (the timing oracle).
+
+(to come)
+
+## Open
+
+- R and S overlap with E (the rf_lock evidence, row 16) and the 2-cycle
+  dereference (row 17): the boundary's 3.7 cycles an instruction.
+- Which words may run under a read miss (row 8): a census of the word after
+  each read and the wait CCFs.
+- R and S as two modules.
