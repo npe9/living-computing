@@ -331,6 +331,37 @@ FORMS0[0x02a] = ('x_tag0', None, ())
 UNIFY_WRITE_WORDS |= {0x002a, 0x0032}
 KL0_WORDS['CND1_WORDS'] |= {0x0034}
 LIST_TAG = 2
+# Thirteenth milestone (2026-12-22): unify_variable_t (pmi 41, UVART,
+# start 0140), write mode.  The counted run's S-stage rule
+# (kl0_count.sstage, op 41; S_RULES: MDF / LNF, the unify_* take entry | 4
+# in write mode) carried to the sample path: MAR1 := gr (R02, the heap
+# top), MDR1 := {gundf 4, gr}.  The one held word 0144 then writes
+# [MAR1] := MDR1 (a new unbound global cell), A[x] := {ref 6, the cell}
+# and R02 := gr + 1 (MEASURED on the counted census: 1,911 of 1,911
+# executions in write mode, every one the single word 0144).  Read mode
+# (entry 0140) is read, not run: neither the census nor the boot reaches
+# it with a structure to read (kl0.census() calls with unbound
+# arguments).  INFERENCE: the S-stage loads (as kl0_count's); the held
+# word decides the cell's word, the register word and the step of R02.
+# Injections: 'uvar_form_off', 'uvar_row_read' (rival: entry 0140 in
+# write mode), 'uvar_lundf' (rival: the new cell lundf 5).
+FORMS0[0x041] = ('uvar', None, ())
+# Thirteenth milestone: put_value_p A, Y (pmi a2 PVALP, start 0c01; ACF 4,
+# DFF 2, the rest 0: put_value_t's entry 0c02 less one).  The counted run's
+# S-stage rule (kl0_count.sstage, op a2): MDR1 := Y's cell word, the cell
+# R10 + y (allocate's frame, MEASURED at the seventh milestone).  The one
+# held word 0c01 then writes A[x] := MDR1 and ends (MEASURED on the counted
+# census: 552 of 552 executions, the single word 0c01).  The cell word is
+# given as the harness presents any term (kl0_check.Proj: the same term,
+# the same word), so what is decided is the destination (the IR's x byte),
+# that nothing else is written, and the end.  INFERENCE: no dereference in
+# the S stage (DFF 2 names one destination, not a dereference; fifth
+# milestone).  Injections 'pvalp_form_off', and 'gvarp_y_offset' (rival:
+# the cell R10 + y + 1), which now moves PVALP too.
+FORMS0[0x0a2] = ('y_env', None, ())
+PVALP_DEREF = False
+UVAR_NEW_TAG = GUNDF
+UVAR_W_ROW = True
 # Sixth milestone (2026-12-10): get_list's lundf COND.  002c loads MDR2 :=
 # {2, R02} on the S1 bus (SD1F 5) and forms COND := carry(MAR1 - MDR2) in
 # the same word; 0032 (lundf) ends on that COND or pushes the trail (0033,
@@ -519,7 +550,14 @@ DBGF_RUN_WORDS = {0x0452, 0x0456}
 # 1), 'alloc_ir_c16' is not needed: n comes through the same IR field as
 # f4's else byte.
 FORMS0[0x05f] = ('alloc', None, ())
-ALLOC_MDR1 = (0, 0x00c0de00)    # OURS: the S stage's MDR1 for allocate (not decided)
+# Thirteenth milestone: MDR1 := R10, the caller's environment (0460 / 0461
+# stamp it into the header's first cell; the return reads it back as R10).
+# Decided on the counted run (kl0_count injections 'alloc_mdr1_r1d' and
+# 'alloc_mdr1_r11': the held census goes from 5 to 83 / 125 Diff methods,
+# each a return whose R10 is not the model's frame).  ALLOC_MDR1 None is
+# that reading; the seventh milestone's OURS value is injection
+# 'alloc_mdr1_ours' here (the sample path does not compare the header).
+ALLOC_MDR1 = None
 FORMS0[0x1f4] = ('xy_br', None, ())
 FORMS0[0x1f5] = ('xy_br', None, ())
 BR_PC_REG = 0x04
@@ -887,6 +925,32 @@ def setup0(pu, idx):
             pu.mem[pool] = pu.pool_word     # read under GSC_TDAR (decision F6-5)
         pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
         return start
+    if form == 'uvar':
+        # unify_variable_t (thirteenth milestone, UVAR_W above), write mode
+        # only: MAR1 := R02 (the heap top), MDR1 := {gundf, R02}, start | 4
+        if not pu.flags.get('WMODE'):
+            raise S.SStageUnknown('%s in read mode: not run (no read-mode sample; the'
+                                  ' entry word 0140 is read, not run)' % st.mnemonic(idx))
+        gr = pu.r.get(0x02)
+        if not isinstance(gr, tuple) or PU.is_stale(gr):
+            raise S.SStageUnknown('%s: no heap top (R02)' % st.mnemonic(idx))
+        pu.wr[mekbn.MAR1] = (0, gr[1])
+        pu.wr[mekbn.MDR1] = (UVAR_NEW_TAG, gr[1])
+        # the S stage's COND (kl0_count.sstage gives every instruction COND
+        # true at S; 0144's conditional end reads it)
+        pu.cond, pu.cond_cycle = S_COND, 'S'
+        return start | (4 if UVAR_W_ROW else 0)
+    if form == 'y_env':
+        # put_value_p A, Y (thirteenth milestone, FORMS0[0x0a2] below):
+        # MDR1 := Y's cell word, [R10 + Y_OFFSET + y], no dereference
+        e = pu.r.get(ENV_REG)
+        if e is None or PU.is_stale(e):
+            raise S.SStageUnknown('%s: no environment register (R%02x)' % (st.mnemonic(idx), ENV_REG))
+        cell = (e[1] + Y_OFFSET + pu.ir_field('y')) & M32
+        if cell not in pu.mem:
+            raise S.SStageUnknown('%s: Y cell %x never written' % (st.mnemonic(idx), cell))
+        pu.wr[mekbn.MDR1] = pu.mem[cell] if not PVALP_DEREF else sderef(pu, pu.mem[cell])
+        return start
     if form == 'c16':
         c = v & 0xffff
         if C16_SIGNED and c & 0x8000:
@@ -898,7 +962,7 @@ def setup0(pu, idx):
         if not isinstance(head, tuple):
             raise S.SStageUnknown('%s: no head register R%02x' % (st.mnemonic(idx), 0x10 | nc['EMO1']))
         pu.wr[mekbn.MAR2] = (0, head[1])
-        pu.wr[mekbn.MDR1] = ALLOC_MDR1
+        pu.wr[mekbn.MDR1] = pu.r.get(0x10, PU.STALE) if ALLOC_MDR1 is None else ALLOC_MDR1
         return start
     if form == 'xy_br':
         d1, d2 = sderef(pu, operand(pu, 'x')), sderef(pu, operand(pu, 'y'))
