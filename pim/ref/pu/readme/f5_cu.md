@@ -49,7 +49,7 @@ printed pages; read from the page images); M92, OV92, TR659 as
 | Index | the low address bits: I a[9:2], D a[11:2]; tag the rest | INFERENCE | thesis p. 123 says direct mapping only; PSI-II's directory held the page-map address, equal to the physical one but for stack grey pages (pp. 110-111); PIM/m has no TLB in M92 |
 | Line size | 4 words | INFERENCE | PSI-I: 「ライン・サイズは4wであり」 (thesis p. 72, p. 211); PSI-II and PSI-III: not stated. The held microcode: new_module's misc commands 1edc-1ede step over the module's code 4 words a command ((length + 2) >> 2 commands, `pu.py` MISC_NOP_WORDS note, F4 twenty-fourth milestone), a per-line operation if the line is 4 words |
 | Write policy | store back (write back), write allocate | INFERENCE | PSI-I chose Store Back (p. 72; Store Through simulated 5% slower, p. 210); PSI-II re-confirmed it (p. 213, Fig. 5-14); PSI-III not stated. OV92 p. 63's "write-back" sentence is about the other PIMs' coherent caches (pim_architecture.md §6) and is not used |
-| write_stack (CCF 16, 17) | at a line's first word: the line allocated with no block load; elsewhere a plain write | INFERENCE | the held rassy names `write_stack ++ mar1 mdr1`, `write_stack ++ mar2 mdr2` (HELD-SOURCE, `pu.py` CCF_RASSY); the rule is PSI-II's: 「write-stackのアドレスがキャッシュ・ラインの境界でなければ、通常の書込とみなす」 (thesis p. 111); PSI-III keeps PSI-II object code (p. 121) |
+| write_stack (CCF 16, 17) | at a line's first word: the line allocated with no block load; elsewhere a plain write | INFERENCE | the held rassy names `write_stack ++ mar1 mdr1`, `write_stack ++ mar2 mdr2` (HELD-SOURCE, `pu.py` CCF_RASSY); the rule is PSI-II's: 「write-stackのアドレスがキャッシュ・ラインの境界でなければ、通常の書込とみなす」 (thesis p. 111); PSI-III keeps PSI-II object code (p. 121). Tested on the held boot: its 1,436 reads of a word such a line left unwritten change nothing when they get the array's old word (`cu_stack_part_off`, all 230 stretches); the whole-line store-back changes 16 cells and no register or stop by instruction 100,000 (`cu_stack_garbage`, its first stretch), which the bench's per-word valid bits keep equal to ref/pu's |
 | Block load (a miss) | 15 machine cycles before the word is answered | INFERENCE | PSI-II: 6 cycles (thesis p. 214's (1 - hit) x 6 x frequency); PSI-III: "block-load cycles grow in inverse proportion to the machine cycle, 2.5-3 times PSI-II's" (p. 215), 15-18; PIM/m: memory access time "not greatly evolved from Multi-PSI/v2" (M92 p. 433); 6 x 155 ns / 65 ns = 14.3, rounded up |
 | Victim store-back | after the block load, 15 cycles more before the CU serves the next request (the read is answered first) | INFERENCE | PSI-I: 「ブロック・ロードをストア・バックに先行して行う」 (p. 73); its cycles are not given anywhere: OURS that they equal a block load |
 | Load through (the read resumes at the word's arrival) | not modelled: the word is answered after the whole block load | OURS | PSI-I has it (p. 73); not stated for PSI-II / PSI-III |
@@ -112,11 +112,36 @@ cells with the array's old contents. Injection `cu_stack_garbage` (the
 hardware's whole line) is caught only by the cell-by-cell compare (16 cells
 at instruction 100,000), not by any register or stop: the held code does
 not read them back there. The reads of an unwritten word (1,436 to
-200,000,000) are tested by `cu_stack_part_off`.
+200,000,000) are tested by `cu_stack_part_off`. The first three (instructions
+0-10,000, a debug build printing them) are in the FEP command area: 66ae /
+66af copy a packet out of a0015c17.. to 30000015.., and a0015c19 (a cell of
+the start state's memory, 00:00000000) lies in the line write_stack
+allocated at a0015c18 earlier; under the PSI-II rule the copy would carry
+the array's old word.
 
 ## Injections, OBSERVED
 
-INJECTIONS
+`pypy3 ref/pu/f5_inject.py --jobs 2 NAME ...` (2026-12-22, on f970cc72's
+CU): each in a private copy of the sources, run on the 52 stretches of
+`f5_machine.md` "Injections" (each from a checkpoint, the caches empty at
+its start) until one differs. The control (`none`) is equal on all 52.
+
+| Injection | What it plants | Observed |
+|---|---|---|
+| `cu_d_index_bits` | D index a[12:3] for a[11:2] | caught, stretch 0: stops at instruction 12 |
+| `cu_i_index_bits` | I index a[10:3] for a[9:2] | caught, stretch 0: S-stage stop (decode class) at instruction 3 |
+| `cu_d_tag_off` | the D tag compare dropped | caught, stretch 0: stop at instruction 7 |
+| `cu_i_tag_off` | the I tag compare dropped | caught, stretch 0: S-stage stop at instruction 36 |
+| `cu_line_base` | a block load from the word, not the line's first word | caught, stretch 0: stop at instruction 3 |
+| `cu_store_back_dropped` | a dirty victim not stored back | caught, stretch 0: S-stage stop at instruction 45 |
+| `cu_dirty_not_set` | a write leaves the line clean | caught, stretch 0: instruction 45, as above |
+| `cu_flush_off` | the bench's flush before an event | caught, stretch 0: a stop at instruction 4714 (the driver read stale memory) |
+| `cu_snoop_off` | a device's write leaves the lines | caught, stretch 0: a stop at instruction 4826 (a stale line after the FEP's reply) |
+| `cu_stack_garbage` | write_stack's line stores back all four words (the hardware's line, the other words the array's old contents) | caught, stretch 0, by the cell compare only: 16 cells at instruction 100,000; no register or stop differs |
+| `cu_timing_only` | a block load of 2 cycles | not caught by the stretches (they compare values); caught by `bsv/run_pu_machine.sh`'s pinned counts (`f5_machine.CU_BOUNDED`: busy and Bluesim cycles differ) |
+| `cu_i_stale_kept` | a D write leaves the I line | NOT caught: no D write met an I line in the whole boot (count `i_dropped_by_d` 0) |
+| `cu_i_stale` | an I refill from main memory only, not through the D-cache | WHOLE_I |
+| `cu_stack_part_off` | a read of a write_stack line's unwritten word gets the array's old word, no block load | NOT caught on the 52, nor with `--whole` on all 230 stretches of the boot to the stop: the boot's reads of such a word (1,436 to 200,000,000) change no register, stop, or cell at a checkpoint |
 
 ## Open
 

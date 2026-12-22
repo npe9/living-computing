@@ -104,8 +104,13 @@ INJECT = {
     'cu_timing_only': (C, "Integer blockLoad = 15;", "Integer blockLoad = 2;"),
 }
 # fama3_row_off: the boot never takes the row (f5_machine.md); cu_timing_only:
-# the checks compare values, not cycles (f5_cu.md)
-UNCAUGHT = {'fama3_row_off', 'cu_timing_only'}
+# the stretches compare values, not cycles (run_pu_machine.sh's pinned
+# counts catch it); cu_i_stale_kept: no D write meets an I line in the boot;
+# cu_i_stale: no I refill meets a dirty D line that differs from memory;
+# cu_stack_part_off: the boot's reads of a write_stack line's unwritten word
+# change no register, stop or checkpoint cell (all three: 230 stretches equal with --whole,
+# 2026-12-22; f5_cu.md "Injections")
+UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 'cu_stack_part_off'}
 LIFE = 180              # seconds a stretch's machine may run: an injected flow may never end
 
 
