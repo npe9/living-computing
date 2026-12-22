@@ -2566,6 +2566,11 @@ decode entry 199: ACF 5, DFF 0, ODSF 1, EMO2 11 (`sysidat.py --row 199`).
 On a scratch PU, with an object in A0 and the S stage `_vec1`: 4593
 reads R04, 4594-4595 read memory [2b] (a low-memory word the harness
 never wrote), 4596 [27]; an object operand takes 4625 / 4629, code 1.
+An integer operand goes on: 4595 tests its tag for 0, 4597 reads [27]
+and 4598 [5], each compared with it; 300 and 4096, against [2b] = 256
+and [27] = 512 laid by hand, take code 4 at 4628. So the operand is a
+number checked against low-memory bounds (a process number or a PCB
+address: INFERENCE, not decided).
 The routine (4593-45bf and its calls 79b8, 4594, 79c9) reads and writes
 low memory ([27], [2b], the interrupt words), the process's own areas
 (R1b-R1f) and the stacks through CCF 9 / b / 13 / 15. Running it needs a
