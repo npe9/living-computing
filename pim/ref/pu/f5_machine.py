@@ -61,6 +61,9 @@ SAVE_EVERY = 10000000
 # ref/pu/readme/f5_machine.md has the commands
 COUNTED_SEEN = dict(date='2026-12-20', matched=200226415, words=1094520003, checkpoints=229,
                     stop='the idle stop at Shell>>')
+# F5 CU (ref/pu/readme/f5_cu.md): the counted boot on the CU, 2026-12-22
+CU_SEEN = dict(date='2026-12-22', i_hit=393572368, i_miss=6880462, d_read_hit=191293574, d_read_miss=13445886,
+               d_write_hit=128924842, d_write_miss=3582264, stall=477387653, bluesim=9370986504)
 SEGMENTS_SEEN = dict(date='2026-12-20', segments=458, words=2626717, held=5049, of=5049)
 BOUNDED = 10000
 W = U4.word

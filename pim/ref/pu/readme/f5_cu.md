@@ -1,0 +1,129 @@
+# F5 CU: the PIM/m memory unit under the Bluespec PU
+
+Plan: `../../../docs/pu_fast_plan.md` F5. Owner, 2026-12-20: "Our bluespec
+processor should be identical to the original pim/m", in structure and in
+cycle timing; the CU first, then the PU pipeline (D/A/R/S/E). The machine
+around the PU: `f5_machine.md`.
+
+## What was built (2026-12-22)
+
+`bsv/PimKl1Cu.bsv` `mkPimCU`: an I-cache and a D-cache, direct-mapped, over
+main memory (the C store of `bsv/PimKl1PuMem.c`, now behind the CU only).
+
+- `PuMemPort` (in `PimKl1Pu.bsv`): split-phase, `req(MemReq)` / `resp`.
+  A read is answered in order; a write (or write_stack) is not answered.
+- `mkKl1Pu#(PuMemPort)`: the E stage sends its read when the word is sure to
+  commit (`doSeq`) and its commit waits in `RdWait` for the answer; its
+  write is a request at the commit. The microinstruction stream is
+  unchanged: one read or one write per word, as before.
+- `mkSStage#(PimCU, Kl1Pu)`: the D stage reads the instruction cell and the
+  instruction's second cell (dpt_ir) on the I port; the dereference walk and
+  a constant's cell (`FLabelCell`) on the D port. A walk step now reads only
+  when it follows a pointer (it read and ignored a cell before).
+- The E-stage bench (`PimKl1PuTb.bsv`, U4a lockstep) keeps the flat store,
+  through `mkPuMemFlat` (every read answered the next cycle).
+- The machine bench (`PimKl1MachineTb.bsv`): before each event to the driver
+  the D-cache is flushed (dirty lines stored back, kept valid); after GO the
+  cells the driver wrote (`pu_mem_write_dev`, `PimKl1Bridge.c` command 2)
+  drop the lines holding them; a memory loaded whole drops every line and
+  clears the counts. The idle test at instruction boundaries peeks the cell
+  (no effect on the caches). `f5_machine.py` reads the counts (script op
+  `26`) and prints them per checkpoint and for the run.
+
+## Parameters
+
+Labels as `pim/tools/agent_rules.md`. "Thesis" is Nakashima's 1991 thesis
+(`docs/nonlocal/lit/theses/kurenai_2433_168749_nakashima_D_Nakashima_Hiroshi.pdf`,
+printed pages; read from the page images); M92, OV92, TR659 as
+`docs/pim_architecture.md`.
+
+| Parameter | Model | Label | Source |
+|---|---|---|---|
+| I-cache size | 1 K words of 40 bits | CITED | M92 p. 426, Fig. 2 |
+| D-cache size | 4 K words of 40 bits | CITED | M92 p. 426, Fig. 2 |
+| Mapping | direct-mapped, both | CITED | TR659 p. 7 Table 4; OV92 p. 63 Table 4 |
+| Coherence protocol | none (one PE, one CU) | CITED | TR659 / OV92 Table 4 |
+| The R stage reads the D-cache | the S stage's operand reads on the D port | CITED | M92 p. 428 |
+| Same CU as PSI-III | 1 K / 4 K direct-mapped, 610 K transistors, 1 um, on both | CITED (the facts); that it is one design is INFERENCE | M92 p. 426; thesis p. 123 |
+| Separate I and D ports (Harvard) | two ports, two arrays | CITED for PSI-III | thesis p. 123, p. 142 |
+| Index | the low address bits: I a[9:2], D a[11:2]; tag the rest | INFERENCE | thesis p. 123 says direct mapping only; PSI-II's directory held the page-map address, equal to the physical one but for stack grey pages (pp. 110-111); PIM/m has no TLB in M92 |
+| Line size | 4 words | INFERENCE | PSI-I: 「ライン・サイズは4wであり」 (thesis p. 72, p. 211); PSI-II and PSI-III: not stated. The held microcode: new_module's misc commands 1edc-1ede step over the module's code 4 words a command ((length + 2) >> 2 commands, `pu.py` MISC_NOP_WORDS note, F4 twenty-fourth milestone), a per-line operation if the line is 4 words |
+| Write policy | store back (write back), write allocate | INFERENCE | PSI-I chose Store Back (p. 72; Store Through simulated 5% slower, p. 210); PSI-II re-confirmed it (p. 213, Fig. 5-14); PSI-III not stated. OV92 p. 63's "write-back" sentence is about the other PIMs' coherent caches (pim_architecture.md §6) and is not used |
+| write_stack (CCF 16, 17) | at a line's first word: the line allocated with no block load; elsewhere a plain write | INFERENCE | the held rassy names `write_stack ++ mar1 mdr1`, `write_stack ++ mar2 mdr2` (HELD-SOURCE, `pu.py` CCF_RASSY); the rule is PSI-II's: 「write-stackのアドレスがキャッシュ・ラインの境界でなければ、通常の書込とみなす」 (thesis p. 111); PSI-III keeps PSI-II object code (p. 121) |
+| Block load (a miss) | 15 machine cycles before the word is answered | INFERENCE | PSI-II: 6 cycles (thesis p. 214's (1 - hit) x 6 x frequency); PSI-III: "block-load cycles grow in inverse proportion to the machine cycle, 2.5-3 times PSI-II's" (p. 215), 15-18; PIM/m: memory access time "not greatly evolved from Multi-PSI/v2" (M92 p. 433); 6 x 155 ns / 65 ns = 14.3, rounded up |
+| Victim store-back | after the block load, 15 cycles more before the CU serves the next request (the read is answered first) | INFERENCE | PSI-I: 「ブロック・ロードをストア・バックに先行して行う」 (p. 73); its cycles are not given anywhere: OURS that they equal a block load |
+| Load through (the read resumes at the word's arrival) | not modelled: the word is answered after the whole block load | OURS | PSI-I has it (p. 73); not stated for PSI-II / PSI-III |
+| A write miss | the microinstruction goes on; the CU is busy for the block load | INFERENCE | PSI-I: a miss stops the microinstruction only at the use of the data or the next memory access (pp. 72-73) |
+| A read | the commit waits for the answer (the PU is not pipelined yet) | OURS | the held CCF codes `wait_mdr1`, `wait_mdr2`, `wait` (HELD-SOURCE, rassy ccf/2) show that the hardware lets a read run under later words; that is the pipeline milestone's |
+| Hit | answered the next cycle (1 machine cycle) | INFERENCE | the R stage is one stage of the 65 ns pipeline (M92 p. 428); the external D-cache data RAM (15 ns) gives "the same machine cycle as on the chip" (thesis pp. 215-216) |
+| I-cache miss refill | through the D-cache: a word the D-cache holds comes from it | OURS | no coherence protocol is documented; the held software's own purge (if new_module's misc commands are one) is not modelled (`pu.py` MISC_NOP_WORDS) |
+| A D write over an I-cache line | the I line dropped | OURS | as above |
+| A device's write (the driver at the idle goal) | to main memory; the lines holding the cell dropped | OURS | the devices are Python at the idle goal (owner decision 39) |
+| Flush before an event | the bench stores back every dirty D line so the driver reads main memory | OURS | the bench; it changes no hit or miss, only adds store-backs (counted apart) |
+| Per-word valid bits in a D line | a write_stack line stores back only the words written | OURS (bench) | the hardware has none: see "write_stack's holes" |
+| Cancel (CCF 0f) | no memory operation | as `pu.py` (INFERRED there) | PSI-II's cancel annuls the preceding read's exception and its block load (thesis pp. 111-112): no read is outstanding at a cancel in this model |
+
+Not stated anywhere searched (M92 pp. 425-435, OV92 pp. 53-54 / 61-63, TR659
+pp. 1-9, the thesis §3.1.6, §3.2.3, §3.2.6, §3.3.2, §3.3.5, §5.3): PIM/m's
+or PSI-III's line size, write policy, block-load cycles, hit latency, and an
+I/D coherence rule.
+
+## Counts
+
+`bsv/run_pu_machine.sh --counted --check`, 2026-12-22, one run from
+instruction 0 with no resume (log kept outside the repo): **equal to ref/pu
+at all 229 checkpoints and at the idle stop** (registers, flags, every
+memory cell, the devices' log), 200,226,415 instructions, 1,094,520,003
+microinstructions, 219 kinds, the console ending `Good luck!`, `Shell>> `;
+2863 s in the simulator at a load of about 30 on 16 cores.
+
+| Count, the whole boot | Value |
+|---|---|
+| I-cache reads: hits / misses | 393,572,368 / 6,880,462 (98.28%) |
+| D-cache reads: hits / misses | 191,293,574 / 13,445,886 (93.43%); of the misses, 1,436 by instruction 200,000,000 were a write_stack line's unwritten word |
+| D-cache writes: hits / misses | 128,924,842 / 3,582,264 (97.30%); of the misses 1,242,058 write_stack at a line's first word (no block load) |
+| Victim store-backs | 10,732,539 (and 555,562 at the bench's flushes before an event) |
+| I lines dropped by a D write | 0 |
+| Lines dropped by a device's write | 4,032 (a dirty one: 0) |
+| CU busy (block loads and store-backs), machine cycles | 477,387,653, over 740,568,025 requests |
+| Bluesim cycles of the machine (the bench's fetch, set-up and run states) | 9,370,986,504 |
+| write_stack lines stored back with a word never written | 27,821; 2,306 of them over a cell that held a value |
+
+For comparison: PSI-III's simulated rates for these sizes were I 94.4%,
+D 99.2% (thesis p. 216, Fig. 5-16, from PSI-II traces); PSI-II measured
+93.4% on instruction reads and 97.7% on data reads (p. 214, Fig. 5-14).
+
+**What the CU costs in Bluesim cycles.** The same build with a block load of
+1 cycle and no store-back cycles (every access answered as a hit; the
+counts are unchanged) on the bounded check's two stretches: instructions
+0-10,000 929,984 Bluesim cycles against 988,492 with the CU (+6.3%);
+200,200,000 to the stop 2,083,140 against 2,265,057 (+8.7%). Most of the
+CU's busy cycles fall under the PU's own multi-cycle microinstruction
+(five or six Bluesim rules a word); with one microinstruction a 65 ns cycle, as
+the pipeline milestone will have, the 477 M busy cycles are 44% of the
+1,095 M microinstructions, an upper bound (a write miss's block load
+overlaps the words after it, a store-back the read it follows).
+
+**write_stack's holes.** The PSI-II rule leaves a line allocated with no
+block load holding three words the program has not written. 27,821 such
+lines were stored back with a word never written, 2,306 over a cell holding
+a value: a whole-line store-back of the hardware's would overwrite those
+cells with the array's old contents. Injection `cu_stack_garbage` (the
+hardware's whole line) is caught only by the cell-by-cell compare (16 cells
+at instruction 100,000), not by any register or stop: the held code does
+not read them back there. The reads of an unwritten word (1,436 to
+200,000,000) are tested by `cu_stack_part_off`.
+
+## Injections, OBSERVED
+
+INJECTIONS
+
+## Open
+
+- The PU waits for each read at its commit. The held CCF waits
+  (`wait_mdr1`, `wait_mdr2`, `wait`) are where the hardware stops for a
+  read's data; using them needs the pipeline (next).
+- The I and D ports share one request queue served in order (no Harvard
+  overlap); the timing of a miss on one port under a hit on the other is the
+  pipeline's.
+- Load-through, the store-back's own cycles, and the I/D coherence are OURS.

@@ -11,7 +11,7 @@ Plan: `../../../docs/pu_fast_plan.md` F5. The E stage alone: `u4a.md`.
 | A stage: the next address in R04, the second cell (dpt_ir) | `mkSStage` | OURS, as `state.a_stage_r04` (`A_STAGE_NEXT` in `anext.hex`) |
 | S stage: operand set-up, dereference, chain reports, TDAR, the start row | `mkSStage` | `setup.py` form by form, OURS / INFERENCE as labelled there |
 | Instruction loop, the next address (`routine_check.held_npc`) | `bsv/PimKl1MachineTb.bsv` | OURS |
-| Memory | `bsv/PimKl1PuMem.c` | OURS: a Bluesim-only store in C, 4096-cell pages |
+| Memory | `bsv/PimKl1Cu.bsv` `mkPimCU` (2026-12-22): the I- and D-caches, split-phase; main memory `bsv/PimKl1PuMem.c` behind it | CITED sizes and mapping; INFERENCE / OURS timing (`f5_cu.md`); main memory OURS: a Bluesim-only store in C, 4096-cell pages |
 | FEP, SCSI bus, alarm, keystrokes | `f5_machine.py` with `f4_count.deliver_reply` / `fire_alarm` and `ref/pimm/fep.py`, over `bsv/PimKl1Bridge.c` | OURS (owner decisions 19-22, 30, 36, 39) |
 
 **From a tape: nothing.** The pokes U4a recorded between two instructions
@@ -130,8 +130,8 @@ of the boot alone would not have shown them.
 
 ## Open
 
-- The memory is C, not the CU: a split-phase `PuMem` on a memory unit is
-  the next piece of Bluespec (u4b.md "What blocks stage 2", stage 3).
+- Done 2026-12-22: the CU under the PU, split-phase (`f5_cu.md`). Main
+  memory behind it is still the C store.
 - The devices act only at the idle goal (owner decision 39). A device on the
   machine's own network interface, answering while instructions run, would
   change the order of events and needs a new oracle.

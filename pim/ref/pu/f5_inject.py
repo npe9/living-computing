@@ -8,7 +8,10 @@ millions 0, 191, 199 and 200, 40 stretches) and then, if none fails, on every
 tenth 1M stretch (WIDE), until one stretch FAILs: 'caught' names it and the
 first difference.  'NOT caught' means equal on all of them.
 
-  pypy3 ref/pu/f5_inject.py [--jobs N] [NAME ...]
+  pypy3 ref/pu/f5_inject.py [--jobs N] [--whole] [NAME ...]
+
+--whole: every stretch of the boot (230, each from a checkpoint with the CU's
+caches empty) in place of the 52.
 
 Needs bsc (bsv/run_pu_machine.sh) and the checkpoint set.  OBSERVED results:
 ref/pu/readme/f5_machine.md; the names expected not to be caught are UNCAUGHT.
@@ -28,8 +31,8 @@ PIM = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 
 FILES = ('PimKl1Pu.bsv', 'PimKl1PuShow.bsv', 'PimKl1PuWords.bsv', 'PimKl1PuMem.c', 'PimKl1Bridge.c',
-         'PimKl1Machine.bsv', 'PimKl1MachineTb.bsv')
-M, T, P = 'PimKl1Machine.bsv', 'PimKl1MachineTb.bsv', 'PimKl1Pu.bsv'
+         'PimKl1Machine.bsv', 'PimKl1MachineTb.bsv', 'PimKl1Cu.bsv')
+M, T, P, C = 'PimKl1Machine.bsv', 'PimKl1MachineTb.bsv', 'PimKl1Pu.bsv', 'PimKl1Cu.bsv'
 INJECT = {
     # --- the D and A stages
     'dpt_as_ir': (M, "if (d.form != FLabelCell) dpt <= c;", "if (d.form != FLabelCell) dpt <= ir;"),
@@ -83,8 +86,26 @@ INJECT = {
     'idle_alarm_bit_off': (T, "'h00980000;", "'h00180000;"),
     'mem_tag_bit': ('PimKl1PuMem.c', "    (*p)[a & (PCELLS - 1)] = d;",
                     "    (*p)[a & (PCELLS - 1)] = a == 0xa0000000 ? d ^ 1ull << 32 : d;"),
+    # --- the CU (F5 CU milestone, ref/pu/readme/f5_cu.md "Injections")
+    'cu_d_index_bits': (C, "function DIx dIdx(Bit#(32) a) = a[11:2];", "function DIx dIdx(Bit#(32) a) = a[12:3];"),
+    'cu_i_index_bits': (C, "function IIx iIdx(Bit#(32) a) = a[9:2];", "function IIx iIdx(Bit#(32) a) = a[10:3];"),
+    'cu_d_tag_off': (C, "Bool dLine = dm.v && dm.t == dTag(a);", "Bool dLine = dm.v;"),
+    'cu_i_tag_off': (C, "Bool iLine = im.v && im.t == iTag(a);", "Bool iLine = im.v;"),
+    'cu_line_base': (C, "Bit#(32) base = lineOf(a);", "Bit#(32) base = a;"),
+    'cu_store_back_dropped': (C, "            let h <- storeLine(dx, dm);", "            Bit#(2) h = 0;"),
+    'cu_dirty_not_set': (C, "nm.wv[o] = True; nm.dirty = True;", "nm.wv[o] = True;"),
+    'cu_flush_off': (T, "    cu.flush; st <= MFlushW;", "    st <= MFlushW;"),
+    'cu_snoop_off': (T, "if (a[32] == 1) cu.snoop(a[31:0]); else", "if (a[32] == 1) noAction; else"),
+    'cu_i_stale': (C, "ln[i] = dLine && dm.wv[i] ? dData[i].sub(dx) : unpackCell(c);", "ln[i] = unpackCell(c);"),
+    'cu_i_stale_kept': (C, "if (iLine) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cIInvD]", "if (False) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cIInvD]"),
+    'cu_stack_part_off': (C, "else if (!hit && !wr) begin load = True;", "else if (False) begin load = True;"),
+    'cu_stack_garbage': (C, "if (q.k == QDWriteStack && o == 0) inc[cDWStk] = inc[cDWStk] + 1;",
+                         "if (q.k == QDWriteStack && o == 0) begin inc[cDWStk] = 1; nm.wv = replicate(True); end"),
+    'cu_timing_only': (C, "Integer blockLoad = 15;", "Integer blockLoad = 2;"),
 }
-UNCAUGHT = {'fama3_row_off'}        # the boot never takes the row (f5_machine.md)
+# fama3_row_off: the boot never takes the row (f5_machine.md); cu_timing_only:
+# the checks compare values, not cycles (f5_cu.md)
+UNCAUGHT = {'fama3_row_off', 'cu_timing_only'}
 LIFE = 180              # seconds a stretch's machine may run: an injected flow may never end
 
 
@@ -163,6 +184,9 @@ def main(argv):
         i = argv.index('--jobs')
         n = int(argv[i + 1])
         del argv[i:i + 2]
+    whole = '--whole' in argv
+    if whole:
+        argv.remove('--whole')
     names = argv[1:] or sorted(INJECT)
     F = SEG.counted()
     with contextlib.redirect_stdout(io.StringIO()):
@@ -174,6 +198,9 @@ def main(argv):
     wide = [(a, b) for a, b in zip(marks, marks[1:]) if b - a > 100000][::10]
     # a few of each million first: the shape of the route changes along it
     order = [x for k in range(10) for x in short[k::10]] + wide
+    if whole:       # every stretch of the boot, to the idle stop (F5 CU: the rare CU events)
+        ends = [0] + [n for n in at_ if n] + [_s['matched'] + 1]
+        order = list(zip(ends, ends[1:]))
     bad = 0
     with multiprocessing.get_context('spawn').Pool(n, maxtasksperchild=4) as pool:
         for name, hit, ran, dt, err in pool.imap_unordered(job, [(x, order) for x in names], 1):
