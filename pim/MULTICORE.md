@@ -266,11 +266,6 @@ At the Listener (OBSERVED par4, par1):
 | `where:count(40000, X)@node(1).` (one long goal on node 1) | `X = {1,40000}`, 44,418 reductions (work_40000; 30000 and 50000 too, and 50000 with `--det`) | |
 | `where:work(4, 1000000, R).` | `R = [{0,1000000},{1,1000000},{2,1000000},{3,1000000}]`, 4,004,443 reductions in 0.38 s (par4) | |
 
-Things that do not work yet:
-
-- **`@node(K)` with K not below N stops the run:** `Unimplemented
-  'Goal@node(4) of 4 nodes: range_overflow, not modelled'` (par4_node8,
-  par1). Take the node count from `current_node`.
 Fixed on 2026-12-23: **a long goal on another node never finished.**
 Before the fix, `count(30000, X)@node(1)` answered but
 `count(40000, X)@node(1)`, `work(2, 100000, R)` and `work(4, 100000, R)`
@@ -285,7 +280,12 @@ as VPIM's `f_SupplyFPResource_Sub` does (HELD-SOURCE,
 `vpim/src/functions/f_fp_recv_message.psl.c`; rule S5 in
 `docs/multicore_demo.md`). `demo.py`'s `far` goal checks it on every run.
 
-- **Two more cases leave the console dead.** `set node = 1` then `cn`
+Things that do not work yet:
+
+- **`@node(K)` with K not below N stops the run:** `Unimplemented
+  'Goal@node(4) of 4 nodes: range_overflow, not modelled'` (par4_node8,
+  par1). Take the node count from `current_node`.
+- **Two cases leave the console dead.** `set node = 1` then `cn`
   prints nothing (setnode1). `where:show@node(3).` prints its line, then
   the Listener never comes back (lis_node). The counters show
   `exception` messages between PEs and goals left suspended on the
@@ -299,8 +299,8 @@ as VPIM's `f_SupplyFPResource_Sub` does (HELD-SOURCE,
   two lines are the only ones probed so far that run S0's merger rules
   (a merger input or tail meeting a cell of another PE, OURS,
   `docs/multicore_demo.md`), on the remote PE and on PE 0; the working
-  remote lines (go, all, show, work) never do (path counters,
-  2026-12-23). Placement alone works
+  remote lines (go, all, show, work) and 13 queens on 4 threads never
+  do (path counters, 2026-12-23). Placement alone works
   (`current_node(C,T)@node(2).` above), and so does a remote goal with
   no I/O.
 

@@ -17,6 +17,8 @@ S5's re-request (2026-12-23, `src/pe.rs` a foster parent's
 again; HELD-SOURCE step from VPIM `f_SupplyFPResource_Sub`, OURS test
 left <= 0) IS a departure from pimm_pe.py, which keeps the old rule:
 `docs/multicore_demo.md` "What runs", checked by `demo.py`'s `far` goal.
+The rungs never reach it: `m_native.py --diff` m1_gc, m2_read, m3_gc,
+m4_shoen all IDENTICAL after it (2026-12-23).
 
 Ported from pimm.py blob `5efa23ca5f83809014c6b724e5b2aa92a9478b6a` (blob
 `54ce597b916a2ce350985cb91ded875482cbaa26` is it plus S4's fix ported
