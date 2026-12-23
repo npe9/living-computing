@@ -475,8 +475,20 @@ S3's notes for it:
   least left, 1 when none) or when a packet arrives on its thread (the
   inbox bell), the goal is pushed back and the next one taken, so
   `taken_check` sees the bound and messages are taken mid-chain.
-  Injections `no_consume`, `no_bell`. The rungs: m1-m4 `--diff`
-  IDENTICAL with it on (2026-12-23).
+  Injections `no_consume`, `no_bell`.
+- **The rungs and pins with rows 9, 20, 21 (2026-12-23, MEASURED).**
+  m1-m4 `--diff`: IDENTICAL (21, 54, 38, 82 lines) with the rules on.
+  M5, M6 and S0 compare native's deterministic mode with pimm_pe.py's
+  pins, which assume the LIFO without a slit check: with the rules on
+  they move by the schedule only. M5: every console line and window the
+  same, the boot to `Shell>>` on System(1) 8,566,165 instructions
+  against pimm.Machine's 8,558,059 (so its "console or FEP messages"
+  check fails too), each app about 8,300 more. M6: (6, 1, 5, quota 1)
+  Ncalc 28 as pinned, 1,442,959 reductions against 1,615,889. S0: nq8
+  on 4 PEs PE 0 reduced 15,386 against 15,368. With
+  `PE_NATIVE_INJECT=no_prio,no_consume,no_bell` all three PASS (6, 8
+  and 18 runs), every pin exact. The pins hold for native with the
+  rules on once pimm_pe.py follows and they are re-pinned (open).
 - **`PE_NATIVE_JITTER=k`**: a seeded yield at sends and before idling,
   to shake the interleavings.
 

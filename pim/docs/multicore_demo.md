@@ -301,6 +301,15 @@ candidates as they come (`ref/pimm/m6_mgtpn.py` "PINS"). Only `unsat`
 is fixed by KL1. The 6-thread runs counted about 1.8 times PIM/m's
 printed reductions (median), in about a quarter of its printed time.
 
+## The deterministic mode after rows 9, 20, 21 (2026-12-23)
+
+With `src/sched.rs` on, M5, M6 and S0 no longer meet pimm_pe.py's pins
+(the schedule moves: instruction and reduction counts only; every
+answer and window the same); with
+`PE_NATIVE_INJECT=no_prio,no_consume,no_bell` they PASS as below.
+Figures in `ref/native/README.md` "The rungs and pins with rows 9, 20,
+21". m1-m4 `--diff` stay IDENTICAL.
+
 ## The deterministic mode after S5 (re-checked 2026-12-10)
 
 S5 adds `GO` and `STAT` only; `PUT`, `RUN` and `DRIVE` are unchanged.

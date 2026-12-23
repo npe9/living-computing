@@ -463,8 +463,11 @@ Control, Report)`, with `predicate_to_code(module#M, P, A, Code)` and
   `stopped` or `aborted` before `terminated` (sh6 `t11p`, `t12p`; a
   task with `prio(0,4000)`, tk5p). With MaxPrio 4096, the caller's own,
   fan's goals share the caller's priority and run first, so `terminated`
-  still comes first (sh3, tk4, tk5). That is PIM/m's rule, kept: the
-  manual says stopping is "not always performed in a click of time".
+  still comes first (sh3, tk4, tk5). That is PIM/m's rule as VPIM
+  codes it, kept: the manual says stopping is "not always performed in
+  a click of time". Across PEs, a shoen whose goal runs a long loop on
+  node 1 is stopped while it runs there: the stop reaches node 1 at
+  once (`demo.py` goal r20far).
 - `shoen:profile/7` **stops the run** (`create_profiling_shoen`, sh4).
 - A call to an undefined module (compiled with `!link_error warning`)
   **stops the run**: `execute_external: the module field` (sh7).

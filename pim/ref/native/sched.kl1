@@ -7,14 +7,20 @@
 %   stop(R)   row 20: a running fan(15) in a shoen whose maximum priority
 %             is 4000 (below its caller's) is stopped at its started ACK,
 %             before it terminates; R lists the reports in order.
+%   far(K, R) row 20 across PEs: cnt(K, X) on node 1 in a shoen, stopped
+%             once it has begun there, statistics read, then aborted.
 %   pr(X)     row 9: current_priority's three values, in order (typed as
 %             `sched:pr(X)@priority($,-1).`, the Listener's unbound
 %             priority operand).
 %   low(X)    row 9: a goal enqueued @priority(*,100) runs below its
 %             parent: X = lower.
+% Injections (PE_NATIVE_INJECT, demo.py --n 4 --goals sched), OBSERVED
+% 2026-12-23: no_consume -> r21 only; no_bell -> none (timing only: PE 1
+% reduces 2048 in r20far, 16 with the bell); no_consume,no_bell -> r21,
+% r20far; no_prio -> r20, r9 (stop and answer), r9low (stop and answer).
 :- with_macro pimos.
 :- module sched.
-:- public bound/1, stop/1, pr/1, low/1, cnt/2, fan/1.
+:- public bound/1, stop/1, far/2, pr/1, low/1, cnt/2, fan/1, on1/3.
 
 cnt(N, X) :- true | c(N, 0, X).
 c(0, A, X) :- true | X = A.
@@ -57,6 +63,30 @@ s([], C, R, _) :- true | R = [closed], C = [].
 otherwise.
 s([M|Rep], C, R, S) :- true | R = [M|R1], s(Rep, C, R1, S).
 
+% ---- row 20 across PEs: far(K, R) runs cnt(K, X) on node 1 inside a
+% shoen (one tail-recursive chain there, charged to a foster parent);
+% once node 1 has begun (Run bound there) it is stopped, its statistics
+% read while stopped, then it is aborted.  R lists the reports in order.
+on1(K, X, Run) :- true | run1(K, X, Run)@node(1).
+run1(K, X, Run) :- true | Run = go, c(K, 0, X).
+far(K, R) :- true |
+    code(on1, 3, Code),
+    shoen:execute(Code, {K, X, Run}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    R = [x(X)|R1], f(Rep, C1, R1, run(Run)).
+f([started|Rep], C, R, run(Run)) :- true |
+    R = [started|R1], fs(Run, Rep, C, R1).
+f([stopped|Rep], C, R, stopping) :- true |
+    R = [stopped|R1], C = [statistics|C1], f(Rep, C1, R1, stats).
+f([statistics(H, L)|Rep], C, R, stats) :- true |
+    R = [statistics(H, L)|R1], C = [abort|C1], f(Rep, C1, R1, aborting).
+f([aborted|_], C, R, _) :- true | R = [aborted], C = [].
+f([terminated|_], C, R, _) :- true | R = [terminated], C = [].
+f([], C, R, _) :- true | R = [closed], C = [].
+otherwise.
+f([M|Rep], C, R, S) :- true | R = [M|R1], f(Rep, C, R1, S).
+fs(go, Rep, C, R) :- true | C = [stop|C1], f(Rep, C1, R, stopping).
+
 % ---- row 9
 % priorities are 32-bit unsigned (PIM/m's boot range is 0..16#"ffffffff"),
 % so they are compared halved: u(P) = P >> 1 with the sign bit cleared
@@ -64,7 +94,8 @@ pr(X) :- true |
     current_priority(P, Min, Max),
     UP := (P >> 1) /\ 16#"7fffffff", UMin := (Min >> 1) /\ 16#"7fffffff",
     UMax := (Max >> 1) /\ 16#"7fffffff", ord(UMin, UP, UMax, X).
-ord(Min, P, Max, X) :- Min =< P, P =< Max | X = ok.
+% Max below the boot's top: the range is the Listener's shoen's own
+ord(Min, P, Max, X) :- Min =< P, P =< Max, Max < 16#"7fffffff" | X = ok.
 otherwise.
 ord(Min, P, Max, X) :- true | X = {Min, P, Max}.
 

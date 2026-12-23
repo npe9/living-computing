@@ -4,7 +4,11 @@
 % count at once and its deficit passes one resource supply unit (65536,
 % src/pe.rs RSC_SUPPLY).  Before src/pe.rs S5 (the foster parent asks
 % again when a supply leaves it still short) a count past about 35,000
-% on another PE never answered.  Same predicates as
+% on another PE never answered.  Since src/sched.rs's slit check
+% (2026-12-23) the chain is ended at its share of the foster parent's
+% resource, so it no longer overshoots and far passes with S5 removed;
+% it guards S5 only with PE_NATIVE_INJECT=no_consume (demo.py's header).
+% Same predicates as
 % docs/shell_probe_2026-12-23/where.kl1's work/3 and count/2.
 :- module far.
 :- public work/3, count/2.

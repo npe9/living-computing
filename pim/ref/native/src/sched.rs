@@ -280,13 +280,25 @@ impl Machine {
         let ce = entry(p.cur);
         if let Some(h) = p.highest() {
             if h > ce || self.rq == 0 {
+                let (next, old) = (p.heads[h], p.heads[ce]);
+                p.heads[h] = 0;
+                p.mask[h >> 6] &= !(1 << (h & 63));
                 if self.rq != 0 {
+                    // the running entry's chain is put back on its entry,
+                    // in front of any goals already there (an entry the
+                    // current priority moved to after a flattened chain)
+                    if old != 0 {
+                        let mut t = self.rq;
+                        while self.get(t + G_LINK).v != 0 {
+                            t = self.get(t + G_LINK).v;
+                        }
+                        self.put(t + G_LINK, w(INT, old))?;
+                    }
+                    let p = self.prio.as_mut().unwrap();
                     p.heads[ce] = self.rq;
                     p.mask[ce >> 6] |= 1 << (ce & 63);
                 }
-                self.rq = p.heads[h];
-                p.heads[h] = 0;
-                p.mask[h >> 6] &= !(1 << (h & 63));
+                self.rq = next;
             }
         }
         let g = self.rq;

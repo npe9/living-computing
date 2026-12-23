@@ -4,7 +4,7 @@
 N PE threads of the native emulator, goals typed at its prompt, their
 answers printed; one command, the System kept in the server.
 
-    pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp,far]
+    pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp,far,sched]
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
     pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...]
@@ -37,6 +37,13 @@ to quiescence with the FEP idle, src/serve.rs drive):
           (!package work, far, !exit), listener, default_package(work).,
           statistics., then `far:count(100000, X)@node(1).` and
           `far:work(min(N,4), 100000, R).` (ref/native/far.kl1, OURS)
+  sched   (docs/native_full_support.md rows 21, 20, 9; src/sched.rs)
+          `exit.` if at the Listener, compile (!package work, sched,
+          !exit), listener, default_package(work)., statistics., then
+          r21 `sched:bound(R).`, r20 `sched:stop(R).`, r20far
+          `sched:far(5000000, R).` (N >= 2), r9
+          `sched:pr(X)@priority($,-1).`, r9low `sched:low(X).`
+          (ref/native/sched.kl1, OURS)
 The ports are s0_nq.py's (held KLIC 2.002 text, two OURS edits each,
 the klicshim), the MGTP/N files m6_mgtpn.py's (held, whole).  nq13.kl1
 and nqueen.kl1 are both `:- module main.`, so they are compiled one
@@ -65,6 +72,10 @@ Judged at each step (FAIL lines, exit 1):
          reductions at least s0_nq.DERIVED's count
   mgtp   Result = unsat, the stop, no anomaly
   far    the answer text, no goal left waiting, PE 1 reduced 100000
+  sched  r21: resource_low and aborted, not x(100000); r20: stopped
+         before terminated; r20far: stopped, statistics(0, L) with
+         L < 5000000, aborted, no terminated, PE 1 reduced; r9: X = ok;
+         r9low: X = lower (each with the stop and no anomaly)
 and on threads the server checks WEC at every quiescence (src/threads.rs).
 
 --inject answer: the ports' count/3 started at 1 (s0_nq's `answer`
@@ -81,6 +92,22 @@ reductions 0 below 100000`; S5 kept but only for the first supply
 (`&& given < 2 * RSC_SUPPLY`): the same 4.  nq13, nq12, nq14 and mgtp
 passed before S5 too (the 2026-12-18 run in MULTICORE.md): no goal of
 theirs runs past a supply unit in one go.
+
+Injections for sched, OBSERVED 2026-12-23 (--n 4 --goals sched, threads;
+PE_NATIVE_INJECT): no_consume: 1 FAIL line, `r21 answer` (R =
+[x(100000),...,terminated,aborted]); no_bell: none (PE 1's reductions in
+r20far 2048 against 16 with the bell: the stop lands at the chain's
+resource share instead; --det has no bell and gives 2048 too);
+no_consume,no_bell: 2 (`r21 answer`, `r20far answer`: stopped is
+reported but the chain on PE 1 runs its 5,000,002 reductions to
+terminated); no_prio: 5 (`r20 answer` R = [resource_added,started,
+terminated], `r9 stop` Unimplemented enqueue_goal_with_priority (6, ...),
+`r9 answer`, `r9low stop` Unimplemented current_priority, `r9low
+answer`).  Since the slit check (src/sched.rs) a chain is ended at its
+share of the resource, so far's goals no longer overshoot a supply unit:
+with S5 removed (the private copy above) far passes, threads and --det;
+with S5 removed and PE_NATIVE_INJECT=no_consume the 4 FAIL lines above
+come back, and with S5 kept and no_consume far passes.
 
 Temp files: one run-scoped directory (PE_NATIVE_TMP, under the one given
 or the system's), removed at the end, a SIGTERM too.
@@ -174,6 +201,10 @@ class Demo:
 
 FAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'far.kl1')
 SCHED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sched.kl1')
+# r20far's count on node 1: about 2 resource units a reduction, so the
+# whole run would charge 2 x 5M; stopped at started, it must charge less
+# than half that
+SCHED_FAR_K = 5000000
 # the far goals' count: three supply units short at the park (the throw's
 # 4096 and about 2 a reduction), so the foster parent asks three times
 FAR_K = 100000
@@ -205,13 +236,17 @@ def sched_check(name, bad):
             ok = 'resource_low' in got and 'aborted' in got and 'x(100000)' not in got
         elif name == 'r20':
             ok = 'stopped' in got and 'terminated' in got and got.index('stopped') < got.index('terminated')
+        elif name == 'r20far':
+            m = re.search(r'stopped,(?:statistics_started,)?statistics\(0,(\d+)\),aborted', got)
+            ok = bool(m) and 0 < r['d_reductions'][1] and int(m.group(1)) < SCHED_FAR_K and \
+                'terminated' not in got
         elif name == 'r9':
             ok = 'X=ok' in got
         elif name == 'r9low':
             ok = 'X=lower' in got
         if not ok:
             bad.append('%s answer: %r' % (name, got[-200:]))
-        return dict(answer='ok' if ok else None)
+        return dict(answer='ok' if ok else None, pe_reductions=r['d_reductions'][:4])
     return c
 
 
@@ -404,8 +439,11 @@ def run(argv):
                 'exit: the window ends %r' % text[-80:]))
         step('compile', ['compile', '!package work', 'sched', '!exit', 'listener', 'default_package(work).',
                          'statistics.'], loaded_check(['sched'], '[3] '))
-        for name, goal in (('r21', 'sched:bound(R).'), ('r20', 'sched:stop(R).'),
-                           ('r9', 'sched:pr(X)@priority($,-1).'), ('r9low', 'sched:low(X).')):
+        goals_ = [('r21', 'sched:bound(R).'), ('r20', 'sched:stop(R).')]
+        if n >= 2:
+            goals_.append(('r20far', 'sched:far(%d, R).' % SCHED_FAR_K))
+        goals_ += [('r9', 'sched:pr(X)@priority($,-1).'), ('r9low', 'sched:low(X).')]
+        for name, goal in goals_:
             step(name, [goal], sched_check(name, bad))
     out = opt(argv, '--json', None)
     if out:
