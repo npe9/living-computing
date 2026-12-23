@@ -458,7 +458,7 @@ def shell(blob, loaded, n, quota, heap, det):
     def on_int(_sig, _frm):
         now = time.time()
         if now - last_int[0] < 1.5 or not d.srv.attn:
-            sys.stderr.write('\n    [Control-C twice: the session ends]\n')
+            sys.stderr.write('\n    [Control-C%s: the session ends]\n' % (' twice' if d.srv.attn else ''))
             raise KeyboardInterrupt()
         last_int[0] = now
         d.dev.attention_pending = True

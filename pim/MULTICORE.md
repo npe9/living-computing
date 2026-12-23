@@ -393,7 +393,17 @@ same. `last_error` and `inspect` then work (take).
   ready-queue priorities yet, `docs/native_full_support.md` row 9).
 - A job started in the background with `&` (or sent there with `back`)
   does not give the console back: the driver still waits for quiet
-  (OBSERVED job2). Control-C stops it.
+  (OBSERVED job2), and Control-C does not help either, as no job is in
+  the foreground (OBSERVED 2026-12-23, `work::where:lp &` then `cn` and
+  Control-C: nothing more printed). Press Control-C twice to end the
+  session.
+- Checked on 2026-12-23 (`--shell --n 4`): with the key in place, 13
+  queens still answers 73712, `where:work(4, 100000, R).` and
+  `where:count(50000, X)@node(1).` answer, a loop on node 1
+  (`where:loop@node(1).`) is interrupted and aborted the same way,
+  Control-C at an idle prompt changes nothing, and Control-C twice,
+  Control-C under `--det`, or killing `demo.py` leaves no `pimnative`
+  process behind.
 - How the key travels (OURS, the stand-in's part): `demo.py`'s handler
   marks the FEP stand-in and makes the server's attention file; the
   server's PE 0 polls the FEP at once, even inside a running goal, and
