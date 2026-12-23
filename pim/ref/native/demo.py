@@ -4,7 +4,7 @@
 N PE threads of the native emulator, goals typed at its prompt, their
 answers printed; one command, the System kept in the server.
 
-    pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp]
+    pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp,far]
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
     pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...]
@@ -33,6 +33,10 @@ to quiescence with the FEP idle, src/serve.rs drive):
           print_depth(20)., print_length(100).; `main:main(12).`,
           `main:main(14).`
   mgtp    INSTALL.j's goal (m6_mgtpn.goal_for, workers 1..5): unsat
+  far     (S5's check, N >= 2) `exit.` if at the Listener, compile
+          (!package work, far, !exit), listener, default_package(work).,
+          statistics., then `far:count(100000, X)@node(1).` and
+          `far:work(min(N,4), 100000, R).` (ref/native/far.kl1, OURS)
 The ports are s0_nq.py's (held KLIC 2.002 text, two OURS edits each,
 the klicshim), the MGTP/N files m6_mgtpn.py's (held, whole).  nq13.kl1
 and nqueen.kl1 are both `:- module main.`, so they are compiled one
@@ -60,6 +64,7 @@ Judged at each step (FAIL lines, exit 1):
          the goal, no anomaly, every PE reducing (N > 1), the PEs'
          reductions at least s0_nq.DERIVED's count
   mgtp   Result = unsat, the stop, no anomaly
+  far    the answer text, no goal left waiting, PE 1 reduced 100000
 and on threads the server checks WEC at every quiescence (src/threads.rs).
 
 --inject answer: the ports' count/3 started at 1 (s0_nq's `answer`
@@ -67,6 +72,15 @@ injection): each nq answer one high per goal.  OBSERVED 2026-12-10
 (--n 4 --goals cn,nq13,nq12): 2 FAIL lines, `nq13 answer '73844\\n'`
 and `nq12 answer '14310\\n'`; cn, the compiles and every other check
 pass.
+
+Injected into a private copy of the crate (PIMNATIVE_BIN), OBSERVED
+2026-12-23 (--n 4 --goals cn,far, threads and --det alike): src/pe.rs
+S5's `else if` (the foster parent asks again) removed: 4 FAIL lines,
+`far1 answer`, `far1 goals left waiting 24`, `farN answer`, `farN PE 1
+reductions 0 below 100000`; S5 kept but only for the first supply
+(`&& given < 2 * RSC_SUPPLY`): the same 4.  nq13, nq12, nq14 and mgtp
+passed before S5 too (the 2026-12-18 run in MULTICORE.md): no goal of
+theirs runs past a supply unit in one go.
 
 Temp files: one run-scoped directory (PE_NATIVE_TMP, under the one given
 or the system's), removed at the end, a SIGTERM too.
@@ -158,6 +172,27 @@ class Demo:
         return ''.join(x for _d, x in self.dev.log[log0:]), r
 
 
+FAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'far.kl1')
+# the far goals' count: three supply units short at the park (the throw's
+# 4096 and about 2 a reduction), so the foster parent asks three times
+FAR_K = 100000
+
+
+def far_check(name, want, bad):
+    """the far goals: the Listener prints `want` (spaces as typed in
+    it), no goal left waiting, the far PE reduced"""
+    def c(text, r):
+        got = re.sub(r'\s+', ' ', text)
+        if want not in got:
+            bad.append('%s answer: %r not in %r' % (name, want, got[-200:]))
+        if sum(r['d_nsusp']) != 0:
+            bad.append('%s goals left waiting %d' % (name, sum(r['d_nsusp'])))
+        if r['d_reductions'][1] < FAR_K:
+            bad.append('%s PE 1 reductions %d below %d' % (name, r['d_reductions'][1], FAR_K))
+        return dict(answer=want if want in got else None)
+    return c
+
+
 def stop_of(r):
     if r.get('exc') is not None:
         return 'raised %r' % (r['exc'],)
@@ -171,7 +206,7 @@ def run(argv):
     import longrun_ipl as lr
     link = argv[1]
     n = opt(argv, '--n', 16, int)
-    goals = opt(argv, '--goals', 'cn,nq13,nq12,nq14,mgtp').split(',')
+    goals = opt(argv, '--goals', 'cn,nq13,nq12,nq14,mgtp,far').split(',')
     det = '--det' in argv
     quota = opt(argv, '--quota', 1000000, int)
     # M6's 24M cells a PE on every run (OURS): with S0's 8M, the second
@@ -184,6 +219,9 @@ def run(argv):
     if 'mgtp' in goals and n < MGTP_PES and '--shell' not in argv:
         say('mgtp skipped: INSTALL.j\'s run places workers on PEs 1..5, so it needs %d PEs (N = %d)' % (MGTP_PES, n))
         goals.remove('mgtp')
+    if 'far' in goals and n < 2 and '--shell' not in argv:
+        say('far skipped: its goals are sent to node 1, so it needs 2 PEs (N = %d)' % n)
+        goals.remove('far')
     if det:
         os.environ.pop('PE_NATIVE_THREADS', None)
     else:
@@ -208,6 +246,11 @@ def run(argv):
         say('home file %s (%d bytes) from %s' % (os.path.basename(path), len(raw), path))
     if '--shell' in argv:
         return shell(blob, loaded, n, quota, heap, det)
+    if 'far' in goals:
+        # the far goals' module, served only when they run (so --shell's
+        # home directory and `ls` are unchanged)
+        with open(FAR, 'rb') as f:
+            lr.add_home_file('far.kl1', f.read())
     say('PIM/m on multi-core: N = %d PE %s, quota %d, heap_limit %d cells a PE; goals %s; load %.1f' % (
         n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', quota, heap,
         ','.join(goals), os.getloadavg()[0]))
@@ -314,6 +357,20 @@ def run(argv):
                 step('mgtp', [m6.goal_for(goal, 1, 5)], mgtp_check)
             else:
                 step(g, [s0.PROGRAMS[g]['goal']], nq_check(g))
+    if 'far' in goals:
+        # S5's check (src/pe.rs, the foster parent asks again when still
+        # short): counts past one supply unit on other PEs answer
+        if 'nq13' in goals or rest:
+            step('exit', ['exit.'], lambda text, r: None if text.endswith('Shell>> ') else bad.append(
+                'exit: the window ends %r' % text[-80:]))
+        step('compile', ['compile', '!package work', 'far', '!exit', 'listener', 'default_package(work).',
+                         'statistics.'], loaded_check(['far'], '[3] '))
+        k = min(n, 4)
+        for name, goal, want in (
+                ('far1', 'far:count(%d, X)@node(1).' % FAR_K, 'X ={1,%d}' % FAR_K),
+                ('farN', 'far:work(%d, %d, R).' % (k, FAR_K),
+                 'R =[%s]' % ','.join('{%d,%d}' % (i, FAR_K) for i in range(k)))):
+            step(name, [goal], far_check(name, want, bad))
     out = opt(argv, '--json', None)
     if out:
         with open(out, 'w') as f:

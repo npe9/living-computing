@@ -67,4 +67,13 @@ CURRENT DIRECTORY : >sys>user>pmpsi
 
 [3]  Nonexistent command>> count(1,X)
 
-[4] 
+[4]  X ={1,50000}
+ 50008 reductions
+ 0 msec
+
+[5] Current node   = 0
+Number of node = 4
+ 660 reductions
+ 3 msec
+
+[6] Shell>> 

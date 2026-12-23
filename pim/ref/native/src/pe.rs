@@ -1144,6 +1144,30 @@ impl Machine {
                 self.put(fp + SH_RSC_FLAGS, w(INT, f))?;
                 if st == STARTED && self.rsc_left(fp) > 0 {
                     crate::instr::release(self, fp)?;
+                } else if self.rsc_left(fp) <= 0 {
+                    // S5 (2026-12-23): still short after the supply (a goal
+                    // ran past the resource it had, so the deficit can
+                    // exceed one supply unit): ask again at once.
+                    // HELD-SOURCE for the re-request: VPIM
+                    // src/functions/f_fp_recv_message.psl.c
+                    // (docs/nonlocal/vpim.tar.Z) f_SupplyFPResource_Sub
+                    // calls f_FPRequestResourceWithoutLock_Sub when the
+                    // foster parent has less than _RSC_ENOUGH_TO_CACHE_UNIT
+                    // left, and f_FPReceiveSupplyResource then sends
+                    // Request_Resource; also ref/pimf/shoen.py
+                    // _pk_supply_resource (the held words 1030, 1058-105f),
+                    // whose below-zero arm (102d) was never run.  OURS:
+                    // the test (left <= 0, not below a cache unit), the
+                    // same test as the first request's (taken_check parks
+                    // at left <= 0).  Before it the foster parent's goals
+                    // stayed parked for ever with no request out
+                    // (a count of 40000 on node 1 at Shell>>).
+                    self.ran("foster parent asks again, still short after the supply");
+                    self.fpi_mut(fp)?.req = true;
+                    let f = self.get(fp + SH_RSC_FLAGS).v | RSC_REPORT_DISALLOWED;
+                    self.put(fp + SH_RSC_FLAGS, w(INT, f))?;
+                    let me = self.pe_no() as i64;
+                    self.fp_send(fp, M_REQUEST_RSC, vec![pint(me)], WTC_CONTROL)?;
                 }
             }
             M_ASK_STAT => {
