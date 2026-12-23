@@ -7,7 +7,8 @@
 # ~/pim-checkpoints/slim.pkl), as in pim/MULTICORE.md.
 W=$(cd "$(dirname "$0")" && pwd)
 name=$1; n=${2:-4}
+f=where.kl1; [ "$name" = undef ] && f=umtest.kl1
 cd "$W/../.."
 M5_CACHE=${M5_CACHE:-$HOME/pim-checkpoints/slim.pkl} timeout 900 \
-  python3 ref/native/shell_check.py --n "$n" --where "$W/where.kl1" \
+  python3 ref/native/shell_check.py --n "$n" --where "$W/$f" \
   --script "$W/script_$name.txt" "$name" --out "$W"

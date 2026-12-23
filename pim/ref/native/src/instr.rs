@@ -1262,7 +1262,19 @@ fn execute(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res
 }
 
 fn execute_external(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res {
-    let target = external(m, pc, c16, "execute_external")?;
+    let target = match external(m, pc, c16, "execute_external", None)? {
+        Some(t) => t,
+        None => {
+            // the call raised undefined_module / undefined_predicate:
+            // the handler's goal stands in for it (row 23)
+            m.reductions += 1;
+            m.chain += 1;
+            m.alt = None;
+            m.waiting.clear();
+            m.ev(|| "E undefined".into());
+            return Ok(Next::Done);
+        }
+    };
     m.reductions += 1;
     m.chain += 1;
     m.alt = None;
@@ -1275,26 +1287,58 @@ fn execute_external(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u3
 
 fn enqueue_goal_external(m: &mut Machine, pc: u32, x: u32, _y: u32, _z: u32, c16: u32) -> Res {
     spread_args(m, x, "enqueue_goal_external")?;
-    let t = external(m, pc, c16, "enqueue_goal_external")?;
     let a: Vec<W> = m.argv[1..x as usize + 1].to_vec();
-    m.record(READY, t, &a, None)?;
+    if let Some(t) = external(m, pc, c16, "enqueue_goal_external", Some(&a))? {
+        m.record(READY, t, &a, None)?;
+    }
     ok()
 }
 
-fn external(m: &mut Machine, pc: u32, c16: u32, what: &str) -> R<u32> {
+/// the predicate an external call goes to, or None when the call
+/// raised undefined_module (the module field holds the linker's
+/// {_, Package, Module} vector of a link left undone, `!link_error
+/// warning`) or undefined_predicate (the module has no such entry).
+/// HELD, the Info: `kernel/builtin/excpt_tbl.kl1` 51-52, 155-171,
+/// {Pe, Mod, Offs, {{PacName, ModName, Pred, Arity}, ArgV}} and
+/// {Pe, Mod, Offs, {{Mod1, Pred, Arity}, ArgV}}, code 7 (tag bit 23,
+/// VPIM `_RESERVED_1_EXCP` 0x00800000); the manual's report,
+/// e-listener.tex 6433-6450.  OURS: Pred and Arity read from the key
+/// `{atom, arity << 24 | name + arity}` (pimm_semantics.md
+/// execute_external); the vector's second and third elements taken as
+/// the package and the module (the third is the descriptor's module
+/// name, e + 3); ArgV the arguments (execute: the registers, enqueue:
+/// the goal's).  With no shoen running it stays a refusal.
+fn external(m: &mut Machine, pc: u32, c16: u32, what: &str, args: Option<&[W]>) -> R<Option<u32>> {
     let e = m.load.wrapping_add(rel(pc + 2, sx16(c16)));
     if m.get(e) != w(INT, 0) {
         return unimpl(format!("{}: a filled cache field", what));
     }
     let via = m.get(e + 1);
     let head = m.deref(via);
-    if via.k() != REF || head.t != MOD {
-        return unimpl(format!("{}: the module field", what));
-    }
     let key = m.get(e + 2);
+    let arity = key.v >> 24;
+    let pred = w(ATOM, (key.v & 0xffffff).wrapping_sub(arity));
+    if via.k() != REF || head.t != MOD {
+        if m.shoen == 0 || m.vsize(head) != Some(3) || key.t != ATOM {
+            return unimpl(format!("{}: the module field", what));
+        }
+        let b = m.vbase(head);
+        let pac = m.deref(m.get(b + 1));
+        let md = m.deref(m.get(b + 2));
+        let first = [pac, md, pred, w(INT, arity)];
+        m.undefined_call(pc, &first, arity, args)?;
+        return Ok(None);
+    }
     match entry(m, head.v, key) {
-        None => unimpl(format!("{}: no such predicate", what)),
-        Some(t) => Ok(t.wrapping_sub(m.load)),
+        None => {
+            if m.shoen == 0 || key.t != ATOM {
+                return unimpl(format!("{}: no such predicate", what));
+            }
+            let first = [w(MOD, head.v), pred, w(INT, arity)];
+            m.undefined_call(pc, &first, arity, args)?;
+            Ok(None)
+        }
+        Some(t) => Ok(Some(t.wrapping_sub(m.load))),
     }
 }
 
@@ -1969,8 +2013,42 @@ impl Machine {
             if let Some(n) = self.vsize(v) {
                 return self.merger_vector(rec, v, n);
             }
-            return unimpl(format!("merger input bound to {}: illegal_merger_input, the firmware's exception path not decoded", v.repr()));
+            return self.illegal_merger_input(strm, c, rec, v);
         }
+    }
+
+    /// a merger input bound to neither a list, [] nor a vector (row 45):
+    /// the input takes the value, a new input to the same merger is
+    /// made in its place, and exception 8 goes to the shoen running.
+    /// HELD, the Info: `excpt_tbl.kl1` 54, 190-196 {Pe, Mod, Offs,
+    /// Input, NewInput}, tag bit 24 (VPIM `_ILLEGAL_MERGER_INPUT_EXCP`
+    /// 0x01000000); the new input in place of the bad one, VPIM
+    /// `functions/f_reduce_exception_handler.psl.c` 523-557 (a new
+    /// MGHOK on the merger record, or the old cell reused when its
+    /// reference was single); what a handler does with it, the
+    /// Listener's `close_merger_input` (`debugger/listener/
+    /// exception.kl1` 216-222, 794-796).  OURS: Mod and Offs are the
+    /// instruction that bound the input (VPIM gives the merger's own
+    /// predicate information); the merger's count of inputs is left as
+    /// it is (one input gone, one new).  With no shoen it stays a
+    /// refusal.
+    fn illegal_merger_input(&mut self, strm: W, c: u32, rec: u32, v: W) -> R<()> {
+        let pc = match self.pc {
+            Some(p) if self.shoen != 0 => p,
+            _ => return unimpl(format!("merger input bound to {}: illegal_merger_input with no shoen", v.repr())),
+        };
+        let newin = if strm.t & 1 != 0 {
+            // merger_bind_base already wrote v and made c a new MGHOK
+            w(REF, c)
+        } else {
+            self.put(c, v)?;
+            let ni = self.alloc(1)?;
+            self.put(ni, w(MGHOK, rec))?;
+            w(REF, ni)
+        };
+        let (md, offs) = self.blt_site(pc, EXC_ILLEGAL_MERGER_INPUT)?;
+        self.exception(EXC_ILLEGAL_MERGER_INPUT, 1u64 << (16 + EXC_ILLEGAL_MERGER_INPUT),
+                       vec![Slot::W(w(MOD, md)), Slot::W(w(INT, offs)), Slot::W(v), Slot::W(newin)])
     }
 
     fn merger_parent_check(&mut self, rec: u32) -> R<()> {

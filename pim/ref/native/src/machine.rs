@@ -65,9 +65,16 @@ pub static ATTENTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicB
 /// convert_register_number/2, under --det deterministically at the
 /// 263rd rotation -- an order dependence in ref/native not yet found
 /// (native_full_support.md row 3).
-/// INFERENCE: PIM/m checked an interrupt flag at each reduction; the
-/// firmware's exact rule is not read.  Off for every other run, so the
-/// oracle runs and their traces are unchanged.
+/// HELD-SOURCE (VPIM, ICOT's PSL model of the PIM firmware): the event
+/// flags are tested at every proceed and execute, and the handler runs
+/// external interrupts (the SPC, i.e. the SCSI to the FEP; the timer;
+/// network packets) and other PEs' signals there, the current goal
+/// pushed back when it must give way (`vpim/src/interpreter/
+/// klb_control.psl.c` 66-67, 126-129, 175-185; `functions/
+/// f_event_handler_main.psl.c` f_SlitCheck_Sub).  OURS: the look every
+/// 65,536 instructions in place of the flags, execute only, and the
+/// tail rotation in place of PIM/m's priorities.  Off for every other
+/// run, so the oracle runs and their traces are unchanged.
 pub fn interactive() -> bool {
     static P: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *P.get_or_init(|| std::env::var("PIMNATIVE_ATTN").map(|x| !x.is_empty()).unwrap_or(false))
@@ -1014,6 +1021,30 @@ impl Machine {
                       Slot::W(w(VECT0 + 2 * words.len() as u32, av))]);
         self.exception(num, 1u64 << (16 + num), slots)?;
         Ok(outs)
+    }
+
+    /// an external call to a module or predicate that is not there
+    /// raises exception 7 (instr.rs `external`, row 23): Info {Mod,
+    /// Offs, {First, ArgV}}, the Pe added by `exception`
+    pub fn undefined_call(&mut self, pc: u32, first: &[W], arity: u32, args: Option<&[W]>) -> R<()> {
+        let (md, offs) = self.blt_site(pc, EXC_UNDEFINED)?;
+        let av: Vec<W> = match args {
+            Some(a) => a.to_vec(),
+            None => self.reg[..arity as usize].to_vec(),
+        };
+        let f = self.alloc(first.len() as u32)?;
+        for (k, x) in first.iter().enumerate() {
+            self.put(f + k as u32, *x)?;
+        }
+        let a = self.alloc(av.len().max(1) as u32)?;
+        for (k, x) in av.iter().enumerate() {
+            self.put(a + k as u32, *x)?;
+        }
+        let pair = self.alloc(2)?;
+        self.put(pair, w(VECT0 + 2 * first.len() as u32, f))?;
+        self.put(pair + 1, w(VECT0 + 2 * av.len() as u32, a))?;
+        self.exception(EXC_UNDEFINED, 1u64 << (16 + EXC_UNDEFINED),
+                       vec![Slot::W(w(MOD, md)), Slot::W(w(INT, offs)), Slot::W(w(VECT0 + 4, pair))])
     }
 
     pub fn builtin_site(&self, pc: u32, num: u32) -> R<(u32, u32)> {

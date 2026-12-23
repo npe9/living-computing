@@ -1,30 +1,30 @@
 
-    [0.335 s on 4 PE threads, 417331 reductions]
+    [0.347 s on 4 PE threads, 417331 reductions]
 
     [0.053 s on 4 PE threads, 11696 reductions]
 
-    [0.037 s on 4 PE threads, 7394 reductions]
+    [0.026 s on 4 PE threads, 7394 reductions]
 
-    [0.043 s on 4 PE threads, 13835 reductions]
+    [0.046 s on 4 PE threads, 13835 reductions]
 
-    [0.026 s on 4 PE threads, 1824 reductions]
+    [0.029 s on 4 PE threads, 1824 reductions]
 
-    [0.293 s on 4 PE threads, 393503 reductions]
+    [0.281 s on 4 PE threads, 393503 reductions]
 
-    [0.137 s on 4 PE threads, 134174 reductions]
+    [0.161 s on 4 PE threads, 134174 reductions]
 
     [0.054 s on 4 PE threads, 2627 reductions]
 
     [Control-C: the attention key sent to PIMOS]
 
-    [5.978 s on 4 PE threads, 1467392961 reductions]
+    [6.025 s on 4 PE threads, 932356653 reductions]
 
-    [0.058 s on 4 PE threads, 2120 reductions]
+    [0.024 s on 4 PE threads, 2120 reductions]
 
     [Control-C: the attention key sent to PIMOS]
 
-    [5.147 s on 4 PE threads, 1106239594 reductions]
+    [5.050 s on 4 PE threads, 845150832 reductions]
 
-    [0.052 s on 4 PE threads, 2048 reductions]
+    [0.049 s on 4 PE threads, 2048 reductions]
 
-    [0.056 s on 4 PE threads, 7363 reductions]
+    [0.043 s on 4 PE threads, 7363 reductions]

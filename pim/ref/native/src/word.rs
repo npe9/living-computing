@@ -65,6 +65,9 @@ pub const EXC_INTEGER_OVERFLOW: u32 = 3;
 pub const EXC_ZERO_DIVISION: u32 = 4;
 pub const EXC_INVALID_FLOAT: u32 = 5;
 pub const EXC_ARITY_MISMATCH: u32 = 6;
+/// undefined_module and undefined_predicate (excpt_tbl.kl1 51-52)
+pub const EXC_UNDEFINED: u32 = 7;
+pub const EXC_ILLEGAL_MERGER_INPUT: u32 = 8;
 /// the module word's value standing for the firmware's D-code area in
 /// a built-in exception (row 4, OURS; Machine::blt_site)
 pub const DCODE_MODULE: u32 = 0;

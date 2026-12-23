@@ -24,6 +24,15 @@ Cases:
         `a` aborts it and the Listener answers again (row 3); then the
         Listener-pool deadlock where:w(X). is found by Control-C and `g`
         (the interrupter's batch GC, row 3/15).
+  undef at the Listener, umtest.kl1 compiled with `!link_error warning`:
+        a call to a module that does not exist reports `Undefined
+        module>`, one to a predicate the module lacks `Undefined
+        predicate>` (row 23, e-listener.tex 6433-6450), a merger input
+        bound to an atom `Illegal merger input>` (row 45); then each
+        inside a shoen of the program's own (umsh:t/2) comes on its
+        report stream as exception(undefined_module | undefined_predicate
+        | illegal_merger_input, Info) and the shoen goes on to
+        terminated.
   shell at Shell>>: exception(5) reports "Integer zero division
         occurred !!" and aborts the job (row 4); work::where:lp runs as
         a job, Control-C stops it (moved to the background, stopped,
@@ -46,6 +55,14 @@ the patch reversed and the file compared with its copy):
   node    pe.rs to_processor's bad node back to a refusal (no
           node_exception): the run stops at where:bad_node(P); lis FAIL
           from 'Cannot throw the goal to node "99"' on; shell PASS.
+  (noattn, noslit, norot, div and node were run before the undef case
+  was added.)
+  undef   instr.rs external's undefined module/predicate back to a
+          refusal: the run stops at um:a.; undef FAIL from 'Undefined
+          module>' on; lis, shell PASS.
+  merger  instr.rs illegal_merger_input back to a refusal: the run
+          stops at um:d.; undef FAIL from 'Illegal merger input> bad' on
+          (the two undefined reports pass); lis, shell PASS.
 
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
@@ -62,6 +79,9 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 PIM = os.path.dirname(os.path.dirname(HERE))
 WHERE = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23', 'where.kl1')
+
+UMTEST = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23_rows3-4', 'umtest.kl1')
+CASE_FILE = {'undef': UMTEST}
 
 COMPILE_WHERE = ['compile', '!package work', 'klicshim', 'where', '!exit',
                  '<wait COMPILE> 300>']
@@ -131,6 +151,34 @@ CASES = {
          'was aborted',
          '!stopped',
          'Number of node']),
+    'undef': (['compile', '!package work', '!link_error warning', 'umtest', '!exit',
+               '<wait COMPILE> 300>',
+               'listener', '<wait [1] 60>',
+               'default_package(work).', '<wait [2] 60>',
+               'print_depth(10).', 'print_length(60).',
+               'um:a.', '<wait Exception ( 60>', '', '<sleep 2>',
+               'X = ok1.', '<wait ok1 60>',
+               'um:b.', '<wait Exception ( 60>', '', '<sleep 2>',
+               'X = ok2.', '<wait ok2 60>',
+               'um:d.', '<wait Exception ( 60>', '', '<sleep 2>',
+               'X = ok3.', '<wait ok3 60>',
+               'umsh:t(a, R).', '<wait statistics( 60>',
+               'umsh:t(b, R).', '<wait statistics( 60>',
+               'umsh:t(d, R).', '<wait statistics( 60>',
+               'X = ok4.', '<wait ok4 60>',
+               'exit.', '<wait Shell>> 60>', 'quit'],
+              ['Undefined module> shtest_no_such_module: p/ 1',
+               'Caller> um: a/ 0',
+               'X = ok1',
+               'Undefined predicate> um2: nope/ 2',
+               'Caller> um: b/ 0',
+               'X = ok2',
+               'Illegal merger input> bad',
+               'X = ok3',
+               'exception(undefined_module,', 'terminated',
+               'exception(undefined_predicate,', 'terminated',
+               'exception(illegal_merger_input,', 'terminated',
+               'X = ok4']),
 }
 
 
@@ -143,7 +191,7 @@ def drive(name, n, out_dir, verbose, where=None):
     env = dict(os.environ)
     env.setdefault('M5_CACHE', os.path.expanduser('~/pim-checkpoints/slim.pkl'))
     cmd = [sys.executable, '-u', os.path.join(HERE, 'demo.py'), 'none', '--shell',
-           '--n', str(n), '--file', where or WHERE]
+           '--n', str(n), '--file', where or CASE_FILE.get(name, WHERE)]
     t0 = time.time()
     p = subprocess.Popen(cmd, cwd=PIM, stdin=subprocess.PIPE, stdout=open(out, 'w'),
                          stderr=open(err, 'w'), start_new_session=True, text=True, env=env)
