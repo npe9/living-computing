@@ -44,6 +44,26 @@ pub enum BltPos {
 
 pub type R<T> = Result<T, Exc>;
 
+/// the console's attention key is pending (row 3, OURS; set by
+/// threads.rs attention_check): PE 0 polls its waiting SCSI commands
+pub static ATTENTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// the interactive console (demo.py --shell; PIMNATIVE_ATTN set, row 3,
+/// OURS): a PE busy in one goal still takes interrupts.  Every 65,536
+/// instructions it looks: PE 0 polls the FEP when the attention key is
+/// pending, or every 2^20 instructions (the FEP's replies came to the
+/// real machine as interrupts, not only when it was idle); any PE with
+/// goals woken or packets waiting sets `slit`, and its next `execute`
+/// becomes an enqueue of the same goal (Machine::yield_goal), so the
+/// goals woken (PIMOS's, a stop or an abort of the shoen) run.
+/// INFERENCE: PIM/m checked an interrupt flag at each reduction; the
+/// firmware's exact rule is not read.  Off for every other run, so the
+/// oracle runs and their traces are unchanged.
+pub fn interactive() -> bool {
+    static P: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *P.get_or_init(|| std::env::var("PIMNATIVE_ATTN").map(|x| !x.is_empty()).unwrap_or(false))
+}
+
 /// raise built-in exception `num` (word.rs EXC_*) from inside a
 /// built-in's function
 pub fn blt_exc<T>(num: u32, pos: BltPos, text: impl Into<String>) -> R<T> {
@@ -158,6 +178,9 @@ pub struct Machine {
     pub builtin_waits: u64,
     /// built-in exceptions reported (row 4; OURS counter, not in a snapshot)
     pub blt_count: u64,
+    /// interactive(): an interrupt is pending; yields made (OURS)
+    pub slit: bool,
+    pub yields: u64,
     pub goal_waits: u64,
     pub scsi_waiting: Vec<ScsiCmd>,
     pub scsi_commands: u64,
@@ -1200,6 +1223,9 @@ impl Machine {
             if self.steps > limit {
                 return runtime("step limit");
             }
+            if self.steps & 0xffff == 0 && self.multi && interactive() {
+                self.interrupt_check()?;
+            }
             self.pc = Some(pc);
             let c = self.cell(pc);
             let (t, v) = (c.t, c.v);
@@ -1241,6 +1267,55 @@ impl Machine {
                 Next::Jump(p) => pc = p,
             }
         }
+    }
+
+    /// interactive(): the look every 65,536 instructions (OURS)
+    pub fn interrupt_check(&mut self) -> R<()> {
+        use std::sync::atomic::Ordering::SeqCst;
+        if self.pe_no() == 0 {
+            let attn = ATTENTION.swap(false, SeqCst);
+            if attn || self.steps & 0xfffff == 0 {
+                self.scsi_poll()?;
+            }
+        }
+        if self.mwh != 0 || self.mq != 0 || self.rq != 0 || crate::threads::has_mail(self) {
+            self.slit = true;
+        }
+        Ok(())
+    }
+
+    /// execute to `target` with `slit` set: the goal enqueued (READY,
+    /// its arguments the registers) and this reduction ended, as an
+    /// enqueue then a proceed (interactive(), OURS)
+    pub fn yield_goal(&mut self, target: u32) -> R<Next> {
+        self.slit = false;
+        let h = self.get(self.load.wrapping_add(target).wrapping_sub(2));
+        if h.t != PREDH {
+            return Ok(Next::Jump(target));
+        }
+        let n = (h.v >> 24) as usize;
+        let args: Vec<W> = self.reg[..n].to_vec();
+        let rq0 = self.rq;
+        let g = self.record(READY, target, &args, None)?;
+        if rq0 != 0 {
+            // to the tail of the ready queue (at most 100,000 goals
+            // down), so every goal ready now runs before it again
+            self.rq = rq0;
+            let mut t = rq0;
+            for _ in 0..100_000 {
+                let nx = self.get(t + G_LINK).v;
+                if nx == 0 {
+                    break;
+                }
+                t = nx;
+            }
+            let after = self.get(t + G_LINK);
+            self.put(g + G_LINK, after)?;
+            self.put(t + G_LINK, w(INT, g))?;
+        }
+        self.yields += 1;
+        self.ev(|| "E yield".into());
+        Ok(Next::Done)
     }
 
     pub fn guard_fail(&self) -> R<Next> {

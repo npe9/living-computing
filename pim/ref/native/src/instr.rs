@@ -1255,6 +1255,9 @@ fn execute(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res
     m.chain += 1;
     m.alt = None;
     m.waiting.clear();
+    if m.slit {
+        return m.yield_goal(rel(pc + 2, sx16(c16)));
+    }
     Ok(Next::Jump(rel(pc + 2, sx16(c16))))
 }
 
@@ -1264,6 +1267,9 @@ fn execute_external(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u3
     m.chain += 1;
     m.alt = None;
     m.waiting.clear();
+    if m.slit {
+        return m.yield_goal(target);
+    }
     Ok(Next::Jump(target))
 }
 

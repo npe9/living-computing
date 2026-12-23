@@ -184,6 +184,10 @@ def run(argv):
     if 'mgtp' in goals and n < MGTP_PES and '--shell' not in argv:
         say('mgtp skipped: INSTALL.j\'s run places workers on PEs 1..5, so it needs %d PEs (N = %d)' % (MGTP_PES, n))
         goals.remove('mgtp')
+    if '--shell' in argv:
+        # the attention key (row 3): the server leaves SIGINT to us and
+        # watches a file for it (pe_native.Server, src/threads.rs)
+        os.environ['PE_NATIVE_ATTENTION'] = '1'
     if det:
         os.environ.pop('PE_NATIVE_THREADS', None)
     else:
@@ -339,11 +343,35 @@ def shell(blob, loaded, n, quota, heap, det):
         n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', heap))
     d = Demo(blob, loaded, n, quota, heap)
     print(SHELL_HELP % dict(n=n), flush=True)
+    # PIMOS's output printed as it comes (OURS): after each FEP command
+    # served, the window text written since; so a goal that runs long
+    # (or for ever) shows what it prints, and the attention key's menu
+    # shows while the goal is stopped.  PIMNATIVE_FEPLOG=1 also logs the
+    # FEP's messages to stderr.
+    printed = [len(d.dev.log)]
+    nmsg = [len(d.dev.messages)]
+    feplog = bool(os.environ.get('PIMNATIVE_FEPLOG'))
+    command0 = d.dev.command
+
+    def flush_out():
+        if len(d.dev.log) > printed[0]:
+            sys.stdout.write(''.join(x for _d, x in d.dev.log[printed[0]:]))
+            sys.stdout.flush()
+            printed[0] = len(d.dev.log)
+        if feplog and len(d.dev.messages) > nmsg[0]:
+            for m in d.dev.messages[nmsg[0]:]:
+                sys.stderr.write('    [fep %s %s %r]\n' % (m[0], m[1], [x if isinstance(x, int) else x[:40] for x in m[2]]))
+            nmsg[0] = len(d.dev.messages)
+
+    def command(*a):
+        r = command0(*a)
+        flush_out()
+        return r
+    d.dev.command = command
 
     def show(lines):
         text, r = d.go(lines)
-        sys.stdout.write(text)
-        sys.stdout.flush()
+        flush_out()
         st = stop_of(r)
         red = sum(r['d_reductions'])
         sys.stderr.write('\n    [%.3f s on %d PE threads, %d reductions%s]\n' % (
@@ -353,11 +381,45 @@ def shell(blob, loaded, n, quota, heap, det):
         sys.stderr.flush()
         return st.startswith('nothing left')
 
+    # The attention key (row 3 of docs/native_full_support.md).
+    # Control-C is PIMOS's attention key (HELD: e-shell.tex 316-318,
+    # e-listener.tex 658-690): the FEP sends the console's device a
+    # reply {Id, 3} out of turn (Fep.attention).  OURS, how it gets
+    # there: while a goal runs, the handler marks the FEP and makes the
+    # server's attention file, and the server's PE 0 then polls the FEP
+    # (src/threads.rs attention_check); at the prompt, it marks the FEP
+    # and the System is driven with nothing typed, so it is polled at
+    # once.  Ctrl-D or `quit` ends the session; Ctrl-\ kills it.
+    at_prompt = [False]
+
+    class AttentionKey(Exception):
+        pass
+
+    def on_int(_sig, _frm):
+        d.dev.attention_pending = True
+        if at_prompt[0]:
+            raise AttentionKey()
+        if d.srv.attn:
+            open(d.srv.attn, 'w').close()
+        sys.stderr.write('\n    [Control-C: the attention key sent to PIMOS]\n')
+        sys.stderr.flush()
+    signal.signal(signal.SIGINT, on_int)
+
     show([])
     while True:
         try:
-            line = input()
-        except (EOFError, KeyboardInterrupt):
+            at_prompt[0] = True
+            try:
+                line = input()
+            finally:
+                at_prompt[0] = False
+        except AttentionKey:
+            sys.stderr.write('\n    [Control-C: the attention key sent to PIMOS]\n')
+            if not show([]):
+                sys.stderr.write('    [the run stopped; quitting]\n')
+                return 1
+            continue
+        except EOFError:
             print()
             break
         if line.strip() == 'quit':
