@@ -1,0 +1,12 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+where:dl.
+X = ok.
+where:loop.
+X = after_loop.
+quit

@@ -1,0 +1,16 @@
+cn
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+statistics.
+X = 1, X = 2.
+
+X = ok5.
+X := a + 1.
+
+X = ok6.
+quit

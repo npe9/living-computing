@@ -1,0 +1,7 @@
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), quota 1000000, heap_limit 25165824 cells a PE; goals cn,nq13; load 52.9
+   1.8s System put into the server once (0.7 s)
+   2.1s boot     drive    0.328 s  wall    0.329 s  load 52.9/52.9  answer Shell>>  nothing left to run, 735 goals waiting
+   2.2s cn       drive    0.045 s  wall    0.046 s  load 52.9/52.9  answer 4  nothing left to run, 736 goals waiting
+   2.8s compile  drive    0.652 s  wall    0.652 s  load 52.9/51.3  nothing left to run, 957 goals waiting
+  13.7s nq13     drive   10.863 s  wall   10.863 s  load 51.3/49.4  answer 73712  nothing left to run, 957 goals waiting
+demo: PASS (N = 4, 4 steps, 13.7 s in all)

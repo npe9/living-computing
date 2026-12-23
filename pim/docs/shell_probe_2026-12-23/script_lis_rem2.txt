@@ -1,0 +1,16 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+remember.
+X = 1, Y = [X, X].
+list.
+
+forget.
+value.
+help(debug).
+X = alive.
+quit

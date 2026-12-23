@@ -1,0 +1,5 @@
+cd ">sys"
+pwd
+ls
+cn
+quit

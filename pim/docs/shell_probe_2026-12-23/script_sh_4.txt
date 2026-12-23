@@ -1,0 +1,3 @@
+take "shell.com"
+cn
+quit

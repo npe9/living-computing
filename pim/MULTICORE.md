@@ -46,7 +46,8 @@ You need Python 3 and Rust/cargo, and about 16 GB of memory for a run.
     export M5_CACHE=~/pim-checkpoints/slim.pkl
     python3 ref/native/demo.py none --shell --n 16
 
-`none` stands for `LINK.pkl`, which is not read once `slim.pkl` exists.
+`none` stands in for the path of `LINK.pkl`. That file is read only
+when `slim.pkl` is missing, so the quick path never needs it.
 The file is a Python pickle, and loading a pickle runs code, so check the
 hash first. If a later change to `ref/pimm` stops it loading, make it
 yourself with the setup below, which stays the reproducible route.
@@ -71,20 +72,26 @@ from a fresh clone on 2026-12-22 (Python 3.15, Rust 1.102 nightly).
     # Build the emulator.
     cargo build --release --manifest-path ref/native/Cargo.toml
 
+    # About 20 s and 16 GB: make slim.pkl from LINK.pkl (once).
+    # LINK.pkl may be deleted after this.
+    M5_CACHE=~/pim-checkpoints/slim.pkl \
+      python3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --shell --n 1 < /dev/null
+
 ## Starting PIMOS on N PEs
 
     export M5_CACHE=~/pim-checkpoints/slim.pkl
-    pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --shell --n 16
+    python3 ref/native/demo.py none --shell --n 16
 
-(Use `python3` in place of `pypy3` if PyPy is not installed.) The first
-run makes `slim.pkl` (18 MB), the linked PIMOS with its garbage
-collected. Later runs read only `slim.pkl`, so `LINK.pkl` may then be
-deleted; keep the path argument, which is not read once `slim.pkl`
-exists.
+This is the same command for both setups: the quick path's downloaded
+`slim.pkl`, or the one the setup made. `none` stands in for the path of
+`LINK.pkl`, which is read only when `slim.pkl` is missing. PyPy 3
+(`pypy3` in place of `python3`) is optional.
 
-`--n` sets the number of PEs; each PE is one OS thread. After about 30
-seconds (loading the checkpoint), PIMOS prints its greeting and
-`Shell>>`. From then on, every line you type goes to PIMOS, and PIMOS's
+`--n` sets the number of PEs; each PE is one OS thread. PIMOS prints
+its greeting and `Shell>>` after a few seconds: 2-3 s on 4 threads and
+about 7 s on 16 (2026-12-23, load average 90). Of that, the boot from
+the checkpoint to the prompt takes about 0.4 s; the rest is Python
+starting and `slim.pkl` loading. From then on, every line you type goes to PIMOS, and PIMOS's
 reply is printed. After each reply, a bracketed line gives the time,
 the number of PE threads and the reductions. The console does not echo,
 so your typing appears only as you type it. Type `quit` or press Ctrl-D
@@ -135,20 +142,275 @@ the same way, then type `main:main(12).` (answer 14200) or
 Name the file when you start, and it appears in the PIMOS home
 directory:
 
-    pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --shell --n 16 --file hello.kl1
+    python3 ref/native/demo.py none --shell --n 16 --file hello.kl1
 
 Then compile it as above (`compile`, `!package work`, `hello`, `!exit`),
 and call it from the Listener after `default_package(work).`. Tested
 with a three-line module, `hello:main(X).`, which printed `X = 42`.
 
+## What you can do at `Shell>>`
+
+This section says what happens when you go off the 13-queens path. Each
+behaviour was tried on 2026-12-23 with the released `slim.pkl`
+(commit c05ec9cb), mostly on 4 PE threads, at load average 75-95.
+Labels: **OBSERVED** (the session that showed it), **HELD** (ICOT's own
+source or manual says so), **OURS** (our console stand-in or emulator).
+Each session named below is in
+[`docs/shell_probe_2026-12-23/`](docs/shell_probe_2026-12-23/) as
+`script_NAME.txt` (the lines typed), `out_NAME.txt` and `err_NAME.txt`;
+`run.sh NAME N` there runs one again, and `runs_index.txt` says which
+version of `where.kl1` each used. The manuals cited (e-shell.tex and the
+rest) are `Eman/` in `docs/nonlocal/pimosman.tar.Z`; ICOT's source is
+`pimos/src/` in `docs/nonlocal/pimos.tar.Z`.
+
+### Read this first: a stopped run and a dead console
+
+Two things can end your session early.
+
+- **The run stops.** The emulator meets something it does not model.
+  It prints `stop: raised [...]` on stderr, then
+  `[the run stopped; quitting]`, and `demo.py` exits. Start again.
+  The things that do this are marked "stops the run" below.
+- **The console goes dead.** PIMOS is waiting, and no message comes. The
+  prompt does not come back, and each line you type shows
+  `[... 0 reductions]` on stderr. Nothing typed at PIMOS can bring it
+  back here. The manual's way out is the attention key (Control-C,
+  HELD, e-shell.tex:316-318, e-listener.tex:658-690). This console has
+  no attention key (OURS: the FEP stand-in never sends an unsolicited
+  reply, `docs/fep_services.md`:465, "No reply is ever unsolicited").
+  Type `quit` and start again. `quit` works whenever the bracketed
+  line has come back, because `demo.py` reads it and never passes it to
+  PIMOS. While a goal is still running (see "Long runs"), only
+  Control-C ends the session.
+
+A session is cheap. With `slim.pkl` it reaches `Shell>>` in 2-3 s on
+4 threads, and in about 7 s on 16 (OBSERVED empty1, empty16).
+There is no way to save a session, so keep your typed lines in a file
+and feed it: `python3 ref/native/demo.py none --shell --n 4 < lines.txt`.
+
+### Shell commands
+
+Shell commands are KL1 goals, not Unix words. Arguments go in
+parentheses, and strings in double quotes: `echo("hi")`, not `echo hi`.
+`cat nq13_s0.kl1` gives `*** Syntax Error ***` (OBSERVED basic1).
+A name that is not a command or a loaded module gives
+`Module not found !! ( name:go )` and `Job N was aborted .`, and you
+stay at `Shell>>` (OBSERVED basic1: `?`). Variables are
+refused on the command line (HELD, e-shell.tex:578-579).
+
+The built-in commands are in e-shell.tex. The utilities, one module
+each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
+
+| Command | What it does (manual) | What happened here |
+|---|---|---|
+| `help` | lists the built-in commands (e-shell.tex:339-341) | works; prints the list (basic1) |
+| `status` | lists this shell's jobs (e-shell.tex:297-309) | works; empty with no job; after `cn &` it printed `1 --> running cn` (sh_21) |
+| `stop`, `fore`, `back`, `kill N` | job control (e-shell.tex:268-290) | accepted, nothing printed with no job (sh_27, sh_13). Not useful here: a running job keeps the console busy (see "Long runs") |
+| `set hl=20`, `history` | the history; its length is 0 by default (e-shell.tex:355-370) | works (shell3) |
+| `!!`, `!str`, `!N` | put an old line back on the input line (e-shell.tex:374-397) | **stops the run**: `FepError ... request [114, ...]`, for `!!` (sh_14), and for `!cn` and `!2` with `hl` = 20 (sh_32, sh_33). OURS: the stand-in serves no `ungetb` to the window |
+| `get`, `set Key = Value` | shell variables (e-shell.tex:335-337, 399-470) | works; `get` prints 12 values, e.g. `node 0`, `rscinc infinite`, `pd 20` (shell1a) |
+| `unset Key` | listed by `help` | `Sorry !! : unset is future spec.` (sh_31): PIMOS 3.6 does not have it (HELD, its own message) |
+| `set prompt = "..."` | the prompt | works (shell3) |
+| `alias q = "cn"`, `alias`, `unalias q` | aliases (e-shell.tex:471-498) | works (shell3) |
+| `do ["cn", "pwd"]` | runs the lines in order (e-shell.tex:500-513) | works (shell3) |
+| `setenv K = V`, `getenv`, `getenv K`, `unsetenv K` | environment variables (e-shell.tex:864-880) | works; home and directory are `>sys>user>pmpsi`, package `pimos`; `unsetenv k` prints `Environment variable removed k .` (shell1a, shell3, sh_31) |
+| `pwd` | the current directory (e-shell.tex:452-454) | works: `>sys>user>pmpsi` (basic1) |
+| `cd D`, `pushd D`, `popd`, `dirs` | the current directory (e-shell.tex:410-452) | `cd tmpx`, `cd ">sys"`, `pushd ">sys>user"` all give `Unable to change directory` (shell1a, sh_25, sh_26). `dirs` and `popd` (`Empty directory-stack .`) work. OURS: the stand-in serves only the home directory (`longrun_ipl.py` `home_listing`) |
+| `take F` | runs the shell lines in file F, or F.com (e-shell.tex:905-930; command at 911) | works on a file given with `--file`: `take cmds` ran `cmds.com`; `set echo = on` echoes its lines (take). `take "shell.com"` with no such file: `Unable to open take-file` (sh_4) |
+| `last_error`, `inspect` | show the last error again; inspect it (e-shell.tex:790-797) | works after an error: `inspect` shows `exception(3,reduction_failure,{...})>`; `exit` leaves it (take). With no error, `last_error` prints nothing (sh_5) |
+| `shell`, `sh` | a child shell (e-shell.tex:343-353) | a new `Shell>>` in the same console (sh_9, sh_10) |
+| `set node = K` | run later jobs on node K (e-shell.tex:838-846) | the value is set, but the next job **kills the console**: `cn` printed nothing (setnode1, shell3). OURS bug candidate, see "Parallelism" |
+| `shutdown` | ends PIMOS (e-shutil.tex:106) | asks `Really(yes/no)?`; after `yes`, nothing more is answered (shutdown) |
+| `cn` | this node and the node count (`utils/cn.kl1`) | works: `Current node = 0`, `Number of node = N` (basic1) |
+| `gc`, `seqgc` | garbage collection on every node (e-shutil.tex:23-38) | works, prints nothing (shell2) |
+| `rs`, `ts`, `rsall`, `tsall` | the resource tree and the task tree (e-shutil.tex:53-100) | works; each ends with `OK?`, so type an empty line after it (shell2) |
+| `who` | who is logged in (e-shutil.tex:117) | works: `pimos: 0 20-May-1993 00:00:30 ... pmpsi local` (sh_11) |
+| `ls`, `ls("pattern")` | files in the directory (e-shutil.tex:274-280) | `ls` works and lists the home directory (basic1). `ls("*.kl1")` **stops the run**: `FepError ... [237, ...]` (shell1_lswild). OURS: only the `*.*` listing is served (`fep.py`:578-583) |
+| `cat <= file("F")` | copies its input to its output (e-shutil.tex:152) | works on a home file (shell1a) |
+| `cat => file("F")` | the same, into a file | **stops the run**: `FepError ... [202, ...]` (sh_3). OURS: the stand-in writes no user file |
+| `echo(X)` | prints X (e-shutil.tex:241) | works: `"hello world"`, `[a,b,c]` (shell1a) |
+| `lc`, `tee`, `grep(P)` | count lines; copy; select lines (e-shutil.tex:156, 249-268) | work in pipes: `echo("a b c") \| lc` gives `$$$ Line = 1 $$$`; `echo("a b c") \| tee` prints it twice; `grep("main") <= file("nq13_s0.kl1")` prints the lines (shell1a, shell2, sh_22) |
+| `grep(":-") <= file("F") \| lc` | the primer's pipe (`<=` with no `=>`) | **kills the console**, no message (pipe1). HELD: for this job the stdio handler answers `out` (`kernel/stdio/stdhdl.kl1`:299-305), and `invoke_std_handler` has no clause for `{in, out, _}` (`kernel/stdio/std.kl1`:281-296); also recorded in `ref/pimm/lockstep_shell.py`:387-396. Add `=> window("out")` and it gives `$$$ Line = 5 $$$` in this console (shell2) |
+| `mkdir("D")`, `rmdir("D")` | make or remove a directory (`utils/mkdir.kl1`, `rmdir.kl1`) | `mkdir` **stops the run**: `FepError ... [205, ...]` (sh_1). `rmdir("pmpsi")`: `rmdir: pmpsi: No such directory` (sh_2) |
+| `usage`, `usage(M)` | a module's usage text (e-shutil.tex:168-200) | works for `usage`, `echo`, `ls`, `xref`; `usage(cn)`: `Usage not found!!` (shell2, sh_15) |
+| `xref` | cross reference (`utils/xref.kl1`) | prints its usage (sh_7) |
+| `varchk` | checks a source file's variables (e-shutil.tex:312-370) | works: `varchk`, `where`, `!exit` checked `where.kl1` (varchk) |
+| `exception`, `exception(N)` | ICOT's exception test menu (`utils/exception.kl1`) | 9, 10 and 11 are reported (see "Errors"); 13 (merger deadlock) **kills the console**; 5 (zero division) **stops the run** (exc, exc5, sh_16) |
+| `prof:go(G)` | the profiler (`utils/prof.kl1`) | **stops the run**: `Unimplemented create_profiling_shoen` (sh_8). OURS: not modelled |
+| `versions`, `console` | held source with a public `go/0` (`utils/versions.kl1`, `utils/console.kl1`) | `Module not found !! ( versions:go )` (basic1), `Predicate not found !! ( console:go )` (sh_24): not usable in the loaded system |
+| `exit` | ends the shell (e-shell.tex:325-327) | not tried at the top-level shell |
+
+### Parallelism
+
+`cn` and the builtin `current_node(Node, Total)` (HELD,
+e-builtin.tex:1490-1497) give the node a goal runs on and the number of
+nodes. Here a node is one PE thread, so `Total` is `--n`.
+`cn` runs where the shell runs: node 0.
+
+A test module, `where.kl1`, sends one goal to each node with
+`@node(K)` (HELD pragma, e-syntax.tex:419-450). Each goal reports
+`current_node`:
+
+    here(P) :- true | current_node(C, T), P = {C, T}.
+    spread(K, N, L) :- K < N |
+        L = [P|L1], here(P)@node(K), K1 := K + 1, spread(K1, N, L1).
+
+At the Listener (OBSERVED par4, par1):
+
+| Goal | `--n 4` | `--n 1` |
+|---|---|---|
+| `current_node(C, T).` | `C = 0`, `T = 4` | `C = 0`, `T = 1` |
+| `where:go(L).` (one goal per node) | `L = [{0,4},{1,4},{2,4},{3,4}]` | `L = [{0,1}]` |
+| `current_node(C, T)@node(2).` | `C = 2`, `T = 4` (lis_node) | |
+| `where:work(4, 10000, R).` (count to 10000 on each node) | `R = [{0,10000},{1,10000},{2,10000},{3,10000}]` (work) | |
+
+Things that do not work yet:
+
+- **`@node(K)` with K not below N stops the run:** `Unimplemented
+  'Goal@node(4) of 4 nodes: range_overflow, not modelled'` (par4_node8,
+  par1). Take the node count from `current_node`.
+- **A long goal on another node never finishes.** `count(30000,
+  X)@node(1)` gives `X = {1,30000}`. `count(40000, X)@node(1)` gives
+  nothing, and the console is dead (work_20000 ... work_50000). So do
+  `work(2, 100000, R)` and `work(4, 100000, R)` (work, par4). The same
+  happens with `--det` (work_50000det), so it is not a thread race.
+  13 queens is not affected (nq13: `73712`, 153,117,247 reductions,
+  11.9 s on 4 threads at load ~90). Per-line counters (dbg20k, dbg50k):
+  in both cases PE 1 asks for resource once and gets it. In the 50000
+  case PE 1 does all 50,004 reductions, so the count finishes. But the
+  answer is never sent back (no `unify`, no `terminated`), and one more
+  goal stays suspended on PE 1. Cause open; probably OURS, since the
+  emulator's resource and termination rules are its own
+  (`docs/multicore_demo.md` "S0's four rules").
+- **Two more cases leave the console dead.** `set node = 1` then `cn`
+  prints nothing (setnode1). `where:show@node(3).` prints its line, then
+  the Listener never comes back (lis_node). The counters show
+  `exception` messages between PEs and goals left suspended on the
+  remote PE (dbg_setnode1, dbg_lis_node). Cause open. Placement alone
+  works (`current_node(C,T)@node(2).` above).
+
+### Errors
+
+At the Listener (OBSERVED err, err2, err3, err_div):
+
+| Goal | What the Listener prints | Afterwards |
+|---|---|---|
+| a failing goal, `where:f(2, X).` | `Failure> where: f/ 2`, `Goal> f(2,X)`, `Node> 0`, `Pe> 0`, ` !! Exception (0 msec)?` | it waits for a key: Return aborts; `h` lists the keys; `info` prints the module; `v` shows the variables (HELD, e-listener.tex:5871-5900) |
+| an undefined predicate, `where:nosuch(X).` | `Nonexistent public predicate>> where: nosuch/ 1` | back at the prompt |
+| an undefined module, `nosuchmod:p(X).` | `Nonexistent module>> nosuchmod` | back at the prompt |
+| `X = 1, X = 2.` | `Unification failure> 1`, `With> 2`, `Node> 0`, `Pe> 0`, ` !! Exception (0 msec)?` | as for a failure |
+| `X := 1 / 0.` | nothing | **stops the run**: `Unimplemented 'built-in exception: divide 1 by 0'` |
+| `X := a + 1.` | nothing | **stops the run**: `Unimplemented 'built-in exception: not an integer ...'` |
+| `where:bad_node(P).` (a goal to node 99) | nothing | **stops the run** (lis_fail_c) |
+
+OURS: the emulator does not yet raise the exceptions of arithmetic
+builtins; it stops instead.
+
+While the Listener waits at `Exception?`, your next line is read as the
+answer, not as a goal. A goal typed there gives `Command not found`, and
+the question is asked again (err2). Answer with Return or `a` first.
+
+At the shell, a job's error is reported in the form of e-shell.tex:568-693,
+and the job is aborted (OBSERVED exc):
+
+    Shell>>  Reduction failure occurred !!
+      [ Job#1, Node#0, PE#0 ]
+      Predicate    : pimos::exception:reductionFailure(b)
+     Job 1 was aborted .
+
+`Unification failure occurred !!` and `Deadlock detected !!` look the
+same. `last_error` and `inspect` then work (take).
+
+### Deadlock
+
+- A goal that deadlocks inside your program is found and reported.
+  At the Listener, `where:dl.` (`dl :- true | w(_).`, with
+  `w(X) :- wait(X) | true.`) gives
+  `*** Deadlock occurred. [suspend(VOID)]`, `Goal> where: w(A)`, then
+  ` !! Exception (0 msec)?` (OBSERVED dl). As a shell job,
+  `work::where:dl` gives `Deadlock detected !!`,
+  `Type : "[13] MRB-GC ( Suspend )"`, and the job is aborted (OBSERVED
+  job).
+- A goal typed at the Listener that waits on a variable is not
+  reported, and the console is dead: `where:w(_).` (OBSERVED dead) and
+  `where:w(X).` (OBSERVED lis_wx). HELD: a variable the Listener keeps
+  in its pool, such as `X`, is never a deadlock (e-listener.tex:1496-1507,
+  "Effect of variable pool"). Other deadlocks are found by the batch
+  collector, which you start with Control-C and then `g`
+  (e-listener.tex:1454-1472). That is not possible here.
+- A merger deadlock (`exception(13)`) is not reported either. The
+  console is dead (OBSERVED exc).
+
+### Long runs and Control-C
+
+- `demo.py` sends each line and waits until PIMOS is quiet. A goal
+  that never ends, such as `where:loop.` (`loop :- true | loop.`),
+  never returns, and nothing more can be typed (OBSERVED loop, job2).
+- A job started in the background with `&` does not help. The driver
+  still waits for quiet: `work::where:lp &` ran for 7 minutes, with one
+  PE busy and memory steady, and never returned (OBSERVED job2).
+- There is no quota on this console. The only limit is the emulator's
+  step limit, 10^12 instructions on a PE (`demo.py` `go` sends it to
+  `GO`; `src/machine.rs` stops with `step limit`). OURS. At tens of
+  millions of instructions a second, that is hours (an estimate, not
+  measured).
+- Control-C cannot reach PIMOS (OURS, no attention key). It ends
+  `demo.py`. Pressed while a goal runs, it prints a Python
+  `KeyboardInterrupt` traceback, and both `demo.py` and its
+  `pimnative serve` process exit (OBSERVED loop_pg: SIGINT to the
+  process group, as a terminal sends). Pressed at the prompt, it ends
+  the session as Ctrl-D does (`demo.py` `shell`, the `input()` call).
+  The session is lost either way.
+
+### Listener features
+
+OBSERVED lis1 unless named. Defaults from `environment.`: print depth
+4, print length 10, history length 50, statistics off.
+
+| Feature | What happened here |
+|---|---|
+| `help.`, `commands.`, `help(debug).` | work; list the help topics, and the debug commands (lis_rem2) |
+| variable bindings | printed after each goal, e.g. ` L =[{0,4},{1,4},{2,4},{3,4}]`. Deep or long terms are cut off at depth 4 and length 10: `print_depth(3).` then `A = f(g(h(i(j)))).` printed `A = f(g( & ))`. Raise them with `print_depth(20).` and `print_length(100).` |
+| `statistics.`, `nostatistics.` | work. The `msec` figure is not wall time; it stays near 0 (OURS clock, `docs/multicore_demo.md` "The Listener's msec is not wall time") |
+| `history.`, `2.` (event number) | work; `2.` runs event 2 again (lis_event2) |
+| `!!.`, `!2.` | **stops the run**: `FepError ... [114, ...]` (lis_event2, lis_bang2). OURS, no `ungetb` |
+| `remember.`, `value.`, `forget.` | work; remembered variables are marked `^X` (lis_rem2) |
+| `list.` | asks `(^X,^Y )?` and reads your next line as the answer; an empty line leaves it (lis_rem2) |
+| `last_error.` | shows the last error again and waits at ` !! Exception[1.2]:`; an empty line leaves it (lis_lasterr). Typed goals there give `Command not found` (err2) |
+| `date.` | `20-May-1993 Thursday 00:00:31`. OURS: the stand-in's clock is fixed at that date (`ref/pimm/fep.py`:242-251) |
+| `pwd.`, `environment.`, `info(where).` | work |
+| `listing("*.kl1", F).` | **stops the run** (lis_ls), as `ls("*.kl1")` |
+| `inspect(T).` | works: the inspector prompt `f(a,[1,2],"str")>`; `me` shows the elements, a number goes down, `up`, `exit` (lis_insp) |
+| `spy(where, here, 1).`, `spying.` | set and listed. The goal then ran without stopping (lis_spy) |
+| `spy_reduction.`, `trace.` | then any goal **stops the run**: `Unimplemented apply_spying` / `apply_tracing` (lis_spyred, lis_trace). OURS: tracing is not modelled |
+| `profile(G).` | **stops the run**: `Unimplemented create_profiling_shoen` (lis_prof) |
+| `G@priority($,-1).`, `G@relative_priority(50).` typed at the Listener | **stops the run**: `Unimplemented enqueue_goal_with_priority ... 2 arguments` (lis_prio, lis_prio2). In compiled code `@priority` works: nq13 uses it |
+| `exit.` | back to `Shell>>` |
+
+### Program output
+
+- `io:outstream` (the klicshim, OURS) writes to the task's standard
+  output. Here that is the same console, before the Listener's own
+  lines: `where:show.` printed `[{0,4},{1,4},{2,4},{3,4}]`, then the
+  reduction count (OBSERVED par4).
+- The Listener prints a goal's variable bindings when the goal ends,
+  cut off at the print depth and length above.
+- A shell job's output also comes to this console, and so does
+  `=> window("out")` (OBSERVED shell2). There is one console, and no
+  separate windows.
+- Output to a file (`=> file("F")`) stops the run (sh_3).
+
 ## Checking that it works, without typing
 
 `demo.py` without `--shell` types the steps above by itself and checks
 every answer against KLIC's expected output. It prints `demo: PASS` or
-`FAIL` lines. A run on 2026-12-18 on 16 threads, with the machine
-heavily loaded (load average about 180):
+`FAIL` lines:
 
-    pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
+    python3 ref/native/demo.py none --n 16
+
+A run on 2026-12-18 on 16 threads, under PyPy (`pypy3` in place of
+`python3`) and with the machine heavily loaded (load average about 180),
+printed:
 
     nq13     drive    8.274 s  answer 73712
     nq12     drive    1.046 s  answer 14200
@@ -179,16 +441,22 @@ At 16 threads, 13 queens runs at about 50 million reductions a second
 (153,117,247 reductions in 3.02 s).
 For comparison, PIM/m's printed figure for one PE is about 615 KLIPS on
 `append`. The two are not the same unit: reductions of a parallel search
-are not logical inferences of `append`. KLIC, which compiles KL1 to C,
-is still 25-29 times faster than this emulator, measured at comparable
-load,, which interprets KL1-B
-one instruction at a time. No tuning has been done yet.
+are not logical inferences of `append`. KLIC, which compiles KL1 to C, is still 25-29 times faster than this
+emulator, which interprets KL1-B one instruction at a time. Both were
+measured at comparable load (`docs/multicore_demo.md`, "Not tuned").
+No tuning has been done yet.
 
 ## Limits today
 
 - The demo starts from the saved link checkpoint (ICOT's IPL, run once),
-  not from a cold boot of the hardware. From there it takes about 0.4 s
-  to reach `Shell>>`.
+  not from a cold boot of the hardware. The boot from that checkpoint
+  to `Shell>>` takes about 0.4 s. A whole start, with Python and
+  `slim.pkl`, takes 2-3 s on 4 threads and about 7 s on 16.
+- A goal sent to another PE with `@node(K)` that runs longer than
+  about 35,000 reductions never answers, and the console goes dead
+  (see "What you can do at `Shell>>`", Parallelism). 13 queens is not
+  affected. This is a bug, most likely in our emulator, and is being
+  worked on.
 - PIM/m's ready-queue priorities are not modelled. Four small scheduling
   rules stand in for them, and `docs/multicore_demo.md` lists each one.
   The answers are fixed by the programs. Reduction counts and MGTP/N's

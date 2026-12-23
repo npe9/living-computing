@@ -1,0 +1,4 @@
+set node = 1
+cn
+cn
+quit

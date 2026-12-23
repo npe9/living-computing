@@ -1,0 +1,42 @@
+status
+who
+get
+getenv
+set hl=20
+pwd
+cd tmpx
+dirs
+cat <= file("klicshim.kl1")
+echo("hello world")
+echo([a,b,c])
+echo("a b c") | lc
+grep("main") <= file("nq13_s0.kl1")
+grep(":-") <= file("nq13_s0.kl1") | lc
+usage
+usage(echo)
+usage(ls)
+gc
+seqgc
+rs
+
+ts
+
+rsall
+
+tsall
+
+history
+!!
+set prompt = "PIM> "
+alias q = "cn"
+alias
+q
+last_error
+mkdir("newdir")
+ls
+rmdir("newdir")
+cat => file("note.txt")
+written to a file
+
+console
+quit

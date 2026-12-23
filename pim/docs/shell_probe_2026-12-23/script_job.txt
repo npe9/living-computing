@@ -1,0 +1,12 @@
+compile
+!package work
+klicshim
+where
+!exit
+work::where:dl &
+status
+gc
+status
+work::where:dl
+status
+quit

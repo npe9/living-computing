@@ -1,0 +1,10 @@
+
+    [0.511 s on 4 PE threads, 417331 reductions]
+
+    [0.024 s on 4 PE threads, 3261 reductions]
+
+    [0.023 s on 4 PE threads, 1960 reductions]
+
+    [0.022 s on 4 PE threads, 12206 reductions]
+
+    [0.025 s on 4 PE threads, 7427 reductions]

@@ -1,0 +1,80 @@
+
+    [0.370 s on 4 PE threads, 417331 reductions]
+
+    [0.030 s on 4 PE threads, 13835 reductions]
+
+    [0.030 s on 4 PE threads, 1796 reductions]
+
+    [0.303 s on 4 PE threads, 393503 reductions]
+
+    [0.172 s on 4 PE threads, 134174 reductions]
+
+    [0.060 s on 4 PE threads, 2627 reductions]
+
+    [0.054 s on 4 PE threads, 28099 reductions]
+
+    [0.028 s on 4 PE threads, 4014 reductions]
+Traceback (most recent call last):
+  File "<repo>/pim/ref/native/demo.py", line 471, in main
+    return table(argv) if '--table' in argv else run(argv)
+                                                 ~~~^^^^^^
+  File "<repo>/pim/ref/native/demo.py", line 210, in run
+    return shell(blob, loaded, n, quota, heap, det)
+  File "<repo>/pim/ref/native/demo.py", line 365, in shell
+    if not show([line]):
+           ~~~~^^^^^^^^
+  File "<repo>/pim/ref/native/demo.py", line 344, in show
+    text, r = d.go(lines)
+              ~~~~^^^^^^^
+  File "<repo>/pim/ref/native/demo.py", line 144, in go
+    self.srv.ask('GO %s %s %d %d' % (self.sid, self.srv.dir, self.quota, 10 ** 12),
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                 fep=self.dev, tape=self.s.pes[0].scsi_tape)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/pim/ref/native/pe_native.py", line 101, in ask
+    a = p.stdout.readline()
+KeyboardInterrupt
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<repo>/pim/ref/native/demo.py", line 482, in <module>
+    sys.exit(main(sys.argv))
+             ~~~~^^^^^^^^^^
+  File "<repo>/pim/ref/native/demo.py", line 476, in main
+    pe_native._close()
+    ~~~~~~~~~~~~~~~~^^
+  File "<repo>/pim/ref/native/pe_native.py", line 164, in _close
+    s.close()
+    ~~~~~~~^^
+  File "<repo>/pim/ref/native/pe_native.py", line 113, in close
+    self.proc.wait()
+    ~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 1445, in wait
+    return self._wait(timeout=timeout)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 2357, in _wait
+    (pid, sts) = self._try_wait(0)
+                 ~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 2208, in _try_wait
+    (pid, sts) = os.waitpid(self.pid, wait_flags)
+                 ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+Exception ignored in atexit callback <function _close at 0x108141b10>:
+Traceback (most recent call last):
+  File "<repo>/pim/ref/native/pe_native.py", line 164, in _close
+    s.close()
+    ~~~~~~~^^
+  File "<repo>/pim/ref/native/pe_native.py", line 113, in close
+    self.proc.wait()
+    ~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 1445, in wait
+    return self._wait(timeout=timeout)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 2357, in _wait
+    (pid, sts) = self._try_wait(0)
+                 ~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 2208, in _try_wait
+    (pid, sts) = os.waitpid(self.pid, wait_flags)
+                 ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

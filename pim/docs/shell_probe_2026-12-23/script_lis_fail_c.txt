@@ -1,0 +1,13 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+where:f(2, X).
+v
+a
+where:bad_node(P).
+X = alive.
+quit

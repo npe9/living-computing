@@ -1,0 +1,25 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+help.
+X = 1, Y = [X, X].
+value.
+list.
+date.
+pwd.
+environment.
+info(where).
+statistics.
+where:go(L).
+nostatistics.
+where:go(L).
+history.
+print_depth(3).
+A = f(g(h(i(j)))).
+commands.
+exit.
+quit

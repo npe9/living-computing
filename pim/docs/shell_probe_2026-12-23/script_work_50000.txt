@@ -1,0 +1,14 @@
+cn
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+statistics.
+count(1, X)@node(0).
+where:count(50000, X)@node(1).
+cn.
+exit.
+quit

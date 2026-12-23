@@ -1,0 +1,20 @@
+cn
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+statistics.
+X = ok6.
+where:f(2, X).
+h
+info
+a
+last_error.
+errors.
+X = ok7.
+exit.
+last_error
+quit
