@@ -241,6 +241,18 @@ minutes, the queries from `M6_CACHE` about 12. `M6_INJECT=local|lifo|
 nowake|oldwait` makes one fault. A long runner, not in the suite:
 docs/multi_pe.md 5, M6.
 
+S5's re-request (2026-12-23, ported from `ref/native/src/pe.rs`): a
+foster parent that a supply leaves still at left <= 0 asks its shoen
+again (HELD-SOURCE step, VPIM `f_SupplyFPResource_Sub`; the test OURS).
+
+    M5_CACHE=SLIM pypy3 ref/pimm/s5_far.py LINK.pkl [--k K] [--inject old]
+
+boots PIMOS on 2 PEs, compiles `ref/native/far.kl1` and types
+`far:count(100000, X)@node(1).`; it must answer `X ={1,100000}` with PE
+1 asking again (twice, OBSERVED). `--inject old` (the arm removed in a
+private copy): 2 FAIL lines, no answer. About 30 s under pypy3; opt-in,
+not in the suite.
+
     python3 ref/pimm/test_jtoa.py
 
 runs module `jis_to_ascii` from the image against an oracle built from
