@@ -1,0 +1,12 @@
+compile
+!package work
+shtest
+!exit
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+shtest!c(3, 0, X).
+
+exit.
+quit

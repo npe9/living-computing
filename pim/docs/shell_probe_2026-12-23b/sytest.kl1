@@ -1,0 +1,78 @@
+% sytest: user data and user-defined servers from a user program (OURS
+% test module, 2026-12-23b).  HELD protocols: e-user.tex (the user
+% request device; user, group and login devices) and e-server-m.tex
+% (register/3, get_request/3, a client's request/3).
+:- with_macro pimos.
+:- module sytest.
+:- public us2/1, io2/1, us1/1, gr1/1, lg1/1, sv1/1, filt/3, io1/1.
+
+ureq(Kind, R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [user(R0)], ureq1(Kind, R0, R).
+ureq1(user, normal(UR, _, _), R) :- true | UR = [create(user(R))].
+ureq1(group, normal(UR, _, _), R) :- true | UR = [create(group(R))].
+ureq1(login, normal(UR, _, _), R) :- true | UR = [create(login(R))].
+otherwise.
+ureq1(_, X, R) :- true | R = user_request(X).
+
+% ---- us1(R): the user device.
+us1(R) :- true | ureq(user, D), us1a(D, R).
+us1a(normal(U, _, _), R) :- true |
+    U = [get_uid("pmpsi", A), get_uid("pimos", B), get_all_info(C),
+         authenticate("pmpsi", "wrong", E)],
+    R = [uid_pmpsi(A), uid_pimos(B), all(C), auth_wrong(E)].
+otherwise.
+us1a(X, R) :- true | R = [user_device(X)].
+
+% ---- gr1(R): the group device.
+gr1(R) :- true | ureq(group, D), gr1a(D, R).
+gr1a(normal(G, _, _), R) :- true |
+    G = [get_all_info(A), get_gid("super_pimos", B)],
+    R = [all(A), gid(B)].
+otherwise.
+gr1a(X, R) :- true | R = [group_device(X)].
+
+% ---- lg1(R): the login device.
+lg1(R) :- true | ureq(login, D), lg1a(D, R).
+lg1a(normal(L, _, _), R) :- true |
+    L = [get_all_info(A), get_login("pimos", B)], R = [all(A), pimos(B)].
+otherwise.
+lg1a(X, R) :- true | R = [login_device(X)].
+
+% ---- sv1(R): register a service, request it as a client, answer it.
+sv1(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [register(probe_srv, {0, 0, 7}, Res), request(probe_srv, _, CR)],
+    sv1a(Res, CR, R).
+sv1a(normal(S, _, _), CR, R) :- true |
+    predicate_to_code(module#sytest, filt, 3, Code),
+    S = [get_request(Code, "probe", Req)|S1], sv1b(Req, S1, CR, R).
+otherwise.
+sv1a(X, CR, R) :- true | R = [register(X), client(CR)].
+sv1b(general_request(Ctl, _, _, UInfo, FInfo, Var), S, CR, R) :- true |
+    FInfo = [], Var = hello_from_server, Ctl = [], S = [],
+    R = [request(UInfo), client(CR)].
+otherwise.
+sv1b(X, S, CR, R) :- true | S = [], R = [get_request(X), client(CR)].
+filt(_, U, S) :- true | U = S.
+
+% ---- io1(R): a general request device for I/O node 0 with a user name
+% and password (e-rsc.tex general_request/3), and its connection check.
+io1(R) :- true |
+    shoen:raise(pimos_tag#task, general_request(0, "pmpsi", "x"), GR),
+    GR = [connection(A), getenv(task:io_node, B)], R = [connection(A), io_node(B)].
+
+% ---- us2(R): authenticate with the password the stand-in's login uses
+% (ref/pimm/fep.py:230: un "pimos", up "").
+us2(R) :- true | ureq(user, D), us2a(D, R).
+us2a(normal(U, _, _), R) :- true |
+    U = [authenticate("pimos", "", A), get_info(101, B), status(101, C)],
+    R = [auth(A), info(B), status(C)].
+otherwise.
+us2a(X, R) :- true | R = [user_device(X)].
+
+% ---- io2(R): general_request/3 with the I/O node login of fep.py:230
+% (rn "pmpsi", rp "").
+io2(R) :- true |
+    shoen:raise(pimos_tag#task, general_request(0, "pmpsi", ""), GR),
+    GR = [connection(A)], R = [connection(A)].

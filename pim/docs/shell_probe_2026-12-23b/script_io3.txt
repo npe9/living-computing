@@ -1,0 +1,13 @@
+compile
+!package work
+iotest
+!exit
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+iotest:wn1(R).
+iotest:wn2.
+iotest:dr1("*.kl1", R).
+exit.
+quit

@@ -1,0 +1,10 @@
+compile
+!package work
+shtest
+!exit
+listener
+default_package(work).
+shtest:t13(R).
+
+exit.
+quit

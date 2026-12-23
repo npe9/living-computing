@@ -1,0 +1,114 @@
+compile
+!package work
+shtest
+!exit
+listener
+default_package(work).
+X := 3 + 4, Y := X * 2.
+
+X = 1 ; Y = 2.
+
+history_length(10).
+
+prompt("L\!> ").
+
+alias(sq, (X := 2 * 2)).
+
+sq.
+
+alias(sq2, (Y := 3)).
+
+alias(sq2).
+
+alias(sq).
+
+unalias(sq).
+
+alias_expansion(5).
+
+errors.
+
+error_queue_length(5).
+
+display(f(X, [a, "s"])).
+
+operator((:-)).
+
+add_op(700, xfx, ===).
+
+X = (a === b).
+
+remove_op(700, xfx, ===).
+
+statistics(on).
+
+nostatistics.
+
+default_module(shtest).
+
+cnt(10, X).
+
+default_module(pimos::listener).
+
+print_string_length(5).
+
+A = "abcdefghij".
+
+print_string_length(100).
+
+print_atom_length(3).
+
+A = abcdefgh.
+
+print_atom_length(100).
+
+print_variable_mode.
+
+rewrite_depth.
+
+rewrite_length.
+
+printenv.
+
+printenv(task:home).
+
+getenv(task:home, S).
+
+setenv(my:k, 1, S).
+
+getenv(my:k, S).
+
+unsetenv(my:k, S).
+
+remember(on).
+
+Z = 5.
+
+value.
+
+forget(Z).
+
+remember(off).
+
+display_variables(O, M).
+
+query(O, M).
+
+predicates(shtest, cnt, 2).
+
+info(shtest).
+
+xref([shtest], [work]).
+
+number(255).
+
+out(O), O = [putb("via out/1"), nl, flush(F)].
+
+change_nodes.
+
+change_macro.
+
+[2, 3].
+
+exit.
+quit

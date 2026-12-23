@@ -1,0 +1,31 @@
+
+    [0.325 s on 4 PE threads, 417331 reductions]
+
+    [0.050 s on 4 PE threads, 13835 reductions]
+
+    [0.022 s on 4 PE threads, 1796 reductions]
+
+    [0.118 s on 4 PE threads, 21133 reductions]
+
+    [0.025 s on 4 PE threads, 1309 reductions]
+
+    [0.046 s on 4 PE threads, 2989 reductions]
+
+    [0.026 s on 4 PE threads, 1504 reductions]
+
+    [0.024 s on 4 PE threads, 959 reductions]
+
+    [0.022 s on 4 PE threads, 1272 reductions]
+
+    [0.047 s on 4 PE threads, 2062 reductions]
+
+    [0.024 s on 4 PE threads, 1106 reductions]
+
+    [0.025 s on 4 PE threads, 1063 reductions]
+
+    [0.022 s on 4 PE threads, 1342 reductions]
+
+    [0.024 s on 4 PE threads, 1011 reductions]
+
+    [0.024 s on 4 PE threads, 1074 reductions; stop: raised ['FepError', 'device 43: request [221]']]
+    [the run stopped; quitting]

@@ -1,0 +1,401 @@
+   0.1s home file shtest.kl1 (10357 bytes) from docs/shell_probe_2026-12-23b/shtest.kl1
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+Shell>> ** KL1 Compiler **
+COMPILE> Package : work
+!WARNING! not included in the working packages : work
+COMPILE> Compile File : PSI::>sys>user>pmpsi>shtest.kl1.1
+[shtest.kl1@1] Compile Module : shtest
+=>  :- module shtest .
+Compile Succeeded : shtest
+
+"work:: shtest" Loaded
+Compilation(s) Succeeded
+COMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***
+DEFAULT PACKAGE   : pimos
+CURRENT DIRECTORY : >sys>user>pmpsi
+
+[1] 
+[2]  X = 7
+ Y = 14
+
+[3]  X = 1
+ Y = 2
+
+[4] 
+[5] 
+L~d>  alias: sq => X := 2* 2
+
+L~d> 
+L~d>  alias: calc => calculator
+ alias: com => commands
+ alias: com(A) => commands(A)
+ alias: comp => compile
+ alias: comp(A) => compile(A)
+ alias: dfm => default_module
+ alias: dfm(A) => default_module(A)
+ alias: dfm(A,B) => default_module(A,B)
+ alias: dfp => default_package
+ alias: dfp(A) => default_package(A)
+ alias: dfp(A,B) => default_package(A,B)
+ alias: disp(A) => display(A)
+ alias: disp(A,B,C) => display(A,B,C)
+ alias: dv => display_variables
+ alias: dv(A) => display_variables(A)
+ alias: dv(A,B) => display_variables(A,B)
+ alias: env => environment
+ alias: env(A) => environment(A)
+ alias: ex => exit
+ alias: fgt => forget
+ alias: fgt(A) => forget(A)
+ alias: he => help
+ alias: he(A) => help(A)
+ alias: his => history
+ alias: his(A) => history(A)
+ alias: hl => history_length
+ alias: hl(A) => history_length(A)
+ alias: hl(A,B) => history_length(A,B)
+ alias: ins(A) => inspect(A)
+ alias: l => list
+ alias: ls(A,B) => listing(A,B)
+ alias: m(A) => monitor(A)
+ alias: m(A,B) => monitor(A,B)
+ alias: mf(A) => monitor_and_fork(A)
+ alias: mf(A,B) => monitor_and_fork(A,B)
+ alias: nst => nostatistics
+ alias: ntr => notrace
+ alias: ntr(A) => notrace(A)
+ alias: ntr(A,B,C) => notrace(A,B,C)
+ alias: ntr(A,B,C,D) => notrace(A,B,C,D)
+ alias: ntr_all => notrace_all
+ alias: ntr_shoen => notrace_shoen
+ alias: op => operator
+ alias: op(A) => operator(A)
+ alias: op(A,B) => operator(A,B)
+ alias: pal => print_atom_length
+ alias: pal(A) => print_atom_length(A)
+ alias: pal(A,B) => print_atom_length(A,B)
+ alias: pd => print_depth
+ alias: pd(A) => print_depth(A)
+ alias: pd(A,B) => print_depth(A,B)
+ alias: pg => paragraph
+ alias: pl => print_length
+ alias: pl(A) => print_length(A)
+ alias: pl(A,B) => print_length(A,B)
+ alias: psl => print_string_length
+ alias: psl(A) => print_string_length(A)
+ alias: psl(A,B) => print_string_length(A,B)
+ alias: pv => print_variable_mode
+ alias: pv(A) => print_variable_mode(A)
+ alias: pv(A,B) => print_variable_mode(A,B)
+ alias: rem => remember
+ alias: rem(A) => remember(A)
+ alias: rwd => rewrite_depth
+ alias: rwd(A) => rewrite_depth(A)
+ alias: rwd(A,B) => rewrite_depth(A,B)
+ alias: rwl => rewrite_length
+ alias: rwl(A) => rewrite_length(A)
+ alias: rwl(A,B) => rewrite_length(A,B)
+ alias: sf => spy_fork
+ alias: sf(A) => spy_fork(A)
+ alias: si => spying
+ alias: si(A) => spying(A)
+ alias: si(A,B) => spying(A,B)
+ alias: sp => spying_patterns
+ alias: sq => X := 2* 2
+ alias: sr => spy_reduction
+ alias: sr(A) => spy_reduction(A)
+ alias: st => statistics
+ alias: st(A) => statistics(A)
+ alias: st(A,B) => statistics(A,B)
+ alias: tr => trace
+ alias: tr(A) => trace(A)
+ alias: tr(A,B,C) => trace(A,B,C)
+ alias: tr(A,B,C,D) => trace(A,B,C,D)
+ alias: tr_shoen => trace_shoen
+ alias: tri => tracing
+ alias: v => value
+ alias: vc => varchk
+ alias: vc(A,B,C) => varchk(A,B,C)
+
+L~d>  alias: sq => X := 2* 2
+
+L~d>  unalias: sq => X := 2* 2
+
+L~d>  Alias expansion: 5 times =>  Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! Exception (5 msec)?  error_queue_length(5): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  display f(X,[a,"s"]): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  operator(":-"): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  add_op(700,xfx, ===): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)? >Syntax error
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  remove_op(700,xfx, ===): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  statistics(on): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  nostatistics: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  default_module shtest: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  cnt(10,X): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  default_module pimos:: listener: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  A ="abcde?? ": Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  Error> lis?? 
+  Info> Illegal argument
+  Data> ali?? (err?? )
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  A = abc?? : Command not found.
+ Error> lis?? 
+  Info> Illegal argument
+  Data> ali?? (err?? )
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  rewrite_depth: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  rewrite_length: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  printenv: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  printenv task: home: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  getenv(task: home,S): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  setenv(my: k,1,S): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  getenv(my: k,S): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  unsetenv(my: k,S): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  remember: on illegal parameter.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  Z = 5: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  forget(Z): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  remember: off illegal parameter.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  display_variables(O,M): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  query(O,M): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  predicates(shtest,cnt,2): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  info(shtest): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  xref([shtest],[work]): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  number(255): Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  out(O),O =[putb("via out/1"),nl,flush(F)]: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  change_nodes: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  change_macro: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  [2,3]: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)?  exit: Command not found.
+ Error> listener_cmd_basic
+  Info> Illegal argument
+  Data> alias_expansion(errors)
+  Node> 0
+    Pe> 0
+ !! --------- (5 msec)? 

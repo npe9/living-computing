@@ -415,6 +415,182 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
   separate windows.
 - Output to a file (`=> file("F")`) stops the run (sh_3).
 
+The subsections below come from a second probe the same day, 2026-12-23
+(binary at 6b4daad3, the same `slim.pkl`). Their sessions are in
+[`docs/shell_probe_2026-12-23b/`](docs/shell_probe_2026-12-23b/), with
+the test modules they load (`shtest.kl1` and the rest, OURS); there
+`run_all.sh NAME` runs one again, and `sessions.txt` gives its `--file`
+arguments. `docs/native_full_support.md` rows 16-52 list each behaviour
+with its manual section.
+
+### Shoen control from your program
+
+A program can run a goal in a shoen of its own and control it
+(HELD, e-shoen.tex): `shoen:execute(Code, ArgV, MinPrio, MaxPrio, Mask,
+Control, Report)`, with `predicate_to_code(module#M, P, A, Code)` and
+`:- with_macro pimos.` at the top of the module. What works here
+(OBSERVED sh1, sh2, sh4, sh5, sh6):
+
+- **Run and report.** Send `[add_resource(0, N), start | C]` on Control.
+  Report gives `resource_added`, `started`, and `terminated` at the end.
+  Send `statistics` then, and `statistics(0, R)` comes back, where R is
+  twice the reductions, including those of goals sent to other nodes
+  with `@node` (sh5: `statistics(0,6016)` for 3 x 1000 steps on nodes
+  1-3).
+- **Exceptions.** A failure, a unification failure, `shoen:raise/3`, or
+  a deadlock inside the shoen comes on Report as
+  `exception(Kind, Info, NewCode, NewArgV)`, e.g.
+  `exception(reduction_failure,{{0,0}, code$work::shtest:fail2/1$1551 ,{2}})`.
+  Bind NewCode and NewArgV to a goal that replaces the failed one, and
+  the shoen goes on to `terminated`. An exception whose tag is not in
+  Mask goes to the outer shoen instead (with Mask 1, the Listener's
+  `Failure>` prompt; sh4).
+- **The resource bound.** With `add_resource(0, 1000)`, a goal that
+  makes many goals stops at the bound and Report says `resource_low`.
+  Send `add_resource` and `allow_resource_report` and it goes on
+  (sh2 `t2f`). With no resource at all, `resource_low` comes before
+  anything runs (sh2 `t10`). A goal that runs as one tail-recursive loop
+  is not stopped by the bound: `cnt(200000, X)` under a bound of 1000
+  ran to the end (`statistics(0,400006)`; sh2). OURS: the emulator
+  checks the bound only when it takes a goal from the queue.
+- **Stop, start, abort.** These work before the goal starts and while
+  the shoen waits at its bound (sh6 `t15`, `t16`: stopped, the bound
+  raised, `statistics(0,1000)` unchanged until `start`). On a shoen
+  that is running they act only after its goals have finished:
+  `fan(17)` (262,143 goals) reported `terminated` before `stopped` or
+  `aborted` (sh3, sh6). OURS, probably the missing ready-queue
+  priorities ("Limits today", and `docs/native_full_support.md` row 20).
+- `shoen:profile/7` **stops the run** (`create_profiling_shoen`, sh4).
+- A call to an undefined module (compiled with `!link_error warning`)
+  **stops the run**: `execute_external: the module field` (sh7).
+
+The collector in `shtest.kl1` (`coll/3`) is a pattern to copy: it
+answers each message, asks for statistics at `terminated`, and closes
+Control, so the Listener's goal always ends.
+
+### Tasks and the general request device
+
+`shoen:raise(pimos_tag#task, general_request, GR)` gives the general
+request device (HELD, e-rsc.tex). On it (OBSERVED tk1-tk5, sy2):
+
+- `execute(Code, ArgV, [resource(0, N), name("k1")], Res)` makes a task;
+  `Res = normal(Control, Report)`. A task starts at once (no `start`).
+  Its report stream works as a shoen's, with `exception/5`. `abort(R)`
+  answers `normal`. `stop` gives `stopped(Reason, Cancel)`: Reason is a
+  stream of atoms (`[my_reason]`; an atom gives `illegal_message_to_PIMOS`,
+  HELD `kernel/task/genRfil.kl1`:1382), and binding Cancel releases it.
+  A task parked at its bound can be stopped, raised and released this
+  way, or aborted (tk6: `stopped`, then after Cancel `terminated`; `abort`
+  gives `aborted`, `terminated`). On a task that is running, the stop
+  comes only after `terminated` (tk4, tk5), as for a shoen; the
+  collector in `tktest.kl1` binds Cancel then too.
+- `id`, `absolute_id`, `connection` (`normal(0)`), `number_of_feps`
+  (`normal(1)`), `setenv`, `getenv`, `unsetenv`, and
+  `status([], task, detail, S)` all answer. `getenv(task:node, _)` is
+  `abnormal`: HELD, PIMOS 3.6 sets `task:io_node`, not `task:node`
+  (`shell/main/comexe.kl1`:345-346 has the `task:node` test commented
+  out in favour of `task:io_node`).
+- `get_std(out)` gives standard output with the buffer protocol:
+  `putb`, `putt`, `putf`, `putl`, `tab`, `nl`, `flush` (io1). Characters
+  are JIS codes: `putc(#"*")` prints `*`; `putc(42)` prints `<002a>`.
+
+### Timers, files and windows from your program
+
+Through the request devices of the general request device (HELD,
+e-iores.tex, e-ioctrl.tex; OBSERVED io1-io5, wm_*, fm_*, dm_*):
+
+| Device | Works | Stops the run |
+|---|---|---|
+| timer | `get_date_time` (`normal(33742,31507)`: day 33742 is 20-May-1993, the stand-in's clock), `get_count`, `where`, `get_time_unit`, `set_time_unit`, `on_after`, `on_at`, `reset/1`; `timer_utility:*` | |
+| file (read) | `open(F, read(R))`, `pathname`, `attributes`, `getb`, `end_of_file`, `prompt`, `ungetb`; `abnormal` for a missing file | open for write, `unload:do` (request 202) |
+| directory | `listing("*.*", L)` | `pathname` (221), `listing("*.kl1")` (237), `delete`, `undelete`, `deleted`, `purge`, `expunge` |
+| window | `create`, `activate`, `set_title`, `putb`, `flush`, `deactivate`, `show`, `set_position(at(X,Y))`, `reshape`, `set_font`, `prompt`; `buffer:interaction_filter` | `beep`, `clear`, `hide`, `select_buffer`, `set_size`, `get_title`, `get_char_size`, `get_position`, `get_font`, `get_buffer_name` |
+| string I/O | | `create` of an ESP class (`create_string_io`; two tried, io2 and lg): the manual's answer for a missing class is `abnormal` |
+
+A window's output comes to the one console (OURS). The pure-KL1
+utilities work: `buffer:character_pool`, `variable:pool2`,
+`variable:wrap` / `unwrap` (io1).
+
+### Atoms, modules and the compiler
+
+OBSERVED pg1, mac1, cp1, cp2, bc1, bc2:
+
+- `atom_table:get_atom`, `get_atom_name`, `intern` work. The atom device
+  is made with `create(^S)` on the atom request device (HELD,
+  `server/atom/atomRfil.kl1`:41; the manual's `atom(^S)` is refused by
+  PIMOS itself, pg1_atomcreate). The module device likewise.
+- `module_table:cache_table` answers `get_default_package`,
+  `get_package_info`, `get_module`, `get_code`, `get_all_modules`;
+  `module_table:dynamic_link(work::pgtest, sq, {7, Y})` binds Y to 49 (pg1: `sq7(49)`).
+  Defining a package from a program is refused or lost
+  (`protection_violation`; cause open, row 37).
+- `compile:compile(["sq2"], O1, O2, S)` and `relink:package` work from a
+  program. At the shell, `compile(["sq2"])` needs
+  `setenv task:package = work` first (the shell's package is `pimos`,
+  protected: `module registration error`), and
+  `compile <= file("cmp.com")` runs a file of compiler commands.
+- PIMOS's macros (`string#"abc"`, `#"x"` = 9080, `~(3 * 4 + 1)`) and a
+  macro module of your own work: `mymac.mac` (one `wrap#` rule) compiled
+  first, then a module with `:- with_macro mymac.` (mac1: `Y = 42`).
+- The compiler's commands `!help`, `!show`, `!message verbose`,
+  `!auto_link off` then `!link`, `!define`, `!describe`, `!verify`,
+  `!parallel`, `!Relink`, `!make` (`nothing to make` after `!compile`),
+  `!alias` / `!unalias`, `!path`, `!link_error warning` work. `!ls`
+  prints nothing, and `!undefine dbg` just after `!define dbg 1` answers
+  `undefined parameter :` (cp1, cp3). `!keep`, `!klb` and `!cd` **stop
+  the run** (files written; a directory's pathname).
+
+### More Listener and inspector commands
+
+Beyond the table in "Listener features" (OBSERVED la, lb, lb2, lc, lf,
+lg, lh, li, lis_*). A command that asks a question (`alias_expansion`
+or `change_nodes` with no argument, `print_depth` in the inspector)
+reads your next line as the answer; so does an `Exception?` prompt.
+A blank line after each command keeps a script in step.
+
+- Work: `G1 ; G2`; a list of event numbers (`[2, 3].`);
+  `prompt("L\!> ")`; `alias(sq, (X := 2 * 2))`, `alias`, `unalias`;
+  `display`, `operator((:-))`, `add_op` / `remove_op`; `default_module`;
+  `print_string_length`, `print_atom_length`; `printenv`, `getenv` /
+  `setenv` / `unsetenv`; `predicates(shtest, cnt, 2)`; `xref`;
+  `number(255)`; `in(I)` and `out(O)` (the Listener's own streams);
+  `take("lis")` (a file given with `--file lis.com`); `def` / `dirs` /
+  `pushd` / `popd`; `spy`, `spying`, `nospy`, `tracing`,
+  `notrace_all`. `suspend.` puts a Listener started with
+  `listener:listener` in the background: `status` shows
+  `1 --> stopped listener: listener` and `fore` brings it back (lh).
+- The inspector (`inspect(T).`): `me`, a number to go down, `up`,
+  `length`, `show T`, `history`, `push_root T`, `list`,
+  `monitored_terms`, `exit` (li).
+- **Stop the run:** `cd.` and `con(h)` (lc, ld: a directory's
+  pathname); `deleted.`, `delete`, `undelete`, `purge`, `expunge`;
+  `Module!Local` calls, e.g. `shtest!c(3, 0, X).`
+  (`module_offset_to_code`, lis_local); `paragraph.` (lg); `out(O).`
+  when `O` is already bound, e.g. remembered from an earlier goal
+  (`illegal_merger_input`, lb3).
+- Do not work: the calculator (`calculator.`) answers
+  `Illegal input!!` to everything, even the manual's own example
+  (calc2); `monitor(S, Name)` shows nothing (no window); `cd(O, ">sys")`
+  gives `>sys not found !!` (lb4); `display_variables(O, M)` with M
+  unbound waits for ever (la).
+
+### Users and system
+
+OBSERVED sy1, sy2, sys1, tune_*:
+
+- The user, group and login devices (`general_request` `user(R)`, then
+  `create(user(U))` and the like) answer `get_uid("pmpsi", _)`
+  (`normal(102)`), `authenticate("pimos", "", _)` (`normal`),
+  `get_login("pimos", _)`. Calls for the super user only answer
+  `abnormal`, as the manual says, and so does `register/3` (a
+  user-defined server): this console always logs in as `pimos`, uid 101
+  (OURS, `ref/pimm/fep.py` `LOGIN`).
+- `system_defined_servers:modules(L)` gives `L = []`.
+- `change_password` prints `Old Password:` and then **stops the run**
+  (the stand-in's `pimos_standard_io_window` answers no flush, 112).
+- `rmonitor`, `pmeter`, `amonitor` **stop the run**:
+  `processor_profile ... is not ported`.
+
 ## Checking that it works, without typing
 
 `demo.py` without `--shell` types the steps above by itself and checks
