@@ -110,7 +110,10 @@ INJECT = {
 # cu_stack_part_off: the boot's reads of a write_stack line's unwritten word
 # change no register, stop or checkpoint cell (all three: 230 stretches equal with --whole,
 # 2026-12-22; f5_cu.md "Injections")
-UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 'cu_stack_part_off'}
+UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 'cu_stack_part_off',
+            # F5 pipeline: no E write met a cell D had read ahead, on the 52 stretches
+            # (f5_pipeline.md "Injections")
+            'pipe_d_snoop_off'}
 
 # F5 pipeline (ref/pu/readme/f5_pipeline.md "Injections"): each a list of
 # (file, old, new) edits.  Those in PIPE_TIMING change cycles, not values:

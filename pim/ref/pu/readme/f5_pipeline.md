@@ -100,9 +100,30 @@ model's (row 16): in the hardware R and S overlap E (owner question 1).
 `pypy3 ref/pu/f5_inject.py NAME ...`, each into a private copy. The value
 injections run on the stretches until one differs; the timing ones
 (`PIPE_TIMING`) on the bounded check, caught when a pinned count of
-`f5_machine.CU_BOUNDED` differs (the timing oracle).
+`f5_machine.CU_BOUNDED` differs (the timing oracle). OBSERVED 2026-12-22 on
+39a13226, the whole table (`--jobs 3`): **69 of 71 as expected**; the two
+others are `cu_flush_off` (its text had moved with the D stage's clear: fixed;
+re-run, caught as before at instruction 4714) and `pipe_d_snoop_off` (below).
 
-(to come)
+| Injection | What | Observed |
+|---|---|---|
+| `pipe_no_load_wait` | a missing forward: the next word runs before the read's answer is in its MDR | caught, stretch 0 (instruction 3) |
+| `pipe_load_wrong_mdr` | the answer forwarded to the other MDR | caught, stretch 0 (instruction 3) |
+| `pipe_f_old_address` | a stage out of order: F reads the WCS at the address before | caught, stretch 0 (a stop at instruction 0) |
+| `pipe_cond_same_word` | the jump on the COND its own word forms (one cycle, not two) | caught, stretch 0 (instruction 12) |
+| `pipe_d_any_pc` | D's bundle taken whatever its address (a wrong prediction kept) | caught, stretch 0 (instruction 4) |
+| `pipe_d_drop_off` | after a redirect, the old address's answers taken as the new one's | caught, stretch 0 (instruction 171) |
+| `dpt_as_ir` | D's second cell the instruction cell | caught, stretch 0 (instruction 45) |
+| `pipe_d_snoop_off` | E's writes not snooped: a bundle read before E wrote its cells kept | NOT caught on the 52: no E write met a cell D had read ahead (as `cu_i_stale_kept`: the boot writes no code it then runs within the window); `--whole` below |
+| `pipe_jump_bubble` | timing: a taken jump costs a bubble | caught by the pins, the last stretch (643,331 -> 733,545 Bluesim cycles; the traced first stretch steps a word and has no bubble) |
+| `pipe_load_late` | timing: a read answered a cycle after the hit | caught by the pins, the first stretch (read stalls 59,033 -> 73,870) |
+| `pipe_no_prefetch` | timing: D does not fetch ahead | caught by the pins, the first stretch (I misses 1,766 -> 1,633) |
+| `pipe_cu_i_first` | timing: the CU serves the I port first | caught by the pins, the first stretch (Bluesim 448,120 -> 449,721) |
+
+The F5 and CU tables on the pipeline (same run): the 44 F5 injections and
+the CU's 9 caught as before; `fama3_row_off`, `cu_timing_only`,
+`cu_i_stale_kept`, `cu_i_stale`, `cu_stack_part_off` and the control `none`
+equal on all 52, as expected. Log: the run's output, summarised here.
 
 ## Open
 

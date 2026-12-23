@@ -128,6 +128,9 @@ nothing injected, is equal on all 52.
 Re-run 2026-12-22 on the machine with the CU (23edecb3), with the CU's own
 14: 60 of 60 as expected, every one of the 44 above caught again
 (`f5_cu.md` "Injections").
+Re-run 2026-12-22 on the pipeline (39a13226, `f5_pipeline.md`
+"Injections"): the 44 caught again, with the CU's and eleven pipeline
+injections.
 Eleven of the 44 are caught only past 191 million: the first instructions
 of the boot alone would not have shown them.
 
