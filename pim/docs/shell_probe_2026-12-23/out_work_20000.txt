@@ -1,4 +1,4 @@
-   0.1s home file where.kl1 (1433 bytes) from <this directory>/where.kl1
+   0.1s home file where.kl1 (1613 bytes) from <this directory>/where.kl1
    0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
 
 You are at the PIMOS shell, on 4 PE threads.  Type a line and press

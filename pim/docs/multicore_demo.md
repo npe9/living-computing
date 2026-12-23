@@ -38,6 +38,21 @@ The rules the model adds, each OURS and each recorded where it lives:
   A goal parked on a stopped shoen is not woken by a hook left over
   from an earlier suspension. The owner decided (2026-12-10) that it is
   to be ported into `pimm.py` (§7 item 7).
+- **S5's re-request** (`src/pe.rs`, a foster parent's `supply_resource`,
+  native only; 2026-12-23). A foster parent that a supply leaves still
+  out of resource (left <= 0) asks its shoen again at once. HELD-SOURCE
+  for the re-request: VPIM `src/functions/f_fp_recv_message.psl.c`
+  (`docs/nonlocal/vpim.tar.Z`), where `f_SupplyFPResource_Sub` calls
+  `f_FPRequestResourceWithoutLock_Sub` when less than
+  `_RSC_ENOUGH_TO_CACHE_UNIT` is left and `f_FPReceiveSupplyResource`
+  then sends `Request_Resource`; the firmware model has the same step
+  (`ref/pimf/shoen.py` `_pk_supply_resource`). OURS: the test, left <= 0
+  rather than VPIM's cache unit, the same test the first request uses.
+  Without it a goal that ran past its resource in one go (a count of
+  40000 on node 1: 75,912 units short, one supply is 65,536) stayed
+  parked for ever and the console went dead. `ref/pimm/pimm_pe.py` still
+  has the old rule (it never meets the case in its own runs, which would
+  hang); porting it is open. The demo's `far` goal checks it.
 - **The heap limit** per PE: `heap_limit` = 24M cells, M6's value, on
   every run. PIMOS's collections run at goal switches. S0's 8M cells
   was tried first. On 8 threads the second compile, after nq13, stopped
@@ -63,9 +78,13 @@ and later runs reuse it.
 
 Options:
 - `--n N`: the number of threads.
-- `--goals cn,nq13,nq12,nq14,mgtp`: the default. With N < 6, `mgtp` is
+- `--goals cn,nq13,nq12,nq14,mgtp,far`: the default. With N < 6, `mgtp` is
   skipped and the run says so, because INSTALL.j's run places its
-  workers on PEs 1-5.
+  workers on PEs 1-5. `far` (2026-12-23, S5's check) compiles
+  `ref/native/far.kl1` and types `far:count(100000, X)@node(1).` and
+  `far:work(4, 100000, R).` (min(N, 4) nodes); it needs N >= 2. On the
+  code before S5 both give no answer: 4 FAIL lines, the same with `--det`
+  (OBSERVED 2026-12-23, `--n 4 --goals cn,far`).
 - `--det`: the deterministic round-robin instead of threads. Run once
   (`--n 2 --goals cn,nq8 --det`, PASS, `92`).
 - `--window FILE`: the console text.
@@ -302,6 +321,7 @@ No `pe_native_*`, `m_native_*` or `pim_demo_*` directory was left in
   - S0's four rules, two of which stand in for the ready-queue
     priorities the model does not have;
   - S4's stale-hook fix;
+  - S5's re-request (its HELD-SOURCE step with an OURS test);
   - the heap limit.
 
   The FEP is the project's stand-in, as in every `pimm.py` run.

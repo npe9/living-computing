@@ -1,42 +1,42 @@
     {dbg sent {'throw': 9, 'unify': 18, 'supply_wtc': 6, 'ready': 6, 'read': 3} nsusp [714, 7, 7, 7] red/PE [417178, 51, 51, 51]}
 
-    [0.378 s on 4 PE threads, 417331 reductions]
+    [0.277 s on 4 PE threads, 417331 reductions]
     {dbg sent {} nsusp [715, 7, 7, 7] red/PE [7397, 0, 0, 0]}
 
-    [0.030 s on 4 PE threads, 7397 reductions]
+    [0.049 s on 4 PE threads, 7397 reductions]
     {dbg sent {} nsusp [865, 7, 7, 7] red/PE [13865, 0, 0, 0]}
 
-    [0.029 s on 4 PE threads, 13865 reductions]
+    [0.050 s on 4 PE threads, 13865 reductions]
     {dbg sent {} nsusp [865, 7, 7, 7] red/PE [1766, 0, 0, 0]}
 
-    [0.021 s on 4 PE threads, 1766 reductions]
+    [0.025 s on 4 PE threads, 1766 reductions]
     {dbg sent {} nsusp [877, 7, 7, 7] red/PE [393561, 0, 0, 0]}
 
-    [0.293 s on 4 PE threads, 393561 reductions]
-    {dbg sent {} nsusp [883, 7, 7, 7] red/PE [128968, 0, 0, 0]}
+    [0.296 s on 4 PE threads, 393561 reductions]
+    {dbg sent {} nsusp [883, 7, 7, 7] red/PE [134174, 0, 0, 0]}
 
-    [0.161 s on 4 PE threads, 128968 reductions]
+    [0.140 s on 4 PE threads, 134174 reductions]
     {dbg sent {} nsusp [716, 7, 7, 7] red/PE [2627, 0, 0, 0]}
 
-    [0.051 s on 4 PE threads, 2627 reductions]
+    [0.041 s on 4 PE threads, 2627 reductions]
     {dbg sent {} nsusp [936, 7, 7, 7] red/PE [28099, 0, 0, 0]}
 
-    [0.075 s on 4 PE threads, 28099 reductions]
+    [0.050 s on 4 PE threads, 28099 reductions]
     {dbg sent {} nsusp [936, 7, 7, 7] red/PE [4014, 0, 0, 0]}
 
-    [0.030 s on 4 PE threads, 4014 reductions]
+    [0.025 s on 4 PE threads, 4014 reductions]
     {dbg sent {} nsusp [936, 7, 7, 7] red/PE [3085, 0, 0, 0]}
 
-    [0.027 s on 4 PE threads, 3085 reductions]
-    {dbg sent {} nsusp [936, 7, 7, 7] red/PE [2048, 0, 0, 0]}
+    [0.025 s on 4 PE threads, 3085 reductions]
+    {dbg sent {} nsusp [936, 7, 7, 7] red/PE [2050, 0, 0, 0]}
 
-    [0.030 s on 4 PE threads, 2048 reductions]
-    {dbg sent {'throw': 1, 'unify': 1, 'supply_wtc': 1, 'ready': 1, 'read': 1, 'answer_value': 1, 'supply_resource': 1, 'release': 1, 'request_resource': 1, 'terminated': 1} nsusp [936, 7, 7, 7] red/PE [4411, 20005, 0, 0]}
+    [0.021 s on 4 PE threads, 2050 reductions]
+    {dbg sent {'throw': 1, 'unify': 1, 'supply_wtc': 1, 'ready': 1, 'read': 1, 'answer_value': 1, 'supply_resource': 1, 'release': 1, 'request_resource': 1, 'terminated': 1} nsusp [936, 7, 7, 7] red/PE [4413, 20005, 0, 0]}
 
-    [0.049 s on 4 PE threads, 24416 reductions]
+    [0.020 s on 4 PE threads, 24418 reductions]
     {dbg sent {} nsusp [936, 7, 7, 7] red/PE [4460, 0, 0, 0]}
 
-    [0.030 s on 4 PE threads, 4460 reductions]
+    [0.023 s on 4 PE threads, 4460 reductions]
     {dbg sent {} nsusp [717, 7, 7, 7] red/PE [2144, 0, 0, 0]}
 
-    [0.030 s on 4 PE threads, 2144 reductions]
+    [0.025 s on 4 PE threads, 2144 reductions]

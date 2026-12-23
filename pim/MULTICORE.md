@@ -263,31 +263,41 @@ At the Listener (OBSERVED par4, par1):
 | `where:go(L).` (one goal per node) | `L = [{0,4},{1,4},{2,4},{3,4}]` | `L = [{0,1}]` |
 | `current_node(C, T)@node(2).` | `C = 2`, `T = 4` (lis_node) | |
 | `where:work(4, 10000, R).` (count to 10000 on each node) | `R = [{0,10000},{1,10000},{2,10000},{3,10000}]` (work) | |
+| `where:count(40000, X)@node(1).` (one long goal on node 1) | `X = {1,40000}`, 44,418 reductions (work_40000; 30000 and 50000 too, and 50000 with `--det`) | |
+| `where:work(4, 1000000, R).` | `R = [{0,1000000},{1,1000000},{2,1000000},{3,1000000}]`, 4,004,443 reductions in 0.38 s (par4) | |
 
 Things that do not work yet:
 
 - **`@node(K)` with K not below N stops the run:** `Unimplemented
   'Goal@node(4) of 4 nodes: range_overflow, not modelled'` (par4_node8,
   par1). Take the node count from `current_node`.
-- **A long goal on another node never finishes.** `count(30000,
-  X)@node(1)` gives `X = {1,30000}`. `count(40000, X)@node(1)` gives
-  nothing, and the console is dead (work_20000 ... work_50000). So do
-  `work(2, 100000, R)` and `work(4, 100000, R)` (work, par4). The same
-  happens with `--det` (work_50000det), so it is not a thread race.
-  13 queens is not affected (nq13: `73712`, 153,117,247 reductions,
-  11.9 s on 4 threads at load ~90). Per-line counters (dbg20k, dbg50k):
-  in both cases PE 1 asks for resource once and gets it. In the 50000
-  case PE 1 does all 50,004 reductions, so the count finishes. But the
-  answer is never sent back (no `unify`, no `terminated`), and one more
-  goal stays suspended on PE 1. Cause open; probably OURS, since the
-  emulator's resource and termination rules are its own
-  (`docs/multicore_demo.md` "S0's four rules").
+Fixed on 2026-12-23: **a long goal on another node never finished.**
+Before the fix, `count(30000, X)@node(1)` answered but
+`count(40000, X)@node(1)`, `work(2, 100000, R)` and `work(4, 100000, R)`
+gave nothing and left the console dead, with or without `--det`. The
+cause was OURS, in the emulator's foster parent (the stand-in for the
+goal's task on the remote PE). The goal came with 4096 units of resource,
+and `c/3` counts in one goal, so the whole count (about 2 units a
+reduction) was charged at once. At 40,000 the foster parent was 75,912
+units short; one supply (65,536) left it still short, its goals stayed
+parked, and nothing asked again. Now it asks again while it is short,
+as VPIM's `f_SupplyFPResource_Sub` does (HELD-SOURCE,
+`vpim/src/functions/f_fp_recv_message.psl.c`; rule S5 in
+`docs/multicore_demo.md`). `demo.py`'s `far` goal checks it on every run.
+
 - **Two more cases leave the console dead.** `set node = 1` then `cn`
   prints nothing (setnode1). `where:show@node(3).` prints its line, then
   the Listener never comes back (lis_node). The counters show
   `exception` messages between PEs and goals left suspended on the
-  remote PE (dbg_setnode1, dbg_lis_node). Cause open. Placement alone
-  works (`current_node(C,T)@node(2).` above).
+  remote PE (dbg_setnode1, dbg_lis_node). Cause open, and it is not
+  the resource fix above: in both cases every foster parent still has
+  resource and none has goals parked, and the fix changes nothing. The
+  goals on the remote PE raise PIMOS's `raise` exception (number 16,
+  tags 100 and 4000 hex) from inside the foster parent, which goes home
+  as `%exception`. Then 69 more goals (setnode1) or 6 more (lis_node)
+  wait on variables that nothing binds. Placement alone works
+  (`current_node(C,T)@node(2).` above), and so does a remote goal with
+  no I/O.
 
 ### Errors
 
@@ -421,6 +431,19 @@ printed:
 On a quieter machine (load 8-35), the same run took 2.4 s for 13
 queens and 14.2 s for 14 queens.
 
+Since 2026-12-23 the run ends with the `far` goals: a count to 100,000
+on node 1, and on nodes 0-3 at once. They check the fix for long goals
+on other nodes (see "Parallelism"). A run that day (`python3`, load
+22-36) printed:
+
+    nq13     drive    3.899 s  answer 73712
+    nq12     drive    0.544 s  answer 14200
+    nq14     drive   22.965 s  answer 365596
+    mgtp     drive    0.237 s  answer unsat
+    far1     drive    0.049 s  answer X ={1,100000}
+    farN     drive    0.070 s  answer R =[{0,100000},{1,100000},{2,100000},{3,100000}]
+    demo: PASS (N = 16, 13 steps, 35.9 s in all)
+
 ## How fast
 
 These are 13-queens times, drive only. The emulator is the same in
@@ -452,11 +475,10 @@ No tuning has been done yet.
   not from a cold boot of the hardware. The boot from that checkpoint
   to `Shell>>` takes about 0.4 s. A whole start, with Python and
   `slim.pkl`, takes 2-3 s on 4 threads and about 7 s on 16.
-- A goal sent to another PE with `@node(K)` that runs longer than
-  about 35,000 reductions never answers, and the console goes dead
-  (see "What you can do at `Shell>>`", Parallelism). 13 queens is not
-  affected. This is a bug, most likely in our emulator, and is being
-  worked on.
+- Two cases still leave the console dead: `where:show@node(3).`, a
+  goal on another PE that prints, and any job after `set node = 1` (see "What you can do at `Shell>>`", Parallelism). The
+  cause is open. Long computations on other PEs work; the bug where
+  they hung past about 35,000 reductions was fixed on 2026-12-23.
 - PIM/m's ready-queue priorities are not modelled. Four small scheduling
   rules stand in for them, and `docs/multicore_demo.md` lists each one.
   The answers are fixed by the programs. Reduction counts and MGTP/N's

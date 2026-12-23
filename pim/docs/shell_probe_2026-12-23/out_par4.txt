@@ -1,4 +1,4 @@
-   0.1s home file where.kl1 (1433 bytes) from <this directory>/where.kl1
+   0.1s home file where.kl1 (1613 bytes) from <this directory>/where.kl1
    0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
 
 You are at the PIMOS shell, on 4 PE threads.  Type a line and press
@@ -72,7 +72,7 @@ CURRENT DIRECTORY : >sys>user>pmpsi
 
 [4]  L =[{0,4},{1,4},{2,4},{3,4}]
  14 reductions
- 0 msec
+ 1 msec
 
 [5]  L =[caller(0,4),{0,4},{1,4},{2,4},{3,4}]
  14 reductions
@@ -82,4 +82,14 @@ CURRENT DIRECTORY : >sys>user>pmpsi
  827 reductions
  4 msec
 
-[7] 
+[7]  R =[{0,100000},{1,100000},{2,100000},{3,100000}]
+ 400021 reductions
+ 1 msec
+
+[8]  R =[{0,1000000},{1,1000000},{2,1000000},{3,1000000}]
+ 4000021 reductions
+ 1 msec
+
+[9] Shell>> Current node   = 0
+Number of node = 4
+Shell>> 
