@@ -78,6 +78,11 @@ pub fn has_mail(m: &Machine) -> bool {
 
 fn attention_check(sh: &Shared) {
     if let Some(p) = attention_file() {
+        // the console that started this server is gone (killed, so its
+        // pipe is never read again while a goal spins): end the server
+        if std::os::unix::process::parent_id() == 1 {
+            std::process::exit(3);
+        }
         if std::fs::remove_file(p).is_ok() {
             ATTENTION.store(true, SeqCst);
             sh.net.request(0, FetchReq { g: ATTENTION_REQ, from: 0 });

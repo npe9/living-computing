@@ -226,6 +226,7 @@ pub fn blank_arc(st: Arc<Static>, size: u32, mem: Vec<u64>, hp: u32) -> Machine 
         blt_count: 0,
         slit: false,
         yields: 0,
+        rotate: false,
         goal_waits: 0,
         scsi_waiting: vec![],
         scsi_commands: 0,

@@ -219,7 +219,7 @@ def run(argv):
     if 'mgtp' in goals and n < MGTP_PES and '--shell' not in argv:
         say('mgtp skipped: INSTALL.j\'s run places workers on PEs 1..5, so it needs %d PEs (N = %d)' % (MGTP_PES, n))
         goals.remove('mgtp')
-    if '--shell' in argv:
+    if '--shell' in argv and not det:
         # the attention key (row 3): the server leaves SIGINT to us and
         # watches a file for it (pe_native.Server, src/threads.rs)
         os.environ['PE_NATIVE_ATTENTION'] = '1'
@@ -446,13 +446,21 @@ def shell(blob, loaded, n, quota, heap, det):
     # server's attention file, and the server's PE 0 then polls the FEP
     # (src/threads.rs attention_check); at the prompt, it marks the FEP
     # and the System is driven with nothing typed, so it is polled at
-    # once.  Ctrl-D or `quit` ends the session; Ctrl-\ kills it.
+    # once.  Ctrl-D or `quit` ends the session; Control-C twice within
+    # 1.5 s (OURS) ends it too, as does Ctrl-\.  With --det no server
+    # thread watches for the key, so Control-C there ends the session.
     at_prompt = [False]
+    last_int = [0.0]
 
     class AttentionKey(Exception):
         pass
 
     def on_int(_sig, _frm):
+        now = time.time()
+        if now - last_int[0] < 1.5 or not d.srv.attn:
+            sys.stderr.write('\n    [Control-C twice: the session ends]\n')
+            raise KeyboardInterrupt()
+        last_int[0] = now
         d.dev.attention_pending = True
         if at_prompt[0]:
             raise AttentionKey()
@@ -476,12 +484,18 @@ def shell(blob, loaded, n, quota, heap, det):
                 sys.stderr.write('    [the run stopped; quitting]\n')
                 return 1
             continue
+        except KeyboardInterrupt:
+            return 130
         except EOFError:
             print()
             break
         if line.strip() == 'quit':
             break
-        if not show([line]):
+        try:
+            ok = show([line])
+        except KeyboardInterrupt:
+            return 130
+        if not ok:
             sys.stderr.write('    [the run stopped; quitting]\n')
             return 1
     return 0

@@ -1,0 +1,27 @@
+compile
+!package work
+klicshim
+where
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 60>
+default_package(work).
+<wait [2] 60>
+where:loop.
+<sleep 8>
+<^C>
+<wait Interruption 120>
+h
+<sleep 3>
+
+<sleep 6>
+<^C>
+<wait Interruption 120>
+a
+<sleep 3>
+X = after_loop.
+<wait after_loop 60>
+exit.
+<wait Shell>> 60>
+quit

@@ -51,11 +51,20 @@ pub static ATTENTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicB
 /// the interactive console (demo.py --shell; PIMNATIVE_ATTN set, row 3,
 /// OURS): a PE busy in one goal still takes interrupts.  Every 65,536
 /// instructions it looks: PE 0 polls the FEP when the attention key is
-/// pending, or every 2^20 instructions (the FEP's replies came to the
-/// real machine as interrupts, not only when it was idle); any PE with
-/// goals woken or packets waiting sets `slit`, and its next `execute`
-/// becomes an enqueue of the same goal (Machine::yield_goal), so the
-/// goals woken (PIMOS's, a stop or an abort of the shoen) run.
+/// pending, and from then until it is next idle it `rotate`s.  Any PE
+/// with goals woken (mwh, mq) or packets waiting sets `slit`, and its
+/// next `execute` becomes an enqueue of the same goal (Machine::
+/// yield_goal), so the goals woken (PIMOS's attention handling, a stop
+/// or an abort of the shoen) run.  Rotating, the yielded goal goes to
+/// the tail of the ready queue, so the goals those made ready run too
+/// (without it, observed 2026-12-23: no ' ?? Interruption'); otherwise
+/// to its head, and the ready queue's order is the usual one.
+/// Only after the key: with the yield's condition also "any goal
+/// ready" and the rotation on all the time, a compile after
+/// exception(5) at Shell>> ended "Deadlock detected !!" in outp.kl1
+/// convert_register_number/2, under --det deterministically at the
+/// 263rd rotation -- an order dependence in ref/native not yet found
+/// (native_full_support.md row 3).
 /// INFERENCE: PIM/m checked an interrupt flag at each reduction; the
 /// firmware's exact rule is not read.  Off for every other run, so the
 /// oracle runs and their traces are unchanged.
@@ -181,6 +190,7 @@ pub struct Machine {
     /// interactive(): an interrupt is pending; yields made (OURS)
     pub slit: bool,
     pub yields: u64,
+    pub rotate: bool,
     pub goal_waits: u64,
     pub scsi_waiting: Vec<ScsiCmd>,
     pub scsi_commands: u64,
@@ -1126,6 +1136,7 @@ impl Machine {
         }
         let g = self.pick()?;
         if g == 0 {
+            self.rotate = false;
             return Ok(false);
         }
         let load = self.load;
@@ -1273,12 +1284,12 @@ impl Machine {
     pub fn interrupt_check(&mut self) -> R<()> {
         use std::sync::atomic::Ordering::SeqCst;
         if self.pe_no() == 0 {
-            let attn = ATTENTION.swap(false, SeqCst);
-            if attn || self.steps & 0xfffff == 0 {
+            if ATTENTION.swap(false, SeqCst) {
                 self.scsi_poll()?;
+                self.rotate = true;
             }
         }
-        if self.mwh != 0 || self.mq != 0 || self.rq != 0 || crate::threads::has_mail(self) {
+        if self.mwh != 0 || self.mq != 0 || crate::threads::has_mail(self) {
             self.slit = true;
         }
         Ok(())
@@ -1297,9 +1308,10 @@ impl Machine {
         let args: Vec<W> = self.reg[..n].to_vec();
         let rq0 = self.rq;
         let g = self.record(READY, target, &args, None)?;
-        if rq0 != 0 {
+        if rq0 != 0 && self.rotate {
             // to the tail of the ready queue (at most 100,000 goals
-            // down), so every goal ready now runs before it again
+            // down), so the goals PIMOS's woken goals made ready run
+            // before it again
             self.rq = rq0;
             let mut t = rq0;
             for _ in 0..100_000 {

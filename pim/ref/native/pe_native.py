@@ -123,7 +123,16 @@ class Server:
     def close(self):
         try:
             self.proc.stdin.close()
-            self.proc.wait()
+            if self.attn:
+                # an interactive server may be busy in a goal, never
+                # reading its stdin: wait a little, then kill it
+                try:
+                    self.proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    self.proc.kill()
+                    self.proc.wait()
+            else:
+                self.proc.wait()
         except Exception:
             pass
         shutil.rmtree(self.dir, ignore_errors=True)
