@@ -392,7 +392,7 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 | `remember.`, `value.`, `forget.` | work; remembered variables are marked `^X` (lis_rem2) |
 | `list.` | asks `(^X,^Y )?` and reads your next line as the answer; an empty line leaves it (lis_rem2) |
 | `last_error.` | shows the last error again and waits at ` !! Exception[1.2]:`; an empty line leaves it (lis_lasterr). Typed goals there give `Command not found` (err2) |
-| `date.` | `20-May-1993 Thursday 00:00:31`. OURS: the stand-in's clock is fixed at that date (`ref/pimm/fep.py`:242-251) |
+| `date.` | `20-May-1993 Thursday 00:00:31`. OURS: the stand-in's clock is fixed at that date (`ref/pimm/fep.py` DATE) |
 | `pwd.`, `environment.`, `info(where).` | work |
 | `listing("*.kl1", F).`, `cd(D).`, `pwd.`, `delete(W).`, `deleted.`, `undelete(W).`, `purge.`, `expunge.`, `attributes(F).` | work (lis_ls, files2, ld, lc, le, lb4). The Listener prints a directory with the node in front, `PSI::>sys>user>pmpsi` (OURS; the manual's sample shows none, see "Your files") |
 | `inspect(T).` | works: the inspector prompt `f(a,[1,2],"str")>`; `me` shows the elements, a number goes down, `up`, `exit` (lis_insp) |

@@ -13,7 +13,8 @@ PIMOS 3.6 is ICOT's, unchanged; every change is in the stand-in (OURS).
 - `run.sh NAME N [--file F ...]` runs one with a fresh, empty home
   (`--home`, a new directory under `$TMPDIR`, removed afterwards);
   `run_all.sh [NAME ...]` runs the list in `sessions.txt` with their
-  `--file`s. Local paths in the outputs are written `<repo>`, `<tmp>`, `~`.
+  `--file`s. Local paths in the outputs are written `<repo>`, `<tmp>`, `~`,
+  and the session's home `<home>`.
 - Run with `M5_CACHE=~/pim-checkpoints/pimos36-slim-c05ec9cb.pkl` (the
   released `slim.pkl`), 4 PE threads, ref/native built at this commit.
 
@@ -51,7 +52,7 @@ reason, row 13), `files1`, `files2` (a tour of the file commands).
 | files2 | at the Listener: `delete`, `deleted.`, `undelete`, `purge.`, `expunge.`, `attributes`, then `rmdir` and `ls("w*")` (`no match w*`) |
 | io1_dirpath | `pathname/1` on a directory device: `normal("PSI::>sys>user>pmpsi")` |
 | dm_* | the directory device messages: `delete("zz*")` abnormal (nothing to delete), `deleted("*.*")` abnormal (none), `undelete` and `purge` normal, `expunge` normal (e-ioctrl.tex 800-842) |
-| ld, lc, le, lb4 | the Listener's `cd.`, `cd(O2, ">sys")`, `pushd.`, `popd.`, `listing`, `attributes`, `deleted.`, `def`/`con`, `pwd(D)` |
+| ld, lc, le, lb4 | (le's last three lines, after `exit.` typed at `Shell>>`, which ends the top shell, get 0 reductions: the script's own end, not a stop) the Listener's `cd.`, `cd(O2, ">sys")`, `pushd.`, `popd.`, `listing`, `attributes`, `deleted.`, `def`/`con`, `pwd(D)` |
 | lis_delete etc. | `delete("zz_nothing.x").` gives `delete: Abnormal!!`; `undelete(..)` `undelete: Abnormal!!` (the Listener asks `deleted` first); `purge.`, `expunge.` answer quietly |
 | cp1, cp2, cp3 | the compiler's `!ls` lists the directory (row 41); `!keep` writes `compile.param.1`, `!klb sq2` writes `sq2.klb.1`; `!cd`, `!pwd` |
 | pg1 | `unload` writes `pgtest.sav.1` (kept as raw JIS: it is not text) |

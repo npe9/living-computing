@@ -44,6 +44,12 @@ as EUC-JP, the inverse of longrun_ipl.home_bytes.  If that would not
 give the same bytes back, the file is kept as the raw JIS bytes behind
 an `ESC $ B` (the ISO-2022 designation of JIS X 0208), and read back so.
 
+Dates.  A written file's modification time on the host is set to the
+FEP's clock (fep_time: fep.py's DATE, 20-May-1993, and the time of day
+304 answers), so attributes (222) agree with PIMOS's own clock, as the
+served files' 20-May-93 do.  A file put on the host by hand keeps its
+own date.
+
 Wildcards (the manual names them, e-ioctrl.tex 788-842, and gives no
 syntax; the PSI's directory class is not held).  `*` stands for any run
 of characters, periods included; anything else stands for itself, case
@@ -169,6 +175,15 @@ def pattern(text):
     return re.compile(''.join('.*' if c == '*' else re.escape(c) for c in text) + r'\Z', re.S)
 
 
+def fep_time(ticks):
+    """The FEP's clock (fep.py DATE, 20-May-1993, and the time of day
+    from the machine's clock, Fep.ticks in 1/16 msec, as 304 answers) as
+    a host time, for a written file's modification time: so attributes
+    (222) give the date PIMOS's own clock has, and a source written now
+    is not older than the modules compiled before it."""
+    return time.mktime((1993, 5, 20, 0, 0, 0, 0, 0, -1)) + ((ticks // 16) % 86400000) / 1000.0
+
+
 def stamp(t):
     lt = time.localtime(t)
     return ('%02d-%s-%02d' % (lt.tm_mday, _MONTHS[lt.tm_mon - 1], lt.tm_year % 100),
@@ -189,6 +204,7 @@ class FepFs:
         self.dirs = {}          # device id -> the directory's components (204, 205)
         self.writing = {}       # device id -> [host path, SIMPOS pathname, bytes]
         self.written = []       # host paths written, in order
+        self.ticks = 0          # the FEP's clock at the request (fep_time)
 
     # ---- paths ----------------------------------------------------------
     def comps(self, path):
@@ -327,6 +343,8 @@ class FepFs:
         p = self.host(comps, '%s.%d' % (stem, v))
         with open(p, 'wb') as f:
             f.write(jis_to_text(bytes(data)))
+        t = fep_time(0)     # the served files' 20-May-93 00:00:00
+        os.utime(p, (t, t))
         with open(self.host(comps, GONE), 'a') as f:
             f.write(stem + '\n')
         return p
@@ -359,6 +377,8 @@ class FepFs:
     def save(self, w):
         with open(w[0], 'wb') as f:
             f.write(jis_to_text(bytes(w[2])))
+        t = fep_time(self.ticks)
+        os.utime(w[0], (t, t))
 
     # ---- directories ----------------------------------------------------
     def mkdir(self, path):
@@ -440,6 +460,7 @@ class FepFs:
         as before)."""
         cmd, n = msg[0], len(msg)
         N, AB = fepm.NORMAL, fepm.ABNORMAL
+        self.ticks = getattr(fep, 'ticks', 0)
         if cmd in (fepm.READ_OPEN, WRITE_OPEN, fepm.APPEND_OPEN, fepm.DIRECTORY, MAKE_DIRECTORY) \
                 and n == 5 and not fep.known(dev) and isinstance(msg[4], bytes):
             # {Id, Code, Node, User, Password, Path} (file_dvc.kl1 23-39,

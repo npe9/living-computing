@@ -83,6 +83,16 @@ OURS, each for want of the FEP's own code:
     to a unit with no device, 0-5, with Result = completion code 8
     (no_status), NO_DEVICE: a choice about the lost built-in, not the
     FEP (Fep.command cites the source).
+  - (2026-12-23, native_full_support rows 5 and 6) 114 ungetb on a
+    window: {Id, 1}, the string shown and put in front of the next
+    getl's line (UNGETB); and, when the Fep is given fs= (a
+    fep_fs.FepFs, OURS: ref/native/demo.py gives one), the user's files
+    and directories on the host: write_open (202), append_open on a
+    `>` path, putb/flush/pathname/close on them, make_directory (205),
+    directory (204) on any directory, a directory's pathname (221),
+    listing_all (237) with wildcards, delete (231), undelete (232),
+    purge (233), expunge (235), deleted_all (238), kill (239); see
+    fep_fs.py.  Without fs every one of these but 114 raises as before.
 Anything else (another unit or LUN, another CDB, another command)
 raises FepError: nothing is guessed.
 

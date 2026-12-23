@@ -159,6 +159,11 @@ def main():
         check('write again', write(f, 42, HOME + '>note.txt', 'two\n'))
         check('read newest', read(f, 43, HOME + '>note.txt') == 'two\n')
         check('read version 1', read(f, 43, HOME + '>note.txt.1') == 'one\n')
+        f.ticks = 16 * (3600 * 1000 + 2000)     # the FEP's clock: 01:00:02
+        write(f, 42, HOME + '>dated.txt', 'x\n')
+        req(f, 43, 201, b'', 0, 0, J(HOME + '>dated.txt'))
+        check('dated by the FEP clock', fepm.unjis(req(f, 43, 222)[1]).split('\n')[2:4] == ['20-May-93', '01:00:02'])
+        req(f, 43, 60)
         check('on the host as text', open(os.path.join(root, 'sys/user/pmpsi/note.txt.2'), 'rb').read() == b'two\n')
         check('append', write(f, 44, HOME + '>note.txt', 'more\n', code=203)
               and read(f, 43, HOME + '>note.txt') == 'two\nmore\n')
