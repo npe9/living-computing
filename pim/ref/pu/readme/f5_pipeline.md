@@ -74,6 +74,13 @@ ref/pu at all 229 checkpoints and at the stop** (200,226,415 instructions,
 the devices; the console ends `Good luck!`, `Shell>> `), 4,743 s in the
 simulator.
 
+Again on the final code (39a13226's Bluespec, the dereference 2 cycles a
+pointer; run 2026-12-22, 6,109 s): **PASS** at all 229 checkpoints and the
+stop, **2,687,992,344 Bluesim cycles, 2.456 a microinstruction**; R and S
+646,569,770 (was 658,520,353); read stalls 279,563,613; the CU's counts
+equal to the table's but 463,531,099 cycles waited on. The table is
+fb045fc4's.
+
 | Count, the whole boot | F5 CU (before) | pipeline |
 |---|---|---|
 | Bluesim cycles | 9,352,568,837 | 2,699,324,440 |
