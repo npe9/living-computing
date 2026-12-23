@@ -235,8 +235,6 @@ def run(argv):
     for p in ('nq13', 'nq12'):
         P = s0.PROGRAMS[p]
         lr.add_home_file(P['port'] + '.kl1', s0.port_text(P, inject == 'answer').encode('latin-1'))
-    with open(FAR, 'rb') as f:
-        lr.add_home_file('far.kl1', f.read())
     m6.serve()
     for path in [argv[i + 1] for i, a in enumerate(argv) if a == '--file']:
         # a KL1 file of the user's own, served as HOME>name (this run only)
@@ -248,6 +246,11 @@ def run(argv):
         say('home file %s (%d bytes) from %s' % (os.path.basename(path), len(raw), path))
     if '--shell' in argv:
         return shell(blob, loaded, n, quota, heap, det)
+    if 'far' in goals:
+        # the far goals' module, served only when they run (so --shell's
+        # home directory and `ls` are unchanged)
+        with open(FAR, 'rb') as f:
+            lr.add_home_file('far.kl1', f.read())
     say('PIM/m on multi-core: N = %d PE %s, quota %d, heap_limit %d cells a PE; goals %s; load %.1f' % (
         n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', quota, heap,
         ','.join(goals), os.getloadavg()[0]))
