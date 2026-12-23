@@ -40,10 +40,10 @@ Sessions that keep a failed first form of a call, each now its own predicate:
 
 Session groups:
   sh1-sh7      shoen control (shtest, shtest2)
-  tk1-tk5      tasks, general request device (tktest)
+  tk1-tk6      tasks, general request device (tktest)
   io1-io5, wm_*, fm_*, dm_*   I/O (iotest)
   pg1*, mac1   program management, macros
-  cp1, cp2, bc1, bc2   the compiler's ! commands, batch compile
+  cp1-cp3, bc1, bc2   the compiler's ! commands, batch compile
   la-lh, li, lis_*, calc2   Listener and inspector commands
   sy1, sy2, sys1   users, groups, login, servers, change_password
   tune_*       Performance Meter (rmonitor, pmeter, amonitor)

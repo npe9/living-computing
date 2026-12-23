@@ -4,6 +4,6 @@ tktest
 !exit
 listener
 default_package(work).
-tktest:k2p.
+tktest:k2p(12).
 exit.
 quit

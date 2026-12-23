@@ -5,7 +5,7 @@
 % e-task.tex (the task's control and report streams).
 :- with_macro pimos.
 :- module tktest.
-:- public k2r/1, k2p/1, k2s/1, q1/1, q2/1, k1/2, k2/1, k3/1, k4/2, k5/1, out1/0, cnt/2, fan/1,
+:- public k6/1, k7/1, k2r/1, k2p/1, k2s/1, q1/1, q2/1, k1/2, k2/1, k3/1, k4/2, k5/1, out1/0, cnt/2, fan/1,
           fail2/1, nop/0.
 
 cnt(N, X) :- true | c(N, 0, X).
@@ -170,3 +170,39 @@ k2rb([stopped(Reason, Cancel)|_], C, R) :- true |
     Reason = my_reason, Cancel = go, C = [], R = [stopped].
 otherwise.
 k2rb([M|Rep], C, R) :- true | R = [M|R1], k2rb(Rep, C, R1).
+
+% ---- k6(R): a task parked at its resource bound (fan(14), 1000): stop
+% it, read its status while stopped, raise the bound, then release it by
+% binding CancelVar; read on to terminated.
+k6(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(fan, 1, Code),
+    GR = [execute(Code, {14}, [resource(0, 1000), name("k6")], Res)],
+    k6a(Res, R).
+k6a(normal(C, Rep), R) :- true | k6b(Rep, C, R).
+k6b([resource_low|Rep], C, R) :- true |
+    R = [resource_low|R1], C = [stop|C1], k6b(Rep, C1, R1).
+k6b([stopped(Rs, Cn)|Rep], C, R) :- true |
+    Rs = [my_reason], C = [status([], task, detail, S), statistics|C1],
+    R = [stopped|R1], k6c(S, Cn, Rep, C1, R1).
+otherwise.
+k6b([M|Rep], C, R) :- true | R = [M|R1], k6b(Rep, C, R1).
+k6c(S, Cn, Rep, C, R) :- wait(S) |
+    R = [status_while_stopped(S)|R1], k6d(Cn, Rep, C, R1).
+k6d(Cn, [statistics(H, L)|Rep], C, R) :- true |
+    R = [statistics_while_stopped(H, L)|R1],
+    C = [add_resource(0, 100000000)|C1], Cn = go, coll(Rep, C1, R1).
+otherwise.
+k6d(Cn, [M|Rep], C, R) :- true | R = [M|R1], k6d(Cn, Rep, C, R1).
+
+% ---- k7(R): abort/1 on a task parked at its resource bound.
+k7(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(fan, 1, Code),
+    GR = [execute(Code, {14}, [resource(0, 1000), name("k7")], Res)],
+    k7a(Res, R).
+k7a(normal(C, Rep), R) :- true | k7b(Rep, C, R).
+k7b([resource_low|Rep], C, R) :- true |
+    R = [resource_low, abort(A)|R1], C = [abort(A)|C1], coll(Rep, C1, R1).
+otherwise.
+k7b([M|Rep], C, R) :- true | R = [M|R1], k7b(Rep, C, R1).

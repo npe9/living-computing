@@ -1,4 +1,4 @@
-   0.1s home file tktest.kl1 (7459 bytes) from docs/shell_probe_2026-12-23b/tktest.kl1
+   0.1s home file tktest.kl1 (9032 bytes) from docs/shell_probe_2026-12-23b/tktest.kl1
    0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
 
 You are at the PIMOS shell, on 4 PE threads.  Type a line and press
@@ -49,7 +49,7 @@ CURRENT DIRECTORY : >sys>user>pmpsi
 
 [6]  R =[x(1000),terminated,statistics_started,statistics(0,2006)]
 
-[7]  R =[exception(reduction_failure,{{0,0}, code$work::tktest:fail2/1$1244 ,{2}}),terminated,statistics_started,statistics(0,10)]
+[7]  R =[exception(reduction_failure,{{0,0}, code$work::tktest:fail2/1$1523 ,{2}}),terminated,statistics_started,statistics(0,10)]
 
 [8]  R =[resource_low,resource_added,resource_report_allowed,terminated,statistics_started,statistics(0,16384)]
 

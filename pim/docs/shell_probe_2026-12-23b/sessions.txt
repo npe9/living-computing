@@ -78,3 +78,5 @@ wm_setpos 4 iotest.kl1
 wm_setsize 4 iotest.kl1
 wm_show 4 iotest.kl1
 bc2 4 sq2.kl1
+tk6 4 tktest.kl1
+cp3 4 sq2.kl1,cmp.com

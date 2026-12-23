@@ -425,7 +425,7 @@ Control, Report)`, with `predicate_to_code(module#M, P, A, Code)` and
 - **Exceptions.** A failure, a unification failure, `shoen:raise/3`, or
   a deadlock inside the shoen comes on Report as
   `exception(Kind, Info, NewCode, NewArgV)`, e.g.
-  `exception(reduction_failure,{{0,0},code$work::shtest:fail2/1$797,{2}})`.
+  `exception(reduction_failure,{{0,0}, code$work::shtest:fail2/1$1551 ,{2}})`.
   Bind NewCode and NewArgV to a goal that replaces the failed one, and
   the shoen goes on to `terminated`. An exception whose tag is not in
   Mask goes to the outer shoen instead (with Mask 1, the Listener's
@@ -444,7 +444,7 @@ Control, Report)`, with `predicate_to_code(module#M, P, A, Code)` and
   that is running they act only after its goals have finished:
   `fan(17)` (262,143 goals) reported `terminated` before `stopped` or
   `aborted` (sh3, sh6). OURS, probably the missing ready-queue
-  priorities ("Parallelism", and `docs/native_full_support.md` row 20).
+  priorities ("Limits today", and `docs/native_full_support.md` row 20).
 - `shoen:profile/7` **stops the run** (`create_profiling_shoen`, sh4).
 - A call to an undefined module (compiled with `!link_error warning`)
   **stops the run**: `execute_external: the module field` (sh7).
@@ -464,12 +464,17 @@ request device (HELD, e-rsc.tex). On it (OBSERVED tk1-tk5, sy2):
   answers `normal`. `stop` gives `stopped(Reason, Cancel)`: Reason is a
   stream of atoms (`[my_reason]`; an atom gives `illegal_message_to_PIMOS`,
   HELD `kernel/task/genRfil.kl1`:1382), and binding Cancel releases it.
-  If the task ends first, `stopped/2` still comes after `terminated`
-  (tk3-tk5); the collector in `tktest.kl1` binds its Cancel then too.
+  A task parked at its bound can be stopped, raised and released this
+  way, or aborted (tk6: `stopped`, then after Cancel `terminated`; `abort`
+  gives `aborted`, `terminated`). On a task that is running, the stop
+  comes only after `terminated` (tk4, tk5), as for a shoen; the
+  collector in `tktest.kl1` binds Cancel then too.
 - `id`, `absolute_id`, `connection` (`normal(0)`), `number_of_feps`
   (`normal(1)`), `setenv`, `getenv`, `unsetenv`, and
   `status([], task, detail, S)` all answer. `getenv(task:node, _)` is
-  `abnormal`: HELD, PIMOS 3.6 sets `task:io_node`, not `task:node`.
+  `abnormal`: HELD, PIMOS 3.6 sets `task:io_node`, not `task:node`
+  (`shell/main/comexe.kl1`:345-346 has the `task:node` test commented
+  out in favour of `task:io_node`).
 - `get_std(out)` gives standard output with the buffer protocol:
   `putb`, `putt`, `putf`, `putl`, `tab`, `nl`, `flush` (io1). Characters
   are JIS codes: `putc(#"*")` prints `*`; `putc(42)` prints `<002a>`.
@@ -481,7 +486,7 @@ e-iores.tex, e-ioctrl.tex; OBSERVED io1-io5, wm_*, fm_*, dm_*):
 
 | Device | Works | Stops the run |
 |---|---|---|
-| timer | `get_date_time` (`normal(33742,31203)`: 20-May-1993, the stand-in's clock), `get_count`, `where`, `get_time_unit`, `set_time_unit`, `on_after`, `on_at`, `reset/1`; `timer_utility:*` | |
+| timer | `get_date_time` (`normal(33742,31507)`: day 33742 is 20-May-1993, the stand-in's clock), `get_count`, `where`, `get_time_unit`, `set_time_unit`, `on_after`, `on_at`, `reset/1`; `timer_utility:*` | |
 | file (read) | `open(F, read(R))`, `pathname`, `attributes`, `getb`, `end_of_file`, `prompt`, `ungetb`; `abnormal` for a missing file | open for write, `unload:do` (request 202) |
 | directory | `listing("*.*", L)` | `pathname` (221), `listing("*.kl1")` (237), `delete`, `undelete`, `deleted`, `purge`, `expunge` |
 | window | `create`, `activate`, `set_title`, `putb`, `flush`, `deactivate`, `show`, `set_position(at(X,Y))`, `reshape`, `set_font`, `prompt`; `buffer:interaction_filter` | `beep`, `clear`, `hide`, `select_buffer`, `set_size`, `get_title`, `get_char_size`, `get_position`, `get_font`, `get_buffer_name` |
@@ -501,7 +506,7 @@ OBSERVED pg1, mac1, cp1, cp2, bc1, bc2:
   PIMOS itself, pg1_atomcreate). The module device likewise.
 - `module_table:cache_table` answers `get_default_package`,
   `get_package_info`, `get_module`, `get_code`, `get_all_modules`;
-  `module_table:dynamic_link(work::pgtest, sq, {7, Y})` gives `Y = 49`.
+  `module_table:dynamic_link(work::pgtest, sq, {7, Y})` binds Y to 49 (pg1: `sq7(49)`).
   Defining a package from a program is refused or lost
   (`protection_violation`; cause open, row 37).
 - `compile:compile(["sq2"], O1, O2, S)` and `relink:package` work from a
@@ -514,8 +519,11 @@ OBSERVED pg1, mac1, cp1, cp2, bc1, bc2:
   first, then a module with `:- with_macro mymac.` (mac1: `Y = 42`).
 - The compiler's commands `!help`, `!show`, `!message verbose`,
   `!auto_link off` then `!link`, `!define`, `!describe`, `!verify`,
-  `!parallel`, `!Relink`, `!make`, `!link_error warning` work. `!ls`
-  prints nothing. `!keep` and `!klb` **stop the run** (they write files).
+  `!parallel`, `!Relink`, `!make` (`nothing to make` after `!compile`),
+  `!alias` / `!unalias`, `!path`, `!link_error warning` work. `!ls`
+  prints nothing, and `!undefine dbg` just after `!define dbg 1` answers
+  `undefined parameter :` (cp1, cp3). `!keep`, `!klb` and `!cd` **stop
+  the run** (files written; a directory's pathname).
 
 ### More Listener and inspector commands
 
@@ -564,7 +572,7 @@ OBSERVED sy1, sy2, sys1, tune_*:
   (OURS, `ref/pimm/fep.py` `LOGIN`).
 - `system_defined_servers:modules(L)` gives `L = []`.
 - `change_password` prints `Old Password:` and then **stops the run**
-  (no `pimos_standard_io_window` device in the stand-in).
+  (the stand-in's `pimos_standard_io_window` answers no flush, 112).
 - `rmonitor`, `pmeter`, `amonitor` **stop the run**:
   `processor_profile ... is not ported`.
 
