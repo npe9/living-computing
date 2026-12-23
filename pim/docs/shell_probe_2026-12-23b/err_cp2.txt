@@ -1,0 +1,21 @@
+
+    [0.440 s on 4 PE threads, 417331 reductions]
+
+    [0.051 s on 4 PE threads, 13835 reductions]
+
+    [0.025 s on 4 PE threads, 1796 reductions]
+
+    [0.022 s on 4 PE threads, 1106 reductions]
+
+    [0.025 s on 4 PE threads, 1389 reductions]
+
+    [0.048 s on 4 PE threads, 4470 reductions]
+
+    [0.047 s on 4 PE threads, 1399 reductions]
+
+    [0.050 s on 4 PE threads, 2254 reductions]
+
+    [0.047 s on 4 PE threads, 1635 reductions]
+
+    [0.074 s on 4 PE threads, 9104 reductions; stop: raised ['FepError', "device 45: request [202, b'', b'#p#m#p#s#i', b'', b'!d#s#y#s!d#u#s#e#r!d#p#m#p#s#i!d#s#q#2!%#k#l#b']"]]
+    [the run stopped; quitting]

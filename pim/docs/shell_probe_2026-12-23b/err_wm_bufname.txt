@@ -1,0 +1,21 @@
+
+    [0.271 s on 4 PE threads, 417331 reductions]
+
+    [0.048 s on 4 PE threads, 13835 reductions]
+
+    [0.031 s on 4 PE threads, 1796 reductions]
+
+    [0.380 s on 4 PE threads, 524856 reductions]
+
+    [0.071 s on 4 PE threads, 2605 reductions]
+
+    [0.077 s on 4 PE threads, 28084 reductions]
+
+    [0.021 s on 4 PE threads, 3961 reductions]
+
+    [0.025 s on 4 PE threads, 3248 reductions]
+
+    [0.023 s on 4 PE threads, 3279 reductions]
+
+    [0.023 s on 4 PE threads, 4050 reductions; stop: raised ['FepError', 'device 44: request [146]']]
+    [the run stopped; quitting]

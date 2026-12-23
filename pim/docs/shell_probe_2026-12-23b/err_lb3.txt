@@ -1,0 +1,15 @@
+
+    [0.305 s on 4 PE threads, 417331 reductions]
+
+    [0.050 s on 4 PE threads, 28065 reductions]
+
+    [0.022 s on 4 PE threads, 2877 reductions]
+
+    [0.020 s on 4 PE threads, 157 reductions]
+
+    [0.023 s on 4 PE threads, 3427 reductions]
+
+    [0.023 s on 4 PE threads, 157 reductions]
+
+    [0.025 s on 4 PE threads, 3067 reductions; stop: raised ['Unimplemented', "merger input bound to (2, 72110): illegal_merger_input, the firmware's exception path not decoded"]]
+    [the run stopped; quitting]

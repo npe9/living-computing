@@ -1,0 +1,22 @@
+compile
+!package work
+pgtest
+mactest
+!exit
+listener
+default_package(work).
+print_depth(6).
+print_length(30).
+pgtest:at1(R).
+pgtest:at2(R).
+pgtest:md1(R).
+pgtest:md2(R).
+pgtest:md3(R).
+pgtest:md4(R).
+pgtest:pk1(R).
+mactest:mac(R).
+pgtest:lib1(R).
+sq2:sq(9, Y).
+pgtest:lib2(R).
+exit.
+quit

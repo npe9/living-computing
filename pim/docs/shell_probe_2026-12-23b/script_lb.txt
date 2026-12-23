@@ -1,0 +1,38 @@
+compile
+!package work
+shtest
+!exit
+listener
+default_package(work).
+remember.
+
+Z = 5.
+
+value.
+
+forget(Z).
+
+display_variables(O, used).
+
+query(O, no).
+
+predicates(shtest, cnt, 2).
+
+info(shtest).
+
+number(255).
+
+out(O), O = [putb("via out/1"), nl, flush(F)].
+
+change_nodes.
+
+change_macro.
+
+errors.
+
+[2, 3].
+
+xref([shtest], [work]).
+
+exit.
+quit

@@ -1,0 +1,20 @@
+compile
+!package work
+sytest
+!exit
+listener
+default_package(work).
+print_depth(6).
+print_length(20).
+sytest:us1(R).
+
+sytest:gr1(R).
+
+sytest:lg1(R).
+
+sytest:io1(R).
+
+sytest:sv1(R).
+
+exit.
+quit

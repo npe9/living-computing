@@ -1,0 +1,15 @@
+
+    [0.470 s on 4 PE threads, 417331 reductions]
+
+    [0.069 s on 4 PE threads, 28065 reductions]
+
+    [0.052 s on 4 PE threads, 3177 reductions]
+
+    [0.050 s on 4 PE threads, 3730 reductions]
+
+    [0.028 s on 4 PE threads, 157 reductions]
+
+    [0.054 s on 4 PE threads, 2142 reductions]
+
+    [0.026 s on 4 PE threads, 9034 reductions; stop: raised ['FepError', "device 36: io(112, b'') on pimos_standard_io_window"]]
+    [the run stopped; quitting]

@@ -1,0 +1,26 @@
+% shtest2: an undefined module called inside a shoen (OURS test module,
+% 2026-12-23b), kept apart from shtest in case the link refuses it.
+:- with_macro pimos.
+:- module shtest2.
+:- public t17/1, nomod/0, nop/0.
+nop :- true | true.
+code(P, A, C) :- true | predicate_to_code(module#shtest2, P, A, C).
+% ---- t17(R): a call to an undefined module inside a shoen.
+nomod :- true | shtest_no_such_module:p(1).
+t17(R) :- true |
+    code(nomod, 0, Code),
+    shoen:execute(Code, {}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 1000000), start | C1], coll(Rep, C1, R).
+coll([terminated|Rep], C, R) :- true |
+    R = [terminated|R1], C = [statistics|C1], colls(Rep, C1, R1).
+coll([exception(K, I, NC, NA)|Rep], C, R) :- true |
+    R = [exception(K, I)|R1], code(nop, 0, NC), NA = {},
+    coll(Rep, C, R1).
+coll([], C, R) :- true | R = [closed], C = [].
+otherwise.
+coll([M|Rep], C, R) :- true | R = [M|R1], coll(Rep, C, R1).
+colls([statistics(H, L)|_], C, R) :- true |
+    R = [statistics(H, L)], C = [].
+colls([], C, R) :- true | R = [closed], C = [].
+otherwise.
+colls([M|Rep], C, R) :- true | R = [M|R1], colls(Rep, C, R1).
