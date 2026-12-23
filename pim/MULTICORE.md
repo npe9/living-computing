@@ -295,7 +295,12 @@ as VPIM's `f_SupplyFPResource_Sub` does (HELD-SOURCE,
   goals on the remote PE raise PIMOS's `raise` exception (number 16,
   tags 100 and 4000 hex) from inside the foster parent, which goes home
   as `%exception`. Then 69 more goals (setnode1) or 6 more (lis_node)
-  wait on variables that nothing binds. Placement alone works
+  wait on variables that nothing binds. A lead, not a finding: these
+  two lines are the only ones probed so far that run S0's merger rules
+  (a merger input or tail meeting a cell of another PE, OURS,
+  `docs/multicore_demo.md`), on the remote PE and on PE 0; the working
+  remote lines (go, all, show, work) never do (path counters,
+  2026-12-23). Placement alone works
   (`current_node(C,T)@node(2).` above), and so does a remote goal with
   no I/O.
 
