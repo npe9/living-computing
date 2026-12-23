@@ -1,0 +1,54 @@
+compile
+!package work
+klicshim
+where
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 120>
+default_package(work).
+<wait [2] 60>
+X := 1 / 0.
+<wait Exception ( 60>
+
+<wait [3] 60>
+X = ok1.
+<wait ok1 60>
+X := a + 1.
+<wait Exception ( 60>
+
+<sleep 2>
+X = ok2.
+<wait ok2 60>
+where:bad_node(P).
+<wait node 60>
+<sleep 3>
+
+<sleep 2>
+X = ok3.
+<wait ok3 60>
+where:loop.
+<sleep 6>
+<^C>
+<wait Interruption 120>
+a
+<sleep 3>
+X = ok4.
+<wait ok4 120>
+where:w(X).
+<sleep 6>
+<^C>
+<wait Interruption 120>
+g
+<sleep 8>
+<^C>
+<wait Interruption 120>
+a
+<sleep 3>
+X = ok5.
+<wait ok5 120>
+exit.
+<wait Shell>> 60>
+cn
+<wait Number 60>
+quit

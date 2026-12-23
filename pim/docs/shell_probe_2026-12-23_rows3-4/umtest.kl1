@@ -1,0 +1,48 @@
+% umtest: rows 23 and 45 of docs/native_full_support.md (OURS test
+% modules, 2026-12-23). Compile with `!link_error warning`: um calls a
+% module that does not exist and a predicate um2 does not have.
+:- module um2.
+:- public x/0.
+x :- true | true.
+
+:- module um.
+:- public a/0, b/0, c/1, d/0.
+% a: a module that does not exist; b: a predicate um2 does not have
+a :- true | shtest_no_such_module:p(1).
+b :- true | um2:nope(1, 2).
+% c(X): both calls as goals beside another
+c(X) :- true | shtest_no_such_module:p(X), um2:nope(X, 2), X = 1.
+% d: a merger input bound to an atom (illegal_merger_input)
+d :- true | merge(I, O), I = bad, O = _.
+
+:- with_macro pimos.
+:- module umsh.
+:- public t/2, nop/0.
+% t(G, R): G (a, b or d of module um) in a shoen; R the report stream,
+% each exception answered with nop/0, an illegal merger input's new
+% input closed with []
+nop :- true | true.
+t(G, R) :- true |
+    predicate_to_code(module#um, G, 0, Code),
+    shoen:execute(Code, {}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 1000000), start | C1], coll(Rep, C1, R).
+coll([terminated|Rep], C, R) :- true |
+    R = [terminated|R1], C = [statistics|C1], colls(Rep, C1, R1).
+coll([exception(illegal_merger_input, I, NC, NA)|Rep], C, R) :-
+    vector_element(I, 3, NI) |
+    NI = [], R = [exception(illegal_merger_input, I)|R1],
+    predicate_to_code(module#umsh, nop, 0, NC), NA = {},
+    coll(Rep, C, R1).
+otherwise.
+coll([exception(K, I, NC, NA)|Rep], C, R) :- true |
+    R = [exception(K, I)|R1],
+    predicate_to_code(module#umsh, nop, 0, NC), NA = {},
+    coll(Rep, C, R1).
+coll([], C, R) :- true | R = [closed], C = [].
+otherwise.
+coll([M|Rep], C, R) :- true | R = [M|R1], coll(Rep, C, R1).
+colls([statistics(H, L)|_], C, R) :- true |
+    R = [statistics(H, L)], C = [].
+colls([], C, R) :- true | R = [closed], C = [].
+otherwise.
+colls([M|Rep], C, R) :- true | R = [M|R1], colls(Rep, C, R1).

@@ -126,6 +126,7 @@ WINDOW_ANSWERED = (126, 127, 130, 132, 141, 142, 143, PUTB, FLUSH)  # reshape_by
 SET_SIZE, SET_POSITION = 120, 124
 WINDOW_PLACED = {SET_SIZE: 1, SET_POSITION: 3}
 ABORTED = 6                        # fep#aborted (pimos.vmac)
+CONTROL_C = 3                      # fep#control_c = fep#attention (pimos.vmac:20)
 # Text as the PSI keeps it: 16-bit JIS X 0208, two bytes a character,
 # the high byte first (fep_services.md 7.5): the letters and digits in
 # row 23, the punctuation of asm/psdpim.py's table in row 21
@@ -410,6 +411,7 @@ class Fep:
             # getl: held, as the window's 110, until the next typed line
             # (Fep.idle answers it [1, LINE], the form of 620's reply)
             self.held[dev] = 'getl'
+            self.last_getl = dev
             return None
         if name == PMETER:
             # rmonitor.esp execute/4 (above, PMETER): "" to every command
@@ -480,6 +482,9 @@ class Fep:
             self.packet(data)
             return 0, b''
         if op == RECEIVE and lun == self.RECEIVE_LUN and direction == 2 and clen == length:
+            if getattr(self, 'attention_pending', False):
+                self.attention_pending = False
+                self.attention()
             if not self.replies:
                 return None
             if self.lag and not self.lagged:
@@ -496,6 +501,28 @@ class Fep:
             return 0, out
         raise FepError('command %s on LUN %d, direction %d, length %d'
                        % (cdb.hex(), lun, direction, length))
+
+    def attention(self):
+        """The attention key (Control-C) pressed at the console (row 3
+        of docs/native_full_support.md).  HELD, the reply's form: a
+        packet whose status is fep#control_c (3) is the device's
+        attention, not an answer, and the request it comes during stays
+        owed (bios/fep_module/scsi_fep.kl1 573-577 str8_to_msg1 makes it
+        {DevID, attention}; fep_rcvr.kl1 75-80 receive_value binds the
+        device's attention line and keeps its Receive queue).  OURS: the
+        device is the console's, the one whose getl (110, a window's or
+        the standard-I/O window's 620 io) is held now, else the last one
+        to ask a getl; the reply is queued after any already owed.
+        Called when attention_pending is set (by demo.py --shell's
+        SIGINT handler), at the next RECEIVE.  False if no console
+        device has asked a getl yet."""
+        held = [d for d, k in sorted(self.held.items()) if k == 'getl']
+        dev = held[0] if held else getattr(self, 'last_getl', None)
+        if dev is None:
+            return False
+        self.attentions = getattr(self, 'attentions', 0) + 1
+        self.answer(dev, [CONTROL_C])
+        return True
 
     def answer(self, dev, reply):
         """Queue a reply packet for the device."""
@@ -649,6 +676,7 @@ class Fep:
         if cmd == GETL and dev in self.windows and dev not in self.held:
             # held until a scripted line (fep_services.md 7.5)
             self.held[dev] = 'getl'
+            self.last_getl = dev
             return None
         if cmd == CLOSE and len(msg) == 1 and (dev in self.strio or dev in self.windows):
             # fep_services.md 6.10: one reply [1]

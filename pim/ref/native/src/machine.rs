@@ -22,9 +22,69 @@ pub enum Exc {
     Fep(String),
     Budget(String),
     Fatal(String),
+    /// A body built-in's exception (row 4 of docs/native_full_support.md,
+    /// OURS carrier): raised inside a built-in's function, turned into
+    /// the firmware's report by Machine::builtin (blt_raise).  `text` is
+    /// the refusal it was before, used if it escapes a built-in.
+    Blt { num: u32, pos: BltPos, text: String },
+}
+
+/// Where a built-in exception's Pos slot comes from: a given 1-origin
+/// operand position, the position of the operand holding this word,
+/// or no Pos slot (the firmware formats without one: excpt_tbl.kl1
+/// 44-55, integer_overflow, integer_zero_division,
+/// invalid_floating_point_operation, arity_mismatch, and the forms of
+/// range_overflow / out_of_bounds without a position)
+#[derive(Debug, Clone, Copy)]
+pub enum BltPos {
+    At(u32),
+    Of(W),
+    No,
 }
 
 pub type R<T> = Result<T, Exc>;
+
+/// the console's attention key is pending (row 3, OURS; set by
+/// threads.rs attention_check): PE 0 polls its waiting SCSI commands
+pub static ATTENTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// the interactive console (demo.py --shell; PIMNATIVE_ATTN set, row 3,
+/// OURS): a PE busy in one goal still takes interrupts.  Every 65,536
+/// instructions it looks: PE 0 polls the FEP when the attention key is
+/// pending, and from then until it is next idle it `rotate`s.  Any PE
+/// with goals woken (mwh, mq) or packets waiting sets `slit`, and its
+/// next `execute` becomes an enqueue of the same goal (Machine::
+/// yield_goal), so the goals woken (PIMOS's attention handling, a stop
+/// or an abort of the shoen) run.  Rotating, the yielded goal goes to
+/// the tail of the ready queue, so the goals those made ready run too
+/// (without it, observed 2026-12-23: no ' ?? Interruption'); otherwise
+/// to its head, and the ready queue's order is the usual one.
+/// Only after the key: with the yield's condition also "any goal
+/// ready" and the rotation on all the time, a compile after
+/// exception(5) at Shell>> ended "Deadlock detected !!" in outp.kl1
+/// convert_register_number/2, under --det deterministically at the
+/// 263rd rotation -- an order dependence in ref/native not yet found
+/// (native_full_support.md row 3).
+/// HELD-SOURCE (VPIM, ICOT's PSL model of the PIM firmware): the event
+/// flags are tested at every proceed and execute, and the handler runs
+/// external interrupts (the SPC, i.e. the SCSI to the FEP; the timer;
+/// network packets) and other PEs' signals there, the current goal
+/// pushed back when it must give way (`vpim/src/interpreter/
+/// klb_control.psl.c` 66-67, 126-129, 175-185; `functions/
+/// f_event_handler_main.psl.c` f_SlitCheck_Sub).  OURS: the look every
+/// 65,536 instructions in place of the flags, execute only, and the
+/// tail rotation in place of PIM/m's priorities.  Off for every other
+/// run, so the oracle runs and their traces are unchanged.
+pub fn interactive() -> bool {
+    static P: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *P.get_or_init(|| std::env::var("PIMNATIVE_ATTN").map(|x| !x.is_empty()).unwrap_or(false))
+}
+
+/// raise built-in exception `num` (word.rs EXC_*) from inside a
+/// built-in's function
+pub fn blt_exc<T>(num: u32, pos: BltPos, text: impl Into<String>) -> R<T> {
+    Err(Exc::Blt { num, pos, text: text.into() })
+}
 
 pub fn unimpl<T>(s: impl Into<String>) -> R<T> {
     Err(Exc::Unimpl(s.into()))
@@ -132,6 +192,12 @@ pub struct Machine {
     pub steps: u64,
     pub reductions: u64,
     pub builtin_waits: u64,
+    /// built-in exceptions reported (row 4; OURS counter, not in a snapshot)
+    pub blt_count: u64,
+    /// interactive(): an interrupt is pending; yields made (OURS)
+    pub slit: bool,
+    pub yields: u64,
+    pub rotate: bool,
     pub goal_waits: u64,
     pub scsi_waiting: Vec<ScsiCmd>,
     pub scsi_commands: u64,
@@ -550,7 +616,7 @@ impl Machine {
     pub fn set_element(&mut self, s: W, i: i64, e: i64) -> R<W> {
         let (size, mut elems) = self.string(s)?;
         if !(0 <= i && i < elems.len() as i64) {
-            return unimpl(format!("built-in exception: string index {}", i));
+            return blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(2), format!("built-in exception: string index {}", i));
         }
         let mask: u64 = (1u64 << size) - 1;
         elems[i as usize] = ((e as u64) & mask) as u32;
@@ -560,7 +626,7 @@ impl Machine {
     pub fn element(&self, s: W, i: i64) -> R<W> {
         match self.string_element(s, i)? {
             Some(e) => Ok(w(INT, e)),
-            None => unimpl(format!("built-in exception: string index {}", i)),
+            None => blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(2), format!("built-in exception: string index {}", i)),
         }
     }
 
@@ -861,8 +927,75 @@ impl Machine {
         Ok(ws)
     }
 
-    pub fn builtin_exception(&mut self, num: u32, pos: u32, pc: u32, argv: &[Option<W>]) -> R<Vec<W>> {
+    /// Machine::builtin's half of a built-in exception (row 4, OURS
+    /// plumbing for the firmware's report): ArgV is the operands in the
+    /// instruction's register order, an input as the dereferenced word,
+    /// an output as a fresh variable the output register gets too
+    /// (builtin_exception); Pos from BltPos, an operand position 1-origin
+    /// (excpt_tbl.kl1 42-43 "Pos is 1 origin").  BltPos::Of(x) is the
+    /// first input holding x; if none does (x came from inside an
+    /// argument, a vector's element), the first input (INFERENCE).
+    /// Returns the output words.  With no shoen running (the IPL's own
+    /// code) it stays the refusal it was.
+    pub fn blt_raise(&mut self, num: u32, pos: BltPos, text: String, operands: &[u32], dirs: &[u8],
+                     vals: &[W]) -> R<Vec<W>> {
+        if self.shoen == 0 {
+            return unimpl(text);
+        }
+        let pc = match self.pc {
+            Some(p) => p,
+            None => return unimpl(text),
+        };
+        let mut argv = vec![];
+        let mut k = 0;
+        let mut found = None;
+        let mut first_in = None;
+        for (idx, (r, d)) in operands.iter().zip(dirs.iter()).enumerate() {
+            if *d == b'i' {
+                let x = vals[k];
+                k += 1;
+                if first_in.is_none() {
+                    first_in = Some(idx as u32 + 1);
+                }
+                if let BltPos::Of(bad) = pos {
+                    if found.is_none() && x == bad {
+                        found = Some(idx as u32 + 1);
+                    }
+                }
+                argv.push(Some(x));
+            } else if *d == b'o' {
+                argv.push(None);
+            } else {
+                argv.push(Some(self.reg[*r as usize]));
+            }
+        }
+        let p = match pos {
+            BltPos::At(p) => Some(p),
+            BltPos::Of(_) => Some(found.or(first_in).unwrap_or(1)),
+            BltPos::No => None,
+        };
+        self.blt_count += 1;
+        self.builtin_exception(num, p, pc, &argv)
+    }
+
+    /// the Mod and Offs slots of a built-in exception at pc: the module
+    /// holding it and the offset (builtin_site); for a built-in resumed
+    /// from its stub (asm/pimm_stubs.py, the stand-in for the firmware's
+    /// D-code), Mod is DCODE_MODULE, a module word in area 0 (value not
+    /// negative), which PIMOS takes for D-code: excpt_tbl.kl1
+    /// get_builtin_name/5 names the built-in `unknown` (495-503),
+    /// modutil.kl1 get_predicate_info/6 names the caller
+    /// firm::'D-Code' (495-501).  Offs: the stub cell, 1-origin (OURS)
+    pub fn blt_site(&self, pc: u32, num: u32) -> R<(u32, u32)> {
+        if self.st.image_cells <= pc && (pc as usize) < self.st.code.len() {
+            return Ok((DCODE_MODULE, pc - self.st.image_cells + 1));
+        }
         let (a, m) = self.builtin_site(pc, num)?;
+        Ok((m, a.wrapping_sub(m)))
+    }
+
+    pub fn builtin_exception(&mut self, num: u32, pos: Option<u32>, pc: u32, argv: &[Option<W>]) -> R<Vec<W>> {
+        let (m, offs) = self.blt_site(pc, num)?;
         let mut outs = vec![];
         let mut words = vec![];
         for x in argv {
@@ -880,10 +1013,38 @@ impl Machine {
         for (k, x) in words.iter().enumerate() {
             self.put(av + k as u32, *x)?;
         }
-        self.exception(num, 1u64 << (16 + num), vec![
-            Slot::W(w(INT, pos)), Slot::W(w(MOD, m)), Slot::W(w(INT, a - m)),
-            Slot::W(w(VECT0 + 2 * words.len() as u32, av))])?;
+        let mut slots = vec![];
+        if let Some(p) = pos {
+            slots.push(Slot::W(w(INT, p)));
+        }
+        slots.extend([Slot::W(w(MOD, m)), Slot::W(w(INT, offs)),
+                      Slot::W(w(VECT0 + 2 * words.len() as u32, av))]);
+        self.exception(num, 1u64 << (16 + num), slots)?;
         Ok(outs)
+    }
+
+    /// an external call to a module or predicate that is not there
+    /// raises exception 7 (instr.rs `external`, row 23): Info {Mod,
+    /// Offs, {First, ArgV}}, the Pe added by `exception`
+    pub fn undefined_call(&mut self, pc: u32, first: &[W], arity: u32, args: Option<&[W]>) -> R<()> {
+        let (md, offs) = self.blt_site(pc, EXC_UNDEFINED)?;
+        let av: Vec<W> = match args {
+            Some(a) => a.to_vec(),
+            None => self.reg[..arity as usize].to_vec(),
+        };
+        let f = self.alloc(first.len() as u32)?;
+        for (k, x) in first.iter().enumerate() {
+            self.put(f + k as u32, *x)?;
+        }
+        let a = self.alloc(av.len().max(1) as u32)?;
+        for (k, x) in av.iter().enumerate() {
+            self.put(a + k as u32, *x)?;
+        }
+        let pair = self.alloc(2)?;
+        self.put(pair, w(VECT0 + 2 * first.len() as u32, f))?;
+        self.put(pair + 1, w(VECT0 + 2 * av.len() as u32, a))?;
+        self.exception(EXC_UNDEFINED, 1u64 << (16 + EXC_UNDEFINED),
+                       vec![Slot::W(w(MOD, md)), Slot::W(w(INT, offs)), Slot::W(w(VECT0 + 4, pair))])
     }
 
     pub fn builtin_site(&self, pc: u32, num: u32) -> R<(u32, u32)> {
@@ -1006,6 +1167,7 @@ impl Machine {
         }
         let g = self.pick()?;
         if g == 0 {
+            self.rotate = false;
             return Ok(false);
         }
         let load = self.load;
@@ -1103,6 +1265,9 @@ impl Machine {
             if self.steps > limit {
                 return runtime("step limit");
             }
+            if self.steps & 0xffff == 0 && self.multi && interactive() {
+                self.interrupt_check()?;
+            }
             self.pc = Some(pc);
             let c = self.cell(pc);
             let (t, v) = (c.t, c.v);
@@ -1144,6 +1309,56 @@ impl Machine {
                 Next::Jump(p) => pc = p,
             }
         }
+    }
+
+    /// interactive(): the look every 65,536 instructions (OURS)
+    pub fn interrupt_check(&mut self) -> R<()> {
+        use std::sync::atomic::Ordering::SeqCst;
+        if self.pe_no() == 0 {
+            if ATTENTION.swap(false, SeqCst) {
+                self.scsi_poll()?;
+                self.rotate = true;
+            }
+        }
+        if self.mwh != 0 || self.mq != 0 || crate::threads::has_mail(self) {
+            self.slit = true;
+        }
+        Ok(())
+    }
+
+    /// execute to `target` with `slit` set: the goal enqueued (READY,
+    /// its arguments the registers) and this reduction ended, as an
+    /// enqueue then a proceed (interactive(), OURS)
+    pub fn yield_goal(&mut self, target: u32) -> R<Next> {
+        self.slit = false;
+        let h = self.get(self.load.wrapping_add(target).wrapping_sub(2));
+        if h.t != PREDH {
+            return Ok(Next::Jump(target));
+        }
+        let n = (h.v >> 24) as usize;
+        let args: Vec<W> = self.reg[..n].to_vec();
+        let rq0 = self.rq;
+        let g = self.record(READY, target, &args, None)?;
+        if rq0 != 0 && self.rotate {
+            // to the tail of the ready queue (at most 100,000 goals
+            // down), so the goals PIMOS's woken goals made ready run
+            // before it again
+            self.rq = rq0;
+            let mut t = rq0;
+            for _ in 0..100_000 {
+                let nx = self.get(t + G_LINK).v;
+                if nx == 0 {
+                    break;
+                }
+                t = nx;
+            }
+            let after = self.get(t + G_LINK);
+            self.put(g + G_LINK, after)?;
+            self.put(t + G_LINK, w(INT, g))?;
+        }
+        self.yields += 1;
+        self.ev(|| "E yield".into());
+        Ok(Next::Done)
     }
 
     pub fn guard_fail(&self) -> R<Next> {
@@ -1231,7 +1446,10 @@ impl Machine {
             }
         }
         if wait.is_empty() {
-            let res = f(self, &vals)?;
+            let res = match f(self, &vals) {
+                Err(Exc::Blt { num, pos, text }) => self.blt_raise(num, pos, text, operands, dirs, &vals)?,
+                r => r?,
+            };
             for (r, x) in outs.iter().zip(res.iter()) {
                 self.set_reg(*r, *x);
             }
@@ -1711,14 +1929,14 @@ impl Machine {
 
     pub fn need_int(&self, x: W) -> R<i64> {
         if x.k() != INT {
-            return unimpl(format!("built-in exception: not an integer: {}", x.repr()));
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::Of(x), format!("built-in exception: not an integer: {}", x.repr()));
         }
         Ok(signed(x.v))
     }
 
     pub fn need_string(&self, x: W) -> R<(u32, Vec<u32>)> {
         if x.k() != STRG {
-            return unimpl(format!("built-in exception: not a string: {}", x.repr()));
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::Of(x), format!("built-in exception: not a string: {}", x.repr()));
         }
         self.string(x)
     }

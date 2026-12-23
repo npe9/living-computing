@@ -171,17 +171,16 @@ Two things can end your session early.
   It prints `stop: raised [...]` on stderr, then
   `[the run stopped; quitting]`, and `demo.py` exits. Start again.
   The things that do this are marked "stops the run" below.
-- **The console goes dead.** PIMOS is waiting, and no message comes. The
-  prompt does not come back, and each line you type shows
-  `[... 0 reductions]` on stderr. Nothing typed at PIMOS can bring it
-  back here. The manual's way out is the attention key (Control-C,
-  HELD, e-shell.tex:316-318, e-listener.tex:658-690). This console has
-  no attention key (OURS: the FEP stand-in never sends an unsolicited
-  reply, `docs/fep_services.md`:465, "No reply is ever unsolicited").
-  Type `quit` and start again. `quit` works whenever the bracketed
-  line has come back, because `demo.py` reads it and never passes it to
-  PIMOS. While a goal is still running (see "Long runs"), only
-  Control-C ends the session.
+- **The console goes dead.** PIMOS is waiting, and no message comes,
+  or a goal runs on and never ends. The prompt does not come back.
+  Press Control-C: it is PIMOS's attention key (HELD, e-shell.tex:316-318,
+  e-listener.tex:658-690), and since 2026-12-23 it reaches PIMOS (see
+  "Long runs and Control-C"). At the Listener it asks
+  ` ?? Interruption (N msec): `, and `a` then Return aborts the goal;
+  at the shell it stops the job. Control-C twice within 1.5 s ends the
+  session (OURS), as do Ctrl-D and `quit` at the prompt. With `--det`
+  there is no attention key, and Control-C ends the session.
+  The cases that are still dead even so are marked below.
 
 A session is cheap. With `slim.pkl` it reaches `Shell>>` in 2-3 s on
 4 threads, and in about 7 s on 16 (OBSERVED empty1, empty16).
@@ -235,7 +234,7 @@ each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
 | `usage`, `usage(M)` | a module's usage text (e-shutil.tex:168-200) | works for `usage`, `echo`, `ls`, `xref`; `usage(cn)`: `Usage not found!!` (shell2, sh_15) |
 | `xref` | cross reference (`utils/xref.kl1`) | prints its usage (sh_7) |
 | `varchk` | checks a source file's variables (e-shutil.tex:312-370) | works: `varchk`, `where`, `!exit` checked `where.kl1` (varchk) |
-| `exception`, `exception(N)` | ICOT's exception test menu (`utils/exception.kl1`) | 9, 10 and 11 are reported (see "Errors"); 13 (merger deadlock) **kills the console**; 5 (zero division) **stops the run** (exc, exc5, sh_16) |
+| `exception`, `exception(N)` | ICOT's exception test menu (`utils/exception.kl1`) | 9, 10 and 11 are reported (see "Errors"); 5 (zero division) is reported and the job aborted (since 2026-12-23, rows3-4 exc5); 13 (merger deadlock) is not reported, and the console waits until you press Control-C, which lists the job `stopped` (rows3-4 exc) |
 | `prof:go(G)` | the profiler (`utils/prof.kl1`) | **stops the run**: `Unimplemented create_profiling_shoen` (sh_8). OURS: not modelled |
 | `versions`, `console` | held source with a public `go/0` (`utils/versions.kl1`, `utils/console.kl1`) | `Module not found !! ( versions:go )` (basic1), `Predicate not found !! ( console:go )` (sh_24): not usable in the loaded system |
 | `exit` | ends the shell (e-shell.tex:325-327) | not tried at the top-level shell |
@@ -280,11 +279,13 @@ as VPIM's `f_SupplyFPResource_Sub` does (HELD-SOURCE,
 `vpim/src/functions/f_fp_recv_message.psl.c`; rule S5 in
 `docs/multicore_demo.md`). `demo.py`'s `far` goal checks it on every run.
 
+`@node(K)` with K not below N raises range_overflow, as the firmware
+does (since 2026-12-23; before, it stopped the run, par4_node8, par1):
+the Listener prints `>> Cannot throw the goal to node "99".` (rows3-4
+check_lis). Take the node count from `current_node`.
+
 Things that do not work yet:
 
-- **`@node(K)` with K not below N stops the run:** `Unimplemented
-  'Goal@node(4) of 4 nodes: range_overflow, not modelled'` (par4_node8,
-  par1). Take the node count from `current_node`.
 - **Two cases leave the console dead.** `set node = 1` then `cn`
   prints nothing (setnode1). `where:show@node(3).` prints its line, then
   the Listener never comes back (lis_node). The counters show
@@ -314,19 +315,31 @@ At the Listener (OBSERVED err, err2, err3, err_div):
 | an undefined predicate, `where:nosuch(X).` | `Nonexistent public predicate>> where: nosuch/ 1` | back at the prompt |
 | an undefined module, `nosuchmod:p(X).` | `Nonexistent module>> nosuchmod` | back at the prompt |
 | `X = 1, X = 2.` | `Unification failure> 1`, `With> 2`, `Node> 0`, `Pe> 0`, ` !! Exception (0 msec)?` | as for a failure |
-| `X := 1 / 0.` | nothing | **stops the run**: `Unimplemented 'built-in exception: divide 1 by 0'` |
-| `X := a + 1.` | nothing | **stops the run**: `Unimplemented 'built-in exception: not an integer ...'` |
-| `where:bad_node(P).` (a goal to node 99) | nothing | **stops the run** (lis_fail_c) |
+| `X := 1 / 0.` | `Exception> integer_zero_division`, `Builtin> X := 1/ 0`, `Caller> pimos:: listener_cmd_builtin: do_command/ 1`, `Node> 0`, `Pe> 0`, ` !! Exception (0 msec)?` | as for a failure (since 2026-12-23; rows3-4 err, check_lis) |
+| `X := a + 1.` | `Exception> illegal_input_at_arg1`, then as above | as for a failure |
+| `where:bad_node(P).` (a goal to node 99) | `>> Cannot throw the goal to node "99".`, `Pragma> here/ 1 @ node(99)`, `Caller> where: bad_node/ 1` (the manual's Example 31) | as for a failure |
 
-OURS: the emulator does not yet raise the exceptions of arithmetic
-builtins; it stops instead.
+Since 2026-12-23 every built-in raises the exception the firmware
+raises (illegal input, range overflow, out of bounds, integer overflow,
+zero division, invalid floating point, arity mismatch; `excpt_tbl.kl1`
+41-58), and a goal sent past the node count raises range_overflow.
+Inside a shoen of your own these come on the report stream, as the
+others do. So do two more (since 2026-12-23, rows3-4 undef): a call to
+a module that is not there (link with `!link_error warning`) prints
+`Undefined module> shtest_no_such_module: p/ 1`, one to a predicate the
+module lacks `Undefined predicate> um2: nope/ 2` (e-listener.tex
+Examples 23-24), and a merger input bound to an atom (the Listener's
+`out(O).` with `O = used`) `Illegal merger input> used`,
+`New merger input> B`.
 
 While the Listener waits at `Exception?`, your next line is read as the
 answer, not as a goal. A goal typed there gives `Command not found`, and
 the question is asked again (err2). Answer with Return or `a` first.
 
 At the shell, a job's error is reported in the form of e-shell.tex:568-693,
-and the job is aborted (OBSERVED exc):
+and the job is aborted (OBSERVED exc; `exception(5)` gives
+`Integer zero division occurred !!`, `Builtin : divide(1,0,A)`, rows3-4
+exc5):
 
     Shell>>  Reduction failure occurred !!
       [ Job#1, Node#0, PE#0 ]
@@ -347,35 +360,65 @@ same. `last_error` and `inspect` then work (take).
   `Type : "[13] MRB-GC ( Suspend )"`, and the job is aborted (OBSERVED
   job).
 - A goal typed at the Listener that waits on a variable is not
-  reported, and the console is dead: `where:w(_).` (OBSERVED dead) and
-  `where:w(X).` (OBSERVED lis_wx). HELD: a variable the Listener keeps
-  in its pool, such as `X`, is never a deadlock (e-listener.tex:1496-1507,
-  "Effect of variable pool"). Other deadlocks are found by the batch
-  collector, which you start with Control-C and then `g`
-  (e-listener.tex:1454-1472). That is not possible here.
-- A merger deadlock (`exception(13)`) is not reported either. The
-  console is dead (OBSERVED exc).
+  reported: `where:w(_).` (OBSERVED dead) and `where:w(X).` (OBSERVED
+  lis_wx). HELD: a variable the Listener keeps in its pool, such as
+  `X`, is never a deadlock (e-listener.tex:1496-1507, "Effect of
+  variable pool"). Other deadlocks are found by the batch collector,
+  which you start with Control-C and then `g` (e-listener.tex:1454-1472).
+  Here `g` runs and the goal waits on, with no report, for both goals
+  (rows3-4 dead, lis_wx); Control-C and `a` then end it, and the
+  Listener answers again.
+- A merger deadlock (`exception(13)`) is not reported either. Control-C
+  gives the console back: the job is listed `stopped`, and `kill` ends
+  it (rows3-4 exc).
 
 ### Long runs and Control-C
 
-- `demo.py` sends each line and waits until PIMOS is quiet. A goal
-  that never ends, such as `where:loop.` (`loop :- true | loop.`),
-  never returns, and nothing more can be typed (OBSERVED loop, job2).
-- A job started in the background with `&` does not help. The driver
-  still waits for quiet: `work::where:lp &` ran for 7 minutes, with one
-  PE busy and memory steady, and never returned (OBSERVED job2).
+- `demo.py` sends each line and waits until PIMOS is quiet, printing
+  PIMOS's output as it comes. A goal that never ends, such as
+  `where:loop.` (`loop :- true | loop.`), holds the console until you
+  press Control-C.
+- **Control-C is the attention key** (since 2026-12-23; rows3-4 loop,
+  job, check_lis, check_shell). At the Listener it prints
+  ` ?? Interruption (N msec): ` and reads one key (HELD,
+  `debugger/listener/interrupt.kl1`): Return goes on, `a` aborts the
+  goal, `g` collects garbage and goes on, `h` lists the others. At the
+  shell, the running job is stopped and moved to the background
+  (e-shell.tex:320-322): `status` lists it as `N --> stopped`, `fore`
+  runs it again, `kill N` ends it.
+- `kill N` on a stopped job first starts it again, then aborts it (HELD,
+  `shell/main/comexe.kl1` 74-78). Here the restarted job holds its PE
+  and the shell waits behind it: press Control-C once more and the
+  shell prints `Job N was aborted .` (OURS: the emulator has no
+  ready-queue priorities yet, `docs/native_full_support.md` row 9).
+- A job started in the background with `&` (or sent there with `back`)
+  does not give the console back: the driver still waits for quiet
+  (OBSERVED job2), and Control-C does not help either, as no job is in
+  the foreground (OBSERVED 2026-12-23, `work::where:lp &` then `cn` and
+  Control-C: nothing more printed). Press Control-C twice to end the
+  session.
+- Checked on 2026-12-23 (`--shell --n 4`): with the key in place, 13
+  queens still answers 73712, `where:work(4, 100000, R).` and
+  `where:count(50000, X)@node(1).` answer, a loop on node 1
+  (`where:loop@node(1).`) is interrupted and aborted the same way,
+  Control-C at an idle prompt changes nothing, and Control-C twice,
+  Control-C under `--det`, or killing `demo.py` leaves no `pimnative`
+  process behind.
+- How the key travels (OURS, the stand-in's part): `demo.py`'s handler
+  marks the FEP stand-in and makes the server's attention file; the
+  server's PE 0 polls the FEP at once, even inside a running goal, and
+  the FEP answers its waiting RECEIVE with `{Id, 3}`, status
+  `fep#control_c` (HELD, `bios/fep_module/scsi_fep.kl1` 573-577,
+  `fep_rcvr.kl1` 75-80). A PE busy in one goal lets PIMOS's goals run
+  at its next tail call (`ref/native/src/machine.rs` `interrupt_check`).
+- Control-C twice within 1.5 s ends the session (OURS), as Ctrl-D or
+  `quit` at the prompt do. With `--det` there is no attention key, and
+  Control-C ends the session.
 - There is no quota on this console. The only limit is the emulator's
   step limit, 10^12 instructions on a PE (`demo.py` `go` sends it to
   `GO`; `src/machine.rs` stops with `step limit`). OURS. At tens of
   millions of instructions a second, that is hours (an estimate, not
   measured).
-- Control-C cannot reach PIMOS (OURS, no attention key). It ends
-  `demo.py`. Pressed while a goal runs, it prints a Python
-  `KeyboardInterrupt` traceback, and both `demo.py` and its
-  `pimnative serve` process exit (OBSERVED loop_pg: SIGINT to the
-  process group, as a terminal sends). Pressed at the prompt, it ends
-  the session as Ctrl-D does (`demo.py` `shell`, the `input()` call).
-  The session is lost either way.
 
 ### Listener features
 
@@ -462,7 +505,10 @@ Control, Report)`, with `predicate_to_code(module#M, P, A, Code)` and
   priorities ("Limits today", and `docs/native_full_support.md` row 20).
 - `shoen:profile/7` **stops the run** (`create_profiling_shoen`, sh4).
 - A call to an undefined module (compiled with `!link_error warning`)
-  **stops the run**: `execute_external: the module field` (sh7).
+  comes on Report as `exception(undefined_module, ...)`, and an illegal
+  merger input as `exception(illegal_merger_input, ...)`; answer them as
+  the others, and the shoen goes on to `terminated` (since 2026-12-23,
+  rows3-4 undef; sh7 stopped the run before).
 
 The collector in `shtest.kl1` (`coll/3`) is a pattern to copy: it
 answers each message, asks for statistics at `terminated`, and closes
@@ -565,9 +611,10 @@ A blank line after each command keeps a script in step.
 - **Stop the run:** `cd.` and `con(h)` (lc, ld: a directory's
   pathname); `deleted.`, `delete`, `undelete`, `purge`, `expunge`;
   `Module!Local` calls, e.g. `shtest!c(3, 0, X).`
-  (`module_offset_to_code`, lis_local); `paragraph.` (lg); `out(O).`
-  when `O` is already bound, e.g. remembered from an earlier goal
-  (`illegal_merger_input`, lb3).
+  (`module_offset_to_code`, lis_local); `paragraph.` (lg). (`out(O).`
+  when `O` is already bound, e.g. remembered from an earlier goal,
+  stopped the run too, lb3; since 2026-12-23 it reports
+  `Illegal merger input>`, see "Errors".)
 - Do not work: the calculator (`calculator.`) answers
   `Illegal input!!` to everything, even the manual's own example
   (calc2); `monitor(S, Name)` shows nothing (no window); `cd(O, ">sys")`
@@ -592,6 +639,16 @@ OBSERVED sy1, sy2, sys1, tune_*:
   `processor_profile ... is not ported`.
 
 ## Checking that it works, without typing
+
+`ref/native/shell_check.py` types two sessions as a person would,
+Control-C included, and checks PIMOS's answers: the Listener's
+exception reports and ` ?? Interruption`, and a shell job's error and
+stop (`docs/native_full_support.md` rows 3 and 4). It prints one line
+per session (`lis PASS`, `shell PASS`) and takes about 75 s on 4
+threads:
+
+    python3 ref/native/shell_check.py
+
 
 `demo.py` without `--shell` types the steps above by itself and checks
 every answer against KLIC's expected output. It prints `demo: PASS` or

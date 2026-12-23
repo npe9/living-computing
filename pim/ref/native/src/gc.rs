@@ -271,6 +271,9 @@ impl<'a> Collector<'a> {
         if k == HOOK {
             return Ok(w(t, self.susp(v)?));
         }
+        if t == MOD && v == DCODE_MODULE {
+            return Ok(x);   // the D-code stand-in (Machine::blt_site): no cells
+        }
         if t == MOD {
             return Ok(w(t, self.module(v)?));
         }

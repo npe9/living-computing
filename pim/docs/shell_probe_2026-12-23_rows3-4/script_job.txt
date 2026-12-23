@@ -1,0 +1,29 @@
+<wait Shell>> 120>
+compile
+!package work
+klicshim
+where
+!exit
+<wait COMPILE> 300>
+work::where:lp
+<sleep 8>
+<^C>
+<wait Shell>> 60>
+<sleep 2>
+status
+<wait stopped 60>
+fore
+<sleep 6>
+<^C>
+<sleep 6>
+status
+<sleep 3>
+<kill-stopped>
+<sleep 5>
+<^C>
+<sleep 8>
+status
+<sleep 3>
+cn
+<wait Number 60>
+quit
