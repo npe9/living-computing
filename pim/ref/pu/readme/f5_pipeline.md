@@ -47,9 +47,10 @@ ended (an interlock: no R/S overlap with E); R and S are one module.
 | 14 | Instruction fetch ahead | D fetches pc + 1 while E runs; a jump drops it | CITED (the mechanism) | thesis p. 130-132: "the fetch side is fixed per instruction and a miss flushes"; the held microcode cancels the prefetch on a branch: the MCF 08 pipeline_cancel words load R04 (2453, 245d, 2461, 31ee, 2035; `readme/u2.md` row MCF_NAMED 08, the name HELD-SOURCE). Measured, bounded last stretch: of 2,263 flows with pipeline_cancel, 2,247 were followed by a refetch; 2,635 refetches came without one (not yet sorted: an R04 set by the S stage's A_STAGE_NEXT, a jump with no cancel, or a stale bundle) |
 | 15 | A cell E writes after D read it | the bundle is dropped and fetched again | OURS | no I/D coherence rule is documented (f5_cu.md); the hardware's own answer may be the software's purge (new_module's misc commands) |
 | 16 | R/S of the next instruction | after E's end word (interlock), then E starts with F's fetch of the entry address | OURS | M92 p. 428 and the thesis put S beside E (phase 1 shared); the held microcode's rf_lock / rf_unlock bracket proceed's argument loads (`pu.py` MCF_SUB, `readme/u2.md` 2213-2216), which says the hardware's S read the register file ahead of E's end unless locked. Not modelled: no source gives when S may read |
-| 17 | Dereference | a pointer every 3 cycles (a D-port request, the answer, the step) | OURS | thesis pp. 137-138: 2 cycles a pointer in S. Open |
+| 17 | Dereference | a pointer every 2 cycles (the D-port request; the answer and the step in the next), since 39a13226 | CITED | thesis pp. 137-138: 2 cycles a pointer in S |
 | 18 | The CU's ports | I and D requests queue apart, one served a cycle, the D port first | OURS | Harvard ports CITED for PSI-III (thesis pp. 123, 142); one access a cycle is the CU model's |
 | 19 | Rf_lock, deref_lock, f_jump | recorded only (no effect) | as `pu.py` | rassy names (HELD-SOURCE) |
+| 20 | A device write (the driver's, at GO) over a cell in D's bundle | the CU drops the I line (`snoopDev`); D's bundle is not told | OURS (a gap) | D is told only of E's writes (`snoopE`). The boot is equal; the CU's whole-boot count shows 4,032 I lines dropped by device writes, so device writes do land on code lines; whether one lands on the two cells D holds at an event is not counted. Fix: `snoopDev` also calls `ds.snoop` (open) |
 
 ## Counts
 
@@ -57,15 +58,15 @@ ended (an interlock: no R/S overlap with E); R and S are one module.
 the machine's (the bench's fetch, set-up and run states). E cycles = words +
 read stalls + queue stalls (the identity the counts keep).
 
-| | before (F5 CU, 2124b67b) | step 1 (E a word a cycle) | step 2 (D ahead) |
-|---|---|---|---|
-| 0-10,000 (traced, a word a step) | 985,311 | 495,455 | 448,688 |
-| 200,200,000 to the idle stop (281,034 words, 26,415 instructions) | 2,253,559 | 766,244 | 645,856 |
+| | before (F5 CU, 2124b67b) | step 1 (E a word a cycle) | step 2 (D ahead) | 39a13226 (dereference 2 cycles; the pins) |
+|---|---|---|---|---|
+| 0-10,000 (traced, a word a step) | 985,311 | 495,455 | 448,688 | 448,120 |
+| 200,200,000 to the idle stop (281,034 words, 26,415 instructions) | 2,253,559 | 766,244 | 645,856 | 643,331 |
 
 The last stretch at step 2: E 404,365 cycles for 281,034 words (1.439 a
 word): 116,982 read stalls, 6,349 queue stalls. At the boundary: 118,128
 cycles waiting for D (I-cache misses: 6,932 at 15 cycles), 96,948 in R / S
-(3.7 an instruction).
+(3.7 an instruction; 94,015 since the 2-cycle dereference).
 
 The whole boot, `bsv/run_pu_machine.sh --counted --check` on fb045fc4 (step 2,
 the dereference still 3 cycles a pointer), 2026-12-22: **PASS, equal to
@@ -110,7 +111,7 @@ injections run on the stretches until one differs; the timing ones
 `f5_machine.CU_BOUNDED` differs (the timing oracle). OBSERVED 2026-12-22 on
 39a13226, the whole table (`--jobs 3`): **69 of 71 as expected**; the two
 others are `cu_flush_off` (its text had moved with the D stage's clear: fixed;
-re-run, caught as before at instruction 4714) and `pipe_d_snoop_off` (below).
+re-run, caught as before at instruction 4714) and `pipe_d_snoop_off` (its row).
 
 | Injection | What | Observed |
 |---|---|---|
@@ -121,7 +122,7 @@ re-run, caught as before at instruction 4714) and `pipe_d_snoop_off` (below).
 | `pipe_d_any_pc` | D's bundle taken whatever its address (a wrong prediction kept) | caught, stretch 0 (instruction 4) |
 | `pipe_d_drop_off` | after a redirect, the old address's answers taken as the new one's | caught, stretch 0 (instruction 171) |
 | `dpt_as_ir` | D's second cell the instruction cell | caught, stretch 0 (instruction 45) |
-| `pipe_d_snoop_off` | E's writes not snooped: a bundle read before E wrote its cells kept | NOT caught on the 52: no E write met a cell D had read ahead (as `cu_i_stale_kept`: the boot writes no code it then runs within the window); `--whole` below |
+| `pipe_d_snoop_off` | E's writes not snooped: a bundle read before E wrote its cells kept | NOT caught on the 52: no E write met a cell D had read ahead (as `cu_i_stale_kept`: the boot writes no code it then runs within the window). The whole boot agrees: the CU counts 0 I lines dropped by D writes (`PimKl1Cu.bsv` cIInvD, bumped on any E write to a cell whose line the I-cache holds), and every cell D reads ahead comes through the I-cache a few cycles before; the `--whole` run is in the final report |
 | `pipe_jump_bubble` | timing: a taken jump costs a bubble | caught by the pins, the last stretch (643,331 -> 733,545 Bluesim cycles; the traced first stretch steps a word and has no bubble) |
 | `pipe_load_late` | timing: a read answered a cycle after the hit | caught by the pins, the first stretch (read stalls 59,033 -> 73,870) |
 | `pipe_no_prefetch` | timing: D does not fetch ahead | caught by the pins, the first stretch (I misses 1,766 -> 1,633) |
@@ -134,8 +135,10 @@ equal on all 52, as expected. Log: the run's output, summarised here.
 
 ## Open
 
-- R and S overlap with E (the rf_lock evidence, row 16) and the 2-cycle
-  dereference (row 17): the boundary's 3.7 cycles an instruction.
-- Which words may run under a read miss (row 8): a census of the word after
-  each read and the wait CCFs.
+- R and S overlap with E (the rf_lock evidence, row 16): the boundary's
+  3.3 cycles an instruction over the boot.
+- Which words may run under a read miss (row 8): the static census is in the
+  row; letting non-waiting words run on needs `pu.py` to give CCF 01 / 02 an
+  effect first (a source decision).
+- Device writes and D's bundle (row 20).
 - R and S as two modules.
