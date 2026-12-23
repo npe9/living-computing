@@ -890,6 +890,25 @@ class PE(pimm.Machine):
             self.mem[fp + SH_RSC_FLAGS] = (INT, self.mem[fp + SH_RSC_FLAGS][1] & ~RSC_REPORT_DISALLOWED)
             if st == STARTED and self.rsc_left(fp) > 0:
                 self.release(fp)
+            elif self.rsc_left(fp) <= 0:
+                # S5 (2026-12-23, ref/native/src/pe.rs M_SUPPLY_RSC, ported
+                # here the same day): still short after the supply (a goal
+                # ran past the resource it had, so the deficit can exceed
+                # one supply unit): ask again at once.  HELD-SOURCE for the
+                # re-request: VPIM src/functions/f_fp_recv_message.psl.c
+                # (docs/nonlocal/vpim.tar.Z) f_SupplyFPResource_Sub calls
+                # f_FPRequestResourceWithoutLock_Sub when the foster parent
+                # has less than _RSC_ENOUGH_TO_CACHE_UNIT left, and
+                # f_FPReceiveSupplyResource then sends Request_Resource;
+                # also ref/pimf/shoen.py _pk_supply_resource.  OURS: the
+                # test (left <= 0, not below a cache unit), the same test
+                # as the first request's (taken_check parks at left <= 0).
+                # Before it the foster parent's goals stayed parked for
+                # ever with no request out (a count of 40000 on node 1).
+                self.ran('foster parent asks again, still short after the supply')
+                info['req'] = True
+                self.mem[fp + SH_RSC_FLAGS] = (INT, self.mem[fp + SH_RSC_FLAGS][1] | RSC_REPORT_DISALLOWED)
+                self.fp_send(fp, M_REQUEST_RSC, [(INT, self.pe)])
         elif kind == M_ASK_STAT:
             used = info['given'] - self.rsc_left(fp) - info['reported']
             info['reported'] += used
