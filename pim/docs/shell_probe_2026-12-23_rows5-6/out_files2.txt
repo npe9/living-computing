@@ -57,8 +57,8 @@ CURRENT DIRECTORY : >sys>user>pmpsi>w2
 [15]  PSI::>sys>user>pmpsi>w2>a.txt.2
  Owner        : "pmpsi"
  Update user  : "pmpsi"
- Created      : "23-Dec-26" "13:13:16"
- Modified     : "23-Dec-26" "13:13:16"
+ Created      : "20-May-93" "00:00:30"
+ Modified     : "20-May-93" "00:00:30"
  Link counter : 1
  File size    : 20 byte(s)
  Record size  : 0 byte(s)

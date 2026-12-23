@@ -1,51 +1,51 @@
 
-    [0.395 s on 4 PE threads, 417331 reductions]
+    [0.567 s on 4 PE threads, 417331 reductions]
 
-    [0.051 s on 4 PE threads, 13835 reductions]
+    [0.052 s on 4 PE threads, 13835 reductions]
 
-    [0.052 s on 4 PE threads, 1796 reductions]
+    [0.023 s on 4 PE threads, 1796 reductions]
 
-    [0.363 s on 4 PE threads, 692197 reductions]
+    [0.377 s on 4 PE threads, 692197 reductions]
 
-    [0.060 s on 4 PE threads, 2605 reductions]
+    [0.031 s on 4 PE threads, 2605 reductions]
 
-    [0.056 s on 4 PE threads, 28082 reductions]
+    [0.030 s on 4 PE threads, 28082 reductions]
 
-    [0.024 s on 4 PE threads, 3957 reductions]
+    [0.030 s on 4 PE threads, 3957 reductions]
 
-    [0.047 s on 4 PE threads, 8425 reductions]
-
-    [0.027 s on 4 PE threads, 157 reductions]
-
-    [0.068 s on 4 PE threads, 6648 reductions]
+    [0.157 s on 4 PE threads, 8425 reductions]
 
     [0.030 s on 4 PE threads, 157 reductions]
 
-    [0.052 s on 4 PE threads, 5677 reductions]
+    [0.030 s on 4 PE threads, 6648 reductions]
 
-    [0.021 s on 4 PE threads, 157 reductions]
+    [0.022 s on 4 PE threads, 157 reductions]
 
-    [0.027 s on 4 PE threads, 4486 reductions]
+    [0.087 s on 4 PE threads, 5677 reductions]
+
+    [0.030 s on 4 PE threads, 157 reductions]
+
+    [0.030 s on 4 PE threads, 4486 reductions]
 
     [0.024 s on 4 PE threads, 1508 reductions]
 
-    [0.024 s on 4 PE threads, 5623 reductions]
+    [0.030 s on 4 PE threads, 5623 reductions]
 
-    [0.026 s on 4 PE threads, 1334 reductions]
+    [0.031 s on 4 PE threads, 1334 reductions]
 
-    [0.028 s on 4 PE threads, 1431 reductions]
+    [0.025 s on 4 PE threads, 1431 reductions]
 
-    [0.026 s on 4 PE threads, 1173 reductions]
+    [0.024 s on 4 PE threads, 1173 reductions]
 
-    [0.029 s on 4 PE threads, 2162 reductions]
+    [0.030 s on 4 PE threads, 2162 reductions]
 
     [0.030 s on 4 PE threads, 806 reductions]
 
     [0.021 s on 4 PE threads, 5260 reductions]
 
-    [0.023 s on 4 PE threads, 0 reductions]
+    [0.027 s on 4 PE threads, 0 reductions]
 
-    [0.029 s on 4 PE threads, 0 reductions]
+    [0.032 s on 4 PE threads, 0 reductions]
 
-    [0.022 s on 4 PE threads, 0 reductions]
+    [0.021 s on 4 PE threads, 0 reductions]
     [your files: <home>]

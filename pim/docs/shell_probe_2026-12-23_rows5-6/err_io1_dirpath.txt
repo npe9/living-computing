@@ -1,25 +1,25 @@
 
-    [0.416 s on 4 PE threads, 417331 reductions]
+    [0.363 s on 4 PE threads, 417331 reductions]
 
-    [0.051 s on 4 PE threads, 13835 reductions]
+    [0.053 s on 4 PE threads, 13835 reductions]
 
-    [0.027 s on 4 PE threads, 1796 reductions]
+    [0.030 s on 4 PE threads, 1796 reductions]
 
     [0.288 s on 4 PE threads, 524856 reductions]
 
-    [0.050 s on 4 PE threads, 2605 reductions]
+    [0.056 s on 4 PE threads, 2605 reductions]
 
-    [0.054 s on 4 PE threads, 28084 reductions]
+    [0.056 s on 4 PE threads, 28084 reductions]
 
     [0.030 s on 4 PE threads, 3961 reductions]
 
-    [0.030 s on 4 PE threads, 3248 reductions]
+    [0.028 s on 4 PE threads, 3248 reductions]
 
-    [0.026 s on 4 PE threads, 3279 reductions]
+    [0.030 s on 4 PE threads, 3279 reductions]
 
-    [0.028 s on 4 PE threads, 4917 reductions]
+    [0.026 s on 4 PE threads, 4917 reductions]
 
-    [0.027 s on 4 PE threads, 157 reductions]
+    [0.025 s on 4 PE threads, 157 reductions]
 
-    [0.023 s on 4 PE threads, 2148 reductions]
+    [0.030 s on 4 PE threads, 2148 reductions]
     [your files: <home>]

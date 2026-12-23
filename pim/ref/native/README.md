@@ -574,7 +574,10 @@ nq14 (`365596`, once each, quota 1,000,000; load 10-12):
 
 `demo.py` is "PIM/m on multi-core". It boots PIMOS on N threads, types
 `cn`, nq13, nq12, nq14 and MGTP/N at its prompt, and checks every
-answer, all from one command. `docs/multicore_demo.md` has the table,
+answer, all from one command. (Since 2026-12-23 also history recall and
+the file commands, goals `hist` and `files`: the FEP stand-in's window
+`ungetb` and the user's files on the host, `ref/pimm/fep_fs.py`; no
+change to the crate.) `docs/multicore_demo.md` has the table,
 the console text, the commands to reproduce it, and what it is not.
 
     M5_CACHE=SLIM pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16
