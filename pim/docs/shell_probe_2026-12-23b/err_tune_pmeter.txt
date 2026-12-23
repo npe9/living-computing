@@ -1,0 +1,5 @@
+
+    [0.351 s on 4 PE threads, 417331 reductions]
+
+    [0.021 s on 4 PE threads, 7391 reductions; stop: raised ['Fatal', 'native: processor_profile at 76466220 is not ported (ref/native/README.md "Not ported")']]
+    [the run stopped; quitting]

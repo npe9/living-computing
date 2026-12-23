@@ -1,0 +1,9 @@
+listener
+print_length(30).
+system_defined_servers:modules(L).
+
+exit.
+change_password
+
+cn
+quit

@@ -1,0 +1,19 @@
+compile
+!package work
+!compile sq2
+!top_modules sq2
+!make
+!define dbg 1
+!get
+!undefine dbg
+!set
+!alias c compile
+!unalias c
+!show alias
+!path
+!cd
+!pwd
+!preprocess
+!take cmp.com
+cn
+quit

@@ -1,0 +1,81 @@
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***
+DEFAULT PACKAGE   : pimos
+CURRENT DIRECTORY : >sys>user>pmpsi
+
+[1] f(a,[1,2,3],"str",g(h(i)))> 
+ help basic   -- inspect,fork,help,commands,exit,...
+ help insp    -- me,show,down,up,...
+ help monitor -- monitor,monitored_terms,...
+ help env     -- print_depth,print_length,...
+ help varpool -- name,list,...
+ help all     -- Print all help messages.
+
+f(a,[1,2,3],"str",g(h(i)))> 
+ commands basic
+ commands insp
+ commands monitor
+ commands env
+ commands varpool
+ commands all
+
+f(a,[1,2,3],"str",g(h(i)))>  5
+f(a,[1,2,3],"str",g(h(i)))> 0 : f
+1 : a
+2 : [1,2,3]
+3 : "str"
+4 : g(h(i))
+f(a,[1,2,3],"str",g(h(i)))> 0 : 1
+1 : 2
+2 : 3
+tail : []
+[1,2,3]> 0 : 1
+1 : 2
+2 : 3
+tail : []
+[1,2,3]> f(a,[1,2,3],"str",g(h(i)))> f(x)
+f(a,[1,2,3],"str",g(h(i)))>  0 root  :  f(a,[1,2,3],"str",g(h(i)))
+f(a,[1,2,3],"str",g(h(i)))> 0 : g
+1 : y
+g(y)> g(y)>  Print depth: 2 => >Illegal parameter: environment
+g(y)>  ROOT = g(y)
+g(y)> >Unavailable to listener window
+g(y)> >Unavailable to listener window
+g(y)>  No monitored terms !!
+g(y)>  Monitor: stream_auto_mode = off
+g(y)>  Monitor: query_mode = off
+g(y)> 
+[2] >Hexa Calculator(? for help)
+! >Illegal input!!
+! >Illegal input!!
+! 
+[3]  S =[a,b,c|T]
+ T = T 
+
+[4] Shell>> 

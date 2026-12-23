@@ -1,0 +1,55 @@
+
+    [0.384 s on 4 PE threads, 417331 reductions]
+
+    [0.049 s on 4 PE threads, 13835 reductions]
+
+    [0.047 s on 4 PE threads, 1796 reductions]
+
+    [0.389 s on 4 PE threads, 692197 reductions]
+
+    [0.044 s on 4 PE threads, 2605 reductions]
+
+    [0.094 s on 4 PE threads, 28082 reductions]
+
+    [0.051 s on 4 PE threads, 3957 reductions]
+
+    [0.046 s on 4 PE threads, 2976 reductions]
+
+    [0.025 s on 4 PE threads, 157 reductions]
+
+    [0.025 s on 4 PE threads, 3283 reductions]
+
+    [0.021 s on 4 PE threads, 157 reductions]
+
+    [0.023 s on 4 PE threads, 3586 reductions]
+
+    [0.023 s on 4 PE threads, 157 reductions]
+
+    [0.025 s on 4 PE threads, 3167 reductions]
+
+    [0.025 s on 4 PE threads, 157 reductions]
+
+    [0.050 s on 4 PE threads, 3914 reductions]
+
+    [0.022 s on 4 PE threads, 157 reductions]
+
+    [0.045 s on 4 PE threads, 3830 reductions]
+
+    [0.050 s on 4 PE threads, 1230 reductions]
+
+    [0.073 s on 4 PE threads, 7321 reductions]
+
+    [0.025 s on 4 PE threads, 157 reductions]
+
+    [0.044 s on 4 PE threads, 5996 reductions]
+
+    [0.025 s on 4 PE threads, 157 reductions]
+
+    [0.024 s on 4 PE threads, 4803 reductions]
+
+    [0.024 s on 4 PE threads, 157 reductions]
+
+    [0.024 s on 4 PE threads, 5763 reductions]
+
+    [0.024 s on 4 PE threads, 758 reductions; stop: raised ['Unimplemented', "merger input bound to (2, 72110): illegal_merger_input, the firmware's exception path not decoded"]]
+    [the run stopped; quitting]

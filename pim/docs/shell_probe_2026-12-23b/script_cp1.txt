@@ -1,0 +1,32 @@
+compile
+!help
+!pwd
+!ls
+!show param
+!get
+!package work
+!message verbose
+!compile sq2
+!message silent
+!auto_link off
+sq2
+!link
+!auto_link on
+!working_packages
+!define dbg 1
+!undefine dbg
+!show preproc
+!describe
+!verify sq2
+!parallel 2
+!alias c !compile
+!show alias
+!unalias c
+!Relink sq2
+!keep
+!revert
+!make
+!klb sq2
+!exit
+cn
+quit

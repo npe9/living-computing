@@ -1,0 +1,32 @@
+
+    [0.287 s on 4 PE threads, 417331 reductions]
+
+    [0.050 s on 4 PE threads, 13835 reductions]
+
+    [0.024 s on 4 PE threads, 1796 reductions]
+
+    [0.306 s on 4 PE threads, 692197 reductions]
+
+    [0.051 s on 4 PE threads, 2605 reductions]
+
+    [0.047 s on 4 PE threads, 28082 reductions]
+
+    [0.025 s on 4 PE threads, 3957 reductions]
+
+    [0.023 s on 4 PE threads, 3282 reductions]
+
+    [0.028 s on 4 PE threads, 3279 reductions]
+
+    [0.049 s on 4 PE threads, 3056 reductions]
+
+    [0.051 s on 4 PE threads, 4443 reductions]
+
+    [0.025 s on 4 PE threads, 12645 reductions]
+
+    [0.022 s on 4 PE threads, 4728 reductions]
+
+    [0.047 s on 4 PE threads, 104268 reductions]
+
+    [0.071 s on 4 PE threads, 204439 reductions]
+
+    [0.024 s on 4 PE threads, 2164 reductions]

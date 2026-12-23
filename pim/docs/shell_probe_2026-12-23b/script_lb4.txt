@@ -1,0 +1,5 @@
+listener
+cd(O, ">sys").
+
+exit.
+quit

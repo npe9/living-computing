@@ -1,0 +1,63 @@
+
+    [0.302 s on 4 PE threads, 417331 reductions]
+
+    [0.025 s on 4 PE threads, 13835 reductions]
+
+    [0.023 s on 4 PE threads, 1796 reductions]
+
+    [0.321 s on 4 PE threads, 692197 reductions]
+
+    [0.048 s on 4 PE threads, 2605 reductions]
+
+    [0.047 s on 4 PE threads, 28082 reductions]
+
+    [0.021 s on 4 PE threads, 3957 reductions]
+
+    [0.025 s on 4 PE threads, 5298 reductions]
+
+    [0.022 s on 4 PE threads, 157 reductions]
+
+    [0.026 s on 4 PE threads, 4536 reductions]
+
+    [0.025 s on 4 PE threads, 157 reductions]
+
+    [0.025 s on 4 PE threads, 6934 reductions]
+
+    [0.025 s on 4 PE threads, 157 reductions]
+
+    [0.025 s on 4 PE threads, 7861 reductions]
+
+    [0.025 s on 4 PE threads, 157 reductions]
+
+    [0.044 s on 4 PE threads, 5289 reductions]
+
+    [0.085 s on 4 PE threads, 157 reductions]
+
+    [0.046 s on 4 PE threads, 4673 reductions]
+
+    [0.023 s on 4 PE threads, 157 reductions]
+
+    [0.022 s on 4 PE threads, 5356 reductions]
+
+    [0.025 s on 4 PE threads, 157 reductions]
+
+    [0.023 s on 4 PE threads, 4969 reductions]
+
+    [0.025 s on 4 PE threads, 157 reductions]
+
+    [0.025 s on 4 PE threads, 3112 reductions]
+
+    [0.025 s on 4 PE threads, 157 reductions]
+
+    [0.045 s on 4 PE threads, 3157 reductions]
+
+    [0.026 s on 4 PE threads, 298 reductions]
+
+    [0.048 s on 4 PE threads, 641 reductions]
+
+    [0.026 s on 4 PE threads, 157 reductions]
+
+    [0.025 s on 4 PE threads, 942 reductions]
+
+    [0.025 s on 4 PE threads, 4668 reductions; stop: raised ['FepError', "device 44: create_string_io of 'paragraph##receiver'"]]
+    [the run stopped; quitting]
