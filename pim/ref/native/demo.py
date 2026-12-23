@@ -173,6 +173,7 @@ class Demo:
 
 
 FAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'far.kl1')
+SCHED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sched.kl1')
 # the far goals' count: three supply units short at the park (the throw's
 # 4096 and about 2 a reduction), so the foster parent asks three times
 FAR_K = 100000
@@ -193,6 +194,27 @@ def far_check(name, want, bad):
     return c
 
 
+def sched_check(name, bad):
+    """the sched goals (src/sched.rs): r21 reports resource_low and is
+    aborted before cnt/2 ends; r20 is stopped before it terminates; r9 and
+    r9low answer as sched.kl1 says"""
+    def c(text, r):
+        got = re.sub(r'\s+', '', text)
+        ok = True
+        if name == 'r21':
+            ok = 'resource_low' in got and 'aborted' in got and 'x(100000)' not in got
+        elif name == 'r20':
+            ok = 'stopped' in got and 'terminated' in got and got.index('stopped') < got.index('terminated')
+        elif name == 'r9':
+            ok = 'X=ok' in got
+        elif name == 'r9low':
+            ok = 'X=lower' in got
+        if not ok:
+            bad.append('%s answer: %r' % (name, got[-200:]))
+        return dict(answer='ok' if ok else None)
+    return c
+
+
 def stop_of(r):
     if r.get('exc') is not None:
         return 'raised %r' % (r['exc'],)
@@ -206,7 +228,7 @@ def run(argv):
     import longrun_ipl as lr
     link = argv[1]
     n = opt(argv, '--n', 16, int)
-    goals = opt(argv, '--goals', 'cn,nq13,nq12,nq14,mgtp,far').split(',')
+    goals = opt(argv, '--goals', 'cn,nq13,nq12,nq14,mgtp,far,sched').split(',')
     det = '--det' in argv
     quota = opt(argv, '--quota', 1000000, int)
     # M6's 24M cells a PE on every run (OURS): with S0's 8M, the second
@@ -251,6 +273,9 @@ def run(argv):
         # home directory and `ls` are unchanged)
         with open(FAR, 'rb') as f:
             lr.add_home_file('far.kl1', f.read())
+    if 'sched' in goals:
+        with open(SCHED, 'rb') as f:
+            lr.add_home_file('sched.kl1', f.read())
     say('PIM/m on multi-core: N = %d PE %s, quota %d, heap_limit %d cells a PE; goals %s; load %.1f' % (
         n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', quota, heap,
         ','.join(goals), os.getloadavg()[0]))
@@ -371,6 +396,17 @@ def run(argv):
                 ('farN', 'far:work(%d, %d, R).' % (k, FAR_K),
                  'R =[%s]' % ','.join('{%d,%d}' % (i, FAR_K) for i in range(k)))):
             step(name, [goal], far_check(name, want, bad))
+    if 'sched' in goals:
+        # rows 21, 20 and 9 of docs/native_full_support.md (src/sched.rs,
+        # ref/native/sched.kl1)
+        if 'nq13' in goals or rest or 'far' in goals:
+            step('exit', ['exit.'], lambda text, r: None if text.endswith('Shell>> ') else bad.append(
+                'exit: the window ends %r' % text[-80:]))
+        step('compile', ['compile', '!package work', 'sched', '!exit', 'listener', 'default_package(work).',
+                         'statistics.'], loaded_check(['sched'], '[3] '))
+        for name, goal in (('r21', 'sched:bound(R).'), ('r20', 'sched:stop(R).'),
+                           ('r9', 'sched:pr(X)@priority($,-1).'), ('r9low', 'sched:low(X).')):
+            step(name, [goal], sched_check(name, bad))
     out = opt(argv, '--json', None)
     if out:
         with open(out, 'w') as f:

@@ -399,7 +399,7 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 | `spy(where, here, 1).`, `spying.` | set and listed. The goal then ran without stopping (lis_spy) |
 | `spy_reduction.`, `trace.` | then any goal **stops the run**: `Unimplemented apply_spying` / `apply_tracing` (lis_spyred, lis_trace). OURS: tracing is not modelled |
 | `profile(G).` | **stops the run**: `Unimplemented create_profiling_shoen` (lis_prof) |
-| `G@priority($,-1).`, `G@relative_priority(50).` typed at the Listener | **stops the run**: `Unimplemented enqueue_goal_with_priority ... 2 arguments` (lis_prio, lis_prio2). In compiled code `@priority` works: nq13 uses it |
+| `G@priority($,-1).`, `G@relative_priority(50).` typed at the Listener | work: `where:go(L)@priority($,-1).` answers (lis_prio, lis_prio2 in `docs/shell_probe_2026-12-23_rows9-20-21/`). The Listener's priority is computed by another goal, so the goal waits for it as VPIM's does |
 | `exit.` | back to `Shell>>` |
 
 ### Program output
@@ -450,16 +450,21 @@ Control, Report)`, with `predicate_to_code(module#M, P, A, Code)` and
   Send `add_resource` and `allow_resource_report` and it goes on
   (sh2 `t2f`). With no resource at all, `resource_low` comes before
   anything runs (sh2 `t10`). A goal that runs as one tail-recursive loop
-  is not stopped by the bound: `cnt(200000, X)` under a bound of 1000
-  ran to the end (`statistics(0,400006)`; sh2). OURS: the emulator
-  checks the bound only when it takes a goal from the queue.
+  is stopped by the bound too: `cnt(200000, X)` under a bound of 1000
+  reports `resource_low` while it runs, and goes on when resource is
+  added (sh1, sh2 in `docs/shell_probe_2026-12-23_rows9-20-21/`). Each
+  reduction counts against the bound, as VPIM's resource cache does
+  (`ref/native/src/sched.rs`).
 - **Stop, start, abort.** These work before the goal starts and while
   the shoen waits at its bound (sh6 `t15`, `t16`: stopped, the bound
-  raised, `statistics(0,1000)` unchanged until `start`). On a shoen
-  that is running they act only after its goals have finished:
-  `fan(17)` (262,143 goals) reported `terminated` before `stopped` or
-  `aborted` (sh3, sh6). OURS, probably the missing ready-queue
-  priorities ("Limits today", and `docs/native_full_support.md` row 20).
+  raised, `statistics(0,1000)` unchanged until `start`). On a running
+  shoen they act while it runs when its goals have a lower priority than
+  the goal that controls it: `fan(17)` under MaxPrio 4000 reports
+  `stopped` or `aborted` before `terminated` (sh6 `t11p`, `t12p`; a
+  task with `prio(0,4000)`, tk5p). With MaxPrio 4096, the caller's own,
+  fan's goals share the caller's priority and run first, so `terminated`
+  still comes first (sh3, tk4, tk5). That is PIM/m's rule, kept: the
+  manual says stopping is "not always performed in a click of time".
 - `shoen:profile/7` **stops the run** (`create_profiling_shoen`, sh4).
 - A call to an undefined module (compiled with `!link_error warning`)
   **stops the run**: `execute_external: the module field` (sh7).
@@ -660,10 +665,12 @@ No tuning has been done yet.
   goal on another PE that prints, and any job after `set node = 1` (see "What you can do at `Shell>>`", Parallelism). The
   cause is open. Long computations on other PEs work; the bug where
   they hung past about 35,000 reductions was fixed on 2026-12-23.
-- PIM/m's ready-queue priorities are not modelled. Four small scheduling
-  rules stand in for them, and `docs/multicore_demo.md` lists each one.
-  The answers are fixed by the programs. Reduction counts and MGTP/N's
-  step count vary slightly with the thread schedule.
+- Each PE has PIM/m's ready queue with priorities (2026-12-23,
+  `ref/native/src/sched.rs`, `docs/native_full_support.md` row 9). Three
+  small scheduling rules of the model remain, and
+  `docs/multicore_demo.md` lists each one. The answers are fixed by the
+  programs. Reduction counts and MGTP/N's step count vary with the
+  thread schedule.
 - A file of your own goes in with `--file` when PIMOS starts. There
   is no editor at this console; to type a program inside the system,
   use the SIMPOS window (`tools/simpos.sh`, `docs/quickstart.md` §4).

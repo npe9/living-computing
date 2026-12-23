@@ -27,8 +27,9 @@
 //!   own clock to it on its own thread; then all run again.  WEC is
 //!   checked conserved at every quiescence (m3_gc.wec_check's rule), from
 //!   each PE's own tables.
-//! - **The ready queue** is the model's LIFO without priorities (the
-//!   pins of S0 assume it); no priorities are added.
+//! - **The ready queue** has PIM/m's priorities (src/sched.rs); each
+//!   PE's thread gives its Machine the inbox's counters as a bell, so a
+//!   packet's arrival ends the running chain (VPIM's slit check).
 
 use crate::machine::*;
 use crate::pe::{Packet, SysCtx, System, LONG_VECT, INJ_LIFO};
@@ -498,6 +499,14 @@ fn spin_report(m: &Machine, k: usize, dry: u64) -> String {
 }
 
 fn pe_thread(m: &mut Machine, k: usize, sh: &Shared, limit: u64, drive: bool) -> R<u64> {
+    // sched.rs: the slit check looks at this PE's inbox during a chain
+    m.set_bells(&sh.net.inbox[k].pending, &sh.net.inbox[k].reqs);
+    let r = pe_thread_run(m, k, sh, limit, drive);
+    m.bells = [0, 0];
+    r
+}
+
+fn pe_thread_run(m: &mut Machine, k: usize, sh: &Shared, limit: u64, drive: bool) -> R<u64> {
     let mut sw = 0u64;
     let mut beat = 0u64;
     // a spin: goal switches with no reduction (every goal taken parked or

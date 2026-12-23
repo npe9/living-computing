@@ -1,0 +1,44 @@
+:- module where.
+:- public go/1, go/2, all/1, show/0, work/3, f/2, w/1, loop/0, count/2,
+          bad_node/1, dl/0, lp/0.
+
+% go(N, L): one goal on each of the nodes 0..N-1; L = [{Ran, Total}, ...]
+go(L) :- true | current_node(_, T), go(T, L).
+go(N, L) :- true | spread(0, N, L).
+spread(K, N, L) :- K < N |
+    L = [P|L1], here(P)@node(K), K1 := K + 1, spread(K1, N, L1).
+spread(K, N, L) :- K >= N | L = [].
+here(P) :- true | current_node(C, T), P = {C, T}.
+
+% all(L): where the caller itself runs, then one goal per node
+all(L) :- true | current_node(C, T), L = [caller(C, T)|L1], go(T, L1).
+
+% show: the same answer printed through io:outstream (klicshim)
+show :- true | io:outstream(Os), go(L), Os = [print(L), nl].
+
+% work(N, K, R): count to K on each of N nodes; R = [{Node, K}, ...]
+work(N, K, R) :- true | wspread(0, N, K, R).
+wspread(I, N, K, R) :- I < N |
+    R = [X|R1], count(K, X)@node(I), I1 := I + 1, wspread(I1, N, K, R1).
+wspread(I, N, _, R) :- I >= N | R = [].
+count(K, X) :- true | c(K, 0, C), current_node(Me, _), wait_c(C, Me, X).
+c(0, A, C) :- true | C = A.
+c(K, A, C) :- K > 0 | K1 := K - 1, A1 := A + 1, c(K1, A1, C).
+wait_c(C, Me, X) :- wait(C) | X = {Me, C}.
+
+% f(1, X) is defined; f(2, X) fails
+f(1, X) :- true | X = one.
+
+% w(X): waits on X for ever unless someone binds it
+w(X) :- wait(X) | true.
+
+% loop: never ends
+loop :- true | loop.
+
+% bad_node(P): a goal sent to node 99
+bad_node(P) :- true | here(P)@node(99).
+
+% dl: deadlocks (w on a variable nobody else refers to); lp: loop/0 for
+% the shell, which refuses variables on its command line
+dl :- true | w(_).
+lp :- true | loop.

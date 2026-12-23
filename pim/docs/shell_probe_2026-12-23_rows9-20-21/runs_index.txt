@@ -1,0 +1,32 @@
+Sessions for docs/native_full_support.md rows 9, 20 and 21 (2026-12-23),
+run on ref/native with src/sched.rs, from the released slim.pkl
+(~/pim-checkpoints/pimos36-slim-c05ec9cb.pkl), 4 PE threads:
+
+    ./run.sh NAME 4 --file docs/shell_probe_2026-12-23_rows9-20-21/FILE
+
+shtest.kl1, tktest.kl1, where.kl1 are copies of docs/shell_probe_2026-12-23b/'s
+(tktest.kl1 adds k2pp/2). Each session: script_NAME.txt typed, out_NAME.txt
+the window, err_NAME.txt the driver's lines.
+
+  sh1   shtest.kl1  row 21: t2(10000) and t6 now report resource_low while the
+                    chain runs; t4 and t5 (stop or abort sent with start) now
+                    act before the first reduction (statistics(0,0)), as VPIM
+                    enqueues the initial goal at creation, below the control.
+  sh2   shtest.kl1  row 21: t2(200000) and t6 report resource_low (before:
+                    statistics(0,400006) with no resource_low).
+  sh3   shtest.kl1  row 20: t11(17), t12(17), MaxPrio 4096 (the caller's own):
+                    terminated still comes first (fan's goals share the
+                    caller's priority entry; VPIM's LIFO rule, kept).
+  sh6   shtest.kl1  row 20: t11p(17,4000) stopped, then started, then
+                    terminated; t12p(17,4000) aborted before terminated,
+                    final_statistics(0,0).
+  tk4   tktest.kl1  row 20: task k2p(12), default prio {0,4096}: as sh3.
+  tk5   tktest.kl1  row 20: task k2p(17): as sh3.
+  tk5p  tktest.kl1  row 20: task k2pp(17,4000) with prio(0,4000): stopped
+                    before terminated.
+  lis_prio   where.kl1  row 9: `where:go(L)@relative_priority(50).` and
+                    `where:go(L)@priority($,-1).` answer, then history `3.`
+                    re-runs the latter (before: Unimplemented
+                    enqueue_goal_with_priority (6, ...), 2 arguments). The
+                    script's `!3` line is a syntax error at the Listener.
+  lis_prio2  where.kl1  row 9: `@priority($,-1)`, then the plain goal.

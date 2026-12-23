@@ -172,6 +172,15 @@ pub struct Machine {
     pub multi: bool,
     /// each collection's (lo, hp, to, top), for a System's get (sysio.rs)
     pub gc_moves: Vec<(u32, u32, u32, u32)>,
+    /// sched.rs (a PE only): the chain count at which execute makes the
+    /// slit check, the inbox's bells (threads), the slits made
+    pub slit_at: u64,
+    pub bells: [usize; 2],
+    pub slits: u64,
+    /// sched.rs (a PE only, unless `no_prio`): the ready queue's
+    /// priorities; the higher-priority events raised
+    pub prio: Option<Box<crate::sched::Prio>>,
+    pub prio_events: u64,
 }
 
 const UNIFY_GOES_ON: [&str; 5] = ["get_atom", "get_integer", "get_value", "get_bound_value", "get_nil"];
@@ -432,6 +441,9 @@ impl Machine {
     }
 
     pub fn ready_base(&mut self, g: u32) -> R<()> {
+        if self.prio.is_some() {
+            return self.push_ready(g);
+        }
         self.put(g + G_LINK, w(INT, self.rq))?;
         self.rq = g;
         Ok(())
@@ -643,6 +655,9 @@ impl Machine {
 
     // ---- goals --------------------------------------------------------
     pub fn record(&mut self, status: u32, code: u32, args: &[W], shoen: Option<u32>) -> R<u32> {
+        if self.prio.is_some() {
+            return self.record_prio(status, code, args, shoen);
+        }
         let g = self.alloc(G_ARGS + args.len() as u32)?;
         self.put(g + G_LINK, w(INT, if status == READY { self.rq } else { 0 }))?;
         let gs = self.gstatus(status, shoen);
@@ -923,14 +938,15 @@ impl Machine {
             if st == TERMINATED || st == REMOVED {
                 return Ok(Taken::Aborted);
             }
-            if park == 0 && (st == STOPPED || self.rsc_left(sh) <= 0) {
+            if park == 0 && (st == STOPPED || (st == DORMANT && self.prio.is_some()) || self.rsc_left(sh) <= 0) {
                 park = sh;
             }
         }
         if park == 0 {
             return Ok(Taken::Run);
         }
-        if self.get(park + SH_STATUS).v != STOPPED
+        let pst = self.get(park + SH_STATUS).v;
+        if pst != STOPPED && !(pst == DORMANT && self.prio.is_some())
             && self.get(park + SH_RSC_FLAGS).v & RSC_REPORT_DISALLOWED == 0
         {
             let f = self.get(park + SH_RSC_FLAGS).v | RSC_REPORT_DISALLOWED;
@@ -1033,12 +1049,16 @@ impl Machine {
             }
         }
         self.chain = 0;
+        self.slit_at = if self.multi { self.budget_at_take() } else { u64::MAX };
         self.reduce(code, limit)?;
         self.end_reduction()?;
         Ok(true)
     }
 
     pub fn pick(&mut self) -> R<u32> {
+        if self.prio.is_some() {
+            return self.pick_prio();
+        }
         if self.mwh != 0 {
             self.put(self.mwt + G_LINK, w(INT, self.mq))?;
             self.mq = self.mwh;
@@ -1242,7 +1262,12 @@ impl Machine {
         }
         self.builtin_waits += 1;
         self.nsusp += 1;
-        let g = self.alloc(G_ARGS + operands.len() as u32)?;
+        let pc_ = self.prio.is_some() as u32;
+        let g = self.alloc(G_ARGS + operands.len() as u32 + pc_)?;
+        if pc_ != 0 {
+            let p = self.new_prio();
+            self.put(g + G_ARGS + operands.len() as u32, w(crate::sched::PRIO_CELL, p))?;
+        }
         self.put(g + G_LINK, w(INT, 0))?;
         let gs = self.gstatus(SUSPENDED, None);
         self.put(g + G_STATUS, gs)?;

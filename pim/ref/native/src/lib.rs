@@ -9,6 +9,7 @@ pub mod json;
 pub mod machine;
 pub mod pe;
 pub mod pyd;
+pub mod sched;
 pub mod quiet;
 pub mod play;
 pub mod serve;

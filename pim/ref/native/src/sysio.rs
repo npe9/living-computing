@@ -171,6 +171,7 @@ pub fn apply_put(sys: &mut System, j: &J, bin: &[u8]) {
             }
         }
         machine_in(m, pj);
+        m.prio_setup();
         let p = m.pm();
         pe_in(p, pj);
     }

@@ -455,8 +455,24 @@ S3's notes for it:
 - **A watchdog**: a stall (every PE asleep with the count non-zero) and
   a spin (50M goal switches on one PE with no reduction, the ready
   queue's cycle named) stop the run loud.
-- **The ready queue** is still the model's LIFO without priorities (S0's
-  pins assume it); per-PE priorities are not added.
+- **The ready queue** has PIM/m's priorities on a PE of a System
+  (2026-12-23, `src/sched.rs`, `docs/native_full_support.md` row 9): one
+  LIFO entry per priority's top 8 bits (the firmware's gsesh 24), the
+  highest taken first; a push above the running entry ends the chain
+  (VPIM's `_HIGH_PRIO_GOAL_EVENT`). OURS: a goal's priority is a cell
+  after its arguments (tag 0x3e; 0x3a and the variable while an unbound
+  priority waits), and a goal without one (the checkpoint's, any record
+  Python made) has the boot's top, ffffffff; a shoen's range is a table
+  by address. A get hands Python one chain, highest entry first.
+  `PE_NATIVE_INJECT=no_prio` gives the old LIFO (and S0's "resource_low
+  again" rule, otherwise dropped).
+- **The slit check** (`src/sched.rs`, row 21): each `execute` counts
+  against the shoen chain's resource; at the PE's share (OURS: half the
+  least left, 1 when none) or when a packet arrives on its thread (the
+  inbox bell), the goal is pushed back and the next one taken, so
+  `taken_check` sees the bound and messages are taken mid-chain.
+  Injections `no_consume`, `no_bell`. The rungs: m1-m4 `--diff`
+  IDENTICAL with it on (2026-12-23).
 - **`PE_NATIVE_JITTER=k`**: a seeded yield at sends and before idling,
   to shake the interleavings.
 
