@@ -65,6 +65,10 @@ COUNTED_SEEN = dict(date='2026-12-20', matched=200226415, words=1094520003, chec
 CU_SEEN = dict(date='2026-12-22', i_hit=393572368, i_miss=6880462, d_read_hit=191293574, d_read_miss=13445886,
                d_write_hit=128924842, d_write_miss=3582264, stall=477387653, waited=356609088,
                bluesim=9352568837)
+# the same since the pipeline (readme/f5_pipeline.md), the final code's counted run
+PIPE_SEEN = dict(date='2026-12-22', i_hit=456538159, i_miss=7518061, stall=486314039, waited=463531099,
+                 bluesim=2687992344, e_cycles=1403299640, read_stall=279563613, queue_stall=29216024,
+                 d_wait=437896519, rs=646569770)
 # the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
 # the last stretch (caches empty at its start); a change of the CU's timing,
 # index or policy moves them (f5_cu.md "Injections": cu_timing_only)
