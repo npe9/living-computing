@@ -27,6 +27,31 @@ and [`docs/quickstart.md`](docs/quickstart.md).
 - **You type at the PIMOS shell yourself.** The programs are compiled
   with PIMOS's own compiler and run from its own Listener.
 
+## Quick path: without the IPL step
+
+The one-time setup below needs a 64 GB machine. To skip it, download the
+linked PIMOS machine (18 MB) from the release
+[`pimos36-slim-2026-12-22`](https://github.com/npe9/living-computing/releases/tag/pimos36-slim-2026-12-22).
+It was made by the setup below from a fresh clone of commit c05ec9cb.
+You need Python 3 and Rust/cargo, and about 16 GB of memory for a run.
+
+    git clone https://github.com/npe9/living-computing
+    cd living-computing/pim
+    cargo build --release --manifest-path ref/native/Cargo.toml
+    mkdir -p ~/pim-checkpoints
+    curl -L -o ~/pim-checkpoints/slim.pkl \
+      https://github.com/npe9/living-computing/releases/download/pimos36-slim-2026-12-22/pimos36-slim-c05ec9cb.pkl
+    shasum -a 256 ~/pim-checkpoints/slim.pkl
+    # must print 2e63a0fb103307803d2de5d2790989f55a6f70ee3e1bd5dc3ccbf552d0a1f5d2
+    export M5_CACHE=~/pim-checkpoints/slim.pkl
+    python3 ref/native/demo.py none --shell --n 16
+
+`none` stands for `LINK.pkl`, which is not read once `slim.pkl` exists.
+The file is a Python pickle, and loading a pickle runs code, so check the
+hash first. If a later change to `ref/pimm` stops it loading, make it
+yourself with the setup below, which stays the reproducible route.
+Then go on at "Starting PIMOS on N PEs" below.
+
 ## Setting up (once)
 
 You need Python 3, Rust/cargo and about 9 GB of disk. The one-time
