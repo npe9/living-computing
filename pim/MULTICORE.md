@@ -29,15 +29,18 @@ and [`docs/quickstart.md`](docs/quickstart.md).
 
 ## Setting up (once)
 
-You need Python 3, Rust/cargo, about 9 GB of disk and about 28 GB of
-memory for the one-time setup. PyPy 3 is optional. It was tested on an
-Apple M4 Max with 16 cores.
+You need Python 3, Rust/cargo and about 9 GB of disk. The one-time
+setup needs a machine with 64 GB of memory: on 2026-12-22 it peaked at
+36 GB resident (47 GB footprint). Each run after it needs about 16 GB.
+PyPy 3 is optional; plain `python3` works for every command below.
+It was tested on an Apple M4 Max with 16 cores and 64 GB, most recently
+from a fresh clone on 2026-12-22 (Python 3.15, Rust 1.102 nightly).
 
     git clone https://github.com/npe9/living-computing
     cd living-computing/pim
     mkdir -p ~/pim-checkpoints
 
-    # About 13 minutes: run ICOT's IPL to load and link PIMOS.
+    # About 15-25 minutes: run ICOT's IPL to load and link PIMOS.
     python3 ref/pimm/longrun_ipl.py --reference --save ~/pim-checkpoints/LINK.pkl
 
     # Build the emulator.
@@ -47,6 +50,12 @@ Apple M4 Max with 16 cores.
 
     export M5_CACHE=~/pim-checkpoints/slim.pkl
     pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --shell --n 16
+
+(Use `python3` in place of `pypy3` if PyPy is not installed.) The first
+run makes `slim.pkl` (18 MB), the linked PIMOS with its garbage
+collected. Later runs read only `slim.pkl`, so `LINK.pkl` may then be
+deleted; keep the path argument, which is not read once `slim.pkl`
+exists.
 
 `--n` sets the number of PEs; each PE is one OS thread. After about 30
 seconds (loading the checkpoint), PIMOS prints its greeting and
