@@ -553,14 +553,52 @@ impl Machine {
             return Ok(self.pe_no());
         }
         if x.k() != INT {
-            return unimpl(format!("Goal@node({}): illegal_input, not modelled", x.repr()));
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), format!("Goal@node({}): illegal_input", x.repr()));
         }
         let k = signed(x.v);
         let n = self.ctx().n as i64;
         if !(0 <= k && k < n) {
-            return unimpl(format!("Goal@node({}) of {} nodes: range_overflow, not modelled", k, n));
+            return blt_exc(EXC_RANGE_OVERFLOW, BltPos::No, format!("Goal@node({}) of {} nodes: range_overflow", k, n));
         }
         Ok(k as usize)
+    }
+
+    /// Goal@node(K) with K not an integer or not a node: the exception
+    /// PIMOS expects (row 4).  HELD: e-shoen.tex 487-511 (illegal_input,
+    /// range_overflow, Hint 2: "the first argument to ArgV ... the user
+    /// specified node number, and the second argument ... the code"),
+    /// debugger/listener/exception.kl1 102-125 and 162-182 (the Listener
+    /// matches {enqueue_to_processor, Caller} and ArgV {Prc, Code, _},
+    /// "Cannot throw the goal to node"), excpt_tbl.kl1 753 (opcode
+    /// 3:65 is enqueue_to_processor).  INFERENCE: ArgV's third element
+    /// is the goal's arguments as a vector (the trace form, excpt_tbl.kl1
+    /// 414, {Proc, Code, ArgV}).  The goal is not enqueued: the handler's
+    /// goal stands for it, as for a built-in.
+    fn node_exception(&mut self, e: Exc, pc: u32, code: u32, args: &[W], node: W) -> R<()> {
+        let (num, pos, text) = match e {
+            Exc::Blt { num, pos, text } => (num, pos, text),
+            e => return Err(e),
+        };
+        if self.shoen == 0 {
+            return unimpl(text);
+        }
+        let av = if args.is_empty() {
+            w(VECT0, 0)
+        } else {
+            let (vw, a) = self.vnew(args.len() as u32)?;
+            for (k, x) in args.iter().enumerate() {
+                self.put(a + k as u32, *x)?;
+            }
+            vw
+        };
+        let p = match pos {
+            BltPos::At(p) => Some(p),
+            _ => None,
+        };
+        self.blt_count += 1;
+        let cw = w(COD, self.load.wrapping_add(code));
+        self.builtin_exception(num, p, pc, &[Some(node), Some(cw), Some(av)])?;
+        Ok(())
     }
 
     pub fn pe_enqueue_goal_to_processor(&mut self, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> R<Next> {
@@ -569,10 +607,17 @@ impl Machine {
         if Machine::unbound(v) {
             return crate::instr::enqueue_goal_to_processor_base(self, pc, x, y, z, c16);
         }
-        let k = self.node_number(v)?;
+        let nk = self.node_number(v);
         crate::instr::spread_args(self, n, "enqueue_goal_to_processor")?;
         let code = rel(pc + 2, sx16(c16));
         let args: Vec<W> = self.argv[1..n as usize + 1].to_vec();
+        let k = match nk {
+            Ok(k) => k,
+            Err(e) => {
+                self.node_exception(e, pc, code, &args, v)?;
+                return Ok(Next::Jump(pc + 2));
+            }
+        };
         let me = self.pe_no();
         self.ctx().push_placed((me, k, code));
         if k == me {
@@ -597,8 +642,15 @@ impl Machine {
         if Machine::unbound(v) {
             return crate::instr::to_processor_base(self, pc, x, y, z, c16);
         }
-        let k = self.node_number(v)?;
+        let nk = self.node_number(v);
         let (code, args) = crate::instr::to_processor_goal(self, y, z)?;
+        let k = match nk {
+            Ok(k) => k,
+            Err(e) => {
+                self.node_exception(e, pc, code, &args, v)?;
+                return Ok(Next::Inc);
+            }
+        };
         let me = self.pe_no();
         self.ctx().push_placed((me, k, code));
         if k == me {

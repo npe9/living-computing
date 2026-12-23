@@ -597,6 +597,7 @@ pub fn exc_json(e: &Exc) -> String {
         Exc::Fep(s) => ("FepError", s.clone()),
         Exc::Budget(s) => ("Budget", s.clone()),
         Exc::Fatal(s) => ("Fatal", s.clone()),
+        Exc::Blt { text, .. } => ("Unimplemented", text.clone()),
     };
     format!("[{},{}]", quote(k), quote(&msg))
 }

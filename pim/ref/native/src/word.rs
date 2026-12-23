@@ -59,6 +59,15 @@ pub const R_VOID: u32 = 31;
 pub const EXC_UNIFICATION_FAILURE: u32 = 10;
 pub const EXC_ILLEGAL_INPUT: u32 = 0;
 pub const EXC_OUT_OF_BOUNDS: u32 = 2;
+/// the firmware's exception codes (kernel/builtin/excpt_tbl.kl1 41-47)
+pub const EXC_RANGE_OVERFLOW: u32 = 1;
+pub const EXC_INTEGER_OVERFLOW: u32 = 3;
+pub const EXC_ZERO_DIVISION: u32 = 4;
+pub const EXC_INVALID_FLOAT: u32 = 5;
+pub const EXC_ARITY_MISMATCH: u32 = 6;
+/// the module word's value standing for the firmware's D-code area in
+/// a built-in exception (row 4, OURS; Machine::blt_site)
+pub const DCODE_MODULE: u32 = 0;
 pub const EXC_DEADLOCK: u32 = 11;
 pub const EXC_MERGER_DEADLOCK: u32 = 12;
 
