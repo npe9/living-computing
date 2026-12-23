@@ -1,0 +1,184 @@
+% iotest: I/O devices and I/O utilities from a user program (OURS test
+% module, 2026-12-23b).  HELD protocols: e-iores.tex (acquiring request
+% devices), e-ioctrl.tex (timer, file, directory, window, string I/O
+% devices), e-ioutls.tex (buffer filters, character pool, variable pool,
+% wrap / unwrap), e-ioutltim.tex (timer utilities).
+:- with_macro pimos.
+:- module iotest.
+:- public tm1/1, tm2/2, fl1/2, fl2/1, dr1/2, cp1/1, of1/0, vp1/1,
+          wr1/1, wn1/1, sio1/1, wn2/0, ionode/1, tm3/1, dr2/1, wm/2, of2/0,
+          fm/3, dm/2.
+
+% ---- tm1(R): a timer: date and time, count, node, time unit.
+tm1(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [timer(R0)], tm1a(R0, R).
+tm1a(normal(TR, _, _), R) :- true | TR = [create(R1)], tm1b(R1, R).
+otherwise.
+tm1a(X, R) :- true | R = [timer_request(X)].
+tm1b(normal(T, _, _), R) :- true |
+    T = [get_date_time(A), get_count(B), where(C), get_time_unit(D),
+         set_time_unit(sec, E), get_count(F), set_time_unit(msec, G)],
+    R = [date_time(A), count(B), where(C), unit(D), set_sec(E),
+         count_sec(F), set_msec(G)].
+otherwise.
+tm1b(X, R) :- true | R = [timer(X)].
+
+% ---- tm2(Kind, R): the alarm (on_at) and stop watch (on_after), 2 s.
+tm2(Kind, R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [timer(normal(TR, _, _))], TR = [create(normal(T, _, _))],
+    T = [get_count(normal(C0))|T1], tm2a(Kind, C0, T1, R).
+tm2a(after, C0, T, R) :- true |
+    T = [on_after(2000, A)|T1], tm2b(A, C0, T1, R).
+tm2a(at, C0, T, R) :- true |
+    C1 := C0 + 2000, T = [on_at(C1, A)|T1], tm2b(A, C0, T1, R).
+tm2b(normal(Now), C0, T, R) :- wait(Now) |
+    T = [get_count(C2)], R = [from(C0), woke(Now), at(C2)].
+otherwise.
+tm2b(X, _, T, R) :- true | T = [], R = [abnormal(X)].
+
+% ---- fl1(Name, R): open a home file for reading and read 60 characters.
+fl1(Name, R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [file(R0)], fl1a(Name, R0, R).
+fl1a(Name, normal(FR, _, _), R) :- true |
+    FR = [current_directory(D), open(Name, read(F))],
+    R = [cwd(D)|R1], fl1b(F, R1).
+otherwise.
+fl1a(_, X, R) :- true | R = [file_request(X)].
+fl1b(normal(FS, _, _), R) :- true |
+    FS = [pathname(P), attributes(A), getb(60, G), end_of_file(E)],
+    R = [pathname(P), attributes(A), getb(G), eof(E)].
+otherwise.
+fl1b(X, R) :- true | R = [open(X)].
+
+% ---- fl2(R): open a file that is not there.
+fl2(R) :- true | fl1("no_such_file.txt", R).
+
+% ---- dr1(Wild, R): the home directory as a directory device: listing.
+dr1(Wild, R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [file(normal(FR, _, _))],
+    FR = [current_directory(normal(D)), directory(D, R0)], dr1a(Wild, R0, R).
+dr1a(Wild, normal(DS, _, _), R) :- true |
+    DS = [listing(Wild, L)], R = [listing(L)].
+% (the first version also sent pathname(P) first: that stopped the run in
+% io1, FepError request [221] on a directory device)
+otherwise.
+dr1a(_, X, R) :- true | R = [directory(X)].
+
+% ---- cp1(R): buffer:character_pool, written then read back.
+cp1(R) :- true |
+    buffer:character_pool(P),
+    P = [putt(f(x, "s", [1, 2])), putb(" and "), putf("~t~n", [g(y)]),
+         getl(L1), gett(T)],
+    R = [line(L1), term(T)].
+
+% ---- of1: the output filter on standard output: putf, putwt, tab, putc.
+of1 :- true |
+    shoen:raise(pimos_tag#task, get_std(out), O),
+    O = [putf("putf: ~t ~s ~3c|~n", [f(a), "str", 120]),
+         putl("putl line"), tab(4), putc(42), nl,
+         print_depth(2), putt(a(b(c(d(e))))), nl, flush(S)],
+    wait_s(S).
+wait_s(S) :- wait(S) | true.
+
+% ---- vp1(R): variable:pool2: put_var, get_value, count.
+vp1(R) :- true |
+    variable:pool2(VP),
+    VP = [put_var("X", 1), put_var("Y", Y), count(N), get_value("X", V),
+          get_value("Z", W)],
+    Y = 2, R = [count(N), x(V), z(W)].
+
+% ---- wr1(R): variable:wrap and unwrap of a term with a variable.
+wr1(R) :- true |
+    variable:wrap(f(A, [1, 2], "s"), {_, WT}, 10, 10),
+    variable:unwrap(WT, {_, T}), R = [wrapped(WT), unwrapped(T)], A = _.
+
+% ---- wn1(R): a window device of its own (the manual's Example 1).
+wn1(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [window(R0)], wn1a(R0, R).
+wn1a(normal(WR, _, _), R) :- true | WR = [create(R1)], wn1b(R1, R).
+otherwise.
+wn1a(X, R) :- true | R = [window_request(X)].
+wn1b(normal(W, _, _), R) :- true |
+    W = [activate(A), set_title("iotest", B), putb("in my window", C),
+         flush(D)],
+    R = [activate(A), set_title(B), putb(C), flush(D)].
+% (the first version went on with get_title(E), get_char_size(F): that
+% stopped the run in io3, FepError request [131], get_title)
+otherwise.
+wn1b(X, R) :- true | R = [window(X)].
+
+% ---- wn2: write a line to a window made with the interaction filter.
+wn2 :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [window(normal(WR, _, _))], WR = [create(normal(W, _, _))],
+    buffer:interaction_filter(I, W),
+    I = [putb("wn2: a line in a window"), nl, flush(S)], wait_s(S).
+
+% ---- sio1(R): a string I/O device (the manual's ESP class is not on
+% this FEP, so abnormal is the expected answer).
+sio1(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [string_io(R0)], sio1a(R0, R).
+sio1a(normal(SR, _, _), R) :- true |
+    SR = [create("my_device_package##string_io_example", R1)],
+    R = [create(R1)].
+otherwise.
+sio1a(X, R) :- true | R = [string_io_request(X)].
+
+% ---- ionode(R): task:io_node (set by users.kl1) and task:node.
+ionode(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [getenv(task:io_node, A), getenv(task:node, B), getenv(C)],
+    R = [io_node(A), node(B), all(C)].
+
+% ---- tm3(R): the abort/attention line of a device (e-ioctrl.tex
+% "Device abort/attention processing"): reset/1 on a timer device.
+tm3(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [timer(normal(TR, _, _))], TR = [create(normal(T, _, _))],
+    T = [reset(A), get_count(B)], R = [reset(A), count(B)].
+
+% ---- dr2(R): pathname/1 on the home directory as a directory device.
+dr2(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [file(normal(FR, _, _))],
+    FR = [current_directory(normal(D)), directory(D, R0)], dr2a(R0, R).
+dr2a(normal(DS, _, _), R) :- true | DS = [pathname(P)], R = [pathname(P)].
+otherwise.
+dr2a(X, R) :- true | R = [directory(X)].
+
+% ---- wm(M, R): one window message M (e-ioctrl.tex "Window") on a new
+% window, after activate; R = [M] shows the answer.
+wm(M, R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [window(normal(WR, _, _))], WR = [create(normal(W, _, _))],
+    W = [activate(A), M], R = [activate(A), M].
+
+% ---- of2: as of1 with JIS character codes (#"x", #"*"), the codes
+% PIMOS's own source uses for characters.
+of2 :- true |
+    shoen:raise(pimos_tag#task, get_std(out), O),
+    O = [putf("putf: ~3c|~n", [#"x"]), putc(#"*"), nl, flush(S)],
+    wait_s(S).
+
+% ---- fm(Name, M, R): one file message M on Name opened for reading.
+fm(Name, M, R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [file(normal(FR, _, _))], FR = [open(Name, read(F))], fm1(F, M, R).
+fm1(normal(FS, _, _), M, R) :- true | FS = [M], R = [M].
+otherwise.
+fm1(X, _, R) :- true | R = [open(X)].
+
+% ---- dm(M, R): one message M to the home directory device.
+dm(M, R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [file(normal(FR, _, _))],
+    FR = [current_directory(normal(D)), directory(D, R0)], dm1(R0, M, R).
+dm1(normal(DS, _, _), M, R) :- true | DS = [M], R = [M].
+otherwise.
+dm1(X, _, R) :- true | R = [directory(X)].

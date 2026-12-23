@@ -1,0 +1,14 @@
+compile
+!package work
+sytest
+!exit
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+sytest:us2(R).
+
+sytest:io2(R).
+
+exit.
+quit

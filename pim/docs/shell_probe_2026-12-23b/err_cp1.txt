@@ -1,0 +1,55 @@
+
+    [0.327 s on 4 PE threads, 417331 reductions]
+
+    [0.041 s on 4 PE threads, 13835 reductions]
+
+    [0.025 s on 4 PE threads, 2216 reductions]
+
+    [0.020 s on 4 PE threads, 992 reductions]
+
+    [0.025 s on 4 PE threads, 1626 reductions]
+
+    [0.025 s on 4 PE threads, 1126 reductions]
+
+    [0.023 s on 4 PE threads, 959 reductions]
+
+    [0.025 s on 4 PE threads, 1616 reductions]
+
+    [0.025 s on 4 PE threads, 1340 reductions]
+
+    [0.120 s on 4 PE threads, 21142 reductions]
+
+    [0.025 s on 4 PE threads, 1347 reductions]
+
+    [0.025 s on 4 PE threads, 1040 reductions]
+
+    [0.102 s on 4 PE threads, 18091 reductions]
+
+    [0.045 s on 4 PE threads, 2753 reductions]
+
+    [0.022 s on 4 PE threads, 1036 reductions]
+
+    [0.025 s on 4 PE threads, 1110 reductions]
+
+    [0.024 s on 4 PE threads, 1504 reductions]
+
+    [0.025 s on 4 PE threads, 1272 reductions]
+
+    [0.023 s on 4 PE threads, 2380 reductions]
+
+    [0.023 s on 4 PE threads, 1414 reductions]
+
+    [0.095 s on 4 PE threads, 11983 reductions]
+
+    [0.025 s on 4 PE threads, 1179 reductions]
+
+    [0.024 s on 4 PE threads, 395 reductions]
+
+    [0.046 s on 4 PE threads, 2151 reductions]
+
+    [0.025 s on 4 PE threads, 1068 reductions]
+
+    [0.044 s on 4 PE threads, 3185 reductions]
+
+    [0.022 s on 4 PE threads, 255 reductions; stop: raised ['FepError', "device 55: request [202, b'', b'#p#m#p#s#i', b'', b'!d#s#y#s!d#u#s#e#r!d#p#m#p#s#i!d#c#o#m#p#i#l#e!%#p#a#r#a#m']"]]
+    [the run stopped; quitting]

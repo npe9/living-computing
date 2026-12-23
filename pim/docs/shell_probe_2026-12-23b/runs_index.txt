@@ -1,0 +1,49 @@
+Second shell probe, 2026-12-23 (pim/docs/native_full_support.md rows 16-23).
+Every run: script_NAME.txt -> out_NAME.txt, err_NAME.txt, on 4 PE threads.
+Binary: ref/native built at commit 6b4daad3 (cargo build --release); checkpoint
+~/pim-checkpoints/pimos36-slim-c05ec9cb.pkl (the released slim.pkl, sha256
+2e63a0fb10330780...). Load average 20-30 during the runs. Each session 2-5 s.
+
+run.sh NAME N [--file F ...] runs one session (timeout 900).
+run_all.sh [NAME ...] runs sessions from sessions.txt, which gives each
+session's --file arguments (files in this directory). Every out_/err_ file
+here was written by `run_all.sh` from the final test modules, so each
+session reproduces as committed. run_all.log is that run's one-line summary
+(the stop lines are in err_NAME.txt: grep "stop:").
+
+Test modules (OURS, each predicate's header says what it probes and the
+manual section): shtest.kl1 (shoen control, e-shoen.tex), shtest2.kl1 (an
+undefined module inside a shoen), tktest.kl1 (tasks and the general request
+device, e-rsc.tex, e-task.tex), iotest.kl1 (timers, files, directories,
+windows, string I/O, buffer utilities; e-ioctrl.tex, e-iores.tex,
+e-ioutls.tex, e-ioutltim.tex), pgtest.kl1 (atoms, modules, packages, the
+library predicates; e-proginfo.tex), mactest.kl1 (PIMOS macros),
+mymac.mac + usemac.kl1 (a user macro module), sytest.kl1 (user, group and
+login devices, register/3; e-user.tex, e-server-m.tex), sq2.kl1 (a module
+for the compiler probes), cmp.com (compiler commands for `compile <=
+file(...)`), lis.com (Listener commands for take/1).
+
+Sessions whose first lines are the test author's own mistakes, kept because
+they show how the Listener behaves (an exception prompt reads every later
+line as its answer, `Command not found`, until a blank line):
+  la_aliasexp (alias_expansion. with no argument asks for a value),
+  la_operator (operator(":-") is an illegal argument).
+  In la, lb ... lh a blank line follows each command so a prompt is answered.
+  la stops answering after display_variables(O, M) with M unbound (the
+  Listener waits on M: a dead console; lb uses display_variables(O, used)).
+Sessions that keep a failed first form of a call, each now its own predicate:
+  io1_dirpath (iotest:dr2, pathname/1 on a directory device),
+  io3_gettitle (iotest:wm(get_title(T), R)),
+  tk1_reason (tktest:k2r, stopped/2's ReasonAtom bound to an atom),
+  pg1_atomreq, pg1_atomcreate (pgtest:at3, at4: messages to the atom
+  request device).
+
+Session groups:
+  sh1-sh7      shoen control (shtest, shtest2)
+  tk1-tk5      tasks, general request device (tktest)
+  io1-io5, wm_*, fm_*, dm_*   I/O (iotest)
+  pg1*, mac1   program management, macros
+  cp1, cp2, bc1, bc2   the compiler's ! commands, batch compile
+  la-lh, li, lis_*, calc2   Listener and inspector commands
+  sy1, sy2, sys1   users, groups, login, servers, change_password
+  tune_*       Performance Meter (rmonitor, pmeter, amonitor)

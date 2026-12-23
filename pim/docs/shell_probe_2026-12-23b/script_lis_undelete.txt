@@ -1,0 +1,5 @@
+listener
+undelete("zz_nothing.x").
+
+exit.
+quit

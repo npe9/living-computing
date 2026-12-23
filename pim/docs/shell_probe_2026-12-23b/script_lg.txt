@@ -1,0 +1,33 @@
+compile
+!package work
+shtest
+!exit
+listener
+default_package(work).
+tracing.
+
+spying.
+
+spy(shtest, cnt, 2).
+
+spying(work, shtest).
+
+nospy(shtest, cnt, 2).
+
+nospy.
+
+notrace_all.
+
+display_ancestor(on).
+
+interval(100).
+
+suspend.
+status
+fore
+
+exit.
+paragraph.
+
+exit.
+quit

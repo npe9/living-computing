@@ -1,0 +1,88 @@
+   0.1s home file iotest.kl1 (7645 bytes) from docs/shell_probe_2026-12-23b/iotest.kl1
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+Shell>> ** KL1 Compiler **
+COMPILE> Package : work
+!WARNING! not included in the working packages : work
+COMPILE> Compile File : PSI::>sys>user>pmpsi>iotest.kl1.1
+[iotest.kl1@1] Compile Module : iotest
+=>  :- module iotest .
+Compile Succeeded : iotest
+
+"work:: iotest" Loaded
+Compilation(s) Succeeded
+COMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***
+DEFAULT PACKAGE   : pimos
+CURRENT DIRECTORY : >sys>user>pmpsi
+
+[1] 
+[2] 
+[3] 
+[4]  R =[io_node(normal(0)),node(abnormal),all(normal([{task: user,"pimos"},{task: home,">sys>user>pmpsi"},{task: directory,">sys>user>pmpsi"},{task: package,work},{task: io_node,0}]))]
+
+[5]  R =[date_time(normal(33742,31507)),count(normal(31507)),where(normal(0)),unit(normal(msec)),set_sec(normal),count_sec(normal(31)),set_msec(normal)]
+
+[6]  D = 33389
+
+[7]  S ="22-Oct-1991"
+
+[8]  D = 22
+ M = 10
+ W = 2
+ Y = 1991
+
+[9]  S ="14:56:40"
+
+[10]  A ="Oct"
+ D = 31
+ N ="October"
+
+[11]  A ="Tue"
+ J =""
+ N ="Tuesday"
+
+[12]  R =[line("f(x,""s"",[1,2]) and g(y)"),term(end_of_file)]
+
+[13] putf: f(a) str <0078><0078><0078>|
+putl line
+    <002a>
+a(b( & ))
+
+[14]  R =[count(2),x({1}),z({})]
+
+[15]  R =[wrapped(vector({atom(f),variable("A"),list([integer(1)|list([integer(2)|atom([])])]),string("s")})),unwrapped(f(B,[1,2],"s"))]
+
+[16]  R =[cwd(normal(">sys>user>pmpsi")),pathname(normal("PSI::>sys>user>pmpsi>iotest.kl1.1")),attributes(normal("pmpsi","pmpsi","20-May-93","00:00:00","20-May-93","00:00:00",1,15290,0)),getb(normal("% iotest: I/O devices and I/O utilities from a user program ")),eof(normal(no))]
+
+[17]  R =[cwd(normal(">sys>user>pmpsi")),open(abnormal)]
+
+[18]  R =[listing normal(["cd.kl1.1","cd_r8.kl1.1","fact.kl1.1","fact_r8.kl1.1","iotest.kl1.1","kkqueen.kl1.1","kkqueen_r8.kl1.1","klicshim.kl1.1","life.kl1.1","life_r8.kl1.1","lips.kl1.1","lips_r8.kl1.1","mgtpv0.kl1.1","nq13_s0.kl1.1","nqueen_s0.kl1.1","nrev.kl1.1","nrev_r8.kl1.1","otter.kl1.1","preotter.kl1.1","prerotter.kl1.1","q6.clause.1","q8.clause.1","qsort.kl1.1","qsort_m5.kl1.1","qsort_r8.kl1.1","rotter.kl1.1","sample1.kl1.1","sample9.kl1.1","tak.kl1.1","tak_r8.kl1.1","util.kl1.1"])]
+
+[19]  R =[from(31673),woke(wake_up),at(normal(33673))]
+
+[20] Shell>> 

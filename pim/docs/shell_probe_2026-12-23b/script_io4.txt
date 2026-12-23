@@ -1,0 +1,10 @@
+compile
+!package work
+iotest
+!exit
+listener
+default_package(work).
+iotest:tm3(R).
+
+exit.
+quit

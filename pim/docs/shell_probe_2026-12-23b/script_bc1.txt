@@ -1,0 +1,5 @@
+compile(["sq2"])
+cn
+compile <= file("cmp.com")
+cn
+quit

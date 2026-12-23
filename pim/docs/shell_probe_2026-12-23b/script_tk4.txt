@@ -1,0 +1,9 @@
+compile
+!package work
+tktest
+!exit
+listener
+default_package(work).
+tktest:k2p.
+exit.
+quit
