@@ -1,0 +1,4 @@
+% sq2: a two-line module that pgtest:lib1 compiles with compile:compile.
+:- module sq2.
+:- public sq/2.
+sq(X, Y) :- true | Y := X * X.

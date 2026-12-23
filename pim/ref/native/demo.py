@@ -4,13 +4,16 @@
 N PE threads of the native emulator, goals typed at its prompt, their
 answers printed; one command, the System kept in the server.
 
-    pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp,far]
+    pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,hist,files,nq13,nq12,nq14,mgtp,far]
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
-    pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...]
+    pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...] [--home DIR]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
-        for you and nothing is judged (--file: served as HOME>my.kl1)
+        for you and nothing is judged (--file: served as HOME>my.kl1;
+        --home: where the files you write live on the host, kept; by
+        default a new ~/pim-checkpoints/home/session-* directory, removed
+        if nothing was written; ref/pimm/fep_fs.py)
     pypy3 ref/native/demo.py LINK.pkl --table [--n 1,2,4,8,12,16] [--reps 3]
           [--table-goals nq13,nq14] [--mgtp-runs 5] [--json OUT]
         the S5 table: one fresh demo process per (rep, N), one at a
@@ -25,6 +28,16 @@ What is typed, in order (each step one GO: the server drives the System
 to quiescence with the FEP idle, src/serve.rs drive):
   boot    the held PIMOS (m5_boot's machine) to `Shell>> `
   cn      `cn` (shell/utils/cn.kl1, held): "Number of node = N"
+  hist    (native_full_support row 5) `set hl=20`, `cn`, `!!`, an empty
+          line (the Return that accepts the recalled line); then
+          listener, `A = 7.`, `!!.`, an empty line, `exit.`
+  files   (row 6, ref/pimm/fep_fs.py) mkdir("dtest"), cd dtest, cat =>
+          file("t.txt") with one line, cat <= file("t.txt") => file
+          ("u.txt"), ls("*.txt"), cat <= file("u.txt"), cd "..",
+          ls("dt*"); at the Listener cd, delete, deleted., listing,
+          undelete, listing, delete("*.*"), expunge., deleted., exit.,
+          rmdir("dtest"), ls("dt*"); then compile, !ls, !exit.  The
+          files go to a `home` in the run's temp dir
   nq13    compile (!package work, klicshim, nq13_s0, !exit), listener,
           default_package(work)., statistics., then `main:main.`, then
           `exit.` (the Listener's own command, back to `Shell>> `)
@@ -65,6 +78,14 @@ Judged at each step (FAIL lines, exit 1):
          reductions at least s0_nq.DERIVED's count
   mgtp   Result = unsat, the stop, no anomaly
   far    the answer text, no goal left waiting, PE 1 reduced 100000
+  hist   `cn` answered twice and `Shell>> cn` (the recalled line shown);
+         the Listener's `A = 7 . A = 7`
+  files  the ls lines of t.txt.1 and u.txt.1, `line one` read back,
+         ls("dt*") listing the directory and its two files, u.txt.1 on
+         the host holding `line one`; `deleted: t.txt.1`, the two
+         listings, `deleted: Abnormal!!` after expunge, `no match dt*`
+         and no directory on the host after rmdir; the compiler's !ls
+         after `COMPILE> PSI::>sys>user>pmpsi` listing klicshim.kl1.1
 and on threads the server checks WEC at every quiescence (src/threads.rs).
 
 --inject answer: the ports' count/3 started at 1 (s0_nq's `answer`
@@ -81,6 +102,11 @@ reductions 0 below 100000`; S5 kept but only for the first supply
 (`&& given < 2 * RSC_SUPPLY`): the same 4.  nq13, nq12, nq14 and mgtp
 passed before S5 too (the 2026-12-18 run in MULTICORE.md): no goal of
 theirs runs past a supply unit in one go.
+
+Injected into private copies of ref/pimm/fep.py and fep_fs.py, OBSERVED
+2026-12-23 (--n 4 --goals cn,hist,files): the table in
+ref/pimm/test_fep_fs.py's header (D1-D10; demo.py catches D1-D7 and
+D10, the unit test all ten).
 
 Temp files: one run-scoped directory (PE_NATIVE_TMP, under the one given
 or the system's), removed at the end, a SIGTERM too.

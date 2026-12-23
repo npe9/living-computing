@@ -1,0 +1,23 @@
+mkdir("work1")
+mkdir("work1")
+ls
+cd work1
+pwd
+ls
+cat => file("note.txt")
+first version
+
+cat => file("note.txt")
+second version
+
+ls
+ls("*.*.*")
+cat <= file("note.txt")
+cat <= file("note.txt.1")
+cat <= file("note.txt") => file("copy.txt")
+ls("*.txt")
+cd ".."
+pwd
+rmdir("work1")
+ls
+quit

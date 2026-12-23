@@ -1,0 +1,9 @@
+set hl=20
+cn
+pwd
+history
+!4
+
+!pw
+
+quit

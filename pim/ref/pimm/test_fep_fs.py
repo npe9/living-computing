@@ -7,9 +7,34 @@ docs/shell_probe_2026-12-23_rows5-6/.
 
     python3 ref/pimm/test_fep_fs.py        prints one line per failure, then PASS/FAIL
 
-Injections, OBSERVED 2026-12-23 (each into a private copy of fep.py or
-fep_fs.py, this file run against it; the failing checks listed):
-  see the table in docs/shell_probe_2026-12-23_rows5-6/README.md
+Injections, OBSERVED 2026-12-23 (each patched into a private copy of
+ref/pimm and ref/native, restored by copying the file back and cmp;
+this file and `demo.py none --n 4 --goals cn,hist,files` run there;
+the failing checks, then demo.py's FAIL lines):
+  D1  fep.py: ungetb's string not kept      getl after ungetb: the string; ..., then
+                                            what is typed | hist, histlis
+  D2  fep_fs: a directory's 221 without     pathname of a directory; a node name and ..
+      the node name                         in a path | filescmp !ls
+  D3  fep_fs: every wildcard matches all    *.kl1; nq*; note.txt.*; no match: abnormal;
+                                            then a TypeError (the run fails) | files
+                                            ls("dt*"), filescmp !ls, fileslis listing
+  D4  fep_fs: putb's bytes dropped          read newest; read version 1; on the host as
+                                            text; append | files cat, files host
+  D5  fep_fs: delete moves nothing          delete nothing: abnormal; deleted; after
+                                            expunge the versions start again at 1; kill
+                                            an empty directory; delete a served file |
+                                            fileslis deleted., listing, rmdir
+  D6  fep_fs: kill refuses directories      kill an empty directory | fileslis rmdir
+  D7  fep_fs: make_directory refused        mkdir and the 12 checks after it that use
+                                            sub | files cat, host, ls("*.txt"),
+                                            ls("dt*"), filescmp !ls, fileslis deleted.,
+                                            listing
+  D8  fep_fs: purge keeps every version     purge keeps the newest; after expunge ...;
+                                            kill an empty directory | (none)
+  D9  fep_fs: write_open always version 1   read version 1, then a FileNotFoundError
+                                            (the run fails) | (none)
+  D10 fep_fs: undelete moves nothing        undelete; undelete a served file |
+                                            fileslis listing
 """
 import os
 import shutil

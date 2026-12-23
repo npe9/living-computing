@@ -1,0 +1,37 @@
+mkdir("w2")
+cd w2
+cat => file("a.txt")
+alpha one
+
+cat => file("a.txt")
+alpha two
+
+cat => file("b.txt")
+beta
+
+listener
+pwd.
+listing("*.*.*", F).
+delete("a.txt").
+deleted.
+listing("*.*.*", F).
+undelete("a.txt.*").
+listing("*.*.*", F).
+purge.
+listing("*.*.*", F).
+delete("b.txt").
+deleted.
+expunge.
+deleted.
+listing("*.*.*", F).
+attributes("a.txt").
+delete("*.*").
+expunge.
+listing("*", F).
+cd("..").
+pwd.
+exit.
+cd ".."
+rmdir("w2")
+ls("w*")
+quit

@@ -1,0 +1,7 @@
+pushd ">sys>user"
+dirs
+pwd
+popd
+pwd
+cn
+quit

@@ -1,0 +1,5 @@
+cat => file("note.txt")
+text line one
+
+cn
+quit

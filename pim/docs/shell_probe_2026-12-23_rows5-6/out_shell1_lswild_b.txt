@@ -1,0 +1,305 @@
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+Shell>> Shell>> pimos:  0  20-May-1993  00:00:30  0  0  pmpsi  local  
+Shell>>  The value of prompt is "Shell>> " .
+ The value of hl is 0 .
+ The value of node is 0 .
+ The value of dir is [">sys>user>pmpsi"] .
+ The value of minprio is 0 .
+ The value of maxprio is 4000 .
+ The value of rscinc is infinite .
+ The value of echo is off .
+ The value of pl is 20 .
+ The value of pd is 20 .
+ The value of pal is 80 .
+ The value of psl is 80 .
+Shell>>  The value of task: user is "pimos" . 
+ The value of task: home is ">sys>user>pmpsi" . 
+ The value of task: directory is ">sys>user>pmpsi" . 
+ The value of task: package is pimos . 
+ The value of task: io_node is 0 . 
+Shell>>  The value of hl is 20 .
+Shell>>  The value of task: directory is ">sys>user>pmpsi" . 
+Shell>>  Unable to change directory ">sys>user>pmpsi>tmpx" .
+Shell>>  >sys>user>pmpsi
+Shell>>  >sys>user>pmpsi>cd.kl1.1
+ >sys>user>pmpsi>cd_r8.kl1.1
+ >sys>user>pmpsi>fact.kl1.1
+ >sys>user>pmpsi>fact_r8.kl1.1
+ >sys>user>pmpsi>kkqueen.kl1.1
+ >sys>user>pmpsi>kkqueen_r8.kl1.1
+ >sys>user>pmpsi>klicshim.kl1.1
+ >sys>user>pmpsi>life.kl1.1
+ >sys>user>pmpsi>life_r8.kl1.1
+ >sys>user>pmpsi>lips.kl1.1
+ >sys>user>pmpsi>lips_r8.kl1.1
+ >sys>user>pmpsi>mgtpv0.kl1.1
+ >sys>user>pmpsi>nq13_s0.kl1.1
+ >sys>user>pmpsi>nqueen_s0.kl1.1
+ >sys>user>pmpsi>nrev.kl1.1
+ >sys>user>pmpsi>nrev_r8.kl1.1
+ >sys>user>pmpsi>otter.kl1.1
+ >sys>user>pmpsi>preotter.kl1.1
+ >sys>user>pmpsi>prerotter.kl1.1
+ >sys>user>pmpsi>qsort.kl1.1
+ >sys>user>pmpsi>qsort_m5.kl1.1
+ >sys>user>pmpsi>qsort_r8.kl1.1
+ >sys>user>pmpsi>rotter.kl1.1
+ >sys>user>pmpsi>sample1.kl1.1
+ >sys>user>pmpsi>sample9.kl1.1
+ >sys>user>pmpsi>tak.kl1.1
+ >sys>user>pmpsi>tak_r8.kl1.1
+ >sys>user>pmpsi>util.kl1.1
+Shell>>  >sys>user>pmpsi>nq13_s0.kl1.1
+ >sys>user>pmpsi>nqueen_s0.kl1.1
+Shell>> %% OURS (B3, 2026-12-04): KLIC 2.002's I/O and generic objects, as far
+%% as the 21 KLIC 2.002 test/ programs use them, on PIMOS's own
+%% streams.  Served as HOME>klicshim.kl1 and compiled into the package
+%% work before each port (ref/pimm/oracle_suite.py).  Not ICOT code.
+%% Each message follows KLIC 2.002's own definition (runtime/io.kl1,
+%% runtime/termio.kl1, documents/klic.tex), mapped once for all 21:
+%%   io:outstream(S)   -> the task's standard output (cat.kl1's
+%%                        shoen:raise(pimos_tag#shell,get_std_out,..),
+%%                        answered by the Listener, task_mon.kl1:237)
+%%   print(X)          -> puttq(X) once X is ground.  io.kl1:63-75: print
+%%                        waits for the whole term (waitAll), then C's
+%%                        fprint (runtime/print.c:27-161): canonical,
+%%                        no operators (`*(x,x)`), no depth or length
+%%                        limit, atoms written bare, strings in double
+%%                        quotes (gstring.c:514-536).  puttq is PIMOS's
+%%                        writer that quotes strings; it would also
+%%                        quote an atom that needs it, which fprint
+%%                        does not (none of the 21 prints one).  putt
+%%                        writes a string bare (vecstr would differ)
+%%   putc, nl, flush, puts, sync, fclose: as io.kl1 / termio.kl1
+%%   no print limits: each PIMOS output stream is first sent
+%%                        print_depth/length/string/atom limits of
+%%                        1000000 (e-ioutls.tex "print_depth")
+%%   no operators: each PIMOS output stream is first given an empty
+%%                        operator pool (e-ioutls.tex change_op_pool,
+%%                        operator:empty_pool), as fprint uses none,
+%%                        and KLIC's klicio putt/putwt neither
+%%                        (klic.tex "Output Messages with Prolog-like
+%%                        Interface": "no operators are used").  The
+%%                        first live run (2026-12-04) had the default
+%%                        pool: deriv printed `x* x* ..`, turtles
+%%                        `9- to`; the mapping was then made from these
+%%                        sources, for all 21 at once
+%%   io:instream(P,S)  -> a file request's open(P,read(..)) through
+%%                        buffer:input_filter (grep.kl1's route)
+%%   klicio:klicio(S)  -> read_open, write_open (a file request's open),
+%%                        mktemp(T,F): F = T itself (OURS: no unique
+%%                        name is needed, one run per process),
+%%                        unlink(P,R): R = 0 with nothing deleted
+%%                        (OURS: the FEP stand-in serves no delete)
+%%   getwt, putwt (KLIC: putwt is putwtq), getc, putc, nl, fclose(R)
+%%   generic:new(merge,In,Out)    -> merge(In,Out)
+%%   generic:new(vector,V,N)      -> new_vector(V,N)
+%%   generic:element(V,I,E)       -> vector_element / string_element
+%%   generic:set_element(V,I,E,V1)   -> set_vector_element /
+%%                                      set_string_element
+%%   generic:set_element(V,I,O,E,V1) -> set_vector_element(V,I,O,E,V1)
+:- module io.
+:- public outstream/1, instream/2, klic_form/2.
+Shell>> "hello world"
+Shell>> [a,b,c]
+Shell>> $$$ Line = 1 $$$
+Shell>> Line 6: %%   after line 1: added :- public main/0.
+Line 10: :- module main.
+Line 11: :- public main/0.
+Line 13: main :- io:outstream(Os), N = 13,
+Shell>> Usage : usage(ModuleName)
+Usage : usage(PackageName::ModuleName)
+Usage : usage(PackageName, ModuleName)
+Shell>> Usage : echo(Data)
+Shell>> Usage: ls       ls( WildCard )        Wildcard        ::= String
+Shell>> Shell>> Shell>> +-----+-------+-------+
+|RscID|RscType|RscName|
++-----+-------+-------+
+10 , task , "shell:shell" 
+   1 , std_switch , "inOutInter" 
+   2 , in_out_inter , "inOutInter" 
+   7 , atom , "atom" 
+   101 , task , "Job_14" 
+      1 , std_switch , "inOutInter" 
+      2 , in_out_inter , "inOutInter" 
+      3 , general_request , "general_request" 
+      9 , atom , "atom" 
+      10 , task , "rs:go" 
+         1 , std_switch , "inOutInter" 
+         3 , in_out_inter , "inOutInter" 
+OK? Shell>> +------+--------+------+--------+-----------+
+|TaskID|TaskName|Status|RscLimit|ConsumedRsc|
++------+--------+------+--------+-----------+
+10 , "shell:shell" , running,2000000000,153914
+   106 , "Job_15" , running,1000000000,1594
+      10 , "ts:go" , running,2000000000,138
+OK? Shell>> +-----+-------+-------+
+|RscID|RscType|RscName|
++-----+-------+-------+
+1 , task , "SCSI Server" 
+2 , task , "Fep Server" 
+3 , task , "Atom Server" 
+4 , task , "Module Server" 
+5 , task , "User Server" 
+   3 , task , "Login Server" 
+      5 , user , "user" 
+      6 , group , "group" 
+      7 , login , "login" 
+      8 , file_request , "file_request" 
+      10 , system_timer , {absolute_id(0),relative_id(0)} 
+      14 , module , "module" 
+      16 , atom , "atom" 
+6 , task , "Pipe Server" 
+7 , task , "Profiling Server" 
+   3 , timer_request , "timer_request" 
+8 , task , "User Server Manager" 
+   11 , task , "login" 
+      17 , string_io , "pimos_remote_login_replier" 
+      20 , string_io , "pimos_remote_login_server" 
+      26 , task , "login" 
+         1 , std_switch , "parent" 
+         2 , in_out_inter , "parent" 
+         3 , window , "window" 
+         7 , atom , "atom" 
+         12 , task , "Job_0" 
+            1 , std_switch , "inOutInter" 
+            2 , in_out_inter , "inOutInter" 
+            9 , atom , "atom" 
+            10 , task , "login:login" 
+               1 , std_switch , "inOutInter" 
+               3 , in_out_inter , "inOutInter" 
+               13 , task , "pimos" 
+                  1 , std_switch , "inOutInter" 
+                  2 , in_out_inter , "inOutInter" 
+                  6 , task , "UserTop" 
+                     1 , std_switch , "inOutInter" 
+                     2 , in_out_inter , "inOutInter" 
+                     6 , task , "Job_0" 
+                        1 , std_switch , "inOutInter" 
+                        2 , in_out_inter , "inOutInter" 
+                        9 , atom , "atom" 
+                        10 , task , "shell:shell" 
+                           1 , std_switch , "inOutInter" 
+                           2 , in_out_inter , "inOutInter" 
+                           7 , atom , "atom" 
+                           111 , task , "Job_16" 
+                              1 , std_switch , "inOutInter" 
+                              2 , in_out_inter , "inOutInter" 
+                              3 , general_request , "general_request" 
+                              9 , atom , "atom" 
+                              10 , task , "rsall:go" 
+                                 1 , std_switch , "inOutInter" 
+                                 3 , in_out_inter , "inOutInter" 
+                     11 , atom , "atom" 
+OK? Shell>> +------+--------+------+--------+-----------+
+|TaskID|TaskName|Status|RscLimit|ConsumedRsc|
++------+--------+------+--------+-----------+
+1 , "SCSI Server" , running,{1073741823,-1},74
+2 , "Fep Server" , running,{1073741823,-1},44454
+3 , "Atom Server" , running,{1073741823,-1},18274
+4 , "Module Server" , running,{1073741823,-1},4658
+5 , "User Server" , running,{1073741823,-1},810
+   3 , "Login Server" , running,{16777215,-1},3312
+6 , "Pipe Server" , running,{1073741823,-1},12312
+7 , "Profiling Server" , running,{1073741823,-1},182
+8 , "User Server Manager" , running,{1073741823,-1},4736
+   11 , "login" , running,{1073741823,-1},15222
+      26 , "login" , running,{16777215,-1},3292
+         12 , "Job_0" , running,1000000000,1610
+            10 , "login:login" , running,2000000000,886
+               13 , "pimos" , running,{16777215,-1},550
+                  6 , "UserTop" , running,1000000000,3052
+                     6 , "Job_0" , running,1000000000,2714
+                        10 , "shell:shell" , running,2000000000,188088
+                           116 , "Job_17" , running,1000000000,1598
+                              10 , "tsall:go" , running,2000000000,138
+OK? Shell>>   8 : pwd 
+  9 : cd tmpx 
+  10 : dirs 
+  11 : ls("*.kl1") 
+  12 : ls("nq*") 
+  13 : cat <= file("klicshim.kl1") 
+  14 : echo("hello world") 
+  15 : echo([a,b,c]) 
+  16 : echo("a b c") | lc 
+  17 : grep("main") <= file("nq13_s0.kl1") 
+  18 : usage 
+  19 : usage(echo) 
+  20 : usage(ls) 
+  21 : gc 
+  22 : seqgc 
+  23 : rs 
+  24 : ts 
+  25 : rsall 
+  26 : tsall 
+  27 : history 
+Shell>> Shell>> history*** Syntax Error ***
+
+**** Here ****
+historysetprompt ="PIM> "
+Shell>>  Alias : "q" => "cn"
+Shell>>  Alias : "q" => "cn"
+Shell>> Current node   = 0
+Number of node = 4
+Shell>> Shell>> Shell>>  >sys>user>pmpsi>cd.kl1.1
+ >sys>user>pmpsi>cd_r8.kl1.1
+ >sys>user>pmpsi>fact.kl1.1
+ >sys>user>pmpsi>fact_r8.kl1.1
+ >sys>user>pmpsi>kkqueen.kl1.1
+ >sys>user>pmpsi>kkqueen_r8.kl1.1
+ >sys>user>pmpsi>klicshim.kl1.1
+ >sys>user>pmpsi>life.kl1.1
+ >sys>user>pmpsi>life_r8.kl1.1
+ >sys>user>pmpsi>lips.kl1.1
+ >sys>user>pmpsi>lips_r8.kl1.1
+ >sys>user>pmpsi>mgtpv0.kl1.1
+ >sys>user>pmpsi>newdir>
+ >sys>user>pmpsi>nq13_s0.kl1.1
+ >sys>user>pmpsi>nqueen_s0.kl1.1
+ >sys>user>pmpsi>nrev.kl1.1
+ >sys>user>pmpsi>nrev_r8.kl1.1
+ >sys>user>pmpsi>otter.kl1.1
+ >sys>user>pmpsi>preotter.kl1.1
+ >sys>user>pmpsi>prerotter.kl1.1
+ >sys>user>pmpsi>q6.clause.1
+ >sys>user>pmpsi>q8.clause.1
+ >sys>user>pmpsi>qsort.kl1.1
+ >sys>user>pmpsi>qsort_m5.kl1.1
+ >sys>user>pmpsi>qsort_r8.kl1.1
+ >sys>user>pmpsi>rotter.kl1.1
+ >sys>user>pmpsi>sample1.kl1.1
+ >sys>user>pmpsi>sample9.kl1.1
+ >sys>user>pmpsi>tak.kl1.1
+ >sys>user>pmpsi>tak_r8.kl1.1
+ >sys>user>pmpsi>util.kl1.1
+Shell>> Shell>> CAT>CAT>Shell>>  >sys>user>pmpsi>note.txt.1
+Shell>>  Predicate not found !! ( console:go ) 
+  [ Job#24, Node#0, PE#0 ]
+ Job 24 was aborted . 
+Shell>> 
