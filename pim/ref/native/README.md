@@ -15,10 +15,12 @@ ported back into pimm.py on 2026-12-10 (blob `54ce597b`, owner decision
 S5's re-request (2026-12-23, `src/pe.rs` a foster parent's
 `supply_resource`: still out of resource after a supply, it asks
 again; HELD-SOURCE step from VPIM `f_SupplyFPResource_Sub`, OURS test
-left <= 0) IS a departure from pimm_pe.py, which keeps the old rule:
-`docs/multicore_demo.md` "What runs", checked by `demo.py`'s `far` goal.
-The rungs never reach it: `m_native.py --diff` m1_gc, m2_read, m3_gc,
-m4_shoen all IDENTICAL after it (2026-12-23).
+left <= 0) was ported to pimm_pe.py the same day (blob `b33a8841`, the
+same arm), so it is no longer a departure: `docs/multicore_demo.md`
+"What runs", checked by `demo.py`'s `far` goal here and by
+`ref/pimm/s5_far.py` on pimm_pe.py. The rungs never reach it:
+`m_native.py --diff` m1_gc, m2_read, m3_gc, m4_shoen all IDENTICAL
+after it (2026-12-23).
 
 Ported from pimm.py blob `5efa23ca5f83809014c6b724e5b2aa92a9478b6a` (blob
 `54ce597b916a2ce350985cb91ded875482cbaa26` is it plus S4's fix ported
@@ -29,7 +31,9 @@ to either needs the same change here; `tracediff.py` finds where they
 part. N PEs (S3): pimm_pe.py blob
 `9eb40d3abfeab409d72c061119025160a29d046d` (with S0's four rules; blob
 `c3418c1bc9037c85e552adba110334aebd0e244b` is it plus the S4 path count,
-2026-12-10, already here), "N PEs" below;
+2026-12-10, already here; blob `b33a884172d94e24d2f96598bef484d075abff89`
+is that plus S5's re-request ported from here, 2026-12-23: nothing to
+port), "N PEs" below;
 `pe_tracediff.py` finds where they part.
 
 ## Results (2026-12-10)

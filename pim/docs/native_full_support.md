@@ -29,7 +29,7 @@ at this console. e-modeexp.tex is notation only, with nothing to probe.
 
 | # | Behaviour | Manual | Status | Work |
 |---|---|---|---|---|
-| 1 | A goal sent with `@node(K)` that runs past ~35,000 reductions answers (resource supply between PEs) | e-rsc.tex | MISSING | in progress (2026-12-23) |
+| 1 | A goal sent with `@node(K)` that runs past ~35,000 reductions answers (resource supply between PEs) | e-rsc.tex | DONE | S5, merge c8ee5e5d (2026-12-23): a foster parent asks again while short; demo goal `far` guards it; the Python port to `ref/pimm/pimm_pe.py` is in progress |
 | 2 | Dead console after `set node = K` + a job, and after `G@node(K)` at the Listener | e-shell.tex 838-846 | MISSING | with row 1 if the same cause |
 | 3 | The attention key (Control-C): abort the running goal, batch deadlock detection (`g`), job control | e-shell.tex 316-318, e-listener.tex 658-690, 1454-1472 | MISSING | next |
 | 4 | Builtin exceptions raise and are reported (division by zero, not an integer, `@node` range_overflow) instead of stopping the run | e-error.tex, e-builtin.tex | MISSING | next. Also (probe b): an illegal merger input stops (row 45), and a call to an undefined module (row 23) |

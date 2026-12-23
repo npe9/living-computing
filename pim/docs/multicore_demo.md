@@ -47,8 +47,8 @@ The rules the model adds, each OURS and each recorded where it lives:
   A goal parked on a stopped shoen is not woken by a hook left over
   from an earlier suspension. The owner decided (2026-12-10) that it is
   to be ported into `pimm.py` (§7 item 7).
-- **S5's re-request** (`src/pe.rs`, a foster parent's `supply_resource`,
-  native only; 2026-12-23). A foster parent that a supply leaves still
+- **S5's re-request** (`src/pe.rs`, a foster parent's `supply_resource`;
+  2026-12-23, ported to `ref/pimm/pimm_pe.py` the same day). A foster parent that a supply leaves still
   out of resource (left <= 0) asks its shoen again at once. HELD-SOURCE
   for the re-request: VPIM `src/functions/f_fp_recv_message.psl.c`
   (`docs/nonlocal/vpim.tar.Z`), where `f_SupplyFPResource_Sub` calls
@@ -59,9 +59,11 @@ The rules the model adds, each OURS and each recorded where it lives:
   rather than VPIM's cache unit, the same test the first request uses.
   Without it a goal that ran past its resource in one go (a count of
   40000 on node 1: 75,912 units short, one supply is 65,536) stayed
-  parked for ever and the console went dead. `ref/pimm/pimm_pe.py` still
-  has the old rule (it never meets the case in its own runs, which would
-  hang); porting it is open. The demo's `far` goal checks it.
+  parked for ever and the console went dead. `ref/pimm/pimm_pe.py` has
+  the same arm (the same test, flag, message and path name), so the two
+  emulators follow one resource rule. The demo's `far` goal checks it on
+  the native System, `ref/pimm/s5_far.py` (opt-in, M5's slim machine) on
+  pimm_pe.py.
 - **The heap limit** per PE: `heap_limit` = 24M cells, M6's value, on
   every run. PIMOS's collections run at goal switches. S0's 8M cells
   was tried first. On 8 threads the second compile, after nq13, stopped
