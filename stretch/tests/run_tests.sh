@@ -11856,6 +11856,30 @@ run "FP compare block (jb_af1c F202G KR range, encoding)" python3 verify_fp_comp
 run "FP compare block (jb_af1c F202G KR range on the model)" ./run_program.sh ../decks/fp_compare_f202g.strap StretchFpCmpGTb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202g.strap").read()).symtab["PASS"]//32)')"
 
+# -- 1i'''a. THE REST OF jb_af1c's COMPARE, ADD-INDICATOR AND STORE TESTS
+# (PDF pp.24-53): F201C-E, F202A-F whole, F202G1-10, F202H-K and F203, 1,284
+# half-word or full-word rows, all bit-exact against the printed code.  The
+# routines run into one another as in the listing, through a stand-in for
+# SSIP's SSW return.  F202G1-10 IS AN ENCODING CHECK ONLY: its G7 is IBM's own
+# test that KR turns AH OFF when the accumulator is low (Reference Manual
+# printed p.92), which the model does not do, so the run fails until that is
+# fixed (docs/model_vs_manual.md 1).  Passed on the functional emulator
+# (stretch/emu) 2026-12-24, not yet run on the Bluespec model.  INJECTION
+# RECORD: the verify scripts' headers.
+run "FP compare tests jb_af1c F202A-F (encoding)" python3 verify_fp_compare_f202a_f_listing.py
+run "FP compare tests jb_af1c F202A-F (on the model)" ./run_program.sh ../decks/fp_compare_f202a_f.strap StretchFpCmpAFTb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202a_f.strap").read()).symtab["PASS"]//32)')"
+run "FP compare for range jb_af1c F202G1-10 (encoding; the run awaits the KR fix)" python3 verify_fp_compare_f202g1_10_listing.py
+run "FP compare for range tests jb_af1c F202H-K (encoding)" python3 verify_fp_compare_f202h_k_listing.py
+run "FP compare for range tests jb_af1c F202H-K (on the model)" ./run_program.sh ../decks/fp_compare_f202h_k.strap StretchFpCmpHKTb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202h_k.strap").read()).symtab["PASS"]//32)')"
+run "FP add registers, indicators and zero sums jb_af1c F201C-E (encoding)" python3 verify_fp_add_f201c_e_listing.py
+run "FP add registers, indicators and zero sums jb_af1c F201C-E (on the model)" ./run_program.sh ../decks/fp_add_f201c_e.strap StretchFpAddCETb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_add_f201c_e.strap").read()).symtab["PASS"]//32)')"
+run "FP store test jb_af1c F203 (encoding)" python3 verify_fp_store_f203_listing.py
+run "FP store test jb_af1c F203 (on the model)" ./run_program.sh ../decks/fp_store_f203.strap StretchFpStoreTb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_store_f203.strap").read()).symtab["PASS"]//32)')"
+
 # -- 1i''''. FP Add-to-Memory arithmetic checks (jb_af1c F204A1-3, p.53):
 # ENCODING only. The transcription assembles bit-for-bit against the
 # page (M+, CT0110, VFL BU load/store). The model run reaches PASS but
