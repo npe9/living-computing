@@ -185,7 +185,7 @@ impl Machine {
             "execute_external" => {
                 let link = match self.trace_link(pc, c16)? {
                     Some(l) => l,
-                    None => return unimpl("execute_external in trace mode: an undone link"),
+                    None => return Ok(None), // runs, and raises exception 7 (row 23)
                 };
                 let n = (self.get(self.load.wrapping_add(rel(pc + 2, sx16(c16))) + 2).v >> 24) as usize;
                 let args: Vec<W> = self.reg[..n].to_vec();
@@ -208,7 +208,7 @@ impl Machine {
                 crate::instr::spread_args(self, x, "enqueue_goal_external")?;
                 let link = match self.trace_link(pc, c16)? {
                     Some(l) => l,
-                    None => return unimpl("enqueue_goal_external in trace mode: an undone link"),
+                    None => return Ok(None),
                 };
                 let args: Vec<W> = self.argv[1..x as usize + 1].to_vec();
                 let av = self.trace_regs(&args)?;
@@ -343,7 +343,10 @@ impl Machine {
     // {Proc, Code, Args}; excpt_tbl.kl1 331-338, 470-490).  Any other goal
     // is enqueued in spy mode itself.  apply_tracing, apply_spying and
     // create_shoen in spy mode are reported, matched or not.
-    // OURS: a goal thrown to another PE (@node) leaves spy mode.
+    // OURS, a deviation: a goal thrown to another PE (@node) leaves spy
+    // mode (VPIM f_SendGoalWithSpyMode_Sub keeps it).  Plain apply is
+    // not reported.  A goal in either mode that suspends skips deadlock
+    // detection's dl_goal_suspend.
 
     /// f_CheckAcceptableSpiedCodeVect_Sub
     pub fn spy_vector_ok(&mut self, scv: W) -> bool {

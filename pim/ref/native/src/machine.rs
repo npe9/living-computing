@@ -1189,7 +1189,8 @@ impl Machine {
             let a = self.get(g + G_ARGS + i);
             self.set_reg(i, a);
         }
-        let code = self.trace_enter(code)?;
+        self.trace = None;
+        self.spy = None;
         if self.shoen != 0 {
             match self.taken_check(g)? {
                 Taken::Run => {}
@@ -1203,6 +1204,8 @@ impl Machine {
                 }
             }
         }
+        // a goal of apply_tracing's or apply_spying's stub (trace.rs)
+        let code = self.trace_enter(code)?;
         self.chain = 0;
         self.reduce(code, limit)?;
         self.end_reduction()?;
