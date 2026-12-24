@@ -1,7 +1,8 @@
 # Where the Bluespec model and the Reference Manual disagree
 
 The specification for the fixes. Written 2026-12-24 by the diagnostics
-stream; `bsv/` was not changed. The list began as the "Manual and model"
+stream; `bsv/` was not changed. **IBM's own code decides cases 1 and 12**, both
+against the model. The list began as the "Manual and model"
 table of `emu/README.md`, which had been read mostly in OCR text. Every
 passage below was read in the PAGE IMAGE of 22-6530-2 (PDF page = printed
 page + 3).
@@ -30,6 +31,7 @@ cited lines.
 | 9 | an uninstalled operand of index, R/RCZ, BB, T | page | fix the model |
 | 10 | normalized single-precision sum, high 48 bits zero | page, against one remark in C22-6578 | the text is clear; the witnesses are not |
 | 11 | LC from a dropped 49th remainder bit, normalized D/ | the pages disagree with each other | OPEN |
+| 12 | M+ of two operands with the same flagged exponent | page AND IBM's F204A9 | fix the model |
 
 The command lines are run from `stretch/emu`; on the model, replace
 `./run_deck.py` by `../tests/run_program.sh`. `W4300` is the result word at
@@ -257,10 +259,10 @@ sum fraction is zero and a normal order of magnitude zero is produced with no
 further normalization, if specified, or exponent change". p.89 repeats the LS
 paragraph for ADD TO MEMORY.
 
-NEXT.md wanted a third witness from `jb_af1c`. **There is none among the blocks
-transcribed so far:** no `decks/fp_*.strap` run, F201C-E, F202, F203 and
-F204-F219 included, raises the emulator's note for the case. F201A and F201B
-(PDF pp.15-23) are not transcribed.
+NEXT.md wanted a third witness from `jb_af1c`. **There is none:** no `decks/fp_*.strap` run
+raises the emulator's note for the case, and those now cover F200-F219 whole
+(PDF pp.8-174). The routines after them (the PAU gates and adder tests, pp.180-223)
+are not transcribed and might still hold one.
 
 ## 11. LC and the 49th bit of a normalized remainder -- OPEN
 
@@ -275,7 +277,33 @@ unnormalized only and one can be read as both. The model (`remDropped` in
 `fpDiv`) turns LC on for both, and its comment says that no block pins it.
 No deck was written; p.101 and the figure are the more specific.
 
+## 12. ADD TO MEMORY with two operands of the same flagged exponent
+
+**Page.** p.87, ADD: "If the operands have both exponents in the XFP range or
+both in the XFN range, the result is the operand in the same range having the
+algebraically larger exponent. When both operands have the same exponent, **the
+operand initially in the accumulator is the result.**" p.89, ADD TO MEMORY:
+flagged operands "are added ... in accordance with the rules specified under
+ADD".
+
+**Model.** `StretchFP.bsv` `fpAddPrep`: `res = (fpExp(b) > fpExp(a)) ? b : a`.
+For ADD `a` is the accumulator and the tie is right. For M+ and M+MG
+(`accIsB`) `a` is the STORAGE operand, so the tie goes the wrong way. The
+emulator has the same line (`fp.rs`, `add_flagged`), and its `--manual` too.
+
+**IBM's code decides it.** `jb_af1c` F204A9 (PDF p.54, 012403.00-012407.40):
+storage FK25 = 1577777777777777777760, accumulator FK30 =
+1577617777777777777760, both of exponent -1791; `M+(U),ROS`; then
+`CT0110(BU,64),ROS,64` takes the error exit unless storage now equals the
+accumulator. Transcribed bit-exact in `decks/fp_arith_f204a1_9.strap`.
+
+    ./run_deck.py ../decks/fp_arith_f204a1_9.strap FpMemA "PC=10772"
+
+Observed, default and `--manual`: stops at SERS from A9. With the tie given to
+the accumulator when `accIsB`, in a copy of the emulator, it reaches PASS and
+all 123 sections of the sweep that match `fp_` still pass.
+
 ## For the emulator
 
-* `--manual` should have case 2 in the COMPARE arm.
+* `--manual` should have case 2 in the COMPARE arm, and case 12.
 * Everything else in the README's table was confirmed in the page images.
