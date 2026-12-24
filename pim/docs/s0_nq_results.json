@@ -1,11 +1,11 @@
 {
- "about": "S0 pins (docs/multicore_plan.md 6): ref/pimm/s0_nq.py --run on pimm_pe.py from LINK.pkl, OBSERVED (pypy3, heap_limit 8M cells a PE), written by s0_nq.py --pin and judged again by s0_nq.py --check; seconds, setup_seconds and rss_gb are wall-clock measurements, never compared. LINK.pkl sha256 0f15d680de0ad506 (~/pim-checkpoints/SHA256SUMS); runs of 2026-12-10: nq12 and nq8 on the tree of commit 5b9fed7f, nq13 again after the allow rule moved from pimm.py into pimm_pe.py (every pinned field identical).",
+ "about": "S0 pins (docs/multicore_plan.md 6): ref/pimm/s0_nq.py --run on pimm_pe.py from LINK.pkl, OBSERVED (pypy3, heap_limit 8M cells a PE), written by s0_nq.py --pin and judged again by s0_nq.py --check; seconds, setup_seconds and rss_gb are wall-clock measurements, never compared. LINK.pkl sha256 0f15d680de0ad506 (~/pim-checkpoints/SHA256SUMS); runs of 2026-12-10: nq12 and nq8 on the tree of commit 5b9fed7f, nq13 again after the allow rule moved from pimm.py into pimm_pe.py (every pinned field identical). Re-pinned 2026-12-24 after pimm_pe.py's scheduler (rows 9, 20, 21 of docs/native_full_support.md: priorities and the slit check), every run again (nq8, nq12, nq13 on 1, 2, 4 PEs under quota 1 and 1,000,000; nq14 on 4 PEs quota 1,000,000); the counts moved, the answers did not.",
  "runs": {
   "[\"nq12\", 1, 1000000]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
-    12
+    13
    ],
    "goals_per_node": [
     110
@@ -13,21 +13,21 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    425010809
+    425011686
    ],
-   "listener_reductions": 25753119,
+   "listener_reductions": 25753118,
    "messages": {},
    "paths": {
-    "modules kept at a collection": 14
+    "modules kept at a collection": 15
    },
    "placed": [],
    "placed_codes": 13,
    "reductions": [
-    25757345
+    25757412
    ],
-   "rss_gb": 2.3,
-   "seconds": 64,
-   "setup_seconds": 16,
+   "rss_gb": 2.6,
+   "seconds": 61,
+   "setup_seconds": 13,
    "stop": "nothing left to run, 932 goals waiting",
    "tables": [
     [
@@ -42,13 +42,13 @@
     ]
    ],
    "waiting": 0,
-   "window": "14200\n 25753119 reductions\n 4 msec\n\n[4] "
+   "window": "14200\n 25753118 reductions\n 62790 msec\n\n[4] "
   },
   "[\"nq12\", 1, 1]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
-    12
+    13
    ],
    "goals_per_node": [
     110
@@ -56,21 +56,21 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    425010809
+    425011686
    ],
-   "listener_reductions": 25753119,
+   "listener_reductions": 25753118,
    "messages": {},
    "paths": {
-    "modules kept at a collection": 14
+    "modules kept at a collection": 15
    },
    "placed": [],
    "placed_codes": 13,
    "reductions": [
-    25757345
+    25757412
    ],
-   "rss_gb": 2.63,
-   "seconds": 68,
-   "setup_seconds": 14,
+   "rss_gb": 2.61,
+   "seconds": 62,
+   "setup_seconds": 13,
    "stop": "nothing left to run, 932 goals waiting",
    "tables": [
     [
@@ -85,14 +85,14 @@
     ]
    ],
    "waiting": 0,
-   "window": "14200\n 25753119 reductions\n 4 msec\n\n[4] "
+   "window": "14200\n 25753118 reductions\n 62790 msec\n\n[4] "
   },
   "[\"nq12\", 2, 1000000]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
     6,
-    5
+    6
    ],
    "goals_per_node": [
     55,
@@ -101,7 +101,7 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    210295307,
+    210295667,
     214837772
    ],
    "listener_reductions": 25753118,
@@ -132,7 +132,7 @@
     "merger input to external cell": 4,
     "module fetched": 2,
     "module numbered": 2,
-    "modules kept at a collection": 13,
+    "modules kept at a collection": 14,
     "reply record": 7,
     "resource supplied": 394,
     "throw from a shoen": 57,
@@ -199,12 +199,12 @@
    ],
    "placed_codes": 20,
    "reductions": [
-    12744716,
+    12744740,
     13037056
    ],
-   "rss_gb": 2.68,
-   "seconds": 59,
-   "setup_seconds": 15,
+   "rss_gb": 2.59,
+   "seconds": 61,
+   "setup_seconds": 13,
    "stop": "nothing left to run, 940 goals waiting",
    "tables": [
     [
@@ -227,14 +227,14 @@
     ]
    ],
    "waiting": 0,
-   "window": "14200\n 25753118 reductions\n 4 msec\n\n[4] "
+   "window": "14200\n 25753118 reductions\n 31065 msec\n\n[4] "
   },
   "[\"nq12\", 2, 1]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
     6,
-    5
+    6
    ],
    "goals_per_node": [
     55,
@@ -243,7 +243,7 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    210295307,
+    210295667,
     214719432
    ],
    "listener_reductions": 25753118,
@@ -272,7 +272,7 @@
     "merger input to external cell": 4,
     "module fetched": 2,
     "module numbered": 2,
-    "modules kept at a collection": 13,
+    "modules kept at a collection": 14,
     "reply record": 2,
     "resource supplied": 400,
     "throw from a shoen": 57,
@@ -337,14 +337,14 @@
     1,
     1
    ],
-   "placed_codes": 19,
+   "placed_codes": 20,
    "reductions": [
-    12744716,
+    12744740,
     13013388
    ],
-   "rss_gb": 2.53,
-   "seconds": 65,
-   "setup_seconds": 15,
+   "rss_gb": 2.58,
+   "seconds": 62,
+   "setup_seconds": 14,
    "stop": "nothing left to run, 940 goals waiting",
    "tables": [
     [
@@ -367,16 +367,16 @@
     ]
    ],
    "waiting": 0,
-   "window": "14200\n 25753118 reductions\n 4 msec\n\n[4] "
+   "window": "14200\n 25753118 reductions\n 31065 msec\n\n[4] "
   },
   "[\"nq12\", 4, 1000000]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
     3,
-    2,
-    2,
-    2
+    3,
+    3,
+    3
    ],
    "goals_per_node": [
     27,
@@ -387,7 +387,7 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    102595609,
+    102595969,
     110528683,
     107756129,
     104309069
@@ -420,7 +420,7 @@
     "merger input to external cell": 12,
     "module fetched": 6,
     "module numbered": 2,
-    "modules kept at a collection": 11,
+    "modules kept at a collection": 14,
     "reply record": 5,
     "resource supplied": 593,
     "throw from a shoen": 89,
@@ -515,14 +515,14 @@
    ],
    "placed_codes": 17,
    "reductions": [
-    6217658,
+    6217682,
     6703256,
     6538361,
     6333796
    ],
-   "rss_gb": 4.87,
-   "seconds": 56,
-   "setup_seconds": 15,
+   "rss_gb": 4.57,
+   "seconds": 51,
+   "setup_seconds": 14,
    "stop": "nothing left to run, 956 goals waiting",
    "tables": [
     [
@@ -561,16 +561,16 @@
     ]
    ],
    "waiting": 0,
-   "window": "14200\n 25753118 reductions\n 4 msec\n\n[4] "
+   "window": "14200\n 25753118 reductions\n 15152 msec\n\n[4] "
   },
   "[\"nq12\", 4, 1]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
     3,
-    2,
-    2,
-    2
+    3,
+    3,
+    3
    ],
    "goals_per_node": [
     27,
@@ -581,7 +581,7 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    102595609,
+    102595969,
     110467828,
     107701434,
     104251604
@@ -613,7 +613,7 @@
     "merger input to external cell": 12,
     "module fetched": 6,
     "module numbered": 2,
-    "modules kept at a collection": 11,
+    "modules kept at a collection": 14,
     "reply record": 4,
     "resource supplied": 599,
     "throw from a shoen": 89,
@@ -708,13 +708,13 @@
    ],
    "placed_codes": 17,
    "reductions": [
-    6217658,
+    6217682,
     6691085,
     6527422,
     6322303
    ],
-   "rss_gb": 4.42,
-   "seconds": 63,
+   "rss_gb": 4.3,
+   "seconds": 55,
    "setup_seconds": 14,
    "stop": "nothing left to run, 956 goals waiting",
    "tables": [
@@ -754,13 +754,13 @@
     ]
    ],
    "waiting": 0,
-   "window": "14200\n 25753118 reductions\n 4 msec\n\n[4] "
+   "window": "14200\n 25753118 reductions\n 15152 msec\n\n[4] "
   },
   "[\"nq13\", 1, 1000000]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
-    69
+    74
    ],
    "goals_per_node": [
     132
@@ -768,22 +768,21 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    2539409245
+    2539410410
    ],
-   "listener_reductions": 153117248,
+   "listener_reductions": 153117246,
    "messages": {},
    "paths": {
-    "modules kept at a collection": 71,
-    "resource_low again after allow_resource_report": 3
+    "modules kept at a collection": 76
    },
    "placed": [],
-   "placed_codes": 13,
+   "placed_codes": 10,
    "reductions": [
-    153121658
+    153121740
    ],
-   "rss_gb": 2.12,
-   "seconds": 638,
-   "setup_seconds": 23,
+   "rss_gb": 2.63,
+   "seconds": 355,
+   "setup_seconds": 14,
    "stop": "nothing left to run, 932 goals waiting",
    "tables": [
     [
@@ -798,13 +797,13 @@
     ]
    ],
    "waiting": 0,
-   "window": "73712\n 153117248 reductions\n 3 msec\n\n[4] "
+   "window": "73712\n 153117246 reductions\n 375201 msec\n\n[4] "
   },
   "[\"nq13\", 1, 1]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
-    69
+    74
    ],
    "goals_per_node": [
     132
@@ -812,22 +811,21 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    2539409245
+    2539410410
    ],
-   "listener_reductions": 153117248,
+   "listener_reductions": 153117246,
    "messages": {},
    "paths": {
-    "modules kept at a collection": 71,
-    "resource_low again after allow_resource_report": 3
+    "modules kept at a collection": 76
    },
    "placed": [],
-   "placed_codes": 13,
+   "placed_codes": 10,
    "reductions": [
-    153121658
+    153121740
    ],
-   "rss_gb": 2.15,
-   "seconds": 647,
-   "setup_seconds": 22,
+   "rss_gb": 2.62,
+   "seconds": 359,
+   "setup_seconds": 13,
    "stop": "nothing left to run, 932 goals waiting",
    "tables": [
     [
@@ -842,14 +840,14 @@
     ]
    ],
    "waiting": 0,
-   "window": "73712\n 153117248 reductions\n 3 msec\n\n[4] "
+   "window": "73712\n 153117246 reductions\n 375201 msec\n\n[4] "
   },
   "[\"nq13\", 2, 1000000]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
-    35,
-    32
+    37,
+    34
    ],
    "goals_per_node": [
     66,
@@ -858,10 +856,10 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    1289072110,
+    1289073042,
     1250670570
    ],
-   "listener_reductions": 153117248,
+   "listener_reductions": 153117246,
    "messages": {
     "answer_value": 647,
     "read": 647,
@@ -889,10 +887,9 @@
     "merger input to external cell": 4,
     "module fetched": 2,
     "module numbered": 2,
-    "modules kept at a collection": 69,
+    "modules kept at a collection": 73,
     "reply record": 24,
     "resource supplied": 2297,
-    "resource_low again after allow_resource_report": 1,
     "resource_low for a foster parent": 2,
     "throw from a shoen": 68,
     "variable to external cell": 8,
@@ -967,14 +964,14 @@
     1,
     1
    ],
-   "placed_codes": 42,
+   "placed_codes": 40,
    "reductions": [
-    77736641,
+    77736696,
     75451724
    ],
-   "rss_gb": 2.23,
-   "seconds": 566,
-   "setup_seconds": 25,
+   "rss_gb": 2.62,
+   "seconds": 329,
+   "setup_seconds": 14,
    "stop": "nothing left to run, 940 goals waiting",
    "tables": [
     [
@@ -997,14 +994,14 @@
     ]
    ],
    "waiting": 0,
-   "window": "73712\n 153117248 reductions\n 4 msec\n\n[4] "
+   "window": "73712\n 153117246 reductions\n 190458 msec\n\n[4] "
   },
   "[\"nq13\", 2, 1]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
-    35,
-    31
+    37,
+    34
    ],
    "goals_per_node": [
     66,
@@ -1013,41 +1010,39 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    1289071964,
+    1289073042,
     1250341790
    ],
-   "listener_reductions": 153117248,
+   "listener_reductions": 153117246,
    "messages": {
     "answer_value": 924,
     "read": 924,
-    "ready": 16,
+    "ready": 29,
     "release": 924,
-    "request_resource": 2303,
-    "supply_resource": 2303,
-    "supply_wtc": 16,
-    "terminated": 16,
+    "request_resource": 2309,
+    "supply_resource": 2309,
+    "supply_wtc": 29,
+    "terminated": 29,
     "throw": 66,
     "unify": 66
    },
    "paths": {
-    "answer at once": 922,
+    "answer at once": 923,
     "answer, import kept": 924,
-    "black entry reclaimed": 811,
+    "black entry reclaimed": 824,
     "black export": 795,
     "code sent by its module": 69,
-    "foster parent asks for resource": 2303,
-    "foster parents asking after allow_resource_report": 3,
-    "goal to a foster parent": 50,
+    "foster parent asks for resource": 2309,
+    "goal to a foster parent": 37,
     "level 1 list": 924,
     "level 1 vector": 1,
     "merger input to external cell": 4,
     "module fetched": 2,
     "module numbered": 2,
-    "modules kept at a collection": 68,
-    "reply record": 3,
-    "resource supplied": 2303,
-    "resource_low again after allow_resource_report": 2,
-    "resource_low for a foster parent": 1,
+    "modules kept at a collection": 73,
+    "reply record": 2,
+    "resource supplied": 2309,
+    "resource_low for a foster parent": 3,
     "throw from a shoen": 68,
     "variable to external cell": 8,
     "white ID came home": 1,
@@ -1121,14 +1116,14 @@
     1,
     1
    ],
-   "placed_codes": 41,
+   "placed_codes": 37,
    "reductions": [
-    77736627,
+    77736696,
     75385968
    ],
-   "rss_gb": 2.91,
-   "seconds": 625,
-   "setup_seconds": 25,
+   "rss_gb": 2.95,
+   "seconds": 358,
+   "setup_seconds": 14,
    "stop": "nothing left to run, 940 goals waiting",
    "tables": [
     [
@@ -1151,16 +1146,16 @@
     ]
    ],
    "waiting": 0,
-   "window": "73712\n 153117248 reductions\n 4 msec\n\n[4] "
+   "window": "73712\n 153117246 reductions\n 190458 msec\n\n[4] "
   },
   "[\"nq13\", 4, 1000000]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
+    19,
     17,
-    16,
-    16,
-    15
+    17,
+    17
    ],
    "goals_per_node": [
     33,
@@ -1171,12 +1166,12 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    648685982,
+    648686766,
     627726409,
     640556761,
     622946066
    ],
-   "listener_reductions": 153117247,
+   "listener_reductions": 153117246,
    "messages": {
     "answer_value": 1124,
     "read": 1124,
@@ -1204,7 +1199,7 @@
     "merger input to external cell": 12,
     "module fetched": 6,
     "module numbered": 2,
-    "modules kept at a collection": 66,
+    "modules kept at a collection": 72,
     "reply record": 31,
     "resource supplied": 3474,
     "resource_low for a foster parent": 3,
@@ -1314,16 +1309,16 @@
     2,
     3
    ],
-   "placed_codes": 28,
+   "placed_codes": 26,
    "reductions": [
-    39119173,
+    39119218,
     37871307,
     38651600,
     37580798
    ],
-   "rss_gb": 4.11,
-   "seconds": 561,
-   "setup_seconds": 24,
+   "rss_gb": 4.87,
+   "seconds": 300,
+   "setup_seconds": 14,
    "stop": "nothing left to run, 956 goals waiting",
    "tables": [
     [
@@ -1362,16 +1357,16 @@
     ]
    ],
    "waiting": 0,
-   "window": "73712\n 153117247 reductions\n 4 msec\n\n[4] "
+   "window": "73712\n 153117246 reductions\n 95839 msec\n\n[4] "
   },
   "[\"nq13\", 4, 1]": {
    "accounting": [],
    "anomalies": [],
    "collections": [
+    19,
     17,
-    15,
-    16,
-    15
+    17,
+    16
    ],
    "goals_per_node": [
     33,
@@ -1382,44 +1377,42 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    648685797,
+    648686766,
     627558149,
     640388451,
     622783641
    ],
-   "listener_reductions": 153117248,
+   "listener_reductions": 153117246,
    "messages": {
     "answer_value": 1386,
     "read": 1386,
-    "ready": 18,
+    "ready": 42,
     "release": 1386,
-    "request_resource": 3483,
-    "supply_resource": 3483,
-    "supply_wtc": 18,
-    "terminated": 18,
+    "request_resource": 3491,
+    "supply_resource": 3491,
+    "supply_wtc": 42,
+    "terminated": 42,
     "throw": 99,
     "unify": 99
    },
    "paths": {
-    "answer at once": 1353,
+    "answer at once": 1384,
     "answer, import kept": 1386,
-    "black entry again": 34,
-    "black entry reclaimed": 1170,
+    "black entry again": 55,
+    "black entry reclaimed": 1152,
     "black export": 1201,
     "code sent by its module": 108,
-    "foster parent asks for resource": 3483,
-    "foster parents asking after allow_resource_report": 2,
-    "goal to a foster parent": 81,
+    "foster parent asks for resource": 3491,
+    "goal to a foster parent": 57,
     "level 1 list": 1386,
     "level 1 vector": 3,
     "merger input to external cell": 12,
     "module fetched": 6,
     "module numbered": 2,
-    "modules kept at a collection": 65,
-    "reply record": 36,
-    "resource supplied": 3483,
-    "resource_low again after allow_resource_report": 1,
-    "resource_low for a foster parent": 2,
+    "modules kept at a collection": 71,
+    "reply record": 5,
+    "resource supplied": 3491,
+    "resource_low for a foster parent": 3,
     "throw from a shoen": 105,
     "variable to external cell": 24,
     "white ID came home": 3,
@@ -1526,16 +1519,16 @@
     2,
     3
    ],
-   "placed_codes": 29,
+   "placed_codes": 27,
    "reductions": [
-    39119158,
+    39119218,
     37837655,
     38617938,
     37548313
    ],
-   "rss_gb": 4.57,
-   "seconds": 600,
-   "setup_seconds": 23,
+   "rss_gb": 4.8,
+   "seconds": 338,
+   "setup_seconds": 14,
    "stop": "nothing left to run, 956 goals waiting",
    "tables": [
     [
@@ -1574,7 +1567,7 @@
     ]
    ],
    "waiting": 0,
-   "window": "73712\n 153117248 reductions\n 4 msec\n\n[4] "
+   "window": "73712\n 153117246 reductions\n 95839 msec\n\n[4] "
   },
   "[\"nq14\", 4, 1000000]": {
    "accounting": [],
@@ -1817,9 +1810,9 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    706442
+    707211
    ],
-   "listener_reductions": 39939,
+   "listener_reductions": 39938,
    "messages": {},
    "paths": {
     "modules kept at a collection": 2
@@ -1827,11 +1820,11 @@
    "placed": [],
    "placed_codes": 10,
    "reductions": [
-    44146
+    44207
    ],
-   "rss_gb": 2.47,
+   "rss_gb": 2.43,
    "seconds": 0,
-   "setup_seconds": 15,
+   "setup_seconds": 13,
    "stop": "nothing left to run, 932 goals waiting",
    "tables": [
     [
@@ -1846,7 +1839,7 @@
     ]
    ],
    "waiting": 0,
-   "window": "92\n 39939 reductions\n 4 msec\n\n[4] "
+   "window": "92\n 39938 reductions\n 97 msec\n\n[4] "
   },
   "[\"nq8\", 1, 1]": {
    "accounting": [],
@@ -1860,9 +1853,9 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    706442
+    707211
    ],
-   "listener_reductions": 39939,
+   "listener_reductions": 39938,
    "messages": {},
    "paths": {
     "modules kept at a collection": 2
@@ -1870,11 +1863,11 @@
    "placed": [],
    "placed_codes": 10,
    "reductions": [
-    44146
+    44207
    ],
-   "rss_gb": 2.43,
+   "rss_gb": 2.44,
    "seconds": 0,
-   "setup_seconds": 15,
+   "setup_seconds": 13,
    "stop": "nothing left to run, 932 goals waiting",
    "tables": [
     [
@@ -1889,7 +1882,7 @@
     ]
    ],
    "waiting": 0,
-   "window": "92\n 39939 reductions\n 4 msec\n\n[4] "
+   "window": "92\n 39938 reductions\n 97 msec\n\n[4] "
   },
   "[\"nq8\", 2, 1000000]": {
    "accounting": [],
@@ -1905,7 +1898,7 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    392883,
+    393135,
     319091
    ],
    "listener_reductions": 39938,
@@ -1965,12 +1958,12 @@
    ],
    "placed_codes": 11,
    "reductions": [
-    24699,
+    24717,
     20506
    ],
-   "rss_gb": 2.5,
+   "rss_gb": 2.55,
    "seconds": 0,
-   "setup_seconds": 15,
+   "setup_seconds": 13,
    "stop": "nothing left to run, 940 goals waiting",
    "tables": [
     [
@@ -1993,7 +1986,7 @@
     ]
    ],
    "waiting": 0,
-   "window": "92\n 39938 reductions\n 5 msec\n\n[4] "
+   "window": "92\n 39938 reductions\n 51 msec\n\n[4] "
   },
   "[\"nq8\", 2, 1]": {
    "accounting": [],
@@ -2009,7 +2002,7 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    392878,
+    393130,
     314966
    ],
    "listener_reductions": 39938,
@@ -2067,12 +2060,12 @@
    ],
    "placed_codes": 11,
    "reductions": [
-    24698,
+    24716,
     19681
    ],
-   "rss_gb": 2.49,
+   "rss_gb": 2.53,
    "seconds": 0,
-   "setup_seconds": 15,
+   "setup_seconds": 13,
    "stop": "nothing left to run, 940 goals waiting",
    "tables": [
     [
@@ -2095,7 +2088,7 @@
     ]
    ],
    "waiting": 0,
-   "window": "92\n 39938 reductions\n 5 msec\n\n[4] "
+   "window": "92\n 39938 reductions\n 51 msec\n\n[4] "
   },
   "[\"nq8\", 4, 1000000]": {
    "accounting": [],
@@ -2115,7 +2108,7 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    242693,
+    242945,
     174004,
     152522,
     145117
@@ -2188,14 +2181,14 @@
    ],
    "placed_codes": 11,
    "reductions": [
-    15368,
+    15386,
     11160,
     9804,
     9352
    ],
    "rss_gb": 2.72,
    "seconds": 0,
-   "setup_seconds": 14,
+   "setup_seconds": 13,
    "stop": "nothing left to run, 956 goals waiting",
    "tables": [
     [
@@ -2234,7 +2227,7 @@
     ]
    ],
    "waiting": 0,
-   "window": "92\n 39938 reductions\n 4 msec\n\n[4] "
+   "window": "92\n 39938 reductions\n 29 msec\n\n[4] "
   },
   "[\"nq8\", 4, 1]": {
    "accounting": [],
@@ -2254,7 +2247,7 @@
    "heap_limit": 8388608,
    "injected": 0,
    "instructions": [
-    242688,
+    242940,
     171799,
     150652,
     143167
@@ -2326,14 +2319,14 @@
    ],
    "placed_codes": 11,
    "reductions": [
-    15367,
+    15385,
     10719,
     9430,
     8962
    ],
-   "rss_gb": 2.71,
-   "seconds": 0,
-   "setup_seconds": 14,
+   "rss_gb": 2.72,
+   "seconds": 1,
+   "setup_seconds": 13,
    "stop": "nothing left to run, 956 goals waiting",
    "tables": [
     [
@@ -2372,7 +2365,7 @@
     ]
    ],
    "waiting": 0,
-   "window": "92\n 39938 reductions\n 4 msec\n\n[4] "
+   "window": "92\n 39938 reductions\n 29 msec\n\n[4] "
   }
  }
 }

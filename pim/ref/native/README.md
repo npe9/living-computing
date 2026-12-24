@@ -490,8 +490,15 @@ S3's notes for it:
   Ncalc 28 as pinned, 1,442,959 reductions against 1,615,889. S0: nq8
   on 4 PEs PE 0 reduced 15,386 against 15,368. With
   `PE_NATIVE_INJECT=no_prio,no_consume,no_bell` all three PASS (6, 8
-  and 18 runs), every pin exact. The pins hold for native with the
-  rules on once pimm_pe.py follows and they are re-pinned (open).
+  and 18 runs), every pin exact. Since 2026-12-24 `ref/pimm/pimm_pe.py`
+  has the same rules (its "The scheduler"; `PE_NATIVE_INJECT=no_prio,
+  no_consume` read there too) and the pins are re-pinned: native's
+  deterministic mode with the rules on gives M5 `PASS (12 runs)`, M6
+  `PASS (8 runs)` and S0 `PASS (18 runs)`, the same stdout as
+  pimm_pe.py's runs but the seconds (`docs/multicore_demo.md` "The
+  deterministic mode after rows 9, 20, 21"). The comments in
+  `src/sched.rs` and `src/pe.rs` that say pimm_pe.py has none of the
+  rules (its packets with zeros in fields 3, 4, 9) predate the port.
 - **`PE_NATIVE_JITTER=k`**: a seeded yield at sends and before idling,
   to shake the interleavings.
 

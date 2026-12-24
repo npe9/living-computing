@@ -599,7 +599,10 @@ PINS_ABOUT = ('S0 pins (docs/multicore_plan.md 6): ref/pimm/s0_nq.py --run on pi
               'measurements, never compared. LINK.pkl sha256 0f15d680de0ad506 '
               '(~/pim-checkpoints/SHA256SUMS); runs of 2026-12-10: nq12 and nq8 on the tree of '
               'commit 5b9fed7f, nq13 again after the allow rule moved from pimm.py into pimm_pe.py '
-              '(every pinned field identical).')
+              '(every pinned field identical). Re-pinned 2026-12-24 after pimm_pe.py\'s scheduler '
+              '(rows 9, 20, 21 of docs/native_full_support.md: priorities and the slit check), every '
+              'run again (nq8, nq12, nq13 on 1, 2, 4 PEs under quota 1 and 1,000,000; nq14 on 4 PEs '
+              'quota 1,000,000); the counts moved, the answers did not.')
 
 
 def check():

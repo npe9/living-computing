@@ -415,6 +415,13 @@ class Machine:
     # mq, mwh, mwt stay 0 (pick and the collectors still read them).
     mq = mwh = mwt = 0
 
+    # PIM/m's ready-queue priorities (pimm_pe.py "The scheduler", rows 9,
+    # 20, 21 of docs/native_full_support.md): a PE of a System only; None
+    # here, so a one-PE Machine (and every checkpoint, which has no such
+    # attribute) is untouched.  Read below only by builtin()'s waiting
+    # record and create_shoen.
+    prio = None
+
     def __setstate__(self, state):
         """Unpickling a checkpoint: one made before the merger replacement
         (2026-12-01) holds goals of the stub merge_in, whose cells
@@ -1475,7 +1482,13 @@ class Machine:
             return
         self.builtin_waits += 1
         self.nsusp += 1
-        g = self.alloc(G_ARGS + len(operands))
+        if self.prio is not None:
+            # a PE's (pimm_pe.py "The scheduler"): the priority cell after
+            # the arguments, as ref/native's machine.rs builtin writes it
+            g = self.alloc(G_ARGS + len(operands) + 1)
+            self.mem[g + G_ARGS + len(operands)] = (self.PRIO_CELL, self.new_prio())
+        else:
+            g = self.alloc(G_ARGS + len(operands))
         self.mem[g + G_LINK] = (INT, 0)
         self.mem[g + G_STATUS] = self.gstatus(SUSPENDED)
         self.mem[g + G_CODE] = (INT, self.load + stub['addr'])
@@ -4338,8 +4351,17 @@ class Machine:
             self.mem[sh + SH_PARENT] = (INT, self.shoen)
             var = self.new_var()
             self.mem[sh + SH_REPORT] = var
-            g = self.record(SUSPENDED, self.stubs['apply']['addr'], self.argv[1:3], shoen=sh)
-            self.mem[sh + SH_GOAL] = (INT, g)
+            if self.prio is not None:
+                # a PE's (pimm_pe.py "The scheduler", row 9; VPIM
+                # f_CreateShoenByKind_Sub): the range kept, the initial
+                # goal queued now at the shoen's maximum, parked by
+                # taken_check while the shoen is dormant
+                self.shoen_created(sh, lo, hi, two)
+                self.record(READY, self.stubs['apply']['addr'], self.argv[1:3], shoen=sh)
+                self.mem[sh + SH_GOAL] = (INT, 0)
+            else:
+                g = self.record(SUSPENDED, self.stubs['apply']['addr'], self.argv[1:3], shoen=sh)
+                self.mem[sh + SH_GOAL] = (INT, g)
             self.mem[sh + SH_REDUCTIONS] = (INT, 0)
             self.mem[sh + SH_REMOVE] = (INT, 0)
             self.mem[sh + SH_MASK] = (INT, mask[1])   # stage 3: kept, for exceptions
@@ -4347,7 +4369,8 @@ class Machine:
             self.mem[sh + SH_RSC_LO] = (INT, 0)       # reports allowed
             self.mem[sh + SH_RSC_FLAGS] = (INT, 0)
             self.counted()                # the child is one of its parent's
-            self.nsusp += 1
+            if self.prio is None:
+                self.nsusp += 1
             return [var, (SHREC, sh)]
         self.builtin('create_shoen', regs, f, nowait=(3, 4))
         return pc + 2
