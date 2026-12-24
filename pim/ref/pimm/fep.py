@@ -407,10 +407,22 @@ class Fep:
             if command == 111:
                 self.log.append((dev, unjis(data)))
             return [NORMAL, b'']
-        if name == STD_WINDOW and command == 110:
+        if name == STD_WINDOW and command in (110, 112):
             # getl: held, as the window's 110, until the next typed line
-            # (Fep.idle answers it [1, LINE], the form of 620's reply)
+            # (Fep.idle answers it [1, LINE], the form of 620's reply).
+            # 112 on this device is getl_without_echo, not flush (the
+            # FEP's own code table, scsi_fep_macro:expand/7,
+            # binary_reverse_engineering.md "getl_without_echo=112";
+            # change_password_body expects normal(Password) from
+            # io(112, "", Old), server/user/pass_body.kl1 89-111): held
+            # the same way (2026-12-24, native_full_support row 50);
+            # the typed line is not logged (no echo)
             self.held[dev] = 'getl'
+            if getattr(self, 'last_getl', None) not in (None, dev):
+                # the console the attention key goes back to when this
+                # device closes (OURS, row 50: Control-C after
+                # change_password went to its closed window)
+                self.__dict__.setdefault('prev_getl', {})[dev] = self.last_getl
             self.last_getl = dev
             return None
         if name == PMETER:
@@ -680,6 +692,8 @@ class Fep:
             return None
         if cmd == CLOSE and len(msg) == 1 and (dev in self.strio or dev in self.windows):
             # fep_services.md 6.10: one reply [1]
+            if getattr(self, 'last_getl', None) == dev:
+                self.last_getl = self.__dict__.get('prev_getl', {}).pop(dev, None)
             self.strio.pop(dev, None)
             self.windows.discard(dev)
             self.listening.discard(dev)
