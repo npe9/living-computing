@@ -30,8 +30,9 @@ Other arguments:
   --tape REEL=FILE   the host file that is the data reel REEL (8-byte words)
   --areas FILE       extra type areas on the system tape (a PROSA_EXTRA file,
                      strap/prosa_dict.py: a compiler, a library)
-  --bss              the areas of tests/check_bss_mcp_go.py: the RECONSTRUCTED
-                     BSS processor, its PC area, the reconstructed library
+  --bss              the RECONSTRUCTED BSS processor and its PC area on the
+                     system tape (fortran_system.py), with the stub library of
+                     C28-6379 p.17's Example 4, for B TYPE,GO,FORTRAN decks
   --outpt FILE       keep the output reel;  --punch FILE  the punched cards, as
                      *.bin;  --save FILE  the last state
   --cap N            instructions, all told (default 200,000,000)
@@ -374,8 +375,8 @@ def main():
             areas = json.load(fh)
     if a.bss:
         setup()
-        import check_bss_mcp_go
-        more = check_bss_mcp_go.prosa_extra_spec()
+        import fortran_system
+        more = fortran_system.areas(fortran_system.example4()[0])
         areas = {k: (areas or {}).get(k, []) + more[k] for k in more}
     cards = []
     if a.job:

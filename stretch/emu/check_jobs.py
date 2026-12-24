@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 fails = 0
@@ -48,6 +49,44 @@ def judge(label, res, names, bodies, punched):
     check(f"{label}: the punched cards", punch, punched)
 
 
+def example4(d):
+    """TYPE,GO,FORTRAN from cards: C28-6379-0 p.17's Example 4 (stubs of its
+    printed sizes) through the RECONSTRUCTED BSS, which reads it by $SCR, puts
+    it on TWS and prints the map; MCP's loader then loads it from TWS, and
+    *MAIN*, one $EOJ, ends it.  The upper limit is this system's, so the
+    commons are checked by their distances.  Then BSS's messages (C28
+    pp.22-23): the job is rejected and the next one runs."""
+    sys.path[:0] = [os.path.join(HERE, "..", "tests"), os.path.join(HERE, "..", "strap")]
+    import check_bss_example4 as ex4
+    code, console, printer, _punch = job("--bss", os.path.join(d, "example4.cards"))
+    check("example4: MCP takes the whole deck", code, 0)
+    rows = [l[1:] for l in printer if re.match(r"-(\S| {60,}\*\*)", l) and "** " in l + " "]
+    rows = [l.ljust(120) for l in rows if not l.strip().startswith("**SUB")]
+    subs, coms, _ = ex4.map_rows(["", ""] + rows)
+    check("example4: the map's subprograms are p.17's", subs[:10], ex4.MAP_SUB)
+    at = lambda t: [(n, int(o, 8) - int(t[0][1], 8), a) for n, o, a in t]
+    check("example4: ... and its commons, from blank common's origin down", at(coms[:5]), at(ex4.MAP_COM))
+    with open(os.path.join(d, "example4.bin"), "rb") as fh:
+        b = fh.read()
+    c = [b[i:i + 120] for i in range(0, len(b), 120)]
+    first = [i for i, x in enumerate(c) if x[0] << 4 | x[1] >> 4 == 0o35] + [len(c) - 1]
+    for name, deck, says in (
+            ("NOBRANCH", c[:-1], "-JOB TERMINATED - INCORRECT CARD ORDER IN VALUE  SUBPROGRAM"),
+            ("NOVALUE", c[:first[5]] + c[first[6]:], "-JOB TERMINATED - T.V. VALUE  INCOMPLETE IN *MAIN* SUBPROGRAM"),
+            ("NOMAIN", c[first[1]:], "-NO ENTRY POINT WITH NAME *MAIN* - JOB WILL NOT BE RUN")):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "x.bin"), "wb") as fh:
+                fh.write(b"".join(deck))
+            with open(os.path.join(tmp, "x.cards"), "w") as fh:
+                fh.write(f"B JOB,{name}\nB TYPE,GO,FORTRAN\n*x.bin\nB JOB,NEXT\n*{os.path.join(d, 'hello.strap')}\n")
+            code, console, printer, _punch = job("--bss", os.path.join(tmp, "x.cards"))
+        lines = [p for p in printer if p.strip("-") and "VERSION" not in p]
+        check(f"{name}: BSS's message, the job rejected, the next job run", (code, lines),
+              (0, ["1       JOB," + name, says, "1       JOB,NEXT"] + HELLO))
+        check(f"{name}: the console line of message 3", "BSS TERMINATED JOB - PROGRAMMER ERROR" in console,
+              "TERMINATED" in says)
+
+
 HELLO = ["-HELLO FROM A JOB UNDER MCP", "-SECOND LINE"]
 J = "B        JOB,"
 
@@ -61,6 +100,7 @@ def main():
           [J + "COPY"] + [f"DATA CARD NUMBER {k}" for k in range(1, 26)] + [J + "HELLO"])
     code, console, _p, _q = job("--job", "NODECK", "/dev/null")
     check("a job with no TYPE card is not taken for a finished one", (code, console[-1:]), (1, ["SERVICE THE CARD READER"]))
+    example4(d)
     print("ALL CHECKS PASSED" if not fails else f"{fails} FAILED")
     return 1 if fails else 0
 
