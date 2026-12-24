@@ -31,3 +31,25 @@ tail that was an exported variable (EUNDF, about one session in 25), and
 a module word sent as code (the compiler on node 1). All three now
 follow VPIM (`f_reduce_merger_unify.psl.c`, see `MULTICORE.md`
 "Parallelism" and `docs/multicore_demo.md`).
+
+## Row 7
+
+`sample.kl1` is a small quicksort module (OURS) for the manual's own
+example (`sample:qsort([5,1,4,2,3],List)`, e-listener.tex 4227-4240);
+`run.sh tr_sample 4 sample.kl1` and `run.sh sp_sample 4 sample.kl1` use it.
+
+| Session | What it shows |
+|---|---|
+| tr_sample | `trace.`, then `sample:app([1,2],[3],L).`: each reduction printed (`@0@4096   2   sample: append([1,2],[3],L)`, `L =[1|B]`, `(1)  append([2],[3],B)?`), Return after each, `L =[1,2,3]`; `notrace.` and the same goal untraced; `trace.` again, `sample:qsort([3,1,2],L3).` and `ntr`, which ends tracing and lets the goal answer `L3 =[1,2,3]` |
+| sp_sample | `spy(sample, part, *).`, `spying.`, `sr.`, then `sample:qsort([3,1,2],L).`: each reduction of part/4 reported as `<1> sample: qsort/ 2 -->`, `@0@4096     + part([1,2],3,B,C)` and traced; `L =[1,2,3]` |
+| tr_node | `trace.`, then `where:go(2, L).`: the goal `here(G)` thrown with `@node(1)` is traced on node 1 (`@1@4096   5   where: here(G)`), `L =[{0,4},{1,4}]`. Then `spy(where, here, *).`, `sr.`, `where:go(2, L2).`: the Listener job fails (`Reduction failure` in `listener_tracer_manager:spy_reduction(.., node(..), ..)`), the open item of row 7 |
+| check_trace | `shell_check.py --case trace`: trace, notrace and spy_reduction on where.kl1's count/2, 22 ordered checks, PASS |
+
+What the firmware has to do, and where it is written down: the
+built-ins `apply_tracing(Code, ArgV, Id)` and `apply_spying(Code, ArgV,
+SpiedCodeVect, Id)` (VPIM `interpreter/klb_body_blt_cont.psl.c`, TM-1044
+s12 via `docs/literature_gaps.md` 2306-2314); exception 13 with the Info
+forms PIMOS reads (`kernel/builtin/excpt_tbl.kl1` 316-338, 413-490). The
+rest is PIMOS's own code: the Listener's tracer (`debugger/listener/
+tr_driver.kl1`, `man_tr.kl1`, `tracer.kl1`) prints the lines and applies
+the reported subgoals again.

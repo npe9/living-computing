@@ -15,4 +15,5 @@ pub mod serve;
 pub mod snapshot;
 pub mod sysio;
 pub mod threads;
+pub mod trace;
 pub mod word;

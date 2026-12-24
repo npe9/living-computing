@@ -457,8 +457,9 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 | `pwd.`, `environment.`, `info(where).` | work |
 | `listing("*.kl1", F).` | **stops the run** (lis_ls), as `ls("*.kl1")` |
 | `inspect(T).` | works: the inspector prompt `f(a,[1,2],"str")>`; `me` shows the elements, a number goes down, `up`, `exit` (lis_insp) |
-| `spy(where, here, 1).`, `spying.` | set and listed. The goal then ran without stopping (lis_spy) |
-| `spy_reduction.`, `trace.` | then any goal **stops the run**: `Unimplemented apply_spying` / `apply_tracing` (lis_spyred, lis_trace). OURS: tracing is not modelled |
+| `spy(where, here, 1).`, `spying.` | set and listed. Without `sr.` (or `sf`) the goal runs without stopping (lis_spy) |
+| `trace.`, then a goal | works since 2026-12-23 (row 7): each reduction prints as e-listener.tex 4227-4240 shows, `@0@4096   1   sample: qsort([5,1,4,2,3],L)`, its body built-ins (`C := 2- 1`, `current_node(B,C)`), unifications (`B =[1|F]`) and numbered child goals, then waits at `?`. Return traces the marked children, `ntr` ends tracing and lets the goal finish, `notrace.` leaves the mode (rows2-7 tr_sample, check_trace). Goals thrown with `@node(K)` are traced on their node: `@1@4096   5   where: here(G)` (rows2-7 tr_node) |
+| `spy(M, P, A).`, `sr.` (spy_reduction), then a goal | works since 2026-12-23: the reduction of a spied goal is reported as `<1> sample: qsort/ 2 -->`, `@0@4096     + part([1,2],3,B,C)`, then traced (rows2-7 sp_sample, check_trace). Not working: a spy point on a goal thrown with `@node(K)`: the Listener job fails with `Reduction failure` in `listener_tracer_manager:spy_reduction` (rows2-7 tr_node). The held Listener's tracer turns the report into a `{node, ...}` goal for PIM/m (`tracer.kl1` 153-156) and `man_tr.kl1` 217-231 has no `spy_reduction` clause for that form (HELD; the firmware's report on PIM/m is INFERENCE, from VPIM). `sf` (spy_fork) and the trace commands other than Return and `ntr` have not been tried |
 | `profile(G).` | **stops the run**: `Unimplemented create_profiling_shoen` (lis_prof) |
 | `G@priority($,-1).`, `G@relative_priority(50).` typed at the Listener | **stops the run**: `Unimplemented enqueue_goal_with_priority ... 2 arguments` (lis_prio, lis_prio2). In compiled code `@priority` works: nq13 uses it |
 | `exit.` | back to `Shell>>` |

@@ -135,6 +135,10 @@ pub struct Static {
     /// the base name of a function-numbered opcode, for messages
     pub base: [Vec<i32>; 3],
     pub stub_apply: u32,
+    /// apply_tracing's stub: a goal of it is a traced goal (trace.rs)
+    pub stub_apply_tracing: u32,
+    /// apply_spying's stub: a goal of it is a goal in spy mode (trace.rs)
+    pub stub_apply_spying: u32,
     pub stub_unify_step: u32,
     pub stub_merger_unify: u32,
     pub stub_to_processor: Vec<u32>,
@@ -198,6 +202,10 @@ pub struct Machine {
     pub slit: bool,
     pub yields: u64,
     pub rotate: bool,
+    /// trace mode for the goal being reduced (trace.rs; row 7)
+    pub trace: Option<crate::trace::Trace>,
+    /// spy mode for the goal being reduced (trace.rs; row 7)
+    pub spy: Option<crate::trace::Spy>,
     pub goal_waits: u64,
     pub scsi_waiting: Vec<ScsiCmd>,
     pub scsi_commands: u64,
@@ -1181,6 +1189,7 @@ impl Machine {
             let a = self.get(g + G_ARGS + i);
             self.set_reg(i, a);
         }
+        let code = self.trace_enter(code)?;
         if self.shoen != 0 {
             match self.taken_check(g)? {
                 Taken::Run => {}
@@ -1284,6 +1293,22 @@ impl Machine {
             if self.instructions > self.budget {
                 return Err(Exc::Budget(format!("budget of {} instructions spent", self.budget)));
             }
+            if self.trace.is_some() || self.spy.is_some() {
+                let nm = self.st.names[name as usize].clone();
+                let step = if self.trace.is_some() {
+                    self.trace_step(&nm, pc, (v >> 16) & 255, (v >> 8) & 255, v & 0xffff)?
+                } else {
+                    self.spy_step(&nm, pc, (v >> 16) & 255, v & 0xffff)?
+                };
+                if let Some(nx) = step {
+                    match nx {
+                        Next::Done => return Ok(()),
+                        Next::Inc => pc += 1,
+                        Next::Jump(p) => pc = p,
+                    }
+                    continue;
+                }
+            }
             let h = match self.st.handlers[name as usize] {
                 Some(h) => h,
                 None => return unimpl(format!("{} at {}", self.st.names[name as usize], pc)),
@@ -1369,6 +1394,9 @@ impl Machine {
     }
 
     pub fn suspend_goal(&mut self, pc: u32, arity: u32, c16: u32) -> R<Next> {
+        if self.trace.is_some() || self.spy.is_some() {
+            return self.trace_suspend(rel(pc + 2, sx16(c16)), arity);
+        }
         if self.deadlocks && self.dl_goal_suspend(pc, arity, c16)? {
             return Ok(Next::Done);
         }
@@ -1433,6 +1461,12 @@ impl Machine {
             } else if *d == b'o' {
                 outs.push(*r);
             }
+        }
+        if self.trace.is_some() {
+            return self.trace_builtin(operands, dirs);
+        }
+        if self.spy.is_some() && matches!(name, "apply_tracing" | "apply_spying" | "create_shoen" | "create_profiling_shoen") {
+            return self.spy_builtin(operands);
         }
         let vals: Vec<W> = ins.iter().map(|r| self.deref(self.reg[*r as usize])).collect();
         let mut wait: Vec<u32> = vals.iter().enumerate()
