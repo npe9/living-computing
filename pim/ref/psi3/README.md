@@ -66,7 +66,16 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
   not reached this milestone); pmi ce with a vector element 0 (PAPYRUS's
   new stop).
 
-## Current state (2026-12-22, thirteenth milestone)
+## Current state (2026-12-22, fourteenth milestone)
+
+- **Counted run** (`kl0_count --check`): 71,293 KL0 instructions and
+  335,381 held words, all equal to kl0.py; **Python models 649** (737):
+  the 88 `new` calls run as the kernel's new (OURS ESP) on the held
+  nwOBJ (blt 1e) and set_slot words. Decisions F6-25..F6-27.
+- Open: suspend/2 and the process switch (chgPROC, read only); the
+  kernel's new as kl0.py's default (an owner question).
+
+## State at the thirteenth milestone (2026-12-22)
 
 - **Census** (`kl0_check --suite`): 3,313 samples run, 3,313 equal. New
   forms: unify_variable_t (all 1,911, write mode) and put_value_p (all
@@ -2414,6 +2423,198 @@ eq_value_only, rule:carry, sra, alf_eq, alf_lz, CASE_OLD_TDAR,
 VALUE_TO_TAG, ALU_CONST_EM1_SHARED, ALU_CONST_EM2_SHARED, SPECIAL_DST,
 DR_WORDS, DR_SEL_WRBF.
 
+## Fourteenth milestone (2026-12-22)
+
+### Owner decisions F6-25..F6-27 (2026-12-22, "do recommended" on the thirteenth milestone's questions)
+
+F6-25. **An OURS kernel `new` over the held new_object (and new_word).**
+    The names and arities are HELD-SOURCE (cil `src/cil_kl0.esp`); the
+    operand order is read from the held words; every choice is labelled
+    OURS / INFERENCE, since no held compiled code calls these built-ins.
+    `new` first. DONE (below).
+F6-26. **Then suspend/2 and the process switch, on change_process** (and
+    create / initialize_process if the switch needs them), the same way.
+    NOT DONE this milestone: read only (below, "chgPROC").
+F6-27. **F6-11's sign stays INFERENCE**; no time is spent on it.
+
+### The Python models: 737 -> 649
+
+| Model | Thirteenth | Fourteenth |
+|---|---|---|
+| bitmap_display (glyph 330, line 118, has_glyph 91, fill 57, surface 23, get_size 4, default_font 4, save, restore, load_font 1 each) | 630 | 630 |
+| `new` (26 lists, 8 waiting queues, 7 post queues, 7 streams, 6 process clocks, 6 contexts, 5 processes, ...: 30 classes) | 88 | **0** |
+| process suspend/2 | 7 | 7 |
+| files, directories, the library (end_of_input 4, retrieve 4, gett 3, get_class_object 1) | 12 | 12 |
+| **total** | **737** | **649** |
+
+The 88 are now **the kernel's new** (`kl0_count` `Lock.knew`), each
+running new_object/2 (blt 1e) and one set_slot/3 (blt 2f) per slot on
+the held words. MEASURED, `kl0_count --check` (2026-12-22):
+
+| Counted boot | Thirteenth | Fourteenth |
+|---|---|---|
+| KL0 instructions | 66,429 | 71,293 |
+| kinds | 103 | 104 (+ nwOBJ: 88) |
+| held words | 310,147 | 335,381 |
+| distinct held words | 948 | 982 |
+| first quiet moment | 27,374 | 30,543 |
+| stop | would suspend (every process waits) | the same |
+
+Every instruction is equal to kl0.py's, 0 stores refused. The other five
+pinned lines (the paragraph methods, freeze / melt, search_string_
+difference, the held census) are unchanged, word for word.
+
+### nwOBJ, read from the held words (blt 1e, start 2390)
+
+Run on a scratch PU (`kl0_count`'s CPU, the S stage `_size`), then on
+the boot. HELD, run:
+
+- 2392: COND := MDR1's tag = 18 (a heap vector); else 2394 -> 2315,
+  682c with code 2 (illegal input).
+- 2393 / 2395: MAR1 := MDR1 + 1, MDR1 := its element 0; W12 := the vector.
+- 2397: COND := element 0's tag = 1e (CNDF b, EM2 1e); else 2399 ->
+  2315, code 2. 2398: W13 := element 0's value + 1, the object's size.
+- 239a-239e: the free words [32] against W13 (an overflow arm 23ad ->
+  2322, not run); 239f calls the heap allocator 72bc (nwHVCT's too).
+- 23a2-23a3: [32] := [32] - W13. 23a3 stamps tag 25 and 23a4 forms
+  {25, n} (n = W13 - 1), which 23a6 writes to the object's word 0;
+  **23a4 stamps tag 0d on R1c, the object** (one of the two syspsi words
+  that stamp 0d).
+- **23a6: A[x] := {0d, R1c}**: DSTF 9 is the first operand byte (x).
+- 23a7-23a8: R1c := R1c + W13 (the heap top stepped by the size).
+- 23cb-23df: the n slots := {0, 0}; 23ab-23ac: word 0 := {18, W12}, the
+  template, over 23a6's {25, n}.
+
+So an object is {0d, a}; [a] = {18, the template}; [a + 1 ..] its
+slots. That is the layout `kl0_count` already gave OURS objects (dispatch
+03a0-03ba and slot access 10b0-10d4 read it): the template is the class's
+information vector, and its element 0 is now {1e, the slot count}
+(`Lock.infovec`; with (0, 0) there, as before, nwOBJ takes 682c).
+
+**The operand order.** The output in the first byte is HELD (23a6,
+DSTF 9). The template in the second byte is INFERENCE: no word of
+2390-23b9 selects y or z; the template arrives in MDR1 from the S stage,
+and the S stage is nwHVCT's (`_size`, MDR1 := A[b]), because decode
+entry 11e equals 119 (nwHVCT) in every routing field (ACF 5, DFF 2, ODPF
+0, OS1F 0, OS2F 0, ODSF 0, TDPF 0, EMO1 0; only EMO2, 8 against 9, and
+the start differ: `sysidat.py --row 11e`, `--row 119`), and
+new_heap_vector's `^V, N` is KNOWN-PLAINTEXT. It is the new_* family's
+order, the output first, as in held source: cal-esp `deb2.12/pmod.esp:570`
+`new_word(New_pred_head,16#"24",Mask)`. The arities agree with the held
+cil names (`new_object(_0,_1)`, `new_word(_0,_1,_2)`), so nothing here
+contradicts HELD-SOURCE. Row `blt 1e new_object ^O, T` in
+`psi/kl0_opcodes.tsv` (INFERENCE); espc `('new_object', 2): ('1e',
+('out', 'in'))`.
+
+**new_word** (blt 1f, start 23ba; read, run on a scratch PU only): with
+the S stage `_size2` (MDR2 := A[b], MDR1 := A[c]; INFERENCE, entry 11f's
+ODSF 2 / OS1F 3 / EMO1 1) it writes A[x] := {A[b]'s value, A[c]'s value}
+at 23c4-23c5 (Tag 24, Value 1234 gave {24, 1234}), as pmod.esp:570 uses
+it. The kernel does not need it: the template's word is the loader's. No
+kl0.py row (no program in the boot or the tests calls it).
+
+### The kernel's new (`psi/kl0.py` KERNEL_ESP, KERNEL_NEW; OURS)
+
+```
+class kernel_new has
+local
+make(Obj, Template, Names, Values) :-
+    new_object(O, Template), fill(O, Names, Values), Obj = O;
+fill(_, [], []) :- !;
+fill(O, [N | Ns], [V | Vs]) :- set_slot(O, N, V), fill(O, Ns, Vs);
+end.
+```
+
+Class `class`'s new/2 (TM-388 3.6; a combined method's `new` step) calls
+make/4 with A0 the object argument, A1 the template (`kl0.Template`),
+A2 the slot names and A3 the initial values. The values are computed as
+before (constants, `is Class`, the slot-initialisation predicates, which
+run on the held words in their own context), in the slots' order, before
+the object exists (so the creation order, `Instance.serial`, is
+unchanged). set_slot/3 is the PRINTED expansion of `Obj!Slot := X`
+(blt 2f, KNOWN-PLAINTEXT). KERNEL_NEW is off by default and on only in
+`kl0_count.run_simpos`: on, every new/2 takes more instructions
+(MEASURED on the boot: 66,429 -> 71,293 instructions, +4,864 for the 88
+news, the fill/3 recursion and the unification included), which would
+move the step pins of every other test (an owner question).
+
+What the counted run compares at each new (`Lock.made`,
+`Lock.kernel_slot`):
+
+- after blt 1e: A[x] is {0d, the old R1c}; word 0 {18, the template};
+  every slot {0, 0}; R1c stepped by n + 1 and [32] down by n + 1. The
+  model's instance is then that object (no second copy).
+- after each blt 2f on such an object: the slot's word stands for the
+  model's value. The value is then marked written, so the sync after a
+  Python model does not write it again (it would hide a wrong store).
+
+The 88 news' initial slot values (MEASURED on the kernel run,
+2026-12-24, `kl0.slot_values` under KERNEL_NEW): 384 slots, 197 integers,
+140 atoms, 47 objects (the slot-initialisation predicates' streams and
+post queues); no list (a list would be refused by set_slot, decision
+F6-22). An earlier tally (456 / 146 / 51, 34 classes) counted every
+`new_instance` call, 125, including the instances Python models make
+directly; it is withdrawn.
+
+| Choice | Label |
+|---|---|
+| the kernel's make/4 and fill/3, their place (class `kernel_new`, compiled at first use, not a stand-in file) | OURS |
+| the template: the class's information vector (`Lock.infovec`), element 0 {1e, the slot count} | OURS layout; the tag 1e and the size = value + 1 HELD (2397, 2398); "the slot count" INFERENCE |
+| the template handed to make/4 by the combined method's step (no held path from a class object to it) | OURS |
+| the initial values computed by kl0.py, then stored by held set_slot words | OURS (the values: the loader's constants and the held / stand-in slot predicates) |
+| the template operand in the second byte (nwHVCT's S stage) | INFERENCE |
+| the output in the first byte | HELD (23a6) |
+| KERNEL_NEW only on the counted run | OURS (an owner question) |
+
+### chgPROC (blt 99, start 4593): read, not run
+
+decode entry 199: ACF 5, DFF 0, ODSF 1, EMO2 11 (`sysidat.py --row 199`).
+On a scratch PU, with an object in A0 and the S stage `_vec1`: 4593
+reads R04, 4594-4595 read memory [2b] (a low-memory word the harness
+never wrote), 4596 [27]; an object operand takes 4625 / 4629, code 1.
+An integer operand goes on: 4595 tests its tag for 0, 4597 reads [27]
+and 4598 [5], each compared with it; 300 and 4096, against [2b] = 256
+and [27] = 512 laid by hand, take code 4 at 4628. So the operand is a
+number checked against low-memory bounds (a process number or a PCB
+address: INFERENCE, not decided).
+The routine (4593-45bf and its calls 79b8, 4594, 79c9) reads and writes
+low memory ([27], [2b], the interrupt words), the process's own areas
+(R1b-R1f) and the stacks through CCF 9 / b / 13 / 15. Running it needs a
+laid process control block for each of the lock's contexts (OURS today:
+`Ctx`), so suspend/2's seven calls and the process switch stay Python
+models this milestone. iniPROC 1888, crePROC 1889 and kilPROC 188a each
+jump at once into 4664 / 4630 / 4726.
+
+### Injections, OBSERVED (2026-12-22)
+
+kl0_count (`--summary NAME`; the boot's line, at its stop):
+
+| Injection | What it breaks | Outcome |
+|---|---|---|
+| `nwobj_operands_swapped` | the S stage takes the template from the first byte | caught: the first new (instruction 32) takes 682c code 2 at 2394 |
+| `template_int` | element 0 stays {0, 0} | caught: 682c code 2 at 2399 (instruction 32) |
+| `template_count_plus1` | element 0 says n + 1 | caught: Diff at the first new, R1c stepped by 3 for 2 words |
+| `nwobj_tag_0e` | 23a4 stamps 0e, not 0d | caught: Diff, A4 is {0e, ...} at the first new |
+| `nwobj_header_kept` | 23ac does not write word 0 | caught: Diff, word 0 is {25, 1} |
+| `nwobj_top_restored` | R1c not stepped (put back after nwOBJ) | caught: the second object overlaps the first; the boot stops at instruction 406 (a Gap in a send) |
+| `nwobj_stamp_26` | 23a3's stamp 25 -> 26 | NOT caught, as expected: 23ac writes word 0 over it |
+
+All seven are "caught by our cells" in `kl0_count`'s terms: the kernel
+is OURS, so they show the held nwOBJ words running on OURS input, and the
+comparisons `Lock.made` makes, not an ICOT caller's use.
+
+kl0_count, the full table (`--inject`, re-run 2026-12-22 on this
+milestone's code): **68 injections, 55 caught** (thirteenth: 61, 49).
+The seven above are the new ones, six caught. The other 61 keep their
+outcome, none lost. Not caught (13): eq_value_only, rule:carry, sra,
+alf_eq, alf_lz, CASE_OLD_TDAR, VALUE_TO_TAG, ALU_CONST_EM1_SHARED,
+ALU_CONST_EM2_SHARED, SPECIAL_DST, DR_WORDS, DR_SEL_WRBF, and
+nwobj_stamp_26.
+
+kl0_check (`--injections --check`): PASS, 99 injections, 88 caught, each
+moving the pins observed at the thirteenth milestone (the sample path is
+unchanged: no held census method calls blt 1e).
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
@@ -2482,6 +2683,11 @@ DR_WORDS, DR_SEL_WRBF.
   R10 (held code decides it; kl0_pu.py's seventh-milestone note near
   ALLOC_MDR1 still calls it undecided, and is corrected by the note
   beside it). MEASURED: put_variable_p (0c00) writes no memory.
+- Fourteenth milestone: nwOBJ's template operand in the second byte
+  (nwHVCT's S stage, `_size`); element 0 of a template as the slot count;
+  new_word's S stage (`_size2`, scratch only). OURS: the kernel's new
+  (KERNEL_ESP), the template as the class's information vector, the
+  step that hands make/4 its arguments.
 - Ninth milestone: 0202 / 0204 / 02e8 forming a TDAR in a JMPF 1 word
   (decision F6-5); 0241 / 0251's carry; the bind rows as CCF 1a. OURS:
   GSC_POOL_WORD is now on the pinned path. kl0.py: c6's integer arm (read
@@ -2495,15 +2701,19 @@ DR_WORDS, DR_SEL_WRBF.
 
 ## Next
 
+- suspend/2 and the process switch on chgPROC (decision F6-26): lay a
+  process control block per context (what 4593-45bf reads: [27], [2b],
+  R1b-R1f), then change_process in place of `Lock.switch`.
+- The kernel's new as kl0.py's default (an owner question: it moves the
+  step pins of the other tests).
+- new_word (blt 1f): a kl0.py row when a program needs it (cal-esp
+  pmod.esp:570).
 - get_vector_2 (pmi 32 GVCT2): the lockstep's next stop (@5c).
 - FINDING 11 (thirteenth milestone): the tag of schSTdf's result (W13 /
   ~W13), for F4.
 - The class record's cell image (tenth milestone's recommendation): where
   a class's constants and dynamic cells lie (tt_belief_system: its tail),
   then 8b00 9800 / 8b00 5800 / 8c00.
-- `new` on held words: blt 1e nwOBJ (2390) and the process built-ins
-  iniPROC / crePROC / chgPROC / kilPROC, none of them in kl0.py yet;
-  an OURS kernel `new` in ESP over nwOBJ (an owner question).
 - blt 6c's float arm past 1da5 (an S-stage MAR1 for NtoSFL), and the
   double (tag 1a) arm 1d70.
 - pmi ce's hi16(W) (the tag-17 row, a vector longer than 6).
