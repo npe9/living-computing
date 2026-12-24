@@ -3007,9 +3007,13 @@ module mkStretchCore(StretchCore);
 
     // p.48: the fetch of THIS instruction cannot turn on IF "even
     // though it might lie in the protected area of core storage".
-    // Nothing to do here -- IF is not implemented at all (see
-    // StretchExecute's protViolates) -- but when it is, this is the
-    // fetch that must be exempt.
+    // (Printed pp.48-49, PDF 51-52.)  The exemption is not made here: it
+    // is made where IF is signalled.  `intPC` travels with the
+    // instruction as execute()'s `intIC`, and execute() skips the
+    // class-1 ifSignal for an instruction at the interruption address
+    // (`atIntAddr`).  p.32 (PDF 35) states the same exemption from the
+    // protection side.  (Until 2026-12-24 this said "IF is not
+    // implemented at all", which had been false since IF was built.)
 
     // The charged time of the instruction just removed from a level
     // keeps draining across this clock, exactly as it does in every
