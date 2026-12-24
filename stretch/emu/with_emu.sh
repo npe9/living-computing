@@ -60,6 +60,7 @@ PY
 # rely on that; so exit 1 (a check failed) becomes 0 here.
 printf '#!/bin/sh\npython3 "%s/run_deck.py" --cap=500000000 "$@" || [ $? -eq 1 ]\n' "$EMU" > "$T/tests/run_program.sh"
 chmod +x "$T/tests/run_program.sh"
+[ "$1" != --manual ] || { export STRETCH_EMU_MANUAL=1; shift; }
 prog="$1"; shift
 cd "$T/tests"
 # PYTHONSAFEPATH: do not put a script's REAL directory first on the path, or

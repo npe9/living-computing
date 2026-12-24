@@ -153,12 +153,12 @@ some pinned checks read it. That is nothing about the machine.
 
 ## Measured
 
-`./sweep.sh`, 2026-12-24, the 412 `run_program.sh` sections of
+`./sweep.sh`, 2026-12-24, the 421 `run_program.sh` sections of
 `tests/run_tests.sh`, with the expected values pinned there:
 
 | outcome | sections |
 |---|---|
-| PASS, every argument checked | 297 |
+| PASS, every argument checked | 306 |
 | PASS-PARTIAL, every check made passed, some argument SKIPPED | 114 |
 | FAIL | 0 |
 | UNSUPPORTED (`ecc_storage_word.strap`, `ECCFLIP=`) | 1 |
@@ -287,18 +287,22 @@ None of these has been changed in the Bluespec; they are for its maintainers.
 | protected level of an `LVE` | DF at each level (pp.32-33) | not monitored (its comment says so) |
 | DF, masked on, at a progressive index's refill | the indexing is suppressed (pp.22, 53) | the index is refilled |
 | next instruction protected with IF masked on, or past the end of storage | suppressed; AD past the end (pp.32, 52) | executed |
-| `+` family, one operand N and the other XFN | PSH on (p.87; p.89 adds "greater than 48") | PSH left alone |
+| `+` family, one operand N and the other XFN | PSH on (p.87; p.89 adds "greater than 48"); `K`, `KMG`, `KR`, `KMGR` "as in ADD" (p.91) | PSH left alone |
+| `M+` of two operands with the same flagged exponent | the accumulator's is the result (pp.87, 89; IBM's F204A9) | the storage operand's |
+| `SRT(U)` of a number whose exponent is minus zero | no page; IBM's random root test wants minus zero | plus zero |
 | normalized 48-bit sum with only low-order bits left | order-of-magnitude zero, LS (p.87) | normalized; known, UNSETTLED in `docs/NEXT.md` |
 | product whose exponent sum underflows | not normalized (p.92) | normalized |
 | normalized `D/` remainder | normalized (p.100) | not normalized, beyond one place after a quotient overflow |
 
-Twenty sections of the sweep meet one of these. With `--manual` the sweep gives
-295 PASS, 114 PASS-PARTIAL, 2 FAIL, 1 UNSUPPORTED: only two pins tell the page
+`docs/model_vs_manual.md` has the pages and a deck for each; `check_manual.py`
+runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. 25
+sections of the sweep meet one of these. With `--manual` the sweep gives 304 PASS,
+114 PASS-PARTIAL, 2 FAIL, 1 UNSUPPORTED: only two pins tell the page
 from the model, `storage_protection_boundary.strap` (it stores by `BB1` past
 the end of storage and expects no AD) and `problem_3_8_no_eplus.strap` (the
 unsettled low-half sum). The FP `KR` and PSH cases are met by IBM's own
-`jb_af1c` blocks, which pass either way, so those do not decide them; no
-section meets any of the other cases.
+`jb_af1c` blocks, some of
+which decide (`docs/model_vs_manual.md`).
 
 ## Files
 

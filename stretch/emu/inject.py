@@ -45,10 +45,12 @@ MCP_BUGS = [
     ("a WRITE ends one word further, not two", "io.rs", "if x.write && !x.fill { cw.set_addr(cw.addr() + 2); }", "if x.write && !x.fill { cw.set_addr(cw.addr() + 1); }"),
     ("the end of the medium is not reported", "io.rs", "cw.put(CW_EE, true);\n                if !x.seop", "if !x.seop"),
     ("the operator's channel signal is lost", "io.rs", "{ self.cw[k].put(CW_CS, true); }", "{ self.cw[k].put(CW_CS, false); }"),
+    ("a rewound unit never signals", "io.rs", "self.operator_signal(CHANNELS[TAPE], Some(u));", "let _ = u;"),
     ("a card is read twice", "io.rs", "self.io.reader_pos = x.at + 1;", "self.io.reader_pos = x.at / 30 * 30;"),
 ]
 CHECKS = [["with_emu.sh", "run_ipl_test.sh"], ["with_emu.sh", "check_tape_reels.py"],
-          ["with_emu.sh", "run_tape_test.sh"], ["with_emu.sh", "run_mcp_start_test.sh"], ["check_jobs.py"]]
+          ["with_emu.sh", "run_tape_test.sh"], ["with_emu.sh", "run_mcp_start_test.sh"], ["check_jobs.py"],
+          ["check_fortran_jobs.py", "chitran"]]
 
 
 def sweep(binary=None):
