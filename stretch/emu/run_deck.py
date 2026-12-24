@@ -36,10 +36,14 @@ TESTS = os.path.join(HERE, "..", "tests")
 # STRETCH_EMU: another build (inject.py's), so an injection never touches this one.
 BINARY = os.environ.get("STRETCH_EMU") or os.path.join(HERE, "target", "release", "stretch-emu")
 CAP = 20_000_000
-# CHOSEN, and NOT 7030 time: instructions executed for each pulse of the
-# interval timer's oscillator, which on the machine runs 1,024 times a second
-# (Reference Manual p.34).  At this rate a "second" is 2^20 instructions.
-TIMER = 1024
+# THE INTERVAL TIMER'S CLOCK HERE COUNTS INSTRUCTIONS.  CHOSEN, AND NOT 7030
+# TIME.  A pulse of the 1,024-a-second oscillator (Reference Manual p.34) comes
+# once in this many instructions.  230 is the Bluespec model's own average over
+# MCP's IPL: 3,255 clocks a pulse (StretchTiming.bsv, 78125/24), and
+# 6,140,103 clocks (docs/boot_plan.md) for what is 432,964 instructions here.
+# One average for every program: an instruction that takes the model 100 clocks
+# and one that takes it 2 count the same.
+TIMER = int(os.environ.get("STRETCH_EMU_TIMER") or 230)
 
 
 class Unsupported(Exception):

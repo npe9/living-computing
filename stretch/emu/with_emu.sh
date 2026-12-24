@@ -22,13 +22,24 @@ ROOT="$(cd "$EMU/.." && pwd)"
 [ $# -ge 1 ] || { echo "usage: $0 CHECKER [ARGS ...]" >&2; exit 2; }
 T="$(mktemp -d "${TMPDIR:-/tmp}/with_emu.XXXXXX")"
 trap 'rm -rf "$T"' EXIT INT TERM
-mkdir "$T/tests" "$T/bsv" "$T/tmp" "$T/bsc" "$T/bsc/bin"
+mkdir "$T/tests" "$T/bsv" "$T/strap" "$T/tmp" "$T/bsc" "$T/bsc/bin"
 for d in "$ROOT"/*; do
-  case "${d##*/}" in tests|bsv) ;; *) ln -s "$d" "$T/${d##*/}" ;; esac
+  case "${d##*/}" in tests|bsv|strap) ;; *) ln -s "$d" "$T/${d##*/}" ;; esac
 done
 # bsv/ is a real directory: the checkers delete build products from it.
 ln -s "$ROOT"/tests/* "$T/tests/"
-rm -f "$T/tests/__pycache__"
+ln -s "$ROOT"/strap/* "$T/strap/"
+rm -f "$T/tests/__pycache__" "$T/strap/__pycache__" "$T/strap/strap_asm.py"
+# The real assembler, with its results remembered (asm_cache.py).
+cat > "$T/strap/strap_asm.py" <<PY
+import runpy, sys
+if __name__ == "__main__":
+    runpy.run_path("$ROOT/strap/strap_asm.py", run_name="__main__")
+else:
+    sys.path.append("$EMU")
+    import asm_cache
+    asm_cache.install("$ROOT/strap")
+PY
 ln -s "$ROOT"/bsv/*.bsv "$ROOT"/bsv/host_tape.c "$T/bsv/"
 rm "$T/tests/run_program.sh" "$T/tests/gen_tb.py"
 REAL=/opt/homebrew/Cellar/bsc/2026.01
