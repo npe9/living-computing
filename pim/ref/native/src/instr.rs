@@ -2114,6 +2114,16 @@ impl Machine {
         Ok(Some(tref))
     }
 
+    /// the merger's output written with x (a new cons or []).  An output
+    /// that is an external cell (the stream's reader is on another PE)
+    /// is unified through the inter-PE protocol (%unify to its owner),
+    /// not overwritten: HELD-SOURCE, VPIM `functions/
+    /// f_reduce_merger_unify.psl.c` f_Unify_MGHOK_LIST_Sub, the
+    /// `TypeSwitch(D_WorkOutStreamObj)` after "(4) マージャの出力先を得る":
+    /// UNDF/EUNDF and the hook group are written in place, every other
+    /// cell (`default`) goes to f_UnifyRetryByDcode_Sub, the generic
+    /// unifier (native_full_support row 2: before this, the message was
+    /// written into the import cell and never reached its reader)
     fn merger_output(&mut self, out: W, x: W) -> R<()> {
         let o = self.deref(out);
         if !Machine::unbound(o) {
@@ -2123,6 +2133,10 @@ impl Machine {
             let r = self.get(o.v).v;
             let p = self.get(r + 2).v;
             return self.merger_goal(p, x, w(REF, o.v));
+        }
+        if self.multi && self.is_ex(o) {
+            self.ran("merger output to an external cell");
+            return self.unify(o, x);
         }
         self.bind(o, x)
     }

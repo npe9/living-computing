@@ -1,0 +1,5 @@
+listener
+atom_table:get_atom_name(abc, S).
+atom_table:get_atom_name(abc, S)@node(3).
+X = alive.
+quit
