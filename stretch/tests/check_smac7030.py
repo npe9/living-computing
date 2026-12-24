@@ -19,7 +19,7 @@ on the Bluespec model, against strap/smac.py, card for card.
      73-80, $SCR and $FETCH's printed forms, /10/, //, /Q/, and macros
      nested two deep with outer parameters used after the inner returns;
      continuation cards in a skeleton, every end mark in a text, and, with
-     SMAC7030_FULL=1 or on the emulator, a MOUT of 121 skeletons, a skeleton of
+     SMAC7030_FULL=1 or on the emulator, a MOUT of 120 skeletons, a skeleton of
      105 statements and a statement of 243 arguments.
   D. Each failure leaves its code in QERR.  smac.py raises on the same
      conditions, except code 13, a limit of this version.  An error does not
