@@ -220,6 +220,9 @@ pub struct Machine {
     pub heap_alert_var: Option<W>,
     pub heap_alert_size: Option<i64>,
     pub profile_record: Option<Vec<W>>,
+    /// the profiling shoen's counts on this machine (prof.rs; None
+    /// until one is made here)
+    pub prof: Option<Box<crate::prof::Prof>>,
     pub dl_void: Option<HashSet<u32>>,
     pub dl_alone: Option<HashMap<u32, u32>>,
     pub deadlocks: bool,
@@ -834,6 +837,7 @@ impl Machine {
         if self.multi {
             return self.pe_terminate(sh);
         }
+        crate::prof::on_terminate(self, sh)?;
         self.terminate_base(sh)
     }
 
@@ -1206,6 +1210,9 @@ impl Machine {
         }
         // a goal of apply_tracing's or apply_spying's stub (trace.rs)
         let code = self.trace_enter(code)?;
+        if self.prof.is_some() {
+            crate::prof::enter(self, code);
+        }
         self.chain = 0;
         self.reduce(code, limit)?;
         self.end_reduction()?;
@@ -1405,6 +1412,9 @@ impl Machine {
         }
         self.goal_waits += 1;
         self.nsusp += 1;
+        if self.prof.is_some() {
+            crate::prof::count(self, rel(pc + 2, sx16(c16)), true);
+        }
         let args: Vec<W> = self.reg[..arity as usize].to_vec();
         let g = self.record(SUSPENDED, rel(pc + 2, sx16(c16)), &args, None)?;
         let waiting = std::mem::take(&mut self.waiting);

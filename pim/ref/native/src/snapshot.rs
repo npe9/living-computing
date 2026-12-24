@@ -246,6 +246,7 @@ pub fn blank_arc(st: Arc<Static>, size: u32, mem: Vec<u64>, hp: u32) -> Machine 
         heap_alert_var: None,
         heap_alert_size: None,
         profile_record: None,
+        prof: None,
         dl_void: None,
         dl_alone: None,
         deadlocks: true,

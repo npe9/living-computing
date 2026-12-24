@@ -1268,6 +1268,11 @@ pub(crate) fn spread_args(m: &mut Machine, x: u32, what: &str) -> R<()> {
 fn execute(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res {
     m.reductions += 1;
     m.chain += 1;
+    // a yield puts the goal back, and the goal switch counts it then
+    // (VPIM klb_control.psl.c 176-194: counted only when not put back)
+    if m.prof.is_some() && !m.slit {
+        crate::prof::count(m, rel(pc + 2, sx16(c16)), false);
+    }
     m.alt = None;
     m.waiting.clear();
     if m.slit {
@@ -1292,6 +1297,9 @@ fn execute_external(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u3
     };
     m.reductions += 1;
     m.chain += 1;
+    if m.prof.is_some() && !m.slit {
+        crate::prof::count(m, target, false);
+    }
     m.alt = None;
     m.waiting.clear();
     if m.slit {
@@ -2395,10 +2403,28 @@ fn apply_spying(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> 
 }
 
 // ---- the shoen -------------------------------------------------------------
-fn create_shoen(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+fn create_shoen(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> Res {
+    create_shoen_kind(m, pc, x, y, z, c16, false)
+}
+
+/// create_profiling_shoen (22:FA, r7; inst_tab.kl1 360, HELD): a
+/// create_shoen whose shoen counts (prof.rs).  It waits on its own stub
+/// (asm/pimm_stubs.py builds one from bltdir's 'iiiiioo' row)
+fn create_profiling_shoen(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> Res {
+    create_shoen_kind(m, pc, x, y, z, c16, true)
+}
+
+/// shoen_profile(Sh, NewSh) (22:FB, r_r; inst_tab.kl1 362, HELD)
+fn shoen_profile(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    m.builtin("shoen_profile", &[x, y], &[], None, |m, v| crate::prof::shoen_profile(m, v[0]))?;
+    ok()
+}
+
+fn create_shoen_kind(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32, prof: bool) -> Res {
     let r7 = m.cell(pc + 1).v;
     let regs = [x, y, z, r7 >> 24, r7 >> 16 & 255, r7 >> 8 & 255, r7 & 255];
-    m.builtin("create_shoen", &regs, &[3, 4], None, |m, v| {
+    let name = if prof { "create_profiling_shoen" } else { "create_shoen" };
+    m.builtin(name, &regs, &[3, 4], None, |m, v| {
         let (lo, hi, mask) = (v[0], v[1], v[2]);
         let two = m.vsize(lo) == Some(2) && m.vsize(hi) == Some(2);
         let check: Vec<W> = if two { vec![mask] } else { vec![lo, hi, mask] };
@@ -2426,6 +2452,15 @@ fn create_shoen(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> 
         m.put(sh + SH_RSC_HI, w(INT, 0))?;
         m.put(sh + SH_RSC_LO, w(INT, 0))?;
         m.put(sh + SH_RSC_FLAGS, w(INT, 0))?;
+        if prof {
+            // f_CreateShoenByKind_Sub: under a profiling shoen it is only
+            // marked (HELD); its goals count in the one above (prof.rs)
+            if crate::prof::flagged(m, m.shoen) {
+                m.put(sh + SH_RSC_FLAGS, w(INT, crate::prof::RSC_PROF_NESTED))?;
+            } else {
+                crate::prof::mark(m, sh)?;
+            }
+        }
         m.counted()?;
         m.nsusp += 1;
         Ok(vec![var, w(SHREC, sh)])
@@ -3239,6 +3274,8 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "apply_spying" => apply_spying,
         "current_priority" => current_priority,
         "create_shoen" => create_shoen,
+        "create_profiling_shoen" => create_profiling_shoen,
+        "shoen_profile" => shoen_profile,
         "start_shoen" => start_shoen,
         "stop_shoen" => stop_shoen,
         "abort_shoen" => abort_shoen,

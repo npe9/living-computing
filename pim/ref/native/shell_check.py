@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shell_check.py: rows 2, 3, 4, 7, 13, 14, 23 and 45 of docs/native_full_support.md, checked
+"""shell_check.py: rows 2, 3, 4, 7, 8, 13, 14, 22, 23 and 45 of docs/native_full_support.md, checked
 at PIMOS's console (demo.py --shell) on ref/native.
 
 Usage (from pim/):
@@ -63,6 +63,20 @@ Cases:
         `shutdown`, `maybe` asks again; `yes` writes Shutdown started ..
         PIMOS END******** on the system console and the session ends by
         itself with status 0 on the FEP's {-1, 80} (row 14).
+  prof  profiling (rows 8, 22), proftest.kl1 of
+        docs/shell_probe_2026-12-23_rows8-22, --heap 4000000: at Shell>>
+        prof:go of cnt(1000,_) (c/ 3 ranked first, 1001 reductions;
+        1005 in all), gc2 (consumer/ 2 101 reductions, 1 suspension),
+        fanat(7,2) (fan/ 1 255 on Node 2: a foster parent's type-0
+        data), bw (a waiting built-in: unknown <= firm::D-Code) and
+        junk(30000,_) (collections during the profile; mk/ 2 1950000),
+        p3 (an ordinary shoen inside: c/ 3 at Depth 1);
+        at the Listener shoen:profile/7 (p1: type-0 data before
+        terminated, then profile rejected; p2: profiling_started, type 1,
+        profiling_completed; p3: profile on an ordinary shoen rejected;
+        p4: node 1 answers a profile, type 1 Node {1,0}; p5: a second
+        profile while node 1 has not answered is rejected) and
+        profile(proftest:cnt(1000,X)) (1005 reductions).
 
 Injections, OBSERVED (2026-12-23, N = 4; each planted, the check run,
 the patch reversed and the file compared with its copy):
@@ -129,6 +143,28 @@ the patch reversed and the file compared with its copy):
   nospy   spy_match never matches: trace FAIL from '<1> where: count/ 2
           -->' to '1= B ?' (' Z ={0,1}' still answers).
 
+  (prof, 2026-12-23, 25 checks; each patched into the source file, cargo
+  build, the case run, the file restored from a backup copy and compared,
+  all 6 caught, the other cases not run:)
+  noexec  instr.rs execute counts nothing: 11 FAIL, every count of a
+          tail call (c/ 3 1001, cnt/ 2, consumer/ 2, gen/ 3, fan/ 1 255,
+          the D-code line, p3's c/ 3 at Depth 1, mk/ drop/ junk/, p1's
+          info).
+  noflush pe.rs pe_terminate drops the home's type-0 data: 12 FAIL (the
+          prof:go rankings but fan/ 1 on node 2, '1 suspensions', p1's
+          info, p2's 'profiling_completed,info({0,0},0,0,').
+  swap    prof.rs counts a dequeue as a suspension and back: 14 FAIL
+          (every ranking line, '1 suspensions', p1's info, p4's and p5's
+          node-1 infos).
+  noask   pe.rs a foster parent ignores %ask_profile: p4 never gets
+          profiling_completed (its Listener goal waits): 7 FAIL, from
+          p4's node-1 info on.
+  noflag  pe.rs receive_goal ignores the throw's profiling flag: 3 FAIL
+          (fan/ 1 on node 2, p4's two node-1 infos).
+  nogc    gc.rs leaves the profiling codes where they were: the run
+          stops ('KeyError ... a memory cell never written') in the
+          junk/2 profile: 15 FAIL, from mk/ 2 on.
+
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
 docs/shell_probe_2026-12-23_rows3-4/run.sh and
@@ -147,7 +183,10 @@ PIM = os.path.dirname(os.path.dirname(HERE))
 WHERE = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23', 'where.kl1')
 
 UMTEST = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23_rows3-4', 'umtest.kl1')
-CASE_FILE = {'undef': UMTEST}
+PROFTEST = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23_rows8-22', 'proftest.kl1')
+CASE_FILE = {'undef': UMTEST, 'prof': PROFTEST}
+# a heap limit low enough for junk/2 to make the PEs collect (prof)
+CASE_ARGS = {'prof': ['--heap', '4000000']}
 
 COMPILE_WHERE = ['compile', '!package work', 'klicshim', 'where', '!exit',
                  '<wait COMPILE> 300>']
@@ -367,6 +406,47 @@ CASES = {
                   'PE00 console> User Server End',
                   'PE00 console> Statistics in PIMOS:',
                   'PE00 console> PIMOS END********'], 0),
+    'prof': (['compile', '!package work', 'proftest', '!exit', '<wait COMPILE> 300>',
+              # interval infinite: the data comes once, at the end (type 0)
+              'prof:go(work::proftest:cnt(1000,_), infinite, all, call)', '<wait msec\nShell>> 120>',
+              'prof:go(work::proftest:gc2(_), infinite, all, call)', '<wait msec\nShell>> 120>',
+              'prof:go(work::proftest:fanat(7,2), infinite, all, call)', '<wait msec\nShell>> 120>',
+              'prof:go(work::proftest:bw(_), infinite, all, call)', '<wait msec\nShell>> 120>',
+              # an ordinary shoen inside the profiled goal: Depth 1
+              'prof:go(work::proftest:p3(_), infinite, all, call)', '<wait msec\nShell>> 120>',
+              # collections during the profile (--heap): the codes move
+              'prof:go(work::proftest:junk(30000,_), infinite, all, call)', '<wait msec\nShell>> 300>',
+              'listener', '<wait [1] 60>',
+              'default_package(work).', '<wait [2] 60>',
+              'print_depth(10).', 'print_length(60).',
+              'proftest:p1(R).', '<wait statistics( 60>',
+              'proftest:p2(R).', '<wait statistics( 60>',
+              'proftest:p3(R).', '<wait statistics( 60>',
+              'proftest:p4(R).', '<wait statistics( 60>',
+              'proftest:p5(R).', '<wait statistics( 60>',
+              'profile(proftest:cnt(1000,X)).', '<wait X = 1000 60>',
+              'exit.', '<wait Shell>> 60>', 'quit'],
+             ['Ranking/Red/Susp/Node/Type/Depth',
+              ':  1001  0  0  0  0  work:: proftest: c/ 3',
+              ':     1  0  0  0  0  work:: proftest: cnt/ 2',
+              '1005 reductions',
+              ':  101  1  0  0  0  work:: proftest: consumer/ 2',
+              ':  101  0  0  0  0  work:: proftest: gen/ 3',
+              '1 suspensions',
+              ':  255  0  2  0  0  work:: proftest: fan/ 1',
+              ':   1  1  0  0  0  unknown <= firm::D-Code',
+              ':  11  0  0  0  1  work:: proftest: c/ 3',
+              ':  1950000  0  0  0  0  work:: proftest: mk/ 2',
+              ':  1950000  0  0  0  0  work:: proftest: drop/ 1',
+              ':    30001  0  0  0  0  work:: proftest: junk/ 2',
+              'info({0,0},0,0,[{cnt/ 2,1,0},{c/ 3,1001,0}]),terminated,profiling_rejected',
+              'started,profiling_started,info({0,0},1,0,', 'profiling_completed,info({0,0},0,0,',
+              ',terminated,',
+              'resource_added,profiling_rejected,started,terminated',
+              'info({1,0},1,0,[{fw/ 2,1,0}', 'profiling_completed,info({1,0},0,0,[{fanw/ 2,',
+              ',terminated,',
+              'info({0,0},1,0,[{w4/ 2,1,0}]),profiling_rejected,info({1,0},1,0,',
+              '1: proftest: cnt(1000,X)', '1005 reductions', 'X = 1000']),
 }
 
 
@@ -383,7 +463,7 @@ def drive(name, n, out_dir, verbose, where=None):
     env = dict(os.environ)
     env.setdefault('M5_CACHE', os.path.expanduser('~/pim-checkpoints/slim.pkl'))
     cmd = [sys.executable, '-u', os.path.join(HERE, 'demo.py'), 'none', '--shell',
-           '--n', str(n), '--file', where or CASE_FILE.get(name, WHERE)]
+           '--n', str(n), '--file', where or CASE_FILE.get(name, WHERE)] + CASE_ARGS.get(name, [])
     t0 = time.time()
     p = subprocess.Popen(cmd, cwd=PIM, stdin=subprocess.PIPE, stdout=open(out, 'w'),
                          stderr=open(err, 'w'), start_new_session=True, text=True, env=env)
