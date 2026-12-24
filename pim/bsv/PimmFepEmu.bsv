@@ -15,9 +15,9 @@
 //   unit 0-5: Result noDevice (800h), decided here as fep.py decides it in
 //   Fep.command, before the unit and LUN checks; append_open 203: [1]
 //   (AppendSlots; no log is kept, fep.py keeps one in memory only);
-//   create_timer 310: [1]; get_date_time 304: [1, 33742, T], T =
-//   (clock / 16) mod 86,400,000, the clock the setTime input last gave
-//   (fep.py's Fep.ticks, which the reference model sets from the
+//   create_timer 310: [1]; get_date_time 304: [1, 33742 + D, T], T =
+//   (clock / 16) mod 86,400,000, D = (clock / 16) div 86,400,000, the
+//   clock the setTime input last gave (fep.py's Fep.ticks, which the reference model sets from the
 //   machine's timer before each command); 60 on a timer: [1];
 //   fep_attributes 240: fep.ATTRIBUTES, the message held on the card
 //   (mkfepcard.py writes fep.py's own); create_string_io 601 of the three
@@ -123,8 +123,8 @@
 //   time; a reply longer than the RECEIVE is cut into continued packets
 //   (the first piece the header with flag 1 and as much of the rest as
 //   fits, the rest keeping the original header); close gives status 1;
-//   abort with nothing held gives nothing; the date 33742 and the time
-//   from the clock; the attributes and the script (on the card, as fep.py
+//   abort with nothing held gives nothing; the date 33742 plus the whole
+//   days in the clock, and the time of day from it; the attributes and the script (on the card, as fep.py
 //   has them).  fep.py's test knobs are the configure() inputs: getbUnit,
 //   getbBytes (fep.py's getb_bytes), lag (every RECEIVE refused once),
 //   maxBuffer.  fep.py's `limit` is not here.  Anything fep.py raises
@@ -249,7 +249,7 @@ interface PimmFepEmu;
    // the commands
    method Action idle;
    // the FEP's clock, 1/16 msec, 48 bits (fep.Fep.ticks; pimm.py's
-   // timer()): get_date_time's time of day follows it.  Given before the
+   // timer()): get_date_time's date and time of day follow it.  Given before the
    // command it is for; a board would drive it from a counter
    method Action setTime(Bit#(48) t);
    method UInt#(24) maxBuffer;
@@ -547,7 +547,8 @@ typedef struct { Bool valid; Bit#(32) dev; Bit#(32) kind; } HeldSlot deriving (B
 //   RString  [status, a string of dlen bytes]: the card's from `addr`
 //            (SrcCard), zeros (SrcZero), or ">sys>user>" and the home
 //            buffer (SrcHome)
-//   RDate    [status, fep.DATE, `addr` (the time of day)]
+//   RDate    [status, fep.DATE + dlen (the whole days in the clock),
+//            `addr` (the time of day)]
 //   RRaw     dlen bytes of the card from `addr`, the whole message
 typedef enum { RStatus, RString, RDate, RRaw } ReplyKind deriving (Bits, Eq, FShow);
 typedef enum { SrcCard, SrcZero, SrcHome } StrSrc deriving (Bits, Eq, FShow);
@@ -668,6 +669,7 @@ module mkPimmFepEmu(PimmFepEmu);
    Reg#(Bit#(8))   hb    <- mkReg(0);
    Reg#(Bit#(48))  rem   <- mkReg(0);
    Reg#(UInt#(5))  kd    <- mkReg(0);
+   Reg#(UInt#(32)) qd    <- mkReg(0);     // get_date_time's whole days
    Reg#(UInt#(32)) hn    <- mkReg(0);
    // a RECEIVE
    Reg#(UInt#(32)) cnt   <- mkReg(0);
@@ -816,7 +818,7 @@ module mkPimmFepEmu(PimmFepEmu);
          end
          else if (r.kind == RDate) begin
             if (p < 24) x = 8'hff;
-            else if (p < 28) x = byteOf(fepDate, p - 24);
+            else if (p < 28) x = byteOf(fepDate + pack(r.dlen), p - 24);
             else x = byteOf(r.addr, p - 28);
          end
       end
@@ -1172,16 +1174,23 @@ module mkPimmFepEmu(PimmFepEmu);
          held[validValue(heldOf(pdev))] <= unpack(0);
          queue(plain(pdev, stAborted));
       endaction
-      // get_date_time {Id, 304}: [1, DATE, (clock / 16) mod one day]
+      // get_date_time {Id, 304}: [1, DATE + days, ms mod one day], ms =
+      // clock / 16, days = ms div one day (fep.py since 614ff305: the
+      // date follows the clock, as a FEP's calendar clock rolls its date
+      // at midnight; OURS, the FEP's firmware is not held).  A restoring
+      // division, one quotient bit a cycle: the clock's 2^44 ms are under
+      // 2^18 days.
       else if (mcmd == reqGetDateTime && nargs == 0 && d.timer) seq
-         action rem <= now >> 4; kd <= 18; endaction
+         action rem <= now >> 4; kd <= 18; qd <= 0; endaction
          while (kd != 0) action
             Bit#(48) sub = msPerDay << (kd - 1);
-            if (rem >= sub) rem <= rem - sub;
+            Bool ge = rem >= sub;
+            if (ge) rem <= rem - sub;
+            qd <= (qd << 1) | (ge ? 1 : 0);
             kd <= kd - 1;
          endaction
          queue(ReplyDesc { dev: pdev, status: stNormal, kind: RDate, src: SrcZero,
-                           addr: truncate(rem), dlen: 0 });
+                           addr: truncate(rem), dlen: qd });
       endseq
       else if (mcmd == reqGetb && nargs == 1 && isFile) action
          let s = validValue(slotOf(pdev));
