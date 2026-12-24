@@ -4239,9 +4239,15 @@ def emit_statement(stmt, symtab, image):
         pos = loc
         for f in stmt.fields:
             t = f.strip()
-            if rad is not None and t[:1].isdigit():
+            # The sign follows the radix, "(R)DD(B, FL, BS), +-xx..xx Sn"
+            # and "(R) +-xx..xx Sn" (C28-6129 printed p.29), so a signed
+            # field takes the operation's radix as an unsigned one does.
+            if rad is not None and re.match(r'[+-]?\s*\d', t):
                 t = "(%d)%s" % (rad, t)
-            if dmode in ('D', 'DU'):
+            if dmode in ('B', 'BU'):
+                val = _dd_binary_mode(t, length, stmt.mods[0], dmode,
+                                      symtab, stmt.lineno)
+            elif dmode in ('D', 'DU'):
                 val = _dd_decimal_mode(t, length, stmt.mods[0], dmode,
                                        symtab, stmt.lineno)
             else:
@@ -5275,7 +5281,10 @@ def emit_statement(stmt, symtab, image):
 # printed p.9 writes its console control codes as "(2)1111 1101" and
 # "(2) 1111 1110" -- binary in nibbles, sometimes with a blank after
 # the radix too -- and both print as a single 8-bit datum (375, 376).
-_DD_RADIX_LITERAL = re.compile(r'^\((\d+)\)\s*([0-9A-Za-z][0-9A-Za-z\s]*)$')
+# A sign may stand after the radix: C28-6129 printed p.29's formats are
+# "(R) +-xx..xx Sn", and its example b writes "(10) -972".
+_DD_RADIX_LITERAL = re.compile(
+    r'^\((\d+)\)\s*([+-]?)\s*([0-9A-Za-z][0-9A-Za-z\s]*)$')
 
 # A DECIMAL NUMBER WITH A POINT AND/OR AN E SUFFIX.  C28-6129 printed
 # p.27 (PDF p.31), "The Form of Data Entries in DD Statements": the two
@@ -5561,6 +5570,56 @@ def _dd_decimal_mode(field, length, dds_text, mode, symtab, lineno=None):
     return (out << bs) | (0b1000 if v < 0 else 0)
 
 
+# The S suffix, "Any integer that follows the S is interpreted by STRAP as an
+# octal integer" (C28-6129 printed p.27), last in a B or BU entry (p.29).
+_DD_SIGN_BYTE = re.compile(r'^(.*[0-9.])\s*S\s*([0-7][0-7\s]*)$', re.I | re.S)
+
+
+def _dd_binary_mode(field, length, dds_text, mode, symtab, lineno=None):
+    """A numeric DD in use mode B or BU: binary, and for B a sign byte.
+
+    C28-6129 printed p.15 (PDF 19), read in the ink 2026-12-23: "Use mode B
+    converts the numeric entry from decimal to binary.  The sign byte is
+    the low order byte of the converted number, equal in size to the byte
+    size specified in the dds. ... the number is inserted in the field
+    with the unit position aligned with the rightmost bit.  Any high order
+    bits that will not fit in the field are discarded."  Printed p.29 (PDF
+    33): "The implied field length in this case is 64; the implied byte
+    size is 1", and "the sign bit position changes for a byte size less
+    than 4": S1, S2, S4 for BS 1-3, S10 (octal, the 8 bit) at 4.  Above 4
+    the added bits are zone bits on the left (p.27's table, "ZSTUV"), so
+    it stays the 8 bit.  An Sn suffix is ORed into the sign byte (p.27).
+
+    BU (p.29): "no sign byte is formed ... Any sign or sign byte (with S)
+    written with mode BU is ignored."
+
+    CHOSEN, as the host STRAP II does (strap/strap2 dnum.py final()): S
+    bits above the byte size are dropped, and "-0" keeps its minus sign.
+    REFUSED: a byte size outside 1-8 for B (the host's message 37 is
+    "BYTE SIZE GREATER THAN 8"), a field shorter than its sign byte, and what parse_dd_literal refuses, a
+    fraction among it ((Fn) is not implemented).
+    """
+    sbits = 0
+    m = _DD_SIGN_BYTE.match(field)
+    if m:
+        field, sbits = m.group(1), int("".join(m.group(2).split()), 8)
+    v = parse_dd_literal(field, lineno, None)
+    if mode == 'BU':
+        return abs(v) & ((1 << length) - 1)
+    _, _, bs_expr = parse_dds(dds_text, lineno)
+    bs = 1 if bs_expr is None or not bs_expr.strip() else \
+        eval_expr(bs_expr, symtab, 0, lineno=lineno)
+    if not 1 <= bs <= 8:
+        raise AssemblerError(f"DD(B) byte size {bs} is not 1-8", lineno)
+    if bs > length:
+        raise AssemblerError(f"DD(B) field of {length} bits is smaller than "
+                             f"its {bs}-bit sign byte", lineno)
+    # The sign as written, not as valued: "-0" is a minus zero.
+    if re.match(r'(\(\d+\))?\s*-', field):
+        sbits |= 1 << (min(bs, 4) - 1)
+    return ((abs(v) << bs) | (sbits & ((1 << bs) - 1))) & ((1 << length) - 1)
+
+
 def parse_dd_literal(field, lineno=None, mode=None):
     field = field.strip()
     if not field:
@@ -5572,8 +5631,13 @@ def parse_dd_literal(field, lineno=None, mode=None):
         return _dd_normalized(field, lineno)
     m = _DD_RADIX_LITERAL.match(field)
     if m:
-        radix, digits = int(m.group(1)), "".join(m.group(2).split())
-        return int(digits, radix)
+        radix, digits = int(m.group(1)), "".join(m.group(3).split())
+        try:
+            v = int(digits, radix)
+        except ValueError:
+            raise AssemblerError(f"cannot parse DD literal {field!r}: not a "
+                                 f"radix-{radix} integer", lineno)
+        return -v if m.group(2) == '-' else v
     try:
         return int(field, 10)
     except ValueError:
