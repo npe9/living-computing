@@ -11901,6 +11901,13 @@ run "FP store test jb_af1c F203 (on the model)" ./run_program.sh ../decks/fp_sto
 run "FP random square roots jb_af1c pp.281-282 (encoding)" python3 verify_fp_srt_random_listing.py
 run "FP random square roots jb_af1c pp.281-282, 40 passes" python3 check_fp_srt_random.py
 
+# jb_af1c F304's RANDOM MULTIPLY TEST (PDF pp.261-263): D*(U), all 96 bits,
+# against shift-and-add in VFL, and against Python's product.  40 of its 64,000
+# passes; `ALL` agrees on the emulator.  Not yet run on the Bluespec model.
+# INJECTION RECORD: the test's header.
+run "FP random products jb_af1c F304 pp.261-263 (encoding)" python3 verify_fp_mul_random_listing.py
+run "FP random products jb_af1c F304 pp.261-263, 40 passes" python3 check_fp_mul_random.py
+
 # -- 1i''''. FP Add-to-Memory arithmetic checks (jb_af1c F204A1-3, p.53):
 # ENCODING only. The transcription assembles bit-for-bit against the
 # page (M+, CT0110, VFL BU load/store). The model run reaches PASS but
