@@ -51,30 +51,30 @@ CURRENT DIRECTORY : >sys>user>pmpsi
  Goal> pimos:: genreq_filter: genreq_filter(A,B,C,[])
  Node> 0
    Pe> 0
- !! Exception (5544 msec)? 
-[3]  ?? Interruption (5010 msec):  *** Deadlock detected during GC.
+ !! Exception (5551 msec)? 
+[3]  ?? Interruption (5007 msec):  *** Deadlock detected during GC.
  Builtin> C := D  + E 
   Caller> pimos:: listener_cmd_builtin: do_command/ 1
     Node> 0
       Pe> 0
- !! Exception (5522 msec)? 
-[4]  ?? Interruption (5002 msec):  *** Deadlock detected during GC.
+ !! Exception (5535 msec)? 
+[4]  ?? Interruption (5008 msec):  *** Deadlock detected during GC.
  Goal> gcdl: b(A,B)
  Node> 0
    Pe> 0
- !! Exception (5524 msec)? 
-[5]  ?? Interruption (5001 msec):  *** Deadlock detected during GC.
+ !! Exception (5535 msec)? 
+[5]  ?? Interruption (5008 msec):  *** Deadlock detected during GC.
  Goal> gcdl: w(A)
  Node> 0
    Pe> 0
- !! Exception (5527 msec)? 
-[6]  ?? Interruption (5004 msec):  *** Merger deadlock detected during GC.
+ !! Exception (5534 msec)? 
+[6]  ?? Interruption (4999 msec):  *** Merger deadlock detected during GC.
  *** 3 merger inputs were abandoned.
  Abandoned> {B,C,D}
     Caller> pimos:: listener_cmd_builtin: do_command/ 1
       Node> 0
         Pe> 0
- !! Exception (5530 msec)? >Please execute substitutive goals.
+ !! Exception (5525 msec)? >Please execute substitutive goals.
 |?-  OUT =[koichi,nakao,27,10,1961]
 
 [7]  X = ok

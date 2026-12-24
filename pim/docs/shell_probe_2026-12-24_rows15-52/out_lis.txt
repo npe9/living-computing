@@ -89,10 +89,10 @@ CURRENT DIRECTORY : >sys>user>pmpsi
  !! Exception (0 msec)? 
 [7]  X = ok3
 
-[8]  ?? Interruption (6030 msec): 
+[8]  ?? Interruption (6005 msec): 
 [9]  X = ok4
 
-[10]  ?? Interruption (6001 msec):  ?? Interruption (14518 msec): 
+[10]  ?? Interruption (6000 msec):  ?? Interruption (14517 msec): 
 [11]  X = ok5
 
 [12] Shell>> Current node   = 0

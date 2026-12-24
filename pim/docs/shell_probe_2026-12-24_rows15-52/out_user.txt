@@ -1,4 +1,4 @@
-   0.1s home file where.kl1 (1613 bytes) from <repo>/pim/docs/shell_probe_2026-12-23/where.kl1
+   0.1s home file regt.kl1 (778 bytes) from <repo>/pim/docs/shell_probe_2026-12-24_rows15-52/regt.kl1
    0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
    1.3s login as 'super_pimos'
 
@@ -32,14 +32,27 @@ PE00 console> LOCAL  LOGIN SERVICE STARTS ***
 PE00 console> (  INTo) 00 00000000
 PE00 console> CANNOT MAKE A TCPIP LOGIN SERVICE!!
 PE00 console> (  INTo) 00 00000000
-Shell>> super_pimos:  0  24-Dec-2026  04:52:48  0  0  pmpsi  local  
-Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***
+Shell>> super_pimos:  0  24-Dec-2026  05:05:31  0  0  pmpsi  local  
+Shell>> ** KL1 Compiler **
+COMPILE> Package : work
+!WARNING! not included in the working packages : work
+COMPILE> Compile File : PSI::>sys>user>pmpsi>regt.kl1.1
+!WARNING! no with_macro declaraion. assumed `pimos'.
+[regt.kl1@0] Compile Module : regt
+=>  :- module regt .
+Compile Succeeded : regt
+
+"work:: regt" Loaded
+Total Number of Warning : 1
+COMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***
 DEFAULT PACKAGE   : super_pimos
 CURRENT DIRECTORY : >sys>user>pmpsi
 
 [1]  P = normal(0)
  U = normal("super_pimos")
 
-[2] Shell>> Current node   = 0
+[2]  R = normal_closed
+
+[3] Shell>> Current node   = 0
 Number of node = 4
 Shell>> 

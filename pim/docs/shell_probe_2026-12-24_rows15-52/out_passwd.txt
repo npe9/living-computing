@@ -49,7 +49,7 @@ Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***
 DEFAULT PACKAGE   : pimos
 CURRENT DIRECTORY : >sys>user>pmpsi
 
-[1]  ?? Interruption (4014 msec): 
+[1]  ?? Interruption (4012 msec): 
 [2]  X = ok
 
 [3] Shell>> Current node   = 0

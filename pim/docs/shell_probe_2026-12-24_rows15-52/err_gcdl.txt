@@ -1,35 +1,35 @@
 
-    [0.199 s on 4 PE threads, 417816 reductions]
+    [0.215 s on 4 PE threads, 417816 reductions]
 
-    [0.028 s on 4 PE threads, 13989 reductions]
+    [0.026 s on 4 PE threads, 13989 reductions]
 
     [0.030 s on 4 PE threads, 1797 reductions]
 
-    [0.055 s on 4 PE threads, 34757 reductions]
+    [0.059 s on 4 PE threads, 34757 reductions]
 
     [0.030 s on 4 PE threads, 2649 reductions]
 
-    [0.030 s on 4 PE threads, 27752 reductions]
+    [0.023 s on 4 PE threads, 27752 reductions]
 
-    [0.030 s on 4 PE threads, 4007 reductions]
+    [0.023 s on 4 PE threads, 4007 reductions]
 
     [0.030 s on 4 PE threads, 3606 reductions]
 
     [Control-C: the attention key sent to PIMOS]
 
-    [0.026 s on 4 PE threads, 503 reductions]
+    [0.030 s on 4 PE threads, 503 reductions]
 
-    [0.056 s on 4 PE threads, 2268 reductions]
+    [0.060 s on 4 PE threads, 2268 reductions]
 
     [0.030 s on 4 PE threads, 1430 reductions]
 
-    [0.030 s on 4 PE threads, 4042 reductions]
+    [0.023 s on 4 PE threads, 4042 reductions]
 
     [Control-C: the attention key sent to PIMOS]
 
     [0.030 s on 4 PE threads, 503 reductions]
 
-    [0.028 s on 4 PE threads, 2970 reductions]
+    [0.030 s on 4 PE threads, 2970 reductions]
 
     [0.030 s on 4 PE threads, 1401 reductions]
 
@@ -41,19 +41,19 @@
 
     [0.030 s on 4 PE threads, 1931 reductions]
 
-    [0.021 s on 4 PE threads, 1384 reductions]
+    [0.030 s on 4 PE threads, 1384 reductions]
 
-    [0.022 s on 4 PE threads, 2272 reductions]
+    [0.030 s on 4 PE threads, 2272 reductions]
 
     [Control-C: the attention key sent to PIMOS]
 
     [0.030 s on 4 PE threads, 503 reductions]
 
-    [0.030 s on 4 PE threads, 1854 reductions]
+    [0.026 s on 4 PE threads, 1854 reductions]
 
     [0.030 s on 4 PE threads, 1379 reductions]
 
-    [0.024 s on 4 PE threads, 3197 reductions]
+    [0.030 s on 4 PE threads, 3197 reductions]
 
     [Control-C: the attention key sent to PIMOS]
 
@@ -63,8 +63,8 @@
 
     [0.030 s on 4 PE threads, 1059 reductions]
 
-    [0.024 s on 4 PE threads, 3331 reductions]
+    [0.030 s on 4 PE threads, 3331 reductions]
 
     [0.030 s on 4 PE threads, 3601 reductions]
 
-    [0.027 s on 4 PE threads, 2173 reductions]
+    [0.030 s on 4 PE threads, 2173 reductions]

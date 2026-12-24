@@ -1,6 +1,6 @@
    0.1s home file where.kl1 (1613 bytes) from <repo>/pim/docs/shell_probe_2026-12-23/where.kl1
    0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
-   1.4s login as 'super_pimos'
+   1.3s login as 'super_pimos'
 
 You are at the PIMOS shell, on 4 PE threads.  Type a line and press
 Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
