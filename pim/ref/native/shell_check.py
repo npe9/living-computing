@@ -74,6 +74,22 @@ the patch reversed and the file compared with its copy):
   merger  instr.rs illegal_merger_input back to a refusal: the run
           stops at um:d.; undef FAIL from 'Illegal merger input> bad' on
           (the two undefined reports pass); lis, shell PASS.
+  Rows 13-14 (2026-12-23, N = 4, restored with cp and compared with cmp;
+  each run with all five cases):
+  noend   demo.py never sets `ended` on the FEP's {-1, 80}: shutdown
+          FAIL only ('the session did not end by itself within 120s');
+          pipe, lis, shell, undef PASS.
+  exit1   demo.py returns 1, not 0, when PIMOS has ended: shutdown FAIL
+          ('exit status 1, not 0') (run with the shutdown case alone).
+  nocons  demo.py prints no console lines: pipe FAIL from 'PE00
+          console> EXCEPTION WAS OCCURRED' on (its wait times out);
+          shutdown FAIL at the four 'PE00 console>' lines (the session
+          still ends, on the FEP's packet); lis, shell, undef PASS.
+  goempty src/serve.rs GO's "console" always empty: the same failures
+          as nocons; lis, shell, undef PASS.
+  rfdrop  instr.rs suspend drops a reduction failure inside a shoen (no
+          exception raised): pipe FAIL from 'PE00 console> EXCEPTION
+          WAS OCCURRED' on; shutdown, lis, shell, undef PASS.
 
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
