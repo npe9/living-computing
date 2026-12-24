@@ -1,5 +1,13 @@
 # Execution operations
 
+> **BUILT 2026-12-24** (`fidelity_plan.md` A13): USA, p.50's two
+> exceptions and p.51-53's suppression rules, close to the designs below.
+> Differences: the flag is `StretchStorage.execOp` (set at the
+> operation's dispatch), the first-level pseudo-IC carve-out falls out of
+> that, a transfer the subject starts is still monitored, and the boundary
+> waits for the operation's own indicators to reach the interrupt latch.
+> The sections below are the design as written.
+
 > **CORRECTED 2026-09-29, by the transcription this note commissioned.**
 > Three readings in here were wrong and are fixed in place:
 > 1. **The header prints `1C`, not `IC`.** What read as a letter-I top
