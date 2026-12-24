@@ -59,15 +59,15 @@ endinterface
 // Stage 1: no memory behind the PU.  A read answers "never written" (the
 // PU's POISON); a write is caught from the PU's result (PuRes.memw) and
 // refused there.  Stage 2's CU adapter onto PimmMem goes here.
-module mkUBoxNoMem(PuMem);
-  method ActionValue#(PV) read(Bit#(32) a);
-    return pvNone;
+// (F5 CU, 2026-12-22: the PU's port is split-phase, PuMemPort; a read is
+// answered the next cycle.)
+module mkUBoxNoMem(PuMemPort);
+  FIFOF#(PV) ans <- mkFIFOF;
+  method Action req(MemReq r);
+    if (r.op == MRead) ans.enq(pvNone);
   endmethod
-  method Action write(Bit#(32) a, PV d);
-  endmethod
-  method Action clear;
-  endmethod
-  method Action load;
+  method ActionValue#(PV) resp;
+    ans.deq; return ans.first;
   endmethod
 endmodule
 
@@ -75,7 +75,7 @@ function Bit#(32) sx16(Bit#(16) v) = signExtend(v);
 
 (* synthesize *)
 module mkPimmUBox(PimmUBox);
-  PuMem   nomem <- mkUBoxNoMem;
+  PuMemPort nomem <- mkUBoxNoMem;
   Kl1Pu   pu    <- mkKl1Pu(nomem);
   RegFile#(Bit#(9), Bit#(32)) dcode <- mkRegFileFullLoad("build/pu/u4b_dcode.hex");
   FIFOF#(UReq) inQ  <- mkFIFOF;

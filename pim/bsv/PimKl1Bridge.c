@@ -7,7 +7,8 @@
  * write a cell (address in the command's low half); 3 the kinds' counts
  * (512 answers), 4 compare the memory with build/pu/cmp.bin (two answers:
  * the cells that differ, the first address), 5 save the memory to
- * build/pu/mem_out.bin (answered: the cells), 6 set a kind's count. */
+ * build/pu/mem_out.bin (answered: the cells), 6 set a kind's count.
+ * A write (2) is remembered for the CU (pu_mem_snooped, PimKl1PuMem.c). */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,7 +16,7 @@
 #include <unistd.h>
 
 extern uint64_t pu_mem_read(uint32_t a);
-extern void pu_mem_write(uint32_t a, uint64_t d);
+extern void pu_mem_write_dev(uint32_t a, uint64_t d);
 extern uint64_t pu_mem_compare(const char *name, uint32_t *first);
 extern uint64_t pu_mem_save(const char *name);
 
@@ -88,8 +89,8 @@ uint64_t pu_io_next(void)
         case 1:
             pu_io_emit(0x41, pu_mem_read((uint32_t)c));
             break;
-        case 2:
-            pu_mem_write((uint32_t)c, d);
+        case 2:                                 /* a device's write: the CU drops the line */
+            pu_mem_write_dev((uint32_t)c, d);
             break;
         case 3:
             for (i = 0; i < 512; i++)

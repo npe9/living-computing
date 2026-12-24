@@ -16,7 +16,8 @@ import PimKl1PuShow::*;
 (* synthesize *)
 module mkPimKl1PuTb(Empty);
   PuMem mem <- mkPuMemBdpi;
-  Kl1Pu pu <- mkKl1Pu(mem);
+  PuMemPort port <- mkPuMemFlat(mem);
+  Kl1Pu pu <- mkKl1Pu(port);
   RegFile#(Bit#(24), Bit#(64)) script <- mkRegFileFullLoad("build/pu/script.hex");
   Reg#(Bit#(24)) ip <- mkReg(0);
   Reg#(Bool) waiting <- mkReg(False);
