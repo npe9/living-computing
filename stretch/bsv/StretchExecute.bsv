@@ -7263,6 +7263,27 @@ endfunction
 // doIdxWrite, idxWriteVal, vflPending, next, fallthrough or pc; the
 // single `len` hit is inside a comment.
 // ---------------------------------------------------------------------
+// >>> CHANNEL BUSY REJECT (CBJ), 2026-12-24 (fidelity_plan.md A13). <<<
+// Ref. Manual printed p.118 (PDF 121): the status bits "remain set in the
+// control word, and another attempt to turn on the indicators is made a
+// short time later.  While the status bits are in the control word, further
+// instructions for this channel are rejected by means of a channel busy
+// reject."  Printed p.112 (PDF 115) and p.44 item 8 (PDF 47) say the same:
+// "waiting to make a program interruption".  Figure 40 (printed p.123, PDF
+// 126): READ, WRITE, CONTROL and LOCATE, not RELEASE nor COPY CONTROL
+// WORD.  The other half, a channel still transferring, cannot be met: the
+// model holds the CPU while a transfer runs (StretchCore busyXfer).
+//
+// A program that runs DISABLED must therefore give RELEASE SEOP between
+// operations: "RELEASE SEOP can be used to turn off EPGK, UK, EE, CS as well
+// as any previously set EOP bits in the control word" (printed p.121, PDF
+// 124).  Five of the project's own decks did not and were given it,
+// 2026-12-24.  MCP's bootstrap and its P1 run meet no channel busy reject.
+Bool channelBusyReject = True;
+function Bool busyRejects(Bit#(3) base, ControlWord cw) =
+  (base == 3'b000 || base == 3'b001 || base == 3'b010 || base == 3'b011)
+  && {cw.epgk, cw.uk, cw.ee, cw.eop, cw.cs} != 0;
+
 typedef struct {
   Maybe#(WordAddr) needsRead;
   Maybe#(IoXfer)   ioStart;
@@ -7355,6 +7376,10 @@ function ActionValue#(IoOutcome)
         // operated ... The instruction is not executed."  No control
         // word anywhere is touched.
         ind = setBit(ind, ind_UNRJ, 1);
+      end else if (channelBusyReject && busyRejects(base, io.readChanCW(chAddr))) begin
+        // CHANNEL BUSY REJECT: see busyRejects.  After UNRJ, because only
+        // the reject of highest priority is given (printed p.112).
+        ind = setBit(ind, ind_CBJ, 1);
       end else begin
         // Address Invalid (AD) for an out-of-range control-word
         // address (p.111-112) is NOT checked here, consistent with
@@ -7602,7 +7627,8 @@ function ActionValue#(IoOutcome)
             // -- EXCEPT for RELEASE SEOP, where the manual is explicit
             // that "no EOP indication is ever given at the completion
             // of a RELEASE SEOP" (p.121).
-            if (!seop) cw.eop = 1;
+            // It also turns off "any previously set EOP bits" (p.121).
+            cw.eop = seop ? 0 : 1;
             io.writeChanCW(chAddr, cw);
           end
           3'b100: // CCW (Copy Control Word): no EOP indication given

@@ -2551,11 +2551,12 @@ run "CHANNEL SIGNAL: the operator readies the tape unit, CS held, reported, take
 # gap) ended in EPGK + EOP on the output EOJ's $W.  Expected values derived
 # before the run: ready 0x0000200000000000, + EOP 0x0000220000000000,
 # + EPGK 0x0000320000000000.  MEASURED INJECTIONS: the deck's header.
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "TAPE CONTROL: density, mode and erase-long-gap functions accepted with EOP" ./run_program.sh ../decks/io_tape_control_modes.strap StretchTapeModesTb \
     "c0:320=0x0000200000000000" "c1:321=0x0000200000000000" "c2:322=0x0000220000000000" \
     "c3:323=0x0000220000000000" "c4:324=0x0000220000000000" "c5:325=0x0000220000000000" \
     "c6:326=0x0000220000000000" "c7:327=0x0000220000000000" "c8:328=0x0000220000000000" \
-    "c9:329=0x0000320000000000" "PC=424"
+    "c9:329=0x0000320000000000" "PC=440"
 
 # >>> WRITE TAPE MARK (729 IV control code 117), 2026-11-19. <<<
 # Reference Manual printed p.132 (PDF 135, read in the ink): "A standard
@@ -2564,10 +2565,11 @@ run "TAPE CONTROL: density, mode and erase-long-gap functions accepted with EOP"
 # ($WEF, printed p.156 l.14).  The mark is this model's tapeMarkWord, the
 # word SPACE FILE stops on.  Expected values derived before the run.
 # MEASURED INJECTIONS: the deck's header (decks/io_tape_mark.strap).
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "TAPE CONTROL: WRITE TAPE MARK writes the mark SPACE FILE finds, and advances" ./run_program.sh ../decks/io_tape_mark.strap StretchTapeMarkTb \
     "c1:323=0x0000200000000000" "c2:324=0x0000220000000000" \
     "b0:326=0x0f00000000000000" "b1:327=0x0f00000000000000" \
-    "b2:328=0x000000000012d687" "b3:329=0x0f00000000000000" "PC=406"
+    "b2:328=0x000000000012d687" "b3:329=0x0f00000000000000" "PC=418"
 
 # >>> LOCATE SELECTS A TAPE UNIT; UNIT READY IS THE SELECTED UNIT'S, 2026-11-19. <<<
 # Reference Manual printed p.120 (PDF 123, read in the ink): LOCATE selects
@@ -2579,10 +2581,11 @@ run "TAPE CONTROL: WRITE TAPE MARK writes the mark SPACE FILE finds, and advance
 # (tests/check_bss_mcp_go.py, stage 7).  TAPEREADY=1: only unit 0 ready at
 # the start; OPSIG=397,34,1: the operator readies unit 1 at WAIT1.  Expected
 # values derived before the run.  MEASURED INJECTIONS: the deck's header.
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "TAPE CONTROL: LOCATE selects a unit, and CCW's unit-ready bit is that unit's" ./run_program.sh ../decks/io_tape_unit_ready.strap StretchTapeUnitReadyTb \
     "TAPEREADY=1" "OPSIG=397,34,1" \
     "c0:320=0x0000200000000000" "c1:321=0x0" "c2:322=0x0000210000000000" \
-    "c3:323=0x0000010000000000" "c4:324=0x0000210000000000" "c5:325=0x0000210000000000" "PC=418"
+    "c3:323=0" "c4:324=0x0000200000000000" "c5:325=0x0000200000000000" "PC=420"
 
 # >>> EACH TAPE UNIT ITS OWN REEL AND POSITION, 2026-12-04 (owner decision). <<<
 # Reference Manual printed p.120 (PDF 123) and p.133 (PDF 136), read in the
@@ -2830,6 +2833,7 @@ run "ECC: SINGLE ERRORS CORRECTED, A DOUBLE ERROR SETS MK (R23-9695 p.43)" ./run
 #   word 3 raw (no FF/FE byte composed)  -> r2_composed (1 FAILED)
 #   CONTROL 017/116 lights not set       -> check_on (1 FAILED)
 #   ENTER does not enable, no END/ERASE arm -> passes (not this deck's)
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "CONSOLE: WRITE TO THE LIGHTS AND DISPLAY, THE COMPOSED SWITCH WORDS, CONTROL (Ref. Man. pp.150-156)" ./run_program.sh ../decks/console_write_lights.strap StretchConLightsTb \
     "CSW=0,0xF0F0F0F0F0F0F0F0" "CSW=1,0x0123456789FFFFFF" "CSW=2,0xDEADBEEFFFFFFFFF" \
     "CNEUTRAL=0x00000000FFFFFFFF" \
@@ -2838,7 +2842,7 @@ run "CONSOLE: WRITE TO THE LIGHTS AND DISPLAY, THE COMPOSED SWITCH WORDS, CONTRO
     "CL:keylights:keylights=0xF0F0F0F09ABCDEF0" "CL:display:display=0x0123456789ABCDEF" \
     "CL:binlights:binlights=0xCAFEF00D" "CL:reserved_off:reserved=0" "CL:check_on:check=1" \
     "CL:gong_strokes:gongs=2" "CL:kbd_not_enabled:kbd=0" "CL:wait_off:wait=0" \
-    "CL:enter_off:enter=0" "PC=400"
+    "CL:enter_off:enter=0" "PC=412"
 # THE CONSOLE KEYBOARD (docs/console.md §1.2, §1.5, 2026-11-30): ENTER
 # enables it, the READ takes it after the three switch words, END closes
 # the word with zero fill and EOP, ERASE with EE and EOP, SIGNAL reads the
@@ -2854,11 +2858,12 @@ run "CONSOLE: WRITE TO THE LIGHTS AND DISPLAY, THE COMPOSED SWITCH WORDS, CONTRO
 #        ERASE READ still ends EE+EOP there by the capacity arm (the
 #        keyboard is no longer in use), so ERASE's own EE is shown by:
 #   ERASE sets no EE in that arm         -> ccx_erase_ee_eop (1)
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "CONSOLE: THE KEYBOARD READ AFTER THE SWITCH WORDS, ENTER/END/ERASE/SIGNAL (Ref. Man. pp.150-156)" ./run_program.sh ../decks/console_keyboard.strap StretchConKbdTb \
     "CNEUTRAL=0xFFFFFFFFFFFFFFFF" \
     "CON=388,SW,1,0x9876543210FFFFFF" "CON=388,ENTER" "CON=388,TYPE,3b35434349006e606660fe" \
-    "CON=400,ENTER" "CON=400,TYPE,2d2f31f7" \
-    "CON=410,SW,2,0xFFFFFFFFFFFFFFFF" "CON=410,SIGNAL" \
+    "CON=402,ENTER" "CON=402,TYPE,2d2f31f7" \
+    "CON=412,SW,2,0xFFFFFFFFFFFFFFFF" "CON=412,SIGNAL" \
     "k0_keylights:336=0x1111" "k1_numswitches:337=0x9876543210FFFFFF" "k2_enabled_ff:338=0xFF" \
     "k3_hello70:339=0x3B35434349006E60" "k4_30_end_fill:340=0x6660FE0000000000" \
     "k5_untouched:341=0x5151515151515151" "cck_end_eop:328=0x554200000c0000" \
@@ -2866,7 +2871,7 @@ run "CONSOLE: THE KEYBOARD READ AFTER THE SWITCH WORDS, ENTER/END/ERASE/SIGNAL (
     "s2_disabled_fe:354=0xFFFFFFFF7F7F7FFE" "ccs_switches_only:330=0x58c20000000000" \
     "CL:keylights:keylights=0x4321" "CL:display_off:display=0" "CL:binlights_off:binlights=0" \
     "CL:wait_off:wait=0" "CL:enter_off:enter=0" "CL:kbd_disabled:kbd=0" "CL:reserved_on:reserved=1" \
-    "PC=422"
+    "PC=426"
 
 # A NEGATIVE EFFECTIVE ADDRESS IS USED BY ITS MAGNITUDE (RefMan printed
 # p.21 PDF 24, p.45 PDF 48; BR "absolute value" p.40 PDF 43), and LVE
@@ -5531,6 +5536,18 @@ run "MCP printed p.98 -- the SYN cards, 18 rows bit-exact" python3 verify_mcp_bo
 # way -- p.39 only BRANCHES on them, and a branch never uses a
 # length.  And it retires p.71's note that DFREE is "not defined
 # anywhere this project has read": line 27 is that card.
+
+# CHANNEL BUSY REJECT, 2026-12-24 (fidelity_plan.md A13; Ref. Manual p.118,
+# PDF 121; Figure 40).  Values derived before the run.
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   CBJ off -> c0, c1, x0, x1, b1, s1-s4, s7 (and CYCLES, MEMREADS)
+#   RELEASE SEOP leaves the EOP on (the model before) -> c1, b0, b1, s10
+#   RELEASE and COPY CONTROL WORD rejected too -> c0, c1, b0, b1, s5, s6, s8,
+#     s9, s10
+run "CBJ: AN OPERATION WHILE STATUS BITS WAIT IS REJECTED; RELEASE SEOP CLEARS THEM (Ref. Man. pp.118, 121)" ./run_program.sh ../decks/io_channel_busy_reject.strap StretchIoBusyTb \
+    "PC=467" "CYCLES=935+-0" "MEMREADS=69" "c0:323=0x0000220000000000" "c1:324=0x0000200000000000" \
+    "x0:326=7" "x1:327=8" "b0:328=0x0f00000000000000" "b1:329=0x12d687" \
+    "s0:330=0" "s1:331=1" "s2:332=1" "s3:333=1" "s4:334=1" "s5:335=0" "s6:336=0" "s7:337=1" "s8:338=0" "s9:339=0" "s10:340=0"
 
 run "EKJ vs UNRJ -- no channel and no unit are different rejects" ./run_program.sh ../decks/io_exchange_reject.strap StretchIoRejectTb \
     "PC=2070" \
