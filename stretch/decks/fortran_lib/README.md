@@ -43,9 +43,18 @@ holds a checked in-line form of that product:
 **A fragment's `DD(BU,...)` words need a CNOP before them** if code precedes
 them: `DD(N)` is put on a full word by the assembler, `DD(BU,64)` is not.
 
-Not here: the initializing routine (R3b), and IOCS's remaining MCP
-path for `$SPR` printing (the decimal tape and its `$REW` are
-`iocs_tape.strap`, the system reader `iocs_scr.strap`, below).
+## The job's beginning and ends (R3b, R3e)
+
+Checked by `tests/check_fortran_iocs_job.py` behind a SCAFFOLD MCP (2026-12-24;
+run on the emulator, not yet on the Bluespec model, and not under MCP).
+
+| fragment | what |
+|---|---|
+| `init.strap` | FISIP, **a stand-in** for the initializing routine every main program calls first (C22-6751 p.23). FORTRAN's mask is not held: it stores MCP's own (bit 21, IF, alone) and a zero refill in `$X15`, so it changes nothing. `FIMSK` is the word to replace. |
+| `stop.strap` | FIRET (RETURN in a main program: close files, `$EOJ`), FISTP (STOP: close files, `$ABEOJ`; FLIBER in a real deck), FIEOF (no card left: BI-CHI's last line, then FIRET). PAUSE is `B,$MCP / ,$HOLD` in line; END is no code. |
+
+`tests/check_fortran_lib_missing.py` (host only) holds what the printed runs pin
+about routines nobody has: LASL's splines and NWL's GRF.
 
 ## IOCS: formatted output and input (R3d items 1 and 2)
 
@@ -68,13 +77,25 @@ list (READ 101's NOINTP). The deck that loads IOCS defines three things:
 - FLIBER, the error exit.
 
 Errors fail loud through FLIBER: a field too narrow, an exponent past 99,
-P scale factors, any other FORMAT letter.
+a scale factor on input or a negative one under E, any other FORMAT letter.
 
 **The printed forms are CHITRAN's, not p.11's examples.** p.11 prints
 `-0.9321E 03`; the 7030 printed `.20400000E+02`. The conventions are:
 - E rounds;
 - F prints `0.305` but `-.5953`;
 - zero prints `.00000000E 00` under E and `0.` under F7.0.
+
+Four more came from NECKLACE, BI-CHI and Kolmogorov (2026-12-24,
+`tests/check_fortran_iocs_forms.py`, every record of the three; run on the
+emulator, not yet on the Bluespec model):
+- P, the scale factor, as C22-6751 p.12 and NECKLACE's 1P8E14.6;
+- a minus zero prints its sign (`-.000000E 00`, `-.000000`);
+- F drops the 0 before the point when w has no column for it (F14.13);
+- a blank E or F input field is a minus zero at NWL, a plus zero at LASL:
+  `iocs_in.strap`'s IOBLZ, bit 0 (1, NWL's, by default).
+
+**Input rounds to the nearest word** (2026-12-24): that makes CHITRAN's test 4
+frequencies 40 of 40 as printed (they were 36).
 
 One more convention, measured on the output: **a zero decimal exponent
 prints with the sign of the binary exponent** (INFERENCE). That is `+00`
@@ -122,7 +143,7 @@ images), gives the statements' meaning but no record layout.
 
 | file | what | checked by |
 |---|---|---|
-| `iocs_bin.strap` | `IOBWS` / `IOBWI` / `IOBWE` (WRITE (u) list), `IOBRS` / `IOBRI` / `IOBRE` (READ (u) list, the rest of a record spaced over), `IOREW` (REWIND u: the file's first arc). One R3a call per list item. | `tests/check_fortran_iocs_bin.py` |
+| `iocs_bin.strap` | `IOBWS` / `IOBWI` / `IOBWE` (WRITE (u) list), `IOBRS` / `IOBRI` / `IOBRE` (READ (u) list, the rest of a record spaced over), `IOREW` (REWIND u: the file's first arc), `IOEFL` and `IOBSP` (END FILE u, BACKSPACE u, since 2026-12-24). One R3a call per list item. | `tests/check_fortran_iocs_bin.py` |
 
 The loading deck defines two more things for it:
 - FIOTAB, the disk IODs: unit, first arc, arcs reserved, and the file's
@@ -133,8 +154,8 @@ The loading deck defines two more things for it:
 **The layout (CHOSEN).** A record is a run of segments. Each segment is a
 control word and its words, all in one arc, and a record goes on into the
 next arc. The control word holds three fields: value = the segment's
-words; count = 1 first, 2 last, 4 pseudo tape mark (reserved); refill =
-the previous segment's words, for a later BACKSPACE.
+words; count = 1 first, 2 last, 4 pseudo tape mark (END FILE); refill =
+the previous segment's words, for BACKSPACE.
 
 **What fails loud** (FLIBER):
 - writing past the reserved arcs (p.26);
@@ -145,7 +166,9 @@ the previous segment's words, for a later BACKSPACE.
   `iocs_tape`'s IOTREW, and this check's deck points FIOREW at IOERR, so
   its REWIND 99 still fails loud.
 
-END FILE and BACKSPACE are not built.
+END FILE and BACKSPACE of a unit with no disk IOD go to the deck's `FIOEFL` and
+`FIOBSP`, as REWIND goes to `FIOREW`. BACKSPACE at the file's start, and a READ
+that meets the mark, fail loud.
 
 **The oracle.** CHITRAN's binary sequence is replayed, with READ(10) and
 WRITE(12) alternating as in CHI. Checked on the model:
@@ -159,14 +182,11 @@ WRITE(12) alternating as in CHI. Checked on the model:
 
 10.05M model steps.
 
-**FINDING** (pinned in the test's FREQ_DIFFER): test 4's pooled column
-differs in rows 12-13 and 36-37. Two observations each land one interval
-higher on the model than on the 7030. The disk is exact, so the cause is
-the bin-edge arithmetic: either the model's floating point, or the CHOSEN
-reading of the compiled `JJ=(OBSERV-MIN)/DELTA` (truncation by an
-unnormalized add of a zero with exponent 38). This is
-`decks/fortran/README.md`'s "fingerprint of 7030 floating point", and it
-is still open. The IEEE host replay differs at rows 4-5 and 12-13.
+**FINDING, settled 2026-12-24:** test 4's pooled column differed in rows 12-13
+and 36-37 until `iocs_in.strap` rounded its input to the nearest word; now all
+40 cells are as printed. So `decks/fortran/README.md`'s "fingerprint of 7030
+floating point" was the input conversion's rounding. (On the emulator; not yet
+re-run on the Bluespec model.)
 
 **Injections, OBSERVED 2026-12-03** (B1-B9, every one caught; the failure
 sets are in the test's header). They are:
@@ -196,6 +216,21 @@ read of sample 1 go through MCP's `$CHEX`, `$RD` and `$WAIT`.
 |---|---|---|
 | `iocs_tape.strap` | `IOTGET`, the deck's FIOGET for a decimal tape unit: it finds the unit in FIOREF, gives `$CHEX` with IOCS's table of exits (IOTOE: four `$RET`s, Fig. 4) on the first operation, then `$RD` and `$WAIT`. It judges the status after the wait (EOP alone, else FLIBER) and turns the record's 80 BCD frames into IOCS's A8 record. `IOTREW`, the deck's FIOREW for a decimal tape: `$CHEX` if first, then `$REW` (C22-6678-1 p.45), no `$WAIT`. | `tests/check_fortran_iocs_tape.py` |
 | `iocs_scr.strap` | `IOSGET`, the deck's FIOGET when it has a system reader: for unit 0 (a READ with no unit, C22-6751 p.13) MCP's `$SCR` of one card (C22-6678-1 pp.19-20, the shape of MCP's own YTCSR, listing p.384), then the 80 twelve-bit columns become A8 through IOSTAB (C22-6678-1 Appendix F's punches with `strap2/a8.py`'s codes, generated from `strap/cards.py` and checked against it). Other units go to the deck's `FIOGTT` (IOTGET). The end return and a punch not in Appendix F fail loud. **RUN** since 2026-12-04: CHITRAN's `READ 400,FORM` and `READ 100` through it, in a job MCP's input program started (see below). | `tests/check_fortran_iocs_tape.py` |
+
+Since 2026-12-24, behind a SCAFFOLD MCP only (`tests/check_fortran_iocs_units.py`,
+on the emulator), not under MCP and not yet on the Bluespec model:
+- `iocs_tape.strap` also has IOTPUT (WRITE (u,f), `$W`), IOTEFL (`$WEF`), IOTBSP
+  (`$BSP`) and IOTCLS (the job's end: a tape mark on each decimal tape whose last
+  activity was a WRITE);
+- `iocs_unit.strap`: IOUGET and IOUPUT, the deck's FIOGET and FIOPUT, choose the
+  device by the unit's value: 0 the reader or `$SPR`, 1.0 `$SPU` (PUNCH f), a
+  pseudo-IOD in the deck's FIOPSD, else a decimal tape;
+- `iocs_scr.strap`'s end return goes to the deck's FIOEOF (`stop.strap`'s FIEOF).
+
+A deck that links everything defines: FIOPUT B,IOUPUT; FIOGET B,IOUGET; FIOGTT
+B,IOTGET; FIOREW B,IOTREW; FIOEFL B,IOTEFL; FIOBSP B,IOTBSP; FIOCLS B,IOTCLS;
+FIOEOF B,FIEOF; FLIBER B,FISTP; FIODSK; and the tables FIOTAB (disk), FIOREF
+(decimal tape), FIOPSD (pseudo-IODs). `check_fortran_iocs_units.py` is the example.
 
 REWIND u (C22-6751 p.14) is one entry, `iocs_bin`'s `IOREW`, chosen at run
 time: a disk IOD is rewound in FIOTAB; any other unit goes to the deck's

@@ -914,6 +914,38 @@ mid-word and the deck looped: the pair must start on a full word.
 - Oracle: mask and $X15 after entry against p.23's text; the size, 7 words,
   against C28 p.17.
 
+**R3b, the search (2026-12-24): the FORTRAN mask is not held. A labelled
+stand-in is built** (`decks/fortran_lib/init.strap`, FISIP; checked by
+`tests/check_fortran_iocs_job.py`).
+- **Searched:** C22-6751 (whole, text; p.23 read in the ink); C22-6728-1 (every
+  "mask" in the text; p.14 in the ink) and C22-6728; C22-6678-1 (every "mask";
+  pp.22-23 and 26 in the ink); N22-0085; J22-6559; C28-6379-0; C22-6729;
+  X28-6131; the transcribed MCP listing decks (every MASK and every FORTRAN);
+  the text layers, poor ones, of the DTIC reports and of docs/chm. **No
+  document says which bits FORTRAN's mask has.** The LASL reports have no copy
+  in this checkout and were not searched.
+- **What MCP does have, now from three sources that agree:** a problem program
+  starts with bit 21 (IF) alone among the maskable part 20-47. C22-6751 p.23;
+  C22-6728-1 p.14 ("the IF mask bit, 21, must always be left as one"); and
+  IBM's code, MCP listing p.386 ll.14-17, which zeroes the PP's lower registers
+  and then sets SLRBU+9.21, "SET IF MASK TO ONE". MCP keeps no mask per
+  language.
+- **What the documents imply about the lost bits.** C22-6678-1 p.26: with no
+  Program Table of Exits, a maskable interrupt that is masked on prints its
+  name and location through the output program, and more than 50 end the job.
+  FISIP*'s 7 words cannot hold such a table (p.26: three save words, the
+  pattern, a word a bit) beside the mask and the code. So, IF FISIP* is this
+  routine, every bit in FORTRAN's mask prints a line when it rises. No such
+  line is in any of the four printed runs in decks/fortran/.
+- **One bit that follows: LS (26) was off in NECKLACE's run**, INFERENCE under
+  the same IF. Its cycle 1 computes PISQ16*XKR*R4*(DUB-DUSUM(I))/VR(I) (cards
+  175-179) with DUB = DUSUM(I) = 2.900047E-02 in regions 1-3 and prints DQ OUT
+  = .000000E 00: a subtraction of equal nonzero numbers, which sets LOST
+  SIGNIFICANCE (Reference Manual printed p.46, text layer), however it is
+  compiled.
+- **The stand-in** stores MCP's own mask and a zero refill: a no-op on both,
+  3 words. `FIMSK` is the word to replace when the mask is found.
+
 **R3c. Math: ALOG, SIN, COS, EXP, ATAN, TANH, SQRT and the `**` helpers.**
 - Sources: C22-6578 §4.9-4.11 (IBM's own 7030 code), CHM 102633965.
 - Oracle: printed C22-6578 results; DTIC numeric outputs.
@@ -1972,7 +2004,157 @@ pool card, sample 1's and sample 2's control cards.  MEASURED:
   a library change whose oracle is tests 1 and 4's printed columns (60
   cells) -- to be written down as CHOSEN before coding.
 
+**R3d item 5: what C22-6751 asks of IOCS beyond CHITRAN, 2026-12-24.** Pages
+10-14 and 24-27 read again in the ink, against what items 1-4 built. All of it
+runs on the emulator; **none of it has been run on the Bluespec model**, and
+nothing below but READ and REWIND of a decimal tape and `$SCR` has run under
+MCP.
+
+| asked by | what | who uses it in decks/fortran/ | state |
+|---|---|---|---|
+| p.12 | the scale factor P | NECKLACE (1P8E14.6, 1P2E14.6) | BUILT, E and F output; on input it fails loud (p.12 defines it by the printed number only; no deck reads under one) |
+| p.13 | a blank numeric field | BI-CHI, Kolmogorov, NECKLACE | BUILT, with a switch: see the finding |
+| not in the manual | `$text$` in a FORMAT | HOTFLO | BUILT, output only |
+| pp.14, 27 | the unit chosen at run time; pseudo-IODs $READER, $PUNCH, $PRINTER | all five decks | BUILT, `iocs_unit.strap` |
+| pp.13, 24 | PRINT f to `$SPR` | all five | BUILT |
+| pp.13, 24 | PUNCH f to `$SPU` | none | BUILT |
+| pp.14, 26 | WRITE (u,f) on decimal tape | HOTFLO's WRITE(12,18) | BUILT, `iocs_tape.strap` |
+| pp.14, 27 | END FILE, BACKSPACE, decimal tape and disk | none | BUILT, `iocs_tape`, `iocs_bin` |
+| p.23 | the closing-out of files last written | every deck's end | BUILT, `iocs_tape` IOTCLS |
+| pp.14, 25 | binary READ and WRITE on magnetic TAPE, "automatically blocked" | none | NOT BUILT |
+| p.27 Fig. 10 | the non-system printer | none | NOT BUILT, fails loud |
+| p.25 | a TAPE IOD with no B or D, its kind settled by the first operation | none | NOT BUILT |
+| p.13 | I input "modulo 2**38" | none | fails loud past 2**38 |
+| p.26 | FIODSK on the model's disk through `$CHEX` | CHITRAN | open, item 3 step 3 |
+
+- **THE RULES, CHOSEN:**
+  - a2 of a formatted statement: 0 READ f and PRINT f, 1.0 PUNCH f, else the
+    unit's address.
+  - FIOPSD, the deck's table of pseudo-IODs (`iocs_unit.strap`'s header).
+  - A tape record: the FORTRAN record from its first character, as written, in
+    six-bit frames, blanks to the end of a whole word.
+  - BACKSPACE at the start of a file or tape fails loud. A mark counts as a
+    record. READing a mark fails loud: the language has no test for it.
+  - Closing out a decimal tape is one tape mark (`$WEF`).
+- **OPEN:** p.26 says a decimal record is "from 1 to 17 words in length". 133
+  six-bit frames are 13 words; 17 words hold 133 eight-bit bytes. Either p.26
+  counts the line before it is packed, or IBM's IOCS packed otherwise.
+- **HOOKS** a loading deck must now define besides the old ones: FIOEFL,
+  FIOBSP (with `iocs_bin`), FIOEOF (with `iocs_scr`), FIOPSD (with
+  `iocs_unit`), FIOCLS (with `stop`). `check_fortran_iocs_bin.py` and
+  `check_fortran_iocs_tape.py` define theirs.
+  **`check_fortran_iocs_tape.py` has only been ASSEMBLED since** (with each of
+  its tampers); it needs the MCP bench, which the emulator has not. It must be
+  re-run on the Bluespec model.
+- **CHECKED BY** `check_fortran_iocs_forms.py` (every record NECKLACE, BI-CHI
+  and Kolmogorov printed but the pinned few that no FORMAT of theirs writes:
+  843 written back, 74 read and printed), `check_fortran_iocs_units.py`
+  (a SCAFFOLD MCP) and the new unit 16 of `check_fortran_iocs_bin.py`.
+
+**Findings from the printed records, 2026-12-24.**
+1. **CHITRAN's test 4 is settled: the input conversion rounds.** The proposal
+   above ("To settle it") was carried out: `iocs_in.strap` now rounds its last
+   division to the nearest word (DIVIDE DOUBLE's 49-bit quotient, STORE
+   ROUNDED). The pooled FREQUENCY column of test 4, counted by the program
+   itself, is then as printed in 40 of 40 cells, where it was 36, and all 275
+   observations are the word nearest the punched decimal, where 163 were. FREQ_
+   DIFFER is empty. So the "fingerprint of 7030 floating point" was IOCS's
+   rounding. CHOSEN still: the 7030's IOCS may have rounded some other way that
+   gives these cells. Tests 1-3's columns were not run in this form.
+2. **A blank E or F field is a minus zero at NWL and a plus zero at LASL.**
+   BI-CHI and Kolmogorov (1967-68) echo `-.00000000E 00` and `-.000000`;
+   NECKLACE echoes `.000000E 00` for five blank fields of card 7, and prints
+   `-.000000E 00` elsewhere, so its zeros were plus. p.13 says only "regarded
+   as zeros". IOBLZ in `iocs_in.strap` switches it; the default is NWL's. Two
+   releases of IOCS are one explanation; it is not shown.
+3. **F drops the 0 before the point when w has no column for it**
+   (Kolmogorov, FORMAT 1020: F14.13 beside F14.12).
+4. **A minus zero prints its sign**, under E and under F.
+5. **NOT MADE:** BI-CHI's row 14 prints C2(15), which the program never
+   assigns, as `9.99999999+614` under E14.8: a digit before the point and an
+   exponent of three digits with no E. The word is not known (10\*\*615 needs
+   an exponent past 1023, so its exponent flag was on). It says IBM's E
+   conversion let such a word through, where ours calls FLIBER.
+
+**The routines nobody holds: what the decks pin, 2026-12-24.** Not
+reconstructed. Items marked TESTED are in `tests/check_fortran_lib_missing.py`
+(host only).
+- **SPLIN1(T,P,NN,W,G,2,1.0,1.0), SPLIN2(T,P,NN,W,TIME,PVR)** (LASL; NECKLACE
+  cards 303-307). SPLIN1 is called once and leaves its result in W, 500 words;
+  G, 500 words, is only passed to it. SPLIN2 takes one abscissa; PVR has 3
+  words and PVR(1) is the value (the other two would fit the derivatives:
+  a guess).
+  - **TESTED: they are a cubic spline.** POWER = PVR(1)\*TPWR(1) is printed at
+    12 times. A cubic spline through the 176 pairs as transcribed gives 9 of the
+    12 to all 7 digits; linear and four-point interpolation give none.
+  - The other 3 are beside T(134) and T(174), whose digits the transcription
+    marks as doubtful. With T(134) = 1.3306036E-02 and T(174) = 1.7888601E-02,
+    and end second derivatives equal to their neighbours', all 12 agree.
+  - The end condition M1 = 1.0 M2, Mn = 1.0 Mn-1 would be what "1.0,1.0" says
+    (and 2 the choice of it). It rests on one printed number: INFERENCE.
+  - **For decks/fortran's owner:** the two readings above for cards 43 and 50 of
+    `la3115_necklace.data`, to be looked at in the scan (docs/lasl/LA-3115-MS,
+    which is not in this checkout). Neither file nor note was changed.
+- **SORTB(NN,T,P)** (NECKLACE card 303): from its place, sorts T and carries P.
+  The sample's T is in order already, so nothing printed tests it.
+- **MAXV(A,1,N,I,AMAX)** (NECKLACE 195, HOTFLO 225, 279): the largest of N
+  words, its index and value. The second argument is 1 in every call (a stride
+  or a first index; not told apart). NECKLACE stops its cycles or not by UMEX,
+  so a wrong maximum would change the run; ties are not pinned.
+- **GRF** (NWL; BI-CHI 673-722, Kolmogorov 392-421), 19 arguments: XMIN, YMIN,
+  XMAX, YMAX; the grid's origin X, Y and steps DX, DY; two label counts; 0 for
+  a new frame or 1 for the same one; the number of points; the X and Y arrays;
+  their two strides (LA, LO = 1, and 2,2 for HANDY's pairs); a two-character
+  plotting symbol code (2H54, 2H75, 2H12, 2H00); -1 or 0; 0. The meanings are
+  from the calls and the variables' names, not from a write-up.
+  - **TESTED:** it prints `0RANGE OVERFLOW` once for each CALL with any point
+    outside the limits, four zero limits meaning the last ones: 7 and 4 lines
+    in BI-CHI's two runs, recomputed from its data. Kolmogorov's 9 in each run
+    are what the same rule gives by hand (types A 3, B 3, C 2, D 1), if FN's
+    calls overflow by running on past its 500 words, as 1000 points must.
+  - The frames themselves are printed in the reports and not transcribed.
+- **CRTID(4HA38C), SETIT, GRSI(.06652,.06652,1.,.06652)** (NWL): called once at
+  the start; nothing printed depends on them. SETIT with INTVL: below.
+- **INTVL(Z)** (NWL): seconds since SETIT or the last INTVL, a real: 10.13 and
+  9.567 for BI-CHI's two runs, 25.39 for Kolmogorov's one call. That BI-CHI's
+  second is not larger than its first is what says "since the last".
+- **MOVE(V,A,N)** (NWL): N words of A set to V: MOVE(0,IOBS(1),999) before a
+  count, MOVE(0.,XP,5000). Its first argument is an integer or a real, so it
+  copies the word. TESTED by nothing here: BI-CHI's OBS FREQ column would
+  be wrong without it in run 2.
+- **SEND(N,A,B)** (NWL): N words of A to B: BI-CHI saves X1 in X1ORIG and
+  prints both.
+- **HOTFLO's 14** (CLOCK, ASCL, ADV, DGA, DLNLN, SLLIN, SBLIN, CONVRT, PLOT,
+  PLT, LINCNT, WLCH, WLCV, MAXV: the Basic Los Alamos Program Library). No line
+  output is held, so only the argument lists pin them. CLOCK(T) is in minutes:
+  TRUN = (TEND-TSTART)\*60.0 is printed as SECONDS.
+- **FREQ** and **BOOL**: R3c above.
+
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
+
+**R3e, the record (2026-12-24): BUILT** as `decks/fortran_lib/stop.strap`,
+checked by `tests/check_fortran_iocs_job.py` on the emulator with a SCAFFOLD
+MCP; **not yet run on the Bluespec model, and not run under MCP**. The pages
+(C22-6751 pp.9, 10, 18, 23; C22-6678-1 pp.22-23, all read in the ink) are quoted
+in its header.
+- RETURN in a main program: FIRET, the files closed, then `$EOJ`. STOP: FISTP,
+  the files closed, then `$ABEOJ`, whose dump, tape mark, release and messages
+  are MCP's. FLIBER, the library's error exit, is FISTP in a real deck.
+- **PAUSE is `$HOLD`, in line.** p.9's "contents of the instruction counter are
+  displayed on the console numerical display" is what C22-6678-1 p.23 says
+  `$HOLD` does. In a closed routine the address shown would be the routine's.
+- END makes no code (p.10). A main program that runs into its END is not
+  defined there; the compiler may want to emit FIRET.
+- **The end of the system input is a good stop** (p.23), FIEOF. It first prints
+  ` EOF ON $READER`, BI-CHI's last printed line. That IOCS and not MCP printed
+  it is an INFERENCE (no held MCP text has it; `$READER` is the pseudo-IOD's
+  name, C22-6751 p.27).
+- **FINDING, a tension in p.23:** RETURN is a good stop "in a main program" and
+  STOP a bad one "in a subprogram at any level"; p.9 has no such limit on STOP.
+  CHITRAN's STOP stands in its main program. Taken as p.9 says.
+- CHOSEN: the names, and what "closing-out" a file is (R3d item 5 below).
+- Next: run the go job of check_fortran_iocs_tape.py to FIRET, so that `$EOJ`
+  is taken by MCP itself.
 
 **Test vehicle until R5.** The C22-6751 App. C STRAP subprogram (pp.34-35, transcribed), plus hand-translated STRAP equivalents of small DTIC programs.
 
