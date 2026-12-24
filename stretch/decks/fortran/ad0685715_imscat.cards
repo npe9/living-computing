@@ -596,7 +596,7 @@ T        SUBTYPE,STRAP
          LWF(U),TWFRTY            'COMPUTE ADDRESS FACTOR FOR G1 OR F2.
          D*(U),NRANK
          SHFL,38
-         F-I(U),38
+         E-I(U),38
          ST(U),G1F2A
          LX,$12,TMXWR             'RESET T COMPLEX MATRIX CONTROL.
          V+,$12,ISYBG+0.32
