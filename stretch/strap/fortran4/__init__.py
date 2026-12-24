@@ -16,6 +16,7 @@ lines (sx.py's notation), so what passes between phases can be read:
     expand.py   PH2-2  EXPANSION   statements -> elementary macros
     index.py    PH2-3  INDEXING    subscripts -> index registers, addresses
     smac1.py    PH1    EXPANSION   macros -> STRAP II source
+                (ph1.smac, smacgen.py: the same as SMAC I generators)
 
 deck.py splits a job deck and drives the chain; assembly.py assembles with
 strap/strap2 (and strap_asm as a second opinion).  The loader is not part of

@@ -1,0 +1,426 @@
+! ph1.smac -- the compiler's PH1 as SMAC I generators, in J28-6128's
+! Generator Language.
+!
+! >>> A RECONSTRUCTION, after smac1.py, which it must match card for card
+! >>> (tests/check_fortran4_smac.py).  No generator of IBM's is held. <<<
+!
+! What a page says: C22-6729 p.7 Fig. 1, SMAC I source goes into PH1 EXPANSION;
+! C22-6728-1 p.240, the FORTRAN compiler takes generators from a library of its
+! own, LFORTRAN, as SMAC takes its own from LSMACONE (strap/genlib.py's header).
+! Everything below is CHOSEN: the operations, their arguments, the split between
+! this file and smacgen.py, which writes the SMAC I statements.
+!
+! "=OPS" heads each generator (strap/smac.py C1).  Argument n is /n+3/, the tag
+! /2/.  An operand is written as STRAP will have it, with its index register.
+! Q-named tags are not needed: the compiler numbers its own labels (HLnnnnn).
+!
+! MLOD,type,A
+=MLOD
+         MBGEN
+         MKPEQI,QPT1,4,I,FIXED
+         MOUT,QPT1,SR
+         MEXIT
+ FIXED   MOUT,QPT1,SI
+         MEXIT
+ SR      MBSKL
+ /2/     L(N), /5/
+ SI      MBSKL
+ /2/     L(U), /5/
+         MEGEN
+! MLDU,A
+=MLDU
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     L(U), /4/
+         MEGEN
+! MSTO,A
+=MSTO
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     ST(U), /4/
+         MEGEN
+! MADD,type,A   MSUB,type,A
+=MADD
+         MBGEN
+         MKPEQI,QPT1,4,I,FIXED
+         MOUT,QPT1,SR
+         MEXIT
+ FIXED   MOUT,QPT1,SI
+         MEXIT
+ SR      MBSKL
+ /2/     +(N), /5/
+ SI      MBSKL
+ /2/     +(U), /5/
+         MEGEN
+=MSUB
+         MBGEN
+         MKPEQI,QPT1,4,I,FIXED
+         MOUT,QPT1,SR
+         MEXIT
+ FIXED   MOUT,QPT1,SI
+         MEXIT
+ SR      MBSKL
+ /2/     -(N), /5/
+ SI      MBSKL
+ /2/     -(U), /5/
+         MEGEN
+! MMUL,type,A: the fixed point product in double precision (C22-6751 p.24)
+=MMUL
+         MBGEN
+         MKPEQI,QPT1,4,I,FIXED
+         MOUT,QPT1,SR
+         MEXIT
+ FIXED   MOUT,QPT1,SI
+         MEXIT
+ SR      MBSKL
+ /2/     *(N), /5/
+ SI      MBSKL
+ /2/     D*(U), /5/
+         SHFL(U), 38
+         E-I(U), 38
+         MEGEN
+! MDIV,type,A[,HL,Z48,ZERO]: a fixed point quotient is truncated by an inner MRTI
+=MDIV
+         MBGEN
+         MKPEQI,QPT1,4,I,FIXED
+         MOUT,QPT1,SR
+         MEXIT
+ FIXED   MOUT,QPT1,SI
+         MEXIT
+ SR      MBSKL
+ /2/     //(N), /5/
+ SI      MBSKL
+ /2/     //(N), /5/
+         MRTI,/6/,/7/,/8/
+         MEGEN
+! MRTI,HL,Z48,ZERO: truncation; HL is the tag of what follows (smac1.truncate)
+=MRTI
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     +(U), /5/
+         L(N), $L
+         +(U), /6/
+         BZRZ, /4/
+         L(U), /6/
+         MEGEN
+! MAINT,Z48: the integer part of a floating point number
+=MAINT
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     +(U), /4/
+         L(N), $L
+         MEGEN
+! MREM,type,A1,A2[,Z48]: C22-6751 p.15 Fig. 2
+=MREM
+         MBGEN
+         MKPEQI,QPT1,4,I,FIXED
+         MOUT,QPT1,SR
+         MEXIT
+ FIXED   MOUT,QPT1,SI
+         MEXIT
+ SR      MBSKL
+ /2/     +(U), /7/
+         L(N), $L
+         D*N(N), /6/
+         D+(N), /5/
+ SI      MBSKL
+ /2/     D*N(U), /6/
+         SHFL(U), 38
+         E-I(U), 38
+         +(U), /5/
+         MEGEN
+! no argument: on the accumulator
+=MNEG
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LN(U), $L
+         MEGEN
+! MABS
+=MABS
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LA(U), $L
+         MEGEN
+! MITR
+=MITR
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     L(N), $L
+         MEGEN
+! MROT
+=MROT
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     SRT(N), $L
+         MEGEN
+! MTST
+=MTST
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     L(U), $L
+         MEGEN
+! MSGN,A.60,HL: the sign of A on the accumulator
+=MSGN
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     BZB, /4/, /5/
+         LN(U), $L
+         MEGEN
+! index registers.  MLXI,X,A  MLXC,X,C  MAXC,X,C  MSXC,X,C  MAXA,X,A  MSXA,X,A
+=MLXI,MLXC
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $/4/, /5/
+         MEGEN
+=MAXC
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     V+, $/4/, /5/
+         MEGEN
+=MSXC
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     SV, $/4/, /5/
+         MEGEN
+=MAXA
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     V+I, $/4/, /5/
+         MEGEN
+=MSXA
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     V-I, $/4/, /5/
+         MEGEN
+! branches on the accumulator, after a subtraction (MJZE for JEQ: p.1 allows no Q)
+=MJLT
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     BRLZ, /4/
+         MEGEN
+=MJZE
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     BRZ, /4/
+         MEGEN
+=MJGT
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     BRGZ, /4/
+         MEGEN
+=MJGE
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     BZRLZ, /4/
+         MEGEN
+=MJNE
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     BZRZ, /4/
+         MEGEN
+=MJLE
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     BZRGZ, /4/
+         MEGEN
+! MJMP,L  MJTR,A.59,L  MJFA,A.59,L  MJAT,L  MJAF,L
+=MJMP
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     B, /4/
+         MEGEN
+=MJTR
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     BB, /4/, /5/
+         MEGEN
+=MJFA
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     BZB, /4/, /5/
+         MEGEN
+=MJAT
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     BB, $L+0.59, /4/
+         MEGEN
+=MJAF
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     BZB, $L+0.59, /4/
+         MEGEN
+! MSET,A.59,v: a logical constant
+=MSET
+         MBGEN
+         MKPEQI,QPT1,5,1,ONE
+         MOUT,QPT1,SF
+         MEXIT
+ ONE     MOUT,QPT1,ST
+         MEXIT
+ SF      MBSKL
+ /2/     CM0000(BU,1), /4/
+ ST      MBSKL
+ /2/     CM1111(BU,1), /4/
+         MEGEN
+! MCGO,HL,L1,...,Ln: the computed GO TO (p.8), a table of branches
+=MCGO
+         MBGEN
+         MOUTV,1,HD,2,N,ROW,1
+         MEXIT
+ HD      MBSKL
+ /2/     B, /4/-1.0($1)
+         CNOP
+ /4/     B, /5/
+         NOP
+ ROW     MBSKL
+         B, /1/
+         NOP
+         MEGEN
+! MASG,L,A: ASSIGN   MAGO,A: the assigned GO TO
+=MASG
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LVI, $2, /4/
+         SV, $2, /5/
+         MEGEN
+=MAGO
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $2, /4/
+         B, 0($2)
+         MEGEN
+! MCALL,SUB,tag,a1,a2,...: the calling sequence (AD0642331 pp.58-59), one set of
+! three for each argument
+=MCALL
+         MBGEN
+         MOUTV,1,HD,1,N,ARG,3
+         MEXIT
+ HD      MBSKL
+         CNOP
+         LVI, $15, $+1.0
+         B, /4/
+ ARG     MBSKL
+ /1/     VF, /2/
+         VF, /3/
+         MEGEN
+! MARG,n,CELL: a dummy argument's address into its cell
+=MARG
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $1, /4/.0($15)
+         SV, $1, /5/
+         MEGEN
+! MENTRY,CELL1,...: 16 index registers saved (C22-6751 pp.31-32)
+=MENTRY
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     SX, $0, SAVEXRS+0.0
+         SX, $1, SAVEXRS+1.0
+         SX, $2, SAVEXRS+2.0
+         SX, $3, SAVEXRS+3.0
+         SX, $4, SAVEXRS+4.0
+         SX, $5, SAVEXRS+5.0
+         SX, $6, SAVEXRS+6.0
+         SX, $7, SAVEXRS+7.0
+         SX, $8, SAVEXRS+8.0
+         SX, $9, SAVEXRS+9.0
+         SX, $10, SAVEXRS+10.0
+         SX, $11, SAVEXRS+11.0
+         SX, $12, SAVEXRS+12.0
+         SX, $13, SAVEXRS+13.0
+         SX, $14, SAVEXRS+14.0
+         SX, $15, SAVEXRS+15.0
+         MEGEN
+! MXITP,n: they are restored, and back past n arguments
+=MXITP
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LX, $0, SAVEXRS+0.0
+         LX, $1, SAVEXRS+1.0
+         LX, $2, SAVEXRS+2.0
+         LX, $3, SAVEXRS+3.0
+         LX, $4, SAVEXRS+4.0
+         LX, $5, SAVEXRS+5.0
+         LX, $6, SAVEXRS+6.0
+         LX, $7, SAVEXRS+7.0
+         LX, $8, SAVEXRS+8.0
+         LX, $9, SAVEXRS+9.0
+         LX, $10, SAVEXRS+10.0
+         LX, $11, SAVEXRS+11.0
+         LX, $12, SAVEXRS+12.0
+         LX, $13, SAVEXRS+13.0
+         LX, $14, SAVEXRS+14.0
+         LX, $15, SAVEXRS+15.0
+         B, /4/.0($15)
+         MEGEN
+! MPAUSE: C22-6678-1 p.23
+=MPAUSE
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     B, $MCP
+         , $HOLD
+         MEGEN

@@ -21,6 +21,7 @@ of it has been run on the Bluespec model.**
 | five real decks (30 program units) | all compile; `strap2` gives no message; `strap_asm` gives the same words | `python3 ../tests/check_fortran4_decks.py` |
 | CHITRAN (16 units) compiled, loaded, run on its cards and tape | 324 of the report's 350 lines exactly, every FREQUENCY cell among them; the 26 others explained in §6 | `./with_emu.sh check_fortran4_chitran.py` |
 | CHITRAN loaded by `decks/bss_7030.strap` and MCP's own loader instead of the scaffold | the same printed lines | `./with_emu.sh check_fortran4_bss.py` |
+| PH1 as SMAC I generators, on the 7030 SMAC, for all five decks and the example programs | every card as `smac1.py` writes it | `./with_emu.sh check_fortran4_smac.py` |
 | Kolmogorov | every line but §6's list | `./with_emu.sh check_fortran4_reports.py kolmogorov` |
 | BI-CHI | the same | `./with_emu.sh check_fortran4_reports.py bichi` |
 | NECKLACE | every line to the end of the parameter block; then stops (§7) | `./with_emu.sh check_fortran4_reports.py necklace` |
@@ -45,8 +46,15 @@ parenthesized prefix form (`sx.py`), and a phase reads nothing else.
 `deck.py` splits the job deck and drives the chain. A `Unit` keeps each
 phase's text as `.ph3 .ph21 .ph22 .ph23 .strap`. `assembly.py` is the STRAP
 step. The names of the boxes are IBM's. What each one does with its text is
-CHOSEN: SMAC II's language is not documented, and PH1 here is Python, not
-SMAC I generators (§8).
+CHOSEN: SMAC II's language is not documented.
+
+PH1 exists twice. `smac1.py` is the reference and does the work.
+`ph1.smac` is the same expansion as 41 SMAC I generators in J28-6128's
+Generator Language, and `smacgen.py` writes the SMAC I statements for them, one
+for each macro. `strap/smac.py` and the 7030 SMAC both turn those statements into
+`smac1.py`'s STRAP, card for card (comments left out). Still in Python: the
+tables (constants, labels, transfer vector, storage), whose cards pass through
+SMAC as they stand.
 
 ## 3. Conventions followed from the sources
 
@@ -196,8 +204,8 @@ Not done, in order:
 1. Run the four checks on the Bluespec model.
 2. A compiled job under MCP from its TYPE card, with MCP's own `$FETCH`, disk
    and input-output in place of the stubs.
-3. PH1 as SMAC I generators (`strap/smac.py`), then the phases as a 7030
-   program (R5a-R5f).
+3. The phases as a 7030 program (R5a-R5f). PH1's generators run on the 7030
+   SMAC; its tables do not exist there yet.
 4. PH2-3: DO indexes in index registers. Nothing depends on it but speed.
 
 Known limits: transfers into a DO's range, and changes to its index inside
