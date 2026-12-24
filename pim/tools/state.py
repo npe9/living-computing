@@ -548,6 +548,12 @@ def pu_lines():
             ' instructions and the last stretch'
             % (cs['date'], cs['matched'], cs['words'], cs['checkpoints'], cs['stop'], sg['segments'], sg['held'],
                sg['of'], FM.BOUNDED)]
+    cu = FM.CU_SEEN
+    out[-1] += ('; since %s through the CU (bsv/PimKl1Cu.bsv, ref/pu/readme/f5_cu.md: 1 K / 4 K direct-mapped),'
+                ' equal at every checkpoint and the stop, I %d hits / %d misses, D reads %d / %d, D writes %d / %d,'
+                ' %d CU busy cycles (%d waited on), %d Bluesim cycles'
+                % (cu['date'], cu['i_hit'], cu['i_miss'], cu['d_read_hit'], cu['d_read_miss'], cu['d_write_hit'],
+                   cu['d_write_miss'], cu['stall'], cu['waited'], cu['bluesim']))
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
          len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT), len(BT.INJECT),
          len(F4.INJECT))

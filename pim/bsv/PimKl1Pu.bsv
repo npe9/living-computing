@@ -21,7 +21,9 @@
 // TGT are RAMs; the E stage runs a word in three rules (fetch, phase 1:
 // the S1 / S2 buses, phase 2: the ALU, MCF, memory, the condition and
 // the sequencer, then the commit of everything at once); the memory is a
-// separate unit behind PuMem (the CU), here a Bluesim-only sparse store.
+// separate unit behind a split-phase PuMemPort: the CU (PimKl1Cu.bsv, F5 CU
+// milestone) in the machine, a flat Bluesim-only store (mkPuMemFlat) in the
+// E-stage bench.
 //
 // Values carry a kind (VK): ref/pu's None / POISON / STALE / UNKNOWN
 // markers, bench instrumentation (OURS, like X bits) so that the PU stops
@@ -249,6 +251,31 @@ import "BDPI" function Action pu_mem_write(Bit#(32) a, Bit#(64) d);
 import "BDPI" function ActionValue#(Bit#(64)) pu_mem_read(Bit#(32) a);
 import "BDPI" function Action pu_mem_load();
 
+// F5 CU milestone: the PU's and the S stage's split-phase port onto the
+// memory unit.  A request is a read (answered, in order, on resp) or a write
+// (no answer); write_stack (CCF 16 / 17, rassy's name) is a write the CU may
+// allocate without a block load (PimKl1Cu.bsv).  Requests are served in
+// the order given.
+typedef enum { MRead, MWrite, MWriteStack } MOp deriving (Bits, Eq);
+typedef struct { MOp op; Bit#(32) a; PV d; } MemReq deriving (Bits);
+interface PuMemPort;
+  method Action req(MemReq r);
+  method ActionValue#(PV) resp;
+endinterface
+
+// the flat store as a split-phase port: every read answered the next cycle
+// (the E-stage bench, PimKl1PuTb.bsv; no cache)
+module mkPuMemFlat#(PuMem m)(PuMemPort);
+  FIFOF#(PV) rs <- mkFIFOF;
+  method Action req(MemReq r);
+    if (r.op == MRead) begin let v <- m.read(r.a); rs.enq(v); end
+    else m.write(r.a, r.d);
+  endmethod
+  method ActionValue#(PV) resp;
+    rs.deq; return rs.first;
+  endmethod
+endmodule
+
 // BLUESIM ONLY (PimKl1PuMem.c): ref/pu's flat dict of 40-bit cells (OURS)
 module mkPuMemBdpi(PuMem);
   method ActionValue#(PV) read(Bit#(32) a);
@@ -306,7 +333,7 @@ interface Kl1Pu;
   method ActionValue#(PuRes) result;
 endinterface
 
-typedef enum { Idle, Fetch, Ph1, Ph2, Seq, Commit } PuSt deriving (Bits, Eq);
+typedef enum { Idle, Fetch, Ph1, Ph2, Seq, RdWait, Commit } PuSt deriving (Bits, Eq);
 
 // the phase-1 result (the S1 / S2 buses)
 typedef struct {
@@ -325,7 +352,7 @@ typedef struct {
   Maybe#(PV) as1s; Maybe#(AluSeen) seen; Bool r6w;
   Maybe#(Bit#(6)) mcf; Maybe#(Tuple2#(FlIx, Bool)) flagw; Alf alfN;
   Maybe#(Bool) alfOvfN; CV alfCyN; PV alu;
-  Bool rd; WrIx mdr; Bit#(32) addr; Maybe#(Tuple2#(Bit#(32), PV)) memw;
+  Bool rd; Bool wstk; WrIx mdr; Bit#(32) addr; Maybe#(Tuple2#(Bit#(32), PV)) memw;
 } P2 deriving (Bits);
 
 // the condition and the sequencer
@@ -341,7 +368,7 @@ function Vector#(4, Maybe#(RdE)) addW(Vector#(4, Maybe#(RdE)) l, RdE e);
   return l;
 endfunction
 
-module mkKl1Pu#(PuMem mem)(Kl1Pu);
+module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
   RegFile#(Bit#(15), MW) wcs <- mkRegFileFullLoad("build/pu/wcs.hex");
   RegFile#(Bit#(9), Bit#(8)) tgt <- mkRegFileFullLoad("build/pu/tgt.hex");
 
@@ -393,6 +420,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   Reg#(P1) p1 <- mkRegU;
   Reg#(P2) p2 <- mkRegU;
   Reg#(P3) p3 <- mkRegU;
+  Reg#(PV) md <- mkRegU;              // the read's answer (RdWait)
   FIFOF#(PuRes) out <- mkFIFOF;
 
   PuRes res0 = PuRes { cycle: cycle, upc: upc, reads: replicate(Invalid), wr: replicate(Invalid),
@@ -1045,7 +1073,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
     else begin
       p2 <= P2 { nw: nw, regw: regw, as1s: as1s, seen: seen, r6w: r6w, mcf: mcf, flagw: flagw,
-                 alfN: alfN, alfOvfN: alfOvfN, alfCyN: alfCyN, alu: x == 0 ? pv(0, 0) : aluV, rd: rd, mdr: mdr, addr: addr, memw: memw };
+                 alfN: alfN, alfOvfN: alfOvfN, alfCyN: alfCyN, alu: x == 0 ? pv(0, 0) : aluV, rd: rd, wstk: wrt && (fCCF(x) == 'h16 || fCCF(x) == 'h17), mdr: mdr, addr: addr, memw: memw };
       st <= Seq;
     end
   endrule
@@ -1175,8 +1203,16 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
     else begin
       p3 <= P3 { condN: condN, ccN: ccN, tdarN: tdarN, regw: regw, nxt: nxt, push: push, pop: pop };
-      st <= Commit;
+      // the memory read goes to the CU now that the word will commit; the
+      // commit waits for its answer (RdWait)
+      if (q.rd) begin mem.req(MemReq { op: MRead, a: q.addr, d: pvNone }); st <= RdWait; end
+      else st <= Commit;
     end
+  endrule
+
+  rule doRdWait (st == RdWait);
+    let v <- mem.resp;
+    md <= v; st <= Commit;
   endrule
 
   // the commit: everything at once
@@ -1193,7 +1229,6 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     Bool drop = !r.push && !r.pop && !isValid(r.nxt) && (allPending || (sp != 0 && wEndDropsMstk(rdg, upc)));
     let nw = q.nw; let regw = r.regw; let addr = q.addr;
     // the memory read: the cell, or POISON for one never written (RULES['absent_read_poison'])
-    let md <- mem.read(addr);
     Maybe#(Tuple2#(Bit#(32), PV)) memr = Invalid;
     if (q.rd) begin
       PV v = md.k == KNone ? pvPoison : md;
@@ -1220,7 +1255,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
             va = tagged Valid e.v;
         if (va matches tagged Valid .v) an[i] <= v;
       end
-      if (q.memw matches tagged Valid {.a, .v}) mem.write(a, v);
+      if (q.memw matches tagged Valid {.a, .v}) mem.req(MemReq { op: q.wstk ? MWriteStack : MWrite, a: a, d: v });
       cond <= r.condN; condCyc <= r.ccN; tdar <= r.tdarN;
       tdarClean <= (r.tdarN.k == TE && r.tdarN.cyc == cycle) ? True : (tdarClean && jk(xw) == 1);
       if (q.flagw matches tagged Valid {.f, .b}) flags[f] <= tagged Valid b;

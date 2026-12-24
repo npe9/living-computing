@@ -1108,7 +1108,8 @@ by `../ref/pu/u4_lockstep.py record`; never committed).
 plays the harness's pokes recorded from `ref/pu`'s pinned runs, and
 compares every microcycle with `ref/pu` (`../ref/pu/readme/u4a.md` "U4a").
 The memory behind `PuMem` is a Bluesim-only BDPI store
-(`PimKl1PuMem.c`). Fault injections: `../ref/pu/u4_lockstep.py inject`.
+(`PimKl1PuMem.c`), seen by the PU through `mkPuMemFlat` (split-phase, no
+cache). Fault injections: `../ref/pu/u4_lockstep.py inject`.
 U4b (`../ref/pu/readme/u4b.md`): `PimmUBox.bsv` puts `mkKl1Pu` in the
 PIM/m core as a box, in place of `mkPimmExec`'s arms for put_value,
 put_integer, put_atom and put_nil, only in a build with `-D PIMM_U4B`;
@@ -1125,7 +1126,11 @@ which plays the FEP, the SCSI bus and the alarm through
 `PimKl1Bridge.c`. `PimKl1PuShow.bsv` is the record printer both benches
 use. Build and run: `run_pu_machine.sh` (objects and tables in
 `../build/f5_machine/`). Method, results, the manual run of the whole boot
-and the injections: `../ref/pu/readme/f5_machine.md`.
+and the injections: `../ref/pu/readme/f5_machine.md`. The memory is
+`PimKl1Cu.bsv` `mkPimCU` (F5 CU, 2026-12-22): a 1 K-word I-cache and a 4 K-word
+D-cache, direct-mapped, 4-word lines, store back, behind the split-phase
+`PuMemPort` of `PimKl1Pu.bsv`, over the C store; parameters and their
+sources: `../ref/pu/readme/f5_cu.md`.
 
 ## Regression
 
