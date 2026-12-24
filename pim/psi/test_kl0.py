@@ -320,8 +320,9 @@ class Table(unittest.TestCase):
                          # the mnemonic table (F6 sixth milestone); blt e5 is
                          # KNOWN-PLAINTEXT on utter's CTS.esp:190/196; blt 07
                          # code, 0a location: CIL (2026-12-18), the mnemonic
-                         # table's 107 CODE?, 10a LOC?
-                         [('pmi', '31'), ('blt', '0d'), ('blt', '6a'), ('blt', '53'), ('blt', '07'), ('blt', '0a'),
+                         # table's 107 CODE?, 10a LOC?; blt 1e new_object (F6
+                         # fourteenth, 2026-12-22: the held nwOBJ words)
+                         [('pmi', '31'), ('blt', '1e'), ('blt', '0d'), ('blt', '6a'), ('blt', '53'), ('blt', '07'), ('blt', '0a'),
                           ('blt', '94'), ('blt', 'e9'),
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
@@ -401,8 +402,10 @@ class Table(unittest.TestCase):
         # 2026-12-15, psi/readme/cil.md); 207 with blt 8a bind_hook
         # (KNOWN-PLAINTEXT on sancho2##sancho5 @118-11b, 2026-12-16,
         # psi/readme/cil.md); 209 with blt 07 code and blt 0a location
-        # (INFERENCE, 2026-12-18, psi/readme/cil.md "The inspector")
-        self.assertEqual(len(rows), 209)
+        # (INFERENCE, 2026-12-18, psi/readme/cil.md "The inspector"); 210
+        # with blt 1e new_object (INFERENCE, the F6 fourteenth milestone,
+        # 2026-12-22, ref/psi3/README.md: the kernel's new)
+        self.assertEqual(len(rows), 210)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

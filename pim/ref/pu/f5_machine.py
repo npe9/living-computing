@@ -61,6 +61,41 @@ SAVE_EVERY = 10000000
 # ref/pu/readme/f5_machine.md has the commands
 COUNTED_SEEN = dict(date='2026-12-20', matched=200226415, words=1094520003, checkpoints=229,
                     stop='the idle stop at Shell>>')
+# F5 CU (ref/pu/readme/f5_cu.md): the counted boot on the CU, 2026-12-22
+CU_SEEN = dict(date='2026-12-22', i_hit=393572368, i_miss=6880462, d_read_hit=191293574, d_read_miss=13445886,
+               d_write_hit=128924842, d_write_miss=3582264, stall=477387653, waited=356609088,
+               bluesim=9352568837)
+# the same since the pipeline (readme/f5_pipeline.md), the final code's counted run
+PIPE_SEEN = dict(date='2026-12-22', i_hit=456538159, i_miss=7518061, stall=486314039, waited=463531099,
+                 bluesim=2687992344, e_cycles=1403299640, read_stall=279563613, queue_stall=29216024,
+                 d_wait=437896519, rs=646569770)
+# the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
+# the last stretch (caches empty at its start); a change of the CU's timing,
+# index or policy moves them (f5_cu.md "Injections": cu_timing_only)
+CU_BOUNDED = {'first': dict(i_miss=1766, d_read_miss=1826, d_read_stack_part=3, d_write_miss=781,
+                            d_write_stack_noload=7627, store_back=6754, stall_cycles=157114, wait_cycles=144017,
+                            bluesim=448120,
+                            # F5 pipeline: the timing oracle (ref/pu/readme/f5_pipeline.md)
+                            p_cycles=248430, p_stall_read=59033, b_fetch=35122, b_setup=33309, b_refetch=1670),
+              'last': dict(i_miss=6932, d_read_miss=5597, d_read_stack_part=2, d_write_miss=887,
+                           d_write_stack_noload=199, store_back=2590, stall_cycles=226641, wait_cycles=219600,
+                           bluesim=643331,
+                           p_cycles=404568, p_stall_read=117185, b_fetch=118333, b_setup=94015, b_refetch=4882,
+                           b_refetch_cancel=2247, b_cancel=2263)}
+
+
+def cu_pinned(which, c):
+    """the bounded check's counts against CU_BOUNDED -> the differences
+    (F5_PIN_SOFT=1: printed, not failed, while a timing change is made)"""
+    if os.environ.get('F5_PIN_SOFT'):
+        for k, v in CU_BOUNDED[which].items():
+            if c.get(k, 0) != v:
+                print('f5 machine: pin %s %s: pinned %d, now %d' % (which, k, v, c.get(k, 0)))
+        return []
+    return ['%s %s: pinned %d, now %d' % (which, k, v, c.get(k, 0))
+            for k, v in CU_BOUNDED[which].items() if c.get(k, 0) != v]
+
+
 SEGMENTS_SEEN = dict(date='2026-12-20', segments=458, words=2626717, held=5049, of=5049)
 BOUNDED = 10000
 W = U4.word
@@ -296,6 +331,55 @@ def unpack(d):
 
 
 # --- the Bluesim machine -----------------------------------------------------
+# F5 CU milestone: PimKl1Cu.bsv's counts, in count(i)'s order
+CU_NAMES = ('i_hit', 'i_miss', 'd_read_hit', 'd_read_miss', 'd_read_stack_part', 'd_write_hit',
+            'd_write_miss', 'd_write_stack_noload', 'store_back', 'flush_store_back', 'i_dropped_by_d',
+            'snoop_dropped', 'snoop_dirty', 'stall_cycles', 'stack_holes', 'served', 'stack_holes_live',
+            'd_block_loads', 'i_from_dirty_d', 'wait_cycles')
+CUCNT = 0x26
+# F5 pipeline: PimKl1Pu.bsv's pipeline counts (count(i), NPipeCount), after the CU's
+PIPE_NAMES = ('p_cycles', 'p_words', 'p_stall_read', 'p_spare', 'p_reads', 'p_cond_test',
+              'p_cond_prev', 'p_runs',
+              'b_fetch', 'b_setup', 'b_run', 'b_refetch', 'b_refetch_cancel', 'b_cancel', 'b_6', 'b_7')
+
+
+def cu_add(a, b):
+    return {k: a.get(k, 0) + b.get(k, 0) for k in set(a) | set(b)}
+
+
+def cu_text(c):
+    """the counts in one line"""
+    def rate(h, m):
+        return '%.2f%%' % (100.0 * h / (h + m)) if h + m else '-'
+    dr = c.get('d_read_hit', 0), c.get('d_read_miss', 0) + c.get('d_read_stack_part', 0)
+    dw = c.get('d_write_hit', 0), c.get('d_write_miss', 0) + c.get('d_write_stack_noload', 0)
+    return ('CU: I %d hits / %d misses (%s); D reads %d / %d (%s); D writes %d / %d (%s, %d write_stack'
+            ' without a block load); %d store-backs (+%d at flushes); %d I lines dropped by D writes;'
+            ' %d by device writes; %d I-refill words from a dirty D line; %d busy cycles (%d waited on) of %d'
+            ' requests; %d Bluesim cycles; snoop of a dirty'
+            ' line %d, lines stored with words never written %d (%d over a cell holding a value)' % (
+                c.get('i_hit', 0), c.get('i_miss', 0), rate(c.get('i_hit', 0), c.get('i_miss', 0)),
+                dr[0], dr[1], rate(*dr), dw[0], dw[1], rate(*dw), c.get('d_write_stack_noload', 0),
+                c.get('store_back', 0), c.get('flush_store_back', 0), c.get('i_dropped_by_d', 0),
+                c.get('snoop_dropped', 0), c.get('i_from_dirty_d', 0), c.get('stall_cycles', 0),
+                c.get('wait_cycles', 0), c.get('served', 0), c.get('bluesim', 0),
+                c.get('snoop_dirty', 0), c.get('stack_holes', 0), c.get('stack_holes_live', 0))
+            + '; ' + pipe_text(c))
+
+def pipe_text(c):
+    """the pipeline's counts in one line (F5 pipeline, ref/pu/readme/f5_pipeline.md):
+    E cycles = words + read stalls + queue stalls"""
+    cy, w, rd = c.get('p_cycles', 0), c.get('p_words', 0), c.get('p_stall_read', 0)
+    return ('pipeline: %d E cycles for %d words (%.3f a word); stalls: %d for a read\'s answer, %d for the'
+            ' CU\'s queue; %d reads; %d jumps test COND (%d formed by the word before); %d runs' % (
+                cy, w, (float(cy) / w) if w else 0.0, rd, cy - w - rd, c.get('p_reads', 0),
+                c.get('p_cond_test', 0), c.get('p_cond_prev', 0), c.get('p_runs', 0))
+            + '; boundary: %d cycles at D, %d in R / S, %d from E\'s start to its record; %d fetched again'
+            ' (%d after pipeline_cancel); %d flows with pipeline_cancel' % (
+                c.get('b_fetch', 0), c.get('b_setup', 0), c.get('b_run', 0), c.get('b_refetch', 0),
+                c.get('b_refetch_cancel', 0), c.get('b_cancel', 0)))
+
+
 TIMEOUT = [None]        # seconds a machine may live (f5_inject: an injected flow may never end)
 
 
@@ -383,6 +467,18 @@ class Sim:
 
     def kinds(self):
         return {i: n for i, n in enumerate(self.ask(3, 512)) if n}
+
+    def cu(self):
+        """the CU's counts since the memory was loaded (bsv/PimKl1Cu.bsv
+        count(i), CU_NAMES) and the Bluesim cycles the machine ran"""
+        self.script([CUCNT << 56])
+        self.w.flush()
+        out = []
+        while True:
+            t, v = self.recv()
+            if t == 0x44:
+                return dict(zip(CU_NAMES + PIPE_NAMES, out), bluesim=v)
+            out.append(v)
 
     def close(self):
         if self.timer:
@@ -556,6 +652,7 @@ def traced(start, n):
     o = F.loop(p, m, start + n, idle=F.BOOT_ENTRY, out0=out0, pcs=False)
     U4.finish(r)
     st = sim.state()
+    e.cu = sim.cu()
     cells = os.path.join(sim.d, 'cmp.bin')
     SEG.write_mem(cells, p.mem)
     nbad, first = sim.ask(4, 2)
@@ -581,6 +678,9 @@ def traced(start, n):
     return k, why, e
 
 
+PIECE_CU = [{}]         # the last piece's CU counts (its caches start empty)
+
+
 def piece(job):
     """one stretch between two of ref/pu's checkpoints, on the machine"""
     a, b = job
@@ -603,6 +703,7 @@ def piece(job):
         bad = [] if e.why == 'limit' or x['stop'] and e.why == 'idle' else ['stopped at %d: %s, %s' % (
             e.count, e.why, stop_text(e))]
         bad += compare(F, sim, e, x)
+        PIECE_CU[0] = sim.cu()
         sim.done()
         return a, e.count, e.words - out0['words'], bad, dt, time.time() - t, e.pc
     except Exception:
@@ -629,6 +730,11 @@ def last_stretch():
         return 1
     print('f5 machine: PASS: instructions %d to %d, the idle stop at Shell>>: %d microinstructions, then the'
           ' whole state, every cell and the devices equal' % (a, n, w))
+    print('f5 machine: from %d, the caches empty at the start: %s' % (a, cu_text(PIECE_CU[0])))
+    bad = cu_pinned('last', PIECE_CU[0])
+    if bad:
+        print('FAIL f5 machine: the CU\'s counts differ from the pin: %s' % '; '.join(bad))
+        return 1
     return 0
 
 
@@ -671,6 +777,9 @@ def expect_job(job):
     return x
 
 
+CU_BASE = [{}]          # a resumed run's counts before its resume (its caches restart empty)
+
+
 def save_state(F, sim, e):
     os.makedirs(SAVE, exist_ok=True)
     sim.ask(5)
@@ -678,7 +787,7 @@ def save_state(F, sim, e):
     tmp = os.path.join(SAVE, 'tmp')
     with open(tmp, 'wb') as f:
         pickle.dump(dict(n=e.count, words=e.words, pc=e.pc, kinds=sim.kinds(), state=sim.state(),
-                         events=F.events_state()), f)
+                         events=F.events_state(), cu=cu_add(CU_BASE[0], sim.cu())), f)
     os.replace(tmp, os.path.join(SAVE, '%d.pkl' % e.count))
     for n in sorted(int(x[:-4]) for x in os.listdir(SAVE) if x.endswith('.pkl'))[:-2]:
         for ext in ('.pkl', '.bin'):
@@ -703,6 +812,7 @@ def counted(check, resume, to):
         shutil.copy(os.path.join(SAVE, '%d.bin' % n0), os.path.join(sim.d, 'mem.bin'))
         F.events_restore(s['events'])
         sim.load(s['state'], s['pc'], s['n'], s['words'], s['kinds'])
+        CU_BASE[0] = s.get('cu', {})
         print('resumed at instruction %d (%d words), saved by this run' % (n0, s['words']))
     else:
         shutil.rmtree(SAVE, ignore_errors=True)
@@ -744,8 +854,12 @@ def counted(check, resume, to):
                 pool.terminate()
                 return 1
             matched = n
-            print('instruction %9d, %10d words: equal (registers, flags, %s; %.0f s run, %.0f s all)' % (
-                n, e.words, 'every cell, the devices', busy, time.time() - t0))
+            c = cu_add(CU_BASE[0], sim.cu())
+            print('instruction %9d, %10d words: equal (registers, flags, %s; %.0f s run, %.0f s all);'
+                  ' I %d/%d D %d/%d %d/%d, %d stall, %d Bluesim' % (
+                      n, e.words, 'every cell, the devices', busy, time.time() - t0, c['i_hit'], c['i_miss'],
+                      c['d_read_hit'], c['d_read_miss'], c['d_write_hit'], c['d_write_miss'],
+                      c['stall_cycles'], c['bluesim']))
             sys.stdout.flush()
         if n % SAVE_EVERY == 0:
             save_state(F, sim, e)
@@ -757,6 +871,8 @@ def counted(check, resume, to):
     print('%s at instruction %d, %d words, pc %08x%s' % (
         e.why, e.count, e.words, e.pc, ': ' + getattr(e, 'held', stop_text(e)) if e.why != 'limit' else ''))
     k = sim.kinds()
+    print('the whole run%s: %s' % (' (resumed: the caches restarted empty)' if CU_BASE[0] else '',
+                                   cu_text(cu_add(CU_BASE[0], sim.cu()))))
     log = devices(F)['log']
     text = ''.join(t for _d, t in log)
     print('%d instruction kinds; %.0f s in the simulator; the console ends %r' % (
@@ -804,6 +920,12 @@ def main(argv):
         return 1
     print('f5 machine: PASS: instructions %d to %d on the Bluespec machine (no tape): %d microinstructions'
           ' equal record by record, then the whole state and memory' % (start, e.count, k))
+    print('f5 machine: %s' % cu_text(e.cu))
+    if not tr and start == 0 and n == BOUNDED:
+        bad = cu_pinned('first', e.cu)
+        if bad:
+            print('FAIL f5 machine: the CU\'s counts differ from the pin: %s' % '; '.join(bad))
+            return 1
     return 0 if tr else last_stretch()
 
 

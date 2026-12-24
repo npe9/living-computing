@@ -766,6 +766,13 @@ suite at the end.
   Bluespec: the memory (a C store) and the devices (the FEP model in
   Python, at the idle goal). Next: the memory unit behind a split-phase
   `PuMem`, then the FEP's SCSI side as a bridge on the machine's own bus.
+- Status (2026-12-22, F5 CU, `ref/pu/readme/f5_cu.md`): the CU in Bluespec
+  (`bsv/PimKl1Cu.bsv`: 1 K-word I-cache, 4 K-word D-cache, direct-mapped,
+  4-word lines, store back, write_stack) under the PU, split-phase; the
+  boot to `Shell>> ` through it equal to ref/pu at every checkpoint and the
+  stop (I 98.3% hits, D reads 93.4%). Main memory behind it is still the C
+  store. Next: the PU pipeline, D/A/R/S/E at one microinstruction a 65 ns
+  cycle (owner, 2026-12-20).
 
 **F6. U5, the same method for the PSI-III.**
 - The higher-level model is `psi/`'s KL0 machine.
@@ -1837,6 +1844,27 @@ F6 thirteenth milestone (2026-12-22; `ref/psi3/README.md` "Thirteenth
     instructions; 737 Python models). The held routines that could
     replace `new` and the process switch are named: blt 1e nwOBJ, 97-9c
     iniPROC / crePROC / chgPROC / kilPROC. They are not yet in kl0.py.
+
+F6 fourteenth milestone (2026-12-22; `ref/psi3/README.md` "Fourteenth
+    milestone"): the 88 `new` calls of the counted boot run as an OURS
+    kernel `new` (ESP) on the held nwOBJ (blt 1e) and set_slot words;
+    Python models 737 -> 649; the counted boot 66,429 -> 71,293
+    instructions, 310,147 -> 335,381 held words, all equal to kl0.py.
+    nwOBJ's output byte is HELD (23a6), its template byte INFERENCE
+    (nwHVCT's S stage). chgPROC read, not run. Decisions F6-25..F6-27.
+
+F6-25. **An OURS kernel `new` over the held new_object (and new_word)**
+    (owner, 2026-12-22, "do recommended"): names and arities HELD-SOURCE
+    (cil `src/cil_kl0.esp`), the operand order read from the held words
+    at 2390-23b9, every choice labelled OURS / INFERENCE (no held
+    compiled code calls them). DONE 2026-12-22.
+
+F6-26. **Then suspend/2 and the process switch on change_process** (and
+    create / initialize_process if the switch needs them), the same way
+    (owner, 2026-12-22). Read only at the fourteenth milestone.
+
+F6-27. **F6-11's sign stays INFERENCE**; no time spent on it (owner,
+    2026-12-22).
 
 F6-22. **No list is stored in a slot** (owner, 2026-12-20, "Do
     recommended"; ref/psi3/README.md FINDING 1). TM-388 (PDF p110, p138)

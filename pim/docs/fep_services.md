@@ -477,8 +477,12 @@ Weaker than the source allows, or to check:
 - 80 with device id -1 raises `FepError`. (2026-11-24: now noted with
   no reply, and the appended syslog's 60 answered `[1]`, both met at
   the end of a typed `shutdown`; `binary_reverse_engineering.md` 1.4.)
-- No reply is ever unsolicited: no attention (`{Id, 3}`), no deferred
-  reply (303's alarm, the pending `io(1)`). The reply queue is one
+- One reply is unsolicited, the attention: since 2026-12-23 (row 3 of
+  `native_full_support.md`) `demo.py --shell` turns Control-C into
+  `Fep.attention`, which answers a waiting RECEIVE with `{Id, 3}` for
+  the device of the getl held (else the last getl's device); the getl
+  stays owed. No deferred reply otherwise (303's alarm, the pending
+  `io(1)`). The reply queue is one
   FIFO, which is enough, but a reply must be able to stay owed while
   later requests on other devices are answered.
 - The device kinds are kept in separate tables (`files`, `appending`,

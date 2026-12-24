@@ -14,12 +14,19 @@ package PimKl1MachineTb;
 import PimKl1Pu::*;
 import PimKl1PuShow::*;
 import PimKl1Machine::*;
+import PimKl1Cu::*;
+import Vector::*;
 
 import "BDPI" function ActionValue#(Bit#(64)) pu_io_next();              // the driver's next word
 import "BDPI" function Action pu_io_emit(Bit#(64) a, Bit#(64) b);        // to the driver
 import "BDPI" function Action pu_io_kind(Bit#(32) idx);                  // one instruction of this decode entry done
+// F5 CU: the cells the driver wrote since the last GO ({1, address}, 0 at the end)
+import "BDPI" function ActionValue#(Bit#(64)) pu_mem_snooped();
 
-typedef enum { MScript, MDump, MFetch, MSetup, MRun, MEvent } MSt deriving (Bits, Eq);
+// F5 CU: MSnoop (after GO: the driver's writes drop their lines), MFlush /
+// MFlushW (before an event: the dirty data lines stored back, so the driver
+// sees main memory current), MCount (the CU's counts to the driver)
+typedef enum { MScript, MDump, MFetch, MSetup, MRun, MEvent, MSnoop, MFlush, MFlushW, MCount, MLoadW } MSt deriving (Bits, Eq);
 // why the machine came back to the driver
 typedef enum { EvLimit, EvIdle, EvSStage, EvPu, EvPending, EvNpc } Ev deriving (Bits, Eq);
 
@@ -29,9 +36,13 @@ Bit#(32) eventBits = 'h00980000;            // pstr bits 19 (net), 20 (packet), 
 
 (* synthesize *)
 module mkPimKl1MachineTb(Empty);
-  PuMem mem <- mkPuMemBdpi;
-  Kl1Pu pu <- mkKl1Pu(mem);
-  SStage ss <- mkSStage(mem, pu);
+  PuMem mem <- mkPuMemBdpi;             // main memory, behind the CU
+  PimCU cu <- mkPimCU;
+  Kl1Pu pu <- mkKl1Pu(cu.dport);
+  DStage ds <- mkDStage(cu);           // F5 pipeline: D fetches ahead while E runs
+  SStage ss <- mkSStage(cu, pu);        // R and S, from D's bundle, once E has ended
+  Reg#(Bit#(64)) cyc <- mkReg(0);       // Bluesim cycles in MFetch / MSetup / MRun
+  Reg#(Bit#(6)) ci <- mkReg(0);
 
   Reg#(MSt) st <- mkReg(MScript);
   Reg#(Bit#(32)) memA <- mkReg(0);
@@ -46,9 +57,14 @@ module mkPimKl1MachineTb(Empty);
   Reg#(Bit#(16)) evUpc <- mkReg(0);
   Reg#(Bit#(3)) ei <- mkReg(0);
   Reg#(Bit#(9)) idx <- mkReg(0);
+  // F5 pipeline: the instruction boundary's counts (BenchCounts, after the PU's)
+  Vector#(8, Reg#(Bit#(64))) bc <- replicateM(mkReg(0));
+  Reg#(Bool) redirected <- mkReg(False);
+  Reg#(Bit#(32)) hangCount <- mkReg(0);
+  Reg#(Bit#(32)) hangCyc <- mkReg(0);
 
   function Action event_(Ev e, Bit#(96) s, Bit#(16) u);
-    action ev <= e; evStop <= s; evUpc <= u; ei <= 0; st <= MEvent; endaction
+    action ev <= e; evStop <= s; evUpc <= u; ei <= 0; st <= MFlush; endaction
   endfunction
 
   rule script (st == MScript);
@@ -57,7 +73,7 @@ module mkPimKl1MachineTb(Empty);
     PV v = PV { k: unpack(truncate(kk)), tag: w[39:32], v: w[31:0] };
     case (w[63:56])
       0: $finish(0);
-      1: begin pu.reset; count <= 0; words <= 0; end
+      1: begin pu.reset; count <= 0; words <= 0; for (Integer i = 0; i < 8; i = i + 1) bc[i] <= 0; end
       2: pu.pokeR(truncate(ix), v);
       3: pu.pokeW(truncate(ix), v);
       4: pu.pokeA(truncate(ix), v);
@@ -72,8 +88,9 @@ module mkPimKl1MachineTb(Empty);
       'h12: pu.pokeSreg(truncate(ix), v);
       'h13: pu.pokeMode(truncate(w[3:0]));
       'h14: pu.pokeAlf(truncate(ix), v);
-      'h15: mem.load;
-      'h20: begin limit <= w[31:0]; trace <= ix != 0; st <= MFetch; end      // GO
+      'h15: begin mem.load; cu.invalidateAll; cyc <= 0; st <= MLoadW; end
+      'h20: begin limit <= w[31:0]; trace <= ix != 0; st <= MSnoop; end      // GO
+      'h26: begin ci <= 0; st <= MCount; end                                 // the CU's counts
       'h21: pc <= w[31:0];
       'h22: begin di <= 0; st <= MDump; end                                  // the whole state back
       'h23: count <= w[31:0];
@@ -89,30 +106,96 @@ module mkPimKl1MachineTb(Empty);
     else begin pu_io_emit('h53, pu.dump(di)); di <= di + 1; end
   endrule
 
+  rule loadW (st == MLoadW && cu.idle);
+    st <= MScript;
+  endrule
+  rule snoopDev (st == MSnoop);
+    let a <- pu_mem_snooped;
+    if (a[32] == 1) cu.snoop(a[31:0]); else st <= MFetch;
+  endrule
+  rule flushReq (st == MFlush);
+    ds.clear; cu.flush; st <= MFlushW;
+  endrule
+  rule flushW (st == MFlushW && cu.idle);
+    st <= MEvent;
+  endrule
+  // the CU's counts, then the pipeline's (F5 pipeline: PimKl1Pu NPipeCount)
+  rule counts (st == MCount);
+    Integer nc = valueOf(NCount);
+    Integer np = valueOf(NPipeCount);
+    if (ci == fromInteger(nc + np + 8)) begin pu_io_emit('h44, cyc); st <= MScript; end
+    else begin
+      pu_io_emit('h43, ci < fromInteger(nc) ? cu.count(truncate(ci))
+                     : ci < fromInteger(nc + np) ? pu.count(truncate(ci - fromInteger(nc)))
+                     : bc[ci - fromInteger(nc + np)]);
+      ci <= ci + 1;
+    end
+  endrule
+  rule tick (st == MFetch || st == MSetup || st == MRun);
+    cyc <= cyc + 1;
+    // a machine that makes no instruction for 2^24 cycles is hung: loud
+    if (count != hangCount) begin hangCount <= count; hangCyc <= 0; end
+    else hangCyc <= hangCyc + 1;
+    if (hangCyc == 'hffffff) begin
+      $display("HANG st %0d pc %h count %0d", pack(st), pc, count);
+      $finish(2);
+    end
+    case (st)
+      MFetch: bc[0] <= bc[0] + 1;      // cycles at the boundary (waiting for D, or the redirect)
+      MSetup: bc[1] <= bc[1] + 1;      // cycles in R and S
+      default: bc[2] <= bc[2] + 1;     // cycles from E's start to its last record taken
+    endcase
+  endrule
+  // E's writes to D's cells
+  rule snoopE (pu.wrote matches tagged Valid .a);
+    ds.snoop(a);
+  endrule
+
   // the instruction boundary: the count, the idle goal, else the next cell
-  rule fetch (st == MFetch);
-    let c <- mem.read(pc);
+  // (F5 CU: once the CU has served every request, its busy cycles left to
+  // delay the next request; the idle test peeks)
+  // (F5 pipeline: the idle test reads D's bundle, the cell as the I-cache
+  // has it; D at pc + 1 already when the instruction ran on in sequence)
+  // (fires only when it acts: waiting on D it would block D's own rules)
+  rule fetch (st == MFetch && (count == limit || ds.has(pc) || !ds.fetching(pc)));
     Bool pending = pu.peekFlag(fSlit) == tagged Valid True && (pu.peekW('h1f).v & eventBits) != 0;
     if (count == limit) event_(EvLimit, 0, 0);
-    else if (pc == idleCell && c == pv('h23, idleWord) && !pending) event_(EvIdle, 0, 0);
-    else begin ss.req(pc); st <= MSetup; end
+    else if (ds.has(pc)) begin
+      let b = ds.first;
+      if (pc == idleCell && b.ir == pv('h23, idleWord) && !pending) event_(EvIdle, 0, 0);
+      else begin
+        ds.deq; ss.req(b); st <= MSetup;
+        if (redirected) bc[3] <= bc[3] + 1;      // instructions D fetched again (not at pc + 1 or stale)
+        redirected <= False;
+      end
+    end
+    else if (!ds.fetching(pc)) begin
+      ds.start(pc); redirected <= True;
+      if (pu.cancelled) bc[4] <= bc[4] + 1;    // ... of them, after a run with MCF 08 pipeline_cancel
+    end
   endrule
 
   rule setup (st == MSetup);
     let r <- ss.resp;
     idx <= r.idx;
     if (r.stop != 0) event_(EvSStage, zeroExtend(r.stop), 0);
-    else begin pu.exec(r.start, False); st <= MRun; end
+    else begin
+      // F5 pipeline: the PU runs the flow itself (a word a cycle); traced, a
+      // step a word so that every record comes back
+      if (trace) pu.exec(r.start, False); else pu.run(r.start);
+      st <= MRun;
+    end
   endrule
 
   rule run (st == MRun);
     let r <- pu.result;
     if (trace) showRes(r);
+    words <= words + zeroExtend(pu.words);
     if (r.stop != 0) event_(EvPu, r.stop, r.upc);
     else begin
-      words <= words + 1;
       if (r.next matches tagged Valid .n) pu.exec(n, False);
       else begin
+        if (pu.cancelled) bc[5] <= bc[5] + 1;        // flows that executed pipeline_cancel
         // routine_check.held_npc: what the end left in R04 is the next
         // address; an end word that wrote R04 itself wrote one past it
         // (u2_append.END_WORD_R04)

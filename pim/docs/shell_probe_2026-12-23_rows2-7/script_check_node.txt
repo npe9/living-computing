@@ -1,0 +1,36 @@
+<wait Shell>> 120>
+set node = 1
+<wait node is 1 60>
+cn
+<wait Number 60>
+cn
+<wait Number 60>
+compile
+!package work
+klicshim
+where
+!exit
+<wait COMPILE> 300>
+work::where:show
+<wait [{0, 60>
+cn
+<wait Number 60>
+set node = 0
+<wait node is 0 60>
+listener
+<wait [1] 120>
+default_package(work).
+<wait [2] 60>
+atom_table:get_atom_name(abc, S)@node(3).
+<wait normal( 60>
+X = ok1.
+<wait ok1 60>
+where:show@node(3).
+<wait [{0, 60>
+cn:go@node(2).
+<wait Number 60>
+X = ok2.
+<wait ok2 60>
+exit.
+<wait Shell>> 60>
+quit

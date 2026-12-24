@@ -1611,6 +1611,12 @@ BUILTINS = {
     # and complement/2, blt 53 (a new row, INFERENCE: the mnemonic table's
     # 153 CMPLMNT; meaning from cil es_gin.esp absolute_position/2)
     ('complement', 2): ('53', ('in', 'out')),
+    # and new_object/2, blt 1e (F6 fourteenth milestone, 2026-12-22; a new
+    # row, INFERENCE: the operand order read from the held nwOBJ words,
+    # 2390-23ac, the output in the first byte; the name and arity
+    # HELD-SOURCE, cil src/cil_kl0.esp `new_object(_0,_1)`).  Its one
+    # caller is OURS: the kernel's `new` (psi/kl0.py KERNEL_ESP)
+    ('new_object', 2): ('1e', ('out', 'in')),
     # and code/2, blt 07 (CIL, 2026-12-18; a new row, INFERENCE: the
     # mnemonic table's 107 CODE?, among the type tests 100 ATOM? .. 10d
     # OBJ?; code/3 is compiled to it, ClassCompiler.goal)

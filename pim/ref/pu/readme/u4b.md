@@ -282,4 +282,5 @@ writes must land somewhere in the core:
    The box must keep that order.
 
 Stage 3's blocker is the split-phase memory read (a `mkKl1Pu`
-interface change) and a Bluespec S stage. Stage 5's is the layouts.
+interface change) and a Bluespec S stage. (2026-12-22: both exist now, in
+the F5 machine: `PuMemPort` on the CU, `f5_cu.md`; `mkSStage`, `f5_machine.md`.) Stage 5's is the layouts.

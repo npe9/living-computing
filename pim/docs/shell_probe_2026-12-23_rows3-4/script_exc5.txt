@@ -1,0 +1,6 @@
+<wait Shell>> 120>
+exception(5)
+<wait aborted 120>
+cn
+<wait Number 60>
+quit

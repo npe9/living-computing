@@ -1,0 +1,36 @@
+<wait Shell>> 120>
+compile
+!package work
+sample
+<wait Loaded 120>
+!exit
+listener
+default_package(work).
+trace.
+<wait {Trace} 60>
+sample:app([1,2],[3],L).
+<wait ? 30>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+notrace.
+<sleep 1>
+sample:app([1,2],[3],L2).
+<sleep 1>
+trace.
+<sleep 1>
+sample:qsort([3,1,2],L3).
+<sleep 1>
+ntr
+<sleep 2>
+X = alive.
+<sleep 1>
+exit.
+quit

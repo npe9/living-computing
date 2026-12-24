@@ -1037,7 +1037,10 @@ bugs. Both are fixed in `PE.i_allow_shoen_resource_report`, OURS:
 - a started shoen that ran out while its reports were disallowed, with
   goals parked on it, reports `resource_low` again at the allow. This
   is scaffolding for the ready queue without priorities. It is not in
-  `pimm.Machine`, so one machine alone still parks there (open);
+  `pimm.Machine`, so one machine alone still parks there (open). Since
+  2026-12-24 the PEs have PIM/m's priorities (`pimm_pe.py` "The
+  scheduler", ported from `ref/native/src/sched.rs`) and the rule
+  applies only under `PE_NATIVE_INJECT=no_prio`;
 - foster parents still asking are supplied, or reported for, after the
   allow (VPIM's order).
 

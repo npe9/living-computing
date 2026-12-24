@@ -1,0 +1,13 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+where:go(L)@relative_priority(50).
+where:go(L)@priority($,-1).
+3.
+!3
+X = alive.
+quit

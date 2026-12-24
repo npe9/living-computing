@@ -1,0 +1,17 @@
+compile
+!package work
+shtest
+!exit
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+statistics.
+shtest:t1(100, R).
+shtest:t2(10000, R).
+shtest:t3(R).
+shtest:t4(R).
+shtest:t5(R).
+shtest:t6(R).
+exit.
+quit

@@ -171,6 +171,7 @@ pub fn apply_put(sys: &mut System, j: &J, bin: &[u8]) {
             }
         }
         machine_in(m, pj);
+        m.prio_setup();
         let p = m.pm();
         pe_in(p, pj);
     }
@@ -597,6 +598,7 @@ pub fn exc_json(e: &Exc) -> String {
         Exc::Fep(s) => ("FepError", s.clone()),
         Exc::Budget(s) => ("Budget", s.clone()),
         Exc::Fatal(s) => ("Fatal", s.clone()),
+        Exc::Blt { text, .. } => ("Unimplemented", text.clone()),
     };
     format!("[{},{}]", quote(k), quote(&msg))
 }

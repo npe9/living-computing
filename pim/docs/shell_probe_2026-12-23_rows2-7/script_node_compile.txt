@@ -1,0 +1,12 @@
+set node = 1
+cn
+compile
+!package work
+klicshim
+where
+!exit
+work::where:show
+cn
+set node = 0
+cn
+quit

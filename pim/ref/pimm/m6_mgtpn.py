@@ -96,6 +96,13 @@ the one-PE run's too (the merger's own change): Ncalc / reductions
 21 / 591,326; one worker 29 / 658,576 on 1 PE, 658,575 and 658,796
 on 2.  Re-pinned (PINS).  The injections below are of 2026-11-26.
 
+Re-run 2026-12-24 (pimm_pe.py's scheduler, rows 9, 20, 21: priorities
+and the slit check; pypy3, 369 s with the compiles): every Result unsat,
+every structural check passing, Ncalc unchanged; two pins moved, 6 PEs
+quota 1 to 1,442,959 reductions and 5 PEs quota 1 to 1,278,066 (PINS).
+The native System's deterministic mode gives the same (m_native.py
+m6_mgtpn).
+
 Observed fault injections (M6_INJECT, the runner from M6_CACHE):
   - local (every @node on PE 0), on (6,1,5) and (2,1,1): 12 FAIL lines
     (placement, no worker reduces, pins: 31 / 1,989,309 and 29 /
@@ -396,8 +403,12 @@ RUNS = [(6, 1, 5), (5, 0, 4), (1, 0, 0), (2, 1, 1)]
 # pimm_pe's merger input / merger tail with an external cell; before:
 # (33, 2406271), (21, 587072), (26, 1278086), (21, 594582), (29, 663360)
 # twice, (29, 663584), (29, 661556)
-PINS = {(6, 1, 5, 1): (28, 1615889), (6, 1, 5, 1000000): (21, 585215),
-        (5, 0, 4, 1): (26, 1278064), (5, 0, 4, 1000000): (21, 591326),
+# Re-pinned 2026-12-24: pimm_pe.py's scheduler (rows 9, 20, 21 of
+# docs/native_full_support.md: priorities and the slit check) moved two
+# runs' reductions, Ncalc unchanged: (6, 1, 5, 1) 1,615,889 -> 1,442,959,
+# (5, 0, 4, 1) 1,278,064 -> 1,278,066; the other six identical
+PINS = {(6, 1, 5, 1): (28, 1442959), (6, 1, 5, 1000000): (21, 585215),
+        (5, 0, 4, 1): (26, 1278066), (5, 0, 4, 1000000): (21, 591326),
         (1, 0, 0, 1): (29, 658576), (1, 0, 0, 1000000): (29, 658576),
         (2, 1, 1, 1): (29, 658575), (2, 1, 1, 1000000): (29, 658796)}
 

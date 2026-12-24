@@ -1,0 +1,29 @@
+<wait Shell>> 120>
+compile
+!package work
+clk
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 120>
+default_package(work).
+<wait [2] 60>
+clk:now(R).
+<wait R = 60>
+clk:after(3000, R).
+<wait time] 60>
+statistics.
+<sleep 2>
+clk:after(1500, R).
+<wait msec 60>
+nostatistics.
+<sleep 2>
+clk:days(R).
+<wait days 60>
+date.
+<wait day 60>
+exit.
+<wait Shell>> 60>
+who
+<wait local 60>
+quit

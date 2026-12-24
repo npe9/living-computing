@@ -1,0 +1,14 @@
+compile
+!package work
+proftest
+!exit
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+proftest:p1(R).
+proftest:p2(R).
+proftest:p3(R).
+proftest:p4(R).
+exit.
+quit

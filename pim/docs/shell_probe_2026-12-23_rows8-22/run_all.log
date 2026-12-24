@@ -1,0 +1,8 @@
+shp: exit 0 |     [0.026 s on 4 PE threads, 2159 reductions]
+prof1: exit 0 |     [0.029 s on 4 PE threads, 9027 reductions]
+prof2: exit 0 |     [0.108 s on 4 PE threads, 277749 reductions]
+profgc: exit 0 |     [0.909 s on 4 PE threads, 3946301 reductions]
+lisprof: exit 0 |     [0.025 s on 4 PE threads, 2161 reductions]
+prof3: exit 0 |     [0.047 s on 4 PE threads, 16698 reductions]
+profnest: exit 0 |     [0.026 s on 4 PE threads, 2220 reductions]
+proferr: exit 0 |     [0.026 s on 4 PE threads, 2155 reductions]

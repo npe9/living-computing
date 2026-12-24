@@ -521,7 +521,9 @@ Everything above is a model choice, not a documented PIM/m encoding.
    p. 426; p. 433). If the model is meant to be cycle-accounted, add
    parameterized I/D caches or explicitly exclude cache timing from every
    claim. **Model status:** labelled — no caches; cache timing is excluded
-   from every claim.
+   from every claim. (The F5 machine on the held microcode, a different
+   model, has had the CU since 2026-12-22: `bsv/PimKl1Cu.bsv`,
+   `ref/pu/readme/f5_cu.md`.)
 7. **Front-end stall is a model choice, not documented timing.** `PimPU`
    holds D/A/R while E has any microprogram active, and while S walks a
    dereference chain. `M92` p. 428 documents a five-stage pipeline and an S

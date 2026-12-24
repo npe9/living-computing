@@ -15,10 +15,12 @@ ported back into pimm.py on 2026-12-10 (blob `54ce597b`, owner decision
 S5's re-request (2026-12-23, `src/pe.rs` a foster parent's
 `supply_resource`: still out of resource after a supply, it asks
 again; HELD-SOURCE step from VPIM `f_SupplyFPResource_Sub`, OURS test
-left <= 0) IS a departure from pimm_pe.py, which keeps the old rule:
-`docs/multicore_demo.md` "What runs", checked by `demo.py`'s `far` goal.
-The rungs never reach it: `m_native.py --diff` m1_gc, m2_read, m3_gc,
-m4_shoen all IDENTICAL after it (2026-12-23).
+left <= 0) was ported to pimm_pe.py the same day (blob `b33a8841`, the
+same arm), so it is no longer a departure: `docs/multicore_demo.md`
+"What runs", checked by `demo.py`'s `far` goal here and by
+`ref/pimm/s5_far.py` on pimm_pe.py. The rungs never reach it:
+`m_native.py --diff` m1_gc, m2_read, m3_gc, m4_shoen all IDENTICAL
+after it (2026-12-23).
 
 Ported from pimm.py blob `5efa23ca5f83809014c6b724e5b2aa92a9478b6a` (blob
 `54ce597b916a2ce350985cb91ded875482cbaa26` is it plus S4's fix ported
@@ -29,7 +31,9 @@ to either needs the same change here; `tracediff.py` finds where they
 part. N PEs (S3): pimm_pe.py blob
 `9eb40d3abfeab409d72c061119025160a29d046d` (with S0's four rules; blob
 `c3418c1bc9037c85e552adba110334aebd0e244b` is it plus the S4 path count,
-2026-12-10, already here), "N PEs" below;
+2026-12-10, already here; blob `b33a884172d94e24d2f96598bef484d075abff89`
+is that plus S5's re-request ported from here, 2026-12-23: nothing to
+port), "N PEs" below;
 `pe_tracediff.py` finds where they part.
 
 ## Results (2026-12-10)
@@ -136,6 +140,7 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 |---|---|
 | `export_image.py` | PROMPT.pkl to a snapshot directory (below); read-only on the pickle (14 s under PyPy) |
 | `src/word.rs` | the word (tag, value), the tags, the layout constants (`pimm_layout.py`) |
+| `src/clock.rs` | row 11 of `docs/native_full_support.md`: with `PIMNATIVE_WALLCLOCK` set (`demo.py --shell` sets it, not with `--det` or `--sim-clock`) every PE's system timer reads the wall clock and an alarm with nothing else to run waits for its time; unset, the instruction-counted clock as in pimm.py. Native only |
 | `src/machine.rs` | `Machine` (pimm.py's class Machine: memory, registers, scheduler, goals, shoen, exceptions, deadlock detection, clock, alarms, SCSI) and `Static` |
 | `src/instr.rs` | the instructions, `i_*` for `i_*`, and the merger; `handler_for` the name table |
 | `src/gc.rs` | pimm_gc.py's Collector; its `K gc LO HP TO TOP SUM` line (FNV-1) |
@@ -146,11 +151,13 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `src/json.rs` | a small JSON reader (the crate has no dependencies, so it builds offline) |
 | `src/main.rs` | `pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]`; `pimnative f32diff FILE`; `pimnative serve` |
 | `src/pe.rs` | pimm_pe.py: `System` (the round-robin, delivery, the randomized schedule), the PE methods, the messages, the tables, WEC, fetch, the shoen accounting, the native injections (`INJ_*`) |
+| `src/prof.rs` | the profiling shoen (`create_profiling_shoen`, `shoen_profile`, the counts and `profiling_information`; `docs/native_full_support.md` rows 8, 22): native only, `ref/pimm` has no profiling (its throw packets carry flag 0, so traces without profiling are unchanged) |
 | `src/pyd.rs` | `PyDict` (a Python dict's order) and `PV` (a Python value of the System's log) |
 | `src/sysio.rs`, `src/serve.rs` | a System's state in and out (base, put, get) and the server `pe_native.py` talks to; `drive`, m5_boot's loop |
 | `tests/tiny.rs` | `cargo test`: a program built cell by cell (10! by a guarded loop), a collection, a refusal, `Machine: Send`; no checkpoint (with `src/float.rs`'s held cases, in `tools/quick_checks.sh`) |
 | `tests/pes.rs` | `cargo test`: the same loop on every PE of a System, 20 randomized schedules, `PyDict`'s order, `System: Send` |
 | `src/threads.rs` | S4: the System on OS threads, one a PE (`PE_NATIVE_THREADS=1`), the threaded drive, WEC at each quiescence, the watchdog |
+| `src/trace.rs` | row 7 of `docs/native_full_support.md`: trace and spy modes (`apply_tracing`, `apply_spying`, exception 13), native only, not in pimm.py |
 | `src/quiet.rs` | S4: the inboxes (a FIFO per sender), the quiescence count, the abortable barrier, the `Q_*` injections |
 | `tests/quiet.rs` | `cargo test`: the network and detector alone under N threads, the control and the three `Q_*` faults; no checkpoint |
 | `pe_threads.py` | S4's answer-level checks: seeded and threaded runs judged by answers, the injections, `--speed` |
@@ -455,8 +462,43 @@ S3's notes for it:
 - **A watchdog**: a stall (every PE asleep with the count non-zero) and
   a spin (50M goal switches on one PE with no reduction, the ready
   queue's cycle named) stop the run loud.
-- **The ready queue** is still the model's LIFO without priorities (S0's
-  pins assume it); per-PE priorities are not added.
+- **The ready queue** has PIM/m's priorities on a PE of a System
+  (2026-12-23, `src/sched.rs`, `docs/native_full_support.md` row 9): one
+  LIFO entry per priority's top 8 bits (the firmware's gsesh 24), the
+  highest taken first; a push above the running entry ends the chain
+  (VPIM's `_HIGH_PRIO_GOAL_EVENT`). OURS: a goal's priority is a cell
+  after its arguments (tag 0x3e; 0x3a and the variable while an unbound
+  priority waits), and a goal without one (the checkpoint's, any record
+  Python made) has the boot's top, ffffffff; a shoen's range is a table
+  by address. A get hands Python one chain, highest entry first.
+  `PE_NATIVE_INJECT=no_prio` gives the old LIFO (and S0's "resource_low
+  again" rule, otherwise dropped).
+- **The slit check** (`src/sched.rs`, row 21): each `execute` counts
+  against the shoen chain's resource; at the PE's share (OURS: half the
+  least left, 1 when none) or when a packet arrives on its thread (the
+  inbox bell), the goal is pushed back and the next one taken, so
+  `taken_check` sees the bound and messages are taken mid-chain.
+  Injections `no_consume`, `no_bell`.
+- **The rungs and pins with rows 9, 20, 21 (2026-12-23, MEASURED).**
+  m1-m4 `--diff`: IDENTICAL (21, 54, 38, 82 lines) with the rules on.
+  M5, M6 and S0 compare native's deterministic mode with pimm_pe.py's
+  pins, which assume the LIFO without a slit check: with the rules on
+  they move by the schedule only. M5: every console line and window the
+  same, the boot to `Shell>>` on System(1) 8,566,165 instructions
+  against pimm.Machine's 8,558,059 (so its "console or FEP messages"
+  check fails too), each app about 8,300 more. M6: (6, 1, 5, quota 1)
+  Ncalc 28 as pinned, 1,442,959 reductions against 1,615,889. S0: nq8
+  on 4 PEs PE 0 reduced 15,386 against 15,368. With
+  `PE_NATIVE_INJECT=no_prio,no_consume,no_bell` all three PASS (6, 8
+  and 18 runs), every pin exact. Since 2026-12-24 `ref/pimm/pimm_pe.py`
+  has the same rules (its "The scheduler"; `PE_NATIVE_INJECT=no_prio,
+  no_consume` read there too) and the pins are re-pinned: native's
+  deterministic mode with the rules on gives M5 `PASS (12 runs)`, M6
+  `PASS (8 runs)` and S0 `PASS (18 runs)`, the same stdout as
+  pimm_pe.py's runs but the seconds (`docs/multicore_demo.md` "The
+  deterministic mode after rows 9, 20, 21"). The comments in
+  `src/sched.rs` and `src/pe.rs` that say pimm_pe.py has none of the
+  rules (its packets with zeros in fields 3, 4, 9) predate the port.
 - **`PE_NATIVE_JITTER=k`**: a seeded yield at sends and before idling,
   to shake the interleavings.
 

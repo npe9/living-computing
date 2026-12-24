@@ -1,0 +1,41 @@
+compile
+!package work
+!link_error warning
+umtest
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 60>
+default_package(work).
+<wait [2] 60>
+print_depth(10).
+print_length(60).
+um:a.
+<wait Exception ( 60>
+
+<sleep 2>
+X = ok1.
+<wait ok1 60>
+um:b.
+<wait Exception ( 60>
+
+<sleep 2>
+X = ok2.
+<wait ok2 60>
+um:d.
+<wait Exception ( 60>
+
+<sleep 2>
+X = ok3.
+<wait ok3 60>
+umsh:t(a, R).
+<wait statistics( 60>
+umsh:t(b, R).
+<wait statistics( 60>
+umsh:t(d, R).
+<wait statistics( 60>
+X = ok4.
+<wait ok4 60>
+exit.
+<wait Shell>> 60>
+quit

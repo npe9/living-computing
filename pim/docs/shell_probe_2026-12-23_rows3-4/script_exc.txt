@@ -1,0 +1,18 @@
+<wait Shell>> 120>
+exception(9)
+<sleep 5>
+exception(10)
+<sleep 5>
+exception(11)
+<sleep 5>
+exception(13)
+<sleep 8>
+<^C>
+<sleep 8>
+last_error
+<sleep 3>
+status
+<sleep 3>
+cn
+<wait Number 60>
+quit

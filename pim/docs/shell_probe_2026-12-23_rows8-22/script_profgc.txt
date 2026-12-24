@@ -1,0 +1,6 @@
+compile
+!package work
+proftest
+!exit
+prof:go(work::proftest:junk(30000,_), infinite, all, call)
+quit

@@ -241,6 +241,56 @@ minutes, the queries from `M6_CACHE` about 12. `M6_INJECT=local|lifo|
 nowake|oldwait` makes one fault. A long runner, not in the suite:
 docs/multi_pe.md 5, M6.
 
+S5's re-request (2026-12-23, ported from `ref/native/src/pe.rs`): a
+foster parent that a supply leaves still at left <= 0 asks its shoen
+again (HELD-SOURCE step, VPIM `f_SupplyFPResource_Sub`; the test OURS).
+
+    M5_CACHE=SLIM pypy3 ref/pimm/s5_far.py LINK.pkl [--k K] [--inject old]
+
+boots PIMOS on 2 PEs, compiles `ref/native/far.kl1` and types
+`far:count(100000, X)@node(1).` twice: with the scheduler (below) it
+must answer `X ={1,100000}`; under `PE_NATIVE_INJECT=no_consume` it must
+answer too, with PE 1 asking again (twice, OBSERVED): since the slit
+check a chain ends at its resource share and never overshoots a supply
+unit, so the S5 arm is met only without it (ref/native/demo.py's
+far_no_consume step is the same guard). `--inject old` (the arm removed
+in a private copy), OBSERVED 2026-12-24: 2 FAIL lines, both in the
+no_consume run (`answer ... not in the window`, `PE 1 never asked
+again`); the run with the scheduler still answers. About 30 s under
+pypy3; opt-in, not in the suite.
+
+The scheduler (2026-12-24, rows 9, 20, 21 of
+`docs/native_full_support.md`, ported from `ref/native/src/sched.rs`;
+`pimm_pe.py` "The scheduler" has the sources and labels): on a PE the
+ready queue is PIM/m's 256-entry LIFO priority goal stack, every
+execute counts against the goal's shoen chain and the goal is pushed
+back at the PE's share (half the least resource left, OURS), a shoen's
+initial goal is queued at creation at its maximum and parked while it
+is dormant, `calculate_priority_*` and `current_priority` read the
+current goal's priority and its shoen's range, `%throw_goal` carries
+them (fields 3, 4, 9), and an unbound `@priority` waits. The inbox
+bell is the native System's under threads only (none here, as in its
+deterministic mode). `PE_NATIVE_INJECT=no_prio,no_consume` turns the
+rules off in both emulators; one `pimm.Machine` has none of it.
+`pimm.py` and `pimm_gc.py` gain only guarded hooks (`Machine.prio`,
+None on one machine and in every checkpoint; `Collector.goal_roots`).
+
+    M5_CACHE=SLIM pypy3 ref/pimm/sched_pe.py LINK.pkl [--n N ...]
+
+types demo.py's `sched` goals (ref/native/sched.kl1) at the Listener on
+2 and 4 PEs and judges the answers as demo.py does. OBSERVED
+2026-12-24: PASS; native's System (`m_native.py sched_pe`, the
+deterministic mode) prints the same lines but the seconds. Injections
+(N=2), OBSERVED, the same on both emulators: `no_consume` 1 FAIL line
+(r21 answer: `R=[x(100000),...,terminated,aborted]`); `no_prio` 4 (r20
+answer `R=[resource_added,started,terminated]`, r9 and r9low no answer,
+stop `refused: enqueue_goal_with_priority (6, ..)`). About 20 s under
+pypy3; opt-in, not in the suite.
+
+With the scheduler the rungs' pins moved (counts only, the schedule):
+see `docs/multicore_demo.md` "The deterministic mode after rows 9, 20,
+21".
+
     python3 ref/pimm/test_jtoa.py
 
 runs module `jis_to_ascii` from the image against an oracle built from
