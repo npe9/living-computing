@@ -13495,6 +13495,15 @@ run "IBOX-5 routine 1260 TEST 3 (interruption), bit-exact (jb_ax5b PDF pp.24-25)
 run "IBOX-5 routine 1260 TEST 3 when the system interrupts, ON THE MODEL (I6033)" ./run_program.sh ../decks/ax5b_160_test3_interrupt.strap StretchAx5b160T3Tb \
     PC=1410 "SEN:712=0" "I6035:6562=0x0670a4000669c301" "MASK:12=0xfffff00000000000" STEPS=2000000
 
+# ---- jb_ax5b routine 1260, TEST 4 (2026-12-24) ----
+# A one, then a zero, in every indicator a program can store (20-63), PDF
+# pp.26-37; 26 and 27, which no index field reaches, by executing what comes
+# back.  Passed on the functional emulator, not yet run on the Bluespec model,
+# so no CYCLES is pinned.  INJECTION RECORD: the verify script's header.
+run "IBOX-5 routine 1260 TEST 4 (indicator bits), bit-exact (jb_ax5b PDF pp.26-37)" python3 verify_ax5b_160_test4_indicators_listing.py
+run "IBOX-5 routine 1260 TEST 4 indicators 20-63 set and cleared, ON THE MODEL (I6044)" ./run_program.sh ../decks/ax5b_160_test4_indicators.strap StretchAx5b160T4Tb \
+    PC=1410 "SEN:712=0" "I60DMP:9921=0xffffff8000000000" "MASK:12=0xfffff00000000000" STEPS=2000000
+
 # ---- THE IA REGISTER IS 18 BITS (2026-11-19) ----
 # Reference Manual printed p.35 (PDF p.38): "Bits 0-17 of location 2 form
 # the interruption address register"; printed p.34 (PDF p.37): bit
