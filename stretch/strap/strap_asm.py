@@ -5670,9 +5670,14 @@ def _dd_binary_mode(field, length, dds_text, mode, symtab, lineno=None):
 
     CHOSEN, as the host STRAP II does (strap/strap2 dnum.py final()): S
     bits above the byte size are dropped, and "-0" keeps its minus sign.
+    DERIVED (2026-12-23) from the p.15 sentences above: the sign byte
+    being the low-order byte of what is placed, a field shorter than the
+    byte size keeps the sign byte's low bits, so DD(B,4,8),-5 is 1000 and
+    DD(B,2,4),-5 loses its sign.  It was refused before.
     REFUSED: a byte size outside 1-8 for B (the host's message 37 is
-    "BYTE SIZE GREATER THAN 8"), a field shorter than its sign byte, and what parse_dd_literal refuses, a
-    fraction among it ((Fn) is not implemented).
+    "BYTE SIZE GREATER THAN 8"; no page gives a written 0), and what
+    parse_dd_literal refuses, a fraction among it ((Fn) is not
+    implemented) and E under a radix (p.29).
     """
     field, sbits = _dd_split_sign_byte(field)
     v = parse_dd_literal(field, lineno, None)
@@ -5683,9 +5688,6 @@ def _dd_binary_mode(field, length, dds_text, mode, symtab, lineno=None):
         eval_expr(bs_expr, symtab, 0, lineno=lineno)
     if not 1 <= bs <= 8:
         raise AssemblerError(f"DD(B) byte size {bs} is not 1-8", lineno)
-    if bs > length:
-        raise AssemblerError(f"DD(B) field of {length} bits is smaller than "
-                             f"its {bs}-bit sign byte", lineno)
     if _DD_MINUS.match(field):
         sbits |= 1 << (min(bs, 4) - 1)
     return ((abs(v) << bs) | (sbits & ((1 << bs) - 1))) & ((1 << length) - 1)

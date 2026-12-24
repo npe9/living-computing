@@ -1171,7 +1171,22 @@ until one has.
       any radix stays refused (p.29).
       `tests/check_dd_s_suffix_radix_n.py`, 58 of 58, with a sweep of
       2,258 statements both assemblers take and none differing; fourteen
-      injections, each caught.  No deck's image moved (916 hashed).
+      injections, each caught.  No deck's image moved (916 decks: 882
+      images, and 34 refusals with the same message).
+    - ~~A `DD(B)` field shorter than its byte size: refused by strap_asm, a
+      bare `ValueError` in the host STRAP II.~~ **Fixed 2026-12-23** in
+      both.  C28-6129 printed p.15 (PDF 19) makes the sign byte "the low
+      order byte of the converted number", aligns the unit position with
+      the field's rightmost bit and discards the high-order bits, so
+      (DERIVED) the field keeps the sign byte's low bits: `DD(B,4,8),-5`
+      is 1000.  A written byte size 0 is refused by both; the host says so
+      by not writing the deck (`dnum.py` `NotPrinted`), with no message
+      number, since no page gives one.  The host's E under a radix stays:
+      it is what C22-6729's chart draws (p.109).  `docs/NEXT.md` has both.
+      `tests/check_dd_binary_mode.py`, 55 of 55 (sweep 3,024, none differing);
+      fourteen injections, each caught.  No deck's image moved under
+      either (916 decks: 882 images under strap_asm, 879 under the host,
+      the rest refused with the same message).
     - ~~A blanked name breaks the moment anything follows it
       (`CB,2,K REPET.32` refused, "undefined symbol 'K'").~~
       **Fixed.** Same rule as the radix blank: C22-6729 printed p.20,

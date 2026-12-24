@@ -1679,10 +1679,20 @@ steps" item 10.  STILL OPEN, small:
     format; strap_asm takes it.  C22-6729's MQDD chart (p.98 Box 7) looks
     for the parenthesis first, so whether STRAP II itself took the printed
     form is OPEN.
-  - The host STRAP II raises a bare `ValueError` (negative shift count)
-    on a `DD(B)` whose field is shorter than its byte size, or whose byte
-    size is 0 with a minus; no message.  It also takes E under a radix
-    entry mode (`(8)DD(B,16,4),12E1`), which p.29 forbids.
+  - ~~The host STRAP II's bare `ValueError` on a `DD(B)` whose field is
+    shorter than its byte size.~~ Fixed 2026-12-23, in both assemblers:
+    p.15's rule covers it (DERIVED; `check_dd_binary_mode.py`'s header).
+  - OPEN: what a WRITTEN byte size 0 means on a `DD(B)`, and which message
+    it gets.  C28-6129 p.16 treats a 7030 statement's byte size "modulo
+    8", p.29 makes an omitted one 1, and neither speaks of a DD's written
+    0.  Both assemblers refuse it, the host by not writing the deck, with
+    no message number (it raised `ValueError` on a minus and compiled no
+    sign byte on a plus).
+  - NOT A HOST BUG: the host takes E under a radix (`(8)DD(B,16,4),12E1`
+    is 12 octal times ten).  C28-6129 p.29 tells the programmer not to,
+    but STRAP II's own chart does it with no error box (C22-6729 p.109,
+    DNUM Boxes 24, 27, 28), and the host models the program.  strap_asm
+    goes on refusing it.
 
 ## BUCHHOLZ APPENDIX B: WHAT THE WORKED PROGRAMS FOUND -- 2026-11-15
 
