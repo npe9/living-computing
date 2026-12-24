@@ -233,7 +233,7 @@ each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
 | `cn` | this node and the node count (`utils/cn.kl1`) | works: `Current node = 0`, `Number of node = N` (basic1) |
 | `gc`, `seqgc` | garbage collection on every node (e-shutil.tex:23-38) | works, prints nothing (shell2) |
 | `rs`, `ts`, `rsall`, `tsall` | the resource tree and the task tree (e-shutil.tex:53-100) | works; each ends with `OK?`, so type an empty line after it (shell2) |
-| `who` | who is logged in (e-shutil.tex:117) | works: `pimos: 0 20-May-1993 00:00:30 ... pmpsi local` (sh_11) |
+| `who` | who is logged in (e-shutil.tex:117) | works: `pimos:  0  24-Dec-2026  01:57:27  0  0  pmpsi  local` (the login's day and time, on the wall clock since 2026-12-24: rows11-44 clock; before it, `20-May-1993 00:00:30`, sh_11) |
 | `ls`, `ls("pattern")` | files in the directory (e-shutil.tex:274-280) | `ls` works and lists the home directory (basic1). `ls("*.kl1")` **stops the run**: `FepError ... [237, ...]` (shell1_lswild). OURS: only the `*.*` listing is served (`fep.py`:578-583) |
 | `cat <= file("F")` | copies its input to its output (e-shutil.tex:152) | works on a home file (shell1a) |
 | `cat => file("F")` | the same, into a file | **stops the run**: `FepError ... [202, ...]` (sh_3). OURS: the stand-in writes no user file |
@@ -246,7 +246,7 @@ each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
 | `varchk` | checks a source file's variables (e-shutil.tex:312-370) | works: `varchk`, `where`, `!exit` checked `where.kl1` (varchk) |
 | `exception`, `exception(N)` | ICOT's exception test menu (`utils/exception.kl1`) | 9, 10 and 11 are reported (see "Errors"); 5 (zero division) is reported and the job aborted (since 2026-12-23, rows3-4 exc5); 13 (merger deadlock) is not reported, and the console waits until you press Control-C, which lists the job `stopped` (rows3-4 exc) |
 | `prof:go(G)`, `prof:go(G, Interval, Threshold, call \| susp)` | the profiler (`utils/prof.kl1`, e-shutil `usage(prof)`) | works (since 2026-12-23, rows8-22 prof1-prof3, profgc): a ranking per interval, `Ranking/Red/Susp/Node/Type/Depth`, then the totals. `prof:go(work::proftest:cnt(1000,_), infinite, all, call)` ranks `c/ 3` first with 1001 reductions, `1005 reductions` in all; a goal sent with `@node(2)` shows Node 2; a waiting body built-in shows as `unknown <= firm::D-Code`. Give the goal with its package (`work::`). The interval needs goal switches: a single tail-recursive loop gives one ranking at the end (the timer is looked at only when a goal is taken) |
-| `versions`, `console` | held source with a public `go/0` (`utils/versions.kl1`, `utils/console.kl1`) | `Module not found !! ( versions:go )` (basic1), `Predicate not found !! ( console:go )` (sh_24): not usable in the loaded system |
+| `ipl_versions`, `show_console` | the IPL files' versions (e-version.tex:63-68); show the system console (`utils/versions.kl1`, `utils/console.kl1`: the commands are the module names, not the file names) | `ipl_versions` works: each IPL file, `>sys>csp>PIMOS.DIR>pimm_kernel360E.sav`, and its comment, `PIMM KERNEL     :3.600:25-Nov-93` (PIMOS's own record, `fep_sv.kl1`:311-315). `show_console` prints `Type         : show_console` and the job is aborted: **HELD behaviour**, PIMOS takes `show_console` only from a task of uid 0 (`kernel/task/raisehdl.kl1`:135-141) and this console logs in as `pimos`, uid 101; for uid 0 it does nothing (`init.kl1`:309-311). Guarded by `shell_check.py` case `versions` (rows11-44) |
 | `exit` | ends the shell (e-shell.tex:325-327) | not tried at the top-level shell |
 
 ### Parallelism
@@ -457,13 +457,13 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 |---|---|
 | `help.`, `commands.`, `help(debug).` | work; list the help topics, and the debug commands (lis_rem2) |
 | variable bindings | printed after each goal, e.g. ` L =[{0,4},{1,4},{2,4},{3,4}]`. Deep or long terms are cut off at depth 4 and length 10: `print_depth(3).` then `A = f(g(h(i(j)))).` printed `A = f(g( & ))`. Raise them with `print_depth(20).` and `print_length(100).` |
-| `statistics.`, `nostatistics.` | work. The `msec` figure is not wall time; it stays near 0 (OURS clock, `docs/multicore_demo.md` "The Listener's msec is not wall time") |
+| `statistics.`, `nostatistics.` | work. Since 2026-12-24 the `msec` figure is elapsed time: a goal that waits 1.5 s on a timer prints `1510 msec` (rows11-44 clock; the wall clock, see "Timers"). With `--det` or `--sim-clock` it is the instruction-counted clock and stays near 0 |
 | `history.`, `2.` (event number) | work; `2.` runs event 2 again (lis_event2) |
 | `!!.`, `!2.` | **stops the run**: `FepError ... [114, ...]` (lis_event2, lis_bang2). OURS, no `ungetb` |
 | `remember.`, `value.`, `forget.` | work; remembered variables are marked `^X` (lis_rem2) |
 | `list.` | asks `(^X,^Y )?` and reads your next line as the answer; an empty line leaves it (lis_rem2) |
 | `last_error.` | shows the last error again and waits at ` !! Exception[1.2]:`; an empty line leaves it (lis_lasterr). Typed goals there give `Command not found` (err2) |
-| `date.` | `20-May-1993 Thursday 00:00:31`. OURS: the stand-in's clock is fixed at that date (`ref/pimm/fep.py`:242-251) |
+| `date.` | today's date, weekday and local time, e.g. `24-Dec-2026 Thursday 01:57:37` (since 2026-12-24, rows11-44 clock: the wall clock). With `--det` or `--sim-clock`: `20-May-1993 Thursday 00:00:31`, the day PIMOS was booted with |
 | `pwd.`, `environment.`, `info(where).` | work |
 | `listing("*.kl1", F).` | **stops the run** (lis_ls), as `ls("*.kl1")` |
 | `inspect(T).` | works: the inspector prompt `f(a,[1,2],"str")>`; `me` shows the elements, a number goes down, `up`, `exit` (lis_insp) |
@@ -594,7 +594,7 @@ e-iores.tex, e-ioctrl.tex; OBSERVED io1-io5, wm_*, fm_*, dm_*):
 
 | Device | Works | Stops the run |
 |---|---|---|
-| timer | `get_date_time` (`normal(33742,31507)`: day 33742 is 20-May-1993, the stand-in's clock), `get_count`, `where`, `get_time_unit`, `set_time_unit`, `on_after`, `on_at`, `reset/1`; `timer_utility:*` | |
+| timer | `get_date_time` (today: `R ={46013,7049136,"24-Dec-2026","01:57:29"}` from `clk:now(R)`), `get_count`, `where`, `get_time_unit`, `set_time_unit`, `on_after` and `on_at` (they take real time: `on_after(3000, _)` wakes after 3 s), `reset/1`; `timer_utility:*` (`get_date_string`, `get_time_string`). See "The clock" below | |
 | file (read) | `open(F, read(R))`, `pathname`, `attributes`, `getb`, `end_of_file`, `prompt`, `ungetb`; `abnormal` for a missing file | open for write, `unload:do` (request 202) |
 | directory | `listing("*.*", L)` | `pathname` (221), `listing("*.kl1")` (237), `delete`, `undelete`, `deleted`, `purge`, `expunge` |
 | window | `create`, `activate`, `set_title`, `putb`, `flush`, `deactivate`, `show`, `set_position(at(X,Y))`, `reshape`, `set_font`, `prompt`; `buffer:interaction_filter` | `beep`, `clear`, `hide`, `select_buffer`, `set_size`, `get_title`, `get_char_size`, `get_position`, `get_font`, `get_buffer_name` |
@@ -603,6 +603,20 @@ e-iores.tex, e-ioctrl.tex; OBSERVED io1-io5, wm_*, fm_*, dm_*):
 A window's output comes to the one console (OURS). The pure-KL1
 utilities work: `buffer:character_pool`, `variable:pool2`,
 `variable:wrap` / `unwrap` (io1).
+
+**The clock** (since 2026-12-24, `native_full_support.md` row 11).
+At `--shell` the machine's system timer reads the wall clock (OURS,
+`ref/native/src/clock.rs`), so PIMOS's own date and time arithmetic
+(HELD, `server/fep/timer/timeSdvc.kl1`) gives today's date and the
+local time: `date.`, `who`, a timer's `get_date_time`, and
+`timer_utility:get_date_string` agree with your computer. Timer counts
+advance in real milliseconds; an alarm (`on_after`, `on_at`) waits for
+its time, and the Listener's `msec` is elapsed time. `--sim-clock` (and
+`--det`) keep the instruction-counted clock, the same on every run, on
+which PIMOS's date is 20-May-1993. Not followed: a daylight-saving
+change during the session. Control-C pressed while every PE waits on an
+alarm takes effect when the alarm is due. Guarded by `shell_check.py`
+case `clock` (`docs/shell_probe_2026-12-24_rows11-44/`).
 
 ### Atoms, modules and the compiler
 
@@ -615,8 +629,16 @@ OBSERVED pg1, mac1, cp1, cp2, bc1, bc2:
 - `module_table:cache_table` answers `get_default_package`,
   `get_package_info`, `get_module`, `get_code`, `get_all_modules`;
   `module_table:dynamic_link(work::pgtest, sq, {7, Y})` binds Y to 49 (pg1: `sq7(49)`).
-  Defining a package from a program is refused or lost
-  (`protection_violation`; cause open, row 37).
+  Defining a package: `package:define(pgpk2, work, 493, A)` gives
+  `A = normal`, and `get_all_packages` then lists
+  `pgpk2(normal(work),normal({{101,1},493}))` (owner `pimos`).
+  `define_package` and `remove_package` on the module table give
+  `protection_violation`: **HELD behaviour**, only `super_pimos` may
+  (e-proginfo.tex:148-155; the package pool is `8#775` owned by
+  `super_pimos`, `server/module/mod_dvc.kl1`:24-26;
+  `package:define` goes through `privilege:execute`,
+  `server/module/package.kl1`). Guarded by `shell_check.py` case
+  `package` (rows11-44).
 - `compile:compile(["sq2"], O1, O2, S)` and `relink:package` work from a
   program. At the shell, `compile(["sq2"])` needs
   `setenv task:package = work` first (the shell's package is `pimos`,
@@ -657,14 +679,26 @@ A blank line after each command keeps a script in step.
   `monitored_terms`, `exit` (li).
 - **Stop the run:** `cd.` and `con(h)` (lc, ld: a directory's
   pathname); `deleted.`, `delete`, `undelete`, `purge`, `expunge`;
-  `Module!Local` calls, e.g. `shtest!c(3, 0, X).`
-  (`module_offset_to_code`, lis_local); `paragraph.` (lg). (`out(O).`
+  `paragraph.` (lg). (`out(O).`
   when `O` is already bound, e.g. remembered from an earlier goal,
   stopped the run too, lb3; since 2026-12-23 it reports
   `Illegal merger input>`, see "Errors".)
-- Do not work: the calculator (`calculator.`) answers
-  `Illegal input!!` to everything, even the manual's own example
-  (calc2); `monitor(S, Name)` shows nothing (no window); `cd(O, ">sys")`
+- `Module!Local` calls a local predicate (since 2026-12-24, rows11-44
+  local): `lcl!c(3, 0, X).` gives `X = 3`, `work::lcl!e(2, 3, X).`
+  `X = 6`; a public one answers `Public predicate>> lcl: go/ 1`, a
+  missing one `Nonexistent local predicate>> lcl: nothere/ 1` (HELD
+  Listener; the built-in `module_offset_to_code` is new in
+  `ref/native`).
+- The calculator (`calculator.`) starts, `?` prints its help and an
+  empty line leaves it, but it answers `Illegal input!!` to every
+  expression, even the manual's own example: **HELD behaviour of this
+  PIMOS**. The calculator (`debugger/listener/com_util.kl1`:98-138)
+  accepts only `(true, Ans = N)` from the macro expander, and the loaded
+  expander gives `Ans = N` (its `makeUpGoals` drops the empty
+  pre-instruction vector, `library/compiler/driver.kl1` `flatten`;
+  shown at the Listener in rows11-44 calc). Guarded by `shell_check.py`
+  case `calc`.
+- Do not work: `monitor(S, Name)` shows nothing (no window); `cd(O, ">sys")`
   gives `>sys not found !!` (lb4); `display_variables(O, M)` with M
   unbound waits for ever (la).
 
@@ -687,15 +721,19 @@ OBSERVED sy1, sy2, sys1, tune_*:
 
 ## Checking that it works, without typing
 
-`ref/native/shell_check.py` types eight sessions as a person would,
+`ref/native/shell_check.py` types thirteen sessions as a person would,
 Control-C included, and checks PIMOS's answers: the Listener's
 exception reports and ` ?? Interruption`, a shell job's error and
 stop, undefined modules and merger inputs, jobs and goals on other
-nodes, the Listener's trace and spy, the primer's pipe, `shutdown`, and the profiler's counts
-(`docs/native_full_support.md` rows 2, 3, 4, 7, 8, 13, 14, 22, 23, 45). It
+nodes, the Listener's trace and spy, the primer's pipe, `shutdown`, the profiler's counts,
+the clock, `Module!Local`, `ipl_versions`, packages and the calculator
+(`docs/native_full_support.md` rows 2, 3, 4, 7, 8, 11, 12, 13, 14, 22,
+23, 37, 43, 44, 45). It
 prints one line per session (`lis PASS`, `shell PASS`, `undef PASS`,
-`node PASS`, `trace PASS`, `pipe PASS`, `shutdown PASS`, `prof PASS`)
-and takes a few minutes on 4 threads; `--case prof` runs one:
+`node PASS`, `trace PASS`, `pipe PASS`, `shutdown PASS`, `prof PASS`,
+`clock PASS`, `local PASS`, `versions PASS`, `package PASS`,
+`calc PASS`) and takes a few minutes on 4 threads; `--case prof` runs
+one:
 
     python3 ref/native/shell_check.py
 

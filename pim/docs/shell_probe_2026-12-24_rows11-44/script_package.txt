@@ -1,0 +1,15 @@
+<wait Shell>> 120>
+listener
+<wait [1] 120>
+print_depth(20).
+print_length(60).
+package:define(pgpk2, work, 493, A).
+<wait A = 60>
+module_table:cache_table(M), M=[get_super_package(pgpk2,S), get_package_info(pgpk2,I), get_all_packages(L), remove_package(pgpk2,R)].
+<wait R = 60>
+module_table:cache_table(M), M=[define_package(pgpk3, work, 493, S)].
+<wait pgpk3,work 60>
+<sleep 2>
+exit.
+<wait Shell>> 60>
+quit

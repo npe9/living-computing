@@ -1,0 +1,50 @@
+% clk: the clock at the Listener (OURS test module, 2026-12-24, row 11
+% of docs/native_full_support.md).
+%   now(R)       a timer device's get_date_time (HELD, e-ioctrl.tex
+%                843-986), with the day and time as timer_utility
+%                prints them (e-ioutltim.tex 55-140)
+%   after(Ms, R) an on_after alarm of Ms msec: the timer's counts before
+%                and after it, and in_time if Ms =< elapsed < Ms + 1000
+%   days(R)      the day count from the system timer by the timer
+%                server's own arithmetic (server/fep/timer/timeSdvc.kl1
+%                get_date_time/5, adjust_day_time/5: timer_calc, then
+%                bignum:divide by a day), added to 33742, fep.py's DATE
+:- with_macro pimos.
+:- module clk.
+:- public now/1, after/2, days/1.
+
+timer(T) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [timer(normal(TR, _, _))], TR = [create(normal(T, _, _))].
+
+now(R) :- true |
+    timer(T), T = [get_date_time(normal(D, Tm))], now1(D, Tm, R).
+now1(D, Tm, R) :- wait(D), wait(Tm) |
+    timer_utility:get_date_string(D, S1),
+    timer_utility:get_time_string(Tm, S2),
+    R = {D, Tm, S1, S2}.
+
+after(Ms, R) :- true |
+    timer(T), T = [get_count(normal(C0))|T1], after1(Ms, C0, T1, R).
+after1(Ms, C0, T, R) :- wait(C0) |
+    T = [on_after(Ms, A)|T1], after2(Ms, A, C0, T1, R).
+after2(Ms, normal(W), C0, T, R) :- wait(W) |
+    T = [get_count(normal(C2))], after3(Ms, C0, C2, R).
+otherwise.
+after2(_, X, _, T, R) :- true | T = [], R = [abnormal(X)].
+after3(Ms, C0, C2, R) :- wait(C2) |
+    D := C2 - C0, judge(Ms, D, J), R = [from(C0), to(C2), elapsed(D), J].
+judge(Ms, D, J) :- D >= Ms, D < Ms + 1000 | J = in_time.
+otherwise.
+judge(_, _, J) :- true | J = not_in_time.
+
+days(R) :- system_timer(U, L) |
+    timer_calc:dbl_to_bignum(U, L, N),
+    timer_calc:trans({mdlib#system_timer_unit, N}, {msec, M}),
+    timer_calc:a_day({msec, Day}),
+    days1(M, Day, R).
+days1(M, Day, R) :- wait(M), wait(Day) |
+    bignum:construct('+', Day, DB), bignum:construct('+', M, MB),
+    bignum:divide(MB, DB, Q, _),
+    bignum:add(33742, Q, Date),
+    R = {days, Date}.

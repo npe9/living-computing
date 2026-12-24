@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shell_check.py: rows 2, 3, 4, 7, 8, 13, 14, 22, 23 and 45 of docs/native_full_support.md, checked
+"""shell_check.py: rows 2, 3, 4, 7, 8, 11, 12, 13, 14, 22, 23, 37, 43, 44 and 45 of docs/native_full_support.md, checked
 at PIMOS's console (demo.py --shell) on ref/native.
 
 Usage (from pim/):
@@ -165,6 +165,45 @@ the patch reversed and the file compared with its copy):
           stops ('KeyError ... a memory cell never written') in the
           junk/2 profile: 15 FAIL, from mk/ 2 on.
 
+Rows 11, 12, 37, 43 and 44 (2026-12-24; docs/shell_probe_2026-12-24_rows11-44/,
+whose README has the held sources):
+  clock    row 11, at the Listener with clk.kl1: a timer's get_date_time
+           is today (PIMOS's day count and timer_utility's string,
+           computed here from the host's date), on_after(3000) and
+           on_after(1500) wake in time (judged in KL1: elapsed within
+           [Ms, Ms + 1000)), `statistics` prints msec, clk:days (the
+           timer server's bignum arithmetic on the system timer) gives
+           today's count, `date.` today and its weekday, `who` today.
+  local    row 43, lcl.kl1: lcl!c(3, 0, X) X = 3, lcl!d, lcl!e(6, 7, X)
+           42, work::lcl!e 6; a public predicate `Public predicate>>`, a
+           missing one `Nonexistent local predicate>>`, lcl:e (local)
+           `Local predicate>>`.
+  versions row 12: ipl_versions lists the IPL files and comments;
+           show_console is refused for this user (HELD: Type :
+           show_console, the job aborted); cn answers.
+  package  row 37: package:define gives normal and the package is
+           listed with owner {101,1}; define_package and remove_package
+           give protection_violation (HELD, super_pimos only).
+  calc     row 44: the calculator answers Illegal input!! to 10, 1+2 and
+           the manual's example (HELD); `?` helps; makeUpGoals drops an
+           empty pre-instruction vector and keeps a non-empty one.
+  Injections, OBSERVED (2026-12-24, N = 4, restored with cp, cmp same):
+  nohandler instr.rs handler table without module_offset_to_code: local
+           FAIL, all 8 checks (the run stops at lcl!c).
+  minus1   instr.rs code = module + offset - 1: local FAIL, 7 of 8 (not
+           'X = d'): lcl!c lands in go/1, `Exception> arity_mismatch`.
+  noclock  clock.rs wall_ticks always None: clock FAIL, all 8 (date
+           33742; the 3 s alarm never wakes, the clock not moving).
+  nowait   machine.rs alarm_skip neither waits nor moves the clock:
+           clock FAIL from ',in_time]' on (the run stops: 100 alarms in
+           a row).
+  nodays   ref/pimm/fep.py 304 answers the fixed DATE: clock FAIL at the
+           4 date checks only (now, its string, date., who).
+  ces1     instr.rs change_element_size refuses 1: clock FAIL at
+           'R = days(..)' and the 2 checks after it (range_overflow in
+           bignum:shift_right/7).
+  Rows 12, 37 and 44 changed nothing: their cases guard held behaviour.
+
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
 docs/shell_probe_2026-12-23_rows3-4/run.sh and
@@ -185,11 +224,33 @@ WHERE = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23', 'where.kl1')
 UMTEST = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23_rows3-4', 'umtest.kl1')
 PROFTEST = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23_rows8-22', 'proftest.kl1')
 CASE_FILE = {'undef': UMTEST, 'prof': PROFTEST}
+# rows 11-44 (2026-12-24)
+R1144 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-24_rows11-44')
+CASE_FILE.update(clock=os.path.join(R1144, 'clk.kl1'), local=os.path.join(R1144, 'lcl.kl1'))
 # a heap limit low enough for junk/2 to make the PEs collect (prof)
 CASE_ARGS = {'prof': ['--heap', '4000000']}
 
 COMPILE_WHERE = ['compile', '!package work', 'klicshim', 'where', '!exit',
                  '<wait COMPILE> 300>']
+
+
+def _today():
+    """the clock case's expected day: PIMOS's day count (days from
+    01-Jan-1901, utility/timer/date.kl1) and timer_utility's string"""
+    import datetime
+    d = datetime.date.today()
+    mon = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[d.month - 1]
+    day = 'Monday Tuesday Wednesday Thursday Friday Saturday Sunday'.split()[d.weekday()]
+    return (d - datetime.date(1901, 1, 1)).days, '%02d-%s-%04d' % (d.day, mon, d.year), day
+
+
+TODAY, TODAY_S, TODAY_W = _today()
+
+
+def compile_listener(mod):
+    return ['<wait Shell>> 120>', 'compile', '!package work', mod, '!exit',
+            '<wait COMPILE> 300>', 'listener', '<wait [1] 120>',
+            'default_package(work).', '<wait [2] 60>']
 
 CASES = {
     'lis': (COMPILE_WHERE + [
@@ -447,6 +508,77 @@ CASES = {
               ',terminated,',
               'info({0,0},1,0,[{w4/ 2,1,0}]),profiling_rejected,info({1,0},1,0,',
               '1: proftest: cnt(1000,X)', '1005 reductions', 'X = 1000']),
+    'clock': (compile_listener('clk') + [
+        'clk:now(R).', '<wait R = 60>',
+        'clk:after(3000, R).', '<wait time] 60>',
+        'statistics.', '<sleep 2>',
+        'clk:after(1500, R).', '<wait msec 60>',
+        'nostatistics.', '<sleep 2>',
+        'clk:days(R).', '<wait days 60>',
+        'date.', '<wait day 60>',
+        'exit.', '<wait Shell>> 60>',
+        'who', '<wait local 60>',
+        'quit'],
+        ['R ={%d,' % TODAY, '"%s"' % TODAY_S,
+         ',in_time]', ',in_time]', ' msec',
+         'R = days(%d)' % TODAY,
+         '%s %s' % (TODAY_S, TODAY_W),
+         'pimos:  0  %s' % TODAY_S]),
+    'local': (compile_listener('lcl') + [
+        'lcl!c(3, 0, X).', '<wait X = 60>',
+        'lcl!d(X).', '<wait X = 60>',
+        'lcl!e(6, 7, X).', '<wait X = 60>',
+        'lcl!go(X).', '<wait Public 60>',
+        'lcl!nothere(X).', '<wait Nonexistent 60>',
+        'work::lcl!e(2, 3, X).', '<wait X = 60>',
+        'lcl:e(2, 3, X).', '<wait Local 60>',
+        'X = ok.', '<wait X = ok 60>',
+        'exit.', '<wait Shell>> 60>', 'quit'],
+        ['X = 3', 'X = d', 'X = 42',
+         'Public predicate>> lcl: go/ 1',
+         'Nonexistent local predicate>> lcl: nothere/ 1',
+         'X = 6', 'Local predicate>> lcl: e/ 3', 'X = ok']),
+    'versions': (['<wait Shell>> 120>',
+                  'ipl_versions', '<wait KERNEL 60>',
+                  'show_console', '<wait aborted 60>',
+                  'cn', '<wait Number 60>', 'quit'],
+                 ['>sys>csp>PIMOS.DIR>pimm_patch_lis360E.sav',
+                  '    PIMM KERNEL     :3.600:25-Nov-93',
+                  'Type         : show_console', 'aborted',
+                  'Number of node']),
+    'package': (['<wait Shell>> 120>', 'listener', '<wait [1] 120>',
+                 'print_depth(20).', 'print_length(60).',
+                 'package:define(pgpk2, work, 493, A).', '<wait A = 60>',
+                 'module_table:cache_table(M), M=[get_super_package(pgpk2,S), '
+                 'get_package_info(pgpk2,I), get_all_packages(L), remove_package(pgpk2,R)].',
+                 '<wait R = 60>',
+                 'module_table:cache_table(M), M=[define_package(pgpk3, work, 493, S)].',
+                 '<wait pgpk3,work 60>', '<sleep 2>',
+                 'exit.', '<wait Shell>> 60>', 'quit'],
+                ['A = normal',
+                 'pgpk2(normal(work),normal({{101,1},493}))',
+                 'get_super_package(pgpk2,normal(work))',
+                 'remove_package(pgpk2,protection_violation)',
+                 'define_package(pgpk3,work,493,protection_violation)']),
+    'calc': (['<wait Shell>> 120>', 'listener', '<wait [1] 120>',
+              'calculator.', '<wait Calculator 60>',
+              '10', '<sleep 3>', '1+2', '<sleep 3>',
+              "(10+2'100)+16'FF/3>>8'7", '<sleep 3>',
+              '?', '<wait CR 60>', '', '<wait [2] 60>',
+              'print_depth(20).', '<sleep 2>',
+              "kl1cmp_macro_driver:makeUpGoals(non_macro, vector({atom(','), "
+              'vector({vector({})}), vector({atom(=),variable("Ans"),integer(10)})}), G).',
+              '<wait G = 60>',
+              "kl1cmp_macro_driver:makeUpGoals(non_macro, vector({atom(','), "
+              'vector({vector({atom(a)})}), vector({atom(=),variable("Ans"),integer(10)})}), G).',
+              '<wait G = 60>',
+              'exit.', '<wait Shell>> 60>', 'quit'],
+             ['>Hexa Calculator(? for help)',
+              # (a check may not start with '!': that is a 'not between')
+              ' >Illegal input!!', ' >Illegal input!!', ' >Illegal input!!',
+              ' Enter mathematical expression.', '[2]',
+              'G = vector({atom( =),variable("Ans"),integer(10)})',
+              "G = vector({atom((',')),vector({vector({atom(a)})})"]),
 }
 
 

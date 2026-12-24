@@ -1,0 +1,24 @@
+<wait Shell>> 120>
+listener
+<wait [1] 120>
+calculator.
+<wait Calculator 60>
+10
+<sleep 3>
+1+2
+<sleep 3>
+(10+2'100)+16'FF/3>>8'7
+<sleep 3>
+?
+<wait CR 60>
+
+<wait [2] 60>
+print_depth(20).
+<sleep 2>
+kl1cmp_macro_driver:makeUpGoals(non_macro, vector({atom(','), vector({vector({})}), vector({atom(=),variable("Ans"),integer(10)})}), G).
+<wait G = 60>
+kl1cmp_macro_driver:makeUpGoals(non_macro, vector({atom(','), vector({vector({atom(a)})}), vector({atom(=),variable("Ans"),integer(10)})}), G).
+<wait G = 60>
+exit.
+<wait Shell>> 60>
+quit
