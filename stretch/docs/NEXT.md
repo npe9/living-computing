@@ -1664,19 +1664,19 @@ printed p.15 (which prints `DD(DU, 12, 4),12` as `000000010010`) and
 printed pp.29-30.  Record: `tests/check_dd_decimal_mode.py`'s header and
 `strap/README.md` "Next steps" item 10.
 
-## `strap_asm` WRITES A `DD(B)` ENTRY WITH NO SIGN BYTE -- open, found 2026-11-23
+## `strap_asm` WRITES A `DD(B)` ENTRY WITH NO SIGN BYTE -- fixed 2026-12-23
 
-`DD(B,16,4),-5` is `FFFB` under strap_asm, a two's complement, which is
-not a 7030 number form; STRAP II gives `0058`.  C28-6129 printed p.15:
-in use mode B "The sign byte is the low order byte of the converted
-number, equal in size to the byte size specified in the dds", and the
-sign bit's place for a byte size under 4 is printed p.29's table (S1,
-S2, S4, S10).  Found fixing the decimal modes (the entry above), which
-left mode B alone.  A positive entry is wrong too: `DD(B,16),5` is
-`0005` under strap_asm and `000A` under STRAP II (the default byte size
-is 1, and the one-bit sign byte shifts the number up).  No deck in
-decks/ writes `DD(B,` or `DD(B)` (grep, 2026-11-23), which is why
-`strap2_compare.py` never saw it.
+`DD(B,16,4),-5` is `0058` and `DD(B,16),5` is `000A` under strap_asm, as
+under STRAP II, and a sign on a `BU` entry is ignored (it gave a two's
+complement).  Rule: C28-6129 printed pp.15, 27, 29.  Record:
+`tests/check_dd_binary_mode.py`'s header and `strap/README.md` "Next
+steps" item 10.  STILL OPEN, small:
+  - strap_asm refuses an `S` suffix on a `D`/`DU` entry (p.30 example b
+    writes `S7`), and a radix entry mode on `DD(N)`; STRAP II takes both.
+  - The host STRAP II raises a bare `ValueError` (negative shift count)
+    on a `DD(B)` whose field is shorter than its byte size, or whose byte
+    size is 0 with a minus; no message.  It also takes E under a radix
+    entry mode (`(8)DD(B,16,4),12E1`), which p.29 forbids.
 
 ## BUCHHOLZ APPENDIX B: WHAT THE WORKED PROGRAMS FOUND -- 2026-11-15
 

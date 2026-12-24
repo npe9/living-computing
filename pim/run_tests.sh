@@ -105,7 +105,7 @@ bsv/run_pu_machine.sh
 # when the default font's partner draws it (WINFB_PARTNER_LOG);
 # tools/font_sweep.py check fails the suite on one ALLOW_RUNS/ALLOW_PARTNER
 # do not list
-FONT_SWEEP_DIR=$(mktemp -d -t pim_font_sweep)
+FONT_SWEEP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/pim_font_sweep.XXXXXX")
 WINFB_MISSING_LOG=$FONT_SWEEP_DIR/missing.log
 WINFB_PARTNER_LOG=$FONT_SWEEP_DIR/partner.log
 export WINFB_MISSING_LOG WINFB_PARTNER_LOG
