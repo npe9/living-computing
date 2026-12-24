@@ -2,16 +2,10 @@
 """check_strap2_7030_p2_lib.py -- what the check_strap2_7030_p2_*.py tests
 share; run by itself, it checks the join.
 
-THE JOIN.  decks/strap2_7030_pass2.strap is sections A2 and 2 of C22-6729
-p.174 and not a whole deck.  joined() puts together
-    sections 0 and A0   decks/strap2_7030.strap from its first line to the
-                        banner of section A1
-    sections A2 and 2   decks/strap2_7030_pass2.strap
-    a driver            the test's
-    the OPTAB block     decks/strap2_7030.strap between optab7030.py's
-                        markers, at its fixed origin
-so Pass 2 runs with Pass 1's own TABMAN, ERROR and operation tables, at the
-addresses they have in Pass 1's deck (checked below).
+THE JOIN.  strap/strap2/join7030.py puts decks/strap2_7030_pass2.strap (sections
+A2 and 2 of C22-6729 p.174) into decks/strap2_7030.strap.  These tests run the
+joined deck from UITER on, with the test's driver, so a fault is found in the
+phase it belongs to; check_strap2_7030_join.py runs the whole of it.
 
 THE HAND-OFF.  Pass 1 is the HOST's (strap2/pass1.py), its symbol table laid
 at the deck's own addresses.  Its units are written out again in the 7030's
@@ -22,7 +16,9 @@ form (Handoff.unit), since the host keeps in some fields its own numbers:
              pseudo-op its number in bits 32-50; an op still ambiguous
              keeps its table entry's second word less the location (Box 23)
     ZILBO    0 for an op still ambiguous (p.23 Box 34)
-    the control word (Fig. 20 p.189): bits 25 and 26 on in the last unit
+    the control word (Fig. 15 p.90), and one with bit 26 on after the last unit
+    a DR's or DRZ's dimensions after a count (5 bits) and the if-evaluated bit,
+             Ziotpt's value field the place of it (p.117), Zinfld 1
     a P-mode dds: the symbol's A8 characters and their bits in Zilpms (4b-ii),
              for the host's coded expression
     an alphabetic DD: p.102's converted characters and Ziotpt (4d-ii)
@@ -30,9 +26,7 @@ form (Handoff.unit), since the host keeps in some fields its own numbers:
              check_strap2_7030_main7.py's host_entries
     a PUNID: its ID in A8 (GETCHA's code), Ziotpt's value field the place of it
              (p.27), the pseudo-op's number left in its other half.  CHOSEN
-    a DDI: Ziotpt bit 28 on.  CHOSEN, and WANTED OF PASS 1: MQDD Box 3 writes
-             the data's place over the pseudo-op's number, and Zifdd is on
-             for both, so nothing in the unit tells a DDI from a DD
+    a DDI: Ziotpt bit 28 on (MQDD).  CHOSEN
 Everything else in the eight words, and every coded expression, is copied.
 """
 import os
@@ -45,7 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "strap"))
 sys.path.insert(0, HERE)
 import strap_asm                                    # noqa: E402
-from strap2 import optab7030 as O, optable as T     # noqa: E402
+from strap2 import join7030, optab7030 as O, optable as T  # noqa: E402
 from strap2 import unit as U                        # noqa: E402
 from strap2.a8 import a8_bits                       # noqa: E402
 from strap2.bits import BitMem                      # noqa: E402
@@ -60,7 +54,6 @@ DECKS = os.path.join(HERE, "..", "decks")
 DECK1 = os.path.join(DECKS, "strap2_7030.strap")
 DECK2 = os.environ.get("STRAP2_PASS2") or os.path.join(DECKS, "strap2_7030_pass2.strap")
 BSV = os.path.join(HERE, "..", "bsv")
-BANNER_A1 = "! ======== SECTION A1:"
 BUFFERS = 0o110000              # A3, the buffers' first word (CHOSEN)
 MODEBITS = (1 << 12) | (1 << 10) | (1 << 45)    # as check_strap2_7030_main2.py
 M64 = (1 << 64) - 1
@@ -84,21 +77,12 @@ def finish():
     print("ALL CHECKS PASSED")
 
 
-def joined(driver=""):
-    """The deck's text, without its END."""
-    one, two = open(DECK1).read(), open(DECK2).read()
-    s0 = one[:one.index(BANNER_A1)]
-    s0 = s0[:s0.rindex("\n!\n") + 3]
-    tab = one[one.index(O.BEGIN):one.index(O.END) + len(O.END) + 1]
-    return s0 + two + driver + tab
-
-
 class Asm:
     """The joined deck with a driver, assembled once: words and symbols."""
 
     def __init__(self, driver, start, edits=()):
         """`edits`: (old, new) in the joined text, for a driver's stops."""
-        self.text = joined(driver) + f"        END, {start}\n"
+        self.text = join7030.joined(driver, end=start)
         for old, new in edits:
             assert self.text.count(old) == 1, old
             self.text = self.text.replace(old, new)
@@ -236,18 +220,17 @@ class Handoff:
         self.refused = None
         at = lay.units * 64
         host = list(p1.units.intin())
-        for k, hu in enumerate(host):
+        for hu in host:
             self.at[hu] = at
             end = self.unit(hu, at)
             end = (end + 63) // 64 * 64
-            last = k + 1 == len(host)
             self.mem.put(at, 64, 0)
             self.mem.put(at + U.CW_NEXT[0], 18, at // 64 + 1)
-            self.mem.put(at + U.CW_A[0], 1, last)
-            self.mem.put(at + U.CW_B[0], 1, last)
             self.mem.put(at + U.CW_COUNT[0], 18, (end - at) // 64)
             self.mem.put(at + U.CW_REFILL[0], 18, end // 64)
             at = end
+        self.mem.put(at, 64, 1 << 37)           # bit 26: the end of the file
+        at += 64
         if at > lay.units_end * 64:
             raise OverflowError(f"units: {at // 64 - lay.units} words")
         self.host_at = {v: k for k, v in self.at.items()}
@@ -258,7 +241,7 @@ class Handoff:
             m.put(at + off, 64, u.mem.get(hu + off, 64))
         e = T.ENTRIES[u.get(hu, U.ZIOPX)]
         name = e.written_op if not e.pseudo else e.name
-        loc, sk = index_loc(self.tb, name, e, self.asm.word("OPIBI"))
+        loc, sk = index_loc(self.tb, name, e, self.asm.word("MIBIX"))
         m.put(at + U.ZIOPX[0], 25, loc << 7)
         m.put(at + U.ZIOTPT[0], 64, sk)
         if e.ambiguous:
@@ -271,6 +254,11 @@ class Handoff:
             text = "".join(chr(int(coded[k:k + 8], 2)) for k in range(0, 64, 8))
             coded = a8_bits(text)
             m.put(at + U.ZIOTPT[0], 24, at + U.FIXED_BITS)
+        if e.name in ("DR", "DRZ") and u.get(hu, U.ZINFLD):
+            k = self.dds_bits(hu)
+            coded = coded[:k] + format(u.get(hu, U.ZINFLD), "05b") + "0" + coded[k:]
+            m.put(at + U.ZIOTPT[0], 24, at + U.FIXED_BITS + k)
+            m.put(at + U.ZINFLD[0], U.ZINFLD[1], 1)
         if e.name in ("DD", "DDI"):
             coded = self.data(hu, at, e, coded)
         m.put_str(at + U.FIXED_BITS, coded)
@@ -341,8 +329,10 @@ class Handoff:
         w[asm.word("P2UN")] = value(lay.units)
         w[asm.word("VSTKA")] = value(lay.stack)
         w[asm.word("VSTKLM")] = value(lay.stack_end)
-        w[asm.word("MSLA")] = w[asm.word("MSGP")] = value(lay.msgs)
-        w[asm.word("MSLLM")] = value(lay.msgs_end)
+        w[asm.word("OSKP")] = 1 << 63
+        w[asm.word("ERRLA")] = value(lay.msgs)
+        w[asm.word("ERRFWA")] = value(lay.msgs) + (32 << 40)
+        w[asm.word("ERRTOP")] = value(lay.msgs_end)
         w[asm.word("OSTA")] = w[asm.word("OSP")] = value(lay.stream)
         w[asm.word("OSLIM")] = value(lay.stream_end)
         w[asm.word("CDST")] = w[asm.word("CDP")] = value(lay.cards)
@@ -377,7 +367,7 @@ def run_suite(asm, extra, first, count, module, steps=10_000_000, cells=()):
     body = asm.text[:asm.text.rindex("        END,")]
     end = asm.text[asm.text.rindex("        END,"):]
     known = dict(asm.words)
-    cellnames = ("P2UN", "VSTKA", "VSTKLM", "MSLA", "MSGP", "MSLLM", "SYMCB", "AUVTAB",
+    cellnames = ("P2UN", "VSTKA", "VSTKLM", "OSKP", "ERRLA", "ERRFWA", "ERRTOP", "SYMCB", "AUVTAB",
                  "OSTA", "OSP", "OSLIM", "CDST", "CDP", "CDLIM") + cells
     cells = {a: v for a, v in extra.items() if a in known}
     for a, v in sorted(extra.items()):
@@ -419,14 +409,15 @@ def signed(w, first, width=25):
     return -(v >> 1) if v & 1 else v >> 1
 
 
-def message_words(mem, lay):
-    """The message list: every word to the first never written."""
-    out = []
-    for a in range(lay.msgs, lay.msgs_end):
-        w = mem.get(a, 0)
-        if w == 0xAAAAAAAAAAAAAAAA or w == 0:
+def message_list(mem, lay):
+    """The error list (p.38, Figs. 3 and 5) at lay.msgs, to the first entry
+    never written: [(unit's number, message)]."""
+    out, half = [], [mem.get(a, 0) >> s & 0xFFFFFFFF for a in range(lay.msgs, lay.msgs_end)
+                     for s in (32, 0)]
+    for v in half[1:]:
+        if v in (0, 0xAAAAAAAA):
             break
-        out.append(w)
+        out.append((v >> 12, v & 255))
     return out
 
 
@@ -436,7 +427,7 @@ class LongLayout(Layout):
     octal, and the units, without their print images (images = False: nothing
     in Pass 2 reads them yet), have the rest of the 96K words the model has."""
     images = False
-    LOW, HIGH, TOP = 0o15000, 0o100000, 96 * 1024
+    LOW, HIGH, TOP = 18000, 0o77500, 96 * 1024
 
     def __init__(self, names=1500, cards=700):
         self.vle = self.LOW
@@ -495,34 +486,30 @@ def table_diffs(st, val, mem, lay):
 def main():
     one = strap_asm.assemble(open(DECK1).read(), strap_asm.DEFAULT_ORIGIN_BITS)
     asm = Asm("P2GO    BEW, $\n", "P2GO")
-    names = re.findall(r"^([A-Z][A-Z0-9]*) ", open(DECK1).read()[:open(DECK1).read()
-                                                                .index(BANNER_A1)], re.M)
-    check(f"sections 0 and A0: {len(names)} names at Pass 1's addresses",
-          [n for n in names if one.symtab[n] != asm.syms[n]], [])
+    names = re.findall(r"^([A-Z][A-Z0-9]*) ", open(DECK1).read(), re.M)
+    check(f"sections 0, A0, A1 and 1 and the tables: {len(names)} names at the first deck's own "
+          "addresses", [n for n in names if one.symtab[n] != asm.syms[n]], [])
     tb = tables()
     check("the operation tables: every word Pass 1's",
           [a for a in range(tb.origin, tb.end + 1) if one.words.get(a, 0) != asm.words.get(a, 0)],
           [])
-    top = max(a for a in asm.words if a < tb.origin)
-    check("sections A2 and 2 end below the tables", top < tb.origin, True)
+    top = max(a for a in asm.words if a < asm.word("BITCB"))
+    check("sections A2 and 2 end below the tables", top < asm.word("BITCB") - 1, True)
     import strap2
     host = strap2.assemble(asm.text, strap_asm.DEFAULT_ORIGIN_BITS)
     check("the host STRAP II assembles the joined deck to strap_asm's words",
           [a for a in set(asm.words) | set(host.words)
            if asm.words.get(a, 0) != host.words.get(a, 0)][:5], [])
-    order = re.findall(r"^(?:ITAB)? +XW, (S\w+), 0, 0$", open(DECK2).read(), re.M)
+    two = open(DECK2).read()
+    order = re.findall(r"^(?:ITAB)? +XW, (S\w+), 0, 0$", two, re.M)
     check("INSERT's table ITAB is in the order of the tables' routine numbers",
           order, tb.routines)
     nop = T.lookup("NOP").skeleton
     check("NGNOP, the filler of a gap, is the op table's NOP",
           asm.words.get(asm.word("NGNOP")), nop)
     print(f"INFO the deck ends at {top:o} (octal words), the tables run {tb.origin:o}-{tb.end:o}")
-    two = open(DECK2).read()
-    out = []
-    for n in re.findall(r"^([A-Z][A-Z0-9]*) ", two, re.M):
-        if n in names:
-            out.append(n)
-    check("no name of this file is one of section 0's or A0's", out, [])
+    check("no name of Pass 2's file is one of the first deck's",
+          sorted(set(re.findall(r"^([A-Z][A-Z0-9]*) ", two, re.M)) & set(names)), [])
 
 
 if __name__ == "__main__":

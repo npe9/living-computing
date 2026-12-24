@@ -76,7 +76,7 @@ from check_strap2_7030_p2_lib import O, T, U, check
 
 MODULE = "StretchStrap2x7030P2PassesTb"
 STEPS = 20_000_000
-DRIVER = "P2GO    B, UITER\n"
+DRIVER = "P2GO    SIC, S2LK\n        B, UITER\n        BEW, $\n"
 # where a phase ends, and the routine the deck is stopped at
 PHASES = {"uiter1": ("NPS2    LI(BU,1), 1\n", "NPS2    BEW, $\n        LI(BU,1), 1\n"),
           "2a": ("NGEOF   BZB, NP2IND, NPS2B\n",
@@ -290,7 +290,8 @@ def compare_units(p2, h, mem, phase):
 
 
 def messages(p2, h, n0):
-    return sorted((h.at.get(un, 0), n) for n, _t, un, _f in p2.msg.items[n0:])
+    order = {u: k for k, u in enumerate(h.at)}
+    return sorted((order.get(un, len(order)), n) for n, _t, un, _f in p2.msg.items[n0:])
 
 
 def compare(cards, phase, asm, runner, lay=None):
@@ -310,7 +311,7 @@ def compare(cards, phase, asm, runner, lay=None):
     if phase == "2b":
         bad += compare_out(p2, h, mem, lay)[:6]
         bad += compare_cards(p2, mem, lay)
-    got = sorted((w >> 40, w >> 32 & 255) for w in L.message_words(mem, lay))
+    got = sorted(L.message_list(mem, lay))
     want = messages(p2, h, n0)
     if phase == "2b" and got != want or phase != "2b" and not set(want) <= set(got):
         bad.append(("messages", got[:8], want[:8]))

@@ -11,44 +11,33 @@ yet run on the Bluespec model.**
 
 ## The join
 
-Pass 2 reuses section 0 as it stands. `tests/check_strap2_7030_p2_lib.py`
-joins, in this order:
+`strap/strap2/join7030.py` puts `strap2_7030_pass2.strap` into
+`strap2_7030.strap`, after Pass 1's cells and before the operation tables at
+their fixed origin. Run by itself it writes the whole deck. CHOSEN: both passes
+are in core at once, where p.174 has SCSTRAP2 overlay sections A1 and 1. The
+joined program ends at word 42340 octal, below the tables at 77570.
 
-1. sections 0 and A0: `strap2_7030.strap` from its first line to the banner of
-   section A1;
-2. `strap2_7030_pass2.strap`;
-3. the test's driver;
-4. the OPTAB block (the operation tables) of `strap2_7030.strap`, between its
-   markers, at its own fixed origin.
+- `STRAP2` (`SIC, S2LK; B, STRAP2`) is a whole assembly: PASS1, UITER, Pass 2a,
+  UITER, Pass 2b. The caller sets PASS1's areas (`strap2_7030.md`, "The interface
+  at the end of Pass 1") and CDST and CDLIM, the card file's.
+- VALUE, ERR and SYMCB are in sections 0 and A0 of the first file, "common to both
+  passes" (p.174). Pass 1 calls VALUE for a dds field and for MULTI's Box 13.
+- UITER passes by $00, whose two data are Pass 2's counters: VALUE has those in
+  VABSC and VSYMC (CHOSEN).
+- The binary stream holds one unit's records (OSBUF, 1,000 words, CHOSEN). The
+  cell OSKP keeps every unit's, for the tests that compare phase by phase.
 
-So TABMAN, ERROR, AUVTAB and the tables are Pass 1's, at Pass 1's addresses. Run
-by itself, the library checks that, name by name and word by word.
-
-- `GFKEY`: section A0's SYSCB names this cell of section A1. Pass 2 defines a
-  cell of the name so that A0 assembles; it does not use SYSCB.
-- `SYMCB`, the symbol table's control block, is in Pass 1's section A1, which
-  Pass 2 overlays. Pass 2 has its own cell, filled by the hand-off. CHOSEN;
-  it should move to section A0 when the overlay is written.
-- `OPIBI`: no op index exists for the branches on indicator (MIBA, p.94, is not
-  written, and the generated tables leave the family out, p.22). Pass 2 defines
-  one. CHOSEN; it belongs beside OPIVFL in the generated block, where MIBA
-  can name it.
-
-## The hand-off from Pass 1
-
-Until the overlay is written the test stands in for it. Pass 1 is the host's:
-its symbol table is laid at the deck's addresses, and its units are written out
-in the 7030's form. The library's header lists the fields that differ (ZIOPX,
-ZIOTPT, ZILBO of an ambiguous op, the control word).
-
-Cells: SYMCB; AUVTAB; P2UN the first unit; VSTKA, VSTKLM the push list; MSLA,
-MSGP, MSLLM the message list. CHOSEN: the buffers (section A3) start at word
-110000 octal, above the tables.
+`tests/check_strap2_7030_join.py` runs the whole program.
+`tests/check_strap2_7030_p2_*.py` run the same program from UITER on, over the
+HOST's Pass 1 written out in the 7030's form (the library's header lists the
+fields that differ), so that a fault is found in its phase.
 
 ## Messages
 
-CHOSEN, until ERR, ERRNUM and ERRPRT (pp.37-38) are written: MSG puts a word in
-a list for each message, the unit's address and the number.
+MSG gives the number to ERRPUT (pp.37-38): one list for both passes, by the
+unit's number, which Pass 2 counts in UNITC as Pass 1 does. MSG1T gives a
+message once for a unit, since 2a and 2b meet an expression twice. ERRNUM and
+ERRPRT are not written.
 
 ## VALUE (step 5)
 
@@ -101,7 +90,8 @@ Read in the ink 2026-12-24: chart RD p.54 and pp.55-60, 135-137, 32-36, 175.
 - All of a unit's fields are evaluated before the first is inserted. CHOSEN: the
   convention dds may be the first field's symbol's.
 - **Zifall** follows p.140: on, a unit is finished, and Pass 2b does not decode it
-  again. A unit not complete in Pass 2a keeps its skeleton. A message from DECODE
+  again. CHOSEN: Pass 2a does not test it (Box 1), because MAIN leaves it on in
+  a unit with no address field, whose dds is still to be put in. A unit not complete in Pass 2a keeps its skeleton. A message from DECODE
   or INSERT waits until the unit is complete or it is Pass 2b.
 - An ambiguous op is settled in Pass 2a even if its values are not known: its
   op index and skeleton go into the unit.
@@ -143,15 +133,6 @@ with its own page citations and CHOSENs, is followed card by card.
 - NOT WRITTEN: the control cards (TYPE,GO; LIM; IOD; REEL), which want NMCP and the
   name file, and PUNREL's cards.
 
-## What Pass 2 needs of Pass 1
-
-1. **A DDI must be told from a DD.** MQDD Box 3 stores the data's place in Ziotpt
-   bits 32-56, over the pseudo-op's number, and Zifdd is on for both. Pass 2 reads
-   Ziotpt bit 28 as "a DDI". CHOSEN; Pass 1 has to set it.
-2. **MIBA** has to put OPIBI's address in a branch on indicator's Ziopx.
-3. SYMCB and AUVTAB as they stand, the first unit's address, and bit 26 on in the
-   control word of the last unit (Fig. 20 p.189).
-
 ## Findings
 
 - **The host stops on a legal program.** `symtab.py` refuses an ADDORD once
@@ -181,7 +162,7 @@ not known in Pass 2a (211); a DR whose symbolic field length is not known in Pas
 2a (213); a DDI in a floating mode, or with an alphabetic or negative datum (214).
 
 Not written, and NOT halted on, because the binary cards do not show it: the
-listing, the error routine (messages are only recorded), PUNSYM, SEM, REM, NUNDSY,
+listing, ERRPRT (messages are only recorded), PUNSYM, SEM, REM, NUNDSY,
 and the control cards.
 
 **Next step**, in this order: the control cards; then the listing (OPLIST, OEDIT, NAMEIN,
@@ -192,10 +173,15 @@ NUNDSY, ERRPRT) against `strap2/listing.py`; then the relocation pseudo-ops.
 Agreement with the host is agreement with the specification this was written
 from, not with IBM. Only the p.48 row below has an oracle of IBM's.
 
-All through the host's Pass 1 and this Pass 2, against the host's Pass 2. "Decks" are
-the 904 of `decks/*.strap`, this file among them.
-
 | command (from `stretch/tests`) | result |
+|---|---|
+| `python3 check_strap2_7030_join.py ALL` | the WHOLE program, cards in and binary cards out, against the host: 922 of 924 decks equal in every column of 5,813 cards, the units' error flags and the messages (64,665 units, 385M instructions, the most 13.3M). op_ad_indicators differs (it writes CMI0000; IBM prints CM0000I). `strap2_7030.strap` does not fit in core |
+| `../emu/with_emu.sh check_strap2_7030_join.py` | C22-6678-1 p.48: IBM's 60 printed rows of machine code, read off the cards the 7030 punched, and nine symbols; 335,157 instructions |
+
+The rows below are Pass 2 alone, over the host's Pass 1, measured before the join
+on the 904 decks of the time.
+
+| command | result |
 |---|---|
 | `python3 check_strap2_7030_p2_value.py ALL` | 902 decks in three states of the table, 188,139 expressions: no difference. The two longest did not fit the test's buffers |
 | `python3 check_strap2_7030_p2_decks.py ALL` | 903 of 904 decks, 64,686 units and 5,685 cards: no difference in the table, the counters, the flags, the binary, the cards or the messages. The other, `strap2_7030.strap` (6,652 units), does not fit: its units want 63,775 words and the model has 96K in all (IBM's were on the disk) |

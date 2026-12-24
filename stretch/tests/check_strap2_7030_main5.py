@@ -8,8 +8,7 @@ bit for bit with the host STRAP II's.
 WHAT RUNS.  As check_strap2_7030_main4.py (its driver and card blocks):
 STINIT, then MAIN once a statement, a record each (MSTAT, Bop, $5, MMSG,
 Ibuffw, FIOD, MFIELD, the unit), SYMCB and Auvtab at the end.  A second,
-small run gives MULTI two SYN values only VALUE could compare and wants
-the halt (ERRC 15).
+small run gives MULTI two SYN values only VALUE can compare.
 
 THE ORACLES.
   table   the host Pass 1 (strap2/pass1.py) on the same cards, its table at
@@ -22,7 +21,8 @@ THE ORACLES.
           44 without), Box 41's bits as main4; status, messages, $5, the
           eight words, Ibuffw, the coded bits.  MFIELD on every SYN row
           (Box 11: 1 with an address).  ZIFNME, ZINAME against the host's.
-  PINNED, where the two differ (5):
+  PINNED, where the two differ (1, 3, 4; 2 and 5 were MJFLD's and MSVEQ's
+  stand-ins for VALUE, gone since VALUE is in section 0):
   1 The order of a SYN's coded expressions in its vle.  The deck follows
     chart DE's boxes: the dds's symbolic f.l. and b.s. (Boxes 5-7), then
     the address (Box 12); the host (_form_symbol) puts the address first.
@@ -30,19 +30,16 @@ THE ORACLES.
     deck's order (and its ZEXPR, ZFLX, ZBSX with them) before the compare,
     after checking that the two orders are as said.  OPEN (the host's
     layout is CHOSEN; it is not changed: the corpus has SYN(BU,n)).
-  2 "+(BU,S1),X": MJFLD finds a SYN and stops, status 10 (VALUE, step 5);
-    the host evaluates S1 and marks it referenced (ZST24).  The host's bit
-    is checked on, the deck's off, and the host's cleared before the
-    compare.
+  2 "+(BU,S1),X": VALUE evaluates S1 (field length 5) and marks it
+    referenced (ZST24): as the host, bit for bit.
   3 T3's "B,1;SYN,2": the SYN is the block's second unit, so Fname is off
     (Box 48) and MQS Box 1 gives message 43; the host's Fname is the
     block's and gives none.  OPEN for the host (p.25: "the DDI and SYN
     instructions, when used, must each have a name").
   4 S5's "SYN" (no address): Box 17 goes to Box 15, so ZIFALL stays on; the
     host turns it off.
-  5 p.127's own example (A SYN,32.0 / A SYN(BU,32),32.0($2)): the host's
-    VALUE finds the values equal (the legal case); the deck cannot, and
-    halts 15 (the second run).
+  5 p.127's own example (A SYN,32.0 / A SYN(BU,32),32.0($2)): VALUE finds
+    the values equal, the legal case (the second run).
 
 THE CASES.  A SYN with no dds, an evaluated dds, a symbolic f.l., both
 symbolic; an instruction field right after a SYN; no address (44); no name
@@ -159,12 +156,12 @@ BLOCKS = [
     (["SYNLONGN", "AME"], ["SYN,", "9"]),       # 11 characters ...
     (["SYNLONGN", "AME"], ["SYN,", "9"]),       # ... legal: Boxes 5-6
     (["EIGHTCHR"], ["SYN,A+1"]), (["EIGHTCHR"], ["SYN,A+1"]),   # legal, 8
-    ([""], ["+(BU,S1),X"]),                     # MJFLD finds a SYN: 10 (PINNED 2)
+    ([""], ["+(BU,S1),X"]),                     # MJFLD finds a SYN, 5
     (["T2"], ["SYN,4;B,1"]),                    # a SYN first in its block
     (["T3"], ["B,1;SYN,2"]),                    # ... and second (PINNED 3)
     (["AAAA"], ["SYN,32.0"]),                   # before everything
 ]
-# p.127's example, the second run: the deck halts 15 at the second A
+# p.127's example, the second run
 HALT_BLOCKS = [(["A"], ["SYN,32.0"]), (["A"], ["SYN(BU,32),32.0($2)"])]
 
 
@@ -213,20 +210,25 @@ def main():
     n_rec = len(stmts)
     with concurrent.futures.ThreadPoolExecutor(2) as ex:
         fm = ex.submit(run, BLOCKS, MODULE, "0x0")
-        fh = ex.submit(run, HALT_BLOCKS, MODULE + "H", "0x00000f0000000000")
-        (r, cards, p2, sym), (rh, _c, _p, _s) = fm.result(), fh.result()
+        fh = ex.submit(run, HALT_BLOCKS, MODULE + "H", "0x0")
+        (r, cards, p2, sym), (rh, hcards, _p, hsym) = fm.result(), fh.result()
     word = lambda n: sym(n) // 64                                      # noqa: E731
     out, ua = word("OUTR"), word("UNITA")
     vlea, dicta, snap = sym("VLEA"), sym("DICTA"), word("SNAP")
 
-    # -- the second run: p.127's example halts 15 (PINNED 5) ---------------------
-    hp = Pass1(cards_of(*HALT_BLOCKS[0]) + cards_of(*HALT_BLOCKS[1]) + [card(" ", "", "END")])
+    # -- the second run: p.127's example ------------------------------------------
+    hp = Pass1(hcards, symtab=S.SymbolTable(bottom=hsym("VLEA"), ucb=hsym("AUVTAB"),
+                                            cb=hsym("SYMCB"), fw=hsym("DICTA"),
+                                            limit=hsym("DICTA")))
     hp.run()
     hf = hp.st.dictionary["A"]
-    check("PINNED 5: p.127's A SYN,32.0 / A SYN(BU,32),32.0($2): the host's MULTI finds "
-          "the values equal (ZST22), the deck halts 15 (VALUE, step 5)",
-          (hp.st.get(hf, "ZST22"), bool(re.search(r"^PASS ERRC", rh.stdout, re.M)),
-           rh.returncode == 0 and "step cap" not in rh.stdout), (1, True, True))
+    hmem = {int(a): int(v, 16) for a, v in re.findall(r"MEMDUMP (\d+) ([0-9a-f]+)", rh.stdout)}
+    check("p.127's A SYN,32.0 / A SYN(BU,32),32.0($2): MULTI finds the values equal, the legal "
+          "case: ZST22 on and ZST23 off, the host's too",
+          (hp.st.get(hf, "ZST22"), hp.st.get(hf, "ZST23"),
+           words_bits(hmem, hf + 22, 2) if hmem else rh.stdout[-300:],
+           bool(re.search(r"^PASS ERRC", rh.stdout, re.M)), "step cap" not in rh.stdout),
+          (1, 0, "10", True, True))
 
     o = r.stdout
     if r.returncode or "step cap" in o or not re.search(r"^PASS ERRC", o, re.M):
@@ -258,9 +260,8 @@ def main():
         msgs = {k for k in range(64) if mmsg >> (63 - k) & 1}
         unit = r_[HEAD:HEAD + 8]
         statuses[st_] = statuses.get(st_, 0) + 1
-        if s == "+(BU,S1),X":
-            continue                        # PINNED 2, checked below
-        op, groups, fields = parse(s)
+        # S1 is 5, by VALUE; the guide's box26 takes the number
+        op, groups, fields = parse(s.replace("(BU,S1)", "(BU,5)"))
         g = guide.box26(op, groups)
         g_st, g_msgs, g_loc, g_unit, g_coded = boxes27_39(guide, *g, fields,
                                                           named=first and named,
@@ -295,10 +296,7 @@ def main():
           bad_g[:3], [])
     check("units: ZIFNME and ZINAME (and a named SYN's ZIFALL, ZIFP2, ZIFBO) equal the "
           "host's", bad_h[:4], [])
-    k10 = next(i for i, x in enumerate(stmts) if x[3] == "+(BU,S1),X")
-    check("PINNED 2: +(BU,S1),X: MJFLD finds a SYN, status 10", recs[k10][0] >> 40, 10)
-    check("statuses: every statement 0 but the PINNED 2 row (10)", statuses,
-          {0: n_rec - 1, 10: 1})
+    check("statuses: every statement 0", statuses, {0: n_rec})
     k43 = [stmts[i][3] for i in range(n_rec) if recs[i][3] >> (63 - 43) & 1]
     check("p.122 Box 1, message 43: the unnamed SYN, and T3's second unit (PINNED 3: the "
           "host gives none there)", k43, ["SYN,3", "SYN,2"])
@@ -313,22 +311,18 @@ def main():
     auv = mem.get(snap + 4, 0)
     hm = st.mem
     f = st.dictionary
-    # PINNED 2: the host marked S1 referenced
-    # and evaluated it, entering the value (ZST26, ZVALB, ZVALI, ZX, ZXQ) in
-    # each of S1's three vles
+    # VALUE marked S1 referenced and evaluated it, entering the value (ZST26,
+    # ZVALB, ZVALI, ZX, ZXQ) in each of S1's three vles
     s1_h = st.get(f["S1"], "ZST24")
-    st.put(f["S1"], "ZST24", 0)
     s1_fs = [fn for fn, nm in st.name_of.items() if nm == "S1"]
     s1_v = []
     for fn in s1_fs:
         s1_v.append((st.get(fn, "ZST26"), st.get(fn, "ZVALB") + st.get(fn, "ZVALI")))
-        for k in ("ZST26", "ZVALB", "ZVALI", "ZX", "ZXQ"):
-            st.put(fn, k, 0)
-    check("PINNED 2: S1's ZST24 (the dictionary's vle) and its value 5 entered in its three "
-          "vles (ZST26), the host's (VALUE found and evaluated it); the deck's off",
+    check("p.33: S1's ZST24 (the dictionary's vle) and its value 5 entered in its three "
+          "vles (ZST26), the host's and the deck's",
           (s1_h, s1_v, words_bits(mem, f["S1"] + 24, 1),
            [words_bits(mem, fn + 26, 1) for fn in s1_fs]),
-          (1, [(1, 5)] * 3, "0", ["0"] * 3))
+          (1, [(1, 5)] * 3, "1", ["1"] * 3))
     # PINNED 1: S3's and S4's expressions moved into the deck's order
     orders = []
     lfl, lbs = len(field_bits("FL")), len(field_bits("BS"))

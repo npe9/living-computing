@@ -81,7 +81,8 @@ VD1     LX, $9, VDP
         LI(BU,24), 0
         B, VD3
 VD2     LI(BU,24), 1
-VD3     LV, $9, VDO
+VD3     M+1(BU,24), UNITC
+        LV, $9, VDO
         ST(BU,64), 0($9)
         L(BU,64), SINW1
         ST(BU,64), 1.0($9)
@@ -210,6 +211,8 @@ def build(cards, asm, state):
             have = un in locs
             pm = p1.units.get(un, U.ZILPMS) if p1.units.get(un, U.ZIFPMN) else 0
             pm = pm and h.mem.get(h.at[un] + U.ZILPMS[0], 25) - pm   # shorter there
+            if T.ENTRIES[p1.units.get(un, U.ZIOPX)].name in ("DR", "DRZ"):
+                pm = 6                          # after the count and its indicator
             if p - un - U.FIXED_BITS < h.dds_bits(un):
                 pm = 0
             at = h.at[un] + (p - un) + pm
@@ -244,8 +247,7 @@ def compare(cards, state, asm, runner):
         g = got_of([mem.get(out + REC * k + j, 0) for j in range(REC)])
         if g != w:
             bad.append((k, {f: (g[f], w[f]) for f in w if g[f] != w[f]}))
-    got_notes = [((w >> 46) - base) // 3 for w in L.message_words(mem, lay)]
-    got_notes = list(zip(got_notes, [w >> 32 & 255 for w in L.message_words(mem, lay)]))
+    got_notes = L.message_list(mem, lay)
     if got_notes != notes:
         bad.append(("messages", got_notes[:8], notes[:8]))
     bad += L.table_diffs(p1.st, p1.val, mem, lay)[:3]

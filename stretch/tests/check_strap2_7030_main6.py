@@ -393,6 +393,7 @@ def main():
         w6 |= (0 if symbolic else 1) << (63 - 24)
         w6 |= (1 if mode == "CC" else 0) << (63 - 26)
         w6 |= (1 if symbolic else 0) << (63 - 27)
+        w6 |= (1 if op == "DDI" else 0) << (63 - 28)         # CHOSEN (MQDD): a DDI
         g_unit[6] = w6
         data = "".join(bits_of(code_of(mode, c), n) for c in chars)
         want_bits = g_coded + data
