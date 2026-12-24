@@ -1,0 +1,53 @@
+<wait Shell>> 120>
+compile
+!package work
+klicshim
+where
+!exit
+<wait Loaded 120>
+listener
+default_package(work).
+trace.
+<wait {Trace} 60>
+where:go(2, L).
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+notrace.
+<sleep 1>
+spy(where, here, *).
+<sleep 1>
+sr.
+<sleep 1>
+where:go(2, L2).
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+X1 = alive.
+<sleep 1>
+exit.
+quit
