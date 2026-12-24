@@ -18,7 +18,7 @@ none); BASE * is no label, the index register holds the address.  (k I 5),
   LXC r c     index r = the address in cell c   AXC r c  the same, added
   AXA r BASE off   index r + the address        SXC r c  store it in cell c
   SAR r label half   store index r in a call's argument word
-  CAL kind name ((a1 a2) ...)   a1, a2: (0), (m ..), (k ..), (h ..), (tv
+  CAL kind name ((a1 a2) ...)   a1, a2: (0), (1), (m ..), (k ..), (h ..), (tv
         NAME), (fm n); a1 or a2 that SAR fills is (at label)
 """
 from .sx import dump, load
@@ -176,7 +176,7 @@ class Index:
     def address(self, a):
         """(static operand, its a2) or (None, a2) with the address in $1."""
         k = a[0]
-        if k == '0' or k == 'fm':
+        if k in ('0', '1', 'fm'):
             return a, a
         if k == 'p':
             if self.syms[a[1]][1] == 'DPROC':

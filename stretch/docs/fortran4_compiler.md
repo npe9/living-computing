@@ -17,15 +17,15 @@ of it has been run on the Bluespec model.**
 
 | what | result | command (in `emu/`) |
 |---|---|---|
-| language: C22-6751's example statements, run, 7 programs | all values and printed lines as worked by hand; 85,856 instructions | `./with_emu.sh check_fortran4_language.py` |
+| language: C22-6751's example statements, run, 8 programs | all values and printed lines as worked by hand; 131,128 instructions | `./with_emu.sh check_fortran4_language.py` |
 | five real decks (30 program units) | all compile; `strap2` gives no message; `strap_asm` gives the same words | `python3 ../tests/check_fortran4_decks.py` |
-| CHITRAN (16 units) compiled, loaded, run on its cards and tape | 318 of the report's 350 lines exactly; the 32 others explained in §6 | `./with_emu.sh check_fortran4_chitran.py` |
+| CHITRAN (16 units) compiled, loaded, run on its cards and tape | 324 of the report's 350 lines exactly, every FREQUENCY cell among them; the 26 others explained in §6 | `./with_emu.sh check_fortran4_chitran.py` |
 | Kolmogorov | every line but §6's list | `./with_emu.sh check_fortran4_reports.py kolmogorov` |
 | BI-CHI | the same | `./with_emu.sh check_fortran4_reports.py bichi` |
-| NECKLACE | parameter block, 87 numbers to 7 digits; then stops (§7) | `./with_emu.sh check_fortran4_reports.py necklace` |
+| NECKLACE | every line to the end of the parameter block; then stops (§7) | `./with_emu.sh check_fortran4_reports.py necklace` |
 
-Run lengths: CHITRAN 2,769,681 instructions, Kolmogorov 903,034, BI-CHI
-2,171,908, NECKLACE 284,794.
+Run lengths: CHITRAN 2,785,896 instructions, Kolmogorov 905,000, BI-CHI
+2,193,355, NECKLACE 286,492.
 
 ## 2. Phases
 
@@ -64,11 +64,9 @@ marked.
 - The fixed point product in double precision (p.24).
 - Logical quantities in bit 59, set by CONNECT (p.24).
 - Arrays by columns, forward (p.32).
-- RETURN in a main program `B,$MCP / ,$EOJ`; STOP `,$ABEOJ` (pp.9, 18, 23;
-  App. C p.35).
-- A main program first calls the initializing routine (p.23). Its name,
-  `FISIP*`, is from C28-6379 p.17's map, an inference from the name (plan
-  R3b).
+- A main program first calls the initializing routine (p.23); its RETURN is
+  the good stop and STOP the bad one (pp.9, 18, 23). These are the library's
+  `FISIP`, `FIRET` and `FISTP` (`decks/fortran_lib/README.md`).
 - An integer's right half-word is its value as a word address. App. C does
   it: `LV,$0,$L+0.32`.
 
@@ -98,12 +96,12 @@ marked.
   one-variable subscript is loaded straight from the integer. Any other, and
   a variable that may be negative (`I+3`), goes through the accumulator.
 - **Exponents**: 1 to 8 constant in line by squaring; otherwise a call of
-  `IPOWI`, `RPOWI` or `RPOWR`. These names are ours.
-- **Input-output**: the calls of `decks/fortran_lib` (`IOWS IOWI IOWE`,
-  `IORS IORI IORE`, `IOBWS ...`, `IOBRS ...`, `IOREW`), one per list item.
-  PUNCH is `IOWS` with a2 the address of a fixed point -1. END FILE is
-  `IOEOF`, BACKSPACE `IOBSP`, PAUSE `PAUSE`: names of ours, with no routine
-  yet.
+  the library's `XPII`, `XPRI` or `XPRR`.
+- **Input-output**: the library's calls, one per list item: `IOWS IOWI IOWE`,
+  `IORS IORI IORE`, `IOBWS ...`, `IOBRS ...`, `IOREW`, `IOEFL`, `IOBSP`. a2 of
+  the first is 0 for READ f and PRINT f, 1.0 for PUNCH f, else the unit.
+- **PAUSE** is `B,$MCP / ,$HOLD` in line, so that the console shows the
+  statement's address (`stop.strap`'s header gives the reason).
 - **FORMAT**: kept as A8 text, as the library's scanner wants.
 - **DATA**: a literal keeps its own form whatever the variable's type.
 - **A fixed point argument of a built-in that wants floating point** is
@@ -116,73 +114,61 @@ marked.
 
 ## 5. Found on the way (for the owners of those files)
 
-1. `strap2` Pass 2 raises TypeError at a CNOP that fills a half-word under
-   PUNREL (`_punch_unit`: `cnop_b` records nothing in `printed`).
-2. `strap2`'s punch stops ("no relocation bits reach") when a relocatable
-   instruction card fills up at the rounding before a unit: the new card
-   starts off a half-word.
-3. `strap2`'s punch puts the last data of a named common on a card with
-   loading base 0 when an SLC follows, as App. C's does: `Punch.slc` clears
-   the region before the card goes out.
-
-   `assembly.py` works around 1-3 in subclasses.
-4. App. C (p.35) writes FORTRAN's integer one as `(F10)DD(U),1.0X38`.
-   `strap2` makes that `04C0000000003FF0`, whose word address field is 0, not
-   1, so App. C's own program would not work. This is evidence against
-   `strap2`'s reading that `1.0` converts to one unit below 1.
-5. `XW,,2` (p.31's and App. C's form) is count 2 in `strap2` and all zero in
+1. Three faults of `strap/strap2`'s relocatable punch, **fixed 2026-12-24**
+   (`check_strap2_punch.py` R22-R24): a TypeError at a CNOP that fills a
+   half-word under PUNREL; a refusal when a relocatable instruction card fills
+   up at the rounding before a unit; the loading base lost when an SLC follows
+   a named common's data. The images and punched cards of all 921 decks in
+   `decks/` are unchanged by the fixes.
+2. App. C (p.35) writes the fixed point one as `(F10)DD(U),1.0X38`. How it
+   bears on STRAP II's `1.0`: `NEXT.md`, "DD(N) 1.0 IS 1 - 2^-48". It decides
+   nothing.
+3. `XW,,2` (p.31's and App. C's form) is count 2 in `strap2` and all zero in
    `strap_asm`. The compiler writes `XW,0,2`, on which they agree.
 
 ## 6. The printed outputs, and what differs
 
-**CHITRAN.** 318 of 350 lines are the report's, character for character (a
+**CHITRAN.** 324 of 350 lines are the report's, character for character (a
 `?` in the transcription matches anything). The rest:
 
-- *10 lines, tests 1 and 4*: observations exactly on an interval's edge (11.4
-  twice, 22.8) fall one interval lower in the report; two of the ten are the
-  CHISQUARE sums. **Settled:** with the F input conversion of a test-side copy
-  of `iocs_in.strap` ending in `D/(N)` and STORE ROUNDED instead of `/(N)`,
-  every FREQUENCY cell of all eight tests is the report's. This confirms, in
-  the program's own statements, what `tests/study_chitran_bin_edges.py`
-  inferred on the host: IBM's input conversion rounded to nearest, and the
-  arithmetic truncated. The library itself is not changed here.
-- *22 lines* (26 with the rounded input): a last digit of CHI SQU CONTR or
-  THEO FR, or CHISQUARE by less than 0.0005. The library's FREQ is Phi and
-  NWL's was not (plan R3, finding 1).
+- *26 lines*: a last digit of CHI SQU CONTR or THEO FR, or CHISQUARE by less
+  than 0.0005. The library's FREQ is Phi and NWL's was not (plan R3,
+  finding 1).
 - Four lines more are printed than the report shows, on two pages it leaves
-  out (the transcription's notes).
+  out (the transcription's notes), and the library's `EOF ON $READER` at the
+  end.
 
-**Kolmogorov and BI-CHI.** All lines but these, each pinned in
+Every FREQUENCY cell of the eight tests agrees. Before the library's input
+conversion rounded to nearest, ten lines of tests 1 and 4 had an observation
+on an interval's edge one interval off.
+
+**Kolmogorov, BI-CHI.** All lines but these, each pinned by its count in
 `check_fortran4_reports.py`:
 
-- RANGE OVERFLOW (from GRF, a stub here), EOF ON $READER, and the running
-  times.
-- Kolmogorov's F(J) and the two columns computed from it, within 2.5E-6: FREQ
-  again. U(J) agrees to all 11 decimals in both runs.
-- A blank numeric field read on the 7030 as **minus** zero and prints
-  `-.000000`; the library reads +0.
-- ln(1.) is .43231173E-14 in the report, .53290705E-14 here.
-- Kolmogorov's CRT headings: a comma where the listing has a period.
-- BI-CHI's C2(15), never assigned: 9.99999999+614 in the report, and here the
-  zero that the test-side loader put in unloaded storage.
+| cause | Kolmogorov | BI-CHI |
+|---|---|---|
+| RANGE OVERFLOW, from GRF, a stub here | 18 | 11 |
+| the running times | 1 | 2 |
+| FREQ: F(J) and two columns from it, within 2.5E-6 | 36 | |
+| ln(1.): .43231173E-14 there, .53290705E-14 here | 1 | |
+| a comma where the listing has a period | 8 | |
+| `EOF ON $READER`, which the report does not show | 1 | agrees |
+| C2(15), never assigned: 9.99999999+614 there, zero here | | 2 |
 
-**Needed of the library** for these runs, patched in the test's copy only:
-under Fw.d with w = d+1 a positive value below 1 loses the 0 before its point
-(Kolmogorov's F14.13 prints `.2510053769633`); `iocs_out.strap` fails loud.
+U(J) agrees to all 11 decimals in both of Kolmogorov's runs.
 
 ## 7. What stops each deck
 
 | deck | stand-ins used | stopped by |
 |---|---|---|
-| CHITRAN | initializing routine | nothing |
-| Kolmogorov | GRF, CRTID, GRSI, SETIT (nothing done), MOVE, INTVL, RPOWI; SIN, COS (never reached) | nothing; plots and their messages are absent |
-| BI-CHI | the same less RPOWI, and SEND | nothing; the same |
-| NECKLACE | RPOWR and EXP (a series) | SORTB, at the first use of the power table; then SPLIN1, SPLIN2, MAXV. Also P scale factors, not in `iocs_fmt.strap`: FORMAT 10 is changed to E14.7 for the comparison |
-| HOTFLO | not run | P scale factors, `$` literals in FORMAT, 14 LASL routines; no printed output to compare |
+| CHITRAN | none | nothing |
+| Kolmogorov | GRF, CRTID, GRSI, SETIT (nothing done), MOVE, INTVL | nothing; plots and their messages are absent |
+| BI-CHI | the same, and SEND | nothing; the same |
+| NECKLACE | none reached before the stop | SORTB, at the first use of the power table; then SPLIN1, SPLIN2, MAXV: LASL's, not held |
+| HOTFLO | not run | 14 LASL routines; no printed output to compare |
 
-Library routines the compiler calls that `decks/fortran_lib` did not have on
-this branch: `FISIP*`, `IPOWI`, `RPOWI`, `RPOWR`, `PAUSE`, `IOEOF`, `IOBSP`,
-EXP, SIN, COS, TANH, and P scale factors in FORMAT.
+The library has every routine the compiler calls. It is used as it stands;
+the only switch set is `IOBLZ`, for NECKLACE.
 
 ## 8. The loader, and what is next
 
@@ -190,7 +176,7 @@ EXP, SIN, COS, TANH, and P scale factors in FORMAT.
 the punched relocatable cards, lays the programs out from 33.0 with the
 library above and the commons at the top, fills the transfer vectors, and
 turns the MCP calls into stops. Cards, tape, disk arcs and printed lines are
-core images. Its stand-in routines are marked and stay there.
+core images.
 
 Not done, in order:
 

@@ -1150,9 +1150,11 @@ class Pass2:
             n = self.running - start
             if n > 0:
                 if pu.rel:
-                    at = printed[1]
+                    # A CNOP that adjusts leaves no print record of its own;
+                    # what it filled is a NOP (6729 p.33), an instruction.
+                    at = printed[1] if printed else start
                     pu.rel_data(unit, start, n, self._image_bits(start, n),
-                                kind == "INSTR",
+                                kind == "INSTR" or e.name == "CNOP",
                                 [(at + b, side, reg) for b, side, reg in self.reloc.get(unit, ())])
                 else:
                     pu.data(unit, start, n, self._image_bits(start, n))

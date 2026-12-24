@@ -6,10 +6,11 @@ yet written as SMAC I generators (strap/smac.py); each _XXX method is one.
 Followed from C22-6751: the subprogram deck (PUNREL, PUNFPC / ENTER, PUNCDC /
 COMBLOCK, pp.30-31, App. C pp.34-35); XW,,n (written XW,0,n) and the transfer vector of A8
 names from cell 1 (p.31); 16 words after it for the index registers (p.32);
-B,n.0($15) to return (p.32); a function's value in $L (p.32); B,$MCP / ,$EOJ
-or ,$ABEOJ for RETURN in a main program and STOP (pp.9, 18, 23, 35); integers
+B,n.0($15) to return (p.32); a function's value in $L (p.32); integers
 with exponent 38 (p.24); logical quantities in bit 59, set by CONNECT (p.24);
 double precision for the fixed point product (p.24).
+Followed from the library decks/fortran_lib (its README): FISIP first in a main
+program, FIRET for its RETURN, FISTP for STOP, B,$MCP / ,$HOLD for PAUSE.
 Followed from AD0642331 pp.58-59 by the project's R3a ruling: the call is
 CNOP / LVI,$15,$+1.0 / B,name / VF,a1 / VF,a2.
 
@@ -94,6 +95,8 @@ class Smac1:
             return 'FM%05d' % int(o[1])
         if k == '0':
             return '0'
+        if k == '1':
+            return '1.0'
         _, base, off, reg = o
         off = int(off)
         if base == '%T':
@@ -329,19 +332,18 @@ class Smac1:
 
     def _RET(self):
         if self.kind == 'MAIN':
-            self.line('B', '$MCP')
-            self.put('', '', '$EOJ')
+            self._CAL('L', 'FIRET', [])
         else:
             self.line('B', 'EXITPRG')
 
     def _STP(self):
-        self.line('B', '$MCP')
-        self.put('', '', '$ABEOJ')
+        self._CAL('L', 'FISTP', [])
 
     _OFF = _STP                         # CHOSEN: the last statement passed
 
     def _PAU(self):
-        self._CAL('L', 'PAUSE', [])     # CHOSEN: a library routine's work
+        self.line('B', '$MCP')          # C22-6678-1 p.23, in line so that the
+        self.put('', '', '$HOLD')       # console shows the statement's address
 
     # ---- the program ------------------------------------------------------------------
     def entry(self):
@@ -351,8 +353,8 @@ class Smac1:
         for k, d in enumerate(self.dummies):
             self.line('LV', '$1', '%d.0($15)' % k)
             self.line('SV', '$1', d)
-        if self.kind == 'MAIN':         # p.23; the name is C28-6379 p.17's
-            self._CAL('L', 'FISIP*', [])
+        if self.kind == 'MAIN':         # p.23
+            self._CAL('L', 'FISIP', [])
 
     def exit(self):
         self.pending.append('EXITPRG')

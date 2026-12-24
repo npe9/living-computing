@@ -18092,12 +18092,11 @@ rm -f "$BSV_DIR"/StretchIocsTapeTb.bsv
 
 # The FORTRAN IV compiler's object programs (strap/fortran4, a RECONSTRUCTION;
 # docs/fortran4_compiler.md), loaded by tests/fortran4_job.py (SCAFFOLD for
-# BSS and MCP) and run.  First C22-6751's example statements in seven programs
-# (86,000 instructions), against values worked by hand from the page.  Then
-# CHITRAN's 16 units on its cards and tape, twice (2.8M instructions each: the
-# library as it is, and with a rounded input conversion, which gives every
-# printed interval count), and Kolmogorov, BI-CHI and NECKLACE's parameter
-# block (0.9M, 2.2M, 0.3M), against the reports' printed lines; every
+# BSS and MCP) with decks/fortran_lib and run.  First C22-6751's example
+# statements in eight programs (131,000 instructions), against values worked by
+# hand from the page.  Then CHITRAN's 16 units on its cards and tape (2.8M
+# instructions), and Kolmogorov, BI-CHI and NECKLACE's parameter block (0.9M,
+# 2.2M, 0.3M), against the reports' printed lines; every
 # difference is pinned with its reason.  Run on the functional emulator only
 # as of 2026-12-24.  INJECTION RECORD: the tests' headers.
 run "FORTRAN IV compiler: C22-6751's example statements, compiled and run" python3 check_fortran4_language.py
