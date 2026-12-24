@@ -42,6 +42,10 @@ What is checked, per deck (DECKS below):
   NAMES Names used exactly once in a program unit are pinned
         (SINGLETONS): a misread letter in a name shows as a new
         singleton.
+  STRAP (IMSCAT) the subprograms behind T SUBTYPE,STRAP cards: C28-6129
+        Fig. 1's columns; every symbol used is defined, once, in its unit;
+        unused ones are pinned; a COMBLOCK reserves as many words as the
+        FORTRAN units' labelled COMMON of that name.
   OUTPUT (CHITRAN) the printed run: FORMAT 2029 row layout, bars,
         frequency and group sums, CHISQUARE and degrees of freedom.
   DATA  (CHITRAN) the input cards and the tape read as the program reads
@@ -193,6 +197,16 @@ the file's sha256 compared with the original; clean run after each):
                                            files (8 FAIL)
   [f4] kolmogorov pins.json: iod_bare      COLS card 5 '2' not pinned (1 FAIL)
        emptied
+  IMSCAT, a deck with STRAP subprograms (OBSERVED 2026-12-24; line of the
+  card file):
+  [m1] 637 B,EMLF1R -> B,FMLF1R            STRAP FMLF1R not defined (1 FAIL)
+  [m2] 749 DR(N),3120 -> DR(N),3130        STRAP COMMON /MTXCOM/ 43272 words vs the
+                                           FORTRAN units' 43262 (1 FAIL)
+  [m3] 758 SLCRCOM,VCMCOM -> ,VGMCOM       STRAP not defined; no COMBLOCK; /VCMCOM/
+                                           empty vs 4 words (3 FAIL)
+  [m4] 994 RRI -> RR1 (what was meant)     NOTES; NAMES loses RRI (2 FAIL)
+  [m5] BESSEL PROD -> PR0D                 NAMES gains PR0D (1 FAIL)
+  [m6] 670 name SMLF1I one column right    INK cols 2, 8; COLS name field (3 FAIL)
   [o1] chitran.output test 1 row 1         OUTPUT bar 4 X for frequency 5; OBS
        frequency 4. -> 5.                  FR 4.0 vs group sum 5.0; frequencies
                                            sum 151 vs NOBS 150 (3 FAIL)
@@ -488,6 +502,7 @@ class Deck:
         self.cards = [ln.rstrip('\n') for ln in open(p('.cards'))]
         self.map = [r for r in load_tsv(p('.map.tsv')) if r[0] == name]
         self.notes = load_tsv(p('.notes.tsv'))
+        self.strap_u = self.strap_units()
         self.ink = {}
         for r in load_tsv(p('.ink.tsv')):
             self.ink.setdefault(int(r[0]), []).append(r[6])
@@ -503,6 +518,73 @@ class Deck:
         if k > len(self.cards):
             return ' ' * 80
         return self.cards[k - 1].ljust(80)
+
+    # STRAP units -----------------------------------------------------------
+    def strap_units(self):
+        """Cards of the STRAP subprograms (after T SUBTYPE,STRAP, up to the
+        next T card), kept in deck order among the FORTRAN ones.  Returns
+        [(first card, [(card, name, statement)])]; fills self.strap."""
+        self.strap = set(); units = []; on = False
+        for k in range(1, len(self.cards) + 1):
+            c = self.card(k)
+            if c[0] == 'T':
+                on = c[9:72].strip().split(',')[1:2] == ['STRAP']
+                if on:
+                    units.append((k, []))
+                continue
+            if on:
+                self.strap.add(k)
+                text = c[:72].split("'")[0].ljust(72)
+                if text.strip():
+                    units[-1][1].append((k, text[1:9].strip(), text[9:].strip()))
+        return units
+
+    def strap_card(self, k, c):
+        """C28-6129 Fig. 1 (PDF p.5): class column 1, name columns 2-9,
+        statement from column 10, comment after ' (8-4 punch)."""
+        self.check(c[0] == ' ', 'COLS card %d: STRAP card with column 1 %r' % (k, c[0]))
+        self.check(c[72:].strip() == '', 'COLS card %d: columns 73-80 %r' % (k, c[72:]))
+        if c[1] == "'":
+            return
+        self.check(re.fullmatch(r'([A-Z][A-Z0-9]*)? *', c[1:9]) is not None,
+                   'COLS card %d: STRAP name field %r' % (k, c[1:9]))
+        self.check(c[9] != ' ', 'COLS card %d: STRAP statement not at column 10' % k)
+
+    def strap_checks(self, units, fcommon):
+        """STRAP: every symbol a statement names is defined once in its unit;
+        each COMBLOCK name is a labelled COMMON of the FORTRAN units, and
+        the words reserved for it (DR, DRZ: count) are the FORTRAN block's."""
+        for k0, st in units:
+            defs = {}
+            for k, nm, t in st:
+                if nm:
+                    self.check(nm not in defs, 'STRAP card %d: %s defined twice' % (k, nm))
+                    defs[nm] = k
+            blocks = [nm for k, nm, t in st if t.startswith('COMBLOCK')]
+            used = set()
+            for k, nm, t in st:
+                m = re.match(r'(?:\(F\d+\))?[A-Z0-9+*/-]*(?:\([A-Z0-9,]+\))?,?(.*)$', t)
+                self.check(m is not None, 'STRAP card %d: statement %r' % (k, t))
+                for x in re.findall(r'(?<![$A-Z0-9.])[A-Z][A-Z0-9]*', m.group(1)) if m else ():
+                    if re.fullmatch(r'X\d+', x):
+                        continue    # 240.0X38, a floating point exponent
+                    used.add(x)
+                    self.check(x in defs, 'STRAP card %d: %s is not defined in the unit' % (k, x))
+            unused = tuple(sorted(set(defs) - used - {nm for k, nm, t in st if t.startswith('ENTER')} - set(blocks)))
+            pin = tuple(sorted(self.cfg.get('strap_unused', {}).get(
+                next((nm for k, nm, t in st if t.startswith('ENTER')), ''), ())))
+            self.check(unused == pin, 'STRAP unit at card %d: names never used %s, pinned %s' % (k0, unused, pin))
+            size = {}; cur = None
+            for k, nm, t in st:
+                if t.startswith('SLCRCOM'):
+                    cur = t.partition(',')[2]
+                    self.check(cur in blocks + [''], 'STRAP card %d: SLCRCOM %s has no COMBLOCK' % (k, cur))
+                m = re.match(r'DRZ?\([UN]\),(\d+)$', t)
+                if m and cur:
+                    size[cur] = size.get(cur, 0) + int(m.group(1))
+            for b in blocks:
+                self.check(fcommon.get(b) == {size.get(b)}, 'STRAP COMMON /%s/ holds %s words, the FORTRAN '
+                           'units give it %s' % (b, size.get(b), fcommon.get(b)))
 
     # INK / COUNT / NOTES ------------------------------------------------
     def ink_checks(self):
@@ -562,6 +644,9 @@ class Deck:
         conts = 0
         for k in range(1, len(self.cards) + 1):
             c = self.card(k)
+            if k in self.strap:
+                self.strap_card(k, c); conts = 0
+                continue
             if self.cfg['sequence'] == 'remarks':
                 pass   # columns 73-80 carry free remarks; the INK check still places them
             elif self.cfg['sequence']:
@@ -650,6 +735,12 @@ class Deck:
         units = []; cur = None; stmts = None
         for k in range(1, len(self.cards) + 1):
             c = self.card(k)
+            if k in self.strap:
+                stmts = None
+                continue
+            if stmts is None and k in self.cfg.get('extra_end', ()):
+                self.check(c[6:72].strip() == 'END', 'LANG card %d: pinned as a second END' % k)
+                continue
             if c[0] in 'CTB' or (c[:9].strip() == '' and c[9:12] == 'END'
                                  and c[12:].strip() == ''):
                 if c[0] == 'T':
@@ -733,6 +824,8 @@ class Deck:
         m = re.match(r'(REWIND|BACKSPACE|ENDFILE)([A-Z0-9]+)$', sq)
         if m:
             return {'ENDFILE': 'END FILE'}.get(m.group(1), m.group(1)), [], m.group(2)
+        if sq.startswith('DOUBLEPRECISION') and '=' not in sq:
+            return 'DOUBLE PRECISION', [], sq[15:]    # not in C22-6751; see statements_extra
         for kw in ('COMMON', 'DIMENSION', 'EQUIVALENCE', 'EXTERNAL', 'FREQUENCY',
                    'INTEGER', 'REAL', 'LOGICAL', 'DATA'):
             if sq.startswith(kw) and not re.match(kw + r'[A-Z0-9]*(\(.*\))?=', sq):
@@ -760,6 +853,8 @@ class Deck:
                                          u[1][0][2].replace(' ', ''))}
         subroutines = {u[0] for u in units
                        if u[1][0][2].replace(' ', '').startswith('SUBROUTINE')}
+        subroutines |= {nm for _, st in self.strap_u for k, nm, t in st if t.startswith('ENTER,')}
+        fcommon = {}    # labelled COMMON -> the set of lengths the units give it
         allnames = {}
         units_seen = set()
         for uname, stmts in units:
@@ -796,7 +891,7 @@ class Deck:
                 self.check(balanced(stripped), 'LANG card %d: parentheses do not balance' % k)
                 sq = stripped.replace(' ', '')
                 kind, labs, rest = self.classify(sq)
-                self.check(kind in STATEMENTS, 'LANG card %d: statement not in C22-6751: %r'
+                self.check(kind in STATEMENTS or kind in self.cfg.get('statements_extra', ()), 'LANG card %d: statement not in C22-6751: %r'
                            % (k, sq[:40]))
                 if kind is None:
                     continue
@@ -805,6 +900,16 @@ class Deck:
                 if kind in ('DIMENSION', 'COMMON'):
                     for m in re.finditer(r'([A-Z][A-Z0-9]*)\(', rest):
                         arrays.add(m.group(1))
+                if kind == 'COMMON':
+                    m = re.match(r'/([A-Z0-9]+)/(.*)$', rest)
+                    if m:
+                        n = 0
+                        for x in re.findall(r'[A-Z][A-Z0-9]*(\([\d,]+\))?', m.group(2)):
+                            q = 1
+                            for y in x.strip('()').split(',') if x else ():
+                                q *= int(y)
+                            n += q
+                        fcommon.setdefault(m.group(1), set()).add(n)
                 if kind == 'assignment':
                     m = re.match(r'([A-Z][A-Z0-9]*)\(', sq)
                     if m and m.group(1) not in arrays:
@@ -829,7 +934,8 @@ class Deck:
                     refs.append((k, idx, lb, how))
                 # names
                 body = re.sub(r'\.(GT|GE|LT|LE|EQ|NE|AND|OR|NOT|TRUE|FALSE)\.', ',', rest)
-                body = re.sub(r'(\d+\.?\d*|\.\d+)E[+-]?\d+', '0', body)
+                exp = '[ED]' if 'DOUBLE PRECISION' in self.cfg.get('statements_extra', ()) else 'E'
+                body = re.sub(r'(\d+\.?\d*|\.\d+)%s[+-]?\d+' % exp, '0', body)
                 body = re.sub(r'\d+\.\d*|\.\d+', '0', body)
                 for m in re.finditer(r'[A-Z][A-Z0-9]*', body):
                     nm = m.group(0)
@@ -880,6 +986,9 @@ class Deck:
             self.check(singles == pin, 'NAMES %s: used once: %s; pinned %s'
                        % (uname, singles, pin))
         self.singles = allnames
+        self.fcommon = fcommon
+        if self.strap_u:
+            self.strap_checks(self.strap_u, fcommon)
 
     # IOD -----------------------------------------------------------------
     def iod_units(self):
@@ -985,6 +1094,9 @@ def load_json_decks():
             punch_opt_extra=set(j.get('punch_opt_extra', [])),
             type_extra=set(j.get('type_extra', [])),
             no_fiod=j.get('no_fiod', False),
+            statements_extra=set(j.get('statements_extra', [])),
+            extra_end=set(j.get('extra_end', [])),
+            strap_unused=j.get('strap_unused', {}),
             iod_bare=set(j.get('iod_bare', [])),
             data=DATA_CHECKS.get(name),
             list_opt_extra=set(j.get('list_opt_extra', [])),
@@ -995,7 +1107,7 @@ def load_json_decks():
             SINGLETONS={u: tuple(sorted(v)) for u, v in j.get('singletons', {}).items()},
         )
         for key in ('list_opt_extra', 'punch_opt_extra', 'type_extra', 'functions_extra',
-                    'subroutines_extra', 'undef_ok', 'iod_bare'):
+                    'subroutines_extra', 'undef_ok', 'iod_bare', 'statements_extra', 'extra_end'):
             for x in j.get(key, []):
                 if str(x) not in j.get('why', {}) and str(x[1] if isinstance(x, list) else x) not in j.get('why', {}):
                     print('FAIL', name, 'pins.json: %s %r has no reason in "why"' % (key, x))

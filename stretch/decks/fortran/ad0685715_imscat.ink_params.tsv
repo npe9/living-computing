@@ -1,0 +1,32 @@
+# ad0685715_imscat: per-page inputs of tests/fortran_ink_layout.py
+# col1 is the centre of a glyph read as column 1 (T or C), or, where no card on the page has one (pp.87-89, 92), column 2 or 3 stepped back.
+# p.93 is scanned askew: rot -1.2.  dark 150: at 200 the JPEG halo of white patches inks blank cells.
+# deck	pdf (from stretch/)	page	col1_x	y0	dark	rot	pitch_lo	pitch_hi	x0	x1
+ad0685715_imscat	docs/dtic/AD0685715.pdf	74	503	605	150	0	20	25	483	2375
+ad0685715_imscat	docs/dtic/AD0685715.pdf	75	480	546	150	0	20	25	460	2352
+ad0685715_imscat	docs/dtic/AD0685715.pdf	76	549	556	150	0	20	25	529	2421
+ad0685715_imscat	docs/dtic/AD0685715.pdf	77	485	487	150	0	20	25	465	2357
+ad0685715_imscat	docs/dtic/AD0685715.pdf	78	554	645	150	0	20	25	534	2426
+ad0685715_imscat	docs/dtic/AD0685715.pdf	79	434	574	150	0	20	25	414	2306
+ad0685715_imscat	docs/dtic/AD0685715.pdf	80	525	664	150	0	20	25	505	2397
+ad0685715_imscat	docs/dtic/AD0685715.pdf	81	444	612	150	0	20	25	424	2316
+ad0685715_imscat	docs/dtic/AD0685715.pdf	82	539	616	150	0	20	25	519	2411
+ad0685715_imscat	docs/dtic/AD0685715.pdf	83	464	590	150	0	20	25	444	2336
+ad0685715_imscat	docs/dtic/AD0685715.pdf	84	526	641	150	0	20	25	506	2398
+ad0685715_imscat	docs/dtic/AD0685715.pdf	85	463	578	150	0	20	25	443	2335
+ad0685715_imscat	docs/dtic/AD0685715.pdf	86	504	644	150	0	20	25	484	2376
+ad0685715_imscat	docs/dtic/AD0685715.pdf	87	441	603	150	0	20	25	420	2312
+ad0685715_imscat	docs/dtic/AD0685715.pdf	88	523	679	150	0	20	25	502	2394
+ad0685715_imscat	docs/dtic/AD0685715.pdf	89	507	595	150	0	20	25	486	2378
+ad0685715_imscat	docs/dtic/AD0685715.pdf	90	543	605	150	0	20	25	523	2415
+ad0685715_imscat	docs/dtic/AD0685715.pdf	91	494	573	150	0	20	25	474	2366
+ad0685715_imscat	docs/dtic/AD0685715.pdf	92	418	629	150	0	20	25	398	2290
+ad0685715_imscat	docs/dtic/AD0685715.pdf	93	592	600	150	-1.2	22.8	24	480	2300
+ad0685715_imscat	docs/dtic/AD0685715.pdf	94	542	681	150	0	20	25	522	2414
+ad0685715_imscat	docs/dtic/AD0685715.pdf	95	479	622	150	0	20	25	459	2351
+ad0685715_imscat	docs/dtic/AD0685715.pdf	96	532	647	150	0	20	25	512	2404
+ad0685715_imscat	docs/dtic/AD0685715.pdf	97	478	616	150	0	20	25	458	2350
+ad0685715_imscat	docs/dtic/AD0685715.pdf	98	533	688	150	0	20	25	513	2405
+ad0685715_imscat	docs/dtic/AD0685715.pdf	99	514	628	150	0	20	25	494	2386
+ad0685715_imscat	docs/dtic/AD0685715.pdf	100	534	632	150	0	20	25	514	2406
+ad0685715_imscat	docs/dtic/AD0685715.pdf	101	516	656	150	0	20	25	496	2388
