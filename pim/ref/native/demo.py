@@ -574,6 +574,13 @@ def shell(blob, loaded, n, quota, heap, det, user=None, password=''):
     signal.signal(signal.SIGINT, on_int)
 
     show([])
+    # a refused login (row 49): PIMOS's login server writes `Login
+    # incorrect` through the replier (HELD, server/login/login/login.kl1 1088)
+    # and waits for the next login, which this stand-in never makes
+    # (OURS): the session ends, exit status 2
+    if user is not None and 'Login incorrect' in ''.join(x for _d, x in d.dev.log):
+        sys.stderr.write('    [the login as %r was refused; the session ends]\n' % user)
+        return 2
     while True:
         try:
             at_prompt[0] = True
