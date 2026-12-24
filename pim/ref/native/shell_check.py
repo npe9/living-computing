@@ -281,7 +281,10 @@ CASES = {
         'cn', '<wait Number 60>',
         'quit'],
         ['Exception> integer_zero_division',
-         'Builtin> X := 1/ 0',
+         # the variable's name: the Listener prints its own (B with
+         # sched.rs's priorities, X before), as e-listener.tex 1526-1528
+         # prints add(D,E,F) for a typed add(X,_,Y)
+         ':= 1/ 0',
          'X = ok1',
          'Exception> illegal_input_at_arg1',
          'X = ok2',
