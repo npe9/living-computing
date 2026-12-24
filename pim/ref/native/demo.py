@@ -8,11 +8,13 @@ answers printed; one command, the System kept in the server.
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
     pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...] [--sim-clock]
+          [--user NAME [--password P]]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
         for you and nothing is judged (--file: served as HOME>my.kl1);
         PIMOS's system console shows as `PEnn console>` lines, and
-        `shutdown`, `yes` ends the session with status 0
+        `shutdown`, `yes` ends the session with status 0;
+        --user logs in as another user of pimos.logins (default pimos)
         (the machine's clock is the wall clock, so PIMOS shows today's
         date and time: src/clock.rs; --sim-clock keeps the
         instruction-counted clock, the same on every run)
@@ -304,7 +306,8 @@ def run(argv):
         lr.add_home_file(os.path.basename(path), raw)
         say('home file %s (%d bytes) from %s' % (os.path.basename(path), len(raw), path))
     if '--shell' in argv:
-        return shell(blob, loaded, n, quota, heap, det)
+        return shell(blob, loaded, n, quota, heap, det,
+                     opt(argv, '--user', None), opt(argv, '--password', ''))
     if 'far' in goals:
         # the far goals' module, served only when they run (so --shell's
         # home directory and `ls` are unchanged)
@@ -446,14 +449,24 @@ def run(argv):
     return 1 if bad else 0
 
 
-def shell(blob, loaded, n, quota, heap, det):
+def shell(blob, loaded, n, quota, heap, det, user=None, password=''):
     """--shell: boot PIMOS on n PE threads, then type each line read from
     the terminal at it and print what PIMOS writes, until end of input
     (Ctrl-D) or `quit` typed on a line of its own (never passed to PIMOS).
-    Nothing is typed for you and nothing is judged."""
+    Nothing is typed for you and nothing is judged.  user, password
+    (--user, --password): the PIMOS user the login names, in place of
+    fep.LOGIN's "pimos" and "" (2026-12-24, native_full_support row 49,
+    OURS: the held pimos.logins has super_pimos, shutdown, pimos,
+    pmpsi, me and kiyo, each with an empty password; PIMOS's own login
+    server checks the name and password, login.kl1)."""
+    import fep as fepm
     say('PIM/m on multi-core: N = %d PE %s, heap_limit %d cells a PE; booting PIMOS 3.6' % (
         n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', heap))
     d = Demo(blob, loaded, n, quota, heap)
+    if user is not None:
+        assert d.dev.script[0][0] == 'login', d.dev.script[:1]
+        d.dev.script[0] = ('login', dict(fepm.LOGIN, un=user, up=password))
+        say('login as %r' % user)
     print(SHELL_HELP % dict(n=n), flush=True)
     # PIMOS's output printed as it comes (OURS): after each FEP command
     # served, the window text written since; so a goal that runs long
