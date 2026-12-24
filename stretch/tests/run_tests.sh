@@ -201,6 +201,12 @@ run "DCP Maintenance Compool" python3 verify_dcp_maintenance_compool.py
 # -- 0c. SLC pseudo-op (strap_asm.py, pure Python -- see test_slc.py) --
 run "SLC pseudo-op" python3 test_slc.py
 run "FORTRAN IV user decks (decks/fortran, C22-6751)" python3 verify_fortran_decks.py
+# The host-side 7030 FORTRAN IV compiler, strap/fortran4, a RECONSTRUCTION
+# (docs/fortran4_compiler.md), on the host only: the same five decks compiled,
+# PH3's statement kinds against the classifier above, every program unit's
+# STRAP II source assembled by strap/strap2 with no message and by strap_asm
+# to the same words.  INJECTION RECORD: the test's header.
+run "FORTRAN IV compiler: the five user decks compile and assemble (strap/fortran4)" python3 check_fortran4_decks.py
 
 # -- 0d. I-Box 1 WEN2/WEN/VEN assembled VERBATIM at the listing's own
 # octal addresses (via SLC) and compared bit-for-bit against the
@@ -18083,6 +18089,21 @@ rm -f "$BSV_DIR"/StretchFortranIocsBinTb.bsv
 # test's header.
 run "FORTRAN IV IOCS decimal tape through MCP: CHITRAN's READ(TAPE,...) (decks/fortran_lib)" python3 check_fortran_iocs_tape.py
 rm -f "$BSV_DIR"/StretchIocsTapeTb.bsv
+
+# The FORTRAN IV compiler's object programs (strap/fortran4, a RECONSTRUCTION;
+# docs/fortran4_compiler.md), loaded by tests/fortran4_job.py (SCAFFOLD for
+# BSS and MCP) and run.  First C22-6751's example statements in seven programs
+# (86,000 instructions), against values worked by hand from the page.  Then
+# CHITRAN's 16 units on its cards and tape, twice (2.8M instructions each: the
+# library as it is, and with a rounded input conversion, which gives every
+# printed interval count), and Kolmogorov, BI-CHI and NECKLACE's parameter
+# block (0.9M, 2.2M, 0.3M), against the reports' printed lines; every
+# difference is pinned with its reason.  Run on the functional emulator only
+# as of 2026-12-24.  INJECTION RECORD: the tests' headers.
+run "FORTRAN IV compiler: C22-6751's example statements, compiled and run" python3 check_fortran4_language.py
+run "FORTRAN IV compiler: CHITRAN compiled and run, its printed output" python3 check_fortran4_chitran.py
+run "FORTRAN IV compiler: Kolmogorov, BI-CHI and NECKLACE compiled and run" python3 check_fortran4_reports.py
+rm -f "$BSV_DIR"/StretchFortran4*Tb.bsv
 
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --
