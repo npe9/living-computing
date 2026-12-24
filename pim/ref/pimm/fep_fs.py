@@ -45,9 +45,10 @@ give the same bytes back, the file is kept as the raw JIS bytes behind
 an `ESC $ B` (the ISO-2022 designation of JIS X 0208), and read back so.
 
 Dates.  A written file's modification time on the host is set to the
-FEP's clock (fep_time: fep.py's DATE, 20-May-1993, and the time of day
-304 answers), so attributes (222) agree with PIMOS's own clock, as the
-served files' 20-May-93 do.  A file put on the host by hand keeps its
+FEP's clock (fep_time: the date and time of day 304 answers, fep.py's
+DATE, 20-May-1993, plus the days in the machine's clock; today under
+demo.py --shell's wall clock, src/clock.rs), so attributes (222) agree
+with PIMOS's own clock.  A file put on the host by hand keeps its
 own date.
 
 Wildcards (the manual names them, e-ioctrl.tex 788-842, and gives no
@@ -176,12 +177,14 @@ def pattern(text):
 
 
 def fep_time(ticks):
-    """The FEP's clock (fep.py DATE, 20-May-1993, and the time of day
-    from the machine's clock, Fep.ticks in 1/16 msec, as 304 answers) as
+    """The FEP's clock (fep.py DATE, 20-May-1993, plus the days and the
+    time of day in the machine's clock, Fep.ticks in 1/16 msec, as 304
+    answers; local time, as the wall clock's base is) as
     a host time, for a written file's modification time: so attributes
     (222) give the date PIMOS's own clock has, and a source written now
     is not older than the modules compiled before it."""
-    return time.mktime((1993, 5, 20, 0, 0, 0, 0, 0, -1)) + ((ticks // 16) % 86400000) / 1000.0
+    ms = ticks // 16
+    return time.mktime((1993, 5, 20 + ms // 86400000, 0, 0, 0, 0, 0, -1)) + (ms % 86400000) / 1000.0
 
 
 def stamp(t):

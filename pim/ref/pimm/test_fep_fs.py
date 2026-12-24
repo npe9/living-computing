@@ -35,6 +35,8 @@ the failing checks, then demo.py's FAIL lines):
                                             (the run fails) | (none)
   D10 fep_fs: undelete moves nothing        undelete; undelete a served file |
                                             fileslis listing
+  D11 fep_fs: fep_time drops the days       dated with the days in the clock |
+      (OBSERVED 2026-12-24, unit test only) (not run)
 """
 import os
 import shutil
@@ -163,6 +165,11 @@ def main():
         write(f, 42, HOME + '>dated.txt', 'x\n')
         req(f, 43, 201, b'', 0, 0, J(HOME + '>dated.txt'))
         check('dated by the FEP clock', fepm.unjis(req(f, 43, 222)[1]).split('\n')[2:4] == ['20-May-93', '01:00:02'])
+        req(f, 43, 60)
+        f.ticks = 16 * ((33 * 86400 + 3600) * 1000)   # 33 days on, 01:00:00 (as 304 answers)
+        write(f, 42, HOME + '>later.txt', 'x\n')
+        req(f, 43, 201, b'', 0, 0, J(HOME + '>later.txt'))
+        check('dated with the days in the clock', fepm.unjis(req(f, 43, 222)[1]).split('\n')[2:4] == ['22-Jun-93', '01:00:00'])
         req(f, 43, 60)
         check('on the host as text', open(os.path.join(root, 'sys/user/pmpsi/note.txt.2'), 'rb').read() == b'two\n')
         check('append', write(f, 44, HOME + '>note.txt', 'more\n', code=203)
