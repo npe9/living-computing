@@ -24,10 +24,12 @@
 ! A half-word argument is read as (BU,24), never with LV: STRAP sets its
 ! bit 24, the value's sign (RefMan printed p.19).
 !
-! THE FAILURES.  Each sets QERRBIT and halts at HALTE with a code in QERR.
-! p.13 says a major error ends compilation at the end of the pass; this
-! version stops at once.  smac.py raises on the same conditions, except 11
-! and 13, which are limits of this version:
+! THE FAILURES.  Each sets QERRBIT, gives up the statement it met, and goes on
+! with the next card.  p.13: a major error ends the compilation "at the end of
+! this pass", so the halt at HALTE comes after the last card, with the FIRST
+! code in QERR.  Which errors are "major" is not said: all are, here (CHOSEN).  smac.py raises on the same conditions,
+! except 13, a limit of this version, and 11, which p.2's nine continuation
+! cards keep out of reach (630 columns hold at most 632 parameters):
 !    4 a lone "/" in a skeleton (smac.py's CHOSEN C4)
 !    5 a parameter past the subject's last (smac.py's CHOSEN C3)
 !    6 a skeleton field overflows its columns
@@ -35,16 +37,34 @@
 !    8 MOUTF has no skeleton for this many arguments (p.7)
 !    9 a pointer used before it is defined (p.5)
 !   10 MMVPT's N is QCN and QCN was not stored (p.5)
-!   11 more than 100 parameters (CHOSEN limit)
+!   11 more than 640 parameters (a guard: no statement can hold them)
 !   12 macros nested deeper than 20 (smac.py's limit)
 !   13 more than 9999 generator executions (the /Q/ counter, CHOSEN C2)
 !   14 more than nine continuation cards (p.2)
 !   15 MGETL: the parameter is not a literal (smac.py's CHOSEN C5)
+!   22 a count past 999 (QNUMB)
+!   23 a pointer that is not QPT1-QPT5 (pp.3, 5; QPTCK)
+!   24 a record that is not in the generator library ($FETCH's END return)
+! The special library has more (decks/smac_special_library.smac).
 !
+! A GENERATOR'S ORIGIN is 1000(10), C22-6728-1 pp.241 and 249: X1 is its first
+! word's address less GORG, and p.13 item 2's references then come out right
+! wherever it lies.
+!
+GORG    SYN, 1000.0
         SLC, (8)2000.0
 START   LVI, $2, BT
         LX, $3, QINP0
         SX, $3, QINP
+        L(BU,24), FP
+        ST(BU,24), FP0
+! With a library's type areas (LIBSW), TCTLD gets the table's address and its
+! own (C22-6728-1 pp.241, 249; strap/genlib.py's G3).
+        BZB, LIBSW, MNEXT
+        LX, $3, TCTLD
+        V+I, $3, TCTLD
+        LRI, $3, TCTLD
+        SX, $3, TCTLD
 !
 ! ======== the shell: one statement at a time (p.2) ===================
 MNEXT   LX, $3, QINP
@@ -249,11 +269,12 @@ MG3     L(BU,64), GUNIQ
 MG4     LI(BU,1), 0
 MG5     ST(BU,1), QINBIT($2)
         LV, $1, GENA
-        L(BU,1), 0($1)
+        V-I, $1, GORG
+        L(BU,1), GORG($1)
         ST(BU,1), QGUB($2)
         LI(BU,1), 1
-        ST(BU,1), 0($1)
-        B, 1.0($1)
+        ST(BU,1), GORG($1)
+        B, GORG+1.0($1)
 !
 ! MEXIT comes back here
 SEXIT   L(BU,24), DEPTH
@@ -449,6 +470,7 @@ FINDOP  LCI, $6, 1
 FO1     L(BU,8)(V+I), .8($3)
         ST(BU,8)(V+I), .8($4)
         CB, $3, FO1
+        BB, LIBSW, FOL0
         LX, $5, OPTX
 FO2     L(BU,64), KEY
         K(BU,64), 0($5)
@@ -464,8 +486,136 @@ FO3     V+I, $5, 2.0
 FOEND   LV, $8, FOLK
         B, 0($8)
 !
+! ======== the generator library, C22-6728-1 pp.240-250 ===============
+! p.240: the table of contents "is used by compilers to locate generators for
+! expansion of FORTRAN and MACRO statements"; p.241: the record number is "to be
+! used for ZTAKE by the librarian or the compiler".  The key at KEY is looked for
+! in the table, linearly (p.249's FDTNM does so); a synonym (bit 1.53) gives its
+! parent's name.  A generator is taken once, and its place kept in the entry's
+! memory address field.  p.241 says the FORTRAN compiler used that field;
+! that SMAC I did too is CHOSEN, and it keeps the usage bit behind QGUB (p.13).
+FOL0    L(BU,8), KEY+1.0
+        KI(BU,8), 0
+        BZAE, FOEND
+FOL1    LX, $5, TCTLD
+FOL2    L(BU,64), KEY
+        K(BU,64), 0($5)
+        BAE, FOL3
+        V+I, $5, 3.0
+        CB, $5, FOL2
+        B, FOEND
+FOL3    BZB, 1.53($5), FOL4
+        L(BU,64), 2.0($5)
+        ST(BU,64), KEY
+        B, FOL1
+FOL4    L(BU,18), 2.0($5)
+        KI(BU,18), 0
+        BZAE, FOL5
+        SV, $5, ZENT
+        L(BU,18), 1.0($5)
+        ST(BU,24), ZWANT
+        SIC, ZTLK
+        B, ZTAKE
+        LV, $5, ZENT
+        L(BU,18), ZPUTA
+        ST(BU,18), 2.0($5)
+FOL5    ST(BU,18), GENA
+        B, FOEND
+!
+! ZTAKE (p.250): record ZWANT of the library to core, at ZPUTA; POOLP moves past
+! it.  Records are numbered from 1 (Fig. 140) and lie end to end, each behind its
+! length (strap/genlib.py's G1), so a record is found by stepping over the
+! ones before it, from where the last search ended if that is not past it.
+ZTAKE   L(BU,24), POOLP
+        ST(BU,24), ZPUTA
+        L(BU,24), ZWANT
+        K(BU,24), ZREC
+        BZAL, ZT1
+        LI(BU,24), 1
+        ST(BU,24), ZREC
+        LI(BU,24), 0
+        ST(BU,24), ZPOS
+ZT1     L(BU,24), ZPOS
+        ST(BU,24), ZW
+        SIC, GWLK
+        B, GETW
+        L(BU,64), ZWORD
+        ST(BU,64), ZLEN
+! no record is empty, so a zero is past the last one
+        KI(BU,24), 0
+        BAE, ZTEND
+        L(BU,24), ZREC
+        K(BU,24), ZWANT
+        BAE, ZT2
+        M+1(BU,24), ZREC
+        L(BU,24), ZPOS
+        +(BU,24), ZLEN+.40
+        +(BU,24), C1
+        ST(BU,24), ZPOS
+        B, ZT1
+ZT2     L(BU,24), ZLEN+.40
+        KI(BU,24), 0
+        BAE, ZT3
+        -(BU,24), C1
+        ST(BU,24), ZLEN+.40
+        M+1(BU,24), ZW
+        SIC, GWLK
+        B, GETW
+        LV, $6, POOLP
+        L(BU,64), ZWORD
+        ST(BU,64)(V+I), 1.0($6)
+        SV, $6, POOLP
+        B, ZT2
+ZT3     LV, $8, ZTLK
+        B, 0($8)
+!
+! GETW: word ZW of the library to ZWORD, by way of the block in BUFF
+GETW    L(BU,24), ZW
+        K(BU,24), ZBLK
+        BZAL, GW1
+        LI(BU,24), 0
+        ST(BU,24), ZBLK
+        SIC, FTLK
+        B, FETCH
+        B, GETW
+GW1     -(BU,24), ZBLK
+        K(BU,24), C2045
+        BAL, GW2
+        L(BU,24), ZBLK
+        +(BU,24), C2045
+        ST(BU,24), ZBLK
+        SIC, FTLK
+        B, FETCH
+        B, GETW
+GW2     ST(BU,18), PIDX
+        LV, $6, PIDX
+        L(BU,64), BUFF($6)
+        ST(BU,64), ZWORD
+        LV, $8, GWLK
+        B, 0($8)
+!
+! >>> A STAND-IN for MCP's $FETCH (C22-6678-1 p.21: a type area, a relative first
+! >>> word, a buffer, a count, an END return): 2045 words, p.249's block, from the
+! >>> library's type area as the build put it in core.  <<<
+FETCH   L(BU,24), ZBLK
+        K(BU,24), LSIZE
+        BAL, FT0
+ZTEND   LI(BU,24), 24
+        B, ERROR
+FT0     ST(BU,18), PIDX
+        LV, $6, PIDX
+        V+I, $6, LAREA
+        LCI, $6, 2045
+        LVI, $7, BUFF
+FT1     L(BU,64)(V+I), 1.0($6)
+        ST(BU,64)(V+I), 1.0($7)
+        CB, $6, FT1
+        LV, $8, FTLK
+        B, 0($8)
+!
 ! ======== PUSHF / POPF: the state of an outer macro ==================
-! X1, X15 and X9-X14 go into the region, and the region to the stack.
+! X1, X15 and X9-X14 go into the region, and the region to the stack: from
+! SVBEG to the last parameter in use, then a word holding the frame's start.
 PUSHF   SX, $1, SV1
         SX, $15, SV15
         SX, $9, SV9
@@ -474,24 +624,39 @@ PUSHF   SX, $1, SV1
         SX, $12, SV9+3.0
         SX, $13, SV9+4.0
         SX, $14, SV9+5.0
+        L(BU,64), ZERO
+        ST(BU,64), PUEND
+        L(BU,24), QCOUNT($2)
+        ST(BU,18), PUEND
+        L(BU,24), PUEND
+        +(BU,24), PTABW
+        ST(BU,24), PUEND
         LVI, $3, SVBEG
         LV, $4, FP
 PU1     L(BU,64)(V+I), 1.0($3)
         ST(BU,64)(V+I), 1.0($4)
-        KVI, $3, SVEND
-        BXL, PU1
+        SV, $3, TMPV
+        L(BU,24), TMPV
+        K(BU,24), PUEND
+        BAL, PU1
+        L(BU,24), FP
+        ST(BU,24)(V+I), 1.0($4)
         SV, $4, FP
         LV, $8, PULK
         B, 0($8)
 POPF    LVI, $3, SVBEG
-        L(BU,24), FP
-        -(BU,24), FRSZ
+        LV, $4, FP
+        V-I, $4, 1.0
+        SV, $4, PUEND
+        L(BU,24), 0($4)
         ST(BU,24), FP
         LV, $4, FP
 PO1     L(BU,64)(V+I), 1.0($4)
         ST(BU,64)(V+I), 1.0($3)
-        KVI, $3, SVEND
-        BXL, PO1
+        SV, $4, TMPV
+        L(BU,24), TMPV
+        K(BU,24), PUEND
+        BAL, PO1
         LX, $1, SV1
         LX, $15, SV15
         LX, $9, SV9
@@ -654,7 +819,67 @@ SPUTC   SV, $9, COPYF
         SIC, CPLK
         B, COPYC
         B, 0($15)
-! QFAIL (the shell's ERROR): the code in the accumulator, QERRBIT, a halt.
+! QFAIL (the shell's ERROR): the code in the accumulator.
+! QNUMB.  The accumulator's number, to 999, as three IQS digits in it: nothing in
+! the language puts a computed number into a skeleton, so a generator stores
+! these into its own.
+SNUMB   ST(BU,24), NBV
+        K(BU,24), C1000
+        BAL, NB0
+        LI(BU,24), 22
+        B, ERROR
+NB0     L(BU,24), NBZ
+        ST(BU,24), NBT
+NB1     L(BU,24), NBV
+        K(BU,24), C100
+        BAL, NB2
+        -(BU,24), C100
+        ST(BU,24), NBV
+        L(BU,8), NBT
+        +(BU,8), C2B
+        ST(BU,8), NBT
+        B, NB1
+NB2     L(BU,24), NBV
+        K(BU,24), C10
+        BAL, NB3
+        -(BU,24), C10
+        ST(BU,24), NBV
+        L(BU,8), NBT+.8
+        +(BU,8), C2B
+        ST(BU,8), NBT+.8
+        B, NB2
+! a digit's IQS code is (8)140 and twice the digit
+NB3     L(BU,8), NBV+.16
+        +(BU,8), NBV+.16
+        +(BU,8), NBT+.16
+        ST(BU,8), NBT+.16
+        L(BU,24), NBT
+        B, 0($15)
+! QPTCK.  Args: pointer, parameter.  Is that parameter one of the five pointers'
+! names, QPT1-QPT5 (pp.3, 5)?  Any other symbol would assemble, or not, into
+! something that is no pointer.
+SPTCK   L(BU,24), 0($15)
+        SIC, GPLK
+        B, GPTR
+        +(BU,24), .32($15)
+        -(BU,24), C1
+        SIC, PMLK
+        B, PARM
+        KCI, $6, 4
+        BZXE, PKBAD
+        L(BU,24), 0($6)
+        K(BU,24), KQPT
+        BZAE, PKBAD
+        L(BU,8), .24($6)
+        ST(BU,8), CH
+        KI(BU,8), (8)142
+        BAL, PKBAD
+        KI(BU,8), (8)152
+        BAH, PKBAD
+        BB, CH+.7, PKBAD
+        B, 1.0($15)
+PKBAD   LI(BU,24), 23
+        B, ERROR
 !
 ! The compares, pp.6-7, with the errata's names.  Args: pointer, parameter,
 ! count of characters, target, then eight characters in two half-words.
@@ -863,48 +1088,19 @@ PUTSKL  LV, $3, SKADR
         ST(BU,24), SKCT
         V+I, $3, 1.0
         SV, $3, SKP
+! One statement at a time: its first card, then the "*" cards after it, which go
+! out card for card (smac.py's CHOSEN C6; p.12 and p.2 allow them).
 PS1     L(BU,24), SKCT
         KI(BU,24), 0
         BAE, PS9
-        -(BU,24), C1
-        ST(BU,24), SKCT
-! a clean output card: all blanks
-        LV, $5, QOUTP
-        LCI, $6, 10
-        L(BU,64), ZERO
-PS2     ST(BU,64)(V+I), 1.0($5)
-        CB, $6, PS2
-! column 1
-        LV, $3, SKP
-        LCI, $3, 1
-        LV, $5, QOUTP
-        LCI, $5, 1
-        LI(BU,8), 0
-        ST(BU,8), CMODE
-        SIC, SBLK
-        B, SUBST
-! columns 2-9, the tag
-        LCI, $3, 8
         L(BU,24), QOUTP
-        +(BU,24), C8
-        ST(BU,24), TMPV
-        LV, $5, TMPV
-        LCI, $5, 8
-        SIC, SBLK
-        B, SUBST
-! columns 10-72.  After an apostrophe nothing is substituted: smac.py
-! substitutes the statement and appends the comment.
-        LCI, $3, 63
-        L(BU,24), QOUTP
-        +(BU,24), C72
-        ST(BU,24), TMPV
-        LV, $5, TMPV
-        LCI, $5, 63
-        LI(BU,8), 1
-        ST(BU,8), CMODE
-        SIC, SBLK
-        B, SUBST
-! an expansion that is itself a SMAC statement is an inner macro (p.13)
+        ST(BU,24), DSTP
+        LI(BU,1), 0
+        ST(BU,1), CONTF
+        SIC, SCLK
+        B, SUBCRD
+! an expansion that is itself a SMAC statement is an inner macro (p.13).  Its
+! operation is all on the first card (p.1).
         L(BU,24), QOUTP
         +(BU,24), C72
         ST(BU,24), TMPV
@@ -914,39 +1110,150 @@ PS2     ST(BU,64)(V+I), 1.0($5)
         B, FINDOP
         L(BU,24), GENA
         KI(BU,24), 0
-        BAE, PS3
-! The card is copied aside, so the inner macro's own output can take its
-! place.  smac.py's limit: 20 levels.
-        L(BU,24), DEPTH
-        KI(BU,24), 20
-        BZAE, PSI1
-        LI(BU,24), 12
-        B, ERROR
-PSI1    SIC, PULK
-        B, PUSHF
-        LV, $4, QOUTP
-        LVI, $5, ICARD
-        LCI, $6, 10
-PSI2    L(BU,64)(V+I), 1.0($4)
-        ST(BU,64)(V+I), 1.0($5)
-        CB, $6, PSI2
-        M+1(BU,24), DEPTH
-        L(BU,24), ICARDV
-        ST(BU,24), HEAD
-        SIC, STLK
-        B, STMT0
-        B, MSCAN
+        BZAE, PSI0
 ! the card stands: it goes to STRAP
 PS3     LV, $5, QOUTP
         V+I, $5, 10.0
         SV, $5, QOUTP
         M+1(BU,24), OUTCNT
 ! SEXIT comes back here after an inner macro
-PS4     LV, $3, SKP
-        V+I, $3, 10.0
-        SV, $3, SKP
-        B, PS1
+PS4     SIC, CNLK
+        B, ISCONT
+        L(BU,1), ISC
+        KI(BU,1), 1
+        BZAE, PS1
+        L(BU,24), QOUTP
+        ST(BU,24), DSTP
+        LI(BU,1), 1
+        ST(BU,1), CONTF
+        SIC, SCLK
+        B, SUBCRD
+        B, PS3
 PS9     LV, $8, PSLK
+        B, 0($8)
+! An inner macro.  Its cards are gathered aside, so that its own output can take
+! their place.  smac.py's limit: 20 levels.
+PSI0    LV, $4, QOUTP
+        LVI, $5, ICARD
+        LCI, $6, 10
+PSI1    L(BU,64)(V+I), 1.0($4)
+        ST(BU,64)(V+I), 1.0($5)
+        CB, $6, PSI1
+        SV, $5, DSTP
+        L(BU,24), ZERO
+        ST(BU,24), NICT
+PSI2    SIC, CNLK
+        B, ISCONT
+        L(BU,1), ISC
+        KI(BU,1), 1
+        BZAE, PSI3
+        L(BU,24), NICT
+        KI(BU,24), 9
+        BZAE, PSI2A
+        LI(BU,24), 14
+        B, ERROR
+PSI2A   LI(BU,1), 1
+        ST(BU,1), CONTF
+        SIC, SCLK
+        B, SUBCRD
+        M+1(BU,24), NICT
+        L(BU,24), DSTP
+        +(BU,24), C640
+        ST(BU,24), DSTP
+        B, PSI2
+PSI3    L(BU,24), DEPTH
+        KI(BU,24), 20
+        BZAE, PSI4
+        LI(BU,24), 12
+        B, ERROR
+PSI4    SIC, PULK
+        B, PUSHF
+        M+1(BU,24), DEPTH
+        L(BU,24), ICARDV
+        ST(BU,24), HEAD
+        SIC, STLK
+        B, STMT0
+PSI5    L(BU,24), NICT
+        KI(BU,24), 0
+        BAE, MSCAN
+        -(BU,24), C1
+        ST(BU,24), NICT
+        L(BU,24), APPP
+        +(BU,24), C640
+        ST(BU,24), APPP
+        SIC, APLK
+        B, APPEND
+        B, PSI5
+!
+! ISCONT: is there a next card in the skeleton, and is its column 1 "*"?  ISC.
+ISCONT  LI(BU,1), 0
+        ST(BU,1), ISC
+        L(BU,24), SKCT
+        KI(BU,24), 0
+        BAE, IC9
+        LV, $3, SKP
+        L(BU,8), 0($3)
+        KI(BU,8), (8)44
+        BZAE, IC9
+        LI(BU,1), 1
+        ST(BU,1), ISC
+IC9     LV, $8, CNLK
+        B, 0($8)
+!
+! SUBCRD: the skeleton card at SKP, substituted, to the card at DSTP, and SKP and
+! SKCT to the next.  CONTF: a continuation card, whose columns 2-9 are not
+! examined (p.1) and which goes on with the card before's comment (p.2).
+SUBCRD  L(BU,24), SKCT
+        -(BU,24), C1
+        ST(BU,24), SKCT
+! a clean output card: all blanks
+        LV, $5, DSTP
+        LCI, $6, 10
+        L(BU,64), ZERO
+SR1     ST(BU,64)(V+I), 1.0($5)
+        CB, $6, SR1
+! column 1
+        LV, $3, SKP
+        LCI, $3, 1
+        LV, $5, DSTP
+        LCI, $5, 1
+        LI(BU,8), 0
+        ST(BU,8), CMODE
+        SIC, SBLK
+        B, SUBST
+! columns 2-9, the tag
+        LCI, $3, 8
+        L(BU,24), DSTP
+        +(BU,24), C8
+        ST(BU,24), TMPV
+        LV, $5, TMPV
+        LCI, $5, 8
+        BZB, CONTF, SR2
+        LI(BU,8), 2
+        ST(BU,8), CMODE
+SR2     SIC, SBLK
+        B, SUBST
+! columns 10-72.  After an apostrophe nothing is substituted: smac.py
+! substitutes the statement and appends the comment.
+        LCI, $3, 63
+        L(BU,24), DSTP
+        +(BU,24), C72
+        ST(BU,24), TMPV
+        LV, $5, TMPV
+        LCI, $5, 63
+        BZB, CONTF, SR3
+        L(BU,8), VMODE
+        B, SR4
+SR3     LI(BU,8), 1
+SR4     ST(BU,8), CMODE
+        SIC, SBLK
+        B, SUBST
+        L(BU,8), CMODE
+        ST(BU,8), VMODE
+        L(BU,24), SKP
+        +(BU,24), C640
+        ST(BU,24), SKP
+        LV, $8, SCLK
         B, 0($8)
 !
 ! ======== SUBST: copy a field, substituting (p.12) ===================
@@ -1045,12 +1352,28 @@ EM1     L(BU,8), CH
         BAE, EM9
         LI(BU,24), 6
 !
-! ======== stopping =================================================
-ERROR   ST(BU,24), QERR($2)
-        LI(BU,1), 1
+! ======== errors, and stopping =====================================
+! p.13: "compilation will be terminated at the end of this pass".  The macro in
+! hand is given up, at every level, and the next card is read.
+ERROR   ST(BU,24), ERRT
+        L(BU,24), QERR($2)
+        KI(BU,24), 0
+        BZAE, ER1
+        L(BU,24), ERRT
+        ST(BU,24), QERR($2)
+ER1     LI(BU,1), 1
         ST(BU,1), QERRBIT($2)
+        LI(BU,1), 0
+        ST(BU,1), QMACBIT($2)
+        ST(BU,1), QINBIT($2)
+        LI(BU,24), 0
+        ST(BU,24), DEPTH
+        L(BU,24), FP0
+        ST(BU,24), FP
+        B, MNEXT
+DONE    BZB, QERRBIT($2), DONEOK
 HALTE   BEW, $
-DONE    BEW, $
+DONEOK  BEW, $
 !
 ! ======== the branch table (p.2).  Every reference is ($2). ==========
 ! MEGEN puts these names into each generator as SYN cards (p.5).
@@ -1069,6 +1392,8 @@ BT      B, SEXIT
         B, SPARM
         B, SPUTC
         B, ERROR
+        B, SNUMB
+        B, SPTCK
         CNOP
 BTBITS  DD(BU,64), 0
 BTERR   DD(BU,64), 0
@@ -1086,6 +1411,8 @@ QKCNE   SYN, 5.0
 QPARM   SYN, 5.32
 QPUTC   SYN, 6.0
 QFAIL   SYN, 6.32
+QNUMB   SYN, 7.0
+QPTCK   SYN, 7.32
 QINPT   SYN, QINP-BT
 QDBUGB  SYN, BTBITS-BT+.0
 QMIBIT  SYN, BTBITS-BT+.1
@@ -1119,6 +1446,18 @@ C8      DD(BU,24), 8
         CNOP
 C72     DD(BU,24), 72
         CNOP
+C10     DD(BU,24), 10
+        CNOP
+C100    DD(BU,24), 100
+        CNOP
+C1000   DD(BU,24), 1000
+        CNOP
+C2045   DD(BU,24), 2045
+        CNOP
+NBZ     DD(BU,24), (8)30060140
+        CNOP
+KQPT    (IQS*)DD(BU,24,8),QPT*
+        CNOP
 C640    DD(BU,24), 640
         CNOP
 TEN     DD(BU,16), 10
@@ -1131,9 +1470,35 @@ PTABW   , PTAB
         CNOP
 TAGV    XW, COLBUF+.8, 0, 0
 UQV     XW, UNIQ+.24, 5, 0
-FRSZ    XW, SVEND-SVBEG, 0, 0
 ICARDV  XW, ICARD, 0, 0
 ZERO    DD(BU,64), 0
+FP0     DD(BU,64), 0
+PUEND   DD(BU,64), 0
+NBV     DD(BU,64), 0
+NBT     DD(BU,64), 0
+ERRT    DD(BU,64), 0
+DSTP    DD(BU,64), 0
+CONTF   DD(BU,64), 0
+VMODE   DD(BU,64), 0
+NICT    DD(BU,64), 0
+ISC     DD(BU,64), 0
+SCLK    DD(BU,64), 0
+CNLK    DD(BU,64), 0
+! the library: ZBLK starts past any record, so that the first word is fetched
+ZBLK    DD(BU,24), (8)77777777
+        CNOP
+ZREC    DD(BU,24), 1
+        CNOP
+ZPOS    DD(BU,64), 0
+ZWANT   DD(BU,64), 0
+ZW      DD(BU,64), 0
+ZWORD   DD(BU,64), 0
+ZLEN    DD(BU,64), 0
+ZENT    DD(BU,64), 0
+ZPUTA   DD(BU,64), 0
+ZTLK    DD(BU,64), 0
+GWLK    DD(BU,64), 0
+FTLK    DD(BU,64), 0
 CURC    DD(BU,64), 0
 TMPV    DD(BU,64), 0
 TMPP    DD(BU,64), 0
@@ -1179,9 +1544,9 @@ SBLK    DD(BU,64), 0
 EMLK    DD(BU,64), 0
 ! the /Q/ counter: "Q" and four IQS digits, starting at 0000
 GUNIQ   (IQS?)DD(BU,64,8),   Q0000?
-ICARD   DRZ(BU,64), 10
+ICARD   DRZ(BU,64), 100
 !
-! ======== the region an inner macro saves: SVBEG up to SVEND ==========
+! ======== the region an inner macro saves: SVBEG up to the last parameter ==
 SVBEG   SYN, $
 BTCOUNT DD(BU,64), 0
 BTPT1   DD(BU,64), 0
@@ -1222,6 +1587,5 @@ MVFRST  DD(BU,64), 0
 COLBUF  DRZ(BU,64), 2
 STMT    DRZ(BU,64), 80
 PTM1    SYN, PTAB-1.0
-PTAB    DRZ(BU,64), 100
+PTAB    DRZ(BU,64), 640
 PTLIM   SYN, $
-SVEND   SYN, $

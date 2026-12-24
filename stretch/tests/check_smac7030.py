@@ -17,9 +17,14 @@ on the Bluespec model, against strap/smac.py, card for card.
      commas in parentheses, "MEOJ,", unknown M operations, comment forms,
      blank cards, continuation cards on SMAC and STRAP statements, columns
      73-80, $SCR and $FETCH's printed forms, /10/, //, /Q/, and macros
-     nested two deep with outer parameters used after the inner returns.
-  D. Each failure halts at HALTE with its code in QERR.  smac.py raises on
-     the same conditions, except codes 11 and 13, limits of this version.
+     nested two deep with outer parameters used after the inner returns;
+     continuation cards in a skeleton, every end mark in a text, and, with
+     SMAC7030_FULL=1 or on the emulator, a MOUT of 121 skeletons, a skeleton of
+     105 statements and a statement of 243 arguments.
+  D. Each failure leaves its code in QERR.  smac.py raises on the same
+     conditions, except code 13, a limit of this version.  An error does not
+     stop the pass (J28-6128 p.13): part D's last case has two bad statements
+     among good ones.
   E. No simulator: all 78 generators of the MCP library compile and
      assemble, and each stored card image equals its IQS text.
   F. What only a 7030 SMAC can do: STRAP statements in generator logic
@@ -34,9 +39,9 @@ on the Bluespec model, against strap/smac.py, card for card.
      (H1) the special library's own source, which must reproduce word for
      word the library it is running, and (H2, H3) every generator above,
      each of which must assemble to the stand-in's image, word for word.
-     H4 is the special library's failure paths.  A generator whose source
-     has a continuation card in a skeleton halts with 17, a limit of this
-     version.
+     H4 is the special library's failure paths.
+     On the emulator (emu/with_emu.sh) all 78 MCP generators are compiled, as
+     SMAC7030_FULL=1 does on the model.
 
 A byte outside the IQS table in an output card fails the case.  Core
 outside the image reads back 0xAA on the model, so that is a diagnosis.
@@ -69,6 +74,11 @@ def _add_keeping_source(self, ops, text):
 
 smac.Library.add = _add_keeping_source
 
+# run_program.sh is emu/run_deck.py under with_emu.sh: compiling everything
+# then costs seconds, not the 73 minutes measured on Bluesim.
+ON_EMU = "run_deck.py" in open(os.path.join(HERE, "run_program.sh")).read()
+FULL = bool(os.environ.get("SMAC7030_FULL")) or ON_EMU
+
 fails = 0
 INV = {v: k for k, v in charsets.IQS.items()}
 BSV = os.path.join(HERE, "..", "bsv")
@@ -88,13 +98,18 @@ def deck(*rows):
     return "\n".join(card(*r) if isinstance(r, tuple) else card("", r) for r in rows)
 
 
+def sp(*rows):
+    return [card(*r) if isinstance(r, tuple) else card("", r) for r in rows]
+
+
 STEPS = {f"StretchSmac7030H2{k}Tb": 400000000 for k in "abcd"}
 
 
-def run_7030(module, lib, cards, n_out, tmp, uniq_start=None):
-    """Returns (halt name, QERR, output cards or None, messages)."""
-    ops = list(lib.gens)
-    text, f = build.build(lib, ops, cards, n_out, uniq_start)
+def run_7030(module, lib, cards, n_out, tmp, uniq_start=None, areas=None):
+    """Returns (halt name, QERR, output cards or None, messages).  With areas
+    the generators come from a library's type areas (check_smac7030_library.py)."""
+    ops = list(lib.gens) if areas is None else []
+    text, f = build.build(lib, ops, cards, n_out, uniq_start, areas)
     sym = f["symtab"]
     path = os.path.join(tmp, module + ".strap")
     with open(path, "w") as fh:
@@ -218,6 +233,43 @@ EDGE_LIB.add(["MIN1"], deck("MBGEN", "MOUT,QPT1,SK", "MEXIT", ("SK", "MBSKL"),
 EDGE_LIB.add(["MOUTER"], deck("MBGEN", "MMVPT,QPT1,1,QPT3", "MOUTV,N,SK,1", "MOUT,QPT3,SKZ", "MEXIT",
                               ("SK", "MBSKL"), ("A/Q/", "MIN1,X/1/,Y"), "AFTER,A/Q/",
                               ("SKZ", "MBSKL"), "LAST,/1/", "MEGEN"))
+# Continuation cards in a skeleton (p.12, p.2; smac.py's CHOSEN C6).  A "*"
+# card's columns 2-9 are not examined (p.1), so MCONT's hold a lone slash.
+EDGE_LIB.add(["MCONT"], "\n".join(sp(
+    "MBGEN", "MOUT,QPT1,SK", "MEXIT", ("SK", "MBSKL"),
+    ("/2/", "L,/4/,"), ("A/B", "/5/,", "*"), ("", "  /6/'  A NOTE, /9/", "*"),
+    ("", "STILL THE NOTE /Q/", "*"),
+    ("IN", "MOUTF2,/4/,"), ("", "/5/' THE REST IS A NOTE", "*"), ("", ",/9/", "*"),
+    "NEXT,/6/", ("", "A COMMENT CARD", "C"), ("", ",/5/", "*"), "MEGEN")))
+EDGE_LIB.add(["MOUTF2"], deck("MBGEN", "MOUTF,SK,2", "MEXIT", ("SK", "MBSKL"),
+                              ("/2/", "TWO,/4/,/5/"), "MEGEN"))
+# Text with every one of the first five end marks, and with all 41 but Z's.
+EDGE_LIB.add(["MMARKS"], deck("MBGEN", "MOUT,QPT1,SK", "MEXIT", ("SK", "MBSKL"),
+                              'L,?"&:=', '?"&:=0123456789ABCDEFGHIJKLMNOPQRSTUVWXY',
+                              "MEGEN"))
+# More than 99 skeletons in a MOUT, and more than 99 statements in a skeleton.
+NAMES = [f"S{i % 3}" for i in range(120)]
+EDGE_LIB.add(["MMANY"], "\n".join(
+    [card("", "MBGEN"), card("", "MOUT,QPT1,")] +
+    [card("", ",".join(NAMES[i:i + 15]) + ("," if i < 105 else ""), "*")
+     for i in range(0, 120, 15)] +
+    [deck("MOUT,QPT1,LONG", "MEXIT", ("S0", "MBSKL"), "A,/4/", ("S1", "MBSKL"), "B,/4/",
+          ("S2", "MBSKL"), "C", ("LONG", "MBSKL"), *[f"LINE,{i}" for i in range(105)],
+          "MEGEN")]))
+EDGE_LIB.add(["MWIDE"], deck("MBGEN", "MOUTV,1,SK,0,N,SP,1", "MEXIT", ("SK", "MBSKL"), "HEAD",
+                             ("SP", "MBSKL"), "MINP,/1/", "MEGEN"))
+EDGE_LIB.add(["MINP"], deck("MBGEN", "MOUT,QPT1,SK", "MEXIT", ("SK", "MBSKL"), "P,/4/", "MEGEN"))
+# Two statements of seven cards: nine continuation cards is each one's limit.
+EDGE_LIB.add(["MTWO"], "\n".join(sp(*[
+    ("", v, c) for _ in "12" for v, c in [("MINP,/4/", "")] + [(",/5/", "*")] * 6],
+    "MEGEN")).join([deck("MBGEN", "MOUT,QPT1,SK", "MEXIT", ("SK", "MBSKL")) + "\n", ""]))
+NEW_EDGE = ("MTWO", "MCONT", "MOUTF2", "MMARKS", "MINP")
+if FULL:                    # two million instructions between them: long on Bluesim
+    NEW_EDGE += ("MMANY", "MWIDE")
+else:
+    for op in ("MMANY", "MWIDE"):
+        del EDGE_LIB.gens[op]
+    EDGE_LIB.sources = [x for x in EDGE_LIB.sources if x[0][0] not in ("MMANY", "MWIDE")]
 EDGE_IN = [
     "*        L,A HEAD THAT IS STARRED",
     card("TAGC", "MRD,A,"), "*        B,", "*        C",
@@ -248,8 +300,15 @@ EDGE_IN = [
     card("", "MABEX"), card("", "MABEX,TBL"),
     card("HERE", "MEDGE,A,B,C,D,E,F,G"), card("", "MEDGE"),
     card("", "MLONGNAME,X"), card("", "MLONGNAMEX,X"),
+    card("TAG", "MCONT,P1,P2,P3"), card("", "MMARKS"), card("", "MTWO,A,B"),
     card("", "MEND,INIT"),
 ]
+if FULL:
+    # 243 arguments, each through an inner macro: the frame's stack grows with
+    # the parameters in use
+    EDGE_IN += [card("", "MMANY,ZZ"), card("", "MWIDE,")] + [
+        card("", ",".join(f"{chr(65 + (i + j) % 26)}" for j in range(30)) + ",", "*")
+        for i in range(8)] + [card("", "X,Y,END", "*")]
 
 
 def err_lib(*rows):
@@ -262,8 +321,6 @@ def lit(rows):
     return err_lib("MBGEN", *rows, "MEXIT", ("SK", "MBSKL"), "L,X", "MEGEN")
 
 
-LONGARGS = [card("", "MBAD," + ",".join("A" * 30))] + \
-    ["*        ," + ",".join("A" * 30) for _ in range(3)] + ["*        ,A,B,C,D,E,F,G,H"]
 ERRORS = [
     # (name, code, library, cards, does smac.py raise too?, /Q/ start)
     ("4 a lone slash", 4, err_lib("MBGEN", "MOUTF,SK,0", "MEXIT", ("SK", "MBSKL"), "L,A/B", "MEGEN"),
@@ -280,7 +337,6 @@ ERRORS = [
     ("8 MOUTF has no skeleton", 8, MCP, [card("", "MEND")], True, None),
     ("9 a pointer before it is defined", 9, lit(["MOUT,QPT3,SK"]), [card("", "MBAD")], True, None),
     ("10 QCN never stored", 10, lit(["MMVPT,QPT1,QCN,QPT2"]), [card("", "MBAD")], True, None),
-    ("11 too many parameters", 11, lit([]), LONGARGS, False, None),
     ("12 macros nested too deep", 12,
      err_lib("MBGEN", "MOUTF,SK,0", "MEXIT", ("SK", "MBSKL"), "MBAD", "MEGEN"),
      [card("", "MBAD")], True, None),
@@ -379,30 +435,40 @@ def compare_images(label, res, gens, lib_of):
     result(same == len(gens), f"{label}: {same} of {len(gens)} generators word for word")
 
 
-def sp(*rows):
-    return [card(*r) if isinstance(r, tuple) else card("", r) for r in rows]
-
-
 H_ERRORS = [
     ("16 MBSKL has no tag", 16, sp("MBGEN", "MEXIT", "MBSKL", "L,A", "MEGEN")),
     ("16 no MEGEN follows", 16, sp("MBGEN", "MEXIT", ("SK", "MBSKL"), "L,A")),
-    ("17 a continuation in a skeleton", 17,
-     sp("MBGEN", "MEXIT", ("SK", "MBSKL"), "L,A,") + ["*        B"] + sp("MEGEN")),
-    ("18 every end mark in the text", 18, sp("MBGEN", "MEXIT", ("SK", "MBSKL"), 'L,?"&:=', "MEGEN")),
+    ("17 ten continuation cards in a skeleton", 17,
+     sp("MBGEN", "MEXIT", ("SK", "MBSKL"), "L,A,") + ["*        B,"] * 10 + sp("MEGEN")),
+    ("23 MOUT with a pointer that is none", 23,
+     sp("MBGEN", "MOUT,QLIT,SK", "MEXIT", ("SK", "MBSKL"), "L", "MEGEN")),
+    ("23 MOUT with SPT2", 23,
+     sp("MBGEN", "MOUT,SPT2,SK", "MEXIT", ("SK", "MBSKL"), "L", "MEGEN")),
+    ("23 MGETL with QPT6", 23, sp("MBGEN", "MGETL,QPT6,4", "MEXIT", "MEGEN")),
+    ("23 MGETL with QPT0", 23, sp("MBGEN", "MGETL,QPT0,4", "MEXIT", "MEGEN")),
+    ("23 a compare with QPT12", 23, sp("MBGEN", "MKPEQI,QPT12,4,A,T", "MEXIT", "MEGEN")),
+    ("23 MMVPT from QCN", 23, sp("MBGEN", "MMVPT,QCN,3,QPT2", "MEXIT", "MEGEN")),
+    ("23 MMVPT to QPTA", 23, sp("MBGEN", "MMVPT,QPT1,3,QPTA", "MEXIT", "MEGEN")),
+    ("15 MMVPT's N is negative", 15, sp("MBGEN", "MMVPT,QPT1,-3,QPT2", "MEXIT", "MEGEN")),
+    ("15 MGETL's N is negative", 15, sp("MBGEN", "MGETL,QPT1,-4", "MEXIT", "MEGEN")),
+    ("15 a compare's N is negative", 15, sp("MBGEN", "MKPEQI,QPT1,-4,A,T", "MEXIT", "MEGEN")),
     ("19 MOUTF with an odd argument", 19, sp("MBGEN", "MOUTF,SK", "MEXIT", "MEGEN")),
     ("19 MOUTF with sixteen pairs", 19,
      sp("MBGEN", "MOUTF" + ",S,1" * 12 + ",") + ["*        " + ",".join(["S,1"] * 4)] + sp("MEXIT", "MEGEN")),
     ("19 MOUTV not in threes", 19, sp("MBGEN", "MOUTV,1,SK", "MEXIT", "MEGEN")),
     ("20 MOUTV with two N", 20, sp("MBGEN", "MOUTV,N,S,1,N,S,1", "MEXIT", "MEGEN")),
     ("21 nine characters in a compare", 21, sp("MBGEN", "MKPEQI,QPT1,1,NINECHARS,T", "MEXIT", "MEGEN")),
-    ("22 a skeleton of 100 statements", 22,
-     sp("MBGEN", "MEXIT", ("SK", "MBSKL")) + sp(*["NOP"] * 100) + sp("MEGEN")),
 ]
+if FULL:                    # a thousand cards: long on Bluesim
+    H_ERRORS.append(
+        ("22 a skeleton of 1000 statements", 22,
+         sp("MBGEN", "MEXIT", ("SK", "MBSKL")) + sp(*["NOP"] * 1000) + sp("MEGEN")))
 
 
 # 74 of the MCP library's 78 generators are p.14's rule with another operation
 # name, so the suite compiles these six, one of each shape.  SMAC7030_FULL=1
-# compiles all 78: measured 2026-11-08, 78 of 78 word for word, 73 minutes.
+# compiles all 78: measured 2026-11-08, 78 of 78 word for word, 73 minutes.  On
+# the emulator all 78 are always compiled.
 MCP_SHAPES = ("MRD", "MEOJ", "MSCR", "MFETCH", "MABEX", "MEND")
 H = {}
 
@@ -420,7 +486,7 @@ def h_jobs():
     H["1"] = [SPECIAL.gens[n[0]] for n, _ in SPECIAL_GROUPS]
     jobs["H1"] = ("StretchSmac7030H1Tb", SPECIAL, h1, room(H["1"], SPECIAL))
     skip = ()
-    if not os.environ.get("SMAC7030_FULL"):
+    if not FULL:
         skip = tuple(op for op in MCP.gens if op not in MCP_SHAPES)
     H["2"] = {}
     for key, lib, sk in (("a", MCP, skip), ("b", BUL, ()), ("c", EDGE_LIB, tuple(MCP.gens)),
@@ -431,7 +497,7 @@ def h_jobs():
     h3c, H["3"] = source_cards(F_LIB)
     jobs["H3"] = ("StretchSmac7030H3Tb", special_plus(F_LIB), h3c, room(H["3"], F_LIB))
     for i, (name, code, cards) in enumerate(H_ERRORS):
-        jobs[f"H4{i}"] = (f"StretchSmac7030H4x{i}Tb", SPECIAL, cards, 200)
+        jobs[f"H4{i}"] = (f"StretchSmac7030H4x{i}Tb", SPECIAL, cards, 200 + len(cards))
     return jobs
 
 
@@ -491,7 +557,7 @@ def main():
         jobs = {"B": ("StretchSmac7030BTb", BUL, BUL_IN, len(BUL_WANT) + 5)}
         edge_lib = smac.Library()
         for op in ("MRD", "MEOJ", "MSCR", "MFETCH", "MABEX", "MEND", "MEDGE", "MLONGNAME",
-                   "MLOOP", "MIN1", "MIN2", "MOUTER"):
+                   "MLOOP", "MIN1", "MIN2", "MOUTER") + NEW_EDGE:
             edge_lib.gens[op] = EDGE_LIB.gens[op]
         edge_want = smac.expand(edge_lib, "\n".join(EDGE_IN))
         jobs["C"] = ("StretchSmac7030CTb", edge_lib, EDGE_IN, len(edge_want) + 5)
@@ -503,6 +569,16 @@ def main():
                 if op in ("MRD", "MEND", "MBAD"):
                     small.gens[op] = lib.gens[op]
             jobs[f"D{code}"] = (f"StretchSmac7030D{code}Tb", small, cards, 5, tmp, start)
+
+        # p.13: a major error ends the compilation "at the end of this pass".
+        two = smac.Library()
+        two.gens.update({op: err_lib("MBGEN", "MOUTF,SK,1", "MEXIT", ("SK", "MBSKL"), "INMAC,/4/",
+                                     "MRD,/4/", "L,/9/", "MEGEN").gens[op] for op in ("MBAD", "MRD")})
+        two.add(["MWRAP"], deck("MBGEN", "MOUT,QPT1,SK", "MEXIT", ("SK", "MBSKL"), "BEFORE",
+                                "MBAD", "NEVER", "MEGEN"))
+        jobs["D13P"] = ("StretchSmac7030D13PTb", two,
+                        [card("", "L,A"), card("", "MBAD,X"), card("", "MRD,U,V"),
+                         card("", "MWRAP"), card("", "MRD,W"), card("", "END")], 30)
 
         jobs.update(h_jobs())
 
@@ -526,6 +602,17 @@ def main():
         compare("G: /Q/ carries from Q0099", got,
                 [card("AQ0100", "NOP"), card("AQ0101", "NOP")], note)
 
+        # MBAD,X stops in its third statement (code 5), after an inner macro.  Inside
+        # MWRAP, one level down, MBAD has no skeleton for no argument (code 8).
+        # Written by hand.
+        h, qe, got, note = res["D13P"]
+        result(h == "HALT" and qe == 5, f"D: p.13, the pass goes on: the first code is 5 (got {qe}, {h})")
+        compare("D: p.13, the pass goes on past two errors", got,
+                [card("", "L,A"), card("", "INMAC,X"), card("", "B,$MCP"), card("", ",$RD"),
+                 card("", ",X"), card("", "B,$MCP"), card("", ",$RD"), card("", ",U"), card("", ",V"),
+                 card("", "BEFORE"),
+                 card("", "B,$MCP"), card("", ",$RD"), card("", ",W"), card("", "END")], note)
+
         h_checks(res)
 
         for name, code, lib, cards, raises, start in ERRORS:
@@ -542,4 +629,5 @@ def main():
     return 1 if fails else 0
 
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())
