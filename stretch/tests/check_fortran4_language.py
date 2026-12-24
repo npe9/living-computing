@@ -822,11 +822,63 @@ C     P.13 PUNCH 251,((Z(I,J),I=1,5),J=1,I)
     '1TITLE CARD', ' ABCDEFGH  IJKLMNOPQYZ', ' 27  -.9321E+02    -.0076',
     'L  5    1.125    3.375    5.625',
     '     1.0    4.0    7.0   10.0', '     1.0    2.0    3.0    4.0',
+    '0 EOF ON $READER',                 # the library's FIEOF, from BI-CHI's run
 ])
 # The E and F forms (.1250E+01, -.0076) are the library's, from CHITRAN's
 # printed output (decks/fortran_lib/README.md), not p.11's 0.1250E 01.
 # WRITE(99,f) and PUNCH go to the one printer: iocs_out does not look at the
 # unit yet.
+
+PROGRAMS['LIBRARY'] = dict(source="""
+C     P.12 SCALE FACTORS, -93.2096, -.0075804, .55361
+      DIMENSION X(3),Y(3),V(7),IV(3)
+      X(1)=-93.2096
+      X(2)=-.0075804
+      X(3)=.55361
+      I=27
+      PRINT 1,I,X
+    1 FORMAT(1H I2,1P3F11.3)
+      PRINT 2,I,X
+    2 FORMAT(1H I2,-1P3F11.3)
+      PRINT 3,I,X
+    3 FORMAT(1H I2,1P3E12.4)
+C     P.14 END FILE, BACKSPACE, REWIND, ON DISK
+      REWIND 5
+      WRITE(5)X(1)
+      WRITE(5)X(2),X(3)
+      END FILE 5
+      BACKSPACE 5
+      BACKSPACE 5
+      READ(5)Y(1),Y(2)
+      M1=5
+      REWIND M1
+      READ(5)Y(3)
+C     P.17 THE CLOSED FUNCTIONS, WHERE THEIR VALUES ARE KNOWN BY HAND
+      V(1)=EXP(0.)
+      V(2)=SIN(0.)
+      V(3)=COS(0.)
+      V(4)=TANH(0.)
+      V(5)=ATAN(1.)*4.
+      V(6)=EXP(ALOG(8.))
+C     P.6 ** WITH A FIXED AND A FLOATING EXPONENT
+      B=-1.5
+      V(7)=16.**(B/2.)
+      J=10
+      IV(1)=2**J
+      IV(2)=(-3)**(J-7)
+      IV(3)=IFIX(2.**(5-J)*64.)
+      RETURN
+      END
+""", files=[(5, 2)], expect={
+    ('*MAIN*', 'Y'): ['-.0075804', '.55361', '-93.2096'],
+    # 16**(-3/4) = 1/8
+    ('*MAIN*', 'V'): ['~1', '~0', '~1', '~0', '~3.14159265358979', '~8', '~.125'],
+    ('*MAIN*', 'IV'): [1024, -27, 2],
+}, lines=[
+    # the page prints -0.076, 0.055, E 01; the library prints as the 7030 did
+    ' 27   -932.096      -.076      5.536', ' 27     -9.321      -.001      0.055',
+    ' 27 -9.3210E+01 -7.5804E-03  5.5361E-01',
+])
 
 PROGRAMS['APPC'] = dict(source="""
 C     APPENDIX C, P.34, CALLED TWICE.  SIN AND COS ARE NOT THE LIBRARY'S,
@@ -861,9 +913,8 @@ C     BUT TWO LINES THAT SHOW WHICH WAS CALLED WITH WHAT
     ('*MAIN*', 'AN3'): [F(i) for i in range(1, 11)],
 })
 
-# Example statements whose routines decks/fortran_lib does not have yet
-# (IOEOF, IOBSP: END FILE, BACKSPACE), or whose data would be large: compiled
-# and assembled, NOT RUN.
+# Example statements that need units or data this test does not give (their
+# forms are run in LISTS and LIBRARY): compiled and assembled, NOT RUN.
 COMPILED = """
 C     P.14
       DIMENSION A(10,10),FORMAT(5),Q(600),X(5,10),Y(10,7),Z(5,7),AV(20)
@@ -918,6 +969,11 @@ def compare(want, w):
         return False
     if isinstance(want, int):
         return got == want and J.is_integer_form(w)
+    if isinstance(want, str) and want[0] == '~':
+        # a library routine's result: 32 units of the 48th bit, which covers the
+        # bounds decks/fortran_lib/README.md gives for these arguments
+        v = F(want[1:])
+        return abs(got - v) <= max(abs(v), 1) * F(32, 1 << 48)
     want = F(want)
     if want.denominator & want.denominator - 1 == 0:
         return got == want

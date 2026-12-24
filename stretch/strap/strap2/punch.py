@@ -413,6 +413,20 @@ class Punch:
             self.flow_next = False
         if self.ri_bits and at != self.ri_start + self.ri_bits:
             self._punch_ri(unit)
+        # The rounding before the unit (a VF is 25 bits, the next one is on a
+        # half-word: the 7 between are zeros).  The loader takes a set of
+        # relocation bits a half-word from the card's origin on (printed p.325
+        # ll.5-33), so a card starts on a half-word: when the unit starts a
+        # card, its rounding is left behind, on neither card (CHOSEN).
+        pad = min(-at % 32, nbits)
+        if pad:
+            new = dict(self.ri_reloc)
+            new.update({(b - (self.ri_start or 0)) // 32: (s, r) for b, s, r in reloc})
+            if not self.ri_bits or self._ri_room(self.ri_bits + nbits, new) > RINSTR_ROOM:
+                self._punch_ri(unit)
+                at, nbits, value = at + pad, nbits - pad, value & ((1 << (nbits - pad)) - 1)
+                if not nbits:
+                    return
         if not self.ri_bits:
             if at % 32:
                 self.unwritten = self.unwritten or f"a relocatable instruction card at {at:o}, not on a half-word"
@@ -518,7 +532,12 @@ class Punch:
         a DRZ in PUNFUL mode; one below turns on the low-SLC indicator and keeps
         the counter for comparison.  NOT WRITTEN: what OUTPUT does after a low
         SLC (no chart page shows the comparison); the deck stops there."""
-        self.region = None      # CHOSEN: an SLC leaves the common
+        if self.region is not None:
+            # CHOSEN: an SLC leaves the common.  The card in process holds the
+            # common's data, so it goes out first, with the common's number in
+            # its loading base (column 10, 6729 p.187).
+            self._punch(unit)
+            self.region = None
         if self.punful and value is not None:
             if not self.full_slc:
                 # "1ST SLC" is asked before any comparison.  The chart names no

@@ -1,0 +1,42 @@
+!       copy.strap -- OURS (the emulator's demonstration, not IBM's).  A
+!       problem program for MCP: read a card with $SCR, punch it with $SPU,
+!       until MCP has no more cards for the job, then print a line and leave.
+!       The calls: C22-6678-1 printed pp.19-21 (docs/mcp_macros.md).
+        SLC,(8)200000.0
+START   B,$MCP
+        ,$SCR
+        ,CARD
+        ,1.0
+        ,0
+        B,DONE
+        B,$MCP
+        ,$SPU
+        ,CARD
+        ,1.0
+        B,START
+DONE    B,$MCP
+        ,$SPR
+        ,LINE
+        ,1.0
+        B,$MCP
+        ,$EOJ
+        CNOP
+LINE    (A*)DD(BU,64,8),-END OF *
+        (A*)DD(BU,64,8),THE DATA*
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+CARD    DR(BU,64),15
+        END,START

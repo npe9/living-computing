@@ -1595,6 +1595,29 @@ would be a weaker witness): 1,459 pages, no DD(N) with a decimal
 fraction found.  That OCR is poor (`DD(` seldom survives), so it is a
 finding aid that came up empty, not a proof of absence.
 
+**A printed use of an `(Fn)` entry with a decimal fraction, found
+2026-12-24: it does not decide (nothing changed).**  C22-6751 App. C,
+printed pp.34-35 (PDF the same, read in the page images), IBM's
+STRAP-coded subprogram for FORTRAN, defines `ONE (F10)DD(U), 1.0 X 38` for
+the fixed point integer one of p.24 (exponent 38, binary point at 49/50).
+strap2, by the chain above, makes it 04C0000000003FF0, 1 - 2^-10, where
+`(F10)DD(U), 1X38` gives 04C0000000004000, the integer.  The program counts
+I up by ONE and uses it twice in its loop, for I = 1 to 10:
+
+* as a value, `ST(U), ANAME3($1)` for `ANAME3(I) = I`: right only with the
+  exact word;
+* as a word address, `LV, $0, $L+0.32 / V+, $0, ARG1+0.32 / SV, $0, ARG1`,
+  COS's argument.  ARG1's second half is ANAME3, the first cell, so ANAME3(I)
+  needs I - 1.  The exact word gives I, one cell too far, every time; k
+  additions of ...3FF0 give k - 1, the right cell, for every k to 10.
+
+So with an exact `1.0` the printed program passes the wrong cell, and with
+the truncated one it passes the right cell holding a value 1/1024 low.
+Neither reading makes it right, and it is a source line, not a printed word.
+(First taken as evidence against the inference, before the address use was
+worked through.  The FORTRAN IV compiler writes its constants in octal and
+does not depend on the answer: `docs/fortran4_compiler.md`.)
+
 Effect: `problem_4_10..13` and `repro_fp_operand_location8` now
 assemble the same under both (strap2_compare: 757 the same; 758 with repro_cm_indicator_bit).
 `verify_problem_4_fp.py` assembles with strap_asm, so the chapter 4

@@ -26,7 +26,7 @@ Macros (a type letter is I or R; "acc" is $L):
   CAL kind name (arg ...)  kind S a subprogram, F a statement function, L
         IOCS; an argument is an operand, (a NAME) an array, (p NAME) a
         procedure, (fm n) a FORMAT, (w NAME n) the element of NAME whose
-        number, all subscripts together, is in temporary n, (0) none, and
+        number, all subscripts together, is in temporary n, (0) none, (1) the punch, and
         (o1 o2) gives a1 and a2 apart
   RET  STP  PAU  OFF (the last statement passed)
   ENT NAME (dummy ...) / EXF NAME n: a statement function's ends
@@ -169,8 +169,8 @@ class Expand:
 
     def power(self, t, a, b):
         """CHOSEN: a constant exponent 1 to 8 in line, by squaring; any other
-        by a closed routine, named here (IBM's names are not held): IPOWI
-        (I**J), RPOWI (A**J), RPOWR (A**B)."""
+        by the library's closed routine (decks/fortran_lib/power.strap; the
+        names are ours): XPII (I**J), XPRI (A**J), XPRR (A**B)."""
         if b[0] == 'c' and b[1] == 'I' and 1 <= int(b[2]) <= 8:
             n = int(b[2])
             o = self.operand(a)
@@ -187,7 +187,7 @@ class Expand:
                     self.m('MUL', t, o)
             return
         tb = b[1]
-        self.call('S', {'II': 'IPOWI', 'RI': 'RPOWI', 'RR': 'RPOWR'}[t + tb], [a, b])
+        self.call('S', {'II': 'XPII', 'RI': 'XPRI', 'RR': 'XPRR'}[t + tb], [a, b])
 
     def builtin(self, t, name, args):
         def held(e):
@@ -323,8 +323,8 @@ class Expand:
             self.m('CAL', 'L', pre + 'S', [u])
         else:
             pre = 'IOR' if k == 'READ' else 'IOW'
-            if k == 'PUNCH':            # CHOSEN: the unit -1, the system punch
-                u = ['c', 'I', '-1']
+            if k == 'PUNCH':            # iocs_unit.strap: a2 is 1.0
+                u = ['1']
             if fmt[0] == 'FMT':
                 if fmt[1] not in self.formats:
                     self.err('FORMAT %s is not defined' % fmt[1])
@@ -459,8 +459,7 @@ class Expand:
         elif k in ('PRINT', 'PUNCH', 'READ', 'WRITE'):
             self.transmit(op)
         elif k in ('REWIND', 'BACKSPACE', 'ENDFILE'):
-            # CHOSEN names; only IOREW exists in decks/fortran_lib
-            self.m('CAL', 'L', {'REWIND': 'IOREW', 'BACKSPACE': 'IOBSP', 'ENDFILE': 'IOEOF'}[k],
+            self.m('CAL', 'L', {'REWIND': 'IOREW', 'BACKSPACE': 'IOBSP', 'ENDFILE': 'IOEFL'}[k],
                    [self.operand(op[1])])
         elif k == 'RETURN':
             self.m('RET')
