@@ -20,13 +20,14 @@ instruction and data) and nothing else of the assembly.
   - Storage nothing is loaded into is left as the machine has it (the model
     and the emulator: AAAA..., an exponent flag on), or gets the word `fill`.
 THE LIBRARY is one more relocatable subprogram: the fragments of
-decks/fortran_lib a job needs, the hooks they ask of the loading deck
-(FIOPUT, FIOGET, FIODSK, FIOTAB, FIOREW, FLIBER), and STAND-INS for routines
-decks/fortran_lib does not have (each in STANDINS below, marked so).
-MCP.  B,$MCP / ,$EOJ and B,$MCP / ,$ABEOJ become branches to the scaffold's
-stops.  A run ends at HALT with a reason in STOPCD: 1 $EOJ (RETURN in the main
-program, p.23), 2 $ABEOJ (STOP), 3 FLIBER (a library routine's error exit, $15
-in STOP15), 4 the system reader has no more cards (a good stop, p.23).
+decks/fortran_lib a job needs, and the hooks they ask of the loading deck
+(HOOKS below).  FIOPUT and FIOGET are core images here, not iocs_unit's IOUPUT
+and IOUGET, which call MCP; a unit is not looked at by FIOPUT.
+MCP.  The library's B,$MCP / ,$EOJ and ,$ABEOJ (stop.strap) become branches to
+the scaffold's stops, a PAUSE's ,$HOLD a call that counts it and comes back.  A
+run ends at HALT with a reason in STOPCD: 1 $EOJ (RETURN in the main program,
+p.23), 2 $ABEOJ (STOP), 3 FLIBER (a library routine's error exit, $15 in
+STOP15), 4 the system reader has no more cards (FIEOF, a good stop, p.23).
 Cards, tape records and printed lines are core images.
 """
 import os
@@ -52,88 +53,42 @@ M18 = (1 << 18) - 1
 CORETOP = 65536
 READER, TAPE, DISK, PRINT = 65536, 68000, 70000, 88000
 STOPS = {1: '$EOJ', 2: '$ABEOJ', 3: 'FLIBER', 4: 'no more cards'}
-IOCS = ['iocs_fmt', 'iocs_out', 'iocs_in', 'iocs_bin']
-IOENTRY = ['IOWS', 'IOWI', 'IOWE', 'IORS', 'IORI', 'IORE', 'IOBWS', 'IOBWI', 'IOBWE',
-           'IOBRS', 'IOBRI', 'IOBRE', 'IOREW']
-
-# ---- stand-ins: NOT library routines, never to be copied to decks/fortran_lib ----
-STANDINS = {
-    'FISIP*': """
-! STAND-IN for the initializing routine (C22-6751 p.23; fortran_bss_plan.md
-! R3b: the FORTRAN mask's bits are not held): it does nothing.
-FISIPS  B, 0.0($15)
-""",
-    'PAUSE': """
-! STAND-IN: PAUSE counts itself and goes on (the operator resumes, p.9).
-PAUSES  L(N), PAUSEN
-        +(N), PAUSE1
-        ST(U), PAUSEN
-        B, 0.0($15)
-        CNOP
-PAUSEN  DD(BU,64), 0
-PAUSE1  DD(BU,64,8), (8)0000500000000000000000
-""",
-    'IPOWI': """
-! STAND-IN for I**J, J >= 0, by J multiplications.
-IPOWIS  SX, $1, PWISV
-        SX, $2, PWISV+1.0
-        LV, $1, 0.0($15)
-        LV, $2, 1.0($15)
-        LV, $2, 0.32($2)
-        L(U), PWIONE
-        B, PWI2
-PWI1    D*(U), 0.0($1)
-        SHFL(U), 38
-        E-I(U), 38
-        V-I, $2, 1.0
-PWI2    KVI, $2, 0
-        BXH, PWI1
-        LX, $1, PWISV
-        LX, $2, PWISV+1.0
-        B, 2.0($15)
-        CNOP
-PWISV   DR(N), (2)
-PWIONE  DD(BU,64,8), (8)0023000000000000040000
-""",
-    'RPOWI': """
-! STAND-IN for A**J, by |J| multiplications; J < 0 gives the reciprocal.
-RPOWIS  SX, $1, PWRSV
-        SX, $2, PWRSV+1.0
-        SX, $3, PWRSV+2.0
-        LV, $1, 0.0($15)
-        LV, $3, 1.0($15)
-        LV, $2, 0.32($3)
-        L(N), PWRONE
-        B, PWR2
-PWR1    *(N), 0.0($1)
-        V-I, $2, 1.0
-PWR2    KVI, $2, 0
-        BXH, PWR1
-        BZB, 0.60($3), PWR3
-        R/(N), PWRONE
-PWR3    LX, $1, PWRSV
-        LX, $2, PWRSV+1.0
-        LX, $3, PWRSV+2.0
-        B, 2.0($15)
-        CNOP
-PWRSV   DR(N), (3)
-PWRONE  DD(BU,64,8), (8)0000500000000000000000
-""",
-}
-STANDIN_ENTRY = {'FISIP*': 'FISIPS', 'PAUSE': 'PAUSES', 'IPOWI': 'IPOWIS', 'RPOWI': 'RPOWIS'}
+IOCS = ['iocs_fmt', 'iocs_out', 'iocs_in', 'iocs_bin', 'stop']
+# entry name -> the fragments it needs (decks/fortran_lib/README.md)
+FRAGMENTS = {'FISIP': ['init'], 'SIN': ['sincos'], 'COS': ['sincos'], 'TANH': ['exp', 'tanh'],
+             'XPII': ['alog', 'exp', 'power'], 'XPRI': ['alog', 'exp', 'power'],
+             'XPRR': ['alog', 'exp', 'power'], 'ALOG': ['alog'], 'EXP': ['exp'], 'ATAN': ['atan'],
+             'FREQ': ['freq'], 'BOOL': ['bool']}
+FRAGMENTS.update({n: [] for n in (
+    'IOWS IOWI IOWE IORS IORI IORE IOBWS IOBWI IOBWE IOBRS IOBRI IOBRE IOREW IOEFL IOBSP '
+    'FIRET FISTP').split()})
 
 HOOKS = """
 ! ---- the loading deck's hooks (SCAFFOLD) ----
-FLIBER  SX, $15, STOP15
+FLIBER  SX, $15, STOP15                 !a bad stop (stop.strap), noted here
         L(BU,64), STOP3
-        B, HALT1
+        ST(BU,64), STOPCD
+        B, FISTP
+NOCARD  L(BU,64), STOP4                 !no card left: the library's good stop
+        ST(BU,64), STOPCD
+        B, FIEOF
 STOPG   L(BU,64), STOP1                 !$EOJ
         B, HALT1
 STOPB   L(BU,64), STOP2                 !$ABEOJ
-        B, HALT1
-NOCARD  L(BU,64), STOP4
-HALT1   ST(BU,64), STOPCD
+HALT1   LV, $1, STOPCD
+        KVI, $1, 0
+        BZXE, HALT                      !already told why
+        ST(BU,64), STOPCD
 HALT    BEW, $
+HOLD    SX, $1, HKSV                    !$HOLD: counted, and resumed
+        LV, $1, HOLDS
+        V+I, $1, 1.0
+        SV, $1, HOLDS
+        LX, $1, HKSV
+        B, 0.0($15)
+FIOCLS  B, FIONCL                       !no decimal tape is written to MCP here
+FIOEFL  B, IOERR                        !END FILE, BACKSPACE of a tape: not here
+FIOBSP  B, IOERR
 FIOREW  SX, $1, HKSV                    !REWIND of the decimal tape
         LVI, $1, TAPEAD.0
         SV, $1, TPX
@@ -223,6 +178,7 @@ FIOD5   LX, $1, HKSV
         CNOP
 HKSV    DR(N), (4)
 STOPCD  XW, 0, 0, 0
+HOLDS   XW, 0, 0, 0
 STOP15  XW, 0, 0, 0
 STOP1   XW, 1.0, 0, 0
 STOP2   XW, 2.0, 0, 0
@@ -237,43 +193,15 @@ PRX     XW, PRINTA.0, 0, 0
 KEPT = 8                            # arcs kept of each disk file
 
 
-def lib_source(needed, cards, tape, files, extra=None, readers=()):
-    """STRAP II source of the library subprogram.  files: [(unit, arcs)] of
-    the disk IODs, in deck order; readers: the units whose IOD is $READER (every
-    other unit read under a FORMAT is the tape)."""
-    extra = extra or {}
-    entry, text = {}, []
-    frag = []
-    for n in needed:
-        if n in IOENTRY:
-            for f in IOCS:
-                if f not in frag:
-                    frag.append(f)
-            entry[n] = n
-        elif n in extra:
-            entry[n] = extra[n][0]
-            text.append(extra[n][1])
-        elif n in STANDINS:
-            entry[n] = STANDIN_ENTRY[n]
-            text.append(STANDINS[n])
-        elif os.path.exists(os.path.join(LIBDIR, n.lower() + '.strap')):
-            frag.append(n.lower())
-            entry[n] = n
-        else:
-            raise KeyError(n)
-    if 'iocs_fmt' not in frag:
-        frag = IOCS + frag
-    # no ENTER cards: a fragment's entry label is its name, and one symbol
-    # cannot be both; the entries are taken from the symbol table
-    src = ['        PUNREL', '        PUNFPC, LASTWRD, 0']
+def scaffold(ncards, ntape, files, readers=()):
+    """The hooks and the disk IODs' tables, STRAP II lines."""
     body = HOOKS
-    for k, v in {'READAD': READER, 'READEN': READER + 10 * len(cards), 'TAPEAD': TAPE,
-                 'TAPEEN': TAPE + 10 * len(tape), 'PRINTA': PRINT,
+    for k, v in {'READAD': READER, 'READEN': READER + 10 * ncards, 'TAPEAD': TAPE,
+                 'TAPEEN': TAPE + 10 * ntape, 'PRINTA': PRINT,
                  'DISKNS': KEPT * len(files)}.items():
         body = body.replace(k + '.0', '%d.0' % v)
     body = body.replace('READUNITS\n', ''.join('        KVI, $1, %d.0\n        BXE, FIOG1\n' % u
                                                for u in readers))
-    src += [body]
     arcs, first = [], 0
     tab = ['FIOTAB  XW, %d.0, 0, 0' % len(files)]
     for unit, n in files:
@@ -281,10 +209,29 @@ def lib_source(needed, cards, tape, files, extra=None, readers=()):
         tab += ['        DD(BU,64,8), (8)%022o' % int_word(unit), '        XW, %d.0, 0, 0' % first,
                 '        XW, %d.0, 0, 0' % n] + ['        XW, 0, 0, 0'] * 5
         first += n
-    src += tab
-    src += ['%-8sXW, %d.0, 0, 0' % ('DKTAB' if k == 0 else '', a) for k, a in enumerate(arcs or [0])]
-    src += ['%-8sXW, %d.0, 0, 0' % ('DKADR' if k == 0 else '', DISK + 512 * k)
-            for k in range(len(arcs) or 1)]
+    return [body] + tab + \
+        ['%-8sXW, %d.0, 0, 0' % ('DKTAB' if k == 0 else '', a) for k, a in enumerate(arcs or [0])] + \
+        ['%-8sXW, %d.0, 0, 0' % ('DKADR' if k == 0 else '', DISK + 512 * k)
+         for k in range(len(arcs) or 1)]
+
+
+def lib_source(needed, cards, tape, files, extra=None, readers=()):
+    """STRAP II source of the library subprogram.  files: [(unit, arcs)] of
+    the disk IODs, in deck order; readers: the units whose IOD is $READER (every
+    other unit read under a FORMAT is the tape)."""
+    extra = extra or {}
+    entry, text, frag = {}, [], list(IOCS)
+    for n in needed:
+        if n in extra:
+            entry[n] = extra[n][0]
+            text.append(extra[n][1])
+        else:
+            entry[n] = n
+            frag += [f for f in FRAGMENTS[n] if f not in frag]
+    # no ENTER cards: a fragment's entry label is its name, and one symbol
+    # cannot be both; the entries are taken from the symbol table
+    src = ['        PUNREL', '        PUNFPC, LASTWRD, 0']
+    src += scaffold(len(cards), len(tape), files, readers)
     src += text
     for f in frag:
         src.append('! ---- decks/fortran_lib/%s.strap ----' % f)
@@ -376,10 +323,11 @@ def a8_name(w):
 
 class Job:
     """units: fortran4.Unit's.  cards, tape: the data; files: [(unit, arcs)];
-    extra: {name: (entry label, STRAP text)} more stand-ins; lib_sub: [(old,
+    extra: {name: (entry label, STRAP text)} test routines; lib_sub: [(old,
     new)] replaced in the library's text."""
 
-    def __init__(self, units, cards=(), tape=(), files=(), extra=None, lib_sub=(), readers=(), fill=None):
+    def __init__(self, units, cards=(), tape=(), files=(), extra=None, lib_sub=(), readers=(), fill=None,
+                 blank_plus=False):
         self.units = units
         self.p2 = {u.name: assembly.assemble(u.strap) for u in units}
         subs = [Sub(u.name, self.p2[u.name]) for u in units]
@@ -422,16 +370,22 @@ class Job:
         mem = {}
         for s in subs + [lib]:
             s.load(mem, self.map[s.name], self.blank, [self.common[n] for n, _ in s.named])
-        eoj, = encode('        B, $MCP\n        , $EOJ\n')
-        abeoj, = encode('        B, $MCP\n        , $ABEOJ\n')
+        eoj, abeoj, hold = (encode('        B, $MCP\n        , $%s\n' % x)[0]
+                            for x in ('EOJ', 'ABEOJ', 'HOLD'))
+        lvi = encode('        LVI, $15, 0.0\n        NOP\n')[0] >> 32
         bnop, = encode('        B, 0.0\n        NOP\n')
         halves = {2 * a + k: (w >> 32 * (1 - k)) & 0xFFFFFFFF for a, w in mem.items() for k in (0, 1)}
-        for s in subs:
+        for s in subs + [lib]:
             o = self.map[s.name]
             for h in range(2 * o, 2 * (o + s.size)):
-                for pat, stop in ((eoj, 'STOPG'), (abeoj, 'STOPB')):
+                for pat, stop in ((eoj, 'STOPG'), (abeoj, 'STOPB'), (hold, 'HOLD')):
                     if halves.get(h) == pat >> 32 and halves.get(h + 1) == pat & 0xFFFFFFFF:
+                        if stop == 'HOLD':
+                            Sub.half(mem, h, lvi | (h + 2) << 13)
+                            h += 1
                         Sub.half(mem, h, (bnop >> 32) | int(2 * self.sym[stop]) << 13)
+            if s is lib:
+                continue
             for k in range(1, (mem[o] >> 18 & M18) + 1):
                 name = a8_name(mem[o + k])
                 if name not in entries:
@@ -441,6 +395,8 @@ class Job:
             for r, c in enumerate(recs):
                 for k, w in enumerate(text_words(c)):
                     mem[base + 10 * r + k] = w
+        if blank_plus:                  # iocs_in.strap's switch, LASL's way
+            mem[int(self.sym['IOBLZ'])] = 0
         if fill is not None:
             for a in list(range(33, at)) + list(range(top, CORETOP)):
                 mem.setdefault(a, fill)

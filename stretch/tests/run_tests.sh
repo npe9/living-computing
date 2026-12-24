@@ -18103,17 +18103,25 @@ rm -f "$BSV_DIR"/StretchIocsTapeTb.bsv
 
 # The FORTRAN IV compiler's object programs (strap/fortran4, a RECONSTRUCTION;
 # docs/fortran4_compiler.md), loaded by tests/fortran4_job.py (SCAFFOLD for
-# BSS and MCP) and run.  First C22-6751's example statements in seven programs
-# (86,000 instructions), against values worked by hand from the page.  Then
-# CHITRAN's 16 units on its cards and tape, twice (2.8M instructions each: the
-# library as it is, and with a rounded input conversion, which gives every
-# printed interval count), and Kolmogorov, BI-CHI and NECKLACE's parameter
-# block (0.9M, 2.2M, 0.3M), against the reports' printed lines; every
+# BSS and MCP) with decks/fortran_lib and run.  First C22-6751's example
+# statements in eight programs (131,000 instructions), against values worked by
+# hand from the page.  Then CHITRAN's 16 units on its cards and tape (2.8M
+# instructions), and Kolmogorov, BI-CHI and NECKLACE's parameter block (0.9M,
+# 2.2M, 0.3M), against the reports' printed lines; every
 # difference is pinned with its reason.  Run on the functional emulator only
 # as of 2026-12-24.  INJECTION RECORD: the tests' headers.
 run "FORTRAN IV compiler: C22-6751's example statements, compiled and run" python3 check_fortran4_language.py
 run "FORTRAN IV compiler: CHITRAN compiled and run, its printed output" python3 check_fortran4_chitran.py
 run "FORTRAN IV compiler: Kolmogorov, BI-CHI and NECKLACE compiled and run" python3 check_fortran4_reports.py
+# CHITRAN's punched cards and the library's through reconstructed BSS and
+# MCP's own loader (printed pp.320-334) in place of fortran4_job.py's loader;
+# the job then prints the same.  INJECTION RECORD: the test's header.
+run "FORTRAN IV compiler: CHITRAN loaded by reconstructed BSS and MCP's loader, and run" python3 check_fortran4_bss.py
+# PH1 as SMAC I generators (strap/fortran4/ph1.smac) on the 7030 SMAC: the five
+# decks' and the example programs' STRAP, card for card as smac1.py writes it.
+# 14,800 cards in, 23,200 out, eight runs.  Bluesim's time for it is not known.
+# INJECTION RECORD: the test's header.
+run "FORTRAN IV compiler: PH1 as SMAC generators on the 7030 SMAC" python3 check_fortran4_smac.py
 rm -f "$BSV_DIR"/StretchFortran4*Tb.bsv
 
 # -- cleanup: generated .bsv testbenches and Bluesim build products are

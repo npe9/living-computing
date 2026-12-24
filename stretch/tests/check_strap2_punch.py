@@ -58,6 +58,11 @@ What is checked, and how strong each oracle is:
        SLCRCOM accepted outside PUNREL (no 136)     -> R21
        commons assembled into the program's image   -> the assembly raises
      The loader run (gen_loader_deck_tb.py rel) is the end-to-end check.
+  R22-R24, what compiled FORTRAN brought up, measured 2026-12-24:
+       a CNOP that fills not an instruction         -> R22, R23
+       the rounding before a unit punched when the
+         unit starts a new card                     -> R23
+       SLC clears the common before its card goes   -> R24
   E  the MCP cards, C22-6678-1 pp.7-10 read in the ink: GO and LIM first (guide
      p.157 boxes 15-16), the IOD of p.48 reproduced with its reference number and
      exit word, a REEL as submitted, the card code by hand from App. F p.56, and
@@ -549,6 +554,33 @@ if __name__ == "__main__":
     ab3 = compile_cards([card("", "SLC,64."), card("", "SLCRCOM"), card("", "B,0"), card("", "END")])
     check("R21 SLCRCOM outside PUNREL mode: message 136",
           [n for n, *_ in ab3.msg.items], [136])
+    # R22-R24, found by the FORTRAN compiler's decks (strap/fortran4).
+    cn = compile_cards([card("", "PUNREL"), card("", "L(U),X"), card("", "CNOP"),
+                        card("", "LVI,$15,$+1.0"), card("", "B,X"), card("X", "DR(N),1"),
+                        card("", "END")])
+    ri = [c for c in cn.punch.cards if c.kind == "rinstr"]
+    check("R22 a CNOP that fills a half-word under PUNREL: the NOP is on the instruction card, "
+          "with the relocation bit 0 (6729 pp.33, 188)",
+          (cn.punch.unwritten, len(ri), ri[0].nbits, ri[0].value >> 64 & 0xFFFFFFFF, ri[0].codes)
+          if ri else None, (None, 1, 128, 0x1800, "1000" + "0" + "1000" + "1000"))
+    # 1000 a VF: 25 bits, 7 of rounding, 4 of relocation.  21 VFs are 20 x 32
+    # + 25 + 84 = 749 bits; a 22nd would make 785, over 63 columns' 756.  The
+    # 43rd is at 1344 = word 21.0, and the CNOP's NOP fills that word.
+    vf = compile_cards([card("", "PUNREL")] + [card("X" if k == 0 else "", "VF,X") for k in range(43)] +
+                       [card("", "CNOP"), card("", "END")])
+    ri = [c for c in vf.punch.cards if c.kind == "rinstr"]
+    check("R23 an instruction card full at a VF's rounding: the next one starts at the VF, on a "
+          "half-word (the loader's relocation sets go by half-words, printed p.325)",
+          (vf.punch.unwritten, [(c.origin, c.nbits, c.codes) for c in ri]),
+          (None, [(0, 665, "1000" * 21), (672, 665, "1000" * 21), (1344, 64, "10000")]))
+    sc = compile_cards([card("", "PUNCDC"), card("BL1", "COMBLOCK,1"), card("BL2", "COMBLOCK,1"),
+                        card("", "PUNREL"), card("Q", "B,Q"), card("LAST", "SYN,$"),
+                        card("", "SLCRCOM,BL2"), card("X", "DD(BU,64),7"), card("", "SLC,LAST"),
+                        card("", "END")])
+    check("R24 an SLC after a named common's data (App. C of C22-6751 ends so): the data card "
+          "keeps the common's loading base (6729 p.187, column 10)",
+          [(c.base, c.origin, c.nbits, c.value) for c in sc.punch.cards if c.kind == "rdata"],
+          [(2, 0, 64, 7)])
     check("R8 a branch on bit relocates both half-words: its bit address, and its branch address at bit 32",
           [c.codes for c in bb.punch.cards if c.kind == "rinstr"], ["1000" + "1000"])
 

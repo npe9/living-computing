@@ -19,8 +19,7 @@ INJECTIONS, OBSERVED 2026-12-24 (--sub MODULE OLD NEW, in the process only):
   D1 PH3 takes no format array in READ f: 2 FAILs, BI-CHI's kinds and compile.
   D2 a FUNCTION's result keeps the function's name as its symbol: 14 FAILs,
      every FUNCTION (the symbol is ENTER's too).
-  D3 assembly.PunchC's workaround off: 14 FAILs, strap2's punch stops.
-  D4 the test for an assignment left out: RecursionError, no verdict.
+  D3 the test for an assignment left out: RecursionError, no verdict.
 """
 import glob
 import os

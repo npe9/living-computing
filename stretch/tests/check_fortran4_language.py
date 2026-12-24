@@ -5,7 +5,7 @@ language of C22-6751 (May 1963), compiled by strap/fortran4 and RUN.
 >>> strap/fortran4 is a RECONSTRUCTION (docs/fortran4_compiler.md); nothing
 >>> here is evidence of what IBM's compiler generated. <<<
 
-Seven programs hold the manual's example statements, Part I (pp.5-21) and
+Eight programs hold the manual's example statements, Part I (pp.5-21) and
 App. C, each read in the page image, with values given to what the page leaves
 open and page numbers in the source's comments.  tests/fortran4_job.py loads
 and runs them; then the variables are read from storage by the compiler's own
@@ -22,21 +22,22 @@ message and strap_asm gives the same words.
   LISTS     pp.10-14 lists, FORMAT compile-time and run-time, binary units
   APPC      p.34     App. C's program (SIN and COS stand-ins)
 
-NOT RUN: END FILE and BACKSPACE (no library routine), compiled and assembled
-only; the P scale factor (p.12), not in the library's FORMAT scanner.
+  LIBRARY   pp.6-7, 12-14, 23  ** through the library, EXP SIN COS TANH ALOG,
+                     the P scale factor, END FILE and BACKSPACE
+
 Also: statements the manual forbids must be refused (REFUSED).
 
 GREEN RUN 2026-12-24 on the functional emulator only, NOT YET RUN ON THE
-BLUESPEC MODEL: 169 checks, 85,856 instructions in all.
+BLUESPEC MODEL: 179 checks, 131,128 instructions in all.
 
 INJECTIONS, OBSERVED 2026-12-24 (--sub, in this process only):
   I1  smac1: truncation by one add of a zero with exponent 38: 6 FAILs (IG,
       IT, IU, I1 in EXPR; I in BUILTIN; QI in STORAGE).
   I2  index: arrays stored by rows: 3 FAILs (RES in SUBPROG, CVAL in STORAGE,
       line 22 of LISTS).
-  I3  expand: a DO stops before its last value: 43 FAILs.
+  I3  expand: a DO stops before its last value: 44 FAILs.
   I4  syntax: ** grouped from the right: 1 FAIL (IPOW, 512 for 64).
-  I5  smac1: the fixed point product in single precision: 39 FAILs.
+  I5  smac1: the fixed point product in single precision: 40 FAILs.
   I6  index: a variable that may be negative loaded straight into an index
       register: 1 FAIL (SUB in EXPR, by SUB(M+10) with M=-2).
   I7  glean: EQUIVALENCE offsets negated: the compiler refuses STORAGE's
@@ -44,13 +45,14 @@ INJECTIONS, OBSERVED 2026-12-24 (--sub, in this process only):
   I8  expand: A=B with a normalizing load: 1 FAIL (RES, the alphameric word).
   I9  expand: a-b computed as b-a when b is the harder operand: 2 FAILs (X1,
       X2, QDRTIC's roots).
-  I10 assembly: PunchC.slc's workaround off: 2 FAILs (BLOCK DATA's words).
   I11 index: a2 of an array element's argument word is a1: NOT CAUGHT by any
       check; nothing reads a2 (fortran_bss_plan.md R3a).
   I12 expand: the arithmetic IF's middle branch dropped: 1 FAIL (LP).
   I13 smac1: only $15 restored on exit: 1 FAIL (NBAD, REGCHK's count).
   I14 syntax: a card not filled out to column 72: not caught here;
       check_fortran4_reports.py catches it.
+  I15 smac1: STOP calls the good stop: 1 FAIL (CONTROL's end).
+  I16 expand: BACKSPACE calls the rewind routine: 4 FAILs (LIBRARY).
 """
 import os
 import sys
@@ -822,11 +824,63 @@ C     P.13 PUNCH 251,((Z(I,J),I=1,5),J=1,I)
     '1TITLE CARD', ' ABCDEFGH  IJKLMNOPQYZ', ' 27  -.9321E+02    -.0076',
     'L  5    1.125    3.375    5.625',
     '     1.0    4.0    7.0   10.0', '     1.0    2.0    3.0    4.0',
+    '0 EOF ON $READER',                 # the library's FIEOF, from BI-CHI's run
 ])
 # The E and F forms (.1250E+01, -.0076) are the library's, from CHITRAN's
 # printed output (decks/fortran_lib/README.md), not p.11's 0.1250E 01.
 # WRITE(99,f) and PUNCH go to the one printer: iocs_out does not look at the
 # unit yet.
+
+PROGRAMS['LIBRARY'] = dict(source="""
+C     P.12 SCALE FACTORS, -93.2096, -.0075804, .55361
+      DIMENSION X(3),Y(3),V(7),IV(3)
+      X(1)=-93.2096
+      X(2)=-.0075804
+      X(3)=.55361
+      I=27
+      PRINT 1,I,X
+    1 FORMAT(1H I2,1P3F11.3)
+      PRINT 2,I,X
+    2 FORMAT(1H I2,-1P3F11.3)
+      PRINT 3,I,X
+    3 FORMAT(1H I2,1P3E12.4)
+C     P.14 END FILE, BACKSPACE, REWIND, ON DISK
+      REWIND 5
+      WRITE(5)X(1)
+      WRITE(5)X(2),X(3)
+      END FILE 5
+      BACKSPACE 5
+      BACKSPACE 5
+      READ(5)Y(1),Y(2)
+      M1=5
+      REWIND M1
+      READ(5)Y(3)
+C     P.17 THE CLOSED FUNCTIONS, WHERE THEIR VALUES ARE KNOWN BY HAND
+      V(1)=EXP(0.)
+      V(2)=SIN(0.)
+      V(3)=COS(0.)
+      V(4)=TANH(0.)
+      V(5)=ATAN(1.)*4.
+      V(6)=EXP(ALOG(8.))
+C     P.6 ** WITH A FIXED AND A FLOATING EXPONENT
+      B=-1.5
+      V(7)=16.**(B/2.)
+      J=10
+      IV(1)=2**J
+      IV(2)=(-3)**(J-7)
+      IV(3)=IFIX(2.**(5-J)*64.)
+      RETURN
+      END
+""", files=[(5, 2)], expect={
+    ('*MAIN*', 'Y'): ['-.0075804', '.55361', '-93.2096'],
+    # 16**(-3/4) = 1/8
+    ('*MAIN*', 'V'): ['~1', '~0', '~1', '~0', '~3.14159265358979', '~8', '~.125'],
+    ('*MAIN*', 'IV'): [1024, -27, 2],
+}, lines=[
+    # the page prints -0.076, 0.055, E 01; the library prints as the 7030 did
+    ' 27   -932.096      -.076      5.536', ' 27     -9.321      -.001      0.055',
+    ' 27 -9.3210E+01 -7.5804E-03  5.5361E-01',
+])
 
 PROGRAMS['APPC'] = dict(source="""
 C     APPENDIX C, P.34, CALLED TWICE.  SIN AND COS ARE NOT THE LIBRARY'S,
@@ -861,9 +915,8 @@ C     BUT TWO LINES THAT SHOW WHICH WAS CALLED WITH WHAT
     ('*MAIN*', 'AN3'): [F(i) for i in range(1, 11)],
 })
 
-# Example statements whose routines decks/fortran_lib does not have yet
-# (IOEOF, IOBSP: END FILE, BACKSPACE), or whose data would be large: compiled
-# and assembled, NOT RUN.
+# Example statements that need units or data this test does not give (their
+# forms are run in LISTS and LIBRARY): compiled and assembled, NOT RUN.
 COMPILED = """
 C     P.14
       DIMENSION A(10,10),FORMAT(5),Q(600),X(5,10),Y(10,7),Z(5,7),AV(20)
@@ -918,6 +971,11 @@ def compare(want, w):
         return False
     if isinstance(want, int):
         return got == want and J.is_integer_form(w)
+    if isinstance(want, str) and want[0] == '~':
+        # a library routine's result: 32 units of the 48th bit, which covers the
+        # bounds decks/fortran_lib/README.md gives for these arguments
+        v = F(want[1:])
+        return abs(got - v) <= max(abs(v), 1) * F(32, 1 << 48)
     want = F(want)
     if want.denominator & want.denominator - 1 == 0:
         return got == want
