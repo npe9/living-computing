@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shell_check.py: rows 2, 3, 4, 7, 23 and 45 of docs/native_full_support.md, checked
+"""shell_check.py: rows 2, 3, 4, 7, 13, 14, 23 and 45 of docs/native_full_support.md, checked
 at PIMOS's console (demo.py --shell) on ref/native.
 
 Usage (from pim/):
@@ -12,7 +12,9 @@ to the session's process group, as a terminal sends it), '<sleep S>' a
 pause, '<wait TEXT S>' a wait (at most S seconds) until TEXT shows in
 the session's output.  The checks are TEXTs that must appear in the
 output in order; a check '!TEXT' means TEXT must not show between the
-checks either side of it.  '<kill-stopped>' types `kill N`, N the job
+checks either side of it.  '<wait-exit S>' waits (at most S seconds)
+for the session to end by itself, stdin still open; a case with an exit
+status (third element) must end so, with that status.  '<kill-stopped>' types `kill N`, N the job
 `status` last listed as stopped.  --out DIR keeps each session's script, output and
 stderr (DIR/script_NAME.txt, out_NAME.txt, err_NAME.txt).  Prints one
 line per case and exits non-zero if any failed.
@@ -52,6 +54,15 @@ Cases:
         and X ={0,2}; `notrace.` and the goal again with no trace lines;
         spy(where, c, *)., `sr.`, where:count(1, Z). reports
         `<1> where: count/ 2 -->`, `+ c(1,0,B)` and Z ={0,1}.
+  pipe  at Shell>>: the primer's `grep(":-") <= file(F) | lc` prints no
+        count and the system console shows `EXCEPTION WAS OCCURRED in
+        PIMOS` (row 13, HELD behaviour: kernel/stdio/stdhdl.kl1 299-305,
+        std.kl1 281-296); Control-C, `status` (stopped), `kill N`
+        (aborted); then the `=> window("out")` form counts 22.
+  shutdown  at Shell>>: `shutdown`, `no` goes back (`cn` answers);
+        `shutdown`, `maybe` asks again; `yes` writes Shutdown started ..
+        PIMOS END******** on the system console and the session ends by
+        itself with status 0 on the FEP's {-1, 80} (row 14).
 
 Injections, OBSERVED (2026-12-23, N = 4; each planted, the check run,
 the patch reversed and the file compared with its copy):
@@ -76,6 +87,22 @@ the patch reversed and the file compared with its copy):
   merger  instr.rs illegal_merger_input back to a refusal: the run
           stops at um:d.; undef FAIL from 'Illegal merger input> bad' on
           (the two undefined reports pass); lis, shell PASS.
+  Rows 13-14 (2026-12-23, N = 4, restored with cp and compared with cmp;
+  each run with all five cases):
+  noend   demo.py never sets `ended` on the FEP's {-1, 80}: shutdown
+          FAIL only ('the session did not end by itself within 120s');
+          pipe, lis, shell, undef PASS.
+  exit1   demo.py returns 1, not 0, when PIMOS has ended: shutdown FAIL
+          ('exit status 1, not 0') (run with the shutdown case alone).
+  nocons  demo.py prints no console lines: pipe FAIL from 'PE00
+          console> EXCEPTION WAS OCCURRED' on (its wait times out);
+          shutdown FAIL at the four 'PE00 console>' lines (the session
+          still ends, on the FEP's packet); lis, shell, undef PASS.
+  goempty src/serve.rs GO's "console" always empty: the same failures
+          as nocons; lis, shell, undef PASS.
+  rfdrop  instr.rs suspend drops a reduction failure inside a shoen (no
+          exception raised): pipe FAIL from 'PE00 console> EXCEPTION
+          WAS OCCURRED' on; shutdown, lis, shell, undef PASS.
 
   (the injections above were run before the node case was added; the
   two below were run on the node case alone.)
@@ -283,11 +310,72 @@ CASES = {
         '+ where: c(0,1,B)',
         '1= B ?',
         ' Z ={0,1}']),
+    # row 13: HELD behaviour.  The primer's pipe with `<=` and no `=>`
+    # gives lc the vector {in, out, *} (kernel/stdio/stdhdl.kl1 299-305
+    # answers make_branch(out_inter) with `out`), and
+    # task_stdio:invoke_std_handler/3 has no clause for it
+    # (kernel/stdio/std.kl1 281-296): a reduction failure in PIMOS's own
+    # code, lc never gets its stdio and prints nothing (ref/pimm
+    # r7p_pipe.py: the same on the reference, and one atom of ICOT's
+    # code changed makes it count).  The failure is PIMOS's own, so it
+    # goes up to the BIOS's monitor, which writes it on the system
+    # console (bios/boot/bios.kl1 157-165).  Checked: that report and
+    # no count, the
+    # attention key gives the console back with the job stopped, `kill`
+    # aborts it, and the manual's form with `=> window("out")` counts
+    # where.kl1's 22 lines holding ":-" (DERIVED: grep -c of the file)
+    'pipe': (['<wait Shell>> 120>',
+              'grep(":-") <= file("where.kl1") | lc',
+              '<wait EXCEPTION WAS OCCURRED 120>', '<sleep 2>',
+              '<^C>', '<wait Shell>> 60>', '<sleep 2>',
+              'status', '<wait stopped 60>',
+              '<kill-stopped>', '<wait aborted 60>',
+              'grep(":-") <= file("where.kl1") | lc => window("out")',
+              '<wait Line = 60>', '<sleep 2>',
+              'cn', '<wait Number 60>',
+              'quit'],
+             ['Shell>> ',
+              '!Line =',
+              'PE00 console> EXCEPTION WAS OCCURRED in PIMOS : error code:',
+              '!Line =',
+              'stopped grep(":-") <= file("where.kl1")|lc',
+              'was aborted',
+              '$$$ Line = 22 $$$',
+              'Number of node']),
+    # row 14: `shutdown`, `no` goes back to Shell>>; `shutdown`, a wrong
+    # answer is asked again, `yes` ends PIMOS: the system console's
+    # lines (display_console, HELD: kernel/init/init.kl1 313,
+    # server/login/init/usersvman.kl1 195, bios/boot/bios.kl1 144-147,
+    # 166-167; e-sysman.tex 136-145), then the FEP link's {-1, 80}
+    # (bios/fep_module/scsi_fep.kl1 232-235), on which demo.py ends the
+    # session by itself with exit status 0 (<wait-exit>, before stdin
+    # is closed).  The manual prints `login Server End` where the held
+    # 3.6 writes `User Server End`
+    'shutdown': (['<wait Shell>> 120>',
+                  'shutdown', '<wait Really 60>',
+                  'no', '<sleep 3>',
+                  'cn', '<wait Number 60>',
+                  'shutdown', '<wait Really 60>',
+                  'maybe', '<wait Enter yes or no 60>',
+                  'yes', '<wait-exit 120>'],
+                 ['Really(yes/no)?',
+                  '!Shutdown started',
+                  'Number of node',
+                  'Really(yes/no)?',
+                  'Enter yes or no !!',
+                  'PE00 console> Shutdown started',
+                  'PE00 console> User Server End',
+                  'PE00 console> Statistics in PIMOS:',
+                  'PE00 console> PIMOS END********'], 0),
 }
 
 
 def drive(name, n, out_dir, verbose, where=None):
-    script, checks = CASES[name]
+    script, checks = CASES[name][:2]
+    # a third element: the session must end by itself (<wait-exit S>)
+    # with that exit status
+    want_exit = CASES[name][2] if len(CASES[name]) > 2 else None
+    exited = False
     out = os.path.join(out_dir, 'out_%s.txt' % name)
     err = os.path.join(out_dir, 'err_%s.txt' % name)
     with open(os.path.join(out_dir, 'script_%s.txt' % name), 'w') as f:
@@ -310,6 +398,14 @@ def drive(name, n, out_dir, verbose, where=None):
                 # `kill N`, N the job `status` last listed as stopped
                 js = re.findall(r'(\d+) --> stopped', open(out).read())
                 line = 'kill %s' % (js[-1] if js else '0')
+            m = re.match(r'<wait-exit (\S+)>$', line)
+            if m:
+                try:
+                    p.wait(timeout=float(m.group(1)))
+                    exited = True
+                except subprocess.TimeoutExpired:
+                    why = 'the session did not end by itself within %ss' % m.group(1)
+                break
             m = re.match(r'<sleep (\S+)>$', line)
             if m:
                 time.sleep(float(m.group(1)))
@@ -335,7 +431,7 @@ def drive(name, n, out_dir, verbose, where=None):
                 sys.stderr.write('  %s> %s\n' % (name, line))
             p.stdin.write(line + '\n')
             p.stdin.flush()
-        if why is None:
+        if why is None and not exited:
             p.stdin.close()
             p.stdin = None
             try:
@@ -348,6 +444,8 @@ def drive(name, n, out_dir, verbose, where=None):
         if p.poll() is None:
             os.killpg(p.pid, signal.SIGKILL)
             p.wait()
+    if why is None and want_exit is not None and p.returncode != want_exit:
+        why = 'exit status %s, not %s' % (p.returncode, want_exit)
     text = open(out).read()
     k = 0
     missing = []

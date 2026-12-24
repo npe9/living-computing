@@ -10,7 +10,9 @@ answers printed; one command, the System kept in the server.
     pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
-        for you and nothing is judged (--file: served as HOME>my.kl1)
+        for you and nothing is judged (--file: served as HOME>my.kl1);
+        PIMOS's system console shows as `PEnn console>` lines, and
+        `shutdown`, `yes` ends the session with status 0
     pypy3 ref/native/demo.py LINK.pkl --table [--n 1,2,4,8,12,16] [--reps 3]
           [--table-goals nq13,nq14] [--mgtp-runs 5] [--json OUT]
         the S5 table: one fresh demo process per (rep, N), one at a
@@ -197,6 +199,42 @@ def stop_of(r):
     if r.get('exc') is not None:
         return 'raised %r' % (r['exc'],)
     return r['stop']
+
+
+def console_lines(r, im=None):
+    """GO's "console" (src/serve.rs): each PE's display_console values
+    since the last GO, as text lines.  HELD: PIMOS writes its system
+    messages with display_console (kernel/init/init.kl1 313,
+    bios/boot/bios.kl1 144-168, "Shutdown started" ... "PIMOS END",
+    e-sysman.tex 136-145).  OURS, the form: a line each, after
+    "PEnn console> " (the manual's multi-PSI console shows
+    "PE00(00) @ DC> "); an 8-bit string as its text, an integer as the
+    manual's "(  INTo) 00 XXXXXXXX" (e-sysman.tex 141-142), an atom as
+    its name (im, the image's atom table), a vector as "vector" (only
+    its pointer is on the console's line), anything else as its tag and
+    value in hex."""
+    import lockstep_cons as cons
+    import pimm
+    out = []
+    for k, lines in enumerate(r.get('console') or []):
+        for x in cons.console(lines):
+            if isinstance(x, str):
+                t = x.rstrip('\r\n')
+            elif x[0] == 'cell' and (x[1] >> 32) & ~1 == 0:      # INT
+                t = '(  INTo) 00 %08X' % (x[1] & 0xffffffff)
+            elif x[0] == 'cell' and (x[1] >> 32) & ~1 == pimm.ATOM and im is not None:
+                # an atom made at link time (number 0x10000 up) is not
+                # in the boot image's table: shown as "atom #N" (OURS)
+                t = im.atom(x[1] & 0xffffffff)
+                t = 'atom ' + t if t.startswith('#') else t
+            elif x[0] == 'cell' and pimm.VECT0 <= (x[1] >> 32) & ~1 <= pimm.VECT0 + 14:
+                t = 'vector'
+            elif x[0] == 'cell':
+                t = '(%02x) %08X' % (x[1] >> 32, x[1] & 0xffffffff)
+            else:
+                t = '(string) %r' % (x[1],)
+            out.append('PE%02d console> %s' % (k, t))
+    return out
 
 
 def run(argv):
@@ -410,11 +448,26 @@ def shell(blob, loaded, n, quota, heap, det):
     feplog = bool(os.environ.get('PIMNATIVE_FEPLOG'))
     command0 = d.dev.command
 
-    def flush_out():
-        if len(d.dev.log) > printed[0]:
-            sys.stdout.write(''.join(x for _d, x in d.dev.log[printed[0]:]))
+    # held: the window's last unfinished line, kept back while a GO
+    # runs so that PIMOS's console lines (console_lines) print before
+    # the prompt they came with, not after it (OURS); last: the last
+    # character printed
+    held = ['']
+    last = ['\n']
+
+    def put(t):
+        if t:
+            sys.stdout.write(t)
             sys.stdout.flush()
+            last[0] = t[-1]
+
+    def flush_out(final=False):
+        if len(d.dev.log) > printed[0]:
+            held[0] += ''.join(x for _d, x in d.dev.log[printed[0]:])
             printed[0] = len(d.dev.log)
+        k = len(held[0]) if final else held[0].rfind('\n') + 1
+        put(held[0][:k])
+        held[0] = held[0][k:]
         if feplog and len(d.dev.messages) > nmsg[0]:
             for m in d.dev.messages[nmsg[0]:]:
                 sys.stderr.write('    [fep %s %s %r]\n' % (m[0], m[1], [x if isinstance(x, int) else x[:40] for x in m[2]]))
@@ -428,8 +481,27 @@ def shell(blob, loaded, n, quota, heap, det):
 
     def show(lines):
         text, r = d.go(lines)
-        flush_out()
         st = stop_of(r)
+        flush_out()
+        cl = console_lines(r, d.s.pes[0].im)
+        # PIMOS has ended (row 14): HELD, after `shutdown` and `yes`
+        # (server/user/shutdown_b.kl1 72-73, 91-92 raise shut_down) the
+        # top tasks are aborted (kernel/init/init.kl1 312-316), the
+        # servers close their FEP devices ({Id, 60}, {Id, 70}), the
+        # BIOS's report stream closes and bios_monitor's last clause
+        # writes "PIMOS END********" (bios/boot/bios.kl1 166-170); the
+        # reboot question after it goes to the BIOS console device, a
+        # stub answering abnormal (bios/boot/console.kl1 5-27,
+        # bios.kl1 182-200), so the BIOS's streams close too and the
+        # FEP link's sender sends {-1, 80}, fep#terminate
+        # (bios/fep_module/scsi_fep.kl1 232-235; ref/pimm/fep.py notes
+        # it as Fep.terminated).  OURS: that packet received with the
+        # run gone dry ends the session, exit status 0
+        if getattr(d.dev, 'terminated', False) and st.startswith('nothing left'):
+            ended[0] = True
+        if cl:
+            put(('' if last[0] == '\n' else '\n') + '\n'.join(cl) + '\n')
+        flush_out(final=True)
         red = sum(r['d_reductions'])
         sys.stderr.write('\n    [%.3f s on %d PE threads, %d reductions%s]\n' % (
             r['secs'], n, red, '' if st.startswith('nothing left') else '; stop: %s' % st))
@@ -451,6 +523,7 @@ def shell(blob, loaded, n, quota, heap, det):
     # thread watches for the key, so Control-C there ends the session.
     at_prompt = [False]
     last_int = [0.0]
+    ended = [False]
 
     class AttentionKey(Exception):
         pass
@@ -483,6 +556,9 @@ def shell(blob, loaded, n, quota, heap, det):
             if not show([]):
                 sys.stderr.write('    [the run stopped; quitting]\n')
                 return 1
+            if ended[0]:
+                sys.stderr.write('    [PIMOS has ended (shutdown); the session ends]\n')
+                return 0
             continue
         except KeyboardInterrupt:
             return 130
@@ -495,6 +571,9 @@ def shell(blob, loaded, n, quota, heap, det):
             ok = show([line])
         except KeyboardInterrupt:
             return 130
+        if ended[0]:
+            sys.stderr.write('    [PIMOS has ended (shutdown); the session ends]\n')
+            return 0
         if not ok:
             sys.stderr.write('    [the run stopped; quitting]\n')
             return 1

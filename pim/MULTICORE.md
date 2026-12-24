@@ -182,6 +182,16 @@ Two things can end your session early.
   there is no attention key, and Control-C ends the session.
   The cases that are still dead even so are marked below.
 
+**The system console.** Since 2026-12-23 (rows 13-14) the session also
+prints what PIMOS writes on its system console (`display_console`), as
+`PE00 console> ...` lines on stdout, before the prompt they came with:
+at every start `PIMOS V 3.600 20-May-93`, `LOCAL  LOGIN SERVICE STARTS
+***`, `CANNOT MAKE A TCPIP LOGIN SERVICE!!` (HELD, always written,
+never shown before); `EXCEPTION WAS OCCURRED in PIMOS` when PIMOS's own
+code fails (`bios.kl1`:157-165); the shutdown lines. OURS, the form:
+an integer as the manual's `(  INTo) 00 XXXXXXXX` (e-sysman.tex:141),
+an atom made at link time as `atom #N`, a vector as `vector`.
+
 A session is cheap. With `slim.pkl` it reaches `Shell>>` in 2-3 s on
 4 threads, and in about 7 s on 16 (OBSERVED empty1, empty16).
 There is no way to save a session, so keep your typed lines in a file
@@ -219,7 +229,7 @@ each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
 | `last_error`, `inspect` | show the last error again; inspect it (e-shell.tex:790-797) | works after an error: `inspect` shows `exception(3,reduction_failure,{...})>`; `exit` leaves it (take). With no error, `last_error` prints nothing (sh_5) |
 | `shell`, `sh` | a child shell (e-shell.tex:343-353) | a new `Shell>>` in the same console (sh_9, sh_10) |
 | `set node = K` | run later jobs on node K (e-shell.tex:838-846) | works (since 2026-12-23, rows2-7 setnode1, node_compile): `cn` prints `Current node   = 1`, and the compiler, `work::where:show` and later jobs run on node 1; `set node = 0` brings them back. Before, the next job left the console dead (setnode1, shell3); see "Parallelism" |
-| `shutdown` | ends PIMOS (e-shutil.tex:106) | asks `Really(yes/no)?`; after `yes`, nothing more is answered (shutdown) |
+| `shutdown` | ends PIMOS (e-shutil.tex:106, e-sysman.tex:120-149) | works: asks `Really(yes/no)?` (`no` goes back to `Shell>>`, anything else asks again); `yes` writes `Shutdown started`, `User Server End`, `Statistics in PIMOS:` and two integers, `PIMOS END********` on the system console (`PE00 console>` lines), and the session ends by itself with exit status 0 when the FEP gets PIMOS's last packet, `{-1, 80}` (HELD, `bios/fep_module/scsi_fep.kl1`:232-235). The manual shows `login Server End` where the held 3.6 writes `User Server End` (`usersvman.kl1`:195). Guarded by `shell_check.py` case `shutdown` (`docs/shell_probe_2026-12-23_rows13-14/`) |
 | `cn` | this node and the node count (`utils/cn.kl1`) | works: `Current node = 0`, `Number of node = N` (basic1) |
 | `gc`, `seqgc` | garbage collection on every node (e-shutil.tex:23-38) | works, prints nothing (shell2) |
 | `rs`, `ts`, `rsall`, `tsall` | the resource tree and the task tree (e-shutil.tex:53-100) | works; each ends with `OK?`, so type an empty line after it (shell2) |
@@ -229,7 +239,7 @@ each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
 | `cat => file("F")` | the same, into a file | **stops the run**: `FepError ... [202, ...]` (sh_3). OURS: the stand-in writes no user file |
 | `echo(X)` | prints X (e-shutil.tex:241) | works: `"hello world"`, `[a,b,c]` (shell1a) |
 | `lc`, `tee`, `grep(P)` | count lines; copy; select lines (e-shutil.tex:156, 249-268) | work in pipes: `echo("a b c") \| lc` gives `$$$ Line = 1 $$$`; `echo("a b c") \| tee` prints it twice; `grep("main") <= file("nq13_s0.kl1")` prints the lines (shell1a, shell2, sh_22) |
-| `grep(":-") <= file("F") \| lc` | the primer's pipe (`<=` with no `=>`) | **kills the console**, no message (pipe1). HELD: for this job the stdio handler answers `out` (`kernel/stdio/stdhdl.kl1`:299-305), and `invoke_std_handler` has no clause for `{in, out, _}` (`kernel/stdio/std.kl1`:281-296); also recorded in `ref/pimm/lockstep_shell.py`:387-396. Add `=> window("out")` and it gives `$$$ Line = 5 $$$` in this console (shell2) |
+| `grep(":-") <= file("F") \| lc` | the primer's pipe (`<=` with no `=>`) | prints no count, and the system console shows `EXCEPTION WAS OCCURRED in PIMOS : error code:` (`bios.kl1`:157-165): **HELD behaviour of PIMOS 3.6**, not an emulator fault. For this job the stdio handler answers `out` (`kernel/stdio/stdhdl.kl1`:299-305), and `invoke_std_handler` has no clause for `{in, out, _}` (`kernel/stdio/std.kl1`:281-296): a reduction failure in PIMOS's own code (`ref/pimm/r7p_pipe.py`, `lockstep_shell.py`:387-396). Control-C gives the console back with the job `stopped`; `kill N` ends it. Add `=> window("out")` and it counts (`$$$ Line = 22 $$$` for where.kl1). Guarded by `shell_check.py` case `pipe` (`docs/shell_probe_2026-12-23_rows13-14/`) |
 | `mkdir("D")`, `rmdir("D")` | make or remove a directory (`utils/mkdir.kl1`, `rmdir.kl1`) | `mkdir` **stops the run**: `FepError ... [205, ...]` (sh_1). `rmdir("pmpsi")`: `rmdir: pmpsi: No such directory` (sh_2) |
 | `usage`, `usage(M)` | a module's usage text (e-shutil.tex:168-200) | works for `usage`, `echo`, `ls`, `xref`; `usage(cn)`: `Usage not found!!` (shell2, sh_15) |
 | `xref` | cross reference (`utils/xref.kl1`) | prints its usage (sh_7) |
@@ -659,12 +669,15 @@ OBSERVED sy1, sy2, sys1, tune_*:
 
 ## Checking that it works, without typing
 
-`ref/native/shell_check.py` types two sessions as a person would,
+`ref/native/shell_check.py` types seven sessions as a person would,
 Control-C included, and checks PIMOS's answers: the Listener's
-exception reports and ` ?? Interruption`, and a shell job's error and
-stop (`docs/native_full_support.md` rows 3 and 4). It prints one line
-per session (`lis PASS`, `shell PASS`) and takes about 75 s on 4
-threads:
+exception reports and ` ?? Interruption`, a shell job's error and
+stop, undefined modules and merger inputs, jobs and goals on other
+nodes, the Listener's trace and spy, the primer's pipe, and `shutdown`
+(`docs/native_full_support.md` rows 2, 3, 4, 7, 13, 14, 23, 45). It
+prints one line per session (`lis PASS`, `shell PASS`, `undef PASS`,
+`node PASS`, `trace PASS`, `pipe PASS`, `shutdown PASS`) and takes a
+few minutes on 4 threads:
 
     python3 ref/native/shell_check.py
 
