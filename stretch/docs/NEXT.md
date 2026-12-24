@@ -1678,6 +1678,23 @@ steps" item 10.  STILL OPEN, small:
     size is 0 with a minus; no message.  It also takes E under a radix
     entry mode (`(8)DD(B,16,4),12E1`), which p.29 forbids.
 
+## FP `KR` / `KMGR` LEAVES AH ON WHEN THE ACCUMULATOR IS LOW -- OPEN, 2026-12-23
+
+A model bug, not fixed.  Reference Manual printed p.92 (page image, top
+left), COMPARE FOR RANGE, Accumulator High: "is set to zero when the
+accumulator operand is low".  StretchExecute.bsv's K / KMG / KR / KMGR arm
+leaves AH alone and says "AL and AH are NOT changed", citing p.91 only; the
+AH paragraph is on the next page.  So after `K` then `KR` with the operand
+in range the model has AE and AH both on, where p.92's programming note
+reads AE as "within the range" and AH as "above the range".  KMGR's
+indicators "are set as in COMPARE FOR RANGE" (p.92).  IBM's `jb_af1c`
+F202G block passes either way.  To fix: the arm, a deck that reads AH after
+an in-range KR, its injections, and the full suite.
+
+Found by reading the manual against `stretch/emu`, whose README ("manual"
+cases table) lists the other differences seen.  Those have been read in the
+OCR text only: check each on its page image before building on it.
+
 ## BUCHHOLZ APPENDIX B: WHAT THE WORKED PROGRAMS FOUND -- 2026-11-15
 
 G2.2 of `source_audit.md`. The first item is an operation a printed
