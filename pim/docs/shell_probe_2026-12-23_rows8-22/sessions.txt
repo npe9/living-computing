@@ -7,3 +7,4 @@ lisprof 4 proftest.kl1
 prof3 4 proftest.kl1
 profnest 4 proftest.kl1
 proferr 4 proftest.kl1
+profrem 4 proftest.kl1

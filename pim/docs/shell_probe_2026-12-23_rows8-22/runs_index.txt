@@ -48,8 +48,15 @@ profint  e-listener.tex Example 6, run with `shell_check.py --where
          proftest.kl1 --script script_profint.txt profint --out THIS_DIR`
          (it sends Control-C): profile(proftest:loop), the key, `a`:
          the profile's ' 1: proftest: loop' and its reductions come only
-         after the key is pressed once more (as row 3's open item (a):
-         no priorities).  Then profile(proftest:farloop) (the loop on
-         node 1): after the key and `a` nothing more comes, and the
-         session times out: the profiler waits for node 1's answer to
-         its profile, and a PE in one long goal reads no messages.
+         after the key is pressed once more.  Then
+         profile(proftest:farloop) (the loop on node 1): after the key
+         and `a` nothing more comes, and the session times out (so
+         shell_check reports FAIL for it; kept as the record).  Cause
+         not established: unprofiled, loop and farloop end after one key
+         and `a`; under a profile the Listener's `a` goes stop,
+         `stopped`, `profile`, `profiling_completed`, abort
+         (prof_goal.kl1), so `profile` on a stopped shoen is the path to
+         look at.
+profrem  p6: a program's profile while node 1 is inside one long goal
+         (cd/1, 40 million reductions): node 1's type-1 info comes
+         during the loop (the type-0 info at its end is not empty).

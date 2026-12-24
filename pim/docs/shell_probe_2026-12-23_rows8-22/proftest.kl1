@@ -3,8 +3,8 @@
 % profile/7, e-shoen.tex 285-345).
 :- module proftest.
 :- public p1/1, p2/1, p3/1, cnt/2, fan/1, fanat/2, junk/2, nop/0,
-          generator/2, consumer/2, gc2/1, bw/1, p4/1, w4/2,
-          p5/1, bad/1, loop/0, farloop/0, farbad/0.
+          generator/2, consumer/2, gc2/1, bw/1, p4/1, w4/2, w6/1,
+          p5/1, bad/1, loop/0, farloop/0, farbad/0, p6/1.
 
 % ---- the goals run inside the shoens
 cnt(N, X) :- true | c(N, 0, X).
@@ -45,6 +45,7 @@ bw(X) :- true | Y := Z + 1, cnt(50, Z), X = Y.
 code(cnt, 2, C) :- true | predicate_to_code(module#proftest, cnt, 2, C).
 code(fan, 1, C) :- true | predicate_to_code(module#proftest, fan, 1, C).
 code(w4, 2, C) :- true | predicate_to_code(module#proftest, w4, 2, C).
+code(w6, 1, C) :- true | predicate_to_code(module#proftest, w6, 1, C).
 
 % w4(Go, Ready): on node 1, 63 goals of fanw/2 whose 32 leaves wait for
 % Go; Ready is bound once the goal runs there (its foster parent made)
@@ -146,3 +147,16 @@ names({Code, _, Deq, Susp, Next}, L) :- code(Code, _, _, _) |
 otherwise.
 names({M, O, Deq, Susp, Next}, L) :- true |
     L = [{builtin(M, O), Deq, Susp}|L1], names(Next, L1).
+
+% ---- p6(R): profile while node 1 is inside one long goal (cd/1, 40
+% million reductions): node 1's type-1 answer comes during the loop
+% (its type-0 data at the end is not empty).
+p6(R) :- true |
+    code(w6, 1, Code),
+    shoen:profile(Code, {Ready}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    coll4(Rep, C1, R, _, Ready).
+w6(Ready) :- true | f6(Ready)@node(1).
+f6(Ready) :- true | Ready = yes, cd(40000000).
+cd(0) :- true | true.
+cd(N) :- N > 0 | N1 := N - 1, cd(N1).
