@@ -350,8 +350,11 @@ machine `pimos36-slim-c05ec9cb.pkl`), MEASURED:
   (18 runs)`, every recorded field equal to pimm_pe.py's, windows,
   paths and messages too). The answers are unchanged (92, 14200,
   73712, 365596); every instruction and reduction count on PE 0 moved
-  (e.g. nq8 4 PEs quota 1,000,000 PE 0 15,368 -> 15,386 reductions),
-  the other PEs' did not; the Listener's reductions are now the same
+  (e.g. nq8 4 PEs quota 1,000,000 PE 0 15,368 -> 15,386 reductions;
+  nq14 4 PEs quota 1,000,000, re-run on pimm_pe.py only, 1,804 s: PE 0
+  238,362,953 -> 238,363,226 reductions, 3,972,426,279 -> 3,972,431,033
+  instructions, the Listener's 968,818,695 unchanged), the other PEs'
+  did not; the Listener's reductions are now the same
   in every run of a program (39,938, 25,753,118, 153,117,246; they were
   39,938-39,939, 25,753,118-25,753,119, 153,117,247-153,117,248). The
   windows changed in two numbers: those reductions, and the msec line
