@@ -2442,7 +2442,7 @@ F6-27. **F6-11's sign stays INFERENCE**; no time is spent on it.
 | Model | Thirteenth | Fourteenth |
 |---|---|---|
 | bitmap_display (glyph 330, line 118, has_glyph 91, fill 57, surface 23, get_size 4, default_font 4, save, restore, load_font 1 each) | 630 | 630 |
-| `new` (26 lists, 10 waiting queues, 9 post queues, 9 streams, ...: 34 classes) | 88 | **0** |
+| `new` (26 lists, 8 waiting queues, 7 post queues, 7 streams, 6 process clocks, 6 contexts, 5 processes, ...: 30 classes) | 88 | **0** |
 | process suspend/2 | 7 | 7 |
 | files, directories, the library (end_of_input 4, retrieve 4, gett 3, get_class_object 1) | 12 | 12 |
 | **total** | **737** | **649** |
@@ -2533,8 +2533,10 @@ run on the held words in their own context), in the slots' order, before
 the object exists (so the creation order, `Instance.serial`, is
 unchanged). set_slot/3 is the PRINTED expansion of `Obj!Slot := X`
 (blt 2f, KNOWN-PLAINTEXT). KERNEL_NEW is off by default and on only in
-`kl0_count.run_simpos`: on, every new/2 takes 2 + 2n more instructions,
-which would move the step pins of every other test (an owner question).
+`kl0_count.run_simpos`: on, every new/2 takes more instructions
+(MEASURED on the boot: 66,429 -> 71,293 instructions, +4,864 for the 88
+news, the fill/3 recursion and the unification included), which would
+move the step pins of every other test (an owner question).
 
 What the counted run compares at each new (`Lock.made`,
 `Lock.kernel_slot`):
@@ -2546,9 +2548,13 @@ What the counted run compares at each new (`Lock.made`,
   model's value. The value is then marked written, so the sync after a
   Python model does not write it again (it would hide a wrong store).
 
-The 88 news' slots (MEASURED on the boot): 456 integers, 146 atoms, 51
-objects (the slot-initialisation predicates' streams and post queues);
-no list (a list would be refused by set_slot, decision F6-22).
+The 88 news' initial slot values (MEASURED on the kernel run,
+2026-12-24, `kl0.slot_values` under KERNEL_NEW): 384 slots, 197 integers,
+140 atoms, 47 objects (the slot-initialisation predicates' streams and
+post queues); no list (a list would be refused by set_slot, decision
+F6-22). An earlier tally (456 / 146 / 51, 34 classes) counted every
+`new_instance` call, 125, including the instances Python models make
+directly; it is withdrawn.
 
 | Choice | Label |
 |---|---|

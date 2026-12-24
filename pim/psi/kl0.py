@@ -5741,8 +5741,8 @@ def make_instance(m, cid):
 # `Obj!Slot := X`) gives each slot its initial value, then the object is
 # unified with new/2's argument.  SIMPOS's own kernel is not held; no held
 # compiled code calls blt 1e (0 of 87,473 blt cells, ref/psi3/README.md).
-# Off by default: on, every new/2 takes 2 + 2n more instructions, so it
-# is switched on only by the counted run (ref/psi3/kl0_count.py
+# Off by default: on, every new/2 takes more instructions (the counted
+# boot: +4,864 for its 88), so it is switched on only by the counted run (ref/psi3/kl0_count.py
 # run_simpos), whose pins it moves; the boot's other pins stay.
 KERNEL_NEW = [False]
 KERNEL_CID = 'simpos##kernel_new'
