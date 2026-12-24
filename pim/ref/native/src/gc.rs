@@ -195,7 +195,14 @@ impl<'a> Collector<'a> {
         if self.where_(g)? != Where::From {
             return Ok(g);
         }
-        let n = G_ARGS + self.now(g + G_ARGN).v;
+        let mut n = G_ARGS + self.now(g + G_ARGN).v;
+        // sched.rs: the priority cell after the arguments, moved with them
+        let t = self.m.get0(g + n).t;
+        if t == crate::sched::PRIO_CELL {
+            n += 1;
+        } else if t == crate::sched::PRIO_VAR {
+            n += 2;
+        }
         self.block(g, n, "a goal record", Some(w(GCHDR, K_GOAL << 24 | n)))
     }
 
@@ -250,7 +257,8 @@ impl<'a> Collector<'a> {
             }
         }
         let k = if t < 0x20 { t & !1 } else { t };
-        if k == INT || k == ATOM || k == UNDF || k == VECT0 || t == 0x22 || t == 0x23 || t == PREDH || t == FLT {
+        if k == INT || k == ATOM || k == UNDF || k == VECT0 || t == 0x22 || t == 0x23 || t == PREDH || t == FLT
+            || t == crate::sched::PRIO_CELL || t == crate::sched::PRIO_VAR {
             return Ok(x);
         }
         if k == REF {
@@ -564,6 +572,12 @@ fn run(m: &mut Machine) -> R<String> {
     let mq = c.goals(mq0)?;
     let mwh = c.goals(mwh0)?;
     let mwt = if mwt0 != 0 { c.goal(mwt0)? } else { 0 };
+    // sched.rs: the ready entries other than the current one
+    let heads0: Vec<u32> = c.m.prio.as_ref().map(|p| p.heads.clone()).unwrap_or_default();
+    let mut heads = vec![];
+    for h in heads0 {
+        heads.push(if h != 0 { c.goals(h)? } else { 0 });
+    }
     let alarm = match alarm0 {
         Some(a) => Some(c.word(a)?),
         None => None,
@@ -615,6 +629,27 @@ fn run(m: &mut Machine) -> R<String> {
     c.links()?;
     if c.pe_mode {
         c.after_scan()?;
+    }
+    // sched.rs: the shoens' ranges follow their records (weak: a shoen
+    // the collection did not keep is dropped)
+    if let Some(mut p) = c.m.prio.take() {
+        let old = std::mem::take(&mut p.ranges);
+        for (sh, r) in old {
+            match c.where_(sh)? {
+                Where::From => {
+                    if let Some(n) = c.fwd(sh) {
+                        p.ranges.insert(n, r);
+                    }
+                }
+                _ => {
+                    p.ranges.insert(sh, r);
+                }
+            }
+        }
+        if !heads.is_empty() {
+            p.heads = heads;
+        }
+        c.m.prio = Some(p);
     }
     let (to, top) = (c.to, c.top);
     let total = checksum((to..top).map(|a| c.m.get(a)));

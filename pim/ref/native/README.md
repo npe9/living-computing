@@ -462,8 +462,36 @@ S3's notes for it:
 - **A watchdog**: a stall (every PE asleep with the count non-zero) and
   a spin (50M goal switches on one PE with no reduction, the ready
   queue's cycle named) stop the run loud.
-- **The ready queue** is still the model's LIFO without priorities (S0's
-  pins assume it); per-PE priorities are not added.
+- **The ready queue** has PIM/m's priorities on a PE of a System
+  (2026-12-23, `src/sched.rs`, `docs/native_full_support.md` row 9): one
+  LIFO entry per priority's top 8 bits (the firmware's gsesh 24), the
+  highest taken first; a push above the running entry ends the chain
+  (VPIM's `_HIGH_PRIO_GOAL_EVENT`). OURS: a goal's priority is a cell
+  after its arguments (tag 0x3e; 0x3a and the variable while an unbound
+  priority waits), and a goal without one (the checkpoint's, any record
+  Python made) has the boot's top, ffffffff; a shoen's range is a table
+  by address. A get hands Python one chain, highest entry first.
+  `PE_NATIVE_INJECT=no_prio` gives the old LIFO (and S0's "resource_low
+  again" rule, otherwise dropped).
+- **The slit check** (`src/sched.rs`, row 21): each `execute` counts
+  against the shoen chain's resource; at the PE's share (OURS: half the
+  least left, 1 when none) or when a packet arrives on its thread (the
+  inbox bell), the goal is pushed back and the next one taken, so
+  `taken_check` sees the bound and messages are taken mid-chain.
+  Injections `no_consume`, `no_bell`.
+- **The rungs and pins with rows 9, 20, 21 (2026-12-23, MEASURED).**
+  m1-m4 `--diff`: IDENTICAL (21, 54, 38, 82 lines) with the rules on.
+  M5, M6 and S0 compare native's deterministic mode with pimm_pe.py's
+  pins, which assume the LIFO without a slit check: with the rules on
+  they move by the schedule only. M5: every console line and window the
+  same, the boot to `Shell>>` on System(1) 8,566,165 instructions
+  against pimm.Machine's 8,558,059 (so its "console or FEP messages"
+  check fails too), each app about 8,300 more. M6: (6, 1, 5, quota 1)
+  Ncalc 28 as pinned, 1,442,959 reductions against 1,615,889. S0: nq8
+  on 4 PEs PE 0 reduced 15,386 against 15,368. With
+  `PE_NATIVE_INJECT=no_prio,no_consume,no_bell` all three PASS (6, 8
+  and 18 runs), every pin exact. The pins hold for native with the
+  rules on once pimm_pe.py follows and they are re-pinned (open).
 - **`PE_NATIVE_JITTER=k`**: a seeded yield at sends and before idling,
   to shake the interleavings.
 

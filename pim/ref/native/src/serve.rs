@@ -251,6 +251,7 @@ pub fn serve() {
                 }
                 result.push_str(&format!("\"stop\":{},\"secs\":{:.4}}}",
                                          stop.map(|s| json::quote(&s)).unwrap_or("null".into()), secs));
+                sched_flatten(sys);
                 let (js, bin) = sysio::dump_get(sys, &pre, &result);
                 std::fs::write(format!("{}/get.json", dir), js).unwrap();
                 std::fs::write(format!("{}/get.bin", dir), bin).unwrap();
@@ -301,6 +302,15 @@ pub fn serve() {
             }
             "QUIT" => return,
             x => panic!("serve: command {:?}", x),
+        }
+    }
+}
+
+/// sched.rs: a get hands the Python side one ready chain a PE
+fn sched_flatten(sys: &mut System) {
+    for m in sys.pes.iter_mut() {
+        if let Err(e) = m.flatten_ready() {
+            panic!("flatten_ready: {:?}", e);
         }
     }
 }

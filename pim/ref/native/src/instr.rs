@@ -1103,6 +1103,9 @@ fn calculate_priority_from_minimum(m: &mut Machine, _pc: u32, x: u32, y: u32, _z
             // position (debugger/listener/exception.kl1 129-150)
             return blt_exc(EXC_RANGE_OVERFLOW, BltPos::No, format!("calculate_priority_from_minimum of {}", n));
         }
+        if m.prio.is_some() {
+            return Ok(vec![w(INT, m.prio_from_minimum(n))]);
+        }
         Ok(vec![w(INT, ((PRIO_LOW as i64 + ((PRIO_HIGH - PRIO_LOW) >> 12) as i64 * n) as u64 & M32) as u32)])
     })?;
     ok()
@@ -1114,6 +1117,9 @@ fn calculate_priority_from_current(m: &mut Machine, _pc: u32, x: u32, y: u32, _z
         if !(-4096..=4096).contains(&n) {
             return blt_exc(EXC_RANGE_OVERFLOW, BltPos::No, format!("calculate_priority_from_current of {}", n));
         }
+        if m.prio.is_some() {
+            return Ok(vec![w(INT, m.prio_from_current(n))]);
+        }
         Ok(vec![iw(INT, if n < 0 { 4096 + n } else { 4096 })])
     })?;
     ok()
@@ -1121,13 +1127,17 @@ fn calculate_priority_from_current(m: &mut Machine, _pc: u32, x: u32, y: u32, _z
 
 /// current_priority(^Priority, ^Min, ^Max) (22:ea r_r_r,
 /// docs/kl1_encoding.md 338; e-builtin.tex 1457-1465: the goal's logical
-/// priority and its shoen's range, no suspension, no exception).  OURS,
-/// the values: ready-queue priorities are not modelled (MULTICORE.md),
-/// and calculate_priority_from_current takes the current priority as
-/// 4096, so Priority = 4096, Min = 0, Max = 4096 (the trace prints
+/// priority and its shoen's range, no suspension, no exception).  With
+/// sched.rs's priorities (row 9) the real values (current_priority_sched).
+/// OURS, under PE_NATIVE_INJECT=no_prio (or off a System): no ready-queue
+/// priorities, and calculate_priority_from_current takes the current
+/// priority as 4096, so Priority = 4096, Min = 0, Max = 4096 (the trace prints
 /// `@0@4096`, e-listener.tex 4341).  Met first by the Listener's tracer
 /// (debugger/listener/tr_driver.kl1 apply_goals; row 7).
 fn current_priority(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    if m.prio.is_some() {
+        return current_priority_sched(m, x, y, z);
+    }
     m.set_reg(x, w(INT, 4096));
     m.set_reg(y, w(INT, 0));
     m.set_reg(z, w(INT, 4096));
@@ -1191,6 +1201,9 @@ fn unbound(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res
 
 fn enqueue_goal_with_priority(m: &mut Machine, pc: u32, x: u32, _y: u32, _z: u32, c16: u32) -> Res {
     let n = m.cell(pc + 1).v >> 24;
+    if m.prio.is_some() {
+        return m.enqueue_with_priority(pc, x, n, c16);
+    }
     if m.r(x).k() != INT {
         return unimpl(format!("enqueue_goal_with_priority {}, {} arguments", m.r(x).repr(), n));
     }
@@ -1265,23 +1278,29 @@ pub(crate) fn spread_args(m: &mut Machine, x: u32, what: &str) -> R<()> {
     Ok(())
 }
 
-fn execute(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res {
+fn execute(m: &mut Machine, pc: u32, x: u32, _y: u32, _z: u32, c16: u32) -> Res {
     m.reductions += 1;
     m.chain += 1;
+    let target = rel(pc + 2, sx16(c16));
+    // the slit check (sched.rs): this goal is put back here
+    let due = !m.slit && m.slit_due();
     // a yield puts the goal back, and the goal switch counts it then
     // (VPIM klb_control.psl.c 176-194: counted only when not put back)
-    if m.prof.is_some() && !m.slit {
-        crate::prof::count(m, rel(pc + 2, sx16(c16)), false);
+    if m.prof.is_some() && !m.slit && !due {
+        crate::prof::count(m, target, false);
     }
     m.alt = None;
     m.waiting.clear();
     if m.slit {
-        return m.yield_goal(rel(pc + 2, sx16(c16)));
+        return m.yield_goal(target);
     }
-    Ok(Next::Jump(rel(pc + 2, sx16(c16))))
+    if due {
+        return m.slit(x, target);
+    }
+    Ok(Next::Jump(target))
 }
 
-fn execute_external(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res {
+fn execute_external(m: &mut Machine, pc: u32, x: u32, _y: u32, _z: u32, c16: u32) -> Res {
     let target = match external(m, pc, c16, "execute_external", None)? {
         Some(t) => t,
         None => {
@@ -1297,13 +1316,17 @@ fn execute_external(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u3
     };
     m.reductions += 1;
     m.chain += 1;
-    if m.prof.is_some() && !m.slit {
+    let due = !m.slit && m.slit_due();
+    if m.prof.is_some() && !m.slit && !due {
         crate::prof::count(m, target, false);
     }
     m.alt = None;
     m.waiting.clear();
     if m.slit {
         return m.yield_goal(target);
+    }
+    if due {
+        return m.slit(x, target);
     }
     Ok(Next::Jump(target))
 }
@@ -2447,8 +2470,14 @@ fn create_shoen_kind(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32
         let var = m.new_var()?;
         m.put(sh + SH_REPORT, var)?;
         let ap = m.st.stub_apply;
-        let g = m.record(SUSPENDED, ap, &[a1, a2], Some(sh))?;
-        m.put(sh + SH_GOAL, w(INT, g))?;
+        if m.prio.is_some() {
+            m.shoen_created(sh, lo, hi, two)?;
+            m.record(READY, ap, &[a1, a2], Some(sh))?;
+            m.put(sh + SH_GOAL, w(INT, 0))?;
+        } else {
+            let g = m.record(SUSPENDED, ap, &[a1, a2], Some(sh))?;
+            m.put(sh + SH_GOAL, w(INT, g))?;
+        }
         m.put(sh + SH_REDUCTIONS, w(INT, 0))?;
         m.put(sh + SH_REMOVE, w(INT, 0))?;
         m.put(sh + SH_MASK, w(INT, mask.v))?;
@@ -2465,7 +2494,9 @@ fn create_shoen_kind(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32
             }
         }
         m.counted()?;
-        m.nsusp += 1;
+        if m.prio.is_none() {
+            m.nsusp += 1;
+        }
         Ok(vec![var, w(SHREC, sh)])
     })?;
     Ok(Next::Jump(pc + 2))
@@ -2498,8 +2529,7 @@ pub(crate) fn release(m: &mut Machine, sh: u32) -> R<()> {
         let load = m.load;
         m.ev(|| format!("W {}", g - load));
         m.put(g + G_STATUS, w(INT, st & !3 | READY))?;
-        m.put(g + G_LINK, w(INT, m.rq))?;
-        m.rq = g;
+        m.ready_base(g)?;
         m.nsusp -= 1;
         g = nxt;
     }
@@ -2565,6 +2595,18 @@ fn current_processor(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u3
     m.set_reg(x, w(INT, 0));
     m.set_reg(y, w(INT, 1));
     m.set_reg(z, w(INT, 1));
+    ok()
+}
+
+/// current_priority Cur, Min, Max (sched.rs, row 9): the current goal's
+/// priority and its shoen's range (VPIM kblt_b_current_priority,
+/// klb_body_blt_cont.psl.c 1369-1391)
+fn current_priority_sched(m: &mut Machine, x: u32, y: u32, z: u32) -> Res {
+    let (lo, hi) = m.range_of(m.shoen);
+    let cur = m.prio.as_ref().unwrap().cur;
+    m.set_reg(x, w(INT, cur));
+    m.set_reg(y, w(INT, lo));
+    m.set_reg(z, w(INT, hi));
     ok()
 }
 

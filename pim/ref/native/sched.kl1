@@ -1,0 +1,108 @@
+% OURS (2026-12-23): ref/native/demo.py's `sched` goals, one a row of
+% docs/native_full_support.md (src/sched.rs).  Taken from
+% docs/shell_probe_2026-12-23_rows9-20-21/shtest.kl1 (t6, t11p).
+%   bound(R)  row 21: a shoen whose goal is one tail-recursive chain
+%             (cnt/2, 100000 steps) with a resource bound of 1000 reports
+%             resource_low while it runs; the collector aborts it.
+%   stop(R)   row 20: a running fan(15) in a shoen whose maximum priority
+%             is 4000 (below its caller's) is stopped at its started ACK,
+%             before it terminates; R lists the reports in order.
+%   far(K, R) row 20 across PEs: cnt(K, X) on node 1 in a shoen, stopped
+%             once it has begun there, statistics read, then aborted.
+%   pr(X)     row 9: current_priority's three values, in order (typed as
+%             `sched:pr(X)@priority($,-1).`, the Listener's unbound
+%             priority operand).
+%   low(X)    row 9: a goal enqueued @priority(*,100) runs below its
+%             parent: X = lower.
+% Injections (PE_NATIVE_INJECT, demo.py --n 4 --goals sched), OBSERVED
+% 2026-12-23: no_consume -> r21 only; no_bell -> none (timing only: PE 1
+% reduces 2048 in r20far, 16 with the bell); no_consume,no_bell -> r21,
+% r20far; no_prio -> r20, r9 (stop and answer), r9low (stop and answer).
+:- with_macro pimos.
+:- module sched.
+:- public bound/1, stop/1, far/2, pr/1, low/1, cnt/2, fan/1, on1/3.
+
+cnt(N, X) :- true | c(N, 0, X).
+c(0, A, X) :- true | X = A.
+c(K, A, X) :- K > 0 | K1 := K - 1, A1 := A + 1, c(K1, A1, X).
+fan(0) :- true | true.
+fan(N) :- N > 0 | N1 := N - 1, fan(N1), fan(N1).
+
+code(P, A, C) :- true | predicate_to_code(module#sched, P, A, C).
+
+% ---- row 21
+bound(R) :- true |
+    code(cnt, 2, Code),
+    shoen:execute(Code, {100000, X}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 1000), start | C1],
+    R = [x(X)|R1], b(Rep, C1, R1).
+b([resource_low|Rep], C, R) :- true |
+    R = [resource_low|R1], C = [abort|C1], fin(Rep, C1, R1).
+b([terminated|Rep], C, R) :- true |
+    R = [terminated|R1], C = [abort|C1], fin(Rep, C1, R1).
+b([], C, R) :- true | R = [closed], C = [].
+otherwise.
+b([M|Rep], C, R) :- true | R = [M|R1], b(Rep, C, R1).
+fin([aborted|_], C, R) :- true | R = [aborted], C = [].
+fin([], C, R) :- true | R = [closed], C = [].
+otherwise.
+fin([M|Rep], C, R) :- true | R = [M|R1], fin(Rep, C, R1).
+
+% ---- row 20
+stop(R) :- true |
+    code(fan, 1, Code),
+    shoen:execute(Code, {15}, 0, 4000, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    s(Rep, C1, R, run).
+s([started|Rep], C, R, run) :- true |
+    R = [started|R1], C = [stop|C1], s(Rep, C1, R1, stopping).
+s([stopped|Rep], C, R, stopping) :- true |
+    R = [stopped|R1], C = [start|C1], s(Rep, C1, R1, done).
+s([terminated|_], C, R, _) :- true | R = [terminated], C = [].
+s([], C, R, _) :- true | R = [closed], C = [].
+otherwise.
+s([M|Rep], C, R, S) :- true | R = [M|R1], s(Rep, C, R1, S).
+
+% ---- row 20 across PEs: far(K, R) runs cnt(K, X) on node 1 inside a
+% shoen (one tail-recursive chain there, charged to a foster parent);
+% once node 1 has begun (Run bound there) it is stopped, its statistics
+% read while stopped, then it is aborted.  R lists the reports in order.
+on1(K, X, Run) :- true | run1(K, X, Run)@node(1).
+run1(K, X, Run) :- true | Run = go, c(K, 0, X).
+far(K, R) :- true |
+    code(on1, 3, Code),
+    shoen:execute(Code, {K, X, Run}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    R = [x(X)|R1], f(Rep, C1, R1, run(Run)).
+f([started|Rep], C, R, run(Run)) :- true |
+    R = [started|R1], fs(Run, Rep, C, R1).
+f([stopped|Rep], C, R, stopping) :- true |
+    R = [stopped|R1], C = [statistics|C1], f(Rep, C1, R1, stats).
+f([statistics(H, L)|Rep], C, R, stats) :- true |
+    R = [statistics(H, L)|R1], C = [abort|C1], f(Rep, C1, R1, aborting).
+f([aborted|_], C, R, _) :- true | R = [aborted], C = [].
+f([terminated|_], C, R, _) :- true | R = [terminated], C = [].
+f([], C, R, _) :- true | R = [closed], C = [].
+otherwise.
+f([M|Rep], C, R, S) :- true | R = [M|R1], f(Rep, C, R1, S).
+fs(go, Rep, C, R) :- true | C = [stop|C1], f(Rep, C1, R, stopping).
+
+% ---- row 9
+% priorities are 32-bit unsigned (PIM/m's boot range is 0..16#"ffffffff"),
+% so they are compared halved: u(P) = P >> 1 with the sign bit cleared
+pr(X) :- true |
+    current_priority(P, Min, Max),
+    UP := (P >> 1) /\ 16#"7fffffff", UMin := (Min >> 1) /\ 16#"7fffffff",
+    UMax := (Max >> 1) /\ 16#"7fffffff", ord(UMin, UP, UMax, X).
+% Max below the boot's top: the range is the Listener's shoen's own
+ord(Min, P, Max, X) :- Min =< P, P =< Max, Max < 16#"7fffffff" | X = ok.
+otherwise.
+ord(Min, P, Max, X) :- true | X = {Min, P, Max}.
+
+low(X) :- true | current_priority(P0, _, _), q(P0, X)@priority(*, 100).
+q(P0, X) :- true |
+    current_priority(P, _, _),
+    U0 := (P0 >> 1) /\ 16#"7fffffff", U := (P >> 1) /\ 16#"7fffffff", cmp(U0, U, X).
+cmp(P0, P, X) :- P < P0 | X = lower.
+otherwise.
+cmp(P0, P, X) :- true | X = {P0, P}.
