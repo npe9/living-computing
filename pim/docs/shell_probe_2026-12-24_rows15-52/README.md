@@ -16,7 +16,7 @@ written `<repo>` and `~`.
 | gcdl | 15 | fixed (OURS, after HELD-SOURCE VPIM) | Control-C, then `g`: the manual's `shoen:raise(pimos_tag#task, general_request, _GR).` gives ` *** Deadlock detected during GC.` / ` Goal> pimos:: genreq_filter: genreq_filter(A,B,C,[])` (e-listener.tex 1517-1520, the same lines); `add(_,_,Y), divide(Y,_,Z), modulo(Z,_,_).` reports add alone (` Builtin> C := D  + E`, ` Caller> pimos:: listener_cmd_builtin: do_command/ 1`); `gcdl:dl2` (two goals waiting on each other) one of them, `gcdl: b(A,B)`; `gcdl:w(_)` `gcdl: w(A)`; the manual's `merge({_,[koichi],_,[nakao],_},OUT).` ` *** Merger deadlock detected during GC.`, ` *** 3 merger inputs were abandoned.`, ` Abandoned> {B,C,D}`, then `e` and `B=[27], C=[10], D=[1961].` give `OUT =[koichi,nakao,27,10,1961]` (e-listener.tex 1539-1549, the same lines) |
 | lis | 15 | held behaviour, unchanged | `where:w(X).`: Control-C and `g` report nothing; X is in the Listener's variable table, so w(X) can still be woken (the case from rows 3-4, still PASS) |
 | passwd | 50 | fixed, one part OURS | `change_password` at `Shell>>`: `Old Password:`, `New Password:`, `Retype New Password:`; a wrong old password `Sorry` (HELD); the right one (`""` in the held `pimos.logins`) `Sorry` as well, because the stand-in refuses the 202 write of `pimos:pimos.logins` (OURS); then Control-C stops a looping shell job (`work::gcdl:lp`, `status` lists it stopped) and interrupts a Listener goal |
-| user | 49 | fixed (OURS `--user`) | `demo.py --user super_pimos`: `who` lists `super_pimos:  0`; a task's `get_puid` `normal(0)` and `getenv(task:user)` `normal("super_pimos")` |
+| user | 49 | fixed (OURS `--user`) | `demo.py --user super_pimos`: `who` lists `super_pimos:  0`; a task's `get_puid` `normal(0)` and `getenv(task:user)` `normal("super_pimos")`; `work::regt:reg(R).` (register/3 from a program, regt.kl1) `R = normal_closed` |
 | baduser | 49 | held behaviour | `--user super_pimos --password x`: `Login procedure starts.Login incorrect` (login.kl1 1088), and the session ends with status 2 |
 
 ## Row 15: the batch GC finds the goals nobody can wake
@@ -62,7 +62,10 @@ the table while it waits on its command stream. So add can still be
 woken and is not reported. With `_` in place of X, add is reported alone,
 as in the manual. (b) The built-in is printed `C := D  + E`, not
 `add(D,E,F)`: the name PIMOS's `get_builtin_name` gives at that site, as
-in the incremental report (row 3). (c) A `Pe>` line follows `Node>`.
+in the incremental report (row 3). (c) A `Pe>` line follows `Node>`. (d) `exception(13)` (ICOT's
+merger-deadlock test) as a shell job still waits until Control-C lists
+it `stopped` (OBSERVED): no collection runs in that session, and the
+shell has no `g`.
 
 ## Row 50: change_password
 
@@ -82,10 +85,13 @@ answers 202 with 5, refused (`ref/pimm/fep.py`, OURS), so this prints
 Fixed on the way:
 
 - 112 on `pimos_standard_io_window` is held like `getl` (fep.py).
-- When a string-I/O window closes, the attention key goes back to the
-  device that had it before (fep.py `prev_getl`, OURS). No flow tried
-  here needs this: the key always found a held getl. Its injection is
-  not caught (shell_check.py header).
+Reverted: fep.py `prev_getl` (the attention key going back to the
+device that had it before a window closed). Every flow tried here found
+a held getl, so its injection was not caught.
+
+Control-C at a password prompt does not stop the command. The key goes
+to the window's held 112 and the request stays owed, so the next lines
+typed are taken as passwords (OBSERVED, all three prompts).
 - Active unification of two string objects compares them
   (`machine.rs` `unify_base`, after VPIM `klb_unify_bound.psl.c`
   286-291).
@@ -107,14 +113,16 @@ scripted login (`fep.LOGIN`). The held `pimos.logins` (in
 shutdown 10, pimos 101, pmpsi 102, me 103 and kiyo 201, all with the
 empty password.
 
-Open: as super_pimos, `shoen:raise(pimos_tag#task, general_request,
-[register(probe_srv, {0,0,7}, R)])` does not answer, while a general user
-gets `abnormal` (HELD, `kernel/task/genRhdl.kl1` 300-304, `uid_check`
-668-675). For uid 0 the request goes on as `register(Name, Prot, Result)`
-to the task handler (`task_hdl.kl1` 404-409) and the resource table
-(`resources.kl1` `scene1` 24-28, `scene1cut2`, `wait_and_unify`). The
-batch GC (row 15) finds no perpetually suspended goal there, so whatever
-it waits on can still be reached. Not found yet.
+`register/3` (e-server-m.tex 115-165): a general user gets `abnormal`
+(HELD, `kernel/task/genRhdl.kl1` 300-304, `uid_check` 668-675). For uid
+0 the request goes on to the task handler (`task_hdl.kl1` 404-409) and
+the resource table (`resources.kl1` `scene1` 24-28, `scene1cut2`), which
+answers `normal(Stream, Abort, Attention)`. `regt.kl1`'s `reg/1` reads
+that answer, closes the stream and binds `normal_closed` (user case).
+Typed at the Listener itself, `shoen:raise(.., [register(probe_srv,
+{0,0,7}, R)])` prints nothing. The stream stays open, so the
+Listener's task does not end, and the Listener prints bindings only
+when it ends (HELD behaviour).
 
 ## Row 52: the network
 
@@ -168,7 +176,7 @@ All of these are in `ref/native/shell_check.py`'s header (OBSERVED;
 each one was planted, built, run and then restored, with `git diff`
 clean afterwards). Caught: notaken, noblt, nosift, nomerger, openout
 (gcdl); no202, no112, nostr (passwd); nouser (user, baduser). Not
-caught: noprev.
+caught: noprev (that change reverted).
 
 ## Reproduce
 

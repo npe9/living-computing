@@ -326,7 +326,8 @@ impl<'a> Collector<'a> {
                 let y = self.word(x)?;
                 self.put(r + i, y);
             }
-            if let Some(&k) = self.to_processor.get(&code) {
+            // (a TAKEN record copied short has no arguments: nothing to move)
+            if let Some(&k) = self.to_processor.get(&code).filter(|&&k| G_ARGS + k + 1 < n) {
                 let i = r + G_ARGS + k + 1;
                 let x = self.get(i);
                 if x.k() == INT {

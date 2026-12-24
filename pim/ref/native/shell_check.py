@@ -219,9 +219,13 @@ whose README has the held sources):
   passwd   row 50: change_password at Shell>>, a wrong old password and
            the right one, each `Sorry` (the second because the stand-in
            refuses the 202 write, OURS); then a looping shell job is
-           stopped by Control-C, and a Listener goal is interrupted.
+           stopped by Control-C, and a Listener goal is interrupted
+           (Control-C at a password prompt does not stop the command:
+           the next lines typed are taken as passwords, OBSERVED).
   user     row 49: demo.py --user super_pimos: `who` `super_pimos:  0`,
-           get_puid normal(0), getenv(task:user) normal("super_pimos").
+           get_puid normal(0), getenv(task:user) normal("super_pimos");
+           work::regt:reg(R), register/3 from a program, R = normal_closed
+           (the service registered and its stream closed).
   baduser  row 49: --password x: `Login incorrect`, exit status 2.
   Injections, OBSERVED (2026-12-24, N = 4, checkpoint
   pimos36-slim-c05ec9cb; planted, built, run, restored with git
@@ -245,11 +249,12 @@ whose README has the held sources):
   nostr    machine.rs two string objects never unify: passwd FAIL from
            the first `Retype New Password:` (a goal failed inside a
            shoen).
-  nouser   demo.py ignores --user: user FAIL at its 3 user checks;
+  nouser   demo.py ignores --user: user FAIL at its 4 user checks
+           (as pimos, R = got(abnormal), HELD for uid 101);
            baduser FAIL (the session does not end).
-  noprev   fep.py prev_getl not restored at a window's close: NOT
-           caught (passwd PASS, as is every flow tried: the attention
-           goes to a held getl).
+  noprev   fep.py prev_getl (the attention key back to the device
+           before a closed window): NOT caught, every flow tried found a
+           held getl; so the change was reverted (2026-12-24).
 
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
@@ -276,7 +281,8 @@ R1144 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-24_rows11-44')
 CASE_FILE.update(clock=os.path.join(R1144, 'clk.kl1'), local=os.path.join(R1144, 'lcl.kl1'))
 # rows 15-52 (2026-12-24)
 R1552 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-24_rows15-52')
-CASE_FILE.update(gcdl=os.path.join(R1552, 'gcdl.kl1'), passwd=os.path.join(R1552, 'gcdl.kl1'))
+CASE_FILE.update(gcdl=os.path.join(R1552, 'gcdl.kl1'), passwd=os.path.join(R1552, 'gcdl.kl1'),
+                 user=os.path.join(R1552, 'regt.kl1'))
 CASE_ARGS_1552 = {'user': ['--user', 'super_pimos'],
                   'baduser': ['--user', 'super_pimos', '--password', 'x']}
 # a heap limit low enough for junk/2 to make the PEs collect (prof)
@@ -715,13 +721,17 @@ CASES = {
     # row 49: demo.py --user super_pimos logs in as that user of the
     # held pimos.logins (uid 0): who, the task's uid and user name
     'user': (['<wait Shell>> 120>', 'who', '<sleep 4>',
+              'compile', '!package work', 'regt', '!exit', '<wait COMPILE> 300>',
               'listener', '<wait [1] 120>',
               'shoen:raise(pimos_tag#task,general_request,[get_puid(P),getenv(task:user,U)]).',
               '<wait U = 60>',
+              # register/3, for uid 0 only (genRhdl.kl1 300-304, 668-675)
+              'work::regt:reg(R).', '<wait R = 60>',
               'exit.', '<wait Shell>> 60>', 'cn', '<wait Number 60>', 'quit'],
              ['super_pimos:  0',
               'P = normal(0)',
               'U = normal("super_pimos")',
+              'R = normal_closed',
               'Number of node']),
     # a wrong password: PIMOS's Login incorrect (login.kl1 1088) and the
     # session ends, status 2 (demo.py says why on stderr)

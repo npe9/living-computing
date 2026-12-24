@@ -409,9 +409,10 @@ same. `last_error` and `inspect` then work (take).
   woken (e-listener.tex:1496-1507, "Effect of variable pool"). For the
   same reason the manual's `add(X,_,Y), ...` with a named X is not
   reported here; write `_` for X.
-- `exception(13)` (ICOT's merger-deadlock test) in a shell job: not
-  re-checked since the collector reports deadlocks (rows3-4 exc: the
-  job waits until Control-C lists it `stopped`).
+- `exception(13)` (ICOT's merger-deadlock test) in a shell job is still
+  not reported: the job waits until Control-C lists it `stopped`
+  (rows3-4 exc, OBSERVED again 2026-12-24). No collection runs in that
+  session, and the shell has no `g`.
 
 ### Long runs and Control-C
 
@@ -739,14 +740,18 @@ OBSERVED sy1, sy2, sys1, tune_*:
   2026-12-24, rows15-52 user). `who` then lists `super_pimos:  0` and a
   task's `get_puid` gives `normal(0)`. A wrong password prints PIMOS's
   `Login procedure starts.Login incorrect` and the session ends with
-  status 2 (rows15-52 baduser). Open: `register(probe_srv, {0,0,7}, R)`
-  as super_pimos gets no answer.
+  status 2 (rows15-52 baduser). As super_pimos, `register/3` succeeds
+  from a program (rows15-52 user, `regt.kl1`). Typed at the Listener it
+  prints nothing: the service stream stays open, so the Listener's task
+  does not end (HELD behaviour).
 - `system_defined_servers:modules(L)` gives `L = []`.
 - `change_password` (since 2026-12-24, rows15-52 passwd) asks
   `Old Password:`, `New Password:`, `Retype New Password:` (nothing
   echoed). A wrong old password prints `Sorry` (HELD). The right one
   (`""`) prints `Sorry` too: the stand-in refuses to write
   `pimos:pimos.logins` (OURS; a FEP that writes it would print nothing).
+  Control-C at a password prompt does not stop it: the next lines typed
+  are taken as passwords.
 - `rmonitor`, `pmeter`, `amonitor` **stop the run**:
   `processor_profile ... is not ported` (row 47). ParaGraph needs a
   viewer on the host side, not written.
