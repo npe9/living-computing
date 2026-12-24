@@ -24,7 +24,8 @@ the observed output of every step. Every command below was run from a
 fresh clone on 2026-12-16, except the SIMPOS window (`tools/simpos.sh`).
 
 You need Python 3 (3.15 was used; PyPy 3 is optional) and Rust/cargo.
-You also need about 9 GB of disk, and about 28 GB of memory for step 1.
+You also need about 9 GB of disk, and a 64 GB machine for step 1 (36 GB
+resident, 47 GB footprint at its peak, from a fresh clone on 2026-12-22).
 Run everything from `pim/`. The checkpoints go outside the tree, in
 `~/pim-checkpoints/`, because git does not ignore them.
 
@@ -74,8 +75,12 @@ Run everything from `pim/`. The checkpoints go outside the tree, in
          --type '!package work' --type sample1 --type '!exit' --type listener \
          --type 'default_package(work).' --type 'sample1:sieve([1,2,3],E,O).'
 
-The microcode-level boot (`ref/pu`, stage F4) does not reach `Shell>>`
-yet. PIMOS, its compiler and shell, and the queens programs are HELD
+The microcode-level boot also reaches `Shell>>`: PIM/m's held microcode
+boots the same PIMOS on `ref/pu` (stage F4) and on the Bluespec PU in
+Bluesim (stage F5, `ref/pu/readme/f5_machine.md`). It stops at the
+prompt (no program has been typed to it yet), and a Bluesim boot takes
+about an hour, so the queens programs run on the emulators above.
+PIMOS, its compiler and shell, and the queens programs are HELD
 (ICOT's, unchanged). The emulators, the FEP stand-in that answers
 PIMOS's console and files, the demo driver and the port edits are OURS
 (`docs/quickstart.md` §6).

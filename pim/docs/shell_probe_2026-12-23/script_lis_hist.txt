@@ -1,0 +1,11 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+X = 5.
+!!
+X = alive.
+quit

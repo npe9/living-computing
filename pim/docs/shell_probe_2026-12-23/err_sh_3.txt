@@ -1,0 +1,5 @@
+
+    [0.360 s on 4 PE threads, 417331 reductions]
+
+    [0.030 s on 4 PE threads, 3787 reductions; stop: raised ['FepError', "device 34: request [202, b'', b'#p#m#p#s#i', b'', b'!d#s#y#s!d#u#s#e#r!d#p#m#p#s#i!d#n#o#t#e!%#t#x#t']"]]
+    [the run stopped; quitting]

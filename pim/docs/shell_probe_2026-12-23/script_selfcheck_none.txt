@@ -1,0 +1,1 @@
+M5_CACHE=... python3 ref/native/demo.py none --n 4 --goals cn,nq13

@@ -1,0 +1,28 @@
+% OURS (2026-12-23): ref/native/demo.py's `far` goal.  A goal sent to
+% another PE that runs long without a goal switch: count/2's c/3 is one
+% goal for its whole loop, so its foster parent is charged the whole
+% count at once and its deficit passes one resource supply unit (65536,
+% src/pe.rs RSC_SUPPLY).  Before src/pe.rs S5 (the foster parent asks
+% again when a supply leaves it still short) a count past about 35,000
+% on another PE never answered.  Since src/sched.rs's slit check
+% (2026-12-23) the chain is ended at its share of the foster parent's
+% resource, so it no longer overshoots and far passes with S5 removed;
+% it guards S5 only with PE_NATIVE_INJECT=no_consume, so demo.py runs the
+% far goals a second time in a child demo with that injection
+% (step far_no_consume, demo.py's header).
+% Same predicates as
+% docs/shell_probe_2026-12-23/where.kl1's work/3 and count/2.
+:- module far.
+:- public work/3, count/2.
+
+% work(N, K, R): count to K on each of the nodes 0..N-1; R = [{Node, K}, ...]
+work(N, K, R) :- true | wspread(0, N, K, R).
+wspread(I, N, K, R) :- I < N |
+    R = [X|R1], count(K, X)@node(I), I1 := I + 1, wspread(I1, N, K, R1).
+wspread(I, N, _, R) :- I >= N | R = [].
+
+% count(K, X): X = {the node it ran on, K}
+count(K, X) :- true | c(K, 0, C), current_node(Me, _), wait_c(C, Me, X).
+c(0, A, C) :- true | C = A.
+c(K, A, C) :- K > 0 | K1 := K - 1, A1 := A + 1, c(K1, A1, C).
+wait_c(C, Me, X) :- wait(C) | X = {Me, C}.

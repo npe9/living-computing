@@ -1,0 +1,8 @@
+setenv k = 1
+unsetenv k
+getenv k
+set pd = 5
+unset pd
+get pd
+cn
+quit

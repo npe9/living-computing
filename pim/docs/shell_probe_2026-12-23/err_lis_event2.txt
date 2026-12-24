@@ -1,0 +1,23 @@
+
+    [0.339 s on 4 PE threads, 417331 reductions]
+
+    [0.025 s on 4 PE threads, 13835 reductions]
+
+    [0.020 s on 4 PE threads, 1796 reductions]
+
+    [0.310 s on 4 PE threads, 393503 reductions]
+
+    [0.166 s on 4 PE threads, 134174 reductions]
+
+    [0.049 s on 4 PE threads, 2627 reductions]
+
+    [0.048 s on 4 PE threads, 28099 reductions]
+
+    [0.023 s on 4 PE threads, 4014 reductions]
+
+    [0.025 s on 4 PE threads, 3742 reductions]
+
+    [0.044 s on 4 PE threads, 4187 reductions]
+
+    [0.025 s on 4 PE threads, 1146 reductions; stop: raised ['FepError', 'device 48: request [114, b"#w#h#e#r#e!\'!!#g#o!J#L!K!!!%"]']]
+    [the run stopped; quitting]

@@ -14,7 +14,9 @@
 //!   TRACE id path|- [pre]    the whole trace of every PE to path,
 //!                            each line after "PREk " (k the PE) -> OK
 //!   GO id dir quota limit    DRIVE with no pre-copy and no get:
-//!                            dir/go.json, a summary (S5)      -> RAN
+//!                            dir/go.json, a summary (S5), and
+//!                            "console": each PE's display_console
+//!                            C/S lines new since the last GO  -> RAN
 //!   STAT id dir              that summary, no drive           -> OK
 //!   FREE id                  System id forgotten              -> OK
 //!
@@ -158,6 +160,9 @@ pub fn serve() {
     let io: Io = Arc::new(Mutex::new((BufReader::new(std::io::stdin()), std::io::stdout())));
     let mut bases: HashMap<String, Base> = HashMap::new();
     let mut systems: HashMap<String, System> = HashMap::new();
+    // GO's cursor into each PE's display_console lines (m.csp), by
+    // System id (OURS: demo.py --shell prints them, row 14)
+    let mut seen: HashMap<String, Vec<usize>> = HashMap::new();
     loop {
         let mut line = String::new();
         {
@@ -246,6 +251,7 @@ pub fn serve() {
                 }
                 result.push_str(&format!("\"stop\":{},\"secs\":{:.4}}}",
                                          stop.map(|s| json::quote(&s)).unwrap_or("null".into()), secs));
+                sched_flatten(sys);
                 let (js, bin) = sysio::dump_get(sys, &pre, &result);
                 std::fs::write(format!("{}/get.json", dir), js).unwrap();
                 std::fs::write(format!("{}/get.bin", dir), bin).unwrap();
@@ -269,7 +275,17 @@ pub fn serve() {
                     Ok(s) => (json::quote(&s), "null".to_string()),
                     Err(e) => ("null".to_string(), sysio::exc_json(&e)),
                 };
-                let js = format!("{{\"stop\":{},\"exc\":{},\"secs\":{:.4},{}}}", stop, exc, secs, summary(sys));
+                let cur = seen.entry(f[1].to_string()).or_insert_with(|| vec![0; sys.n()]);
+                cur.resize(sys.n(), 0);
+                let mut cons = vec![];
+                for (k, m) in sys.pes.iter().enumerate() {
+                    let from = cur[k].min(m.csp.len());
+                    let ls: Vec<String> = m.csp[from..].iter().map(|(_, l)| json::quote(l)).collect();
+                    cons.push(format!("[{}]", ls.join(",")));
+                    cur[k] = m.csp.len();
+                }
+                let js = format!("{{\"stop\":{},\"exc\":{},\"secs\":{:.4},\"console\":[{}],{}}}",
+                                 stop, exc, secs, cons.join(","), summary(sys));
                 std::fs::write(format!("{}/go.json", dir), js).unwrap();
                 reply(&io, "RAN");
             }
@@ -281,10 +297,20 @@ pub fn serve() {
             }
             "FREE" => {
                 systems.remove(f[1]);
+                seen.remove(f[1]);
                 reply(&io, "OK");
             }
             "QUIT" => return,
             x => panic!("serve: command {:?}", x),
+        }
+    }
+}
+
+/// sched.rs: a get hands the Python side one ready chain a PE
+fn sched_flatten(sys: &mut System) {
+    for m in sys.pes.iter_mut() {
+        if let Err(e) = m.flatten_ready() {
+            panic!("flatten_ready: {:?}", e);
         }
     }
 }

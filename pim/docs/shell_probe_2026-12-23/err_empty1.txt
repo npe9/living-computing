@@ -1,0 +1,5 @@
+
+    [0.324 s on 4 PE threads, 417331 reductions]
+real 2.25
+user 1.50
+sys 0.62

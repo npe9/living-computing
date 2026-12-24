@@ -1,0 +1,8 @@
+exception(9)
+exception(10)
+exception(11)
+exception(13)
+last_error
+status
+cn
+quit

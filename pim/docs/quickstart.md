@@ -18,7 +18,7 @@ be faster. `README.md` "Quick start" is the short form of this page.
 | Rust and cargo | 1.102 nightly | builds `ref/native`, the multi-PE emulator. A stable toolchain was not tried |
 | SDL2 and pkg-config | Homebrew sdl2 2.32.10 | needed only for the SIMPOS window viewer, `tools/winview` |
 | Disk | about 7 GB for the clone, plus 1.1 GB for `LINK.pkl` | the repository holds the held archives in `docs/nonlocal/` |
-| Memory | 28 GB peak while making `LINK.pkl`; 13-17 GB for each run from it | |
+| Memory | 28 GB peak resident while making `LINK.pkl` on 2026-12-16; 36 GB resident (47 GB footprint) from a fresh clone on 2026-12-22, so plan on a 64 GB machine; 13-17 GB for each run from it | |
 
 Every command below runs from `pim/`. The checkpoints are kept outside
 the tree, in `~/pim-checkpoints/` (the path the other docs use), because
@@ -37,7 +37,12 @@ runs the IPL to make it:
 
     python3 ref/pimm/longrun_ipl.py --reference --save ~/pim-checkpoints/LINK.pkl
 
-OBSERVED: 794 s, 28 GB peak resident. The run ends with `pimm longrun
+OBSERVED: 794 s, 28 GB peak resident (2026-12-16). A fresh clone of
+c05ec9cb on 2026-12-22 took 1437 s at load average about 100 (977 s of
+CPU), peaking at 36.1 GB resident and a 47.3 GB footprint; then
+`demo.py --n 16` under plain CPython printed nq13 73712, nq12 14200,
+nq14 365596, MGTP/N unsat and `demo: PASS`, and printed the same again
+with only `slim.pkl` (the LINK path argument pointing at no file). The run ends with `pimm longrun
 ipl: PASS (... 20 files loaded and linked ... 'atoms': 10032,
 'modules': 480 ...)`. `LINK.pkl` is 1,140,020,832 bytes; keep it out of
 git.

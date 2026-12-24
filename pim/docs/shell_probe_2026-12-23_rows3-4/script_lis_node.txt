@@ -1,0 +1,12 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+current_node(C, T)@node(2).
+where:show@node(3).
+cn:go@node(2).
+X = alive.
+quit

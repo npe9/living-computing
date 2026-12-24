@@ -1,0 +1,27 @@
+
+    [0.296 s on 4 PE threads, 417331 reductions]
+
+    [0.046 s on 4 PE threads, 13835 reductions]
+
+    [0.021 s on 4 PE threads, 1796 reductions]
+
+    [0.278 s on 4 PE threads, 524856 reductions]
+
+    [0.048 s on 4 PE threads, 2605 reductions]
+
+    [0.063 s on 4 PE threads, 28084 reductions]
+
+    [0.021 s on 4 PE threads, 3961 reductions]
+
+    [0.021 s on 4 PE threads, 3248 reductions]
+
+    [0.023 s on 4 PE threads, 3279 reductions]
+
+    [0.047 s on 4 PE threads, 6638 reductions]
+
+    [0.025 s on 4 PE threads, 5078 reductions]
+
+    [0.020 s on 4 PE threads, 5020 reductions]
+
+    [0.022 s on 4 PE threads, 3129 reductions; stop: raised ['FepError', "device 45: create_string_io of 'my_device_package##string_io_example'"]]
+    [the run stopped; quitting]

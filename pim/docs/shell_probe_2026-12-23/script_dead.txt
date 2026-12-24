@@ -1,0 +1,16 @@
+cn
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+statistics.
+where:w(_).
+
+X = ok1.
+where:w(X).
+
+X = ok2.
+quit

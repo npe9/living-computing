@@ -1,0 +1,5 @@
+python pid 1707
+start 09:03:55
+first try: SIGINT ignored (background job); killed 1707 and its server 1712
+second try: python pid 2668
+second try (perl resets SIGINT to default): SIGINT #1 at ~40 s into where:loop -> KeyboardInterrupt in pe_native.ask (traceback), then main's finally -> pe_native close() waits on the busy server: python hangs. SIGINT #2 -> KeyboardInterrupt in close(), atexit _close waits again. SIGINT #3 -> python exits; the pimnative server (pid 2670) left orphaned (ppid 1) at 97% CPU; killed by hand.

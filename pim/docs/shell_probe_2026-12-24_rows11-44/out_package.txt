@@ -1,0 +1,51 @@
+   0.1s home file where.kl1 (1613 bytes) from <repo>/pim/docs/shell_probe_2026-12-23/where.kl1
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+PE00 console> PIMOS V 3.600 20-May-93
+PE00 console> LOCAL  LOGIN SERVICE STARTS ***
+PE00 console> (  INTo) 00 00000000
+PE00 console> CANNOT MAKE A TCPIP LOGIN SERVICE!!
+PE00 console> (  INTo) 00 00000000
+Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***
+DEFAULT PACKAGE   : pimos
+CURRENT DIRECTORY : >sys>user>pmpsi
+
+[1] 
+[2] 
+[3]  A = normal
+
+[4]  I = normal({{101,1},493})
+ L = normal([work(normal(pimos),normal({{0,0},511})),me(normal(user),normal({{103,0},493})),user(normal(pimos),normal({{0,0},508})),shutdown(normal(user),normal({{10,0},493})),pgpk2(normal(work),normal({{101,1},493})),kiyo(normal(user),normal({{201,0},493})),pmpsi(normal(user),normal({{102,0},493})),root(non_existent,normal({{0,0},292})),super_pimos(normal(user),normal({{0,0},493})),privilege(normal(root),protection_violation),pimos(normal(root),normal({{0,0},509}))])
+ M =[get_super_package(pgpk2,normal(work)),get_package_info(pgpk2,normal({{101,1},493})),get_all_packages(normal([work(normal(pimos),normal({{0,0},511})),me(normal(user),normal({{103,0},493})),user(normal(pimos),normal({{0,0},508})),shutdown(normal(user),normal({{10,0},493})),pgpk2(normal(work),normal({{101,1},493})),kiyo(normal(user),normal({{201,0},493})),pmpsi(normal(user),normal({{102,0},493})),root(non_existent,normal({{0,0},292})),super_pimos(normal(user),normal({{0,0},493})),privilege(normal(root),protection_violation),pimos(normal(root),normal({{0,0},509}))])),remove_package(pgpk2,protection_violation)]
+ R = protection_violation
+ S = normal(work)
+
+[5]  M =[define_package(pgpk3,work,493,protection_violation)]
+ S = protection_violation
+
+[6] Shell>> 

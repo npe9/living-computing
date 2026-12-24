@@ -1,0 +1,14 @@
+Every run: script_NAME.txt -> out_NAME.txt, err_NAME.txt (time_NAME.txt where made by run.sh).
+run.sh NAME N [args] is the wrapper (slim.pkl c05ec9cb, timeout 900). dbg_demo.py = demo.py with per-line PE counters on stderr.
+where.kl1: runs up to and including dbg20k/dbg50k/err*/work*/par*/dead used the first version (module Size 249),
+  which lacked dl/0 and lp/0; job, job2, dl, loop, loop_pg, lis_*, varchk, work_30000/40000/50000det, dbg_* later
+  used the final where.kl1 (Size 264; dl/0, lp/0 appended, nothing else changed).
+Renamed after a stop: shell1_lswild (ls("*.kl1") stop), shell1a (grep|lc hang), err_div (1/0 stop), par4_node8 (@node(4) stop).
+Not via run.sh (files named here): dl (out_dl/err_dl/time_dl), loop (first try SIGINT ignored, second SIGINT to python only;
+  notes in time_loop.txt), loop_pg (SIGINT to the process group), empty1/2/16, linkboot, dbg*, selfcheck_none.
+Shell utilities batch: sh_1..sh_17 and sh_21..sh_27 (the command is the script's first line(s)).
+Re-run 2026-12-23 after src/pe.rs S5 (a foster parent asks again when a supply leaves it short; docs/multicore_demo.md),
+  with the final where.kl1 and pimos36-slim-c05ec9cb.pkl: work, work_20000..50000, work_50000det (--det), par4, setnode1,
+  lis_node (run.sh, time_ files rewritten) and dbg20k, dbg50k, dbg_setnode1, dbg_lis_node (dbg_demo.py). The work* and par4
+  counts on other nodes now answer (work_40000: X ={1,40000}; par4: work(4, 1000000, R) too); setnode1 and lis_node
+  are unchanged (still dead; a different cause, MULTICORE.md "Parallelism").

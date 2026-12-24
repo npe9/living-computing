@@ -1,0 +1,4 @@
+setenv task:package = work
+compile(["sq2"])
+cn
+quit

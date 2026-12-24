@@ -1,0 +1,177 @@
+   0.1s home file where.kl1 (1613 bytes) from <repo>/pim/docs/shell_probe_2026-12-23_rows3-4/where.kl1
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+Shell>> Current node   = 0
+Number of node = 4
+Shell>> ** KL1 Compiler **
+COMPILE> Package : work
+!WARNING! not included in the working packages : work
+COMPILE> Compile File : PSI::>sys>user>pmpsi>klicshim.kl1.1
+!WARNING! no with_macro declaraion. assumed `pimos'.
+[klicshim.kl1@0] Compile Module : io
+=>  :- module io .
+Compile Succeeded : io
+
+[klicshim.kl1@24] Compile Module : klicio
+=>  :- module klicio .
+Compile Succeeded : klicio
+
+[klicshim.kl1@48] Compile Module : generic
+=>  :- module generic .
+Compile Succeeded : generic
+
+"work:: generic" Loaded
+"work:: klicio" Loaded
+"work:: io" Loaded
+Total Number of Warning : 1
+COMPILE> Compile File : PSI::>sys>user>pmpsi>where.kl1.1
+!WARNING! no with_macro declaraion. assumed `pimos'.
+[where.kl1@0] Compile Module : where
+=>  :- module where .
+Compile Succeeded : where
+
+"work:: where" Loaded
+Total Number of Warning : 1
+COMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***
+DEFAULT PACKAGE   : pimos
+CURRENT DIRECTORY : >sys>user>pmpsi
+
+[1] 
+[2]  20 reductions
+ 0 msec
+
+[3]  Failure> where: f/ 2
+    Goal> f(2,X)
+    Node> 0
+      Pe> 0
+ !! Exception (0 msec)? 
+[4]  X = ok1
+ 4 reductions
+ 1 msec
+
+[5]  Nonexistent public predicate>> where: nosuch/ 1
+
+[6]  X = ok2
+ 4 reductions
+ 0 msec
+
+[7]  Nonexistent module>> nosuchmod
+
+[8]  X = ok3
+ 4 reductions
+ 0 msec
+
+[9]  Exception> integer_zero_division
+   Builtin> X := 1/ 0
+    Caller> pimos:: listener_cmd_builtin: do_command/ 1
+      Node> 0
+        Pe> 0
+ !! Exception (0 msec)? 
+[10]  X = ok4
+ 4 reductions
+ 0 msec
+
+[11]  Exception> illegal_input_at_arg1
+   Builtin> X := a+ 1
+    Caller> pimos:: listener_cmd_builtin: do_command/ 1
+      Node> 0
+        Pe> 0
+ !! Exception (0 msec)? 
+[12]  X = ok5
+ 4 reductions
+ 0 msec
+
+[13]  Unification failure> 1
+                With> 2
+                Node> 0
+                  Pe> 0
+ !! Exception (0 msec)? 
+[14]  X = ok6
+ 4 reductions
+ 0 msec
+
+[15]  Failure> where: f/ 2
+    Goal> f(2,X)
+    Node> 0
+      Pe> 0
+ !! Exception (0 msec)? 
+  <cr>    : abort & look into other exceptions
+  q       : abort & look over other exceptions
+  a       : abort & ignore other exceptions
+  b       : break
+  c       : continue
+  e       : execute substitutive goals
+  ins     : inspect exception
+  info    : print exception informations
+  l       : list variables
+  v       : display variables
+  w <D,L> : rewrite exception
+  pd  <D> : print depth
+  pl  <L> : print length
+  psl <L> : print string length
+  pal <L> : print atom length
+  pv      : print variable mode
+
+ !! --------- (0 msec)?  %%% PREDICATE INFORMATIONS %%%
+ Module  : work:: where
+ Size    : 264
+ Created : 20-May-1993 00:00:31
+ Linked  : 20-May-1993 00:00:31
+ Source  : PSI::>sys>user>pmpsi>where.kl1.1
+         : 20-May-1993 00:00:00
+
+ Failure> where: f/ 2
+    Goal> f(2,X)
+    Node> 0
+      Pe> 0
+ !! --------- (0 msec)? 
+[16]  Failure> where: f/ 2
+    Goal> f(2,A)
+    Node> 0
+      Pe> 0
+ !! Exception[5.15]:  errors: Command not found.
+ Failure> where: f/ 2
+    Goal> f(2,A)
+    Node> 0
+      Pe> 0
+ !! Exception[5.15]:  X = ok7: Command not found.
+ Failure> where: f/ 2
+    Goal> f(2,A)
+    Node> 0
+      Pe> 0
+ !! Exception[5.15]:  exit: Command not found.
+ Failure> where: f/ 2
+    Goal> f(2,A)
+    Node> 0
+      Pe> 0
+ !! Exception[5.15]:  last_error: Command not found.
+ Failure> where: f/ 2
+    Goal> f(2,A)
+    Node> 0
+      Pe> 0
+ !! Exception[5.15]: 

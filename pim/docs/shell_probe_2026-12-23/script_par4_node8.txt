@@ -1,0 +1,18 @@
+cn
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+statistics.
+current_node(C, T).
+where:go(L).
+where:all(L).
+where:go(8, L).
+where:show.
+where:work(4, 100000, R).
+exit.
+cn
+quit

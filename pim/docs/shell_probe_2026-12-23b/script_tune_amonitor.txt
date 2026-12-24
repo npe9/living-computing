@@ -1,0 +1,4 @@
+amonitor
+
+cn
+quit

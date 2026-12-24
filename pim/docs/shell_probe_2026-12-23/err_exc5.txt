@@ -1,0 +1,5 @@
+
+    [0.400 s on 4 PE threads, 417331 reductions]
+
+    [0.023 s on 4 PE threads, 4978 reductions; stop: raised ['Unimplemented', 'built-in exception: divide 1 by 0']]
+    [the run stopped; quitting]

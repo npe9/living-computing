@@ -1,0 +1,136 @@
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+Shell>> $$$ Line = 5 $$$
+Shell>> $$$ Line = 1 $$$
+Shell>> Usage : usage(ModuleName)
+Usage : usage(PackageName::ModuleName)
+Usage : usage(PackageName, ModuleName)
+Shell>> Usage : echo(Data)
+Shell>> Usage: ls       ls( WildCard )        Wildcard        ::= String
+Shell>> Shell>> Shell>> +-----+-------+-------+
+|RscID|RscType|RscName|
++-----+-------+-------+
+10 , task , "shell:shell" 
+   1 , std_switch , "inOutInter" 
+   2 , in_out_inter , "inOutInter" 
+   7 , atom , "atom" 
+   63 , task , "Job_8" 
+      1 , std_switch , "inOutInter" 
+      2 , in_out_inter , "inOutInter" 
+      3 , general_request , "general_request" 
+      9 , atom , "atom" 
+      10 , task , "rs:go" 
+         1 , std_switch , "inOutInter" 
+         3 , in_out_inter , "inOutInter" 
+OK? Shell>> +------+--------+------+--------+-----------+
+|TaskID|TaskName|Status|RscLimit|ConsumedRsc|
++------+--------+------+--------+-----------+
+10 , "shell:shell" , running,2000000000,83962
+   68 , "Job_9" , running,1000000000,1594
+      10 , "ts:go" , running,2000000000,138
+OK? Shell>> +-----+-------+-------+
+|RscID|RscType|RscName|
++-----+-------+-------+
+1 , task , "SCSI Server" 
+2 , task , "Fep Server" 
+3 , task , "Atom Server" 
+4 , task , "Module Server" 
+5 , task , "User Server" 
+   3 , task , "Login Server" 
+      5 , user , "user" 
+      6 , group , "group" 
+      7 , login , "login" 
+      8 , file_request , "file_request" 
+      10 , system_timer , {absolute_id(0),relative_id(0)} 
+      14 , module , "module" 
+      16 , atom , "atom" 
+6 , task , "Pipe Server" 
+7 , task , "Profiling Server" 
+   3 , timer_request , "timer_request" 
+8 , task , "User Server Manager" 
+   11 , task , "login" 
+      17 , string_io , "pimos_remote_login_replier" 
+      20 , string_io , "pimos_remote_login_server" 
+      26 , task , "login" 
+         1 , std_switch , "parent" 
+         2 , in_out_inter , "parent" 
+         3 , window , "window" 
+         7 , atom , "atom" 
+         12 , task , "Job_0" 
+            1 , std_switch , "inOutInter" 
+            2 , in_out_inter , "inOutInter" 
+            9 , atom , "atom" 
+            10 , task , "login:login" 
+               1 , std_switch , "inOutInter" 
+               3 , in_out_inter , "inOutInter" 
+               13 , task , "pimos" 
+                  1 , std_switch , "inOutInter" 
+                  2 , in_out_inter , "inOutInter" 
+                  6 , task , "UserTop" 
+                     1 , std_switch , "inOutInter" 
+                     2 , in_out_inter , "inOutInter" 
+                     6 , task , "Job_0" 
+                        1 , std_switch , "inOutInter" 
+                        2 , in_out_inter , "inOutInter" 
+                        9 , atom , "atom" 
+                        10 , task , "shell:shell" 
+                           1 , std_switch , "inOutInter" 
+                           2 , in_out_inter , "inOutInter" 
+                           7 , atom , "atom" 
+                           73 , task , "Job_10" 
+                              1 , std_switch , "inOutInter" 
+                              2 , in_out_inter , "inOutInter" 
+                              3 , general_request , "general_request" 
+                              9 , atom , "atom" 
+                              10 , task , "rsall:go" 
+                                 1 , std_switch , "inOutInter" 
+                                 3 , in_out_inter , "inOutInter" 
+                     11 , atom , "atom" 
+OK? Shell>> +------+--------+------+--------+-----------+
+|TaskID|TaskName|Status|RscLimit|ConsumedRsc|
++------+--------+------+--------+-----------+
+1 , "SCSI Server" , running,{1073741823,-1},74
+2 , "Fep Server" , running,{1073741823,-1},25870
+3 , "Atom Server" , running,{1073741823,-1},13926
+4 , "Module Server" , running,{1073741823,-1},3954
+5 , "User Server" , running,{1073741823,-1},604
+   3 , "Login Server" , running,{16777215,-1},3312
+6 , "Pipe Server" , running,{1073741823,-1},37958
+7 , "Profiling Server" , running,{1073741823,-1},182
+8 , "User Server Manager" , running,{1073741823,-1},4736
+   11 , "login" , running,{1073741823,-1},15222
+      26 , "login" , running,{16777215,-1},3292
+         12 , "Job_0" , running,1000000000,1610
+            10 , "login:login" , running,2000000000,886
+               13 , "pimos" , running,{16777215,-1},550
+                  6 , "UserTop" , running,1000000000,2962
+                     6 , "Job_0" , running,1000000000,2338
+                        10 , "shell:shell" , running,2000000000,118140
+                           78 , "Job_11" , running,1000000000,1598
+                              10 , "tsall:go" , running,2000000000,138
+OK? Shell>> Shell>> Shell>> 

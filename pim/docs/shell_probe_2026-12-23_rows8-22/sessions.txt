@@ -1,0 +1,10 @@
+# NAME N FILES [MORE demo.py ARGUMENTS] (FILES: comma list of --file arguments from this directory, - for none)
+shp 4 proftest.kl1
+prof1 4 proftest.kl1
+prof2 4 proftest.kl1
+profgc 4 proftest.kl1 --heap 4000000
+lisprof 4 proftest.kl1
+prof3 4 proftest.kl1
+profnest 4 proftest.kl1
+proferr 4 proftest.kl1
+profrem 4 proftest.kl1

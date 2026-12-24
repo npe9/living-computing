@@ -1,0 +1,8 @@
+compile
+!package work
+proftest
+!exit
+prof:go(work::proftest:gc2(_), infinite, all, call)
+prof:go(work::proftest:gc2(_), infinite, all, susp)
+prof:go(work::proftest:bw(_), infinite, all, call)
+quit

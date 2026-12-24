@@ -1,0 +1,2 @@
+start 1798034057 08:54:17
+job2: killed by hand (PIDs 83093 83094 83098) after 7 min; server RSS steady 3.77 GB, CPU 94% (one PE busy); out ends at the compile, nothing after 'work::where:lp &'

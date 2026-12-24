@@ -1,0 +1,41 @@
+compile
+!package work
+klicshim
+where
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 120>
+default_package(work).
+<wait [2] 60>
+trace.
+<wait {Trace} 60>
+where:count(2, X).
+<wait ? 60>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<wait [4] 60>
+notrace.
+<wait [5] 60>
+where:count(2, Y).
+<wait Y = 60>
+spy(where, c, *).
+<wait Spypoint 60>
+sr.
+<wait {SpyReduction} 60>
+where:count(1, Z).
+<wait ? 60>
+
+<sleep 1>
+
+<wait Z = 60>
+exit.
+<wait Shell>> 60>
+quit

@@ -1,0 +1,9 @@
+help
+?
+ls
+pwd
+cat nq13_s0.kl1
+echo hello world
+cn
+versions
+quit

@@ -1,0 +1,15 @@
+:- module sample.
+:- public qsort/2, app/3.
+
+qsort([], S) :- true | S = [].
+qsort([X|L], S) :- true |
+    part(L, X, A, B), qsort(A, SA), qsort(B, SB), append(SA, [X|SB], S).
+
+part([], _, A, B) :- true | A = [], B = [].
+part([Y|L], X, A, B) :- Y < X | A = [Y|A1], part(L, X, A1, B).
+part([Y|L], X, A, B) :- Y >= X | B = [Y|B1], part(L, X, A, B1).
+
+append([], Y, Z) :- true | Z = Y.
+append([H|X], Y, Z) :- true | Z = [H|Z1], append(X, Y, Z1).
+
+app(X, Y, Z) :- true | append(X, Y, Z).

@@ -1,0 +1,16 @@
+compile
+!package work
+klicshim
+where
+!exit
+work::where:lp &
+status
+cn
+kill 1
+status
+listener
+default_package(work).
+where:dl.
+
+X = ok.
+quit

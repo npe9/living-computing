@@ -890,6 +890,25 @@ class PE(pimm.Machine):
             self.mem[fp + SH_RSC_FLAGS] = (INT, self.mem[fp + SH_RSC_FLAGS][1] & ~RSC_REPORT_DISALLOWED)
             if st == STARTED and self.rsc_left(fp) > 0:
                 self.release(fp)
+            elif self.rsc_left(fp) <= 0:
+                # S5 (2026-12-23, ref/native/src/pe.rs M_SUPPLY_RSC, ported
+                # here the same day): still short after the supply (a goal
+                # ran past the resource it had, so the deficit can exceed
+                # one supply unit): ask again at once.  HELD-SOURCE for the
+                # re-request: VPIM src/functions/f_fp_recv_message.psl.c
+                # (docs/nonlocal/vpim.tar.Z) f_SupplyFPResource_Sub calls
+                # f_FPRequestResourceWithoutLock_Sub when the foster parent
+                # has less than _RSC_ENOUGH_TO_CACHE_UNIT left, and
+                # f_FPReceiveSupplyResource then sends Request_Resource;
+                # also ref/pimf/shoen.py _pk_supply_resource.  OURS: the
+                # test (left <= 0, not below a cache unit), the same test
+                # as the first request's (taken_check parks at left <= 0).
+                # Before it the foster parent's goals stayed parked for
+                # ever with no request out (a count of 40000 on node 1).
+                self.ran('foster parent asks again, still short after the supply')
+                info['req'] = True
+                self.mem[fp + SH_RSC_FLAGS] = (INT, self.mem[fp + SH_RSC_FLAGS][1] | RSC_REPORT_DISALLOWED)
+                self.fp_send(fp, M_REQUEST_RSC, [(INT, self.pe)])
         elif kind == M_ASK_STAT:
             used = info['given'] - self.rsc_left(fp) - info['reported']
             info['reported'] += used
@@ -1014,8 +1033,11 @@ class PE(pimm.Machine):
             # code, or a module, as the thrown goal's code goes (rung M4:
             # prof's apply_with_pgm(Code, ArgV)@node(Node)): by its
             # module's number if it is in the heap (code_out)
+            # a module word (MOD, 0x27) goes as a module: its low bit is
+            # the tag, not an MRB (native_full_support row 2, 2026-12-23;
+            # before, it went as COD and code_out found no predicate head)
             self.ran('code sent')
-            return [self.code_out(t, d[1])]
+            return [self.code_out(d[0] if d[0] == pimm.MOD else t, d[1])]
         if self.is_ex(d):
             return self.forward(d, mrb, dst)
         if self.unbound(d):
@@ -1436,6 +1458,13 @@ class PE(pimm.Machine):
             self.ran('merger input to external cell')
             self.send_unify(v[1], strm)
             return
+        if self.unbound(v) and self.mem[v[1]][0] & ~1 == EUNDF and v[1] != strm[1]:
+            # an exported variable with no goal waiting is a variable
+            # (HELD-SOURCE, VPIM f_reduce_merger_unify.psl.c
+            # f_Unify_MGHOK_UNDF_Sub takes UNDF or EUNDF; row 2, 2026-12-23)
+            self.ran('merger input to an exported variable')
+            self.mem[v[1]] = (REF | (v[0] | strm[0]) & 1, strm[1])
+            return
         return pimm.Machine.merger_bind(self, strm, w)
 
     def merger_tail_other(self, tref, c, cell):
@@ -1446,11 +1475,34 @@ class PE(pimm.Machine):
         messages come back by %unify (OURS, the same reading as
         merger_bind).  Before (since 2026-12-01) refused, as on one
         machine."""
+        if cell[0] & ~1 == EUNDF:
+            # the tail an exported variable with no goal waiting: the path
+            # from it to the input cell, as for UNDF (HELD-SOURCE, VPIM
+            # f_Unify_MGHOK_LIST_Sub, `case UNDF: case EUNDF:`; row 2,
+            # 2026-12-23, as ref/native/src/pe.rs)
+            self.ran('merger tail an exported variable')
+            self.mem[tref[1]] = (REF | tref[0] & 1, c)
+            return None
         if cell[0] not in EX_TAGS:
             return pimm.Machine.merger_tail_other(self, tref, c, cell)
         self.ran('merger tail an external cell')
         self.send_unify(tref[1], (REF | tref[0] & 1, c))
         return None
+
+    def merger_output(self, out, w):
+        """The merger's output an external cell (its reader on another
+        PE): unified through %unify to the owner, not written into the
+        import cell (native_full_support row 2, 2026-12-23, as
+        ref/native/src/instr.rs merger_output).  HELD-SOURCE: VPIM
+        functions/f_reduce_merger_unify.psl.c f_Unify_MGHOK_LIST_Sub,
+        where an old output that is neither UNDF/EUNDF nor the hook
+        group goes to f_UnifyRetryByDcode_Sub, the generic unifier."""
+        o = self.deref(out)
+        if self.unbound(o) and self.is_ex(o):
+            self.ran('merger output to an external cell')
+            self.unify(o, w)
+            return
+        return pimm.Machine.merger_output(self, out, w)
 
     def bind(self, ref, w):
         c = self.mem[ref[1]]

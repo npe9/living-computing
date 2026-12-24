@@ -1,0 +1,15 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+spy(where, here, 1).
+spy_reduction.
+where:go(2, L).
+
+
+
+X = alive.
+quit
