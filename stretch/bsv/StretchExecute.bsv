@@ -480,7 +480,13 @@ function Bool protViolates(StretchStorage st, WordAddr a) =
 // The same test against a GIVEN enable state rather than the current
 // one -- for BE/BEW/BD's own branch target, whose enable state is the
 // one the instruction leaves (see ifViolatesAfter).
-function Bool protViolatesEn(StretchStorage st, WordAddr a, Bool enabled);
+function Bool protViolatesEn(StretchStorage st, WordAddr a, Bool enabled) =
+  installed(a) && protAreaEn(st, a, enabled);
+
+// The boundary test alone, for a location that need not exist: Ref.
+// Manual printed p.51 item d and p.52's third example (PDF 54, 55) speak
+// of an instruction address "both protected and invalid".
+function Bool protAreaEn(StretchStorage st, WordAddr a, Bool enabled);
   Word64  b     = st.readBoundaries();
   WordAddr upper = b[63:46];   // IBM bits 0-17
   WordAddr lower = b[31:14];   // IBM bits 32-49
@@ -488,7 +494,7 @@ function Bool protViolatesEn(StretchStorage st, WordAddr a, Bool enabled);
   Bool inArea = (a >= lower) && (a < upper);
   Bool signalled = (a < 32) ? (a >= 1 && a <= 3)
                             : ((ctl == 1) ? !inArea : inArea);
-  return enabled && installed(a) && signalled;
+  return enabled && signalled;
 endfunction
 
 // ---------------------------------------------------------------------
@@ -903,6 +909,15 @@ typedef struct {
   Bool ifSig;
   Bool lveTimedOut;
 } ExSubject deriving (Bits, Eq, FShow);
+
+// A held instruction that is itself an execution operation: resume()'s
+// time limit (indicator USA) and nothing else asks it.
+function Bool isExecuteOp(DecodedInstr d);
+  case (d) matches
+    tagged BranchOrMisc .bm: return bm.misc && (bm.code == 3'b010 || bm.code == 3'b011);
+    default: return False;
+  endcase
+endfunction
 
 ExSubject notSubject = ExSubject { under: False, ifSig: False,
                                    lveTimedOut: False };
@@ -9729,13 +9744,9 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
         // an execution instruction is obtained."  That is a loop, not a
         // recursion, and this is the loop: the held instruction is
         // replaced, one level per clock, until it is not an EXECUTE.
-        // Depth is therefore unbounded in the model, and so is the time
-        // -- USA (p.45 indicator 17, "a LOAD VALUE EFFECTIVE, EXECUTE,
-        // or EXECUTE INDIRECT AND COUNT operation has been in progress
-        // for longer than one millisecond") is NOT implemented, so an
-        // execution chain that closes on itself spins here until the
-        // harness's step cap rather than being terminated.  Stated
-        // rather than left to be discovered.
+        // Depth is therefore unbounded in the model, but not the time:
+        // USA ends the chain after one millisecond (`stop`, below; built
+        // 2026-12-24, fidelity_plan.md A13).
         //
         // hw0 ALWAYS COMES FROM SLOT 0, never from the word that just
         // arrived: on the second visit below, `v` is the subject's SECOND
@@ -9820,7 +9831,35 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
       // SHAPE 5 -- an ordinary operand -- is the defaults, untouched.
     end
 
-    if (defer) begin
+    // >>> AN EXECUTION OPERATION SUPPRESSED BEFORE ITS SUBJECT RUNS,
+    // 2026-12-24 (fidelity_plan.md A13). <<<  Asked only where a subject
+    // has just been installed (shapes 1 and 3) or an EXIC is about to ask
+    // for one (shape 4): never on a clock that owes a pseudo-IC its step
+    // (`defer`).  The operation ends with its indicator, the
+    // instruction counter stepped past it, and every pseudo-IC already
+    // stepped left so (Ref. Manual printed p.52 item 3 and p.53 item 2b,
+    // PDF 55-56).
+    //   USA  printed p.45 item 17 (PDF 48): an EXECUTE or EXECUTE
+    //        INDIRECT AND COUNT "has been in progress for longer than one
+    //        millisecond ... The operation is terminated wherever it may
+    //        be and the program proceeds."  Only while the chain is still
+    //        looking for a subject: a subject that is not an execution
+    //        operation runs.
+    Word64 stop = 0;
+    if (!defer && !boxWait) begin
+      if (isExecuteOp(rdi) && clock - h.t0 >= lveLimit) stop = setBit(stop, ind_USA, 1);
+    end
+
+    if (stop != 0) begin
+      if (rex.ifSig) stop = setBit(stop, ind_IF, 1);   // an earlier level's alarm, mask zero
+      st.setIndicatorBits(st.readIndicators() | stop);
+      held <= tagged Invalid;
+      return tuple2(tagged Valid ExecDone{ next: rpc + ((rlen == Full) ? 2 : 1),
+                                           idxWrite: tagged Invalid, ioStart: tagged Invalid,
+                                           xmitStart: tagged Invalid, xmitTiming: tagged Invalid,
+                                           tailWrite: tagged Invalid, branched: False,
+                                           rowStore: tagged Invalid }, tagged Invalid);
+    end else if (defer) begin
       if (stepWrite matches tagged Valid .t) st.writeWord(tpl_1(t), tpl_2(t));
       if (more) st.readWordReq(moreAddr);
       held <= tagged Valid HeldOp{pc: rpc, len: rlen, di: rdi,
