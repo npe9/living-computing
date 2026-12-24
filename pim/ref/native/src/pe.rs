@@ -721,11 +721,22 @@ impl Machine {
         }
         let n = self.ctx().n as i64;
         let cw = self.code_out(COD, self.load.wrapping_add(code))?;
+        // sched.rs (row 9): fields 3, 4 and 9 the shoen's lowest and
+        // highest priorities and the goal's (VPIM
+        // f_Put_ThrowGoal_ControlInfo_inLogicalPacket); 0, 0, 0 without
+        let (lo, hi, gp) = match self.prio.as_mut() {
+            Some(p) => {
+                let gp = p.next.take().unwrap_or(p.cur);
+                let (lo, hi) = if sh != 0 { self.range_of(sh) } else { (0, crate::sched::TOP) };
+                (lo as i64, hi as i64, gp as i64)
+            }
+            None => (0, 0, 0),
+        };
         // index 6: the profiling flag (VPIM f_int_cl_send_data_to_network
         // .psl.c 1250-1254, HELD; prof.rs)
         let pflag = crate::prof::flagged(self, sh) as i64;
-        let mut packet = vec![pint(M_THROW), pint(sid), pint(wtc), pint(0), pint(0), pint(rsc), pint(pflag), pint(0),
-                              pint(n), pint(0), cw, pint(0), pint(0), pint(0), pint(args.len() as i64)];
+        let mut packet = vec![pint(M_THROW), pint(sid), pint(wtc), pint(lo), pint(hi), pint(rsc), pint(pflag), pint(0),
+                              pint(n), pint(gp), cw, pint(0), pint(0), pint(0), pint(args.len() as i64)];
         for a in args {
             let ws = self.level0(*a, k)?;
             packet.extend(ws);
@@ -1022,6 +1033,13 @@ impl Machine {
 
     pub fn receive_goal(&mut self, packet: &Packet, code: u32, args: &[W]) -> R<()> {
         let (sid, wtc, rsc) = (packet[1].v as u32, packet[2].v, packet[5].v as i128);
+        // sched.rs (row 9): the goal's priority and its shoen's range, if
+        // the packet has them (field 4 nonzero; pimm_pe.py's have zeros)
+        let (lo, hi, gp) = (packet[3].v as u32, packet[4].v as u32, packet[9].v as u32);
+        let carried = hi != 0;
+        if let Some(p) = self.prio.as_mut() {
+            p.next = Some(if carried { gp } else { crate::sched::TOP });
+        }
         if sid == 0 {
             self.record(READY, code, args, None)?;
             return Ok(());
@@ -1037,6 +1055,11 @@ impl Machine {
         let fp = match self.p().fps.get(&sid).copied() {
             None => {
                 let fp = self.new_fp(sid)?;
+                if carried {
+                    if let Some(p) = self.prio.as_mut() {
+                        p.ranges.insert(fp, (lo, hi));
+                    }
+                }
                 self.fpi_mut(fp)?.wtc = wtc;
                 let me = self.pe_no() as i64;
                 self.fp_send(fp, M_READY, vec![pint(me)], WTC_CONTROL)?;
@@ -2198,7 +2221,8 @@ impl Machine {
             return Ok(nxt);
         }
         let sh = h.v;
-        if self.get(sh + SH_STATUS).v == STARTED && self.rsc_left(sh) <= 0 && self.get(sh + SH_GOAL).v != 0
+        if self.prio.is_none()
+            && self.get(sh + SH_STATUS).v == STARTED && self.rsc_left(sh) <= 0 && self.get(sh + SH_GOAL).v != 0
             && self.get(sh + SH_RSC_FLAGS).v & RSC_REPORT_DISALLOWED == 0 {
             self.ran("resource_low again after allow_resource_report");
             let f = self.get(sh + SH_RSC_FLAGS).v | RSC_REPORT_DISALLOWED;

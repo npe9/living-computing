@@ -471,7 +471,7 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 | `trace.`, then a goal | works since 2026-12-23 (row 7): each reduction prints in the form e-listener.tex 4227-4240 shows, `@0@4096   1   sample: qsort([5,1,4,2,3],L)`, its body built-ins (`C := 2- 1`, `current_node(B,C)`), unifications (`B =[1|F]`) and numbered child goals, then waits at `?`. Return traces the marked children, `ntr` ends tracing and lets the goal finish, `notrace.` leaves the mode (rows2-7 tr_sample, check_trace). Goals thrown with `@node(K)` are traced on their node: `@1@4096   5   where: here(G)` (rows2-7 tr_node). `where:show.` traces through to its I/O (external calls, `shoen:raise`). Two differences from the manual's lines: the clause number `#N` shows only for code compiled with profile on, and the child goals come in the order the compiler emitted them, newest first as the firmware pushes them (HELD, VPIM `f_reduce_trace_handler.psl.c` f_PushSubGoalList); the manual's own qsort lists append first and part last, ours (`sample.kl1`, OURS, the manual's source is not held) part first |
 | `spy(M, P, A).`, `sr.` (spy_reduction), then a goal | works since 2026-12-23: the reduction of a spied goal is reported as `<1> sample: qsort/ 2 -->`, `@0@4096     + part([1,2],3,B,C)`, then traced (rows2-7 sp_sample, check_trace). Not working: a spy point on a goal thrown with `@node(K)`: the Listener job fails with `Reduction failure` in `listener_tracer_manager:spy_reduction` (rows2-7 tr_node). The held Listener's tracer turns the report into a `{node, ...}` goal for PIM/m (`tracer.kl1` 153-156) and `man_tr.kl1` 217-231 has no `spy_reduction` clause for that form (HELD; the firmware's report on PIM/m is INFERENCE, from VPIM). `sf` (spy_fork) and the trace commands other than Return and `ntr` have not been tried |
 | `profile(G).` | works (since 2026-12-23, rows8-22 lisprof): ` 1: proftest: cnt(1000,X)`, `1005 reductions`, `2 msec`, as e-listener.tex Examples 1-3; `interval(3000).` is taken. A failure in the goal (Example 5) gives `Failure>`, and after an empty line the profile's lines (rows8-22 proferr). Control-C and `a` (Example 6) end a profiled loop, but the profile's lines come only after the key is pressed once more, and a profiled loop on another node gives nothing more after the key (rows8-22 profint; the cause is not established: the same loops unprofiled end after one key and `a`, and a node inside one long goal does answer a `profile` sent by a program, rows8-22 profrem). The data goes to the Listener's pool for ParaGraph, which does not run here (`paragraph` stops the run, `native_full_support.md` row 47) |
-| `G@priority($,-1).`, `G@relative_priority(50).` typed at the Listener | **stops the run**: `Unimplemented enqueue_goal_with_priority ... 2 arguments` (lis_prio, lis_prio2). In compiled code `@priority` works: nq13 uses it |
+| `G@priority($,-1).`, `G@relative_priority(50).` typed at the Listener | work: `where:go(L)@priority($,-1).` answers (lis_prio, lis_prio2 in `docs/shell_probe_2026-12-23_rows9-20-21/`). The Listener's priority is computed by another goal, so the goal waits for it as VPIM's does |
 | `exit.` | back to `Shell>>` |
 
 ### Program output
@@ -522,16 +522,24 @@ Control, Report)`, with `predicate_to_code(module#M, P, A, Code)` and
   Send `add_resource` and `allow_resource_report` and it goes on
   (sh2 `t2f`). With no resource at all, `resource_low` comes before
   anything runs (sh2 `t10`). A goal that runs as one tail-recursive loop
-  is not stopped by the bound: `cnt(200000, X)` under a bound of 1000
-  ran to the end (`statistics(0,400006)`; sh2). OURS: the emulator
-  checks the bound only when it takes a goal from the queue.
+  is stopped by the bound too: `cnt(200000, X)` under a bound of 1000
+  reports `resource_low` while it runs, and goes on when resource is
+  added (sh1, sh2 in `docs/shell_probe_2026-12-23_rows9-20-21/`). Each
+  reduction counts against the bound, as VPIM's resource cache does
+  (`ref/native/src/sched.rs`).
 - **Stop, start, abort.** These work before the goal starts and while
   the shoen waits at its bound (sh6 `t15`, `t16`: stopped, the bound
-  raised, `statistics(0,1000)` unchanged until `start`). On a shoen
-  that is running they act only after its goals have finished:
-  `fan(17)` (262,143 goals) reported `terminated` before `stopped` or
-  `aborted` (sh3, sh6). OURS, probably the missing ready-queue
-  priorities ("Limits today", and `docs/native_full_support.md` row 20).
+  raised, `statistics(0,1000)` unchanged until `start`). On a running
+  shoen they act while it runs when its goals have a lower priority than
+  the goal that controls it: `fan(17)` under MaxPrio 4000 reports
+  `stopped` or `aborted` before `terminated` (sh6 `t11p`, `t12p`; a
+  task with `prio(0,4000)`, tk5p). With MaxPrio 4096, the caller's own,
+  fan's goals share the caller's priority and run first, so `terminated`
+  still comes first (sh3, tk4, tk5). That is PIM/m's rule as VPIM
+  codes it, kept: the manual says stopping is "not always performed in
+  a click of time". Across PEs, a shoen whose goal runs a long loop on
+  node 1 is stopped while it runs there: the stop reaches node 1 at
+  once (`demo.py` goal r20far).
 - **Profiling** (since 2026-12-23, rows8-22 shp; e-shoen.tex 285-345).
   `shoen:profile(Code, ArgV, MinPrio, MaxPrio, Mask, Control, Report)`
   makes a profiling shoen. Send `profile` on Control: Report gives
@@ -805,10 +813,12 @@ No tuning has been done yet.
   jobs after `set node = 1`, work since 2026-12-23 (see "Parallelism");
   so do long computations there (the hang past about 35,000 reductions
   was fixed the same day).
-- PIM/m's ready-queue priorities are not modelled. Four small scheduling
-  rules stand in for them, and `docs/multicore_demo.md` lists each one.
-  The answers are fixed by the programs. Reduction counts and MGTP/N's
-  step count vary slightly with the thread schedule.
+- Each PE has PIM/m's ready queue with priorities (2026-12-23,
+  `ref/native/src/sched.rs`, `docs/native_full_support.md` row 9). Three
+  small scheduling rules of the model remain, and
+  `docs/multicore_demo.md` lists each one. The answers are fixed by the
+  programs. Reduction counts and MGTP/N's step count vary with the
+  thread schedule.
 - A file of your own goes in with `--file` when PIMOS starts. There
   is no editor at this console; to type a program inside the system,
   use the SIMPOS window (`tools/simpos.sh`, `docs/quickstart.md` §4).

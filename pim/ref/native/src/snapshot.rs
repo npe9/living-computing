@@ -266,5 +266,10 @@ pub fn blank_arc(st: Arc<Static>, size: u32, mem: Vec<u64>, hp: u32) -> Machine 
         pe: None,
         multi: false,
         gc_moves: vec![],
+        slit_at: u64::MAX,
+        bells: [0, 0],
+        slits: 0,
+        prio: None,
+        prio_events: 0,
     }
 }

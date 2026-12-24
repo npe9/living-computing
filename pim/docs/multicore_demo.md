@@ -25,12 +25,21 @@ names ICOT's own, separate system.
 | the demo driver | `ref/native/demo.py`, and the server's `GO`/`STAT` (`src/serve.rs`) | OURS |
 
 The rules the model adds, each OURS and each recorded where it lives:
-- **S0's four rules** (`ref/pimm/pimm_pe.py`, ported to `src/pe.rs`).
+- **S0's four rules** (`ref/pimm/pimm_pe.py`, ported to `src/pe.rs`;
+  three since 2026-12-23).
   - A merger input meeting an external cell is unified with it by
     `%unify` to its owner. There are two cases, the input and its tail.
   - At `allow_resource_report`, a started shoen that is out of resource,
-    with goals parked, reports `resource_low` again. This stands in for
-    the ready-queue priorities the model does not have.
+    with goals parked, reports `resource_low` again. This stood in for
+    the ready-queue priorities; since 2026-12-23 the emulator has them
+    (`src/sched.rs`), the Listener's monitor runs first as on PIM/m, and
+    the rule applies only under the injection `no_prio`.
+- **PIM/m's ready-queue priorities and the slit check**
+  (`src/sched.rs`, 2026-12-23; `docs/native_full_support.md` rows 9, 20,
+  21). HELD-SOURCE: VPIM's priority goal stack and resource cache, the
+  firmware's entry layout. OURS: where a goal's priority is kept, the
+  default for goals without one, and a chain's share of resource (half
+  the least left in its shoens).
   - At the same point, foster parents still asking for resource are
     supplied (VPIM's order).
   - See `docs/multicore_plan.md` §6.1.
@@ -314,6 +323,15 @@ candidates as they come (`ref/pimm/m6_mgtpn.py` "PINS"). Only `unsat`
 is fixed by KL1. The 6-thread runs counted about 1.8 times PIM/m's
 printed reductions (median), in about a quarter of its printed time.
 
+## The deterministic mode after rows 9, 20, 21 (2026-12-23)
+
+With `src/sched.rs` on, M5, M6 and S0 no longer meet pimm_pe.py's pins
+(the schedule moves: instruction and reduction counts only; every
+answer and window the same); with
+`PE_NATIVE_INJECT=no_prio,no_consume,no_bell` they PASS as below.
+Figures in `ref/native/README.md` "The rungs and pins with rows 9, 20,
+21". m1-m4 `--diff` stay IDENTICAL.
+
 ## The deterministic mode after S5 (re-checked 2026-12-10)
 
 S5 adds `GO` and `STAT` only; `PUT`, `RUN` and `DRIVE` are unchanged.
@@ -342,8 +360,9 @@ No `pe_native_*`, `m_native_*` or `pim_demo_*` directory was left in
 - **Not unmodified in every part.** The PIMOS and program binaries are
   the held ones. The emulator carries OURS rules, listed under "What
   runs":
-  - S0's four rules, two of which stand in for the ready-queue
-    priorities the model does not have;
+  - S0's three remaining rules (the merger's two cases and the foster
+    parents' supply);
+  - the priority store and the slit check's share (`src/sched.rs`);
   - S4's stale-hook fix;
   - S5's re-request (its HELD-SOURCE step with an OURS test);
   - the heap limit.
@@ -353,9 +372,10 @@ No `pe_native_*`, `m_native_*` or `pim_demo_*` directory was left in
   checkpoint: the held IPL's load and link of the 20 PIMOS files, run
   once on `pimm.py` and saved. From there to `Shell>>` takes 0.3-0.4 s
   on the emulator.
-- **Not PIM/m's schedule.** The ready queue is the model's LIFO with no
-  priorities. MGTP/N's Ncalc differs from the print (18 to 23 against
-  18 printed; `docs/multi_pe.md` §5 M6).
+- **Not PIM/m's schedule.** The ready queue has PIM/m's priorities, but
+  goal distribution between PEs and the threads' timing are the model's.
+  MGTP/N's Ncalc differs from the print (18 to 23 against 18 printed;
+  `docs/multi_pe.md` §5 M6).
 - **Not a like-for-like rate against PIM/m.** RPS on placed N-queens is
   not LIPS on `append`. The 256-PE figure is a DERIVED ceiling, not a
   rate PIM/m was measured at. This page compares with it only as a
