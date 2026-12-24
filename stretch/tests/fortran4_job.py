@@ -193,6 +193,28 @@ PRX     XW, PRINTA.0, 0, 0
 KEPT = 8                            # arcs kept of each disk file
 
 
+def scaffold(ncards, ntape, files, readers=()):
+    """The hooks and the disk IODs' tables, STRAP II lines."""
+    body = HOOKS
+    for k, v in {'READAD': READER, 'READEN': READER + 10 * ncards, 'TAPEAD': TAPE,
+                 'TAPEEN': TAPE + 10 * ntape, 'PRINTA': PRINT,
+                 'DISKNS': KEPT * len(files)}.items():
+        body = body.replace(k + '.0', '%d.0' % v)
+    body = body.replace('READUNITS\n', ''.join('        KVI, $1, %d.0\n        BXE, FIOG1\n' % u
+                                               for u in readers))
+    arcs, first = [], 0
+    tab = ['FIOTAB  XW, %d.0, 0, 0' % len(files)]
+    for unit, n in files:
+        arcs += [first + k for k in range(KEPT)]
+        tab += ['        DD(BU,64,8), (8)%022o' % int_word(unit), '        XW, %d.0, 0, 0' % first,
+                '        XW, %d.0, 0, 0' % n] + ['        XW, 0, 0, 0'] * 5
+        first += n
+    return [body] + tab + \
+        ['%-8sXW, %d.0, 0, 0' % ('DKTAB' if k == 0 else '', a) for k, a in enumerate(arcs or [0])] + \
+        ['%-8sXW, %d.0, 0, 0' % ('DKADR' if k == 0 else '', DISK + 512 * k)
+         for k in range(len(arcs) or 1)]
+
+
 def lib_source(needed, cards, tape, files, extra=None, readers=()):
     """STRAP II source of the library subprogram.  files: [(unit, arcs)] of
     the disk IODs, in deck order; readers: the units whose IOD is $READER (every
@@ -209,25 +231,7 @@ def lib_source(needed, cards, tape, files, extra=None, readers=()):
     # no ENTER cards: a fragment's entry label is its name, and one symbol
     # cannot be both; the entries are taken from the symbol table
     src = ['        PUNREL', '        PUNFPC, LASTWRD, 0']
-    body = HOOKS
-    for k, v in {'READAD': READER, 'READEN': READER + 10 * len(cards), 'TAPEAD': TAPE,
-                 'TAPEEN': TAPE + 10 * len(tape), 'PRINTA': PRINT,
-                 'DISKNS': KEPT * len(files)}.items():
-        body = body.replace(k + '.0', '%d.0' % v)
-    body = body.replace('READUNITS\n', ''.join('        KVI, $1, %d.0\n        BXE, FIOG1\n' % u
-                                               for u in readers))
-    src += [body]
-    arcs, first = [], 0
-    tab = ['FIOTAB  XW, %d.0, 0, 0' % len(files)]
-    for unit, n in files:
-        arcs += [first + k for k in range(KEPT)]
-        tab += ['        DD(BU,64,8), (8)%022o' % int_word(unit), '        XW, %d.0, 0, 0' % first,
-                '        XW, %d.0, 0, 0' % n] + ['        XW, 0, 0, 0'] * 5
-        first += n
-    src += tab
-    src += ['%-8sXW, %d.0, 0, 0' % ('DKTAB' if k == 0 else '', a) for k, a in enumerate(arcs or [0])]
-    src += ['%-8sXW, %d.0, 0, 0' % ('DKADR' if k == 0 else '', DISK + 512 * k)
-            for k in range(len(arcs) or 1)]
+    src += scaffold(len(cards), len(tape), files, readers)
     src += text
     for f in frag:
         src.append('! ---- decks/fortran_lib/%s.strap ----' % f)

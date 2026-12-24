@@ -5,7 +5,7 @@ language of C22-6751 (May 1963), compiled by strap/fortran4 and RUN.
 >>> strap/fortran4 is a RECONSTRUCTION (docs/fortran4_compiler.md); nothing
 >>> here is evidence of what IBM's compiler generated. <<<
 
-Seven programs hold the manual's example statements, Part I (pp.5-21) and
+Eight programs hold the manual's example statements, Part I (pp.5-21) and
 App. C, each read in the page image, with values given to what the page leaves
 open and page numbers in the source's comments.  tests/fortran4_job.py loads
 and runs them; then the variables are read from storage by the compiler's own
@@ -22,21 +22,22 @@ message and strap_asm gives the same words.
   LISTS     pp.10-14 lists, FORMAT compile-time and run-time, binary units
   APPC      p.34     App. C's program (SIN and COS stand-ins)
 
-NOT RUN: END FILE and BACKSPACE (no library routine), compiled and assembled
-only; the P scale factor (p.12), not in the library's FORMAT scanner.
+  LIBRARY   pp.6-7, 12-14, 23  ** through the library, EXP SIN COS TANH ALOG,
+                     the P scale factor, END FILE and BACKSPACE
+
 Also: statements the manual forbids must be refused (REFUSED).
 
 GREEN RUN 2026-12-24 on the functional emulator only, NOT YET RUN ON THE
-BLUESPEC MODEL: 169 checks, 85,856 instructions in all.
+BLUESPEC MODEL: 179 checks, 131,128 instructions in all.
 
 INJECTIONS, OBSERVED 2026-12-24 (--sub, in this process only):
   I1  smac1: truncation by one add of a zero with exponent 38: 6 FAILs (IG,
       IT, IU, I1 in EXPR; I in BUILTIN; QI in STORAGE).
   I2  index: arrays stored by rows: 3 FAILs (RES in SUBPROG, CVAL in STORAGE,
       line 22 of LISTS).
-  I3  expand: a DO stops before its last value: 43 FAILs.
+  I3  expand: a DO stops before its last value: 44 FAILs.
   I4  syntax: ** grouped from the right: 1 FAIL (IPOW, 512 for 64).
-  I5  smac1: the fixed point product in single precision: 39 FAILs.
+  I5  smac1: the fixed point product in single precision: 40 FAILs.
   I6  index: a variable that may be negative loaded straight into an index
       register: 1 FAIL (SUB in EXPR, by SUB(M+10) with M=-2).
   I7  glean: EQUIVALENCE offsets negated: the compiler refuses STORAGE's
@@ -44,13 +45,14 @@ INJECTIONS, OBSERVED 2026-12-24 (--sub, in this process only):
   I8  expand: A=B with a normalizing load: 1 FAIL (RES, the alphameric word).
   I9  expand: a-b computed as b-a when b is the harder operand: 2 FAILs (X1,
       X2, QDRTIC's roots).
-  I10 assembly: PunchC.slc's workaround off: 2 FAILs (BLOCK DATA's words).
   I11 index: a2 of an array element's argument word is a1: NOT CAUGHT by any
       check; nothing reads a2 (fortran_bss_plan.md R3a).
   I12 expand: the arithmetic IF's middle branch dropped: 1 FAIL (LP).
   I13 smac1: only $15 restored on exit: 1 FAIL (NBAD, REGCHK's count).
   I14 syntax: a card not filled out to column 72: not caught here;
       check_fortran4_reports.py catches it.
+  I15 smac1: STOP calls the good stop: 1 FAIL (CONTROL's end).
+  I16 expand: BACKSPACE calls the rewind routine: 4 FAILs (LIBRARY).
 """
 import os
 import sys

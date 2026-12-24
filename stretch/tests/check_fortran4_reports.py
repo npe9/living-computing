@@ -55,6 +55,7 @@ check_fortran4_language.py's list).  Caught:
   I14 a card not filled out to column 72 before its continuation: 1 FAIL,
       Kolmogorov (6 lines, alphameric fields that cross a card).
   I7  EQUIVALENCE offsets negated: the compiler refuses the deck.
+  I15 STOP calls the good stop: 1 FAIL, NECKLACE.
 The rest change nothing here.
 """
 import os

@@ -33,7 +33,10 @@ GREEN RUN 2026-12-24 on the functional emulator only, NOT YET RUN ON THE
 BLUESPEC MODEL: 2,785,896 instructions.
 
 INJECTIONS, OBSERVED 2026-12-24 (--sub; the numbers are
-check_fortran4_language.py's list): @@I@@
+check_fortran4_language.py's list): caught by
+  I1  truncation by one add of a zero with exponent 38: 2 FAILs (208 lines).
+  I3  a DO that stops before its last value: 3 FAILs (341 lines).
+The rest change nothing here.
 """
 import os
 import re
@@ -82,28 +85,9 @@ def close(want, got):
     return True
 
 
-def main():
-    args, fails = sys.argv[1:], []
-
-    def check(ok, what):
-        print(('PASS ' if ok else 'FAIL ') + what)
-        if not ok:
-            fails.append(what)
-    if '--sub' in args:
-        i = args.index('--sub')
-        inject(*args[i + 1:i + 4])
-    units = J.fortran4.compile_deck(read('.cards'))
-    check(len(units) == 16, '%d program units compiled' % len(units))
+def compare(check, got):
+    """The printed lines against the report's."""
     want = [l for l in read('.output') if not l.startswith('#')]
-    job = J.Job(units, cards=read('.data'), tape=read('.tape4156'), files=FILES)
-    print('LOADED: programs %d-%d, blank common %d, library routines %s'
-          % (33, job.end, job.blank, ' '.join(job.needed)))
-    job.run('StretchFortran4ChitranTb', [(J.PRINT, 17 * 400)])
-    check(job.halted and job.stop == 'no more cards', 'ran to %s (%s steps)' % (job.stop, job.steps))
-    if not job.halted:
-        print(job.out[-600:])
-        return 1
-    got = job.lines()
     check(got[-1:] == [EOF], 'the last line is the library\'s %r' % EOF)
     got = got[:-1]
     check(len(got) == len(want) + sum(OMITTED.values()), '%d lines before it, the report has %d'
@@ -125,6 +109,29 @@ def main():
           'tests agrees' % (same, len(bad)) if not bad else '%d lines differ' % len(bad))
     check(freq == FREQ_LINES, '%d lines differ in a last digit by FREQ, the pinned ones%s'
           % (len(freq), '' if freq == FREQ_LINES else ' -- %s' % sorted(freq ^ FREQ_LINES)))
+
+
+def main():
+    args, fails = sys.argv[1:], []
+
+    def check(ok, what):
+        print(('PASS ' if ok else 'FAIL ') + what)
+        if not ok:
+            fails.append(what)
+    if '--sub' in args:
+        i = args.index('--sub')
+        inject(*args[i + 1:i + 4])
+    units = J.fortran4.compile_deck(read('.cards'))
+    check(len(units) == 16, '%d program units compiled' % len(units))
+    job = J.Job(units, cards=read('.data'), tape=read('.tape4156'), files=FILES)
+    print('LOADED: programs %d-%d, blank common %d, library routines %s'
+          % (33, job.end, job.blank, ' '.join(job.needed)))
+    job.run('StretchFortran4ChitranTb', [(J.PRINT, 17 * 400)])
+    check(job.halted and job.stop == 'no more cards', 'ran to %s (%s steps)' % (job.stop, job.steps))
+    if not job.halted:
+        print(job.out[-600:])
+        return 1
+    compare(check, job.lines())
     print('%d checks failed' % len(fails) if fails else 'ALL CHECKS PASSED')
     return 1 if fails else 0
 

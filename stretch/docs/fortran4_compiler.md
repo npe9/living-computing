@@ -20,6 +20,7 @@ of it has been run on the Bluespec model.**
 | language: C22-6751's example statements, run, 8 programs | all values and printed lines as worked by hand; 131,128 instructions | `./with_emu.sh check_fortran4_language.py` |
 | five real decks (30 program units) | all compile; `strap2` gives no message; `strap_asm` gives the same words | `python3 ../tests/check_fortran4_decks.py` |
 | CHITRAN (16 units) compiled, loaded, run on its cards and tape | 324 of the report's 350 lines exactly, every FREQUENCY cell among them; the 26 others explained in §6 | `./with_emu.sh check_fortran4_chitran.py` |
+| CHITRAN loaded by `decks/bss_7030.strap` and MCP's own loader instead of the scaffold | the same printed lines | `./with_emu.sh check_fortran4_bss.py` |
 | Kolmogorov | every line but §6's list | `./with_emu.sh check_fortran4_reports.py kolmogorov` |
 | BI-CHI | the same | `./with_emu.sh check_fortran4_reports.py bichi` |
 | NECKLACE | every line to the end of the parameter block; then stops (§7) | `./with_emu.sh check_fortran4_reports.py necklace` |
@@ -126,6 +127,10 @@ marked.
 3. `XW,,2` (p.31's and App. C's form) is count 2 in `strap2` and all zero in
    `strap_asm`. The compiler writes `XW,0,2`, on which they agree.
 
+4. `decks/bss_7030.strap` lost the name that lies across two data cards when
+   a transfer vector has more than eleven, **fixed 2026-12-24**
+   (`check_fortran4_bss.py`).
+
 ## 6. The printed outputs, and what differs
 
 **CHITRAN.** 324 of 350 lines are the report's, character for character (a
@@ -172,7 +177,15 @@ the only switch set is `IOBLZ`, for NECKLACE.
 
 ## 8. The loader, and what is next
 
-`tests/fortran4_job.py` stands in for BSS and MCP and is SCAFFOLD. It reads
+There are two ways to load.
+
+`tests/check_fortran4_bss.py` takes the real path: CHITRAN's punched cards and
+the library's go through the reconstructed BSS processor, then MCP's own loader
+and resume load (IBM's code) load the job from the table BSS leaves. Around
+them the disk is core images, `$FETCH` is a stub, and the job's own MCP calls
+stop it. The library is cut into seven decks (CHOSEN).
+
+`tests/fortran4_job.py` stands in for both and is SCAFFOLD. It reads
 the punched relocatable cards, lays the programs out from 33.0 with the
 library above and the commons at the top, fills the transfer vectors, and
 turns the MCP calls into stops. Cards, tape, disk arcs and printed lines are
@@ -181,8 +194,8 @@ core images.
 Not done, in order:
 
 1. Run the four checks on the Bluespec model.
-2. Load a compiled job through `decks/bss_7030.strap` and MCP instead of the
-   scaffold.
+2. A compiled job under MCP from its TYPE card, with MCP's own `$FETCH`, disk
+   and input-output in place of the stubs.
 3. PH1 as SMAC I generators (`strap/smac.py`), then the phases as a 7030
    program (R5a-R5f).
 4. PH2-3: DO indexes in index registers. Nothing depends on it but speed.

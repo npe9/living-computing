@@ -58,6 +58,11 @@ What is checked, and how strong each oracle is:
        SLCRCOM accepted outside PUNREL (no 136)     -> R21
        commons assembled into the program's image   -> the assembly raises
      The loader run (gen_loader_deck_tb.py rel) is the end-to-end check.
+  R22-R24, what compiled FORTRAN brought up, measured 2026-12-24:
+       a CNOP that fills not an instruction         -> R22, R23
+       the rounding before a unit punched when the
+         unit starts a new card                     -> R23
+       SLC clears the common before its card goes   -> R24
   E  the MCP cards, C22-6678-1 pp.7-10 read in the ink: GO and LIM first (guide
      p.157 boxes 15-16), the IOD of p.48 reproduced with its reference number and
      exit word, a REEL as submitted, the card code by hand from App. F p.56, and

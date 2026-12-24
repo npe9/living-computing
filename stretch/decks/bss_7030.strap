@@ -874,6 +874,8 @@ SCINS   L(BU,8), SCST
         ST(BU,18), TVN
         LI(BU,18), 0
         ST(BU,18), TVK
+        LI(BU,8), 0
+        ST(BU,8), NBT
         LI(BU,8), 2
         ST(BU,8), SCST
         B, SCI3
@@ -887,7 +889,10 @@ SCI3    L(BU,24), .60($4)
         B, SCNEXT
 ! The relocatable data card (p.9 item 6; C28 p.19: count 5.2-5.11, origin
 ! 6-7, secondary count 8-9, loading base 10, data from 11.0).  Those right
-! after the first instruction card hold the vector's A8 names.
+! after the first instruction card hold the vector's A8 names.  A card has
+! 732 bits (C22-6729 p.187), eleven names and 28 bits, so a longer vector's
+! twelfth name lies on two cards: the names are taken four bits at a time
+! into NAMW, and NBT keeps the count from card to card.
 SCDAT   L(BU,8), SCST
         KI(BU,8), 2
         BAL, SCORD
@@ -907,14 +912,27 @@ SCD1    L(BU,8), SCST
         ST(BU,24), RB
         SV, $4, TMPA
         LV, $6, TMPA
-SCDL    L(BU,24), RB
-        KI(BU,24), 64
-        BAL, SCNEXT
-        -I(BU,24), 64
-        ST(BU,24), RB
-        L(BU,18), TVK
+SCDL    L(BU,18), TVK
         K(BU,18), TVN
         BZAL, SCNEXT
+        L(BU,24), RB
+        KI(BU,24), 4
+        BAL, SCNEXT
+        -I(BU,24), 4
+        ST(BU,24), RB
+        L(BU,60), NAMW+0.4
+        ST(BU,60), NAMW
+        L(BU,4), 1.56($6)
+        ST(BU,4), NAMW+0.60
+        V+, $6, K4
+        L(BU,8), NBT
+        +I(BU,8), 4
+        ST(BU,8), NBT
+        KI(BU,8), 64
+        BZAE, SCDL
+        LI(BU,8), 0
+        ST(BU,8), NBT
+        L(BU,18), TVK
         +I(BU,18), 1
         ST(BU,18), TVK
         LV, $5, T3P
@@ -928,11 +946,10 @@ SCD2    LI(BU,64), 0
         LV, $8, CURSP
         L(BU,48), 0($8)
         ST(BU,48), 0($5)         ! Fig. 3 word 1: the subprogram (C8)
-        L(BU,48), 1.56($6)
+        L(BU,48), NAMW
         ST(BU,48), 1.0($5)       ! word 2: the transfer vector entry
         V+I, $5, 3.0
         SV, $5, T3P
-        V+I, $6, 1.0
         B, SCDL
 ! A subprogram ends at the next program card or the branch card (p.7): its
 ! card count, and its size (C4), into its first entry.
@@ -1321,6 +1338,8 @@ CSIZE   DD(BU,64), 0
 CWDS    DD(BU,64), 0
 TVN     DD(BU,64), 0
 TVK     DD(BU,64), 0
+NAMW    DD(BU,64), 0             ! a transfer vector name as it is put together
+NBT     DD(BU,64), 0             ! and its bits so far
 RB      DD(BU,64), 0
 SLOTN   DD(BU,64), 0
 DADR    DD(BU,64), 0
@@ -1371,6 +1390,7 @@ K3      XW, .3
 K8      XW, .8
 K48     XW, .48
 K84     XW, 1.20                 ! a program or common card's entry, 84 bits
+K4      XW, 0.4                  ! four bits, a piece of a name
 TVSKL   B, 0                     ! C14: a transfer, B,entry;NOP
         NOP
 ! Texts, A8 (strap2/a8.py): C28 pp.22-23 as printed; the map's own.
