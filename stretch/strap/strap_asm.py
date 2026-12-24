@@ -4242,7 +4242,9 @@ def emit_statement(stmt, symtab, image):
             # The sign follows the radix, "(R)DD(B, FL, BS), +-xx..xx Sn"
             # and "(R) +-xx..xx Sn" (C28-6129 printed p.29), so a signed
             # field takes the operation's radix as an unsigned one does.
-            if rad is not None and re.match(r'[+-]?\s*\d', t):
+            # A field that opens with its point does too: "(2)DD(N),.1" was
+            # read in decimal, silently, until 2026-12-23.
+            if rad is not None and re.match(r'[+-]?\s*[\d.]', t):
                 t = "(%d)%s" % (rad, t)
             if dmode in ('B', 'BU'):
                 val = _dd_binary_mode(t, length, stmt.mods[0], dmode,
@@ -5316,6 +5318,19 @@ def _dd_decimal_value(field, lineno=None):
     return sign, v, suffix
 
 
+# The same entry under a radix entry mode, DD(N) only: no E (C28-6129 printed
+# p.29), and up to radix 16 the digits are 0-9 and A-F (C22-6729 p.110, DNUM
+# Box 19), so S and X still end them.
+_DD_N_RADIX = re.compile(
+    r'^\((\d+)\)([+-]?)([0-9A-F]*)(?:\.([0-9A-F]*))?((?:[SX][+-]?\d+)*)$')
+
+
+def _check_dd_radix(radix, field, lineno):
+    if not 2 <= radix <= 16:
+        raise AssemblerError(f"DD literal {field!r}: radix {radix} is not "
+                             f"2-16 (C28-6129 printed p.25)", lineno)
+
+
 _D96 = 96
 
 
@@ -5353,11 +5368,11 @@ def _d96_inv(b):
     return _d96_norm(1 - b[0] - 2, (1 << (_D96 - 1 + _D96 + 2)) // b[1])
 
 
-def _d96_pow10(n):
-    """MQDDPP (C22-6729 p.111): the entries 10**(2**k) by squaring, the
+def _d96_pow(radix, n):
+    """MQDDPP (C22-6729 p.111): the entries radix**(2**k) by squaring, the
     product of those n's bits select, and for n < 0 (box 12) MQ3's
     inverse of that product (box 13)."""
-    entry, out, m = _d96_of(10), _d96_of(1), abs(n)
+    entry, out, m = _d96_of(radix), _d96_of(1), abs(n)
     while m:
         if m & 1:
             out = _d96_mul(out, entry)
@@ -5367,10 +5382,10 @@ def _d96_pow10(n):
     return _d96_inv(out) if n < 0 else out
 
 
-def _dnum_96(ip, fp, ex):
-    """DNUM, C22-6729 printed pp.108-110, for a decimal DD(N) entry with
-    integer digits `ip`, fraction digits `fp` and E exponent `ex`; returns
-    (binary exponent, 48-bit fraction).
+def _dnum_96(ip, fp, ex, radix=10):
+    """DNUM, C22-6729 printed pp.108-110, for a DD(N) entry written in
+    `radix` with integer digits `ip`, fraction digits `fp` and (radix 10
+    only) E exponent `ex`; returns (binary exponent, 48-bit fraction).
 
     Read in the page images:
       p.108 box 13 "PREVIOUS RESULTS(P.R.) TIMES RADIX+NO. BECOMES NEW
@@ -5380,7 +5395,9 @@ def _dnum_96(ip, fp, ex):
             exponent -1.
       p.109 box 31 "ADD SPECIFIED EXPONENT TO RUNNING EXPONENT"; DNADJ
             box 36-38: "RAISE THE RADIX TO POWER OF EXP." (MQ4) and
-            "MULTIPLY THIS BY THE PREVIOUS RESULT" (MQ2).
+            "MULTIPLY THIS BY THE PREVIOUS RESULT" (MQ2).  Boxes 24-26:
+            a point in a radix other than 10 is adjusted by DNADJ in
+            that radix.
       p.111 box 12 "NEGATIVE EXPONENT ON THIS DD" -> box 13 "MQ3 DD
             PRECISION ARITHMETIC - INVERSION".
       Reference Manual printed p.81: "After the shift, the result
@@ -5399,16 +5416,16 @@ def _dnum_96(ip, fp, ex):
     """
     pr = None
     for d in ip + fp:
-        nd = _d96_of(int(d)) if int(d) else None
+        nd = _d96_of(int(d, 16)) if int(d, 16) else None
         if pr is None:
             pr = nd
         else:
-            pr = _d96_mul(pr, _d96_of(10))
+            pr = _d96_mul(pr, _d96_of(radix))
             if nd is not None:
                 pr = _d96_add(pr, nd)
     scale = ex - len(fp)
     if scale:
-        pr = _d96_mul(pr, _d96_pow10(scale))
+        pr = _d96_mul(pr, _d96_pow(radix, scale))
     return pr[0], pr[1] >> (_D96 - 48)
 
 
@@ -5471,10 +5488,36 @@ def _dd_normalized(field, lineno=None):
     and 3777.  No cited rule gives the printed words, so none is
     invented here and those two entries stay unassembled.
 
+    >>> A RADIX ENTRY MODE, "(8)DD(N),17" OR "DD(N),(8)17", IS TAKEN
+    (2026-12-23), THOUGH THE PAGE SAYS TWO THINGS OF IT. <<<  Printed
+    p.30 (PDF 34), "Summary of Rules for DD Statements", lists R as
+    appropriate to "B, BU, D, DU, N, U", and then notes "Use mode N
+    should have no entry mode."  The first makes it legal and the second
+    advises against it (CHOSEN reading), and STRAP II's own charts read
+    the radix whatever the use mode: MQDD Boxes 7, 14, 19 (C22-6729
+    p.98) and DNUM Boxes 2-6 and 24-26 (pp.108-109), the last for a point
+    in a radix other than 10.  Its meaning is printed p.25's: "the radix
+    in which an integer is written on the card", 2 through 16.  E is
+    refused under one, 10 included (p.29: "must be written without the
+    aid of E"); S stays octal and X decimal (p.27).
+
     Arithmetic between entries (printed p.27), the system symbols $PI
     etc. (printed p.28) and a zero entry (no listed example) are not
     implemented and are refused."""
-    dec = _dd_decimal_value(field, lineno)
+    m = _DD_N_RADIX.match("".join(field.split()).upper())
+    if m:
+        radix, sign, ip, fp, suffix = m.groups()
+        radix, ip, fp, ex = int(radix), ip or "", fp or "", 0
+        _check_dd_radix(radix, field, lineno)
+        if not ip + fp or any(int(d, 16) >= radix for d in ip + fp):
+            raise AssemblerError(f"cannot parse DD(N) literal {field!r}: not "
+                                 f"a radix-{radix} number (E is not defined "
+                                 f"under a radix, C28-6129 printed p.29)",
+                                 lineno)
+        dec = sign, int(ip + fp, radix), suffix
+    else:
+        radix = 10
+        dec = _dd_decimal_value(field, lineno)
     if dec is None:
         raise AssemblerError(f"cannot parse DD(N) literal {field!r} (only "
                              f"[sign]digits[.digits][E exp][S oct][X exp] "
@@ -5499,9 +5542,10 @@ def _dd_normalized(field, lineno=None):
     if v == 0:
         raise AssemblerError(f"DD(N) literal {field!r} is zero, which is "
                              f"not implemented (no listed example)", lineno)
-    m = _DD_DECIMAL.match("".join(field.split()).upper())
-    e, frac = _dnum_96(m.group(2) or "", m.group(3) or "",
-                       int(m.group(4)) if m.group(4) is not None else 0)
+    if not m:
+        m = _DD_DECIMAL.match("".join(field.split()).upper())
+        ip, fp, ex = m.group(2) or "", m.group(3) or "", int(m.group(4) or 0)
+    e, frac = _dnum_96(ip, fp, ex, radix)
     if not -1023 <= e <= 1023:
         raise AssemblerError(
             f"DD(N) literal {field!r} needs binary exponent {e}, outside "
@@ -5536,9 +5580,25 @@ def _dd_decimal_mode(field, length, dds_text, mode, symtab, lineno=None):
     omitted field length or byte size is FL = 64, BS = 4.
 
     So the value is read as parse_dd_literal reads a B/BU entry (an
-    integer, a radix literal, or E notation; an S or X suffix and a
-    fraction are refused there) and its decimal digits are laid out
+    integer, a radix literal, or E notation; an X suffix and a fraction
+    are refused there) and its decimal digits are laid out
     right-justified, one per byte, the sign byte last for D.
+
+    THE S SUFFIX (2026-12-23).  Every D format on printed p.30 ends in
+    "Sn", and its examples write "18E10S13" and, example b, "(2)DD(D, 20),
+    111010001101S7".  Printed p.27: the integer after S is octal and is
+    "inserted by means of a logical OR into any previously calculated sign
+    byte"; its table puts S, T, U, V at the right of a byte of 4 to 8 bits
+    and zone bits Z to their left, so S377 fills an 8-bit sign byte.  The
+    sign byte is made negative "by either a negative sign written with the
+    numeric entry or by an S-type entry", so a written "-0" is minus.
+    p.30's second D format is "+-(R) xx..xx Sn", the sign BEFORE the
+    radix, and is taken here (the host refuses it, 67; docs/NEXT.md).
+
+    DERIVED: on DU an S is ignored.  p.30 makes DU "just as in decimal
+    signed mode except for the omission of the sign byte", and S writes
+    nowhere else; p.29 says the same outright of BU.  CHOSEN, as for mode
+    B: S bits above the byte size are dropped.
 
     REFUSED, LOUD, as the host STRAP II (strap/strap2 dnum.py) refuses
     them with message 45: a byte size under 4 (p.15 says "truncation
@@ -5555,7 +5615,9 @@ def _dd_decimal_mode(field, length, dds_text, mode, symtab, lineno=None):
             f"DD({mode}) byte size {bs}: a decimal byte under four bits "
             f"is 'truncated' (C28-6129 printed p.15) by a rule the page "
             f"does not print", lineno)
-    v = parse_dd_literal(field, lineno, None)
+    entry, sbits = _dd_split_sign_byte(
+        re.sub(r'^([+-])\s*(\(\d+\))\s*(?=\w)', r'\2\1', field))
+    v = parse_dd_literal(entry, lineno, None)
     digits = str(abs(v))
     data = length if mode == 'DU' else length - bs
     if len(digits) > data // bs:
@@ -5567,12 +5629,25 @@ def _dd_decimal_mode(field, length, dds_text, mode, symtab, lineno=None):
         out = (out << bs) | int(ch)
     if mode == 'DU':
         return out
-    return (out << bs) | (0b1000 if v < 0 else 0)
+    if _DD_MINUS.match(entry):
+        sbits |= 0b1000
+    return (out << bs) | (sbits & ((1 << bs) - 1))
 
 
 # The S suffix, "Any integer that follows the S is interpreted by STRAP as an
-# octal integer" (C28-6129 printed p.27), last in a B or BU entry (p.29).
-_DD_SIGN_BYTE = re.compile(r'^(.*[0-9.])\s*S\s*([0-7][0-7\s]*)$', re.I | re.S)
+# octal integer" (C28-6129 printed p.27), last in a B, BU (p.29) or D (p.30)
+# entry.  A-F may stand before it, digits of a radix over 10.
+_DD_SIGN_BYTE = re.compile(r'^(.*[0-9A-F.])\s*S\s*([0-7][0-7\s]*)$', re.I | re.S)
+# The sign as written, not as valued: "-0" is a minus zero.
+_DD_MINUS = re.compile(r'(\(\d+\))?\s*-')
+
+
+def _dd_split_sign_byte(field):
+    """(the entry without its S suffix, the S bits or 0)."""
+    m = _DD_SIGN_BYTE.match(field)
+    if not m:
+        return field, 0
+    return m.group(1), int("".join(m.group(2).split()), 8)
 
 
 def _dd_binary_mode(field, length, dds_text, mode, symtab, lineno=None):
@@ -5599,10 +5674,7 @@ def _dd_binary_mode(field, length, dds_text, mode, symtab, lineno=None):
     "BYTE SIZE GREATER THAN 8"), a field shorter than its sign byte, and what parse_dd_literal refuses, a
     fraction among it ((Fn) is not implemented).
     """
-    sbits = 0
-    m = _DD_SIGN_BYTE.match(field)
-    if m:
-        field, sbits = m.group(1), int("".join(m.group(2).split()), 8)
+    field, sbits = _dd_split_sign_byte(field)
     v = parse_dd_literal(field, lineno, None)
     if mode == 'BU':
         return abs(v) & ((1 << length) - 1)
@@ -5614,8 +5686,7 @@ def _dd_binary_mode(field, length, dds_text, mode, symtab, lineno=None):
     if bs > length:
         raise AssemblerError(f"DD(B) field of {length} bits is smaller than "
                              f"its {bs}-bit sign byte", lineno)
-    # The sign as written, not as valued: "-0" is a minus zero.
-    if re.match(r'(\(\d+\))?\s*-', field):
+    if _DD_MINUS.match(field):
         sbits |= 1 << (min(bs, 4) - 1)
     return ((abs(v) << bs) | (sbits & ((1 << bs) - 1))) & ((1 << length) - 1)
 
@@ -5632,6 +5703,7 @@ def parse_dd_literal(field, lineno=None, mode=None):
     m = _DD_RADIX_LITERAL.match(field)
     if m:
         radix, digits = int(m.group(1)), "".join(m.group(3).split())
+        _check_dd_radix(radix, field, lineno)
         try:
             v = int(digits, radix)
         except ValueError:

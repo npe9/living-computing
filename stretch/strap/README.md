@@ -1155,6 +1155,23 @@ until one has.
       refused.  `tests/check_dd_binary_mode.py`, 45 of 45, with a sweep
       of 2,016 statements both assemblers take and none differing; eight
       injections, each caught.  No deck's image moved (914 hashed).
+    - ~~An `S` suffix refused on a D/DU entry, and a radix on `DD(N)`.~~
+      **Fixed 2026-12-23.**  C28-6129 printed p.30 (PDF 34) ends every
+      Decimal Signed format in `Sn` and writes `(2)DD(D, 20),
+      111010001101S7`; p.27: octal, ORed into the sign byte.  The same
+      page's second D format puts the sign before the radix, `-(8)17`,
+      and that is taken too.  DERIVED: DU ignores an S (p.30: DU is D
+      "except for the omission of the sign byte").  `-0` on D is now a
+      minus, as written.  For N, p.30's table lists R as appropriate and
+      its note says "Use mode N should have no entry mode": taken as
+      legal but advised against (CHOSEN), as STRAP II's charts read it
+      (C22-6729 pp.98, 108-109), a point in the radix included.  Fixed
+      with it: `(2)DD(N),.1` dropped the radix and compiled decimal .1,
+      silently; and a DD radix outside 2-16 (p.25) is refused.  E under
+      any radix stays refused (p.29).
+      `tests/check_dd_s_suffix_radix_n.py`, 58 of 58, with a sweep of
+      2,258 statements both assemblers take and none differing; fourteen
+      injections, each caught.  No deck's image moved (916 hashed).
     - ~~A blanked name breaks the moment anything follows it
       (`CB,2,K REPET.32` refused, "undefined symbol 'K'").~~
       **Fixed.** Same rule as the radix blank: C22-6729 printed p.20,

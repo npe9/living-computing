@@ -1671,8 +1671,14 @@ under STRAP II, and a sign on a `BU` entry is ignored (it gave a two's
 complement).  Rule: C28-6129 printed pp.15, 27, 29.  Record:
 `tests/check_dd_binary_mode.py`'s header and `strap/README.md` "Next
 steps" item 10.  STILL OPEN, small:
-  - strap_asm refuses an `S` suffix on a `D`/`DU` entry (p.30 example b
-    writes `S7`), and a radix entry mode on `DD(N)`; STRAP II takes both.
+  - ~~strap_asm refuses an `S` suffix on a `D`/`DU` entry and a radix
+    entry mode on `DD(N)`.~~ Fixed 2026-12-23:
+    `tests/check_dd_s_suffix_radix_n.py`'s header.
+  - The host STRAP II refuses `DD(D,16,4),-(8)17` with message 67, though
+    C28-6129 printed p.30 gives `DD(D, FL, BS), +-(R) xx..xx Sn` as a
+    format; strap_asm takes it.  C22-6729's MQDD chart (p.98 Box 7) looks
+    for the parenthesis first, so whether STRAP II itself took the printed
+    form is OPEN.
   - The host STRAP II raises a bare `ValueError` (negative shift count)
     on a `DD(B)` whose field is shorter than its byte size, or whose byte
     size is 0 with a minus; no message.  It also takes E under a radix
