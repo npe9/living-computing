@@ -1702,7 +1702,61 @@ run "An I-box index instruction behind a pending store into its index word" ./ru
 #   a column 1 comment rejected as a continuation: H2 QERR 17, MCOMNT's run
 #   (shell) QPARM off by one: MMVPT, MOUTV, compares; H4 codes 16, 21
 # Control: part H passes before and after; decks checked by cmp.
+# THE LIMITS RESOLVED and the generator origin 1000(10), 2026-12-24
+# (docs/smac_7030.md).  NOT YET RUN ON THE MODEL: everything from here to the end
+# of the SMAC checks was observed on the emulator (emu/with_emu.sh), which also
+# compiles all 78 MCP generators where the model compiles six.  Injections, in a
+# copy of the tree, observed there:
+#   MBGEN's SLC back to 0: the link refuses, "a generator starts at 0, not 1000"
+#   X1 not less 1000.0: no halt in part A
+#   a skeleton's "*" cards not seen, or their columns 2-9 substituted: FAIL C, QERR
+#     4 and its compare
+#   a comment not carried to the next "*" card: FAIL C, QERR 5 and its compare
+#   an inner macro's later cards not joined: FAIL C compare only
+#   MBSKL's limit of nine gone: FAIL H4's code 17 only
+#   MBSKL's count of "*" cards not cleared: FAIL H2 edge cases, QERR 17; this passed
+#     everything until MTWO was added for it
+#   only the first five end marks: FAIL H2 edge cases, QERR 18
+#   QNUMB without hundreds: FAIL H2 edge cases (MMANY); without its limit: H4's code
+#     22 only.  Both cases are long, so on the model they need SMAC7030_FULL=1.
+#   PUSHF saving no parameters: FAIL C compare only
+#   QPTCK without its upper digit, lower digit, length or letters: FAIL H4's QPT6,
+#     QPT0, QPT12 or SPT2 only (SPT2 was added for the last)
+#   MMVPT's N not sent through MGETL: FAIL H4's MMVPT code 15 only
+#   ERROR keeping the last code: FAIL D's p.13 (8, want 5) and H4's code 17 (14)
+#   ERROR leaving DEPTH and FP: FAIL D's p.13 compare only; this passed everything
+#     until MWRAP was added for it
+#   ERROR stopping at once: FAIL D's p.13 compare only (5 cards, want 13)
+# Control: all pass.
 run "The 7030 SMAC on the model, against smac.py" python3 check_smac7030.py
+# THE GENERATOR LIBRARIES (strap/genlib.py; C22-6728-1 pp.229-250), host only.
+# Injections in the test's header.
+run "The generator libraries and UPDATE-30's librarian" python3 check_genlib.py
+# THE 7030 SMAC FROM TSMACONE AND LSMACONE.  Injections in the shell, observed on
+# the emulator 2026-12-24:
+#   synonyms not followed: no halt in B only
+#   a ninth letter not looked at: FAIL C compare only; this passed everything until
+#     MLONGNAM was added for it
+#   the memory address not kept: FAIL B, C, D compares (core past the pool)
+#   ZTAKE never going back to record 1: FAIL A, C, E, QERR 24
+#   GETW never fetching an earlier block: FAIL A to E, QERR 24
+#   a zero length not taken as the end: no halt in F only
+#   $FETCH's END return gone: FAIL F2 only
+#   TCTLD not given the table's address: FAIL every compare, F and F2
+#   records numbered from 0: FAIL A to E
+#   NOT DETECTABLE: a block of 2,044 words for 2,045.  The block is only how much
+#     is fetched at a time.
+# Control: all pass.
+run "The 7030 SMAC, its generators from a library's type areas" python3 check_smac7030_library.py
+# SMAC TO STRAP II, against C22-6678-1 p.48's printed code.  Observed 2026-12-24 on
+# the emulator:
+#   smac_mcp's general skeleton loses its tag: FAIL A, B, undefined symbols and the
+#     rows that use them
+#   ZTAKE one record late: FAIL 63 checks, the first $RDS for $RD
+#   a copied card loses its column 1: FAIL A and B's cards, A's dropped cards, and
+#     STRAP II's messages on JOB, TYPE and SUBTYPE
+# Control: all pass.
+run "The 7030 SMAC's cards through STRAP II, against p.48's code" python3 check_smac7030_strap2.py
 
 # THE 7030 STRAP II, ON THE MODEL (decks/strap2_7030.strap, docs/strap2_7030.md),
 # assembled by the host STRAP II and loaded from its own binary deck
