@@ -1821,6 +1821,18 @@ run "The 7030 STRAP II on the model: the numeric DD's edges (a '(' after a datum
 # instructions for main12, 0.93M for pass1.
 run "The 7030 STRAP II on the model: the rest of chart AE's routes, MIBA, MBSPEC, TAILOR, the error message routine and PASS1 (INTOUT, END, \$00), against the pages (steps 4d, 4b-iv, 4e)" python3 check_strap2_7030_main12.py
 run "The 7030 STRAP II on the model: whole decks through its Pass 1 (C22-6678-1 p.48 first), units and symbol table against the host Pass 1's (the acceptance for Pass 1)" python3 check_strap2_7030_pass1.py
+# THE 7030 STRAP II'S PASS 2 (decks/strap2_7030_pass2.strap, sections A2 and
+# 2 of C22-6729 p.174; docs/strap2_7030_pass2.md).  The file is not a whole
+# deck: check_strap2_7030_p2_lib.py joins it to sections 0 and A0 and the
+# operation tables of strap2_7030.strap, and checks the join.  Pass 1 is the
+# HOST's, its symbol table and units written out in the 7030's formats, so
+# these do not wait for the 7030 Pass 1.  Written and passed on the emulator
+# (stretch/emu); not yet run on the Bluespec model.
+run "The 7030 STRAP II's Pass 2: the join of its text with sections 0, A0 and the tables" python3 check_strap2_7030_p2_lib.py
+run "The 7030 STRAP II's Pass 2: VALUE (C22-6729 pp.54-60), every coded expression of a deck in four states of the symbol table against the host's (step 5)" python3 check_strap2_7030_p2_value.py
+run "The 7030 STRAP II's Pass 2: UITER, Pass 2a and Pass 2b (DECODE, INSERT, the DD's), against the host phase by phase: table, counters, flags, binary, messages (steps 5-6)" python3 check_strap2_7030_p2_passes.py
+run "The 7030 STRAP II's Pass 2: the binary cards (origin, flow, branch and full cards, every punch pseudo-op), every column against the host's (step 6)" python3 check_strap2_7030_p2_punch.py
+run "The 7030 STRAP II's Pass 2 on whole decks: C22-6678-1 p.48 against IBM's printed machine code, and three decks against the host (step 6)" python3 check_strap2_7030_p2_decks.py
 run "STRAP II mnemonics: IBM's printed operation set (C28-6129 Apps. A, C; N28-1081; the guide's App. B) against the host table, both ways" python3 check_strap2_mnemonics.py
 run "STRAP II takes IBM's spellings (*A+, +NMG, CBZR, SU, xxxSEOP, -A, NOPRINT; App. C pp.47-53, N28-1081) and FP \"-\" keeps its sign" python3 check_ibm_spellings.py
 run "An op and a dds that disagree are refused, not guessed (C28-6129 printed p.7, \"the operation overrules\")" python3 check_op_dds_overrule.py
