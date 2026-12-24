@@ -5530,6 +5530,7 @@ run "MCP printed p.98 -- the SYN cards, 18 rows bit-exact" python3 verify_mcp_bo
 # way -- p.39 only BRANCHES on them, and a branch never uses a
 # length.  And it retires p.71's note that DFREE is "not defined
 # anywhere this project has read": line 27 is that card.
+
 run "EKJ vs UNRJ -- no channel and no unit are different rejects" ./run_program.sh ../decks/io_exchange_reject.strap StretchIoRejectTb \
     "PC=2070" \
     "unrj_for_installed_channel_with_no_unit:1056=1" \
@@ -13845,6 +13846,36 @@ run "EX: the EXE rule over a BRANCH ON INDICATOR subject, including its clear" .
 # suppresses the branch but merges o.ind, so the clear lands, and the
 # program halts.  If p.92 is ever transcribed and disagrees, this is
 # the test that will fail rather than a comment nobody reads.
+
+# A Class S alert during a subject; p.51 item d; IF beside EXE (pp.50-53,
+# PDF 53-56).
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   EXE alone, no AD / IF beside it   -> ri0, ri2
+#   the SIC address not examined      -> rn0, ri0, CYCLES, MEMREADS
+#   the refill address's DF dropped   -> ri0
+#   protected AND void raises AD, not IF (p.51 item d) -> rn6, ri7
+#   an EXIC subject's IF does not stop it -> x10
+#   IF stops the subject with its mask zero too -> rn / rr / ri 7-10, psi11,
+#     t0, CYCLES, MEMREADS, PC
+#   USA's limit at 20 clocks          -> rn5, psi6b, CYCLES, MEMREADS
+#   an EX subject's IF not stopped before the fetch -> MEMREADS 270 alone
+run "EX/EXIC: A CLASS S ALERT DURING THE SUBJECT, AND THE ALERTS BESIDE EXE (Ref. Man. pp.50-53)" ./run_program.sh ../decks/ex_subject_alerts.strap StretchExAlertTb \
+    "PC=4299" "CYCLES=4062+-0" "MEMREADS=269" \
+    "rn0:3344=0x4000000000000" "rr0:3356=0x213800000000000" "ri0:3368=0x2c0000009000" \
+    "rn1:3345=0x5000000000000" "rr1:3357=0x214000000000000" "ri1:3369=0x9000" \
+    "rn2:3346=0x4800000000000" "rr2:3358=0x214800000000000" "ri2:3370=0x40000009000" \
+    "rn3:3347=0x5400000000000" "rr3:3359=0x215000000000000" "ri3:3371=0x9000" \
+    "rn4:3348=0x5400000000000" "rr4:3360=0x215800000000000" "ri4:3372=0x9000" \
+    "rn5:3349=0x5400000000000" "rr5:3361=0x216000000000000" "ri5:3373=0x9000" \
+    "rn6:3350=0x5400000000000" "rr6:3362=0x216800000000000" "ri6:3374=0x9000" \
+    "rn7:3351=0x4000000000000" "rr7:3363=0x217800000000000" "ri7:3375=0x40000009000" \
+    "rn8:3352=0x4000000000000" "rr8:3364=0x218000000000000" "ri8:3376=0x9000" \
+    "rn9:3353=0x4000000000000" "rr9:3365=0x218800000000000" "ri9:3377=0x9000" \
+    "rn10:3354=0x4c00000000000" "rr10:3366=0x219000000000000" "ri10:3378=0x9000" \
+    "rn11:3355=0x0" "rr11:3367=0x0" "ri11:3379=0x0" \
+    "psi5:3329=0x5fff600000000000" "psi6a:3330=0x352200000000000" "psi6b:3331=0x5fff600000000000" \
+    "psi10:3332=0x6020000000000000" "psi11:3333=0x352800000000000" "x10:26=0" \
+    "t0:98295=1" "t1:98296=0xaaaaaaaaaaaaaaaa"
 
 run "EX: the subject location's address alarm, and p.50's below-32 carve-out" ./run_program.sh ../decks/ex_monitor.strap StretchExMonTb \
     "PC=6705" "MARKP:3392=0" "MARKB:3393=0" "MARKC:3394=0" "MARKD:3395=0"
