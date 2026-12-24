@@ -168,7 +168,7 @@ Time per section: median 16 to 24 ms, nearly all of it assembling (on a shared
 `run_ja_bm6a.sh PASS`, is 1.7 million instructions and takes about half a
 second.
 
-`./bench_sweep.py`, the 130 other sections that simulate, 2026-12-24: 111 pass
+`./bench_sweep.py`, the 152 other sections that simulate, 2026-12-24: 133 pass
 (21 of them with something SKIPPED) and 19 are UNSUPPORTED. No check that was
 made failed. Wall time is on the same machine with six agents at
 work (load 8 to 15), and is nearly all Python: assembling and merging MCP's
@@ -230,7 +230,7 @@ revert:
 | 13 | the left-zeros count is one too many | 7 | VflSecondIdx P17Card P17Chan ConnCnt VflCrossSpecial VflWord7Store BuchB5 |
 | 14 | `BEW` never waits for an interruption | 1 | BewWait |
 
-Numbers 15 to 23 are judged by `run_ipl_test.sh`, `check_tape_reels.py`,
+Numbers 15 to 24 are judged by `run_ipl_test.sh`, `check_tape_reels.py`,
 `run_tape_test.sh`, `run_mcp_start_test.sh` and `check_jobs.py` instead of the
 sweep. Observed 2026-12-24 (failing checks in each):
 
@@ -244,7 +244,12 @@ sweep. Observed 2026-12-24 (failing checks in each):
 | 20 | a WRITE ends one word further, not two | | | 2 | 8 | 19 |
 | 21 | the end of the medium is not reported | | | 2 | 5 | 19 |
 | 22 | the operator's channel signal is lost | | | | | 19 |
-| 23 | a card is read twice | | | | | 6 |
+| 24 | a card is read twice | | | | | 11 |
+
+Run again with the FORTRAN jobs and Example 4 in the checks, 2026-12-24: all 24
+caught. Number 23 is now a rewound unit that never signals, which only
+`check_fortran_jobs.py chitran` catches (5 FAIL). The table's other rows are the
+earlier run's.
 
 (19 in the last column is every check: MCP or its jobs did not run.) An
 earlier number 14, dropping only the "status is waiting" half of the test that
