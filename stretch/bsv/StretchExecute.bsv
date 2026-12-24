@@ -7380,6 +7380,7 @@ function ActionValue#(IoOutcome)
         // CHANNEL BUSY REJECT: see busyRejects.  After UNRJ, because only
         // the reject of highest priority is given (printed p.112).
         ind = setBit(ind, ind_CBJ, 1);
+        $display("StretchCore: channel busy reject, channel %0d", chAddr);
       end else begin
         // Address Invalid (AD) for an out-of-range control-word
         // address (p.111-112) is NOT checked here, consistent with

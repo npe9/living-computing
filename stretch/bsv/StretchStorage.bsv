@@ -481,8 +481,7 @@ module mkStretchStorage(StretchStorage);
   PulseWire oscPulse <- mkPulseWireOR; // the oscillator fired this clock
   PulseWire tsFired  <- mkPulseWire;   // ... and the timer went 1 -> 0
   Reg#(Word64) interruptionAddress   <- mkConfigReg(0); // addr 2 (ConfigReg: intDueCalc)
-  Reg#(Word64) boundaryReg           <- mkConfigReg(0); // addr 3 (ConfigReg: rl_fetch_alert's condition
-                                                        // reads it; with mkReg the smoke test's setup is G0004)
+  Reg#(Word64) boundaryReg           <- mkReg(0); // addr 3
   // See the interruptDue() comment in the interface above.
   Reg#(Maybe#(Tuple2#(Bit#(6), WordAddr))) intDueReg <- mkReg(tagged Invalid);
   Reg#(Maybe#(Tuple2#(Bit#(6), WordAddr))) intAnyReg <- mkReg(tagged Invalid);

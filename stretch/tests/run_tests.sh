@@ -5540,7 +5540,8 @@ run "MCP printed p.98 -- the SYN cards, 18 rows bit-exact" python3 verify_mcp_bo
 # CHANNEL BUSY REJECT, 2026-12-24 (fidelity_plan.md A13; Ref. Manual p.118,
 # PDF 121; Figure 40).  Values derived before the run.
 # INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
-#   CBJ off -> c0, c1, x0, x1, b1, s1-s4, s7 (and CYCLES, MEMREADS)
+#   (observed before the CYCLES and MEMREADS pins were added)
+#   CBJ off -> c0, c1, x0, x1, b1, s1-s4, s7
 #   RELEASE SEOP leaves the EOP on (the model before) -> c1, b0, b1, s10
 #   RELEASE and COPY CONTROL WORD rejected too -> c0, c1, b0, b1, s5, s6, s8,
 #     s9, s10

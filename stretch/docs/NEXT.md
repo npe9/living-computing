@@ -5235,6 +5235,11 @@ INDIRECT AND COUNT operations WHEN THIS LOCATION IS IN MAIN
 STORAGE"* — so for `EXIC` `ifViolates`' `a >= 32` guard is p.32's own
 wording, not a different rule that agrees numerically.
 
+**ALL OF THE FOLLOWING WAS BUILT 2026-12-24** (`fidelity_plan.md` A13 has
+the status table): USA, p.50's two exceptions, a Class S alert during a
+subject, and EXIC's p.51 item (d). The two lists below are the state
+before it.
+
 **WHAT `EX` DELIBERATELY DOES NOT DO**, each a bounded negative rather
 than a guess:
 * **`USA`** (p.45 item 17), the one-millisecond timeout — "the
