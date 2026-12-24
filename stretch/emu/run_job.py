@@ -4,8 +4,8 @@
     ./run_job.py [--job NAME] CARDS ...          e.g. jobs/hello.strap
     ./run_job.py --boot                          boot MCP, show the console
 
-A DEVELOPMENT AID, NOT A VERDICT: README.md.  MCP is IBM's code (printed
-pp.1-445 as transcribed in decks/); it is loaded from a system tape built by
+A DEVELOPMENT AID, NOT A VERDICT: README.md.  MCP is IBM's code (the
+March 1963 listing as transcribed in decks/); it is loaded from a system tape built by
 tests/gen_mcp_boot_tb.py (the suite's own bench for the bypass-mode start) and
 runs IPL here, and the machine is saved where MCP waits for a job card.  Later
 runs start from that saved state, until the emulator, the assembler, a page or
@@ -63,6 +63,11 @@ BLANK = 8 << 18             # bytes of a blank output reel, CHOSEN
 ZJOBC1 = 0o020416 * 2 + 1   # p.391 l.37: job control polls for a job card
 KCHOPN = 0o221041 * 2       # p.180 l.2: K NO GO waits for a unit
 VWAIT = 0o224526 * 2 + 1    # the input program waits for the card reader
+
+
+def bad(why):
+    print("run_job.py: " + why, file=sys.stderr)
+    raise SystemExit(2)
 
 
 def setup():
@@ -163,7 +168,7 @@ def control_card(line):
 def text_card(line):
     import cards
     if len(line) > 80:
-        raise SystemExit(f"run_job.py: a card of {len(line)} columns: {line!r}")
+        bad(f"a card of {len(line)} columns: {line!r}")
     if re.match(r"B\s+\S", line):
         line = control_card(line)
     return list(cards.card_words(line))
@@ -176,6 +181,13 @@ def pack(cols):
     return [bits >> 64 * (14 - i) & (1 << 64) - 1 for i in range(15)]
 
 
+def unpack(words):
+    bits = 0
+    for w in words:
+        bits = bits << 64 | w
+    return [bits >> 12 * (79 - i) & 0o7777 for i in range(80)]
+
+
 def strap_cards(path):
     setup()
     from strap2 import compile_cards, StrapError
@@ -186,9 +198,9 @@ def strap_cards(path):
     try:
         p2 = compile_cards(deck_cards(src))
     except (StrapError, AssemblerError) as e:
-        raise SystemExit(f"run_job.py: {path}: {e}")
+        bad(f"{path}: {e}")
     if p2.msg.items or p2.punch.unwritten:
-        raise SystemExit(f"run_job.py: {path}: {p2.punch.unwritten or p2.msg.items[:5]}")
+        bad(f"{path}: {p2.punch.unwritten or p2.msg.items[:5]}")
     out = []
     for (how, c), cols in zip(p2.punch.deck(), p2.punch.deck_images()):
         out.append(text_card(c.rstrip()) if how == "text" else pack(cols))
@@ -196,13 +208,15 @@ def strap_cards(path):
 
 
 def read_cards(path):
+    if not os.path.exists(path):
+        bad(f"no file {path}")
     if path.endswith(".strap"):
         return strap_cards(path)
     if path.endswith(".bin"):
         with open(path, "rb") as fh:
             b = fh.read()
         if len(b) % 120:
-            raise SystemExit(f"run_job.py: {path} is not a whole number of 15-word cards")
+            bad(f"{path} is not a whole number of 15-word cards")
         w = [int.from_bytes(b[i:i + 8], "big") for i in range(0, len(b), 8)]
         return [w[i:i + 15] for i in range(0, len(w), 15)]
     setup()
@@ -285,7 +299,7 @@ def run(state, log, cards, tapes, cap, trace, raw):
         fh.write("".join("%016x\n" % v for c in cards for v in c))
     with open(t("blank"), "wb") as fh:
         fh.write(bytes(BLANK))
-    mounts, spent, at, fed = [], 0, ZJOBC1, False
+    mounts, spent, at, fed, start = [], 0, ZJOBC1, False, len(log)
     head, env = ["tapeready 0"], {}
     while True:
         # What the operator does now, at the place where MCP waits.
@@ -308,9 +322,16 @@ def run(state, log, cards, tapes, cap, trace, raw):
             print(f"OPERATOR (ours): reel {reel} mounted on channel 34 unit {unit}, ready", flush=True)
         else:
             why = {ZJOBC1: "", VWAIT: "MCP waits for more cards"}[at]
+            typed = console(log[start:])
+            told = sum(bool(re.search(r"\d\d:\d\d:\d\d$", l)) for l in typed)
+            jobs = sum(bool(re.match(r"B +JOB,", punched(unpack(c)) or "")) for c in cards)
+            if any("REJECTED" in l for l in typed):
+                why = "MCP rejected a job (see the console)"
+            elif told != jobs or not jobs:
+                why = why or f"MCP announced {told} jobs for the {jobs} JOB cards in the deck"
             return why, log, tmp, mounts
         here = lambda hw: 40 if hw != VWAIT else 1
-        text = ["host", "log", "waitio", f"timer {TIMER}", f"loadstate {state}", f"cap {cap - spent}"] + head
+        text = ["host", "log", "pctrail", "waitio", f"timer {TIMER}", f"loadstate {state}", f"cap {cap - spent}"] + head
         text += [f"stopat {hw} {here(hw)}" for hw in (ZJOBC1, KCHOPN, VWAIT)]
         text += [f"savestate {t('state')}"] + [f"savereel {u} {t('reel' + u)}" for _r, u in mounts]
         code, out = emulate("\n".join(text) + "\n", env, trace)
@@ -319,13 +340,13 @@ def run(state, log, cards, tapes, cap, trace, raw):
         log += out
         for line in console(out):
             print("CONSOLE  " + line, flush=True)
-        m = re.search(r"^stretch-emu: (\d+) instructions", out, re.M)
-        spent += int(m[1]) if m else 0
+        m = re.search(r"^PC TRAIL: .* after (\d+) steps", out, re.M)
+        spent += int(m[1])
         state, head, env = t("state"), [], {}
         m = re.search(r"^STOPPED DELIBERATELY at half-word (\d+)", out, re.M)
         if not m:
             m = re.search(r"^FAIL: (.*)|^(HALTED at .*)", out, re.M)
-            return ("the machine " + m[2] if m[2] else m[1]), log, tmp, mounts
+            return ("the machine " + m[2] if m[2] else m[1].split(" -- ")[0]), log, tmp, mounts
         at = int(m[1])
 
 
@@ -394,7 +415,7 @@ def main():
             fh.write(b"".join(v.to_bytes(8, "big") for c in deck for v in pack(c)))
     if a.save:
         os.replace(os.path.join(tmp.name, "state"), a.save)
-    n = sum(int(x) for x in re.findall(r"^stretch-emu: (\d+) instructions", log, re.M)[1:])
+    n = sum(int(x) for x in re.findall(r"^PC TRAIL: .* after (\d+) steps", log, re.M)[1:])
     print(f"{why or 'MCP has taken the deck and waits for the next job'} "
           f"({n} instructions, {time.time() - t0:.1f} s; no time is modelled)")
     return 1 if why else 0

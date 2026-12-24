@@ -32,7 +32,7 @@ BUGS = [
     ("the upper boundary is inside the protected area", "machine.rs", "a >= lower && a < upper", "a >= lower && a <= upper"),
     ("a program store into word 4 keeps its data", "machine.rs", "4 => self.r[4] = 0,", "4 => self.r[4] = v,"),
     ("the left-zeros count is one too many", "exec.rs", "(width - (128 - val.leading_zeros())) as u8", "(width + 1 - (128 - val.leading_zeros())) as u8"),
-    ("a waiting machine is not woken by a status report", "machine.rs", "(due != 0 || self.io.status_waiting())", "due != 0"),
+    ("BEW never waits for an interruption", "machine.rs", "if halted && !(self.wait_io", "if halted && !(false && self.wait_io"),
 ]
 # The same for the machine MCP needs: each of these is judged by CHECKS, not
 # by the sweep.
