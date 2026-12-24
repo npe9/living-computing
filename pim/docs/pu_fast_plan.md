@@ -773,6 +773,12 @@ suite at the end.
   stop (I 98.3% hits, D reads 93.4%). Main memory behind it is still the C
   store. Next: the PU pipeline, D/A/R/S/E at one microinstruction a 65 ns
   cycle (owner, 2026-12-20).
+- Status (2026-12-24, F5 pipeline second step, `ref/pu/readme/f5_pipeline.md`):
+  the PU in stages since 2026-12-22 (E a microinstruction a cycle, D ahead);
+  now R and S overlap E behind an interlock on the registers and cells they
+  read (thesis p. 127's interlock flags, LKF not decoded) and rf_lock. The
+  boot to `Shell>> ` equal at every checkpoint and the stop, 2.169 Bluesim
+  cycles a microinstruction (2.456 before; 8.54 on the F5 CU alone).
 
 **F6. U5, the same method for the PSI-III.**
 - The higher-level model is `psi/`'s KL0 machine.

@@ -114,7 +114,11 @@ INJECT = {
 UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 'cu_stack_part_off',
             # F5 pipeline: no E write met a cell D had read ahead, on the 52 stretches
             # (f5_pipeline.md "Injections")
-            'pipe_d_snoop_off'}
+            'pipe_d_snoop_off',
+            # F5 pipeline second step: no E write met the two cells of a bundle R / S
+            # held, on the 52 (as pipe_d_snoop_off; the whole boot's 0 I lines dropped
+            # by D writes says the same)
+            'pipe_rs_cells_off'}
 
 # F5 pipeline (ref/pu/readme/f5_pipeline.md "Injections"): each a list of
 # (file, old, new) edits.  Those in PIPE_TIMING change cycles, not values:
