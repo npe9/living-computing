@@ -1,0 +1,75 @@
+! A NORMALIZED DIVIDE DOUBLE NORMALIZES THE REMAINDER, however many leading
+! zeros it has.  docs/model_vs_manual.md, 4.  Reference Manual printed p.100:
+! "When normalized operation is specified, the remainder is normalized and
+! placed in RM bit positions 0-59", and "Normalization, if specified, occurs.
+! If the final remainder exponent has a generated EF of 1 and ES of 1, the
+! remainder underflow indicator (RU) is turned on" (pp.100-101).  Figure 30
+! (p.101), example 3, shows a normalization by three places: remainder
+! -2.000L unnormalized, -5.100 normalized.
+!     1  (.01 + 2**-95) / .1, N: the quotient overflow case.  Quotient .1;
+!        the remainder is 2**-95, exponent -94, fraction .1
+!     2  (.1001 + 2**-90) / .11, N: quotient .11, remainder 2**-90:
+!        exponent -89, fraction .1
+!     3  the control, 2 with U: exponent -48 and 41 leading zeros
+!     4  2 with the dividend's exponent -950: the remainder exponent is -998
+!        before normalization, -1039 after it, so RU comes on
+! Q is the quotient, R the remainder register, U the indicator RU.
+! FAILS ON THE BLUESPEC MODEL AND ON THE EMULATOR'S DEFAULT (which follows
+! it) AS OF 2026-12-24, passes with the emulator's --manual.  NOT registered
+! in tests/run_tests.sh: it is the acceptance test for the fix.  The command
+! line is in docs/model_vs_manual.md.  Hand-written, not IBM's code; every
+! expected value is worked from the page quoted.
+        SLC, (8)4100.0
+START   Z,   $SB
+        TI,  2, AL, $L
+        BRUZ, $+.32
+        D/(N), DV1
+        TI,  1, $L, Q1
+        TI,  1, $RM, R1
+        L(BU,1), $RU
+        ST(BU,64), U1
+        TI,  2, BL, $L
+        BRUZ, $+.32
+        D/(N), DV3
+        TI,  1, $L, Q2
+        TI,  1, $RM, R2
+        L(BU,1), $RU
+        ST(BU,64), U2
+        TI,  2, BL, $L
+        BRUZ, $+.32
+        D/(U), DV3
+        TI,  1, $L, Q3
+        TI,  1, $RM, R3
+        L(BU,1), $RU
+        ST(BU,64), U3
+        TI,  2, CL, $L
+        BRUZ, $+.32
+        D/(N), DV3
+        TI,  1, $L, Q4
+        TI,  1, $RM, R4
+        L(BU,1), $RU
+        ST(BU,64), U4
+PASS    BEW, $
+        SLC, (8)4200.0
+AL      DD(BU,64,8), (8)0000040000000000000000
+        DD(BU,64,8), (8)0000000000000010000000
+BL      DD(BU,64,8), (8)0000110000000000000000
+        DD(BU,64,8), (8)0000000000000400000000
+CL      DD(BU,64,8), (8)0733310000000000000000
+        DD(BU,64,8), (8)0000000000000400000000
+DV1     DD(BU,64,8), (8)0000100000000000000000      ! .1
+DV3     DD(BU,64,8), (8)0000140000000000000000      ! .11
+        SLC, (8)4300.0
+Q1      DD(BU,64,8), 0
+R1      DD(BU,64,8), 0
+U1      DD(BU,64,8), 0
+Q2      DD(BU,64,8), 0
+R2      DD(BU,64,8), 0
+U2      DD(BU,64,8), 0
+Q3      DD(BU,64,8), 0
+R3      DD(BU,64,8), 0
+U3      DD(BU,64,8), 0
+Q4      DD(BU,64,8), 0
+R4      DD(BU,64,8), 0
+U4      DD(BU,64,8), 0
+        END, START

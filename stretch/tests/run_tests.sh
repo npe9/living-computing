@@ -11879,6 +11879,58 @@ run "FP compare block (jb_af1c F202G KR range, encoding)" python3 verify_fp_comp
 run "FP compare block (jb_af1c F202G KR range on the model)" ./run_program.sh ../decks/fp_compare_f202g.strap StretchFpCmpGTb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202g.strap").read()).symtab["PASS"]//32)')"
 
+# -- 1i'''a. THE REST OF jb_af1c's LOAD, ADD, COMPARE AND STORE TESTS
+# (PDF pp.8-53): F200, F201, F202A-F whole, F202G1-10, F202H-K, F203, F204A
+# and F211A5-6, 2,183 half-word or full-word rows, all bit-exact against the printed code.  The
+# routines run into one another as in the listing, through a stand-in for
+# SSIP's SSW return.  F202G1-10 IS AN ENCODING CHECK ONLY: its G7 is IBM's own
+# test that KR turns AH OFF when the accumulator is low (Reference Manual
+# printed p.92), which the model does not do, so the run fails until that is
+# fixed (docs/model_vs_manual.md 1).  Passed on the functional emulator
+# (stretch/emu) 2026-12-24, not yet run on the Bluespec model.  INJECTION
+# RECORD: the verify scripts' headers.
+run "FP load test jb_af1c F200 (encoding)" python3 verify_fp_load_f200_listing.py
+run "FP load test jb_af1c F200 (on the model)" ./run_program.sh ../decks/fp_load_f200.strap StretchFpLoadF200Tb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_load_f200.strap").read()).symtab["PASS"]//32)')"
+run "FP add arithmetic, ranges and signs jb_af1c F201A-B (encoding)" python3 verify_fp_add_f201a_b_listing.py
+run "FP add arithmetic, ranges and signs jb_af1c F201A-B (on the model)" ./run_program.sh ../decks/fp_add_f201a_b.strap StretchFpAddABTb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_add_f201a_b.strap").read()).symtab["PASS"]//32)')"
+run "FP compare tests jb_af1c F202A-F (encoding)" python3 verify_fp_compare_f202a_f_listing.py
+run "FP compare tests jb_af1c F202A-F (on the model)" ./run_program.sh ../decks/fp_compare_f202a_f.strap StretchFpCmpAFTb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202a_f.strap").read()).symtab["PASS"]//32)')"
+run "FP compare for range jb_af1c F202G1-10 (encoding; the run awaits the KR fix)" python3 verify_fp_compare_f202g1_10_listing.py
+run "FP compare for range tests jb_af1c F202H-K (encoding)" python3 verify_fp_compare_f202h_k_listing.py
+run "FP compare for range tests jb_af1c F202H-K (on the model)" ./run_program.sh ../decks/fp_compare_f202h_k.strap StretchFpCmpHKTb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202h_k.strap").read()).symtab["PASS"]//32)')"
+run "FP add registers, indicators and zero sums jb_af1c F201C-E (encoding)" python3 verify_fp_add_f201c_e_listing.py
+run "FP add registers, indicators and zero sums jb_af1c F201C-E (on the model)" ./run_program.sh ../decks/fp_add_f201c_e.strap StretchFpAddCETb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_add_f201c_e.strap").read()).symtab["PASS"]//32)')"
+# F204A whole is an encoding check only too: A9 wants the ACCUMULATOR operand
+# stored when both are XFN with equal exponents (p.87), and the model stores the
+# other (docs/model_vs_manual.md 12).
+run "FP add to memory, the nine pairs of ranges, jb_af1c F204A (encoding; the run awaits the tie fix)" python3 verify_fp_arith_f204a1_9_listing.py
+run "FP store low order, negative exponents, jb_af1c F211A5-6 (encoding)" python3 verify_fp_arith_f211a5_6_listing.py
+run "FP store low order, negative exponents, jb_af1c F211A5-6 (on the model)" ./run_program.sh ../decks/fp_arith_f211a5_6.strap StretchFpSloA56Tb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_arith_f211a5_6.strap").read()).symtab["PASS"]//32)')"
+run "FP store test jb_af1c F203 (encoding)" python3 verify_fp_store_f203_listing.py
+run "FP store test jb_af1c F203 (on the model)" ./run_program.sh ../decks/fp_store_f203.strap StretchFpStoreTb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_store_f203.strap").read()).symtab["PASS"]//32)')"
+
+# jb_af1c's RANDOM SQUARE ROOT TEST (PDF pp.281-282): the FP box's SRT against
+# a root taken with VFL subtraction, and against Python's.  40 of its 64,000
+# passes: at pass 5945 the exponent is minus zero and the model is wrong
+# (docs/model_vs_manual.md 13).  With that fixed, `ALL` agrees on the emulator;
+# not yet run on the Bluespec model.  INJECTION RECORD: the test's header.
+run "FP random square roots jb_af1c pp.281-282 (encoding)" python3 verify_fp_srt_random_listing.py
+run "FP random square roots jb_af1c pp.281-282, 40 passes" python3 check_fp_srt_random.py
+
+# jb_af1c F304's RANDOM MULTIPLY TEST (PDF pp.261-263): D*(U), all 96 bits,
+# against shift-and-add in VFL, and against Python's product.  40 of its 64,000
+# passes; `ALL` agrees on the emulator.  Not yet run on the Bluespec model.
+# INJECTION RECORD: the test's header.
+run "FP random products jb_af1c F304 pp.261-263 (encoding)" python3 verify_fp_mul_random_listing.py
+run "FP random products jb_af1c F304 pp.261-263, 40 passes" python3 check_fp_mul_random.py
+
 # -- 1i''''. FP Add-to-Memory arithmetic checks (jb_af1c F204A1-3, p.53):
 # ENCODING only. The transcription assembles bit-for-bit against the
 # page (M+, CT0110, VFL BU load/store). The model run reaches PASS but
@@ -13470,6 +13522,25 @@ run "IBOX-5 routine 1260 TEST 2 IA bits 0-17 hold a one, ON THE MODEL (I6041)" .
     PC=1410 "SEN:712=0" "IA:2=0x400000000000" \
     "X1:addrIndex(1)=0x4800000000000" "X2:addrIndex(2)=0x6c00000000000" \
     "X3:addrIndex(3)=0x400000000000" STEPS=2000000 CYCLES=2094+-0
+
+# ---- jb_ax5b routine 1260, TEST 3 (2026-12-24) ----
+# "CHECK THE ABILITY TO INTERRUPT" (PDF pp.24-25): IBM's own test of when an
+# interruption is taken: enabled with indicator and mask on, and not with the
+# system disabled, the indicator off or the mask off.  Passed on the functional
+# emulator, not yet run on the Bluespec model, so no CYCLES is pinned.
+# INJECTION RECORD: the verify script's header.
+run "IBOX-5 routine 1260 TEST 3 (interruption), bit-exact (jb_ax5b PDF pp.24-25)" python3 verify_ax5b_160_test3_interrupt_listing.py
+run "IBOX-5 routine 1260 TEST 3 when the system interrupts, ON THE MODEL (I6033)" ./run_program.sh ../decks/ax5b_160_test3_interrupt.strap StretchAx5b160T3Tb \
+    PC=1410 "SEN:712=0" "I6035:6562=0x0670a4000669c301" "MASK:12=0xfffff00000000000" STEPS=2000000
+
+# ---- jb_ax5b routine 1260, TEST 4 (2026-12-24) ----
+# A one, then a zero, in every indicator a program can store (20-63), PDF
+# pp.26-37; 26 and 27, which no index field reaches, by executing what comes
+# back.  Passed on the functional emulator, not yet run on the Bluespec model,
+# so no CYCLES is pinned.  INJECTION RECORD: the verify script's header.
+run "IBOX-5 routine 1260 TEST 4 (indicator bits), bit-exact (jb_ax5b PDF pp.26-37)" python3 verify_ax5b_160_test4_indicators_listing.py
+run "IBOX-5 routine 1260 TEST 4 indicators 20-63 set and cleared, ON THE MODEL (I6044)" ./run_program.sh ../decks/ax5b_160_test4_indicators.strap StretchAx5b160T4Tb \
+    PC=1410 "SEN:712=0" "I60DMP:9921=0xffffff8000000000" "MASK:12=0xfffff00000000000" STEPS=2000000
 
 # ---- THE IA REGISTER IS 18 BITS (2026-11-19) ----
 # Reference Manual printed p.35 (PDF p.38): "Bits 0-17 of location 2 form

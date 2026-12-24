@@ -1,0 +1,255 @@
+! IBM 7030 I-Box 5 (docs/jb_ax5b_ibox-5.pdf), routine 1260, TEST 3, "CHECK
+! THE ABILITY TO INTERRUPT" (PDF pp.24-25), octal 014626.00-014707.40,
+! verbatim.  IBM's own statement of when the machine interrupts.  It fills all
+! 64 words of the interruption table with BD,I6035, points IA at it with SVA,
+! and asks for:
+!   1  mask and indicators ones, system enabled: an interruption (I6035)
+!   2  the same, system disabled for 256 counts: none (I6036)
+!   3  indicators 0-19 turned off by the subroutine I60S1 and 20-63 by a
+!      store of zeros, and then read back as zero
+!   4  indicators zero, mask ones, enabled: none (I6037)
+!   5  indicators 20-63 ones, mask 20-63 zero, enabled: none (I6039)
+! Between the parts it re-aims the one entry BD with SVA.  I60IT is a DR in
+! the listing; I60S1, I60K5, I60XW1 and the pool words are other pages' rows,
+! verified with the decks that carry them.
+!
+! SSW (1301) is the PASS halt, SERS (1304) the FAIL halt, SEN (1310) holds the
+! failing test's return address.
+!
+! Observed on the functional emulator, default and --manual: halts at SSW with
+! SEN zero and I6035 aimed at I6039, the last part's.  Not yet run on the
+! Bluespec model.  The four rows after the exit, 014706.00-014707.40, do not
+! run.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1301.0
+SSW     BEW, $                      ! PASS: the return to SSIP
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+SENO    DD(BU,64,8), 0
+
+! -- routine 1260's data, at the listing's addresses (PDF pp.83, 86, 114) --
+        SLC, (8)22737.0
+IC260   DD(BU,64,8), 0
+        SLC, (8)23046.0
+I60K5   BD, I6035
+        BD, I6035
+        SLC, (8)23065.0
+I60XW1  XW, 0, 64, I60IT
+        SLC, (8)23201.0
+I60IT   DR(BU,64), (64)
+I60DMP  DD(BU,64,8), 0
+        SLC, (8)24503.0
+I00O    DD(BU,64,8), (8)1777777777777777777777
+        SLC, (8)24526.0
+BIT4    XW, (8)20000.00, 0, 0
+        SLC, (8)24545.0
+BIT19   XW, (8).20, 0, 0
+
+! -- subroutine I60S1 and its tail I60SX1 (PDF pp.83-85), as
+! ax5b_160s1_clr_inds.strap and ax5b_160s1_tail.strap have them --
+        SLC, (8)22741.0
+I60S1  SX,  $X1, I60DMP        ! -SUBROUTINE TO CLR INDS 0-19,
+        BMKZ, $+.32              ! -AND CHK THAT THEY ARE CLRD.
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)400000.0
+        BXL, $+1.32
+        SIC, SEN
+        B,   SERS
+        BIKZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)200000.0
+        BXL, $+1.32
+        SIC, SEN
+        B,   SERS
+        BIJZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)100000.0
+        BXL, $+1.32
+        SIC, SEN
+        B,   SERS
+        BEKZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)40000.0
+        SIC, SEN
+        BZXL, SERS
+        LVI, $X1, (8)777777.40
+        SV,  $X1, 1.0
+        BTSZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)20000.0
+        SIC, SEN
+        BZXL, SERS
+        B,   $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)10000.0
+        SIC, SEN
+        BZXL, SERS
+        BEKJZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)4000.0
+        SIC, SEN
+        BZXL, SERS
+        BUNRJZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)2000.0
+        SIC, SEN
+        BZXL, SERS
+        BCBJZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)1000.0
+        SIC, SEN
+        BZXL, SERS
+        BEPGKZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)400.0
+        SIC, SEN
+        BZXL, SERS
+        BUKZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)200.0
+        SIC, SEN
+        BZXL, SERS
+        BEEZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)100.0
+        SIC, SEN
+        BZXL, SERS
+        BEOPZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)40.0
+        SIC, SEN
+        BZXL, SERS
+        BCSZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)20.0
+        SIC, SEN
+        BZXL, SERS
+        CNOP
+        XW,  $+1.07, (8)300000, (8)014000, 4
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)10.0
+        SIC, SEN
+        BZXL, SERS
+        SLC, (8)23021.40
+        BOPZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)4.0
+        SIC, SEN                   ! -UNABLE OT CLR OP OR ABOVE IND.
+        BZXL, SERS
+        BADZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, 2.0
+        SIC, SEN                   ! -UNABLE TO CLR AD OR ABOVE IND.
+        BZXL, SERS
+        BUSAZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, 1.0
+        SIC, SEN                   ! -UNABLE TO CLR USA OR ABOVE IND.
+        BZXL, SERS
+        BEXEZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)0.40
+        SIC, SEN                   ! -UNABLE TO CLR EXE OR ABOVE IND.
+        BZXL, SERS
+        BDSZ, $+.32
+        TI,  1, 11.0, $X1
+        KV,  $X1, BIT19
+        SIC, SEN                   ! -UNABLE TO CLR DS OR ABOVE IND.
+        BZXL, SERS
+        LX,  $X1, I60DMP
+I60SX1 BD,  0                     ! listing: "$BD,0"; SIC plants the address
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)14626.0
+! PDF p.24
+I6033   LX, $X1, I60XW1             ! -TEST 3, CHECK THE ABILITY TO
+        LX, $X0, I60K5              ! -INTERRUPT.
+I6034   SX, $X0, I60IT($X1)
+        CB+, $X1, I6034
+        LVI, $X1, I60IT
+        SVA, $X1, $IA
+        LVI, $X2, I6035+.32
+        SVA, $X2, I6035
+        KV, $X1, $IA
+        BXE, $+2.0
+        SIC, SEN                    ! -UNABLE TO SVA CORRECTLY INTO
+        B, SERS                     ! -INTERRUPT ADDRESS, TERMINATE
+        BD, I6040                   ! -INTERRUPT TESTING.
+        TI, 1, I00O, 12.0
+        TI, 1, I00O, 11.0
+        BE, $+.32
+        LCI, $X1, 4096
+        CB, $X1, $
+        BD, $+.32
+        SIC, SEN                    ! -NO INTERRUPT WHEN BITS 20-63 OF
+        B, SERS                     ! -IND AND 0-47 OF MASK SET TO
+        BD, I6040                   ! -ONE, TERMINATE THIS TEST.
+I6035   BD, $+.32                   ! -TST 3 INTERRUPTS ENTER HERE.
+        LVI, $X1, I6036
+        SVA, $X1, I6035
+        TI, 1, I00O, 11.0
+        TI, 1, I00O, 12.0
+        LCI, $X1, 256
+        CB, $X1, $
+        B, $+1.32
+I6036   SIC, SEN                    ! -INTERRUPTED WHEN MASK AND IND WERE
+        BD, SERS                    ! -ONES AND SYSTEM DISABLED.
+        TI, 1, 0, 11.0
+        TI, 1, 0, 12.0
+        SIC, I60SX1
+        BD, I60S1
+        TI, 1, 11.0, $X1
+        KV, $X1, BIT19
+        SIC, I60SX1
+        BZXL, I60S1
+        TI, 1, 11.0, $X1
+        KV, $X1, BIT19
+        BXL, $+2.0
+        SIC, SEN                    ! -UNABLE TO CLR 0-19 OF IND REG.
+        B, SERS                     ! -DELETE CHK OF IND ZERO, MASK
+        B, I6038                    ! -ONE AND SYSTEM ENABLED.
+        TI, 1, 0, 11.0
+        TI, 1, 11.0, $X1
+        L(BU), $X1
+        BRZ, $+2.0
+        SIC, SEN                    ! -UNABLE TO CLR IND REG, 0-63, DELETE
+        B, SERS                     ! -CHK OF IND ZERO, MASK ONE, AND
+        B, I6038                    ! -SYSTEM ENABLED.
+! PDF p.25
+        LVI, $X1, I6037
+        SVA, $X1, I6035
+        TI, 1, I00O, 12.0
+        TI, 1, 0, 11.0
+        BE, $+.32
+        LCI, $X1, 256
+        CB, $X1, $
+        BD, $+2.0
+I6037   SIC, SEN                    ! -INTERRUPTED WHEN IND ZERO, MASK
+        B, SERS                     ! -ONE, AND SYSTEM ENABLED.
+        BD, $+.32
+I6038   SIC, I60SX1
+        BD, I60S1
+        TI, 1, 0, 12.0
+        TI, 1, I00O, 11.0
+        LVI, $X1, I6039
+        SVA, $X1, I6035
+        BE, $+.32
+        LCI, $X1, 256
+        CB, $X1, $
+        BD, $+1.32
+I6039   SIC, SEN                    ! -INTERRUPTED WHEN MASK 20-63 ZERO,
+        B, SERS                     ! -IND 20-63 ONE, AND SYSTEM ENABLED.
+I6040   BD, $+.32
+        B, $+1.0
+        BD, I6033
+        SIC, SENO+.32
+        B, SSW                      ! -TO SSIP.
+        BD, $+.32
+        LX, $X13, IC260             ! -UPDATE CONTINUITY CHECK.
+        V+, $X13, BIT4
+        SX, $X13, IC260
+
+        END, I6033
