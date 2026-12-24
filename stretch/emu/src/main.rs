@@ -3,7 +3,7 @@
 //! no cycle counts.
 //!
 //! Input (stdin, one item a line; run_deck.py writes it):
-//!   word ADDR HEX / start HALFWORD / cap N / trace / waitio
+//!   word ADDR HEX / start HALFWORD / cap N / trace / manual / waitio
 //!   stopat HALFWORD N / opsig HALFWORD CHANNEL [UNIT] / tapeready MASK
 //!   reader I HEX / tape I HEX / switch I HEX
 //!   check ADDR HEX LABEL / pcheck I HEX LABEL / tcheck I HEX LABEL
@@ -44,6 +44,7 @@ fn main() {
             "start" => m.pc = dec(1) as u32,
             "cap" => cap = dec(1),
             "trace" => m.trace = true,
+            "manual" => m.manual = true,
             "waitio" => m.wait_io = true,
             "stopat" => m.stop_at = Some((dec(1) as u32, dec(2) as u32)),
             "opsig" => { let u = if t.len() > 3 { Some(dec(3) as u32) } else { None };

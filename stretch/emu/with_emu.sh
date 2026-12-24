@@ -4,6 +4,7 @@
 # emulator in place of run_program.sh:
 #
 #     ./with_emu.sh check_smac7030.py [ARGS ...]
+#     ./with_emu.sh run_ja_bm6a.sh UPPER
 #
 # How: a temporary directory laid out like stretch/, all symbolic links, in
 # which tests/run_program.sh is run_deck.py.  Nothing in the repository is
@@ -11,7 +12,7 @@
 set -e
 EMU="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$EMU/.." && pwd)"
-[ $# -ge 1 ] || { echo "usage: $0 CHECKER.py [ARGS ...]" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "usage: $0 CHECKER [ARGS ...]" >&2; exit 2; }
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT INT TERM
 mkdir "$T/tests" "$T/bsv" "$T/tmp"
@@ -30,4 +31,9 @@ prog="$1"; shift
 cd "$T/tests"
 # -P: do not put the checker's REAL directory first on the path, or what it
 # imports would find the real run_program.sh.
-TMPDIR="$T/tmp" PYTHONPATH="$T/strap:$T/tests" python3 -P "$prog" "$@"
+export TMPDIR="$T/tmp" PYTHONPATH="$T/strap:$T/tests"
+case "$prog" in
+  # bash: some use 8#... arithmetic, which macOS's sh has and dash has not.
+  *.sh) bash "./$prog" "$@" ;;
+  *) python3 -P "$prog" "$@" ;;
+esac

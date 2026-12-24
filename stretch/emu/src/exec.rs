@@ -154,15 +154,10 @@ impl Machine {
                 // p.103: a count of zero is 16 (immediate) or 2^18 words.
                 let n = if imm { if j == 0 { 16 } else { j as u32 } }
                     else { let c = self.ix(j).count; if c == 0 { 1 << 18 } else { c } };
-                let mut x = Xmit { src: self.ea24(addr1, i1) >> 6, dst: self.ea19(addr2, i2) >> 1, n, back: backward, swap };
+                let x = Xmit { src: self.ea24(addr1, i1) >> 6, dst: self.ea19(addr2, i2) >> 1, n, back: backward, swap };
                 if !swap {
-                    if self.violates(x.dst) { d.ind.put(DS, true); return Ok(d); }
-                    let v = self.read(x.src);
-                    self.wr.push((x.dst, v));
-                    let s = if backward { A18 } else { 1 };
-                    x.src = x.src + s & A18;
-                    x.dst = x.dst + s & A18;
-                    x.n -= 1;
+                    // The first word's exceptions suppress the instruction.
+                    if self.xmit_stops(&x, true, &mut d.ind) { return Ok(d); }
                 }
                 d.xmit = Some(x);
             }
@@ -171,6 +166,8 @@ impl Machine {
                 // BRANCH ON BIT (p.41): test, then set the bit by the modifier.
                 let ba = self.ea24(addr1, i1);
                 let (bw, bit) = (ba >> 6, ba & 63);
+                // p.52: "no bit can be tested"; AD, and nothing else.
+                if self.no_word(bw, &mut d.ind) { return Ok(d); }
                 let w = self.read(bw);
                 let tested = w >> (63 - bit) & 1 == 1;
                 let m = abc >> 1;
@@ -209,6 +206,18 @@ impl Machine {
         Ok(d)
     }
 
+    /// AD for a data word that is not installed: the instruction is executed
+    /// as a NO OPERATION (p.21, p.45 item 16).
+    pub fn no_word(&mut self, w: u32, ind: &mut Ind) -> bool {
+        let bad = w >= WORDS && self.differs("an uninstalled data word of an index, REFILL or BRANCH ON BIT instruction is AD and no operation (p.45, p.52); the model reads 0 and ignores a store");
+        ind.on(AD, bad);
+        bad
+    }
+    fn df_level(&mut self, w: u32, ind: &mut Ind) -> bool {
+        self.violates(w) && self.differs("a protected level of LOAD VALUE EFFECTIVE is DF (pp.32-33); the model does not monitor it")
+            && self.df(w, ind)
+    }
+
     fn put_half(&mut self, h: u32, v: u32) {
         let w = self.read(h >> 1);
         let n = if h & 1 == 0 { (v as u64) << 32 | w & 0xffff_ffff } else { w >> 32 << 32 | v as u64 };
@@ -226,6 +235,7 @@ impl Machine {
             else { self.wr.push((w, 0)); }
             return;
         }
+        if self.no_word(w, &mut d.ind) { return; }
         let x = Ix::unpack(self.read(w));
         if (code == 0 || x.count == 0) && (x.refill == 0 || x.refill >= 16) {
             if self.df(x.refill, &mut d.ind) { return; }
@@ -241,6 +251,7 @@ impl Machine {
         let mut ea = self.ea19(addr, idx);
         let x = self.ix(j);
         let c = code >> 1; // LX LV LC LR KV V+ V+C V+CR SX SV SC SR KC LVE SVA RNX
+        if self.no_word(ea >> 1, &mut d.ind) { return; }
         if (c < 8 || c == 12) && self.df(ea >> 1, &mut d.ind) { return; }
         let h = self.half(ea);
         let (hv, hn, h18) = (h >> 8, h >> 7 & 1 == 1, h >> 14);
@@ -288,10 +299,14 @@ impl Machine {
                 // LVE (pp.28-29): follows LVEs; the machine gives up after a
                 // millisecond with USA.  No time here: 1000 links instead.
                 let (mut h, mut links) = (h, 0);
+                // Each level is a data fetch (p.32 item 2); stopped by DF at
+                // any of them, the index and its indicators stay (p.33).
+                if self.df_level(ea >> 1, &mut d.ind) { return; }
                 while !is_full(h) && h >> 4 & 0x1f == 0b11011 {
                     links += 1;
                     if links > 1000 { d.ind.put(USA, true); break; }
                     ea = self.ea19(h >> 13, h as u8 & 15);
+                    if self.no_word(ea >> 1, &mut d.ind) || self.df_level(ea >> 1, &mut d.ind) { return; }
                     h = self.half(ea);
                 }
                 let a = if is_full(h) { h >> 8 } else if h >> 4 & 3 == 2 { h >> 14 << 6 } else { h >> 13 << 5 };
@@ -442,8 +457,11 @@ impl Machine {
     /// The progressive half of a completed operation.
     fn vfl_index(&mut self, v: &Vf, d: &mut Done) {
         if let Some(x) = v.px {
+            // An exception here suppresses the indexing portion only
+            // (p.22, p.53 item 3).
+            if v.refill.is_some() && self.df(x.refill, &mut d.ind)
+                && self.differs("DF, masked on, at a progressive index's refill suppresses the indexing (p.53); the model makes it") { return; }
             d.ind = index_ind(d.ind, &x);
-            if v.refill.is_some() { self.df(x.refill, &mut d.ind); }
             d.ix = Some((v.a.i1, v.refill.map_or(x, Ix::unpack)));
         }
     }
@@ -725,6 +743,14 @@ impl Machine {
         self.set_sb(n.sign, flags);
     }
 
+    /// A sum or product, after asking which side a difference goes to.
+    fn sum(&mut self, mut r: fp::Res) -> fp::Res {
+        if let Some(x) = r.differ {
+            if self.differs(x.what) { r.n = x.n; r.ls = x.ls; r.psh = x.psh; r.gen = x.gen; }
+        }
+        r
+    }
+
     fn fp_op(&mut self, addr: u32, unnorm: bool, abs: bool, neg: bool, code: u8, idx: u8, d: &mut Done) {
         use fp::*;
         let ea = self.ea18(addr, idx);
@@ -838,14 +864,14 @@ impl Machine {
                 res.n = n;
             }
             PLUS | PLUS_MG => {
-                res = add(a48, op, norm, noisy, code == PLUS_MG, false, 48);
+                res = self.sum(add(a48, op, norm, noisy, code == PLUS_MG, false, 48));
                 if code == PLUS_MG { res.n.sign = a48.sign; }
                 self.acc48(&res.n, None);
             }
             D_PLUS | D_PLUS_MG | F_PLUS => {
                 let mut b = op;
                 if code == F_PLUS { b.take_exp(&a96); }
-                res = add(a96, b, norm, noisy, code == D_PLUS_MG, false, 96);
+                res = self.sum(add(a96, b, norm, noisy, code == D_PLUS_MG, false, 96));
                 if code == D_PLUS_MG { res.n.sign = a96.sign; }
                 self.acc96(&res.n);
             }
@@ -857,7 +883,7 @@ impl Machine {
                 a.sign = (a.sign && !mg) ^ neg;
                 let mut b = o0;
                 b.sign &= !abs;
-                res = add(b, a, norm, noisy, mg, true, 48);
+                res = self.sum(add(b, a, norm, noisy, mg, true, 48));
                 res.n.flags = o0.flags;
                 if mg { res.n.sign = o0.sign; }
                 store = Some(res.n.to_word());
@@ -866,24 +892,30 @@ impl Machine {
                 let c = compare(a48, op, matches!(code, KMG | KMGR), norm, noisy);
                 ind.on(PSH, !a48.ef && !op.ef && (a48.exp() - op.exp()).abs() > 48);
                 if matches!(code, K | KMG) { ind.put(AL, c < 0); ind.put(AE, c == 0); ind.put(AH, c > 0); }
-                else if ind.get(AH) { ind.put(AE, c < 0); }
+                else if ind.get(AH) {
+                    let changed = c < 0 || ind.get(AE);
+                    if changed && self.differs(KR_HIGH) {
+                        if c < 0 { ind.put(AE, true); ind.put(AH, false); }
+                    } else { ind.put(AE, c < 0); }
+                }
                 return;
             }
             STAR | D_STAR => {
-                res = mul(a48, op, norm, noisy, if code == STAR { 48 } else { 96 });
+                res = self.sum(mul(a48, op, norm, noisy, if code == STAR { 48 } else { 96 }));
                 if code == STAR { self.acc48(&res.n, None); } else { self.acc96(&res.n); }
             }
             STAR_PLUS => {
                 // MULTIPLY AND ADD (p.97): an unnormalized double product.
                 let m = mul(op, Num::from_word(self.r[14]), false, false, 96);
-                res = add(a96, m.n, norm, noisy, false, false, 96);
+                res = self.sum(add(a96, m.n, norm, noisy, false, false, 96));
                 res.zm = res.n.frac == 0 && res.n.exp_full() > -1024;
                 self.acc96(&res.n);
             }
             SLASH | R_SLASH | D_SLASH => {
                 let dbl = code == D_SLASH;
                 let (x, y) = match code { SLASH => (a48, op), R_SLASH => (op, a48), _ => (a96, op) };
-                let q = div(x, y, norm, noisy, dbl);
+                let mut q = div(x, y, norm, noisy, dbl);
+                if let Some((n, ru)) = q.rem_page { if self.differs(REM_NORM) { q.rem = n; q.ru = ru; } }
                 if q.zd { ind.put(ZD, true); return; }
                 if dbl {
                     self.wr.push((8, q.n.head() | q.n.f48() << 4 | (q.q49 as u64) << 3));

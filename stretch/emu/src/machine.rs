@@ -79,6 +79,8 @@ pub struct Machine {
     pub lzc: Option<u8>,
     pub aoc: Option<u8>,
     pub trace: bool,
+    /// Follow the Reference Manual where the Bluespec model does not.
+    pub manual: bool,
     pub notes: Vec<String>,
     pub wait_io: bool,
     pub stop_at: Option<(u32, u32)>,
@@ -90,7 +92,7 @@ impl Machine {
         let mut r = [0; 32];
         r[12] = 0xfffff000_00000000; // indicators 0-19 are always monitored
         Machine { mem: vec![UNWRITTEN; WORDS as usize], r, enabled: false, pc: 0, io: Io::new(), steps: 0,
-            wr: Vec::new(), lzc: None, aoc: None, trace: false, notes: Vec::new(), wait_io: false,
+            wr: Vec::new(), lzc: None, aoc: None, trace: false, manual: false, notes: Vec::new(), wait_io: false,
             stop_at: None, opsig: Vec::new() }
     }
     pub fn ind(&self) -> Ind { Ind(self.r[11]) }
@@ -131,6 +133,15 @@ impl Machine {
             _ if a < WORDS => self.mem[a as usize] = v,
             _ => {}
         }
+    }
+    /// The program has met a case where a page of the Reference Manual says
+    /// one thing and the Bluespec model does another.  Always reported; true
+    /// (follow the page) only with --manual, because the model is what a
+    /// deck will be judged on.
+    pub fn differs(&mut self, what: &str) -> bool {
+        self.note(format!("MANUAL AND MODEL DIFFER at half-word {}, following the {}: {what}",
+            self.pc, if self.manual { "manual" } else { "model" }));
+        self.manual
     }
     pub fn note(&mut self, s: String) { if self.notes.len() < 20 && !self.notes.contains(&s) { self.notes.push(s); } }
 
@@ -196,7 +207,20 @@ impl Machine {
         let mut ind = self.ind();
         // Instruction fetch monitoring; the interruption instruction's own
         // fetch is not monitored (p.31).
-        if int_ic.is_none() && at >> 1 >= 32 && self.violates(at >> 1) { ind.put(IF, true); }
+        // Masked on, the instruction is suppressed (p.32, p.52); past the end
+        // of storage it is AD instead (p.52's third example).
+        if int_ic.is_none() {
+            let if_v = at >> 1 >= 32 && self.violates(at >> 1);
+            ind.on(IF, if_v);
+            let ad = at >> 1 >= WORDS;
+            if (ad || if_v && self.masked_on(IF))
+                && self.differs("an instruction in a protected word (IF masked on) or past the end of storage is suppressed, the latter with AD (p.32, p.52); the model executes it") {
+                ind.on(AD, ad);
+                self.commit(ind);
+                self.pc = at + len & A19;
+                return Ok(false);
+            }
+        }
         let d = self.exec(at, len, di, int_ic, ind)?;
         self.commit(d.ind);
         if let Some((j, x)) = d.ix { self.r[16 + j as usize] = x.pack(); }
@@ -254,15 +278,37 @@ impl Machine {
         }
     }
 
-    /// The words after the first of a TRANSMIT, and all of a SWAP (p.103).
+    /// The exceptions of one word's transmission: a word not installed (AD);
+    /// a protected destination (DS); a protected TRANSMIT source (DF, p.33
+    /// item 5); any protected address of a SWAP (DS and DF, p.33, p.53).
+    pub fn xmit_stops(&mut self, x: &crate::exec::Xmit, first: bool, ind: &mut Ind) -> bool {
+        if (x.src >= WORDS || x.dst >= WORDS)
+            && (!first || self.differs("an uninstalled first word of a TRANSMIT is AD and no operation (p.45); the model moves it")) {
+            ind.put(AD, true);
+            return true;
+        }
+        let (s, t) = (self.violates(x.src), self.violates(x.dst));
+        if x.swap {
+            ind.on(DS, s || t);
+            if (s || t) && self.differs("a protected SWAP address is DS and DF (p.33, p.53); the model sets DS alone") { ind.put(DF, true); }
+            return s || t;
+        }
+        ind.on(DS, t);
+        t || s && self.differs("a protected TRANSMIT source is DF (p.33); the model does not monitor it") && self.df(x.src, ind)
+    }
+
+    /// The words of a TRANSMIT or a SWAP (p.103).
     /// Word by word in address order, so an overlapping TRANSMIT propagates.
     fn transmit(&mut self, mut x: crate::exec::Xmit) {
         let d = if x.back { A18 } else { 1 };
+        let mut first = true;
         while x.n > 0 {
-            let bad = if x.src >= WORDS || x.dst >= WORDS { Some(AD) }
-                else if self.violates(x.dst) || x.swap && self.violates(x.src) { Some(DS) }
-                else { None };
-            if let Some(b) = bad { let mut i = self.ind(); i.put(b, true); self.r[11] = i.0; return; }
+            let mut i = self.ind();
+            // exec() has looked at a TRANSMIT's first word.
+            let stop = !(first && !x.swap) && self.xmit_stops(&x, false, &mut i);
+            first = false;
+            self.r[11] = i.0;
+            if stop { return; }
             let v = self.read(x.src);
             if x.swap { let o = self.read(x.dst); self.write(x.dst, v); self.write(x.src, o); }
             else { self.write(x.dst, v); }

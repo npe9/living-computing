@@ -18,8 +18,10 @@ never counted as a pass (cycle counts, storage-read counts, ECC counts), or,
 when the program's own run depends on it (planted ECC errors, the operator at
 the console), stops the run as UNSUPPORTED.
 
-Extra arguments: --trace (every instruction, on stderr), --cap=N (instruction
-cap; STEPS= counts clocks and is not used).
+Extra arguments: --trace (every instruction, on stderr); --cap=N (instruction
+cap; STEPS= counts clocks and is not used); --manual (where a Reference Manual
+page and the Bluespec model differ, follow the page; the default follows the
+model, and either way a program that meets such a case gets a NOTE).
 Exit: 0 pass, 1 fail, 2 does not assemble or bad input, 3 UNSUPPORTED.
 """
 import ast
@@ -31,7 +33,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.join(HERE, "..", "tests")
-BINARY = os.path.join(HERE, "target", "release", "stretch-emu")
+# STRETCH_EMU: another build (inject.py's), so an injection never touches this one.
+BINARY = os.environ.get("STRETCH_EMU") or os.path.join(HERE, "target", "release", "stretch-emu")
 CAP = 20_000_000
 
 
@@ -85,18 +88,19 @@ def address_names():
     return names
 
 
-def script(g, argv, cap, trace):
+def script(g, argv, cap, trace, manual):
     """The emulator's input, and the SKIPPED lines."""
     skipped, out = [], []
     given = lambda k: any(a.startswith(k) for a in argv)
     for key, why in (("ecc_flips", "planted ECC errors (ECCFLIP=)"),
                      ("console_actions", "the operator's console keys and typing (CON=)"),
+                     ("console_neutral", "console keys in the neutral position (CNEUTRAL=)"),
                      ("reader_deck", "a reader deck with refills")):
         if g[key]:
             raise Unsupported(why)
     if g["cycle_bound"] is not None or g["cycle_window"] is not None:
         skipped += [a for a in argv if a.startswith("CYCLES")]
-    skipped += [a for a in argv if a.startswith(("MEMREADS=", "ECCCOR=", "ECCUNC=", "CL:", "CNEUTRAL="))]
+    skipped += [a for a in argv if a.startswith(("MEMREADS=", "ECCCOR=", "ECCUNC=", "CL:"))]
     prog = g["prog"]
     h = lambda v: format(v & (2 ** 64 - 1), "x")
     for a, v in sorted(prog.words.items()):
@@ -105,6 +109,8 @@ def script(g, argv, cap, trace):
     out.append(f"cap {cap}")
     if trace:
         out.append("trace")
+    if manual:
+        out.append("manual")
     if g["wait_for_io"]:
         out.append("waitio")
     if g["stop_at_pc"] is not None:
@@ -134,7 +140,7 @@ def script(g, argv, cap, trace):
     return "\n".join(out) + "\n", skipped
 
 
-def run(argv, cap=CAP, trace=False):
+def run(argv, cap=CAP, trace=False, manual=False):
     """(exit code, stdout text, stderr text)."""
     if not os.path.exists(BINARY):
         raise SystemExit("build it first: cd stretch/emu && cargo build --release")
@@ -144,7 +150,7 @@ def run(argv, cap=CAP, trace=False):
     except SystemExit as e:
         return 2, err.getvalue() + (f"error: {e}\n" if str(e) != "1" else ""), ""
     try:
-        text, skipped = script(g, argv[2:], cap, trace)
+        text, skipped = script(g, argv[2:], cap, trace, manual)
     except Unsupported as e:
         return 3, f"UNSUPPORTED {e}\n", ""
     head = "".join(f"SKIPPED {s} (not modelled; not checked)\n" for s in skipped)
@@ -153,17 +159,19 @@ def run(argv, cap=CAP, trace=False):
 
 
 def main():
-    trace, cap, argv = False, CAP, []
+    trace, manual, cap, argv = False, False, CAP, []
     for a in sys.argv[1:]:
         if a == "--trace":
             trace = True
+        elif a == "--manual":
+            manual = True
         elif a.startswith("--cap="):
             cap = int(a[6:], 0)
         else:
             argv.append(a)
     if len(argv) < 2:
         raise SystemExit(__doc__)
-    code, out, err = run(argv, cap, trace)
+    code, out, err = run(argv, cap, trace, manual)
     sys.stderr.write(err)
     sys.stdout.write(out)
     sys.exit(code)

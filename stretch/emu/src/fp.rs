@@ -130,7 +130,20 @@ pub struct Res {
     pub n: Num,
     pub lc: bool, pub ls: bool, pub psh: bool,
     pub gen: bool, pub prop: bool, pub zm: bool,
+    /// A page and the Bluespec model give this case different results.
+    pub differ: Option<Differ>,
 }
+
+/// A case where the page gives another result than the model: what to say,
+/// and the page's result.
+#[derive(Clone, Copy, Debug)]
+pub struct Differ { pub what: &'static str, pub n: Num, pub ls: bool, pub psh: bool, pub gen: bool }
+
+const LOW_HALF: &str = "a normalized single-precision sum whose high-order 48 bits and overflow bit are zero is an order-of-magnitude zero with LS (p.87); the model normalizes all 96 bits (docs/NEXT.md, UNSETTLED)";
+const PSH_XFN: &str = "PSH is on for an operand in the N range with one in the XFN range (p.87); the model leaves it off";
+const MUL_UNDER: &str = "a product whose exponent sum underflows is not normalized (p.92); the model normalizes it";
+pub const KR_HIGH: &str = "COMPARE FOR RANGE turns AH off and AE on when the accumulator is low, and else changes neither (pp.91-92); the model never turns AH off, and turns AE off when it is not low";
+pub const REM_NORM: &str = "a normalized DIVIDE DOUBLE normalizes the remainder (p.100); the model does not";
 
 /// Which exponent-flagged operand an addition returns (p.86-87).
 fn add_flagged(a: &Num, b: &Num) -> Num {
@@ -163,6 +176,9 @@ pub fn add(mut a: Num, b: Num, norm: bool, noisy: bool, mag: bool, acc_is_b: boo
         }
         r.prop = x.ef;
         r.n = x;
+        if a.xfn() && !b.ef || b.xfn() && !a.ef {
+            r.differ = Some(Differ { what: PSH_XFN, n: x, ls: r.ls, psh: true, gen: r.gen });
+        }
         return r;
     }
     let diff = a.exp() - b.exp();
@@ -216,6 +232,10 @@ pub fn add(mut a: Num, b: Num, norm: bool, noisy: bool, mag: bool, acc_is_b: boo
     }
     r.ls = x.frac == 0 && !both_zero && !forced;
     r.n = x;
+    if width == 48 && norm && sum != 0 && sum >> 48 == 0 {
+        r.differ = Some(Differ { what: LOW_HALF, n: Num { frac: 0, sign, flags: a.flags, ..big },
+            ls: true, psh: r.psh, gen: false });
+    }
     r
 }
 
@@ -265,6 +285,11 @@ pub fn mul(a: Num, b: Num, norm: bool, noisy: bool, width: u32) -> Res {
             let nz = p.leading_zeros() - 32;
             x.frac = p << nz | if noisy { (1u128 << nz) - 1 } else { 0 };
             r.gen = x.set_exp(e - nz as i32);
+            if e < -1023 && nz > 0 {
+                let mut n = Num { frac: if width == 48 { p >> 48 << 48 } else { p }, ..x };
+                n.set_exp(e);
+                r.differ = Some(Differ { what: MUL_UNDER, n, ls: false, psh: false, gen: true });
+            }
         } else {
             r.gen = x.set_exp(e);
         }
@@ -279,6 +304,8 @@ pub struct DivRes {
     pub n: Num, pub rem: Num, pub q49: bool,
     pub zd: bool, pub pf: bool, pub lc: bool, pub ru: bool, pub lzc: u8,
     pub gen: bool, pub prop: bool,
+    /// The normalized remainder p.100 asks for, when the model's is not one.
+    pub rem_page: Option<(Num, bool)>,
 }
 
 /// DIVIDE, RECIPROCAL DIVIDE (`dbl` false, p.93) and DIVIDE DOUBLE (`dbl`
@@ -337,6 +364,10 @@ pub fn div(dvd: Num, dvs: Num, norm: bool, noisy: bool, dbl: bool) -> DivRes {
         let g = z.set_exp(if flagged { dvd.exp_full() } else { de - 48 + radj });
         r.ru = g && z.es;
         r.rem = z;
+        if norm && !flagged && rf != 0 && rf >> 47 == 0 {
+            let g = z.normalize(96, false);
+            r.rem_page = Some((z, g && z.es));
+        }
     }
     r
 }

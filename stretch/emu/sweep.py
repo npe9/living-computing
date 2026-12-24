@@ -15,7 +15,7 @@ Outcomes, one per section:
   UNSUPPORTED  the run needs something the emulator does not have
   NO-ASSEMBLE  gen_tb.py refused the deck
 
-Usage: ./sweep.sh [-v] [TEXT ...]    only sections whose name, deck or module
+Usage: ./sweep.sh [-v] [--manual] [TEXT ...]    only sections whose name, deck or module
 contains one of the TEXTs; -v prints each section's failing lines.
 """
 import collections
@@ -80,11 +80,13 @@ def sections():
 def main():
     args = sys.argv[1:]
     verbose = "-v" in args
-    want = [a for a in args if a != "-v"]
+    manual = "--manual" in args
+    want = [a for a in args if a not in ("-v", "--manual")]
     os.chdir(TESTS)
     count = collections.Counter()
     why = collections.Counter()
     spent = []
+    differ = []
     for name, env, argv in sections():
         if want and not any(w in " ".join([name] + argv[:2]) for w in want):
             continue
@@ -92,13 +94,15 @@ def main():
         if env:
             code, out = 3, f"UNSUPPORTED environment {' '.join(env)}\n"
         else:
-            code, out, _ = run_deck.run(argv)
+            code, out, _ = run_deck.run(argv, manual=manual)
         spent.append(time.time() - t0)
         lines = out.split("\n")
         skipped = [l for l in lines if l.startswith("SKIPPED")]
         kind = {0: "PASS-PARTIAL" if skipped else "PASS", 1: "FAIL", 2: "NO-ASSEMBLE",
                 3: "UNSUPPORTED"}.get(code, "CRASH")
         count[kind] += 1
+        if any(l.startswith("NOTE MANUAL AND MODEL DIFFER") for l in lines):
+            differ.append(argv[1])
         reason = ""
         if kind == "UNSUPPORTED":
             reason = " -- " + [l for l in lines if l.startswith("UNSUPPORTED")][0][12:]
@@ -109,6 +113,8 @@ def main():
                 print("      " + l)
     n = sum(count.values())
     print(f"\n{n} sections: " + ", ".join(f"{k} {v}" for k, v in sorted(count.items())))
+    if differ:
+        print(f"  {len(differ)} sections meet a case where the manual and the model differ: " + " ".join(differ))
     for k, v in why.most_common():
         print(f"  UNSUPPORTED {v}: {k}")
     if spent:
