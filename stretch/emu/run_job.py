@@ -19,7 +19,7 @@ CARDS is what goes into the reader, in order:
             that begins with B and a blank is a control card (C22-6678-1 p.7)
             and is laid out as MCP takes it, commas punched 0-3-8
 --job NAME puts "B JOB,NAME" first.  A line of a text file "*FILE" reads the
-cards of FILE there.
+cards of FILE there, "*FILE M-N" its cards M to N.
 
 THE OPERATOR IS A SCRIPT, OURS: it mounts the reel a MOUNT message names on the
 unit it names when MCP stops to wait for it (OUTPT: a blank reel; others:
@@ -33,6 +33,13 @@ Other arguments:
   --bss              the RECONSTRUCTED BSS processor and its PC area on the
                      system tape (fortran_system.py), with the stub library of
                      C28-6379 p.17's Example 4, for B TYPE,GO,FORTRAN decks
+  --fortran          the same with the real library (fortran_job.py), for a GO
+                     deck that is already binary; a B TYPE,COMPILGO,FORTRAN deck
+                     asks for it itself.  Such a deck is COMPILED ON THE HOST
+                     and goes to MCP as TYPE,GO,FORTRAN; the output says so
+  --tape-text REEL=FILE   a text file as that reel, a line an 80-character record
+  --reel OLD=NEW     a FORTRAN deck's REEL card OLD read as NEW (a REEL,PUL with
+                     no container number: MCP takes it for a scratch tape)
   --outpt FILE       keep the output reel;  --punch FILE  the punched cards, as
                      *.bin;  --save FILE  the last state
   --cap N            instructions, all told (default 200,000,000)
@@ -104,12 +111,27 @@ def emulate(text, env=(), trace=False):
     return r.returncode, r.stdout
 
 
+def prosa_tape():
+    """PROSA as the system tape carries it.  The bootstrap reads 39 records at
+    a time (printed p.14), 38 of 513 words and, by a control word without
+    chaining, 512 of the last, and comes back for more until the tape mark
+    (p.16 ll.30-32).  What it leaves of a 39th record is passed over in the
+    gap; a reel image has no gaps, so that word is left out.
+    strap/prosa.py's tape_words() keeps it, and a PROSA of more than 39 arcs
+    then arrives one word off from arc 39 on."""
+    import prosa
+    buf = prosa.record()
+    size = prosa.CHUNK_STRIDE
+    return [w for n in range(0, -(-len(buf) // size))
+            for w in buf[size * n:size * n + size + (n % 39 != 38)]]
+
+
 def boot(areas):
     """The saved state of an MCP that waits for a job card, and what it had
     typed.  `areas`: a PROSA_EXTRA dictionary, or None."""
     h = hashlib.sha256(json.dumps(areas, sort_keys=True).encode())
     decks = os.path.join(STRETCH, "decks")
-    names = [BINARY, os.path.join(TESTS, "gen_mcp_boot_tb.py"), os.path.join(HERE, "run_deck.py")]
+    names = [BINARY, os.path.abspath(__file__), os.path.join(TESTS, "gen_mcp_boot_tb.py"), os.path.join(HERE, "run_deck.py")]
     names += [os.path.join(STRAP, n) for n in sorted(os.listdir(STRAP)) if n.endswith(".py")]
     names += [os.path.join(decks, n) for n in sorted(os.listdir(decks)) if n.startswith("mcp_")]
     for n in names:
@@ -135,6 +157,7 @@ def boot(areas):
         try:
             setup()
             import gen_mcp_boot_tb
+            gen_mcp_boot_tb.prosa.tape_words = prosa_tape
             with contextlib.redirect_stdout(out):
                 gen_mcp_boot_tb.main()
         finally:
@@ -209,6 +232,7 @@ def strap_cards(path):
 
 
 def read_cards(path):
+    """The cards of a file: text cards as strings, the others as 15 words."""
     if not os.path.exists(path):
         bad(f"no file {path}")
     if path.endswith(".strap"):
@@ -224,11 +248,33 @@ def read_cards(path):
     out = []
     with open(path) as fh:
         for line in fh.read().split("\n")[:-1]:
-            if line.startswith("*") and os.path.exists(os.path.join(os.path.dirname(path), line[1:].strip())):
-                out += read_cards(os.path.join(os.path.dirname(path), line[1:].strip()))
+            m = re.fullmatch(r"\*(\S+)(?: (\d+)-(\d+))?\s*", line)
+            name = m and os.path.join(os.path.dirname(path), m[1])
+            if m and os.path.exists(name):
+                more = read_cards(name)
+                out += more[int(m[2]) - 1:int(m[3])] if m[2] else more
             else:
-                out.append(text_card(line.rstrip()))
+                if len(line.rstrip()) > 80:
+                    bad(f"a card of {len(line.rstrip())} columns: {line!r}")
+                out.append(line.rstrip())
     return out
+
+
+def record_reel(path):
+    """A text file as a decimal reel, a line a record: 80 frames of six bits,
+    packed from bit 0 (Reference Manual p.130), in eight words, which is what
+    the library reads (iocs_tape.strap: its count is SCAFFOLD)."""
+    from strap2.a8 import A8
+    out = []
+    with open(path) as fh:
+        for line in fh.read().split("\n")[:-1]:
+            if len(line) > 80 or any(A8.get(c, 64) > 63 for c in line):
+                bad(f"{path}: not a record of 80 BCD characters: {line!r}")
+            bits = 0
+            for c in line.ljust(80):
+                bits = bits << 6 | A8[c]
+            out.append((bits << 32).to_bytes(64, "big"))
+    return b"".join(out)
 
 
 # ---- what came out ----------------------------------------------------------
@@ -332,7 +378,7 @@ def run(state, log, cards, tapes, cap, trace, raw):
                 why = why or f"MCP announced {told} jobs for the {jobs} JOB cards in the deck"
             return why, log, tmp, mounts
         here = lambda hw: 40 if hw != VWAIT else 1
-        text = ["host", "log", "pctrail", "waitio", f"timer {TIMER}", f"loadstate {state}", f"cap {cap - spent}"] + head
+        text = ["host", "log", "pctrail", "waitio", "rewindcs", f"timer {TIMER}", f"loadstate {state}", f"cap {cap - spent}"] + head
         text += [f"stopat {hw} {here(hw)}" for hw in (ZJOBC1, KCHOPN, VWAIT)]
         text += [f"savestate {t('state')}"] + [f"savereel {u} {t('reel' + u)}" for _r, u in mounts]
         code, out = emulate("\n".join(text) + "\n", env, trace)
@@ -351,15 +397,23 @@ def run(state, log, cards, tapes, cap, trace, raw):
         at = int(m[1])
 
 
+def joined(areas, library):
+    """The type areas asked for, and BSS's with this library."""
+    import fortran_system
+    more = fortran_system.areas(library)
+    return {k: (areas or {}).get(k, []) + more[k] for k in more}
+
+
 def main():
     global TIMER
     p = argparse.ArgumentParser(add_help=False)
     p.add_argument("cards", nargs="*")
     for a in ("--job", "--areas", "--outpt", "--punch", "--save"):
         p.add_argument(a)
-    p.add_argument("--tape", action="append", default=[])
+    for a in ("--tape", "--tape-text", "--reel"):
+        p.add_argument(a, action="append", default=[])
     p.add_argument("--cap", type=lambda s: int(s, 0), default=200_000_000)
-    for a in ("--boot", "--bss", "--trace", "--raw", "--help", "-h"):
+    for a in ("--boot", "--bss", "--fortran", "--trace", "--raw", "--help", "-h"):
         p.add_argument(a, action="store_true")
     a = p.parse_args()
     if a.help or a.h or not (a.cards or a.boot):
@@ -376,14 +430,24 @@ def main():
     if a.bss:
         setup()
         import fortran_system
-        more = fortran_system.areas(fortran_system.example4()[0])
-        areas = {k: (areas or {}).get(k, []) + more[k] for k in more}
+        areas = joined(areas, fortran_system.example4()[0])
     cards = []
     if a.job:
         setup()
-        cards.append(text_card("B JOB," + a.job))
+        cards.append("B JOB," + a.job)
     for path in a.cards:
         cards += read_cards(path)
+    setup()
+    import fortran_job
+    try:
+        cards, compiled = fortran_job.jobs(cards, dict(x.split("=", 1) for x in a.reel))
+    except (fortran_job.Refused, AssertionError) as e:
+        bad(f"UNSUPPORTED or wrong in the FORTRAN deck: {e}")
+    cards = [text_card(c) if isinstance(c, str) else c for c in cards]
+    if a.fortran or compiled:
+        if a.bss:
+            bad("--bss's stub library and the real one cannot both be on the system tape")
+        areas = joined(areas, fortran_job.library())
     state, log = boot(areas)
     for line in console(log):
         print("CONSOLE  " + line)
@@ -391,8 +455,13 @@ def main():
     if a.boot and not a.cards:
         return 0
     t0 = time.time()
-    why, log, tmp, mounts = run(state, log, cards, dict(x.split("=", 1) for x in a.tape),
-                                a.cap, a.trace, a.raw)
+    tapes, made = dict(x.split("=", 1) for x in a.tape), tempfile.TemporaryDirectory()
+    for k, x in enumerate(a.tape_text):
+        reel, path = x.split("=", 1)
+        tapes[reel] = os.path.join(made.name, str(k))
+        with open(tapes[reel], "wb") as fh:
+            fh.write(record_reel(path))
+    why, log, tmp, mounts = run(state, log, cards, tapes, a.cap, a.trace, a.raw)
     deck = []
     for reel, unit in mounts:
         path = os.path.join(tmp.name, "reel" + unit)

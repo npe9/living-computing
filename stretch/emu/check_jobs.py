@@ -70,6 +70,14 @@ def example4(d):
         b = fh.read()
     c = [b[i:i + 120] for i in range(0, len(b), 120)]
     first = [i for i, x in enumerate(c) if x[0] << 4 | x[1] >> 4 == 0o35] + [len(c) - 1]
+    with tempfile.TemporaryDirectory() as tmp:      # C28 p.9 item 10
+        for name, deck in (("a", c[:first[3]]), ("b", c[first[3]:])):
+            with open(os.path.join(tmp, name + ".bin"), "wb") as fh:
+                fh.write(b"".join(deck))
+        with open(os.path.join(tmp, "x.cards"), "w") as fh:
+            fh.write("B JOB,EXAMPLE4\nB TYPE,GO,FORTRAN\n*a.bin\nB CHAIN,X\n*b.bin\n")
+        code, _console, again, _punch = job("--bss", os.path.join(tmp, "x.cards"))
+    check("example4 with a B card that is no IOD or REEL card: the same", (code, again), (0, printer))
     for name, deck, says in (
             ("NOBRANCH", c[:-1], "-JOB TERMINATED - INCORRECT CARD ORDER IN VALUE  SUBPROGRAM"),
             ("NOVALUE", c[:first[5]] + c[first[6]:], "-JOB TERMINATED - T.V. VALUE  INCOMPLETE IN *MAIN* SUBPROGRAM"),

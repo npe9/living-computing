@@ -10,6 +10,7 @@
 //!   waitio / log (the model's own report lines) / host (host_tape.c's reels
 //!   and disk, from its environment variables) / skipped TEXT
 //!   stopat HW[,HW...] NTH / pclog FIRST LAST / pctrail / optrail
+//!   rewindcs: a REWIND ends with the unit's channel signal (the manual; not the model)
 //!   opsig HW CHANNEL [UNIT [NTH]] / tapeready MASK / reader I HEX
 //!   readerdeck PATH FIRST_N / refill HW NTH FIRST N / hopper PATH
 //!   key HW NTH NAME / type HW NTH HEX,HEX.. / setswitch HW NTH I HEX
@@ -73,6 +74,7 @@ fn main() {
             "timer" => m.set_osc(dec(1)),
             "trace" => m.trace = true,
             "manual" => m.manual = true,
+            "rewindcs" => m.io.rewind_cs = true,
             "waitio" => m.wait_io = true,
             "log" => { m.log = true; m.io.log = true; }
             "host" => m.io.mount_host(),

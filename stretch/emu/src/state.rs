@@ -41,7 +41,7 @@ pub fn save(m: &Machine, path: &str) -> std::io::Result<()> {
     let mut o = Out(Vec::new());
     let io = &m.io;
     for v in [MAGIC, m.pc as u64, m.enabled as u64, io.scan as u64, io.reader_pos as u64, io.arc as u64,
-              io.tape_unit as u64, io.tape_ready as u64, io.con.neutral, io.con.enabled as u64, io.con.active as u64,
+              io.tape_unit as u64, (io.tape_ready | io.rewinding << 8) as u64, io.con.neutral, io.con.enabled as u64, io.con.active as u64,
               io.con.wait as u64] { o.w(v); }
     for c in &io.cw { o.w(c.0); }
     for v in [&m.r[..], &m.mem, &io.switches, &io.reader, &io.printer, &io.disk, &io.typed] { o.vec(v); }
@@ -65,7 +65,8 @@ pub fn load(m: &mut Machine, path: &str) -> Result<(), String> {
     io.reader_pos = i.w()? as usize;
     io.arc = i.w()? as usize;
     io.tape_unit = i.w()? as u32;
-    io.tape_ready = i.w()? as u32;
+    let t = i.w()? as u32;
+    (io.tape_ready, io.rewinding) = (t & 0xff, t >> 8);
     io.con.neutral = i.w()?;
     io.con.enabled = i.w()? != 0;
     io.con.active = i.w()? != 0;

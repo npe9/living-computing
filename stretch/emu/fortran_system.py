@@ -22,6 +22,11 @@ BSS_AT = 0o1000             # CHOSEN: BSS low, so that it is under its table (M1
 LIM = (0o41, 0o214471)      # CHOSEN: to 18 words + 1 under S MCP, 214514: TWS's tables (M7)
 
 
+def text(path):
+    with open(path) as fh:
+        return fh.read()
+
+
 def card_words(cols):
     bits = 0
     for c in cols:
@@ -35,8 +40,7 @@ def bss():
     import strap_asm
     from strap2 import compile_cards
     from strap2.cards import deck_cards
-    with open(os.path.join(STRETCH, "decks", "bss_7030.strap")) as fh:
-        src = fh.read()
+    src = text(os.path.join(STRETCH, "decks", "bss_7030.strap"))
     for old, new in (("BSSORG  SYN, (8)200000.0", "BSSORG  SYN, (8)%o.0" % BSS_AT),
                      ("SPRSW   DD(BU,64), 0\n", "SPRSW   DD(BU,64), (16)8000000000000000\n"),
                      ("MCPSW   DD(BU,64), 0\n", "MCPSW   DD(BU,64), (16)8000000000000000\n")):

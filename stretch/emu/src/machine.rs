@@ -131,6 +131,7 @@ impl Machine {
     /// clock up; from one to zero is the time signal.
     #[cold]
     fn pulse(&mut self) {
+        self.io.rewound();
         self.osc_next += self.osc;
         let (t, c) = (self.r[1] >> 45, self.r[1] & 0xf_ffff_ffff);
         if t == 1 { self.r[11] |= 1 << (63 - TS); }

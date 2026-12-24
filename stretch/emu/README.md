@@ -62,9 +62,19 @@ A card file is text, one card a line; `B JOB,NAME` and the other control cards
 are laid out and punched as MCP takes them, and `*FILE` includes a deck. A
 `.strap` file is assembled by the host STRAP II and goes in as punched (its
 TYPE card included); `.bin` is binary cards, 15 words each. `run_job.py -h`
-has the rest: `--tape REEL=FILE` for a data reel (written, NOT YET TRIED), `--punch FILE`, `--outpt
-FILE`, `--areas FILE` for more type areas on the system tape (a compiler, a
-library), `--bss` for the reconstructed BSS processor's.
+has the rest: `--tape REEL=FILE` and `--tape-text REEL=FILE` for a data reel,
+`--punch FILE`, `--outpt FILE`, `--areas FILE` for more type areas on the system
+tape.
+
+**FORTRAN**, `docs/fortran_jobs.md`:
+
+    ./run_job.py jobs/small.cards
+    ./run_job.py --bss jobs/example4.cards
+    ./check_fortran_jobs.py
+
+A `TYPE,COMPILGO,FORTRAN` job is compiled ON THE HOST, and the output says so;
+it enters MCP as `TYPE,GO,FORTRAN`, and the reconstructed BSS, MCP's own loader and
+the program run on the emulated machine.
 
 What it prints: `CONSOLE` lines as MCP types them; then the output reel, which
 is where MCP puts a job's printing and punching, decoded by printed p.210's
@@ -85,13 +95,14 @@ go through MCP's own job control and loader, and `$EOJ` through its own end of
 job. These three decks are OURS, not IBM's, and none has run on the Bluespec
 model.
 
-What does not run this way yet: `jobs/example4.cards` (`TYPE,GO,FORTRAN`, with
-`--bss`). MCP loads the reconstructed BSS processor from disk and enters it,
-and BSS halts at its own error halt (201417.40), because `bss_7030.strap` takes
-its input from words the tests plant and does not write TWS. The suite's two
-FORTRAN jobs, Example 4 and CHITRAN, run through their own checkers
-(`with_emu.sh check_bss_mcp_go.py`, `check_fortran_iocs_tape.py`), which carry
-that scaffolding.
+`jobs/` also has Example 4 of C28-6379 and three of the reports' FORTRAN decks,
+CHITRAN, Kolmogorov and BI-CHI, whose printed output `check_fortran_jobs.py`
+compares with the reports'.
+
+For these runs, not for the suite's benches, a REWIND makes the unit not ready
+and then ready with a channel signal (`rewindcs`), as Reference Manual p.132 says.
+The Bluespec model sends no such signal, and MCP then holds the next operation on
+that tape for ever.
 
 ## The clock is NOT 7030 time
 
