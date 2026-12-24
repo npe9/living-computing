@@ -1399,11 +1399,13 @@ impl Machine {
         if t == INT || t == ATOM || t == VECT0 {
             return Ok(vec![pw(t, d.v as i64)]);
         }
-        // pimm_pe.py tests `d[0] & ~1` against COD and MOD: MOD (0x27)
-        // loses its low bit and goes as COD, as there
+        // a module word (MOD, 0x27) goes as a module: its low bit is
+        // the tag, not an MRB (native_full_support row 2: the compiler
+        // run with `set node = 1` sent one, and as COD it had no
+        // predicate head; pimm_pe.py the same since then)
         if t == COD || t == MOD {
             self.ran("code sent");
-            return Ok(vec![self.code_out(t, d.v)?]);
+            return Ok(vec![self.code_out(if d.t == MOD { MOD } else { COD }, d.v)?]);
         }
         if self.is_ex(d) {
             return self.forward(d, mrb, dst);
@@ -2152,12 +2154,31 @@ impl Machine {
             self.ran("merger input to external cell");
             return self.send_unify(v.v, strm);
         }
+        if Machine::unbound(v) && self.get(v.v).k() == EUNDF && v.v != strm.v {
+            // an exported variable with no goal waiting is a variable:
+            // the path from it to the input (HELD-SOURCE, VPIM
+            // f_reduce_merger_unify.psl.c f_Unify_MGHOK_UNDF_Sub, which
+            // takes UNDF or EUNDF; native_full_support row 2)
+            self.ran("merger input to an exported variable");
+            return self.put(v.v, w(REF | (v.t | strm.t) & 1, strm.v));
+        }
         self.merger_bind_base(strm, x)
     }
 
     /// PE.merger_tail_other: a merger input's tail an external cell is
     /// unified with the input cell, as merger_bind does (OURS)
     pub fn pe_merger_tail_other(&mut self, tref: W, c: u32, cell: W) -> R<Option<W>> {
+        if cell.k() == EUNDF {
+            // the tail an exported variable with no goal waiting: the
+            // path from it to the input cell, as for UNDF (HELD-SOURCE,
+            // VPIM f_Unify_MGHOK_LIST_Sub: the CDR's `case UNDF: case
+            // EUNDF:` calls f_Unify_MGHOK_UNDF_Sub; native_full_support
+            // row 2, met when the shell's stream was exported before the
+            // merger read its tail)
+            self.ran("merger tail an exported variable");
+            self.put(tref.v, w(REF | tref.t & 1, c))?;
+            return Ok(None);
+        }
         if !is_ex_tag(cell.t) {
             return self.merger_tail_other_base(cell);
         }

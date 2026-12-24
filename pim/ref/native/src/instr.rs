@@ -1119,6 +1119,21 @@ fn calculate_priority_from_current(m: &mut Machine, _pc: u32, x: u32, y: u32, _z
     ok()
 }
 
+/// current_priority(^Priority, ^Min, ^Max) (22:ea r_r_r,
+/// docs/kl1_encoding.md 338; e-builtin.tex 1457-1465: the goal's logical
+/// priority and its shoen's range, no suspension, no exception).  OURS,
+/// the values: ready-queue priorities are not modelled (MULTICORE.md),
+/// and calculate_priority_from_current takes the current priority as
+/// 4096, so Priority = 4096, Min = 0, Max = 4096 (the trace prints
+/// `@0@4096`, e-listener.tex 4341).  Met first by the Listener's tracer
+/// (debugger/listener/tr_driver.kl1 apply_goals; row 7).
+fn current_priority(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    m.set_reg(x, w(INT, 4096));
+    m.set_reg(y, w(INT, 0));
+    m.set_reg(z, w(INT, 4096));
+    ok()
+}
+
 fn system_timer(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
     let t = m.timer();
     m.set_reg(x, w(INT, ((t >> 32) & 0xffff) as u32));
@@ -2122,6 +2137,16 @@ impl Machine {
         Ok(Some(tref))
     }
 
+    /// the merger's output written with x (a new cons or []).  An output
+    /// that is an external cell (the stream's reader is on another PE)
+    /// is unified through the inter-PE protocol (%unify to its owner),
+    /// not overwritten: HELD-SOURCE, VPIM `functions/
+    /// f_reduce_merger_unify.psl.c` f_Unify_MGHOK_LIST_Sub, the
+    /// `TypeSwitch(D_WorkOutStreamObj)` after "(4) マージャの出力先を得る":
+    /// UNDF/EUNDF and the hook group are written in place, every other
+    /// cell (`default`) goes to f_UnifyRetryByDcode_Sub, the generic
+    /// unifier (native_full_support row 2: before this, the message was
+    /// written into the import cell and never reached its reader)
     fn merger_output(&mut self, out: W, x: W) -> R<()> {
         let o = self.deref(out);
         if !Machine::unbound(o) {
@@ -2131,6 +2156,10 @@ impl Machine {
             let r = self.get(o.v).v;
             let p = self.get(r + 2).v;
             return self.merger_goal(p, x, w(REF, o.v));
+        }
+        if self.multi && self.is_ex(o) {
+            self.ran("merger output to an external cell");
+            return self.unify(o, x);
         }
         self.bind(o, x)
     }
@@ -2305,6 +2334,72 @@ fn apply(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
         Ok(vec![])
     })?;
     ok()
+}
+
+/// apply_tracing(Code, ArgV, TraceId) (22:f8 r_r_r, docs/kl1_encoding.md
+/// 352): a goal of Code with ArgV's elements, enqueued in trace mode.
+/// HELD-SOURCE, its checks: VPIM interpreter/klb_body_blt_cont.psl.c
+/// kblt_b_apply_tracing (Code or ArgV unbound: suspend; Code not a code,
+/// ArgV not a vector: illegal_input; the arity: arity_mismatch), as
+/// apply.  OURS, the traced goal: a goal of this built-in's own stub
+/// with the three arguments, which the goal switch runs in trace mode
+/// (trace.rs; native_full_support row 7).  In trace mode it is itself
+/// recorded as a built-in (Machine::builtin), as VPIM does.
+fn apply_tracing(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    m.builtin("apply_tracing", &[x, y, z], &[2], None, |m, v| {
+        let (code, args) = (v[0], v[1]);
+        let n = m.vsize(args);
+        let head = if code.t == COD { Some(m.get(code.v - 2)) } else { None };
+        let text = format!("built-in exception: apply_tracing({}, {})", code.repr(), args.repr());
+        match (head, n) {
+            (None, _) => return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), text),
+            (_, None) => return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(2), text),
+            (Some(h), Some(k)) if h.t == PREDH && k != h.v >> 24 => return blt_exc(EXC_ARITY_MISMATCH, BltPos::No, text),
+            (Some(h), _) if h.t != PREDH => return unimpl(text),
+            _ => {}
+        }
+        let id = m.r(z);
+        let stub = m.st.stub_apply_tracing;
+        m.record(READY, stub, &[code, args, id], None)?;
+        Ok(vec![])
+    })?;
+    ok()
+}
+
+/// apply_spying(Code, ArgV, SpiedCodeVect, SpyId) (22:f9 r4,
+/// docs/kl1_encoding.md 353): a goal of Code with ArgV's elements,
+/// enqueued in spy mode.  HELD-SOURCE, its checks: VPIM
+/// interpreter/klb_body_blt_cont.psl.c kblt_b_apply_spying and
+/// functions/f_reduce_spy_handler.psl.c f_CheckAcceptableSpiedCodeVect_Sub
+/// (a size that is a multiple of 3; module and predicate positions an
+/// atom or the integer 0, the arity an integer or the atom 0; else
+/// illegal_input, as a Code that is not a code or an ArgV that is not a
+/// vector; the arity: arity_mismatch).  OURS, the goal in spy mode: a
+/// goal of this built-in's own stub with the four arguments (trace.rs;
+/// native_full_support row 7).
+fn apply_spying(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    let w4 = m.cell(pc + 1).v >> 24;
+    m.builtin("apply_spying", &[x, y, z, w4], &[3], None, |m, v| {
+        let (code, args, scv) = (v[0], v[1], v[2]);
+        let n = m.vsize(args);
+        let head = if code.t == COD { Some(m.get(code.v - 2)) } else { None };
+        let text = format!("built-in exception: apply_spying({}, {}, {})", code.repr(), args.repr(), scv.repr());
+        match (head, n) {
+            (None, _) => return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), text),
+            (_, None) => return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(2), text),
+            (Some(h), Some(k)) if h.t == PREDH && k != h.v >> 24 => return blt_exc(EXC_ARITY_MISMATCH, BltPos::No, text),
+            (Some(h), _) if h.t != PREDH => return unimpl(text),
+            _ => {}
+        }
+        if !m.spy_vector_ok(scv) {
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(3), text);
+        }
+        let id = m.r(w4);
+        let stub = m.st.stub_apply_spying;
+        m.record(READY, stub, &[code, args, scv, id], None)?;
+        Ok(vec![])
+    })?;
+    Ok(Next::Jump(pc + 2))
 }
 
 // ---- the shoen -------------------------------------------------------------
@@ -3175,6 +3270,9 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "new_module" => new_module,
         "predicate_to_code" => predicate_to_code,
         "apply" => apply,
+        "apply_tracing" => apply_tracing,
+        "apply_spying" => apply_spying,
+        "current_priority" => current_priority,
         "create_shoen" => create_shoen,
         "create_profiling_shoen" => create_profiling_shoen,
         "shoen_profile" => shoen_profile,

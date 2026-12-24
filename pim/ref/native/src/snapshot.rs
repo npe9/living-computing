@@ -110,6 +110,9 @@ pub fn build_static(load: u32, code: Vec<W>, image_cells: u32, stubs_j: &J, name
         code,
         image_cells,
         stub_apply: stubs["apply"].addr,
+        // u32::MAX when the table has none (cargo test's synthetic tables)
+        stub_apply_tracing: stubs.get("apply_tracing").map_or(u32::MAX, |s| s.addr),
+        stub_apply_spying: stubs.get("apply_spying").map_or(u32::MAX, |s| s.addr),
         stub_unify_step: stubs["$unify_step"].addr,
         stub_merger_unify: stubs["$merger_unify"].addr,
         stub_to_processor,
@@ -227,6 +230,8 @@ pub fn blank_arc(st: Arc<Static>, size: u32, mem: Vec<u64>, hp: u32) -> Machine 
         slit: false,
         yields: 0,
         rotate: false,
+        trace: None,
+        spy: None,
         goal_waits: 0,
         scsi_waiting: vec![],
         scsi_commands: 0,
