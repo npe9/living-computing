@@ -235,7 +235,7 @@ each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
 | `xref` | cross reference (`utils/xref.kl1`) | prints its usage (sh_7) |
 | `varchk` | checks a source file's variables (e-shutil.tex:312-370) | works: `varchk`, `where`, `!exit` checked `where.kl1` (varchk) |
 | `exception`, `exception(N)` | ICOT's exception test menu (`utils/exception.kl1`) | 9, 10 and 11 are reported (see "Errors"); 5 (zero division) is reported and the job aborted (since 2026-12-23, rows3-4 exc5); 13 (merger deadlock) is not reported, and the console waits until you press Control-C, which lists the job `stopped` (rows3-4 exc) |
-| `prof:go(G)` | the profiler (`utils/prof.kl1`) | **stops the run**: `Unimplemented create_profiling_shoen` (sh_8). OURS: not modelled |
+| `prof:go(G)`, `prof:go(G, Interval, Threshold, call \| susp)` | the profiler (`utils/prof.kl1`, e-shutil `usage(prof)`) | works (since 2026-12-23, rows8-22 prof1-prof3, profgc): a ranking per interval, `Ranking/Red/Susp/Node/Type/Depth`, then the totals. `prof:go(work::proftest:cnt(1000,_), infinite, all, call)` ranks `c/ 3` first with 1001 reductions, `1005 reductions` in all; a goal sent with `@node(2)` shows Node 2; a waiting body built-in shows as `unknown <= firm::D-Code`. Give the goal with its package (`work::`). The interval needs goal switches: a single tail-recursive loop gives one ranking at the end (the timer is looked at only when a goal is taken) |
 | `versions`, `console` | held source with a public `go/0` (`utils/versions.kl1`, `utils/console.kl1`) | `Module not found !! ( versions:go )` (basic1), `Predicate not found !! ( console:go )` (sh_24): not usable in the loaded system |
 | `exit` | ends the shell (e-shell.tex:325-327) | not tried at the top-level shell |
 
@@ -441,7 +441,7 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 | `inspect(T).` | works: the inspector prompt `f(a,[1,2],"str")>`; `me` shows the elements, a number goes down, `up`, `exit` (lis_insp) |
 | `spy(where, here, 1).`, `spying.` | set and listed. The goal then ran without stopping (lis_spy) |
 | `spy_reduction.`, `trace.` | then any goal **stops the run**: `Unimplemented apply_spying` / `apply_tracing` (lis_spyred, lis_trace). OURS: tracing is not modelled |
-| `profile(G).` | **stops the run**: `Unimplemented create_profiling_shoen` (lis_prof) |
+| `profile(G).` | works (since 2026-12-23, rows8-22 lisprof): ` 1: proftest: cnt(1000,X)`, `1005 reductions`, `2 msec`, as e-listener.tex Examples 1-3; the data goes to the Listener's pool for ParaGraph, which does not run here (`paragraph` stops the run, `native_full_support.md` row 47) |
 | `G@priority($,-1).`, `G@relative_priority(50).` typed at the Listener | **stops the run**: `Unimplemented enqueue_goal_with_priority ... 2 arguments` (lis_prio, lis_prio2). In compiled code `@priority` works: nq13 uses it |
 | `exit.` | back to `Shell>>` |
 
@@ -503,7 +503,24 @@ Control, Report)`, with `predicate_to_code(module#M, P, A, Code)` and
   `fan(17)` (262,143 goals) reported `terminated` before `stopped` or
   `aborted` (sh3, sh6). OURS, probably the missing ready-queue
   priorities ("Limits today", and `docs/native_full_support.md` row 20).
-- `shoen:profile/7` **stops the run** (`create_profiling_shoen`, sh4).
+- **Profiling** (since 2026-12-23, rows8-22 shp; e-shoen.tex 285-345).
+  `shoen:profile(Code, ArgV, MinPrio, MaxPrio, Mask, Control, Report)`
+  makes a profiling shoen. Send `profile` on Control: Report gives
+  `profiling_started`, one `profiling_information(Node, Type, Depth,
+  Data)` per PE (Type 1), and `profiling_completed`. Each PE's counts
+  since the last `profile` also come once more at the end, as Type 0,
+  before `terminated`. Data is the chain `{Code, 0, Dequeues, Suspends,
+  Next}` ending in `[]`; reductions are Dequeues - Suspends. A waiting
+  body built-in shows as `{Module, Offset, N, 0, Next}`. `profile` is
+  answered `profiling_rejected` on an ordinary shoen, after
+  `terminated`, while a `profile` is still being answered, or on a
+  profiling shoen made inside another one. Example (`proftest:p1`):
+  `info({0,0},0,0,[{cnt/ 2,1,0},{c/ 3,1001,0}]),terminated,profiling_rejected`.
+  `proftest:p4` shows node 1 answering a `profile` (`info({1,0},1,0,...)`).
+  OURS: the counts of an ordinary shoen nested in a profiling shoen
+  are given with Depth = the shoens between; such a nested shoen's
+  goals on another PE report only at their end (Type 0). A count past
+  16#7FFFFFFF (Type 2) is not modelled.
 - A call to an undefined module (compiled with `!link_error warning`)
   comes on Report as `exception(undefined_module, ...)`, and an illegal
   merger input as `exception(illegal_merger_input, ...)`; answer them as
@@ -640,12 +657,13 @@ OBSERVED sy1, sy2, sys1, tune_*:
 
 ## Checking that it works, without typing
 
-`ref/native/shell_check.py` types two sessions as a person would,
+`ref/native/shell_check.py` types four sessions as a person would,
 Control-C included, and checks PIMOS's answers: the Listener's
 exception reports and ` ?? Interruption`, and a shell job's error and
-stop (`docs/native_full_support.md` rows 3 and 4). It prints one line
-per session (`lis PASS`, `shell PASS`) and takes about 75 s on 4
-threads:
+stop (`docs/native_full_support.md` rows 3 and 4), undefined modules
+and predicates (rows 23, 45), and the profiler's counts (`prof`, rows 8
+and 22). It prints one line per session (`lis PASS`, `shell PASS`,
+`undef PASS`, `prof PASS`); `--case prof` runs one:
 
     python3 ref/native/shell_check.py
 

@@ -1,0 +1,127 @@
+% proftest: the profiling shoen (native_full_support rows 8, 22).
+% OURS test module; the protocol it drives is PIMOS's (shoen.kl1
+% profile/7, e-shoen.tex 285-345).
+:- module proftest.
+:- public p1/1, p2/1, p3/1, cnt/2, fan/1, fanat/2, junk/2, nop/0,
+          generator/2, consumer/2, gc2/1, bw/1, p4/1, w4/2.
+
+% ---- the goals run inside the shoens
+cnt(N, X) :- true | c(N, 0, X).
+c(0, A, X) :- true | X = A.
+c(K, A, X) :- K > 0 | K1 := K - 1, A1 := A + 1, c(K1, A1, X).
+% fan(N): 2^(N+1)-1 goals of fan/1
+fan(0) :- true | true.
+fan(N) :- N > 0 | N1 := N - 1, fan(N1), fan(N1).
+% fanat(N, P): fan(N) on node P
+fanat(N, P) :- true | fan(N)@node(P).
+% junk(N, X): N lists of 64 cells made and dropped (garbage for a collection)
+junk(0, X) :- true | X = done.
+junk(N, X) :- N > 0 | mk(64, L), drop(L), N1 := N - 1, junk(N1, X).
+mk(0, L) :- true | L = [].
+mk(K, L) :- K > 0 | L = [K|L1], K1 := K - 1, mk(K1, L1).
+drop([]) :- true | true.
+drop([_|L]) :- true | drop(L).
+nop :- true | true.
+% generator(N, L) and consumer(L, Ans) (e-listener.tex 3972, Example 2's
+% names): the consumer suspends on the list the generator makes
+generator(N, L) :- true | gen(0, N, L).
+gen(N, N, L) :- true | L = [].
+gen(K, N, L) :- K < N | L = [K|L1], K1 := K + 1, gen(K1, N, L1).
+consumer([], A) :- true | A = [].
+consumer([X|L], A) :- true | Y := X * 2, A = [Y|A1], consumer(L, A1).
+gc2(A) :- true | consumer(L, A), generator(100, L).
+% bw(X): a body built-in (add) waiting on an unbound input, X bound later
+bw(X) :- true | Y := Z + 1, cnt(50, Z), X = Y.
+
+code(cnt, 2, C) :- true | predicate_to_code(module#proftest, cnt, 2, C).
+code(fan, 1, C) :- true | predicate_to_code(module#proftest, fan, 1, C).
+code(w4, 2, C) :- true | predicate_to_code(module#proftest, w4, 2, C).
+
+% w4(Go, Ready): on node 1, 63 goals of fanw/2 whose 32 leaves wait for
+% Go; Ready is bound once the goal runs there (its foster parent made)
+w4(Go, Ready) :- true | fw(Go, Ready)@node(1).
+fw(Go, Ready) :- true | fanw(5, Go), Ready = yes.
+fanw(0, Go) :- wait(Go) | true.
+fanw(N, Go) :- N > 0 | N1 := N - 1, fanw(N1, Go), fanw(N1, Go).
+
+% ---- p1(R): cnt(1000, X) in a profiling shoen, no `profile` sent: its
+% counts come at the end (type 0, before terminated); a `profile` after
+% terminated is rejected (e-shoen.tex 290, case 1).
+p1(R) :- true |
+    code(cnt, 2, Code),
+    shoen:profile(Code, {1000, X}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    R = [x(X)|R1], coll(Rep, C1, R1, rej).
+
+% ---- p2(R): fan(6) in a profiling shoen, `profile` sent at once after
+% start: started, then profiling_started, the data (type 1) and
+% profiling_completed, then the rest at the end (type 0).
+p2(R) :- true |
+    code(fan, 1, Code),
+    shoen:profile(Code, {6}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start, profile | C1],
+    R = R1, coll(Rep, C1, R1, no).
+
+% ---- p3(R): an ordinary shoen (shoen:execute) is not a profiling
+% shoen: `profile` is rejected (case 4).
+p3(R) :- true |
+    code(cnt, 2, Code),
+    shoen:execute(Code, {10, _}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), profile, start | C1],
+    R = R1, coll(Rep, C1, R1, no).
+
+% ---- p4(R): w4 in a profiling shoen; `profile` is sent once node 1 has
+% its foster parent, so node 1 answers it (type 1, Node {1,0}); Go is
+% bound at profiling_completed and the rest comes at the end (type 0).
+p4(R) :- true |
+    code(w4, 2, Code),
+    shoen:profile(Code, {Go, Ready}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    coll4(Rep, C1, R, Go, Ready).
+
+coll4(Rep, C, R, Go, yes) :- true | C = [profile|C1], coll5(Rep, C1, R, Go).
+alternatively.
+coll4([M|Rep], C, R, Go, Rd) :- true | R = [M|R1], coll4(Rep, C, R1, Go, Rd).
+
+coll5([profiling_completed|Rep], C, R, Go) :- true |
+    R = [profiling_completed|R1], Go = go, coll(Rep, C, R1, no).
+coll5([profiling_information(N, T, D, Data)|Rep], C, R, Go) :- true |
+    names(Data, L), R = [info(N, T, D, L)|R1], coll5(Rep, C, R1, Go).
+otherwise.
+coll5([M|Rep], C, R, Go) :- true | R = [M|R1], coll5(Rep, C, R1, Go).
+
+% ---- the report collector: profiling_information(Node, Type, Depth,
+% Data) is shown as info(Node, Type, Depth, [{P/A, Deq, Susp} ..]) with
+% the predicate's name from its code.  At terminated it sends profile
+% (if asked) and statistics; at the statistics answer it closes the
+% control stream and stops reading.
+coll([terminated|Rep], C, R, rej) :- true |
+    R = [terminated|R1], C = [profile, statistics|C1], colls(Rep, C1, R1).
+coll([terminated|Rep], C, R, no) :- true |
+    R = [terminated|R1], C = [statistics|C1], colls(Rep, C1, R1).
+coll([profiling_information(N, T, D, Data)|Rep], C, R, K) :- true |
+    names(Data, L), R = [info(N, T, D, L)|R1], coll(Rep, C, R1, K).
+coll([resource_low|Rep], C, R, K) :- true |
+    R = [resource_low|R1], C = [add_resource(0, 100000000)|C1], coll(Rep, C1, R1, K).
+coll([exception(Kind, _Info, NC, NA)|Rep], C, R, K) :- true |
+    predicate_to_code(module#proftest, nop, 0, NC), NA = {},
+    R = [exception(Kind)|R1], coll(Rep, C, R1, K).
+coll([], C, R, _) :- true | C = [], R = [].
+otherwise.
+coll([M|Rep], C, R, K) :- true | R = [M|R1], coll(Rep, C, R1, K).
+
+colls([statistics(H, L)|_], C, R) :- true | C = [], R = [statistics(H, L)].
+colls([profiling_information(N, T, D, Data)|Rep], C, R) :- true |
+    names(Data, L), R = [info(N, T, D, L)|R1], colls(Rep, C, R1).
+colls([], C, R) :- true | C = [], R = [].
+otherwise.
+colls([M|Rep], C, R) :- true | R = [M|R1], colls(Rep, C, R1).
+
+% the data chain {Code, _, Deq, Susp, Next} (e-shoen.tex 323-327)
+names([], L) :- true | L = [].
+names({Code, _, Deq, Susp, Next}, L) :- code(Code, _, _, _) |
+    code_to_predicate(Code, _, P, A, _),
+    L = [{P/A, Deq, Susp}|L1], names(Next, L1).
+otherwise.
+names({M, O, Deq, Susp, Next}, L) :- true |
+    L = [{builtin(M, O), Deq, Susp}|L1], names(Next, L1).

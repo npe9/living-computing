@@ -1,0 +1,11 @@
+compile
+!package work
+proftest
+!exit
+listener
+default_package(work).
+profile(proftest:cnt(1000,X)).
+profile((proftest:fan(5), proftest:fan(5)@node(2))).
+profile(proftest:fan(3)), profile(proftest:cnt(10,Y)).
+exit.
+quit
