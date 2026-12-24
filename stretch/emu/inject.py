@@ -3,7 +3,8 @@
 COPY of the emulator's source, build the copy, sweep, and print which
 sections stop passing.  The work tree and its build are never touched.
 
-Usage: ./inject.py [NUMBER ...]     (all of them by default)
+Usage: ./inject.py [NUMBER ...]     (all of them by default; the ones after the
+first group are judged by the MCP and tape checks, not by the sweep)
 Results as observed are recorded in README.md.
 """
 import os
@@ -31,7 +32,23 @@ BUGS = [
     ("the upper boundary is inside the protected area", "machine.rs", "a >= lower && a < upper", "a >= lower && a <= upper"),
     ("a program store into word 4 keeps its data", "machine.rs", "4 => self.r[4] = 0,", "4 => self.r[4] = v,"),
     ("the left-zeros count is one too many", "exec.rs", "(width - (128 - val.leading_zeros())) as u8", "(width + 1 - (128 - val.leading_zeros())) as u8"),
+    ("BEW never waits for an interruption", "machine.rs", "if halted && !(self.wait_io", "if halted && !(false && self.wait_io"),
 ]
+# The same for the machine MCP needs: each of these is judged by CHECKS, not
+# by the sweep.
+MCP_BUGS = [
+    ("the oscillator never pulses", "machine.rs", "                self.pulse();", "                self.osc_next += self.osc;"),
+    ("the oscillator is eight times as fast", "machine.rs", "self.osc_next += self.osc;", "self.osc_next += self.osc / 8;"),
+    ("a chained control word is not fetched", "io.rs", "} else if cw.get(CHAIN) && !(x.dev == TAPE && x.fill) {", "} else if false && cw.get(CHAIN) {"),
+    ("IPL's word 4 is stored as a program stores it", "io.rs", "if x.ipl.is_some() { self.load(x.mem, v) }", "if x.ipl.is_some() && x.mem != 4 { self.load(x.mem, v) }"),
+    ("every unit uses the common reel", "io.rs", "&mut self.reels[self.unit_reel[self.tape_unit as usize]]", "&mut self.reels[0]"),
+    ("a WRITE ends one word further, not two", "io.rs", "if x.write && !x.fill { cw.set_addr(cw.addr() + 2); }", "if x.write && !x.fill { cw.set_addr(cw.addr() + 1); }"),
+    ("the end of the medium is not reported", "io.rs", "cw.put(CW_EE, true);\n                if !x.seop", "if !x.seop"),
+    ("the operator's channel signal is lost", "io.rs", "{ self.cw[k].put(CW_CS, true); }", "{ self.cw[k].put(CW_CS, false); }"),
+    ("a card is read twice", "io.rs", "self.io.reader_pos = x.at + 1;", "self.io.reader_pos = x.at / 30 * 30;"),
+]
+CHECKS = [["with_emu.sh", "run_ipl_test.sh"], ["with_emu.sh", "check_tape_reels.py"],
+          ["with_emu.sh", "run_tape_test.sh"], ["with_emu.sh", "run_mcp_start_test.sh"], ["check_jobs.py"]]
 
 
 def sweep(binary=None):
@@ -43,14 +60,32 @@ def sweep(binary=None):
     return {m[2]: m[1] for m in re.finditer(r"^(PASS|PASS-PARTIAL|FAIL|UNSUPPORTED|NO-ASSEMBLE|CRASH) +\S+ (\S+)", out, re.M)}
 
 
+def checks(binary=None):
+    """What the checks say: {check: 'N FAIL' or 'PASS'}."""
+    env = dict(os.environ)
+    if binary:
+        env["STRETCH_EMU"] = binary
+    out = {}
+    for c in CHECKS:
+        r = subprocess.run([os.path.join(HERE, c[0])] + c[1:], env=env, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, errors="replace")
+        n = sum(l.startswith("FAIL") for l in r.stdout.split("\n"))
+        out[c[-1]] = f"{n} FAIL" if n else "PASS" if r.returncode == 0 else f"exit {r.returncode}"
+    return out
+
+
 def main():
-    want = [int(a) for a in sys.argv[1:]] or range(1, len(BUGS) + 1)
-    base = sweep()
+    ALL = BUGS + MCP_BUGS
+    want = [int(a) for a in sys.argv[1:]] or range(1, len(ALL) + 1)
+    base = sweep() if min(want) <= len(BUGS) else {}
+    if max(want) > len(BUGS):
+        good = checks()
+        print("control: " + ", ".join(f"{k} {v}" for k, v in good.items()), flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         for d in ("Cargo.toml", "Cargo.lock"):
             shutil.copy(os.path.join(HERE, d), tmp)
         for k in want:
-            what, name, old, new = BUGS[k - 1]
+            what, name, old, new = ALL[k - 1]
             shutil.rmtree(os.path.join(tmp, "src"), ignore_errors=True)
             shutil.copytree(os.path.join(HERE, "src"), os.path.join(tmp, "src"))
             path = os.path.join(tmp, "src", name)
@@ -63,7 +98,12 @@ def main():
             r = subprocess.run(["cargo", "build", "-q", "-j1", "--release"], cwd=tmp, env=env, capture_output=True, text=True)
             if r.returncode:
                 raise SystemExit(f"{what}: does not build\n{r.stderr}")
-            got = sweep(os.path.join(tmp, "target", "release", "stretch-emu"))
+            binary = os.path.join(tmp, "target", "release", "stretch-emu")
+            if k > len(BUGS):
+                got = checks(binary)
+                print(f"{k}. {what}: " + (", ".join(f"{c} {v}" for c, v in got.items() if v != good[c]) or "NOT CAUGHT"), flush=True)
+                continue
+            got = sweep(binary)
             lost = [m for m in base if base[m].startswith("PASS") and not got.get(m, "").startswith("PASS")]
             print(f"{k}. {what}: {len(lost)} lost: {' '.join(lost)}", flush=True)
 
