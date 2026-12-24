@@ -368,7 +368,7 @@ def main():
           "ZIFNME and ZINAME on a named block's first unit), Ibuffw, the coded bits",
           bad_g[:3], [])
     check("units: ZIFNME and ZINAME equal the host's", bad_h[:4], [])
-    check("statuses: every statement 0 but END (12)", statuses, {0: n_rec - 1, 12: 1})
+    check("statuses: every statement 0 (END too, since MQL)", statuses, {0: n_rec})
 
     # -- the table -----------------------------------------------------------
     cb = [mem.get(snap + k, 0) for k in range(4)]

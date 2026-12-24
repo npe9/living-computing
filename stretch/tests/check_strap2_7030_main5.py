@@ -297,8 +297,8 @@ def main():
           "host's", bad_h[:4], [])
     k10 = next(i for i, x in enumerate(stmts) if x[3] == "+(BU,S1),X")
     check("PINNED 2: +(BU,S1),X: MJFLD finds a SYN, status 10", recs[k10][0] >> 40, 10)
-    check("statuses: every statement 0 but the PINNED 2 row (10) and END (12)", statuses,
-          {0: n_rec - 2, 10: 1, 12: 1})
+    check("statuses: every statement 0 but the PINNED 2 row (10)", statuses,
+          {0: n_rec - 1, 10: 1})
     k43 = [stmts[i][3] for i in range(n_rec) if recs[i][3] >> (63 - 43) & 1]
     check("p.122 Box 1, message 43: the unnamed SYN, and T3's second unit (PINNED 3: the "
           "host gives none there)", k43, ["SYN,3", "SYN,2"])
