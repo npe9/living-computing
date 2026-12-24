@@ -218,7 +218,7 @@ each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
 | `take F` | runs the shell lines in file F, or F.com (e-shell.tex:905-930; command at 911) | works on a file given with `--file`: `take cmds` ran `cmds.com`; `set echo = on` echoes its lines (take). `take "shell.com"` with no such file: `Unable to open take-file` (sh_4) |
 | `last_error`, `inspect` | show the last error again; inspect it (e-shell.tex:790-797) | works after an error: `inspect` shows `exception(3,reduction_failure,{...})>`; `exit` leaves it (take). With no error, `last_error` prints nothing (sh_5) |
 | `shell`, `sh` | a child shell (e-shell.tex:343-353) | a new `Shell>>` in the same console (sh_9, sh_10) |
-| `set node = K` | run later jobs on node K (e-shell.tex:838-846) | the value is set, but the next job **kills the console**: `cn` printed nothing (setnode1, shell3). OURS bug candidate, see "Parallelism" |
+| `set node = K` | run later jobs on node K (e-shell.tex:838-846) | works (since 2026-12-23, rows2-7 setnode1, node_compile): `cn` prints `Current node   = 1`, and the compiler, `work::where:show` and later jobs run on node 1; `set node = 0` brings them back. Before, the next job left the console dead (setnode1, shell3); see "Parallelism" |
 | `shutdown` | ends PIMOS (e-shutil.tex:106) | asks `Really(yes/no)?`; after `yes`, nothing more is answered (shutdown) |
 | `cn` | this node and the node count (`utils/cn.kl1`) | works: `Current node = 0`, `Number of node = N` (basic1) |
 | `gc`, `seqgc` | garbage collection on every node (e-shutil.tex:23-38) | works, prints nothing (shell2) |
@@ -284,26 +284,44 @@ does (since 2026-12-23; before, it stopped the run, par4_node8, par1):
 the Listener prints `>> Cannot throw the goal to node "99".` (rows3-4
 check_lis). Take the node count from `current_node`.
 
-Things that do not work yet:
+Fixed on 2026-12-23 (row 2 of `docs/native_full_support.md`): **a job
+after `set node = K`, and a goal with `@node(K)` that does I/O, left the
+console dead.** `set node = 1` then `cn` printed nothing;
+`where:show@node(3).` printed its line and the Listener never came back;
+so did `atom_table:get_atom_name(abc, S)@node(3).` Now each answers and
+the prompt comes back (rows2-7 setnode1, lis_node, lis_atom,
+node_compile; `ref/native/shell_check.py` case `node`). Three emulator
+bugs, all OURS, each fixed to what VPIM does (HELD-SOURCE,
+`vpim/src/functions/f_reduce_merger_unify.psl.c` in
+`docs/nonlocal/vpim.tar.Z`):
 
-- **Two cases leave the console dead.** `set node = 1` then `cn`
-  prints nothing (setnode1). `where:show@node(3).` prints its line, then
-  the Listener never comes back (lis_node). The counters show
-  `exception` messages between PEs and goals left suspended on the
-  remote PE (dbg_setnode1, dbg_lis_node). Cause open, and it is not
-  the resource fix above: in both cases every foster parent still has
-  resource and none has goals parked, and the fix changes nothing. The
-  goals on the remote PE raise PIMOS's `raise` exception (number 16,
-  tags 100 and 4000 hex) from inside the foster parent, which goes home
-  as `%exception`. Then 69 more goals (setnode1) or 6 more (lis_node)
-  wait on variables that nothing binds. A lead, not a finding: these
-  two lines are the only ones probed so far that run S0's merger rules
-  (a merger input or tail meeting a cell of another PE, OURS,
-  `docs/multicore_demo.md`), on the remote PE and on PE 0; the working
-  remote lines (go, all, show, work) and 13 queens on 4 threads never
-  do (path counters, 2026-12-23). Placement alone works
-  (`current_node(C,T)@node(2).` above), and so does a remote goal with
-  no I/O.
+- A merger whose output stream is read on another PE wrote its messages
+  into the import cell, so the reader never got them. In the cases
+  above that was a request to PIMOS's server (`add_resource(atom, ..)`
+  from the atom table's cache on the remote node, a stream to the shell)
+  that was never answered. Now the output is unified through the
+  protocol (`%unify` to its owner), as VPIM's `f_Unify_MGHOK_LIST_Sub`
+  sends any output that is not UNDF, EUNDF or a hook group to the
+  generic unifier.
+- A merger input, or its tail, that met an exported variable (EUNDF)
+  stopped the run (`merger: the input's tail (42, 0) is not a plain
+  variable`), once in 25 runs of the check below (OBSERVED), when the
+  stream had been sent to another PE before the merger read it. VPIM's
+  `f_Unify_MGHOK_UNDF_Sub` takes UNDF or EUNDF alike; so does the model
+  now.
+- A module word (`MOD`) sent to another PE went as a code word and
+  stopped the run (`code at ... has no predicate head`): the compiler
+  run with `set node = 1` sends one. Its low bit is the tag, not an MRB.
+
+Still open: once in 40 runs of the check (OBSERVED), the Listener line
+typed after `where:show@node(3).` runs nothing and never answers, though
+the Listener has printed its next prompt.
+The cause is not found (rows2-7 fail_node_run17).
+
+The goals on the remote PE still raise PIMOS's `raise` exception from
+inside the foster parent, as the rows 3-4 probe saw; that part was right.
+`ref/pimm/pimm_pe.py` has the same three fixes, so the two emulators
+follow one rule.
 
 ### Errors
 
@@ -439,8 +457,9 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 | `pwd.`, `environment.`, `info(where).` | work |
 | `listing("*.kl1", F).` | **stops the run** (lis_ls), as `ls("*.kl1")` |
 | `inspect(T).` | works: the inspector prompt `f(a,[1,2],"str")>`; `me` shows the elements, a number goes down, `up`, `exit` (lis_insp) |
-| `spy(where, here, 1).`, `spying.` | set and listed. The goal then ran without stopping (lis_spy) |
-| `spy_reduction.`, `trace.` | then any goal **stops the run**: `Unimplemented apply_spying` / `apply_tracing` (lis_spyred, lis_trace). OURS: tracing is not modelled |
+| `spy(where, here, 1).`, `spying.` | set and listed. Without `sr.` (or `sf`) the goal runs without stopping (lis_spy) |
+| `trace.`, then a goal | works since 2026-12-23 (row 7): each reduction prints in the form e-listener.tex 4227-4240 shows, `@0@4096   1   sample: qsort([5,1,4,2,3],L)`, its body built-ins (`C := 2- 1`, `current_node(B,C)`), unifications (`B =[1|F]`) and numbered child goals, then waits at `?`. Return traces the marked children, `ntr` ends tracing and lets the goal finish, `notrace.` leaves the mode (rows2-7 tr_sample, check_trace). Goals thrown with `@node(K)` are traced on their node: `@1@4096   5   where: here(G)` (rows2-7 tr_node). `where:show.` traces through to its I/O (external calls, `shoen:raise`). Two differences from the manual's lines: the clause number `#N` shows only for code compiled with profile on, and the child goals come in the order the compiler emitted them, newest first as the firmware pushes them (HELD, VPIM `f_reduce_trace_handler.psl.c` f_PushSubGoalList); the manual's own qsort lists append first and part last, ours (`sample.kl1`, OURS, the manual's source is not held) part first |
+| `spy(M, P, A).`, `sr.` (spy_reduction), then a goal | works since 2026-12-23: the reduction of a spied goal is reported as `<1> sample: qsort/ 2 -->`, `@0@4096     + part([1,2],3,B,C)`, then traced (rows2-7 sp_sample, check_trace). Not working: a spy point on a goal thrown with `@node(K)`: the Listener job fails with `Reduction failure` in `listener_tracer_manager:spy_reduction` (rows2-7 tr_node). The held Listener's tracer turns the report into a `{node, ...}` goal for PIM/m (`tracer.kl1` 153-156) and `man_tr.kl1` 217-231 has no `spy_reduction` clause for that form (HELD; the firmware's report on PIM/m is INFERENCE, from VPIM). `sf` (spy_fork) and the trace commands other than Return and `ntr` have not been tried |
 | `profile(G).` | **stops the run**: `Unimplemented create_profiling_shoen` (lis_prof) |
 | `G@priority($,-1).`, `G@relative_priority(50).` typed at the Listener | **stops the run**: `Unimplemented enqueue_goal_with_priority ... 2 arguments` (lis_prio, lis_prio2). In compiled code `@priority` works: nq13 uses it |
 | `exit.` | back to `Shell>>` |
@@ -713,10 +732,10 @@ No tuning has been done yet.
   not from a cold boot of the hardware. The boot from that checkpoint
   to `Shell>>` takes about 0.4 s. A whole start, with Python and
   `slim.pkl`, takes 2-3 s on 4 threads and about 7 s on 16.
-- Two cases still leave the console dead: `where:show@node(3).`, a
-  goal on another PE that prints, and any job after `set node = 1` (see "What you can do at `Shell>>`", Parallelism). The
-  cause is open. Long computations on other PEs work; the bug where
-  they hung past about 35,000 reductions was fixed on 2026-12-23.
+- Goals on other PEs, with I/O (`where:show@node(3).`) or as shell
+  jobs after `set node = 1`, work since 2026-12-23 (see "Parallelism");
+  so do long computations there (the hang past about 35,000 reductions
+  was fixed the same day).
 - PIM/m's ready-queue priorities are not modelled. Four small scheduling
   rules stand in for them, and `docs/multicore_demo.md` lists each one.
   The answers are fixed by the programs. Reduction counts and MGTP/N's

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shell_check.py: rows 3 and 4 of docs/native_full_support.md, checked
+"""shell_check.py: rows 2, 3, 4, 7, 23 and 45 of docs/native_full_support.md, checked
 at PIMOS's console (demo.py --shell) on ref/native.
 
 Usage (from pim/):
@@ -39,6 +39,19 @@ Cases:
         e-shell.tex 320-322), `status` shows it, `kill N` ends it (a
         second `status` lists no stopped job), and the shell answers
         `cn` (row 3).
+  node  row 2: `set node = 1`, then `cn` twice prints `Current node   =
+        1`; where.kl1 compiled with node 1 set (the compiler runs there),
+        work::where:show and `cn` on node 1; `set node = 0`; at the
+        Listener atom_table:get_atom_name(abc, S)@node(3). answers
+        S = normal("abc"), where:show@node(3). prints its line and
+        cn:go@node(2). `Current node   = 2`, and the Listener answers
+        after each (X = ok1, X = ok2).
+  trace row 7, at the Listener: `trace.`, then where:count(2, X).
+        prints each reduction (the goal, current_node(B,C), E := 2- 1,
+        2= D, the numbered child goals) and waits at `?`; five Returns
+        and X ={0,2}; `notrace.` and the goal again with no trace lines;
+        spy(where, c, *)., `sr.`, where:count(1, Z). reports
+        `<1> where: count/ 2 -->`, `+ c(1,0,B)` and Z ={0,1}.
 
 Injections, OBSERVED (2026-12-23, N = 4; each planted, the check run,
 the patch reversed and the file compared with its copy):
@@ -64,9 +77,35 @@ the patch reversed and the file compared with its copy):
           stops at um:d.; undef FAIL from 'Illegal merger input> bad' on
           (the two undefined reports pass); lis, shell PASS.
 
+  (the injections above were run before the node case was added; the
+  two below were run on the node case alone.)
+  mout    instr.rs merger_output's external-cell branch removed (the
+          output written into the import cell, as before row 2): node
+          FAIL from the first 'Current node   = 1' on (the `cn` after
+          `set node = 1` never answers).
+  mod     pe.rs level0 sends a MOD word as COD again: the run stops at
+          the compile on node 1 (`code at e495fcfd has no predicate
+          head`); node FAIL from '"work:: where" Loaded' on.
+  The EUNDF merger branches (pe.rs pe_merger_bind, pe_merger_tail_other)
+  have no injection that fails reliably: the stop they fix came in 1
+  run of 25 of this case (OBSERVED), and none in 79 since.
+
+  The four below were run on the trace case alone (trace.rs):
+  noenter trace_enter never enters a mode: trace FAIL from '@0@4096   1
+          where: count(2,X)' on (no '?' comes; the goals run untraced).
+  nosusp  a traced goal that suspends is made a plain goal: trace FAIL
+          at 'where: wait_c(2,0,X)' and 'X ={0,2}?' only (wait_c waited
+          for its D, and ran untraced).
+  unify3  a unification recorded as {OpCode, X, Y} (TM-1044's form):
+          trace FAIL from 'where: c(0,2,D)' on (PIMOS's
+          translate_subGoalsInfoList has no clause for it).
+  nospy   spy_match never matches: trace FAIL from '<1> where: count/ 2
+          -->' to '1= B ?' (' Z ={0,1}' still answers).
+
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
-docs/shell_probe_2026-12-23_rows3-4/run.sh uses it.
+docs/shell_probe_2026-12-23_rows3-4/run.sh and
+docs/shell_probe_2026-12-23_rows2-7/run.sh use it.
 """
 import os
 import re
@@ -179,6 +218,71 @@ CASES = {
                'exception(undefined_predicate,', 'terminated',
                'exception(illegal_merger_input,', 'terminated',
                'X = ok4']),
+    # row 2: a job on another node (set node = 1) and Goal@node(K) at the
+    # Listener; needs N >= 4
+    'node': (['<wait Shell>> 120>',
+              'set node = 1', '<wait node is 1 60>',
+              'cn', '<wait Number 60>',
+              'cn', '<wait Number 60>'] + COMPILE_WHERE + [
+              'work::where:show', '<wait [{0, 60>',
+              'cn', '<wait Number 60>',
+              'set node = 0', '<wait node is 0 60>',
+              'listener', '<wait [1] 120>',
+              'default_package(work).', '<wait [2] 60>',
+              'atom_table:get_atom_name(abc, S)@node(3).', '<wait normal( 60>',
+              'X = ok1.', '<wait ok1 60>',
+              'where:show@node(3).', '<wait [{0, 60>',
+              'cn:go@node(2).', '<wait Number 60>',
+              'X = ok2.', '<wait ok2 60>',
+              'exit.', '<wait Shell>> 60>', 'quit'],
+             ['The value of node is 1',
+              'Current node   = 1',
+              'Current node   = 1',
+              '"work:: where" Loaded',
+              '[{0,',
+              'Current node   = 1',
+              'The value of node is 0',
+              'S = normal("abc")',
+              'X = ok1',
+              '[{0,',
+              'Current node   = 2',
+              'X = ok2']),
+    'trace': (COMPILE_WHERE + [
+        'listener', '<wait [1] 120>',
+        'default_package(work).', '<wait [2] 60>',
+        'trace.', '<wait {Trace} 60>',
+        'where:count(2, X).', '<wait ? 60>',
+        '', '<sleep 1>', '', '<sleep 1>', '', '<sleep 1>', '', '<sleep 1>',
+        '', '<wait [4] 60>',
+        'notrace.', '<wait [5] 60>',
+        'where:count(2, Y).', '<wait Y = 60>',
+        'spy(where, c, *).', '<wait Spypoint 60>',
+        'sr.', '<wait {SpyReduction} 60>',
+        'where:count(1, Z).', '<wait ? 60>',
+        '', '<sleep 1>', '', '<wait Z = 60>',
+        'exit.', '<wait Shell>> 60>', 'quit'],
+       ['{Trace}',
+        '@0@4096   1   where: count(2,X)',
+        'current_node(B,C)',
+        '(1)  c(2,0,D)',
+        '(2)  wait_c(D,B,X)?',
+        'where: c(2,0,D)',
+        'E := 2- 1',
+        'where: c(0,2,D)',
+        '2= D ?',
+        'where: wait_c(2,0,X)',
+        'X ={0,2}?',
+        ' X ={0,2}',
+        '!@0@4096',
+        ' Y ={0,2}',
+        'Spypoint set on where:c/ * .',
+        '{SpyReduction}',
+        '<1> where: count/ 2 -->',
+        '+ c(1,0,B)',
+        '+ * (1)  c(C,D,B)?',
+        '+ where: c(0,1,B)',
+        '1= B ?',
+        ' Z ={0,1}']),
 }
 
 

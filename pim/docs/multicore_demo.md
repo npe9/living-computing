@@ -55,6 +55,25 @@ The rules the model adds, each OURS and each recorded where it lives:
   emulators follow one resource rule. The demo's `far` goal checks it on
   the native System, `ref/pimm/s5_far.py` (opt-in, M5's slim machine) on
   pimm_pe.py.
+- **Mergers across PEs, as VPIM** (`src/instr.rs` merger_output,
+  `src/pe.rs` pe_merger_bind, pe_merger_tail_other, level0;
+  2026-12-23, native_full_support row 2; the same in
+  `ref/pimm/pimm_pe.py`). Not new rules but three OURS bugs fixed to
+  HELD-SOURCE, VPIM `src/functions/f_reduce_merger_unify.psl.c`:
+  a merger output that is an external cell is unified through the
+  protocol (`f_Unify_MGHOK_LIST_Sub`: an output that is not UNDF, EUNDF
+  or a hook group goes to `f_UnifyRetryByDcode_Sub`), where it was
+  written into the import cell and lost; a merger input or tail that
+  meets an exported variable (EUNDF) takes the path as UNDF does
+  (`f_Unify_MGHOK_UNDF_Sub`), where it stopped the run; and a module
+  word (MOD, 0x27) goes between PEs as a module, not as code (its low
+  bit is the tag). Without them a job after `set node = 1`, and any
+  `@node` goal whose I/O went through a merger, left the console dead.
+  S0's first two rules (an input meeting an external cell is sent to
+  its owner by `%unify`) are still OURS: VPIM instead reads the
+  external value eagerly and unifies on arrival
+  (`f_Unify_MGHOK_EX_Sub`, a D-code `unify_retry` goal); both reach the
+  same binding.
 - **The heap limit** per PE: `heap_limit` = 24M cells, M6's value, on
   every run. PIMOS's collections run at goal switches. S0's 8M cells
   was tried first. On 8 threads the second compile, after nq13, stopped
