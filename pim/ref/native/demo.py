@@ -7,12 +7,15 @@ answers printed; one command, the System kept in the server.
     pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp,far]
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
-    pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...]
+    pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...] [--sim-clock]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
         for you and nothing is judged (--file: served as HOME>my.kl1);
         PIMOS's system console shows as `PEnn console>` lines, and
         `shutdown`, `yes` ends the session with status 0
+        (the machine's clock is the wall clock, so PIMOS shows today's
+        date and time: src/clock.rs; --sim-clock keeps the
+        instruction-counted clock, the same on every run)
     pypy3 ref/native/demo.py LINK.pkl --table [--n 1,2,4,8,12,16] [--reps 3]
           [--table-goals nq13,nq14] [--mgtp-runs 5] [--json OUT]
         the S5 table: one fresh demo process per (rep, N), one at a
@@ -261,6 +264,20 @@ def run(argv):
         # the attention key (row 3): the server leaves SIGINT to us and
         # watches a file for it (pe_native.Server, src/threads.rs)
         os.environ['PE_NATIVE_ATTENTION'] = '1'
+    if '--shell' in argv and not det and '--sim-clock' not in argv:
+        # row 11 (OURS, src/clock.rs): the system timer reads the wall
+        # clock, so PIMOS shows today's date and local time.  E: today's
+        # local midnight less a whole day for each day since fep.py's
+        # DATE (the day PIMOS was booted with), so that PIMOS's day
+        # count is today's and its time of day the local one (a daylight
+        # saving change during the session is not followed).
+        # --sim-clock (or PIMNATIVE_WALLCLOCK= empty) keeps the
+        # instruction-counted clock.
+        import datetime
+        import fep as fepm
+        today = datetime.date.today()
+        days = (today - (datetime.date(1901, 1, 1) + datetime.timedelta(days=fepm.DATE))).days
+        os.environ.setdefault('PIMNATIVE_WALLCLOCK', '%.3f' % (time.mktime(today.timetuple()) - days * 86400))
     if 'far' in goals and n < 2 and '--shell' not in argv:
         say('far skipped: its goals are sent to node 1, so it needs 2 PEs (N = %d)' % n)
         goals.remove('far')

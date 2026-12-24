@@ -692,7 +692,11 @@ class Fep:
         if cmd == GET_DATE_TIME and len(msg) == 1 and dev in self.timers:
             # {Id, 304}: the reply {Status, Date, Time}
             # (bios/fep_module/time_dvc.kl1 device_io1/13)
-            return [NORMAL, DATE, (self.ticks // 16) % 86400000]
+            # (2026-12-24, row 11) the date follows the clock too: DATE
+            # plus the whole days in it (none on any instruction-counted
+            # run; today's date under demo.py --shell's wall clock)
+            ms = self.ticks // 16
+            return [NORMAL, DATE + ms // 86400000, ms % 86400000]
         if cmd == GETB and len(msg) == 2 and dev in self.files:
             f = self.files[dev]
             chunk = f[0][f[1]:f[1] + (self.getb_bytes or msg[1] * self.getb_unit)]

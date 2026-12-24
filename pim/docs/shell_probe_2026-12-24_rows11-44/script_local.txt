@@ -1,0 +1,29 @@
+<wait Shell>> 120>
+compile
+!package work
+lcl
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 120>
+default_package(work).
+<wait [2] 60>
+lcl!c(3, 0, X).
+<wait X = 60>
+lcl!d(X).
+<wait X = 60>
+lcl!e(6, 7, X).
+<wait X = 60>
+lcl!go(X).
+<wait Public 60>
+lcl!nothere(X).
+<wait Nonexistent 60>
+work::lcl!e(2, 3, X).
+<wait X = 60>
+lcl:e(2, 3, X).
+<wait Local 60>
+X = ok.
+<wait X = ok 60>
+exit.
+<wait Shell>> 60>
+quit

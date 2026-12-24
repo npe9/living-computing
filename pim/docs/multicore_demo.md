@@ -199,7 +199,10 @@ Shell>> > compile  > !package work  > nqueen_s0  > util  > mgtpv0  > !exit
 ```
 
 The Listener's `msec` is not wall time: it printed 4 msec for a goal
-that ran for seconds. It is not used in the table.
+that ran for seconds. It is not used in the table. (The demo's goals
+run on the instruction-counted clock. Since 2026-12-24 `--shell`, where
+you type, runs on the wall clock, and there `msec` is elapsed time:
+`native_full_support.md` row 11.)
 
 ## The table (2026-12-10)
 

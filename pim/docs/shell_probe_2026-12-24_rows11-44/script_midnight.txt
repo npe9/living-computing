@@ -1,0 +1,22 @@
+<wait Shell>> 120>
+compile
+!package work
+clk
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 120>
+default_package(work).
+<wait [2] 60>
+clk:now(R).
+<wait R = 60>
+<sleep 15>
+clk:now(R).
+<wait R = 60>
+date.
+<sleep 3>
+timer_utility:get_date_string(46021, S).
+<sleep 3>
+timer_utility:get_date_string(46017, S).
+<sleep 3>
+quit

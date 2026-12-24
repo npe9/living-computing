@@ -1,0 +1,13 @@
+% lcl: local predicates for Module!Local at the Listener (OURS test
+% module, 2026-12-24, row 43 of docs/native_full_support.md).  Only go/1
+% is public; c/3, d/1 and e/3 are local, so the Listener reaches them
+% through modutil.kl1 get_code -> search_local -> module_offset_to_code.
+:- with_macro pimos.
+:- module lcl.
+:- public go/1.
+
+go(X) :- true | c(3, 0, X).
+c(0, A, X) :- true | X = A.
+c(K, A, X) :- K > 0 | K1 := K - 1, A1 := A + 1, c(K1, A1, X).
+d(X) :- true | X = d.
+e(A, B, X) :- true | X := A * B.

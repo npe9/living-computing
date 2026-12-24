@@ -1990,6 +1990,10 @@ impl Machine {
 
     // ---- the clock ------------------------------------------------------
     pub fn timer(&self) -> u64 {
+        // the wall clock, under demo.py --shell (src/clock.rs, row 11)
+        if let Some(t) = crate::clock::wall_ticks() {
+            return t & 0xffff_ffff_ffff;
+        }
         // Python's floor division: steps 0 gives -1 & M48
         (((self.steps as i128 - 1).div_euclid(INSTRUCTIONS_PER_TICK as i128) + self.tick_skip as i128)
             & 0xffff_ffff_ffff) as u64
@@ -2020,6 +2024,14 @@ impl Machine {
 
     pub fn alarm_skip(&mut self) {
         let now = (self.timer() & M32) as u32;
+        if crate::clock::epoch().is_some() {
+            // the wall clock is not moved: wait for the alarm (row 11)
+            let t = self.alarm_time.unwrap();
+            if !Self::reached(t, now) {
+                crate::clock::alarm_wait(t.wrapping_sub(now));
+            }
+            return;
+        }
         self.tick_skip += self.alarm_time.unwrap().wrapping_sub(now) as u64;
     }
 

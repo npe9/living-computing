@@ -140,6 +140,7 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 |---|---|
 | `export_image.py` | PROMPT.pkl to a snapshot directory (below); read-only on the pickle (14 s under PyPy) |
 | `src/word.rs` | the word (tag, value), the tags, the layout constants (`pimm_layout.py`) |
+| `src/clock.rs` | row 11 of `docs/native_full_support.md`: with `PIMNATIVE_WALLCLOCK` set (`demo.py --shell` sets it, not with `--det` or `--sim-clock`) every PE's system timer reads the wall clock and an alarm with nothing else to run waits for its time; unset, the instruction-counted clock as in pimm.py. Native only |
 | `src/machine.rs` | `Machine` (pimm.py's class Machine: memory, registers, scheduler, goals, shoen, exceptions, deadlock detection, clock, alarms, SCSI) and `Static` |
 | `src/instr.rs` | the instructions, `i_*` for `i_*`, and the merger; `handler_for` the name table |
 | `src/gc.rs` | pimm_gc.py's Collector; its `K gc LO HP TO TOP SUM` line (FNV-1) |
