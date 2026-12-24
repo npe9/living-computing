@@ -1,0 +1,100 @@
+   0.1s home file where.kl1 (1613 bytes) from <repo>/pim/docs/shell_probe_2026-12-23/where.kl1
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+PE00 console> PIMOS V 3.600 20-May-93
+PE00 console> LOCAL  LOGIN SERVICE STARTS ***
+PE00 console> (  INTo) 00 00000000
+PE00 console> CANNOT MAKE A TCPIP LOGIN SERVICE!!
+PE00 console> (  INTo) 00 00000000
+Shell>> ** KL1 Compiler **
+COMPILE> Package : work
+!WARNING! not included in the working packages : work
+COMPILE> Compile File : PSI::>sys>user>pmpsi>klicshim.kl1.1
+!WARNING! no with_macro declaraion. assumed `pimos'.
+[klicshim.kl1@0] Compile Module : io
+=>  :- module io .
+Compile Succeeded : io
+
+[klicshim.kl1@24] Compile Module : klicio
+=>  :- module klicio .
+Compile Succeeded : klicio
+
+[klicshim.kl1@48] Compile Module : generic
+=>  :- module generic .
+Compile Succeeded : generic
+
+"work:: generic" Loaded
+"work:: klicio" Loaded
+"work:: io" Loaded
+Total Number of Warning : 1
+COMPILE> Compile File : PSI::>sys>user>pmpsi>where.kl1.1
+!WARNING! no with_macro declaraion. assumed `pimos'.
+[where.kl1@0] Compile Module : where
+=>  :- module where .
+Compile Succeeded : where
+
+"work:: where" Loaded
+Total Number of Warning : 1
+COMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***
+DEFAULT PACKAGE   : pimos
+CURRENT DIRECTORY : >sys>user>pmpsi
+
+[1] 
+[2]  Exception> integer_zero_division
+   Builtin> B := 1/ 0
+    Caller> pimos:: listener_cmd_builtin: do_command/ 1
+      Node> 0
+        Pe> 0
+ !! Exception (0 msec)? 
+[3]  X = ok1
+
+[4]  Exception> illegal_input_at_arg1
+   Builtin> B := a+ 1
+    Caller> pimos:: listener_cmd_builtin: do_command/ 1
+      Node> 0
+        Pe> 0
+ !! Exception (0 msec)? 
+[5]  X = ok2
+
+[6]  >> Cannot throw the goal to node "99".
+ Pragma> here/ 1 @ node(99)
+ Caller> where: bad_node/ 1
+   Node> 0
+     Pe> 0
+ !! Exception (0 msec)? 
+[7]  X = ok3
+
+[8]  ?? Interruption (6030 msec): 
+[9]  X = ok4
+
+[10]  ?? Interruption (6001 msec):  ?? Interruption (14518 msec): 
+[11]  X = ok5
+
+[12] Shell>> Current node   = 0
+Number of node = 4
+Shell>> 

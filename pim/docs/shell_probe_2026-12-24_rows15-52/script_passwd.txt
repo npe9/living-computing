@@ -1,0 +1,46 @@
+<wait Shell>> 120>
+compile
+!package work
+gcdl
+!exit
+<wait COMPILE> 300>
+change_password
+<wait Old Password: 60>
+x
+<wait New Password: 60>
+abc
+<wait Retype 60>
+abc
+<wait Sorry 60>
+<wait Shell>> 60>
+change_password
+<wait Old Password: 60>
+
+<wait New Password: 60>
+abc
+<wait Retype 60>
+abc
+<sleep 6>
+
+work::gcdl:lp
+<sleep 6>
+<^C>
+<wait Shell>> 60>
+<sleep 2>
+status
+<wait stopped 60>
+listener
+<wait [1] 120>
+shoen:raise(pimos_tag#task, general_request, _GR).
+<sleep 4>
+<^C>
+<wait Interruption 60>
+a
+<sleep 3>
+X = ok.
+<wait ok 60>
+exit.
+<wait Shell>> 60>
+cn
+<wait Number 60>
+quit

@@ -2,7 +2,7 @@
 %% goals the batch GC finds perpetually suspended (e-listener.tex
 %% 1515-1550 for the Listener's own examples).
 :- module gcdl.
-:- public dl2/0, w/1.
+:- public dl2/0, w/1, lp/0.
 
 % two goals, each waiting on a variable only the other could bind: the
 % sift reports one of them (the maximal goal), not both
@@ -13,3 +13,7 @@ b(X, Y) :- wait(Y) | X = 1.
 % w(_) at the Listener: nobody holds the variable; w(X) is the
 % Listener's (its variable table), so it waits on
 w(X) :- wait(X) | true.
+
+% a loop, run as a shell job (passwd case: the attention key after
+% change_password's window has closed)
+lp :- true | lp.

@@ -1,0 +1,62 @@
+
+    [0.180 s on 4 PE threads, 417816 reductions]
+
+    [0.030 s on 4 PE threads, 13989 reductions]
+
+    [0.030 s on 4 PE threads, 1797 reductions]
+
+    [0.169 s on 4 PE threads, 393150 reductions]
+
+    [0.090 s on 4 PE threads, 133876 reductions]
+
+    [0.030 s on 4 PE threads, 2671 reductions]
+
+    [0.030 s on 4 PE threads, 27769 reductions]
+
+    [0.030 s on 4 PE threads, 4061 reductions]
+
+    [0.030 s on 4 PE threads, 5397 reductions]
+
+    [0.030 s on 4 PE threads, 1275 reductions]
+
+    [0.030 s on 4 PE threads, 3657 reductions]
+
+    [0.030 s on 4 PE threads, 5548 reductions]
+
+    [0.030 s on 4 PE threads, 1287 reductions]
+
+    [0.030 s on 4 PE threads, 3678 reductions]
+
+    [0.030 s on 4 PE threads, 4147 reductions]
+
+    [0.030 s on 4 PE threads, 1280 reductions]
+
+    [0.030 s on 4 PE threads, 3715 reductions]
+
+    [Control-C: the attention key sent to PIMOS]
+
+    [6.061 s on 4 PE threads, 1615724820 reductions]
+
+    [0.028 s on 4 PE threads, 1336 reductions]
+
+    [0.030 s on 4 PE threads, 3740 reductions]
+
+    [0.030 s on 4 PE threads, 2588 reductions]
+
+    [Control-C: the attention key sent to PIMOS]
+
+    [0.023 s on 4 PE threads, 503 reductions]
+
+    [0.060 s on 4 PE threads, 418 reductions]
+
+    [Control-C: the attention key sent to PIMOS]
+
+    [0.020 s on 4 PE threads, 505 reductions]
+
+    [0.024 s on 4 PE threads, 1349 reductions]
+
+    [0.028 s on 4 PE threads, 3793 reductions]
+
+    [0.030 s on 4 PE threads, 2198 reductions]
+
+    [0.030 s on 4 PE threads, 7492 reductions]

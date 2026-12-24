@@ -1,0 +1,12 @@
+<wait Shell>> 120>
+who
+<sleep 4>
+listener
+<wait [1] 120>
+shoen:raise(pimos_tag#task,general_request,[get_puid(P),getenv(task:user,U)]).
+<wait U = 60>
+exit.
+<wait Shell>> 60>
+cn
+<wait Number 60>
+quit
