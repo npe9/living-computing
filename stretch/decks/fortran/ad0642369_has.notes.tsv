@@ -1,0 +1,24 @@
+# AD0642369 helicopter armament suppression deck: notes on single cells, read in the page image (PDF pp.24-30 = printed E-1 to E-7).
+# card = line of ad0642369_has.cards; col = card column (a-b for a range); reading = what the card file holds there ('_' = blank).
+# kind: faint|stray|drift explain a mismatch with the measured ink mask (verify_fortran_decks.py INK check);
+#       damaged = glyph broken, reading chosen from context; asprinted = printed as given although it looks odd, kept.
+# card	col	kind	reading	note
+10	29-30	damaged	2X	PDF p.24: the 2 of the second 2X is a bare arc; read from the card layout sheet, PDF p.19, which puts NHAF in columns 18-21 and NHRF in 24-27
+12	20-21	damaged	F1	PDF p.24: the 1 of the first F10.0 is a dot; XMI is columns 6-15 on the layout sheet
+13	14-25	asprinted	3X,I1,3X,F4.	PDF p.24: the FORMAT ends in F4.2, for which the READ list has no name left; the layout sheet shows no such field
+22	1	damaged	T	PDF p.24: a short bar only; the SUBTYPE card of the second program
+28	75	stray	_	PDF p.25: speck right of the text
+48	18	faint	U	PDF p.25: only its two feet are left; RUN, as the run prints (PDF p.20)
+52	6	damaged	5	PDF p.25: a fragment; the fifth continuation of FORMAT 21
+64	8-16	asprinted	43H OF BU	PDF p.26: the count ends at IS, without the blank the three like it have; F8.3 where they have F7.3 makes the columns meet
+81	74	stray	_	PDF p.27: speck right of the text
+85	71	stray	_	PDF p.27: speck right of the text
+86	74	stray	_	PDF p.27: speck right of the text
+102	74	stray	_	PDF p.27: speck right of the text
+123	11	ambiguous	I	PDF p.28: the glyph has the flag of a 1 and a thin stem, no serif at the top right; as a 1 the subscript 1YP1 would be no name, and IYP1 is set eight cards above. An I that lost a serif
+129	44	stray	_	PDF p.28: speck right of the text
+141	4-5	damaged	40	PDF p.29: the 0 a bare arc; GO TO 40 stands two cards above
+146	4-5	damaged	50	PDF p.29: two bars and an arc; the end of both DO 50 loops, the only label missing
+150	4-5	damaged	60	PDF p.29: two arcs; the end of both DO 60 loops
+151	7	damaged	E	PDF p.29: E and F lose their feet on this page; the sum the PRINT of FORMAT 66 prints is E
+174	4-5	damaged	80	PDF p.30: the 8 is its upper half, the 0 an arc; PRINT 80 is the card above
