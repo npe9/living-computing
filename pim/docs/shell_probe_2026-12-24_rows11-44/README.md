@@ -14,7 +14,7 @@ recorded on 24-Dec-2026.
 
 | Session | Row | Verdict | What it shows |
 |---|---|---|---|
-| clock | 11 | fixed (OURS clock, one HELD-SOURCE fix) | `clk:now(R)`: `R ={46013,7049136,"24-Dec-2026","01:57:29"}` (the host's local date and time); `on_after(3000)` and `on_after(1500)` wake after 3010 and 1510 msec (`in_time`); the Listener's `statistics` prints `1510 msec`; `clk:days(R)`, the timer server's own bignum arithmetic on the system timer, `days(46013)`; `date.` `24-Dec-2026 Thursday 01:57:37`; `who` the login at `24-Dec-2026  01:57:27` |
+| clock | 11 | fixed (OURS clock, one HELD-SOURCE fix; also session midnight) | `clk:now(R)`: `R ={46013,7049136,"24-Dec-2026","01:57:29"}` (the host's local date and time); `on_after(3000)` and `on_after(1500)` wake after 3010 and 1510 msec (`in_time`); the Listener's `statistics` prints `1510 msec`; `clk:days(R)`, the timer server's own bignum arithmetic on the system timer, `days(46013)`; `date.` `24-Dec-2026 Thursday 01:57:37`; `who` the login at `24-Dec-2026  01:57:27` |
 | local | 43 | fixed | `lcl!c(3, 0, X).` `X = 3`, `lcl!d(X).` `X = d`, `lcl!e(6, 7, X).` `X = 42`, `work::lcl!e(2, 3, X).` `X = 6`; `lcl!go(X).` `Public predicate>> lcl: go/ 1`, `lcl!nothere(X).` `Nonexistent local predicate>> lcl: nothere/ 1`, `lcl:e(2, 3, X).` `Local predicate>> lcl: e/ 3` (the held Listener's own reports) |
 | versions | 12 | held behaviour | `ipl_versions` lists the 20 IPL files and their comments (`PIMM KERNEL     :3.600:25-Nov-93`); `show_console` gives `Type         : show_console` and `Job 2 was aborted`; `cn` answers |
 | package | 37 | held behaviour | `package:define(pgpk2, work, 493, A).` `A = normal`; `get_all_packages` lists `pgpk2(normal(work),normal({{101,1},493}))`, `get_super_package` `normal(work)`; `remove_package` and `define_package` `protection_violation` |
@@ -22,26 +22,44 @@ recorded on 24-Dec-2026.
 
 ## Row 11: the clock
 
-PIMOS computes the date and time itself (HELD): a timer device's
-`get_date_time` and `get_count` are the system timer plus the date and
-time equation it took from the FEP (`server/fep/timer/timeSdvc.kl1`
-`get_date_time/5`, `adjust_day_time/5`; `server/fep/fep/time_sv.kl1`
-`wait_date_time/2`). The FEP's `{Id, 304}` came once in the session
-(OBSERVED with `PIMNATIVE_FEPLOG=1`). The system timer used to count
-instructions (423 a tick of 1/16 msec, the same on every run), and an
-alarm with nothing else to run moved it forward, so the date stayed
-20-May-1993, a 2 s alarm took no time, and the Listener's `msec` was
-near 0.
+PIMOS computes the date and time itself (HELD). When the system starts,
+timer_server makes an FEP timer (310), asks it for `{Date, Time}` (304)
+and keeps Date and the time equation, Time less the system timer
+(`server/fep/fep/time_sv.kl1` `wait_date_time/2`, `compare/4`); a timer
+device's `get_date_time` and `get_count` are then Date plus the system
+timer plus the equation, whole days carried
+(`server/fep/timer/timeSdvc.kl1` `get_date_time/5`, `adjust_day_time/5`).
+The 304 comes in every session, in the first drive from the checkpoint
+(OBSERVED with `PIMNATIVE_FEPLOG=1`: `[fep > 17 [304]]`, answered
+`[1, 46013, 6183582]`). The system timer used to count instructions (423
+a tick of 1/16 msec, the same on every run), and an alarm with nothing
+else to run moved it forward, so a 2 s alarm took no time and the
+Listener's `msec` was near 0; and the FEP's 304 answered the fixed date
+20-May-1993.
 
 OURS, `ref/native/src/clock.rs`: with `PIMNATIVE_WALLCLOCK=E` every PE's
 system timer is the wall clock, in ticks since E, and an alarm waits for
 its time (`Machine::timer`, `Machine::alarm_skip`). `demo.py --shell`
-sets E to today's local midnight less one day per day since 20-May-1993,
-so PIMOS's day count is today's and its time of day local (not with
-`--det` or `--sim-clock`). `ref/pimm/fep.py`'s answer to 304 is DATE plus
-the whole days in its clock (unchanged on any instruction-counted run,
-whose clock is under a day). The time equation's few milliseconds are
-taken as 0 (INFERENCE).
+sets E to today's local midnight less one day per day since 20-May-1993
+(not with `--det` or `--sim-clock`). `ref/pimm/fep.py` answers 304 with
+DATE plus the whole days in its clock and the time of day (unchanged on
+any instruction-counted run, whose clock is under a day). Both answers
+come from one clock, so the time equation is exact and PIMOS's date and
+time are the host's local ones.
+
+midnight (session `midnight`, `script_midnight.txt`, not a shell_check
+case: run by hand with `PIMNATIVE_WALLCLOCK` set so that PIMOS starts at
+23:59:50): `clk:now` gave `{46013,86393113,"24-Dec-2026","23:59:53"}`,
+fifteen seconds later `{46014,8634,"25-Dec-2026","00:00:08"}`, and
+`date.` `25-Dec-2026 Friday 00:00:09`: PIMOS's own day carry. The same
+session shows `timer_utility:get_date_string(46021, S)` gives
+`"01-Jan-2027"` (two-digit day, as the clock case expects).
+
+An alarm wait holds the console: Control-C and `quit` act when it is
+due. The `100 alarms in a row with nothing else to do` guard of the
+drive loop (src/serve.rs, src/threads.rs) is unchanged: each wait is one
+round, but a program that sets 100 alarms in a row with no other work
+or I/O would now stop there.
 
 One HELD-SOURCE fix on the way: `change_element_size` refused element
 size 1, which `bignum:shift_right` asks for when the day count is
@@ -57,8 +75,11 @@ names `ipl_versions`); `versions` and `console`, tried before, are the
 file names. `ipl_versions` asks the BIOS for its IPL comments
 (`server/fep/fep/fep_sv.kl1` 311-315): PIMOS's own record, printed in
 the manual's form. `show_console` is HELD behaviour:
-`kernel/task/raisehdl.kl1` 135-141 takes the raise only from a task of
-uid 0 (`vector_element(US, 0, 0)`); this console logs in as `pimos`,
+`kernel/task/raisehdl.kl1` 135-141 takes the raise only when element 0
+of the task's user record (`Info` slot 4) is 0, read as the super
+user's uid (INFERENCE: the slot's layout was not traced; `shutdown`,
+which passes, runs through `privilege:execute`, a general request
+`execute_super`, `server/user/privilege.kl1` 104-108); this console logs in as `pimos`,
 uid 101, so the general clause (143-148) passes it on as an exception
 and the shell prints `Type : show_console` (`shell/main/msgs.kl1` 413)
 and aborts the job. For uid 0, init's monitor does nothing with it

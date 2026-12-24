@@ -7,12 +7,15 @@ answers printed; one command, the System kept in the server.
     pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp,far]
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
-    pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...]
+    pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...] [--sim-clock]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
         for you and nothing is judged (--file: served as HOME>my.kl1);
         PIMOS's system console shows as `PEnn console>` lines, and
         `shutdown`, `yes` ends the session with status 0
+        (the machine's clock is the wall clock, so PIMOS shows today's
+        date and time: src/clock.rs; --sim-clock keeps the
+        instruction-counted clock, the same on every run)
     pypy3 ref/native/demo.py LINK.pkl --table [--n 1,2,4,8,12,16] [--reps 3]
           [--table-goals nq13,nq14] [--mgtp-runs 5] [--json OUT]
         the S5 table: one fresh demo process per (rep, N), one at a

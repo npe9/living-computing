@@ -7,25 +7,29 @@
 //! the same on every run, and an alarm with nothing else to do is
 //! reached by moving the clock to it (`Machine::alarm_skip`).
 //!
-//! PIMOS takes the date and time once, at boot: timer_server (HELD,
-//! server/fep/fep/time_sv.kl1 wait_date_time/2, compare/4) asks the FEP
-//! for {Date, Time} and keeps Date and the time equation Eq = Time -
-//! system_timer; from then on every timer device's get_date_time and
-//! get_count is Date + (system_timer + Eq), days carried (HELD,
-//! server/fep/timer/timeSdvc.kl1 get_date_time/5, adjust_day_time/5).
-//! Our checkpoints were booted with the FEP's Date 33742 (20-May-1993)
-//! and Time the machine's own clock (ref/pimm/fep.py DATE), so Eq is a
-//! few instructions' worth, taken as 0 (INFERENCE).
+//! PIMOS computes the date and time itself (HELD): when the system
+//! starts, timer_server (server/fep/fep/time_sv.kl1 wait_date_time/2,
+//! compare/4) makes an FEP timer (310), asks it for {Date, Time} (304)
+//! and keeps Date and the time equation Eq = Time - system_timer (a
+//! sign and a bignum); from then on a timer device's get_date_time and
+//! get_count are Date + (system_timer + Eq), whole days carried
+//! (server/fep/timer/timeSdvc.kl1 get_date_time/5, adjust_day_time/5).
+//! The 304 comes in every `--shell` session, in the first drive from
+//! the checkpoint (OBSERVED with PIMNATIVE_FEPLOG=1), and ref/pimm/fep.py
+//! answers it from the same clock: DATE (20-May-1993) plus the whole
+//! days in it, and the time of day.  So Eq is exact, whatever the
+//! clock's base.
 //!
-//! With PIMNATIVE_WALLCLOCK=E set (E: the Unix time, in seconds, of
-//! local midnight starting day 33742; demo.py computes it), the system
-//! timer of every PE reads the wall clock instead: the ticks since E.
-//! PIMOS then shows today's date and the time of day, timer counts
-//! advance in real milliseconds (so the Listener's `(N msec)` is
-//! elapsed time), and an alarm waits for its time (`alarm_wait`).  One
-//! clock for all PEs.  The jump from the checkpoint's clock to the wall
-//! clock is forward, once, before anything runs.  Unset (every
-//! deterministic run, m_native, `--det`): nothing changes.
+//! With PIMNATIVE_WALLCLOCK=E set, the system timer of every PE reads
+//! the wall clock instead: the ticks since E.  demo.py sets E to today's
+//! local midnight less one day for each day since DATE, so the FEP's
+//! answer, and with it PIMOS's date and time, is today's local date and
+//! time.  Timer counts then advance in real milliseconds (so the
+//! Listener's `(N msec)` is elapsed time), and an alarm waits for its
+//! time (`alarm_wait`), holding the console (Control-C, `quit`) until
+//! it is due.  One clock for all PEs.  The jump from the checkpoint's
+//! clock to the wall clock is forward, once, before anything runs.
+//! Unset (every deterministic run, m_native, `--det`): nothing changes.
 use std::sync::OnceLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 

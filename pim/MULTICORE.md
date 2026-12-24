@@ -614,8 +614,8 @@ advance in real milliseconds; an alarm (`on_after`, `on_at`) waits for
 its time, and the Listener's `msec` is elapsed time. `--sim-clock` (and
 `--det`) keep the instruction-counted clock, the same on every run, on
 which PIMOS's date is 20-May-1993. Not followed: a daylight-saving
-change during the session. Control-C pressed while every PE waits on an
-alarm takes effect when the alarm is due. Guarded by `shell_check.py`
+change during the session. Control-C or `quit` typed while every PE
+waits on an alarm takes effect when the alarm is due. Guarded by `shell_check.py`
 case `clock` (`docs/shell_probe_2026-12-24_rows11-44/`).
 
 ### Atoms, modules and the compiler
