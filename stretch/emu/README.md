@@ -157,8 +157,9 @@ Time per section: median 16 to 24 ms, nearly all of it assembling (on a shared
 `run_ja_bm6a.sh PASS`, is 1.7 million instructions and takes about half a
 second.
 
-`./bench_sweep.py`, the other sections that simulate, 2026-12-24. No check
-that was made failed. Wall time is on the same machine with six agents at
+`./bench_sweep.py`, the 130 other sections that simulate, 2026-12-24: 111 pass
+(21 of them with something SKIPPED) and 19 are UNSUPPORTED. No check that was
+made failed. Wall time is on the same machine with six agents at
 work (load 8 to 15), and is nearly all Python: assembling and merging MCP's
 pages, most of it remembered between runs (`asm_cache.py`; the first run after
 a change of `strap/*.py` takes some 20 seconds of processor time more).
@@ -186,10 +187,9 @@ Bluesim wall time is recorded in the repository.
 Also passing: every `run_ja_*.sh` stage in the suite, `check_bss_example4.py`,
 `check_fortran_lib.py`, `check_fortran_iocs_in/_out/_bin.py`, the `verify_*`
 programs that run a deck, `run_add_family.sh`, `run_scf_test.sh` and the
-`run_fp_*` tests, `check_smac7030.py` and `check_strap2_7030.py`. (The other
-`check_strap2_7030_*.py` passed on 2026-12-23, before the clock ran; they take
-minutes each here and were not run again.) A checker that reads its bench's output itself does not
-pass on the SKIPPED lines, so its PASS does not cover its cycle bounds.
+`run_fp_*` tests, `check_smac7030.py` and every `check_strap2_7030*.py`. A
+checker that reads its bench's output itself does not pass on the SKIPPED
+lines, so its PASS does not cover its cycle bounds.
 
 UNSUPPORTED: 18 hand-written Bluespec testbenches (the box, timing, ECC,
 fixture and maintenance-console tests) and `run_disk_stall_test.sh`
