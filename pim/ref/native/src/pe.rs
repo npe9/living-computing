@@ -60,6 +60,10 @@ pub const M_SUPPLY_RSC: i64 = 18;
 pub const M_RETURN_RSC: i64 = 19;
 pub const M_ASK_STAT: i64 = 20;
 pub const M_ANSWER_STAT: i64 = 21;
+/// %answer_profile, %ask_profile (VPIM str_int_cl_packet.psl.c 93-94,
+/// HELD; prof.rs)
+pub const M_ANSWER_PROF: i64 = 22;
+pub const M_ASK_PROF: i64 = 23;
 pub const WTC_THROW: i64 = 0x400;
 pub const WTC_SUPPLY: i64 = 0x1000000;
 pub const WTC_CONTROL: i64 = 1;
@@ -88,6 +92,8 @@ pub fn kind_name(k: i64) -> Option<&'static str> {
         19 => "return_resource",
         20 => "ask_statistics",
         21 => "answer_statistics",
+        22 => "answer_profile",
+        23 => "ask_profile",
         _ => return None,
     })
 }
@@ -715,7 +721,10 @@ impl Machine {
         }
         let n = self.ctx().n as i64;
         let cw = self.code_out(COD, self.load.wrapping_add(code))?;
-        let mut packet = vec![pint(M_THROW), pint(sid), pint(wtc), pint(0), pint(0), pint(rsc), pint(0), pint(0),
+        // index 6: the profiling flag (VPIM f_int_cl_send_data_to_network
+        // .psl.c 1250-1254, HELD; prof.rs)
+        let pflag = crate::prof::flagged(self, sh) as i64;
+        let mut packet = vec![pint(M_THROW), pint(sid), pint(wtc), pint(0), pint(0), pint(rsc), pint(pflag), pint(0),
                               pint(n), pint(0), cw, pint(0), pint(0), pint(0), pint(args.len() as i64)];
         for a in args {
             let ws = self.level0(*a, k)?;
@@ -834,6 +843,9 @@ impl Machine {
     }
 
     pub fn fp_end(&mut self, fp: u32) -> R<()> {
+        if self.prof.is_some() {
+            self.prof_fp_answer(fp, crate::prof::TYPE_FPTERMINATE)?;
+        }
         let info = match self.pm().fpi.remove(&fp) {
             Some(x) => x,
             None => return key_err(fp),
@@ -862,6 +874,7 @@ impl Machine {
         if self.get(sh + SH_REPORT).t == INT {
             return unimpl("a foster parent ended twice");
         }
+        crate::prof::on_terminate(self, sh)?;
         self.terminate_base(sh)
     }
 
@@ -1035,6 +1048,9 @@ impl Machine {
                 fp
             }
         };
+        if packet[6].v == 1 {
+            crate::prof::mark(self, fp)?;
+        }
         self.fpi_mut(fp)?.given += rsc;
         let l = self.rsc_left(fp) as i128;
         self.set_rsc_left(fp, l + rsc)?;
@@ -1116,6 +1132,12 @@ impl Machine {
                     }
                     self.give_back(e, wtc)?;
                 }
+                M_ANSWER_PROF => {
+                    self.prof_answer_in(sh, packet)?;
+                    if wtc != 0 {
+                        self.give_back(e, wtc)?;
+                    }
+                }
                 M_EXCEPTION => {
                     let (tag, num) = (packet[3].v, packet[4].v);
                     let (info, j) = self.pk_get0(packet, 5)?;
@@ -1148,6 +1170,9 @@ impl Machine {
                     vec![pint(M_RETURN_RSC), pint(sid), pint(wtc), pint(0), pint(RSC_SUPPLY), pint(me)]
                 } else if kind == M_ASK_STAT {
                     vec![pint(M_ANSWER_STAT), pint(sid), pint(wtc), pint(0), pint(0), pint(me)]
+                } else if kind == M_ASK_PROF {
+                    // NO_FP (type 10, f_int_cl_send_control.psl.c 1735, HELD)
+                    vec![pint(M_ANSWER_PROF), pint(sid), pint(wtc), pint(crate::prof::TYPE_NO_FP), pint(me), pint(0)]
                 } else {
                     vec![pint(M_RETURN_WTC), pint(sid), pint(wtc), pint(me)]
                 };
@@ -1222,6 +1247,7 @@ impl Machine {
                     self.fp_send(fp, M_REQUEST_RSC, vec![pint(me)], WTC_CONTROL)?;
                 }
             }
+            M_ASK_PROF => self.prof_fp_answer(fp, crate::prof::TYPE_ANSWER)?,
             M_ASK_STAT => {
                 let left = self.rsc_left(fp) as i128;
                 let info = self.fpi_mut(fp)?;

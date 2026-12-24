@@ -11,6 +11,7 @@ pub mod pe;
 pub mod pyd;
 pub mod quiet;
 pub mod play;
+pub mod prof;
 pub mod serve;
 pub mod snapshot;
 pub mod sysio;
