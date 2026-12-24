@@ -358,10 +358,16 @@ machine `pimos36-slim-c05ec9cb.pkl`), MEASURED:
   in every run of a program (39,938, 25,753,118, 153,117,246; they were
   39,938-39,939, 25,753,118-25,753,119, 153,117,247-153,117,248). The
   windows changed in two numbers: those reductions, and the msec line
-  (nq12 on 1 PE `4 msec` -> `62790 msec`): with the priorities the
-  Listener reads the timer before the query runs and after it, where
-  the LIFO queue ran the query first; the clock counts instructions, so
-  this msec is the model's, not PIM/m's. nq13's runs no longer take
+  (nq12 on 1 PE `4 msec` -> `62790 msec`). Which rule moves them,
+  MEASURED (nq8 and nq12, all 12 runs): under
+  `PE_NATIVE_INJECT=no_prio,no_consume` every recorded field, windows
+  included, equals the old pins; nq8 on 1 PE under `no_prio` alone
+  equals the old pins, under `no_consume` alone the new ones: the
+  priorities (row 9) move them, the slit check does not. Why
+  (INFERENCE, not traced): with the priorities the Listener's goals
+  read the timer before the query runs and after it, where the LIFO
+  queue ran the query first; the clock counts instructions, so this
+  msec is the model's, not PIM/m's. nq13's runs no longer take
   the path `resource_low again after allow_resource_report` (the rule
   applies only under `no_prio`).
 - `ref/pimm/s5_far.py`: PASS (the answer with the rules; the S5 arm

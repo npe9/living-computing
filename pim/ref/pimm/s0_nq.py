@@ -43,13 +43,18 @@ time, never copied).
           969M reductions (DERIVED), about 40 minutes a run under PyPy;
           run once, N=4 quota 1,000,000 (`--prog nq14 --n 4 --quota
           1000000`), not by default: 365596, 968,818,695 Listener
-          reductions, 2,981 s (OBSERVED 2026-12-10), pinned.
+          reductions, 2,981 s (OBSERVED 2026-12-10), pinned; re-run
+          2026-12-24 with pimm_pe.py's scheduler: 365596, 968,818,695,
+          1,804 s, re-pinned (PE 0's counts moved).
 
 THE RESOURCE PATH.  nq13 spends the Listener's grant of 100M resource
 (debugger/listener/man_env.kl1:78, 50M reductions) and asks again; nq12
 and nq8 never do, so only nq13 tests it.  Two OURS rules in
 pimm_pe.PE.i_allow_shoen_resource_report (multi_pe.md, the S0
-paragraph) are needed.  OBSERVED 2026-12-10, nq13: with neither, 3 FAIL
+paragraph) were needed; since pimm_pe.py's scheduler (2026-12-24, rows
+9, 20, 21: the Listener's monitor runs first by its priority) the first
+applies only under PE_NATIVE_INJECT=no_prio, and nq13 no longer takes
+its path.  The observations below are of 2026-12-10, before it.  OBSERVED 2026-12-10, nq13: with neither, 3 FAIL
 lines on 1 PE under each quota (answer, goals left, reductions) and 5 on
 2 and 4 PEs at quota 1 (also the placement and the tables); with the
 first only, 4 on 2 and 4 PEs at quota 1.
@@ -100,7 +105,8 @@ answers: 92, 724, 14200, 73712, 365596 for 8, 10, 12, 13, 14): nq13
 A lower bound: the Listener's count adds merge/2, sumNR/3, main and the
 shim (INFERENCE: 1,141 more for nq13, not counted one by one).
 
-S0_INJECT (in each forked run only), OBSERVED 2026-12-10 on nq12, N=4,
+S0_INJECT (in each forked run only; not re-run since the scheduler of
+2026-12-24, whose pins moved the figures quoted), OBSERVED 2026-12-10 on nq12, N=4,
 quotas 1 and 1,000,000 (`--prog nq12 --n 4 --quota 1 --quota 1000000`),
 5, 5 and 1 FAIL lines a run:
   local   every Goal@node(K) made on its own PE (m6_mgtpn's `local`;

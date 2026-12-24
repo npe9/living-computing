@@ -37,8 +37,20 @@ accounting clean.  Printed, not pinned: each PE's reductions, messages by kind.
 PE_NATIVE_INJECT=no_prio / no_consume turn the rules off (pimm_pe.py
 "The scheduler"; read by the native System too under m_native).
 
-OBSERVED 2026-12-24: see ref/pimm/README.md "The scheduler (rows 9, 20,
-21)" for the runs, the native comparison and the injections' FAIL sets.
+OBSERVED 2026-12-24 (pypy3, M5_CACHE=pimos36-slim-c05ec9cb.pkl, about
+10 s a boot): PASS on N = 2 and 4: r21 R=[x(B),resource_added,started,
+resource_low,aborted]; r20 R=[resource_added,started,stopped,started,
+terminated]; r20far R=[x(B),resource_added,started,stopped,
+statistics_started,statistics(0,4100),aborted]; X = ok; X = lower.
+`m_native.py sched_pe` (the native System, deterministic) prints the same
+lines but the seconds.  (N = 1 is not a case: far's @node(1) on one PE
+is refused here, and native goes on differently.)
+Injections (N = 2), OBSERVED, the same FAIL lines on both emulators:
+  no_consume  1: `r21 answer` (R=[x(100000),resource_added,started,
+              terminated,aborted]: the chain ran its 100,000 steps)
+  no_prio     4: `r20 answer` (R=[resource_added,started,terminated]),
+              `r9 answer` and `r9low answer` (none), `stop refused:
+              enqueue_goal_with_priority (6, 3846565927), 2 arguments`
 """
 import os
 import re
