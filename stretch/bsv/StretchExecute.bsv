@@ -931,6 +931,22 @@ function Bool isExecuteOp(DecodedInstr d);
   endcase
 endfunction
 
+// AN I-BOX OPERAND WHOSE UNCORRECTABLE ERROR IS IDENTIFIED WITH THE
+// INSTRUCTION (IJ), not left to MK: R23-9732 Table 3.7.7 (printed 7-11, PDF
+// 215), the rows EXID, DX not RN, R, RCZ, EX OP, EXID OP, ICR and ICR-I.
+// READINGS: "DX" the direct index operations, "ICR-I" the immediate index
+// ones with a refill.  LEFT AT MK: T, SWAP, RN and SIC's (Table 3.7.2,
+// printed 7-6, PDF 210, gives them NIDC); BRANCH ON BIT and a bare CBR,
+// which neither table names.
+function Bool identifiedOperand(DecodedInstr d);
+  case (d) matches
+    tagged BranchOrMisc .bm: return bm.misc;      // EX, EXIC, R, RCZ (Z reads nothing)
+    tagged DirIndex .x:      return x.code != dixop_RNX;
+    tagged ImmIndex .*:      return True;
+    default:                 return False;
+  endcase
+endfunction
+
 ExSubject notSubject = ExSubject { under: False, ifSig: False,
                                    lveTimedOut: False };
 
@@ -9554,7 +9570,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
       tagged NeedOperand .a &&& beside: return tagged Invalid;
       tagged NeedBox .* &&& beside: return tagged Invalid;
       tagged NeedOperand .a: begin
-        st.readWordReq(a);
+        if (identifiedOperand(di)) st.readWordReqId(a); else st.readWordReq(a);
         held <= tagged Valid HeldOp{pc: pc, len: len, di: di,
                                     intIC: intIC, ex: notSubject,
                                     exic: tagged Invalid, t0: clock};
@@ -9683,6 +9699,8 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
     // for the box.)
     Maybe#(BoxRsp)     rbox = tagged Invalid;
 
+    Bool badWord = False;   // the arriving word was uncorrectable, and identified (IJ)
+
     if (boxWait) begin
       rbox = tagged Valid (boxKind == 1 ? tagged RspDec sauDecRsp(sau.response())
                          : boxKind == 2 ? tagged RspCvt sauCvtRsp(sau.response())
@@ -9701,6 +9719,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
       // was written last clock.  Fall straight through to execute().
       subjReady <= False;
     end else begin
+      badWord = st.operandBad() && identifiedOperand(h.di);
       Word64 v <- st.readWordResp();
       Vector#(NPrefetch, Word64) pf = prefetch;
       pf[prefetchCount] = v;
@@ -9782,7 +9801,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
           stepWrite = tagged Valid tuple2(c.psAddr,
                                           { c.sa + step, c.psWord[44:0] });
           defer = True;          // ... and the write costs this clock
-          subjReady <= True;     // ... so the subject runs on the next
+          if (!badWord) subjReady <= True;     // ... so the subject runs on the next
         end
       end else if (exSubjectAddr(st, h.di) matches tagged Valid .sa) begin
         // SHAPE 3.  THE EX SUBJECT SWAP, Reference Manual printed p.49:
@@ -9902,8 +9921,13 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
     //        instruction counter that has already been stepped", when the
     //        IF mask bit is one (printed p.45 item 21, p.51).  With the
     //        mask zero IF comes on and the subject runs (execute()).
+    //   IJ   the arriving word was uncorrectable (identifiedOperand; Ref.
+    //        Manual printed p.44 item 2, PDF 47): the whole instruction is
+    //        a NO OPERATION, an EXIC's counter not stepped (its subject
+    //        never arrived).
     Word64 stop = 0;
-    if (!defer && !boxWait) begin
+    if (badWord) stop = setBit(stop, ind_IJ, 1);
+    else if (!defer && !boxWait) begin
       if (rex.ifSig && maskedOn(st, ind_IF)) stop = setBit(stop, ind_IF, 1);
       if (isExecuteOp(rdi) && clock - h.t0 >= lveLimit) stop = setBit(stop, ind_USA, 1);
     end
@@ -9919,7 +9943,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
                                            rowStore: tagged Invalid }, tagged Invalid);
     end else if (defer) begin
       if (stepWrite matches tagged Valid .t) st.writeWord(tpl_1(t), tpl_2(t));
-      if (more) st.readWordReq(moreAddr);
+      if (more) st.readWordReqId(moreAddr);   // a subject's second word, or an LVE level
       held <= tagged Valid HeldOp{pc: rpc, len: rlen, di: rdi,
                                   intIC: h.intIC, ex: rex, exic: rexic,
                                   t0: h.t0};
@@ -9951,7 +9975,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
         return tuple2(tagged Invalid, tagged Invalid);
       end
       tagged NeedOperand .a: begin
-        st.readWordReq(a);
+        if (identifiedOperand(rdi)) st.readWordReqId(a); else st.readWordReq(a);
         boxWait <= False;
         // Rewritten rather than left alone: on a subject swap `rdi` and
         // `rex` are new, and on an ordinary operand arrival they are

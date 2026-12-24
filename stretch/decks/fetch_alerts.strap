@@ -1,0 +1,154 @@
+! THE ALERTS OF THE INSTRUCTION FETCH: AD, IF AND IJ, 2026-12-24
+! (docs/fidelity_plan.md A13 items 1 and 6; StretchIBoxStages mkFetchAlert,
+! StretchCore rl_fetch_alert).
+!
+! THE PAGES.  Ref. Manual printed p.52 (PDF 55): "when the instruction
+! counter contents are stepped in normal fashion beyond the limit of
+! storage addresses, the instruction counter addresses a void location and
+! indicator AD is actuated.  If the address is protected, indicator IF is
+! actuated, instead.  The instruction is suppressed."  Printed p.44 item 2
+! (PDF 47), IJ: the instruction is "executed as though it were a NO
+! OPERATION" and "the instruction counter contains the address of the next
+! instruction".  R23-9732 printed 7-1 item d of IJ (PDF 205) and Table
+! 3.7.9 (printed 7-13, PDF 217): an uncorrectable error on a 1Y / 2Y word
+! sets IJ when the Y-to-Z transfer is made; Table 3.7.7 (printed 7-11, PDF
+! 215): the same for the subject word of EX and the operand of R.
+!
+! The machine has 98304 words, (8)300000.
+! Case 1: NOPs run off the end: AD, counter 300000.32.
+! Case 2: the same with the void protected: IF (mask one), not AD.
+! Case 3: a full-word instruction whose second half is void: AD.
+! Case 4, 5: two half-length instructions in one uncorrectable word: IJ
+!   each, X10 and X11 never loaded.
+! Case 6: EX of a subject in an uncorrectable word: IJ, X12 not loaded.
+! Case 7: R from an uncorrectable word: IJ, X14 unchanged.
+! And BADU, an uncorrectable word fetched ahead behind a branch and never
+!   reached, raises nothing (the program would enter a table word again and
+!   a ninth record would appear); MK (bit 0) is off in every record.
+! CHOSEN, no page: the half-word step over a void word.
+! The faults are ECCFLIP= words (gen_tb.py; positions 1 and 33).
+! The observed injections are at the run line in tests/run_tests.sh.
+        SLC, (8)4100.0
+START   BD,  $+.32
+        LVI, $X13, (8)300100.0
+        SV,  $X13, $LB
+        LVI, $X13, (8)300200.0
+        SV,  $X13, $UB
+        BBZ, 3.57, $+1.0             ! signal INSIDE
+        BB1, 12.21, $+1.0            ! IF's mask bit
+        LVI, $X13, TBL
+        SV,  $X13, $IA
+        LVI, $X2, 0.0
+        LX,  $X14, XORG
+        BE,  $+.32
+! CASE 1: off the end of storage
+        LVI, $X3, C2
+        B,   (8)277777.0
+        B,   $                       ! hang: no interruption
+C2      NOP
+        BD,  $+.32
+        LVI, $X13, (8)300000.0
+        SV,  $X13, $LB
+        BE,  $+.32
+! CASE 2: off the end, the void protected
+        LVI, $X3, C3
+        B,   (8)277777.0
+        B,   $                       ! hang: no interruption
+C3      NOP
+        BD,  $+.32
+        LVI, $X13, (8)300100.0
+        SV,  $X13, $LB
+        TI,1, STRAD, (8)277777.0     ! a full-word instruction at .32
+        BE,  $+.32
+! CASE 3: a full-word instruction half in the void
+        LVI, $X3, C4
+        B,   (8)277777.32
+        B,   $                       ! hang: no interruption
+C4      NOP
+! CASE 4: an uncorrectable instruction word, first half
+        LVI, $X3, C5
+        B,   BADW
+        B,   $                       ! hang: no interruption
+C5      NOP
+! CASE 5: the same word, second half
+        LVI, $X3, C6
+        B,   BADW+.32
+        B,   $                       ! hang: no interruption
+C6      NOP
+! CASE 6: EX of a subject in an uncorrectable word
+        LVI, $X3, C7
+        EX,  BADS
+        B,   $                       ! hang: no interruption
+C7      NOP
+! CASE 7: REFILL from an uncorrectable word
+        LVI, $X3, C8
+        R,   $X14
+        B,   $                       ! hang: no interruption
+C8      NOP
+        B,   OVER
+        NOP
+        CNOP
+BADU    LVI, $X9, 1
+        LVI, $X9, 1
+OVER    NOP
+        BD,  $+.32
+        TI,1, $IND, LAST
+        BEW, $
+!
+! THE TABLE: entry n is SIC,RET / BD,Hn, so the routine runs disabled with
+! the interrupted counter in RET.  Hn records n; COMM stores, for case k
+! (index $X2), RET, n and the whole indicator register, clears the
+! indicators, and goes to the next case, whose address the case left in
+! $X3.  The entry's own indicator is off by then (printed p.48): each
+! saved indicator word holds the OTHERS.
+COMM    SV,  $X1, RN($X2)
+        TI,1, RET, RR($X2)
+        TI,1, $IND, RI($X2)
+        V+I, $X2, 1.0
+        BIJZ, $+.32
+        BADZ, $+.32
+        BUSAZ, $+.32
+        BEXEZ, $+.32
+        BDSZ, $+.32
+        Z,   $IND                    ! 20-63
+        BE,  0.0($X3)
+H2      LVI, $X1, 2.0
+        B,   COMM
+H16     LVI, $X1, 16.0
+        B,   COMM
+H21     LVI, $X1, 21.0
+        B,   COMM
+        SLC, (8)6400.0
+RET     DD, 0
+LAST    DD, 0
+XORG    XW,  5.0, 3, BADX
+        SLC, (8)6420.0
+RN      DRZ(BU,64), 12
+RR      DRZ(BU,64), 12
+RI      DRZ(BU,64), 12
+        SLC, (8)6500.0
+BADW    LVI, $X10, 7
+        LVI, $X11, 7
+        SLC, (8)6502.0
+BADS    LVI, $X12, 7
+        NOP
+        SLC, (8)6504.0
+BADX    XW,  9.0, 9, 0
+        SLC, (8)6506.0
+STRAD   NOP
+        BB1, (8)6400.0, $            ! only its first half is moved
+        SLC, (8)7000.0
+TBL     DD, 0
+        SLC, (8)7002.0
+        SIC, RET
+        BD,  H2
+        SLC, (8)7020.0
+        SIC, RET
+        BD,  H16
+        SLC, (8)7025.0
+        SIC, RET
+        BD,  H21
+        SLC, (8)277777.0
+        NOP
+        NOP
+        END, START

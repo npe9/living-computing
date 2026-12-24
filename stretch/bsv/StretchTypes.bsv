@@ -691,6 +691,7 @@ typedef struct {
   Bool     discard;
   WordAddr addr;
   Word64   data;
+  Bool     bad;     // uncorrectable: the 1Y / 2Y IDC trigger
   Bit#(2)  chk;
 } YReg deriving (Bits, Eq, FShow);
 

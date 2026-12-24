@@ -1,0 +1,97 @@
+! AN E-BOX-CLASS INSTRUCTION AT THE INTERRUPTION ADDRESS, 2026-12-24
+! (docs/fidelity_plan.md A13 item 2; StretchCore rl_int_ebox).
+!
+! THE PAGES.  Ref. Manual printed pp.48-49 (PDF 51-52): the instruction at
+! the effective interruption address "may be of any type"; it is executed
+! once, "the instruction counter is not stepped" for it, and unless it
+! branches the interrupted program goes on; its fetch cannot turn on IF
+! "even though it might lie in the protected area of core storage".
+!
+! Every case raises ZM (33, masked on) by setting its indicator bit.
+! Case 1: entry 33 is +(BU,64),ONEW.  The sum is taken into R1 by the next
+!   instructions: exactly one addition, R1 = 41; $X8 counts the program's own
+!   steps, none lost or repeated (2).
+! Case 2: entry 33 is ST(BU,64),SAVE2: SAVE2 = the accumulator, 5; $X9 2.
+! Case 3: entry 33 is a VFL load from a void address: AD, and entry 16
+!   then stores the INTERRUPTED program's counter, NEXT3 (one of the
+!   half-words after the BB1), not the table's.
+! Case 4: case 1 with the table inside the protected area and IF masked on:
+!   R4 = 41, and IF is never raised (SAVE4 bit 21 off).
+! The observed injections are at the run line in tests/run_tests.sh.
+        SLC, (8)4100.0
+START   BD,  $+.32
+        BBZ, $ZM, $+1.0
+        BB1, 12.33, $+1.0            ! ZM's mask bit
+        LVI, $X13, TBL1
+        SV,  $X13, $IA
+        L(BU,64), FORTY
+        BE,  $+.32
+        BB1, 11.33, $+1.0            ! CASE 1
+        V+I, $X8, 1.0
+        V+I, $X8, 1.0
+        BD,  $+.32
+        ST(BU,64), R1
+        LVI, $X13, TBL2
+        SV,  $X13, $IA
+        L(BU,64), FIVE
+        BE,  $+.32
+        BB1, 11.33, $+1.0            ! CASE 2
+        V+I, $X9, 1.0
+        V+I, $X9, 1.0
+        BD,  $+.32
+        LVI, $X13, TBL3
+        SV,  $X13, $IA
+        BE,  $+.32
+        BB1, 11.33, $+1.0            ! CASE 3
+NEXT3   NOP
+        NOP
+        NOP
+        NOP
+        B,   $                       ! hang: entry 16 not taken
+RTN3    LVI, $X13, TBL4
+        SV,  $X13, $IA
+        SV,  $X13, $LB
+        LVI, $X13, TBL4E
+        SV,  $X13, $UB
+        BBZ, 3.57, $+1.0             ! signal INSIDE
+        BB1, 12.21, $+1.0            ! IF's mask bit
+        L(BU,64), FORTY
+        BE,  $+.32
+        BB1, 11.33, $+1.0            ! CASE 4
+        NOP
+        NOP
+        BD,  $+.32
+        ST(BU,64), R4
+        TI,1, $IND, SAVE4
+        BEW, $
+        SLC, (8)6400.0
+FORTY   DD(BU,64), 40
+ONEW    DD(BU,64), 1
+FIVE    DD(BU,64), 5
+R1      DD, 0
+SAVE2   DD, 0
+WHERE3  DD, 0
+R4      DD, 0
+SAVE4   DD, 0
+        SLC, (8)6500.0
+TBL1    DD, 0
+        SLC, (8)6541.0
+        +(BU,64), ONEW
+        SLC, (8)6600.0
+TBL2    DD, 0
+        SLC, (8)6641.0
+        ST(BU,64), SAVE2
+        SLC, (8)6700.0
+TBL3    DD, 0
+        SLC, (8)6720.0
+        SIC, WHERE3
+        BD,  RTN3
+        SLC, (8)6741.0
+        L(BU,64), (8)300010.0
+        SLC, (8)7000.0
+TBL4    DD, 0
+        SLC, (8)7041.0
+        +(BU,64), ONEW
+        SLC, (8)7100.0
+TBL4E   DD, 0
+        END, START

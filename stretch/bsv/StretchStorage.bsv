@@ -63,6 +63,12 @@ interface StretchStorage;
   method Bool responseReady();
   method Action readWordReq(WordAddr a);
   method ActionValue#(Word64) readWordResp();
+  // The same channel, for a read whose uncorrectable error is IDENTIFIED
+  // with one instruction (R23-9732 Table 3.7.7, printed 7-11, PDF 215):
+  // MK is not raised for it, and the reader asks operandBad() in the clock
+  // it takes the word and raises IJ itself (mkEBox.resume, 2026-12-24).
+  method Action readWordReqId(WordAddr a);
+  method Bool operandBad();
 
   // Instruction-fetch channels for the instruction unit's 1Y/2Y
   // buffers (y = 0 or 1): the same request/ready/response protocol as
@@ -71,6 +77,8 @@ interface StretchStorage;
   method Action fetchReq(Bit#(1) y, WordAddr a);
   method Bool fetchReady(Bit#(1) y);
   method ActionValue#(Word64) fetchResp(Bit#(1) y);
+  // The word waiting for fetchResp was uncorrectable (1Y / 2Y IDC).
+  method Bool fetchBad(Bit#(1) y);
   // The core-storage word stored on the previous clock, if any: the
   // instruction unit compares it with its prefetched words (program
   // store compare) and invalidates a match.
@@ -399,6 +407,11 @@ module mkStretchStorage(StretchStorage);
   Vector#(NumTags, Reg#(Bool))             chIssued  <- replicateM(mkReg(False));
   Vector#(NumTags, Reg#(Maybe#(Word64)))   chResp    <- replicateM(mkReg(tagged Invalid));
   Vector#(NumTags, Reg#(Maybe#(WordAddr))) chSpecial <- replicateM(mkReg(tagged Invalid));
+  // The response held in chResp was uncorrectable; and the operand
+  // channel's outstanding read is an identified one (readWordReqId).
+  Vector#(NumTags, Reg#(Bool)) chBad <- replicateM(mkReg(False));
+  Reg#(Bool) opIdent <- mkConfigReg(False);
+  PulseWire  identW  <- mkPulseWire;
   Vector#(NumTags, RWire#(WordAddr))       reqW      <- replicateM(mkRWire);
   // Which look-ahead level's pending fetch belongs to a floating-point
   // instruction (laReq's `fp`): such a fetch yields the bus to a waiting
@@ -457,7 +470,8 @@ module mkStretchStorage(StretchStorage);
   PulseWire oscPulse <- mkPulseWireOR; // the oscillator fired this clock
   PulseWire tsFired  <- mkPulseWire;   // ... and the timer went 1 -> 0
   Reg#(Word64) interruptionAddress   <- mkConfigReg(0); // addr 2 (ConfigReg: intDueCalc)
-  Reg#(Word64) boundaryReg           <- mkReg(0); // addr 3
+  Reg#(Word64) boundaryReg           <- mkConfigReg(0); // addr 3 (ConfigReg: rl_fetch_alert's condition
+                                                        // reads it; with mkReg the smoke test's setup is G0004)
   // See the interruptDue() comment in the interface above.
   Reg#(Maybe#(Tuple2#(Bit#(6), WordAddr))) intDueReg <- mkReg(tagged Invalid);
   Reg#(Word64) maintenanceBits       <- mkReg(0); // addr 4
@@ -542,7 +556,10 @@ module mkStretchStorage(StretchStorage);
   Reg#(Word64) remainder             <- mkReg(0); // addr 13
   Reg#(Word64) factor                <- mkReg(0); // addr 14
   Reg#(Word64) transit                <- mkReg(0); // addr 15
-  Vector#(16, Reg#(Word64)) xreg      <- replicateM(mkReg(0)); // addr 16-31
+  // (ConfigReg, 2026-12-24: rl_int_ebox forms an address from them and, unlike
+  // rl_prepare, is blocked by no harness method, so as mkReg it put a rule
+  // between the harness's readWordResp and writeWord -- StretchSmoke G0004.)
+  Vector#(16, Reg#(Word64)) xreg      <- replicateM(mkConfigReg(0)); // addr 16-31
 
   // p.48: "a mechanism develops the number of the leftmost actuated
   // indicator whose mask bit is one ... the developed number is added
@@ -736,18 +753,25 @@ module mkStretchStorage(StretchStorage);
     // in the I unit", item b "A conditional uncorrectable error (refer to
     // table 3.7.2)"; Table 3.7.2 (printed 7-6, PDF 210) gives it for
     // TRANSMIT and SWAP among others.  OR-ed on for TS's reason: the
-    // check is not the instruction's doing.  NOT BUILT, and every
-    // uncorrectable word says so on the console (StretchMemory's
-    // "ECC UNCORRECTABLE" line): the IDENTIFIABLE route, where the
-    // uncorrectable error sets IDC and so IJ instead (R23-9732 printed
-    // 7-1 item b of IJ, Table 3.7.7, printed 7-11, PDF 215: EXID, R,
-    // RCZ, EX/EXID OP, ICR, PX, SIC rows), the E-box operand's route
-    // (no Error Analysis table covers it; Ref. Manual printed p.128, PDF
-    // 131, says only "an instruction-reject or an instruction-check
-    // indication"), and the time MK is raised: here when the word leaves
-    // storage, even for a fetch made ahead and never used.  See
+    // check is not the instruction's doing.  NOT BUILT:
+    // the E-box operand's route (no Error Analysis table covers it; Ref.
+    // Manual printed p.128, PDF 131, says only "an instruction-reject or an
+    // instruction-check indication"), which stays MK here, and the time MK
+    // is raised: when the word leaves storage, even for a fetch made ahead
+    // and never used.  See
     // fidelity_plan.md A10.
-    if (mbcu.uncorrectedNow()) ind[63 - ind_MK] = 1;
+    // THE IDENTIFIABLE ROUTE, 2026-12-24 (A13): a word on the 1Y / 2Y
+    // channels raises nothing here.  R23-9732 Table 3.7.9 (printed 7-13,
+    // PDF 217) sets the 1Y / 2Y IDC trigger, and printed 7-1 item d of IJ
+    // (PDF 205) sets IJ only when "the corresponding Y to Z transfer
+    // trigger is also set": the instruction is prepared, or nothing is
+    // raised (StretchIBoxStages mkFetchAlert).  An identified operand read
+    // (opIdent) is mkEBox.resume's.
+    Bit#(NumTags) nidc = mbcu.uncorrectedNow();
+    nidc[1] = 0;
+    nidc[2] = 0;
+    if (opIdent) nidc[0] = 0;
+    if (nidc != 0) ind[63 - ind_MK] = 1;
     // AN INPUT-OUTPUT STATUS REPORT IS OR-ED ON TOP TOO, for TS's reason:
     // the exchange is independent of the instruction being executed.
     // EPGK..CS are indicators 9-13, consecutive, in p.113's order.
@@ -935,6 +959,7 @@ module mkStretchStorage(StretchStorage);
       if (chPending[y] matches tagged Valid .ya &&& !chIssued[y] &&& mbcu.canAccept(ya))
         yWaiting = True;
     Integer order[7] = {0, 3, 4, 5, 6, 1, 2};
+    if (isValid(reqW[0].wget)) opIdent <= identW;
     for (Integer oi = 0; oi < valueOf(NumTags); oi = oi + 1) begin
       Integer c = order[oi];
       Maybe#(WordAddr) pr = chPending[c];
@@ -945,6 +970,7 @@ module mkStretchStorage(StretchStorage);
       if (mbcu.respReady(fromInteger(c))) begin
         let v <- mbcu.takeResp(fromInteger(c));
         rs = tagged Valid v;
+        chBad[c] <= mbcu.respBad(fromInteger(c));
         pr = tagged Invalid;
         issued = False;
       end
@@ -1079,6 +1105,16 @@ module mkStretchStorage(StretchStorage);
       return lookupSpecial(a);
     else
       return validValue(chResp[0]);
+  endmethod
+
+  method Action readWordReqId(WordAddr a);
+    reqW[0].wset(a);
+    identW.send();
+  endmethod
+  method Bool operandBad() = !isValid(chSpecial[0]) && chBad[0];
+  method Bool fetchBad(Bit#(1) y);
+    Bit#(3) c = 1 + zeroExtend(y);
+    return !isValid(chSpecial[c]) && chBad[c];
   endmethod
 
   method Action fetchReq(Bit#(1) y, WordAddr a);

@@ -13877,6 +13877,49 @@ run "EX/EXIC: A CLASS S ALERT DURING THE SUBJECT, AND THE ALERTS BESIDE EXE (Ref
     "psi10:3332=0x6020000000000000" "psi11:3333=0x352800000000000" "x10:26=0" \
     "t0:98295=1" "t1:98296=0xaaaaaaaaaaaaaaaa"
 
+# An instruction its own fetch stops: the counter past the end of storage
+# (AD, or IF if protected; p.52's third example, PDF 55) and an
+# uncorrectable instruction word (IJ, not MK; R23-9732 printed 7-1, 7-11,
+# PDF 205, 215).
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   past the end, protected: AD, not IF  -> rn1
+#   no IJ for an uncorrectable instruction word -> rn3, rn4, rr3, rr4, x10,
+#     x11, CYCLES, MEMREADS, ECCUNC
+#   an identified operand raises MK, not IJ -> rn5, rn6, CYCLES, MEMREADS
+#   the counter always stepped a full word -> rr0, rr1, rr3, rr4, CYCLES,
+#     MEMREADS, ECCUNC
+#   MK kept for the 1Y / 2Y words too -> no halt; rn / rr / ri 3-6, ...
+run "INSTRUCTION FETCH: AD OR IF PAST THE END OF STORAGE, IJ FOR AN UNCORRECTABLE WORD (Ref. Man. p.52; R23-9732 7-1)" ./run_program.sh ../decks/fetch_alerts.strap StretchFetchAlertTb \
+    "PC=4284" "CYCLES=2726+-0" "MEMREADS=174" "ECCUNC=6" \
+    "ECCFLIP=3392:1,33" "ECCFLIP=3394:1,33" "ECCFLIP=3396:1,33" "ECCFLIP=2139:1,33" \
+    "rn0:3344=0x4000000000000" "rr0:3356=0x6000200000000000" "ri0:3368=0x9000" \
+    "rn1:3345=0x5400000000000" "rr1:3357=0x6000200000000000" "ri1:3369=0x9000" \
+    "rn2:3346=0x4000000000000" "rr2:3358=0x6000200000000000" "ri2:3370=0x9000" \
+    "rn3:3347=0x800000000000" "rr3:3359=0x350200000000000" "ri3:3371=0x9000" \
+    "rn4:3348=0x800000000000" "rr4:3360=0x350400000000000" "ri4:3372=0x9000" \
+    "rn5:3349=0x800000000000" "rr5:3361=0x215c00000000000" "ri5:3373=0x9000" \
+    "rn6:3350=0x800000000000" "rr6:3362=0x216400000000000" "ri6:3374=0x9000" \
+    "rn7:3351=0x0" "rr7:3363=0x0" "ri7:3375=0x0" \
+    "rn8:3352=0x0" "rr8:3364=0x0" "ri8:3376=0x0" \
+    "rn9:3353=0x0" "rr9:3365=0x0" "ri9:3377=0x0" \
+    "rn10:3354=0x0" "rr10:3366=0x0" "ri10:3378=0x0" \
+    "rn11:3355=0x0" "rr11:3367=0x0" "ri11:3379=0x0" \
+    "last:3329=0" "x9:25=0" "x10:26=0" "x11:27=0" "x12:28=0" "x14:30=0x14000000c0d44"
+
+# The instruction at the interruption address "may be of any type" (p.49,
+# PDF 52): an E-box-class one.
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   rl_int_ebox off (rl_prepare takes the instruction) -> no halt; all values
+#   the level not exempt from IF (p.32)  -> no halt; r4, save4
+#   no wait for its own interruption (`settle`) -> CYCLES 868 alone
+#   NOT CAUGHT: its level leaving a recovery point (lastRet).  Nothing is
+#     prepared behind it, so the recovery has nothing to give back; the
+#     Invalid there is a guard, not a behaviour any check sees.
+run "AN E-BOX-CLASS INSTRUCTION AT THE INTERRUPTION ADDRESS (Ref. Man. p.49)" ./run_program.sh ../decks/int_ebox_instr.strap StretchIntEboxTb \
+    "PC=4282" "CYCLES=873+-0" "MEMREADS=70" \
+    "x8:24=0x800000000000" "x9:25=0x800000000000" "r1:3331=41" "save2:3332=5" \
+    "where3:3333=0x214000000000000" "r4:3334=41" "save4:3335=0x9120"
+
 run "EX: the subject location's address alarm, and p.50's below-32 carve-out" ./run_program.sh ../decks/ex_monitor.strap StretchExMonTb \
     "PC=6705" "MARKP:3392=0" "MARKB:3393=0" "MARKC:3394=0" "MARKD:3395=0"
 # THE SUBJECT'S OWN LOCATION IS ADDRESS-MONITORED, and the authority is
