@@ -3,7 +3,7 @@
 AD0642369, 1966), a real 7030 FORTRAN IV deck, compiled by strap/fortran4 and
 run on its report's example.
 
-The deck is decks/fortran/ad0642369_has.cards (177 cards: a main program and
+The deck is decks/dtic/ad0642369_has.cards (177 cards: a main program and
 the subroutine HAS), the printed run ad0642369_has.output (PDF p.20, printed
 p.C-1).  The compiler, the loader and the library are the project's
 reconstructions; what is checked is that IBM's user's program prints what it
@@ -46,7 +46,7 @@ import fortran4                                                  # noqa: E402
 from fortran4 import assembly                                    # noqa: E402
 import fortran4_job as fj                                        # noqa: E402
 
-DECK = os.path.join(HERE, '..', 'decks', 'fortran', 'ad0642369_has')
+DECK = os.path.join(HERE, '..', 'decks', 'dtic', 'ad0642369_has')
 # FORMAT 3: I2,3X,I3,3X,I4,2X,I4,2X,I4,3X,4(I3,2X),F5.2,2X,F5.2,3X,F6.3,3X,I3 /
 #           I3,2X,F10.0,3X,F10.0,2X,4(F7.3,2X)..,3X,I1
 CARDS = ['%2d   %3d   %4d  %4d  %4d   %3d  %3d  %3d  %3d  %5s  %5s   %6s   %3d'

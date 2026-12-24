@@ -18104,7 +18104,7 @@ run "FORTRAN IV compiler: CHITRAN compiled and run, its printed output" python3 
 run "FORTRAN IV compiler: Kolmogorov, BI-CHI and NECKLACE compiled and run" python3 check_fortran4_reports.py
 rm -f "$BSV_DIR"/StretchFortran4*Tb.bsv
 
-# Two more real user programs from the DTIC reports (decks/fortran README),
+# Two more real user programs from the DTIC reports (decks/dtic/README.md),
 # compiled and run the same way against their printed output.  NWL's
 # helicopter armament suppression model (AD0642369): the whole page, 0.19M
 # instructions.  Run on the functional emulator only as of 2026-12-24.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """verify_fortran_decks.py -- host-side checks on the transcribed 7030
-FORTRAN IV user decks in ../decks/fortran/ (README there).  Pure Python,
+FORTRAN IV user decks in ../decks/fortran/ and ../decks/dtic/ (READMEs there).  Pure Python,
 standard library only; no compiler exists yet, so these checks are what
 stands between a transcription slip and the reconstructed compiler's
 acceptance suite.
@@ -236,6 +236,13 @@ import os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DECKDIR = os.path.join(HERE, '..', 'decks', 'fortran')
+DTICDIR = os.path.join(HERE, '..', 'decks', 'dtic')     # the decks of 2026-12-24 on
+
+
+def deck_file(name, ext):
+    """<deck><ext>, in decks/fortran or decks/dtic."""
+    d = DTICDIR if os.path.exists(os.path.join(DTICDIR, name + '.cards')) else DECKDIR
+    return os.path.join(d, name + ext)
 
 # ---------------------------------------------------------------- tables
 # Statement kinds -> C22-6751 printed page of the GENERAL FORM box (read
@@ -498,7 +505,7 @@ class Deck:
         self.name = name; self.cfg = cfg
         self.fails = []; self.passes = 0
         self.cen = dict(kinds={}, format={}, functions={}, calls={}, io={})
-        p = lambda ext: os.path.join(DECKDIR, name + ext)
+        p = lambda ext: deck_file(name, ext)
         self.cards = [ln.rstrip('\n') for ln in open(p('.cards'))]
         self.map = [r for r in load_tsv(p('.map.tsv')) if r[0] == name]
         self.notes = load_tsv(p('.notes.tsv'))
@@ -1033,7 +1040,7 @@ def chitran_data(d):
     3, printed p.32).  Two printed eight-digit means and SDs pin every
     value's sum and sum of squares."""
     import math
-    cards = [l.rstrip('\n').ljust(80) for l in open(os.path.join(DECKDIR, d.name + '.data'))]
+    cards = [l.rstrip('\n').ljust(80) for l in open(deck_file(d.name, '.data'))]
     tape = [l.rstrip('\n').ljust(80) for l in open(os.path.join(DECKDIR, d.name + '.tape4156'))]
     i5 = lambda c, n: [int(c[5 * j:5 * j + 5]) for j in range(n)]
     d.check(cards[0].strip() == '(8F10.0)', 'DATA card 1: variable FORMAT %r' % cards[0].strip())
@@ -1083,7 +1090,8 @@ def load_json_decks():
     Every exception must carry its reason (cited by printed page) in "why"."""
     import glob, json
     out = {}
-    for f in sorted(glob.glob(os.path.join(DECKDIR, '*.pins.json'))):
+    for f in sorted(sum((glob.glob(os.path.join(d, '*.pins.json')) for d in (DECKDIR, DTICDIR)), []),
+                    key=os.path.basename):
         name = os.path.basename(f)[:-len('.pins.json')]
         if name in DECKS:
             continue
@@ -1430,7 +1438,7 @@ def kolmogorov(d):
     D(n) as their maximum."""
     import math
     F = deck_formats(d)
-    cards = [l.rstrip('\n') for l in open(os.path.join(DECKDIR, d.name + '.data'))]
+    cards = [l.rstrip('\n') for l in open(deck_file(d.name, '.data'))]
     job = cards[0].ljust(80); fmt = cards[1].ljust(80)
     vals = lambda spec, card, n: [field_value(*f) for f in read_card(spec, card, n)]
     ifile = vals(F[120], cards[2], 35)
@@ -1624,10 +1632,10 @@ def kolmogorov(d):
 def data_note_checks(d):
     """DNOTES: each note in <deck>.data_notes.tsv (card, col, kind, reading,
     note) must stand at its card and column of <deck>.data."""
-    p = os.path.join(DECKDIR, d.name + '.data_notes.tsv')
+    p = deck_file(d.name, '.data_notes.tsv')
     if not os.path.exists(p):
         return
-    cards = [l.rstrip('\n').ljust(80) for l in open(os.path.join(DECKDIR, d.name + '.data'))]
+    cards = [l.rstrip('\n').ljust(80) for l in open(deck_file(d.name, '.data'))]
     for r in load_tsv(p):
         if not r[0].isdigit():
             continue        # a note on a card range (layout), not on one cell
@@ -1696,7 +1704,7 @@ def necklace(d):
             i += 1
     names = [b[0] for b in blocks]
     # the parameter block, against the data deck (FORMAT 2 = 6E12.7)
-    cards = [l.rstrip('\n').ljust(80) for l in open(os.path.join(DECKDIR, d.name + '.data'))]
+    cards = [l.rstrip('\n').ljust(80) for l in open(deck_file(d.name, '.data'))]
     card = {c[72:80].strip(): c for c in cards if c[72:80].strip().startswith('CARD')}
     f12 = lambda c, k: e12_7(card[c][12 * (k - 1):12 * k])
     first = lambda nm: next((b for b in blocks if b[0] == nm), (nm, [], None))
@@ -1799,7 +1807,7 @@ def bichi(d):
             tt = unset.sub(' .00000000E+00', t)   # C2(15), never assigned (noted)
         d.check(any(not match_record(tt, r)[0] for r in pool),
                 'OUTPUT p.%d line %d: no FORMAT of the deck writes %r' % (p, ln, t[:50]))
-    cards = [l.rstrip('\n').ljust(80) for l in open(os.path.join(DECKDIR, d.name + '.data'))]
+    cards = [l.rstrip('\n').ljust(80) for l in open(deck_file(d.name, '.data'))]
     x1 = []; x2 = []
     for c in cards[8:23]:                 # (I5,14F5.0): IEND, 7 pairs
         n = int(c[:5]) if c[:5].strip() else 7
