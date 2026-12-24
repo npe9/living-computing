@@ -1,7 +1,7 @@
 # Where the Bluespec model and the Reference Manual disagree
 
 The specification for the fixes. Written 2026-12-24 by the diagnostics
-stream; `bsv/` was not changed. **IBM's own code decides cases 1 and 12**, both
+stream; `bsv/` was not changed. **IBM's own code decides cases 1, 12 and 13**, all
 against the model. The list began as the "Manual and model"
 table of `emu/README.md`, which had been read mostly in OCR text. Every
 passage below was read in the PAGE IMAGE of 22-6530-2 (PDF page = printed
@@ -32,6 +32,7 @@ cited lines.
 | 10 | normalized single-precision sum, high 48 bits zero | page, against one remark in C22-6578 | the text is clear; the witnesses are not |
 | 11 | LC from a dropped 49th remainder bit, normalized D/ | the pages disagree with each other | OPEN |
 | 12 | M+ of two operands with the same flagged exponent | page AND IBM's F204A9 | fix the model |
+| 13 | SRT of a number whose exponent is minus zero | IBM's random root test; no page says | fix the model |
 
 The command lines are run from `stretch/emu`; on the model, replace
 `./run_deck.py` by `../tests/run_program.sh`. `W4300` is the result word at
@@ -303,7 +304,38 @@ Observed, default and `--manual`: stops at SERS from A9. With the tie given to
 the accumulator when `accIsB`, in a copy of the emulator, it reaches PASS and
 all 123 sections of the sweep that match `fp_` still pass.
 
+## 13. STORE ROOT of a number whose exponent is minus zero
+
+**Page.** None says it. p.95: "The exponent is divided by two." p.83 says that
+a floating-point operation leaves a minus zero exponent *in the accumulator*
+only after a divide by zero, and that "a minus 0 exponent can be stored by an
+unnormalized FLOATING POINT STORE which specifies no sign modification"; SRT,
+which stores in memory, is not mentioned.
+
+**Model.** `StretchFP.bsv` `fpSqrt`: the exponent goes through an integer and
+`fpMakeExp`, so minus zero becomes plus zero. The emulator's `sqrt` is the same.
+
+**IBM's code decides it.** `jb_af1c` PDF pp.281-282
+(`decks/fp_srt_random.strap`, bit-exact) compares SRT(U) on 64,000
+pseudo-random numbers with a root taken by VFL subtraction, all sixty bits. Its
+own exponent arithmetic halves the magnitude and keeps the sign bit. Radicand
+001d12bdc8d64968, pass 5945, is the first with exponent -0: SRT gives
+000e76773ab484e0 and the program wants 001e76773ab484e0. There are 24 such
+radicands in the 64,000. The listing carries an ink correction for a slip in
+the program that first shows at pass 4001 and would show 21 times, so the test
+was run on a machine to that depth. DERIVED: the machine kept the sign.
+
+Only SRT(U) is decided. SRT(N) of the same number, after a shift, and what the
+other operations do with minus zero are not.
+
+    cd stretch/emu; ./with_emu.sh check_fp_srt_random.py 5945      # fails today
+    ./with_emu.sh check_fp_srt_random.py ALL                       # after the fix
+
+With the sign kept when the operand's exponent magnitude is zero and its flag
+off, in a copy of the emulator, all 64,000 agree with IBM's root and with
+Python's.
+
 ## For the emulator
 
-* `--manual` should have case 2 in the COMPARE arm, and case 12.
+* `--manual` should have case 2 in the COMPARE arm, and cases 12 and 13.
 * Everything else in the README's table was confirmed in the page images.

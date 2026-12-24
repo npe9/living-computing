@@ -11893,6 +11893,14 @@ run "FP store test jb_af1c F203 (encoding)" python3 verify_fp_store_f203_listing
 run "FP store test jb_af1c F203 (on the model)" ./run_program.sh ../decks/fp_store_f203.strap StretchFpStoreTb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_store_f203.strap").read()).symtab["PASS"]//32)')"
 
+# jb_af1c's RANDOM SQUARE ROOT TEST (PDF pp.281-282): the FP box's SRT against
+# a root taken with VFL subtraction, and against Python's.  40 of its 64,000
+# passes: at pass 5945 the exponent is minus zero and the model is wrong
+# (docs/model_vs_manual.md 13).  With that fixed, `ALL` agrees on the emulator;
+# not yet run on the Bluespec model.  INJECTION RECORD: the test's header.
+run "FP random square roots jb_af1c pp.281-282 (encoding)" python3 verify_fp_srt_random_listing.py
+run "FP random square roots jb_af1c pp.281-282, 40 passes" python3 check_fp_srt_random.py
+
 # -- 1i''''. FP Add-to-Memory arithmetic checks (jb_af1c F204A1-3, p.53):
 # ENCODING only. The transcription assembles bit-for-bit against the
 # page (M+, CT0110, VFL BU load/store). The model run reaches PASS but
