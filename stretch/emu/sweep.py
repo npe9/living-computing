@@ -31,10 +31,10 @@ import run_deck
 TESTS = run_deck.TESTS
 
 
-def statements(text):
+def statements(text, everything=False):
     """The shell statements that begin with `run ` in the left column and
-    mention run_program.sh, and the NAME_CHECKS=$(python3 ...) assignments
-    whose values some of them use."""
+    mention run_program.sh (or all of them), and the NAME_CHECKS=$(python3
+    ...) assignments whose values some of them use."""
     lines = text.split("\n")
     i = 0
     while i < len(lines):
@@ -56,25 +56,29 @@ def statements(text):
             i += 1
             stmt += "\n" + lines[i]
         i += 1
-        if "run_program.sh" in stmt or not stmt.startswith("run "):
+        if everything or "run_program.sh" in stmt or not stmt.startswith("run "):
             yield stmt
+
+
+def expand(stmts, unset="-eu"):
+    """(name, argv) of each `run` statement, as bash expands it."""
+    prog = ['run() { printf "%s\\0" "$@"; printf "\\1\\0"; }',
+            f"TESTS_DIR={shlex.quote(os.path.abspath(TESTS))}",
+            'PYTHONPATH="$TESTS_DIR/../strap:$TESTS_DIR"; export PYTHONPATH', f"set {unset}"]
+    r = subprocess.run(["bash"], input="\n".join(prog + stmts) + "\n", capture_output=True, text=True, cwd=TESTS)
+    if r.returncode or r.stderr:
+        raise SystemExit("sweep.py: could not expand the sections: " + r.stderr)
+    out = [s.strip("\0").split("\0") for s in r.stdout.split("\1\0") if s]
+    assert len(out) == sum(s.startswith("run ") for s in stmts), len(out)
+    return [(a[0], a[1:]) for a in out]
 
 
 def sections():
     with open(os.path.join(TESTS, "run_tests.sh")) as fh:
         text = fh.read()
-    prog = ['run() { printf "%s\\0" "$@"; printf "\\1\\0"; }',
-            f"TESTS_DIR={shlex.quote(os.path.abspath(TESTS))}",
-            'PYTHONPATH="$TESTS_DIR/../strap:$TESTS_DIR"; export PYTHONPATH', "set -eu"]
-    stmts = list(statements(text))
-    r = subprocess.run(["bash"], input="\n".join(prog + stmts) + "\n", capture_output=True, text=True)
-    if r.returncode or r.stderr:
-        raise SystemExit("sweep.py: could not expand the sections: " + r.stderr)
-    out = [s.strip("\0").split("\0") for s in r.stdout.split("\1\0") if s]
-    assert len(out) == sum(s.startswith("run ") for s in stmts), len(out)
-    for a in out:
+    for name, a in expand(list(statements(text))):
         k = [j for j, x in enumerate(a) if x.endswith("run_program.sh")][0]
-        yield a[0], a[1:k], a[k + 1:]
+        yield name, a[:k], a[k + 1:]
 
 
 def main():
