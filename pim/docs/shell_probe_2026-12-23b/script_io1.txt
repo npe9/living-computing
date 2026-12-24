@@ -1,0 +1,26 @@
+compile
+!package work
+iotest
+!exit
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+iotest:ionode(R).
+iotest:tm1(R).
+timer_utility:get_date_count(1992,6,1,D).
+timer_utility:get_date_string(33166,S).
+timer_utility:get_date_value(33166,Y,M,D,W).
+timer_utility:get_time_string(53800039,S).
+timer_utility:month(10,N,A,D).
+timer_utility:day(2,N,A,J).
+iotest:cp1(R).
+iotest:of1.
+iotest:vp1(R).
+iotest:wr1(R).
+iotest:fl1("iotest.kl1", R).
+iotest:fl2(R).
+iotest:dr1("*.*", R).
+iotest:tm2(after, R).
+exit.
+quit

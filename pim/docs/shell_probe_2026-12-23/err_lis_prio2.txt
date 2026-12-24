@@ -1,0 +1,19 @@
+
+    [0.435 s on 4 PE threads, 417331 reductions]
+
+    [0.046 s on 4 PE threads, 13835 reductions]
+
+    [0.026 s on 4 PE threads, 1796 reductions]
+
+    [0.280 s on 4 PE threads, 393503 reductions]
+
+    [0.186 s on 4 PE threads, 134174 reductions]
+
+    [0.057 s on 4 PE threads, 2627 reductions]
+
+    [0.050 s on 4 PE threads, 28099 reductions]
+
+    [0.030 s on 4 PE threads, 4014 reductions]
+
+    [0.020 s on 4 PE threads, 2974 reductions; stop: raised ['Unimplemented', 'enqueue_goal_with_priority (6, 3849143972), 2 arguments']]
+    [the run stopped; quitting]

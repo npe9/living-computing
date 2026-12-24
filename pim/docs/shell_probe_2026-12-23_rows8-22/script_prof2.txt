@@ -1,0 +1,7 @@
+compile
+!package work
+proftest
+!exit
+prof:go(work::proftest:fanat(7,2), infinite, all, call)
+prof:go(work::proftest:fan(17), 200, 3, call)
+quit

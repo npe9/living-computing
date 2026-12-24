@@ -1,0 +1,18 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+trace.
+where:go(2, L).
+
+
+
+
+
+
+
+X = alive.
+quit

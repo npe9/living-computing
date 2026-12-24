@@ -1,0 +1,30 @@
+grep(":-") <= file("sample1.kl1") | lc => window("out")
+echo("a b c") | cat | lc
+usage
+usage(echo)
+usage(ls)
+gc
+seqgc
+rs
+
+ts
+
+rsall
+
+tsall
+
+history
+!!
+set prompt = "PIM> "
+alias q = "cn"
+alias
+q
+last_error
+mkdir("newdir")
+ls
+rmdir("newdir")
+cat => file("note.txt")
+written to a file
+
+console
+quit

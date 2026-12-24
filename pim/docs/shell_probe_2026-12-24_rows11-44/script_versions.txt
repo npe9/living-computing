@@ -1,0 +1,8 @@
+<wait Shell>> 120>
+ipl_versions
+<wait KERNEL 60>
+show_console
+<wait aborted 60>
+cn
+<wait Number 60>
+quit

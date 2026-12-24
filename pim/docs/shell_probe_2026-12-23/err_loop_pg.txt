@@ -1,0 +1,39 @@
+
+    [0.300 s on 4 PE threads, 417331 reductions]
+
+    [0.025 s on 4 PE threads, 13835 reductions]
+
+    [0.021 s on 4 PE threads, 1796 reductions]
+
+    [0.278 s on 4 PE threads, 393503 reductions]
+
+    [0.167 s on 4 PE threads, 134174 reductions]
+
+    [0.047 s on 4 PE threads, 2627 reductions]
+
+    [0.045 s on 4 PE threads, 28099 reductions]
+
+    [0.024 s on 4 PE threads, 4014 reductions]
+Traceback (most recent call last):
+  File "<repo>/pim/ref/native/demo.py", line 482, in <module>
+    sys.exit(main(sys.argv))
+             ~~~~^^^^^^^^^^
+  File "<repo>/pim/ref/native/demo.py", line 471, in main
+    return table(argv) if '--table' in argv else run(argv)
+                                                 ~~~^^^^^^
+  File "<repo>/pim/ref/native/demo.py", line 210, in run
+    return shell(blob, loaded, n, quota, heap, det)
+  File "<repo>/pim/ref/native/demo.py", line 365, in shell
+    if not show([line]):
+           ~~~~^^^^^^^^
+  File "<repo>/pim/ref/native/demo.py", line 344, in show
+    text, r = d.go(lines)
+              ~~~~^^^^^^^
+  File "<repo>/pim/ref/native/demo.py", line 144, in go
+    self.srv.ask('GO %s %s %d %d' % (self.sid, self.srv.dir, self.quota, 10 ** 12),
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                 fep=self.dev, tape=self.s.pes[0].scsi_tape)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/pim/ref/native/pe_native.py", line 101, in ask
+    a = p.stdout.readline()
+KeyboardInterrupt

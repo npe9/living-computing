@@ -1,0 +1,9 @@
+compile
+!package work
+proftest
+!exit
+prof:go(work::proftest:cnt(1000,_), infinite, all, call)
+prof:go(work::proftest:fan(8), infinite, all, call)
+prof:go(work::proftest:fan(6), infinite, all, susp)
+usage(prof)
+quit

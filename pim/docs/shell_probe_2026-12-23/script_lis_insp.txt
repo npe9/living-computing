@@ -1,0 +1,14 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+inspect(f(a, [1, 2], "str")).
+me
+2
+up
+exit
+X = alive.
+quit

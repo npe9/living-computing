@@ -37,6 +37,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -58,7 +59,10 @@ M32 = 0xffffffff
 ABSENT = 0xff
 INJECT = {'local': 1, 'lifo': 2, 'nowake': 4, 'oldwait': 8, 'no_unify': 16, 'node0': 64,
           # S4 (src/quiet.rs), threads only
-          'lost_wake': 1 << 8, 'racy_count': 1 << 9, 'no_quiet_wait': 1 << 10}
+          'lost_wake': 1 << 8, 'racy_count': 1 << 9, 'no_quiet_wait': 1 << 10,
+          # src/sched.rs: row 21 (the slit check's resource count), row 20
+          # (an inbox bell ends a chain), row 9 (the priority goal stack)
+          'no_consume': 1 << 12, 'no_bell': 1 << 13, 'no_prio': 1 << 14}
 
 STATS = {'runs': 0, 'native_s': 0.0, 'put_cells': 0, 'get_cells': 0, 'puts': 0}
 
@@ -88,8 +92,20 @@ class Server:
         self.pid = os.getpid()
         root = os.environ.get('PE_NATIVE_TMP') or None
         self.dir = tempfile.mkdtemp(prefix='pe_native_', dir=root)
+        env, pre = None, None
+        self.attn = None
+        if os.environ.get('PE_NATIVE_ATTENTION'):
+            # demo.py --shell (row 3, OURS): the console's Control-C is
+            # the parent's to handle, so the server ignores SIGINT, and
+            # the parent makes this file to give PIMOS the attention key
+            # while a goal runs (src/threads.rs attention_check)
+            self.attn = os.path.join(self.dir, 'ATTENTION')
+            env = dict(os.environ, PIMNATIVE_ATTN=self.attn)
+
+            def pre():
+                signal.signal(signal.SIGINT, signal.SIG_IGN)
         self.proc = subprocess.Popen([BINARY, 'serve'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     text=True, bufsize=1)
+                                     text=True, bufsize=1, env=env, preexec_fn=pre)
         self.bases = set()
         self.ids = 0
 
@@ -110,7 +126,16 @@ class Server:
     def close(self):
         try:
             self.proc.stdin.close()
-            self.proc.wait()
+            if self.attn:
+                # an interactive server may be busy in a goal, never
+                # reading its stdin: wait a little, then kill it
+                try:
+                    self.proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    self.proc.kill()
+                    self.proc.wait()
+            else:
+                self.proc.wait()
         except Exception:
             pass
         shutil.rmtree(self.dir, ignore_errors=True)

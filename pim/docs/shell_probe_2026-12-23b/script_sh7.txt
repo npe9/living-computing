@@ -1,0 +1,13 @@
+compile
+!package work
+!link_error warning
+shtest2
+!exit
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+shtest2:t17(R).
+
+exit.
+quit

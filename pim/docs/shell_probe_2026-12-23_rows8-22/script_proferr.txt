@@ -1,0 +1,16 @@
+compile
+!package work
+proftest
+!exit
+prof:go(work::proftest:bad(2), infinite, all, call)
+prof:go(work::proftest:farbad, infinite, all, call)
+listener
+default_package(work).
+profile(proftest:bad(2)).
+
+X = after.
+profile(proftest:farbad).
+
+Y = after.
+exit.
+quit

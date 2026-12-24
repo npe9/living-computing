@@ -1,0 +1,9 @@
+take cmds
+set echo = on
+take "cmds.com"
+exception(9)
+last_error
+inspect
+exit
+cn
+quit

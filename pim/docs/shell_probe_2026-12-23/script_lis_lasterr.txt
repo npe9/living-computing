@@ -1,0 +1,13 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+where:f(2, X).
+
+last_error.
+
+X = alive.
+quit

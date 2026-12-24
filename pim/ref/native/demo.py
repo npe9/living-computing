@@ -4,13 +4,18 @@
 N PE threads of the native emulator, goals typed at its prompt, their
 answers printed; one command, the System kept in the server.
 
-    pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp]
+    pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp,far,sched]
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
-    pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...]
+    pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...] [--sim-clock]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
-        for you and nothing is judged (--file: served as HOME>my.kl1)
+        for you and nothing is judged (--file: served as HOME>my.kl1);
+        PIMOS's system console shows as `PEnn console>` lines, and
+        `shutdown`, `yes` ends the session with status 0
+        (the machine's clock is the wall clock, so PIMOS shows today's
+        date and time: src/clock.rs; --sim-clock keeps the
+        instruction-counted clock, the same on every run)
     pypy3 ref/native/demo.py LINK.pkl --table [--n 1,2,4,8,12,16] [--reps 3]
           [--table-goals nq13,nq14] [--mgtp-runs 5] [--json OUT]
         the S5 table: one fresh demo process per (rep, N), one at a
@@ -33,6 +38,17 @@ to quiescence with the FEP idle, src/serve.rs drive):
           print_depth(20)., print_length(100).; `main:main(12).`,
           `main:main(14).`
   mgtp    INSTALL.j's goal (m6_mgtpn.goal_for, workers 1..5): unsat
+  far     (S5's check, N >= 2) `exit.` if at the Listener, compile
+          (!package work, far, !exit), listener, default_package(work).,
+          statistics., then `far:count(100000, X)@node(1).` and
+          `far:work(min(N,4), 100000, R).` (ref/native/far.kl1, OURS)
+  sched   (docs/native_full_support.md rows 21, 20, 9; src/sched.rs)
+          `exit.` if at the Listener, compile (!package work, sched,
+          !exit), listener, default_package(work)., statistics., then
+          r21 `sched:bound(R).`, r20 `sched:stop(R).`, r20far
+          `sched:far(5000000, R).` (N >= 2), r9
+          `sched:pr(X)@priority($,-1).`, r9low `sched:low(X).`
+          (ref/native/sched.kl1, OURS)
 The ports are s0_nq.py's (held KLIC 2.002 text, two OURS edits each,
 the klicshim), the MGTP/N files m6_mgtpn.py's (held, whole).  nq13.kl1
 and nqueen.kl1 are both `:- module main.`, so they are compiled one
@@ -60,6 +76,12 @@ Judged at each step (FAIL lines, exit 1):
          the goal, no anomaly, every PE reducing (N > 1), the PEs'
          reductions at least s0_nq.DERIVED's count
   mgtp   Result = unsat, the stop, no anomaly
+  far    the answer text, no goal left waiting, PE 1 reduced 100000;
+         then the same in a child demo with no_consume (S5's guard)
+  sched  r21: resource_low and aborted, not x(100000); r20: stopped
+         before terminated; r20far: stopped, statistics(0, L) with
+         L < 5000000, aborted, no terminated, PE 1 reduced; r9: X = ok;
+         r9low: X = lower (each with the stop and no anomaly)
 and on threads the server checks WEC at every quiescence (src/threads.rs).
 
 --inject answer: the ports' count/3 started at 1 (s0_nq's `answer`
@@ -67,6 +89,34 @@ injection): each nq answer one high per goal.  OBSERVED 2026-12-10
 (--n 4 --goals cn,nq13,nq12): 2 FAIL lines, `nq13 answer '73844\\n'`
 and `nq12 answer '14310\\n'`; cn, the compiles and every other check
 pass.
+
+Injected into a private copy of the crate (PIMNATIVE_BIN), OBSERVED
+2026-12-23 (--n 4 --goals cn,far, threads and --det alike): src/pe.rs
+S5's `else if` (the foster parent asks again) removed: 4 FAIL lines,
+`far1 answer`, `far1 goals left waiting 24`, `farN answer`, `farN PE 1
+reductions 0 below 100000`; S5 kept but only for the first supply
+(`&& given < 2 * RSC_SUPPLY`): the same 4.  nq13, nq12, nq14 and mgtp
+passed before S5 too (the 2026-12-18 run in MULTICORE.md): no goal of
+theirs runs past a supply unit in one go.
+
+Injections for sched, OBSERVED 2026-12-23 (--n 4 --goals sched, threads;
+PE_NATIVE_INJECT): no_consume: 1 FAIL line, `r21 answer` (R =
+[x(100000),...,terminated,aborted]); no_bell: none (PE 1's reductions in
+r20far 2048 against 16 with the bell: the stop lands at the chain's
+resource share instead; --det has no bell and gives 2048 too);
+no_consume,no_bell: 2 (`r21 answer`, `r20far answer`: stopped is
+reported but the chain on PE 1 runs its 5,000,002 reductions to
+terminated); no_prio: 5 (`r20 answer` R = [resource_added,started,
+terminated], `r9 stop` Unimplemented enqueue_goal_with_priority (6, ...),
+`r9 answer`, `r9low stop` Unimplemented current_priority, `r9low
+answer`).  Since the slit check (src/sched.rs) a chain is ended at its
+share of the resource, so far's goals no longer overshoot a supply unit:
+with S5 removed (the private copy above) far passes, threads and --det;
+with S5 removed and PE_NATIVE_INJECT=no_consume the 4 FAIL lines above
+come back, and with S5 kept and no_consume far passes.  So when far runs
+(and DEMO_FAR_CHILD is unset) the demo runs the far goals once more in a
+child demo with PE_NATIVE_INJECT=no_consume added (step far_no_consume;
+its FAIL lines come back prefixed `far(no_consume)`): S5's guard.
 
 Temp files: one run-scoped directory (PE_NATIVE_TMP, under the one given
 or the system's), removed at the end, a SIGTERM too.
@@ -76,6 +126,7 @@ import os
 import re
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -158,10 +209,97 @@ class Demo:
         return ''.join(x for _d, x in self.dev.log[log0:]), r
 
 
+FAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'far.kl1')
+SCHED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sched.kl1')
+# r20far's count on node 1: about 2 resource units a reduction, so the
+# whole run would charge 2 x 5M; stopped at started, it must charge less
+# than half that
+SCHED_FAR_K = 5000000
+# the far goals' count: three supply units short at the park (the throw's
+# 4096 and about 2 a reduction), so the foster parent asks three times
+FAR_K = 100000
+
+
+def far_check(name, want, bad):
+    """the far goals: the Listener prints `want` (spaces as typed in
+    it), no goal left waiting, the far PE reduced"""
+    def c(text, r):
+        got = re.sub(r'\s+', ' ', text)
+        if want not in got:
+            bad.append('%s answer: %r not in %r' % (name, want, got[-200:]))
+        if sum(r['d_nsusp']) != 0:
+            bad.append('%s goals left waiting %d' % (name, sum(r['d_nsusp'])))
+        if r['d_reductions'][1] < FAR_K:
+            bad.append('%s PE 1 reductions %d below %d' % (name, r['d_reductions'][1], FAR_K))
+        return dict(answer=want if want in got else None)
+    return c
+
+
+def sched_check(name, bad):
+    """the sched goals (src/sched.rs): r21 reports resource_low and is
+    aborted before cnt/2 ends; r20 is stopped before it terminates; r9 and
+    r9low answer as sched.kl1 says"""
+    def c(text, r):
+        got = re.sub(r'\s+', '', text)
+        ok = True
+        if name == 'r21':
+            ok = 'resource_low' in got and 'aborted' in got and 'x(100000)' not in got
+        elif name == 'r20':
+            ok = 'stopped' in got and 'terminated' in got and got.index('stopped') < got.index('terminated')
+        elif name == 'r20far':
+            m = re.search(r'stopped,(?:statistics_started,)?statistics\(0,(\d+)\),aborted', got)
+            ok = bool(m) and 0 < r['d_reductions'][1] and int(m.group(1)) < SCHED_FAR_K and \
+                'terminated' not in got
+        elif name == 'r9':
+            ok = 'X=ok' in got
+        elif name == 'r9low':
+            ok = 'X=lower' in got
+        if not ok:
+            bad.append('%s answer: %r' % (name, got[-200:]))
+        return dict(answer='ok' if ok else None, pe_reductions=r['d_reductions'][:4])
+    return c
+
+
 def stop_of(r):
     if r.get('exc') is not None:
         return 'raised %r' % (r['exc'],)
     return r['stop']
+
+
+def console_lines(r, im=None):
+    """GO's "console" (src/serve.rs): each PE's display_console values
+    since the last GO, as text lines.  HELD: PIMOS writes its system
+    messages with display_console (kernel/init/init.kl1 313,
+    bios/boot/bios.kl1 144-168, "Shutdown started" ... "PIMOS END",
+    e-sysman.tex 136-145).  OURS, the form: a line each, after
+    "PEnn console> " (the manual's multi-PSI console shows
+    "PE00(00) @ DC> "); an 8-bit string as its text, an integer as the
+    manual's "(  INTo) 00 XXXXXXXX" (e-sysman.tex 141-142), an atom as
+    its name (im, the image's atom table), a vector as "vector" (only
+    its pointer is on the console's line), anything else as its tag and
+    value in hex."""
+    import lockstep_cons as cons
+    import pimm
+    out = []
+    for k, lines in enumerate(r.get('console') or []):
+        for x in cons.console(lines):
+            if isinstance(x, str):
+                t = x.rstrip('\r\n')
+            elif x[0] == 'cell' and (x[1] >> 32) & ~1 == 0:      # INT
+                t = '(  INTo) 00 %08X' % (x[1] & 0xffffffff)
+            elif x[0] == 'cell' and (x[1] >> 32) & ~1 == pimm.ATOM and im is not None:
+                # an atom made at link time (number 0x10000 up) is not
+                # in the boot image's table: shown as "atom #N" (OURS)
+                t = im.atom(x[1] & 0xffffffff)
+                t = 'atom ' + t if t.startswith('#') else t
+            elif x[0] == 'cell' and pimm.VECT0 <= (x[1] >> 32) & ~1 <= pimm.VECT0 + 14:
+                t = 'vector'
+            elif x[0] == 'cell':
+                t = '(%02x) %08X' % (x[1] >> 32, x[1] & 0xffffffff)
+            else:
+                t = '(string) %r' % (x[1],)
+            out.append('PE%02d console> %s' % (k, t))
+    return out
 
 
 def run(argv):
@@ -171,7 +309,7 @@ def run(argv):
     import longrun_ipl as lr
     link = argv[1]
     n = opt(argv, '--n', 16, int)
-    goals = opt(argv, '--goals', 'cn,nq13,nq12,nq14,mgtp').split(',')
+    goals = opt(argv, '--goals', 'cn,nq13,nq12,nq14,mgtp,far,sched').split(',')
     det = '--det' in argv
     quota = opt(argv, '--quota', 1000000, int)
     # M6's 24M cells a PE on every run (OURS): with S0's 8M, the second
@@ -184,6 +322,27 @@ def run(argv):
     if 'mgtp' in goals and n < MGTP_PES and '--shell' not in argv:
         say('mgtp skipped: INSTALL.j\'s run places workers on PEs 1..5, so it needs %d PEs (N = %d)' % (MGTP_PES, n))
         goals.remove('mgtp')
+    if '--shell' in argv and not det:
+        # the attention key (row 3): the server leaves SIGINT to us and
+        # watches a file for it (pe_native.Server, src/threads.rs)
+        os.environ['PE_NATIVE_ATTENTION'] = '1'
+    if '--shell' in argv and not det and '--sim-clock' not in argv:
+        # row 11 (OURS, src/clock.rs): the system timer reads the wall
+        # clock, so PIMOS shows today's date and local time.  E: today's
+        # local midnight less a whole day for each day since fep.py's
+        # DATE (the day PIMOS was booted with), so that PIMOS's day
+        # count is today's and its time of day the local one (a daylight
+        # saving change during the session is not followed).
+        # --sim-clock (or PIMNATIVE_WALLCLOCK= empty) keeps the
+        # instruction-counted clock.
+        import datetime
+        import fep as fepm
+        today = datetime.date.today()
+        days = (today - (datetime.date(1901, 1, 1) + datetime.timedelta(days=fepm.DATE))).days
+        os.environ.setdefault('PIMNATIVE_WALLCLOCK', '%.3f' % (time.mktime(today.timetuple()) - days * 86400))
+    if 'far' in goals and n < 2 and '--shell' not in argv:
+        say('far skipped: its goals are sent to node 1, so it needs 2 PEs (N = %d)' % n)
+        goals.remove('far')
     if det:
         os.environ.pop('PE_NATIVE_THREADS', None)
     else:
@@ -208,6 +367,14 @@ def run(argv):
         say('home file %s (%d bytes) from %s' % (os.path.basename(path), len(raw), path))
     if '--shell' in argv:
         return shell(blob, loaded, n, quota, heap, det)
+    if 'far' in goals:
+        # the far goals' module, served only when they run (so --shell's
+        # home directory and `ls` are unchanged)
+        with open(FAR, 'rb') as f:
+            lr.add_home_file('far.kl1', f.read())
+    if 'sched' in goals:
+        with open(SCHED, 'rb') as f:
+            lr.add_home_file('sched.kl1', f.read())
     say('PIM/m on multi-core: N = %d PE %s, quota %d, heap_limit %d cells a PE; goals %s; load %.1f' % (
         n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', quota, heap,
         ','.join(goals), os.getloadavg()[0]))
@@ -314,6 +481,54 @@ def run(argv):
                 step('mgtp', [m6.goal_for(goal, 1, 5)], mgtp_check)
             else:
                 step(g, [s0.PROGRAMS[g]['goal']], nq_check(g))
+    if 'far' in goals:
+        # S5's check (src/pe.rs, the foster parent asks again when still
+        # short): counts past one supply unit on other PEs answer
+        if 'nq13' in goals or rest:
+            step('exit', ['exit.'], lambda text, r: None if text.endswith('Shell>> ') else bad.append(
+                'exit: the window ends %r' % text[-80:]))
+        step('compile', ['compile', '!package work', 'far', '!exit', 'listener', 'default_package(work).',
+                         'statistics.'], loaded_check(['far'], '[3] '))
+        k = min(n, 4)
+        for name, goal, want in (
+                ('far1', 'far:count(%d, X)@node(1).' % FAR_K, 'X ={1,%d}' % FAR_K),
+                ('farN', 'far:work(%d, %d, R).' % (k, FAR_K),
+                 'R =[%s]' % ','.join('{%d,%d}' % (i, FAR_K) for i in range(k)))):
+            step(name, [goal], far_check(name, want, bad))
+        if not os.environ.get('DEMO_FAR_CHILD'):
+            # S5's guard (row 1): since src/sched.rs's slit check a chain
+            # stops at its share of the resource and never overshoots a
+            # supply unit, so far reaches S5's re-request only with the
+            # slit check's resource count off.  The far goals again, in a
+            # child demo with PE_NATIVE_INJECT=no_consume (OURS)
+            env = dict(os.environ, DEMO_FAR_CHILD='1')
+            env['PE_NATIVE_INJECT'] = ','.join(x for x in (env.get('PE_NATIVE_INJECT', ''), 'no_consume') if x)
+            cmd = [sys.executable, os.path.abspath(__file__), link, '--n', str(n), '--goals', 'far'] + \
+                (['--det'] if det else [])
+            t1 = time.time()
+            p = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            fails = [x for x in p.stdout.splitlines() if x.startswith('FAIL')]
+            last = (p.stdout.strip().splitlines() or [''])[-1]
+            ok = p.returncode == 0 and last.startswith('demo: PASS')
+            for x in fails or ([] if ok else [last]):
+                bad.append('far(no_consume) ' + x[5:] if x.startswith('FAIL') else 'far(no_consume) ' + x)
+            rows.append(dict(step='far_no_consume', answer='ok' if ok else None, wall=round(time.time() - t1, 3)))
+            say('far_no_consume  child demo, PE_NATIVE_INJECT=%s: %s (%.1f s)' % (
+                env['PE_NATIVE_INJECT'], 'PASS' if ok else 'FAIL', time.time() - t1))
+    if 'sched' in goals:
+        # rows 21, 20 and 9 of docs/native_full_support.md (src/sched.rs,
+        # ref/native/sched.kl1)
+        if 'nq13' in goals or rest or 'far' in goals:
+            step('exit', ['exit.'], lambda text, r: None if text.endswith('Shell>> ') else bad.append(
+                'exit: the window ends %r' % text[-80:]))
+        step('compile', ['compile', '!package work', 'sched', '!exit', 'listener', 'default_package(work).',
+                         'statistics.'], loaded_check(['sched'], '[3] '))
+        goals_ = [('r21', 'sched:bound(R).'), ('r20', 'sched:stop(R).')]
+        if n >= 2:
+            goals_.append(('r20far', 'sched:far(%d, R).' % SCHED_FAR_K))
+        goals_ += [('r9', 'sched:pr(X)@priority($,-1).'), ('r9low', 'sched:low(X).')]
+        for name, goal in goals_:
+            step(name, [goal], sched_check(name, bad))
     out = opt(argv, '--json', None)
     if out:
         with open(out, 'w') as f:
@@ -339,12 +554,70 @@ def shell(blob, loaded, n, quota, heap, det):
         n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', heap))
     d = Demo(blob, loaded, n, quota, heap)
     print(SHELL_HELP % dict(n=n), flush=True)
+    # PIMOS's output printed as it comes (OURS): after each FEP command
+    # served, the window text written since; so a goal that runs long
+    # (or for ever) shows what it prints, and the attention key's menu
+    # shows while the goal is stopped.  PIMNATIVE_FEPLOG=1 also logs the
+    # FEP's messages to stderr.
+    printed = [len(d.dev.log)]
+    nmsg = [len(d.dev.messages)]
+    feplog = bool(os.environ.get('PIMNATIVE_FEPLOG'))
+    command0 = d.dev.command
+
+    # held: the window's last unfinished line, kept back while a GO
+    # runs so that PIMOS's console lines (console_lines) print before
+    # the prompt they came with, not after it (OURS); last: the last
+    # character printed
+    held = ['']
+    last = ['\n']
+
+    def put(t):
+        if t:
+            sys.stdout.write(t)
+            sys.stdout.flush()
+            last[0] = t[-1]
+
+    def flush_out(final=False):
+        if len(d.dev.log) > printed[0]:
+            held[0] += ''.join(x for _d, x in d.dev.log[printed[0]:])
+            printed[0] = len(d.dev.log)
+        k = len(held[0]) if final else held[0].rfind('\n') + 1
+        put(held[0][:k])
+        held[0] = held[0][k:]
+        if feplog and len(d.dev.messages) > nmsg[0]:
+            for m in d.dev.messages[nmsg[0]:]:
+                sys.stderr.write('    [fep %s %s %r]\n' % (m[0], m[1], [x if isinstance(x, int) else x[:40] for x in m[2]]))
+            nmsg[0] = len(d.dev.messages)
+
+    def command(*a):
+        r = command0(*a)
+        flush_out()
+        return r
+    d.dev.command = command
 
     def show(lines):
         text, r = d.go(lines)
-        sys.stdout.write(text)
-        sys.stdout.flush()
         st = stop_of(r)
+        flush_out()
+        cl = console_lines(r, d.s.pes[0].im)
+        # PIMOS has ended (row 14): HELD, after `shutdown` and `yes`
+        # (server/user/shutdown_b.kl1 72-73, 91-92 raise shut_down) the
+        # top tasks are aborted (kernel/init/init.kl1 312-316), the
+        # servers close their FEP devices ({Id, 60}, {Id, 70}), the
+        # BIOS's report stream closes and bios_monitor's last clause
+        # writes "PIMOS END********" (bios/boot/bios.kl1 166-170); the
+        # reboot question after it goes to the BIOS console device, a
+        # stub answering abnormal (bios/boot/console.kl1 5-27,
+        # bios.kl1 182-200), so the BIOS's streams close too and the
+        # FEP link's sender sends {-1, 80}, fep#terminate
+        # (bios/fep_module/scsi_fep.kl1 232-235; ref/pimm/fep.py notes
+        # it as Fep.terminated).  OURS: that packet received with the
+        # run gone dry ends the session, exit status 0
+        if getattr(d.dev, 'terminated', False) and st.startswith('nothing left'):
+            ended[0] = True
+        if cl:
+            put(('' if last[0] == '\n' else '\n') + '\n'.join(cl) + '\n')
+        flush_out(final=True)
         red = sum(r['d_reductions'])
         sys.stderr.write('\n    [%.3f s on %d PE threads, %d reductions%s]\n' % (
             r['secs'], n, red, '' if st.startswith('nothing left') else '; stop: %s' % st))
@@ -353,16 +626,71 @@ def shell(blob, loaded, n, quota, heap, det):
         sys.stderr.flush()
         return st.startswith('nothing left')
 
+    # The attention key (row 3 of docs/native_full_support.md).
+    # Control-C is PIMOS's attention key (HELD: e-shell.tex 316-318,
+    # e-listener.tex 658-690): the FEP sends the console's device a
+    # reply {Id, 3} out of turn (Fep.attention).  OURS, how it gets
+    # there: while a goal runs, the handler marks the FEP and makes the
+    # server's attention file, and the server's PE 0 then polls the FEP
+    # (src/threads.rs attention_check); at the prompt, it marks the FEP
+    # and the System is driven with nothing typed, so it is polled at
+    # once.  Ctrl-D or `quit` ends the session; Control-C twice within
+    # 1.5 s (OURS) ends it too, as does Ctrl-\.  With --det no server
+    # thread watches for the key, so Control-C there ends the session.
+    at_prompt = [False]
+    last_int = [0.0]
+    ended = [False]
+
+    class AttentionKey(Exception):
+        pass
+
+    def on_int(_sig, _frm):
+        now = time.time()
+        if now - last_int[0] < 1.5 or not d.srv.attn:
+            sys.stderr.write('\n    [Control-C%s: the session ends]\n' % (' twice' if d.srv.attn else ''))
+            raise KeyboardInterrupt()
+        last_int[0] = now
+        d.dev.attention_pending = True
+        if at_prompt[0]:
+            raise AttentionKey()
+        if d.srv.attn:
+            open(d.srv.attn, 'w').close()
+        sys.stderr.write('\n    [Control-C: the attention key sent to PIMOS]\n')
+        sys.stderr.flush()
+    signal.signal(signal.SIGINT, on_int)
+
     show([])
     while True:
         try:
-            line = input()
-        except (EOFError, KeyboardInterrupt):
+            at_prompt[0] = True
+            try:
+                line = input()
+            finally:
+                at_prompt[0] = False
+        except AttentionKey:
+            sys.stderr.write('\n    [Control-C: the attention key sent to PIMOS]\n')
+            if not show([]):
+                sys.stderr.write('    [the run stopped; quitting]\n')
+                return 1
+            if ended[0]:
+                sys.stderr.write('    [PIMOS has ended (shutdown); the session ends]\n')
+                return 0
+            continue
+        except KeyboardInterrupt:
+            return 130
+        except EOFError:
             print()
             break
         if line.strip() == 'quit':
             break
-        if not show([line]):
+        try:
+            ok = show([line])
+        except KeyboardInterrupt:
+            return 130
+        if ended[0]:
+            sys.stderr.write('    [PIMOS has ended (shutdown); the session ends]\n')
+            return 0
+        if not ok:
             sys.stderr.write('    [the run stopped; quitting]\n')
             return 1
     return 0

@@ -1,0 +1,24 @@
+set hl=20
+cn
+history
+set prompt = "PIM> "
+alias q = "cn"
+alias
+q
+unalias q
+set prompt = "Shell>> "
+setenv mykey = 42
+getenv mykey
+do ["cn", "pwd"]
+set node = 2
+get node
+cn
+set node = 0
+cn &
+status
+xref
+usage(xref)
+usage(prof)
+usage(bomb)
+mkdir("newdir")
+quit

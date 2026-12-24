@@ -1,0 +1,208 @@
+% tktest: tasks and the general request device from a user program (OURS
+% test module, 2026-12-23b).  HELD protocol: e-rsc.tex "General request
+% device" (raise pimos_tag#task general_request, then execute/4, id,
+% absolute_id, status, connection, number_of_feps, getenv/setenv) and
+% e-task.tex (the task's control and report streams).
+:- with_macro pimos.
+:- module tktest.
+:- public k6/1, k7/1, k2r/1, k2p/1, k2s/1, q1/1, q2/1, k1/2, k2/1, k3/1, k4/2, k5/1, out1/0, cnt/2, fan/1,
+          fail2/1, nop/0.
+
+cnt(N, X) :- true | c(N, 0, X).
+c(0, A, X) :- true | X = A.
+c(K, A, X) :- K > 0 | K1 := K - 1, A1 := A + 1, c(K1, A1, X).
+fan(0) :- true | true.
+fan(N) :- N > 0 | N1 := N - 1, fan(N1), fan(N1).
+fail2(X) :- X = 1 | true.
+nop :- true | true.
+
+code(P, A, C) :- true | predicate_to_code(module#tktest, P, A, C).
+
+% ---- q1(R): queries to the general request device.
+q1(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [id(A), absolute_id(B), connection(C), number_of_feps(D),
+          getenv(task:node, E), setenv(my:key, 42, F), getenv(my:key, G),
+          unsetenv(my:key, H), getenv(my:key, I)],
+    R = [id(A), absolute_id(B), connection(C), number_of_feps(D),
+         task_node(E), setenv(F), getenv(G), unsetenv(H), getenv2(I)].
+
+% ---- q2(R): the status of this task and of its children.
+q2(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [status([], task, detail, A), status([-1], *, brief, B)],
+    R = [task(A), brief(B)].
+
+% ---- k1(N, R): a task with resource, run to its end, then statistics.
+k1(N, R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(cnt, 2, Code),
+    GR = [execute(Code, {N, X}, [resource(0, 100000000), name("k1")], Res)],
+    R = [x(X)|R1], drive(Res, R1).
+
+% ---- k2(R): stop a task, then release it through stopped/2's CancelVar.
+k2(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(fan, 1, Code),
+    GR = [execute(Code, {12}, [resource(0, 100000000), name("k2")], Res)],
+    k2a(Res, R).
+k2a(normal(C, Rep), R) :- true | C = [stop|C1], k2b(Rep, C1, R).
+k2a(abnormal, R) :- true | R = [abnormal].
+k2b([stopped(Reason, Cancel)|Rep], C, R) :- true |
+    R = [stopped|R1], Reason = [my_reason],   % a stream (genRfil.kl1:1382)
+    C = [status([], task, detail, S)|C1], k2c(S, Cancel, Rep, C1, R1).
+k2b([terminated|Rep], C, R) :- true |         % no stopped/2 came
+    R = [terminated|R1], C = [statistics|C1], colls(Rep, C1, R1).
+otherwise.
+k2b([M|Rep], C, R) :- true | R = [M|R1], k2b(Rep, C, R1).
+
+% ---- k2s(R): as k2, but no status query while stopped: release at once.
+k2s(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(fan, 1, Code),
+    GR = [execute(Code, {12}, [resource(0, 100000000), name("k2s")], Res)],
+    k2sa(Res, R).
+k2sa(normal(C, Rep), R) :- true | C = [stop|C1], k2sb(Rep, C1, R).
+k2sb([stopped(Reason, Cancel)|Rep], C, R) :- true |
+    R = [stopped|R1], Reason = [my_reason], Cancel = go, coll(Rep, C, R1).
+k2sb([terminated|Rep], C, R) :- true |
+    R = [terminated|R1], C = [statistics|C1], colls(Rep, C1, R1).
+otherwise.
+k2sb([M|Rep], C, R) :- true | R = [M|R1], k2sb(Rep, C, R1).
+k2c(S, Cancel, Rep, C, R) :- wait(S) |
+    R = [status(S)|R1], Cancel = go, coll(Rep, C, R1).
+
+% ---- k3(R): abort a task through its control stream (abort/1).
+k3(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(fan, 1, Code),
+    GR = [execute(Code, {14}, [resource(0, 100000000), name("k3")], Res)],
+    k3a(Res, R).
+k3a(normal(C, Rep), R) :- true |
+    C = [abort(A)|C1], R = [abort(A)|R1], coll(Rep, C1, R1).
+k3a(abnormal, R) :- true | R = [abnormal].
+
+% ---- k4(N, R): a task with resource 1000 only (resource_low expected).
+k4(N, R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(fan, 1, Code),
+    GR = [execute(Code, {N}, [resource(0, 1000), name("k4")], Res)],
+    drive(Res, R).
+
+% ---- k5(R): an exception in a task is reported on its report stream.
+k5(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(fail2, 1, Code),
+    GR = [execute(Code, {2}, [resource(0, 100000000), name("k5")], Res)],
+    drive(Res, R).
+
+% ---- out1: standard output of the task (e-stdio.tex get_std(out)).
+out1 :- true |
+    shoen:raise(pimos_tag#task, get_std(out), Out),
+    Out = [putb("hello from get_std(out)"), nl, putt(f(1, "s", [a])), nl,
+           flush(S)],
+    wait_flush(S).
+wait_flush(S) :- wait(S) | true.
+
+drive(normal(C, Rep), R) :- true | coll(Rep, C, R).
+drive(abnormal, R) :- true | R = [abnormal].
+
+% the report collector, as in shtest (task form of exception/5).
+coll([terminated|Rep], C, R) :- true |
+    R = [terminated|R1], C = [statistics|C1], colls(Rep, C1, R1).
+coll([resource_low|Rep], C, R) :- true |
+    R = [resource_low|R1],
+    C = [add_resource(0, 100000000), allow_resource_report|C1],
+    coll(Rep, C1, R1).
+coll([exception(K, I, NC, NA)|Rep], C, R) :- true |
+    R = [exception(K, I)|R1], code(nop, 0, NC), NA = {},
+    coll(Rep, C, R1).
+coll([exception(N, K, I, NC, NA)|Rep], C, R) :- true |
+    R = [exception(N, K, I)|R1], code(nop, 0, NC), NA = {},
+    coll(Rep, C, R1).
+coll([statistics(H, L)|_], C, R) :- true |
+    R = [statistics(H, L)], C = [].
+coll([stopped(Rs, Cn)|Rep], C, R) :- true |     % release a stop at once
+    R = [stopped|R1], Rs = [my_reason], Cn = go, coll(Rep, C, R1).
+coll([], C, R) :- true | R = [closed], C = [].
+otherwise.
+coll([M|Rep], C, R) :- true | R = [M|R1], coll(Rep, C, R1).
+colls([statistics(H, L)|_], C, R) :- true |
+    R = [statistics(H, L)], C = [].
+colls([stopped(Rs, Cn)|Rep], C, R) :- true |
+    R = [stopped|R1], Rs = [my_reason], Cn = go, colls(Rep, C, R1).
+colls([], C, R) :- true | R = [closed], C = [].
+otherwise.
+colls([M|Rep], C, R) :- true | R = [M|R1], colls(Rep, C, R1).
+
+% ---- k2p(N): as k2s with fan(N), but each report message is printed as it arrives
+% (get_std(out)), so a hang shows how far the task got.
+k2p(N) :- true |
+    shoen:raise(pimos_tag#task, get_std(out), Out),
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(fan, 1, Code),
+    GR = [execute(Code, {N}, [resource(0, 100000000), name("k2p")], Res)],
+    k2pa(Res, Out).
+k2pa(normal(C, Rep), Out) :- true |
+    C = [stop|C1], Out = [putb("sent stop"), nl, flush(_)|O1], k2pb(Rep, C1, O1).
+k2pb([stopped(Reason, Cancel)|Rep], C, Out) :- true |
+    Out = [putb("got stopped/2; releasing"), nl, flush(_)|O1],
+    Reason = [my_reason], Cancel = go, k2pb(Rep, C, O1).
+k2pb([terminated|Rep], C, Out) :- true |
+    Out = [putb("got terminated"), nl, flush(_)|O1],
+    C = [statistics|C1], k2pb(Rep, C1, O1).
+k2pb([statistics(H, L)|_], C, Out) :- true |
+    Out = [putt(statistics(H, L)), nl, flush(_)], C = [].
+k2pb([], C, Out) :- true | Out = [putb("report closed"), nl], C = [].
+otherwise.
+k2pb([M|Rep], C, Out) :- true |
+    Out = [putt(M), nl, flush(_)|O1], k2pb(Rep, C, O1).
+
+% ---- k2r(R): stopped/2's ReasonAtom bound to an atom, as e-task.tex
+% words it (session tk1_reason; the held filter wants a stream).
+k2r(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(fan, 1, Code),
+    GR = [execute(Code, {12}, [resource(0, 100000000), name("k2r")], Res)],
+    k2ra(Res, R).
+k2ra(normal(C, Rep), R) :- true | C = [stop|C1], k2rb(Rep, C1, R).
+k2rb([stopped(Reason, Cancel)|_], C, R) :- true |
+    Reason = my_reason, Cancel = go, C = [], R = [stopped].
+otherwise.
+k2rb([M|Rep], C, R) :- true | R = [M|R1], k2rb(Rep, C, R1).
+
+% ---- k6(R): a task parked at its resource bound (fan(14), 1000): stop
+% it, read its status while stopped, raise the bound, then release it by
+% binding CancelVar; read on to terminated.
+k6(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(fan, 1, Code),
+    GR = [execute(Code, {14}, [resource(0, 1000), name("k6")], Res)],
+    k6a(Res, R).
+k6a(normal(C, Rep), R) :- true | k6b(Rep, C, R).
+k6b([resource_low|Rep], C, R) :- true |
+    R = [resource_low|R1], C = [stop|C1], k6b(Rep, C1, R1).
+k6b([stopped(Rs, Cn)|Rep], C, R) :- true |
+    Rs = [my_reason], C = [status([], task, detail, S), statistics|C1],
+    R = [stopped|R1], k6c(S, Cn, Rep, C1, R1).
+otherwise.
+k6b([M|Rep], C, R) :- true | R = [M|R1], k6b(Rep, C, R1).
+k6c(S, Cn, Rep, C, R) :- wait(S) |
+    R = [status_while_stopped(S)|R1], k6d(Cn, Rep, C, R1).
+k6d(Cn, [statistics(H, L)|Rep], C, R) :- true |
+    R = [statistics_while_stopped(H, L)|R1],
+    C = [add_resource(0, 100000000)|C1], Cn = go, coll(Rep, C1, R1).
+otherwise.
+k6d(Cn, [M|Rep], C, R) :- true | R = [M|R1], k6d(Cn, Rep, C, R1).
+
+% ---- k7(R): abort/1 on a task parked at its resource bound.
+k7(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    code(fan, 1, Code),
+    GR = [execute(Code, {14}, [resource(0, 1000), name("k7")], Res)],
+    k7a(Res, R).
+k7a(normal(C, Rep), R) :- true | k7b(Rep, C, R).
+k7b([resource_low|Rep], C, R) :- true |
+    R = [resource_low, abort(A)|R1], C = [abort(A)|C1], coll(Rep, C1, R1).
+otherwise.
+k7b([M|Rep], C, R) :- true | R = [M|R1], k7b(Rep, C, R1).

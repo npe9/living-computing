@@ -1,0 +1,12 @@
+compile
+!package work
+iotest
+!exit
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+iotest:wm(beep(S), R).
+
+exit.
+quit

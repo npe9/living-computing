@@ -1,0 +1,5 @@
+% usemac: uses the user macro module mymac (OURS test, 2026-12-23b).
+:- module usemac.
+:- with_macro mymac.
+:- public go/1.
+go(Y) :- true | mymac#twice(21, Y).

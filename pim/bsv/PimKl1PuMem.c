@@ -46,6 +46,32 @@ uint64_t pu_mem_read(uint32_t a)
     return p ? p[a & (PCELLS - 1)] : 0;
 }
 
+/* F5 CU: the cells a device (the driver) wrote since the last GO, for the
+ * CU to drop the lines holding them (PimKl1MachineTb.bsv MSnoop) */
+static uint32_t *snooped;
+static size_t nsnoop, capsnoop, isnoop;
+
+void pu_mem_write_dev(uint32_t a, uint64_t d)
+{
+    pu_mem_write(a, d);
+    if (nsnoop == capsnoop) {
+        capsnoop = capsnoop ? 2 * capsnoop : 4096;
+        if (!(snooped = realloc(snooped, capsnoop * sizeof *snooped))) {
+            fprintf(stderr, "PimPuMem: out of memory\n");
+            exit(1);
+        }
+    }
+    snooped[nsnoop++] = a;
+}
+
+uint64_t pu_mem_snooped(void)
+{
+    if (isnoop < nsnoop)
+        return 1ull << 32 | snooped[isnoop++];
+    nsnoop = isnoop = 0;
+    return 0;
+}
+
 void pu_mem_load(void)
 {
     static const char name[] = "build/pu/mem.bin";
@@ -57,6 +83,7 @@ void pu_mem_load(void)
         exit(1);
     }
     pu_mem_clear();
+    nsnoop = isnoop = 0;
     while ((n = fread(buf, 16, 4096, f)) > 0)
         for (i = 0; i < n; i++)
             pu_mem_write((uint32_t)buf[2 * i], buf[2 * i + 1]);

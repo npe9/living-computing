@@ -1,0 +1,23 @@
+
+    [0.335 s on 4 PE threads, 417331 reductions]
+
+    [0.043 s on 4 PE threads, 13835 reductions]
+
+    [0.050 s on 4 PE threads, 1796 reductions]
+
+    [0.309 s on 4 PE threads, 393503 reductions]
+
+    [0.171 s on 4 PE threads, 134174 reductions]
+
+    [0.046 s on 4 PE threads, 2627 reductions]
+
+    [0.099 s on 4 PE threads, 28099 reductions]
+
+    [0.050 s on 4 PE threads, 4014 reductions]
+
+    [0.047 s on 4 PE threads, 5862 reductions]
+
+    [0.047 s on 4 PE threads, 3145 reductions]
+
+    [0.023 s on 4 PE threads, 2402 reductions; stop: raised ['Unimplemented', 'apply_spying at 76899776']]
+    [the run stopped; quitting]

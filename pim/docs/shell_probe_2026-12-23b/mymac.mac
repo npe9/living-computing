@@ -1,0 +1,5 @@
+% mymac: a user macro module (OURS test, 2026-12-23b), in the form of
+% ICOT's src_util/plib/library.mac (wrap#(A) => wrap#(B) rules).
+:- macro_module mymac.
+:- with_macro pimos.
+wrap#(mymac#twice(X, Y)) => wrap#(Y := X * 2).

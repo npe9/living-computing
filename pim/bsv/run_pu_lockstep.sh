@@ -33,7 +33,7 @@ if [ -z "${PU_LOCKSTEP_KEEP:-}" ] || [ ! -f $B/script.hex ]; then
 fi
 mkdir -p $O
 SRC=${PU_LOCKSTEP_SRC:-bsv}
-"$BSC" -sim -u -g mkPimKl1PuTb -p "$SRC":+ -bdir $O -simdir $O -info-dir $O \
+"$BSC" +RTS -K2G -RTS -sim -u -g mkPimKl1PuTb -p "$SRC":+ -bdir $O -simdir $O -info-dir $O \
   "$SRC/PimKl1PuTb.bsv" > $O/bsc.log 2>&1 || { cat $O/bsc.log; exit 1; }
 # bsc puts the C object beside its source's name in the current
 # directory: link from inside $O

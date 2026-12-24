@@ -1,0 +1,13 @@
+compile
+!package work
+mymac
+usemac
+!exit
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+usemac:go(Y).
+
+exit.
+quit

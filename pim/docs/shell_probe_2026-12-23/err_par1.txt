@@ -1,0 +1,33 @@
+
+    [0.340 s on 1 PE threads, 417153 reductions]
+
+    [0.030 s on 1 PE threads, 7397 reductions]
+
+    [0.044 s on 1 PE threads, 13865 reductions]
+
+    [0.025 s on 1 PE threads, 1766 reductions]
+
+    [0.275 s on 1 PE threads, 393561 reductions]
+
+    [0.154 s on 1 PE threads, 128968 reductions]
+
+    [0.052 s on 1 PE threads, 2627 reductions]
+
+    [0.054 s on 1 PE threads, 28099 reductions]
+
+    [0.024 s on 1 PE threads, 4014 reductions]
+
+    [0.023 s on 1 PE threads, 3085 reductions]
+
+    [0.029 s on 1 PE threads, 3907 reductions]
+
+    [0.028 s on 1 PE threads, 3721 reductions]
+
+    [0.022 s on 1 PE threads, 3869 reductions]
+
+    [0.025 s on 1 PE threads, 4841 reductions]
+
+    [0.057 s on 1 PE threads, 104030 reductions]
+
+    [0.025 s on 1 PE threads, 2445 reductions; stop: raised ['Unimplemented', 'Goal@node(1) of 1 nodes: range_overflow, not modelled']]
+    [the run stopped; quitting]

@@ -1,0 +1,62 @@
+Profiling probe, 2026-12-23 (pim/docs/native_full_support.md rows 8, 22).
+Every run: script_NAME.txt -> out_NAME.txt, err_NAME.txt, on 4 PE threads.
+Binary: ref/native as committed with this directory (cargo build --release);
+checkpoint ~/pim-checkpoints/pimos36-slim-c05ec9cb.pkl (the released
+slim.pkl, sha256 2e63a0fb10330780...).
+
+run.sh NAME N [demo.py args] runs one session (timeout 900).
+run_all.sh [NAME ...] runs sessions from sessions.txt (each session's
+--file arguments and any more demo.py arguments, e.g. --heap). Every
+out_/err_ file here was written by one `run_all.sh` from the final
+proftest.kl1; run_all.log is that run's summary. msec figures and the
+split between intervals (prof2's second command, interval 200) vary from
+run to run; counts at interval `infinite` do not.
+
+Test module: proftest.kl1 (OURS; the protocol is PIMOS's shoen.kl1
+profile/7 and utils/prof.kl1).
+
+shp      Listener, shoen:profile/7: p1 type-0 data before terminated and
+         profile rejected after it; p2 profile at once (type 1, then
+         type 0); p3 profile on an ordinary shoen rejected; p4 node 1
+         answers a profile (info({1,0},1,0,...)).
+prof1    Shell>> prof:go: cnt(1000,_) (c/ 3 1001), fan(8) (fan/ 1 511),
+         fan(6) in susp mode (columns Susp/Red), usage(prof).
+prof2    prof:go of fanat(7,2) (fan/ 1 on Node 2) and fan(17) at a 200 ms
+         interval (two rankings: [1] the profile answer, Type 1; [2] the
+         end, Type 0).
+prof3    prof:go of gc2 (generator/consumer: consumer/ 2 with 1
+         suspension), the same in susp mode, bw (a body built-in waiting:
+         unknown <= firm::D-Code).
+profgc   --heap 4000000: junk(30000,_) collects during the profile (two
+         collections seen with a temporary print in gc.rs, since
+         reverted); the names still come out (mk/ 2 1950000).
+lisprof  Listener profile(G): e-listener.tex Examples 1-3 (a goal, two
+         goals with @node(2), two profile commands in one line).
+profnest prof:go of p3 (an ordinary shoen inside the profiled goal: its
+         c/ 3 and cnt/ 2 at Depth 1); at the Listener p5 (two profiles at
+         once, the second rejected while node 1 has not answered,
+         e-shoen.tex case 2) and profile(proftest:p2(R)) (a profiling
+         shoen inside the Listener's: its profile rejected, case 3).
+proferr  e-listener.tex Example 5: a failure inside the profiled goal,
+         by prof:go (!EXCEPTION: reduction_failure, then the ranking) and
+         by the Listener's profile (Failure>, an empty line, then
+         ' 1: proftest: bad(2)' and its reductions); the same with the
+         failure on node 1 (farbad): the ranking then lacks node 1's
+         counts, which come after the abort's `terminated` (OURS: an
+         abort ends the home shoen at once).
+profint  e-listener.tex Example 6, run with `shell_check.py --where
+         proftest.kl1 --script script_profint.txt profint --out THIS_DIR`
+         (it sends Control-C): profile(proftest:loop), the key, `a`:
+         the profile's ' 1: proftest: loop' and its reductions come only
+         after the key is pressed once more.  Then
+         profile(proftest:farloop) (the loop on node 1): after the key
+         and `a` nothing more comes, and the session times out (so
+         shell_check reports FAIL for it; kept as the record).  Cause
+         not established: unprofiled, loop and farloop end after one key
+         and `a`; under a profile the Listener's `a` goes stop,
+         `stopped`, `profile`, `profiling_completed`, abort
+         (prof_goal.kl1), so `profile` on a stopped shoen is the path to
+         look at.
+profrem  p6: a program's profile while node 1 is inside one long goal
+         (cd/1, 40 million reductions): node 1's type-1 info comes
+         during the loop (the type-0 info at its end is not empty).

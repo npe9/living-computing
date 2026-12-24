@@ -1,0 +1,9 @@
+listener
+remember.
+
+O = used.
+
+out(O).
+
+exit.
+quit

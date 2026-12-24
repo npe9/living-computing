@@ -1,0 +1,6 @@
+listener
+change_nodes.
+0,4
+
+exit.
+quit

@@ -1,0 +1,12 @@
+compile
+!package work
+pgtest
+!exit
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+pgtest:at4(R).
+
+exit.
+quit

@@ -1,0 +1,8 @@
+grep(":-") <= file("sample1.kl1") | lc
+cn
+grep(":-") <= file("nq13_s0.kl1") | lc
+cn
+status
+
+cn
+quit

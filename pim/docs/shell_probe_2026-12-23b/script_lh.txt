@@ -1,0 +1,10 @@
+listener:listener
+X = 1.
+suspend.
+status
+fore
+
+Y = 2.
+exit.
+cn
+quit

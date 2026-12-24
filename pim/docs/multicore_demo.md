@@ -25,12 +25,21 @@ names ICOT's own, separate system.
 | the demo driver | `ref/native/demo.py`, and the server's `GO`/`STAT` (`src/serve.rs`) | OURS |
 
 The rules the model adds, each OURS and each recorded where it lives:
-- **S0's four rules** (`ref/pimm/pimm_pe.py`, ported to `src/pe.rs`).
+- **S0's four rules** (`ref/pimm/pimm_pe.py`, ported to `src/pe.rs`;
+  three since 2026-12-23).
   - A merger input meeting an external cell is unified with it by
     `%unify` to its owner. There are two cases, the input and its tail.
   - At `allow_resource_report`, a started shoen that is out of resource,
-    with goals parked, reports `resource_low` again. This stands in for
-    the ready-queue priorities the model does not have.
+    with goals parked, reports `resource_low` again. This stood in for
+    the ready-queue priorities; since 2026-12-23 the emulator has them
+    (`src/sched.rs`), the Listener's monitor runs first as on PIM/m, and
+    the rule applies only under the injection `no_prio`.
+- **PIM/m's ready-queue priorities and the slit check**
+  (`src/sched.rs`, 2026-12-23; `docs/native_full_support.md` rows 9, 20,
+  21). HELD-SOURCE: VPIM's priority goal stack and resource cache, the
+  firmware's entry layout. OURS: where a goal's priority is kept, the
+  default for goals without one, and a chain's share of resource (half
+  the least left in its shoens).
   - At the same point, foster parents still asking for resource are
     supplied (VPIM's order).
   - See `docs/multicore_plan.md` §6.1.
@@ -38,6 +47,42 @@ The rules the model adds, each OURS and each recorded where it lives:
   A goal parked on a stopped shoen is not woken by a hook left over
   from an earlier suspension. The owner decided (2026-12-10) that it is
   to be ported into `pimm.py` (§7 item 7).
+- **S5's re-request** (`src/pe.rs`, a foster parent's `supply_resource`;
+  2026-12-23, ported to `ref/pimm/pimm_pe.py` the same day). A foster parent that a supply leaves still
+  out of resource (left <= 0) asks its shoen again at once. HELD-SOURCE
+  for the re-request: VPIM `src/functions/f_fp_recv_message.psl.c`
+  (`docs/nonlocal/vpim.tar.Z`), where `f_SupplyFPResource_Sub` calls
+  `f_FPRequestResourceWithoutLock_Sub` when less than
+  `_RSC_ENOUGH_TO_CACHE_UNIT` is left and `f_FPReceiveSupplyResource`
+  then sends `Request_Resource`; the firmware model has the same step
+  (`ref/pimf/shoen.py` `_pk_supply_resource`). OURS: the test, left <= 0
+  rather than VPIM's cache unit, the same test the first request uses.
+  Without it a goal that ran past its resource in one go (a count of
+  40000 on node 1: 75,912 units short, one supply is 65,536) stayed
+  parked for ever and the console went dead. `ref/pimm/pimm_pe.py` has
+  the same arm (the same test, flag, message and path name), so the two
+  emulators follow one resource rule. The demo's `far` goal checks it on
+  the native System, `ref/pimm/s5_far.py` (opt-in, M5's slim machine) on
+  pimm_pe.py.
+- **Mergers across PEs, as VPIM** (`src/instr.rs` merger_output,
+  `src/pe.rs` pe_merger_bind, pe_merger_tail_other, level0;
+  2026-12-23, native_full_support row 2; the same in
+  `ref/pimm/pimm_pe.py`). Not new rules but three OURS bugs fixed to
+  HELD-SOURCE, VPIM `src/functions/f_reduce_merger_unify.psl.c`:
+  a merger output that is an external cell is unified through the
+  protocol (`f_Unify_MGHOK_LIST_Sub`: an output that is not UNDF, EUNDF
+  or a hook group goes to `f_UnifyRetryByDcode_Sub`), where it was
+  written into the import cell and lost; a merger input or tail that
+  meets an exported variable (EUNDF) takes the path as UNDF does
+  (`f_Unify_MGHOK_UNDF_Sub`), where it stopped the run; and a module
+  word (MOD, 0x27) goes between PEs as a module, not as code (its low
+  bit is the tag). Without them a job after `set node = 1`, and any
+  `@node` goal whose I/O went through a merger, left the console dead.
+  S0's first two rules (an input meeting an external cell is sent to
+  its owner by `%unify`) are still OURS: VPIM instead reads the
+  external value eagerly and unifies on arrival
+  (`f_Unify_MGHOK_EX_Sub`, a D-code `unify_retry` goal); both reach the
+  same binding.
 - **The heap limit** per PE: `heap_limit` = 24M cells, M6's value, on
   every run. PIMOS's collections run at goal switches. S0's 8M cells
   was tried first. On 8 threads the second compile, after nq13, stopped
@@ -63,9 +108,13 @@ and later runs reuse it.
 
 Options:
 - `--n N`: the number of threads.
-- `--goals cn,nq13,nq12,nq14,mgtp`: the default. With N < 6, `mgtp` is
+- `--goals cn,nq13,nq12,nq14,mgtp,far`: the default. With N < 6, `mgtp` is
   skipped and the run says so, because INSTALL.j's run places its
-  workers on PEs 1-5.
+  workers on PEs 1-5. `far` (2026-12-23, S5's check) compiles
+  `ref/native/far.kl1` and types `far:count(100000, X)@node(1).` and
+  `far:work(4, 100000, R).` (min(N, 4) nodes); it needs N >= 2. On the
+  code before S5 both give no answer: 4 FAIL lines, the same with `--det`
+  (OBSERVED 2026-12-23, `--n 4 --goals cn,far`).
 - `--det`: the deterministic round-robin instead of threads. Run once
   (`--n 2 --goals cn,nq8 --det`, PASS, `92`).
 - `--window FILE`: the console text.
@@ -159,7 +208,10 @@ Shell>> > compile  > !package work  > nqueen_s0  > util  > mgtpv0  > !exit
 ```
 
 The Listener's `msec` is not wall time: it printed 4 msec for a goal
-that ran for seconds. It is not used in the table.
+that ran for seconds. It is not used in the table. (The demo's goals
+run on the instruction-counted clock. Since 2026-12-24 `--shell`, where
+you type, runs on the wall clock, and there `msec` is elapsed time:
+`native_full_support.md` row 11.)
 
 ## The table (2026-12-10)
 
@@ -271,6 +323,15 @@ candidates as they come (`ref/pimm/m6_mgtpn.py` "PINS"). Only `unsat`
 is fixed by KL1. The 6-thread runs counted about 1.8 times PIM/m's
 printed reductions (median), in about a quarter of its printed time.
 
+## The deterministic mode after rows 9, 20, 21 (2026-12-23)
+
+With `src/sched.rs` on, M5, M6 and S0 no longer meet pimm_pe.py's pins
+(the schedule moves: instruction and reduction counts only; every
+answer and window the same); with
+`PE_NATIVE_INJECT=no_prio,no_consume,no_bell` they PASS as below.
+Figures in `ref/native/README.md` "The rungs and pins with rows 9, 20,
+21". m1-m4 `--diff` stay IDENTICAL.
+
 ## The deterministic mode after S5 (re-checked 2026-12-10)
 
 S5 adds `GO` and `STAT` only; `PUT`, `RUN` and `DRIVE` are unchanged.
@@ -299,9 +360,11 @@ No `pe_native_*`, `m_native_*` or `pim_demo_*` directory was left in
 - **Not unmodified in every part.** The PIMOS and program binaries are
   the held ones. The emulator carries OURS rules, listed under "What
   runs":
-  - S0's four rules, two of which stand in for the ready-queue
-    priorities the model does not have;
+  - S0's three remaining rules (the merger's two cases and the foster
+    parents' supply);
+  - the priority store and the slit check's share (`src/sched.rs`);
   - S4's stale-hook fix;
+  - S5's re-request (its HELD-SOURCE step with an OURS test);
   - the heap limit.
 
   The FEP is the project's stand-in, as in every `pimm.py` run.
@@ -309,9 +372,10 @@ No `pe_native_*`, `m_native_*` or `pim_demo_*` directory was left in
   checkpoint: the held IPL's load and link of the 20 PIMOS files, run
   once on `pimm.py` and saved. From there to `Shell>>` takes 0.3-0.4 s
   on the emulator.
-- **Not PIM/m's schedule.** The ready queue is the model's LIFO with no
-  priorities. MGTP/N's Ncalc differs from the print (18 to 23 against
-  18 printed; `docs/multi_pe.md` §5 M6).
+- **Not PIM/m's schedule.** The ready queue has PIM/m's priorities, but
+  goal distribution between PEs and the threads' timing are the model's.
+  MGTP/N's Ncalc differs from the print (18 to 23 against 18 printed;
+  `docs/multi_pe.md` §5 M6).
 - **Not a like-for-like rate against PIM/m.** RPS on placed N-queens is
   not LIPS on `append`. The 256-PE figure is a DERIVED ceiling, not a
   rate PIM/m was measured at. This page compares with it only as a

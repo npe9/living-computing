@@ -1,0 +1,120 @@
+
+    [0.334 s on 4 PE threads, 417331 reductions]
+
+    [0.049 s on 4 PE threads, 13835 reductions]
+
+    [0.021 s on 4 PE threads, 1796 reductions]
+
+    [0.346 s on 4 PE threads, 692197 reductions]
+
+    [0.043 s on 4 PE threads, 2605 reductions]
+
+    [0.101 s on 4 PE threads, 28082 reductions]
+
+    [0.025 s on 4 PE threads, 3957 reductions]
+
+    [0.023 s on 4 PE threads, 5356 reductions]
+
+    [0.024 s on 4 PE threads, 5768 reductions]
+
+    [0.022 s on 4 PE threads, 3157 reductions]
+
+    [0.046 s on 4 PE threads, 3053 reductions]
+
+    [0.050 s on 4 PE threads, 5510 reductions]
+
+    [0.024 s on 4 PE threads, 3028 reductions]
+
+    [0.074 s on 4 PE threads, 41595 reductions]
+
+    [0.024 s on 4 PE threads, 4871 reductions]
+
+    [0.044 s on 4 PE threads, 4861 reductions]
+
+    [0.024 s on 4 PE threads, 4600 reductions]
+
+    [0.025 s on 4 PE threads, 1689 reductions]
+
+    [0.021 s on 4 PE threads, 1746 reductions]
+
+    [0.025 s on 4 PE threads, 2021 reductions]
+
+    [0.024 s on 4 PE threads, 1563 reductions]
+
+    [0.045 s on 4 PE threads, 2003 reductions]
+
+    [0.025 s on 4 PE threads, 1582 reductions]
+
+    [0.048 s on 4 PE threads, 1967 reductions]
+
+    [0.023 s on 4 PE threads, 1720 reductions]
+
+    [0.025 s on 4 PE threads, 1525 reductions]
+
+    [0.024 s on 4 PE threads, 1743 reductions]
+
+    [0.025 s on 4 PE threads, 1605 reductions]
+
+    [0.024 s on 4 PE threads, 2075 reductions]
+
+    [0.024 s on 4 PE threads, 1497 reductions]
+
+    [0.025 s on 4 PE threads, 1614 reductions]
+
+    [0.025 s on 4 PE threads, 1519 reductions]
+
+    [0.021 s on 4 PE threads, 1495 reductions]
+
+    [0.029 s on 4 PE threads, 1784 reductions]
+
+    [0.051 s on 4 PE threads, 1508 reductions]
+
+    [0.047 s on 4 PE threads, 1440 reductions]
+
+    [0.027 s on 4 PE threads, 1527 reductions]
+
+    [0.048 s on 4 PE threads, 1534 reductions]
+
+    [0.024 s on 4 PE threads, 1533 reductions]
+
+    [0.049 s on 4 PE threads, 1960 reductions]
+
+    [0.046 s on 4 PE threads, 2057 reductions]
+
+    [0.077 s on 4 PE threads, 2163 reductions]
+
+    [0.024 s on 4 PE threads, 1980 reductions]
+
+    [0.021 s on 4 PE threads, 2036 reductions]
+
+    [0.021 s on 4 PE threads, 1650 reductions]
+
+    [0.023 s on 4 PE threads, 1562 reductions]
+
+    [0.022 s on 4 PE threads, 1450 reductions]
+
+    [0.022 s on 4 PE threads, 1547 reductions]
+
+    [0.025 s on 4 PE threads, 1655 reductions]
+
+    [0.024 s on 4 PE threads, 1730 reductions]
+
+    [0.025 s on 4 PE threads, 1653 reductions]
+
+    [0.048 s on 4 PE threads, 2021 reductions]
+
+    [0.052 s on 4 PE threads, 1697 reductions]
+
+    [0.051 s on 4 PE threads, 1918 reductions]
+
+    [0.051 s on 4 PE threads, 1622 reductions]
+
+    [0.027 s on 4 PE threads, 2473 reductions]
+
+    [0.047 s on 4 PE threads, 1634 reductions]
+
+    [0.028 s on 4 PE threads, 1605 reductions]
+
+    [0.052 s on 4 PE threads, 1434 reductions]
+
+    [0.025 s on 4 PE threads, 1445 reductions]

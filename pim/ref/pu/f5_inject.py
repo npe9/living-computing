@@ -8,7 +8,10 @@ millions 0, 191, 199 and 200, 40 stretches) and then, if none fails, on every
 tenth 1M stretch (WIDE), until one stretch FAILs: 'caught' names it and the
 first difference.  'NOT caught' means equal on all of them.
 
-  pypy3 ref/pu/f5_inject.py [--jobs N] [NAME ...]
+  pypy3 ref/pu/f5_inject.py [--jobs N] [--whole] [NAME ...]
+
+--whole: every stretch of the boot (230, each from a checkpoint with the CU's
+caches empty) in place of the 52.
 
 Needs bsc (bsv/run_pu_machine.sh) and the checkpoint set.  OBSERVED results:
 ref/pu/readme/f5_machine.md; the names expected not to be caught are UNCAUGHT.
@@ -28,11 +31,11 @@ PIM = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 
 FILES = ('PimKl1Pu.bsv', 'PimKl1PuShow.bsv', 'PimKl1PuWords.bsv', 'PimKl1PuMem.c', 'PimKl1Bridge.c',
-         'PimKl1Machine.bsv', 'PimKl1MachineTb.bsv')
-M, T, P = 'PimKl1Machine.bsv', 'PimKl1MachineTb.bsv', 'PimKl1Pu.bsv'
+         'PimKl1Machine.bsv', 'PimKl1MachineTb.bsv', 'PimKl1Cu.bsv')
+M, T, P, C = 'PimKl1Machine.bsv', 'PimKl1MachineTb.bsv', 'PimKl1Pu.bsv', 'PimKl1Cu.bsv'
 INJECT = {
     # --- the D and A stages
-    'dpt_as_ir': (M, "if (d.form != FLabelCell) dpt <= c;", "if (d.form != FLabelCell) dpt <= ir;"),
+    'dpt_as_ir': (M, "DB { pc: fpc, ir: c0, dpt: c1,", "DB { pc: fpc, ir: c0, dpt: c0,"),
     'anext_off': (M, "pc[31:10] == 0 && an33[32] == 1 ? an33[31:0] : pc + 1", "pc + 1"),
     'npc_end_word_off': (T, "wrote ? r04.v - 1 : r04.v", "r04.v"),
     # --- the S stage
@@ -83,8 +86,74 @@ INJECT = {
     'idle_alarm_bit_off': (T, "'h00980000;", "'h00180000;"),
     'mem_tag_bit': ('PimKl1PuMem.c', "    (*p)[a & (PCELLS - 1)] = d;",
                     "    (*p)[a & (PCELLS - 1)] = a == 0xa0000000 ? d ^ 1ull << 32 : d;"),
+    # --- the CU (F5 CU milestone, ref/pu/readme/f5_cu.md "Injections")
+    'cu_d_index_bits': (C, "function DIx dIdx(Bit#(32) a) = a[11:2];", "function DIx dIdx(Bit#(32) a) = a[12:3];"),
+    'cu_i_index_bits': (C, "function IIx iIdx(Bit#(32) a) = a[9:2];", "function IIx iIdx(Bit#(32) a) = a[10:3];"),
+    'cu_d_tag_off': (C, "Bool dLine = dm.v && dm.t == dTag(a);", "Bool dLine = dm.v;"),
+    'cu_i_tag_off': (C, "Bool iLine = im.v && im.t == iTag(a);", "Bool iLine = im.v;"),
+    'cu_line_base': (C, "Bit#(32) base = lineOf(a);", "Bit#(32) base = a;"),
+    'cu_store_back_dropped': (C, "            let h <- storeLine(dx, dm);", "            Bit#(2) h = 0;"),
+    'cu_dirty_not_set': (C, "nm.wv[o] = True; nm.dirty = True;", "nm.wv[o] = True;"),
+    'cu_flush_off': (T, "    ds.clear; cu.flush; st <= MFlushW;", "    ds.clear; st <= MFlushW;"),
+    'cu_snoop_off': (T, "if (a[32] == 1) cu.snoop(a[31:0]); else", "if (a[32] == 1) noAction; else"),
+    'cu_i_stale': (C, "ln[i] = dLine && dm.wv[i] ? dData[i].sub(dx) : unpackCell(c);", "ln[i] = unpackCell(c);"),
+    'cu_i_stale_kept': (C, "if (iLine) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cIInvD]", "if (False) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cIInvD]"),
+    'cu_stack_part_off': (C, "else if (!hit && !wr) begin load = True;", "else if (False) begin load = True;"),
+    'cu_stack_garbage': (C, "if (q.k == QDWriteStack && o == 0) inc[cDWStk] = inc[cDWStk] + 1;",
+                         "if (q.k == QDWriteStack && o == 0) begin inc[cDWStk] = 1; nm.wv = replicate(True); end"),
+    'cu_timing_only': (C, "Integer blockLoad = 15;", "Integer blockLoad = 2;"),
 }
-UNCAUGHT = {'fama3_row_off'}        # the boot never takes the row (f5_machine.md)
+# fama3_row_off: the boot never takes the row (f5_machine.md); cu_timing_only:
+# the stretches compare values, not cycles (run_pu_machine.sh's pinned
+# counts catch it); cu_i_stale_kept: no D write meets an I line in the boot;
+# cu_i_stale: no I refill meets a dirty D line that differs from memory;
+# cu_stack_part_off: the boot's reads of a write_stack line's unwritten word
+# change no register, stop or checkpoint cell (all three: 230 stretches equal with --whole,
+# 2026-12-22; f5_cu.md "Injections")
+UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 'cu_stack_part_off',
+            # F5 pipeline: no E write met a cell D had read ahead, on the 52 stretches
+            # (f5_pipeline.md "Injections")
+            'pipe_d_snoop_off'}
+
+# F5 pipeline (ref/pu/readme/f5_pipeline.md "Injections"): each a list of
+# (file, old, new) edits.  Those in PIPE_TIMING change cycles, not values:
+# they are judged by the bounded check's pinned counts (f5_machine.CU_BOUNDED,
+# the timing oracle), not by the stretches.
+EDOE = "  rule doE (st == Run && !isValid(pend[1]));"
+PIPE = {
+    # a missing forward: the next word runs before the read's answer is in its MDR
+    'pipe_no_load_wait': [(P, EDOE, "  rule doE (st == Run);")],
+    # the answer forwarded to the wrong MDR (MDR1 <-> MDR2)
+    'pipe_load_wrong_mdr': [(P, "    wrC[p.mdr][0] <= lv;", "    wrC[p.mdr == wMDR1 ? wMDR2 : wMDR1][0] <= lv;")],
+    # a stage out of order: F reads the WCS at the address before (E runs a stale word)
+    'pipe_f_old_address': [(P, "    u <= a; w <= wcs.sub(truncate(a));", "    u <= a; w <= wcs.sub(truncate(u));")],
+    # the sequencer branches on COND before the word before has formed it (one cycle, not two)
+    'pipe_cond_same_word': [(P, "    Bool prevOk = cond == CTrue || cond == CFalse;\n    Bool prevT = cond == CTrue;",
+                             "    Bool prevOk = condN == CTrue || condN == CFalse;\n    Bool prevT = condN == CTrue;")],
+    # D's bundle taken whatever its address (a wrong A-stage prediction kept)
+    'pipe_d_any_pc': [(M, "  method Bool has(Bit#(32) a) = ready && fpc == a;", "  method Bool has(Bit#(32) a) = ready;")],
+    # E's writes not snooped: a bundle D read before E wrote its cells kept
+    'pipe_d_snoop_off': [(T, "    ds.snoop(a);\n", "")],
+    # the dropped answers of a redirect taken as the new address's cells
+    'pipe_d_drop_off': [(M, "      drop <= drop + zeroExtend(iss - rcv);\n", "")],
+    # timing: a taken jump costs a bubble (the sources give none, M92 p. 428)
+    'pipe_jump_bubble': [(P, EDOE, "  Reg#(Bool) bub <- mkReg(False);\n  rule unbub (bub);\n    bub <= False;\n  endrule\n"
+                                   "  rule doE (st == Run && !isValid(pend[1]) && !bub);"),
+                         (P, "      if (!last) mf.fetch(validValue(r.nxt));",
+                          "      if (!last) mf.fetch(validValue(r.nxt));\n      if (!last && validValue(r.nxt) != upc + 1) bub <= True;")],
+    # timing: a read's answer a cycle later than the hit (a dropped bypass)
+    'pipe_load_late': [(P, "  rule doLoad (pend[0] matches tagged Valid .p);",
+                        "  rule doLoad (pend[0] matches tagged Valid .p &&& now > p.at + 1);")],
+    # timing: D does not fetch ahead (waits for the boundary)
+    'pipe_no_prefetch': [(M, "  method Action deq if (ready) = go(fpc + 1);",
+                          "  method Action deq if (ready);\n    active <= False; iss <= 0; rcv <= 0;\n  endmethod")],
+    # timing: the CU serves the I port first
+    'pipe_cu_i_first': [(C, "    if (rq.notEmpty) begin q = rq.first; rq.deq; end\n    else begin q = rqI.first; rqI.deq; end",
+                         "    if (rqI.notEmpty) begin q = rqI.first; rqI.deq; end\n    else begin q = rq.first; rq.deq; end")],
+}
+PIPE_TIMING = {'pipe_jump_bubble', 'pipe_load_late', 'pipe_no_prefetch', 'pipe_cu_i_first'}
+for _k, _v in PIPE.items():
+    INJECT[_k] = _v
 LIFE = 180              # seconds a stretch's machine may run: an injected flow may never end
 
 
@@ -108,12 +177,14 @@ def late():
 
 
 def build(name, tmp):
-    f, old, new = INJECT[name]
+    edits = INJECT[name]
+    if not isinstance(edits, list):
+        edits = [edits]
     src = os.path.join(tmp, 'src')
     os.makedirs(src)
     for fn in FILES:
         shutil.copy(os.path.join(PIM, 'bsv', fn), src)
-    if name != 'none':
+    for f, old, new in edits if name != 'none' else []:
         path = os.path.join(src, f)
         with open(path) as h:
             text = h.read()
@@ -141,6 +212,14 @@ def job(a):
     try:
         FM.OBJ = build(name, tmp)
         FM.TIMEOUT[0] = LIFE
+        if name in PIPE_TIMING:
+            # the bounded check on this build: caught when a pinned count differs
+            r = subprocess.run([os.path.join(PIM, 'bsv', 'run_pu_machine.sh')],
+                               env=dict(os.environ, PU_MACHINE_SRC=os.path.join(tmp, 'src'), PU_MACHINE_OBJ=FM.OBJ),
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True,
+                               cwd=PIM)
+            bad = [l for l in r.stdout.splitlines() if l.startswith('FAIL')]
+            return name, ((0, None, None, bad) if r.returncode else None), 1, time.time() - t, None
         for ab in order:
             ran += 1
             r = FM.piece(ab)
@@ -163,6 +242,9 @@ def main(argv):
         i = argv.index('--jobs')
         n = int(argv[i + 1])
         del argv[i:i + 2]
+    whole = '--whole' in argv
+    if whole:
+        argv.remove('--whole')
     names = argv[1:] or sorted(INJECT)
     F = SEG.counted()
     with contextlib.redirect_stdout(io.StringIO()):
@@ -174,6 +256,9 @@ def main(argv):
     wide = [(a, b) for a, b in zip(marks, marks[1:]) if b - a > 100000][::10]
     # a few of each million first: the shape of the route changes along it
     order = [x for k in range(10) for x in short[k::10]] + wide
+    if whole:       # every stretch of the boot, to the idle stop (F5 CU: the rare CU events)
+        ends = [0] + [n for n in at_ if n] + [_s['matched'] + 1]
+        order = list(zip(ends, ends[1:]))
     bad = 0
     with multiprocessing.get_context('spawn').Pool(n, maxtasksperchild=4) as pool:
         for name, hit, ran, dt, err in pool.imap_unordered(job, [(x, order) for x in names], 1):

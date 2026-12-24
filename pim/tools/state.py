@@ -548,6 +548,18 @@ def pu_lines():
             ' instructions and the last stretch'
             % (cs['date'], cs['matched'], cs['words'], cs['checkpoints'], cs['stop'], sg['segments'], sg['held'],
                sg['of'], FM.BOUNDED)]
+    cu = FM.CU_SEEN
+    out[-1] += ('; since %s through the CU (bsv/PimKl1Cu.bsv, ref/pu/readme/f5_cu.md: 1 K / 4 K direct-mapped),'
+                ' equal at every checkpoint and the stop, I %d hits / %d misses, D reads %d / %d, D writes %d / %d,'
+                ' %d CU busy cycles (%d waited on), %d Bluesim cycles'
+                % (cu['date'], cu['i_hit'], cu['i_miss'], cu['d_read_hit'], cu['d_read_miss'], cu['d_write_hit'],
+                   cu['d_write_miss'], cu['stall'], cu['waited'], cu['bluesim']))
+    pp = FM.PIPE_SEEN
+    out[-1] += ('; since %s in stages (ref/pu/readme/f5_pipeline.md: E a microinstruction a cycle, D ahead),'
+                ' equal at every checkpoint and the stop, %d Bluesim cycles (%.3f a microinstruction):'
+                ' E %d (read stalls %d, queue %d), D waits %d, R and S %d; I %d hits / %d misses'
+                % (pp['date'], pp['bluesim'], pp['bluesim'] / cs['words'], pp['e_cycles'], pp['read_stall'],
+                   pp['queue_stall'], pp['d_wait'], pp['rs'], pp['i_hit'], pp['i_miss']))
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
          len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT), len(BT.INJECT),
          len(F4.INJECT))

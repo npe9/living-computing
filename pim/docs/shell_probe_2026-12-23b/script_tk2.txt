@@ -1,0 +1,14 @@
+compile
+!package work
+tktest
+!exit
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+tktest:k3(R).
+tktest:out1.
+tktest:k2(R).
+exit.
+tktest:out1
+quit

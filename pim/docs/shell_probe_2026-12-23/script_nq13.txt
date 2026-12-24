@@ -1,0 +1,11 @@
+compile
+!package work
+klicshim
+nq13_s0
+!exit
+listener
+default_package(work).
+statistics.
+main:main.
+exit.
+quit

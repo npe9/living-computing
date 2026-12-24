@@ -1,0 +1,4 @@
+cn &
+status
+cn
+quit

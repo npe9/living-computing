@@ -24,7 +24,7 @@ export PATH
 O=${PU_MACHINE_OBJ:-build/f5_machine/obj}
 SRC=${PU_MACHINE_SRC:-bsv}
 mkdir -p "$O"
-"$BSC" -sim -u -g mkPimKl1MachineTb -p "$SRC":+ -bdir "$O" -simdir "$O" -info-dir "$O" \
+"$BSC" +RTS -K2G -RTS -sim -u -aggressive-conditions -g mkPimKl1MachineTb -p "$SRC":+ -bdir "$O" -simdir "$O" -info-dir "$O" \
   "$SRC/PimKl1MachineTb.bsv" > "$O/bsc.log" 2>&1 || { cat "$O/bsc.log"; exit 1; }
 cp "$SRC/PimKl1PuMem.c" "$SRC/PimKl1Bridge.c" "$O"     # bsc puts a C object beside its source
 (cd "$O" && "$BSC" -sim -Xc -O2 -e mkPimKl1MachineTb -bdir . -simdir . -o sim_machine \
