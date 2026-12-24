@@ -17,7 +17,7 @@ pub const A19: u32 = (1 << 19) - 1;
 pub const A24: u32 = (1 << 24) - 1;
 
 // Indicators, by number (pp.42-47).
-pub const EKJ: u32 = 6; pub const UNRJ: u32 = 7;
+pub const TS: u32 = 4; pub const EKJ: u32 = 6; pub const UNRJ: u32 = 7;
 pub const OP: u32 = 15; pub const AD: u32 = 16; pub const USA: u32 = 17; pub const EXE: u32 = 18;
 pub const DS: u32 = 19; pub const DF: u32 = 20; pub const IF: u32 = 21; pub const LC: u32 = 22;
 pub const PF: u32 = 23; pub const ZD: u32 = 24; pub const IR: u32 = 25; pub const LS: u32 = 26;
@@ -63,7 +63,20 @@ impl Ix {
 }
 
 #[derive(Debug)]
-pub enum Stop { Halt, StopAt, Cap, Unsupported(String) }
+pub enum Stop { Halt, StopAt, Cap, Unsupported(String), Waiting(&'static str) }
+
+/// What a scripted operator does (gen_tb.py's operator_signal,
+/// console_actions and reader_deck refills).
+pub enum Act {
+    Signal(u32, Option<u32>),
+    Key(String),
+    Type(Vec<u8>),
+    Switch(usize, u64),
+    /// The first word of the deck, and how many go into the reader.
+    Refill(usize, usize),
+}
+/// At the `nth` arrival of the instruction counter at `hw`.
+pub struct Watch { pub hw: u32, pub nth: u32, pub hits: u32, pub act: Act }
 
 pub struct Machine {
     pub mem: Vec<u64>,
@@ -83,8 +96,21 @@ pub struct Machine {
     pub manual: bool,
     pub notes: Vec<String>,
     pub wait_io: bool,
-    pub stop_at: Option<(u32, u32)>,
-    pub opsig: Vec<(u32, u32, Option<u32>)>,
+    /// Stop at the nth arrival at any of these half-words.
+    pub stop_at: (Vec<u32>, u32),
+    pub watch: Vec<Watch>,
+    /// The deck in the operator's hands, for the refills.
+    pub deck: Vec<u64>,
+    /// Print what the Bluespec model prints, where a checker reads it.
+    pub log: bool,
+    pub pc_log: Vec<(u32, u32)>,
+    pub last_pc: u32,      // the counter's last value: an arrival is a change
+    pub last_nonzero: u32,
+    pub op_trail: (u32, u32, u64, u32), // times, first half-word, its step, last
+    /// Instructions to a pulse of the interval timer's oscillator (0: it
+    /// stands still), and how many are left to the next.  NOT 7030 time.
+    pub osc: u64,
+    osc_left: u64,
 }
 
 impl Machine {
@@ -93,7 +119,18 @@ impl Machine {
         r[12] = 0xfffff000_00000000; // indicators 0-19 are always monitored
         Machine { mem: vec![UNWRITTEN; WORDS as usize], r, enabled: false, pc: 0, io: Io::new(), steps: 0,
             wr: Vec::new(), lzc: None, aoc: None, trace: false, manual: false, notes: Vec::new(), wait_io: false,
-            stop_at: None, opsig: Vec::new() }
+            stop_at: (Vec::new(), 1), watch: Vec::new(), deck: Vec::new(), log: false, pc_log: Vec::new(),
+            last_pc: u32::MAX, last_nonzero: 0, op_trail: (0, 0, 0, 0), osc: 0, osc_left: u64::MAX }
+    }
+    pub fn set_osc(&mut self, n: u64) { self.osc = n; self.osc_left = if n == 0 { u64::MAX } else { n }; }
+    /// One pulse (p.34, p.35): the timer down, bits 19-27 cleared, the time
+    /// clock up; from one to zero is the time signal.
+    #[cold]
+    fn pulse(&mut self) {
+        self.osc_left = self.osc;
+        let (t, c) = (self.r[1] >> 45, self.r[1] & 0xf_ffff_ffff);
+        if t == 1 { self.r[11] |= 1 << (63 - TS); }
+        self.r[1] = (t.wrapping_sub(1) & A19 as u64) << 45 | c + 1 & 0xf_ffff_ffff;
     }
     pub fn ind(&self) -> Ind { Ind(self.r[11]) }
     pub fn ix(&self, j: u8) -> Ix { Ix::unpack(self.r[16 + j as usize]) }
@@ -116,8 +153,8 @@ impl Machine {
             1 => {
                 self.r[1] = v & !0xf_ffff_ffff | self.r[1] & 0xf_ffff_ffff;
                 if v >> 45 != 0 {
-                    self.note(format!("interval timer set to {} at half-word {}: NO TIME IS MODELLED, it will not step",
-                        v >> 45, self.pc));
+                    self.note(if self.osc == 0 { "the interval timer was set: NO TIME IS MODELLED, it will not step".into() }
+                        else { format!("the interval timer was set: it steps once every {} INSTRUCTIONS here, which is NOT 7030 time", self.osc) });
                 }
             }
             2 => self.r[2] = v & (A18 as u64) << 46,
@@ -175,8 +212,12 @@ impl Machine {
     pub fn ea18(&self, raw: u32, i: u8) -> u32 { self.ea24(raw << 6, i) >> 6 }
 
     // ---- The instruction loop ------------------------------------------
-    fn commit(&mut self, ind: Ind) {
+    fn commit(&mut self, at: u32, ind: Ind) {
         if !self.ind().get(OP) && ind.get(OP) {
+            if self.log { println!("StretchCore: OP SET by the instruction at half-word {at}"); }
+            let t = &mut self.op_trail;
+            if t.0 == 0 { (t.1, t.2) = (at, self.steps); }
+            (t.0, t.3) = (t.0 + 1, at);
             let i = decode(self.half(self.pc), self.half(self.pc + 1 & A19));
             self.note(format!("OP (operation invalid) raised at half-word {} ({}.{}) by {}",
                 self.pc, self.pc >> 1, if self.pc & 1 == 1 { "32" } else { "00" }, decode::name(&i)));
@@ -216,13 +257,13 @@ impl Machine {
             if (ad || if_v && self.masked_on(IF))
                 && self.differs("an instruction in a protected word (IF masked on) or past the end of storage is suppressed, the latter with AD (p.32, p.52); the model executes it") {
                 ind.on(AD, ad);
-                self.commit(ind);
+                self.commit(at, ind);
                 self.pc = at + len & A19;
                 return Ok(false);
             }
         }
         let d = self.exec(at, len, di, int_ic, ind)?;
-        self.commit(d.ind);
+        self.commit(at, d.ind);
         if let Some((j, x)) = d.ix { self.r[16 + j as usize] = x.pack(); }
         if let Some(e) = d.enable { self.enabled = e; }
         let fall = at + len & A19;
@@ -231,11 +272,51 @@ impl Machine {
             _ => self.pc = d.next,
         }
         if let Some(x) = d.xmit { self.transmit(x); }
-        if let Some(x) = d.io { self.transfer(x); }
+        if let Some(x) = d.io {
+            // The counter has moved on while the exchange works, so what the
+            // operator does at that arrival comes before the first word.
+            self.arrive();
+            self.transfer(x)?;
+        }
         if self.trace && self.r[11] != ind.0 {
             eprintln!("      ind {:016x}  acc {:016x} {:016x} {:02x}", self.r[11], self.r[8], self.r[9], self.r[10] >> 56);
         }
         Ok(d.next == at && !matches!(di, Instr::CountBranch { .. }))
+    }
+
+    /// The instruction counter has a new value: what waits for it.
+    fn arrive(&mut self) {
+        let pc = self.pc;
+        if pc == self.last_pc { return; }
+        self.last_pc = pc;
+        if pc != 0 { self.last_nonzero = pc; }
+        if !self.pc_log.is_empty() && self.pc_log.iter().any(|r| (r.0..=r.1).contains(&pc)) { println!("PCLOG {pc} {}", self.steps); }
+        if self.watch.is_empty() { return; }
+        for k in 0..self.watch.len() {
+            let w = &mut self.watch[k];
+            if w.hw != pc { continue; }
+            w.hits = w.hits.saturating_add(1);
+            if w.hits != w.nth { continue; }
+            let (n, s) = (w.nth, self.steps);
+            let con = |what: String| println!("OPERATOR ACTION (OURS): console operator {what} at half-word {pc} (arrival {n}), step {s}");
+            match &w.act {
+                Act::Signal(ch, unit) => {
+                    self.io.operator_signal(*ch, *unit);
+                    let u = unit.map_or(String::new(), |u| format!(" (tape unit {u} made ready)"));
+                    println!("OPERATOR ACTION: channel signal on channel {ch}{u} at half-word {pc}, step {s}");
+                }
+                Act::Key(k) => { self.io.console_key(k); con(format!("presses {k}")); }
+                Act::Type(c) => { self.io.con.queue.extend(c); con(format!("starts typing {} codes", c.len())); }
+                Act::Switch(i, v) => { self.io.switches[*i] = *v; con(format!("sets console switch word {i} to {v:016x}")); }
+                Act::Refill(f, len) => {
+                    self.io.reader[..*len].copy_from_slice(&self.deck[*f..f + len]);
+                    self.io.reader_pos = 0;
+                    self.io.operator_signal(32, None);
+                    println!("OPERATOR ACTION: the reader refilled with deck words {f}-{} (arrival {n} at half-word {pc}) and readied", f + len - 1);
+                    println!("OPERATOR ACTION: channel signal on channel 32 (reader refill) at half-word {pc}, step {s}");
+                }
+            }
+        }
     }
 
     pub fn run(&mut self, cap: u64) -> Stop {
@@ -250,22 +331,14 @@ impl Machine {
                 return Stop::Halt;
             }
             if self.steps >= cap { return Stop::Cap; }
-            self.steps += 1;
-            if due == 0 || !halted {
-                // An arrival: the instruction counter has just come here.
-                if self.pc != last {
-                    let pc = self.pc;
-                    if let Some((h, n)) = self.stop_at {
-                        if h == pc { hits += 1; if hits == n { return Stop::StopAt; } }
-                    }
-                    if let Some(k) = self.opsig.iter().position(|s| s.0 == pc) {
-                        let (_, ch, unit) = self.opsig.remove(k);
-                        self.io.operator_signal(ch, unit);
-                        println!("OPERATOR ACTION (OURS): channel signal on channel {} at half-word {}", ch, pc);
-                    }
-                }
+            if self.pc != last {
                 last = self.pc;
+                if self.stop_at.0.contains(&last) { hits += 1; if hits == self.stop_at.1 { return Stop::StopAt; } }
+                self.arrive();
             }
+            self.steps += 1;
+            self.osc_left -= 1;
+            if self.osc_left == 0 { self.pulse(); }
             let r = if due != 0 {
                 let n = due.leading_zeros();
                 let mut i = self.ind();

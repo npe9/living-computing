@@ -3,9 +3,10 @@
 //! PORTED from bsv/StretchIO.bsv, ioOpExec in StretchExecute.bsv and rl_io /
 //! rl_io_report in StretchCore.bsv.  In that model the processor waits while
 //! a transfer runs, so doing the whole transfer at once is the same thing to
-//! a program.  NOT here: the console's keyboard, keys, lights and
-//! gongs (a WRITE to it is kept and printed), IPL, and
-//! disk or tape images from the host.
+//! a program.  The host's reels and disk image are bsv/host_tape.c's, with its
+//! environment variables, file format and messages; the console's keys,
+//! keyboard and lights are StretchIO's commitConsole without its clocks (the
+//! operator's typing is all there at once).
 
 use crate::exec::Done;
 use crate::machine::*;
@@ -20,6 +21,9 @@ const CHANNELS: [u32; 5] = [0, 32, 33, 34, 35];
 const TAPE_MARK: u64 = 0x0f00_0000_0000_0000;
 const TAPE_WORDS: usize = 16;
 const DISK_WORDS: usize = 1024;
+const DISK_353: usize = 1 << 21; // a whole unit (p.157), host_tape.c DISK_WORDS
+const KBD_END: u8 = 0xfe;
+const KBD_ERASE: u8 = 0xf7;
 
 /// A control word (p.106): address, status, S C M K, count, refill.
 #[derive(Clone, Copy, Debug)]
@@ -41,30 +45,137 @@ impl Cw {
 pub struct Xfer {
     dev: usize, write: bool, mem: u32, at: usize, left: u32,
     seop: bool, skip: bool, until_mark: bool, fill: bool,
+    /// The initial program load's own READ (p.126): Some(where to start).
+    ipl: Option<u32>,
+}
+
+/// A reel and its position.  Reel 0 is the common one; in a host build reel
+/// u+1 is unit u's own ($STRETCH_TAPE_<u>).
+#[derive(Default)]
+pub struct Reel { pub img: Vec<u64>, pub pos: usize }
+
+/// The 7152's keyboard and lights (StretchIO.bsv, commitConsole).
+#[derive(Default)]
+pub struct Console {
+    pub neutral: u64,
+    lights: u64, pub display: u64, pub bin: u32, out: u32,
+    pub enabled: bool, pub active: bool,
+    pub wait: bool, pub reserved: bool, pub check: bool, pub gongs: u16,
+    pub queue: std::collections::VecDeque<u8>,
 }
 
 pub struct Io {
-    cw: [Cw; 5],
-    scan: usize,
+    pub cw: [Cw; 5],
+    pub scan: usize,
     pub reader: Vec<u64>,
     pub printer: Vec<u64>,
-    pub tape: Vec<u64>,
-    disk: Vec<u64>,
-    reader_pos: usize,
-    tape_pos: usize,
-    arc: usize,
-    tape_unit: u32,
+    pub reels: Vec<Reel>,
+    unit_reel: [usize; 8],
+    host: bool,
+    trace: bool,
+    pub disk: Vec<u64>,
+    pub reader_pos: usize,
+    pub arc: usize,
+    pub tape_unit: u32,
     pub tape_ready: u32,
     pub switches: [u64; 3],
     /// What has been written to the operator's console, in order.
     pub typed: Vec<u64>,
+    pub con: Console,
+    /// Print the status reports in the Bluespec model's words.
+    pub log: bool,
 }
+
+/// Words of 8 bytes, big-endian; a partial last word has zeros after it.
+pub fn words_of(b: &[u8]) -> impl Iterator<Item = u64> + '_ {
+    b.chunks(8).map(|c| { let mut w = [0; 8]; w[..c.len()].copy_from_slice(c); u64::from_be_bytes(w) })
+}
+fn env(name: &str) -> Option<String> { std::env::var(name).ok().filter(|s| !s.is_empty()) }
+fn die(s: String) -> ! { eprintln!("{s}"); std::process::exit(1) }
 
 impl Io {
     pub fn new() -> Io {
         Io { cw: [Cw(1 << READY); 5], scan: 0, reader: vec![0; 32], printer: vec![0; 32],
-             tape: vec![0; TAPE_WORDS], disk: vec![0; DISK_WORDS], reader_pos: 0, tape_pos: 0,
-             arc: 0, tape_unit: 0, tape_ready: 0xff, switches: [0; 3], typed: Vec::new() }
+             reels: vec![Reel { img: vec![0; TAPE_WORDS], pos: 0 }], unit_reel: [0; 8], host: false, trace: false,
+             disk: vec![0; DISK_WORDS], reader_pos: 0,
+             arc: 0, tape_unit: 0, tape_ready: 0xff, switches: [0; 3], typed: Vec::new(),
+             con: Console::default(), log: false }
+    }
+    /// A -D HOST_TAPE build: reels and a full-size disk (host_tape.c).
+    pub fn mount_host(&mut self) {
+        self.host = true;
+        self.trace = std::env::var_os("STRETCH_TAPE_TRACE").is_some();
+        self.reels = (0..9).map(|_| Reel::default()).collect();
+        for r in 0..9 {
+            let name = if r == 0 { "STRETCH_TAPE".to_string() } else { format!("STRETCH_TAPE_{}", r - 1) };
+            let Some(path) = env(&name) else {
+                if r == 0 { eprintln!("host_tape: no STRETCH_TAPE; tape reports no media"); }
+                continue;
+            };
+            if r > 0 { self.unit_reel[r - 1] = r; }
+            match std::fs::read(&path) {
+                Ok(b) => {
+                    self.reels[r].img = words_of(&b[..b.len() & !7]).collect();
+                    let unit = if r == 0 { String::new() } else { format!("unit {}: ", r - 1) };
+                    eprintln!("host_tape: {unit}mounted {path}, {} words", b.len() / 8);
+                }
+                Err(e) if r == 0 => eprintln!("{path}: {e}"),
+                Err(e) => die(format!("{path}: {e}\nhost_tape: {name} cannot be read")),
+            }
+        }
+        self.disk = vec![0; DISK_353];
+        if let Some(path) = env("STRETCH_DISK") {
+            let b = std::fs::read(&path).unwrap_or_else(|e| die(format!("{path}: {e}\nhost_disk: STRETCH_DISK cannot be read")));
+            if b.len() > DISK_353 * 8 {
+                die(format!("host_disk: {path} is {} bytes, more than a 353's {}", b.len(), DISK_353 * 8));
+            }
+            for (i, w) in words_of(&b).enumerate() { self.disk[i] = w; }
+            eprintln!("host_disk: loaded {path}, {} bytes; {} words zero-filled", b.len(), DISK_353 - (b.len() + 7) / 8);
+        }
+    }
+    /// host_disk_save: only in a host build, only when asked.
+    pub fn save_disk(&self) {
+        if !self.host { return; }
+        if let Some(path) = env("STRETCH_DISK_SAVE") {
+            let b: Vec<u8> = self.disk.iter().flat_map(|w| w.to_be_bytes()).collect();
+            if let Err(e) = std::fs::write(&path, b) { die(format!("{path}: {e}\nhost_disk: STRETCH_DISK_SAVE cannot be written")); }
+            eprintln!("host_disk: saved {path}, {} words", self.disk.len());
+        }
+    }
+    pub fn reel(&mut self) -> &mut Reel { &mut self.reels[self.unit_reel[self.tape_unit as usize]] }
+    /// The console's paper as the model's 256-word image keeps it: the last
+    /// word typed at each index.
+    pub fn paper(&self, i: usize) -> u64 {
+        let n = self.typed.len();
+        if i >= n { 0 } else { self.typed[i + (n - 1 - i) / 256 * 256] }
+    }
+    /// The first switch word as READ and the lights show it (p.151).
+    pub fn key_lights(&self) -> u64 { self.switches[0] & !self.con.neutral | self.con.lights & self.con.neutral }
+    /// SIGNAL, ENTER, END, ERASE (p.150).
+    pub fn console_key(&mut self, k: &str) {
+        let c = &mut self.con;
+        match k {
+            "SIGNAL" => { c.enabled = false; c.wait = true; }
+            "ENTER" => { c.enabled = true; c.wait = true; }
+            "END" if c.active => c.queue.push_back(KBD_END),
+            "END" => c.enabled = false,
+            "ERASE" if c.active => c.queue.push_back(KBD_ERASE),
+            _ => {}
+        }
+        if k == "SIGNAL" || k == "ENTER" { self.cw[CONSOLE].put(CW_CS, true); }
+    }
+    /// The next keyboard word, and whether END or ERASE closed it.  None:
+    /// the READ waits for keystrokes nobody has queued.
+    fn keyed(&mut self) -> Option<(u64, u8)> {
+        let (mut w, mut n) = (0, 0);
+        while n < 8 {
+            let k = *self.con.queue.get(n)?;
+            w |= (k as u64) << (56 - 8 * n);
+            n += 1;
+            if k == KBD_END || k == KBD_ERASE { self.con.queue.drain(..n); return Some((w, k)); }
+        }
+        self.con.queue.drain(..n);
+        Some((w, 0))
     }
     pub fn status_waiting(&self) -> bool { self.cw.iter().any(|c| c.0 & STATUS != 0) }
     pub fn operator_signal(&mut self, ch: u32, unit: Option<u32>) {
@@ -91,6 +202,9 @@ impl Machine {
                 self.io.cw[k].0 &= !STATUS;
                 self.r[5] = (CHANNELS[k] as u64) << 45;
                 self.r[11] |= s >> CW_CS << (63 - 13);
+                if self.io.log {
+                    println!("StretchCore: I/O status report, channel {}, EPGK UK EE EOP CS = {:05b}", CHANNELS[k], s >> CW_CS);
+                }
                 if self.trace { eprintln!("I/O status, channel {}: EPGK UK EE EOP CS = {:05b}", CHANNELS[k], s >> CW_CS); }
                 return;
             }
@@ -110,18 +224,24 @@ impl Machine {
         };
         let a2 = self.ea18(addr2, i2);
         let mut cw = self.io.cw(dev);
+        let pos = self.io.reel().pos;
         let mut start = |write, at, left, until_mark, fill| {
-            d.io = Some(Xfer { dev, write, mem: 0, at, left, seop, skip: false, until_mark, fill })
+            d.io = Some(Xfer { dev, write, mem: 0, at, left, seop, skip: false, until_mark, fill, ipl: None })
         };
         match base {
             0b010 => match (dev, a2) {
-                (CONSOLE, 0o16 | 0o17 | 0o116 | 0o177) => cw.put(CW_EOP, cw.get(CW_EOP) || !seop),
-                (TAPE, 0o136 | 0o137) => { self.io.tape_pos = 0; cw.put(CW_EOP, cw.get(CW_EOP) || !seop); }
+                (CONSOLE, 0o16 | 0o17 | 0o116 | 0o177) => {
+                    cw.put(CW_EOP, cw.get(CW_EOP) || !seop);
+                    let c = &mut self.io.con;
+                    match a2 { 0o16 => c.reserved = false, 0o17 => c.reserved = true, 0o116 => c.check = true,
+                               _ => c.gongs = c.gongs.wrapping_add(1) }
+                }
+                (TAPE, 0o136 | 0o137) => { self.io.reel().pos = 0; cw.put(CW_EOP, cw.get(CW_EOP) || !seop); }
                 (TAPE, 0o16 | 0o36 | 0o37 | 0o56 | 0o57 | 0o156 | 0o157) => cw.put(CW_EOP, cw.get(CW_EOP) || !seop),
-                (TAPE, 0o117) => { cw.put(CW_SEOP, true); start(true, self.io.tape_pos, 1, false, true); }
-                (TAPE, 0o77) => { cw.put(CW_SEOP, true); start(false, self.io.tape_pos, 1 << 18, true, false); }
+                (TAPE, 0o117) => { cw.put(CW_SEOP, true); start(true, pos, 1, false, true); }
+                (TAPE, 0o77) => { cw.put(CW_SEOP, true); start(false, pos, 1 << 18, true, false); }
                 (TAPE, 0o176) => {
-                    if self.io.tape_pos == 0 { cw.put(CW_EPGK, true); } else { self.io.tape_pos -= 1; }
+                    if pos == 0 { cw.put(CW_EPGK, true); } else { self.io.reel().pos -= 1; }
                     if !seop { cw.put(CW_EOP, true); }
                 }
                 _ => { cw.put(CW_EPGK, true); if !seop { cw.put(CW_EOP, true); } }
@@ -154,11 +274,15 @@ impl Machine {
                         for b in [CHAIN, MULTIPLE, SKIP] { cw.put(b, false); }
                         cw.0 &= !(A18 as u64);
                     }
-                    let at = match dev { TAPE => self.io.tape_pos, READER => self.io.reader_pos,
+                    if dev == CONSOLE && write {
+                        let c = &mut self.io.con; // p.156: every light off at the start
+                        (c.out, c.lights, c.display, c.bin) = (0, 0, 0, 0);
+                    }
+                    let at = match dev { TAPE => pos, READER => self.io.reader_pos,
                         DISK => self.io.arc * 512,
                         CONSOLE if write => self.io.typed.len(), _ => 0 };
                     d.io = Some(Xfer { dev, write, mem: cw.addr(), at, left: cw.words(), seop,
-                        skip: !write && cw.get(SKIP), until_mark: false, fill: false });
+                        skip: !write && cw.get(SKIP), until_mark: false, fill: false, ipl: None });
                 }
             }
             _ => {} // 11x: no operation (ioOpExec has no arm for it)
@@ -166,10 +290,22 @@ impl Machine {
         self.io.cw[dev] = cw;
     }
 
+    /// The INITIAL PROGRAM LOAD key and the unit's channel signal (p.126;
+    /// StretchCore iplStart): the fixed control word, then a READ with it.
+    pub fn ipl(&mut self) -> Result<(), Stop> {
+        let mut cw = Cw(1 << READY | 1 << CHAIN | 4);
+        cw.set_addr(4);
+        cw.set_count(1);
+        self.io.cw[TAPE] = cw;
+        self.transfer(Xfer { dev: TAPE, write: false, mem: 4, at: 0, left: 1, seop: true, skip: false,
+            until_mark: false, fill: false, ipl: Some(0) })
+    }
+
     /// One data transmission, to its end (rl_io).
-    pub fn transfer(&mut self, mut x: Xfer) {
-        let cap = match x.dev { TAPE => TAPE_WORDS, DISK => DISK_WORDS, CONSOLE if x.write => usize::MAX,
-            CONSOLE => 3, _ => 32 };
+    pub fn transfer(&mut self, mut x: Xfer) -> Result<(), Stop> {
+        let cap = match x.dev { TAPE => self.io.reel().img.len(), DISK => self.io.disk.len(),
+            CONSOLE if x.write || self.io.con.enabled || self.io.con.active => usize::MAX,
+            CONSOLE => 3, READER => self.io.reader.len(), _ => 32 };
         loop {
             let mut cw = self.io.cw(x.dev);
             if x.at >= cap {
@@ -179,38 +315,81 @@ impl Machine {
                 if !x.seop { cw.put(CW_EOP, true); }
                 cw.put(CW_SEOP, false);
                 self.io.cw[x.dev] = cw;
-                return;
+                return Ok(());
             }
-            let mut mark = false;
+            let (mut mark, mut key) = (false, 0);
+            // This word ends a console READ: its count is out, no chain.
+            let last = x.left == 1 && !cw.get(CHAIN);
             if x.write {
                 let v = if x.fill { 0 } else { self.read(x.mem) };
                 match x.dev {
                     DISK => self.io.disk[x.at] = v,
-                    TAPE => { self.io.tape[x.at] = if x.fill { TAPE_MARK } else { v }; self.io.tape_pos = x.at + 1; }
-                    CONSOLE => { self.io.typed.push(v); println!("CONSOLE_TYPED {v:016x}"); }
+                    TAPE => {
+                        let v = if x.fill { TAPE_MARK } else { v };
+                        let r = self.io.reel();
+                        r.img[x.at] = v;
+                        r.pos = x.at + 1;
+                        if self.io.trace {
+                            match self.io.unit_reel[self.io.tape_unit as usize] {
+                                0 => eprintln!("TAPE_WRITE {} {v:016x}", x.at),
+                                u => eprintln!("TAPE_WRITE_U{} {} {v:016x}", u - 1, x.at),
+                            }
+                        }
+                    }
+                    CONSOLE => {
+                        self.io.typed.push(v);
+                        println!("CONSOLE_TYPED {v:016x}");
+                        // The first three words are the lights (p.155).
+                        let c = &mut self.io.con;
+                        match c.out { 0 => c.lights = v, 1 => c.display = v, 2 => c.bin = (v >> 32) as u32, _ => {} }
+                        c.out += 1;
+                    }
                     _ => self.io.printer[x.at] = v,
                 }
             } else {
                 let v = match x.dev {
                     DISK => self.io.disk[x.at],
-                    TAPE => { self.io.tape_pos = x.at + 1; self.io.tape[x.at] }
-                    CONSOLE => match x.at {
-                        // The keyboard's end code: no typewriter input.
-                        2 => self.io.switches[2] & 0xffffffff_7f7f7f00 | 0xfe,
-                        i => self.io.switches[i],
-                    },
+                    TAPE => { let r = self.io.reel(); r.pos = x.at + 1; r.img[x.at] }
+                    CONSOLE => {
+                        let v = match x.at {
+                            0 => self.io.key_lights(),
+                            1 => self.io.switches[1],
+                            2 => {
+                                // p.156: ones with the keyboard enabled, else the end code.
+                                let c = &mut self.io.con;
+                                let b = if c.enabled { 0xff } else { KBD_END as u64 };
+                                c.wait = false; // p.150
+                                c.active |= c.enabled && !last;
+                                self.io.switches[2] & 0xffffffff_7f7f7f00 | b
+                            }
+                            _ => {
+                                let Some((v, k)) = self.io.keyed() else {
+                                    return Err(Stop::Waiting("a READ of the console keyboard waits for keystrokes that no operator action supplies"));
+                                };
+                                key = k;
+                                v
+                            }
+                        };
+                        if last || key != 0 { (self.io.con.enabled, self.io.con.active) = (false, false); }
+                        v
+                    }
                     _ => { self.io.reader_pos = x.at + 1; self.io.reader[x.at] }
                 };
                 mark = x.dev == TAPE && !x.skip && v == TAPE_MARK;
-                if (!x.skip || x.dev == DISK) && !x.until_mark { self.write(x.mem, v); }
+                if (!x.skip || x.dev == DISK) && !x.until_mark {
+                    // p.126, p.35: the load's own store into word 4 keeps its data.
+                    if x.ipl.is_some() { self.load(x.mem, v) } else { self.write(x.mem, v) }
+                }
             }
-            x.left -= 1;
+            if !x.until_mark { x.left -= 1; }
             x.at += 1;
             if !x.until_mark && !x.fill { cw.set_addr(x.mem + 1); cw.set_count(x.left); }
             x.mem = x.mem + 1 & A18;
             if x.until_mark {
                 if !mark { continue; }
                 cw.put(CW_EE, true);
+            } else if key != 0 {
+                if key == KBD_ERASE { cw.put(CW_EE, true); } // p.150
             } else if x.left > 0 {
                 self.io.cw[x.dev] = cw;
                 continue;
@@ -224,18 +403,21 @@ impl Machine {
             } else if cw.get(CHAIN) && !(x.dev == TAPE && x.fill) {
                 cw = Cw(self.read(cw.0 as u32 & A18));
                 self.io.cw[x.dev] = cw;
+                if x.ipl.is_some() { x.ipl = Some(cw.addr()); }
                 x.mem = cw.addr();
                 x.left = cw.words();
                 x.skip = cw.get(SKIP);
                 continue;
             } else {
                 if x.write && !x.fill { cw.set_addr(cw.addr() + 2); }
-                if x.dev == DISK { self.io.arc = x.at >> 9; }
+                if x.dev == DISK { self.io.arc = x.at >> 9 & 0xfff; }
             }
             if !x.seop { cw.put(CW_EOP, true); }
             cw.put(CW_SEOP, false);
             self.io.cw[x.dev] = cw;
-            return;
+            // The initial-start signal (p.126 steps 4 and 5).
+            if let Some(a) = x.ipl { self.pc = a << 1; }
+            return Ok(());
         }
     }
 }

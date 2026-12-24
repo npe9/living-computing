@@ -15,8 +15,8 @@ mean one thing there and another here.
 
 An argument the emulator has no counterpart for is printed as SKIPPED and is
 never counted as a pass (cycle counts, storage-read counts, ECC counts), or,
-when the program's own run depends on it (planted ECC errors, the operator at
-the console), stops the run as UNSUPPORTED.
+when the program's own run depends on it (planted ECC errors), stops the run
+as UNSUPPORTED.
 
 Extra arguments: --trace (every instruction, on stderr); --cap=N (instruction
 cap; STEPS= counts clocks and is not used); --manual (where a Reference Manual
@@ -36,6 +36,10 @@ TESTS = os.path.join(HERE, "..", "tests")
 # STRETCH_EMU: another build (inject.py's), so an injection never touches this one.
 BINARY = os.environ.get("STRETCH_EMU") or os.path.join(HERE, "target", "release", "stretch-emu")
 CAP = 20_000_000
+# CHOSEN, and NOT 7030 time: instructions executed for each pulse of the
+# interval timer's oscillator, which on the machine runs 1,024 times a second
+# (Reference Manual p.34).  At this rate a "second" is 2^20 instructions.
+TIMER = 1024
 
 
 class Unsupported(Exception):
@@ -88,25 +92,35 @@ def address_names():
     return names
 
 
-def script(g, argv, cap, trace, manual):
-    """The emulator's input, and the SKIPPED lines."""
+def script(g, argv, cap, trace, manual, bench=False):
+    """The emulator's input, and the SKIPPED lines.  `argv` are the
+    arguments the caller wrote (none for a bench: then the cycle bounds and
+    counts are named from generate()'s own arguments)."""
     skipped, out = [], []
-    given = lambda k: any(a.startswith(k) for a in argv)
-    for key, why in (("ecc_flips", "planted ECC errors (ECCFLIP=)"),
-                     ("console_actions", "the operator's console keys and typing (CON=)"),
-                     ("console_neutral", "console keys in the neutral position (CNEUTRAL=)"),
-                     ("reader_deck", "a reader deck with refills")):
-        if g[key]:
-            raise Unsupported(why)
-    if g["cycle_bound"] is not None or g["cycle_window"] is not None:
-        skipped += [a for a in argv if a.startswith("CYCLES")]
-    skipped += [a for a in argv if a.startswith(("MEMREADS=", "ECCCOR=", "ECCUNC=", "CL:"))]
+    if g["ecc_flips"]:
+        raise Unsupported("planted ECC errors (ECCFLIP=)")
+    if bench:
+        for key in ("cycle_bound", "cycle_window", "mem_reads", "ecc_counts", "max_steps_check"):
+            if g[key] is not None:
+                skipped.append(f"{key}={g[key]}")
+    else:
+        if g["cycle_bound"] is not None or g["cycle_window"] is not None:
+            skipped += [a for a in argv if a.startswith("CYCLES")]
+        skipped += [a for a in argv if a.startswith(("MEMREADS=", "ECCCOR=", "ECCUNC="))]
     prog = g["prog"]
     h = lambda v: format(v & (2 ** 64 - 1), "x")
-    for a, v in sorted(prog.words.items()):
-        out.append(f"word {a} {h(v)}")
-    out.append(f"start {prog.end_pc}")
+    if g["ipl"]:
+        out.append("ipl")
+    elif bench and g["fast_load"]:
+        # generate() has written the file; a bench may rewrite it and run again.
+        out.append(f"image {os.path.abspath(g['fast_load'])}")
+    else:
+        for a, v in sorted(prog.words.items()):
+            out.append(f"word {a} {h(v)}")
+    if not g["ipl"]:
+        out.append(f"start {prog.end_pc}")
     out.append(f"cap {cap}")
+    out.append(f"timer {TIMER}")
     if trace:
         out.append("trace")
     if manual:
@@ -114,29 +128,57 @@ def script(g, argv, cap, trace, manual):
     if g["wait_for_io"]:
         out.append("waitio")
     if g["stop_at_pc"] is not None:
-        out.append(f"stopat {g['stop_at_pc']} {g['stop_at_pc_hits']}")
+        at = g["stop_at_pc"]
+        at = ",".join(map(str, at)) if isinstance(at, (tuple, list)) else at
+        out.append(f"stopat {at} {g['stop_at_pc_hits']}")
+    for a, b in g["pc_log"] or []:
+        out.append(f"pclog {a} {b}")
+    if g["pc_trail"]:
+        out.append("pctrail")
+    if g["op_trail"]:
+        out.append("optrail")
     sig = g["operator_signal"]
     for s in ([sig] if isinstance(sig, tuple) else sig or []):
-        if len(s) > 3:
-            raise Unsupported("an operator action with an arrival count")
         out.append("opsig " + " ".join(map(str, s)))
     if g["tape_ready"] is not None:
         out.append(f"tapeready {g['tape_ready']}")
+    if g["reader_deck"]:
+        path, _words, first, refills = g["reader_deck"]
+        out.append(f"readerdeck {os.path.abspath(path)} {first}")
+        out += ["refill %d %d %d %d" % tuple(r) for r in refills or []]
     for key, what in (("reader_image", "reader"), ("tape_image", "tape"), ("console_switches", "switch")):
         for i, v in enumerate(g[key] or []):
             out.append(f"{what} {i} {h(v)}")
+    if g["console_neutral"] is not None:
+        out.append(f"neutral {h(g['console_neutral'])}")
+    for hw, nth, act in g["console_actions"] or []:
+        if act[0] == "key":
+            out.append(f"key {hw} {nth} {act[1].upper()}")
+        elif act[0] == "type":
+            out.append(f"type {hw} {nth} " + ",".join("%x" % c for c in act[1]))
+        else:
+            assert act[0] == "sw", act
+            out.append(f"setswitch {hw} {nth} {act[1]} {h(act[2])}")
     names = address_names()
     for label, expr, want in g["checks"]:
         # gen_tb.py pastes the expression into the testbench; the suite's are
         # integers, sums and the names above, which Python reads alike.
         out.append(f"check {eval(expr, names)} {h(want)} {label}")
-    for what, key in (("pcheck", "printer_checks"), ("tcheck", "tape_checks")):
+    for what, key in (("pcheck", "printer_checks"), ("ccheck", "console_checks")):
         for label, i, want in g[key] or []:
             out.append(f"{what} {i} {h(want)} {label}")
+    if g["console_dump"]:
+        out.append(f"consoledump {g['console_dump']}")
+    for label, i, want in g["tape_checks"] or []:
+        out.append(f"tcheck {i} {h(want)} {label}")
+    for label, what, want in g["lamp_checks"] or []:
+        out.append(f"lamp {what} {h(want)} {label}")
     if g["mem_dump"]:
-        out.append("dump %d %d" % g["mem_dump"])
+        out.append("dump %d %d" % tuple(g["mem_dump"]))
     if g["pc_check"] is not None:
         out.append(f"pc {g['pc_check']}")
+    if g["pc_trail_check"] is not None:
+        out.append(f"lastpc {g['pc_trail_check']}")
     return "\n".join(out) + "\n", skipped
 
 
