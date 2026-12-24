@@ -334,6 +334,10 @@ interface Kl1Pu;
   method Bit#(32) words;                           // the words the last exec / run committed
   method Maybe#(Bit#(32)) wrote;                   // the cell E writes this cycle (the D stage's snoop)
   method Bool cancelled;                           // the last run executed MCF 08 pipeline_cancel
+  // F5 pipeline second step (ref/pu/readme/f5_pipeline.md row 16): what the
+  // next instruction's R / S needs while E runs
+  method Tuple2#(Bit#(64), Bit#(32)) regsWritten;  // An and R registers E writes this cycle
+  method Bool rfLocked;                            // MCF rf_lock held (rf_unlock not yet)
   method Bit#(64) count(Bit#(4) i);                // the pipeline's counts (NPipeCount)
   method ActionValue#(PuRes) result;
 endinterface
@@ -470,6 +474,13 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
   Reg#(Bit#(64)) now <- mkReg(0);      // a free-running cycle count (the stall arithmetic)
   RWire#(Bit#(32)) wroteW <- mkRWire;
   Reg#(Bool) cancelSeen <- mkReg(False);
+  // F5 pipeline second step: the registers the committing word writes (the
+  // R / S stage's interlock), and rassy's rf_lock / rf_unlock (MCF 0a / 02
+  // with sub-key 2, pu.MCF_SUB, HELD-SOURCE names; in the KL1 store 3
+  // rf_lock words, 2217 31a1 699d, and 33 rf_unlock words): held, the next
+  // instruction's R / S does not begin (INFERENCE, f5_pipeline.md row 16)
+  RWire#(Tuple2#(Bit#(64), Bit#(32))) regsW <- mkRWire;
+  Reg#(Bool) rfLock <- mkReg(False);
   Reg#(Bit#(64)) stallW <- mkReg(0);
   Reg#(Bit#(20)) stallN <- mkReg(0);
   // pu.SPECIAL_DST_WORDS (WRBF clear) / SPECIAL_DST_WRBF_WORDS: DSTF e names a special register
@@ -1322,6 +1333,16 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
       let res <- commit(x, o, q, r);
       if (q.memw matches tagged Valid {.wa, .*}) wroteW.wset(wa);
       if (fMCF(x) && fEM1(x) == 'h08) cancelSeen <= True;
+      if (fMCF(x) && fEM2(x)[4:0] == 2 && (fEM1(x) == 'h0a || fEM1(x) == 'h02)) rfLock <= fEM1(x) == 'h0a;
+      begin
+        Bit#(64) am = 0; Bit#(32) rm = 0;
+        for (Integer k = 0; k < 4; k = k + 1)
+          if (res.regw[k] matches tagged Valid .e) begin
+            if (e.n == NA && e.i < 64) am[e.i[5:0]] = 1;
+            if (e.n == NR && e.i < 32) rm[e.i[4:0]] = 1;
+          end
+        regsW.wset(tuple2(am, rm));
+      end
       runWords <= runWords + 1;
       pc[pcWords] <= pc[pcWords] + 1;
       Bool last = !free || !isValid(r.nxt);
@@ -1389,7 +1410,7 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     alfOvf <= Invalid; alfCy <= CPoison; aluRes <= pvNone;
     istr <= pvNone; dptIr <= pvNone; prevSreg <= Invalid; prevSregW <= Invalid; aluPrev <= Invalid;
     jr <= pvNone; rdg <= 0;
-    ir <= pvNone; irC8 <= False; sp <= 0; cycle <= 0; nextPc <= Invalid;
+    ir <= pvNone; irC8 <= False; sp <= 0; cycle <= 0; nextPc <= Invalid; rfLock <= False;
     for (Integer i = 0; i < valueOf(NPipeCount); i = i + 1) pc[i] <= 0;
   endmethod
   method Action sLoad(SLoad l) if (st == Idle);
@@ -1492,6 +1513,8 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
   method Bit#(32) words = runWords;
   method Maybe#(Bit#(32)) wrote = wroteW.wget;
   method Bool cancelled = cancelSeen;
+  method Tuple2#(Bit#(64), Bit#(32)) regsWritten = fromMaybe(tuple2(0, 0), regsW.wget);
+  method Bool rfLocked = rfLock;
   method Bit#(64) count(Bit#(4) i) = pc[i];
   method ActionValue#(PuRes) result if (outL.notEmpty || outE.notEmpty);
     if (outL.notEmpty) begin outL.deq; return outL.first; end

@@ -340,7 +340,10 @@ CUCNT = 0x26
 # F5 pipeline: PimKl1Pu.bsv's pipeline counts (count(i), NPipeCount), after the CU's
 PIPE_NAMES = ('p_cycles', 'p_words', 'p_stall_read', 'p_spare', 'p_reads', 'p_cond_test',
               'p_cond_prev', 'p_runs',
-              'b_fetch', 'b_setup', 'b_run', 'b_refetch', 'b_refetch_cancel', 'b_cancel', 'b_6', 'b_7')
+              'b_fetch', 'b_setup', 'b_run', 'b_refetch', 'b_refetch_cancel', 'b_cancel',
+              # F5 pipeline second step (readme/f5_pipeline.md row 16): R / S redone by the
+              # interlock, begun while E ran, dropped, cycles held by rf_lock
+              'b_s_redo', 'b_s_ahead', 'b_s_drop', 'b_s_lockwait')
 
 
 def cu_add(a, b):
@@ -377,7 +380,9 @@ def pipe_text(c):
             + '; boundary: %d cycles at D, %d in R / S, %d from E\'s start to its record; %d fetched again'
             ' (%d after pipeline_cancel); %d flows with pipeline_cancel' % (
                 c.get('b_fetch', 0), c.get('b_setup', 0), c.get('b_run', 0), c.get('b_refetch', 0),
-                c.get('b_refetch_cancel', 0), c.get('b_cancel', 0)))
+                c.get('b_refetch_cancel', 0), c.get('b_cancel', 0))
+            + '; R / S while E ran: %d begun, %d redone (interlock), %d dropped; %d cycles held by rf_lock' % (
+                c.get('b_s_ahead', 0), c.get('b_s_redo', 0), c.get('b_s_drop', 0), c.get('b_s_lockwait', 0)))
 
 
 TIMEOUT = [None]        # seconds a machine may live (f5_inject: an injected flow may never end)
