@@ -249,12 +249,12 @@ PINNED = {
     'v1_high': ['4a01'],
     'start_lands': 471,
     'start_page_form': 261,
-    'tsv_rows': 202,           # 200 before CIL's blt 07 code and blt 0a location (2026-12-18); 199 before CIL's blt 8a bind_hook (2026-12-16); 197 before CIL's blt 53 complement and pmi d8 absolute_cut (2026-12-15); 196 before KWIC's blt 12 value; 195 before the F6 tenth milestone's blt 6a search_string_difference;
+    'tsv_rows': 203,           # 202 before blt 1e new_object (F6 fourteenth, 2026-12-22); 200 before CIL's blt 07 code and blt 0a location (2026-12-18); 199 before CIL's blt 8a bind_hook (2026-12-16); 197 before CIL's blt 53 complement and pmi d8 absolute_cut (2026-12-15); 196 before KWIC's blt 12 value; 195 before the F6 tenth milestone's blt 6a search_string_difference;
                                # 193 before the F6 eighth milestone's two (blt 39 first_location,
                                # 2d set_location_element); 189 before the F6 sixth milestone's four rows (e5, e9, f3, pmi 31);
                                # 177 before KNOV's five rows (2026-12-09); 182 before
                                # Utter's seven (pmi 28 2c 2e 3c 6d fd, blt 63; 2026-12-09)
-    'tsv_populated': 202,      # 200 before blt 07 and 0a (2026-12-18); 199 before blt 8a (2026-12-16)
+    'tsv_populated': 203,      # 202 before blt 1e (2026-12-22); 200 before blt 07 and 0a (2026-12-18); 199 before blt 8a (2026-12-16)
     'named': {'put_value_t': 'PVALT', 'put_integer': 'PINT', 'add': 'ADD',
               'proceed': 'PROC', 'allocate': 'ALLOC', 'get_integer': 'GINT'},
     'svct_columns': {'5280': [5], '52c0': [1]},
