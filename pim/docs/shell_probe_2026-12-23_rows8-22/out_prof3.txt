@@ -1,4 +1,4 @@
-   0.1s home file proftest.kl1 (5858 bytes) from docs/shell_probe_2026-12-23_rows8-22/proftest.kl1
+   0.1s home file proftest.kl1 (6792 bytes) from docs/shell_probe_2026-12-23_rows8-22/proftest.kl1
    0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
 
 You are at the PIMOS shell, on 4 PE threads.  Type a line and press
@@ -38,7 +38,7 @@ Compile Succeeded : proftest
 "work:: proftest" Loaded
 Total Number of Warning : 1
 COMPILE> Shell>> Ranking/Red/Susp/Node/Type/Depth
-[1] 3 msec  206 red.  1 susp.
+[1] 2 msec  206 red.  1 susp.
 1   :  101  1  0  0  0  work:: proftest: consumer/ 2
 2   :  101  0  0  0  0  work:: proftest: gen/ 3
 3   :    2  0  0  0  0  prof: apply_goals/ 1
@@ -47,9 +47,9 @@ COMPILE> Shell>> Ranking/Red/Susp/Node/Type/Depth
 
   1 suspensions
   207 reductions
-  3 msec
+  2 msec
 Shell>> Ranking/Susp/Red/Node/Type/Depth
-[1] 2 msec  206 red.  1 susp.
+[1] 3 msec  206 red.  1 susp.
 1   :  1  101  0  0  0  work:: proftest: consumer/ 2
 2   :  0    1  0  0  0  work:: proftest: gc2/ 1
 3   :  0    1  0  0  0  work:: proftest: generator/ 2
@@ -58,7 +58,7 @@ Shell>> Ranking/Susp/Red/Node/Type/Depth
 
   1 suspensions
   207 reductions
-  2 msec
+  3 msec
 Shell>> Ranking/Red/Susp/Node/Type/Depth
 [1] 2 msec  56 red.  1 susp.
 1   :  51  0  0  0  0  work:: proftest: c/ 3

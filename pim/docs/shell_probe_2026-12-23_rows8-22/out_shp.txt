@@ -1,4 +1,4 @@
-   0.1s home file proftest.kl1 (5858 bytes) from docs/shell_probe_2026-12-23_rows8-22/proftest.kl1
+   0.1s home file proftest.kl1 (6792 bytes) from docs/shell_probe_2026-12-23_rows8-22/proftest.kl1
    0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
 
 You are at the PIMOS shell, on 4 PE threads.  Type a line and press
@@ -50,6 +50,6 @@ CURRENT DIRECTORY : >sys>user>pmpsi
 
 [6]  R =[resource_added,profiling_rejected,started,terminated,statistics_started,statistics(0,26)]
 
-[7]  R =[resource_added,started,profiling_started,info({0,0},1,0,[{w4/ 2,1,0}]),info({1,0},1,0,[{fw/ 2,1,0},{fanw/ 2,14,6}]),profiling_completed,info({1,0},0,0,[{fanw/ 2,70,15}]),terminated,statistics_started,statistics(0,132)]
+[7]  R =[resource_added,started,profiling_started,info({0,0},1,0,[{w4/ 2,1,0}]),info({1,0},1,0,[{fw/ 2,1,0},{fanw/ 2,7,2}]),profiling_completed,info({1,0},0,0,[{fanw/ 2,73,15}]),terminated,statistics_started,statistics(0,132)]
 
 [8] Shell>> 

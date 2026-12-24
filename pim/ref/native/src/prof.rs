@@ -345,10 +345,17 @@ pub fn answer_home(m: &mut Machine, sh: u32, src: u32, typ: i64, groups: Vec<(u3
         Some(t) => t,
         None => return unimpl("profiling data for a shoen with no profiling shoen above it"),
     };
-    if typ == TYPE_ANSWER && groups.is_empty() {
+    // OURS: data that comes after the shoen was removed (its report
+    // stream closed, e.g. a foster parent's type 0 after an abort) is
+    // dropped; VPIM's f_ShoenReceiveAnswerProfile has no status test,
+    // but its report stream outlives the foster parents
+    let gone = m.get(tsh + SH_STATUS).v == REMOVED;
+    if gone {
+        // nothing reported; a `profile` still waiting is counted below
+    } else if typ == TYPE_ANSWER && groups.is_empty() {
         report_info(m, tsh, src, typ, add, NIL)?;
     }
-    if typ != TYPE_NO_FP {
+    if typ != TYPE_NO_FP && !gone {
         for (depth, es) in groups {
             let data = build(m, &es)?;
             report_info(m, tsh, src, typ, depth + add, data)?;
@@ -364,7 +371,9 @@ pub fn answer_home(m: &mut Machine, sh: u32, src: u32, typ: i64, groups: Vec<(u3
         };
         if left == 0 {
             m.prof.as_deref_mut().unwrap().pending.remove(&id);
-            m.report(tsh, Some(REPORT_PROF_COMPLETED), None)?;
+            if !gone {
+                m.report(tsh, Some(REPORT_PROF_COMPLETED), None)?;
+            }
         }
     }
     Ok(())

@@ -1,4 +1,4 @@
-   0.1s home file proftest.kl1 (5858 bytes) from docs/shell_probe_2026-12-23_rows8-22/proftest.kl1
+   0.1s home file proftest.kl1 (6792 bytes) from docs/shell_probe_2026-12-23_rows8-22/proftest.kl1
    0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
 
 You are at the PIMOS shell, on 4 PE threads.  Type a line and press
@@ -42,21 +42,22 @@ DEFAULT PACKAGE   : pimos
 CURRENT DIRECTORY : >sys>user>pmpsi
 
 [1] 
-[2]  1: proftest: cnt(1000,X)
+[2] 
+[3]  1: proftest: cnt(1000,X)
   1005 reductions
-  2 msec
+  3 msec
  X = 1000
 
-[3]  2: proftest: fan(5),(proftest: fan(5)) @ node(2)
+[4]  2: proftest: fan(5),(proftest: fan(5)) @ node(2)
   131 reductions
-  0 msec
+  1 msec
 
-[4]  3: proftest: fan(3)
+[5]  3: proftest: fan(3)
   18 reductions
   0 msec
  4: proftest: cnt(10,Y)
   15 reductions
-  1 msec
+  0 msec
  Y = 10
 
-[5] Shell>> 
+[6] Shell>> 

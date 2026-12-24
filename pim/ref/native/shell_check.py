@@ -45,11 +45,13 @@ Cases:
         1005 in all), gc2 (consumer/ 2 101 reductions, 1 suspension),
         fanat(7,2) (fan/ 1 255 on Node 2: a foster parent's type-0
         data), bw (a waiting built-in: unknown <= firm::D-Code) and
-        junk(30000,_) (collections during the profile; mk/ 2 1950000);
+        junk(30000,_) (collections during the profile; mk/ 2 1950000),
+        p3 (an ordinary shoen inside: c/ 3 at Depth 1);
         at the Listener shoen:profile/7 (p1: type-0 data before
         terminated, then profile rejected; p2: profiling_started, type 1,
         profiling_completed; p3: profile on an ordinary shoen rejected;
-        p4: node 1 answers a profile, type 1 Node {1,0}) and
+        p4: node 1 answers a profile, type 1 Node {1,0}; p5: a second
+        profile while node 1 has not answered is rejected) and
         profile(proftest:cnt(1000,X)) (1005 reductions).
 
 Injections, OBSERVED (2026-12-23, N = 4; each planted, the check run,
@@ -76,26 +78,27 @@ the patch reversed and the file compared with its copy):
           stops at um:d.; undef FAIL from 'Illegal merger input> bad' on
           (the two undefined reports pass); lis, shell PASS.
 
-  (prof, 2026-12-23, 23 checks; each planted in a copy of the file,
-  cargo build, the case run, the file copied back and compared, all 6
-  caught, the other cases not run:)
-  noexec  instr.rs execute counts nothing: 10 FAIL, every count of a
+  (prof, 2026-12-23, 25 checks; each patched into the source file, cargo
+  build, the case run, the file restored from a backup copy and compared,
+  all 6 caught, the other cases not run:)
+  noexec  instr.rs execute counts nothing: 11 FAIL, every count of a
           tail call (c/ 3 1001, cnt/ 2, consumer/ 2, gen/ 3, fan/ 1 255,
-          the D-code line, mk/ drop/ junk/, p1's info).
-  noflush pe.rs pe_terminate drops the home's type-0 data: 11 FAIL (the
+          the D-code line, p3's c/ 3 at Depth 1, mk/ drop/ junk/, p1's
+          info).
+  noflush pe.rs pe_terminate drops the home's type-0 data: 12 FAIL (the
           prof:go rankings but fan/ 1 on node 2, '1 suspensions', p1's
           info, p2's 'profiling_completed,info({0,0},0,0,').
-  swap    prof.rs counts a dequeue as a suspension and back: 12 FAIL
-          (every ranking line, '1 suspensions', p1's info, p4's node-1
-          info).
+  swap    prof.rs counts a dequeue as a suspension and back: 14 FAIL
+          (every ranking line, '1 suspensions', p1's info, p4's and p5's
+          node-1 infos).
   noask   pe.rs a foster parent ignores %ask_profile: p4 never gets
-          profiling_completed (its Listener goal waits): 6 FAIL, from
+          profiling_completed (its Listener goal waits): 7 FAIL, from
           p4's node-1 info on.
   noflag  pe.rs receive_goal ignores the throw's profiling flag: 3 FAIL
           (fan/ 1 on node 2, p4's two node-1 infos).
   nogc    gc.rs leaves the profiling codes where they were: the run
           stops ('KeyError ... a memory cell never written') in the
-          junk/2 profile: 14 FAIL, from mk/ 2 on.
+          junk/2 profile: 15 FAIL, from mk/ 2 on.
 
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
@@ -221,6 +224,8 @@ CASES = {
               'prof:go(work::proftest:gc2(_), infinite, all, call)', '<wait msec\nShell>> 120>',
               'prof:go(work::proftest:fanat(7,2), infinite, all, call)', '<wait msec\nShell>> 120>',
               'prof:go(work::proftest:bw(_), infinite, all, call)', '<wait msec\nShell>> 120>',
+              # an ordinary shoen inside the profiled goal: Depth 1
+              'prof:go(work::proftest:p3(_), infinite, all, call)', '<wait msec\nShell>> 120>',
               # collections during the profile (--heap): the codes move
               'prof:go(work::proftest:junk(30000,_), infinite, all, call)', '<wait msec\nShell>> 300>',
               'listener', '<wait [1] 60>',
@@ -230,6 +235,7 @@ CASES = {
               'proftest:p2(R).', '<wait statistics( 60>',
               'proftest:p3(R).', '<wait statistics( 60>',
               'proftest:p4(R).', '<wait statistics( 60>',
+              'proftest:p5(R).', '<wait statistics( 60>',
               'profile(proftest:cnt(1000,X)).', '<wait X = 1000 60>',
               'exit.', '<wait Shell>> 60>', 'quit'],
              ['Ranking/Red/Susp/Node/Type/Depth',
@@ -241,6 +247,7 @@ CASES = {
               '1 suspensions',
               ':  255  0  2  0  0  work:: proftest: fan/ 1',
               ':   1  1  0  0  0  unknown <= firm::D-Code',
+              ':  11  0  0  0  1  work:: proftest: c/ 3',
               ':  1950000  0  0  0  0  work:: proftest: mk/ 2',
               ':  1950000  0  0  0  0  work:: proftest: drop/ 1',
               ':    30001  0  0  0  0  work:: proftest: junk/ 2',
@@ -250,6 +257,7 @@ CASES = {
               'resource_added,profiling_rejected,started,terminated',
               'info({1,0},1,0,[{fw/ 2,1,0}', 'profiling_completed,info({1,0},0,0,[{fanw/ 2,',
               ',terminated,',
+              'info({0,0},1,0,[{w4/ 2,1,0}]),profiling_rejected,info({1,0},1,0,',
               '1: proftest: cnt(1000,X)', '1005 reductions', 'X = 1000']),
 }
 

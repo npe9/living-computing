@@ -3,7 +3,8 @@
 % profile/7, e-shoen.tex 285-345).
 :- module proftest.
 :- public p1/1, p2/1, p3/1, cnt/2, fan/1, fanat/2, junk/2, nop/0,
-          generator/2, consumer/2, gc2/1, bw/1, p4/1, w4/2.
+          generator/2, consumer/2, gc2/1, bw/1, p4/1, w4/2,
+          p5/1, bad/1, loop/0, farloop/0, farbad/0.
 
 % ---- the goals run inside the shoens
 cnt(N, X) :- true | c(N, 0, X).
@@ -22,6 +23,14 @@ mk(K, L) :- K > 0 | L = [K|L1], K1 := K - 1, mk(K1, L1).
 drop([]) :- true | true.
 drop([_|L]) :- true | drop(L).
 nop :- true | true.
+% bad(2) is a reduction failure (e-listener.tex 4006-4015, Example 5)
+bad(X) :- X = 1 | true.
+% loop: runs until stopped (Example 6); farloop: the same on node 1
+loop :- true | loop.
+farloop :- true | loop@node(1).
+% farbad: a failure on node 1 while node 1 still runs fan(12) (its
+% foster parent alive when the profiler sends profile and abort)
+farbad :- true | fan(12)@node(1), bad(2)@node(1).
 % generator(N, L) and consumer(L, Ans) (e-listener.tex 3972, Example 2's
 % names): the consumer suspends on the list the generator makes
 generator(N, L) :- true | gen(0, N, L).
@@ -80,6 +89,7 @@ p4(R) :- true |
     coll4(Rep, C1, R, Go, Ready).
 
 coll4(Rep, C, R, Go, yes) :- true | C = [profile|C1], coll5(Rep, C1, R, Go).
+coll4(Rep, C, R, Go, twice) :- true | C = [profile, profile|C1], coll5(Rep, C1, R, Go).
 alternatively.
 coll4([M|Rep], C, R, Go, Rd) :- true | R = [M|R1], coll4(Rep, C, R1, Go, Rd).
 
@@ -89,6 +99,17 @@ coll5([profiling_information(N, T, D, Data)|Rep], C, R, Go) :- true |
     names(Data, L), R = [info(N, T, D, L)|R1], coll5(Rep, C, R1, Go).
 otherwise.
 coll5([M|Rep], C, R, Go) :- true | R = [M|R1], coll5(Rep, C, R1, Go).
+
+% ---- p5(R): as p4, but two `profile`s at once: the second comes while
+% node 1 has not answered the first, and is rejected (e-shoen.tex 291,
+% case 2).
+p5(R) :- true |
+    code(w4, 2, Code),
+    shoen:profile(Code, {Go, Ready}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    twice(Ready, Twice),
+    coll4(Rep, C1, R, Go, Twice).
+twice(yes, T) :- true | T = twice.
 
 % ---- the report collector: profiling_information(Node, Type, Depth,
 % Data) is shown as info(Node, Type, Depth, [{P/A, Deq, Susp} ..]) with

@@ -1253,7 +1253,9 @@ pub(crate) fn spread_args(m: &mut Machine, x: u32, what: &str) -> R<()> {
 fn execute(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res {
     m.reductions += 1;
     m.chain += 1;
-    if m.prof.is_some() {
+    // a yield puts the goal back, and the goal switch counts it then
+    // (VPIM klb_control.psl.c 176-194: counted only when not put back)
+    if m.prof.is_some() && !m.slit {
         crate::prof::count(m, rel(pc + 2, sx16(c16)), false);
     }
     m.alt = None;
@@ -1280,7 +1282,7 @@ fn execute_external(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u3
     };
     m.reductions += 1;
     m.chain += 1;
-    if m.prof.is_some() {
+    if m.prof.is_some() && !m.slit {
         crate::prof::count(m, target, false);
     }
     m.alt = None;

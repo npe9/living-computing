@@ -441,7 +441,7 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 | `inspect(T).` | works: the inspector prompt `f(a,[1,2],"str")>`; `me` shows the elements, a number goes down, `up`, `exit` (lis_insp) |
 | `spy(where, here, 1).`, `spying.` | set and listed. The goal then ran without stopping (lis_spy) |
 | `spy_reduction.`, `trace.` | then any goal **stops the run**: `Unimplemented apply_spying` / `apply_tracing` (lis_spyred, lis_trace). OURS: tracing is not modelled |
-| `profile(G).` | works (since 2026-12-23, rows8-22 lisprof): ` 1: proftest: cnt(1000,X)`, `1005 reductions`, `2 msec`, as e-listener.tex Examples 1-3; the data goes to the Listener's pool for ParaGraph, which does not run here (`paragraph` stops the run, `native_full_support.md` row 47) |
+| `profile(G).` | works (since 2026-12-23, rows8-22 lisprof): ` 1: proftest: cnt(1000,X)`, `1005 reductions`, `2 msec`, as e-listener.tex Examples 1-3; `interval(3000).` is taken. A failure in the goal (Example 5) gives `Failure>`, and after an empty line the profile's lines (rows8-22 proferr). Control-C and `a` (Example 6) end a profiled loop, but the profile's lines come only after the key is pressed once more (no priorities, as row 3), and a profiled loop on another node never answers after the key (that PE reads no messages while in one long goal; rows8-22 profint). The data goes to the Listener's pool for ParaGraph, which does not run here (`paragraph` stops the run, `native_full_support.md` row 47) |
 | `G@priority($,-1).`, `G@relative_priority(50).` typed at the Listener | **stops the run**: `Unimplemented enqueue_goal_with_priority ... 2 arguments` (lis_prio, lis_prio2). In compiled code `@priority` works: nq13 uses it |
 | `exit.` | back to `Shell>>` |
 
@@ -513,12 +513,13 @@ Control, Report)`, with `predicate_to_code(module#M, P, A, Code)` and
   Next}` ending in `[]`; reductions are Dequeues - Suspends. A waiting
   body built-in shows as `{Module, Offset, N, 0, Next}`. `profile` is
   answered `profiling_rejected` on an ordinary shoen, after
-  `terminated`, while a `profile` is still being answered, or on a
-  profiling shoen made inside another one. Example (`proftest:p1`):
+  `terminated`, while a `profile` is still being answered (p5), or on
+  a profiling shoen made inside another one (rows8-22 profnest). Example (`proftest:p1`):
   `info({0,0},0,0,[{cnt/ 2,1,0},{c/ 3,1001,0}]),terminated,profiling_rejected`.
   `proftest:p4` shows node 1 answering a `profile` (`info({1,0},1,0,...)`).
-  OURS: the counts of an ordinary shoen nested in a profiling shoen
-  are given with Depth = the shoens between; such a nested shoen's
+  The goals of an ordinary shoen inside a profiling one count at
+  Depth 1 (one more per level; profnest: `c/ 3` at Depth 1). OURS:
+  they are counted in the profiling shoen's tables; such a nested shoen's
   goals on another PE report only at their end (Type 0). A count past
   16#7FFFFFFF (Type 2) is not modelled.
 - A call to an undefined module (compiled with `!link_error warning`)
