@@ -62,7 +62,7 @@ A card file is text, one card a line; `B JOB,NAME` and the other control cards
 are laid out and punched as MCP takes them, and `*FILE` includes a deck. A
 `.strap` file is assembled by the host STRAP II and goes in as punched (its
 TYPE card included); `.bin` is binary cards, 15 words each. `run_job.py -h`
-has the rest: `--tape REEL=FILE` for a data reel, `--punch FILE`, `--outpt
+has the rest: `--tape REEL=FILE` for a data reel (written, NOT YET TRIED), `--punch FILE`, `--outpt
 FILE`, `--areas FILE` for more type areas on the system tape (a compiler, a
 library), `--bss` for the reconstructed BSS processor's.
 
