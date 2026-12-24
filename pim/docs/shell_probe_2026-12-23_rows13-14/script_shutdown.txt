@@ -1,0 +1,13 @@
+<wait Shell>> 120>
+shutdown
+<wait Really 60>
+no
+<sleep 3>
+cn
+<wait Number 60>
+shutdown
+<wait Really 60>
+maybe
+<wait Enter yes or no 60>
+yes
+<wait-exit 120>

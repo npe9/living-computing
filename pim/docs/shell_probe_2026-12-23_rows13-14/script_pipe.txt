@@ -1,0 +1,17 @@
+<wait Shell>> 120>
+grep(":-") <= file("where.kl1") | lc
+<wait EXCEPTION WAS OCCURRED 120>
+<sleep 2>
+<^C>
+<wait Shell>> 60>
+<sleep 2>
+status
+<wait stopped 60>
+<kill-stopped>
+<wait aborted 60>
+grep(":-") <= file("where.kl1") | lc => window("out")
+<wait Line = 60>
+<sleep 2>
+cn
+<wait Number 60>
+quit

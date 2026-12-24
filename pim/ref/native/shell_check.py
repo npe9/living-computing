@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shell_check.py: rows 3 and 4 of docs/native_full_support.md, checked
+"""shell_check.py: rows 3, 4, 13, 14, 23, 45 of docs/native_full_support.md, checked
 at PIMOS's console (demo.py --shell) on ref/native.
 
 Usage (from pim/):
@@ -12,7 +12,9 @@ to the session's process group, as a terminal sends it), '<sleep S>' a
 pause, '<wait TEXT S>' a wait (at most S seconds) until TEXT shows in
 the session's output.  The checks are TEXTs that must appear in the
 output in order; a check '!TEXT' means TEXT must not show between the
-checks either side of it.  '<kill-stopped>' types `kill N`, N the job
+checks either side of it.  '<wait-exit S>' waits (at most S seconds)
+for the session to end by itself, stdin still open; a case with an exit
+status (third element) must end so, with that status.  '<kill-stopped>' types `kill N`, N the job
 `status` last listed as stopped.  --out DIR keeps each session's script, output and
 stderr (DIR/script_NAME.txt, out_NAME.txt, err_NAME.txt).  Prints one
 line per case and exits non-zero if any failed.
@@ -39,6 +41,15 @@ Cases:
         e-shell.tex 320-322), `status` shows it, `kill N` ends it (a
         second `status` lists no stopped job), and the shell answers
         `cn` (row 3).
+  pipe  at Shell>>: the primer's `grep(":-") <= file(F) | lc` prints no
+        count and the system console shows `EXCEPTION WAS OCCURRED in
+        PIMOS` (row 13, HELD behaviour: kernel/stdio/stdhdl.kl1 299-305,
+        std.kl1 281-296); Control-C, `status` (stopped), `kill N`
+        (aborted); then the `=> window("out")` form counts 22.
+  shutdown  at Shell>>: `shutdown`, `no` goes back (`cn` answers);
+        `shutdown`, `maybe` asks again; `yes` writes Shutdown started ..
+        PIMOS END******** on the system console and the session ends by
+        itself with status 0 on the FEP's {-1, 80} (row 14).
 
 Injections, OBSERVED (2026-12-23, N = 4; each planted, the check run,
 the patch reversed and the file compared with its copy):
@@ -194,7 +205,8 @@ CASES = {
     # aborts it, and the manual's form with `=> window("out")` counts
     # where.kl1's 22 lines holding ":-" (DERIVED: grep -c of the file)
     'pipe': (['<wait Shell>> 120>',
-              'grep(":-") <= file("where.kl1") | lc', '<sleep 8>',
+              'grep(":-") <= file("where.kl1") | lc',
+              '<wait EXCEPTION WAS OCCURRED 120>', '<sleep 2>',
               '<^C>', '<wait Shell>> 60>', '<sleep 2>',
               'status', '<wait stopped 60>',
               '<kill-stopped>', '<wait aborted 60>',
@@ -214,8 +226,11 @@ CASES = {
     # answer is asked again, `yes` ends PIMOS: the system console's
     # lines (display_console, HELD: kernel/init/init.kl1 313,
     # server/login/init/usersvman.kl1 195, bios/boot/bios.kl1 144-147,
-    # 166-167; e-sysman.tex 136-145) and the session ends by itself
-    # with exit status 0 (<wait-exit>, before stdin is closed)
+    # 166-167; e-sysman.tex 136-145), then the FEP link's {-1, 80}
+    # (bios/fep_module/scsi_fep.kl1 232-235), on which demo.py ends the
+    # session by itself with exit status 0 (<wait-exit>, before stdin
+    # is closed).  The manual prints `login Server End` where the held
+    # 3.6 writes `User Server End`
     'shutdown': (['<wait Shell>> 120>',
                   'shutdown', '<wait Really 60>',
                   'no', '<sleep 3>',

@@ -10,7 +10,9 @@ answers printed; one command, the System kept in the server.
     pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
-        for you and nothing is judged (--file: served as HOME>my.kl1)
+        for you and nothing is judged (--file: served as HOME>my.kl1);
+        PIMOS's system console shows as `PEnn console>` lines, and
+        `shutdown`, `yes` ends the session with status 0
     pypy3 ref/native/demo.py LINK.pkl --table [--n 1,2,4,8,12,16] [--reps 3]
           [--table-goals nq13,nq14] [--mgtp-runs 5] [--json OUT]
         the S5 table: one fresh demo process per (rep, N), one at a
@@ -483,16 +485,19 @@ def shell(blob, loaded, n, quota, heap, det):
         flush_out()
         cl = console_lines(r, d.s.pes[0].im)
         # PIMOS has ended (row 14): HELD, after `shutdown` and `yes`
-        # (server/user/shutdown_b.kl1 raises shut_down) the top task is
-        # aborted (kernel/init/init.kl1 312-316), the BIOS's report
-        # stream closes and bios_monitor's last clause writes
-        # "PIMOS END********" (bios/boot/bios.kl1 166-170); the reboot
-        # question that follows goes to the BIOS console device, a
-        # stub that answers abnormal (bios/boot/console.kl1), so
-        # check_reboot0 ends the BIOS and nothing is left.  OURS: that
-        # line on the console with the run gone dry ends the session,
-        # exit status 0
-        if any(x.endswith(' PIMOS END********') for x in cl) and st.startswith('nothing left'):
+        # (server/user/shutdown_b.kl1 72-73, 91-92 raise shut_down) the
+        # top tasks are aborted (kernel/init/init.kl1 312-316), the
+        # servers close their FEP devices ({Id, 60}, {Id, 70}), the
+        # BIOS's report stream closes and bios_monitor's last clause
+        # writes "PIMOS END********" (bios/boot/bios.kl1 166-170); the
+        # reboot question after it goes to the BIOS console device, a
+        # stub answering abnormal (bios/boot/console.kl1 5-27,
+        # bios.kl1 182-200), so the BIOS's streams close too and the
+        # FEP link's sender sends {-1, 80}, fep#terminate
+        # (bios/fep_module/scsi_fep.kl1 232-235; ref/pimm/fep.py notes
+        # it as Fep.terminated).  OURS: that packet received with the
+        # run gone dry ends the session, exit status 0
+        if getattr(d.dev, 'terminated', False) and st.startswith('nothing left'):
             ended[0] = True
         if cl:
             put(('' if last[0] == '\n' else '\n') + '\n'.join(cl) + '\n')
@@ -551,6 +556,9 @@ def shell(blob, loaded, n, quota, heap, det):
             if not show([]):
                 sys.stderr.write('    [the run stopped; quitting]\n')
                 return 1
+            if ended[0]:
+                sys.stderr.write('    [PIMOS has ended (shutdown); the session ends]\n')
+                return 0
             continue
         except KeyboardInterrupt:
             return 130
