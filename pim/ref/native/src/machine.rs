@@ -550,8 +550,17 @@ impl Machine {
             return Ok(());
         }
         if k == STRG {
-            if a.v != b.v {
-                return unimpl("unify of two string objects");
+            // two string objects: equal when their element size and
+            // elements are, else a unification failure (HELD-SOURCE,
+            // VPIM interpreter/klb_unify_bound.psl.c 286-291,
+            // f_IfStringEqual; functions/f_reduce_string_ope.psl.c
+            // 199-215 f_CompareString_Sub: descriptor, then the words).
+            // Refused before (2026-12-24, native_full_support row 50:
+            // change_password compares the new password with its
+            // retyping, server/user/pass_body.kl1 113).  ref/pimm/pimm.py
+            // still refuses
+            if a.v != b.v && self.string(a)? != self.string(b)? {
+                return Err(unify_fail(format!("unify {} {}", a.repr(), b.repr()), a, b));
             }
             return Ok(());
         }
