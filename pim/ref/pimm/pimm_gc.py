@@ -470,6 +470,11 @@ class Collector:
             else:
                 p += 1
 
+    def goal_roots(self):
+        """Goal lists a subclass adds (a PE's other ready entries,
+        pimm_pe.py), copied right after the ready queue, as ref/native's
+        gc.rs copies them."""
+
     def more_roots(self):
         """Roots a subclass adds (a PE's export table), copied before the
         scan."""
@@ -483,6 +488,7 @@ class Collector:
         # the roots
         rq, mq, mwh = self.goals(m.rq), self.goals(m.mq), self.goals(m.mwh)
         mwt = self.goal(m.mwt) if m.mwt else 0
+        self.goal_roots()
         self.counts['mq'], self.counts['mwh'] = int(mq != 0), int(mwh != 0)
         alarm = self.word(m.alarm_var) if m.alarm_var is not None else None
         self.counts['alarm'] = int(alarm is not None)

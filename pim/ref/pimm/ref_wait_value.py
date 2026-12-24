@@ -52,7 +52,10 @@ words: C is the goal's first cell; M, K, H are {MOD, C}, {COD, C},
 Then, its own goal (lockstep_prio.py's shape): get_heap_size 2, 3;
 get_value 2, 0; get_value 3, 1; proceed.  Size must be (MEMORY_CELLS -
 HEAP) // 2, Used more than 0 and less than Size, the same on both
-models, and the multi-PE model's heap_log must hold that answer.
+models (since 2026-12-24 one cell more on the PE: its goal record's
+priority cell, pimm_pe.py "The scheduler"; the same under
+PE_NATIVE_INJECT=no_prio), and the multi-PE model's heap_log must hold
+that answer.
 
 Observed fault injections (each into a private copy of pimm.py, this
 script run on it, 2026-11-27; the failures listed are all of them, the
@@ -253,15 +256,20 @@ def main():
         b, h, n = check(name, make)
         bad += b
         heaps.append(h)
-    if heaps[0] != heaps[1]:
-        bad.append(('get_heap_size differs', heaps))
+    # pimm_pe.py's scheduler (2026-12-24, rows 9, 20, 21): a PE's goal
+    # record has a priority cell after its arguments, so the one record
+    # made before get_heap_size is one cell more there (none under
+    # PE_NATIVE_INJECT=no_prio)
+    extra = 0 if 'no_prio' in pimm_pe.sched_inject() else 1
+    if heaps[0] is None or heaps[1] != (heaps[0][0], heaps[0][1] + extra):
+        bad.append(('get_heap_size differs', heaps, 'the PE one cell more' if extra else ''))
     if bad:
         print('ref wait value: FAIL %d: %r' % (len(bad), bad))
         return 1
     print('ref wait value: PASS (wait_value on modules, codes and shoen handles on pimm.py '
           'and pimm_pe.py: %d answers each as worked by hand (two of them a goal still waiting, '
-          'then going on when bound), an extended float refused on both; get_heap_size Size %d, Used %d on both)'
-          % (n, heaps[0][0], heaps[0][1]))
+          'then going on when bound), an extended float refused on both; get_heap_size Size %d, Used %d and %d)'
+          % (n, heaps[0][0], heaps[0][1], heaps[1][1]))
     return 0
 
 

@@ -323,14 +323,60 @@ candidates as they come (`ref/pimm/m6_mgtpn.py` "PINS"). Only `unsat`
 is fixed by KL1. The 6-thread runs counted about 1.8 times PIM/m's
 printed reductions (median), in about a quarter of its printed time.
 
-## The deterministic mode after rows 9, 20, 21 (2026-12-23)
+## The deterministic mode after rows 9, 20, 21 (2026-12-23, ported 2026-12-24)
 
-With `src/sched.rs` on, M5, M6 and S0 no longer meet pimm_pe.py's pins
-(the schedule moves: instruction and reduction counts only; every
-answer and window the same); with
-`PE_NATIVE_INJECT=no_prio,no_consume,no_bell` they PASS as below.
-Figures in `ref/native/README.md` "The rungs and pins with rows 9, 20,
-21". m1-m4 `--diff` stay IDENTICAL.
+With `src/sched.rs` on, M5, M6 and S0 no longer met pimm_pe.py's pins
+(2026-12-23; with `PE_NATIVE_INJECT=no_prio,no_consume,no_bell` they
+PASSED). On 2026-12-24 the rules were ported to `ref/pimm/pimm_pe.py`
+("The scheduler"; `PE_NATIVE_INJECT=no_prio,no_consume` turns them off
+there too) and the rungs re-run on it and re-pinned (pypy3, M5's slim
+machine `pimos36-slim-c05ec9cb.pkl`), MEASURED:
+- m1-m4 `m_native.py --diff`: IDENTICAL (21, 54, 38, 82 lines), the
+  rules on in both.
+- M5: `PASS (12 runs)` on both. The pin moved is System(1) to the
+  prompt: 8,558,059 -> 8,566,165 instructions (SYS1_PROMPT, with 119
+  FEP messages: the same requests as pimm.Machine's in another order,
+  one clock answer a tick later). pimm.Machine's boot (PROMPT) is
+  unchanged, and System(1) under `no_prio,no_consume` still equals it
+  exactly (checked). The app runs' instructions are printed, not
+  pinned: e.g. sample9 N=4 quota 1,000,000 PE 0 10,136,571 (was
+  10,129,873), qsort N=4 10,488,657 (was 10,481,956). Native's stdout
+  is pimm_pe.py's but the seconds and the Python run's own `fep:` line.
+- M6: `PASS (8 runs)` on both, Ncalc unchanged everywhere; two pins
+  moved: (6, 1, 5, quota 1) 1,615,889 -> 1,442,959 reductions, (5, 0,
+  4, quota 1) 1,278,064 -> 1,278,066.
+- S0 (`docs/s0_nq_results.json`, all 19 runs re-pinned; native
+  `m_native.py s0_nq --run --prog nq8 --prog nq12 --prog nq13`: `PASS
+  (18 runs)`, every recorded field equal to pimm_pe.py's, windows,
+  paths and messages too). The answers are unchanged (92, 14200,
+  73712, 365596); every instruction and reduction count on PE 0 moved
+  (e.g. nq8 4 PEs quota 1,000,000 PE 0 15,368 -> 15,386 reductions;
+  nq14 4 PEs quota 1,000,000, re-run on pimm_pe.py only, 1,804 s: PE 0
+  238,362,953 -> 238,363,226 reductions, 3,972,426,279 -> 3,972,431,033
+  instructions, the Listener's 968,818,695 unchanged), the other PEs'
+  did not; the Listener's reductions are now the same
+  in every run of a program (39,938, 25,753,118, 153,117,246; they were
+  39,938-39,939, 25,753,118-25,753,119, 153,117,247-153,117,248). The
+  windows changed in two numbers: those reductions, and the msec line
+  (nq12 on 1 PE `4 msec` -> `62790 msec`). Which rule moves them,
+  MEASURED (nq8 and nq12, all 12 runs): under
+  `PE_NATIVE_INJECT=no_prio,no_consume` every recorded field, windows
+  included, equals the old pins; nq8 on 1 PE under `no_prio` alone
+  equals the old pins, under `no_consume` alone the new ones: the
+  priorities (row 9) move them, the slit check does not. Why
+  (INFERENCE, not traced): with the priorities the Listener's goals
+  read the timer before the query runs and after it, where the LIFO
+  queue ran the query first; the clock counts instructions, so this
+  msec is the model's, not PIM/m's. nq13's runs no longer take
+  the path `resource_low again after allow_resource_report` (the rule
+  applies only under `no_prio`).
+- `ref/pimm/s5_far.py`: PASS (the answer with the rules; the S5 arm
+  reached under `no_consume`); `--inject old` caught (2 FAIL lines, the
+  no_consume run's), as native's far_no_consume step.
+- `ref/pimm/sched_pe.py` (new): demo.py's sched goals r21, r20, r20far,
+  r9, r9low on 2 and 4 PEs of pimm_pe.py: PASS; native's System prints
+  the same; injections `no_consume` (r21) and `no_prio` (r20, r9, r9low,
+  the stop) the same on both.
 
 ## The deterministic mode after S5 (re-checked 2026-12-10)
 
