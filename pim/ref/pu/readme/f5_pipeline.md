@@ -133,6 +133,9 @@ the CU's 9 caught as before; `fama3_row_off`, `cu_timing_only`,
 `cu_i_stale_kept`, `cu_i_stale`, `cu_stack_part_off` and the control `none`
 equal on all 52, as expected. Log: the run's output, summarised here.
 
+`pipe_d_snoop_off` over the whole boot (`--whole`, 230 stretches, 7,645 s,
+2026-12-22): NOT caught, as the CU's 0 I lines dropped by D writes predicts.
+
 ## Open
 
 - R and S overlap with E (the rf_lock evidence, row 16): the boundary's
