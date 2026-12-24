@@ -1,6 +1,7 @@
 //! pimnative: a native KL1-B emulator for PIM/m, one PE, ported from
 //! ref/pimm/pimm.py (ref/native/README.md).
 
+pub mod clock;
 pub mod device;
 pub mod float;
 pub mod gc;

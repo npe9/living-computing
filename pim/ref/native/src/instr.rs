@@ -1499,7 +1499,10 @@ fn change_element_size(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: 
     m.builtin("change_element_size", &[x, y, z], &[], None, |m, v| {
         let (size, elems) = m.need_string(v[0])?;
         let new = m.need_int(v[1])?;
-        if !matches!(new, 8 | 16 | 32) {
+        // 1, 8, 16 or 32 (HELD-SOURCE VPIM klb_body_blt_struct.psl.c
+        // 3569-3577: any other integer is an exception); 1 is what
+        // bignum:shift_right asks for (the clock's day count, row 11)
+        if !matches!(new, 1 | 8 | 16 | 32) {
             return blt_exc(EXC_RANGE_OVERFLOW, BltPos::At(2), format!("change_element_size to {}", new));
         }
         let new = new as u32;
@@ -2792,6 +2795,49 @@ fn code_to_predicate(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32
     Ok(Next::Jump(pc + 2))
 }
 
+/// module_offset_to_code(Mod, Offset, ^Code), 22:f5 r_r_r (row 43,
+/// the Listener's `Module!Local`, modutil.kl1 local_predicate: Offset
+/// = Q + 5, the code of the local predicate whose name is element Q).
+/// HELD-SOURCE VPIM interpreter/klb_body_blt_cont.psl.c 782-842 and
+/// structures/str_code.psl.c 1129-1157 s_GetCodeFromModuleOffset: an
+/// offset past the module or inside its GC area is out_of_bounds at the
+/// second argument; else the code is module + offset, walked back to
+/// the first instruction of the predicate holding it (the revision of
+/// 1-Feb-1991).  In this layout element i is at module + 1 + i and a
+/// predicate's PREDH word sits 2 cells before its code (code_to_predicate
+/// below); VPIM's arguments are 0-origin, ours 1-origin (row 4).
+fn module_offset_to_code(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    m.builtin("module_offset_to_code", &[x, y, z], &[], None, |m, v| {
+        let (md, off) = (v[0], v[1]);
+        if md.t != MOD {
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), format!("built-in exception: module_offset_to_code({})", md.repr()));
+        }
+        if off.k() != INT {
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(2), format!("built-in exception: module_offset_to_code(_, {})", off.repr()));
+        }
+        let d = m.get(md.v);
+        if d.t != CDESC {
+            return unimpl(format!("module_offset_to_code: no descriptor at {:x}", md.v));
+        }
+        let size = (d.v & 0xffffff) as i64;
+        let gc = m.get(md.v + 1);
+        let gc = if gc.k() == INT { gc.v as i32 as i64 } else { 0 };
+        let o = off.v as i32 as i64;
+        if o > size || o <= gc {
+            return blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(2), format!("built-in exception: module_offset_to_code(_, {})", o));
+        }
+        let mut a = md.v + o as u32;
+        while m.get(a - 2).t != PREDH {
+            if a - 2 <= md.v + 1 {
+                return unimpl(format!("module_offset_to_code: no predicate before {}", o));
+            }
+            a -= 1;
+        }
+        Ok(vec![w(COD, a)])
+    })?;
+    ok()
+}
+
 fn b_vector(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     m.builtin("b_vector", &[x, y, z], &[], None, |m, v| match m.vsize(v[0]) {
         None => blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), "built-in exception: vector"),
@@ -3293,6 +3339,7 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "supply_atom_number" => supply_atom_number,
         "hash" => hash,
         "code_to_predicate" => code_to_predicate,
+        "module_offset_to_code" => module_offset_to_code,
         "b_vector" => b_vector,
         "b_vector_element" => b_vector_element,
         "set_string_element" => set_string_element,
