@@ -16782,6 +16782,7 @@ run "strap_asm: a decimal-mode DD is decimal (C28-6129 printed p.15)" ./run_prog
     "DS4:1013=0x1238000000000000" "BU_control:1014=0x000C000000000000"
 run "strap_asm and STRAP II agree on a D/DU DD (C28-6129 printed pp.15, 29-30)" python3 check_dd_decimal_mode.py
 run "strap_asm and STRAP II agree on a B/BU DD: B's sign byte, BU's ignored sign (C28-6129 printed pp.15, 27, 29)" python3 check_dd_binary_mode.py
+run "strap_asm and STRAP II agree on S on a D/DU DD and a radix on DD(N) (C28-6129 printed pp.27, 30; C22-6729 pp.98, 108-109)" python3 check_dd_s_suffix_radix_n.py
 # The same deck through the host STRAP II: the rule's own values.
 run "host STRAP II: a decimal-mode DD is decimal" ./run_program.sh ../decks/repro_dd_decimal_mode.strap StretchReproDdDec2Tb "ASM=strap2" "PC=2000" \
     "DU8:1010=0x0102000000000000" "DU4:1011=0x1234000000000000" "DUE:1012=0x0000000102050000" \

@@ -17,7 +17,7 @@ from .optable import ENTRIES, lookup, dds13, dds_parts, DEFAULT_BS, MODE_NAME
 from .symtab import KIND_LABEL, KIND_SYN, KIND_UNDEF, KIND_SPECIAL, FUNCTION
 from .unit import *             # noqa: F401,F403
 from .value import V, F_UNDEF, F_QUEST, F_MULTI, F_PSEUDO, F_CONTAG
-from .dnum import final, load_entry, DnumError
+from .dnum import final, load_entry, DnumError, NotPrinted
 from .punch import Punch, PunchError
 
 ABS_START = 0o41 * 64           # p.33: 41 octal, or 0 in PUNREL mode
@@ -1438,6 +1438,8 @@ class Pass2:
                 self.image.deposit(pos, fl, final(mode, fl, bs, num, fn, sbits or None, xexp))
             except DnumError as err:
                 self.msg.add(err.number, str(err), unit)
+            except NotPrinted as err:
+                self.punch.unwritten = self.punch.unwritten or str(err)
             for bit, value in every + gps:
                 self.image.or_into(pos, bit + 1, value)
             pos += fl
