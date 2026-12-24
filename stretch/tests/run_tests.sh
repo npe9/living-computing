@@ -2994,10 +2994,11 @@ run "DF APPLIES TO EVERY FETCH-TYPE VFL OPERATION (printed p.32, p.45 item 20)" 
 # (A9CLASS): 69 I-box level(s) loaded; a drain or the halt waited 4 clock(s)
 # behind I-box levels only (class 2); a due interruption waited 2 clock(s)
 # behind them (class 2).
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "A BRANCH TO AN INVALID ADDRESS IS A NO OPERATION, AD (printed p.21, p.39, p.52)" ./run_program.sh ../decks/branch_invalid_address.strap StretchBrInvTb \
-    "PC=4387" \
-    "CYCLES=1638+-0" \
-    "MEMREADS=169" \
+    "PC=4392" \
+    "CYCLES=1735+-0" \
+    "MEMREADS=178" \
     "RESAD:3136=0xef87000000000000" "RESFT:3137=0xffff800000000000" \
     "RESX:3138=0x0601000000000000" "RX3:3139=0x400000140000" \
     "RX4:3140=0x800000000000" "RX5:3141=0x400000040c04" "RSIC:3142=0" \
@@ -13652,8 +13653,9 @@ run "IBOX-4 routine 1244: RNX's refill-address NOP gate (jb_ax4b PDF pp.90-98)" 
 run "IBOX-4 routine 1244 TEST 4, RUN: RNX no-ops for old and new names 1-31" ./run_program.sh ../decks/ibox4_rnx_run.strap StretchIbox4RnxRunTb PC=1410 STEPS=2000000 CYCLES=109428+-0
 run "IBOX-4 routine 1246: TRANSMIT and SWAP (jb_ax4b PDF pp.99-100, 112-113)" python3 verify_ax4b_1246_transmit_swap_listing.py
 run "IBOX-4 routine 1246 TEST 2A/2B: the forward-backward and direct-immediate modifiers (jb_ax4b PDF pp.109-111)" python3 verify_ax4b_1246_modifiers_listing.py
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "EXIC: the pseudo-instruction counter, and the step sized by the subject's length" ./run_program.sh ../decks/exic_subject.strap StretchExicSubjTb \
-    "PC=6223" \
+    "PC=6225" \
     "PSICA:3264=0x320280003302800" "PSICB:3265=0x320c80003306800" \
     "PSICC:3266=0x32168000330a800" "PSICD1:3267=0x32228000330e800" \
     "PSICD2:3268=0x322880003312800" "PSICE:3269=0x323280003316800" \
@@ -13756,8 +13758,9 @@ run "EX: the subject is fetched and executed, control returns after the EXECUTE"
 # NONE survived.  Each was applied by a substitution that exits with
 # ABORT unless its anchor occurs exactly once, printing the diff first.
 
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "EXIC: the two address restrictions, and the Data Store alarm on its own effective address" ./run_program.sh ../decks/exic_addr.strap StretchExicAddrTb \
-    "PC=7223" \
+    "PC=7231" \
     "RESA:3842=0x390080003901000" "RESA2:3843=0x29cbb829c" "RESC:3844=0x29cbb829c" \
     "PSICA_X0:16=0x390200000000000" "X15:31=0x3c0421000000000" \
     "PSICB:3713=0x7c8000007d000" "PSICC:3714=0x8280000081000" \
@@ -13831,8 +13834,9 @@ run "EX: the EXE indicator, and the whole subject operation suppressed" ./run_pr
 # enable change back above the guard leaves the machine ENABLED after a
 # subject BE, and the program catches it via DF.
 
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "EX: the EXE rule over a BRANCH ON INDICATOR subject, including its clear" ./run_program.sh ../decks/ex_exe_bind.strap StretchExBindTb \
-    "PC=7697"
+    "PC=7701"
 # THIS PROGRAM EXISTS TO PIN AN INFERENCE SO A LATER DECK ROW CAN
 # CONTRADICT IT VISIBLY.  p.49's list of suppressed actions ends "and
 # so on" and does NOT name a branch-on-indicator's trailing-Z CLEAR.
@@ -13846,6 +13850,61 @@ run "EX: the EXE rule over a BRANCH ON INDICATOR subject, including its clear" .
 # suppresses the branch but merges o.ind, so the clear lands, and the
 # program halts.  If p.92 is ever transcribed and disagrees, this is
 # the test that will fail rather than a comment nobody reads.
+
+# >>> THE REST OF THE INTERRUPT AND EXECUTE RULES, 2026-12-24
+# (docs/fidelity_plan.md A13).  Pages are the Reference Manual's, printed
+# (PDF).  Every expected value was derived before the run except CYCLES and
+# MEMREADS, which are MODEL. <<<
+#
+# USA ends an EX or EXIC at 1 ms (p.45 item 17, PDF 48).
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   USA never ends an EX / EXIC      -> no halt (step cap); x8-x11, psi2, save1-4
+#   the limit at 20 clocks, not 3334 -> CYCLES 720, MEMREADS 52
+#   the end of an execution operation gives no interruption while disabled
+#     (p.50's second exception off)  -> no halt; x8-x11, psi2, save1-4
+run "EX/EXIC: AN ENDLESS CHAIN ENDS AT 1 MS WITH USA (Ref. Man. p.45 item 17)" ./run_program.sh ../decks/ex_usa.strap StretchExUsaTb \
+    "PC=4250" "CYCLES=10644+-0" "MEMREADS=1155" \
+    "x8:24=0x400000000000" "x9:25=0x400000000000" "x10:26=0x1c00000000000" "x11:27=0x400000000000" \
+    "psi2:3332=0x342400000000000" "save1:3328=1" "save2:3329=1" "save3:3330=1" "save4:3331=0"
+
+# p.50's two exceptions while the system is disabled (PDF 53).
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   exception 1 off (monitored only when enabled) -> rn / rr / ri 1-5, savei,
+#     psi4, psip, x8, x9, CYCLES, MEMREADS, PC (case 2 onwards never reached)
+#   exception 2 off      -> no halt in case 1; every record, savei, psi4,
+#     psip, x8, x9, CYCLES, MEMREADS, PC
+#   the boundary's flag never taken down -> the same set, no halt
+#   a first-level counter monitored too  -> no halt; rn 4-, rr and ri of every
+#     record, ... (the EXIC at PSIP interrupts, and the handler runs away)
+#   an EX subject's IF not stopped before the fetch -> MEMREADS 146 alone
+#     (execute() suppresses it all the same, one fetch later)
+run "EX/EXIC WHILE DISABLED: MONITORED, AND INTERRUPTIBLE AT THE END (Ref. Man. p.50)" ./run_program.sh ../decks/exec_op_disabled.strap StretchExDisTb \
+    "PC=4283" "CYCLES=2448+-0" "MEMREADS=145" \
+    "rn0:3344=0x5400000000000" "rr0:3356=0x212400000000000" "ri0:3368=0x9000" \
+    "rn1:3345=0x5000000000000" "rr1:3357=0x212c00000000000" "ri1:3369=0x9000" \
+    "rn2:3346=0x4c00000000000" "rr2:3358=0x213400000000000" "ri2:3370=0x9000" \
+    "rn3:3347=0x4c00000000000" "rr3:3359=0x213c00000000000" "ri3:3371=0x9000" \
+    "rn4:3348=0xa400000000000" "rr4:3360=0x216400000000000" "ri4:3372=0x209020" \
+    "rn5:3349=0xa800000000000" "rr5:3361=0x217200000000000" "ri5:3373=0x9020" \
+    "rn6:3350=0x0" "rr6:3362=0x0" "ri6:3374=0x0" \
+    "rn7:3351=0x0" "rr7:3363=0x0" "ri7:3375=0x0" \
+    "rn8:3352=0x0" "rr8:3364=0x0" "ri8:3376=0x0" \
+    "rn9:3353=0x0" "rr9:3365=0x0" "ri9:3377=0x0" \
+    "rn10:3354=0x0" "rr10:3366=0x0" "ri10:3378=0x0" \
+    "rn11:3355=0x0" "rr11:3367=0x0" "ri11:3379=0x0" \
+    "savei:3329=0x9020" "psi4:3330=0x350a00000000000" "psip:3458=0x352280003521000" "psiq:3459=0x352080003521000" \
+    "protd:3457=5" "x8:24=0x400000000000" "x9:25=0x400000000000" "x10:26=0"
+
+# IBM's own test of the same two exceptions, its rows unchanged (routine
+# 1262 TEST 1CA, 1CB, 2CA, 2CB).  A failing test halts at PC 1416.
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   exception 1 off      -> sen, CYCLES, MEMREADS, PC 1416 (1CB's error exit)
+#   exception 2 off      -> no halt in 1CA; CYCLES, MEMREADS, PC
+#   an EXIC subject's IF does not stop it -> sen, CYCLES, PC 1416 (2CB)
+#   an EX subject's IF not stopped before the fetch -> MEMREADS 92 alone
+#   a first-level counter monitored too  -> CYCLES 1244, MEMREADS 89
+run "I-Box 5 routine 1262 TEST 1C and 2C RUN: p.50's two exceptions (jb_ax5b PDF pp.92, 103)" ./run_program.sh ../decks/ax5b_162_test_c_run.strap StretchAx5b162CTb \
+    "PC=20514" "CYCLES=1238+-0" "MEMREADS=91" "sen:712=0"
 
 # A Class S alert during a subject; p.51 item d; IF beside EXE (pp.50-53,
 # PDF 53-56).

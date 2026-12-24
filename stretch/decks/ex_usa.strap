@@ -1,0 +1,69 @@
+! INDICATOR USA ENDS AN EXECUTION OPERATION AFTER ONE MILLISECOND,
+! 2026-12-24 (docs/fidelity_plan.md A13; StretchExecute mkEBox.resume's
+! `stop`).
+!
+! THE PAGES.  Ref. Manual printed p.45 item 17 (PDF 48), Unended Sequence
+! of Addresses: "A LOAD VALUE EFFECTIVE, EXECUTE, or EXECUTE INDIRECT AND
+! COUNT operation has been in progress for longer than one millisecond ...
+! The operation is terminated wherever it may be and the program
+! proceeds."  Printed p.52 (PDF 55), Execution Suppressed item 3: "Any
+! pseudo-instruction counters referred to by EXIC instructions will have
+! been stepped."
+!
+! Entry 17 copies a one to MARKU and the program goes on at the stored
+! counter's instruction.  Cases 1 and 2 run DISABLED: printed p.50 (PDF 53),
+! "at the completion, termination, or suppression of an execution
+! operation, interruption is always permitted", and USA is permanently
+! masked on.
+! Case 1: EX,LOOP1 where LOOP1 is EX,LOOP1.  The program goes on after the
+!   EX (X8 1); SAVE1 = the mark, 1.
+! Case 2: EXIC,PSI2 whose subject is EX,LOOP1.  PSI2 = SUBJ2+.32: stepped;
+!   SAVE2 1.
+! Case 3: case 1 with the system enabled: SAVE3 1, X11 1.
+! Case 4: three EX levels and then LVI: far below a millisecond, X10 7 and
+!   no USA (SAVE4 0).
+! The observed injections are at the run line in tests/run_tests.sh.
+        SLC, (8)4100.0
+START   BD,  $+.32
+        LVI, $X13, SUBJ2
+        SVA, $X13, PSI2
+        LVI, $X13, TBL
+        SV,  $X13, $IA
+        EX,  LOOP1                   ! CASE 1
+        LVI, $X8, 1.0
+        TI,1, MARKU, SAVE1
+        Z,   MARKU
+        EXIC, PSI2                   ! CASE 2
+        LVI, $X9, 1.0
+        TI,1, MARKU, SAVE2
+        Z,   MARKU
+        BE,  $+.32
+        EX,  LOOP1                   ! CASE 3
+        LVI, $X11, 1.0
+        TI,1, MARKU, SAVE3
+        Z,   MARKU
+        BD,  $+.32
+        EX,  LEV1                    ! CASE 4
+        TI,1, MARKU, SAVE4
+        B,   PASS
+PASS    BEW, $
+        SLC, (8)6400.0
+SAVE1   DD, 0
+SAVE2   DD, 0
+SAVE3   DD, 0
+SAVE4   DD(BU,64), 9
+PSI2    DD, 0
+MARKU   DD, 0
+ONEU    DD(BU,64), 1
+        SLC, (8)6410.0
+LOOP1   EX,  LOOP1
+SUBJ2   EX,  LOOP1
+        SLC, (8)6411.0
+LEV1    EX,  LEV2
+LEV2    EX,  LEV3
+LEV3    LVI, $X10, 7.0
+        SLC, (8)6500.0
+TBL     DD, 0
+        SLC, (8)6521.0
+        TI,1, ONEU, MARKU            ! entry 17 = USA
+        END, START

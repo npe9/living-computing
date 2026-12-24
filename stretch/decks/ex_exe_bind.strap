@@ -88,7 +88,18 @@
 ! implemented.
 
         SLC, (8)7400.0
+! >>> 2026-12-24 (docs/fidelity_plan.md A13): p.50's SECOND EXCEPTION. <<<
+! Ref. Manual printed p.50 (PDF 53): with the system disabled, "at the
+! completion, termination, or suppression of an execution operation,
+! interruption is always permitted", by the highest-priority masked
+! indicator; AD, EXE and DS are permanently masked on.  So the second EX
+! takes the interruption and the indicator is off afterwards (printed
+! p.48).  The deck used to read the indicator itself, disabled, which no
+! 7030 would have shown; its table entry now copies a one to a mark word
+! and the deck reads the mark.
 START   BD,  $+.32                 ! disabled: see the header
+        LVI, $X13, TBL
+        SV,  $X13, $IA
         Z,   $IND                  ! XVZ (50) is settable; EXE (18) is not,
                                    !   and is off at reset
 !
@@ -97,12 +108,13 @@ START   BD,  $+.32                 ! disabled: see the header
         BB,  $XVZ, $               ! hang if XVZ came on anyway
         EX,  SUBJN                 ! subject "BXVZZ,WRONGN"
         BB,  $EXE, $               ! hang if EXE came on
+        BB,  MARKX.63, $           ! ... or interrupted
 !
 ! ---- B. the same subject word, condition MET ----------------------
         LX,  $X1, ZEROW            ! value zero -> XVZ on
         BZB, $XVZ, $               ! hang if XVZ did not come on
         EX,  SUBJN                 ! THE TEST: the condition is met now
-        BZB, $EXE, $               ! hang if EXE did not come on
+        BZB, MARKX.63, $           ! hang if EXE did not interrupt
         BZB, $XVZ, $               ! hang if the CLEAR was performed --
                                    !   the clause with no deck witness
         B,   PASS
@@ -118,4 +130,11 @@ WRONGN  B,   $
 ZEROW   XW,  0, 0, 0               ! value zero
         SLC, (8)7601.0
 ONEW    XW,  ZEROW, 0, 0           ! value = ZEROW's bit address, non-zero
+        SLC, (8)7610.0
+MARKX   DD(BU,64,8), 0             ! one after an EXE interruption
+ONEX    DD(BU,64,8), 1
+        SLC, (8)7700.0
+TBL     DD(BU,64,8), 0
+        SLC, (8)7722.0
+        TI,1, ONEX, MARKX          ! entry 18 = EXE
         END, START

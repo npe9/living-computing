@@ -379,6 +379,7 @@ module mkStretchCore(StretchCore);
   // Valid, and commitNext below makes the one decision -- branched, or
   // fell through -- in one place.
   Reg#(Maybe#(HWordAddr)) intPC <- mkReg(tagged Invalid);
+  Reg#(Bool) xSeen <- mkConfigReg(False);   // the note at xEnd
 
   // (The 1Y/2Y buffers and their IC controls: `ibuf`, StretchIBox.bsv.)
   // Restart requests (branch taken inside step(); setPC from outside)
@@ -1833,16 +1834,38 @@ module mkStretchCore(StretchCore);
                        && !ebox.busy();
   Bool armRemove   = armRemoveBase && !intWin && !intRecWanted;
 
+  // >>> THE END OF AN EXECUTION OPERATION WHILE DISABLED, 2026-12-24
+  // (execOpExceptions; Ref. Manual printed p.50, PDF 53). <<<  "At the
+  // completion, termination, or suppression of an execution operation,
+  // interruption is always permitted", and "further interruptions cannot
+  // occur until either the system is enabled or another execution
+  // operation is completed".  st.execOpOn is set at the operation's
+  // dispatch (mkEBox.start) and is still on when it, its transfer and its
+  // index write are done: that is the boundary (xEnd).  If no masked
+  // indicator is on, rl_exec_end takes the flag down and, but for the
+  // clock it holds rl_prepare while disabled, nothing happens.  If one is,
+  // rl_prepare waits for the interrupt latch (xSeen: one clock, so the
+  // latch has seen the operation's own indicators) and rl_interrupt takes
+  // that one interruption, the enable bit untouched.
+  Bool xEnd  = execOpExceptions && st.execOpOn() && !ebox.busy() && !busyXfer && !ixs.pending;
+  Bool xWant = xEnd && !st.irqEnabled() && (st.readIndicators() & st.readMask()) != 0;
+  Maybe#(Tuple2#(Bit#(6), WordAddr)) dueNow =
+    isValid(intDue) ? intDue : ((xWant && xSeen) ? st.interruptDueAny() : tagged Invalid);
   Bool armInterrupt = !armRecover && !busyXfer && !ixs.pending
                       && !resumeReady && !headReady && !intRecWanted
                       && !isValid(intPC)          // one instruction, then done
                       && la.count() == 0 && !ebox.busy() && pseq.remaining == 0
                       && ilevOwed == 0            // the instruction's levels all loaded (A9 step 5)
-                      && isValid(intDue);
-  Bool armPrepareBase = !armRecover && !busyXfer && !ixs.pending && !armIntRecover
+                      && isValid(dueNow);
+  Bool armPrepareSlot = !armRecover && !busyXfer && !ixs.pending && !armIntRecover
                      && !armStoreRetire
                      && (!resumeReady || yieldToPrepare) && (!headReady || (armRemoveBase && !armRemove))   // removal held by intWin only
                      && !armInterrupt;
+  // The end of an execution operation, disabled, holds rl_prepare (xEnd).
+  // The levels the operation still owes are loaded first (an EXIC's store
+  // levels, rl_ilev_extra): the interruption waits for them to drain.
+  Bool armExecHold = armPrepareSlot && xEnd && !st.irqEnabled() && !(ilevOwed != 0 && !laFull);
+  Bool armPrepareBase = armPrepareSlot && !armExecHold;
   // AN OWED I-BOX LEVEL (iboxMultiLevels, the note at iboxExtraLevels) is
   // loaded in rl_prepare's place: the I-box is still loading the
   // instruction it completed.  Needs a free slot; while there is none the
@@ -2169,7 +2192,7 @@ module mkStretchCore(StretchCore);
     haltedReg <= False;
   endrule
 
-  (* mutually_exclusive = "rl_recover, rl_io, rl_tail_write, rl_idx_write, rl_exec_resume, rl_au_remove, rl_prepare, rl_int_recover, rl_store_retire, rl_fetch_alert, rl_int_ebox" *)
+  (* mutually_exclusive = "rl_recover, rl_io, rl_tail_write, rl_idx_write, rl_exec_resume, rl_au_remove, rl_prepare, rl_int_recover, rl_store_retire, rl_fetch_alert, rl_int_ebox, rl_exec_hold" *)
   rule rl_recover (running && armRecover);
     // Wrong-way recovery (Perf. Char. p.3-23): undo the index
     // registers and index indicators the I-box changed ahead, take the
@@ -3025,8 +3048,25 @@ module mkStretchCore(StretchCore);
     end
   endrule
 
+  // The boundary's flags (xEnd's note).  Not an arm: it runs beside them.
+  rule rl_exec_end (running && xEnd);
+    if (xWant && !armInterrupt) xSeen <= True;
+    else begin
+      xSeen <= False;
+      st.execOpEnd;
+    end
+  endrule
+
+  // ... and, in rl_prepare's place, the clocks it is held: the
+  // instruction unit's and the units' times run on.
+  rule rl_exec_hold (running && armExecHold);
+    pseq.runOn;
+    eArm.send;
+    haltedReg <= False;
+  endrule
+
   rule rl_interrupt (running && armInterrupt);
-    let {n, eia} = validValue(intDue);
+    let {n, eia} = validValue(dueNow);
 
     // "After this leftmost indicator has been turned off" -- and only
     // that one: the rest of the masked set stays on and interrupts

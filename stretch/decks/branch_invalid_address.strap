@@ -269,10 +269,17 @@ A13     BADZ, $+.32                  ! AD off again (bits 0-19 are read-only to 
         BB1, RESAD+.14, $+1.0
 A14     BADZ, $+.32                  ! AD off again (bits 0-19 are read-only to BB)
 !
-! case 15: EX of "B, uninstalled": EXE and AD (p.52's example)
+! case 15: EX of "B, uninstalled": EXE and AD (p.52's example).
+! 2026-12-24 (docs/fidelity_plan.md A13): at the end of an execution
+! operation "interruption is always permitted", disabled or not (printed
+! p.50, PDF 53), for one indicator, the leftmost: AD.  So its entry marks
+! MARK bit 1 and turns AD off, and EXE stays on to be read here.
+        LVI, $X13, TBL
+        SV,  $X13, $IA
         EX,  EXSUB
         BB1, RESFT+.15, $+1.0
-        BZAD, A15
+        BZB, MARK+.1, A15
+        BBZ, MARK+.1, $+1.0
         BB1, RESAD+.15, $+1.0
 A15     BADZ, $+.32                  ! AD off again (bits 0-19 are read-only to BB)
         BZEXE, X15

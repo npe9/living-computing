@@ -70,6 +70,16 @@ interface StretchStorage;
   method Action readWordReqId(WordAddr a);
   method Bool operandBad();
 
+  // p.50's exceptions (StretchTypes execOpExceptions): addresses are
+  // monitored while the system is enabled OR an execution operation is in
+  // progress; and the interruption that is due whatever the enable bit
+  // says, for the end of one.
+  method Action execOpBegin();   // wins over execOpEnd in the same clock
+  method Action execOpEnd();
+  method Bool   execOpOn();
+  method Bool   monitoring();
+  method Maybe#(Tuple2#(Bit#(6), WordAddr)) interruptDueAny();
+
   // Instruction-fetch channels for the instruction unit's 1Y/2Y
   // buffers (y = 0 or 1): the same request/ready/response protocol as
   // the operand channel, independent of it, lower bus priority (above
@@ -433,6 +443,7 @@ module mkStretchStorage(StretchStorage);
   Vector#(4, Reg#(Maybe#(MemReq))) capSt <- replicateM(mkReg(tagged Invalid));
   RWire#(Tuple2#(Bit#(2), WordAddr)) capW <- mkRWire;
   RWire#(Bit#(2))  relW  <- mkRWire;
+  Reg#(Bool)       execOp <- mkConfigReg(False); // an execution operation is in progress (execOpExceptions)
   Reg#(Bool)       irqEn  <- mkConfigReg(False); // interrupt system: reset = disabled (ConfigReg: intDueCalc)
   Reg#(Maybe#(WordAddr)) recentStoreReg <- mkReg(tagged Invalid); // see recentStore()
   Reg#(Maybe#(Tuple2#(WordAddr, Word64))) fwdStoreReg <- mkReg(tagged Invalid); // see forwardedStore()
@@ -474,6 +485,7 @@ module mkStretchStorage(StretchStorage);
                                                         // reads it; with mkReg the smoke test's setup is G0004)
   // See the interruptDue() comment in the interface above.
   Reg#(Maybe#(Tuple2#(Bit#(6), WordAddr))) intDueReg <- mkReg(tagged Invalid);
+  Reg#(Maybe#(Tuple2#(Bit#(6), WordAddr))) intAnyReg <- mkReg(tagged Invalid);
   Reg#(Word64) maintenanceBits       <- mkReg(0); // addr 4
   // Word 4's two writers (see loadWord4 in the interface): the exchange's
   // IPL store keeps its word, a program store (writeWord) leaves 0.  Two
@@ -600,9 +612,18 @@ module mkStretchStorage(StretchStorage);
         n = fromInteger(63 - i);
       end
     WordAddr iar = interruptionAddress[63:46];
-    intDueReg <= (irqEn && found)
-                 ? tagged Valid tuple2(n, iar + zeroExtend(n))
-                 : tagged Invalid;
+    Maybe#(Tuple2#(Bit#(6), WordAddr)) any =
+      found ? tagged Valid tuple2(n, iar + zeroExtend(n)) : tagged Invalid;
+    intDueReg <= irqEn ? any : tagged Invalid;
+    intAnyReg <= any;
+  endrule
+
+  // The execution-operation flag (execOpExceptions): a new operation's
+  // start wins over the last one's end.
+  PulseWire  xopOn   <- mkPulseWire;
+  PulseWire  xopOff  <- mkPulseWire;
+  rule execOpCommit (xopOn || xopOff);
+    execOp <= xopOn;
   endrule
 
   // ---- WORD 1: THE INTERVAL TIMER AND THE TIME CLOCK ----------------
@@ -1314,6 +1335,15 @@ module mkStretchStorage(StretchStorage);
   endmethod
 
   method Bool irqEnabled() = irqEn;
+  method Action execOpBegin();
+    xopOn.send();
+  endmethod
+  method Action execOpEnd();
+    xopOff.send();
+  endmethod
+  method Bool execOpOn() = execOp;
+  method Bool monitoring() = irqEn || (execOpExceptions && execOp);
+  method Maybe#(Tuple2#(Bit#(6), WordAddr)) interruptDueAny() = intAnyReg;
   method Bool ioReportReady() =
     irqEn && (indicators & ioStatusMask) == 0;
   method Action ioStatus(Maybe#(Tuple2#(Bit#(5), Bit#(7))) r);

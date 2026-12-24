@@ -487,7 +487,7 @@ endfunction
 // crossing field and -- the CM gap closed 2026-11-17 -- the one word of
 // a one-word CM, which had been stored with no test at all.
 function Bool protViolates(StretchStorage st, WordAddr a) =
-  protViolatesEn(st, a, st.irqEnabled());
+  protViolatesEn(st, a, st.monitoring());
 
 // The same test against a GIVEN enable state rather than the current
 // one -- for BE/BEW/BD's own branch target, whose enable state is the
@@ -1557,7 +1557,9 @@ endfunction
 // EX's subject is never monitored (printed p.50).
 function Maybe#(Word64) subjectStops(StretchStorage st, HWordAddr sa, Bool exic, Word64 ind);
   WordAddr a = sa[18:1];
-  Bool prot  = a >= 32 && protAreaEn(st, a, st.irqEnabled());
+  // The subject's location is monitored even from the dispatch clock of a
+  // first-level operation, disabled or not (p.50's first exception).
+  Bool prot  = a >= 32 && protAreaEn(st, a, st.irqEnabled() || execOpExceptions);
   Bool ifOn  = maskedOn(st, ind_IF);
   Word64 wIF = setBit(ind, ind_IF, 1);
   if (!installed(a))
@@ -7874,7 +7876,9 @@ function ActionValue#(ExecDispatch)
     // Run on EVERY call including the ones that bail for an operand
     // read -- that call's `ind` is discarded and the resuming call
     // reaches this line again with the same `pc`.
-    if (!atIntAddr) ind = ifSignal(st, pc[18:1], ind);
+    // (In the enable state proper: `pc` is the main program's instruction,
+    // an EXECUTE's own location included, not part of p.50's exception.)
+    if (!atIntAddr && ifViolatesAfter(st, pc[18:1], st.irqEnabled())) ind = setBit(ind, ind_IF, 1);
 
     // THE SAME CLASS 1, FOR A SUBJECT INSTRUCTION'S OWN LOCATION.
     // `pc` above is the EXECUTE's location, deliberately (see
@@ -9564,6 +9568,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
     // the caller knows from having seen laBoxWaiting() first.  execute()
     // commits nothing on a bail, so a refused run has no effect.
     Bool beside = isValid(held);
+    if (!beside && isExecuteOp(di)) st.execOpBegin;
     let r <- execute(st, io, pc, len, di, pf, cnt, intIC, notSubject,
                      tagged Invalid);
     case (r) matches
