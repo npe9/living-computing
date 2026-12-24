@@ -1,0 +1,70 @@
+! PREPARATORY SHIFT GREATER THAN 48 with one operand in the N range and the
+! other in the XFN range.  docs/model_vs_manual.md, 2.
+! Reference Manual printed p.87, ADD: PSH is turned on "if one operand is a
+! value in the N range while the other operand is a value in the XFN range";
+! it is not turned on for two XFP or two XFN operands, or for an XFP operand
+! with an N or XFN one.  printed p.91, COMPARE: PSH is "set as in ADD".
+! printed p.89, ADD TO MEMORY, adds "and the algebraic difference of
+! exponents is greater than 48"; the operands here are 1025 apart, so both
+! wordings ask for it.  Each result word is PSH.
+!     R1  N + XFN   1      R4  XFN + XFN  0      R7  M+ N to XFN  1
+!     R2  XFN + N   1      R5  K N, XFN   1
+!     R3  XFP + N   0      R6  K XFP, N   0
+! FAILS ON THE BLUESPEC MODEL AND ON THE EMULATOR'S DEFAULT (which follows
+! it) AS OF 2026-12-24, passes with the emulator's --manual
+! except R5, which --manual does not implement yet.  NOT registered
+! in tests/run_tests.sh: it is the acceptance test for the fix.  The command
+! line is in docs/model_vs_manual.md.  Hand-written, not IBM's code; every
+! expected value is worked from the page quoted.
+        SLC, (8)4100.0
+START   Z,   $SB
+        L(U), N1
+        Z,   $IND
+        +(U), XN
+        L(BU,1), $PSH
+        ST(BU,64), R1
+        L(U), XN
+        Z,   $IND
+        +(U), N1
+        L(BU,1), $PSH
+        ST(BU,64), R2
+        L(U), XP
+        Z,   $IND
+        +(U), N1
+        L(BU,1), $PSH
+        ST(BU,64), R3
+        L(U), XN
+        Z,   $IND
+        +(U), XN
+        L(BU,1), $PSH
+        ST(BU,64), R4
+        L(U), N1
+        Z,   $IND
+        K(U), XN
+        L(BU,1), $PSH
+        ST(BU,64), R5
+        L(U), XP
+        Z,   $IND
+        K(U), N1
+        L(BU,1), $PSH
+        ST(BU,64), R6
+        L(U), N1
+        Z,   $IND
+        M+(U), WORK
+        L(BU,1), $PSH
+        ST(BU,64), R7
+PASS    BEW, $
+        SLC, (8)4200.0
+N1      DD(BU,64,8), (8)0000500000000000000000      ! 1.0
+XN      DD(BU,64,8), (8)1000300000000000000000      ! exponent -1024
+WORK    DD(BU,64,8), (8)1000300000000000000000
+XP      DD(BU,64,8), (8)1000100000000000000000      ! exponent +1024
+        SLC, (8)4300.0
+R1      DD(BU,64,8), 0
+R2      DD(BU,64,8), 0
+R3      DD(BU,64,8), 0
+R4      DD(BU,64,8), 0
+R5      DD(BU,64,8), 0
+R6      DD(BU,64,8), 0
+R7      DD(BU,64,8), 0
+        END, START

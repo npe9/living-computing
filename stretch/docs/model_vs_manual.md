@@ -1,0 +1,281 @@
+# Where the Bluespec model and the Reference Manual disagree
+
+The specification for the fixes. Written 2026-12-24 by the diagnostics
+stream; `bsv/` was not changed. The list began as the "Manual and model"
+table of `emu/README.md`, which had been read mostly in OCR text. Every
+passage below was read in the PAGE IMAGE of 22-6530-2 (PDF page = printed
+page + 3).
+
+Each case says what the page says, what the model does and where, what IBM's
+own code expects if any code held here reaches the case, and which deck
+decides it. The decks are `decks/mvm_*.strap`: hand-written, expected values
+worked from the page, **failing on the model today and therefore not in
+`tests/run_tests.sh`**. Register each with its fix.
+
+"Observed" results are the functional emulator's: its default follows the
+Bluespec by construction, `--manual` follows the page. **No deck here has been
+run on the Bluespec model itself**; what is said of the model is read from the
+cited lines.
+
+| # | case | decided by | verdict |
+|---|---|---|---|
+| 1 | KR/KMGR leave AH on when the accumulator is low | page AND IBM's F202G7 | fix the model |
+| 2 | PSH with an N and an XFN operand, in ADD and COMPARE | page | fix the model |
+| 3 | an underflowed product is normalized | page, twice | fix the model |
+| 4 | the D/(N) remainder is normalized one place at most | page and its Figure 30 | fix the model |
+| 5 | a protected TRANSMIT source; DF in SWAP | page | fix the model |
+| 6 | a protected level of LVE | page | fix the model |
+| 7 | DF at a progressive index's refill | page, twice | fix the model |
+| 8 | the next instruction protected (IF masked on) | page | fix the model |
+| 9 | an uninstalled operand of index, R/RCZ, BB, T | page | fix the model |
+| 10 | normalized single-precision sum, high 48 bits zero | page, against one remark in C22-6578 | the text is clear; the witnesses are not |
+| 11 | LC from a dropped 49th remainder bit, normalized D/ | the pages disagree with each other | OPEN |
+
+The command lines are run from `stretch/emu`; on the model, replace
+`./run_deck.py` by `../tests/run_program.sh`. `W4300` is the result word at
+octal 4300, and so on; each deck's header says what each one is.
+
+## 1. COMPARE FOR RANGE and the AH indicator
+
+**Page.** p.91: "Accumulator Equal (AE). This indicator is set to one if the
+accumulator operand is low when compared with the addressed operand", AL "is
+not changed". p.92, top of the left column: "Accumulator High (AH). This
+indicator remains one if the accumulator operand is equal or high ... This
+indicator is set to zero when the accumulator operand is low". KMGR's
+indicators "are set as in COMPARE FOR RANGE" (p.92).
+
+**Model.** `StretchExecute.bsv`, the `fpop_K, fpop_KMG, fpop_KR, fpop_KMGR`
+arm: AE := low; "AL and AH are NOT changed". The comment cites p.91 only; the
+AH paragraph is over the page.
+
+**IBM's code decides it.** `jb_af1c` F202G7 (PDF p.44, 012022.40-012026.00)
+turns AH on, makes the accumulator low (FK22, N range, against FK23, XFP), and
+takes the error exit if AE is off **and if AH is still on**: `BZAE,SERS` then
+`BAH,SERS`. Transcribed bit-exact in `decks/fp_compare_f202g1_10.strap`.
+Observed: `--manual` reaches PASS; the default stops at SERS from the BAH.
+
+    ./run_deck.py ../decks/fp_compare_f202g1_10.strap FpCmpG1 "PC=10301"
+    ./run_deck.py ../decks/mvm_kr_ah.strap Mvm W4300:0o4300=4 W4301:0o4301=2 W4302:0o4302=2 W4303:0o4303=1 W4304:0o4304=1 W4305:0o4305=2
+
+Observed by default: W4302 and W4305 are 3 (AE and AH). When the accumulator
+is NOT low the page does not say that AE is cleared, only that it is set when
+low. The model writes it either way. After a COMPARE that left AH on, AE is
+already off, so no ordinary program can tell; the page's wording favours
+leaving it alone, and no deck here pins that.
+
+## 2. PREPARATORY SHIFT GREATER THAN 48 with an XFN operand
+
+**Page.** p.87, ADD: "When both operands are values in the N range and the
+algebraic difference of the exponents is greater than 48, **or if one operand
+is a value in the N range while the other operand is a value in the XFN
+range**, this indicator is turned on"; not for XFP with N or XFN, nor for two
+of the same flagged range. p.91: COMPARE sets PSH "as in ADD", and KR (p.91)
+and KMGR (p.92) likewise. p.89, ADD TO MEMORY, words it "or if one operand is
+in the N range while the other operand is a value in the XFN range **and** the
+algebraic difference of exponents is greater than 48": an N and an XFN
+operand less than 49 apart are ambiguous there. DERIVED: the clause belongs to
+both halves of the sentence only in p.89; read ADD by p.87.
+
+**Model.** `StretchFP.bsv` `fpAddPrep`: the flagged-operand branch (`a.ef == 1
+|| b.ef == 1`) returns before `r.psh` is set (the assignment is `adiff > 48` in
+the unflagged path); `fpAddDoublePrep` has the same shape. The compare arm of
+`StretchExecute.bsv` asks for `acc.ef == 0 && opnd.ef == 0`.
+
+**IBM's code** does not decide it. F201D15 has PSH off for XFP with N, as the
+page and the model both say. F201D18 and D19 add an N and an XFN operand but
+test only the exponent range indicators.
+
+    ./run_deck.py ../decks/mvm_psh_xfn.strap Mvm W4300:0o4300=1 W4301:0o4301=1 W4302:0o4302=0 W4303:0o4303=0 W4304:0o4304=1 W4305:0o4305=0 W4306:0o4306=1
+
+Its operands are 1025 apart, so p.87 and p.89 both ask for PSH. Observed by
+default: W4300, W4301, W4304, W4306 are 0. With `--manual` W4304 is still 0:
+**the emulator's `--manual` does not have the COMPARE half of this case**
+(`exec.rs`, the `K | KMG | KR | KMGR` arm).
+
+## 3. A product whose exponent sum underflows
+
+**Page.** p.92, MULTIPLY: "With underflow, when EF of 1 and ES of 1 are part
+of the result exponent, normalization of the result fraction, if specified, is
+suppressed in order to prevent occurrence of a double carry." pp.97-98,
+MULTIPLY DOUBLE: "If the product exponent, from operands both in the N range,
+has EF of 1 and ES of 1, prior to post-normalization, normalization, if
+specified, is suppressed. The XPU indicator is turned on ... if the generated
+EF is 1 and ES is 0, normalization of the product fraction, if specified,
+occurs". So the test is on the exponent SUM, before normalization: a sum of
+-1023 is still normalized, and may then underflow.
+
+**Model.** `StretchFP.bsv` `fpMulProd` and `fpMulDoubleProd`: `e` is the sum,
+and `fpNormalize96` / `fpNormalize96Wide` are applied whatever it is.
+
+**IBM's code.** No multiply block transcribed here reaches it (the F207-F216
+runs never raise the emulator's note).
+
+    ./run_deck.py ../decks/mvm_mul_underflow.strap Mvm W4300:0o4300=0x9611000000000000 W4301:0o4301=1 W4302:0o4302=0x9611000000000000 W4303:0o4303=1 W4304:0o4304=0x7d78000000000000 W4305:0o4305=0 W4306:0o4306=0x8058000000000000 W4307:0o4307=1
+
+Observed by default: W4300 and W4302 are 9678000000000000 (exponent -1203).
+
+## 4. The remainder of a normalized DIVIDE DOUBLE
+
+**Page.** p.99: "In normalized operation, the entire remainder is normalized".
+p.100: "When normalized operation is specified, the remainder is normalized
+and placed in RM bit positions 0-59"; "Normalization, if specified, occurs. If
+the final remainder exponent has a generated EF of 1 and ES of 1, the
+remainder underflow indicator (RU) is turned on" (to p.101), so RU follows the
+normalization. With a propagated EF of 1 in the quotient "normalization of the
+remainder fraction, if specified, is suppressed" and so is RU. Figure 30,
+p.101, example 3 (divisor .101, dividend .110011) prints the remainder as
+-2.000 with L unnormalized and **-5.100** normalized: three places.
+
+**Model.** `StretchFP.bsv` `fpDiv`: with no quotient overflow `remFrac =
+rem[47:0]` as it stands; after an overflow at most one place ("left at one
+place deliberately rather than guessed"). Figure 30 is the witness that
+comment asks for. A zero remainder is not normalized (F217WA4), as now.
+
+**IBM's code.** F217WA4 and F219Y, already in the suite, pin the zero and the
+49-bit remainder; neither has a leading zero to remove.
+
+    ./run_deck.py ../decks/mvm_div_double_rem.strap Mvm W4300:0o4300=0x0008000000000000 W4301:0o4301=0x0bd8000000000000 W4302:0o4302=0 W4303:0o4303=0x000c000000000000 W4304:0o4304=0x0b38000000000000 W4305:0o4305=0 W4306:0o4306=0x000c000000000000 W4307:0o4307=0x0610000000000400 W4310:0o4310=0 W4311:0o4311=0x76dc000000000000 W4312:0o4312=0x81f8000000000000 W4313:0o4313=1
+
+Observed by default: W4301, W4304, W4312 unnormalized, W4313 (RU) 0.
+
+## 5. Address monitoring of TRANSMIT's source and of SWAP
+
+**Page.** p.33, items 4 and 5 of "Address monitoring for Data Fetch": "All
+addresses encountered during the SWAP operation" and "Each address from which
+data are obtained in the TRANSMIT operation". p.33: "If any address encountered
+during the SWAP operation is in a protected area of storage, indicators DS and
+DF are both turned on and the operation is terminated"; p.53 example 1 says the
+same, with "suppression of both the data fetch and the data store at that
+location, and suppression of all transmissions that follow". p.52: earlier
+words stay moved. p.32: with DF's mask zero the fetch proceeds, DF being on.
+
+**Model.** `StretchExecute.bsv`, the `tagged Transmit` arm: only `dstBase` is
+asked of `protViolates`, for the first word; `StretchIBox.bsv`, the transmit
+box: `protBad` is the destination, or either end of a SWAP, and sets `ind_DS`
+alone. Nothing asks DF of a TRANSMIT's source.
+
+**IBM's code.** None reaches it: no transcribed listing sets a boundary around
+a T or SWAP.
+
+    ./run_deck.py ../decks/mvm_xmit_protect.strap Mvm W4300:0o4300=1 W4301:0o4301=2 W4302:0o4302=72 W4303:0o4303=73 W4304:0o4304=9007199254740992 W4305:0o4305=2 W4306:0o4306=82 W4307:0o4307=81 W4310:0o4310=3 W4311:0o4311=27021597764222976 W4312:0o4312=1 W4313:0o4313=81 W4314:0o4314=3 W4315:0o4315=4 W4316:0o4316=1 W4317:0o4317=0
+
+Observed by default: all four words are moved, no DF; the SWAP gives DS alone.
+
+## 6. Address monitoring of LVE's levels
+
+**Page.** p.32, item 2 for Data Fetch: "The effective address at each level of
+the LOAD VALUE EFFECTIVE operation with the exception of the final effective
+address which is loaded into the specified index register." p.33: "terminated
+at any level because of DF, the specified index is not loaded and remains
+unchanged. The index flag and index result indicators remain as set before".
+
+**Model.** `StretchExecute.bsv`, the direct index arm: LVE is not in
+`dixFetchType`, and the comment there says the "per-level DF monitoring is
+still not modelled"; the chain is followed in mkEBox's resume().
+
+**IBM's code.** `jb_ax4b` routine 1256 tests LVE with no boundary set.
+
+    ./run_deck.py ../decks/mvm_lve_refill_df.strap Mvm W4300:0o4300=47006321111990278 W4301:0o4301=9007199254740992 W4302:0o4302=47006321111990278 W4303:0o4303=9007199254740992 W4304:0o4304=99 W4305:0o4305=9007199254740992 W4306:0o4306=153826074772637953
+
+W4300-W4303 are this case. Observed by default: X1 is loaded, no DF.
+
+## 7. DF, masked on, at a progressive index's refill
+
+**Page.** p.22: "if an exception condition is detected during the index
+modification portion of the operation, only this portion will be suppressed,
+the variable field length portion having been executed already." p.53, item 3:
+"An alert of Class S during progressive indexing suppresses only the indexing
+portion of the operation." DERIVED: "the indexing portion" is the whole of it,
+so the index keeps its value and count as well as its refill field.
+
+**Model.** `StretchExecute.bsv`: every VFL and connective refill site calls
+`dfSignal` for `vflPx1.refill` and never `dfSuppresses`, so DF comes on and the
+index is refilled. (V+ICR, CBR, R and RCZ do ask `dfSuppresses`.)
+
+**IBM's code.** None.
+
+The deck is case 6's; W4304-W4306 are this case. Observed by default: W4306 is
+the refilled index word.
+
+## 8. The next instruction is in protected storage
+
+**Page.** p.32: "When an address alarm is caused by the location of the
+instruction which is to be executed next, indicator IF is turned on. If the
+indicator is masked for interruption, the interruption occurs **before
+execution** of the instruction causing the indication". p.45 item 21: "If the
+corresponding mask bit was one, the fetch or branch did not take place and the
+entire operation was suppressed. If the mask bit was zero, the instruction was
+executed normally." p.52: stepping past the limit of storage is AD, "The
+instruction is suppressed"; a protected address is IF instead.
+
+**Model.** `StretchExecute.bsv`: `if (!atIntAddr) ind = ifSignal(st, pc[18:1],
+ind)` turns IF on, and the instruction is then executed whatever the mask. (A
+successful BRANCH into the area is suppressed correctly.)
+
+**IBM's code.** None.
+
+    ./run_deck.py ../decks/mvm_ifetch.strap Mvm W4300:0o4300=0 W4301:0o4301=1 W4302:0o4302=351843720888320 W4303:0o4303=1 W4304:0o4304=1
+
+Observed by default: W4300 is 5.0, the protected instruction having run. The
+part that runs off the end of storage passes either way: the void word reads as
+zero, a `BE,0`, which is AD by itself. So the AD half has no deck that
+discriminates.
+
+## 9. An operand past the end of storage
+
+**Page.** p.21: "When an effective word address is obtained which does not
+correspond to a core storage location that is physically available in a
+particular installation, indicator AD, address invalid, is turned on. An
+instruction with an invalid data address is executed as a NO OPERATION
+instruction." p.45 item 16 says it of "the effective operand address of the
+instruction just attempted". p.52: "an invalid effective bit address in BRANCH
+ON BIT causes the actuation of indicator AD and the suppression of the
+instruction, since no bit can be tested to complete its execution. Indicator IF
+cannot be actuated."
+
+**Model.** `installed()` is asked by the VFL, connective, floating-point, Z,
+branch-target and later-transmit-word paths only. The direct index operations,
+R and RCZ, the BIT address of BB, and a T's first word read zero from
+uninstalled storage and drop a store, with AD off.
+
+**IBM's code.** Routine 1260's AD block (`decks/ax5b_16082_op_ad.strap`) uses a
+path that already asks, and passes.
+
+    ./run_deck.py ../decks/mvm_uninstalled_data.strap Mvm W4300:0o4300=1 W4301:0o4301=1 W4302:0o4302=1 W4303:0o4303=1 W4304:0o4304=1 W4305:0o4305=1 W4306:0o4306=1 W4307:0o4307=1 W4310:0o4310=47006321111990278 W4311:0o4311=47006321111990278 W4312:0o4312=0 W4313:0o4313=77
+
+Observed by default: AD only from Z (W4303); X1 is loaded with zeros; BZB
+branches; the T writes zeros. RCZ, SV/SC/SR, LC/LR, KV/KC, V+ and SVA are the
+same path and are not each tested.
+
+## 10. A normalized single-precision sum with nothing in its high 48 bits
+
+`docs/NEXT.md`, "C22-6578 CHAPTER 3" item 5, has this case and its deck,
+`decks/problem_3_fp_add_low_half_zero.strap`. Read again in the image, p.87
+says it twice: "This normalization is not performed if the overflow bit and
+high-order 48 bits of the intermediate sum are zero", and under LS, "the final
+sum fraction is zero and a normal order of magnitude zero is produced with no
+further normalization, if specified, or exponent change". p.89 repeats the LS
+paragraph for ADD TO MEMORY.
+
+NEXT.md wanted a third witness from `jb_af1c`. **There is none among the blocks
+transcribed so far:** no `decks/fp_*.strap` run, F201C-E, F202, F203 and
+F204-F219 included, raises the emulator's note for the case. F201A and F201B
+(PDF pp.15-23) are not transcribed.
+
+## 11. LC and the 49th bit of a normalized remainder -- OPEN
+
+Found while reading for case 4. p.99: "**In either case**, the remainder
+exponent and fraction are stored ... If the low-order 49th bit dropped in
+storing is a one, the lost carry indicator (LC) is turned on." p.101, LC under
+INDICATORS: "turned on if a 49-bit remainder is obtained, **when unnormalized
+division is specified**, and the low-order bit which was one was dropped."
+Figure 30 example 1 marks L on the unnormalized remainder (-2.101) and not on
+the normalized one (-2.101), the same bit being lost. So two places say
+unnormalized only and one can be read as both. The model (`remDropped` in
+`fpDiv`) turns LC on for both, and its comment says that no block pins it.
+No deck was written; p.101 and the figure are the more specific.
+
+## For the emulator
+
+* `--manual` should have case 2 in the COMPARE arm.
+* Everything else in the README's table was confirmed in the page images.
