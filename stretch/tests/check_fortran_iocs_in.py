@@ -30,9 +30,9 @@ THE ORACLES.
   - The data cards' integers and texts, exactly (NOSAM 2, TAPE 5, ...;
     FORM = "(8F10.0)" and blanks; POOLID; IDENT).
   - Every observation, as converted, within 1 unit of its 48-bit
-    fraction of the decimal punched on the tape (p.13: high-order digits,
-    no rounding; the routine divides 204 by 10 in one truncating
-    operation).  The count exactly equal to the rounded word is printed.
+    fraction of the decimal punched on the tape, and (since 2026-12-24)
+    exactly the word nearest it: the routine divides 204 by 10 and rounds
+    (iocs_in.strap; the printed reason is check_fortran_iocs_bin.py's).
   - THE DATA CHECK: CHITRAN's printed MEAN and STANDARD DEVIATION (FORMAT
     30, output lines 29, 58, 113, 137, 210, 239, 294, 318; tests 1-8),
     computed on the model in CHITRAN's order (CHI lines 122-150: SUM,
@@ -57,6 +57,8 @@ GREEN RUN 2026-12-02: 0 checks failed, 1,872,953 model steps (24 s);
 every observation within 0.8 unit of the rounded word of the punched
 decimal, 163 of 275 equal to it (the conversion multiplies by exact
 powers of ten, one rounding per step).
+2026-12-24, on the emulator only (not yet re-run on the Bluespec model):
+the conversion rounds to nearest; 275 of 275, worst .400 unit; 0 failed.
 
 INJECTIONS, OBSERVED 2026-12-02 (each through --sub, a temporary copy;
 the fragments on disk untouched), every one caught:
@@ -381,7 +383,8 @@ def main():
         check(not bad, 'READ(TAPE,FORM) sample %d: all %d observations within 1 unit of the '
               'punched decimal under the run-time FORMAT %r%s'
               % (s + 1, len(texts[s]), data[0][:8], (': ' + str(bad[:5])) if bad else ''))
-    print('OBSERVATIONS: worst %.3f units; %d of 275 equal to the rounded word' % (worst, exact))
+    check(exact == 275, 'OBSERVATIONS: worst %.3f units; %d of 275 equal to the word nearest '
+          'the punched decimal' % (worst, exact))
     out = [l.rstrip('\n') for l in open(DECK + '.output')]
     cap = w('CAP')
     for t, (q, no) in enumerate(sorted(MEAN_LINES.items())):

@@ -17951,6 +17951,37 @@ run "JA BB6B worst pattern: one whole pass (PASS)" ./run_ja_bb6b.sh PASS
 run "FORTRAN IV library routines CHITRAN calls (decks/fortran_lib)" python3 check_fortran_lib.py
 rm -f "$BSV_DIR"/StretchFortranLibTb.bsv
 
+# FORTRAN IV runtime library, the rest of its closed functions (fortran_bss_plan.md
+# R3c): decks/fortran_lib/ EXP, SIN, COS, TANH and the ** helpers XPII, XPRI,
+# XPRR, called by the R3a convention, against 120-digit host values and the
+# numbers the 7030 printed for NECKLACE (R(I) = RA3A**B and the specific heats
+# of FUNCTION CP).  INJECTION RECORD: the test's header.
+run "FORTRAN IV library: EXP SIN COS TANH and ** (decks/fortran_lib)" python3 check_fortran_lib_math.py
+rm -f "$BSV_DIR"/StretchFortranLibMathTb.bsv
+
+# What the printed runs pin about library routines nobody holds (host only):
+# NECKLACE's 12 POWERs are a cubic spline of its data (SPLIN1, SPLIN2), and
+# BI-CHI's RANGE OVERFLOW lines are one for each GRF call with a point out of
+# range.  Record: fortran_bss_plan.md "The routines nobody holds".
+run "FORTRAN IV: what the decks pin of SPLIN1/SPLIN2 and GRF" python3 check_fortran_lib_missing.py
+
+# FORTRAN IV job beginning and ends (fortran_bss_plan.md R3b, R3e): the
+# initializing routine's stand-in (its mask is MCP's; FORTRAN's is not held),
+# RETURN, STOP, PAUSE and the end of the system input, behind a SCAFFOLD MCP.
+run "FORTRAN IV job: initializing stand-in, STOP, RETURN, PAUSE, end of input" python3 check_fortran_iocs_job.py
+rm -f "$BSV_DIR"/StretchFortranIocsJobTb.bsv
+
+# FORTRAN IV IOCS forms (fortran_bss_plan.md R3d item 5): the scale factor, minus
+# zeros, tight F fields, blank input fields, against every printed record of
+# NECKLACE, BI-CHI and Kolmogorov, and C22-6751 p.12's examples.
+run "FORTRAN IV IOCS forms: NECKLACE, BI-CHI and Kolmogorov's printed records" python3 check_fortran_iocs_forms.py
+rm -f "$BSV_DIR"/StretchFortranIocsFormsTb.bsv
+
+# FORTRAN IV IOCS by unit (fortran_bss_plan.md R3d item 5): pseudo-IODs, PUNCH,
+# decimal tape WRITE, END FILE, BACKSPACE, closing-out, behind a SCAFFOLD MCP.
+run "FORTRAN IV IOCS by unit: reader, printer, punch, decimal tape" python3 check_fortran_iocs_units.py
+rm -f "$BSV_DIR"/StretchFortranIocsUnitsTb.bsv
+
 # FORTRAN IV IOCS, formatted output (fortran_bss_plan.md R3d item 1):
 # decks/fortran_lib/iocs_fmt.strap and iocs_out.strap on the model, CHITRAN's
 # PRINT statements replayed one R3a call per item, every printed line compared
