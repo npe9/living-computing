@@ -1,81 +1,120 @@
-"""asm_cache.py -- remember what strap_asm.assemble() made of a source.
+"""asm_cache.py -- remember what the assembler made of MCP's pages.
 
-Assembling MCP's 300 pages in Python takes some 15 seconds and running its
-IPL takes a tenth of one, so with_emu.sh and run_job.py keep the assembler's
-result: the pickled AssembledProgram, in target/asm-cache/, under a hash of
-the source text, the arguments, every strap/*.py and the Python version.  A
-changed assembler, page or card therefore never finds an old result.  Only
-results that took half a second or more are kept; an error never is.
-STRETCH_ASM_CACHE=0 turns it off.
+Assembling and merging MCP's 440 pages in Python takes some 20 seconds of
+processor time and running its IPL takes a tenth of one.  So with_emu.sh and
+run_job.py keep two things in target/asm-cache.sqlite: the pickled result of
+strap_asm.assemble() when it took a tenth of a second or more, and
+mcp_image.py's list of a page's symbols (_classify).  The key is a hash of the
+source text, the arguments, every strap/*.py and the Python version, so a
+changed assembler, page or card never finds an old result.  An error is never
+kept.  STRETCH_ASM_CACHE=0 turns all of it off.
 """
+import atexit
 import glob
 import hashlib
 import os
 import pickle
+import sqlite3
 import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DIR = os.path.join(HERE, "target", "asm-cache")
-LIMIT = 400 << 20       # bytes; the oldest go first
+FILE = os.path.join(HERE, "target", "asm-cache.sqlite")
+LIMIT = 200 << 20       # bytes kept; what was used longest ago goes first
 
 
-def remember(assemble, strap):
-    h = hashlib.sha256(sys.version.encode())
-    for p in sorted(glob.glob(os.path.join(strap, "*.py"))):
-        with open(p, "rb") as fh:
-            h.update(os.path.basename(p).encode() + b"\0" + fh.read())
-    base = h.digest()
+class Store:
+    """A dictionary on disk.  Any trouble with the file only means that the
+    work is done again."""
 
-    def cached(source, *a, **k):
-        key = hashlib.sha256(base + repr((source, a, sorted(k.items()))).encode()).hexdigest()
-        path = os.path.join(DIR, key[:40])
+    def __init__(self, strap):
+        h = hashlib.sha256(sys.version.encode())
+        for p in sorted(glob.glob(os.path.join(strap, "*.py"))):
+            with open(p, "rb") as fh:
+                h.update(os.path.basename(p).encode() + b"\0" + fh.read())
+        self.base, self.new, self.used, self.db = h.digest(), {}, set(), None
         try:
-            with open(path, "rb") as fh:
-                got = pickle.load(fh)
-            os.utime(path)
-            return got
-        except (OSError, EOFError, pickle.UnpicklingError):
+            os.makedirs(os.path.dirname(FILE), exist_ok=True)
+            self.db = sqlite3.connect(FILE, timeout=20)
+            self.db.execute("pragma synchronous=off")
+            self.db.execute("create table if not exists kept (key text primary key, used real, size int, value blob)")
+        except sqlite3.Error:
+            self.db = None
+        atexit.register(self.flush)
+
+    def key(self, *what):
+        return hashlib.sha256(self.base + repr(what).encode()).hexdigest()
+
+    def get(self, key):
+        if key in self.new:
+            return pickle.loads(self.new[key])
+        try:
+            row = self.db and self.db.execute("select value from kept where key=?", (key,)).fetchone()
+            if row:
+                self.used.add(key)
+                return pickle.loads(row[0])
+        except (sqlite3.Error, pickle.UnpicklingError, EOFError):
             pass
-        t0 = time.time()
-        prog = assemble(source, *a, **k)
-        if time.time() - t0 >= 0.5:
-            os.makedirs(DIR, exist_ok=True)
-            tmp = "%s.%d" % (path, os.getpid())
-            with open(tmp, "wb") as fh:
-                pickle.dump(prog, fh, pickle.HIGHEST_PROTOCOL)
-            os.replace(tmp, path)
-            prune()
-        return prog
-    return cached
+        return None
 
+    def put(self, key, value):
+        self.new[key] = pickle.dumps(value, pickle.HIGHEST_PROTOCOL)
 
-def prune():
-    files = []
-    for n in os.listdir(DIR):
+    def flush(self):
+        if self.db is None or not (self.new or self.used):
+            return
+        now = time.time()
         try:
-            s = os.stat(os.path.join(DIR, n))
-        except OSError:
-            continue
-        files.append((s.st_mtime, s.st_size, n))
-    total = sum(f[1] for f in files)
-    for _t, size, n in sorted(files):
-        if total <= LIMIT:
-            break
-        total -= size
-        try:
-            os.remove(os.path.join(DIR, n))
-        except OSError:
+            with self.db:
+                self.db.executemany("insert or replace into kept values (?,?,?,?)",
+                                    [(k, now, len(v), v) for k, v in self.new.items()])
+                self.db.executemany("update kept set used=? where key=?", [(now, k) for k in self.used])
+                total = self.db.execute("select total(size) from kept").fetchone()[0]
+                if self.new and total > LIMIT:
+                    for k, size in self.db.execute("select key, size from kept order by used").fetchall():
+                        self.db.execute("delete from kept where key=?", (k,))
+                        total -= size
+                        if total <= LIMIT * 3 // 4:
+                            break
+        except sqlite3.Error:
             pass
+        self.new, self.used = {}, set()
 
 
 def install(strap):
-    """Import the real strap_asm from `strap` with its assemble() remembered."""
+    """Import the real strap_asm from `strap`, its results remembered."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("strap_asm", os.path.join(strap, "strap_asm.py"))
     m = importlib.util.module_from_spec(spec)
     sys.modules["strap_asm"] = m
     spec.loader.exec_module(m)
-    if os.environ.get("STRETCH_ASM_CACHE") != "0":
-        m.assemble = remember(m.assemble, strap)
+    if os.environ.get("STRETCH_ASM_CACHE") == "0":
+        return m
+    store = Store(strap)
+    real = m.assemble
+
+    def assemble(source, *a, **k):
+        key = store.key("assemble", source, a, sorted(k.items()))
+        got = store.get(key) if len(source) > 4000 else None
+        if got is None:
+            t0 = time.process_time()
+            got = real(source, *a, **k)
+            if len(source) > 4000 and time.process_time() - t0 >= 0.1:
+                store.put(key, got)
+        return got
+    m.assemble = assemble
+    import mcp_image
+    classify = mcp_image._classify
+    here = {}
+
+    def remembered(path):
+        with open(path) as fh:
+            key = store.key("classify", fh.read())
+        if key not in here:
+            here[key] = store.get(key)
+            if here[key] is None:
+                here[key] = classify(path)
+                store.put(key, here[key])
+        return here[key]
+    mcp_image._classify = remembered
     return m

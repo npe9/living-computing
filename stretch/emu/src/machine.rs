@@ -96,8 +96,9 @@ pub struct Machine {
     pub manual: bool,
     pub notes: Vec<String>,
     pub wait_io: bool,
-    /// Stop at the nth arrival at any of these half-words.
-    pub stop_at: (Vec<u32>, u32),
+    /// Stops: at the nth arrival at any of these half-words, and how many
+    /// there have been.
+    pub stop_at: Vec<(Vec<u32>, u32, u32)>,
     pub watch: Vec<Watch>,
     /// The deck in the operator's hands, for the refills.
     pub deck: Vec<u64>,
@@ -119,7 +120,7 @@ impl Machine {
         r[12] = 0xfffff000_00000000; // indicators 0-19 are always monitored
         Machine { mem: vec![UNWRITTEN; WORDS as usize], r, enabled: false, pc: 0, io: Io::new(), steps: 0,
             wr: Vec::new(), lzc: None, aoc: None, trace: false, manual: false, notes: Vec::new(), wait_io: false,
-            stop_at: (Vec::new(), 1), watch: Vec::new(), deck: Vec::new(), log: false, pc_log: Vec::new(),
+            stop_at: Vec::new(), watch: Vec::new(), deck: Vec::new(), log: false, pc_log: Vec::new(),
             last_pc: u32::MAX, last_nonzero: 0, op_trail: (0, 0, 0, 0), osc: 0, osc_left: u64::MAX }
     }
     pub fn set_osc(&mut self, n: u64) { self.osc = n; self.osc_left = if n == 0 { u64::MAX } else { n }; }
@@ -320,7 +321,7 @@ impl Machine {
     }
 
     pub fn run(&mut self, cap: u64) -> Stop {
-        let (mut last, mut hits) = (u32::MAX, 0);
+        let mut last = u32::MAX;
         let mut halted = false;
         loop {
             self.report_io();
@@ -333,7 +334,9 @@ impl Machine {
             if self.steps >= cap { return Stop::Cap; }
             if self.pc != last {
                 last = self.pc;
-                if self.stop_at.0.contains(&last) { hits += 1; if hits == self.stop_at.1 { return Stop::StopAt; } }
+                for s in &mut self.stop_at {
+                    if s.0.contains(&last) { s.2 += 1; if s.2 == s.1 { return Stop::StopAt; } }
+                }
                 self.arrive();
             }
             self.steps += 1;

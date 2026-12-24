@@ -7,7 +7,7 @@
 use crate::io::{Cw, Reel};
 use crate::machine::Machine;
 
-const MAGIC: u64 = 0x5354_5245_5443_4833; // "STRETCH3"
+const MAGIC: u64 = 0x5354_5245_5443_4834; // "STRETCH4"
 
 struct Out(Vec<u8>);
 impl Out {
@@ -47,12 +47,14 @@ pub fn save(m: &Machine, path: &str) -> std::io::Result<()> {
     for v in [&m.r[..], &m.mem, &io.switches, &io.reader, &io.printer, &io.disk, &io.typed] { o.vec(v); }
     o.w(io.reels.len() as u64);
     for r in &io.reels { o.w(r.pos as u64); o.vec(&r.img); }
+    for r in &io.unit_reel { o.w(*r as u64); }
     std::fs::write(path, o.0)
 }
 
-/// Into a machine already set up as a host build or not; an own reel the
-/// caller has mounted, and a common reel if `keep_common`, stay as mounted.
-pub fn load(m: &mut Machine, path: &str, keep_common: bool) -> Result<(), String> {
+/// Into a machine already set up as a host build or not.  A reel the
+/// environment has just mounted stays as mounted; the others, and which unit
+/// has its own, come from the state.
+pub fn load(m: &mut Machine, path: &str) -> Result<(), String> {
     let b = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     let mut i = In(&b);
     if i.w()? != MAGIC { return Err(format!("{path} is not a state this emulator saved")); }
@@ -79,9 +81,11 @@ pub fn load(m: &mut Machine, path: &str, keep_common: bool) -> Result<(), String
     io.disk = i.vec()?;
     io.typed = i.vec()?;
     if i.w()? as usize != io.reels.len() { return Err("the saved state is of the other kind of build (host tape or not)".into()); }
-    for (k, reel) in io.reels.iter_mut().enumerate() {
+    let host = io.reels.len() > 1;
+    for reel in io.reels.iter_mut() {
         let r = Reel { pos: i.w()? as usize, img: i.vec()? };
-        if reel.img.is_empty() || k == 0 && !keep_common { *reel = r; }
+        if reel.img.is_empty() || !host { *reel = r; }
     }
+    for u in io.unit_reel.iter_mut() { let r = i.w()? as usize; if *u == 0 { *u = r.min(8); } }
     Ok(())
 }

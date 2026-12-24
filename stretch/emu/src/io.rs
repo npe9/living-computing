@@ -70,7 +70,7 @@ pub struct Io {
     pub reader: Vec<u64>,
     pub printer: Vec<u64>,
     pub reels: Vec<Reel>,
-    unit_reel: [usize; 8],
+    pub unit_reel: [usize; 8],
     host: bool,
     trace: bool,
     pub disk: Vec<u64>,
@@ -306,6 +306,7 @@ impl Machine {
         let cap = match x.dev { TAPE => self.io.reel().img.len(), DISK => self.io.disk.len(),
             CONSOLE if x.write || self.io.con.enabled || self.io.con.active => usize::MAX,
             CONSOLE => 3, READER => self.io.reader.len(), _ => 32 };
+        let first = x.at;
         loop {
             let mut cw = self.io.cw(x.dev);
             if x.at >= cap {
@@ -415,6 +416,9 @@ impl Machine {
             if !x.seop { cw.put(CW_EOP, true); }
             cw.put(CW_SEOP, false);
             self.io.cw[x.dev] = cw;
+            if self.log && x.dev == TAPE && x.write && !x.fill {
+                println!("TAPE_RECORD unit {} from {first} words {}", self.io.tape_unit, x.at - first);
+            }
             // The initial-start signal (p.126 steps 4 and 5).
             if let Some(a) = x.ipl { self.pc = a << 1; }
             return Ok(());

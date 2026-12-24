@@ -17,6 +17,7 @@
 # Exit status: the checker's own, except that a "TEST(S) FAILED" or an
 # UNSUPPORTED in its output is never 0 (run_tests.sh's rule for the first).
 set -e
+{   # read whole before it runs, so that an edit does not reach a running copy
 EMU="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$EMU/.." && pwd)"
 [ $# -ge 1 ] || { echo "usage: $0 CHECKER [ARGS ...]" >&2; exit 2; }
@@ -78,3 +79,4 @@ s="$(cat "$T/status")"
 if [ "$s" -eq 0 ] && grep -q "TEST(S) FAILED" "$T/log"; then s=1; fi
 if grep -q "^UNSUPPORTED" "$T/log"; then s=3; fi
 exit "$s"
+}

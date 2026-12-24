@@ -14,7 +14,7 @@
 //!   readerdeck PATH FIRST_N / refill HW NTH FIRST N / hopper PATH
 //!   key HW NTH NAME / type HW NTH HEX,HEX.. / setswitch HW NTH I HEX
 //!   tape I HEX / switch I HEX / neutral HEX
-//!   loadstate PATH [mounted] / savestate PATH / savereel UNIT PATH
+//!   loadstate PATH / savestate PATH / savereel UNIT PATH
 //!   check ADDR HEX LABEL / pcheck I HEX LABEL / ccheck I HEX LABEL
 //!   tcheck I HEX LABEL / lamp WHAT HEX LABEL / consoledump N
 //!   dump FIRST COUNT / pc HW / lastpc HW
@@ -81,7 +81,7 @@ fn main() {
             "optrail" => op_trail = true,
             "stopat" => {
                 let hw = w.get(1).map(|s| s.split(',').map(str::parse).collect::<Result<Vec<u32>, _>>());
-                m.stop_at = (hw.and_then(Result::ok).unwrap_or_else(|| bad(l, "")), dec(2) as u32);
+                m.stop_at.push((hw.and_then(Result::ok).unwrap_or_else(|| bad(l, "")), dec(2) as u32, 0));
             }
             "pclog" => m.pc_log.push((dec(1) as u32, dec(2) as u32)),
             "opsig" => watch(dec(1), if w.len() > 4 { dec(4) } else { 1 },
@@ -115,11 +115,7 @@ fn main() {
             "tape" => { let i = slot(m.io.reel().img.len()); m.io.reel().img[i] = hex(2) }
             "switch" => { let i = slot(3); m.io.switches[i] = hex(2) }
             "neutral" => m.io.con.neutral = hex(1),
-            "loadstate" => {
-                let p = path();
-                let q = p.strip_suffix(" mounted");
-                if let Err(e) = state::load(&mut m, q.unwrap_or(p), q.is_some()) { bad(l, &e) }
-            }
+            "loadstate" => if let Err(e) = state::load(&mut m, path()) { bad(l, &e) },
             "check" => { dec(1); hex(2); after.push(t) }
             "pcheck" => { slot(32); hex(2); after.push(t) }
             "ccheck" => { slot(256); hex(2); after.push(t) }
@@ -136,7 +132,7 @@ fn main() {
     for n in &m.notes { println!("NOTE {n}"); }
     let mut fails = 0;
     match stop {
-        Stop::Halt => {}
+        Stop::Halt => if m.log { println!("HALTED at half-word {} ({:06o}.{})", m.pc, m.pc >> 1, if m.pc & 1 == 1 { "40" } else { "00" }) },
         Stop::StopAt => println!("STOPPED DELIBERATELY at half-word {} after {} steps (instructions, not clocks) -- the checks below read MID-EXECUTION state", m.pc, m.steps),
         Stop::Cap => {
             println!("FAIL: step cap ({cap} instructions) reached without halting (at half-word {}) -- checks below run against mid-execution state", m.pc);
