@@ -39,6 +39,13 @@ model steps measured 2026-12-04, with the entry-mode special "(A" (message
 32, status 3; it was "(A)DD,0", which Box 11 now reads as a 31); 15.3M
 model steps (12.7M before), about two minutes.
 
+SINCE STEP 4d's LAST ROUTES (2026-12-24, on the emulator; not yet run on the
+Bluespec model) every name has a route: IOD, REEL and the pseudo-ops are
+status 0, their units worked by main2's route(); TAIL and UNTAIL are left to
+check_strap2_7030_main12.py, since they change the statements after them.  BAE
+is MIBA's, status 0, and 'COMMENT a comment unit; "BAQ,0" is the illegal op,
+and LX(SEOP) has its unit, SIC,$15; BE,0 (p.22).
+
 Run from stretch/tests with PYTHONDONTWRITEBYTECODE=1.
 
 MEASURED INJECTIONS, 2026-11-15, into MAIN in the deck, restored from a copy
@@ -78,7 +85,7 @@ import printed_ops                                  # noqa: E402
 DECK = os.path.join(HERE, "..", "decks", "strap2_7030.strap")
 MODULE = "StretchStrap2x7030MainTb"
 STEPS = 60000000
-UNITW = 12                  # the unit's eight words and four coded words (step 4b-iii)
+UNITW = 16                  # the unit's eight words and eight coded words (step 4b-iii)
 REC = 4 + UNITW             # status, Bop, $5, the unit, Ibuffw
 fails = 0
 
@@ -162,16 +169,17 @@ def host_unit(stmt):
 
 def main():
     tb = O.Tables(printed_ops.optab_names()).layout()
-    names = list(tb.order)
+    # TAIL and UNTAIL change the statements after them: check_strap2_7030_main12.py
+    names = [n for n in tb.order if n not in ("TAIL", "UNTAIL")]
     word2 = {n: tb.primary_word2(n) for n in names}
     LOCMASK = ((1 << 18) - 1) << O.LOC_SHIFT
 
     guide = Guide(tb)
     stmts = [(n, f"{n},0") for n in names]
-    special = [("BAE", "BAE,0", 5), ("too long", "ABCDEFGHI,0", 5),
+    special = [("BAE", "BAE,0", 0), ("illegal", "BAQ,0", 5), ("too long", "ABCDEFGHI,0", 5),
                ("modifier", "LX(SEOP),$1,0", 7), ("illegal first", ")X,0", 2),
                ("illegal in op", "LX)Y,0", 2), ("entry mode", "(A", 3),
-               ("quote", "'COMMENT", 4), ("null op", ",0", 0)]
+               ("quote", "'COMMENT", 0), ("null op", ",0", 0)]
     cards = [card(" ", "", s) for _, s in stmts] + [card(" ", "", s) for _, s, _ in special]
     cards.append(card(" ", "", "B,0;LX,$1,0"))
     text = deck_text(cards)
@@ -207,19 +215,21 @@ def main():
     for k, (n, s) in enumerate(stmts):
         st, bop, r5 = recs[k][:3]
         unit = recs[k][3:11]
-        coded = "".join(bits_of(w, 64) for w in recs[k][11:15])
-        ibuffw = recs[k][15] >> 40
+        coded = "".join(bits_of(w, 64) for w in recs[k][11:19])
+        ibuffw = recs[k][19] >> 40
         w5, w6 = unit[5], unit[6]
         w2 = word2[n]
-        # since step 4b-iii: Boxes 30A and 33 stop an MCP op (11) and a
-        # pseudo-op (12); an instruction runs Boxes 34-39 over its field "0"
+        # an instruction runs Boxes 34-39 over its field "0"; an MCP op and a
+        # pseudo-op their own routes (main2's boxes27_39 and route)
         ib0 = (word("UNITA") + 8) * 64
-        g_st, _m, _l, g_unit, g_coded = boxes27_39(guide, 0, set(), w2 >> O.LOC_SHIFT,
+        g_st, _m, g_loc, g_unit, g_coded = boxes27_39(guide, 0, set(), w2 >> O.LOC_SHIFT,
                                                    [0, 0, 0, ZIFALL_ONLY, 0, w2 & LOCMASK,
                                                     w2 & ~LOCMASK, 0], "", ["0"], ib=ib0)
+        if n == "IOD":                              # MIOD Boxes 10, 15: the first
+            g_unit[3] |= 1 << 39
         got = (status(recs[k]), bop, w5, w6, r5 >> 40)
         # since 4d-ii's numeric DD, MQDD sets ZIOTPT.25 and .32 (Box 3)
-        want = (g_st, O.name_word(n), w2 & LOCMASK, g_unit[6], (w2 >> O.LOC_SHIFT) << 6)
+        want = (g_st, O.name_word(n), g_unit[5], g_unit[6], g_loc << 6)
         if got != want:
             bad_t.append((n, got, want))
         if ([unit[j] for j in (0, 1, 2, 3, 4, 7)] != [g_unit[j] for j in (0, 1, 2, 3, 4, 7)]
@@ -265,8 +275,8 @@ def main():
     for i, (label, s, want) in enumerate(special):
         check(f"stand-in: {label} {s!r} gives status {want}", status(recs[base + i]), want)
     k = base + [lab for lab, _, _ in special].index("modifier")
-    check("modifier: Box 23 done before Box 24 (LX's op index)",
-          recs[k][3 + 5], word2["LX"] & LOCMASK)
+    check("modifier: LX(SEOP), message 2, is the illegal op's unit SIC,$15; BE,0 (p.22)",
+          (recs[k][3 + 5], recs[k][3 + 6]), (word("MILIX") << O.LOC_SHIFT, 0x0007C08000000000))
     k = base + len(special)
     check("two statements on a card: B then LX",
           (recs[k][1], recs[k + 1][1]), (O.name_word("B"), O.name_word("LX")))

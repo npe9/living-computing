@@ -320,7 +320,8 @@ def run(cards, tmp, whole=False):
     args = [os.path.join(HERE, "run_program.sh"), path, MODULE, "ASM=strap2",
             f"DUMP={first},{last - first}", f"STEPS={STEPS}", f"CYCLES<={STEPS}",
             f"FASTLOAD={os.path.join(tmp, MODULE + '.hex')}",
-            f"ERRC:{word('ERRC')}=0x0", f"NOTEC:{word('NOTEC')}=0x0"]
+            f"ERRC:{word('ERRC')}=0x0", f"NOTEC:{word('NOTEC')}=0x0",
+            f"MMSG:{word('MMSG')}=0x0", f"MMSG2:{word('MMSG2')}=0x0"]
     cb = word("SYSCB")
     args += [f"SYSCB{k}:{cb + k}=0x{w:x}" for k, w in enumerate(syscb_words(p2, cb))]
     r = subprocess.run(args, capture_output=True, text=True, cwd=HERE)
@@ -343,7 +344,11 @@ def run(cards, tmp, whole=False):
         a = mem[word("OUTL") + 2 * k] >> 40
         b = mem[word("OUTL") + 2 * k + 1] >> 40
         fields.append(bits(a, b))
-    return {"fields": fields, "steps": int(m.group(1)) if m else None,
+    msgs = set()
+    for i, nm in enumerate(("MMSG", "MMSG2")):
+        v = int(re.search(rf"(?:PASS|FAIL) {nm} = (\d+)", out).group(1))
+        msgs |= {64 * i + k for k in range(64) if v >> (63 - k) & 1}
+    return {"fields": fields, "msgs": msgs, "steps": int(m.group(1)) if m else None,
             "syscb": len(re.findall(r"^PASS SYSCB\d", out, re.M)),
             "errc": int(errc.group(2)) >> 40 if errc else None,
             "notes": int(notec.group(2)) >> 40 if notec else None}, out
@@ -380,7 +385,6 @@ def main():
              ("10, parentheses deeper than 7", "((((((((A))))))))", 10, None),
              ("156, a system symbol not found (the host's 56)", "$QQQ", 156, 56),
              ("156, a system symbol of 9 characters (the host's 56)", "$ABCDEFGHI", 156, 56),
-             ("9, a tail: TAILOR is step 4", "A$B", 9, None),
              ("0, control: 3998 bits in a 4096-bit buffer (Bcfxtx)",
               [c * 60 + "+" for c in "ABCDEFG"] + ["K" * 60], 0, None),
              ("11, 4498 bits past a 4096-bit buffer (Bcfxtx, Box 55)",
@@ -409,6 +413,15 @@ def main():
                 w = host(cs)
                 check(f"ERRC {label}, no note, the field coded as the host's",
                       h and (h["errc"], h["notes"], h["fields"]), (0, 0, w))
+                continue
+            if errc > 100:
+                # since step 4b-iv (GFERR): the message, not a halt, and a null
+                # coded expression (p.24; p.83: "GETFLD encodes a null coded
+                # expression"), the rest of the statement passed over
+                check(f"message {label}, ERRC 0, a null expression",
+                      h and (h["errc"], h["msgs"], h["fields"][:1]),
+                      (0, {errc - 100}, ["111100"]))
+                check(f"  and the host refuses it, {msg}", host(cs)[-1], f"refused {msg}")
                 continue
             check(f"ERRC {label}", h and h["errc"], errc)
             if msg is not None:
