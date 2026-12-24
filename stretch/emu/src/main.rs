@@ -77,7 +77,7 @@ fn main() {
             "log" => { m.log = true; m.io.log = true; }
             "host" => m.io.mount_host(),
             "skipped" => println!("SKIPPED {}", path()),
-            "pctrail" => pc_trail = true,
+            "pctrail" => { pc_trail = true; m.armed = true; }
             "optrail" => op_trail = true,
             "stopat" => {
                 let hw = w.get(1).map(|s| s.split(',').map(str::parse).collect::<Result<Vec<u32>, _>>());
@@ -123,7 +123,8 @@ fn main() {
             "lamp" => { hex(2); after.push(t) }
             "savereel" => { slot(8); after.push(t) }
             "savestate" => { path(); after.push(t) }
-            "pc" | "lastpc" | "dump" | "consoledump" => { dec(1); after.push(t) }
+            "lastpc" => { dec(1); m.armed = true; after.push(t) }
+            "pc" | "dump" | "consoledump" => { dec(1); after.push(t) }
             _ => bad(l, ""),
         }
     }

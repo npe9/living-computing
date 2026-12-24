@@ -81,30 +81,46 @@ class Store:
         self.new, self.used = {}, set()
 
 
-def install(strap):
-    """Import the real strap_asm from `strap`, its results remembered."""
+STORE = None
+
+
+def _real(name, strap):
+    """The real module `name` of `strap`, in place of whatever has its name."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location("strap_asm", os.path.join(strap, "strap_asm.py"))
+    spec = importlib.util.spec_from_file_location(name, os.path.join(strap, name + ".py"))
     m = importlib.util.module_from_spec(spec)
-    sys.modules["strap_asm"] = m
+    sys.modules[name] = m
     spec.loader.exec_module(m)
+    return m
+
+
+def install(name, strap):
+    """Import the real strap_asm or mcp_image from `strap`, its results
+    remembered.  One at a time: each may be the first a program imports."""
+    global STORE
+    m = _real(name, strap)
     if os.environ.get("STRETCH_ASM_CACHE") == "0":
         return m
-    store = Store(strap)
-    real = m.assemble
+    if STORE is None:
+        STORE = Store(strap)
+    store = STORE
+    if name == "strap_asm":
+        real = m.assemble
 
-    def assemble(source, *a, **k):
-        key = store.key("assemble", source, a, sorted(k.items()))
-        got = store.get(key) if len(source) > 4000 else None
-        if got is None:
-            t0 = time.process_time()
-            got = real(source, *a, **k)
-            if len(source) > 4000 and time.process_time() - t0 >= 0.1:
-                store.put(key, got)
-        return got
-    m.assemble = assemble
-    import mcp_image
-    classify = mcp_image._classify
+        def assemble(source, *a, **k):
+            if len(source) <= 4000:
+                return real(source, *a, **k)
+            key = store.key("assemble", source, a, sorted(k.items()))
+            got = store.get(key)
+            if got is None:
+                t0 = time.process_time()
+                got = real(source, *a, **k)
+                if time.process_time() - t0 >= 0.1:
+                    store.put(key, got)
+            return got
+        m.assemble = assemble
+        return m
+    classify = m._classify
     here = {}
 
     def remembered(path):
@@ -116,5 +132,5 @@ def install(strap):
                 here[key] = classify(path)
                 store.put(key, here[key])
         return here[key]
-    mcp_image._classify = remembered
+    m._classify = remembered
     return m

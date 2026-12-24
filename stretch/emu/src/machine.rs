@@ -109,9 +109,12 @@ pub struct Machine {
     pub last_nonzero: u32,
     pub op_trail: (u32, u32, u64, u32), // times, first half-word, its step, last
     /// Instructions to a pulse of the interval timer's oscillator (0: it
-    /// stands still), and how many are left to the next.  NOT 7030 time.
+    /// stands still), and the step the next one comes at.  NOT 7030 time.
     pub osc: u64,
-    osc_left: u64,
+    osc_next: u64,
+    /// Whether anything waits for the instruction counter (stops, operator
+    /// actions, logs); if not, no arrival is looked at.
+    pub armed: bool,
 }
 
 impl Machine {
@@ -121,14 +124,14 @@ impl Machine {
         Machine { mem: vec![UNWRITTEN; WORDS as usize], r, enabled: false, pc: 0, io: Io::new(), steps: 0,
             wr: Vec::new(), lzc: None, aoc: None, trace: false, manual: false, notes: Vec::new(), wait_io: false,
             stop_at: Vec::new(), watch: Vec::new(), deck: Vec::new(), log: false, pc_log: Vec::new(),
-            last_pc: u32::MAX, last_nonzero: 0, op_trail: (0, 0, 0, 0), osc: 0, osc_left: u64::MAX }
+            last_pc: u32::MAX, last_nonzero: 0, op_trail: (0, 0, 0, 0), osc: 0, osc_next: u64::MAX, armed: false }
     }
-    pub fn set_osc(&mut self, n: u64) { self.osc = n; self.osc_left = if n == 0 { u64::MAX } else { n }; }
+    pub fn set_osc(&mut self, n: u64) { self.osc = n; self.osc_next = if n == 0 { u64::MAX } else { self.steps + n }; }
     /// One pulse (p.34, p.35): the timer down, bits 19-27 cleared, the time
     /// clock up; from one to zero is the time signal.
     #[cold]
     fn pulse(&mut self) {
-        self.osc_left = self.osc;
+        self.osc_next += self.osc;
         let (t, c) = (self.r[1] >> 45, self.r[1] & 0xf_ffff_ffff);
         if t == 1 { self.r[11] |= 1 << (63 - TS); }
         self.r[1] = (t.wrapping_sub(1) & A19 as u64) << 45 | c + 1 & 0xf_ffff_ffff;
@@ -288,7 +291,7 @@ impl Machine {
     /// The instruction counter has a new value: what waits for it.
     fn arrive(&mut self) {
         let pc = self.pc;
-        if pc == self.last_pc { return; }
+        if !self.armed || pc == self.last_pc { return; }
         self.last_pc = pc;
         if pc != 0 { self.last_nonzero = pc; }
         if !self.pc_log.is_empty() && self.pc_log.iter().any(|r| (r.0..=r.1).contains(&pc)) { println!("PCLOG {pc} {}", self.steps); }
@@ -322,6 +325,7 @@ impl Machine {
 
     pub fn run(&mut self, cap: u64) -> Stop {
         let mut last = u32::MAX;
+        self.armed |= !(self.stop_at.is_empty() && self.watch.is_empty() && self.pc_log.is_empty());
         let mut halted = false;
         loop {
             self.report_io();
@@ -331,8 +335,11 @@ impl Machine {
             if halted && !(self.wait_io && self.enabled && (due != 0 || self.io.status_waiting())) {
                 return Stop::Halt;
             }
-            if self.steps >= cap { return Stop::Cap; }
-            if self.pc != last {
+            if self.steps >= self.osc_next.min(cap) {
+                if self.steps >= cap { return Stop::Cap; }
+                self.pulse();
+            }
+            if self.armed && self.pc != last {
                 last = self.pc;
                 for s in &mut self.stop_at {
                     if s.0.contains(&last) { s.2 += 1; if s.2 == s.1 { return Stop::StopAt; } }
@@ -340,8 +347,6 @@ impl Machine {
                 self.arrive();
             }
             self.steps += 1;
-            self.osc_left -= 1;
-            if self.osc_left == 0 { self.pulse(); }
             let r = if due != 0 {
                 let n = due.leading_zeros();
                 let mut i = self.ind();

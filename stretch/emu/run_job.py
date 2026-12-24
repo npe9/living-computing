@@ -72,7 +72,8 @@ def setup():
         return
     sys.path[:0] = [STRAP, TESTS]
     import asm_cache
-    asm_cache.install(STRAP)
+    asm_cache.install("strap_asm", STRAP)
+    asm_cache.install("mcp_image", STRAP)
     shim = types.ModuleType("gen_tb")
     shim.__dict__["__file__"] = os.path.join(TESTS, "gen_tb.py")
     sys.modules["gen_tb"] = shim
@@ -142,6 +143,11 @@ def boot(areas):
     with open(base + ".log", "w") as fh:
         fh.write(log)
     os.replace(part, base + ".state")
+    old = sorted((n for n in os.listdir(KEEP) if n.endswith(".state")),
+                 key=lambda n: -os.path.getmtime(os.path.join(KEEP, n)))
+    for n in old[8:]:           # states of older builds
+        for x in (n, n[:-5] + "log"):
+            os.remove(os.path.join(KEEP, x))
     return base + ".state", log
 
 

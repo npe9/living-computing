@@ -30,17 +30,18 @@ done
 # bsv/ is a real directory: the checkers delete build products from it.
 ln -s "$ROOT"/tests/* "$T/tests/"
 ln -s "$ROOT"/strap/* "$T/strap/"
-rm -f "$T/tests/__pycache__" "$T/strap/__pycache__" "$T/strap/strap_asm.py"
-# The real assembler, with its results remembered (asm_cache.py).
-cat > "$T/strap/strap_asm.py" <<PY
+rm -f "$T/tests/__pycache__" "$T/strap/__pycache__" "$T/strap/strap_asm.py" "$T/strap/mcp_image.py"
+# The real assembler and page merger, their results remembered (asm_cache.py).
+for m in strap_asm mcp_image; do cat > "$T/strap/$m.py" <<PY
 import runpy, sys
 if __name__ == "__main__":
-    runpy.run_path("$ROOT/strap/strap_asm.py", run_name="__main__")
+    runpy.run_path("$ROOT/strap/$m.py", run_name="__main__")
 else:
     sys.path.append("$EMU")
     import asm_cache
-    asm_cache.install("$ROOT/strap")
+    asm_cache.install("$m", "$ROOT/strap")
 PY
+done
 ln -s "$ROOT"/bsv/*.bsv "$ROOT"/bsv/host_tape.c "$T/bsv/"
 rm "$T/tests/run_program.sh" "$T/tests/gen_tb.py"
 REAL=/opt/homebrew/Cellar/bsc/2026.01

@@ -11,8 +11,9 @@ Outcomes: PASS; PASS-PARTIAL (the same, but something was SKIPPED: a clock
 bound, a count); FAIL; UNSUPPORTED (a hand-written Bluespec testbench, or a
 model feature the emulator has not); TIMEOUT.
 
-Usage: ./bench_sweep.py [-v] [-l] [--timeout=SECONDS] [TEXT ...]
-Only sections whose name or command contains one of the TEXTs; -l lists them;
+Usage: ./bench_sweep.py [-v] [-l] [--timeout=SECONDS] [--not=TEXT] [TEXT ...]
+Only sections whose name or command contains one of the TEXTs; --not= leaves
+sections out; -l lists them;
 -v prints the whole output of each.
 """
 import collections
@@ -38,8 +39,9 @@ def simulating():
                 text[n] = "\n".join(l for l in fh.read().split("\n") if not l.startswith("#"))
     sim = {n for n, t in text.items() if "Cellar/bsc/" in t or "run_program.sh" in t}
     while True:
-        more = {n for n, t in text.items() if n not in sim and n.endswith(".sh")
-                and any("/" + s in t for s in sim)}
+        more = {n for n, t in text.items() if n not in sim and
+                (any("/" + s in t for s in sim) if n.endswith(".sh") else
+                 any(m + ".py" in sim for m in re.findall(r"^\s*(?:import|from) (\w+)", t, re.M)))}
         if not more:
             return sim
         sim |= more
@@ -70,16 +72,20 @@ def sections():
 def main():
     verbose = "-v" in sys.argv
     limit = 1800
-    want = []
+    want, unwanted = [], []
     for a in sys.argv[1:]:
         if a.startswith("--timeout="):
             limit = float(a[10:])
+        elif a.startswith("--not="):
+            unwanted.append(a[6:])
         elif a not in ("-v", "-l"):
             want.append(a)
     count = collections.Counter()
     for name, env, prog, args in sections():
         cmd = " ".join([prog] + [shlex.quote(a) for a in args])
         if want and not any(w in name + " " + cmd for w in want):
+            continue
+        if any(w in name + " " + cmd for w in unwanted):
             continue
         if "-l" in sys.argv:
             print(f"{cmd}    {name}")
