@@ -150,7 +150,10 @@ its start) until one differs. The control (`none`) is equal on all 52.
 
 ## Open
 
-- The PU waits for each read at its commit. The held CCF waits
+- (2026-12-22, `f5_pipeline.md`: E runs a word a cycle; a read is answered
+  into its MDR before the next word, which waits for it; the I port has its
+  own queue, the D port served first.) Before that: the PU waited for each
+  read at its commit. The held CCF waits
   (`wait_mdr1`, `wait_mdr2`, `wait`) are where the hardware stops for a
   read's data; using them needs the pipeline (next).
 - The I and D ports share one request queue served in order (no Harvard

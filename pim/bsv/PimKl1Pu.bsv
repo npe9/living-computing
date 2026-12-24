@@ -329,11 +329,54 @@ interface Kl1Pu;
   method Action setCycle(Bit#(32) c);
   method Action pokeAlf(Bit#(2) i, PV v);   // F5: 0 a, 1 b, 2 the result (a latch), 3 POISON
   method Action pokeMode(Rdg m);        // F5: the reading groups a harness has on (u4_lockstep MODE)
-  method Action exec(Bit#(16) upc, Bool cont);
+  method Action exec(Bit#(16) upc, Bool cont);     // one word (a step)
+  method Action run(Bit#(16) upc);                 // words until the flow ends or stops; one record
+  method Bit#(32) words;                           // the words the last exec / run committed
+  method Maybe#(Bit#(32)) wrote;                   // the cell E writes this cycle (the D stage's snoop)
+  method Bool cancelled;                           // the last run executed MCF 08 pipeline_cancel
+  method Bit#(64) count(Bit#(4) i);                // the pipeline's counts (NPipeCount)
   method ActionValue#(PuRes) result;
 endinterface
 
-typedef enum { Idle, Fetch, Ph1, Ph2, Seq, RdWait, Commit } PuSt deriving (Bits, Eq);
+// F5 pipeline (ref/pu/readme/f5_pipeline.md): Run, a word a cycle in E
+// while F fetches the next; Drain, the last word's read not yet answered
+typedef enum { Idle, Run, Drain } PuSt deriving (Bits, Eq);
+
+// a read in flight: the MDR it loads, and (emit) the word's record, sent
+// when the answer is in
+typedef struct { WrIx mdr; Bit#(32) addr; Bool emit; Bool last; Bit#(64) at; PuRes res; } Pend deriving (Bits);
+
+// the pipeline's counts (count(i), ref/pu/f5_machine.py PIPE_NAMES)
+typedef 8 NPipeCount;
+Integer pcCycles = 0;     // cycles with a word in E or a read draining (Run, Drain)
+Integer pcWords = 1;      // words committed
+Integer pcStallRead = 2;  // E waits for the previous word's read (the CU has not answered)
+Integer pcSpare = 3;      // (the other stalls are cycles - words - pcStallRead: a request the CU's queue cannot take)
+Integer pcReads = 4;      // reads issued
+Integer pcCondTest = 5;   // words whose jump tests COND
+Integer pcCondPrev = 6;   // of those, a COND the immediately preceding word formed
+Integer pcRuns = 7;       // free runs (one an instruction)
+
+// F: the microinstruction fetch.  The WCS (32 K words, M92 p. 426) is read at
+// the address the sequencer forms in the cycle the word before is in E; the
+// word is in the microinstruction register the next cycle (M92 p. 428: the
+// jump address is formed and the microinstruction fetched in one cycle)
+interface MicroFetch;
+  method Action fetch(Bit#(16) a);
+  method Bit#(16) upc;
+  method MW word;
+endinterface
+
+module mkMicroFetch(MicroFetch);
+  RegFile#(Bit#(15), MW) wcs <- mkRegFileFullLoad("build/pu/wcs.hex");
+  Reg#(Bit#(16)) u <- mkReg(0);
+  Reg#(MW) w <- mkReg(0);
+  method Action fetch(Bit#(16) a);
+    u <= a; w <= wcs.sub(truncate(a));
+  endmethod
+  method Bit#(16) upc = u;
+  method MW word = w;
+endmodule
 
 // the phase-1 result (the S1 / S2 buses)
 typedef struct {
@@ -359,6 +402,7 @@ typedef struct {
 typedef struct {
   CV condN; CCyc ccN; Tdar tdarN; Vector#(4, Maybe#(RdE)) regw;
   Maybe#(Bit#(16)) nxt; Bool push; Bool pop;
+  Bool tst;                           // the jump tested COND (pipeline census)
 } P3 deriving (Bits);
 
 function Vector#(4, Maybe#(RdE)) addW(Vector#(4, Maybe#(RdE)) l, RdE e);
@@ -369,13 +413,17 @@ function Vector#(4, Maybe#(RdE)) addW(Vector#(4, Maybe#(RdE)) l, RdE e);
 endfunction
 
 module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
-  RegFile#(Bit#(15), MW) wcs <- mkRegFileFullLoad("build/pu/wcs.hex");
+  MicroFetch mf <- mkMicroFetch;
   RegFile#(Bit#(9), Bit#(8)) tgt <- mkRegFileFullLoad("build/pu/tgt.hex");
 
   Vector#(32, Reg#(PV)) rr <- replicateM(mkReg(pvNone));   // R00-R1f (WRBF clear)
   Vector#(32, Reg#(PV)) ww <- replicateM(mkReg(pvNone));   // W00-W1f (WRBF set)
   Vector#(64, Reg#(PV)) an <- replicateM(mkReg(pvNone));   // An / Xn
-  Vector#(8, Reg#(PV)) wr <- replicateM(mkReg(pvNone));    // XR YR MDR1/2 MAR1/2
+  // XR YR MDR1/2 MAR1/2; port 0 is the read's answer (doLoad), port 1 the
+  // E stage's: the next word sees an answered read the cycle it arrives
+  Vector#(8, Array#(Reg#(PV))) wrC <- replicateM(mkCReg(2, pvNone));
+  function Reg#(PV) port1(Array#(Reg#(PV)) a) = a[1];
+  Vector#(8, Reg#(PV)) wr = map(port1, wrC);
   Reg#(CV) cond <- mkReg(CNone);
   Reg#(CCyc) condCyc <- mkReg(CCyc { k: TNone, cyc: 0 });
   Reg#(Tdar) tdar <- mkReg(Tdar { k: TNone, cyc: 0, b: 0 });
@@ -412,16 +460,24 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
   Reg#(Bit#(32)) cycle <- mkReg(0);
   Reg#(Maybe#(Bit#(16))) nextPc <- mkReg(Invalid);
 
-  Reg#(PuSt) st <- mkReg(Idle);
-  Reg#(Bit#(16)) upc <- mkReg(0);
+  Array#(Reg#(PuSt)) stC <- mkCReg(2, Idle);
+  Reg#(PuSt) st = stC[1];
+  Bit#(16) upc = mf.upc;
+  Array#(Reg#(Maybe#(Pend))) pend <- mkCReg(2, Invalid);
+  Reg#(Bool) free <- mkReg(False);      // run: the PU goes on to the next word itself
+  Reg#(Bit#(32)) runWords <- mkReg(0);
+  Vector#(NPipeCount, Reg#(Bit#(64))) pc <- replicateM(mkReg(0));
+  Reg#(Bit#(64)) now <- mkReg(0);      // a free-running cycle count (the stall arithmetic)
+  RWire#(Bit#(32)) wroteW <- mkRWire;
+  Reg#(Bool) cancelSeen <- mkReg(False);
+  Reg#(Bit#(64)) stallW <- mkReg(0);
+  Reg#(Bit#(20)) stallN <- mkReg(0);
   // pu.SPECIAL_DST_WORDS (WRBF clear) / SPECIAL_DST_WRBF_WORDS: DSTF e names a special register
   function Bool specialDst(MW x) = fDST(x) == 'he && (!fWRB(x) && wSpecialDst(rdg, upc) || wSpecialDstWrbf(rdg, upc));
-  Reg#(MW) xw <- mkReg(0);
-  Reg#(P1) p1 <- mkRegU;
-  Reg#(P2) p2 <- mkRegU;
-  Reg#(P3) p3 <- mkRegU;
-  Reg#(PV) md <- mkRegU;              // the read's answer (RdWait)
-  FIFOF#(PuRes) out <- mkFIFOF;
+  // the records: outE from E (a word with no read), outL from doLoad (a
+  // read's word); one is outstanding at a time (a step, or a run's end)
+  FIFOF#(PuRes) outE <- mkUGFIFOF;
+  FIFOF#(PuRes) outL <- mkUGFIFOF;
 
   PuRes res0 = PuRes { cycle: cycle, upc: upc, reads: replicate(Invalid), wr: replicate(Invalid),
                        regw: replicate(Invalid), memr: Invalid, memw: Invalid, cond: cond,
@@ -898,26 +954,8 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     return tuple4(s, c, formed, t);
   endfunction
 
-  rule doFetch (st == Fetch);
-    MW x = wcs.sub(truncate(upc));
-    Stop s = 0;
-    if (upc[15] == 1) s = s | sb(1);                    // outside the control store
-    else if (upc == 'h6c21) s = s | sb(2);              // TRAP_ILLEGAL
-    else if (x == 0 && !wZeroNop(rdg, upc)) s = s | sb(3);                     // zero microinstruction
-    else if (fDBG(x)) s = s | sb(4);
-    if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
-    else begin xw <= x; st <= Ph1; end
-  endrule
-
-  rule doPh1 (st == Ph1);
-    let o = phase1(xw);
-    if (o.stop != 0) begin out.enq(stopped(o.stop)); st <= Idle; nextPc <= Invalid; end
-    else begin p1 <= o; st <= Ph2; end
-  endrule
-
-  rule doPh2 (st == Ph2);
-    MW x = xw;
-    let o = p1;
+  // phase 2 (was rule doPh2): the ALU to ADF / DSTF, MCF, the memory operation
+  function Tuple2#(Stop, P2) phase2(MW x, P1 o);
     Stop s = 0;
     Vector#(8, Maybe#(PV)) nw = o.nw;
     Vector#(4, Maybe#(RdE)) regw = replicate(Invalid);
@@ -1070,18 +1108,13 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
       if (rd && isValid(nw[mdr])) s = s | sb(75);
       if (step && !isValid(nw[mar])) nw = setW(nw, mar, pv(ma.tag, addr + 1));  // RULES['ccf_load_over_step']
     end
-    if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
-    else begin
-      p2 <= P2 { nw: nw, regw: regw, as1s: as1s, seen: seen, r6w: r6w, mcf: mcf, flagw: flagw,
-                 alfN: alfN, alfOvfN: alfOvfN, alfCyN: alfCyN, alu: x == 0 ? pv(0, 0) : aluV, rd: rd, wstk: wrt && (fCCF(x) == 'h16 || fCCF(x) == 'h17), mdr: mdr, addr: addr, memw: memw };
-      st <= Seq;
-    end
-  endrule
+    return tuple2(s, P2 { nw: nw, regw: regw, as1s: as1s, seen: seen, r6w: r6w, mcf: mcf, flagw: flagw,
+                 alfN: alfN, alfOvfN: alfOvfN, alfCyN: alfCyN, alu: x == 0 ? pv(0, 0) : aluV, rd: rd, wstk: wrt && (fCCF(x) == 'h16 || fCCF(x) == 'h17), mdr: mdr, addr: addr, memw: memw });
+  endfunction
 
-  rule doSeq (st == Seq);
-    MW x = xw;
-    let o = p1;
-    let q = p2;
+  // the condition and the sequencer (was rule doSeq): from the state before the word
+  function Tuple2#(Stop, P3) sequencer(MW x, P1 o, P2 q);
+    Bool tst = False;
     Stop s = 0;
     let regw = q.regw;
     // the condition, from the old state
@@ -1117,17 +1150,17 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     end
     if (jf == 8 && cnd == 7 && em1 == 'h2d && !wJmpf8SetupGoto(rdg, upc)) begin end   // RULES['jmpf8_setup'] (but JMPF8_SETUP_GOTO_WORDS)
     else if (jf == 9) begin                                       // RULES['jmpf9_call_if'], jmpf9_vlong
-      if (!prevOk) s = s | sb(82);
+      begin if (!prevOk) s = s | sb(82); tst = True; end
       if (prevT) begin kind = 2; target = em; end else kind = 0;
       conditional = False;
     end
     else if (jf == 'hd) begin                                     // RULES['jmpf_d_call_ifnot']
-      if (!prevOk) s = s | sb(82);
+      begin if (!prevOk) s = s | sb(82); tst = True; end
       if (prevT) kind = 0; else begin kind = 2; target = em; end
       conditional = False;
     end
     else if (jf == 'hf) begin                                     // RULES['jmpf_f_call_ifnot']
-      if (!prevOk) s = s | sb(82);
+      begin if (!prevOk) s = s | sb(82); tst = True; end
       if (prevT) kind = 0; else begin kind = 2; target = pgT; end
       conditional = False;
     end
@@ -1139,7 +1172,7 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
              || wJmpf8Cts(rdg, upc) || wJmpf8Fama(rdg, upc)        // pu.JMPF8_CTS_WORDS, JMPF8_FAMA_WORDS,
              || wJmpf8Tag0(rdg, upc)                                 // JMPF8_TAG0_WORDS ('goto if cond' on cond tag0)
              || wJmpf8SetupGoto(rdg, upc))) begin                    // JMPF8_SETUP_GOTO_WORDS (34a1, F4 twenty-third)
-      if (!prevOk) s = s | sb(82);
+      begin if (!prevOk) s = s | sb(82); tst = True; end
       if (prevT) begin kind = 1; target = upc + sgn4(fEM3(x)); end else kind = 0;
       conditional = False;
     end
@@ -1150,7 +1183,7 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     else if (j == 1 && em == 'h7fff) s = s | sb(84);            // SPECIAL_EM
     Maybe#(Bool) cj = Invalid;
     if (kind == 5 || (jf[3] == 1 && (j == 3 || j == 4 || j == 6))) begin   // RULES['cjump_time'] 'prev'
-      if (!prevOk) s = s | sb(85);
+      begin if (!prevOk) s = s | sb(85); tst = True; end
       Bool on = jf == 'hb || jf == 'ha;                           // CJUMP_TAKEN_ON
       cj = tagged Valid (prevT == on);
     end
@@ -1176,7 +1209,7 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
       end
       else if (kind == 1 && em[2] == 1) s = s | sb(88);         // S2b multiway
       if (conditional) begin
-        if (!prevOk) s = s | sb(89);
+        begin if (!prevOk) s = s | sb(89); tst = True; end
         taken = em[0] == 1 ? !prevT : prevT;                      // RULES['j1_bit0_false'], ..clear_true
       end
       else if (em[0] == 1 && !(kind == 1 && em[2] == 1 && wMultiwayJr(rdg, upc))) s = s | sb(90);
@@ -1200,24 +1233,13 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     // instruction's second cell into IR (pu.RULES['sc2_dpt_ir_pull'])
     // seventeenth step: WRBF set too at pu.PULL_WRBF_WORDS (500b)
     if (fSC2(x) == 3 && (!fWRB(x) || wPullWrbf(rdg, upc)) && dptIr.k == KNone) s = s | sb(6);
-    if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
-    else begin
-      p3 <= P3 { condN: condN, ccN: ccN, tdarN: tdarN, regw: regw, nxt: nxt, push: push, pop: pop };
-      // the memory read goes to the CU now that the word will commit; the
-      // commit waits for its answer (RdWait)
-      if (q.rd) begin mem.req(MemReq { op: MRead, a: q.addr, d: pvNone }); st <= RdWait; end
-      else st <= Commit;
-    end
-  endrule
+    return tuple2(s, P3 { condN: condN, ccN: ccN, tdarN: tdarN, regw: regw, nxt: nxt, push: push, pop: pop, tst: tst });
+  endfunction
 
-  rule doRdWait (st == RdWait);
-    let v <- mem.resp;
-    md <= v; st <= Commit;
-  endrule
-
-  // the commit: everything at once
-  rule doCommit (st == Commit);
-    let o = p1; let q = p2; let r = p3;
+  // the commit: everything at once (was rule doCommit), but for a read's
+  // MDR, which doLoad writes when the CU answers; the word's record back
+  function ActionValue#(PuRes) commit(MW xw, P1 o, P2 q, P3 r);
+   actionvalue
     // pu.END_PENDING_FRAMES (pu.run): at an end, frames all of the pending
     // kind (4cc1's 4cc2, the slit frame 4ce0, the foster parent's 2216)
     // are dropped; reported as o=2
@@ -1230,11 +1252,6 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     let nw = q.nw; let regw = r.regw; let addr = q.addr;
     // the memory read: the cell, or POISON for one never written (RULES['absent_read_poison'])
     Maybe#(Tuple2#(Bit#(32), PV)) memr = Invalid;
-    if (q.rd) begin
-      PV v = md.k == KNone ? pvPoison : md;
-      nw = setW(nw, q.mdr, v);
-      memr = tagged Valid tuple2(addr, v);
-    end
     begin
       for (Integer i = 0; i < 8; i = i + 1)
         if (isValid(nw[i])) wr[i] <= validValue(nw[i]);
@@ -1274,12 +1291,88 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
       cycle <= cycle + 1;
       if (fSC2(xw) == 3 && (!fWRB(xw) || wPullWrbf(rdg, upc))) ir <= dptIr;   // RULES['sc2_dpt_ir_pull'], pu.PULL_WRBF_WORDS
       nextPc <= r.nxt;
-      out.enq(PuRes { cycle: cycle, upc: upc, reads: o.reads, wr: nw, regw: regw, memr: memr,
-                      memw: q.memw, cond: r.condN, cc: r.ccN, tdar: r.tdarN, mcf: q.mcf,
-                      flagw: q.flagw, alf: q.alfN, push: r.push ? tagged Valid (upc + 1) : Invalid,
-                      pop: r.pop, next: r.nxt, drop: drop, stop: 0 });
-      st <= Idle;
+      return PuRes { cycle: cycle, upc: upc, reads: o.reads, wr: nw, regw: regw, memr: memr,
+                     memw: q.memw, cond: r.condN, cc: r.ccN, tdar: r.tdarN, mcf: q.mcf,
+                     flagw: q.flagw, alf: q.alfN, push: r.push ? tagged Valid (upc + 1) : Invalid,
+                     pop: r.pop, next: r.nxt, drop: drop, stop: 0 };
     end
+   endactionvalue
+  endfunction
+
+
+  // E: the word in the microinstruction register, in one machine cycle: its
+  // two phases (phase 1 the S1 / S2 buses, phase 2 the ALU, COND, the
+  // memory request), the sequencer's next address from the state the words
+  // before left (COND, TDAR, jr, the micro stack), the commit; and F, the
+  // next word fetched in the same cycle.  A word after a read waits for the
+  // CU's answer (doLoad, the same cycle on a hit).  A stop commits nothing.
+  rule doE (st == Run && !isValid(pend[1]));
+    MW x = mf.word;
+    Stop s0 = 0;
+    if (upc[15] == 1) s0 = s0 | sb(1);                  // outside the control store
+    else if (upc == 'h6c21) s0 = s0 | sb(2);            // TRAP_ILLEGAL
+    else if (x == 0 && !wZeroNop(rdg, upc)) s0 = s0 | sb(3);                   // zero microinstruction
+    else if (fDBG(x)) s0 = s0 | sb(4);
+    let o = phase1(x);
+    match {.s2, .q} = phase2(x, o);
+    match {.s3, .r} = sequencer(x, o, q);
+    Stop s = s0 != 0 ? s0 : o.stop != 0 ? o.stop : s2 != 0 ? s2 : s3;
+    if (s != 0) begin outE.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
+    else begin
+      let res <- commit(x, o, q, r);
+      if (q.memw matches tagged Valid {.wa, .*}) wroteW.wset(wa);
+      if (fMCF(x) && fEM1(x) == 'h08) cancelSeen <= True;
+      runWords <= runWords + 1;
+      pc[pcWords] <= pc[pcWords] + 1;
+      Bool last = !free || !isValid(r.nxt);
+      if (r.tst) begin
+        pc[pcCondTest] <= pc[pcCondTest] + 1;
+        if (condCyc.k == TE && condCyc.cyc == cycle - 1) pc[pcCondPrev] <= pc[pcCondPrev] + 1;
+      end
+      if (q.rd) begin
+        mem.req(MemReq { op: MRead, a: q.addr, d: pvNone });
+        pend[1] <= tagged Valid Pend { mdr: q.mdr, addr: q.addr, emit: last, last: last, at: now, res: res };
+        pc[pcReads] <= pc[pcReads] + 1;
+        if (last) st <= Drain;
+      end
+      else if (last) begin outE.enq(res); st <= Idle; end
+      if (!last) mf.fetch(validValue(r.nxt));
+    end
+  endrule
+
+  // the read's answer into its MDR (absent_read_poison: POISON for a cell
+  // never written), before the next word's phase 1 in the same cycle
+  rule doLoad (pend[0] matches tagged Valid .p);
+    let v <- mem.resp;
+    PV lv = v.k == KNone ? pvPoison : v;
+    wrC[p.mdr][0] <= lv;
+    pend[0] <= Invalid;
+    if (p.emit) begin
+      PuRes r = p.res;
+      r.wr = setW(r.wr, p.mdr, lv);
+      r.memr = tagged Valid tuple2(p.addr, lv);
+      outL.enq(r);
+    end
+    if (p.last) stC[0] <= Idle;
+    // the cycles no word ran for want of the answer: past the next cycle, or
+    // all of them after a run's last word
+    pc[pcStallRead] <= pc[pcStallRead] + (now - p.at) - (p.last ? 0 : 1);
+  endrule
+
+  // the cycles a run occupies E: those that begin in Run or Drain (the
+  // exec / run cycle itself is F's first fetch, not counted)
+  (* fire_when_enabled, no_implicit_conditions *)
+  rule countCycles;
+    if (stC[0] != Idle) pc[pcCycles] <= pc[pcCycles] + 1;
+    // a word stalled 2^20 cycles: loud (a lost answer would hang the machine)
+    if (stC[0] == Idle || pc[pcWords] != stallW) begin stallW <= pc[pcWords]; stallN <= 0; end
+    else stallN <= stallN + 1;
+    if (stallN == 'hfffff)
+      $display("PU STALL upc %h st %0d read pending %0d words %0d", upc, pack(stC[0]), isValid(pend[0]), pc[pcWords]);
+  endrule
+  (* fire_when_enabled, no_implicit_conditions *)
+  rule tickNow;
+    now <= now + 1;
   endrule
 
   method Action reset if (st == Idle);
@@ -1297,6 +1390,7 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     istr <= pvNone; dptIr <= pvNone; prevSreg <= Invalid; prevSregW <= Invalid; aluPrev <= Invalid;
     jr <= pvNone; rdg <= 0;
     ir <= pvNone; irC8 <= False; sp <= 0; cycle <= 0; nextPc <= Invalid;
+    for (Integer i = 0; i < valueOf(NPipeCount); i = i + 1) pc[i] <= 0;
   endmethod
   method Action sLoad(SLoad l) if (st == Idle);
     ir <= l.ir; dptIr <= l.dpt; rr[4] <= l.r04;
@@ -1385,11 +1479,23 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     alf <= l;
   endmethod
   method Action exec(Bit#(16) u, Bool cont) if (st == Idle);
-    upc <= (cont && isValid(nextPc)) ? validValue(nextPc) : u;
-    st <= Fetch;
+    mf.fetch((cont && isValid(nextPc)) ? validValue(nextPc) : u);
+    free <= False; runWords <= 0; cancelSeen <= False;
+    st <= Run;
   endmethod
-  method ActionValue#(PuRes) result;
-    out.deq; return out.first;
+  method Action run(Bit#(16) u) if (st == Idle);
+    mf.fetch(u);
+    free <= True; runWords <= 0; cancelSeen <= False;
+    pc[pcRuns] <= pc[pcRuns] + 1;
+    st <= Run;
+  endmethod
+  method Bit#(32) words = runWords;
+  method Maybe#(Bit#(32)) wrote = wroteW.wget;
+  method Bool cancelled = cancelSeen;
+  method Bit#(64) count(Bit#(4) i) = pc[i];
+  method ActionValue#(PuRes) result if (outL.notEmpty || outE.notEmpty);
+    if (outL.notEmpty) begin outL.deq; return outL.first; end
+    else begin outE.deq; return outE.first; end
   endmethod
 endmodule
 
