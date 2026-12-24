@@ -1,0 +1,35 @@
+! FISIP, the FORTRAN main program's initializing routine, a stand-in.  A
+! LIBRARY FRAGMENT: no SLC and no END.  Plan and record:
+! docs/reading_notes/fortran_bss_plan.md R3b.  Checked by
+! tests/check_fortran_iocs_job.py.
+!
+! STAND-IN, NOT IBM's ROUTINE, AND ITS MASK IS NOT THE FORTRAN MASK.
+! C22-6751 p.23 [INK]: the compiler inserts "a call to an initializing
+! routine as the first executable statement of each main program"; it
+! "replaces the contents of the Mask Register with the required FORTRAN mask,
+! and places the address of a Program Table of Exits (if required) in the
+! refill field of $X15".  No held document prints that mask: the search the
+! plan names was made 2026-12-24 and found none (R3b's record says where).
+!
+! WHAT IT DOES INSTEAD (CHOSEN): it stores the mask MCP itself starts every
+! problem program with, bit 21 (IF) alone -- C22-6751 p.23, "the standard MCP
+! mask (all maskable interrupts except IF off)"; MCP listing p.386 ll.14-17,
+! "SET LOWER REGISTERS TO ZERO", "SET IF MASK TO ONE" -- and a zero refill,
+! "the absence of a Program Table of Exits".  So it changes nothing that MCP
+! has set, and a program under it takes no maskable interrupt.  When the
+! FORTRAN mask is found, FIMSK is the one word to replace.
+!
+! THE NAME: FISIP* is an entry of C28-6379-0 p.17's map, 7 words, entry at
+! its word 1; that it is this routine is an inference from the name.  This
+! stand-in is 3 words, 4 with a transfer vector's length word before it.
+! IBM's 7 leave no room for a table of exits (three save words, the pattern
+! and an instruction a bit, C22-6678-1 p.26, beside the mask and the code).
+!
+! THE CALL (R3a, no arguments): SIC,$X15 / B,TVFISIP, or LVI,$15,$+1.0 on a
+! full word; return B,0.0($15).
+
+FISIP   TI, 1, FIMSK, $MASK             !the mask register, word 12
+        LRI, $15, 0                     !no Program Table of Exits
+        B, 0.0($15)
+        CNOP
+FIMSK   DD(BU,64,8), (8)0000000100000000000000   !bit 21, IF
