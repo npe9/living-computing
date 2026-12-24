@@ -19,6 +19,7 @@ fn stop_of(e: Exc) -> String {
         Exc::Budget(s) => format!("BUDGET: {}", s),
         Exc::Suspend(s) => format!("SUSPEND (not caught): {}", s),
         Exc::Fatal(s) => format!("FATAL: {}", s),
+        Exc::Blt { text, .. } => format!("refused: {}", text),
     }
 }
 

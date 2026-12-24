@@ -1,0 +1,38 @@
+compile
+!package work
+proftest
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 60>
+default_package(work).
+<wait [2] 60>
+profile(proftest:loop).
+<sleep 6>
+<^C>
+<wait Interruption 120>
+a
+<sleep 15>
+<^C>
+<wait reductions 120>
+<wait Interruption 60>
+a
+<sleep 5>
+X = after1.
+<wait after1 120>
+profile(proftest:farloop).
+<sleep 6>
+<^C>
+<wait Interruption 120>
+a
+<sleep 15>
+<^C>
+<wait reductions 120>
+<wait Interruption 60>
+a
+<sleep 5>
+X = after2.
+<wait after2 120>
+exit.
+<wait Shell>> 60>
+quit

@@ -140,6 +140,7 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 |---|---|
 | `export_image.py` | PROMPT.pkl to a snapshot directory (below); read-only on the pickle (14 s under PyPy) |
 | `src/word.rs` | the word (tag, value), the tags, the layout constants (`pimm_layout.py`) |
+| `src/clock.rs` | row 11 of `docs/native_full_support.md`: with `PIMNATIVE_WALLCLOCK` set (`demo.py --shell` sets it, not with `--det` or `--sim-clock`) every PE's system timer reads the wall clock and an alarm with nothing else to run waits for its time; unset, the instruction-counted clock as in pimm.py. Native only |
 | `src/machine.rs` | `Machine` (pimm.py's class Machine: memory, registers, scheduler, goals, shoen, exceptions, deadlock detection, clock, alarms, SCSI) and `Static` |
 | `src/instr.rs` | the instructions, `i_*` for `i_*`, and the merger; `handler_for` the name table |
 | `src/gc.rs` | pimm_gc.py's Collector; its `K gc LO HP TO TOP SUM` line (FNV-1) |
@@ -150,11 +151,13 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `src/json.rs` | a small JSON reader (the crate has no dependencies, so it builds offline) |
 | `src/main.rs` | `pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]`; `pimnative f32diff FILE`; `pimnative serve` |
 | `src/pe.rs` | pimm_pe.py: `System` (the round-robin, delivery, the randomized schedule), the PE methods, the messages, the tables, WEC, fetch, the shoen accounting, the native injections (`INJ_*`) |
+| `src/prof.rs` | the profiling shoen (`create_profiling_shoen`, `shoen_profile`, the counts and `profiling_information`; `docs/native_full_support.md` rows 8, 22): native only, `ref/pimm` has no profiling (its throw packets carry flag 0, so traces without profiling are unchanged) |
 | `src/pyd.rs` | `PyDict` (a Python dict's order) and `PV` (a Python value of the System's log) |
 | `src/sysio.rs`, `src/serve.rs` | a System's state in and out (base, put, get) and the server `pe_native.py` talks to; `drive`, m5_boot's loop |
 | `tests/tiny.rs` | `cargo test`: a program built cell by cell (10! by a guarded loop), a collection, a refusal, `Machine: Send`; no checkpoint (with `src/float.rs`'s held cases, in `tools/quick_checks.sh`) |
 | `tests/pes.rs` | `cargo test`: the same loop on every PE of a System, 20 randomized schedules, `PyDict`'s order, `System: Send` |
 | `src/threads.rs` | S4: the System on OS threads, one a PE (`PE_NATIVE_THREADS=1`), the threaded drive, WEC at each quiescence, the watchdog |
+| `src/trace.rs` | row 7 of `docs/native_full_support.md`: trace and spy modes (`apply_tracing`, `apply_spying`, exception 13), native only, not in pimm.py |
 | `src/quiet.rs` | S4: the inboxes (a FIFO per sender), the quiescence count, the abortable barrier, the `Q_*` injections |
 | `tests/quiet.rs` | `cargo test`: the network and detector alone under N threads, the control and the three `Q_*` faults; no checkpoint |
 | `pe_threads.py` | S4's answer-level checks: seeded and threaded runs judged by answers, the injections, `--speed` |

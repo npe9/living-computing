@@ -1,0 +1,23 @@
+compile
+!package work
+klicshim
+where
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 60>
+default_package(work).
+<wait [2] 60>
+where:w(X).
+<sleep 6>
+<^C>
+<wait Interruption 120>
+g
+<sleep 8>
+<^C>
+<wait Interruption 120>
+a
+<sleep 3>
+X = alive.
+<wait alive 60>
+quit

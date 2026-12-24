@@ -1,0 +1,722 @@
+#!/usr/bin/env python3
+"""shell_check.py: rows 2, 3, 4, 7, 8, 11, 12, 13, 14, 22, 23, 37, 43, 44 and 45 of docs/native_full_support.md, checked
+at PIMOS's console (demo.py --shell) on ref/native.
+
+Usage (from pim/):
+    M5_CACHE=~/pim-checkpoints/slim.pkl python3 ref/native/shell_check.py \
+        [--n N] [--case NAME ...] [--out DIR]
+
+Each case is one demo.py --shell session, driven as a person at the
+console would drive it: a line typed, '<^C>' the attention key (SIGINT
+to the session's process group, as a terminal sends it), '<sleep S>' a
+pause, '<wait TEXT S>' a wait (at most S seconds) until TEXT shows in
+the session's output.  The checks are TEXTs that must appear in the
+output in order; a check '!TEXT' means TEXT must not show between the
+checks either side of it.  '<wait-exit S>' waits (at most S seconds)
+for the session to end by itself, stdin still open; a case with an exit
+status (third element) must end so, with that status.  '<kill-stopped>' types `kill N`, N the job
+`status` last listed as stopped.  --out DIR keeps each session's script, output and
+stderr (DIR/script_NAME.txt, out_NAME.txt, err_NAME.txt).  Prints one
+line per case and exits non-zero if any failed.
+
+Cases:
+  lis   at the Listener: X := 1/0 and X := a+1 report Exception>
+        (row 4), where:bad_node(P) reports the @node(99) throw (row 4),
+        where:loop. is stopped by Control-C, ' ?? Interruption' asks,
+        `a` aborts it and the Listener answers again (row 3); then the
+        Listener-pool deadlock where:w(X). is found by Control-C and `g`
+        (the interrupter's batch GC, row 3/15).
+  undef at the Listener, umtest.kl1 compiled with `!link_error warning`:
+        a call to a module that does not exist reports `Undefined
+        module>`, one to a predicate the module lacks `Undefined
+        predicate>` (row 23, e-listener.tex 6433-6450), a merger input
+        bound to an atom `Illegal merger input>` (row 45); then each
+        inside a shoen of the program's own (umsh:t/2) comes on its
+        report stream as exception(undefined_module | undefined_predicate
+        | illegal_merger_input, Info) and the shoen goes on to
+        terminated.
+  shell at Shell>>: exception(5) reports "Integer zero division
+        occurred !!" and aborts the job (row 4); work::where:lp runs as
+        a job, Control-C stops it (moved to the background, stopped,
+        e-shell.tex 320-322), `status` shows it, `kill N` ends it (a
+        second `status` lists no stopped job), and the shell answers
+        `cn` (row 3).
+  node  row 2: `set node = 1`, then `cn` twice prints `Current node   =
+        1`; where.kl1 compiled with node 1 set (the compiler runs there),
+        work::where:show and `cn` on node 1; `set node = 0`; at the
+        Listener atom_table:get_atom_name(abc, S)@node(3). answers
+        S = normal("abc"), where:show@node(3). prints its line and
+        cn:go@node(2). `Current node   = 2`, and the Listener answers
+        after each (X = ok1, X = ok2).
+  trace row 7, at the Listener: `trace.`, then where:count(2, X).
+        prints each reduction (the goal, current_node(B,C), E := 2- 1,
+        2= D, the numbered child goals) and waits at `?`; five Returns
+        and X ={0,2}; `notrace.` and the goal again with no trace lines;
+        spy(where, c, *)., `sr.`, where:count(1, Z). reports
+        `<1> where: count/ 2 -->`, `+ c(1,0,B)` and Z ={0,1}.
+  pipe  at Shell>>: the primer's `grep(":-") <= file(F) | lc` prints no
+        count and the system console shows `EXCEPTION WAS OCCURRED in
+        PIMOS` (row 13, HELD behaviour: kernel/stdio/stdhdl.kl1 299-305,
+        std.kl1 281-296); Control-C, `status` (stopped), `kill N`
+        (aborted); then the `=> window("out")` form counts 22.
+  shutdown  at Shell>>: `shutdown`, `no` goes back (`cn` answers);
+        `shutdown`, `maybe` asks again; `yes` writes Shutdown started ..
+        PIMOS END******** on the system console and the session ends by
+        itself with status 0 on the FEP's {-1, 80} (row 14).
+  prof  profiling (rows 8, 22), proftest.kl1 of
+        docs/shell_probe_2026-12-23_rows8-22, --heap 4000000: at Shell>>
+        prof:go of cnt(1000,_) (c/ 3 ranked first, 1001 reductions;
+        1005 in all), gc2 (consumer/ 2 101 reductions, 1 suspension),
+        fanat(7,2) (fan/ 1 255 on Node 2: a foster parent's type-0
+        data), bw (a waiting built-in: unknown <= firm::D-Code) and
+        junk(30000,_) (collections during the profile; mk/ 2 1950000),
+        p3 (an ordinary shoen inside: c/ 3 at Depth 1);
+        at the Listener shoen:profile/7 (p1: type-0 data before
+        terminated, then profile rejected; p2: profiling_started, type 1,
+        profiling_completed; p3: profile on an ordinary shoen rejected;
+        p4: node 1 answers a profile, type 1 Node {1,0}; p5: a second
+        profile while node 1 has not answered is rejected) and
+        profile(proftest:cnt(1000,X)) (1005 reductions).
+
+Injections, OBSERVED (2026-12-23, N = 4; each planted, the check run,
+the patch reversed and the file compared with its copy):
+  noattn  fep.py Fep.attention queues no {Id, 3} packet: lis FAIL at the
+          first ' ?? Interruption' (and every check after it); shell
+          FAIL at 'stopped work:: where: lp' and after.
+  noslit  machine.rs interrupt_check never sets slit (a busy PE never
+          yields): the same failures as noattn, in both cases.
+  norot   machine.rs yield_goal never moves the goal to the tail of the
+          ready queue: the same failures as noattn, in both cases.
+  div     instr.rs b_divide's zero divisor back to a refusal: the run
+          stops; lis FAIL from 'Exception> integer_zero_division' on,
+          shell FAIL from 'Integer zero division occurred !!' on.
+  node    pe.rs to_processor's bad node back to a refusal (no
+          node_exception): the run stops at where:bad_node(P); lis FAIL
+          from 'Cannot throw the goal to node "99"' on; shell PASS.
+  (noattn, noslit, norot, div and node were run before the undef case
+  was added.)
+  undef   instr.rs external's undefined module/predicate back to a
+          refusal: the run stops at um:a.; undef FAIL from 'Undefined
+          module>' on; lis, shell PASS.
+  merger  instr.rs illegal_merger_input back to a refusal: the run
+          stops at um:d.; undef FAIL from 'Illegal merger input> bad' on
+          (the two undefined reports pass); lis, shell PASS.
+  Rows 13-14 (2026-12-23, N = 4, restored with cp and compared with cmp;
+  each run with all five cases):
+  noend   demo.py never sets `ended` on the FEP's {-1, 80}: shutdown
+          FAIL only ('the session did not end by itself within 120s');
+          pipe, lis, shell, undef PASS.
+  exit1   demo.py returns 1, not 0, when PIMOS has ended: shutdown FAIL
+          ('exit status 1, not 0') (run with the shutdown case alone).
+  nocons  demo.py prints no console lines: pipe FAIL from 'PE00
+          console> EXCEPTION WAS OCCURRED' on (its wait times out);
+          shutdown FAIL at the four 'PE00 console>' lines (the session
+          still ends, on the FEP's packet); lis, shell, undef PASS.
+  goempty src/serve.rs GO's "console" always empty: the same failures
+          as nocons; lis, shell, undef PASS.
+  rfdrop  instr.rs suspend drops a reduction failure inside a shoen (no
+          exception raised): pipe FAIL from 'PE00 console> EXCEPTION
+          WAS OCCURRED' on; shutdown, lis, shell, undef PASS.
+
+  (the injections above were run before the node case was added; the
+  two below were run on the node case alone.)
+  mout    instr.rs merger_output's external-cell branch removed (the
+          output written into the import cell, as before row 2): node
+          FAIL from the first 'Current node   = 1' on (the `cn` after
+          `set node = 1` never answers).
+  mod     pe.rs level0 sends a MOD word as COD again: the run stops at
+          the compile on node 1 (`code at e495fcfd has no predicate
+          head`); node FAIL from '"work:: where" Loaded' on.
+  The EUNDF merger branches (pe.rs pe_merger_bind, pe_merger_tail_other)
+  have no injection that fails reliably: the stop they fix came in 1
+  run of 25 of this case (OBSERVED), and none in 79 since.
+
+  The four below were run on the trace case alone (trace.rs):
+  noenter trace_enter never enters a mode: trace FAIL from '@0@4096   1
+          where: count(2,X)' on (no '?' comes; the goals run untraced).
+  nosusp  a traced goal that suspends is made a plain goal: trace FAIL
+          at 'where: wait_c(2,0,X)' and 'X ={0,2}?' only (wait_c waited
+          for its D, and ran untraced).
+  unify3  a unification recorded as {OpCode, X, Y} (TM-1044's form):
+          trace FAIL from 'where: c(0,2,D)' on (PIMOS's
+          translate_subGoalsInfoList has no clause for it).
+  nospy   spy_match never matches: trace FAIL from '<1> where: count/ 2
+          -->' to '1= B ?' (' Z ={0,1}' still answers).
+
+  (prof, 2026-12-23, 25 checks; each patched into the source file, cargo
+  build, the case run, the file restored from a backup copy and compared,
+  all 6 caught, the other cases not run:)
+  noexec  instr.rs execute counts nothing: 11 FAIL, every count of a
+          tail call (c/ 3 1001, cnt/ 2, consumer/ 2, gen/ 3, fan/ 1 255,
+          the D-code line, p3's c/ 3 at Depth 1, mk/ drop/ junk/, p1's
+          info).
+  noflush pe.rs pe_terminate drops the home's type-0 data: 12 FAIL (the
+          prof:go rankings but fan/ 1 on node 2, '1 suspensions', p1's
+          info, p2's 'profiling_completed,info({0,0},0,0,').
+  swap    prof.rs counts a dequeue as a suspension and back: 14 FAIL
+          (every ranking line, '1 suspensions', p1's info, p4's and p5's
+          node-1 infos).
+  noask   pe.rs a foster parent ignores %ask_profile: p4 never gets
+          profiling_completed (its Listener goal waits): 7 FAIL, from
+          p4's node-1 info on.
+  noflag  pe.rs receive_goal ignores the throw's profiling flag: 3 FAIL
+          (fan/ 1 on node 2, p4's two node-1 infos).
+  nogc    gc.rs leaves the profiling codes where they were: the run
+          stops ('KeyError ... a memory cell never written') in the
+          junk/2 profile: 15 FAIL, from mk/ 2 on.
+
+Rows 11, 12, 37, 43 and 44 (2026-12-24; docs/shell_probe_2026-12-24_rows11-44/,
+whose README has the held sources):
+  clock    row 11, at the Listener with clk.kl1: a timer's get_date_time
+           is today (PIMOS's day count and timer_utility's string,
+           computed here from the host's date), on_after(3000) and
+           on_after(1500) wake in time (judged in KL1: elapsed within
+           [Ms, Ms + 1000)), `statistics` prints msec, clk:days (the
+           timer server's bignum arithmetic on the system timer) gives
+           today's count, `date.` today and its weekday, `who` today.
+  local    row 43, lcl.kl1: lcl!c(3, 0, X) X = 3, lcl!d, lcl!e(6, 7, X)
+           42, work::lcl!e 6; a public predicate `Public predicate>>`, a
+           missing one `Nonexistent local predicate>>`, lcl:e (local)
+           `Local predicate>>`.
+  versions row 12: ipl_versions lists the IPL files and comments;
+           show_console is refused for this user (HELD: Type :
+           show_console, the job aborted); cn answers.
+  package  row 37: package:define gives normal and the package is
+           listed with owner {101,1}; define_package and remove_package
+           give protection_violation (HELD, super_pimos only).
+  calc     row 44: the calculator answers Illegal input!! to 10, 1+2 and
+           the manual's example (HELD); `?` helps; makeUpGoals drops an
+           empty pre-instruction vector and keeps a non-empty one.
+  Injections, OBSERVED (2026-12-24, N = 4, restored with cp, cmp same):
+  nohandler instr.rs handler table without module_offset_to_code: local
+           FAIL, all 8 checks (the run stops at lcl!c).
+  minus1   instr.rs code = module + offset - 1: local FAIL, 7 of 8 (not
+           'X = d'): lcl!c lands in go/1, `Exception> arity_mismatch`.
+  noclock  clock.rs wall_ticks always None: clock FAIL, all 8 (date
+           33742; the 3 s alarm never wakes, the clock not moving).
+  nowait   machine.rs alarm_skip neither waits nor moves the clock:
+           clock FAIL from ',in_time]' on (the run stops: 100 alarms in
+           a row).
+  nodays   ref/pimm/fep.py 304 answers the fixed DATE: clock FAIL at the
+           4 date checks only (now, its string, date., who).
+  ces1     instr.rs change_element_size refuses 1: clock FAIL at
+           'R = days(..)' and the 2 checks after it (range_overflow in
+           bignum:shift_right/7).
+  Rows 12, 37 and 44 changed nothing: their cases guard held behaviour.
+
+--script FILE NAME drives one more session from a script file (same
+syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
+docs/shell_probe_2026-12-23_rows3-4/run.sh and
+docs/shell_probe_2026-12-23_rows2-7/run.sh use it.
+"""
+import os
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PIM = os.path.dirname(os.path.dirname(HERE))
+WHERE = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23', 'where.kl1')
+
+UMTEST = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23_rows3-4', 'umtest.kl1')
+PROFTEST = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23_rows8-22', 'proftest.kl1')
+CASE_FILE = {'undef': UMTEST, 'prof': PROFTEST}
+# rows 11-44 (2026-12-24)
+R1144 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-24_rows11-44')
+CASE_FILE.update(clock=os.path.join(R1144, 'clk.kl1'), local=os.path.join(R1144, 'lcl.kl1'))
+# a heap limit low enough for junk/2 to make the PEs collect (prof)
+CASE_ARGS = {'prof': ['--heap', '4000000']}
+
+COMPILE_WHERE = ['compile', '!package work', 'klicshim', 'where', '!exit',
+                 '<wait COMPILE> 300>']
+
+
+def _today():
+    """the clock case's expected day: PIMOS's day count (days from
+    01-Jan-1901, utility/timer/date.kl1) and timer_utility's string"""
+    import datetime
+    d = datetime.date.today()
+    mon = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[d.month - 1]
+    day = 'Monday Tuesday Wednesday Thursday Friday Saturday Sunday'.split()[d.weekday()]
+    return (d - datetime.date(1901, 1, 1)).days, '%02d-%s-%04d' % (d.day, mon, d.year), day
+
+
+TODAY, TODAY_S, TODAY_W = _today()
+
+
+def compile_listener(mod):
+    return ['<wait Shell>> 120>', 'compile', '!package work', mod, '!exit',
+            '<wait COMPILE> 300>', 'listener', '<wait [1] 120>',
+            'default_package(work).', '<wait [2] 60>']
+
+CASES = {
+    'lis': (COMPILE_WHERE + [
+        'listener', '<wait [1] 120>',
+        'default_package(work).', '<wait [2] 60>',
+        # the Listener asks ' !! Exception (N msec)? ' after each
+        # report: an empty line goes on (e-listener.tex 658-690)
+        'X := 1 / 0.', '<wait Exception ( 60>', '', '<wait [3] 60>',
+        'X = ok1.', '<wait ok1 60>',
+        'X := a + 1.', '<wait Exception ( 60>', '', '<sleep 2>',
+        'X = ok2.', '<wait ok2 60>',
+        'where:bad_node(P).', '<wait node 60>', '<sleep 3>', '', '<sleep 2>',
+        'X = ok3.', '<wait ok3 60>',
+        'where:loop.', '<sleep 6>',
+        '<^C>', '<wait Interruption 120>',
+        'a', '<sleep 3>',
+        'X = ok4.', '<wait ok4 120>',
+        'where:w(X).', '<sleep 6>',
+        '<^C>', '<wait Interruption 120>',
+        # g: gc:go, then the goal goes on (interrupt.kl1 40-42); X is
+        # the Listener's, so w(X) is no garbage and waits on: the key
+        # again and `a` end it
+        'g', '<sleep 8>',
+        '<^C>', '<wait Interruption 120>',
+        'a', '<sleep 3>',
+        'X = ok5.', '<wait ok5 120>',
+        'exit.', '<wait Shell>> 60>',
+        'cn', '<wait Number 60>',
+        'quit'],
+        ['Exception> integer_zero_division',
+         'Builtin> X := 1/ 0',
+         'X = ok1',
+         'Exception> illegal_input_at_arg1',
+         'X = ok2',
+         'Cannot throw the goal to node "99"',
+         'X = ok3',
+         '?? Interruption',
+         'X = ok4',
+         '?? Interruption',
+         '?? Interruption',
+         'X = ok5',
+         'Number of node']),
+    'shell': (['<wait Shell>> 120>',
+               'exception(5)', '<wait aborted 120>',
+               'cn', '<wait Number 60>'] + COMPILE_WHERE + [
+        'work::where:lp', '<sleep 6>',
+        '<^C>', '<wait Shell>> 60>', '<sleep 2>',
+        'status', '<wait stopped 60>',
+        # kill N first starts the job again, then aborts it (HELD,
+        # comexe.kl1 74-78: startJob, then killJob); the restarted loop
+        # holds PE 0 and the shell's goals behind it wait, as ref/native
+        # has no priorities yet (row 9): the key once more lets them run
+        '<kill-stopped>', '<sleep 5>',
+        '<^C>', '<sleep 8>',
+        'status', '<sleep 3>',
+        'cn', '<wait Number 60>',
+        'quit'],
+        ['Integer zero division occurred !!',
+         'divide(1,0,A)',
+         'Job 1 was aborted',
+         'Number of node',
+         'Loaded',
+         'stopped work:: where: lp',
+         'was aborted',
+         '!stopped',
+         'Number of node']),
+    'undef': (['compile', '!package work', '!link_error warning', 'umtest', '!exit',
+               '<wait COMPILE> 300>',
+               'listener', '<wait [1] 60>',
+               'default_package(work).', '<wait [2] 60>',
+               'print_depth(10).', 'print_length(60).',
+               'um:a.', '<wait Exception ( 60>', '', '<sleep 2>',
+               'X = ok1.', '<wait ok1 60>',
+               'um:b.', '<wait Exception ( 60>', '', '<sleep 2>',
+               'X = ok2.', '<wait ok2 60>',
+               'um:d.', '<wait Exception ( 60>', '', '<sleep 2>',
+               'X = ok3.', '<wait ok3 60>',
+               'umsh:t(a, R).', '<wait statistics( 60>',
+               'umsh:t(b, R).', '<wait statistics( 60>',
+               'umsh:t(d, R).', '<wait statistics( 60>',
+               'X = ok4.', '<wait ok4 60>',
+               'exit.', '<wait Shell>> 60>', 'quit'],
+              ['Undefined module> shtest_no_such_module: p/ 1',
+               'Caller> um: a/ 0',
+               'X = ok1',
+               'Undefined predicate> um2: nope/ 2',
+               'Caller> um: b/ 0',
+               'X = ok2',
+               'Illegal merger input> bad',
+               'X = ok3',
+               'exception(undefined_module,', 'terminated',
+               'exception(undefined_predicate,', 'terminated',
+               'exception(illegal_merger_input,', 'terminated',
+               'X = ok4']),
+    # row 2: a job on another node (set node = 1) and Goal@node(K) at the
+    # Listener; needs N >= 4
+    'node': (['<wait Shell>> 120>',
+              'set node = 1', '<wait node is 1 60>',
+              'cn', '<wait Number 60>',
+              'cn', '<wait Number 60>'] + COMPILE_WHERE + [
+              'work::where:show', '<wait [{0, 60>',
+              'cn', '<wait Number 60>',
+              'set node = 0', '<wait node is 0 60>',
+              'listener', '<wait [1] 120>',
+              'default_package(work).', '<wait [2] 60>',
+              'atom_table:get_atom_name(abc, S)@node(3).', '<wait normal( 60>',
+              'X = ok1.', '<wait ok1 60>',
+              'where:show@node(3).', '<wait [{0, 60>',
+              'cn:go@node(2).', '<wait Number 60>',
+              'X = ok2.', '<wait ok2 60>',
+              'exit.', '<wait Shell>> 60>', 'quit'],
+             ['The value of node is 1',
+              'Current node   = 1',
+              'Current node   = 1',
+              '"work:: where" Loaded',
+              '[{0,',
+              'Current node   = 1',
+              'The value of node is 0',
+              'S = normal("abc")',
+              'X = ok1',
+              '[{0,',
+              'Current node   = 2',
+              'X = ok2']),
+    'trace': (COMPILE_WHERE + [
+        'listener', '<wait [1] 120>',
+        'default_package(work).', '<wait [2] 60>',
+        'trace.', '<wait {Trace} 60>',
+        'where:count(2, X).', '<wait ? 60>',
+        '', '<sleep 1>', '', '<sleep 1>', '', '<sleep 1>', '', '<sleep 1>',
+        '', '<wait [4] 60>',
+        'notrace.', '<wait [5] 60>',
+        'where:count(2, Y).', '<wait Y = 60>',
+        'spy(where, c, *).', '<wait Spypoint 60>',
+        'sr.', '<wait {SpyReduction} 60>',
+        'where:count(1, Z).', '<wait ? 60>',
+        '', '<sleep 1>', '', '<wait Z = 60>',
+        'exit.', '<wait Shell>> 60>', 'quit'],
+       ['{Trace}',
+        '@0@4096   1   where: count(2,X)',
+        'current_node(B,C)',
+        '(1)  c(2,0,D)',
+        '(2)  wait_c(D,B,X)?',
+        'where: c(2,0,D)',
+        'E := 2- 1',
+        'where: c(0,2,D)',
+        '2= D ?',
+        'where: wait_c(2,0,X)',
+        'X ={0,2}?',
+        ' X ={0,2}',
+        '!@0@4096',
+        ' Y ={0,2}',
+        'Spypoint set on where:c/ * .',
+        '{SpyReduction}',
+        '<1> where: count/ 2 -->',
+        '+ c(1,0,B)',
+        '+ * (1)  c(C,D,B)?',
+        '+ where: c(0,1,B)',
+        '1= B ?',
+        ' Z ={0,1}']),
+    # row 13: HELD behaviour.  The primer's pipe with `<=` and no `=>`
+    # gives lc the vector {in, out, *} (kernel/stdio/stdhdl.kl1 299-305
+    # answers make_branch(out_inter) with `out`), and
+    # task_stdio:invoke_std_handler/3 has no clause for it
+    # (kernel/stdio/std.kl1 281-296): a reduction failure in PIMOS's own
+    # code, lc never gets its stdio and prints nothing (ref/pimm
+    # r7p_pipe.py: the same on the reference, and one atom of ICOT's
+    # code changed makes it count).  The failure is PIMOS's own, so it
+    # goes up to the BIOS's monitor, which writes it on the system
+    # console (bios/boot/bios.kl1 157-165).  Checked: that report and
+    # no count, the
+    # attention key gives the console back with the job stopped, `kill`
+    # aborts it, and the manual's form with `=> window("out")` counts
+    # where.kl1's 22 lines holding ":-" (DERIVED: grep -c of the file)
+    'pipe': (['<wait Shell>> 120>',
+              'grep(":-") <= file("where.kl1") | lc',
+              '<wait EXCEPTION WAS OCCURRED 120>', '<sleep 2>',
+              '<^C>', '<wait Shell>> 60>', '<sleep 2>',
+              'status', '<wait stopped 60>',
+              '<kill-stopped>', '<wait aborted 60>',
+              'grep(":-") <= file("where.kl1") | lc => window("out")',
+              '<wait Line = 60>', '<sleep 2>',
+              'cn', '<wait Number 60>',
+              'quit'],
+             ['Shell>> ',
+              '!Line =',
+              'PE00 console> EXCEPTION WAS OCCURRED in PIMOS : error code:',
+              '!Line =',
+              'stopped grep(":-") <= file("where.kl1")|lc',
+              'was aborted',
+              '$$$ Line = 22 $$$',
+              'Number of node']),
+    # row 14: `shutdown`, `no` goes back to Shell>>; `shutdown`, a wrong
+    # answer is asked again, `yes` ends PIMOS: the system console's
+    # lines (display_console, HELD: kernel/init/init.kl1 313,
+    # server/login/init/usersvman.kl1 195, bios/boot/bios.kl1 144-147,
+    # 166-167; e-sysman.tex 136-145), then the FEP link's {-1, 80}
+    # (bios/fep_module/scsi_fep.kl1 232-235), on which demo.py ends the
+    # session by itself with exit status 0 (<wait-exit>, before stdin
+    # is closed).  The manual prints `login Server End` where the held
+    # 3.6 writes `User Server End`
+    'shutdown': (['<wait Shell>> 120>',
+                  'shutdown', '<wait Really 60>',
+                  'no', '<sleep 3>',
+                  'cn', '<wait Number 60>',
+                  'shutdown', '<wait Really 60>',
+                  'maybe', '<wait Enter yes or no 60>',
+                  'yes', '<wait-exit 120>'],
+                 ['Really(yes/no)?',
+                  '!Shutdown started',
+                  'Number of node',
+                  'Really(yes/no)?',
+                  'Enter yes or no !!',
+                  'PE00 console> Shutdown started',
+                  'PE00 console> User Server End',
+                  'PE00 console> Statistics in PIMOS:',
+                  'PE00 console> PIMOS END********'], 0),
+    'prof': (['compile', '!package work', 'proftest', '!exit', '<wait COMPILE> 300>',
+              # interval infinite: the data comes once, at the end (type 0)
+              'prof:go(work::proftest:cnt(1000,_), infinite, all, call)', '<wait msec\nShell>> 120>',
+              'prof:go(work::proftest:gc2(_), infinite, all, call)', '<wait msec\nShell>> 120>',
+              'prof:go(work::proftest:fanat(7,2), infinite, all, call)', '<wait msec\nShell>> 120>',
+              'prof:go(work::proftest:bw(_), infinite, all, call)', '<wait msec\nShell>> 120>',
+              # an ordinary shoen inside the profiled goal: Depth 1
+              'prof:go(work::proftest:p3(_), infinite, all, call)', '<wait msec\nShell>> 120>',
+              # collections during the profile (--heap): the codes move
+              'prof:go(work::proftest:junk(30000,_), infinite, all, call)', '<wait msec\nShell>> 300>',
+              'listener', '<wait [1] 60>',
+              'default_package(work).', '<wait [2] 60>',
+              'print_depth(10).', 'print_length(60).',
+              'proftest:p1(R).', '<wait statistics( 60>',
+              'proftest:p2(R).', '<wait statistics( 60>',
+              'proftest:p3(R).', '<wait statistics( 60>',
+              'proftest:p4(R).', '<wait statistics( 60>',
+              'proftest:p5(R).', '<wait statistics( 60>',
+              'profile(proftest:cnt(1000,X)).', '<wait X = 1000 60>',
+              'exit.', '<wait Shell>> 60>', 'quit'],
+             ['Ranking/Red/Susp/Node/Type/Depth',
+              ':  1001  0  0  0  0  work:: proftest: c/ 3',
+              ':     1  0  0  0  0  work:: proftest: cnt/ 2',
+              '1005 reductions',
+              ':  101  1  0  0  0  work:: proftest: consumer/ 2',
+              ':  101  0  0  0  0  work:: proftest: gen/ 3',
+              '1 suspensions',
+              ':  255  0  2  0  0  work:: proftest: fan/ 1',
+              ':   1  1  0  0  0  unknown <= firm::D-Code',
+              ':  11  0  0  0  1  work:: proftest: c/ 3',
+              ':  1950000  0  0  0  0  work:: proftest: mk/ 2',
+              ':  1950000  0  0  0  0  work:: proftest: drop/ 1',
+              ':    30001  0  0  0  0  work:: proftest: junk/ 2',
+              'info({0,0},0,0,[{cnt/ 2,1,0},{c/ 3,1001,0}]),terminated,profiling_rejected',
+              'started,profiling_started,info({0,0},1,0,', 'profiling_completed,info({0,0},0,0,',
+              ',terminated,',
+              'resource_added,profiling_rejected,started,terminated',
+              'info({1,0},1,0,[{fw/ 2,1,0}', 'profiling_completed,info({1,0},0,0,[{fanw/ 2,',
+              ',terminated,',
+              'info({0,0},1,0,[{w4/ 2,1,0}]),profiling_rejected,info({1,0},1,0,',
+              '1: proftest: cnt(1000,X)', '1005 reductions', 'X = 1000']),
+    'clock': (compile_listener('clk') + [
+        'clk:now(R).', '<wait R = 60>',
+        'clk:after(3000, R).', '<wait time] 60>',
+        'statistics.', '<sleep 2>',
+        'clk:after(1500, R).', '<wait msec 60>',
+        'nostatistics.', '<sleep 2>',
+        'clk:days(R).', '<wait days 60>',
+        'date.', '<wait day 60>',
+        'exit.', '<wait Shell>> 60>',
+        'who', '<wait local 60>',
+        'quit'],
+        ['R ={%d,' % TODAY, '"%s"' % TODAY_S,
+         ',in_time]', ',in_time]', ' msec',
+         'R = days(%d)' % TODAY,
+         '%s %s' % (TODAY_S, TODAY_W),
+         'pimos:  0  %s' % TODAY_S]),
+    'local': (compile_listener('lcl') + [
+        'lcl!c(3, 0, X).', '<wait X = 60>',
+        'lcl!d(X).', '<wait X = 60>',
+        'lcl!e(6, 7, X).', '<wait X = 60>',
+        'lcl!go(X).', '<wait Public 60>',
+        'lcl!nothere(X).', '<wait Nonexistent 60>',
+        'work::lcl!e(2, 3, X).', '<wait X = 60>',
+        'lcl:e(2, 3, X).', '<wait Local 60>',
+        'X = ok.', '<wait X = ok 60>',
+        'exit.', '<wait Shell>> 60>', 'quit'],
+        ['X = 3', 'X = d', 'X = 42',
+         'Public predicate>> lcl: go/ 1',
+         'Nonexistent local predicate>> lcl: nothere/ 1',
+         'X = 6', 'Local predicate>> lcl: e/ 3', 'X = ok']),
+    'versions': (['<wait Shell>> 120>',
+                  'ipl_versions', '<wait KERNEL 60>',
+                  'show_console', '<wait aborted 60>',
+                  'cn', '<wait Number 60>', 'quit'],
+                 ['>sys>csp>PIMOS.DIR>pimm_patch_lis360E.sav',
+                  '    PIMM KERNEL     :3.600:25-Nov-93',
+                  'Type         : show_console', 'aborted',
+                  'Number of node']),
+    'package': (['<wait Shell>> 120>', 'listener', '<wait [1] 120>',
+                 'print_depth(20).', 'print_length(60).',
+                 'package:define(pgpk2, work, 493, A).', '<wait A = 60>',
+                 'module_table:cache_table(M), M=[get_super_package(pgpk2,S), '
+                 'get_package_info(pgpk2,I), get_all_packages(L), remove_package(pgpk2,R)].',
+                 '<wait R = 60>',
+                 'module_table:cache_table(M), M=[define_package(pgpk3, work, 493, S)].',
+                 '<wait pgpk3,work 60>', '<sleep 2>',
+                 'exit.', '<wait Shell>> 60>', 'quit'],
+                ['A = normal',
+                 'pgpk2(normal(work),normal({{101,1},493}))',
+                 'get_super_package(pgpk2,normal(work))',
+                 'remove_package(pgpk2,protection_violation)',
+                 'define_package(pgpk3,work,493,protection_violation)']),
+    'calc': (['<wait Shell>> 120>', 'listener', '<wait [1] 120>',
+              'calculator.', '<wait Calculator 60>',
+              '10', '<sleep 3>', '1+2', '<sleep 3>',
+              "(10+2'100)+16'FF/3>>8'7", '<sleep 3>',
+              '?', '<wait CR 60>', '', '<wait [2] 60>',
+              'print_depth(20).', '<sleep 2>',
+              "kl1cmp_macro_driver:makeUpGoals(non_macro, vector({atom(','), "
+              'vector({vector({})}), vector({atom(=),variable("Ans"),integer(10)})}), G).',
+              '<wait G = 60>',
+              "kl1cmp_macro_driver:makeUpGoals(non_macro, vector({atom(','), "
+              'vector({vector({atom(a)})}), vector({atom(=),variable("Ans"),integer(10)})}), G).',
+              '<wait G = 60>',
+              'exit.', '<wait Shell>> 60>', 'quit'],
+             ['>Hexa Calculator(? for help)',
+              # (a check may not start with '!': that is a 'not between')
+              ' >Illegal input!!', ' >Illegal input!!', ' >Illegal input!!',
+              ' Enter mathematical expression.', '[2]',
+              'G = vector({atom( =),variable("Ans"),integer(10)})',
+              "G = vector({atom((',')),vector({vector({atom(a)})})"]),
+}
+
+
+def drive(name, n, out_dir, verbose, where=None):
+    script, checks = CASES[name][:2]
+    # a third element: the session must end by itself (<wait-exit S>)
+    # with that exit status
+    want_exit = CASES[name][2] if len(CASES[name]) > 2 else None
+    exited = False
+    out = os.path.join(out_dir, 'out_%s.txt' % name)
+    err = os.path.join(out_dir, 'err_%s.txt' % name)
+    with open(os.path.join(out_dir, 'script_%s.txt' % name), 'w') as f:
+        f.write('\n'.join(script) + '\n')
+    env = dict(os.environ)
+    env.setdefault('M5_CACHE', os.path.expanduser('~/pim-checkpoints/slim.pkl'))
+    cmd = [sys.executable, '-u', os.path.join(HERE, 'demo.py'), 'none', '--shell',
+           '--n', str(n), '--file', where or CASE_FILE.get(name, WHERE)] + CASE_ARGS.get(name, [])
+    t0 = time.time()
+    p = subprocess.Popen(cmd, cwd=PIM, stdin=subprocess.PIPE, stdout=open(out, 'w'),
+                         stderr=open(err, 'w'), start_new_session=True, text=True, env=env)
+    pos = 0
+    why = None
+    try:
+        for line in script:
+            if line == '<^C>':
+                os.killpg(p.pid, signal.SIGINT)
+                continue
+            if line == '<kill-stopped>':
+                # `kill N`, N the job `status` last listed as stopped
+                js = re.findall(r'(\d+) --> stopped', open(out).read())
+                line = 'kill %s' % (js[-1] if js else '0')
+            m = re.match(r'<wait-exit (\S+)>$', line)
+            if m:
+                try:
+                    p.wait(timeout=float(m.group(1)))
+                    exited = True
+                except subprocess.TimeoutExpired:
+                    why = 'the session did not end by itself within %ss' % m.group(1)
+                break
+            m = re.match(r'<sleep (\S+)>$', line)
+            if m:
+                time.sleep(float(m.group(1)))
+                continue
+            m = re.match(r'<wait (.+) (\S+)>$', line)
+            if m:
+                text, limit = m.group(1), float(m.group(2))
+                end = time.time() + limit
+                while True:
+                    got = open(out).read()
+                    i = got.find(text, pos)
+                    if i >= 0:
+                        pos = i + len(text)
+                        break
+                    if p.poll() is not None or time.time() > end:
+                        why = 'no %r within %gs' % (text, limit)
+                        break
+                    time.sleep(0.5)
+                if why:
+                    break
+                continue
+            if verbose:
+                sys.stderr.write('  %s> %s\n' % (name, line))
+            p.stdin.write(line + '\n')
+            p.stdin.flush()
+        if why is None and not exited:
+            p.stdin.close()
+            p.stdin = None
+            try:
+                p.wait(timeout=120)
+            except subprocess.TimeoutExpired:
+                why = 'the session did not end after quit'
+    except (BrokenPipeError, OSError) as e:
+        why = 'the session ended early (%s)' % e
+    finally:
+        if p.poll() is None:
+            os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
+    if why is None and want_exit is not None and p.returncode != want_exit:
+        why = 'exit status %s, not %s' % (p.returncode, want_exit)
+    text = open(out).read()
+    k = 0
+    missing = []
+    for j, c in enumerate(checks):
+        if c.startswith('!'):
+            # not between the text before and the text after
+            nxt = text.find(checks[j + 1], k) if j + 1 < len(checks) else len(text)
+            if text.find(c[1:], k, nxt if nxt >= 0 else len(text)) >= 0:
+                missing.append(c)
+            continue
+        i = text.find(c, k)
+        if i < 0:
+            missing.append(c)
+        else:
+            k = i + len(c)
+    secs = time.time() - t0
+    if why or missing:
+        return False, '%s FAIL (%.0fs): %s%s' % (
+            name, secs, why + '; ' if why else '',
+            'missing in order: ' + ', '.join(repr(x) for x in missing) if missing else '')
+    return True, '%s PASS (%.0fs, %d checks)' % (name, secs, len(checks))
+
+
+def main(argv):
+    n = 4
+    names = []
+    out_dir = None
+    verbose = '-v' in argv
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == '--n':
+            n = int(argv[i + 1]); i += 1
+        elif a == '--case':
+            names.append(argv[i + 1]); i += 1
+        elif a == '--script':
+            CASES[argv[i + 2]] = ([x for x in open(argv[i + 1]).read().split('\n') if x != '' or True][:-1], [])
+            names.append(argv[i + 2]); i += 2
+        elif a == '--where':
+            os.environ['SHELL_CHECK_WHERE'] = argv[i + 1]; i += 1
+        elif a == '--out':
+            out_dir = argv[i + 1]; i += 1
+        elif a == '-v':
+            pass
+        else:
+            raise SystemExit(__doc__)
+        i += 1
+    names = names or list(CASES)
+    if out_dir is None:
+        out_dir = tempfile.mkdtemp(prefix='shell_check_')
+    os.makedirs(out_dir, exist_ok=True)
+    bad = 0
+    for name in names:
+        ok, line = drive(name, n, out_dir, verbose, os.environ.get('SHELL_CHECK_WHERE'))
+        print(line, flush=True)
+        bad += not ok
+    print('shell_check: %d of %d cases pass (outputs in %s)' % (len(names) - bad, len(names), out_dir))
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

@@ -60,6 +60,10 @@ pub const M_SUPPLY_RSC: i64 = 18;
 pub const M_RETURN_RSC: i64 = 19;
 pub const M_ASK_STAT: i64 = 20;
 pub const M_ANSWER_STAT: i64 = 21;
+/// %answer_profile, %ask_profile (VPIM str_int_cl_packet.psl.c 93-94,
+/// HELD; prof.rs)
+pub const M_ANSWER_PROF: i64 = 22;
+pub const M_ASK_PROF: i64 = 23;
 pub const WTC_THROW: i64 = 0x400;
 pub const WTC_SUPPLY: i64 = 0x1000000;
 pub const WTC_CONTROL: i64 = 1;
@@ -88,6 +92,8 @@ pub fn kind_name(k: i64) -> Option<&'static str> {
         19 => "return_resource",
         20 => "ask_statistics",
         21 => "answer_statistics",
+        22 => "answer_profile",
+        23 => "ask_profile",
         _ => return None,
     })
 }
@@ -553,14 +559,52 @@ impl Machine {
             return Ok(self.pe_no());
         }
         if x.k() != INT {
-            return unimpl(format!("Goal@node({}): illegal_input, not modelled", x.repr()));
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), format!("Goal@node({}): illegal_input", x.repr()));
         }
         let k = signed(x.v);
         let n = self.ctx().n as i64;
         if !(0 <= k && k < n) {
-            return unimpl(format!("Goal@node({}) of {} nodes: range_overflow, not modelled", k, n));
+            return blt_exc(EXC_RANGE_OVERFLOW, BltPos::No, format!("Goal@node({}) of {} nodes: range_overflow", k, n));
         }
         Ok(k as usize)
+    }
+
+    /// Goal@node(K) with K not an integer or not a node: the exception
+    /// PIMOS expects (row 4).  HELD: e-shoen.tex 487-511 (illegal_input,
+    /// range_overflow, Hint 2: "the first argument to ArgV ... the user
+    /// specified node number, and the second argument ... the code"),
+    /// debugger/listener/exception.kl1 102-125 and 162-182 (the Listener
+    /// matches {enqueue_to_processor, Caller} and ArgV {Prc, Code, _},
+    /// "Cannot throw the goal to node"), excpt_tbl.kl1 753 (opcode
+    /// 3:65 is enqueue_to_processor).  INFERENCE: ArgV's third element
+    /// is the goal's arguments as a vector (the trace form, excpt_tbl.kl1
+    /// 414, {Proc, Code, ArgV}).  The goal is not enqueued: the handler's
+    /// goal stands for it, as for a built-in.
+    fn node_exception(&mut self, e: Exc, pc: u32, code: u32, args: &[W], node: W) -> R<()> {
+        let (num, pos, text) = match e {
+            Exc::Blt { num, pos, text } => (num, pos, text),
+            e => return Err(e),
+        };
+        if self.shoen == 0 {
+            return unimpl(text);
+        }
+        let av = if args.is_empty() {
+            w(VECT0, 0)
+        } else {
+            let (vw, a) = self.vnew(args.len() as u32)?;
+            for (k, x) in args.iter().enumerate() {
+                self.put(a + k as u32, *x)?;
+            }
+            vw
+        };
+        let p = match pos {
+            BltPos::At(p) => Some(p),
+            _ => None,
+        };
+        self.blt_count += 1;
+        let cw = w(COD, self.load.wrapping_add(code));
+        self.builtin_exception(num, p, pc, &[Some(node), Some(cw), Some(av)])?;
+        Ok(())
     }
 
     pub fn pe_enqueue_goal_to_processor(&mut self, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> R<Next> {
@@ -569,10 +613,17 @@ impl Machine {
         if Machine::unbound(v) {
             return crate::instr::enqueue_goal_to_processor_base(self, pc, x, y, z, c16);
         }
-        let k = self.node_number(v)?;
+        let nk = self.node_number(v);
         crate::instr::spread_args(self, n, "enqueue_goal_to_processor")?;
         let code = rel(pc + 2, sx16(c16));
         let args: Vec<W> = self.argv[1..n as usize + 1].to_vec();
+        let k = match nk {
+            Ok(k) => k,
+            Err(e) => {
+                self.node_exception(e, pc, code, &args, v)?;
+                return Ok(Next::Jump(pc + 2));
+            }
+        };
         let me = self.pe_no();
         self.ctx().push_placed((me, k, code));
         if k == me {
@@ -597,8 +648,15 @@ impl Machine {
         if Machine::unbound(v) {
             return crate::instr::to_processor_base(self, pc, x, y, z, c16);
         }
-        let k = self.node_number(v)?;
+        let nk = self.node_number(v);
         let (code, args) = crate::instr::to_processor_goal(self, y, z)?;
+        let k = match nk {
+            Ok(k) => k,
+            Err(e) => {
+                self.node_exception(e, pc, code, &args, v)?;
+                return Ok(Next::Inc);
+            }
+        };
         let me = self.pe_no();
         self.ctx().push_placed((me, k, code));
         if k == me {
@@ -674,7 +732,10 @@ impl Machine {
             }
             None => (0, 0, 0),
         };
-        let mut packet = vec![pint(M_THROW), pint(sid), pint(wtc), pint(lo), pint(hi), pint(rsc), pint(0), pint(0),
+        // index 6: the profiling flag (VPIM f_int_cl_send_data_to_network
+        // .psl.c 1250-1254, HELD; prof.rs)
+        let pflag = crate::prof::flagged(self, sh) as i64;
+        let mut packet = vec![pint(M_THROW), pint(sid), pint(wtc), pint(lo), pint(hi), pint(rsc), pint(pflag), pint(0),
                               pint(n), pint(gp), cw, pint(0), pint(0), pint(0), pint(args.len() as i64)];
         for a in args {
             let ws = self.level0(*a, k)?;
@@ -793,6 +854,9 @@ impl Machine {
     }
 
     pub fn fp_end(&mut self, fp: u32) -> R<()> {
+        if self.prof.is_some() {
+            self.prof_fp_answer(fp, crate::prof::TYPE_FPTERMINATE)?;
+        }
         let info = match self.pm().fpi.remove(&fp) {
             Some(x) => x,
             None => return key_err(fp),
@@ -821,6 +885,7 @@ impl Machine {
         if self.get(sh + SH_REPORT).t == INT {
             return unimpl("a foster parent ended twice");
         }
+        crate::prof::on_terminate(self, sh)?;
         self.terminate_base(sh)
     }
 
@@ -1006,6 +1071,9 @@ impl Machine {
                 fp
             }
         };
+        if packet[6].v == 1 {
+            crate::prof::mark(self, fp)?;
+        }
         self.fpi_mut(fp)?.given += rsc;
         let l = self.rsc_left(fp) as i128;
         self.set_rsc_left(fp, l + rsc)?;
@@ -1087,6 +1155,12 @@ impl Machine {
                     }
                     self.give_back(e, wtc)?;
                 }
+                M_ANSWER_PROF => {
+                    self.prof_answer_in(sh, packet)?;
+                    if wtc != 0 {
+                        self.give_back(e, wtc)?;
+                    }
+                }
                 M_EXCEPTION => {
                     let (tag, num) = (packet[3].v, packet[4].v);
                     let (info, j) = self.pk_get0(packet, 5)?;
@@ -1119,6 +1193,9 @@ impl Machine {
                     vec![pint(M_RETURN_RSC), pint(sid), pint(wtc), pint(0), pint(RSC_SUPPLY), pint(me)]
                 } else if kind == M_ASK_STAT {
                     vec![pint(M_ANSWER_STAT), pint(sid), pint(wtc), pint(0), pint(0), pint(me)]
+                } else if kind == M_ASK_PROF {
+                    // NO_FP (type 10, f_int_cl_send_control.psl.c 1735, HELD)
+                    vec![pint(M_ANSWER_PROF), pint(sid), pint(wtc), pint(crate::prof::TYPE_NO_FP), pint(me), pint(0)]
                 } else {
                     vec![pint(M_RETURN_WTC), pint(sid), pint(wtc), pint(me)]
                 };
@@ -1193,6 +1270,7 @@ impl Machine {
                     self.fp_send(fp, M_REQUEST_RSC, vec![pint(me)], WTC_CONTROL)?;
                 }
             }
+            M_ASK_PROF => self.prof_fp_answer(fp, crate::prof::TYPE_ANSWER)?,
             M_ASK_STAT => {
                 let left = self.rsc_left(fp) as i128;
                 let info = self.fpi_mut(fp)?;
@@ -1344,11 +1422,13 @@ impl Machine {
         if t == INT || t == ATOM || t == VECT0 {
             return Ok(vec![pw(t, d.v as i64)]);
         }
-        // pimm_pe.py tests `d[0] & ~1` against COD and MOD: MOD (0x27)
-        // loses its low bit and goes as COD, as there
+        // a module word (MOD, 0x27) goes as a module: its low bit is
+        // the tag, not an MRB (native_full_support row 2: the compiler
+        // run with `set node = 1` sent one, and as COD it had no
+        // predicate head; pimm_pe.py the same since then)
         if t == COD || t == MOD {
             self.ran("code sent");
-            return Ok(vec![self.code_out(t, d.v)?]);
+            return Ok(vec![self.code_out(if d.t == MOD { MOD } else { COD }, d.v)?]);
         }
         if self.is_ex(d) {
             return self.forward(d, mrb, dst);
@@ -2097,12 +2177,31 @@ impl Machine {
             self.ran("merger input to external cell");
             return self.send_unify(v.v, strm);
         }
+        if Machine::unbound(v) && self.get(v.v).k() == EUNDF && v.v != strm.v {
+            // an exported variable with no goal waiting is a variable:
+            // the path from it to the input (HELD-SOURCE, VPIM
+            // f_reduce_merger_unify.psl.c f_Unify_MGHOK_UNDF_Sub, which
+            // takes UNDF or EUNDF; native_full_support row 2)
+            self.ran("merger input to an exported variable");
+            return self.put(v.v, w(REF | (v.t | strm.t) & 1, strm.v));
+        }
         self.merger_bind_base(strm, x)
     }
 
     /// PE.merger_tail_other: a merger input's tail an external cell is
     /// unified with the input cell, as merger_bind does (OURS)
     pub fn pe_merger_tail_other(&mut self, tref: W, c: u32, cell: W) -> R<Option<W>> {
+        if cell.k() == EUNDF {
+            // the tail an exported variable with no goal waiting: the
+            // path from it to the input cell, as for UNDF (HELD-SOURCE,
+            // VPIM f_Unify_MGHOK_LIST_Sub: the CDR's `case UNDF: case
+            // EUNDF:` calls f_Unify_MGHOK_UNDF_Sub; native_full_support
+            // row 2, met when the shell's stream was exported before the
+            // merger read its tail)
+            self.ran("merger tail an exported variable");
+            self.put(tref.v, w(REF | tref.t & 1, c))?;
+            return Ok(None);
+        }
         if !is_ex_tag(cell.t) {
             return self.merger_tail_other_base(cell);
         }

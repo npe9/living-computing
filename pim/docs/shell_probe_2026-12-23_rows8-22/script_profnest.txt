@@ -1,0 +1,13 @@
+compile
+!package work
+proftest
+!exit
+prof:go(work::proftest:p3(_), infinite, all, call)
+listener
+default_package(work).
+print_depth(10).
+print_length(60).
+proftest:p5(R).
+profile(proftest:p2(R)).
+exit.
+quit

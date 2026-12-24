@@ -1,0 +1,67 @@
+   0.1s home file where.kl1 (1613 bytes) from <repo>/pim/docs/shell_probe_2026-12-23/where.kl1
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+PE00 console> PIMOS V 3.600 20-May-93
+PE00 console> LOCAL  LOGIN SERVICE STARTS ***
+PE00 console> (  INTo) 00 00000000
+PE00 console> CANNOT MAKE A TCPIP LOGIN SERVICE!!
+PE00 console> (  INTo) 00 00000000
+Shell>> >sys>csp>PIMOS.DIR>pimm_patch_lis360E.sav
+>sys>csp>PIMOS.DIR>pimm_patch_newpg360E.sav
+>sys>csp>PIMOS.DIR>pimm_patch_libvar360E.sav
+>sys>csp>PIMOS.DIR>pimm_patch_scsifep360E.sav
+>sys>csp>PIMOS.DIR>pimm_patch_shutl360E.sav
+>sys>csp>PIMOS.DIR>pimm_patch_mkdir360E.sav
+>sys>csp>PIMOS.DIR>pimm_patch_modu360E.sav
+>sys>csp>PIMOS.DIR>pimm_patch_driver360E.sav
+>sys>csp>PIMOS.DIR>pimm_patch_fepsv360E.sav
+>sys>csp>PIMOS.DIR>pimm_patch_tel360E.sav
+>sys>csp>PIMOS.DIR>pimm_patch_hash360E.sav
+>sys>csp>PIMOS.DIR>pimm_patch_macro360E.sav
+>sys>csp>PIMOS.DIR>pimm_macro360E.sav
+    PIMM MACRO      :3.600:25-Nov-93
+>sys>csp>PIMOS.DIR>pimm_bios360E.sav
+    PIMM BIOS       :3.600:25-Nov-93
+>sys>csp>PIMOS.DIR>pimm_server360E.sav
+    PIMM SERVER     :3.600:25-Nov-93
+>sys>csp>PIMOS.DIR>pimm_debugger360E.sav
+    PIMM DEBUGGER   :3.600:25-Nov-93
+>sys>csp>PIMOS.DIR>pimm_library360E.sav
+    PIMM LIBRARY    :3.600:25-Nov-93
+>sys>csp>PIMOS.DIR>pimm_utility360E.sav
+    PIMM UTILITY    :3.600:25-Nov-93
+>sys>csp>PIMOS.DIR>pimm_shell360E.sav
+    PIMM SHELL      :3.600:25-Nov-93
+>sys>csp>PIMOS.DIR>pimm_kernel360E.sav
+    PIMM KERNEL     :3.600:25-Nov-93
+Shell>>   Type         : show_console 
+  [ Job#2, Node#0, PE#0 ]
+ Job 2 was aborted . 
+Shell>> Current node   = 0
+Number of node = 4
+Shell>> 

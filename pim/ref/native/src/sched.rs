@@ -98,10 +98,17 @@ impl Machine {
     /// or the slit check's forced reschedule
     #[inline(always)]
     pub fn consume(&mut self, arity: u32, t: u32) -> R<Next> {
-        if self.chain >= self.slit_at || (self.bells[0] != 0 && self.bell()) {
+        if self.slit_due() {
             return self.slit(arity, t);
         }
         Ok(Next::Jump(t))
+    }
+
+    /// the slit check's condition: the chain at its share, or a packet
+    /// arrived on this PE's thread
+    #[inline(always)]
+    pub fn slit_due(&self) -> bool {
+        self.chain >= self.slit_at || (self.bells[0] != 0 && self.bell())
     }
 
     /// f_ForceReschedule: the continuation onto the ready queue, the

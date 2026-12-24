@@ -44,6 +44,53 @@ pub struct FetchReq {
     pub from: usize,
 }
 
+/// FetchReq.g of the attention request (row 3 of
+/// docs/native_full_support.md, OURS): no module is fetched; PE 0 polls
+/// its waiting SCSI commands, so the FEP's attention reply ({Id, 3},
+/// bios/fep_module/scsi_fep.kl1 573-577) reaches PIMOS while goals run
+pub const ATTENTION_REQ: usize = usize::MAX;
+
+/// PE 0 polls the FEP (Machine::reduce_loop every 65,536 instructions,
+/// pe_thread between goals): set by attention_check.  A goal that never
+/// leaves its reduction (`loop :- true | loop.`) is still interrupted,
+/// as the real machine took the FEP's interrupt between instructions
+pub use crate::machine::ATTENTION;
+
+/// the file whose appearance is the console's attention key (OURS):
+/// PIMNATIVE_ATTN, set by ref/native/pe_native.py for demo.py --shell,
+/// which makes the file when Control-C is pressed.  The watcher (run's
+/// `watch`, every 20 ms) removes it and sends PE 0 ATTENTION_REQ
+fn attention_file() -> Option<&'static str> {
+    static P: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    P.get_or_init(|| std::env::var("PIMNATIVE_ATTN").ok().filter(|x| !x.is_empty())).as_deref()
+}
+
+/// packets or requests wait for this PE (interactive(): Machine::
+/// interrupt_check); false off threads
+pub fn has_mail(m: &Machine) -> bool {
+    let c = m.ctx();
+    if c.sh.is_null() {
+        return false;
+    }
+    let sh: &Shared = unsafe { &*c.sh };
+    let k = m.pe_no();
+    sh.net.inbox[k].pending.load(SeqCst) > 0 || sh.net.inbox[k].reqs.load(SeqCst) > 0
+}
+
+fn attention_check(sh: &Shared) {
+    if let Some(p) = attention_file() {
+        // the console that started this server is gone (killed, so its
+        // pipe is never read again while a goal spins): end the server
+        if std::os::unix::process::parent_id() == 1 {
+            std::process::exit(3);
+        }
+        if std::fs::remove_file(p).is_ok() {
+            ATTENTION.store(true, SeqCst);
+            sh.net.request(0, FetchReq { g: ATTENTION_REQ, from: 0 });
+        }
+    }
+}
+
 /// how a word of a fetched image is laid down: as it is, its value an
 /// offset into the image, or an offset into another module
 #[derive(Clone, Copy)]
@@ -164,6 +211,10 @@ pub fn fetch(m: &mut Machine, g: usize) -> R<u32> {
 
 /// the home's side: a request answered
 pub fn serve(m: &mut Machine, sh: &Shared, r: FetchReq) {
+    if r.g == ATTENTION_REQ {
+        let _ = m;      // a wake-up only: ATTENTION is polled by pe_thread
+        return;
+    }
     let a = crate::serve::catch(|| image(m, r.g));
     sh.net.answer(r.from, a);
 }
@@ -384,7 +435,10 @@ pub fn run(sys: &mut System, limit: u64, drive: bool) -> R<(Vec<u64>, Option<Str
                 sw
             }));
         }
-        stalled = watch(&sh.net, || ended.load(SeqCst) == n, stall, quiet_s);
+        stalled = watch(&sh.net, || {
+            attention_check(&sh);
+            ended.load(SeqCst) == n
+        }, stall, quiet_s);
         for (k, h) in hs.into_iter().enumerate() {
             switches[k] = h.join().unwrap_or(0);
         }
@@ -526,6 +580,10 @@ fn pe_thread_run(m: &mut Machine, k: usize, sh: &Shared, limit: u64, drive: bool
             }
             while let Some(r) = sh.net.take_req(k) {
                 serve(m, sh, r);
+            }
+            if k == 0 && ATTENTION.load(SeqCst) {
+                ATTENTION.store(false, SeqCst);
+                m.scsi_poll()?;
             }
             deliver(m, k, sh)?;
             if m.goal_switch(limit)? {

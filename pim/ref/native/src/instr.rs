@@ -552,8 +552,10 @@ fn floating_point_to_integer(m: &mut Machine, _pc: u32, _x: u32, y: u32, z: u32,
 fn b_floating_point_to_integer(m: &mut Machine, _pc: u32, _x: u32, y: u32, z: u32, _c16: u32) -> Res {
     m.builtin("b_floating_point_to_integer", &[y, z], &[], None, |m, v| {
         let _ = m;
-        match f32_to_int(need_float("b_floating_point_to_integer", v[0])?) {
-            None => unimpl("built-in exception: floating_point_to_integer overflow"),
+        match f32_to_int(need_float("b_floating_point_to_integer", v[0], 1)?) {
+            // INFERENCE: which kind is not printed (e-builtin.tex
+            // floating_point_to_integer: "If an overflow occurs")
+            None => blt_exc(EXC_INTEGER_OVERFLOW, BltPos::No, "built-in exception: floating_point_to_integer overflow"),
             Some(i) => Ok(vec![w(INT, i as u32)]),
         }
     })?;
@@ -589,15 +591,22 @@ fn floating_point_arith(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: 
     }
 }
 
-fn need_float(name: &str, x: W) -> R<u32> {
+fn need_float(name: &str, x: W, pos: u32) -> R<u32> {
     if x.t & !1 != FLT {
-        return unimpl(format!("built-in exception: {} of a non-float {}", name, x.repr()));
+        // illegal_input at the operand; excpt_tbl.kl1 replace_position
+        // counts a float built-in's operands from 2 (P := N-1, 595-600):
+        // the function operand is 1 there (INFERENCE), so pos + 1
+        return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(pos + 1), format!("built-in exception: {} of a non-float {}", name, x.repr()));
     }
     Ok(x.v)
 }
 
 fn b_integer_to_floating_point(m: &mut Machine, _pc: u32, _x: u32, y: u32, z: u32, _c16: u32) -> Res {
     m.builtin("b_integer_to_floating_point", &[y, z], &[], None, |m, v| {
+        if v[0].k() != INT {
+            // position counted from the function operand (need_float)
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(2), format!("built-in exception: not an integer: {}", v[0].repr()));
+        }
         Ok(vec![w(FLT, crate::float::int_to_f32(m.need_int(v[0])?))])
     })?;
     ok()
@@ -608,10 +617,10 @@ fn b_floating_point_arith(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16
                 "b_floating_point_divide"][x as usize];
     let w4 = m.cell(pc + 1).v >> 24;
     m.builtin(name, &[y, z, w4], &[], None, |_m, v| {
-        let a = need_float(name, v[0])?;
-        let b = need_float(name, v[1])?;
+        let a = need_float(name, v[0], 1)?;
+        let b = need_float(name, v[1], 2)?;
         match crate::float::f32_op(x, a, b) {
-            None => unimpl("built-in exception: invalid_floating_point_operation"),
+            None => blt_exc(EXC_INVALID_FLOAT, BltPos::No, "built-in exception: invalid_floating_point_operation"),
             Some(r) => Ok(vec![w(FLT, r)]),
         }
     })?;
@@ -1090,7 +1099,9 @@ fn calculate_priority_from_minimum(m: &mut Machine, _pc: u32, x: u32, y: u32, _z
     m.builtin("calculate_priority_from_minimum", &[x, y], &[], None, |m, v| {
         let n = m.need_int(v[0])?;
         if !(0..=4096).contains(&n) {
-            return unimpl(format!("calculate_priority_from_minimum of {}", n));
+            // the Listener's range_overflow message for it has no
+            // position (debugger/listener/exception.kl1 129-150)
+            return blt_exc(EXC_RANGE_OVERFLOW, BltPos::No, format!("calculate_priority_from_minimum of {}", n));
         }
         if m.prio.is_some() {
             return Ok(vec![w(INT, m.prio_from_minimum(n))]);
@@ -1104,13 +1115,32 @@ fn calculate_priority_from_current(m: &mut Machine, _pc: u32, x: u32, y: u32, _z
     m.builtin("calculate_priority_from_current", &[x, y], &[], None, |m, v| {
         let n = m.need_int(v[0])?;
         if !(-4096..=4096).contains(&n) {
-            return unimpl(format!("calculate_priority_from_current of {}", n));
+            return blt_exc(EXC_RANGE_OVERFLOW, BltPos::No, format!("calculate_priority_from_current of {}", n));
         }
         if m.prio.is_some() {
             return Ok(vec![w(INT, m.prio_from_current(n))]);
         }
         Ok(vec![iw(INT, if n < 0 { 4096 + n } else { 4096 })])
     })?;
+    ok()
+}
+
+/// current_priority(^Priority, ^Min, ^Max) (22:ea r_r_r,
+/// docs/kl1_encoding.md 338; e-builtin.tex 1457-1465: the goal's logical
+/// priority and its shoen's range, no suspension, no exception).  With
+/// sched.rs's priorities (row 9) the real values (current_priority_sched).
+/// OURS, under PE_NATIVE_INJECT=no_prio (or off a System): no ready-queue
+/// priorities, and calculate_priority_from_current takes the current
+/// priority as 4096, so Priority = 4096, Min = 0, Max = 4096 (the trace prints
+/// `@0@4096`, e-listener.tex 4341).  Met first by the Listener's tracer
+/// (debugger/listener/tr_driver.kl1 apply_goals; row 7).
+fn current_priority(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    if m.prio.is_some() {
+        return current_priority_sched(m, x, y, z);
+    }
+    m.set_reg(x, w(INT, 4096));
+    m.set_reg(y, w(INT, 0));
+    m.set_reg(z, w(INT, 4096));
     ok()
 }
 
@@ -1251,42 +1281,110 @@ pub(crate) fn spread_args(m: &mut Machine, x: u32, what: &str) -> R<()> {
 fn execute(m: &mut Machine, pc: u32, x: u32, _y: u32, _z: u32, c16: u32) -> Res {
     m.reductions += 1;
     m.chain += 1;
+    let target = rel(pc + 2, sx16(c16));
+    // the slit check (sched.rs): this goal is put back here
+    let due = !m.slit && m.slit_due();
+    // a yield puts the goal back, and the goal switch counts it then
+    // (VPIM klb_control.psl.c 176-194: counted only when not put back)
+    if m.prof.is_some() && !m.slit && !due {
+        crate::prof::count(m, target, false);
+    }
     m.alt = None;
     m.waiting.clear();
-    m.consume(x, rel(pc + 2, sx16(c16)))
+    if m.slit {
+        return m.yield_goal(target);
+    }
+    if due {
+        return m.slit(x, target);
+    }
+    Ok(Next::Jump(target))
 }
 
 fn execute_external(m: &mut Machine, pc: u32, x: u32, _y: u32, _z: u32, c16: u32) -> Res {
-    let target = external(m, pc, c16, "execute_external")?;
+    let target = match external(m, pc, c16, "execute_external", None)? {
+        Some(t) => t,
+        None => {
+            // the call raised undefined_module / undefined_predicate:
+            // the handler's goal stands in for it (row 23)
+            m.reductions += 1;
+            m.chain += 1;
+            m.alt = None;
+            m.waiting.clear();
+            m.ev(|| "E undefined".into());
+            return Ok(Next::Done);
+        }
+    };
     m.reductions += 1;
     m.chain += 1;
+    let due = !m.slit && m.slit_due();
+    if m.prof.is_some() && !m.slit && !due {
+        crate::prof::count(m, target, false);
+    }
     m.alt = None;
     m.waiting.clear();
-    m.consume(x, target)
+    if m.slit {
+        return m.yield_goal(target);
+    }
+    if due {
+        return m.slit(x, target);
+    }
+    Ok(Next::Jump(target))
 }
 
 fn enqueue_goal_external(m: &mut Machine, pc: u32, x: u32, _y: u32, _z: u32, c16: u32) -> Res {
     spread_args(m, x, "enqueue_goal_external")?;
-    let t = external(m, pc, c16, "enqueue_goal_external")?;
     let a: Vec<W> = m.argv[1..x as usize + 1].to_vec();
-    m.record(READY, t, &a, None)?;
+    if let Some(t) = external(m, pc, c16, "enqueue_goal_external", Some(&a))? {
+        m.record(READY, t, &a, None)?;
+    }
     ok()
 }
 
-fn external(m: &mut Machine, pc: u32, c16: u32, what: &str) -> R<u32> {
+/// the predicate an external call goes to, or None when the call
+/// raised undefined_module (the module field holds the linker's
+/// {_, Package, Module} vector of a link left undone, `!link_error
+/// warning`) or undefined_predicate (the module has no such entry).
+/// HELD, the Info: `kernel/builtin/excpt_tbl.kl1` 51-52, 155-171,
+/// {Pe, Mod, Offs, {{PacName, ModName, Pred, Arity}, ArgV}} and
+/// {Pe, Mod, Offs, {{Mod1, Pred, Arity}, ArgV}}, code 7 (tag bit 23,
+/// VPIM `_RESERVED_1_EXCP` 0x00800000); the manual's report,
+/// e-listener.tex 6433-6450.  OURS: Pred and Arity read from the key
+/// `{atom, arity << 24 | name + arity}` (pimm_semantics.md
+/// execute_external); the vector's second and third elements taken as
+/// the package and the module (the third is the descriptor's module
+/// name, e + 3); ArgV the arguments (execute: the registers, enqueue:
+/// the goal's).  With no shoen running it stays a refusal.
+fn external(m: &mut Machine, pc: u32, c16: u32, what: &str, args: Option<&[W]>) -> R<Option<u32>> {
     let e = m.load.wrapping_add(rel(pc + 2, sx16(c16)));
     if m.get(e) != w(INT, 0) {
         return unimpl(format!("{}: a filled cache field", what));
     }
     let via = m.get(e + 1);
     let head = m.deref(via);
-    if via.k() != REF || head.t != MOD {
-        return unimpl(format!("{}: the module field", what));
-    }
     let key = m.get(e + 2);
+    let arity = key.v >> 24;
+    let pred = w(ATOM, (key.v & 0xffffff).wrapping_sub(arity));
+    if via.k() != REF || head.t != MOD {
+        if m.shoen == 0 || m.vsize(head) != Some(3) || key.t != ATOM {
+            return unimpl(format!("{}: the module field", what));
+        }
+        let b = m.vbase(head);
+        let pac = m.deref(m.get(b + 1));
+        let md = m.deref(m.get(b + 2));
+        let first = [pac, md, pred, w(INT, arity)];
+        m.undefined_call(pc, &first, arity, args)?;
+        return Ok(None);
+    }
     match entry(m, head.v, key) {
-        None => unimpl(format!("{}: no such predicate", what)),
-        Some(t) => Ok(t.wrapping_sub(m.load)),
+        None => {
+            if m.shoen == 0 || key.t != ATOM {
+                return unimpl(format!("{}: no such predicate", what));
+            }
+            let first = [w(MOD, head.v), pred, w(INT, arity)];
+            m.undefined_call(pc, &first, arity, args)?;
+            Ok(None)
+        }
+        Some(t) => Ok(Some(t.wrapping_sub(m.load))),
     }
 }
 
@@ -1313,14 +1411,24 @@ fn proceed(m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> R
 
 fn b_add(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     m.builtin("b_add", &[x, y, z], &[], None, |m, v| {
-        Ok(vec![w(INT, (m.need_int(v[0])? + m.need_int(v[1])?) as u32)])
+        Ok(vec![w(INT, int32(m.need_int(v[0])? + m.need_int(v[1])?, "add")?)])
     })?;
     ok()
 }
 
+/// a 32-bit result, or integer_overflow (VPIM kblt_b_integer_add /
+/// subtract "p_IfOverflow"; e-builtin.tex add, subtract: "If an
+/// overflow occurs", Exception)
+fn int32(r: i64, what: &str) -> R<u32> {
+    if !(-(1i64 << 31)..1i64 << 31).contains(&r) {
+        return blt_exc(EXC_INTEGER_OVERFLOW, BltPos::No, format!("built-in exception: {} overflow", what));
+    }
+    Ok(r as u32)
+}
+
 fn b_subtract(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     m.builtin("b_subtract", &[x, y, z], &[], None, |m, v| {
-        Ok(vec![w(INT, (m.need_int(v[0])? - m.need_int(v[1])?) as u32)])
+        Ok(vec![w(INT, int32(m.need_int(v[0])? - m.need_int(v[1])?, "subtract")?)])
     })?;
     ok()
 }
@@ -1329,7 +1437,7 @@ fn b_multiply(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> R
     m.builtin("b_multiply", &[x, y, z], &[], None, |m, v| {
         let p = m.need_int(v[0])? * m.need_int(v[1])?;
         if !(-(1i64 << 31)..1i64 << 31).contains(&p) {
-            return unimpl("built-in exception: multiply overflow");
+            return blt_exc(EXC_INTEGER_OVERFLOW, BltPos::No, "built-in exception: multiply overflow");
         }
         Ok(vec![w(INT, p as u32)])
     })?;
@@ -1339,8 +1447,11 @@ fn b_multiply(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> R
 fn b_divide(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     m.builtin("b_divide", &[x, y, z], &[], None, |m, v| {
         let (a, b) = (m.need_int(v[0])?, m.need_int(v[1])?);
-        if b == 0 || (a == -(1i64 << 31) && b == -1) {
-            return unimpl(format!("built-in exception: divide {} by {}", a, b));
+        if b == 0 {
+            return blt_exc(EXC_ZERO_DIVISION, BltPos::No, format!("built-in exception: divide {} by {}", a, b));
+        }
+        if a == -(1i64 << 31) && b == -1 {
+            return blt_exc(EXC_INTEGER_OVERFLOW, BltPos::No, format!("built-in exception: divide {} by {}", a, b));
         }
         let q = a.abs() / b.abs();
         Ok(vec![w(INT, (if (a < 0) != (b < 0) { -q } else { q }) as u32)])
@@ -1352,7 +1463,7 @@ fn b_modulo(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res
     m.builtin("b_modulo", &[x, y, z], &[], None, |m, v| {
         let (a, b) = (m.need_int(v[0])?, m.need_int(v[1])?);
         if b == 0 {
-            return unimpl("built-in exception: modulo by 0");
+            return blt_exc(EXC_ZERO_DIVISION, BltPos::No, "built-in exception: modulo by 0");
         }
         let r = a.abs() % b.abs();
         Ok(vec![w(INT, (if a < 0 { -r } else { r }) as u32)])
@@ -1385,7 +1496,9 @@ fn b_shift_left(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) ->
     m.builtin("b_shift_left", &[x, y, z], &[], None, |m, v| {
         let n = m.need_int(v[1])?;
         if !(0..32).contains(&n) {
-            return unimpl(format!("built-in exception: shift count {}", n));
+            // VPIM kblt_b_integer_shift_left/right: range_overflow at
+            // the second operand (its position 1, 0-origin)
+            return blt_exc(EXC_RANGE_OVERFLOW, BltPos::At(2), format!("built-in exception: shift count {}", n));
         }
         Ok(vec![w(INT, (m.need_int(v[0])? as u32) << n)])
     })?;
@@ -1396,7 +1509,9 @@ fn b_shift_right(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -
     m.builtin("b_shift_right", &[x, y, z], &[], None, |m, v| {
         let n = m.need_int(v[1])?;
         if !(0..32).contains(&n) {
-            return unimpl(format!("built-in exception: shift count {}", n));
+            // VPIM kblt_b_integer_shift_left/right: range_overflow at
+            // the second operand (its position 1, 0-origin)
+            return blt_exc(EXC_RANGE_OVERFLOW, BltPos::At(2), format!("built-in exception: shift count {}", n));
         }
         Ok(vec![w(INT, (m.need_int(v[0])? as u32) >> n)])
     })?;
@@ -1407,8 +1522,11 @@ fn change_element_size(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: 
     m.builtin("change_element_size", &[x, y, z], &[], None, |m, v| {
         let (size, elems) = m.need_string(v[0])?;
         let new = m.need_int(v[1])?;
-        if !matches!(new, 8 | 16 | 32) {
-            return unimpl(format!("change_element_size to {}", new));
+        // 1, 8, 16 or 32 (HELD-SOURCE VPIM klb_body_blt_struct.psl.c
+        // 3569-3577: any other integer is an exception); 1 is what
+        // bignum:shift_right asks for (the clock's day count, row 11)
+        if !matches!(new, 1 | 8 | 16 | 32) {
+            return blt_exc(EXC_RANGE_OVERFLOW, BltPos::At(2), format!("change_element_size to {}", new));
         }
         let new = new as u32;
         let mut out = vec![];
@@ -1486,7 +1604,9 @@ fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32)
         let (size1, s1) = m.need_string(e[1])?;
         let (size2, s2) = m.need_string(e[4])?;
         if size1 != size2 || p1.min(cnt).min(p2) < 0 || p1 + cnt > s1.len() as i64 || p2 + cnt > s2.len() as i64 {
-            return unimpl("built-in exception: string_operation");
+            return blt_exc(if size1 != size2 { EXC_ILLEGAL_INPUT } else { EXC_OUT_OF_BOUNDS },
+                           if size1 != size2 { BltPos::At(1) } else { BltPos::No },
+                           "built-in exception: string_operation");
         }
         let mask: u64 = (1u64 << size1) - 1;
         let per = 32 / size1;
@@ -1556,7 +1676,7 @@ fn multiply_bignum_word(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16:
         let yv = m.need_int(v[1])? as u32 as u64;
         if size != 32 || (!elems.is_empty() && elems[0] == 0) {
             let head: Vec<String> = elems.iter().take(2).map(|e| e.to_string()).collect();
-            return unimpl(format!("built-in exception: multiply_bignum_word of [{}]", head.join(", ")));
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), format!("built-in exception: multiply_bignum_word of [{}]", head.join(", ")));
         }
         if elems.is_empty() {
             return Ok(vec![big]);
@@ -1676,7 +1796,8 @@ fn add_bignum(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> R
         let (sx, ex) = m.need_string(bx)?;
         let (sy, ey) = m.need_string(by)?;
         if sx != 32 || sy != 32 || (!ex.is_empty() && ex[0] == 0) || (!ey.is_empty() && ey[0] == 0) {
-            return unimpl("built-in exception: add_bignum (not normalized)".to_string());
+            let p = if sx != 32 || (!ex.is_empty() && ex[0] == 0) { 1 } else { 2 };
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(p), "built-in exception: add_bignum (not normalized)");
         }
         if ex.is_empty() {
             return Ok(vec![by]);
@@ -1706,7 +1827,8 @@ fn subtract_bignum(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) 
         let (sx, ex) = m.need_string(bx)?;
         let (sy, ey) = m.need_string(by)?;
         if sx != 32 || sy != 32 || (!ex.is_empty() && ex[0] == 0) || (!ey.is_empty() && ey[0] == 0) {
-            return unimpl("built-in exception: subtract_bignum (not normalized)".to_string());
+            let p = if sx != 32 || (!ex.is_empty() && ex[0] == 0) { 1 } else { 2 };
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(p), "built-in exception: subtract_bignum (not normalized)");
         }
         if ey.is_empty() {
             return Ok(vec![w(INT, 0), bx]);
@@ -1769,7 +1891,9 @@ fn divide_extended(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) 
         let lo = m.need_int(v[1])? as u32 as u64;
         let d = m.need_int(v[2])? as u32 as u64;
         if d == 0 || h >= d {
-            return unimpl(format!("built-in exception: divide_extended {}:{} by {}", h, lo, d));
+            // VPIM kblt_b_divide_extended: zero division, else overflow
+            return blt_exc(if d == 0 { EXC_ZERO_DIVISION } else { EXC_INTEGER_OVERFLOW }, BltPos::No,
+                           format!("built-in exception: divide_extended {}:{} by {}", h, lo, d));
         }
         let n = h << 32 | lo;
         Ok(vec![w(INT, (n / d) as u32), w(INT, (n % d) as u32)])
@@ -1781,6 +1905,11 @@ fn new_string(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> R
     m.builtin("new_string", &[x, y, z], &[], None, |m, v| {
         let n = m.need_int(v[0])?;
         let s = m.need_int(v[1])?;
+        // e-listener.tex 6562-6570 (Example 33): new_string(S, 10, 64)
+        // is range_overflow, printed without a position
+        if !matches!(s, 1 | 8 | 16 | 32) || n < 0 {
+            return blt_exc(EXC_RANGE_OVERFLOW, BltPos::No, format!("new_string({}, {})", n, s));
+        }
         Ok(vec![m.new_string(n, s)?])
     })?;
     ok()
@@ -1815,12 +1944,13 @@ fn search_character(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32)
         let mut c = m.need_int(v[3])?;
         let n = elems.len() as i64;
         if !(0 <= a && a < n && 0 <= b && b < n) {
-            return unimpl("built-in exception: search_character range");
+            return blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(if 0 <= a && a < n { 3 } else { 2 }),
+                           "built-in exception: search_character range");
         }
         if size == 32 {
             c &= 0xffff_ffff;
         } else if !(0 <= c && c < 1i64 << size) {
-            return unimpl("built-in exception: search_character code");
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(4), "built-in exception: search_character code");
         }
         let step: i64 = if b >= a { 1 } else { -1 };
         let mut i = a;
@@ -1932,8 +2062,42 @@ impl Machine {
             if let Some(n) = self.vsize(v) {
                 return self.merger_vector(rec, v, n);
             }
-            return unimpl(format!("merger input bound to {}: illegal_merger_input, the firmware's exception path not decoded", v.repr()));
+            return self.illegal_merger_input(strm, c, rec, v);
         }
+    }
+
+    /// a merger input bound to neither a list, [] nor a vector (row 45):
+    /// the input takes the value, a new input to the same merger is
+    /// made in its place, and exception 8 goes to the shoen running.
+    /// HELD, the Info: `excpt_tbl.kl1` 54, 190-196 {Pe, Mod, Offs,
+    /// Input, NewInput}, tag bit 24 (VPIM `_ILLEGAL_MERGER_INPUT_EXCP`
+    /// 0x01000000); the new input in place of the bad one, VPIM
+    /// `functions/f_reduce_exception_handler.psl.c` 523-557 (a new
+    /// MGHOK on the merger record, or the old cell reused when its
+    /// reference was single); what a handler does with it, the
+    /// Listener's `close_merger_input` (`debugger/listener/
+    /// exception.kl1` 216-222, 794-796).  OURS: Mod and Offs are the
+    /// instruction that bound the input (VPIM gives the merger's own
+    /// predicate information); the merger's count of inputs is left as
+    /// it is (one input gone, one new).  With no shoen it stays a
+    /// refusal.
+    fn illegal_merger_input(&mut self, strm: W, c: u32, rec: u32, v: W) -> R<()> {
+        let pc = match self.pc {
+            Some(p) if self.shoen != 0 => p,
+            _ => return unimpl(format!("merger input bound to {}: illegal_merger_input with no shoen", v.repr())),
+        };
+        let newin = if strm.t & 1 != 0 {
+            // merger_bind_base already wrote v and made c a new MGHOK
+            w(REF, c)
+        } else {
+            self.put(c, v)?;
+            let ni = self.alloc(1)?;
+            self.put(ni, w(MGHOK, rec))?;
+            w(REF, ni)
+        };
+        let (md, offs) = self.blt_site(pc, EXC_ILLEGAL_MERGER_INPUT)?;
+        self.exception(EXC_ILLEGAL_MERGER_INPUT, 1u64 << (16 + EXC_ILLEGAL_MERGER_INPUT),
+                       vec![Slot::W(w(MOD, md)), Slot::W(w(INT, offs)), Slot::W(v), Slot::W(newin)])
     }
 
     fn merger_parent_check(&mut self, rec: u32) -> R<()> {
@@ -1999,6 +2163,16 @@ impl Machine {
         Ok(Some(tref))
     }
 
+    /// the merger's output written with x (a new cons or []).  An output
+    /// that is an external cell (the stream's reader is on another PE)
+    /// is unified through the inter-PE protocol (%unify to its owner),
+    /// not overwritten: HELD-SOURCE, VPIM `functions/
+    /// f_reduce_merger_unify.psl.c` f_Unify_MGHOK_LIST_Sub, the
+    /// `TypeSwitch(D_WorkOutStreamObj)` after "(4) マージャの出力先を得る":
+    /// UNDF/EUNDF and the hook group are written in place, every other
+    /// cell (`default`) goes to f_UnifyRetryByDcode_Sub, the generic
+    /// unifier (native_full_support row 2: before this, the message was
+    /// written into the import cell and never reached its reader)
     fn merger_output(&mut self, out: W, x: W) -> R<()> {
         let o = self.deref(out);
         if !Machine::unbound(o) {
@@ -2008,6 +2182,10 @@ impl Machine {
             let r = self.get(o.v).v;
             let p = self.get(r + 2).v;
             return self.merger_goal(p, x, w(REF, o.v));
+        }
+        if self.multi && self.is_ex(o) {
+            self.ran("merger output to an external cell");
+            return self.unify(o, x);
         }
         self.bind(o, x)
     }
@@ -2130,7 +2308,11 @@ fn predicate_to_code(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32
         let (md, name, arity) = (v[0], v[1], v[2]);
         let n = m.need_int(arity)?;
         if md.t != MOD || name.k() != ATOM || !(0..=255).contains(&n) {
-            return unimpl(format!("built-in exception: predicate_to_code({}, {}, {})", md.repr(), name.repr(), arity.repr()));
+            // e-listener.tex 6554-6560 (Example 32): a first argument
+            // not a module is illegal_input_at_arg1
+            let p = if md.t != MOD { 1 } else if name.k() != ATOM { 2 } else { 3 };
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(p),
+                           format!("built-in exception: predicate_to_code({}, {}, {})", md.repr(), name.repr(), arity.repr()));
         }
         let key = w(ATOM, (n as u32) << 24 | (name.v.wrapping_add(n as u32)) & 0xffffff);
         if let Some(code) = entry(m, md.v, key) {
@@ -2155,7 +2337,17 @@ fn apply(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
             _ => false,
         };
         if !ok_ {
-            return unimpl(format!("built-in exception: apply({}, {})", code.repr(), args.repr()));
+            let text = format!("built-in exception: apply({}, {})", code.repr(), args.repr());
+            // VPIM kblt_b_apply: illegal_input (Code not a code, ArgV
+            // not a vector), arity_mismatch; more than 16 arguments is
+            // this model's limit, still refused
+            return match (head, n) {
+                (Some(h), _) if h.t != PREDH => unimpl(text),
+                (None, _) => blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), text),
+                (_, None) => blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(2), text),
+                (Some(h), Some(k)) if k != h.v >> 24 => blt_exc(EXC_ARITY_MISMATCH, BltPos::No, text),
+                _ => unimpl(text),
+            };
         }
         let n = n.unwrap();
         let base = if n != 0 { m.vbase(args) } else { 0 };
@@ -2170,11 +2362,95 @@ fn apply(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
     ok()
 }
 
+/// apply_tracing(Code, ArgV, TraceId) (22:f8 r_r_r, docs/kl1_encoding.md
+/// 352): a goal of Code with ArgV's elements, enqueued in trace mode.
+/// HELD-SOURCE, its checks: VPIM interpreter/klb_body_blt_cont.psl.c
+/// kblt_b_apply_tracing (Code or ArgV unbound: suspend; Code not a code,
+/// ArgV not a vector: illegal_input; the arity: arity_mismatch), as
+/// apply.  OURS, the traced goal: a goal of this built-in's own stub
+/// with the three arguments, which the goal switch runs in trace mode
+/// (trace.rs; native_full_support row 7).  In trace mode it is itself
+/// recorded as a built-in (Machine::builtin), as VPIM does.
+fn apply_tracing(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    m.builtin("apply_tracing", &[x, y, z], &[2], None, |m, v| {
+        let (code, args) = (v[0], v[1]);
+        let n = m.vsize(args);
+        let head = if code.t == COD { Some(m.get(code.v - 2)) } else { None };
+        let text = format!("built-in exception: apply_tracing({}, {})", code.repr(), args.repr());
+        match (head, n) {
+            (None, _) => return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), text),
+            (_, None) => return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(2), text),
+            (Some(h), Some(k)) if h.t == PREDH && k != h.v >> 24 => return blt_exc(EXC_ARITY_MISMATCH, BltPos::No, text),
+            (Some(h), _) if h.t != PREDH => return unimpl(text),
+            _ => {}
+        }
+        let id = m.r(z);
+        let stub = m.st.stub_apply_tracing;
+        m.record(READY, stub, &[code, args, id], None)?;
+        Ok(vec![])
+    })?;
+    ok()
+}
+
+/// apply_spying(Code, ArgV, SpiedCodeVect, SpyId) (22:f9 r4,
+/// docs/kl1_encoding.md 353): a goal of Code with ArgV's elements,
+/// enqueued in spy mode.  HELD-SOURCE, its checks: VPIM
+/// interpreter/klb_body_blt_cont.psl.c kblt_b_apply_spying and
+/// functions/f_reduce_spy_handler.psl.c f_CheckAcceptableSpiedCodeVect_Sub
+/// (a size that is a multiple of 3; module and predicate positions an
+/// atom or the integer 0, the arity an integer or the atom 0; else
+/// illegal_input, as a Code that is not a code or an ArgV that is not a
+/// vector; the arity: arity_mismatch).  OURS, the goal in spy mode: a
+/// goal of this built-in's own stub with the four arguments (trace.rs;
+/// native_full_support row 7).
+fn apply_spying(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    let w4 = m.cell(pc + 1).v >> 24;
+    m.builtin("apply_spying", &[x, y, z, w4], &[3], None, |m, v| {
+        let (code, args, scv) = (v[0], v[1], v[2]);
+        let n = m.vsize(args);
+        let head = if code.t == COD { Some(m.get(code.v - 2)) } else { None };
+        let text = format!("built-in exception: apply_spying({}, {}, {})", code.repr(), args.repr(), scv.repr());
+        match (head, n) {
+            (None, _) => return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), text),
+            (_, None) => return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(2), text),
+            (Some(h), Some(k)) if h.t == PREDH && k != h.v >> 24 => return blt_exc(EXC_ARITY_MISMATCH, BltPos::No, text),
+            (Some(h), _) if h.t != PREDH => return unimpl(text),
+            _ => {}
+        }
+        if !m.spy_vector_ok(scv) {
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(3), text);
+        }
+        let id = m.r(w4);
+        let stub = m.st.stub_apply_spying;
+        m.record(READY, stub, &[code, args, scv, id], None)?;
+        Ok(vec![])
+    })?;
+    Ok(Next::Jump(pc + 2))
+}
+
 // ---- the shoen -------------------------------------------------------------
-fn create_shoen(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+fn create_shoen(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> Res {
+    create_shoen_kind(m, pc, x, y, z, c16, false)
+}
+
+/// create_profiling_shoen (22:FA, r7; inst_tab.kl1 360, HELD): a
+/// create_shoen whose shoen counts (prof.rs).  It waits on its own stub
+/// (asm/pimm_stubs.py builds one from bltdir's 'iiiiioo' row)
+fn create_profiling_shoen(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> Res {
+    create_shoen_kind(m, pc, x, y, z, c16, true)
+}
+
+/// shoen_profile(Sh, NewSh) (22:FB, r_r; inst_tab.kl1 362, HELD)
+fn shoen_profile(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    m.builtin("shoen_profile", &[x, y], &[], None, |m, v| crate::prof::shoen_profile(m, v[0]))?;
+    ok()
+}
+
+fn create_shoen_kind(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32, prof: bool) -> Res {
     let r7 = m.cell(pc + 1).v;
     let regs = [x, y, z, r7 >> 24, r7 >> 16 & 255, r7 >> 8 & 255, r7 & 255];
-    m.builtin("create_shoen", &regs, &[3, 4], None, |m, v| {
+    let name = if prof { "create_profiling_shoen" } else { "create_shoen" };
+    m.builtin(name, &regs, &[3, 4], None, |m, v| {
         let (lo, hi, mask) = (v[0], v[1], v[2]);
         let two = m.vsize(lo) == Some(2) && m.vsize(hi) == Some(2);
         let check: Vec<W> = if two { vec![mask] } else { vec![lo, hi, mask] };
@@ -2208,6 +2484,15 @@ fn create_shoen(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> 
         m.put(sh + SH_RSC_HI, w(INT, 0))?;
         m.put(sh + SH_RSC_LO, w(INT, 0))?;
         m.put(sh + SH_RSC_FLAGS, w(INT, 0))?;
+        if prof {
+            // f_CreateShoenByKind_Sub: under a profiling shoen it is only
+            // marked (HELD); its goals count in the one above (prof.rs)
+            if crate::prof::flagged(m, m.shoen) {
+                m.put(sh + SH_RSC_FLAGS, w(INT, crate::prof::RSC_PROF_NESTED))?;
+            } else {
+                crate::prof::mark(m, sh)?;
+            }
+        }
         m.counted()?;
         if m.prio.is_none() {
             m.nsusp += 1;
@@ -2316,10 +2601,7 @@ fn current_processor(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u3
 /// current_priority Cur, Min, Max (sched.rs, row 9): the current goal's
 /// priority and its shoen's range (VPIM kblt_b_current_priority,
 /// klb_body_blt_cont.psl.c 1369-1391)
-fn current_priority(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
-    if m.prio.is_none() {
-        return unimpl(format!("current_priority at {}", pc));
-    }
+fn current_priority_sched(m: &mut Machine, x: u32, y: u32, z: u32) -> Res {
     let (lo, hi) = m.range_of(m.shoen);
     let cur = m.prio.as_ref().unwrap().cur;
     m.set_reg(x, w(INT, cur));
@@ -2418,6 +2700,15 @@ fn module(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res 
         Some(v) if v.t == MOD => v,
         _ => return m.guard_fail(),
     };
+    if v.v == DCODE_MODULE {
+        // the stand-in for the firmware's D-code area (row 4, OURS):
+        // a built-in exception raised from a waiting built-in's stub is
+        // reported with this module word (Machine::blt_site); PIMOS
+        // reads it only with module/2, to name it 'D-Code'
+        // (library/utility/modutil.kl1 495-501, excpt_tbl.kl1 498-503)
+        m.set_reg(y, w(INT, (m.st.code.len() as u32).wrapping_sub(m.st.image_cells)));
+        return ok();
+    }
     let d = m.get(v.v);
     if d.t != CDESC {
         return unimpl(format!("module: no descriptor at {:x}", v.v));
@@ -2431,14 +2722,14 @@ fn module_element(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) 
         let i = m.need_int(v[1])?;
         let md = v[0];
         if md.t != MOD {
-            return unimpl(format!("built-in exception: module_element of {}", md.repr()));
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), format!("built-in exception: module_element of {}", md.repr()));
         }
         let d = m.get(md.v);
         if d.t != CDESC {
             return unimpl(format!("module_element: no descriptor at {:x}", md.v));
         }
         if !(0 <= i && i < (d.v & 0xffffff) as i64) {
-            return unimpl(format!("built-in exception: module_element {}", i));
+            return blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(2), format!("built-in exception: module_element {}", i));
         }
         Ok(vec![m.get(md.v + 1 + i as u32)])
     })?;
@@ -2533,7 +2824,7 @@ fn code_to_predicate(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32
     m.builtin("code_to_predicate", &[x, y, z, w4, w5], &[], None, |m, v| {
         let c = v[0];
         if c.t != COD {
-            return unimpl(format!("built-in exception: code_to_predicate({})", c.repr()));
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), format!("built-in exception: code_to_predicate({})", c.repr()));
         }
         let head = m.get(c.v - 2);
         let md = (c.v - 2).wrapping_sub(head.v & 0xffffff);
@@ -2546,9 +2837,52 @@ fn code_to_predicate(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32
     Ok(Next::Jump(pc + 2))
 }
 
+/// module_offset_to_code(Mod, Offset, ^Code), 22:f5 r_r_r (row 43,
+/// the Listener's `Module!Local`, modutil.kl1 local_predicate: Offset
+/// = Q + 5, the code of the local predicate whose name is element Q).
+/// HELD-SOURCE VPIM interpreter/klb_body_blt_cont.psl.c 782-842 and
+/// structures/str_code.psl.c 1129-1157 s_GetCodeFromModuleOffset: an
+/// offset past the module or inside its GC area is out_of_bounds at the
+/// second argument; else the code is module + offset, walked back to
+/// the first instruction of the predicate holding it (the revision of
+/// 1-Feb-1991).  In this layout element i is at module + 1 + i and a
+/// predicate's PREDH word sits 2 cells before its code (code_to_predicate
+/// below); VPIM's arguments are 0-origin, ours 1-origin (row 4).
+fn module_offset_to_code(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    m.builtin("module_offset_to_code", &[x, y, z], &[], None, |m, v| {
+        let (md, off) = (v[0], v[1]);
+        if md.t != MOD {
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), format!("built-in exception: module_offset_to_code({})", md.repr()));
+        }
+        if off.k() != INT {
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(2), format!("built-in exception: module_offset_to_code(_, {})", off.repr()));
+        }
+        let d = m.get(md.v);
+        if d.t != CDESC {
+            return unimpl(format!("module_offset_to_code: no descriptor at {:x}", md.v));
+        }
+        let size = (d.v & 0xffffff) as i64;
+        let gc = m.get(md.v + 1);
+        let gc = if gc.k() == INT { gc.v as i32 as i64 } else { 0 };
+        let o = off.v as i32 as i64;
+        if o > size || o <= gc {
+            return blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(2), format!("built-in exception: module_offset_to_code(_, {})", o));
+        }
+        let mut a = md.v + o as u32;
+        while m.get(a - 2).t != PREDH {
+            if a - 2 <= md.v + 1 {
+                return unimpl(format!("module_offset_to_code: no predicate before {}", o));
+            }
+            a -= 1;
+        }
+        Ok(vec![w(COD, a)])
+    })?;
+    ok()
+}
+
 fn b_vector(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     m.builtin("b_vector", &[x, y, z], &[], None, |m, v| match m.vsize(v[0]) {
-        None => unimpl("built-in exception: vector"),
+        None => blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), "built-in exception: vector"),
         Some(n) => Ok(vec![w(INT, n), v[0]]),
     })?;
     ok()
@@ -2564,7 +2898,9 @@ fn b_vector_element(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32)
                 let b = m.vbase(v[0]);
                 Ok(vec![m.taken(b + i as u32, false, true)?, v[0]])
             }
-            _ => unimpl("built-in exception: vector_element"),
+            // in set_vector_element's order (VPIM kblt_b_vector_element)
+            None => blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), "built-in exception: vector_element"),
+            _ => blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(2), "built-in exception: vector_element"),
         }
     })?;
     Ok(Next::Jump(pc + 2))
@@ -2585,7 +2921,7 @@ fn new_vector(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> 
     m.builtin("new_vector", &[x, y], &[], None, |m, v| {
         let n = m.need_int(v[0])?;
         if n < 0 {
-            return unimpl(format!("new_vector of {} elements", n));
+            return blt_exc(EXC_RANGE_OVERFLOW, BltPos::No, format!("new_vector of {} elements", n));
         }
         if n == 0 {
             return Ok(vec![w(VECT0, 0)]);
@@ -2619,7 +2955,7 @@ fn set_vector_element(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u3
         if let Some((num, pos)) = bad {
             let pcv = m.pc.unwrap_or(0);
             let _ = pcv;
-            return m.builtin_exception(num, pos, pc, &[Some(vv), Some(iw_), Some(e), None, None]);
+            return m.builtin_exception(num, Some(pos), pc, &[Some(vv), Some(iw_), Some(e), None, None]);
         }
         let n = n.unwrap();
         let i = iw_.v;
@@ -2763,12 +3099,12 @@ fn set_heap_alert(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32)
     m.builtin("set_heap_alert", &[x, y], &[], None, |m, v| {
         let s = v[0];
         if s.k() != INT {
-            return unimpl(format!("set_heap_alert of {}: illegal_input, not modelled", s.repr()));
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), format!("set_heap_alert of {}: illegal_input", s.repr()));
         }
         let s = signed(s.v);
         let (size, used) = m.heap_size();
         if s >= size as i64 {
-            return unimpl(format!("set_heap_alert({}) of a heap of {}: range_overflow, not modelled", s, size));
+            return blt_exc(EXC_RANGE_OVERFLOW, BltPos::At(1), format!("set_heap_alert({}) of a heap of {}: range_overflow", s, size));
         }
         if m.heap_alert_var.is_some() {
             m.heap_alert_bind(NIL)?;
@@ -3022,13 +3358,17 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "new_module" => new_module,
         "predicate_to_code" => predicate_to_code,
         "apply" => apply,
+        "apply_tracing" => apply_tracing,
+        "apply_spying" => apply_spying,
+        "current_priority" => current_priority,
         "create_shoen" => create_shoen,
+        "create_profiling_shoen" => create_profiling_shoen,
+        "shoen_profile" => shoen_profile,
         "start_shoen" => start_shoen,
         "stop_shoen" => stop_shoen,
         "abort_shoen" => abort_shoen,
         "raise" => raise,
         "current_processor" => current_processor,
-        "current_priority" => current_priority,
         "shoen_statistics" => shoen_statistics,
         "add_shoen_resource" => add_shoen_resource,
         "allow_shoen_resource_report" => allow_shoen_resource_report,
@@ -3041,6 +3381,7 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "supply_atom_number" => supply_atom_number,
         "hash" => hash,
         "code_to_predicate" => code_to_predicate,
+        "module_offset_to_code" => module_offset_to_code,
         "b_vector" => b_vector,
         "b_vector_element" => b_vector_element,
         "set_string_element" => set_string_element,

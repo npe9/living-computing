@@ -1,0 +1,15 @@
+
+    [0.309 s on 4 PE threads, 417331 reductions]
+
+    [0.028 s on 4 PE threads, 7271 reductions]
+
+    [0.026 s on 4 PE threads, 1448 reductions]
+
+    [0.029 s on 4 PE threads, 7427 reductions]
+
+    [0.028 s on 4 PE threads, 7274 reductions]
+
+    [0.026 s on 4 PE threads, 298 reductions]
+
+    [0.025 s on 4 PE threads, 4225 reductions]
+    [PIMOS has ended (shutdown); the session ends]

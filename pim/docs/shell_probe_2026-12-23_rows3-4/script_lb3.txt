@@ -1,0 +1,19 @@
+listener
+<wait [1] 60>
+remember.
+<sleep 3>
+
+<sleep 2>
+O = used.
+<sleep 3>
+
+<sleep 2>
+out(O).
+<sleep 5>
+
+<sleep 3>
+X = ok1.
+<wait ok1 60>
+exit.
+<wait Shell>> 60>
+quit

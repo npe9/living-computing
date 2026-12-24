@@ -7,7 +7,9 @@
 % on another PE never answered.  Since src/sched.rs's slit check
 % (2026-12-23) the chain is ended at its share of the foster parent's
 % resource, so it no longer overshoots and far passes with S5 removed;
-% it guards S5 only with PE_NATIVE_INJECT=no_consume (demo.py's header).
+% it guards S5 only with PE_NATIVE_INJECT=no_consume, so demo.py runs the
+% far goals a second time in a child demo with that injection
+% (step far_no_consume, demo.py's header).
 % Same predicates as
 % docs/shell_probe_2026-12-23/where.kl1's work/3 and count/2.
 :- module far.

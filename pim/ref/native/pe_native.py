@@ -37,6 +37,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -91,8 +92,20 @@ class Server:
         self.pid = os.getpid()
         root = os.environ.get('PE_NATIVE_TMP') or None
         self.dir = tempfile.mkdtemp(prefix='pe_native_', dir=root)
+        env, pre = None, None
+        self.attn = None
+        if os.environ.get('PE_NATIVE_ATTENTION'):
+            # demo.py --shell (row 3, OURS): the console's Control-C is
+            # the parent's to handle, so the server ignores SIGINT, and
+            # the parent makes this file to give PIMOS the attention key
+            # while a goal runs (src/threads.rs attention_check)
+            self.attn = os.path.join(self.dir, 'ATTENTION')
+            env = dict(os.environ, PIMNATIVE_ATTN=self.attn)
+
+            def pre():
+                signal.signal(signal.SIGINT, signal.SIG_IGN)
         self.proc = subprocess.Popen([BINARY, 'serve'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     text=True, bufsize=1)
+                                     text=True, bufsize=1, env=env, preexec_fn=pre)
         self.bases = set()
         self.ids = 0
 
@@ -113,7 +126,16 @@ class Server:
     def close(self):
         try:
             self.proc.stdin.close()
-            self.proc.wait()
+            if self.attn:
+                # an interactive server may be busy in a goal, never
+                # reading its stdin: wait a little, then kill it
+                try:
+                    self.proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    self.proc.kill()
+                    self.proc.wait()
+            else:
+                self.proc.wait()
         except Exception:
             pass
         shutil.rmtree(self.dir, ignore_errors=True)

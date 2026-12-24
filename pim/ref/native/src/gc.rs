@@ -279,6 +279,9 @@ impl<'a> Collector<'a> {
         if k == HOOK {
             return Ok(w(t, self.susp(v)?));
         }
+        if t == MOD && v == DCODE_MODULE {
+            return Ok(x);   // the D-code stand-in (Machine::blt_site): no cells
+        }
         if t == MOD {
             return Ok(w(t, self.module(v)?));
         }
@@ -604,6 +607,21 @@ fn run(m: &mut Machine) -> R<String> {
         waiting.push((a, b, o));
     }
     let cur = if shoen0 != 0 { c.shoen(shoen0)? } else { 0 };
+    // the profiling counts' codes (prof.rs, OURS): roots, relocated
+    if let Some(mut p) = c.m.prof.take() {
+        let mut ids: Vec<u32> = p.tables.keys().copied().collect();
+        ids.sort();
+        for id in ids {
+            let t = p.tables.get_mut(&id).unwrap();
+            for e in t.entries.iter_mut() {
+                if let crate::prof::Key::Code(a) = e.key {
+                    e.key = crate::prof::Key::Code(c.word(w(COD, a))?.v);
+                }
+            }
+            t.rebuild_index();
+        }
+        c.m.prof = Some(p);
+    }
     if c.pe_mode {
         c.more_roots()?;
     }
