@@ -296,6 +296,7 @@ pub fn serve() {
             }
             "FREE" => {
                 systems.remove(f[1]);
+                seen.remove(f[1]);
                 reply(&io, "OK");
             }
             "QUIT" => return,
