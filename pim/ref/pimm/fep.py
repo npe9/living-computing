@@ -419,11 +419,6 @@ class Fep:
             # the same way (2026-12-24, native_full_support row 50);
             # the typed line is not logged (no echo)
             self.held[dev] = 'getl'
-            if getattr(self, 'last_getl', None) not in (None, dev):
-                # the console the attention key goes back to when this
-                # device closes (OURS, row 50: Control-C after
-                # change_password went to its closed window)
-                self.__dict__.setdefault('prev_getl', {})[dev] = self.last_getl
             self.last_getl = dev
             return None
         if name == PMETER:
@@ -704,8 +699,6 @@ class Fep:
             return None
         if cmd == CLOSE and len(msg) == 1 and (dev in self.strio or dev in self.windows):
             # fep_services.md 6.10: one reply [1]
-            if getattr(self, 'last_getl', None) == dev:
-                self.last_getl = self.__dict__.get('prev_getl', {}).pop(dev, None)
             self.strio.pop(dev, None)
             self.windows.discard(dev)
             self.listening.discard(dev)
