@@ -18207,6 +18207,21 @@ run "FORTRAN IV compiler: CHITRAN loaded by reconstructed BSS and MCP's loader, 
 run "FORTRAN IV compiler: PH1 as SMAC generators on the 7030 SMAC" python3 check_fortran4_smac.py
 rm -f "$BSV_DIR"/StretchFortran4*Tb.bsv
 
+# Two more real user programs from the DTIC reports (decks/dtic/README.md),
+# compiled and run the same way against their printed output.  NWL's
+# helicopter armament suppression model (AD0642369): the whole page, 0.19M
+# instructions.  Run on the functional emulator only as of 2026-12-24.
+# INJECTION RECORD: the test's header.
+run "DTIC user program: HAS, AD0642369, compiled and run, its printed page" python3 check_dtic_has.py
+# MITRE's IMSCAT (AD0685715): 14 FORTRAN units and MITRE's own STRAP
+# subprograms VECMUL and DUMP; 276 printed matrix values digit for digit, the
+# final sums to 1E-5.  44M instructions, over the 10M a section should take on
+# Bluesim, so it is behind DTIC_LONG=1 there.  INJECTION RECORD: the header.
+if [ "${DTIC_LONG:-0}" = 1 ]; then
+  run "DTIC user program: IMSCAT, AD0685715, FORTRAN and STRAP, its printed matrices" python3 check_dtic_imscat.py
+fi
+rm -f "$BSV_DIR"/StretchDtic*Tb.bsv
+
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --
 rm -f "$BSV_DIR"/StretchProblem*Tb.bsv "$BSV_DIR"/StretchFigure*Tb.bsv "$BSV_DIR"/StretchXwRefillTb.bsv "$BSV_DIR"/StretchIoReaderPrinterTb.bsv "$BSV_DIR"/StretchIoTapeTb.bsv "$BSV_DIR"/StretchIoDiskTb.bsv "$BSV_DIR"/StretchXmitTb.bsv "$BSV_DIR"/StretchLvsTb.bsv "$BSV_DIR"/StretchIboxWenTb.bsv "$BSV_DIR"/StretchIboxCbTb.bsv "$BSV_DIR"/StretchIboxCbrTb.bsv "$BSV_DIR"/StretchLoaderDeckTb.bsv "$BSV_DIR"/StretchLoaderRelTb.bsv "$BSV_DIR"/StretchLoaderFortTb.bsv "$BSV_DIR"/StretchLoaderBssTb.bsv "$BSV_DIR"/StretchLoaderOctalTb.bsv

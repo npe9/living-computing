@@ -1,0 +1,11 @@
+# ad0642369_has: per-page inputs of tests/fortran_ink_layout.py
+# This listing is printed at 31.6 px per column and double spaced.  col1 is measured on p.24 (B, T) and p.30 (T); on the other pages it is column 7 stepped back.
+# p.27 x1 1735: a black bar right of x 2500 joins the lines from y 2500 on.
+# deck	pdf (from stretch/)	page	col1_x	y0	dark	rot	pitch_lo	pitch_hi	x0	x1
+ad0642369_has	docs/dtic/AD0642369.pdf	24	310	500	150	0	30.5	32.5	306	2622
+ad0642369_has	docs/dtic/AD0642369.pdf	25	460	640	150	0	30.5	32.5	440	2756
+ad0642369_has	docs/dtic/AD0642369.pdf	26	257	500	150	0	30.5	32.5	237	2553
+ad0642369_has	docs/dtic/AD0642369.pdf	27	295	580	150	0	30.5	32.5	275	1735
+ad0642369_has	docs/dtic/AD0642369.pdf	28	117	610	150	0	30.5	32.5	97	2413
+ad0642369_has	docs/dtic/AD0642369.pdf	29	497	590	150	0	30.5	32.5	477	2793
+ad0642369_has	docs/dtic/AD0642369.pdf	30	307	725	150	0	30.5	32.5	287	2603

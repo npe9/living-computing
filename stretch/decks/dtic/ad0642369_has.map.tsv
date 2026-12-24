@@ -1,0 +1,8 @@
+# deck	pdf_page	printed_page	first_card	last_card	non_card_ink_lines	what the non-card lines are
+ad0642369_has	24	E-1	1	26	27	line 27 the page number E-1
+ad0642369_has	25	E-2	27	52	-	the page number E-2 stands below the measured strip
+ad0642369_has	26	E-3	53	78	27	line 27 the page number E-3
+ad0642369_has	27	E-4	79	104	27	line 27 the page number E-4
+ad0642369_has	28	E-5	105	130	27	line 27 the page number E-5
+ad0642369_has	29	E-6	131	156	27	line 27 the page number E-6
+ad0642369_has	30	E-7	157	177	22	line 22 the page number E-7
