@@ -179,11 +179,68 @@ CASES = {
                'exception(undefined_predicate,', 'terminated',
                'exception(illegal_merger_input,', 'terminated',
                'X = ok4']),
+    # row 13: HELD behaviour.  The primer's pipe with `<=` and no `=>`
+    # gives lc the vector {in, out, *} (kernel/stdio/stdhdl.kl1 299-305
+    # answers make_branch(out_inter) with `out`), and
+    # task_stdio:invoke_std_handler/3 has no clause for it
+    # (kernel/stdio/std.kl1 281-296): a reduction failure in PIMOS's own
+    # code, lc never gets its stdio and prints nothing (ref/pimm
+    # r7p_pipe.py: the same on the reference, and one atom of ICOT's
+    # code changed makes it count).  The failure is PIMOS's own, so it
+    # goes up to the BIOS's monitor, which writes it on the system
+    # console (bios/boot/bios.kl1 157-165).  Checked: that report and
+    # no count, the
+    # attention key gives the console back with the job stopped, `kill`
+    # aborts it, and the manual's form with `=> window("out")` counts
+    # where.kl1's 22 lines holding ":-" (DERIVED: grep -c of the file)
+    'pipe': (['<wait Shell>> 120>',
+              'grep(":-") <= file("where.kl1") | lc', '<sleep 8>',
+              '<^C>', '<wait Shell>> 60>', '<sleep 2>',
+              'status', '<wait stopped 60>',
+              '<kill-stopped>', '<wait aborted 60>',
+              'grep(":-") <= file("where.kl1") | lc => window("out")',
+              '<wait Line = 60>', '<sleep 2>',
+              'cn', '<wait Number 60>',
+              'quit'],
+             ['Shell>> ',
+              '!Line =',
+              'PE00 console> EXCEPTION WAS OCCURRED in PIMOS : error code:',
+              '!Line =',
+              'stopped grep(":-") <= file("where.kl1")|lc',
+              'was aborted',
+              '$$$ Line = 22 $$$',
+              'Number of node']),
+    # row 14: `shutdown`, `no` goes back to Shell>>; `shutdown`, a wrong
+    # answer is asked again, `yes` ends PIMOS: the system console's
+    # lines (display_console, HELD: kernel/init/init.kl1 313,
+    # server/login/init/usersvman.kl1 195, bios/boot/bios.kl1 144-147,
+    # 166-167; e-sysman.tex 136-145) and the session ends by itself
+    # with exit status 0 (<wait-exit>, before stdin is closed)
+    'shutdown': (['<wait Shell>> 120>',
+                  'shutdown', '<wait Really 60>',
+                  'no', '<sleep 3>',
+                  'cn', '<wait Number 60>',
+                  'shutdown', '<wait Really 60>',
+                  'maybe', '<wait Enter yes or no 60>',
+                  'yes', '<wait-exit 120>'],
+                 ['Really(yes/no)?',
+                  '!Shutdown started',
+                  'Number of node',
+                  'Really(yes/no)?',
+                  'Enter yes or no !!',
+                  'PE00 console> Shutdown started',
+                  'PE00 console> User Server End',
+                  'PE00 console> Statistics in PIMOS:',
+                  'PE00 console> PIMOS END********'], 0),
 }
 
 
 def drive(name, n, out_dir, verbose, where=None):
-    script, checks = CASES[name]
+    script, checks = CASES[name][:2]
+    # a third element: the session must end by itself (<wait-exit S>)
+    # with that exit status
+    want_exit = CASES[name][2] if len(CASES[name]) > 2 else None
+    exited = False
     out = os.path.join(out_dir, 'out_%s.txt' % name)
     err = os.path.join(out_dir, 'err_%s.txt' % name)
     with open(os.path.join(out_dir, 'script_%s.txt' % name), 'w') as f:
@@ -206,6 +263,14 @@ def drive(name, n, out_dir, verbose, where=None):
                 # `kill N`, N the job `status` last listed as stopped
                 js = re.findall(r'(\d+) --> stopped', open(out).read())
                 line = 'kill %s' % (js[-1] if js else '0')
+            m = re.match(r'<wait-exit (\S+)>$', line)
+            if m:
+                try:
+                    p.wait(timeout=float(m.group(1)))
+                    exited = True
+                except subprocess.TimeoutExpired:
+                    why = 'the session did not end by itself within %ss' % m.group(1)
+                break
             m = re.match(r'<sleep (\S+)>$', line)
             if m:
                 time.sleep(float(m.group(1)))
@@ -231,7 +296,7 @@ def drive(name, n, out_dir, verbose, where=None):
                 sys.stderr.write('  %s> %s\n' % (name, line))
             p.stdin.write(line + '\n')
             p.stdin.flush()
-        if why is None:
+        if why is None and not exited:
             p.stdin.close()
             p.stdin = None
             try:
@@ -244,6 +309,8 @@ def drive(name, n, out_dir, verbose, where=None):
         if p.poll() is None:
             os.killpg(p.pid, signal.SIGKILL)
             p.wait()
+    if why is None and want_exit is not None and p.returncode != want_exit:
+        why = 'exit status %s, not %s' % (p.returncode, want_exit)
     text = open(out).read()
     k = 0
     missing = []
