@@ -22,8 +22,28 @@ entered by the 7030 FORTRAN convention as ruled in R3a:
 | `freq.strap` | TRAN line 293 | RECONSTRUCTION of Phi, with C22-6578 Problem 4.11's printed EXP code as kernel; **not NWL's FREQ** | host Phi, 32 units of 2^-49; Kolmogorov's printed F(J) to 2.5E-6; CHITRAN's THEO FR column |
 | `bool.strap` | CHI lines 99-106 | RECONSTRUCTION: `LWF(U)`, because LOAD zeroes the flag bits (Reference Manual printed p.88) | all 64 bits through the caller's `ST(U)`; the printed heading |
 
-Not here: EXP, SIN, COS and TANH (on C22-6751 p.17's list, but CHITRAN does
-not call them), the initializing routine (R3b), and IOCS's remaining MCP
+The rest of C22-6751 p.17's closed functions, and `**`, checked by
+`tests/check_fortran_lib_math.py` (2026-12-24; run on the emulator, not yet
+on the Bluespec model). CHITRAN calls none of them:
+
+| fragment | entries | basis | oracle and measured worst |
+|---|---|---|---|
+| `exp.strap` | EXP; EXCAL, the kernel with its range closed, for the two below | kernel: C22-6578 Problem 4.11's code as printed; the rest RECONSTRUCTION | Decimal, bound 8 + 2\|x\| units; .59 of it. Overflow: FLIBER; underflow: 0 (CHOSEN) |
+| `sincos.strap` | SIN, COS | cosine kernel: C22-6578 Problem 4.9 Method 1 as printed (its store corrected); reduction and sine series RECONSTRUCTION | Decimal, bound 6 units, also beside multiples of pi/2; 1.62 and 2.15. \|x\| >= 2.5E11: FLIBER (CHOSEN) |
+| `tanh.strap` | TANH; needs `exp` | RECONSTRUCTION | Decimal, bound 8 units; 1.64 |
+| `power.strap` | XPII integer\*\*integer, XPRI real\*\*integer, XPRR real\*\*real; XPRR needs `alog` and `exp`. Two argument words, return `B,2.0($15)` | RECONSTRUCTION, **names CHOSEN** | XPII bit for bit; XPRI 2(\|J\|+1) units; XPRR also against NECKLACE's printed R (11 of 11) and SP HT cells (46 of 46) |
+
+**No closed helper for integer division, MOD, or integer multiplication.**
+C22-6751 p.15 Fig. 2 makes MOD, AMOD, INT, IFIX, FLOAT, SIGN, DIM, MAX, MIN,
+ABS and SQRT open functions, and p.24 has the generated code itself hold the
+double-precision operations for an integer product. `power.strap`'s XPII
+holds a checked in-line form of that product:
+`L(U),I / D*(U),J / SHFL,38 / E-I(U),38` (magnitude modulo 2**38).
+
+**A fragment's `DD(BU,...)` words need a CNOP before them** if code precedes
+them: `DD(N)` is put on a full word by the assembler, `DD(BU,64)` is not.
+
+Not here: the initializing routine (R3b), and IOCS's remaining MCP
 path for `$SPR` printing (the decimal tape and its `$REW` are
 `iocs_tape.strap`, the system reader `iocs_scr.strap`, below).
 

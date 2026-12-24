@@ -17951,6 +17951,14 @@ run "JA BB6B worst pattern: one whole pass (PASS)" ./run_ja_bb6b.sh PASS
 run "FORTRAN IV library routines CHITRAN calls (decks/fortran_lib)" python3 check_fortran_lib.py
 rm -f "$BSV_DIR"/StretchFortranLibTb.bsv
 
+# FORTRAN IV runtime library, the rest of its closed functions (fortran_bss_plan.md
+# R3c): decks/fortran_lib/ EXP, SIN, COS, TANH and the ** helpers XPII, XPRI,
+# XPRR, called by the R3a convention, against 120-digit host values and the
+# numbers the 7030 printed for NECKLACE (R(I) = RA3A**B and the specific heats
+# of FUNCTION CP).  INJECTION RECORD: the test's header.
+run "FORTRAN IV library: EXP SIN COS TANH and ** (decks/fortran_lib)" python3 check_fortran_lib_math.py
+rm -f "$BSV_DIR"/StretchFortranLibMathTb.bsv
+
 # FORTRAN IV IOCS, formatted output (fortran_bss_plan.md R3d item 1):
 # decks/fortran_lib/iocs_fmt.strap and iocs_out.strap on the model, CHITRAN's
 # PRINT statements replayed one R3a call per item, every printed line compared

@@ -990,6 +990,45 @@ TANH (T1-T11, CHI, TRAN).
 Injections: `check_fortran_lib.py`'s header (11 measured; one survives,
 named there as the FREQ check's floor).
 
+**R3c, the rest (2026-12-24): EXP, SIN, COS, TANH and `**`.** Run on the
+functional emulator (`stretch/emu`); **not yet run on the Bluespec model**.
+`decks/fortran_lib/` exp, sincos, tanh, power (README there); checked by
+`tests/check_fortran_lib_math.py`, whose header holds the bounds and the
+injections.
+- **Which functions are closed** (C22-6751 pp.15, 17, 24, read in the ink):
+  p.17's six (ALOG SIN COS EXP ATAN TANH) and nothing else named. MOD, AMOD,
+  INT, IFIX and SQRT are open (p.15 Fig. 2), and p.24 puts the integer
+  product's double-precision operations in "the generated code". So no closed
+  helper is needed for integer multiply, divide or MOD. `**` is not mentioned
+  in either list; that it went to closed routines is an INFERENCE, and the
+  names XPII, XPRI, XPRR are CHOSEN. p.6 rule 4 excludes integer\*\*real.
+- **Kernels.** EXP: C22-6578 Problem 4.11 as printed. COS: Problem 4.9
+  Method 1 as printed, with its last store given the floating-point dds that
+  problem_4_9_method1.strap shows it needs. The sine series, the reduction by
+  a 96-bit 2/pi, TANH and `**` are RECONSTRUCTION.
+- **Printed oracle for real\*\*real: NECKLACE.** RADMAS's R(I) = RA3A\*\*B
+  (B = 1.0/3.0) from the data deck: 11 of 11 printed 7-digit values. FUNCTION
+  CP's UX\*\*0.2027 and UX\*\*0.3066 against the SP HT rows, with U = TEMP -
+  DULEAK: all 46 cells within the rounding of the two printed numbers. These
+  pin the value, not IBM's algorithm.
+- **Nothing printed pins EXP, SIN, COS or TANH.** The decks that call them:
+  BI-CHI and Kolmogorov use SIN and COS as optional data transformations their
+  printed runs do not select; NECKLACE's EXP is KPWR=1 and the sample runs
+  KPWR=2; HOTFLO has no printed line output. No deck calls TANH.
+- **FINDING: a zero needs its own test.** p.24 warns of zeros with arbitrary
+  exponents. The printed EXP kernel's first COMPARE judges such a zero by its
+  exponent: e\*\*(0 with exponent 300) took the error exit. Every routine
+  here tests the fraction.
+- **FINDING: IBM's library ALOG is not our ALOG to the last bits.**
+  Kolmogorov's run 2 printed ln(-750 + 751) as `.43231173E-14`
+  (decks/fortran/README.md). Our ALOG(1.) is .53290705E-14. Near 1 the
+  C22-6578 kernel can only return multiples of 2\*\*-49 = 1.776E-15, and the
+  printed value is 2.434 of them; with 1/sqrt2, 2/sqrt2 and ln2 each a unit
+  up or down, the argument a unit either side of 1, and the last product
+  double, none of 48 variants gives it (a host script, not in the repo). So
+  either the library's ALOG was another routine, or the argument was not
+  within a unit of 1.
+
 **R3d. IOCS family.** (The CHITRAN slice is scoped below, "R3d for
 CHITRAN".)
 - Format conversion (E, F, I, A, H, X, /, run-time FORMAT arrays), list I/O, system reader/printer/punch through MCP, binary blocked tape/disk, decimal tape, END FILE/BACKSPACE/REWIND, dynamic `$CHEX`.
