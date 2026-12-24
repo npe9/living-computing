@@ -1,0 +1,15 @@
+%% gcdl.kl1 (OURS, 2026-12-24): row 15 of docs/native_full_support.md,
+%% goals the batch GC finds perpetually suspended (e-listener.tex
+%% 1515-1550 for the Listener's own examples).
+:- module gcdl.
+:- public dl2/0, w/1.
+
+% two goals, each waiting on a variable only the other could bind: the
+% sift reports one of them (the maximal goal), not both
+dl2 :- true | a(X, Y), b(X, Y).
+a(X, Y) :- wait(X) | Y = 1.
+b(X, Y) :- wait(Y) | X = 1.
+
+% w(_) at the Listener: nobody holds the variable; w(X) is the
+% Listener's (its variable table), so it waits on
+w(X) :- wait(X) | true.

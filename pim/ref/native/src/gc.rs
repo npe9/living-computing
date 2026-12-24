@@ -195,6 +195,20 @@ impl<'a> Collector<'a> {
         if self.where_(g)? != Where::From {
             return Ok(g);
         }
+        if self.now(g + G_STATUS).v & 3 == TAKEN && self.fwd(g).is_none() {
+            // a record already taken to run (or a reported deadlocked
+            // goal, Machine::dl_end) that a hook left from a suspension
+            // on two or more variables still names: only its status is
+            // read again (a binding skips it, machine.rs bind), so its
+            // arguments are not kept (row 15: they kept the Listener's
+            // query variables, and the goals waiting on them, alive).
+            // HELD-SOURCE VPIM str_gc_type.psl.c s_GCGoalRecord keeps
+            // no arguments of a goal whose shoen was aborted, the same
+            // short record; for a taken one, OURS
+            let new = self.block(g, G_ARGS, "a goal record", Some(w(GCHDR, K_GOAL << 24 | G_ARGS)))?;
+            self.put(new + G_ARGN, w(INT, 0));
+            return Ok(new);
+        }
         let mut n = G_ARGS + self.now(g + G_ARGN).v;
         // sched.rs: the priority cell after the arguments, moved with them
         let t = self.m.get0(g + n).t;
@@ -366,7 +380,11 @@ impl<'a> Collector<'a> {
     }
 
     fn scan(&mut self) -> R<()> {
-        let mut p = self.to;
+        self.scan_from(self.to)
+    }
+
+    fn scan_from(&mut self, from: u32) -> R<()> {
+        let mut p = from;
         while p < self.top {
             let c = self.get(p);
             let (t, v) = (c.t, c.v);
@@ -462,6 +480,217 @@ impl<'a> Collector<'a> {
         Ok(())
     }
 
+    /// Row 15 (batch-GC deadlock detection, OURS after HELD-SOURCE VPIM
+    /// functions/f_gc_in_cluster.psl.c f_SweepOldAreaAndCopyPerpetual-
+    /// SuspendGoalToNewArea, f_SiftToFindMaximalGoals_Sub,
+    /// f_ReportMaximalGoals_Sub, 600-816): after the live data is copied,
+    /// a goal still SUSPENDED in the old area, not copied, whose shoen
+    /// the collection kept and has not ended, could be woken by nobody:
+    /// it is perpetually suspended; so is a merger (MGHOK) with inputs
+    /// left that was not copied (no input is reachable).  VPIM finds
+    /// them by sweeping the old area; here the old area has no record
+    /// headers, so the candidates are Machine.susp_known and
+    /// merger_known (every record suspend_goal and merge made since the
+    /// last collection, and those the last collection kept).  Each is
+    /// copied (its arguments must survive for the report), then the
+    /// maximal ones are sifted: a goal reachable through the hooks of a
+    /// candidate's arguments (a merger's output) waits on that one and
+    /// is not reported (the manual's add/divide/modulo example reports
+    /// add alone, e-listener.tex 1522-1530); taken from the last down,
+    /// as VPIM's sift.  The maximal ones' new addresses go to
+    /// Machine.gc_lost (goals) and gc_lost_mergers, reported after the
+    /// collection (Machine::report_lost).
+    fn lost_goals(&mut self) -> R<()> {
+        if !self.m.deadlocks {
+            self.m.susp_known.clear();
+            self.m.merger_known.clear();
+            return Ok(());
+        }
+        let known = std::mem::take(&mut self.m.susp_known);
+        let mut lost = vec![];
+        for g in known {
+            if !(self.lo <= g && g < self.hp) || self.fwd(g).is_some() {
+                continue;
+            }
+            let st = self.get(g + G_STATUS);
+            if st.t == GCFWD || st.v & 3 != SUSPENDED || st.v >> 2 == 0 {
+                continue;
+            }
+            if self.shoen_alive(self.m.load + (st.v >> 2))? {
+                lost.push(g);
+            }
+        }
+        let mknown = std::mem::take(&mut self.m.merger_known);
+        let mut mlost = vec![];
+        for r in mknown {
+            if !(self.lo <= r && r < self.hp) || self.fwd(r).is_some() {
+                continue;
+            }
+            let (n, fp) = (self.get(r + 1), self.get(r + 2));
+            if n.t == GCFWD || n.v == 0 || fp.v == 0 || !self.open_output(self.get(r)) {
+                continue;
+            }
+            if self.shoen_alive(fp.v)? {
+                mlost.push(r);
+            }
+        }
+        lost.sort();
+        lost.dedup();
+        mlost.sort();
+        mlost.dedup();
+        if lost.is_empty() && mlost.is_empty() {
+            return Ok(());
+        }
+        let start = self.top;
+        let mut new = vec![];
+        for g in &lost {
+            new.push(self.goal(*g)?);
+        }
+        let mut mnew = vec![];
+        for r in &mlost {
+            mnew.push(self.merger(*r)?);
+        }
+        self.scan_from(start)?;
+        let cands: std::collections::HashSet<u32> = new.iter().copied().collect();
+        let mut gone: std::collections::HashSet<u32> = std::collections::HashSet::new();
+        for &r in mnew.iter() {
+            for x in self.reached(vec![self.get(r)], &cands) {
+                gone.insert(x);
+            }
+        }
+        for &g in new.iter().rev() {
+            if gone.contains(&g) {
+                continue;
+            }
+            let n = self.get(g + G_ARGN).v.min(256);
+            let args = (0..n).map(|i| self.get(g + G_ARGS + i)).collect();
+            for x in self.reached(args, &cands) {
+                if x != g {
+                    gone.insert(x);
+                }
+            }
+        }
+        self.m.gc_lost = new.into_iter().filter(|g| !gone.contains(g)).collect();
+        self.m.gc_lost_mergers = mnew;
+        Ok(())
+    }
+
+    /// a merger's output still open: an unbound variable at the end of
+    /// its references (a merger whose last input closed keeps its count
+    /// at 1, instr.rs merger_close_input, and its output is [])
+    fn open_output(&self, mut o: W) -> bool {
+        for _ in 0..1000 {
+            let k = if o.t < 0x20 { o.t & !1 } else { o.t };
+            if k != REF {
+                break;
+            }
+            o = self.now(o.v);
+        }
+        let k = if o.t < 0x20 { o.t & !1 } else { o.t };
+        k == UNDF || k == HOOK || (self.pe_mode && (crate::pe::is_ex_tag(o.t) || k == crate::pe::EUNDF || k == crate::pe::EHOOK))
+    }
+
+    /// a shoen record the collection kept (or not in the old area) and
+    /// not ended
+    fn shoen_alive(&self, sh: u32) -> R<bool> {
+        let shn = match self.where_(sh)? {
+            Where::From => match self.fwd(sh) {
+                Some(n) => n,
+                None => return Ok(false),
+            },
+            _ => sh,
+        };
+        let ss = self.get(shn + SH_STATUS).v;
+        Ok(ss != TERMINATED && ss != REMOVED)
+    }
+
+    /// the candidate goals (new addresses) reachable from the words
+    /// through hooks, transitively (lost_goals' sift)
+    fn reached(&self, roots: Vec<W>, cands: &std::collections::HashSet<u32>) -> Vec<u32> {
+        let mut out = vec![];
+        let mut seen_goal = std::collections::HashSet::new();
+        let mut seen = std::collections::HashSet::new();
+        let mut stack = roots;
+        loop {
+            let x = match stack.pop() {
+                Some(x) => x,
+                None => break,
+            };
+            let k = if x.t < 0x20 { x.t & !1 } else { x.t };
+            let cells = if k == REF {
+                1
+            } else if k == LIST {
+                2
+            } else if (VECT0 + 2..=VECT0 + 12).contains(&k) {
+                (k - VECT0) / 2
+            } else if k == HOOK {
+                let mut s = x.v;
+                while s != 0 && seen.insert(s) {
+                    let h = self.get(s + S_GOAL).v;
+                    if seen_goal.insert(h) {
+                        if cands.contains(&h) {
+                            out.push(h);
+                        }
+                        let n = self.get(h + G_ARGN).v.min(256);
+                        for i in 0..n {
+                            stack.push(self.get(h + G_ARGS + i));
+                        }
+                    }
+                    s = self.get(s + S_NEXT).v;
+                }
+                0
+            } else {
+                0
+            };
+            if cells == 0 || !(self.to <= x.v && x.v < self.top) {
+                continue;
+            }
+            for i in 0..cells {
+                if seen.insert(x.v + i) {
+                    stack.push(self.get(x.v + i));
+                }
+            }
+        }
+        out
+    }
+
+    /// the suspended goal records and the mergers with inputs the
+    /// collection kept: the next collection's candidates (row 15)
+    fn keep_known(&mut self) {
+        if !self.m.deadlocks {
+            return;
+        }
+        let mut q = self.to;
+        let (mut known, mut mknown) = (vec![], vec![]);
+        while q < self.top {
+            let c = self.get(q);
+            if c.t == GCHDR {
+                if c.v >> 24 == K_GOAL && self.get(q + 1 + G_STATUS).v & 3 == SUSPENDED {
+                    known.push(q + 1);
+                } else if c.v >> 24 == K_MERGER && self.get(q + 2).v != 0 {
+                    mknown.push(q + 1);
+                }
+                q += 1 + (c.v & 0xffffff);
+            } else if c.t == CDESC && (c.v >> 24) & 7 != 6 {
+                q += 1 + (c.v & 0xffffff);
+            } else {
+                q += 1;
+            }
+        }
+        self.m.susp_known = known;
+        self.m.merger_known = mknown;
+        let old = std::mem::take(&mut self.m.blt_sites);
+        for (g, (md, off)) in old {
+            let g2 = if self.lo <= g && g < self.hp { self.fwd(g) } else { Some(g) };
+            let m2 = if self.lo <= md && md < self.hp { self.fwd(md) } else { Some(md) };
+            if let (Some(g2), Some(m2)) = (g2, m2) {
+                if self.get(g2 + G_STATUS).v & 3 == SUSPENDED {
+                    self.m.blt_sites.insert(g2, (m2, off));
+                }
+            }
+        }
+    }
+
     /// PECollector.after_scan
     fn after_scan(&mut self) -> R<()> {
         use crate::pyd::PyDict;
@@ -545,7 +774,9 @@ pub fn collect(m: &mut Machine) -> R<String> {
     let r = run(m);
     m.dl_void = None;
     m.dl_alone = None;
-    r
+    let line = r?;
+    m.report_lost()?;
+    Ok(line)
 }
 
 fn run(m: &mut Machine) -> R<String> {
@@ -626,10 +857,12 @@ fn run(m: &mut Machine) -> R<String> {
         c.more_roots()?;
     }
     c.scan()?;
+    c.lost_goals()?;
     c.links()?;
     if c.pe_mode {
         c.after_scan()?;
     }
+    c.keep_known();
     // sched.rs: the shoens' ranges follow their records (weak: a shoen
     // the collection did not keep is dropped)
     if let Some(mut p) = c.m.prio.take() {

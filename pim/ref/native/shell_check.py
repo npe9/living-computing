@@ -227,8 +227,14 @@ CASE_FILE = {'undef': UMTEST, 'prof': PROFTEST}
 # rows 11-44 (2026-12-24)
 R1144 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-24_rows11-44')
 CASE_FILE.update(clock=os.path.join(R1144, 'clk.kl1'), local=os.path.join(R1144, 'lcl.kl1'))
+# rows 15-52 (2026-12-24)
+R1552 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-24_rows15-52')
+CASE_FILE.update(gcdl=os.path.join(R1552, 'gcdl.kl1'))
+CASE_ARGS_1552 = {'user': ['--user', 'super_pimos'],
+                  'baduser': ['--user', 'super_pimos', '--password', 'x']}
 # a heap limit low enough for junk/2 to make the PEs collect (prof)
 CASE_ARGS = {'prof': ['--heap', '4000000']}
+CASE_ARGS.update(CASE_ARGS_1552)
 
 COMPILE_WHERE = ['compile', '!package work', 'klicshim', 'where', '!exit',
                  '<wait COMPILE> 300>']
@@ -582,6 +588,92 @@ CASES = {
               ' Enter mathematical expression.', '[2]',
               'G = vector({atom( =),variable("Ans"),integer(10)})',
               "G = vector({atom((',')),vector({vector({atom(a)})})"]),
+    # row 15: the batch GC (Control-C, then `g`) reports the goals no
+    # one can wake, e-listener.tex 1515-1550; after each report the
+    # Listener asks ' !! Exception (N msec)? ' and `a` aborts the goal
+    'gcdl': (compile_listener('gcdl') + [
+        'shoen:raise(pimos_tag#task, general_request, _GR).', '<sleep 5>',
+        '<^C>', '<wait Interruption 60>', 'g', '<wait Exception ( 60>',
+        'a', '<wait [3] 60>',
+        'add(_,_,Y), divide(Y,_,Z), modulo(Z,_,_).', '<sleep 5>',
+        '<^C>', '<wait Interruption 60>', 'g', '<wait Exception ( 60>',
+        '<sleep 3>', 'a', '<wait [4] 60>',
+        'gcdl:dl2.', '<sleep 5>',
+        '<^C>', '<wait Interruption 60>', 'g', '<wait Exception ( 60>',
+        '<sleep 3>', 'a', '<wait [5] 60>',
+        'gcdl:w(_).', '<sleep 5>',
+        '<^C>', '<wait Interruption 60>', 'g', '<wait Exception ( 60>',
+        'a', '<wait [6] 60>',
+        'merge({_,[koichi],_,[nakao],_},OUT).', '<sleep 5>',
+        '<^C>', '<wait Interruption 60>', 'g', '<wait Exception ( 60>',
+        'e', '<wait substitutive 60>',
+        'B=[27], C=[10], D=[1961].', '<wait 1961] 60>',
+        'X = ok.', '<wait ok 60>',
+        'exit.', '<wait Shell>> 60>', 'quit'],
+       [' *** Deadlock detected during GC.',
+        # the package shows once the default package is not pimos, as
+        # in the manual's samples
+        ' Goal> pimos:: genreq_filter: genreq_filter(A,B,C,[])',
+        '[3]',
+        ' *** Deadlock detected during GC.',
+        ' Builtin> ', ' + ',
+        '  Caller> pimos:: listener_cmd_builtin: do_command/ 1',
+        # add alone: divide and modulo wait on add's output
+        '!Builtin> ',
+        '[4]',
+        ' *** Deadlock detected during GC.',
+        ' Goal> gcdl: b(A,B)',
+        '!gcdl: a(',
+        '[5]',
+        ' Goal> gcdl: w(A)',
+        '[6]',
+        ' *** Merger deadlock detected during GC.',
+        ' *** 3 merger inputs were abandoned.',
+        ' Abandoned> {B,C,D}',
+        '    Caller> pimos:: listener_cmd_builtin: do_command/ 1',
+        '>Please execute substitutive goals.',
+        'OUT =[koichi,nakao,27,10,1961]',
+        'X = ok']),
+    # row 50: change_password at Shell>> (server/user/pass_body.kl1): a
+    # wrong old password, Sorry (HELD, wait_go04 72-75 of the user
+    # table's abnormal); the right one ("" in the held pimos.logins),
+    # Sorry too, for the stand-in refuses the 202 write of
+    # pimos:pimos.logins (OURS); then the attention key reaches a
+    # Listener goal (the closed window's device no longer has it)
+    'passwd': (['<wait Shell>> 120>',
+                'change_password', '<wait Old Password: 60>', 'x',
+                '<wait New Password: 60>', 'abc', '<wait Retype 60>', 'abc',
+                '<wait Sorry 60>', '<wait Shell>> 60>',
+                'change_password', '<wait Old Password: 60>', '',
+                '<wait New Password: 60>', 'abc', '<wait Retype 60>', 'abc',
+                '<sleep 6>', '',
+                'listener', '<wait [1] 120>',
+                'shoen:raise(pimos_tag#task, general_request, _GR).', '<sleep 4>',
+                '<^C>', '<wait Interruption 60>', 'a', '<sleep 3>',
+                'X = ok.', '<wait ok 60>',
+                'exit.', '<wait Shell>> 60>', 'cn', '<wait Number 60>', 'quit'],
+               ['Old Password: ', 'New Password: ', 'Retype New Password: ',
+                'Sorry',
+                'Old Password: ', 'New Password: ', 'Retype New Password: ',
+                'Sorry',
+                '?? Interruption',
+                'X = ok',
+                'Number of node']),
+    # row 49: demo.py --user super_pimos logs in as that user of the
+    # held pimos.logins (uid 0): who, the task's uid and user name
+    'user': (['<wait Shell>> 120>', 'who', '<sleep 4>',
+              'listener', '<wait [1] 120>',
+              'shoen:raise(pimos_tag#task,general_request,[get_puid(P),getenv(task:user,U)]).',
+              '<wait U = 60>',
+              'exit.', '<wait Shell>> 60>', 'cn', '<wait Number 60>', 'quit'],
+             ['super_pimos:  0',
+              'P = normal(0)',
+              'U = normal("super_pimos")',
+              'Number of node']),
+    # a wrong password: PIMOS's Login incorrect (login.kl1 1088) and the
+    # session ends, status 2 (demo.py says why on stderr)
+    'baduser': (['<wait-exit 120>'],
+                ['Login procedure starts.Login incorrect'], 2),
 }
 
 
