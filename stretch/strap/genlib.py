@@ -56,6 +56,9 @@ CHOSEN
      the MCP loader's (docs/bss_loader_spec.md 5.3): the first card sets it.
      A blank half-word on a C card loads nothing.  What a card skips is zero.
   G8 The wording and layout of the lists of changes and of the review.
+  G9 A new name that is deleted in the same update is listed as deleted: its
+     renamed bit goes off.  p.244's DELETE does not test it.  (Until 2026-12-25
+     such an update stopped in Python: tests/check_update30_lib.py C.)
 NOT WRITTEN: the rest of UPDATE-30 (HED DEL, REP and ADD, the master tape), and
 the C card's "ignore" punches.
 """
@@ -378,9 +381,11 @@ class Update:
             if e.bits & {ADDED, REPLACED, NEWSYN}:
                 wrong(LOGICAL, "a new or replaced generator, or a new synonym")
             e.bits.add(DELETED)
+            e.bits.discard(RENAMED)                                  # G9
             for s in self.table:                                     # DEL4
                 if s.parent == n and DELETED not in s.bits:
                     s.bits.add(DELETED)
+                    s.bits.discard(RENAMED)
             return 1
         if op == "SMYNONYM":
             a, more = name(arg, ",")
