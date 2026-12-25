@@ -82,6 +82,18 @@ only, and it is not used by any document so far. NTT jTeX (CTAN
 | `BATCH.tsv` | Batch plan: priority, document, pages, kind, planned tool, estimate. |
 | `PROGRESS.txt` | Progress log of the batch. |
 
+## Running on Linux (cloud sessions)
+
+`rt.py era --archive latex209.tar.gz` (or `PIM_RT_LATEX209`) builds the format
+from a local copy, with the same SHA-256 check.  `rtcheck.py` reads both pages
+with macOS Vision on macOS and with tesseract elsewhere (`--engine`, or
+`PIM_OCR_ENGINE`).  Tesseract lines are split again at gaps wider than 1.25
+line heights, so two columns do not merge.  On a 96-dpi scan it misreads far
+more than Vision, so TEXT and BREAK rows need reading by eye.  ImageMagick 6
+(`convert`) is used when `magick` is absent.  Set `PIM_OCR_PDFROOT` to the
+directory holding the scans and `PIM_RT_OUT` to a scratch output tree:
+`rt.py` writes a `.gitignore` holding `*` at its root.
+
 ## Per-document layout (disk-only)
 
 `pim/docs/nonlocal/retypeset/<doc>/` holds the following:

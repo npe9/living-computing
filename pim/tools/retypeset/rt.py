@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Retypeset pipeline driver (pim/tools/retypeset/README.md).
 
-    python3 pim/tools/retypeset/rt.py era            # fetch + build era formats
+    python3 pim/tools/retypeset/rt.py era [--archive latex209.tar.gz]  # fetch + build era formats
     python3 pim/tools/retypeset/rt.py build DOC      # typeset one document
     python3 pim/tools/retypeset/rt.py check DOC      # rtcheck.py with DOC's settings
     python3 pim/tools/retypeset/rt.py manifest       # regenerate MANIFEST.tsv
@@ -67,11 +67,18 @@ def sha256(p):
     return h.hexdigest()
 
 
-def era():
+def era(archive=None):
+    """archive: a local latex209.tar.gz (or $PIM_RT_LATEX209), used instead
+    of the download; its SHA-256 is checked the same way."""
+    archive = archive or os.environ.get("PIM_RT_LATEX209")
     root = os.path.join(out_root(), "era")
     dl = os.path.join(root, "dl-latex209")
     tgz = os.path.join(dl, "latex209.tar.gz")
     os.makedirs(dl, exist_ok=True)
+    if archive:
+        if sha256(archive) != LATEX209_SHA:
+            sys.exit("%s: checksum mismatch" % archive)
+        shutil.copy(archive, tgz)
     if not os.path.exists(tgz):
         subprocess.run(["curl", "-sS", "-m", "300", "-o", tgz, LATEX209_URL], check=True)
     if sha256(tgz) != LATEX209_SHA:
@@ -227,7 +234,12 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     c = sys.argv[1]
     if c == "era":
-        era()
+        if len(sys.argv) > 3 and sys.argv[2] == "--archive":
+            era(sys.argv[3])
+        elif len(sys.argv) == 2:
+            era()
+        else:
+            sys.exit(__doc__)
     elif c == "build":
         build(sys.argv[2])
     elif c == "check":
