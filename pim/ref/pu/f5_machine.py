@@ -74,6 +74,12 @@ PIPE2_SEEN = dict(date='2026-12-24', i_hit=503805396, i_miss=8241897, stall=4970
                   bluesim=2373741739, e_cycles=1412075105, read_stall=286085429, queue_stall=31469673,
                   d_wait=418707992, rs=342732227, s_ahead=193981357, s_redo=23714191, s_drop=31071079,
                   s_lockwait=3944)
+# the third step (the instruction boundary, readme/f5_pipeline.md row 21), counted run 2026-12-25
+PIPE3_SEEN = dict(date='2026-12-25', i_hit=503635693, i_miss=8241817, stall=497062860, waited=484906123,
+                  bluesim=2284001637, e_cycles=1414633632, read_stall=286226144, queue_stall=33887485,
+                  d_wait=416826374, rs=452541631, chain=16467411, runs=200226415, no_offer=160399832,
+                  npc=13115538, own_write=10243634, s_ahead=189590805, s_redo=23438653, s_drop=31057234,
+                  s_lockwait=14034)
 # the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
 # the last stretch (caches empty at its start); a change of the CU's timing,
 # index or policy moves them (f5_cu.md "Injections": cu_timing_only)

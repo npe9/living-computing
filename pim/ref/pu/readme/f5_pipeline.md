@@ -150,6 +150,72 @@ holds a bundle); D reads 195,086,649 / 13,478,330 (R / S's dropped and
 redone reads add 3.8 M); D writes 132,507,106 as before (128,921,561 hits / 3,585,545 misses: 3,281 more misses); CU busy 497,065,188
 (483,302,850 waited on).
 
+### The third step: the instruction boundary (2026-12-24)
+
+Row 21. The bounded check (`bsv/run_pu_machine.sh`, re-pinned in
+`f5_machine.CU_BOUNDED`; the first stretch is traced, a word a step, so no
+eop word takes an offer there and its pins are unchanged):
+
+| the last stretch (200,200,000 to the idle stop) | second step | third step |
+|---|---|---|
+| Bluesim cycles | 606,756 | 594,586 |
+| E (words and stalls; the run state now ends with E's last word) | 412,538 | 412,786 |
+| the end record (a cycle after E's last word, each run) | one a run (26,415 runs) | none (b_run = E) |
+| at D (with the start cycle when R / S was ready) | 110,356 | 112,319 |
+| in R / S (not hidden) | 57,447 | 69,481 |
+| eop words that took S's set-up | - | 3,004 of 26,415 |
+
+Why an eop word took no set-up, the last stretch (`p_chain_*`, `b_eop_*`):
+another next address 1,906 (a jump: the bundle is pc + 1's); the eop word
+writes what R / S read 1,009; no offer 20,496: R / S holds no bundle while D
+has one ready 9,558 (the bundle could not enter R / S before E began the
+instruction before: one R / S slot), R / S working 4,919, R / S empty and D
+not ready 3,317, an S-stage stop on the bundle 1,902 (a wrong-path cell,
+dropped later), stale 800; never a read on the eop word, never the micro
+stack. The 0-1,000,000 stretch (untraced, `--counted --to 1000000`): 85,167
+of 1,000,000 took the set-up; of the rest 444,366 R / S empty with D ready,
+239,954 working, 39,927 empty with D not ready, 72,792 another address,
+56,685 a stop, 31,642 an own write, 29,467 stale; 11,877,729 Bluesim cycles
+(the second step's code: 12,327,992).
+
+So the end record (0.183 a microinstruction) is gone, but most of it moves
+to R / S and D: E now reaches the eop sooner than R / S finishes. R / S
+begins the next instruction only when E starts the one before (one bundle,
+R and S in one module taking two cycles or more), so for a flow of one to
+three words it cannot be ready at the eop. The hardware's R and S are two
+one-cycle stages with their own latches (M92 p. 428; thesis p. 121): R of
+the next instruction runs while E runs the one before that. That is the
+open item "R and S as two modules", now the largest part of the boundary.
+
+The whole boot, `bsv/run_pu_machine.sh --counted --check` on 4286ceb4's
+Bluespec (unchanged since; run 2026-12-25, 6,165 s in the simulator): **PASS, equal to ref/pu
+at all 229 checkpoints and at the stop** (200,226,415 instructions,
+1,094,520,003 microinstructions, 219 kinds; the console ends `Good luck!`,
+`Shell>> `). **2,284,001,637 Bluesim cycles, 2.087 a microinstruction** (was
+2,373,741,739, 2.169).
+
+| A microinstruction's cycles, the whole boot | step 1 (39a13226) | step 2 (R / S overlap E) | step 3 (the boundary) |
+|---|---|---|---|
+| E: the word | 1.000 | 1.000 | 1.000 |
+| E: read stalls (row 8: the read wait, kept) | 0.255 | 0.261 | 0.262 |
+| E: CU queue stalls | 0.027 | 0.029 | 0.031 |
+| boundary: waiting for D (and the start cycle when R / S was ready) | 0.400 | 0.383 | 0.381 |
+| boundary: R and S not hidden (and the start cycle after them) | 0.591 | 0.313 | 0.413 |
+| boundary: E's end record | 0.183 | 0.183 | 0 |
+| **total** | **2.456** | **2.169** | **2.087** |
+
+Step 3's counts (the identity holds: Bluesim = E 1,414,633,632 + D
+416,826,374 + R / S 452,541,631): eop words that took S's set-up 16,467,411
+of 200,226,415 (8.2%); of the others, another next address 13,115,538, an
+own write to what R / S read 10,243,634, no offer 160,399,832 (R / S empty
+with D ready 84,334,317, R / S working 47,341,838, a stop on the bundle
+12,507,985, R / S empty and D not ready 10,634,733, stale 5,580,906, the
+idle cell 53); never a read on the eop word, never the micro stack. R and S
+begun while E ran 189,590,805, redone by the interlock 23,438,653, dropped
+31,057,234; held back by rf_lock 14,034 cycles. CU: I 503,635,693 hits /
+8,241,817 misses; D reads 195,073,595 / 13,478,266; D writes 128,921,565 /
+3,585,541; busy 497,062,860 (484,906,123 waited on).
+
 ## Injections
 
 `pypy3 ref/pu/f5_inject.py NAME ...`, each into a private copy. The value
@@ -218,6 +284,14 @@ Decided 2026-12-24 (owner, "do recommended"): R and S overlap E (done, row
   from which registers the instructions happen to write would be fitting
   usage, which the rules forbid; the model's interlock stays E's write
   itself (R / S runs again, row 16 (a)).
-- R and S as two modules.
+- R and S as two modules, each with its own latch (M92 p. 428; thesis p.
+  121): recommended next. After step 3 it is the largest part of the
+  boundary (R / S not hidden 0.413 a microinstruction): 84.3 M eop words
+  found R / S empty while D had the next bundle ready, and 47.3 M found it
+  still working, because the one R / S slot takes the next bundle only when
+  E starts the instruction before and needs two cycles or more. With R and
+  S apart (R of the instruction after next while S holds the next), the
+  eop word would find the set-up for short flows too. The interlock of row
+  16 would then watch two bundles.
 - rf_lock's state is not part of a checkpoint (a run started from one
   begins unlocked): timing only, no value.
