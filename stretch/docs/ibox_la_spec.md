@@ -1557,6 +1557,8 @@ draws the same return ("MEM SEL LA 1", "GI IMOB INTO DATA FIELD").
     time of 2.2 µs".
 
   The model uses 7 (`StretchMemory.bsv` `memCycleClocks = 7`, "2.1 us").
+  SETTLED 2026-12-25 (`fidelity_plan.md` A11a): the 6 is the Busy trigger's
+  on-time and the 7 is reselect to reselect, busy plus one bus slot.
 - **Read latency, DERIVED.** Data reaches an LA level at the 5th SP pulse after
   gate I, and the 1Y/2Y register at the 5th-6th. With SP = 0.3 µs
   (`clock_unit.md` §5.2 derives this from printed 1-2, Table 2.1.1 and Vol. 3
@@ -1911,9 +1913,11 @@ Blosk designs to a 0.5 µs I-unit cycle ("one machine cycle of approximately
      TOF". That box acts on the turn-off but is not a release, so the model's
      note stands, and it could cite the box.
 7. **The memory cycle.** The model's `memCycleClocks = 7` (2.1 µs) matches
-   Buchholz's 2.1 µs ("read-write cycle time of 2.1 microseconds"; located in the OCR, PDF 28 and 42, page images not viewed). It does not match the CE manual's
+   Buchholz's 2.1 µs ("read-write cycle time of 2.1 microseconds"; PDF 28 and 42, page images viewed 2026-12-25). It does not match the CE manual's
    Busy trigger, "on for 1800 nanosec" = 6 clocks (printed 1-3, PDF 274), or
    Perf. Char.'s "recycle time of 2.2 µs" (printed 3-15, PDF 33).
+   SETTLED 2026-12-25 at 7, reselect to reselect (`fidelity_plan.md` A11a).
+   The read latency below is still open, as an owner decision there.
    - `memReadClocks = 5` is one number. The CE prints the 5th SP pulse for an
      LA level (Fig 4.1.4) and the 5th-6th for 1Y/2Y (Figs 4.1.2-4.1.3).
    - Perf. Char. 3-15 prints readout 1 µs.

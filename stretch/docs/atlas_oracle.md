@@ -2477,6 +2477,8 @@ untouched.
      memory's. The 7030's is the I-box loop: Fig. 9 starts the next
      fetch (c12) before the previous store has left, and Table 9's 3.0
      µs is longer than a box's 2.2 µs recycle.
+     [2026-12-25: this text is the 8-clock unit cycle's. The cycle is 7
+     since `fidelity_plan.md` A11a.]
 
    **The residual, by part** (model − page, T; n words):
 
@@ -2672,3 +2674,23 @@ in its own worktree's `build-atlas`, and a scratch copy with only
 - **A shorter run.** About an hour is too long for the inner loop of
   M2. A `--sample` mode with one row per column per page would run in
   minutes.
+
+## The 7-clock memory cycle, 2026-12-25 (`fidelity_plan.md` A11a)
+
+A memory unit is now reselected every 7 clocks, not 8. Residuals above this
+section are the 8-clock model's. Re-measured on 17 pages (PDF 42 48 64 66 68
+69 95 100 106 107 109 112 117 124 147 171 177, 2,492 cells); the other pages
+have not been re-run. 345 cells moved, 327 closer and 16 farther. Mean
+residual -0.157 -> -0.195, mean |residual| 1.247 -> 1.206, exact cells 938 in
+both. Pages whose mean |residual| moved by 0.02 or more:
+
+| PDF | instr | before | after |
+|---|---|---|---|
+| 64 | L | 0.238 | 0.175 |
+| 66 | DL | 0.111 | 0.048 |
+| 69 | M+ | 2.538 | 2.473 |
+| 95 | L, forwarding | 0.763 | 0.378 |
+| 100 | M+, forwarding | 3.666 | 3.623 |
+| 106 | TI | 0.514 | 0.535 |
+| 107 | T | 0.741 | 0.668 |
+| 109 | I-box | 2.486 | 2.562 |

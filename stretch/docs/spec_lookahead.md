@@ -1174,6 +1174,9 @@ requesting unit is 1.6 µsec**, a direct function of the memory read-out time."*
 recycle. **Use 2.2 µs** (timing tie-breaker). The plan's A.7 currently says "2.1 µs
 read-write cycle" from Buchholz §14.1 — **neither source read here says 2.1**; the two figures
 in evidence are 2.0 (Buchholz PDF 258 figure caption and PDF 263) and 2.2 (Perf Char PDF 33).
+**[SUPERSEDED 2026-12-25]** Buchholz does print 2.1: PDF 28 ("computer timing dictates a slightly
+longer cycle of 2.1 µsec", against memories that work at 2.0), PDF 42 and PDF 227. The model uses
+2.1 µs = 7 clocks, reselect to reselect (`fidelity_plan.md` A11a).
 
 ### 4.2 Interleaving, as it affects the look-ahead
 
@@ -1328,7 +1331,7 @@ instruction is loaded into the single lookahead level."*
 | 2 | **Number of LAARs** | Buchholz PDF 266: "**only one** look-ahead address register is provided"; Perf Char PDF 39 and 67: one | CE manual PDF 92 figure boxes "BOTH LAARS BUSY" / "BOTH LAARS 1&2 BUSY" / "BOTH LAARS NOT BUSY"; trigger index `2D001 LOOKAHEAD ADDRESS REGISTER 2`, `2E001 ... 1`, `2L025/2L026 LAAR 1/2 BUSY TGR`; two *from* bits per level | **CE manual (STRUCTURE). Implement two.** But see §6.2 item 9: this is a **chronology, not a contradiction** — Perf Char is dated 3/8/61, the LA flow diagrams 2/1/62 — and it puts the two halves of the tie-breaker rule in direct tension. |
 | 3 | **Tag bits per level** | Buchholz PDF 264: 8, named | Perf Char PDF 67: 9 (adds DISC) | **CE manual (STRUCTURE): 13** — Buchholz's 8 with *from* split in two, plus DISC, plus index/external/internal store tags. |
 | 4 | **Counter interlock polarity** | Buchholz Figs 15.9/15.10 (PDF 269-270): "Has TBC reached OCC? **Yes → Advance**" | Buchholz Figs 15.7/15.8 and all the book's prose: "reached ⇒ Wait"; CE Fig 3.2.4 (PDF 96): "**ADVANCE TBC IF NOT INTLKD BY OCC**" | **"reached ⇒ wait" for all five.** Figs 15.9/15.10's labels are a book typo, confirmed by reading them at 700 dpi. |
-| 5 | **Memory cycle** | Buchholz PDF 263: 2.0 µs | Perf Char PDF 33: readout 1 µs, recycle 2.2 µs | **Perf Char (TIMING): 2.2 µs.** Note: the plan's A.7 says "2.1 µs", which matches **neither** page read here. |
+| 5 | **Memory cycle** | Buchholz PDF 263: 2.0 µs | Perf Char PDF 33: readout 1 µs, recycle 2.2 µs | **Perf Char (TIMING): 2.2 µs.** Note: the plan's A.7 says "2.1 µs", which matches **neither** page read here. SUPERSEDED 2026-12-25: 2.1 µs, 7 clocks (`fidelity_plan.md` A11a). |
 | 6 | **Memory-bus priority, instruction fetch vs operand fetch** | Buchholz PDF 230: at the MBCU, "the operand-fetch mechanism, the look-ahead unit, **has priority over** the instruction-fetch mechanism" | TR00.722 PDF 32: inside the I-box, "**Since IC controls have priority**, the IC fetch is made" and the LA load's fetch is held one cycle | **Both, at different arbiters** (§4.3). Not a contradiction once separated — but the plan's A.6 one-line "Bus priority: exchange > disk > look-ahead > I-box" conflates them. |
 | 7 | **Exchange vs disk order** | plan A.6 asserts "exchange > disk" | Buchholz PDF 230 says only "the exchange and disk synchronizer will get highest priority" as a pair | **[NOT IN THE SOURCES]** — unsourced in this corpus; drop the ordering or mark it a modelling choice. |
 | 8 | **CB successful timing** | TR00.722 Fig 8 (PDF 36) + prose PDF 37: **6 cycles** = 3.6 µs at 0.6, + 1 decode cycle | Perf Char Table 8: **4.2 µs + dec** = 7 cycles + dec | **Perf Char (TIMING): 8 cycles total.** The one-cycle gap turns on whether Perf Char's "+ dec" is additional; Perf Char does not say. |

@@ -67,7 +67,8 @@ oral histories — i.e. a route to primary material.
 > records an unresolved disagreement — 2.2 µs in Perf. Char., 2.1 in
 > plan §A.7, 2.0 in Buchholz — and the model runs 2.1. **This page
 > saying 2.1 settles nothing**; it is a fourth voice in a dispute whose
-> resolution has to come from a printed page.
+> resolution has to come from a printed page. (Settled 2026-12-25 from
+> printed pages, at 2.1: `fidelity_plan.md` A11a.)
 
 ### Also by Smotherman, **LISTED, not yet read**
 

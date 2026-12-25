@@ -35,7 +35,7 @@
 // TIME BASE. One Bluespec clock = one E-box cycle = 0.3 µs (7030
 // Performance Characteristics vol.1 p.3-2, "the basic machine cycles,
 // which is presently 0.3 microsecond"). So a memory unit is busy for
-// 7 clocks per access (2.1 µs) and presents read data 5 clocks after
+// 7 clocks per access (2.1 µs, one selection to the next) and presents read data 5 clocks after
 // accepting the request (~1.6 µs, the read-out time); the remainder of
 // the cycle is the destructive-read regeneration during which the unit
 // cannot accept another request.
@@ -66,6 +66,15 @@ typedef 6     NumUnits;
 typedef 16384 UnitWords;
 typedef Bit#(14) UnitIndex;
 typedef 98304 InstalledWords;            // 4 x 16K interleaved + 2 x 16K interleaved
+// >>> THE CYCLE IS RESELECT TO RESELECT, 2026-12-25 (fidelity_plan.md A11a).
+// <<<  2.1 us (Buchholz printed pp.3, 17, 202) is 7 clocks between two
+// selections of one unit.  It is the Busy trigger's 1800 ns (R23-9732 printed
+// 1-3, PDF 274), 6 clocks, plus the one bus slot in which the next request
+// wins priority once Busy is off: L. O. Ulfsparre, "Sigma Bus Control Unit",
+// Sigma Computer Memo #20, Dec. 1958 (CHM 102632590), Fig. 2 (PDF 18), draws
+// exactly that with its 0.2 us slot (busy 1.8, reselect at 2.0).  Until this
+// date `busy` was loaded with 7 and the unit was reselected every 8 clocks.
+// tests/run_memcycle_test.sh measures it.
 Integer memCycleClocks = 7;              // 2.1 us at 0.3 us per clock
 Integer memReadClocks  = 5;              // ~1.6 us read-out
 
@@ -139,7 +148,7 @@ module mkMemoryUnit(MemoryUnit);
     if (reqW.wget matches tagged Valid {.wr, .idx, .d, .t}) begin
       ram.portA.request.put(BRAMRequest{ write: wr, responseOnWrite: False,
                                           address: idx, datain: d });
-      busy    <= fromInteger(memCycleClocks);
+      busy    <= fromInteger(memCycleClocks - 1);   // + this clock = the period
       readDue <= wr ? 0 : fromInteger(memReadClocks);
       tagReg  <= t;
     end else begin

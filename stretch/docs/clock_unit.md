@@ -323,7 +323,8 @@ printed figure. All of them are correctly denominated.
    a Vol. 2 atlas comparison rather than be charged on inference.
 3. **M3 questions, not unit questions.** CSU Busy is 1800 ns, 6 slots (CE 1-3), against
    Buchholz's 2.1 µs cycle (7) and Perf. Char.'s four words per 2.2 µs (printed 3-17).
-   The model uses 7. And the model has one read latency, 5, where the CE manual has LA
+   The model uses 7. SETTLED 2026-12-25 (`fidelity_plan.md` A11a): 6 slots busy plus
+   one to reselect is the 7. Still open there: the model has one read latency, 5, where the CE manual has LA
    at the 5th SP pulse and 1Y at the 5th-6th.
 4. **Off-grid units.** If Exchange or disk are ever timed, they need rational dividers
    like the oscillator's: 1.0 µs = 10/3 clocks, 8 µs = 80/3. `StretchIO.bsv` today moves
