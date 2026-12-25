@@ -1,5 +1,12 @@
 # Where the Bluespec model and the Reference Manual disagree
 
+**Cases 1, 12 and 13 were fixed in the model on 2026-12-25** (`fpAddPrep`,
+`fpSqrt`, the K/KR arm). F202G1-10 and F204A1-9 now run to PASS on it, with
+`mvm_kr_ah` and `fp_srt_minus_zero`; all are in `tests/run_tests.sh`. What the
+sections below call "the model" for those three is the model before that date.
+AE when the accumulator is not low, and SRT(N) of an exponent of minus zero,
+are unchanged and open.
+
 The specification for the fixes. Written 2026-12-24 by the diagnostics
 stream; `bsv/` was not changed. **IBM's own code decides cases 1, 12 and 13**, all
 against the model. The list began as the "Manual and model"
