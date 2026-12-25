@@ -356,7 +356,11 @@ def unpack(d):
 CU_NAMES = ('i_hit', 'i_miss', 'd_read_hit', 'd_read_miss', 'd_read_stack_part', 'd_write_hit',
             'd_write_miss', 'd_write_stack_noload', 'store_back', 'flush_store_back', 'i_dropped_by_d',
             'snoop_dropped', 'snoop_dirty', 'stall_cycles', 'stack_holes', 'served', 'stack_holes_live',
-            'd_block_loads', 'i_from_dirty_d', 'wait_cycles')
+            'd_block_loads', 'i_from_dirty_d', 'wait_cycles',
+            # F5 CU Harvard step (readme/f5_cu.md "Harvard"): cycles an I and a D-cache
+            # request were both served, cycles both caches wanted main memory, cycles an
+            # I / D miss waited for main memory held by the other cache
+            'cu_dual', 'cu_both_miss', 'i_mem_wait', 'd_mem_wait')
 CUCNT = 0x26
 # F5 pipeline: PimKl1Pu.bsv's pipeline counts (count(i), NPipeCount), after the CU's
 PIPE_NAMES = ('p_cycles', 'p_words', 'p_stall_read', 'p_spare', 'p_reads', 'p_cond_test',
@@ -397,6 +401,9 @@ def cu_text(c):
                 c.get('snoop_dropped', 0), c.get('i_from_dirty_d', 0), c.get('stall_cycles', 0),
                 c.get('wait_cycles', 0), c.get('served', 0), c.get('bluesim', 0),
                 c.get('snoop_dirty', 0), c.get('stack_holes', 0), c.get('stack_holes_live', 0))
+            + '; Harvard: %d cycles served an I and a D request, %d both wanted main memory (D first);'
+            ' main-memory waits: I %d cycles, D %d' % (
+                c.get('cu_dual', 0), c.get('cu_both_miss', 0), c.get('i_mem_wait', 0), c.get('d_mem_wait', 0))
             + '; ' + pipe_text(c))
 
 def pipe_text(c):
