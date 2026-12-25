@@ -1,9 +1,9 @@
 # Where the Bluespec model and the Reference Manual disagree
 
-**2026-12-25: cases 1, 2, 3, 4, 12 and 13 are fixed**, in `bsv/StretchFP.bsv`,
+**2026-12-25: every case but 10 and 11 is fixed**, in `bsv/StretchFP.bsv`,
 `bsv/StretchExecute.bsv` and the emulator's default, and their decks are in
 `tests/run_tests.sh`. A section marked FIXED describes the model as it was.
-Two things were settled on the way:
+Settled on the way:
 
 - **PSH in ADD TO MEMORY** (case 2) follows p.89's own sentence: an N and an
   XFN operand must also be more than 48 apart. ADD, ADD DOUBLE and COMPARE
@@ -37,11 +37,11 @@ cited lines.
 | 2 | PSH with an N and an XFN operand, in ADD and COMPARE | page | **fixed 2026-12-25** |
 | 3 | an underflowed product is normalized | page, twice | **fixed 2026-12-25** |
 | 4 | the D/(N) remainder is normalized one place at most | page and its Figure 30 | **fixed 2026-12-25** |
-| 5 | a protected TRANSMIT source; DF in SWAP | page | fix the model |
-| 6 | a protected level of LVE | page | fix the model |
-| 7 | DF at a progressive index's refill | page, twice | fix the model |
-| 8 | the next instruction protected (IF masked on) | page | fix the model |
-| 9 | an uninstalled operand of index, R/RCZ, BB, T | page | fix the model |
+| 5 | a protected TRANSMIT source; DF in SWAP | page | **fixed 2026-12-25** |
+| 6 | a protected level of LVE | page | **fixed 2026-12-25** |
+| 7 | DF at a progressive index's refill | page, twice | **fixed 2026-12-25** |
+| 8 | the next instruction protected (IF masked on) | page | **fixed 2026-12-25** |
+| 9 | an uninstalled operand of index, R/RCZ, BB, T | page | **fixed 2026-12-25** |
 | 10 | normalized single-precision sum, high 48 bits zero | page, against one remark in C22-6578 | the text is clear; the witnesses are not |
 | 11 | LC from a dropped 49th remainder bit, normalized D/ | the pages disagree with each other | OPEN |
 | 12 | M+ of two operands with the same flagged exponent | page AND IBM's F204A9 | **fixed 2026-12-25** |
@@ -154,7 +154,7 @@ comment asks for. A zero remainder is not normalized (F217WA4), as now.
 
 Observed by default: W4301, W4304, W4312 unnormalized, W4313 (RU) 0.
 
-## 5. Address monitoring of TRANSMIT's source and of SWAP
+## 5. Address monitoring of TRANSMIT's source and of SWAP -- FIXED
 
 **Page.** p.33, items 4 and 5 of "Address monitoring for Data Fetch": "All
 addresses encountered during the SWAP operation" and "Each address from which
@@ -177,7 +177,7 @@ a T or SWAP.
 
 Observed by default: all four words are moved, no DF; the SWAP gives DS alone.
 
-## 6. Address monitoring of LVE's levels
+## 6. Address monitoring of LVE's levels -- FIXED
 
 **Page.** p.32, item 2 for Data Fetch: "The effective address at each level of
 the LOAD VALUE EFFECTIVE operation with the exception of the final effective
@@ -195,7 +195,7 @@ still not modelled"; the chain is followed in mkEBox's resume().
 
 W4300-W4303 are this case. Observed by default: X1 is loaded, no DF.
 
-## 7. DF, masked on, at a progressive index's refill
+## 7. DF, masked on, at a progressive index's refill -- FIXED
 
 **Page.** p.22: "if an exception condition is detected during the index
 modification portion of the operation, only this portion will be suppressed,
@@ -213,7 +213,7 @@ index is refilled. (V+ICR, CBR, R and RCZ do ask `dfSuppresses`.)
 The deck is case 6's; W4304-W4306 are this case. Observed by default: W4306 is
 the refilled index word.
 
-## 8. The next instruction is in protected storage
+## 8. The next instruction is in protected storage -- FIXED
 
 **Page.** p.32: "When an address alarm is caused by the location of the
 instruction which is to be executed next, indicator IF is turned on. If the
@@ -237,7 +237,7 @@ part that runs off the end of storage passes either way: the void word reads as
 zero, a `BE,0`, which is AD by itself. So the AD half has no deck that
 discriminates.
 
-## 9. An operand past the end of storage
+## 9. An operand past the end of storage -- FIXED
 
 **Page.** p.21: "When an effective word address is obtained which does not
 correspond to a core storage location that is physically available in a

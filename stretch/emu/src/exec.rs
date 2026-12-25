@@ -202,7 +202,7 @@ impl Machine {
                 let x = Xmit { src: self.ea24(addr1, i1) >> 6, dst: self.ea19(addr2, i2) >> 1, n, back: backward, swap };
                 if !swap {
                     // The first word's exceptions suppress the instruction.
-                    if self.xmit_stops(&x, true, &mut d.ind) { return Ok(d); }
+                    if self.xmit_stops(&x, &mut d.ind) { return Ok(d); }
                 }
                 d.xmit = Some(x);
             }
@@ -254,13 +254,12 @@ impl Machine {
     /// AD for a data word that is not installed: the instruction is executed
     /// as a NO OPERATION (p.21, p.45 item 16).
     pub fn no_word(&mut self, w: u32, ind: &mut Ind) -> bool {
-        let bad = w >= WORDS && self.differs("an uninstalled data word of an index, REFILL or BRANCH ON BIT instruction is AD and no operation (p.45, p.52); the model reads 0 and ignores a store");
+        let bad = w >= WORDS;
         ind.on(AD, bad);
         bad
     }
     fn df_level(&mut self, w: u32, ind: &mut Ind) -> bool {
-        self.violates(w) && self.differs("a protected level of LOAD VALUE EFFECTIVE is DF (pp.32-33); the model does not monitor it")
-            && self.df(w, ind)
+        self.violates(w) && self.df(w, ind)
     }
 
     fn put_half(&mut self, h: u32, v: u32) {
@@ -504,8 +503,7 @@ impl Machine {
         if let Some(x) = v.px {
             // An exception here suppresses the indexing portion only
             // (p.22, p.53 item 3).
-            if v.refill.is_some() && self.df(x.refill, &mut d.ind)
-                && self.differs("DF, masked on, at a progressive index's refill suppresses the indexing (p.53); the model makes it") { return; }
+            if v.refill.is_some() && self.df(x.refill, &mut d.ind) { return; }
             d.ind = index_ind(d.ind, &x);
             d.ix = Some((v.a.i1, v.refill.map_or(x, Ix::unpack)));
         }

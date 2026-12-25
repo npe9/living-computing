@@ -159,7 +159,7 @@ some pinned checks read it. That is nothing about the machine.
 
 | outcome | sections |
 |---|---|
-| PASS, every argument checked | 314 |
+| PASS, every argument checked | 318 |
 | PASS-PARTIAL, every check made passed, some argument SKIPPED | 120 |
 | FAIL | 0 |
 | UNSUPPORTED (`ecc_storage_word.strap`, `fetch_alerts.strap`: `ECCFLIP=`) | 2 |
@@ -312,28 +312,16 @@ and 118 were read as page images against them:
 That reading found cases where the page and the Bluespec model disagree. The
 emulator does what the MODEL does, because that is what a deck is judged on,
 and prints a NOTE when a program meets one. `--manual` does what the page says.
-Six floating-point cases were fixed in both on 2026-12-25 and have left the
-table; these are still open.
+Twelve were fixed in both on 2026-12-25 and have left the table; one is open.
 
 | case | page | model |
 |---|---|---|
-| uninstalled data word: direct index operations, `R`/`RCZ`, `BB`, a `T`'s first word | AD, no operation (pp.21, 45; p.52 for `BB`) | reads 0, stores nothing, no AD |
-| protected source of a `T` | DF (p.33) | not monitored |
-| protected address in a `SWAP` | DS and DF (pp.33, 53) | DS |
-| protected level of an `LVE` | DF at each level (pp.32-33) | not monitored (its comment says so) |
-| DF, masked on, at a progressive index's refill | the indexing is suppressed (pp.22, 53) | the index is refilled |
-| next instruction protected with IF masked on, or past the end of storage | suppressed; AD past the end (pp.32, 52) | executed |
 | normalized 48-bit sum with only low-order bits left | order-of-magnitude zero, LS (p.87) | normalized; known, UNSETTLED in `docs/NEXT.md` |
 
 `docs/model_vs_manual.md` has the pages and a deck for each; `check_manual.py`
-runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. 2
-sections of the sweep meet one of these. With `--manual` the sweep gives 312 PASS,
-120 PASS-PARTIAL, 2 FAIL, 2 UNSUPPORTED: only two pins tell the page
-from the model, `storage_protection_boundary.strap` (it stores by `BB1` past
-the end of storage and expects no AD) and `problem_3_8_no_eplus.strap` (the
-unsettled low-half sum). The FP `KR` and PSH cases are met by IBM's own
-`jb_af1c` blocks, some of
-which decide (`docs/model_vs_manual.md`).
+runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. With
+`--manual` the sweep gives 317 PASS, 120 PASS-PARTIAL, 1 FAIL, 2 UNSUPPORTED: the
+FAIL is `problem_3_8_no_eplus.strap`, the unsettled low-half sum.
 
 ## Files
 

@@ -266,8 +266,7 @@ impl Machine {
             let if_v = at >> 1 >= 32 && self.violates(at >> 1);
             ind.on(IF, if_v);
             let ad = at >> 1 >= WORDS;
-            if (ad || if_v && self.masked_on(IF))
-                && self.differs("an instruction in a protected word (IF masked on) or past the end of storage is suppressed, the latter with AD (p.32, p.52); the model executes it") {
+            if ad || if_v && self.masked_on(IF) {
                 ind.on(AD, ad);
                 self.commit(at, ind);
                 self.pc = at + len & A19;
@@ -377,20 +376,19 @@ impl Machine {
     /// The exceptions of one word's transmission: a word not installed (AD);
     /// a protected destination (DS); a protected TRANSMIT source (DF, p.33
     /// item 5); any protected address of a SWAP (DS and DF, p.33, p.53).
-    pub fn xmit_stops(&mut self, x: &crate::exec::Xmit, first: bool, ind: &mut Ind) -> bool {
-        if (x.src >= WORDS || x.dst >= WORDS)
-            && (!first || self.differs("an uninstalled first word of a TRANSMIT is AD and no operation (p.45); the model moves it")) {
+    pub fn xmit_stops(&mut self, x: &crate::exec::Xmit, ind: &mut Ind) -> bool {
+        if x.src >= WORDS || x.dst >= WORDS {
             ind.put(AD, true);
             return true;
         }
         let (s, t) = (self.violates(x.src), self.violates(x.dst));
         if x.swap {
             ind.on(DS, s || t);
-            if (s || t) && self.differs("a protected SWAP address is DS and DF (p.33, p.53); the model sets DS alone") { ind.put(DF, true); }
+            ind.on(DF, s || t);
             return s || t;
         }
         ind.on(DS, t);
-        t || s && self.differs("a protected TRANSMIT source is DF (p.33); the model does not monitor it") && self.df(x.src, ind)
+        t || s && self.df(x.src, ind)
     }
 
     /// The words of a TRANSMIT or a SWAP (p.103).
@@ -401,7 +399,7 @@ impl Machine {
         while x.n > 0 {
             let mut i = self.ind();
             // exec() has looked at a TRANSMIT's first word.
-            let stop = !(first && !x.swap) && self.xmit_stops(&x, false, &mut i);
+            let stop = !(first && !x.swap) && self.xmit_stops(&x, &mut i);
             first = false;
             self.r[11] = i.0;
             if stop { return; }
