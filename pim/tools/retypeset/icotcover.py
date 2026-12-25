@@ -12,7 +12,8 @@ The period means used here are the PostScript Times and Helvetica (URW
 clones, TeX Live's ptmr8r / phvr8r / phvb8r metrics) placed with plain TeX.
 
 Every text line is placed at the position the scan's OCR line box gives
-(Vision TSV from the OCR batch), at the size that makes the line as wide as
+(Vision TSV from the OCR batch, or a fresh
+reading by ocr_lib.engine(): tesseract on Linux), at the size that makes the line as wide as
 the box (\\fitat, computed by TeX), so the draft overlays the scan; the
 rules come from segments.py.  The OCR text is only a draft: correct each
 line against the page image, then build with rt.py (part tool "plaintex",
@@ -76,7 +77,7 @@ def main():
     else:
         with tempfile.TemporaryDirectory() as td:
             png = ocr_lib.render(a.pdf, a.page, a.page, 300, os.path.join(td, "c"))[a.page]
-            rows = ocr_lib.vision([png], "en-US,ja-JP")[png]
+            rows = ocr_lib.read_pages([png], "en-US,ja-JP")[png]
     out = [HEAD]
     for y, x, c, t, w, h in rows:
         yt, xl, ww, hh = y * H, x * W, w * W, h * H
