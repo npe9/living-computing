@@ -168,6 +168,16 @@ counts the periods), and 60 on it `[1]` (`fep.listing`,
 serves the same from a card entry flagged a directory (`mkfepcard.py`),
 checked on the "direct kernel" tape's section 12.*
 
+*Since 2026-12-23 (native_full_support rows 6, 30, 31, 41), a `Fep`
+given `fs=` (`ref/pimm/fep_fs.py`, OURS; `ref/native/demo.py` gives one)
+serves every row of this table and 202/203/111/112 of 2.2 from a
+directory on the host: any directory, 205, 221 on a directory as
+`PSI::>path` (the node in front: the compiler's `!ls`,
+`library/utility/fileutil.kl1` ls_patterns/10, lists files only then),
+237/238 with `*` wildcards (abnormal when nothing matches, e-ioctrl.tex
+794, 822), 231/232/233/235/239 with the manual's normal/abnormal rules,
+versions `name.type.N`. Without `fs` the above is unchanged.*
+
 ### 2.4 Timer (`bios/fep_module/time_dvc.kl1`)
 
 | Code | Name | Line | Args | Normal reply |
@@ -234,6 +244,11 @@ so (§6.4).
 | 131 | get_title | 425 | none | `{Id, 1, String s}` |
 | 133 | get_font | 431 | none | `{Id, 1, Font path s}` |
 
+- 114 ungetb is served by `fep.py` since 2026-12-23 (row 5 of
+  native_full_support): `{Id, 1}`, the string shown and put in front of
+  the next getl's line, as the PSI's `pimos_window_editor ungetb/4`
+  inserts it into the input region (§6.2's table); what is typed next
+  follows it (OURS).
 - Interrupt: a reply `{Id, 3}` at any time is the window's attention
   (control-C), not an answer; one more reply is then still owed
   (`scsi_fep.kl1`:573-577, `fep_rcvr.kl1`:75-80).

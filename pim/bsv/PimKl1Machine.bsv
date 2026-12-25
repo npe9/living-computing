@@ -19,6 +19,7 @@
 package PimKl1Machine;
 
 import RegFile::*;
+import Vector::*;
 import PimKl1Pu::*;
 import PimKl1Cu::*;
 
@@ -75,13 +76,28 @@ Bit#(8) ssChain    = 5;   // a dereference reached a cell never written, or 64 p
 Bit#(8) ssRow      = 6;   // SStageUnknown: a row ref/pu has not run
 Bit#(8) ssIndex    = 7;   // An index over 63
 
+// F5 pipeline second step (ref/pu/readme/f5_pipeline.md row 16): R and S
+// take D's bundle while E still runs the instruction before, and hold the
+// set-up (SLoad) until the boundary, where the bench loads it into E as F
+// fetches the entry.  The interlock: the registers and cells R / S read are
+// watched; one E writes after R / S read it makes the result stale (hazard:
+// R / S again from the bundle once E has ended), and a write to the bundle's
+// own two cells drops the bundle (stale: D fetches it again).
 interface SStage;
-  method Action req(Bit#(32) pc);
-  method ActionValue#(SRes) resp;
+  method Action req(DB b);
+  method Bool busy;                     // holds a bundle (working or done), not being dropped
+  method Bit#(32) bpc;                  // the bundle's address
+  method PV bir;                        // the bundle's instruction cell (the idle test)
+  method Bool done;
+  method Bool hazard;                   // a register or cell it read was written since
+  method Bool stale;                    // one of the bundle's two cells was written since D read it
+  method Action redo;                   // R / S again from the bundle (when done)
+  method Action abort;                  // drop the bundle (takes effect the next cycle)
+  method ActionValue#(Tuple2#(SRes, SLoad)) resp;
 endinterface
 
 // SWait: a read is out to the CU; its answer lands in `got`, then `cont`
-typedef enum { SIdle, SWait, SDecode, SOpsReq, SOps, SWalk, SWalkR, SSet, SDone } SSt deriving (Bits, Eq);
+typedef enum { SIdle, SWait, SOpsReq, SOps, SWalk, SWalkR, SSet, SDone } SSt deriving (Bits, Eq);
 
 // a dereference (setup.deref, chain_reports, last_pointer)
 typedef struct {
@@ -99,13 +115,96 @@ function Bool sameTag(Bit#(8) a, Bit#(8) b) = a[7:1] == b[7:1];
 function PV addr32(Bit#(32) v) = pv(0, v);
 function PV orStale(PV v) = v.k == KNone ? pvStale : v;
 
-// F5 CU milestone: the D stage reads the instruction cells through the CU's
-// I-cache port, the dereference and a constant's cell through its D-cache
-// port (the R stage reads operands from the data cache, M92 p. 428),
-// split-phase: a read goes out, the stage waits in SWait for the answer.
-module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
+
+// F5 pipeline: the D stage's bundle, an instruction decoded
+typedef struct {
+  Bit#(32) pc; PV ir; PV dpt; Bit#(9) idx; SDec d; STags tg;
+  Bit#(8) stop;         // ssNoCell / ssClass, else 0
+} DB deriving (Bits);
+
+// D (M92 p. 428): the instruction cell and the instruction's second cell
+// (dpt_ir) from the I-cache, and the decode table's entry.  It fetches ahead:
+// when its bundle is taken it goes on at pc + 1 (the A stage's sequential
+// address), while E runs the instruction before.  A redirect (start) drops
+// what it fetched; answers still owed to the old address are thrown away.
+// A cell E writes after D read it (snoop) makes the bundle stale.
+interface DStage;
+  method Action start(Bit#(32) pc);
+  method Bool has(Bit#(32) pc);         // the bundle for pc is ready and not stale
+  method Bool fetching(Bit#(32) pc);    // D is at pc and not stale (wait for it)
+  method DB first;
+  method Action deq;                    // take the bundle; D goes on at pc + 1
+  method Action snoop(Bit#(32) a);
+  method Action clear;                  // drop everything (an event); when quiet
+  method Bool quiet;                    // no answer owed
+  method Bool ready;                    // a bundle ready, not stale (whatever its address)
+endinterface
+
+module mkDStage#(PimCU cu)(DStage);
   RegFile#(Bit#(9), SDec) dec <- mkRegFileFullLoad("build/pu/sdec.hex");
   RegFile#(Bit#(9), STags) tags <- mkRegFileFullLoad("build/pu/stags.hex");
+  Reg#(Bool) active <- mkReg(False);
+  Reg#(Bit#(32)) fpc <- mkReg(0);
+  Reg#(Bit#(2)) iss <- mkReg(0);        // requests made for fpc (2: both)
+  Reg#(Bit#(2)) rcv <- mkReg(0);        // answers taken for fpc
+  Reg#(Bit#(3)) drop <- mkReg(0);       // answers owed to an old address
+  Reg#(PV) c0 <- mkRegU;
+  Reg#(PV) c1 <- mkRegU;
+  Reg#(Bool) stale <- mkReg(False);
+  Wire#(Bit#(32)) snoopW <- mkDWire(0);
+  PulseWire snoopP <- mkPulseWire;
+
+  function Action go(Bit#(32) a);
+    action
+      drop <= drop + zeroExtend(iss - rcv);
+      fpc <= a; iss <= 0; rcv <= 0; stale <= False; active <= True;
+    endaction
+  endfunction
+
+  rule issue (active && iss < 2);
+    cu.iport.req(MemReq { op: MRead, a: iss == 0 ? fpc : fpc + 1, d: pvNone });
+    iss <= iss + 1;
+  endrule
+  rule got;
+    let c <- cu.iport.resp;
+    if (drop != 0) drop <= drop - 1;
+    else begin
+      if (rcv == 0) c0 <= c; else c1 <= c;
+      rcv <= rcv + 1;
+    end
+  endrule
+  // E's write to a cell D has read or asked for
+  rule doSnoop (snoopP && active && (snoopW == fpc && iss != 0 || snoopW == fpc + 1 && iss == 2));
+    stale <= True;
+  endrule
+
+  PV i = c0;
+  Bit#(9) ix = { i.tag == 'h23 ? 1 : 0, i.v[31:24] };     // the class (2 or 3) and the opcode
+  Bit#(8) bad = i.k != KVal ? ssNoCell : (i.tag != 'h22 && i.tag != 'h23) ? ssClass : 0;
+  Bool isReady = active && rcv == 2 && !stale;
+
+  method Action start(Bit#(32) a) = go(a);
+  method Bool has(Bit#(32) a) = isReady && fpc == a;
+  method Bool fetching(Bit#(32) a) = active && fpc == a && !stale;
+  method DB first = DB { pc: fpc, ir: c0, dpt: c1, idx: ix, d: dec.sub(ix), tg: tags.sub(ix), stop: bad };
+  method Action deq if (isReady) = go(fpc + 1);
+  method Action snoop(Bit#(32) a);
+    snoopW <= a; snoopP.send;
+  endmethod
+  method Action clear if (drop == 0 && iss == rcv);
+    active <= False; iss <= 0; rcv <= 0; stale <= False;
+  endmethod
+  method Bool quiet = drop == 0 && iss == rcv;
+  method Bool ready = isReady;
+endmodule
+
+// F5 CU milestone: the D stage reads the instruction cells through the CU's
+// I-cache port, the dereference and a constant's cell through its D-cache
+// (the R stage reads operands from the data cache, M92 p. 428),
+// split-phase: a read goes out, the stage waits in SWait for the answer.
+// F5 pipeline second step: through the CU's R / S port (sport), its own
+// queue on the data cache, since R / S now reads while E runs.
+module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
   RegFile#(Bit#(9), Bit#(8)) tgt <- mkRegFileFullLoad("build/pu/tgt.hex");
   // the A stage's next address where it is not the next cell (OURS:
   // state.A_STAGE_NEXT, the D-code cells' jumps): {valid, address}, by the low bits
@@ -125,21 +224,64 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
   Reg#(Bit#(16)) start <- mkReg(0);
   Reg#(Bit#(8)) stop <- mkReg(0);
   Reg#(PV) got <- mkRegU;
-  Reg#(Bool) fromI <- mkReg(False);
   Reg#(SSt) cont <- mkReg(SIdle);
+  Reg#(SLoad) ld <- mkRegU;             // the set-up, held for the boundary
+  Reg#(Bit#(8)) dstop <- mkReg(0);      // D's stop for the bundle (ssNoCell / ssClass)
+
+  // the interlock's watch (F5 pipeline second step).  Port 0: R / S's own
+  // rules and the methods; port 1: `track`, after E's commit, so that a
+  // write in the cycle R / S read the register counts (R / S saw the old value)
+  Array#(Reg#(Bit#(64))) wA <- mkCReg(2, 0);            // the An R / S reads
+  Array#(Reg#(Bit#(32))) wR <- mkCReg(2, 0);            // the R registers R / S reads
+  Array#(Reg#(Vector#(4, Bit#(32)))) ma <- mkCReg(2, replicate(0));   // the cells read
+  Array#(Reg#(Bit#(3))) mn <- mkCReg(2, 0);             // how many (5: more than 4, any write counts)
+  Array#(Reg#(Bool)) hz <- mkCReg(2, False);
+  Array#(Reg#(Maybe#(Bit#(32)))) cellW <- mkCReg(2, Invalid);   // the bundle's address (its two cells)
+  Array#(Reg#(Bool)) hzI <- mkCReg(2, False);
+  Array#(Reg#(Bit#(2))) owed <- mkCReg(2, 0);           // answers owed to a dropped bundle
+  Reg#(Bool) abortReq <- mkReg(False);
+
+  function Action clearWatch;
+    action wA[0] <= 0; wR[0] <= 0; mn[0] <= 0; hz[0] <= False; endaction
+  endfunction
 
   function Action issue(Bool i, Bit#(32) a, SSt k);
     action
       MemReq r = MemReq { op: MRead, a: a, d: pvNone };
-      if (i) cu.iport.req(r); else cu.dport.req(r);
-      fromI <= i; cont <= k; st <= SWait;
+      cu.sport.req(r);
+      cont <= k; st <= SWait;
+      if (mn[0] < 4) begin
+        let v = ma[0]; v[mn[0]] = a; ma[0] <= v; mn[0] <= mn[0] + 1;
+      end
+      else mn[0] <= 5;
     endaction
   endfunction
-  rule gotI (st == SWait && fromI);
-    let c <- cu.iport.resp; got <= c; st <= cont;
+  rule gotD (st == SWait && cont != SWalkR && owed[0] == 0 && !abortReq);
+    let c <- cu.sport.resp; got <= c; st <= cont;
   endrule
-  rule gotD (st == SWait && !fromI);
-    let c <- cu.dport.resp; got <= c; st <= cont;
+  // an answer owed to a dropped bundle
+  rule dropResp (owed[0] != 0);
+    let c <- cu.sport.resp; owed[0] <= owed[0] - 1;
+  endrule
+  // abort's effect, the cycle after: an answer still out is owed
+  rule doAbort (abortReq);
+    if (st == SWait) owed[1] <= owed[1] + 1;
+    st <= SIdle; cellW[0] <= Invalid; hzI[0] <= False; clearWatch;
+    abortReq <= False;
+  endrule
+
+  // E's writes against the watch (fires every cycle)
+  (* fire_when_enabled, no_implicit_conditions *)
+  rule track;
+    match {.aw, .rw} = pu.regsWritten;
+    Bool h = (aw & wA[1]) != 0 || (rw & wR[1]) != 0;
+    if (pu.wrote matches tagged Valid .a) begin
+      for (Integer i = 0; i < 4; i = i + 1)
+        if (fromInteger(i) < mn[1] && ma[1][i] == a) h = True;
+      if (mn[1] > 4) h = True;
+      if (cellW[1] matches tagged Valid .c &&& (a == c || a == c + 1)) hzI[1] <= True;
+    end
+    if (h) hz[1] <= True;
   endrule
 
   Bit#(32) v = ir.v;
@@ -153,29 +295,16 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
     action stop <= s; st <= SDone; endaction
   endfunction
 
-  rule doDecode (st == SDecode);
-    let i = got;
-    ir <= i;
-    Bit#(9) ix = { i.tag == 'h23 ? 1 : 0, i.v[31:24] };      // the class (2 or 3) and the opcode
-    idx <= ix;
-    d <= dec.sub(ix); tg <= tags.sub(ix);
-    if (i.k != KVal) fail(ssNoCell);
-    else if (i.tag != 'h22 && i.tag != 'h23) fail(ssClass);
-    else st <= SOpsReq;
-  endrule
-
   // the constant's cell is an operand (the D-cache); the second instruction
   // cell comes with the instruction (the I-cache)
-  rule doOpsReq (st == SOpsReq);
-    if (d.form == FLabelCell) issue(False, label, SOps); else issue(True, pc + 1, SOps);
+  rule doOpsReq (st == SOpsReq && !abortReq);
+    issue(False, label, SOps);
   endrule
 
   // the operands the form names, and the second instruction cell (dpt_ir) or
   // a constant's cell
-  rule doOps (st == SOps);
-    let c = got;
-    cellV <= c;
-    if (d.form != FLabelCell) dpt <= c;
+  rule doOps (st == SOps && !abortReq);
+    cellV <= got;
     Bit#(8) sel = case (d.opsel) 0: fx; 1: fy; default: zeroExtend(v[28:24]); endcase;
     PV own = pu.peekA(truncate(sel));
     PV own2 = pu.peekA(truncate(fy));
@@ -186,6 +315,20 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
                   || d.form == FLabelCell || d.form == FLabelMdr1 || d.form == FLabelMdr2 || d.form == FSpIr);
     // A[y] as it is held may be any marker (put_value); the S stage's tests need a value
     Bool anyKind = d.form == FPlain && !(d.odpf == 2 && d.immV) && d.mar != 4 || d.form == FBnBody;
+    // the interlock's watch: the registers this form reads, here and in doSet
+    Bool pc2 = d.form == FPlain || d.form == FCollect;
+    Bool useY = two || d.form == FOdpf0 && d.gmdr2y || d.form == FTag && d.cst == 3;
+    Bool useR10 = d.form == FOdpf7 || pc2 && (d.mar == 1 || d.mar == 2);
+    Bool useR02 = d.form == FSpIr || pc2 && d.mar == 3;
+    Bool useHead = d.form == FLabel && d.head != 0 || d.form == FLabelOdsf && d.odsf == 1
+                   || d.form == FLabelMdr1 || d.form == FLabelMdr2 || pc2 && d.head != 0;
+    Bit#(64) am = 0; Bit#(32) rm = 0;
+    if (uses) am[sel[5:0]] = 1;
+    if (useY) am[fy[5:0]] = 1;
+    if (useR10) rm['h10] = 1;
+    if (useR02) rm[2] = 1;
+    if (useHead) rm[{ 1'b1, d.emo1 }] = 1;
+    wA[0] <= am; wR[0] <= rm;
     if (d.form == FNone) fail(ssForm);
     else if (uses && (sel > 63 || two && fy > 63)) fail(ssIndex);
     else if (uses && (own.k == KNone || two && own2.k == KNone)) fail(ssOperand);
@@ -207,21 +350,22 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
   // (F5 CU: a read goes to the CU only for a pointer followed, or
   // FLabelCell's second instruction cell; the walk's step on the answer is
   // doWalkR)
-  rule doWalk (st == SWalk);
+  rule doWalk (st == SWalk && !abortReq);
     Bool two = d.form == FXy || d.form == FBn;
     Walk w = second ? w2 : w1;
-    if (d.form == FLabelCell) issue(True, pc + 1, SWalkR);
+    if (d.form == FLabelCell) st <= SSet;          // F5 pipeline: dpt_ir came with D's bundle
     else if (!isRef(w.data)) begin
       if (two && !second) second <= True; else st <= SSet;
     end
     else issue(False, w.data.v, SWalkR);
   endrule
 
-  rule doWalkR (st == SWalkR);
+  // F5 pipeline: the step is taken on the answer itself, so a pointer costs
+  // 2 cycles (the request, the answer), as the thesis's S stage (pp. 137-138)
+  rule doWalkR (st == SWait && cont == SWalkR && owed[0] == 0 && !abortReq);
     Walk w = second ? w2 : w1;
-    let c = got;
-    if (d.form == FLabelCell) begin dpt <= c; st <= SSet; end
-    else if (c.k != KVal || w.n == 63) fail(ssChain);
+    let c <- cu.sport.resp;
+    if (c.k != KVal || w.n == 63) fail(ssChain);
     else begin
       Walk n = Walk { own: w.own, data: c, ptr: w.data, n: w.n + 1, any: w.any || c.tag[0] == 1,
                       first2: w.n == 0 ? (w.first2 || c.tag[0] == 1) : w.first2 };
@@ -230,7 +374,7 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
     end
   endrule
 
-  rule doSet (st == SSet);
+  rule doSet (st == SSet && !abortReq);
     let own = w1.own; let data = w1.data;
     let d2 = w2.data;
     Bool chained = w1.n != 0;
@@ -452,17 +596,36 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
     end
     if (bad != 0) fail(bad);
     else begin
-      pu.sLoad(l);
+      ld <= l;                                  // loaded into E at the boundary (the bench)
       start <= go; stop <= 0; st <= SDone;
     end
   endrule
 
-  method Action req(Bit#(32) a) if (st == SIdle);
-    pc <= a; issue(True, a, SDecode);
+  // R: from D's bundle; a constant's cell is read on the D port (SOpsReq),
+  // otherwise the operands are read at once (SOps)
+  method Action req(DB b) if (st == SIdle && !abortReq);
+    pc <= b.pc; ir <= b.ir; dpt <= b.dpt; idx <= b.idx; d <= b.d; tg <= b.tg; dstop <= b.stop;
+    cellW[0] <= tagged Valid b.pc; hzI[0] <= False; clearWatch;
+    if (b.stop != 0) begin stop <= b.stop; st <= SDone; end
+    else st <= b.d.form == FLabelCell ? SOpsReq : SOps;
   endmethod
-  method ActionValue#(SRes) resp if (st == SDone);
-    st <= SIdle;
-    return SRes { start: start, stop: stop, idx: idx };
+  method Bool busy = st != SIdle && !abortReq;
+  method Bit#(32) bpc = pc;
+  method PV bir = ir;
+  method Bool done = st == SDone && !abortReq;
+  method Bool hazard = hz[0];
+  method Bool stale = hzI[0];
+  method Action redo if (st == SDone && !abortReq);
+    clearWatch;
+    if (dstop != 0) begin stop <= dstop; st <= SDone; end
+    else st <= d.form == FLabelCell ? SOpsReq : SOps;
+  endmethod
+  method Action abort;
+    abortReq <= True;
+  endmethod
+  method ActionValue#(Tuple2#(SRes, SLoad)) resp if (st == SDone && !abortReq);
+    st <= SIdle; cellW[0] <= Invalid;
+    return tuple2(SRes { start: start, stop: stop, idx: idx }, ld);
   endmethod
 endmodule
 

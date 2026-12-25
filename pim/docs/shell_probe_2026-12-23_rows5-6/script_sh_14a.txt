@@ -1,0 +1,8 @@
+set hl=20
+cn
+!!
+
+!!
+ &
+status
+quit

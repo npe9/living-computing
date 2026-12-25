@@ -1,0 +1,13 @@
+== ./sys/
+== ./sys/user/
+== ./sys/user/pmpsi/
+== ./sys/user/pmpsi/sq2.klb.1
+module : sq2
+public predicates :
+        sq/ 2
+procedure : sq/2
+        put_marked_value(3,0)
+        b_multiply(3,0,3)
+        get_value(3,1)
+        proceed
+

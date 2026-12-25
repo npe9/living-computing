@@ -1,0 +1,35 @@
+== ./sys/
+== ./sys/user/
+== ./sys/user/pmpsi/
+== ./sys/user/pmpsi/compile.param.1
+version(300) .
+package = work .
+path = [] .
+prompt = "COMPILE> " .
+more_prompt = "         " .
+working_packages = [work] .
+original_package = off .
+top_modules = [] .
+auto_link = on .
+distribution = [] .
+ls_column = 4 .
+link_error = error .
+extension = ["aya","mac","kl1","pkl1","sav"] .
+parallel = 2 .
+message_mode = silent .
+'$ALIAS_POOL$' < [{"wp","working_packages"},{"dstr","distribute"},{"tm","top_modules"},{"pkg","package"},{"orgp","original_package"},{"indx","indexing"},{"pp","preprocessor"}] .
+'$PRE_PROC$' < [{"mac",{"pkl1",[kl1_macro_preprocessor]}},{"aya",{"kl1",[aya]}},{"kl1",{"pkl1",[kl1_macro_expander]}},{"pkl1",{"pkl1",[kl1_standard_preprocessor]}}] .
+'$PARSER$' < [{"mac",kl1_macro_preprocessor},{"aya",ayaparse},{"kl1",kl1_standard_preprocessor}] .
+'$UNPARSER$' < [{"pkl1",kl1_standard_preprocessor}] .
+'$USER_POOL$' < [] .
+'$IF_DEF$' < [] .
+== ./sys/user/pmpsi/sq2.klb.1
+module : sq2
+public predicates :
+        sq/ 2
+procedure : sq/2
+        put_marked_value(3,0)
+        b_multiply(3,0,3)
+        get_value(3,1)
+        proceed
+

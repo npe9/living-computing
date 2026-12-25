@@ -1,0 +1,61 @@
+
+    [0.293 s on 4 PE threads, 417331 reductions]
+
+    [0.032 s on 4 PE threads, 13835 reductions]
+
+    [0.024 s on 4 PE threads, 1796 reductions]
+
+    [0.362 s on 4 PE threads, 692197 reductions]
+
+    [0.052 s on 4 PE threads, 2605 reductions]
+
+    [0.057 s on 4 PE threads, 28082 reductions]
+
+    [0.021 s on 4 PE threads, 3957 reductions]
+
+    [0.030 s on 4 PE threads, 5714 reductions]
+
+    [0.029 s on 4 PE threads, 157 reductions]
+
+    [0.044 s on 4 PE threads, 6210 reductions]
+
+    [0.029 s on 4 PE threads, 157 reductions]
+
+    [0.031 s on 4 PE threads, 4468 reductions]
+
+    [0.021 s on 4 PE threads, 157 reductions]
+
+    [0.045 s on 4 PE threads, 4457 reductions]
+
+    [0.029 s on 4 PE threads, 157 reductions]
+
+    [0.030 s on 4 PE threads, 5916 reductions]
+
+    [0.026 s on 4 PE threads, 157 reductions]
+
+    [0.027 s on 4 PE threads, 5409 reductions]
+
+    [0.022 s on 4 PE threads, 157 reductions]
+
+    [0.050 s on 4 PE threads, 5665 reductions]
+
+    [0.020 s on 4 PE threads, 157 reductions]
+
+    [0.021 s on 4 PE threads, 4525 reductions]
+
+    [0.027 s on 4 PE threads, 1511 reductions]
+
+    [0.026 s on 4 PE threads, 5688 reductions]
+
+    [0.021 s on 4 PE threads, 1334 reductions]
+
+    [0.020 s on 4 PE threads, 1431 reductions]
+
+    [0.024 s on 4 PE threads, 1176 reductions]
+
+    [0.025 s on 4 PE threads, 2171 reductions]
+
+    [0.054 s on 4 PE threads, 806 reductions]
+
+    [0.028 s on 4 PE threads, 5276 reductions]
+    [your files: <home>]

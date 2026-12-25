@@ -35,6 +35,7 @@ package PimKl1Cu;
 
 import RegFile::*;
 import FIFOF::*;
+import SpecialFIFOs::*;
 import Vector::*;
 import PimKl1Pu::*;
 
@@ -67,7 +68,7 @@ function Bit#(64) packCell(PV d);
   return {20'b0, kk, d.tag, d.v};
 endfunction
 
-typedef enum { QIRead, QDRead, QDWrite, QDWriteStack, QSnoop, QFlush, QInvAll, QClear } QK deriving (Bits, Eq);
+typedef enum { QIRead, QDRead, QDWrite, QDWriteStack, QSnoop, QFlush, QInvAll, QClear, QSRead } QK deriving (Bits, Eq);
 typedef struct { QK k; Bit#(32) a; PV d; } Q deriving (Bits);
 
 // the counts (count(i)); f5_cu.md "Counts"
@@ -85,7 +86,11 @@ typedef 20 NCount;
 
 interface PimCU;
   interface PuMemPort iport;        // the D stage: instruction cells
-  interface PuMemPort dport;        // the R stage / the E stage's memory operations
+  interface PuMemPort dport;        // the E stage's memory operations
+  // F5 pipeline second step: the R / S stage's reads (the dereference, a
+  // constant's cell), its own queue and answers, on the data cache, so that
+  // R / S may read while E runs (f5_pipeline.md row 16)
+  interface PuMemPort sport;
   method ActionValue#(PV) peek(Bit#(32) a);   // the bench: the cell as the PU would read it; no effect
   method Bool idle;
   method Bool drained;              // every request served (its effect made); busy cycles may remain
@@ -103,9 +108,24 @@ module mkPimCU(PimCU);
   Vector#(LineW, RegFile#(IIx, PV)) iData <- replicateM(mkRegFileFull);
   Vector#(LineW, RegFile#(DIx, PV)) dData <- replicateM(mkRegFileFull);
 
-  FIFOF#(Q) rq <- mkFIFOF;
+  // F5 pipeline: a bypass queue, so that a request is served in the cycle it
+  // is made and a hit answered the next cycle (the 'Hit' row of f5_cu.md;
+  // with a plain FIFO the answer came a cycle later, hidden while the PU
+  // took several cycles a word); two deep, as before
+  FIFOF#(Q) rq <- mkSizedBypassFIFOF(2);
+  // F5 pipeline: the I port's reads queue apart (the D stage fetches ahead
+  // while E makes its requests); the CU still serves one request a cycle,
+  // the D port's first (OURS: one array access a cycle)
+  FIFOF#(Q) rqI <- mkSizedBypassFIFOF(2);
+  // F5 pipeline second step: R / S's reads queue apart too, served after E's
+  // requests and before the I port's (OURS, the owner's decision of
+  // 2026-12-24 keeps the D port first: f5_pipeline.md row 18); E's requests
+  // made before an R / S read are served before it, so R / S reads memory as
+  // E's earlier writes left it
+  FIFOF#(Q) rqS <- mkSizedBypassFIFOF(2);
   FIFOF#(PV) iResp <- mkFIFOF;
   FIFOF#(PV) dResp <- mkFIFOF;
+  FIFOF#(PV) sResp <- mkFIFOF;
   // the timing, against a free-running cycle count: the next request is
   // served at busyTo, the held answer goes out at respAt
   Reg#(Bit#(64)) now <- mkReg(0);
@@ -113,7 +133,7 @@ module mkPimCU(PimCU);
   Reg#(Bit#(64)) respAt <- mkReg(0);
   Reg#(Bit#(64)) waited <- mkReg(0);        // count 19
   Reg#(Bool) haveResp <- mkReg(False);
-  Reg#(Bool) respI <- mkReg(False);
+  Reg#(Bit#(2)) respTo <- mkReg(0);        // whose the held answer is: 0 the D port, 1 I, 2 R / S
   Reg#(PV) respV <- mkRegU;
   // the sweeps: 1 flush, 2 invalidate all; a line a cycle (OURS, bench)
   Reg#(Bit#(2)) sweep <- mkReg(2);          // invalid at reset: the arrays are not cleared
@@ -144,12 +164,12 @@ module mkPimCU(PimCU);
   rule clock;
     now <= now + 1;
   endrule
-  rule waiting (busy && (haveResp || rq.notEmpty));
+  rule waiting (busy && (haveResp || rq.notEmpty || rqS.notEmpty || rqI.notEmpty));
     waited <= waited + 1;
   endrule
 
   rule answer (haveResp && now >= respAt);
-    if (respI) iResp.enq(respV); else dResp.enq(respV);
+    case (respTo) 1: iResp.enq(respV); 2: sResp.enq(respV); default: dResp.enq(respV); endcase
     haveResp <= False;
   endrule
 
@@ -173,8 +193,11 @@ module mkPimCU(PimCU);
     if (sx == maxBound) sweep <= 0;
   endrule
 
-  rule serve (sweep == 0 && !busy && !haveResp);
-    let q = rq.first; rq.deq;
+  rule serve (sweep == 0 && !busy && !haveResp && (rq.notEmpty || rqS.notEmpty || rqI.notEmpty));
+    Q q = ?;
+    if (rq.notEmpty) begin q = rq.first; rq.deq; end
+    else if (rqS.notEmpty) begin q = rqS.first; rqS.deq; end
+    else begin q = rqI.first; rqI.deq; end
     let a = q.a;
     DIx dx = dIdx(a);
     IIx ix = iIdx(a);
@@ -199,14 +222,15 @@ module mkPimCU(PimCU);
             iData[i].upd(ix, ln[i]);
           end
           iMeta.upd(ix, IMeta { v: True, t: iTag(a) });
-          respV <= ln[o]; respI <= True; haveResp <= True;
+          respV <= ln[o]; respTo <= 1; haveResp <= True;
           respAt <= now + fromInteger(blockLoad - 1); busyTo <= now + fromInteger(blockLoad);
           inc[cStall] = fromInteger(blockLoad - 1);
           inc[cIMiss] = inc[cIMiss] + 1;
         end
       end
-      QDRead, QDWrite, QDWriteStack: begin
-        Bool wr = q.k != QDRead;
+      QDRead, QDWrite, QDWriteStack, QSRead: begin
+        Bool wr = q.k != QDRead && q.k != QSRead;
+        Bool sR = q.k == QSRead;
         Bool hit = dLine && dm.wv[o];
         DMeta nm = dm;
         Vector#(LineW, Maybe#(PV)) put = replicate(Invalid);
@@ -248,9 +272,9 @@ module mkPimCU(PimCU);
           if (put[i] matches tagged Valid .v) dData[i].upd(dx, v);
         dMeta.upd(dx, nm);
         if (!wr) begin
-          if (!load) dResp.enq(word);
+          if (!load) begin if (sR) sResp.enq(word); else dResp.enq(word); end
           else begin
-            respV <= word; respI <= False; haveResp <= True;
+            respV <= word; respTo <= sR ? 2 : 0; haveResp <= True;
             respAt <= now + fromInteger(blockLoad - 1);
           end
         end
@@ -275,11 +299,15 @@ module mkPimCU(PimCU);
     if (clr) waited <= 0;
   endrule
 
-  function PuMemPort port(Bool isI, FIFOF#(PV) rs);
+  // pt: 0 the D port, 1 I, 2 R / S (reads only)
+  function PuMemPort port(Integer pt, FIFOF#(PV) rs);
     return (interface PuMemPort;
       method Action req(MemReq r);
-        QK k = isI ? QIRead : case (r.op) MRead: QDRead; MWrite: QDWrite; default: QDWriteStack; endcase;
-        rq.enq(Q { k: k, a: r.a, d: r.d });
+        QK k = pt == 1 ? QIRead : pt == 2 ? QSRead
+               : case (r.op) MRead: QDRead; MWrite: QDWrite; default: QDWriteStack; endcase;
+        if (pt == 1) rqI.enq(Q { k: k, a: r.a, d: r.d });
+        else if (pt == 2) rqS.enq(Q { k: k, a: r.a, d: r.d });
+        else rq.enq(Q { k: k, a: r.a, d: r.d });
       endmethod
       method ActionValue#(PV) resp;
         rs.deq; return rs.first;
@@ -287,15 +315,16 @@ module mkPimCU(PimCU);
     endinterface);
   endfunction
 
-  interface iport = port(True, iResp);
-  interface dport = port(False, dResp);
+  interface iport = port(1, iResp);
+  interface dport = port(0, dResp);
+  interface sport = port(2, sResp);
   method ActionValue#(PV) peek(Bit#(32) a);
     let dm = dMeta.sub(dIdx(a));
     let c <- pu_mem_read(a);
     return dm.v && dm.t == dTag(a) && dm.wv[wOff(a)] ? dData[wOff(a)].sub(dIdx(a)) : unpackCell(c);
   endmethod
-  method Bool idle = !rq.notEmpty && !busy && !haveResp && sweep == 0;
-  method Bool drained = !rq.notEmpty && sweep == 0;
+  method Bool idle = !rq.notEmpty && !rqS.notEmpty && !rqI.notEmpty && !busy && !haveResp && sweep == 0;
+  method Bool drained = !rq.notEmpty && !rqS.notEmpty && !rqI.notEmpty && sweep == 0;
   method Action flush = rq.enq(Q { k: QFlush, a: 0, d: pvNone });
   method Action invalidateAll = rq.enq(Q { k: QInvAll, a: 0, d: pvNone });
   method Action snoop(Bit#(32) a) = rq.enq(Q { k: QSnoop, a: a, d: pvNone });

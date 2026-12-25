@@ -1139,11 +1139,22 @@ until one has.
       `problem_2_8*.strap` decks, under strap_asm only, onto STRAP II's
       words (the suite runs the 2.8 decks with `ASM=strap2`, so no pin
       moved there); `check_strap2_oracles.py`'s `KNOWN` lost those four.
-      Mode B's sign byte is NOT changed here, and it is wrong the same
-      way: measured 2026-11-23, `DD(B,16,4),-5` is `FFFB` under
-      strap_asm (a two's complement) and `0058` under STRAP II (5, then
-      the sign byte 1000), as p.15's mode-B paragraph says.  Open;
-      `docs/NEXT.md` has the entry.
+    - ~~A mode-B `DD` written with no sign byte.~~ **Fixed 2026-12-23.**
+      C28-6129 printed p.15 (PDF 19): in use mode B "The sign byte is the
+      low order byte of the converted number, equal in size to the byte
+      size", and high-order bits that do not fit are discarded; printed
+      p.29 (PDF 33): FL = 64 and BS = 1 by default, minus is S1, S2, S4,
+      S10 for BS 1-4, and under BU any sign or S is ignored; p.27: Sn is
+      ORed in.  `_dd_binary_mode` builds the field.  Before,
+      `DD(B,16,4),-5` was `FFFB` and is `0058`; `DD(BU,16,4),-5` was
+      `FFFB` and is `0005`.  Two more of p.29's printed forms came with
+      it: a sign after the radix, `(10) -972`, was refused, and an
+      operation's radix was silently dropped from a signed field, so
+      `(8)DD(BU,16),-17` read 17 as decimal.  That second fix reaches D
+      and DU too; `(8)DD(N),-17`, which also read decimal, is now
+      refused.  `tests/check_dd_binary_mode.py`, 45 of 45, with a sweep
+      of 2,016 statements both assemblers take and none differing; eight
+      injections, each caught.  No deck's image moved (914 hashed).
     - ~~A blanked name breaks the moment anything follows it
       (`CB,2,K REPET.32` refused, "undefined symbol 'K'").~~
       **Fixed.** Same rule as the radix blank: C22-6729 printed p.20,

@@ -147,6 +147,19 @@ labelled there.  In brief:
   (reductions = used / 2).  OURS: abort at home ends the shoen at once
   (as on one PE), late WTC just freeing the entry.
 
+- The scheduler (2026-12-24, rows 9, 20, 21 of
+  docs/native_full_support.md; ported from ref/native/src/sched.rs, whose
+  header holds the sources and the labels, mirrored at "The scheduler"
+  below): the ready queue is PIM/m's 256-entry LIFO priority goal stack
+  (VPIM str_pr_goal_stack.psl.c, HELD-SOURCE), and every execute counts
+  against the goal's shoen chain, the goal pushed back at the PE's share
+  of the resource (VPIM f_Consume / f_SlitCheck_Sub / f_ForceReschedule,
+  HELD-SOURCE; the share OURS).  PE_NATIVE_INJECT=no_prio,no_consume
+  (the native System's names, read here too) turns them off: the LIFO
+  without priorities and S0's "resource_low again" rule, as before.
+  The inbox bell (row 20 across PEs) is the native System's on OS
+  threads only; here, as in its deterministic mode, there is none.
+
 The PE classes never change a single machine:
 pimm.Machine's behaviour on one PE is untouched (its run() calls the
 same goal_switch() this file calls).
@@ -165,6 +178,7 @@ import pimm_gc  # noqa: E402
 from pimm import (INT, ATOM, REF, UNDF, HOOK, LIST, STRG, CDESC, VECT0,  # noqa: E402
                   SHREC, Unimplemented, sx16)
 from pimm_layout import G_LINK, G_STATUS, G_CODE, G_ARGN, G_ARGS, SUSPENDED, TAKEN, HEAP  # noqa: E402
+from pimm_layout import DORMANT  # noqa: E402
 from pimm_layout import (SH_COUNT, SH_STATUS, SH_PARENT, SH_REPORT, SH_GOAL, SH_SIZE,  # noqa: E402
                          SH_REDUCTIONS, SH_REMOVE, SH_MASK, SH_RSC_HI, SH_RSC_LO,
                          SH_RSC_FLAGS, RSC_REPORT_DISALLOWED, STARTED, STOPPED,
@@ -222,6 +236,59 @@ WTC_THROW, WTC_SUPPLY, WTC_CONTROL, WTC_RESERVED = 0x400, 0x1000000, 1, 3
 # parameter file is preferred, docs/multi_pe.md 5, M4)
 RSC_THROW, RSC_SUPPLY = 0x1000, 0x10000
 
+# ---- The scheduler (rows 9, 20, 21; ref/native/src/sched.rs) ----------
+# HELD-SOURCE (VPIM, docs/nonlocal/vpim.tar.Z): the slit check at each
+# reduction (klb_control.psl.c klb_execute: f_Consume,
+# f_event_handler_main.psl.c 309-366; f_SlitCheck_Sub; f_ForceReschedule
+# pushes the current goal back); the priority goal stack, an entry per
+# physical priority, each a LIFO, the highest taken first
+# (str_pr_goal_stack.psl.c; f_reduce_goal_queue.psl.c f_PushGoalToStack,
+# f_PushGoalToStackWithPriority_Sub raising _HIGH_PRIO_GOAL_EVENT above
+# the current entry); a woken goal on its own entry (f_reduce_susp_resume
+# .psl.c f_WakeUpProcess_Sub 1073-1075); a shoen's initial goal pushed
+# at creation at its maximum (f_CreateShoenByKind_Sub); a thrown goal's
+# priority and its shoen's range in %throw_goal fields 3, 4, 9
+# (f_Put_ThrowGoal_ControlInfo_inLogicalPacket); calculate_priority_*
+# (klb_body_blt_cont.psl.c 1137-1201, 1253-1320), current_priority
+# (1369-1391); an unbound priority waits (i_Enqueue_Sub).  HELD (ref/pimf
+# pimf.py prio_entry; PIMM.PARAM gsesh = 24): the entry is a priority's
+# top 8 bits.  OURS, as in sched.rs: the budget (half the least resource
+# left on the chain at the take, 1 when none); the priority kept in a
+# cell after a goal record's arguments (PRIO_CELL; PRIO_VAR and the
+# variable while it waits), a record without one at TOP; a shoen's range
+# in a table by its record's address, (0, TOP) for one not in it; the
+# chain flattened at the end of System.run, as the native System's get
+# hands Python one chain (sched.rs flatten_ready).
+PRIO_CELL = 0x3e        # a goal record's priority cell (OURS; no held code uses the tag)
+PRIO_VAR = 0x3a         # a goal waiting for its priority: this cell, then the variable (OURS)
+PRIO_TOP = 0xffffffff   # the boot foster parent's top priority (held firmware 20f5-20f7)
+GSESH = 24              # PIMM.PARAM gsesh: an entry is a priority's top 8 bits
+NO_BUDGET = float('inf')
+
+
+def sched_inject():
+    """The scheduler's injections, by the native System's names
+    (PE_NATIVE_INJECT, ref/native/pe_native.py INJECT): no_prio (row 9
+    off), no_consume (row 21 off).  The other names are native's only."""
+    return set(k for k in os.environ.get('PE_NATIVE_INJECT', '').split(',') if k)
+
+
+class Prio:
+    """A PE's priority goal stack (sched.rs Prio): cur the current goal's
+    logical priority (R12, cpr), next the one the next record takes if
+    not cur, heads the other entries' chains (the current entry's is
+    PE.rq), ranges a shoen's (lowest, highest)."""
+
+    def __init__(self):
+        self.cur = PRIO_TOP
+        self.next = None
+        self.heads = [0] * 256
+        self.mask = 0           # which heads hold goals
+        self.ranges = {}
+
+    def highest(self):
+        return self.mask.bit_length() - 1 if self.mask else None
+
 
 def ext_id(pe, entry):
     if not (0 <= pe < 256 and 0 < entry < 1 << 20):
@@ -269,6 +336,13 @@ class PE(pimm.Machine):
         self.fps = {}               # shoen ID -> the foster parent's record here
         self.fpi = {}               # foster parent record -> {'sid', 'wtc', 'given',
         #                             'reported', 'wait_wtc', 'queued', 'req'}
+        # the scheduler (rows 9, 20, 21; "The scheduler" above)
+        inj = sched_inject()
+        self.no_consume = 'no_consume' in inj
+        self.prio = None if 'no_prio' in inj else Prio()
+        self.slit_at = NO_BUDGET    # the chain count at which execute makes the slit check
+        self.slits = 0              # the slits made (not machine state)
+        self.prio_events = 0        # the higher-priority events raised (not machine state)
 
     def is_fp(self, sh):
         return sh in self.fpi
@@ -281,6 +355,302 @@ class PE(pimm.Machine):
         # ref/native's PE counts it (src/machine.rs bind_base)
         pimm.Machine.ran_stale_wake(self)
         self.ran('a stale hook of a parked goal wakes nothing')
+
+    # ---- the scheduler (rows 9, 20, 21; ref/native/src/sched.rs) -------
+    PRIO_CELL = PRIO_CELL
+
+    def budget_at_take(self):
+        """The slit budget of the goal just taken to run: the chain count
+        at which execute stops it, ceil(min left / 2) over its shoen
+        chain (each reduction costs 2 units), 1 when none is left (OURS
+        granularity, sched.rs budget_at_take)."""
+        if not self.shoen or self.no_consume:
+            return NO_BUDGET
+        least = None
+        for sh in self.chain_of(self.shoen):
+            left = self.rsc_left(sh)
+            least = left if least is None else min(least, left)
+        if least <= 0:
+            return 1
+        return (least + 1) >> 1
+
+    def reduce(self, pc, limit):
+        # goal_switch's: taken_check said run
+        self.slit_at = self.budget_at_take()
+        return pimm.Machine.reduce(self, pc, limit)
+
+    def slit(self, arity, t):
+        """f_ForceReschedule: the continuation (execute's target, its
+        arity's registers) a READY record of the same shoen, the
+        reduction ended; the machine's count put back by one (the
+        target's reduction is counted again when it is taken)."""
+        self.record(READY, t, self.reg[:arity])
+        self.reductions -= 1
+        self.slits += 1
+        self.event('E slit')
+        return 'done'
+
+    def i_execute(self, pc, x, y, z, c16):
+        t = pimm.Machine.i_execute(self, pc, x, y, z, c16)
+        if self.chain >= self.slit_at:
+            return self.slit(x, t)
+        return t
+
+    def i_execute_external(self, pc, x, y, z, c16):
+        t = pimm.Machine.i_execute_external(self, pc, x, y, z, c16)
+        if self.chain >= self.slit_at:
+            return self.slit(x, t)
+        return t
+
+    def gprio(self, g):
+        """A goal record's priority: its cell after the arguments, or the
+        integer its waiting variable was bound to; else TOP."""
+        a = g + G_ARGS + self.mem[g + G_ARGN][1]
+        c = dict.get(self.mem, a, (0, 0))
+        if c[0] == PRIO_CELL:
+            return c[1]
+        if c[0] == PRIO_VAR:
+            x = self.deref(self.mem[a + 1])
+            if x[0] & ~1 == INT:
+                return x[1]
+        return PRIO_TOP
+
+    def new_prio(self):
+        p = self.prio
+        if p.next is not None:
+            v, p.next = p.next, None
+            return v
+        return p.cur
+
+    def record(self, status, code, args, shoen=None):
+        """pimm.py's, with the priority cell (sched.rs record_prio)."""
+        if self.prio is None:
+            return pimm.Machine.record(self, status, code, args, shoen)
+        n = len(args)
+        g = self.alloc(G_ARGS + n + 1)
+        mem = self.mem
+        mem[g + G_LINK] = (INT, 0)
+        mem[g + G_STATUS] = self.gstatus(status, shoen)
+        mem[g + G_CODE] = (INT, self.load + code)
+        mem[g + G_ARGN] = (INT, n)
+        for i, a in enumerate(args):
+            mem[g + G_ARGS + i] = a
+        mem[g + G_ARGS + n] = (PRIO_CELL, self.new_prio())
+        if shoen is None:
+            self.counted()
+        if status == READY:
+            self.push_ready(g)
+        return g
+
+    def ready_base(self, g):
+        if self.prio is None:
+            return pimm.Machine.ready(self, g)
+        return self.push_ready(g)
+
+    def push_ready(self, g):
+        """A ready goal onto its priority's entry; above the current one,
+        _HIGH_PRIO_GOAL_EVENT: the slit check at the next execute."""
+        e = self.gprio(g) >> GSESH
+        p = self.prio
+        ce = p.cur >> GSESH
+        if e == ce:
+            self.mem[g + G_LINK] = (INT, self.rq)
+            self.rq = g
+            return
+        self.mem[g + G_LINK] = (INT, p.heads[e])
+        p.heads[e] = g
+        p.mask |= 1 << e
+        if e > ce:
+            self.slit_at = 0
+            self.prio_events += 1
+
+    def pick(self):
+        """The dequeue: the highest entry holding goals; the goal's
+        priority becomes the current one (sched.rs pick_prio)."""
+        if self.prio is None:
+            return pimm.Machine.pick(self)
+        p, mem = self.prio, self.mem
+        ce = p.cur >> GSESH
+        h = p.highest()
+        if h is not None and (h > ce or not self.rq):
+            nxt, old = p.heads[h], p.heads[ce]
+            p.heads[h] = 0
+            p.mask &= ~(1 << h)
+            if self.rq:
+                # the running entry's chain back on its entry, in front
+                # of any goals already there
+                if old:
+                    t = self.rq
+                    while mem[t + G_LINK][1]:
+                        t = mem[t + G_LINK][1]
+                    mem[t + G_LINK] = (INT, old)
+                p.heads[ce] = self.rq
+                p.mask |= 1 << ce
+            self.rq = nxt
+        g = self.rq
+        if g:
+            self.rq = mem[g + G_LINK][1]
+            p.cur = self.gprio(g)
+        return g
+
+    def flatten_ready(self):
+        """Every ready goal on one chain, the highest entry first (the
+        native System's get, sched.rs flatten_ready)."""
+        p = self.prio
+        if p is None:
+            return
+        mem = self.mem
+        ce = p.cur >> GSESH
+        chains = [(e, p.heads[e]) for e in range(256) if p.heads[e]]
+        p.heads = [0] * 256
+        p.mask = 0
+        if self.rq:
+            chains.append((ce, self.rq))
+        chains.sort(key=lambda c: -c[0])
+        head = 0
+        for _e, c in reversed(chains):
+            t = c
+            while mem[t + G_LINK][1]:
+                t = mem[t + G_LINK][1]
+            mem[t + G_LINK] = (INT, head)
+            head = c
+        self.rq = head
+
+    def taken_check(self, g):
+        """pimm.py's, and a goal of a DORMANT shoen is parked too (its
+        initial goal, queued at creation: row 20), with no resource_low."""
+        if self.prio is None:
+            return pimm.Machine.taken_check(self, g)
+        park = 0
+        for sh in self.chain_of(self.shoen):
+            st = self.mem[sh + SH_STATUS][1]
+            if st in (TERMINATED, REMOVED):
+                return 'aborted'
+            if not park and (st in (STOPPED, DORMANT) or self.rsc_left(sh) <= 0):
+                park = sh
+        if not park:
+            return 'run'
+        if self.mem[park + SH_STATUS][1] not in (STOPPED, DORMANT) \
+                and not self.mem[park + SH_RSC_FLAGS][1] & RSC_REPORT_DISALLOWED:
+            self.mem[park + SH_RSC_FLAGS] = (INT, self.mem[park + SH_RSC_FLAGS][1] | RSC_REPORT_DISALLOWED)
+            self.report(park, REPORT_RESOURCE_LOW)
+        st = self.mem[g + G_STATUS][1]
+        self.mem[g + G_STATUS] = (INT, st & ~3 | SUSPENDED)
+        self.mem[g + G_LINK] = self.mem[park + SH_GOAL]
+        self.mem[park + SH_GOAL] = (INT, g)
+        self.nsusp += 1
+        return 'park'
+
+    def release(self, sh):
+        """pimm.py's, each goal onto its priority's entry."""
+        if self.prio is None:
+            return pimm.Machine.release(self, sh)
+        g = self.mem[sh + SH_GOAL][1]
+        while g:
+            nxt = self.mem[g + G_LINK][1]
+            st = self.mem[g + G_STATUS][1]
+            self.event('W %d' % (g - self.load))
+            self.mem[g + G_STATUS] = (INT, st & ~3 | READY)
+            self.push_ready(g)
+            self.nsusp -= 1
+            g = nxt
+        self.mem[sh + SH_GOAL] = (INT, 0)
+
+    def range_of(self, sh):
+        return self.prio.ranges.get(sh, (0, PRIO_TOP))
+
+    def shoen_created(self, sh, lo, hi, two):
+        """create_shoen (pimm.py, when self.prio): the new shoen's range
+        kept; its initial goal (the next record) at the maximum.  lo, hi:
+        MinPrio, MaxPrio, or (the execute1 form, two) {MinPrio, MaxPrio}
+        and the node pair."""
+        if two:
+            v = self.vbase(lo)
+            a, b = self.deref(self.mem[v]), self.deref(self.mem[v + 1])
+        else:
+            a, b = lo, hi
+        if a[0] & ~1 != INT or b[0] & ~1 != INT:
+            raise Unimplemented("create_shoen's priorities %r %r" % (a, b))
+        self.prio.ranges[sh] = (a[1], b[1])
+        self.prio.next = b[1]
+
+    def i_calculate_priority_from_minimum(self, pc, x, y, z, c16):
+        """pimm.py's, on the current shoen's range: low + ((high - low)
+        >> 12) * X, 32 bits (VPIM's formula, as pimm.py cites it)."""
+        if self.prio is None:
+            return pimm.Machine.i_calculate_priority_from_minimum(self, pc, x, y, z, c16)
+
+        def f(v):
+            v = self.need_int(v)
+            if not 0 <= v <= 4096:
+                raise Unimplemented('calculate_priority_from_minimum of %d' % v)
+            low, high = self.range_of(self.shoen)
+            return [(INT, (low + ((high - low & 0xffffffff) >> 12) * v) & 0xffffffff)]
+        self.builtin('calculate_priority_from_minimum', [x, y], f)
+
+    def i_calculate_priority_from_current(self, pc, x, y, z, c16):
+        """VPIM's formula (klb_body_blt_cont.psl.c 1253-1320) on the
+        current goal's priority and its shoen's range: cur + ((high -
+        cur) >> 12) * X for X >= 0, cur + ((cur - low) >> 12) * X for
+        X < 0, 32 bits."""
+        if self.prio is None:
+            return pimm.Machine.i_calculate_priority_from_current(self, pc, x, y, z, c16)
+
+        def f(v):
+            v = self.need_int(v)
+            if not -4096 <= v <= 4096:
+                raise Unimplemented('calculate_priority_from_current of %d' % v)
+            low, high = self.range_of(self.shoen)
+            cur = self.prio.cur
+            wp = (high - cur & 0xffffffff) >> 12 if v >= 0 else (cur - low & 0xffffffff) >> 12
+            return [(INT, (cur + wp * v) & 0xffffffff)]
+        self.builtin('calculate_priority_from_current', [x, y], f)
+
+    def i_current_priority(self, pc, x, y, z, c16):
+        """current_priority(^Priority, ^Min, ^Max) (22:ea r_r_r): the
+        current goal's priority and its shoen's range (VPIM
+        kblt_b_current_priority, klb_body_blt_cont.psl.c 1369-1391).
+        pimm.py has none (refused), nor a PE under no_prio."""
+        if self.prio is None:
+            raise Unimplemented('current_priority at %d' % pc)
+        low, high = self.range_of(self.shoen)
+        self.reg[x] = (INT, self.prio.cur)
+        self.reg[y] = (INT, low)
+        self.reg[z] = (INT, high)
+
+    def i_enqueue_goal_with_priority(self, pc, x, y, z, c16):
+        """The goal onto its priority's entry (VPIM i_Enqueue_Sub,
+        i_ExecEnqueue, f_PushGoalToStackWithPriority_Sub), the priority
+        dereferenced; unbound, the record itself waits on it, its cell
+        PRIO_VAR then the variable (OURS for VPIM's D-code goal)."""
+        if self.prio is None:
+            return pimm.Machine.i_enqueue_goal_with_priority(self, pc, x, y, z, c16)
+        n = self.cells[pc + 1][1] >> 24
+        pr = self.deref(self.reg[x])
+        self.spread_args(n, 'enqueue_goal_with_priority')
+        a = list(self.argv[1:n + 1])
+        if self.unbound(pr):
+            k = len(a)
+            g = self.alloc(G_ARGS + k + 2)
+            mem = self.mem
+            mem[g + G_LINK] = (INT, 0)
+            mem[g + G_STATUS] = self.gstatus(SUSPENDED)
+            mem[g + G_CODE] = (INT, self.load + pc + 2 + sx16(c16))
+            mem[g + G_ARGN] = (INT, k)
+            for i, w in enumerate(a):
+                mem[g + G_ARGS + i] = w
+            mem[g + G_ARGS + k] = (PRIO_VAR, 0)
+            mem[g + G_ARGS + k + 1] = self.reg[x]
+            self.counted()
+            self.nsusp += 1
+            self.builtin_waits += 1
+            self.hook(g, pr[1])
+            return pc + 2
+        if pr[0] & ~1 != INT:
+            raise Unimplemented('enqueue_goal_with_priority %r, %d arguments' % (pr, n))
+        self.prio.next = pr[1]
+        self.record(READY, pc + 2 + sx16(c16), a)
+        return pc + 2
 
     def i_wait_value(self, pc, x, y, z, c16):
         """The guard X = Y with both arguments one external cell
@@ -451,8 +821,15 @@ class PE(pimm.Machine):
             h['adv'] += rsc
             sid, wtc = self.mint(sh, WTC_THROW), WTC_THROW
             self.ran('throw from a shoen')
-        packet = [(INT, M_THROW), (INT, sid), (INT, wtc), (INT, 0), (INT, 0), (INT, rsc),
-                  (INT, 0), (INT, 0), (INT, self.system.n), (INT, 0),
+        # the scheduler (row 9): fields 3, 4 and 9 the shoen's lowest and
+        # highest priorities and the goal's (VPIM
+        # f_Put_ThrowGoal_ControlInfo_inLogicalPacket); 0, 0, 0 without
+        lo = hi = gp = 0
+        if self.prio is not None:
+            gp = self.new_prio()
+            lo, hi = self.range_of(sh) if sh else (0, PRIO_TOP)
+        packet = [(INT, M_THROW), (INT, sid), (INT, wtc), (INT, lo), (INT, hi), (INT, rsc),
+                  (INT, 0), (INT, 0), (INT, self.system.n), (INT, gp),
                   self.code_out(pimm.COD, self.load + code), (INT, 0), (INT, 0), (INT, 0),
                   (INT, len(args))]
         assert len(packet) == THROW_ARGS
@@ -662,7 +1039,10 @@ class PE(pimm.Machine):
         # the Bluespec lockstep pins (lockstep_shoen3 'resource: reported
         # again': the second resource_low only at the next park); there
         # a one-machine nq13 still parks (open)
-        if self.mem[sh + SH_STATUS][1] == STARTED and self.rsc_left(sh) <= 0 \
+        # Since the scheduler (2026-12-24, row 9) the Listener's monitor
+        # runs first by its priority, as on PIM/m: the rule applies only
+        # under PE_NATIVE_INJECT=no_prio (as in ref/native's pe.rs)
+        if self.prio is None and self.mem[sh + SH_STATUS][1] == STARTED and self.rsc_left(sh) <= 0 \
                 and self.mem[sh + SH_GOAL][1] \
                 and not self.mem[sh + SH_RSC_FLAGS][1] & RSC_REPORT_DISALLOWED:
             self.ran('resource_low again after allow_resource_report')
@@ -751,6 +1131,12 @@ class PE(pimm.Machine):
         parent of its shoen here, made if there is none (VPIM
         f_Recv_IntClMsg_Throw_Goal_Sub, f_Get_FP_Ptr)."""
         sid, wtc, rsc = packet[1][1], packet[2][1], packet[5][1]
+        # the scheduler (row 9): the goal's priority and its shoen's range,
+        # if the packet has them (field 4 nonzero)
+        lo, hi, gp = packet[3][1] & 0xffffffff, packet[4][1] & 0xffffffff, packet[9][1] & 0xffffffff
+        carried = hi != 0
+        if self.prio is not None:
+            self.prio.next = gp if carried else PRIO_TOP
         if not sid:
             self.record(pimm.READY, code, args)
             return
@@ -765,6 +1151,8 @@ class PE(pimm.Machine):
         fp = self.fps.get(sid)
         if fp is None:
             fp = self.new_fp(sid)
+            if carried and self.prio is not None:
+                self.prio.ranges[fp] = (lo, hi)
             self.fpi[fp]['wtc'] = wtc
             self.fp_send(fp, M_READY, [(INT, self.pe)])
         else:
@@ -1514,7 +1902,7 @@ class PE(pimm.Machine):
 
     def ready(self, g):
         if self.mem[g + G_CODE][1] != 0:
-            return pimm.Machine.ready(self, g)
+            return self.ready_base(g)
         # a reply record woken: its variable is bound, or bound to
         # another variable, on which it waits again
         d = self.deref(self.mem[g + G_ARGS])
@@ -1561,7 +1949,7 @@ class PECollector(pimm_gc.Collector):
     VAR_TAGS = pimm_gc.Collector.VAR_TAGS + (EXREF, EXVAL, EUNDF, EHOOK)
 
     def word(self, w):
-        if w[0] in EX_TAGS or w[0] & ~1 == EUNDF:
+        if w[0] in EX_TAGS or w[0] & ~1 == EUNDF or w[0] == PRIO_CELL or w[0] == PRIO_VAR:
             return w
         if w[0] & ~1 == EHOOK:
             return (w[0], self.susp(w[1]))
@@ -1618,6 +2006,39 @@ class PECollector(pimm_gc.Collector):
             else:
                 p += 1
         pe.nsusp = n
+        # the scheduler: the shoens' ranges follow their records (weak: a
+        # shoen the collection did not keep is dropped); the other ready
+        # entries, copied by goal_roots (sched.rs, gc.rs run)
+        if pe.prio is not None:
+            ranges = {}
+            for sh, r in pe.prio.ranges.items():
+                if self.where(sh) == 'from':
+                    f = self.fwd(sh)
+                    if f is not None:
+                        ranges[f] = r
+                else:
+                    ranges[sh] = r
+            pe.prio.ranges = ranges
+            pe.prio.heads = self.new_heads
+            pe.prio.mask = sum(1 << e for e, h in enumerate(self.new_heads) if h)
+
+    def goal_roots(self):
+        pe = self.m
+        if pe.prio is not None:
+            self.new_heads = [self.goals(h) if h else 0 for h in pe.prio.heads]
+
+    def goal(self, g):
+        """pimm_gc's, with the priority cell after the arguments (one
+        cell, or PRIO_VAR and its variable) moved with them."""
+        if self.where(g) != 'from':
+            return g
+        n = G_ARGS + self.now(g + G_ARGN)[1]
+        t = dict.get(self.mem, g + n, (0, 0))[0]
+        if t == PRIO_CELL:
+            n += 1
+        elif t == PRIO_VAR:
+            n += 2
+        return self.block(g, n, 'a goal record', 'goal', (pimm_gc.GCHDR, pimm_gc.K_GOAL << 24 | n))
 
 
 PE.Collector = PECollector
@@ -1716,5 +2137,6 @@ class System:
                 break
         for pe in self.pes:
             pe.shoen = 0
+            pe.flatten_ready()          # the scheduler: one chain, as the native System's get
             pe.event('Q')
         return switches

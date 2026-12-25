@@ -18,20 +18,34 @@ the foster parent on PE 1 is charged about 2K units at its next goal
 switch, past the throw's 4096 plus one supply (65536): the first supply
 leaves it short.
 
-Checked (FAIL lines, exit 1):
+Run twice (2026-12-24): with pimm_pe.py's scheduler (rows 9, 20, 21),
+and under PE_NATIVE_INJECT=no_consume.  With the slit check the chain on
+PE 1 ends at its share of the resource and never overshoots a supply
+unit, so the S5 arm is met only without it (ref/native/demo.py's
+far_no_consume step is the same guard).  Checked in each (FAIL lines,
+prefixed by the mode, exit 1):
   - the window shows the answer `X ={1,K}` (the Listener's text, spaces
     folded);
   - the stop is `nothing left to run`, no anomaly, every shoen's WTC,
     resource and foster parents accounted for (pimm_pe.shoen_accounting);
-  - PE 1 ran the path `foster parent asks again, still short after the
-    supply` at least once (so the check reaches the S5 arm).
+  - no_consume only: PE 1 ran the path `foster parent asks again, still
+    short after the supply` at least once (so the check reaches the S5
+    arm).
 Printed, not pinned: each PE's reductions (counted from the slim
 machine's own count, which every PE copies), goals waiting, messages.
 
 --inject old: pimm_pe.py's S5 arm removed, in a private copy of the file
 loaded in this process only (the file is not touched): the old rule.
 
-OBSERVED 2026-12-23 (pypy3, M5_CACHE=pimos36-slim-c05ec9cb.pkl, load ~130,
+OBSERVED 2026-12-24, with the scheduler (pypy3, the same slim machine):
+  S5 in   PASS: rules: `X ={1,100000}`, PE 1 asks again 0 times
+          (request_resource 3, supply_resource 3), PE 1 reduced 100,056;
+          no_consume: the same answer, PE 1 asks again 2 times.
+  old     2 FAIL lines, both no_consume's: `answer: 'X ={1,100000}' not
+          in the window`, `PE 1 never asked again`; the rules run still
+          answers (S5 is not needed there).
+
+OBSERVED 2026-12-23, before the scheduler (pypy3, M5_CACHE=pimos36-slim-c05ec9cb.pkl, load ~130,
 24-43 s a run):
   S5 in   PASS: `X ={1,100000}`, PE 1 asks again 2 times
           (request_resource 3, supply_resource 3), PE 1 reduced 100,056,
@@ -109,29 +123,44 @@ def main(argv):
     with open(FAR, 'rb') as f:
         lr.add_home_file('far.kl1', f.read())
     want = 'X ={1,%d}' % k
-    t = time.time()
-    s, dev, stop = m5.boot(blob, loaded, 2, quota, m5.compile_and(
-        'far', 'far:count(%d, X)@node(1).' % k))
-    win = ''.join(x for _d, x in dev.log)
-    got = re.sub(r'\s+', ' ', win)
-    asks = s.pes[1].paths.get(PATH, 0)
-    red = [pe.reductions - base for pe in s.pes]
-    print('s5 far: N=2 quota=%d K=%d: %.0fs, stop %s; PE 1 asks again %d; goals waiting %r; reductions %r' % (
-        quota, k, time.time() - t, stop, asks, [pe.nsusp for pe in s.pes], red))
-    print('  messages %r' % {pimm_pe.KIND_NAMES.get(x, x): v for x, v in sorted(s.sent.items())})
-    print('  window tail %r' % got[-160:])
     bad = []
-    if want not in got:
-        bad.append('answer: %r not in the window' % want)
-    if not stop.startswith('nothing left to run'):
-        bad.append('stop %s' % stop)
-    if s.anomalies:
-        bad.append('anomalies %r' % (s.anomalies[:3],))
-    acc = pimm_pe.shoen_accounting(s)
-    if acc:
-        bad.append('shoen accounting %r' % (acc[:3],))
-    if asks < 1:
-        bad.append('PE 1 never asked again (the S5 arm not reached)')
+    # the scheduler (pimm_pe.py, rows 9, 20, 21): with the slit check a
+    # chain ends at its share of the resource, so far's goal no longer
+    # overshoots a supply unit and the S5 arm is not met; the arm is
+    # reached, and checked, under PE_NATIVE_INJECT=no_consume, as
+    # ref/native/demo.py's far_no_consume step does
+    for mode in ('rules', 'no_consume'):
+        was = os.environ.get('PE_NATIVE_INJECT')
+        if mode != 'rules':
+            os.environ['PE_NATIVE_INJECT'] = ','.join(x for x in (was, mode) if x)
+        try:
+            t = time.time()
+            s, dev, stop = m5.boot(blob, loaded, 2, quota, m5.compile_and(
+                'far', 'far:count(%d, X)@node(1).' % k))
+        finally:
+            if was is None:
+                os.environ.pop('PE_NATIVE_INJECT', None)
+            else:
+                os.environ['PE_NATIVE_INJECT'] = was
+        win = ''.join(x for _d, x in dev.log)
+        got = re.sub(r'\s+', ' ', win)
+        asks = s.pes[1].paths.get(PATH, 0)
+        red = [pe.reductions - base for pe in s.pes]
+        print('s5 far (%s): N=2 quota=%d K=%d: %.0fs, stop %s; PE 1 asks again %d; goals waiting %r; reductions %r' % (
+            mode, quota, k, time.time() - t, stop, asks, [pe.nsusp for pe in s.pes], red))
+        print('  messages %r' % {pimm_pe.KIND_NAMES.get(x, x): v for x, v in sorted(s.sent.items())})
+        print('  window tail %r' % got[-160:])
+        if want not in got:
+            bad.append('%s: answer: %r not in the window' % (mode, want))
+        if not stop.startswith('nothing left to run'):
+            bad.append('%s: stop %s' % (mode, stop))
+        if s.anomalies:
+            bad.append('%s: anomalies %r' % (mode, s.anomalies[:3]))
+        acc = pimm_pe.shoen_accounting(s)
+        if acc:
+            bad.append('%s: shoen accounting %r' % (mode, acc[:3]))
+        if mode == 'no_consume' and asks < 1:
+            bad.append('%s: PE 1 never asked again (the S5 arm not reached)' % mode)
     for b in bad:
         print('FAIL', b)
     print('s5 far: %s' % ('FAIL' if bad else 'PASS'))

@@ -41,8 +41,11 @@ Checked, per (N, quota):
     STARTS, CANNOT MAKE A TCPIP LOGIN SERVICE!!) and the window shows
     "Shell>> "; each app's window text is the one-PE run's;
   - the one-machine run (longrun_ipl.go on the slim machine) and
-    System(1) to the prompt: the same instructions, stop, console
-    and FEP messages;
+    System(1) to the prompt under PE_NATIVE_INJECT=no_prio,no_consume
+    (pimm_pe.py's scheduler off): the same instructions, stop, console
+    and FEP messages; System(1) with the scheduler: pimm.Machine's
+    console, and its instructions, stop and FEP message count pinned
+    (SYS1_PROMPT; since 2026-12-24, rows 9, 20, 21);
   - for each N, the prompt alone: the window ends "Shell>> ", no
     anomaly, every shoen's WTC, resource and foster parents accounted
     for (pimm_pe.shoen_accounting, m4_shoen.py's invariants); what it
@@ -104,6 +107,31 @@ BOOT = 0
 # for the merger replacement (2026-12-01, pimm.py's merger the firmware's:
 # no merge_in goals): (8595408, 1218 goals waiting) before
 PROMPT = (8558059, 'nothing left to run, 711 goals waiting')
+# System(1) to the prompt with the scheduler's rules (pimm_pe.py "The
+# scheduler", 2026-12-24: priorities and the slit check, which
+# pimm.Machine has not): the instructions, the stop and the number of FEP
+# messages.  The console is pimm.Machine's; the FEP messages are the
+# same requests in another order (PIMOS's processes open their devices
+# in another order) and one clock answer a tick later (304: 29955 for
+# 29954, the clock counting instructions).  Under
+# PE_NATIVE_INJECT=no_prio,no_consume System(1) is pimm.Machine's run
+# exactly (PROMPT, the same console and FEP messages), checked too.
+SYS1_PROMPT = (8566165, 'nothing left to run, 711 goals waiting', 119)
+SCHED_OFF = 'no_prio,no_consume'
+
+
+def sched_off(fn, *args):
+    """fn(*args) with the scheduler's rules off (PE_NATIVE_INJECT, read
+    by pimm_pe.PE.setup and by the native System at each put)"""
+    was = os.environ.get('PE_NATIVE_INJECT')
+    os.environ['PE_NATIVE_INJECT'] = ','.join(x for x in (was, SCHED_OFF) if x)
+    try:
+        return fn(*args)
+    finally:
+        if was is None:
+            del os.environ['PE_NATIVE_INJECT']
+        else:
+            os.environ['PE_NATIVE_INJECT'] = was
 
 
 def say(text):
@@ -252,14 +280,21 @@ def main(argv):
     lr.go(m, loaded, linfo, lbad, True)
     one = linfo['go']
     del m
-    s, dev, stop = boot(blob, loaded, 1, quotas[0], [])
+    s, dev, stop = sched_off(boot, blob, loaded, 1, quotas[0], [])
     instr = s.pes[0].tr.instructions
-    say('prompt, pimm.Machine: %d instructions, stop %s; System(1): %d, stop %s' % (
-        one['instructions'], one['stop'], instr, stop))
+    say('prompt, pimm.Machine: %d instructions, stop %s; System(1) under %s: %d, stop %s' % (
+        one['instructions'], one['stop'], SCHED_OFF, instr, stop))
     if (instr, stop) != PROMPT or (one['instructions'], one['stop']) != PROMPT or lbad:
         bad.append(('to the prompt', instr, stop, one['instructions'], one['stop'], PROMPT, lbad))
     if cons.console(s.pes[0].tr) != one['console'] or dev.messages != one['fep']['messages']:
-        bad.append(('System(1) console or FEP messages differ from pimm.Machine',))
+        bad.append(('System(1) under %s: console or FEP messages differ from pimm.Machine' % SCHED_OFF,))
+    s, dev, stop = boot(blob, loaded, 1, quotas[0], [])
+    got = (s.pes[0].tr.instructions, stop, len(dev.messages))
+    say('prompt, System(1) with the scheduler: %d instructions, stop %s, %d FEP messages' % got)
+    if got != SYS1_PROMPT:
+        bad.append(('System(1) to the prompt with the scheduler', got, SYS1_PROMPT))
+    if cons.console(s.pes[0].tr) != one['console']:
+        bad.append(('System(1) console differs from pimm.Machine',))
     # the prompt on each N: what the boot leaves (foster parents and
     # shoen tables per PE), the baseline for what an app may leave
     base = {}

@@ -1,0 +1,249 @@
+% shtest: shoen control from a user program (OURS test module, 2026-12-23b).
+% Each tN runs a goal in a shoen made with shoen:execute/7 (HELD,
+% e-shoen.tex "Creation of shoen"), drives its control stream and returns
+% the messages read from its report stream as a list R, so the Listener
+% prints them.  Every goal here is finite, so a control message that is
+% ignored shows as a missing ACK, never as a hung console.
+:- with_macro pimos.
+:- module shtest.
+:- public t1/2, t2/2, t3/1, t4/1, t5/1, t6/1, t7/2, t8/1, t9/1,
+          t2f/2, t6f/2, t10/1, t11/1, t12/1, t13/1, rem/1,
+          t11p/2, t12p/2, t15/1, t16/1,
+          cnt/2, fan/1, fail2/1, unif/1, rais/1, nop/0, dlk/0.
+
+% ---- the goals run inside the shoens
+cnt(N, X) :- true | c(N, 0, X).
+c(0, A, X) :- true | X = A.
+c(K, A, X) :- K > 0 | K1 := K - 1, A1 := A + 1, c(K1, A1, X).
+% fan(N): 2^(N+1)-1 goals, each one enqueued (cnt/2 is one tail-call chain)
+fan(0) :- true | true.
+fan(N) :- N > 0 | N1 := N - 1, fan(N1), fan(N1).
+fail2(X) :- X = 1 | true.               % fail2(2) is a reduction failure
+unif(X) :- true | X = 1, X = 2.         % unification failure
+rais(X) :- true | shoen:raise(1, my_info(X), my_data).   % user tag bit 0
+nop :- true | true.
+dlk :- true | w(_).
+w(X) :- wait(X) | true.
+
+code(P, A, C) :- true | predicate_to_code(module#shtest, P, A, C).
+
+% ---- t1(N, R): ample resource; start; at terminated ask for statistics.
+t1(N, R) :- true |
+    code(cnt, 2, Code),
+    shoen:execute(Code, {N, X}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    R = [x(X)|R1], coll(Rep, C1, R1).
+
+% ---- t2(N, R): resource 1000 only; at resource_low add more and allow
+% the next report (the manual's resume by raising the bound).
+t2(N, R) :- true |
+    code(cnt, 2, Code),
+    shoen:execute(Code, {N, X}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 1000), start | C1],
+    R = [x(X)|R1], coll(Rep, C1, R1).
+
+% ---- t3(R): exceptions are reported and the goal replaced by nop/0.
+t3(R) :- true |
+    code(fail2, 1, C1), code(unif, 1, C2), code(rais, 1, C3),
+    shoen:execute(C1, {2}, 0, 4096, -1, Ca, Ra),
+    Ca = [add_resource(0, 1000000), start | Ca1],
+    shoen:execute(C2, {_}, 0, 4096, -1, Cb, Rb),
+    Cb = [add_resource(0, 1000000), start | Cb1],
+    shoen:execute(C3, {7}, 0, 4096, -1, Cc, Rc),
+    Cc = [add_resource(0, 1000000), start | Cc1],
+    R = [fail(L1), unif(L2), raised(L3)],
+    coll(Ra, Ca1, L1), coll(Rb, Cb1, L2), coll(Rc, Cc1, L3).
+
+% ---- t4(R): stop then start again; statistics while stopped.
+t4(R) :- true |
+    code(cnt, 2, Code),
+    shoen:execute(Code, {100000, X}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start, stop | C1],
+    R = [x(X)|R1], coll4(Rep, C1, R1).
+coll4([stopped|Rep], C, R) :- true |
+    R = [stopped|R1], C = [statistics|C1], coll4s(Rep, C1, R1).
+otherwise.
+coll4([M|Rep], C, R) :- true | R = [M|R1], coll4(Rep, C, R1).
+coll4s([statistics(H, L)|Rep], C, R) :- true |
+    R = [statistics(H, L)|R1], C = [start|C1], coll(Rep, C1, R1).
+otherwise.
+coll4s([M|Rep], C, R) :- true | R = [M|R1], coll4s(Rep, C, R1).
+
+% ---- t5(R): abort a running shoen (a finite goal of 100000 steps).
+t5(R) :- true |
+    code(cnt, 2, Code),
+    shoen:execute(Code, {100000, X}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start, abort | C1],
+    R = [x(X)|R1], coll(Rep, C1, R1).
+
+% ---- t6(R): run out of resource and abort at resource_low.
+t6(R) :- true |
+    code(cnt, 2, Code),
+    shoen:execute(Code, {100000, X}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 1000), start | C1],
+    R = [x(X)|R1], coll6(Rep, C1, R1).
+coll6([resource_low|Rep], C, R) :- true |
+    R = [resource_low|R1], C = [statistics, abort|C1], coll(Rep, C1, R1).
+coll6([terminated|Rep], C, R) :- true |       % no resource_low came
+    R = [terminated|R1], C = [statistics|C1], colls(Rep, C1, R1).
+otherwise.
+coll6([M|Rep], C, R) :- true | R = [M|R1], coll6(Rep, C, R1).
+
+% ---- t2f(N, R): as t2 with fan(N), whose goals are enqueued one by one.
+t2f(N, R) :- true |
+    code(fan, 1, Code),
+    shoen:execute(Code, {N}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 1000), start | C1],
+    coll(Rep, C1, R).
+
+% ---- t6f(N, R): as t6 with fan(N): abort at resource_low.
+t6f(N, R) :- true |
+    code(fan, 1, Code),
+    shoen:execute(Code, {N}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 1000), start | C1],
+    coll6(Rep, C1, R).
+
+% ---- t10(R): no add_resource at all: the shoen has no resource, so it
+% should report resource_low and not run (the collector then adds some).
+t10(R) :- true |
+    code(cnt, 2, Code),
+    shoen:execute(Code, {10, X}, 0, 4096, -1, C, Rep),
+    C = [start | C1],
+    R = [x(X)|R1], coll(Rep, C1, R1).
+
+% ---- t7(Mask, R): the mask: an exception whose tag is not in Mask goes
+% to the outer shoen (here the Listener's), not to this report stream.
+t7(Mask, R) :- true |
+    code(fail2, 1, Code),
+    shoen:execute(Code, {2}, 0, 4096, Mask, C, Rep),
+    C = [add_resource(0, 1000000), start | C1],
+    coll(Rep, C1, R).
+
+% ---- t8(R): a deadlock inside the shoen.
+t8(R) :- true |
+    code(dlk, 0, Code),
+    shoen:execute(Code, {}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 1000000), start | C1],
+    coll(Rep, C1, R).
+
+% ---- t9(R): a profiling shoen (shoen:profile/7) and its data.
+t9(R) :- true |
+    code(cnt, 2, Code),
+    shoen:profile(Code, {1000, X}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    R = [x(X)|R1], coll(Rep, C1, R1).
+
+% ---- the report collector.  At terminated it asks for statistics; at
+% the statistics answer it closes the control stream and stops reading,
+% so the goal always ends.  Exceptions: the goal is replaced by nop/0.
+coll([terminated|Rep], C, R) :- true |
+    R = [terminated|R1], C = [statistics|C1], colls(Rep, C1, R1).
+coll([resource_low|Rep], C, R) :- true |
+    R = [resource_low|R1],
+    C = [add_resource(0, 100000000), allow_resource_report|C1],
+    coll(Rep, C1, R1).
+coll([exception(K, I, NC, NA)|Rep], C, R) :- true |
+    R = [exception(K, I)|R1], code(nop, 0, NC), NA = {},
+    coll(Rep, C, R1).
+coll([statistics(H, L)|_], C, R) :- true |
+    R = [statistics(H, L)], C = [].
+coll([], C, R) :- true | R = [closed], C = [].
+otherwise.
+coll([M|Rep], C, R) :- true | R = [M|R1], coll(Rep, C, R1).
+colls([statistics(H, L)|_], C, R) :- true |
+    R = [statistics(H, L)], C = [].
+colls([], C, R) :- true | R = [closed], C = [].
+otherwise.
+colls([M|Rep], C, R) :- true | R = [M|R1], colls(Rep, C, R1).
+
+% ---- t11(N): stop a running fan(N) at its started ACK, print each report
+% message as it arrives (get_std(out)); release with start at stopped.
+t11(N) :- true |
+    shoen:raise(pimos_tag#task, get_std(out), Out),
+    code(fan, 1, Code),
+    shoen:execute(Code, {N}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    pr(Rep, C1, Out, stop).
+% ---- t12(N): the same, aborting at started.
+t12(N) :- true |
+    shoen:raise(pimos_tag#task, get_std(out), Out),
+    code(fan, 1, Code),
+    shoen:execute(Code, {N}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    pr(Rep, C1, Out, abort).
+pr([started|Rep], C, Out, stop) :- true |
+    Out = [putb("started; sending stop, statistics"), nl, flush(_)|O1],
+    C = [stop, statistics|C1], pr(Rep, C1, O1, stopping).
+pr([started|Rep], C, Out, abort) :- true |
+    Out = [putb("started; sending abort"), nl, flush(_)|O1],
+    C = [abort|C1], pr(Rep, C1, O1, aborting).
+pr([statistics(H, L)|Rep], C, Out, stopping) :- true |
+    Out = [putt(statistics(H, L)), putb(" while stopped; sending start"),
+           nl, flush(_)|O1],
+    C = [start|C1], pr(Rep, C1, O1, done).
+pr([terminated|Rep], C, Out, S) :- true |
+    Out = [putb("terminated"), nl, flush(_)|O1],
+    C = [statistics|C1], pr(Rep, C1, O1, final(S)).
+pr([statistics(H, L)|_], C, Out, final(_)) :- true |
+    Out = [putt(final_statistics(H, L)), nl, flush(_)], C = [].
+pr([], C, Out, _) :- true | Out = [putb("report closed"), nl], C = [].
+otherwise.
+pr([M|Rep], C, Out, S) :- true |
+    Out = [putt(M), nl, flush(_)|O1], pr(Rep, C, O1, S).
+
+% ---- t13(R): a shoen whose goal places work on nodes 1..3 with @node
+% (each 1000 steps, well under the long-goal hang of row 1).
+rem(L) :- true |
+    L = [X1, X2, X3], cnt(1000, X1)@node(1), cnt(1000, X2)@node(2),
+    cnt(1000, X3)@node(3).
+t13(R) :- true |
+    code(rem, 1, Code),
+    shoen:execute(Code, {L}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    R = [l(L)|R1], coll(Rep, C1, R1).
+
+% ---- t11p(N, Max), t12p(N, Max): t11 and t12 with the shoen's maximum
+% priority Max below the caller's 4096 (ICOT uses 4000 in utils/prof.kl1
+% and 4075 in kernel/builtin/shoen.kl1).
+t11p(N, Max) :- true |
+    shoen:raise(pimos_tag#task, get_std(out), Out),
+    code(fan, 1, Code),
+    shoen:execute(Code, {N}, 0, Max, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    pr(Rep, C1, Out, stop).
+t12p(N, Max) :- true |
+    shoen:raise(pimos_tag#task, get_std(out), Out),
+    code(fan, 1, Code),
+    shoen:execute(Code, {N}, 0, Max, -1, C, Rep),
+    C = [add_resource(0, 100000000), start | C1],
+    pr(Rep, C1, Out, abort).
+
+% ---- t15(R): abort a shoen whose goals are parked at its resource
+% bound (fan(14), limit 1000); read the report stream to its end.
+t15(R) :- true |
+    code(fan, 1, Code),
+    shoen:execute(Code, {14}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 1000), start | C1], c15(Rep, C1, R).
+c15([resource_low|Rep], C, R) :- true |
+    R = [resource_low|R1], C = [abort|C1], c15(Rep, C1, R1).
+c15([terminated|Rep], C, R) :- true |
+    R = [terminated|R1], C = [statistics|C1], colls(Rep, C1, R1).
+otherwise.
+c15([M|Rep], C, R) :- true | R = [M|R1], c15(Rep, C, R1).
+
+% ---- t16(R): at resource_low, stop, then raise the bound while
+% stopped: statistics must not grow until start.
+t16(R) :- true |
+    code(fan, 1, Code),
+    shoen:execute(Code, {14}, 0, 4096, -1, C, Rep),
+    C = [add_resource(0, 1000), start | C1], c16(Rep, C1, R).
+c16([resource_low|Rep], C, R) :- true |
+    R = [resource_low|R1],
+    C = [stop, add_resource(0, 100000000), statistics|C1], c16s(Rep, C1, R1).
+otherwise.
+c16([M|Rep], C, R) :- true | R = [M|R1], c16(Rep, C, R1).
+c16s([statistics(H, L)|Rep], C, R) :- true |
+    R = [statistics_while_stopped(H, L)|R1], C = [start|C1], coll(Rep, C1, R1).
+otherwise.
+c16s([M|Rep], C, R) :- true | R = [M|R1], c16s(Rep, C, R1).
+

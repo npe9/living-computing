@@ -12,7 +12,7 @@
 # ./run_tests.sh (with tools/suite_verdict.py on its log); this is not it.
 set -u
 cd "$(dirname "$0")/.."
-LOG=${QC_LOG:-$(mktemp -t pim_quick_checks)}
+LOG=${QC_LOG:-$(mktemp "${TMPDIR:-/tmp}/pim_quick_checks.XXXXXX")}
 : > "$LOG"
 BSC_PIN=/opt/homebrew/Cellar/bsc/2026.01/bin
 [ -d "$BSC_PIN" ] && PATH=$BSC_PIN:$PATH && export PATH

@@ -511,8 +511,15 @@ S3's notes for it:
   Ncalc 28 as pinned, 1,442,959 reductions against 1,615,889. S0: nq8
   on 4 PEs PE 0 reduced 15,386 against 15,368. With
   `PE_NATIVE_INJECT=no_prio,no_consume,no_bell` all three PASS (6, 8
-  and 18 runs), every pin exact. The pins hold for native with the
-  rules on once pimm_pe.py follows and they are re-pinned (open).
+  and 18 runs), every pin exact. Since 2026-12-24 `ref/pimm/pimm_pe.py`
+  has the same rules (its "The scheduler"; `PE_NATIVE_INJECT=no_prio,
+  no_consume` read there too) and the pins are re-pinned: native's
+  deterministic mode with the rules on gives M5 `PASS (12 runs)`, M6
+  `PASS (8 runs)` and S0 `PASS (18 runs)`, the same stdout as
+  pimm_pe.py's runs but the seconds (`docs/multicore_demo.md` "The
+  deterministic mode after rows 9, 20, 21"). The comments in
+  `src/sched.rs` and `src/pe.rs` that say pimm_pe.py has none of the
+  rules (its packets with zeros in fields 3, 4, 9) predate the port.
 - **`PE_NATIVE_JITTER=k`**: a seeded yield at sends and before idling,
   to shake the interleavings.
 
@@ -630,7 +637,10 @@ nq14 (`365596`, once each, quota 1,000,000; load 10-12):
 
 `demo.py` is "PIM/m on multi-core". It boots PIMOS on N threads, types
 `cn`, nq13, nq12, nq14 and MGTP/N at its prompt, and checks every
-answer, all from one command. `docs/multicore_demo.md` has the table,
+answer, all from one command. (Since 2026-12-23 also history recall and
+the file commands, goals `hist` and `files`: the FEP stand-in's window
+`ungetb` and the user's files on the host, `ref/pimm/fep_fs.py`; no
+change to the crate.) `docs/multicore_demo.md` has the table,
 the console text, the commands to reproduce it, and what it is not.
 
     M5_CACHE=SLIM pypy3 ref/native/demo.py ~/pim-checkpoints/LINK.pkl --n 16

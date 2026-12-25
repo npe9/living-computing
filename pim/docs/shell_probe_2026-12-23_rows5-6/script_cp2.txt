@@ -1,0 +1,12 @@
+compile
+!package work
+!alias c compile
+!show alias
+!revert
+!top_modules sq2
+!make
+!ls *
+!klb sq2
+!exit
+cn
+quit
