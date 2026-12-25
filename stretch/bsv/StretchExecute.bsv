@@ -146,6 +146,15 @@ typedef struct {
   // having no fall-through in scope, so every caller must -- which is
   // why this flag exists rather than a second target field.
   Bool      relative;
+  // FOR A SUBJECT INSTRUCTION ONLY (exeAlerts, 2026-12-24): `condMet`,
+  // the condition for a successful branch, which stays visible when a
+  // protected refill address suppressed the operation (`taken` is then
+  // False; `target` holds the branch address all the same), and `alarm`,
+  // the entry indicators with the refill address's DF and nothing else.
+  // Ref. Manual printed p.52 (PDF 55): "the test for the refilling is
+  // independent of the test for a successful branch."
+  Bool      condMet;
+  Word64    alarm;
 } BranchOutcome deriving (Bits, Eq);
 
 function BranchOutcome evalBranch(StretchStorage st, DecodedInstr d, Word64 ind0,
@@ -154,7 +163,8 @@ function BranchOutcome evalBranch(StretchStorage st, DecodedInstr d, Word64 ind0
   BranchOutcome o = BranchOutcome {
     needsRead: tagged Invalid, readsUsed: 0, doIdxWrite: False, idxWriteReg: 0,
     idxWriteVal: IndexWord{addr:0, sign:0, flag:0, spare:0, count:0, refill:0},
-    ind: ind0, taken: False, target: 0, relative: False };
+    ind: ind0, taken: False, target: 0, relative: False,
+    condMet: False, alarm: ind0 };
   case (d) matches
 
     // Count and Branch / Count, Branch and Refill.
@@ -196,6 +206,10 @@ function BranchOutcome evalBranch(StretchStorage st, DecodedInstr d, Word64 ind0
       // so the wasted read would be silent -- the one shape this
       // project's own rule about green tests is aimed at.
       Bool refillSupp = doRefill && dfSuppresses(st, zeroExtend(x1.refill));
+      Bool take = (cb.branchIfZero == 1) ? (newCount == 0) : (newCount != 0);
+      o.condMet = take;
+      if (take) o.target = effAddr19(st, cb.addr, {3'b0, cb.idx}); // K: X1 only
+      if (doRefill) o.alarm = dfSignal(st, zeroExtend(x1.refill), ind0);
       if (refillSupp) begin
         // THE WHOLE COUNT-BRANCH-REFILL IS SUPPRESSED: no index write,
         // no index result indicators, and NO BRANCH.  printed p.52
@@ -247,11 +261,7 @@ function BranchOutcome evalBranch(StretchStorage st, DecodedInstr d, Word64 ind0
         // reason the R/RCZ arm's own note gives: a refill that does
         // not happen reads nothing.
         if (doRefill) o.ind = dfSignal(st, zeroExtend(x1.refill), o.ind);
-        Bool take = (cb.branchIfZero == 1) ? (newCount == 0) : (newCount != 0);
-        if (take) begin
-          o.taken = True;
-          o.target = effAddr19(st, cb.addr, {3'b0, cb.idx}); // K: X1 only
-        end
+        o.taken = take;
       end
     end
 
@@ -265,6 +275,7 @@ function BranchOutcome evalBranch(StretchStorage st, DecodedInstr d, Word64 ind0
       if (bi.clear == 1) o.ind = setBit(ind0, bi.indNum, 0);
       if (take) begin
         o.taken = True;
+        o.condMet = True;
         o.target = effAddr19(st, bi.addr, {3'b0, bi.idx});
       end
     end
@@ -318,6 +329,7 @@ function BranchOutcome evalBranch(StretchStorage st, DecodedInstr d, Word64 ind0
       // it -- so nothing regresses.
       if (!bm.misc && bm.code != 3'b110) begin
         o.taken = True;
+        o.condMet = True;
         o.target = effAddr19(st, bm.addr, bm.idx);
         // BRANCH RELATIVE (011), p.40 verbatim: "This instruction
         // causes the absolute value of the effective address to be
@@ -475,12 +487,18 @@ endfunction
 // crossing field and -- the CM gap closed 2026-11-17 -- the one word of
 // a one-word CM, which had been stored with no test at all.
 function Bool protViolates(StretchStorage st, WordAddr a) =
-  protViolatesEn(st, a, st.irqEnabled());
+  protViolatesEn(st, a, st.monitoring());
 
 // The same test against a GIVEN enable state rather than the current
 // one -- for BE/BEW/BD's own branch target, whose enable state is the
 // one the instruction leaves (see ifViolatesAfter).
-function Bool protViolatesEn(StretchStorage st, WordAddr a, Bool enabled);
+function Bool protViolatesEn(StretchStorage st, WordAddr a, Bool enabled) =
+  installed(a) && protAreaEn(st, a, enabled);
+
+// The boundary test alone, for a location that need not exist: Ref.
+// Manual printed p.51 item d and p.52's third example (PDF 54, 55) speak
+// of an instruction address "both protected and invalid".
+function Bool protAreaEn(StretchStorage st, WordAddr a, Bool enabled);
   Word64  b     = st.readBoundaries();
   WordAddr upper = b[63:46];   // IBM bits 0-17
   WordAddr lower = b[31:14];   // IBM bits 32-49
@@ -488,7 +506,7 @@ function Bool protViolatesEn(StretchStorage st, WordAddr a, Bool enabled);
   Bool inArea = (a >= lower) && (a < upper);
   Bool signalled = (a < 32) ? (a >= 1 && a <= 3)
                             : ((ctl == 1) ? !inArea : inArea);
-  return enabled && installed(a) && signalled;
+  return enabled && signalled;
 endfunction
 
 // ---------------------------------------------------------------------
@@ -903,6 +921,31 @@ typedef struct {
   Bool ifSig;
   Bool lveTimedOut;
 } ExSubject deriving (Bits, Eq, FShow);
+
+// A held instruction that is itself an execution operation: resume()'s
+// time limit (indicator USA) and nothing else asks it.
+function Bool isExecuteOp(DecodedInstr d);
+  case (d) matches
+    tagged BranchOrMisc .bm: return bm.misc && (bm.code == 3'b010 || bm.code == 3'b011);
+    default: return False;
+  endcase
+endfunction
+
+// AN I-BOX OPERAND WHOSE UNCORRECTABLE ERROR IS IDENTIFIED WITH THE
+// INSTRUCTION (IJ), not left to MK: R23-9732 Table 3.7.7 (printed 7-11, PDF
+// 215), the rows EXID, DX not RN, R, RCZ, EX OP, EXID OP, ICR and ICR-I.
+// READINGS: "DX" the direct index operations, "ICR-I" the immediate index
+// ones with a refill.  LEFT AT MK: T, SWAP, RN and SIC's (Table 3.7.2,
+// printed 7-6, PDF 210, gives them NIDC); BRANCH ON BIT and a bare CBR,
+// which neither table names.
+function Bool identifiedOperand(DecodedInstr d);
+  case (d) matches
+    tagged BranchOrMisc .bm: return bm.misc;      // EX, EXIC, R, RCZ (Z reads nothing)
+    tagged DirIndex .x:      return x.code != dixop_RNX;
+    tagged ImmIndex .*:      return True;
+    default:                 return False;
+  endcase
+endfunction
 
 ExSubject notSubject = ExSubject { under: False, ifSig: False,
                                    lveTimedOut: False };
@@ -1462,8 +1505,8 @@ function Bool ifViolatesAfter(StretchStorage st, WordAddr a, Bool enabled) =
 // UNDER EXECUTE the same example has the subject's condition met
 // actuate "EXE, AD, IF, and DF" together, so a subject branch whose
 // target is invalid sets AD beside EXE (the arms' EXE paths below).
-// (IF beside EXE is the same example's and is NOT done here; recorded
-// in docs/NEXT.md.)
+// (IF beside EXE, and DF, are the same example's: exeAlerts below, since
+// 2026-12-24.)
 //
 // NOT HERE: EX/EXIC subject locations (p.50 lets EX's subject sit
 // anywhere, EXIC's has its own 32 rule in its arm), and p.52's "third
@@ -1475,6 +1518,56 @@ function Bool branchAddrInvalid(HWordAddr t) =
 // The target a taken BranchOutcome names: BR's is relative (p.40).
 function HWordAddr branchTarget(BranchOutcome o, HWordAddr fallthrough) =
   o.relative ? (fallthrough + o.target) : o.target;
+
+// >>> A SUBJECT INSTRUCTION'S SUCCESSFUL BRANCH: EXE AND EVERYTHING ELSE
+// IT ENCOUNTERS, 2026-12-24 (fidelity_plan.md A13). <<<  Ref. Manual
+// printed p.52 (PDF 55): "Since an instruction is fully interpreted before
+// it can be suppressed, more than one alert of Class S can be caused by
+// the instruction", and its example, SIC + CBR as the subject of EXECUTE
+// with the condition met, the SIC address invalid, the branch and refill
+// addresses protected and the count zero: "the entire subject instruction
+// [is] suppressed and ... all the indicators EXE, AD, IF, and DF"
+// actuated.  The branch address raises AD if invalid, else IF if
+// protected, never both (printed p.51 item c, PDF 54).  It is judged in
+// the enable state as it stands: a BE / BD subject's own change is one of
+// the suppressed actions (printed p.49, PDF 52) -- INFERENCE, no page
+// states the monitoring of a branch that EXE stopped.
+function Word64 exeAlerts(StretchStorage st, HWordAddr target, Word64 ind);
+  Word64 w = setBit(ind, ind_EXE, 1);
+  return branchAddrInvalid(target) ? setBit(w, ind_AD, 1)
+                                   : ifSignal(st, target[18:1], w);
+endfunction
+
+// >>> THE LOCATION OF A SUBJECT INSTRUCTION THAT CANNOT BE FETCHED,
+// 2026-12-24 (A13). <<<  Asked by the EX and EXIC arms before the subject
+// is read: Valid the indicators when the operation is suppressed there.
+//   both protected and invalid  printed p.51 item d (PDF 54): "indicator
+//     IF will be actuated.  Indicator AD will not be actuated ... unless
+//     the IF mask bit is zero."
+//   invalid only                AD (printed p.45 item 16; p.21).
+//   protected, IF mask one      IF; "the fetch did not take place" and the
+//     operation is suppressed (printed p.45 item 21).  EX ONLY: for EXIC
+//     printed p.53 example 2 (PDF 56) has the pseudo-instruction counter
+//     "already ... stepped", so its subject is fetched, the counter
+//     stepped, and mkEBox.resume's `stop` ends it.
+// An EXIC whose subject location is invalid leaves its pseudo-IC
+// unstepped: INFERENCE from printed p.50 ("After the subject instruction
+// has been fetched but prior to its execution, the pseudo-instruction
+// counter is stepped"), the same as its below-32.00 case.  Below 32.00 an
+// EX's subject is never monitored (printed p.50).
+function Maybe#(Word64) subjectStops(StretchStorage st, HWordAddr sa, Bool exic, Word64 ind);
+  WordAddr a = sa[18:1];
+  // The subject's location is monitored even from the dispatch clock of a
+  // first-level operation, disabled or not (p.50's first exception).
+  Bool prot  = a >= 32 && protAreaEn(st, a, st.irqEnabled() || execOpExceptions);
+  Bool ifOn  = maskedOn(st, ind_IF);
+  Word64 wIF = setBit(ind, ind_IF, 1);
+  if (!installed(a))
+    return tagged Valid (prot ? (ifOn ? wIF : setBit(wIF, ind_AD, 1))
+                              : setBit(ind, ind_AD, 1));
+  else if (prot && ifOn && !exic) return tagged Valid wIF;
+  else return tagged Invalid;
+endfunction
 
 // A taken branch whose final target is invalid.
 function Bool branchAdSuppressed(BranchOutcome o, HWordAddr fallthrough) =
@@ -7170,6 +7263,27 @@ endfunction
 // doIdxWrite, idxWriteVal, vflPending, next, fallthrough or pc; the
 // single `len` hit is inside a comment.
 // ---------------------------------------------------------------------
+// >>> CHANNEL BUSY REJECT (CBJ), 2026-12-24 (fidelity_plan.md A13). <<<
+// Ref. Manual printed p.118 (PDF 121): the status bits "remain set in the
+// control word, and another attempt to turn on the indicators is made a
+// short time later.  While the status bits are in the control word, further
+// instructions for this channel are rejected by means of a channel busy
+// reject."  Printed p.112 (PDF 115) and p.44 item 8 (PDF 47) say the same:
+// "waiting to make a program interruption".  Figure 40 (printed p.123, PDF
+// 126): READ, WRITE, CONTROL and LOCATE, not RELEASE nor COPY CONTROL
+// WORD.  The other half, a channel still transferring, cannot be met: the
+// model holds the CPU while a transfer runs (StretchCore busyXfer).
+//
+// A program that runs DISABLED must therefore give RELEASE SEOP between
+// operations: "RELEASE SEOP can be used to turn off EPGK, UK, EE, CS as well
+// as any previously set EOP bits in the control word" (printed p.121, PDF
+// 124).  Five of the project's own decks did not and were given it,
+// 2026-12-24.  MCP's bootstrap and its P1 run meet no channel busy reject.
+Bool channelBusyReject = True;
+function Bool busyRejects(Bit#(3) base, ControlWord cw) =
+  (base == 3'b000 || base == 3'b001 || base == 3'b010 || base == 3'b011)
+  && {cw.epgk, cw.uk, cw.ee, cw.eop, cw.cs} != 0;
+
 typedef struct {
   Maybe#(WordAddr) needsRead;
   Maybe#(IoXfer)   ioStart;
@@ -7262,6 +7376,11 @@ function ActionValue#(IoOutcome)
         // operated ... The instruction is not executed."  No control
         // word anywhere is touched.
         ind = setBit(ind, ind_UNRJ, 1);
+      end else if (channelBusyReject && busyRejects(base, io.readChanCW(chAddr))) begin
+        // CHANNEL BUSY REJECT: see busyRejects.  After UNRJ, because only
+        // the reject of highest priority is given (printed p.112).
+        ind = setBit(ind, ind_CBJ, 1);
+        $display("StretchCore: channel busy reject, channel %0d", chAddr);
       end else begin
         // Address Invalid (AD) for an out-of-range control-word
         // address (p.111-112) is NOT checked here, consistent with
@@ -7509,7 +7628,8 @@ function ActionValue#(IoOutcome)
             // -- EXCEPT for RELEASE SEOP, where the manual is explicit
             // that "no EOP indication is ever given at the completion
             // of a RELEASE SEOP" (p.121).
-            if (!seop) cw.eop = 1;
+            // It also turns off "any previously set EOP bits" (p.121).
+            cw.eop = seop ? 0 : 1;
             io.writeChanCW(chAddr, cw);
           end
           3'b100: // CCW (Copy Control Word): no EOP indication given
@@ -7783,7 +7903,9 @@ function ActionValue#(ExecDispatch)
     // Run on EVERY call including the ones that bail for an operand
     // read -- that call's `ind` is discarded and the resuming call
     // reaches this line again with the same `pc`.
-    if (!atIntAddr) ind = ifSignal(st, pc[18:1], ind);
+    // (In the enable state proper: `pc` is the main program's instruction,
+    // an EXECUTE's own location included, not part of p.50's exception.)
+    if (!atIntAddr && ifViolatesAfter(st, pc[18:1], st.irqEnabled())) ind = setBit(ind, ind_IF, 1);
 
     // THE SAME CLASS 1, FOR A SUBJECT INSTRUCTION'S OWN LOCATION.
     // `pc` above is the EXECUTE's location, deliberately (see
@@ -7921,8 +8043,8 @@ function ActionValue#(ExecDispatch)
           // AD (branchAddrInvalid): suppressed, so no count or refill.
           Bool adSupp = branchAdSuppressed(o, fallthrough);
           if (adSupp) ind = setBit(ind, ind_AD, 1);
-          if (ex.under && o.taken)
-            ind = setBit(ind, ind_EXE, 1);
+          if (ex.under && o.condMet)
+            ind = exeAlerts(st, branchTarget(o, fallthrough), o.alarm);
           else if (!adSupp) begin
             ind = o.ind; doIdxWrite = o.doIdxWrite;
             idxWriteReg = o.idxWriteReg; idxWriteVal = o.idxWriteVal;
@@ -7949,8 +8071,8 @@ function ActionValue#(ExecDispatch)
         // does not happen either.
         Bool adSupp = branchAdSuppressed(o, fallthrough);
         if (adSupp) ind = setBit(ind, ind_AD, 1);
-        if (ex.under && o.taken)
-          ind = setBit(ind, ind_EXE, 1);
+        if (ex.under && o.condMet)
+          ind = exeAlerts(st, branchTarget(o, fallthrough), o.alarm);
         else if (!adSupp) begin
           ind = o.ind;
           if (o.taken) begin next = branchTarget(o, fallthrough); branched = True; end
@@ -8001,8 +8123,8 @@ function ActionValue#(ExecDispatch)
           // still happens, p.52 item 4, so only the branch is skipped.
           Bool adSupp = branchAdSuppressed(o, fallthrough);
           if (adSupp) ind = setBit(ind, ind_AD, 1);
-          if (ex.under && o.taken)
-            ind = setBit(ind, ind_EXE, 1);
+          if (ex.under && o.condMet)
+            ind = exeAlerts(st, branchTarget(o, fallthrough), o.alarm);
           else begin
             case (bm.code)
               3'b000, 3'b100: begin st.setIrqEnabled(True);  enAfter = True;  end // BE, BEW
@@ -8249,7 +8371,8 @@ function ActionValue#(ExecDispatch)
               // could see a collected word, so there is no
               // "prefetchCount >= 1" branch to write.
               let sa = validValue(exSubjectAddr(st, di));
-              needsRead = tagged Valid sa[18:1];
+              if (subjectStops(st, sa, False, ind) matches tagged Valid .w) ind = w;
+              else needsRead = tagged Valid sa[18:1];
             end
             3'b011: begin // EXIC (EXECUTE INDIRECT AND COUNT), p.50
               // "Bits 0-18 of the full-word addressed by bits 0-17 of
@@ -8367,16 +8490,12 @@ function ActionValue#(ExecDispatch)
                   // (same page), so a low subject is legal there and
                   // illegal here.  The two arms must not share a guard.
                   //
-                  // NOT IMPLEMENTED, and bounded rather than guessed:
-                  // printed p.51 item (d), "If the address of the
-                  // location of the subject instruction of EXECUTE or
-                  // EXECUTE INDIRECT AND COUNT is both protected and
-                  // invalid, indicator IF will be actuated.  Indicator
-                  // AD will not be actuated as a result of this invalid
-                  // address unless the IF mask bit is zero."  EX left
-                  // the same corner open; this arm raises AD and never
-                  // IF.
+                  // (Below 32.00 nothing is monitored for IF, so p.51
+                  // item (d)'s "both protected and invalid" is only for
+                  // a location past the end of storage: subjectStops.)
                   ind = setBit(ind, ind_AD, 1);
+                else if (subjectStops(st, sa, True, ind) matches tagged Valid .w)
+                  ind = w;
                 else
                   needsRead = tagged Valid sa[18:1];
               end
@@ -8418,22 +8537,10 @@ function ActionValue#(ExecDispatch)
         BranchOutcome o = evalBranch(st, inner, ind, prefetch, prefetchCount, 0);
         if (o.needsRead matches tagged Valid .*) begin
           needsRead = o.needsRead;
-        end else if (ex.under && o.taken) begin
-          // AND A CORNER THIS DELIBERATELY DOES NOT DECIDE, labelled
-          // rather than guessed -- the same shape, and the same
-          // argument, as the one the R/RCZ arm leaves open.  Dropping
-          // `o.ind` here also drops a DF signal a COUNT, BRANCH AND
-          // REFILL inner branch may have raised on its refill address
-          // (p.32 class 3).  p.52 item 1 argues the other way: a
-          // suppression "must necessarily exclude... the actuation of
-          // those indicators, associated with the instruction, of
-          // Class S, and indicators DF and IF WHEN THEIR MASK BITS ARE
-          // ZERO".  p.45 item 18's "the subject operation was
-          // suppressed" argues this way.  No deck this project has
-          // read witnesses it and no program in the suite reaches the
-          // combination (it needs SIC + a CBR inner branch + a
-          // protected refill + running under EX), so this takes the
-          // same uniform shape as every other suppression site.
+        end else if (ex.under && o.condMet) begin
+          // (Until 2026-12-24 this dropped the refill address's DF and
+          // left the SIC address unexamined; printed p.52's example, this
+          // very instruction, actuates EXE, AD, IF and DF: exeAlerts.)
           //
           // EXE, p.49, DECIDED HERE AND NOT AT THE COMMIT POINT, and
           // the placement is the point: SIC stores "if and only if the
@@ -8445,8 +8552,13 @@ function ActionValue#(ExecDispatch)
           // than after it.  (BRANCH ON BIT is the opposite case and its
           // arm says so: there the condition cannot be known until the
           // bit word has been read, so its EXE test comes after.)
-          ind = setBit(ind, ind_EXE, 1);
-          if (branchAdSuppressed(o, fallthrough)) ind = setBit(ind, ind_AD, 1);
+          ind = exeAlerts(st, branchTarget(o, fallthrough), o.alarm);
+          // "The invalid effective SIC address [is] encountered because
+          // the condition for branching is met" (p.52).  Valid is "any
+          // available location with 19-bit address 16.0 or above" (p.42).
+          HWordAddr xha = effAddr24(st, s.addr, s.idx)[23:5];
+          if (xha < 32 || !installed(xha[18:1])) ind = setBit(ind, ind_AD, 1);
+          else if (protViolates(st, xha[18:1]))  ind = setBit(ind, ind_DS, 1);
         end else if (branchAdSuppressed(o, fallthrough)) begin
           // AD (branchAddrInvalid): the whole SIC is suppressed -- no
           // counter store (its word is not even read), no inner count
@@ -9113,7 +9225,7 @@ function ActionValue#(ExecDispatch)
           // "EX,I62B6" (condition not met -> no EXE, nothing suppressed,
           // control to the instruction after the EX).
           Bool exeHit = ex.under && wouldBranch && !noTest;
-          if (exeHit) ind = setBit(ind, ind_EXE, 1);
+          if (exeHit) ind = exeAlerts(st, tgt, ind);
           // AD (branchAddrInvalid), on the same "the machine looked and
           // the bit said branch" pair: the whole BB is suppressed, so
           // neither the branch nor the bit change happens.  Beside EXE
@@ -9483,13 +9595,14 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
     // the caller knows from having seen laBoxWaiting() first.  execute()
     // commits nothing on a bail, so a refused run has no effect.
     Bool beside = isValid(held);
+    if (!beside && isExecuteOp(di)) st.execOpBegin;
     let r <- execute(st, io, pc, len, di, pf, cnt, intIC, notSubject,
                      tagged Invalid);
     case (r) matches
       tagged NeedOperand .a &&& beside: return tagged Invalid;
       tagged NeedBox .* &&& beside: return tagged Invalid;
       tagged NeedOperand .a: begin
-        st.readWordReq(a);
+        if (identifiedOperand(di)) st.readWordReqId(a); else st.readWordReq(a);
         held <= tagged Valid HeldOp{pc: pc, len: len, di: di,
                                     intIC: intIC, ex: notSubject,
                                     exic: tagged Invalid, t0: clock};
@@ -9618,6 +9731,8 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
     // for the box.)
     Maybe#(BoxRsp)     rbox = tagged Invalid;
 
+    Bool badWord = False;   // the arriving word was uncorrectable, and identified (IJ)
+
     if (boxWait) begin
       rbox = tagged Valid (boxKind == 1 ? tagged RspDec sauDecRsp(sau.response())
                          : boxKind == 2 ? tagged RspCvt sauCvtRsp(sau.response())
@@ -9636,6 +9751,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
       // was written last clock.  Fall straight through to execute().
       subjReady <= False;
     end else begin
+      badWord = st.operandBad() && identifiedOperand(h.di);
       Word64 v <- st.readWordResp();
       Vector#(NPrefetch, Word64) pf = prefetch;
       pf[prefetchCount] = v;
@@ -9717,7 +9833,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
           stepWrite = tagged Valid tuple2(c.psAddr,
                                           { c.sa + step, c.psWord[44:0] });
           defer = True;          // ... and the write costs this clock
-          subjReady <= True;     // ... so the subject runs on the next
+          if (!badWord) subjReady <= True;     // ... so the subject runs on the next
         end
       end else if (exSubjectAddr(st, h.di) matches tagged Valid .sa) begin
         // SHAPE 3.  THE EX SUBJECT SWAP, Reference Manual printed p.49:
@@ -9729,13 +9845,9 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
         // an execution instruction is obtained."  That is a loop, not a
         // recursion, and this is the loop: the held instruction is
         // replaced, one level per clock, until it is not an EXECUTE.
-        // Depth is therefore unbounded in the model, and so is the time
-        // -- USA (p.45 indicator 17, "a LOAD VALUE EFFECTIVE, EXECUTE,
-        // or EXECUTE INDIRECT AND COUNT operation has been in progress
-        // for longer than one millisecond") is NOT implemented, so an
-        // execution chain that closes on itself spins here until the
-        // harness's step cap rather than being terminated.  Stated
-        // rather than left to be discovered.
+        // Depth is therefore unbounded in the model, but not the time:
+        // USA ends the chain after one millisecond (`stop`, below; built
+        // 2026-12-24, fidelity_plan.md A13).
         //
         // hw0 ALWAYS COMES FROM SLOT 0, never from the word that just
         // arrived: on the second visit below, `v` is the subject's SECOND
@@ -9820,9 +9932,50 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
       // SHAPE 5 -- an ordinary operand -- is the defaults, untouched.
     end
 
-    if (defer) begin
+    // >>> AN EXECUTION OPERATION SUPPRESSED BEFORE ITS SUBJECT RUNS,
+    // 2026-12-24 (fidelity_plan.md A13). <<<  Asked only where a subject
+    // has just been installed (shapes 1 and 3) or an EXIC is about to ask
+    // for one (shape 4): never on a clock that owes a pseudo-IC its step
+    // (`defer`).  The operation ends with its indicator, the
+    // instruction counter stepped past it, and every pseudo-IC already
+    // stepped left so (Ref. Manual printed p.52 item 3 and p.53 item 2b,
+    // PDF 55-56).
+    //   USA  printed p.45 item 17 (PDF 48): an EXECUTE or EXECUTE
+    //        INDIRECT AND COUNT "has been in progress for longer than one
+    //        millisecond ... The operation is terminated wherever it may
+    //        be and the program proceeds."  Only while the chain is still
+    //        looking for a subject: a subject that is not an execution
+    //        operation runs.
+    //   IF   printed p.53 examples 2 and 4 (PDF 56): "A protected effective
+    //        subject instruction address of EXECUTE INDIRECT AND COUNT
+    //        will cause the actuation of indicator IF and the suppression
+    //        of the instruction except for the stepping of the pseudo-
+    //        instruction counter that has already been stepped", when the
+    //        IF mask bit is one (printed p.45 item 21, p.51).  With the
+    //        mask zero IF comes on and the subject runs (execute()).
+    //   IJ   the arriving word was uncorrectable (identifiedOperand; Ref.
+    //        Manual printed p.44 item 2, PDF 47): the whole instruction is
+    //        a NO OPERATION, an EXIC's counter not stepped (its subject
+    //        never arrived).
+    Word64 stop = 0;
+    if (badWord) stop = setBit(stop, ind_IJ, 1);
+    else if (!defer && !boxWait) begin
+      if (rex.ifSig && maskedOn(st, ind_IF)) stop = setBit(stop, ind_IF, 1);
+      if (isExecuteOp(rdi) && clock - h.t0 >= lveLimit) stop = setBit(stop, ind_USA, 1);
+    end
+
+    if (stop != 0) begin
+      if (rex.ifSig) stop = setBit(stop, ind_IF, 1);   // an earlier level's alarm, mask zero
+      st.setIndicatorBits(st.readIndicators() | stop);
+      held <= tagged Invalid;
+      return tuple2(tagged Valid ExecDone{ next: rpc + ((rlen == Full) ? 2 : 1),
+                                           idxWrite: tagged Invalid, ioStart: tagged Invalid,
+                                           xmitStart: tagged Invalid, xmitTiming: tagged Invalid,
+                                           tailWrite: tagged Invalid, branched: False,
+                                           rowStore: tagged Invalid }, tagged Invalid);
+    end else if (defer) begin
       if (stepWrite matches tagged Valid .t) st.writeWord(tpl_1(t), tpl_2(t));
-      if (more) st.readWordReq(moreAddr);
+      if (more) st.readWordReqId(moreAddr);   // a subject's second word, or an LVE level
       held <= tagged Valid HeldOp{pc: rpc, len: rlen, di: rdi,
                                   intIC: h.intIC, ex: rex, exic: rexic,
                                   t0: h.t0};
@@ -9854,7 +10007,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
         return tuple2(tagged Invalid, tagged Invalid);
       end
       tagged NeedOperand .a: begin
-        st.readWordReq(a);
+        if (identifiedOperand(rdi)) st.readWordReqId(a); else st.readWordReq(a);
         boxWait <= False;
         // Rewritten rather than left alone: on a subject swap `rdi` and
         // `rex` are new, and on an ordinary operand arrival they are

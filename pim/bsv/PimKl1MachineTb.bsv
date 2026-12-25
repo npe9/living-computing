@@ -33,6 +33,17 @@ typedef enum { EvLimit, EvIdle, EvSStage, EvPu, EvPending, EvNpc } Ev deriving (
 Bit#(32) idleCell = 'h202;                // f4_count.IDLE_CELL, the idle goal's `execute 0, 202`
 Bit#(32) idleWord = 'h6100fffe;           // f4_count.EXEC_SELF
 Bit#(32) eventBits = 'h00980000;            // pstr bits 19 (net), 20 (packet), 23 (alarm)
+// the bench's counts: 0 cycles at the boundary (MFetch), 1 R / S not hidden
+// (MSetup), 2 E's run to its record (MRun), 3 instructions D fetched again,
+// 4 of them after pipeline_cancel, 5 flows with pipeline_cancel; F5 pipeline
+// second step: 6 R / S redone (the interlock: a register or cell it read
+// written by E after), 7 R / S begun while E ran, 8 R / S dropped (another
+// address, or its cells written), 9 cycles R / S waited on rf_lock; F5
+// pipeline third step (row 21), an eop word with no offer: 10 R / S holds no
+// bundle and D none ready, 11 R / S still working, 12 its result stale (the
+// interlock), 13 its bundle's cells written, 14 an S-stage stop, 15 the limit
+// or the idle cell, 16 R / S holds no bundle but D has one ready
+typedef 17 NBench;
 
 (* synthesize *)
 module mkPimKl1MachineTb(Empty);
@@ -40,7 +51,7 @@ module mkPimKl1MachineTb(Empty);
   PimCU cu <- mkPimCU;
   Kl1Pu pu <- mkKl1Pu(cu.dport);
   DStage ds <- mkDStage(cu);           // F5 pipeline: D fetches ahead while E runs
-  SStage ss <- mkSStage(cu, pu);        // R and S, from D's bundle, once E has ended
+  SStage ss <- mkSStage(cu, pu);        // R and S, from D's bundle, while E runs the instruction before
   Reg#(Bit#(64)) cyc <- mkReg(0);       // Bluesim cycles in MFetch / MSetup / MRun
   Reg#(Bit#(6)) ci <- mkReg(0);
 
@@ -57,8 +68,9 @@ module mkPimKl1MachineTb(Empty);
   Reg#(Bit#(16)) evUpc <- mkReg(0);
   Reg#(Bit#(3)) ei <- mkReg(0);
   Reg#(Bit#(9)) idx <- mkReg(0);
-  // F5 pipeline: the instruction boundary's counts (BenchCounts, after the PU's)
-  Vector#(8, Reg#(Bit#(64))) bc <- replicateM(mkReg(0));
+  // F5 pipeline: the instruction boundary's counts (BenchCounts, after the PU's;
+  // ref/pu/f5_machine.py PIPE_NAMES 'b_*')
+  Vector#(NBench, Reg#(Bit#(64))) bc <- replicateM(mkReg(0));
   Reg#(Bool) redirected <- mkReg(False);
   Reg#(Bit#(32)) hangCount <- mkReg(0);
   Reg#(Bit#(32)) hangCyc <- mkReg(0);
@@ -73,7 +85,7 @@ module mkPimKl1MachineTb(Empty);
     PV v = PV { k: unpack(truncate(kk)), tag: w[39:32], v: w[31:0] };
     case (w[63:56])
       0: $finish(0);
-      1: begin pu.reset; count <= 0; words <= 0; for (Integer i = 0; i < 8; i = i + 1) bc[i] <= 0; end
+      1: begin pu.reset; count <= 0; words <= 0; for (Integer i = 0; i < valueOf(NBench); i = i + 1) bc[i] <= 0; end
       2: pu.pokeR(truncate(ix), v);
       3: pu.pokeW(truncate(ix), v);
       4: pu.pokeA(truncate(ix), v);
@@ -109,12 +121,14 @@ module mkPimKl1MachineTb(Empty);
   rule loadW (st == MLoadW && cu.idle);
     st <= MScript;
   endrule
+  // (F5 pipeline second step, row 20: D is told too; it holds nothing here,
+  // since flushReq cleared it at the event before the driver wrote)
   rule snoopDev (st == MSnoop);
     let a <- pu_mem_snooped;
-    if (a[32] == 1) cu.snoop(a[31:0]); else st <= MFetch;
+    if (a[32] == 1) begin cu.snoop(a[31:0]); ds.snoop(a[31:0]); end else st <= MFetch;
   endrule
   rule flushReq (st == MFlush);
-    ds.clear; cu.flush; st <= MFlushW;
+    ds.clear; ss.abort; cu.flush; st <= MFlushW;
   endrule
   rule flushW (st == MFlushW && cu.idle);
     st <= MEvent;
@@ -123,7 +137,7 @@ module mkPimKl1MachineTb(Empty);
   rule counts (st == MCount);
     Integer nc = valueOf(NCount);
     Integer np = valueOf(NPipeCount);
-    if (ci == fromInteger(nc + np + 8)) begin pu_io_emit('h44, cyc); st <= MScript; end
+    if (ci == fromInteger(nc + np + valueOf(NBench))) begin pu_io_emit('h44, cyc); st <= MScript; end
     else begin
       pu_io_emit('h43, ci < fromInteger(nc) ? cu.count(truncate(ci))
                      : ci < fromInteger(nc + np) ? pu.count(truncate(ci - fromInteger(nc)))
@@ -151,15 +165,109 @@ module mkPimKl1MachineTb(Empty);
     ds.snoop(a);
   endrule
 
+  // F5 pipeline second step (f5_pipeline.md row 16): R and S take D's bundle
+  // while E runs (M92 p. 428: S beside E; thesis p. 125: phase 1 shared with
+  // S), unless the microcode holds rf_lock (INFERENCE: rassy's rf_lock /
+  // rf_unlock bracket proceed's argument loads, u2.md 2213-2224)
+  rule ahead (st == MRun && !ss.busy && ds.ready && !pu.rfLocked);
+    let b = ds.first; ds.deq; ss.req(b);
+    bc[7] <= bc[7] + 1;
+  endrule
+  rule lockWait (st == MRun && !ss.busy && ds.ready && pu.rfLocked);
+    bc[9] <= bc[9] + 1;
+  endrule
+
+  // F5 pipeline third step (f5_pipeline.md row 21): the set-up R / S holds
+  // offered to E each cycle, for an eop word to take in its own cycle; not
+  // when the next instruction would be the count asked for (the driver's
+  // limit) or at the idle cell (the idle test, which reads what the eop word
+  // may write): those keep the end rule.  Traced runs step a word: no offer
+  rule offerS (st == MRun && !trace);
+    Offer o = ss.offerFor(pc);
+    if (o.why == 0 && (count + 1 == limit || ss.bpc == idleCell)) o.why = 6;
+    if (o.why == 1 && ds.ready) o.why = 7;
+    pu.offer(o);
+  endrule
+  // an eop word that took no offer ends its run: the end rule's work in its
+  // own cycle (row 21; was the run rule, on the record, the cycle after)
+  rule endNow (st == MRun &&& pu.ended matches tagged Valid .e);
+    words <= words + zeroExtend(e.words);
+    if (e.cancelled) bc[5] <= bc[5] + 1;
+    if (!e.stkEmpty) event_(EvPending, 0, e.upc);
+    else if (e.r04 == pv('h26, pc + 1) || e.r04.k == KVal) begin
+      pc <= e.r04 == pv('h26, pc + 1) ? pc + 1 : e.wr4 ? e.r04.v - 1 : e.r04.v;
+      count <= count + 1;
+      pu_io_kind(zeroExtend(idx));
+      st <= MFetch;
+    end
+    else event_(EvNpc, 0, e.upc);
+  endrule
+  // why an eop word had no offer (the census; Offer.why 1-7 to counts 10-16)
+  rule eopWhy (pu.eopNoOffer matches tagged Valid .y &&& y != 0 &&& y != 15);
+    for (Integer i = 1; i <= 7; i = i + 1)        // static indices: a dynamic one conflicts with tick
+      if (y == fromInteger(i)) bc[9 + i] <= bc[9 + i] + 1;
+  endrule
+  // the eop word took it: the end rule's bookkeeping (the count, the
+  // decode entry's kind, the words, pipeline_cancel) and the next
+  // instruction's, in the same cycle; E runs on
+  rule chainEnd (st == MRun &&& pu.chained matches tagged Valid .c);
+    match {.r, .l} <- ss.resp;
+    words <= words + zeroExtend(c.words);
+    if (c.cancelled) bc[5] <= bc[5] + 1;
+    count <= count + 1;
+    pu_io_kind(zeroExtend(idx));
+    idx <= r.idx;
+    pc <= ss.bpc;
+    redirected <= False;
+  endrule
+
+  // E starts: the held set-up into E as F fetches the entry (the PU runs the
+  // flow itself, a word a cycle; traced, a step a word so that every record
+  // comes back)
+  function Action startE;
+    action
+      match {.r, .l} <- ss.resp;
+      idx <= r.idx;
+      if (r.stop != 0) event_(EvSStage, zeroExtend(r.stop), 0);
+      else begin
+        pu.sLoad(l);
+        if (trace) pu.exec(r.start, False); else pu.run(r.start);
+        st <= MRun;
+      end
+    endaction
+  endfunction
+
   // the instruction boundary: the count, the idle goal, else the next cell
   // (F5 CU: once the CU has served every request, its busy cycles left to
   // delay the next request; the idle test peeks)
   // (F5 pipeline: the idle test reads D's bundle, the cell as the I-cache
   // has it; D at pc + 1 already when the instruction ran on in sequence)
   // (fires only when it acts: waiting on D it would block D's own rules)
-  rule fetch (st == MFetch && (count == limit || ds.has(pc) || !ds.fetching(pc)));
-    Bool pending = pu.peekFlag(fSlit) == tagged Valid True && (pu.peekW('h1f).v & eventBits) != 0;
+  // (F5 pipeline second step: R / S holds the bundle for pc already, done or
+  // working: E starts at once when it is done and nothing it read was
+  // written; R / S on another address, or with its cells written, is
+  // dropped.  Three rules, so that the rule that only waits calls no method
+  // of R / S that would hold R / S's own rules back that cycle)
+  Bool pending = pu.peekFlag(fSlit) == tagged Valid True && (pu.peekW('h1f).v & eventBits) != 0;
+  Bool sHere = ss.busy && ss.bpc == pc && !ss.stale;
+  Bool idleHere = pc == idleCell && ss.bir == pv('h23, idleWord) && !pending;
+  rule fetchGo (st == MFetch && count != limit && sHere && !idleHere && ss.done && !ss.hazard);
+    redirected <= False;
+    startE;
+  endrule
+  rule fetchS (st == MFetch && count != limit && sHere && (idleHere || !ss.done || ss.hazard));
+    redirected <= False;
+    if (idleHere) event_(EvIdle, 0, 0); else st <= MSetup;
+  endrule
+  rule fetch (st == MFetch && (count == limit || !sHere && (ss.busy || ds.has(pc) || !ds.fetching(pc))));
     if (count == limit) event_(EvLimit, 0, 0);
+    else if (ss.busy) begin
+      ss.abort; bc[8] <= bc[8] + 1;
+      if (!ds.has(pc) && !ds.fetching(pc)) begin
+        ds.start(pc); redirected <= True;
+        if (pu.cancelled) bc[4] <= bc[4] + 1;
+      end
+    end
     else if (ds.has(pc)) begin
       let b = ds.first;
       if (pc == idleCell && b.ir == pv('h23, idleWord) && !pending) event_(EvIdle, 0, 0);
@@ -175,16 +283,11 @@ module mkPimKl1MachineTb(Empty);
     end
   endrule
 
-  rule setup (st == MSetup);
-    let r <- ss.resp;
-    idx <= r.idx;
-    if (r.stop != 0) event_(EvSStage, zeroExtend(r.stop), 0);
-    else begin
-      // F5 pipeline: the PU runs the flow itself (a word a cycle); traced, a
-      // step a word so that every record comes back
-      if (trace) pu.exec(r.start, False); else pu.run(r.start);
-      st <= MRun;
-    end
+  // R / S's result at the boundary; one a register or cell E wrote after R / S
+  // read it is made again (E has ended: nothing more is written)
+  rule setup (st == MSetup && ss.done);
+    if (ss.hazard) begin ss.redo; bc[6] <= bc[6] + 1; end
+    else startE;
   endrule
 
   rule run (st == MRun);

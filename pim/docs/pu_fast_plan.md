@@ -773,6 +773,12 @@ suite at the end.
   stop (I 98.3% hits, D reads 93.4%). Main memory behind it is still the C
   store. Next: the PU pipeline, D/A/R/S/E at one microinstruction a 65 ns
   cycle (owner, 2026-12-20).
+- Status (2026-12-24, F5 pipeline second step, `ref/pu/readme/f5_pipeline.md`):
+  the PU in stages since 2026-12-22 (E a microinstruction a cycle, D ahead);
+  now R and S overlap E behind an interlock on the registers and cells they
+  read (thesis p. 127's interlock flags, LKF not decoded) and rf_lock. The
+  boot to `Shell>> ` equal at every checkpoint and the stop, 2.169 Bluesim
+  cycles a microinstruction (2.456 before; 8.54 on the F5 CU alone).
 
 **F6. U5, the same method for the PSI-III.**
 - The higher-level model is `psi/`'s KL0 machine.
@@ -1853,6 +1859,18 @@ F6 fourteenth milestone (2026-12-22; `ref/psi3/README.md` "Fourteenth
     nwOBJ's output byte is HELD (23a6), its template byte INFERENCE
     (nwHVCT's S stage). chgPROC read, not run. Decisions F6-25..F6-27.
 
+F6 fifteenth milestone (2026-12-24; `ref/psi3/README.md` "Fifteenth
+    milestone"): the counted boot's 7 process switches run the held
+    chgPROC (blt 99, 4593-45bf and its calls, 5,398 held words, 279
+    distinct) from a laid process control block per context, in place of
+    `Lock.switch` (KERNEL_CHG, counted run only). Every one of 71,293 KL0
+    instructions still equals kl0.py's, 0 stores refused, same stop. The
+    PCB layout MEASURED (`kl0_chg.py --census`). Then the suspend/2
+    model's dispatcher part as OURS ESP ending in change_process/1 (blt
+    99, a new kl0.py built-in): 6 of the switches are KL0 instructions of
+    the boot (71,564 instructions of 105 kinds, all equal). The model
+    still routes the send (Python models 649).
+
 F6-25. **An OURS kernel `new` over the held new_object (and new_word)**
     (owner, 2026-12-22, "do recommended"): names and arities HELD-SOURCE
     (cil `src/cil_kl0.esp`), the operand order read from the held words
@@ -1862,6 +1880,11 @@ F6-25. **An OURS kernel `new` over the held new_object (and new_word)**
 F6-26. **Then suspend/2 and the process switch on change_process** (and
     create / initialize_process if the switch needs them), the same way
     (owner, 2026-12-22). Read only at the fourteenth milestone.
+    **Status (fifteenth milestone):** steps 1 (the PCB) and 2 (chgPROC in
+    place of `Lock.switch`) done; step 3 in part: the dispatcher is OURS
+    ESP and blt 99, the model still routes the send and refuses for a
+    process not under the supervisor (ref/psi3/README.md "Fifteenth
+    milestone", owner question 1).
 
 F6-27. **F6-11's sign stays INFERENCE**; no time spent on it (owner,
     2026-12-22).

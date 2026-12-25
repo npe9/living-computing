@@ -1261,7 +1261,10 @@ machinery is the remaining question. The behavioural coverage lives in
 `decks/ex_subject.strap`, `ex_exe.strap` and
 `ex_monitor.strap`; 1262 TEST 1B and TEST 1CC remain ENCODING
 transcriptions, because running them needs SSIP and the 64-word
-interrupt table, not because `EX` is missing.
+interrupt table, not because `EX` is missing. **TEST 1CA, 1CB, 2CA and
+2CB run since 2026-12-24** (`decks/ax5b_162_test_c_run.strap`: IBM's rows
+unchanged; the interrupt table, the landing branch, the clear-indicators
+stub and the constants are ours).
 
 **ROUTINE 1268 TEST 1 -- transcribable, and what the pen marks mean.**
 Test 2 is transcribed (see below). Test 1, the store-to-INSTRUCTION-

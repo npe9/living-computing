@@ -1617,6 +1617,12 @@ BUILTINS = {
     # HELD-SOURCE, cil src/cil_kl0.esp `new_object(_0,_1)`).  Its one
     # caller is OURS: the kernel's `new` (psi/kl0.py KERNEL_ESP)
     ('new_object', 2): ('1e', ('out', 'in')),
+    # and change_process/1, blt 99 (F6 fifteenth milestone, 2026-12-24; a
+    # new row: the name and arity HELD-SOURCE, cil src/cil_kl0.esp:100; the
+    # opcode the mnemonic table's 199 chgPROC; the operand, one integer in
+    # the first byte, read from the held words 4593-4598).  Its one caller
+    # is OURS: the kernel's dispatcher (psi/kl0.py KERNEL_CHG_ESP)
+    ('change_process', 1): ('99', ('in',)),
     # and code/2, blt 07 (CIL, 2026-12-18; a new row, INFERENCE: the
     # mnemonic table's 107 CODE?, among the type tests 100 ATOM? .. 10d
     # OBJ?; code/3 is compiled to it, ClassCompiler.goal)

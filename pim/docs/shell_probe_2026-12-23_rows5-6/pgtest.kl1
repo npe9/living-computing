@@ -1,0 +1,107 @@
+% pgtest: program management from a user program (OURS test module,
+% 2026-12-23b).  HELD protocols: e-proginfo.tex (atom_table, the atom
+% device, module_table and the module device, dynamic_link, module:
+% utilities, package:define, the library predicates compile:compile,
+% relink:package, unload:do) and e-compiler.tex (PIMOS's macros).
+:- with_macro pimos.
+:- module pgtest.
+:- public at3/1, at4/1, at1/1, at2/1, md1/1, md2/1, md3/1, md4/1, pk1/1,
+          lib1/1, lib2/1, sq/2.
+
+sq(X, Y) :- true | Y := X * X.
+
+% ---- at1(R): the atom cache, one access per call.
+at1(R) :- true |
+    atom_table:get_atom("work", A), atom_table:get_atom_name(pimos, B),
+    atom_table:intern("zz_new_atom_q", C),
+    atom_table:get_atom("zz_never_made_q", D),
+    R = [get_atom(A), get_atom_name(B), intern(C), missing(D)].
+
+% ---- at2(R): the atom device from the general request device.
+at2(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [atom(R0)], at2a(R0, R).
+% (the first version sent get_atom to the request device itself: PIMOS
+% answered illegal_message_to_PIMOS, session pg1_atomreq; e-proginfo.tex
+% "Creation" says atom(^Status) on the request device, and PIMOS answered
+% that too with illegal_message_to_PIMOS, session pg1_atomcreate; the
+% held filter takes create(^Status): server/atom/atomRfil.kl1:41)
+at2a(normal(AR, _, _), R) :- true | AR = [create(R1)], at2b(R1, R).
+otherwise.
+at2a(X, R) :- true | R = [atom_request(X)].
+at2b(normal(AD, _, _), R) :- true |
+    AD = [get_atom("work", A), get_atom_name(shell, B)],
+    R = [get_atom(A), get_atom_name(B)].
+otherwise.
+at2b(X, R) :- true | R = [atom_device(X)].
+
+% ---- md1(R): the module cache database.
+md1(R) :- true |
+    module_table:cache_table(M),
+    M = [get_default_package(A), get_super_package(work, B),
+         get_package_info(work, C), get_module(work, pgtest, D),
+         get_code(work, pgtest, sq, 2, E), get_module(work, nosuch_q, F),
+         get_all_modules(work, G)],
+    R = [default(A), super(B), info(C), module(D), code(E), missing(F),
+         all(G)].
+
+% ---- md2(R): define a package, list the packages, remove it.
+md2(R) :- true |
+    module_table:cache_table(M),
+    M = [define_package(pgpk, work, 457, A), get_all_packages(B),
+         get_super_package(pgpk, C), remove_package(pgpk, D)],
+    R = [define(A), all(B), super(C), remove(D)].
+
+% ---- md3(R): dynamic_link calls a predicate named at run time.
+md3(R) :- true |
+    module_table:dynamic_link(work::pgtest, sq, {7, Y}), R = [sq7(Y)].
+
+% ---- md4(R): module: utilities on a module and on a code.
+md4(R) :- true |
+    module_table:cache_table(M),
+    M = [get_module(work, pgtest, normal(Mod)),
+         get_code(work, pgtest, sq, 2, normal(Code))],
+    module:get_module_name(Mod, A), module:get_module_name(Mod, P, N),
+    module:get_attributes(Mod, B),
+    module:get_predicate_info(Code, C1, C2, C3, C4, C5),
+    R = [name(A), pkg(P, N), attributes(B), pred(C1, C2, C3, C4, C5)].
+
+% ---- pk1(R): package:define/4, then the module device.
+pk1(R) :- true |
+    package:define(pgpk2, work, 457, A),
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [module(R0)], pk1a(A, R0, R).
+% (create, as server/module/modRfil.kl1:41; the manual says module(^S))
+pk1a(A, normal(MR, _, _), R) :- true | MR = [create(R1)], pk1b(A, R1, R).
+otherwise.
+pk1a(A, X, R) :- true | R = [define(A), module_request(X)].
+pk1b(A, normal(MD, _, _), R) :- true |
+    MD = [get_all_packages(B), remove_package(pgpk2, C)],
+    R = [define(A), all(B), remove(C)].
+otherwise.
+pk1b(A, X, R) :- true | R = [define(A), module_device(X)].
+
+% ---- lib1(R): the compiler and the relinker called from a program.
+lib1(R) :- true |
+    shoen:raise(pimos_tag#task, get_std(out), O),
+    merge({O1, O2, O3, O4}, O),
+    compile:compile(["sq2"], O1, O2, A),
+    lib1a(A, O3, O4, R).
+lib1a(A, O3, O4, R) :- wait(A) |
+    relink:package(work, O3, O4, B), R = [compile(A), relink(B)].
+
+% ---- lib2(R): the unloader (writes a .sav file).
+lib2(R) :- true |
+    shoen:raise(pimos_tag#task, get_std(out), O),
+    merge({O1, O2}, O),
+    unload:do([work::pgtest], "pgtest", O1, O2, A), R = [unload(A)].
+
+% ---- at3(R), at4(R): the two forms tried first (sessions pg1_atomreq
+% and pg1_atomcreate): get_atom sent to the atom REQUEST device, and the
+% manual's atom(^Status) sent to it.
+at3(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [atom(normal(AR, _, _))], AR = [get_atom("work", A)], R = [A].
+at4(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [atom(normal(AR, _, _))], AR = [atom(A)], R = [A].

@@ -43,6 +43,9 @@
 !   protected combination).  Item d's AD half is not implemented, and
 !   docs/NEXT.md section 5a records it as an open rule.
 !
+! (BOTH BUILT 2026-12-24, fidelity_plan.md A13: exec_op_disabled.strap,
+! ex_subject_alerts.strap.  This paragraph is the state this deck was
+! written against.)
 ! NEITHER OF THOSE TWO "SPECIAL EXCEPTIONS" IS IMPLEMENTED, and this
 ! file does not pretend otherwise: it runs ENABLED throughout, so
 ! p.32's ordinary enable gate is satisfied and the question of what a

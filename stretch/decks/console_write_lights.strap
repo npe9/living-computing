@@ -52,16 +52,26 @@
 !
 ! INJECTIONS (OBSERVED, see the commit that added this deck): the
 ! failure set of each is recorded in tests/run_tests.sh beside the run.
+! (2026-12-24, fidelity_plan.md A13: a RELEASE SEOP was put between the
+! operations.  This deck runs disabled, so the status bits of one operation
+! stay in the control word, and printed p.118 (PDF 121) rejects the next
+! with CBJ; printed p.121 (PDF 124) gives RELEASE SEOP to turn them off.)
 
         SLC, (8)300.0
 START   BD,  $+.32                   ! disabled: no status report runs
         LVI, $1, 35                  ! the console's channel (value 35<<5)
         W,   0($1), CWA              ! three display words, two printed
+        REL(SEOP), 0($1), 0
         RD,  0($1), CWR              ! the three input words
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 15               ! 017 reserved light on
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 78               ! 116 check light on
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 127              ! 177 sound gong
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 127              ! 177 sound gong
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 14               ! 016 reserved light off
 PASS    BEW, $
         CNOP

@@ -1,0 +1,160 @@
+! REF. MANUAL p.50's TWO EXCEPTIONS: AN EXECUTION OPERATION WHILE THE
+! INTERRUPTION SYSTEM IS DISABLED, 2026-12-24 (docs/fidelity_plan.md A13
+! item 3; StretchTypes execOpExceptions, StretchCore xEnd).
+!
+! THE PAGE, printed p.50 (PDF 53): "First, address monitoring is always in
+! force during (1) EXECUTE and (2) EXECUTE INDIRECT AND COUNT, except for
+! the address of the location of the first level pseudo-instruction
+! counter.  Second, at the completion, termination, or suppression of an
+! execution operation, interruption is always permitted."  Its programming
+! note: the interruption "is caused only by the actuated indicator of
+! highest priority whose mask bit is one.  Further interruptions cannot
+! occur until either the system is enabled or another execution operation
+! is completed, terminated, or suppressed."
+!
+! The program is DISABLED from START to PASS.
+! Case 1: EX of a subject inside the protected area: IF, entry 21.
+! Case 2: EX of a load from the area: DF, entry 20.
+! Case 3: EX of a TRANSMIT into the area: DS, entry 19, nothing stored.
+! Case 4: EXIC of an EXIC whose own (second-level) counter lies in the
+!   area: DS, entry 19; the outer counter stepped, the inner not.
+! Then, no interruption: an EXIC whose FIRST-level counter lies in the area
+!   runs its subject (X8 1) and steps the counter (PSIP); an LX ($X14) and
+!   a plain load from the area, not under EX, raise no DF (SAVEI).
+! Case 5, 6: PG0 and PG1 (41, 42) masked on and set.  EX of a NOP:
+!   entry 41, with 42 still on (its saved word); X9 is then set by the
+!   program, 42 inert; a second EX: entry 42.
+! The observed injections are at the run line in tests/run_tests.sh.
+        SLC, (8)4100.0
+START   BD,  $+.32
+        LVI, $X13, PROT
+        SV,  $X13, $LB
+        LVI, $X13, ABOVE
+        SV,  $X13, $UB
+        BBZ, 3.57, $+1.0             ! signal INSIDE
+        BB1, 12.20, $+1.0
+        BB1, 12.21, $+1.0
+        LVI, $X13, TBL
+        SV,  $X13, $IA
+        LVI, $X13, SUB4
+        SVA, $X13, PSI4
+        LVI, $X2, 0.0
+! CASE 1: IF on the subject
+        LVI, $X3, C2
+        EX,  PROT
+        B,   $                       ! hang: no interruption
+C2      NOP
+! CASE 2: DF on the subject's operand
+        LVI, $X3, C3
+        EX,  SUB2
+        B,   $                       ! hang: no interruption
+C3      NOP
+! CASE 3: DS on the subject's transfer
+        LVI, $X3, C4
+        EX,  SUB3
+        B,   $                       ! hang: no interruption
+C4      NOP
+! CASE 4: DS on a second-level counter
+        LVI, $X3, C5
+        EXIC, PSI4
+        B,   $                       ! hang: no interruption
+C5      NOP
+        EXIC, PSIP                   ! first-level counter: not monitored
+        LX,  $X14, PROTD             ! not an execution operation: the next
+                                     !   instruction, not monitored
+        L(BU,64), PROTD              ! not an execution operation
+        NOP
+        TI,1, $IND, SAVEI
+        BB1, 12.41, $+1.0
+        BB1, 12.42, $+1.0
+        BB1, 11.41, $+1.0
+        BB1, 11.42, $+1.0
+        NOP
+        NOP
+! CASE 5: one interruption, the highest
+        LVI, $X3, C6
+        EX,  SUBN
+        B,   $                       ! hang: no interruption
+C6      NOP
+        LVI, $X9, 1.0                ! 42 is on and masked, and inert
+        NOP
+        NOP
+! CASE 6: and another at the next one's end
+        LVI, $X3, C7
+        EX,  SUBN
+        B,   $                       ! hang: no interruption
+C7      NOP
+        BEW, $
+!
+! THE TABLE: entry n is SIC,RET / BD,Hn, so the routine runs disabled with
+! the interrupted counter in RET.  Hn records n; COMM stores, for case k
+! (index $X2), RET, n and the whole indicator register, clears the
+! alert indicators (not 41, 42), and goes to the next case, whose address the case left in
+! $X3.  The entry's own indicator is off by then (printed p.48): each
+! saved indicator word holds the OTHERS.
+COMM    SV,  $X1, RN($X2)
+        TI,1, RET, RR($X2)
+        TI,1, $IND, RI($X2)
+        V+I, $X2, 1.0
+        BIJZ, $+.32
+        BADZ, $+.32
+        BUSAZ, $+.32
+        BEXEZ, $+.32
+        BDSZ, $+.32
+        BDFZ, $+.32
+        BIFZ, $+.32
+        B,   0.0($X3)
+H19     LVI, $X1, 19.0
+        B,   COMM
+H20     LVI, $X1, 20.0
+        B,   COMM
+H21     LVI, $X1, 21.0
+        B,   COMM
+H41     LVI, $X1, 41.0
+        B,   COMM
+H42     LVI, $X1, 42.0
+        B,   COMM
+        SLC, (8)6400.0
+RET     DD(BU,64), 0
+SAVEI   DD(BU,64), 0
+PSI4    DD(BU,64), 0
+DATA    DD(BU,64), 1
+        SLC, (8)6420.0
+RN      DRZ(BU,64), 12               ! the entry taken
+RR      DRZ(BU,64), 12               ! the counter stored
+RI      DRZ(BU,64), 12               ! the other indicators
+        SLC, (8)6500.0
+SUB2    L(BU,64), PROTD
+SUB3    TI,1, DATA, PROTD
+SUB4    EXIC, PSIQ
+SUBN    NOP
+        SLC, (8)6510.0
+SUBP    LVI, $X8, 1.0
+        SLC, (8)6600.0
+PROT    LVI, $X10, 7.0               ! must never run
+        SLC, (8)6601.0
+PROTD   DD(BU,64), 5
+PSIP    B,   SUBP                    ! bits 0-18 = SUBP
+        BEW, SUBP
+PSIQ    B,   SUBP
+        BEW, SUBP
+        SLC, (8)6610.0
+ABOVE   DD(BU,64), 0
+        SLC, (8)7000.0
+TBL     DD(BU,64), 0
+        SLC, (8)7023.0
+        SIC, RET
+        BD,  H19
+        SLC, (8)7024.0
+        SIC, RET
+        BD,  H20
+        SLC, (8)7025.0
+        SIC, RET
+        BD,  H21
+        SLC, (8)7051.0
+        SIC, RET
+        BD,  H41
+        SLC, (8)7052.0
+        SIC, RET
+        BD,  H42
+        END, START

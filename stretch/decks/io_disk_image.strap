@@ -21,15 +21,22 @@
 !
 ! CONTROL WORDS are zero placeholders patched by the generator, the
 ! mechanism io_disk.strap uses.
+! (2026-12-24, fidelity_plan.md A13: a RELEASE SEOP was put between the
+! operations.  This deck runs disabled, so the status bits of one operation
+! stay in the control word, and printed p.118 (PDF 121) rejects the next
+! with CBJ; printed p.121 (PDF 124) gives RELEASE SEOP to turn them off.)
 
 START   LVI, $1, 0         !X1 = disk channel 0, as in io_disk.strap
 
         LOC(SEOP), 0($1), 0
         RD,  0($1), CTLW0      !8 words of arc 0 -> DEST0
+        REL(SEOP), 0($1), 0
         LOC(SEOP), 0($1), 32
         RD,  0($1), CTLW1      !8 words of arc 32 -> DEST1
+        REL(SEOP), 0($1), 0
         LOC(SEOP), 0($1), 33
         RD,  0($1), CTLW2      !2 words of arc 33 -> DEST2
+        REL(SEOP), 0($1), 0
         LOC(SEOP), 0($1), 4095
         RD,  0($1), CTLW3      !2 words of arc 4095 -> DEST3
 

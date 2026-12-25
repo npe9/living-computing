@@ -560,6 +560,22 @@ def pu_lines():
                 ' E %d (read stalls %d, queue %d), D waits %d, R and S %d; I %d hits / %d misses'
                 % (pp['date'], pp['bluesim'], pp['bluesim'] / cs['words'], pp['e_cycles'], pp['read_stall'],
                    pp['queue_stall'], pp['d_wait'], pp['rs'], pp['i_hit'], pp['i_miss']))
+    p2 = getattr(FM, 'PIPE2_SEEN', None)
+    if p2:
+        out[-1] += ('; since %s R and S overlap E (f5_pipeline.md row 16: the interlock on the registers and cells'
+                    ' R / S read), equal at every checkpoint and the stop, %d Bluesim cycles (%.3f a microinstruction):'
+                    ' E %d (read stalls %d, queue %d), D waits %d, R and S not hidden %d; R / S begun while E ran %d,'
+                    ' redone by the interlock %d, dropped %d'
+                    % (p2['date'], p2['bluesim'], p2['bluesim'] / cs['words'], p2['e_cycles'], p2['read_stall'],
+                       p2['queue_stall'], p2['d_wait'], p2['rs'], p2['s_ahead'], p2['s_redo'], p2['s_drop']))
+    p3 = getattr(FM, 'PIPE3_SEEN', None)
+    if p3:
+        out[-1] += ('; since %s the instruction boundary (f5_pipeline.md row 21: the eop word fetches the next'
+                    ' entry in its own cycle when S has the set-up, else the run ends in that cycle), equal at every'
+                    ' checkpoint and the stop, %d Bluesim cycles (%.3f a microinstruction): E %d (read stalls %d,'
+                    ' queue %d), D waits %d, R and S not hidden %d; eop words that took S\'s set-up %d of %d'
+                    % (p3['date'], p3['bluesim'], p3['bluesim'] / cs['words'], p3['e_cycles'], p3['read_stall'],
+                       p3['queue_stall'], p3['d_wait'], p3['rs'], p3['chain'], p3['runs']))
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
          len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT), len(BT.INJECT),
          len(F4.INJECT))

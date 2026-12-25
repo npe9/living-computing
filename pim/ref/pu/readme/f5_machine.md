@@ -139,8 +139,9 @@ of the boot alone would not have shown them.
 - Done 2026-12-22: the CU under the PU, split-phase (`f5_cu.md`). Main
   memory behind it is still the C store.
 - Done 2026-12-22: the PU in stages, D / A / R / S / E with F, E a
-  microinstruction a cycle, D fetching ahead (`f5_pipeline.md`). R and S
-  still wait for E's end.
+  microinstruction a cycle, D fetching ahead (`f5_pipeline.md`).
+- Done 2026-12-24: R and S overlap E, with the interlock of
+  `f5_pipeline.md` row 16.
 - The devices act only at the idle goal (owner decision 39). A device on the
   machine's own network interface, answering while instructions run, would
   change the order of events and needs a new oracle.

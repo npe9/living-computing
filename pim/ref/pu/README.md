@@ -51,7 +51,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 192 | U4a: the Bluespec PU in lockstep |
 | [`readme/f5_machine.md`](readme/f5_machine.md) | 150 | F5: the machine around the Bluespec PU (the D, A and S stages in Bluespec, no tape), the segments from the checkpoints, the boot to Shell>> in Bluesim, injections, what is still Python |
-| [`readme/f5_pipeline.md`](readme/f5_pipeline.md) | 144 | F5 pipeline: the PU in stages (D / A / R / S / E with F), E a microinstruction a cycle, D fetching ahead; every timing row with its source label, the cycles and stalls over the boot, the pipeline injections, the owner's questions |
+| [`readme/f5_pipeline.md`](readme/f5_pipeline.md) | 300 | F5 pipeline: the PU in stages (D / A / R / S / E with F), E a microinstruction a cycle, D fetching ahead, R and S overlapping E, the eop word taking the next set-up; every timing row with its source label, the cycles and stalls over the boot, the pipeline injections, the owner's questions |
 | [`readme/f5_cu.md`](readme/f5_cu.md) | 167 | F5 CU: the PIM/m memory unit (1 K / 4 K direct-mapped caches) under the Bluespec PU, split-phase; its parameters and their sources, the counts over the boot, the injections |
 | [`readme/u4b.md`](readme/u4b.md) | 285 | U4b: the held WCS in place of `mkPimmExec`'s sequencer: what the hand-written stage does, the entry-run table per census kind, the state mapping, the staged swap; stage 1 (put_value / put_integer / put_atom / put_nil on the PU behind `PIMM_U4B`, `bsv/run_u4b_compare.sh`) |
 | [`readme/u3e.md`](readme/u3e.md) | 3439 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
@@ -219,7 +219,10 @@ checkpoints of `f4_ckpt.py`. Run: `../../bsv/run_pu_machine.sh`; driver
 The memory is the CU (`../../bsv/PimKl1Cu.bsv`, 2026-12-22): I- and
 D-caches over the C store, split-phase; [`readme/f5_cu.md`](readme/f5_cu.md).
 Since 2026-12-22 in stages: E runs a microinstruction a cycle (F reads the
-WCS the same cycle), D fetches ahead, R and S wait for E's end;
+WCS the same cycle), D fetches ahead; since 2026-12-24 R and S overlap E,
+behind an interlock on the registers and cells they read (row 16), and the
+eop word fetches the next instruction's entry in its own cycle when S has
+its set-up, with no end record (row 21; 2.087 cycles a microinstruction);
 [`readme/f5_pipeline.md`](readme/f5_pipeline.md).
 
 **U4b (the held WCS in place of `mkPimmExec`'s sequencer).** Stage 1 of

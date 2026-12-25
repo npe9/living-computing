@@ -1951,6 +1951,17 @@ class Machine:
         co = self.lib.build(PROCESS)
         m = self.lib.send(co, 'instance', 'suspend', 2)
         cid, p = [(c, q) for c, q in m.primaries if c == PROCESS][0]
+        if KERNEL_CHG[0]:
+            # F6 fifteenth: after the printed body, the kernel's dispatcher
+            # (KERNEL_CHG_ESP, OURS) gives the processor away by
+            # change_process/1 (blt 99); the yield after it is reached
+            # only when no other process is ready (the idle hook, the stop)
+            kc = self.kernel_code(KERNEL_CHG_CID, KERNEL_CHG_ESP)
+            d = next(q for q in kc.preds.values() if (q.name, q.arity) == ('dispatch', 0))
+            self.pc = (Syn('%s:suspend/2 + kernel dispatcher' % PROCESS,
+                           [('save', 2), ('restore', 2), ('call', cid, p.offset), ('call', KERNEL_CHG_CID, d.offset),
+                            ('yield',), ('return',)]), 0)
+            return
         self.pc = (Syn('%s:suspend/2 + dispatcher' % PROCESS,
                        [('save', 2), ('restore', 2), ('call', cid, p.offset), ('yield',), ('return',)]), 0)
 
@@ -2677,17 +2688,18 @@ class Machine:
         self.enter_pred(p)
         self.pc = (kc, p.offset)
 
-    def kernel_code(self):
-        """The kernel class (KERNEL_ESP), compiled by psi/espc.py into the
-        machine's library at its first use."""
-        if KERNEL_CID not in self.lib.templates:
+    def kernel_code(self, cid=None, text=None):
+        """The kernel class (KERNEL_ESP, or CID's TEXT), compiled by
+        psi/espc.py into the machine's library at its first use."""
+        cid, text = cid or KERNEL_CID, text or KERNEL_ESP
+        if cid not in self.lib.templates:
             import espc
-            ts, failed = espc.compile_text(KERNEL_ESP, 'simpos', path='<kl0.KERNEL_ESP>')
+            ts, failed = espc.compile_text(text, 'simpos', path='<kl0 %s>' % cid)
             if failed:
                 raise Refusal('compile', 'the kernel: %r' % (failed,))
             for t in ts:
                 self.lib.add(t)
-        return self.code(KERNEL_CID)
+        return self.code(cid)
 
     def new_object(self, q, e):
         """`slot is Q` (TM-388 p.49): :new(#Q, Obj) on its own (OURS: a
@@ -4303,6 +4315,33 @@ class Machine:
         self.x[a] = Instance(t.cid, [0] * len(self.lib.build(t.cid).instance_slots))
         self.nxt(code, off)
 
+    def op_change_process(self, code, off, a, b, c, v):
+        """blt 99, change_process(N) (F6 fifteenth milestone): the running
+        process gives the processor to the process whose context number is
+        N.  HELD-SOURCE: the name and arity (cil src/cil_kl0.esp:100, the
+        built-in wrapper table).  HELD, run (ref/psi3/kl0_chg.py): chgPROC
+        (4593) takes N from the operand, an integer no greater than [2b]
+        and not [27] (codes 1, 4, 0x16), saves the running process into its
+        control block and loads N's.  OURS: N is a context number (context.
+        esp), and the choice is kl0.py's dispatcher's (yield_processor): N
+        must be the first ready process's, else refused.  The registers
+        saved are the cell after this one's (the held PCB word 70).  Only
+        the kernel's dispatcher (KERNEL_CHG_ESP) calls it."""
+        if b or c:
+            raise Refusal('operand', '%s @%x: blt 99 %02x %02x %02x' % (code.id, off, a, b, c))
+        n = deref(self.x[a])
+        if not isinstance(n, int):
+            raise Trapped('illegal_input', 'change_process on %r' % (n,))
+        leaving = self.running_process()
+        nxt = [p for p in self.ready_processes()
+               if p is not leaving and isinstance(p, Instance) and self.get_slot(p, 'status') == ATOM_READY]
+        ctx = self.get_slot(nxt[0], 'context') if nxt else None
+        if not nxt or not isinstance(ctx, Instance) or self.get_slot(ctx, 'number') != n:
+            raise Refusal('built-in', 'change_process(%r): the dispatcher would choose %r' % (n, nxt[:1]))
+        self.nxt(code, off)
+        self.saved[id(leaving)] = (leaving, self.registers())
+        self.switch_to(nxt[0])
+
     def _str(self, t, what):
         t = deref(t)
         if not isinstance(t, Str):
@@ -5752,6 +5791,30 @@ make(Obj, Template, Names, Values) :-
     new_object(O, Template), fill(O, Names, Values), Obj = O;
 fill(_, [], []) :- !;
 fill(O, [N | Ns], [V | Vs]) :- set_slot(O, N, V), fill(O, Ns, Vs);
+end.
+"""
+
+
+# The kernel's dispatcher (F6 fifteenth milestone, 2026-12-24; OURS).  With
+# KERNEL_CHG[0] set, suspend/2's model runs the printed body, then this
+# dispatch/0: if the running process is suspended, the first process of the
+# ready queue (its elements frozen in one slot, standin/list.esp) that is
+# not it and is ready gets the processor by
+# change_process/1 (blt 99) with its context's number.  It mirrors the
+# Python dispatcher (yield_processor), which stays the oracle: blt 99
+# refuses another N.  When no process is ready, dispatch/0 does nothing and
+# the yield after it runs the idle hook or stops.  SIMPOS's dispatcher is
+# not held.  Switched on only by the counted run (ref/psi3/kl0_count.py
+# run_simpos), as KERNEL_NEW.
+KERNEL_CHG = [False]
+KERNEL_CHG_CID = 'simpos##kernel_dispatch'
+KERNEL_CHG_ESP = """class kernel_dispatch has
+local
+dispatch :- L = #process!current, L!status == suspended, Q = #process!ready_queue,
+    F = Q!elements, melt(F, Es), pick(Es, L, P), !, C = P!context, N = C!number, change_process(N);
+dispatch;
+pick([P | _], L, P) :- P \\== L, P!status == ready, !;
+pick([_ | Es], L, P) :- pick(Es, L, P);
 end.
 """
 

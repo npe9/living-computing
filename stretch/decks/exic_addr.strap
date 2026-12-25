@@ -136,17 +136,29 @@
 ! BAD, BADZ, BZXE, BB1, BBZ, BZB, B, BEW -- all implemented.
 
         SLC, (8)7000.0
+! >>> 2026-12-24 (docs/fidelity_plan.md A13): p.50's SECOND EXCEPTION. <<<
+! Ref. Manual printed p.50 (PDF 53): with the system disabled, "at the
+! completion, termination, or suppression of an execution operation,
+! interruption is always permitted", by the highest-priority masked
+! indicator; AD, EXE and DS are permanently masked on.  So an EXIC that raises AD (blocks A, B)
+! takes the interruption and the indicator is off afterwards (printed
+! p.48).  The deck used to read the indicator itself, disabled, which no
+! 7030 would have shown; its table entry now copies a one to a mark word
+! and the deck reads the mark.
 START   BD,  $+.32                 ! disabled: blocks A-C are not about
                                    !   address monitoring
 !
 ! ---- A. the counter at WORD 15 -- the highest illegal location ----
+        LVI, $X13, TBL
+        SV,  $X13, $IA             ! AD's entry is needed from here
         Z,   $X1
         LX,  $X2, PSICA            ! a well-formed counter, aimed at SUBJA
         SX,  $X2, 15.0             ! ... planted in word 15
         EXIC, 15.0                 ! THE TEST
-        BADZ, A1                   ! AD must be SET (and is cleared here)
+        BB,  MARKA.63, A1          ! AD must have interrupted
         B,   $                     ! hang: AD was not set
-A1      KV,  $X1, ZEROW
+A1      Z,   MARKA
+        KV,  $X1, ZEROW
         BZXE, $                    ! hang: the subject RAN
         LX,  $X3, 15.0
         SX,  $X3, RESA             ! word 15 must be UNCHANGED: not stepped
@@ -157,7 +169,7 @@ A1      KV,  $X1, ZEROW
         Z,   $X1
         LVI, $X0, SUBJA            ! index register 0's value addresses SUBJA
         EXIC, $X0                  ! THE CONTRAST: one word higher, legal
-        BAD, $                     ! hang: AD must NOT be set
+        BB,  MARKA.63, $           ! hang: AD must NOT be set
         SX,  $X1, RESA2            ! the subject DID run
 !
 ! ---- B. the subject at WORD 31 -- the highest illegal location ----
@@ -170,9 +182,10 @@ A1      KV,  $X1, ZEROW
         SX,  $X4, $X15             ! ... planted in index register 15
         LV,  $X5, PSICB            ! the counter BEFORE
         EXIC, PSICB
-        BADZ, B1                   ! AD must be SET
+        BB,  MARKA.63, B1          ! AD must have interrupted
         B,   $                     ! hang: AD was not set
-B1      KV,  $X1, ZEROW
+B1      Z,   MARKA
+        KV,  $X1, ZEROW
         BZXE, $                    ! hang: the subject RAN
         KV,  $X5, PSICB
         BZXE, $                    ! hang: the counter was STEPPED anyway --
@@ -184,7 +197,7 @@ B1      KV,  $X1, ZEROW
         Z,   $X6
         LV,  $X5, PSICC
         EXIC, PSICC                ! THE CONTRAST: 32.00 exactly
-        BAD, $                     ! hang: AD must NOT be set
+        BB,  MARKA.63, $           ! hang: AD must NOT be set
         SX,  $X6, RESC             ! the subject DID run
         V+I, $X5, 0.32
         KV,  $X5, PSICC
@@ -269,8 +282,13 @@ RESA2   DD(BU,64,8), 0
 RESC    DD(BU,64,8), 0
 !
 ! ---- the interruption table ---------------------------------------
+        SLC, (8)7410.0
+MARKA   DD(BU,64,8), 0             ! one after an AD interruption
+ONEA    DD(BU,64,8), 1
         SLC, (8)7500.0
 TBL     DD(BU,64,8), 0             ! entry N is at TBL + N words
+        SLC, (8)7520.0
+        TI,1, ONEA, MARKA          ! entry 16 = AD
         SLC, (8)7523.0
 DSRTN   BB1, 6.0, $+1.0            ! entry 19 = DS: record the violation in
                                    !   a word that can never signal

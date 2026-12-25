@@ -1,0 +1,257 @@
+! IBM's OWN CHECK OF p.50's TWO EXCEPTIONS, RUN ON THE MODEL: I-Box 5
+! routine 1262 TEST 1CA, 1CB (EX) and 2CA, 2CB (EXIC), 2026-12-24
+! (docs/fidelity_plan.md A13 item 3).
+!
+! The instruction rows between the marks are decks/ax5b_162_test1cab.strap's
+! and ax5b_162_test2cab.strap's, unchanged and at their printed addresses
+! (jb_ax5b PDF p.92, p.103; bit-exact against the listing by
+! tests/verify_ax5b_162_test1cab_listing.py and _test2cab_listing.py).
+! 1CA / 2CA: with OP set and the system DISABLED, "NO INT TAKEN ON EX" /
+! "ON EXIC" is the error.  1CB / 2CB: a subject outside the boundaries,
+! still disabled, must interrupt (IF) and must be NOPed.
+!
+! OURS, not IBM's: everything outside the marks -- the table (every word
+! BD,I62ITE twice, as routine 1262's constant I62K1), the landing branch,
+! the "clear indicators 0-19" stub at I60S1, the constants' values from
+! their printed descriptions, the immediate-index subject, and the halts.
+! Pass: PC at DONE.  An error leaves the PC at SERS and the failing test's
+! counter in SEN.
+! The observed injections are at the run line in tests/run_tests.sh.
+I60SX1  SYN, (8)23041.0
+I60S1   SYN, (8)22741.0
+SEN     SYN, (8)1310.0
+SERS    SYN, (8)1304.0
+I62INT  SYN, (8)24220.0
+I62ITE  SYN, (8)24320.0
+I62EX   SYN, (8)24322.0
+I62PSI  SYN, (8)24323.0
+I62SUB  SYN, (8)24324.0
+I62EXI  SYN, (8)24332.0
+I00O    SYN, (8)24503.0
+BIT57   SYN, (8)24613.0
+        SLC, (8)1304.0
+        BEW, $
+        SLC, (8)1310.0
+        DD(BU,64), 0
+        SLC, (8)22741.0
+        BADZ, $+.32
+        BOPZ, $+.32
+        BUSAZ, $+.32
+        BEXEZ, $+.32
+        BDSZ, $+.32
+        B,   I60SX1
+        SLC, (8)23041.0
+        B,   0.0                     ! the address is SIC's
+        SLC, (8)23442.40
+! ==== IBM's rows, TEST 1CA and 1CB ====
+I6218  BD,  $+.32                 ! -TEST 1C, CHK MISC CNTRLS OF EX.
+        SIC, I60SX1               ! -TEST 1CA, ENABLE AFTER EX.
+        BD,  I60S1                !   clear indicators 0-19; returns DISABLED
+        Z,   $IND
+        LVI, $X1, I62INT
+        SV,  $X1, $IA              !   point $IA at the 64-word table
+        DD(BU,32,8), (8)3740       ! -ILLEGAL OP CODE.  actuates OP in passing
+        LVI, $X1, I6219
+        SVA, $X1, I62ITE          !   plant 1CB's entry in the landing word
+        EX,  $-.32                 ! THE TEST: subject is the SVA above
+        SIC, SEN                   ! -NO INT TAKEN ON EX
+        BD,  SERS                  ! -WHEN OP SET.
+!
+! ---- TEST 1CB ----------------------------------------------------
+I6219  LX,  $X1, BIT57            ! -TEST 1CB, CHK ADR MONITOR.
+        SX,  $X1, 3.0              !   boundary control bit on
+        LVI, $X1, I62EX
+        SV,  $X1, $UB              !   upper boundary := 024322.00
+        LVI, $X1, I6220
+        SVA, $X1, I62ITE
+        Z,   $X1                   !   so a subject that ran shows up
+        TI,1,I00O,$MASK            !   FULL WORD: all settable mask bits on
+        EX,  I62EXI               ! THE TEST: subject at 024332.00, above UB
+        SIC, SEN                   ! -NO INT TAKEN WHEN EX INST
+        B,   SERS                  ! -ABOVE UB.
+I6220  LX,  $X1, $X1
+        SIC, SEN                   ! -INSTRUCTION EXECUTED ABOVE UB WAS
+        BZXVZ, SERS                ! -NOT NOPED.
+        Z,   3.0                   ! -CLR BNDS REG.
+! ==== end of IBM's rows ====
+        B,   I6271
+        SLC, (8)24000.40
+! ==== IBM's rows, TEST 2CA and 2CB ====
+I6271  BD,  $+.32                 ! -TEST 2C, CHK MISC CNTRLS OF EXIC.
+        SIC, I60SX1               ! -TEST 2CA, ENABLE AFTER EXIC.
+        BD,  I60S1                 !   clear indicators 0-19; returns DISABLED
+        LVI, $X1, I62INT
+        SV,  $X1, $IA              !   point $IA at the 64-word table
+        DD(BU,32,8), (8)3740       ! -ILLEGAL OP CODE.  actuates OP in passing
+        LVI, $X1, I6272
+        SVA, $X1, I62ITE          !   plant 2CB's entry in the landing word
+        LVI, $X1, I62SUB
+        SVA, $X1, I62PSI          !   aim the first-level pseudo-IC
+        LX,  $X1, I62EXI
+        SX,  $X1, I62SUB          !   copy a harmless subject into the slot
+        EXIC, I62PSI              ! THE TEST: interrupt at its completion
+        SIC, SEN                   ! -NO INT TAKEN ON EXIC
+        BD,  SERS                  ! -WHEN OP WAS SET.
+!
+! ---- TEST 2CB -----------------------------------------------------
+I6272  LVI, $X1, I62SUB           ! -TEST ICB, CHK ADR MONITOR.  [printed
+        SVA, $X1, I62PSI          !   with a LETTER I; see the header]
+        LX,  $X1, BIT57
+        SX,  $X1, 3.0              !   boundary control bit on
+        LVI, $X1, I62PSI-1.0       !   upper boundary := 024322.00, ONE WORD
+        SV,  $X1, $UB              !   BELOW the pseudo-IC: the carve-out test
+        LVI, $X1, I6273
+        SVA, $X1, I62ITE
+        Z,   $X1                   !   so a subject that ran shows up
+        TI,1,I00O,$MASK            !   FULL WORD: all settable mask bits on
+        EXIC, I62PSI              ! THE TEST: subject AND pseudo-IC protected
+        SIC, SEN                   ! -NO INT TAKEN WHEN
+        B,   SERS                  ! -EXIC INSTRUCT ABOVE UB.
+I6273  LX,  $X1, $X1
+        SIC, SEN                   ! -EXIC INSTRUCT ABOVE UB
+        BZXVZ, SERS                ! -WAS NOT NOPED.
+! ==== end of IBM's rows ====
+DONE    BD,  $+.32
+        BEW, $
+        SLC, (8)24220.0
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        BD,  I62ITE
+        SLC, (8)24320.0
+        B,   0.0                     ! the address is SVA's
+        SLC, (8)24323.0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        SLC, (8)24332.0
+        LVI, $X1, 1.0
+        NOP
+        SLC, (8)24503.0
+        DD(BU,64,8), (8)1777777777777777777777
+        SLC, (8)24613.0
+        DD(BU,64), 64                ! bit 57 alone
+        END, I6218
