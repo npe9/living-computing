@@ -1,0 +1,352 @@
+! fortran4_7030_num.smac -- constants to machine words, for the phases that need them
+! (PH2-1's DATA, PH1's constant pool).
+!
+! >>> A RECONSTRUCTION, 2026-12, after strap/fortran4/common.py.  IBM's compile-time
+! >>> conversion is not held; that a floating point constant is the NEAREST 48-bit
+! >>> fraction is CHOSEN there, and the arithmetic below is exact to give it. <<<
+!
+! INTW: the digits of the atom $3, a - before them or none, as p.24's fixed point
+! word: unnormalized, exponent +38, the integer in bits 12-49, the sign in 60
+INTW    LV, $5, $X3
+        V+I, $5, AT
+        LV, $2, $X5
+        V+, $2, AL($3)
+        L(BU,64), ZERO
+        ST(BU,64), NUMW
+        ST(BU,64), NUMV
+        ST(BU,64), NUMS
+        L(BU,8), 0($5)
+        KI(BU,8), (8)166
+        BZAE, INW1
+        LI(BU,1), 1
+        ST(BU,1), NUMS
+        V+, $5, C8
+INW1    KV, $5, $X2
+        BZXL, INW2
+        L(BU,48), NUMV, 3
+        +(BU,48), NUMV, 1
+        +(BU,4), .3($5)
+        ST(BU,48), NUMV
+        V+, $5, C8
+        L(BU,10), NUMV
+        KI(BU,10), 0
+        BAE, INW1
+        MERR, 85
+INW2    LI(BU,11), 38
+        ST(BU,11), NUMW
+        L(BU,38), NUMV+.10
+        ST(BU,38), NUMW+.12
+        K(BU,38), ZERO
+        BAE, RET15
+        L(BU,1), NUMS
+        ST(BU,1), NUMW+.60
+        B, 0($15)
+        CNOP
+NUMW    MCELL
+NUMV    MCELL
+NUMS    MCELL
+!
+! REALW: the text of a floating point constant, the atom $3, as p.23's normalized
+! word in NUMW.  A number of BU,24 limbs, one to a half-word from BIGB up, holds
+! the digits; it is multiplied by ten, or moved up and divided by ten, as often as
+! the exponent says; what the divisions leave over is remembered in BSTK.
+! $7 the character, $8 the end, $9 after the top limb, $10 the power of ten
+REALW   MPROC
+        LV, $7, $X3
+        V+I, $7, AT
+        LV, $8, $X7
+        V+, $8, AL($3)
+        LVI, $9, BIGB
+        LVI, $10, 0
+        LVI, $11, 0
+        L(BU,64), ZERO
+        ST(BU,64), NUMW
+        ST(BU,64), NUMS
+        ST(BU,64), BSTK
+        ST(BU,64), BSH
+        ST(BU,64), BCAR
+        L(BU,8), 0($7)
+        KI(BU,8), (8)166
+        BZAE, REA1
+        LI(BU,1), 1
+        ST(BU,1), NUMS
+        V+, $7, C8
+REA1    MBNL, $7, $X8, REA3
+        L(BU,8), 0($7)
+        KI(BU,8), (8)164
+        BZAE, REA2
+        LVI, $11, 1.0
+        V+, $7, C8
+        B, REA1
+REA2    KI(BU,8), (8)65
+        BAE, REE1
+        L(BU,4), .3($7)
+        ST(BU,8), BCAR
+        SIC, $15
+        B, BMUL
+        MSUB, $10, $X11
+        V+, $7, C8
+        B, REA1
+! E, a sign or none, digits
+REE1    V+, $7, C8
+        LVI, $11, 0
+        LVI, $12, 0
+        L(BU,8), 0($7)
+        KI(BU,8), (8)41
+        BAE, REE2
+        KI(BU,8), (8)166
+        BZAE, REE3
+        LVI, $12, 1.0
+REE2    V+, $7, C8
+REE3    MBNL, $7, $X8, REE4
+        LV, $1, $X11
+        V+, $11, $X11
+        V+, $11, $X11
+        V+, $11, $X1
+        V+, $11, $X11
+        L(BU,4), .3($7)
+        ST(BU,4), BDG+.14
+        V+, $11, BDG
+        V+, $7, C8
+        MIL, $11, 10000.0, REE3
+        MERR, 86
+REE4    MIE, $12, 0, REE5
+        MSUB, $10, $X11
+        B, REA3
+REE5    V+, $10, $X11
+! zero is all zeros
+REA3    KVI, $9, BIGB
+        BXE, REA9
+        MIH, $10, 400.0, REA86
+        KVNI, $10, 400.0
+        BXL, REA86
+        KVI, $10, 0
+        BXL, REA5
+REA4    KVI, $10, 0
+        BXE, REA7
+        LI(BU,8), 0
+        ST(BU,8), BCAR
+        SIC, $15
+        B, BMUL
+        V-I, $10, 1.0
+        B, REA4
+REA86   MERR, 86
+! a power below zero: up by enough limbs that 50 bits are left at the end, four
+! bits to each division
+REA5    LVI, $4, 0
+        LVI, $5, 72.0
+        LV, $11, $X10
+        SV, $11, BT
+        LI(BU,1), 0
+        ST(BU,1), BT+.24
+        LV, $10, BT
+        V+, $5, $X10
+        V+, $5, $X10
+        V+, $5, $X10
+        V+, $5, $X10
+REA51   V+I, $4, 1.0
+        V-I, $5, 24.0
+        KVI, $5, 0
+        BXH, REA51
+        SV, $4, BSH
+! $4 limbs, n.0; the distance is half of that
+        LV, $1, $X9
+        LV, $5, $X4
+REA52   V+I, $9, .32
+        V-I, $5, 1.0
+        KVI, $5, 0
+        BXH, REA52
+        LV, $5, $X9
+REA53   V-I, $5, .32
+        KVI, $1, BIGB
+        BZXH, REA54
+        V-I, $1, .32
+        L(BU,24), 0($1)
+        ST(BU,24), 0($5)
+        B, REA53
+REA54   KVI, $5, BIGB
+        BXL, REA6
+        LI(BU,24), 0
+        ST(BU,24), 0($5)
+        V-I, $5, .32
+        B, REA54
+REA6    KVI, $10, 0
+        BXE, REA7
+        SIC, $15
+        B, BDIV
+        V-I, $10, 1.0
+        B, REA6
+! the top four limbs together, and whether anything is below
+REA7    LV, $5, $X9
+        LVI, $4, BBUF
+        LCI, $4, 4
+REA71   V-I, $5, .32
+        L(BU,24), 0($5)
+        ST(BU,24), 0($4)
+        V+, $4, C24
+        CB, $4, REA71
+REA72   KVI, $5, BIGB
+        BZXH, REA73
+        V-I, $5, .32
+        L(BU,24), 0($5)
+        KI(BU,24), 0
+        BAE, REA72
+        LI(BU,8), 1
+        ST(BU,8), BSTK
+! the exponent, $11: 24 to a limb, less the shift, less the zeros at the top
+REA73   LVI, $11, 0
+        LVI, $5, BIGB
+REA74   KV, $5, $X9
+        BZXL, REA75
+        V+I, $5, .32
+        V+I, $11, 24.0
+        B, REA74
+REA75   LV, $5, BSH
+REA76   KVI, $5, 0
+        BXE, REA77
+        V-I, $5, 1.0
+        V-I, $11, 24.0
+        B, REA76
+REA77   LVI, $4, BBUF
+REA78   BB, 0($4), REA79
+        V+, $4, CB1
+        V-I, $11, 1.0
+        B, REA78
+REA79   L(BU,48), 0($4)
+        ST(BU,64), BF
+        BZB, .48($4), REA8
+        L(BU,47), .49($4)
+        +(BU,8), BSTK
+        KI(BU,8), 0
+        BZAE, REA7A
+        K(BU,60), ZERO
+        BZAE, REA7A
+        BZB, BF+.63, REA8
+REA7A   L(BU,64), BF
+        +(BU,8), CONE
+        ST(BU,64), BF
+        BZB, BF+.15, REA8
+        ST(BU,63), BF+.1, 1
+        V+I, $11, 1.0
+REA8    L(BU,48), BF+.16
+        ST(BU,48), NUMW+.12
+        SV, $11, BT
+        L(BU,1), BT+.24
+        ST(BU,1), NUMW+.11
+        L(BU,11), BT+.7
+        ST(BU,11), NUMW
+        L(BU,8), BT
+        KI(BU,8), 0
+        BZAE, REA86
+        L(BU,1), NUMS
+        ST(BU,1), NUMW+.60
+REA9    MRET
+!
+! BMUL: the limbs times ten and the digit in BCAR
+BMUL    LVI, $5, BIGB
+BMU1    KV, $5, $X9
+        BZXL, BMU2
+        L(BU,24), 0($5), 3
+        +(BU,24), 0($5), 1
+        +(BU,8), BCAR
+        ST(BU,24), 0($5)
+        ST(BU,8), BCAR, 24
+        V+I, $5, .32
+        B, BMU1
+BMU2    L(BU,8), BCAR
+        KI(BU,8), 0
+        BAE, RET15
+        ST(BU,24), 0($9)
+        V+I, $9, .32
+        KVI, $9, BIGE
+        BXL, RET15
+        MERR, 86
+! BDIV: the limbs divided by ten; a remainder goes to BSTK
+BDIV    LV, $5, $X9
+        LI(BU,8), 0
+        ST(BU,8), BREM
+BDI1    KVI, $5, BIGB
+        BZXH, BDI2
+        V-I, $5, .32
+        L(BU,24), 0($5)
+        +(BU,8), BREM, 24
+        ST(BU,64), BT
+        /(BU,8), CTEN
+        ST(BU,24), 0($5)
+        L(BU,64), BT
+        -(BU,24), 0($5), 3
+        -(BU,24), 0($5), 1
+        ST(BU,8), BREM
+        B, BDI1
+BDI2    L(BU,8), BREM
+        KI(BU,8), 0
+        BAE, BDI3
+        LI(BU,8), 1
+        ST(BU,8), BSTK
+BDI3    L(BU,24), -.32($9)
+        KI(BU,24), 0
+        BZAE, RET15
+        V-I, $9, .32
+        B, 0($15)
+        CNOP
+BSTK    MCELL
+BSH     MCELL
+BCAR    MCELL
+BREM    MCELL
+BT      MCELL
+BDG     MCELL
+BF      MCELL
+C24     XW, .24, 0, 0
+CB1     XW, .1, 0, 0
+CTEN    DD(BU,64), (8)0050000000000000000000
+CONE    DD(BU,64), (8)0004000000000000000000
+BBUF    DRZ(BU,64), 4
+BIGZ    DRZ(BU,64), 2
+BIGB    DR(BU,64), 80
+BIGE    SYN, $
+!
+! TEXTW: the text $3 in A8 (p.20: eight characters to a word, left justified, filled
+! with blanks) to the words from $4 up; $4 the word after them
+TEXTW   LV, $5, $X3
+        V+I, $5, AT
+        LV, $2, $X5
+        V+, $2, AL($3)
+        LV, $1, $X4
+        B, TEW2
+TEW1    KV, $5, $X2
+        BZXL, TEW9
+TEW2    L(BU,64), BLANKS
+        ST(BU,64), 0($4)
+        V+I, $4, 1.0
+TEW3    KV, $5, $X2
+        BZXL, TEW9
+        L(BU,8), 0($5)
+        ST(BU,8), TEWC+.13
+        LV, $3, TEWC
+        L(BU,8), A8TAB($3)
+        ST(BU,8)(V+I), .8($1)
+        V+, $5, C8
+        KV, $1, $X4
+        BXL, TEW3
+        B, TEW1
+TEW9    B, 0($15)
+        CNOP
+TEWC    MCELL
+BLANKS  DD(BU,64), (8)0100200401002004010020
+A8TAB   DD(BU,64), (8)0100000000000000000000
+        DD(BU,64), (8)0000000000000000000000
+        DD(BU,64), (8)0000000000000000000000
+        DD(BU,64), (8)0000000000000000000000
+        DD(BU,64), (8)0000601260545407010474
+        DD(BU,64), (8)0154000300000014200062
+        DD(BU,64), (8)0000630003200015200066
+        DD(BU,64), (8)0000670003400016200041
+        DD(BU,64), (8)0000420002140011000045
+        DD(BU,64), (8)0000460002340012000051
+        DD(BU,64), (8)0000220001140005000025
+        DD(BU,64), (8)0000260001340006000031
+        DD(BU,64), (8)0050000020000200001400
+        DD(BU,64), (8)0020000120000600003400
+        DD(BU,64), (8)0040000220007306420000
+        DD(BU,64), (8)0000000000000000000000
+!

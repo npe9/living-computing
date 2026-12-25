@@ -1,0 +1,1753 @@
+! fortran4_7030_ph3.smac -- PH3, SYNTAX (C22-6729 p.7 Fig. 1), as a 7030 program:
+! FORTRAN IV cards to statements in prefix form.
+!
+! >>> A RECONSTRUCTION, 2026-12, after strap/fortran4/syntax.py, whose output it
+! >>> must match record for record.  The language is C22-6751 Part I (May 1963),
+! >>> cited here by printed page.  Not IBM's code; none is known to survive. <<<
+!
+! Input: card images of ten IQS words, the first of them card number FCARD.  Output:
+! the records (STMT card label (OP ...)).
+!
+! A statement's characters lie one to a half-word, each as the value n.0 of its
+! IQS code, 0 after the last (0 is a blank, and blanks are gone by then).  In
+! place of an nH field stands the address of its text's atom, which is larger than
+! any character.  A part of a statement is cut off by a 0 stored over the
+! comma, = or ) that ends it.
+!
+FCARD   XW, 1.0, 0, 0
+HROOM   SYN, 0
+CNUM    MCELL
+SCARD   MCELL
+SLAB    MCELL
+STHERE  MCELL
+NCONT   MCELL
+TXTE    MCELL
+!
+PHASE   MPROC
+        LV, $3, FCARD
+        V-I, $3, 1.0
+        SV, $3, CNUM
+        MSET, STHERE, 0
+! the classes of the characters: 1 a digit, 2 a capital letter
+        LVI, $7, CLTAB
+        LCI, $7, 128
+        LVI, $3, 0
+PH0     SV, $3, 0($7)
+        V+I, $7, 1.0
+        CB, $7, PH0
+        LVI, $3, 2.0
+        LVI, $7, CLTAB+(8)55.0
+        LCI, $7, 26
+PH1     SV, $3, 0($7)
+        V+I, $7, 2.0
+        CB, $7, PH1
+        LVI, $3, 1.0
+        LVI, $7, CLTAB+(8)140.0
+        LCI, $7, 10
+PH2     SV, $3, 0($7)
+        V+I, $7, 2.0
+        CB, $7, PH2
+        LVI, $7, TXT
+        LCI, $7, 1400
+        L(BU,64), ZERO
+PH3     ST(BU,64)(V+I), 1.0($7)
+        CB, $7, PH3
+! ======== a card (p.5)
+PHC     MCALL, NXCARD
+        MIE, $3, 0, PHEND
+        LV, $7, $X3
+        LV, $3, CNUM
+        V+I, $3, 1.0
+        SV, $3, CNUM
+        L(BU,8), 0($7)
+        KI(BU,8), (8)61
+        BAE, PHC
+! blank in columns 1-72 is no card at all
+        LV, $8, $X7
+        LCI, $8, 9
+PHC1    L(BU,64)(V+I), 1.0($8)
+        K(BU,64), ZERO
+        BZAE, PHC2
+        CB, $8, PHC1
+        B, PHC
+! column 6
+PHC2    L(BU,8), .40($7)
+        KI(BU,8), 0
+        BAE, PHC5
+        KI(BU,8), (8)140
+        BAE, PHC5
+        MNZ, STHERE, PHC3
+        MMOV, CNUM, ERCARD
+        MERR, 1
+PHC3    L(BU,40), 0($7)
+        K(BU,40), ZERO
+        BAE, PHC4
+        MMOV, CNUM, ERCARD
+        MERR, 2
+PHC4    MCALL, PHTX, $X7
+        LV, $3, NCONT
+        V+I, $3, 1.0
+        SV, $3, NCONT
+        MINH, $3, 9.0, PHC
+        MMOV, CNUM, ERCARD
+        MERR, 3
+! an initial card
+PHC5    MCALL, PHST
+        MSET, STHERE, 1.0
+        MSET, NCONT, 0
+        MSET, TXTE, TXT
+        MMOV, CNUM, SCARD
+        MCALL, TXBEG
+        LV, $8, $X7
+        LCI, $8, 5
+PHC6    L(BU,8), 0($8)
+        KI(BU,8), 0
+        BAE, PHC7
+        ST(BU,8), PCH+.10
+        LV, $3, PCH
+        MCALL, TXCHR, $X3
+PHC7    V+, $8, C8
+        CB, $8, PHC6
+        MCALL, TXEND
+        SV, $3, SLAB
+        LV, $9, $X3
+        MCALL, ATTX, $X9
+        MMOV, K0, SLAB
+        MZE, SX, PHC8
+        MCALL, GNUM, SXP
+        MIE, $3, 0, PHC9
+        SV, $3, SLAB
+        LV, $5, 0($4)
+        MIE, $5, 0, PHC8
+PHC9    MMOV, CNUM, ERCARD
+        MERR, 4
+PHC8    MCALL, PHTX, $X7
+        B, PHC
+PHEND   MCALL, PHST
+        MRET
+        CNOP
+PCH     MCELL
+SXP     XW, SX, 0, 0
+!
+! ATTX: the characters of the atom $3 to the small text SX, a half-word each
+ATTX    LV, $4, $X3
+        V+, $4, AL($3)
+        LVI, $5, SX
+ATX1    KV, $3, $X4
+        BZXL, ATX2
+        L(BU,8), AT($3)
+        ST(BU,18), 0($5)
+        V+, $3, C8
+        V+I, $5, .32
+        KVI, $5, SX+20.0
+        BXL, ATX1
+ATX2    LVI, $1, 0
+        SV, $1, 0($5)
+        B, 0($15)
+        CNOP
+SX      DRZ(BU,64), 21
+!
+! PHTX: columns 7-72 of the card at $3 to the end of TXT
+PHTX    LV, $4, TXTE
+        V+, $3, C48
+        LCI, $3, 66
+PHT1    L(BU,8), 0($3)
+        ST(BU,18), 0($4)
+        V+, $3, C8
+        V+I, $4, .32
+        CB, $3, PHT1
+        SV, $4, TXTE
+        B, 0($15)
+!
+! PHST: the statement in hand, if there is one, is parsed and put out
+PHST    MPROC
+        MZE, STHERE, PHS9
+        MMOV, SCARD, ERCARD
+        MCALL, PARSE
+        LV, $7, $X3
+        MCALL, INTAT, SCARD
+        LV, $8, $X3
+        MEMIT, KSTMT, $X8, SLAB, $X7
+        MMOV, HBASE, HP
+PHS9    MRET
+!
+! ======== the whole statement
+PARSE   MPROC
+! FORMAT(...), blanks aside: the text from the ( on, blanks and all (p.12)
+        LVI, $7, TXT
+        LVI, $8, KFORMP+AT
+PAF1    MBNL, $7, TXTE, PASB
+        LV, $3, 0($7)
+        V+I, $7, .32
+        MIE, $3, 0, PAF1
+        SV, $3, PCH
+        L(BU,8), PCH+.10
+        K(BU,8), 0($8)
+        BZAE, PASB
+        V+, $8, C8
+        LV, $1, $X8
+        KV, $1, KFORME
+        BZXE, PAF1
+        V-I, $7, .32
+        LV, $8, TXTE
+PAF2    V-I, $8, .32
+        LV, $3, 0($8)
+        MIE, $3, 0, PAF2
+        MIN, $3, CHRP, PASB
+        V+I, $8, .32
+        MCALL, ATOMR, $X7, $X8
+        LV, $7, $X3
+        MLIST, $3, KFORM, $X7
+        MRET
+PASB    MCALL, SZZE
+        MCALL, PARSE1, SBP
+        MRET
+        CNOP
+SBP     XW, SB, 0, 0
+KFORME  XW, KFORMP+3.56, 0, 0
+!
+! ATOMR: the atom of the characters from $3 up to $4
+ATOMR   SV, $15, ARLK
+        LV, $5, $X3
+        LVI, $1, TXBUF
+        SV, $1, TXP
+        LV, $2, $X4
+ATR1    KV, $5, $X2
+        BZXL, ATR2
+        LV, $1, 0($5)
+        SV, $1, PCH
+        L(BU,8), PCH+.10
+        LV, $1, TXP
+        ST(BU,8)(V+I), .8($1)
+        SV, $1, TXP
+        V+I, $5, .32
+        B, ATR1
+ATR2    SIC, $15
+        B, TXEND
+        LV, $15, ARLK
+        B, 0($15)
+        CNOP
+ARLK    MCELL
+!
+! SZZE: TXT to SB, blanks out (p.5) and each nH field replaced by its atom.  An
+! nH field starts at a number that does not continue a name or a number.
+! $7 from, $8 to, $9 the last class put out (1 2 or 3: a point)
+SZZE    MPROC
+        LVI, $7, TXT
+        LVI, $8, SB
+        LVI, $9, 0
+SN1     MBNL, $7, TXTE, SN9
+        LV, $3, 0($7)
+        MIE, $3, 0, SN8
+        LV, $4, CLTAB($3)
+        MIN, $4, 1.0, SN6
+        MIN, $9, 0, SN6
+! a number: its digits, blanks between them, and an H?
+        LV, $10, $X7
+        LVI, $11, 0
+SN2     MBNL, $10, TXTE, SN4
+        LV, $3, 0($10)
+        MIE, $3, 0, SN3
+        LV, $4, CLTAB($3)
+        MIN, $4, 1.0, SN4
+        MCALL, DIGIT, $X3, $X11
+        LV, $11, $X3
+SN3     V+I, $10, .32
+        B, SN2
+SN4     MBNL, $10, TXTE, SN5
+        LV, $3, 0($10)
+        MIN, $3, CHH, SN5
+! n characters after the H: n.0 is 64 bits, a half-word is 32
+        V+I, $10, .32
+        MIE, $11, 0, SN49
+        MIH, $11, 700.0, SN49
+        LV, $12, $X10
+SN41    MBNL, $12, TXTE, SN49
+        V+I, $12, .32
+        V-I, $11, 1.0
+        MIN, $11, 0, SN41
+        MCALL, ATOMR, $X10, $X12
+        SV, $3, 0($8)
+        V+I, $8, .32
+        LV, $7, $X12
+        LVI, $9, 0
+        B, SN1
+SN49    MERR, 5
+! no H: the digits go out
+SN5     MBNL, $7, $X10, SN1
+        LV, $3, 0($7)
+        V+I, $7, .32
+        MIE, $3, 0, SN5
+        SV, $3, 0($8)
+        V+I, $8, .32
+        LVI, $9, 1.0
+        B, SN5
+SN6     SV, $3, 0($8)
+        V+I, $8, .32
+        LV, $9, CLTAB($3)
+        MIN, $3, CHPT, SN8
+        LVI, $9, 3.0
+SN8     V+I, $7, .32
+        B, SN1
+SN9     LVI, $3, 0
+        SV, $3, 0($8)
+        MRET
+!
+! DIGIT: ten times $4 and the digit $3; a number over 200000 stays there
+DIGIT   MIH, $4, 20000.0, DIG9
+        SV, $3, PCH
+        LV, $1, $X4
+        V+, $4, $X4
+        V+, $4, $X4
+        V+, $4, $X1
+        V+, $4, $X4
+        L(BU,4), PCH+.13
+        ST(BU,4), DIGW+.14
+        V+, $4, DIGW
+        MRETL, $X4
+DIG9    LVI, $3, 200000.0
+        B, 0($15)
+        CNOP
+DIGW    MCELL
+!
+! ======== the pieces of a statement
+! STW: do the characters at $3 begin with the word $4?  $3 the place after it, or 0
+STW     LV, $5, $X4
+        V+, $5, AL($4)
+STW1    KV, $4, $X5
+        BZXL, STW2
+        LV, $1, 0($3)
+        KVI, $1, 128.0
+        BZXL, STW3
+        SV, $1, PCH
+        L(BU,8), PCH+.10
+        K(BU,8), AT($4)
+        BZAE, STW3
+        V+I, $3, .32
+        V+, $4, C8
+        B, STW1
+STW3    LVI, $3, 0
+STW2    B, 0($15)
+!
+! CLASS: the class of the character $3 in $5; 0 for the end and an nH text
+CLASS   LVI, $5, 0
+        KVI, $3, 128.0
+        BZXL, CLA1
+        LV, $5, CLTAB($3)
+CLA1    B, 0($15)
+!
+! GNAME: the name at $3 as an atom, or 0; $4 the place after it
+GNAME   MPROC
+        LV, $7, $X3
+        LV, $8, $X3
+        LV, $3, 0($7)
+        MCALL, CLASS, $X3
+        MIN, $5, 2.0, GNA3
+GNA1    V+I, $8, .32
+        LV, $3, 0($8)
+        MCALL, CLASS, $X3
+        MIN, $5, 0, GNA1
+        MCALL, ATOMR, $X7, $X8
+        LV, $4, $X8
+        MRET
+GNA3    MRET, ZERO
+!
+! GNUM: the number at $3 as an atom without leading zeros, or 0; $4 after it
+GNUM    MPROC
+        LV, $7, $X3
+        LV, $8, $X3
+GNU1    LV, $3, 0($8)
+        MCALL, CLASS, $X3
+        MIN, $5, 1.0, GNU2
+        V+I, $8, .32
+        B, GNU1
+GNU2    MBE, $7, $X8, GNU4
+        LV, $9, $X8
+        V-I, $9, .32
+GNU3    MBNL, $7, $X9, GNU5
+        LV, $3, 0($7)
+        MIN, $3, CHZERO, GNU5
+        V+I, $7, .32
+        B, GNU3
+GNU5    MCALL, ATOMR, $X7, $X8
+        LV, $4, $X8
+        MRET
+GNU4    MRET, ZERO
+!
+! NAMEOK: the name $3 has at most six characters (p.5)
+NAMEOK  LV, $1, AL($3)
+        KV, $1, C48
+        BZXH, RET15
+        MERR, 8
+!
+! FNAME: the characters at $3 are one name; its atom, or 0
+FNAME   MPROC
+        MCALL, GNAME, $X3
+        MIE, $3, 0, FNA1
+        MNZ, 0($4), FNA1
+        MCALL, NAMEOK, $X3
+        MRET
+FNA1    MRET, ZERO
+! FNUM: the same for a number
+FNUM    MPROC
+        MCALL, GNUM, $X3
+        MIE, $3, 0, FNU1
+        MNZ, 0($4), FNU1
+        MRET
+FNU1    MRET, ZERO
+!
+! CLOSE: $3 is at a (; $3 becomes the place of its )
+CLOSE   LVI, $4, 0
+CLO1    LV, $1, 0($3)
+        KVI, $1, CHLP
+        BZXE, CLO2
+        V+I, $4, 1.0
+CLO2    KVI, $1, CHRP
+        BZXE, CLO3
+        V-I, $4, 1.0
+        KVI, $4, 0
+        BXE, RET15
+CLO3    V+I, $3, .32
+        KVI, $1, 0
+        BZXE, CLO1
+        MERR, 6
+!
+! TOPCH: the first character $4 outside parentheses from $3 on: its place in $3, or 0
+TOPCH   LVI, $5, 0
+TOP1    LV, $1, 0($3)
+        KVI, $1, 0
+        BXE, TOP8
+        KVI, $1, CHLP
+        BZXE, TOP2
+        V+I, $5, 1.0
+        B, TOP4
+TOP2    KVI, $1, CHRP
+        BZXE, TOP3
+        V-I, $5, 1.0
+        B, TOP4
+TOP3    KV, $1, $X4
+        BZXE, TOP4
+        KVI, $5, 0
+        BXE, TOP9
+TOP4    V+I, $3, .32
+        B, TOP1
+TOP8    LVI, $3, 0
+TOP9    B, 0($15)
+!
+! ENDP: the place of the 0 that ends the characters at $3
+ENDP    LV, $1, 0($3)
+        KVI, $1, 0
+        BXE, RET15
+        V+I, $3, .32
+        B, ENDP
+!
+! SPLIT: the characters at $3 cut at the commas outside parentheses: a list
+! of the parts' places
+SPLIT   MPROC
+        LV, $7, $X3
+        MBEG
+SPL1    MPUSH, $X7
+        MCALL, TOPCH, $X7, KKCM
+        MIE, $3, 0, SPL2
+        LVI, $1, 0
+        SV, $1, 0($3)
+        LV, $7, $X3
+        V+I, $7, .32
+        B, SPL1
+SPL2    MEND
+        MRET
+        CNOP
+KKCM    XW, CHCM, 0, 0
+KKEV    XW, CHEV, 0, 0
+!
+! ISASG: is $3 an assignment (a name, perhaps with parentheses after it, then
+! one = outside parentheses and no comma)?  $3 the place of the =, or 0
+ISASG   MPROC
+        LV, $7, $X3
+        MCALL, TOPCH, $X7, KKEV
+        MIE, $3, 0, ISA0
+        LV, $8, $X3
+        V+I, $3, .32
+        LV, $9, $X3
+        MCALL, TOPCH, $X9, KKEV
+        MIN, $3, 0, ISA0
+        MCALL, TOPCH, $X9, KKCM
+        MIN, $3, 0, ISA0
+        LV, $3, 0($7)
+        MCALL, CLASS, $X3
+        MIN, $5, 2.0, ISA0
+ISA1    V+I, $7, .32
+        LV, $3, 0($7)
+        MCALL, CLASS, $X3
+        MIN, $5, 0, ISA1
+        MBE, $7, $X8, ISA2
+        MIN, $3, CHLP, ISA0
+        LVI, $1, 0
+        SV, $1, 0($8)
+        MCALL, CLOSE, $X7
+        LVI, $1, CHEV
+        SV, $1, 0($8)
+        V+I, $3, .32
+        MBN, $3, $X8, ISA0
+ISA2    MRET, $X8
+ISA0    MRET, ZERO
+!
+! ======== tokens.  TK: 0 the end, 1 an integer, 2 a real, 3 a name, 4 an nH text,
+! 5 an operator, 6 a word between points; TV its atom; TO the atom again if it is an
+! operator, TR if it is a word between points, or 0
+TOKP    MCELL
+TK      MCELL
+TV      MCELL
+TR      MCELL
+TO      MCELL
+NEXTOK  MPROC
+        LV, $7, TOKP
+        MSET, TR, 0
+        MSET, TO, 0
+        LV, $3, 0($7)
+        MIN, $3, 0, NTA
+        MSET, TK, 0
+        MRET
+NTA     MIL, $3, 128.0, NTB
+        SV, $3, TV
+        MSET, TK, 4.0
+        V+I, $7, .32
+        B, NTX
+NTB     LV, $4, CLTAB($3)
+        MIN, $4, 2.0, NTC
+        MCALL, GNAME, $X7
+        SV, $3, TV
+        SV, $4, TOKP
+        MSET, TK, 3.0
+        MRET
+NTC     MIE, $4, 1.0, NTD
+        MIE, $3, CHPT, NTP
+! an operator: ** or one character
+        LVI, $9, KOPS
+        LCI, $9, 8
+        SV, $3, PCH
+        L(BU,8), PCH+.10
+NTC1    K(BU,8), 0($9)
+        BAE, NTC2
+        V+, $9, C8
+        CB, $9, NTC1
+        MERR, 7
+NTC2    LV, $8, $X7
+        V+I, $8, .32
+        MIN, $3, CHST, NTC3
+        LV, $4, 0($8)
+        MIN, $4, CHST, NTC3
+        V+I, $8, .32
+NTC3    MSET, TK, 5.0
+        MCALL, ATOMR, $X7, $X8
+        SV, $3, TV
+        SV, $3, TO
+        LV, $7, $X8
+        B, NTX
+! a point: a word between points, or a number .d
+NTP     V+I, $7, .32
+        MCALL, DOTWD, $X7
+        MIE, $3, 0, NTP1
+        SV, $3, TV
+        SV, $3, TR
+        MSET, TK, 6.0
+        SV, $4, TOKP
+        MRET
+NTP1    LV, $3, 0($7)
+        MCALL, CLASS, $X3
+        MIE, $5, 1.0, NTP2
+        MERR, 7
+NTP2    LV, $8, $X7
+        V-I, $7, .32
+        B, NTR
+! digits
+NTD     MCALL, SKIPD, $X7
+        LV, $8, $X3
+        LV, $3, 0($8)
+        MIN, $3, CHPT, NTI
+        LV, $3, $X8
+        V+I, $3, .32
+        MCALL, DOTWD, $X3
+        MIE, $3, 0, NTD1
+        MBE, $3, KTRUE, NTD1
+        MBN, $3, KFALS, NTI
+NTD1    V+I, $8, .32
+NTR     MCALL, SKIPD, $X8
+        LV, $8, $X3
+! E, a sign or none, digits
+        LV, $3, 0($8)
+        MIN, $3, CHE, NTR9
+        LV, $9, $X8
+        V+I, $9, .32
+        LV, $3, 0($9)
+        MIE, $3, CHPL, NTR1
+        MIN, $3, CHMI, NTR2
+NTR1    V+I, $9, .32
+NTR2    MCALL, SKIPD, $X9
+        MBE, $3, $X9, NTR9
+        LV, $8, $X3
+NTR9    MSET, TK, 2.0
+        B, NTI1
+NTI     MSET, TK, 1.0
+NTI1    MCALL, ATOMR, $X7, $X8
+        SV, $3, TV
+        LV, $7, $X8
+NTX     SV, $7, TOKP
+        MRET
+KOPS    DD(BU,64), (8)0221661022304511624043  !*-+/(),=
+!
+! SKIPD: $3 past the digits there
+SKIPD   SV, $3, PCH
+        LV, $1, 0($3)
+        KVI, $1, 128.0
+        BZXL, RET15
+        LV, $1, CLTAB($1)
+        KVI, $1, 1.0
+        BZXE, RET15
+        V+I, $3, .32
+        B, SKIPD
+!
+! DOTWD: $3 is after a point: the operator there with its closing point?  $3 its atom
+! or 0, $4 the place after it
+DOTWD   MPROC
+        MCALL, GNAME, $X3
+        MIE, $3, 0, DOT0
+        LV, $5, 0($4)
+        MIN, $5, CHPT, DOT0
+        LV, $5, AW($3)
+        MIE, $5, 0, DOT0
+        MIH, $5, 2.0, DOT0
+        V+I, $4, .32
+        MRET
+DOT0    MRET, ZERO
+!
+! ======== expressions (pp.6-7)
+! EXPR: the characters at $3, all of them, as an expression
+EXPRS   MPROC
+        SV, $3, TOKP
+        MCALL, NEXTOK
+        MCALL, EXPR
+        MZE, TK, EXS1
+        MERR, 10
+EXS1    MRET
+! p.7: arithmetic, then relations, .NOT., .AND., .OR.
+EXPR    MPROC
+        MCALL, CONJ
+        LV, $7, $X3
+EXP1    MCN, TR, KOR, EXP2
+        MCALL, NEXTOK
+        MCALL, CONJ
+        LV, $8, $X3
+        MLIST, $7, KOR, $X7, $X8
+        B, EXP1
+EXP2    MRET, $X7
+CONJ    MPROC
+        MCALL, NEGA
+        LV, $7, $X3
+CON1    MCN, TR, KAND, CON2
+        MCALL, NEXTOK
+        MCALL, NEGA
+        LV, $8, $X3
+        MLIST, $7, KAND, $X7, $X8
+        B, CON1
+CON2    MRET, $X7
+NEGA    MPROC
+        MCN, TR, KNOT, NEG1
+        MCALL, NEXTOK
+        MCALL, NEGA
+        LV, $8, $X3
+        MLIST, $3, KNOT, $X8
+        MRET
+NEG1    MCALL, ARITH
+        LV, $7, $X3
+        LV, $9, TR
+        MIE, $9, 0, NEG2
+        LV, $3, AW($9)
+        MIN, $3, 2.0, NEG2
+        MCALL, NEXTOK
+        MCALL, ARITH
+        LV, $8, $X3
+        MLIST, $7, $X9, $X7, $X8
+NEG2    MRET, $X7
+! p.6: ** first, then the unary minus, * and /, + and -; each from the left
+ARITH   MPROC
+        LVI, $3, 0
+        MCE, TO, KMI, ARI1
+        MCN, TO, KPL, ARI2
+ARI1    LV, $9, TO
+        MCALL, NEXTOK
+        LV, $3, $X9
+ARI2    MCALL, TERM, $X3
+        LV, $7, $X3
+ARI3    MCE, TO, KMI, ARI4
+        MCN, TO, KPL, ARI9
+ARI4    LV, $9, TO
+        MCALL, NEXTOK
+        MCE, TO, KMI, ARI5
+        MCE, TO, KPL, ARI5
+        MCALL, TERM, ZERO
+        LV, $8, $X3
+        MLIST, $7, $X9, $X7, $X8
+        B, ARI3
+ARI5    MERR, 11
+ARI9    MRET, $X7
+! TERM: $3 the sign before it, or 0
+TERM    MPROC
+        LV, $9, $X3
+        MCALL, POWER
+        LV, $7, $X3
+        MBN, $9, KMI, TER1
+        MLIST, $7, KNEG, $X7
+TER1    MCE, TO, KST, TER2
+        MCN, TO, KSL, TER9
+TER2    LV, $9, TO
+        MCALL, NEXTOK
+        MCALL, POWER
+        LV, $8, $X3
+        MLIST, $7, $X9, $X7, $X8
+        B, TER1
+TER9    MRET, $X7
+! p.6 NOTE: A**B**C is ((A**B)**C)
+POWER   MPROC
+        MCALL, PRIM
+        LV, $7, $X3
+POW1    MCN, TO, KPOW, POW9
+        MCALL, NEXTOK
+        MCALL, PRIM
+        LV, $8, $X3
+        MLIST, $7, KPOW, $X7, $X8
+        B, POW1
+POW9    MRET, $X7
+PRIM    MPROC
+        LV, $7, TV
+        LV, $8, TK
+        LV, $9, TR
+        MIE, $8, 0, PRI13
+        MCALL, NEXTOK
+        MIN, $8, 1.0, PRI2
+! an integer of eleven digits at most (p.5)
+        MCALL, ATTX, $X7
+        MCALL, GNUM, SXP
+        LV, $7, $X3
+        LV, $1, AL($7)
+        KV, $1, C88
+        BXH, PRI12
+        MLIST, $3, KI, $X7
+        MRET
+PRI12   MERR, 12
+PRI2    MIN, $8, 2.0, PRI3
+        MLIST, $3, KR, $X7
+        MRET
+PRI3    MIN, $8, 4.0, PRI4
+        MLIST, $3, KH, $X7
+        MRET
+PRI4    MIN, $8, 6.0, PRI5
+        LV, $3, K1
+        MBE, $9, KTRUE, PRI41
+        LV, $3, K0
+        MBN, $9, KFALS, PRI13
+PRI41   LV, $7, $X3
+        MLIST, $3, KL, $X7
+        MRET
+PRI5    MIN, $8, 3.0, PRI6
+        MCALL, NAMEOK, $X7
+        MCE, TO, KLP, PRI51
+        MRET, $X7
+PRI51   MCALL, NEXTOK
+        MBEG
+        MPUSH, KREF
+        MPUSH, $X7
+PRI52   MCALL, EXPR
+        MPUSH, $X3
+        MCN, TO, KCM, PRI53
+        MCALL, NEXTOK
+        B, PRI52
+PRI53   MCALL, RPAR
+        MEND
+        MRET
+PRI6    MBN, $7, KLP, PRI13
+        MCALL, EXPR
+        LV, $7, $X3
+        MCALL, RPAR
+        MRET, $X7
+PRI13   MERR, 13
+RPAR    MPROC
+        MCE, TO, KRP, RPA1
+        MERR, 9
+RPA1    MCALL, NEXTOK
+        MRET
+        CNOP
+C88     XW, .88, 0, 0
+!
+! ======== lists (p.10)
+! IOLIST: the characters at $3 as a list
+IOLIST  MPROC
+        LV, $7, $X3
+        MBEG
+        MZE, 0($7), IOL2
+        MCALL, SPLIT, $X7
+        MITER, $8, $X3, 0, IOL2
+IOL1    MCALL, ITEM, 0($8)
+        MPUSH, $X3
+        MNEXT, $8, IOL1
+IOL2    MEND
+        MRET
+ITEM    MPROC
+        LV, $7, $X3
+        LV, $3, 0($7)
+        MIN, $3, CHLP, ITM8
+        MCALL, CLOSE, $X7
+        MNZ, .32($3), ITM14
+        LVI, $1, 0
+        SV, $1, 0($3)
+        V+I, $7, .32
+        MCALL, SPLIT, $X7
+        LV, $7, $X3
+! is one of the parts an indexing, I=m1?
+        MITER, $8, $X7, 0, ITM14
+ITM1    MCALL, GNAME, 0($8)
+        MIE, $3, 0, ITM2
+        LV, $5, 0($4)
+        MIN, $5, CHEV, ITM2
+        LV, $9, $X3
+        LV, $10, $X4
+        V+I, $10, .32
+        LV, $11, $X10
+        MZE, 0($10), ITM2
+ITM11   LV, $3, 0($11)
+        MIE, $3, 0, ITM3
+        MCALL, CLASS, $X3
+        V+I, $11, .32
+        MIN, $5, 0, ITM11
+ITM2    MNEXT, $8, ITM1
+! parentheses with no indexing only group (p.10's K,(A(K)))
+        MBEG
+        MPUSH, KLIST
+        MITER, $8, $X7, 0, ITM14
+ITM21   MCALL, ITEM, 0($8)
+        MPUSH, $X3
+        MNEXT, $8, ITM21
+        MEND
+        MRET
+ITM14   MERR, 14
+! $8 at the part, $9 the index, $10 m1
+ITM3    LV, $12, $X8
+        MBEG
+        MPUSH, $X10
+ITM31   V+I, $8, .32
+        CB, $8, ITM32
+        B, ITM33
+ITM32   MPUSH, 0($8)
+        B, ITM31
+ITM33   MEND
+        LV, $10, $X3
+        LV, $1, 0($10)
+        KVI, $1, 2.0
+        BXL, ITM15
+        KVI, $1, 3.0
+        BXH, ITM15
+! the parts before it
+        LV, $8, $X7
+        V+I, $8, .32
+        MBEG
+        LVI, $11, 0
+ITM34   MBE, $8, $X12, ITM36
+        MCALL, ITEM, 0($8)
+        MPUSH, $X3
+        LVI, $11, 1.0
+        V+I, $8, .32
+        B, ITM34
+ITM36   MIE, $11, 0, ITM15
+        MEND
+        LV, $11, $X3
+        MCALL, LIMITS, $X10
+        LV, $10, $X3
+        MLIST, $3, KDO, $X11, $X9, E0($10), E1($10), E2($10)
+        MRET
+ITM15   MERR, 15
+ITM8    MCALL, EXPRS, $X7
+        MATM, $3, ITM9
+        MCE, E0($3), KREF, ITM9
+        MERR, 16
+ITM9    MRET
+!
+! LIMITS: m1, m2 and m3 of a DO (p.8) from a list of places: a list of three
+LIMITS  MPROC
+        MITER, $8, $X3, 0, LIM17
+        LVI, $9, 3.0
+        MBEG
+LIM1    MCALL, FNUM, 0($8)
+        MIE, $3, 0, LIM2
+        LV, $7, $X3
+        MLIST, $3, KI, $X7
+        B, LIM3
+LIM2    MCALL, FNAME, 0($8)
+        MIE, $3, 0, LIM17
+LIM3    MPUSH, $X3
+        V-I, $9, 1.0
+        MNEXT, $8, LIM1
+LIM4    MIE, $9, 0, LIM5
+        MLIST, $3, KI, K1
+        MPUSH, $X3
+        V-I, $9, 1.0
+        B, LIM4
+LIM5    MEND
+        MRET
+LIM17   MERR, 17
+! UNITOF: an input-output unit (p.13); FMTOF: a format
+UNITOF  MPROC
+        LV, $7, $X3
+        MCALL, FNUM, $X7
+        MIE, $3, 0, UNO1
+        LV, $7, $X3
+        MLIST, $3, KI, $X7
+        MRET
+UNO1    MCALL, FNAME, $X7
+        MIN, $3, 0, UNO2
+        MERR, 18
+UNO2    MRET
+FMTOF   MPROC
+        LV, $7, $X3
+        MCALL, FNUM, $X7
+        MIE, $3, 0, FMO1
+        LV, $7, $X3
+        MLIST, $3, KFMT, $X7
+        MRET
+FMO1    MCALL, FNAME, $X7
+        MIN, $3, 0, FMO2
+        MERR, 19
+FMO2    MRET
+!
+! NAMES: names between commas (at most six characters each), pushed on the list in
+! hand
+NAMES   MPROC
+        MCALL, SPLIT, $X3
+        MITER, $8, $X3, 0, NAM9
+NAM1    MCALL, FNAME, 0($8)
+        MIE, $3, 0, NAM9
+        MPUSH, $X3
+        MNEXT, $8, NAM1
+        MRET
+NAM9    MERR, 22
+!
+! DECLD: a NAME or NAME(d1,...) of DIMENSION or COMMON
+DECLD   MPROC
+        MCALL, GNAME, $X3
+        MIE, $3, 0, DEC20
+        LV, $7, $X3
+        LV, $8, $X4
+        MBEG
+        MPUSH, $X7
+        LV, $3, 0($8)
+        MIE, $3, 0, DEC5
+        MIN, $3, CHLP, DEC20
+        LVI, $10, 0
+        V+I, $8, .32
+        LV, $9, $X8
+        MCE, 0($8), KKRP, DEC20
+DEC1    LV, $3, 0($8)
+        MIE, $3, CHCM, DEC2
+        MIE, $3, CHRP, DEC2
+        MCALL, CLASS, $X3
+        MIE, $5, 0, DEC20
+        V+I, $8, .32
+        B, DEC1
+DEC2    LV, $11, $X3
+        MCALL, ATOMR, $X9, $X8
+        MPUSH, $X3
+        V+I, $10, 1.0
+        V+I, $8, .32
+        LV, $9, $X8
+        MIE, $11, CHCM, DEC1
+        MNZ, 0($8), DEC20
+        MIH, $10, 3.0, DEC21
+DEC5    MCALL, NAMEOK, $X7
+        MEND
+        MRET
+DEC20   MERR, 20
+DEC21   MERR, 21
+        CNOP
+KKRP    XW, CHRP, 0, 0
+! DECLS: declarations between commas, pushed on the list in hand; $4 not 0: each
+! must have dimensions (p.18)
+DECLS   MPROC
+        LV, $9, $X4
+        MCALL, SPLIT, $X3
+        MITER, $8, $X3, 0, DEC20
+DES1    MCALL, DECLD, 0($8)
+        MIE, $9, 0, DES2
+        LV, $1, 0($3)
+        KVI, $1, 1.0
+        BZXE, DES2
+        MERR, 26
+DES2    MPUSH, $X3
+        MNEXT, $8, DES1
+        MRET
+!
+! NUMLST: statement numbers and commas at $3 up to a ): a list of them; $4 after the )
+NUMLST  MPROC
+        LV, $7, $X3
+        MBEG
+NML1    MCALL, GNUM, $X7
+        LV, $7, $X4
+        MIE, $3, 0, NML9
+        MPUSH, $X3
+        LV, $3, 0($7)
+        V+I, $7, .32
+        MIE, $3, CHCM, NML1
+        MIN, $3, CHRP, NML9
+        MEND
+        LV, $4, $X7
+        MRET
+NML9    MERR, 28
+!
+! ======== the statement whose characters are at $3 (pp.7-21)
+PARSE1  MPROC
+        LV, $7, $X3
+        MCALL, ISASG, $X7
+        MIE, $3, 0, PA1
+        LVI, $1, 0
+        SV, $1, 0($3)
+        V+I, $3, .32
+        LV, $8, $X3
+        MCALL, EXPRS, $X7
+        LV, $7, $X3
+        MCALL, EXPRS, $X8
+        LV, $8, $X3
+        MLIST, $3, KASGN, $X7, $X8
+        MRET
+! GO TO (p.8)
+PA1     MKW, $X7, KGOTO, PA2
+        LV, $8, $X3
+        MCALL, FNUM, $X8
+        MIE, $3, 0, PA11
+        LV, $7, $X3
+        MLIST, $3, KGOTO, $X7
+        MRET
+PA11    LV, $3, 0($8)
+        MIN, $3, CHLP, PA12
+        V+I, $8, .32
+        MCALL, NUMLST, $X8
+        LV, $7, $X3
+        LV, $8, $X4
+        MCN, 0($8), KKCM, PA111
+        V+I, $8, .32
+PA111   MCALL, FNAME, $X8
+        MIE, $3, 0, PA36
+        LV, $8, $X3
+        MLIST, $3, KCGO, $X8, $X7
+        MRET
+PA12    MCALL, GNAME, $X8
+        MIE, $3, 0, PA36
+        LV, $8, $X4
+        LV, $9, $X3
+        MCALL, NAMEOK, $X9
+        LVI, $7, NIL
+        MZE, 0($8), PA13
+        MCN, 0($8), KKCM, PA36
+        MCN, .32($8), KKLP, PA36
+        V+I, $8, 1.0
+        MCALL, NUMLST, $X8
+        LV, $7, $X3
+        MNZ, 0($4), PA36
+PA13    MLIST, $3, KAGO, $X9, $X7
+        MRET
+PA36    MERR, 36
+        CNOP
+KKLP    XW, CHLP, 0, 0
+! ASSIGN n TO i
+PA2     MKW, $X7, KASGN, PA3
+        MCALL, GNUM, $X3
+        MIE, $3, 0, PA36
+        LV, $8, $X3
+        MKW, $X4, KTO, PA36
+        MCALL, FNAME, $X3
+        MIE, $3, 0, PA36
+        LV, $9, $X3
+        MLIST, $3, KASG, $X8, $X9
+        MRET
+! IF (p.8; the arithmetic IF's three numbers, App. B p.34)
+PA3     MKW, $X7, KIF, PA4
+        LV, $8, $X3
+        V-I, $8, .32
+        MCALL, CLOSE, $X8
+        LV, $9, $X3
+        LVI, $1, 0
+        SV, $1, 0($9)
+        V+I, $9, .32
+        V+I, $8, .32
+        MCALL, EXPRS, $X8
+        LV, $8, $X3
+        MCALL, GNUM, $X9
+        MIE, $3, 0, PA35
+        LV, $10, $X3
+        MCN, 0($4), KKCM, PA35
+        V+I, $4, .32
+        MCALL, GNUM, $X4
+        MIE, $3, 0, PA35
+        LV, $11, $X3
+        MCN, 0($4), KKCM, PA35
+        V+I, $4, .32
+        MCALL, FNUM, $X4
+        MIE, $3, 0, PA35
+        LV, $12, $X3
+        MLIST, $3, KAIF, $X8, $X10, $X11, $X12
+        MRET
+PA35    MCALL, PARSE1, $X9
+        LV, $9, $X3
+        LV, $1, E0($9)
+        LV, $1, AV($1)
+        KVI, $1, 0
+        BXE, PA36B
+        MERR, 23
+PA36B   MLIST, $3, KLIF, $X8, $X9
+        MRET
+! DO (p.8)
+PA4     MKW, $X7, KDO, PA5
+        MCALL, GNUM, $X3
+        MIE, $3, 0, PA5
+        LV, $8, $X3
+        MCALL, GNAME, $X4
+        MIE, $3, 0, PA5
+        LV, $9, $X3
+        LV, $10, $X4
+        MCN, 0($10), KKEV, PA5
+        V+I, $10, .32
+        MCALL, SPLIT, $X10
+        LV, $10, $X3
+        LV, $3, 0($10)
+        MIL, $3, 2.0, PA24
+        MIH, $3, 3.0, PA24
+        MCALL, NAMEOK, $X9
+        MCALL, LIMITS, $X10
+        LV, $10, $X3
+        MLIST, $3, KDO, $X8, $X9, E0($10), E1($10), E2($10)
+        MRET
+PA24    MERR, 24
+! one word: CONTINUE PAUSE STOP END RETURN
+PA5     MCALL, FNAMEL, $X7
+        MIE, $3, 0, PA6
+        LV, $8, $X3
+        LV, $1, AW($8)
+        KVI, $1, 9.0
+        BZXE, PA6
+        MLIST, $3, $X8
+        MRET
+! PRINT f,list  PUNCH  READ (p.13)
+PA6     LV, $9, KPRIN
+        MKW, $X7, KPRIN, PA61
+        B, PA63
+PA61    LV, $9, KPUNC
+        MKW, $X7, KPUNC, PA62
+        B, PA63
+PA62    LV, $9, KREAD
+        MKW, $X7, KREAD, PA7
+PA63    LV, $8, $X3
+        LV, $3, 0($8)
+        MCALL, CLASS, $X3
+        MIE, $5, 0, PA7
+        LV, $10, $X8
+        MIE, $5, 1.0, PA64
+        MCALL, GNAME, $X8
+        B, PA65
+PA64    MCALL, GNUM, $X8
+PA65    LV, $11, $X4
+        LV, $3, 0($11)
+        MIE, $3, 0, PA66
+        MIN, $3, CHCM, PA7
+        LVI, $1, 0
+        SV, $1, 0($11)
+        V+I, $11, .32
+PA66    MCALL, FMTOF, $X10
+        LV, $10, $X3
+        MCALL, IOLIST, $X11
+        LV, $11, $X3
+        MLIST, $8, KSYS
+        MLIST, $3, $X9, $X8, $X10, $X11
+        MRET
+! READ(i,n)list  WRITE
+PA7     LV, $9, KREAD
+        MKW, $X7, KREADP, PA71
+        B, PA72
+PA71    LV, $9, KWRIT
+        MKW, $X7, KWRITP, PA8
+PA72    LV, $8, $X3
+        V-I, $3, .32
+        MCALL, CLOSE, $X3
+        LV, $10, $X3
+        LVI, $1, 0
+        SV, $1, 0($10)
+        V+I, $10, .32
+        MCALL, SPLIT, $X8
+        LV, $11, $X3
+        LV, $3, 0($11)
+        MIH, $3, 2.0, PA28
+        MCALL, UNITOF, E0($11)
+        LV, $8, $X3
+        MLIST, $12, KBIN
+        MCE, 0($11), KK1, PA73
+        MCALL, FMTOF, E1($11)
+        LV, $12, $X3
+PA73    MCALL, IOLIST, $X10
+        LV, $10, $X3
+        MLIST, $3, $X9, $X8, $X12, $X10
+        MRET
+        CNOP
+KK1     XW, 1.0, 0, 0
+PA28    MERR, 28
+! REWIND BACKSPACE ENDFILE (p.14)
+PA8     LV, $9, KREWI
+        MKW, $X7, KREWI, PA81
+        B, PA83
+PA81    LV, $9, KBACK
+        MKW, $X7, KBACK, PA82
+        B, PA83
+PA82    LV, $9, KENDF
+        MKW, $X7, KENDF, PA9
+PA83    MZE, 0($3), PA9
+        LV, $8, $X3
+        LV, $10, $X3
+PA84    LV, $3, 0($10)
+        MIE, $3, 0, PA85
+        MCALL, CLASS, $X3
+        MIE, $5, 0, PA9
+        V+I, $10, .32
+        B, PA84
+PA85    MCALL, UNITOF, $X8
+        LV, $8, $X3
+        MLIST, $3, $X9, $X8
+        MRET
+! SUBROUTINE and FUNCTION (pp.16-17)
+PA9     MKW, $X7, KSUBR, PA91
+        LV, $8, $X3
+        LV, $9, KSUBR
+        LVI, $10, 0
+        B, PA95
+PA91    LV, $10, KMI
+        MKW, $X7, KFUNC, PA92
+        B, PA94
+PA92    LV, $10, KI
+        MKW, $X7, KINTF, PA921
+        B, PA94
+PA921   LV, $10, KR
+        MKW, $X7, KREAF, PA922
+        B, PA94
+PA922   LV, $10, KL
+        MKW, $X7, KLOGF, PA10
+PA94    LV, $8, $X3
+        LV, $9, KFUNC
+PA95    MCALL, NAMARG, $X8
+        MIE, $3, 0, PA10
+        LV, $8, $X3
+        LVI, $11, NIL
+        MIE, $4, 0, PA96
+        MZE, 0($4), PA96
+        MBEG
+        MCALL, NAMES, $X4
+        MEND
+        LV, $11, $X3
+PA96    MIE, $10, 0, PA97
+        MNZ, 0($11), PA961
+        MERR, 25
+PA961   MCALL, NAMEOK, $X8
+        MLIST, $3, $X9, $X10, $X8, $X11
+        MRET
+PA97    MCALL, NAMEOK, $X8
+        MLIST, $3, $X9, $X8, $X11
+        MRET
+! BLOCK DATA
+PA10    MCALL, FNAMEL, $X7
+        MBN, $3, KBLKD, PA101
+        MLIST, $3, KBLKD
+        MRET
+! CALL (p.17)
+PA101   MKW, $X7, KCALL, PA11C
+        MCALL, NAMARG, $X3
+        MIE, $3, 0, PA11C
+        LV, $8, $X3
+        LV, $9, $X4
+        MBEG
+        MIE, $9, 0, PA103
+        MZE, 0($9), PA103
+        MCALL, SPLIT, $X9
+        MITER, $9, $X3, 0, PA103
+PA102   MCALL, EXPRS, 0($9)
+        MPUSH, $X3
+        MNEXT, $9, PA102
+PA103   MCALL, NAMEOK, $X8
+        MEND
+        LV, $9, $X3
+        MLIST, $3, KCALL, $X8, $X9
+        MRET
+! COMMON (p.19): blocks between slashes, // or none for blank common
+PA11C   MKW, $X7, KCOMM, PA12D
+        LV, $8, $X3
+        MBEG
+        MPUSH, KCOMM
+        LV, $9, KBLNK
+        MCN, 0($8), KKSL, PCM2
+PCM1    MCALL, SLASHN, $X8
+        MIE, $3, 0, PA29
+        LV, $9, $X3
+        LV, $8, $X4
+! $8 the entries, $9 the name; they end at another /name/ or at the end
+PCM2    MBEG
+        MPUSH, $X9
+        MCN, 0($8), KKCM, PCM21
+        V+I, $8, .32
+        B, PCM2A
+PCM21   LV, $10, $X8
+PCM3    LV, $3, 0($10)
+        MIE, $3, 0, PCM5
+        MIN, $3, CHSL, PCM4
+        MCALL, SLASHN, $X10
+        MIN, $3, 0, PCM5
+PCM4    V+I, $10, .32
+        B, PCM3
+PCM2A   MCN, 0($8), KKCM, PCM21
+        V+I, $8, .32
+        B, PCM2A
+! the entries less the commas at their end
+PCM5    LV, $11, 0($10)
+        LV, $12, $X10
+        LVI, $1, 0
+        SV, $1, 0($10)
+PCM6    MBNH, $12, $X8, PCM7
+        V-I, $12, .32
+        MCN, 0($12), KKCM, PCM7
+        LVI, $1, 0
+        SV, $1, 0($12)
+        B, PCM6
+PCM7    MCALL, DECLS, $X8, ZERO
+        SV, $11, 0($10)
+        LV, $8, $X10
+        MEND
+        MPUSH, $X3
+        MIN, $11, 0, PCM1
+        MEND
+        MRET
+PA29    MERR, 29
+        CNOP
+KKSL    XW, CHSL, 0, 0
+! DIMENSION (p.18)
+PA12D   MKW, $X7, KDIME, PA13E
+        LV, $8, $X3
+        MBEG
+        MPUSH, KDIME
+        MCALL, DECLS, $X8, KK1
+        MEND
+        MRET
+! EQUIVALENCE (pp.18-19)
+PA13E   MKW, $X7, KEVIV, PA14
+        LV, $8, $X3
+        MBEG
+        MPUSH, KEVIV
+        MCALL, SPLIT, $X8
+        MITER, $8, $X3, 0, PA30
+PEV1    MCALL, EVSET, 0($8)
+        MPUSH, $X3
+        MNEXT, $8, PEV1
+        MEND
+        MRET
+PA30    MERR, 30
+! EXTERNAL (p.17)
+PA14    MKW, $X7, KEXTE, PA15
+        LV, $8, $X3
+        MBEG
+        MPUSH, KEXTE
+        MCALL, NAMES, $X8
+        MEND
+        MRET
+! FREQUENCY (p.20): read, and nothing more
+PA15    MKW, $X7, KFREV, PA16
+        MCALL, SPLIT, $X3
+        MITER, $8, $X3, 0, PA27
+PFR1    MCALL, GNUM, 0($8)
+        MIE, $3, 0, PA27
+        MCN, 0($4), KKLP, PA27
+        V+I, $4, .32
+        MCE, 0($4), KKRP, PA27
+PFR2    LV, $3, 0($4)
+        V+I, $4, .32
+        MIE, $3, CHCM, PFR2
+        MIE, $3, CHRP, PFR3
+        MCALL, CLASS, $X3
+        MIE, $5, 1.0, PFR2
+PA27    MERR, 27
+PFR3    MNZ, 0($4), PA27
+        MNEXT, $8, PFR1
+        MLIST, $3, KFREV
+        MRET
+! INTEGER REAL LOGICAL (p.18)
+PA16    LV, $9, KI
+        MKW, $X7, KINTE, PA161
+        B, PA163
+PA161   LV, $9, KR
+        MKW, $X7, KREAL, PA162
+        B, PA163
+PA162   LV, $9, KL
+        MKW, $X7, KLOGI, PA17
+PA163   LV, $8, $X3
+        MBEG
+        MPUSH, KTYPE
+        MPUSH, $X9
+        MCALL, NAMES, $X8
+        MEND
+        MRET
+! DATA (p.20)
+PA17    MKW, $X7, KDATA, PA28
+        MCALL, DATAS, $X3
+        MRET
+!
+! FNAMEL: the characters at $3 are one name of any length: its atom, or 0
+FNAMEL  MPROC
+        MCALL, GNAME, $X3
+        MIE, $3, 0, FNL1
+        MNZ, 0($4), FNL1
+        MRET
+FNL1    MRET, ZERO
+! NAMARG: NAME or NAME(...), nothing after: the name, $4 the place after the (, the )
+! cut off, or 0 with no parentheses; $3 0 if it is neither
+NAMARG  MPROC
+        MCALL, GNAME, $X3
+        MIE, $3, 0, FNL1
+        LV, $7, $X3
+        LV, $8, $X4
+        LVI, $4, 0
+        MZE, 0($8), NAR1
+        MCN, 0($8), KKLP, FNL1
+        MCALL, ENDP, $X8
+        V-I, $3, .32
+        MBE, $3, $X8, FNL1
+        MCN, 0($3), KKRP, FNL1
+        LVI, $1, 0
+        SV, $1, 0($3)
+        LV, $4, $X8
+        V+I, $4, .32
+NAR1    MRET, $X7
+!
+! SLASHN: is there a /name/ at $3?  $3 the name's atom (// for none), $4 after it; or 0
+SLASHN  MPROC
+        LV, $7, $X3
+        V+I, $7, .32
+        LV, $8, $X7
+SLA1    LV, $3, 0($8)
+        MIE, $3, CHSL, SLA2
+        MCALL, CLASS, $X3
+        MIE, $5, 0, FNL1
+        V+I, $8, .32
+        B, SLA1
+SLA2    LV, $3, KBLNK
+        MBE, $8, $X7, SLA3
+        MCALL, ATOMR, $X7, $X8
+SLA3    LV, $4, $X8
+        V+I, $4, .32
+        MRET
+!
+! EVSET: one set of an EQUIVALENCE, (A,B(1),C(2,3))
+EVSET   MPROC
+        LV, $7, $X3
+        MCN, 0($7), KKLP, PA30
+        MCALL, ENDP, $X7
+        V-I, $3, .32
+        MCN, 0($3), KKRP, PA30
+        LVI, $1, 0
+        SV, $1, 0($3)
+        V+I, $7, .32
+        MCALL, SPLIT, $X7
+        LV, $7, $X3
+        MBEG
+        MITER, $8, $X7, 0, PA30
+EVS1    MCALL, GNAME, 0($8)
+        MIE, $3, 0, EVS31
+        LV, $9, $X3
+        LV, $10, $X4
+        MBEG
+        MPUSH, $X9
+        MZE, 0($10), EVS3
+        MCN, 0($10), KKLP, EVS31
+EVS2    V+I, $10, .32
+        MCALL, SKIPD, $X10
+        MBE, $3, $X10, EVS31
+        LV, $11, $X3
+        MCALL, ATOMR, $X10, $X11
+        MPUSH, $X3
+        LV, $10, $X11
+        MCE, 0($10), KKCM, EVS2
+        MCN, 0($10), KKRP, EVS31
+        MNZ, .32($10), EVS31
+EVS3    MCALL, NAMEOK, $X9
+        MEND
+        MPUSH, $X3
+        MNEXT, $8, EVS1
+        MEND
+        MCN, 0($3), KK1, EVS4
+        MERR, 32
+EVS4    MRET
+EVS31   MERR, 31
+!
+! DATAS (p.20): List (d1,d2/k/d3,...), List (...).  A name's parentheses are a
+! subscript only when other parentheses follow them.
+DATAS   MPROC
+        LV, $7, $X3
+        MBEG
+        MPUSH, KDATA
+        MZE, 0($7), DAT9
+DAT1    MBEG
+! the list
+DAT2    LV, $3, 0($7)
+        MIN, $3, CHLP, DAT3
+        MCALL, CLOSE, $X7
+        V+I, $3, .32
+        LV, $8, $X3
+        LV, $9, 0($8)
+        LVI, $1, 0
+        SV, $1, 0($8)
+        MCALL, ITEM, $X7
+        SV, $9, 0($8)
+        B, DAT5
+DAT3    MCALL, GNAME, $X7
+        MIE, $3, 0, DAT33
+        LV, $10, $X3
+        LV, $8, $X4
+        MCN, 0($8), KKLP, DAT4
+        MCALL, CLOSE, $X8
+        V+I, $3, .32
+        MCN, 0($3), KKLP, DAT4
+        LV, $8, $X3
+        LV, $9, 0($8)
+        LVI, $1, 0
+        SV, $1, 0($8)
+        MCALL, EXPRS, $X7
+        SV, $9, 0($8)
+        B, DAT5
+DAT4    MCALL, NAMEOK, $X10
+DAT5    LV, $7, $X8
+        MPUSH, $X3
+        LV, $3, 0($7)
+        MIN, $3, CHCM, DAT6
+        V+I, $7, .32
+        B, DAT2
+DAT6    MIN, $3, CHLP, DAT34
+        MEND
+        LV, $9, $X3
+! its data
+        MCALL, CLOSE, $X7
+        LV, $8, $X3
+        LVI, $1, 0
+        SV, $1, 0($8)
+        V+I, $7, .32
+        MCALL, VALUES, $X7
+        LV, $10, $X3
+        MLIST, $3, $X9, $X10
+        MPUSH, $X3
+        LV, $7, $X8
+        V+I, $7, .32
+        LV, $3, 0($7)
+        MIE, $3, 0, DAT9
+        V+I, $7, .32
+        MIN, $3, CHCM, DAT33
+        MNZ, 0($7), DAT1
+DAT9    MEND
+        MRET
+DAT33   MERR, 33
+DAT34   MERR, 34
+! VALUES: the literals, each ((k) type text); d/k/ is d,/k/
+VALUES  MPROC
+        LV, $7, $X3
+        LVI, $8, VTXT
+        LV, $9, 0($7)
+        LVI, $10, CHCM
+VAL1    LV, $3, 0($7)
+        SV, $3, 0($8)
+        MIE, $3, 0, VAL3
+        MIN, $3, CHSL, VAL2
+        MIE, $9, CHSL, VAL2
+        MIE, $10, CHCM, VAL2
+        MCALL, REPCNT, $X7
+        MIE, $3, 0, VAL20
+        LVI, $3, CHCM
+        SV, $3, 0($8)
+        V+I, $8, .32
+! the whole /k/ is copied, so that its second slash starts nothing
+VAL12   LV, $3, 0($7)
+        SV, $3, 0($8)
+        V+I, $7, .32
+        V+I, $8, .32
+        MBL, $7, $X4, VAL12
+        LVI, $10, CHSL
+        B, VAL1
+VAL20   LVI, $3, CHSL
+VAL2    LV, $10, $X3
+        V+I, $7, .32
+        V+I, $8, .32
+        MIL, $8, VTXTE, VAL1
+        MERR, 33
+VAL3    LVI, $7, VTXT
+VAL4    MCN, 0($7), KKCM, VAL5
+        V+I, $7, .32
+        B, VAL4
+VAL5    MCALL, SPLIT, $X7
+        MITER, $8, $X3, 0, VAL35
+        MBEG
+VAL6    LV, $7, 0($8)
+        LV, $9, K1
+        MCN, 0($7), KKSL, VAL7
+        MCALL, REPCNT, $X7
+        MIE, $3, 0, VAL7
+        LV, $9, $X3
+        LV, $7, $X4
+VAL7    MCALL, EXPRS, $X7
+        LV, $7, $X3
+        MATM, $7, VAL35
+        LVI, $11, 0
+        MCN, E0($7), KNEG, VAL8
+        LV, $7, E1($7)
+        MATM, $7, VAL35
+        LVI, $11, 1.0
+VAL8    LV, $10, E0($7)
+        LV, $1, AV($10)
+        KVI, $1, 2.0
+        BXL, VAL35
+        MIE, $11, 0, VAL9
+        KVI, $1, 3.0
+        BZXE, VAL35
+        MCALL, TXBEG
+        MCALL, TXATM, KMI
+        MCALL, TXATM, E1($7)
+        MCALL, TXEND
+        SV, $3, E1($7)
+VAL9    LV, $12, E1($7)
+        MLIST, $3, $X9, $X10, $X12
+        MPUSH, $X3
+        MNEXT, $8, VAL6
+        MEND
+        MRET
+VAL35   MERR, 35
+! REPCNT: /k/ at $3?  $3 k's atom or 0, $4 the place after it
+REPCNT  MPROC
+        V+I, $3, .32
+        MCALL, GNUM, $X3
+        MIE, $3, 0, FNL1
+        MCN, 0($4), KKSL, FNL1
+        V+I, $4, .32
+        MRET
+!
+! ======== the words this phase knows.  Value: 1.0 on a statement a logical IF
+! may not hold (p.8), 2.0 and 3.0 on the types of a literal; the second value: 1.0
+! a word between points, 2.0 a relation, 9.0 a statement of one word
+        CNOP
+ATOMB   SYN, $
+KSTMT   MATOM, STMT
+KFORM   MATOM, FORMAT, 1.0
+KFORMP  XW, KFORMP, 0, 0
+        XW, 0, 0, 0
+        XW, 0, 0, 0
+        DD(BU,64), (8)0335112364245524622400  !FORMAT(
+        XW, 0, 0, 0
+KASGN   MATOM, ASSIGN
+KASG    MATOM, ASG
+KGOTO   MATOM, GOTO
+KCGO    MATOM, CGOTO
+KAGO    MATOM, AGOTO
+KTO     MATOM, TO
+KIF     XW, KIF, 0, 0
+        XW, 0, 0, 0
+        XW, 0, 0, 0
+        DD(BU,64), (8)0364671120000000000000  !IF(
+        XW, 0, 0, 0
+KAIF    MATOM, AIF, 1.0
+KLIF    MATOM, LIF, 1.0
+KDO     MATOM, DO, 1.0
+KCONT   MATOM, CONTINUE, 0, 9
+KPAUS   MATOM, PAUSE, 0, 9
+KSTOP   MATOM, STOP, 0, 9
+KEND    MATOM, END, 1.0, 9
+KRETU   MATOM, RETURN, 0, 9
+KPRIN   MATOM, PRINT
+KPUNC   MATOM, PUNCH
+KREAD   MATOM, READ
+KWRIT   MATOM, WRITE
+KREADP  XW, KREADP, 0, 0
+        XW, 0, 0, 0
+        XW, 0, 0, 0
+        DD(BU,64), (8)0474651323144500000000  !READ(
+        XW, 0, 0, 0
+KWRITP  XW, KWRITP, 0, 0
+        XW, 0, 0, 0
+        XW, 0, 0, 0
+        DD(BU,64), (8)0545171725146511200000  !WRITE(
+        XW, 0, 0, 0
+KSYS    MATOM, SYS
+KBIN    MATOM, BIN
+KFMT    MATOM, FMT
+KLIST   MATOM, LIST
+KREF    MATOM, REF
+KNEG    MATOM, NEG
+KREWI   MATOM, REWIND
+KENDF   MATOM, ENDFILE
+KFUNC   MATOM, FUNCTION, 1.0
+KREAF   MATOML, REALFUNCTION
+KINTF   MATOML, INTEGERFUNCTION
+KLOGF   MATOML, LOGICALFUNCTION
+KSUBR   MATOML, SUBROUTINE, 1.0
+KBACK   MATOML, BACKSPACE
+KBLKD   MATOML, BLOCKDATA, 1.0
+KDIME   MATOML, DIMENSION, 1.0
+KEVIV   MATOML, EQUIVALENCE, 1.0
+KFREV   MATOML, FREQUENCY, 1.0
+KEXTE   MATOM, EXTERNAL, 1.0
+KCALL   MATOM, CALL
+KCOMM   MATOM, COMMON, 1.0
+KREAL   MATOM, REAL
+KDATA   MATOM, DATA, 1.0
+KINTE   MATOM, INTEGER
+KLOGI   MATOM, LOGICAL
+KTYPE   MATOM, TYPE, 1.0
+KBLNK   MATOM, //
+KI      MATOM, I, 3.0
+KR      MATOM, R, 3.0
+KL      MATOM, L, 2.0
+KH      MATOM, H, 2.0
+K0      MATOM, 0
+K1      MATOM, 1
+KGT     MATOM, GT, 0, 2
+KGE     MATOM, GE, 0, 2
+KLT     MATOM, LT, 0, 2
+KLE     MATOM, LE, 0, 2
+KEV     MATOM, EQ, 0, 2
+KNE     MATOM, NE, 0, 2
+KNOT    MATOM, NOT, 0, 1
+KAND    MATOM, AND, 0, 1
+KOR     MATOM, OR, 0, 1
+KTRUE   MATOM, TRUE, 0, 1
+KFALS   MATOM, FALSE, 0, 1
+KPL     MATOM, +
+KMI     MATOM, -
+KST     MATOM, *
+KPOW    MATOM, **
+KSL     MATOM, /
+KLP     XW, KLP, 0, 0
+        XW, 0, 0, 0
+        XW, 0, 0, 0
+        DD(BU,64), (8)0224000000000000000000  !(
+        XW, 0, 0, 0
+KRP     XW, KRP, 0, 0
+        XW, 0, 0, 0
+        XW, 0, 0, 0
+        DD(BU,64), (8)0234000000000000000000  !)
+        XW, 0, 0, 0
+KCM     XW, KCM, 0, 0
+        XW, 0, 0, 0
+        XW, 0, 0, 0
+        DD(BU,64), (8)0240000000000000000000  !,
+        XW, 0, 0, 0
+ATOME   SYN, $
+!
+CLTAB   DR(BU,64), 128
+TXT     DR(BU,64), 340
+SB      DR(BU,64), 340
+VTXT    DR(BU,64), 700
+VTXTE   SYN, $-2.0
+PHTOP   SYN, $
+        END, START
