@@ -294,6 +294,8 @@ def phase_check(name, prev, good, bad, host, edit, use=lambda n, u: True):
         r, got = run_phase(p, inp)
         if r.err != c or r.done or want.card is not None and str(want.card) != str(r.card):
             wrong.append('%r: code %d at card %d, want %d at %s' % (t, r.err, r.card, c, want.card))
+    if not bad:
+        return
     result(not wrong, '%d wrong programs, %d codes%s' % (len(bad), len({c for c, _ in bad}),
                                                         ''.join('\n  ' + b for b in wrong)))
 
@@ -344,3 +346,22 @@ def trace_ph3(prog, cards_, first=1, **k):
     q.words = dict(prog.words)
     q.words[prog.word('NCARDS')], q.words[prog.word('FCARD')] = len(cards_) << 46, first << 46
     return trace(q, card_words(cards_), **k)
+
+
+INV7 = {v: k for k, v in IQS.items() if k not in '%#'}
+
+
+def run_ph1(prog, lines, cap=12000000):
+    """PH1's tables: PH2-3's text in, SMAC cards out, as smacgen.smac_cards has them.
+    The cards go right behind the text: the largest unit's fill 34,180 words."""
+    a, e = (prog.word(x) for x in ('TEXTA', 'TEXTE'))
+    data = record_words(lines)
+    b = a + len(data) + 1
+    words = {a + k: w for k, w in enumerate(data)}
+    words[prog.word('OUTFIL')] = b << 46
+    res = run(prog, words, [(b, e - b), (prog.word('OUTCNT'), 1)], cap)
+    out = []
+    for k in range(res.mem.get(prog.word('OUTCNT'), 0) >> 46 if res.done else 0):
+        t = b''.join(res.mem[b + 10 * k + j].to_bytes(8, 'big') for j in range(10))
+        out.append(''.join(INV7.get(c, '?') for c in t).rstrip())
+    return res, out

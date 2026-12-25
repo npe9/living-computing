@@ -1,0 +1,1620 @@
+! fortran4_7030_ph1.smac -- PH1's tables (C22-6729 p.7 Fig. 1: the box SMAC I source
+! enters), as a 7030 program: PH2-3's macros become SMAC I statements for the
+! generators of strap/fortran4/ph1.smac, and the constant pool, the labels, the
+! transfer vector and the storage cards are made here.
+!
+! >>> A RECONSTRUCTION, 2026-12, after strap/fortran4/smacgen.py and smac1.py, whose
+! >>> cards it must match column for column (their comments left out).  The object
+! >>> conventions followed are C22-6751 pp.23-24, 30-32 and App. C, as cited
+! >>> there; the rest is CHOSEN.  Not IBM's code; none is known to survive. <<<
+!
+! Output: card images of ten IQS words from OUTFIL up, their number in OUTCNT; the
+! input of SMAC (docs/smac_7030.md).  The cards that go first need the transfer vector, so
+! the others are written HROOM words up and moved down at the end.
+!
+! A NODE to an atom, found from its AP: half-words of
+XCLS    SYN, 0
+XBAS    SYN, 0.32
+XOFF    SYN, 1.0
+XTV     SYN, 1.32
+XCEL    SYN, 2.0
+XSAV    SYN, 2.32
+XKON    SYN, 3.0
+NODEL   SYN, 5.0
+! a name's class, block and place there; its transfer vector label; its cell's label (a
+! statement function or a dummy of one); the number of its place among the saved
+! registers; and, for a constant's text, the pool entry's number as I R L H.
+!
+HROOM   SYN, 1600.0
+!
+KIND    MCELL
+UNAME   MCELL
+UDUM    MCELL
+NCONS   MCELL
+CWE     MCELL
+NHL     MCELL
+NCEL    MCELL
+NTV     MCELL
+NSAV    MCELL
+BLKE    MCELL
+FMTE    MCELL
+PENDE   MCELL
+LAST    MCELL
+XDONE   MCELL
+OUTCNT  MCELL
+BODYA   MCELL
+SCRF    DRZ(BU,64), 4
+!
+PHASE   MPROC
+        LVI, $7, TBIT
+        LCI, $7, 512
+        L(BU,64), ZERO
+PX0     ST(BU,64)(V+I), 1.0($7)
+        CB, $7, PX0
+        MSET, NCONS, 0
+        MSET, CWE, CWDS
+        MSET, NHL, 0
+        MSET, NCEL, 0
+        MSET, NTV, 0
+        MSET, NSAV, 0
+        MSET, BLKE, BLKT
+        MSET, FMTE, FMTT
+        MSET, PENDE, PENDT
+        MSET, XDONE, 0
+        MSET, LAST, 0
+        LV, $3, OUTFIL
+        V+I, $3, HROOM
+        SV, $3, OP
+        SV, $3, BODYA
+! ======== the tables, then the macros
+PXA1    MCALL, RDREC
+        MIE, $3, 0, PXB
+        LV, $7, $X3
+        LV, $8, E0($7)
+        LV, $1, AV($8)
+        KVI, $1, 0
+        BXE, ERR207
+        KVI, $1, TABLE
+        BXH, PXA2
+        B, 0($1)
+! the first macro: the program's entry goes before it
+PXA2    MNZ, HBASE1, PXA3
+        MCALL, ENTRY
+PXA3    LV, $1, AV($8)
+        SIC, $15
+        B, 0($1)
+        MBE, $8, KROT, PXA4
+        SV, $8, LAST
+PXA4    MMOV, HBASE, HP
+        B, PXA1
+IUNIT   MMOV, E1($7), KIND
+        MMOV, E2($7), UNAME
+        MMOV, E4($7), UDUM
+        MSET, HBASE1, 0
+        B, PXA5
+ISYM    MCALL, NODE, E1($7)
+        MMOV, E3($7), XCLS($3)
+        MMOV, E4($7), XBAS($3)
+        MMOV, E5($7), XOFF($3)
+        MMOV, HBASE, HP
+        B, PXA1
+IBLK    LV, $4, BLKE
+        SV, $7, 0($4)
+        V+I, $4, .32
+        SV, $4, BLKE
+        MIL, $4, BLKT+500.0, PXA5
+        MERR, 209
+IFMT    LV, $4, FMTE
+        SV, $7, 0($4)
+        V+I, $4, .32
+        SV, $4, FMTE
+        MIL, $4, FMTT+150.0, PXA5
+        MERR, 209
+! the record stays
+PXA5    MMOV, HP, HBASE
+        B, PXA1
+TABLE   SYN, $
+! the end
+PXB     MNZ, HBASE1, PXB1
+        MCALL, ENTRY
+PXB1    MNZ, XDONE, PXB2
+        MCALL, XEXIT
+PXB2    MCALL, FLUSH
+        MCALL, DATA
+        MCALL, TAIL
+        LV, $12, OP
+        MMOV, OUTFIL, OP
+        MCALL, HEAD
+        LV, $3, BODYA
+        LV, $4, OP
+        MBNL, $3, $X4, PXB3
+        MERR, 201
+PXB3    MBNL, $3, $X12, PXB4
+        L(BU,64), 0($3)
+        ST(BU,64), 0($4)
+        V+I, $3, 1.0
+        V+I, $4, 1.0
+        B, PXB3
+! the number of cards: a tenth of the words
+PXB4    MSUB, $4, OUTFIL
+        LVI, $3, 0
+PXB5    MIE, $4, 0, PXB6
+        V-I, $4, 10.0
+        V+I, $3, 1.0
+        B, PXB5
+PXB6    SV, $3, OUTCNT
+        MRET
+        CNOP
+HBASE1  MCELL
+!
+NODE    LV, $1, AP($3)
+        KVI, $1, 0
+        BXE, NODE1
+        MRETL, $X1
+NODE1   LV, $4, $X3
+        LV, $3, APTR
+        SV, $3, AP($4)
+        LV, $2, $X3
+        LCI, $2, 5
+        L(BU,64), ZERO
+NODE2   ST(BU,64)(V+I), 1.0($2)
+        CB, $2, NODE2
+        SV, $2, APTR
+        KVI, $2, HEAP-100.0
+        BXL, RET15
+        MERR, 202
+!
+! ======== cards
+! CARD: a card of the text in TXBUF from column 10, the tag $3 (0 none) in column 2, an *
+! in column 1 if $4 is not 0
+CARD    LV, $5, OP
+        LCI, $5, 10
+        L(BU,64), ZERO
+CAR1    ST(BU,64)(V+I), 1.0($5)
+        CB, $5, CAR1
+        LV, $1, TXP
+        ST(BU,64), 0($1)
+        LV, $1, OP
+        SV, $5, OP
+        KVI, $4, 0
+        BXE, CAR2
+        LI(BU,8), (8)44
+        ST(BU,8), 0($1)
+CAR2    KVI, $3, 0
+        BXE, CAR3
+        L(BU,64), AT($3)
+        ST(BU,64), .8($1)
+CAR3    LVI, $2, TXBUF
+CAR4    KV, $2, TXP
+        BZXL, CAR5
+        L(BU,64), 0($2)
+        ST(BU,64), .72($1)
+        V+I, $1, 1.0
+        V+I, $2, 1.0
+        B, CAR4
+CAR5    V-I, $2, TXBUF
+        LV, $1, TXP
+        KVI, $1, TXBUF+8.0
+        BXH, CAR9
+        KV, $5, OUTLIM
+        BXL, RET15
+        MERR, 201
+CAR9    MERR, 212
+! LIT: the characters at $3 up to an & to the text in hand
+LIT     LV, $1, TXP
+LIT1    L(BU,8), 0($3)
+        KI(BU,8), (8)40
+        BAE, LIT2
+        ST(BU,8)(V+I), .8($1)
+        V+, $3, C8
+        B, LIT1
+LIT2    SV, $1, TXP
+        B, 0($15)
+! LINE: a card of the literal $3 with the tag $4
+LINE    MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MCALL, TXBEG
+        MCALL, LIT, $X7
+        MCALL, CARD, $X8, ZERO
+        MRET
+! PENDL: the label $3 waits for the next card
+PENDL   LV, $4, PENDE
+        SV, $3, 0($4)
+        V+I, $4, .32
+        SV, $4, PENDE
+        KVI, $4, PENDT+20.0
+        BXL, RET15
+        MERR, 209
+! FLUSH: a NOP to every label waiting; PENDX: to every one but the last, which it
+! returns in $3 (0 for none)
+FLUSH   MPROC
+        LVI, $7, PENDT
+FLU1    MBNL, $7, PENDE, FLU2
+        LV, $3, 0($7)
+        LV, $4, $X3
+        LVI, $3, TNOP
+        MCALL, LINE
+        V+I, $7, .32
+        B, FLU1
+FLU2    MSET, PENDE, PENDT
+        MRET
+PENDX   MPROC
+        LVI, $3, 0
+        MCE, PENDE, PENDA, PNX9
+        LV, $3, PENDE
+        V-I, $3, .32
+        SV, $3, PENDE
+        LV, $7, 0($3)
+        MCALL, FLUSH
+        LV, $3, $X7
+PNX9    MRET
+        CNOP
+PENDA   XW, PENDT, 0, 0
+!
+! A SMAC statement (J28-6128 p.2): MACB $3 its operation; then for each argument ARGB,
+! its text, ARGE; then MACE.  An argument that would pass column 72 starts a
+! continuation card
+MACB    MPROC
+        LV, $7, $X3
+        MCALL, PENDX
+        SV, $3, MTAG
+        MSET, MCON, 0
+        MCALL, TXBEG
+        MCALL, TXATM, $X7
+        MRET
+ARGB    LV, $1, TXP
+        SV, $1, MARG
+        LI(BU,8), (8)50
+        ST(BU,8)(V+I), .8($1)
+        SV, $1, TXP
+        B, 0($15)
+ARGE    LV, $1, TXP
+        KV, $1, MLIM
+        BZXH, RET15
+        MPROC
+        LV, $8, TXP
+        LV, $7, MARG
+        V+, $7, C8
+        SV, $7, TXP
+        LVI, $9, TXBS
+ARG1    MBNL, $7, $X8, ARG2
+        L(BU,8), 0($7)
+        ST(BU,8), 0($9)
+        V+, $7, C8
+        V+, $9, C8
+        B, ARG1
+ARG2    MCALL, CARD, MTAG, MCON
+        MSET, MTAG, 0
+        MSET, MCON, 1.0
+        V-I, $9, TXBS
+        V+I, $9, TXBUF
+        SV, $9, TXP
+        TI, 12, TXBS, TXBUF
+        MRET
+MACE    MPROC
+        MCALL, CARD, MTAG, MCON
+        MRET
+        CNOP
+MTAG    MCELL
+MCON    MCELL
+MARG    MCELL
+! an operation and arguments of 62 characters, the comma after them counted, go on
+! one card (smacgen.py's rule)
+MLIM    XW, TXBUF+7.48, 0, 0
+! ATOMA: the argument is the atom $3
+ATOMA   MPROC
+        LV, $7, $X3
+        MCALL, ARGB
+        MCALL, TXATM, $X7
+        MCALL, ARGE
+        MRET
+! ADRA: the argument is the address of the operand $3, $4 bits on
+ADRA    MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MCALL, ARGB
+        MCALL, ATXT, $X7, $X8
+        MCALL, ARGE
+        MRET
+! LABA: the argument is the label $3
+LABA    MPROC
+        LV, $7, $X3
+        MCALL, ARGB
+        MCALL, LABT, $X7
+        MCALL, ARGE
+        MRET
+! CELA: the argument is the address cell $3
+CELA    MPROC
+        LV, $7, $X3
+        MCALL, ARGB
+        MCALL, CELLT, $X7
+        MCALL, ARGE
+        MRET
+!
+! ======== names in the text
+! PAD5: the digits of the atom $3 from $4 bits on, at least five
+PAD5    MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        LV, $9, C40
+        LV, $3, AL($7)
+        MSUB, $3, $X8
+        MSUB, $9, $X3
+PAD1    MINH, $9, 0, PAD2
+        MCALL, TXCHR, KKZERO
+        MSUB, $9, C8
+        B, PAD1
+PAD2    LV, $9, $X7
+        V+, $9, AL($7)
+        V+, $7, $X8
+PAD3    MBNL, $7, $X9, PAD4
+        LV, $1, TXP
+        L(BU,8), AT($7)
+        ST(BU,8)(V+I), .8($1)
+        SV, $1, TXP
+        V+, $7, C8
+        B, PAD3
+PAD4    MRET
+        CNOP
+C40     XW, .40, 0, 0
+! LABT: the label S or G and a number: LNnnnnn, GLnnnnn
+LABT    MPROC
+        LV, $7, $X3
+        LV, $8, KLN
+        L(BU,8), AT($7)
+        KI(BU,8), (8)121
+        BAE, LAB1
+        LV, $8, KGL
+LAB1    MCALL, TXATM, $X8
+        MCALL, PAD5, $X7, C8
+        MRET
+! NUMT: the atom $3 and the integer $4 in five digits
+NUMT    MPROC
+        LV, $8, $X4
+        MCALL, TXATM, $X3
+        MCALL, TXNUM5, $X8
+        MRET
+! NUMAT: the atom of that text
+NUMAT   MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MCALL, TXSAV
+        MCALL, TXBEG
+        MCALL, NUMT, $X7, $X8
+        MCALL, TXEND
+        MCALL, TXRES
+        MRET
+! TXSAV, TXRES: the text in hand (a card's, at most) set aside and brought back, for the
+! names made while a statement is being written
+TXSAV   MMOV, TXP, TXPS
+        TI, 12, TXBUF, TXBS
+        B, 0($15)
+TXRES   MMOV, TXPS, TXP
+        TI, 12, TXBS, TXBUF
+        B, 0($15)
+        CNOP
+TXPS    MCELL
+TXBS    DR(BU,64), 12
+! FRESH: a new label HLnnnnn, an atom
+FRESH   MPROC
+        LV, $3, NHL
+        V+I, $3, 1.0
+        SV, $3, NHL
+        LV, $8, $X3
+        MCALL, NUMAT, KHL, $X8
+        MRET
+! TEMPM: the temporary whose number is the atom $3: it is wanted, and its label
+TEMPM   MPROC
+        LV, $7, $X3
+        MCALL, ATINT, $X7
+        SV, $3, TPA
+        MIL, $3, 32768.0, TPM1
+        MERR, 209
+TPM1    L(BU,18), TPA
+        ST(BU,24), TPB
+        LV, $4, TPB
+        LI(BU,1), 1
+        ST(BU,1), TBIT($4)
+        MCALL, TXATM, KTPL
+        MCALL, PAD5, $X7, ZERO
+        MRET
+        CNOP
+TPA     MCELL
+TPB     MCELL
+!
+! CONS: the constant $4 of the type $3: its label KCnnnnn.  The pool has the words once
+CONS    MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MCALL, NODE, $X8
+        LV, $9, $X3
+        V+I, $9, XKON
+        MBE, $7, KI, CON1
+        V+I, $9, .32
+        MBE, $7, KR, CON1
+        V+I, $9, .32
+        MBE, $7, KL, CON1
+        V+I, $9, .32
+CON1    MNZ, 0($9), CON9
+        LV, $10, CWE
+        MBE, $7, KI, CON2
+        MBE, $7, KR, CON3
+        MBE, $7, KH, CON4
+        L(BU,64), ZERO
+        ST(BU,64), 0($10)
+        MBE, $8, K0, CON5
+        LI(BU,1), 1
+        ST(BU,1), .59($10)
+        B, CON5
+CON2    MCALL, INTW, $X8
+        B, CON31
+CON3    MCALL, REALW, $X8
+CON31   L(BU,64), NUMW
+        ST(BU,64), 0($10)
+CON5    LV, $11, $X10
+        V+I, $11, 1.0
+        B, CON6
+CON4    MCALL, TEXTW, $X8, $X10
+        LV, $11, $X4
+CON6    MCALL, POOL, $X11
+        SV, $3, 0($9)
+CON9    MCALL, NUMT, KKC, 0($9)
+        MRET
+! POOL: the words from CWE up to $3: the number of their entry, a new one if there is none
+POOL    LVI, $4, 0
+        LV, $5, $X3
+        MSUB, $5, CWE
+        LVI, $6, CTAB
+POO1    KV, $4, NCONS
+        BZXL, POO5
+        V+I, $4, 1.0
+        V+I, $6, 1.0
+        KV, $5, 0($6)
+        BZXE, POO1
+        LV, $1, .32($6)
+        LV, $2, CWE
+POO2    L(BU,64), 0($1)
+        K(BU,64), 0($2)
+        BZAE, POO1
+        V+I, $1, 1.0
+        V+I, $2, 1.0
+        KV, $2, $X3
+        BXL, POO2
+        MRETL, $X4
+POO5    V+I, $4, 1.0
+        V+I, $6, 1.0
+        SV, $4, NCONS
+        SV, $5, 0($6)
+        LV, $1, CWE
+        SV, $1, .32($6)
+        SV, $3, CWE
+        KVI, $3, CWDS+1400.0
+        BXH, POO9
+        KVI, $4, 698.0
+        BXH, POO9
+        MRETL, $X4
+POO9    MERR, 209
+! ZER48: a zero with exponent 48: an unnormalized add of it drops the fraction
+ZER48   MPROC
+        LV, $4, CWE
+        L(BU,64), ZERO
+        ST(BU,64), 0($4)
+        LI(BU,11), 48
+        ST(BU,11), 0($4)
+        LV, $3, $X4
+        V+I, $3, 1.0
+        MCALL, POOL, $X3
+        LV, $4, $X3
+        MCALL, NUMT, KKC, $X4
+        MRET
+!
+! VECT: the transfer vector label of the routine $3 (p.31), an atom; $4 not 0: one of the
+! library's, whose label is the name without an *, zeros to five letters, and TV
+VECT    MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MCALL, NODE, $X7
+        LV, $9, $X3
+        MNZ, XTV($9), VEC9
+        LV, $3, $X7
+        MIE, $8, 0, VEC5
+        MCALL, TXSAV
+        MCALL, TXBEG
+        LV, $3, $X7
+        LV, $4, $X7
+        V+, $4, AL($7)
+        LVI, $10, 5.0
+VEC1    MBNL, $3, $X4, VEC2
+        L(BU,8), AT($3)
+        V+, $3, C8
+        KI(BU,8), (8)44
+        BAE, VEC1
+        LV, $1, TXP
+        ST(BU,8)(V+I), .8($1)
+        SV, $1, TXP
+        V-I, $10, 1.0
+        B, VEC1
+VEC2    MINH, $10, 0, VEC3
+        MCALL, TXCHR, KKZERO
+        V-I, $10, 1.0
+        B, VEC2
+VEC3    MCALL, TXATM, KTVL
+        MCALL, TXEND
+VEC5    SV, $3, XTV($9)
+        LV, $4, NTV
+        SV, $7, TVT($4)
+        V+I, $4, 1.0
+        SV, $4, NTV
+        MIL, $4, 250.0, VEC9
+        MERR, 209
+VEC9    MRET, XTV($9)
+! CELLN: the label of the cell of $3, a statement function (SFnnnnn) or a dummy of one
+! (SDnnnnn; $4 the letters), numbered together
+CELLN   MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MCALL, NODE, $X7
+        LV, $9, $X3
+        MNZ, XCEL($9), CEN9
+        LV, $4, NCEL
+        SV, $7, CELT($4)
+        V+I, $4, 1.0
+        SV, $4, NCEL
+        MIL, $4, 250.0, CEN1
+        MERR, 209
+CEN1    MCALL, NUMAT, $X8, $X4
+        SV, $3, XCEL($9)
+CEN9    MRET, XCEL($9)
+! CELLT: the text of an address cell: (T n), a dummy, or a statement function's dummy
+CELLT   MPROC
+        LV, $7, $X3
+        MATM, $7, CET1
+        MCALL, TEMPM, E1($7)
+        MRET
+CET1    MCALL, POINT, $X7
+        MIE, $1, 0, CET2
+        MCALL, CELLN, $X7, KSD
+        LV, $7, $X3
+CET2    MCALL, TXATM, $X7
+        MRET
+! POINT: is there a point in the atom $3?  $1 not 0 if so
+POINT   LV, $2, $X3
+        V+, $2, AL($3)
+        LVI, $1, 0
+POI1    KV, $3, $X2
+        BZXL, RET15
+        L(BU,8), AT($3)
+        V+, $3, C8
+        KI(BU,8), (8)164
+        BZAE, POI1
+        LVI, $1, 1.0
+        B, 0($15)
+!
+! ATXT: the address of the operand $3 with $4 bits added
+ATXT    MPROC
+        LV, $7, $X3
+        LV, $10, $X4
+        LV, $8, E0($7)
+        MBE, $8, KMM, ATX5
+        MBN, $8, KKK, ATX1
+        MCALL, CONS, E1($7), E2($7)
+        MRET
+ATX1    MBN, $8, KHH, ATX2
+        MCALL, CONS, KH, E1($7)
+        MRET
+ATX2    MBN, $8, KTV, ATX3
+        MCALL, VECT, E1($7), ZERO
+        MCALL, TXATM, $X3
+        MRET
+ATX3    MBN, $8, KFM, ATX4
+        MCALL, TXATM, KFML
+        MCALL, PAD5, E1($7), ZERO
+        MRET
+ATX4    LV, $3, K0
+        MBE, $8, K0, ATX41
+        LV, $3, K1P0
+        MBN, $8, K1, ERR207
+ATX41   MCALL, TXATM, $X3
+        MRET
+! (m BASE off reg)
+ATX5    LV, $9, E1($7)
+        MBN, $9, KPTT, ATX6
+        MCALL, TEMPM, E2($7)
+        B, ATX62
+ATX6    MBN, $9, KPTX, ATX7
+        MCALL, ATINT, E2($7)
+        MSET, SCRF($3), 1.0
+        MCALL, TXATM, KTXL
+        MCALL, PAD5, E2($7), ZERO
+ATX62   LVI, $3, 0
+        B, ATX8
+ATX7    MBE, $9, KST, ATX71
+        MCALL, TXATM, $X9
+ATX71   MCALL, ATINT, E2($7)
+! the place in bits, off and the bits
+ATX8    LV, $11, $X3
+        V+, $11, $X10
+        MBE, $9, KST, ATX81
+        MIE, $11, 0, ATX9
+        MIL, $11, 0, ATX82
+        MCALL, TXCHR, KKPL
+        B, ATX83
+ATX81   MINL, $11, 0, ATX83
+ATX82   MCALL, TXCHR, KKMI
+        LVI, $3, 0
+        MSUB, $3, $X11
+        LV, $11, $X3
+ATX83   SV, $11, TPA
+        L(BU,18), TPA
+        ST(BU,18), TPC
+        MCALL, TXINT, TPC
+        MCALL, TXCHR, KKPT
+        L(BU,6), TPA+.18
+        ST(BU,18), TPC
+        MCALL, TXINT, TPC
+ATX9    LV, $8, E3($7)
+        MBE, $8, K0, ATX99
+        MCALL, TXCHR, KKLP
+        MCALL, TXCHR, KKDO
+        MCALL, TXATM, $X8
+        MCALL, TXCHR, KKRP
+ATX99   MRET
+        CNOP
+TPC     MCELL
+KKPL    XW, CHPL, 0, 0
+KKMI    XW, CHMI, 0, 0
+KKPT    XW, CHPT, 0, 0
+KKLP    XW, CHLP, 0, 0
+KKRP    XW, CHRP, 0, 0
+KKDO    XW, (8)42.0, 0, 0
+KB32    XW, .32, 0, 0
+KB59    XW, .59, 0, 0
+KB60    XW, .60, 0, 0
+!
+! ======== the macros: $7 the macro, $8 its name
+MOP1    MPROC
+        MCALL, MACB, $X3
+        MCALL, MACE
+        MRET
+MNEGS   MPROC
+        MCALL, MOP1, KMNEG
+        MRET
+MABSS   MPROC
+        MCALL, MOP1, KMABS
+        MRET
+MITRS   MPROC
+        MCALL, MOP1, KMITR
+        MRET
+MROTS   MPROC
+        MCALL, MOP1, KMROT
+        MSET, LAST, 0
+        MRET
+MPAUS   MPROC
+        MCALL, MOP1, KMPAU
+        MRET
+! TST: nothing if the last macro left its result's indicators
+MTSTS   MPROC
+        LV, $3, LAST
+        MIE, $3, 0, MTS1
+        MNZ, AW($3), MTS2
+MTS1    MCALL, MOP1, KMTST
+MTS2    MRET
+! LOD ADD SUB MUL: the type and the address
+MTYPED  MPROC
+        LV, $9, KMLOD
+        MBE, $8, KLOD, MTY1
+        LV, $9, KMADD
+        MBE, $8, KADD, MTY1
+        LV, $9, KMSUB
+        MBE, $8, KSUB, MTY1
+        LV, $9, KMMUL
+MTY1    MCALL, MACB, $X9
+        MCALL, ATOMA, E1($7)
+        MCALL, ADRA, E2($7), ZERO
+        MCALL, MACE
+        MRET
+MLDUS   MPROC
+        LV, $9, KMLDU
+        B, MBAR1
+MSTOS   MPROC
+        LV, $9, KMSTO
+        B, MBAR1
+MAGOS   MPROC
+        LV, $9, KMAGO
+MBAR1   MCALL, MACB, $X9
+        MCALL, ADRA, E1($7), ZERO
+        MCALL, MACE
+        MRET
+MDIVS   MPROC
+        MCALL, MACB, KMDIV
+        MCALL, ATOMA, E1($7)
+        MCALL, ADRA, E2($7), ZERO
+        MCN, E1($7), KI, MDI1
+        MCALL, CUT
+        B, MDI2
+MDI1    MCALL, MACE
+MDI2    MRET
+MRTIS   MPROC
+        MCALL, MACB, KMRTI
+        MCALL, CUT
+        MRET
+! CUT: the last three arguments of a truncation, the label after it, the zeros with
+! exponents 48 and 38, and its card
+CUT     MPROC
+        MCALL, FRESH
+        LV, $9, $X3
+        MCALL, ATOMA, $X9
+        MCALL, ARGB
+        MCALL, ZER48
+        MCALL, ARGE
+        MCALL, ARGB
+        MCALL, CONS, KI, K0
+        MCALL, ARGE
+        MCALL, MACE
+        MCALL, PENDL, $X9
+        MRET
+MAINS   MPROC
+        MCALL, MACB, KMAIN
+        MCALL, ARGB
+        MCALL, ZER48
+        MCALL, ARGE
+        MCALL, MACE
+        MRET
+! REM: the pool's order is that of smacgen.py: exponent 48, the divisor, the other
+MREMS   MPROC
+        MCALL, TXBEG
+        MCN, E1($7), KR, MRE1
+        MCALL, ZER48
+MRE1    MCALL, ATXT, E3($7), ZERO
+        MCALL, MACB, KMREM
+        MCALL, ATOMA, E1($7)
+        MCALL, ADRA, E2($7), ZERO
+        MCALL, ADRA, E3($7), ZERO
+        MCN, E1($7), KR, MRE2
+        MCALL, ARGB
+        MCALL, ZER48
+        MCALL, ARGE
+MRE2    MCALL, MACE
+        MRET
+MSGNS   MPROC
+        MCALL, FRESH
+        LV, $9, $X3
+        MCALL, MACB, KMSGN
+        MCALL, ADRA, E1($7), KB60
+        MCALL, ATOMA, $X9
+        MCALL, MACE
+        MCALL, PENDL, $X9
+        MRET
+! LXI r o, LXL r
+MLXIS   MPROC
+        MCALL, MACB, KMLXI
+        MCALL, ATOMA, E1($7)
+        MCALL, ADRA, E2($7), KB32
+        MCALL, MACE
+        MRET
+MLXLS   MPROC
+        MCALL, MACB, KMLXI
+        MCALL, ATOMA, E1($7)
+        MCALL, ARGB
+        LVI, $3, TL32
+        MCALL, LIT
+        MCALL, ARGE
+        MCALL, MACE
+        MRET
+MLXCS   MPROC
+        LV, $9, KMLXC
+        B, MCEL1
+MAXCS   MPROC
+        LV, $9, KMAXC
+        B, MCEL1
+MSXCS   MPROC
+        LV, $9, KMSXC
+MCEL1   MCALL, MACB, $X9
+        MCALL, ATOMA, E1($7)
+        MCALL, CELA, E2($7)
+        MCALL, MACE
+        MRET
+MAXAS   MPROC
+        LV, $9, KMAXA
+        MCE, E2($7), KST, MAX1
+        MLIST, $10, KMM, E2($7), E3($7), K0
+        MCALL, MACB, $X9
+        MCALL, ATOMA, E1($7)
+        MCALL, ADRA, $X10, ZERO
+        MCALL, MACE
+        MRET
+MAX1    MCALL, ATINT, E3($7)
+        LV, $10, $X3
+        MIH, $10, 0, MAX2
+        LV, $9, KMSXA
+        LVI, $3, 0
+        MSUB, $3, $X10
+        LV, $10, $X3
+MAX2    MCALL, MACB, $X9
+        MCALL, ATOMA, E1($7)
+        MCALL, ARGB
+        MCALL, TXINT, $X10
+        MCALL, TXCHR, KKPT
+        MCALL, TXCHR, KKZERO
+        MCALL, ARGE
+        MCALL, MACE
+        MRET
+MSARS   MPROC
+        MCALL, MACB, KMSXC
+        MCALL, ATOMA, E1($7)
+        MCALL, ARGB
+        MCALL, TXATM, KARL
+        MCALL, PAD5, E2($7), ZERO
+        MCN, E3($7), K32, MSAR1
+        LVI, $3, TP32
+        MCALL, LIT
+MSAR1   MCALL, ARGE
+        MCALL, MACE
+        MRET
+! the jumps, each its own operation (AP)
+MJUMP   MPROC
+        LV, $9, AP($8)
+        MCALL, MACB, $X9
+        MCALL, LABA, E1($7)
+        MCALL, MACE
+        MRET
+MLABS   MPROC
+        MCALL, TXBEG
+        MCALL, LABT, E1($7)
+        MCALL, TXEND
+        MCALL, PENDL, $X3
+        MRET
+MJTRS   MPROC
+        LV, $9, AP($8)
+        MCALL, MACB, $X9
+        MCALL, ADRA, E1($7), KB59
+        MCALL, LABA, E2($7)
+        MCALL, MACE
+        MRET
+MSETS   MPROC
+        MCALL, MACB, KMSET
+        MCALL, ADRA, E1($7), KB59
+        MCALL, ATOMA, E2($7)
+        MCALL, MACE
+        MRET
+MCGOS   MPROC
+        MCALL, FRESH
+        LV, $9, $X3
+        MCALL, MACB, KMCGO
+        MCALL, ATOMA, $X9
+        MITER, $9, E1($7), 0, MCG2
+MCG1    MCALL, LABA, 0($9)
+        MNEXT, $9, MCG1
+MCG2    MCALL, MACE
+        MRET
+MASGS   MPROC
+        MCALL, MACB, KMASG
+        MCALL, LABA, E1($7)
+        MCALL, ADRA, E2($7), ZERO
+        MCALL, MACE
+        MRET
+MCALS   MPROC
+        MCALL, CALLX, E1($7), E2($7), E3($7)
+        MRET
+! CALLX: a call of kind $3 of $4 with the argument words $5
+CALLX   MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        LV, $9, $X5
+        LV, $10, KD2
+        MBE, $7, KD, CAX3
+        MBE, $7, KF, CAX1
+        LVI, $4, 0
+        MBE, $7, KS, CAX0
+        LVI, $4, 1.0
+CAX0    LV, $3, $X8
+        MCALL, VECT
+        B, CAX2
+CAX1    MCALL, CELLN, $X8, KSF
+CAX2    LV, $10, $X3
+! its first card is a CNOP
+CAX3    MCALL, FLUSH
+        MCALL, MACB, KMCAL
+        MCALL, ATOMA, $X10
+        MITER, $11, $X9, 0, CAX9
+CAX4    LV, $12, 0($11)
+        MCALL, ARGB
+        LV, $3, E0($12)
+        MCE, E0($3), KAT, CAX5
+        LV, $3, E1($12)
+        MCN, E0($3), KAT, CAX6
+CAX5    LV, $14, E1($3)
+        MCALL, TXATM, KARL
+        MCALL, PAD5, $X14, ZERO
+CAX6    MCALL, ARGE
+        MCALL, WORDA, E0($12)
+        MCALL, WORDA, E1($12)
+        MNEXT, $11, CAX4
+CAX9    MCALL, MACE
+        MRET
+! WORDA: a half of an argument word: 0 if the program fills it
+WORDA   MPROC
+        LV, $7, $X3
+        MCN, E0($7), KAT, WOR1
+        MCALL, ATOMA, K0
+        MRET
+WOR1    MCALL, ADRA, $X7, ZERO
+        MRET
+MRETS   MPROC
+        MCE, KIND, KMAN, MRT1
+        MCALL, MACB, KMJMP
+        MCALL, ATOMA, KEXIT
+        MCALL, MACE
+        MRET
+MRT1    MCALL, CALLX, KL, KFIRET, NILC
+        MRET
+MSTPS   MPROC
+        MCALL, CALLX, KL, KFISTP, NILC
+        MRET
+MSTMT   MPROC
+        MSET, LAST, 0
+        MRET
+! a statement function (p.16): the program's own exit goes before the first
+MENTS   MPROC
+        MNZ, XDONE, MEN1
+        MCALL, XEXIT
+        MSET, XDONE, 1.0
+MEN1    MCALL, CELLN, E1($7), KSF
+        MCALL, PENDL, $X3
+        LVI, $3, TSX15
+        MCALL, SAVEL, $X3, E1($7)
+        LVI, $10, 0
+        MITER, $9, E2($7), 0, MEN9
+MEN2    LV, $11, 0($9)
+        LVI, $3, TLV1
+        MCALL, LINEN, $X3, $X10
+        MCALL, PENDX
+        LV, $12, $X3
+        MCALL, TXBEG
+        LVI, $3, TSV1
+        MCALL, LIT
+        MCALL, CELLT, E0($11)
+        MCALL, CARD, $X12, ZERO
+        V+I, $10, 1.0
+        MNEXT, $9, MEN2
+MEN9    MRET
+MEXFS   MPROC
+        LVI, $3, TLX15
+        MCALL, SAVEL, $X3, E1($7)
+        MCALL, PENDX
+        LV, $12, $X3
+        MCALL, TXBEG
+        LVI, $3, TB
+        MCALL, LIT
+        MCALL, TXATM, E2($7)
+        LVI, $3, TX15
+        MCALL, LIT
+        MCALL, CARD, $X12, ZERO
+        MRET
+! SAVEL: the line $3 with the place of the function $4 among the saved registers
+SAVEL   MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MCALL, NODE, $X8
+        LV, $9, $X3
+        MNZ, XSAV($9), SAV1
+        LV, $3, NSAV
+        V+I, $3, 1.0
+        SV, $3, NSAV
+        SV, $3, XSAV($9)
+SAV1    MCALL, PENDX
+        LV, $10, $X3
+        MCALL, TXBEG
+        MCALL, LIT, $X7
+        LV, $3, XSAV($9)
+        V-I, $3, 1.0
+        MCALL, TXINT, $X3
+        MCALL, TXCHR, KKPT
+        MCALL, TXCHR, KKZERO
+        MCALL, CARD, $X10, ZERO
+        MRET
+! LINEN: the line $3, the integer $4 and .0($15)
+LINEN   MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MCALL, PENDX
+        LV, $9, $X3
+        MCALL, TXBEG
+        MCALL, LIT, $X7
+        MCALL, TXINT, $X8
+        LVI, $3, TX15
+        MCALL, LIT
+        MCALL, CARD, $X9, ZERO
+        MRET
+        CNOP
+NILC    XW, NIL, 0, 0
+!
+! ======== the program's entry and exit (pp.23, 31-32)
+ENTRY   MPROC
+        MSET, HBASE1, 1.0
+        MCE, KIND, KBLOD, ENT9
+        MCALL, PENDL, KENTY
+        MCALL, MOP1, KMENT
+        LVI, $10, 0
+        MITER, $9, UDUM, 0, ENT2
+ENT1    MCALL, MACB, KMARG
+        MCALL, ARGB
+        MCALL, TXINT, $X10
+        MCALL, ARGE
+        MCALL, ATOMA, 0($9)
+        MCALL, MACE
+        V+I, $10, 1.0
+        MNEXT, $9, ENT1
+ENT2    MCN, KIND, KMAN, ENT9
+        MCALL, CALLX, KL, KFISIP, NILC
+ENT9    MRET
+XEXIT   MPROC
+        MCE, KIND, KMAN, XEX9
+        MCE, KIND, KBLOD, XEX9
+        MCALL, PENDL, KEXIT
+        MCN, KIND, KFUNC, XEX1
+        MCALL, NODE, UNAME
+        LV, $9, $X3
+        MLIST, $10, KMM, XBAS($9), XOFF($9), K0
+        MCALL, MACB, KMLDU
+        MCALL, ADRA, $X10, ZERO
+        MCALL, MACE
+XEX1    MCALL, MACB, KMXIT
+        MCALL, ARGB
+        LV, $3, UDUM
+        MCALL, TXINT, 0($3)
+        MCALL, ARGE
+        MCALL, MACE
+XEX9    MRET
+!
+! ======== constants and storage
+DATA    MPROC
+        LVI, $3, TCNOP
+        MCALL, LINE, $X3, ZERO
+! the pool
+        LVI, $7, 0
+DAT1    MBNL, $7, NCONS, DAT4
+        V+I, $7, 1.0
+        MCALL, NUMAT, KKC, $X7
+        LV, $11, $X3
+        LV, $8, $X7
+        V+I, $8, CTAB
+        LV, $9, .32($8)
+        LV, $10, 0($8)
+        V+, $10, $X9
+DAT2    MCALL, WORDL, $X11, $X9
+        LVI, $11, 0
+        V+I, $9, 1.0
+        MBL, $9, $X10, DAT2
+        B, DAT1
+! the FORMATs
+DAT4    LVI, $7, FMTT
+DAT5    MBNL, $7, FMTE, DAT7
+        LV, $8, 0($7)
+        MCALL, TXBEG
+        MCALL, TXATM, KFML
+        MCALL, PAD5, E1($8), ZERO
+        MCALL, TXEND
+        LV, $11, $X3
+        LVI, $9, FWDS
+        MCALL, TEXTW, E2($8), $X9
+        LV, $10, $X4
+DAT6    MCALL, WORDL, $X11, $X9
+        LVI, $11, 0
+        V+I, $9, 1.0
+        MBL, $9, $X10, DAT6
+        V+I, $7, .32
+        B, DAT5
+! the temporaries, in the order of their numbers
+DAT7    LVI, $7, TBIT
+        LVI, $8, 0
+DAT71   L(BU,64), 0($7)
+        K(BU,64), ZERO
+        BAE, DAT74
+        LV, $9, $X7
+        LCI, $9, 64
+        LV, $10, $X8
+DAT72   L(BU,1), 0($9)
+        KI(BU,1), 0
+        BAE, DAT73
+        MCALL, ONEWD, KTPL, $X10
+DAT73   V+I, $10, 1.0
+        V+, $9, CB1
+        CB, $9, DAT72
+DAT74   V+I, $8, 64.0
+        V+I, $7, 1.0
+        MIL, $7, TBIT+512.0, DAT71
+        LVI, $7, 1.0
+DAT75   MZE, SCRF($7), DAT76
+        MCALL, ONEWD, KTXL, $X7
+DAT76   V+I, $7, 1.0
+        MIL, $7, 4.0, DAT75
+! the statement functions' saved registers and dummies
+        MZE, NSAV, DAT8
+        MCALL, TXBEG
+        LVI, $3, TDR
+        MCALL, LIT
+        MCALL, TXINT, NSAV
+        MCALL, TXCHR, KKRP
+        MCALL, CARD, KSFS, ZERO
+DAT8    LVI, $7, 0
+DAT81   MBNL, $7, NCEL, DAT9
+        LV, $8, CELT($7)
+        V+I, $7, 1.0
+        MCALL, POINT, $X8
+        MIE, $1, 0, DAT81
+        MCALL, NODE, $X8
+        LV, $4, XCEL($3)
+        LVI, $3, TXW0
+        MCALL, LINE
+        B, DAT81
+! the dummies' addresses
+DAT9    MITER, $8, UDUM, 0, DAT10
+DAT91   LVI, $3, TXW0
+        LV, $4, 0($8)
+        MCALL, LINE
+        MNEXT, $8, DAT91
+! the program's own storage
+DAT10   LVI, $7, BLKT
+DAT11   MBNL, $7, BLKE, DAT12
+        LV, $8, 0($7)
+        V+I, $7, .32
+        MCN, E2($8), KLOCA, DAT11
+        MCALL, BLOCK, $X8
+        B, DAT11
+DAT12   MRET
+! ONEWD: a reserved word with the label $3 and the number $4
+ONEWD   MPROC
+        MCALL, NUMAT, $X3, $X4
+        LV, $4, $X3
+        LVI, $3, TDR1
+        MCALL, LINE
+        MRET
+! WORDL: a DD of the word at $4 with the label $3
+WORDL   MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MCALL, TXBEG
+        LVI, $3, TDD
+        MCALL, LIT
+        LV, $9, OP
+        MMOV, TXP, OP
+        MCALL, PUTOCT, $X8
+        MMOV, OP, TXP
+        SV, $9, OP
+        MCALL, CARD, $X7, ZERO
+        MRET
+! BLOCK: the storage block $3, (BLOCK label region size ((place word ...) ...)): its data
+! words (p.20) and the words left between
+BLOCK   MPROC
+        LV, $7, $X3
+        LV, $11, E1($7)
+        LVI, $8, 0
+        MITER, $9, E4($7), 0, BLO5
+BLO1    LV, $10, 0($9)
+        MCALL, ATINT, E0($10)
+        MBNH, $3, $X8, BLO2
+        LV, $12, $X3
+        MSUB, $3, $X8
+        LV, $4, $X3
+        MCALL, RESRV, $X11, $X4
+        LVI, $11, 0
+        LV, $8, $X12
+BLO2    MITER, $12, $X10, 1, BLO4
+BLO3    MCALL, TXBEG
+        LVI, $3, TDD
+        MCALL, LIT
+        MCALL, TXATM, 0($12)
+        MCALL, CARD, $X11, ZERO
+        LVI, $11, 0
+        V+I, $8, 1.0
+        MNEXT, $12, BLO3
+BLO4    MNEXT, $9, BLO1
+BLO5    MCALL, ATINT, E3($7)
+        MBNH, $3, $X8, BLO6
+        MSUB, $3, $X8
+        LV, $4, $X3
+        MCALL, RESRV, $X11, $X4
+BLO6    MRET
+! RESRV: $4 words reserved with the label $3
+RESRV   MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MCALL, TXBEG
+        LVI, $3, TDR
+        MCALL, LIT
+        MCALL, TXINT, $X8
+        MCALL, TXCHR, KKRP
+        MCALL, CARD, $X7, ZERO
+        MRET
+!
+! ======== the end of the deck: LASTWRD and the commons (App. C pp.34-35)
+TAIL    MPROC
+        LVI, $3, TCNOP
+        MCALL, LINE, $X3, ZERO
+        LVI, $3, TSYN
+        MCALL, LINE, $X3, KLASW
+        LVI, $9, 0
+! // first, then the named ones
+        LVI, $7, BLKT
+TAI1    MBNL, $7, BLKE, TAI2
+        LV, $8, 0($7)
+        V+I, $7, .32
+        MCN, E2($8), KBLNK, TAI1
+        LVI, $9, 1.0
+        LVI, $3, TSLCR
+        MCALL, LINE, $X3, ZERO
+        MCALL, BLOCK, $X8
+        B, TAI1
+TAI2    LVI, $7, BLKT
+TAI3    MBNL, $7, BLKE, TAI5
+        LV, $8, 0($7)
+        V+I, $7, .32
+        MCE, E2($8), KBLNK, TAI3
+        MCE, E2($8), KLOCA, TAI3
+        LVI, $9, 1.0
+        MCALL, TXBEG
+        LVI, $3, TSLCN
+        MCALL, LIT
+        MCALL, REGIN, E2($8)
+        MCALL, CARD, ZERO, ZERO
+        MCALL, BLOCK, $X8
+        B, TAI3
+TAI5    MIE, $9, 0, TAI6
+        LVI, $3, TSLC
+        MCALL, LINE, $X3, ZERO
+TAI6    LVI, $3, TEND
+        MCALL, LINE, $X3, ZERO
+        MRET
+! REGIN: the name between the slashes of the atom $3 to the text
+REGIN   LV, $2, $X3
+        V+, $2, AL($3)
+        MSUB, $2, C8
+        LV, $1, TXP
+REG1    V+, $3, C8
+        KV, $3, $X2
+        BZXL, REG2
+        L(BU,8), AT($3)
+        ST(BU,8)(V+I), .8($1)
+        B, REG1
+REG2    SV, $1, TXP
+        B, 0($15)
+!
+! ======== the head of the deck (pp.30-31, App. C)
+HEAD    MPROC
+        LVI, $3, TPUNR
+        MCALL, LINE, $X3, ZERO
+        LV, $9, K0
+        LVI, $10, 0
+        LVI, $7, BLKT
+HED1    MBNL, $7, BLKE, HED3
+        LV, $8, 0($7)
+        V+I, $7, .32
+        MCE, E2($8), KLOCA, HED1
+        MCE, E2($8), KBLNK, HED2
+        LVI, $10, 1.0
+        B, HED1
+HED2    LV, $9, E3($8)
+        B, HED1
+HED3    MCALL, TXBEG
+        LVI, $3, TPUNF
+        MCALL, LIT
+        MCALL, TXATM, $X9
+        MCALL, CARD, ZERO, ZERO
+        MCE, KIND, KBLOD, HED4
+        LVI, $3, TENTR
+        MCALL, LINE, $X3, UNAME
+HED4    MIE, $10, 0, HED7
+        LVI, $3, TPUNC
+        MCALL, LINE, $X3, ZERO
+        LVI, $7, BLKT
+HED5    MBNL, $7, BLKE, HED7
+        LV, $8, 0($7)
+        V+I, $7, .32
+        MCE, E2($8), KLOCA, HED5
+        MCE, E2($8), KBLNK, HED5
+        MCALL, TXBEG
+        MCALL, REGIN, E2($8)
+        MCALL, TXEND
+        LV, $9, $X3
+        MCALL, TXBEG
+        LVI, $3, TCOMB
+        MCALL, LIT
+        MCALL, TXATM, E3($8)
+        MCALL, CARD, $X9, ZERO
+        B, HED5
+! the transfer vector, its length first (p.31)
+HED7    MCALL, TXBEG
+        LVI, $3, TXWN
+        MCALL, LIT
+        MCALL, TXINT, NTV
+        MCALL, CARD, ZERO, ZERO
+        LVI, $7, 0
+HED8    MBNL, $7, NTV, HED9
+        LV, $8, TVT($7)
+        V+I, $7, 1.0
+        MCALL, TXBEG
+        LVI, $3, TA8
+        MCALL, LIT
+        LV, $9, TXP
+        V+I, $9, 1.0
+        MCALL, TXATM, $X8
+HED81   MCE, TXP, $X9, HED82
+        MCALL, TXCHR, ZERO
+        B, HED81
+HED82   MCALL, TXCHR, KKEV
+        LV, $3, AP($8)
+        MCALL, CARD, XTV($3), ZERO
+        B, HED8
+HED9    MCE, KIND, KBLOD, HED99
+        LVI, $3, TDR16
+        MCALL, LINE, $X3, KSAVX
+HED99   MRET
+        CNOP
+KKEV    XW, CHEV, 0, 0
+!
+! ======== the texts, each to an &
+TNOP    DD(BU,64), (8)0435112262000000000000  !NOP
+TCNOP   DD(BU,64), (8)0305072224544000000000  !CNOP
+TL32    DD(BU,64), (8)0211031026016431462040  !$L+0.32
+TP32    DD(BU,64), (8)0205403506314410000000  !+0.32
+TSX15   DD(BU,64), (8)0505331200004230465050  !SX, $15, SFSAVE0+
+        DD(BU,64), (8)0001211565045525632540
+        DD(BU,64), (8)0204400000000000000000
+TLX15   DD(BU,64), (8)0415331200004230465050  !LX, $15, SFSAVE0+
+        DD(BU,64), (8)0001211565045525632540
+        DD(BU,64), (8)0204400000000000000000
+TLV1    DD(BU,64), (8)0415271200004230424000  !LV, $1, 
+        DD(BU,64), (8)0200000000000000000000
+TSV1    DD(BU,64), (8)0505271200004230424000  !SV, $1, 
+        DD(BU,64), (8)0200000000000000000000
+TB      DD(BU,64), (8)0274500002000000000000  !B, 
+TX15    DD(BU,64), (8)0721401122114232423440  !.0($15)
+TDR     DD(BU,64), (8)0315171124344712000045  !DR(N), (
+        DD(BU,64), (8)0200000000000000000000
+TDR1    DD(BU,64), (8)0315171124344712000045  !DR(N), (1)
+        DD(BU,64), (8)0610471000000000000000
+TDR16   DD(BU,64), (8)0315171124344712000045  !DR(N), (16)
+        DD(BU,64), (8)0611541162000000000000
+TXW0    DD(BU,64), (8)0555311200014012000140  !XW, 0, 0, 0
+        DD(BU,64), (8)0240003002000000000000
+TXWN    DD(BU,64), (8)0555311200014012000040  !XW, 0, 
+TDD     DD(BU,64), (8)0314631122752512066150  !DD(BU,64,8), (8)
+        DD(BU,64), (8)0241601162400011270047
+        DD(BU,64), (8)0200000000000000000000
+TSYN    DD(BU,64), (8)0505352162400010420000  !SYN, $
+TSLCR   DD(BU,64), (8)0505031424746122242440  !SLCRCOM
+TSLCN   DD(BU,64), (8)0505031424746122242450  !SLCRCOM, 
+        DD(BU,64), (8)0000400000000000000000
+TSLC    DD(BU,64), (8)0505031422400020626521  !SLC, LASTWRD
+        DD(BU,64), (8)0515312363144000000000
+TEND    DD(BU,64), (8)0325071462000000000000  !END
+TPUNR   DD(BU,64), (8)0455252164746520620000  !PUNREL
+TPUNF   DD(BU,64), (8)0455252163351314224000  !PUNFPC, LASTWRD, 
+        DD(BU,64), (8)0414552425153123631450
+        DD(BU,64), (8)0000400000000000000000
+TENTR   DD(BU,64), (8)0325072463251712000065  !ENTER, ENTRY00
+        DD(BU,64), (8)0435232365654030020000
+TPUNC   DD(BU,64), (8)0455252163046314220000  !PUNCDC
+TCOMB   DD(BU,64), (8)0305112122750322230501  !COMBLOCK, 
+        DD(BU,64), (8)0240001000000000000000
+TA8     DD(BU,64), (8)0224551062346314622457  !(A=)DD(BU,64,8),
+        DD(BU,64), (8)0524503306405034023450
+        DD(BU,64), (8)0200000000000000000000
+!
+! ======== the words this phase knows.  Value: the place for a record or a macro; the
+! second: 1 if the macro leaves its result's indicators (smac1.py's SETS).  AP of a
+! jump: its operation
+        CNOP
+ATOMB   SYN, $
+KBLOD   MATOML, BLOCKDATA
+KMAN    MATOM, MAIN
+KFUNC   MATOM, FUNCTION
+KLOCA   MATOM, LOCAL
+KBLNK   MATOM, //
+KMM     MATOM, m
+KKK     MATOM, k
+KHH     MATOM, h
+KTV     MATOM, tv
+KFM     MATOM, fm
+KAT     MATOM, at
+KPTT    MATOM, &T
+KPTX    MATOM, &X
+K0      MATOM, 0
+K1      MATOM, 1
+K1P0    MATOM, 1.0
+K32     MATOM, 32
+KI      MATOM, I
+KR      MATOM, R
+KL      MATOM, L
+KH      MATOM, H
+KS      MATOM, S
+KF      MATOM, F
+KD      MATOM, D
+KLN     MATOM, LN
+KGL     MATOM, GL
+KHL     MATOM, HL
+KKC     MATOM, KC
+KSD     MATOM, SD
+KSF     MATOM, SF
+KTPL    MATOM, TP
+KTXL    MATOM, TX
+KFML    MATOM, FM
+KARL    MATOM, AR
+KTVL    MATOM, TV
+KENTY   MATOM, ENTRY00
+KEXIT   MATOM, EXITPRG
+KSFS    MATOM, SFSAVE0
+KLASW   MATOM, LASTWRD
+KSAVX   MATOM, SAVEXRS
+KFISIP  MATOM, FISIP
+KFIRET  MATOM, FIRET
+KFISTP  MATOM, FISTP
+KMLOD   MATOM, MLOD
+KMLDU   MATOM, MLDU
+KMSTO   MATOM, MSTO
+KMADD   MATOM, MADD
+KMSUB   MATOM, MSUB
+KMMUL   MATOM, MMUL
+KMDIV   MATOM, MDIV
+KMRTI   MATOM, MRTI
+KMNEG   MATOM, MNEG
+KMABS   MATOM, MABS
+KMITR   MATOM, MITR
+KMAIN   MATOM, MAINT
+KMROT   MATOM, MROT
+KMREM   MATOM, MREM
+KMSGN   MATOM, MSGN
+KMTST   MATOM, MTST
+KMLXI   MATOM, MLXI
+KMLXC   MATOM, MLXC
+KMAXC   MATOM, MAXC
+KMSXC   MATOM, MSXC
+KMAXA   MATOM, MAXA
+KMSXA   MATOM, MSXA
+KMJMP   MATOM, MJMP
+KMJTR   MATOM, MJTR
+KMJFA   MATOM, MJFA
+KMJAT   MATOM, MJAT
+KMJAF   MATOM, MJAF
+KMJLT   MATOM, MJLT
+KMJZE   MATOM, MJZE
+KMJGT   MATOM, MJGT
+KMJGE   MATOM, MJGE
+KMJNE   MATOM, MJNE
+KMJLE   MATOM, MJLE
+KMSET   MATOM, MSET
+KMCGO   MATOM, MCGO
+KMASG   MATOM, MASG
+KMAGO   MATOM, MAGO
+KMCAL   MATOM, MCALL
+KMPAU   MATOM, MPAUSE
+KMENT   MATOM, MENTRY
+KMARG   MATOM, MARG
+KMXIT   MATOM, MXITP
+KUNIT   MATOM, UNIT, IUNIT
+KSYM    MATOM, SYM, ISYM
+KBLOK   MATOM, BLOCK, IBLK
+KFORM   MATOM, FORMAT, IFMT
+KST     MATOM, *, MSTMT
+KLOD    MATOM, LOD, MTYPED, 1
+KADD    MATOM, ADD, MTYPED, 1
+KSUB    MATOM, SUB, MTYPED, 1
+KMUL    MATOM, MUL, MTYPED, 1
+KDIV    MATOM, DIV, MDIVS, 1
+KLDU    MATOM, LDU, MLDUS, 1
+KSTO    MATOM, STO, MSTOS
+KNEG    MATOM, NEG, MNEGS, 1
+KABS    MATOM, ABS, MABSS, 1
+KITR    MATOM, ITR, MITRS, 1
+KRTI    MATOM, RTI, MRTIS, 1
+KAIN    MATOM, AIN, MAINS, 1
+KROT    MATOM, ROT, MROTS
+KREM    MATOM, REM, MREMS, 1
+KSGN    MATOM, SGN, MSGNS
+KTST    MATOM, TST, MTSTS
+KLXI    MATOM, LXI, MLXIS
+KLXL    MATOM, LXL, MLXLS
+KLXC    MATOM, LXC, MLXCS
+KAXC    MATOM, AXC, MAXCS
+KAXA    MATOM, AXA, MAXAS
+KSXC    MATOM, SXC, MSXCS
+KSAR    MATOM, SAR, MSARS
+KLAB    MATOM, LAB, MLABS
+KSET    MATOM, SET, MSETS
+KCGOM   MATOM, CGO, MCGOS
+KAGOM   MATOM, AGO, MAGOS
+KASG    MATOM, ASG, MASGS
+KCAL    MATOM, CAL, MCALS
+KRET    MATOM, RET, MRETS
+KSTP    MATOM, STP, MSTPS
+KOFF    MATOM, OFF, MSTPS
+KPAU    MATOM, PAU, MPAUS
+KENT    MATOM, ENT, MENTS
+KEXF    MATOM, EXF, MEXFS
+KD2     XW, KD2, 0, 0
+        VF, 0
+        VF, 0
+        XW, 0, 0, 0
+        DD(BU,64), (8)0600451046204700000000  !0($2)
+        XW, 0, 0, 0
+KJMP    XW, KJMP, 0, 0
+        VF, 0
+        VF, KMJMP
+        XW, MJUMP, 0, 0
+        DD(BU,64), (8)0375052260000000000000  !JMP
+        XW, 0, 0, 0
+KJLT    XW, KJLT, 0, 0
+        VF, 0
+        VF, KMJLT
+        XW, MJUMP, 0, 0
+        DD(BU,64), (8)0375032460000000000000  !JLT
+        XW, 0, 0, 0
+KJEV    XW, KJEV, 0, 0
+        VF, 0
+        VF, KMJZE
+        XW, MJUMP, 0, 0
+        DD(BU,64), (8)0374652320000000000000  !JEQ
+        XW, 0, 0, 0
+KJGT    XW, KJGT, 0, 0
+        VF, 0
+        VF, KMJGT
+        XW, MJUMP, 0, 0
+        DD(BU,64), (8)0374712460000000000000  !JGT
+        XW, 0, 0, 0
+KJGE    XW, KJGE, 0, 0
+        VF, 0
+        VF, KMJGE
+        XW, MJUMP, 0, 0
+        DD(BU,64), (8)0374711520000000000000  !JGE
+        XW, 0, 0, 0
+KJNE    XW, KJNE, 0, 0
+        VF, 0
+        VF, KMJNE
+        XW, MJUMP, 0, 0
+        DD(BU,64), (8)0375071520000000000000  !JNE
+        XW, 0, 0, 0
+KJLE    XW, KJLE, 0, 0
+        VF, 0
+        VF, KMJLE
+        XW, MJUMP, 0, 0
+        DD(BU,64), (8)0375031520000000000000  !JLE
+        XW, 0, 0, 0
+KJAT    XW, KJAT, 0, 0
+        VF, 0
+        VF, KMJAT
+        XW, MJUMP, 0, 0
+        DD(BU,64), (8)0374552460000000000000  !JAT
+        XW, 0, 0, 0
+KJAF    XW, KJAF, 0, 0
+        VF, 0
+        VF, KMJAF
+        XW, MJUMP, 0, 0
+        DD(BU,64), (8)0374551560000000000000  !JAF
+        XW, 0, 0, 0
+KJTR    XW, KJTR, 0, 0
+        VF, 0
+        VF, KMJTR
+        XW, MJTRS, 0, 0
+        DD(BU,64), (8)0375232360000000000000  !JTR
+        XW, 0, 0, 0
+KJFA    XW, KJFA, 0, 0
+        VF, 0
+        VF, KMJFA
+        XW, MJTRS, 0, 0
+        DD(BU,64), (8)0374671320000000000000  !JFA
+        XW, 0, 0, 0
+ATOME   SYN, $
+!
+PENDT   DR(BU,64), 21
+BLKT    DR(BU,64), 501
+FMTT    DR(BU,64), 151
+TVT     DRZ(BU,64), 251
+CELT    DRZ(BU,64), 251
+CTAB    DR(BU,64), 701
+CWDS    DR(BU,64), 1500
+FWDS    DR(BU,64), 100
+TBIT    DR(BU,64), 513
+PHTOP   SYN, $
+        END, START

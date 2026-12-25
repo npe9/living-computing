@@ -612,6 +612,41 @@ IMB     MCELL
 IMC     MCELL
 IMD     MCELL
 !
+! SMUL: IMUL with a sign on $3
+SMUL    KVI, $3, 0
+        BZXL, IMUL
+        MPROC
+        LV, $7, $X4
+        LVI, $4, 0
+        MSUB, $4, $X3
+        MCALL, IMUL, $X4, $X7
+        LVI, $4, 0
+        MSUB, $4, $X3
+        MRET, $X4
+!
+! TXNUM5: the integer $3 in five digits
+TXNUM5  MPROC
+        LV, $7, $X3
+        LVI, $8, 10000.0
+TXN1    MBNL, $7, $X8, TXN3
+        MIL, $8, 10.0, TXN3
+        MCALL, TXCHR, KKZERO
+        MIE, $8, 10000.0, TXN11
+        MIE, $8, 1000.0, TXN12
+        MIE, $8, 100.0, TXN13
+        LVI, $8, 1.0
+        B, TXN1
+TXN11   LVI, $8, 1000.0
+        B, TXN1
+TXN12   LVI, $8, 100.0
+        B, TXN1
+TXN13   LVI, $8, 10.0
+        B, TXN1
+TXN3    MCALL, TXINT, $X7
+        MRET
+        CNOP
+KKZERO  XW, CHZERO, 0, 0
+!
 ! ======== the end of the part that stays
 LIBEND  SYN, $
         SLC, PHORG
