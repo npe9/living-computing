@@ -9,7 +9,7 @@
 ! The area is the one word PLO.  Its left half clears the indicators, its own
 ! IF with them, so the only IF left is the EX's, in the right half; the next
 ! word is outside.  FI is IF read there, 1; MARKU is entry 17's (USA), 1.
-! PREDICTED for the model before the fix: FI 0.  Hand-written, not IBM's code.
+! OBSERVED on the model before the fix (Bluesim): FI 0, MARKU 1.  Hand-written, not IBM's code.
         SLC, (8)4100.0
 START   BD,  $+.32
         LVI, $X13, TBL
