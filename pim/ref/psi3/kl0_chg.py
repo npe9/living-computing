@@ -4,7 +4,7 @@
 
     python3 ref/psi3/kl0_chg.py --census     chgPROC once on a scratch PU, every
                                              PCB word it reads and writes
-    python3 ref/psi3/kl0_chg.py --check      the census's pinned lines
+    (kl0_count.py --check pins the census's lines after its own)
 
 kl0_count.py's counted boot runs the held chgPROC at every process switch
 of the boot (KERNEL_CHG, on only in kl0_count.run_simpos), where it used to
@@ -66,8 +66,11 @@ READINGS (taken only while a chgPROC cell runs: CHG_ON)
   r6 set_misc_command / exec_misc_write change no register or cell (ref/pu
      MISC_NOP_WORDS, F4's reading) -- INFERENCE; exec_misc_read gives 0, in
      MDR2 and in the DR the next word reads (OURS: no entry to purge).
-  r7 CCF 1b at 76d3 is a plain write at MAR2 (ref/pu ECR_WRITE_WORDS) --
-     INFERENCE.
+  (r7, dropped: CCF 1b at 76d3 as ref/pu's ECR_WRITE_WORDS plain write.  The
+     injection changed nothing: 76d3 is in kl0_count's unify_write set
+     (uw_words, kl0_pu.UNIFY_WRITE_WORDS), which takes it first.  So the ECR
+     write at 76d3 runs as unify_write, a write at MAR2 that may push the
+     trail buffer (the census ends with 1 entry), INFERENCE inherited.)
   r8 a special register never written reads 0 (bpr, istr, sw, alf_cc, mstk,
      wcs2 at the first switch) -- OURS.
 """
@@ -92,26 +95,36 @@ PCB0 = 0x00100000           # [5]: OURS place (lo memory no other OURS area uses
 # kl0.py's; the harness writes the live heap top there before each switch.
 HEAP_OWNER = 0x3f00
 LO_BASE, LO_MAX, LO_RUN, LO_RUNPCB = 0x05, 0x2b, 0x27, 0x1e
+# the low words chgPROC reads (MEASURED, --census) besides [5] [1e] [27] [2b]
+LO_READ = (0x00, 0x0f) + tuple(range(0x10, 0x17)) + tuple(range(0x30, 0x3b)) + tuple(range(0x40, 0x49))
+# the low words the held restore loads from the PCB: (low word, PCB word)
+LO_RESTORED = ((0x10, 0xe0),) + tuple((0x11 + k, 0x76 + k) for k in range(6)) + \
+    tuple((0x30 + k, k) for k in range(8))
 R5_WORDS = (0x7b7d, 0x7b81, 0x7b83, 0x7b85, 0x7b87, 0x7b89, 0x7b8b, 0x7b8d)
 
 # The PCB, word by word (MEASURED by --census: what the held save writes and
 # the held restore reads).  (offset, what, label)
 PCB_LAYOUT = [
     (0x00, 'low memory [30]; bit 29 "made" (459b)', 'HELD (save 79df, restore 7a94); the bit OURS name'),
-    (0x01, 'low memory [31]; the heap cell is [5] + it + e0 (7a96-7a99)', 'HELD; [31] = 0 for every process OURS'),
-    (0x02, 'low memory [32-37] (2-7); [32] is the free heap words (nwOBJ 239a)', 'HELD'),
+    (0x01, 'low memory [31]; the heap cell is [5] + it + e0 (7a96-7a99)',
+     'HELD (the census runs [31] = 0 only); the boot lays HEAP_OWNER 3f00 in every PCB, OURS'),
+    (0x02, 'low memory [32-37] (2-7); [32] is the free heap words (nwOBJ 23a2)',
+     'HELD; the boot lays the live words before each switch (one low memory, OURS)'),
     (0x40, 'A0-A1f (40-5f)', 'HELD (save 79d9-79db, restore 7aaa)'),
     (0x60, 'R10 R11 R12 R13 R14 R15 (60-65)', 'HELD (save 79db-79e5, restore 7aab-7ab0)'),
     (0x67, 'R17 R18 R19 (67-69), R1e (6a, saved only)', 'HELD'),
     (0x6c, 'W1d (restore 7ab5)', 'HELD'),
     (0x70, 'the address the process goes on at; restore R04 := {1c, it} (7ab6)', 'HELD (save 7b7c)'),
     (0x71, 'R01 (saved with tag 00, 7b7b)', 'HELD'),
-    (0x73, 'R1a; 74 R07 (saved {06, ...}, restored with tag 00)', 'HELD'),
+    (0x73, 'R1a; 74: saved from R0e (79ee-79ef), restored into R07 with tag 00 (7ab9)',
+     'HELD (census markers R07 5307, R0e 530e)'),
     (0x76, 'low memory [11-16] (76-7b, restore 7abb-7ac2)', 'HELD'),
     (0x7c, 'special registers sw, istr, bpr, alf_cc (7c-7f)', 'HELD'),
     (0xaf, 'special register jr (restore)', 'HELD'),
     (0xe0, 'low memory [10] (restored {06, it}); e2 R02, e4 R1d, e6 R1f', 'HELD (save 7a19-7b7e, restore 7a5d-7a66)'),
-    (0xe8, 'special registers 1a (e8-ef), 19 (f0-f7), 18 (f8-ff)', 'HELD; saved e8-ef only'),
+    (0xe8, 'special registers 1a (e8-ef), 19 (f0-f7), 18 (f8-ff)',
+     'HELD; saved e8-ef only; ref/pu has one wcs0/1/2 register each, so the index (EM bits 7-4) is'
+     ' not modelled: the census\'s e8-ef all read the one wcs2 (r5)'),
 ]
 # registers the held restore loads (compared with the context's own, MEASURED)
 RESTORED_R = (0x01, 0x02, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x17, 0x18, 0x19, 0x1a, 0x1c,
@@ -145,10 +158,14 @@ class During(set):
 class ChgFlags(dict):
     """FLAG_CONDS with r2's names, only while a chgPROC cell runs."""
     def __contains__(self, k):
-        return dict.__contains__(self, k) or (CHG_ON[0] and k in R2_CONDS)
+        return dict.__contains__(self, k) or self._on(k)
+
+    @staticmethod
+    def _on(k):
+        return CHG_ON[0] and k in R2_CONDS and 'chg_r2_off' not in INJ()
 
     def __getitem__(self, k):
-        if not dict.__contains__(self, k) and CHG_ON[0] and k in R2_CONDS:
+        if not dict.__contains__(self, k) and self._on(k):
             return RCOND[k]
         return dict.__getitem__(self, k)
 
@@ -170,10 +187,10 @@ def install():
         return
     import kl0_count as K
     PU = K.PU
-    for name, key in (('S2_IMM_WRBF_WORDS', 'r1'), ('DR_WRB_WORDS', 'r4'), ('MISC_NOP_WORDS', 'r6'),
-                      ('ECR_WRITE_WORDS', 'r7')):
+    for name, key in (('S2_IMM_WRBF_WORDS', 'r1'), ('DR_WRB_WORDS', 'r4'), ('MISC_NOP_WORDS', 'r6')):
         setattr(PU, name, During(getattr(PU, name), key))
-    PU.LONG_EM1_FREE_W_WORDS.add(0x7b78)        # r3 (one word, never run outside chgPROC)
+    if 'chg_r3_off' not in K.INJ:
+        PU.LONG_EM1_FREE_W_WORDS.add(0x7b78)    # r3 (one word, never run outside chgPROC)
     PU.FLAG_CONDS = ChgFlags(PU.FLAG_CONDS)
     _INSTALLED.append(True)
 
@@ -184,7 +201,7 @@ def evaluate(cpu, upc, plain):
     x = cpu.held[upc]
     f = K.mekbn.field
     r5 = upc in R5_WORDS and 'chg_r5_jump' not in K.INJ
-    misc = f(x, 'CCF') == 0x1d and 'chg_r6_off' not in K.INJ
+    misc = f(x, 'CCF') == 0x1d and 'chg_r6read_off' not in K.INJ
     if not (r5 or misc):
         return plain(cpu, upc)
     y = x
@@ -214,7 +231,7 @@ def read_dr(cpu, upc, plain):
     import kl0_count as K
     y = cpu.trace[-1][1] if cpu.trace else 0
     f = K.mekbn.field
-    if f(y, 'CCF') == 0x1d and 'chg_r6_off' not in K.INJ:
+    if f(y, 'CCF') == 0x1d and 'chg_r6read_off' not in K.INJ:
         cpu._reads.append(('dr_misc', (0, 0)))
         return (0, 0)
     name = K.PU.SREG_READ_NAMES.get(f(y, 'EM1'))
@@ -237,9 +254,10 @@ def lay_low(lock, running):
     first switch (the hardware makes the boot process: TM-100 p6)."""
     import kl0_count as K
     lo = lock.pu.mem.lo
-    # the low words the held save and restore read that nothing wrote: 0
-    # ([00], [0f], [38]-[3a], [40]-[48]; OURS)
-    for a in range(0x50):
+    # the low words the held save and restore read (--census) that nothing
+    # wrote: 0 (OURS); every other low word keeps the Gap on a read of
+    # memory never written
+    for a in LO_READ:
         lo.setdefault(a, (K.INT, 0))
     lo[LO_BASE] = (K.INT, PCB0)
     lo[LO_MAX] = (K.INT, MAXPROC)
@@ -259,13 +277,10 @@ def lay_pcb(lock, n, regs, pos):
     an, r, w = regs
     for k in range(PCB_SIZE):
         lo[b + k] = (K.INT, 0)
-    for k in range(8):
-        lo[b + k] = lo.get(0x30 + k, (K.INT, 0))
-    lo[b] = (lo[b][0], lo[b][1] | MADE)
-    lo[b + 1] = (K.INT, HEAP_OWNER)
+    lay_live_low(lo, b)
     for i in range(32):
         if i in an and not K.PU.is_stale(an[i]):
-            lo[b + 0x40 + i] = an[i]
+            lo[b + 0x40 + i + ('chg_pcb_offset' in K.INJ)] = an[i]
     for k, reg in ((0x60, 0x10), (0x61, 0x11), (0x62, 0x12), (0x63, 0x13), (0x64, 0x14), (0x65, 0x15),
                    (0x67, 0x17), (0x68, 0x18), (0x69, 0x19), (0x73, 0x1a), (0x6a, 0x1e)):
         v = r.get(reg)
@@ -279,13 +294,27 @@ def lay_pcb(lock, n, regs, pos):
     if v is not None and not K.PU.is_stale(v):
         lo[b + 0x6c] = v
     lo[b + 0x70] = (K.CADR, pos)
-    for k in range(6):
-        lo[b + 0x76 + k] = lo.get(0x11 + k, (K.INT, 0))
-    lo[b + 0xe0] = (K.INT, lo.get(0x10, (K.INT, 0))[1])
     for k, reg in ((0xe2, 0x02), (0xe4, 0x1d), (0xe6, 0x1f)):
         v = r.get(reg)
         if v is not None and not K.PU.is_stale(v):
             lo[b + k] = (K.INT, v[1])
+
+
+def lay_live_low(lo, b):
+    """Low memory is one, as kl0_count's (Lock.switch keeps it across a
+    switch): the PCB the restore reads gets the live low words it loads
+    (LO_RESTORED; OURS), word 0 with bit 29 ("made"), word 1 HEAP_OWNER.
+    [32] is the heap's free words (nwOBJ 23a2-23a3): without this a resumed
+    process went on with the count it had when it left (MEASURED before the
+    fix: the 4th and 6th switches put [32] back by 105 and 72 words)."""
+    import kl0_count as K
+    if 'chg_low_unlaid' in K.INJ:
+        return
+    for a, k in LO_RESTORED:
+        v = lo.get(a, (K.INT, 0))
+        lo[b + k] = (K.INT, v[1]) if a == 0x10 else v
+    lo[b] = (lo[b][0], lo[b][1] & ~MADE if 'chg_made_off' in K.INJ else lo[b][1] | MADE)
+    lo[b + 1] = (K.INT, HEAP_OWNER)
 
 
 def seed_out(lock):
@@ -306,7 +335,7 @@ def seed_out(lock):
     for k in R2_CONDS:
         pu.flags.setdefault(RCOND[k], False)
     for name in SREG_SEEDS:
-        if name not in pu.sreg:
+        if name not in pu.sreg and 'chg_r8_off' not in K.INJ:
             pu.sreg[name] = (K.INT, 0)
             SEEDED[name] += 1
     return unset
@@ -332,7 +361,8 @@ def run_cell(lock, pos, n):
     CHG_ON[0] = True
     upcs, ours = set(lock.upcs), lock.ours_words
     try:
-        nxt = lock.cellrun(pos, (0x21, OP << 24 | OPREG << 16), ours=True)
+        reg = OPREG - ('chg_opreg' in K.INJ)
+        nxt = lock.cellrun(pos, (0x21, OP << 24 | reg << 16), ours=True)
     finally:
         CHG_ON[0] = False
         # counted apart from the boot's own words (the SIMPOS line)
@@ -353,6 +383,8 @@ def switch(lock, m, at):
     pu, lo = lock.pu, lock.pu.mem.lo
     leaving, nxt, first = lock.chg_pending
     lock.chg_pending = None
+    if m.running_process() is not nxt:
+        raise K.Diff('change_process: kl0.py runs %r, its dispatcher chose %r' % (m.running_process(), nxt))
     n_in = context_number(m, nxt)
     out = lock.ctx
     if not lock.chg:
@@ -376,16 +408,19 @@ def switch(lock, m, at):
     # one heap (Lock.switch's rule): the incoming context goes on from the live top
     want = (want[0], _with_heap(want[1], pu.r), want[2], want[3], want[4], want[5])
     pos = at + K.OP_CELLS - 1
-    out_unset = seed_out(lock)
+    seed_out(lock)
     # the heap: one, as kl0.py's (OURS): the cell the restore exchanges R1c
     # through holds the heap's top
     b = pcb(lo, n_in)
-    lo[lo[LO_BASE][1] + lo[b + 1][1] + 0xe0] = pu.r[0x1c]
+    lay_live_low(lo, b)
+    if 'chg_heap_unlaid' not in K.INJ:
+        lo[lo[LO_BASE][1] + lo[b + 1][1] + 0xe0] = pu.r[0x1c]
+    low = {a: lo.get(a) for a, _k in LO_RESTORED}
     lock.chg += 1
     nxt_pos = run_cell(lock, pos, n_in)
     # the leaving context keeps its own registers (the oracle when it runs again)
     out.an, out.r, out.w, out.flags, out.trb = keep
-    out.pos, out.chg_n, out.unset = pos + 1, n_out, out_unset
+    out.pos, out.chg_n = pos + 1, n_out
     # compare what the held restore loaded with the incoming context's own
     an, r, w = dict(pu.an), dict(pu.r), dict(pu.w)
     bad = []
@@ -405,7 +440,11 @@ def switch(lock, m, at):
         v = want[2].get(n)
         if v is not None and not K.PU.is_stale(v) and w.get(n) != v:
             bad.append('W%02x %s, the context has %s' % (n, w.get(n), v))
-    if bad and 'chg_compare_off' not in K.INJ:
+    for a, _k in LO_RESTORED:
+        v, got = low[a], lo.get(a)
+        if v is not None and (got is None or (got[1] != v[1] if a == 0x10 else got != v)):
+            bad.append('low [%02x] %s, it was %s' % (a, got, v))
+    if bad:
         raise K.Diff('change_process to context %d: the held restore loaded %s' % (n_in, '; '.join(bad[:4])))
     # the registers the held words do not load, and the tags 7b7b / 79ef zero:
     # the context's own (OURS, counted)
@@ -462,7 +501,7 @@ def census():
     lock.ctxs.append(c)
     lock.switch(c)
     pu = lock.pu
-    pu.r.update({1: (K.REF, K.GSTK), 2: (K.REF, K.GSTK), 4: (K.CADR, 0), 7: (K.REF, 0), 0x0e: (K.REF, 0),
+    pu.r.update({1: (K.REF, K.GSTK), 2: (K.REF, K.GSTK), 4: (K.CADR, 0), 7: (K.REF, 0x5307), 0x0e: (K.REF, 0x530e),
                  6: (0, 0), 0x10: (K.REF, K.LSTK + 12), 0x11: (K.CADR, K.HALT), 0x12: (K.REF, K.LSTK),
                  0x13: (K.REF, K.GSTK), 0x14: (0x34, 1), 0x1d: (K.REF, K.LSTK + 12), 0x1f: (K.REF, K.TRAIL),
                  0x1c: (K.REF, K.HEAP0 + 0x123), 0x1b: (K.REF, 0)})
@@ -488,6 +527,7 @@ def census():
         pu.an[n] = (K.INT, 0x5a00 + n)
     for i, name in enumerate(SREG_SEEDS):
         pu.sreg[name] = (K.INT, 0x5b00 + i)
+    pu.sreg['wcs2'] = (K.INT, 0x5b00 + len(SREG_SEEDS))
     pos = 0x24000100
     lock.chg_words = 0
     why = None
@@ -503,8 +543,12 @@ def name_of(v):
     for base, nm in ((0x5200, 'R'), (0x5700, 'W'), (0x5a00, 'A')):
         if base <= x < base + 32:
             return '%s%02x' % (nm, x - base)
+    if 0x5300 <= x < 0x5320:
+        return 'R%02x' % (x - 0x5300)
     if 0x5b00 <= x < 0x5b00 + len(SREG_SEEDS):
         return SREG_SEEDS[x - 0x5b00]
+    if x == 0x5b00 + len(SREG_SEEDS):
+        return 'wcs2'
     return '{%02x,%x}' % v
 
 
@@ -536,8 +580,9 @@ def census_lines():
     out.append('restore: ' + ' '.join(rest))
     lw = sorted({a for _u, a, _d in pu.writes if a < 0x100})
     out.append('low memory written: ' + ' '.join('%02x' % a for a in lw) +
-               '; [27]=%x [1e]=%x R1c=%s cell=%s' % (pu.mem.lo[0x27][1], pu.mem.lo[0x1e][1], name_of(pu.r[0x1c]),
-                                                       name_of(pu.mem.lo.get(0x1000e3, (0, 0)))))
+               '; [27]=%x [1e]=%x R1c=%s cell=%s; trail buffer %d' % (
+                   pu.mem.lo[0x27][1], pu.mem.lo[0x1e][1], name_of(pu.r[0x1c]),
+                   name_of(pu.mem.lo.get(0x1000e3, (0, 0))), len(pu.trb)))
     return out
 
 
@@ -545,11 +590,12 @@ def lo_get(pu, a):
     return pu.mem.lo.get(a)
 
 
+# kl0_count --check pins these after its own (kl0_count.PINS)
 CENSUS_PINS = [
     'chgPROC 5 from 2: goes on at 60070; 976 microcycles, 304 distinct words',
-    'save: 00={00,0} 01={00,0} 02={00,1000000} 03={00,0} 04={00,0} 05={00,0} 06={00,0} 07={00,0} 40=A00 41=A01 42=A02 43=A03 44=A04 45=A05 46=A06 47=A07 48=A08 49=A09 4a=A0a 4b=A0b 4c=A0c 4d=A0d 4e=A0e 4f=A0f 50=A10 51=A11 52=A12 53=A13 54=A14 55=A15 56=A16 57=A17 58=A18 59=A19 5a=A1a 5b=A1b 5c=A1c 5d=A1d 5e=A1e 5f={00,5} 60={06,c000000c} 61={1c,30000000} 62={06,c0000000} 63={06,a0000020} 64={34,1} 65=R15 67=R17 68=R18 69=R19 6a=R1e 6c={00,0} 6f={00,0} 70={1c,24000101} 71={00,a0000020} 73=R1a 74={06,0} 75={00,0} 76={00,0} 77={00,0} 78={00,0} 79={00,0} 7a={00,0} 7b={00,0} 7c=sw 7d=istr 7e=bpr 7f=alf_cc bf={00,0} e0={00,0} e2={06,a0000020} e4={06,c000000c} e6={06,e0000000} e8={00,0} e9={00,0} ea={00,0} eb={00,0} ec={00,0} ed={00,0} ee={00,0} ef={00,0}',
+    'save: 00={00,0} 01={00,0} 02={00,1000000} 03={00,0} 04={00,0} 05={00,0} 06={00,0} 07={00,0} 40=A00 41=A01 42=A02 43=A03 44=A04 45=A05 46=A06 47=A07 48=A08 49=A09 4a=A0a 4b=A0b 4c=A0c 4d=A0d 4e=A0e 4f=A0f 50=A10 51=A11 52=A12 53=A13 54=A14 55=A15 56=A16 57=A17 58=A18 59=A19 5a=A1a 5b=A1b 5c=A1c 5d=A1d 5e=A1e 5f={00,5} 60={06,c000000c} 61={1c,30000000} 62={06,c0000000} 63={06,a0000020} 64={34,1} 65=R15 67=R17 68=R18 69=R19 6a=R1e 6c={00,0} 6f={00,0} 70={1c,24000101} 71={00,a0000020} 73=R1a 74=R0e 75={00,0} 76={00,0} 77={00,0} 78={00,0} 79={00,0} 7a={00,0} 7b={00,0} 7c=sw 7d=istr 7e=bpr 7f=alf_cc bf={00,0} e0={00,0} e2={06,a0000020} e4={06,c000000c} e6={06,e0000000} e8=wcs2 e9=wcs2 ea=wcs2 eb=wcs2 ec=wcs2 ed=wcs2 ee=wcs2 ef=wcs2',
     'restore: A00=40 A01=41 A02=42 A03=43 A04=44 A05=45 A06=46 A07=47 A08=48 A09=49 A0a=4a A0b=4b A0c=4c A0d=4d A0e=4e A0f=4f A10=50 A11=51 A12=52 A13=53 A14=54 A15=55 A16=56 A17=57 A18=58 A19=59 A1a=5a A1b=5b A1c=5c A1d=5d A1e=5e A1f=5f R01=71 R02=e2/06 R03=72 R04=70/1c R07=74 R10=60 R11=61 R12=62 R13=63 R14=64 R15=65 R17=67 R18=68 R19=69 R1a=73 R1d=e4/06 R1f=e6/06 W1d=6c [10]=e0/06 [11]=76 [12]=77 [13]=78 [14]=79 [15]=7a [16]=7b [32]=02 [33]=03 [34]=04 [35]=05 [36]=06 [37]=07 jr=af sreg08=7f sreg09=7c sreg22=7d wcs0=ff wcs1=f7 wcs2=ef',
-    'low memory written: 08 0a 10 11 12 13 14 15 16 18 1c 1e 27 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47; [27]=5 [1e]=100500 R1c={06,3c000000} cell={06,3c000123}',
+    'low memory written: 08 0a 10 11 12 13 14 15 16 18 1c 1e 27 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47; [27]=5 [1e]=100500 R1c={06,3c000000} cell={06,3c000123}; trail buffer 1',
 ]
 
 
@@ -558,13 +604,6 @@ def main(argv):
         for x in census_lines():
             print(x)
         return 0
-    if argv[:1] == ['--check']:
-        got = census_lines()
-        bad = sum(g != p for g, p in zip(got, CENSUS_PINS))
-        for g, p in zip(got, CENSUS_PINS):
-            print(('ok    ' if g == p else 'FAIL  pinned: %s\n      got: ' % p) + g)
-        print('%s kl0_chg: chgPROC on the held words, the PCB census' % ('FAIL' if bad else 'PASS'))
-        return bool(bad)
     print(__doc__.strip())
     return 2
 

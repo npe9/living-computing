@@ -66,7 +66,17 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
   not reached this milestone); pmi ce with a vector element 0 (PAPYRUS's
   new stop).
 
-## Current state (2026-12-22, fourteenth milestone)
+## Current state (2026-12-24, fifteenth milestone)
+
+- **Counted run** (`kl0_count --check`): 71,293 KL0 instructions and
+  335,381 held words, all equal to kl0.py, 0 stores refused, the same
+  stop; its 7 process switches run the held chgPROC (blt 99, 5,398 held
+  words) from a laid PCB per context (KERNEL_CHG, counted run only),
+  and the PCB census (`kl0_chg.py --census`) is pinned. Python models
+  649 (unchanged: suspend/2's 7 calls are still a model; F6-26 step 3 is
+  an owner question).
+
+## State at the fourteenth milestone (2026-12-22)
 
 - **Counted run** (`kl0_count --check`): 71,293 KL0 instructions and
   335,381 held words, all equal to kl0.py; **Python models 649** (737):
@@ -2615,6 +2625,205 @@ kl0_check (`--injections --check`): PASS, 99 injections, 88 caught, each
 moving the pins observed at the thirteenth milestone (the sample path is
 unchanged: no held census method calls blt 1e).
 
+## Fifteenth milestone (2026-12-24)
+
+Owner decision F6-26, steps 1 and 2: the counted boot's process switches
+run the held chgPROC (blt 99, decode entry 199, start 4593) on a laid
+process control block (PCB) per context, in place of `Lock.switch`.
+Step 3, suspend/2's Python model removed, is not done: an owner question
+(below). Code: `ref/psi3/kl0_chg.py` (the readings, the PCB, the switch,
+`--census`); `kl0_count.py` (KERNEL_CHG, the hook on kl0.py's
+`switch_to`, `S_BLT[0x99]`).
+
+### Before and after (the counted boot, `kl0_count --check`)
+
+| | fourteenth | fifteenth |
+|---|---|---|
+| KL0 instructions, all equal to kl0.py | 71,293 | 71,293 |
+| kinds | 104 | 104 |
+| held words (distinct) | 335,381 (982) | 335,381 (982) |
+| Python models | 649 | 649 |
+| process switches on the held chgPROC | 0 (`Lock.switch`) | 7 (5,398 held words, 279 distinct) |
+| registers the held restore does not load, put back (OURS) | - | 336 |
+| stores refused | 0 | 0 |
+| stop | would suspend: no process is ready | the same |
+
+chgPROC runs as a cell of OURS (the dispatcher that issues it is
+kl0.py's Python, so no KL0 instruction of the boot is a blt 99): its
+words are counted apart, and the SIMPOS line's instruction and word
+counts do not move. Python models stay 649: suspend/2 (7 calls) is still
+the model that runs the printed body and then kl0.py's dispatcher.
+
+### What the held words do (MEASURED, `kl0_chg.py --census`)
+
+chgPROC once on a scratch PU, from process 2 (PCB at 100200) to process 5
+(100500, every word a marker 60000 + its offset): 976 microcycles, 304
+distinct words, ending at R04 = {1c, word 70}.
+
+- 4593-4598: the operand N must be an integer (an object: 4625, code 1);
+  N above [2b] takes code 4 (4628), N equal to [27] code 0x16. So [2b] is
+  the highest process number and [27] the running one (INFERENCE from the
+  arms).
+- 4599-459a: the PCB is at [5] + N << 8 (256 words each).
+- 459b-459d: PCB word 0 shifted left by 2 must be negative: bit 29 set,
+  else 462a, code 0x18 ("made", our name).
+- 79c9-7b8e: the running process is saved into the PCB at [1e]; 7a28-7a54
+  drive the misc unit (two 33- and two 32-step loops, read as a purge of
+  the address translation: INFERENCE); 7a57-7a5a [27] := N, [1e] := the
+  new PCB; 7a5d-7af4 load the new PCB; 76d0-7758 write the ECR cells
+  [08] [0a] [18] [1c].
+- R1c (the heap top) is exchanged through the cell [5] + [31] + e0
+  (7a96-7a9a): R1c := that cell, and the old R1c goes to the cell + its
+  area (heap area 3: e3).
+
+### The PCB (`kl0_chg.PCB_LAYOUT`)
+
+| Words | What | Label |
+|---|---|---|
+| 0 | low [30]; bit 29 "made" (459b) | HELD (save 79df, restore 7a94); the name OURS |
+| 1 | low [31]; the heap cell is [5] + it + e0 | HELD; the census runs [31] = 0 only; the boot lays 3f00 (PCB 63, no process's) in every PCB: one heap, OURS |
+| 2-7 | low [32-37]; [32] the heap's free words | HELD; the boot lays the live words before each switch (one low memory, OURS) |
+| 40-5f | A0-A1f | HELD |
+| 60-65, 67-69 | R10-R15, R17-R19; 6a R1e (saved only) | HELD |
+| 6c | W1d (restored only) | HELD |
+| 70 | the address the process goes on at: R04 := {1c, it} | HELD (save 7b7c) |
+| 71 | R01, saved with tag 00 | HELD |
+| 73 | R1a | HELD |
+| 74 | saved from R0e (79ee-79ef), restored into R07 with tag 00 (7ab9) | HELD (census markers 5307 / 530e) |
+| 76-7b | low [11-16] | HELD |
+| 7c-7f | special registers sw, istr, bpr, alf_cc | HELD |
+| af | special register jr (restored only) | HELD |
+| e0, e2, e4, e6 | low [10] (restored as {06, it}), R02, R1d, R1f | HELD |
+| e8-ff | special registers 1a (e8-ef, saved), 19, 18 | HELD; ref/pu has one wcs0/1/2 each, so the index (EM bits 7-4) is not modelled |
+
+Low memory the boot lays at the first switch (`lay_low`, OURS values):
+[5] = 100000 (the PCB table), [2b] = 62 (context.esp numbers contexts
+0..62), [27] and [1e] the running process's, [30] bit 29, [31] = 3f00,
+and 0 in the low words chgPROC reads that nothing wrote (00, 0f, 10-16,
+30-3a, 40-48). A process's number is its context's (`Process!context!
+number`, context.esp).
+
+Not restored by chgPROC: R00, R03 (loaded, not compared), R05, R06,
+R08-R0f, R16, R1b, R1e, most W registers, the flags and the trail
+buffer. The switch puts these back from the context (336 over the 7
+switches, counted).
+
+### The switch (`kl0_chg.switch`)
+
+kl0.py's dispatcher (`switch_to`, Python) chooses the next process; the
+hook records it and, at the Syn step where the trail changes, the PU:
+
+1. lays, for a process never run, its PCB from the registers
+   `Lock.enter` gives a new context (OURS); for a resumed one, its PCB is
+   the one chgPROC saved when it left;
+2. lays the live low words and the live heap top into the incoming PCB
+   (one low memory and one heap, as kl0.py has: OURS);
+3. runs chgPROC with N in A1f (OURS register) at the step's last cell,
+   so the saved address is the next step's;
+4. compares: every A register, R01 (value), R02, R10-R15, R17-R19, R1a,
+   R1d, R1f, W1d and low [10-16], [30-37] with the context's own;
+   R04 with the context's address and kl0.py's pc. A difference is a
+   Diff.
+
+How much the comparison proves: of the 7 switches, 5 start a process
+never run, whose PCB the harness laid from `Lock.enter`'s registers, and
+2 (the 4th and 6th) resume a process from the PCB chgPROC itself wrote:
+those two are the real save-then-restore round trips. R1b / R1c and the
+low words are laid by the harness and compared with the live values, so
+they check the restore's offsets, not the values. R07 takes word 74, the
+save's R0e: not compared, the held value kept (INFERENCE: R0e and R07
+are both the argument-register mask). The idle interrupt, the sub-machines
+and the program end still switch with `Lock.switch`.
+
+Found on the way: without laying the live [32] (the heap's free words)
+into the incoming PCB, the two resumes put [32] back by 105 and 72 words
+(MEASURED); the boot stayed equal because no later nwOBJ ran out.
+
+### Readings taken while a chgPROC cell runs (CHG_ON)
+
+| | Reading | Label |
+|---|---|---|
+| r1 | S2 select d with WRBF is the immediate EM3 (459b YR := 1) | HELD-SOURCE (rassy sc2f arm d) |
+| r2 | CNDF 7 EM1 by rassy's condition list (excond_0, excond_1, mm_trap, micro_trap, non_KL0, GMI, KL1F, ic_trap, dc_trap_d, dc_trap_e, ovf_trap); every value false | names HELD-SOURCE; values OURS |
+| r3 | 7b78's select d (WRBF clear) is W(EM1) | INFERENCE |
+| r4 | DR after a WRBF special-register read | HELD-SOURCE (rassy sc1f/7) |
+| r5 | 7b7d 7b81 ... 7b8d: the JMPF 1 jump not taken; each reads special register 1a into DR | INFERENCE (the restore's twins 7a62-7a8f) |
+| r6 | set_misc_command / exec_misc_write change nothing | INFERENCE (F4's reading) |
+| r6read | exec_misc_read gives 0 in MDR2 and the next DR | OURS (device stub) |
+| r8 | a special register never written reads 0 | OURS |
+| S_BLT[99] | chgPROC's S stage is `_vec1` (decode entry 199 routes as 129 / 12a) | INFERENCE |
+
+A seventh reading, CCF 1b at 76d3 as ref/pu's ECR_WRITE_WORDS plain
+write, was dropped: its injection changed nothing, because 76d3 is in
+kl0_count's unify_write set (`uw_words`), which takes it first. So the
+ECR write at 76d3 runs as unify_write (a write at MAR2 that may push the
+trail buffer; the census ends with one entry), an inherited INFERENCE.
+
+### Injections, OBSERVED (2026-12-24)
+
+kl0_count (`--summary NAME`; the counted boot's line and the census's):
+
+| Injection | What it breaks | Outcome |
+|---|---|---|
+| `kernel_chg_off` | KERNEL_CHG off: `Lock.switch` as before | caught: change_process 0 on the boot's line (the rest as the fourteenth milestone's) |
+| `chg_sblt_off` | no S stage for blt 99 | caught: Gap at the first switch (instruction 3411); census Gap |
+| `chg_r1_off` | r1 off (459b) | caught: Gap at 459b, select d with WRBF not decided (boot 3411, census 8 cycles) |
+| `chg_r2_off` | r2 off | caught: Gap at 79c9, CNDF 7 EM1 1d (KL1F) unknown |
+| `chg_r3_off` | r3 off (7b78) | caught: Gap at 7b78 (census 89 cycles) |
+| `chg_r4_off` | r4 off | caught: Gap at 7a01, DR read not after a special-register read |
+| `chg_r5_jump` | 7b7d-7b8d jump as ref/pu reads them | caught: boot still equal, but chgPROC takes 6,608 words (272 distinct), not 5,398; census 363 cycles, the save of e8-ef lost |
+| `chg_r6_off` | the misc no-ops off | caught: Gap at 7a42, CCF 0e not modelled |
+| `chg_r6read_off` | exec_misc_read's 0 off | caught: Gap at 7a48, CCF 1d not modelled |
+| `chg_r8_off` | no special-register seeds | caught: Gap at 79e3, bpr never set (boot) |
+| `chg_made_off` | PCB word 0 bit 29 cleared | caught: 682c code 0x18 at the first switch |
+| `chg_pcb_offset` | a new PCB's A registers laid one word late | caught: Diff, the restore loaded A00 (0, 0), the context has {0d, ...} |
+| `chg_heap_unlaid` | the heap cell not laid | caught: Gap at 7a9a, a read of memory never written |
+| `chg_low_unlaid` | the live low words not laid into the PCB | caught: 682c code 0x18 (word 0 not laid) |
+| `chg_opreg` | the cell names A1e, N is in A1f | caught: 682c code 4 (N above [2b]) |
+
+r7's injection (`chg_r7_off`) changed nothing and the reading was
+dropped (above). All are "caught by our cells": the switch's cell and
+the census's PU state are OURS.
+
+kl0_count, the full table (`--inject`, re-run 2026-12-24 on this
+milestone's code): **83 injections, 71 caught** (fourteenth: 68, 55).
+The 15 above are the new ones, all caught. The other 68 keep their
+outcome, none lost, and one is gained: `rule:DR_SEL_WRBF_WORDS` (NOT
+CAUGHT before) now changes the census's save line (chgPROC's WRBF DR
+reads). Not caught (12): eq_value_only, rule:carry, sra, alf_eq, alf_lz,
+CASE_OLD_TDAR, VALUE_TO_TAG, ALU_CONST_EM1_SHARED, ALU_CONST_EM2_SHARED,
+SPECIAL_DST, DR_WORDS, and nwobj_stamp_26.
+
+kl0_check (`--injections --check`): PASS, 99 injections, 88 caught,
+unchanged (no held census method calls blt 99).
+
+### Owner questions
+
+1. **suspend/2's model (F6-26 step 3).** The printed suspend/2 (TM-100
+   Fig. 3.1) only marks the process suspended; what gives the processor
+   away after it is not printed or held, so the model's dispatcher part
+   is OURS whichever way it is written. Recommendation: an OURS ESP
+   dispatcher in `standin/process.esp` (the head of `#process!
+   ready_queue`, which the printed code keeps, and its context number),
+   ending in `change_process(N)` as a kl0.py built-in (a blt 99 row,
+   INFERENCE), so the counted run compares blt 99 as a KL0 instruction;
+   the refusal for a process not under the supervisor and the final stop
+   kept word for word.
+2. **The device stubs** (r6read, r8): accept exec_misc_read = 0 and the
+   unwritten special registers = 0 as OURS. Recommendation: accept; no
+   held source names the misc unit's data.
+3. **One heap** ([31] = 3f00 in every PCB, the live top laid before each
+   switch). Recommendation: keep, as kl0.py has one heap, until a held
+   source shows how SIMPOS divides it.
+4. **r5** (7b7d-7b8d read special register 1a by index). Recommendation:
+   keep INFERENCE; an indexed wcs model in ref/pu is out of this
+   directory's scope (ref/pu belongs to another agent).
+5. **iniPROC / crePROC** for first runs (1888 / 1889, into 4664 / 4630):
+   the harness lays a new process's PCB itself. Recommendation: run
+   crePROC for the 5 first runs at the step-3 milestone, so no PCB is
+   laid by hand.
+
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
@@ -2688,6 +2897,14 @@ unchanged: no held census method calls blt 1e).
   new_word's S stage (`_size2`, scratch only). OURS: the kernel's new
   (KERNEL_ESP), the template as the class's information vector, the
   step that hands make/4 its arguments.
+- Fifteenth milestone: chgPROC's S stage as `_vec1`; r3 (7b78's free
+  W select); r5 (7b7d-7b8d read special register 1a, no jump); r6 (the
+  misc unit's command and write as no-ops); 76d3 as unify_write; [2b] /
+  [27] as the highest and the running process number; R07 := word 74
+  kept. OURS: the PCB table's place and [2b]'s value, one heap and one
+  low memory laid into every PCB, a new process's PCB from
+  `Lock.enter`, the operand register A1f, exec_misc_read = 0, the
+  unwritten special registers = 0, r2's values.
 - Ninth milestone: 0202 / 0204 / 02e8 forming a TDAR in a JMPF 1 word
   (decision F6-5); 0241 / 0251's carry; the bind rows as CCF 1a. OURS:
   GSC_POOL_WORD is now on the pinned path. kl0.py: c6's integer arm (read
@@ -2701,9 +2918,10 @@ unchanged: no held census method calls blt 1e).
 
 ## Next
 
-- suspend/2 and the process switch on chgPROC (decision F6-26): lay a
-  process control block per context (what 4593-45bf reads: [27], [2b],
-  R1b-R1f), then change_process in place of `Lock.switch`.
+- suspend/2's model (decision F6-26 step 3; owner question 1 of the
+  fifteenth milestone): an OURS ESP dispatcher ending in
+  change_process(N), blt 99 as a kl0.py built-in, compared as a KL0
+  instruction; then crePROC for a new process's PCB (question 5).
 - The kernel's new as kl0.py's default (an owner question: it moves the
   step pins of the other tests).
 - new_word (blt 1f): a kl0.py row when a program needs it (cal-esp

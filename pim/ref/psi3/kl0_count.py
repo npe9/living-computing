@@ -57,6 +57,9 @@ import sysidat           # noqa: E402
 PIM = K0.PIM
 sys.path.insert(0, os.path.join(PIM, 'psi'))
 import kl0               # noqa: E402
+# kl0_chg imports this module by name: run as a script, it is __main__, and
+# a second copy would have its own INJ and exception classes
+sys.modules.setdefault('kl0_count', sys.modules[__name__])
 import kl0_chg           # noqa: E402
 
 MAR1, MAR2, MDR1, MDR2, XR = mekbn.MAR1, mekbn.MAR2, mekbn.MDR1, mekbn.MDR2, mekbn.XR
@@ -868,7 +871,15 @@ S_BLT = {0x1e: _size,
 # ODPF 0, OS1F 0, OS2F 0, ODSF 1, TDPF 0, EMO1 0; EMO2 11 against 18 and
 # the start differ: `sysidat.py --row 199`), and its first words read the
 # operand in MAR1 (4593 MDR1 := MAR1, 4595 tests its tag).  INFERENCE
-S_BLT[0x99] = _vec1
+
+
+def _chg_s(pu, nc, a, b, c, start, col):
+    if 'chg_sblt_off' in INJ:
+        raise Gap('no S-stage form')
+    return _vec1(pu, nc, a, b, c, start, col)
+
+
+S_BLT[0x99] = _chg_s
 
 
 # --------------------------------------------------------------------------
@@ -1637,6 +1648,9 @@ def step(self, m):
             self.pos = self.addr(nxt)
         else:
             self.model_call(m, tl, xs, env, ys)
+        if self.chg_pending is not None:
+            raise Diff('%s: kl0.py switched processes in a model call; change_process runs at a Syn step only'
+                       % self.where)
         if self.ctx.trail is not m.trail:
             self.enter(m)
         return
@@ -2530,6 +2544,8 @@ def summary(which='all'):
                        k.n, len(k.kinds), k.words, len(k.upcs), sum(k.ours.values()), sum(k.models.values()),
                        k.knew, k.chg, k.chg_words, len(k.chg_upcs), k.chg_kept, sum(k.refused.values()), k.chains,
                        ' '.join(str(i[0]) for i in idle), why[:230]))
+    if which == 'all':
+        out += kl0_chg.census_lines()     # chgPROC once, the PCB census (F6 fifteenth)
     return out
 
 
@@ -2553,6 +2569,7 @@ PINS = [
     '336 registers kept); stores refused 0; every clause 1; quiet at 30543 71293; would suspend: no process '
     'is ready: <simpos##process> is suspended',
 ]
+PINS += kl0_chg.CENSUS_PINS
 
 
 ESPC = {'espc_shallow': 'SHALLOW_ARGS', 'espc_unsafe': 'UNSAFE_KEPT', 'espc_try_f': 'TRY_KIND', 'espc_local_dc': 'LOCAL_CUT', 'espc_class_loc': 'CLASS_LOC',
@@ -2589,14 +2606,18 @@ def injections():
             'ststelm_index', 'v2t_own_value', 'r04_plain', 'other_target', 'alloc_mdr1_r1d',
             'alloc_mdr1_r11', 'pvalp_deref', 'alf_borrow', 'ssd_operands_swapped',
             # fourteenth milestone: the kernel's new
-            'nwobj_operands_swapped', 'template_int', 'template_count_plus1', 'nwobj_top_restored'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
+            'nwobj_operands_swapped', 'template_int', 'template_count_plus1', 'nwobj_top_restored',
+            # fifteenth milestone: change_process (kl0_chg)
+            'kernel_chg_off', 'chg_sblt_off', 'chg_r1_off', 'chg_r2_off', 'chg_r3_off', 'chg_r4_off',
+            'chg_r5_jump', 'chg_r6_off', 'chg_r6read_off', 'chg_r8_off', 'chg_made_off',
+            'chg_pcb_offset', 'chg_heap_unlaid', 'chg_low_unlaid', 'chg_opreg'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]
 
 
 def caught_on(line):
     """Whose compiled code a changed summary line ran: the freeze / melt
     program is OURS, and so is the boot where it stops in a simpos class."""
-    if line.startswith(('freeze', 'search_string')):
+    if line.startswith(('freeze', 'search_string', 'chgPROC', 'save:', 'restore:', 'low memory')):
         return 'our cells'
     if line.startswith('our'):
         m = re.search(r'(\w+)##', line)
