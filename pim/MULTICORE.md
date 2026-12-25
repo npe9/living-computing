@@ -216,7 +216,7 @@ each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
 | `status` | lists this shell's jobs (e-shell.tex:297-309) | works; empty with no job; after `cn &` it printed `1 --> running cn` (sh_21) |
 | `stop`, `fore`, `back`, `kill N` | job control (e-shell.tex:268-290) | accepted, nothing printed with no job (sh_27, sh_13). Not useful here: a running job keeps the console busy (see "Long runs") |
 | `set hl=20`, `history` | the history; its length is 0 by default (e-shell.tex:355-370) | works (shell3) |
-| `!!`, `!str`, `!N` | put an old line back on the input line (e-shell.tex:374-397) | **stops the run**: `FepError ... request [114, ...]`, for `!!` (sh_14), and for `!cn` and `!2` with `hl` = 20 (sh_32, sh_33). OURS: the stand-in serves no `ungetb` to the window |
+| `!!`, `!str`, `!N` | put an old line back on the input line (e-shell.tex:374-397) | works (since 2026-12-23; sessions in `docs/shell_probe_2026-12-23_rows5-6/`). The line comes back as typed but not yet entered: press Return (an empty line) to run it, or type more and it is added at the end (sh_14a, sh_32a, sh_33a; `!!` then ` &` ran `cn &`). A line typed after `!cn` is appended to it: `!cn` then `cn` gives `cncn` (sh_32). Set `hl` first: its default is 0, and then `!!` puts back an empty line (sh_14). OURS: the window's `ungetb` puts the string in front of the next line typed (`ref/pimm/fep.py` UNGETB) |
 | `get`, `set Key = Value` | shell variables (e-shell.tex:335-337, 399-470) | works; `get` prints 12 values, e.g. `node 0`, `rscinc infinite`, `pd 20` (shell1a) |
 | `unset Key` | listed by `help` | `Sorry !! : unset is future spec.` (sh_31): PIMOS 3.6 does not have it (HELD, its own message) |
 | `set prompt = "..."` | the prompt | works (shell3) |
@@ -224,7 +224,7 @@ each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
 | `do ["cn", "pwd"]` | runs the lines in order (e-shell.tex:500-513) | works (shell3) |
 | `setenv K = V`, `getenv`, `getenv K`, `unsetenv K` | environment variables (e-shell.tex:864-880) | works; home and directory are `>sys>user>pmpsi`, package `pimos`; `unsetenv k` prints `Environment variable removed k .` (shell1a, shell3, sh_31) |
 | `pwd` | the current directory (e-shell.tex:452-454) | works: `>sys>user>pmpsi` (basic1) |
-| `cd D`, `pushd D`, `popd`, `dirs` | the current directory (e-shell.tex:410-452) | `cd tmpx`, `cd ">sys"`, `pushd ">sys>user"` all give `Unable to change directory` (shell1a, sh_25, sh_26). `dirs` and `popd` (`Empty directory-stack .`) work. OURS: the stand-in serves only the home directory (`longrun_ipl.py` `home_listing`) |
+| `cd D`, `pushd D`, `popd`, `dirs` | the current directory (e-shell.tex:410-452) | works for any directory that exists: `cd ">sys"`, `pushd ">sys>user"`, `cd ".."`, a directory you made (sh_25, sh_26, files1). A directory that does not exist gives `Unable to change directory` |
 | `take F` | runs the shell lines in file F, or F.com (e-shell.tex:905-930; command at 911) | works on a file given with `--file`: `take cmds` ran `cmds.com`; `set echo = on` echoes its lines (take). `take "shell.com"` with no such file: `Unable to open take-file` (sh_4) |
 | `last_error`, `inspect` | show the last error again; inspect it (e-shell.tex:790-797) | works after an error: `inspect` shows `exception(3,reduction_failure,{...})>`; `exit` leaves it (take). With no error, `last_error` prints nothing (sh_5) |
 | `shell`, `sh` | a child shell (e-shell.tex:343-353) | a new `Shell>>` in the same console (sh_9, sh_10) |
@@ -234,13 +234,13 @@ each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
 | `gc`, `seqgc` | garbage collection on every node (e-shutil.tex:23-38) | works, prints nothing (shell2) |
 | `rs`, `ts`, `rsall`, `tsall` | the resource tree and the task tree (e-shutil.tex:53-100) | works; each ends with `OK?`, so type an empty line after it (shell2) |
 | `who` | who is logged in (e-shutil.tex:117) | works: `pimos:  0  24-Dec-2026  01:57:27  0  0  pmpsi  local` (the login's day and time, on the wall clock since 2026-12-24: rows11-44 clock; before it, `20-May-1993 00:00:30`, sh_11) |
-| `ls`, `ls("pattern")` | files in the directory (e-shutil.tex:274-280) | `ls` works and lists the home directory (basic1). `ls("*.kl1")` **stops the run**: `FepError ... [237, ...]` (shell1_lswild). OURS: only the `*.*` listing is served (`fep.py`:578-583) |
+| `ls`, `ls("pattern")` | files in the directory (e-shutil.tex:274-280) | works: `ls` lists the home directory (basic1); `ls("*.kl1")`, `ls("nq*")`, `ls("*.*.*")` (every version) list what matches; a directory is listed with `>` after it; a directory named in the pattern is listed with its files (shell1_lswild, files1). `*` is any run of characters (OURS, `ref/pimm/fep_fs.py`) |
 | `cat <= file("F")` | copies its input to its output (e-shutil.tex:152) | works on a home file (shell1a) |
-| `cat => file("F")` | the same, into a file | **stops the run**: `FepError ... [202, ...]` (sh_3). OURS: the stand-in writes no user file |
+| `cat => file("F")` | the same, into a file | works: type the lines, then an empty line to end (sh_3, files1). Each write makes a new version, `F.1`, `F.2`, ...; `cat <= file("F")` reads the newest, `file("F.1")` an older one; `cat <= file("A") => file("B")` copies (files1). See "Your files" below |
 | `echo(X)` | prints X (e-shutil.tex:241) | works: `"hello world"`, `[a,b,c]` (shell1a) |
 | `lc`, `tee`, `grep(P)` | count lines; copy; select lines (e-shutil.tex:156, 249-268) | work in pipes: `echo("a b c") \| lc` gives `$$$ Line = 1 $$$`; `echo("a b c") \| tee` prints it twice; `grep("main") <= file("nq13_s0.kl1")` prints the lines (shell1a, shell2, sh_22) |
 | `grep(":-") <= file("F") \| lc` | the primer's pipe (`<=` with no `=>`) | prints no count, and the system console shows `EXCEPTION WAS OCCURRED in PIMOS : error code:` (`bios.kl1`:157-165): **HELD behaviour of PIMOS 3.6**, not an emulator fault. For this job the stdio handler answers `out` (`kernel/stdio/stdhdl.kl1`:299-305), and `invoke_std_handler` has no clause for `{in, out, _}` (`kernel/stdio/std.kl1`:281-296): a reduction failure in PIMOS's own code (`ref/pimm/r7p_pipe.py`, `lockstep_shell.py`:387-396). Control-C gives the console back with the job `stopped`; `kill N` ends it. Add `=> window("out")` and it counts (`$$$ Line = 22 $$$` for where.kl1). Guarded by `shell_check.py` case `pipe` (`docs/shell_probe_2026-12-23_rows13-14/`) |
-| `mkdir("D")`, `rmdir("D")` | make or remove a directory (`utils/mkdir.kl1`, `rmdir.kl1`) | `mkdir` **stops the run**: `FepError ... [205, ...]` (sh_1). `rmdir("pmpsi")`: `rmdir: pmpsi: No such directory` (sh_2) |
+| `mkdir("D")`, `rmdir("D")` | make or remove a directory (`utils/mkdir.kl1`, `rmdir.kl1`) | work: `mkdir` twice gives `mkdir: ...: File exists`; `rmdir` of a directory with files in it gives `Directory not empty` (sh_1, files1, files2). `rmdir("pmpsi")` in the home: `No such directory` (sh_2) |
 | `usage`, `usage(M)` | a module's usage text (e-shutil.tex:168-200) | works for `usage`, `echo`, `ls`, `xref`; `usage(cn)`: `Usage not found!!` (shell2, sh_15) |
 | `xref` | cross reference (`utils/xref.kl1`) | prints its usage (sh_7) |
 | `varchk` | checks a source file's variables (e-shutil.tex:312-370) | works: `varchk`, `where`, `!exit` checked `where.kl1` (varchk) |
@@ -459,13 +459,13 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 | variable bindings | printed after each goal, e.g. ` L =[{0,4},{1,4},{2,4},{3,4}]`. Deep or long terms are cut off at depth 4 and length 10: `print_depth(3).` then `A = f(g(h(i(j)))).` printed `A = f(g( & ))`. Raise them with `print_depth(20).` and `print_length(100).` |
 | `statistics.`, `nostatistics.` | work. Since 2026-12-24 the `msec` figure is elapsed time: a goal that waits 1.5 s on a timer prints `1510 msec` (rows11-44 clock; the wall clock, see "Timers"). With `--det` or `--sim-clock` it is the instruction-counted clock and stays near 0 |
 | `history.`, `2.` (event number) | work; `2.` runs event 2 again (lis_event2) |
-| `!!.`, `!2.` | **stops the run**: `FepError ... [114, ...]` (lis_event2, lis_bang2). OURS, no `ungetb` |
+| `!!.`, `!2.` | work: the goal comes back as typed but not yet entered (`where: go(L) .`); an empty line runs it again (lis_event2a, lis_bang2a). A goal typed straight after it is appended: `*** Syntax Error ***` (lis_event2, lis_bang2) |
 | `remember.`, `value.`, `forget.` | work; remembered variables are marked `^X` (lis_rem2) |
 | `list.` | asks `(^X,^Y )?` and reads your next line as the answer; an empty line leaves it (lis_rem2) |
 | `last_error.` | shows the last error again and waits at ` !! Exception[1.2]:`; an empty line leaves it (lis_lasterr). Typed goals there give `Command not found` (err2) |
 | `date.` | today's date, weekday and local time, e.g. `24-Dec-2026 Thursday 01:57:37` (since 2026-12-24, rows11-44 clock: the wall clock). With `--det` or `--sim-clock`: `20-May-1993 Thursday 00:00:31`, the day PIMOS was booted with |
 | `pwd.`, `environment.`, `info(where).` | work |
-| `listing("*.kl1", F).` | **stops the run** (lis_ls), as `ls("*.kl1")` |
+| `listing("*.kl1", F).`, `cd(D).`, `pwd.`, `delete(W).`, `deleted.`, `undelete(W).`, `purge.`, `expunge.`, `attributes(F).` | work (lis_ls, files2, ld, lc, le, lb4). The Listener prints a directory with the node in front, `PSI::>sys>user>pmpsi` (OURS; the manual's sample shows none, see "Your files") |
 | `inspect(T).` | works: the inspector prompt `f(a,[1,2],"str")>`; `me` shows the elements, a number goes down, `up`, `exit` (lis_insp) |
 | `spy(where, here, 1).`, `spying.` | set and listed. Without `sr.` (or `sf`) the goal runs without stopping (lis_spy) |
 | `trace.`, then a goal | works since 2026-12-23 (row 7): each reduction prints in the form e-listener.tex 4227-4240 shows, `@0@4096   1   sample: qsort([5,1,4,2,3],L)`, its body built-ins (`C := 2- 1`, `current_node(B,C)`), unifications (`B =[1|F]`) and numbered child goals, then waits at `?`. Return traces the marked children, `ntr` ends tracing and lets the goal finish, `notrace.` leaves the mode (rows2-7 tr_sample, check_trace). Goals thrown with `@node(K)` are traced on their node: `@1@4096   5   where: here(G)` (rows2-7 tr_node). `where:show.` traces through to its I/O (external calls, `shoen:raise`). Two differences from the manual's lines: the clause number `#N` shows only for code compiled with profile on, and the child goals come in the order the compiler emitted them, newest first as the firmware pushes them (HELD, VPIM `f_reduce_trace_handler.psl.c` f_PushSubGoalList); the manual's own qsort lists append first and part last, ours (`sample.kl1`, OURS, the manual's source is not held) part first |
@@ -485,7 +485,38 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 - A shell job's output also comes to this console, and so does
   `=> window("out")` (OBSERVED shell2). There is one console, and no
   separate windows.
-- Output to a file (`=> file("F")`) stops the run (sh_3).
+- Output to a file (`=> file("F")`) works (sh_3, files1); see "Your files".
+
+### Your files
+
+What PIMOS writes goes to a directory on your computer (OURS,
+`ref/pimm/fep_fs.py`; the real FEP was a PSI running SIMPOS, whose file
+system is not held):
+
+- `--home DIR` puts it in DIR, and serves DIR again next time. Without
+  it, each session gets a new directory,
+  `~/pim-checkpoints/home/session-DATE-TIME-PID/`, removed at the end if
+  nothing was written. stderr names it at the end
+  (`[your files: ...]`). Nothing is written inside the repository.
+- PIMOS's `>sys>user>pmpsi>work>a.txt` is `DIR/sys/user/pmpsi/work/a.txt.N`
+  there, N the version. Text is kept as plain text (EUC-JP for
+  Japanese); anything that would not read back the same, such as a
+  `.sav` from `unload`, is kept as PIMOS's own 16-bit JIS behind an
+  `ESC $ B`. A file you copy into `DIR/sys/user/pmpsi/` is served as
+  version 1.
+- The files served from the repository (`klicshim.kl1`, the ports,
+  `--file`) stay read-only beside yours. A session that writes nothing
+  lists the home exactly as before.
+- Delete, undelete, purge and expunge (the Listener's commands, the
+  directory device's messages, e-ioctrl.tex 800-842) work on versions:
+  `delete` moves to `.deleted/`, `expunge` empties it, `purge` keeps the
+  newest version, a wildcard `*` is any run of characters.
+- A directory's full name, as `pathname` gives it, has the node in front:
+  `PSI::>sys>user>pmpsi`. PIMOS's code expects that: the shell's `cd`
+  strips it, and the compiler's `!ls` lists files only then. The
+  Listener prints it as it comes, so its `cd` and `pwd` show
+  `PSI::>sys>user>pmpsi`, where the manual's `con` sample
+  (e-listener.tex) shows `>sys>user>me>SAMPLE`.
 
 The subsections below come from a second probe the same day, 2026-12-23
 (binary at 6b4daad3, the same `slim.pkl`). Their sessions are in
@@ -603,8 +634,8 @@ e-iores.tex, e-ioctrl.tex; OBSERVED io1-io5, wm_*, fm_*, dm_*):
 | Device | Works | Stops the run |
 |---|---|---|
 | timer | `get_date_time` (today: `R ={46013,7049136,"24-Dec-2026","01:57:29"}` from `clk:now(R)`), `get_count`, `where`, `get_time_unit`, `set_time_unit`, `on_after` and `on_at` (they take real time: `on_after(3000, _)` wakes after 3 s), `reset/1`; `timer_utility:*` (`get_date_string`, `get_time_string`). See "The clock" below | |
-| file (read) | `open(F, read(R))`, `pathname`, `attributes`, `getb`, `end_of_file`, `prompt`, `ungetb`; `abnormal` for a missing file | open for write, `unload:do` (request 202) |
-| directory | `listing("*.*", L)` | `pathname` (221), `listing("*.kl1")` (237), `delete`, `undelete`, `deleted`, `purge`, `expunge` |
+| file | `open(F, read(R))`, `pathname`, `attributes`, `getb`, `end_of_file`, `prompt`, `ungetb`; `abnormal` for a missing file; open for write and append, `unload:do` (since 2026-12-23, pg1 in `docs/shell_probe_2026-12-23_rows5-6/`) | |
+| directory | `listing("*.*", L)`, and since 2026-12-23 `pathname` (`normal("PSI::>sys>user>pmpsi")`), `listing("*.kl1")`, `delete`, `undelete`, `deleted`, `purge`, `expunge`, `make_directory` (io1_dirpath, dm_* there) | |
 | window | `create`, `activate`, `set_title`, `putb`, `flush`, `deactivate`, `show`, `set_position(at(X,Y))`, `reshape`, `set_font`, `prompt`; `buffer:interaction_filter` | `beep`, `clear`, `hide`, `select_buffer`, `set_size`, `get_title`, `get_char_size`, `get_position`, `get_font`, `get_buffer_name` |
 | string I/O | | `create` of an ESP class (`create_string_io`; two tried, io2 and lg): the manual's answer for a missing class is `abnormal` |
 
@@ -658,10 +689,12 @@ OBSERVED pg1, mac1, cp1, cp2, bc1, bc2:
 - The compiler's commands `!help`, `!show`, `!message verbose`,
   `!auto_link off` then `!link`, `!define`, `!describe`, `!verify`,
   `!parallel`, `!Relink`, `!make` (`nothing to make` after `!compile`),
-  `!alias` / `!unalias`, `!path`, `!link_error warning` work. `!ls`
-  prints nothing, and `!undefine dbg` just after `!define dbg 1` answers
-  `undefined parameter :` (cp1, cp3). `!keep`, `!klb` and `!cd` **stop
-  the run** (files written; a directory's pathname).
+  `!alias` / `!unalias`, `!path`, `!link_error warning` work.
+  `!undefine dbg` just after `!define dbg 1` answers
+  `undefined parameter :` (cp1, cp3). Since 2026-12-23 `!ls` lists the
+  directory, `!keep` writes `compile.param.1`, `!klb sq2` writes
+  `sq2.klb.1`, and `!cd` works (cp1-cp3 in
+  `docs/shell_probe_2026-12-23_rows5-6/`).
 
 ### More Listener and inspector commands
 
@@ -685,9 +718,10 @@ A blank line after each command keeps a script in step.
 - The inspector (`inspect(T).`): `me`, a number to go down, `up`,
   `length`, `show T`, `history`, `push_root T`, `list`,
   `monitored_terms`, `exit` (li).
-- **Stop the run:** `cd.` and `con(h)` (lc, ld: a directory's
-  pathname); `deleted.`, `delete`, `undelete`, `purge`, `expunge`;
-  `paragraph.` (lg). (`out(O).`
+- Since 2026-12-23 also `cd.`, `cd(O, D)`, `cd(O, ">sys")`, `con(h)`,
+  `deleted.`, `delete`, `undelete`, `purge`, `expunge` (lc, ld, le, lb4,
+  lis_* in `docs/shell_probe_2026-12-23_rows5-6/`).
+- **Stop the run:** `paragraph.` (lg). (`out(O).`
   when `O` is already bound, e.g. remembered from an earlier goal,
   stopped the run too, lb3; since 2026-12-23 it reports
   `Illegal merger input>`, see "Errors".)
@@ -706,8 +740,8 @@ A blank line after each command keeps a script in step.
   pre-instruction vector, `library/compiler/driver.kl1` `flatten`;
   shown at the Listener in rows11-44 calc). Guarded by `shell_check.py`
   case `calc`.
-- Do not work: `monitor(S, Name)` shows nothing (no window); `cd(O, ">sys")`
-  gives `>sys not found !!` (lb4); `display_variables(O, M)` with M
+- Do not work: `monitor(S, Name)` shows nothing (no window);
+  `display_variables(O, M)` with M
   unbound waits for ever (la).
 
 ### Users and system
@@ -778,6 +812,26 @@ on other nodes (see "Parallelism"). A run that day (`python3`, load
     farN     drive    0.070 s  answer R =[{0,100000},{1,100000},{2,100000},{3,100000}]
     demo: PASS (N = 16, 13 steps, 35.9 s in all)
 
+Since 2026-12-23 it also starts, after `cn`, with the goals `hist`
+(history recall at the shell and the Listener) and `files` (a directory
+made, a file written, read back, listed, deleted, undeleted and
+expunged, the directory removed, the compiler's `!ls`), in a home of
+its own in the run's temp directory. A run that day (load 60-74)
+printed:
+
+    hist     drive    0.103 s  answer cn twice
+    histlis  drive    0.127 s  answer A = 7 twice
+    files    drive    0.328 s  answer written, read back, listed
+    fileslis drive    0.406 s  answer delete, undelete, expunge, rmdir
+    filescmp drive    0.152 s  answer !ls lists
+    nq13     drive    4.312 s  answer 73712
+    nq12     drive    0.538 s  answer 14200
+    nq14     drive   26.460 s  answer 365596
+    mgtp     drive    0.537 s  answer unsat
+    far1     drive    0.058 s  answer X ={1,100000}
+    farN     drive    0.076 s  answer R =[{0,100000},{1,100000},{2,100000},{3,100000}]
+    demo: PASS (N = 16, 18 steps, 43.0 s in all)
+
 ## How fast
 
 These are 13-queens times, drive only. The emulator is the same in
@@ -819,8 +873,9 @@ No tuning has been done yet.
   `docs/multicore_demo.md` lists each one. The answers are fixed by the
   programs. Reduction counts and MGTP/N's step count vary with the
   thread schedule.
-- A file of your own goes in with `--file` when PIMOS starts. There
-  is no editor at this console; to type a program inside the system,
+- A file of your own goes in with `--file` when PIMOS starts, or is
+  copied into the `--home` directory ("Your files"). There is no editor
+  at this console (`cat => file("F")` takes typed lines); to type a program inside the system,
   use the SIMPOS window (`tools/simpos.sh`, `docs/quickstart.md` §4).
 - PIMOS, the KLIC programs and MGTP/N are ICOT Free Software and come
   with NO WARRANTY. The emulator, the console stand-in and the demo

@@ -1,0 +1,13 @@
+% mactest: PIMOS's macros in a user module (OURS test module, 2026-12-23b).
+% HELD: the macros of with_macro pimos (pimos/src/macro/), as ICOT's own
+% code uses them (string#"..." and ~(...) in kernel/builtin/shoen.kl1).
+:- with_macro pimos.
+:- module mactest.
+:- public mac/1.
+
+% mac(R): PIMOS's macros (with_macro pimos): string#, ascii#,
+% the character #"c", key#, constant folding ~(...).
+mac(R) :- true |
+    X = string#"abc", Y = #"x", Z = ~(3 * 4 + 1), K = key#lf,
+    R = [string(X), char(Y), fold(Z), key(K)].
+

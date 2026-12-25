@@ -1,0 +1,4 @@
+== ./sys/
+== ./sys/user/
+== ./sys/user/pmpsi/
+== ./sys/user/pmpsi/pgtest.sav.1  (kept as raw JIS behind ESC $ B, 5645 bytes)

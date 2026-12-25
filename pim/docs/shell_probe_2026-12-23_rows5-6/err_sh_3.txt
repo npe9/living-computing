@@ -1,0 +1,11 @@
+
+    [0.295 s on 4 PE threads, 417331 reductions]
+
+    [0.029 s on 4 PE threads, 9129 reductions]
+
+    [0.025 s on 4 PE threads, 340 reductions]
+
+    [0.027 s on 4 PE threads, 1597 reductions]
+
+    [0.051 s on 4 PE threads, 7429 reductions]
+    [your files: <home>]

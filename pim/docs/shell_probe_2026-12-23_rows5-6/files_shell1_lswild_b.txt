@@ -1,0 +1,5 @@
+== ./sys/
+== ./sys/user/
+== ./sys/user/pmpsi/
+== ./sys/user/pmpsi/note.txt.1
+written to a file

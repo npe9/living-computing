@@ -108,7 +108,15 @@ and later runs reuse it.
 
 Options:
 - `--n N`: the number of threads.
-- `--goals cn,nq13,nq12,nq14,mgtp,far`: the default. With N < 6, `mgtp` is
+- `--goals cn,hist,files,nq13,nq12,nq14,mgtp,far`: the default.
+  `hist` and `files` (2026-12-23, native_full_support rows 5 and 6) type
+  history recall at the shell and the Listener, and a tour of the file
+  commands (mkdir, cd, cat => file, ls with a wildcard, delete, undelete,
+  expunge, rmdir, the compiler's `!ls`) into a home in the run's temp
+  directory (`ref/pimm/fep_fs.py`); 5 steps, about 1 s. Their checks and
+  injections: `demo.py`'s docstring and `ref/pimm/test_fep_fs.py`.
+  `--shell --home DIR` keeps the files you write in DIR.
+  With N < 6, `mgtp` is
   skipped and the run says so, because INSTALL.j's run places its
   workers on PEs 1-5. `far` (2026-12-23, S5's check) compiles
   `ref/native/far.kl1` and types `far:count(100000, X)@node(1).` and

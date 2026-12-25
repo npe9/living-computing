@@ -1,0 +1,129 @@
+   0.1s home file sq2.kl1 (135 bytes) from docs/shell_probe_2026-12-23_rows5-6/sq2.kl1
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+Shell>> ** KL1 Compiler **
+COMPILE>   COMPILE:        klb, make, translate, verify
+  OPTIONS:        describe, distribute, message
+  FILE:           cd, default_extension, ls, path, pwd
+  LIBRARY:        (un)load, Unload, relink, Relink
+  LINK:           auto_link, link, link_error, top_modules
+  MISC:           (un)alias, exit, help, keep/revert, show
+  PACKAGE:        original_package, package, working_packages
+  PREPROC[ESSOR]: (un)define, get/set, (un)parser, preprocess, verifier
+To get more info, type "!help Item"
+COMPILE> >sys>user>pmpsi
+COMPILE> PSI::>sys>user>pmpsi
+  cd.kl1.1                               life_r8.kl1.1                          otter.kl1.1                            rotter.kl1.1                           
+  cd_r8.kl1.1                            lips.kl1.1                             preotter.kl1.1                         sample1.kl1.1                          
+  fact.kl1.1                             lips_r8.kl1.1                          prerotter.kl1.1                        sample9.kl1.1                          
+  fact_r8.kl1.1                          mgtpv0.kl1.1                           q6.clause.1                            sq2.kl1.1                              
+  kkqueen.kl1.1                          nq13_s0.kl1.1                          q8.clause.1                            tak.kl1.1                              
+  kkqueen_r8.kl1.1                       nqueen_s0.kl1.1                        qsort.kl1.1                            tak_r8.kl1.1                           
+  klicshim.kl1.1                         nrev.kl1.1                             qsort_m5.kl1.1                         util.kl1.1                             
+  life.kl1.1                             nrev_r8.kl1.1                          qsort_r8.kl1.1                         
+COMPILE> Define parameters :
+Preprocess parameters :
+COMPILE> COMPILE> Package : work
+!WARNING! not included in the working packages : work
+COMPILE> Message Mode : verbose
+COMPILE> Compile File : PSI::>sys>user>pmpsi>sq2.kl1.1
+!WARNING! no with_macro declaraion. assumed `pimos'.
+[sq2.kl1@0] Compile Module : sq2
+=>  :- module sq2 .
+Compile Succeeded : sq2
+
+"work:: sq2" Loaded
+Total Number of Warning : 1
+COMPILE> Message Mode : silent
+COMPILE> Auto Link : off
+COMPILE> Compile File : PSI::>sys>user>pmpsi>sq2.kl1.1
+!WARNING! no with_macro declaraion. assumed `pimos'.
+[sq2.kl1@0] Compile Module : sq2
+Compile Succeeded : sq2
+
+Total Number of Warning : 1
+COMPILE> "work:: sq2" Updated
+Link Succeeded
+COMPILE> Auto Link : on
+COMPILE> Working Packages = work
+COMPILE>   dbg := 1
+COMPILE> !ERROR! undefined parameter : 
+COMPILE> Parsers :
+  mac : kl1_macro_preprocessor
+  aya : ayaparse
+  kl1 : kl1_standard_preprocessor
+Verifiers :
+  pkl1 : kl1_standard_preprocessor
+Preprocessors :
+  mac => pkl1 : kl1_macro_preprocessor
+  aya => kl1 : aya
+  kl1 => pkl1 : kl1_macro_expander
+  pkl1 => pkl1 : kl1_standard_preprocessor
+Unparsers :
+  pkl1 : kl1_standard_preprocessor
+COMPILE>   compile:indexing := on
+  compile:profile := off
+COMPILE> Verify File : PSI::>sys>user>pmpsi>sq2.kl1.1
+!WARNING! no with_macro declaraion. assumed `pimos'.
+[sq2.kl1@2] Black : X
+Total Number of Warning : 1
+COMPILE> Parallel = 2
+COMPILE>          !ERROR! illegal command argument
+  !alias [Comamnd]             % Show command alias(es)
+  !alias NewCommand Comamnd    % Set command alias
+  !unalias Command             % Reset command alias
+COMPILE> !ERROR! undefined alias : c
+COMPILE> "work:: sq2" Updated
+Relink Succeeded
+COMPILE> compile status kept in : PSI::>sys>user>pmpsi>compile.param.1
+COMPILE> Parameter File : "PSI::>sys>user>pmpsi>compile.param.1"
+
+  Auto Link           : on
+  Link Error          : error
+  Message Mode        : silent
+  Original Package    : off
+  Default Package     = work
+  Working Packages    = work
+  Path                = (none)
+  File Extension      = "aya","mac","kl1","pkl1","sav"
+  Top Modules         = (none)
+  Nodes               = 0
+  Unresolved Modules  > (none)
+  Last Compiled Files > "sq2"
+  Parameter File      > "PSI::>sys>user>pmpsi>compile.param.1"
+  Last Loaded Modules > work:: sq2
+COMPILE> !WARNING! nothing to make
+Total Number of Warning : 1
+COMPILE> Compile File : PSI::>sys>user>pmpsi>sq2.kl1.1
+!WARNING! no with_macro declaraion. assumed `pimos'.
+[sq2.kl1@0] Compile Module : sq2
+Output File : PSI::>sys>user>pmpsi>sq2.klb.1
+Total Number of Warning : 1
+COMPILE> Shell>> Current node   = 0
+Number of node = 4
+Shell>> 

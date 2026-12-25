@@ -1,0 +1,10 @@
+compile
+!package work
+klicshim
+where
+!exit
+listener
+default_package(work).
+listing("*.kl1", F).
+X = alive.
+quit

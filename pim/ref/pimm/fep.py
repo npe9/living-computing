@@ -83,6 +83,16 @@ OURS, each for want of the FEP's own code:
     to a unit with no device, 0-5, with Result = completion code 8
     (no_status), NO_DEVICE: a choice about the lost built-in, not the
     FEP (Fep.command cites the source).
+  - (2026-12-23, native_full_support rows 5 and 6) 114 ungetb on a
+    window: {Id, 1}, the string shown and put in front of the next
+    getl's line (UNGETB); and, when the Fep is given fs= (a
+    fep_fs.FepFs, OURS: ref/native/demo.py gives one), the user's files
+    and directories on the host: write_open (202), append_open on a
+    `>` path, putb/flush/pathname/close on them, make_directory (205),
+    directory (204) on any directory, a directory's pathname (221),
+    listing_all (237) with wildcards, delete (231), undelete (232),
+    purge (233), expunge (235), deleted_all (238), kill (239); see
+    fep_fs.py.  Without fs every one of these but 114 raises as before.
 Anything else (another unit or LUN, another CDB, another command)
 raises FepError: nothing is guessed.
 
@@ -104,6 +114,20 @@ CREATE_TIMER = 310                 # pimos.vmac:146 fep#create_timer
 # docs/fep_services.md 2 (the commands, from pimos.vmac):
 FEP_ATTRIBUTES, CREATE_STRING_IO, IO = 240, 601, 620
 CREATE_WINDOW, GETL, PUTB, FLUSH = 104, 110, 111, 112
+# 114 ungetb on a window (bios/fep_module/win_dvc.kl1:435-439, {Id, 114,
+# String}, reply {Id, Status}): the shell's history recall
+# (shell/main/shell.kl1 comRead/13: prompt, ungetb(Line), flush, getl)
+# and the Listener's (debugger/listener/buffer.kl1 manager/10).  The
+# PSI's pimos_window_editor ungetb/4 inserts the string into the
+# window's input region at the cursor (insert_string/2; READ in
+# docs/fep_services.md 6.2's handler, psi/fepread/ptfread.py pimfep
+# pimos_window_editor ungetb/4), which the manual calls "display it to
+# the command line as the already input character string"
+# (e-shell.tex 374-397).  So: {Id, 1}, the string shown in the window
+# (the log), and the next getl's line is the string followed by what is
+# typed next, its Return ending it (OURS: a recalled line is accepted
+# by typing an empty line, or extended by typing more)
+UNGETB = 114
 WINDOW_ANSWERED = (126, 127, 130, 132, 141, 142, 143, PUTB, FLUSH)  # reshape_by_mouse,
 # reshape, set_title, set_font, activate, deactivate, show, putb, flush:
 # {Id, 1} (fep_services.md 6.8, READ for 127, 132, 143; 7.5).  126
@@ -328,7 +352,7 @@ class Fep:
     ABSENT = (0, 1, 2, 3, 4, 5)
 
     def __init__(self, open_file, getb_unit=1, limit=None, max_buffer=None, lag=False,
-                 getb_bytes=None, lines=(), list_dir=None):
+                 getb_bytes=None, lines=(), list_dir=None, fs=None):
         """open_file(path bytes) -> the file's bytes, or None.  For
         tests: limit, the number of commands after which the device
         stops answering; max_buffer, another buffer size; lag, every
@@ -338,9 +362,14 @@ class Fep:
         the login, one per held getl (110), in order (OURS, the event
         list: fep_services.md 7.5); list_dir(path bytes) -> 237's answer
         for "*.*" in that directory (listing()), or None: no such
-        directory (204 answered 5), None for no directories at all."""
+        directory (204 answered 5), None for no directories at all;
+        fs, a fep_fs.FepFs: the user's files and directories on the host
+        (write, make and change directories, wildcards, delete ..),
+        asked before anything else; None: as before (OURS)."""
         self.open_file = open_file
         self.list_dir = list_dir
+        self.fs = fs
+        self.unget = {}         # window device id -> the bytes ungetb put before the next getl
         self.getb_unit = getb_unit
         self.limit = limit
         self.lag = lag
@@ -372,7 +401,8 @@ class Fep:
     def known(self, dev):
         return (dev in self.files or dev in self.appending or dev in self.timers
                 or dev in self.strio or dev in self.windows
-                or dev in getattr(self, 'dirs', {}))
+                or dev in getattr(self, 'dirs', {})
+                or (getattr(self, 'fs', None) is not None and self.fs.owns(dev)))
 
     def string_io(self, dev, name, command, data):
         """620 io(Command, Data) on a string-I/O device (fep_services.md
@@ -546,7 +576,9 @@ class Fep:
             if k == kind == 'getl':
                 self.script.pop(0)
                 del self.held[dev]
-                self.answer(dev, [NORMAL, jis(what)])
+                # after an ungetb, the line is what it put back followed by
+                # what is typed (UNGETB)
+                self.answer(dev, [NORMAL, self.__dict__.setdefault('unget', {}).pop(dev, b'') + jis(what)])
                 return True
         return False
 
@@ -567,6 +599,11 @@ class Fep:
 
     def request(self, dev, msg):
         cmd = msg[0]
+        fs = getattr(self, 'fs', None)
+        if fs is not None:
+            got = fs.request(self, dev, msg)
+            if got is not fs.PASS:
+                return got
         if cmd == READ_OPEN and len(msg) == 5 and dev not in self.files:
             # {Id, 201, "", User, Password, Path}
             data = self.open_file(msg[4])
@@ -673,6 +710,13 @@ class Fep:
             if cmd == PUTB:
                 self.log.append((dev, unjis(msg[1])))
             return [NORMAL]
+        if cmd == UNGETB and len(msg) == 2 and dev in self.windows and dev not in self.held:
+            # {W, 114, String}: {W, 1}; the string shown and kept for the
+            # next getl (UNGETB)
+            un = self.__dict__.setdefault('unget', {})
+            un[dev] = un.get(dev, b'') + msg[1]
+            self.log.append((dev, unjis(msg[1])))
+            return [NORMAL]
         if cmd == GETL and dev in self.windows and dev not in self.held:
             # held until a scripted line (fep_services.md 7.5)
             self.held[dev] = 'getl'
@@ -682,6 +726,7 @@ class Fep:
             # fep_services.md 6.10: one reply [1]
             self.strio.pop(dev, None)
             self.windows.discard(dev)
+            self.__dict__.get('unget', {}).pop(dev, None)
             self.listening.discard(dev)
             return [NORMAL]
         if cmd == ABORT and len(msg) == 1 and dev in self.held:

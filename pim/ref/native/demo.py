@@ -4,13 +4,17 @@
 N PE threads of the native emulator, goals typed at its prompt, their
 answers printed; one command, the System kept in the server.
 
-    pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,nq13,nq12,nq14,mgtp,far,sched]
+    pypy3 ref/native/demo.py LINK.pkl [--n N] [--goals cn,hist,files,nq13,nq12,nq14,mgtp,far,sched]
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
-    pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...] [--sim-clock]
+    pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...] [--home DIR]
+          [--sim-clock]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
-        for you and nothing is judged (--file: served as HOME>my.kl1);
+        for you and nothing is judged (--file: served as HOME>my.kl1;
+        --home: where the files you write live on the host, kept; by
+        default a new ~/pim-checkpoints/home/session-* directory, removed
+        if nothing was written; ref/pimm/fep_fs.py);
         PIMOS's system console shows as `PEnn console>` lines, and
         `shutdown`, `yes` ends the session with status 0
         (the machine's clock is the wall clock, so PIMOS shows today's
@@ -30,6 +34,16 @@ What is typed, in order (each step one GO: the server drives the System
 to quiescence with the FEP idle, src/serve.rs drive):
   boot    the held PIMOS (m5_boot's machine) to `Shell>> `
   cn      `cn` (shell/utils/cn.kl1, held): "Number of node = N"
+  hist    (native_full_support row 5) `set hl=20`, `cn`, `!!`, an empty
+          line (the Return that accepts the recalled line); then
+          listener, `A = 7.`, `!!.`, an empty line, `exit.`
+  files   (row 6, ref/pimm/fep_fs.py) mkdir("dtest"), cd dtest, cat =>
+          file("t.txt") with one line, cat <= file("t.txt") => file
+          ("u.txt"), ls("*.txt"), cat <= file("u.txt"), cd "..",
+          ls("dt*"); at the Listener cd, delete, deleted., listing,
+          undelete, listing, delete("*.*"), expunge., deleted., exit.,
+          rmdir("dtest"), ls("dt*"); then compile, !ls, !exit.  The
+          files go to a `home` in the run's temp dir
   nq13    compile (!package work, klicshim, nq13_s0, !exit), listener,
           default_package(work)., statistics., then `main:main.`, then
           `exit.` (the Listener's own command, back to `Shell>> `)
@@ -78,6 +92,14 @@ Judged at each step (FAIL lines, exit 1):
   mgtp   Result = unsat, the stop, no anomaly
   far    the answer text, no goal left waiting, PE 1 reduced 100000;
          then the same in a child demo with no_consume (S5's guard)
+  hist   `cn` answered twice and `Shell>> cn` (the recalled line shown);
+         the Listener's `A = 7 . A = 7`
+  files  the ls lines of t.txt.1 and u.txt.1, `line one` read back,
+         ls("dt*") listing the directory and its two files, u.txt.1 on
+         the host holding `line one`; `deleted: t.txt.1`, the two
+         listings, `deleted: Abnormal!!` after expunge, `no match dt*`
+         and no directory on the host after rmdir; the compiler's !ls
+         after `COMPILE> PSI::>sys>user>pmpsi` listing klicshim.kl1.1
   sched  r21: resource_low and aborted, not x(100000); r20: stopped
          before terminated; r20far: stopped, statistics(0, L) with
          L < 5000000, aborted, no terminated, PE 1 reduced; r9: X = ok;
@@ -98,6 +120,11 @@ reductions 0 below 100000`; S5 kept but only for the first supply
 (`&& given < 2 * RSC_SUPPLY`): the same 4.  nq13, nq12, nq14 and mgtp
 passed before S5 too (the 2026-12-18 run in MULTICORE.md): no goal of
 theirs runs past a supply unit in one go.
+
+Injected into private copies of ref/pimm/fep.py and fep_fs.py, OBSERVED
+2026-12-23 (--n 4 --goals cn,hist,files): the table in
+ref/pimm/test_fep_fs.py's header (D1-D10; demo.py catches D1-D7 and
+D10, the unit test all ten).
 
 Injections for sched, OBSERVED 2026-12-23 (--n 4 --goals sched, threads;
 PE_NATIVE_INJECT): no_consume: 1 FAIL line, `r21 answer` (R =
@@ -150,8 +177,9 @@ def opt(argv, flag, default, conv=str):
 
 
 class Demo:
-    def __init__(self, blob, loaded, n, quota, heap):
+    def __init__(self, blob, loaded, n, quota, heap, home=None):
         import longrun_ipl as lr
+        import fep_fs
         import pe_native
         import pimm
         import pimm_pe
@@ -169,7 +197,11 @@ class Demo:
         b.argv[1], b.argv[2] = pimm.marked(loaded), pimm.marked(boot_info)
         b.record(pimm.READY, pimm.predicate(im, 'top', 'go_pimos1/2'), b.argv[1:3])
         b.spawn(pimm.predicate(im, 'ipl', 'make_boot_info/1'), [boot_info])
-        self.dev = b.fep = fepm.Fep(lr.kernel_file, getb_unit=2, lines=[], list_dir=lr.home_listing)
+        # the user's files (OURS, ref/pimm/fep_fs.py): under `home` on the
+        # host, the served home files read-only beside them
+        self.fs = home and fep_fs.FepFs(home, lr.HOME, lr.home_file, lambda: sorted(lr.HOME_FILES))
+        self.dev = b.fep = fepm.Fep(lr.kernel_file, getb_unit=2, lines=[], list_dir=lr.home_listing,
+                                    fs=self.fs)
         self.s = s
         t = time.time()
         self.srv, self.sid = pe_native.put(s)       # the one put
@@ -190,6 +222,7 @@ class Demo:
         for x in lines:
             self.dev.script.append(('getl', x))
         log0 = len(self.dev.log)
+        msg0 = len(self.dev.messages)
         l0 = os.getloadavg()[0]
         t = time.time()
         self.srv.ask('GO %s %s %d %d' % (self.sid, self.srv.dir, self.quota, 10 ** 12),
@@ -197,6 +230,10 @@ class Demo:
         wall = time.time() - t
         r = self.summary()
         r['wall'] = wall
+        if os.environ.get('FEP_TRACE'):
+            # FEP_TRACE=1: the FEP's requests and replies of this step on stderr
+            for m in self.dev.messages[msg0:]:
+                sys.stderr.write('    fep %s %r\n' % (m[0], m[1:]))
         r['load_before'], r['load_after'] = l0, os.getloadavg()[0]
         prev = self.last
         self.last = dict(r)
@@ -309,7 +346,7 @@ def run(argv):
     import longrun_ipl as lr
     link = argv[1]
     n = opt(argv, '--n', 16, int)
-    goals = opt(argv, '--goals', 'cn,nq13,nq12,nq14,mgtp,far,sched').split(',')
+    goals = opt(argv, '--goals', 'cn,hist,files,nq13,nq12,nq14,mgtp,far,sched').split(',')
     det = '--det' in argv
     quota = opt(argv, '--quota', 1000000, int)
     # M6's 24M cells a PE on every run (OURS): with S0's 8M, the second
@@ -366,7 +403,7 @@ def run(argv):
         lr.add_home_file(os.path.basename(path), raw)
         say('home file %s (%d bytes) from %s' % (os.path.basename(path), len(raw), path))
     if '--shell' in argv:
-        return shell(blob, loaded, n, quota, heap, det)
+        return shell(blob, loaded, n, quota, heap, det, opt(argv, '--home', None))
     if 'far' in goals:
         # the far goals' module, served only when they run (so --shell's
         # home directory and `ls` are unchanged)
@@ -378,7 +415,8 @@ def run(argv):
     say('PIM/m on multi-core: N = %d PE %s, quota %d, heap_limit %d cells a PE; goals %s; load %.1f' % (
         n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', quota, heap,
         ','.join(goals), os.getloadavg()[0]))
-    d = Demo(blob, loaded, n, quota, heap)
+    # the goals' files: a fresh directory in the run's own temp dir (OURS)
+    d = Demo(blob, loaded, n, quota, heap, home=os.path.join(os.environ['PE_NATIVE_TMP'], 'home'))
     say('System put into the server once (%.1f s)' % d.put_s)
     bad, rows, windows = [], [], []
 
@@ -454,9 +492,81 @@ def run(argv):
         return dict(answer=g['Result'], ncalc=g['Ncalc'], listener=g['reductions'],
                     rps_derived=g['reductions'] and r['secs'] and round(g['reductions'] / r['secs']))
 
+    def hist_check(text, r):
+        # `!!` puts `cn` back on the input line; the empty line accepts it
+        ok = text.count('Number of node = %d' % n) == 2 and 'Shell>> cnCurrent node' in text
+        if not ok:
+            bad.append('hist: %r' % text[-300:])
+        return dict(answer='cn twice' if ok else None)
+
+    def histlis_check(text, r):
+        ok = re.search(r'A = 7 \. A = 7', text) is not None and text.endswith('Shell>> ')
+        if not ok:
+            bad.append('histlis: %r' % text[-300:])
+        return dict(answer='A = 7 twice' if ok else None)
+
+    def files_check(text, r):
+        home = os.path.join(d.fs.root, 'sys', 'user', 'pmpsi', 'dtest')
+        want = ' >sys>user>pmpsi>dtest>t.txt.1\n >sys>user>pmpsi>dtest>u.txt.1\n'
+        got = []
+        if want not in text:
+            got.append('ls("*.txt")')
+        if 'line one' not in text[text.find(want):]:
+            got.append('cat <= u.txt')
+        # ls of a directory lists what is in it (shell/utils/ls.kl1 printFiles2)
+        if not text.endswith(' >sys>user>pmpsi>dtest\n  t.txt.1\n  u.txt.1\nShell>> ') or 'klicshim' in text:
+            got.append('ls("dt*")')
+        try:
+            with open(os.path.join(home, 'u.txt.1'), 'rb') as f:
+                if f.read() != b'line one\n':
+                    got.append('host u.txt.1')
+        except OSError:
+            got.append('host u.txt.1 missing')
+        for g in got:
+            bad.append('files %s: %r' % (g, text[-300:]))
+        return dict(answer=None if got else 'written, read back, listed')
+
+    def fileslis_check(text, r):
+        f = r'F =\[%s\]'
+        one = r'file\("(PSI::)?>sys>user>pmpsi>dtest>%s\.txt\.1"\)'
+        got = []
+        if 'deleted: t.txt.1' not in text:
+            got.append('deleted.')
+        if not re.search(f % (one % 'u'), text):
+            got.append('listing after delete')
+        if not re.search(f % (one % 't' + ',' + one % 'u'), text):
+            got.append('listing after undelete')
+        if 'deleted: Abnormal!!' not in text:
+            got.append('expunge')
+        if not text.endswith('no match dt*\nShell>> ') or os.path.exists(
+                os.path.join(d.fs.root, 'sys', 'user', 'pmpsi', 'dtest')):
+            got.append('rmdir')
+        for g in got:
+            bad.append('fileslis %s: %r' % (g, text[-300:]))
+        return dict(answer=None if got else 'delete, undelete, expunge, rmdir')
+
+    def filescmp_check(text, r):
+        ok = 'COMPILE> PSI::>sys>user>pmpsi\n' in text and 'klicshim.kl1.1' in text
+        if not ok:
+            bad.append('filescmp !ls: %r' % text[-300:])
+        return dict(answer='!ls lists' if ok else None)
+
     step('boot', [], boot_check)
     if 'cn' in goals:
         step('cn', ['cn'], cn_check)
+    if 'hist' in goals:
+        # native_full_support row 5: the window's ungetb (fep.py UNGETB)
+        step('hist', ['set hl=20', 'cn', '!!', ''], hist_check)
+        step('histlis', ['listener', 'A = 7.', '!!.', '', 'exit.'], histlis_check)
+    if 'files' in goals:
+        # row 6: the user's files on the host (ref/pimm/fep_fs.py)
+        step('files', ['mkdir("dtest")', 'cd dtest', 'cat => file("t.txt")', 'line one', '',
+                       'cat <= file("t.txt") => file("u.txt")', 'ls("*.txt")', 'cat <= file("u.txt")',
+                       'cd ".."', 'ls("dt*")'], files_check)
+        step('fileslis', ['listener', 'cd("dtest").', 'delete("t.txt").', 'deleted.', 'listing("*.*", F).',
+                          'undelete("t.txt").', 'listing("*.*", F).', 'delete("*.*").', 'expunge.', 'deleted.',
+                          'exit.', 'rmdir("dtest")', 'ls("dt*")'], fileslis_check)
+        step('filescmp', ['compile', '!ls', '!exit'], filescmp_check)
     if 'nq13' in goals:
         step('compile', ['compile', '!package work', 'klicshim', s0.PROGRAMS['nq13']['port'], '!exit', 'listener',
                          'default_package(work).', 'statistics.'], loaded_check(['main', 'io'], '[3] '))
@@ -545,14 +655,33 @@ def run(argv):
     return 1 if bad else 0
 
 
-def shell(blob, loaded, n, quota, heap, det):
+HOMES = os.path.join(os.path.expanduser('~'), 'pim-checkpoints', 'home')
+
+
+def shell(blob, loaded, n, quota, heap, det, home=None):
     """--shell: boot PIMOS on n PE threads, then type each line read from
     the terminal at it and print what PIMOS writes, until end of input
     (Ctrl-D) or `quit` typed on a line of its own (never passed to PIMOS).
-    Nothing is typed for you and nothing is judged."""
+    Nothing is typed for you and nothing is judged.
+
+    The files you write (OURS, ref/pimm/fep_fs.py) go under `home` on the
+    host (--home DIR, kept, and served again next time), or else under a
+    new directory of its own in ~/pim-checkpoints/home/, removed at the
+    end if nothing was written in it.  Never in the repository."""
     say('PIM/m on multi-core: N = %d PE %s, heap_limit %d cells a PE; booting PIMOS 3.6' % (
         n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', heap))
-    d = Demo(blob, loaded, n, quota, heap)
+    fresh = home is None
+    if fresh:
+        home = os.path.join(HOMES, 'session-%s-%d' % (time.strftime('%Y%m%d-%H%M%S'), os.getpid()))
+    d = Demo(blob, loaded, n, quota, heap, home=home)
+
+    def files_left():
+        if fresh and not d.fs.written:
+            shutil.rmtree(home, ignore_errors=True)
+        else:
+            sys.stderr.write('    [your files: %s]\n' % home)
+    import atexit
+    atexit.register(files_left)
     print(SHELL_HELP % dict(n=n), flush=True)
     # PIMOS's output printed as it comes (OURS): after each FEP command
     # served, the window text written since; so a goal that runs long

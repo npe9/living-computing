@@ -1,0 +1,30 @@
+compile
+!package work
+shtest
+!exit
+listener
+default_package(work).
+cd.
+
+cd(O2, ">sys").
+
+pushd.
+
+popd.
+
+listing("*.*", F2).
+
+attributes("shtest.kl1").
+
+deleted.
+
+in(I), I = [getl(L)].
+hello there
+calculator.
+1+2
+16'FF/3
+
+exit.
+
+exit.
+quit
