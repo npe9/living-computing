@@ -1,0 +1,21 @@
+! STORE ROOT, UNNORMALIZED, OF A NUMBER WHOSE EXPONENT IS MINUS ZERO keeps the
+! minus.  No page of the Reference Manual says it (docs/model_vs_manual.md 13);
+! IBM's random square root test does (jb_af1c PDF pp.281-282,
+! decks/fp_srt_random.strap): the operand here is its pass 5945, the first
+! with that exponent, and R1 the root that program demands.  R2 is the control:
+! the same fraction with exponent plus zero.  The two differ in ES alone.
+! OBSERVED before the fix of 2026-12-25 (emulator): R1 is 000e76773ab484e0.
+        SLC, (8)4100.0
+START   Z,   $SB
+        L(U), A1
+        SRT(U), R1
+        L(U), A2
+        SRT(U), R2
+PASS    BEW, $
+        SLC, (8)4200.0
+A1      DD(BU,64,8), (8)0000350453671065444550
+A2      DD(BU,64,8), (8)0000150453671065444550
+        SLC, (8)4300.0
+R1      DD(BU,64,8), 9
+R2      DD(BU,64,8), 9
+        END, START

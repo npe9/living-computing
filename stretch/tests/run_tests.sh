@@ -12045,7 +12045,7 @@ run "FP compare block (jb_af1c F202A1-6 on the model)" ./run_program.sh ../decks
 # -- 1i'''. KR Compare-for-Range (jb_af1c F202G11-18, p.45): eight
 # sub-tests pairing AH-on (BB1,$AH gate) with AH-off (Z,$IND gate) over
 # five operand pairs. Encoding bit-for-bit, then the model run halts at
-# PASS iff KR obeys p.91 (sets AE=acc-low when AH on, leaves AL/AH).
+# PASS iff KR obeys pp.91-92 (AH on and the accumulator low: AE on, AH off).
 # Injection (KR AE forced off): halts at SERS at G15.
 run "FP compare block (jb_af1c F202G KR range, encoding)" python3 verify_fp_compare_g_listing.py
 run "FP compare block (jb_af1c F202G KR range on the model)" ./run_program.sh ../decks/fp_compare_f202g.strap StretchFpCmpGTb \
@@ -12055,11 +12055,9 @@ run "FP compare block (jb_af1c F202G KR range on the model)" ./run_program.sh ..
 # (PDF pp.8-53): F200, F201, F202A-F whole, F202G1-10, F202H-K, F203, F204A
 # and F211A5-6, 2,183 half-word or full-word rows, all bit-exact against the printed code.  The
 # routines run into one another as in the listing, through a stand-in for
-# SSIP's SSW return.  F202G1-10 IS AN ENCODING CHECK ONLY: its G7 is IBM's own
-# test that KR turns AH OFF when the accumulator is low (Reference Manual
-# printed p.92), which the model does not do, so the run fails until that is
-# fixed (docs/model_vs_manual.md 1).  Passed on the functional emulator
-# (stretch/emu) 2026-12-24, not yet run on the Bluespec model.  INJECTION
+# SSIP's SSW return.  F202G7 is IBM's own test that KR turns AH OFF when the
+# accumulator is low (Reference Manual printed p.92); the model did not until
+# 2026-12-25 (docs/model_vs_manual.md 1), and stopped at SERS there.  INJECTION
 # RECORD: the verify scripts' headers.
 run "FP load test jb_af1c F200 (encoding)" python3 verify_fp_load_f200_listing.py
 run "FP load test jb_af1c F200 (on the model)" ./run_program.sh ../decks/fp_load_f200.strap StretchFpLoadF200Tb \
@@ -12070,17 +12068,35 @@ run "FP add arithmetic, ranges and signs jb_af1c F201A-B (on the model)" ./run_p
 run "FP compare tests jb_af1c F202A-F (encoding)" python3 verify_fp_compare_f202a_f_listing.py
 run "FP compare tests jb_af1c F202A-F (on the model)" ./run_program.sh ../decks/fp_compare_f202a_f.strap StretchFpCmpAFTb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202a_f.strap").read()).symtab["PASS"]//32)')"
-run "FP compare for range jb_af1c F202G1-10 (encoding; the run awaits the KR fix)" python3 verify_fp_compare_f202g1_10_listing.py
+run "FP compare for range jb_af1c F202G1-10 (encoding)" python3 verify_fp_compare_f202g1_10_listing.py
+run "FP compare for range jb_af1c F202G1-10 (on the model)" ./run_program.sh ../decks/fp_compare_f202g1_10.strap StretchFpCmpG110Tb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202g1_10.strap").read()).symtab["PASS"]//32)')"
 run "FP compare for range tests jb_af1c F202H-K (encoding)" python3 verify_fp_compare_f202h_k_listing.py
 run "FP compare for range tests jb_af1c F202H-K (on the model)" ./run_program.sh ../decks/fp_compare_f202h_k.strap StretchFpCmpHKTb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202h_k.strap").read()).symtab["PASS"]//32)')"
 run "FP add registers, indicators and zero sums jb_af1c F201C-E (encoding)" python3 verify_fp_add_f201c_e_listing.py
 run "FP add registers, indicators and zero sums jb_af1c F201C-E (on the model)" ./run_program.sh ../decks/fp_add_f201c_e.strap StretchFpAddCETb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_add_f201c_e.strap").read()).symtab["PASS"]//32)')"
-# F204A whole is an encoding check only too: A9 wants the ACCUMULATOR operand
-# stored when both are XFN with equal exponents (p.87), and the model stores the
-# other (docs/model_vs_manual.md 12).
-run "FP add to memory, the nine pairs of ranges, jb_af1c F204A (encoding; the run awaits the tie fix)" python3 verify_fp_arith_f204a1_9_listing.py
+# F204A9 wants the ACCUMULATOR operand stored when both are XFN with equal
+# exponents (p.87); the model stored the other until 2026-12-25
+# (docs/model_vs_manual.md 12).
+run "FP add to memory, the nine pairs of ranges, jb_af1c F204A (encoding)" python3 verify_fp_arith_f204a1_9_listing.py
+run "FP add to memory, the nine pairs of ranges, jb_af1c F204A (on the model)" ./run_program.sh ../decks/fp_arith_f204a1_9.strap StretchFpMemA19Tb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_arith_f204a1_9.strap").read()).symtab["PASS"]//32)')"
+# The FP cases of docs/model_vs_manual.md, fixed 2026-12-25.  Each deck failed on
+# the emulator while it followed the model before the fix (observed values there).
+run "KR/KMGR turn AH off when the accumulator is low (pp.91-92)" ./run_program.sh ../decks/mvm_kr_ah.strap StretchKrAhTb \
+    W4300:0o4300=4 W4301:0o4301=2 W4302:0o4302=2 W4303:0o4303=1 W4304:0o4304=1 W4305:0o4305=2
+run "PSH with an N and an XFN operand (pp.87, 89, 91)" ./run_program.sh ../decks/mvm_psh_xfn.strap StretchPshXfnTb \
+    W4300:0o4300=1 W4301:0o4301=1 W4302:0o4302=0 W4303:0o4303=0 W4304:0o4304=1 W4305:0o4305=0 W4306:0o4306=1
+run "an underflowed product is not normalized (pp.92, 97-98)" ./run_program.sh ../decks/mvm_mul_underflow.strap StretchMulUnderTb \
+    W4300:0o4300=0x9611000000000000 W4301:0o4301=1 W4302:0o4302=0x9611000000000000 W4303:0o4303=1 W4304:0o4304=0x7d78000000000000 W4305:0o4305=0 W4306:0o4306=0x8058000000000000 W4307:0o4307=1
+run "D/(N) normalizes the whole remainder (p.100, Fig. 30)" ./run_program.sh ../decks/mvm_div_double_rem.strap StretchDivRemTb \
+    W4300:0o4300=0x0008000000000000 W4301:0o4301=0x0bd8000000000000 W4302:0o4302=0 W4303:0o4303=0x000c000000000000 W4304:0o4304=0x0b38000000000000 W4305:0o4305=0 W4306:0o4306=0x000c000000000000 W4307:0o4307=0x0610000000000400 W4310:0o4310=0 W4311:0o4311=0x76dc000000000000 W4312:0o4312=0x81f8000000000000 W4313:0o4313=1
+run "D/(U)'s lost 49th remainder bit under leading zeros (Fig. 30 ex. 3)" ./run_program.sh ../decks/fp_div_double_lost_bit.strap StretchDivLostBitTb \
+    L1:0o4300=1 L2:0o4301=0 R1:0o4302=0
+run "SRT(U) keeps a minus zero exponent (IBM's random root test)" ./run_program.sh ../decks/fp_srt_minus_zero.strap StretchSrtMinusZeroTb \
+    R1:0o4300=0x001e76773ab484e0 R2:0o4301=0x000e76773ab484e0
 run "FP store low order, negative exponents, jb_af1c F211A5-6 (encoding)" python3 verify_fp_arith_f211a5_6_listing.py
 run "FP store low order, negative exponents, jb_af1c F211A5-6 (on the model)" ./run_program.sh ../decks/fp_arith_f211a5_6.strap StretchFpSloA56Tb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_arith_f211a5_6.strap").read()).symtab["PASS"]//32)')"

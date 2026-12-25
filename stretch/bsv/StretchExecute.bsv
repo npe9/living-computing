@@ -2736,20 +2736,22 @@ function Tuple2#(Word64, FpCommit)
         ind = setBit(ind, ind_MOP, 0);
         Int#(13) ea_ = fpExp(acc), eb_ = fpExp(opnd);
         Int#(14) d = signExtend(ea_) - signExtend(eb_);
-        if (acc.ef == 0 && opnd.ef == 0 && ((d > 48) || (d < -48))) ind = setBit(ind, ind_PSH, 1);
+        if ((acc.ef == 0 && opnd.ef == 0 && ((d > 48) || (d < -48)))
+            || fpPshFlagged(acc, opnd, False)) ind = setBit(ind, ind_PSH, 1);
         if (!range) begin
           ind = setBit(ind, ind_AL, pack(cmp < 0));
           ind = setBit(ind, ind_AE, pack(cmp == 0));
           ind = setBit(ind, ind_AH, pack(cmp > 0));
-        end else if (ind[63 - ind_AH] == 1) begin
-          // KR/KMGR (Compare for Range), Ref. Manual p.91: when
-          // the gate AH is on, set AE to "accumulator low"
-          // (acc < operand). AL and AH are NOT changed -- AH is
-          // the input gate, not a result; and when AH is off the
-          // comparison indicators are left unchanged (the
-          // fall-through of this `else if`). Verified against
-          // jb_af1c F202G11-18 (decks/fp_compare_f202g.strap).
-          ind = setBit(ind, ind_AE, pack(cmp < 0));
+        end else if (ind[63 - ind_AH] == 1 && cmp < 0) begin
+          // KR/KMGR (Compare for Range), Ref. Manual pp.91-92: with AH
+          // on and the accumulator low, AE "is set to one" and AH "is
+          // set to zero"; AL is never changed.  Otherwise nothing
+          // changes: AH "remains one if the accumulator operand is
+          // equal or high".  jb_af1c F202G7 takes its error exit if AH
+          // is still on (decks/fp_compare_f202g1_10.strap); F202G11-18
+          // agree (decks/fp_compare_f202g.strap).
+          ind = setBit(ind, ind_AE, 1);
+          ind = setBit(ind, ind_AH, 0);
         end
       end
       fpop_STAR: begin // *

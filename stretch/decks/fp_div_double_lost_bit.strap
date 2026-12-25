@@ -1,0 +1,39 @@
+! THE BIT A DIVIDE DOUBLE REMAINDER LOSES IN STORING, WITH LEADING ZEROS ABOVE
+! IT.  Reference Manual (22-6530-2) printed p.101, Figure 30, example 3,
+! unnormalized: the remainder is -2.000 with L beside it, "Lost Carry indicator
+! is turned on"; p.99: "If the low-order 49th bit dropped in storing is a one,
+! the lost carry indicator (LC) is turned on."  Here at 48 bits:
+!     (.11 + 2**-96) / .1, U: the quotient overflows, so the remainder has 49
+!     bits (p.100); it is 2**-96, whose one is the 49th: RM's fraction is 0
+!     and LC is on.  Then the same dividend without its last bit: LC off.
+! L1, L2 are LC; R1 is the remainder register's fraction, 0.
+! OBSERVED before the fix of 2026-12-25 (emulator): L1 is 0, nothing else
+! differs, LC having asked for a leading one.  Hand-written, not IBM's code.
+        SLC, (8)4100.0
+START   Z,   $SB
+        TI,  2, A1, $L
+        Z,   $IND
+        D/(U), DV
+        L(BU,1), $LC
+        ST(BU,64), L1
+        TI,  1, $RM, R0
+        L(BU,48), R0+.12
+        ST(BU,64), R1
+        TI,  2, A2, $L
+        Z,   $IND
+        D/(U), DV
+        L(BU,1), $LC
+        ST(BU,64), L2
+PASS    BEW, $
+        SLC, (8)4200.0
+A1      DD(BU,64,8), (8)0000140000000000000000
+        DD(BU,64,8), (8)0000000000000004000000
+A2      DD(BU,64,8), (8)0000140000000000000000
+        DD(BU,64,8), 0
+DV      DD(BU,64,8), (8)0000100000000000000000
+R0      DD(BU,64,8), 0
+        SLC, (8)4300.0
+L1      DD(BU,64,8), 9
+L2      DD(BU,64,8), 9
+R1      DD(BU,64,8), 9
+        END, START

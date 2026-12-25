@@ -281,23 +281,18 @@ a non-digit is C22-6578 p.15, as `StretchExecute.bsv` quotes it.
 That reading found cases where the page and the Bluespec model disagree. The
 emulator does what the MODEL does, because that is what a deck is judged on,
 and prints a NOTE when a program meets one. `--manual` does what the page says.
-None of these has been changed in the Bluespec; they are for its maintainers.
+Six floating-point cases were fixed in both on 2026-12-25 and have left the
+table; these are still open.
 
 | case | page | model |
 |---|---|---|
-| FP `KR`/`KMGR`, accumulator low, AH on | AE on **and AH off** (the AH paragraph is at the top of p.92; the model's comment cites p.91 only). Not low: AE unchanged | AH stays on; AE is written either way |
 | uninstalled data word: direct index operations, `R`/`RCZ`, `BB`, a `T`'s first word | AD, no operation (pp.21, 45; p.52 for `BB`) | reads 0, stores nothing, no AD |
 | protected source of a `T` | DF (p.33) | not monitored |
 | protected address in a `SWAP` | DS and DF (pp.33, 53) | DS |
 | protected level of an `LVE` | DF at each level (pp.32-33) | not monitored (its comment says so) |
 | DF, masked on, at a progressive index's refill | the indexing is suppressed (pp.22, 53) | the index is refilled |
 | next instruction protected with IF masked on, or past the end of storage | suppressed; AD past the end (pp.32, 52) | executed |
-| `+` family, one operand N and the other XFN | PSH on (p.87; p.89 adds "greater than 48"); `K`, `KMG`, `KR`, `KMGR` "as in ADD" (p.91) | PSH left alone |
-| `M+` of two operands with the same flagged exponent | the accumulator's is the result (pp.87, 89; IBM's F204A9) | the storage operand's |
-| `SRT(U)` of a number whose exponent is minus zero | no page; IBM's random root test wants minus zero | plus zero |
 | normalized 48-bit sum with only low-order bits left | order-of-magnitude zero, LS (p.87) | normalized; known, UNSETTLED in `docs/NEXT.md` |
-| product whose exponent sum underflows | not normalized (p.92) | normalized |
-| normalized `D/` remainder | normalized (p.100) | not normalized, beyond one place after a quotient overflow |
 
 `docs/model_vs_manual.md` has the pages and a deck for each; `check_manual.py`
 runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. 25
