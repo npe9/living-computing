@@ -57,6 +57,10 @@
 ! packControlWord bit layout as StretchTypes.bsv -- the same reason
 ! Figure 7's expected results are derived by a companion Python script
 ! rather than written as STRAP source. See that file for the derivation.
+! (2026-12-24, fidelity_plan.md A13: a RELEASE SEOP was put between the
+! operations.  This deck runs disabled, so the status bits of one operation
+! stay in the control word, and printed p.118 (PDF 121) rejects the next
+! with CBJ; printed p.121 (PDF 124) gives RELEASE SEOP to turn them off.)
 
 START   LVI, $1, 32      !X1 = reader channel 32: LVI puts it in value bits 0-18,
                          !i.e. value 32<<5 = 1024, the channel field's own position
@@ -68,6 +72,7 @@ START   LVI, $1, 32      !X1 = reader channel 32: LVI puts it in value bits 0-18
         W, 0($2), CTLW2    !write 2 words from SRC to the printer
         CCW, 0($2), CCWB   !copy the printer's resulting control word
 
+        REL(SEOP), 0($2), 0
         RD, 0($2), CTLW1   !wrong-unit test: RD given to the printer
         CCW, 0($2), CCWC   !copy the printer's control word (expect EPGK+EOP)
 
@@ -75,11 +80,13 @@ START   LVI, $1, 32      !X1 = reader channel 32: LVI puts it in value bits 0-18
         CCW, 0($1), CCWD   !copy the reader's control word (expect EOP only,
                             !dataAddr/count unchanged from CCWA)
 
+        REL(SEOP), 0($1), 0
         RD, 0($1), CTLW3   !SKIP test: skip-flagged RD -- must advance the
                             !control word's dataAddr/count as usual but must
                             !NOT write DEST2 (still the reader's channel, $1)
         CCW, 0($1), CCWE   !copy the resulting control word
 
+        REL(SEOP), 0($2), 0
         W(SEOP), 0($2), CTLW4  !WSEOP: 1-word write, EOP suppressed, so the
                                 !printer's control word has eop=0 going into
                                 !the RELEASE SEOP test below
