@@ -913,10 +913,36 @@ def table(argv):
     return 1 if bad else 0
 
 
+STALE_ROOT_S = 24 * 3600
+
+
+def sweep_stale_roots():
+    """Remove pim_demo_* scratch roots a killed run left behind (about
+    600 MB each; 79 had piled up, 47 GB, by 2026-12-25).  A run removes its
+    own root on exit; a SIGKILL or a timeout kill skips that.  Only roots
+    untouched for a day go, so a run still going is never hit."""
+    base = os.environ.get('PE_NATIVE_TMP') or tempfile.gettempdir()
+    now = time.time()
+    try:
+        names = os.listdir(base)
+    except OSError:
+        return
+    for name in names:
+        if not name.startswith('pim_demo_'):
+            continue
+        path = os.path.join(base, name)
+        try:
+            if os.path.isdir(path) and now - os.path.getmtime(path) > STALE_ROOT_S:
+                shutil.rmtree(path, ignore_errors=True)
+        except OSError:
+            pass
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
         return 2
+    sweep_stale_roots()
     root = tempfile.mkdtemp(prefix='pim_demo_', dir=os.environ.get('PE_NATIVE_TMP') or None)
     os.environ['PE_NATIVE_TMP'] = root
     pid = os.getpid()
