@@ -69,19 +69,28 @@ CU_SEEN = dict(date='2026-12-22', i_hit=393572368, i_miss=6880462, d_read_hit=19
 PIPE_SEEN = dict(date='2026-12-22', i_hit=456538159, i_miss=7518061, stall=486314039, waited=463531099,
                  bluesim=2687992344, e_cycles=1403299640, read_stall=279563613, queue_stall=29216024,
                  d_wait=437896519, rs=646569770)
+# the second step (R / S overlap E, readme/f5_pipeline.md row 16), counted run 2026-12-24
+PIPE2_SEEN = dict(date='2026-12-24', i_hit=503805396, i_miss=8241897, stall=497065188, waited=483302850,
+                  bluesim=2373741739, e_cycles=1412075105, read_stall=286085429, queue_stall=31469673,
+                  d_wait=418707992, rs=342732227, s_ahead=193981357, s_redo=23714191, s_drop=31071079,
+                  s_lockwait=3944)
 # the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
 # the last stretch (caches empty at its start); a change of the CU's timing,
 # index or policy moves them (f5_cu.md "Injections": cu_timing_only)
-CU_BOUNDED = {'first': dict(i_miss=1766, d_read_miss=1826, d_read_stack_part=3, d_write_miss=781,
-                            d_write_stack_noload=7627, store_back=6754, stall_cycles=157114, wait_cycles=144017,
-                            bluesim=448120,
-                            # F5 pipeline: the timing oracle (ref/pu/readme/f5_pipeline.md)
-                            p_cycles=248430, p_stall_read=59033, b_fetch=35122, b_setup=33309, b_refetch=1670),
-              'last': dict(i_miss=6932, d_read_miss=5597, d_read_stack_part=2, d_write_miss=887,
-                           d_write_stack_noload=199, store_back=2590, stall_cycles=226641, wait_cycles=219600,
-                           bluesim=643331,
-                           p_cycles=404568, p_stall_read=117185, b_fetch=118333, b_setup=94015, b_refetch=4882,
-                           b_refetch_cancel=2247, b_cancel=2263)}
+CU_BOUNDED = {'first': dict(i_miss=1878, d_read_miss=1837, d_read_stack_part=3, d_write_miss=786,
+                            d_write_stack_noload=7627, store_back=6760, stall_cycles=158997, wait_cycles=146544,
+                            bluesim=430747,
+                            # F5 pipeline: the timing oracle (ref/pu/readme/f5_pipeline.md); re-pinned
+                            # 2026-12-24 for the second step (R / S overlap E, row 16): the
+                            # I misses rise (D two ahead while R / S holds a bundle), R / S
+                            # cycles fall
+                            p_cycles=251016, p_stall_read=61023, b_fetch=31541, b_setup=16931, b_refetch=1179,
+                            b_s_redo=813, b_s_ahead=9295, b_s_drop=1631),
+              'last': dict(i_miss=7312, d_read_miss=5624, d_read_stack_part=2, d_write_miss=892,
+                           d_write_stack_noload=199, store_back=2598, stall_cycles=232529, wait_cycles=227920,
+                           bluesim=606756,
+                           p_cycles=412538, p_stall_read=123647, b_fetch=110356, b_setup=57447, b_refetch=3896,
+                           b_refetch_cancel=2108, b_cancel=2263, b_s_redo=2821, b_s_ahead=23759, b_s_drop=4647)}
 
 
 def cu_pinned(which, c):
@@ -340,7 +349,10 @@ CUCNT = 0x26
 # F5 pipeline: PimKl1Pu.bsv's pipeline counts (count(i), NPipeCount), after the CU's
 PIPE_NAMES = ('p_cycles', 'p_words', 'p_stall_read', 'p_spare', 'p_reads', 'p_cond_test',
               'p_cond_prev', 'p_runs',
-              'b_fetch', 'b_setup', 'b_run', 'b_refetch', 'b_refetch_cancel', 'b_cancel', 'b_6', 'b_7')
+              'b_fetch', 'b_setup', 'b_run', 'b_refetch', 'b_refetch_cancel', 'b_cancel',
+              # F5 pipeline second step (readme/f5_pipeline.md row 16): R / S redone by the
+              # interlock, begun while E ran, dropped, cycles held by rf_lock
+              'b_s_redo', 'b_s_ahead', 'b_s_drop', 'b_s_lockwait')
 
 
 def cu_add(a, b):
@@ -377,7 +389,9 @@ def pipe_text(c):
             + '; boundary: %d cycles at D, %d in R / S, %d from E\'s start to its record; %d fetched again'
             ' (%d after pipeline_cancel); %d flows with pipeline_cancel' % (
                 c.get('b_fetch', 0), c.get('b_setup', 0), c.get('b_run', 0), c.get('b_refetch', 0),
-                c.get('b_refetch_cancel', 0), c.get('b_cancel', 0)))
+                c.get('b_refetch_cancel', 0), c.get('b_cancel', 0))
+            + '; R / S while E ran: %d begun, %d redone (interlock), %d dropped; %d cycles held by rf_lock' % (
+                c.get('b_s_ahead', 0), c.get('b_s_redo', 0), c.get('b_s_drop', 0), c.get('b_s_lockwait', 0)))
 
 
 TIMEOUT = [None]        # seconds a machine may live (f5_inject: an injected flow may never end)

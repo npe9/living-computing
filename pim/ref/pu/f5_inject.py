@@ -94,8 +94,9 @@ INJECT = {
     'cu_line_base': (C, "Bit#(32) base = lineOf(a);", "Bit#(32) base = a;"),
     'cu_store_back_dropped': (C, "            let h <- storeLine(dx, dm);", "            Bit#(2) h = 0;"),
     'cu_dirty_not_set': (C, "nm.wv[o] = True; nm.dirty = True;", "nm.wv[o] = True;"),
-    'cu_flush_off': (T, "    ds.clear; cu.flush; st <= MFlushW;", "    ds.clear; st <= MFlushW;"),
-    'cu_snoop_off': (T, "if (a[32] == 1) cu.snoop(a[31:0]); else", "if (a[32] == 1) noAction; else"),
+    'cu_flush_off': (T, "    ds.clear; ss.abort; cu.flush; st <= MFlushW;", "    ds.clear; ss.abort; st <= MFlushW;"),
+    'cu_snoop_off': (T, "if (a[32] == 1) begin cu.snoop(a[31:0]); ds.snoop(a[31:0]); end else",
+                     "if (a[32] == 1) begin ds.snoop(a[31:0]); end else"),
     'cu_i_stale': (C, "ln[i] = dLine && dm.wv[i] ? dData[i].sub(dx) : unpackCell(c);", "ln[i] = unpackCell(c);"),
     'cu_i_stale_kept': (C, "if (iLine) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cIInvD]", "if (False) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cIInvD]"),
     'cu_stack_part_off': (C, "else if (!hit && !wr) begin load = True;", "else if (False) begin load = True;"),
@@ -113,7 +114,11 @@ INJECT = {
 UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 'cu_stack_part_off',
             # F5 pipeline: no E write met a cell D had read ahead, on the 52 stretches
             # (f5_pipeline.md "Injections")
-            'pipe_d_snoop_off'}
+            'pipe_d_snoop_off',
+            # F5 pipeline second step: no E write met the two cells of a bundle R / S
+            # held, on the 52 (as pipe_d_snoop_off; the whole boot's 0 I lines dropped
+            # by D writes says the same)
+            'pipe_rs_cells_off'}
 
 # F5 pipeline (ref/pu/readme/f5_pipeline.md "Injections"): each a list of
 # (file, old, new) edits.  Those in PIPE_TIMING change cycles, not values:
@@ -131,7 +136,7 @@ PIPE = {
     'pipe_cond_same_word': [(P, "    Bool prevOk = cond == CTrue || cond == CFalse;\n    Bool prevT = cond == CTrue;",
                              "    Bool prevOk = condN == CTrue || condN == CFalse;\n    Bool prevT = condN == CTrue;")],
     # D's bundle taken whatever its address (a wrong A-stage prediction kept)
-    'pipe_d_any_pc': [(M, "  method Bool has(Bit#(32) a) = ready && fpc == a;", "  method Bool has(Bit#(32) a) = ready;")],
+    'pipe_d_any_pc': [(M, "  method Bool has(Bit#(32) a) = isReady && fpc == a;", "  method Bool has(Bit#(32) a) = isReady;")],
     # E's writes not snooped: a bundle D read before E wrote its cells kept
     'pipe_d_snoop_off': [(T, "    ds.snoop(a);\n", "")],
     # the dropped answers of a redirect taken as the new address's cells
@@ -145,13 +150,31 @@ PIPE = {
     'pipe_load_late': [(P, "  rule doLoad (pend[0] matches tagged Valid .p);",
                         "  rule doLoad (pend[0] matches tagged Valid .p &&& now > p.at + 1);")],
     # timing: D does not fetch ahead (waits for the boundary)
-    'pipe_no_prefetch': [(M, "  method Action deq if (ready) = go(fpc + 1);",
-                          "  method Action deq if (ready);\n    active <= False; iss <= 0; rcv <= 0;\n  endmethod")],
+    'pipe_no_prefetch': [(M, "  method Action deq if (isReady) = go(fpc + 1);",
+                          "  method Action deq if (isReady);\n    active <= False; iss <= 0; rcv <= 0;\n  endmethod")],
     # timing: the CU serves the I port first
-    'pipe_cu_i_first': [(C, "    if (rq.notEmpty) begin q = rq.first; rq.deq; end\n    else begin q = rqI.first; rqI.deq; end",
-                         "    if (rqI.notEmpty) begin q = rqI.first; rqI.deq; end\n    else begin q = rq.first; rq.deq; end")],
+    'pipe_cu_i_first': [(C, "    if (rq.notEmpty) begin q = rq.first; rq.deq; end\n    else if (rqS.notEmpty) begin q = rqS.first; rqS.deq; end\n"
+                            "    else begin q = rqI.first; rqI.deq; end",
+                         "    if (rqI.notEmpty) begin q = rqI.first; rqI.deq; end\n    else if (rq.notEmpty) begin q = rq.first; rq.deq; end\n"
+                         "    else begin q = rqS.first; rqS.deq; end")],
+    # --- F5 pipeline second step (row 16): R / S while E runs
+    # the interlock removed: R / S's result kept though E wrote an An / R register it read
+    'pipe_rs_reg_interlock_off': [(M, "    Bool h = (aw & wA[1]) != 0 || (rw & wR[1]) != 0;", "    Bool h = False;")],
+    # ... though E wrote a cell it read (the dereference, a constant's cell)
+    'pipe_rs_mem_interlock_off': [(M, "      for (Integer i = 0; i < 4; i = i + 1)\n"
+                                      "        if (fromInteger(i) < mn[1] && ma[1][i] == a) h = True;\n"
+                                      "      if (mn[1] > 4) h = True;\n", "")],
+    # ... though E wrote one of the bundle's own two cells
+    'pipe_rs_cells_off': [(M, "      if (cellW[1] matches tagged Valid .c &&& (a == c || a == c + 1)) hzI[1] <= True;\n", "")],
+    # timing: R / S begins under rf_lock too (the value interlock still holds)
+    'pipe_rs_rflock_off': [(T, "  rule ahead (st == MRun && !ss.busy && ds.ready && !pu.rfLocked);",
+                            "  rule ahead (st == MRun && !ss.busy && ds.ready);")],
+    # timing: no overlap, R / S after E's end (the first step's model)
+    'pipe_rs_after_e': [(T, "  rule ahead (st == MRun && !ss.busy && ds.ready && !pu.rfLocked);",
+                         "  rule ahead (False && st == MRun && !ss.busy && ds.ready && !pu.rfLocked);")],
 }
-PIPE_TIMING = {'pipe_jump_bubble', 'pipe_load_late', 'pipe_no_prefetch', 'pipe_cu_i_first'}
+PIPE_TIMING = {'pipe_jump_bubble', 'pipe_load_late', 'pipe_no_prefetch', 'pipe_cu_i_first',
+               'pipe_rs_rflock_off', 'pipe_rs_after_e'}
 for _k, _v in PIPE.items():
     INJECT[_k] = _v
 LIFE = 180              # seconds a stretch's machine may run: an injected flow may never end
