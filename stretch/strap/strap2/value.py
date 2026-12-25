@@ -261,12 +261,14 @@ class Value:
         n = st.get(f, "ZDIMN")
         if n:
             size = st.get(f, "ZFLM")
+            if size >> 24:          # EXT's I (pass2.py decode_ext_a)
+                size = -(size & 0xFFFFFF)
             addr = st.get(f, "ZDIMX")
             for _ in range(n):
                 v = self.read_field(st.mem, addr)
                 if not v.avail:
                     return None
-                size *= v.total
+                size *= abs(v.total)    # CHOSEN: a magnitude (message 90)
                 addr = v.next
             at += size
         expr = st.get(f, "ZEXPR")
@@ -274,7 +276,7 @@ class Value:
             v = self.read_field(st.mem, expr)
             if not v.avail:
                 return None
-            at = v.B + v.I      # an SLC: the whole location
+            at = abs(v.B + v.I) # an SLC: the whole location
         r = st.get(f, "ZROUND")
         if r:
             unit = 32 if r == 1 else 64

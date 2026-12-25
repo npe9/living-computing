@@ -98,7 +98,7 @@ from strap2.a8 import A8
 MODULE = "StretchStrap2x7030JoinTb"
 # word addresses: the card file, under the tables; the input, the vle table,
 # the dictionary, the units
-PUNCH, PUNCHL = 20000, 32600
+PUNCH, PUNCHL = 23600, 32600
 CARDS, VLEA, DICTA, DICTL, UNITA, UNITL = 34200, 48500, 60000, 62050, 62100, 98300
 AREAS = dict(IUFWA="UNITA", IUFLM="UNITL", ISYMBA="DICTA", ISYMLM="DICTL", IVLEA="VLEA",
              CDST="PUNCH", CDLIM="PUNCHL")
@@ -165,7 +165,8 @@ def on_emulator(img, cards, cap=2_000_000_000, timeout=600, dumps=None):
 # COMREC words 8, 10, 11 and 12 (C22-6729 pp.9-10): the first arcs, and unit 11
 ARC = 512
 INARC, OUTARC, FILE1, FILE2 = 1, 600, 4000, 2500
-DISK = dict(VLEA=34000, DICTA=56000, DICTL=60000, UNITA=60000, UNITL=72288, PUNCH=1, PUNCHL=1)
+# (for buffers of six arcs or fewer)
+DISK = dict(VLEA=34000, DICTA=58600, DICTL=62900, UNITA=62900, UNITL=72116, PUNCH=1, PUNCHL=1)
 
 
 def disk_text(arcs, at, snap=()):
@@ -702,7 +703,7 @@ if __name__ == "__main__":
         if args[0].startswith("DISK="):
             arcs = int(args.pop(0)[5:])
         if args == ["FORTRAN"]:
-            corpus(fortran_units(), arcs or 8)
+            corpus(fortran_units(), arcs or 6)
             L.finish()
             sys.exit()
         corpus(sorted(p for p in glob.glob(os.path.join(L.DECKS, "*.strap"))

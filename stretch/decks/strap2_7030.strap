@@ -55,6 +55,7 @@
 !      MQDEMB cannot read, a ninth level, an operation's (.n) entry mode
 !   18 PASS1: a unit that does not fit the unit buffer (step 4e)
 !   20 an op MAIN itself names is not in the op table (never)
+!   23 the name file over a buffer, with the units in core
 !   22 the disk: program check, unit check or end exception (DSKIO)
 !   21 more than 255 tails, or no room in the tail table
 !  100+n STRAP II message n outside GETFLD: 149 a symbol over 128 characters
@@ -1802,7 +1803,8 @@ VSFIN   LV, $8, 3.0($10)
         BB, .26($8), VSVE
         B, VSVX
 ! a special symbol (p.34): the counters it was made at; the length of a DD
-! or DR not known then (its dimensions' product times ZFLM); an SLC's
+! or DR not known then (its dimensions' product times ZFLM, each taken as a
+! magnitude, CHOSEN; ZFLM's top bit its sign, for an EXT's I); an SLC's
 ! address instead (ZEXPR); and p.33's rounding (ZROUND 1 half, 2 full word)
 VSPE    SIC, VELK
         B, VSCTR
@@ -1818,6 +1820,8 @@ VSPE    SIC, VELK
         ST(BU,24), 9.0($10)
         L(BU,24), 4.44($8)
         ST(B,64,1), 10.0($10)
+        L(BU,1), 4.43($8)
+        ST(BU,1), 10.63($10)
         LV, $9, VZERO
         L(BU,24), 4.14($8)
         ST(BU,24), $9
@@ -1827,6 +1831,8 @@ VSP1    SIC, VFLK
         L(B,64,1), VOB
         +(B,64,1), VOI
         ST(B,64,1), VT5
+        LI(BU,1), 0
+        ST(BU,1), VT5+.63
         L(B,64,1), 10.0($10)
         *(B,64,1), VT5
         ST(B,64,1), 10.0($10), 20
@@ -1850,6 +1856,8 @@ VSP3    L(BU,24), 3.3($8)
         L(B,64,1), VOB
         +(B,64,1), VOI
         ST(B,64,1), 8.0($10)
+        LI(BU,1), 0
+        ST(BU,1), 8.63($10)
         LV, $8, 3.0($10)
 VSP4    L(BU,2), 2.57($8)
         KI(BU,2), 0
@@ -2702,6 +2710,7 @@ VADM    DRZ(BU,64), 32
 VCA     DD(BU,64), 0
 VCS     DD(BU,64), 0
 VONE    DD(BU,64), (16)0000010000000000
+VTWO    DD(BU,64), (16)0000020000000000
 V63     DD(BU,64), (16)00003F0000000000
 V31     DD(BU,64), (16)00001F0000000000
 VLEV    DD(BU,64), 0
@@ -4702,6 +4711,23 @@ IOT     DD(BU,64), 0
 IOWLK   DD(BU,64), 0
 IOILK   DD(BU,64), 0
 IBROOM  XW, 1200.0, 0, 0
+! the listing is wanted (LISTQ): COMREC word 9's unit is 11, the disk, or
+! LSLIM is set (CHOSEN: a listing in core, from LSST up to LSLIM).  The name
+! file (GNLOAD p.88, NAMEIN p.161): its buffer, an arc; the next record's
+! place; the arcs, from COMREC word 13's toward zero; how many are out
+LISTQ   DD(BU,64), 0
+LSST    XW, 0, 0, 0
+LSLIM   XW, 0, 0, 0
+GNBUF   DRZ(BU,64), 512
+        DRZ(BU,64), 10
+GNFP    XW, GNBUF, 0, 0
+GNFE    XW, GNBUF+511.0, 0, 0
+GNARC   XW, 0, 0, 0
+GNNB    DD(BU,64), 0
+GNN     DD(BU,64), 0
+GNK     DD(BU,64), 0
+GNLLK   DD(BU,64), 0
+GNOLK   DD(BU,64), 0
 ! the input from the disk: the next arc, the last read, the arc
 XIARC   XW, 0, 0, 0
 XIDSK   DD(BU,64), 0
@@ -5840,6 +5866,10 @@ ME39    L(BU,24), BCFLDX
         ST(BU,24), MCKDG
 ME41    L(BU,24), MCKDG
         ST(BU,4), 3.28($6)
+        BZB, LISTQ, ME41A
+        SIC, GNLLK
+        B, GNLOAD
+ME41A   SYN, $
 ! Boxes 42-44 (the symbolic statement in the unit, ZILSST, ZILCFD) need
 ! GETCHA's statement buffer Bsyst (p.79): PASS1 does them (step 4e).
 ! Box 45 (chart AD p.17): the first instruction of a card block (Fblena).
@@ -10361,7 +10391,17 @@ P1END   LV, $9, IBUFFW
         BZB, DKUNS, P1DOLR
         SIC, IOWLK
         B, IOWR2
-P1DOLR  SYN, $
+P1DOLR  BZB, LISTQ, P1DOLS
+! the name file ends with a byte of zeros (p.88)
+        LV, $9, GNFP
+        LI(BU,8), 0
+        ST(BU,8), 0($9)
+        L(BU,24), GNNB
+        KI(BU,24), 0
+        BAE, P1DOLS
+        SIC, GNOLK
+        B, GNO2
+P1DOLS  SYN, $
 ! Box 61 (p.24): "MAIN enters the $ symbol into the symbol table after all
 ! the units have been processed ... $00, with the function portion ...
 ! containing a SYN-like coded expression made up of two datums, one for the
@@ -10414,6 +10454,79 @@ P1DOLR  SYN, $
         B, 0($9)
 P1FUL   LI(BU,24), 18
         B, ERROR
+! GNLOAD (chart GN, p.88): the name onto the name file, for NAMEIN in Pass 2b:
+! a byte with the number of characters and one for the check digit, the check
+! digit, the A8 characters, names of less than eight filled out to eight.
+! CHOSEN: one buffer, an arc, and in every one a byte of ones after the last
+! record; a small program's file stays in the buffer.  Without the disk more
+! than a buffer halts 23.
+GNLOAD  L(BU,18), NAMET
+        ST(BU,24), GNN
+        ST(BU,24), GNK
+        KI(BU,24), 8
+        BZAL, GNL1
+        LI(BU,24), 8
+        ST(BU,24), GNN
+GNL1    LI(BU,24), 0
+        ST(BU,64), MTMP2
+        L(BU,24), GNN
+        +(BU,24), VTWO
+        ST(BU,21), MTMP2
+        LV, $9, GNFP
+        V+, $9, MTMP2
+        KV, $9, GNFE
+        BXL, GNL2
+        SIC, GNOLK
+        B, GNOUT
+GNL2    LV, $9, GNFP
+        L(BU,24), GNN
+        +(BU,24), VONE
+        ST(BU,8), 0($9)
+        V+, $9, MQP8B
+        L(BU,24), MCKDG
+        ST(BU,8), 0($9)
+        LVI, $8, NAMEB
+GNL3    V+, $9, MQP8B
+        L(BU,24), GNN
+        KI(BU,24), 0
+        BAE, GNL9
+        -(BU,24), VONE
+        ST(BU,24), GNN
+        LI(BU,8), (8)20
+        ST(BU,8), 0($9)
+        L(BU,24), GNK
+        KI(BU,24), 0
+        BAE, GNL3
+        -(BU,24), VONE
+        ST(BU,24), GNK
+        L(BU,8), 0($8)
+        ST(BU,8), 0($9)
+        V+, $8, MQP8B
+        B, GNL3
+GNL9    SV, $9, GNFP
+        LV, $9, GNLLK
+        B, 0($9)
+! GNOUT: the buffer out, a byte of ones after its last record
+GNOUT   BB, DKUNS, GNO1
+        LI(BU,24), 23
+        B, ERROR
+GNO1    LV, $9, GNFP
+        LI(BU,8), 255
+        ST(BU,8), 0($9)
+GNO2    L(BU,18), GNARC
+        ST(BU,18), DKARC
+        -(BU,18), MIONE
+        ST(BU,18), GNARC
+        LVI, $9, GNBUF
+        SV, $9, GNFP
+        SV, $9, DKCW
+        L(BU,18), DKC512
+        ST(BU,18), DKCW+.28
+        M+1(BU,24), GNNB
+        SIC, DKLK
+        B, DKWR
+        LV, $9, GNOLK
+        B, 0($9)
 ! P1RND: IBUFFW up to a full word, the bits passed over zeroed
 P1RND   LV, $9, IBUFFW
         LI(BU,64), 0
@@ -10530,7 +10643,22 @@ IOINI   LI(BU,64), 0
         ST(BU,18), XIARC
         LI(BU,64), 0
         ST(BU,64), INX
-IOI1    L(BU,18), COMREC+11.0
+IOI1    LI(BU,64), 0
+        ST(BU,64), LISTQ
+        ST(BU,64), GNNB
+        LVI, $8, GNBUF
+        SV, $8, GNFP
+        L(BU,18), COMREC+13.0
+        ST(BU,18), GNARC
+        L(BU,24), LSLIM
+        KI(BU,24), 0
+        BZAE, IOI1A
+        L(BU,4), COMREC+9.28
+        KI(BU,4), 11
+        BZAE, IOI1B
+IOI1A   LI(BU,1), 1
+        ST(BU,1), LISTQ
+IOI1B   L(BU,18), COMREC+11.0
         ST(BU,18), IFWA
         KI(BU,18), 0
         BAE, IOI9

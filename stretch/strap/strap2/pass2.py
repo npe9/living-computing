@@ -307,8 +307,8 @@ class Pass2:
             # the common; "Pass 2's job is to set the location counter to
             # zero."  A blank field is blank common, #0; a name, the common
             # number in its COMBLOCK entry; CHOSEN: an integer, that number.
-            self.region = self.slcrcom_region(unit)
-            self.slcrcom_reg[unit] = self.region
+            self.slcrcom_reg[unit] = self.slcrcom_region(unit)
+            self.region = 0 if self.slcrcom_reg[unit] == "bad" else self.slcrcom_reg[unit]
             self.abs, self.sym = 0, 0
             return
         if name in ("END", "FEND"):
@@ -358,33 +358,46 @@ class Pass2:
         point".  The name keeps the dds, a null field length being 24.  An
         immediate instruction then takes the dds's length from the right end
         (INSERT, as for any symbol with a dds).
-        Fails loud: a floating-point use mode ("not acceptable", no message
-        number printed); a negative datum (the pages show none); a datum
-        VALUE cannot convert yet (message 132, CANNOT EVALUATE DDI)."""
+        CHOSEN, where the pages are silent: a floating-point use mode ("not
+        acceptable") and a datum VALUE cannot convert yet are message 132,
+        CANNOT EVALUATE DDI, and the name's value is zero; a negative datum is
+        a negative value (Fig. 22's value field has a sign); an alphabetic
+        datum's last 24 bits are the ones kept ("right justified")."""
         u = self.units
-        pu = self.punch
         if not f:
             return
         mode, fl, bs = dds_parts(u.get(unit, ZIDDS)) if u.get(unit, ZIFDSF) else ("BU", 0, 8)
-        if mode not in ("B", "BU", "D", "DU"):
-            pu.unwritten = pu.unwritten or (
-                f"a DDI in use mode {mode} (C28-6129 p.17: floating point modes are "
-                "not acceptable; the message is not printed)")
+
+        def enter(value):
+            self.val._enter(f, 0, value, 0, False)
+            self.val._lc[f] = 0             # an integer: never relocated
+            self.st.put(f, "ZDDS", dds13(mode, fl or 24, bs))
+            self.ddi_values[unit] = value
+        if u.get(unit, DD_NUMERIC) and mode not in ("B", "BU", "D", "DU"):
+            self.msg.add(132, "CANNOT EVALUATE DDI", unit, fatal=False)
+            enter(0)
             return
-        text = self.statement_text(unit)
-        datum = text.split(")", 1)[1] if ")" in text.split(",", 1)[0] else text
-        if "-" in datum.split(",", 1)[-1]:
-            pu.unwritten = pu.unwritten or "a negative DDI datum (C28-6129 pp.16-17 show none)"
-            return
+        negative = False
+        if u.get(unit, DD_NUMERIC):
+            _fn, num, sbits = load_entry(self.mem, u.get(unit, DD_LOC), self.val.read_chain)[:3]
+            negative = num.v.neg or bool(sbits & 8)
         keep_dds, keep_flag = u.get(unit, ZIDDS), u.get(unit, ZIFDSF)
         keep = (self.image, self.val.abs, self.val.sym, getattr(self, "running", None))
         scratch = _a.Image()
         self.image = scratch
         self.val.abs, self.val.sym, self.running = 0, 0, 0
-        u.put(unit, ZIDDS, dds13("BU", 24, bs))
-        u.put(unit, ZIFDSF, 1)
+        if u.get(unit, DD_NUMERIC):
+            sym = u.get(unit, ZIFSFL), u.get(unit, ZIFSBS)
+            u.put(unit, ZIDDS, dds13("BU", 24, bs))
+            u.put(unit, ZIFDSF, 1)
+        nbits = 0
         try:
+            if u.get(unit, DD_NUMERIC):
+                self.dd_dds(unit)           # a dds not known yet: no value
+                u.put(unit, ZIFSFL, 0)
+                u.put(unit, ZIFSBS, 0)
             self.dd_b(unit, 0)
+            nbits = self.running
             ok = True
         except (Unresolved, _a.AssemblerError):
             ok = False
@@ -395,16 +408,18 @@ class Pass2:
             else:
                 self.running = running
             u.put(unit, ZIDDS, keep_dds)
+            if u.get(unit, DD_NUMERIC):
+                u.put(unit, ZIFSFL, sym[0])
+                u.put(unit, ZIFSBS, sym[1])
             u.put(unit, ZIFDSF, keep_flag)
         if not ok:
             self.msg.add(132, "CANNOT EVALUATE DDI", unit, fatal=False)
-            pu.unwritten = pu.unwritten or "a DDI that cannot be evaluated (message 132)"
+            enter(0)
             return
-        value = scratch.words.get(0, 0) >> 40
-        self.val._enter(f, 0, value, 0, False)
-        self.val._lc[f] = 0                 # an integer: never relocated
-        self.st.put(f, "ZDDS", dds13(mode, fl or 24, bs))
-        self.ddi_values[unit] = value
+        value = scratch.words.get(0, 0) >> 40 if u.get(unit, DD_NUMERIC) else 0
+        for bit in range(max(0, nbits - 24), 0 if u.get(unit, DD_NUMERIC) else nbits):
+            value = value << 1 | (scratch.words.get(bit >> 6, 0) >> (63 - (bit & 63)) & 1)
+        enter(-value if negative else value)
 
     def p1_named(self, unit):
         if not self.units.get(unit, ZIFNME):
@@ -423,7 +438,7 @@ class Pass2:
         addr = unit + FIXED_BITS
         v = self.val.read_field(self.mem, addr)
         if v.avail:
-            self.abs, self.sym = v.total, 0
+            self.abs, self.sym = abs(v.total), 0
         else:
             f = self.st.special()
             self.st.put(f, "ZEXPR", self.st.extend(f, coded(self, addr, v.next)))
@@ -435,30 +450,78 @@ class Pass2:
         pass
 
     def decode_ext_a(self, unit):
-        i, j, count = self.ext_params(unit)
-        if count is None:
-            raise Unresolved("EXT parameters are not known in Pass 2a")
-        self.abs += count
+        """NAEXT (p.35; DECODE's Boxes 8, 10-11, p.146): the counter on by the
+        count.  Not known in Pass 2a: a relative symbolic counter as for a DD
+        (Box 14J), its length COUNT, or J - I + 1.  CHOSEN: the difference is
+        two special symbols one on the other, J's with the 1 added and I's
+        whose length counts negatively."""
+        got, count = self._ext_fields(unit)
+        if count is not None:
+            self.abs += count
+            return
+        i, j, n = got
+        if n is not None:
+            self._ext_later(n, 1)
+        else:
+            self.abs += 1
+            self._ext_later(j, 1)
+            self._ext_later(i, -1)
 
-    def ext_params(self, unit):
-        addr = unit + FIXED_BITS
-        vals = []
+    def _ext_later(self, field, sign):
+        v, at = field
+        f = self.st.special()
+        self.st.put(f, "ZABS", self.abs)
+        self.st.put(f, "ZSYM", self.sym)
+        self.st.put(f, "ZDIMX", self.st.dimension(coded(self, at, v.next), 1))
+        self.st.put(f, "ZDIMN", 1)
+        self.st.put(f, "ZFLM", 1 if sign > 0 else 1 << 24 | 1)
+        self.abs, self.sym = 0, f
+
+    def _ext_fields(self, unit):
+        """An EXT's I, J and COUNT as (field value, its first bit), None where
+        there is none; and the count: None if it is not known, 0 for a
+        statement in error (CHOSEN: it extracts nothing)."""
+        got, addr = [], unit + FIXED_BITS
         for _k in range(self.units.get(unit, ZINFLD)):
             v = self.val.read_field(self.mem, addr)
+            got.append(None if v.nullf else (v, addr))
             addr = v.next
-            vals.append(None if v.nullf else v.total)
-        vals += [None] * (3 - len(vals))
-        i, j, n = vals[:3]
-        given = sum(x is not None for x in (i, j, n))
-        if given < 2:
-            raise _a.AssemblerError("EXT needs any TWO of I, J and COUNT (C28-6129 printed p.19)")
+        got = (got + [None] * 3)[:3]
+        if sum(x is not None for x in got) < 2:
+            return got, 0
+        used = [got[2]] if got[2] else got[:2]
+        if not all(x[0].avail for x in used):
+            return got, None
+        if got[2]:
+            n = got[2][0].total
+        else:
+            n = got[1][0].total - got[0][0].total + 1
+        return got, n if 0 <= n <= 64 else 0
+
+    def ext_params(self, unit):
+        """Pass 2b's I and COUNT, with the messages: any TWO of the three
+        parameters are needed (C28-6129 printed p.19).  106, 98, 99 are p.177's
+        texts; CHOSEN: when each is given, that the statement then extracts
+        nothing, and that COUNT rules when all three are given."""
+        got, n = self._ext_fields(unit)
+        if sum(x is not None for x in got) < 2:
+            self.msg.add(106, "MISSING FIELD", unit)
+            return 0, 0
+        if n is None or not all(x is None or x[0].avail for x in got):
+            self.msg.add(7, "ASSEMBLY ERROR", unit)
+            return 0, 0
+        i, j, n = (None if x is None else x[0].total for x in got)
         if n is None:
             n = j - i + 1
         elif i is None:
             i = j - n + 1
-        elif j is None:
-            j = i + n - 1
-        return i, j, n
+        if i < 0 or n < 0:
+            self.msg.add(98, "NEGATIVE PARAMETERS ON EXT", unit)
+            return 0, 0
+        if n > 64 or i + n > 128:
+            self.msg.add(99, "PARAMETER GREATER THAN 64", unit)
+            return 0, 0
+        return i, n
 
     def dd_length(self, unit, final):
         """KFNA [140]: field length x number of fields."""
@@ -554,7 +617,7 @@ class Pass2:
                 p = self.val.read_field(self.mem, p).next
         return p, u.get(unit, ZINFLD)
 
-    def dr_size(self, unit):
+    def dr_size(self, unit, final=False):
         mode, fl, bs = self.dd_dds(unit)
         p, n = self._dr_dims(unit)
         size = fl or 64
@@ -566,9 +629,10 @@ class Pass2:
             # A zero dimension reserves nothing: IBM's own example writes
             # "COMLAST DR(N), 0" to name the end of blank common (C22-6729
             # p.184, read in the ink 2026-11-11).
-            if v.total < 0:
-                raise _a.AssemblerError(f"DR dimension {v.total} is negative")
-            size *= v.total
+            if v.total < 0 and final:
+                # p.177's 90; CHOSEN: for this field, its magnitude used.
+                self.msg.add(90, "NEG. FIELD HAS BEEN COMPLEMENTED", unit, fatal=False)
+            size *= abs(v.total)
         return size
 
     def advance_dr(self, unit):
@@ -597,7 +661,7 @@ class Pass2:
         for _k in range(n):
             v = self.val.read_field(self.mem, end)
             end = v.next
-            size = size * v.total if size is not None and v.avail else None
+            size = size * abs(v.total) if size is not None and v.avail else None
         if not flx and size is not None:
             self.abs += size
             return
@@ -978,6 +1042,8 @@ class Pass2:
             kind = st.get(f, "ZKIND")
             if not name or name.startswith("\xff") or kind == KIND_SPECIAL:
                 continue
+            if st.dictionary.get(name) != f:
+                continue            # RSERCH finds no name for a replaced vle
             short = name[:50]
             if st.get(f, "ZST1"):                               # box 4
                 lists["undefined"].append((short, address(f)))  # boxes 8, 9
@@ -1105,7 +1171,12 @@ class Pass2:
             if not self.rel:
                 self.msg.add(136, "RELOCATABLE PSEUDO-OP., NOT IN PUNREL MODE", unit, fatal=False)
                 return
-            pu.slcrcom(unit, self.slcrcom_reg.get(unit))
+            region = self.slcrcom_reg.get(unit)
+            if region == "bad":
+                # CHOSEN: p.178's 142, and the common is then blank common.
+                self.msg.add(142, "COMMON NAME UNDEFINED", unit, fatal=False)
+                region = 0
+            pu.slcrcom(unit, region)
             return
         if e.name == "PUNID" and pu.punful:
             self.msg.add(127, "PUNID IN PUNFUL SEQUENCE -- STATE. IGNORED", unit, fatal=False)
@@ -1246,11 +1317,11 @@ class Pass2:
                 self.msg.add(138, "ENTER STATEMENT, NOT IN PUNFPC MODE", unit, fatal=False)
             return
         # COMBLOCK.  "If the statement does not have a name, an error message
-        # is given, and the address field is still encoded" (p.186); the
-        # message's number is not printed, so the deck stops here.
+        # is given, and the address field is still encoded" (p.186).  CHOSEN:
+        # the message is p.178's 141; the name goes out as blanks, as an
+        # ENTER's does ("eight A8 blanks").
         if not label:
-            pu.unwritten = pu.unwritten or "a COMBLOCK without a name (p.186: an error message, its number not printed)"
-            return
+            self.msg.add(141, "RELOCATABLE STATEMENT NEEDS A NAME", unit, fatal=False)
         if not pu.group_add(unit, "comdef", label[:8], words(0)):
             self.msg.add(137, "COMBLOCK STATEMENT WHEN NOT IN PUNCDC MODE", unit, fatal=False)
 
@@ -1307,12 +1378,15 @@ class Pass2:
             v = self.val.read_field(self.mem, unit + FIXED_BITS)
             if not v.avail:
                 self.msg.add(7, "ASSEMBLY ERROR", unit)
-            if name == "SLC" and v.total > self.running:
-                self.image.skips.append((self.running, v.total - self.running))
-            if v.total < 0:
-                raise _a.AssemblerError(f"SLC operand evaluates to {v.total} bits, negative (C22-6531 p.32)")
-            self.printed[unit] = ("SLC", v.total)
-            self.running = v.total
+            to = v.total
+            if to < 0:
+                # C22-6531 p.32.  p.177's 90; CHOSEN: for this field.
+                self.msg.add(90, "NEG. FIELD HAS BEEN COMPLEMENTED", unit, fatal=False)
+                to = -to
+            if name == "SLC" and to > self.running:
+                self.image.skips.append((self.running, to - self.running))
+            self.printed[unit] = ("SLC", to)
+            self.running = to
             return pending
         if name in ("END", "FEND"):
             v = self.val.read_field(self.mem, unit + FIXED_BITS) if u.get(unit, ZINFLD) else None
@@ -1336,7 +1410,7 @@ class Pass2:
         if name == "CNOP":
             return self.cnop_b(unit, at, pending)
         if name == "EXT":
-            i, j, n = self.ext_params(unit)
+            i, n = self.ext_params(unit)
             return (unit, at, i, n)
         if u.get(unit, ZIEXT2):
             self.ext_b(unit, pending)
@@ -1475,7 +1549,7 @@ class Pass2:
         self.running = pos
 
     def dr_b(self, unit, at, name):
-        size = self.dr_size(unit)
+        size = self.dr_size(unit, True)
         if size is None:
             self.msg.add(7, "DR DIMENSION NOT EVALUATED", unit)
             return
@@ -1513,8 +1587,11 @@ class Pass2:
         field = 0
         for bit in range(i, i + count):
             field = (field << 1) | ((word >> (63 - bit)) & 1 if bit < 64 else 0)
-        self.image.deposit(at, count, field)
-        self.printed[ext_unit] = ("EXT", at, count)
+        if count:
+            self.image.deposit(at, count, field)
+        # the location and the bits print on this unit's line, not on the EXT's
+        # (MCP printed p.265, lines 7-8, read in the ink)
+        self.printed[unit] = ("EXT", at, count)
         self.running = at + count
 
 

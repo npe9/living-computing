@@ -187,7 +187,7 @@ def assemble(img, name, cards):
 
 
 def self_hosting():
-    text = T.disk_text(8, T.DISK)
+    text = T.disk_text(6, T.DISK)
     source = T.pad(deck_cards(text))
     first = T.comrec(T.Image(text))
     made, _mem, _d = assemble(first, "its own source", source)

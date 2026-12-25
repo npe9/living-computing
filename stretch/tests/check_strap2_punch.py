@@ -53,7 +53,7 @@ What is checked, and how strong each oracle is:
        blank common's code 1 a 0 (no 1 0 tail)      -> R17, R18
        no region carried by VALUE                   -> R17, R18
        i one bit wider than the count's length      -> R18
-       SLCRCOM of a non-COMBLOCK name accepted      -> R19
+       SLCRCOM of a non-COMBLOCK name accepted      -> R19 (as it then was)
        an instruction in a named common punched     -> R20
        SLCRCOM accepted outside PUNREL (no 136)     -> R21
        commons assembled into the program's image   -> the assembly raises
@@ -455,8 +455,10 @@ if __name__ == "__main__":
     two = compile_cards([card("", "PUNREL"), card("A", "DD(BU,64),5"),
                          card("B", "DD(BU,64),6"), card("", "LVI,$3,A+B"),
                          card("", "END,0")])
-    check("R6 two location-counter symbols in one field: message 123 (6729 p.178); the deck stops (CHOSEN, here)",
-          ([n for n, *_ in two.msg.items], bool(two.punch.unwritten)), ([123], True))
+    check("R6 two location-counter symbols in one field: message 123 (6729 p.178); the field is "
+          "not relocated (CHOSEN; until 2026-12-25 the deck stopped)",
+          ([n for n, *_ in two.msg.items], two.punch.unwritten,
+           [c.codes for c in two.punch.cards if c.kind == "rinstr"]), ([123], None, ["0"]))
     nr = compile_cards([card("", "SLC,64."), card("", "ORIGIN,64."), card("", "B,0"),
                         card("", "END,0")])
     check("R7 ORIGIN outside PUNREL mode: message 136, no O card (6729 pp.178, 186)",
@@ -545,8 +547,9 @@ if __name__ == "__main__":
           (["10011" + "10" + "0" + "10011" + "10" + "0" + "0" + "10110"], None))
     bad = compile_cards([card("", "PUNREL"), card("Q", "B,0"), card("", "SLCRCOM,Q"),
                          card("", "FEND")])
-    check("R19 SLCRCOM of a name that is not a COMBLOCK's: the deck refuses",
-          bad.punch.unwritten, "SLCRCOM of a name that is not a COMBLOCK's")
+    check("R19 SLCRCOM of a name that is not a COMBLOCK's: message 142 (6729 p.178), and blank "
+          "common (CHOSEN; until 2026-12-25 the deck refused)",
+          (bad.punch.unwritten, [n for n, *_ in bad.msg.items], bad.punch.region), (None, [142], 0))
     ins = compile_cards([card("", "PUNCDC"), card("BL1", "COMBLOCK,1"), card("", "PUNREL"),
                          card("", "SLCRCOM,BL1"), card("", "B,0"), card("", "FEND")])
     check("R20 an instruction in a named common is not written: the deck refuses",

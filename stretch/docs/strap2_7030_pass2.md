@@ -15,7 +15,7 @@ yet run on the Bluespec model.**
 `strap2_7030.strap`, after Pass 1's cells and before the operation tables at
 their fixed origin. Run by itself it writes the whole deck. CHOSEN: both passes
 are in core at once, where p.174 has SCSTRAP2 overlay sections A1 and 1. The
-joined program ends at word 42340 octal, below the tables at 77570.
+joined program ends at word 55354 octal, below the tables at 77570.
 
 - `STRAP2` (`SIC, S2LK; B, STRAP2`) is a whole assembly: PASS1, UITER, Pass 2a,
   UITER, Pass 2b. The caller sets PASS1's areas (`strap2_7030.md`, "The interface
@@ -58,24 +58,24 @@ Read in the ink 2026-12-24: pp.8-12, 89-91 (INTOUT, chart IO), 138 and 143
 - **The input** (word 8, unit 11) and **the binary cards** (word 10, unit 11) are arcs
   with p.10's index word, a dummy word and the records. 51 IQS cards of ten words,
   or 34 binary cards of fifteen, fill an arc exactly. CHOSEN: the input has the
-  output's format, since p.9 gives none; the binary arcs follow one another, as no
-  listing goes between them yet.
+  output's format, since p.9 gives none; the binary arcs follow one another, and the
+  listing's are a file of their own (p.11's "sandwiched" files are not made).
 - NOT WRITTEN: the overlay (SCSTRAP2 over sections A1 and 1). It is not needed for
   room: the program, the tables, the buffers and the symbol table of its own
-  source take 72,288 words of 98,304. The name file (GNLOAD) waits for the listing.
+  source take 72,116 words of 98,304.
 
 ## Self-hosting
 
 `python3 check_strap2_7030_disk.py SELF`, on the emulator:
 
-1. The program, assembled by the host, assembles its own source (13,589 cards with
-   the test's driver, comment cards left out as in every deck). It punches 921
-   cards, equal in every column to the host STRAP II's.
-2. Read back by the card format, those cards hold the 19,326 words of the program
-   that made them.
+1. The program, assembled by the host, assembles its own source (16,917 cards with
+   the test's driver, comment cards left out as in every deck). The cards it punches
+   are equal in every column to the host STRAP II's.
+2. Read back by the card format, those cards hold the words of the program that made
+   them.
 3. The program loaded from its own cards assembles five sample decks to the host's
    cards, p.48's among them against IBM's printed code, and
-4. its own source again, to the same 921 cards.
+4. its own source again, to the same cards.
 
 Self-hosting shows that the program is consistent with the host it was written
 from. It is not evidence about IBM's STRAP II. The loading is done by the test
@@ -99,6 +99,10 @@ Read in the ink 2026-12-25: pp.183-188 (Figs. 17-19); N28-1081 pages 2-3 as
   first address, the second for a second address or a refill field. More than one
   such symbol is message 123. CHOSEN, on the host too since 2026-12-25: the field is
   then not relocated, since the page does not say what VALUE returned.
+- **Errors** (p.178's texts; CHOSEN, when each is given): 141 a COMBLOCK without a
+  name, which goes out with a blank one, as an ENTER does ("an error message is given,
+  and the address field is still encoded", p.186); 142 an SLCRCOM of what is no
+  common, which is then blank common.
 - **Cards** (pp.187-188): relocatable data and instruction cards, the FORTRAN program,
   common definition and branch cards, the special origin card. The relocation bits
   are as MCP's own loader reads them (printed p.325 ll.5-33). CHOSEN, the host's: a
@@ -110,14 +114,49 @@ The acceptance is the compiler's text: `python3 check_strap2_7030_join.py FORTRA
 the STRAP II text of every program unit `strap/fortran4` compiles from
 `decks/fortran` (CHITRAN's 16, BI-CHI, KOLMOGOROV and the rest: 25 units) through the 7030
 STRAP II, files on the disk. All 25 decks of cards are the host's, column for column
-(14,206 statements, 113M instructions).
+(14,206 statements, 916 cards, 113M instructions).
 
 ## Messages
 
 MSG gives the number to ERRPUT (pp.37-38): one list for both passes, by the
 unit's number, which Pass 2 counts in UNITC as Pass 1 does. MSG1T gives a
-message once for a unit, since 2a and 2b meet an expression twice. ERRNUM and
-ERRPRT are not written.
+message once for a unit, since 2a and 2b meet an expression twice.
+
+## The listing
+
+Read in the ink 2026-12-25: pp.8-12, 88, 160-172; C28-6129 printed pp.18-21;
+N28-1081 App. E; C22-6678-1 pp.20, 48. The host's `strap2/listing.py` has its own
+citations, and is followed line by line.
+
+- **GNLOAD** (p.88, Pass 1) writes every name with its length and check digit to the
+  name file, and **NAMEIN** (pp.160-161) reads it back in Pass 2b, message 14 if the
+  check digits differ. CHOSEN: one buffer of an arc; the file goes from COMREC word
+  13's arc toward zero (Fig. 2 draws the direction).
+- **OEDIT and OPLIST** make 17-word lines for $SPR (C22-6678-1 p.20): the carriage
+  control, 132 A8 characters, three of padding. They go into arcs of p.10's form,
+  thirty a time, from COMREC word 9's arc; at the end word 9 is put in word 8 with
+  the last arc (p.11). CHOSEN: with LSLIM set, into core instead, for a machine
+  without a disk.
+- A page has COMREC 9.32-9.39 lines, and each new page a heading.
+- The two bounds stand at the listing's head, but are known at its end: CHOSEN, the
+  lines are filled in then.
+- **NUNDSY** (pp.170-172) gives message 131 for a legal multiple, and lists the
+  undefined, the unused (not under SPNUS), the multiply and the circularly defined,
+  and under PRNTALL every symbol. CHOSEN: an address prints without a sign.
+- **ERRPRT** (p.39) prints the messages in the order of page and line. Its texts are
+  `strap2/errtab.py`'s; `strap2/errtab7030.py` writes the table into the deck.
+- **An EXT** has no location. The location and the bits extracted stand on the
+  line of the statement they came from: MCP listing p.265, lines 7-8, read in the ink.
+  Corrected on the host too: it printed them on the EXT's line.
+- The time clock and the seconds print as blank and zero. OPEN: OEDIT's own print
+  positions; these are measured from the three printed pages.
+- Only the 1961 form (Fig. 3's and p.48's) is written, not App. E's heading of 1963,
+  its lower bound or its NULL.
+
+IBM's own printed lines, from the 7030's program (`check_strap2_7030_listing.py`): the
+67 rows of C22-6678-1 p.48, the 24 of C28-6129 Fig. 3 and the 25 of App. E, every field
+of them, and the lines each page stars. A list of all symbols, the flags, and the
+messages have no printed example; there the check is against the host only.
 
 ## VALUE (step 5)
 
@@ -194,8 +233,19 @@ Read in the ink 2026-12-24: chart RD p.54 and pp.55-60, 135-137, 32-36, 175.
   not the host's), in the modes N, U, B, BU, D and DU, with Fn, S, X and g.p.s.
 - **A DDI** (DECODE Boxes 16-17; C28-6129 pp.16-17) is converted by OUTPUT's own
   routine as (BU,24), and its value goes into the symbol.
+  CHOSEN, where the pages are silent: a floating mode ("not acceptable") or a dds
+  not known yet is message 132, CANNOT EVALUATE DDI, and the value zero; a negative
+  datum is a negative value; of an alphabetic datum the last 24 bits are kept.
 - An EXT's second unit is compiled at location zero, and the piece is taken from
   its first word.
+- **An EXT whose count is not known in Pass 2a** (p.146 Boxes 8, 10-11) makes a
+  special symbol as a DD does. CHOSEN: for J - I + 1, two of them, one on the other,
+  I's with the multiplier negative (ZFLM's top bit).
+- CHOSEN, the errors of an EXT (p.177's texts): 106 fewer than two parameters, 98 I or
+  COUNT negative, 99 COUNT over 64 or a last bit past the second word. The statement
+  then extracts nothing. COUNT rules when all three are given.
+- CHOSEN: a negative dimension of a DR, and a negative SLC, are complemented, message
+  90. A dimension counts as its magnitude in Pass 2a too.
 
 ## The binary cards
 
@@ -217,7 +267,9 @@ with its own page citations and CHOSENs, is followed card by card.
   ahead of the binary card in process. CHOSEN: LIM's n1 is the lowest origin card's
   origin, known only at the end, so the second card of the file is filled in then
   (on the disk its arc is read again and rewritten). The name comes from the
-  dictionary's entry for the unit's vle. NOT WRITTEN: TYPE,GO,FORTRAN.
+  dictionary's entry for the unit's vle. **TYPE,GO,FORTRAN** (p.147 Boxes 6B-6C) is
+  punched for a FORTRAN job. CHOSEN: that is a deck in PUNREL mode with a PUNFPC, and it
+  has no LIM card, as the chart's route by Box 6C has none.
 - NOT WRITTEN: the symbol cards of PUNSYM, PUNALL and PUNSYN
   (halt 227; the host passes them by without a word).
 
@@ -235,9 +287,14 @@ with its own page citations and CHOSENs, is followed card by card.
   - TYPE,GO and LIM stood at column 11: C22-6678-1 p.8 draws LIM at 10.
   `check_strap2_7030_join.py`'s CONTROL and LATER hold them, against values worked by
   hand, on both programs.
-- **The host punches far too much for an EXT of a DD.** `pass2.py` compiles the
-  DD at location 0 and notes it as printed there, so `_punch_unit` punches every
-  bit from 0 to the counter. OPEN for the host; no deck in the corpus has one.
+- **Fixed in the host, 2026-12-25**: an EXT of a DD was punched from location 0 to
+  the counter; an EXT, a DDI and a negative dimension or SLC that stopped the host now
+  follow the rules above.
+- **The host's Pass 1 drops a statement after an EXT on the same card.** C28-6129
+  p.19's own example has one, and the MCP listing's p.265 prints two lines with one
+  card number. The 7030's Pass 1 makes the two units. OPEN for the host.
+- **The host gives no message 41, 46, 58, 59 or 111** where the 7030's Pass 1 does.
+  In the corpus: SEM,6,G in three JA decks (111), and six MCP pages.
 - **ZOFPU is never on in the generated tables.** `optab7030.py` reads
   `fp_default_u` off the entry, and `optable.py` never sets it. DECODE does not
   need it, because the skeleton of E and E+I has the bit on.
@@ -246,15 +303,11 @@ with its own page citations and CHOSENs, is followed card by card.
 
 ## Not written (each halts with its own code; the deck's header lists them)
 
-PUNREL after absolute output, an instruction in a named common and a COMBLOCK
-without a name (210); an EXT whose parameters are
-not known in Pass 2a (211); a negative dimension (213); the symbol cards (227); a DDI in a floating mode, or with an alphabetic or negative datum (214).
+PUNREL after absolute output and an instruction in a named common (210); a relocatable
+value where no relocation bits reach (229); the symbol cards (227).
 
-Not written, and NOT halted on, because the binary cards do not show it: the
-listing, ERRPRT (messages are only recorded), SEM, REM and NUNDSY.
-
-**Next step**: the listing (GNLOAD, NAMEIN, OPLIST, OEDIT, NUNDSY, ERRPRT) against
-`strap2/listing.py`, p.48's printed page and N28-1081 App. E.
+Not written, and NOT halted on: the masks of SEM and REM (every message prints); the
+name reference listing, SKIP and the other print controls the host does not have either.
 
 ## Measured, on the emulator, 2026-12-24
 
@@ -264,7 +317,9 @@ from, not with IBM. Only the p.48 row below has an oracle of IBM's.
 | command (from `stretch/tests`) | result |
 |---|---|
 | `python3 check_strap2_7030_join.py ALL` | the WHOLE program, cards in and binary cards out, against the host: 922 of 924 decks equal in every column of 7,657 cards, the units' error flags and the messages (64,665 units, 388M instructions, the most 13.3M). op_ad_indicators differs (it writes CMI0000; IBM prints CM0000I). `strap2_7030.strap` does not fit in core |
-| `python3 check_strap2_7030_join.py DISK=3 ALL` | the same with the input, the units and the cards on the disk, three arcs a buffer: 923 of 924 decks equal, `strap2_7030.strap` among them (74,623 units, 8,341 cards with the control cards, 554M instructions); op_ad_indicators as above |
+| `python3 check_strap2_7030_join.py DISK=3 ALL` (2026-12-25) | the same with the input, the units and the cards on the disk, three arcs a buffer: 930 of 931 decks equal, `strap2_7030.strap` among them (76,009 units, 8,506 cards with the control cards, 572M instructions); op_ad_indicators as above |
+| `python3 check_strap2_7030_listing.py ALL` (2026-12-25) | every deck's listing on the disk, 44 lines a page: 928 of 930 the host's, line for line, but for the messages the host does not give (below); 518M instructions. mcp_bootstrap_p261 differs in a name's tail (the host prints `*01`, the 7030 `*1`: OPEN), op_ad_indicators as above |
+| `../emu/with_emu.sh check_strap2_7030_listing.py` | the listing of p.48, Fig. 3 and App. E against IBM's printed lines, and the statements in error against the host |
 | `../emu/with_emu.sh check_strap2_7030_disk.py` | 467 cards on the disk, 467 units in 5 buffers, 93 cards; 3.9M instructions |
 | `../emu/with_emu.sh check_strap2_7030_join.py` | C22-6678-1 p.48: IBM's 60 printed rows of machine code, read off the cards the 7030 punched, and nine symbols; 335,157 instructions |
 
