@@ -222,6 +222,8 @@ Since 2026-12-22 in stages: E runs a microinstruction a cycle (F reads the
 WCS the same cycle), D fetches ahead; since 2026-12-24 R and S overlap E,
 behind an interlock on the registers and cells they read (row 16);
 [`readme/f5_pipeline.md`](readme/f5_pipeline.md).
+The yardstick, the pipeline and timing as the design papers give them, with
+the Bluespec's deviations: [`../../docs/pimm_pipeline_spec.md`](../../docs/pimm_pipeline_spec.md).
 
 **U4b (the held WCS in place of `mkPimmExec`'s sequencer).** Stage 1 of
 the staged swap: put_value, put_integer, put_atom and put_nil run on the
