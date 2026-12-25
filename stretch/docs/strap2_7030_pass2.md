@@ -81,6 +81,37 @@ Self-hosting shows that the program is consistent with the host it was written
 from. It is not evidence about IBM's STRAP II. The loading is done by the test
 (`check_strap2_punch.py`'s `decode_and_load`), not by a 7030 loader.
 
+## Relocation
+
+Read in the ink 2026-12-25: pp.183-188 (Figs. 17-19); N28-1081 pages 2-3 as
+`strap2/punch.py` cites them.
+
+- **PUNREL mode** is settled in Pass 1 (RELM, p.186's bit Punrel). CHOSEN: it holds
+  when PUNREL comes before any statement that takes a location; the counter then
+  starts at 0 (p.33). PUNREL after absolute output halts 210.
+- **A symbol** (p.185): Zstcom and Zstcon say what it is relative to, set by Pass 2a
+  from the common an SLCRCOM opened, or for a COMBLOCK its own number (p.186).
+  Zst35 and Zst36 settle whether a SYN depends on the location counter. CHOSEN: the
+  bit after them says that it stands for more than one such symbol.
+- **VALUE** counts the location counter dependent symbols of an expression, and
+  gives the region of the last (Fig. 18's Sincom and Sinua).
+- **INSERT** (NRELF) puts the region into Zicomm (Fig. 17): the first half for the
+  first address, the second for a second address or a refill field. More than one
+  such symbol is message 123. CHOSEN, on the host too since 2026-12-25: the field is
+  then not relocated, since the page does not say what VALUE returned.
+- **Cards** (pp.187-188): relocatable data and instruction cards, the FORTRAN program,
+  common definition and branch cards, the special origin card. The relocation bits
+  are as MCP's own loader reads them (printed p.325 ll.5-33). CHOSEN, the host's: a
+  unit's rounding is left behind when it starts an instruction card; an SLC leaves
+  a common; END punches no branch card.
+- The names of ENTER and COMBLOCK come from the dictionary, as an IOD's.
+
+The acceptance is the compiler's text: `python3 check_strap2_7030_join.py FORTRAN` puts
+the STRAP II text of every program unit `strap/fortran4` compiles from
+`decks/fortran` (CHITRAN's 16, BI-CHI, KOLMOGOROV and the rest: 25 units) through the 7030
+STRAP II, files on the disk. All 25 decks of cards are the host's, column for column
+(14,206 statements, 113M instructions).
+
 ## Messages
 
 MSG gives the number to ERRPUT (pp.37-38): one list for both passes, by the
@@ -187,7 +218,7 @@ with its own page citations and CHOSENs, is followed card by card.
   origin, known only at the end, so the second card of the file is filled in then
   (on the disk its arc is read again and rewritten). The name comes from the
   dictionary's entry for the unit's vle. NOT WRITTEN: TYPE,GO,FORTRAN.
-- NOT WRITTEN: PUNREL's cards, and the symbol cards of PUNSYM, PUNALL and PUNSYN
+- NOT WRITTEN: the symbol cards of PUNSYM, PUNALL and PUNSYN
   (halt 227; the host passes them by without a word).
 
 ## Findings
@@ -215,29 +246,15 @@ with its own page citations and CHOSENs, is followed card by card.
 
 ## Not written (each halts with its own code; the deck's header lists them)
 
-The relocation pseudo-ops (PUNREL and the rest, 210); an EXT whose parameters are
+PUNREL after absolute output, an instruction in a named common and a COMBLOCK
+without a name (210); an EXT whose parameters are
 not known in Pass 2a (211); a negative dimension (213); the symbol cards (227); a DDI in a floating mode, or with an alphabetic or negative datum (214).
 
 Not written, and NOT halted on, because the binary cards do not show it: the
 listing, ERRPRT (messages are only recorded), SEM, REM and NUNDSY.
 
-**Next step**, in this order: the relocation pseudo-ops (PUNREL and the rest,
-against `strap2/punch.py`), whose parts are below; then the listing (GNLOAD, NAMEIN, OPLIST, OEDIT, NUNDSY,
-ERRPRT) against `strap2/listing.py` and p.48's printed page.
-
-**What relocation needs**, from reading the host (nothing of it is written here):
-- Pass 1: the symbol entries of COMBLOCK and SLCRCOM. The PUNREL bit is settled
-  by whether PUNREL comes before any statement that takes a location (p.33: the
-  counter then starts at 0, cell P2ORG).
-- VALUE: VOLC counts the lone `$` only. It has to add a symbol's own count: 1 for a
-  label, a SYN's by its expression, 0 for a DDI (`value.py` symbol_lc); and to
-  carry the common the counted symbol is in (Zstcom, Zstcon, p.185).
-- INSERT: for each field with a count of 1, the half word and the side (`pass2.py`
-  RELOC_AT); a count over 1 is message 123.
-- The punch: relocatable data and instruction cards, the ORIGIN card, the FORTRAN
-  program, common definition and branch cards (pp.183, 186-188). MCP's own loader
-  (`tests/run_loader_deck.sh rel`, `fortran`, `bss`) can then be given cards the
-  7030 STRAP II punched, where it now gets the host's.
+**Next step**: the listing (GNLOAD, NAMEIN, OPLIST, OEDIT, NUNDSY, ERRPRT) against
+`strap2/listing.py`, p.48's printed page and N28-1081 App. E.
 
 ## Measured, on the emulator, 2026-12-24
 

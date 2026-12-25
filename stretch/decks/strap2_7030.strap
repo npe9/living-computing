@@ -1074,6 +1074,8 @@ VNSY    L(BU,7), 0($9)
         BZAE, VNS1
         V+, $9, VB24
         M+1(BU,24), 8.0($10)
+        L(BU,24), REGC
+        ST(BU,24), 8.32($10)
         BB, VHAVE, VNS0
         LI(BU,1), 1
         ST(BU,1), 11.0($10)
@@ -1172,6 +1174,25 @@ VNS8    LV, $8, 9.0($10)
         ST(BU,1), 6.0($10)
 VNS9    L(BU,24), 9.0($10)
         ST(BU,24), 7.0($10)
+        BZB, RELM, VNSUB
+! p.185: a label is location counter dependent, relative to its region; a
+! SYN by its own expression (Zst35 decided, Zst36 not dependent; CHOSEN, the
+! bit after them, more than one such symbol); a DDI (Zst36) is not
+        LV, $8, 9.0($10)
+        L(BU,2), .41($8)
+        KI(BU,2), 2
+        BAE, VNSUB
+        KI(BU,2), 1
+        BAE, VNSR1
+        BB, .36($8), VNSUB
+        B, VNSR2
+VNSR1   BZB, .35($8), VNSUB
+        BB, .36($8), VNSUB
+        BZB, .37($8), VNSR2
+        M+1(BU,24), 8.0($10)
+VNSR2   M+1(BU,24), 8.0($10)
+        L(BU,19), .60($8)
+        ST(BU,24), 8.32($10)
 ! 2E: the subscripts and the index, each a normal expression after "1000",
 ! pushed as they come; ended by a 0
 VNSUB   BZB, 0($9), VNSX
@@ -1663,6 +1684,11 @@ VSV2    LV, $7, VSLK
         ST(BU,64), 6.0($10)
         L(BU,64), VHAVE
         ST(BU,64), 7.0($10)
+        L(BU,64), REGC
+        ST(BU,64), 11.0($10)
+        LV, $8, 3.0($10)
+        L(BU,19), .60($8)
+        ST(BU,24), REGC
         SIC, VELK
         B, VSCTR
         L(BU,64), VCA
@@ -1682,9 +1708,26 @@ VSV2    LV, $7, VSLK
         ST(BU,64), VSYMC
         L(BU,64), 7.0($10)
         ST(BU,64), VHAVE
+        L(BU,64), 11.0($10)
+        ST(BU,64), REGC
         LV, $8, 3.0($10)
         BB, .26($8), VSNO
         BB, VONA, VSNO
+        BZB, RELM, VSR3
+        LI(BU,1), 1
+        ST(BU,1), .35($8)
+        L(BU,24), VOLC
+        KI(BU,24), 1
+        BAE, VSR2
+        BAH, VSR1
+        LI(BU,1), 1
+        ST(BU,1), .36($8)
+        B, VSR3
+VSR1    LI(BU,1), 1
+        ST(BU,1), .37($8)
+VSR2    L(BU,24), VOLC+.32
+        ST(BU,19), .60($8)
+VSR3    SYN, $
 ! C22-6531 p.31: "dds transferred to A", when A has none of its own
         BB, .3($8), VSS1
         BZB, VODDS, VSS1
@@ -2630,6 +2673,17 @@ VODDS   DD(BU,64), 0
 VOSYM   DD(BU,64), 0
 VODIM   DD(BU,64), 0
 VOLC    DD(BU,64), 0
+! RELOCATION (pp.183-188).  RELM on: PUNREL mode (p.33, p.186: "Pass 1 turns on
+! bit Punrel"), RELD once that is settled.  A region is 19 bits as the vle's
+! Zstcom and Zstcon (p.185): 0 the program (a lower address), 1 and the
+! common's number for an upper one, number 0 blank common.  REGC, in bits
+! 0-23, is where the location counter is; NCOMB the named commons so far.
+! VOLC's bits 0-23 count the location counter dependent symbols in the
+! expression, 32-55 are the region of the last (Fig. 18 p.185)
+RELM    DD(BU,64), 0
+RELD    DD(BU,64), 0
+REGC    DD(BU,64), 0
+NCOMB   DD(BU,64), 0
 VONA    DD(BU,64), 0
 VONUL   DD(BU,64), 0
 ! VSYMV's result: found, B, I, index and given.  VSYMD's: found, the dds.
@@ -10148,7 +10202,12 @@ GFNG1   SV, $3, GFC
 ! input block.  MAIN (Boxes 2-54) makes a unit; the loop here gives it its
 ! print image and writes it.  CHOSEN: Boxes 42-44 stand here, after MAIN's
 ! 45-53, which they do not touch.
-PASS1   SIC, IOILK
+PASS1   LI(BU,64), 0
+        ST(BU,64), RELM
+        ST(BU,64), RELD
+        ST(BU,64), REGC
+        ST(BU,64), NCOMB
+        SIC, IOILK
         B, IOINI
         SIC, XINLK
         B, XINPUT
@@ -10252,6 +10311,31 @@ P1S4    L(BU,24), P1SP
 ! p.20: the card ID (columns 73-80) of the card the instruction started on
         L(BU,64), MCDID
         ST(BU,64), 4.0($6)
+! PUNREL mode (p.33, p.186).  CHOSEN, the host's: it holds when PUNREL comes
+! before any statement that takes a location
+        BB, RELD, P1REL9
+        BB, 1.60($6), P1REL2
+        LV, $9, 5.0($6)
+        BZB, .36($9), P1REL2
+        LVI, $9, P1RELT
+P1REL1  L(BU,18), .46($9)
+        KI(BU,18), 0
+        BAE, P1REL9
+        K(BU,19), 6.32($6)
+        BAE, P1REL2
+        V+I, $9, 1.0
+        B, P1REL1
+P1REL2  LI(BU,1), 1
+        ST(BU,1), RELD
+        BB, 1.60($6), P1REL9
+        L(BU,19), 6.32($6)
+        KI(BU,19), PNPUNREL
+        BZAE, P1REL9
+        LV, $9, 5.0($6)
+        BZB, .36($9), P1REL9
+        LI(BU,1), 1
+        ST(BU,1), RELM
+P1REL9  SYN, $
 ! Boxes 57-59
         SIC, INTOUZ
         B, INTOUT
@@ -10605,6 +10689,16 @@ TAILT   DRZ(BU,64), 256
 ! Fpass2; $00's coded expression and argument
 P1LK    DD(BU,64), 0
 P1RLK   DD(BU,64), 0
+P1RELT  XW, 0, 0, PNPUNREL
+        XW, 0, 0, PNSLC
+        XW, 0, 0, PNSLCR
+        XW, 0, 0, PNCNOP
+        XW, 0, 0, PNEND
+        XW, 0, 0, PNTLB
+        XW, 0, 0, PNEXT
+        XW, 0, 0, PNDR
+        XW, 0, 0, PNDRZ
+        XW, 0, 0, 0
 INTOUZ  DD(BU,64), 0
 IUFWA   DD(BU,64), 0
 IUFLM   DD(BU,64), 0

@@ -481,7 +481,7 @@ def main():
           [a for a in set(asm.words) | set(host.words)
            if asm.words.get(a, 0) != host.words.get(a, 0)][:5], [])
     two = open(DECK2).read()
-    order = re.findall(r"^(?:ITAB)? +XW, (S\w+), 0, 0$", two, re.M)
+    order = re.findall(r"^(?:ITAB)? +XW, (S\w+), [0-3], 0$", two, re.M)
     check("INSERT's table ITAB is in the order of the tables' routine numbers",
           order, tb.routines)
     nop = T.lookup("NOP").skeleton

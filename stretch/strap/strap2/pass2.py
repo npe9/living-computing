@@ -275,6 +275,10 @@ class Pass2:
             k = self.comblocks.setdefault(unit, len(self.comblocks) + 1)
             if f:
                 self.common_of[f] = k
+                # p.186: "Symbol table entries for COMBLOCK have Zstcom set to
+                # one and Zstcon set up to contain the common block reference
+                # number".
+                self.val.region[f] = k
         if name == "SYN":
             # NSYN: its $ is the counter here; try once more now.
             if f:
@@ -755,8 +759,8 @@ class Pass2:
         """INSERT's relocation check (C22-6729 p.185; bss_loader_spec.md 9): in
         PUNREL mode a field whose value counts a location-counter-dependent
         symbol is relocated.  More than one is message 123 (6729 p.178; 121 in
-        C28-6129 Appendix p.55), and since what VALUE then returns is
-        UNSPECIFIED, the deck stops there."""
+        C28-6129 Appendix p.55).  What VALUE then returns is not printed;
+        CHOSEN: the field is not relocated, and the assembly goes on."""
         if not self.rel or not v.lc:
             return
         unit, final = getattr(self, "filling", (0, True))
@@ -764,7 +768,6 @@ class Pass2:
             return
         if v.lc > 1:
             self.msg.add(123, "MORE THAN 1 LOC. CTR. DEP. SYMBOL", unit, fatal=False)
-            self.punch.unwritten = self.punch.unwritten or "relocation of more than 1 location counter symbol"
             return
         at = self.RELOC_AT.get(routine)
         if at is None:

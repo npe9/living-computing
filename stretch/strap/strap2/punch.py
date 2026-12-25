@@ -87,8 +87,8 @@ loading base is the common's number; in blank common nothing is punched
 (N28-1081 page 3).  A reference to a symbol defined in a common is relocated
 as an upper address relative to it (6729 pp.185, 188).  CHOSEN: an SLC
 leaves the common.
-NOT WRITTEN: a field with more than one location-counter symbol (message
-123; what IBM punched for it is UNSPECIFIED); PUNREL after absolute output;
+A field with more than one location-counter symbol is message 123 and is not
+relocated (CHOSEN; what IBM punched for it is not printed).  NOT WRITTEN: PUNREL after absolute output;
 an instruction in a named common (the instruction card has no loading
 base); SLCRCOM of a name not a COMBLOCK's; a COMBLOCK without a name; a relocatable value in a field with no relocation position;
 a low SLC under PUNFUL.  The assembly goes on; the punch stops at the first,
