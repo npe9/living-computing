@@ -120,4 +120,30 @@ last line. The remaining MISS and EXTRA pairs are mostly page numbers or
 short lines that Vision split. TEXT on figure and table pages is usually
 Vision misreading labels (µ, П, |). The final verdict for each page is
 written by hand in `doc.json` (`page_verdicts`) after reading
-`lines_pN.tsv` and the overlay.
+`lines_pN.tsv` and the overlay. The manifest reports both the hand verdict
+and the checker's own counts.
+
+A line's MATCH is a text-similarity test with exact first and last words,
+so a changed digit in the middle of a line still MATCHes. Numbers are
+guarded by a separate pass:
+
+- every number on the page is read from each held scan OCR engine (Vision,
+  tesseract, NDL) and compared, in reading order, with the output's text
+  layer;
+- a number no engine agrees with is written as `NUMBER?` in `lines_pN.tsv`;
+- every `NUMBER?` must be read on the page image.
+
+On figure pages the reading orders differ, so `NUMBER?` there is mostly
+noise. Figure and table numbers are checked by eye at 300 dpi.
+
+Faults planted in the TM-0862 output and checked (2026-12-25):
+
+| Fault | Result |
+|---|---|
+| A body line break moved (`\linebreak`) | Caught: BREAK + TEXT, the page break moved |
+| A page break moved (`\pagebreak` before a reference) | Caught: 15 MISS, and the next page did not fit |
+| "23 cycles" set as "28 cycles" | Caught only by `NUMBER?`; the line itself still MATCHes |
+| Table 1 "1035" set as "1036" | Caught by `NUMBER?` (1 new suspect among the page's 9 standing ones) |
+
+Each fault was planted in a copy of the document and the copy was then
+deleted.

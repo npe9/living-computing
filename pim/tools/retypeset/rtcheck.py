@@ -182,6 +182,17 @@ def classify(sb, ob, T, tol):
             # spaced differently): same words, so its breaks are the same
             far = [(sim(s["t"], o["t"]), i) for i, o in enumerate(ob) if i not in used]
             far = [f for f in far if f[0] >= 0.9]
+            # a page number (1-3 digits) is too short for the test above:
+            # accept the same number within 30pt and report how far it is
+            if re.fullmatch(r"\s*\d{1,3}\s*", s["t"]):
+                far = [(1.0, i) for i, o in enumerate(ob) if i not in used and
+                       o["t"].strip() == s["t"].strip() and abs(o["y0"] - y0) < 30]
+                if far:
+                    i = far[0][1]
+                    used.add(i)
+                    o = ob[i]
+                    rows.append(("POS", s["t"], o["t"], 1.0, o["x0"] - x0, o["x1"] - x1, o["y0"] - y0))
+                    continue
             if far and len(norm(s["t"])) >= 8:
                 r, i = max(far)
                 used.add(i)
@@ -205,6 +216,9 @@ def classify(sb, ob, T, tol):
         def tok_eq(a, b):
             # one OCR slip in a word of about the same length; a hyphenated
             # fragment ("sequen" for "sequential") is a different word
+            # numbers get no slip at all: "23" set as "28" must not pass
+            if re.search(r"\d", a + b) and re.sub(r"[^\d]", "", a) != re.sub(r"[^\d]", "", b):
+                return False
             return a == b or (len(a) > 2 and len(b) > 2 and abs(len(a) - len(b)) <= 1 and
                               difflib.SequenceMatcher(None, a, b).ratio() >= 0.6)
         ends = bool(ts) and bool(to) and (
@@ -291,6 +305,40 @@ def scan_rows(scan_pdf, page, png, lang):
     return ocr_lib.vision([png], lang)[png], "vision"
 
 
+NUM = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def digit_diff(scan_pdf, page, srows, out_pdf, op):
+    """Every number on the page: the scan's OCR (each held engine: vis, tes,
+    ndl) against the output's own text layer, in reading order.  A number is
+    SUSPECT when no engine reading agrees with the output at that place;
+    read every SUSPECT on the page image.  Returns (n_out, suspects)."""
+    out = NUM.findall(" ".join(l["t"] for l in pdf_lines(out_pdf, op)))
+    readings = [[r[3] for r in srows]]
+    try:
+        rel = os.path.relpath(os.path.abspath(scan_pdf), ocr_lib.nonlocal_dir())
+        for eng in ("tes", "ndl"):
+            pth = os.path.join(ocr_lib.nonlocal_dir(), "ocr", rel[:-4], "p%04d.%s.tsv" % (page, eng))
+            if not rel.startswith("..") and os.path.exists(pth):
+                readings.append([r[3] for r in ocr_lib.read_tsv(pth)])
+    except Exception:
+        pass
+    ok = [False] * len(out)
+    for txt in readings:
+        sc = NUM.findall(" ".join(txt))
+        sm = difflib.SequenceMatcher(None, sc, out, autojunk=False)
+        for tag, i1, i2, j1, j2 in sm.get_opcodes():
+            if tag == "equal":
+                for j in range(j1, j2):
+                    ok[j] = True
+    sus = []
+    for j, v in enumerate(out):
+        if not ok[j]:
+            ctx = " ".join(out[max(0, j - 2):j + 3])
+            sus.append("%s (near: %s)" % (v, ctx))
+    return len(out), sus
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scan")
@@ -358,27 +406,32 @@ def main():
         page_ok = bool(rows) and rows[0][0] in ("MATCH", "POS", "VPOS") and \
             rows[-1][0] in ("MATCH", "POS", "VPOS")
         o_in_s, s_in_o = ink(spng, opng, T, OW, OH, a.dpi, a.work, sp, a.keep)
+        nnum, sus = digit_diff(a.scan, sp, srows, a.out, op)
         with open(os.path.join(a.work, "lines_p%d.tsv" % sp), "w") as f:
             f.write("status\tsim\tdx_left\tdx_right\tdy\tscan\tout\n")
             for st, t, ot, r, dx0, dx1, dy in rows:
                 f.write("%s\t%.3f\t%.2f\t%.2f\t%.2f\t%s\t%s\n" % (st, r, dx0, dx1, dy, t, ot))
             for t in extra:
                 f.write("EXTRA\t0\t0\t0\t0\t\t%s\n" % t)
+            for t in sus:
+                f.write("NUMBER?\t0\t0\t0\t0\t\t%s\n" % t)
         scale = (T[0] * T[4] - T[1] * T[3]) ** 0.5
         summary.append((sp, op, len(rows), cnt["MATCH"], cnt["POS"] + cnt["VPOS"], cnt["BREAK"], cnt["TEXT"],
                         cnt["MISS"], len(extra), "%.3f" % o_in_s, "%.3f" % s_in_o,
-                        "yes" if breaks_ok else "no", "yes" if page_ok else "no", "%.4f" % scale))
+                        "yes" if breaks_ok else "no", "yes" if page_ok else "no", "%.4f" % scale,
+                        nnum, len(sus)))
         print("p%d->%d: lines %d match %d pos %d vpos %d break %d text %d miss %d extra %d | ink %.3f/%.3f "
-              "| lines-ok %s page-ok %s | scale %.4f sx %.4f sy %.4f (%s)" % (
+              "| lines-ok %s page-ok %s | numbers %d suspect %d | scale %.4f sx %.4f sy %.4f (%s)" % (
                   sp, op, len(rows), cnt["MATCH"], cnt["POS"], cnt["VPOS"], cnt["BREAK"], cnt["TEXT"],
                   cnt["MISS"], len(extra), o_in_s, s_in_o, "yes" if breaks_ok else "no",
-                  "yes" if page_ok else "no", scale, T[0], T[4], src))
+                  "yes" if page_ok else "no", nnum, len(sus), scale, T[0], T[4], src))
         for p in (spng, opng):
             os.remove(p)
     shutil.rmtree(tmp, ignore_errors=True)
     with open(os.path.join(a.work, "check.tsv"), "w") as f:
         f.write("scan_page\tout_page\tlines\tmatch\tpos\tbreak\ttext\tmiss\textra\t"
-                "ink_out_in_scan\tink_scan_in_out\tline_breaks_match\tpage_break_match\tscale\n")
+                "ink_out_in_scan\tink_scan_in_out\tline_breaks_match\tpage_break_match\tscale\t"
+                "numbers\tnumbers_suspect\n")
         for r in summary:
             f.write("\t".join(str(v) for v in r) + "\n")
 
