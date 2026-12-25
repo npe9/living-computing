@@ -6,6 +6,10 @@ code; none is known to survive.** (C22-6729 p.7's diagram has the name: LANGUAGE
 PROCESSOR COORDINATOR.) All of it is for the functional emulator so far; nothing
 here has been run on the Bluespec model.
 
+**Status 2026-12-25.** The LPC is `decks/lpc_7030.strap` and runs under MCP on the
+emulator, with STUBS for the processors: `cd emu; ./run_job.py --chain jobs/small.cards`,
+`./check_lpc.py`. Section 5 has what works and what does not.
+
 > **THE INTERFACE (sections 1 to 4) IS FIXED FOR THE OTHER STREAMS since 2026-12-25.**
 > If it does not suit a processor, say so rather than work round it.
 
@@ -83,7 +87,11 @@ only the region and TWS do.
    | FORTRAN, SMAC or STRAP source, from the LPC; STRAP source, to STRAP | 5 (IQS) | a card, 80 characters, 10 words | 51 |
    | between the FORTRAN phases | 3 (A8) | the phases' own; the LPC does not look inside | their own |
    | STRAP's binary | 6 | a card image, 15 words | 34 |
-   | STRAP's listing | 3 (A8) | a line for `$SPR`, 17 words, the carriage byte first | 30 |
+   | STRAP's listing | 3 (A8) | a line for `$SPR`, 17 words, `$SPR`'s carriage byte first (32 single space, 33 double) | 30 |
+
+   **A card has its column 1**: a STRAP card's name is in columns 2-9 and its statement
+   from column 10 on. This repository's `.strap` files leave column 1 out;
+   `strap2.cards.deck_cards` puts it in, and so must a phase that writes STRAP source.
 
    A processor may give another code or count for its output by changing word 10; the
    LPC hands word 10 on as the next processor's word 8, whatever it says.
@@ -109,6 +117,11 @@ and last, and pp.8-9's other rules hold; the LPC has no part in it.
 **BSS as the last link** reads its cards from the disk (C28-6379 p.7), arc 0 on, in the
 form MCP's loader reads: two words, then 34 cards.
 
+**An absolute program** (`TYPE,COMPILGO,SMAC` or `,STRAP`): MCP passes over the first card
+on TWS and takes the second for the LIM card (listing p.397 l.16's read source, which
+p.387 l.23 steps before it reads). So STRAP's cards begin with its TYPE card there, as they
+do when it punches them. After BSS the first card is not passed over (p.397 l.18).
+
 ## 4. The arcs of TWS (CHOSEN)
 
 | arcs (decimal) | what | words |
@@ -123,3 +136,37 @@ form MCP's loader reads: two words, then 34 cards.
 | 3712-3839 | the name file, from 3839 down | 13 |
 
 The LPC gives up if word 1.0 has fewer than 3,840 arcs. A and B change places from one processor to the next.
+
+## 5. The program, and what is open
+
+`decks/lpc_7030.strap` is one deck, entered anew each time. On its first entry it copies
+the job's cards from system input to the disk, up to the SUBTYPE,DATA card, which it
+takes too; the data stay for the program. FORTRAN and SMAC source goes to work file A in
+IQS by Appendix F (C22-6678-1 p.56); a punch that is not there becomes a question mark.
+Its own messages: JOB NOT RUN - ERRORS IN ITS SUBPROGRAMS; UNKNOWN DECK DESCRIPTION ON A
+SUBTYPE CARD; AN IOD CARD THE FORTRAN SYSTEM HAS NO ROUTINE FOR; TOO MANY CARDS, OR TOO
+LITTLE DISK, FOR THE LPC. All CHOSEN.
+
+**The FIOD deck.** The IOD cards get their reference numbers and lose the exit field,
+as C22-6751 p.25 says, and go to the compiled program first; the tables IOCS needs
+become a STRAP II subprogram (`emu/iocs_mcp.strap`), neither listed nor punched.
+
+**Commas.** Appendix F prints 4-8 for the comma, and MCP wants 0-3-8 between subfields
+(`strap/iocd.py`). The LPC takes either on B and T cards and writes 0-3-8.
+
+**With the stubs** (`emu/lpc_stub.strap`, `emu/lpc_system.py`) the phases copy their input,
+and STRAP recognizes each source program by the sum of its words and hands over the
+cards the host's compiler and STRAP II made of it. So the translation is the host's and
+the rest is the 7030's: CHITRAN's 16 programs go through 96 processor calls, BSS and MCP's
+loader, and print the report's lines (40.0 million instructions for the deck). A real
+processor replaces a stub when its type area is given: `run_job.py --chain --areas FILE`,
+FILE a JSON `{"areas": [["FTNPH3  ", ["<16 hex digits>", ...]]]}`, 15 words a card.
+
+OPEN:
+- No page says how the real LPC called the phases, what the type areas were called, or
+  what words 14-24 held.
+- What "PPC" is, SMAC I's first link (p.7). Here it is the LPC.
+- Processed IOD cards are not punched, though p.29 says a compilation punches them.
+- `TYPE,...,STRAP` (area `PCSTRAP`) is not on the tape: STRAP II alone, the other stream's.
+- A SUBTYPE,BIN deck's IOD cards (C22-6751 p.29, Example 2) go to the compiled program as they
+  are, but nothing checks that they come first.

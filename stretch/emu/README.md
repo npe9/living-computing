@@ -74,7 +74,9 @@ tape.
 
 A `TYPE,COMPILGO,FORTRAN` job is compiled ON THE HOST, and the output says so;
 it enters MCP as `TYPE,GO,FORTRAN`, and the reconstructed BSS, MCP's own loader and
-the program run on the emulated machine.
+the program run on the emulated machine. `--chain` sends the deck in as it is,
+through the reconstructed LPC and BSS with STUB processors (`docs/lpc.md`,
+`./check_lpc.py`); the translation is still the host's, and the output says so.
 
 What it prints: `CONSOLE` lines as MCP types them; then the output reel, which
 is where MCP puts a job's printing and punching, decoded by printed p.210's
