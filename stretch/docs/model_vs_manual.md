@@ -2,7 +2,7 @@
 
 The specification for the fixes. Written 2026-12-24 by the diagnostics
 stream; `bsv/` was not changed. **IBM's own code decides cases 1, 12, 13, 14, 16 and 17**, all
-against the model (14 to 17 were added 2026-12-25). The list began as the "Manual and model"
+against the model (14 to 17, and 19, were added 2026-12-25). The list began as the "Manual and model"
 table of `emu/README.md`, which had been read mostly in OCR text. Every
 passage below was read in the PAGE IMAGE of 22-6530-2 (PDF page = printed
 page + 3).
@@ -38,6 +38,7 @@ cited lines.
 | 16 | where a chained INITIAL PROGRAM LOAD starts | page AND IBM's JA UC1A | fix the model |
 | 17 | a console WRITE goes on past its END code | page AND IBM's JA UC1A | fix the model |
 | 18 | an exchange program check seen while disabled | the page and IBM's KA UA1 disagree | OPEN |
+| 19 | tape has no blocks: READ, SPACE BLOCK, BACKSPACE BLOCK, ERASE LONG GAP | page AND IBM's KA UA1 | build it, or keep the stand-ins |
 
 The command lines are run from `stretch/emu`; on the model, replace
 `./run_deck.py` by `../tests/run_program.sh`. `W4300` is the result word at
@@ -476,6 +477,31 @@ February 1962 did not work (its write-up has the operator name the channels that
 from a built-in table, so it was not used in every start). With the four tests replaced
 by COPY CONTROL WORD and a test of bit 19 the same code finds the model's reader,
 printer, tape (eight units) and console: `./with_emu.sh check_dcp_start.py`, "probe".
+
+## 19. Tape has no blocks
+
+**Page.** p.132 (PDF 135), octal 076, Space Block: "The tape is moved forward one block to
+the next gap, without reading or writing", with end exception if the block is a tape mark;
+176 the same backward; 056, Erase Long Gap: before the next block or mark there is "a blank
+gap of eight and one-half inches".
+
+**Model.** A reel is a row of words (`StretchTapeSource.bsv`, `StretchTypes.bsv` "THIS MODEL
+HAS NO RECORDS"). A READ goes on until its count is out, over the end of the block and over
+tape marks; 176 goes back one word; 076 gives EPGK; 056 leaves no room. The headers there say
+so: this is a known omission, not a mistake. The emulator is the same.
+
+**IBM's code needs it.** The Diagnostic Control Program reads every record with a count larger
+than any (60000 octal words, KA UA1 PDF p.138, 15242.0; 40000, p.44, 5637.0; 14000, p.139,
+15427.0), and knows the end of the file by a READ that meets a tape mark and gets EE and EOP
+together (p.135, 15124.4). It spaces over its caller (15065.4), backspaces to read again
+(15717.0, 6406.4), and erases a gap (14776.4) so that the DCP, two words longer the second time
+(p.134, 15101.4), can be written over the first copy.
+
+`check_dcp_tape.py` stands in for each of these; its header lists them. With blocks in the
+model all of them can go, except the channel numbers, and the DCP's error recovery,
+repositioning, updating and duplicating of tapes could be run.
+
+    ./with_emu.sh check_dcp_tape.py
 
 ## For the emulator
 

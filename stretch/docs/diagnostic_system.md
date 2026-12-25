@@ -11,7 +11,7 @@ are on the functional emulator (`emu/`); none has been made on the Bluespec mode
 | SSIP, JA UA1 | `ja_ua1_ssip.pdf` PDF pp.9-52 | `decks/ssip.strap` | 1,318, 0 differ | runs JB AF1C routines |
 | Loader and tape write, KA UL1 | `ka_ul1_load_and_tape_write_util.pdf` PDF pp.7-18 | `decks/ul1.strap` | 432, 0 differ | loads a punched deck, writes an IPL tape that runs |
 | Maintenance tape control, JA UC1A, and TP LD1, JA UD1A | `ja_uc1a_maintenance_tape.pdf` PDF pp.11-21 | `decks/uc1a.strap` | 450, 0 differ | makes a tape of SSIP and JB AF1C and runs them from it |
-| Diagnostic Control Program, KA UA1, all but its utility section | `ka_ua1_diagnostic_ctl_pgm.pdf` PDF pp.19-128 | `decks/dcp.strap` | 4,167, 0 differ | loads a program from cards, supervises it, prints |
+| Diagnostic Control Program, KA UA1 | `ka_ua1_diagnostic_ctl_pgm.pdf` PDF pp.19-128, 131-154 | `decks/dcp.strap` | 4,991, 0 differ | loads programs from cards, supervises them, prints; writes its own master tape and comes up from it |
 
 How the pages were read: rendered at 200 dpi (scans are 400), the text rows cut
 out of the double-spaced page, deskewed and stacked, two pages a picture, and read
@@ -147,8 +147,7 @@ KA UA1, by J.C. Hannigan, February 26, 1962, "for 7030/7950 EDP system", the suc
 SSIP and of the maintenance tape's routine: it picks programs from a tape or cards, by
 schedule or singly, supervises them, and prints.
 
-**Size.** PDF pp.19-152, storage 4000-16500 (octal), about 5,170 printed rows (counted by
-ink, not read). Map:
+**Size.** PDF pp.19-154, storage 4000-16500 (octal), 4,991 rows of code. Map:
 
 | PDF pp. | section | in `dcp` |
 |---|---|---|
@@ -159,7 +158,7 @@ ink, not read). Map:
 | 84-94 | G4-G6: errors, memory compare, indicators | yes |
 | 95-128 | H1-H7: the print routines | yes |
 | 129-130 | compool (`dcp_maintenance_compool.strap`) | addresses |
-| 131-152 | J, utility | |
+| 131-154 | J, utility: make, update and duplicate the master tape; the caller | yes |
 
 Five names are undefined in IBM's own assembly (X6, F1BH2, F1BH3, F2BI5, H6BCON, PDF
 p.18); it gave them 16501-16505. The listing shows why: the reads of DCP2 and KC BA2 name
@@ -211,9 +210,35 @@ the lost bits and the picked bits. EPOH: words to dump, comment. EPRC: the addre
 and as count the address of the two registers. ECS (success) stands one word before the call
 of ECF1-5 (failure), and both use what follows that: the loop branch, the branch to go on.
 
-**Next.** Section J (PDF pp.131-152) makes and changes the master tape; with it F1B2-F1B7
-can be run. No diagnostic written for the DCP (heading words ACA-AIDNTB) is among the
-transcribed decks.
+**What runs: its own tape.** `tests/check_dcp_tape.py`. With sense switches 48 and 33 the
+utility section writes a master tape: the DCP CALLER, the DCP, a mark, two programs of ours
+read from cards with a check sum each, a mark. It then writes the DCP again, with the
+programs' names in its table, reads everything back, and types
+
+        UTILITY CONTROL HALT
+        THE FOLLOWING PROGRAMS ARE ON THE MASTER TAPE FILE WITH DCP.
+         P01 P02
+
+(295,038 instructions, most of them clearing storage and adding up). INITIAL PROGRAM LOAD of
+that reel on a new machine brings up the caller, the caller the DCP, and the DCP, set to
+automatic and sequential by the utility, runs both programs, prints "END OF SEQUENTIAL RUN OF
+PROGRAMS ON MASTER TAPE. RESTARTING SEQUENTIAL RUN IF CHANGE OF CONTROL NOT SELECTED." and
+does so (21,896 instructions for two rounds).
+
+    cd stretch/emu; ./with_emu.sh check_dcp_tape.py
+
+* **The caller as assembled cannot work, and IBM corrected it by hand.** Its check sum loop
+  adds `1($X2)`, one BIT on, for the next word (15400.4). On the page "1" is made 1.0, the
+  code 1.00, and "C CARD" written beside it. The run needs the correction: without it a good
+  tape ends in the caller's halt on two errors. The deck keeps the print.
+* The model's tape has no blocks (`model_vs_manual.md` case 19), so the check gives IBM's
+  READs their records' own lengths and stands in for the end of file.
+* The comments at 15073.4 say "NO TW--TAPE OUTPUT"; the setup stored there (105 octal) has the
+  typewriter's bit but not the tape's, and the lines go to the printer.
+
+**Next.** With blocks on the model's tape: updating and duplicating a tape (J2A, J2X), reading
+a bad record three times, single step and schedule from tape. No diagnostic written for the DCP
+(heading words ACA-AIDNTB) is among the transcribed decks.
 
 Observations about IBM's code. The reserved light is turned on for the maintenance
 console and off for the operator's; the comments beside it say the opposite (5006.0-

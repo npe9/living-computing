@@ -10635,8 +10635,8 @@ run "TP LD1 makes a maintenance tape; its control routine runs SSIP and JB AF1C 
 # FINDING line is expected (docs/model_vs_manual.md case 16; the stand-ins for cases
 # 14 and 17 are in the header).  Run on the functional emulator only as of 2026-12-25.
 # INJECTION RECORD: the test's end.
-run "KA UA1, the Diagnostic Control Program, 110 pages of the listing (encoding)" python3 verify_dcp_listing.py
-# decks/dcp.strap: 4,167 rows, 0 differing; the utility section J is not in it yet.
+run "KA UA1, the Diagnostic Control Program, whole listing, 134 pages (encoding)" python3 verify_dcp_listing.py
+# decks/dcp.strap: 4,991 rows, 0 differing.
 run "KA UA1, the DCP starts: control halts, machine tables, storage size, channel probe" python3 check_dcp_start.py
 # IBM's code from EDCP1 to the card loader, with the C cards of the write-up's own
 # example, for five machines, and with channels 32-35 probed.  Runs of about 1,100 to
@@ -10649,6 +10649,14 @@ run "KA UA1, the DCP loads programs from cards, supervises them and prints" pyth
 # sample outputs of the write-up's Appendix C on printer and typewriter.  Twelve runs of
 # 5,000 to 65,000 instructions.  One FINDING line is expected (IBM's own slip at 14106.0).
 # Run on the functional emulator only as of 2026-12-25.  INJECTION RECORD: the test's end.
+run "KA UA1, the DCP writes its own master tape and is IPLed from it" python3 check_dcp_tape.py
+# The utility section puts the caller, the DCP and two programs of OURS on a reel, reads
+# them back and lists them; INITIAL PROGRAM LOAD of the reel starts the DCP, which runs both
+# programs, twice round.  6,241 words, two marks.  Runs of 295,000 instructions (twice),
+# 22,000 and 200,000 (the FINDING).  One FINDING line is expected: IBM's caller needs the
+# correction IBM wrote on the page (15400.40).  Stand-ins for a tape without blocks:
+# docs/model_vs_manual.md case 19.  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
 run "SSIP SIP16/SIP17 reset blocks (ja_ua1_ssip, encoding)" python3 verify_ssip_sip17_listing.py
 # FIRST TRANSCRIPTION FROM ja_ua1_ssip, the System Test Program's
 # supervisor.  Its listing is PDF pp.7-52, 1-up fanfold with NO printed
