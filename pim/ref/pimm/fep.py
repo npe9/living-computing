@@ -619,15 +619,16 @@ class Fep:
                 return [ABNORMAL]
             self.files[dev] = [data, 0]
             return [NORMAL]
-        if cmd == WRITE_OPEN and len(msg) == 5 and not self.known(dev):
+        if cmd == WRITE_OPEN and len(msg) == 5 and fs is not None and not self.known(dev):
             # {Id, 202, "", User, Password, Path}: fep#write_open
             # (macro/pimos/pimos/pimos.vmac:68; docs/fep_services.md 2.3
             # row 202; bios/fep_module/file_dvc.kl1
             # device_create/5, the reply as read_open's).  This stand-in
             # writes no files: refused, [5], as a FEP refuses a file it
             # cannot create (OURS; met as change_password's write of
-            # pimos:pimos.logins, row 50) -- when no fep_fs (rows 5-6,
-            # above) took the request: without fs=, or a path fs passes
+            # pimos:pimos.logins, row 50): a path the fep_fs (rows 5-6,
+            # above) passed, such as pimos:; without fs= it raises, as
+            # every file service does there (test_fep_fs)
             return [ABNORMAL]
         if cmd == PATHNAME and len(msg) == 1 and dev in self.files \
                 and isinstance(self.files[dev][0], FileData):
