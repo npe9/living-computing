@@ -15,7 +15,7 @@ priority	doc	source	pages	kind	planned_tool	est_hours	status
 7	TR-0659	tr0659.pdf	10	LaTeX 2.09 article 10pt twoside + ICOT cover	latex209 + plaintex cover	(1.6 measured)	checked
 8	TR-0742	tr/TR-0742.pdf	12	English (Architecture and Implementation of PIM/m)	LaTeX 2.09 article 12pt twocolumn, mag 0.66; cover plain TeX	1.1	checked 2026-12-25 (cloud trial)
 9	TR-0799	tr/TR-0799.pdf	24	English (A VLSI Chip Set for a Large Scale Parallel Inference Machine)	to classify	6	not started
-10	TM-1159	tm/TM-1159.pdf	5	English (VLSI chip set, short)	to classify	1.5	not started
+10	TM-1159	tm/TM-1159.pdf	5	English (VLSI chip set, short): Times DTP, not TeX	plain TeX placed lines; LaTeX 2.09 picture figures	0.7	checked 2026-12-25 (cloud)
 11	TM-0850	lit/trtm/tm0850.pdf	2	Japanese (PIM/m PE architecture, convention paper)	ptex	1.5	not started
 12	TM-1021	lit/trtm/tm1021.pdf	2	Japanese (PIM/m FEP GC)	ptex	1.5	not started
 13	TM-1022	lit/trtm/tm1022.pdf	2	Japanese (PIM/m FEP performance)	ptex	1.5	not started
