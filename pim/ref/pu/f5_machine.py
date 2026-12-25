@@ -86,11 +86,17 @@ CU_BOUNDED = {'first': dict(i_miss=1878, d_read_miss=1837, d_read_stack_part=3, 
                             # cycles fall
                             p_cycles=251016, p_stall_read=61023, b_fetch=31541, b_setup=16931, b_refetch=1179,
                             b_s_redo=813, b_s_ahead=9295, b_s_drop=1631),
+              # re-pinned 2026-12-25 for the third step (the instruction boundary, row 21):
+              # the first stretch is traced (a word a step, no eop chain): unchanged; the
+              # last: no end record (b_run = p_cycles), 3004 eop words take S's set-up, E
+              # ends sooner so R / S and D are less hidden (b_setup, b_fetch up), the
+              # interlock's counts move with the earlier starts
               'last': dict(i_miss=7312, d_read_miss=5624, d_read_stack_part=2, d_write_miss=892,
-                           d_write_stack_noload=199, store_back=2598, stall_cycles=232529, wait_cycles=227920,
-                           bluesim=606756,
-                           p_cycles=412538, p_stall_read=123647, b_fetch=110356, b_setup=57447, b_refetch=3896,
-                           b_refetch_cancel=2108, b_cancel=2263, b_s_redo=2821, b_s_ahead=23759, b_s_drop=4647)}
+                           d_write_stack_noload=199, store_back=2598, stall_cycles=232529, wait_cycles=228179,
+                           bluesim=594586,
+                           p_cycles=412786, p_stall_read=123701, b_fetch=112319, b_setup=69481, b_refetch=3896,
+                           b_refetch_cancel=2108, b_cancel=2263, b_s_redo=2743, b_s_ahead=23098, b_s_drop=4620,
+                           b_run=412786, p_chain=3004, p_chain_nooffer=20496, p_chain_npc=1906, p_chain_hz=1009)}
 
 
 def cu_pinned(which, c):

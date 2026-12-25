@@ -205,16 +205,19 @@ Decided 2026-12-24 (owner, "do recommended"): R and S overlap E (done, row
 16); the read wait kept (row 8); the D-port-first arbitration kept (row 18);
 `snoopDev` tells D (done, row 20).
 
-- The boundary's two cycles an instruction (0.366 a microinstruction over the
-  boot): E's end record and F's fetch of the entry in a cycle of its own.
-  The end word ("eop", thesis Fig. 3-25's branch kinds) could fetch the next
-  instruction's entry from S in its own cycle (M92 p. 428: the jump address
-  is formed and the word fetched in one cycle), which would remove both; not
-  modelled (the bench takes E's record, then starts the next flow). An owner
-  question: recommended next.
-- LKF (row 16): the nano-code's interlock field is not decoded; the model's
-  interlock is E's write itself. Decoding it (which RF entries, E, CP) would
-  let R / S wait on a flag instead of running again (23.7 M redone).
+- The instruction boundary (row 21, done 2026-12-24 as the previous open
+  item recommended): the end record is gone, and the eop word fetches the
+  next entry in its own cycle when S has the set-up. What is left of the
+  boundary is R / S not hidden and D: see "The third step" for the census
+  of why an eop word found no set-up.
+- LKF (row 16): NOT decoded, a FINDING. The thesis gives the field's
+  function only (p. 127, Fig. 3-22, `psi_microword.md` §3a: "interlock on
+  RF entries / E / CP for instructions that update them"; §3: "No code
+  values are listed for any PSI-III field"); the held KL1 entries' bits 43-40 take
+  the values 0, 2, 3, 4, 6, 7, 8, a, c (census in row 16). Reading the codes
+  from which registers the instructions happen to write would be fitting
+  usage, which the rules forbid; the model's interlock stays E's write
+  itself (R / S runs again, row 16 (a)).
 - R and S as two modules.
 - rf_lock's state is not part of a checkpoint (a run started from one
   begins unlocked): timing only, no value.
