@@ -1804,6 +1804,10 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     - The model is exactly F + nL on every generated column. The −0.5
       median is the page's fractional fixed part (38.19 against the
       model's 38).
+      [SINCE A11a, 2026-12-25: not on EXT to EXT of 3 words or more,
+      which is F + nL + 1.25, a refill conflict on one unit (A11a). The
+      other columns are unchanged. Medians now T -0.42, TI -0.15; the
+      within-1 and within-3 counts are the same.]
   - Left on PDF 106-107:
     - T 50WD and 100WD EXT→EXT, −2.48 and −4.92. The page's slope is
       10.05 clocks (3.015 µs), and Table 9 prints 3.0 µs = 10. No
@@ -3702,7 +3706,17 @@ between readings the sources allow; every pin will move.
     re-pinned, each with its old and new value at the run. The 2 slower
     (`index_after_level` +4, `int_recovery_index_stores` +11) are traced
     there: a request that now gets in a clock sooner is ahead of one it
-    used to follow. Injection counts written before this date are the
+    used to follow. Two unpinned read counts also moved, NOT TRACED: the
+    MCP boot 636,637 -> 636,639 and C22-6578 Problem 2.4 520 -> 521.
+  - The pins that rest on a printed figure (the two TRANSMIT TIME decks,
+    F + 5L; VFL SRD's Table 3 term) keep it. The model change is one
+    line, the clock a unit comes free, and no charge table is touched;
+    `run_xmit_timing_test.sh` passes unchanged, and the atlas cells for
+    index storage to core and core to index storage (PDF 106-107) are
+    identical before and after. By that argument their 3 or 4 clocks are
+    fetch and refill waits; those three decks were not traced. The A9
+    step 8 decks' "pages' values" are data checks, and none moved.
+    Injection counts written before this date are the
     8-clock model's.
 - **THE READ LATENCY: NOT SETTLED. OWNER DECISION.** `memReadClocks`
   stays 5 and the fetch path is unchanged.
