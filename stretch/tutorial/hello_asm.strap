@@ -1,0 +1,26 @@
+        SLC,(8)200000.0
+START   B,$MCP
+        ,$SPR
+        ,LINE
+        ,1.0
+        B,$MCP
+        ,$EOJ
+        CNOP
+LINE    (A*)DD(BU,64,8),-HELLO W*
+        (A*)DD(BU,64,8),ORLD    *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        END,START

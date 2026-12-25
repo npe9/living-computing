@@ -3,6 +3,6 @@ B JOB,CRASH
 *crash.strap
 *shield.cards
 B JOB,HELLO
-*hello.strap
+*hello_asm.strap
 B JOB,NOTYPE
 THIS DECK HAS NO TYPE CARD
