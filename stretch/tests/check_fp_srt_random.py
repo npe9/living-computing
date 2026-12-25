@@ -92,9 +92,10 @@ def main():
     for name in (MODULE + ".bsv", MODULE + "_sim", MODULE + "_sim.so"):
         if os.path.exists(os.path.join(BSV, name)):
             os.remove(os.path.join(BSV, name))
-    good = len(re.findall(r"^PASS ", r.stdout, re.M))
+    # By name, not by count: the model's bench adds two ECC lines of its own.
+    good = all(re.search(rf"^PASS {re.escape(n)} ", r.stdout, re.M) for n in ("PC", "SEN", "RADICAND", "SRT"))
     print("\n".join(l for l in r.stdout.splitlines() if l.startswith(("PASS ", "FAIL "))))
-    if r.returncode or good != 4 or re.search(r"^FAIL ", r.stdout, re.M):
+    if r.returncode or not good or re.search(r"^FAIL ", r.stdout, re.M):
         print((r.stdout + r.stderr)[-600:])
         print(f"FAILED: {passes} passes")
         sys.exit(1)
