@@ -154,7 +154,7 @@ some pinned checks read it. That is nothing about the machine.
 
 ## Measured
 
-`./sweep.sh`, 2026-12-25, the 436 `run_program.sh` sections of
+`./sweep.sh`, 2026-12-25, the 440 `run_program.sh` sections of
 `tests/run_tests.sh`, with the expected values pinned there:
 
 | outcome | sections |
