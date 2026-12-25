@@ -18285,6 +18285,16 @@ rm -f "$BSV_DIR"/StretchFortranLibTb.bsv
 run "FORTRAN IV library: EXP SIN COS TANH and ** (decks/fortran_lib)" python3 check_fortran_lib_math.py
 rm -f "$BSV_DIR"/StretchFortranLibMathTb.bsv
 
+# LISP 1.5 for the 7030 (docs/lisp7030.md): decks/lisp7030.strap, a new
+# interpreter written in 2026 from the LISP 1.5 Programmer's Manual, NOT
+# MITRE's.  Run without MCP on cards laid in storage: 144 doublets, the error
+# numbers, a theorem prover, a differentiator, and the prover again in 3000 cells
+# so that the garbage collector runs.  Five runs, about 3 million instructions
+# in all.  --long and --mcp (the emulator only) do more.  INJECTION RECORD: the
+# test's header.  Not yet run on the Bluespec model.
+run "LISP 1.5 for the 7030 (decks/lisp7030.strap)" python3 check_lisp7030.py
+rm -f "$BSV_DIR"/StretchLisp7030Tb.bsv
+
 # What the printed runs pin about library routines nobody holds (host only):
 # NECKLACE's 12 POWERs are a cubic spline of its data (SPLIN1, SPLIN2), and
 # BI-CHI's RANGE OVERFLOW lines are one for each GRF call with a point out of
