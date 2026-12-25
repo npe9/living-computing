@@ -116,6 +116,20 @@ def areas(progs):
     return [[n, ["%016x" % w for w in ws]] for n, ws in out]
 
 
+@functools.lru_cache(None)
+def real_areas():
+    """The 7030's own processors as type areas: the five FORTRAN phases, SMAC
+    being in the last (docs/fortran4_7030.md), and STRAP II, whose bootstrap
+    (SCSTRAP0) goes by the name the LPC calls (docs/strap2_7030_pass2.md).
+    ImportError when this tree has not got them."""
+    import check_fortran4_7030_lib as phases
+    import strap_job
+    out = [[a.ljust(8), ["%016x" % w for c in phases.processor(p).punch.images(clock=0) for w in system.card_words(c)]]
+           for p, a in phases.AREAS.items()]
+    strap = dict(strap_job.areas()["areas"])
+    return out + [["STRAP   ", strap["SCSTRAP0"]], ["SCSTRAP1", strap["SCSTRAP1"]]]
+
+
 def chain_card(c):
     """A source job's card as it is punched for the 7030: Appendix F, but a
     B or T card's commas 0-3-8, as MCP takes them (strap/iocd.py)."""

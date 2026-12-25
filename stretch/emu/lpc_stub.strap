@@ -142,11 +142,8 @@ LK5     V+I, $9, 15.0
         ST(BU,64), BUF
         L(BU,18), NOW
         ST(BU,18), BUF+.28
-        LV, $1, OUT                  ! the next arc: 2049, then 2051 and on
-        KVI, $1, 2049.0
-        BZXE, LK6
+        LV, $1, OUT                  ! the next arc
         V+I, $1, 1.0
-LK6     V+I, $1, 1.0
         SV, $1, TMP
         L(BU,18), TMP
         ST(BU,18), BUF
@@ -170,10 +167,10 @@ LK7     LV, $1, OUT
 LIST    LI(BU,64), 0                 ! the listing: two arcs, one line each
         L(BU,64), HDLST
         ST(BU,64), BUF
-        LI(BU,18), 2050
-        ST(BU,18), BUF
         L(BU,18), CREG+9.0
         ST(BU,18), TMP
+        +I(BU,18), 1
+        ST(BU,18), BUF
         LV, $1, TMP
         LVI, $2, BUF
         LVI, $15, $+1.0
@@ -181,7 +178,8 @@ LIST    LI(BU,64), 0                 ! the listing: two arcs, one line each
         CM1111(BU,1), BUF+.25
         TI,8, MSG2, BUF+2.0
         TI,9, MSG2+8.0, BUF+10.0
-        LVI, $1, 2050.0
+        LV, $1, TMP
+        V+I, $1, 1.0
         LVI, $2, BUF
         LVI, $15, $+1.0
         B, WRARC

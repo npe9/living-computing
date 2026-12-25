@@ -30,7 +30,7 @@ AJOB    SYN, 512.0                   ! the arcs of TWS (docs/lpc.md section 4)
 AWKA    SYN, 1024.0
 AWKB    SYN, 1536.0
 ALST    SYN, 2048.0
-ABIN    SYN, 2049.0
+ABIN    SYN, 2304.0
 
         SLC, (8)1000.0
 LPC     B, $MCP
@@ -1131,7 +1131,7 @@ TOE     DR(BU,64), 2                 ! TWS's table of exits: four $RETs
 ARCCW   CW, WB, 512
 ! words 9 to 13 for STRAP (C22-6729 pp.9-10; docs/lpc.md section 4)
 STRWDS  DD(BU,64), (16)0200003B3C00001E   ! listing: 2048, A8, disk, 60 lines, 30
-        DD(BU,64), (16)0200406B00000022   ! binary: 2049, binary, disk, 34
+        DD(BU,64), (16)0240006B00000022   ! binary: 2304, binary, disk, 34
         DD(BU,64), (16)033FC00000000000   ! 3327
         DD(BU,64), (16)039FC00000000000   ! 3711
         DD(BU,64), (16)03BFC00000000000   ! 3839

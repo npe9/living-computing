@@ -41,6 +41,11 @@ Other arguments:
                      are and the 7030's chain runs them: the reconstructed LPC
                      (docs/lpc.md), STUB processors that give the host's
                      translation (lpc_system.py), the reconstructed BSS
+  --no-host          --chain with the 7030's own processors in place of the stubs:
+                     the FORTRAN phases (tests/check_fortran4_7030_lib.py) and
+                     STRAP II (strap_job.py), so that a FORTRAN source deck is
+                     compiled, assembled, loaded and run on the emulated machine
+                     alone (the system tape itself is assembled on the host)
   --tape-text REEL=FILE   a text file as that reel, a line an 80-character record
   --reel OLD=NEW     a FORTRAN deck's REEL card OLD read as NEW (a REEL,PUL with
                      no container number: MCP takes it for a scratch tape)
@@ -395,13 +400,16 @@ def chain_jobs(cards, areas, reels):
     import fortran_job
     import lpc_system
     laid, progs, job, text = [], [], [], False
+    have = {n for n, _w in (areas or {}).get("areas", [])}
+    stubs = [n for n in lpc_system.PHASES + ("STRAP",) if n.ljust(8) not in have]
     for c in cards + [None]:
         new = c is None or isinstance(c, str) and re.match(r"B\s+JOB\b", c)
-        if new:
+        if new and "STRAP" in stubs:        # the stub's directory
             try:
                 progs += lpc_system.programs(job, reels)
             except (fortran_job.Refused, AssertionError) as e:
                 bad(f"the host's side of the FORTRAN deck: {e}")
+        if new:
             job = []
         if c is None:
             break
@@ -418,12 +426,12 @@ def chain_jobs(cards, areas, reels):
             c = list(cards_py.card_words(lpc_system.chain_card(c)))
         laid.append(c)
     laid.append(text_card("B JOB,LASTCARD"))
-    have = {n for n, _w in (areas or {}).get("areas", [])}
     more = [x for x in lpc_system.areas(progs) if x[0] not in have]
-    stubs = [n for n in lpc_system.PHASES + ("STRAP",) if n.ljust(8) not in have]
     print("CHAIN    the 7030's own chain, LPC to BSS; STUBS for " + (", ".join(stubs) or "nothing"))
     if "STRAP" in stubs:
         print(f"CHAIN    the stub STRAP gives cards COMPILED ON THE HOST, not on the 7030: {len(progs)} programs")
+    elif not set(stubs) - {"SMAC"}:
+        print("CHAIN    no part of the job's translation is done on the host")
     return laid, {**(areas or {}), "areas": (areas or {}).get("areas", []) + more}
 
 
@@ -443,7 +451,7 @@ def main():
     for a in ("--tape", "--tape-text", "--reel"):
         p.add_argument(a, action="append", default=[])
     p.add_argument("--cap", type=lambda s: int(s, 0), default=200_000_000)
-    for a in ("--boot", "--bss", "--fortran", "--chain", "--trace", "--raw", "--help", "-h"):
+    for a in ("--boot", "--bss", "--fortran", "--chain", "--no-host", "--trace", "--raw", "--help", "-h"):
         p.add_argument(a, action="store_true")
     a = p.parse_args()
     if a.help or a.h or not (a.cards or a.boot):
@@ -469,6 +477,13 @@ def main():
         cards += read_cards(path)
     setup()
     import fortran_job
+    if a.no_host:
+        import lpc_system
+        a.chain = True
+        try:
+            areas = {"beyond": [], **(areas or {}), "areas": (areas or {}).get("areas", []) + lpc_system.real_areas()}
+        except ImportError as e:
+            bad(f"--no-host: a 7030 processor is not in this tree: {e}")
     if a.chain:
         cards, areas = chain_jobs(cards, areas, dict(x.split("=", 1) for x in a.reel))
     try:

@@ -7,8 +7,8 @@ PROCESSOR COORDINATOR.) All of it is for the functional emulator so far; nothing
 here has been run on the Bluespec model.
 
 **Status 2026-12-25.** The LPC is `decks/lpc_7030.strap` and runs under MCP on the
-emulator, with STUBS for the processors: `cd emu; ./run_job.py --chain jobs/small.cards`,
-`./check_lpc.py`. Section 5 has what works and what does not.
+emulator, with STUBS for the processors (`cd emu; ./run_job.py --chain jobs/small.cards`,
+`./check_lpc.py`) or with the 7030's own (`--no-host`, `./check_no_host.py`). Section 5 has what works and what does not.
 
 > **THE INTERFACE (sections 1 to 4) IS FIXED FOR THE OTHER STREAMS since 2026-12-25.**
 > If it does not suit a processor, say so rather than work round it.
@@ -105,11 +105,15 @@ only the region and TWS do.
    1.21 and 1.22 are set for each subprogram from its SUBTYPE card (list, punch).
 
 **STRAP II as a link.** Region 0.25 (last link flag) is off under the LPC: so its input
-is word 8, its listing begins at the arc in word 9 and its binary at the arc in word 10
-(2048 and 2049; pp.9-10), and further arcs of both are taken from 2050 up as they are needed,
-"interspersed" (p.11, Fig. 2). Bits 0-17 of an arc's index word lead to the next arc **of
-its own kind**, bit 25 is on in the last of each kind. It assembles **one program**, to its
-END card, each time it is called. The LPC follows both chains; before the call it writes an
+is word 8, its listing goes on the disk from the arc in word 9 up and its binary from the
+arc in word 10 up (2048 and 2304; pp.9-10). (C22-6729 p.11 Fig. 2 has the two
+"interspersed" in one region. CHOSEN: apart, which is simpler, and the same to a reader who
+goes by the index words.) Bits 0-17 of an arc's index word lead to the next arc **of
+its own kind**, bit 25 is on in the last of each kind. STRAP does not print the listing
+itself when it is not the last link (p.9: "Listing will be written on the disk"); the LPC
+prints it. It punches its cards if 1.22 is on (p.9: "on the disk and the System Output").
+It assembles **one program**, to its END card, each time it is called. The LPC follows both
+chains; before the call it writes an
 empty last arc (bit 25, no records) at both places, so a kind that is not wanted need not
 be written. In a chain of its own (`TYPE,...,STRAP`, area `PCSTRAP`) STRAP is first
 and last, and pp.8-9's other rules hold; the LPC has no part in it.
@@ -130,7 +134,8 @@ do when it punches them. After BSS the first card is not passed over (p.397 l.18
 | 512-1023 | the job's cards as the LPC read them | |
 | 1024-1535 | work file A | 8 or 10 |
 | 1536-2047 | work file B | 10 or 8 |
-| 2048-2815 | STRAP's listing (from 2048) and binary (from 2049), then both from 2050 | 9, 10 |
+| 2048-2303 | STRAP's listing | 9 |
+| 2304-2815 | STRAP's binary | 10 |
 | 2816-3327 | STRAP's intermediate file 1, from 3327 down | 11 |
 | 3328-3711 | intermediate file 2, from 3711 down | 12 |
 | 3712-3839 | the name file, from 3839 down | 13 |
@@ -161,6 +166,25 @@ the rest is the 7030's: CHITRAN's 16 programs go through 96 processor calls, BSS
 loader, and print the report's lines (40.0 million instructions for the deck). A real
 processor replaces a stub when its type area is given: `run_job.py --chain --areas FILE`,
 FILE a JSON `{"areas": [["FTNPH3  ", ["<16 hex digits>", ...]]]}`, 15 words a card.
+
+**With the 7030's own processors** (`run_job.py --no-host`, `emu/check_no_host.py`): the
+five FORTRAN phases of `docs/fortran4_7030.md` (SMAC is in the last) and STRAP II of
+`docs/strap2_7030_pass2.md`. A FORTRAN source deck goes in, the program's lines come out, and
+no part of the job is done on the host. The printed lines pass the same comparisons as the
+host-compiled jobs':
+
+| job | instructions, the deck |
+|---|---|
+| `jobs/small.cards` | 13,218,883 |
+| Kolmogorov | 84,421,996 |
+| CHITRAN | 98,880,820 |
+| BI-CHI | 121,856,973 |
+
+The host still assembles the system tape these programs come from. The processors are on
+branches of their own as of 2026-12-25; `check_no_host.py` says SKIPPED in a tree without them.
+STRAP II needs one line for its place in the middle of a chain: at `MLST` in
+`emu/strap2_mcp.strap`, `BZB, COMREC+.25, XMPUN`, since only the last link prints the listing
+itself (C22-6729 p.9). Without it every listing is printed twice.
 
 OPEN:
 - No page says how the real LPC called the phases, what the type areas were called, or
