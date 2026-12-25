@@ -140,15 +140,15 @@ H20     LVI, $X1, 20.0
 H21     LVI, $X1, 21.0
         B,   COMM
         SLC, (8)6400.0
-RET     DD, 0
-PSI5    DD, 0
-PSI6A   DD, 0
-PSI6B   DD, 0
-PSI10   DD, 0
-PSI11   DD, 0
+RET     DD(BU,64), 0
+PSI5    DD(BU,64), 0
+PSI6A   DD(BU,64), 0
+PSI6B   DD(BU,64), 0
+PSI10   DD(BU,64), 0
+PSI11   DD(BU,64), 0
 XONE    XW,  0, 1, (8)277771         ! count 1: zero after this operation
-DATA    DD, 1
-        DD, 2
+DATA    DD(BU,64), 1
+        DD(BU,64), 2
         SLC, (8)6420.0
 RN      DRZ(BU,64), 12               ! the entry taken
 RR      DRZ(BU,64), 12               ! the counter stored
@@ -164,7 +164,7 @@ SUB6    EXIC, PSI6B
         SLC, (8)6511.0
 SUB11   TI,2, DATA, (8)277767.0
         SLC, (8)7000.0
-TBL     DD, 0
+TBL     DD(BU,64), 0
         SLC, (8)7020.0
         SIC, RET
         BD,  H16

@@ -32,7 +32,7 @@ BIT57   SYN, (8)24613.0
         SLC, (8)1304.0
         BEW, $
         SLC, (8)1310.0
-        DD, 0
+        DD(BU,64), 0
         SLC, (8)22741.0
         BADZ, $+.32
         BOPZ, $+.32
@@ -245,8 +245,8 @@ DONE    BD,  $+.32
         SLC, (8)24320.0
         B,   0.0                     ! the address is SVA's
         SLC, (8)24323.0
-        DD, 0
-        DD, 0
+        DD(BU,64), 0
+        DD(BU,64), 0
         SLC, (8)24332.0
         LVI, $X1, 1.0
         NOP

@@ -68,30 +68,30 @@ RTN3    LVI, $X13, TBL4
 FORTY   DD(BU,64), 40
 ONEW    DD(BU,64), 1
 FIVE    DD(BU,64), 5
-R1      DD, 0
-SAVE2   DD, 0
-WHERE3  DD, 0
-R4      DD, 0
-SAVE4   DD, 0
+R1      DD(BU,64), 0
+SAVE2   DD(BU,64), 0
+WHERE3  DD(BU,64), 0
+R4      DD(BU,64), 0
+SAVE4   DD(BU,64), 0
         SLC, (8)6500.0
-TBL1    DD, 0
+TBL1    DD(BU,64), 0
         SLC, (8)6541.0
         +(BU,64), ONEW
         SLC, (8)6600.0
-TBL2    DD, 0
+TBL2    DD(BU,64), 0
         SLC, (8)6641.0
         ST(BU,64), SAVE2
         SLC, (8)6700.0
-TBL3    DD, 0
+TBL3    DD(BU,64), 0
         SLC, (8)6720.0
         SIC, WHERE3
         BD,  RTN3
         SLC, (8)6741.0
         L(BU,64), (8)300010.0
         SLC, (8)7000.0
-TBL4    DD, 0
+TBL4    DD(BU,64), 0
         SLC, (8)7041.0
         +(BU,64), ONEW
         SLC, (8)7100.0
-TBL4E   DD, 0
+TBL4E   DD(BU,64), 0
         END, START

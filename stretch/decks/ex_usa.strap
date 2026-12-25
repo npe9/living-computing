@@ -48,12 +48,12 @@ START   BD,  $+.32
         B,   PASS
 PASS    BEW, $
         SLC, (8)6400.0
-SAVE1   DD, 0
-SAVE2   DD, 0
-SAVE3   DD, 0
+SAVE1   DD(BU,64), 0
+SAVE2   DD(BU,64), 0
+SAVE3   DD(BU,64), 0
 SAVE4   DD(BU,64), 9
-PSI2    DD, 0
-MARKU   DD, 0
+PSI2    DD(BU,64), 0
+MARKU   DD(BU,64), 0
 ONEU    DD(BU,64), 1
         SLC, (8)6410.0
 LOOP1   EX,  LOOP1
@@ -63,7 +63,7 @@ LEV1    EX,  LEV2
 LEV2    EX,  LEV3
 LEV3    LVI, $X10, 7.0
         SLC, (8)6500.0
-TBL     DD, 0
+TBL     DD(BU,64), 0
         SLC, (8)6521.0
         TI,1, ONEU, MARKU            ! entry 17 = USA
         END, START
