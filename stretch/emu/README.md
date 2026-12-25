@@ -155,12 +155,12 @@ some pinned checks read it. That is nothing about the machine.
 
 ## Measured
 
-`./sweep.sh`, 2026-12-25, the 428 `run_program.sh` sections of
+`./sweep.sh`, 2026-12-25, the 432 `run_program.sh` sections of
 `tests/run_tests.sh`, with the expected values pinned there:
 
 | outcome | sections |
 |---|---|
-| PASS, every argument checked | 306 |
+| PASS, every argument checked | 310 |
 | PASS-PARTIAL, every check made passed, some argument SKIPPED | 120 |
 | FAIL | 0 |
 | UNSUPPORTED (`ecc_storage_word.strap`, `fetch_alerts.strap`: `ECCFLIP=`) | 2 |
@@ -170,9 +170,11 @@ Time per section: median 16 to 24 ms, nearly all of it assembling (on a shared
 `run_ja_bm6a.sh PASS`, is 1.7 million instructions and takes about half a
 second.
 
-`./bench_sweep.py`, the 152 other sections that simulate, 2026-12-24: 133 pass
-(21 of them with something SKIPPED) and 19 are UNSUPPORTED. No check that was
-made failed. Wall time is on the same machine with six agents at
+`./bench_sweep.py`, the 161 other sections that simulate, 2026-12-25: 120 pass, 21 more
+with something SKIPPED, 19 are UNSUPPORTED, and `check_ul1_tape.py` FAILS. Its operator
+refills the card reader with a channel signal while IBM's UL1 runs disabled, so the next
+READ meets a waiting status bit and is a channel busy reject (Reference Manual p.118). The
+Bluespec has that rule too since A13; the check is older than it. Wall time is on the same machine with six agents at
 work (load 8 to 15), and is nearly all Python: assembling and merging MCP's
 pages, most of it remembered between runs (`asm_cache.py`; the first run after
 a change of `strap/*.py` takes some 20 seconds of processor time more).
@@ -304,6 +306,7 @@ None of these has been changed in the Bluespec; they are for its maintainers.
 | a chained INITIAL PROGRAM LOAD | starts at the first control word's address (p.126 step 5; UC1A) | at the last one's |
 | the END code in a console WRITE | ends it, or in the multiple-block mode begins it anew (p.155; UC1A) | goes on to the count |
 | a tape mark met by a READ; CONTROL 076, SPACE BLOCK | EE, with EOP but in the multiple mode, and nothing stored (p.135); one block passed (p.132) | a word of data; EPGK |
+| a READ of part of an arc | no page is clear; MCP's own reckoning (listing p.129 ll.14-24) has the arc address register on the next arc | on that arc |
 | normalized 48-bit sum with only low-order bits left | order-of-magnitude zero, LS (p.87) | normalized; known, UNSETTLED in `docs/NEXT.md` |
 | product whose exponent sum underflows | not normalized (p.92) | normalized |
 | normalized `D/` remainder | normalized (p.100) | not normalized, beyond one place after a quotient overflow |
@@ -319,14 +322,11 @@ of storage, no AD), `problem_3_8_no_eplus` (the unsettled low-half sum),
 `console_keyboard` (Unit Ready off in a copied control word), and `io_tape_mark`,
 `io_tape_control_modes` and `io_channel_busy_reject` (a tape mark read as a word).
 
-`run_job.py` asks for the tape rules (`tapemarks`, `rewindcs`) without `--manual`, because
-MCP needs them.
+`run_job.py` asks for the tape rules (`tapemarks`, `rewindcs`) and for one of the disk
+(`arcused`) without `--manual`, because MCP needs them.
 
-**Ahead of the model by default** (both found by running MCP, from the UPDATE-30 work;
-reviewed against the page images): `R` and `RCZ` set the index indicators from the
-index before the refill (p.23), and the disk's arc address register goes on to the next
-arc when a READ ends inside one (p.161 with the listing's p.129 ll.14-24). The Bluespec does
-neither.
+**Ahead of the model by default** (found by running MCP; the page image read again): `R`
+and `RCZ` set the index indicators from the index before the refill (p.23). The Bluespec does not.
 
 ## Files
 
