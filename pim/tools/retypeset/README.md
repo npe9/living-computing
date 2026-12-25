@@ -75,6 +75,7 @@ only, and it is not used by any document so far. NTT jTeX (CTAN
 | `rtcheck.py` | Facsimile check. It renders the scan and the output at the same DPI, OCRs both with macOS Vision, fits an affine map on the long lines (on figure and title pages, on the caption or the longest line only), and classifies every scan line (MATCH, POS, VPOS, BREAK, TEXT, MISS, plus EXTRA output lines). The output side is read a second time from its own text layer, so Vision's slips on the clean render do not count as differences. It also computes the ink agreement of a dilated overlay. Results go to `WORKDIR/check.tsv`, `lines_pN.tsv`, and `overlay_pN.png` with `--keep`. |
 | `wpcheck.py` | Ink check for word-processor (fixed-pitch) pages, where `rtcheck.py`'s OCR pairing is noise: Vision splits letter-spaced words and a pasted-up, rotated page defeats its affine fit. For each column in `doc.json` `wp_columns` it fits a baseline grid on the (deskewed) scan and on the output, splits each line's ink into words, and reports words whose ink start or end is off by more than 6 px at 300 dpi, lines whose ink profile is shifted or correlates below 0.8, and baselines off the column's median. It exits 1 if anything is flagged, and an accepted document can have standing flags (TM-0858: 14 lines, from where the word processor put its leftover space), so a fault shows as new flags against the recorded baseline, not as a red/green gate. |
 | `wpjust.tex` | Plain-TeX macros for a 10-pitch word processor line: `\J{...}` justifies one printed line by the rule measured on TM-0858, `\P{...}` sets it at natural pitch, `\column` places a column at measured baselines. |
+| `figcheck.py` | Figure-label check. For each box in `doc.json` `fig_boxes` it renders scan and output at 600 dpi, aligns the output on the box's ink, reads both crops with Vision, splits the readings into words with positions, and flags a word that reads differently at the same place (DIFF), a scan word with no output word there (MISS) and the reverse (EXTRA). Each flagged word is re-read alone on both images before it is reported. Accepted flags (the engine misreading the scan) go into `<doc>/figlabels_baseline.tsv` with `--write-baseline`; later runs exit 1 on any flag not in it. Once a baseline exists it also diffs the output PDF's own words in each box against the accepted ones, so later label changes are caught exactly even where Vision cannot read the scan. |
 | `segments.py` | Measures the horizontal and vertical rules of a figure region in points, for redrawing figures in the `picture` environment at the printed geometry. |
 | `icotcover.py` | Drafts the ICOT cover sheet in plain TeX from the scan's OCR boxes and rules. Fix the draft by hand against the page image. |
 | `MANIFEST.tsv` | Generated. One row per document. |
@@ -170,8 +171,40 @@ not broken by TeX, so a moved break shows as a moved word. Results:
 | Table 1 "361 pin PGA" set as "381" | Caught: BREAK + `NUMBER?` |
 | Figure 2 labels MAR and MDR swapped | **Not caught** by either checker: figure labels are compared by eye on the overlay only |
 
-So for figures, a label swap of equal-width words passes every automatic
-check; the overlay review must read each label.
+So for figures, a label swap of equal-width words passes `rtcheck.py` and
+`wpcheck.py`; `figcheck.py` (below) was written to close that gap.
+
+## Figure labels: `figcheck.py`
+
+Each document's `doc.json` lists its figure and table boxes
+(`fig_boxes`, 300-dpi scan pixels). `figcheck.py DOC` reads the labels in
+each box on the scan and on the retypeset with the same engine and
+compares words and positions; the first run's flags are read on the page
+image, and the accepted ones are stored with `--write-baseline` in
+`<doc>/figlabels_baseline.tsv` together with the output's own words. A
+run then exits 1 on any flag not in the baseline and on any output word
+changed or added since it.
+
+Baselines written 2026-12-25: TM-0858 90 flags (its 91-dpi scan reads
+poorly: 76 of 164 output words read the same on the scan), TM-0862 49
+(175 of 215),
+TR-0659 20 (264 of 282). Swaps planted after the baseline, each in a copy:
+
+| Fault | Result |
+|---|---|
+| TM-0862 Fig 3 MAR1/2 and MDR1/2 swapped | Caught: 2 DIFF against the scan, 2 CHANGED, 2 ADDED; nothing else NEW |
+| TM-0858 Fig 2 MAR and MDR swapped | Caught: 2 CHANGED, 2 ADDED, 2 EXTRA (the scan cannot be read there, so against the baseline only) |
+| TR-0659 Table 3 "60 nsec" and "65 nsec" swapped | Caught: 2 DIFF against the scan, 2 CHANGED, 2 ADDED |
+| TR-0659 Fig 2 "Router" set as "Ruoter" | Caught: DIFF against the scan, CHANGED, ADDED, and 1 EXTRA at the changed place |
+
+Where the scan is legible (TM-0862, TR-0659) a swap also shows on a first
+run with no baseline, as two DIFF flags against the scan. On TM-0858 the
+first-run review must read every EXTRA label by eye.
+
+First runs found one real fault: the TR-0659 Table 1 note
+"† : mini-clusters" was 0.75 in left of the print (fixed, 10.65em indent).
+The crops also showed an arrow missing from TM-0862 Figure 3
+(Addr. Calc. down to the R-stage Addr.), not a label fault; it is drawn now.
 
 ## Word-processor originals
 
