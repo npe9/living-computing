@@ -17,6 +17,32 @@ the printed anchors; its change decks and its error list are used here.
   D. Two libraries in one run, beside other HED cards; a library longer than the
      buffer (23,040 words), read back in blocks of 2045 words and rearranged.
 
+INJECTIONS, tests/check_update30_inject.py check_update30_lib.py, one bug at a time in a
+copy of the deck.  OBSERVED 2026-12-25, the parts with a FAIL and how many:
+   1 the count is not reset for a second library       D4
+   2 a delete leaves the synonyms                      B4 C1
+   3 a rename leaves the synonyms                      B6
+   4 a merged record keeps its old number              B10 D4
+   5 a merged record is looked at again                B10 D3
+   6 1.52 stays when the last synonym goes             B2
+   7 the temporary bits stay                           A1 B22 C5 D6
+   8 the table is not alphabetized                     A2 B6
+   9 SMARANGE stops at 999                             B3
+  10 SMARANGE after SMADDMAC is taken                  C2
+  11 SMADDMAC after SMARANGE is taken                  C1
+  12 a name of nine characters is cut                  C5
+  13 sort field 1001 is taken                          C1
+  14 a limit of 301 entries                            C1
+  15 the buffer's end is not looked at in ZPUT         NOTHING FAILED
+  16 the block of the old library is 2044 words        B13 C1 D2
+  17 JLOAD takes any first origin                      C1
+  18 JLOAD does not test origin plus modifiers         C1
+  19 the last correct number counts the bad card       C6
+  20 a deleted new name is still renamed (G9)          B1
+9 failed nothing at first; B's sort field 1000 was put in for it, and it was then run
+on part B alone.  15 IS NOT CAUGHT: the buffer is the program's last storage, and what
+runs past it falls in storage that nothing uses.
+
 usage: check_update30_lib.py [LETTERS]
 """
 import contextlib
@@ -118,6 +144,7 @@ def commands(G):
         ("SMRENAME", [C("SMRENAME,MC,MZ")]),
         ("SMRENAME of a synonym", [C("SMRENAME,MCSYN,M9")]),
         ("SMARANGE", [C("SMUPDATE,MA,3"), C("SMUPDATE,MB,3"), C("SMUPDATE,MC,1"), C("SMARANGE")]),
+        ("SMARANGE with sort field 1000, the highest", [C("SMUPDATE,MA,1000"), C("SMUPDATE,MB,999"), C("SMUPDATE,MC,1"), C("SMARANGE")]),
         ("a new name deleted (G9)", [C("SMRENAME,MC,MZ"), C("SMDELETE,MZ")]),
         ("a deleted name used again", [C("SMDELETE,MCSYN"), C("SMDELETE,MA"), C("SMADDMAC,MA"), *gen(0xA9)]),
         ("all of them", [C("SMRENAME,MC,MZ"), C("SMADDMAC,MC"), *gen(0xC9), C("SMDELETE,MA"), C("SMYNONYM,MZ,M3"),
