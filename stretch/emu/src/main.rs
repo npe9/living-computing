@@ -14,7 +14,7 @@
 //!   tapemarks: a tape mark ends a READ, and SPACE BLOCK (the manual; not the model)
 //!   arcused: the disk's arc register goes on after a READ inside an arc (MCP; not the model)
 //!   opsig HW CHANNEL [UNIT [NTH]] / tapeready MASK / reader I HEX
-//!   readerdeck PATH FIRST_N / refill HW NTH FIRST N / hopper PATH
+//!   readerdeck PATH FIRST_N / refill HW NTH FIRST N [quiet: no channel signal] / hopper PATH
 //!   key HW NTH NAME / type HW NTH HEX,HEX.. / setswitch HW NTH I HEX
 //!   tape I HEX / switch I HEX / neutral HEX
 //!   loadstate PATH / savestate PATH / savereel UNIT PATH
@@ -103,7 +103,7 @@ fn main() {
             "setswitch" => watch(dec(1), dec(2), Act::Switch((dec(3) as usize).min(2), hex(4))),
             "refill" => {
                 if dec(4) > 32 || dec(3) + dec(4) > m.deck.len() as u64 { bad(l, "is past the deck or the reader's 32 words"); }
-                watch(dec(1), dec(2), Act::Refill(dec(3) as usize, dec(4) as usize));
+                watch(dec(1), dec(2), Act::Refill(dec(3) as usize, dec(4) as usize, w.get(5) != Some(&"quiet")));
             }
             "readerdeck" => {
                 let (p, n) = path().rsplit_once(' ').unwrap_or_else(|| bad(l, ""));

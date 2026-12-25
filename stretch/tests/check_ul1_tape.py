@@ -34,8 +34,9 @@ punch: it is a second IBM program, besides MCP's loader, that reads its cards.
 
 The reader is on channel 36 in UL1 ($RDR) and on 32 in the model; diag_image's
 relocate() changes the two instructions.  SSIP's console, and bit 18 of its control
-words, as in check_ssip_run.py.  THE OPERATOR (OURS) refills the reader at LDR1 every
-second card, since the model's reader holds 32 words.
+words, as in check_ssip_run.py.  THE OPERATOR (OURS) refills the reader after
+every second card (at LDR2+2.0, the READ over), since the model's reader holds 32 words;
+no channel signal, as the real hopper would not have run out (gen_tb.py, `refills`).
 
 INJECTIONS (observed): at the end of this file.
 Passes on the functional emulator (../emu/with_emu.sh check_ul1_tape.py); not yet
@@ -128,8 +129,8 @@ def typed(log):
 
 def load_run(tmp, cards, checks, ul1, pc, **kw):
     deck = [w for c in cards for w in c]
-    ldr1 = ul1.symtab["LDR1"] // 32
-    refills = [(ldr1, k + 1, 15 * k, len(deck[15 * k:15 * k + 30])) for k in range(2, len(cards), 2)]
+    read = ul1.symtab["LDR2"] // 32 + 4              # L(BU,12,8),CARD: the card is in
+    refills = [(read, k, 15 * k, len(deck[15 * k:15 * k + 30]), False) for k in range(2, len(cards), 2)]
     with open(os.path.join(tmp, "blank.tape"), "wb") as fh:
         fh.write(bytes(8 * 32768))
     image = os.path.join(tmp, "ul1.hex")

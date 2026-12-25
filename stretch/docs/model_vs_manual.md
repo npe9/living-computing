@@ -495,7 +495,9 @@ gap of eight and one-half inches".
 **Model.** A reel is a row of words (`StretchTapeSource.bsv`, `StretchTypes.bsv` "THIS MODEL
 HAS NO RECORDS"). A READ goes on until its count is out, over the end of the block and over
 tape marks; 176 goes back one word; 076 gives EPGK; 056 leaves no room. The headers there say
-so: this is a known omission, not a mistake. The emulator is the same.
+so: this is a known omission, not a mistake. The emulator is the same, but for `--manual`,
+which has SPACE BLOCK and ends a READ at a tape mark; the stand-ins below are for the
+default, and `check_dcp_tape.py --manual` does not pass with them.
 
 **IBM's code needs it.** The Diagnostic Control Program reads every record with a count larger
 than any (60000 octal words, KA UA1 PDF p.138, 15242.0; 40000, p.44, 5637.0; 14000, p.139,
