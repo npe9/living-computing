@@ -43,8 +43,8 @@ ERRC, or an endless loop); C: the cards differ or the card file is not whole.
  16 DSKIO: the arc not located                          R
 
 MEASURED 2026-12-24, on the emulator (not yet run on the Bluespec model): the
-suite's run 3.9M instructions.  SELF: 13,599 cards of source, 13,595 units,
-296,590,248 instructions, 922 cards out (GO and LIM among them), each time.
+suite's run 3.9M instructions.  SELF: 13,589 cards of source, 13,585 units,
+296,252,652 instructions, 921 cards out (GO and LIM among them), each time.
 """
 import os
 import re

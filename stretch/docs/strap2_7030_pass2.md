@@ -68,14 +68,14 @@ Read in the ink 2026-12-24: pp.8-12, 89-91 (INTOUT, chart IO), 138 and 143
 
 `python3 check_strap2_7030_disk.py SELF`, on the emulator:
 
-1. The program, assembled by the host, assembles its own source (13,599 cards with
-   the test's driver, comment cards left out as in every deck). It punches 922
+1. The program, assembled by the host, assembles its own source (13,589 cards with
+   the test's driver, comment cards left out as in every deck). It punches 921
    cards, equal in every column to the host STRAP II's.
-2. Read back by the card format, those cards hold the 19,333 words of the program
+2. Read back by the card format, those cards hold the 19,326 words of the program
    that made them.
 3. The program loaded from its own cards assembles five sample decks to the host's
    cards, p.48's among them against IBM's printed code, and
-4. its own source again, to the same 922 cards.
+4. its own source again, to the same 921 cards.
 
 Self-hosting shows that the program is consistent with the host it was written
 from. It is not evidence about IBM's STRAP II. The loading is done by the test
@@ -222,8 +222,22 @@ Not written, and NOT halted on, because the binary cards do not show it: the
 listing, ERRPRT (messages are only recorded), SEM, REM and NUNDSY.
 
 **Next step**, in this order: the relocation pseudo-ops (PUNREL and the rest,
-against `strap2/punch.py`); then the listing (GNLOAD, NAMEIN, OPLIST, OEDIT, NUNDSY,
+against `strap2/punch.py`), whose parts are below; then the listing (GNLOAD, NAMEIN, OPLIST, OEDIT, NUNDSY,
 ERRPRT) against `strap2/listing.py` and p.48's printed page.
+
+**What relocation needs**, from reading the host (nothing of it is written here):
+- Pass 1: the symbol entries of COMBLOCK and SLCRCOM. The PUNREL bit is settled
+  by whether PUNREL comes before any statement that takes a location (p.33: the
+  counter then starts at 0, cell P2ORG).
+- VALUE: VOLC counts the lone `$` only. It has to add a symbol's own count: 1 for a
+  label, a SYN's by its expression, 0 for a DDI (`value.py` symbol_lc); and to
+  carry the common the counted symbol is in (Zstcom, Zstcon, p.185).
+- INSERT: for each field with a count of 1, the half word and the side (`pass2.py`
+  RELOC_AT); a count over 1 is message 123.
+- The punch: relocatable data and instruction cards, the ORIGIN card, the FORTRAN
+  program, common definition and branch cards (pp.183, 186-188). MCP's own loader
+  (`tests/run_loader_deck.sh rel`, `fortran`, `bss`) can then be given cards the
+  7030 STRAP II punched, where it now gets the host's.
 
 ## Measured, on the emulator, 2026-12-24
 
@@ -232,7 +246,7 @@ from, not with IBM. Only the p.48 row below has an oracle of IBM's.
 
 | command (from `stretch/tests`) | result |
 |---|---|
-| `python3 check_strap2_7030_join.py ALL` | the WHOLE program, cards in and binary cards out, against the host: 922 of 924 decks equal in every column of 5,813 cards, the units' error flags and the messages (64,665 units, 385M instructions, the most 13.3M). op_ad_indicators differs (it writes CMI0000; IBM prints CM0000I). `strap2_7030.strap` does not fit in core |
+| `python3 check_strap2_7030_join.py ALL` | the WHOLE program, cards in and binary cards out, against the host: 922 of 924 decks equal in every column of 7,657 cards, the units' error flags and the messages (64,665 units, 388M instructions, the most 13.3M). op_ad_indicators differs (it writes CMI0000; IBM prints CM0000I). `strap2_7030.strap` does not fit in core |
 | `python3 check_strap2_7030_join.py DISK=3 ALL` | the same with the input, the units and the cards on the disk, three arcs a buffer: 923 of 924 decks equal, `strap2_7030.strap` among them (74,623 units, 8,341 cards with the control cards, 554M instructions); op_ad_indicators as above |
 | `../emu/with_emu.sh check_strap2_7030_disk.py` | 467 cards on the disk, 467 units in 5 buffers, 93 cards; 3.9M instructions |
 | `../emu/with_emu.sh check_strap2_7030_join.py` | C22-6678-1 p.48: IBM's 60 printed rows of machine code, read off the cards the 7030 punched, and nine symbols; 335,157 instructions |
