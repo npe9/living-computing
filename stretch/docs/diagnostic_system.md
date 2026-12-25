@@ -9,6 +9,7 @@ are on the functional emulator (`emu/`); none has been made on the Bluespec mode
 | program | source | deck | rows checked | state |
 |---|---|---|---|---|
 | SSIP, JA UA1 | `ja_ua1_ssip.pdf` PDF pp.9-52 | `decks/ssip.strap` | 1,318, 0 differ | runs JB AF1C routines |
+| Loader and tape write, KA UL1 | `ka_ul1_load_and_tape_write_util.pdf` PDF pp.7-18 | `decks/ul1.strap` | 432, 0 differ | loads a punched deck, writes an IPL tape that runs |
 
 How the pages were read: rendered at 200 dpi (scans are 400), the text rows cut
 out of the double-spaced page, deskewed and stacked, two pages a picture, and read
@@ -65,3 +66,36 @@ SSW; the code (DPET is stored only at 1605.40) gives the last ERROR's.
 
 The I-Box and floating-point decks still carry their stand-ins for SSIP (SSW
 returns, SERS halts), which is right for them: each is one block.
+
+## 2. KA UL1, loader and tape write
+
+A PUNFUL deck of 319 words that goes in front of a deck punched by STRAP, is read by
+INITIAL PROGRAM LOAD from the card reader, and loads the deck behind it (PDF p.1).
+It reads origin, flow and branch cards with their sequence numbers and check sums,
+and C (correction), P (patch), T (sequence break) and N cards. With maintenance
+switch 37 on it writes what it has loaded on tape as one IPL record.
+
+`tests/check_ul1_tape.py` does all of that with a deck of 158 cards: SSIP and
+JB AF1C F200-F202, assembled and punched by the project's STRAP II. UL1 accepts
+every card, so a second IBM program agrees with that punch about the card's layout
+(the first is MCP's loader). It writes 8,725 words, unloads the tape and starts the
+program, which types "F200". Then the reel is IPLed on a new machine and the
+diagnostic runs from it to its end:
+
+    cd stretch/emu; ./with_emu.sh check_ul1_tape.py
+
+Not exercised: C, P, T and N cards, skip and zero, the clearing of storage.
+
+* **UL1 loses the first card's words from the tape** unless some card leaves its
+  location counter at the program's first word. It takes the lowest location after
+  each card (UPDMIC, 420.0), not before. The run shows it: the tape begins at 1313,
+  not 1300. The check puts an origin card with no data in front (OURS). Whether
+  IBM's punch put one out for the first SLC is not known.
+* The record's control word counts itself, so an IPL asks for one word more than
+  follows it, with the multiple flag on. The model has no record gaps and reads on;
+  how a machine finished that IPL is OPEN.
+* IPL is only from the tape channel in the model, so UL1 is put in storage as its own
+  IPL would leave it (OURS). Its reader, `$RDR`, is channel 36; the model's is 32.
+* UL1 clears words 0-31, the switches among them, and then reads the switches. That
+  is right on a machine whose word 4 is the panel's keys; in the model a program
+  store leaves word 4 zero, so the run sets switch 32 (do not clear).

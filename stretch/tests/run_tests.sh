@@ -10617,6 +10617,15 @@ run "SSIP runs JB AF1C F200-F202 and types its messages" python3 check_ssip_run.
 # Run on the functional emulator only as of 2026-12-25.
 # INJECTION RECORD: the test's end.
 rm -f "$BSV_DIR"/StretchSsipRunTb.bsv
+run "KA UL1, the loader and tape write utility, whole listing (encoding)" python3 verify_ul1_listing.py
+# IBM's own card loader for the diagnostics, 432 rows, 0 differing.
+run "KA UL1 loads a punched deck, writes an IPL tape; the tape is IPLed" python3 check_ul1_tape.py
+# decks/ul1.strap reads 158 cards of SSIP and JB AF1C F200-F202 as STRAP II's
+# absolute punch makes them, writes 8,725 words, and INITIAL PROGRAM LOAD from that
+# reel runs the program again.  About 80,000 instructions a run, four runs.
+# One FINDING line is expected.  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
+rm -f "$BSV_DIR"/StretchUl1TapeTb.bsv
 run "SSIP SIP16/SIP17 reset blocks (ja_ua1_ssip, encoding)" python3 verify_ssip_sip17_listing.py
 # FIRST TRANSCRIPTION FROM ja_ua1_ssip, the System Test Program's
 # supervisor.  Its listing is PDF pp.7-52, 1-up fanfold with NO printed

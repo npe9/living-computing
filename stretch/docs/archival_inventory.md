@@ -1800,8 +1800,9 @@ says emulator.
 | JB AX5B I-Box 5 | 116 | 1258, 1262, 1268, 1274; 1260 TESTs 1-4, 6-8 and its subroutines, constants and indicator blocks. TESTs 3 and 4 (pp.24-37) new 2026-12-24, run on the emulator only | 1260 TEST 5 (pp.38-40) and the interrupt and priority tests with their tables (pp.45-60): octal 015236-022061 but for I6071, I6082-I6087; 024021-024135; 024220-024317 |
 | JA BB6B, BM6A, BP6A memory | 20, 11, 6 | whole | none |
 | JA UA1 SSIP | 52 | whole: pp.9-52, 1,318 machine-code rows (`decks/ssip.strap`, 2026-12-25), run on the emulator only: `docs/diagnostic_system.md` | none (pp.7-8 are the PRINID title and a separate 3-line deck, PXNID) |
+| KA UL1 loader | 18 | whole: pp.7-18, 432 rows (`decks/ul1.strap`, 2026-12-25), run on the emulator only | none |
 | KA UA1 DCP | 154 | pp.129-130 (the compool, addresses only) | pp.19-128, 131-152 |
-| JA UC1A, KA UL1, KA EX1, KA EX1B | 21, 18, 78, 66 | none in decks/ (the BX-0 pair is read in `bx0_exchange_decks.md`) | all |
+| JA UC1A, KA EX1, KA EX1B | 21, 78, 66 | none in decks/ (the BX-0 pair is read in `bx0_exchange_decks.md`) | all |
 
 Three JB AF1C routines are IBM's own answer where the model is wrong: F202G7
 (KR turns AH off when the accumulator is low), F204A9 (M+ of two operands with
@@ -1829,7 +1830,7 @@ every indicator on by its own cause and interrupts on it.
 | `ja_uc1a_maintenance_tape.pdf` | Maintenance-tape builder | Source | needs full tape/channel I/O |
 | `ka_ua1_diagnostic_ctl_pgm.pdf` (154pp) | Diagnostic Control Program (DCP), control section F1, pp.19-152 an unbroken STRAP listing | Source | RUN (partial): `dcp_maintenance_compool` (SYN symbol table pp.129-130, verified vs the printed address column); Memory Compare/Panel Dump need CTL/LOC + H-routines + print macros |
 | `ka_ex1_bx-0.pdf`, `ka_ex1b_bx-0.pdf` | BX-0 (exchange/box) test | Source | needs the exchange as a real bus requester |
-| `ka_ul1_load_and_tape_write_util.pdf` | Loader / tape-write utility | Source | needs tape I/O |
+| `ka_ul1_load_and_tape_write_util.pdf` (18pp) | Loader and tape-write utility, KA UL1 | Source | RUN (emulator): WHOLE, 2026-12-25, `../decks/ul1.strap`, bit-exact vs `../tests/verify_ul1_listing.py`; loads a deck and makes an IPL tape in `../tests/check_ul1_tape.py` |
 
 ## Master Control Program (`mcp/`) -- the operating system
 
