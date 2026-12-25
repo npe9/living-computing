@@ -1,0 +1,570 @@
+! fortran4_7030_lib.smac -- the part of the 7030 FORTRAN IV compiler that stays
+! in core under every phase: storage, atoms, lists, and the text between phases.
+!
+! >>> A RECONSTRUCTION, 2026-12, after strap/fortran4 (the host-side executable
+! >>> specification) and its sources: C22-6751 (May 1963, the language) and
+! >>> C22-6729 p.7 Fig. 1 (the phases).  Not IBM's code; none is known to
+! >>> survive.  docs/fortran4_7030.md has every convention. <<<
+!
+! SMAC I source: strap/smac.py or decks/smac7030_shell.strap turns it into STRAP
+! II with the generators of fortran4_7030_macros.smac.  A phase's own cards follow
+! these in one assembly; these words come out the same under every phase, so
+! that a phase is an overlay from PHORG up.
+!
+! REGISTERS: the macros' header.  A small integer n is the value n.0.
+!
+! AN ATOM: 0.0 its own address (so that LV of an atom's tag gives the atom);
+!   0.32 the hash chain; 1.0 its length in bits (.8 a character), flag bit 25
+!   on if the text must be quoted (sx.py); 1.32, 2.0, 2.32 a phase's own; 3.0 on
+!   its characters, IQS.  The same text is the same atom.
+! A LIST: 0.0 the number of items; then an item to a half-word: E0 E1 E2 ...
+!   Lists lie at HEAP and above, atoms below.  NIL is the empty list.
+! A TEXT RECORD (docs: the same characters as sx.py's line): 0.0 its length in
+!   bits, 0.32 the words to the next record; then the characters.  A length of
+!   zero ends the file.
+!
+! THE FAILURES.  Each halts at HALTE with its code in ERRC and the card in ERCARD.
+! 1 to 199 are source errors, common.py's CompileError in the host (the list is
+! in docs/fortran4_7030.md); from 200 on, limits of this program:
+!   201 no room for another record    202 no room for atoms   203 no room for lists
+!   204 a character that is not IQS's or not expected in the text between phases
+!   205 a record's parentheses        206 an integer over 131071 where one is held
+!       in an index register          207 a macro or a class this phase does not know
+!   208 the stack
+!
+E0      SYN, 0.32
+E1      SYN, 1.0
+E2      SYN, 1.32
+E3      SYN, 2.0
+E4      SYN, 2.32
+E5      SYN, 3.0
+E6      SYN, 3.32
+E7      SYN, 4.0
+AL      SYN, 1.0
+AP      SYN, 1.32
+AV      SYN, 2.0
+AW      SYN, 2.32
+AT      SYN, 3.0
+! the characters, IQS (strap/charsets.py), as values
+CHLP    SYN, (8)45.0
+CHRP    SYN, (8)47.0
+CHST    SYN, (8)44.0
+CHPL    SYN, (8)41.0
+CHMI    SYN, (8)166.0
+CHSL    SYN, (8)46.0
+CHCM    SYN, (8)50.0
+CHEV    SYN, (8)43.0
+CHPT    SYN, (8)164.0
+CHUO    SYN, (8)53.0
+CHZERO  SYN, (8)140.0
+CHA     SYN, (8)55.0
+CHC     SYN, (8)61.0
+CHE     SYN, (8)65.0
+CHH     SYN, (8)73.0
+!
+! STORAGE (words).  The model has 98,304; the last 2,000 are not used.
+PHORG   SYN, (8)4000.0
+STACKB  SYN, 14000.0
+STACKE  SYN, 15990.0
+BSTKB   SYN, 16000.0
+BUCK    SYN, 18000.0
+ATOMS   SYN, 18300.0
+HEAP    SYN, 32000.0
+NIL     SYN, HEAP
+HEAPE   SYN, 45000.0
+TEXTA   SYN, 45000.0
+TEXTB   SYN, 70000.0
+TEXTE   SYN, 95900.0
+!
+        SLC, (8)2000.0
+START   B, INIT
+        CNOP
+! ======== cells the harness or the control section sets or reads
+ERRC    MCELL
+ERCARD  MCELL
+DONE    MCELL
+INFILE  XW, TEXTA, 0, 0
+OUTFIL  XW, TEXTB, 0, 0
+OUTLIM  XW, TEXTE, 0, 0
+UNITNM  MCELL
+!
+HP      MCELL
+HBASE   MCELL
+APTR    MCELL
+RP      MCELL
+OP      MCELL
+RECA    MCELL
+BSP     MCELL
+BMK     MCELL
+!
+ERROR   SV, $3, ERRC
+HALTE   BEW, $
+!
+! ======== the start: a phase's atoms are linked, then the phase runs
+INIT    LVI, $13, STACKB
+        MSET, BSP, BSTKB
+        MSET, BMK, 0
+        MSET, NIL, 0
+        MSET, HP, HEAP+1.0
+        MSET, HBASE, HEAP+1.0
+        MSET, APTR, ATOMS
+        MMOV, INFILE, RP
+        MMOV, OUTFIL, OP
+        LVI, $7, BUCK
+        LCI, $7, 256
+INI1    L(BU,64), ZERO
+        ST(BU,64), 0($7)
+        V+I, $7, 1.0
+        CB, $7, INI1
+        LVI, $7, ATOMB
+INI2    MINL, $7, ATOME, INI9
+        LV, $8, C8
+        LVI, $9, 3.0
+        V+, $9, $X7
+        LCI, $9, 15
+        V+, $9, C8
+INI3    L(BU,8), 0($9)
+        KI(BU,8), 0
+        BAE, INI4
+        V+, $8, C8
+        V+, $9, C8
+        CB, $9, INI3
+INI4    SV, $8, AL($7)
+        MCALL, NEEDS, $X7
+        L(BU,64), AT($7)
+        ST(BU,64), HW
+        MCALL, HASH
+        LV, $2, BUCK($1)
+        SV, $2, 0.32($7)
+        SV, $7, BUCK($1)
+        V+I, $7, 5.0
+        B, INI2
+INI9    MCALL, PHASE
+        MSET, DONE, 1.0
+        BEW, $
+!
+! HASH: the characters in HW to a bucket's place in $1.  CHOSEN.
+HASH    L(BU,24), HW
+        +(BU,24), HW+.24, 3
+        +(BU,16), HW+.48, 5
+        ST(BU,32), HW2
+        L(BU,8), HW2
+        +(BU,8), HW2+.8, 1
+        +(BU,8), HW2+.16, 2
+        +(BU,8), HW2+.24
+        ST(BU,8), HW3+.10
+        LV, $1, HW3
+        B, 0($15)
+        CNOP
+HW      MCELL
+HW2     MCELL
+HW3     MCELL
+ZERO    MCELL
+C8      XW, .8, 0, 0
+C48     XW, .48, 0, 0
+C64     XW, 1.0, 0, 0
+!
+! the end of a procedure: X7-X15 back from the stack
+RETRN   V-I, $13, 9.0
+        TI, 9, 0($13), $X7
+        B, 0($15)
+!
+! a leaf's return, for the branches on a bit, whose second address takes no
+! index register but 0 and 1
+RET15   B, 0($15)
+!
+! ======== lists of unknown length, on a stack of their own
+BLBEG   LV, $1, BSP
+        LV, $2, BMK
+        SV, $2, 0($1)
+        SV, $1, BMK
+        V+I, $1, .32
+        SV, $1, BSP
+        B, 0($15)
+BLPSH   LV, $1, BSP
+        SV, $2, 0($1)
+        V+I, $1, .32
+        SV, $1, BSP
+        B, 0($15)
+! the items since the last BLBEG become a list
+BLEND   LV, $4, BMK
+        LV, $5, BSP
+        SV, $4, BSP
+        LV, $1, 0($4)
+        SV, $1, BMK
+        MSUB, $5, $X4
+        V-I, $5, .32
+        LV, $3, HP
+        LV, $1, $X5
+        V+, $1, $X5
+        SV, $1, 0($3)
+        LC, $5, 0($3)
+        LV, $6, $X3
+BLE1    V+I, $6, .32
+        KCI, $5, 0
+        BXE, BLE2
+        V+I, $4, .32
+        LV, $1, 0($4)
+        SV, $1, 0($6)
+        C-I, $5, 1
+        B, BLE1
+BLE2    SV, $6, HP
+        KVI, $6, HEAPE-100.0
+        BZXL, NOHEAP
+        B, 0($15)
+NOHEAP  MERR, 203
+!
+! ======== text to atoms
+! TXBEG; then TXCHR ($3 a character), TXATM ($3 an atom), TXINT ($3 an integer);
+! TXEND gives the atom.  Leaves: they keep $7 up.
+TXBEG   LVI, $1, TXBUF
+        SV, $1, TXP
+        B, 0($15)
+TXCHR   SV, $3, TXC
+        LV, $1, TXP
+        L(BU,8), TXC+.10
+        ST(BU,8)(V+I), .8($1)
+        SV, $1, TXP
+        B, 0($15)
+TXATM   LV, $1, TXP
+        LV, $2, AL($3)
+        V+, $2, TXP
+        SV, $2, TXP
+        V+I, $3, AT
+TXA1    L(BU,64), 0($3)
+        ST(BU,64), 0($1)
+        V+I, $3, 1.0
+        V+I, $1, 1.0
+        KV, $1, TXP
+        BXL, TXA1
+        B, 0($15)
+TXINT   KVI, $3, 0
+        BZXL, TXI0
+        LV, $1, TXP
+        LI(BU,8), (8)166
+        ST(BU,8)(V+I), .8($1)
+        SV, $1, TXP
+        SV, $3, TXC
+        LI(BU,1), 0
+        ST(BU,1), TXC+.24
+        LV, $3, TXC
+TXI0    LVI, $4, TXTEN
+        LCI, $4, 6
+        LVI, $5, 0
+TXI1    LVI, $6, (8)60.0
+        KV, $3, 0($4)
+        BXL, TXI3
+TXI2    MSUB, $3, 0($4)
+        V+I, $6, 1.0
+        KV, $3, 0($4)
+        BZXL, TXI2
+        LVI, $5, 1.0
+TXI3    KVI, $5, 0
+        BZXE, TXI4
+        KCI, $4, 1
+        BZXE, TXI5
+TXI4    SV, $6, TXC
+        LI(BU,8), 0
+        ST(BU,8), TXD
+        L(BU,7), TXC+.11
+        ST(BU,7), TXD
+        LV, $1, TXP
+        L(BU,8), TXD
+        ST(BU,8)(V+I), .8($1)
+        SV, $1, TXP
+TXI5    V+I, $4, 1.0
+        CB, $4, TXI1
+        B, 0($15)
+        CNOP
+TXTEN   XW, 100000.0, 0, 0
+        XW, 10000.0, 0, 0
+        XW, 1000.0, 0, 0
+        XW, 100.0, 0, 0
+        XW, 10.0, 0, 0
+        XW, 1.0, 0, 0
+TXP     MCELL
+TXC     MCELL
+TXD     MCELL
+TXD1    MCELL
+TXLEN   MCELL
+TXBUF   DR(BU,64), 200
+! the atom of the text; made if there is none.  Uses $1-$5.
+TXEND   LV, $1, TXP
+        L(BU,64), ZERO
+        ST(BU,64), 0($1)
+        V-I, $1, TXBUF
+        SV, $1, TXLEN
+        SV, $15, TXLK
+        L(BU,64), TXBUF
+        ST(BU,64), HW
+        SIC, $15
+        B, HASH
+        LVI, $5, BUCK
+        V+, $5, $X1
+        LV, $3, 0($5)
+TXE1    KVI, $3, 0
+        BXE, TXE5
+        L(BU,64), AT($3)
+        K(BU,64), TXBUF
+        BZAE, TXE4
+        LV, $4, AL($3)
+        KV, $4, TXLEN
+        BZXE, TXE4
+        KVI, $4, 1.0
+        BXL, TXE9
+        LVI, $1, TXBUF
+        V+, $4, $X3
+        LV, $2, $X3
+TXE3    V+I, $2, 1.0
+        V+I, $1, 1.0
+        KV, $2, $X4
+        BZXL, TXE9
+        L(BU,64), AT($2)
+        K(BU,64), 0($1)
+        BAE, TXE3
+TXE4    LV, $3, .32($3)
+        B, TXE1
+TXE9    LV, $15, TXLK
+        B, 0($15)
+! a new one
+TXE5    LV, $3, APTR
+        L(BU,64), ZERO
+        ST(BU,64), 0($3)
+        ST(BU,64), 1.0($3)
+        ST(BU,64), 2.0($3)
+        SV, $3, 0($3)
+        LV, $4, 0($5)
+        SV, $4, .32($3)
+        SV, $3, 0($5)
+        LV, $4, TXLEN
+        SV, $4, 1.0($3)
+        LVI, $1, TXBUF
+        LV, $2, $X3
+        V+I, $2, AT
+TXE6    L(BU,64), 0($1)
+        ST(BU,64), 0($2)
+        V+I, $1, 1.0
+        V+I, $2, 1.0
+        KV, $1, TXP
+        BXL, TXE6
+        SV, $2, APTR
+        KVI, $2, HEAP-100.0
+        BXL, TXE7
+        MERR, 202
+TXE7    LV, $15, TXLK
+! NEEDS: does the atom $3 need quotes (sx.py: a blank, a parenthesis, or nothing)?
+NEEDS   LV, $1, $X3
+        V+I, $1, AT
+        LV, $2, $X1
+        V+, $2, AL($3)
+        KV, $1, $X2
+        BXE, NEED2
+NEED1   L(BU,8), 0($1)
+        KI(BU,8), 0
+        BAE, NEED2
+        KI(BU,8), (8)45
+        BAE, NEED2
+        KI(BU,8), (8)47
+        BAE, NEED2
+        V+, $1, C8
+        KV, $1, $X2
+        BXL, NEED1
+        B, 0($15)
+NEED2   LI(BU,1), 1
+        ST(BU,1), 1.25($3)
+        B, 0($15)
+        CNOP
+TXLK    MCELL
+!
+! ATINT: the integer that the atom $3 writes, in $3 (code 206 past 131071)
+ATINT   LV, $1, $X3
+        V+I, $1, AT
+        LV, $2, $X1
+        V+, $2, AL($3)
+        SV, $2, TXLEN
+        LVI, $3, 0
+        LVI, $4, 0
+        L(BU,8), 0($1)
+        KI(BU,8), (8)166
+        BZAE, ATI1
+        LVI, $4, 1.0
+        V+, $1, C8
+ATI1    KVI, $3, 131072.0
+        BZXL, ATI9
+        KV, $1, TXLEN
+        BZXL, ATI2
+        LV, $2, $X3
+        V+, $3, $X3
+        V+, $3, $X3
+        V+, $3, $X2
+        V+, $3, $X2
+        V+, $3, $X2
+        V+, $3, $X2
+        V+, $3, $X2
+        V+, $3, $X2
+        L(BU,4), .3($1)
+        ST(BU,4), TXD1+.14
+        V+, $3, TXD1
+        V+, $1, C8
+        B, ATI1
+ATI2    KVI, $4, 0
+        BXE, RET15
+        SV, $3, TXC
+        LI(BU,1), 1
+        ST(BU,1), TXC+.24
+        LV, $3, TXC
+        LI(BU,1), 0
+        ST(BU,1), TXC+.24
+        B, 0($15)
+ATI9    MERR, 206
+!
+! INTAT: the atom of the integer $3
+INTAT   SV, $15, TXLK2
+        MCALL, TXBEG
+        MCALL, TXINT, $X3
+        MCALL, TXEND
+        LV, $15, TXLK2
+        B, 0($15)
+        CNOP
+TXLK2   MCELL
+!
+! ======== the text between the phases
+! RDREC: the next record of the input as a list, 0 at the end
+RDREC   MPROC
+        LV, $7, RP
+        LV, $8, 0($7)
+        MIN, $8, 0, RDR1
+        MRET, ZERO
+RDR1    LV, $1, $X7
+        V+, $1, .32($7)
+        SV, $1, RP
+        V+I, $7, 1.0
+        V+, $8, $X7
+        MBEG
+RDR2    MBNL, $7, $X8, RDR8
+        L(BU,8), 0($7)
+        KI(BU,8), 0
+        BZAE, RDR3
+        V+, $7, C8
+        B, RDR2
+RDR3    KI(BU,8), (8)45
+        BZAE, RDR4
+        MBEG
+        V+, $7, C8
+        B, RDR2
+RDR4    KI(BU,8), (8)47
+        BZAE, RDR5
+        MEND
+        MPUSH, $X3
+        V+, $7, C8
+        B, RDR2
+RDR5    LVI, $9, TXBUF
+        KI(BU,8), (8)53
+        BAE, RDR7
+RDR6    ST(BU,8)(V+I), .8($9)
+        V+, $7, C8
+        KV, $7, $X8
+        BZXL, RD61
+        L(BU,8), 0($7)
+        KI(BU,8), 0
+        BAE, RD61
+        KI(BU,8), (8)45
+        BAE, RD61
+        KI(BU,8), (8)47
+        BZAE, RDR6
+RD61    SV, $9, TXP
+        MCALL, TXEND
+        MPUSH, $X3
+        B, RDR2
+RDR7    V+, $7, C8
+        L(BU,8), 0($7)
+        KI(BU,8), (8)53
+        BAE, RD71
+        ST(BU,8)(V+I), .8($9)
+        MBL, $7, $X8, RDR7
+        MERR, 205
+RD71    V+, $7, C8
+        B, RD61
+RDR8    MEND
+        MRET, E0($3)
+!
+! PUTREC: the list or atom $3 as a record of the output
+PUTREC  MPROC
+        LV, $7, $X3
+        LV, $1, OP
+        SV, $1, RECA
+        V+I, $1, 1.0
+        SV, $1, OP
+        MCALL, PUTX, $X7
+        SIC, $15
+        B, PUTEND
+        MRET
+! the record that starts at RECA ends at OP
+PUTEND  LV, $4, OP
+        L(BU,64), ZERO
+        ST(BU,64), 0($4)
+        LV, $5, RECA
+        MSUB, $4, $X5
+        V-I, $4, 1.0
+        SV, $4, 0($5)
+        V+, $4, C127
+        SV, $4, TXC
+        LI(BU,8), 0
+        ST(BU,8), TXC+.18
+        LV, $4, TXC
+        SV, $4, .32($5)
+        V+, $4, $X5
+        SV, $4, OP
+        L(BU,64), ZERO
+        ST(BU,64), 0($4)
+        KV, $4, OUTLIM
+        BXL, RET15
+        MERR, 201
+        CNOP
+C127    XW, 1.63, 0, 0
+! PUTX: the text of $3 at OP
+PUTX    MATM, $3, PUTATM
+        MPROC
+        LV, $7, $X3
+        LI(BU,8), (8)45
+        SIC, $15
+        B, PUTC
+        MITER, $8, $X7, 0, PUTX3
+        B, PUTX2
+PUTX1   LI(BU,8), 0
+        SIC, $15
+        B, PUTC
+PUTX2   MCALL, PUTX, 0($8)
+        MNEXT, $8, PUTX1
+PUTX3   LI(BU,8), (8)47
+        SIC, $15
+        B, PUTC
+        MRET
+PUTC    LV, $1, OP
+        ST(BU,8)(V+I), .8($1)
+        SV, $1, OP
+        B, 0($15)
+PUTATM  LV, $1, OP
+        LV, $2, AL($3)
+        BZB, 1.25($3), PUTA0
+        LI(BU,8), (8)53
+        ST(BU,8)(V+I), .8($1)
+PUTA0   V+, $2, $X1
+        SV, $2, OP
+        LV, $4, $X3
+PUTA1   L(BU,64), AT($4)
+        ST(BU,64), 0($1)
+        V+I, $4, 1.0
+        V+I, $1, 1.0
+        KV, $1, OP
+        BXL, PUTA1
+        BZB, 1.25($3), RET15
+        LV, $1, OP
+        LI(BU,8), (8)53
+        ST(BU,8)(V+I), .8($1)
+        SV, $1, OP
+        B, 0($15)
+!
+! ======== the end of the part that stays
+LIBEND  SYN, $
+        SLC, PHORG

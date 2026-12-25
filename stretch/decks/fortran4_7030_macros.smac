@@ -1,0 +1,703 @@
+! fortran4_7030_macros.smac -- SMAC I generators of our own, in J28-6128's
+! Generator Language, for writing the 7030 FORTRAN IV compiler.
+!
+! >>> A RECONSTRUCTION, 2026-12.  Not IBM's code; none is known to survive.
+! >>> That IBM's compilers were written with SMAC is C22-6729's and
+! >>> C22-6728-1's; every macro here is CHOSEN (docs/fortran4_7030.md). <<<
+!
+! "=OPS" heads each generator (strap/smac.py C1).  An operand x is a half-word
+! in storage, or an index register written $n: LV takes either.  $1 and $2 are
+! the macros' own; $3-$6 pass arguments, $3 returns the result; $7-$12 and
+! $14 are a procedure's own (MPROC saves them); $13 is the stack, $15 the link.
+!
+! A small integer n in a register is the value n.0, so an index immediate holds it.
+! tag MPROC: a procedure; X7-X15 go to the stack
+=MPROC
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     TI, 9, $X7, 0($13)
+         V+I, $13, 9.0
+         MEGEN
+! MRET[,x]: back to the caller, x in $3
+=MRET
+         MBGEN
+         MOUTF,SK0,0,SK1,1
+         MEXIT
+ SK0     MBSKL
+ /2/     B, RETRN
+ SK1     MBSKL
+ /2/     LV, $3, /4/
+         B, RETRN
+         MEGEN
+! MCALL,f[,a,b,c,d]: a in $3, b in $4 ...; b may not use $3
+=MCALL
+         MBGEN
+         MOUTF,SK1,1,SK2,2,SK3,3,SK4,4,SK5,5
+         MEXIT
+ SK1     MBSKL
+ /2/     SIC, $15
+         B, /4/
+ SK2     MBSKL
+ /2/     LV, $3, /5/
+         SIC, $15
+         B, /4/
+ SK3     MBSKL
+ /2/     LV, $3, /5/
+         LV, $4, /6/
+         SIC, $15
+         B, /4/
+ SK4     MBSKL
+ /2/     LV, $3, /5/
+         LV, $4, /6/
+         LV, $5, /7/
+         SIC, $15
+         B, /4/
+ SK5     MBSKL
+ /2/     LV, $3, /5/
+         LV, $4, /6/
+         LV, $5, /7/
+         LV, $6, /8/
+         SIC, $15
+         B, /4/
+         MEGEN
+! MLIST,r,a,b,...: r = the new list (a b ...), one to eight items
+=MLIST
+         MBGEN
+         MOUTF,SK2,2,SK3,3,SK4,4,SK5,5,SK6,6,SK7,7,SK8,8,SK9,9
+         MEXIT
+ SK2     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 1.0
+         SV, $2, 0($1)
+         LV, $2, /5/
+         SV, $2, 0.32($1)
+         V+I, $1, 1.0
+         SV, $1, HP
+         V-I, $1, 1.0
+         LV, /4/, $X1
+ SK3     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 2.0
+         SV, $2, 0($1)
+         LV, $2, /5/
+         SV, $2, 0.32($1)
+         LV, $2, /6/
+         SV, $2, 1.0($1)
+         V+I, $1, 1.32
+         SV, $1, HP
+         V-I, $1, 1.32
+         LV, /4/, $X1
+ SK4     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 3.0
+         SV, $2, 0($1)
+         LV, $2, /5/
+         SV, $2, 0.32($1)
+         LV, $2, /6/
+         SV, $2, 1.0($1)
+         LV, $2, /7/
+         SV, $2, 1.32($1)
+         V+I, $1, 2.0
+         SV, $1, HP
+         V-I, $1, 2.0
+         LV, /4/, $X1
+ SK5     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 4.0
+         SV, $2, 0($1)
+         LV, $2, /5/
+         SV, $2, 0.32($1)
+         LV, $2, /6/
+         SV, $2, 1.0($1)
+         LV, $2, /7/
+         SV, $2, 1.32($1)
+         LV, $2, /8/
+         SV, $2, 2.0($1)
+         V+I, $1, 2.32
+         SV, $1, HP
+         V-I, $1, 2.32
+         LV, /4/, $X1
+ SK6     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 5.0
+         SV, $2, 0($1)
+         LV, $2, /5/
+         SV, $2, 0.32($1)
+         LV, $2, /6/
+         SV, $2, 1.0($1)
+         LV, $2, /7/
+         SV, $2, 1.32($1)
+         LV, $2, /8/
+         SV, $2, 2.0($1)
+         LV, $2, /9/
+         SV, $2, 2.32($1)
+         V+I, $1, 3.0
+         SV, $1, HP
+         V-I, $1, 3.0
+         LV, /4/, $X1
+ SK7     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 6.0
+         SV, $2, 0($1)
+         LV, $2, /5/
+         SV, $2, 0.32($1)
+         LV, $2, /6/
+         SV, $2, 1.0($1)
+         LV, $2, /7/
+         SV, $2, 1.32($1)
+         LV, $2, /8/
+         SV, $2, 2.0($1)
+         LV, $2, /9/
+         SV, $2, 2.32($1)
+         LV, $2, /10/
+         SV, $2, 3.0($1)
+         V+I, $1, 3.32
+         SV, $1, HP
+         V-I, $1, 3.32
+         LV, /4/, $X1
+ SK8     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 7.0
+         SV, $2, 0($1)
+         LV, $2, /5/
+         SV, $2, 0.32($1)
+         LV, $2, /6/
+         SV, $2, 1.0($1)
+         LV, $2, /7/
+         SV, $2, 1.32($1)
+         LV, $2, /8/
+         SV, $2, 2.0($1)
+         LV, $2, /9/
+         SV, $2, 2.32($1)
+         LV, $2, /10/
+         SV, $2, 3.0($1)
+         LV, $2, /11/
+         SV, $2, 3.32($1)
+         V+I, $1, 4.0
+         SV, $1, HP
+         V-I, $1, 4.0
+         LV, /4/, $X1
+ SK9     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 8.0
+         SV, $2, 0($1)
+         LV, $2, /5/
+         SV, $2, 0.32($1)
+         LV, $2, /6/
+         SV, $2, 1.0($1)
+         LV, $2, /7/
+         SV, $2, 1.32($1)
+         LV, $2, /8/
+         SV, $2, 2.0($1)
+         LV, $2, /9/
+         SV, $2, 2.32($1)
+         LV, $2, /10/
+         SV, $2, 3.0($1)
+         LV, $2, /11/
+         SV, $2, 3.32($1)
+         LV, $2, /12/
+         SV, $2, 4.0($1)
+         V+I, $1, 4.32
+         SV, $1, HP
+         V-I, $1, 4.32
+         LV, /4/, $X1
+         MEGEN
+! MEMIT,a,b,...: put the record (a b ...) out
+=MEMIT
+         MBGEN
+         MOUTF,SK1,1,SK2,2,SK3,3,SK4,4,SK5,5,SK6,6,SK7,7,SK8,8
+         MEXIT
+ SK1     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 1.0
+         SV, $2, 0($1)
+         LV, $2, /4/
+         SV, $2, 0.32($1)
+         V+I, $1, 1.0
+         SV, $1, HP
+         V-I, $1, 1.0
+         LV, $3, $X1
+         SIC, $15
+         B, PUTREC
+ SK2     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 2.0
+         SV, $2, 0($1)
+         LV, $2, /4/
+         SV, $2, 0.32($1)
+         LV, $2, /5/
+         SV, $2, 1.0($1)
+         V+I, $1, 1.32
+         SV, $1, HP
+         V-I, $1, 1.32
+         LV, $3, $X1
+         SIC, $15
+         B, PUTREC
+ SK3     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 3.0
+         SV, $2, 0($1)
+         LV, $2, /4/
+         SV, $2, 0.32($1)
+         LV, $2, /5/
+         SV, $2, 1.0($1)
+         LV, $2, /6/
+         SV, $2, 1.32($1)
+         V+I, $1, 2.0
+         SV, $1, HP
+         V-I, $1, 2.0
+         LV, $3, $X1
+         SIC, $15
+         B, PUTREC
+ SK4     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 4.0
+         SV, $2, 0($1)
+         LV, $2, /4/
+         SV, $2, 0.32($1)
+         LV, $2, /5/
+         SV, $2, 1.0($1)
+         LV, $2, /6/
+         SV, $2, 1.32($1)
+         LV, $2, /7/
+         SV, $2, 2.0($1)
+         V+I, $1, 2.32
+         SV, $1, HP
+         V-I, $1, 2.32
+         LV, $3, $X1
+         SIC, $15
+         B, PUTREC
+ SK5     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 5.0
+         SV, $2, 0($1)
+         LV, $2, /4/
+         SV, $2, 0.32($1)
+         LV, $2, /5/
+         SV, $2, 1.0($1)
+         LV, $2, /6/
+         SV, $2, 1.32($1)
+         LV, $2, /7/
+         SV, $2, 2.0($1)
+         LV, $2, /8/
+         SV, $2, 2.32($1)
+         V+I, $1, 3.0
+         SV, $1, HP
+         V-I, $1, 3.0
+         LV, $3, $X1
+         SIC, $15
+         B, PUTREC
+ SK6     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 6.0
+         SV, $2, 0($1)
+         LV, $2, /4/
+         SV, $2, 0.32($1)
+         LV, $2, /5/
+         SV, $2, 1.0($1)
+         LV, $2, /6/
+         SV, $2, 1.32($1)
+         LV, $2, /7/
+         SV, $2, 2.0($1)
+         LV, $2, /8/
+         SV, $2, 2.32($1)
+         LV, $2, /9/
+         SV, $2, 3.0($1)
+         V+I, $1, 3.32
+         SV, $1, HP
+         V-I, $1, 3.32
+         LV, $3, $X1
+         SIC, $15
+         B, PUTREC
+ SK7     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 7.0
+         SV, $2, 0($1)
+         LV, $2, /4/
+         SV, $2, 0.32($1)
+         LV, $2, /5/
+         SV, $2, 1.0($1)
+         LV, $2, /6/
+         SV, $2, 1.32($1)
+         LV, $2, /7/
+         SV, $2, 2.0($1)
+         LV, $2, /8/
+         SV, $2, 2.32($1)
+         LV, $2, /9/
+         SV, $2, 3.0($1)
+         LV, $2, /10/
+         SV, $2, 3.32($1)
+         V+I, $1, 4.0
+         SV, $1, HP
+         V-I, $1, 4.0
+         LV, $3, $X1
+         SIC, $15
+         B, PUTREC
+ SK8     MBSKL
+ /2/     LV, $1, HP
+         LVI, $2, 8.0
+         SV, $2, 0($1)
+         LV, $2, /4/
+         SV, $2, 0.32($1)
+         LV, $2, /5/
+         SV, $2, 1.0($1)
+         LV, $2, /6/
+         SV, $2, 1.32($1)
+         LV, $2, /7/
+         SV, $2, 2.0($1)
+         LV, $2, /8/
+         SV, $2, 2.32($1)
+         LV, $2, /9/
+         SV, $2, 3.0($1)
+         LV, $2, /10/
+         SV, $2, 3.32($1)
+         LV, $2, /11/
+         SV, $2, 4.0($1)
+         V+I, $1, 4.32
+         SV, $1, HP
+         V-I, $1, 4.32
+         LV, $3, $X1
+         SIC, $15
+         B, PUTREC
+         MEGEN
+! MBE,r,x,l: to l by comparing r with x
+=MBE
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KV, /4/, /5/
+         BXE, /6/
+         MEGEN
+! MIE,r,n,l: the same with an immediate
+=MIE
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KVI, /4/, /5/
+         BXE, /6/
+         MEGEN
+! MBN,r,x,l: to l by comparing r with x
+=MBN
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KV, /4/, /5/
+         BZXE, /6/
+         MEGEN
+! MIN,r,n,l: the same with an immediate
+=MIN
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KVI, /4/, /5/
+         BZXE, /6/
+         MEGEN
+! MBL,r,x,l: to l by comparing r with x
+=MBL
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KV, /4/, /5/
+         BXL, /6/
+         MEGEN
+! MIL,r,n,l: the same with an immediate
+=MIL
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KVI, /4/, /5/
+         BXL, /6/
+         MEGEN
+! MBH,r,x,l: to l by comparing r with x
+=MBH
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KV, /4/, /5/
+         BXH, /6/
+         MEGEN
+! MIH,r,n,l: the same with an immediate
+=MIH
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KVI, /4/, /5/
+         BXH, /6/
+         MEGEN
+! MBNL,r,x,l: to l by comparing r with x
+=MBNL
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KV, /4/, /5/
+         BZXL, /6/
+         MEGEN
+! MINL,r,n,l: the same with an immediate
+=MINL
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KVI, /4/, /5/
+         BZXL, /6/
+         MEGEN
+! MBNH,r,x,l: to l by comparing r with x
+=MBNH
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KV, /4/, /5/
+         BZXH, /6/
+         MEGEN
+! MINH,r,n,l: the same with an immediate
+=MINH
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KVI, /4/, /5/
+         BZXH, /6/
+         MEGEN
+! MATM,r,l: to l if r is an atom
+=MATM
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KVI, /4/, HEAP
+         BXL, /5/
+         MEGEN
+! MLST,r,l: to l if r is a list
+=MLST
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     KVI, /4/, HEAP
+         BZXL, /5/
+         MEGEN
+! MMOV,x,d: x to storage d
+=MMOV
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $1, /4/
+         SV, $1, /5/
+         MEGEN
+! MSET,d,n: an immediate to storage d
+=MSET
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LVI, $1, /5/
+         SV, $1, /4/
+         MEGEN
+! MITER,r,x,n,l: r at item n of the list x, its count the items left; to l if none
+=MITER
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $1, /5/
+         LV, /4/, $X1
+         LC, /4/, 0($1)
+         C-I, /4/, /6/
+         V+I, /4/, .32
+         V+I, /4/, /6/*0.32
+         KCI, /4/, 0
+         BXE, /7/
+         MEGEN
+! MNEXT,r,l: the next item, to l if there is one
+=MNEXT
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     V+I, /4/, .32
+         CB, /4/, /5/
+         MEGEN
+! MBEG: begin a list of unknown length
+=MBEG
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     SIC, $15
+         B, BLBEG
+         MEGEN
+! MPUSH,x: one item more
+=MPUSH
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $2, /4/
+         SIC, $15
+         B, BLPSH
+         MEGEN
+! MEND: the list in $3
+=MEND
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     SIC, $15
+         B, BLEND
+         MEGEN
+! MERR,n: halt with the code n
+=MERR
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LVI, $3, /4/.0
+         B, ERROR
+         MEGEN
+! MSUB,r,x: r less x (the 7030 has no subtract from a value but the immediate)
+=MSUB
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $1, /5/
+         CM1100(BU,1), $X1+.24
+         V+, /4/, $X1
+         MEGEN
+! MKW,p,k,l: is the word k at the character p?  $3 is the place after it; to l if not
+=MKW
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $3, /4/
+         LV, $4, /5/
+         SIC, $15
+         B, STW
+         KVI, $3, 0
+         BXE, /6/
+         MEGEN
+! MZE,x,l: to l if x is zero
+=MZE
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $1, /4/
+         KVI, $1, 0
+         BXE, /5/
+         MEGEN
+! MNZ,x,l: to l if x is not zero
+=MNZ
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $1, /4/
+         KVI, $1, 0
+         BZXE, /5/
+         MEGEN
+! MCE,x,y,l: to l if x and y are the same
+=MCE
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $1, /4/
+         KV, $1, /5/
+         BXE, /6/
+         MEGEN
+! MCN,x,y,l: to l if they are not
+=MCN
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $1, /4/
+         KV, $1, /5/
+         BZXE, /6/
+         MEGEN
+! tag MCELL: a word of storage
+=MCELL
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     XW, 0, 0, 0
+         MEGEN
+! tag MATOM,text[,value.0[,value 2, 1 to 15]]: a word the program knows, to eight characters
+=MATOM
+         MBGEN
+         MOUTF,SK1,1,SK2,2,SK3,3
+         MEXIT
+ SK1     MBSKL
+ /2/     XW, /2/, 0, 0
+         XW, 0, 0, 0
+         XW, 0, 0, 0
+         (IQS=)DD(BU,64,8),/4/=
+         XW, 0, 0, 0
+ SK2     MBSKL
+ /2/     XW, /2/, 0, 0
+         XW, 0, 0, 0
+         XW, /5/, 0, 0
+         (IQS=)DD(BU,64,8),/4/=
+         XW, 0, 0, 0
+ SK3     MBSKL
+ /2/     XW, /2/, 0, 0
+         XW, 0, 0, 0
+         XW, /5/, 0, /6/*16384
+         (IQS=)DD(BU,64,8),/4/=
+         XW, 0, 0, 0
+         MEGEN
+! tag MATOML,text[,value.0[,value 2, 1 to 15]]: a word the program knows, nine to sixteen characters
+=MATOML
+         MBGEN
+         MOUTF,SK1,1,SK2,2,SK3,3
+         MEXIT
+ SK1     MBSKL
+ /2/     XW, /2/, 0, 0
+         XW, 0, 0, 0
+         XW, 0, 0, 0
+         (IQS=)DD(BU,64,8),/4/=
+ SK2     MBSKL
+ /2/     XW, /2/, 0, 0
+         XW, 0, 0, 0
+         XW, /5/, 0, 0
+         (IQS=)DD(BU,64,8),/4/=
+ SK3     MBSKL
+ /2/     XW, /2/, 0, 0
+         XW, 0, 0, 0
+         XW, /5/, 0, /6/*16384
+         (IQS=)DD(BU,64,8),/4/=
+         MEGEN
+! MRETL,x: a leaf returns x
+=MRETL
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $3, /4/
+         B, 0($15)
+         MEGEN
+! MDISP,r: to the place that is the atom r value
+=MDISP
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $1, 2.0(/4/)
+         B, 0($1)
+         MEGEN
