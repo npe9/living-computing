@@ -64,9 +64,9 @@ pointer.
 
 ## The rule for "done"
 
-(Owner, 2026-12-25: "We want to get it completely done." The whole-project
-definition, software and console included, and the order of the work left are
-in `lessons_learned.md`. The rule here is the machine's part.)
+(Owner, 2026-12-25: "We want to get it completely done." A proposed
+whole-project definition, software and console included, and an order for the
+work left are in `lessons_learned.md`, not yet confirmed by the owner. The rule here is the machine's part.)
 
 The model matches the documented architecture when all of these hold:
 
@@ -3754,11 +3754,11 @@ between readings the sources allow; every pin will move.
 - The disk synchronizer's timing (`disk_subsystem.md` §4).
 - I/O stops being a synchronous state machine.
 - Exit:
-  - `ka_ex1` (BX-0) passes. NOTE 2026-12-25: it is "exclusively a manually
-    operated test" (KA EX1 printed p.2, PDF 2): the operator sets control words
-    and presses READ, WRITE, SINGLE CYCLE and START on the exchange's own
-    maintenance panel, which the model does not have. So the panel, driven by
-    a scripted operator (OURS), has to be built for this exit;
+  - `ka_ex1` (BX-0) passes. It has no instruction stream: an operator works
+    it from the exchange's maintenance console (KA EX1 printed p.2). So a
+    Bluespec bench does the operator's part through methods for that
+    console's functions, and checks the printed outcomes of its forty or so
+    tests (`bx0_exchange_decks.md` §5, §8, §9);
   - a deck shows computing continue under a tape read, with the
     printed cycle-stealing cost;
   - the MCP boot still passes.

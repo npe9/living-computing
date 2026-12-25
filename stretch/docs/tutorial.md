@@ -57,8 +57,8 @@ Neutrons enter a wall. Each travels a random distance, then collides. At a
 collision it either scatters in a new direction or is absorbed. Follow 5,000 of them
 and count how many get out the far side. This is the Monte Carlo method.
 
-    ./run_job.py $STRETCH/tutorial/shield.cards > shield.out
-    grep PRINTER shield.out
+    ./run_job.py $STRETCH/tutorial/shield.cards > ~/shield.out
+    grep PRINTER ~/shield.out
 
 After the loader's storage map come three walls of the same thickness:
 
@@ -68,6 +68,9 @@ After the loader's storage map come three walls of the same thickness:
 
 Each is followed by a bar chart of where the absorbed neutrons stopped.
 
+The listing ends with a job called `LASTCARD` that is rejected. That is not your
+mistake: our operator script adds that card to mark the end of your data.
+
 **Is it right?** With no scattering the exact answer is e^-2 = 0.1353. The first
 wall gives 0.1316, less than one standard error (0.0048) away. The other two
 walls show why shields are hard: the more a material scatters instead of
@@ -75,7 +78,7 @@ absorbing, the more neutrons get through.
 
 The same program in Python must agree on every neutron:
 
-    python3 $STRETCH/tutorial/check_shield.py shield.out
+    python3 $STRETCH/tutorial/check_shield.py ~/shield.out
 
     PASS: every count agrees
 
@@ -170,9 +173,10 @@ the faulty deck last.
 IBM's engineers ran diagnostic programs. Many are transcribed in `decks/`. One
 floating-point load test:
 
-    ./run_deck.py ../decks/fp_load_f200.strap FPLOAD
+    ./run_deck.py ../decks/fp_load_f200.strap FPLOAD "PC=8621"
 
-It ends `ALL TESTS PASSED`.
+It ends `ALL TESTS PASSED`. 8621 is where the program stops when every test is good;
+a fault sends it to another stop, and the check fails.
 
 ### The system programmer: the assembler assembles itself
 

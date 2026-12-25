@@ -48,8 +48,8 @@ as real jobs under MCP.
   the faulty path. More of the same would never have found it
   (`microarchitecture_plan.md`, SRTE30).
 - One check reported 3,066 matches, but compared only the first 8 of 12 characters.
-- Our "nothing changed" comparison once saw 388 of 1,207 test sections. The rest had been
-  cut from the log.
+- Our "nothing changed" comparison once saw only 388 of the suite's timing reports. Others,
+  the MCP boot among them, had been cut from the log; the next full count was 434.
 
 *So:* every test must catch a planted fault, and every coverage figure must say what
 it does not cover.
@@ -60,7 +60,9 @@ The card code we needed was in the last appendix of one of our most-cited manual
 We had derived it by hand instead, and got the punctuation wrong. A search for
 "look-ahead" with a hyphen hid 310 uses of `LOOKAHEAD`. And a confident report that a
 figure showed a certain data path sent a whole piece of work the wrong way: the figure
-does not show it (`NEXT.md`).
+does not show it (`fidelity_plan.md` A9, "a misreading of Fig 3.2.27"). It applies to our own
+notes too: while writing this we planned how to run IBM's exchange test, then found that
+`bx0_exchange_decks.md` had worked it out in October.
 
 *So:* check the page image before building on a claim, whoever makes it.
 
@@ -93,7 +95,8 @@ partly an earlier one (`reconstruction_plan.md` section 1).
 
 ### 8. Lost software can be rebuilt, if it stays labelled
 
-No listing of the STRAP II assembler or the FORTRAN compiler is held. From IBM's
+No full listing of the STRAP II assembler is held, only one page of its code and a sample
+of its output, and nothing of the FORTRAN compiler. From IBM's
 description of its insides, STRAP II now runs on the emulated 7030 and assembles its own
 13,589 cards. CHITRAN, a 1960s research program, prints 324 of its report's 350 lines
 exactly; the other 26 differ in a last digit.
@@ -112,6 +115,8 @@ until it was split, and now takes about 2 h 40 min.
 *So:* the list below is in order, and the large items are not last.
 
 ## What "completely done" means
+
+This definition and the order below are proposed; the owner has not confirmed them.
 
 1. **The machine:** every row of the feature inventory (`microarchitecture_plan.md`
    section 1a) is done, or recorded as having no source. It now reads 8 done, 34 partial
@@ -133,9 +138,9 @@ We cannot promise the lost originals. "Complete" means complete against what sur
 | | step | why |
 |---|---|---|
 | 1 | Land `stretch-software-up` with a green suite | the emulator, assembler, FORTRAN and the tutorial depend on it |
-| 2 | Fix the 11 places where that branch's `model_vs_manual.md` finds the model wrong, settle its 2 open ones, and make tape REWIND signal when it finishes | IBM's own code decides three of them against us |
+| 2 | Check, then fix, the 11 places where that branch's `model_vs_manual.md` reads the model as wrong; settle its 2 open ones; make tape REWIND signal when it finishes | that file says IBM's own code decides three of them; its test decks have not been run on the Bluespec model |
 | 3 | A11: I/O that shares memory with running programs | the largest missing mechanism |
-| 4 | The exchange's own maintenance panel, then IBM's test BX-0 | BX-0 is worked by hand from that panel (KA EX1 p.2), so it cannot run without it |
+| 4 | IBM's exchange test BX-0, about forty named tests | it was worked by hand from the exchange's maintenance panel, so a test bench has to do the operator's part (`bx0_exchange_decks.md`) |
 | 5 | The remaining partial rows of the inventory | lesson 1 |
 | 6 | STRAP II, then FORTRAN, as jobs on the 7030 under MCP | lesson 8 |
 | 7 | A live operator's console | today the operator is a script |
@@ -144,7 +149,8 @@ We cannot promise the lost originals. "Complete" means complete against what sur
 
 **Only the owner can do this one, and it can start now:** ask the Computer History Museum
 for the items ranked in `archival_inventory.md` ("What still needs a CHM request"). First
-are the missing arithmetic diagnostic JB AV1C and three timing programs. A second
+are the missing arithmetic diagnostic JB AV1C and three timing programs. Ask too for the exchange tests JA EE3, JA NE4 and
+JA ES1D, which `bx0_exchange_decks.md` ranks highest for the I/O instructions. A second
 copy of the MCP listing would fill its missing page 329.
 
 ## Where to publish
