@@ -262,6 +262,11 @@ counter gives 1,200, and that 20% is spent before any analysis starts.**
 
 ### 3.2 The required rate is one word per 400 ns, not 350 ns
 
+> SUPERSEDED 2026-12-25 (`fidelity_plan.md` A11a): `busy` is now loaded with
+> `memCycleClocks - 1`, the unit's period is 7 clocks = 2,100 ns, and the
+> required rate is one word per **350 ns**. The text below describes the model
+> before that date.
+
 Also from `rule tick`: `busy` is set to 7 on the request clock and decremented
 **only in the `else` branch** (no request). Clock 0 sets `busy = 7`; clocks 1–7
 walk it 7→1; at clock 8 `busy == 0` and `free()` is true. **The unit's period is
