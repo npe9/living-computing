@@ -77,22 +77,34 @@
 !
 ! ======== SECTION 0: subroutines common to Pass 1 and Pass 2 (p.174) ===
 ERROR   ST(BU,24), ERRC
+        BZB, MCPSW, HALTE
+        LV, $8, MVERR
+        B, 0($8)
 HALTE   BEW, $
 !
-! DSKIO: A STAND-IN FOR MCP (CHOSEN).  IBM's STRAP II asked MCP for its disk
-! operations ($LOC, $R, $W and an EOP fix-up by interrupt, pp.89-91, 143).
-! MCP does not run jobs here yet, so this routine drives channel 0 itself
+! DSKIO: IBM's STRAP II asked MCP for its disk operations ($LOC, $R, $W and an
+! EOP fix-up by interrupt, pp.89-91, 143).  With MCPSW on, so does this one
+! (emu/strap2_mcp.strap, MDISK).  Off, A STAND-IN FOR MCP (CHOSEN): it drives
+! channel 0 itself
 ! (Reference Manual printed pp.157-162: LOCATE sets the arc, a READ or WRITE
 ! starts at its first word) and COPY CONTROL WORD brings the status back.  An
 ! arc number is absolute here, where COMREC's are relative (pp.9-10).
 !   SIC,DKLK; B,DKRD (or DKWR): the arc in DKARC's value field, DKCW the
 ! control word: the core address in bits 0-17, the words in bits 28-45.  $8
 ! is used.
-DKRD    LV, $8, DKARC
+DKRD    BB, MCPSW, DKMR
+        LV, $8, DKARC
         LOC(SEOP), 0, 0($8)
         RD(SEOP), 0, DKCW
         B, DKST
-DKWR    LV, $8, DKARC
+DKMR    LI(BU,1), 0
+        B, DKMW1
+DKMW    LI(BU,1), 1
+DKMW1   ST(BU,1), DKOP
+        LV, $8, MVDSK
+        B, 0($8)
+DKWR    BB, MCPSW, DKMW
+        LV, $8, DKARC
         LOC(SEOP), 0, 0($8)
         W(SEOP), 0, DKCW
 DKST    CCW, 0, DKCWB
@@ -2935,13 +2947,16 @@ CPLEN   DD(BU,64), 0
 ! ======== SECTION 1: subroutines unique to Pass 1 (p.174) ==============
 !
 ! XINPUT: the next card image, converted (p.77 boxes 4, 36).  COMREC word 8
-! names the code (p.9); only 5, IQS, is written.  The input block is INX's:
+! names the code (p.9): 5, IQS, or under MCP 1, the card code.  The input block is INX's:
 ! value the next card, count the cards left, ten words each.  The card goes
 ! to GCNEXT in A8; HAVEN is 1 if there was one.
 XINPUT  L(BU,3), COMREC+8.25
         KI(BU,3), 5
         BAE, XIN0
-        LI(BU,24), 1
+        KI(BU,3), 1
+        BZAE, XINE
+        BB, MCPSW, XIN0
+XINE    LI(BU,24), 1
         B, ERROR
 XIN0    LI(BU,1), 0
         ST(BU,1), HAVEN
@@ -2970,7 +2985,13 @@ XIN9    LV, $8, XINLK
 ! input, whose format p.9 does not give): an index word, bits 0-17 the next
 ! arc, 25 on in the last, 28-45 the cards in the arc; a dummy word; the cards,
 ! ten words each, so 51 fill it
-XIARN   BZB, XIDSK, XIN9
+XIARN   L(BU,3), COMREC+8.25
+        KI(BU,3), 1
+        BZAE, XIAR1
+        BB, XILST, XIN9
+        LV, $8, MVIN
+        B, 0($8)
+XIAR1   BZB, XIDSK, XIN9
         BB, XILST, XIN9
         LV, $8, XIARC
         SV, $8, DKARC
@@ -4690,6 +4711,13 @@ DKARC   XW, 0, 0, 0
 DKCW    DD(BU,64), 0
 DKCWB   DD(BU,64), 0
 DKN     DD(BU,64), 0
+! MCPSW on: under MCP; the section strap2_mcp.strap's routines for the disk, the
+! system input and a halt; DKOP on for a write
+MCPSW   DD(BU,64), 0
+MVDSK   XW, 0, 0, 0
+MVIN    XW, 0, 0, 0
+MVERR   XW, 0, 0, 0
+DKOP    DD(BU,64), 0
 DKC512  DD(BU,18), 512
         CNOP
 ! the unit files (INTOUT pp.89-91, INTIN pp.141-143): DKUNS on when they are

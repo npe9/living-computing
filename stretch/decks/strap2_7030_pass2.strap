@@ -269,6 +269,7 @@ TXVLK   DD(BU,64), 0
 TXPLK   DD(BU,64), 0
 TXOLK   DD(BU,64), 0
 GOLK    DD(BU,64), 0
+LNUBAD  DD(BU,64), 0
 !
 ! PUNREL's cards.  RELP on once OUTPUT has met PUNREL; REGP the region of the
 ! data being punched (as REGC), REGBL blank common's.  The relocatable
@@ -6191,6 +6192,15 @@ LNU7    V+, $8, VB2
 LNU8    BB, LNUV, LNU8C
         LI(BU,1), 1
         ST(BU,1), LNUV
+! COMREC 7.41: "undefined, multiply-defined, and/or circularly defined symbols"
+        L(BU,24), LNUK
+        KI(BU,24), 2
+        BAE, LNU8D
+        KI(BU,24), 5
+        BAE, LNU8D
+        LI(BU,1), 1
+        ST(BU,1), LNUBAD
+LNU8D   SYN, $
         SIC, LCLLK
         B, LCLR
         L(BU,24), LNUK

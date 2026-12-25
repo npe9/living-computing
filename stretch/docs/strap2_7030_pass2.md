@@ -15,7 +15,7 @@ yet run on the Bluespec model.**
 `strap2_7030.strap`, after Pass 1's cells and before the operation tables at
 their fixed origin. Run by itself it writes the whole deck. CHOSEN: both passes
 are in core at once, where p.174 has SCSTRAP2 overlay sections A1 and 1. The
-joined program ends at word 55354 octal, below the tables at 77570.
+joined program ends at word 55410 octal, below the tables at 77570.
 
 - `STRAP2` (`SIC, S2LK; B, STRAP2`) is a whole assembly: PASS1, UITER, Pass 2a,
   UITER, Pass 2b. The caller sets PASS1's areas (`strap2_7030.md`, "The interface
@@ -37,7 +37,8 @@ fields that differ), so that a fault is found in its phase.
 Read in the ink 2026-12-24: pp.8-12, 89-91 (INTOUT, chart IO), 138 and 143
 (INTIN). COMREC says where each file is, as pp.9-10 lay it out.
 
-- **DSKIO is a stand-in for MCP** (CHOSEN): it drives channel 0 itself with LOCATE,
+- **DSKIO is a stand-in for MCP** (CHOSEN) except under MCP ("Under MCP" below), where
+  $LOC, $RD or $W and $WAIT do its work: it drives channel 0 itself with LOCATE,
   READ or WRITE, and COPY CONTROL WORD (Reference Manual pp.157-162). IBM's STRAP
   II asked MCP, and went on while the disk worked. Here each operation is complete
   before the next step, so the interrupt counters of the charts have nothing to
@@ -68,11 +69,11 @@ Read in the ink 2026-12-24: pp.8-12, 89-91 (INTOUT, chart IO), 138 and 143
 
 `python3 check_strap2_7030_disk.py SELF`, on the emulator:
 
-1. The program, assembled by the host, assembles its own source (16,917 cards with
-   the test's driver, comment cards left out as in every deck). The cards it punches
-   are equal in every column to the host STRAP II's.
-2. Read back by the card format, those cards hold the words of the program that made
-   them.
+1. The program, assembled by the host, assembles its own source (16,951 cards with
+   the test's driver, comment cards left out as in every deck; 422M instructions). It
+   punches 1,147 cards, equal in every column to the host STRAP II's.
+2. Read back by the card format, those cards hold the 23,425 words of the program that
+   made them.
 3. The program loaded from its own cards assembles five sample decks to the host's
    cards, p.48's among them against IBM's printed code, and
 4. its own source again, to the same cards.
@@ -115,6 +116,69 @@ the STRAP II text of every program unit `strap/fortran4` compiles from
 `decks/fortran` (CHITRAN's 16, BI-CHI, KOLMOGOROV and the rest: 25 units) through the 7030
 STRAP II, files on the disk. All 25 decks of cards are the host's, column for column
 (14,206 statements, 916 cards, 113M instructions).
+
+## Under MCP
+
+A source deck goes in as a job (`TYPE,COMPILE,STRAP` or `TYPE,COMPILGO,STRAP`), and the
+7030 STRAP II assembles it under IBM's MCP. For COMPILGO, MCP then loads the program from
+the disk and runs it. Nothing of the job is assembled on the host. On the emulator only
+(MCP itself is IBM's March 1963 listing); **not yet run on the Bluespec model**.
+
+    cd emu
+    ./strap_job.py jobs/hello.strap             # COMPILGO: the listing, the deck, the run
+    ./strap_job.py jobs/hello.strap --compile   # COMPILE only
+    ./check_strap_job.py                        # and ./check_strap_job.py SELF
+
+`emu/strap2_mcp.strap` is the MCP side, put after Pass 2 by `strap/strap2/join7030.py`;
+`emu/scstrap0.strap` the bootstrap; `emu/strap_job.py` makes the type areas and the job.
+All are RECONSTRUCTIONS. Pages read in the ink 2026-12-25: C22-6729 pp.7-11, 147-148,
+174, 208; C22-6728-1 pp.208-209, 233; C22-6678-1 pp.8, 19-22. The MCP listing's
+pp.384-397 are cited from the transcribed decks.
+
+| step | what says so |
+|---|---|
+| MCP fetches PC and the TYPE card's third field, PCSTRAP | listing p.395 ll.47-49 |
+| PCSTRAP: a card naming SCSTRAP0; LIM,000042,(upper limit); IOD,TRACK, number 1 | C22-6729 p.208 |
+| SCSTRAP0 is a binary deck, which MCP loads; SCSTRAP1 is a LOAD area, a deck already loaded and written down as it lay in core | C22-6729 p.208; C22-6728-1 p.233 |
+| the bootstrap fetches SCSTRAP1 ($FETCH) and enters it | CHOSEN: p.174 gives the bootstrap no contents |
+| $FECRG brings the communication region, which is COMREC; $CHEX gives TWS's exits | C22-6728-1 pp.208-209 |
+| the first link takes its input from the System Input, and must itself see the last card | the same, p.208 |
+| for compile and go the binary goes on the disk from relative arc 0; the listing, and the deck if the punch option is on, to the System Output | C22-6729 p.9 |
+| 7.41-7.43 say what was wrong; for COMPILGO 7.41 or 7.42 turn the reject bit on | C22-6729 p.8 |
+| word 7 the arcs of the compiled program; $STRG; $EOJ | C22-6728-1 p.209 |
+| MCP reads the program from TWS, 34 cards an arc after two words, from the second card: so the deck there begins with TYPE,GO | listing p.397 l.16, p.387 ll.22-27 |
+
+CHOSEN, each at its place in `strap2_mcp.strap` (S1-S7):
+
+- **No overlay.** p.174 has SCSTRAP2, sections A2 and 2, lie over A1 and 1. Both are in
+  SCSTRAP1 here. The whole ends at word 56005 octal, and with the tables, the buffers and
+  the symbol table's room it stays below BSS's upper limit, 214471.
+- **The files on TWS**, N arcs (N is region word 1): the binary from 0, the listing from
+  N/16, the unit files from 7N/8 and 5N/8 downward, the name file from N - 1 downward.
+  Nothing checks that one does not reach another.
+- **The listing and the punched deck are copied out at the end**, since the bounds in the
+  listing and the LIM card in the deck are known only then.
+- **The last card** is the first whose statement begins with END or FEND. An END after a
+  semicolon is not seen in time.
+- **The comma.** C22-6678-1 App. F punches it 4-8, but MCP reads 0-3-8 on its own cards
+  (`strap/iocd.py`, OPEN there). A source card's comma is 4-8, and 0-3-8 the apostrophe; on
+  a card with B in column 1, 0-3-8 is a comma too. The TYPE, LIM, IOD and REEL cards made
+  here have 0-3-8.
+- A halt prints `STRAP II STOPPED, CODE n`, rejects the job and leaves by $EOJ.
+- 44 lines a page, as p.48 has. SEM does not keep a message from 7.43.
+
+NOT DONE: STRAP II as a later link of a chain. COMREC's words are then the
+pre-processor's and are left alone, but no such link exists here to test it. The TYPE card's
+options NRL and SEQ, and PUNREL decks as a COMPILGO job (they need BSS as the next link).
+
+Measured 2026-12-25, on the emulator:
+
+| run | result |
+|---|---|
+| `check_strap_job.py` | `hello.strap`, `copy.strap` with its data after the source, and a deck with an IOD,DISK: assembled, loaded and run; the listing and the cards off MCP's output reel are the host's; the punched deck runs as the GO job it is; COMPILE, NOLIST and NOPUNCH; a deck with an undefined or doubly defined symbol or an illegal op is not run, and the next job is; C22-6678-1 p.48 as a COMPILE job, IBM's 67 printed rows |
+| `check_strap_job.py SELF` | STRAP II assembles its own source, 17,262 cards, as a COMPILE job: 1,164 binary cards, which hold the 23,741 words of SCSTRAP1 that made them; 494M instructions |
+
+SELF shows consistency, not that IBM's would do the same.
 
 ## Messages
 
@@ -252,9 +316,9 @@ Read in the ink 2026-12-24: chart RD p.54 and pp.55-60, 135-137, 32-36, 175.
 Charts OP p.149, OS p.152 and OV p.155 were read in the ink; `strap2/punch.py`,
 with its own page citations and CHOSENs, is followed card by card.
 
-- CHOSEN: a punched card is fifteen words in core (80 columns of twelve bits, row
-  12 high), in a file from CDST. OPPUN (p.163), the System Output and the disk are
-  not written.
+- CHOSEN: a punched card is fifteen words (80 columns of twelve bits, row 12 high), in
+  a file in core from CDST or on the disk; under MCP the file is on TWS and is copied to
+  the System Output. OPPUN (p.163) itself is not followed.
 - Origin, flow, branch and full (PUNFUL) cards; skips before and after loading; SLC,
   SLCR, DR, DRZ, TLB, END, PUNID, PUNFUL, NOPUN, PUNNOR, PUNORG, NOSEQ, RESEQ.
 - Column 2, "12 bits of $TC", is the cell PCLOK, set by the hand-off (0 in the

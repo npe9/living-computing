@@ -1,0 +1,407 @@
+!
+! ======== STRAP II UNDER MCP ===========================================
+!
+! A RECONSTRUCTION, 2026-12, from C22-6729 (the STRAP II guide) printed pp.8-11,
+! 174 and 208, C22-6678-1 (the MCP manual) pp.8 and 19-22, C22-6728-1 pp.208-209,
+! and what the MCP listing expects of a chain (pp.384-397).  Not IBM's code; none
+! is known to survive.
+!
+! strap_job.py puts this section after Pass 2 (join7030.py) and stores the whole
+! as the type area SCSTRAP1; the bootstrap, SCSTRAP0 (scstrap0.strap), fetches it
+! and branches to MCPGO.  CHOSEN: sections A2 and 2 are in SCSTRAP1 too, not in an
+! overlay SCSTRAP2, since all of it fits in core.
+!
+! The pages:
+!   p.208 of C22-6728-1: "The first link in a processor chain may request its
+!     input from the system input source"; "it is necessary that the processing
+!     program recognize the last card of the source program and terminate its
+!     requests to system input"; TWS is IOD,TRACK; $CHEX, $FECRG.  p.209: $STRG
+!     and the communication region.
+!   C22-6729 pp.8-10: the region's words 7-13 (COMREC).  "FIRST IN A CHAIN: Input
+!     will be obtained from the System Input."  "LAST IN A CHAIN": the listing
+!     "via the System Output"; the binary output, for compile and go, "on disk
+!     beginning in relative arc 0.  If punch option exists in COMREC output will
+!     also be written via the System Output"; for compile only via the System
+!     Output.  7.41, 7.42, 7.43, and MCP's reject bit.
+!   C22-6678-1 p.8: NOLIST "processor suppresses listing", NOPUNCH "processor
+!     suppresses binary deck punching".
+!   MCP listing p.396 l.50 - p.397 l.16, p.384 ll.24-29, p.387 ll.22-27: after the
+!     last link MCP reads the compiled program from TWS, 34 cards an arc after two
+!     words.  YPPDKS (p.397 l.16) starts it at the second card, which it takes for
+!     the LIM card.  So the deck on TWS begins with the TYPE,GO card, as p.147 has it.
+! CHOSEN:
+!   S1 TWS is this chain's IOD number 1, as BSS's (bss_7030.strap M4).
+!   S2 words 8-13, which "must always be set up by the pre-processor" (p.9), are set
+!      here when STRAP II is the first link (region 0.32-0.49 is 1): input in the
+!      card code from the System Input; 44 lines a page, as C22-6678-1 p.48 has;
+!      the binary from arc 0; the listing from arc N/16 up; the name file from arc
+!      N-1 down; the unit files from 7N/8 and 5N/8 down; N the arcs of TWS.
+!      Nothing checks that one file does not reach another.
+!   S3 the listing is written on TWS and copied to the System Output at the end,
+!      because its bounds, near its top, are known only then; the punched deck too,
+!      because of its LIM card.
+!   S4 the last card of the source is the first with END or FEND at the start of
+!      its statement (columns 10 on, blanks left out, then a comma, a blank, a
+!      semicolon or an apostrophe), column 1 blank.  An END after a semicolon is
+!      not seen in time, and the cards after it are read as STRAP II's.
+!   S5 a column that is no character's is read as a blank.  A 0-3-8 punch is an
+!      apostrophe (C22-6678-1 App. F); on a B card a comma, which is how MCP reads
+!      its own cards (strap/iocd.py), and the control cards made here have it.
+!   S6 a halt (ERRC's codes) prints STRAP II STOPPED and its code, sets the reject
+!      bit and leaves by $EOJ.
+!   S7 every message turns on 7.43 (SEM's mask is not applied); 1-10 turn on 7.42
+!      (the eight conditions of p.8 are messages 1-7 and 10).
+!
+TWSIOD  SYN, 1.0                 ! S1
+XFECRG  SYN, 34.32               ! $FECRG, $STRG (C22-6678-1 p.42)
+XSTRG   SYN, 34.0
+        CNOP
+MTOE    DR(BU,64), 2             ! TWS's table of exits: four $RETs
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+MGLK    DD(BU,64), 0
+MARC    DD(BU,64), 0
+MN8     DD(BU,64), 0             ! N/8, an integer
+MW9     DD(BU,64), (16)0000003B2C000000  ! A8, disk, 44 lines
+MW10    DD(BU,64), (16)0000006B00000000  ! binary, disk
+MW8     DD(BU,64), (16)0000001000000000  ! card code, System Input
+MB      DD(BU,64), 0
+MCOLN   DD(BU,64), 0
+MCARD   DRZ(BU,64), 15
+MIQS    DRZ(BU,64), 10
+MK12    XW, .12
+MK108   XW, 1.44                 ! column 10
+MKEND   DD(BU,36), (8)402020204040       ! E, N, D
+        CNOP
+MCAP    DD(BU,64), (16)0000000000000008
+MTSTO   DD(BU,64), (16)1213293127103939   ! STRAP II STOPPED, CODE
+        DD(BU,64), (16)1012132627273534
+        DD(BU,64), (16)1B10332634351010
+! where everything is (the areas p.174 calls A3)
+MKUFW   XW, MUNIT, 0, 0
+MKUFL   XW, MUNITL, 0, 0
+MKSYA   XW, MDICT, 0, 0
+MKSYL   XW, MUNIT, 0, 0
+MKVLE   XW, MVLE, 0, 0
+MVLE    SYN, 33840.0
+MDICT   SYN, 58400.0
+MUNIT   SYN, 62700.0
+MUNITL  SYN, 71916.0             ! three buffers of six arcs
+! CCTAB: a card column's IQS code, by its twelve punches; Pass 1's only, in the
+! core Pass 2b's listing uses
+CCTAB   SYN(BU,8,8), LSBUF
+MCPGO   LI(BU,1), 1
+        ST(BU,1), MCPSW
+        LVI, $8, MDISK
+        SV, $8, MVDSK
+        LVI, $8, MREAD
+        SV, $8, MVIN
+        LVI, $8, MERROR
+        SV, $8, MVERR
+        B, $MCP
+        , XFECRG
+        , COMREC
+        B, $MCP
+        , $CHEX
+        , TWSIOD
+        , MTOE
+        LI(BU,3), 0
+        ST(BU,3), COMREC+7.41
+        L(BU,18), COMREC+.32
+        KI(BU,18), 1
+        BZAE, MGO2
+        LI(BU,1), 0
+        ST(BU,1), COMREC+7.40
+        L(BU,64), MW8
+        ST(BU,64), COMREC+8.0
+        L(BU,64), MW9
+        ST(BU,64), COMREC+9.0
+        L(BU,14), COMREC+1.0     ! N/16
+        ST(BU,18), COMREC+9.0
+        L(BU,64), MW10
+        ST(BU,64), COMREC+10.0
+        LI(BU,64), 0
+        ST(BU,64), COMREC+11.0
+        ST(BU,64), COMREC+12.0
+        ST(BU,64), COMREC+13.0
+        L(BU,15), COMREC+1.0
+        ST(BU,64), MN8
+        +(BU,64), MN8
+        +(BU,64), MN8
+        +(BU,64), MN8
+        +(BU,64), MN8
+        ST(BU,64), MB            ! 5N/8
+        +(BU,64), MN8
+        +(BU,64), MN8            ! 7N/8
+        -(BU,64), MCAP
+        ST(BU,18), COMREC+11.0
+        L(BU,64), MB
+        -(BU,64), MCAP
+        ST(BU,18), COMREC+12.0
+        L(BU,18), COMREC+1.0
+        -I(BU,18), 1
+        ST(BU,18), COMREC+13.0
+MGO2    LV, $9, MKUFW
+        SV, $9, IUFWA
+        LV, $9, MKUFL
+        SV, $9, IUFLM
+        LV, $9, MKSYA
+        SV, $9, ISYMBA
+        LV, $9, MKSYL
+        SV, $9, ISYMLM
+        LV, $9, MKVLE
+        SV, $9, IVLEA
+        LVI, $9, 6.0
+        SV, $9, IBSAR
+        LVI, $8, CCTAB
+        LCI, $8, 512
+        LI(BU,64), 0
+MGO3    ST(BU,64), 0($8)
+        V+IC, $8, 1.0
+        BZXCZ, MGO3
+        LCI, $9, 256
+        LVI, $9, 0
+MGO4    LV, $8, $9
+        L(BU,8), IQSA8($8)
+        KI(BU,8), 0
+        BAE, MGO5
+        LV, $7, VZERO
+        ST(BU,20), $7
+        L(BU,12), A8CC+.4($7)
+        KI(BU,12), 0
+        BAE, MGO5
+        LV, $7, VZERO
+        ST(BU,21), $7
+        SV, $9, MB
+        L(BU,21), MB
+        ST(BU,8), CCTAB($7)
+MGO5    V+C, $9, VB8
+        BZXCZ, MGO4
+        LI(BU,12), (8)1102       ! commas on control cards (S5)
+        ST(BU,12), A8CC+6.52
+        SIC, S2LK
+        B, STRAP2
+! the region: the arcs of the compiled program, and what went wrong (p.8)
+        L(BU,18), CDARC
+        ST(BU,18), COMREC+7.0
+        LVI, $8, ERRL
+MFL1    V+I, $8, .32
+        KV, $8, ERRFWA
+        BZXL, MFL3
+        LI(BU,1), 1
+        ST(BU,1), COMREC+7.43
+        L(BU,8), .24($8)
+        KI(BU,8), 10
+        BAH, MFL1
+        LI(BU,1), 1
+        ST(BU,1), COMREC+7.42
+        B, MFL1
+MFL3    BZB, LNUBAD, MFL4
+        LI(BU,1), 1
+        ST(BU,1), COMREC+7.41
+MFL4    L(BU,3), COMREC+7.40
+        KI(BU,3), 0
+        BAE, MLST
+        BZB, COMREC+1.19, MLST
+        LI(BU,1), 1
+        ST(BU,1), COMREC+7.25
+! the listing (S3)
+MLST    BZB, COMREC+1.21, XMPUN
+        LV, $8, COMREC+9.0
+        SV, $8, MARC
+MLS1    LV, $8, MARC
+        SV, $8, DKARC
+        LVI, $8, LSBUF
+        SV, $8, DKCW
+        L(BU,18), DKC512
+        ST(BU,18), DKCW+.28
+        SIC, DKLK
+        B, DKRD
+        LV, $9, VZERO
+        L(BU,18), LSBUF+.28
+        ST(BU,18), $9
+        KI(BU,18), 0
+        BAE, MLS2
+        B, $MCP
+        , $SPR
+        , LSBUF+2.0
+        , 0($9)
+MLS2    L(BU,18), LSBUF
+        ST(BU,18), MARC
+        BZB, LSBUF+.25, MLS1
+! the punched deck, a copy of TWS's
+XMPUN   BZB, COMREC+1.22, MEND
+        LV, $8, COMREC+10.0
+        SV, $8, MARC
+MPU1    LV, $8, MARC
+        SV, $8, DKARC
+        LVI, $8, CDBUF
+        SV, $8, DKCW
+        L(BU,18), DKC512
+        ST(BU,18), DKCW+.28
+        SIC, DKLK
+        B, DKRD
+        LV, $9, VZERO
+        L(BU,18), CDBUF+.28
+        ST(BU,18), $9
+        KI(BU,18), 0
+        BAE, XMPU2
+        B, $MCP
+        , $SPU
+        , CDBUF+2.0
+        , 0($9)
+XMPU2   L(BU,18), CDBUF
+        ST(BU,18), MARC
+        BZB, CDBUF+.25, MPU1
+MEND    B, $MCP
+        , XSTRG
+        , COMREC
+        B, $MCP
+        , $EOJ
+        BEW, $
+!
+! MDISK: DKRD and DKWR's work by MCP: $LOC, $RD or $W, $WAIT (C22-6678-1 pp.14-18)
+MDISK   LV, $8, DKARC
+        B, $MCP
+        , $LOCS
+        , TWSIOD
+        , 0($8)
+        BB, DKOP, MDW
+        B, $MCP
+        , $RD
+        , TWSIOD
+        , DKCW
+        B, MDWT
+MDW     B, $MCP
+        , $W
+        , TWSIOD
+        , DKCW
+MDWT    B, $MCP
+        , $WAIT
+        , TWSIOD
+        L(BU,5), MTOE+1.9        ! EPGK UK EE EOP CS: EOP alone
+        KI(BU,5), 2
+        BAE, MDOK
+        LI(BU,24), 22
+        B, ERROR
+MDOK    M+1(BU,24), DKN
+        LV, $8, DKLK
+        B, 0($8)
+!
+! MREAD: the next card of the source by $SCR, as one IQS card, for INX (XINPUT)
+MREAD   B, $MCP
+        , $SCR
+        , MCARD
+        , 1.0
+        , 0
+        B, MRD9
+        LVI, $9, MCARD
+        LCI, $9, 80
+        LVI, $8, MIQS
+MRD1    LV, $7, VZERO
+        L(BU,12), 0($9)
+        ST(BU,21), $7
+        L(BU,8), CCTAB($7)
+        ST(BU,8), 0($8)
+        L(BU,12), MCARD
+        KI(BU,12), (8)4200
+        BZAE, MRD2
+        L(BU,12), 0($9)
+        KI(BU,12), (8)1102
+        BZAE, MRD2
+        LV, $7, VZERO            ! a B card's comma
+        LI(BU,12), (8)42
+        ST(BU,21), $7
+        L(BU,8), CCTAB($7)
+        ST(BU,8), 0($8)
+MRD2    V+, $8, VB8
+        V+C, $9, MK12
+        BZXCZ, MRD1
+        LVI, $13, MIQS
+        LCI, $13, 1
+        SX, $13, INX
+! the last card (S4): MB collects the first non-blank columns from column 10
+        L(BU,12), MCARD
+        KI(BU,12), 0
+        BZAE, XIN0
+        LVI, $9, MCARD
+        V+, $9, MK108
+        LCI, $9, 71
+        LI(BU,24), 0
+        ST(BU,64), MB
+        ST(BU,64), MCOLN
+        LVI, $8, MB
+MRD3    L(BU,12), 0($9)
+        KI(BU,12), 0
+        BAE, MRD4
+        ST(BU,12), 0($8)
+        V+, $8, MK12
+        M+1(BU,24), MCOLN
+        L(BU,24), MCOLN
+        KI(BU,24), 5
+        BAE, MRD5
+        B, MRD6
+MRD4    L(BU,24), MCOLN          ! a blank after END or FEND ends the op
+        KI(BU,24), 3
+        BZAL, MRD5
+MRD6    V+C, $9, MK12
+        BZXCZ, MRD3
+MRD5    L(BU,12), MB
+        KI(BU,12), (8)4010       ! an F before it
+        BZAE, MRD7
+        L(BU,48), MB+.12
+        ST(BU,48), MB
+MRD7    L(BU,36), MB
+        K(BU,36), MKEND
+        BZAE, XIN0
+        L(BU,12), MB+.36
+        KI(BU,12), 0
+        BAE, MRD8
+        KI(BU,12), (8)42
+        BAE, MRD8
+        KI(BU,12), (8)1102
+        BAE, MRD8
+        KI(BU,12), (8)3000
+        BZAE, XIN0
+MRD8    LI(BU,1), 1
+        ST(BU,1), XILST
+        B, XIN0
+MRD9    LI(BU,1), 1
+        ST(BU,1), XILST
+        B, XIN9
+!
+! MERROR: ERROR under MCP (S6)
+MERROR  BB, MERRQ, MEND
+        LI(BU,1), 1
+        ST(BU,1), MERRQ
+        ST(BU,1), COMREC+7.25
+        ST(BU,1), COMREC+7.42
+        ST(BU,1), COMREC+7.43
+        SIC, LCLLK
+        B, LCLR
+        LVI, $8, MTSTO
+        SV, $8, NMF
+        LI(BU,24), 24
+        ST(BU,24), LCN
+        LI(BU,24), 0
+        SIC, LTXLK
+        B, LTEXT
+        LI(BU,24), 27
+        SIC, LCLK
+        B, LCOL
+        L(BU,24), ERRC
+        ST(BU,63), LDV
+        SIC, LDCLK
+        B, LDEC
+        B, $MCP
+        , $SPR
+        , LSB
+        , 1.0
+        B, MEND
+MERRQ   DD(BU,64), 0
