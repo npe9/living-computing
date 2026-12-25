@@ -5,6 +5,16 @@ each given the host's PH3 text.
 
 >>> Both are RECONSTRUCTIONS, one written from the other: agreement says nothing
 >>> of IBM's compiler. <<<
+
+GREEN on the emulator 2026-12-25; it runs the emulator's binary itself, NOT YET ANYTHING ON
+THE BLUESPEC MODEL (check_fortran4_7030_model.py is for that).  The checks are D, the decks and
+example programs; F, the other forms; W, the wrong programs.
+
+INJECTIONS, OBSERVED 2026-12-25 (--sub OLD NEW, one change in the phase's source):
+  an EQUIVALENCE's place with the wrong sign (ALC72's operands exchanged): D F W.
+  N a floating point letter: D F.
+  a name only in an EXTERNAL statement a variable: F.
+  SQRT(I)'s argument not converted: D F.
 """
 import sys
 
@@ -57,7 +67,8 @@ RETURN
 END
 ''', '''
 SUBROUTINE MAX0X
-INTEGER MAXI
+INTEGER MAXI,GG
+EXTERNAL GG
 I = MAX0(1,J,K)+MIN1(X,2.)+MOD(I,3)+INT(AMAX0(I,J))+ISIGN(I,-J)+IFIX(AMOD(X,Y))
 MAXI = 5
 READ 1,MAXI

@@ -5,8 +5,8 @@
 ! >>> must match record for record.  The language is C22-6751 Part I (May 1963),
 ! >>> cited here by printed page.  Not IBM's code; none is known to survive. <<<
 !
-! Input: NCARDS card images of ten IQS words at INFILE, the first of them card
-! number FCARD.  Output: the records (STMT card label (OP ...)) at OUTFIL.
+! Input: card images of ten IQS words, the first of them card number FCARD.  Output:
+! the records (STMT card label (OP ...)).
 !
 ! A statement's characters lie one to a half-word, each as the value n.0 of its
 ! IQS code, 0 after the last (0 is a blank, and blanks are gone by then).  In
@@ -14,10 +14,8 @@
 ! any character.  A part of a statement is cut off by a 0 stored over the
 ! comma, = or ) that ends it.
 !
-NCARDS  MCELL
 FCARD   XW, 1.0, 0, 0
-CARDP   MCELL
-CLEFT   MCELL
+HROOM   SYN, 0
 CNUM    MCELL
 SCARD   MCELL
 SLAB    MCELL
@@ -26,8 +24,6 @@ NCONT   MCELL
 TXTE    MCELL
 !
 PHASE   MPROC
-        MMOV, INFILE, CARDP
-        MMOV, NCARDS, CLEFT
         LV, $3, FCARD
         V-I, $3, 1.0
         SV, $3, CNUM
@@ -57,17 +53,12 @@ PH2     SV, $3, 0($7)
 PH3     ST(BU,64)(V+I), 1.0($7)
         CB, $7, PH3
 ! ======== a card (p.5)
-PHC     LV, $3, CLEFT
+PHC     MCALL, NXCARD
         MIE, $3, 0, PHEND
-        V-I, $3, 1.0
-        SV, $3, CLEFT
+        LV, $7, $X3
         LV, $3, CNUM
         V+I, $3, 1.0
         SV, $3, CNUM
-        LV, $7, CARDP
-        LV, $3, $X7
-        V+I, $3, 10.0
-        SV, $3, CARDP
         L(BU,8), 0($7)
         KI(BU,8), (8)61
         BAE, PHC

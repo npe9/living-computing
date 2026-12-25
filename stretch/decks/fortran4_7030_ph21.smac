@@ -70,7 +70,6 @@ BODY1   MCELL
 OPEN    MCELL
 WPTR    MCELL
 WEND    MCELL
-BODYA   MCELL
 !
 PHASE   MPROC
         MMOV, KMAIN, KIND
@@ -132,14 +131,8 @@ PHA71   MBNL, $7, DATE, PHB
         B, PHA71
 ! ======== the second reading: the statements
 PHB     MMOV, HP, HBASE
-        LV, $3, OUTFIL
-        SV, $3, RECA
-        V+I, $3, HROOM
-        SV, $3, OP
-        SV, $3, BODYA
-        L(BU,64), ZERO
-        ST(BU,64), 0($3)
-        MMOV, INFILE, RP
+        MCALL, BODYB
+        MCALL, REWND
         MSET, OPEN, 1.0
 PHB1    MCALL, RDREC
         MIE, $3, 0, PHC
@@ -173,23 +166,10 @@ PHB9    MMOV, HBASE, HP
 ! ======== storage, then the tables before the statements
 PHC     MCALL, ALLOC
         MCALL, INITD
-        LV, $12, OP
+        MCALL, HEADB
         MCALL, HEADR
-        LV, $3, BODYA
-        MBNH, $12, $X3, PHC8
-        KV, $3, OP
-        BZXL, PHC1
-        MERR, 201
-PHC1    LV, $4, OP
-PHC2    L(BU,64), 0($3)
-        ST(BU,64), 0($4)
-        V+I, $3, 1.0
-        V+I, $4, 1.0
-        KV, $3, $X12
-        BZXH, PHC2
-        V-I, $4, 1.0
-        SV, $4, OP
-PHC8    MRET
+        MCALL, JOINF
+        MRET
 !
 ! ======== the declarations: $3 the statement (OP ...), $4 the record
 DECLB   SYN, $
@@ -1448,7 +1428,6 @@ STO6    LV, $4, WPTR
 !
 ! ======== the tables
 HEADR   MPROC
-        MMOV, OUTFIL, OP
         MCN, KIND, KFUNC, HEA1
         MCALL, NODE, UNAME
         MMOV, NTYP($3), UTYPE

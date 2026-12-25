@@ -27,6 +27,7 @@ NODEL   SYN, 4.0
 ! operands of the index at 2.0, of m2 at 5.0 and of m3 at 8.0
 DOFR    SYN, 11.0
 !
+HROOM   SYN, 0
 KIND    MCELL
 NSTM    MCELL
 TEMPS   MCELL
@@ -106,7 +107,7 @@ PXB1    MBNL, $7, FMTE, PXC
         V+I, $7, 1.0
         B, PXB1
 ! ======== the second reading
-PXC     MMOV, INFILE, RP
+PXC     MCALL, REWND
 PXC1    MCALL, RDREC
         MIE, $3, 0, PXD
         LV, $7, $X3

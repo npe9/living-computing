@@ -5,6 +5,18 @@ strap/fortran4/smacgen.py, column for column, each given the host's PH2-3 text.
 
 >>> Both are RECONSTRUCTIONS, one written from the other: agreement says nothing
 >>> of IBM's compiler. <<<
+
+GREEN on the emulator 2026-12-25; it runs the emulator's binary itself, NOT YET ANYTHING ON
+THE BLUESPEC MODEL (check_fortran4_7030_model.py is for that).  The checks are D, the decks and
+example programs; F, the other forms.
+
+INJECTIONS, OBSERVED 2026-12-25 (--sub OLD NEW, one change in the phase's source):
+  63 characters let on a card (MLIM 7.56): D F.
+  TST put out where the indicators are set already: D F.
+  no exit before the first statement function: D F.
+  a library routine's label filled to four letters: D F.
+  NOT CAUGHT, and nothing can tell: REM's constants made in another order (MRE1 a NOP): the LOD
+      and DIV before it have already put both in the pool.
 """
 import sys
 

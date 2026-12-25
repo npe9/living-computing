@@ -5,6 +5,16 @@
 
 >>> Both are RECONSTRUCTIONS, one written from the other: agreement says nothing
 >>> of IBM's compiler. <<<
+
+GREEN on the emulator 2026-12-25; it runs the emulator's binary itself, NOT YET ANYTHING ON
+THE BLUESPEC MODEL (check_fortran4_7030_model.py is for that).  The checks are D, the decks and
+example programs; F, the other forms.
+
+INJECTIONS, OBSERVED 2026-12-25 (--sub OLD NEW, one change in the phase's source):
+  the constant part of an offset not multiplied by the dimension: D F.
+  a dummy array's address loaded, not added: D F.
+  the second address of an argument word put in the first half: F.
+  a dummy procedure's address in $1, not $2: D F.
 """
 import sys
 

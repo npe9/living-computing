@@ -4,6 +4,17 @@ decks/fortran4_7030_ph3.smac) against the host's (strap/fortran4/syntax.py).
 
 >>> Both are RECONSTRUCTIONS, one written from the other: agreement says nothing
 >>> of IBM's compiler. <<<
+
+GREEN on the emulator 2026-12-25; it runs the emulator's binary itself, NOT YET ANYTHING ON
+THE BLUESPEC MODEL (check_fortran4_7030_model.py is for that).  The checks are D, the decks and
+example programs; F, the other forms; W, the wrong statements.
+
+INJECTIONS, OBSERVED 2026-12-25 (--sub OLD NEW, one change in the phase's source):
+  an nH field may continue a name ("MIN, $9, 0, SN6" out): F.
+  16.GT.L read as the number 16. (the compares with KTRUE and KFALS out): D F.
+  leading zeros kept (GNU3's compare made a branch): F.
+  ten continuation cards allowed: W.
+  no comma before /k/ in DATA (VAL20's compare made a branch): F.
 """
 import sys
 
@@ -22,6 +33,7 @@ L = .FALSE..OR.A.NE.-3
 A = 5HA B C
 A = F(1H*,2H)(,I*3H***)
 X12 3 = 0 0 1 2
+X5HAB = 1.
 Z=000000000000012345678901
 FORMAT = 3
 F O R M A T (I5 , 3H A) )  
@@ -158,4 +170,4 @@ def main(edit=lambda text: text):
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main(L.substitution(sys.argv)))

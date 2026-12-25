@@ -8,7 +8,7 @@
 ! >>> conventions followed are C22-6751 pp.23-24, 30-32 and App. C, as cited
 ! >>> there; the rest is CHOSEN.  Not IBM's code; none is known to survive. <<<
 !
-! Output: card images of ten IQS words from OUTFIL up, their number in OUTCNT; the
+! Output: card images of ten IQS words, their number in OUTCNT; the
 ! input of SMAC (docs/smac_7030.md).  The cards that go first need the transfer vector, so
 ! the others are written HROOM words up and moved down at the end.
 !
@@ -42,7 +42,6 @@ PENDE   MCELL
 LAST    MCELL
 XDONE   MCELL
 OUTCNT  MCELL
-BODYA   MCELL
 SCRF    DRZ(BU,64), 4
 !
 PHASE   MPROC
@@ -62,10 +61,8 @@ PX0     ST(BU,64)(V+I), 1.0($7)
         MSET, PENDE, PENDT
         MSET, XDONE, 0
         MSET, LAST, 0
-        LV, $3, OUTFIL
-        V+I, $3, HROOM
-        SV, $3, OP
-        SV, $3, BODYA
+        MSET, OUTCNT, 0
+        MCALL, BODYB
 ! ======== the tables, then the macros
 PXA1    MCALL, RDREC
         MIE, $3, 0, PXB
@@ -122,27 +119,9 @@ PXB1    MNZ, XDONE, PXB2
 PXB2    MCALL, FLUSH
         MCALL, DATA
         MCALL, TAIL
-        LV, $12, OP
-        MMOV, OUTFIL, OP
+        MCALL, HEADB
         MCALL, HEAD
-        LV, $3, BODYA
-        LV, $4, OP
-        MBNL, $3, $X4, PXB3
-        MERR, 201
-PXB3    MBNL, $3, $X12, PXB4
-        L(BU,64), 0($3)
-        ST(BU,64), 0($4)
-        V+I, $3, 1.0
-        V+I, $4, 1.0
-        B, PXB3
-! the number of cards: a tenth of the words
-PXB4    MSUB, $4, OUTFIL
-        LVI, $3, 0
-PXB5    MIE, $4, 0, PXB6
-        V-I, $4, 10.0
-        V+I, $3, 1.0
-        B, PXB5
-PXB6    SV, $3, OUTCNT
+        MCALL, JOINF
         MRET
         CNOP
 HBASE1  MCELL
@@ -168,6 +147,7 @@ NODE2   ST(BU,64)(V+I), 1.0($2)
 ! CARD: a card of the text in TXBUF from column 10, the tag $3 (0 none) in column 2, an *
 ! in column 1 if $4 is not 0
 CARD    LV, $5, OP
+        SV, $5, RECA
         LCI, $5, 10
         L(BU,64), ZERO
 CAR1    ST(BU,64)(V+I), 1.0($5)
@@ -196,8 +176,11 @@ CAR5    V-I, $2, TXBUF
         LV, $1, TXP
         KVI, $1, TXBUF+8.0
         BXH, CAR9
+        LV, $1, OUTCNT
+        V+I, $1, 1.0
+        SV, $1, OUTCNT
         KV, $5, OUTLIM
-        BXL, RET15
+        BXL, OUTREC
         MERR, 201
 CAR9    MERR, 212
 ! LIT: the characters at $3 up to an & to the text in hand

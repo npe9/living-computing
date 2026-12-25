@@ -11,6 +11,10 @@ decks, HAS and IMSCAT.
 
 >>> RECONSTRUCTIONS throughout.  Agreement with the host compiler says nothing of
 >>> IBM's. <<<
+
+GREEN 2026-12-25 by emu/with_emu.sh: CHITRAN 1,799 SMAC cards and 3,124 STRAP II cards;
+ALL 78 units, 20,817 and 31,171.  The phases run on the emulator's binary itself.  NOT YET RUN ON THE
+BLUESPEC MODEL.
 """
 import os
 import sys
@@ -20,8 +24,6 @@ import check_fortran4_7030_lib as L
 import check_fortran4_smac as S
 import check_smac7030 as c
 from fortran4 import smacgen
-
-PHASES = ('ph3', 'ph21', 'ph22', 'ph23', 'ph1')
 
 
 def moved(res, prog, at, words=None):
@@ -44,7 +46,7 @@ def compile_unit(progs, u):
     words = {a + k: w for k, w in enumerate(L.card_words(u.cards))}
     words[p.word('NCARDS')], words[p.word('FCARD')] = len(u.cards) << 46, u.first << 46
     steps = 0
-    for name in PHASES[:4]:
+    for name in L.PHASES[:4]:
         p = progs[name]
         r = L.run(p, words, [(b, e - b)])
         steps += r.steps
@@ -67,7 +69,7 @@ def compile_unit(progs, u):
 def main():
     everything = 'ALL' in sys.argv
     us = [(n, u) for n, u in L.units() if everything or n.startswith('ad0646577_chitran')]
-    progs = {n: L.phase(n) for n in PHASES}
+    progs = {n: L.phase(n) for n in L.PHASES}
     bad, steps, both = [], 0, []
     for name, u in us:
         got, n, why = compile_unit(progs, u)

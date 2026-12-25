@@ -67,6 +67,7 @@ class Program:
         self.strap = '\n'.join(c[1:] for c in smac.expand(macros(), '\n'.join(cards(text)))) + '\n'
         prog = strap_asm.assemble(self.strap)
         self.words, self.syms, self.start = dict(prog.words), dict(prog.symtab), prog.end_pc
+        assert self.syms['PHTOP'] <= self.syms['STACKB'], 'the program runs into its stack'
         os.makedirs(CACHE, exist_ok=True)
         with open(path + '.new%d' % os.getpid(), 'wb') as f:
             pickle.dump((self.words, self.syms, self.start, self.strap), f)
@@ -80,7 +81,7 @@ PARTS = {'ph21': ('num',), 'ph1': ('num',)}
 
 
 def phase(name, edit=lambda text: text):
-    return Program(edit(''.join(map(deck, ('lib',) + PARTS.get(name, ()) + (name,)))))
+    return Program(edit(''.join(map(deck, ('lib', 'alone') + PARTS.get(name, ()) + (name,)))))
 
 
 # ---- records --------------------------------------------------------------
@@ -365,3 +366,73 @@ def run_ph1(prog, lines, cap=12000000):
         t = b''.join(res.mem[b + 10 * k + j].to_bytes(8, 'big') for j in range(10))
         out.append(''.join(INV7.get(c, '?') for c in t).rstrip())
     return res, out
+
+
+# ---- the phases as links of MCP's chain (docs/lpc.md section 3) -------------
+PHASES = ('ph3', 'ph21', 'ph22', 'ph23', 'ph1')
+AREAS = {'ph3': 'FTNPH3', 'ph21': 'FTNPH21', 'ph22': 'FTNPH22', 'ph23': 'FTNPH23', 'ph1': 'FTNPH1'}
+SHELLAT, BLOCKIN = 49500, 250
+
+
+def data_cards(words, zeros=False):
+    """Words as STRAP II cards, zeros left out (a link's storage is cleared)."""
+    out, at = [], None
+    for a in sorted(words):
+        if words[a] or zeros:
+            if a != at:
+                out.append('        SLC, %d.0' % a)
+            out.append('        DD(BU,64), (16)%016x' % words[a])
+            at = a + 1
+    return out
+
+
+def smac_part():
+    """The 7030 SMAC's shell with ph1.smac's generators in it, at SHELLAT, as cards,
+    and the places fortran4_7030_smacgo.smac wants."""
+    import smac7030_build as build
+    from fortran4 import smacgen
+    lib = smacgen.library()
+    text, _ = build.build(lib, list(lib.gens), [], 1)
+    for old, new in (('SLC, (8)2000.0', 'SLC, %d.0' % (SHELLAT + 1)),
+                     ('HALTE   BEW, $', 'HALTE   B, %d.32' % SHELLAT),
+                     ('DONEOK  BEW, $', 'DONEOK  B, %d.0' % SHELLAT)):
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    p = strap_asm.assemble(text)
+    at = lambda n: p.symtab[n] // 64                             # noqa: E731
+    sm_in = at('OUTBUF')
+    sm_out = sm_in + 10 * (BLOCKIN + 1)
+    most = (71900 - sm_out - 200) // 10          # 200 words for the shell's own stack
+    syn = ['%-8sSYN, %d.0' % x for x in (
+        ('SHGO', at('START')), ('SHINP', at('QINP0')), ('SHOUTP', at('QOUTP')), ('SHOUTC', at('OUTCNT')),
+        ('SMIN', sm_in), ('SMOUT', sm_out), ('SMOMAX', most), ('STAGE', 256))]
+    words = {a: w for a, w in p.words.items() if a < sm_in}
+    fp = at('FP')
+    words[fp] = (sm_out + 10 * most) << 46       # the stack above the output block
+    return syn, ['        SLC, %d.0' % SHELLAT, '        B, SMBACK', '        B, SMBAD'] + data_cards(words)
+
+
+def link_text(name):
+    """A phase as a link: its SMAC I source."""
+    body = deck(name)
+    assert body.rstrip().endswith('END, START')
+    body = body.rstrip()[:-len('END, START')].rstrip(' ')
+    syn, tail = ['STAGE   SYN, 0', 'AFTER   B, 0($15)'], []
+    if name == 'ph1':
+        syn, tail = smac_part()
+        syn = syn + [deck('smacgo').rstrip()]
+    parts = [deck('lib'), deck('link')] + [deck(x) for x in PARTS.get(name, ())]
+    return ''.join(parts) + '\n'.join(syn) + '\n' + body + '\n'.join(tail + ['        END, START']) + '\n'
+
+
+def processor(name):
+    """A phase's absolute deck for its type area: 15-word cards, punched by the host
+    STRAP II (strap/strap2)."""
+    from strap2 import compile_cards
+    from strap2.cards import deck_cards
+    text = '\n'.join(c[1:] for c in smac.expand(macros(), '\n'.join(cards(link_text(name))))) + '\n'
+    p2 = compile_cards(deck_cards(text), strap_asm.DEFAULT_ORIGIN_BITS)
+    assert not p2.msg.items and not p2.punch.unwritten, (p2.msg.items[:5], p2.punch.unwritten)
+    top = lambda n: p2.val.symbol_value(p2.st.search(n))[0]      # noqa: E731
+    assert top('PHTOP') <= top('STACKB'), 'the program runs into its stack'
+    return p2

@@ -1,0 +1,357 @@
+! fortran4_7030_link.smac -- a phase of the 7030 FORTRAN IV compiler as a link of MCP's
+! chain: its input and output are files on TWS that the communication region names.
+!
+! >>> A RECONSTRUCTION, 2026-12.  The region's words and the arcs are C22-6729 pp.8-10 as
+! >>> docs/lpc.md section 3 has them, whose interface this keeps; how IBM's phases
+! >>> passed their text is not known.  Not IBM's code. <<<
+!
+! The entries are fortran4_7030_alone.smac's.  A text between phases is one stream of
+! words (the records of the resident part, end to end); an arc holds 510 of them behind
+! its index word and a dummy, and its count, bits 28-45, is of words: CHOSEN, and the LPC
+! does not look inside.  A file of cards has 51 to an arc, counted in cards.
+!
+TWSI    SYN, 1.0
+RECBI   SYN, TEXTA
+RECBO   SYN, TEXTA+4000.0
+RECBE   SYN, TEXTA+7990.0
+! where the rest of a file begins that has its head put out last, in arcs from the start
+HARCS   SYN, 20.0
+        CNOP
+CREG    DR(BU,64), 25
+TOE     DR(BU,64), 2
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+!
+OPENF   SV, $15, LKSV
+        B, $MCP
+        , 34.32                      ! $FECRG
+        , CREG
+        B, $MCP
+        , $CHEX
+        , TWSI
+        , TOE
+        L(BU,4), CREG+8.28
+        KI(BU,4), 11
+        BZAE, LKBAD
+        L(BU,18), CREG+8.0
+        ST(BU,18), INA0
+        L(BU,18), CREG+10.0
+        ST(BU,18), OUTA0
+        LV, $1, OUTA0
+        V+I, $1, STAGE
+        SV, $1, OUTA0
+        MCALL, OUTBEG, OUTA0
+        MSET, OP, RECBO
+        MSET, RECA, RECBO
+        MSET, OUTLIM, RECBE
+        MCALL, REWND
+        LV, $15, LKSV
+        B, 0($15)
+LKBAD   B, $MCP
+        , $ABEOJ
+        B, $
+        CNOP
+LKSV    MCELL
+INA0    MCELL
+OUTA0   MCELL
+INAR    MCELL
+INWP    MCELL
+INWN    MCELL
+INLST   MCELL
+OUTAR   MCELL
+OUTWP   MCELL
+OUTOP   MCELL
+OUTPW   XW, 1.0, 0, 0
+INPW    XW, 1.0, 0, 0
+RECN    MCELL
+!
+REWND   MMOV, INA0, INAR
+        MSET, INWN, 0
+        MSET, INLST, 0
+        B, 0($15)
+!
+! INWD: the next word of the input in the accumulator, $1 not 0; $1 0 at its end.  Uses
+! $2 too
+INWD    LV, $1, INWN
+        KVI, $1, 0
+        BZXE, INW11
+        LV, $1, INLST
+        KVI, $1, 0
+        BXE, INW10
+        LVI, $1, 0
+        B, 0($15)
+INW10   SV, $15, INSV
+        LV, $1, INAR
+        LVI, $2, IBUF
+        SIC, $15
+        B, RDARC
+        L(BU,18), IBUF
+        ST(BU,18), INAR
+        L(BU,1), IBUF+.25
+        ST(BU,1), INLST+.17
+        L(BU,18), IBUF+.28
+        *(BU,18), INPW
+        ST(BU,64), RECN, 20
+        L(BU,18), RECN+.46
+        ST(BU,18), INWN
+        MSET, INWP, IBUF+2.0
+        LV, $15, INSV
+        B, INWD
+INW11   V-I, $1, 1.0
+        SV, $1, INWN
+        LV, $1, INWP
+        L(BU,64)(V+I), 1.0($1)
+        SV, $1, INWP
+        B, 0($15)
+        CNOP
+INSV    MCELL
+!
+NXREC   MPROC
+        MCALL, INWD
+        MIE, $1, 0, NXR0
+        LVI, $8, RECBI
+        ST(BU,64), RECBI
+        LV, $7, RECBI
+        MIE, $7, 0, NXR0
+        LV, $7, RECBI+.32
+NXR1    V-I, $7, 1.0
+        V+I, $8, 1.0
+        MIE, $7, 0, NXR2
+        KVI, $8, RECBO
+        BXL, NXR3
+        MERR, 201
+NXR3    MCALL, INWD
+        MIE, $1, 0, NXR0
+        ST(BU,64), 0($8)
+        B, NXR1
+NXR2    LVI, $3, RECBI
+        MRET
+NXR0    LVI, $3, 0
+        MRET
+!
+NXCARD  MPROC
+        MSET, INPW, 10.0
+        LVI, $8, RECBI
+        LCI, $8, 10
+NXC1    MCALL, INWD
+        MIE, $1, 0, NXR0
+        ST(BU,64), 0($8)
+        V+I, $8, 1.0
+        CB, $8, NXC1
+        B, NXR2
+!
+! OUTREC: the words from RECA to OP go to the file.  It keeps $7 up
+OUTREC  SV, $15, OUSV
+        MMOV, RECA, OUTRP
+OUR1    LV, $1, OUTRP
+        KV, $1, OP
+        BZXL, OUR2
+        L(BU,64)(V+I), 1.0($1)
+        SV, $1, OUTRP
+        ST(BU,64), OUTRW
+        LV, $2, OUTWP
+        KVI, $2, OBUF+512.0
+        BXL, OUR3
+! the arc is full, and there is more
+        LV, $1, OUTAR
+        V+I, $1, 1.0
+        MCALL, OUTARC, ZERO, $X1
+        LV, $2, OUTWP
+OUR3    L(BU,64), OUTRW
+        ST(BU,64), 0($2)
+        V+I, $2, 1.0
+        SV, $2, OUTWP
+        B, OUR1
+OUR2    MMOV, RECA, OP
+        LV, $15, OUSV
+        B, 0($15)
+        CNOP
+OUSV    MCELL
+OUTRP   MCELL
+OUTRW   MCELL
+!
+! OUTBEG: a run of arcs from the arc $3
+OUTBEG  SV, $3, OUTAR
+        MSET, OUTWP, OBUF+2.0
+        MSET, OUTOP, 1.0
+        B, 0($15)
+! OUTARC: the arc in hand goes out; $3 not 0: the file's last; $4 the arc after it
+OUTARC  SV, $15, OASV
+        SV, $3, OUTT
+        SV, $4, OUTT2
+        L(BU,64), ZERO
+        ST(BU,64), OBUF
+        ST(BU,64), OBUF+1.0
+        L(BU,18), OUTT2
+        ST(BU,18), OBUF
+        L(BU,1), OUTT+.17
+        ST(BU,1), OBUF+.25
+        LI(BU,1), 1
+        ST(BU,1), OBUF+.26
+! the count: the words, or the cards of ten
+        LV, $5, OUTWP
+        V-I, $5, OBUF+2.0
+        LVI, $2, 0
+OUA1    KVI, $5, 0
+        BXE, OUA2
+        MSUB, $5, OUTPW
+        V+I, $2, 1.0
+        B, OUA1
+OUA2    SV, $2, OUTT2
+        L(BU,18), OUTT2
+        ST(BU,18), OBUF+.28
+        LV, $1, OUTAR
+        LVI, $2, OBUF
+        SIC, $15
+        B, WRARC
+        LV, $1, OUTAR
+        V+I, $1, 1.0
+        SV, $1, OUTAR
+        MSET, OUTWP, OBUF+2.0
+        LV, $15, OASV
+        B, 0($15)
+        CNOP
+OASV    MCELL
+OUTT    MCELL
+OUTT2   MCELL
+!
+! the rest of the file goes HARCS arcs up, its head to the beginning, and the head's last
+! arc leads to the rest
+BODYB   LV, $3, OUTA0
+        V+I, $3, HARCS
+        B, OUTBEG
+HEADB   MPROC
+        MCALL, OUTARC, KK1P, ZERO
+        MCALL, OUTBEG, OUTA0
+        MRET
+JOINF   MPROC
+        LV, $7, OUTA0
+        V+I, $7, HARCS
+        MCALL, OUTARC, ZERO, $X7
+        MSET, OUTOP, 0
+        MCN, OUTAR, $X7, JOF1
+        MRET
+JOF1    LV, $3, OUTAR
+        MBL, $3, $X7, JOF2
+        MERR, 201
+JOF2    MRET
+        CNOP
+KK1P    XW, 1.0, 0, 0
+!
+! the end of the phase
+CLOSEF  MZE, OUTOP, CLF1
+        MCALL, OUTARC, KK1P, ZERO
+CLF1    MCALL, AFTER
+LKEND   LI(BU,3), 5
+        ST(BU,3), CREG+10.25
+        LI(BU,16), 51
+        ST(BU,16), CREG+10.48
+LKEOJ   B, $MCP
+        , 34.0                       ! $STRG
+        , CREG
+        B, $MCP
+        , $EOJ
+        B, $
+! a source error (code under 200) or a limit: the program is given up, region bit 7.40
+! (C22-6729 p.8: "A pre-processor can turn on this bit"), and a line says why.  The
+! line and its words are OURS
+ERREND  LI(BU,1), 1
+        ST(BU,1), CREG+7.40
+        LV, $5, ERLE
+        LV, $3, ERRC
+        LVI, $4, TXTEN+3.0
+        LCI, $4, 3
+        SIC, $15
+        B, ERNUM
+        LV, $5, ERLC
+        LV, $3, ERCARD
+        LVI, $4, TXTEN+1.0
+        LCI, $4, 5
+        SIC, $15
+        B, ERNUM
+        B, $MCP
+        , $SPR
+        , ERLIN
+        , 1.0
+        B, LKEOJ
+! ERNUM: the number $3 in A8 digits at $5, $4 the powers of ten
+ERNUM   LVI, $6, 0
+ERN1    KV, $3, 0($4)
+        BXL, ERN2
+        MSUB, $3, 0($4)
+        V+I, $6, 1.0
+        B, ERN1
+ERN2    KVI, $6, 0
+        BZXE, ERN3
+        LVI, $6, 10.0
+ERN3    SV, $6, OUTT
+        L(BU,8), OUTT+.10
+        ST(BU,8), 0($5)
+        V+, $5, C8
+        V+I, $4, 1.0
+        CB, $4, ERNUM
+        B, 0($15)
+        CNOP
+ERLE    XW, ERLIN+2.16, 0, 0
+ERLC    XW, ERLIN+3.48, 0, 0
+! single space, FORTRAN IV ERROR 000 AT CARD 00000
+ERLIN   DD(BU,64), (8)0200661142442312230445
+        DD(BU,64), (8)0100710521006512224446
+        DD(BU,64), (8)0244200240501204030423
+        DD(BU,64), (8)0100631422446404005012
+        DD(BU,64), (8)0050120241002004010020
+        DD(BU,64), (8)0100200401002004010020
+        DD(BU,64), (8)0100200401002004010020
+        DD(BU,64), (8)0100200401002004010020
+        DD(BU,64), (8)0100200401002004010020
+        DD(BU,64), (8)0100200401002004010020
+        DD(BU,64), (8)0100200401002004010020
+        DD(BU,64), (8)0100200401002004010020
+        DD(BU,64), (8)0100200401002004010020
+        DD(BU,64), (8)0100200401002004010020
+        DD(BU,64), (8)0100200401002004010020
+        DD(BU,64), (8)0100200401002004010020
+        DD(BU,64), (8)0100200401002004010020
+!
+! an arc in ($1 the arc, $2 the place) and out.  MCP has its own way with $15: a cell
+RDARC   LI(BU,1), 0
+        B, ARC1
+WRARC   LI(BU,1), 1
+ARC1    ST(BU,1), RWSW
+        SV, $15, ARSV
+        SV, $2, CWD
+        B, $MCP
+        , $LOCS
+        , TWSI
+        , 0($1)
+        BB, RWSW, ARC2
+        B, $MCP
+        , $RD
+        , TWSI
+        , CWD
+        B, ARC3
+ARC2    B, $MCP
+        , $W
+        , TWSI
+        , CWD
+ARC3    B, $MCP
+        , $WAIT
+        , TWSI
+        L(BU,5), TOE+1.9
+        KI(BU,5), 2
+        BZAE, LKBAD
+        LV, $15, ARSV
+        B, 0($15)
+        CNOP
+RWSW    MCELL
+ARSV    MCELL
+CWD     CW, IBUF, 512
+IBUF    DR(BU,64), 512
+OBUF    DR(BU,64), 512
+!

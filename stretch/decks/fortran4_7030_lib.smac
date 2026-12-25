@@ -7,9 +7,10 @@
 ! >>> survive.  docs/fortran4_7030.md has every convention. <<<
 !
 ! SMAC I source: strap/smac.py or decks/smac7030_shell.strap turns it into STRAP
-! II with the generators of fortran4_7030_macros.smac.  A phase's own cards follow
-! these in one assembly; these words come out the same under every phase, so
-! that a phase is an overlay from PHORG up.
+! II with the generators of fortran4_7030_macros.smac.  One assembly makes a phase:
+! these cards; then where its input comes from and its output goes, which is
+! fortran4_7030_alone.smac (texts in core, for the tests) or
+! fortran4_7030_link.smac (a link of MCP's chain, under the LPC); then the phase.
 !
 ! REGISTERS: the macros' header.  A small integer n is the value n.0.
 !
@@ -27,10 +28,10 @@
 ! 1 to 199 are source errors, common.py's CompileError in the host (the list is
 ! in docs/fortran4_7030.md); from 200 on, limits of this program:
 !   201 no room for another record    202 no room for atoms   203 no room for lists
-!   204 a character that is not IQS's or not expected in the text between phases
-!   205 a record's parentheses        206 an integer over 131071 where one is held
-!       in an index register          207 a macro or a class this phase does not know
-!   208 the stack
+!   205 a quote not closed in the text between phases
+!   206 an integer over 131071 where one is held in an index register
+!   207 a macro or a class this phase does not know
+!   209 a table of the phase is full  212 a card too long     230 the SMAC shell
 !
 E0      SYN, 0.32
 E1      SYN, 1.0
@@ -62,24 +63,24 @@ CHC     SYN, (8)61.0
 CHE     SYN, (8)65.0
 CHH     SYN, (8)73.0
 !
-! STORAGE (words).  The model has 98,304; the last 2,000 are not used.
-PHORG   SYN, (8)4000.0
-STACKB  SYN, 14000.0
-STACKE  SYN, 15990.0
-BSTKB   SYN, 16000.0
-BUCK    SYN, 18000.0
-ATOMS   SYN, 18300.0
-HEAP    SYN, 32000.0
+! STORAGE (words).  It must end below 71,992, the limit C22-6729's chain has under
+! the reconstructed LPC (docs/lpc.md), but for the texts of a phase that runs alone.
+STACKB  SYN, 10000.0
+STACKE  SYN, 11890.0
+BSTKB   SYN, 11900.0
+BUCK    SYN, 12900.0
+ATOMS   SYN, 13200.0
+HEAP    SYN, 29500.0
 NIL     SYN, HEAP
-HEAPE   SYN, 45000.0
-TEXTA   SYN, 45000.0
-TEXTB   SYN, 70000.0
+HEAPE   SYN, 41400.0
+TEXTA   SYN, 41500.0
+TEXTB   SYN, 62500.0
 TEXTE   SYN, 95900.0
 !
         SLC, (8)2000.0
 START   B, INIT
         CNOP
-! ======== cells the harness or the control section sets or reads
+! ======== cells the harness sets or reads
 ERRC    MCELL
 ERCARD  MCELL
 DONE    MCELL
@@ -99,7 +100,7 @@ BMK     MCELL
 !
 ERR207  MERR, 207
 ERROR   SV, $3, ERRC
-HALTE   BEW, $
+        B, ERREND
 !
 ! ======== the start: a phase's atoms are linked, then the phase runs
 INIT    LVI, $13, STACKB
@@ -109,8 +110,7 @@ INIT    LVI, $13, STACKB
         MSET, HP, HEAP+1.0
         MSET, HBASE, HEAP+1.0
         MSET, APTR, ATOMS
-        MMOV, INFILE, RP
-        MMOV, OUTFIL, OP
+        MCALL, OPENF
         LVI, $7, BUCK
         LCI, $7, 256
 INI1    L(BU,64), ZERO
@@ -141,8 +141,7 @@ INI4    SV, $8, AL($7)
         V+I, $7, 5.0
         B, INI2
 INI9    MCALL, PHASE
-        MSET, DONE, 1.0
-        BEW, $
+        MCALL, CLOSEF
 !
 ! HASH: the characters in HW to a bucket's place in $1.  CHOSEN.
 HASH    L(BU,24), HW
@@ -432,13 +431,11 @@ TXLK2   MCELL
 ! ======== the text between the phases
 ! RDREC: the next record of the input as a list, 0 at the end
 RDREC   MPROC
-        LV, $7, RP
-        LV, $8, 0($7)
-        MIN, $8, 0, RDR1
+        MCALL, NXREC
+        LV, $7, $X3
+        MIN, $7, 0, RDR1
         MRET, ZERO
-RDR1    LV, $1, $X7
-        V+, $1, .32($7)
-        SV, $1, RP
+RDR1    LV, $8, 0($7)
         V+I, $7, 1.0
         V+, $8, $X7
         MBEG
@@ -519,7 +516,7 @@ PUTEND  LV, $4, OP
         L(BU,64), ZERO
         ST(BU,64), 0($4)
         KV, $4, OUTLIM
-        BXL, RET15
+        BXL, OUTREC
         MERR, 201
         CNOP
 C127    XW, 1.63, 0, 0
@@ -647,6 +644,3 @@ TXN3    MCALL, TXINT, $X7
         CNOP
 KKZERO  XW, CHZERO, 0, 0
 !
-! ======== the end of the part that stays
-LIBEND  SYN, $
-        SLC, PHORG

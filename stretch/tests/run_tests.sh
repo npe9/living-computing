@@ -18372,6 +18372,13 @@ run "FORTRAN IV compiler: CHITRAN loaded by reconstructed BSS and MCP's loader, 
 # inside the first).
 # INJECTION RECORD: the test's header.
 run "FORTRAN IV compiler: PH1 as SMAC generators on the 7030 SMAC" python3 check_fortran4_smac.py
+# The compiler itself as a 7030 program (decks/fortran4_7030_*.smac, a RECONSTRUCTION
+# written from strap/fortran4; docs/fortran4_7030.md): one small subroutine through the
+# five phases of C22-6729 p.7 Fig. 1, each given the words the last left in core, against the
+# host compiler's text, record for record.  About 459,000 instructions.  78 program units, the
+# chain into the 7030 SMAC and the job under MCP are check_fortran4_7030_ph*.py, _chain.py,
+# _smac.py and _lpc.py, which need the emulator (emu/).
+run "FORTRAN IV compiler: its five phases as 7030 programs" python3 check_fortran4_7030_model.py
 rm -f "$BSV_DIR"/StretchFortran4*Tb.bsv
 
 # Two more real user programs from the DTIC reports (decks/dtic/README.md),

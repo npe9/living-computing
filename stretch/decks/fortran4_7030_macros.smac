@@ -2,8 +2,8 @@
 ! Generator Language, for writing the 7030 FORTRAN IV compiler.
 !
 ! >>> A RECONSTRUCTION, 2026-12.  Not IBM's code; none is known to survive.
-! >>> That IBM's compilers were written with SMAC is C22-6729's and
-! >>> C22-6728-1's; every macro here is CHOSEN (docs/fortran4_7030.md). <<<
+! >>> No page says that IBM wrote its compiler with SMAC; doing so, and every
+! >>> macro here, is CHOSEN (docs/fortran4_7030.md). <<<
 !
 ! "=OPS" heads each generator (strap/smac.py C1).  An operand x is a half-word
 ! in storage, or an index register written $n: LV takes either.  $1 and $2 are

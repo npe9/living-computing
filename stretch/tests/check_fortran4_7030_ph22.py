@@ -5,6 +5,16 @@
 
 >>> Both are RECONSTRUCTIONS, one written from the other: agreement says nothing
 >>> of IBM's compiler. <<<
+
+GREEN on the emulator 2026-12-25; it runs the emulator's binary itself, NOT YET ANYTHING ON
+THE BLUESPEC MODEL (check_fortran4_7030_model.py is for that).  The checks are D, the decks and
+example programs; F, the other forms; W, the wrong programs.
+
+INJECTIONS, OBSERVED 2026-12-25 (--sub OLD NEW, one change in the phase's source):
+  a+b always with b stored first (BIN1 a branch to BIN2): D.
+  a DO index taken as possibly negative (XACT's test out): D F.
+  a list item's temporaries not given back (IOI9): D F.
+  a power's one bits passed over (always to BPO3X): D F.
 """
 import sys
 
