@@ -300,6 +300,10 @@ None of these has been changed in the Bluespec; they are for its maintainers.
 | DF, masked on, at a progressive index's refill | the indexing is suppressed (pp.22, 53) | the index is refilled |
 | next instruction protected with IF masked on | suppressed (pp.32, 52) | executed |
 | `+` family, one operand N and the other XFN | PSH on (p.87; p.89 adds "greater than 48"); `K`, `KMG`, `KR`, `KMGR` "as in ADD" (p.91) | PSH left alone |
+| Unit Ready in COPY CONTROL WORD; status bits in a control word from storage | the unit's own state; ignored (p.107; IBM's SSIP and UC1A) | bit 18 as the program's word had it; kept |
+| a chained INITIAL PROGRAM LOAD | starts at the first control word's address (p.126 step 5; UC1A) | at the last one's |
+| the END code in a console WRITE | ends it, or in the multiple-block mode begins it anew (p.155; UC1A) | goes on to the count |
+| a tape mark met by a READ; CONTROL 076, SPACE BLOCK | EE, with EOP but in the multiple mode, and nothing stored (p.135); one block passed (p.132) | a word of data; EPGK |
 | normalized 48-bit sum with only low-order bits left | order-of-magnitude zero, LS (p.87) | normalized; known, UNSETTLED in `docs/NEXT.md` |
 | product whose exponent sum underflows | not normalized (p.92) | normalized |
 | normalized `D/` remainder | normalized (p.100) | not normalized, beyond one place after a quotient overflow |
@@ -308,11 +312,21 @@ None of these has been changed in the Bluespec; they are for its maintainers.
 runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. Its
 cases 1, 12 and 13 (`KR` turning AH off, `M+` of equal flagged exponents, `SRT(U)`
 of a minus zero exponent) are the model's rule since 2026-12-25 and the default
-here. 22 sections of the sweep meet one of the others. With `--manual` the sweep
-gives 304 PASS, 120 PASS-PARTIAL, 2 FAIL, 2 UNSUPPORTED: only two pins tell the
-page from the model, `storage_protection_boundary.strap` (it stores by `BB1` past the
-end of storage and expects no AD) and `problem_3_8_no_eplus.strap` (the unsettled
-low-half sum).
+here. 27 sections of the sweep meet one of the others. With `--manual` the sweep
+gives 305 PASS, 119 PASS-PARTIAL, 6 FAIL, 2 UNSUPPORTED. The six pin the model's
+value where the page has another: `storage_protection_boundary` (a `BB1` past the end
+of storage, no AD), `problem_3_8_no_eplus` (the unsettled low-half sum),
+`console_keyboard` (Unit Ready off in a copied control word), and `io_tape_mark`,
+`io_tape_control_modes` and `io_channel_busy_reject` (a tape mark read as a word).
+
+`run_job.py` asks for the tape rules (`tapemarks`, `rewindcs`) without `--manual`, because
+MCP needs them.
+
+**Ahead of the model by default** (both found by running MCP, from the UPDATE-30 work;
+reviewed against the page images): `R` and `RCZ` set the index indicators from the
+index before the refill (p.23), and the disk's arc address register goes on to the next
+arc when a READ ends inside one (p.161 with the listing's p.129 ll.14-24). The Bluespec does
+neither.
 
 ## Files
 

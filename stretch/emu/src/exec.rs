@@ -297,14 +297,14 @@ impl Machine {
         // indicators describe the index before the refill".  MCP reads a chain of
         // card buffers by it: R,VT1; BXF,VREQ4 (listing p.221 ll.31-32).  The
         // Bluespec R / RCZ arm does not set them (2026-12-25).
-        d.ind = index_ind(d.ind, &x);
         if (code == 0 || x.count == 0) && (x.refill == 0 || x.refill >= 16) {
             if self.df(x.refill, &mut d.ind) { return; }
+            d.ind = index_ind(d.ind, &x);
             let v = self.read(x.refill);
             if (16..32).contains(&w) { d.ix = Some(((w - 16) as u8, Ix::unpack(v))); }
             else if self.violates(w) { d.ind.put(DS, true); }
             else { self.wr.push((w, v)); }
-        }
+        } else { d.ind = index_ind(d.ind, &x); }
     }
 
     /// Direct index arithmetic (pp.22-30).
