@@ -1,0 +1,44 @@
+! UNIT READY SURVIVES A WRITE.  docs/model_vs_manual.md, 14.  Reference Manual
+! printed p.107, bits 18 to 24 of a control word: "When obtaining a control word
+! from core storage, the exchange ignores these bits and treats them as if they
+! were zero.  Inside the exchange, however, these same bit positions are used to
+! retain the status bits"; and "18. Unit Ready.  This bit is on whenever the unit
+! is in condition to accept an instruction from the computer or is executing an
+! operation."  IBM's SSIP reads it before every message (PDF pp.25-26 and 43 of
+! ja_ua1_ssip) and types nothing when it is off.
+!     A   COPY CONTROL WORD of the console before anything is written: on
+!     B   the same after a WRITE whose control word has zeros in bits 18-24
+!     C   the control: after a WRITE whose control word has bit 18 on.  Not
+!         evidence of the rule, since the model copies the bit; it shows that
+!         only B differs
+! Each result is the copied word's bit 18 alone, right-justified: 1 is ready.
+! FAILS ON THE BLUESPEC MODEL (B is 0; read from its source, not run) AND ON THE
+! EMULATOR, --manual too, as of 2026-12-25.  NOT registered in
+! tests/run_tests.sh: it is the acceptance test for the fix.  Hand-written, not
+! IBM's code.  Channel 35 is the model's console.
+        SLC, (8)4100.0
+START   CCW, 17.32, W1
+        W(SEOP), 17.32, CWZ
+        CCW, 17.32, W2
+        W(SEOP), 17.32, CWR
+        CCW, 17.32, W3
+        L(BU,1), W1+.18
+        ST(BU,64), A
+        L(BU,1), W2+.18
+        ST(BU,64), B
+        L(BU,1), W3+.18
+        ST(BU,64), C
+PASS    BEW, $
+        SLC, (8)4200.0
+CWZ     CW(CR), TEXT, 4, 0
+CWR     DD(BU,64), (8)0010421000000004000000   ! CWZ with bit 18 on
+        SLC, (8)4210.0
+TEXT    DD(BU,64), 0, 0, 0, 0
+        SLC, (8)4300.0
+A       DD(BU,64), 0
+B       DD(BU,64), 0
+C       DD(BU,64), 0
+W1      DD(BU,64), 0
+W2      DD(BU,64), 0
+W3      DD(BU,64), 0
+        END, START

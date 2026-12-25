@@ -10605,6 +10605,50 @@ run "The interruption mechanism (fire, one instruction, return)" ./run_program.s
 # interruption arriving before the counter's own next instruction, which
 # is p.48's programming note in one block.
 
+run "SSIP, the whole listing (ja_ua1_ssip, encoding)" python3 verify_ssip_listing.py
+# JA UA1, the supervisor of the I-Box and floating-point diagnostics, PDF
+# pp.9-52: 1,318 rows of IBM's printed machine code, 0 differing at the first
+# assembly.  decks/ssip.strap; docs/diagnostic_system.md.
+run "SSIP runs JB AF1C F200-F202 and types its messages" python3 check_ssip_run.py
+# IBM's floating-point routines under IBM's supervisor instead of the decks'
+# stand-ins; the typewriter's lines against the write-up's formats.  About 5,000
+# instructions a run, ten runs; --long adds 0.6 M (switch 34, the error count).
+# Two FINDING lines are expected: docs/model_vs_manual.md cases 14 and 15.
+# Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
+rm -f "$BSV_DIR"/StretchSsipRunTb.bsv
+run "KA UL1, the loader and tape write utility, whole listing (encoding)" python3 verify_ul1_listing.py
+# IBM's own card loader for the diagnostics, 432 rows, 0 differing.
+run "KA UL1 loads a punched deck, writes an IPL tape; the tape is IPLed" python3 check_ul1_tape.py
+# decks/ul1.strap reads 158 cards of SSIP and JB AF1C F200-F202 as STRAP II's
+# absolute punch makes them, writes 8,725 words, and INITIAL PROGRAM LOAD from that
+# reel runs the program again.  About 80,000 instructions a run, four runs.
+# One FINDING line is expected.  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
+rm -f "$BSV_DIR"/StretchUl1TapeTb.bsv
+run "JA UC1A, maintenance tape control and TP LD1, whole listing (encoding)" python3 verify_uc1a_listing.py
+# 450 rows, 0 differing.
+run "TP LD1 makes a maintenance tape; its control routine runs SSIP and JB AF1C from it" python3 check_uc1a_tape.py
+# IBM's four programs together: decks/uc1a.strap writes SSIP and F200-F202 on a
+# reel, 6,365 words compared, and the control routine at the head of each record
+# loads and runs them in turn.  The bench refills the reader 192 times.  One
+# FINDING line is expected (docs/model_vs_manual.md case 16; the stand-ins for cases
+# 14 and 17 are in the header).  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
+run "KA UA1, the DCP's start-up and supervision, 46 pages of the listing (encoding)" python3 verify_dcp_start_listing.py
+# decks/dcp_start.strap: 1,640 rows, 0 differing.
+run "KA UA1, the DCP starts: control halts, machine tables, storage size, channel probe" python3 check_dcp_start.py
+# IBM's code from EDCP1 to the card loader, with the C cards of the write-up's own
+# example, for five machines, and with channels 32-35 probed.  Runs of about 1,100 to
+# 1,700 instructions, and three of 100,000 to 200,000 (the halt's loop, two FINDINGs).
+# Two FINDING lines are expected (docs/model_vs_manual.md cases 9 and 18).  Run on
+# the functional emulator only as of 2026-12-25.  INJECTION RECORD: the test's end.
+run "KA UA1, the DCP starts a program, supervises three passes, ends it" python3 check_dcp_run.py
+# IBM's F1C, F2-F6, G1 and G2 around a two-block program of OURS: headings, pass counts,
+# check-sum and continuity failures, an interruption.  The print routines are not
+# transcribed; stand-ins note what they are asked for.  Four runs of about 2,100 to
+# 2,600 instructions.  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
 run "SSIP SIP16/SIP17 reset blocks (ja_ua1_ssip, encoding)" python3 verify_ssip_sip17_listing.py
 # FIRST TRANSCRIPTION FROM ja_ua1_ssip, the System Test Program's
 # supervisor.  Its listing is PDF pp.7-52, 1-up fanfold with NO printed
