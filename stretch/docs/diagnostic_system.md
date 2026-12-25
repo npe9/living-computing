@@ -11,7 +11,7 @@ are on the functional emulator (`emu/`); none has been made on the Bluespec mode
 | SSIP, JA UA1 | `ja_ua1_ssip.pdf` PDF pp.9-52 | `decks/ssip.strap` | 1,318, 0 differ | runs JB AF1C routines |
 | Loader and tape write, KA UL1 | `ka_ul1_load_and_tape_write_util.pdf` PDF pp.7-18 | `decks/ul1.strap` | 432, 0 differ | loads a punched deck, writes an IPL tape that runs |
 | Maintenance tape control, JA UC1A, and TP LD1, JA UD1A | `ja_uc1a_maintenance_tape.pdf` PDF pp.11-21 | `decks/uc1a.strap` | 450, 0 differ | makes a tape of SSIP and JB AF1C and runs them from it |
-| Diagnostic Control Program, KA UA1, 46 of 134 pages | `ka_ua1_diagnostic_ctl_pgm.pdf` PDF pp.19-37, 58-82, 94, 106 | `decks/dcp_start.strap` | 1,640, 0 differ | starts; supervises a program in storage; cannot yet read one or print |
+| Diagnostic Control Program, KA UA1, all but its utility section | `ka_ua1_diagnostic_ctl_pgm.pdf` PDF pp.19-128 | `decks/dcp.strap` | 4,167, 0 differ | loads a program from cards, supervises it, prints |
 
 How the pages were read: rendered at 200 dpi (scans are 400), the text rows cut
 out of the double-spaced page, deskewed and stacked, two pages a picture, and read
@@ -148,26 +148,24 @@ SSIP and of the maintenance tape's routine: it picks programs from a tape or car
 schedule or singly, supervises them, and prints.
 
 **Size.** PDF pp.19-152, storage 4000-16500 (octal), about 5,170 printed rows (counted by
-ink, not read). Map, from the first rows of every page:
+ink, not read). Map:
 
-| PDF pp. | section | in `dcp_start` |
+| PDF pp. | section | in `dcp` |
 |---|---|---|
-| 19-23 | entries, control registers, communication registers | yes |
-| 24-37 | F1, F1A: control halts, equipment, storage size; F1B's first page | yes |
-| 38-46 | F1B1 read from cards | |
-| 47-57 | F1B2 read from tape, F1B7 schedule | |
-| 58-62 | F1C-F1F, F2: start or abandon a program, make its check sums | yes |
-| 63-75 | F3-F6: returns and check sums, passes, termination, interruptions | yes |
-| 76 | G1A-G1H loops | yes |
-| 77-82 | G1J-G1L switches, G2 halts | yes |
-| 83-93 | G3-G5: display, compare and store, memory compare | |
-| 94 | G6 indicators | yes |
-| 95-128 | H1-H7 print routines | p.106, constants |
+| 19-37 | entries, registers, F1 and F1A: control halts, equipment, storage size | yes |
+| 38-57 | F1B: read a program from cards, from the master tape, by schedule | yes |
+| 58-75 | F1C-F6: start, supervise, count passes, end, interruptions | yes |
+| 76-83 | G1-G3: switches and loops, halts, manual intervention | yes |
+| 84-94 | G4-G6: errors, memory compare, indicators | yes |
+| 95-128 | H1-H7: the print routines | yes |
 | 129-130 | compool (`dcp_maintenance_compool.strap`) | addresses |
 | 131-152 | J, utility | |
 
 Five names are undefined in IBM's own assembly (X6, F1BH2, F1BH3, F2BI5, H6BCON, PDF
-p.18); it gave them 16501-16505.
+p.18); it gave them 16501-16505. The listing shows why: the reads of DCP2 and KC BA2 name
+F1BH2 and F1BH3, which PDF p.44 defines as F1B1H2 and F1B1H3; `B,H6B` on p.43 lacks the sign
+before its comment "CONVERT ADDR"; `KCI,X$6` on p.92 is `$X6`. As assembled, then, the DCP
+cannot read DCP2 from its tape, nor print C cards, and memory compare tests $X1's count.
 
 **What runs: the start-up**, from EDCP1 to F1B1, 1,084 instructions, with the three C cards
 of the write-up's example (by hand, PDF p.16) in 4160-4162. `tests/check_dcp_start.py`:
@@ -184,30 +182,38 @@ of the write-up's example (by hand, PDF p.16) in 4160-4162. `tests/check_dcp_sta
 
     cd stretch/emu; ./with_emu.sh check_dcp_start.py
 
-**What runs: a program under it.** `tests/check_dcp_run.py` puts a two-block program of
-OURS in storage, in the form the listing asks for, and starts the DCP with IBM's bit for
-"bypass reading". The DCP sums its blocks, starts it, checks at each return that it came
-from the right place and that the next block is unchanged, counts three passes on the
-console's display, sends it to its last address and goes to read the next program. The
-lines it asks its print routines for:
+**What runs: programs from cards, supervised and printed.** `tests/check_dcp_run.py`. The
+programs are OURS, in the form the write-up asks for (PDF pp.4-6); the project's STRAP II
+punches them; every routine that touches them is IBM's. A fault planted in the program:
 
     TEST OF OURS
      K1 MACHINE  DCP1 MOD 0  SUR  SSC  OC
-        PROGRAM FINISHED.
+        RELIABILITY PASS NO. 0002
+        **A CHECKSUM FAILURE OCCURRED AT CHECKSUM BLOCK STARTING AT ADDRESS 020020.0. CONT...
+            PROGRAM FINISHED.
 
-and, with a fault planted in the program, "**A CHECKSUM FAILURE OCCURRED AT CHECKSUM BLOCK
-STARTING AT ADDRESS" 20020.0, "**A CONTINUITY FAILURE OCCURRED. PROGRAM RETURNED CONTROL
-AT" 20043.0 ". SHOULD HAVE BEEN LOCATION" 20026.0, "INTERRUPT LOCATION" 20024.4
-"INDICATOR  AD". The print routines H1, G4 and H6 are not transcribed: stand-ins note
-the control words they are given, and the check reads the characters those point at.
+a jump out of a block ("**A CONTINUITY FAILURE OCCURRED. PROGRAM RETURNED CONTROL AT
+020043.0. SHOULD HAVE BEEN LOCATION 020026.0"), an interruption ("INTERRUPT LOCATION
+020024.4", "INDICATOR  AD"), and with sense switch 61 on, " 101 ERRORS IN 100 PASSES."
+
+**Its print routines give the write-up's own samples** (Appendix C, PDF p.16): the binary word
+with its heading of bit numbers, the table that prints its heading once, the composite
+deposit ("0" lost, "1" picked, "*" spurious), the octal hex dump and the register compare,
+character for character but for blanks inside the last two (the page is typed). They are
+made on the model's printer and again on its typewriter.
 
     cd stretch/emu; ./with_emu.sh check_dcp_run.py
 
-**Next.** H1 (PDF pp.95-105) prints these lines; then F1B1 (pp.38-46), the card loader,
-for which the project's STRAP II punches the deck (section 2). With those the DCP
-needs no stand-in for reading a program from cards and running it. After them G4
-(pp.84-91) and H6 (within pp.109-128) for error messages. No diagnostic written for the DCP
-(heading words ACA-AIDNTB) is among the transcribed decks.
+How a diagnostic calls it, DERIVED from the code: `SIC,$X15; B,entry` on a full word, the
+control words after it. EPNC: one, the comment. EPBW: first bit and number of bits, then a
+comment. EPCD: bit, count, and as refill the address of a comment's control word, followed by
+the lost bits and the picked bits. EPOH: words to dump, comment. EPRC: the address to print,
+and as count the address of the two registers. ECS (success) stands one word before the call
+of ECF1-5 (failure), and both use what follows that: the loop branch, the branch to go on.
+
+**Next.** Section J (PDF pp.131-152) makes and changes the master tape; with it F1B2-F1B7
+can be run. No diagnostic written for the DCP (heading words ACA-AIDNTB) is among the
+transcribed decks.
 
 Observations about IBM's code. The reserved light is turned on for the maintenance
 console and off for the operator's; the comments beside it say the opposite (5006.0-
@@ -217,3 +223,11 @@ cleared, so a shifted channel is listed twice. The
 interruption routine takes one word off the location "IF INRT IND 6,7,8" (the three
 input-output rejects) but compares 6.0 and 8.0 with an index that steps half a word an
 indicator (10056.4-10060.4): it does so for indicators 12 to 16 instead.
+Four more, from the runs: switch 61 counts one error too many (101 in 100), since the first
+failure stores the address of a call inside the DCP in G4AI (10755.0) and the second is then
+taken for a later place in the program. The typewriter's octal hex dump sets its count in
+$X4 (14106.0) and counts in $X3 (14113.4), so a dump of four words prints two; with that one
+field corrected it prints the write-up's sample. The sample itself was therefore not made
+by this version, or $X3 happened to be right. The card table F1BQ ends early, at the Z that
+is one of its letters (6110.0). And the BBZ at 13343.4 goes to 21.0, `$X1.0` for `$+1.0`, in
+the tape output.

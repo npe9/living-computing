@@ -7,11 +7,15 @@ of the diagnostics' system (KA UL1, JA UC1A, KA UA1).
     153.00 =1.00 ; DR(BU),(1)                 "=": a DR's length, or an END, checked
                                               by length() or not at all
 
+A row "=" that begins with a name, "5663.00 = ; F1BI1: (IQSZ)DD...", has its location
+checked against the symbol table: a text prints no code.
+
 A DD's width is taken from its digits, three bits each, which is exact for these
 programs' 6-, 12-, 24- and 48-bit fields.  32 and 64 bits print as 11 and 22
 digits (listing_oracle.py).  A row may give another width: "0123:10".
 """
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -52,6 +56,12 @@ def check(deck, text, count, lengths=0):
     fails = check_rows(prog, rows)
     named = 0
     for loc, code, note in eq:
+        m = re.match(r"PDF p\.\d+ (\w+): ", note)
+        if m:
+            at = prog.symtab.get(m[1])
+            fails += at != loc_bits(loc)
+            if at != loc_bits(loc):
+                print(f"FAIL {loc} {note}: {m[1]} is at {at and f'{at // 64:06o}.{at % 64:02o}'}")
         if " DR(" not in note and " DRZ(" not in note:
             continue
         end = loc_bits(loc) + loc_bits(code)
