@@ -483,8 +483,7 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 - The Listener prints a goal's variable bindings when the goal ends,
   cut off at the print depth and length above.
 - A shell job's output also comes to this console, and so does
-  `=> window("out")` (OBSERVED shell2). There is one console, and no
-  separate windows.
+  `=> window("out")`, as a window of its own: see "Windows".
 - Output to a file (`=> file("F")`) works (sh_3, files1); see "Your files".
 
 ### Your files
@@ -626,6 +625,32 @@ request device (HELD, e-rsc.tex). On it (OBSERVED tk1-tk5, sy2):
   `putb`, `putt`, `putf`, `putl`, `tab`, `nl`, `flush` (io1). Characters
   are JIS codes: `putc(#"*")` prints `*`; `putc(42)` prints `<002a>`.
 
+### Windows
+
+Since 2026-12-25 (`docs/native_full_support.md` rows 10 and 33). PIMOS
+opens windows as it did on the PSI; the terminal shows them all in one
+stream (OURS, `ref/native/windows.py`; the PSI's screen is not here):
+
+- The window you type into prints as it is. When it changes a line says
+  so: `[now in window 2 KL1 Listener]` (the Listener has a window of its
+  own), and `[now in window 1 PIMOS CONSOLE]` after `exit.`
+- Every other window's text comes as whole lines with its number and
+  title, `[3 out] a line`, and what happens to it as
+  `[3 out: opened, 47 x 14 at (248,248)]`, `beep`, `cleared`, `closed`.
+- `%window` lists the windows; `%window 3` (or `%window out`, its title)
+  draws window 3 as a frame of its size and sends what you type, and
+  Control-C, to it; `%window 0` goes back to the first window that waits
+  for a line. A line typed for a window that does not wait is not sent.
+
+Try `cat <= file("my.kl1") => window("out")` at `Shell>>`, and at the
+Listener `monitor_and_fork(S, f), G.` with a goal `G` that binds `S`: the
+monitor asks `aq:1 f B == [a,b|A] ?` in window 3, and
+`%window 3` and Return answers it (OBSERVED windows in
+`docs/shell_probe_2026-12-25_rows10-33/`).
+
+There is no mouse: a place or size asked of it is PIMOS's own console's,
+47 x 14 at (200,200), each further window 24 dots on (OURS).
+
 ### Timers, files and windows from your program
 
 Through the request devices of the general request device (HELD,
@@ -636,10 +661,10 @@ e-iores.tex, e-ioctrl.tex; OBSERVED io1-io5, wm_*, fm_*, dm_*):
 | timer | `get_date_time` (today: `R ={46013,7049136,"24-Dec-2026","01:57:29"}` from `clk:now(R)`), `get_count`, `where`, `get_time_unit`, `set_time_unit`, `on_after` and `on_at` (they take real time: `on_after(3000, _)` wakes after 3 s), `reset/1`; `timer_utility:*` (`get_date_string`, `get_time_string`). See "The clock" below | |
 | file | `open(F, read(R))`, `pathname`, `attributes`, `getb`, `end_of_file`, `prompt`, `ungetb`; `abnormal` for a missing file; open for write and append, `unload:do` (since 2026-12-23, pg1 in `docs/shell_probe_2026-12-23_rows5-6/`) | |
 | directory | `listing("*.*", L)`, and since 2026-12-23 `pathname` (`normal("PSI::>sys>user>pmpsi")`), `listing("*.kl1")`, `delete`, `undelete`, `deleted`, `purge`, `expunge`, `make_directory` (io1_dirpath, dm_* there) | |
-| window | `create`, `activate`, `set_title`, `putb`, `flush`, `deactivate`, `show`, `set_position(at(X,Y))`, `reshape`, `set_font`, `prompt`; `buffer:interaction_filter` | `beep`, `clear`, `hide`, `select_buffer`, `set_size`, `get_title`, `get_char_size`, `get_position`, `get_font`, `get_buffer_name` |
+| window | `create`, `activate`, `set_title`, `putb`, `flush`, `deactivate`, `show`, `set_position(at(X,Y))`, `reshape`, `set_font`, `prompt`; `buffer:interaction_filter`; since 2026-12-25 `beep`, `clear`, `hide`, `select_buffer`, `set_size`, `set_position(mouse)`, `get_title`, `get_char_size`, `get_position`, `get_font`, `get_buffer_name`, and the request device's `get_max_size` (winmsg in `docs/shell_probe_2026-12-25_rows10-33/`) | |
 | string I/O | | `create` of an ESP class (`create_string_io`; two tried, io2 and lg): the manual's answer for a missing class is `abnormal` |
 
-A window's output comes to the one console (OURS). The pure-KL1
+For how a window shows see "Windows". The pure-KL1
 utilities work: `buffer:character_pool`, `variable:pool2`,
 `variable:wrap` / `unwrap` (io1).
 
@@ -740,8 +765,12 @@ A blank line after each command keeps a script in step.
   pre-instruction vector, `library/compiler/driver.kl1` `flatten`;
   shown at the Listener in rows11-44 calc). Guarded by `shell_check.py`
   case `calc`.
-- Do not work: `monitor(S, Name)` shows nothing (no window);
-  `display_variables(O, M)` with M
+- `monitor(S, Name)` reports in the Listener's window (HELD), but only
+  while the goal typed with it runs (e-inspecto.tex, "Validation term"):
+  `monitor(S, s), G.` shows `>monitor:1 s started`, then
+  `aq:1 s C == [a,b|B] ?` when `G` binds `S`; Return goes on.
+  `monitor_and_fork(S, Name)` reports in a window of its own.
+- Does not work: `display_variables(O, M)` with M
   unbound waits for ever (la).
 
 ### Users and system
@@ -763,18 +792,19 @@ OBSERVED sy1, sy2, sys1, tune_*:
 
 ## Checking that it works, without typing
 
-`ref/native/shell_check.py` types thirteen sessions as a person would,
+`ref/native/shell_check.py` types fifteen sessions as a person would,
 Control-C included, and checks PIMOS's answers: the Listener's
 exception reports and ` ?? Interruption`, a shell job's error and
 stop, undefined modules and merger inputs, jobs and goals on other
 nodes, the Listener's trace and spy, the primer's pipe, `shutdown`, the profiler's counts,
-the clock, `Module!Local`, `ipl_versions`, packages and the calculator
-(`docs/native_full_support.md` rows 2, 3, 4, 7, 8, 11, 12, 13, 14, 22,
-23, 37, 43, 44, 45). It
+the clock, `Module!Local`, `ipl_versions`, packages, the calculator,
+windows and the window messages
+(`docs/native_full_support.md` rows 2, 3, 4, 7, 8, 10, 11, 12, 13, 14, 22,
+23, 33, 37, 43, 44, 45). It
 prints one line per session (`lis PASS`, `shell PASS`, `undef PASS`,
 `node PASS`, `trace PASS`, `pipe PASS`, `shutdown PASS`, `prof PASS`,
 `clock PASS`, `local PASS`, `versions PASS`, `package PASS`,
-`calc PASS`) and takes a few minutes on 4 threads; `--case prof` runs
+`calc PASS`, `windows PASS`, `winmsg PASS`) and takes a few minutes on 4 threads; `--case prof` runs
 one:
 
     python3 ref/native/shell_check.py

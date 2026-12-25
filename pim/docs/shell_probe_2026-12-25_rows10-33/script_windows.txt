@@ -1,0 +1,50 @@
+<wait Shell>> 120>
+compile
+!package work
+wmt
+!exit
+<wait COMPILE> 300>
+<wait Shell>> 60>
+cat <= file("wmt.kl1") => window("out")
+<wait [2 out: closed] 60>
+listener
+<wait [1] 120>
+default_package(work).
+<wait [2] 60>
+wmt:two(R).
+<wait [3] 60>
+wmt:buf(R).
+<wait [now in window 60>
+<sleep 1>
+%window
+%window b2
+a line
+<wait [4] 60>
+%window 0
+wmt:talk(R).
+<wait name? 60>
+<sleep 1>
+Ann
+<wait [5] 60>
+monitor(S, s), wmt:late(S).
+<wait == [a 60>
+<sleep 1>
+
+<wait == [] 60>
+<sleep 1>
+
+<wait [6] 60>
+monitor_and_fork(S, f), wmt:late(S).
+<wait == [a 60>
+<sleep 4>
+%window INSPECTOR: 1 f _
+
+<wait == [] 60>
+<sleep 1>
+%window 0
+X = done.
+<wait X = done 60>
+<sleep 1>
+exit.
+<wait Shell>> 60>
+quit

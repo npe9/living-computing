@@ -688,7 +688,9 @@ def shell(blob, loaded, n, quota, heap, det, home=None):
     # (or for ever) shows what it prints, and the attention key's menu
     # shows while the goal is stopped.  PIMNATIVE_FEPLOG=1 also logs the
     # FEP's messages to stderr.
-    printed = [len(d.dev.log)]
+    # Several windows (row 10): windows.py's labelled lines.
+    import windows
+    wins = windows.Windows(d.dev)
     nmsg = [len(d.dev.messages)]
     feplog = bool(os.environ.get('PIMNATIVE_FEPLOG'))
     command0 = d.dev.command
@@ -707,9 +709,17 @@ def shell(blob, loaded, n, quota, heap, det, home=None):
             last[0] = t[-1]
 
     def flush_out(final=False):
-        if len(d.dev.log) > printed[0]:
-            held[0] += ''.join(x for _d, x in d.dev.log[printed[0]:])
-            printed[0] = len(d.dev.log)
+        for plain, t in wins.new(final):
+            if plain:
+                held[0] += t
+                continue
+            # another window's lines: after the whole lines of the window
+            # typed into, and before its unfinished one (kept back, as
+            # above), which goes out first when that window changes
+            k = len(held[0]) if t.startswith('[now in') else held[0].rfind('\n') + 1
+            put(held[0][:k])
+            held[0] = held[0][k:]
+            put(('' if last[0] == '\n' else '\n') + t)
         k = len(held[0]) if final else held[0].rfind('\n') + 1
         put(held[0][:k])
         held[0] = held[0][k:]
@@ -812,6 +822,15 @@ def shell(blob, loaded, n, quota, heap, det, home=None):
             break
         if line.strip() == 'quit':
             break
+        if line.split()[:1] == ['%window']:
+            put(wins.command(line))
+            continue
+        why = wins.refuses()
+        if why:
+            put(why)
+            continue
+        for _plain, t in wins.typed():
+            put(('' if last[0] == '\n' else '\n') + t)
         try:
             ok = show([line])
         except KeyboardInterrupt:
@@ -830,6 +849,10 @@ You are at the PIMOS shell, on %(n)d PE threads.  Type a line and press
 Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
 The FEP does not echo, so your typing shows only as you type it.
 Typed lines are read by PIMOS one at a time, as at its console.
+PIMOS opens windows (the Listener has one): what you type goes to the one
+last named by `[now in window N]`; another window's text comes as
+`[N title]` lines.  %%window lists the windows, %%window 3 shows window 3
+and types into it, %%window 0 ends that.
 
 13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
     cn                           how many PEs PIMOS sees
