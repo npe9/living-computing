@@ -64,6 +64,10 @@ pointer.
 
 ## The rule for "done"
 
+(Owner, 2026-12-25: "We want to get it completely done." The whole-project
+definition, software and console included, and the order of the work left are
+in `lessons_learned.md`. The rule here is the machine's part.)
+
 The model matches the documented architecture when all of these hold:
 
 1. Every §1a row is **done**, or is recorded as having no source (with
@@ -3750,7 +3754,11 @@ between readings the sources allow; every pin will move.
 - The disk synchronizer's timing (`disk_subsystem.md` §4).
 - I/O stops being a synchronous state machine.
 - Exit:
-  - `ka_ex1` (BX-0) passes;
+  - `ka_ex1` (BX-0) passes. NOTE 2026-12-25: it is "exclusively a manually
+    operated test" (KA EX1 printed p.2, PDF 2): the operator sets control words
+    and presses READ, WRITE, SINGLE CYCLE and START on the exchange's own
+    maintenance panel, which the model does not have. So the panel, driven by
+    a scripted operator (OURS), has to be built for this exit;
   - a deck shows computing continue under a tape read, with the
     printed cycle-stealing cost;
   - the MCP boot still passes.
