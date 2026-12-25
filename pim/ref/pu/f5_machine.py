@@ -349,10 +349,19 @@ CUCNT = 0x26
 # F5 pipeline: PimKl1Pu.bsv's pipeline counts (count(i), NPipeCount), after the CU's
 PIPE_NAMES = ('p_cycles', 'p_words', 'p_stall_read', 'p_spare', 'p_reads', 'p_cond_test',
               'p_cond_prev', 'p_runs',
+              # F5 pipeline third step (readme/f5_pipeline.md row 21): eop words that took
+              # S's offer (the next entry fetched in their own cycle); those that did not:
+              # no offer, a read, another next address, a write R / S read, the micro stack
+              'p_chain', 'p_chain_nooffer', 'p_chain_read', 'p_chain_npc', 'p_chain_hz', 'p_chain_stk',
               'b_fetch', 'b_setup', 'b_run', 'b_refetch', 'b_refetch_cancel', 'b_cancel',
               # F5 pipeline second step (readme/f5_pipeline.md row 16): R / S redone by the
               # interlock, begun while E ran, dropped, cycles held by rf_lock
-              'b_s_redo', 'b_s_ahead', 'b_s_drop', 'b_s_lockwait')
+              'b_s_redo', 'b_s_ahead', 'b_s_drop', 'b_s_lockwait',
+              # third step: an eop word with no offer: R / S holds no bundle (D none ready), is
+              # still working, its result is stale, its bundle's cells written, an S stop, the
+              # limit / idle cell, R / S holds no bundle but D has one ready
+              'b_eop_nos', 'b_eop_working', 'b_eop_hz', 'b_eop_stale', 'b_eop_stop', 'b_eop_other',
+              'b_eop_nos_dready')
 
 
 def cu_add(a, b):
@@ -391,7 +400,15 @@ def pipe_text(c):
                 c.get('b_fetch', 0), c.get('b_setup', 0), c.get('b_run', 0), c.get('b_refetch', 0),
                 c.get('b_refetch_cancel', 0), c.get('b_cancel', 0))
             + '; R / S while E ran: %d begun, %d redone (interlock), %d dropped; %d cycles held by rf_lock' % (
-                c.get('b_s_ahead', 0), c.get('b_s_redo', 0), c.get('b_s_drop', 0), c.get('b_s_lockwait', 0)))
+                c.get('b_s_ahead', 0), c.get('b_s_redo', 0), c.get('b_s_drop', 0), c.get('b_s_lockwait', 0))
+            + '; eop words: %d took S\'s offer; not: %d no offer, %d a read, %d another next address,'
+            ' %d a write R / S read, %d the micro stack' % (
+                c.get('p_chain', 0), c.get('p_chain_nooffer', 0), c.get('p_chain_read', 0),
+                c.get('p_chain_npc', 0), c.get('p_chain_hz', 0), c.get('p_chain_stk', 0))
+            + ' (no offer: %d R / S empty and D not ready, %d R / S empty and D ready, %d working, %d stale,'
+            ' %d cells written, %d a stop, %d limit or idle)' % (
+                c.get('b_eop_nos', 0), c.get('b_eop_nos_dready', 0), c.get('b_eop_working', 0),
+                c.get('b_eop_hz', 0), c.get('b_eop_stale', 0), c.get('b_eop_stop', 0), c.get('b_eop_other', 0)))
 
 
 TIMEOUT = [None]        # seconds a machine may live (f5_inject: an injected flow may never end)

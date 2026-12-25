@@ -304,6 +304,29 @@ typedef struct {
   Maybe#(Maybe#(Bool)) mrp; Maybe#(Maybe#(Bool)) col;
 } SLoad deriving (Bits);
 
+// F5 pipeline third step (ref/pu/readme/f5_pipeline.md row 21): the next
+// instruction's set-up the S stage holds, offered to E each cycle so that an
+// eop word (JMPF kind 4, 'end') fetches its entry in its own cycle.  cur: the
+// instruction E runs; npc: the bundle's address (its two cells, npc and
+// npc + 1); wA / wR / ma / mn: the registers and cells R / S read (the S
+// stage's watch); why: 0 an offer, else why not (the census: 1 R / S holds
+// no bundle and D none ready, 2 still working, 3 its result stale, 4 its
+// bundle's cells written, 5 an S-stage stop, 6 the driver's limit or the
+// idle cell, 7 R / S holds no bundle but D has one ready)
+typedef struct {
+  Bit#(4) why;
+  SLoad l; Bit#(16) start; Bit#(32) cur; Bit#(32) npc;
+  Bit#(64) wA; Bit#(32) wR; Vector#(4, Bit#(32)) ma; Bit#(3) mn;
+} Offer deriving (Bits);
+// a boundary taken in the eop word's cycle: what the bench's end rule read
+// from the PU after a run (the words, pipeline_cancel seen)
+typedef struct { Bit#(32) words; Bool cancelled; } Chained deriving (Bits);
+// an eop word that did not take an offer, ending its free run (no read): the
+// end rule's inputs in the eop word's own cycle (row 21), not a record the
+// cycle after: R04 after the word and whether the word wrote it
+// (routine_check.held_npc), the micro stack empty after it
+typedef struct { Bit#(32) words; Bool cancelled; PV r04; Bool wr4; Bool stkEmpty; Bit#(16) upc; } Ended deriving (Bits);
+
 interface Kl1Pu;
   method Action sLoad(SLoad l);
   method PV peekR(Bit#(5) n);
@@ -340,6 +363,10 @@ interface Kl1Pu;
   method Bool rfLocked;                            // MCF rf_lock held (rf_unlock not yet)
   method Bit#(64) count(Bit#(4) i);                // the pipeline's counts (NPipeCount)
   method ActionValue#(PuRes) result;
+  method Action offer(Offer o);                    // F5 third step: S's set-up for the next instruction
+  method Maybe#(Chained) chained;                  // the eop word this cycle took the offer
+  method Maybe#(Bit#(4)) eopNoOffer;               // a free run's eop word this cycle had no offer: why (15: no call)
+  method Maybe#(Ended) ended;                      // a free run's eop word ended the run this cycle
 endinterface
 
 // F5 pipeline (ref/pu/readme/f5_pipeline.md): Run, a word a cycle in E
@@ -351,7 +378,7 @@ typedef enum { Idle, Run, Drain } PuSt deriving (Bits, Eq);
 typedef struct { WrIx mdr; Bit#(32) addr; Bool emit; Bool last; Bit#(64) at; PuRes res; } Pend deriving (Bits);
 
 // the pipeline's counts (count(i), ref/pu/f5_machine.py PIPE_NAMES)
-typedef 8 NPipeCount;
+typedef 14 NPipeCount;
 Integer pcCycles = 0;     // cycles with a word in E or a read draining (Run, Drain)
 Integer pcWords = 1;      // words committed
 Integer pcStallRead = 2;  // E waits for the previous word's read (the CU has not answered)
@@ -360,6 +387,17 @@ Integer pcReads = 4;      // reads issued
 Integer pcCondTest = 5;   // words whose jump tests COND
 Integer pcCondPrev = 6;   // of those, a COND the immediately preceding word formed
 Integer pcRuns = 7;       // free runs (one an instruction)
+// F5 pipeline third step (row 21): free runs' eop words that took S's
+// offer (the next flow's entry fetched in the eop word's cycle); and those
+// that did not: no offer that cycle, the word reads memory, the next
+// address is not the offer's, the word writes what R / S read (or the
+// bundle's cells), the micro stack is not empty
+Integer pcChain = 8;
+Integer pcChainNoOffer = 9;
+Integer pcChainRead = 10;
+Integer pcChainNpc = 11;
+Integer pcChainHz = 12;
+Integer pcChainStk = 13;
 
 // F: the microinstruction fetch.  The WCS (32 K words, M92 p. 426) is read at
 // the address the sequencer forms in the cycle the word before is in E; the
@@ -489,6 +527,13 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
   // read's word); one is outstanding at a time (a step, or a run's end)
   FIFOF#(PuRes) outE <- mkUGFIFOF;
   FIFOF#(PuRes) outL <- mkUGFIFOF;
+  // F5 pipeline third step: the bench's offer (this cycle), the eop word's
+  // taking of it (to the bench, and the set-up to doChain)
+  RWire#(Offer) offerW <- mkRWire;
+  RWire#(Chained) chainedW <- mkRWire;
+  RWire#(SLoad) loadW <- mkRWire;
+  RWire#(Bit#(4)) eopMiss <- mkRWire;
+  RWire#(Ended) endedW <- mkRWire;
 
   PuRes res0 = PuRes { cycle: cycle, upc: upc, reads: replicate(Invalid), wr: replicate(Invalid),
                        regw: replicate(Invalid), memr: Invalid, memw: Invalid, cond: cond,
@@ -1311,6 +1356,27 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
   endfunction
 
 
+  // the S stage's set-up into E (sLoad at the bench's boundary; doChain in
+  // the eop word's cycle)
+  function Action applyLoad(SLoad l);
+    action
+      ir <= l.ir; dptIr <= l.dpt; rr[4] <= l.r04;
+      if (l.c8 matches tagged Valid .c) irC8 <= c;
+      if (l.mdr1 matches tagged Valid .v) wr[wMDR1] <= v;
+      if (l.mdr2 matches tagged Valid .v) wr[wMDR2] <= v;
+      if (l.mar1 matches tagged Valid .v) wr[wMAR1] <= v;
+      if (l.mar2 matches tagged Valid .v) wr[wMAR2] <= v;
+      if (l.cond matches tagged Valid .c) begin cond <= cvOf(c); condCyc <= CCyc { k: TS, cyc: 0 }; end
+      if (l.tdar matches tagged Valid .t) begin
+        tdar <= isValid(t) ? Tdar { k: TS, cyc: 0, b: validValue(t) } : Tdar { k: TNone, cyc: 0, b: 0 };
+        tdarClean <= True;
+      end
+      if (l.mrp matches tagged Valid .f) flags[fMRP] <= f;
+      if (l.col matches tagged Valid .f) flags[fCOL] <= f;
+      cycle <= 0;                                                 // the cycle numbers count within an instruction
+    endaction
+  endfunction
+
   // E: the word in the microinstruction register, in one machine cycle: its
   // two phases (phase 1 the S1 / S2 buses, phase 2 the ALU, COND, the
   // memory request), the sequencer's next address from the state the words
@@ -1332,20 +1398,66 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     else begin
       let res <- commit(x, o, q, r);
       if (q.memw matches tagged Valid {.wa, .*}) wroteW.wset(wa);
-      if (fMCF(x) && fEM1(x) == 'h08) cancelSeen <= True;
+      Bool cancelNow = fMCF(x) && fEM1(x) == 'h08;
       if (fMCF(x) && fEM2(x)[4:0] == 2 && (fEM1(x) == 'h0a || fEM1(x) == 'h02)) rfLock <= fEM1(x) == 'h0a;
-      begin
-        Bit#(64) am = 0; Bit#(32) rm = 0;
-        for (Integer k = 0; k < 4; k = k + 1)
-          if (res.regw[k] matches tagged Valid .e) begin
-            if (e.n == NA && e.i < 64) am[e.i[5:0]] = 1;
-            if (e.n == NR && e.i < 32) rm[e.i[4:0]] = 1;
-          end
-        regsW.wset(tuple2(am, rm));
-      end
-      runWords <= runWords + 1;
+      Bit#(64) am = 0; Bit#(32) rm = 0;
+      for (Integer k = 0; k < 4; k = k + 1)
+        if (res.regw[k] matches tagged Valid .e) begin
+          if (e.n == NA && e.i < 64) am[e.i[5:0]] = 1;
+          if (e.n == NR && e.i < 32) rm[e.i[4:0]] = 1;
+        end
+      regsW.wset(tuple2(am, rm));
       pc[pcWords] <= pc[pcWords] + 1;
       Bool last = !free || !isValid(r.nxt);
+      // F5 pipeline third step (f5_pipeline.md row 21): a free run's eop
+      // word (JMPF kind 4) takes the S stage's set-up for the next
+      // instruction when the bench's end would have taken it: the next
+      // address (routine_check.held_npc, as the bench's run rule: R04 after
+      // this word, one past it if this word wrote R04) is the bundle's, the
+      // word writes nothing R / S read nor the bundle's cells (the S stage's
+      // track, for this cycle's writes), reads no memory (its answer would
+      // land after the set-up: kept the bench's), and leaves the micro stack
+      // empty.  Then F fetches the next entry in this cycle and E runs it the
+      // next (M92 p. 428), the set-up loaded over this word's writes (doChain)
+      Bool eop = free && !isValid(r.nxt);
+      Bool ch = False;
+      Bit#(16) fa = validValue(r.nxt);                  // F's address this cycle
+      PV r04 = rr[4]; Bool wr4 = False;
+      for (Integer k = 0; k < 4; k = k + 1)
+        if (res.regw[k] matches tagged Valid .e &&& e.n == NR &&& e.i == 4) begin r04 = e.v; wr4 = True; end
+      Bool stkOk = res.drop || sp == 0;
+      if (eop) begin
+        if (offerW.wget matches tagged Valid .ofr &&& ofr.why == 0) begin
+          Bool inSeq = r04 == pv('h26, ofr.cur + 1);
+          Bit#(32) npc = inSeq ? ofr.cur + 1 : wr4 ? r04.v - 1 : r04.v;
+          Bool npcOk = (inSeq || r04.k == KVal) && npc == ofr.npc;
+          Bool hit = (am & ofr.wA) != 0 || (rm & ofr.wR) != 0;
+          if (q.memw matches tagged Valid {.wa, .*}) begin
+            for (Integer i = 0; i < 4; i = i + 1)
+              if (fromInteger(i) < ofr.mn && ofr.ma[i] == wa) hit = True;
+            if (ofr.mn > 4) hit = True;
+            if (wa == ofr.npc || wa == ofr.npc + 1) hit = True;
+          end
+          if (q.rd) pc[pcChainRead] <= pc[pcChainRead] + 1;
+          else if (!npcOk) pc[pcChainNpc] <= pc[pcChainNpc] + 1;
+          else if (hit) pc[pcChainHz] <= pc[pcChainHz] + 1;
+          else if (!stkOk) pc[pcChainStk] <= pc[pcChainStk] + 1;
+          else begin
+            ch = True;
+            loadW.wset(ofr.l);
+            chainedW.wset(Chained { words: runWords + 1, cancelled: cancelSeen || cancelNow });
+            fa = ofr.start;
+            pc[pcChain] <= pc[pcChain] + 1;
+            pc[pcRuns] <= pc[pcRuns] + 1;
+          end
+        end
+        else begin
+          pc[pcChainNoOffer] <= pc[pcChainNoOffer] + 1;
+          eopMiss.wset(isValid(offerW.wget) ? validValue(offerW.wget).why : 15);
+        end
+      end
+      runWords <= ch ? 0 : runWords + 1;
+      if (ch) cancelSeen <= False; else if (cancelNow) cancelSeen <= True;
       if (r.tst) begin
         pc[pcCondTest] <= pc[pcCondTest] + 1;
         if (condCyc.k == TE && condCyc.cyc == cycle - 1) pc[pcCondPrev] <= pc[pcCondPrev] + 1;
@@ -1356,9 +1468,21 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
         pc[pcReads] <= pc[pcReads] + 1;
         if (last) st <= Drain;
       end
+      else if (ch) noAction;
+      else if (eop && isValid(offerW.wget)) begin       // a pipelined bench (it offers): the end now
+        endedW.wset(Ended { words: runWords + 1, cancelled: cancelSeen || cancelNow, r04: r04, wr4: wr4,
+                            stkEmpty: stkOk, upc: upc });
+        st <= Idle;
+      end
       else if (last) begin outE.enq(res); st <= Idle; end
-      if (!last) mf.fetch(validValue(r.nxt));
+      if (!last || ch) mf.fetch(fa);
     end
+  endrule
+
+  // the eop word's taking of the offer: the next instruction's set-up into E,
+  // over the eop word's own writes (as the bench's sLoad after the end did)
+  rule doChain (loadW.wget matches tagged Valid .l);
+    applyLoad(l);
   endrule
 
   // the read's answer into its MDR (absent_read_poison: POISON for a cell
@@ -1413,22 +1537,7 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     ir <= pvNone; irC8 <= False; sp <= 0; cycle <= 0; nextPc <= Invalid; rfLock <= False;
     for (Integer i = 0; i < valueOf(NPipeCount); i = i + 1) pc[i] <= 0;
   endmethod
-  method Action sLoad(SLoad l) if (st == Idle);
-    ir <= l.ir; dptIr <= l.dpt; rr[4] <= l.r04;
-    if (l.c8 matches tagged Valid .c) irC8 <= c;
-    if (l.mdr1 matches tagged Valid .v) wr[wMDR1] <= v;
-    if (l.mdr2 matches tagged Valid .v) wr[wMDR2] <= v;
-    if (l.mar1 matches tagged Valid .v) wr[wMAR1] <= v;
-    if (l.mar2 matches tagged Valid .v) wr[wMAR2] <= v;
-    if (l.cond matches tagged Valid .c) begin cond <= cvOf(c); condCyc <= CCyc { k: TS, cyc: 0 }; end
-    if (l.tdar matches tagged Valid .t) begin
-      tdar <= isValid(t) ? Tdar { k: TS, cyc: 0, b: validValue(t) } : Tdar { k: TNone, cyc: 0, b: 0 };
-      tdarClean <= True;
-    end
-    if (l.mrp matches tagged Valid .f) flags[fMRP] <= f;
-    if (l.col matches tagged Valid .f) flags[fCOL] <= f;
-    cycle <= 0;                                                 // the cycle numbers count within an instruction
-  endmethod
+  method Action sLoad(SLoad l) if (st == Idle) = applyLoad(l);
   method PV peekR(Bit#(5) n) = rr[n];
   method PV peekW(Bit#(5) n) = ww[n];
   method PV peekA(Bit#(6) n) = an[n];
@@ -1520,6 +1629,10 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     if (outL.notEmpty) begin outL.deq; return outL.first; end
     else begin outE.deq; return outE.first; end
   endmethod
+  method Action offer(Offer o) = offerW.wset(o);
+  method Maybe#(Chained) chained = chainedW.wget;
+  method Maybe#(Bit#(4)) eopNoOffer = eopMiss.wget;
+  method Maybe#(Ended) ended = endedW.wget;
 endmodule
 
 endpackage

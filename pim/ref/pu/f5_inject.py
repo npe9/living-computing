@@ -144,8 +144,8 @@ PIPE = {
     # timing: a taken jump costs a bubble (the sources give none, M92 p. 428)
     'pipe_jump_bubble': [(P, EDOE, "  Reg#(Bool) bub <- mkReg(False);\n  rule unbub (bub);\n    bub <= False;\n  endrule\n"
                                    "  rule doE (st == Run && !isValid(pend[1]) && !bub);"),
-                         (P, "      if (!last) mf.fetch(validValue(r.nxt));",
-                          "      if (!last) mf.fetch(validValue(r.nxt));\n      if (!last && validValue(r.nxt) != upc + 1) bub <= True;")],
+                         (P, "      if (!last || ch) mf.fetch(fa);",
+                          "      if (!last || ch) mf.fetch(fa);\n      if (!last && validValue(r.nxt) != upc + 1) bub <= True;")],
     # timing: a read's answer a cycle later than the hit (a dropped bypass)
     'pipe_load_late': [(P, "  rule doLoad (pend[0] matches tagged Valid .p);",
                         "  rule doLoad (pend[0] matches tagged Valid .p &&& now > p.at + 1);")],
@@ -172,9 +172,22 @@ PIPE = {
     # timing: no overlap, R / S after E's end (the first step's model)
     'pipe_rs_after_e': [(T, "  rule ahead (st == MRun && !ss.busy && ds.ready && !pu.rfLocked);",
                          "  rule ahead (False && st == MRun && !ss.busy && ds.ready && !pu.rfLocked);")],
+    # --- F5 pipeline third step (row 21): the eop word takes the next instruction's set-up
+    # the eop word's own writes not checked against what R / S read (rule 21 (b))
+    'pipe_eop_own_write_off': [(P, "          else if (hit) pc[pcChainHz]", "          else if (False) pc[pcChainHz]")],
+    # the offer taken whatever the next address (rule 21 (a): the bundle need not be the next)
+    'pipe_eop_any_npc': [(P, "          else if (!npcOk) pc[pcChainNpc]", "          else if (False) pc[pcChainNpc]")],
+    # the set-up loaded but R04 left as the eop word wrote it (rule 21 (c): the load over the word)
+    'pipe_eop_r04_kept': [(P, "      ir <= l.ir; dptIr <= l.dpt; rr[4] <= l.r04;\n      if (l.c8",
+                           "      ir <= l.ir; dptIr <= l.dpt; if (!isValid(loadW.wget)) rr[4] <= l.r04;\n      if (l.c8")],
+    # timing: no chain (the eop word never takes the offer; the end in its own cycle kept)
+    'pipe_eop_chain_off': [(P, "        if (offerW.wget matches tagged Valid .ofr &&& ofr.why == 0) begin",
+                            "        if (offerW.wget matches tagged Valid .ofr &&& ofr.why == 0 &&& False) begin")],
+    # timing: the end record the cycle after the eop word (the second step's end)
+    'pipe_eop_end_late': [(P, "      else if (eop && isValid(offerW.wget)) begin", "      else if (False) begin")],
 }
 PIPE_TIMING = {'pipe_jump_bubble', 'pipe_load_late', 'pipe_no_prefetch', 'pipe_cu_i_first',
-               'pipe_rs_rflock_off', 'pipe_rs_after_e'}
+               'pipe_rs_rflock_off', 'pipe_rs_after_e', 'pipe_eop_chain_off', 'pipe_eop_end_late'}
 for _k, _v in PIPE.items():
     INJECT[_k] = _v
 LIFE = 180              # seconds a stretch's machine may run: an injected flow may never end

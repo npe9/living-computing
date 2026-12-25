@@ -26,9 +26,12 @@ E runs the flow by itself (`run`); traced runs step a word (`exec`) so that
 every record comes back.
 
 Since the second step (2026-12-24, below): R and S overlap E, with the
-interlock of row 16. Not yet as the documents describe (open, below): R and
-S are one module; the boundary still costs two cycles an instruction (E's
-end record, and F's fetch of the entry in a cycle of its own).
+interlock of row 16. Since the third step (2026-12-24, row 21): the eop word
+fetches the next instruction's entry in its own cycle when S has the set-up,
+and otherwise the run ends in the eop word's cycle (no end record the cycle
+after). Not yet as the documents describe (open, below): R and S are one
+module with one bundle, so R / S of the next instruction begins only when E
+starts the one before, and is not done at the eop of a short flow.
 
 ## The rows
 
@@ -54,6 +57,7 @@ end record, and F's fetch of the entry in a cycle of its own).
 | 18 | The CU's ports | E's D-port requests, R / S's reads (since the second step, its own port) and D's I-port reads queue apart; one served a cycle: E's first, then R / S's, then I | OURS; the D port first kept by the owner's decision of 2026-12-24 ("do recommended") | Harvard ports CITED for PSI-III (thesis pp. 123, 142); one access a cycle is the CU model's. E's requests made before an R / S read are served before it, so R / S sees E's earlier writes (rule 16 (c) covers the later ones) |
 | 19 | Rf_lock, deref_lock, f_jump | rf_lock holds R / S back (row 16 (b), since the second step); deref_lock and f_jump recorded only (no effect; the KL1 store has no deref_lock word) | as `pu.py`, but rf_lock: INFERENCE | rassy names (HELD-SOURCE) |
 | 20 | A device write (the driver's, at GO) over a cell in D's bundle | the CU drops the I line, and since the second step D is told too (`snoopDev` calls `ds.snoop`) | OURS | done as the owner decided 2026-12-24. D holds nothing at GO: `flushReq` clears D (and drops R / S's bundle) at every event, before the driver writes, so the call changes no run today and no injection can show it; it keeps D right if an event ever leaves a bundle in place. The CU's whole-boot count shows 4,032 I lines dropped by device writes |
+| 21 | The instruction boundary (eop) | since the third step (2026-12-24): a free run's eop word (JMPF 1, EM bit 3 and bit 2 clear: the sequencer's kind 4, 'end') takes the next instruction's set-up from S in its own cycle (`offerS`, `Offer`): F fetches the entry in the eop word's cycle and E runs its first word the next; the set-up goes into E over the eop word's own writes (`doChain`, as `sLoad` did after the end). Taken only when (a) the next address (`routine_check.held_npc` on R04 after the eop word, one past it when the word wrote R04) is the bundle's; (b) the eop word writes no register or cell R / S read nor the bundle's two cells (row 16 (a), (c), (d), checked for the eop word's own cycle, which `track` sees only after); (c) the eop word reads no memory; (d) the micro stack is empty after it; (e) S's result is done, not stale, with no S stop; (f) the next instruction is not the driver's limit nor the idle cell. Otherwise the run ends in the eop word's cycle (`endNow`: the end rule's work then, not on a record the cycle after) and E starts the cycle after S is done (`fetchGo` / `setup`, as before) | the mechanism CITED: M92 p. 428 (the second cycle "generates the jump address and fetches the microinstruction"); the eop branch kind CITED: thesis p. 113 / 117 (PSI-II JMPF "conditional eop", "eop / return selected by EM3"; `psi_microword.md` §2) and Fig. 3-25 (PSI-III JMPF); the entry CITED: M92 p. 428 (D's decode-table entry holds the routine's start address and the nano-code for the stages after) and thesis pp. 121, 125, 128 (A / R / S by nano-code; ODPF / MAF form the start address). (a), (b), (d), (e) INFERENCE: what the bench's end rule and boundary required, so the run's values are unchanged; (c) OURS (the hardware may let the read run under the next flow; the answer would land after the set-up); (f) OURS (the bench's events). No end record: INFERENCE (one microinstruction a cycle, M92 pp. 426, 428; TR-733 p. 4) |
 
 ## Counts
 
