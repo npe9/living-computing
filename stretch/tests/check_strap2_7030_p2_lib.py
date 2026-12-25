@@ -340,7 +340,7 @@ def run_emu(asm, extra, dumps, cap=200_000_000, trace=False, timeout=300):
     return r, mem
 
 
-def run_suite(asm, extra, first, count, module, steps=10_000_000, cells=()):
+def run_suite(asm, extra, first, count, module, steps=200_000_000, cells=()):   # clocks on the model
     """run_program.sh (the emulator under emu/with_emu.sh, the Bluespec model in
     the suite): the deck with `extra` as DDs at the end."""
     rows, at = [], None

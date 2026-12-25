@@ -75,7 +75,7 @@ import check_strap2_7030_p2_lib as L
 from check_strap2_7030_p2_lib import O, T, U, check
 
 MODULE = "StretchStrap2x7030P2PassesTb"
-STEPS = 20_000_000
+STEPS = 200_000_000      # clocks on the model
 DRIVER = "P2GO    SIC, S2LK\n        B, UITER\n        BEW, $\n"
 # where a phase ends, and the routine the deck is stopped at
 PHASES = {"uiter1": ("NPS2    LI(BU,1), 1\n", "NPS2    BEW, $\n        LI(BU,1), 1\n"),

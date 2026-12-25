@@ -289,7 +289,7 @@ def suite(asm, words, hull):
     return mem, m.group(0) if m else "?"
 
 
-STEPS = 10_000_000
+STEPS = 200_000_000      # clocks on the model
 # every operator, prefix, kind of datum and kind of symbol
 SOURCE = """
          SLC,256.0

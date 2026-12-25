@@ -96,7 +96,7 @@ def build_and_run(img, cards):
     env.pop("STRETCH_TAPE", None)
     names = [MODULE + ".bsv", MODULE + "_sim", MODULE + "_sim.so"]
     with tempfile.TemporaryDirectory() as tmp:
-        src = generate(MODULE, prog, [], step_cap=10_000_000,
+        src = generate(MODULE, prog, [], step_cap=200_000_000,   # clocks on the model
                        fast_load=os.path.join(tmp, MODULE + ".hex"),
                        mem_dump=(SNAPS, len(CELLS)))
         with open(os.path.join(L.BSV, MODULE + ".bsv"), "w") as fh:

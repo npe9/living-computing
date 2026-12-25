@@ -428,7 +428,7 @@ A        B,$
 SUITE = ["mcpref_example2", "VALUES", "INSTR", "DATA", "CONTROL", "LATER", "BADOP", "PUNSYM"]
 
 
-def suite_run(cards, module, steps=10_000_000):
+def suite_run(cards, module, steps=200_000_000):   # clocks on the model
     text = J.joined(driver({k: f"{v}.0" for k, v in SMALL.items()}, CELLS), end="START")
     text = text.replace("INX     XW, INB, 0, 0\n", f"INX     XW, {SCARDS}.0, {len(cards)}, 0\n", 1)
     img = Image(text)
