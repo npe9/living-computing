@@ -46,6 +46,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -246,29 +247,29 @@ def ink(scan_png, out_png, T, W, H, dpi, work, n, keep):
     aff = "%f,%f,%f,%f,%f,%f" % (a, d, b, e, c * k, f * k)
     wx, wy = int(round(W * k)), int(round(H * k))
     warped = os.path.join(work, "w%d.png" % n)
-    subprocess.run(["magick", scan_png, "-virtual-pixel", "white", "-define",
+    subprocess.run([ocr_lib.im_cmd(), scan_png, "-virtual-pixel", "white", "-define",
                     "distort:viewport=%dx%d+0+0" % (wx, wy), "-distort",
                     "AffineProjection", aff, "+repage", "-threshold", "60%", warped],
                    check=True)
     outb = os.path.join(work, "o%d.png" % n)
-    subprocess.run(["magick", out_png, "-resize", "%dx%d!" % (wx, wy), "-threshold", "60%",
+    subprocess.run([ocr_lib.im_cmd(), out_png, "-resize", "%dx%d!" % (wx, wy), "-threshold", "60%",
                     outb], check=True)
 
     def frac(a_png, b_png):
         # share of a's ink (black) that lies within 1 px of b's ink
         r = subprocess.run(
-            ["magick", a_png, "-negate", "(", b_png, "-negate", "-morphology", "Dilate",
+            [ocr_lib.im_cmd(), a_png, "-negate", "(", b_png, "-negate", "-morphology", "Dilate",
              "Disk:2", ")", "-compose", "Multiply", "-composite", "-format",
              "%[fx:mean]", "info:"], capture_output=True, text=True, check=True)
         both = float(r.stdout)
-        r2 = subprocess.run(["magick", a_png, "-negate", "-format", "%[fx:mean]", "info:"],
+        r2 = subprocess.run([ocr_lib.im_cmd(), a_png, "-negate", "-format", "%[fx:mean]", "info:"],
                             capture_output=True, text=True, check=True)
         tot = float(r2.stdout)
         return both / tot if tot > 0 else 1.0
     o_in_s = frac(outb, warped)
     s_in_o = frac(warped, outb)
     if keep:
-        subprocess.run(["magick", warped, outb, "(", warped, outb, "-compose", "Lighten",
+        subprocess.run([ocr_lib.im_cmd(), warped, outb, "(", warped, outb, "-compose", "Lighten",
                         "-composite", ")", "-channel", "RGB", "-combine",
                         os.path.join(work, "overlay_p%d.png" % n)], check=True)
     for p in (warped, outb):
@@ -302,7 +303,7 @@ def scan_rows(scan_pdf, page, png, lang):
             return ocr_lib.read_tsv(p), "cached"
     except Exception:
         pass
-    return ocr_lib.vision([png], lang)[png], "vision"
+    return ocr_lib.read_pages([png], lang)[png], ocr_lib.engine()
 
 
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
@@ -323,6 +324,15 @@ def digit_diff(scan_pdf, page, srows, out_pdf, op):
                 readings.append([r[3] for r in ocr_lib.read_tsv(pth)])
     except Exception:
         pass
+    if ocr_lib.engine() == "tesseract":
+        # no held Vision/NDL readings on Linux: two more tesseract readings
+        # of the scan at other sizes, so one slip is not a suspect
+        with tempfile.TemporaryDirectory() as td:
+            for dpi, psm in ((288, 3), (384, 4)):
+                png = ocr_lib.render(scan_pdf, page, page, dpi,
+                                     os.path.join(td, "d%d" % dpi))[page]
+                readings.append([r[3] for r in ocr_lib.tesseract(
+                    png, "eng", psm=psm, gapsplit=1.25)])
     ok = [False] * len(out)
     for txt in readings:
         sc = NUM.findall(" ".join(txt))
@@ -352,7 +362,12 @@ def main():
     ap.add_argument("--keep", action="store_true")
     ap.add_argument("--fig", default="", help="figure pages (scan numbering), e.g. 4,5,7: "
                     "aligned on the caption alone (translation), labels are checked, not fitted")
+    ap.add_argument("--engine", choices=("vision", "tesseract"),
+                    help="OCR engine for both sides (default: vision on macOS, "
+                    "tesseract elsewhere; or $PIM_OCR_ENGINE)")
     a = ap.parse_args()
+    if a.engine:
+        os.environ["PIM_OCR_ENGINE"] = a.engine
     langs = "en-US,ja-JP" if a.lang == "en" else "ja-JP,en-US"
     os.makedirs(a.work, exist_ok=True)
     ns = ocr_lib.n_pages(a.scan)
@@ -376,7 +391,7 @@ def main():
         SW, SH = page_size(a.scan, sp)
         OW, OH = page_size(a.out, op)
         srows, src = scan_rows(a.scan, sp, spng, langs)
-        orows = ocr_lib.vision([opng], langs)[opng]
+        orows = ocr_lib.read_pages([opng], langs)[opng]
         sb, ob = boxes(srows, SW, SH), boxes(orows, OW, OH)
         if sp in figpages:
             cap = [s for s in sb if re.match(r"\s*(Figure|Fig\.|Table)\s*\d", s["t"])] or \

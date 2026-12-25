@@ -26,6 +26,14 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             4/4 planted label faults caught (MAR/MDR swaps in TM-0858 and TM-0862, a 60/65 nsec swap in TR-0659 Table 3,
             "Ruoter" in TR-0659 Fig 2). First runs found the TR-0659 Table 1 note 0.75 in left of the print (fixed), and the
             crops showed a missing arrow in TM-0862 Fig 3 (drawn).
+2026-12-25  TR-0742 checked (12 pp), cloud trial on Linux (4 cores, 16 GB). 1.1 h wall clock (19:27-20:35 UTC) = 0.09 h/page,
+            with two helper agents drawing figures in parallel. Body LaTeX 2.09 article 12pt twocolumn, mag 0.66; cover plain TeX.
+            11 figures + 1 table in the picture environment; 0 listings. All columns end as printed (13 column breaks forced);
+            566 line breaks forced (%FORCED): the column width and size are a fit, the original style file is not held.
+            Checker on tesseract 5.3.4 (96-dpi scan): lines-ok 0/12, page-ok 8/12; line rows are dominated by OCR misreads.
+            Planted faults: 4/4 caught (body digit: NUMBER? only). Checksums in MANIFEST.tsv; outputs in the private repo.
+            Note: the TM-0862 and TR-0659 cover pages render 1 inch up and left (part_opts xoff/yoff "0in" with \hoffset=-1in);
+            the checker's affine fit hides it. TR-0742 uses "1in".
 2026-12-25  TM-0857 checked (2 pp: the ICOT cover for TM-0857/0858, and the Japanese version of TM-0858). 1.7 h wall clock
             (21:31-23:15 UTC, the commit) = 0.87 h/page. Cover: ASCII pTeX, absolute placement (the TM-0862 \place macro put the
             box top, not the baseline, at y; fixed here). Page: a Japanese word processor's fixed grid (cell 38.7 px, line 40.72 px

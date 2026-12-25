@@ -13,7 +13,7 @@ priority	doc	source	pages	kind	planned_tool	est_hours	status
 5	TR-0564	tr/TR-0564.pdf	8	Japanese, 2 columns, probably jLaTeX	ptex / platex209 fallback	5	not started
 6	TM-1074	tm/TM-1074.pdf	25	Japanese word processor, fixed pitch	ptex, fixed-pitch Mincho grid	15	not started
 7	TR-0659	tr0659.pdf	10	LaTeX 2.09 article 10pt twoside + ICOT cover	latex209 + plaintex cover	(1.6 measured)	checked
-8	TR-0742	tr/TR-0742.pdf	12	English (Architecture and Implementation of PIM/m)	to classify	3	not started
+8	TR-0742	tr/TR-0742.pdf	12	English (Architecture and Implementation of PIM/m)	LaTeX 2.09 article 12pt twocolumn, mag 0.66; cover plain TeX	1.1	checked 2026-12-25 (cloud trial)
 9	TR-0799	tr/TR-0799.pdf	24	English (A VLSI Chip Set for a Large Scale Parallel Inference Machine)	to classify	6	not started
 10	TM-1159	tm/TM-1159.pdf	5	English (VLSI chip set, short)	to classify	1.5	not started
 11	TM-0850	lit/trtm/tm0850.pdf	2	Japanese (PIM/m PE architecture, convention paper)	ptex	1.5	not started
@@ -23,4 +23,4 @@ priority	doc	source	pages	kind	planned_tool	est_hours	status
 15	TM-0798	lit/trtm/tm0798.pdf	2	Japanese (KL1 GC with MRB)	ptex	1.5	not started
 16	TM-0918	lit/trtm/tm0918.pdf	2	Japanese (KL1 stream merge)	ptex	1.5	not started
 17	TM-0859	lit/trtm/tm0859.pdf	9	Japanese (PSI-II memory architecture)	ptex	5.5	not started
-# total remaining: 15 documents, 105 pages, about 52 agent hours at the rates above
+# total remaining: 14 documents, 93 pages, about 49 agent hours at the rates above
