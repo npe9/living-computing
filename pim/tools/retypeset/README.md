@@ -147,3 +147,13 @@ Faults planted in the TM-0862 output and checked (2026-12-25):
 
 Each fault was planted in a copy of the document and the copy was then
 deleted.
+
+The same four kinds of fault were planted in TR-0659 (2026-12-25), and all
+four were caught:
+
+| Fault | Result |
+|---|---|
+| A body line break moved | Caught: TEXT + MISS, page-ok no |
+| A page break moved (before reference [8]) | Caught: 23 MISS |
+| "130 KRPS" set as "180" | Caught only by `NUMBER?` |
+| Table 4 "128 KB" set as "126 KB" | Caught: BREAK + `NUMBER?` |
