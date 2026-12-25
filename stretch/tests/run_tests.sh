@@ -1748,6 +1748,15 @@ if [ -x "$TESTS_DIR/../emu/target/release/stretch-emu" ]; then
   run "UPDATE-30 under MCP (emulator only): the new master tape, booted and updated again" python3 check_update30.py
   run "UPDATE-30's generator librarian under MCP (emulator only), against strap/genlib.py" python3 check_update30_lib.py
 fi
+# RESTART (decks/restart.strap and restart_boot.strap, 33RESTRT; C22-6728-1 pp.102-106;
+# docs/restart.md): MCP is lost with a job's lines, cards and messages in its buffers;
+# Restart puts them out, checks PROSA's sum and starts MCP again from the disk, the same
+# MCP word for word as the tape IPL's; the next job runs.  It is not a checkpoint of the
+# job: the pages have none.  EMULATOR ONLY, and it needs UPDATE-30, which makes its
+# system tape.  About 40 seconds.  Injections in the check's header.
+if [ -x "$TESTS_DIR/../emu/target/release/stretch-emu" ]; then
+  run "Restart under MCP (emulator only): output saved and MCP started from the disk" python3 check_restart.py
+fi
 # THE 7030 SMAC FROM TSMACONE AND LSMACONE.  Injections in the shell, observed on
 # the emulator 2026-12-24:
 #   synonyms not followed: no halt in B only

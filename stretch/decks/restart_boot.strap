@@ -1,0 +1,94 @@
+! A RECONSTRUCTION, 2026-12, from C22-6728-1 (7030 MCP Systems Analysis Guide)
+! printed pp.102-103 (Restart Bootstrap, Figure 52).  Not IBM's code; none is known
+! to survive.
+!
+! RESTART BOOTSTRAP: finds 33RESTRT in PROSA's dictionary, reads its track into
+! octal location 1000 and gives it control.  decks/restart.strap is 33RESTRT;
+! docs/restart.md has the use, and tests/check_restart.py runs both.
+!
+! IBM's is "in main leg of MCP" (p.102), at YSICADD, and the later MCP of
+! that guide has the hooks for it.  The March 1963 listing has none, and IBM's MCP
+! is not altered here.  So this one is a small program for octal location 40, loaded
+! as an initial program load from the card reader would load it (CHOSEN), and:
+!   - its first instruction is STORE INSTRUCTION COUNTER IF and BRANCH DISABLED, by which
+!     "the original contents of the instruction counter can be made available" after
+!     an initial program load (Reference Manual 22-6530-2 p.126);
+!   - it reads the dictionary from PROSA on the disk; "searches the dictionary in
+!     core storage", p.102, needs one that the listed MCP does not keep (DERIVED).
+! Its one message: "a type 16 error is given" (p.102), in the wording of
+! C22-6678-1 p.52, "$TYPE XX ERROR. IPL REQD."
+DISK    SYN, 0.0
+SYCOCH  SYN, (8)215006.0         ! listing p.103 l.37: the console's channel
+CORE    SYN, (8)1000.0           ! p.102: "read from the disk into octal location 1000"
+        SLC, (8)40.0
+YSICADD SIC, RSTIC               ! the instruction counter at the loss, and disabled
+        BD, BOOT
+BOOT    TI, 16, 0.0, RSTLR       ! "saves the lower registers"
+        TI, 16, 16.0, RSTLR+16.0
+        LV, $1, RSTIC            ! does IC equal 41.0 octal?
+        KVI, $1, (8)41.0
+        BXE, SDISP
+!
+        LVI, $2, 0.0             ! PROSA's first track: the dictionary, type area 0
+        SX, $2, ARC
+        LCI, $1, 4096.0
+        SIC, RET
+        B, READ
+        LVI, $1, CORE
+        LX, $2, CORE+1.0         ! its size, in words, is in its own entry
+        L(BU,48), NAME
+SRCH    K(BU,48), 0.0($1)
+        BAE, FOUND
+        V+I, $1, 2.0
+        C-I, $2, 2.0
+        BZXCZ, SRCH
+        B, $                     ! not in the dictionary: "halts with a B,$"
+!
+FOUND   L(BU,9), 1.0($1)         ! the arc, less its last three bits: the track
+        ST(BU,9), ARC+.6
+        L(BU,12), 1.9($1), 46    ! the arc in the track and the word: 3 and 9 bits
+        LV, $15, $R
+        V+I, $15, CORE
+        LCI, $1, 8192.0          ! that track and the next: an area may cross from
+        SIC, RET                 ! one track into another (CHOSEN; p.102 reads one)
+        B, READ
+        B, 0.0($15)              ! YARPBRP, "at the relative location"
+!
+! READ: $1's count of words from the arc in ARC to CORE.
+READ    LV, $3, ARC
+        LVI, $1, CORE
+        SX, $1, DCW
+READ1   REL(SEOP), DISK
+        BCBJZ, READ1
+        LOC(SEOP), DISK, 0.0($3)
+        BCBJZ, READ1
+READ2   RD(SEOP), DISK, DCW
+        BCBJZ, READ2             ! the LOCATE is still on
+READ3   CCW, DISK, STAT
+        BB, STAT+.24, READ3
+        CT0011(BU,4), STAT+.19   ! EPGK, UK, EE, EOP
+        BZRZ, $                  ! a disk error: B,$
+RET     B, 0.0
+!
+SDISP   LV, $13, SYCOCH          ! a branch disabled to 41: MCP's type 16 error
+SDISP1  REL(SEOP), 0.0($13)
+        BCBJZ, SDISP1
+SDISP2  W(SEOP), 0.0($13), T16CW
+        BCBJZ, SDISP2
+        B, $
+        CNOP
+T16CW   CW(CCR), LIGHTS, 3, $+1.0 ! the first three words are the lights
+        CW(CR), T16M, 4, T16CW
+LIGHTS  DRZ(N), 3
+T16M    (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ TYPE 16 ERROR. IPL REQD.    *
+        (8)DD(BU,8,8),376
+NAME    (AX)DD(BU,6,6),33RESTRTX
+        CNOP
+ARC     XW, 0
+DCW     XW, 0
+STAT    XW, 0
+        SLC, (8)737.0
+RSTLR   DR(N), 32                ! the lower registers at the loss, 0.0 to 31.0
+RSTIC   VF, 0                    ! 777.0: the instruction counter at the loss
+        END, YSICADD

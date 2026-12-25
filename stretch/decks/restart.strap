@@ -1,0 +1,717 @@
+! A RECONSTRUCTION, 2026-12, from C22-6728-1 (7030 MCP Systems Analysis Guide)
+! printed pp.102-106 (Figures 52-55) and C22-6678-1 (MCP Reference Manual) printed
+! pp.31-32 and 52.  Not IBM's code; none is known to survive.
+!
+! 33RESTRT, THE RESTART PROGRAM: "used to reinitialize the system without recourse to
+! the master IPL tape once the IPL program has written the system on the disk"
+! (p.102).  UPDATE-30 puts it on the system tape (HED,ADD,33RESTRT,LOAD);
+! decks/restart_boot.strap brings it in.  docs/restart.md has the use, what is CHOSEN
+! and what is not built; tests/check_restart.py is the check.
+!
+! The names YARPBRP, YARPBF, VJSYNX, VJTEST, VJTAPE, VJMONT, VJWRIT, YGOON, YGOONX,
+! YSKPDMP, VCHKNO, VCLEAR, VSET, VCHECK, VSTORE, VCKSUM, VMESS, VERROR and VGOAHED are
+! the figures'.  The program runs disabled, as the listing's IPL program does, and
+! waits for each operation by COPY CONTROL WORD, as that does (listing p.3).
+!
+! ---- the lost MCP, by its addresses in the March 1963 listing ---------------------
+SYSMOD  SYN, (8)215001.0         ! p.103 l.18, at bit .8: the operating mode, two bits
+SBAMCP  SYN, (8)215003.0         ! p.103 l.31: MCP's I/O location table
+SYCOCH  SYN, (8)215006.0         ! p.103 l.37: the console's channel
+YJCDB1  SYN, (8)231443.0         ! the JOB card; its name is in the next word
+CWX     SYN, (8)222575.0         ! p.209 ll.51-55: the print buffers' two control words
+CWA     SYN, (8)222577.0         ! and the transmission index
+CXFILL  SYN, (8)223741.0         ! p.210 l.16: a line of blanks
+CBTA    SYN, (8)223743.0         ! p.210 l.18: buffer T is full;  .1, ABTA, the punch's
+CBWA    SYN, (8)223744.0         ! p.210 l.23, at .6: buffer W on its way; .7 ABWA
+ACWA    SYN, (8)223257.0         ! p.210 l.8: the punch buffers' transmission index
+ACW1    SYN, (8)223750.0         ! p.210 ll.38-39: their control words
+CCX     SYN, (8)223744.40        ! p.210 ll.31-32: the output buffer pointers
+AACX    SYN, (8)223745.0
+CY      SYN, (8)223030.0         ! p.210 l.2: the second print buffer
+ACY     SYN, (8)223511.0         ! p.210 l.13: the second punch buffer
+AMR     SYN, 11.0                ! p.211 l.13: the output tape's place in the table
+JSTKP   SYN, (8)233454.0         ! p.309 ll.35-36: the commentator's stack pointer
+JSTWP   SYN, (8)233454.40        ! and its write pointer
+! ---- the listed bootstrap and IPL program (listing pp.2-17) -----------------------
+XIPLBS  SYN, (8)40.0             ! where the bootstrap record goes
+XSROOF  SYN, (8)546.0            ! p.13 l.26
+XBSEND  SYN, (8)621.0            ! p.14 l.43
+SMCP    SYN, (8)2150.0           ! p.15 l.21
+SDKMCP  SYN, (8)2157.0           ! p.16 l.29
+SROOF   SYN, (8)2162.0           ! p.15 l.23
+X13     SYN, (8)655.0            ! p.17 l.5
+XBUFER  SYN, (8)11406.0          ! p.13 l.38
+! ---- ours -------------------------------------------------------------------------
+RSTIC   SYN, (8)777.0            ! the instruction counter: the bootstrap's
+DISK    SYN, 0.0
+BUFF    SYN, (8)100000.0         ! PROSA's records, for the sum and the bootstrap
+UP      SYN, (8)61000.0          ! from octal 1000 to octal 62000, above XBUFER and 39 arcs
+!
+        SLC, (8)1000.0
+YARPBRP LCI, $1, RSTEND-YARPBRP  ! entered wherever the track put it, with that in $15
+        TI, 2, MOVER-YARPBRP($15), (8)600.0
+        B, (8)600.0
+        CNOP
+MOVER   T, 1, 0.0($15), YARPBRP  ! "transmitted into its place starting at octal 1000"
+        B, YARPBF
+        NOP
+!
+YARPBF  LV, $13, SYCOCH
+        LVI, $1, M1              ! $ READ FROM DISK OK.
+        LCI, $1, M1N
+        SIC, TYRET
+        B, TYPE
+        LVI, $15, NAMEP          ! the job's name, six-bit BCD, to the console's code
+        B, SA6IQS
+NAMEP   VF, YJCDB1+1.0
+        VF, 8.0
+        VF, M2JOB
+        L(BU,2), SYSMOD+.8, 46   ! the mode
+        LV, $4, $R
+        L(BU,64), MODES($4)
+        ST(BU,64), M2MODE
+        LVI, $3, RSTIC           ! the instruction counter: six octal digits
+        LCI, $3, 6.0
+        LV, $2, ICAT
+ICL     L(V+I)(BU,3), .3($3), 43
+        LV, $4, $R
+        L(BU,8), DIGITS($4)
+        ST(V+I)(BU,8), .8($2)
+        CB, $3, ICL
+        BZB, RSTIC+.18, IC1      ! and the half word, .00 or .40 
+        L(BU,8), DIGITS+.32
+        ST(BU,8), M2HALF
+IC1     LVI, $1, M2              ! $ IPL OCCURRED DURING JOB ...
+        LCI, $1, M2N
+        SIC, TYRET
+        B, TYPE
+        SIC, KEYRET              ! "The console is then read to get the Restart options"
+        B, RDKEYS
+!
+! Key 63: the commentator buffer.
+        BZB, KEYS+.63, VJSYNX
+        LV, $1, JSTWP
+        KV, $1, JSTKP
+        BXE, VJSYNX              ! nothing unwritten: "this option is ignored"
+        LVI, $1, M3              ! $ BEGIN WRITE OF $COMM OUTPUT.
+        LCI, $1, M3N
+        SIC, TYRET
+        B, TYPE
+        L(BU,18), JSTKP
+        -(BU,18), JSTWP
+        ST(BU,18), WORK
+        LV, $1, JSTWP
+        LC, $1, WORK
+        SIC, TYRET
+        B, TYPE
+        LVI, $1, M4              ! $ END WRITE OF $COMM OUTPUT.
+        LCI, $1, M4N
+        SIC, TYRET
+        B, TYPE
+!
+! Key 62: the print and punch buffers.
+VJSYNX  BZB, KEYS+.62, YGOONX
+        LVI, $1, M5              ! $ BEGIN WRITE OF OUTPUT BUFFERS
+        LCI, $1, M5N
+        SIC, TYRET
+        B, TYPE
+VJTEST  LX, $8, CWA              ! any lines?  A buffer full or on its way, or lines in T
+        BB, CBTA, VJTAPE
+        BB, CBWA+.6, VJTAPE
+        KCI, $8, 12.0            ! CNUM, p.209 l.49
+        BZXE, VJTAPE
+        LX, $9, ACWA             ! any cards?
+        BB, CBTA+.1, VJTAPE
+        BB, CBWA+.7, VJTAPE
+        KCI, $9, 150.0
+        BZXE, VJTAPE
+        LVI, $1, M6              ! $ NO OUTPUT
+        LCI, $1, M6N
+        SIC, TYRET
+        B, TYPE
+        B, YGOON
+!
+VJTAPE  LV, $1, SBAMCP           ! the output tape's channel and unit, from its unit area
+        LV, $2, AMR($1)
+        L(BU,7), .12($2)
+        ST(BU,7), CHAN+.12
+        LV, $14, CHAN
+        L(BU,3), .47($2)
+        ST(BU,18), UNIT
+        LV, $5, UNIT
+        L(BU,7), .12($2), 46     ! its number in the message, two decimal digits
+        LV, $6, $R
+        LVI, $7, 0.0
+CHL     KVI, $6, 10.0
+        BXL, CHD
+        V-I, $6, 10.0
+        V+I, $7, 1.0
+        B, CHL
+CHD     L(BU,64), DECIM($7)
+        ST(BU,8), M7CH
+        L(BU,64), DECIM($6)
+        ST(BU,8), M7CH+.8
+        L(BU,64), DECIM($5)
+        ST(BU,8), M7UN
+VJT1    REL(SEOP), 0.0($14)      ! "release and locate it"
+        BCBJZ, VJT1
+        LOC(SEOP), 0.0($14), 0.0($5)
+        BCBJZ, VJT1
+VJT2    CCW, 0.0($14), STAT
+        BB, STAT+.24, VJT2
+        BB, STAT+.18, VJWRIT     ! ready.  "Backspace a file" is NOT DONE: docs/restart.md
+VJMONT  LVI, $1, M7              ! $ MNT AND RDY OUTPUT TP ON CHXX, UN0
+        LCI, $1, M7N
+        SIC, TYRET
+        B, TYPE
+        LV, $12, $14
+        SIC, CSRET
+        B, CSWAIT
+VJWRIT  LVI, $1, HEADCW          ! OUTPUT AT IPL FOLLOWS. SOME OUTPUT MAY BE REPEATED...
+        SIC, TPRET
+        B, TPWRIT
+!
+! The print buffers.  The output buffer pointer CCX has the one written last (p.204
+! ll.3-11): it is W, and W is on its way or done; the other is T, the one being filled,
+! which the transmission index goes on with after the output program's R (p.203 l.48).
+PRINTS  BZB, CBWA+.6, PR1        ! W first: it is the older
+        LV, $1, CCX
+        V+I, $1, CWX
+        SIC, TPRET
+        B, TPWRIT
+PR1     LVI, $1, CWX+1.0
+        BZB, CCX+.17, PR1A
+        LVI, $1, CWX
+PR1A    SV, $1, BUFT
+        BB, CBTA, PR4            ! T is full
+        LX, $8, CWA
+        KCI, $8, 12.0
+        BXE, PUNCH               ! no line in it
+        KVI, $8, CY              ! is the index in T?  It is stored when a call for output
+        BXL, PR2                 ! is over (p.203 l.50); lost inside one, it may be W's
+        BB, CCX+.17, PUNCH
+        B, PR3
+PR2     BZB, CCX+.17, PUNCH
+PR3     LX, $9, CXFILL           ! the listing's CEOJ, p.204 ll.18-24: the rest of
+PR3A    LF(BU,18,6)(V+I), .6($9)     ! the buffer in blanks
+        SF(BU,18,6)(V+I), .18($8)
+        LF(BU,60,6), 0.0($9)
+        SF(BU,60,6)(V+I), .60($8)
+        CBR, $9, $-1.0
+        CBR, $8, PR3A
+PR4     LV, $1, BUFT
+        SIC, TPRET
+        B, TPWRIT
+! The punch buffers, the same way.
+PUNCH   BZB, CBWA+.7, PU1
+        LV, $1, AACX
+        V+I, $1, ACW1
+        SIC, TPRET
+        B, TPWRIT
+PU1     LVI, $1, ACW1+1.0
+        BZB, AACX+.17, PU1A
+        LVI, $1, ACW1
+PU1A    SV, $1, BUFT
+        BB, CBTA+.1, PU4
+        LX, $9, ACWA
+        KCI, $9, 150.0
+        BXE, MARKS
+        KVI, $9, ACY
+        BXL, PU2
+        BB, AACX+.17, MARKS
+        B, PU3
+PU2     BZB, AACX+.17, MARKS
+PU3     CM0000(BU,64), 0.0($9)   ! p.202 ll.26-27: the rest in zeros
+        CB+, $9, PU3
+PU4     LV, $1, BUFT
+        SIC, TPRET
+        B, TPWRIT
+!
+MARKS   LCI, $6, 2.0             ! "two tape marks are written, and the tape is rewound
+MARK1   CTL(SEOP), 0.0($14), (8)117 ! and unloaded"
+        BCBJZ, MARK1
+MARK2   CCW, 0.0($14), STAT
+        BB, STAT+.24, MARK2
+        CB, $6, MARK1
+MARK3   CTL(SEOP), 0.0($14), (8)137
+        BCBJZ, MARK3
+MARK4   REL(SEOP), 0.0($14)
+        BCBJZ, MARK4
+YGOON   LVI, $1, M10             ! $ END BUFFER WRITE.
+        LCI, $1, M10N
+        SIC, TYRET
+        B, TYPE
+!
+YGOONX  SIC, KEYRET              ! "a routine which reads the console"
+        B, RDKEYS
+        BZB, KEYS+.61, YSKPDMP
+        LVI, $1, M11             ! key 61, the dump: NOT BUILT, and it says so
+        LCI, $1, M11N
+        SIC, TYRET
+        B, TYPE
+YSKPDMP BZB, KEYS+.60, VCLEAR
+        CM1111(BU,1), VCHKNO     ! "a check sum of PROSA should not be done"
+!
+! ---- Disk IPL (Figure 55) ---------------------------------------------------------
+VCLEAR  LVI, $1, M12             ! "suggesting that the IPL console options be set up"
+        LCI, $1, M12N
+        SIC, TYRET
+        B, TYPE
+        LV, $12, $13
+        SIC, CSRET
+        B, CSWAIT
+        LVI, $2, 0.0             ! "read PROSA dictionary into core storage"
+        LCI, $1, 4096.0
+        SIC, RDRET
+        B, READ
+        L(BU,48), NBOOT          ! is the IPL bootstrap in it?
+        SIC, FDRET
+        B, FIND
+        BZB, THERE, VERROR
+VSET    SX, $1, BOOTAT           ! "save bootstrap arc and word count"
+        L(BU,48), NSUM           ! is the check sum?
+        SIC, FDRET
+        B, FIND
+        BZB, THERE, VCHK1
+        SX, $1, SUMAT
+VCHECK  BB, VCHKNO, VCHK1
+        CM1111(BU,1), VCHKSW     ! "set NOP VCHK switch to branch"
+VCHK1   L(BU,48), NTWS           ! is the temporary work storage?
+        SIC, FDRET
+        B, FIND
+        BZB, THERE, VERROR
+VSTORE  BB, VCHKSW, VCKSUM
+        LVI, $1, M13             ! $ NO CHECK SUM
+        LCI, $1, M13N
+        SIC, TYRET
+        B, TYPE
+        B, VGOAHED
+!
+! The sum of PROSA's words, its own word taken as zero; the word after that has the
+! number of arcs, n.0 (docs/update30.md, CHOSEN 7).
+VCKSUM  LX, $1, SUMAT
+        SIC, ARRET
+        B, AREA                  ! $6 where the area is in BUFF
+        L(BU,64), 0.0($6)
+        ST(BU,64), SUMIS
+        L(BU,18), 1.0($6)
+        ST(BU,18), ARCS
+        LV, $1, ARCS             ! not zero, and not past the disk's PROSA: any count
+        KVI, $1, 0.0             ! that is wrong gives a wrong sum
+        BXE, VMESS
+        Z, SUM
+        LVI, $2, 0.0
+SUM1    LCI, $1, 4096.0          ! a track at a time
+        SIC, RDRET
+        B, READ
+        LVI, $1, BUFF
+        LCI, $4, 8.0
+SUM2    LCI, $1, 512.0
+        L(BU,64), SUM
+SUM3    +(BU,64), 0.0($1)
+        CB+, $1, SUM3
+        ST(BU,64), SUM
+        V+I, $2, 1.0
+        KV, $2, ARCS
+        BXE, SUM4
+        CB, $4, SUM2
+        B, SUM1
+SUM4    L(BU,64), SUMIS          ! its own word was in it, so all should be twice that
+        +(BU,64), SUMIS
+        ST(BU,64), WORK
+        L(BU,64), WORK
+        K(BU,64), SUM
+        BAE, VGOAHED
+VMESS   LVI, $1, M14             ! $ CHECK SUM INCORRECT
+        LCI, $1, M14N
+        SIC, TYRET
+        B, TYPE
+VERROR  LVI, $1, M15             ! $ IPL THE TAPE
+        LCI, $1, M15N
+        SIC, TYRET
+        B, TYPE
+        B, $
+!
+! The IPL bootstrap from the disk, and control to it.  The later MCP's bootstrap has
+! a disk side: "the PROSA arc count is stored into XVDK, ... the Disk IPL indicator
+! (PG5) is set" (p.102).  The listed one reads a tape and nothing else.  So what it
+! does between its tape READ and its IPL program is done here, by the listing's own
+! instructions, and the IPL program is entered where it stands when the last arc is on
+! the disk: X13, listing p.17 l.5.  DERIVED.
+! This part runs above the storage it fills: UP is added to its own addresses.
+VGOAHED LX, $1, BOOTAT           ! the bootstrap's two arcs, while storage is ours
+        SIC, ARRET
+        B, AREA
+        SV, $6, BOOTIN
+        LCI, $1, RSTEND-YARPBRP
+        T, 1, YARPBRP, YARPBRP+UP
+        B, VUP+UP
+VUP     LVI, $1, XIPLBS          ! clear storage, listing p.2 ll.36-39: below this
+VUP1    Z, 0.0($1)
+        V+I, $1, 1.0
+        KVI, $1, YARPBRP+UP
+        BXL, VUP1+UP
+        LVI, $1, BUFF+1024.0     ! and above the bootstrap's record
+        Z, 11.0                  ! AD is to come from here only
+VUP2    Z, 0.0($1)
+        BADZ, VUP3+UP            ! the end of storage
+        V+I, $1, 1.0
+        B, VUP2+UP
+VUP3    SV, $1, SIZE+UP
+        LVI, $15, 0.0            ! the lower registers, p.2 ll.28-35
+        LCI, $15, 29.0
+VUP7    Z, 2.0($15)
+        CB+, $15, VUP7+UP
+        LCI, $15, 20.0
+VUP8    BMKZ, $+.32+UP
+        M+1(BU,6), VUP8+.19+UP
+        CB, $15, VUP8+UP
+        LV, $6, BOOTIN+UP
+        LCI, $1, XBSEND-XIPLBS
+        T, 1, 0.0($6), XIPLBS    ! "transmit IPL bootstrap into place"
+        LV, $1, SIZE+UP
+        SV, $1, XSROOF           ! p.2 l.39
+VUP4    REL(SEOP), DISK          ! PROSA's first 39 arcs, as listing p.14 has them read
+        BCBJZ, VUP4+UP
+        LOC(SEOP), DISK, 0.0
+        BCBJZ, VUP4+UP
+VUP4A   RD(SEOP), DISK, PROCW+UP
+        BCBJZ, VUP4A+UP
+VUP4B   CCW, DISK, STAT+UP
+        BB, STAT+.24+UP, VUP4B+UP
+        CT0011(BU,4), STAT+.19+UP
+        BZRZ, $                  ! no message can be typed any more
+        LX, $12, XBUFER+1.0      ! listing p.4 ll.19-28
+        SC, $12, $12
+        LX, $14, XBUFER+3.0
+        SC, $14, $14
+        LVS, $1, $12, $14
+        LX, $11, XBUFER+5.0
+        SC, $11, $11
+        LX, $10, XBUFER+7.0
+        SC, $10, $10
+        T, 11, XBUFER($1), XBSEND
+        LVS, $9, $12, $11, $14   ! listing p.15 ll.17-24
+        LVE, $8, XBUFER($9)
+        LC, $0, XBUFER+.32($9)
+        T, 0, XBUFER($9), SMCP
+        LR, $0, XSROOF
+        SR, $0, SROOF
+        T, 10, XBUFER($9), 0.0($8)
+        L(BU,18), XBSEND+.32     ! the arcs of PROSA: the IPL area's own count, p.15
+        ST(BU,18), SDKMCP        ! l.16, where p.16 l.29 counts them on to the disk
+VUP5    LOC(SEOP), DISK, 0.0     ! "the disk is located to arc zero"
+        BCBJZ, VUP5+UP
+        LVI, $1, 0.0             ! no channel's old status is to interrupt the new MCP
+        LCI, $1, 48.0
+VUP6    REL(SEOP), 0.0($1)
+        BCBJZ, VUP6+UP
+        BEKJZ, $+.32+UP          ! no such channel, or nothing on it: no matter
+        BUNRJZ, $+.32+UP
+        V+I, $1, .32
+        CB, $1, VUP6+UP
+        Z, 11.0                  ! nor any other indicator
+        B, X13                   ! with MCP's base in $8, which p.19 l.32 of the listing wants
+!
+! ---- subroutines ------------------------------------------------------------------
+! TYPE: $1 the address and count of a message.  The first three words of a console
+! WRITE are its lights, so zeros go before it.
+TYPE    SX, $1, MSGCW
+TYPE1   REL(SEOP), 0.0($13)
+        BCBJZ, TYPE1
+TYPE2   W(SEOP), 0.0($13), LITECW
+        BCBJZ, TYPE2
+TYPE3   CCW, 0.0($13), STAT
+        BB, STAT+.24, TYPE3
+TYRET   B, 0.0
+! RDKEYS: the console's three words of switches.
+RDKEYS  REL(SEOP), 0.0($13)
+        BCBJZ, RDKEYS
+RDK1    RD(SEOP), 0.0($13), KEYCW
+        BCBJZ, RDK1
+RDK2    CCW, 0.0($13), STAT
+        BB, STAT+.24, RDK2
+KEYRET  B, 0.0
+! CSWAIT: a channel signal from $12's channel.
+CSWAIT  REL(SEOP), 0.0($12)
+        BCBJZ, CSWAIT
+CSW1    CCW, 0.0($12), STAT
+        BZB, STAT+.23, CSW1
+CSW2    REL(SEOP), 0.0($12)
+        BCBJZ, CSW2
+CSRET   B, 0.0
+! TPWRIT: one record of the output tape, by the control word at $1.
+TPWRIT  REL(SEOP), 0.0($14)
+        BCBJZ, TPWRIT
+        BEKJZ, TPW1              ! not one from before
+TPW1    W(SEOP), 0.0($14), 0.0($1)
+        BCBJZ, TPW1
+        BEKJZ, TPEKJ
+TPW2    CCW, 0.0($14), STAT
+        BB, STAT+.24, TPW2
+        BB, STAT+.19, TPRING     ! EPGK: the reel has no ring
+        BB, STAT+.20, TPUK
+TPRET   B, 0.0
+TPRING  SV, $1, WORK
+        LVI, $1, M8              ! $ PUT A RING IN TP NOW UNLOADING AND READY IT.
+        LCI, $1, M8N
+        SIC, TYRET
+        B, TYPE
+TPR1    CTL(SEOP), 0.0($14), (8)137
+        BCBJZ, TPR1
+        LV, $12, $14
+        SIC, CSRET
+        B, CSWAIT
+        LV, $1, WORK
+        B, TPWRIT
+TPEKJ   LVI, $1, M9E             ! $ EKJ ON TP WRITE, OUTPUT SKIPPED.
+        B, $+1.0
+TPUK    LVI, $1, M9              ! $ UK ON TP WRITE, OUTPUT SKIPPED.
+        LCI, $1, M9N
+        SIC, TYRET
+        B, TYPE
+        B, YGOON
+! READ: $1's count of words into BUFF from the arc in $2.  A disk error is VERROR's:
+! C22-6678-1 p.32, "If any error interrupts occur ... message 2 is given".
+READ    LVI, $1, BUFF
+        SX, $1, READCW
+READ1   REL(SEOP), DISK
+        BCBJZ, READ1
+        LOC(SEOP), DISK, 0.0($2)
+        BCBJZ, READ1
+READ2   RD(SEOP), DISK, READCW
+        BCBJZ, READ2             ! the LOCATE is still on
+READ3   CCW, DISK, STAT
+        BB, STAT+.24, READ3
+        CT0011(BU,4), STAT+.19   ! EPGK, UK, EE, EOP
+        BZRZ, VERROR
+RDRET   B, 0.0
+! FIND: the entry in the dictionary (at BUFF) of the name in the accumulator, to $1, and
+! THERE on; off if it is not in it.
+FIND    CM0000(BU,1), THERE
+        LX, $3, BUFF+1.0         ! the dictionary's own size
+        LVI, $4, BUFF
+FIND1   K(BU,48), 0.0($4)
+        BAE, FIND2
+        V+I, $4, 2.0
+        C-I, $3, 2.0
+        BZXCZ, FIND1
+        B, FDRET
+FIND2   LX, $1, 1.0($4)
+        CM1111(BU,1), THERE
+FDRET   B, 0.0
+! AREA: reads the two arcs from the start of the area whose entry is in $1; $6 where in
+! BUFF it begins.
+AREA    SX, $1, ENTRY
+        Z, WORK
+        L(BU,12), ENTRY, 46
+        ST(BU,18), WORK
+        LV, $2, $R
+        L(BU,9), ENTRY+.12, 46
+        LV, $6, $R
+        V+I, $6, BUFF
+        LCI, $1, 1024.0
+        SIC, RDRET
+        B, READ
+ARRET   B, 0.0
+!
+! ---- constants --------------------------------------------------------------------
+        CNOP
+LITECW  CW(CCR), LIGHTS, 3, MSGCW
+MSGCW   XW, 0
+KEYCW   CW(CR), KEYS, 3, KEYCW
+KEYS    DRZ(N), 3
+LIGHTS  DRZ(N), 3
+READCW  XW, 0
+PROCW   CW(CR), XBUFER, 19968, 0 ! 39 arcs
+STAT    XW, 0
+WORK    XW, 0
+CHAN    XW, 0
+UNIT    XW, 0
+BUFT    VF, 0
+BOOTAT  XW, 0
+SUMAT   XW, 0
+ENTRY   XW, 0
+SUM     DRZ(N), 1
+SUMIS   DRZ(N), 1
+ARCS    XW, 0
+SIZE    VF, 0
+BOOTIN  VF, 0
+ICAT    VF, M2IC
+VCHKNO  DD(BU,1), 0
+VCHKSW  DD(BU,1), 0
+THERE   DD(BU,1), 0
+        CNOP
+NBOOT   (AX)DD(BU,6,6),11E11BSPX
+        CNOP
+NSUM    (AX)DD(BU,6,6),))))))).X
+        CNOP
+NTWS    (AX)DD(BU,6,6),))))))))X
+        CNOP
+MODES   (IQS*)DD(BU,64,8),ONLINE  *
+        (IQS*)DD(BU,64,8),OFFLINE *
+        (IQS*)DD(BU,64,8),BYPASS  *
+        (IQS*)DD(BU,64,8),IPL     *
+DIGITS  (IQS*)DD(BU,8,8),01234567*
+DECIM   (IQS*)DD(BU,64,8),       0*
+        (IQS*)DD(BU,64,8),       1*
+        (IQS*)DD(BU,64,8),       2*
+        (IQS*)DD(BU,64,8),       3*
+        (IQS*)DD(BU,64,8),       4*
+        (IQS*)DD(BU,64,8),       5*
+        (IQS*)DD(BU,64,8),       6*
+        (IQS*)DD(BU,64,8),       7*
+        (IQS*)DD(BU,64,8),       8*
+        (IQS*)DD(BU,64,8),       9*
+M1      (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ READ FROM DISK OK.  *
+        (8)DD(BU,8,8),376
+M2      (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ IPL OCCURRED DURING JOB *
+M2JOB   (IQS*)DD(BU,8,8),         IN *
+M2MODE  (IQS*)DD(BU,8,8),         MODE WITH IC = *
+M2IC    (IQS*)DD(BU,8,8),000000.*
+M2HALF  (IQS*)DD(BU,8,8),00.      *
+        (8)DD(BU,8,8),376
+M3      (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ BEGIN WRITE OF $COMM OUTPUT.*
+        (8)DD(BU,8,8),376
+M4      (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ END WRITE OF $COMM OUTPUT.  *
+        (8)DD(BU,8,8),376
+M5      (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ BEGIN WRITE OF OUTPUT BUFFERS       *
+        (8)DD(BU,8,8),376
+M6      (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ NO OUTPUT   *
+        (8)DD(BU,8,8),376
+M7      (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ MNT AND RDY OUTPUT TP ON CH*
+M7CH    (IQS*)DD(BU,8,8),00, UN*
+M7UN    (IQS*)DD(BU,8,8),0. *
+        (8)DD(BU,8,8),376
+M8      (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ PUT A RING IN TP NOW UNLOADING AND REA*
+        (IQS*)DD(BU,8,8),DY IT.*
+        (8)DD(BU,8,8),376
+M9      (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ UK ON TP WRITE, OUTPUT SKIPPED.     *
+        (8)DD(BU,8,8),376
+M9E     (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ EKJ ON TP WRITE, OUTPUT SKIPPED.    *
+        (8)DD(BU,8,8),376
+M10     (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ END BUFFER WRITE.   *
+        (8)DD(BU,8,8),376
+M11     (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ THE DUMP IS NOT IN THIS RECONSTRUCTION*
+        (IQS*)DD(BU,8,8),.     *
+        (8)DD(BU,8,8),376
+M12     (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ SET UP THE IPL OPTIONS AND PUSH CNSL C*
+        (IQS*)DD(BU,8,8),S.    *
+        (8)DD(BU,8,8),376
+M13     (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ NO CHECK SUM*
+        (8)DD(BU,8,8),376
+M14     (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ CHECK SUM INCORRECT *
+        (8)DD(BU,8,8),376
+M15     (8)DD(BU,8,8),375
+        (IQS*)DD(BU,8,8),$ IPL THE TAPE*
+        (8)DD(BU,8,8),376
+        CNOP
+HEADCW  CW(CR), HEAD, 150, HEADCW
+HEAD    (A*)DD(BU,6,6),P OUTPUT AT IPL FOLLOWS. SOME OUTPUT MAY*
+        (A*)DD(BU,6,6), BE REPEATED...                         *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+        (A*)DD(BU,6,6),                                        *
+M1N     SYN, 3.0
+M2N     SYN, 10.0
+M3N     SYN, 4.0
+M4N     SYN, 4.0
+M5N     SYN, 5.0
+M6N     SYN, 2.0
+M7N     SYN, 5.0
+M8N     SYN, 6.0
+M9N     SYN, 5.0
+M10N    SYN, 3.0
+M11N    SYN, 6.0
+M12N    SYN, 6.0
+M13N    SYN, 2.0
+M14N    SYN, 3.0
+M15N    SYN, 2.0
+!
+! ---- IBM'S ROUTINE ----------------------------------------------------------------
+! COPIED FROM THE MCP LISTING, March 1963, printed p.260, as transcribed in
+! decks/mcp_bootstrap_p260.strap: this part is IBM's code, not ours.  Its line numbers
+! follow.  Left out: the eight-bit entry, SA8IQS.
+        CNOP
+SA6IQS  TI,2,GSEST,GKRUH         ! line  7  -SET LOOP FOR 6BIT BCD
+        SX,$13,GULOZX            ! line  8  -SAVE ORIGINAL INDEX REGISTERS
+        SX,$14,GULOZX+1.0        ! line  9
+        SX,$15,GULOZX+2.0        ! line 10
+        LV,$14,0.0($15)          ! line 11  -PUT *IN* IN VF OF $14
+        LC,$14,.32($15)          ! line 12  -PUT *N* IN CF OF $14
+        BXCZ,GPRYC               ! line 13
+        LV,$13,1.0($15)          ! line 14  -PUT *OUT* IN VF OF $13
+        CNOP                     ! line 15
+GKRUH   DRZ(BU,64),(2)           ! line 16  -RESERVE 2 FULL WORDS
+GSKOK   LV,$15,$R                ! line 17-PUT BIT ADDRESS*8 IN $15
+        L(BU,8),GRADA($15)       ! line 18  -LOAD 8BIT CODE IQS CHARACTER
+        ST(V+I)(BU,8),.8($13)    ! line 19  -STORE SAME
+        CB,$14,GKRUH             ! line 20
+GPRYC   LX,$13,GULOZX            ! line 21  -RESTORE INDEX REGISTERS
+        LX,$14,GULOZX+1.0        ! line 22
+        LX,$15,GULOZX+2.0        ! line 23
+        B,1.32($15)              ! line 24
+        CNOP                     ! line 25  -BACK TO RETURN
+GSEST   L(V+I)(BU,6),.6($14),43  ! line 28  -FOR 6BIT BCD
+        B,GSKOK                  ! line 29
+        NOP                      ! line 30
+GULOZX  DRZ(BU,64),(3)           ! line 31  -RESERVE 3 FULL WORDS FOR INDEXES
+GRADA   (IQS*)DD(BU,8,8),/1234567890=* ! line 32
+        (2)DD(BU,8,8),00101010   ! line 33  -QUOTATION
+        (IQS*)DD(BU,8,8),/// /STUVWXYZ* ! line 34
+        (2)DD(BU,8,8),01110101   ! line 35  -COLON
+        (IQS*)DD(BU,8,8),,(///-JKLMNOPQR* ! line 36
+        (IQS*)DD(BU,8,8),/*      ! line 37  - SEMICOLON
+        (IQSY)DD(BU,8,8),$*///+ABCDEFGHI/.)///Y ! line 38
+RSTEND  SYN, $
+        END, YARPBRP
