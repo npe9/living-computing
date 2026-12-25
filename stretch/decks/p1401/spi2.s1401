@@ -1,0 +1,221 @@
+* SYSTEM PERIPHERAL INPUT II.  A RECONSTRUCTION, 2026-12, from C22-6728-1
+* pp.254-256 and Figure 143, p.258.  Not IBM's code; none is known to survive.
+* Specification: strap/p1401/programs.py spi2.  START, CNTL, READ, TAPE, END and
+* the stops are the page's names.  Syntax: strap/p1401/asm1401.py.
+*
+* 4,000 POSITIONS, Column Binary.  The 17-card record takes 1279-3999, as in
+* spi1.s1401, and the rest does not hold this program: what runs only before the
+* first card of a deck, the label card's part, lies in the buffer at 1300 and is
+* cleared away (CLEAR).  So there is no second run without reloading, which is
+* what p.255 says of STOP 1.
+BUF      EQU  1279
+* C1 is the units position of the last card in the buffer; NONE when it is empty.
+NONE     EQU  BUF-1
+FULL     EQU  BUF+2719
+         ORG  581
+START    BLC  END              HAS THE LAST CARD BEEN READ
+         RCB                   READ A CARD
+         BIN  E4,?
+CNTL     MCW  80,280           PRINT THE CARD
+         W
+         CS   299
+         BCE  FIRST,PASS,0     IS THIS THE FIRST PASS
+         BCE  KIND,1,;         IS THIS A CONTROL CARD
+ERR      MCW  M2,200+#M2
+         W
+         CS   299
+ESTOP2   H
+         B    START
+KIND     BCE  READ,2,R         R PUNCH IN COLUMN 2
+         BCE  SAVE,2,T         T PUNCH IN COLUMN 2
+         B    ERR
+* R: the cards behind the control card
+READ     BLC  READE            HAS THE LAST CARD BEEN READ
+         RCB                   READ A CARD
+         BIN  E5,?
+         BCE  READC,1,;        IS IT A CONTROL CARD
+         A    K160,C1          SET DATA IN THE TAPE BUFFER
+         MCW  C1,READM+6
+READM    MBD  580,0
+         C    C1,KFULL         17 CARDS READ
+         BU   READ
+         MCW  AREAD,WRITEX+3
+         B    WRITE
+READC    MCW  ACNTL,FINX+3
+         B    FINISH
+READE    MCW  AEND,FINX+3
+* The rest of the buffer and a file mark, and then to the address in FINX
+FINISH   C    C1,KNONE
+         BU   FINW
+FINM     WTM  3
+FINX     B    0
+FINW     MCW  AFINM,WRITEX+3
+         B    WRITE
+* The label is done: its program is cleared out of the buffer.
+CLEAR    CS   1499
+         CS
+         MCW  KB,WRITET+2
+         B    START
+END      WTM  3                COMPLETE TAPE WITH 2ND EOF AND UNLOAD
+         RWU  3
+STOP1    H    STOP1            "no recovery other than reloading"
+* T: SAVE FIRST AND LAST FILE ID, in column binary
+SAVE     SW   410
+         MBD  511,ID1
+         CW   410
+         SW   414
+         MBD  515,ID2
+         CW   414
+         C    15,KBB           columns 14 and 15 blank: one file
+         BU   SAVE2
+         MCW  ID1,ID2
+SAVE2    MCW  K0,MARK
+         MCW  K0,STATE
+* TAPE: READ A MASTER TAPE RECORD into the next place in the buffer.
+* STATE 0: looking for the first file; 1: READ THE REST OF THIS FILE; 2: within.
+TAPE     MCW  C1,T
+         A    K1,T
+         MCW  T,TAPER+6
+TAPER    RTB  2,0
+         BEF  EOF              END OF FILE READ
+         BER  TERR
+         MCW  K0,ERRC
+         MCW  K0,MARK
+         BCE  TAPE,STATE,1
+         A    K147,T
+         MCW  T,TAPEI+3
+TAPEI    MCW  0,NOW            columns 73 and 74 of the record
+         BCE  KEEP,STATE,2
+         C    NOW,ID1          IS THIS THE CORRECT FILE
+         BU   SKIP
+         MCW  K2,STATE
+KEEP     A    K160,C1
+         C    C1,KFULL         17 RECORDS READ
+         BU   TAPE
+         MCW  ATAPE,WRITEX+3
+         B    WRITE
+SKIP     MCW  K1,STATE
+         B    TAPE
+EOF      BCE  EOF2,MARK,1      2ND END OF FILE READ
+         MCW  K1,MARK
+         BCE  EOFW,STATE,2
+         MCW  K0,STATE
+         B    TAPE
+EOFW     C    NOW,ID2          END OF THE LAST FILE
+         BU   TAPE
+         B    EOF3
+EOF2     RWU  2                UNLOAD THE MASTER TAPE
+EOF3     MCW  ASTART,FINX+3    COMPLETE TAPE RECORD - WRITE EOF
+         B    FINISH
+TERR     A    K1,ERRC
+         BCE  TERR5,ERRC,5
+         BSP  2
+         B    TAPER
+TERR5    MCW  M3,200+#M3
+         W
+         CS   299
+ESTOP3   H    ESTOP3           "no recovery via the program"
+         DCW  @ @              the word mark that ends the HALT
+         ORG  81
+* The buffer to tape: a group mark with a word mark after the last character.
+WRITE    MCW  C1,T
+         A    K1,T
+         MCW  T,WRITEG+6
+         MCW  T,WRITEC+3
+WRITEG   LCA  GM,0
+WRITET   WTB  3,BUF
+         BER  WERR
+WRITEC   CW   0                the word mark away, the buffer empty
+         MCW  KNONE,C1
+         MCW  K0,ERRC
+         BEF  E6
+WRITEX   B    0
+WERR     BSP  3
+         A    K1,ERRC
+         BCE  WERR5,ERRC,5
+         B    WRITET
+WERR5    SKP  3
+         MCW  K0,ERRC
+         B    WRITET
+         ORG  333
+E6       MCW  M6,200+#M6
+         W
+         CS   299
+ESTOP6   H    ESTOP6           "the entire tape must be rewritten"
+E4       MCW  M45,200+#M45
+         W
+         CS   299
+ESTOP4   H
+         B    START
+E5       MCW  M45,200+#M45
+         W
+         CS   299
+ESTOP5   H
+         B    READ
+         ORG  481
+C1       DSA  NONE
+T        DCW  #3
+PASS     DCW  @0@
+MARK     DCW  @0@
+STATE    DCW  @0@
+ERRC     DCW  @0@
+K0       DCW  @0@
+K1       DCW  @1@
+K2       DCW  @2@
+KB       DCW  @B@
+GM       DCW  @}@
+KBB      DCW  #2
+         ORG  1126
+K160     DCW  @160@
+K147     DCW  @147@
+ID1      DCW  #4
+ID2      DCW  #4
+NOW      DCW  #4
+KNONE    DSA  NONE
+KFULL    DSA  FULL
+ASTART   DSA  START
+AREAD    DSA  READ
+ACNTL    DSA  CNTL
+AEND     DSA  END
+AFINM    DSA  FINM
+ATAPE    DSA  TAPE
+* p.255's messages
+M2       DCW  @CNTRL CD ERR - CORRECT AND RESTART.@
+M3       DCW  @STOP - BAD MASTER TAPE - STOP.@
+M45      DCW  @READER ERR - START WITH CD IN NR@
+M6       DCW  @END OF REEL@
+* ---- in the buffer, until the label is written ----
+         ORG  1300
+BEGIN    CS   80
+         BIN  ESTOPL,?         a check while this deck was read
+         SW   1,401
+         B    START
+* PROCESS THE LABEL CARD, WRITE LABEL FILE ON TAPE
+FIRST    BCE  FIRST2,1,;
+NOLABL   MCW  M1,200+#M1
+         W
+         CS   299
+ESTOP1   H
+         B    START
+FIRST2   BCE  LABEL,2,L
+         B    NOLABL
+LABEL    MCW  K1,PASS
+         C    14,KNOLAB
+         BU   LABEL2
+         B    CLEAR
+LABEL2   MCW  KHO,16           high density, odd parity
+         SW   10
+         MCW  20,BUF+10
+         CW   10
+         MCW  ALABE,C1
+         MCW  KU,WRITET+2      even parity for this record
+         MCW  ACLEAR,FINX+3
+         B    FINW
+ESTOPL   H    ESTOPL           the deck itself was misread: load it again
+KU       DCW  @U@
+KHO      DCW  @HO@
+KNOLAB   DCW  @NOLAB@
+ALABE    DSA  BUF+10
+ACLEAR   DSA  CLEAR
+M1       DCW  @NO LABEL CARD@
+         END  BEGIN
