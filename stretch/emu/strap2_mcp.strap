@@ -212,7 +212,9 @@ MFL4    L(BU,3), COMREC+7.40
         LI(BU,1), 1
         ST(BU,1), COMREC+7.25
 ! the listing (S3)
-MLST    BZB, COMREC+1.21, XMPUN
+! only the last link of a chain prints it (C22-6729 p.9; docs/lpc.md)
+MLST    BZB, COMREC+.25, XMPUN
+        BZB, COMREC+1.21, XMPUN
         LV, $8, COMREC+9.0
         SV, $8, MARC
 MLS1    LV, $8, MARC

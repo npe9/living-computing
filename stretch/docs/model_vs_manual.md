@@ -444,7 +444,7 @@ with a starter that reads the record as IBM's own routine reads the next one.
 
 ## 17. A console WRITE goes on past its END code
 
-**Page.** p.156 (PDF 159): "In the single-block mode the end code causes the WRITE
+**Page.** p.155 (PDF 159): "In the single-block mode the end code causes the WRITE
 operation to be terminated with an end-of-operation regardless of whether or not the
 word count has reached zero."
 
