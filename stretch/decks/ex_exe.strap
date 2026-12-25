@@ -156,6 +156,15 @@
 ! B, NOP, BEW -- all implemented.
 
         SLC, (8)5400.0
+! >>> 2026-12-24 (docs/fidelity_plan.md A13): p.50's SECOND EXCEPTION. <<<
+! Ref. Manual printed p.50 (PDF 53): with the system disabled, "at the
+! completion, termination, or suppression of an execution operation,
+! interruption is always permitted", by the highest-priority masked
+! indicator; AD, EXE and DS are permanently masked on.  So each EX here whose subject raises EXE
+! takes the interruption and the indicator is off afterwards (printed
+! p.48).  The deck used to read the indicator itself, disabled, which no
+! 7030 would have shown; its table entry now copies a one to a mark word
+! and the deck reads the mark.
 START   BD,  $+.32                 ! disabled; blocks A-F stay that way
 !
 ! ---- set-up, all of it while DISABLED -----------------------------
@@ -185,7 +194,7 @@ A1      BBZ, $X6+.01, $+1.0        ! put bit 1 back to zero
 ! ---- B. subject branch condition MET: EXE, no branch, no bit change
 !   "BBZ,$X6,WRONGB" -- bit 0 of X6 is ONE, so the condition IS met.
         EX,  SUBJB
-        BZB, $EXE, $               ! hang if EXE did NOT come on
+        BZB, MARKX.63, $           ! hang if EXE did NOT interrupt
         BZB, $X6,  $               ! hang if bit 0 was cleared: the bit
                                    !   change is an "associated operation"
 !
@@ -216,10 +225,9 @@ D0      EX,  SUBJD
                                    !   subject's enabling was not suppressed
 !
 ! ---- G. subject BRANCH DISABLED while ENABLED ---------------------
-        BE,  $+.32                 ! ENABLE for real.  EXE is on from B-F,
-                                   !   so this interrupts at once; entry 18
-                                   !   is a NOP, which clears EXE and
-                                   !   resumes here (see the header)
+        BE,  $+.32                 ! ENABLE for real.  (Each of B-F has
+                                   !   already interrupted and left EXE
+                                   !   off: p.50, above)
         NOP
         NOP
         NOP
@@ -276,7 +284,7 @@ WRONGG  B,   $
         SLC, (8)5700.0
 TBL     NOP
         SLC, (8)5722.0
-EXERTN  NOP                        ! entry 18 = EXE (0o5700 + 0o22)
+EXERTN  TI,1, ONEX, MARKX          ! entry 18 = EXE (0o5700 + 0o22)
         SLC, (8)5723.0
 DSRTN   NOP                        ! entry 19 = DS
         SLC, (8)5724.0
@@ -295,6 +303,9 @@ RESD    DD(BU,64,8), 0
 MARKE   DD(BU,64,8), (8)252525252525
 !
 ! ---- the monitored area, [PROT, ABOVE) ----------------------------
+        SLC, (8)6004.0
+MARKX   DD(BU,64,8), 0             ! one after an EXE interruption
+ONEX    DD(BU,64,8), 1
         SLC, (8)6100.0
 PROT    DD(BU,64,8), 0             ! == the lower boundary
         SLC, (8)6101.0

@@ -292,6 +292,7 @@ module mkStretchCore(StretchCore);
   InstrBuffers ibufC = (interface InstrBuffers;
                           method Action advance(WordAddr pcw, Bool restart) = ibuf.advance(pcw, restart);
                           method Maybe#(Word64) lookup(WordAddr w) = consoleLookup(w);
+                          method Bool bad(WordAddr w) = ibuf.bad(w);
                         endinterface);
   // A started instruction uses up one Single Operation (rl_prepare's four
   // start sites).  With the trigger off the pair is kept level.
@@ -301,6 +302,8 @@ module mkStretchCore(StretchCore);
     endaction;
   YZTransfer   yz     <- mkYZTransfer(ibufC);
   IndexModify  idxmod <- mkIndexModify(st);
+  FetchAlert   falert <- mkFetchAlert(st, ibufC, yz);   // A13: AD / IF / IJ of the fetch
+  IntEntry     intE   <- mkIntEntry;                    // A13: an E-box-class interruption instruction
   // The harness's clock enable and the halt flag it polls (see the
   // rules section below for the contract).
   // A ConfigReg for ioPending's reason: every rule's guard reads it, and
@@ -376,6 +379,7 @@ module mkStretchCore(StretchCore);
   // Valid, and commitNext below makes the one decision -- branched, or
   // fell through -- in one place.
   Reg#(Maybe#(HWordAddr)) intPC <- mkReg(tagged Invalid);
+  Reg#(Bool) xSeen <- mkConfigReg(False);   // the note at xEnd
 
   // (The 1Y/2Y buffers and their IC controls: `ibuf`, StretchIBox.bsv.)
   // Restart requests (branch taken inside step(); setPC from outside)
@@ -1137,7 +1141,11 @@ module mkStretchCore(StretchCore);
   HWordAddr prepPc = fromMaybe(pcReg, intPC);
   // The Y-to-Z transfer and decode: mkYZTransfer (A8 (a); the body that
   // was preparedAt here).
-  Maybe#(Tuple2#(InstrLen, DecodedInstr)) prepPrepared = yz.at(prepPc);
+  // ... unless its own fetch raised an alert: then rl_fetch_alert disposes
+  // of it and nothing else may see it as prepared (A13, 2026-12-24).
+  Maybe#(Tuple2#(InstrLen, Word64)) prepAlert = falert.at(prepPc, isValid(intPC));
+  Maybe#(Tuple2#(InstrLen, DecodedInstr)) prepPrepared =
+    isValid(prepAlert) ? tagged Invalid : yz.at(prepPc);
   function Bool progressiveIn(Vector#(4, LaLevel) nl);
     Bool r = False;
     for (Integer k = 0; k < 4; k = k + 1)
@@ -1826,16 +1834,40 @@ module mkStretchCore(StretchCore);
                        && !ebox.busy();
   Bool armRemove   = armRemoveBase && !intWin && !intRecWanted;
 
+  // >>> THE END OF AN EXECUTION OPERATION WHILE DISABLED, 2026-12-24
+  // (execOpExceptions; Ref. Manual printed p.50, PDF 53). <<<  "At the
+  // completion, termination, or suppression of an execution operation,
+  // interruption is always permitted", and "further interruptions cannot
+  // occur until either the system is enabled or another execution
+  // operation is completed".  st.execOpOn is set at the operation's
+  // dispatch (mkEBox.start) and is still on when it, its transfer and its
+  // index write are done: that is the boundary (xEnd).  If no masked
+  // indicator is on, rl_exec_end takes the flag down and nothing else
+  // happens: no clock is lost, and rl_exec_over has already ended the
+  // monitoring for whatever is dispatched in this clock.  If one is,
+  // rl_prepare waits for the interrupt latch (xSeen: one clock, so the
+  // latch has seen the operation's own indicators) and rl_interrupt takes
+  // that one interruption, the enable bit untouched.
+  Bool xEnd  = execOpExceptions && st.execOpOn() && !ebox.busy() && !busyXfer && !ixs.pending;
+  Bool xWant = xEnd && !st.irqEnabled() && (st.readIndicators() & st.readMask()) != 0;
+  Maybe#(Tuple2#(Bit#(6), WordAddr)) dueNow =
+    isValid(intDue) ? intDue : ((xWant && xSeen) ? st.interruptDueAny() : tagged Invalid);
   Bool armInterrupt = !armRecover && !busyXfer && !ixs.pending
                       && !resumeReady && !headReady && !intRecWanted
                       && !isValid(intPC)          // one instruction, then done
                       && la.count() == 0 && !ebox.busy() && pseq.remaining == 0
                       && ilevOwed == 0            // the instruction's levels all loaded (A9 step 5)
-                      && isValid(intDue);
-  Bool armPrepareBase = !armRecover && !busyXfer && !ixs.pending && !armIntRecover
+                      && isValid(dueNow);
+  Bool armPrepareSlot = !armRecover && !busyXfer && !ixs.pending && !armIntRecover
                      && !armStoreRetire
                      && (!resumeReady || yieldToPrepare) && (!headReady || (armRemoveBase && !armRemove))   // removal held by intWin only
                      && !armInterrupt;
+  // An interruption wanted at the end of an execution operation, disabled,
+  // holds rl_prepare (xWant); with none wanted no clock is lost.
+  // The levels the operation still owes are loaded first (an EXIC's store
+  // levels, rl_ilev_extra): the interruption waits for them to drain.
+  Bool armExecHold = armPrepareSlot && xWant && !(ilevOwed != 0 && !laFull);
+  Bool armPrepareBase = armPrepareSlot && !armExecHold;
   // AN OWED I-BOX LEVEL (iboxMultiLevels, the note at iboxExtraLevels) is
   // loaded in rl_prepare's place: the I-box is still loading the
   // instruction it completed.  Needs a free slot; while there is none the
@@ -1854,7 +1886,21 @@ module mkStretchCore(StretchCore);
                        && !storeWait(prepNl) && !(clk < xstoreFreeAt)
                        && !pseq.redecode && !prepInstrStored;
   Bool armPreClear = armPrepareBase && !armIlevExtra && preClearWants;
-  Bool armPrepare  = armPrepareBase && !armIlevExtra && !armPreClear;
+  // THE FETCH ALERT AND THE E-BOX-CLASS INTERRUPTION INSTRUCTION, in
+  // rl_prepare's place too (A13, 2026-12-24; rl_fetch_alert, rl_int_ebox).
+  Bool prepEbox = case (prepPrepared) matches
+                    tagged Valid {.*, .pd}: isEboxClass(pd);
+                    default: False;
+                  endcase;
+  Bool drained  = la.count() == 0 && !ebox.busy() && ilevOwed == 0 && !guessPending;
+  Bool storesIn = st.writeReady() && !st.storesPending() && !(clk < laarFreeAt) && !(clk < xstoreFreeAt)
+                  && !(clk < xoverLoadFreeAt) && !(clk < xoverLaarFreeAt);
+  Bool armFetchAlert = armPrepareBase && !armIlevExtra && isValid(prepAlert) && !intE.active
+                       && drained && storesIn && pseq.remaining == 0
+                       && (isValid(intPC) || !isValid(intDue)) && !intWin && !intRecWanted
+                       && !prepInstrStored && !consoleHolds;
+  Bool armIntEbox = armPrepareBase && !armIlevExtra && isValid(intPC) && (intE.active || prepEbox);
+  Bool armPrepare  = armPrepareBase && !armIlevExtra && !armPreClear && !armFetchAlert && !armIntEbox;
 
   (* fire_when_enabled *)
   // THE CLOCKS THE E-BOX'S TIME DOES NOT COUNT (eArm's note).
@@ -2018,9 +2064,27 @@ module mkStretchCore(StretchCore);
     if (h.storeAddr2 matches tagged Valid .a &&& a >= 16 &&& a <= 31) k[a - 16] = 1;
     return k;
   endfunction
+  // An E-box-class instruction's look-ahead level, from what mkIndexModify
+  // made of it.  Its hazards (waitFor, fwd) are the loader's to fill in.
+  function LaKind eboxLevelKind(DecodedInstr di, PreparedExec prep);
+    Maybe#(LaParts) lparts = laParts(di, prep.crosses, hasProgressive(di));
+    LaKind lkind = Whole;
+    if (lparts matches tagged Valid .lp &&& lp.n == 1) lkind = lp.kinds[0];
+    return lkind;
+  endfunction
+  function LaLevel eboxLevel(DecodedInstr di, HWordAddr pc, InstrLen len, ZMod zm, LaKind lkind) =
+    LaLevel{valid: True, kind: lkind, ibox: False, di: di, pc: pc, len: len, da: zm.da,
+            data: tagged Invalid, fetchIssued: False, da2: zm.da2, data2: tagged Invalid,
+            fetch2Issued: False, waitFor: tagged Invalid, fwd: False,
+            branch: False, target: 0, storeAddr: zm.prep.storeAddr,
+            storeAddr2: zm.prep.storeAddr2, carry: zm.carry};
+
   function Action noteRetired(LaLevel h, ExecDone o) =
     action
-      lastRet <= tagged Valid RetiredLevel{pc: h.pc, len: h.len, rec: rlev.mark(la.head()),
+      // The interruption instruction's own level leaves no recovery point:
+      // the instruction counter was never stepped for it (rl_int_ebox).
+      lastRet <= intE.active ? tagged Invalid
+                 : tagged Valid RetiredLevel{pc: h.pc, len: h.len, rec: rlev.mark(la.head()),
                                            keepX: ownIndexWrites(h, o),
                                            ownInd: isValid(o.idxWrite), at: clk};
     endaction;
@@ -2130,7 +2194,7 @@ module mkStretchCore(StretchCore);
     haltedReg <= False;
   endrule
 
-  (* mutually_exclusive = "rl_recover, rl_io, rl_tail_write, rl_idx_write, rl_exec_resume, rl_au_remove, rl_prepare, rl_int_recover, rl_store_retire" *)
+  (* mutually_exclusive = "rl_recover, rl_io, rl_tail_write, rl_idx_write, rl_exec_resume, rl_au_remove, rl_prepare, rl_int_recover, rl_store_retire, rl_fetch_alert, rl_int_ebox, rl_exec_hold" *)
   rule rl_recover (running && armRecover);
     // Wrong-way recovery (Perf. Char. p.3-23): undo the index
     // registers and index indicators the I-box changed ahead, take the
@@ -2867,7 +2931,8 @@ module mkStretchCore(StretchCore);
     // registers as they are now (LaCarry, StretchTypes; Buchholz §15.3).
     // A branch level is not an E-box class and comes back unchanged.
     DecodedInstr xdi = carriedInstr(h.di, h.carry);
-    let r <- ebox.start(h.pc, h.len, xdi, pf, cnt, OwnerLA, tagged Invalid);
+    let r <- ebox.start(h.pc, h.len, xdi, pf, cnt, OwnerLA,
+                          intE.active ? tagged Valid pcReg : tagged Invalid);   // p.32's IF exemption (rl_int_ebox)
     if (h.branch) begin
       // The guessed branch, now with final indicators (a branch never
       // waits on an operand, so the result is here).
@@ -2985,8 +3050,29 @@ module mkStretchCore(StretchCore);
     end
   endrule
 
+  // The boundary's flags (xEnd's note).  Not an arm: it runs beside them.
+  rule rl_exec_over (running && xEnd);
+    st.execOpOver;
+  endrule
+
+  rule rl_exec_end (running && xEnd);
+    if (xWant && !armInterrupt) xSeen <= True;
+    else begin
+      xSeen <= False;
+      st.execOpEnd;
+    end
+  endrule
+
+  // ... and, in rl_prepare's place, the clocks it is held: the
+  // instruction unit's and the units' times run on.
+  rule rl_exec_hold (running && armExecHold);
+    pseq.runOn;
+    eArm.send;
+    haltedReg <= False;
+  endrule
+
   rule rl_interrupt (running && armInterrupt);
-    let {n, eia} = validValue(intDue);
+    let {n, eia} = validValue(dueNow);
 
     // "After this leftmost indicator has been turned off" -- and only
     // that one: the rest of the masked set stays on and interrupts
@@ -3007,9 +3093,13 @@ module mkStretchCore(StretchCore);
 
     // p.48: the fetch of THIS instruction cannot turn on IF "even
     // though it might lie in the protected area of core storage".
-    // Nothing to do here -- IF is not implemented at all (see
-    // StretchExecute's protViolates) -- but when it is, this is the
-    // fetch that must be exempt.
+    // (Printed pp.48-49, PDF 51-52.)  The exemption is not made here: it
+    // is made where IF is signalled.  `intPC` travels with the
+    // instruction as execute()'s `intIC`, and execute() skips the
+    // class-1 ifSignal for an instruction at the interruption address
+    // (`atIntAddr`).  p.32 (PDF 35) states the same exemption from the
+    // protection side.  (Until 2026-12-24 this said "IF is not
+    // implemented at all", which had been false since IF was built.)
 
     // The charged time of the instruction just removed from a level
     // keeps draining across this clock, exactly as it does in every
@@ -3024,6 +3114,61 @@ module mkStretchCore(StretchCore);
     // the interruption system, and every test that does interrupt
     // checks a halt address rather than a clock count.
     eArm.send;
+  endrule
+
+  // >>> THE INSTRUCTION'S OWN FETCH RAISED AN ALERT, 2026-12-24
+  // (fidelity_plan.md A13; the pages are at mkFetchAlert). <<<  AD, IF or IJ
+  // comes on, the instruction is suppressed, and the counter steps past
+  // it (or, at the interruption address, stays where p.48 leaves it:
+  // commitNext).  Only when every older level has completed and no
+  // interruption of theirs is owed: an older instruction's wrong guess or
+  // interruption means this one was never reached.  TIME: the two clocks
+  // the interrupt latch needs, so that the interruption comes before the
+  // next instruction (printed p.48); no page gives the suppressed fetch a
+  // time.
+  rule rl_fetch_alert (running && armFetchAlert);
+    match {.len, .bits} = validValue(prepAlert);
+    st.setIndicatorBits(st.readIndicators() | bits);
+    commitNext(prepPc, len, ExecDone{next: prepPc + ((len == Full) ? 2 : 1), idxWrite: tagged Invalid,
+                                     ioStart: tagged Invalid, xmitStart: tagged Invalid,
+                                     xmitTiming: tagged Invalid, tailWrite: tagged Invalid,
+                                     branched: False, rowStore: tagged Invalid});
+    opStarted;
+    pseq.charge(2);
+    eArm.send;
+    haltedReg <= False;
+  endrule
+
+  // >>> AN E-BOX-CLASS INSTRUCTION AT THE INTERRUPTION ADDRESS, 2026-12-24
+  // (fidelity_plan.md A13; the pages and the choices are at mkIntEntry). <<<
+  // It is loaded into a look-ahead level alone, pcReg untouched, and intPC
+  // stays valid until it has retired; then the stream returns to pcReg.
+  // (Until then a display said "not implemented" and it was skipped.)
+  rule rl_int_ebox (running && armIntEbox);
+    if (intE.active) begin
+      if (drained) begin
+        if (intE.settled) begin
+          intE.finish;
+          intPC <= tagged Invalid;
+          branchSeq <= branchSeq + 1;   // commitNext's restart: back to the counter
+        end else
+          intE.settle;
+      end
+      pseq.runOn;
+    end else if (pseq.remaining != 0)
+      pseq.runOn;
+    else if (drained && storesIn && !intWin && !prepInstrStored && !consoleHolds) begin
+      match {.len, .di} = validValue(prepPrepared);
+      ZMod zm = idxmod.modify(di);
+      la.load(eboxLevel(di, prepPc, len, zm, eboxLevelKind(di, zm.prep)));
+      rlev.setMark(la.tail(), LevelMark{pos: rlev.pos, adv: advSeq, sto: storeSeq, oth: otherSeq});
+      intE.loaded;
+      pseq.charge(2 * iboxCycles(di, False) - 1 + fpIboxCheckClocks(di, zm.da)
+                  + fpIndexedIboxClocks(di, zm.da) - vflImmIndexedSaving(di));   // as rl_prepare's load
+      opStarted;
+    end
+    eArm.send;
+    haltedReg <= False;
   endrule
 
   rule rl_prepare (running && armPrepare);
@@ -3117,25 +3262,8 @@ module mkStretchCore(StretchCore);
       // THE PROGRAM HALT TRIGGER (the console's hooks, above yz): no
       // instruction is started until Program Start or Single Operation.
       noAction;
-    else if (prepared matches tagged Valid {.len, .di}
-             &&& isEboxClass(di) &&& isValid(intPC)) begin
-      // NOT IMPLEMENTED, and loud about it.  An interruption
-      // instruction that is E-box class would have to be loaded into a
-      // look-ahead level, and a level steps the instruction counter --
-      // the one thing p.48 forbids here.  Real interruption tables hold
-      // branches and SIC (p.48-49: "a subroutine entered by STORE-
-      // INSTRUCTION-COUNTER-IF-BRANCH-DISABLED and returned by BRANCH
-      // ENABLED"), all I-box class, so this is a bound on the model
-      // rather than on the machine.  Treated as a fall-through so the
-      // program keeps running and its own check fails, instead of
-      // silently stepping the counter.
-      $display("StretchCore: interruption instruction at %0d is E-box class -- not implemented", pc);
-      commitNext(pc, len, ExecDone{next: pc + ((len == Full) ? 2 : 1), idxWrite: tagged Invalid,
-                                   ioStart: tagged Invalid, xmitStart: tagged Invalid,
-                                   xmitTiming: tagged Invalid, tailWrite: tagged Invalid,
-                                   branched: False, rowStore: tagged Invalid});
-      opStarted;
-    end
+    // (An E-box-class instruction at the interruption address is
+    // rl_int_ebox's since 2026-12-24, A13; it never reaches this rule.)
     else if (prepared matches tagged Valid {.len, .di} &&& isEboxClass(di)) begin
       if (!laFull && !progressivePending) begin
         // ONE derivation of this instruction's addresses, used for both
@@ -3269,13 +3397,11 @@ module mkStretchCore(StretchCore);
           // it.  Every other instruction is still one `Whole` level -- its
           // parts are not split yet (laParts has them; nothing allocates by
           // them).  DESCRIPTIVE: no rule reads `kind` (LaLevel's note).
-          Maybe#(LaParts) lparts = laParts(di, prep.crosses, hasProgressive(di));
-          LaKind lkind = Whole;
-          if (lparts matches tagged Valid .lp &&& lp.n == 1) lkind = lp.kinds[0];
-          la.load(LaLevel{valid: True, kind: lkind, ibox: False, di: di, pc: pc, len: len, da: da,
-                          data: tagged Invalid, fetchIssued: False, da2: da2, data2: tagged Invalid, fetch2Issued: False, waitFor: wf, fwd: fwd,
-                          branch: False, target: 0, storeAddr: prep.storeAddr,
-                          storeAddr2: prep.storeAddr2, carry: carry});
+          LaKind lkind = eboxLevelKind(di, prep);
+          LaLevel lv = eboxLevel(di, pc, len, zm, lkind);
+          lv.waitFor = wf;
+          lv.fwd = fwd;
+          la.load(lv);
           rlev.setMark(la.tail(), LevelMark{pos: rlev.pos, adv: advSeq, sto: storeSeq, oth: otherSeq});
           pcReg <= pc + ((len == Full) ? 2 : 1);
           // Its preparation time, OF WHICH THIS CLOCK IS THE FIRST

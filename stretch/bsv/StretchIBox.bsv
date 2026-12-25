@@ -813,6 +813,8 @@ interface InstrBuffers;
   method Action advance(WordAddr pcw, Bool restart);
   // A prefetched, checked instruction word, if buffered.
   method Maybe#(Word64) lookup(WordAddr w);
+  // That word was uncorrectable (its Y's IDC trigger; mkFetchAlert).
+  method Bool bad(WordAddr w);
 endinterface
 
 module mkInstrBuffers #(StretchStorage st) (InstrBuffers);
@@ -834,7 +836,7 @@ module mkInstrBuffers #(StretchStorage st) (InstrBuffers);
   // which a ConfigReg's unordered read/write states exactly and an
   // ordinary Reg would make a scheduling cycle.
   Vector#(2, Reg#(YReg)) yr <- replicateM(mkConfigReg(YReg{valid: False, pending: False,
-                                                      discard: False, addr: 0, data: 0, chk: 0}));
+                                                      discard: False, addr: 0, data: 0, bad: False, chk: 0}));
   Reg#(WordAddr) nextFetch <- mkReg(0);
 
   method Action advance(WordAddr pcw, Bool restart);
@@ -873,10 +875,11 @@ module mkInstrBuffers #(StretchStorage st) (InstrBuffers);
       end
       // Collect an arrived word; usable after the I-checker cycle.
       if (ny[k].pending && st.fetchReady(fromInteger(k))) begin
+        Bool unc = st.fetchBad(fromInteger(k));
         let d <- st.fetchResp(fromInteger(k));
         ny[k].pending = False;
         if (ny[k].discard) ny[k].discard = False;
-        else begin ny[k].valid = True; ny[k].data = d; ny[k].chk = 2; end
+        else begin ny[k].valid = True; ny[k].data = d; ny[k].bad = unc; ny[k].chk = 2; end
       end else if (ny[k].valid && ny[k].chk != 0)
         ny[k].chk = ny[k].chk - 1;
       // Free a word the instruction counter has passed.
@@ -926,6 +929,13 @@ module mkInstrBuffers #(StretchStorage st) (InstrBuffers);
     Maybe#(Word64) r = tagged Invalid;
     for (Integer k = 0; k < 2; k = k + 1)
       if (yr[k].valid && yr[k].chk == 0 && yr[k].addr == w) r = tagged Valid yr[k].data;
+    return r;
+  endmethod
+
+  method Bool bad(WordAddr w);
+    Bool r = False;
+    for (Integer k = 0; k < 2; k = k + 1)
+      if (yr[k].valid && yr[k].chk == 0 && yr[k].addr == w && yr[k].bad) r = True;
     return r;
   endmethod
 endmodule

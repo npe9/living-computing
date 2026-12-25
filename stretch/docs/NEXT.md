@@ -748,10 +748,12 @@ suppressed with AD (p.45 item 16, p.52 Class S).  Before, the run ended
 EXECUTE; BE/BD/BEW's enable change kept, p.52 item 4) and the injections.
 STILL OPEN, each its own change:
 * p.52's "third example": the instruction counter stepped past the end
-  of storage sets AD (or IF if protected) -- sequential fetch, unbuilt.
+  of storage sets AD (or IF if protected) -- BUILT 2026-12-24
+  (`rl_fetch_alert`, `decks/fetch_alerts.strap`).
 * SIC's OWN address uninstalled: the arm tests `ha < 32` only.
 * p.52's example also lists IF beside EXE for a subject branch whose
-  target is protected; the EXE paths set no IF.
+  target is protected -- BUILT 2026-12-24 (`exeAlerts`,
+  `decks/ex_subject_alerts.strap`).
 * A CBR whose AD-suppressed branch had a refill still reads the refill
   word (and, as before, sets no DF from it): unprinted, MEMREADS counts it.
 * StretchCore's guessed-branch recovery (`recover <= h.target`) uses the
@@ -5232,6 +5234,11 @@ argue around: *"Address monitoring for Instruction Fetch includes: ...
 INDIRECT AND COUNT operations WHEN THIS LOCATION IS IN MAIN
 STORAGE"* — so for `EXIC` `ifViolates`' `a >= 32` guard is p.32's own
 wording, not a different rule that agrees numerically.
+
+**ALL OF THE FOLLOWING WAS BUILT 2026-12-24** (`fidelity_plan.md` A13 has
+the status table): USA, p.50's two exceptions, a Class S alert during a
+subject, and EXIC's p.51 item (d). The two lists below are the state
+before it.
 
 **WHAT `EX` DELIBERATELY DOES NOT DO**, each a bounded negative rather
 than a guess:

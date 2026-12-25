@@ -49,6 +49,10 @@
 ! CTL function codes are written in decimal: REWIND 136 = 94.
 !
 ! INJECTIONS: see tests/check_tape_reels.py's header (OBSERVED sets).
+! (2026-12-24, fidelity_plan.md A13: a RELEASE SEOP was put between the
+! operations.  This deck runs disabled, so the status bits of one operation
+! stay in the control word, and printed p.118 (PDF 121) rejects the next
+! with CBJ; printed p.121 (PDF 124) gives RELEASE SEOP to turn them off.)
 
         SLC, (8)300.0
 START   BD,  $+.32                   ! disabled throughout
@@ -57,31 +61,44 @@ START   BD,  $+.32                   ! disabled throughout
         LOC(SEOP), 0($X1), 0.0($X2)  ! unit 1
         RD,  0($X1), CW1
         LVI, $X2,  2.0
+        REL(SEOP), 0($X1), 0
         LOC(SEOP), 0($X1), 0.0($X2)  ! unit 2
         RD,  0($X1), CW3
+        REL(SEOP), 0($X1), 0
         W,   0($X1), CWD1
         LVI, $X2,  1.0
+        REL(SEOP), 0($X1), 0
         LOC(SEOP), 0($X1), 0.0($X2)  ! unit 1
         RD,  0($X1), CW4
+        REL(SEOP), 0($X1), 0
         CTL, 0($X1), 94              ! REWIND unit 1
         LVI, $X2,  2.0
+        REL(SEOP), 0($X1), 0
         LOC(SEOP), 0($X1), 0.0($X2)  ! unit 2
         RD,  0($X1), CW5
+        REL(SEOP), 0($X1), 0
         CTL, 0($X1), 94              ! REWIND unit 2
+        REL(SEOP), 0($X1), 0
         RD,  0($X1), CW6
         LVI, $X2,  1.0
+        REL(SEOP), 0($X1), 0
         LOC(SEOP), 0($X1), 0.0($X2)  ! unit 1
         RD,  0($X1), CW8
         LVI, $X2,  0.0
+        REL(SEOP), 0($X1), 0
         LOC(SEOP), 0($X1), 0.0($X2)  ! unit 0
         RD,  0($X1), CW10
         LVI, $X2,  3.0
+        REL(SEOP), 0($X1), 0
         LOC(SEOP), 0($X1), 0.0($X2)  ! unit 3
         RD,  0($X1), CW11
+        REL(SEOP), 0($X1), 0
         W,   0($X1), CWD2
         LVI, $X2,  0.0
+        REL(SEOP), 0($X1), 0
         LOC(SEOP), 0($X1), 0.0($X2)  ! unit 0
         CTL, 0($X1), 94              ! REWIND unit 0
+        REL(SEOP), 0($X1), 0
         RD,  0($X1), CW12
 PASS    BEW, $
         CNOP

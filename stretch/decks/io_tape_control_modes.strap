@@ -51,6 +51,10 @@
 !   nosig, sigeop, nowtm, markzero (the other decks' injections): this deck
 !              passes under all four.
 !   Control: the unmodified model, all 11 checks pass.
+! (2026-12-24, fidelity_plan.md A13: a RELEASE SEOP was put between the
+! operations.  This deck runs disabled, so the status bits of one operation
+! stay in the control word, and printed p.118 (PDF 121) rejects the next
+! with CBJ; printed p.121 (PDF 124) gives RELEASE SEOP to turn them off.)
 
         SLC, (8)300.0
 START   BD,  $+.32                   ! disabled: no report clears the word
@@ -58,20 +62,28 @@ START   BD,  $+.32                   ! disabled: no report clears the word
         CCW, 0($1), C0
         CTL(SEOP), 0($1), 30         ! 036 high density, SEOP
         CCW, 0($1), C1
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 30               ! 036 high density
         CCW, 0($1), C2
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 14               ! 016 remove end of tape condition
         CCW, 0($1), C3
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 31               ! 037 low density
         CCW, 0($1), C4
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 46               ! 056 erase long gap
         CCW, 0($1), C5
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 47               ! 057 ECC mode and odd parity
         CCW, 0($1), C6
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 110              ! 156 no-ECC mode and even parity
         CCW, 0($1), C7
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 111              ! 157 no-ECC mode and odd parity
         CCW, 0($1), C8
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 62               ! 076 space block: not implemented
         CCW, 0($1), C9
 PASS    BEW, $

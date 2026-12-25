@@ -691,8 +691,20 @@ typedef struct {
   Bool     discard;
   WordAddr addr;
   Word64   data;
+  Bool     bad;     // uncorrectable: the 1Y / 2Y IDC trigger
   Bit#(2)  chk;
 } YReg deriving (Bits, Eq, FShow);
+
+// >>> REF. MANUAL PRINTED p.50's TWO EXCEPTIONS, 2026-12-24
+// (fidelity_plan.md A13; docs/execution_operations.md part 2). <<<  PDF 53,
+// with the interruption system DISABLED: "First, address monitoring is
+// always in force during (1) EXECUTE and (2) EXECUTE INDIRECT AND COUNT,
+// except for the address of the location of the first level pseudo-
+// instruction counter.  Second, at the completion, termination, or
+// suppression of an execution operation, interruption is always
+// permitted."  False: monitoring and interruption both follow the enable
+// bit alone, as before.
+Bool execOpExceptions = True;
 
 // One look-ahead level (docs/microarchitecture_plan.md stage 3a;
 // Buchholz §15.3, Cocke & Kolsky §III.C): the prepared E-box-class
