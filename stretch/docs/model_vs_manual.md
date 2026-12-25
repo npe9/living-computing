@@ -337,5 +337,7 @@ Python's.
 
 ## For the emulator
 
-* `--manual` should have case 2 in the COMPARE arm, and cases 12 and 13.
+* Done 2026-12-24: `--manual` has case 2 in the COMPARE arm, and cases 12 and
+  13 (`emu/check_manual.py`). The remarks above that it lacks them were true
+  when written.
 * Everything else in the README's table was confirmed in the page images.

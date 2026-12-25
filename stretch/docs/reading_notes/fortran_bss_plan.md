@@ -2293,7 +2293,7 @@ and their files do not overlap:
 
 **Q4. PPC and "A2".** What "PPC" (C22-6729 p.7) is. Whether a SMAC II deck description exists (only `A1` is printed).
 
-**Q5. Generator origin.** The C22-6728-1 p.241 binary-deck origin 1000₁₀ versus `smac_7030.md`'s CHOSEN origin 0.
+**Q5. Generator origin.** The C22-6728-1 p.241 binary-deck origin 1000₁₀ versus `smac_7030.md`'s CHOSEN origin 0. **Answered 2026-12-24:** word 1000₁₀, now used (`docs/smac_7030.md`).
 
 **Q6. Library contents and names.**
 - Beyond the six closed functions, and FISIP/IOCS/SPTXT/UST, the library list is unknown until F1.

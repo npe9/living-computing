@@ -150,6 +150,7 @@ import prosa_dict
 # filler tagged 735 instead of 734, which is the off-by-one with its
 # own offset written in it.  That is what BODY_TAG is for. <<<
 CHUNK_COUNT  = 513            # printed p.14, every control word
+CHUNKS_A_READ = 39       # printed p.14: control words in one READ
 CHUNK_STRIDE = 512            # printed p.14, line 5 minus line 4
 DICT_AT = (1, 3, 5, 7)        # derived: see section 1
 
@@ -759,12 +760,21 @@ def tape_words(buf=None):
     chunk and once as the first of the next.  Writing the buffer
     image out flat instead puts every word after the first chunk one
     place too early.
+
+    EXCEPT the last chunk of each group of 39.  The bootstrap reads 39
+    control words at a time (printed p.14); the 39th does not chain and
+    reads CHUNK_COUNT - 1 words, and p.16 ll.30-32 comes back for more
+    until the tape mark.  What is left of a 39th record is passed over in
+    the gap, and a reel image has no gaps, so that word is left out.
+    Until 2026-12-24 it was kept, and a PROSA of more than 39 arcs came
+    in one word off from arc 39 on (found by emu/run_job.py).
     """
     if buf is None:
         buf = record()
     out, n = [], 0
     while CHUNK_STRIDE * n < len(buf):
-        out.extend(buf[CHUNK_STRIDE * n:CHUNK_STRIDE * n + CHUNK_COUNT])
+        count = CHUNK_COUNT - (n % CHUNKS_A_READ == CHUNKS_A_READ - 1)
+        out.extend(buf[CHUNK_STRIDE * n:CHUNK_STRIDE * n + count])
         n += 1
     return out
 

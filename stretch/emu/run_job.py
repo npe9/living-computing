@@ -111,21 +111,6 @@ def emulate(text, env=(), trace=False):
     return r.returncode, r.stdout
 
 
-def prosa_tape():
-    """PROSA as the system tape carries it.  The bootstrap reads 39 records at
-    a time (printed p.14), 38 of 513 words and, by a control word without
-    chaining, 512 of the last, and comes back for more until the tape mark
-    (p.16 ll.30-32).  What it leaves of a 39th record is passed over in the
-    gap; a reel image has no gaps, so that word is left out.
-    strap/prosa.py's tape_words() keeps it, and a PROSA of more than 39 arcs
-    then arrives one word off from arc 39 on."""
-    import prosa
-    buf = prosa.record()
-    size = prosa.CHUNK_STRIDE
-    return [w for n in range(0, -(-len(buf) // size))
-            for w in buf[size * n:size * n + size + (n % 39 != 38)]]
-
-
 def boot(areas):
     """The saved state of an MCP that waits for a job card, and what it had
     typed.  `areas`: a PROSA_EXTRA dictionary, or None."""
@@ -157,7 +142,6 @@ def boot(areas):
         try:
             setup()
             import gen_mcp_boot_tb
-            gen_mcp_boot_tb.prosa.tape_words = prosa_tape
             with contextlib.redirect_stdout(out):
                 gen_mcp_boot_tb.main()
         finally:

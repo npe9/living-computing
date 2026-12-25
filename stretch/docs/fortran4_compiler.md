@@ -202,8 +202,9 @@ core images.
 Not done, in order:
 
 1. Run the four checks on the Bluespec model.
-2. A compiled job under MCP from its TYPE card, with MCP's own `$FETCH`, disk
-   and input-output in place of the stubs.
+2. ~~A compiled job under MCP from its TYPE card, with MCP's own `$FETCH`, disk
+   and input-output in place of the stubs.~~ Done 2026-12-24 on the emulator,
+   the compile step on the host: `docs/fortran_jobs.md`.
 3. The phases as a 7030 program (R5a-R5f). PH1's generators run on the 7030
    SMAC; its tables do not exist there yet.
 4. PH2-3: DO indexes in index registers. Nothing depends on it but speed.
