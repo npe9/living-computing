@@ -110,6 +110,7 @@ def emulate(text, env=(), trace=False):
     variables of the caller's environment are not passed on."""
     e = {k: v for k, v in os.environ.items() if not k.startswith(("STRETCH_TAPE", "STRETCH_DISK"))}
     e.update(env)
+    text = "tapemarks\narcused\n" + text         # what MCP needs and the model has not (README)
     if trace:
         text = "trace\n" + text
     r = subprocess.run([BINARY], input=text, env=e, stdout=subprocess.PIPE,
@@ -375,7 +376,7 @@ def run(state, log, cards, tapes, cap, trace, raw):
                 why = why or f"MCP announced {told} jobs for the {jobs} JOB cards in the deck"
             return why, log, tmp, mounts
         here = lambda hw: 40 if hw != VWAIT else 1
-        text = ["host", "log", "pctrail", "waitio", "rewindcs", "tapemarks", f"timer {TIMER}", f"loadstate {state}", f"cap {cap - spent}"] + head
+        text = ["host", "log", "pctrail", "waitio", "rewindcs", f"timer {TIMER}", f"loadstate {state}", f"cap {cap - spent}"] + head
         text += [f"stopat {hw} {here(hw)}" for hw in (ZJOBC1, KCHOPN, VWAIT)]
         text += [f"savestate {t('state')}"] + [f"savereel {u} {t('reel' + u)}" for _r, u in mounts]
         code, out = emulate("\n".join(text) + "\n", env, trace)

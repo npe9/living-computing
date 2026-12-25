@@ -84,6 +84,8 @@ pub struct Io {
     /// `tapemarks`: a READ ends at a tape mark, and there is SPACE BLOCK, as
     /// with --manual but without a note.
     pub tape_marks: bool,
+    /// `arcused`: a READ that ends inside an arc has used it up.
+    pub arc_used: bool,
     pub rewinding: u32,
     pub switches: [u64; 3],
     /// What has been written to the operator's console, in order.
@@ -105,7 +107,7 @@ impl Io {
         Io { cw: [Cw(1 << READY); 5], scan: 0, reader: vec![0; 32], printer: vec![0; 32],
              reels: vec![Reel { img: vec![0; TAPE_WORDS], pos: 0 }], unit_reel: [0; 8], host: false, trace: false,
              disk: vec![0; DISK_WORDS], reader_pos: 0,
-             arc: 0, tape_unit: 0, tape_ready: 0xff, rewind_cs: false, tape_marks: false, rewinding: 0, switches: [0; 3], typed: Vec::new(),
+             arc: 0, tape_unit: 0, tape_ready: 0xff, rewind_cs: false, tape_marks: false, arc_used: false, rewinding: 0, switches: [0; 3], typed: Vec::new(),
              con: Console::default(), log: false }
     }
     /// A -D HOST_TAPE build: reels and a full-size disk (host_tape.c).
@@ -500,11 +502,16 @@ impl Machine {
             } else {
                 if x.write && !x.fill { cw.set_addr(cw.addr() + 2); }
                 // The arc address register goes up "by one for each arc" used
-                // (p.161), and a READ that ends inside an arc has used it: MCP
-                // reckons its place so, "IF NOT, ROUND UP BY ONE" (listing p.129
-                // ll.14-24, p.160), and then gives no LOCATE.  The Bluespec
-                // leaves the register on that arc (2026-12-25).
-                if x.dev == DISK { self.io.arc = (x.at + 511) >> 9 & 0xfff; }
+                // (p.161).  Whether a READ that ends inside an arc has used it
+                // no page says; MCP reckons so, "IF NOT, ROUND UP BY ONE"
+                // (listing p.129 ll.14-24), and then gives no LOCATE.  The
+                // model leaves the register there, and decks/io_disk.strap
+                // pins that.
+                if x.dev == DISK {
+                    let up = x.at & 511 != 0 && (self.io.arc_used
+                        || self.differs("a READ that ends inside an arc leaves the disk's arc address register on the next (IBM's MCP, listing p.129); the model leaves it on that arc"));
+                    self.io.arc = (x.at >> 9) + up as usize & 0xfff;
+                }
             }
             if !x.seop { cw.put(CW_EOP, true); }
             cw.put(CW_SEOP, false);
