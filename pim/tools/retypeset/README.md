@@ -74,6 +74,7 @@ only, and it is not used by any document so far. NTT jTeX (CTAN
 | `rt.py` | Driver. `era` builds the LaTeX 2.09 format. `build DOC` typesets each part with its tool, applies the scan's magnification in dvipdfmx and joins the parts with qpdf. `check DOC` runs `rtcheck.py`. `manifest` writes `MANIFEST.tsv`. `ocrdraft DOC` prints the held OCR as a draft. |
 | `rtcheck.py` | Facsimile check. It renders the scan and the output at the same DPI, OCRs both with macOS Vision, fits an affine map on the long lines (on figure and title pages, on the caption or the longest line only), and classifies every scan line (MATCH, POS, VPOS, BREAK, TEXT, MISS, plus EXTRA output lines). The output side is read a second time from its own text layer, so Vision's slips on the clean render do not count as differences. It also computes the ink agreement of a dilated overlay. Results go to `WORKDIR/check.tsv`, `lines_pN.tsv`, and `overlay_pN.png` with `--keep`. |
 | `wpcheck.py` | Ink check for word-processor (fixed-pitch) pages, where `rtcheck.py`'s OCR pairing is noise: Vision splits letter-spaced words and a pasted-up, rotated page defeats its affine fit. For each column in `doc.json` `wp_columns` it fits a baseline grid on the (deskewed) scan and on the output, splits each line's ink into words, and reports words whose ink start or end is off by more than 6 px at 300 dpi, lines whose ink profile is shifted or correlates below 0.8, and baselines off the column's median. It exits 1 if anything is flagged, and an accepted document can have standing flags (TM-0858: 14 lines, from where the word processor put its leftover space), so a fault shows as new flags against the recorded baseline, not as a red/green gate. |
+| `textlines.py` | Line-placed text for word-processor originals in a proportional font (TR-0799, Times): deskews and measures each scan line (`measure`), then sets `text.txt` (one printed line per line) at the measured baselines, edges and widths (`emit`). |
 | `wpjust.tex` | Plain-TeX macros for a 10-pitch word processor line: `\J{...}` justifies one printed line by the rule measured on TM-0858, `\P{...}` sets it at natural pitch, `\column` places a column at measured baselines. |
 | `figcheck.py` | Figure-label check. For each box in `doc.json` `fig_boxes` it renders scan and output at 600 dpi, aligns the output on the box's ink, reads both crops with Vision, splits the readings into words with positions, and flags a word that reads differently at the same place (DIFF), a scan word with no output word there (MISS) and the reverse (EXTRA). Each flagged word is re-read alone on both images before it is reported. Accepted flags (the engine misreading the scan) go into `<doc>/figlabels_baseline.tsv` with `--write-baseline`; later runs exit 1 on any flag not in it. Once a baseline exists it also diffs the output PDF's own words in each box against the accepted ones, so later label changes are caught exactly even where Vision cannot read the scan. |
 | `segments.py` | Measures the horizontal and vertical rules of a figure region in points, for redrawing figures in the `picture` environment at the printed geometry. |
@@ -228,3 +229,14 @@ spacing in 1/120 in units, the rest in the word spaces), so the source
 holds the text one printed line per `\J{...}`, and the page is placed
 line by line at measured baselines. Measure on a deskewed copy of the
 scan; check with `wpcheck.py`, not the `lines-ok` verdict.
+
+## Proportional word-processor originals (TR-0799)
+
+Lines are placed with `textlines.py`; figures and tables are placed in page
+coordinates in the `picture` environment.  Check the page translation without
+any fit (the checker's affine fit can hide a whole-page shift).  Faults
+planted in TR-0799 (2026-12-25): a changed number in text and in a table
+(`NUMBER?`), a page shifted 3 pt (translation measure), and a two-letter word
+moved across a justified line break.  The last was **not** caught at first:
+`rtcheck.py` accepted differing end words when the line agreed overall and the
+edges were in place; it now also requires the same word count.

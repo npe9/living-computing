@@ -34,3 +34,8 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             Planted faults: 4/4 caught (body digit: NUMBER? only). Checksums in MANIFEST.tsv; outputs in the private repo.
             Note: the TM-0862 and TR-0659 cover pages render 1 inch up and left (part_opts xoff/yoff "0in" with \hoffset=-1in);
             the checker's affine fit hides it. TR-0742 uses "1in".
+2026-12-25  TR-0799 checked (24 pp), cloud session on Linux. 0.6 h wall clock (21:36-22:10 UTC) = 0.025 h/page, with two
+            helper agents on figures. Line-placed text (textlines.py, new) + picture-environment figures and tables; two
+            scan crops (photographs). Page translation <= 0.48 pt on all 24 pages. Planted faults: 4/4 caught after an
+            rtcheck.py fix (a short word moved across a justified break had passed). figcheck.py not run (Linux port
+            branch not on the remote); labels read by eye. Output sha256 034c9157fb2e71999d2ce6c0df20f23b9ebabe731231c14cd981a1b23c2629e5. Outputs in the private repo.
