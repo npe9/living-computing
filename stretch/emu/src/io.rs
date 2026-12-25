@@ -432,7 +432,12 @@ impl Machine {
                 continue;
             } else {
                 if x.write && !x.fill { cw.set_addr(cw.addr() + 2); }
-                if x.dev == DISK { self.io.arc = x.at >> 9 & 0xfff; }
+                // The arc address register goes up "by one for each arc" used
+                // (p.161), and a READ that ends inside an arc has used it: MCP
+                // reckons its place so, "IF NOT, ROUND UP BY ONE" (listing p.129
+                // ll.14-24, p.160), and then gives no LOCATE.  The Bluespec
+                // leaves the register on that arc (2026-12-25).
+                if x.dev == DISK { self.io.arc = (x.at + 511) >> 9 & 0xfff; }
             }
             if !x.seop { cw.put(CW_EOP, true); }
             cw.put(CW_SEOP, false);
