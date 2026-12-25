@@ -1,8 +1,8 @@
 # Where the Bluespec model and the Reference Manual disagree
 
 The specification for the fixes. Written 2026-12-24 by the diagnostics
-stream; `bsv/` was not changed. **IBM's own code decides cases 1, 12 and 13**, all
-against the model. The list began as the "Manual and model"
+stream; `bsv/` was not changed. **IBM's own code decides cases 1, 12, 13 and 14**, all
+against the model (14 and 15 were added 2026-12-25). The list began as the "Manual and model"
 table of `emu/README.md`, which had been read mostly in OCR text. Every
 passage below was read in the PAGE IMAGE of 22-6530-2 (PDF page = printed
 page + 3).
@@ -33,6 +33,8 @@ cited lines.
 | 11 | LC from a dropped 49th remainder bit, normalized D/ | the pages disagree with each other | OPEN |
 | 12 | M+ of two operands with the same flagged exponent | page AND IBM's F204A9 | fix the model |
 | 13 | SRT of a number whose exponent is minus zero | IBM's random root test; no page says | fix the model |
+| 14 | Unit Ready is lost when a WRITE or READ adopts its control word | page AND IBM's SSIP | fix the model |
+| 15 | a branch to an address below 32 | the page and IBM's SSIP disagree | OPEN |
 
 The command lines are run from `stretch/emu`; on the model, replace
 `./run_deck.py` by `../tests/run_program.sh`. `W4300` is the result word at
@@ -334,6 +336,63 @@ other operations do with minus zero are not.
 With the sign kept when the operand's exponent magnitude is zero and its flag
 off, in a copy of the emulator, all 64,000 agree with IBM's root and with
 Python's.
+
+## 14. Unit Ready and the control word a WRITE or READ brings
+
+**Page.** p.107 (PDF 110), bits 18 to 24: "When obtaining a control word from
+core storage, the exchange ignores these bits and treats them as if they were
+zero. Inside the exchange, however, these same bit positions are used to retain
+the status bits which indicate the status of the unit." And bit 18: "This bit is
+on whenever the unit is in condition to accept an instruction from the computer
+or is executing an operation."
+
+**Model.** `StretchExecute.bsv`, the RD/W arm: `io.writeChanCW(chAddr, cw0)`
+stores the word from core storage whole, after setting only SEOP. So bit 18 is
+whatever the program's control word had, nearly always 0, and COPY CONTROL WORD
+says "not ready" from the first WRITE on. The tape channel is right, because
+`readChanCW` replaces the bit there (`StretchIO.bsv` line 1205); the console, the
+reader, the printer and the disk are not. The emulator has the same rule
+(`io.rs`, `cw = Cw(self.read(a2))`), `--manual` too. For bits 19-23 the page and
+the model also differ (they too are to be ignored); no code held here depends on it.
+
+**IBM's code decides it.** SSIP copies the console's control word before every
+message and isolates bit 18 by shifting ("LEFT SHIFT ONE, TO GET UNIT READY
+BIT", `ja_ua1_ssip` PDF p.25, 002000.40-002014.00; the interrupt printout the
+same, "THERE IS A UNIT ON C39", p.43, 002475.40-002503.40). When it is off,
+nothing is typed. Its control words have zeros there (002100.00). Under the
+model's rule SSIP types its first message and no other.
+
+    ./run_deck.py ../decks/mvm_unit_ready.strap MvmReady A:2240=1 B:2241=1 C:2242=1
+    ./with_emu.sh check_ssip_run.py        # its last line
+
+Observed: B is 0. `check_ssip_run.py` sets bit 18 in SSIP's own four control
+words to get past this; drop `control_word_ready()` with the fix.
+
+## 15. A branch to an address below 32 -- OPEN
+
+**Page.** p.45 (PDF 48), AD: "The affected instruction is executed as a NO
+OPERATION. Branching to an address below 32 also actuates the indicator."
+
+**Model and emulator.** A `B,0.0` turns AD on and the next instruction is executed.
+
+**IBM's code.** SSIP's "stop on error", sense switch 33, is (PDF p.18,
+001613.40-001615.40)
+
+    K(BU,64,8),DSEN       the error's address, into a register to be looked at
+    B,0.0
+    BADZ,SIP8             * HANG UP HERE WITH SW 33 DOWN ******
+    B,SIP8
+
+and its write-up says "An error halt (SSW33 active) requires a manual branch from
+the maintenance bits to continue" (PDF p.5, printed p.7). On the model the
+branch falls through, `BADZ` turns AD off and SSIP goes on: **switch 33 does not
+stop**. The page read strictly gives the model's behaviour, and the two rows after
+the branch are only of use if it can fall through. Three readings, none decided:
+the 7101's maintenance mode stopped the machine there (the write-up: "Programmed
+halts in SSIP may be bypass" when that switch is off, PDF p.3); or the branch was
+taken and the processor sat at location 0; or the machine of February 1961 did not
+yet do what the manual of 1961 and later says. R23-9694 (OCR, "6.2.1") adds only
+"Instructions cannot be executed from location 0".
 
 ## For the emulator
 

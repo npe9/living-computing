@@ -10605,6 +10605,18 @@ run "The interruption mechanism (fire, one instruction, return)" ./run_program.s
 # interruption arriving before the counter's own next instruction, which
 # is p.48's programming note in one block.
 
+run "SSIP, the whole listing (ja_ua1_ssip, encoding)" python3 verify_ssip_listing.py
+# JA UA1, the supervisor of the I-Box and floating-point diagnostics, PDF
+# pp.9-52: 1,318 rows of IBM's printed machine code, 0 differing at the first
+# assembly.  decks/ssip.strap; docs/diagnostic_system.md.
+run "SSIP runs JB AF1C F200-F202 and types its messages" python3 check_ssip_run.py
+# IBM's floating-point routines under IBM's supervisor instead of the decks'
+# stand-ins; the typewriter's lines against the write-up's formats.  About 5,000
+# instructions a run, ten runs; --long adds 0.6 M (switch 34, the error count).
+# Two FINDING lines are expected: docs/model_vs_manual.md cases 14 and 15.
+# Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
+rm -f "$BSV_DIR"/StretchSsipRunTb.bsv
 run "SSIP SIP16/SIP17 reset blocks (ja_ua1_ssip, encoding)" python3 verify_ssip_sip17_listing.py
 # FIRST TRANSCRIPTION FROM ja_ua1_ssip, the System Test Program's
 # supervisor.  Its listing is PDF pp.7-52, 1-up fanfold with NO printed
