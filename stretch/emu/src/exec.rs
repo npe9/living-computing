@@ -855,9 +855,9 @@ impl Machine {
             }
             SRT => {
                 let (mut n, ir, gen, prop) = sqrt(a48, abs, neg, norm);
-                if unnorm && !a48.ef && a48.es && a48.exp() == 0 && n.exp() == 0 && self.differs(ROOT_MINUS_ZERO) {
-                    n.es = true;
-                }
+                // A minus zero exponent stays minus (IBM's random root test,
+                // jb_af1c PDF pp.281-282).  SRT(N)'s is not decided.
+                if unnorm && !a48.ef && a48.es && a48.exp() == 0 { n.es = true; }
                 n.flags = (sb >> 56) as u8 & 7;
                 store = Some(n.to_word());
                 ind.on(IR, ir);
@@ -951,12 +951,9 @@ impl Machine {
                 let xfn = a48.xfn() && !op.ef || op.xfn() && !a48.ef;       // p.91: "as in ADD"
                 ind.on(PSH, apart || xfn && self.differs(PSH_XFN));
                 if matches!(code, K | KMG) { ind.put(AL, c < 0); ind.put(AE, c == 0); ind.put(AH, c > 0); }
-                else if ind.get(AH) {
-                    let changed = c < 0 || ind.get(AE);
-                    if changed && self.differs(KR_HIGH) {
-                        if c < 0 { ind.put(AE, true); ind.put(AH, false); }
-                    } else { ind.put(AE, c < 0); }
-                }
+                // COMPARE FOR RANGE after a COMPARE that left AH on: AE says
+                // low, and low turns AH off (pp.91-92; IBM's F202G7).
+                else if ind.get(AH) { ind.put(AE, c < 0); ind.put(AH, c >= 0); }
                 return;
             }
             STAR | D_STAR => {

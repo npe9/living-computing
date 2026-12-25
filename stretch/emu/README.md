@@ -291,7 +291,6 @@ None of these has been changed in the Bluespec; they are for its maintainers.
 
 | case | page | model |
 |---|---|---|
-| FP `KR`/`KMGR`, accumulator low, AH on | AE on **and AH off** (the AH paragraph is at the top of p.92; the model's comment cites p.91 only). Not low: AE unchanged | AH stays on; AE is written either way |
 | uninstalled data word: direct index operations, `R`/`RCZ`, `BB`, a `T`'s first word | AD, no operation (pp.21, 45; p.52 for `BB`) | reads 0, stores nothing, no AD |
 | protected source of a `T` | DF (p.33) | not monitored |
 | protected address in a `SWAP` | DS and DF (pp.33, 53) | DS |
@@ -299,21 +298,19 @@ None of these has been changed in the Bluespec; they are for its maintainers.
 | DF, masked on, at a progressive index's refill | the indexing is suppressed (pp.22, 53) | the index is refilled |
 | next instruction protected with IF masked on | suppressed (pp.32, 52) | executed |
 | `+` family, one operand N and the other XFN | PSH on (p.87; p.89 adds "greater than 48"); `K`, `KMG`, `KR`, `KMGR` "as in ADD" (p.91) | PSH left alone |
-| `M+` of two operands with the same flagged exponent | the accumulator's is the result (pp.87, 89; IBM's F204A9) | the storage operand's |
-| `SRT(U)` of a number whose exponent is minus zero | no page; IBM's random root test wants minus zero | plus zero |
 | normalized 48-bit sum with only low-order bits left | order-of-magnitude zero, LS (p.87) | normalized; known, UNSETTLED in `docs/NEXT.md` |
 | product whose exponent sum underflows | not normalized (p.92) | normalized |
 | normalized `D/` remainder | normalized (p.100) | not normalized, beyond one place after a quotient overflow |
 
 `docs/model_vs_manual.md` has the pages and a deck for each; `check_manual.py`
-runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. 25
-sections of the sweep meet one of these. With `--manual` the sweep gives 304 PASS,
-114 PASS-PARTIAL, 2 FAIL, 1 UNSUPPORTED: only two pins tell the page
-from the model, `storage_protection_boundary.strap` (it stores by `BB1` past
-the end of storage and expects no AD) and `problem_3_8_no_eplus.strap` (the
-unsettled low-half sum). The FP `KR` and PSH cases are met by IBM's own
-`jb_af1c` blocks, some of
-which decide (`docs/model_vs_manual.md`).
+runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. Its
+cases 1, 12 and 13 (`KR` turning AH off, `M+` of equal flagged exponents, `SRT(U)`
+of a minus zero exponent) are the model's rule since 2026-12-25 and the default
+here. 22 sections of the sweep meet one of the others. With `--manual` the sweep
+gives 304 PASS, 120 PASS-PARTIAL, 2 FAIL, 2 UNSUPPORTED: only two pins tell the
+page from the model, `storage_protection_boundary.strap` (it stores by `BB1` past the
+end of storage and expects no AD) and `problem_3_8_no_eplus.strap` (the unsettled
+low-half sum).
 
 ## Files
 

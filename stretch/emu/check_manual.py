@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """check_manual.py -- `--manual` against the decks of docs/model_vs_manual.md:
 every ./run_deck.py command written there, and IBM's random square root test
-past pass 5945 (case 13).  Each must PASS with --manual and FAIL without it
-(the emulator's default follows the Bluespec model), so a case that is lost
-from --manual, or that leaks into the default, fails here.
+past pass 5945 (case 13).  Each must PASS with --manual.  The FIXED ones, cases
+1, 12 and 13, are the model's rule since 2026-12-25 and must pass without it
+too; each of the others must FAIL without it (the emulator's default follows the
+Bluespec model), so a case that is lost from --manual, or that leaks into the
+default, fails here.
 
 OBSERVED 2026-12-24, before cases 2 (its COMPARE half), 12 and 13 were in
 --manual: mvm_psh_xfn, fp_arith_f204a1_9 and check_fp_srt_random failed with
@@ -16,6 +18,9 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+FIXED = ("fp_compare_f202g1_10.strap", "mvm_kr_ah.strap", "fp_arith_f204a1_9.strap", "check_fp_srt_random.py 5945")
 
 
 def main():
@@ -31,9 +36,10 @@ def main():
     for name, model, manual in runs:
         a, b = (subprocess.run(c, cwd=HERE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                timeout=300).returncode for c in (model, manual))
-        ok = a == 1 and b == 0
+        fixed = name in FIXED
+        ok = a == (0 if fixed else 1) and b == 0
         fails += not ok
-        print(("PASS " if ok else "FAIL ") + f"{name}: the page's values with --manual, not by default (exit {b}, {a})")
+        print(("PASS " if ok else "FAIL ") + f"{name}: the page's values with --manual{' and' if fixed else ', not'} by default (exit {b}, {a})")
     print(f"{fails} checks failed" if fails else "ALL CHECKS PASSED")
     return 1 if fails else 0
 
