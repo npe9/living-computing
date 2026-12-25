@@ -321,9 +321,10 @@ class Table(unittest.TestCase):
                          # KNOWN-PLAINTEXT on utter's CTS.esp:190/196; blt 07
                          # code, 0a location: CIL (2026-12-18), the mnemonic
                          # table's 107 CODE?, 10a LOC?; blt 1e new_object (F6
-                         # fourteenth, 2026-12-22: the held nwOBJ words)
+                         # fourteenth, 2026-12-22: the held nwOBJ words); blt
+                         # 99 change_process (F6 fifteenth, 2026-12-24: chgPROC)
                          [('pmi', '31'), ('blt', '1e'), ('blt', '0d'), ('blt', '6a'), ('blt', '53'), ('blt', '07'), ('blt', '0a'),
-                          ('blt', '94'), ('blt', 'e9'),
+                          ('blt', '99'), ('blt', '94'), ('blt', 'e9'),
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
                           ('blt', '18'), ('blt', '12'), ('table', 'cd02'), ('blt', 'e7'),
@@ -404,8 +405,10 @@ class Table(unittest.TestCase):
         # psi/readme/cil.md); 209 with blt 07 code and blt 0a location
         # (INFERENCE, 2026-12-18, psi/readme/cil.md "The inspector"); 210
         # with blt 1e new_object (INFERENCE, the F6 fourteenth milestone,
-        # 2026-12-22, ref/psi3/README.md: the kernel's new)
-        self.assertEqual(len(rows), 210)
+        # 2026-12-22, ref/psi3/README.md: the kernel's new); 211 with blt
+        # 99 change_process (INFERENCE, the F6 fifteenth milestone,
+        # 2026-12-24, ref/psi3/README.md: the kernel's dispatcher)
+        self.assertEqual(len(rows), 211)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -2122,6 +2125,27 @@ class F6NinthMilestone(unittest.TestCase):
         m.x[0] = K.Str('s')
         with self.assertRaises(K.Refusal):
             m.op_switch_on_term(code, 10, 0, 0, 0, 0xc6000000)
+
+    def test_change_process(self):
+        # F6 fifteenth milestone: change_process/1 compiles to blt 99, the
+        # operand register in the first byte (espc's row; the held chgPROC
+        # reads it there, ref/psi3/kl0_chg.py); a non-integer N takes the
+        # firmware's exception (4625, code 1, as illegal_input); an integer
+        # asks the dispatcher, which this library has not (no #process).
+        # Injections, OBSERVED (2026-12-24): espc's ('change_process', 1)
+        # row removed -> this test fails (compile_text reports the goal);
+        # op_change_process's integer test removed -> errors (a Refusal, not
+        # the Trapped)
+        m, _ = self._lib('''class c has
+:go(C, N) :- change_process(N);
+end.''')
+        code = m.code('user##c')
+        self.assertEqual([c[3] & 0xffffff for c in code.cells.values() if c[1] == 0x21 and c[3] >> 24 == 0x99],
+                         [0x000000])
+        with self.assertRaises(K.Trapped):
+            list(m.solve_send(K.ClassRef('user##c'), 'go', [K.Atom('a'), K.ClassRef('user##c')]))
+        with self.assertRaises(K.Refusal):
+            list(m.solve_send(K.ClassRef('user##c'), 'go', [1, K.ClassRef('user##c')]))
 
     def _lib(self, src):
         import espc

@@ -68,13 +68,14 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
 
 ## Current state (2026-12-24, fifteenth milestone)
 
-- **Counted run** (`kl0_count --check`): 71,293 KL0 instructions and
-  335,381 held words, all equal to kl0.py, 0 stores refused, the same
+- **Counted run** (`kl0_count --check`): 0 stores refused, the same
   stop; its 7 process switches run the held chgPROC (blt 99, 5,398 held
   words) from a laid PCB per context (KERNEL_CHG, counted run only),
-  and the PCB census (`kl0_chg.py --census`) is pinned. Python models
-  649 (unchanged: suspend/2's 7 calls are still a model; F6-26 step 3 is
-  an owner question).
+  and the PCB census (`kl0_chg.py --census`) is pinned. 6 of the 7 are
+  blt 99 instructions of an OURS ESP dispatcher (change_process/1, a new
+  kl0.py built-in): 71,564 instructions of 105 kinds, all equal to
+  kl0.py. Python models 649 (the suspend/2 model still routes the send:
+  owner question 1).
 
 ## State at the fourteenth milestone (2026-12-22)
 
@@ -2627,32 +2628,56 @@ unchanged: no held census method calls blt 1e).
 
 ## Fifteenth milestone (2026-12-24)
 
-Owner decision F6-26, steps 1 and 2: the counted boot's process switches
-run the held chgPROC (blt 99, decode entry 199, start 4593) on a laid
-process control block (PCB) per context, in place of `Lock.switch`.
-Step 3, suspend/2's Python model removed, is not done: an owner question
-(below). Code: `ref/psi3/kl0_chg.py` (the readings, the PCB, the switch,
-`--census`); `kl0_count.py` (KERNEL_CHG, the hook on kl0.py's
-`switch_to`, `S_BLT[0x99]`).
+Owner decision F6-26: the counted boot's process switches run the held
+chgPROC (blt 99, decode entry 199, start 4593) on a laid process control
+block (PCB) per context, in place of `Lock.switch` (steps 1 and 2). For
+step 3, suspend/2's Python dispatcher is replaced by an OURS ESP
+dispatcher that ends in change_process/1, a new kl0.py built-in (blt 99),
+so 6 of the 7 switches are KL0 instructions of the boot compared on the
+held words. The suspend/2 model itself stays (the send's route and the
+refusal for a process not under the supervisor): Python models stay 649
+(owner question 1). Code: `ref/psi3/kl0_chg.py` (the readings, the PCB,
+the switch, `--census`); `kl0_count.py` (KERNEL_CHG, the hook on
+kl0.py's `switch_to`, `S_BLT[0x99]`, blt 99 in `step`); `psi/kl0.py`
+(KERNEL_CHG, KERNEL_CHG_ESP, `op_change_process`); `psi/espc.py` and
+`psi/kl0_opcodes.tsv` (the blt 99 row).
 
 ### Before and after (the counted boot, `kl0_count --check`)
 
-| | fourteenth | fifteenth |
-|---|---|---|
-| KL0 instructions, all equal to kl0.py | 71,293 | 71,293 |
-| kinds | 104 | 104 |
-| held words (distinct) | 335,381 (982) | 335,381 (982) |
-| Python models | 649 | 649 |
-| process switches on the held chgPROC | 0 (`Lock.switch`) | 7 (5,398 held words, 279 distinct) |
-| registers the held restore does not load, put back (OURS) | - | 336 |
-| stores refused | 0 | 0 |
-| stop | would suspend: no process is ready | the same |
+| | fourteenth | steps 1-2 | step 3 |
+|---|---|---|---|
+| KL0 instructions, all equal to kl0.py | 71,293 | 71,293 | 71,564 |
+| kinds | 104 | 104 | 105 (chgPROC) |
+| held words (distinct) | 335,381 (982) | 335,381 (982) | 336,873 (987) |
+| combined steps | 1,276 | 1,276 | 1,279 |
+| Python models | 649 | 649 | 649 |
+| process switches on the held chgPROC | 0 (`Lock.switch`) | 7 OURS cells | 6 blt 99 instructions, 1 OURS cell |
+| chgPROC's held words (distinct), counted apart | - | 5,398 (279) | 5,398 (279) |
+| registers the held restore does not load, put back (OURS) | - | 336 | 336 |
+| stores refused | 0 | 0 | 0 |
+| quiet at | 30,543 71,293 | the same | 30,724 71,564 |
+| stop | would suspend: no process is ready | the same | the same |
 
-chgPROC runs as a cell of OURS (the dispatcher that issues it is
-kl0.py's Python, so no KL0 instruction of the boot is a blt 99): its
-words are counted apart, and the SIMPOS line's instruction and word
-counts do not move. Python models stay 649: suspend/2 (7 calls) is still
-the model that runs the printed body and then kl0.py's dispatcher.
+Steps 1-2 ran chgPROC as a cell of OURS at the yield step (the
+dispatcher was kl0.py's Python), so the boot's counts did not move. At
+step 3 the 7 suspend/2 calls run the printed body and then the kernel's
+dispatcher (`kl0.KERNEL_CHG_ESP`, compiled by espc): its code is the 271
+new instructions (+1,492 held words). In 6 calls it finds a ready
+process and runs change_process(N): a blt 99 of the boot, its operand
+register checked against kl0.py's N, chgPROC run on the held words from
+the compiled cell (its words still counted apart). In the 7th (the stop)
+no process is ready, dispatch/0 does nothing and the yield after it
+refuses with the same words. Combined steps +3: +7 kernel calls, and the
+yield step of the 4 processes that never run again is no longer reached
+(the switch is before it). The 7th switch kept as an OURS cell is the
+dispatch after the idle interrupt (instruction 31,606 at steps 1-2),
+which is kl0.py's `dispatch_after_interrupt`, not suspend/2.
+
+Python models stay 649: the suspend/2 model is still what routes the
+send (and refuses for a process the supervisor does not know); only its
+dispatcher part moved into ESP. The choice of process is made twice, in
+the ESP and in kl0.py's `op_change_process` (yield_processor's rule),
+which refuses any other N (injection `kl0_dispatch_n_plus1`).
 
 ### What the held words do (MEASURED, `kl0_chg.py --census`)
 
@@ -2794,37 +2819,54 @@ kl0_count (`--summary NAME`; the counted boot's line and the census's):
 | `chg_opreg` | the cell names A1e, N is in A1f | caught: 682c code 4 (N above [2b]) |
 | `chg_pc_off` | a new PCB's word 70 one past the step | caught: Diff at the first switch, the held words go on at 24000064, the context at 24000063 |
 | `chg_r_offset` | a new PCB's R12 laid at word 66, not 62 | caught: Diff at the first switch, the restore loaded R12 (0, 0), the context has {06, c0000000} |
+| `kernel_dispatch_off` | step 3 off: suspend/2's Python dispatcher, chgPROC as OURS cells | caught: 71,293 instructions, 104 kinds, 0 blt 99 (steps 1-2's line) |
+| `chg_operand_wrong` | the PU's operand register holds N + 1 at the blt 99 | caught: Diff at the first switch, the PU's A00 is (0, 2), kl0.py went to context 1 |
+| `kl0_dispatch_n_plus1` | the kernel's dispatcher passes the context number + 1 | caught: kl0.py refuses, change_process(2): the dispatcher would choose process 1 (instruction 3,447) |
+
+`chg_r_offset` was first written as R1a laid at word 72, not 73: NOT
+CAUGHT on the boot (no context `Lock.enter` makes has R1a set, so the
+word is not laid), only the census's pin covers word 73. It was moved to
+R12, which every new context has.
 
 r7's injection (`chg_r7_off`) changed nothing and the reading was
 dropped (above). All are "caught by our cells": the switch's cell and
 the census's PU state are OURS.
 
-kl0_count, the full table (`--inject`, re-run 2026-12-24 on this
-milestone's code at 8f0780a1): **83 injections, 71 caught** (fourteenth:
-68, 55); with `chg_pc_off` and `chg_r_offset`, added after that run and
-run by `--summary` only (the hooks are inert unless named), 85 and 73.
-The 17 above are the new ones, all caught. The other 68 keep their
-outcome, none lost, and one is gained: `rule:DR_SEL_WRBF_WORDS` (NOT
+kl0_count, the full table (`--inject`, re-run 2026-12-25 on the step-3
+code): **88 injections, 76 caught** (fourteenth: 68, 55). The 20 above
+are the new ones, all caught. The other 68 keep their outcome, none
+lost, and one is gained: `rule:DR_SEL_WRBF_WORDS` (NOT
 CAUGHT before) now changes the census's save line (chgPROC's WRBF DR
 reads). Not caught (12): eq_value_only, rule:carry, sra, alf_eq, alf_lz,
 CASE_OLD_TDAR, VALUE_TO_TAG, ALU_CONST_EM1_SHARED, ALU_CONST_EM2_SHARED,
 SPECIAL_DST, DR_WORDS, and nwobj_stamp_26.
 
 kl0_check (`--injections --check`): PASS, 99 injections, 88 caught,
-unchanged (no held census method calls blt 99).
+unchanged (no held census method calls blt 99); `kl0_check --suite`
+PASS, 3,313 of 3,313 equal.
+
+psi/test_kl0.py `test_change_process`: blt 99 compiled with its operand
+in the first byte, a non-integer N trapped, an integer refused without a
+dispatcher. Injections, OBSERVED: espc's row removed, the test fails;
+op_change_process's integer test removed, it errors (a Refusal, not the
+Trap). Table pins re-pinned: 211 rows, blt 99 INFERENCE. Regenerated:
+docs/gaps.md (729 rows; BLT-change_process_1 gone), docs/esp_census.md
+and apps_plan.md E5 (built-ins espc lacks 104 -> 103).
 
 ### Owner questions
 
-1. **suspend/2's model (F6-26 step 3).** The printed suspend/2 (TM-100
-   Fig. 3.1) only marks the process suspended; what gives the processor
-   away after it is not printed or held, so the model's dispatcher part
-   is OURS whichever way it is written. Recommendation: an OURS ESP
-   dispatcher in `standin/process.esp` (the head of `#process!
-   ready_queue`, which the printed code keeps, and its context number),
-   ending in `change_process(N)` as a kl0.py built-in (a blt 99 row,
-   INFERENCE), so the counted run compares blt 99 as a KL0 instruction;
-   the refusal for a process not under the supervisor and the final stop
-   kept word for word.
+1. **The suspend/2 model's route (F6-26 step 3, the rest).** The
+   printed suspend/2 (TM-100 Fig. 3.1) only marks the process suspended;
+   what gives the processor away after it is not printed or held. Done
+   here: the dispatcher is OURS ESP ending in change_process/1 (blt 99),
+   on the counted run only. Left: the model still routes the send to the
+   printed body and the ESP, and refuses for a process not under the
+   supervisor. Removing it means calling the dispatcher from inside
+   SIMPOS's own code, e.g. the stand-in `:allow_interrupt(#process)` (a
+   no-op today, OURS), which every allow_interrupt caller would then run,
+   moving every PSI test's step pins unless gated. Recommendation: keep
+   the model as the route (it is 7 calls), and decide this with the
+   kernel's new as kl0.py's default (both move the same pins).
 2. **The device stubs** (r6read, r8): accept exec_misc_read = 0 and the
    unwritten special registers = 0 as OURS. Recommendation: accept; no
    held source names the misc unit's data.
@@ -2836,13 +2878,13 @@ unchanged (no held census method calls blt 99).
    directory's scope (ref/pu belongs to another agent).
 5. **iniPROC / crePROC** for first runs (1888 / 1889, into 4664 / 4630):
    the harness lays a new process's PCB itself. Recommendation: run
-   crePROC for the 5 first runs at the step-3 milestone, so no PCB is
+   crePROC for the 5 first runs at the next milestone, so no PCB is
    laid by hand.
 6. **R07 at a resume**: the held restore loads PCB word 74, which the
    save fills from R0e, into R07; at the 4th switch that gave (0, 3) for
    a context whose R07 was (0, 0). Kept, not compared. Recommendation:
    accept R07 := the saved R0e as the held words' rule (INFERENCE), and
-   compare R07 with the context's R0e at the step-3 milestone.
+   compare R07 with the context's R0e at the next milestone.
 
 ## INFERENCE list
 
@@ -2924,7 +2966,8 @@ unchanged (no held census method calls blt 99).
   kept. OURS: the PCB table's place and [2b]'s value, one heap and one
   low memory laid into every PCB, a new process's PCB from
   `Lock.enter`, the operand register A1f, exec_misc_read = 0, the
-  unwritten special registers = 0, r2's values.
+  unwritten special registers = 0, r2's values; the kernel's dispatcher
+  (KERNEL_CHG_ESP) and change_process's N as a context number.
 - Ninth milestone: 0202 / 0204 / 02e8 forming a TDAR in a JMPF 1 word
   (decision F6-5); 0241 / 0251's carry; the bind rows as CCF 1a. OURS:
   GSC_POOL_WORD is now on the pinned path. kl0.py: c6's integer arm (read
@@ -2938,10 +2981,9 @@ unchanged (no held census method calls blt 99).
 
 ## Next
 
-- suspend/2's model (decision F6-26 step 3; owner question 1 of the
-  fifteenth milestone): an OURS ESP dispatcher ending in
-  change_process(N), blt 99 as a kl0.py built-in, compared as a KL0
-  instruction; then crePROC for a new process's PCB (question 5).
+- The suspend/2 model's route (owner question 1 of the fifteenth
+  milestone); crePROC for a new process's PCB (question 5); R07 at a
+  resume (question 6).
 - The kernel's new as kl0.py's default (an owner question: it moves the
   step pins of the other tests).
 - new_word (blt 1f): a kl0.py row when a program needs it (cal-esp

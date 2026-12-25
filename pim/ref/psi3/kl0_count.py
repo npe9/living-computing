@@ -936,7 +936,7 @@ class Lock(object):
         self.upcs = set()
         self.where = ''
         # F6 fifteenth: change_process at the boot's process switches (kl0_chg)
-        self.chg = self.chg_words = self.chg_kept = 0
+        self.chg = self.chg_words = self.chg_kept = self.chg_cells = 0
         self.chg_upcs = set()
         self.chg_pending = None
 
@@ -1600,6 +1600,13 @@ def step(self, m):
         if ctx in self.ctxs:
             self.switch(ctx)
         self.m = m
+    if cell[1] == 0x21 and cell[3] >> 24 == 0x99 and self.chg_pending is not None:
+        # change_process (blt 99, F6 fifteenth): the held chgPROC switches
+        # the PU to the process kl0.py's change_process went to
+        kl0_chg.switch(self, m, at, cell)
+        self.kinds[kind] += 1
+        self.n += 1
+        return
     nxt = m.pc
     if op in SENDS:
         self.prepare_send(m, code, off, cell, xs, nxt)
@@ -2316,6 +2323,7 @@ def run_simpos(limit=None, ahead=False):
     attach(lock)
     kl0.KERNEL_NEW[0] = 'kernel_new_off' not in INJ
     kl0_chg.KERNEL_CHG[0] = 'kernel_chg_off' not in INJ
+    kl0.KERNEL_CHG[0] = kl0_chg.KERNEL_CHG[0] and 'kernel_dispatch_off' not in INJ
     S_BLT[0x1e] = _nwobj_swapped if 'nwobj_operands_swapped' in INJ else _size
 
     def exchange(out):
@@ -2331,6 +2339,7 @@ def run_simpos(limit=None, ahead=False):
     finally:
         kl0.KERNEL_NEW[0] = False
         kl0_chg.KERNEL_CHG[0] = False
+        kl0.KERNEL_CHG[0] = False
     LOCK[0] = None
     return lock, why, idle
 
@@ -2539,10 +2548,11 @@ def summary(which='all'):
     if which != 'held':
         k, why, idle = run_simpos()
         out.append('our recreated SIMPOS: %d instructions of %d kinds, %d held words, %d distinct; combined steps %d;'
-                   ' Python models %d; the kernel\'s new %d; change_process %d (%d held words, %d distinct, %d'
-                   ' registers kept); stores refused %d; every clause %d; quiet at %s; %s' % (
+                   ' Python models %d; the kernel\'s new %d; change_process %d (%d blt 99, %d held words, %d distinct,'
+                   ' %d registers kept); stores refused %d; every clause %d; quiet at %s; %s' % (
                        k.n, len(k.kinds), k.words, len(k.upcs), sum(k.ours.values()), sum(k.models.values()),
-                       k.knew, k.chg, k.chg_words, len(k.chg_upcs), k.chg_kept, sum(k.refused.values()), k.chains,
+                       k.knew, k.chg, k.chg_cells, k.chg_words, len(k.chg_upcs), k.chg_kept, sum(k.refused.values()),
+                       k.chains,
                        ' '.join(str(i[0]) for i in idle), why[:230]))
     if which == 'all':
         out += kl0_chg.census_lines()     # chgPROC once, the PCB census (F6 fifteenth)
@@ -2564,10 +2574,10 @@ PINS = [
     'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
     '522 end alike with no store refused; 28504 instructions of 98 kinds, 196250 held words, 657 '
     'distinct; 192 stores refused',
-    'our recreated SIMPOS: 71293 instructions of 104 kinds, 335381 held words, 982 distinct; combined '
-    'steps 1276; Python models 649; the kernel\'s new 88; change_process 7 (5398 held words, 279 distinct, '
-    '336 registers kept); stores refused 0; every clause 1; quiet at 30543 71293; would suspend: no process '
-    'is ready: <simpos##process> is suspended',
+    'our recreated SIMPOS: 71564 instructions of 105 kinds, 336873 held words, 987 distinct; combined '
+    'steps 1279; Python models 649; the kernel\'s new 88; change_process 7 (6 blt 99, 5398 held words, 279 '
+    'distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 30724 71564; would suspend: '
+    'no process is ready: <simpos##process> is suspended',
 ]
 PINS += kl0_chg.CENSUS_PINS
 
@@ -2596,7 +2606,10 @@ def _heap_copied(old):
 KL0INJ = {'kl0_list_in_slot': lambda: setattr(kl0, 'heap_value', _list_kept),
           # thirteenth milestone: decision F6-11's rival in kl0.py (the opposite sign)
           'kl0_ssd_sign_swapped': lambda: setattr(kl0, 'SSD_SIGN_SWAPPED', True),
-          'kl0_freeze_copies_heap': lambda: setattr(kl0, '_struct_copy', _heap_copied(kl0._struct_copy))}
+          'kl0_freeze_copies_heap': lambda: setattr(kl0, '_struct_copy', _heap_copied(kl0._struct_copy)),
+          # fifteenth milestone: the kernel's dispatcher passes the next context's number + 1
+          'kl0_dispatch_n_plus1': lambda: setattr(kl0, 'KERNEL_CHG_ESP', kl0.KERNEL_CHG_ESP.replace(
+              'N = C!number,', 'M = C!number, increment(M, N),'))}
 
 
 def injections():
@@ -2611,7 +2624,7 @@ def injections():
             'kernel_chg_off', 'chg_sblt_off', 'chg_r1_off', 'chg_r2_off', 'chg_r3_off', 'chg_r4_off',
             'chg_r5_jump', 'chg_r6_off', 'chg_r6read_off', 'chg_r8_off', 'chg_made_off',
             'chg_pcb_offset', 'chg_heap_unlaid', 'chg_low_unlaid', 'chg_opreg', 'chg_pc_off',
-            'chg_r_offset'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
+            'chg_r_offset', 'kernel_dispatch_off', 'chg_operand_wrong'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]
 
 

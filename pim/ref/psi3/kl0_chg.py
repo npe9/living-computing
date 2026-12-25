@@ -11,7 +11,10 @@ of the boot (KERNEL_CHG, on only in kl0_count.run_simpos), where it used to
 swap Python register files (Lock.switch).  This module holds what that
 needs: the readings of the held words chgPROC runs that kl0_count did not
 have, the process control block (PCB) the words read and write, and the
-switch itself.
+switch itself.  At a switch from suspend/2 the switch is a blt 99 of the boot
+(kl0.py's kernel dispatcher, KERNEL_CHG_ESP: change_process/1), run from
+its compiled cell; at the one after the idle interrupt (kl0.py's
+dispatch_after_interrupt) it is a cell of OURS at the Syn step.
 
 WHAT THE HELD WORDS DO (MEASURED, --census; 976 microcycles, 304 distinct
 words, chgPROC 4593-45bf and its calls 79b8-7bc3, 76d0-7758)
@@ -355,16 +358,20 @@ def snapshot(pu):
     return dict(pu.an), dict(pu.r), dict(pu.w), dict(pu.flags), list(pu.trb)
 
 
-def run_cell(lock, pos, n):
-    """The held chgPROC with N in OPREG, as a cell of OURS at POS."""
+def run_cell(lock, pos, n, word=None):
+    """The held chgPROC: the compiled cell WORD at POS (a blt 99 of the
+    kernel's dispatcher, its operand in the register it names), or else a
+    cell of OURS with N in OPREG."""
     import kl0_count as K
     pu = lock.pu
-    pu.an[OPREG] = (K.INT, n)
+    if word is None:
+        pu.an[OPREG] = (K.INT, n)
+        reg = OPREG - ('chg_opreg' in K.INJ)
+        word = (0x21, OP << 24 | reg << 16)
     CHG_ON[0] = True
     upcs, ours = set(lock.upcs), lock.ours_words
     try:
-        reg = OPREG - ('chg_opreg' in K.INJ)
-        nxt = lock.cellrun(pos, (0x21, OP << 24 | reg << 16), ours=True)
+        nxt = lock.cellrun(pos, word, ours=True)
     finally:
         CHG_ON[0] = False
         # counted apart from the boot's own words (the SIMPOS line)
@@ -374,7 +381,7 @@ def run_cell(lock, pos, n):
     return nxt
 
 
-def switch(lock, m, at):
+def switch(lock, m, at, cell=None):
     """The model switched processes at a combined-method step (kl0.py's
     dispatcher, Python): the PU runs the held chgPROC at the step's last
     cell, from the running process's PCB to the next one's.  What the held
@@ -409,7 +416,19 @@ def switch(lock, m, at):
     n_out = lo[LO_RUN][1]
     # one heap (Lock.switch's rule): the incoming context goes on from the live top
     want = (want[0], _with_heap(want[1], pu.r), want[2], want[3], want[4], want[5])
-    pos = at + K.OP_CELLS - 1
+    # a blt 99 cell of the kernel's dispatcher runs at its own address (the
+    # saved address the next cell's); a Syn step's at its last cell (the
+    # saved address the next step's)
+    pos = at if cell is not None else at + K.OP_CELLS - 1
+    opreg = cell[3] >> 16 & 255 if cell is not None else OPREG
+    word = lo.get(at) if cell is not None else None
+    if cell is not None:
+        lock.chg_cells += 1
+        if 'chg_operand_wrong' in K.INJ:
+            pu.an[opreg] = (K.INT, n_in + 1)     # injection: the PU's operand not kl0.py's
+        if pu.an.get(opreg) != (K.INT, n_in):
+            raise K.Diff('change_process: the PU\'s A%02x is %s, kl0.py went to context %d'
+                         % (opreg, pu.an.get(opreg), n_in))
     seed_out(lock)
     # the heap: one, as kl0.py's (OURS): the cell the restore exchanges R1c
     # through holds the heap's top
@@ -419,7 +438,7 @@ def switch(lock, m, at):
         lo[lo[LO_BASE][1] + lo[b + 1][1] + 0xe0] = pu.r[0x1c]
     low = {a: lo.get(a) for a, _k in LO_RESTORED}
     lock.chg += 1
-    nxt_pos = run_cell(lock, pos, n_in)
+    nxt_pos = run_cell(lock, pos, n_in, word)
     # the leaving context keeps its own registers (the oracle when it runs again)
     out.an, out.r, out.w, out.flags, out.trb = keep
     out.pos, out.chg_n = pos + 1, n_out
@@ -428,7 +447,7 @@ def switch(lock, m, at):
     bad = []
     for i in range(32):
         v = want[0].get(i)
-        if v is not None and not K.PU.is_stale(v) and i != OPREG and an.get(i) != v:
+        if v is not None and not K.PU.is_stale(v) and (cell is not None or i != OPREG) and an.get(i) != v:
             bad.append('A%02x %s, the context has %s' % (i, an.get(i), v))
     for n in RESTORED_R:
         v = want[1].get(n)
@@ -450,10 +469,10 @@ def switch(lock, m, at):
         raise K.Diff('change_process to context %d: the held restore loaded %s' % (n_in, '; '.join(bad[:4])))
     # the registers the held words do not load, and the tags 7b7b / 79ef zero:
     # the context's own (OURS, counted)
-    new_an = {i: an[i] for i in range(32) if i in want[0] and i != OPREG}
+    new_an = {}
     for i in range(32):
         if i in want[0]:
-            new_an[i] = want[0][i] if i == OPREG else an[i]
+            new_an[i] = want[0][i] if (i == OPREG and cell is None) else an[i]
     new_r = dict(want[1])
     new_r[4] = r[4]                 # R04: the address, compared below
     for n in HELD_KEPT_R:
