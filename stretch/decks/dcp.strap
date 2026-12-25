@@ -1,0 +1,6299 @@
+! KA UA1, "DIAGNOSTIC CONTROL PROGRAM FOR 7030/7950 EDP SYSTEM BY J.C. HANNIGAN",
+! FEB 26,1962: listing PDF pp.19-154 of docs/ka_ua1_diagnostic_ctl_pgm.pdf, octal
+! 4000-16500, WHOLE but for the compool, pp.129-130 (dcp_maintenance_compool.strap).
+! IBM'S CODE, TRANSCRIBED (not reconstructed), 2026-12-25, from page images;
+! tests/verify_dcp_listing.py compares every row of printed machine code
+! (4,991, 0 differ).
+!
+!   PDF pp.19-37    4000-5302    entries, control registers (ECTL1-4), equipment table
+!                                (EQAV1-12), F1/F1A: the three control halts, the search
+!                                for channels, storage size, channel numbers put in the
+!                                I/O instructions; tables for the AEC (Los Alamos),
+!                                Harvest, K1, K2 and K3-K5 machines
+!   PDF pp.38-46    5302-6126    F1B1 reads a program from cards; messages, tables
+!   PDF pp.47-57    6127-6604    F1B2-F1B6 read it from the master tape, F1B7 schedules
+!   PDF pp.58-62    6604-7031    F1C sets a program up and starts it; F1E abandons it;
+!                                F2 makes its check sums
+!   PDF pp.63-71    7032-7760    F3 checks return points and check sums, F4 counts passes,
+!                                F5 ends the program
+!   PDF pp.72-75    7761-10237   F6 interruption table and routine
+!   PDF pp.76-82    10237-10701  G1 switches and loop options, G2 halts and the display
+!   PDF p.83        10703-10737  G3 manual intervention
+!   PDF pp.84-91    10740-12576  G4 what to do on an error: print, store, loop 100 times
+!   PDF pp.92-94    12577-12746  G5 memory compare, G6 clearing the indicators
+!   PDF pp.95-108   12747-13570  H1 comment print on typewriter, printer or tape; tables
+!   PDF pp.109-119  13571-14222  H2 composite deposit, H3 binary word, H4 octal hex dump,
+!                                H5 register compare
+!   PDF pp.120-124  14223-14457  H6 headings, addresses, registers, decimal, pass number
+!   PDF pp.125-128  14460-14753  H7 panel dump
+!   PDF p.131       14754-14762  J1A enters and leaves the utility section, picks a routine
+!   PDF pp.132-138  14762-15354  J2A-J2H make a master tape from cards: end of file, caller,
+!                                DCP, one record a program, check sums; read it back; messages
+!   PDF p.139       15355-15430  J3A the DCP CALLER, which is written on the tape first and
+!                                works at 100
+!   PDF pp.140-149  15431-16207  update a master tape: schedule cards, the copy from master to
+!                                output with decks from the reader put in; messages, constants
+!   PDF pp.150-154  16210-16500  check sums, waits, duplicating a tape, tape positioning
+!
+! NOT IN THIS DECK: the compool, PDF pp.129-130 (dcp_maintenance_compool.strap).  Names it
+! defines are given by SYN below from the addresses these pages' own codes print.  Four of
+! the SYNs, F1BH2, F1BH3, F2BI5 and H6BCON at 16502-16505, and X6 (row 12601.4) at 16501,
+! are names IBM's own assembly found undefined; the addresses are the ones it gave them.
+!
+! WHAT IS NOT AS PRINTED:
+!   * CRDRUN(SEOP) is CTL(SEOP) with code 56, and so HD 36, LD 37, SP 76, ECC
+!     and ODDECC 57, WEF 117, ODDNEC 157, BS 176; SF is CM0101 and LF is C0011; "$CNSL" is 19.32: as the page's codes say.
+!   * a field length left to a symbol's DD, or to STRAP (24 for an immediate, 36 for $TC, 7
+!     for $CA), is written out; the comma that ends a statement with nothing after it goes.
+!   * (8)EDCP1+14000. is EDCP1+(8)14000., (8)J3DC1+1.50 the same: IBM's radix
+!     applies to the number after the name (20000 is printed); this assembler's does not.  (.6)36 is written in octal.  An
+!     integer where an address is meant, +(8)200000, is written with a point.
+!   * the control words 10607-10631 are CW on the page and XW here: this assembler's CW
+!     drops the bit address the page keeps.  10627 has a comma too many ("V" flagged by
+!     IBM's assembler: count 0, refill 1), kept.
+!   * a channel, "32($X1)", is 16.0($X1).
+!   * SLC at 4000 is OURS.  IBM's last card is END,F1 (4374.00 printed at 16500.40); here
+!     END names EDCP1.
+!   * two rows of pp.139 and 143 and one of p.141 are corrected on the page by hand; the
+!     deck says at each row whether it follows the print or the hand.
+!   * %, lozenge, & and @ (comment) are written (, ), + and !.  B and R, E and F look alike
+!     where the print has lost its lower edge; an operation is settled by its code, a name
+!     by the address its uses print.
+! Comments in parentheses and capitals, "(THE NEXT ROW ...)", are ours, on the print.
+!
+! ---- names not defined in the pages below, by address
+EBAUTO  SYN, (8)4006.0
+EQRDR1  SYN, (8)4012.0
+EQPUN1  SYN, (8)4013.0
+EQTYP1  SYN, (8)4014.0
+EQPTR1  SYN, (8)4015.0
+EQDIS1  SYN, (8)4016.0
+EQTAP1  SYN, (8)4017.0
+EQMEM   SYN, (8)4025.0
+MNTCTL  SYN, (8)4007.76
+ETAPCM  SYN, (8)4007.14
+EDPLOC  SYN, (8)4010.40
+ACE     SYN, (8)4.0
+ACF     SYN, (8)5.0
+ACG     SYN, (8)6.0
+ACH     SYN, (8)7.0
+ADA     SYN, (8)10.0
+ADB     SYN, (8)11.0
+ADD     SYN, (8)13.0
+AIDNTA  SYN, (8)14.0
+EBMCON  SYN, (8)4006.04
+ETAPCO  SYN, (8)4007.54
+H6BCON  SYN, (8)16505.0
+F1BH2   SYN, (8)16502.0
+F1BH3   SYN, (8)16503.0
+ETAPDM  SYN, (8)4007.23
+F2BI5   SYN, (8)16504.0
+! ---- PDF p.19
+        SLC,(8)4000.0
+        PUNID,KA UA1
+! FEB 26,1962
+! KA UA1
+! DIAGNOSTIC CONTROL PROGRAM
+! FOR 7030/7950 EDP SYSTEM
+! BY
+! J.C. HANNIGAN
+        PRNS
+        SEM,6
+EDCP1   BD,F1                           ! START DCP
+        BD,F1NORD
+EDCP2   (IQSZ)DD(BU,64,8),     UA1Z
+EDCP3   DD(BU,64,8),0
+! RESTART FROM SWITCHES
+EDCP4   BD,F1B                          ! READ IN NEXT PROGRAM
+        NOP
+EDCP5   BD,F1C                          ! OPERATE PROGRAM IN MEMORY
+        B,F1B2A4                        ! FOR DCP2 ACTIVATION
+EDCP6   BD,H4B                          ! OCTAL HEX DUMP FROM SWITCHES
+        B,F1B2A8                        ! RETURN ENTRY FROM DCP2
+! CONTROL REGISTERS
+ECTL1   DD(BU,64,8),0
+!  0 AUTOTEST        EBAUTO
+!  1 MAINTENANCE     EBMAIN
+!  2 SURVEILLANCE    EBSURV
+!  3 DCP             EBDCP
+!  4 M.C. ON         EBMCON
+!  5 UNCONTROLLED MC
+!  32-45 ZEROES
+!  46-52 CONTROL BLANKS BEFORE IMAGE
+!  53-63 ZEROES
+! ---- PDF p.20
+ECTL2   DD(BU,64,8),0
+!  0-4 MACHINE NUMBER    EMACH
+!  5 AUTOTEST
+!  6 SURVEILLANCE
+!  7-11 SELECTION-ALL CLEAR IS SEQUENTIAL
+!  7  SCHEDULE
+!  8  SINGLE STEP-TAPE
+!  10 SINGLE STEP-CARDS
+!  11 SINGLE STEP-IPL
+!  12-18 MASTER TAPE CHANNEL    ETAPCM
+!  19-21 MASTER TAPE DRIVE      ETAPDM
+!  28-34 SCRATCH TAPE CHANNEL   ETAPCS
+!  35-37 SCRATCH TAPE DRIVE     ETAPDS
+!  38 NO PRINTER
+!  39 NO TYPEWRITER
+!  40 NO TAPE
+!  41 HALT INSTEAD OF PRINT
+!  42 SUPPRESS OUTPUT
+!  43 BCD CHAIN PRINTER
+!  44-50 OUTPUT TAPE CHANNEL   ETAPCO
+!  51-53 OUTPUT TAPE DRIVE     ETAPDO
+!  61 16-CHANNEL I/O
+!  62 CONTROL FROM MAINTENANCE CONSOLE
+ECTL3   DD(BU,64,8),0
+!  0 NOT FIRST PASS
+!  1 IMAGE STORAGE FULL
+!  2 100X LOOP IN PROGRESS
+!  3 TIME CLOCK DISABLED
+!  4 SNGL STEP SELECTION
+!  5 FIRST SCHEDULE CARD
+!  6 INTERVENING PRINT
+!  7 SUPPRESS TW SPACE
+!  8 PROGRAM HDG BEING PRINTED
+!  9 POST SPACING SUPPRESSED
+!  10 PRINT PASS NUMBER
+!  11 SUPPRESS SPACE FILE OF MASTER
+!  12 ENTRY TO G3B FROM EH + LD
+!  13 ZERO SELECTED INDICATORS
+!  14 M.C. PASS
+!  15 RUN WITH M.C.
+!  16 UNCONTROLLED M.C.
+!  17 DOUBLE SPACE
+!  18 OPS CONSOLE PROGRAM
+! 19 NON-ZERO REG ENCOUNTERED IN O H DUMP
+!  32-56 DIAG PROG STARTING LOC    EDPLOC
+! ---- PDF p.21
+ECTL4   DD(BU,64,8),0
+!  1-8 MACHINE IDENTITY
+!  1 AEC
+!  2 HARVEST
+!  3 K1
+!  4 K2
+!  5 K3
+!  6 K4
+!  7 K5
+!  8 K6
+!  40-63 PROG ID-SINGLE STEP
+! EQUIPMENT AVAILABLE REGISTERS
+! MAKE CHANGES TO TABLES F1AA1-F1AA5
+EQAV1   DD(BU,64,8),0
+EQAV2   DD(BU,64,8),0
+EQAV3   DD(BU,64,8),0
+EQAV4   DD(BU,64,8),0
+EQAV5   DD(BU,64,8),0
+EQAV6   DD(BU,64,8),0
+EQAV7   DD(BU,64,8),0
+EQAV8   DD(BU,64,8),0
+EQAV9   DD(BU,64,8),0
+EQAV10  DD(BU,64,8),0
+EQAV11  DD(BU,64,8),0
+EQAV12  DD(BU,64,8),0
+        DD(BU,64,8),0                   ! SPARE
+        DD(BU,64,8),0                   ! SPARE
+        DD(BU,64,8),0                   ! SPARE
+EPCW    XW,H1AH                         ! VF FOR WRITE CW
+! ---- PDF p.22
+! COMMUNICATION REGISTERS
+! RETURN FROM LOGICAL BLOCKS
+EEIPL   BD,F1F
+EEA     BD,F2B
+EEB     BD,F3A
+EEBS    BD,F3B
+EEBF    BD,F3C
+EEC     BD,F4A
+EED     BD,F5A
+EEDR    BD,F5B
+EETERM  BD,F5C
+        NOP                             ! SPARE
+        DD(BU,64,8),0                   ! SPARE
+! HELPER ROUTINES
+ELUP1   BD,G1A
+        BD,$                            ! ILLEGAL ENTRY LOCATION
+ELUP3   BD,G1C
+        BD,$                            ! ILLEGAL ENTRY LOCATION
+ELUPE   BD,G1E
+        BD,$                            ! ILLEGAL ENTRY LOCATION
+EHLTC   BD,G2A
+EHLTE   BD,G1G
+ESSW    BD,G1H
+EMIR    BD,G3A
+ECHECK  BD,F3D
+ECS     BD,G4
+ECF1    BD,G4B
+ECF2    BD,G4C
+ECF3    BD,G4D
+ECF4    BD,G4E
+EMEMCI  BD,G5A
+EMEMCR  BD,G5B
+EINDZ   BD,G6A
+ERINT   BD,G6B
+ECF5    BD,G4F
+        NOP                             ! SPARE
+        DD(BU,64,8),0                   ! SPARE
+! PRINT ROUTINES
+EPNC    BD,H1A
+EPCD    BD,H2A
+EPCDD   BD,H2B
+EPBW    BD,H3A
+EPBWD   BD,H3B
+EPOH    BD,H4A
+        BD,H4B                          ! OCTAL HEX DUMP FROM SWITCHES
+EPRC    BD,H5A
+EPBDC   BD,H6D
+EPADD   BD,H6B4
+EPPD    BD,H7A
+        NOP                             ! SPARE
+! ---- PDF p.23
+! CONTROL REGISTERS FOR DIAG PGM
+ESSS    DD(BU,64,8),0                   ! STORED SENSE SWITCHES
+ESMI    DD(BU,64,8),0                   ! STORED MI DATA
+ETINT   DD(BU,64,8),0                   ! STORED INTERRUPT INFO
+        DD(BU,64,8),0                   ! SPARE
+! PRINT ENCODE TABLES
+EPTBLB  DR(BU,64,8),(8)                   ! BW AND CD DECODE AREA
+EXLUP   DD(BU),0
+        DD(BU,64,8),0                   ! SPARE
+! INTERRUPTION TABLE OPERATING AREA
+EINT    DR(BU,64,8),(48)
+ESSSX   DRZ(BU,64),(3)                    ! C CARDS TO BYPASS CTL HLT
+        DRZ(BU,64),(8)                    ! SPARE
+F1TAPO  DD(BU),0                        ! TAPE POSITION
+F1SQPO  DD(BU),0                        ! SEQ POSITION
+F1SCPO  DD(BU),0                        ! SCHEDULE POSITION
+F1PGID  DD(BU),0                        ! PROGRAM IDENTITY
+        NOP                             ! SPARE
+! COMMON HALT OPERATING AREA
+G2A1    LCI,$X0,(8)100000
+        SV,$X0,$X0
+        CB,$X0,$-.32
+        B,G2A2
+!
+        DRZ(BU,32,8),(5)                  ! SPARE
+ESEQTB  DRZ(BU,64,8),(60)                 ! TABLE OF PROGRAMS ON MASTER TAPE
+ESCHTB  DRZ(BU,64,8),(60)                 ! TABLE OF SCHEDULED RUNS
+! ---- PDF p.24
+! ENTRY TO START DCP
+!
+F1      BD,$+1                          ! DISABLE INRPT SYST
+        BB1,ECTL3.11,$+1.               ! CARD LOADED BYPASSES TAPE SPFL
+F1A     Z,$X0
+        TI,15,$X0,$X1
+        TI,14,$X0,2.0
+        ST(BU),0
+        SV,$X1,1.0
+        L(BU,32,8),4.32                 ! LOAD MAINT BITS FOR INITIAL SETTING
+        ST(BU),ESSS                     ! OF PROGRAM INTERROGATION BITS
+        BB1,ECTL2+.62,$+1.0             ! SET BIT FOR INITIAL CTL FROM MAINT CNSL
+        B,F1A2
+! ENTRY TO RESTART DCP
+        CNOP
+F1A1    SIC,31.0
+        B,H1A1A2
+        XW,F1AI1,44,0
+        Z,ESSSX                         ! CLEAR C CARD AREA
+        TI,2,ESSSX,ESSSX+1.0            ! TO NOT BYPASS HALTS
+        CM0000(BU,1,8),J2AD1+.04        ! CLEAR BIT TO BYPASS HLTS
+F1A2    LX,$X1,G2D+1.0                  ! LOAD 1ST CONTROL HALT INDICATOR
+        SX,$X1,G2D1
+        SIC,$X15
+        B,G6A                           ! GO CLEAR IND
+        L(BU,5),ESSSX                   ! LOAD MACH NO.-FIRST C CARD
+        BRZ,F1A2X                       ! IF ZERO-GO THRU CTL HLT
+        L(BU,64,8),ESSSX
+        ST(BU,64,8),G1J6                         ! STORE WHAT CAME FROM C CARD
+        CM1111(BU,1,8),J2AD1+.04        ! SET BIT TO BYPASS HLTS
+        B,F1A2X1
+F1A2X   SIC,$X15
+        B,G2A.32                        ! INITIAL HALT
+        L(BU),G1J6                      ! SAVE INFO NEC TO GEN TAPE
+        ST(BU),ESSSX
+F1A2X1  L(BU),FECTL2
+        ST(BU,62),ECTL2,2
+F1A2A   L(BU),G1J6                      ! SWITCHES
+        BB,ESSS.62,F1A7                 ! PRINT PROGRAM TABLE
+        ST(BU,12),ECTL2,52
+        CM0101(BU,1),ECTL2.43,20
+        CM0101(BU,1),ECTL2.61,2
+        CT0101(BU,10),$,42              ! MASTER TAPE
+        BRZ,$+1.32
+        CM0101(BU,10),ECTL2.12,42
+        CT0101(BU,10),$,26              ! SCRATCH TAPE
+        BRZ,$+1.32
+        CM0101(BU,10),ECTL2.28,26
+        CT0101(BU,10),$,10              ! OUTPUT TAPE
+        BRZ,$+1.32
+        CM0101(BU,10),ECTL2.44,10
+        BBN,$R+.63,$+1.0
+        ST(BU,63,8),F1AB,1
+        Z,$X1                           ! FIND MACH NUMBER
+        CM0101(BU,3),$X1+.15,59
+        SX,$X1,$X1
+        BZXVZ,$+3.0
+        TI,1,G2D+8.,G2D1                ! NO MACH NUMBR SET
+        SIC,$X15
+        B,G2A.32                        ! COMMON HALT
+! ---- PDF p.25
+        B,F1A2A
+        LX,$X2,F1AA-1.($X1)             ! EQUIP AVAIL TBLS
+        KVI,$X1,2.                      ! +PRINT CODES
+        BXE,$+4.                        ! HVST
+        BXH,$+2.32                      ! K1
+        BB,ECTL2.43,$+2.                ! BCD PRINTR
+        NOP
+        NOP
+        LV,$X3,H1V+5.                   ! BCD PRNT
+        B,$+1.0
+        LV,$X3,H1V+6.                   ! HVST
+        V+I,$X3,H1AT                    ! CHAR CONV TBL
+        SVA,$X3,H1BA                    ! CHAR CONV RTNE
+        Z,ECTL4                         ! SET BIT FOR PROPER MACHINE
+        Z,$X3
+        ST(BU,5),$X3.19,59              ! BIT POSIT
+        BB1,ECTL4($X3),$+1.             ! SET MACH DESIGNATOR
+!
+! SETUP OF EQUIPMENT AVAIL TABLE FOR
+! APPLICABLE MACHINE
+        Z,EQAV1
+        TI,14,EQAV1,EQAV2
+        T,$X2,0.0($X2),EQAV1
+!
+! SET UP FOR HEADING PRINT
+        KVI,$X1,2.0
+        BZXH,F1A3                       ! NOT K1
+        V+I,$X1,46.0
+        L(BU,8),$X1+.11
+        ST(BU,8,8),F1AI8+.16            ! SET K MACHINE NUMBER
+        LX,$X1,F1AC6
+        B,$+2.32
+F1A3    BXL,$+1.32                      ! AEC MACHINE
+        LX,$X1,F1AC5                    ! HARVEST MACHINE
+        B,$+1.0
+        LX,$X1,F1AC4
+        SX,$X1,F1C4
+        Z,ECTL1
+        BB,ECTL2.5,F1A3B                ! AUTO TEST
+        BB,ECTL2.6,$+2.                 ! SURVEILLANCE
+        BZB1,ECTL1.1,$+2.               ! MAINTENANCE
+        BB1,ECTL1.2,$+1.                ! SURV
+F1A3A   BB1,ECTL1.3,$+1.                ! DCP
+        BB,ECTL2.7,F1A3D                ! SCHEDULE
+        BB,ECTL2.8,F1A3D+1.             ! SNGL STEP-TAPE
+        BBZ,ECTL2.9,$+1.                ! -SPARE-
+        BB,ECTL2.10,F1A3D+5.            ! SNGL STEP-CARDS
+        BB,ECTL2+.11,F1A4               ! IPL FROM CARDS
+        L(BU,7,7),ETAPCM                ! SEQUENTIAL MODE
+        BRZ,F1A3F
+        B,F1A3G                         ! GO SPACE OVER EOF
+! ---- PDF p.26
+! CHECK FOR CONFLICT ON MODE OF OPERATION
+        CNOP
+F1A3B   BB1,ECTL1,$+1.                  ! AUTOTEST
+        BZB,ECTL2.6,F1A3A               ! NOT SURVEILLANCE
+        SIC,31.0
+        B,H1A1A                         ! ERROR, CONFLICT IN MODE OF OPERATION
+        XW,F1AI10,31,F1AC11,4
+        TI,1,G2D+8.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+        B,F1A2A
+!
+!
+! ONE SELECTION, CHECK IF MORE SELECTIONS
+F1A3D   BB,ECTL2.8,F1A3E                ! SNGL STEP-TAPE
+        BBZ,ECTL2.9,$+1.                ! -SPARE-
+        L(BU,7,7),ETAPCM
+        BRZ,F1A3F
+        B,F1A3G                         ! GO SPACE OVER EOF
+        BB,ECTL2.10,F1A3E               ! SNGL STEP-CARDS
+        BB,ECTL2.11,F1A3E               ! SNGL STEP-IPL
+        B,F1A4
+        CNOP
+!
+!
+! MORE THAN ONE MODE OF SELECTION IN SETUP
+F1A3E   SIC,31.0
+        B,H1A1A
+        XW,F1AI12,41,F1AC11,4
+        TI,1,G2D+8.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+        B,F1A2A
+        CNOP
+!
+! FAILED TO SPECIFY CHANNEL FOR MASTER TAPE
+F1A3F   L(BU,7,7),EQTAP1                ! LOAD STANDARD CHANNEL
+        ST(BU,7,7),ETAPCM
+!
+! SPACE OVER EOF ON HI DENSITY OP
+F1A3G   BB,ECTL2.9,F1A3D+4.             ! -SPARE-
+        BB1,ECTL3+.11,F1A3D+4.0         ! PERMIT ONLY ONE SPACE FOR IPL
+        SIC,$X15
+        B,F1B6                          ! LOC-REL-HD-ODD ECC-TAPE
+        SPFL(SEOP),0($X10)
+        SIC,F1B3C3
+        B,F1B3C                         ! WAIT + RELEASE
+        Z,F1TAPO                        ! CLR TAPE POSIT COUNTE
+        B,F1A3D+4.0
+! ---- PDF p.27
+! PREPARE FOR 2ND CONTROL HALT
+! ROUTINE TO ALTER EQUIPMENT AVAILABLE
+F1A4    LX,$X1,G2D+2.0
+        SX,$X1,G2D1                     ! SET DISPLAY TO 2
+        BZB,J2AD1.04,F1A4X              ! IF ZERO-GO TO HALT
+        L(BU,63),ESSSX+1.0              ! SET UP TO CHANGE
+        ST(BU,63),G1J6                  ! EQUIP AVAIL ACCORDING TO C CARD
+        B,F1A4X+1.0                     ! BYPASS HLT
+F1A4X   SIC,$X15
+        B,G2A.32                        ! MAN INTV
+        L(BU,63,8),G1J6,1
+        BRZ,F1A4A                       ! NO EQUIP CHNGE
+        K(BU),F1AB                      ! ORIGINAL SWTCH SETTNG
+        BZAE,F1A4A
+        Z,$R                            ! SWTCHS NOT CHNGD
+F1A4A   ST(BU),F1AB
+        Z,$X1
+        Z,$X2
+!
+! CHECK HI SPEED CHANNELS
+        LCI,$X1,32
+F1A4A1  L(BU,32,8),F1AB
+        BRZ,F1A4C
+        BBZ,F1AB($X2),$+2.32
+        V+,$X2,H1V+1.0
+        CBH,$X1,$-1.32
+        B,$                             ! MACHINE BUG
+!
+! CHECK CHANNEL
+        LCI,$X3,256000
+        REL(SEOP),0($X1)
+        BUK,$                           ! INSTRUCTION RECEIVED WITH PARITY ERROR
+        BUNRJZ,$+2.32                   ! UNIT NOT READY
+        BEKJZ,$+2.0                     ! INOPERATIVE CHANNEL ADDRESS
+        BCBJZ,F1A4B                     ! UNIT BUSY BUT OPERATIVE
+        CB,$X3,$-1.32
+        B,F1A4B                         ! UNIT OPERATIVE
+!
+! CHANNEL NOT AVAILABLE
+! IS IT IN TABLE
+        Z,$X3
+        LCI,$X3,4
+        L(BU,7,7),EQDIS1($X3)
+        KF(BU,7,7),$X1+.12
+        BAE,$+2.0
+        V+,$X3,H1V+5.0
+        CB,$X3,$-3.0
+        B,$+1.0
+        CM1111(BU,7,7),EQDIS1($X3)      ! YES, DELETE
+        B,F1A4A1                        ! RETURN TO CHECK SAME CHANNEL
+! ---- PDF p.28
+!
+! CHANNEL AVAILABLE
+! MAKE CERTAIN IT IS IN TABLE
+F1A4B   LX,$X3,F1AX
+        L(BU,7,7),$X1+.12
+        KF(BU,7,7),EQDIS1($X3)
+        BAE,F1A4A1                      ! ALREADY IN, CONTINUE
+        V+,$X3,H1V+5.0
+        CB,$X3,F1A4B+2.0
+        Z,$X3
+        C1111(BU,7,7),0,64
+        KF(BU,7,7),EQDIS1($X3),64
+        BAE,$+1.32
+        V+,$X3,H1V+5.0
+        B,$-2.0
+        ST(BU,7,7),EQDIS1($X3)
+        B,F1A4A1
+!
+! SHIFT TABLE
+F1A4C   LX,$X3,F1AX
+        Z,$X4
+F1A4D   L(BU,7,7),EQDIS1($X3)
+        KF(BU,7,7),F1AX+.57
+        BAE,$+2.0
+        ST(BU,7,7),EQDIS1($X4)
+        V+,$X4,H1V+5.0
+        V+,$X3,H1V+5.0
+        CB,$X3,F1A4D
+!
+!
+! CHECK LO SPEED CHANNELS
+        LCI,$X1,31
+        LVI,$X1,16.0
+        LV,$X2,H1V+1.0
+F1A4E   L(BU,32,8),F1AB+.32
+        BRZ,F1A4P
+        BBZ,F1AB+.31($X2),$+2.32
+        V+,$X2,H1V+1.0
+        CBH,$X1,$-1.32
+        B,$                             ! PROGRAM OR MACHINE BUG
+        REL(SEOP),0($X1)
+        CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$+2.32
+        BB,F1AX1+.18,$+1.32
+        B,F1A4N                         ! NOT AVAILABLE, DELETE FROM TABLE
+! ---- PDF p.29
+! CHANNEL AVAILABLE, WHAT TYPE
+        BEPGKZ,$+.32                    ! CLEAR IND
+        Z,$X3
+        Z,$X4
+        CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$-1.0              ! WAIT TIL SEOP CLEAR
+        LOC(SEOP),0($X1),0($X3)
+        BEPGKZ,F1A4H                    ! NOT TAPE CHANNEL
+        SX,$X1,$X5                      ! TAPE, WHAT UNITS ARE AVAILABLE
+        LCI,$X3,8
+F1A4F   CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$-1.0
+        BZB,F1AX1+.18,$+2.0
+        BB1,$X5+.20($X4),$+1.0
+        V+,$X4,H1V+1.0
+        CBZ+,$X3,$+2.0                  ! COMPLETE
+        LOC(SEOP),0($X1),0($X3)
+        B,F1A4F
+!
+! STORE IN EQUIPMENT REGISTER
+        L(BU,16,8),$X5+.12
+        Z,$X3
+        LCI,$X3,8
+        KF(BU,7,7),EQTAP1($X3),9
+        BAE,F1A4G
+        V+,$X3,H1V+5.0
+        CB,$X3,$-2.0
+!
+! NOT IN TABLE, STORE IN 1ST VACANCY
+        Z,$X3
+        LCI,$X3,8
+        KF(BU,7,7),EQTAP1($X3),64
+        BAE,F1A4G
+        V+,$X3,H1V+5.0
+        CB,$X3,$-2.0
+F1A4G   ST(BU,16,8),EQTAP1($X3)
+        B,F1A4N1
+! ---- PDF p.30
+!
+! IS CHANNEL FOR PRINTER
+F1A4H   REL(SEOP),0($X1)
+        CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$-1.0
+        RD(SEOP),0($X1),F1AX2
+        BEPGKZ,$+1.0                    ! PRINTER
+        B,F1A4J                         ! OPS CNSL, PUNCH, OR READER
+        LX,$X3,F1AX
+        V+I,$X3,3.0
+        LX,$X4,$X3
+        LVI,$X14,F1A4N5
+        B,F1A4M
+!
+! IS CHANNEL FOR OPS CONSOLE
+F1A4J   CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$-1.0
+        GONG(SEOP),0($X1)
+        BEPGKZ,F1A4K                    ! PUNCH OR READER
+        LX,$X3,F1AX                     ! OPS CNSL
+        V+I,$X3,2.0
+        LX,$X4,$X3
+        LVI,$X14,F1A4N4
+        B,F1A4M
+!
+! IS CHANNEL FOR PUNCH
+F1A4K   REL(SEOP),0($X1)
+        CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$-1.0
+        CTL(SEOP),0($X1),(8)56.
+        BEPGKZ,F1A4L                    ! READER
+        LX,$X3,F1AX                     ! PUNCH
+        V+I,$X3,1.0
+        LX,$X4,$X3
+        LVI,$X14,F1A4N3
+        B,F1A4M
+!
+! READER CHANNEL
+F1A4L   LX,$X3,F1AX
+        LX,$X4,$X3
+        LVI,$X14,F1A4N2
+!
+! CONDITION APPLICABLE TABLE
+F1A4M   L(BU,7,7),$X1+.12
+        KF(BU,7,7),EQRDR1($X3)
+        BAE,F1A4E                       ! IN TABLE ALREADY
+        V+,$X3,H1V+5.0
+        CB,$X3,$-2.0
+        KF(BU,7,7),EQRDR1($X4),64       ! NOT IN TABLE, ADD TO FIRST VACANCY
+        BAE,$+2.0
+        V+,$X4,H1V+5.0
+        CB,$X4,$-2.0
+        B,$                             ! TABLE CAPACITY EXCEEDED
+        ST(BU,7,7),EQRDR1($X4)
+        B,0($X14)
+! ---- PDF p.31
+!
+! CHANNEL NOT AVAILABLE,DELETE IF IN TABLES
+F1A4N   LVI,$X3,EQRDR1
+        LCI,$X3,16
+        LVI,$X14,F1A4N6
+        B,F1A4N7
+!
+!
+! DELETE SAME CHANNEL ON OTHER TABLES
+F1A4N1  LVI,$X3,EQRDR1                  ! TAPE ENTRY
+        LCI,$X3,16
+        B,F1A4N7-.32
+F1A4N2  LVI,$X3,EQPUN1                  ! READER ENTRY
+        LCI,$X3,12
+        LVI,$X14,F1A4N6
+        B,F1A4N7
+F1A4N3  LVI,$X3,EQRDR1                  ! PUNCH ENTRY
+        LCI,$X3,4
+        SIC,30.0
+        B,F1A4N7
+        LVI,$X3,EQTYP1
+        LCI,$X3,8
+        LVI,$X14,F1A4N6
+        B,F1A4N7
+F1A4N4  LVI,$X3,EQRDR1                  ! OPS CONSOLE ENTRY
+        LCI,$X3,8
+        SIC,30.0
+        B,F1A4N7
+        LVI,$X3,EQPTR1
+        LCI,$X3,4
+        LVI,$X14,F1A4N6
+        B,F1A4N7
+F1A4N5  LVI,$X3,EQRDR1                  ! PRINTER ENTRY
+        LCI,$X3,12
+        LVI,$X14,F1A4N6
+        B,F1A4N7
+F1A4N6  LVI,$X3,EQTAP1                  ! CHECK TAPES
+        LCI,$X3,8
+        LVI,$X14,F1A4E
+F1A4N7  L(BU,7,7),$X1+.12
+        KF(BU,7,7),0($X3)
+        BZAE,$+1.32
+        ST(BU,7,7),0($X3),64            ! CLEAR ON COMPARE
+        V+,$X3,H1V+5.0
+        CB,$X3,F1A4N7+1.0
+        B,0($X14)
+!
+F1AX    XW,0,4,(8)177
+F1AX1   XW,0,0,0                        ! CCW AREA
+F1AX2   XW,F1AX3,1,0
+F1AX3   XW,0,0,0                        ! READ AREA
+FECTL2  DD(BU,12),0
+        DD(BU,7),32                     ! MASTER TAPE CHANNEL
+        DD(BU,3),0                      ! DRIVE
+        DD(BU,6),0
+        DD(BU,7),33                     ! SCRATCH TAPE CHANNEL
+        DD(BU,3),1                      ! DRIVE
+        DD(BU,6),0
+        DD(BU,7),33                     ! OUTPUT TAPE CHANNEL
+        DD(BU,3),0                      ! DRIVE
+! ---- PDF p.32
+!
+! SHIFT LO SPEED TABLES
+F1A4P   SIC,31.0
+        B,F1A4P1
+        LVI,$X3,5.0
+        LCI,$X3,8
+        LVI,$X4,5.0
+        LCI,$X4,1
+        SIC,31.0
+        B,F1A4P2
+        B,F1A4Q                         ! COMPLETE, CONTINUE
+!
+F1A4P1  Z,$X3
+        Z,$X4
+        LCI,$X4,4
+        LCI,$X3,4
+F1A4P2  L(BU,7,7),EQRDR1($X3)
+        BRZ,$+2.0
+        ST(BU,7,7),EQRDR1($X4)
+        V+,$X4,H1V+5.0
+        V+,$X3,H1V+5.0
+        CB,$X3,F1A4P2
+        LV,$X4,$X3
+        CB,$X4,F1A4P2-.32
+        B,0($X15)
+!
+!
+! CHANNEL ENTERED IN PROPER TABLE
+!
+! ROUTINE TO DETERMINE UPPER
+! MEMORY LIMITS
+F1A4Q   BADZ,$+.32
+        LVI,$X1,EDCP1+2048.0
+        V+I,$X1,(8)10000.0
+        LR,$X1,0($X1)
+        BZAD,$-1.0
+F1A4R   V-I,$X1,1.0
+        BADZ,$+.32
+        LR,$X1,0($X1)
+        BAD,F1A4R
+        L(BU,18),$X1
+        ST(BU,18),EQMEM
+! ---- PDF p.33
+! PREPARE FOR 3RD CONTROL HALT
+F1A5    L(BU,4,4),ECTL2+.08
+        BRZ,F1A5A                       ! NOT SNGL STEP
+        BB1,ECTL3+.04,$+1.0
+        LX,$X1,G2D+4.                   ! SET HALT 4
+        B,F1A5A+1.32
+F1A5A   BBZ,ECTL3+.04,$+1.0
+        LX,$X1,G2D+3.                   ! SET HALT 3
+        SX,$X1,G2D1
+        BZB,J2AD1.04,F1A5X              ! IF ZERO-GO TO HLT
+        L(BU,64,8),ESSSX+2.0                      ! SET UP TO STORE C
+        ST(BU,64,8),G1J6                         ! CARDS CORRECTLY
+        B,F1A5X+1.0                     ! BYPASS HLT
+F1A5X   SIC,$X15
+        B,G2A.32                        ! MANL INTV
+        L(BU),G1J6                      ! STORE SWITCH SETTINGS
+        CM0101(BU,5),ECTL2+.38,59
+        CM0101(BU,1),ECTL2+.62,58
+F1A5A1  LVI,$X1,39                      ! SET CONSOLE CHAN NO.
+        BRZ,$+2.                        ! OP AREA IS MAINT CNSL
+        CTL(SEOP),($X1),(8)17.          ! OP AR IS OPS CNSL
+        B,$+1.32                        ! TURN ON RSVD LITE
+        CTL(SEOP),($X1),(8)16.          ! TURN OFF RSVD LITE
+        CM0101(BU,1),ECTL1+.05,57
+        CM0101(BU,24),ECTL4+.40,32
+        BB,EBAUTO,$+3.32
+        BB,G1J6+.07,$+2.32              ! CHECK REL PASSES ONLY
+        BB1,ECTL3+.15,$+1.0             ! SET MC
+        B,$+1.32
+        BBZ,ECTL3+.15,$+1.0             ! CLEAR MC
+!
+!
+! CHECK FOR OUTPUT MEDIA CONFLICTS
+        BB,ECTL2+.40,F1A5B
+        BB,ECTL2+.41,F1A5B+1.0
+        B,F1A5B+2.0
+F1A5B   BB,ECTL2+.41,F1A5C
+        BB,ECTL2+.42,F1A5C
+        Z,F1SQPO
+        Z,F1SCPO
+        SIC,$X15
+        B,F1A5D                         ! SET EQUIP CHAN NMBRS
+        SIC,G1J1
+        B,G1J+1.                        ! READ SWITCHS
+        BB,ESSS+.48,J1A                 ! GO TO UTILITY SECTION
+        B,F1B-.32
+        CNOP
+!
+!
+! PRINT OUTPUT MEDIA CONFLICTS
+F1A5C   SIC,31.0
+        B,H1A1A
+        XW,F1AI16,65,F1AC13
+        TI,1,G2D+8.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+        B,F1A5
+! ---- PDF p.34
+! STORE I/O CHAN NUMBERS IN INSTRUCTIONS
+F1A5D   L(BU,7,7),EQPTR1
+        BZRZ,$+1.32
+        BB1,ECTL2+.38,F1A5E
+        ST(BU,7,7),H1C2+.12
+F1A5E   L(BU,7,7),EQTYP1
+        BZRZ,$+3.0
+        BB1,ECTL2+.39,$+1.0
+        BZB1,ECTL2+.62,F1A6
+        B,F1A5F
+        ST(BU,7,7),G1J1A+.44
+        ST(BU,7,7),G2A8+.12
+        ST(BU,7,7),H1A6B+.12
+        ST(BU,7),F1A5A1.12              ! TYPEWR CHAN CODE
+F1A5F   B,0($X15)
+!
+!
+! PRINT OPS CNSL NOT AVAILABLE
+! RETURNING CONTROL TO MAINT CNSL
+F1A6    SVA,$X15,F1A6A
+        CNOP
+        SIC,31.0
+        B,H1A1A2
+        XW,F1A6I,62,0
+F1A6A   $B,0
+!
+F1A6I   (IQSZ)DD(BU),OPS CNSL NOT AVAILABLE. RETURNING CNTL TO Z
+        (IQSZ)DD(BU),MAINTENANCE CONSOLE.Z
+! ROUTINE TO PRINT DCP PROGRAM TABLE
+! WITH OCTAL HEX ID
+F1A7    LX,$X1,F1A7AA                   ! SEQ TBL START
+        LX,$X2,F1A7AB                   ! IMAGE STORE
+        LX,$X3,F1A7AC                   ! TEMP STORE
+        SIC,$X15
+        B,H1A1A                         ! PRINT HEADING
+        XW,F1A7AD,(.48)F1A7AE-F1A7AD,F1A7A4
+F1A7A   L(V+I)(BU,32),.32($X1)          ! NEXT TABLE POSIT
+        BRZ,F1A7A2                      ! NO MORE
+        ST(V+I)(BU,32),.48($X2)         ! MNEMONIC
+        ST(BU,24),F1A7A3                       ! FOR OC/HX DECODE
+F1A7A1  L(V+I)(BU,4),.4($X3),1          ! FOUR BITS AT A TIME
+        KFI(BU,4),9                     ! NUMERALS ARE ENCODED
+        BZAH,F1A7A2                     ! NOT NUMERAL
+        ST(BU,21),$X4,1                 ! SET IX
+        L(BU,8),F1A7AD-96($X4)          ! IQS
+F1A7A2  ST(V+ICR)(BU,8),.8($X2)         ! OCTAL HEX
+        CBR,$X3,F1A7A1
+        SIC,$X15
+        B,H1A1A                         ! PRINT LIST
+        XW,F1A7AF,12
+        CB,$X1,F1A7A
+        B,F1A2                          ! INITIAL HALT
+F1A7A4  XW,F1A7AE,(.48)F1A7AF-F1A7AE
+F1A7AA  XW,ESEQTB,120
+F1A7AB  XW,F1A7AF,6,$
+F1A7AC  XW,F1A7A3,6,$
+F1A7AD  (IQS*)DD(BU),DCP PROGRAM TABLE*
+F1A7AE  (IQS*)DD(BU),IDENT OCT-HX*
+F1A7A3  DD(BU,24),0
+F1A7AF  DR(BU),(1)                      ! IMAGE STORE
+        DR(BU,32),(1)
+! ---- PDF p.35
+F1AA    XW,F1AA1,6,0                    ! AEC
+        XW,F1AA2,7,0                    ! HARVEST
+        XW,F1AA3,7,0                    ! K1
+        XW,F1AA4,7,0                    ! K2
+        XW,F1AA5,7,0                    ! K3
+        XW,F1AA5,7,0                    ! K4
+        XW,F1AA5,7,0                    ! K5
+!
+F1AB    DD(BU),0
+!
+! TABLES OF STANDARD SETUP OF CHANNEL
+! ADDRESSES BY INDIVIDUAL MACHINE
+! CHANNEL ADDRESS CONSISTS OF 7 BITS
+! STARTING AT BIT ADDRESS .00, .16, .32,
+! AND .48.
+! 7 BITS OF ALL ZEROS INDICATES LS
+! DEVICE NOT AVAILABLE.
+! 7 BITS OF ALL ONES INDICATES DISC
+! IS NOT AVAILABLE.
+!
+! AEC MACHINE
+F1AA1   DD(BU,16),(8)044000,(8)043000,0,0     ! READERS
+        (8)DD(BU),460000000000000000000 ! PUNCHES
+        (8)DD(BU),470000000000000000000 ! OPS CNSLS
+        (8)DD(BU),450000000000000000000 ! PRINTERS
+        (8)DD(BU),7777777777777777777   ! DISC
+        (8)DD(BU),403602057010474000000 ! TAPE ADAPTS
+!
+! HARVEST MACHINE
+F1AA2   (8)DD(BU),550000000000000000000 ! READERS
+        (8)DD(BU),540000000000000000000 ! PUNCHES
+        (8)DD(BU),530000000000000000000 ! OPS CNSLS
+        (8)DD(BU),520000000000000000000 ! PRINTERS
+        (8)DD(BU),1777777777777777777777! TRACTOR TAPES
+        (8)DD(BU),403002054010460043300 ! TAPE ADAPTS
+        (8)DD(BU),443002254011460047300 ! TAPE ADAPTS
+!
+! K1 MACHINE
+F1AA3   (8)DD(BU),440000000000000000000 ! READERS
+        (8)DD(BU),460000000000000000000 ! PUNCHES
+        (8)DD(BU),470000000000000000000 ! OPS CNSLS
+        (8)DD(BU),450000000000000000000 ! PRINTERS
+        (8)DD(BU),3777777777777777777   !  DISC
+        (8)DD(BU),403002054010660042300 ! TAPE ADAPTS
+        (8)DD(BU),0                     ! TAPE ADAPTS
+!
+! K2 MACHINE
+F1AA4   (8)DD(BU),440000000000000000000 ! READERS
+        (8)DD(BU),460000000000000000000 ! PUNCHES
+        (8)DD(BU),470000000000000000000 ! OPS CNSLS
+        (8)DD(BU),450000000000000000000 ! PRINTERS
+        (8)DD(BU),40000400003000        ! DISC
+        (8)DD(BU),403002054010660042300 ! TAPE ADAPTS
+        (8)DD(BU),0                     ! TAPE ADAPTS
+! ---- PDF p.36
+!
+! K3-K5 MACHINES
+F1AA5   (8)DD(BU),440000000000000000000 ! READERS
+        (8)DD(BU),460000000000000000000 ! PUNCHES
+        (8)DD(BU),470000000000000000000 ! OPS CNSLS
+        (8)DD(BU),450000000000000000000 ! PRINTERS
+        (8)DD(BU),40000400003000        ! DISC
+        (8)DD(BU),403002054010660042300 ! TAPE ADAPTS
+        (8)DD(BU),0                     ! TAPE ADAPTS
+!
+F1AI1   (IQSZ)DD(BU,8,8),DCP RESTARTING, CHANGE OF CONTROL REQUESTED.Z
+F1AI6   (IQSZ)DD(BU,8,8), AEC Z
+F1AI7   (IQSZ)DD(BU,8,8), HARVEST Z
+F1AI8   (IQSZ)DD(BU,8,8), K  Z
+F1AI9   (IQSZ)DD(BU,8,8),MACHINEZ
+F1AI10  (IQSZ)DD(BU,8,8),**CONFLICT IN MODE OF OPERATIONZ
+F1AI12  (IQSZ)DD(BU,8,8),**MULTIPLE METHODS OF SELECTION SPECIFIEDZ
+F1AI14  (IQSZ)DD(BU,8,8),IN 1ST CONTROL HALT SETUP.Z
+F1AI15  (IQSZ)DD(BU,8,8),REVISE 1ST CONTROL HALT SETUP AND CONTINUE.Z
+F1AI16  (IQSZ)DD(BU,8,8),**OUTPUT MEDIA CONFLICT, ONLY ONE OF BITSZ
+        (IQSZ)DD(BU,8,8),2, 3, + 4 SHOULD BE SET.Z
+F1AI17  (IQSZ)DD(BU,8,8),REVISE 3RD CONTROL HALT SETUP AND CONTINUE.Z
+!
+F1AC4   XW,F1AI6,5,F1AC7,4
+F1AC5   XW,F1AI7,9,F1AC7,4
+F1AC6   XW,F1AI8,4,F1AC7,4
+F1AC7   XW,F1AI9,7,F1CB,4
+F1AC11  XW,F1AI14,26,F1AC12
+F1AC12  XW,F1AI15,43,0
+F1AC13  XW,F1AI17,43,0
+F1NORD  CM1111(BU,1),EPCW+.30           ! SET BIT TO BYPASS CLR MEM
+        B,F1A1+2.                       ! BR-GO THROUGH CTL HLTS
+! ---- PDF p.37
+! ENTRY TO READ IN DIAGNOSTIC PROGRAM
+! CLEAR MEMORY ABOVE DCP
+! DETERMINE MODE OF SELECTION
+        B,$+1.32
+F1B     BB,ECTL3+.04,F1A5A-1.0          ! GO TO SS HALT IF SS SELECTION
+        BZBZ,ECTL3+.18,$+2.0            ! IS CTL TO BE XFERRED TO OPS CNSL
+        BBZ,ECTL2+.62,$+1.0             ! YES
+        SIC,31.0
+        B,G1K                           ! CHECK CHANGE OF CONTROL OPTION
+        BBZ,EPCW+.30,F1C                ! BR-BYPASS READING PROGRAM
+        LV,$X1,EQMEM                    ! CLEAR DP AREA
+        V-I,$X1,EDCP1+(8)14000.0
+        LC,$X1,$X1
+        LVI,$X1,EDCP1+(8)14000.0
+        Z,EDCP1+(8)14000.0
+        T,$X1,0.0($X1),1.0($X1)
+        SIC,G1J1
+        B,G1J                           ! READ SWITCHES
+        BB,ESSS+.49,F1A1                ! CHECK FOR RESTART OF DCP
+        L(BU,3,3),ECTL2+.09
+        BRZ,F1B2                        ! BRANCH IF HD TAPE
+!
+! LOAD FROM CARDS
+        BB,ECTL2+.10,F1B1               ! SINGLE STEP PUNNOR
+        SIC,F1B1A3
+        B,F1B1A2                        ! IPL SINGLE STEP
+        RD(SEOP),0($X9),F1BH5
+        CCW,0($X9),F1BA
+        BB,F1BA+.24,$-1.0
+        LC,$X1,(8)17777.0
+        SC,$X1,EDPLOC
+        REL(SEOP),0($X9)
+        CCW,0($X9),F1BA
+        BB,F1BA+.24,$-1.0
+        BZB,F1BA+.18,F1C
+        LX,$X1,(8)17777.0
+        SC,$X1,$X2
+        V+,$X2,$X1
+        SV,$X2,F1BD+.32
+        B,F1B1A1                        ! GO READ C CARDS
+! ---- PDF p.38
+!
+! SINGLE STEP FROM CARDS
+!
+F1B1    LI(BU,18),(8)777777
+        ST(BU,18,8),EDPLOC
+        SIC,F1B1A3
+        B,F1B1A2
+        ST(BU,12),F1BC3,12              ! ZERO SEQUENCE NUMBER
+F1B1A1  RD(SEOP),0($X9),F1BB
+        CCW,0($X9),F1BA
+        BB,F1BA+.24,$-1.0
+        SIC,31.0
+        B,F1B1B
+        B,F1B1A1
+!
+F1B1A2  L(BU,7),EQRDR1
+        BRZ,$                           ! READER NOT AVAILABLE, MAKE DECISION
+        Z,$X9
+        ST(BU,7),$X9+.12
+F1B1A   REL(SEOP),0($X9)
+        CCW,0($X9),F1BA
+        BB,F1BA+.24,$-1.0
+        BB,F1BA+.18,F1B1A3              ! BR-UNIT RDY
+        CCW,0($X9),F1BA
+        BZB,F1BA+.18,$-1.0              ! BR-UNIT NOT RDY
+        REL(SEOP),0($X9)
+        CCW,0($X9),F1BA
+        BB,F1BA+.24,$-1.
+F1B1A3  $B,0
+!
+! DETERMINE TYPE OF CARD
+F1B1B   TI,16,16.0,FA1
+        L(BU,12,8),F1BI
+        K(BU,12,8),F1BC1
+        BAE,F1B1C                       ! ORIGIN CARD
+!
+        K(BU,12,8),F1BC1+.12
+        BAE,F1B1D                       ! FLOW CARD
+!
+        K(BU,12,8),F1BC1+.24
+        BAE,F1B1E1                      ! BRANCH CARD
+!
+        K(BU,12,8),F1BC1+.36
+        BAE,F1B1F                       ! C CARD
+!
+        K(BU,12,8),F1BC1+.48
+        BAE,F1B1G                       ! P CARD
+!
+        K(BU,12,8),F1BC1+.60
+        BAE,F1B1H                       ! T CARD
+        K(BU,12,8),F1BC1+.72
+        BAE,F1B1R                       ! N CARD, BYPASS
+!
+! ILLEGAL CARD
+        LX,$X1,G2D+12.0
+        SX,$X1,G2D1
+        SIC,31.0
+        B,G2A+.32                       ! HALT
+        B,F1B1R                         ! CONTINUE, BYPASSING CARD
+! ---- PDF p.39
+!
+! ORIGIN CARD + FLOW CARD COMMON RTE
+F1B1C1  M+1(BU,12),F1BC3
+        L(BU,12,8),F1BI+.24
+        K(BU,12,8),F1BC3
+        SIC,F1B1J2
+        BZAE,F1B1J                      ! BRANCH ON SEQUENCE ERROR
+        L(BU,12,8),F1BI+.36
+        BRZ,F1B1C2
+        KI(BU,12,8),(8)7777
+        BAE,F1B1C2                      ! BYPASS CHECKSUMMING
+!
+! CHECKSUM CARD
+        LX,$X2,F1BE
+        L(BU,12,8),F1BI
+        +(BU,12,8),F1BI+.12
+        +(BU,12,8),F1BI+.24
+        +(V+IC)(BU,12,8),.12($X2)
+        BZXCZ,$-1.0
+        +(BU,12,8),$R+.40
+        KF(BU,12,8),F1BI+.36
+        SIC,F1B1J2
+        BZAE,F1B1J1                     ! BRANCH ON CHECKSUM ERROR
+F1B1C2  $B,0
+!
+! ORIGIN CARD ENTRY
+F1B1C   SIC,F1B1C2
+        B,F1B1C1
+        L(BU,24,8),F1BI+.60             ! STORE NEW ORIGIN ADDRESS
+        ST(BU,24,8),F1BD
+        KI(BU,24),(8)1777677
+        BAH,$+3.
+        LX,$X6,G2D+14.
+        SX,$X6,G2D1
+        SIC,$X15
+        B,G2A+.32                       ! GO TO CODED HALT
+        B,$+3.                          ! BR-BYPASS SA TEST
+        KF(BU,24),EDPLOC
+        BAH,$+1.32                      ! BR-HIGHER THAN LOWEST ORGN
+        CM0101(BU,18,8),EDPLOC,6            ! ST FOR STARTING ADDRS
+        L(BU,24,8),F1BI+1.20
+        BZRZ,F1B1M
+!
+        SIC,31.0
+        BRZZ,F1B1N
+F1B1C3  LV,$X14,F1BD
+        KV,$X14,F1BD+.32
+        BXL,$+1.0
+        SV,$X14,F1BD+.32
+        B,F1B1R
+!
+! FLOW CARD
+!
+F1B1D   SIC,F1B1C2
+        B,F1B1C1
+        LV,$X6,F1BD
+        LI(BU,18,8),800,18
+        +I(BU,24,8),F1BI+.52,40
+        LX,$X7,$R
+        SIC,31.0
+        B,F1B1N1
+        B,F1B1C3
+! ---- PDF p.40
+! BRANCH CARD
+!
+F1B1E1  LI(BU,8),(8)377
+        KF(BU,8,8),EDPLOC+.10
+        BZAE,$+1.32
+        M+1(BU,18,8),EDPLOC
+F1B1E   B,F1C                           ! LOADING COMPLETE, CONTINUE
+!
+!
+! C CARD
+!
+F1B1F   LI(BU,8),(16)31                 ! C IMAGE
+        SIC,F1B1P3+1.0
+        B,F1B1P
+        LVI,$X7,H6CD                    ! IMAGE STORAGE
+        L(BU,4,4),F1BC5+1.0($X6)
+        KI(BU,4,4),(8)17
+        BZAE,F1B1F1                     ! BRANCH IF NOT A PERIOD
+! STORE HALF WORD
+        C0011(BU,24,4),F1BC5+.40($X6)
+        CM0101(BU,18,3),$L+.32
+        +(BU,3,3),F1BC5+1.05($X6),75
+        +(BU,3,3),F1BC5+1.09($X6),72
+        +(BU,8,8),F1BC5+1.16($X6),64
+        ST(BU,32,8),0($X10),64
+        ST(V+I)(BU,32),.32($X7),64      ! STORE FOR PRINT
+        V+I,$X10,.32
+        CB+,$X6,F1B1F+2.32
+        B,$+1.0
+!
+F1B1F1  V+I,$X10,.32
+        KV,$X10,F1BD+.32
+        BXL,$+1.0
+        SV,$X10,F1BD+.32
+        B,F1B1R1                        ! PRINT CARDS
+! ---- PDF p.41
+!
+! P CARD
+!
+F1B1G   LI(BU,8),(16)4B                 ! P IMAGE
+        SIC,F1B1P3+1.0
+        B,F1B1P
+        LVI,$X7,H6CD                    ! IMAGE STORAGE
+        L(BU),0($X10)
+        KFI(BU,4,4),8,36
+        BAE,F1B1G1
+!
+        L(BU,32,8),0($X10),32
+        +(BU,18,8),F1BD+.32,14
+        +I(BU,1,1),1,14
+        ST(BU,24,8),F1BD+.32,8
+        LV,$X11,$R+.32
+        +I(BU,1,1),1,11
+        ST(BU,32,8),0($X10)
+        ST(BU,32,8),0($X11),32
+        V+I,$X11,.32
+        M+1(BU,19,8),F1BD+.32
+        BBZ,F1BC4+.01,$+1.0
+        B,F1B1G2
+!
+F1B1G1  L(BU),0($X10),64
+        +(BU,18,8),F1BD+.32,14
+        +I(BU,1,1),1,14
+        ST(BU,24,8),F1BD+.32,8
+        LV,$X11,$R+.32
+        +I(BU,1,1),1,11
+        +I(BU,3,3),6,42
+        ST(BU),0($X10)
+        ST(BU),0($X11),64
+        V+I,$X11,1.0
+        M+1(BU,18,8),F1BD+.32
+        BB1,F1BC4+.01,$+1.0
+!
+F1B1G2  L(BU,4,4),F1BC5+1.0($X6)
+        KI(BU,4,4),(8)17
+        BZAE,F1B1G3
+        C0011(BU,24,4),F1BC5+.40($X6)
+        CM0101(BU,18,3),$L+.32
+        +(BU,3,3),F1BC5+1.05($X6),75
+        +(BU,3,3),F1BC5+1.09($X6),72
+        +(BU,8,8),F1BC5+1.16($X6),64
+        ST(BU,32,8),0($X11),64
+        ST(V+I)(BU,32),.32($X7),64      ! STORE FOR PRINT
+        M+1(BU,19,8),F1BD+.32
+        V+I,$X11,.32
+        CB+,$X6,F1B1G2
+!
+F1B1G3  BB,F1BC4+.01,$+2.0
+        CBH,$X10,$+.32
+        B,$+1.0
+        CB+,$X10,$+.32
+        SVA,$X10,F1BW
+        L(BU,32,8),F1BW
+        ST(BU,32,8),0($X11)
+        M+1(BU,19,8),F1BD+.32
+        B,F1B1R1                        ! PRINT CARDS
+! ---- PDF p.42
+! T CARD
+!
+F1B1H   BB1,F1BC4,$+1.0
+        B,F1B1R
+!
+! SEQUENCE ERROR
+F1B1J   TI,1,G2D+11.0,G2D1
+        ST(BU,12,8),F1BC3
+        BBZ,F1BC4,F1B1J2
+        B,$+2.32
+! CHECKSUM ERROR FROM CARDS OR LD TAPE
+F1B1J1  +(BU,12,8),F1BI+.36,64
+        TI,1,G2D+13.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+F1B1J2  $B,0
+!
+! RESULTS NOT ALL ZERO
+F1B1M   BB,F1BI+.49,F1B1M1
+        B,F1B1M2
+!
+! SKIP AFTER LOADING CARD
+F1B1M1  SIC,31.0
+        B,F1B1N
+        L(BU,24,8),F1BI+1.20
+        M+(BU,24,8),F1BD
+        B,F1B1C3
+!
+! SKIP BEFORE LOADING CARD
+F1B1M2  L(BU,24,8),F1BI+1.20
+        M+(BU,24,8),F1BD
+        SIC,31.0
+        B,F1B1N
+        B,F1B1C3
+!
+! TRANSFER DATA
+F1B1N   Z,$X6
+        LV,$X6,F1BD
+        L(BU,10,8),F1BI+.50,18
+        +I(BU,24,8),F1BI+1.52,40
+        LX,$X7,$R
+        KCI,$X7,64                      ! BIT COUNT
+        BXL,F1B1N2
+!
+F1B1N1  L(BU),0($X7)
+        ST(BU),0($X6)
+        V+I,$X6,1.0
+        C-I,$X7,64
+        V+I,$X7,1.0
+        BXCZ,F1B1N3
+        KCI,$X7,64
+        BZXL,F1B1N1
+! ---- PDF p.43
+!
+! STORE ANY PARTS OF WORDS
+F1B1N2  L(BU,6,6),$X7+.40
+        ST(BU,6,6),$+2.35
+        ST(BU,6,6),$+2.35
+        L(BU),0($X7)
+        ST(BU),0($X6)
+! UPDATE F1BD
+F1B1N3  L(BU,6,6),$X7+.40
+        +(BU,24,8),$X6
+        ST(BU,24,8),F1BD
+        B,0($X15)
+!
+!
+!
+! HOLLERITH CARD DECODING
+F1B1P   CM0101(BU,8),F1BI19
+        LX,$X3,F1BF
+        LX,$X5,F1BF+2.0
+        LX,$X6,F1BF+3.0
+F1B1P1  LX,$X4,F1BF+1.0
+        L(V+IC)(BU,12,8),.12($X3)
+        K(V+IC)(BU,12,8),.12($X4)
+        BAE,F1B1P2
+        BZXCZ,F1B1P1+1.32
+        LX,$X8,G2D+12.0
+        SX,$X8,G2D1
+        SIC,31.0
+        B,G2A+.32
+F1B1P2  L(BU,12,8),3.24($X4)
+        ST(V+IC)(BU,4,4),.04($X5)
+        BZXCZ,F1B1P1
+!
+        C0011(BU,24,4),F1BC5
+        CM0101(BU,18,3),$L
+        +(BU,1,1),F1BC5+.29,109
+        KI(BU,24),(8)1777677
+        BAH,F1B1P3
+        SIC,31.0
+        B,G2A                           ! C OR P CARD ADDR TOO LOW
+        B,F1B1R                         ! BYPASS CARD
+F1B1P3  LX,$X10,$L
+        SVA,$X10,H6B2                   ! SAVE ADDR
+        $B,0
+!
+! CARD COMPLETE,RETURN FOR NEXT
+F1B1RY  SIC,H6B1
+! (THE NEXT ROW LACKS THE COMMENT SIGN: "B,H6B  CONVERT ADDR".  IBM'S ASSEMBLER
+! TOOK THE SYMBOL FOR H6BCON, UNDEFINED, AND GAVE IT 16505)
+        B,H6BCON                        ! CONVERT ADDR
+        ST(BU),F1BI19+.08               ! STORE
+        SIC,$X15
+        B,H6C                           ! ENCODE STORED HALF WORDS
+        Z,$R                            ! COMPUTE CHARACTER COUNT
+        +I(BU,24),15
+        V-I,$X6,1.
+        BZXVZ,$-1.32
+        ST(BU,6),F1BF3.40               ! TO CONTROL WORD COUNT
+        CNOP
+        SIC,$X15
+        B,H1A1A2                        ! PRIN
+        XW,F1BI19,11,F1BF3,4
+        B,F1B1R
+F1B1R1  NOP                             ! INSERT BR TO F1B1RY TO PRINT C CARDS
+F1B1R   TI,16,FA1,16.0
+        B,0.0($X15)
+! ---- PDF p.44
+!
+F1BA    XW,0,0,0                        ! CCW REG
+F1BB    CW,F1BI,15,F1BB                 ! CW
+F1BC1   (8)DD(BU,12),7,5,15,4100,2004,1100,2020
+F1BC3   (8)DD(BU,12),0                  ! SEQUENCE COUNT
+F1BC4   DD(BU,8),0                      ! SEQUENCE TO BE CHANGED/P FULL WD/CORRECT
+! PG
+F1BC5   DR(BU,4,4),(70)
+F1BD    VF,0
+        VF,0                            ! ORIGIN ADDRESS/MODIFIED ADDRESS
+F1BE    XW,F1BI+.48,68,F1BE
+F1BF    XW,F1BI+.12,70,F1BF
+        XW,F1BT,19,F1BF+1.0
+        XW,F1BC5,70,F1BF+2.0
+        XW,0,4,F1BF+3.0
+F1BF3   XW,H6CI+.40
+F1BG1   XW,F1BI3,21,0
+F1BG2   XW,F1PGID,3,F1BG3,4
+F1BG3   XW,F1BI8A,82,0
+F1BG4   XW,F1BI9A,32,0
+F1BH    XW,0,0,0                        ! CW FOR READ
+F1BH1   CW,(8)20000.0,(8)40000,0
+! (F1BH2 AND F1BH3 ARE USED ON PDF P.47; THESE TWO NAMES HAVE A "1" TOO MANY, SO IBM'S
+! ASSEMBLER HAD THEM UNDEFINED AND GAVE THEM 16502 AND 16503)
+F1B1H2  CW,(8)104000.,(8)14000
+F1B1H3  CW,(8)120000.,(8)40000
+F1BH4   CW,(8)4000.0,(8)14000,0
+F1BH5   CW(CCR),(8)17777.0,1,(8)17777
+! ---- PDF p.45
+!
+F1BI    DR(BU),(15)
+F1BI1   (IQSZ)DD(BU,8,8),**PROGRAM IDENTITY ENTERED AT SS HALT NOT Z
+        (IQSZ)DD(BU,8,8),ON MASTER TAPE.Z
+F1BI2   (IQSZ)DD(BU,8,8),**NO PROGRAM IDENTITY ENTERED AT SS HALT.Z
+F1BI3   (IQSZ)DD(BU,8,8),RETURNING TO SS HALT.Z
+F1BI4   (IQSZ)DD(BU,8,8),END OF SEQUENTIAL RUN OF PROGRAMS ON MASTER Z
+! (HERE AND AT 6051.20 AND 6056.70 THE CARD IS FULL AND NO Z IS PRINTED)
+        (IQSZ)DD(BU,8,8),TAPE. RESTARTING SEQUENTIAL RUN IF CHANGE OF Z
+        (IQSZ)DD(BU,8,8),CONTROL NOT SELECTED.Z
+F1BI5   (IQSZ)DD(BU,8,8), UA2 BA2Z
+F1BI6   (IQSZ)DD(BU,8,8),**DCP HAD CHECKSUM ERROR ON THREE READ IN Z
+        (IQSZ)DD(BU,8,8),ATTEMPTS. CONTINUE WILL OPERATE PROGRAM Z
+        (IQSZ)DD(BU,8,8),AS IS.Z
+F1BI7   (IQSZ)DD(BU,8,8),END OF SCHEDULED RUN OF PROGRAMS ON MASTER Z
+        (IQSZ)DD(BU,8,8),TAPE. RESTARTING SCHEDULED RUN IF CHANGE OF Z
+        (IQSZ)DD(BU,8,8),CONTROL NOT SELECTED.Z
+F1BI8   (IQSZ)DD(BU,8,8),**PGMZ
+F1BI8A  (IQSZ)DD(BU,8,8),FAILED TO CHECKSUM ON THREE READ IN Z
+        (IQSZ)DD(BU,8,8),ATTEMPTS. CONTINUE WILL OPERATE PROGRAM Z
+        (IQSZ)DD(BU,8,8),AS IS.Z
+F1BI9   (IQSZ)DD(BU,8,8),**MASTER TAPE OUT OF SYNC AT PGM    .Z
+F1BI9A  (IQSZ)DD(BU,8,8),DCP MAKING AUTOMATIC CORRECTION.Z
+F1BI10  (IQSZ)DD(BU,8,8),**A TAPE OR MEMORY PROBLEM SEEMS TO EXIST.Z
+        (IQSZ)DD(BU,8,8), ABOVE PROGRAM DOES NOT APPEAR IN IDENTITY Z
+        (IQSZ)DD(BU,8,8),TABLE. CONTINUE WILL OPERATE PGM IN MEMORY.Z
+F1BI11  (IQSZ)DD(BU,8,8),**OPERATOR SELECTED SCHEDULE MODE BUT Z
+        (IQSZ)DD(BU,8,8),FAILED TO ENTER A SCHEDULE. ENTER SCHEDULE Z
+        (IQSZ)DD(BU,8,8),CARDS OR CHANGE CONTROL AND CONTINUE.Z
+F1BI12  (IQSZ)DD(BU,8,8),**        NOT ON MASTER TAPE.Z
+F1BI13  (IQSZ)DD(BU,8,8),**OPERATOR GOOFED, NO Z
+F1BI14  (IQSZ)DD(BU,8,8),TERMINATION CARD.Z
+F1BI15  (IQSZ)DD(BU,8,8),**ENTER SCHEDULE CARDS REQUESTED BUT CARDS Z
+        (IQSZ)DD(BU,8,8),NOT IN READER. CONTINUING USING OLD SCHEDULE.Z
+F1BI16  (IQSZ)DD(BU,8,8),**ILLEGAL CHARACTER ON SCHEDULE CARD SO CARD Z
+        (IQSZ)DD(BU,8,8),IS BEING SKIPPED.Z
+F1BI17  (IQSZ)DD(BU,8,8),**CARDS IN READER NOT SCHEDULE CARDS.Z
+F1BI18  (IQSZ)DD(BU,8,8),THE FOLLOWING SCHEDULE OF PROGRAMS WILL BE Z
+        (IQSZ)DD(BU,8,8),RUN IN MODE SPECIFIED.Z
+F1BI19  DRZ(BU,8),(11)                  ! ENCODED LOCATION
+        CNOP
+F1BJ    B,F1B2A5
+        NOP
+F1BK    XW,0,0,0                        ! SAVE IX 15
+F1BQ1   DD(BU),0
+! (THE TERMINATOR Z IS ALSO A LETTER OF THE TEXT: 34 CHARACTERS WERE ASSEMBLED, AND
+! "9  0 Z", PRINTED AFTER THEM, WAS NOT)
+F1BQ    (IQSZ)DD(BU,8,8),AJ 1BKS2CLT3DMU4ENV5FOW6GPX7HQY8IRZ
+F1BQ2   (8)DD(BU,8),102,200,0,0
+! ---- PDF p.46
+F1BT    (8)DD(BU,12,8),0,1000,400,200,100,40,20,10,4,2,1
+        (8)DD(BU,12,8),4400,4200,4100,4040,4020,4010,4102,4502
+F1BT1   (8)DD(BU,12,8),0,0,1,2,3,4,5,6,7,10,11,12,13,14,15,16,17,17,1
+F1BV1   VF,.12
+        DD(BU,39,8),40
+F1BV2   XW,0,0,0                        ! ID STORE CONTROL
+F1BW    $B,0
+        VF,0
+        DD(BU,7,7),0
+! ---- PDF p.47
+!
+! READ IN DIAGNOSTIC PROGRAM
+! FROM HI DENSITY TAPE
+!
+F1B2    SIC,31.0
+        B,F1B6                          ! SET TAPE
+        TI,1,F1BH1,F1BH                 ! SET UP READ CW
+        LI(BU,18),J3DC1
+        ST(BU,18,8),EDPLOC
+        BB,ECTL2+.08,F1B2C              ! BRANCH IF SS
+        BB,ECTL2.7,F1B7                 ! SCHEDULE MODE
+!
+! SEQUENCIAL
+        LX,$X1,F1SQPO                   ! SEQ POSITION
+! (THE NEXT ROW IS PRINTED TWICE, AT ONE LOCATION, FIRST WITH "ESEQWB")
+        L(BU,24),ESEQTB.8($X1)          ! PROGRAM ID
+        BRZ,F1B2B                       ! REW + POSIT TAPE TO 0
+        ST(BU,24,8),F1PGID
+        KF(BU,24,8),F1BI5+.08
+        BAE,F1B2A2                      ! RUN MEMORY PGM KC BA2
+        V+,$X1,$X1                      ! OBTAIN PGM TAPE POSITION
+        BB1,$X1+.24,$+1.0               ! SET TO MINUS V
+        V+,$X1,F1TAPO                   ! OBTAIN REPOSITIONING DATA
+        BXVZ,$+1.32                     ! NONE NECESSARY
+        SIC,31.0
+        B,F1B3                          ! GO REPOSITION TAPE
+        SIC,31.0
+        B,F1B4                          ! READ IN PROGRAM
+        LX,$X1,F1SQPO
+        V+I,$X1,.32
+        SX,$X1,F1SQPO                   ! UPDATE SEQ TABLE POSITION
+        B,F1C
+!
+!
+! RUN PROGRAM TO CHECK LOWER MEMORY
+F1B2A   V+,$X1,$X1
+        BB1,$X1+.24,$+1.0
+        V+,$X1,F1TAPO
+        BXVZ,$+1.32
+        SIC,31.0
+        B,F1B3                          ! GO REPOSITION TAPE
+        TI,1,F1BH2,F1BH
+        SIC,31.0
+        B,F1B4                          ! READ IN DCP2
+        L(BU,24,8),F1BI5+.40
+        ST(BU,24,8),F1PGID
+        TI,1,F1BH3,F1BH
+        SIC,31.0
+        B,F1B4                          ! READ IN KC BA2
+F1B2A1  $B,0
+!
+! ENTRY FROM SEQ RUN
+F1B2A2  SIC,F1B2A1
+        B,F1B2A
+        LX,$X1,F1SQPO
+        V+I,$X1,1.                      ! STEP SEQ POSIT
+        SX,$X1,F1SQPO
+F1B2A3  TI,4,F1TAPO,F1TAPO+(8)200000.0
+        TI,16,ECTL1,ECTL1+(8)200000.0
+        B,(8)204004.40
+! ---- PDF p.48
+!
+! ENTRY INTO DCP2 ASSEMBLY AT 100000
+F1B2A4  SIC,$X15
+        B,F1A5D                         ! SET UP I/O INSTRUCTIONS
+        LVI,$X1,(8)120000.
+        SV,$X1,EDPLOC
+        L(BU),F1BJ                      ! B,F1B2A5
+        ST(BU),F1B                      ! ENTRY TO READ NXT DP
+        B,F1C
+!
+! ENTRY FROM DCP2 TO RETURN TO DCP1
+F1B2A5  SIC,31.0
+        B,F1B6                          ! SET TAPE
+        LCI,$X2,3
+F1B2A6  REW(SEOP),0($X10)
+        SIC,F1B3C3
+        B,F1B3C                         ! WAIT + RELEASE
+        CTL(SEOP),($X10),(8)76.                 ! BYPASS CALLER
+        SIC,F1B3C3
+        B,F1B3C2                        ! WAIT FOR SEOP
+        RD(SEOP),0($X10),F1BH4
+        CCW,0($X10),F1BA
+        BB,F1BA+.24,$-1.0
+        SPFL(SEOP),($X10)
+        SIC,F1B3C3
+        B,F1B3C                         ! WAIT-REL-WAIT
+        LX,$X1,(8)4002.0
+        CB,$X1,$+.32
+        Z,$L
+        Z,$R
+        +(BU),1.0($X1)
+        CB+,$X1,$-1.0
+        ST(BU),F1BK,64
+        Z,$L
+        +(BU),F1BK
+        KF(BU),(8)4000.                 ! CHECKSUM
+        BAE,F1B2A7
+        CB,$X2,F1B2A6
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,F1BI6,88,0
+        LX,$X1,G2D+14.0
+        SX,$X1,G2D1
+        SIC,31.0
+        B,G2A+.32
+F1B2A7  LCI,$X1,60
+        T,$X1,ESCHTB,(8)4300.0
+        TI,16,ECTL1,(8)4006.0
+        Z,F1TAPO
+        TI,4,F1TAPO,(8)4173.0
+        B,(8)4005.40                    ! B,F1B2A8
+!
+! REENTRY FROM DCP2
+F1B2A8  SIC,$X15
+        B,F1A5D                         ! SET UP I/O INSTRUCTIONS
+        B,F1B
+! ---- PDF p.49
+!
+! SEQUENCIAL RUN COMPLETE
+! RESTART IF CHANGE OF CONTROL NOT REQUESTE
+        CNOP
+F1B2B   SIC,31.0
+        B,H1A1A
+        XW,F1BI4,110,0
+        SIC,G1J1
+        B,G1J
+        BB,ESSS+.49,F1A1                ! BRANCH IF CHANGE OF CONTROL REQUESTED
+        REW(SEOP),0($X10)
+        SIC,F1B3C3
+        B,F1B3C                         ! WAIT + RELEASE
+        SPFL(SEOP),0($X10)              ! REPOSITION TPE TO FIRST DP
+        SIC,F1B3C3
+        B,F1B3C                         ! WAIT AND RELEASE
+        Z,F1TAPO
+        Z,F1SQPO
+        B,F1B
+! ---- PDF p.50
+!
+! SINGLE STEP FROM HI DENSITY TAPE
+!
+F1B2C   L(BU,24,8),ECTL4+.40
+        BRZ,F1B2C2                      ! FAILED TO ENTER IDENTITY
+        ST(BU,24,8),F1PGID
+        Z,$X1                           ! SEARCH PROGRAM TABLE
+        LCI,$X1,120
+F1B2C1  KF(BU,24,8),ESEQTB+.08($X1)
+        BAE,F1B2C3
+        CBH,$X1,F1B2C1
+        CNOP
+        SIC,31.0
+        B,H1A1A                         ! ID NOT IN TABLE
+        XW,F1BI1,57,F1BG1,4
+        B,F1A5
+        CNOP                            ! RETURN TO SS HALT
+!
+F1B2C2  SIC,31.0
+        B,H1A1A                         ! FAILED TO ENTER ID
+        XW,F1BI2,41,F1BG1,4
+        B,F1A5
+!
+! IDENTITY IN TABLE - GO READ IT IN
+F1B2C3  KF(BU,24,8),F1BI5+.40
+        BAE,F1B2C4-.32                  ! BA2 SELECTED
+        KF(BU,24,8),F1BI5+.08
+        BAE,F1B2C4                      ! UA2 SELECTED
+        V+,$X1,$X1                      ! GET PGM LOCATION ON TAPE
+        BB1,$X1+.24,$+1.0               ! SET TO MINUS V
+        V+,$X1,F1TAPO
+        BXVZ,$+1.32
+        SIC,31.0
+        B,F1B3                          ! REPOSITION TAPE
+        SIC,31.0
+        B,F1B4                          ! READ IN DP
+        B,F1C
+!
+        V-I,$X1,.32                     ! BACK OFF 1 SELECTION
+! READ UA2+BA2-MEM PROG
+F1B2C4  L(BU,24,8),F1BI5+.08
+        ST(BU,24,8),F1PGID
+        SIC,F1B2A1
+        B,F1B2A
+        B,F1B2A3
+! ---- PDF p.51
+!
+! SCHEDULE RUN OF DP
+!
+F1B2D   LX,$X1,F1SCPO                   ! SCHEDULE POSITION
+        L(BU,24,8),ESCHTB+.08($X1)
+        BRZ,F1B2D2
+        ST(BU,24,8),F1PGID
+!
+! SET UP SCHEDULED MODE OF OPERATION
+        BZB,ESCHTB+.07($X1),$+2.32      ! NO SCHEDULED MODE
+        +(BU,2,2),ESCHTB+.02($X1),42    ! OBTAIN SCH MODE
+        B,$+1.32
+        +(BU,2,2),ECTL2+.05,42          ! OBTAIN MODE AT INIT SETUP
+        LV,$X2,$R                       ! 0/4/10
+        +(BU,3),F1BQ2($X2),61           ! 2/1/4
+        CM0101(BU,3),ECTL1,61               ! AUTST, MAINT, SURV
+        Z,$X1
+        LCI,$X1,120
+F1B2D1  KF(BU,24,8),ESEQTB+.08($X1)
+        BAE,$+1.32
+        CBH,$X1,F1B2D1
+        B,$                             ! PROGRAM GOOF OR MACHINE MALF
+!
+        M+1(BU,19),F1SCPO               ! STEP SCHED POSIT CTR
+! CHECK IF LOWER MEMORY PGM
+        KF(BU,24),F1BI5.40              ! BA2
+        BAE,F1B2D3-.32                  ! YES
+        KF(BU,24),F1BI5.8               ! UA2
+        BAE,F1B2D3                      ! YES
+        V+,$X1,$X1
+        BB1,$X1+.24,$+1.0
+        V+,$X1,F1TAPO
+        BXVZ,$+1.32
+        SIC,$X15
+        B,F1B3                          ! REPOSIT TAPE
+        SIC,$X15
+        B,F1B4                          ! READ PROGRAM
+        B,F1C
+!
+! SCHEDULED RUN COMPLETE
+! CHECK FOR RESTART
+!
+F1B2D2  BXVZ,F1B7                       ! NO SCHEDULE ENTERED, OPERATOR GOOFED
+! CHECK IF CARDS ARE READY
+        CNOP
+        SIC,$X15
+        B,H1A1A                         ! PRINT
+        XW,F1BI7,108                    ! END SCHED RUN
+        SIC,G1J1
+        B,G1J                           ! READ SWITCHES
+        BB,ESSS+.49,F1A1                ! BRANCH IF CHANGE OF CONTROL REQUESTED
+        Z,F1SCPO
+        B,F1B                           ! GO RESTART SCHEDULE
+! ---- PDF p.52
+!
+! RUN DP TO CHECK LOWER MEMORY
+!
+        V-I,$X1,.32                     ! BACK OFF 1 STEP
+F1B2D3  L(BU,24),F1BI5.8                ! UA2
+        ST(BU,24,8),F1PGID
+        L(BU,24),ESCHTB.40($X1)         ! NEXT SELECTION
+        KF(BU,24),F1BI5.40              ! BA2
+        BZAE,$+1.32
+        M+1(BU,19),F1SCPO               ! STEP OVER
+        SIC,F1B2A1
+        B,F1B2A                         ! READ UA2 + BA2
+        LCI,$X1,60
+        T,$X1,ESCHTB,ESCHTB+(8)14000.0
+        B,F1B2A3
+!
+! ROUTINE TO REPOSITION TAPE
+!
+F1B3    LX,$X2,F1TAPO
+        LC,$X1,$X1
+        BXVGZ,F1B3B                     ! GO TO BACKSPACE
+F1B3A   CTL(SEOP),0($X10),(8)76.                ! SPACE FORWARD
+        CCW,0($X10),F1BA
+        BB,F1BA+.24,$-1.0
+        V+I,$X2,1.0
+        CB,$X1,F1B3A
+F1B3A1  SX,$X2,F1TAPO
+        B,0($X15)                       ! RETURN AFTER REPOSITIONING
+!
+! BACKSPACE BY RECORD
+F1B3B   CTL(SEOP),0($X10),(8)176.
+        CCW,0($X10),F1BA
+        BB,F1BA+.24,$-1.0
+        V-I,$X2,1.0
+        CB,$X1,F1B3B
+        B,F1B3A1
+! ROUTINE TO RELEASE TAPE
+! + WAIT FOR SEOP
+F1B3C   CCW,($X10),F1B3C4               ! WAIT + RELEASE ENTRY
+        BB,F1B3C4.24,F1B3C              ! SEOP
+        BZB,F1B3C4.18,F1B3C             ! READY
+F1B3C1  REL(SEOP),($X10)               ! RELEASE + WAIT ENTRY
+F1B3C2  CCW,($X10),F1B3C4               ! WAIT ONLY ENTRY
+        BB,F1B3C4.24,F1B3C2             ! SEOP
+F1B3C3  $B,0                            ! EXIT
+F1B3C4  CW,0
+! ---- PDF p.53
+!
+! READ IN THE SELECTED PROGRAM
+!
+F1B4    LCI,$X2,3
+        SV,$X15,F1BK
+        LV,$X3,F1BH
+        LI(BU,24),(8)15247517           ! IQS CODE ERR
+        ST(BU,24),1.40($X3)             ! TO READ IN AREA
+        RD(SEOP),0($X10),F1BH
+        CCW,0($X10),F1BA
+        BB,F1BA+.24,$-1.0
+        L(BU,24,8),1.40($X3)
+        KF(BU,24,8),F1PGID
+        BZAE,F1B5                       ! TAPE OUT OF SYNC, GO CORRECT
+        LX,$X1,2.0($X3)
+        CB+,$X1,$+.32
+        Z,$L
+        Z,$R
+        +(BU),0($X1)
+        CB+,$X1,$-1.0
+        +(BU),$L
+        KF(BU),0($X3)
+        BAE,F1B4A
+        CB,$X2,F1B4B                    ! BAD CKSM--TRY 3 TIMES
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,F1BI8,5,F1BG2,4
+        LX,$X1,G2D+14.0
+        SX,$X1,G2D1
+        SIC,31.0
+        B,G2A+.32
+F1B4A   LX,$X1,F1TAPO                   ! UPDATE TAPE POSITION
+        V+I,$X1,1.0
+        SX,$X1,F1TAPO
+        LV,$X15,F1BK
+        B,0($X15)                       ! RETURN
+!
+! BAD CHECKSUM, TRY AGAIN
+F1B4B   CTL(SEOP),0($X10),(8)176.
+        CCW,0($X10),F1BA
+        BB,F1BA+.24,$-1.0
+        B,F1B4+1.0
+! ---- PDF p.54
+!
+! MASTER TAPE OUT OF SYNC
+!
+F1B5    ST(BU,24,8),F1BI9A-.32
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,F1BI9,37,F1BG4,4
+        Z,$X1                           ! FIND ID POSIT IN PROG TBL
+        LCI,$X1,120
+        KF(BU,24,8),ESEQTB+.08($X1)
+        BAE,F1B5A                       ! PGM IDENTITY FOUND, COMPUTE NEW TAPE PO
+        CBH,$X1,$-1.32
+        CNOP
+        KF(BU,24,8),EDCP2+.40
+        BAE,F1B5B                       ! BR-DCP IS WHAT WE GOT
+        KFI(BU,24),(8)15247517
+        BAE,F1B5B                       ! BR--UK ON READ FIRST WORD-ASSUME
+! IT WAS DCP CALLER WE READ
+        SIC,31.0
+        B,H1A1A                         ! TAPE OR MEMORY PROBLEM EXISTS
+        XW,F1BI10,128,0
+        B,F1B5B                         ! REPOSIT TAPE
+!
+! COMPUTE NEW TAPE POSITION
+! A READ IN REQUESTED PROGRAM
+F1B5A   V+,$X1,$X1                      ! COMPUTE POSITION OF PGM IN MEMORY
+        V+I,$X1,1.0                     ! ADD ONE FOR PRESENT TAPE POSITION
+        SV,$X1,F1TAPO
+        B,F1B-.32                       ! RETURN TO DETERMINE METHOD OF SELECTION
+!
+! SPACE FORWARD ONE FILE
+F1B5B   SIC,31.0
+        B,F1B6
+        REW(SEOP),0($X10)               ! START OVER
+        SIC,F1B3C3
+        B,F1B3C                         ! WAIT + RELEASE
+        SPFL(SEOP),0($X10)
+        SIC,F1B3C3
+        B,F1B3C                         ! WAIT + RELEASE
+        Z,F1TAPO
+        B,F1B-.32
+!
+! LOCATE,RELEASE,SET ECC,HI DENS
+!
+F1B6    L(BU,7,7),ETAPCM,45
+        LX,$X10,$R
+        L(BU,3,3),ETAPDM
+        ST(BU,3,3),$+1.47
+        LOC(SEOP),0($X10),0
+        CCW,0($X10),F1BA
+        BB,F1BA+.24,$-1.0
+        REL(SEOP),0($X10)
+        CCW,0($X10),F1BA
+        BB,F1BA+.24,$-1.0
+        CTL(SEOP),0($X10),(8)36.
+        CCW,0($X10),F1BA
+        BB,F1BA+.24,$-1.0
+        CTL(SEOP),0($X10),(8)57.
+        CCW,0($X10),F1BA
+        BB,F1BA+.24,$-1.0
+        B,0($X15)
+! ---- PDF p.55
+!
+! READ IN SCHEDULE CARDS
+F1B7    BB1,ECTL3+.05,$+1.0             ! SET 1ST CARD BIT
+        L(BU,7,7),EQRDR1,45
+        LX,$X11,$R
+        REL(SEOP),0($X11)
+        CCW,0($X11),F1BA
+        BB,F1BA+.24,$-1.0
+        BUNRJZ,$+.32
+F1B7A   RD(SEOP),0($X11),F1BB
+        BUNRJZ,F1B7C                    ! OUT OF MATERIAL
+        CCW,0($X11),F1BA
+        BB,F1BA+.24,$-1.0
+!
+        SIC,F1B7E7
+        B,F1B7E6                        ! CONVERT IMAGE
+        B,F1B7L
+! CONVERT IMAGE
+F1B7E6  Z,F1BQ1
+        Z,$X1
+        LCI,$X1,8
+        Z,$X4
+F1B7E   L(BU,12,8),F1BI+7.32($X1)
+        BRZ,F1B7E5
+        Z,$X2
+        Z,$X3
+        LCI,$X2,3
+F1B7E1  BBZ,$R+.52($X2),F1B7E2
+        V+,$X2,H1V+1.0
+        V+,$X3,H1V+4.0
+        CB,$X2,F1B7E1
+F1B7E2  Z,$X2
+        LCI,$X2,9
+F1B7E3  BBZ,$R+.55($X2),F1B7E4
+        V+,$X2,H1V+1.0
+        V+I,$X3,.32
+        CB,$X2,F1B7E3
+F1B7E4  KF(BU,12,8),0.0
+        BZAE,F1B7F
+        L(BU,8,8),F1BQ($X3)
+        ST(BU,8,8),F1BQ1($X4)
+F1B7E5  V+,$X1,F1BV1
+        V+,$X4,H1V+4.0
+        CB,$X1,F1B7E
+F1B7E7  B,$
+!
+!
+! CHECK IDENTITY AND STORE
+F1B7L   L(BU),F1BQ1
+        BRZ,F1B7A                       ! BLANK CARD, READ IN NEXT
+        KF(BU,32,8),F1BI14,32
+        BAE,F1B7G                       ! TERM CARD
+! ---- PDF p.56
+        Z,$X1
+        LCI,$X1,120
+        KF(BU,24,8),ESEQTB+.08($X1),16
+        BAE,F1B7J
+        CBH,$X1,$-1.32
+        CNOP
+        ST(BU,56,8),F1BI12+.16,8
+        SIC,31.0
+        B,H1A1A                         ! ID NOT IN TABLE
+        XW,F1BI12,29,0
+        B,F1B7A                         ! BYPASS
+F1B7J   BZBZ,ECTL3+.05,F1B7B
+        LCI,$X1,59                      ! CLEAR SCHEDULE TABLE
+        Z,ESCHTB
+        T,$X1,ESCHTB,ESCHTB+1.0
+        Z,F1BV2
+F1B7B   LX,$X1,F1BV2                    ! GET TABLE POSITION
+        ST(BU,24,8),ESCHTB+.08($X1),16
+        ST(BU,8,8),ESCHTB($X1)
+        V+I,$X1,.32
+        SX,$X1,F1BV2
+        KVI,$X1,60.0
+        BXL,F1B7A                       ! MORE TABLE AREA AVAILABLE
+        SIC,31.0
+        B,G2A                           ! TABLE FULL
+        B,F1B7H
+!
+! OUT OF MATERIAL, WHY
+F1B7C   BB,ECTL3+.05,F1B7D
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,F1BI13,39,0
+        B,F1B7H
+F1B7D   L(BU),ESCHTB
+        BRZ,F1B7K
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,F1BI15,88,0
+        B,F1B7I
+!
+!
+! FOUND ILLEGAL CHARACTER
+! DETERMINE COURSE OF ACTION
+F1B7F   BB,ECTL3+.05,F1B7F1
+        CNOP
+        SIC,31.0
+        B,H1A1A                         ! NOT FIRST CARD
+        XW,F1BI16,62,0
+        B,F1B7A
+        NOP
+        CNOP
+F1B7F1  SIC,31.0
+        B,H1A1A                         ! FIRST CARD
+        XW,F1BI17,37,0
+        B,F1B7D                         ! IS OPERATOR DECISION REQUIRED
+! ---- PDF p.57
+!
+! LAST CARD A TERM CARD, PRINT SCHEDULE
+F1B7G   L(BU),ESCHTB
+        BRZ,F1B7K                       ! NO SCHEDULE, OPERATOR DECISION
+F1B7H   Z,G4AC
+        LCI,$X1,120
+        T,$X1,G4AC,G4AC+1.0
+        Z,$X1
+        Z,$X2
+        LCI,$X2,60
+F1B7H1  L(BU,32,8),ESCHTB($X2)
+        BRZ,F1B7H2                      ! IMAGE COMPLETE
+        ST(BU,24,8),G4AC($X1)
+        ST(BU,8,8),G4AC+.32($X1),24
+        V+I,$X1,.32
+        CBH,$X2,F1B7H1
+F1B7H2  V+,$X1,$X1
+        V+,$X1,$X1
+        V+,$X1,$X1
+        LC,$X1,$X1
+        LVI,$X1,G4AC
+        SX,$X1,F1B7H3
+        CNOP
+        SIC,$X15
+        B,H1A1A                         ! PRINT-SCHED FOLLOWS
+        XW,F1BI18,65,0
+        SIC,31.0
+        B,H1A1A
+F1B7H3  XW,0,0,0
+        Z,F1SCPO
+        Z,G4AC
+        LCI,$X1,120
+        T,$X1,G4AC,G4AC+1.0
+F1B7I   B,F1B2D
+!
+        CNOP
+F1B7K   SIC,$X15
+        B,H1A1A                         ! PRINT-NO SCHED ENTERD
+        XW,F1BI11,118,0
+        TI,1,G2D+8.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+        BB,ESSS+.49,F1A1
+        BB,ESSS+.53,F1B7
+        B,F1B7K                         ! FAILED TO MAKE DECISION
+! ---- PDF p.58
+! PROGRAM IN, SET UP FOR OPERATION
+!
+F1C     Z,F4AD                          ! CLR PASS COUNTER
+        SIC,F4A5
+        B,F4A3                          ! GO DISPLAY PASS CNTR
+        LX,$X1,F1CA
+        T,$X1,F6T,0($X1)
+        SV,$X1,2.0                      ! SET INTERRUPT ADDRESS REGISTER
+!
+! SET UP MASK REGISTER
+        LV,$X1,EDPLOC
+        L(BU),ADD($X1)
+        ST(BU),12.0
+!
+        LI(BU,7,7),100
+        ST(BU,7,7),EXLUP
+        CNOP
+        BZB,ADA+.46($X1),$+5.0          ! IS THIS THE OPS CNSL PGM
+        BB1,ECTL2+.62,$+4.0             ! YES, IS OPS CNSL CTL AREA
+        BB1,ECTL3+.18,$+1.0             ! YES, XFER CTL TO MAINT CNSL
+        SIC,31.0
+        B,H1A1A
+        XW,F1CI4,(.48)F1CJ-F1CI4,0
+!
+! PRINT PROGRAM HEADING
+        BB,ECTL2+.38,$+3.0
+        TI,1,F1CB4,H1AH
+        SIC,H1C2A
+        B,H1C2
+        LX,$X2,AIDNTA($X1)
+        SX,$X2,F1C1
+        CNOP
+        BB1,ECTL3+.08,$+1.0
+        SIC,31.0
+        B,H1A1A2
+F1C1    XW,0,0,0
+!
+! SET UP DCP CONTROLS FOR PRINT
+        LX,$X1,F1CB1
+        LVI,$X1,F1CI1
+        BB,ECTL1,F1C2
+        V+I,$X1,.32
+        BB,ECTL1+.01,F1C2
+        V+I,$X1,.32
+F1C2    SX,$X1,F1CB1
+        LX,$X1,F1CB2
+        LVI,$X1,F1CI2
+        Z,$X2
+        LCI,$X2,5
+        BB,ECTL2+.07($X2),F1C3
+        V+I,$X1,.32
+        V+,$X2,H1V+1.0
+        CB,$X2,$-2.0
+F1C3    SX,$X1,F1CB2
+        LX,$X1,F1CB3
+        LVI,$X1,F1CI3
+        BB,ECTL2+.62,$+1.32
+        V+I,$X1,.32
+        SX,$X1,F1CB3
+        BB1,ECTL3+.08,$+1.0
+        CNOP
+        SIC,31.0
+        B,H1A1A2
+! ---- PDF p.59
+F1C4    XW,0,0,0
+!
+        Z,$X1                           ! SET TO CLEAR ALL CHANNELS
+        LCI,$X1,16.
+        BB,ECTL2.61,$+1.32              ! 16 CHAN SYSTEM
+        LCI,$X1,8.
+        REL(SEOP),16.0($X1)               ! LOW SPEED ONLY
+        CBH,$X1,$-1.
+! CLEAR INDICATOR REGISTER
+        SIC,31.0
+        B,G6A
+        SIC,F3A2B
+        B,F3A2A
+        BB1,ECTL3+.17,$+1.0
+!
+! IS A MANUAL INTERVENTION REQUESTED
+        Z,ESMI
+        LV,$X1,EDPLOC
+        LX,$X2,ADB($X1)
+        BXCZ,F1C9+1.0
+        SX,$X2,F1C9
+        CNOP
+        SIC,31.0
+        B,G3A                           ! GO TO MI ROUTINE
+F1C9    XW,0,0,0
+        L(BU,36),$TC
+        ST(BU,36),F1CJ                         ! SAVE CLOCK
+        B,ACE($X1)                      ! GO TO ACTIVATION ROUTINE IN DP
+!
+!
+!
+! ROUTINE TO CLEAR UNDESIRED BITS OF IX 15
+! AND INSURE SIC ON FULL WORD
+!
+F1D     SVA,$X15,$+.32
+        LVI,$X15,0.0
+        BZB,$X15+.18,$+1.32
+        V+I,$X15,.32
+F1D1    $B,0
+!
+!
+! DP DUMPED BY DCP DECISION
+F1E     SIC,F1E3
+        B,F1E2
+        B,F1B
+!
+! DP ABANDONED BY OPERATOR DECISION
+F1E1    SIC,F1E3
+        B,F1E2
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,F1EI,48,0
+        B,F1B
+!
+F1E2    BZB,EBMCON,F1E3
+        TI,1,G2D+7.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+        BBZ,EBMCON,$+1.0
+        LX,$X1,G4AA
+        BXVZ,F1E3
+        L(BU),F1EA
+        LX,$X1,G4AE
+        ST(BU),0($X1)
+! ---- PDF p.60
+        CNOP
+        SIC,31.0
+        B,H1A
+        XW,F1EI1,83,0
+        B,G4AA
+F1E3    $B,0
+!
+! ---- PDF p.61
+! ENTRY AFTER READ IN FROM IPL MODE
+!
+F1F     V-I,$X15,1.32
+        SV,$X15,EDPLOC
+        B,F1C
+!
+!
+        CNOP
+F1EA    B,F1E3
+        NOP
+!
+F1CA    XW,EINT,48,0                    ! TRANSMIT CW
+F1CB    XW,F1CI,14,F1CB1,4
+F1CB1   XW,F1CI1,4,F1CB2,4
+F1CB2   XW,F1CI2,4,F1CB3,4
+F1CB3   XW,F1CI3,4,0
+F1CB4   XW,F1CH,1,0
+F1CH    DD(BU,8),241,0,0,0,0,0,0,0
+F1CI1   (IQSZ)DD(BU,8,8),AUT Z
+        (IQSZ)DD(BU,8,8),MAI Z
+        (IQSZ)DD(BU,8,8),SUR Z
+F1CI2   (IQSZ)DD(BU,8,8), SCHZ
+        (IQSZ)DD(BU,8,8), SSHZ
+        (IQSZ)DD(BU,8,8), SSLZ
+        (IQSZ)DD(BU,8,8), SSCZ
+        (IQSZ)DD(BU,8,8), IPLZ
+        (IQSZ)DD(BU,8,8), SEQZ
+F1CI3   (IQSZ)DD(BU,8,8),  MCZ
+        (IQSZ)DD(BU,8,8),  OCZ
+F1CI    (IQSZ)DD(BU,8,8),  DCP1 MOD 0  Z
+F1CI4   (IQSZ)DD(BU),OPERATOR CONSOLE IS BEING TESTED. DCP Z
+        (IQSZ)DD(BU),TRANSFERRING CONTROL TO MAINTENANCE Z
+        (IQSZ)DD(BU),CONSOLE UNTIL TEST IS COMPLETED.Z
+F1CJ    DD(BU,36),0                     ! CLOCK STORAGE
+F1CJ1   (IQS*)DD(BU,,8),ELAPSED CLOCK STEPPINGS *
+F1CJ2   (IQS*)DD(BU,,8),000000000000*
+F1EI    (IQSZ)DD(BU,8,8),**PROGRAM IS BEING ABANDON BY OPERATOR Z
+        (IQSZ)DD(BU,8,8),DECISION.Z
+F1EI1   (IQSZ)DD(BU,8,8),THE FOLLOWING FAILURE PRINTS WERE OBTAINEDZ
+        (IQSZ)DD(BU,8,8), DURING MC PASSES BEFORE PGM ABANDONMENT.Z
+! ---- PDF p.62
+! CHECKSUM GENERATION ROUTINE
+!
+F2B     SIC,F2C1
+        B,F2C
+        Z,F3DC
+        LCI,$X5,199
+        T,$X5,F3DC,F3DC+1.0
+        LV,$X3,EDPLOC
+        LX,$X2,ACF($X3)
+        LV,$X4,0($X2)
+        SV,$X4,F3DA
+        Z,$X1
+        LR,$X1,$X2                      ! LOAD STARTING ADDRESS
+        SX,$X1,F3DB
+F2B1    SVA,$X2,$+2.0
+        LX,$X3,0.0($X2)
+        SX,$X3,F3DD($X1)
+        SC,$X3,F2B3
+        V-I,$X3,0.0
+        LC,$X2,$X3
+        Z,$L
+        Z,$R
+        +(BU,64,8),0.0($X2)
+        CB+,$X2,$-1.0
+        ST(BU,64,8),F3DC($X1)
+        LV,$X2,F2B3
+        BXVZ,F2B2                       ! CHECK GENERATION COMPLETE
+        V+I,$X1,1.0
+        B,F2B1
+!
+! SET UP FOR PASS ID PRINT
+F2B2    TI,2,F4AA,F4AB
+        Z,F4AD
+        BB1,ECTL3+.10,$+1.0             ! SET BIT FOR PRINT OF PASS IDENT
+        B,F3D3
+!
+! CHECK FOR SAVE OF MUL REG,K2 + ABOVE
+F2C     TI,9,7.0,FA1
+        SVA,$X15,$+.32
+        LVI,$X15,0.0
+        TI,16,16.0,FA1+9.0
+F2C1    $B,0
+!
+! CHECK FOR RESTORE OF MUL R,K2 + ABOVE
+F2D     L(BU,3,3),ECTL2
+        L(BU,20,8),FA1+4.0,44
+        SIC,G6A5
+        B,G6A1
+        TI,9,FA1,7.0
+        TI,16,FA1+9.0,16.0
+F2D1    $B,0
+F2B3    XW,0.0,0,0
+! ---- PDF p.63
+! ENTRY FROM DP TEST BLOCK
+!
+F3A     SIC,F2C1
+        B,F2C
+        BZB,EBMCON,F3A3                 ! BRANCH IF MARGINS OFF
+        LX,$X1,G4AA
+        BXVZ,F3B1                       ! BRANCH IF NO ERROR
+!
+! ERROR INDICATED, GO TO MC OFF HALT
+! CHECK CONTINUITY
+F3A1    KV,$X15,F3DA
+        BXE,F3A1A
+        BZB,$X15+.18,$+2.32
+        V+I,$X15,.32
+        KV,$X15,F3DA
+        BXE,F3A1A
+        LV,$X1,EDPLOC
+        BB,ADA+.25($X1),F3A1A           ! BYPASS BIT SET
+        SIC,F3D1A
+        B,F3D1                          ! GO TO PRINT FAILURE
+F3A1A   TI,1,G2D+7.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+!
+! MARGINS ARE OFF
+        BBZ,EBMCON,$+1.0
+        LX,$X1,G4AA
+        BXVZ,F3A2
+        LX,$X1,G4AE
+        L(BU),F3AA
+        ST(BU),0($X1)
+        B,G4AA
+!
+! CLEAR STORAGE OF REQUESTS
+F3A2    SIC,F3A2B
+        B,F3A2A
+        L(BU),ETINT
+        BRZ,F3A2A-.32
+        CNOP
+        SIC,31.0
+        B,H3A3
+        XW,ETINT,48,0
+        XW,F3AI,39,0
+        B,F3A5
+!
+F3A2A   Z,G4AA
+        LCI,$X1,(8)1312
+        T,$X1,G4AA,G4AA+1.0
+        TI,4,G4AJ,G4AE
+F3A2B   $B,0
+! ---- PDF p.64
+! A RELIABILITY PASS OR
+! UNCONTROLLED MARGINAL PASS
+!
+! CHECK CONTINUITY
+F3A3    KV,$X15,F3DA
+        BXE,F3A4
+        BZB,$X15+.18,$+2.32
+        V+I,$X15,.32
+        KV,$X15,F3DA
+        BXE,F3A4
+        LV,$X1,EDPLOC
+        BB,ADA+.25($X1),F3A4
+        SIC,F3D1A
+        B,F3D1                          ! GO TO PRINT FAILURE
+!
+! CHECK FOR LOOP ON 1ST OR 2ND LEVEL OPTION
+F3A4    SIC,31.0
+        B,G1B
+        B,F3D4-1.
+        NOP                             ! LOOP
+        SIC,31.0
+        B,G1A
+        B,F3D4-1.
+        NOP                             ! LOOP
+!
+! PREPARE TO RETURN TO DP ANALYSIS BLOCK
+F3A5    SIC,F2D1
+        B,F2D
+        LV,$X15,EDPLOC
+        LV,$X15,ACG($X15)
+        KVI,$X15,(8)20000.0
+        BXL,F4A
+        B,0($X15)                       ! RETURN TO ANALYSIS BLOCK
+! ---- PDF p.65
+! ENTRY FROM DP TEST BLOCK WITH
+! SUCCESS
+F3B     SIC,F2C1
+        B,F2C
+        BZB,EBMCON,F3A3                 ! BRANCH IF MARGINS ARE OFF
+! CHECK CONTINUITY
+F3B1    LV,$X15,FA1+24.0
+        M+1(BU),F4AD                    ! STEP BINARY COUNTER FOR DISPLAY
+        KV,$X15,F3DA
+        BXE,F3B1A
+        BZB,$X15+.18,$+2.32
+        V+I,$X15,.32
+        KV,$X15,F3DA
+        BXE,F3B1A
+        LV,$X1,EDPLOC
+        BB,ADA+.25($X1),F3B1A
+        SIC,F3D1A
+        B,F3D1
+        B,F3A1A
+F3B1A   SIC,G1J1
+        B,G1J
+        BB,ESSS+.52,F3A1A               ! TERMINATE MC
+        B,$+1.32
+!
+! PREPARE TO RETURN TO START OF TEST BLOCK
+        BB1,ECTL3+.10,$+1.0             ! SET TO PRINT NEW PASS ID
+F3A6    SIC,F4A5
+        B,F4A3                          ! DISPLAY PASS COUNT
+        LV,$X3,EDPLOC                   ! START LOC OF DIAG PGM
+        LX,$X2,ACF($X3)
+        SC,$X2,F3DA
+        Z,$X1
+        LR,$X1,$X2
+        SX,$X1,F3DB
+        B,F3D3
+!
+!
+!
+! ENTRY FROM DP TEST BLOCK WITH
+! FAILURE
+F3C     SIC,F2C1
+        B,F2C
+        BZB,EBMCON,F3A3                 ! BRANCH IF MC OFF
+        B,F3A1
+! ---- PDF p.66
+! CHECKSUM AND CONTINUITY CHECK ROUTINE
+F3D     SIC,F2C1
+        B,F2C
+        KV,$X15,F3DA                    ! CHECK CONTINUITY
+        BXE,F3D3A                       ! GOOD
+        BZB,$X15+.18,$+2.32
+        V+I,$X15,.32
+        KV,$X15,F3DA
+        BXE,F3D3A
+        LV,$X5,EDPLOC
+        BB,ADA+.25($X5),$+2.0
+        SIC,F3D1A
+        B,F3D1
+        BB,EBMCON,$+5.0
+        SIC,31.0
+        B,G1B                           ! DO WE LOOP 2ND LEVEL
+        B,F3D4-1.
+        NOP                             ! LOOP
+        SIC,31.0
+        B,G1A                           ! DO WE LOOP 1ST LEVEL
+        B,F3D4-1.
+        NOP                             ! LOOP
+        LV,$X15,FA1+24.0
+        LCI,$X15,2                      ! IS CONTIN CHK RECOVERABLE
+        Z,$X6
+        LCI,$X6,100
+        KV,$X15,F3DD($X6)
+        BXE,F3D3B
+        CB+,$X6,$-1.0
+        CBH,$X15,$-2.32                 ! TRY AGAIN HALF LOC HIGHER
+        B,F3D1B                         ! PREPARE TO ABANDON PROGRAM
+!
+F3D3A   BB,EBMCON,F3D3
+        SIC,31.0
+        B,G1B
+        B,F3D4-1.
+        NOP                             ! LOOP
+        SIC,31.0
+        B,G1A                           ! DO WE LOOP 1ST LEVEL
+        B,F3D4-1.
+        NOP                             ! LOOP
+        B,F3D3
+! ---- PDF p.67
+! COMPUTE NEW RETURN POINT
+!
+F3D3B   LX,$X7,F3DD($X6)                ! SET UP F3DB
+        Z,$X3
+        SC,$X7,$X2
+        LR,$X3,$X2
+        V+I,$X6,1.0
+        SV,$X6,$X3
+        SX,$X3,F3DB
+F3D3    LX,$X1,F3DB                     ! CONTINUE
+        SR,$X1,$X2
+        LX,$X3,0.0($X2)
+        L(BU,18,8),$X1+.46
+        ST(BU,18,8),$+1.0
+        V-I,$X3,0.0
+        LC,$X2,$X3
+        Z,$L
+        Z,$R
+        +(BU,64,8),0.0($X2)
+        CB+,$X2,$-1.0
+        KF(BU),F3DC($X1)                ! CHECKSUM COMPARE
+        BZAE,F3D2                       ! GO PRINT CKSM FAILURE
+!
+!
+! PREPARE FOR NEXT CKSM-RETURN TO DP
+F3D5    LX,$X5,F3DB
+        SR,$X5,$X2
+        V+I,$X2,1.0
+        SVA,$X2,F3D4
+        LX,$X2,F3DD($X1)
+        SV,$X2,F3DA
+        SC,$X3,$X5
+        BXCZ,F3D4-1.                    ! LOOP
+        LR,$X1,$X5
+        V+I,$X1,1.0
+        SX,$X1,F3DB
+        SIC,F2D1
+        B,F2D
+F3D4    $B,0.0
+!
+F3DA    XW,0.0,0,0                      ! COMPARE WORD
+F3DB    XW,0.0,0,0                      ! STARTING ADDRESS OF NEXT ROUTINE
+FA1     DR(BU,64,8),(26)
+F3DC    DR(BU,64,8),(100)                 ! TABLE OF CHECKSUMS
+F3DD    DR(BU,64,8),(100)                 ! TABLE OF CKSM BLOCK CWS
+! ---- PDF p.68
+! PRINT OUT CONTINUITY FAILURE
+!
+F3D1    SV,$X15,H6B2
+        SIC,H6B1
+        B,H6B
+        TI,1,H6BI,F3DI
+        LV,$X15,F3DA
+        SV,$X15,H6B2
+        SIC,H6B1
+        B,H6B
+        CNOP
+        SIC,31.0
+        B,H1A1A2
+        XW,F3DI1,61,F3DC1,4
+F3D1A   $B,0
+        CNOP
+!
+F3D1B   SIC,31.0
+        B,G4B
+        B,$+1.0
+        NOP
+        B,$+2.0
+        NOP
+        XW,F3DI3,73,0
+        B,F1E
+!
+!
+!
+! PRINT CKSM FAILURE
+F3D2    SR,$X1,H6B2
+        CNOP
+        SIC,H6B1
+        B,H6B
+        SIC,31.0
+        B,G4B
+        B,$+1
+        NOP
+        B,F3D5
+        NOP
+        XW,F3DI4,68,F3DC4,4
+!
+F3AI    (IQSZ)DD(BU,8,8),INDICATOR REGISTER AFTER MARGINAL PASS.Z
+F3DI    XW,0,0,0
+F3DI1   (IQSZ)DD(BU,8,8),**A CONTINUITY FAILURE OCCURRED. Z
+        (IQSZ)DD(BU,8,8),PROGRAM RETURNED CONTROL AT Z
+F3DI2   (IQSZ)DD(BU,8,8),. SHOULD HAVE BEEN LOCATION Z
+F3DI3   (IQSZ)DD(BU,8,8),**CAN NOT RECOVER FROM CONTINUITY FAILURE.Z
+        (IQSZ)DD(BU,8,8), CONTINUE WILL ABANDON PROGRAM.Z
+F3DI4   (IQSZ)DD(BU,8,8),**A CHECKSUM FAILURE OCCURRED AT CHECKSUMZ
+        (IQSZ)DD(BU,8,8), BLOCK STARTING AT ADDRESS Z
+F3DI5   (IQSZ)DD(BU,8,8),. CONTINUING, USING PROGRAM AS IS.Z
+F3DC1   XW,F3DI,8,F3DC2,4
+F3DC2   XW,F3DI2,28,F3DC3,4
+F3DC3   XW,H6BI,8,0
+F3DC4   XW,H6BI,8,F3DC5,4
+F3DC5   XW,F3DI5,34,0
+! ---- PDF p.69
+! ENTRY FROM DP ANALYSIS BLOCK
+!
+F4A     SIC,F2C1
+        B,F2C
+        BBZ,ECTL3+.10,$+1.0             ! CLEAR ID PRINT
+        BB1,ECTL3,$+1.0                 ! SET 1ST PASS COMPLETED
+        Z,ETINT
+        BB,EBAUTO,F4A2                  ! AUTOTEST MODE
+        BB,ECTL3+.14,F4A1               ! LAST PASS AN MC PASS
+        BB,ECTL3+.16,F4A1+1.0           ! UNCONTROLLED MARGINS IN PROGRESS
+        M+1(BU),F4AD
+        M+1(DU,63,8),F4AB
+        LV,$X15,EDPLOC
+        L(BU,18),ADA+.28($X15)
+        K(BU),F4AD
+        BAH,F3A6-1.0                    ! MORE RELIABILITY PASSES
+        SIC,F3A2B
+        B,F3A2A
+        BZB,ECTL1+.05,F4A1              ! UNCONTROLLED MARGINS NOT REQUESTED
+        BZB1,ECTL3+.16,$+2.32           ! SET UNC MARGINS IN PROGRESS
+        B,$+1.32
+!
+! CHECK FOR MARGINAL PASSES
+F4A1    BZB,ECTL3+.15,F4A2              ! NON MC ONLY
+        SIC,G1J1
+        B,G1J
+        BB,ESSS+.51,F4A2                ! TERMINATE MARGINAL PASSES
+        BZBZ,ECTL3+.14,$+4.0
+        M+1(BU),F4AD
+        M+1(DU,63,8),F4AC
+        BB,ECTL3+.16,F3A6-1.0           ! UNCONTROLLED MARGINS IN PROGRESS
+        TI,1,G2D+6.0,G2D1
+        SIC,31.0
+        B,G2A+.32                       ! GO TO MC ON HALT
+        BB,ESSS+.51,F4A2                ! TERMINATE MARGINAL PASSES
+        BB1,EBMCON,$+1.0
+        BB1,ECTL3+.14,$+1.0
+        B,F3A6-1.0
+! ---- PDF p.70
+!
+! PREPARE FOR A REPEAT FUNCTION
+! RETURN TO DP TERMINATE BLOCK
+F4A2    TI,2,F4AA,F4AB
+        BBZ,ECTL3+.14,$+1.0
+        BBZ,ECTL3+.16,$+1.0             ! CLEAR UNC MARGIN BIT
+        SIC,F2D1
+        B,F2D
+        LV,$X15,EDPLOC
+        LX,$X15,ACH($X15)
+        B,0($X15)
+!
+! ROUTINE TO DISPLAY PASS COUNT
+F4A3    L(BU,18,8),F4AD+.46
+        BB,ECTL2+.62,F4A4
+        ST(BU),G2D1
+        SIC,G2A7
+        B,G2A6X
+        SIC,G2A9
+        B,G2A8
+        B,F4A5
+!
+F4A4    L(BU,18,8),$LB
+        KI(BU,18,8),(8)4000
+        BAH,F4A5
+        L(BU),F4AD
+        ST(BU,18,8),$LB
+F4A5    $B,0
+!
+! ---- PDF p.71
+! ENTRY FROM DP TERMINATE BLOCK
+! ENTRY FOR TERMINATING PROGRAM
+!
+F5A     B,F5A1                          ! BYPASS DURING OPERATIONS
+! C-CARD ENTRY
+        L(BU,36),$TC                           ! COMPUTE TIME ELAPSED
+        -,F1CJ
+        ST(BU,36),F1CJ                         ! STORE FOR PRINT
+        L(BU,64,8),F1CJ2                         ! GET BCD IMAGE
+        $CI0100(BU,24,3),-1,1           ! CLEAR NUMBERS
+        +(BU),$R,64                     ! DOUBLE IMAGE
+        C0111(BU,36,3),F1CJ,1
+        ST(BU),F1CJ2,32
+        ST(BU,32),F1CJ2+1.              ! STORE IN MESSAGE
+        CNOP
+        SIC,$X15
+        B,H1A1A2                        ! PRINT ELPSED TIME
+        XW,F1CJ1,(.48)F1CJ2.96-F1CJ1
+F5A1    SIC,$X15
+        B,H1A1A2                        ! PRINT PROG FINISHED
+        XW,F5CI1,21,0
+        SIC,G1J1
+        B,G1J
+        BB,ESSS+.59,F1C+.32             ! RERUN THIS PROGRAM
+        B,F1B
+!
+!
+!
+! ENTRY FOR REPEAT FUNCTION
+F5B     B,F3A6-1.0
+!
+!
+!
+! ENTRY TO TERMINATE PGM BY DP REQUEST
+!
+F5C     BZB,EBMCON,$+3.0
+        TI,1,G2D+7.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,F5CI,44,0
+        B,F5A                           ! DETERMINE IF LOOPING ON DP IS DESIRED
+F3AA    B,F3A2
+        CNOP
+F4AA    (8)DD(BU,8),140,140,140,140,140,140,140,142! RESET REG
+F4AB    DD(BU),0                        ! DECIMAL REL PASS COUNTER
+F4AC    DD(BU),0                        ! DECIMAL MC PASS COUNTER
+F4AD    DD(BU),0                        ! BINARY PASS COUNTER
+F4AE    DD(BU),0
+F5CI    (IQSZ)DD(BU,8,8),PROGRAM IS BEING ABANDON BY IT OWN DECISION.Z
+F5CI1   (IQSZ)DD(BU),    PROGRAM FINISHED.Z
+! ---- PDF p.72
+! MASTER INTERRUPT TABLE
+        CNOP
+F6T     SIC,F6AT
+        BD,F6A
+        SIC,F6AT+.32
+        BD,F6A
+        SIC,F6AT+1.0
+        BD,F6A
+        SIC,F6AT+1.32
+        BD,F6A
+        NOP
+        NOP                             ! TIME SIGNAL
+        SIC,F6AT+2.32
+        BD,F6A
+        SIC,F6AT+3.0
+        BD,F6A
+        SIC,F6AT+3.32
+        BD,F6A
+        SIC,F6AT+4.0
+        BD,F6A
+        SIC,F6AT+4.32
+        BD,F6A
+        SIC,F6AT+5.0
+        BD,F6A
+        SIC,F6AT+5.32
+        BD,F6A
+        SIC,F6AT+6.0
+        BD,F6A
+        NOP
+        NOP                             ! CHANNEL SIGNAL
+        SIC,F6AT+7.0
+        BD,F6A
+        SIC,F6AT+7.32
+        BD,F6A
+        SIC,F6AT+8.0
+        BD,F6A
+        SIC,F6AT+8.32
+        BD,F6A
+        SIC,F6AT+9.0
+        BD,F6A
+        SIC,F6AT+9.32
+        BD,F6A
+        SIC,F6AT+10.0
+        BD,F6A
+        SIC,F6AT+10.32
+        BD,F6A
+        SIC,F6AT+11.0
+        BD,F6A
+        SIC,F6AT+11.32
+        BD,F6A
+! ---- PDF p.73
+        SIC,F6AT+12.0
+        BD,F6A
+        SIC,F6AT+12.32
+        BD,F6A
+        SIC,F6AT+13.0
+        BD,F6A
+        SIC,F6AT+13.32
+        BD,F6A
+        SIC,F6AT+14.0
+        BD,F6A
+        SIC,F6AT+14.32
+        BD,F6A
+        SIC,F6AT+15.0
+        BD,F6A
+        SIC,F6AT+15.32
+        BD,F6A
+        SIC,F6AT+16.0
+        BD,F6A
+        SIC,F6AT+16.32
+        BD,F6A
+        SIC,F6AT+17.0
+        BD,F6A
+        SIC,F6AT+17.32
+        BD,F6A
+        SIC,F6AT+18.0
+        BD,F6A
+        SIC,F6AT+18.32
+        BD,F6A
+        SIC,F6AT+19.0
+        BD,F6A
+        SIC,F6AT+19.32
+        BD,F6A
+        SIC,F6AT+20.0
+        BD,F6A
+        SIC,F6AT+20.32
+        BD,F6A
+        SIC,F6AT+21.0
+        BD,F6A
+        SIC,F6AT+21.32
+        BD,F6A
+        SIC,F6AT+22.0
+        BD,F6A
+        SIC,F6AT+22.32
+        BD,F6A
+        SIC,F6AT+23.0
+        BD,F6A
+        SIC,F6AT+23.32
+        BD,F6A
+! ---- PDF p.74
+! INTERRUPT ROUTINE
+!
+F6A     TI,9,7.0,F6AB
+        TI,16,16.0,F6AB+9.0
+F6B     LX,$X2,F6BT1
+        L(BU,32),F6AT($X2)
+        BZRZ,F6C
+        CBH,$X2,F6B+.32
+F6B1    LCI,$X2,23
+        Z,F6AT
+        T,$X2,F6AT,F6AT+1.0
+        LV,$X15,F6CTE
+        SVA,$X15,F6C-.32
+        TI,9,F6AB,7.0
+        TI,16.0,F6AB+9.0,16.0
+        BE,$                            ! RETURN
+!
+F6C     L(BU,19),$X2,104
+        LV,$X3,$L                       ! SET IND ETINT
+        BB1,ETINT($X3),$+1.0
+        LV,$X5,F6AT($X2)
+        SV,$X5,F6CTE
+! IF INRT IND 6,7,8, SUB ONE
+        KVI,$X2,6.0
+        BXL,$+2.0
+        KVI,$X2,8.0
+        BXH,$+1.0
+        V-I,$X5,1.0                     ! REJECT INRT--GET CORRECT ADDR
+        SV,$X5,H6B2                     ! STORE SO IT CAN BE CODED
+        L(BU,24),$X2+.01,103
+        LV,$X3,$L                       ! OBTAIN BIT ADDRESS OF IMAGE
+        L(BU,32),F6CTB($X3)
+        CM0101(BU,32,8),F6CT2+1.16          ! SET UP IND IMAGE
+        SIC,H6B1
+        B,H6B
+        L(BU),H6BI
+        CM0101(BU,64,8),F6CT1+2.24
+        Z,$X11
+        LCI,$X11,8
+        L(BU,32),F6AT+3.($X11)
+        BZRZ,F6CX                       ! BR-I/O INTRT--GET CA
+        CBH,$X11,$-1.32
+        B,F6C1                          ! BR-NO I/O INTRT
+F6CX    L(BU,7),$CA
+        SIC,$X15
+        B,H6D                           ! CONVERT TO DECIMAL BCD
+        ST(BU,24),F6CT2A.80             ! INSERT IN IMAGE
+        TI,1,F6CT4B,F6CT4               ! CHANGE CW
+        CNOP
+F6C1    SIC,31.0
+        B,H1A                           ! PRINT IMAGE
+        XW,F6CT1,27,F6CT4
+        TI,1,F6CT4A,F6CT4               ! RESTORE CW
+        B,F6B1
+! ---- PDF p.75
+! CHECK FOR SAVE OF MUL REG,K2 + ABOVE
+F6D     L(BU,3,3),ECTL2
+        B,0($X15)
+!
+! CHECK FOR RESTORE OF MUL R,K2 + ABOVE
+F6E     L(BU,3,3),ECTL2
+        L(BU,20,8),F6AB+4.0,44
+        B,0($X15)
+        CNOP
+F6CTE   DD(BU,64,8),0
+F6A36   DD(BU,64,8),0.0
+F6AB    DR(BU,64,8),(26)
+F6AT    DR(BU,64,8),(24)
+F6BT1   XW,0,48,0
+F6CT1   (IQSZ)DD(BU,8,8),INTERRUPT LOCATION         Z
+F6CT2   (IQSZ)DD(BU,8,8),INDICATOR     Z
+F6CT2A  (IQS*)DD(BU,8,8), CHAN ADDR 00*
+F6CT3   DD(DU),0
+F6CT4   XW,F6CT2,14,0
+F6CT4A  XW,F6CT2,(.48)F6CT2A-F6CT2
+F6CT4B  XW,F6CT2,(.48)F6CT3-F6CT2
+F6CTB   (IQSZ)DD(BU,8,8), MK  IK  IJ  EK  TS Z
+        (IQSZ)DD(BU,8,8), CPU EKJUNRJ CBJEPGKZ
+        (IQSZ)DD(BU,8,8), UK  EE EOP  CS      OP Z
+        (IQSZ)DD(BU,8,8), AD  USA EXE DS  DF Z
+        (IQSQ)DD(BU), IF  LC  PF  ZD  IR Q
+        (IQSZ)DD(BU,8,8), LS  PSHXPFP XPO XPH XPLZ
+        (IQSQ)DD(BU), XPU ZM  RU  TF  UF Q
+        (IQSZ)DD(BU,8,8), VF  BTR DTR PG0 PG1 PG2Z
+        (IQSZ)DD(BU,64,8), PG3 PG4 PG5 PG6Z
+! ---- PDF p.76
+! ENTRIES TO GENERAL SSW CONTROL
+!
+G1A     SIC,G1J1
+        B,G1J                           ! LOOP 1 OPTION
+        BB,ESSS+.56,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1B     SIC,G1J1
+        B,G1J                           ! LOOP 2 OPTION
+        BB,ESSS+.57,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1C     SIC,G1J1
+        B,G1J                           ! LOOP 3 OPTION
+        BB,ESSS+.58,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1D     SIC,G1J1
+        B,G1J                           ! LOOP 4 OPTION
+        BB,ESSS+.59,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1E     SIC,G1J1
+        B,G1J                           ! LOOP ON ERROR
+        BB,ESSS+.60,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1F     SIC,G1J1
+        B,G1J                           ! 100 X LOOP
+        BB,ESSS+.61,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1G     SIC,G1J1
+        B,G1J                           ! ERROR HALT
+        BB,ESSS+.55,$+1.32              ! HALT REQUESTED
+        B,0.0($X15)                     ! NO, RETURN TO PROGRAM
+        TI,1,G2D+9.0,G2D1               ! YES, TRANSMIT ERROR HALT INDICATOR
+        B,G2A+.32                       ! GO TO COMMON HALT ROUTINE
+!
+G1H     SIC,G1J1
+        B,G1J                           ! ROUTINE TO REREAD SSW FROM DP
+        B,0.0($X15)                     ! RETURN
+! ---- PDF p.77
+! GENERAL ROUTINE FOR SSW READ
+!
+G1J     BB,ECTL1,G1J1C                  ! BYPASS IN AUTOTEST UNLESS CHANGE
+! OF CONTROL OR ABANDON CHECK
+        SVA,$X15,$+.32
+        LVI,$X15,0.0
+        TI,2,$L,G1J7
+        BZB,ECTL2+.62,G1J1+.32          ! OPERATE FROM OPS CNSL
+        TI,1,4.0,G1J6
+        L(BU,32,8),G1J6+.32
+        ST(BU,64,8),ESSS
+        TI,2,G1J7,$L
+G1J1    $B,0.0
+        L(BU,36,8),1.28                 ! LOAD TIME CLOCK
+        K(BU,64,8),G1J3
+        BAL,G1J1B
+G1J1A   SX,$X1,G1J8
+        LVI,$X1,19.32
+        REL(SEOP),0($X1)
+        CCW,0($X1),G1J5
+        BB,G1J5+.24,$-1.0
+        W(SEOP),0($X1),G2D6
+        CCW,0($X1),G1J5
+        BB,G1J5+.24,$-1.
+        RD(SEOP),0($X1),G1J2
+        CCW,0($X1),G1J5
+        BB,G1J5+.24,$-1.0
+        +(BU,64,8),G1J4
+        ST(BU,64,8),G1J3
+        LX,$X1,G1J8
+        B,G1J1-3.0
+!
+G1J1B   BB,ECTL3+.03,G1J1A              ! IS TIME CLOCK DISABLED
+        +(BU,64,8),G1J4
+        K(BU,64,8),G1J3
+        BAE,$+1.0
+        B,G1J1-1.0
+        SX,$X1,G1J8
+        LCI,$X1,500
+        CB,$X1,$
+        LX,$X1,G1J8
+        L(BU,36,8),1.28
+        +(BU,64,8),G1J4
+        K(BU,64,8),G1J3
+        BZAE,G1J1-1.0
+        BB1,ECTL3+.03,G1J1A
+        B,G1J1A
+        CNOP
+!
+G1J1C   TI,2,$L,G1J7
+        Z,$R
+        ST(BU,63,8),ESSS
+        B,G1J1-1.0
+! ---- PDF p.78
+!
+G1K     SIC,G1J1
+        B,G1J+1.0                       ! ENTRY TO CHECK CHANGE OF CONTROL
+        BB,ESSS+.49,F1A1                ! RESTART DCP
+        BZB,ECTL1,$+2.32
+        Z,$R
+        ST(BU,63,8),ESSS
+        B,0.0($X15)
+!
+G1L     SIC,G1J1
+        B,G1J                           ! ENTRY TO CHECK PGM ABANDONMENT OPTIO
+        BB,ESSS+.50,F1E1
+        B,0($X15)
+!
+G1J2    XW,G1J6,1,0                     ! READ CW
+G1J3    DD(BU,64,8),0                   ! STORE TIME FOR NEXT READ
+G1J4    (8)DD(BU,64,8),2000             ! CONSTANT FOR ONE SECOND
+G1J5    XW,0.0,0,0                      ! CCW AREA
+G1J6    DD(BU,64,8),0                   ! READ AREA
+G1J7    DD(BU),0                        ! LH ACC
+        DD(BU),0                        ! RH ACC
+G1J8    XW,0.0,0,0                      ! SAVE IX 1
+! ---- PDF p.79
+! COMMON HALT ROUTINE
+!
+G2A     SV,$X15,G2D1                    ! ENTRY FOR COMMON HALT
+        TI,9,7.0,G2D2                   ! ENTRY FOR CODED HALT
+        SVA,$X15,$+.32
+        LVI,$X15,0.0
+        TI,16,16.0,G2D2+9.0
+        SIC,G1J1
+        B,G1J+1.0
+        BB,ECTL2+.41,G2A1B+1.0          ! BR-HLT INSTEAD PRINT
+        LX,$X1,G2D1
+        KVI,$X1,(8)23.                  ! HI DCP HALT
+        BXH,G2A1B+1.0
+        KVI,$X1,10.
+        BXE,G2A1B+1.0                   ! BR-BYPASS TIME DELAY PRINT
+        KVI,$X1,5.
+        BXL,G2A1B+1.                    ! BR-BYPASS CTL HLR PRINTS
+        L(BU,64,8),G2D7-1.($X1)                  ! CONTROL WORD
+        ST(BU,64,8),G2A1B
+        CNOP
+        SIC,$X15
+        B,H1A1A
+G2A1B   XW,0
+        LX,$X0,G2D1
+        BB,ESSS+.63,G2A3
+        BBZ,G2A2+1.62,G2A3+1.0
+        B,G2A3+1.0
+G2A1A   KVI,$X0,1.                      ! IS THIS INITIAL CONTROL HALT
+        BXE,G2A3A                       ! YES-CHECK CONSOLE CHAN SIG
+        B,G2A1                          ! DISPLAY MINT NUMBER
+G2A2    SIC,G1J1
+        B,G1J+1.0
+        BB,ESSS.63,G2A1A                ! OR BZB-WAIT FOR 63 CHANGE
+        CM1111(BU,40),G2D4+1.           ! ST BLNKS IN DISPLAY IMAGE
+        BB,ECTL2+.62,G2A2A              ! OPERATING FROM MAINT CNSL
+        SIC,G2A9
+        B,G2A8
+G2A2A   BZB,ECTL1,$+2.32
+        Z,$R
+        ST(BU,63,8),ESSS
+        L(BU,20,8),G2D2+4.0,44
+        SIC,G6A5
+        B,G6A1
+        TI,9,G2D2,7.0
+        TI,16,G2D2+9.0,16.0
+        B,0.0($X15)
+!
+G2A3    BB1,G2A2+1.62,G2A3+1.0
+        BB,ECTL2+.62,G2A1               ! OPERATING FROM MAINTENANCE CNSL
+        SIC,G2A5X
+        B,G2A4                          ! GO ENCODE HLT IND
+        SIC,G2A9
+        B,G2A8
+        B,G2A1
+!
+G2A3A   CCW,19.32,G1J5                  ! GET CW
+        BZB,G1J5.23,G2A1                ! NO CS-CHK SWITCES
+        BBZ,MNTCTL,$+1.                 ! CONTROL FROM OPS CONSOLE
+        SIC,G1J1
+        B,G1J+1.                        ! READ CONSOLE SWITCHES
+        B,G2A2+2.
+! ---- PDF p.80
+! ROUTINE FOR ENCODING DIGITAL DISPLAY
+! IN OCTAL
+G2A4    Z,$R
+        Z,$X2
+        LX,$X3,G2D3
+G2A5    +(BU,3,3),G2D1($X2),0($X3)
+        V+,$X2,H1V+.32
+        V-I,$X3,2.0
+        CB,$X3,G2A5
+        ST(BU,24),G2D4+1.,-88           ! ST HLT IND IN IMAGE
+        TI,2,G2D2+1.,$L                 ! REST ACC
+G2A5X   B,$
+G2A6X   Z,$X2
+        Z,$R                            ! CLEAR ACC
+        LX,$X3,G2D3+1.0
+G2A6    +(BU,3,3),G2D1+.46($X2),0($X3)
+        V+,$X2,H1V+.32
+        V-I,$X3,2.0
+        CB,$X3,G2A6
+        ST(BU,24),G2D4+1.40             ! ST PASS NO IN IMAGE
+        TI,2,G2D2+1.0,$L                ! RESTORE ACCUMULATOR
+G2A7    $B,0.0
+        CNOP
+!
+!
+! ROUTINE TO WRITE DISPLAY AT OPS CNSL
+G2A8    LVI,$X1,39                      ! SET UP CONSOLE ID
+        REL(SEOP),0($X1)
+        CCW,0($X1),G2D5
+        BB,G2D5+.24,$-1.0
+        W(SEOP),0($X1),G2D6
+        CCW,0($X1),G2D5
+        BB,G2D5+.24,$-1.0
+G2A9    $B,0.0
+        CNOP
+!
+! CHECK FOR SAVE OF MUL REG,K2 + ABOVE
+G2B     L(BU,3,3),ECTL2
+        B,0($X15)
+!
+! CHECK FOR RESTORE OF MUL R,K2 + ABOVE
+G2C     L(BU,3,3),ECTL2
+        B,0($X15)
+! ---- PDF p.81
+! TABLE OF INDEX CW
+G2D     XW,0.0,0,0
+        XW,1.0,0,0
+        XW,2.0,0,0
+        XW,3.0,0,0
+        XW,4.0,0,0
+        XW,5.0,0,0
+        XW,6.0,0,0
+        XW,7.0,0,0
+        XW,8.0,0,0
+        XW,9.0,0,0
+        XW,10.0,0,0
+        XW,11.0,0,0
+        XW,12.0,0,0
+        XW,13.0,0,0
+        XW,14.0,0,0
+        XW,15.0,0,0
+        XW,16.0,0,0
+        XW,17.0,0,0
+        XW,18.0,0,0
+        XW,19.0,0,0
+        XW,20.0,0,0
+        XW,21.0,0,0
+        XW,22.0,0,0
+        XW,23.0,0,0
+        XW,24.0,0,0
+        XW,25.0,0,0
+        XW,26.0,0,0
+        XW,27.0,0,0
+        XW,28.0,0,0
+        XW,29.0,0,0
+        XW,30.0,0,0
+        XW,31.0,0,0
+!
+G2D1    XW,0.0,0,0                      ! STORAGE FOR APPL HALT INDS
+G2D2    DR(BU,64,8),(26)
+G3AA    DR(BU,64,8),(26)
+G2D3    XW,30.0,6,0                     ! IX 3 ENCODING CTL LHW
+        XW,10.0,6,0                     ! IX 3 ENCODING CTL RHW
+G2D4    XW,0.0,0,0                      ! STORAGE LOCATION FOR WRITE IMAGE
+        XW,(.39)-1
+        XW,0.0,0,0                      ! DUMMY LOCATION AT PRESENT
+G2D5    XW,0.0,0,0                      ! CCW AREA
+G2D6    XW,G2D4,3,0                     ! WRITE CW
+G2D7    XW,G2D7A,(.48)G2D7B-G2D7A       ! DCP HALT PRINT CW-S
+        XW,G2D7B,(.48)G2D7C-G2D7B
+        XW,G2D7C,(.48)G2D7D-G2D7C
+        XW,G2D7D,(.48)G2D7F-G2D7D
+        CW,0
+        XW,G2D7F,(.48)G2D7G-G2D7F
+        XW,G2D7G,(.48)G2D7H-G2D7G
+        XW,G2D7H,(.48)G2D7I-G2D7H
+        XW,G2D7I,(.48)G2D7J-G2D7I
+        XW,G2D7J,(.48)G2D7K-G2D7J
+        XW,G2D7K,(.48)G2D7L-G2D7K
+        XW,G2D7L,(.48)G2D7M-G2D7L
+        XW,G2D7M,(.48)G2D7N-G2D7M
+        XW,G2D7N,(.48)G2D7P-G2D7N
+        CW,0
+        XW,G2D7P,(.48)G2D7Q-G2D7P
+        XW,G2D7Q,0,1
+        XW,G2D7R,(.48)G2D7S-G2D7R
+        XW,G2D7S,(.48)G3A-G2D7S
+G2D7A   (IQS*)DD(BU),INITIAL CONTROL HALT*
+! ---- PDF p.82
+G2D7B   (IQS*)DD(BU),CONTROL HALT-2*
+G2D7C   (IQS*)DD(BU),CONTROL HALT-3*
+G2D7D   (IQS*)DD(BU),SINGLE STEP-ENTER PROG ID*
+G2D7F   (IQS*)DD(BU),TURN MC ON*
+G2D7G   (IQS*)DD(BU),TURN MC OFF*
+G2D7H   (IQS*)DD(BU),CORRECT CTL HALT SET UP*
+G2D7I   (IQS*)DD(BU),HALT AFTER PRINT*
+G2D7J   (IQS*)DD(BU),TIME DELAY RAN OUT DURING I/O OPERATION*
+G2D7K   (IQS*)DD(BU),CARD SEQUENCE ERROR*
+G2D7L   (IQS*)DD(BU),ILLEGAL CARD READ*
+G2D7M   (IQS*)DD(BU),CARD CHECKSUM ERROR*
+G2D7N   (IQS*)DD(BU),TAPE CHECKSUM ERROR*
+G2D7P   (IQS*)DD(BU),UTILITY CONTROL HALT*
+G2D7Q   (IQS*)DD(BU),TAPE LOAD*
+G2D7R   (IQSZ)DD(BU),UP  TAPE   LOAD SCH CARDSZ
+G2D7S   (IQSZ)DD(BU),UP  TAPE   READY CARD DECKSZ
+! ---- PDF p.83
+! MANUAL INTERVENTION ROUTINE
+!
+G3A     SIC,G3B1
+        B,G3B
+        BB,ECTL1,G3A3
+        LX,$X2,0.0($X15)
+        BB,ECTL1+.02,$+1.32             ! SURVEILLANCE MODE
+        BXF,G3A3                        ! BRANCH IF NOT ESSENTIAL
+        BB,ECTL2+.42,G3A1               ! SUPPRESS OUTPUT
+        BB,ECTL2+.41,G3A1               ! HALT INSTEAD OF PRINT
+        BXCZ,G3A2                       ! ZERO WC BYPASS PRINTING
+        BBZ,$X2+.25,$+1.0
+        SX,$X2,G3A1-1.32
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,0.0,0,0
+        B,G3A2
+G3A1    LX,$X3,0.0($X15)                ! GET START ADDRESS OF COMMENT
+        Z,$X2
+        LR,$X2,$X3
+G3A2    TI,1,G2D+31.0,G2D1
+        SIC,31.0
+        B,G2A+.32                       ! GO TO HALT ROUTINE
+        L(BU,32,8),G1J6,32
+        ST(BU,64,8),ESMI
+        BBZ,ECTL3+.03,$+1.0             ! RECHECK TIME CLOCK DISABLED
+G3A3    SIC,G3C1
+        B,G3C
+        B,1.0($X15)
+!
+G3B     TI,9,7.0,G3AA
+        SIC,F1D1
+        B,F1D                           ! GO CLEAR UNDESIRED BITS OF IX 15
+        TI,16,16.0,G3AA+9.0
+G3B1    $B,0
+!
+! CHECK FOR RESTORE OF MUL R,K2 + ABOVE
+G3C     L(BU,3,3),ECTL2
+        L(BU,20,8),G3AA+4.0,44
+        SIC,G6A5
+        B,G6A1
+        TI,9,G3AA,7.0
+        TI,16,G3AA+9.0,16.0
+        BZBZ,ECTL3+.12,$+1.32
+        V-I,$15,.32
+G3C1    $B,0
+! ---- PDF p.84
+!
+! ERROR HALT AND LOOP DECISION ROUTINE
+!
+G4      BB,ECTL3+.02,G4A                ! 100 X LOOP IN PROGRESS
+        BB,ESSS+.56,G4A                 ! HAS LEVEL 1 LOOP BEEN SELECTED
+        SVA,$X15,$+.32
+        LVI,$X15,0
+        B,2.0($X15)                     ! NO
+! SUCCESS ENTRY, CHECK FOR 100X LOOP
+!
+G4A     V+I,$X15,1.0
+        SIC,G3B1
+        B,G4A1D
+        BB,ECTL3+.02,G4A1C
+        B,G4A5
+!
+G4A1    M+1(BU),G4AH                    ! STEP ERROR COUNT
+        BZB1,ECTL3+.02,G4A1A            ! BR IF NOT IN PROGRESS
+        LX,$X15,G3AA+24.0               ! GET ADDR OF PRESENT RQST
+        KV,$X15,G4AI                    ! SAVE ONLY HIGHEST RQST
+        BXH,G4A1A+1.0                   ! BR TO SAVE ADDR
+        BXL,$+1.32
+        M+1(BU),G4AG                    ! STEP PASS CNT IF HIGHEST ADDR
+        B,G4A1B
+G4A1A   M+1(BU),G4AG                    ! STEP PASS COUNT
+        SV,$X15,G4AI                    ! SAVE HIGHEST ADDRESS OF PRESENT LOOP
+        LI(BU,24),1
+        K(BU),G4AG                      ! IS THIS FIRST PASS
+        BZAE,$+1.0                      ! NO
+        B,1.0($X14)                     ! YES
+!
+! STORE LAST ERROR IMAGE OVER PREVIOUS
+! IF SAME TYPE PRINT
+G4A1B   TI,4,G4AE,$X3
+        LV,$X1,.32($X3)
+        BXVZ,$+1.32                     ! FIRST IMAGE AFTER ORIGINAL FAILURE
+        KV,$X1,4.32($X14)
+        BZXE,G4A1C-.32
+        SIC,31.0
+        B,3.0($X14)                     ! GO STORE NEW IMAGE
+        TI,4,$X3,G4AF
+        B,$+1.32
+!
+! IS PASS COUNT LESS THAN 100(EXLUP)
+G4A1C   M+1(BU),G4AG
+        L(BU),G4AG
+        KF(BU,7,7),EXLUP
+        BZAL,G4A3
+        B,G4A6
+!
+G4A1D   BZB,$X15+.18,G3B
+        BZB1,ECTL3+.12,G3B
+        B,G3B
+! ---- PDF p.85
+!
+! ROUTINE TO STORE PRINT IMAGE
+G4A2    SX,$X1,$X7                      ! XR1 HAS PRINT CW
+        LV,$X7,$X5
+        L(BU,18,8),$X1+.28,43           ! DOES COUNT FIELD EXCEED CAPACITY
+        LX,$X2,$R
+        V+,$X2,$X5
+        KVI,$X2,G4AD
+        BXL,G4A2A                       ! BR-ENOUGH STOR AVAIL
+        KV,$X5,$X7
+        BZXE,$+1.0
+        LR,$X7,$L                       ! ORIGINAL IMAGE CHANGE
+        LR,$X1,$L                       ! EXCEEDED, INSURE REFILL ZERO
+        BB1,ECTL3+.01,$+1.0             ! SET BYPASS BIT FOR NEXT REQUEST
+        CB,$X1,G4A2+1.0
+!
+! IS THIS ORIGINAL CW
+G4A2A   KV,$X5,$X7
+        BXE,G4A2B+.32                   ! YES
+        SX,$X1,$X2                      ! NO PREPARE FOR CW STORE
+        LV,$X2,$X5
+        L(BU,18,8),$X2+.46
+        BRZ,G4A2B                       ! BR-NO CNT IN NEW CW
+        KVI,$X6,G4AE-1.0
+        BXL,$+2.0                       ! BR-HAVE CW STOR AVAIL
+        LR,$X2,$L                       ! INSURE REFILL ZERO
+        BB1,ECTL3+.01,$+1.0             ! SET BYPASS BIT
+        V+I,$X6,1.0                     ! CHANGE REFILL TO PRINT FROM STOR
+        LR,$X2,$X6
+G4A2B   SX,$X2,-1.0($X6)                ! CWS IN G4AD AREA
+!
+! STORE IMAGE
+        L(BU,8,8),0($X1)
+        ST(BU,8,8),0($X5)               ! ST IN G4AC AREA
+        V+,$X1,H1V+4.0
+        V+,$X5,H1V+4.0
+        CB,$X1,G4A2B+.32
+        L(BU,18,8),$X1+.46              ! RETURN IF NO
+        BRZ,G4A2C+.32                   ! REFILL SPECIFIED
+        R,$X1
+        B,G4A2+1.0                      ! GO WORK ON NEW CW
+!
+G4A2C   LX,$X1,$X7                      ! RETURN
+        $B,0
+! ---- PDF p.86
+!
+! 100TH(EXLUP) PASS COMPLETE
+! DETERMINE PRINTING
+G4A3    LX,$X1,G4AF
+        BBZ,ECTL3+.02,$+1.0             ! CLEAR 100X LOOP IN PROGRESS
+        BXVZ,G4A3A                      ! BRANCH IF 1ST ERROR ONLY ERROR
+        TI,4,G4AF,G4AE
+        BB,ECTL1+.04,G4A3A              ! MC ON
+        L(BU,32,8),G4AL                 ! NO, PRINT
+        ST(BU,32,8),0($X1)
+        B,G4AA                          ! PRINT STORED IMAGES
+        CNOP                            ! RETURN FROM PRINT
+G4A3A   L(BU),G4AG
+        SIC,$X15
+        B,H6D                           ! PASS COUNT-BIN TO DEC CONV
+        ST(BU,24,8),G4AK1               ! ST IN IMAGE
+        L(BU),G4AH                      ! ERROR COUNT
+        BRZ,$+1.32
+        SIC,$X15
+        B,H6D                           ! BIN TO DEC CONV
+        C0111(BU,8,8),F4AA
+        ST(BU,32,8),G4AK
+        CNOP
+        BB,ECTL1+.04,G4A3C              ! MC ON
+        SIC,31.0
+        B,H1A
+G4A3B   XW,G4AK,26.0
+        SIC,F3A2B
+        B,F3A2A                         ! CLEAR IMAGE AREA
+        B,G4A4A
+G4A3C   LX,$X1,G4A3B                    ! STORE COMMENT IN IMAGE AREA
+        SX,$X1,G4B2
+        SIC,31.0
+        B,G4B3
+        TI,4,$X3,G4AE
+        B,G4A5
+!
+!
+! CHECK FOR ERROR HALT, LOOP, OPTIONS
+!
+G4A4    BB,ECTL2+.41,$+2.0
+        SIC,31.0
+        B,G1G                           ! ERROR HALT
+        SIC,31.0
+        B,G1E                           ! LOOP ON ERROR
+        B,G4A6
+        NOP
+G4A4A   SIC,31.0
+        B,G1F                           ! 100 X LOOP
+        B,G4A6-1.0
+        NOP
+G4A5    SIC,31.0
+        B,G1A
+        B,G4A6
+        NOP
+        SIC,G3C1
+        B,G3C
+        B,1.0($X15)                     ! RETURN TO CONTINUE
+        BB1,ECTL3+.02,$+1.0
+G4A6    SIC,G3C1
+        B,G3C
+        B,0.0($X15)                     ! RETURN TO LOOP ADDRESS
+! ---- PDF p.87
+!
+! ENTRY FOR NORMAL COMMENT PRINT
+!
+G4B     SIC,G3B1
+        B,G4A1D
+        TI,1,2.0($X15),G4B2
+        CNOP
+        SIC,$X15
+        B,G1F                           ! 100X LOOP ON
+        SIC,$X14
+        B,G4A1                          ! YES--STEP COUNT
+        BB,ECTL3+.02,$-1.0              ! LOOP IF ALREADY IN PROGRESS
+G4B1    BB,ECTL1+.04,$+1.32             ! MC ON
+        B,$+2.0
+        SIC,31.0
+        B,G4B3
+        B,G4B4
+        SIC,31.0
+        B,H1A                           ! NORMAL COMMENT PRINT
+G4B2    XW,0.0,0,0
+        BB,ECTL3+.02,G4A6
+        B,G4A4
+!
+G4B3    BB,ECTL3+.01,G4B4-.32           ! IMAGE STORAGE FULL
+        TI,4,G4AE,$X3                   ! NO--SET UP TO ST IMAGE
+        LX,$X1,G4B2
+        SIC,G4A2C+.32
+        B,G4A2                          ! GO STORE IMAGE
+        SX,$X1,G4B2
+        TI,2,G4B2-1.0,0($X3)
+        V+I,$X3,2.0
+        B,0($X15)
+!
+G4B4    TI,4,$X3,G4AE
+        KVI,$X3,G4AB-5.0                ! CHECK STORAGE AREA FULL
+        BXH,G4B5
+        KVI,$X4,G4AC-3.0
+        BXH,G4B5
+        B,$+1.32
+G4B5    BB1,ECTL3+.01,$+1.0
+        B,G4A5
+! ---- PDF p.88
+!
+! ENTRY FOR COMPOSIT DEPOSIT PRINT
+!
+G4C     SIC,G3B1
+        B,G4A1D                         ! SAVE PANEL
+        TI,1,2.($X15),G4C2              ! COMMENT CW
+        CNOP
+        SIC,$X15
+        B,G1F                           ! CHECK FOR 100X LOOP SELCTN
+        SIC,$X14
+        B,G4A1                          ! YES-STEP COUNT
+        BB,ECTL3.2,$-1.                 ! 100X LOOP IN PROGRSS
+G4C1    BB,ECTL1.4,$+1.32               ! MC ON
+        B,$+2.0
+        SIC,31.0
+        B,G4C3
+        B,G4B4
+        SIC,31.0
+        B,H2A                           ! COMPOSIT DEPOSIT PRINT
+G4C2    XW,0.0,0,0
+        BB,ECTL3.2,G4A6                 ! 100X LOOP IN PRGRSS
+        B,G4A4
+!
+G4C3    BB,ECTL3.1,G4B4-.32             ! STORG AREA FULL
+        TI,4,G4AE,$X3
+        LX,$X1,G4C2
+        R,$X1
+        SIC,G4A2C+.32
+        B,G4A2
+        SX,$X1,0($X4)
+        TI,1,G4C2-1.0,0($X3)
+        L(BU,28,8),G4C2,18
+        LX,$X1,$R
+        SR,$X1,$X2
+        TI,2,1.0($X2),$L
+        CM0111(BU),1.0($X4),64
+        CM0111(BU),2.0($X4)
+        LR,$X1,$X4
+        SX,$X1,1.0($X3)
+        V+I,$X3,2.0
+        V+I,$X4,3.0
+        B,0($X15)
+! ---- PDF p.89
+!
+! ENTRY FOR BINARY WORD PRINT
+!
+G4D     SIC,G3B1
+        B,G4A1D
+        TI,2,2.0($X15),G4D2
+        CNOP
+        SIC,$X15
+        B,G1F                           ! 100X LOOP ON
+        SIC,$X14
+        B,G4A1                          ! YES--STEP COUNT
+        BB,ECTL3+.02,$-1.0              ! BR IF 100X LOOP IN PROGRSS
+G4D1    BB,ECTL1+.04,$+1.32             ! MC ON
+        B,$+2.0
+        SIC,31.0
+        B,G4D3
+        B,G4B4
+        SIC,31.0
+        B,H3A                           ! BINARY WORD PRINT
+G4D2    XW,0.0,0,0
+        XW,0.0,0,0
+        BB,ECTL3+.02,G4A6               ! 100X LOOP IN PROGRSS
+        B,G4A4
+!
+G4D3    BB,ECTL3+.01,G4B4-.32           ! IMAGE STOR FULL
+        TI,4,G4AE,$X3
+        LX,$X1,G4D2+1.0
+        SIC,G4A2C+.32
+        B,G4A2
+        SX,$X1,2.0($X3)
+        LR,$X1,G4D2
+        SR,$X1,$X2
+        L(BU),0($X2)
+        CM0111(BU),0($X4)
+        L(BU,28,8),G4D2+.18
+        LX,$X1,G4D2
+        V+,$X1,$X4
+        SX,$X1,1.0($X3)
+        TI,1,G4D2-1.0,0($X3)
+        V+I,$X3,3.0
+        V+I,$X4,1.0
+        B,0($X15)
+! ---- PDF p.90
+!
+! ENTRY FOR OCTAL HEX DUMP
+!
+G4E     SIC,G3B1
+        B,G4A1D
+        TI,2,2.0($X15),G4E2
+        CNOP
+        SIC,$X15
+        B,G1F                           ! 100X LOOP ON
+        SIC,$X14
+        B,G4A1                          ! YES--STEP COUNT
+        BB,ECTL3+.02,$-1.0              ! BR IF 100X LOOP IN PROGRSS
+G4E1    BB,ECTL1+.04,$+1.32             ! MC ON
+        B,$+2.0
+        SIC,31.0
+        B,G4E3
+        B,G4B4
+        SIC,31.0
+        B,H4A                           ! OCTAL HEX DUMP
+G4E2    XW,0.0,0,0
+        XW,0.0,0,0
+        BB,ECTL3+.02,G4A6               ! 100X LOOP IN PROGRESS
+        B,G4A4
+!
+G4E3    BB,ECTL3+.01,G4B4-.32           ! IMAGE STOR FULL
+        TI,4,G4AE,$X3
+        LX,$X1,G4E2+1.0
+        SIC,G4A2C+.32
+        B,G4A2
+        SX,$X1,2.0($X3)
+        TI,1,G4E2-1.0,0($X3)
+        LX,$X1,G4E2
+        BXCZ,$+1.32
+        KCI,$X1,4
+        BZXH,$+1.0
+        LCI,$X1,4
+        T,$X1,0($X1),0($X4)
+        LV,$X1,$X4
+        SX,$X1,1.0($X3)
+        SVA,$X1,$+.32
+        V+I,$X4,4.0
+        V+I,$X3,3.0
+        B,0($X15)
+! ---- PDF p.91
+!
+! ENTRY FOR REGISTER COMPARE PRINT
+!
+G4F     SIC,G3B1
+        B,G4A1D
+        TI,2,2.0($X15),G4F2
+        CNOP
+        SIC,31.0
+        B,G1F                           ! 100 X LOOP
+        SIC,$X14
+        B,G4A1                          ! YES--STEP COUNT
+        BB,ECTL3+.02,$-1.0              ! 100X LOOP IN PROGRESS
+G4F1    BB,ECTL1+.04,$+1.32
+        B,$+2.0
+        SIC,31.0
+        B,G4F3
+        B,G4B4
+        SIC,31.0
+        B,H5A                           ! REGISTER COMPARE PRINT
+G4F2    XW,0,0,0
+        XW,0,0,0
+        BB,ECTL3+.02,G4A6               ! 100X LOOP IN PROGRESS
+        B,G4A4
+!
+G4F3    BB,ECTL3+.01,G4B4-.32           ! BR IF IMAGE STOR FULL
+        TI,4,G4AE,$X3
+        LX,$X1,G4F2+1.0
+        SIC,G4A2C+.32
+        B,G4A2
+        SX,$X1,2.0($X3)
+        TI,1,G4F2-1.0,0($X3)
+        LX,$X1,G4F2
+        SC,$X1,$X2
+        TI,2,0($X2),0($X4)
+        LC,$X1,$X4
+        SX,$X1,1.0($X3)
+        V+I,$X3,3.0
+        V+I,$X4,2.0
+        B,0($X15)
+!
+!
+G4AA    DR(BU),(64)                     ! SIC,B,EPNC-+CW-S
+G4AB    DR(BU),(64)                     ! INFORMATION
+G4AC    DR(BU),(512)                    ! PRINT IMAGES
+G4AD    DR(BU),(64)                     ! ADDITNL CTL WRDS
+G4AE    DR(BU,64,8),(4)
+G4AF    DR(BU,64,8),(4)
+G4AG    DD(BU),0
+G4AH    DD(BU),0
+G4AI    XW,0,0,0
+G4AJ    XW,G4AA,0,0
+        XW,G4AB,0,0
+        XW,G4AC,0,0
+        XW,G4AD,0,0
+G4AK    (IQSZ)DD(BU,8,8),XXXX ERRORS IN Z
+G4AK1   (IQSZ)DD(BU,8,8),XXX PASSES.Z
+G4AL    B,G4A3A
+! ---- PDF p.92
+!
+! MEMORY COMPARE ROUTINE
+!
+G5A     SIC,G3B1
+        B,G3B
+G5A1    LX,$X6,0.0($X15)
+        LV,$X4,EQMEM
+        V-I,$X4,(8)4000.
+! (PRINTED "X$6" AND FLAGGED "**V": IBM'S X6, UNDEFINED, WAS GIVEN 16501, HENCE $X1)
+        KCI,$X1,(8)4000.                ! ONLY 4000 REGISTER
+        BZXH,$+1.0                      ! WILL BE COMPARED
+        LCI,$X6,(8)4000.
+        BB,G5BS6,G5B7                   ! WAITING FOR COMPARE
+        SX,$X6,G5BM1                    ! NO
+        SV,$X4,G5BM3
+        T,$X6,0.0($X6),0.0($X4)
+        BB1,G5BS6,G5A3                  ! SET IND TO WAIT COMPARE
+G5A3    SIC,G3C1
+        B,G3C
+G5A4    B,1.0($X15)
+G5B7    SX,$X6,G5BM2
+        BB1,G5BS6+0.1,G5B5
+        B,G5B5
+G5B     Z,G5BR1
+        TI,9,7.0,G3AA
+        V-I,$X15,1.0
+        SVA,$X15,$+.32
+        LVI,$X15,0.0
+        SIC,G3B1
+        B,G3B+2.0
+        CNOP
+G5B5    SIC,31.0
+        B,H1A1A2                        ! PRINT HEADING
+        XW,G5B6,14,G5A7
+        Z,G5BR4
+        LX,$X2,G5BM1
+        SC,$X2,$X1
+        LC,$X1,$X1
+        LV,$X1,G5BM3
+G5B1    L(BU,64,8),0($X2)
+        KF(BU,64,8),0($X1)
+        BAE,G5B2                        ! COMPARE
+        ST(BU,64,8),G5B9
+        L(BU,64,8),0($X1)
+        ST(BU,64,8),G5B8
+        LVI,$X5,G5B8
+        LC,$X4,$X5
+        SV,$X2,$X4
+        LRI,$X4,0.0
+        SX,$X4,G5B3
+        Z,G5B3+1.0
+! ---- PDF p.93
+        CNOP
+        SIC,31.0
+        B,H5A4                          ! PRINT REGS THAT DONT COMPARE
+G5B3    XW,0.0,0,0
+        XW,0.0,0,0
+        M+1(BU,16,1),G5BR4
+G5B2    V+I,$X1,1.0
+        CB+,$X2,G5B1
+G5B12   B,G5C1
+        CNOP
+G5B13   SIC,$X15
+        B,H1A1A2                        ! TO COMMENT PRINT
+        XW,G5BR1,4,G5BR2,4
+        SIC,G3C1
+        B,G3C
+        BBZ,G5BS6+0.1,G5B4
+        BBZ,G5BS6,$+1.0
+        B,1.0($X15)
+G5B4    LX,$X6,G5BM2
+        BBZ,G5BS6,G5A1+.32
+        B,G5A1+.32
+G5C1    Z,$R
+        L(BU,16,1),G5BR4,1
+        SIC,H6B1
+        B,H6B-1.                        ! GO ENCODE NO OF FAILURES
+        ST(BU,32),G5BR1,16
+        B,G5B13
+        CNOP
+G5BS6   DD(BU,64,8),(8)1000
+G5BM1   DD(BU,64,8),0
+G5BM2   DD(BU,64,8),0
+G5BM3   DD(BU,64,8),0
+G5B8    DD(BU,64,8),0
+G5B9    DD(BU,64,8),0
+G5B6    (IQSZ)DD(BU,64,8),MEMORY COMPAREZ
+G5A6    (IQS*)DD(BU,8,8),ADDRESS       ORIGINAL CONTENTS *
+        (IQSZ)DD(BU,64,8),              ALTERED CONTENTSZ
+G5A7    XW,G5A6,62
+G5BR1   DD(DU),0
+G5BR2   XW,G5BR3,28,0
+G5BR3   (IQSZ)DD(BU,64,8), REGISTERS FAILED TO COMPAREZ
+        CNOP
+G5BR4   DD(BU,64,8),0.0
+G5BR5   DD(BU,64,8),(8)240
+G5BR10  XW,0.48,4,0
+G5BR11  XW,0.32,4,0
+G5BR12  VF,0.04
+G5BR13  VF,0.08
+G5BR14  VF,0.03
+! ---- PDF p.94
+! ROUTINE TO CLEAR INDICATOR SET
+! WHILE IN DCP, EOP + TS EXCEPTED
+!
+!
+! ROUTINE TO ZERO THE INDICATOR REGISTER
+!
+G6A1    BB1,ECTL3+.13,$+1.0
+        C0010(BU,48,8),$IND,16          ! GET NEW IND
+        BRZ,G6A5                        ! BR-NO CHANGE IN INDS
+        ST(BU,48),G6AC,16
+        B,$+2.32
+G6A     SVA,$X15,G6A5
+        BBZ,ECTL3+.13,$+1.0
+        Z,G6AC
+        SX,$X1,G6AA
+        LX,$X1,G6AD
+        TI,1,G6AB,G6A3
+G6A2    BB,ECTL3+.13,G6A6
+        CNOP
+G6A3    BMKZ,$+.32
+        NOP
+        M+1(BU,6),G6A3+.19
+        CB,$X1,G6A2
+G6A4    TI,1,G6AC,$IND
+        LX,$X1,G6AA
+G6A5    $B,0
+G6A6    V+,$X1,H1V+1.0
+        KV,$X1,H1V+3.0
+        BXE,G6A3+1.0
+        KV,$X1,F1BV1
+        BXE,G6A3+1.0
+        BB,$L+.63($X1),G6A3
+        B,G6A3+1.0
+!
+G6AA    XW,0,0,0
+G6AB    BMKZ,G6A3+.32
+        NOP
+G6AC    DD(BU),0
+G6AD    XW,0,20,0
+!
+!
+! ROUTINE TO RESTORE INT TABLE
+!
+G6B     SX,$X15,G6BA
+        LX,$X15,G6BB
+        T,$X15,F6T,EINT
+        SV,$X15,2.0
+        LX,$X15,G6BA
+        B,0.0($X15)
+!
+G6BA    XW,0,0,0
+G6BB    XW,EINT,48,0
+! ---- PDF p.95
+!
+! ENTRY FOR NORMAL COMMENT PRINT
+!
+H1A     SIC,H1A1B1
+        B,H1A1B
+        SIC,31.0
+        B,G1L                           ! CHECK FOR PROGRAM ABANDONMENT
+        BBZ,ECTL3+.10,$+1.32
+        B,$+1.32
+        SIC,H6E1
+        B,H6E                           ! GO TO PRINT PASS IDENT
+        B,$+1.32
+H1A1A2  SIC,H1A1B1
+        B,H1A1B
+        LX,$X15,H1AA+24.0
+        LX,$X1,0.0($X15)
+        SX,$X1,H1A1
+        BXCZ,H1A1+1.0                   ! BYPASS ON ZERO COUNT
+        L(BU,64,8),0.0($X15),64
+        LX,$X2,G2D+24.0
+        SIC,31.0
+        B,H1A2                          ! BYPASS OR HALT INSTEAD OF PRINT
+        B,H1A1+1.0
+        NOP                             ! BYPASS
+        BB1,ECTL3+.06,$+1.0
+        CNOP
+        SIC,31.0
+        B,H1A3                          ! PRINT
+H1A1    XW,0.0,0,0
+        SIC,H1A1C1
+        B,H1A1C
+        B,1.0($X15)
+!
+!
+! ENTRY FROM DCP FOR TW PRIORITY
+H1A1A   SIC,H1A1B1
+        B,H1A1B
+        LX,$X1,0.0($X15)
+        SX,$X1,H1A1A1
+        BXCZ,H1A1+1.0                   ! BYPASS ON ZERO COUNT
+        L(BU),0.0($X15),64
+        LX,$X2,G2D+24.0
+        SIC,31.0
+        B,H1A2                          ! BYPASS OR HALT INSTEAD OF PRINT
+        B,H1A1+1.0
+        NOP                             ! BYPASS
+        CNOP
+        SIC,31.0
+        B,H1A4                          ! PRINT
+H1A1A1  XW,0.0,0,0
+        B,H1A1+1.0
+! ---- PDF p.96
+!
+! CHECK FOR SAVE OF MUL REG,K2 + ABOVE
+H1A1B   TI,9,7.0,H1AA
+        SIC,F1D1
+        B,F1D                           ! GO CLEAR UNDESIRED BITS OF IX 15
+        TI,16,16.0,H1AA+9.0
+H1A1B1  $B,0
+!
+! CHECK FOR RESTORE OF MUL R,K2 + ABOVE
+H1A1C   L(BU,3,3),ECTL2
+        L(BU,20,8),H1AA+4.0,44
+        SIC,G6A5
+        B,G6A1
+        TI,9,H1AA,7.0
+        TI,16,H1AA+9.0,16.0
+H1A1C1  $B,0
+!
+!
+! CHECK FOR SUPPRESS OUTPUT
+! OR HALT INSTEAD OF PRINT
+!
+H1A2    SV,$X15,H1AB
+        BB,ECTL2+.42,H1A2B              ! DO WE SUPPRESS OUTPUT
+        BZB,ECTL2+.41,H1A2B+.32
+        SX,$X2,G2D1
+        SIC,31.0
+        B,G2A+.32
+        LV,$X15,H1AB
+H1A2B   B,0.0($X15)                     ! BYPASS PRINTING
+        B,1.0($X15)
+        CNOP                            ! CONTINUE FOR PRINT
+!
+!
+! NORMAL COMMENT PRINT ROUTINE
+! ENTRY FROM MANUAL INTERVENTION
+!
+H1A4    SV,$X15,H1AB
+        BB,ECTL2+.39,H1A3               ! TW NOT AVAIL-GO TRY PRNTR
+        LV,$X1,EDPLOC
+        BB,ADA+.46($X1),H1A3            ! OPS CNSL PROG - TW UNAVAILBL
+        B,H1A5                          ! GO TO PRINT ON TW
+! ---- PDF p.97
+!
+! ENTRY FOR PRINT-NORMAL PRIORITY
+!
+H1A3    SV,$X15,H1AB
+        BB,ECTL2+.40,H1B2               ! BRANCH IF TAPE AVAILABLE
+        BZB,ECTL2+.38,H1B1              ! BRANCH IF PRNTR AVAILABLE
+        BZB,ECTL2+.39,H1A5              ! BRANCH IF TW AVAILABLE
+        TI,1,G2D+8.0,G2D1
+        SIC,31.0
+        B,G2A+.32                       ! GO TO HALT
+        B,H1A3+.32                      ! RETURN TO NORMAL PRIORITY ENTRY
+!
+!
+! ROUTINE TO SET UP TW IMAGE
+!
+H1A5    LV,$X15,H1AB
+        LX,$X1,0.0($X15)
+        SX,$X1,H1AE
+!
+! SET UP IMAGE AREA FOR TRANSFER
+H1A5A   Z,H1AI
+        TI,16,H1AI,H1AI+1.0
+        BBZ,ECTL3+.07,H1A5B             ! DO WE SUPPRESS SPACE
+        L(BU,8,8),H1AC                  ! NO
+        ST(BU,8,8),H1AIT
+        NOP
+        BB,ECTL3+.08,H1A5B              ! IS THIS A PGM HEADING
+        LV,$X2,H1V+8.0                  ! NO
+        V+,$X2,ECTL1+.32                ! DISPLACE IMAGE IF REQUESTED
+        B,$+1.0
+H1A5B   LV,$X2,H1V+4.0                  ! IX 2 FOR STORE IN IMAGE
+        LX,$X1,H1AE                     ! IX 1 FOR LOAD
+        LV,$X4,H1AF+.32
+        BXVGZ,$+1.0
+        LV,$X4,$X2
+!
+! TRANSFER IMAGE
+H1A5C   L(BU,8,8),0.0($X1)
+        ST(BU,8,8),H1AIT($X2)
+        V+,$X1,H1V+4.0
+        V+,$X2,H1V+4.0
+        V+,$X4,H1V+4.0
+        CB,$X1,$+1.0
+        B,H1A5E                         ! COUNT IS ZERO
+        KV,$X4,H1AB+.32                 ! HAVE WE REACHED 70 CHARACTERS
+        BXL,H1A5C                       ! NO
+        SC,$X1,H1AE
+        LV,$X3,$X4
+        V+,$X3,$X4
+        V+,$X3,$X3
+        V+,$X3,$X3
+        V+,$X3,H1AE
+        KV,$X3,H1AF                     ! WILL PRINT EXCEED 82 CHAR
+        BXL,H1A5C                       ! NO
+        KF(BU,8,8),0                    ! YES, IS LAST CHAR A SPACE
+        BAE,$+1.32                      ! YES
+        KVI,$X2,10.32                   ! HAS 83 CHARACTERS BEEN REACHED
+        BXL,H1A5C                       ! NO, CONTINUE
+! ---- PDF p.98
+!
+! IMAGE IS COMPLETE, DETERMINE IF MORE
+! PRINTING IS REQUIRED, SET CONTROLS
+! AND GO TO PRINT
+H1A5D   L(BU,8,8),H1AC+.08              ! YES
+        ST(BU,8,8),H1AIT($X2)
+        Z,$X3
+        LC,$X3,$X2
+        C+I,$X3,4
+        LVI,$X3,H1AI
+        SX,$X3,H1AH
+        SX,$X1,H1AE
+        BZXCZ,H1A6                      ! COUNT NOT ZERO
+        R,$X1
+        LX,$X1,$X1
+        BXVZ,H1A6A                      ! LAST PRINT FROM THIS REQUEST
+        BXCZ,H1A6A                      ! SAME
+        SX,$X1,H1AE
+        B,H1A6                          ! MORE TO PRINT AFTER THIS IMAGE
+!
+H1A5E   BZXF,H1A5D                      ! DO WE SUPPRESS SPACE
+        R,$X1                           ! YES
+        LX,$X1,$X1
+        BXCZ,H1A5F                      ! NO MORE REQUESTS AT THIS TIME
+        BXVZ,H1A5F                      ! SAME
+        SX,$X1,H1AE
+        KV,$X4,H1AB+.32                 ! HAVE WE REACHED 70 CHARACTERS
+        BXH,H1A5H                       ! YES
+H1A5J   B,H1A5C                         ! NO
+!
+H1A5F   KV,$X4,H1AB+.32
+        BXH,H1A5G
+        BB1,ECTL3+.07,$+1.0             ! SUPPRESS SPACE ON NEXT REQUEST
+        SV,$X4,H1AF+.32
+        B,H1A5D                         ! LAST PRINT FROM THIS REQUEST
+!
+H1A5G   Z,$X4
+        SV,$X4,H1AF+.32
+        BBZ,ECTL3+.07,$+1.0             ! NEXT IMAGE MUST START WITH NEW LINE
+        B,H1A5D                         ! LAST PRINT FROM THIS REQUEST
+!
+! WILL ADDED COUNT EXCEED 83 CHARACTERS
+H1A5H   SC,$X1,H1AE
+        LV,$X3,$X4
+        V+,$X3,$X4
+        V+,$X3,$X3
+        V+,$X3,$X3
+        V+,$X3,H1AE
+        SX,$X1,H1AE
+        KV,$X3,H1AF
+        BXL,H1A5J
+        B,H1A5D
+! ---- PDF p.99
+!
+! ENTRY TO ISSUE TW WRITE
+H1A6    SIC,H1A6C
+        B,H1A6B
+        Z,$X4
+        SV,$X4,H1AF+.32
+        B,H1A5A                         ! RETURN TO PRINT MORE
+!
+H1A6A   SIC,H1A6C
+        B,H1A6B
+        Z,$X15
+        SV,$X15,ECTL1+.32
+        LV,$X15,H1AB
+! (THE LISTING PRINTS THE NEXT ROW TWICE, AT ONE LOCATION, FIRST WITH "CLGAR")
+        BBZ,ECTL3+.08,$+1.0             ! CLEAR HEADING INDICATOR
+        B,1.0($X15)                     ! RETURN TO PROGRAM
+!
+! WRITE COMMENT
+!
+H1A6B   LVI,$X7,19.32
+        TI,1,G2D4+1.,H1AI+1.            ! PRESERVE CNSL DISPLAY
+        REL(SEOP),0($X7)
+        SIC,H1A7A
+        B,H1A7
+        W(SEOP),0($X7),H1AH
+        SIC,H1A7A
+        B,H1A7
+H1A6C   $B,0.0
+!
+! DELAY UNTIL COMPLETE
+!
+H1A7    LCI,$X4,(8)777777
+        CCW,0($X7),H1AJ
+        BZB,H1AJ+.24,H1A7B
+        CB,$X4,H1A7+.32
+        B,H1A7C
+H1A7B   CCW,0($X7),H1AJ
+        BB,H1AJ+.18,H1A7A
+        CB,$X4,H1A7B
+H1A7C   TI,1,G2D+10.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+H1A7A   $B,0
+! ---- PDF p.100
+!
+! ROUTINE TO SET UP PRNTR IMAGE
+!
+H1B1    LV,$X15,H1AB
+        LX,$X1,0.0($X15)
+        SX,$X1,H1AE
+!
+! SET UP IMAGE AREA FOR TRANSFER
+H1B1A   Z,H1AI
+        TI,16,H1AI,H1AI+1.0
+        BBZ,ECTL3+.09,H1B1B             ! DO WE SUPPRESS SPACE
+        L(BU,8,8),H1AC+.40              ! NO
+        BBZ,ECTL3+.17,$+1.32
+        Z,$R
+        Z,$X2
+        NOP
+        BB,ECTL3+.08,H1B1C              ! IS THIS A HEADING PRINT
+        V+,$X2,H1V+9.0                  ! NO
+        V+,$X2,ECTL1+.32
+        B,H1B1D
+!
+H1B1B   L(BU,8,8),H1AC+.32
+        LV,$X2,H1AD
+!
+        B,$+1.0
+H1B1C   V+,$X2,H1V+5.0
+!
+H1B1D   ST(BU,8,8),H1AI+.08             ! STORE SKIP CHARACTER
+        LX,$X1,H1AE                     ! LOAD CW
+!
+! SET UP COMMENT IN IMAGE
+!
+H1B1E   Z,$X3
+        L(BU,7,7),0.01($X1)             ! LOAD CHARACTER
+        ST(BU,7,7),$X3+.12              ! SET FOR INDEXING
+H1BA    L(BU,8,8),H1AT+.16($X3)         ! LOAD CHAR FOR APPL MACHINE
+        ST(BU,8,8),H1AI($X2)            ! STORE IN IMAGE
+        V+,$X1,H1V+4.0
+        V+,$X2,H1V+4.0
+        CB,$X1,$+1.0
+        B,H1B1F                         ! COUNT ZERO
+!
+        KV,$X2,H1AG                     ! IS CHAR COUNT 120
+        BXL,H1B1E                       ! NO
+        LV,$X4,$X2
+        V+,$X4,$X2
+        V+,$X4,$X4
+        V+,$X4,$X4
+        SC,$X1,$X3
+        V+,$X4,$X3
+        KV,$X4,H1AG+.32                 ! WILL COUNT EXCEED 132 CHAR
+        BZXH,H1B1E                      ! NO
+        KF(BU,8,8),0                    ! YES-IS LAST CHARACTER BLANK
+        BAE,$+1.32                      ! YES
+        KVI,$X2,17.0                    ! HAS 132 CHARACTERS BEEN REACHED
+        BZXH,H1B1E                      ! NO
+        SX,$X1,H1AE
+! ---- PDF p.101
+!
+! IMAGE COMPLETE-SET CW, END CODE, CLEAR
+! SUPPRESS POST-SPACE
+!
+H1B1G   L(BU,8,8),H1AC+.08
+        ST(BU,8,8),H1AI($X2)
+        L(BU,8,8),H1AC+.56
+        ST(BU,8,8),H1AI
+        V+,$X2,H1V+4.32
+        Z,$X3
+        LC,$X3,$X2
+        LVI,$X3,H1AI
+        SX,$X3,H1AH                     ! CW
+        Z,$X2
+        SV,$X2,H1AD                     ! ZERO PARTIAL LINE CHARACTER COUNT
+!
+        LX,$X1,H1AE                     ! MORE TO PRINT AFTER THIS LINE
+        BZXCZ,H1B1H                     ! YES
+        R,$X1
+        LX,$X1,$X1
+        BXCZ,H1B1J                      ! LAST PRINT FROM THIS REQUEST
+        BXVZ,H1B1J                      ! SAME
+        SX,$X1,H1AE                     ! MORE-STORE NEW CW
+        B,H1B1H
+!
+! COUNT ZERO ON PRESENT CW
+! CHECK FOR ADDITIONAL CWS
+!
+H1B1F   SX,$X1,H1AE
+        BZXF,H1B1G                      ! BRANCH IF NO SUPPRESS SPACING REQUESTED
+        R,$X1
+        LX,$X1,$X1
+        BXCZ,H1B1F1
+        BXVZ,H1B1F1
+        KV,$X2,H1AG
+        BXH,H1B1F2
+H1B1F3  SX,$X1,H1AE
+        B,H1B1E
+!
+H1B1F1  KV,$X2,H1AG
+        BXH,H1B1G
+        L(BU,8,8),H1AC+.08
+        ST(BU,8,8),H1AI($X2)
+        L(BU,8,8),H1AC+.48
+        ST(BU,8,8),H1AI
+        SV,$X2,H1AD
+        Z,$X3
+        V+,$X2,H1V+4.32
+        LC,$X3,$X2
+        LVI,$X3,H1AI
+        SX,$X3,H1AH                     ! CW
+        BB1,ECTL3+.09,$+1.0             ! SET SUPPRESS POST SPACE INDICATOR
+        B,H1B1J                         ! GO TO WRITE
+! ---- PDF p.102
+!
+! WILL ADDED COUNT EXCEED 132 CHARACTERS
+H1B1F2  LV,$X4,$X2
+        V+,$X4,$X2
+        V+,$X4,$X4
+        V+,$X4,$X4
+        SC,$X1,$X3
+        V+,$X4,$X3
+        KV,$X4,H1AG+.32
+        BXL,H1B1F3
+        B,H1B1G
+!
+!
+! ENTRY TO ISSUE PRINTER WRITE
+!
+H1B1H   SIC,H1C2A
+        B,H1C2
+        B,H1B1A                         ! RETURN TO PRINT MORE
+!
+H1B1J   SIC,H1C2A
+        B,H1C2
+        Z,$X15
+        SV,$X15,ECTL1+.32
+        LV,$X15,H1AB
+        BBZ,ECTL3+.08,$+1.0             ! CLEAR HEADING INDICATOR
+        B,1.0($X15)                     ! RETURN TO PROGRAM
+!
+! WRITE COMMENT
+!
+H1C2    LVI,$X7,18.32
+        REL(SEOP),0($X7)
+        SIC,H1A7A
+        B,H1A7
+        W(SEOP),0($X7),H1AH
+        SIC,H1A7A
+        B,H1A7
+H1C2A   $B,0.0
+!
+!
+! ROUTINE FOR TAPE OUTPUT
+! ---- PDF p.103
+! ROUTINE TO PRINT TAPE OUTPUT
+H1B2    LV,$X15,H1AB
+        LX,$X1,($X15)
+        SX,$X1,H1AE                     ! SAVE CW
+H1B2A   LVI,$X10,0
+        LCI,$X10,4
+        L(BU,60,3),H1AITX                        ! LOAD TAPE BLANKS
+        ST(BU,60),H1AI($X10)            ! STORE CONS BLANKS INTO
+        V+,$X10,H1AGT+1.0               ! AT LEAST FIRST THE LOC
+        CB,$X10,$-1.32                  ! IN IMAGE AREA
+        LCI,$X10,4
+        LVI,$X10,0
+        TI,3,H1AI($X10),H1AI+3.0($X10)  ! STORE BLANKS INTO
+        V+,$X10,3.                      ! THE ENTIRE IMAGE AREA
+        CB,$X10,$-1.32
+        BBZ,ECTL3+.09,H1B2B             ! BR-SUP POST SPACE REQUESTED
+        LI(BU,24),(8)20                    ! SINGLE SPACE CHAR
+        BZBZ,ECTL3+.17,$+2.0            ! BR-NO DOUBLE SPACE REQ
+        LI(BU,24),(8)12                    ! DBLE SPACE CHAR
+        Z,$X2
+        BB,ECTL3+.08,H1B2C              ! BR-HEADING PRINT
+        V+,$X2,H1VT                     ! BYPASS FIRST 6 BYTES
+        V+,$X2,ECTL1+.32
+        B,H1B2D
+! SUP POST SPACE REQ
+H1B2B   LI(BU,24),(8)20                    ! SINGLE SPACE CHAR
+        LV,$X2,H1AD                     ! LOAD OFFSET
+H1B2C   V+,$X2,H1VT+.32                 ! TWO BLANKS-HEADING
+H1B2D   ST(BU,8),H1AI                   ! ST-CARD CNTL CHAR
+        LX,$X1,H1AE                     ! LD CW
+H1B2E   Z,$X3
+        L(BU,7),.01($X1)                ! LD IQS CHAR CODE
+        ST(BU,7),$X3+.12                ! SET TO INDEX TABLE
+H1BA2   L(BU,8),H1AT+.24($X3)           ! LD TAPE CHAR
+        ST(BU,6),H1AI($X2)              ! ST IN PRINT IMAGE
+        V+,$X1,H1V+4.0                  ! STEP XR1 TO INDEX IQS CHAR
+        V+,$X2,H1VT+1.                  ! STEP XR2 TO INDEX TAPE TABLE
+        CB,$X1,$+1.0
+        B,H1B2F                         ! COUNT ZERO
+        KV,$X2,H1AGT
+        BXL,H1B2E                       ! BR-NOT YET 110 CHAR
+        SC,$X1,$X3
+        V+,$X3,$X3                      ! DOUBLE COUNT
+        V+,$X3,$X3                      ! DOUBLE AGAIN
+        SC,$X1,$X5
+        V+,$X5,$X5                      ! DOUBLE ORIG COUNT
+        V+,$X3,$X5                      ! VF HAS ORIG CNT X 6
+        L(BU,18),$X5,-24                ! VF HAS BIT CNT REQ OTHER CHAR
+        LV,$X3,$X2                      ! LD BIT CNT USED
+        V+,$X3,$L                       ! ADD REQ
+        KV,$X3,H1AGT+.32
+        BZXH,H1B2E                      ! BR-TOTAL WILL NOT EXCEED 120 CHAR
+        KFI(BU,24),(8)20
+        BAE,$+1.32                      ! BR-LAST A BLANK-TERM THIS LINE
+        KV,$X2,H1AGT+.32
+        BZXH,H1B2E                      ! BR-80 CHAR NOT REACHED
+        SX,$X1,H1AE                     ! TERM THIS LINE
+! THIS LINE IS COMPLETE
+! ---- PDF p.104
+H1B2G   KVI,$X2,(8)11.
+        BXH,$+1.32                      ! BR-WRITE 15 WORDS
+        LCI,$X7,9                       ! WRITE 9 WORDS ON THIS RECORD
+        B,$+1.0
+        LCI,$X7,15
+        LVI,$X7,H1AI
+        SX,$X7,H1AH                     ! ST CW FOR WRITE
+        Z,$X2
+        SX,$X2,H1AD                     ! CLEAR PART LINE CHAR CNT
+        LX,$X1,H1AE
+        BZXCZ,H1B2H                     ! BR-MORE TO PRINT THIS REQ
+        R,$X1
+        LX,$X1,$X1
+        BXCZ,H1B2J                      ! BR-LAST THIS REQ
+        BXVZ,H1B2J                      ! BR-LAST THIS REQ
+        SX,$X1,H1AE                     ! MORE-STORE NEW CW
+        B,H1B2H
+! CW CNT ZERO-CHECK NEW WORDS
+H1B2F   SX,$X1,H1AE
+        BZXF,H1B2G                      ! BR-NO SUP POST SPACE REQ
+        R,$X1
+        LX,$X1,$X1
+        BXCZ,H1B2F1                     ! BR-NEW CW NOT VALID
+        BXVZ,H1B2F1                     ! BR-NEW CW NOT VALID
+        KV,$X2,H1AGT
+        BXH,H1B2F2                      ! BR-ALREADY AT LEAST 110 CHAR
+H1B2F3  SX,$X1,H1AE
+        B,H1B2E                         ! GO START NEW CW
+H1B2F1  KV,$X2,H1AGT
+        BXH,H1B2G                       ! BR-ENUF CHAR ALREADY
+        KVI,$X2,(8)11.
+        BXH,$+1.32                      ! BR-WRITE 15 WDS
+        LCI,$X7,9                       ! WRITE 9 WORDS
+        B,$+1.
+        LCI,$X7,15
+        LVI,$X7,H1AI
+        SX,$X7,H1AH                     ! ST CW FOR WRITE
+        SV,$X2,H1AD                     ! SAVE OFFSET
+        BB1,ECTL3+.09,$+1.0             ! SET SUP POST SPACE BIT
+        B,H1B2J                         ! GO TO WRITE
+! ---- PDF p.105
+H1B2F2  SC,$X1,$X3
+        V+,$X3,$X3
+        V+,$X3,$X3
+        SC,$X1,$X5
+        V+,$X5,$X5
+        L(BU,18),$X5,-24
+        LV,$X3,$X2
+        V+,$X3,$L
+        KV,$X3,H1AGT+.32
+        BZXH,H1B2F3                     ! BR-ADDED CNT WILL NOT EXCEED MAX
+        B,H1B2G
+! ENTRY TO ISSUE TAPE WRITE
+H1B2H   SIC,H1C2A2
+        B,H1C2B2                        ! GO WRITE
+        B,H1B2A                         ! RET--PRINT MORE
+H1B2J   SIC,H1C2A2
+        B,H1C2B2                        ! GO WRITE
+        Z,$X15
+        SV,$X15,ECTL1+.32
+        LV,$X15,H1AB
+! (THE NEXT ROW IS AS PRINTED: IT BRANCHES TO INDEX WORD 1, 21.0, FOR $+1.0)
+        BBZ,ECTL3+.08,$X1.0             ! CLEAR HDG IND
+        B,1.($X15)                      ! RETURN
+! WRITE COMMENT
+H1C2B2  L(BU,10),ETAPCO
+        Z,$X10
+        Z,$X11
+        CM0101(BU,7,8),$X10+.12,3           ! SET TO INDEX MASTER TAPE
+        CM0101(BU,3,8),$X11+.15             ! DRIVE
+        LOC(SEOP),0($X10),0($X11)
+        SIC,J2XW11
+        B,J2XW10
+        REL(SEOP),0($X10)
+        SIC,J2XW11
+        B,J2XW10
+        CTL(SEOP),0($X10),(8)157.
+        SIC,J2XW11
+        B,J2XW10
+        CTL(SEOP),0($X10),(8)37.
+        SIC,J2XW11
+        B,J2XW10
+        W(SEOP),0($X10),H1AH
+        SIC,J2XW11
+        B,J2XW10
+H1C2A2  B,$                             ! RETURN
+J2XW10  CCW,0($X10),J2AB1
+        BB,J2AB1+.24,$-1.0
+J2XW11  B,$
+! ---- PDF p.106
+        CNOP
+H1AB    VF,0
+        VF,9.0                          ! STORAGE FOR IX 15
+H1V     VF,-.10
+        VF,.03
+        VF,.01
+        VF,1.01
+        VF,.02
+        VF,1.02
+        VF,.04
+        VF,1.04
+        VF,.08
+        VF,1.08
+        VF,.16
+        VF,1.16
+        VF,.24
+        VF,1.24
+        VF,.32
+        VF,1.32
+        VF,.40
+        VF,1.40
+        VF,.48
+        VF,1.48
+        VF,.56
+        VF,1.56
+        XW,-.08,0,0
+H1AC    DD(BU,8,8),(8)375               ! TW CARRIAGE RETURN
+        DD(BU,8,8),(8)376               ! TW END-PRNTR END
+        DD(BU,8,8),0
+        DD(BU,8,8),0
+        DD(BU,8,8),(8)0                 ! SINGLE SPACE
+        DD(BU,8,8),(8)1                 ! DOUBLE SPACE
+        DD(BU,8,8),(8)360               ! SUPPRESS POST SPACING
+        DD(BU,8,8),(8)377               ! NO OPERATION
+H1AD    VF,0
+        VF,0                            ! PARTIAL LINE CHAR COUNT-PRINTER
+H1AE    XW,0,0,0                        ! STORAGE FOR CW
+H1AF    VF,83.0
+        VF,0                            ! MAX TW IMAGE/PARTIAL LINE CHAR COUNT-TW
+H1AG    VF,15.0
+        VF,134.0
+H1AH    XW,0,0,0                        ! CW FOR WRITE
+H1AA    DR(BU,64,8),(26)                  ! STORAGE FOR MACHINE ENVIRONMENT
+H1AI    DR(BU,64,8),(3)                   ! IMAGE AREA
+H1AIT   DR(BU,64,8),(14)                  ! START OF TW IMAGE
+H1AJ    DD(BU),0
+H1AGT   (8)VF,12.24                     ! UF FOR 110 TAPE CHAR
+        (8)VF,13.20                     ! UF FOR 120 TAPE CHAR
+        VF,.60
+H1VT    VF,.36
+        VF,.12
+        VF,.06
+H1AITX  (8)DD(BU,60,3),202020202020202020! TAPE BLANKS
+! ---- PDF p.107
+!
+! TABLE FOR CHARACTER CONVERSION
+!
+        CNOP
+H1AT    (8)DD(BU),1004026430032         ! BLANK +
+        (8)DD(BU),21104126254423502543  ! $ $
+        (8)DD(BU),221061302603013416034 ! * %
+        (8)DD(BU),230302421043227436074 ! / LOZENGE
+        (8)DD(BU),240540661545013015473 ! , SEMICOLON
+        (8)DD(BU),251660302005235406040 ! - -
+        (8)DD(BU),265101423045522030461 ! A A
+        (8)DD(BU),275121443105722431062 ! B B
+        (8)DD(BU),305141463146123031463 ! C C
+        (8)DD(BU),315161503206323432064 ! D D
+        (8)DD(BU),325201523246524032465 ! E E
+        (8)DD(BU),335221543306724433066 ! F F
+        (8)DD(BU),345241563347125033467 ! G G
+        (8)DD(BU),355261603407325434070 ! H H
+        (8)DD(BU),365301623447526034471 ! I I
+        (8)DD(BU),374601022047714020441 ! J J
+        (8)DD(BU),201321401504221025453 ! + STRAP $
+        (8)DD(BU),211041262544235025453 ! $ $
+        (8)DD(BU),221061302603013416034 ! * %
+        (8)DD(BU),230300421043227436074 ! / LOZENGE
+        (8)DD(BU),240540661545013015473 ! , SEMICOLON
+        (8)DD(BU),251660302005235406040 ! - -
+        (8)DD(BU),265101423045522030461 ! A A
+        (8)DD(BU),275121443105722431062 ! B B
+        (8)DD(BU),305141463146123031463 ! C C
+        (8)DD(BU),315161503206323432064 ! D D
+        (8)DD(BU),325201523246524032465 ! E E
+        (8)DD(BU),335221543306724433066 ! F F
+        (8)DD(BU),345241563347125033467 ! G G
+        (8)DD(BU),355261603407325434070 ! H H
+        (8)DD(BU),365301623447526034471 ! I I
+        (8)DD(BU),374601022047714020441 ! J J
+        (8)DD(BU),404621042110114421142 ! K K
+        (8)DD(BU),414641062150315021543 ! L L
+        (8)DD(BU),424661102210515422144 ! M M
+        (8)DD(BU),434701122250716022545 ! N N
+        (8)DD(BU),444721142311116423146 ! O O
+        (8)DD(BU),454741162351317023547 ! P P
+        (8)DD(BU),464761202411517424150 ! Q Q
+        (8)DD(BU),475001222451720024551 ! R R
+        (8)DD(BU),504320441112106411122 ! S S
+        (8)DD(BU),514340461152307011523 ! T T
+        (8)DD(BU),524360501212507412124 ! U U
+        (8)DD(BU),534400521252710012525 ! V V
+        (8)DD(BU),544120541313110413126 ! W W
+        (8)DD(BU),554440561353311013527 ! X X
+        (8)DD(BU),564460601413511414130 ! Y Y
+        (8)DD(BU),574500621453712014531 ! Z Z
+! ---- PDF p.108
+        (8)DD(BU),601620240514034405112 ! 0 0
+        (8)DD(BU),611400020054230000501 ! 1 1
+        (8)DD(BU),621420040114430401102 ! 2 2
+        (8)DD(BU),631440060154631001503 ! 3 3
+        (8)DD(BU),641460100215031402104 ! 4 4
+        (8)DD(BU),651500120255232002505 ! 5 5
+        (8)DD(BU),661520140315432403106 ! 6 6
+        (8)DD(BU),671540160355633003507 ! 7 7
+        (8)DD(BU),701560200416033404110 ! 8 8
+        (8)DD(BU),711600220456234004511 ! 9 9
+        (8)DD(BU),721341663516412415172 ! . .
+        (8)DD(BU),731021002000000000140 ! - -
+        (8)DD(BU),1000000000020         ! BLANK
+        (8)DD(BU),1000000000020         ! BLANK
+        (8)DD(BU),1000000000020         ! BLANK
+        (8)DD(BU),1000000000020         ! BLANK
+! ---- PDF p.109
+! COMPOSIT DEPOSIT ENTRY
+!
+H2A     SIC,H1A1B1
+        B,H1A1B
+        SIC,31.0
+        B,G1L                           ! CHECK FOR PROGRAM ABANDONMENT
+        BBZ,ECTL3+.10,$+1.32            ! BR-PRINT PASS NO.
+        B,$+1.32
+        SIC,H6E1
+        B,H6E                           ! GO TO PRINT PASS IDENT
+        LX,$X15,H1AA+24.0
+        LX,$X1,0.0($X15)
+        KV,$X1,G2D+1.0
+        BXH,H2A1
+        L(BU,18,8),$X1+.46,46           ! ADD REFILL FLD + ONE
+        V+,$X1,$R
+        V+I,$X1,1.0                     ! PLUS ONE
+H2A1    L(BU,64,8),$X1
+        SX,$X1,H2A2
+        BXCZ,H2A2+1.0
+        R,$X1
+        +(BU,64,8),$X1,64
+        LX,$X2,G2D+25.0
+        CNOP
+        SIC,31.0
+        B,H1A2                          ! BYPASS OR HALT INSTEAD OF PRINT
+        B,H2A2+1.0
+        NOP                             ! BYPASS PRINT
+        SIC,31.0
+        B,H2A3
+H2A2    XW,0.0,0,0
+        SIC,H1A1C1
+        B,H1A1C
+        B,1.0($X15)
+!
+!
+! COMPOSIT DEPOSIT ENCODE ONLY ENTRY
+!
+H2B     SIC,H1A1B1
+        B,H1A1B
+        SIC,31.0
+        B,G1L                           ! CHECK FOR PROGRAM ABANDONMENT
+        LX,$X15,H1AA+24.0
+        LX,$X1,0.0($X15)
+        KV,$X1,G2D+1.0
+        BXH,H2B1
+        L(BU,18,8),$X1+.46
+        ST(BU,18,8),$+1.0
+        V+I,$X1,0.0                     ! ADD REFILL FIELD
+        V+I,$X1,1.0                     ! PLUS ONE
+H2B1    SX,$X1,H2B2
+        CNOP
+        LVI,$X15,H2B2
+        SV,$X15,H2AD2
+        SIC,H2A5
+        B,H2A4
+        B,H2A2+1.0
+H2B2    XW,0.0,0,0
+! ---- PDF p.110
+! COMPOSITE DEPOSIT ROUTINE
+!
+H2A3    SX,$X15,H2AD2
+        LX,$X1,0.0($X15)
+        KCI,$X1,64.
+        BZXH,$+1.
+        LCI,$X1,64.                     ! ALLOW ONLY LJ BITS
+        SX,$X1,0($X15)
+        BXF,H2A3B                       ! BYPASS IF FLAG SET
+        L(BU,28,8),$X1+.18,18
+        KF(BU,28,8),H2AD1,18
+        BAE,$+1.0                       ! HEADING SAME AS PREVIOUS PRINT
+        B,H2A3A
+        BBZ,ECTL3+.06,H2A3A             ! WAS THERE AN INTERVENING PRINT
+        B,H2A3B                         ! NO
+H2A3A   ST(BU,28,8),H2AD1,18
+        BBZ,ECTL3+.06,$+1.0
+        SIC,H6A6
+        B,H6A                           ! GO PRINT HEADING
+H2A3B   SIC,H2A5
+        B,H2A4                          ! GO TO ENCODE REGISTER
+        LX,$X15,H2AD2
+        LX,$X1,0.0($X15)
+        LX,$X2,$X1
+        LVI,$X2,EPTBLB
+        BBZ,$X2+.25,$+1.0
+        R,$X1
+        SX,$X1,$X1
+        BXCZ,H2A3C                      ! NO COMMENT
+        SC,$X2,$X3
+        SC,$X1,$X1
+        V+,$X1,$X3
+        BB,ECTL2+.38,$+2.32
+        KVI,$X1,120.0
+        BXH,H2A3C-1.0                   ! BR-INTV PRINT REQUIRED
+        B,$+1.32
+        KVI,$X1,74.0
+        BXH,$+2.0
+        BB1,$X2+.25,$+1.0
+        B,$+1.32
+        BB1,ECTL3+.06,$+1.0             ! COMMENT WILL BE PRINT - SET IND
+H2A3C   SX,$X2,H2A3D
+        CNOP
+        SIC,31.0
+        B,H1A3                          ! GO TO PRINT
+H2A3D   XW,0.0,0,0
+        LX,$X15,H2AD2
+        B,1.0($X15)                     ! RETURN TO ENTRY
+!
+H2AD    DD(BU,64,8),(8)37530061044
+H2AD1   XW,0.0,0,0                      ! STORAGE OF LAST HEADING IMAGE
+H2AD2   XW,0.0,0,0                      ! IX 15 STORAGE
+! ---- PDF p.111
+!
+! ROUTINE TO ENCODE REGISTER
+! IN COMPOSITE DEPOSIT + BINARY WORD PRINTS
+!
+H2A4    Z,EPTBLB
+        TI,7,EPTBLB,EPTBLB+1.0
+        Z,$X3
+        LX,$X15,H2AD2
+        LC,$X2,0.0($X15)
+        SC,$X2,$X2
+H2A4A   KV,$X2,0.0($X15)
+        BXE,H2A4B
+        V+,$X2,H1V+1.0
+        B,H2A4A
+H2A4B   LX,$X1,0.0($X15)
+        KVI,$X1,1.0                     ! WAS WORD ADDR INCLUDED IN BIT ADDR
+        BXH,H2A4C                       ! YES
+        SR,$X1,$X2                      ! COMPUTE START BIT ADDRESS OF LOST BITS
+        V+I,$X2,1.0
+        V+,$X1,$X2
+H2A4C   Z,$X2                           ! SET IX 2 FOR STORE FOR PRINT IMAGE
+        BB,0.0($X1),H2A4D               ! BIT WAS LOST
+        BB,1.0($X1),H2A4E               ! BIT WAS PICKED ONLY
+H2A4G   V+,$X1,H1V+1.0
+        V+,$X2,H1V+4.0
+        V+,$X3,H1V+4.0
+        CB,$X1,H2A4C+.32                ! CHECK NEXT BIT
+H2A5    $B,0.0
+H2A4D   BB,1.0($X1),H2A4F               ! BIT WAS PICKED ALSO
+        L(BU,8,8),H2AD+.40              ! BIT LOST ONLY
+        B,H2A4F+1.0
+H2A4E   L(BU,8,8),H2AD+.48              ! BIT WAS PICKED ONLY
+        B,H2A4F+1.0
+H2A4F   L(BU,8,8),H2AD+.56              ! BIT WAS SPURIOUS
+        ST(BU,8,8),EPTBLB($X3)
+        B,H2A4G
+        CNOP
+!
+! ---- PDF p.112
+!
+! BINARY WORD ENTRY
+!
+H3A     SIC,H1A1B1
+        B,H1A1B
+        SIC,31.0
+        B,G1L                           ! CHECK FOR PROGRAM ABANDONMENT
+        BBZ,ECTL3+.10,$+1.32
+        B,$+1.32
+        SIC,H6E1
+        B,H6E                           ! GO TO PRINT PASS IDENT
+        B,$+1.32
+H3A3    SIC,H1A1B1
+        B,H1A1B
+        LX,$X15,H1AA+24.0
+        LC,$X1,0.0($X15)
+        SC,$X1,$X1
+        BXCZ,H3A2
+        L(BU,64,8),0.0($X1)
+        +(BU,64,8),1.0($X15),64
+        LX,$X2,G2D+26.0
+        SIC,31.0
+        B,H1A2                          ! BYPASS OR HALT INSTEAD OF PRINT
+        B,H3A2
+        NOP                             ! BYPASS PRINT
+        ST(BU,64,8),H3AD+2.0            ! CONTINUE FOR PRINTING
+        CM1010(BU,64,8),H3AD+1.0
+        LX,$X15,H1AA+24.0
+        LX,$X1,0.0($X15)
+        LRI,$X1,H3AD
+        LI(BU,18,1),H3AD+1.0
+        ST(BU,18,1),$X1
+        SX,$X1,H3A1
+        LX,$X1,1.0($X15)
+        SX,$X1,H3AD
+        CNOP
+        SIC,31.0
+        B,H2A3                          ! GO TO CD PRINT
+H3A1    XW,0.0,0,0
+H3A2    SIC,H1A1C1
+        B,H1A1C
+        B,2.0($X15)
+        CNOP                            ! RETURN TO PROGRAM
+! ---- PDF p.113
+!
+! BINARY WORD ENCODE ONLY ENTRY
+H3B     SIC,H1A1B1
+        B,H1A1B
+        SIC,31.0
+        B,G1L                           ! CHECK FOR PROGRAM ABANDONMENT
+        LX,$X15,H1AA+24.0
+        LC,$X1,0.0($X15)                ! GET FULL WORD ADDRESS
+        SC,$X1,$X2
+        L(BU),0($X2)
+        ST(BU,64,8),H3AD+2.0
+        CM1010(BU,64,8),H3AD+1.0
+        LX,$X1,0.0($X15)
+        LRI,$X1,H3AD
+        LI(BU,24),H3AD+1.0,40
+        +(BU,6),$X1+.18,40
+        LV,$X1,$R
+        SX,$X1,H3B1
+        LVI,$X15,H3B1
+        SV,$X15,H2AD2
+        SIC,H2A5
+        B,H2A4                          ! GO TO ENCODE REGISTER
+        B,H3A2                          ! GO TO RETURN
+!
+H3B1    XW,0.0,0,0
+H3AD    XW,0.0,0,0
+        DD(BU,64,8),0
+        DD(BU,64,8),0
+! ---- PDF p.114
+! ENTRY FOR OCTAL HEX DUMP
+!
+H4A     SIC,H1A1B1
+        B,H1A1B
+        SIC,31.0
+        B,G1L                           ! CHECK FOR PROGRAM ABANDONMENT
+        BBZ,ECTL3+.10,$+1.32
+        B,$+1.32
+        SIC,H6E1
+        B,H6E                           ! GO TO PRINT PASS IDENT
+        LX,$X15,H1AA+24.0
+        L(BU),1.0($X15),64
+        C0011(BU),0($X15)
+        CM0101(BU),H4A1+1.0,64
+        CM0101(BU),H4A1
+        KF(BU,18),0,18
+        BAE,H4A1+2.0
+        LX,$X2,G2D+27.0
+        CNOP
+        SIC,31.0
+        B,H1A2                          ! BYPASS OR HALT INSTEAD OF PRINT
+        B,H4A1+2.0
+        NOP                             ! BYPASS
+        BB1,ECTL3+.06,$+1.0
+        SIC,31.0
+        B,H4A2                          ! PRINT
+H4A1    XW,0.0,0,0
+        XW,0.0,0,0
+        SIC,H1A1C1
+        B,H1A1C
+        B,2.0($X15)
+!
+!
+! ENTRY FOR OCTAL HEX DUMP
+! FROM MAINTENANCE SWITCHES
+!
+H4B     Z,H4A1
+        Z,H4A1+1.0
+        SIC,31.0
+        B,H7A                           ! OPS CNSL
+        BB,ECTL2+.62,H4B1               ! CNTL AREA IS MAINT CNSL
+        SIC,G1J1
+        B,G1J                           ! READ BINARY KEYS
+        L(BU,32),G1J6+.32
+        B,H4B1+1.0
+H4B1    L(BU,32),4.32
+        CM0101(BU,18),H4B2,14
+        CM0101(BU,14),H4B2+.32
+        CNOP
+        SIC,31.0
+        B,H4A2
+H4B2    XW,0
+        XW,0
+        SIC,H1A1C1
+        B,H1A1C                         ! GO RESTORE
+        B,$                             ! IDLE WHEN COMPLETE
+! ---- PDF p.115
+!
+! OCTAL HEX PRINT ROUTINE
+!
+H4A2    SX,$X15,H4AA
+        LX,$X1,1.0($X15)                ! COMMENT CW
+        BXCZ,H4A2A                      ! BYPASS COMMENT IF EITHER COUNT
+        BXVZ,H4A2A                      ! OR VALUE FIELD ZERO
+        SX,$X1,H4A2A-1.0
+        CNOP
+        SIC,31.0
+        B,H1A3                          ! PRINT COMMENT
+        XW,0.0,0,0
+H4A2A   LX,$X15,H4AA
+        LX,$X1,0.0($X15)
+        SX,$X1,H4AB
+        BXCZ,H4A3C                      ! BYPASS WITH COUNT ZERO
+H4A2B   L(BU,19,8),H4AB
+        BBZ,ECTL3+.19,$+1.0
+        SIC,H6B1
+        B,H6B-1.0
+        BB,ECTL2+.38,H4A4               ! PRINTER NOT AVAILABLE GO CHECK TW
+!
+! ENCODE FOR PRINT OTHER THAN TW
+!
+H4A3    LX,$X1,H4AB                     ! OTHER THAN TW
+        TI,4,H4AD,H4AC
+        Z,$X2
+        LVI,$X3,H6CD
+        LCI,$X3,4
+H4A3B   V+I,$X2,1.0
+        SX,$X1,H4AB                     ! STILL MORE AFTER THIS PRINT
+        L(BU),0($X1)
+        ST(BU),0($X3)
+        BRZ,$+1.32
+        BB1,ECTL3+.19,$+1.0
+        CBZ+,$X1,H4A3A
+        CB+,$X3,H4A3B
+        BZB,ECTL3+.19,H4A3E
+H4A3D   SX,$X1,H4AB
+        SVA,$X2,H6C4
+        CNOP
+        SIC,31.0
+        B,H6C                           ! ENCODE REGS
+        SIC,31.0
+        B,H1A3                          ! PRINT OTHER THAN LAST LINE
+        XW,H6BI,8,H4AC,4
+        B,H4A2B
+! ---- PDF p.116
+!
+! FINAL PRINT ENCODING
+H4A3A   BZB,ECTL3+.19,H4A3J
+        SVA,$X2,H6C4
+        LX,$X1,H4AC-1.0($X2)
+        LR,$X1,G2D
+        BBZ,$X1+.25,$+1.0
+        SX,$X1,H4AC-1.0($X2)
+        CNOP
+        SIC,31.0
+        B,H6C                           ! ENCODE REGS
+        SIC,31.0
+        B,H1A3
+        XW,H6BI,8,H4AC,4
+H4A3C   LX,$X15,H4AA
+        B,2.0($X15)
+! CONTINUE CHECK FOR ADDED ZERO REGS
+H4A3E   L(BU),0($X1)
+        BZRZ,H4A3H
+        SX,$X1,H4AB
+        CB+,$X1,H4A3E
+H4A3J   SIC,H4A3G
+        B,H4A3F
+        B,H4A3C
+H4A3H   SIC,H4A3G
+        B,H4A3F
+        B,H4A2B
+! PRINT ZERO ADDRESSES
+H4A3F   L(BU,19),H4AB
+        SX,$X1,H4AB
+        -I(BU,24),2                        ! SUB ONE TO GET CORRECT FINAL ADDR
+        TI,1,H6BI,H4AE
+        SIC,H6B1
+        B,H6B-1.0
+        ST(BU),H4AE+1.48
+        CNOP
+        SIC,31.0
+        B,H1A3
+        XW,H4AE,(.48)H5A-H4AE,0
+H4A3G   $B,0
+! ---- PDF p.117
+!
+! ENCODE FOR PRINT ON TW IF AVAILABLE
+!
+H4A4    BB,ECTL2+.39,H4A3               ! TW NOT AVAILABLE
+        LX,$X1,H4AB
+        TI,2,H4AD,H4AC
+        BBZ,H4AC+1.25,$+1.0
+        Z,$X2
+        LVI,$X3,H6CD
+        LCI,$X4,2                       ! DETERMINE IF 2 ALL ZEROS REGS
+H4A4B   V+I,$X2,1.0
+        SX,$X1,H4AB
+        L(BU),0($X1)
+        ST(BU),0($X3)
+        BRZ,$+1.32
+        BB1,ECTL3+.19,$+1.0
+        CBZ+,$X1,H4A4A
+        CB+,$X3,H4A4B
+        BZB,ECTL3+.19,H4A3E
+H4A4C   SX,$X1,H4AB
+        SVA,$X2,H6CA
+        CNOP
+        SIC,31.0
+        B,H6C                           ! ENCODE REGS
+        SIC,31.0
+        B,H1A3                          ! PRINT ENCODED IMAGE
+        XW,H6BI,8,H4AC,4
+        B,H4A2B
+!
+! FINAL PRINT ENCODING
+H4A4A   BZB,ECTL3+.19,H4A3J
+        SVA,$X2,H6C4
+        LX,$X1,H4AC-1.0($X2)
+        LR,$X1,G2D
+        BBZ,$X1+.25,$+1.0
+        SX,$X1,H4AC-1.0($X2)
+        CNOP
+        SIC,31.0
+        B,H6C                           ! GO TO ENCODE
+        SIC,31.0
+        B,H1A3
+        XW,H6BI,8,H4AC,4
+        B,H4A3C
+        CNOP
+!
+H4AA    XW,0.0,0,0                      ! IX 15 STORAGE
+H4AB    XW,0.0,0,0                      ! CW FOR REMAINING REGS TO BE PRINTED
+H4AC    XW,0,0,0
+        XW,0,0,0
+        XW,0,0,0
+        XW,0,0,0
+H4AD    XW,H6CI+.24,29,H4AC+1.0,4
+        XW,H6CI+4.24,29,H4AC+2.0,4
+        XW,H6CI+8.24,29,H4AC+3.0,4
+        XW,H6CI+12.24,29,0
+H4AE    (IQSQ)DD(BU),XXXXXX.X THRU XXXXXX.X CONTAIN ALL ZEROS.Q
+! ---- PDF p.118
+!
+! REGISTER COMPARE ENTRY
+!
+H5A     SIC,H1A1B1
+        B,H1A1B
+        SIC,31.0
+        B,G1L                           ! CHECK FOR PROGRAM ABANDONMENT
+        BBZ,ECTL3+.10,$+1.32
+        B,$+1.32
+        SIC,H6E1
+        B,H6E                           ! GO TO PRINT PASS IDENT
+        B,$+1.32
+H5A4    SIC,H1A1B1
+        B,H1A1B
+        LX,$X15,H1AA+24.0
+        L(BU,64,8),0.0($X15)
+        +(BU,64,8),1.0($X15),64
+        TI,2,0.0($X15),H5A1
+        LX,$X2,G2D+28.0
+        CNOP
+        SIC,31.0
+        B,H1A2                          ! BYPASS OR HALT INSTEAD OF PRINT
+        B,H5A1+2.0
+        NOP                             ! BYPASS
+        BB1,ECTL3+.06,$+1.0
+        SIC,31.0
+        B,H5A2                          ! PRINT
+H5A1    XW,0.0,0,0
+        XW,0.0,0,0
+        SIC,H1A1C1
+        B,H1A1C
+        B,2.0($X15)
+! ---- PDF p.119
+!
+! REGISTER COMPARE PRINT
+!
+H5A2    SV,$X15,H5AA
+        LX,$X1,0.0($X15)
+        SVA,$X1,H6B2
+        BXCZ,H5A3+1.0
+        Z,H5AI                          ! CLEAR IMAGE AREA
+        TI,8,H5AI,H5AI+1.0
+        SC,$X1,$X2
+        TI,2,0.0($X2),H6CD              ! TRANSMIT REGISTERS FOR ENCODE
+        SIC,H6B1
+        B,H6B                           ! GO ENCODE ADDRESS
+        TI,1,H6BI,H5AI                  ! STORE ADDRESS IN IMAGE
+        LV,$X3,H5AA+.32
+        SVA,$X3,H6C4
+        CNOP
+        SIC,31.0
+        B,H6C                           ! ENCODE REGS
+        TI,8,H6CI,H5AI+1.0
+        SIC,31.0
+        B,H1A3                          ! PRINT REGISTERS
+H5A3    XW,H5AI,72,H5A1+1.0
+        LV,$X15,H5AA
+        B,2.0($X15)
+!
+H5AA    VF,0
+        VF,2.0                          ! IX 15 STORAGE
+        DD(BU,7,7),0
+H5AI    DR(BU,64,8),(9)
+! ---- PDF p.120
+! HEADING PRINT FOR BINARY WORD
+! AND COMPOSIT DEPOSIT PRINTING
+!
+H6A     L(BU,28,8),0.18($X15),18
+        LX,$X3,$R
+        SX,$X3,H6AC2
+        BBZ,H6AC2+.25,$+1.0
+        Z,$X2
+        LCI,$X2,6
+        Z,H6AI1
+        TI,15,H6AI1,H6AI1+1.0
+H6A1    KV,$X3,H6AD1
+        BXL,H6A2
+        V+,$X3,H1V
+        CB+,$X2,H6A1
+! (THE NEXT ROW IS PRINTED TWICE, AT ONE LOCATION, FIRST WITH "INDGX")
+H6A2    Z,$X4                           ! INDEX FOR STORE
+        L(BU,8,8),H6AD1+.56
+        +(BU,3,3),$X2+.15,1
+        ST(BU,8,8),H6AI1($X4)           ! STORE FIRST TENS DIGIT IMAGE
+H6A3    L(BU,8,8),H6AD1+.56
+        +(BU,4,4),$X3+.20,1
+        ST(BU,8,8),H6AI2($X4)
+        CB,$X3,$+1.0
+        B,H6A5
+        V+,$X4,H1V+4.0
+        KV,$X3,H6AD2
+        BXE,H6A4
+        V+,$X3,H1V+1.0
+        B,H6A3
+H6A4    LV,$X3,0.0
+        V+I,$X2,1.0
+        B,H6A2+.32
+H6A5    LX,$X3,H6AC2
+        LVI,$X3,H6AI2
+        SX,$X3,H6AC2
+        LVI,$X3,H6AI1
+        LRI,$X3,H6AC2
+        SX,$X3,H6AC1
+        CNOP
+        SIC,31.0
+        B,H1A3
+H6AC1   XW,0.0,0,0                      ! CW FOR PRINTING TENS DIGITS
+H6A6    $B,0.0
+        NOP                             ! RETURN TO CD PRINT
+!
+H6AD1   XW,0.10,0,(8)140
+H6AD2   XW,0.09,0,(8)375
+H6AC2   XW,0.0,0,0                      ! CW FOR PRINTING UNITS DIGITS
+H6AI1   DR(BU,64,8),(8)
+H6AI2   DR(BU,64,8),(8)
+! ---- PDF p.121
+! ROUTINE TO ENCODE AN ADDRESS
+! FOR PRINT IN OCTAL FORMAT
+!
+H6B4    SVA,$X15,H6B1
+        ST(BU,19,8),H6B2
+H6B     TI,3,$X1,H6BA
+        LCI,$X1,7
+        Z,$X2                           ! INDEX FOR ADD
+        Z,$X3                           ! INDEX FOR STORE
+H6B3    L(BU,8,8),H6B2+.56
+        +(BU,3,3),H6B2($X2),1
+        ST(BU,8,8),H6BI($X3)
+        V+,$X2,H1V+.32
+        V+,$X3,H1V+4.0
+        CB,$X1,$+3.0
+        TI,3,H6BA,$X1
+        L(BU),H6BI                      ! LOAD FOR DP
+H6B1    $B,0.0
+        KCI,$X1,1.0
+        BXE,$+1.0
+        B,H6B3
+        L(BU,8,8),H6B2+.48
+        ST(BU,8,8),H6BI($X3)
+        ST(BU,2),H6B2+.19,8
+        V+,$X3,H1V+4.0
+        B,H6B3
+!
+        CNOP
+H6B2    VF,0                            ! RAW ADDRESS
+        DD(BU,39,8),(8)72140            ! CHARACTER IMAGES
+H6BI    DD(BU,64,8),0                   ! IMAGE AREA
+H6BA    DR(BU,64,8),(3)
+! ---- PDF p.122
+! ROUTINE TO ENCODE FOUR REGISTERS
+! OF DATA IN OCTAL HEX FORMAT
+!
+H6C     SV,$X15,H6CA
+        Z,$X1                           ! INDEX FOR LOADING
+        Z,$X2                           ! INDEX FOR STORING
+H6C4    LCI,$X3,4
+        Z,H6CI
+        TI,15,H6CI,H6CI+1.0
+        LCI,$X2,10
+H6C1    L(BU,8,8),H6CA+.56
+        +(BU,3,3),H6CD($X1),1
+        ST(BU,8,8),H6CI+.48($X2)
+        L(BU,8,8),H6CA+.56
+        +(BU,3,3),H6CD+.32($X1),1
+        ST(BU,8,8),H6CI+2.32($X2)
+        V+,$X1,H1V+.32
+        V+C,$X2,H1V+4.0
+        KCI,$X2,4
+        BXH,H6C1
+        BXL,H6C2
+!
+! ENCODE POINTS
+        L(BU,8,8),H6CA+.48
+        ST(BU,8,8),H6CI+.48($X2)
+        ST(BU,8,8),H6CI+2.32($X2)
+        V+,$X2,H1V+4.0
+        B,H6C1
+!
+! ENCODE HEX CODE
+H6C2    KCI,$X2,2
+        BXH,H6C1                        ! MORE OCTAL CODING
+!
+        BXL,$+1.0
+        V+,$X2,H1V+4.0
+        L(BU,4,4),H6CD($X1),1
+        KF(BU,8,8),H6CA+.40
+        SIC,31.0
+        BAH,H6C3
+        +(BU,8,8),H6CA+.56
+        ST(BU,8,8),H6CI+.48($X2)
+        L(BU,4,4),H6CD+.32($X1),1
+        KF(BU,8,8),H6CA+.40
+        SIC,31.0
+        BAH,H6C3
+        +(BU,8,8),H6CA+.56
+        ST(BU,8,8),H6CI+2.32($X2)
+        V+,$X1,H1V+3.0
+        V+,$X2,H1V+4.0
+        CB,$X2,H6C2
+        V+I,$X1,.32
+        V+I,$X2,2.32
+        CB,$X3,H6C1-.32
+        LV,$X15,H6CA
+        B,0.0($X15)
+! ---- PDF p.123
+!
+! HEX ABOVE NINE
+H6C3    +(BU,8,8),H6CA+.32
+        B,1.0($X15)                     ! RETURN TO HEX ENCODE
+!
+H6CA    VF,0                            ! IX 15 STORAGE
+        DD(BU,39,8),(8)3104472140
+        CNOP
+H6CD    DR(BU,64,8),(4)
+H6CI    DR(BU,64,8),(16)
+!
+!
+!
+! BINARY TO DECIMAL CONVERSION
+! OUT IN BCD IN ACC
+!
+H6D     TI,16,16.0,H1AA+9.0
+        L(BU,48,8),$R+.16,68
+        BRZ,H6D3
+        CV(BU,48,8),0
+        Z,H6DA
+        ST(BU,60,4),H6DA+.04
+        Z,$X1                           ! ADDRESS MODIFICATION
+        Z,$X2                           ! OFFSET MODIFICATION
+        LCI,$X2,15
+        Z,$L
+        Z,$R
+        LVI,$X2,56.32
+H6D1    +(BU,4,4),H6DA+.04($X1),0($X2)
+        BRZ,$+1.32
+        +(BU,7,7),H6B2+.56,0($X2)
+        V+,$X1,H1V+3.0
+        V-I,$X2,4.0
+        CB,$X2,H6D1
+H6D2    TI,16,H1AA+9.0,16.0
+        SVA,$X15,$+.32
+        LVI,$X15,0.0
+        B,0.0($X15)
+!
+H6D3    LI(BU,8),(8)140                 ! ON ALL ZEROS--ENCODE AT LEAST ONE
+        B,H6D2
+H6DA    DD(BU),0
+! ---- PDF p.124
+!
+! PASS IDENTIFICATION PRINT ROUTINE
+!
+H6E     BB,ECTL2+.42,H6E1               ! BYPASS IF OUTPUT SUPPRESSED
+        BB,ECTL2+.41,H6E1               ! BYPASS IF HALT SELECTED
+        BB1,ECTL3+.06,$+1.0
+        BB1,ECTL3+.17,$+1.0             ! SET FOR DOUBLE SPACE
+        BB,ECTL3+.14,H6E2               ! BRANCH IF MARGINAL PASS
+        BB,ECTL3+.16,H6E2
+        CNOP
+        SIC,31.0
+        B,H1A3
+        XW,H6EI1,21,H6EC1,4
+        B,H6E1
+        CNOP
+H6E2    SIC,31.0
+        B,H1A3
+        XW,H6EI2,18,H6EC2,4
+H6E1    $B,0
+!
+H6EI1   (IQSZ)DD(BU,8,8),RELIABILITY PASS NO. Z
+H6EI2   (IQSZ)DD(BU,8,8),MARGINAL PASS NO. Z
+H6EC1   XW,F4AB+.32,4,0
+H6EC2   XW,F4AC+.32,4,0
+! ---- PDF p.125
+!
+! PANEL DUMP
+!
+H7A     TI,6,1.0,H7AA
+        SVA,$X15,$+.32
+        LVI,$X15,0.0
+        TI,9,7.0,H1AA
+        BB1,ECTL3.6,$+1.
+        SIC,H1A1B1
+        B,H1A1B+2.0
+        SX,$X15,H7AB
+        LV,$X14,0($X15)
+        V-I,$X14,1.0
+        SV,$X14,H6B2
+        SIC,H6B1
+        B,H6B
+        ST(BU),H7AI1+.32
+        L(BU,19),H7AA
+        SIC,H7C1
+        B,H7C
+        CM0101(BU,56),H7AI1+2.32
+        L(BU,36),H7AA+.28
+        SIC,H7C1
+        B,H7C
+        CM0101(BU,32),H7AI1+4.24,64
+        CM0101(BU),H7AI1+4.56
+        L(BU,18),H7AA+1.0
+        SIC,H7C1
+        B,H7C
+        CM0101(BU,48),H7AI1+8.0
+        L(BU,18),H7AA+2.0
+        SIC,H7C1
+        B,H7C
+        CM0101(BU,48),H7AI1+9.48
+        L(BU,18),H7AA+2.32
+        SIC,H7C1
+        B,H7C
+        CM0101(BU,48),H7AI1+11.32
+        C0011(BU,2,8),H7AA+2.57            ! GET BC BIT + ERR INJ BIT
+        CM0101(BU,1,8),H7AI2-.02        ! ST IQS ERR INJ BIT
+        CM0101(BU,1,8),H7AI2-.10        ! ST IQS BC BIT
+        CNOP
+        SIC,31.0
+        B,H1A3                          ! GO TO PRINT HDG + 1ST LINE
+        XW,H7AI,(.48)H7AI1-H7AI,H7AC
+!
+! ENCODE AND PRINT 2ND LINE
+        LVI,$X1,1.0
+        SVA,$X1,H6C4
+        TI,1,H7AA+3.0,H6CD
+        SIC,31.0
+        B,H6C
+        L(BU,7),H7AA+4.12
+        SIC,H1AA+24.0
+        B,H6D+1.0
+        CM0101(BU,16),H7AI2A+1.16
+! ---- PDF p.126
+        L(BU,19),H7AA+5.0
+        SIC,H7C1
+        B,H7C
+        CM0101(BU,56),H7AI2A+3.32
+        L(BU,7),H1AA+.17
+        SIC,H7C1
+        B,H7C
+        CM0101(BU,24),H7AI2A+5.32
+        L(BU,7),H1AA+.44
+        SIC,H7C1
+        B,H7C
+        CM0101(BU,24),H7AI2A+7.0
+        CNOP
+        SIC,31.0
+        B,H1A3
+        XW,H7AI2,(.48)H7AI2A-H7AI2,H7AC1,4
+!
+! PRINT REGISTERS IN BINARY
+!
+        CNOP
+        SIC,H1AA+24.0
+        B,H3A3+1.0                      ! PRINT IND REG
+        XW,H1AA+4.0,64,0
+        XW,H7AI5,(.48)H7AI6-H7AI5,0
+        SIC,H1AA+24.0
+        B,H3A3+1.0                      ! PRINT MASK REG
+        XW,H1AA+5.0,64,0
+        XW,H7AI6,(.48)H7AI7-H7AI6,0
+        C0011(BU,8,1),H1AA+3.0,1
+        +(BU),H7CA
+        C0011(BU,8),H7BA+.48,24
+        BB,H1AA+3.04,$+2.0
+        C0011(BU,8),H7BA.56,24
+        CM0101(BU),H7AI4A
+        CNOP
+        SIC,H1AA+24.0
+        B,H3A3+1.0                      ! PRINT LH ACC
+        XW,H1AA+1.0,64,0
+        XW,H7AI3,(.48)H7AI4-H7AI3,0
+        SIC,H1AA+24.0
+        B,H3A3+1.0                      ! PRINT RH ACC WITH S BYTE
+        XW,H1AA+2.0,64.0
+        XW,H7AI4,(.48)H7AI5-H7AI4,0
+        SIC,H1AA+24.0
+        B,H3A3+1.0                      ! PRINT REMAINDER
+        XW,H1AA+6.0,64,0
+        XW,H7AI7,(.48)H7AI8-H7AI7,0
+        SIC,H1AA+24.0
+        B,H3A3+1.0                      ! PRINT FACTOR
+        XW,H1AA+7.0,64,0
+        XW,H7AI8,(.48)H7AI9-H7AI8,0
+        SIC,H1AA+24.0
+        B,H3A3+1.0                      ! PRINT TRANSIT
+        XW,H1AA+8.0,64,0
+        XW,H7AI9,(.48)H7BI1-H7AI9,0
+! ---- PDF p.127
+! ENCODE AND PRINT IX REGS
+!
+        LX,$X1,H7BC
+        TI,1,H7AB,H1AA+24.0
+H7A1    SX,$X1,H7BD
+        LX,$X3,H7BB($X1)
+        L(BU),H7BI1($X1)
+        LX,$X4,H7BE
+        Z,$X5
+        SF(V+I)(BU,16),4.0($X4),0($X5)
+        V+I,$X5,8.0
+        CB,$X4,$-1.32
+        SIC,H7B1
+        B,H7B
+        CNOP
+        SIC,31.0
+        B,H1A3
+        XW,H7BI,126,0
+        LX,$X1,H7BD
+        CB+,$X1,H7A1
+!
+! PANEL DUMP COMPLETE,RETURN TO PGM
+        SIC,H1A1C1
+        B,H1A1C
+        LX,$X15,H7AB
+        B,0($X15)
+!
+!
+! ROUTINE TO ENCODE IX REGS
+!
+H7B     Z,$X4
+        L(BU,18),0($X3),1
+        SIC,H6B1
+        B,H6B-1.0
+        CM0101(BU,56),H7BI+.32($X4),8
+        L(BU,6),.18($X3),1
+        +(BU,3),.25($X3),10
+        SIC,H6B1
+        B,H6B-1.0
+        CM0101(BU,16),H7BI+1.24($X4),16
+        +(BU,32),H7BA,32
+        BZB,0.24($X3),$+2.0
+        +(BU,8),H7BA+.32,56
+        CM0101(BU,32),H7BI+1.40($X4),32
+        L(BU,18),.28($X3),1
+        SIC,H6B1
+        B,H6B-1.0
+        C0011(BU,8),H7BA+.40,8
+        CM0101(BU,56),H7BI+2.08($X4),8
+        L(BU,18),46($X3),1
+        SIC,H6B1
+        B,H6B-1.0
+        CM0101(BU,48),H7BI+3.0($X4),16
+        V+I,$X4,4.0
+        CB+,$X3,H7B+.32
+H7B1    $B,0
+! ---- PDF p.128
+! ROUTINE TO ENCODE UP TO 48 BITS
+! IN OCTAL BCD CODE
+!
+H7C     CM0101(BU,48),H7BD
+        C0011(BU,48,3),H7BD,1
+        +(BU),H7CA
+        +(BU),H7CA,64
+H7C1    $B,0
+!
+        CNOP
+H7AA    DR(BU,64,8),(6)
+H7AB    XW,0,0,0
+H7AC    XW,H7AI1,(.48)H7AI2-H7AI1,0
+H7AC1   XW,H6CI+.32,32,H7AC2,4
+H7AC2   XW,H7AI2A,(.48)H7AI3-H7AI2A,0
+H7AI    (IQSQ)DD(BU),PANEL DUMPQ
+H7AI1   (IQSQ)DD(BU),LC  123456.7    IT  1234567    TC  123456Q
+        (IQSQ)DD(BU),789012    INT ADD REG  123456    UB  123456Q
+        (IQSQ)DD(BU),    LB  123456    BCB 00Q
+H7AI2   (IQSQ)DD(BU),MAINT BITSQ
+H7AI2A  (IQSQ)DD(BU),CHAN ADD  12    OTHER CPUS  1234567    LZC  Q
+        (IQSQ)DD(BU),123    AOC  123Q
+H7AI3   (IQSQ)DD(BU),  LH ACCQ
+H7AI4   (IQSQ)DD(BU),  RH ACC    ACC SIGN BYTE  Q
+H7AI4A  (IQSQ)DD(BU),12345678Q
+H7AI5   (IQSQ)DD(BU),  INDICATOR REGQ
+H7AI6   (IQSQ)DD(BU),  MASK REGQ
+H7AI7   (IQSQ)DD(BU),  REMAINDERQ
+H7AI8   (IQSQ)DD(BU),  FACTORQ
+H7AI9   (IQSQ)DD(BU),  TRANSITQ
+H7BI1   (IQSQ)DD(BU),X3X2X1X0X7X6X5X4XBXAX9X8XFXEXDXCQ
+        CNOP
+H7BA    (8)DD(BU,8),277,307,377,310,126,50,166,40
+H7BB    XW,H1AA+9.0,4,0
+        XW,H1AA+13.0,4,0
+        XW,H1AA+17.0,4,0
+        XW,H1AA+21.0,4,0
+H7BC    XW,0,4,0
+H7BD    XW,0,0,0
+H7BE    XW,H7BI,4,0
+H7BI    DR(BU,64,8),(16)
+H7CA    (8)DD(BU,8),140,140,140,140,140,140,140,140
+        SLC,(8)14753.0
+! ---- PDF p.131
+!
+!
+! UTILITY CONTROL ROUTINE
+! CONTROLS ENTRY AND EXIT FROM UTILITY
+! SECTION AND CONTROLS SELECTION OF
+! UTILITY ROUTINES.
+J1A1    SIC,G1J1
+        B,G1J                           ! RETURN FROM UTILITY ROUTINES
+        BZB,ESSS+.48,F1B
+J1A     TI,1,G2D+16.0,G2D1              ! ENTRY FROM DCP
+        SIC,31.0
+        B,G2A+.32                       ! GO TO CONTROL HALT
+        BB,ESSS+.32,J2A                 ! GO TO UPDATE TAPE
+        BB,ESSS+.33,J2G                 ! GO TO LOAD TAPE
+        BB,ESSS+.34,J2X                 ! GO TO DUPLICATE TAPE
+        B,J1A1                          ! NO SELECTIONS, DO WE RETURN TO DCP
+! ---- PDF p.132
+! INITIAL LOAD OF MASTER TAPE
+!
+!
+J2G     SIC,$X15
+        B,J2AA                          ! GO LOCATE CHANNEL
+! AND DRIVE NUMBER
+        SIC,J2XN7
+        B,J2XN6                         ! GO REWIND MASTER
+!
+        CTL(SEOP),0($X1),(8)157.
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR SEOP
+        CTL(SEOP),0($X1),(8)36.                 ! SET HI-DENSITY
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        W(SEOP),0($X1),J2AB2            ! WRITE DCP CALLER
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR SEOP
+!
+        CTL(SEOP),0($X1),(8)57.
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR SEOP
+        W(SEOP),0($X1),J2AC4            ! WRITE DCP
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR SEOP
+        CTL(SEOP),0($X1),(8)56.
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR SEOP
+        CTL(SEOP),0($X1),(8)117.
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR S
+!
+        LX,$X4,J2AB4                    ! SET UP INDEX WORD FOR PRINT
+        SX,$X4,J2NCA1                   ! IN CASE OF I/O ERROR
+        Z,ESEQTB                        ! ZERO
+        LCI,$X3,59                      ! DCP TABLE
+        T,$X3,ESEQTB,ESEQTB+1.0
+        Z,F1TAPO                        ! 0 SYNC REG IN DCP
+        TI,3,F1TAPO,F1TAPO+1.0
+        BBZ,J2AD1+.03,$+1.0
+J2GG1   CM1111(BU,18),EDPLOC            ! SET UP SSC ROUTINE
+        Z,$R
+        ST(BU,12),F1BC3
+        ST(BU),F1BD
+!
+        SIC,J2MA2
+        B,J2AM1                         ! GO CLEAR MEMORY
+        LVI,$X1,18.0                    ! SELECT CARD READER
+        LVI,$X2,0                       ! CHANNEL FOR INPUT
+        LVI,$X9,J2G3
+        SVA,$X9,F1B1E
+!
+        LOC(SEOP),0($X1),0($X2)         ! SELECT CHANNEL
+        SIC,J2XW2
+        B,J2XW1
+        CTL(SEOP),0($X1),(8)37.                 ! PREPARE TO READ
+        SIC,J2XW2
+        B,J2XW1
+! ---- PDF p.133
+J2G2    REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1
+        BZB,J2AB1+.18,J2G2
+        RD(SEOP),0($X1),F1BB
+        SIC,J2XW2
+        B,J2XW1
+        SIC,31.0
+        B,F1B1B
+        B,J2G2
+!
+J2G3    LVI,$X9,F1C
+        SVA,$X9,F1B1E
+        L(BU,48),F1BI+7.32
+        KF(BU,48),J2AC2                 ! COMPARE TO TERM
+        BZAE,J2H
+        SIC,$X15
+        B,J2AA                          ! GO LOCATE MASTER
+        B,J2HT1                         ! GO REWRITE DCP + CHECK TAPE
+!
+J2H     SIC,J2SP5
+        B,J2SP1                         ! GO GEN CHECKSUM
+! STORE ID IN DCP TABLE
+J2H3    LX,$X3,J2NCA1
+        LV,$X7,J2AD2
+        L(BU,24,8),1.40($X7)
+        ST(BU,24),ESEQTB+.08($X3)       ! STORE INTO ID TABLE
+        CBH,$X3,$+.32
+        SX,$X3,J2NCA1
+!
+        BBZ,J2AD1+.03,J2HCH1            ! BR-DCP2 WAS LAST WRITTEN ON TAPE
+J2H4    SIC,$X15
+        B,J2AA                          ! LOCATE CHANNEL OF
+        CTL(SEOP),0($X1),(8)57.
+        SIC,J2XW2
+        B,J2XW1
+!
+        BBZ,J2AD1+.01,$+1.0
+        W(SEOP),0($X1),J2AD2            ! WRITE PROGRAM
+        SIC,J2XW2
+        B,J2XW1
+        SIC,J2ND2
+        B,J2ND1-1.0
+        SIC,$X15
+        B,J2H5                          ! WRITE WAS SUCCESSFUL
+        L(BU,24),ESEQTB-.24($X3)        ! IF PROG JUST
+        KF(BU,24),J2HCH2                ! WRITTEN IS DCP2-NEXT
+        BZAE,$+1.32                     ! PROGRAM MUST BE TEST LOW MEM
+        CM1111(BU,1,1),J2AD1+.03        ! SETBIT TO IND DCP2
+        B,J2GG1                         ! GO TO HALT-READ NEXT DP
+!
+! RESTORE BLOCK FOR INITIAL TAPE LOAD
+J2H5    BBZ,J2AD1,$+1.0                 ! CLEAR INDICATORS
+        BBZ,J2AD1+.01,$+1.0
+        B,0($X15)
+! ---- PDF p.134
+! ROUTINE TO WRITE CALLER AND
+! DCP ON MASTER TAPE
+!
+J2HT1   CTL(SEOP),0($X1),(8)117.
+        SIC,J2XW2
+        B,J2XW1
+        SIC,J2XN7
+        B,J2XN6                         ! GO REWIND MASTER
+        CTL(SEOP),0($X1),(8)076         ! SPACE OVER CALLER
+        SIC,J2XW2
+        B,J2XW1
+J2HT1X  L,FECTL2                        ! GET NORMAL OUTPUT TABLE
+        ST(BU,49),ESSSX+.05
+        CM1111(BU,1,8),ESSSX+.05        ! SET FOR AUTO TEST
+        Z,ESSSX+1.                      ! AND SEQ MODES
+        Z,ESSSX+2.0                     ! NORMAL SETUP IS-
+        L,ESSSXA                        ! NO TW--TAPE OUTPUT--
+        ST(BU,8),ESSSX+2.0              ! MAINT CNSL--REL PASSES
+        Z,EDCP1
+        LVI,$X8,EDCP1
+        SV,$X8,EDPLOC
+        LX,$X8,J2AC4
+        SC,$X8,$X7
+        V+,$X7,J2AC4
+        V+I,$X7,1.
+        SV,$X7,F1BD+.32
+        C+I,$X8,2.                      ! THAN PREVIOUS TIME
+        SX,$X8,J2AB1
+        SIC,J2SP5
+        B,J2SP1
+        W(SEOP),0($X1),J2AB1            ! WRITE DCP
+        CCW,0($X1),J3DC1                ! CCW OUTSIDE DCP TO
+        BB,J3DC1+.24,$-1.0              ! AVOID CHECKSUM ERROR
+        SIC,J2ND2
+        B,J2ND1-1.0
+        BBZ,J2AD1+.01,$+1.0
+!
+!
+!
+!
+! ROUTINE TO READ MASTER, CHECKSUM
+! FOR PROPER WRITE
+!
+J2HP    SIC,J2HP3A
+        B,J2HP3                         ! GO CHECK CALLER
+        CTL(SEOP),0($X1),(8)57.
+        SIC,J2XW2
+        B,J2XW1
+        SIC,J2HP4A
+        B,J2HP4
+        SPFL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1
+        REL(SEOP),0($X1)                ! RELEASE EE
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        LX,$X9,J2AB4
+        SX,$X9,J2NCA1                   ! STORE INDEXING FOR I/O CHECK
+J2HP1   RD(SEOP),0($X1),J2AB7
+        SIC,J2XW2
+        B,J2XW1
+! ---- PDF p.135
+        SIC,J2ND2
+        B,J2ND1                         ! CHECK FOR OTHER THAN EE
+        CT1100(BU,2,8),J2AB1+.21        ! IF BOTH EE + EOP
+        BRZ,J2HP2                       ! SET----WE READ AND END OF
+! FILE----TERMINATE CHECKING
+        SIC,J2SP5
+        B,J2SP2
+        L(BU,24),J3DC1+(8)1.50          ! SEE IF IT CORRESPONDS
+        KF(BU,24),ESEQTB+.08($X9)       ! TO DCP SCHEDULE TABLE
+        BAE,J2HP2-.32
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,(8)20001.40,4,J2AC5,4
+        CBH,$X9,J2HP1-.32
+! ---- PDF p.136
+! GO TO PRINT OUT
+J2HP2   L(BU,16),$X9+.03,48             ! GET CHARACTER COUNT
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1
+        REW(SEOP),0($X1)
+        Z,$X9
+        LC,$X9,$R
+        LVI,$X9,ESEQTB
+        SX,$X9,J2AC6
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,J2HP12,60,J2AC6
+        SIC,J2XW2
+        B,J2XW1
+        BZB,J2AB1+.18,$-1.0             ! WAIT UNTIL TAPE IS READY
+        REL(SEOP),0($X1)
+        B,J1A1                          ! RETURN TO UTILITY CONTROL
+!
+J2HP3   REW(SEOP),0($X1)
+        LCI,$X5,J3A6-J3A+2.0
+        T,$X5,J3A-1.0,63.0
+        CNOP
+        LVI,$X15,$+1.0
+        B,EMEMCI                        ! CHECK IF CALLER
+J2AB3   CW,63.0,J3A6-J3A+2.0,0          ! PROPERLY WRITTEN
+        SIC,J2XW2
+        B,J2XW1
+        BZB,J2AB1+.18,$-1.0
+        REL(SEOP),0($X1)                ! RELEASE CHANNEL SIGNAL
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        CTL(SEOP),0($X1),(8)157.
+        Z,64.0                          ! CLEAR CALLER OUT OF
+        T,$X5,64.0,65.0                 ! 100 AREA
+        SIC,J2XW2
+        B,J2XW1
+        RD(SEOP),0($X1),J2AB3
+        SIC,J2XW2
+        B,J2XW1
+        SIC,J2ND2
+        B,J2ND1-1.0
+        SIC,$X15
+        B,EMEMCR
+        CT0011(BU,16,8),G5BR4
+        BRZ,J2HP3A                      ! BR IF NO ERRORS
+        CNOP
+        SIC,$X15
+        B,H1A1A
+        XW,J2HP10,87,0
+        B,J2G                           ! GO START OVER
+J2HP3A  $B,0
+!
+! ---- PDF p.137
+J2HP4   RD(SEOP),0($X1),J2AB7           ! READ DCP
+        SIC,J2XW2
+        B,J2XW1
+        SIC,J2ND2
+        B,J2ND1                         ! CHECK ERRORS
+        SIC,J2SP5
+        B,J2SP2                         ! GO COMPARE DCP CHECKSUM
+J2HP4A  $B,0
+J2AA    L(BU,10,1),ECTL2+.12
+        LVI,$X1,0.0
+        LVI,$X2,0.0
+        CM0101(BU,7,8),$X1+.12,3
+        CM0101(BU,3),$X2+.15
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1
+        LOC(SEOP),0($X1),0($X2)         ! LOCATE
+        SIC,J2XW2
+        B,J2XW1
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        B,0($X15)
+! ROUTINE TO CLEAR MEMORY
+! ABOVE DCP
+J2AM1   TI,16,16.0,FA1+9.0
+        L(BU,18),EQMEM,46
+        LX,$X1,$R
+        V-I,$X1,EDCP1+13777.0
+        LC,$X1,$X1
+        LVI,$X1,EDCP1+13777.0
+        Z,0($X1)
+        T,$X1,00($X1),1.0($X1)
+        TI,16,FA1+9.0,16.0
+J2MA2   $B,0
+!
+! SEE IF UPPER MEM PROG FOLLOWS DCP2
+J2HCH1  LV,$X6,EDPLOC                   ! IF BIT 47 IS A ONE, IT
+        CT1100(BU,1,1),ADA+.47($X6)     ! IS THE CORRECT PROG
+        BRZ,J2H4                        ! CONTINUE
+        C0011(BU,1,1),ECTL2+.39
+        BBZ,ECTL2+.39,$+1.0             ! SET BIT TO PRINT ON TW
+        SIC,$X15
+        B,H1A1A
+        XW,J2HCH3,(.48)J2HCH2-J2HCH1
+        CM0101(BU,1,1),ECTL2+.39        ! RESTORE I/O SELECTION
+        V-I,$X3,.32                     ! RESTORE INDEXING
+        C+I,$X3,1.
+        CCW,0($X1),J2AB1                ! WAIT FOR CS FROM READER
+        BZB,J2AB1+.23,$-1.0
+        CM1111(BU,1,1),J2AD1+.03        ! SET BIT TO SHOW WAIT LOW MEM
+        B,J2GG1
+! ---- PDF p.138
+J2AB1   XW,0.0,0,0                      ! AREA FOR CCW
+J2AB2   CW,J3A-1.0,J3A6-J3A+2.0,0
+J2AB4   XW,0.0,120,0
+J2AB7   CW,J3DC1,(8)60000,0
+J2AC2   (8)DD(BU,12),1100,4020,2001,2040
+ESSSXA  (8)DD(BU,8),105
+J2AC4   CW,EDCP1,(8)13500,0
+J2AC5   XW,J2HP11,53,0
+J2AC6   XW,0,0,0
+J2AD1   DD(BU,64,8),0
+J2AD2   DD(BU,64,8),0
+J2HP10  (IQSZ)DD(BU,8),*CALLER IS NOT PROPERLY WRITTEN  Z
+        (IQSZ)DD(BU,8), RETURN TO INITIAL LOAD CONTROL Z
+        (IQSZ)DD(BU,8),HALT        START OVERZ
+J2HP11  (IQSZ)DD(BU),FAILED TO CHECK WITH ID STORED Z
+        (IQSZ)DD(BU),IN DCP SEQUENCE TABLE.Z
+J2HP12  (IQSZ)DD(BU),THE FOLLOWING PROGRAMS ARE ON THE Z
+        (IQSZ)DD(BU),MASTER TAPE FILE WITH DCP.Z
+J2HCH3  (IQSZ)DD(BU),**OPERATOR---THE TEST LOWER MEM PROG IS THEZ
+        (IQSZ)DD(BU), NEXT TO BE LOADED.    THE PROG JUST READZ
+        (IQSZ)DD(BU), HAS NOT BEEN WRITTEN ON TAPE.    PLACE THEZ
+        (IQSZ)DD(BU), TEST LOW MEMORY PROG IN THE READER, FOLLZ
+        (IQSZ)DD(BU),OWED BY ANY OTHERS IN THE ORDER DESIRED.    Z
+        (IQSZ)DD(BU),LOAD WILL CONTINUE WHEN THE READER ISZ
+        (IQSZ)DD(BU), OWED BY ANY OTHERS IN THE ORDER DESIRED.    Z
+        (IQSZ)DD(BU), LOAD WILL CONTINUE WHEN THE READER ISZ
+        (IQSZ)DD(BU), MADE READYZ
+J2HCH2  (IQSZ)DD(BU), UA2Z
+J3DC1   SYN,(8)20000.0
+J3DC5   SYN,(8)220000.
+J3DG1   SYN,(8)4000.0
+! ---- PDF p.139
+! DCP CALLER--WILL OPERATE AT LOC (8) 100.0
+! IF DCP FAILS TO READ IN CORRECTLY, CALLER
+! WILL HANG---TO CONTINUE, CHANGE BIT 63
+! OF MAINT KEYS OR REWIND TAPE +
+! IPL CALLER AGAIN
+        CNOP
+        CW,64.,J3A6-J3A+1,(8)765431     ! REFILL IS UNIQUE NMBR
+J3A     BD,(8)102.
+        NOP                             ! SET IC
+        NOP
+        NOP                             ! MAY BE USED FOR CKSUM
+        Z,J3A6-J3A+65.0
+        LCI,$X3,(8)20000-1.             ! ZERO READ IN
+        T,$X3,J3A6-J3A+65.0,J3A6-J3A+66.0! DCP CALLER
+        LCI,$X1,16.
+        LVI,$X1,32
+        LI,(8)765431                    ! LOOK FOR UNIQUE REFILL
+J3A1    CCW,($X1),J3A6-J3A+64.          ! IN ALL CONTRL WORDS
+        KF(BU,18),J3A6-J3A+64.46
+        BAE,$-J3A+65.32                 ! THIS CHAN IS MASTER
+        CBH,$X1,J3A1-J3A+64.
+        LVI,$X1,32                      ! USE 32
+J3A1A   CTL(SEOP),($X1),(8)57.              ! NORMALLY CALLER
+        CCW,0($X1),J3A6-J3A+64.0        ! IS READ NO ECC
+        BB,J3A6-J3A+64.0+.24,J3A2-2.0-J3A+64.0
+J3A2    RD(SEOP),0($X1),J3AA2-J3A+64.0  ! READ DCP
+        CCW,0($X1),J3A6-J3A+64.0
+        BB,J3A6-J3A+64.0+.24,J3A2-J3A+64.0+1.0
+J3A2A   LX,$X2,J3AA2-J3A+64.0           ! SET INDEXING TO
+        CB+,$X2,$-J3A+64.32             ! CHECKSUM DCP
+        L(BU),0($X2)
+! (ON THE PAGE "1%" IS CORRECTED BY HAND TO 1.0 AND THE CODE TO 1.00, WITH "C CARD";
+! THIS IS WHAT WAS ASSEMBLED, READ UNDER THE INK)
+        +(BU),1($X2)
+        CB+,$X2,$-J3A+63.0
+        +(BU),$L
+        KF(BU),J3DG1
+        BZAE,J3A3-J3A+64.               ! BR IF NO COMPARE
+J3A2A1  L(BU,19),$X1                    ! STORE MASTER CHANNEL
+        ST(BU,7),ETAPCM
+        CM0000(BU,1,8),ECTL3+.11        ! CLEAR BIT SO WE DO SPACE FILE
+        B,F1A
+J3A3    BB1,J3AA1-J3A+64.62,J3A3A-J3A+64.0! RECHECKSUM ONCE
+        B,J3A2A-J3A+64.0
+J3A3A   BB1,J3AA1-J3A+64.0+.63,J3AB3-J3A+64.0! HAVE WE TRIED SECOND
+        REL(SEOP),0($X1)
+        CCW,0($X1),J3A6-J3A+64.0
+        BB,J3A6-J3A+64.24,$-J3A+63.0
+        CTL(SEOP),0($X1),(8)176.                 ! READ-NO-BACKSPACE
+        CCW,0($X1),J3A6-J3A+64.0        ! + READ AGAIN
+        BB,J3A6-J3A+64.24,$-J3A+63.     ! WAIT FOR SEOP
+        B,J3A1A-J3
+J3AB3   LVI,$X0,0.0                     ! HALT ON 2 ERRORS
+        L(BU,1),$MB+.63                 ! WE CAN TRY AGAIN
+        CM1010(BU,1),J3AB4+.30-J3A+64.0 ! BY CALLER
+        L(BU,1),$MB+.63                 ! THROUGH IPL---/R
+J3AB4   BZRZ,$-J3A+63.0                 ! CONTINUE BY CHANGING
+        B,J3A2A1-J3A+64.0               ! BIT 63 OF THE MAINT KEYS
+        CNOP
+J3AA1   XW,16.0,0,0
+J3AA2   CW,J3DG1,(8)14000,0
+J3A6    DD(BU,64,8),0
+! ---- PDF p.140
+J3      SYN,J3A-64.0
+! UPDATE MASTER TAPE ROUTINE
+! OPERATOR WILL PLACE SCHEDULE CARDS
+! IN THE READER AND DCP WILL IDLE.
+! ON CONTINUE, THE ORDER IN WHICH
+! DECKS SHOULD BE PLACED IN READER WILL
+! BE PRINTED ON THE OPS CONSOLE
+J2A     SIC,J2M1
+        B,J2M                           ! GO SET UP
+        Z,J2ABF                         ! ZERO XREG STORAGE
+        BPG1Z,$+.32                     ! CLEAR IND
+        Z,J2AR1
+        LCI,$X11,59
+        T,$X11,J2AR1,J2AR1+1.0          ! ZERO SCHEDULE TABLE
+        CM0000(BU,1,8),J2AD1+.03        ! CLEAR DCP2 BIT
+        SIC,J2MD9
+        B,J2MD8                         ! GO LOCATE READER
+        LX,$X2,G2D+18.
+        SX,$X2,G2D1                     ! WAIT TILL OP HAS SCH CARDS
+        SIC,$X15
+        B,G2A+.32                       ! IN READER + READY
+! SET UP SCHEDULE TABLE FOR UPDATE
+J2ABC   RD(SEOP),0($X13),F1BB           ! READ SCH CARD
+        SIC,J2XW8
+        B,J2XW7                         ! WAIT FOR RDR
+        L(BU,48),F1BI+7.32              ! CHECK FOR TERM CARD
+        KF(BU,48),J2AC2                 ! IF IT IS GO PREPARE
+        BAE,J2ABD                       ! TO START UPDATING
+J2ABC1  SIC,F1B7E7
+        B,F1B7E6                        ! GO PROCESS SCH CARD
+        LX,$X1,J2ABF
+        L(BU),F1BQ1
+        BZBZ,J2AD1+.03,J2HCH6           ! BR IF LAST ONE NOT DCP2
+        KF(BU,24),F1BI5+.40,16
+        BAE,J2HCH6                      ! BR-TEST LOW MEM PROG
+        L(BU,24),F2BI5+.40
+        CM0101(BU,24),J2AR1+.08($X1)        ! STORE TEST LOW MEM
+        V+I,$X1,.32                     ! RESTORE ACC AND
+        L(BU),F1BQ1                     ! INDEX - CONTINUE
+J2HCH6  CM0101(BU,24),J2AR1+.08($X1),16
+        V+I,$X1,.32
+        SX,$X1,J2ABF                    ! SAVE INDEXING
+        KF(BU,24),J2HCH2,16             ! SEE IF IT IS DCP2
+        BZAE,$+1.32
+        CM1111(BU,1,1),J2AD1+.03        ! SET IND TO SHOW DCP2
+        B,J2ABC                         ! READ NEXT CARD
+! ---- PDF p.141
+J2ABD   SIC,J2L2
+        B,J2L1                          ! LOCATE OUTPUT
+        CTL(SEOP),0($X12),(8)157.            ! PREPARE FOR IPL
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT
+        W(SEOP),0($X12),J2AB2           ! WRITE CALLER
+        CNOP
+        SIC,$X15
+        B,H1A1A2                        ! PRINT INST TO OPERATOR
+        XW,J2ABD2,(.48)J2ABF-J2ABD2,J2XW7X
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT TILL CALLER IS WRITTEN
+        CTL(SEOP),0($X12),(8)57.
+        SIC,J2XW4
+        B,J2XW3
+        W(SEOP),0($X12),J2AC4           ! WRITE DCP
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT
+        CTL(SEOP),0($X12),(8)56.               ! ERASE GAP
+        SIC,J2XW4
+        B,J2XW3                         ! + WRITE END
+        CTL(SEOP),0($X12),(8)117.               ! OF FILE
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT UNTIL
+        LX,$X5,G2D+19.                  ! OPERATOR HAS
+        SX,$X5,G2D1                     ! DECKS IN THE
+        SIC,$X15
+        B,G2A+.32                       ! READER + IS READY
+! TO GO
+        LX,$X6,J2AB4
+        SX,$X6,J2ABF
+        SX,$X6,J2NCA1                   ! SET UP TAPE SYNCH LOC
+! READ FIRST CARD IN DECK +
+! STORE THE IDENTITY
+J2A1    BPG1,J2A3A
+        SIC,J2MD9
+        B,J2MD8                         ! GO LOCATE READER
+        RD(SEOP),0($X13),F1BB           ! READ FIRST CARD OF DECK
+        SIC,J2XW8
+        B,J2XW7                         ! CHECK READ
+        L(BU,48),F1BI+7.32
+        KF(BU,48),J2AC2                 ! CHECK FOR TERM CARD
+        BAE,J2A4                        ! BR IF END OF CARDS
+J2A2    LX,$X2,J2AB4                    ! SEE IF SAME PROGRAM IS
+        L(BU,19),$X6,46                 ! ALREADY ON TAPE
+        LC,$X2,$R
+        BXCZ,J2A3
+        L(BU,24),J2AR1+.08($X6)         ! LOAD ID OF NEXT TO GO ON TAPE
+        BRZ,J2C                         ! TERMINATE
+        KF(BU,24),J2AR1+.08($X2)        ! COMPARE WITH ALL PREVIOUS
+        BAE,J2B                         ! BR IF ALREADY ON NEW TAPE
+        CBH,$X2,$-1.32
+J2A3    L(BU,24),J2AR1+.08($X6)
+! (THE LAST DIGIT OF 3.28, AND .34 OF THE CODE, ARE WRITTEN OVER THE PRINT BY HAND; WHAT
+! IS UNDER THE INK CANNOT BE READ.  THIS IS THE CORRECTED ROW)
+        KF(BU,24),F1BI+3.28             ! ALREADY ON NEW TAPE
+        BAE,J2A2A                       ! IF EQUAL - READ CARD DECK
+! ---- PDF p.142
+! SEARCH TAPE FOR CORRECT
+! PORGRAM TO READ
+J2A3A   LX,$X5,J2AB4                    ! SEARCH FOR PROG TO
+        L(BU,24),J2AR1+.08($X6)         ! READ FROM TAPE
+        KF(BU,24),ESEQTB+.08($X5)
+        BAE,J2A3A1                      ! BR IF RIGHT ONE
+        CBH,$X5,$-1.32
+        B,$                             ! HANG IF NOT THERE
+J2A3A1  SIC,$X15
+        B,J2AA                          ! GO LOC MASTER
+        L(BU,19),J2NCA1,46
+        -(BU,19),$X5,46
+        BRZ,J2A3B2                      ! BACKSPACE ONE + READ
+        BRLZ,J2A3B3                     ! GO SPACE FORWARD
+        BRGZ,J2A3B1                     ! GO BACKSPACE
+        B,$                             ! HANG-SEEMS TO BE AN ERROR
+J2A3B1  LC,$X9,$R                       ! SET UP
+        C+I,$X9,1.0                     ! COUNT FOR BACKSPACE
+        CTL(SEOP),0($X1),(8)176.
+        SIC,J2XW2
+        B,J2XW1
+        CB,$X9,$-2.0
+        B,J2A3C1                        ! GO READ
+!
+!
+J2A3B3  LC,$X9,$R                       ! SET UP COUNT TO SPACE
+        C-I,$X9,1.0                     ! TO CORRECT RECORD
+        BXCZ,J2A3C1                     ! IF ZERO,THIS IS ONE TO READ
+        CTL(SEOP),0($X1),(8)76.
+        SIC,J2XW2
+        B,J2XW1
+        CB,$X9,$-2.0
+        B,J2A3C1                        ! GO READ ONE RECORD
+J2A3B2  CTL(SEOP),0($X1),(8)176.                 ! BACKSPACE ONCE + READ
+        SIC,J2XW2
+        B,J2XW1
+        B,J2A3C1                        ! GO READ THIS ONE
+! ---- PDF p.143
+! READ PROGRAM FROM TAPE, CHECKSUM
+! + WRITE ON NEW MASTER
+J2A3C1  SX,$X5,J2NCA1
+        SIC,$X15
+        B,J2AA
+        RD(SEOP),0($X1),J2AB7           ! READ MASTER
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        SIC,J2ND2
+        B,J2ND1-1.0                     ! CHECK READ
+        BBZ,J2AD1+.01,$+1.0
+        L(BU,24),J2AR1+.08($X6)         ! CHECK TO SEE IF
+        KF(BU,24),J3DC1+1.40            ! WE DID GET CORRECT ONE
+        BAE,$+1.0
+        B,$                             ! HANG-PROGRAM BUG
+        SIC,J2SP5
+        B,J2SP2                         ! GO COMPARE CHECKSUM
+        LX,$X7,J3DC1+2.0                ! LOAD SA + WC
+        LVI,$X7,J3DC1                   ! SET UP CW FOR WRITE
+        SX,$X7,J2A3CA
+        SIC,J2L2
+        B,J2L1                          ! LOC OUTPUT
+        W(SEOP),0($X12),J2A3CA          ! WRITE PROGRAM
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT
+        SIC,J2ND2
+        B,J2ND1-1.0                     ! GO CHECK WRITE
+        BBZ,J2AD1+.01,$+1.0
+        SIC,J2D2
+        B,J2D1                          ! GO UPDATE WRITE TABLE
+        CBH,$X6,J2A2                    ! BACK + CHECK NEXT PROGRAM
+! TERM CARD-NO MORE FROM RADER
+! (ON THE PAGE J2A2 IS MADE J2A3A BY HAND, AND THE CODE 15524.34 0C; THIS IS THE PRINT)
+J2A4    BZB1,$PG1,J2A2
+        B,$                             ! HANG-PROGRAM BUG
+! ---- PDF p.144
+! READ CARD DECK
+J2A2A   LVI,$X10,J2A2A1                 ! FIRST CARD IS STILL IN SSC
+        SVA,$X10,F1B1E                  ! LOC--GO PROCESS IT
+        SIC,J2MD7
+        B,J2MD6                         ! GO HOUSEKEEP SSC
+        SIC,$X15
+        B,F1B1B
+J2A2A1  LVI,$X10,J2A2A2                 ! SET UP SSC
+        SVA,$X10,F1B1E
+        SIC,J2MD9
+        B,J2MD8                         ! GO LOCATE READER
+J2A2B   RD(SEOP),0($X13),F1BB           ! READ ONE CARD
+        SIC,J2XW8
+        B,J2XW7                         ! WAIT
+        SIC,$15
+        B,F1B1B
+        B,J2A2B                         ! READ NEXT CARD
+!
+!
+! HAVE COMPLETED READING CARD DECK
+J2A2A2  LVI,$X10,F1C
+        SVA,$X10,F1B1E                  ! RESTORE SSC
+        SIC,J2SP5
+        B,J2SP1                         ! GO GENERATE CHECKSUM
+        SIC,J2L2
+        B,J2L1                          ! GO LOC OUTPUT
+        W(SEOP),0($X12),J2AD2           ! WRITE PROGRAM
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT
+        SIC,J2ND6
+        B,J2ND5-1.                      ! GO CHECK FOR ERRORS
+        BBZ,J2AD1+.01,$+1.0
+        SIC,J2D2
+        B,J2D1                          ! GO UPDATE WRITE TABLE
+        CM1111(BU),F1BI+3.              ! STORE ONES TO INSURE AGAINST
+! COMPARING TO ZEROS
+        CBH,$X6,J2A1                    ! GO READ FIRST CARD OF
+        B,$                             ! NEXT DECK
+! ---- PDF p.145
+! OPERATOR ERROR--DECKS WERE NOT PLACED IN
+! THE READER IN THE ORDER SPECIFIED
+J2B     L(BU,24),J2AR1+.08($X6)         ! LOAD ID
+        ST(BU,24),J2F2+.08              ! STORE IN IMAGE
+        CNOP
+        SIC,$X15
+        B,H1A1A2
+        XW,J2F1,(.48)J2F2-J2F1,J2F4
+        SVA,$X2,$+.32
+        V-I,$X6,0.0                     ! RESET XR6
+        LX,$X9,$X2                      ! OUTPUT MUST BE BACKSPACED
+        CTL(SEOP),0($X12),(8)176.
+        SIC,J2XW4
+        B,J2XW3
+        CB,$X9,$-2.0
+        L(BU,19),$X6,46
+        LC,$X2,$R                       ! WE WILL START AGAIN
+        LX,$X6,$X2
+        SV,$X6,G2D1
+        SIC,$X15
+        B,G2A+.32                       ! HANG TILL OP READY
+        B,J2A1                          ! GO CONTINUE
+! HAVE FINISHED--PREPARE TO TERMINATE
+J2C     LCI,$X6,60
+        T,$X6,J2AR1,ESEQTB              ! SET UP DCP TABLE
+        Z,J2AR1
+        CB,$X6,$+.32
+        T,$X6,J2AR1,J2AR1+1.0           ! CLEAR TABLE FOR UPDATE
+        SIC,J2L2
+        B,J2L1                          ! LOC OUTPUT
+        LX,$X1,$X12
+        LX,$X2,$X13
+        B,J2HT1                         ! GO TO INITIAL LOAD
+! TO CHECK TAPE
+! UPDATE WRITE TABLE ( J2AR1 )
+J2D1    BB1,J2AR1($X6),$+1.0            ! SET IND TO SHOW IT IS
+J2D2    B,$                             ! ON OUTPUT TAPE
+J2XW7   CCW,0($X13),J2AB1
+        BB,J2AB1+.24,$-1.0
+        BB,J2AB1+.18,J2XW8              ! NO BR IF RDR NOT READY
+        C0011(BU,1,1),ECTL2+.38         ! SET BIT TO GO
+        BB1,ECTL2+.38,$+1.0             ! OUT ON TYPEWRITER
+        CNOP
+        SIC,$X15
+        B,H1A1A
+        XW,J2XW7A,(.48)J2XW7X-J2XW7A
+        CM0101(BU,1,1),ECTL2+.38
+        CCW,0($X13),J2AB1               ! HANG TILL OPER
+        BZB,J2AB1+.18,$-1.0             ! MAKES READER RDY
+        CCW,0($X13),J2AB1
+        BZB,J2AB1+.18,$-1.0
+        REL(SEOP),0($X13)
+        CCW,0($X13),J2AB1
+        BB,J2AB1+.24,$-1.0
+! ---- PDF p.146
+        LV,$X9,J2XW8
+        V-I,$X9,1.0                     ! GO READ AGAIN
+        SVA,$X9,J2XW8
+J2XW8   B,$
+! ---- PDF p.147
+J2CH8   REL(SEOP),0($X12)               ! RELEASE OUTPUT
+        SX,$X4,J2NCA7                   ! SAVE XR 4
+        LX,$X4,J2NCA1                   ! STORE ID IN PRINT IMAGE
+        L(BU,24),ESEQTB+.08($X4)
+        ST(BU,24),J2NCA8
+        CNOP
+        SIC,$X15
+        B,H1A1A
+        XW,J2CH1,47,J2CH2,4
+        CBH,$X4,$+.32
+        SX,$X4,J2NCA1
+        LX,$X4,J2NCA7                   ! RESTORE XR 4
+        B,J2ND6
+!
+! CHECK IF WRITE WAS SUCCESSFUL
+        BB,J2AB1+.21,J2CH5
+J2ND1   BZB,J2AB1+.18,J2CH5
+        BB,J2AB1+.19,J2CH5
+        BB,J2AB1+.20,J2CH5
+J2ND2   $B,0                            ! WRITE WAS SUCCESSFUL
+!
+        BB,J2AB1+.21,J2CH9
+J2ND5   BZB,J2AB1+.18,J2CH9
+        BB,J2AB1+.19,J2CH9
+        BB,J2AB1+.20,J2CH9
+J2ND6   $B,0
+! (THE NEXT COMMENT IS PRINTED TWICE)
+! ROUTINE TO TRY AGAIN IF UNSUCCESSFUL
+! READ OR WRITE OF OUTPUT TAPE
+J2CH9   BB1,J2AD1+.01,J2CH8
+        REL(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+        CTL(SEOP),0($X12),(8)176.                ! BACKSPACE OUTPUT
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+        SV,$X4,J2NCA7
+        LV,$X4,J2ND6
+        V-I,$X4,3.0                     ! SET UP TO TRY INST AGAIN
+        SVA,$X4,J2ND6
+        LV,$X4,J2NCA7
+        B,J2ND6
+! ---- PDF p.148
+! ROUTINE TO TRY AGAIN IF UNSUCCESSFUL
+! READ OR WRITE OF MASTER TAPE
+J2CH5   BB1,J2AD1+.01,J2CH6
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MASTER
+        CTL(SEOP),0($X1),(8)176.                 ! BACKSPACE MASTER
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MASTER
+        SV,$X5,J2NCA7                   ! SAVE XR 5
+        LV,$X5,J2ND2
+        V-I,$X5,3.0                     ! SET UP TO TRY INST AGAIN
+        SVA,$X5,J2ND2                   ! TRY AGAIN
+        LV,$X5,J2NCA7
+        B,J2ND2                         ! TRY AGAIN
+!
+!
+! ERROR OCCURED TWICE ON THE
+! SAME I/O OPERATION WITH
+! MASTER TAPE
+J2CH6   REL(SEOP),0($X1)                ! CLEAR IND
+        SX,$X4,J2NCA7                   ! SAVE XR4
+        LX,$X4,J2NCA1
+        L(BU,24),ESEQTB+.08($X4)        ! STORE ID
+        ST(BU,24),J2NCA8                ! IN PRINT IMAGE
+        CNOP
+        SIC,$X15
+        B,H1A1A                         ! PRINT ERROR
+        XW,J2CH1,47,J2CH2,4             ! + OMMIT PROG.
+        CBH,$X4,$+.32
+        SX,$X4,J2NCA1
+        LX,$X4,J2NCA7                   ! RESTORE XR4
+        B,J2ND2
+! CHECK IF ST I-O OP WAS SUCCESSFUL
+!
+!
+!
+!
+! ROUTINE TO LOCATE OUTPUT TAPE
+J2L1    L(BU,10,1),ECTL2+.44
+        LVI,$X12,0
+        LVI,$X13,0
+        CM0101(BU,7,8),$X12+.12,3           ! WILL LOC CHANNEL
+        CM0101(BU,3,8),$X13+.15             ! WILL LOC DRIVE
+        REL(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+        LOC(SEOP),0($X12),0($X13)
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+        REL(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+J2L2    $B,0
+! ---- PDF p.149
+J2F1    (IQSZ)DD(BU),****OPERATOR ERROR         PLACE Z
+        (IQSZ)DD(BU),ALL PROGRAMS TO BE CHANGED AFTERZ
+J2F2    DD(BU,32),0
+J2F3    (IQSZ)DD(BU),  IN THE ORDER SPECIFIED ABOVEZ
+J2F4    XW,J2F2,4,J2F5,4
+J2F5    XW,J2F3,(.48)J2F4-J2F3,0,4
+J2A3CA  XW,,0
+! WAIT FOR RDR
+J2ABD2  (IQSZ)DD(BU),OPERATOR        THE FOLLOWING PROGRAMS Z
+        (IQSZ)DD(BU),WILL BE LOADED ON THE NEW MASTER Z
+        (IQSZ)DD(BU),TAPE        TO CORRECT ANY PROGRAM Z
+        (IQSZ)DD(BU),PLACE THE DECK IN THE READER (IN Z
+        (IQSZ)DD(BU),THE SAME ORDER IT APPEARS BELOW )Z
+J2ABF   XW,0
+        CNOP
+J2MBC2  DR(BU,64,8),(3)
+J2MBC3  ST(BU,64,1),(8)4000.0
+J2MBC6  DD(BU,64),0
+J2NB11  VF,0.0
+        CNOP
+J2MBC7  DRZ(BU,64,1),(5)
+J2MBC8  DR(BU),(2)
+J2NP10  DD(BU,64,1),0
+J2NP11  DD(BU,64,1),0
+J2NP12  DD(BU,64,1),0
+J3DC2   SYN,(8)100000.0
+        CNOP
+J2M4BC  DD(BU,64,8),0
+J2M4BD  DR(BU,64,8),(16)
+J2M4B4  VF,0.0
+        CNOP
+J2AR1   DR(BU,64,8),(60)                  ! TABLE FOR UPDATING
+J2MB10  DD(BU,64,8),0
+J2NCA1  DD(BU,64,8),0
+J2NCA4  CW,(8)20000.0,(8)40000,0        ! CW FOR READ FROM MASTER
+J2NCA5  DD(BU,64,8),0
+J2NCA7  DD(BU,64,8),0
+J2CH1   (IQSZ)DD(BU,8,8),ERROR OCCURED DURING I-O OPERATION Z
+        (IQSZ)DD(BU,8,8),MANIPULATING  Z
+J2NCA8  (IQSZ)DD(BU,8,8),     IT WILL BE OMITTEDZ
+J2CH2   XW,J2NCA8,23,0
+J2XW7A  (IQSZ)DD(BU),****OPERATOR---I AM TRYING TO READZ
+        (IQSZ)DD(BU), THE CARD READER FOR THE ABOVE REASONZ
+        (IQSZ)DD(BU),      WHY IS IT NOT READY  Z
+J2XW7X  XW,J2AR1,60,0
+!
+! ---- PDF p.150
+! ROUTINE TO GENERATE CHECKSUMS
+!
+J2SP1   TI,2,$L,J2MBC7
+        TI,3,$X4,J2MBC7+2.0
+        Z,$X4
+        LV,$X6,EDPLOC
+        SVA,$X6,$+1.0
+        LV,$X5,F1BD+.32
+        V-I,$X5,0
+        V+I,$X5,1.0
+        L(BU,6),$X5+.18
+        BRZ,$+1.0
+        V+I,$X5,1.0
+        LC,$X4,$X5
+        LV,$X4,EDPLOC
+        Z,0($X6)
+        SX,$X4,2.0($X6)
+        SX,$X4,J2AD2
+        SIC,J2SP4
+        B,J2SP3
+        CM0101(BU),0($X6)
+        TI,2,J2MBC7,$L
+        TI,3,J2MBC7+2.0,$X4
+J2SP5   $B,0
+! ENTRY TO COMPARE CHECKSUMS
+J2SP2   TI,2,$L,J2MBC7
+        TI,3,$X4,J2MBC7+2.0
+        LX,$X4,J3DC1+2.0                ! LOAD SA & WC
+        LVI,$X4,J3DC1                   ! ALL PROGRAMS READ IN FOR CHECK
+! WILL START AT 20000
+        SIC,J2SP4
+        B,J2SP3
+        KF(BU),J3DC1
+        BAE,J2SP5-2.0
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,(8)20001.40,4,J2SP6,4
+        B,J2SP5-2.0
+!
+J2SP3   Z,$R
+        Z,$L
+        CB+,$X4,$+.32
+        +(BU),0($X4)
+        CB+,$X4,$-1.0
+        +(BU),$L
+J2SP4   $B,0
+!
+J2SP6   XW,$+1.0,29,0
+        (IQSZ)DD(BU), FAILED TO CHECKSUM PROPERLY.Z
+! ---- PDF p.151
+! WAIT FOR MASTER TAPE SEOP
+J2XW1   CCW,0($X1),J2AB1
+        BB,J2AB1+.24,$-1.0
+J2XW2   B,$
+! WAIT FOR OUTPUT TAPE SEOP
+J2XW3   CCW,0($X12),J2AB1
+        BB,J2AB1+.24,$-1.0
+J2XW4   B,$
+! WAIT FOR SCRATCH TAPE SEOP
+J2XW5   CCW,0($X7),J2AB1
+        BB,J2AB1+.24,$-1.0
+J2XW6   B,$
+J2HT24  DR(BU,64,8),(30)
+J2HT23  XW,J2HT22,98,0,4
+J2HT20  DR(BU,64,8),(30)
+J2HT21  DD(BU,64,8),0
+        CNOP                            ! CONSTANTS FOR SUBROUTINES
+J2KB3   CW,20000.0,50000,0
+J2KB2   CW,20000.0,0,0
+J2JJ1   DD(BU,64,8),0
+J2JJ3   DD(BU,64,8),0
+J2JJ4   DD(BU,64,8),0
+J2JJ2   VF,0.40
+J2HT22  (IQSZ)DD(BU,8,8),HAD AN UNCORRECTABLE ERROR Z
+        (IQSZ)DD(BU,8,8),   RESET CHANNEL TO READ PROGRAM Z
+        (IQSZ)DD(BU,8,8),AGAIN    USE FORMAT FOR Z
+        (IQSZ)DD(BU,8,8),UPDATING TAPE Z
+! ---- PDF p.152
+! DUPLICATE MASTER TAPE
+J2X     LCI,$X4,60.                     ! SET UP SCHEDULE TABLE
+        T,$X4,ESEQTB,J2AR1              ! IN UPDATE TAPE
+        SIC,J2M1
+        B,J2M                           ! GO SET UP FOR UPDATE
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        LX,$X6,J2AB4
+        SX,$X6,J2ABF
+        SX,$X6,J2NCA1                   ! SET UP TAPE SUNCH LOC
+        BB1,$PG1,$+1.0
+        B,J2A3A                         ! GO TO UPDATE
+! ---- PDF p.153
+! CHECK PROPER I-O ON MASTER
+!
+! ROUTINE TO WRITE ON OUTPUT
+J2XG1   W(SEOP),0($X12),J2XNB1
+        SIC,J2XW4
+        B,J2XW3
+! ROUTINE TO REWIND MASTER
+J2XN6   REW(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MASTER
+        CCW,0($X1),J2AB1
+        BZB,J2AB1+.18,$-1.0
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MASTER
+J2XN7   $B,0                            ! RETURN
+! SET OUTPUT ECC
+J2XG4   CTL(SEOP),0($X12),(8)57.
+        SIC,J2XW4
+        B,J2XW3
+J2XG5   $B,0                            ! RETURN
+! SET MASTER ECC
+J2XG6   CTL(SEOP),0($X1),(8)57.
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MA
+J2XG7   $B,0                            ! RETURN
+J2XG10  CTL(SEOP),0($X12),(8)117.
+        SIC,J2XW4
+        B,J2XW3
+J2XG11  $B,0
+        CNOP
+J2XNB1  CW,(8)20000.0,(8)60000,0        ! CONSTANT FOR
+! READING ONE PROGRAM
+J2XNB7  XW,0.0,0,0
+J2XNB8  VF,(8)0.40
+J2XNB9  XW,ESEQTB,0,0,4
+J2XNB5  (IQSZ)DD(BU,8,8),CHECKSUM ERROR      Z
+J2M     SIC,$X15
+        B,J2AA                          ! GO LOCATE MASTER
+        REW(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MASTER
+        SIC,J2L2
+        B,J2L1                          ! LOC OUTPUT
+        REW(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+        BZB,J2AB1+.18,$-1.0             ! WAIT TILL READY
+        REL(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3
+        LOC(SEOP),0($X1),0($X2)         ! LOCATE MASTER
+        SIC,J2XW2
+        B,J2XW1
+        BZB,J2AB1+.18,$-1.0             ! WAIT TILL READY
+! ---- PDF p.154
+        REL(SEOP),0($X1)                ! REL MASTER
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        SPFL(SEOP),0($X1)               ! SPACE BY CALLER & DCP
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR FINISH
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1
+J2M1    B,$                             ! RETURN
+J2MD8   L(BU,7),EQRDR1,45               ! SET UP TO READ
+        LV,$X13,$R                      ! FROM CARD READER
+        Z,$X14
+        REL(SEOP),0($X13)
+        CCW,0($X13),J2AB1
+        BB,J2AB1+.24,$-1.0
+J2MD9   B,$                             ! RETURN
+J2MD6   CM1111(BU,18),EDPLOC            ! HOUSEKEEP AREA
+        Z,$R                            ! FOR SINGLE STEP
+        ST(BU,12),F1BC3
+        ST(BU),F1BD
+J2MD7   B,$
+! ROUTINE TO REWIND OUTPUT
+J2XN4   REW(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3
+        CCW,0($X12),J2AB1
+        BZB,J2AB1+.18,$-1.0
+        REL(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3
+        CNOP
+J2XN5   $B,0                            ! RETURN
+        END, EDCP1

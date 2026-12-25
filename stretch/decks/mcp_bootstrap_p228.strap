@@ -25,8 +25,10 @@
 !    line 45's LV on a separate card (serials 0A000698 / 0A000699): a SIC
 !    whose next half word is not a branch, which IBM's STRAP assembled.
 !  * Line 56 SIC,(V P) at 224727.40 is the last row; its branch is
-!    p.229 line 1 (224730.00) -- the p.131 straddle: carried as a
-!    comment, no !CHECK (a SIC with nothing after it is still refused).
+!    p.229 line 1 (224730.00).  The assembler refuses a SIC with nothing
+!    after it, so a scaffold "SLC, (8)224730.0" (p.229's own origin,
+!    emits nothing) follows it, as on pp.255 and 295.  Until 2026-12-25
+!    this row was a comment, and MCP had 0 there: VSTTS never set V P.
 !
 ! GLYPHS.  The NAME/STATEMENT O prints squared with a straight left
 ! side and reads C: "V CCM", "V CCM2" (VCOM is how the landed decks
@@ -134,7 +136,8 @@ VWTTS1  LC,VT1,VT2                                           ! line 52  -0702
         LVI,VU,VTSA                                          ! line 53  -0703
         B,VTOP                                               ! line 54  -0704
 VSTTS   LVI,VU,VST                                           ! line 55
-! line 56  224727.40  000000.00 81  SIC,(V P) -- branch is on p.229
+        SIC,(VP)                                             ! line 56
+        SLC, (8)224730.0                     ! scaffold: p.229's origin; SIC's branch half is p.229's first card (see header)
 
 !SYM VSET3  224677.40
 !SYM VSET1  224700.00
@@ -207,3 +210,4 @@ VSTTS   LVI,VU,VST                                           ! line 55
 !CHECK 224726.00 | 225210.07 01 | line 53 LVI,VU,VTSA
 !CHECK 224726.40 | 224735.10 00 | line 54 B,VTOP
 !CHECK 224727.00 | 225312.07 01 | line 55 VSTTS LVI,VU,VST (name and statement print with no blanks)
+!CHECK 224727.40 | 000000.00 81 | line 56 SIC,(VP)

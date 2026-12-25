@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """check_dcp_start.py -- the start-up of IBM's Diagnostic Control Program, KA UA1
-(../decks/dcp_start.strap), run from EDCP1 (4000.0) to "read in diagnostic program".
+(../decks/dcp.strap), run from EDCP1 (4000.0) to "read in diagnostic program".
 
-The deck is a part of the DCP (docs/diagnostic_system.md section 4): what is run here
-is IBM's code from its first instruction to F1B1 (5302.40), where the card loader, not
-transcribed, begins.
+What is run here is IBM's code from its first instruction to F1B1 (5302.40), where the
+card loader begins (check_dcp_run.py goes on from there).
 
   halt     no C cards: the DCP must stop at its first control halt.  That is the loop
            at 4177.4-4200.4, with the halt's number, 1, in G2D1.
@@ -85,7 +84,7 @@ def patch_probe(words):
 
 
 def program(cards, console=39, size=True, probe=False):
-    prog = di.load("dcp_start")
+    prog = di.load("dcp")
     w = prog.words
     if size:
         lr = assemble("        SLC, 64.0\n        L(N), 0.0($X1)\n        END, 64.0\n").words[64] >> 32
@@ -206,8 +205,8 @@ def main():
 if __name__ == "__main__":
     sys.exit(main())
 
-# INJECTIONS into decks/dcp_start.strap, OBSERVED on the emulator 2026-12-25 (failing
-# lines).  verify_dcp_start_listing.py catches each as one row.
+# INJECTIONS into decks/dcp.strap, OBSERVED on the emulator 2026-12-25 (failing
+# lines).  verify_dcp_listing.py catches each as one row.
 #   4411.4 LX,$X1,G2D+1.0 -> +2.0           halt: the halt's number
 #   4645.4 KF(BU,7,7),...,9 -> 8            probe: tape 34 is entered twice
 #   4726.4 EQPTR1 -> EQTYP1                 probe: console 35 deleted from its own list

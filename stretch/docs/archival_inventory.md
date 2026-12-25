@@ -35,7 +35,7 @@ default curl User-Agent). Use `curl -sL -A "Mozilla/5.0" -e
 ## Bottom line, ranked by what's actually transcribable today
 
 1. **The Diagnostic Control Program (DCP) manual is not a manual --
-   pages 19-152 of `diag/ka_ua1_diagnostic_ctl_pgm.pdf` are a complete,
+   pages 19-154 of `diag/ka_ua1_diagnostic_ctl_pgm.pdf` are a complete,
    continuous STRAP source listing** of the 7030's diagnostic test
    harness, ~130 printed pages, one unbroken control section (`F1`,
    octal 004000-016500). This is the largest block of real, reconstructable
@@ -78,7 +78,7 @@ default curl User-Agent). Use `curl -sL -A "Mozilla/5.0" -e
 ## 1. Diagnostic Control Program (`diag/ka_ua1_diagnostic_ctl_pgm.pdf`)
 
 154 PDF pages. Bundles two documents: pp. 1-18 are a short operator's
-procedures manual (prose); **pp. 19-152 are a complete STRAP assembly
+procedures manual (prose); **pp. 19-154 are a complete STRAP assembly
 listing**, control section `F1`
 (`PRINID KA UA1 DIAGNOSTIC CONTROL PROGRAM FOR 7030/7950 EDP SYSTEM BY
 J.C. HANNIGAN`), terminated `END,F1`. Scanned fanfold printout, no OCR
@@ -1801,7 +1801,7 @@ says emulator.
 | JA BB6B, BM6A, BP6A memory | 20, 11, 6 | whole | none |
 | JA UA1 SSIP | 52 | whole: pp.9-52, 1,318 machine-code rows (`decks/ssip.strap`, 2026-12-25), run on the emulator only: `docs/diagnostic_system.md` | none (pp.7-8 are the PRINID title and a separate 3-line deck, PXNID) |
 | KA UL1 loader | 18 | whole: pp.7-18, 432 rows (`decks/ul1.strap`, 2026-12-25), run on the emulator only | none |
-| KA UA1 DCP | 154 | pp.19-37, 58-82, 94, 106: start-up and supervision, 1,640 rows (`decks/dcp_start.strap`, 2026-12-25), run on the emulator only; pp.129-130 (the compool, addresses only) | pp.38-57, 83-93, 95-105, 107-128, 131-152 |
+| KA UA1 DCP | 154 | whole: pp.19-128 and 131-154, 4,991 rows (`decks/dcp.strap`, 2026-12-25), run on the emulator only; pp.129-130 (the compool, addresses only) | the C cards written by hand on p.17 |
 | JA UC1A maintenance tape, JA UD1A TP LD1 | 21 | whole: pp.11-21, 450 rows (`decks/uc1a.strap`, 2026-12-25), run on the emulator only | the hand-written changes of 9-7-61, p.10 |
 | KA EX1, KA EX1B | 78, 66 | none in decks/ (the BX-0 pair is read in `bx0_exchange_decks.md`) | all |
 
@@ -1829,7 +1829,7 @@ every indicator on by its own cause and interrupts on it.
 | `ja_bp6a_memory_patterns_test.pdf` (6pp) | Memory-patterns test ("MPT 06 I and II", May 5 1961) | Source | RUN, 2026-11-24: `../decks/ja_bp6a_memory_patterns.strap`, the whole 65-line listing (PDF pp.3-6), bit-exact vs `../tests/verify_ja_bp6a_listing.py` (97 checks: 70 printed rows, 24 symbols, two DR lengths, END; the torn row 100016.00 MPTDD2 reconstructed from MPTDD1 and unchecked). The printed PUNFUL card is commented out and the image preloaded (IPL stubbed). The test compares nothing ("relies on scoping", PDF p.1), so `../tests/run_ja_bp6a.sh` stops it behind a CB and `check_ja_bp6a_dump.py` compares every reached word of core: B3, B4, A3, A4 and a whole loop all PASS. No unit-busy/cycle statement anywhere; PDF p.1 puts the two A boxes at 40 (octal) and the four B boxes at 100000, the reverse of `StretchMemory.bsv`'s Buchholz map (four-way low) -- recorded in the deck header, not changed. Measured: the model's 65,535-word ripple T costs ~17 clocks a word. |
 | `ja_ua1_ssip.pdf` (52pp; **pp.7-52 an unbroken STRAP listing**) | SSIP (System Test Program supervisor), JA UA1, "SSIP CBD 2-9-61" | Source | RUN (emulator): WHOLE, 2026-12-25, `../decks/ssip.strap`, bit-exact vs `../tests/verify_ssip_listing.py`; it supervises F200-F202 in `../tests/check_ssip_run.py`. Earlier: `ssip_sip17_reset` (SIP16/SIP17, PDF pp.17-18, bit-exact vs `../tests/verify_ssip_sip17_listing.py`), which named the five instruction-exception indicators and settled that slot 14 is not one. CORRECTED 2026-09-19: this row previously described the file as framework prose only. It is not. pp.1-6 are the writeup and the Maintenance Tape Control Card; p.7 opens with the source line "PRINID, SSIP CBD 2-9-61 JA UA1" and p.52 closes with `END,%8@100.` at 002732.71. The listing is 1-up fanfold with NO printed page numbers, so it is cited by PDF page, unlike every other tape here. It also explains the SIC/BEW pass-fail idiom the transcriptions reproduce externally. |
 | `ja_uc1a_maintenance_tape.pdf` (21pp) | Maintenance tape control routine, JA UC1A, and the program that writes the tape, TP LD1, JA UD1A | Source | RUN (emulator): WHOLE, 2026-12-25, `../decks/uc1a.strap`, bit-exact vs `../tests/verify_uc1a_listing.py`; makes and runs a tape in `../tests/check_uc1a_tape.py` |
-| `ka_ua1_diagnostic_ctl_pgm.pdf` (154pp) | Diagnostic Control Program (DCP), control section F1, pp.19-152 an unbroken STRAP listing | Source | RUN (partial): start-up and supervision, `../decks/dcp_start.strap`, bit-exact vs `../tests/verify_dcp_start_listing.py`, run in `../tests/check_dcp_start.py` and `check_dcp_run.py`; `dcp_maintenance_compool` (SYN symbol table pp.129-130, verified vs the printed address column); Memory Compare/Panel Dump need CTL/LOC + H-routines + print macros |
+| `ka_ua1_diagnostic_ctl_pgm.pdf` (154pp) | Diagnostic Control Program (DCP), pp.19-154 an unbroken STRAP listing | Source | RUN (emulator only): `../decks/dcp.strap`, whole, bit-exact vs `../tests/verify_dcp_listing.py`, run in `../tests/check_dcp_start.py`, `check_dcp_run.py` and `check_dcp_tape.py`; `dcp_maintenance_compool` (SYN symbol table pp.129-130, verified vs the printed address column) |
 | `ka_ex1_bx-0.pdf`, `ka_ex1b_bx-0.pdf` | BX-0 (exchange/box) test | Source | needs the exchange as a real bus requester |
 | `ka_ul1_load_and_tape_write_util.pdf` (18pp) | Loader and tape-write utility, KA UL1 | Source | RUN (emulator): WHOLE, 2026-12-25, `../decks/ul1.strap`, bit-exact vs `../tests/verify_ul1_listing.py`; loads a deck and makes an IPL tape in `../tests/check_ul1_tape.py` |
 
