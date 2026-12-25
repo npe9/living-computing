@@ -257,6 +257,26 @@ timing ones are judged against the new pins. The new ones:
 | `pipe_rs_rflock_off` | timing: rule 16 (b) removed, R / S begins under rf_lock (rule (a) still holds the values) | caught by the pins, the first stretch (Bluesim 430,747 -> 430,749, b_s_redo 813 -> 814) |
 | `pipe_rs_after_e` | timing: no overlap (step 1's R / S after E) | caught by the pins, the first stretch (I misses 1,878 -> 1,766, ...) |
 
+**The third step (2026-12-25, on 8aa9511c with the re-pinned
+`CU_BOUNDED`, `--jobs 3`): 80 of 81 as expected.** (A first try without
+BLUESPECDIR in the environment had every stretch's simulator fail to start,
+which reads as "caught"; `f5_inject.py` now sets it as `run_pu_machine.sh`
+does.) The
+other, `npc_end_word_off`, NOT caught on the 52: its text was only in the
+bench's run rule, which free runs no longer reach (an eop word's end is
+`endNow`, or the PU's chain). The injection now edits all three places;
+re-run alone, caught as before, stretch 0 (instruction 1914). So 81 of 81. Every other injection caught or not caught as before; `pipe_d_drop_off`
+is now caught at instruction 18 (a decode-class stop; was a hang at 65), and
+the timing ones are judged against the new pins. The new ones:
+
+| Injection | What | Observed |
+|---|---|---|
+| `pipe_eop_own_write_off` | rule 21 (b) removed: the set-up taken though the eop word wrote what R / S read | caught, stretch 0 (instruction 59: R02 differs, an S-stage stop) |
+| `pipe_eop_any_npc` | rule 21 (a) removed: the set-up taken whatever the next address | caught, stretch 0 (instruction 23) |
+| `pipe_eop_r04_kept` | the set-up loaded but R04 left as the eop word had it (the load not over the word) | caught, stretch 0 (instruction 51) |
+| `pipe_eop_chain_off` | timing: the eop word never takes the set-up | caught by the pins, the last stretch (Bluesim 594,586 -> 597,114, ...) |
+| `pipe_eop_end_late` | timing: the end record the cycle after the eop word (the second step's end) | caught by the pins, the last stretch (Bluesim 594,586 -> 601,593, ...) |
+
 The F5 and CU tables on the pipeline (step 1's run): the 44 F5 injections and
 the CU's 9 caught as before; `fama3_row_off`, `cu_timing_only`,
 `cu_i_stale_kept`, `cu_i_stale`, `cu_stack_part_off` and the control `none`
