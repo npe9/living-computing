@@ -47,3 +47,11 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             wpcheck); body digit 1.28->1.23 MLIPS caught by no gate (one more NUMBER? suspect against the clean run only).
             Found on the way: under jlplain 1zw is 0, so wpj.tex's narrow-glyph test centred every stop and bracket until it
             compared against a kanji's em instead.
+2026-12-25  Page registration (coordinator, after the TR-0742 cloud session's finding): rtcheck.py reports the page-level offset
+            its fit absorbed and exits 1 past 3 pt (or on a page it cannot fit). Before the fix the covers read -72.7,-58.5
+            (TM-0862) and -71.5,-63.1 pt (TR-0659); now -0.0,+0.8 and -1.2,-0.0. Cause: xoff/yoff 0in under \hoffset=-1in, and
+            icotcover's \place set the box top at y (fixed in icotcover.py and both covers; 10 lines re-placed by measurement).
+            TM-0857 and TM-0858 pass on every page. Body pages were never registered: TM-0862 now yoff 1in+16.6pt and a
+            measured title-page skip, but x alternates -9.5/+13 pt by odd/even page (open, OFFSET on pp. 2-16); TR-0659 xoff
+            1in+5.15pt, OFFSET left on pp. 2, 5, 6, 7, 9, 10 (vertical spacing). Line/page verdicts unchanged (TM-0862 8 pages
+            lines-ok). TR-0659 figcheck baseline re-accepted (one new '.....' reading of a dotted line after the 5 pt move).

@@ -76,7 +76,7 @@ document so far. NTT jTeX (CTAN
 | File | What it does |
 |---|---|
 | `rt.py` | Driver. `era` builds the LaTeX 2.09 format. `build DOC` typesets each part with its tool, applies the scan's magnification in dvipdfmx and joins the parts with qpdf. `check DOC` runs `rtcheck.py`. `manifest` writes `MANIFEST.tsv`. `ocrdraft DOC` prints the held OCR as a draft. |
-| `rtcheck.py` | Facsimile check. It renders the scan and the output at the same DPI, OCRs both with macOS Vision, fits an affine map on the long lines (on figure and title pages, on the caption or the longest line only), and classifies every scan line (MATCH, POS, VPOS, BREAK, TEXT, MISS, plus EXTRA output lines). The output side is read a second time from its own text layer, so Vision's slips on the clean render do not count as differences. It also computes the ink agreement of a dilated overlay. Results go to `WORKDIR/check.tsv`, `lines_pN.tsv`, and `overlay_pN.png` with `--keep`. |
+| `rtcheck.py` | Facsimile check. It renders the scan and the output at the same DPI, OCRs both with macOS Vision, fits an affine map on the long lines (on figure and title pages, on the caption or the longest line only), and classifies every scan line (MATCH, POS, VPOS, BREAK, TEXT, MISS, plus EXTRA output lines). The output side is read a second time from its own text layer, so Vision's slips on the clean render do not count as differences. It also computes the ink agreement of a dilated overlay, and reports the page-level offset the fit absorbed (where the scan page's centre lands on the output page): over `--max-offset` pt (default 3) in x or y, or a page it could not fit, prints OFFSET and exits 1, so `rt.py check` fails. Results go to `WORKDIR/check.tsv`, `lines_pN.tsv`, and `overlay_pN.png` with `--keep`. |
 | `wpcheck.py` | Ink check for word-processor (fixed-pitch) pages, where `rtcheck.py`'s OCR pairing is noise: Vision splits letter-spaced words and a pasted-up, rotated page defeats its affine fit. For each column in `doc.json` `wp_columns` it fits a baseline grid on the (deskewed) scan and on the output, splits each line's ink into words, and reports words whose ink start or end is off by more than 6 px at 300 dpi, lines whose ink profile is shifted or correlates below 0.8, and baselines off the column's median. It exits 1 if anything is flagged, and an accepted document can have standing flags (TM-0858: 14 lines, from where the word processor put its leftover space), so a fault shows as new flags against the recorded baseline, not as a red/green gate. A column with `"cells": true` is a Japanese word-processor grid (TM-0857): no word spaces, so each line's two ink ends are compared (a dropped or added character moves the end by a cell), with its own ink window (`win`) and correlation floor (`min_corr`). |
 | `wpjust.tex` | Plain-TeX macros for a 10-pitch word processor line: `\J{...}` justifies one printed line by the rule measured on TM-0858, `\P{...}` sets it at natural pitch, `\column` places a column at measured baselines. |
 | `figcheck.py` | Figure-label check. For each box in `doc.json` `fig_boxes` it renders scan and output at 600 dpi, aligns the output on the box's ink, reads both crops with Vision, splits the readings into words with positions, and flags a word that reads differently at the same place (DIFF), a scan word with no output word there (MISS) and the reverse (EXTRA). Each flagged word is re-read alone on both images before it is reported. Accepted flags (the engine misreading the scan) go into `<doc>/figlabels_baseline.tsv` with `--write-baseline`; later runs exit 1 on any flag not in it. Once a baseline exists it also diffs the output PDF's own words in each box against the accepted ones, so later label changes are caught exactly even where Vision cannot read the scan. |
@@ -204,6 +204,24 @@ TM-0857 (Japanese word-processor page, 2026-12-25; checked after
 The 91-dpi scan defeats Vision on Japanese body text, so `rtcheck.py`
 cannot compare the words there; a same-width substitution in the body
 passes every checker.
+
+## Page registration: the OFFSET gate
+
+`rtcheck.py`'s affine fit pairs lines wherever the page sits, so it hid a
+misplaced page: the TM-0862 and TR-0659 covers rendered 72.7,58.5 and
+71.5,63.1 pt up and left (part_opts xoff/yoff 0in under the cover's
+`\hoffset=-1in`, and a `\place` macro that put each line's box top, not its
+baseline, at y). Found by the TR-0742 cloud session, 2026-12-25. The gate
+now reports the translation and fails past 3 pt; both covers are fixed
+(xoff/yoff 1in, baseline `\place`, the lines the old macro had hidden
+re-placed by measurement) and register within 1.2 pt. Run on the rest:
+
+| Document | Pages over 3 pt | What it is |
+|---|---|---|
+| TM-0857, TM-0858 | none | placed absolutely from the start |
+| TM-0862 | 2-16 | after a yoff fix for the mean (16.6 pt) and a title-page skip, x alternates about -9.5 / +13 pt by odd/even scan page (mirrored margins on the print or the scanner): open |
+| TR-0659 | 2, 5, 6, 7, 9, 10 | after an xoff fix (5.15 pt), per-page vertical placement off by 3-20 pt (float and title spacing): open |
+| TR-0742, TR-0799, TM-1159 | not run | cloud documents, not on this machine |
 
 ## Figure labels: `figcheck.py`
 

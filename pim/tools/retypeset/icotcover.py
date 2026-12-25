@@ -17,7 +17,9 @@ reading by ocr_lib.engine(): tesseract on Linux), at the size that makes the lin
 the box (\\fitat, computed by TeX), so the draft overlays the scan; the
 rules come from segments.py.  The OCR text is only a draft: correct each
 line against the page image, then build with rt.py (part tool "plaintex",
-part_opts mag 1, xoff/yoff 0in: coordinates are scan points).
+part_opts mag 1, xoff/yoff 1in, the default: the draft's \\hoffset=-1in
+cancels TeX's 1in origin, so coordinates are scan points; with xoff/yoff 0in
+the page lands an inch up and left, which rtcheck.py now reports as OFFSET).
 """
 import argparse
 import os
@@ -40,7 +42,9 @@ HEAD = r"""%% ICOT cover sheet, plain TeX, absolute placement in scan points.
 \parindent=0pt \nopagenumbers \topskip=0pt \baselineskip=0pt \lineskip=0pt
 \font\tmr=ptmr8r at 10pt \font\hvr=phvr8r at 10pt \font\hvb=phvb8r at 10pt
 \newdimen\fx \newdimen\fy \newdimen\fw \newdimen\fs \newcount\fr
-\def\place#1#2#3{\vbox to 0pt{\kern#2bp\hbox to 0pt{\kern#1bp #3\hss}\vss}\nointerlineskip}
+%% \place{x}{y}{material}: the material's BASELINE at y (box height zeroed)
+\def\place#1#2#3{\vbox to 0pt{\kern#2bp\setbox0=\hbox to 0pt{\kern#1bp #3\hss}\ht0=0pt
+  \box0\vss}\nointerlineskip}
 \def\fitat#1#2#3#4#5{\setbox0=\hbox{#1#5}\fw=#4bp
   \dimen0=\wd0 \divide\dimen0 by 1000 \fr=\fw \divide\fr by\dimen0
   \fs=10pt \divide\fs by 100 \multiply\fs by\fr \divide\fs by 10
