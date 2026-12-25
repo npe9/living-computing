@@ -53,6 +53,8 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/f5_machine.md`](readme/f5_machine.md) | 150 | F5: the machine around the Bluespec PU (the D, A and S stages in Bluespec, no tape), the segments from the checkpoints, the boot to Shell>> in Bluesim, injections, what is still Python |
 | [`readme/f5_pipeline.md`](readme/f5_pipeline.md) | 300 | F5 pipeline: the PU in stages (D / A / R / S / E with F), E a microinstruction a cycle, D fetching ahead, R and S overlapping E, the eop word taking the next set-up; every timing row with its source label, the cycles and stalls over the boot, the pipeline injections, the owner's questions |
 | [`readme/f5_cu.md`](readme/f5_cu.md) | 167 | F5 CU: the PIM/m memory unit (1 K / 4 K direct-mapped caches) under the Bluespec PU, split-phase; its parameters and their sources, the counts over the boot, the injections |
+| [`readme/f5_timing.md`](readme/f5_timing.md) | 292 | F5 timing: the critical path of each F5 step (CU, pipeline 1-3) by synthesis and placement on the ECP5-85 (`bsv/run_kl1_fit.sh`), the deepest paths by stage, the audit of every same-cycle dependency between stages, the verdict, the F1 fix and the open proposals |
+| [`readme/f5_ulx3s.md`](readme/f5_ulx3s.md) | 128 | F5 on the ULX3S (2026-12-20, superseded by f5_timing.md for the timing): the first synthesis flow, resource use |
 | [`readme/u4b.md`](readme/u4b.md) | 285 | U4b: the held WCS in place of `mkPimmExec`'s sequencer: what the hand-written stage does, the entry-run table per census kind, the state mapping, the staged swap; stage 1 (put_value / put_integer / put_atom / put_nil on the PU behind `PIMM_U4B`, `bsv/run_u4b_compare.sh`) |
 | [`readme/u3e.md`](readme/u3e.md) | 3439 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
 | [`readme/routine_check.md`](readme/routine_check.md) | 353 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
@@ -449,6 +451,7 @@ as `ref/pu/readme/PAGE.md "heading"`):
 - U4b: the staged swap, stage 1 (2026-12-09): [`readme/u4b.md`](readme/u4b.md)
 - F5: the machine around the Bluespec PU (2026-12-20): [`readme/f5_machine.md`](readme/f5_machine.md)
 - F5 CU: the memory unit under the PU (2026-12-22): [`readme/f5_cu.md`](readme/f5_cu.md)
+- F5 timing: does the pipeline lengthen the critical path (2026-12-25): [`readme/f5_timing.md`](readme/f5_timing.md)
 - U3e, first step: the IPL's own stream (2026-11-30): [`readme/u3e.md`](readme/u3e.md)
 - U3e, second step: ALF 2 decoded (2026-11-30): [`readme/u3e.md`](readme/u3e.md)
 - U3e, third step: enqueue_goal_external's writes declared (2026-11-30): [`readme/u3e.md`](readme/u3e.md)
