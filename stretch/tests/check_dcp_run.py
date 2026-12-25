@@ -30,7 +30,8 @@ STAND-INS, in the running copies only, beside check_dcp_start.py's:
             OURS at 40-57 that copy the image just written to 1000 and up, because the
             model's printer keeps one line.  The last line is compared with the printer's.
 OURS: 4160-4162 as C cards leave them, words the DCP's listing only reserves are zero, and the
-bench refills the reader's hopper two cards at a time.
+bench refills the reader's hopper two cards at a time, after a READ is over (5311.4) and
+without a channel signal: the small hopper is the model's (gen_tb.py, `refills`).
 
 INJECTIONS (observed): at the end of this file.
 Passes on the functional emulator (../emu/with_emu.sh check_dcp_run.py); not yet run on the
@@ -49,7 +50,7 @@ from strap_asm import assemble
 
 BCD = {v: k for k, v in charsets.A.items()}         # the printer's 48 characters
 BCD[0] = " "                                        # what a zero byte prints
-F1B, LOAD, WRITTEN = 0o5252 * 2, 0o5306 * 2 + 1, 0o13241 * 2 + 1
+F1B, LOAD, WRITTEN = 0o5252 * 2, 0o5311 * 2 + 1, 0o13241 * 2 + 1
 LOG, WORDS, LINES = 0o1000, 18, 45
 TAP = f"""
         SLC, (8)40.0
@@ -223,7 +224,7 @@ def run(prog, dp, stop=F1B, hits=1, keys=0):
     """(printed lines, typed lines, display's pass numbers, the program's words, log)."""
     cards = ul1.punched(dict(dp.words), dp.end_pc, lead=False)
     deck = [x for c in cards for x in c]
-    refills = [(LOAD, k + 1, 15 * k, len(deck[15 * k:15 * k + 30])) for k in range(2, len(cards), 2)]
+    refills = [(LOAD, k, 15 * k, len(deck[15 * k:15 * k + 30]), False) for k in range(2, len(cards), 2)]
     own = [dp.symtab[n] // 64 for n in ("PASSES", "SUM")]
     ptr = assemble(TAP).symtab["PTR"] // 64
     checks = [ptr, *own, *range(LOG, LOG + WORDS * LINES)]

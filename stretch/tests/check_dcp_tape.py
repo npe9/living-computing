@@ -176,8 +176,8 @@ def make(prog, programs):
     s = lambda name: prog.symtab[name] // 32
     cards = [c for p in programs for c in ul1.punched(dict(p.words), p.end_pc, lead=False)] + [term_card()]
     deck = [x for c in cards for x in c]
-    read = 0o15025 * 2 + 1                          # RD(SEOP),0($X1),F1BB
-    refills = [(read, k + 1, 15 * k, len(deck[15 * k:15 * k + 30])) for k in range(2, len(cards), 2)]
+    read = 0o15027 * 2 + 1                          # SIC,31.0 after the READ and the wait for it
+    refills = [(read, k, 15 * k, len(deck[15 * k:15 * k + 30]), False) for k in range(2, len(cards), 2)]
     keys = 1 << 63 - 48 | 1 << 63 - 33
     with tempfile.TemporaryDirectory() as tmp:
         reel = os.path.join(tmp, "blank.tape")

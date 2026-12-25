@@ -73,7 +73,8 @@ pub enum Act {
     Type(Vec<u8>),
     Switch(usize, u64),
     /// The first word of the deck, and how many go into the reader.
-    Refill(usize, usize),
+    /// First word, words, whether the unit signals (gen_tb.py, `refills`).
+    Refill(usize, usize, bool),
 }
 /// At the `nth` arrival of the instruction counter at `hw`.
 pub struct Watch { pub hw: u32, pub nth: u32, pub hits: u32, pub act: Act }
@@ -330,11 +331,13 @@ impl Machine {
                 Act::Key(k) => { self.io.console_key(k); con(format!("presses {k}")); }
                 Act::Type(c) => { self.io.con.queue.extend(c); con(format!("starts typing {} codes", c.len())); }
                 Act::Switch(i, v) => { self.io.switches[*i] = *v; con(format!("sets console switch word {i} to {v:016x}")); }
-                Act::Refill(f, len) => {
+                Act::Refill(f, len, signal) => {
                     self.io.reader[..*len].copy_from_slice(&self.deck[*f..f + len]);
                     self.io.reader_pos = 0;
+                    println!("OPERATOR ACTION: the reader refilled with deck words {f}-{} (arrival {n} at half-word {pc}){}", f + len - 1,
+                        if *signal { " and readied" } else { "" });
+                    if !signal { continue; }
                     self.io.operator_signal(32, None);
-                    println!("OPERATOR ACTION: the reader refilled with deck words {f}-{} (arrival {n} at half-word {pc}) and readied", f + len - 1);
                     println!("OPERATOR ACTION: channel signal on channel 32 (reader refill) at half-word {pc}, step {s}");
                 }
             }

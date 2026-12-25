@@ -140,6 +140,14 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     displayed as an OPERATOR ACTION line.  The model's reader holds 32
     words (StretchIO DeviceWords), so a deck longer than that goes in by
     refills.  Unused, the generated text is unchanged.
+    A refill may have a fifth element, False: NO CHANNEL SIGNAL.  The small
+    reader is the model's; a real hopper would still hold these cards, the
+    unit would not have gone out of ready, and nothing would be signalled.
+    A program that runs disabled never takes the signal's status bit, and its
+    next READ would get a channel busy reject (printed p.118).  With no signal
+    to wait for, the program does not stop for the refill: choose a half-word
+    that it passes after one card's READ has ended and well before the next
+    READ (the copy takes n + 1 clocks).
 
     console_checks: optional list of (label:str, device_index:int,
     expected:int) -- the same against core.io.readConsoleReq/Resp, for what
@@ -303,10 +311,10 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     refills = []
     if reader_deck:
         rd_path, rd_words, rd_first, refills = reader_deck
-        refills = list(refills or [])
+        refills = [tuple(r) if len(r) == 5 else (*r, True) for r in refills or []]
         assert not reader_image, "reader_deck and reader_image are exclusive"
         assert 0 < rd_first <= 32 and rd_first <= len(rd_words)
-        for _hw, _nth, f0, n in refills:
+        for _hw, _nth, f0, n, _signal in refills:
             assert 0 < n <= 32 and 0 <= f0 and f0 + n <= len(rd_words), (f0, n)
         with open(rd_path, "w") as fh:
             for v in rd_words:
@@ -551,7 +559,7 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append("    end")
     if refills:
         lines.append("    rfLastPc <= core.getPC();")
-    for k, (hw, nth, f0, n) in enumerate(refills):
+    for k, (hw, nth, f0, n, _signal) in enumerate(refills):
         lines.append(f"    if (core.getPC() == {hw} && rfLastPc != {hw}) begin")
         lines.append(f"      if (rfHits{k} != '1) rfHits{k} <= rfHits{k} + 1;")
         lines.append(f"      if (rfHits{k} + 1 == {nth}) rfGo{k} <= True;")
@@ -604,7 +612,7 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append(f"    conTypeIdx{k} <= conTypeIdx{k} + 1;")
         lines.append("  endrule")
         lines.append("")
-    for k, (hw, nth, f0, n) in enumerate(refills):
+    for k, (hw, nth, f0, n, signal) in enumerate(refills):
         # The refill's words, one a clock, then the reader's position back
         # to 0 and its CS.  setReaderPos and operatorSignal conflict with
         # the core methods `run` uses (bsc G0004 inside one rule), so they
@@ -618,10 +626,12 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append("  endrule")
         lines.append(f"  rule rfPos{k} (phase == {run_phase} && rfGo{k} && rfIdx{k} == {n} && !rfDone{k});")
         lines.append("    core.io.setReaderPos(0);")
-        lines.append("    core.io.operatorSignal(32);")
+        if signal:
+            lines.append("    core.io.operatorSignal(32);")
         lines.append(f"    rfDone{k} <= True;")
-        lines.append(f'    $display("OPERATOR ACTION: the reader refilled with deck words {f0}-{f0 + n - 1} (arrival {nth} at half-word {hw}) and readied");')
-        lines.append(f'    $display("OPERATOR ACTION: channel signal on channel 32 (reader refill) at half-word {hw}, step %0d", stepCount);')
+        lines.append(f'    $display("OPERATOR ACTION: the reader refilled with deck words {f0}-{f0 + n - 1} (arrival {nth} at half-word {hw}){" and readied" if signal else ""}");')
+        if signal:
+            lines.append(f'    $display("OPERATOR ACTION: channel signal on channel 32 (reader refill) at half-word {hw}, step %0d", stepCount);')
         lines.append("  endrule")
         lines.append("")
     lines.append(f"  rule afterRun (phase == {run_phase} && ({halt_pred} || stepCount == {step_cap}{stop_or}));")
