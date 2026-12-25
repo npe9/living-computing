@@ -155,12 +155,12 @@ some pinned checks read it. That is nothing about the machine.
 
 ## Measured
 
-`./sweep.sh`, 2026-12-25, the 428 `run_program.sh` sections of
+`./sweep.sh`, 2026-12-25, the 432 `run_program.sh` sections of
 `tests/run_tests.sh`, with the expected values pinned there:
 
 | outcome | sections |
 |---|---|
-| PASS, every argument checked | 306 |
+| PASS, every argument checked | 310 |
 | PASS-PARTIAL, every check made passed, some argument SKIPPED | 120 |
 | FAIL | 0 |
 | UNSUPPORTED (`ecc_storage_word.strap`, `fetch_alerts.strap`: `ECCFLIP=`) | 2 |
@@ -170,9 +170,11 @@ Time per section: median 16 to 24 ms, nearly all of it assembling (on a shared
 `run_ja_bm6a.sh PASS`, is 1.7 million instructions and takes about half a
 second.
 
-`./bench_sweep.py`, the 152 other sections that simulate, 2026-12-24: 133 pass
-(21 of them with something SKIPPED) and 19 are UNSUPPORTED. No check that was
-made failed. Wall time is on the same machine with six agents at
+`./bench_sweep.py`, the 161 other sections that simulate, 2026-12-25: 120 pass, 21 more
+with something SKIPPED, 19 are UNSUPPORTED, and `check_ul1_tape.py` FAILS. Its operator
+refills the card reader with a channel signal while IBM's UL1 runs disabled, so the next
+READ meets a waiting status bit and is a channel busy reject (Reference Manual p.118). The
+Bluespec has that rule too since A13; the check is older than it. Wall time is on the same machine with six agents at
 work (load 8 to 15), and is nearly all Python: assembling and merging MCP's
 pages, most of it remembered between runs (`asm_cache.py`; the first run after
 a change of `strap/*.py` takes some 20 seconds of processor time more).
