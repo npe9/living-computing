@@ -123,7 +123,15 @@ UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 
             # F5 pipeline second step: no E write met the two cells of a bundle R / S
             # held, on the 52 (as pipe_d_snoop_off; the whole boot's 0 I lines dropped
             # by D writes says the same)
-            'pipe_rs_cells_off'}
+            'pipe_rs_cells_off',
+            # F5 pipeline third step: every S-stage stop in the boot is on a wrong-path
+            # bundle (one at the next address would end the run with EvSStage, which the
+            # boot never does), so rule 21 (a) refuses it before the stop test matters
+            'pipe_eop_stop_offered',
+            # ... and no eop word in the 52 finds the idle cell's bundle in R / S: the
+            # idle cell is entered by a jump (D fetches it again), and its own eop
+            # jumps to itself while R / S holds the cell after it
+            'pipe_eop_idle_offered'}
 
 # F5 pipeline (ref/pu/readme/f5_pipeline.md "Injections"): each a list of
 # (file, old, new) edits.  Those in PIPE_TIMING change cycles, not values:
@@ -185,6 +193,16 @@ PIPE = {
     # the set-up loaded but R04 left as the eop word wrote it (rule 21 (c): the load over the word)
     'pipe_eop_r04_kept': [(P, "      ir <= l.ir; dptIr <= l.dpt; rr[4] <= l.r04;\n      if (l.c8",
                            "      ir <= l.ir; dptIr <= l.dpt; if (!isValid(loadW.wget)) rr[4] <= l.r04;\n      if (l.c8")],
+    # the set-up offered though E wrote what R / S read since (rule 21 (e): stale)
+    'pipe_eop_stale_offered': [(M, "st != SDone ? 2 : hz[0] ? 3 : hzI[0] ? 4 :", "st != SDone ? 2 : hzI[0] ? 4 :")],
+    # the set-up offered though S stopped on the bundle (rule 21 (e): an S stop)
+    'pipe_eop_stop_offered': [(M, "hzI[0] ? 4 : stop != 0 ? 5 : 0;", "hzI[0] ? 4 : 0;")],
+    # the set-up offered when the next instruction is the driver's limit (rule 21 (f))
+    'pipe_eop_past_limit': [(T, "if (o.why == 0 && (count + 1 == limit || ss.bpc == idleCell)) o.why = 6;",
+                             "if (o.why == 0 && ss.bpc == idleCell) o.why = 6;")],
+    # ... or the idle cell (rule 21 (f): the idle test skipped)
+    'pipe_eop_idle_offered': [(T, "if (o.why == 0 && (count + 1 == limit || ss.bpc == idleCell)) o.why = 6;",
+                               "if (o.why == 0 && count + 1 == limit) o.why = 6;")],
     # timing: no chain (the eop word never takes the offer; the end in its own cycle kept)
     'pipe_eop_chain_off': [(P, "        if (offerW.wget matches tagged Valid .ofr &&& ofr.why == 0) begin",
                             "        if (offerW.wget matches tagged Valid .ofr &&& ofr.why == 0 &&& False) begin")],
