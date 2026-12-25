@@ -531,6 +531,8 @@ Note: **2.2 µs recycle, 1 µs readout**. The project's plan (`A.7 Memory`)
 records "2.1 µs read-write cycle" from Buchholz; Performance Characteristics
 says 2.2. Both can be true of different machines/dates, but the number the
 *timing* tables were computed against is the 2.2 µs on this page.
+(SETTLED 2026-12-25, `fidelity_plan.md` A11a: the model's bus reselects a unit
+every 7 slots, 2.1 µs. 2.2 µs is not a whole number of slots.)
 
 ## 2.5 How many instructions are in flight
 

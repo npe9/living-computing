@@ -11578,6 +11578,14 @@ run "DISK AND CONSOLE FIXTURES AS BLOCK RAM: ZERO UNTIL WRITTEN, READ HELD ACROS
 #   C0 covers 0-31             -> 8 FAILED (single 33, double 32,33, each
 #                                 word)
 run "ECC: THE STORAGE WORD'S CODE, EVERY SINGLE CORRECTED, EVERY DOUBLE DETECTED (R23-9695 7.5)" "$TESTS_DIR/run_ecc_test.sh"
+# THE MEMORY UNIT'S CYCLE (fidelity_plan.md A11a, 2026-12-25): mkMBCU alone,
+# back-to-back requests to one unit, 7 clocks apart (Busy 1800 ns plus one
+# bus slot), reads and writes; one a clock to consecutive words; and the
+# read time.  Absolute path, as above.  INJECTIONS, OBSERVED:
+#   busy loaded with memCycleClocks, not - 1 (the rule before this date)
+#                              -> 9 FAILED: every same-unit spacing reads 8
+#   memReadClocks 5 -> 4       -> 1 FAILED: the read time only (6)
+run "THE MEMORY UNIT'S CYCLE: RESELECTED 7 CLOCKS (2.1 US) AFTER IT WAS SELECTED (R23-9732 1-3)" "$TESTS_DIR/run_memcycle_test.sh"
 # THE 7101 MAINTENANCE CONSOLE (fidelity_plan.md A12, docs/console.md
 # §2, 2026-11-30): bsv/StretchMaintConsole.bsv on a real core, the
 # controls R23-9713 specifies that do not go through the I-box (panel keys

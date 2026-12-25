@@ -1819,7 +1819,7 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     word, so 17 a word. Destination word k shares a unit with source
     word k+1, and the read waits out the write's cycle (`memCycleClocks`
     7). The 7030 overlaps this (Fig. 9's next fetch at c12), and the
-    model does not. It is left OPEN for A11a, the memory cycle.
+    model does not. It was left OPEN for A11a, the memory cycle; A11a (2026-12-25) moved it to A11.
   - The fitted remainder holds Table 9's "LA dr". After a real drain
     outside GENER's back-to-back sequence it double-charges. Blosk p.37
     says the words go through look-ahead store levels and a final IC
@@ -3661,6 +3661,65 @@ pulse for an LA level and 5th-6th for 1Y/2Y (`ibox_la_spec.md` §12 item
 7). `NEXT.md` §5f measured the cycle at 2.4 µs once. Settle which
 figure the shipped machine had, with the atlas as the arbiter only
 between readings the sources allow; every pin will move.
+- **THE CYCLE: SETTLED FROM THE SOURCES, 2026-12-25: 7 clocks (2.1 µs)
+  between two selections of one unit.** The 6 and the 7 are two
+  different quantities, not a conflict.
+  - Buchholz printed p.3 (PDF 28): the memories work at 2.0 µs "but
+    computer timing dictates a slightly longer cycle of 2.1 µsec"; 2.1
+    again on printed p.17 (PDF 42) and p.202 (PDF 227).
+  - R23-9732 printed 1-3 (PDF 274): the Busy trigger is "on for 1800
+    nanosec", 6 clocks. That is how long the unit is busy.
+  - L. O. Ulfsparre, "Sigma Bus Control Unit", Sigma Computer Memo #20,
+    Dec. 1958 (CHM 102632590), Fig. 2 (PDF 18) and printed pp.5-8:
+    priority is decided in the slot before the transfer, and the memory's
+    busy reset is timed to that slot. M1 is busy 0.2 to 2.0 and is
+    selected again at 2.2: period = busy + one slot.
+  - DERIVED: the memo's slot is 0.2 µs. With the shipped machine's 0.3 µs
+    slot, 1.8 + 0.3 = 2.1 µs. No page read states this sum for the shipped
+    bus control unit; it is what makes the two printed figures agree.
+  - Left over: the Reference Manual p.7 (PDF 10) 2.18 µs and Perf. Char.
+    3-15 / 3-17 2.2 µs are not whole numbers of slots. No page gives 8.
+  - The model reselected a unit every **8** clocks, because `busy` was
+    loaded with 7 on the request clock and counted down from the next
+    (`NEXT.md` §5f). It is now loaded with 6.
+    `tests/run_memcycle_test.sh` measures 7.
+  - The atlas, 17 pages, 2,492 cells: 345 moved, 327 of them closer to the
+    printed time and 16 farther; mean |residual| 1.247 -> 1.206 clocks.
+    L with forwarding from external storage (PDF 95) +1.30 -> +0.15.
+  - The 16 cells that are farther: 9 were already too fast and got faster
+    by 0.25 to 1.4 clocks (PDF 109 SC, SR, SV, SX to external storage;
+    four PDF 147 L cells). The other 7 are among the 16 that got SLOWER:
+    every EXT to EXT transmit of 3 words or more (PDF 106-107), by 1.25
+    clocks (7 of them farther, 9 closer or level). Traced on T 3WD: in
+    one copy of four the instruction refill now finds the transmit's
+    destination unit free and gets in 2 clocks before the store is due,
+    and the store waits 5 clocks (periods 68 68 68 73; before, 68
+    throughout, the store having won). It is a conflict on one unit, set
+    by where GENER's body and operands lie. Fig. 9's overlap is A11's.
+- **THE READ LATENCY: NOT SETTLED. OWNER DECISION.** `memReadClocks`
+  stays 5 and the fetch path is unchanged.
+  - Two sources bear on it. R23-9732 printed 1-4 (PDF 275) has the data
+    pulses at 1Y and at look-ahead level 4 overlap the 6th SP pulse after
+    gate I (Fig 4.1.1; drawn alike on PDF 279). Buchholz p.206 (PDF 231): 1.6 µs to return the
+    word, 5.3 clocks.
+  - DERIVED: with the 0.6 µs check a word is usable at about 8 clocks
+    from the request. The look-ahead path takes 8. The instruction path
+    takes 10. Which edge of the request clock is the figures' pulse 0 is
+    not printed, so the reading is good to one clock either way.
+  - Tried 2026-12-25 on the same 17 pages, with the I-checker's 2 clocks
+    taken off the instruction path (`StretchIBox.bsv`, `chk` 2 -> 0): 131
+    cells moved, 64 closer (L, PDF 64) and 67 farther (64 of them DL,
+    PDF 66); mean |residual| 1.206 -> 1.211. `memReadClocks` 4 was tried
+    2026-11-18 (`atlas_oracle.md` item 15), with a mixed result too.
+    The atlas does not arbitrate.
+  - The choice: (a) leave both, which is what is built; (b) take the 2
+    clocks off the instruction path, on the CE figures' reading.
+    Recommended: (a), until a page fixes pulse 0.
+- **Moved to A11**, because both are about the bus and not the cycle:
+  the transmit's overlap of a read with the write before it (A7's note,
+  the destination unit shared with the next source word), and the A
+  boxes at the low addresses (`ja_bp6a`, `ja_bm6a`, `ja_bb6b` and Perf.
+  Char. PDF 108, against Buchholz §14.1's map).
 
 **A11. The exchange as a bus requester with real overlap.**
 - Memory-cycle stealing, the priority order and the byte-demand weights
@@ -3850,7 +3909,7 @@ images instead of the disk.
   gives A11a no timing: the document states no unit-busy or cycle time.
   Its PDF p.1 puts the two A boxes at 40 (octal) and the four B boxes at
   100000, the reverse of `StretchMemory.bsv`'s map. That is open for
-  A11a, and the model is not changed yet. `ja_bm6a` is RUN (2026-11-25,
+  A11 (moved there by A11a, 2026-12-25), and the model is not changed yet. `ja_bm6a` is RUN (2026-11-25,
   `decks/ja_bm6a_unique_adr.strap`, bit-exact against
   `verify_ja_bm6a_listing.py`, 264 checks). It gives A11a no timing
   either. Its limits put the lower memories at 100-77777 and the upper
