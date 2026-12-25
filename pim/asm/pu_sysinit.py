@@ -398,8 +398,11 @@ PINNED = {'header': (20480, 8286, 20480),
                # blt 0a location (2026-12-18, INFERENCE rows bound to the
                # table's 107 CODE? and 10a LOC?); index +1 and -1 unchanged;
                # 203, 164 with blt 1e new_object nwOBJ (2026-12-22, the F6
-               # fourteenth milestone, INFERENCE row); index +1 and -1 unchanged
-               'kl0': (203, 164, 60, 78),
+               # fourteenth milestone, INFERENCE row); index +1 and -1 unchanged;
+               # 204, 165 with blt 99 change_process chgPROC (2026-12-24, the
+               # F6 fifteenth milestone, INFERENCE row); index +1 unchanged,
+               # -1 78 -> 79 (MEASURED: the row's match is at index -1)
+               'kl0': (204, 165, 60, 79),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),
